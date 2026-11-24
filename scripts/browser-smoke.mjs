@@ -25,9 +25,10 @@ try{
  await page.goto(url,{waitUntil:'domcontentloaded'});
  const canvas=page.locator('#game canvas');
  await canvas.waitFor({state:'visible',timeout:20000});
- assert.equal(await page.locator('#game').getAttribute('data-environment'),'static-v6');
+ assert.equal(await page.locator('#game').getAttribute('data-environment'),'static-v7');
  assert.equal(await page.locator('#game').getAttribute('data-thin-walls'),'16');
  assert.equal(await page.locator('#game').getAttribute('data-interior-props'),'11');
+ assert.equal(await page.locator('#game').getAttribute('data-fitted-furniture'),'4');
  await page.waitForFunction(()=>document.querySelector('#status')?.textContent.includes('PAUSA TÁCTICA'));
  // Allow the initial scene frame to paint before testing canvas input.
  await page.waitForFunction(()=>document.querySelector('#game').dataset.spriteState!=='loading',{},{timeout:15000});

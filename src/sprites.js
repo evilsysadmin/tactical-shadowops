@@ -9,7 +9,7 @@ export const ACTOR_FRAMES={
  crouch:[45,350,250,260],crouchAim:[970,365,250,245],sneakA:[350,350,250,260],sneakB:[660,350,250,260],
  down:[950,960,290,294]
 };
-export const PROP_FRAMES={desk:[650,75,225,240],cabinet:[90,345,170,300],crate:[340,390,265,225],dossier:[665,380,225,240],lowCabinet:[950,660,270,270],server:[360,640,225,300]};
+export const PROP_FRAMES={largeDesk:[900,60,348,275],desk:[650,75,225,240],cabinet:[90,345,170,300],crate:[340,390,265,225],dossier:[665,380,225,240],lowCabinet:[950,660,270,270],server:[360,640,225,300]};
 export function actorPose(p,angle,moving,shooting=false){
  const step=Math.floor((p.stride||0)*4)%2;
  if(p.hp===0)return {frame:'down',rotation:0,size:44};

@@ -1,5 +1,16 @@
 // World coordinates use tile units, but obstacles can have fractional bounds.
 // Navigation ignores door state for planning; shortcuts must keep explicit door waypoints.
+// Slab intersection in normalized segment time. Expand the rectangle by the
+// agent clearance for a conservative swept square rather than point sampling.
+export function segmentInterval(a,b,o,radius=0){
+ let enter=0,exit=1;
+ for(const [p,d,lo,hi] of [[a.x,b.x-a.x,o.x-radius,o.x+o.w+radius],[a.y,b.y-a.y,o.y-radius,o.y+o.h+radius]]){
+  if(d===0){if(p<lo||p>hi)return null;continue;}
+  let t0=(lo-p)/d,t1=(hi-p)/d;if(t0>t1)[t0,t1]=[t1,t0];
+  enter=Math.max(enter,t0);exit=Math.min(exit,t1);if(enter>exit)return null;
+ }
+ return [enter,exit];
+}
 export function makeGeometry(width,height,obstacles,doors=new Map()){
  const buckets=new Map(),key=(x,y)=>x+','+y;
  const shapes=obstacles.map(o=>{
@@ -15,23 +26,51 @@ export function makeGeometry(width,height,obstacles,doors=new Map()){
   if(door&&(mode==='shortcut'||(mode==='vision'&&!door.open)))return true;
   return (buckets.get(k)||[]).some(o=>x>=o.x&&x<o.x+o.w&&y>=o.y&&y<o.y+o.h&&(mode==='vision'?o.vision!==false:o.movement!==false));
  }
- function sight(a,b){
-  const n=Math.ceil(Math.hypot(b.x-a.x,b.y-a.y)*12);
-  for(let i=1;i<n;i++)if(blocked(a.x+(b.x-a.x)*i/n,a.y+(b.y-a.y)*i/n))return false;
-  return true;
+ // Query only buckets touched by the segment bounding box, with padding.
+ function candidates(a,b,radius,mode){
+  const found=new Set(),result=[];
+  const minX=Math.max(0,Math.floor(Math.min(a.x,b.x)-radius)-1),maxX=Math.min(Math.ceil(width)-1,Math.floor(Math.max(a.x,b.x)+radius));
+  const minY=Math.max(0,Math.floor(Math.min(a.y,b.y)-radius)-1),maxY=Math.min(Math.ceil(height)-1,Math.floor(Math.max(a.y,b.y)+radius));
+  for(let y=minY;y<=maxY;y++)for(let x=minX;x<=maxX;x++){
+   const k=key(x,y);
+   for(const o of buckets.get(k)||[]){
+    if(found.has(o))continue;found.add(o);
+    if(mode==='vision'?o.vision!==false:o.movement!==false)result.push(o);
+   }
+   const door=doors.get(k);
+   if(door&&(mode==='shortcut'||(mode==='vision'&&!door.open)))result.push({x,y,w:1,h:1});
+  }
+  return result;
  }
- function clearTravel(a,b,radius=.28){
-  const steps=Math.max(1,Math.ceil(Math.hypot(b.x-a.x,b.y-a.y)*20));
-  for(let i=0;i<=steps;i++){
-   const x=a.x+(b.x-a.x)*i/steps,y=a.y+(b.y-a.y)*i/steps;
-   for(const dx of [-radius,0,radius])for(const dy of [-radius,0,radius])if(blocked(x+dx,y+dy,'shortcut'))return false;
+ const finite=p=>Number.isFinite(p.x)&&Number.isFinite(p.y);
+ const inside=(p,r=0)=>finite(p)&&p.x-r>=0&&p.y-r>=0&&p.x+r<width&&p.y+r<height;
+ function sight(a,b){
+  if(!inside(a)||!inside(b))return false;
+  if(a.x===b.x&&a.y===b.y)return !blocked(a.x,a.y);
+  for(const o of candidates(a,b,0,'vision')){
+   const hit=segmentInterval(a,b,o);
+   // An intersection solely at an endpoint is not a crossing. This also
+   // permits interacting with a door from the outside of its threshold.
+   if(hit&&hit[1]>0&&hit[0]<1)return false;
   }
   return true;
  }
- function rayDistance(x,y,angle,range,step=.05){
-  const dx=Math.cos(angle),dy=Math.sin(angle);let last=0;
-  for(let d=step;d<=range;d+=step){if(blocked(x+dx*d,y+dy*d))break;last=d;}
-  return last;
+ function clearTravel(a,b,radius=.28){
+  if(!Number.isFinite(radius)||radius<0||!inside(a,radius)||!inside(b,radius))return false;
+  return !candidates(a,b,radius,'shortcut').some(o=>segmentInterval(a,b,o,radius)!==null);
+ }
+ function rayDistance(x,y,angle,range){
+  const a={x,y};
+  if(!inside(a)||!Number.isFinite(angle)||!Number.isFinite(range)||range<=0||blocked(x,y))return 0;
+  const dx=Math.cos(angle),dy=Math.sin(angle),b={x:x+dx*range,y:y+dy*range};
+  let hit=range;
+  if(dx>0)hit=Math.min(hit,(width-x)/dx);else if(dx<0)hit=Math.min(hit,-x/dx);
+  if(dy>0)hit=Math.min(hit,(height-y)/dy);else if(dy<0)hit=Math.min(hit,-y/dy);
+  for(const o of candidates(a,b,0,'vision')){
+   const interval=segmentInterval(a,b,o);
+   if(interval&&interval[1]>0)hit=Math.min(hit,interval[0]*range);
+  }
+  return Math.max(0,hit);
  }
  return {obstacles:Object.freeze(shapes),blocked,sight,clearTravel,rayDistance};
 }

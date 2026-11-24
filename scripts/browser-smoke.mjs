@@ -2,6 +2,7 @@ import {chromium} from 'playwright';
 import {spawn} from 'node:child_process';
 import {mkdir} from 'node:fs/promises';
 import assert from 'node:assert/strict';
+import {DEFAULT_SPRITE_BASE,SHEETS,spriteUrl} from '../src/sprites.js';
 const url='http://127.0.0.1:4173';
 const server=spawn(process.execPath,['node_modules/vite/bin/vite.js','preview','--host','127.0.0.1','--port','4173','--strictPort'],{stdio:'inherit'});
 let browser;
@@ -10,11 +11,33 @@ try{
  browser=await chromium.launch({args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
  const page=await browser.newPage({viewport:{width:1280,height:1000}});
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
- await page.goto(url);
+ page.on('console',m=>{if(m.type()==='warning'&&m.text().includes('[sprites]'))console.log(m.text());});
+ page.on('requestfailed',r=>{if(r.url().endsWith('.webp'))console.log('Sprite request failed:',r.url(),r.failure()?.errorText);});
+ // Probe the public endpoint independently of browser CORS enforcement.
+ await Promise.all(Object.keys(SHEETS).map(async key=>{
+  try{const res=await fetch(spriteUrl(DEFAULT_SPRITE_BASE,key),{headers:{Origin:url},signal:AbortSignal.timeout(6000)});
+   console.log('R2 HTTP',key,res.status,'type',res.headers.get('content-type'),'ACAO',res.headers.get('access-control-allow-origin'));await res.body?.cancel();
+  }catch(e){console.log('R2 HTTP',key,e.name,e.cause?.code||e.message);}
+ }));
+ await page.goto(url,{waitUntil:'domcontentloaded'});
  const canvas=page.locator('#game canvas');
  await canvas.waitFor({state:'visible',timeout:20000});
  await page.waitForFunction(()=>document.querySelector('#status')?.textContent.includes('PAUSA TÁCTICA'));
  // Allow the initial scene frame to paint before testing canvas input.
+ await page.waitForFunction(()=>document.querySelector('#game').dataset.spriteState!=='loading',{},{timeout:15000});
+ const assetState=await page.locator('#game').getAttribute('data-sprite-state');
+ console.log('Live R2 sprite status:',assetState,await page.locator('#game').getAttribute('data-sprite-sheets'));
+ await mkdir('artifacts',{recursive:true});
+ await page.waitForTimeout(350);
+ await page.screenshot({path:'artifacts/black-envelope-live-'+assetState+'.png'});
+ // Test texture loading/rendering independently of external network and CORS.
+ // A synthetic PNG is deliberately used only as a fixture, never as game art.
+ const png=await page.evaluate(()=>{const c=document.createElement('canvas');c.width=c.height=1254;const ctx=c.getContext('2d');for(let i=0;i<16;i++){ctx.fillStyle=i%2?'#519caa':'#ce9362';ctx.fillRect((i%4)*313+80,Math.floor(i/4)*313+85,140,140);}return c.toDataURL('image/png').split(',')[1];});
+ const pattern='**/sprites/v1/*.webp';
+ await page.route(pattern,route=>route.fulfill({status:200,contentType:'image/png',headers:{'access-control-allow-origin':'*'},body:Buffer.from(png,'base64')}));
+ await page.reload({waitUntil:'domcontentloaded'});
+ await page.waitForFunction(()=>document.querySelector('#game')?.dataset.spriteState==='premium',{}, {timeout:15000});
+ await page.waitForFunction(()=>document.querySelector('#game')?.dataset.spriteActors==='6',{}, {timeout:10000});
  await page.waitForTimeout(350);
  async function clickWorld(x,y){const b=await canvas.boundingBox();await page.mouse.click(b.x+b.width*x/20,b.y+b.height*y/13);}
  await clickWorld(3.5,2.5);
@@ -41,11 +64,19 @@ try{
  await page.locator('#pause').click();
  await page.locator('#restart').click();
  await page.waitForFunction(()=>document.querySelector('#status')?.textContent.includes('PAUSA TÁCTICA'));
- await mkdir('artifacts',{recursive:true});await page.screenshot({path:'artifacts/black-envelope-desktop.png'});
+ await mkdir('artifacts',{recursive:true});await page.screenshot({path:'artifacts/fixture-desktop.png'});
  await page.setViewportSize({width:390,height:844});
  await page.waitForTimeout(350);
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'mobile horizontal overflow');
- await page.screenshot({path:'artifacts/black-envelope-mobile.png',fullPage:true});
+ await page.screenshot({path:'artifacts/fixture-mobile.png',fullPage:true});
+ await page.unroute(pattern);
+ await page.route(pattern,route=>route.abort());
+ await page.reload({waitUntil:'domcontentloaded'});
+ await page.waitForFunction(()=>document.querySelector('#game')?.dataset.spriteState==='fallback',{}, {timeout:15000});
+ await page.locator('#pause').click();
+ await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('EN CURSO'));
+ await page.screenshot({path:'artifacts/fallback-mobile.png',fullPage:true});
  assert.deepEqual(errors,[]);
+ if(assetState!=='premium'){console.warn('::warning::Live R2 artwork unavailable; see HTTP/CORS diagnostics. Deterministic premium and outage tests remain mandatory.');if(process.env.REQUIRE_LIVE_SPRITES==='1')assert.equal(assetState,'premium');}
  console.log('Browser smoke passed: render, canvas selection, camera, pause, restart, mobile layout');
 }finally{await browser?.close();server.kill();}

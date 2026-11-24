@@ -1,6 +1,6 @@
 # ShadowOps: RPG — Black Envelope
 
-Prototipo 0.7 de espionaje táctico cenital, independiente del resto de ShadowOps. Prioridad: diversión, control, feedback y rejugabilidad antes de infraestructura.
+Prototipo 0.8 de espionaje táctico cenital, independiente del resto de ShadowOps. Prioridad: diversión, control, feedback y rejugabilidad antes de infraestructura.
 
 ## Jugar localmente
 
@@ -21,4 +21,8 @@ H marca un punto de espera al final de la ruta actual o en la posición presente
 
 ## Alcance
 
-Phaser + Vite, JavaScript ESM (migración a TypeScript pendiente). Simulación separada del render, sin backend ni autenticación; CI de tests y build. Arte vectorial provisional con siluetas orientadas, iluminación ambiental y feedback de órdenes. Los guardias se detienen al sospechar, investigan durante un tiempo limitado la última posición vista y vuelven a patrullar. Tonos sintetizados. Combate arcade inicial con salud, cadencia abstracta, trazos e impactos. Rutas de agentes suavizadas con margen de colisión, pasos explícitos en puertas y rotación visual interpolada. Debriefing con rango, puntuación y récord local (prioriza sigilo y salud por encima de tiempo). No hay progresión RPG todavía. El smoke de navegador verifica el arranque, los controles y la vista móvil; la valoración humana de jugabilidad sigue pendiente.
+Phaser + Vite, JavaScript ESM (migración a TypeScript pendiente). Simulación separada del render, sin backend ni autenticación; CI de tests y build. Sprites premium WebP alojados en R2 (cuatro sheets, recortes manuales, animación según distancia recorrida, orientación y estado), con fallback vectorial por sheet si falla el CDN. Las puertas conservan la representación cenital geométrica hasta tener arte con perspectiva adecuada. El mobiliario y expediente usan texturas de R2. Los guardias se detienen al sospechar, investigan durante un tiempo limitado la última posición vista y vuelven a patrullar. Tonos sintetizados. Combate arcade inicial con salud, cadencia abstracta, trazos e impactos. Rutas de agentes suavizadas con margen de colisión, pasos explícitos en puertas y rotación visual interpolada. Debriefing con rango, puntuación y récord local (prioriza sigilo y salud por encima de tiempo). No hay progresión RPG todavía. El smoke de navegador verifica el arranque, los controles y la vista móvil; la valoración humana de jugabilidad sigue pendiente.
+
+## Arte / R2
+
+URL por defecto: `https://pub-57af87cf68dd40d9abc4f4c8f214a3f8.r2.dev/sprites/v1`. El bucket debe permitir GET con CORS para los orígenes del juego. `VITE_SPRITE_BASE` permite cambiar la URL (o `off` para desactivar texturas). No se guardan imágenes pesadas en Git. Para desarrollo offline, copia los cuatro WebP a `public/sprites/v1/` y ejecuta `VITE_SPRITE_BASE=/sprites/v1 npm run dev`. No añadas esos ficheros a Git. CI valida carga y render con una textura sintética identificada como fixture, y fallback ante error; la comprobación del CDN real informa HTTP/CORS sin bloquear el resto. Ejecuta `REQUIRE_LIVE_SPRITES=1 npm run test:browser` para exigir disponibilidad real del CDN.

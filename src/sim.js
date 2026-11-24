@@ -67,7 +67,7 @@ export function makeSim(map){
  function interactDoor(x,y){
   if(state.phase!=="active")return false;
   const door=doorAt(x,y);if(!door)return false;
-  if(!selection().some(a=>dist(a,center(x,y))<=1.55&&sight(a,{x:center(x,y).x+(a.x-center(x,y).x)*.42,y:center(x,y).y+(a.y-center(x,y).y)*.42})))return false;
+  if(!selection().some(a=>dist(a,center(x,y))<=1.55&&Math.abs(tile(a).x-x)+Math.abs(tile(a).y-y)<=1&&sight(a,{x:Math.max(x-.001,Math.min(x+1.001,a.x)),y:Math.max(y-.001,Math.min(y+1.001,a.y))})))return false;
   if(door.open&&[...state.agents,...state.guards].some(a=>dist(a,center(x,y))<.82)){notify("Puerta ocupada.");return false;}
   door.open=!door.open;door.progress=0;state.doorEvents++;notify(door.open?"Puerta abierta.":"Puerta cerrada.");return true;
  }

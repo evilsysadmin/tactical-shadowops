@@ -30,6 +30,12 @@ try{
  await page.locator('#fit').click();assert.equal(await page.locator('#zoom-level').textContent(),'100%');
  await clickWorld(2.5,1.5);assert.equal(await page.locator('#a0').getAttribute('aria-pressed'),'true');
  await page.locator('#both').click();
+ await page.locator('#stop').click();
+ await page.locator('#hold').click();
+ assert.equal(await page.locator('#sync-status').textContent(),'Espera: 2/2 listos');
+ assert.equal(await page.locator('#go').isEnabled(),true);
+ await page.locator('#go').click();
+ assert.equal(await page.locator('#sync-status').textContent(),'Sin puntos de espera');
  await page.locator('#pause').click();
  await page.waitForFunction(()=>document.querySelector('#status')?.textContent.includes('EN CURSO'));
  await page.locator('#pause').click();

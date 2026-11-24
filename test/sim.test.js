@@ -1,0 +1,5 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {MAP,makeSim} from '../src/sim.js';
+test('mission map is rectangular and objective reachable',()=>{const g=makeSim(MAP);assert.ok(MAP.every(r=>r.length===20));assert.ok(g.path(g.state.agents[0],g.objective).length>1);assert.equal(g.order(0,0),false);assert.equal(g.sight({x:9.5,y:2.5},{x:11.5,y:2.5}),false);});
+test('pause and movement',()=>{const g=makeSim(MAP);assert.ok(g.order(5.5,1.5));g.tick(.1);assert.equal(g.state.agents[0].x,2.5);g.state.paused=false;g.tick(.1);assert.ok(g.state.agents[0].x>2.5);});
+test('objective and extraction',()=>{const g=makeSim(MAP);g.state.paused=false;Object.assign(g.state.agents[0],g.objective);g.tick(.01);assert.equal(g.state.carrier,0);g.state.agents.forEach(a=>Object.assign(a,g.exit));g.tick(.01);assert.equal(g.state.phase,'won');});
+test('detection fails mission',()=>{const g=makeSim(MAP);g.state.paused=false;g.state.guards=[{x:4.5,y:1.5,angle:Math.PI,points:[[4,1]],index:0,route:[]}];g.state.agents[0].exposure=.99;g.tick(.1);assert.equal(g.state.phase,'failed');});

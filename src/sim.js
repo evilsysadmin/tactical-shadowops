@@ -1,3 +1,4 @@
+import {geometryFromMap} from './geometry.js';
 export const MAP = [
   "####################",
   "#E........#........#",
@@ -16,7 +17,6 @@ export const MAP = [
 export function makeSim(map){
  const h=map.length,w=map[0].length;
  const cell=(x,y)=>map[y]?.[x]??"#";
- const pass=(x,y)=>!["#","F"].includes(cell(x,y));
  const key=(x,y)=>x+","+y;
  const tile=p=>({x:Math.floor(p.x),y:Math.floor(p.y)});
  const center=(x,y)=>({x:x+.5,y:y+.5});
@@ -24,7 +24,9 @@ export function makeSim(map){
  const doors=new Map();
  for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(cell(x,y)==="+")doors.set(key(x,y),{x,y,open:false,progress:0});
  const doorAt=(x,y)=>doors.get(key(x,y));
- const opaque=(x,y)=>!pass(x,y)||(doorAt(x,y)?.open===false);
+ const geometry=geometryFromMap(map,doors);
+ const pass=(x,y)=>!geometry.blocked(x+.5,y+.5,'navigation');
+ const opaque=(x,y)=>geometry.blocked(x+.5,y+.5,'vision');
  const doorTime=.38;
  const path=(from,to)=>{
   const s=tile(from),t=tile(to);if(!pass(t.x,t.y))return null;
@@ -33,20 +35,8 @@ export function makeSim(map){
    for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const x=p.x+dx,y=p.y+dy,k=key(x,y);if(pass(x,y)&&!prev.has(k)){prev.set(k,p);q.push({x,y});}}
   }return null;
  };
- const sight=(a,b)=>{const d=dist(a,b),n=Math.ceil(d*12);for(let i=1;i<n;i++){const x=a.x+(b.x-a.x)*i/n,y=a.y+(b.y-a.y)*i/n;if(opaque(Math.floor(x),Math.floor(y)))return false;}return true;};
- // Agent route shortcuts require clearance around the whole segment. Doors remain
- // explicit tile-center waypoints so their opening delay cannot be bypassed.
- function clearTravel(a,b){
-  const steps=Math.max(1,Math.ceil(dist(a,b)*20)),radius=.28;
-  for(let i=0;i<=steps;i++){
-   const x=a.x+(b.x-a.x)*i/steps,y=a.y+(b.y-a.y)*i/steps;
-   for(const dx of [-radius,0,radius])for(const dy of [-radius,0,radius]){
-    const tx=Math.floor(x+dx),ty=Math.floor(y+dy);
-    if(!pass(tx,ty)||doorAt(tx,ty))return false;
-   }
-  }
-  return true;
- }
+ const {sight,clearTravel}=geometry;
+ // The current route planner remains tile-based; geometry owns spatial queries.
  function smoothRoute(raw,start){
   if(!raw?.length)return raw;
   const out=[raw[0]];
@@ -185,5 +175,5 @@ export function makeSim(map){
   if(state.carrier===null){const i=state.agents.findIndex(a=>dist(a,objective)<.48);if(i>=0){state.carrier=i;notify("Expediente recuperado. Extrae a ambos agentes.");}}
   if(state.carrier!==null&&state.agents.every(a=>dist(a,exit)<1.6)){state.phase="won";notify(state.compromised?"Operación completada bajo alarma.":"Operación completada sin alarma.");}
  }
- return {state,order,tick,path,sight,sees,objective,exit,cell,w,h,selection,select,toggleCrouch,stop,doorAt,doors,opaque,interactDoor,doorTime,attack,clearTravel,smoothRoute,hold,release};
+ return {state,geometry,order,tick,path,sight,sees,objective,exit,cell,w,h,selection,select,toggleCrouch,stop,doorAt,doors,opaque,interactDoor,doorTime,attack,clearTravel,smoothRoute,hold,release};
 }

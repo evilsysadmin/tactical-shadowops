@@ -1,5 +1,6 @@
 import {geometryFromMap} from './geometry.js';
 import {makeNavigator} from './navigation.js';
+import {FURNITURE} from './furniture.js';
 export const MAP = [
   "####################",
   "#E........#........#",
@@ -20,7 +21,7 @@ export const THIN_WALLS=Object.freeze([
  ...[1,2,3,5,7,9,10,11].map(y=>({x:10,y,axis:'vertical'})),
  ...[1,2,3,5,6,7,8,9].map(x=>({x,y:6,axis:'horizontal'}))
 ].map(Object.freeze));
-export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[]}={}){
+export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===MAP?FURNITURE:[]}={}){
  const h=map.length,w=map[0].length;
  const cell=(x,y)=>map[y]?.[x]??"#";
  const key=(x,y)=>x+","+y;
@@ -30,7 +31,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[]}={}){
  const doors=new Map();
  for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(cell(x,y)==="+")doors.set(key(x,y),{x,y,open:false,progress:0});
  const doorAt=(x,y)=>doors.get(key(x,y));
- const geometry=geometryFromMap(map,doors,{thinWalls});
+ const geometry=geometryFromMap(map,doors,{thinWalls,furniture});
  const pass=(x,y)=>!geometry.blocked(x+.5,y+.5,'navigation');
  const opaque=(x,y)=>geometry.blocked(x+.5,y+.5,'vision');
  const doorTime=.38;

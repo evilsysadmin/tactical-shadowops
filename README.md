@@ -1,6 +1,6 @@
 # ShadowOps: RPG — Black Envelope
 
-Prototipo 0.19 de espionaje táctico cenital, independiente del resto de ShadowOps. Prioridad: diversión, control, feedback y rejugabilidad antes de infraestructura.
+Prototipo 0.20 de espionaje táctico cenital, independiente del resto de ShadowOps. Prioridad: diversión, control, feedback y rejugabilidad antes de infraestructura.
 
 ## Jugar localmente
 
@@ -46,3 +46,5 @@ La navegación local de agentes incorpora A* en una malla de 0.25 unidades, con 
 Black Envelope activa ocho tramos centrales con paredes físicas de 0.25 unidades (12 px a escala base) en lugar de una unidad completa. Se recuperan seis unidades cuadradas de suelo; el render usa las mismas cotas que la colisión. Las posiciones libres a ambos lados se pueden seleccionar y conectar al planificador discreto únicamente por un centro accesible del mismo lado. Los cruces por puertas conservan sus centros y tiempos. Perímetro, intersecciones, muebles y otras paredes mantienen las huellas originales; la opción `thinWalls:[]` recupera la geometría anterior para pruebas de paridad.
 
 La división horizontal entre acceso y logística usa también obstáculos de 0.25 unidades. Ahora hay 16 tramos estrechos y 12 unidades cuadradas de superficie geométrica recuperada en total. Los márgenes horizontales y verticales comparten navegación y render; la unión central y las huellas de mobiliario permanecen sólidas. La puerta (4,6) conserva su comportamiento.
+
+Cuatro muebles independientes (escritorio, caja, archivador y servidor) usan dimensiones físicas rectangulares propias en `furniture.js`, compartidas entre render, colisión y visión. El atlas conserva proporciones dentro de esas huellas conservadoras; el fallback dibuja la misma superficie. Los márgenes libres se pueden usar siempre que exista holgura suficiente; los muebles empotrados conservan su huella de pared. Para recuperar toda la geometría inicial en pruebas, usa `makeSim(MAP,{thinWalls:[],furniture:[]})`.

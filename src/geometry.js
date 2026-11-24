@@ -1,3 +1,4 @@
+import {furnitureBounds} from './furniture.js';
 // World coordinates use tile units, but obstacles can have fractional bounds.
 // Navigation ignores door state for planning; shortcuts must keep explicit door waypoints.
 // Slab intersection in normalized segment time. Expand the rectangle by the
@@ -75,12 +76,14 @@ export function makeGeometry(width,height,obstacles,doors=new Map()){
  return {obstacles:Object.freeze(shapes),blocked,sight,clearTravel,rayDistance};
 }
 // Transitional compiler: preserves every existing wall/furniture footprint.
-export function geometryFromMap(map,doors,{thinWalls=[]}={}){
+export function geometryFromMap(map,doors,{thinWalls=[],furniture=[]}={}){
  const partitions=new Map(thinWalls.map(p=>[p.x+','+p.y,p.axis||'vertical']));
+ const fitted=new Map(furniture.map(p=>[p.x+','+p.y,p]));
  const obstacles=[];
  for(let y=0;y<map.length;y++)for(let x=0;x<map[0].length;x++){
   const c=map[y][x],axis=partitions.get(x+','+y);
   if(c==='#'&&axis)obstacles.push(axis==='horizontal'?{x,y:y+.375,w:1,h:.25,kind:'partition'}:{x:x+.375,y,w:.25,h:1,kind:'partition'});
+  else if(c==='F'&&fitted.has(x+','+y))obstacles.push(furnitureBounds(fitted.get(x+','+y)));
   else if(c==='#'||c==='F')obstacles.push({x,y,w:1,h:1,kind:c==='#'?'wall':'furniture'});
  }
  return makeGeometry(map[0].length,map.length,obstacles,doors);

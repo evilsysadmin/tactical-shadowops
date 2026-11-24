@@ -1,5 +1,5 @@
-// Art layout for Black Envelope. Occupied footprints are already blocked in MAP.
-const furniture=[{x:13,y:2,frame:'desk'},{x:3,y:7,frame:'crate'},{x:13,y:10,frame:'cabinet'},{x:14,y:10,frame:'server'}];
+// Art layout for Black Envelope. Free-standing props share collision bounds.
+import {FURNITURE as furniture} from './furniture.js';
 const builtins=[
  {x:3,y:3,frame:'lowCabinet'},{x:4,y:3,frame:'server'},{x:5,y:3,frame:'server'},{x:6,y:3,frame:'lowCabinet'},
  {x:14,y:5,span:2,frame:'largeDesk'},
@@ -29,6 +29,21 @@ export function drawInterior(g,sim,S,renderProp){
  }
  for(const p of props){
   const bx=p.x*S,by=p.y*S,span=p.span||1,width=span*S;
+  if(!p.mounted){
+   const bounds=sim.geometry.obstacles.find(o=>o.kind==='furniture'&&Math.floor(o.x)===p.x&&Math.floor(o.y)===p.y);
+   if(bounds){
+    const x=bounds.x*S,y=bounds.y*S,w=bounds.w*S,h=bounds.h*S;
+    g.fillStyle(0x0c1418,.35);g.fillRect(x+2,y+3,w,h);
+    // Delineate the same conservative footprint in both premium and fallback art.
+    g.fillStyle(0x27343a,.65);g.fillRect(x,y,w,h);g.lineStyle(1,0x9aa5a5,.35);g.strokeRect(x,y,w,h);
+    if(renderProp(p,Math.max(w,h),bounds))continue;
+    const color={desk:0x75604a,crate:0x606449,cabinet:0x626d70,server:0x293b43}[p.frame];
+    g.fillStyle(color);g.fillRect(x,y,w,h);g.lineStyle(1,0xb9b8a6,.45);g.strokeRect(x,y,w,h);
+    g.fillStyle(0x18232a,.8);g.fillRect(x+w*.18,y+h*.18,w*.64,h*.22);
+    g.fillStyle(p.frame==='server'?0x72c8b5:0xc9b899,.75);g.fillRect(x+w*.2,y+h*.55,w*.35,h*.1);
+    continue;
+   }
+  }
   // Built-in equipment sits within the existing wall footprint, never on an open tile.
   if(p.mounted){g.fillStyle(0x182127);g.fillRect(bx+2,by+5,width-4,S-10);g.lineStyle(1,0x718087,.42);g.strokeRect(bx+2,by+5,width-4,S-10);}
   else{g.fillStyle(0x0c1418,.42);g.fillRect(bx+5,by+7,S-7,S-7);}

@@ -19,7 +19,6 @@ export function actorPose(p,angle,moving,shooting=false){
  return {frame:'idle',rotation:angle-Math.PI/2,size:44};
 }
 export function actorKey(p,hostile){return hostile?'guard':p.name==='Echo'?'echo':'vega';}
-export function propFor(x,y){return ['desk','cabinet','crate','lowCabinet','server'][(x+2*y)%5];}
 export function registerSheet(scene,key,image){
  if(image.naturalWidth!==1254||image.naturalHeight!==1254)return false;
  const texture=scene.textures.addImage('premium-'+key,image);

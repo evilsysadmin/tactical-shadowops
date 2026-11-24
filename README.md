@@ -1,6 +1,6 @@
 # ShadowOps: RPG — Black Envelope
 
-Prototipo 0.9 de espionaje táctico cenital, independiente del resto de ShadowOps. Prioridad: diversión, control, feedback y rejugabilidad antes de infraestructura.
+Prototipo 0.10 de espionaje táctico cenital, independiente del resto de ShadowOps. Prioridad: diversión, control, feedback y rejugabilidad antes de infraestructura.
 
 ## Jugar localmente
 
@@ -27,4 +27,4 @@ Phaser + Vite, JavaScript ESM (migración a TypeScript pendiente). Simulación s
 
 URL por defecto: `https://pub-57af87cf68dd40d9abc4f4c8f214a3f8.r2.dev/sprites/v1`. El bucket debe permitir GET con CORS para los orígenes del juego. `VITE_SPRITE_BASE` permite cambiar la URL (o `off` para desactivar texturas). No se guardan imágenes pesadas en Git. Para desarrollo offline, copia los cuatro WebP a `public/sprites/v1/` y ejecuta `VITE_SPRITE_BASE=/sprites/v1 npm run dev`. No añadas esos ficheros a Git. CI valida carga y render con una textura sintética identificada como fixture, y fallback ante error; la comprobación del CDN real informa HTTP/CORS sin bloquear el resto. Ejecuta `REQUIRE_LIVE_SPRITES=1 npm run test:browser` para exigir disponibilidad real del CDN.
 
-La interfaz compacta prioriza el mapa y deja los controles detallados en una ayuda plegable. Para el bucket por defecto, el cargador prueba un máximo de cuatro prefijos conocidos dentro del mismo dominio, con un único límite de 8 s por atlas. Una URL personalizada es exacta. CI informa de las rutas HTTP verificadas; las rutas alternativas no se consideran válidas hasta que respondan con una imagen decodificable.
+La interfaz compacta prioriza el mapa y deja los controles detallados en una ayuda plegable. El prefijo de R2 ya está confirmado; cada atlas usa una única URL exacta y un límite de 8 s. CI informa del estado HTTP y CORS. El escenario se dibuja una vez en una capa estática, con pavimentos por zonas, grano determinista, sombras, iluminación ambiental y paredes con bordes expuestos; la geometría de colisión no cambia.

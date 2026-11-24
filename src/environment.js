@@ -1,0 +1,41 @@
+// Static art only: the simulation remains authoritative for every blocked tile.
+export function floorKind(x,y){return x<=10?(y>=7?'service':'concrete'):(y<=5?'office':'archive');}
+export function tileNoise(x,y,salt=0){let n=Math.imul(x+19,374761393)^Math.imul(y+31,668265263)^Math.imul(salt+1,1274126177);n=Math.imul(n^(n>>>13),1274126177);return ((n^(n>>>16))>>>0)/4294967296;}
+export function exposedEdges(cell,x,y){return {north:cell(x,y-1)!=='#',east:cell(x+1,y)!=='#',south:cell(x,y+1)!=='#',west:cell(x-1,y)!=='#'};}
+const palettes={concrete:[0x36434a,0x516067],service:[0x303a3b,0x4c5c57],office:[0x49483f,0x766955],archive:[0x353e46,0x54616b]};
+export function drawEnvironment(g,sim,S){
+ const {w,h,cell}=sim;
+ g.fillStyle(0x172127);g.fillRect(0,0,w*S,h*S);
+ // Continuous floor surfaces, subdued seams, stable deterministic grain.
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+  if(cell(x,y)==='#')continue;
+  const bx=x*S,by=y*S,kind=floorKind(x,y),[base,detail]=palettes[kind];
+  g.fillStyle(base);g.fillRect(bx,by,S,S);
+  g.fillStyle(detail,tileNoise(x,y)*.13);g.fillRect(bx,by,S,S);
+  if(kind==='office'){
+   g.lineStyle(1,0x181d20,.22);
+   for(let i=0;i<4;i++)g.lineBetween(bx,by+i*S/4,bx+S,by+i*S/4);
+   g.lineBetween(bx+(y%2?S*.33:S*.72),by,bx+(y%2?S*.33:S*.72),by+S);
+  }else{
+   g.lineStyle(1,0x0d161b,.18);if(x%2===0)g.lineBetween(bx,by,bx,by+S);if(y%2===0)g.lineBetween(bx,by,bx+S,by);
+  }
+  for(let i=0;i<8;i++){g.fillStyle(i%2?0xd7dfd9:0x0c1519,.055);g.fillRect(bx+tileNoise(x,y,i*3+1)*(S-4),by+tileNoise(x,y,i*3+2)*(S-2),1+tileNoise(x,y,i*3+3)*4,1);}
+  // Shadows are inside walkable floor tiles; no new collision.
+  for(let j=0;j<3;j++){const alpha=.1-j*.025,offset=j*4;g.fillStyle(0x080d12,alpha);if(cell(x,y-1)==='#')g.fillRect(bx,by+offset,S,4);if(cell(x-1,y)==='#')g.fillRect(bx+offset,by,4,S);}
+  if(kind==='service'&&x%4===1&&y===8){g.lineStyle(2,0x9d9360,.22);g.lineBetween(bx+4,by+4,bx+S-4,by+4);}
+ }
+ // Layered ambient light, clipped to each non-wall tile.
+ const lights=[[4.5,2.5,0xd9c3a1],[7.5,9.5,0xb3d5c7],[13.5,4.5,0xffdb9e],[17.5,9.5,0xa8bcd9]];
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){if(cell(x,y)==='#')continue;for(let yy=0;yy<S;yy+=8)for(let xx=0;xx<S;xx+=8){let best=0,color=0;for(const [lx,ly,c] of lights){const d=Math.hypot(x+(xx+4)/S-lx,y+(yy+4)/S-ly);const a=Math.max(0,1-d/2.7)**2*.2;if(a>best){best=a;color=c;}}if(best>.006){g.fillStyle(color,best);g.fillRect(x*S+xx,y*S+yy,Math.min(8,S-xx),Math.min(8,S-yy));}}}
+ // Full blocked footprint with exposed bevels only at the wall boundary.
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+  if(cell(x,y)!=='#')continue;
+  const bx=x*S,by=y*S,e=exposedEdges(cell,x,y);
+  g.fillStyle(0x202b32);g.fillRect(bx,by,S,S);
+  g.fillStyle(0x43515a);g.fillRect(bx+(e.west?5:0),by+(e.north?5:0),S-(e.west?5:0)-(e.east?7:0),S-(e.north?5:0)-(e.south?9:0));
+  g.fillStyle(0x65737b,.65);if(e.north)g.fillRect(bx,by,S,3);if(e.west)g.fillRect(bx,by,3,S);
+  g.fillStyle(0x10191f,.85);if(e.south)g.fillRect(bx,by+S-8,S,8);if(e.east)g.fillRect(bx+S-6,by,6,S);
+  if(e.south||e.north){g.lineStyle(1,0x1f2a31,.55);g.lineBetween(bx+S-1,by+5,bx+S-1,by+S-9);}
+  for(let i=0;i<3;i++){g.fillStyle(0x98a2a3,.075);g.fillRect(bx+8+tileNoise(x,y,i)*25,by+9+tileNoise(x,y,i+4)*25,5,1);}
+ }
+}

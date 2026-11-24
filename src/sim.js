@@ -34,9 +34,38 @@ export function makeSim(map){
   }return null;
  };
  const sight=(a,b)=>{const d=dist(a,b),n=Math.ceil(d*12);for(let i=1;i<n;i++){const x=a.x+(b.x-a.x)*i/n,y=a.y+(b.y-a.y)*i/n;if(opaque(Math.floor(x),Math.floor(y)))return false;}return true;};
+ // Agent route shortcuts require clearance around the whole segment. Doors remain
+ // explicit tile-center waypoints so their opening delay cannot be bypassed.
+ function clearTravel(a,b){
+  const steps=Math.max(1,Math.ceil(dist(a,b)*20)),radius=.28;
+  for(let i=0;i<=steps;i++){
+   const x=a.x+(b.x-a.x)*i/steps,y=a.y+(b.y-a.y)*i/steps;
+   for(const dx of [-radius,0,radius])for(const dy of [-radius,0,radius]){
+    const tx=Math.floor(x+dx),ty=Math.floor(y+dy);
+    if(!pass(tx,ty)||doorAt(tx,ty))return false;
+   }
+  }
+  return true;
+ }
+ function smoothRoute(raw,start){
+  if(!raw?.length)return raw;
+  const out=[raw[0]];
+  let i=0;
+  while(i<raw.length-1){
+   let next=i+1;
+   for(let j=i+2;j<raw.length;j++){
+    if(raw.slice(i+1,j).some(p=>doorAt(Math.floor(p.x),Math.floor(p.y))))break;
+    if(clearTravel(raw[i],raw[j]))next=j;
+   }
+   out.push(raw[next]);i=next;
+  }
+  // Avoid stepping back to the previous tile center when a safe direct segment exists.
+  if(out.length>1&&clearTravel(start,out[1]))out[0]={x:start.x,y:start.y};
+  return out;
+ }
  const agent=(name,x,y)=>({name,x,y,route:[],exposure:0,crouch:false,waypoints:[],angle:0,stride:0,hp:100,cooldown:0,target:null});
  const guard=(points)=>({...center(...points[0]),points,index:1,angle:0,route:[],stride:0,mode:"patrol",lastSeen:null,searchTime:0,hp:100,cooldown:0,engaged:false});
- const state={agents:[agent("Vega",2.5,1.5),agent("Echo",3.5,2.5)],guards:[guard([[5,4],[8,4],[8,2],[5,2]]),guard([[12,4],[17,4],[17,1],[12,1]]),guard([[3,8],[8,8],[8,11],[3,11]]),guard([[12,8],[17,8],[17,11],[12,11]])],selected:0,paused:true,phase:"active",carrier:null,time:0,alert:0,message:"Recupera el expediente y vuelve a la extracción.",events:[],doorEvents:0,warningEvents:0,shots:[],shotCount:0,neutralized:0,compromised:false};
+ const state={agents:[agent("Vega",2.5,1.5),agent("Echo",3.5,2.5)],guards:[guard([[5,4],[8,4],[8,2],[5,2]]),guard([[12,4],[17,4],[17,1],[12,1]]),guard([[3,8],[8,8],[8,11],[3,11]]),guard([[12,8],[17,8],[17,11],[12,11]])],selected:0,paused:true,phase:"active",carrier:null,time:0,alert:0,message:"Recupera el expediente y vuelve a la extracción.",events:[],doorEvents:0,warningEvents:0,shots:[],shotCount:0,playerShots:0,neutralized:0,compromised:false};
  const objective=center(15,2),exit=center(1,1);
  function notify(msg){state.message=msg;state.events.push({time:state.time,msg});}
  const selection=()=>state.selected===-1?state.agents:[state.agents[state.selected]];
@@ -53,8 +82,9 @@ export function makeSim(map){
    const start=append&&a.route.length?a.route[a.route.length-1]:a;
    let options=candidates.filter(p=>!used.has(key(p.x,p.y)));
    if(agents.length===1||plans.length===0)options=options.slice(0,1);
-   const routes=options.map(p=>({p,route:path(start,p)})).filter(o=>o.route);
-   routes.sort((a,b)=>a.route.length-b.route.length);
+   const routes=options.map(p=>({p,route:smoothRoute(path(start,p),start)})).filter(o=>o.route);
+   const length=o=>o.route.reduce((sum,p,i)=>sum+(i?dist(p,o.route[i-1]):dist(start,p)),0);
+   routes.sort((a,b)=>length(a)-length(b));
    const best=routes[0];if(!best){notify("Ruta de equipo no disponible.");return false;}
    used.add(key(best.p.x,best.p.y));plans.push({a,...best});
   }
@@ -94,7 +124,7 @@ export function makeSim(map){
   source.cooldown=hostile?1.05:.65;
   target.hp=Math.max(0,(target.hp??100)-(hostile?20:50));
   state.shots.push({from:{x:source.x,y:source.y},to:{x:target.x,y:target.y},hostile,time:state.time});
-  state.shotCount++;
+  state.shotCount++;if(!hostile)state.playerShots++;
   if(!hostile){state.compromised=true;target.engaged=true;target.mode=target.hp===0?"down":"combat";target.lastSeen={x:source.x,y:source.y};target.route=[];if(target.hp===0){state.neutralized++;notify("Vigilante fuera de combate.");}}
   else if(target.hp===0){target.route=[];target.waypoints=[];target.target=null;state.phase="failed";notify(target.name+" fuera de combate. Extracción fallida.");}
  }
@@ -130,5 +160,5 @@ export function makeSim(map){
   if(state.carrier===null){const i=state.agents.findIndex(a=>dist(a,objective)<.48);if(i>=0){state.carrier=i;notify("Expediente recuperado. Extrae a ambos agentes.");}}
   if(state.carrier!==null&&state.agents.every(a=>dist(a,exit)<1.6)){state.phase="won";notify(state.compromised?"Operación completada bajo alarma.":"Operación completada sin alarma.");}
  }
- return {state,order,tick,path,sight,sees,objective,exit,cell,w,h,selection,select,toggleCrouch,stop,doorAt,doors,opaque,interactDoor,doorTime,attack};
+ return {state,order,tick,path,sight,sees,objective,exit,cell,w,h,selection,select,toggleCrouch,stop,doorAt,doors,opaque,interactDoor,doorTime,attack,clearTravel,smoothRoute};
 }

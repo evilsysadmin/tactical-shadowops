@@ -1,6 +1,6 @@
 # ShadowOps: RPG — Black Envelope
 
-Prototipo 0.4 de espionaje táctico cenital, independiente del resto de ShadowOps. Prioridad: diversión, control, feedback y rejugabilidad antes de infraestructura.
+Prototipo 0.5 de espionaje táctico cenital, independiente del resto de ShadowOps. Prioridad: diversión, control, feedback y rejugabilidad antes de infraestructura.
 
 ## Jugar localmente
 
@@ -17,4 +17,4 @@ Seleccionar agente (clic o 1/2), pulsar suelo para ordenar desplazamiento, Espac
 
 ## Alcance
 
-Phaser + Vite, JavaScript ESM (migración a TypeScript pendiente). Simulación separada del render, sin backend ni autenticación; CI de tests y build. Arte vectorial provisional con siluetas orientadas, iluminación ambiental y feedback de órdenes. Los guardias se detienen al sospechar, investigan durante un tiempo limitado la última posición vista y vuelven a patrullar. Tonos sintetizados. Combate arcade inicial con salud, cadencia abstracta, trazos e impactos. No hay progresión RPG todavía. El siguiente gate es probar en navegador si la selección, rutas, pausa y detección son satisfactorias antes de añadir sistemas.
+Phaser + Vite, JavaScript ESM (migración a TypeScript pendiente). Simulación separada del render, sin backend ni autenticación; CI de tests y build. Arte vectorial provisional con siluetas orientadas, iluminación ambiental y feedback de órdenes. Los guardias se detienen al sospechar, investigan durante un tiempo limitado la última posición vista y vuelven a patrullar. Tonos sintetizados. Combate arcade inicial con salud, cadencia abstracta, trazos e impactos. Rutas de agentes suavizadas con margen de colisión, pasos explícitos en puertas y rotación visual interpolada. Debriefing con rango, puntuación y récord local (prioriza sigilo y salud por encima de tiempo). No hay progresión RPG todavía. El siguiente gate es probar en navegador si la selección, rutas, pausa y detección son satisfactorias antes de añadir sistemas.

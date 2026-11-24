@@ -15,8 +15,11 @@ export const MAP = [
   "#.........#........#",
   "####################"
 ];
-// First physically narrow partition. Leave junctions, perimeter and equipment intact.
-export const THIN_WALLS=Object.freeze([1,2,3,5,7,9,10,11].map(y=>Object.freeze({x:10,y})));
+// Narrow interior partitions; perimeter, equipment and central T-junction stay solid.
+export const THIN_WALLS=Object.freeze([
+ ...[1,2,3,5,7,9,10,11].map(y=>({x:10,y,axis:'vertical'})),
+ ...[1,2,3,5,6,7,8,9].map(x=>({x,y:6,axis:'horizontal'}))
+].map(Object.freeze));
 export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[]}={}){
  const h=map.length,w=map[0].length;
  const cell=(x,y)=>map[y]?.[x]??"#";

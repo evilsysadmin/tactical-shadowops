@@ -87,17 +87,40 @@ export function makeSim(map){
   notify("Equipo: adelante.");return true;
  }
  function arrive(p,t){if(p.holdAt&&dist(p.holdAt,t)<.001){p.holdAt=null;p.waiting=true;return true;}return false;}
+ // Preserve exact clicks on safe floor. Door destinations stay at their center;
+ // near-wall clicks fall back to the safe tile center instead of clipping.
+ function resolveDestination(x,y){
+  const t=tile({x,y});
+  if(!pass(t.x,t.y))return null;
+  const p={x,y};
+  return clearTravel(p,p)?p:center(t.x,t.y);
+ }
+ function planMove(start,destination){
+  // A direct segment may not cross a door, even if it is currently open.
+  if(clearTravel(start,destination))return [{x:start.x,y:start.y},{...destination}];
+  const route=smoothRoute(path(start,destination),start);
+  if(!route?.length)return null;
+  const last=route.at(-1);
+  if(dist(last,destination)>.000001){
+   if(!clearTravel(last,destination))return null;
+   // Only replace the final center when the approach remains clear.
+   if(route.length>1&&clearTravel(route.at(-2),destination))route[route.length-1]={...destination};
+   else route.push({...destination});
+  }
+  return route;
+ }
  function order(x,y,append=false){
   if(state.phase!=="active"||!Number.isFinite(x)||!Number.isFinite(y))return false;
   const target=tile({x,y}),agents=selection();
-  if(!pass(target.x,target.y)){notify("Ruta no disponible.");return false;}
-  const candidates=[center(target.x,target.y),...[[1,0],[-1,0],[0,1],[0,-1]].filter(([dx,dy])=>pass(target.x+dx,target.y+dy)).map(([dx,dy])=>center(target.x+dx,target.y+dy))];
+  const destination=resolveDestination(x,y);
+  if(!destination){notify("Ruta no disponible.");return false;}
+  const candidates=[destination,...[[1,0],[-1,0],[0,1],[0,-1]].filter(([dx,dy])=>pass(target.x+dx,target.y+dy)).map(([dx,dy])=>center(target.x+dx,target.y+dy))];
   const plans=[],used=new Set();
   for(const a of agents){
    const start=append&&a.route.length?a.route[a.route.length-1]:a;
    let options=candidates.filter(p=>!used.has(key(p.x,p.y)));
    if(agents.length===1||plans.length===0)options=options.slice(0,1);
-   const routes=options.map(p=>({p,route:smoothRoute(path(start,p),start)})).filter(o=>o.route);
+   const routes=options.map(p=>({p,route:planMove(start,p)})).filter(o=>o.route);
    const length=o=>o.route.reduce((sum,p,i)=>sum+(i?dist(p,o.route[i-1]):dist(start,p)),0);
    routes.sort((a,b)=>length(a)-length(b));
    const best=routes[0];if(!best){notify("Ruta de equipo no disponible.");return false;}

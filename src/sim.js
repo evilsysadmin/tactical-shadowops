@@ -1,4 +1,5 @@
 import {geometryFromMap} from './geometry.js';
+import {makeNavigator} from './navigation.js';
 export const MAP = [
   "####################",
   "#E........#........#",
@@ -36,7 +37,8 @@ export function makeSim(map){
   }return null;
  };
  const {sight,clearTravel}=geometry;
- // The current route planner remains tile-based; geometry owns spatial queries.
+ const navigator=makeNavigator(geometry,w,h);
+ // The legacy planner retains explicit door approaches and guard patrols.
  function smoothRoute(raw,start){
   if(!raw?.length)return raw;
   const out=[raw[0]];
@@ -98,7 +100,12 @@ export function makeSim(map){
  function planMove(start,destination){
   // A direct segment may not cross a door, even if it is currently open.
   if(clearTravel(start,destination))return [{x:start.x,y:start.y},{...destination}];
-  const route=smoothRoute(path(start,destination),start);
+  const raw=path(start,destination);
+  // Keep the proven door timing contract; use the finer graph for local detours.
+  if(!raw?.some(p=>doorAt(Math.floor(p.x),Math.floor(p.y)))){
+   const local=navigator.find(start,destination);if(local)return local;
+  }
+  const route=smoothRoute(raw,start);
   if(!route?.length)return null;
   const last=route.at(-1);
   if(dist(last,destination)>.000001){

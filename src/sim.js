@@ -34,9 +34,9 @@ export function makeSim(map){
   }return null;
  };
  const sight=(a,b)=>{const d=dist(a,b),n=Math.ceil(d*12);for(let i=1;i<n;i++){const x=a.x+(b.x-a.x)*i/n,y=a.y+(b.y-a.y)*i/n;if(opaque(Math.floor(x),Math.floor(y)))return false;}return true;};
- const agent=(name,x,y)=>({name,x,y,route:[],exposure:0,crouch:false,waypoints:[]});
- const guard=(points)=>({...center(...points[0]),points,index:1,angle:0,route:[]});
- const state={agents:[agent("Vega",2.5,1.5),agent("Echo",3.5,2.5)],guards:[guard([[5,4],[8,4],[8,2],[5,2]]),guard([[12,4],[17,4],[17,1],[12,1]]),guard([[3,8],[8,8],[8,11],[3,11]]),guard([[12,8],[17,8],[17,11],[12,11]])],selected:0,paused:true,phase:"active",carrier:null,time:0,alert:0,message:"Recupera el expediente y vuelve a la extracción.",events:[],doorEvents:0};
+ const agent=(name,x,y)=>({name,x,y,route:[],exposure:0,crouch:false,waypoints:[],angle:0,stride:0});
+ const guard=(points)=>({...center(...points[0]),points,index:1,angle:0,route:[],stride:0,mode:"patrol",lastSeen:null,searchTime:0});
+ const state={agents:[agent("Vega",2.5,1.5),agent("Echo",3.5,2.5)],guards:[guard([[5,4],[8,4],[8,2],[5,2]]),guard([[12,4],[17,4],[17,1],[12,1]]),guard([[3,8],[8,8],[8,11],[3,11]]),guard([[12,8],[17,8],[17,11],[12,11]])],selected:0,paused:true,phase:"active",carrier:null,time:0,alert:0,message:"Recupera el expediente y vuelve a la extracción.",events:[],doorEvents:0,warningEvents:0};
  const objective=center(15,2),exit=center(1,1);
  function notify(msg){state.message=msg;state.events.push({time:state.time,msg});}
  const selection=()=>state.selected===-1?state.agents:[state.agents[state.selected]];
@@ -77,12 +77,31 @@ export function makeSim(map){
    // Stop at the previous tile center while the door opens in simulation time.
    if(d<=1.05){if(!opening.has(door))opening.add(door);p.angle=Math.atan2(t.y-p.y,t.x-p.x);return;}
   }
-  const step=Math.min(d,budget);p.angle=Math.atan2(t.y-p.y,t.x-p.x);p.x+=(t.x-p.x)*step/d;p.y+=(t.y-p.y)*step/d;budget-=step;if(step===d)p.route.shift();}}
+  const step=Math.min(d,budget);p.angle=Math.atan2(t.y-p.y,t.x-p.x);p.x+=(t.x-p.x)*step/d;p.y+=(t.y-p.y)*step/d;budget-=step;p.stride=(p.stride||0)+step;if(step===d)p.route.shift();}}
  const opening=new Set();
  function sees(g,a){const d=dist(g,a),ang=Math.atan2(a.y-g.y,a.x-g.x);return d<=(a.crouch?3.0:4.3)&&Math.abs(Math.atan2(Math.sin(ang-g.angle),Math.cos(ang-g.angle)))<.62&&sight(g,a);}
  function tick(dt){if(state.paused||state.phase!=="active")return;dt=Math.max(0,Math.min(dt,.1));state.time+=dt;opening.clear();
   for(const a of state.agents){move(a,a.crouch?1.35:2.65,dt);while(a.waypoints.length&&(dist(a,a.waypoints[0])<.08||!a.route.some(p=>dist(p,a.waypoints[0])<.001)))a.waypoints.shift();}
-  for(const g of state.guards){if(!g.route.length){g.route=path(g,center(...g.points[g.index]))||[];g.index=(g.index+1)%g.points.length;}move(g,1.15,dt);}
+  for(const g of state.guards){
+   const target=state.agents.filter(a=>sees(g,a)).sort((a,b)=>dist(g,a)-dist(g,b))[0];
+   if(target){
+    if(g.mode!=="suspect"){state.warningEvents++;g.route=[];}
+    g.mode="suspect";g.lastSeen={x:target.x,y:target.y};g.searchTime=0;
+    g.angle=Math.atan2(target.y-g.y,target.x-g.x);
+    continue;
+   }
+   if(g.mode==="suspect"){
+    g.mode="investigate";g.searchTime=2.8;
+    g.route=path(g,g.lastSeen)||[];
+   }
+   if(g.mode==="investigate"){
+    g.searchTime-=dt;
+    if(g.searchTime>0){if(g.route.length)move(g,1.55,dt);else g.angle+=dt*1.8;continue;}
+    g.mode="patrol";g.route=[];g.lastSeen=null;
+   }
+   if(!g.route.length){g.route=path(g,center(...g.points[g.index]))||[];g.index=(g.index+1)%g.points.length;}
+   move(g,1.15,dt);
+  }
   for(const door of doors.values()){if(!door.open){door.progress=opening.has(door)?Math.min(doorTime,door.progress+dt):0;if(door.progress>=doorTime){door.open=true;door.progress=0;state.doorEvents++;}}}
   for(const a of state.agents){const detected=state.guards.some(g=>sees(g,a));a.exposure=Math.max(0,Math.min(1,a.exposure+dt*(detected?(a.crouch?.42:.8):-.55)));if(a.exposure>=1){state.alert=1;state.phase="failed";notify("Alarma: agente descubierto. Reinicia para probar otra ruta.");return;}}
   state.alert=Math.max(state.alert,...state.agents.map(a=>a.exposure));

@@ -15,6 +15,9 @@ try{
  await canvas.waitFor({state:'visible',timeout:20000});
  await page.waitForFunction(()=>document.querySelector('#status')?.textContent.includes('PAUSA TÁCTICA'));
  // Allow the initial scene frame to paint before testing canvas input.
+ await page.waitForFunction(()=>document.querySelector('#game').dataset.spriteState!=='loading',{},{timeout:15000});
+ const assetState=await page.locator('#game').getAttribute('data-sprite-state');
+ console.log('Live R2 sprite status:',assetState,await page.locator('#game').getAttribute('data-sprite-sheets'));
  await page.waitForTimeout(350);
  async function clickWorld(x,y){const b=await canvas.boundingBox();await page.mouse.click(b.x+b.width*x/20,b.y+b.height*y/13);}
  await clickWorld(3.5,2.5);
@@ -46,6 +49,8 @@ try{
  await page.waitForTimeout(350);
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'mobile horizontal overflow');
  await page.screenshot({path:'artifacts/black-envelope-mobile.png',fullPage:true});
+ const fallback=await browser.newPage({viewport:{width:960,height:800}});const fallbackErrors=[];fallback.on('pageerror',e=>fallbackErrors.push(e.message));await fallback.route('**/sprites/v1/*.webp',route=>route.abort());await fallback.goto(url);await fallback.waitForFunction(()=>document.querySelector('#game').dataset.spriteState==='fallback');await fallback.locator('#pause').click();await fallback.waitForFunction(()=>document.querySelector('#status').textContent.includes('EN CURSO'));assert.deepEqual(fallbackErrors,[]);await fallback.close();
  assert.deepEqual(errors,[]);
+ assert.equal(assetState,'premium','Live R2 textures must load (check bucket keys and CORS)');
  console.log('Browser smoke passed: render, canvas selection, camera, pause, restart, mobile layout');
 }finally{await browser?.close();server.kill();}

@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import {MAP,makeSim} from './sim.js';
+import {operativeState,doorLabel} from './hud.js';
 import {missionReport,bestScore} from './report.js';
 import {makeCamera} from './camera.js';
 import {drawEnvironment} from './environment.js';
@@ -32,7 +33,22 @@ function showReport(){
  el('report').hidden=false;
 }
 function tone(freq=420){try{audio??=new (window.AudioContext||window.webkitAudioContext)();audio.resume();const o=audio.createOscillator(),g=audio.createGain();o.frequency.setValueAtTime(freq,audio.currentTime);g.gain.setValueAtTime(.05,audio.currentTime);g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+.12);o.connect(g);g.connect(audio.destination);o.start();o.stop(audio.currentTime+.13);}catch{}}
-function sync(){const s=sim.state,agents=sim.selection(),quiet=agents.every(a=>a.crouch),mixed=agents.some(a=>a.crouch)&&!quiet;const status=s.message+' | '+(s.phase==='won'?'ÉXITO':s.phase==='failed'?'ALARMA':s.paused?'PAUSA TÁCTICA':'EN CURSO')+' | '+Math.floor(s.time)+' s | Pico de detección '+Math.round(s.alert*100)+'%'+(s.compromised?' | ALERTA':'')+' | Vega '+s.agents[0].hp+'% · Echo '+s.agents[1].hp+'%';const marked=s.agents.filter(a=>a.waiting||a.holdAt),ready=marked.filter(a=>a.waiting).length,holds=agents.filter(a=>a.waiting||a.holdAt).length;const snapshot=JSON.stringify([status,s.selected,quiet,mixed,appendMode,...s.agents.map(a=>[a.crouch,a.waiting,!!a.holdAt])]);if(snapshot===lastStatus)return;lastStatus=snapshot;el('pause').textContent=s.paused?'▶ Ejecutar':'Ⅱ Pausa';el('pause').disabled=s.phase!=='active';el('a0').setAttribute('aria-pressed',s.selected===0);el('a1').setAttribute('aria-pressed',s.selected===1);el('both').setAttribute('aria-pressed',s.selected===-1);el('quiet').setAttribute('aria-pressed',mixed?'mixed':quiet);el('append').setAttribute('aria-pressed',appendMode);el('a0').textContent='1 · Vega'+(s.agents[0].crouch?' ◇':'');el('a1').textContent='2 · Echo'+(s.agents[1].crouch?' ◇':'');el('status').textContent=status;el('hold').setAttribute('aria-pressed',holds===agents.length?'true':holds?'mixed':'false');el('hold').disabled=s.phase!=='active';el('go').disabled=s.phase!=='active'||!marked.length||ready!==marked.length;el('sync-status').textContent=marked.length?'Espera: '+ready+'/'+marked.length+' listos':'Sin puntos de espera';}
+function sync(){
+ const s=sim.state,agents=sim.selection(),quiet=agents.every(a=>a.crouch),mixed=agents.some(a=>a.crouch)&&!quiet,active=s.phase==='active';
+ const phase=s.phase==='won'?'ÉXITO':s.phase==='failed'?'FALLIDA':s.paused?'PAUSA TÁCTICA':'EN CURSO';
+ const status=s.message+' | '+phase+' | '+Math.floor(s.time)+' s | Detección '+Math.round(s.alert*100)+'%'+(s.compromised?' | ALERTA':'');
+ const marked=s.agents.filter(a=>a.waiting||a.holdAt),ready=marked.filter(a=>a.waiting).length,holds=agents.filter(a=>a.waiting||a.holdAt).length;
+ const nearby=[...sim.doors.values()].filter(d=>sim.canReachDoor(d.x,d.y)),label=doorLabel(nearby),units=s.agents.map(a=>[a.hp,operativeState(a),a.exposure>.05]);
+ const snapshot=JSON.stringify([status,s.selected,quiet,mixed,appendMode,s.carrier,marked.length,ready,holds,label,nearby.length,units,s.compromised]);if(snapshot===lastStatus)return;lastStatus=snapshot;
+ el('mission-phase').textContent=phase;el('mission-phase').parentElement.dataset.alert=String(s.compromised||s.phase==='failed');el('mission-objective').textContent=s.carrier===null?'EXPEDIENTE PENDIENTE':'EXPEDIENTE RECUPERADO';
+ el('pause-label').textContent=s.paused?'Ejecutar':'Pausa';el('pause-icon').textContent=s.paused?'▶':'Ⅱ';el('pause').dataset.running=String(!s.paused);el('pause').disabled=!active;
+ for(let n=0;n<units.length;n++){const [hp,state,danger]=units[n];el('a'+n).setAttribute('aria-pressed',String(s.selected===n||s.selected===-1));el('a'+n).dataset.danger=String(danger||hp<50);el('unit-state-'+n).textContent=state;el('unit-hp-'+n).value=hp;el('unit-health-'+n).textContent=hp+'%';}
+ el('both').setAttribute('aria-pressed',String(s.selected===-1));el('quiet').setAttribute('aria-pressed',mixed?'mixed':String(quiet));el('append').setAttribute('aria-pressed',String(appendMode));el('status').textContent=status;
+ el('door').disabled=!active||!nearby.length;el('door-label').textContent=label;el('door').title=nearby.length?'Interaccionar con puerta cercana (E)':'Ninguna puerta al alcance';
+ el('hold').setAttribute('aria-pressed',holds===agents.length?'true':holds?'mixed':'false');el('hold').disabled=!active;el('go').disabled=!active||!marked.length||ready!==marked.length;
+ for(const id of ['quiet','append','stop'])el(id).disabled=!active;
+ el('sync-status').textContent=marked.length?'Espera: '+ready+'/'+marked.length+' listos':'Sin puntos de espera';
+}
 function select(i){sim.select(i);tone(550);sync();}
 function toggle(){if(sim.state.phase==='active'){sim.state.paused=!sim.state.paused;tone(300);sync();}}
 function quiet(){sim.toggleCrouch();tone(240);sync();}

@@ -1,0 +1,63 @@
+// Seeded Black Envelope operations: same building, different intel and patrols.
+// Pure and deterministic: an operation code always rebuilds the same mission.
+import {MAP,makeSim} from './sim.js';
+
+export const CLASSIC=0;
+// Dossier sites, one per room except the starting access room.
+export const OBJECTIVE_SITES=Object.freeze([
+ {x:15,y:2,room:'Dirección'},{x:17,y:4,room:'Dirección'},
+ {x:17,y:10,room:'Archivo'},{x:12,y:11,room:'Archivo'},
+ {x:7,y:10,room:'Logística'},{x:2,y:11,room:'Logística'}
+].map(Object.freeze));
+export const CLASSIC_PATROLS=Object.freeze([
+ [[5,4],[8,4],[8,2],[5,2]],[[12,4],[17,4],[17,1],[12,1]],
+ [[3,8],[8,8],[8,11],[3,11]],[[12,8],[17,8],[17,11],[12,11]]
+]);
+const DOORS=[[4,6],[10,4],[10,8]];
+
+export function mulberry32(seed){
+ let a=seed>>>0;
+ return ()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296;};
+}
+export const isOperationCode=n=>Number.isSafeInteger(n)&&(n===CLASSIC||(n>=1000&&n<=9999));
+export const operationLabel=code=>code===CLASSIC?'Clásica':'BE-'+code;
+export function randomOperationCode(random=Math.random){return 1000+Math.floor(random()*9000);}
+
+function classicPlan(){
+ return {code:CLASSIC,objective:{x:15,y:2},patrols:CLASSIC_PATROLS.map(p=>p.map(q=>[...q])),openDoors:[]};
+}
+function candidate(random,code){
+ const pick=list=>list[Math.floor(random()*list.length)];
+ const site=pick(OBJECTIVE_SITES);
+ // Each guard keeps its room loop, but direction and starting corner vary.
+ const patrols=CLASSIC_PATROLS.map(loop=>{
+  let points=loop.map(p=>[...p]);
+  if(random()<.5)points=[points[0],...points.slice(1).reverse()];
+  const start=Math.floor(random()*points.length);
+  return [...points.slice(start),...points.slice(0,start)];
+ });
+ const openDoors=DOORS.filter(()=>random()<.3).map(d=>[...d]);
+ return {code,objective:{x:site.x,y:site.y},room:site.room,patrols,openDoors};
+}
+// A fair variant gives the idle team the same 5 s grace as the classic map and keeps the
+// dossier and extraction reachable.
+export function isFair(plan,{seconds=5}={}){
+ const sim=makeSim(MAP,{objectiveTile:plan.objective,patrols:plan.patrols,openDoors:plan.openDoors});
+ if(!sim.path(sim.state.agents[0],sim.objective)?.length||!sim.path(sim.objective,sim.exit)?.length)return false;
+ sim.state.paused=false;
+ for(let t=0;t<seconds;t+=.1){sim.tick(.1);if(sim.state.agents.some(a=>a.exposure>0))return false;}
+ return true;
+}
+export function operationPlan(code){
+ if(!isOperationCode(code))throw new RangeError('Invalid operation code');
+ if(code===CLASSIC)return classicPlan();
+ const random=mulberry32(code*2654435761);
+ for(let attempt=0;attempt<24;attempt++){const plan=candidate(random,code);if(isFair(plan))return plan;}
+ return {...classicPlan(),code};
+}
+export function makeOperation(code=CLASSIC){
+ const plan=operationPlan(code);
+ const sim=makeSim(MAP,{objectiveTile:plan.objective,patrols:plan.patrols,openDoors:plan.openDoors});
+ sim.operation={code,label:operationLabel(code),room:plan.room||'Dirección',openDoors:plan.openDoors.length};
+ return sim;
+}

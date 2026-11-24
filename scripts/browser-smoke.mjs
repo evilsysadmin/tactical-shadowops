@@ -79,6 +79,15 @@ try{
  await page.locator('#pause').click();
  await page.locator('#restart').click();
  await page.waitForFunction(()=>document.querySelector('#status')?.textContent.includes('PAUSA TÁCTICA'));
+ // Seeded operations: classic by default, new code on N, restart keeps the same code.
+ assert.equal(await page.locator('#game').getAttribute('data-operation'),'0');
+ await page.locator('#new-op').click();
+ await page.waitForFunction(()=>/^\d{4}$/.test(document.querySelector('#game')?.dataset.operation||''));
+ const op=await page.locator('#game').getAttribute('data-operation');
+ assert.match(page.url(),new RegExp('[?&]op='+op+'(&|$)'));
+ assert.equal(await page.locator('#op-label').textContent(),'Operación BE-'+op);
+ await page.locator('#restart').click();
+ assert.equal(await page.locator('#game').getAttribute('data-operation'),op);
  await mkdir('artifacts',{recursive:true});await page.screenshot({path:'artifacts/fixture-desktop.png'});
  for(const width of [360,390,430]){await page.setViewportSize({width,height:844});await page.waitForTimeout(250);assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'mobile horizontal overflow '+width);assert.equal(await page.locator('#controls-help').getAttribute('open'),null);}
  await page.setViewportSize({width:390,height:844});
@@ -93,5 +102,5 @@ try{
  await page.screenshot({path:'artifacts/fallback-mobile.png',fullPage:true});
  assert.deepEqual(errors,[]);
  if(assetState!=='premium'){console.warn('::warning::Live R2 artwork unavailable; see HTTP/CORS diagnostics. Deterministic premium and outage tests remain mandatory.');if(process.env.REQUIRE_LIVE_SPRITES==='1')assert.equal(assetState,'premium');}
- console.log('Browser smoke passed: render, canvas selection, camera, pause, restart, mobile layout');
+ console.log('Browser smoke passed: render, canvas selection, camera, pause, restart, seeded operations, mobile layout');
 }finally{await browser?.close();server.kill();}

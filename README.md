@@ -1,6 +1,6 @@
 # ShadowOps: RPG — Black Envelope
 
-Prototipo 0.19 de espionaje táctico cenital, independiente del resto de ShadowOps. Prioridad: diversión, control, feedback y rejugabilidad antes de infraestructura.
+Prototipo 0.20 de espionaje táctico cenital, independiente del resto de ShadowOps. Prioridad: diversión, control, feedback y rejugabilidad antes de infraestructura.
 
 ## Jugar localmente
 
@@ -18,6 +18,12 @@ Seleccionar agente (clic o 1/2), pulsar suelo para ordenar desplazamiento, Espac
 La rueda amplía hacia el cursor; los botones +/− y Vista completa controlan el zoom. Arrastra con botón derecho o activa Desplazar vista (también táctil). Flechas para desplazar.
 
 H marca un punto de espera al final de la ruta actual o en la posición presente si no hay ruta. Añade destinos posteriores con Q/Mayús+clic. G libera simultáneamente a los agentes marcados, únicamente cuando todos están listos. H desmarca una selección ya marcada; una orden nueva sin encadenar, ataque o detener cancela su espera. El tiempo de la misión y los vigilantes siguen activos mientras esperan.
+
+## Operaciones (rejugabilidad)
+
+Cada partida es una **operación** con código. `Clásica` es la misión original. **N · Nueva operación** (o el botón del informe) genera un código `BE-NNNN` que cambia la sala del expediente (Dirección, Archivo o Logística), el sentido y la esquina de salida de cada patrulla dentro de su sala, y qué puertas empiezan abiertas. **R** repite exactamente la misma operación. El código va en la URL (`?op=NNNN`) para compartir un reto o repetirlo, y el informe guarda un récord local por operación además del global.
+
+Las variantes son deterministas (mismo código, misma misión) y se validan al generarse: el equipo quieto no es detectado durante los primeros 5 s tras pulsar Ejecutar (igual que en la clásica), y el expediente y la extracción son alcanzables. Si una variante no cumple, se prueba otra.
 
 ## Alcance
 

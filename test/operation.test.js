@@ -1,0 +1,54 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {MAP,makeSim} from '../src/sim.js';
+import {CLASSIC,CLASSIC_PATROLS,OBJECTIVE_SITES,operationPlan,makeOperation,isFair,isOperationCode,operationLabel,randomOperationCode,mulberry32} from '../src/operation.js';
+const sample=Array.from({length:60},(_,i)=>1000+i*149);
+
+test('classic operation reproduces the original mission exactly',()=>{
+ const a=makeOperation(CLASSIC),b=makeSim(MAP);
+ assert.deepEqual(a.objective,b.objective);
+ assert.deepEqual(a.state.guards.map(g=>g.points),b.state.guards.map(g=>g.points));
+ assert.ok([...a.doors.values()].every(d=>!d.open));
+ assert.equal(a.operation.label,'Clásica');
+});
+test('codes are validated and labelled',()=>{
+ for(const ok of [0,1000,4821,9999])assert.ok(isOperationCode(ok));
+ for(const bad of [1,999,10000,-1,1.5,NaN,'1234'])assert.equal(isOperationCode(bad),false);
+ assert.throws(()=>operationPlan(42),RangeError);
+ assert.equal(operationLabel(4821),'BE-4821');
+ const r=mulberry32(7);for(let i=0;i<50;i++)assert.ok(isOperationCode(randomOperationCode(r)));
+});
+test('the same code always rebuilds the same operation',()=>{
+ for(const code of sample.slice(0,10))assert.deepEqual(operationPlan(code),operationPlan(code));
+});
+test('variants change dossier site, patrols and doors across codes',()=>{
+ const plans=sample.map(operationPlan);
+ const sites=new Set(plans.map(p=>p.objective.x+','+p.objective.y));
+ assert.ok(sites.size>=4,'dossier sites should vary');
+ assert.ok(plans.some(p=>p.openDoors.length>0)&&plans.some(p=>p.openDoors.length===0));
+ assert.ok(plans.some(p=>JSON.stringify(p.patrols)!==JSON.stringify(CLASSIC_PATROLS)));
+ for(const p of plans)assert.ok(OBJECTIVE_SITES.some(s=>s.x===p.objective.x&&s.y===p.objective.y));
+});
+test('each guard keeps its own room loop (same corners, rotated or reversed)',()=>{
+ for(const p of sample.map(operationPlan))p.patrols.forEach((loop,i)=>{
+  const key=l=>l.map(q=>q.join(',')).sort().join(';');
+  assert.equal(key(loop),key(CLASSIC_PATROLS[i]));
+ });
+});
+test('every generated operation is fair: unseen at start, dossier and exit reachable',()=>{
+ for(const code of sample){
+  const plan=operationPlan(code);
+  assert.ok(isFair(plan),'unfair '+code);
+  const sim=makeOperation(code);
+  assert.ok(sim.path(sim.state.agents[0],sim.objective).length>1);
+  for(const [x,y] of plan.openDoors)assert.equal(sim.doorAt(x,y).open,true);
+ }
+});
+test('a generated operation can be completed through real movement',()=>{
+ const sim=makeOperation(sample[3]);sim.state.guards=[];
+ sim.select(0);assert.ok(sim.order(sim.objective.x,sim.objective.y));sim.state.paused=false;
+ for(let i=0;i<600&&sim.state.carrier===null;i++)sim.tick(.1);
+ assert.equal(sim.state.carrier,0);
+ sim.select(-1);assert.ok(sim.order(sim.exit.x,sim.exit.y));
+ for(let i=0;i<600&&sim.state.phase==='active';i++)sim.tick(.1);
+ assert.equal(sim.state.phase,'won');
+});

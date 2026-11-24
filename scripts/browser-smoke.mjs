@@ -2,7 +2,7 @@ import {chromium} from 'playwright';
 import {spawn} from 'node:child_process';
 import {mkdir} from 'node:fs/promises';
 import assert from 'node:assert/strict';
-import {DEFAULT_SPRITE_BASE,SHEETS,spriteUrl} from '../src/sprites.js';
+import {DEFAULT_SPRITE_BASE,SHEETS,spriteUrl,spriteBases} from '../src/sprites.js';
 const url='http://127.0.0.1:4173';
 const server=spawn(process.execPath,['node_modules/vite/bin/vite.js','preview','--host','127.0.0.1','--port','4173','--strictPort'],{stdio:'inherit'});
 let browser;
@@ -14,10 +14,12 @@ try{
  page.on('console',m=>{if(m.type()==='warning'&&m.text().includes('[sprites]'))console.log(m.text());});
  page.on('requestfailed',r=>{if(r.url().endsWith('.webp'))console.log('Sprite request failed:',r.url(),r.failure()?.errorText);});
  // Probe the public endpoint independently of browser CORS enforcement.
- await Promise.all(Object.keys(SHEETS).map(async key=>{
-  try{const res=await fetch(spriteUrl(DEFAULT_SPRITE_BASE,key),{headers:{Origin:url},signal:AbortSignal.timeout(6000)});
-   console.log('R2 HTTP',key,res.status,'type',res.headers.get('content-type'),'ACAO',res.headers.get('access-control-allow-origin'));await res.body?.cancel();
-  }catch(e){console.log('R2 HTTP',key,e.name,e.cause?.code||e.message);}
+ const probes=[...Object.keys(SHEETS).map(key=>[DEFAULT_SPRITE_BASE,key]),...spriteBases(DEFAULT_SPRITE_BASE).slice(1).map(base=>[base,'vega'])];
+ await Promise.all(probes.map(async ([base,key])=>{
+  const target=spriteUrl(base,key);
+  try{const res=await fetch(target,{headers:{Origin:url},signal:AbortSignal.timeout(6000)});
+   console.log('R2 HTTP',target,res.status,'type',res.headers.get('content-type'),'ACAO',res.headers.get('access-control-allow-origin'));await res.body?.cancel();
+  }catch(e){console.log('R2 HTTP',target,e.name,e.cause?.code||e.message);}
  }));
  await page.goto(url,{waitUntil:'domcontentloaded'});
  const canvas=page.locator('#game canvas');
@@ -33,7 +35,7 @@ try{
  // Test texture loading/rendering independently of external network and CORS.
  // A synthetic PNG is deliberately used only as a fixture, never as game art.
  const png=await page.evaluate(()=>{const c=document.createElement('canvas');c.width=c.height=1254;const ctx=c.getContext('2d');for(let i=0;i<16;i++){ctx.fillStyle=i%2?'#519caa':'#ce9362';ctx.fillRect((i%4)*313+80,Math.floor(i/4)*313+85,140,140);}return c.toDataURL('image/png').split(',')[1];});
- const pattern='**/sprites/v1/*.webp';
+ const pattern='**/*.webp';
  await page.route(pattern,route=>route.fulfill({status:200,contentType:'image/png',headers:{'access-control-allow-origin':'*'},body:Buffer.from(png,'base64')}));
  await page.reload({waitUntil:'domcontentloaded'});
  await page.waitForFunction(()=>document.querySelector('#game')?.dataset.spriteState==='premium',{}, {timeout:15000});
@@ -65,9 +67,9 @@ try{
  await page.locator('#restart').click();
  await page.waitForFunction(()=>document.querySelector('#status')?.textContent.includes('PAUSA TÁCTICA'));
  await mkdir('artifacts',{recursive:true});await page.screenshot({path:'artifacts/fixture-desktop.png'});
+ for(const width of [360,390,430]){await page.setViewportSize({width,height:844});await page.waitForTimeout(250);assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'mobile horizontal overflow '+width);assert.equal(await page.locator('#controls-help').getAttribute('open'),null);}
  await page.setViewportSize({width:390,height:844});
- await page.waitForTimeout(350);
- assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'mobile horizontal overflow');
+ await page.waitForTimeout(250);
  await page.screenshot({path:'artifacts/fixture-mobile.png',fullPage:true});
  await page.unroute(pattern);
  await page.route(pattern,route=>route.abort());

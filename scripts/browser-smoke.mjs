@@ -2,7 +2,7 @@ import {chromium} from 'playwright';
 import {spawn} from 'node:child_process';
 import {mkdir} from 'node:fs/promises';
 import assert from 'node:assert/strict';
-import {DEFAULT_SPRITE_BASE,SHEETS,spriteUrl,spriteBases} from '../src/sprites.js';
+import {DEFAULT_SPRITE_BASE,SHEETS,spriteUrl} from '../src/sprites.js';
 const url='http://127.0.0.1:4173';
 const server=spawn(process.execPath,['node_modules/vite/bin/vite.js','preview','--host','127.0.0.1','--port','4173','--strictPort'],{stdio:'inherit'});
 let browser;
@@ -14,7 +14,7 @@ try{
  page.on('console',m=>{if(m.type()==='warning'&&m.text().includes('[sprites]'))console.log(m.text());});
  page.on('requestfailed',r=>{if(r.url().endsWith('.webp'))console.log('Sprite request failed:',r.url(),r.failure()?.errorText);});
  // Probe the public endpoint independently of browser CORS enforcement.
- const probes=[...Object.keys(SHEETS).map(key=>[DEFAULT_SPRITE_BASE,key]),...spriteBases(DEFAULT_SPRITE_BASE).slice(1).map(base=>[base,'vega'])];
+ const probes=Object.keys(SHEETS).map(key=>[DEFAULT_SPRITE_BASE,key]);
  await Promise.all(probes.map(async ([base,key])=>{
   const target=spriteUrl(base,key);
   try{const res=await fetch(target,{headers:{Origin:url},signal:AbortSignal.timeout(6000)});
@@ -24,6 +24,7 @@ try{
  await page.goto(url,{waitUntil:'domcontentloaded'});
  const canvas=page.locator('#game canvas');
  await canvas.waitFor({state:'visible',timeout:20000});
+ assert.equal(await page.locator('#game').getAttribute('data-environment'),'static-v1');
  await page.waitForFunction(()=>document.querySelector('#status')?.textContent.includes('PAUSA TÁCTICA'));
  // Allow the initial scene frame to paint before testing canvas input.
  await page.waitForFunction(()=>document.querySelector('#game').dataset.spriteState!=='loading',{},{timeout:15000});

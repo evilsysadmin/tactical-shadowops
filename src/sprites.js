@@ -2,13 +2,6 @@
 export const DEFAULT_SPRITE_BASE='https://pub-57af87cf68dd40d9abc4f4c8f214a3f8.r2.dev/sprites/v1';
 export const SHEETS={vega:'vega_tactical_operative_sprite_sheet.webp',echo:'echo_tactical_operative_sprite_sheet.webp',guard:'security_guard_sprite_sheet.webp',props:'tactical_props_sprite_sheet.webp'};
 export const spriteUrl=(base,key)=>base.replace(/\/+$/,'')+'/'+SHEETS[key];
-// A small, bounded list for common upload layouts. Custom bases remain exact.
-export function spriteBases(base){
- const normalized=base.replace(/\/+$/,'');
- if(normalized!==DEFAULT_SPRITE_BASE)return [normalized];
- const root=normalized.slice(0,-'/sprites/v1'.length);
- return [normalized,root+'/shadowops-rpg/sprites/v1',normalized+'/shadowops_rpg_webp',normalized+'/shadowops-rpg-webp'];
-}
 // Source frames are hand-checked against the generated 1254px sheets.
 // Standing/crouched NE frames share the same facing; no mixing opposite directions.
 export const ACTOR_FRAMES={
@@ -35,26 +28,18 @@ export function registerSheet(scene,key,image){
  return true;
 }
 export function loadPremium(scene,base,onChange){
- const loaded=new Set(),bases=spriteBases(base);
+ const loaded=new Set();
  if(base==='off'){onChange(loaded,true);return;}
  let pending=Object.keys(SHEETS).length;
  for(const key of Object.keys(SHEETS)){
-  let image=new Image(),done=false,attempt=0;
+  const image=new Image();let done=false;
   const finish=ok=>{if(done)return;done=true;clearTimeout(timer);image.onload=image.onerror=null;
-   if(ok){try{if(registerSheet(scene,key,image))loaded.add(key);else console.warn('[sprites] invalid sheet dimensions or texture:',key,image.naturalWidth,image.naturalHeight);}catch(error){console.warn('[sprites] texture registration failed:',key,error);}}else console.warn('[sprites] unavailable:',key,bases.map(b=>spriteUrl(b,key)).join(', '));
+   if(ok){try{if(registerSheet(scene,key,image))loaded.add(key);else console.warn('[sprites] invalid sheet dimensions or texture:',key,image.naturalWidth,image.naturalHeight);}catch(error){console.warn('[sprites] texture registration failed:',key,error);}}else console.warn('[sprites] unavailable:',key,spriteUrl(base,key));
    pending--;onChange(loaded,pending===0);
   };
   const timer=setTimeout(()=>finish(false),8000);
-  function next(){
-   if(done)return;
-   if(attempt>=bases.length){finish(false);return;}
-   image.onload=image.onerror=null;
-   image=new Image();image.crossOrigin='anonymous';
-   const url=spriteUrl(bases[attempt++],key);
-   image.onload=()=>{if(image.naturalWidth===1254&&image.naturalHeight===1254){console.info('[sprites] loaded:',key,url);finish(true);}else next();};
-   image.onerror=next;image.src=url;
-  }
-  next();
+  image.crossOrigin='anonymous';
+  image.onload=()=>finish(true);image.onerror=()=>finish(false);image.src=spriteUrl(base,key);
  }
 }
 export function fitFrame(sprite,size){

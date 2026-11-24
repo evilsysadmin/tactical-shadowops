@@ -1,6 +1,6 @@
 # ShadowOps: RPG — Black Envelope
 
-Prototipo 0.12 de espionaje táctico cenital, independiente del resto de ShadowOps. Prioridad: diversión, control, feedback y rejugabilidad antes de infraestructura.
+Prototipo 0.13 de espionaje táctico cenital, independiente del resto de ShadowOps. Prioridad: diversión, control, feedback y rejugabilidad antes de infraestructura.
 
 ## Jugar localmente
 
@@ -32,3 +32,5 @@ La interfaz compacta prioriza el mapa y deja los controles detallados en una ayu
 Las puertas muestran retracción durante su progreso real de apertura, con marco y luces de estado; las acciones manuales mantienen la respuesta instantánea de la simulación. El marcador de extracción se limita al pavimento transitable dentro de su radio y la señal del expediente pulsa suavemente. Se respeta `prefers-reduced-motion` en esos pulsos. CI, cuando consigue descargar los cuatro WebP reales, puede capturar el arte con una interceptación CORS exclusivamente de prueba, etiquetada `real-art-cors-test`; esto no certifica CORS público ni introduce un proxy en producción.
 
 El interior de Black Envelope usa una distribución artística explícita: acceso/seguridad, dirección, logística y archivo; cuatro muebles en sus casillas F originales y ocho módulos empotrados exclusivamente dentro de huellas de pared existentes. Alfombras, líneas de suelo y rótulos son decorativos. El mobiliario se pinta en una capa estática que solo se refresca al recibir el atlas de objetos, no por frame. No cambia la geometría de navegación ni la visión.
+
+Los muros se muestran como caras estrechas y continuas sobre una huella oscura no transitable. El mobiliario tiene escalas diferentes y un escritorio ancho ocupa dos casillas bloqueadas (11 piezas, 12 casillas). El pavimento de oficina usa juntas alternadas, con menos variación cuadrada por casilla. No se modifica el mapa lógico: las franjas oscuras siguen bloqueando movimiento y visión.

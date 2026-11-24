@@ -25,4 +25,4 @@ Phaser + Vite, JavaScript ESM (migración a TypeScript pendiente). Simulación s
 
 ## Arte / R2
 
-URL por defecto: `https://pub-57af87cf68dd40d9abc4f4c8f214a3f8.r2.dev/sprites/v1`. El bucket debe permitir GET con CORS para los orígenes del juego. `VITE_SPRITE_BASE` permite cambiar la URL (o `off` para desactivar texturas). No se guardan imágenes pesadas en Git.
+URL por defecto: `https://pub-57af87cf68dd40d9abc4f4c8f214a3f8.r2.dev/sprites/v1`. El bucket debe permitir GET con CORS para los orígenes del juego. `VITE_SPRITE_BASE` permite cambiar la URL (o `off` para desactivar texturas). No se guardan imágenes pesadas en Git. Para desarrollo offline, copia los cuatro WebP a `public/sprites/v1/` y ejecuta `VITE_SPRITE_BASE=/sprites/v1 npm run dev`. No añadas esos ficheros a Git. CI valida carga y render con una textura sintética identificada como fixture, y fallback ante error; la comprobación del CDN real informa HTTP/CORS sin bloquear el resto. Ejecuta `REQUIRE_LIVE_SPRITES=1 npm run test:browser` para exigir disponibilidad real del CDN.

@@ -75,10 +75,12 @@ export function makeGeometry(width,height,obstacles,doors=new Map()){
  return {obstacles:Object.freeze(shapes),blocked,sight,clearTravel,rayDistance};
 }
 // Transitional compiler: preserves every existing wall/furniture footprint.
-export function geometryFromMap(map,doors){
+export function geometryFromMap(map,doors,{thinWalls=[]}={}){
+ const partitions=new Set(thinWalls.map(p=>p.x+','+p.y));
  const obstacles=[];
  for(let y=0;y<map.length;y++)for(let x=0;x<map[0].length;x++){
-  const c=map[y][x];if(c==='#'||c==='F')obstacles.push({x,y,w:1,h:1,kind:c==='#'?'wall':'furniture'});
+  const c=map[y][x];if(c==='#'&&partitions.has(x+','+y))obstacles.push({x:x+.375,y,w:.25,h:1,kind:'partition'});
+  else if(c==='#'||c==='F')obstacles.push({x,y,w:1,h:1,kind:c==='#'?'wall':'furniture'});
  }
  return makeGeometry(map[0].length,map.length,obstacles,doors);
 }

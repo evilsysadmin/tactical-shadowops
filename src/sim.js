@@ -15,7 +15,9 @@ export const MAP = [
   "#.........#........#",
   "####################"
 ];
-export function makeSim(map){
+// First physically narrow partition. Leave junctions, perimeter and equipment intact.
+export const THIN_WALLS=Object.freeze([1,2,3,5,7,9,10,11].map(y=>Object.freeze({x:10,y})));
+export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[]}={}){
  const h=map.length,w=map[0].length;
  const cell=(x,y)=>map[y]?.[x]??"#";
  const key=(x,y)=>x+","+y;
@@ -25,12 +27,21 @@ export function makeSim(map){
  const doors=new Map();
  for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(cell(x,y)==="+")doors.set(key(x,y),{x,y,open:false,progress:0});
  const doorAt=(x,y)=>doors.get(key(x,y));
- const geometry=geometryFromMap(map,doors);
+ const geometry=geometryFromMap(map,doors,{thinWalls});
  const pass=(x,y)=>!geometry.blocked(x+.5,y+.5,'navigation');
  const opaque=(x,y)=>geometry.blocked(x+.5,y+.5,'vision');
  const doorTime=.38;
+ // The coarse planner can attach a precise position in a freed wall margin
+ // only to a reachable adjacent cell center on the same side of the wall.
+ function anchor(p){
+  const t=tile(p);if(pass(t.x,t.y))return t;
+  if(!geometry.clearTravel(p,p))return null;
+  return [[-1,0],[1,0],[0,-1],[0,1]].map(([dx,dy])=>({x:t.x+dx,y:t.y+dy}))
+   .filter(q=>pass(q.x,q.y)&&geometry.clearTravel(p,center(q.x,q.y)))
+   .sort((a,b)=>dist(p,center(a.x,a.y))-dist(p,center(b.x,b.y)))[0]||null;
+ }
  const path=(from,to)=>{
-  const s=tile(from),t=tile(to);if(!pass(t.x,t.y))return null;
+  const s=anchor(from),t=anchor(to);if(!s||!t)return null;
   const q=[s],prev=new Map([[key(s.x,s.y),null]]);
   for(let i=0;i<q.length;i++){const p=q[i];if(p.x===t.x&&p.y===t.y){const out=[];let cur=p;while(cur){out.push(center(cur.x,cur.y));cur=prev.get(key(cur.x,cur.y));}return out.reverse();}
    for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const x=p.x+dx,y=p.y+dy,k=key(x,y);if(pass(x,y)&&!prev.has(k)){prev.set(k,p);q.push({x,y});}}
@@ -93,9 +104,9 @@ export function makeSim(map){
  // near-wall clicks fall back to the safe tile center instead of clipping.
  function resolveDestination(x,y){
   const t=tile({x,y});
-  if(!pass(t.x,t.y))return null;
   const p={x,y};
-  return clearTravel(p,p)?p:center(t.x,t.y);
+  if(clearTravel(p,p))return p;
+  return pass(t.x,t.y)?center(t.x,t.y):null;
  }
  function planMove(start,destination){
   // A direct segment may not cross a door, even if it is currently open.
@@ -107,6 +118,9 @@ export function makeSim(map){
   }
   const route=smoothRoute(raw,start);
   if(!route?.length)return null;
+  // A coarse attachment must not introduce an unchecked jump from a free margin.
+  const startTile=tile(start);
+  if(!pass(startTile.x,startTile.y)&&!clearTravel(start,route[0]))return null;
   const last=route.at(-1);
   if(dist(last,destination)>.000001){
    if(!clearTravel(last,destination))return null;
@@ -118,10 +132,11 @@ export function makeSim(map){
  }
  function order(x,y,append=false){
   if(state.phase!=="active"||!Number.isFinite(x)||!Number.isFinite(y))return false;
-  const target=tile({x,y}),agents=selection();
+  const agents=selection();
   const destination=resolveDestination(x,y);
   if(!destination){notify("Ruta no disponible.");return false;}
-  const candidates=[destination,...[[1,0],[-1,0],[0,1],[0,-1]].filter(([dx,dy])=>pass(target.x+dx,target.y+dy)).map(([dx,dy])=>center(target.x+dx,target.y+dy))];
+  const target=anchor(destination)||tile(destination);
+  const candidates=[destination,...[[0,0],[1,0],[-1,0],[0,1],[0,-1]].filter(([dx,dy])=>(dx||dy||!pass(Math.floor(destination.x),Math.floor(destination.y)))&&pass(target.x+dx,target.y+dy)).map(([dx,dy])=>center(target.x+dx,target.y+dy))].filter((p,i,all)=>all.findIndex(q=>dist(p,q)<.6)===i);
   const plans=[],used=new Set();
   for(const a of agents){
    const start=append&&a.route.length?a.route[a.route.length-1]:a;

@@ -1,6 +1,6 @@
 # ShadowOps: RPG — Black Envelope
 
-Prototipo 0.17 de espionaje táctico cenital, independiente del resto de ShadowOps. Prioridad: diversión, control, feedback y rejugabilidad antes de infraestructura.
+Prototipo 0.18 de espionaje táctico cenital, independiente del resto de ShadowOps. Prioridad: diversión, control, feedback y rejugabilidad antes de infraestructura.
 
 ## Jugar localmente
 
@@ -42,3 +42,5 @@ Los agentes aceptan destinos con coordenadas libres cuando existe holgura sufici
 La geometría usa intersecciones analíticas segmento-rectángulo en lugar de muestreo discreto para visión, rayos y holgura de desplazamiento. El barrido utiliza un margen cuadrado conservador de 0.28 unidades y conserva el bloqueo especial de puertas para atajos. La misión y el BFS siguen usando el mapa existente; los muros finos aún no se activan en Black Envelope.
 
 La navegación local de agentes incorpora A* en una malla de 0.25 unidades, con ocho direcciones, nodos y enlaces cacheados, holgura exacta en todos los segmentos y simplificación posterior. La posición final sigue siendo libre. Los tramos que atraviesan puertas conservan el planificador anterior y sus centros obligatorios; las patrullas y geometría de Black Envelope no cambian. La malla fina ya se prueba sobre obstáculos fraccionarios independientes del mapa.
+
+Black Envelope activa ocho tramos centrales con paredes físicas de 0.25 unidades (12 px a escala base) en lugar de una unidad completa. Se recuperan seis unidades cuadradas de suelo; el render usa las mismas cotas que la colisión. Las posiciones libres a ambos lados se pueden seleccionar y conectar al planificador discreto únicamente por un centro accesible del mismo lado. Los cruces por puertas conservan sus centros y tiempos. Perímetro, intersecciones, muebles y otras paredes mantienen las huellas originales; la opción `thinWalls:[]` recupera la geometría anterior para pruebas de paridad.

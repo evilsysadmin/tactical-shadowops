@@ -32,7 +32,7 @@ export function drawEnvironment(g,sim,S){
   // Shadows are inside walkable floor tiles; no new collision.
   for(let j=0;j<3;j++){const alpha=.1-j*.025,offset=j*4;g.fillStyle(0x080d12,alpha);if(cell(x,y-1)==='#')g.fillRect(bx,by+offset,S,4);if(cell(x-1,y)==='#')g.fillRect(bx+offset,by,4,S);}
   const partition=partitions.get(x+','+y);
-  if(partition){g.fillStyle(palettes[floorKind(x+1,y)][0]);g.fillRect(bx+S/2,by,S/2,S);}
+  if(partition){const horizontal=partition.w>partition.h;g.fillStyle(palettes[floorKind(x+(horizontal?0:1),y+(horizontal?1:0))][0]);if(horizontal)g.fillRect(bx,by+S/2,S,S/2);else g.fillRect(bx+S/2,by,S/2,S);}
   if(kind==='service'&&x%4===1&&y===8){g.lineStyle(2,0x9d9360,.22);g.lineBetween(bx+4,by+4,bx+S-4,by+4);}
  }
  // Layered ambient light, clipped to each non-wall tile.
@@ -43,7 +43,7 @@ export function drawEnvironment(g,sim,S){
  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
   if(cell(x,y)!=='#')continue;
   const partition=partitions.get(x+','+y);
-  if(partition){const px=partition.x*S,py=partition.y*S,pw=partition.w*S,ph=partition.h*S;g.fillStyle(0x101a20,.24);g.fillRect(px+pw,py,4,ph);g.fillStyle(0x4e6067);g.fillRect(px,py,pw,ph);g.fillStyle(0x899a9d,.7);g.fillRect(px,py,2,ph);g.fillStyle(0x26343c);g.fillRect(px+pw-2,py,2,ph);continue;}
+  if(partition){const px=partition.x*S,py=partition.y*S,pw=partition.w*S,ph=partition.h*S,horizontal=pw>ph;g.fillStyle(0x101a20,.24);if(horizontal)g.fillRect(px,py+ph,pw,4);else g.fillRect(px+pw,py,4,ph);g.fillStyle(0x4e6067);g.fillRect(px,py,pw,ph);g.fillStyle(0x899a9d,.7);if(horizontal)g.fillRect(px,py,pw,2);else g.fillRect(px,py,2,ph);g.fillStyle(0x26343c);if(horizontal)g.fillRect(px,py+ph-2,pw,2);else g.fillRect(px+pw-2,py,2,ph);continue;}
   const bx=x*S,by=y*S,e=exposedEdges(cell,x,y);
   g.fillStyle(0x172229);g.fillRect(bx,by,S,S);
   for(const face of wallFaces(e,S)){

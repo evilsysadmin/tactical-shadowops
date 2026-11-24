@@ -14,17 +14,18 @@ try{
  page.on('console',m=>{if(m.type()==='warning'&&m.text().includes('[sprites]'))console.log(m.text());});
  page.on('requestfailed',r=>{if(r.url().endsWith('.webp'))console.log('Sprite request failed:',r.url(),r.failure()?.errorText);});
  // Probe the public endpoint independently of browser CORS enforcement.
+ const artwork=new Map();
  const probes=Object.keys(SHEETS).map(key=>[DEFAULT_SPRITE_BASE,key]);
  await Promise.all(probes.map(async ([base,key])=>{
   const target=spriteUrl(base,key);
   try{const res=await fetch(target,{headers:{Origin:url},signal:AbortSignal.timeout(6000)});
-   console.log('R2 HTTP',target,res.status,'type',res.headers.get('content-type'),'ACAO',res.headers.get('access-control-allow-origin'));await res.body?.cancel();
+   console.log('R2 HTTP',target,res.status,'type',res.headers.get('content-type'),'ACAO',res.headers.get('access-control-allow-origin'));if(res.ok&&res.headers.get('content-type')?.startsWith('image/webp')){const data=Buffer.from(await res.arrayBuffer());if(data.length<=2*1024*1024&&data.subarray(0,4).toString()==='RIFF'&&data.subarray(8,12).toString()==='WEBP')artwork.set(target,data);}else await res.body?.cancel();
   }catch(e){console.log('R2 HTTP',target,e.name,e.cause?.code||e.message);}
  }));
  await page.goto(url,{waitUntil:'domcontentloaded'});
  const canvas=page.locator('#game canvas');
  await canvas.waitFor({state:'visible',timeout:20000});
- assert.equal(await page.locator('#game').getAttribute('data-environment'),'static-v1');
+ assert.equal(await page.locator('#game').getAttribute('data-environment'),'static-v2');
  await page.waitForFunction(()=>document.querySelector('#status')?.textContent.includes('PAUSA TÁCTICA'));
  // Allow the initial scene frame to paint before testing canvas input.
  await page.waitForFunction(()=>document.querySelector('#game').dataset.spriteState!=='loading',{},{timeout:15000});
@@ -33,10 +34,19 @@ try{
  await mkdir('artifacts',{recursive:true});
  await page.waitForTimeout(350);
  await page.screenshot({path:'artifacts/black-envelope-live-'+assetState+'.png'});
+ // Capture the actual artwork even when public CORS is broken. The route override is test-only.
+ const pattern='**/*.webp';
+ if(artwork.size===4&&assetState!=='premium'){
+  await page.route(pattern,route=>{const data=artwork.get(route.request().url());return data?route.fulfill({status:200,contentType:'image/webp',headers:{'access-control-allow-origin':'*'},body:data}):route.abort();});
+  await page.reload({waitUntil:'domcontentloaded'});
+  await page.waitForFunction(()=>document.querySelector('#game')?.dataset.spriteState==='premium',{}, {timeout:15000});
+  await page.waitForFunction(()=>document.querySelector('#game')?.dataset.spriteActors==='6',{}, {timeout:10000});
+  await page.waitForTimeout(350);await page.screenshot({path:'artifacts/black-envelope-real-art-cors-test.png'});
+  console.log('Real artwork rendered through test-only CORS override');await page.unroute(pattern);
+ }
  // Test texture loading/rendering independently of external network and CORS.
  // A synthetic PNG is deliberately used only as a fixture, never as game art.
  const png=await page.evaluate(()=>{const c=document.createElement('canvas');c.width=c.height=1254;const ctx=c.getContext('2d');for(let i=0;i<16;i++){ctx.fillStyle=i%2?'#519caa':'#ce9362';ctx.fillRect((i%4)*313+80,Math.floor(i/4)*313+85,140,140);}return c.toDataURL('image/png').split(',')[1];});
- const pattern='**/*.webp';
  await page.route(pattern,route=>route.fulfill({status:200,contentType:'image/png',headers:{'access-control-allow-origin':'*'},body:Buffer.from(png,'base64')}));
  await page.reload({waitUntil:'domcontentloaded'});
  await page.waitForFunction(()=>document.querySelector('#game')?.dataset.spriteState==='premium',{}, {timeout:15000});

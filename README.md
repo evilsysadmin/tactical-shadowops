@@ -1,5 +1,7 @@
 # Tactical ShadowOps — Black Envelope
 
+**Operaciones:** elige Nueva operación (N) para generar un expediente, patrullas y puertas diferentes mediante un código BE-NNNN compartible con `?op=NNNN`. R repite el mismo código; Clásica recupera la misión original. Cambiar de modalidad conserva el código. Los récords son locales, separados por código y modalidad, con un máximo global por modalidad; se conserva el récord clásico anterior.
+
 Prototipo 0.29 de espionaje táctico cenital, independiente del resto de ShadowOps. Prioridad: diversión, control, feedback y rejugabilidad antes de infraestructura.
 
 ## Jugar localmente

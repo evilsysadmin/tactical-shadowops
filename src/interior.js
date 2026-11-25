@@ -8,12 +8,52 @@ const builtins=[
 const rugs=[{x:12,y:1,w:5,h:3,color:0x77634c},{x:12,y:9,w:5,h:2,color:0x475762}];
 const markings=[{x:2,y:5,w:5,h:1},{x:5,y:8,w:4,h:1},{x:12,y:7,w:5,h:1}];
 export const roomLabels=[{x:7.6,y:1.5,text:'01 / ACCESO'},{x:16.5,y:1.25,text:'02 / DIRECCIÓN'},{x:7.4,y:11.5,text:'03 / LOGÍSTICA'},{x:16.5,y:11.5,text:'04 / ARCHIVO'}];
+// Flat, room-specific environmental graphics. Every entry is constrained to
+// a walkable tile; these are paint, recessed grilles or flush cable channels,
+// never freestanding obstacles. Keep spawn and extraction tiles unobstructed.
+const floorDetails=Object.freeze([
+ {x:5,y:1,kind:'accessStripe'},{x:6,y:1,kind:'accessStripe'},
+ {x:2,y:5,kind:'grille'},{x:8,y:5,kind:'grille'},
+ {x:12,y:4,kind:'officeThreshold'},{x:16,y:3,kind:'officeThreshold'},
+ {x:17,y:4,kind:'officeThreshold'},
+ {x:2,y:8,kind:'hazard'},{x:5,y:8,kind:'hazard'},{x:6,y:8,kind:'hazard'},
+ {x:7,y:8,kind:'hazard'},{x:8,y:8,kind:'hazard'},
+ {x:2,y:10,kind:'loadingBay'},{x:5,y:10,kind:'loadingBay'},{x:8,y:10,kind:'loadingBay'},
+ {x:12,y:9,kind:'cable'},{x:12,y:10,kind:'cable'},{x:12,y:11,kind:'cable'},
+ {x:15,y:10,kind:'cable'},{x:16,y:10,kind:'cable'},
+ {x:17,y:9,kind:'grille'},{x:17,y:11,kind:'grille'}
+].map(Object.freeze));
+export function drawFloorDetail(g,p,S){
+ const x=p.x*S,y=p.y*S;
+ switch(p.kind){
+ case 'accessStripe':
+  g.fillStyle(0x91b4b1,.30);g.fillRect(x+S*.1,y+S*.42,S*.8,S*.12);
+  g.fillStyle(0xb8d1ca,.32);g.fillRect(x+S*.12,y+S*.42,S*.76,1);break;
+ case 'grille':
+  g.fillStyle(0x19262c,.70);g.fillRect(x+S*.12,y+S*.68,S*.76,S*.18);
+  g.lineStyle(1,0x83979a,.55);g.strokeRect(x+S*.12,y+S*.68,S*.76,S*.18);
+  for(let i=0;i<6;i++)g.lineBetween(x+S*(.2+i*.12),y+S*.70,x+S*(.2+i*.12),y+S*.84);break;
+ case 'officeThreshold':
+  g.fillStyle(0xb8a17b,.20);g.fillRect(x+S*.08,y+S*.9,S*.84,2);
+  g.fillStyle(0x0e1b20,.28);g.fillRect(x+S*.08,y+S*.94,S*.84,2);break;
+ case 'hazard':
+  g.fillStyle(0x161f22,.50);g.fillRect(x+S*.05,y+S*.10,S*.9,S*.12);
+  g.fillStyle(0xd4af54,.58);for(let i=0;i<5;i++)g.fillRect(x+S*(.08+i*.18),y+S*.10,S*.09,S*.12);break;
+ case 'loadingBay':
+  g.lineStyle(2,0xc9aa68,.42);
+  for(const [a,b,c,d] of [[.15,.2,.38,.2],[.15,.2,.15,.43],[.85,.8,.62,.8],[.85,.8,.85,.57]])g.lineBetween(x+a*S,y+b*S,x+c*S,y+d*S);break;
+ case 'cable':
+  g.fillStyle(0x16232a,.55);g.fillRect(x+S*.08,y,S*.10,S);
+  g.lineStyle(1,0x6c9298,.45);g.lineBetween(x+S*.12,y,x+S*.12,y+S);
+  g.fillStyle(0x8ac5c1,.38);g.fillRect(x+S*.09,y+S*.48,S*.07,2);break;
+ }
+}
 export function interiorPlan(cell){
  const props=[...furniture.filter(p=>cell(p.x,p.y)==='F').map(p=>({...p,mounted:false})),...builtins.filter(p=>Array.from({length:p.span||1},(_,n)=>cell(p.x+n,p.y)).every(c=>c==='#')).map(p=>({...p,mounted:true}))];
- return {props,rugs,markings};
+ return {props,rugs,markings,details:floorDetails.filter(p=>cell(p.x,p.y)==='.')};
 }
 export function drawInterior(g,sim,S,renderProp){
- const {props,rugs,markings}=interiorPlan(sim.cell);
+ const {props,rugs,markings,details}=interiorPlan(sim.cell);
  // Flat rugs and painted lanes have no effect on movement or visibility.
  for(const rug of rugs)for(let y=rug.y;y<rug.y+rug.h;y++)for(let x=rug.x;x<rug.x+rug.w;x++){
   if(!['.','F','D'].includes(sim.cell(x,y)))continue;
@@ -27,6 +67,7 @@ export function drawInterior(g,sim,S,renderProp){
   g.fillStyle(0xb4ad87,.30);g.fillRect(bx+7,by+S*.76,S-14,2);
   if(x===lane.x||x===lane.x+lane.w-1){g.fillRect(bx+7,by+S*.76-5,2,7);}
  }
+ for(const detail of details)drawFloorDetail(g,detail,S);
  for(const p of props){
   const bx=p.x*S,by=p.y*S,span=p.span||1,width=span*S;
   if(!p.mounted){

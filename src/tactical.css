@@ -11,3 +11,8 @@ button{font:inherit;color:var(--ink);background:#22333a;border:1px solid #40555e
 .mode-control{display:flex;align-items:center;gap:5px}.mode-control select{max-width:145px;font:11px system-ui;color:var(--ink);background:#22333a;border:1px solid var(--line);border-radius:4px;padding:4px}.unit-ap{font:700 10px ui-monospace,monospace;color:#edcb80;white-space:nowrap}.utility{flex-wrap:wrap}body[data-mode=turns] .actions{grid-template-columns:repeat(2,minmax(0,1fr))}body[data-mode=turns] #pause{background:#544a30;border-color:#e4c578}body[data-mode=turns] #pause:disabled{opacity:.55}
 
 .move-preview{grid-column:1/-1;font:11px ui-monospace,monospace;color:#b7d9cb;padding:5px 8px;border-top:1px solid var(--line);min-height:24px}.move-preview[data-affordable=false]{color:#f2a08a}.move-preview[data-affordable=true]{color:#a3e2c2}
+
+.reach-panel{grid-column:1/-1;display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px;border-top:1px solid var(--line);padding:4px 2px 0;color:#b4c7c8;font-size:10px}.reach-panel button{min-height:28px;font-size:10px}.reach-panel span{display:flex;align-items:center;gap:5px}.reach-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#d6b275}.reach-dot.reserve{background:#81d6b9}.reach-panel small{font-size:9px;color:var(--muted);margin-left:auto}
+
+/* Keep mode-specific controls hidden even during scene rebuilds. */
+body:not([data-mode=turns]) #reach-panel,#reach-panel[hidden]{display:none!important}

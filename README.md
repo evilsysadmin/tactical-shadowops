@@ -1,6 +1,6 @@
 # ShadowOps: RPG — Black Envelope
 
-Prototipo 0.23 de espionaje táctico cenital, independiente del resto de ShadowOps. Prioridad: diversión, control, feedback y rejugabilidad antes de infraestructura.
+Prototipo 0.24 de espionaje táctico cenital, independiente del resto de ShadowOps. Prioridad: diversión, control, feedback y rejugabilidad antes de infraestructura.
 
 ## Jugar localmente
 
@@ -54,3 +54,5 @@ La consola táctica se sitúa debajo del mapa: tarjetas de agentes con salud y e
 Modo opcional experimental por turnos desde el selector Modalidad (reinicia la misión). Cada agente recibe 6 AP por ronda. Movimiento: 1 AP cada 1.5 unidades (1 en sigilo), redondeado hacia arriba, más 1 AP por puerta cerrada en la ruta; postura y puerta manual 1 AP, disparo individual 2 AP. Los agentes actúan por separado; no se pueden encadenar, sincronizar ni cancelar acciones pagadas. Durante la acción animada los guardias no avanzan; al terminar turno actúan 1.2 s, con un disparo máximo por guardia, y se resuelve detección. Se restauran AP al volver a la fase de jugador. El tiempo real sigue siendo predeterminado. Récords separados por modalidad. No hay todavía vista previa de coste ni overwatch.
 
 En turnos, el cursor previsualiza la ruta exacta y su coste antes de ordenar el movimiento; verde si hay AP, rojo si no. La consola muestra distancia, puertas cerradas y AP restantes. En táctil, dos toques próximos confirman el destino. La previsualización usa exactamente el mismo planificador y coste que la orden y no gasta AP ni modifica el estado; tiempo real no cambia. Todavía no hay mapa completo de alcance ni previsualización de disparo.
+
+En turnos, Alcance AP muestra puntos de destino comprobados con el mismo planificador y presupuesto que la orden de movimiento. Verde: quedan al menos 2 AP (coste de un disparo, no garantía de objetivo visible); ámbar: movimiento sin esa reserva. Es un muestreo de centros, no una región continua ni límite exacto: el cursor conserva la previsualización libre. Se calcula incrementalmente y se invalida al cambiar agente, posición, postura, AP, puertas o fase; puede ocultarse desde la consola. Tiempo real no cambia.

@@ -1,4 +1,4 @@
-# ShadowOps: RPG — Black Envelope
+# Tactical ShadowOps — Black Envelope
 
 Prototipo 0.29 de espionaje táctico cenital, independiente del resto de ShadowOps. Prioridad: diversión, control, feedback y rejugabilidad antes de infraestructura.
 

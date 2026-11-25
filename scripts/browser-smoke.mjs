@@ -126,6 +126,23 @@ try{
  assert.equal(await page.locator('#game').getAttribute('data-reach-state'),null);
  assert.equal(await page.locator('#move-preview').isHidden(),true);
  await page.screenshot({path:'artifacts/fixture-clean-field.png'});
+ // A short laptop viewport must keep the complete field and turn control reachable
+ // without scrolling, both idle and with an AP preview open.
+ for(const [width,height] of [[1280,720],[1366,768],[1440,900]]){
+  await page.setViewportSize({width,height});
+  await page.evaluate(()=>{window.scrollTo(0,0);});
+  await page.waitForFunction(()=>{const game=document.querySelector('#game').getBoundingClientRect(),c=document.querySelector('#game canvas').getBoundingClientRect();return Math.abs(c.width/c.height-20/13)<.02&&c.width<=game.width+1&&c.height<=game.height+1;});
+  const box=await canvas.boundingBox();
+  await page.mouse.move(box.x+box.width*4/20,box.y+box.height*1.5/13);
+  await page.waitForFunction(()=>document.querySelector('#move-preview').textContent.includes('AP restantes'));
+  assert.ok(await page.evaluate(()=>{const map=document.querySelector('#game canvas').getBoundingClientRect(),end=document.querySelector('#pause').getBoundingClientRect();return map.top>=0&&map.bottom<=innerHeight&&end.bottom<=innerHeight&&end.top>=map.bottom-1;}),'full field and turn control fit '+width+'x'+height);
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'desktop horizontal overflow '+width);
+  if(width===1366)await page.screenshot({path:'artifacts/laptop-tactical-fit.png'});
+  await page.mouse.move(0,0);
+  await page.waitForFunction(()=>document.querySelector('#move-preview').hidden);
+ }
+ await page.setViewportSize({width:1280,height:1000});
+ await page.waitForFunction(()=>{const game=document.querySelector('#game').getBoundingClientRect(),c=document.querySelector('#game canvas').getBoundingClientRect();return Math.abs(c.width/c.height-20/13)<.02&&c.width<=game.width+1&&c.height<=game.height+1;});
  const previewBox=await canvas.boundingBox();await page.mouse.move(previewBox.x+previewBox.width*4/20,previewBox.y+previewBox.height*1.5/13);await page.waitForFunction(()=>document.querySelector('#move-preview').textContent.includes('AP restantes')&&document.querySelector('#move-preview').textContent.includes('Amenazas actuales:'));assert.equal(await page.locator('#unit-ap-0').textContent(),'6/6 AP');assert.equal(await page.locator('#game').getAttribute('data-cursor'),'move');assert.match(await page.locator('#move-preview').textContent(),/^\d+ AP/);await page.screenshot({path:'artifacts/fixture-ap-preview.png'});
  // End a quick pointer sweep on a different AP cost; no further movement should be necessary.
  await page.mouse.move(previewBox.x+previewBox.width*5/20,previewBox.y+previewBox.height*1.5/13);

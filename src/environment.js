@@ -1,5 +1,5 @@
 // Static art only: the simulation remains authoritative for every blocked tile.
-export function floorKind(x,y){return x<=10?(y>=7?'service':'concrete'):(y<=5?'office':'archive');}
+export function floorKind(x,y,scenario){if(scenario==='warehouse-v1')return x>=15?(y<=6?'office':'archive'):x<=6&&y<=3?'concrete':'service';return x<=10?(y>=7?'service':'concrete'):(y<=5?'office':'archive');}
 export function tileNoise(x,y,salt=0){let n=Math.imul(x+19,374761393)^Math.imul(y+31,668265263)^Math.imul(salt+1,1274126177);n=Math.imul(n^(n>>>13),1274126177);return ((n^(n>>>16))>>>0)/4294967296;}
 export function exposedEdges(cell,x,y){return {north:cell(x,y-1)!=='#',east:cell(x+1,y)!=='#',south:cell(x,y+1)!=='#',west:cell(x-1,y)!=='#'};}
 export function wallFaces(edges,S){
@@ -19,9 +19,9 @@ const lights=[
  {x:17.5,y:9.5,color:0xa8bcd9,radius:3.3,strength:.30,zone:'archive'}
 ];
 // Room-local illumination. A visual treatment only, not a detection modifier.
-export function ambientLight(x,y){
+export function ambientLight(x,y,scenario){
  let alpha=0,color=0;
- const zone=floorKind(Math.floor(x),Math.floor(y));
+ const zone=floorKind(Math.floor(x),Math.floor(y),scenario);
  for(const light of lights){
   if(light.zone!==zone)continue;
   const d=Math.hypot(x-light.x,y-light.y),a=Math.max(0,1-d/light.radius)**2*light.strength;
@@ -45,13 +45,13 @@ export function bakeEnvironment(scene,sim,S){
  }
 }
 export function drawEnvironment(g,sim,S){
- const {w,h,cell}=sim;
+ const {w,h,cell,scenario}=sim;
  const partitions=new Map(sim.geometry.obstacles.filter(o=>o.kind==='partition').map(o=>[Math.floor(o.x)+','+Math.floor(o.y),o]));
  g.fillStyle(0x172127);g.fillRect(0,0,w*S,h*S);
  // Continuous floor surfaces, subdued seams, stable deterministic grain.
  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
   if(cell(x,y)==='#'&&!partitions.has(x+','+y))continue;
-  const bx=x*S,by=y*S,kind=floorKind(x,y),[base,detail]=palettes[kind];
+  const bx=x*S,by=y*S,kind=floorKind(x,y,scenario),[base,detail]=palettes[kind];
   g.fillStyle(base);g.fillRect(bx,by,S,S);
   g.fillStyle(detail,tileNoise(x,y)*.055);g.fillRect(bx,by,S,S);
   if(kind==='office'){
@@ -64,11 +64,11 @@ export function drawEnvironment(g,sim,S){
   // Shadows are inside walkable floor tiles; no new collision.
   for(let j=0;j<4;j++){const alpha=.13-j*.027,offset=j*S/12,strip=S/12;g.fillStyle(0x080d12,alpha);if(cell(x,y-1)==='#')g.fillRect(bx,by+offset,S,strip);if(cell(x-1,y)==='#')g.fillRect(bx+offset,by,strip,S);g.fillStyle(0x080d12,alpha*.48);if(cell(x,y+1)==='#')g.fillRect(bx,by+S-offset-strip,S,strip);if(cell(x+1,y)==='#')g.fillRect(bx+S-offset-strip,by,strip,S);}
   const partition=partitions.get(x+','+y);
-  if(partition){const horizontal=partition.w>partition.h;g.fillStyle(palettes[floorKind(x+(horizontal?0:1),y+(horizontal?1:0))][0]);if(horizontal)g.fillRect(bx,by+S/2,S,S/2);else g.fillRect(bx+S/2,by,S/2,S);}
+  if(partition){const horizontal=partition.w>partition.h;g.fillStyle(palettes[floorKind(x+(horizontal?0:1),y+(horizontal?1:0),scenario)][0]);if(horizontal)g.fillRect(bx,by+S/2,S,S/2);else g.fillRect(bx+S/2,by,S/2,S);}
   if(kind==='service'&&x%4===1&&y===8){g.lineStyle(2,0x9d9360,.22);g.lineBetween(bx+4,by+4,bx+S-4,by+4);}
  }
  // Layered ambient light, clipped to each non-wall tile.
- for(let y=0;y<h;y++)for(let x=0;x<w;x++){if(cell(x,y)==='#'&&!partitions.has(x+','+y))continue;const step=Math.max(2,S/12);for(let yy=0;yy<S;yy+=step)for(let xx=0;xx<S;xx+=step){const {alpha,color}=ambientLight(x+(xx+step/2)/S,y+(yy+step/2)/S);if(alpha>.004){g.fillStyle(color,alpha);g.fillRect(x*S+xx,y*S+yy,Math.min(step,S-xx),Math.min(step,S-yy));}}}
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){if(cell(x,y)==='#'&&!partitions.has(x+','+y))continue;const step=Math.max(2,S/12);for(let yy=0;yy<S;yy+=step)for(let xx=0;xx<S;xx+=step){const {alpha,color}=ambientLight(x+(xx+step/2)/S,y+(yy+step/2)/S,scenario);if(alpha>.004){g.fillStyle(color,alpha);g.fillRect(x*S+xx,y*S+yy,Math.min(step,S-xx),Math.min(step,S-yy));}}}
  // Dark inaccessible footprint with a slim continuous wall face on exposed edges.
  // Never paint ordinary floor under blocked cells: the darker band remains non-walkable.
  for(let y=0;y<h;y++)for(let x=0;x<w;x++){

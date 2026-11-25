@@ -295,6 +295,23 @@ try{
  assert.equal(new URL(page.url()).searchParams.has('ex'),false);
  assert.equal(await page.locator('#mission-secondary').isVisible(),false);
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'code form fits mobile');
+ // Actual scenario selection rebuilds the scene instead of retaining the old baked map.
+ await page.locator('#scenario-select').selectOption('warehouse-v1');
+ await page.waitForURL(u=>u.searchParams.get('scenario')==='warehouse-v1');
+ await page.waitForFunction(()=>document.querySelector('#game')?.dataset.scenario==='warehouse-v1'&&document.querySelector('#game').dataset.fittedFurniture==='13');
+ assert.equal(await page.locator('#scenario-name').textContent(),'ALMACÉN INDUSTRIAL');
+ assert.equal(await page.locator('#game').getAttribute('data-interior-props'),'13');
+ assert.equal(await page.locator('#game').getAttribute('data-thin-walls'),'0');
+ await page.locator('#restart').click();
+ assert.equal(await page.locator('#game').getAttribute('data-scenario'),'warehouse-v1');
+ await chooseMode('realtime');assert.equal(await page.locator('#game').getAttribute('data-scenario'),'warehouse-v1');
+ await page.screenshot({path:'artifacts/warehouse-scenario.png',fullPage:true});
+ await page.locator('#operation-settings summary').click();
+ assert.equal(await page.locator('#new-op').isDisabled(),true);
+ await page.locator('#scenario-select').selectOption('black-envelope');
+ await page.waitForURL(u=>!u.searchParams.has('scenario'));
+ await page.waitForFunction(()=>document.querySelector('#game')?.dataset.scenario==='black-envelope'&&document.querySelector('#game').dataset.fittedFurniture==='4');
+ assert.equal(await page.locator('#game').getAttribute('data-interior-props'),'11');
  assert.deepEqual(errors,[]);
  if(assetState!=='premium'){console.warn('::warning::Live R2 artwork unavailable; see HTTP/CORS diagnostics. Deterministic premium and outage tests remain mandatory.');if(process.env.REQUIRE_LIVE_SPRITES==='1')assert.equal(assetState,'premium');}
  console.log('Browser smoke passed: render, canvas selection, camera, pause, restart, mobile layout');

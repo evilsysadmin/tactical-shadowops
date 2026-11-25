@@ -1,5 +1,6 @@
 // Art layout for Black Envelope. Free-standing props share collision bounds.
 import {FURNITURE as furniture} from './furniture.js';
+import {WAREHOUSE_ID,WAREHOUSE_FURNITURE} from './warehouse.js';
 const builtins=[
  {x:3,y:3,frame:'lowCabinet'},{x:4,y:3,frame:'server'},{x:5,y:3,frame:'server'},{x:6,y:3,frame:'lowCabinet'},
  {x:14,y:5,span:2,frame:'largeDesk'},
@@ -48,12 +49,13 @@ export function drawFloorDetail(g,p,S){
   g.fillStyle(0x8ac5c1,.38);g.fillRect(x+S*.09,y+S*.48,S*.07,2);break;
  }
 }
-export function interiorPlan(cell){
+export function interiorPlan(cell,scenario){
+ if(scenario===WAREHOUSE_ID)return {props:WAREHOUSE_FURNITURE.filter(p=>cell(p.x,p.y)==='F').map(p=>({...p,mounted:false})),rugs:[],markings:[{x:2,y:7,w:11,h:1},{x:2,y:9,w:11,h:1}],details:[...[7,8,9,10,11,12,13].map(x=>({x,y:3,kind:'hazard'})),...[3,4,5,6,7].map(x=>({x,y:10,kind:'loadingBay'})),...[2,3,4,5].map(y=>({x:15,y,kind:'cable'}))].filter(p=>cell(p.x,p.y)==='.')};
  const props=[...furniture.filter(p=>cell(p.x,p.y)==='F').map(p=>({...p,mounted:false})),...builtins.filter(p=>Array.from({length:p.span||1},(_,n)=>cell(p.x+n,p.y)).every(c=>c==='#')).map(p=>({...p,mounted:true}))];
  return {props,rugs,markings,details:floorDetails.filter(p=>cell(p.x,p.y)==='.')};
 }
 export function drawInterior(g,sim,S,renderProp){
- const {props,rugs,markings,details}=interiorPlan(sim.cell);
+ const {props,rugs,markings,details}=interiorPlan(sim.cell,sim.scenario);
  // Flat rugs and painted lanes have no effect on movement or visibility.
  for(const rug of rugs)for(let y=rug.y;y<rug.y+rug.h;y++)for(let x=rug.x;x<rug.x+rug.w;x++){
   if(!['.','F','D'].includes(sim.cell(x,y)))continue;

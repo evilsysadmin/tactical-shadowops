@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {makeGeometry} from '../src/geometry.js';
 import {resolveShotImpact} from '../src/shotImpact.js';
-import {makeCombatFx,shotFrame,drawCombatFx} from '../src/combatFx.js';
+import {makeCombatFx,shotFrame,drawCombatFx,actorCombatFrame} from '../src/combatFx.js';
 test('miss continues straight to nearest wall, not the target',()=>{
  const geo=makeGeometry(12,8,[{x:8,y:0,w:1,h:8},{x:5,y:0,w:1,h:8}]);
  assert.deepEqual(resolveShotImpact(geo,{x:2,y:3},{x:4,y:3},{range:9}),{kind:'surface',point:{x:5,y:3}});
@@ -22,4 +22,16 @@ test('shot events survive frozen simulation, deduplicate and expire in visual ti
  q.reset();q.capture([shot],1);assert.equal(q.active(1).length,1);
  const g=new Proxy({}, {get:()=> (...args)=>assert.ok(args.every(Number.isFinite))});
  drawCombatFx(g,q.active(1.1),48,1.1);
+});
+
+test('recoil and death use actual event identities and expire with visual time',()=>{
+ const shot={id:1,sourceIndex:0,targetIndex:1,hostile:false,from:{x:1,y:1},to:{x:4,y:1},actualDamage:50,downed:true,born:0};
+ const firing=actorCombatFrame([shot],0,false,.05);assert.equal(firing.shooting,true);assert.ok(firing.dx<0);
+ const beforeImpact=actorCombatFrame([shot],1,true,.05);assert.equal(beforeImpact.hit,0);assert.equal(beforeImpact.fall,0);
+ const target=actorCombatFrame([shot],1,true,.15);assert.ok(target.hit>0&&target.dx>0);assert.ok(target.fall>0&&target.fall<1);
+ assert.equal(actorCombatFrame([shot],0,true,.15).hit,0);
+ assert.equal(actorCombatFrame([shot],1,true,.4).fall,1);
+ const reduced=actorCombatFrame([shot],1,true,.15,true);assert.equal(reduced.dx,0);assert.equal(reduced.fall,1);
+ const miss={...shot,actualDamage:0,downed:false};assert.equal(actorCombatFrame([miss],1,true,.15).hit,0);
+ assert.equal(actorCombatFrame([],1,true,.5).fall,null);
 });

@@ -1,4 +1,5 @@
 export const AP_MAX=6;
+export const PLAYER_ATTACK=Object.freeze({range:5,damage:50});
 export const AP_COST=Object.freeze({door:1,shot:2,stance:1});
 export const ENEMY_SECONDS=1.2;
 export function movementCost(start,route,crouch,doorAt){

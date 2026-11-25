@@ -62,7 +62,7 @@ try{
  assert.ok(await page.locator('#operative-dossier').isVisible());
  assert.equal(await page.locator('#dossier-name').textContent(),'Vega');
  assert.equal(await page.locator('#dossier-health').textContent(),'100/100');
- assert.equal(await page.locator('#dossier-ap').textContent(),'6/6 AP');assert.equal(await page.locator('#dossier-magazine').textContent(),'12/12');assert.ok(await page.locator('#dossier-reload').isDisabled());
+ assert.equal(await page.locator('#dossier-ap').textContent(),'6/6 AP');assert.equal(await page.locator('#dossier-magazine').textContent(),'12/12');assert.ok(await page.locator('#dossier-reload').isDisabled());assert.equal(await page.locator('#dossier-medkits').textContent(),'1');assert.ok(await page.locator('#dossier-medkit').isDisabled());assert.equal(await page.locator('#dossier-medkit-status').textContent(),'Salud completa');
  await page.keyboard.press('KeyR');
  assert.equal(await page.locator('#operative-dossier').isVisible(),true);
  assert.equal(await page.locator('#mission-phase').textContent(),'TURNO 1 · ESCUADRA');

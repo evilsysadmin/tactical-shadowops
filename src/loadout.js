@@ -6,7 +6,7 @@ const slot=weapon=>({weapon:weapon.id,magazine:weapon.capacity,reserve:weapon.in
 export function weaponDefinition(id){return definitions[id]||null;}
 export function activeWeapon(loadout){return weaponDefinition(loadout.weapon);}
 export function makeLoadout(){
- return {activeSlot:'primary',slots:{primary:slot(STANDARD_WEAPON),secondary:slot(SECONDARY_WEAPON)},
+ return {medkits:1,activeSlot:'primary',slots:{primary:slot(STANDARD_WEAPON),secondary:slot(SECONDARY_WEAPON)},
   get weapon(){return this.slots[this.activeSlot].weapon;},
   get magazine(){return this.slots[this.activeSlot].magazine;},
   set magazine(value){this.slots[this.activeSlot].magazine=value;},

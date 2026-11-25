@@ -15,6 +15,8 @@ Abre la URL de Vite. Node 20+ recomendado. Pruebas de simulación: `npm test`. B
 
 ## Controles
 
+Turnos es el modo inicial. El menú superior permite elegir Turnos o Tiempo real explícitamente; Espacio finaliza el turno o pausa/reanuda según la modalidad, nunca cambia de modo. Reiniciar conserva la modalidad elegida; una nueva carga de página empieza en Turnos.
+
 Seleccionar agente (clic o 1/2), pulsar suelo para ordenar desplazamiento, Espacio para pausar/reanudar, 3 para seleccionar todo el equipo, C para activar/desactivar sigilo de la selección, Mayús+clic o Q para encadenar destinos, X para cancelar órdenes de la selección, E para abrir/cerrar una puerta próxima (Alt+clic para elegirla), y R para reiniciar. Las puertas cerradas bloquean visión; los agentes y vigilantes esperan brevemente al cruzarlas. El mobiliario bloquea visión y rutas. Recupera el expediente y extrae ambos agentes en la zona verde. Los conos de vigilancia bloqueados por paredes muestran la detección. Al llenar el medidor de exposición se activa el combate; la misión falla si un agente queda fuera de combate. Pulsa un vigilante visible y cercano para ordenar un ataque; las órdenes de movimiento o detener cancelan el ataque. Se puede completar sin combatir.
 
 La rueda amplía hacia el cursor; los botones +/− y Vista completa controlan el zoom. Arrastra con botón derecho o activa Desplazar vista (también táctil). Flechas para desplazar.

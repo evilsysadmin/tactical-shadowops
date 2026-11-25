@@ -144,6 +144,23 @@ try{
   await page.screenshot({path:'artifacts/touch-ap-confirmed.png',fullPage:true});
   console.log('Touch confirmation passed: first tap previews, second spends AP');
  }catch(error){console.log('Touch diagnostics',await page.evaluate(()=>({phase:document.querySelector('#mission-phase')?.textContent,preview:document.querySelector('#move-preview')?.textContent,ap:document.querySelector('#unit-ap-0')?.textContent,touchPoints:navigator.maxTouchPoints,hit:document.elementFromPoint(0,0)?.tagName})));await page.screenshot({path:'artifacts/touch-failure.png',fullPage:true});throw error;}finally{await cdp.detach();}
+ await page.locator('#restart').click();
+ await page.locator('#new-op').click();
+ const code=await page.locator('#game').getAttribute('data-operation');
+ assert.ok(Number(code)>=1000&&Number(code)<=9999);
+ assert.equal(new URL(page.url()).searchParams.get('op'),code);
+ assert.equal(await page.locator('#op-label').textContent(),'Operación BE-'+code);
+ assert.equal(await page.locator('#mode-select').inputValue(),'turns');
+ await page.locator('#restart').click();
+ assert.equal(await page.locator('#game').getAttribute('data-operation'),code);
+ await page.locator('#mode-select').selectOption('realtime');
+ assert.equal(await page.locator('#game').getAttribute('data-operation'),code);
+ assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'operation controls fit mobile');
+ await page.reload({waitUntil:'domcontentloaded'});
+ await page.waitForFunction(code=>document.querySelector('#game')?.dataset.operation===code,code);
+ await page.locator('#classic-op').click();
+ assert.equal(await page.locator('#game').getAttribute('data-operation'),'0');
+ assert.equal(new URL(page.url()).searchParams.has('op'),false);
  assert.deepEqual(errors,[]);
  if(assetState!=='premium'){console.warn('::warning::Live R2 artwork unavailable; see HTTP/CORS diagnostics. Deterministic premium and outage tests remain mandatory.');if(process.env.REQUIRE_LIVE_SPRITES==='1')assert.equal(assetState,'premium');}
  console.log('Browser smoke passed: render, canvas selection, camera, pause, restart, mobile layout');

@@ -58,6 +58,19 @@ try{
  await page.waitForFunction(()=>document.querySelector('#game')?.dataset.spriteActors==='6',{}, {timeout:10000});
  await page.waitForTimeout(350);
  // Wide mode is the default; use nearly all horizontal space on real desktop widths.
+ await page.locator('#dossier-0').click();
+ assert.ok(await page.locator('#operative-dossier').isVisible());
+ assert.equal(await page.locator('#dossier-name').textContent(),'Vega');
+ assert.equal(await page.locator('#dossier-health').textContent(),'100/100');
+ assert.equal(await page.locator('#dossier-ap').textContent(),'6/6 AP');
+ await page.keyboard.press('KeyR');
+ assert.equal(await page.locator('#operative-dossier').isVisible(),true);
+ assert.equal(await page.locator('#mission-phase').textContent(),'TURNO 1 · ESCUADRA');
+ await page.keyboard.press('Escape');
+ assert.ok(await page.locator('#operative-dossier').isHidden());
+ await page.locator('#dossier-1').click();
+ assert.equal(await page.locator('#dossier-name').textContent(),'Echo');
+ await page.locator('#operative-dossier button').click();
  assert.equal(await page.locator('#fit-layout').isChecked(),false);
  for(const [width,height] of [[1366,768],[1920,1080],[2560,1440]]){
   await page.setViewportSize({width,height});

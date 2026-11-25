@@ -121,7 +121,11 @@ function showReport(){
  el('report').hidden=false;
 }
 function tone(freq=420){if(!el('sound-enabled').checked)return;try{audio??=new (window.AudioContext||window.webkitAudioContext)();audio.resume().catch(()=>{});const o=audio.createOscillator(),g=audio.createGain();o.frequency.setValueAtTime(freq,audio.currentTime);g.gain.setValueAtTime(.05,audio.currentTime);g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+.12);o.connect(g);g.connect(audio.destination);o.start();o.stop(audio.currentTime+.13);}catch{}}
+let dossierIndex=0;
+function updateDossier(){const dialog=el('operative-dossier');if(!dialog.open)return;const a=sim.state.agents[dossierIndex];if(!a)return;const put=(id,value)=>{const node=el('dossier-'+id);if(node.textContent!==value)node.textContent=value;};put('name',a.name);put('health',a.hp+'/100');put('ap',sim.state.mode==='turns'?a.ap+'/'+AP_MAX+' AP'+(a.overwatch?' · '+AP_COST.overwatch+' reservados':''):'Tiempo real');put('state',operativeState(a));put('stance',a.crouch?'Sigilo / agachado':'De pie');put('exposure',Math.round(a.exposure*100)+'%');put('objective',sim.state.carrier===dossierIndex?'En posesión':'No');const source=el('portrait-'+dossierIndex),target=el('dossier-portrait');if(target.dataset.source!==String(dossierIndex)||target.hidden!==source.hidden){target.hidden=source.hidden;el('dossier-initial').hidden=!source.hidden;put('initial',a.name[0]);target.dataset.source=String(dossierIndex);if(!source.hidden){const ctx=target.getContext('2d');ctx.clearRect(0,0,112,112);ctx.drawImage(source,0,0);}}}
+for(const i of [0,1])el('dossier-'+i).onclick=()=>{dossierIndex=i;clearPreview();el('operative-dossier').showModal();updateDossier();};
 function sync(){
+ updateDossier();
  const s=sim.state,agents=sim.selection(),quiet=agents.every(a=>a.crouch),mixed=agents.some(a=>a.crouch)&&!quiet,active=s.phase==='active';
  const turns=s.mode==='turns',turnReady=!turns||s.turn.stage==='player';
  const phase=s.phase==='won'?'ÉXITO':s.phase==='failed'?'FALLIDA':turns?'TURNO '+s.turn.round+' · '+(s.turn.stage==='enemy'?'ENEMIGO':turnReady?'ESCUADRA':'ACCIÓN'):s.paused?'PAUSA TÁCTICA':'EN CURSO';
@@ -235,7 +239,7 @@ function render(){const s=sim.state;frameShots=combatFx.active(visualTime);gfx.c
 // Keyboard shortcuts belong to the DOM, not the Phaser frame/input queue.
 // In particular, a focused HTML control must not turn Space into a mode change.
 window.addEventListener('keydown',e=>{
- if(e.defaultPrevented||e.isComposing||e.ctrlKey||e.metaKey||e.altKey||!camera)return;
+ if(e.defaultPrevented||e.isComposing||e.ctrlKey||e.metaKey||e.altKey||!camera||el('operative-dossier').open)return;
  const target=e.target;
  if(target?.closest?.('select,input,textarea,[contenteditable="true"],summary')||target?.isContentEditable)return;
  if(e.code==='Space'&&target?.closest?.('button'))return;

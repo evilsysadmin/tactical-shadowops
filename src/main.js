@@ -6,7 +6,7 @@ import {makeShotAudio} from './combatAudio.js';
 const shotAudio=makeShotAudio();
 import {CLASSIC,makeOperation,parseOperationCode,randomOperationCode} from './operation.js';
 import {AP_MAX,AP_COST} from './turns.js';
-import {activeWeapon,weaponDefinition} from './loadout.js';
+import {activeWeapon,weaponDefinition,FIRE_MODES} from './loadout.js';
 import {operativeState,doorLabel} from './hud.js';
 import {missionReport,bestScore} from './report.js';
 import {makeCamera,canvasPoint} from './camera.js';
@@ -52,6 +52,29 @@ function hoverField(x,y,alt=false){
  const enemy=enemyAt(x,y),plan=updatePreview(x,y);
  setFieldCursor(!plan?.ok?'blocked':enemy>=0?'attack':'move');
 }
+const fireMenu=el('fire-menu');
+function openFireMenu(index,clientX,clientY){
+ if(!previewAvailable()||fireMenu.open||el('operative-dossier').open)return false;
+ const a=sim.selection()[0],weapon=activeWeapon(a.loadout),options=el('fire-menu-options');
+ if(!sim.previewAttack(index))return false;
+ clearPreview();el('fire-menu-weapon').textContent=a.name+' · '+weapon.name;options.replaceChildren();
+ const reasons={range:'Fuera de alcance',blocked:'Visión bloqueada',budget:'AP insuficientes',ammo:'Munición insuficiente',reserved:'Munición reservada para Overwatch'};
+ for(const mode of weapon.modes){
+  const plan=sim.previewAttack(index,mode);if(!plan)continue;
+  const button=document.createElement('button');button.type='button';button.dataset.mode=mode;button.disabled=!plan.ok;
+  const name=document.createElement('strong');name.textContent=FIRE_MODES[mode].label;
+  const detail=document.createElement('small');detail.textContent=plan.ap+' AP · '+plan.rounds+' balas · '+plan.damage+' daño'+(plan.ok?(plan.neutralizes?' · Neutralización':''):' · '+reasons[plan.reason]);
+  button.append(name,detail);button.onclick=()=>{fireMenu.close();const ok=sim.attack(index,mode);tone(ok?480:125);sync();focusGame();};options.append(button);
+ }
+ fireMenu.showModal();
+ const rect=fireMenu.getBoundingClientRect(),margin=8;
+ fireMenu.style.left=Math.max(margin,Math.min(clientX,innerWidth-rect.width-margin))+'px';
+ fireMenu.style.top=Math.max(margin,Math.min(clientY,innerHeight-rect.height-margin))+'px';
+ (options.querySelector('button:not(:disabled)')||el('fire-menu-close')).focus();
+ return true;
+}
+el('fire-menu-close').onclick=()=>fireMenu.close();
+fireMenu.addEventListener('click',e=>{if(e.target!==fireMenu)return;const r=fireMenu.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)fireMenu.close();});
 function updateAttackPreview(index){
  clearPreview();
  if(!previewAvailable())return null;
@@ -144,7 +167,7 @@ function sync(){
  el('mission-phase').textContent=phase;el('mission-phase').parentElement.dataset.alert=String(s.compromised||s.phase==='failed');el('mission-objective').textContent=s.carrier===null?'EXPEDIENTE PENDIENTE':'EXPEDIENTE RECUPERADO';
  const intel=el('mission-secondary');intel.hidden=!s.intel;intel.textContent=s.intel?(s.intel.collected?'INTEL RECUPERADA · EXTRAE':'INTEL OPCIONAL · '+s.intel.room.toUpperCase()):'';
  document.body.dataset.mode=s.mode;for(const mode of ['turns','realtime'])el('mode-'+mode).setAttribute('aria-pressed',String(s.mode===mode));el('turn-help').hidden=!turns;
- el('input-hint').textContent=!active?'':panMode?'Desplazar vista activo · desactívalo para dar órdenes':turns?(turnReady?'Cursor: coste AP · clic: mover o atacar':'Resolviendo acción…'):s.paused?(initialStandby?'Selecciona un agente y haz clic en el suelo para empezar':queued?'Órdenes preparadas · Espacio para ejecutar':'Pausa manual · prepara órdenes o pulsa Espacio'):'Clic en suelo: mover · Espacio: pausa';
+ el('input-hint').textContent=!active?'':panMode?'Desplazar vista activo · desactívalo para dar órdenes':turns?(turnReady?'Clic: mover o atacar · derecho sobre enemigo: modos de disparo':'Resolviendo acción…'):s.paused?(initialStandby?'Selecciona un agente y haz clic en el suelo para empezar':queued?'Órdenes preparadas · Espacio para ejecutar':'Pausa manual · prepara órdenes o pulsa Espacio'):'Clic en suelo: mover · Espacio: pausa';
  el('pause').title=turns?'Acabar turno (Espacio)':s.paused?'Ejecutar (Espacio)':'Pausa (Espacio)';
  el('pause-label').textContent=turns?(turnReady?'ACABAR TURNO':'Resolviendo…'):s.paused?'Ejecutar':'Pausa';el('pause-icon').textContent=turns?'»':s.paused?'▶':'Ⅱ';el('pause').dataset.running=String(!s.paused);el('pause').disabled=!active||!turnReady;const endTop=el('end-turn-top');endTop.hidden=!turns;endTop.disabled=!active||!turnReady;endTop.title=turnReady?'Acabar turno (Espacio)':'Esperando a que termine la fase en curso';
  for(const id of ['both','append','hold','go','stop'])el(id).hidden=turns;
@@ -248,7 +271,8 @@ function render(){const s=sim.state;frameShots=combatFx.active(visualTime);gfx.c
 // Keyboard shortcuts belong to the DOM, not the Phaser frame/input queue.
 // In particular, a focused HTML control must not turn Space into a mode change.
 window.addEventListener('keydown',e=>{
- if(e.defaultPrevented||e.isComposing||e.ctrlKey||e.metaKey||e.altKey||!camera||el('operative-dossier').open)return;
+ if(e.defaultPrevented||e.isComposing||e.ctrlKey||e.metaKey||e.altKey||!camera||el('operative-dossier').open||fireMenu.open)return;
+ if((e.key==='ContextMenu'||e.shiftKey&&e.key==='F10')&&attackPreview){e.preventDefault();const r=el('game').getBoundingClientRect();openFireMenu(attackPreview.index,Math.min(r.right,innerWidth)/2,Math.min(r.bottom,innerHeight)/2);return;}
  const target=e.target;
  if(target?.closest?.('select,input,textarea,[contenteditable="true"],summary')||target?.isContentEditable)return;
  if(e.code==='Space'&&target?.closest?.('button'))return;
@@ -291,9 +315,9 @@ if(typeof ResizeObserver!=='undefined'){
 }
 window.addEventListener('resize',syncCanvasSize);
 this.events.once('shutdown',()=>window.removeEventListener('resize',syncCanvasSize));
-this.input.on('pointermove',p=>{if(!drag||drag.id!==p.id||!p.isDown)return;applyView(cameraModel.pan(view,drag.x-p.x,drag.y-p.y));drag={id:p.id,x:p.x,y:p.y};});
-const endDrag=p=>{if(drag?.id===p.id)drag=null;};this.input.on('pointerup',endDrag);this.input.on('pointerupoutside',endDrag);
-this.input.on('pointerdown',p=>{hoverQueue.clear();focusGame();if(panMode||p.button===1||p.button===2){drag={id:p.id,x:p.x,y:p.y};return;}if(sim.state.phase!=='active'||(!p.wasTouch&&p.button>0))return;const point=!p.wasTouch&&Number.isFinite(p.event?.clientX)?canvasPoint(fieldCanvas.getBoundingClientRect(),p.event.clientX,p.event.clientY,W,H):{x:p.x,y:p.y};if(!point)return;const world=cameraModel.world(view,point.x,point.y);let x=world.x/S,y=world.y/S;if(p.event?.altKey&&sim.doorAt(Math.floor(x),Math.floor(y))){clearPreview();tone(sim.interactDoor(Math.floor(x),Math.floor(y))?340:125);sync();return;}const hit=sim.state.agents.findIndex(a=>Math.hypot(a.x-x,a.y-y)<.4);if(hit>=0)select(hit);else{const enemy=enemyAt(x,y);if(enemy>=0){
+this.input.on('pointermove',p=>{if(!drag||drag.id!==p.id||!p.isDown)return;if(drag.context&&!drag.moved&&Math.hypot(p.x-drag.x,p.y-drag.y)<6)return;applyView(cameraModel.pan(view,drag.x-p.x,drag.y-p.y));drag={...drag,x:p.x,y:p.y,moved:true};});
+const endDrag=(p,inside)=>{if(drag?.id!==p.id)return;const prior=drag;drag=null;if(!inside||!prior.context||prior.moved||Math.hypot(p.x-prior.x,p.y-prior.y)>=6)return;const event=p.event;if(!Number.isFinite(event?.clientX)||!Number.isFinite(event?.clientY))return;const point=canvasPoint(fieldCanvas.getBoundingClientRect(),event.clientX,event.clientY,W,H);if(!point)return;const world=cameraModel.world(view,point.x,point.y),enemy=enemyAt(world.x/S,world.y/S);if(enemy>=0)openFireMenu(enemy,event.clientX,event.clientY);};this.input.on('pointerup',p=>endDrag(p,true));this.input.on('pointerupoutside',p=>endDrag(p,false));
+this.input.on('pointerdown',p=>{hoverQueue.clear();focusGame();if(panMode||p.button===1||p.button===2){drag={id:p.id,x:p.x,y:p.y,context:!panMode&&p.button===2&&!p.wasTouch,moved:false};return;}if(sim.state.phase!=='active'||(!p.wasTouch&&p.button>0))return;const point=!p.wasTouch&&Number.isFinite(p.event?.clientX)?canvasPoint(fieldCanvas.getBoundingClientRect(),p.event.clientX,p.event.clientY,W,H):{x:p.x,y:p.y};if(!point)return;const world=cameraModel.world(view,point.x,point.y);let x=world.x/S,y=world.y/S;if(p.event?.altKey&&sim.doorAt(Math.floor(x),Math.floor(y))){clearPreview();tone(sim.interactDoor(Math.floor(x),Math.floor(y))?340:125);sync();return;}const hit=sim.state.agents.findIndex(a=>Math.hypot(a.x-x,a.y-y)<.4);if(hit>=0)select(hit);else{const enemy=enemyAt(x,y);if(enemy>=0){
  if(sim.state.mode==='turns'){
   if(!previewAvailable())return;
   const touch=p.wasTouch||p.event?.pointerType==='touch'||p.event?.type==='touchstart';

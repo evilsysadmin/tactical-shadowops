@@ -71,7 +71,7 @@ try{
  assert.equal(await page.locator('#a1').getAttribute('aria-pressed'),'true','Echo must have reached clicked destination');
  await page.locator('#pause').click();
  await clickWorld(4.5,1.5);
- assert.equal(await page.locator('#mission-phase').textContent,'PAUSA TÁCTICA');
+ assert.equal(await page.locator('#mission-phase').textContent(),'PAUSA TÁCTICA');
  assert.ok((await page.locator('#input-hint').textContent()).includes('Órdenes preparadas'));
  await page.locator('#restart').click();
  await clickWorld(3.5,2.5);

@@ -58,18 +58,19 @@ try{
  await page.waitForFunction(()=>document.querySelector('#game')?.dataset.spriteActors==='6',{}, {timeout:10000});
  await page.waitForTimeout(350);
  // Wide mode is the default; use nearly all horizontal space on real desktop widths.
- await page.locator('#dossier-0').click();
- assert.ok(await page.locator('#operative-dossier').isVisible());
+ assert.equal(await page.locator('.operative-card').count(),2);for(const [i,name] of [[0,'Vega'],[1,'Echo']]){const button=page.getByRole('button',{name:'Inventario de '+name});assert.ok(await button.isVisible());assert.ok(await button.evaluate((e,i)=>e.closest('.operative-card').querySelector('#a'+i)!==null,i));assert.ok(await page.getByRole('button',{name:'Ficha y estadísticas de '+name}).isVisible());assert.ok(await button.evaluate(e=>{const r=e.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight&&r.left>=0&&r.right<=innerWidth;}));}
+ await page.locator('#stats-0').click();
+ assert.ok(await page.locator('#operative-dossier').isVisible());assert.equal(await page.locator('#operative-dossier').getAttribute('data-panel'),'stats');assert.ok(await page.locator('#dossier-character-stats').isVisible());assert.ok(await page.locator('#dossier-magazine').isHidden());
  assert.equal(await page.locator('#dossier-name').textContent(),'Vega');
  assert.equal(await page.locator('#dossier-health').textContent(),'100/100');
- assert.equal(await page.locator('#dossier-ap').textContent(),'6/6 AP');assert.equal(await page.locator('#dossier-magazine').textContent(),'12/12');assert.ok(await page.locator('#dossier-reload').isDisabled());assert.equal(await page.locator('#dossier-medkits').textContent(),'1');assert.ok(await page.locator('#dossier-medkit').isDisabled());assert.equal(await page.locator('#dossier-medkit-status').textContent(),'Salud completa');
+ assert.equal(await page.locator('#dossier-ap').textContent(),'6/6 AP');assert.equal(await page.locator('#dossier-damage').textContent(),'50');await page.locator('#dossier-tab-inventory').click();assert.ok(await page.locator('#dossier-character-stats').isHidden());assert.ok(await page.locator('#dossier-magazine').isVisible());assert.equal(await page.locator('#dossier-magazine').textContent(),'12/12');assert.ok(await page.locator('#dossier-reload').isDisabled());assert.equal(await page.locator('#dossier-medkits').textContent(),'1');assert.ok(await page.locator('#dossier-medkit').isDisabled());assert.equal(await page.locator('#dossier-medkit-status').textContent(),'Salud completa');
  await page.keyboard.press('KeyR');
  assert.equal(await page.locator('#operative-dossier').isVisible(),true);
  assert.equal(await page.locator('#mission-phase').textContent(),'TURNO 1 · ESCUADRA');
  await page.keyboard.press('Escape');
  assert.ok(await page.locator('#operative-dossier').isHidden());
- await page.locator('#dossier-1').click();
- assert.equal(await page.locator('#dossier-name').textContent(),'Echo');
+ await page.getByRole('button',{name:'Inventario de Echo'}).focus();await page.keyboard.press('Enter');
+ assert.equal(await page.locator('#dossier-name').textContent(),'Echo');assert.equal(await page.locator('#operative-dossier').getAttribute('data-panel'),'inventory');
  await page.locator('#equip-secondary').click();await page.waitForFunction(()=>document.querySelector('#dossier-ap').textContent==='5/6 AP'&&document.querySelector('#equip-primary').disabled===false);assert.equal(await page.locator('#dossier-magazine').textContent(),'8/8');assert.equal(await page.locator('#unit-ammo-1').textContent(),'8/8 · 16');await page.getByRole('button',{name:'Cerrar ficha'}).click();await page.locator('#restart').click();
  assert.equal(await page.locator('#fit-layout').isChecked(),false);
  for(const [width,height] of [[1366,768],[1920,1080],[2560,1440]]){

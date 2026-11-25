@@ -25,3 +25,14 @@ test('realtime empty orders reject and manual pause permits reload',()=>{
  assert.equal(s.attack(0),false);assert.ok(s.reload(0));assert.equal(a.loadout.magazine,12);a.loadout.magazine=1;s.state.paused=false;
  assert.equal(s.previewReload(0).reason,'pause');assert.equal(s.reload(0),false);assert.ok(s.attack(0));s.tick(.1);assert.equal(a.loadout.magazine,0);s.tick(.1);assert.equal(a.target,null);
 });
+
+test('weapon slots conserve their own ammo and swap changes actual attack damage',()=>{
+ const s=positioned(),a=s.state.agents[0];a.loadout.magazine=3;
+ assert.ok(s.equip('secondary'));assert.equal(a.ap,5);assert.equal(a.loadout.magazine,8);assert.equal(a.loadout.slots.primary.magazine,3);assert.equal(s.equip('primary'),false);
+ for(let i=0;i<4;i++)s.tick(.1);assert.equal(s.previewAttack(0).damage,30);assert.ok(s.attack(0));assert.equal(a.loadout.magazine,7);assert.equal(a.loadout.slots.primary.magazine,3);
+ for(let i=0;i<4;i++)s.tick(.1);assert.ok(s.equip('primary'));assert.equal(a.loadout.magazine,3);assert.equal(a.loadout.slots.secondary.magazine,7);assert.equal(a.ap,2);
+});
+test('weapon changes respect reaction reservation and realtime pause',()=>{
+ const s=positioned();assert.ok(s.toggleOverwatch());assert.equal(s.previewEquip('secondary').reason,'reserved');assert.equal(s.equip('secondary'),false);assert.ok(s.toggleOverwatch());assert.ok(s.equip('secondary'));
+ const r=positioned('realtime');r.state.paused=false;assert.equal(r.equip('secondary'),false);r.state.paused=true;assert.ok(r.equip('secondary'));assert.equal(r.state.agents[0].loadout.magazine,8);
+});

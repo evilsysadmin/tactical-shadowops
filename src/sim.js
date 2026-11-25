@@ -1,12 +1,12 @@
 import {geometryFromMap} from './geometry.js';
-import {makeLoadout,reloadPlan,reloadMagazine,spendRound} from './loadout.js';
+import {makeLoadout,reloadPlan,reloadMagazine,spendRound,activeWeapon,switchWeapon} from './loadout.js';
 import {resolveShotImpact} from './shotImpact.js';
 import {makeNavigator} from './navigation.js';
 import {FURNITURE} from './furniture.js';
 import {reachSamples} from './reach.js';
 import {chooseGuardStep,GUARD_TACTICS} from './guardTactics.js';
 import {attackProtection,protectedDamage,destinationProtection} from './cover.js';
-import {AP_MAX,AP_COST,ENEMY_SECONDS,movementCost,PLAYER_ATTACK} from './turns.js';
+import {AP_MAX,AP_COST,ENEMY_SECONDS,movementCost} from './turns.js';
 export const MAP = [
   "####################",
   "#E........#........#",
@@ -99,7 +99,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   if(!turnMode||state.turn.stage!=='enemy'||state.phase!=='active')return;
   for(const a of state.agents){
    if(!a.overwatch||a.hp<=0||a.loadout.magazine<=0)continue;
-   const g=state.guards.filter(g=>g.hp>0&&dist(a,g)<=PLAYER_ATTACK.range&&sight(a,g)).sort((x,y)=>dist(a,x)-dist(a,y))[0];
+   const g=state.guards.filter(g=>g.hp>0&&dist(a,g)<=activeWeapon(a.loadout).range&&sight(a,g)).sort((x,y)=>dist(a,x)-dist(a,y))[0];
    if(!g)continue;
    a.overwatch=false;fire(a,g,false,true);notify(a.name+': disparo de reacción.');
   }
@@ -239,6 +239,19 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   const step=Math.min(d,budget);p.angle=Math.atan2(t.y-p.y,t.x-p.x);p.x+=(t.x-p.x)*step/d;p.y+=(t.y-p.y)*step/d;budget-=step;p.stride=(p.stride||0)+step;if(step===d){p.route.shift();if(arrive(p,t))return;}}}
  const opening=new Set();
  function sees(g,a){if(g.hp===0||a.hp===0)return false;const d=dist(g,a),ang=Math.atan2(a.y-g.y,a.x-g.x);return d<=(a.crouch?3.0:4.3)&&Math.abs(Math.atan2(Math.sin(ang-g.angle),Math.cos(ang-g.angle)))<.62&&sight(g,a);}
+ function previewEquip(next,index=state.selected){
+  const a=state.agents[index];if(!a||a.hp<=0||!ready())return null;
+  const ap=turnMode?AP_COST.equip:0;
+  const reason=!['primary','secondary'].includes(next)?'invalid':a.loadout.activeSlot===next?'equipped':a.overwatch?'reserved':turnMode&&a.ap<ap?'budget':!turnMode&&!state.paused?'pause':null;
+  return {ok:reason===null,reason,ap};
+ }
+ function equip(next,index=state.selected){
+  const plan=previewEquip(next,index);if(!plan?.ok)return false;
+  const a=state.agents[index];if(turnMode&&!spend(a,plan.ap))return false;
+  switchWeapon(a.loadout,next);a.target=null;
+  if(turnMode){state.turn.stage='action';state.turn.remaining=.3;}
+  notify(a.name+': '+activeWeapon(a.loadout).name+' equipada.');return true;
+ }
  function previewReload(index=state.selected){
   const a=state.agents[index];if(!a||a.hp<=0||!ready())return null;
   const plan=reloadPlan(a.loadout),ap=turnMode?AP_COST.reload:0;
@@ -256,9 +269,9 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   if(!turnMode||!ready())return null;
   const a=selectedAgent(),g=state.guards[index];
   if(!g||g.hp<=0||a.hp<=0)return null;
-  const distance=dist(a,g),inRange=distance<=PLAYER_ATTACK.range,protection=attackProtection(geometry,a,g),visible=protection.kind!=='full',available=a.ap,ap=AP_COST.shot;
+  const distance=dist(a,g),inRange=distance<=activeWeapon(a.loadout).range,protection=attackProtection(geometry,a,g),visible=protection.kind!=='full',available=a.ap,ap=AP_COST.shot;
   const reason=!inRange?'range':!visible?'blocked':a.loadout.magazine<=0?'ammo':a.overwatch&&a.loadout.magazine===1?'reserved':available<ap?'budget':null;
-  const damage=Math.min(g.hp,protectedDamage(PLAYER_ATTACK.damage,protection)),remainingHp=g.hp-damage;
+  const damage=Math.min(g.hp,protectedDamage(activeWeapon(a.loadout).damage,protection)),remainingHp=g.hp-damage;
   return {index,distance,inRange,visible,available,ap,ok:reason===null,reason,damage,remainingHp,hp:g.hp,neutralizes:remainingHp===0,cover:protection.kind};
  }
  function attack(index){
@@ -269,7 +282,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
    if(!plan?.ok){notify(plan?.reason==='ammo'?'Cargador vacío. Recarga el arma.':plan?.reason==='reserved'?'Última bala reservada para Overwatch.':plan?.reason==='budget'?'AP insuficientes: necesitas '+AP_COST.shot+' AP.':'Objetivo fuera de alcance o visión.');return false;}
    const a=selectedAgent();if(!spend(a,plan.ap))return false;fire(a,guard,false);state.turn.stage='action';state.turn.remaining=.3;return true;
   }
-  const eligible=selection().filter(a=>a.hp>0&&a.loadout.magazine>0&&dist(a,guard)<=PLAYER_ATTACK.range&&sight(a,guard));
+  const eligible=selection().filter(a=>a.hp>0&&a.loadout.magazine>0&&dist(a,guard)<=activeWeapon(a.loadout).range&&sight(a,guard));
   if(!eligible.length){notify(selection().every(a=>a.loadout.magazine<=0)?'Cargador vacío. Recarga el arma.':'Objetivo fuera de alcance o visión.');return false;}
   for(const a of eligible){clearHold(a);a.target=index;a.route=[];a.waypoints=[];}
   return true;
@@ -278,7 +291,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   if(!hostile&&!spendRound(source.loadout))return false;
   source.angle=Math.atan2(target.y-source.y,target.x-source.x);
   source.cooldown=hostile?1.05:.65;
-  const baseDamage=hostile?20:PLAYER_ATTACK.damage;
+  const baseDamage=hostile?20:activeWeapon(source.loadout).damage;
   const protection=turnMode?attackProtection(geometry,source,target):{kind:'none',multiplier:1};
   const damage=protectedDamage(baseDamage,protection);
   const before=target.hp??100;target.hp=Math.max(0,before-damage);
@@ -292,7 +305,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
  function tick(dt){if(state.paused||state.phase!=="active"||(turnMode&&state.turn.stage==="player"))return;dt=Math.max(0,Math.min(dt,.1));state.time+=dt;opening.clear();state.shots=state.shots.filter(s=>state.time-s.time<.28);const playerPhase=!turnMode||state.turn.stage==="action",enemyPhase=!turnMode||state.turn.stage==="enemy";for(const p of [...state.agents,...state.guards])p.cooldown=Math.max(0,(p.cooldown||0)-dt);
   if(playerPhase){
   for(const a of state.agents){move(a,a.crouch?1.35:2.65,dt);while(a.waypoints.length&&(dist(a,a.waypoints[0])<.08||!a.route.some(p=>dist(p,a.waypoints[0])<.001)))a.waypoints.shift();}
-  for(const a of state.agents){if(a.target===null||a.hp===0)continue;if(a.loadout.magazine<=0){a.target=null;notify(a.name+': cargador vacío.');continue;}const g=state.guards[a.target];if(!g||g.hp===0){a.target=null;continue;}if(dist(a,g)<=PLAYER_ATTACK.range&&sight(a,g)&&a.cooldown===0)fire(a,g,false);}
+  for(const a of state.agents){if(a.target===null||a.hp===0)continue;if(a.loadout.magazine<=0){a.target=null;notify(a.name+': cargador vacío.');continue;}const g=state.guards[a.target];if(!g||g.hp===0){a.target=null;continue;}if(dist(a,g)<=activeWeapon(a.loadout).range&&sight(a,g)&&a.cooldown===0)fire(a,g,false);}
   for(const a of state.agents){if(a.target!==null&&state.guards[a.target]?.hp===0)a.target=null;}
   }
   if(enemyPhase)reactOverwatch();
@@ -341,5 +354,5 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
    if(state.turn.stage==='enemy'&&state.turn.remaining<=1e-8){state.turn.stage='player';state.turn.round++;for(const g of state.guards){if(g.tacticalStep){g.route=[];g.tacticalStep=null;}}for(const a of state.agents){a.ap=AP_MAX;a.overwatch=false;}notify('Turno '+state.turn.round+': AP restaurados.');}
   }
  }
- return {state,geometry,order,tick,path,sight,sees,objective,exit,cell,w,h,selection,select,toggleCrouch,stop,doorAt,doors,opaque,canReachDoor,interactDoor,doorTime,attack,clearTravel,smoothRoute,hold,release,endTurn,previewMove,reachableSamples,previewAttack,previewDestinationProtection,toggleOverwatch,previewReload,reload};
+ return {state,geometry,order,tick,path,sight,sees,objective,exit,cell,w,h,selection,select,toggleCrouch,stop,doorAt,doors,opaque,canReachDoor,interactDoor,doorTime,attack,clearTravel,smoothRoute,hold,release,endTurn,previewMove,reachableSamples,previewAttack,previewDestinationProtection,toggleOverwatch,previewReload,reload,previewEquip,equip};
 }

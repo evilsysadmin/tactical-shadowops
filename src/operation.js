@@ -76,10 +76,26 @@ function secondaryIntel(sim,plan){
  }
  return null;
 }
-export function makeOperation(code=CLASSIC,{mode='realtime'}={}){
- const plan=operationPlan(code);
- const sim=makeSim(MAP,{mode,objectiveTile:plan.objective,patrols:plan.patrols,openDoors:plan.openDoors});
- sim.operation={code,label:operationLabel(code),room:plan.room||'Dirección',openDoors:plan.openDoors.length};
- sim.state.intel=secondaryIntel(sim,plan);
+export const EXTRACTION_SITES=Object.freeze([
+ {x:18,y:1,room:'Dirección'},{x:18,y:11,room:'Archivo'},{x:1,y:11,room:'Logística'}
+].map(Object.freeze));
+function alternateExit(sim,code,intel){
+ const random=mulberry32((code^0x3e817)>>>0),start=Math.floor(random()*EXTRACTION_SITES.length);
+ for(let i=0;i<EXTRACTION_SITES.length;i++){
+  const site=EXTRACTION_SITES[(start+i)%EXTRACTION_SITES.length],p={x:site.x+.5,y:site.y+.5};
+  if(sim.geometry.blocked(p.x,p.y,'navigation')||!sim.geometry.clearTravel(p,p))continue;
+  if(Math.hypot(p.x-sim.objective.x,p.y-sim.objective.y)<2.5||intel&&Math.hypot(p.x-intel.x,p.y-intel.y)<2.5)continue;
+  if(sim.state.agents.every(a=>sim.path(a,p)?.length)&&sim.path(sim.objective,p)?.length&&(!intel||sim.path(intel,p)?.length))return site;
+ }
+ return null;
+}
+export function makeOperation(code=CLASSIC,{mode='realtime',extraction='standard'}={}){
+ const plan=operationPlan(code),options={mode,objectiveTile:plan.objective,patrols:plan.patrols,openDoors:plan.openDoors};
+ let sim=makeSim(MAP,options);
+ const intel=secondaryIntel(sim,plan);
+ const site=code!==CLASSIC&&extraction==='alternate'?alternateExit(sim,code,intel):null;
+ if(site)sim=makeSim(MAP,{...options,exitTile:site});
+ sim.operation={code,label:operationLabel(code),room:plan.room||'Dirección',openDoors:plan.openDoors.length,extraction:site?'alternate':'standard',exitRoom:site?.room||'Acceso'};
+ sim.state.intel=intel;
  return sim;
 }

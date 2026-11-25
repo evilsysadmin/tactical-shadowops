@@ -172,7 +172,17 @@ try{
  assert.equal(await page.locator('#op-code').getAttribute('aria-invalid'),null);
  assert.ok((await page.locator('#mission-secondary').textContent()).includes('INTEL OPCIONAL'));
  assert.equal(await page.locator('#mission-secondary').isVisible(),true);
+ const oldExit=await page.locator('#game').getAttribute('data-exit');
+ await page.locator('#extraction-select').selectOption('alternate');
+ assert.equal(await page.locator('#game').getAttribute('data-extraction'),'alternate');
+ assert.notEqual(await page.locator('#game').getAttribute('data-exit'),oldExit);
+ assert.equal(new URL(page.url()).searchParams.get('ex'),'alt');
+ const altExit=await page.locator('#game').getAttribute('data-exit');
+ await page.locator('#restart').click();
+ assert.equal(await page.locator('#game').getAttribute('data-exit'),altExit);
  await page.locator('#classic-op').click();
+ assert.equal(await page.locator('#game').getAttribute('data-exit'),oldExit);
+ assert.equal(new URL(page.url()).searchParams.has('ex'),false);
  assert.equal(await page.locator('#mission-secondary').isVisible(),false);
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'code form fits mobile');
  assert.deepEqual(errors,[]);

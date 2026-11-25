@@ -25,7 +25,7 @@ export const THIN_WALLS=Object.freeze([
  ...[1,2,3,5,7,9,10,11].map(y=>({x:10,y,axis:'vertical'})),
  ...[1,2,3,5,6,7,8,9].map(x=>({x,y:6,axis:'horizontal'}))
 ].map(Object.freeze));
-export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===MAP?FURNITURE:[],mode='realtime',objectiveTile={x:15,y:2},patrols=null,openDoors=[]}={}){
+export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===MAP?FURNITURE:[],mode='realtime',objectiveTile={x:15,y:2},exitTile={x:1,y:1},patrols=null,openDoors=[]}={}){
  const h=map.length,w=map[0].length;
  const cell=(x,y)=>map[y]?.[x]??"#";
  const key=(x,y)=>x+","+y;
@@ -107,7 +107,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   for(const g of state.guards){g.cooldown=0;g.tacticalStep=null;}
   notify('Fase enemiga.');return true;
  }
- const objective=center(objectiveTile.x,objectiveTile.y),exit=center(1,1);
+ const objective=center(objectiveTile.x,objectiveTile.y),exit=center(exitTile.x,exitTile.y);
  function notify(msg){state.message=msg;state.events.push({time:state.time,msg});}
  const selection=()=>state.selected===-1?state.agents:[state.agents[state.selected]];
  function select(i){if((i===-1&&!turnMode)||state.agents[i])state.selected=i;}

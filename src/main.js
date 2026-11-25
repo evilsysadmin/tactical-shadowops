@@ -14,7 +14,8 @@ const spriteBase=import.meta.env.VITE_SPRITE_BASE||DEFAULT_SPRITE_BASE;
 let premiumScene,loadedSheets=new Set(),actorSprites=new Map(),propSprites=new Map(),lastStrides=new WeakMap(),movingFlags=new WeakMap();
 const cameraModel=makeCamera(W,H);let view=cameraModel.fit(),camera,drag=null,panMode=false;
 let opCode=parseOperationCode(new URLSearchParams(location.search).get('op'))??CLASSIC;
-let sim=makeOperation(opCode),gfx,overlay,beacon,interior,lastEvent=0,audio,appendMode=false,lastStatus="",lastDoorEvent=0,lastWarningEvent=0,visualTime=0,pulses=[],labels=[],lastShot=0,reported=false,angles=new WeakMap();
+let extraction=opCode!==CLASSIC&&new URLSearchParams(location.search).get('ex')==='alt'?'alternate':'standard';
+let sim=makeOperation(opCode,{extraction}),gfx,overlay,beacon,interior,lastEvent=0,audio,appendMode=false,lastStatus="",lastDoorEvent=0,lastWarningEvent=0,visualTime=0,pulses=[],labels=[],lastShot=0,reported=false,angles=new WeakMap();
 const el=id=>document.getElementById(id);
 let reachLayer,reachIterator=null,reachKey='',reachCount=0,reachReserve=0,showReach=true;
 function refreshReach(){
@@ -91,8 +92,9 @@ function applyView(next){clearPreview();view=next;if(camera){camera.setZoom(view
 function zoomBy(delta,x,y){applyView(cameraModel.zoom(view,view.zoom+delta,x,y));}
 function setPan(value){clearPreview();panMode=value;drag=null;el('pan').setAttribute('aria-pressed',value);el('game').classList.toggle('panning',value);}
 el('zoom-in').onclick=()=>zoomBy(.25);el('zoom-out').onclick=()=>zoomBy(-.25);el('fit').onclick=()=>applyView(cameraModel.fit());el('pan').onclick=()=>setPan(!panMode);
-const scoreSuffix=()=>sim.state.mode==='turns'?'.turns':'';
-const classicBestKey=()=> 'shadowops-rpg.black-envelope.best.v1'+scoreSuffix();
+const modeSuffix=()=>sim.state.mode==='turns'?'.turns':'';
+const scoreSuffix=()=>modeSuffix()+(sim.operation.extraction==='alternate'?'.alt':'');
+const classicBestKey=()=> 'shadowops-rpg.black-envelope.best.v1'+modeSuffix();
 const globalBestKey=()=> 'tactical-shadowops.black-envelope.global-best.v1'+scoreSuffix();
 const bestKey=()=> opCode===CLASSIC?classicBestKey():'tactical-shadowops.black-envelope.op-best.v1:'+opCode+scoreSuffix();
 const intelKey=()=> 'tactical-shadowops.black-envelope.intel.v1:'+opCode+scoreSuffix();
@@ -101,7 +103,7 @@ function writeBest(key,score){try{localStorage.setItem(key,String(score));}catch
 function showReport(){
  if(reported||sim.state.phase==='active')return;
  const report=missionReport(sim.state);reported=true;
- const previous=readBest(bestKey()),globalPrevious=Math.max(readBest(classicBestKey()),readBest(globalBestKey()));
+ const previous=readBest(bestKey()),globalPrevious=Math.max(sim.operation.extraction==='standard'?readBest(classicBestKey()):0,readBest(globalBestKey()));
  const best=bestScore(previous,report),globalBest=bestScore(globalPrevious,report);
  if(report.success){writeBest(bestKey(),best);writeBest(globalBestKey(),globalBest);}
  if(report.intelSecured)writeBest(intelKey(),1);
@@ -144,12 +146,13 @@ function stop(){sim.stop();tone(180);sync();}
 function hold(){tone(sim.hold()?280:125);sync();}
 function go(){tone(sim.release()?660:125);sync();}
 function door(){clearPreview();const agents=sim.selection();const near=[...sim.doors.values()].sort((a,b)=>Math.min(...agents.map(p=>Math.hypot(p.x-a.x-.5,p.y-a.y-.5)))-Math.min(...agents.map(p=>Math.hypot(p.x-b.x-.5,p.y-b.y-.5))));const ok=near.some(d=>sim.interactDoor(d.x,d.y));tone(ok?340:125);sync();}
-function showOperation(){const o=sim.operation;el('op-label').textContent='Operación '+o.label;el('game').dataset.operation=String(o.code);el('classic-op').disabled=o.code===CLASSIC;try{const url=new URL(location.href);if(o.code===CLASSIC)url.searchParams.delete('op');else url.searchParams.set('op',String(o.code));history.replaceState(history.state,'',url);}catch{}}
-function changeOperation(code){if(code===opCode)return true;if(sim.state.phase==='active'&&(sim.state.time>0||sim.state.events.length||sim.state.agents.some(a=>a.route.length||a.target!==null))&&!window.confirm('Cambiar operación abandona la misión actual. ¿Continuar?'))return false;opCode=code;reset();return true;}
+function showOperation(){const o=sim.operation;extraction=o.extraction;el('op-label').textContent='Operación '+o.label;el('game').dataset.operation=String(o.code);el('game').dataset.extraction=o.extraction;el('game').dataset.exit=sim.exit.x+','+sim.exit.y;el('classic-op').disabled=o.code===CLASSIC;el('extraction-select').disabled=o.code===CLASSIC;el('extraction-select').value=extraction;el('mission-exit').textContent='EXTRACCIÓN · '+o.exitRoom.toUpperCase();if(beacon){beacon.clear();drawBeacon(beacon,sim,S,0,true);}try{const url=new URL(location.href);if(o.code===CLASSIC)url.searchParams.delete('op');else url.searchParams.set('op',String(o.code));if(extraction==='alternate')url.searchParams.set('ex','alt');else url.searchParams.delete('ex');history.replaceState(history.state,'',url);}catch{}}
+function changeOperation(code,nextExtraction=code===CLASSIC?'standard':extraction){if(code===opCode&&nextExtraction===extraction)return true;if(sim.state.phase==='active'&&(sim.state.time>0||sim.state.events.length||sim.state.agents.some(a=>a.route.length||a.target!==null))&&!window.confirm('Cambiar operación abandona la misión actual. ¿Continuar?'))return false;opCode=code;extraction=nextExtraction;reset();return true;}
 function newOperation(){const next=randomOperationCode();changeOperation(next===opCode?1000+(next-1000+1)%9000:next);}
-function reset(mode=sim.state.mode){clearPreview();reachKey='';reachIterator=null;if(typeof mode!=='string')mode=sim.state.mode;for(const sprite of actorSprites.values())sprite.destroy();actorSprites.clear();lastStrides=new WeakMap();movingFlags=new WeakMap();sim=makeOperation(opCode,{mode});showOperation();setPan(false);applyView(cameraModel.fit());reported=false;angles=new WeakMap();el("report").hidden=true;lastEvent=0;lastDoorEvent=0;lastWarningEvent=0;lastShot=0;lastStatus="";appendMode=false;pulses=[];sync();refreshReach();}
+function reset(mode=sim.state.mode){clearPreview();reachKey='';reachIterator=null;if(typeof mode!=='string')mode=sim.state.mode;for(const sprite of actorSprites.values())sprite.destroy();actorSprites.clear();lastStrides=new WeakMap();movingFlags=new WeakMap();sim=makeOperation(opCode,{mode,extraction});showOperation();setPan(false);applyView(cameraModel.fit());reported=false;angles=new WeakMap();el("report").hidden=true;lastEvent=0;lastDoorEvent=0;lastWarningEvent=0;lastShot=0;lastStatus="";appendMode=false;pulses=[];sync();refreshReach();}
 el('mode-select').onchange=()=>{const mode=el('mode-select').value;if(sim.state.time>0||sim.state.events.length||sim.state.agents.some(a=>a.route.length||a.target!==null)){if(!window.confirm('Cambiar modalidad reinicia la operación. ¿Continuar?')){el('mode-select').value=sim.state.mode;return;}}reset(mode);};
 el('overwatch').onclick=overwatch;el('hold').onclick=hold;el('go').onclick=go;el('retry').onclick=reset;el('door').onclick=door;el('both').onclick=()=>select(-1);el('append').onclick=append;el('stop').onclick=stop;el('a0').onclick=()=>select(0);el('a1').onclick=()=>select(1);el('pause').onclick=toggle;el('quiet').onclick=quiet;el('restart').onclick=reset;el('new-op').onclick=newOperation;el('retry-new').onclick=newOperation;el('classic-op').onclick=()=>changeOperation(CLASSIC);
+el('extraction-select').onchange=()=>{if(!changeOperation(opCode,el('extraction-select').value))el('extraction-select').value=extraction;};
 el('op-form').onsubmit=e=>{e.preventDefault();const input=el('op-code'),status=el('op-code-status'),code=parseOperationCode(input.value);if(code===null){input.setAttribute('aria-invalid','true');status.textContent='Código inválido. Usa BE-NNNN o cuatro cifras.';return;}input.removeAttribute('aria-invalid');if(changeOperation(code)){input.value='';status.textContent='Operación '+sim.operation.label+' cargada.';}else status.textContent='Se mantiene la operación actual.';};
 el('op-code').oninput=()=>{el('op-code').removeAttribute('aria-invalid');el('op-code-status').textContent='';};
 showOperation();

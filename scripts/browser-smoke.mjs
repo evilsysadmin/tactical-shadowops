@@ -144,8 +144,10 @@ try{
   await page.waitForFunction(()=>document.querySelector('#move-preview').hidden);
  }
  await page.setViewportSize({width:1280,height:1000});
- await page.waitForFunction(()=>{const game=document.querySelector('#game').getBoundingClientRect(),c=document.querySelector('#game canvas').getBoundingClientRect();return Math.abs(c.width/c.height-20/13)<.02&&c.width<=game.width+1&&c.height<=game.height+1;});
- const previewBox=await canvas.boundingBox();await page.mouse.move(previewBox.x+previewBox.width*4/20,previewBox.y+previewBox.height*1.5/13);await page.waitForFunction(()=>document.querySelector('#move-preview').textContent.includes('AP restantes')&&document.querySelector('#move-preview').textContent.includes('Amenazas actuales:'));assert.equal(await page.locator('#unit-ap-0').textContent(),'6/6 AP');assert.equal(await page.locator('#game').getAttribute('data-cursor'),'move');assert.match(await page.locator('#move-preview').textContent(),/^\d+ AP/);await page.screenshot({path:'artifacts/fixture-ap-preview.png'});
+ await page.evaluate(()=>window.scrollTo(0,0));
+ await page.waitForFunction(()=>{const game=document.querySelector('#game').getBoundingClientRect(),c=document.querySelector('#game canvas').getBoundingClientRect();return Math.abs(c.width/c.height-20/13)<.02&&Math.abs(c.width-Math.min(game.width,game.height*20/13))<4;});
+ await page.mouse.move(0,0);
+ const previewBox=await canvas.boundingBox();await page.mouse.move(previewBox.x+previewBox.width*4/20,previewBox.y+previewBox.height*1.5/13,{steps:3});await page.waitForFunction(()=>document.querySelector('#move-preview').textContent.includes('AP restantes')&&document.querySelector('#move-preview').textContent.includes('Amenazas actuales:'));assert.equal(await page.locator('#unit-ap-0').textContent(),'6/6 AP');assert.equal(await page.locator('#game').getAttribute('data-cursor'),'move');assert.match(await page.locator('#move-preview').textContent(),/^\d+ AP/);await page.screenshot({path:'artifacts/fixture-ap-preview.png'});
  // End a quick pointer sweep on a different AP cost; no further movement should be necessary.
  await page.mouse.move(previewBox.x+previewBox.width*5/20,previewBox.y+previewBox.height*1.5/13);
  await page.mouse.move(previewBox.x+previewBox.width*2.5/20,previewBox.y+previewBox.height*4.5/13);

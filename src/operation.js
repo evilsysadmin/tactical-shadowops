@@ -89,13 +89,33 @@ function alternateExit(sim,code,intel){
  }
  return null;
 }
-export function makeOperation(code=CLASSIC,{mode='realtime',extraction='standard'}={}){
+const REINFORCEMENT_LOOPS=[
+ [[15,3],[16,3]],[[16,7],[17,7]],[[6,10],[7,10]],[[18,2],[18,3]],[[11,7],[12,7]],[[5,11],[6,11]]
+];
+// A separate seed stream ensures that the existing mission and exit never change.
+function reinforcement(sim,plan,intel,exit){
+ const random=mulberry32((plan.code^0x5ec0a1)>>>0),start=Math.floor(random()*REINFORCEMENT_LOOPS.length);
+ const occupied=[...sim.state.agents,...sim.state.guards,sim.objective,...(intel?[intel]:[]),exit];
+ for(let i=0;i<REINFORCEMENT_LOOPS.length;i++){
+  const loop=REINFORCEMENT_LOOPS[(start+i)%REINFORCEMENT_LOOPS.length].map(p=>[...p]);
+  if(random()<.5)loop.reverse();
+  const points=loop.map(([x,y])=>({x:x+.5,y:y+.5}));
+  if(points.some(p=>occupied.some(o=>Math.hypot(p.x-o.x,p.y-o.y)<1.1)))continue;
+  if(points.some(p=>!sim.geometry.clearTravel(p,p))||!sim.geometry.clearTravel(points[0],points[1]))continue;
+  const patrols=[...plan.patrols,loop];
+  if(isFair({...plan,patrols}))return patrols;
+ }
+ return null;
+}
+export function makeOperation(code=CLASSIC,{mode='realtime',extraction='standard',security='standard'}={}){
  const plan=operationPlan(code),options={mode,objectiveTile:plan.objective,patrols:plan.patrols,openDoors:plan.openDoors};
  let sim=makeSim(MAP,options);
  const intel=secondaryIntel(sim,plan);
  const site=code!==CLASSIC&&extraction==='alternate'?alternateExit(sim,code,intel):null;
- if(site)sim=makeSim(MAP,{...options,exitTile:site});
- sim.operation={code,label:operationLabel(code),room:plan.room||'Dirección',openDoors:plan.openDoors.length,extraction:site?'alternate':'standard',exitRoom:site?.room||'Acceso'};
+ const exit=site?{x:site.x+.5,y:site.y+.5}:sim.exit;
+ const patrols=code!==CLASSIC&&security==='reinforced'?reinforcement(sim,plan,intel,exit):null;
+ if(site||patrols)sim=makeSim(MAP,{...options,...(site?{exitTile:site}:{}),...(patrols?{patrols}:{})});
+ sim.operation={code,label:operationLabel(code),room:plan.room||'Dirección',openDoors:plan.openDoors.length,extraction:site?'alternate':'standard',exitRoom:site?.room||'Acceso',security:patrols?'reinforced':'standard',guardCount:sim.state.guards.length};
  sim.state.intel=intel;
  return sim;
 }

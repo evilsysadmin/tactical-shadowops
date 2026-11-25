@@ -129,3 +129,17 @@ test('alternate mission cannot extract at the old entrance and can win at its re
  for(const a of s.state.agents){a.x=1.5;a.y=1.5;}s.tick(.1);assert.equal(s.state.phase,'active');
  s.select(-1);assert.ok(s.order(s.exit.x,s.exit.y));for(let i=0;i<800&&s.state.phase==='active';i++)s.tick(.1);assert.equal(s.state.phase,'won');
 });
+
+
+test('reinforced security is deterministic, adds a fair patrol and preserves mission geometry',()=>{
+ for(const code of sample){
+  for(const extraction of ['standard','alternate']){
+   const a=makeOperation(code,{extraction}),b=makeOperation(code,{extraction,security:'reinforced'}),c=makeOperation(code,{extraction,security:'reinforced',mode:'turns'});
+   assert.equal(b.operation.security,'reinforced','missing reinforcement '+code+' '+extraction);assert.equal(b.state.guards.length,5);assert.equal(b.operation.guardCount,5);
+   assert.deepEqual(b.state.guards.map(g=>g.points),c.state.guards.map(g=>g.points));assert.deepEqual(a.state.guards,b.state.guards.slice(0,4));
+   assert.deepEqual(a.objective,b.objective);assert.deepEqual(a.exit,b.exit);assert.deepEqual(a.state.intel,b.state.intel);assert.deepEqual([...a.doors],[...b.doors]);
+   const points=b.state.guards[4].points.map(([x,y])=>({x:x+.5,y:y+.5}));assert.ok(b.geometry.clearTravel(points[0],points[1]));
+   b.state.paused=false;for(let i=0;i<50;i++){b.tick(.1);assert.ok(b.state.agents.every(a=>a.exposure===0));}
+  }
+ }assert.equal(makeOperation(CLASSIC,{security:'reinforced'}).state.guards.length,4);
+});

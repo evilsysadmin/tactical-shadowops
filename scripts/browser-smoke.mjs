@@ -180,7 +180,16 @@ try{
  const altExit=await page.locator('#game').getAttribute('data-exit');
  await page.locator('#restart').click();
  assert.equal(await page.locator('#game').getAttribute('data-exit'),altExit);
+ await page.locator('#security-select').selectOption('reinforced');
+ assert.equal(await page.locator('#game').getAttribute('data-security'),'reinforced');
+ assert.equal(await page.locator('#game').getAttribute('data-guard-count'),'5');
+ assert.equal(await page.locator('#game').getAttribute('data-exit'),altExit);
+ assert.equal(new URL(page.url()).searchParams.get('sec'),'high');
+ await page.locator('#restart').click();
+ assert.equal(await page.locator('#game').getAttribute('data-guard-count'),'5');
  await page.locator('#classic-op').click();
+ assert.equal(await page.locator('#game').getAttribute('data-guard-count'),'4');
+ assert.equal(new URL(page.url()).searchParams.has('sec'),false);
  assert.equal(await page.locator('#game').getAttribute('data-exit'),oldExit);
  assert.equal(new URL(page.url()).searchParams.has('ex'),false);
  assert.equal(await page.locator('#mission-secondary').isVisible(),false);

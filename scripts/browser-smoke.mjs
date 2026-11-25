@@ -106,9 +106,26 @@ try{
  await page.locator('#pause').click();
  await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('EN CURSO'));
  await page.screenshot({path:'artifacts/fallback-mobile.png',fullPage:true});
- const touch=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true});touch.on('pageerror',e=>errors.push(e.message));
- await touch.route(pattern,route=>route.abort());await touch.goto(url,{waitUntil:'domcontentloaded'});await touch.locator('#mode-select').selectOption('turns');await touch.waitForFunction(()=>document.querySelector('#mission-phase').textContent.includes('TURNO 1'));const touchBox=await touch.locator('#game canvas').boundingBox();const tx=touchBox.x+touchBox.width*4/20,ty=touchBox.y+touchBox.height*1.5/13;
- await touch.touchscreen.tap(tx,ty);await touch.waitForFunction(()=>document.querySelector('#move-preview').textContent.includes('Toca de nuevo'));assert.equal(await touch.locator('#unit-ap-0').textContent(),'6/6 AP');await touch.touchscreen.tap(tx,ty);await touch.waitForFunction(()=>document.querySelector('#mission-phase').textContent.includes('ESCUADRA')&&document.querySelector('#unit-ap-0').textContent!=='6/6 AP');await touch.close();
+ // Reuse the running Chromium scene. CDP sends actual touchStart/touchEnd
+ // events, without a second concurrent SwiftShader/Phaser context.
+ await page.locator('#restart').click();
+ await page.locator('#mode-select').selectOption('turns');
+ await page.waitForFunction(()=>document.querySelector('#mission-phase').textContent.includes('TURNO 1'));
+ await canvas.scrollIntoViewIfNeeded();
+ const touchBox=await canvas.boundingBox();assert.ok(touchBox);
+ const tx=touchBox.x+touchBox.width*4/20,ty=touchBox.y+touchBox.height*1.5/13;
+ const cdp=await page.context().newCDPSession(page);
+ try{
+  await cdp.send('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:1});
+  async function tap(){await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:tx,y:ty,id:1}]});await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});}
+  await tap();
+  await page.waitForFunction(()=>document.querySelector('#move-preview').textContent.includes('Toca de nuevo'),{},{timeout:8000});
+  assert.equal(await page.locator('#unit-ap-0').textContent(),'6/6 AP');
+  await tap();
+  await page.waitForFunction(()=>document.querySelector('#mission-phase').textContent.includes('ESCUADRA')&&document.querySelector('#unit-ap-0').textContent!=='6/6 AP',{},{timeout:10000});
+  await page.screenshot({path:'artifacts/touch-ap-confirmed.png',fullPage:true});
+  console.log('Touch confirmation passed: first tap previews, second spends AP');
+ }finally{await cdp.detach();}
  assert.deepEqual(errors,[]);
  if(assetState!=='premium'){console.warn('::warning::Live R2 artwork unavailable; see HTTP/CORS diagnostics. Deterministic premium and outage tests remain mandatory.');if(process.env.REQUIRE_LIVE_SPRITES==='1')assert.equal(assetState,'premium');}
  console.log('Browser smoke passed: render, canvas selection, camera, pause, restart, mobile layout');

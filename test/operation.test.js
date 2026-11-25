@@ -114,3 +114,18 @@ test('secondary intel is collected by movement but is not required to win',()=>{
  for(const a of direct.state.agents){a.x=direct.exit.x;a.y=direct.exit.y;}
  direct.tick(.1);assert.equal(direct.state.phase,'won');assert.equal(direct.state.intel.collected,false);
 });
+
+
+test('alternate extraction is deterministic, reachable and leaves standard layouts untouched',()=>{
+ const exits=new Set();for(const code of sample){
+  const a=makeOperation(code),b=makeOperation(code,{extraction:'alternate'}),c=makeOperation(code,{extraction:'alternate',mode:'turns'});
+  assert.deepEqual(a.exit,{x:1.5,y:1.5});assert.equal(b.operation.extraction,'alternate');assert.deepEqual(b.exit,c.exit);assert.notDeepEqual(a.exit,b.exit);
+  assert.deepEqual(a.objective,b.objective);assert.deepEqual(a.state.intel,b.state.intel);assert.deepEqual([...a.doors],[...b.doors]);assert.deepEqual(a.state.guards,b.state.guards);
+  assert.ok(b.path(b.objective,b.exit)?.length);assert.ok(b.path(b.state.intel,b.exit)?.length);exits.add(b.exit.x+','+b.exit.y);
+ }assert.ok(exits.size>=2);assert.deepEqual(makeOperation(CLASSIC,{extraction:'alternate'}).exit,{x:1.5,y:1.5});
+});
+test('alternate mission cannot extract at the old entrance and can win at its real exit',()=>{
+ const s=makeOperation(4821,{extraction:'alternate'});s.state.guards=[];s.state.carrier=0;s.state.paused=false;
+ for(const a of s.state.agents){a.x=1.5;a.y=1.5;}s.tick(.1);assert.equal(s.state.phase,'active');
+ s.select(-1);assert.ok(s.order(s.exit.x,s.exit.y));for(let i=0;i<800&&s.state.phase==='active';i++)s.tick(.1);assert.equal(s.state.phase,'won');
+});

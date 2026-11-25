@@ -18,3 +18,5 @@ button{font:inherit;color:var(--ink);background:#22333a;border:1px solid #40555e
 body:not([data-mode=turns]) #reach-panel,#reach-panel[hidden]{display:none!important}
 
 body[data-mode=turns] .actions{grid-template-columns:repeat(3,minmax(0,1fr))}#overwatch[aria-pressed=true]{border-color:#e6c578;background:#544a30;color:#f6dda3}#overwatch .action-name{font-size:10px}body:not([data-mode=turns]) #overwatch{display:none!important}
+
+.op-form{display:flex;align-items:center;flex-wrap:wrap;gap:5px;max-width:100%;min-width:0}.op-form input{width:78px;min-width:0;box-sizing:border-box;padding:4px;color:var(--ink);background:#22333a;border:1px solid var(--line);border-radius:4px;font:11px ui-monospace,monospace}.op-form input[aria-invalid=true]{border-color:#ed8a7a}.op-form #op-code-status:not(:empty){flex-basis:100%}.op-form #op-code-status:empty{display:none}

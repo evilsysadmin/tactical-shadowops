@@ -1,0 +1,8 @@
+export const AP_MAX=6;
+export const AP_COST=Object.freeze({door:1,shot:2,stance:1});
+export const ENEMY_SECONDS=1.2;
+export function movementCost(start,route,crouch,doorAt){
+ let length=0,previous=start;const closed=new Set();
+ for(const p of route){length+=Math.hypot(p.x-previous.x,p.y-previous.y);previous=p;const d=doorAt(Math.floor(p.x),Math.floor(p.y));if(d&&!d.open)closed.add(d);}
+ return {distance:length,doors:closed.size,ap:Math.ceil(Math.max(0,length-1e-8)/(crouch?1:1.5))+closed.size};
+}

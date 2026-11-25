@@ -86,6 +86,14 @@ try{
  await page.locator('#restart').click();
  await page.waitForFunction(()=>document.querySelector('#status')?.textContent.includes('PAUSA TÁCTICA'));
  await mkdir('artifacts',{recursive:true});await page.screenshot({path:'artifacts/fixture-desktop.png'});
+ await page.locator('#mode-select').selectOption('turns');
+ await page.waitForFunction(()=>document.querySelector('#mission-phase').textContent.includes('TURNO 1'));
+ assert.equal(await page.locator('#unit-ap-0').textContent(),'6/6 AP');assert.equal(await page.locator('#both').isHidden(),true);
+ await clickWorld(4,1.5);await page.waitForFunction(()=>document.querySelector('#mission-phase').textContent.includes('ESCUADRA')&&document.querySelector('#unit-ap-0').textContent!=='6/6 AP');
+ assert.equal(await page.locator('#unit-ap-1').textContent(),'6/6 AP');
+ await page.screenshot({path:'artifacts/fixture-turns.png'});await page.locator('#pause').click();await page.waitForFunction(()=>document.querySelector('#mission-phase').textContent.includes('TURNO 2 · ESCUADRA'));
+ assert.equal(await page.locator('#unit-ap-0').textContent(),'6/6 AP');
+ await page.locator('#restart').click();await page.locator('#mode-select').selectOption('realtime');await page.waitForFunction(()=>document.querySelector('#mission-phase').textContent==='PAUSA TÁCTICA');
  for(const width of [360,390,430]){await page.setViewportSize({width,height:844});await page.waitForTimeout(250);assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'mobile horizontal overflow '+width);assert.equal(await page.locator('#controls-help').getAttribute('open'),null);assert.ok(await page.evaluate(()=>[...document.querySelectorAll('#bar button')].every(b=>b.getBoundingClientRect().width>0&&b.getBoundingClientRect().right<=innerWidth)));}
  await page.setViewportSize({width:390,height:844});
  await page.waitForTimeout(250);

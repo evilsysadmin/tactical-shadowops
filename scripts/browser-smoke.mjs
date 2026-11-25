@@ -62,7 +62,7 @@ try{
  assert.ok(await page.locator('#operative-dossier').isVisible());
  assert.equal(await page.locator('#dossier-name').textContent(),'Vega');
  assert.equal(await page.locator('#dossier-health').textContent(),'100/100');
- assert.equal(await page.locator('#dossier-ap').textContent(),'6/6 AP');
+ assert.equal(await page.locator('#dossier-ap').textContent(),'6/6 AP');assert.equal(await page.locator('#dossier-magazine').textContent(),'12/12');assert.ok(await page.locator('#dossier-reload').isDisabled());
  await page.keyboard.press('KeyR');
  assert.equal(await page.locator('#operative-dossier').isVisible(),true);
  assert.equal(await page.locator('#mission-phase').textContent(),'TURNO 1 · ESCUADRA');
@@ -70,7 +70,7 @@ try{
  assert.ok(await page.locator('#operative-dossier').isHidden());
  await page.locator('#dossier-1').click();
  assert.equal(await page.locator('#dossier-name').textContent(),'Echo');
- await page.locator('#operative-dossier button').click();
+ await page.getByRole('button',{name:'Cerrar ficha'}).click();
  assert.equal(await page.locator('#fit-layout').isChecked(),false);
  for(const [width,height] of [[1366,768],[1920,1080],[2560,1440]]){
   await page.setViewportSize({width,height});
@@ -213,9 +213,12 @@ try{
  await hoverWorld(5.5,4.5);await page.waitForFunction(()=>document.querySelector('#move-preview').textContent.includes('Salud 100 → 50'));assert.ok((await page.locator('#move-preview').textContent()).includes('Sin cobertura'));assert.equal(await page.locator('#unit-ap-0').textContent(),'4/6 AP');await page.screenshot({path:'artifacts/fixture-attack-preview.png'});
  await clickWorld(5.5,4.5);await page.waitForFunction(()=>document.querySelector('#mission-phase').textContent.includes('ESCUADRA')&&document.querySelector('#unit-ap-0').textContent==='2/6 AP');
  await hoverWorld(5.5,4.5);await page.waitForFunction(()=>document.querySelector('#move-preview').textContent.includes('Neutralización'));
+ assert.equal(await page.locator('#unit-ammo-0').textContent(),'11/12 · 36');assert.equal(await page.locator('#unit-ammo-1').textContent(),'12/12 · 36');assert.ok(await page.locator('#reload-weapon').isEnabled());
+ await page.locator('#dossier-0').click();assert.equal(await page.locator('#dossier-magazine').textContent(),'11/12');assert.equal(await page.locator('#dossier-reserve').textContent(),'36');assert.ok(await page.locator('#dossier-reload').isEnabled());await page.keyboard.press('Escape');
  await page.locator('#overwatch').click();assert.equal(await page.locator('#unit-ap-0').textContent(),'0/6 AP');assert.equal(await page.locator('#overwatch').getAttribute('aria-pressed'),'true');assert.equal(await page.locator('#unit-state-0').textContent(),'Overwatch');assert.equal(await page.locator('#unit-pips-0 i.reserved').count(),2);assert.equal(await page.locator('#unit-reserve-0').isVisible(),true);
  await page.locator('#overwatch').click();assert.equal(await page.locator('#unit-ap-0').textContent(),'2/6 AP');assert.equal(await page.locator('#unit-pips-0 i.reserved').count(),0);assert.equal(await page.locator('#unit-reserve-0').isHidden(),true);await page.locator('#overwatch').click();await page.screenshot({path:'artifacts/fixture-overwatch.png'});
  await page.locator('#pause').click();await page.waitForFunction(()=>document.querySelector('#mission-phase').textContent.includes('TURNO 2 · ESCUADRA'));assert.equal(await page.locator('#unit-ap-0').textContent(),'6/6 AP');assert.equal(await page.locator('#overwatch').getAttribute('aria-pressed'),'false');
+ const beforeReload=await page.locator('#unit-ammo-0').textContent();assert.ok(/^1[01]\/12 · 36$/.test(beforeReload));await page.locator('#reload-weapon').click();await page.waitForFunction(()=>document.querySelector('#mission-phase').textContent.includes('ESCUADRA')&&document.querySelector('#unit-ammo-0').textContent.startsWith('12/12'));assert.equal(await page.locator('#unit-ap-0').textContent(),'4/6 AP');assert.equal(await page.locator('#unit-ammo-0').textContent(),'12/12 · '+(36-(12-Number(beforeReload.split('/')[0]))));assert.ok(await page.locator('#reload-weapon').isDisabled());
  await page.locator('#restart').click();await chooseMode('realtime');await page.waitForFunction(()=>document.body.dataset.mode==='realtime'&&document.querySelector('#mission-phase').textContent==='PAUSA TÁCTICA');
  assert.equal(await page.locator('#reach-panel').count(),0);assert.equal(await page.locator('#overwatch').isHidden(),true);
  for(const width of [360,390,430]){await page.setViewportSize({width,height:844});await page.waitForTimeout(250);assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'mobile horizontal overflow '+width);assert.equal(await page.locator('#controls-help').getAttribute('open'),null);assert.ok(await page.evaluate(()=>[...document.querySelectorAll('#bar button, #squad-hud button, #end-turn-top')].filter(b=>!b.closest('[hidden]')).every(b=>{const r=b.getBoundingClientRect();return r.width>0&&r.left>=0&&r.right<=innerWidth})));assert.equal(await page.locator('#reach-panel').count(),0);}

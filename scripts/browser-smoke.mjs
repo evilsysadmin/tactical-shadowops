@@ -70,7 +70,7 @@ try{
  assert.ok(await page.locator('#operative-dossier').isHidden());
  await page.locator('#dossier-1').click();
  assert.equal(await page.locator('#dossier-name').textContent(),'Echo');
- await page.getByRole('button',{name:'Cerrar ficha'}).click();
+ await page.locator('#equip-secondary').click();await page.waitForFunction(()=>document.querySelector('#dossier-ap').textContent==='5/6 AP'&&document.querySelector('#equip-primary').disabled===false);assert.equal(await page.locator('#dossier-magazine').textContent(),'8/8');assert.equal(await page.locator('#unit-ammo-1').textContent(),'8/8 · 16');await page.getByRole('button',{name:'Cerrar ficha'}).click();await page.locator('#restart').click();
  assert.equal(await page.locator('#fit-layout').isChecked(),false);
  for(const [width,height] of [[1366,768],[1920,1080],[2560,1440]]){
   await page.setViewportSize({width,height});

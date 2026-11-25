@@ -74,6 +74,10 @@ try{
  assert.equal(await page.locator('#door').isDisabled(),true);
  assert.ok(await page.evaluate(()=>document.querySelector('#bar').getBoundingClientRect().top>=document.querySelector('#game').getBoundingClientRect().bottom-1));
  assert.ok(await page.evaluate(()=>document.querySelector('#squad-hud').getBoundingClientRect().bottom<=document.querySelector('#game').getBoundingClientRect().top));
+ assert.equal(await page.locator('#operation-settings').getAttribute('open'),null);
+ assert.ok(await page.locator('#restart').isVisible());
+ assert.ok(await page.locator('#new-op').isHidden());
+ assert.ok(await page.evaluate(()=>document.querySelector('.actions').getBoundingClientRect().height<=48),'desktop command strip is compact');
  await clickWorld(3.5,2.5);
  assert.equal(await page.locator('#a1').getAttribute('aria-pressed'),'true');
  await clickWorld(3.5,1.5);
@@ -118,7 +122,7 @@ try{
  await page.waitForFunction(()=>document.querySelector('#game').dataset.reachState==='ready',{},{timeout:15000});assert.ok(Number(await page.locator('#game').getAttribute('data-reach-count'))>0);assert.ok(Number(await page.locator('#game').getAttribute('data-reach-reserve'))>0);
  await page.screenshot({path:'artifacts/fixture-ap-reach.png'});
  await page.locator('#reach-toggle').click();assert.equal(await page.locator('#game').getAttribute('data-reach-state'),'off');await page.locator('#reach-toggle').click();await page.waitForFunction(()=>document.querySelector('#game').dataset.reachState==='ready',{},{timeout:15000});
- const previewBox=await canvas.boundingBox();await page.mouse.move(previewBox.x+previewBox.width*4/20,previewBox.y+previewBox.height*1.5/13);await page.waitForFunction(()=>document.querySelector('#move-preview').textContent.includes('AP restantes')&&document.querySelector('#move-preview').textContent.includes('Amenazas actuales:'));assert.equal(await page.locator('#unit-ap-0').textContent(),'6/6 AP');await page.screenshot({path:'artifacts/fixture-ap-preview.png'});
+ const previewBox=await canvas.boundingBox();await page.mouse.move(previewBox.x+previewBox.width*4/20,previewBox.y+previewBox.height*1.5/13);await page.waitForFunction(()=>document.querySelector('#move-preview').textContent.includes('AP restantes')&&document.querySelector('#move-preview').textContent.includes('Amenazas actuales:'));assert.equal(await page.locator('#unit-ap-0').textContent(),'6/6 AP');assert.equal(await page.locator('#game').getAttribute('data-cursor'),'move');await page.screenshot({path:'artifacts/fixture-ap-preview.png'});
  await clickWorld(4,1.5);await page.waitForFunction(()=>document.querySelector('#mission-phase').textContent.includes('ESCUADRA')&&document.querySelector('#unit-ap-0').textContent!=='6/6 AP');
  assert.equal(await page.locator('#unit-ap-1').textContent(),'6/6 AP');
  assert.equal(await page.locator('#unit-pips-0 i.spent').count(),6-Number((await page.locator('#unit-ap-0').textContent()).split('/')[0]));
@@ -127,7 +131,7 @@ try{
  await page.locator('#restart').click();
  await canvas.scrollIntoViewIfNeeded();
  async function hoverWorld(x,y){const box=await canvas.boundingBox();await page.mouse.move(box.x+box.width*x/20,box.y+box.height*y/13);}
- await hoverWorld(5.5,4.5);await page.waitForFunction(()=>document.querySelector('#move-preview').textContent.includes('Visión bloqueada'));assert.ok((await page.locator('#move-preview').textContent()).includes('Cobertura total'));assert.equal(await page.locator('#unit-ap-0').textContent(),'6/6 AP');
+ await hoverWorld(5.5,4.5);await page.waitForFunction(()=>document.querySelector('#move-preview').textContent.includes('Visión bloqueada'));assert.equal(await page.locator('#game').getAttribute('data-cursor'),'blocked');assert.ok((await page.locator('#move-preview').textContent()).includes('Cobertura total'));assert.equal(await page.locator('#unit-ap-0').textContent(),'6/6 AP');
  await clickWorld(2.5,4.5);await page.waitForFunction(()=>document.querySelector('#mission-phase').textContent.includes('ESCUADRA')&&document.querySelector('#unit-ap-0').textContent==='4/6 AP');
  await hoverWorld(5.5,4.5);await page.waitForFunction(()=>document.querySelector('#move-preview').textContent.includes('Salud 100 → 50'));assert.ok((await page.locator('#move-preview').textContent()).includes('Sin cobertura'));assert.equal(await page.locator('#unit-ap-0').textContent(),'4/6 AP');await page.screenshot({path:'artifacts/fixture-attack-preview.png'});
  await clickWorld(5.5,4.5);await page.waitForFunction(()=>document.querySelector('#mission-phase').textContent.includes('ESCUADRA')&&document.querySelector('#unit-ap-0').textContent==='2/6 AP');
@@ -173,6 +177,7 @@ try{
   console.log('Touch confirmation passed: first tap previews, second spends AP');
  }catch(error){console.log('Touch diagnostics',await page.evaluate(()=>({phase:document.querySelector('#mission-phase')?.textContent,preview:document.querySelector('#move-preview')?.textContent,ap:document.querySelector('#unit-ap-0')?.textContent,touchPoints:navigator.maxTouchPoints,hit:document.elementFromPoint(0,0)?.tagName})));await page.screenshot({path:'artifacts/touch-failure.png',fullPage:true});throw error;}finally{await cdp.detach();}
  await page.locator('#restart').click();
+ await page.locator('#operation-settings summary').click();
  await page.locator('#new-op').click();
  const code=await page.locator('#game').getAttribute('data-operation');
  assert.ok(Number(code)>=1000&&Number(code)<=9999);
@@ -187,6 +192,8 @@ try{
  await page.reload({waitUntil:'domcontentloaded'});
  await page.waitForFunction(code=>document.querySelector('#game')?.dataset.operation===code,code);
  assert.equal(await page.locator('#mode-turns').getAttribute('aria-pressed'),'true');
+ assert.equal(await page.locator('#operation-settings').getAttribute('open'),null);
+ await page.locator('#operation-settings summary').click();
  await page.locator('#classic-op').click();
  assert.equal(await page.locator('#game').getAttribute('data-operation'),'0');
  assert.equal(new URL(page.url()).searchParams.has('op'),false);

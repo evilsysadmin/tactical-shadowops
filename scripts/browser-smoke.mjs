@@ -106,6 +106,9 @@ try{
  await page.locator('#pause').click();
  await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('EN CURSO'));
  await page.screenshot({path:'artifacts/fallback-mobile.png',fullPage:true});
+ const touch=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true});touch.on('pageerror',e=>errors.push(e.message));
+ await touch.route(pattern,route=>route.abort());await touch.goto(url,{waitUntil:'domcontentloaded'});await touch.locator('#mode-select').selectOption('turns');await touch.waitForFunction(()=>document.querySelector('#mission-phase').textContent.includes('TURNO 1'));const touchBox=await touch.locator('#game canvas').boundingBox();const tx=touchBox.x+touchBox.width*4/20,ty=touchBox.y+touchBox.height*1.5/13;
+ await touch.touchscreen.tap(tx,ty);await touch.waitForFunction(()=>document.querySelector('#move-preview').textContent.includes('Toca de nuevo'));assert.equal(await touch.locator('#unit-ap-0').textContent(),'6/6 AP');await touch.touchscreen.tap(tx,ty);await touch.waitForFunction(()=>document.querySelector('#mission-phase').textContent.includes('ESCUADRA')&&document.querySelector('#unit-ap-0').textContent!=='6/6 AP');await touch.close();
  assert.deepEqual(errors,[]);
  if(assetState!=='premium'){console.warn('::warning::Live R2 artwork unavailable; see HTTP/CORS diagnostics. Deterministic premium and outage tests remain mandatory.');if(process.env.REQUIRE_LIVE_SPRITES==='1')assert.equal(assetState,'premium');}
  console.log('Browser smoke passed: render, canvas selection, camera, pause, restart, mobile layout');

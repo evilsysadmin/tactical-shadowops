@@ -25,7 +25,8 @@ try{
  await page.goto(url,{waitUntil:'domcontentloaded'});
  const canvas=page.locator('#game canvas');
  await canvas.waitFor({state:'visible',timeout:20000});
- assert.equal(await page.locator('#game').getAttribute('data-environment'),'static-v7');
+ assert.equal(await page.locator('#game').getAttribute('data-environment'),'static-v8');
+ assert.equal(await page.locator('#game').getAttribute('data-environment-render'),'texture','static environment is baked into one texture');
  assert.equal(await page.locator('#game').getAttribute('data-thin-walls'),'16');
  assert.equal(await page.locator('#game').getAttribute('data-interior-props'),'11');
  assert.equal(await page.locator('#game').getAttribute('data-fitted-furniture'),'4');
@@ -126,6 +127,11 @@ try{
  assert.equal(await page.locator('#move-preview').isHidden(),true);
  await page.screenshot({path:'artifacts/fixture-clean-field.png'});
  const previewBox=await canvas.boundingBox();await page.mouse.move(previewBox.x+previewBox.width*4/20,previewBox.y+previewBox.height*1.5/13);await page.waitForFunction(()=>document.querySelector('#move-preview').textContent.includes('AP restantes')&&document.querySelector('#move-preview').textContent.includes('Amenazas actuales:'));assert.equal(await page.locator('#unit-ap-0').textContent(),'6/6 AP');assert.equal(await page.locator('#game').getAttribute('data-cursor'),'move');assert.match(await page.locator('#move-preview').textContent(),/^\d+ AP/);await page.screenshot({path:'artifacts/fixture-ap-preview.png'});
+ // End a quick pointer sweep on a different AP cost; no further movement should be necessary.
+ await page.mouse.move(previewBox.x+previewBox.width*5/20,previewBox.y+previewBox.height*1.5/13);
+ await page.mouse.move(previewBox.x+previewBox.width*2.5/20,previewBox.y+previewBox.height*4.5/13);
+ await page.waitForFunction(()=>/^2 AP ·/.test(document.querySelector('#move-preview').textContent));
+ assert.equal(await page.locator('#unit-ap-0').textContent(),'6/6 AP');
  await clickWorld(4,1.5);await page.waitForFunction(()=>document.querySelector('#mission-phase').textContent.includes('ESCUADRA')&&document.querySelector('#unit-ap-0').textContent!=='6/6 AP');
  assert.equal(await page.locator('#unit-ap-1').textContent(),'6/6 AP');
  assert.equal(await page.locator('#unit-pips-0 i.spent').count(),6-Number((await page.locator('#unit-ap-0').textContent()).split('/')[0]));

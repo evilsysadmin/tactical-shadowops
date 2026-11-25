@@ -12,6 +12,38 @@ export function wallFaces(edges,S){
  return faces;
 }
 const palettes={concrete:[0x36434a,0x516067],service:[0x303a3b,0x4c5c57],office:[0x49483f,0x766955],archive:[0x353e46,0x54616b]};
+const lights=[
+ {x:4.5,y:2.5,color:0xd9c3a1,radius:3.4,strength:.30,zone:'concrete'},
+ {x:7.5,y:9.5,color:0xb3d5c7,radius:3.6,strength:.30,zone:'service'},
+ {x:13.5,y:4.5,color:0xffdb9e,radius:3.5,strength:.34,zone:'office'},
+ {x:17.5,y:9.5,color:0xa8bcd9,radius:3.3,strength:.30,zone:'archive'}
+];
+// Room-local illumination. A visual treatment only, not a detection modifier.
+export function ambientLight(x,y){
+ let alpha=0,color=0;
+ const zone=floorKind(Math.floor(x),Math.floor(y));
+ for(const light of lights){
+  if(light.zone!==zone)continue;
+  const d=Math.hypot(x-light.x,y-light.y),a=Math.max(0,1-d/light.radius)**2*light.strength;
+  if(a>alpha){alpha=a;color=light.color;}
+ }
+ return {alpha,color};
+}
+export function bakeEnvironment(scene,sim,S){
+ const g=scene.add.graphics().setDepth(-1);
+ drawEnvironment(g,sim,S);
+ const key='black-envelope-environment-v8';
+ try{
+  g.generateTexture(key,sim.w*S,sim.h*S);
+  if(!scene.textures.exists(key))return {layer:g,baked:false};
+  const layer=scene.add.image(0,0,key).setOrigin(0,0).setDepth(-1);
+  g.destroy();
+  return {layer,baked:true};
+ }catch{
+  // Preserve the existing graphics renderer if texture creation is unsupported.
+  return {layer:g,baked:false};
+ }
+}
 export function drawEnvironment(g,sim,S){
  const {w,h,cell}=sim;
  const partitions=new Map(sim.geometry.obstacles.filter(o=>o.kind==='partition').map(o=>[Math.floor(o.x)+','+Math.floor(o.y),o]));
@@ -30,14 +62,13 @@ export function drawEnvironment(g,sim,S){
   }
   for(let i=0;i<8;i++){g.fillStyle(i%2?0xd7dfd9:0x0c1519,.055);g.fillRect(bx+tileNoise(x,y,i*3+1)*(S-4),by+tileNoise(x,y,i*3+2)*(S-2),1+tileNoise(x,y,i*3+3)*4,1);}
   // Shadows are inside walkable floor tiles; no new collision.
-  for(let j=0;j<3;j++){const alpha=.1-j*.025,offset=j*4;g.fillStyle(0x080d12,alpha);if(cell(x,y-1)==='#')g.fillRect(bx,by+offset,S,4);if(cell(x-1,y)==='#')g.fillRect(bx+offset,by,4,S);}
+  for(let j=0;j<4;j++){const alpha=.13-j*.027,offset=j*S/12,strip=S/12;g.fillStyle(0x080d12,alpha);if(cell(x,y-1)==='#')g.fillRect(bx,by+offset,S,strip);if(cell(x-1,y)==='#')g.fillRect(bx+offset,by,strip,S);g.fillStyle(0x080d12,alpha*.48);if(cell(x,y+1)==='#')g.fillRect(bx,by+S-offset-strip,S,strip);if(cell(x+1,y)==='#')g.fillRect(bx+S-offset-strip,by,strip,S);}
   const partition=partitions.get(x+','+y);
   if(partition){const horizontal=partition.w>partition.h;g.fillStyle(palettes[floorKind(x+(horizontal?0:1),y+(horizontal?1:0))][0]);if(horizontal)g.fillRect(bx,by+S/2,S,S/2);else g.fillRect(bx+S/2,by,S/2,S);}
   if(kind==='service'&&x%4===1&&y===8){g.lineStyle(2,0x9d9360,.22);g.lineBetween(bx+4,by+4,bx+S-4,by+4);}
  }
  // Layered ambient light, clipped to each non-wall tile.
- const lights=[[4.5,2.5,0xd9c3a1],[7.5,9.5,0xb3d5c7],[13.5,4.5,0xffdb9e],[17.5,9.5,0xa8bcd9]];
- for(let y=0;y<h;y++)for(let x=0;x<w;x++){if(cell(x,y)==='#'&&!partitions.has(x+','+y))continue;for(let yy=0;yy<S;yy+=8)for(let xx=0;xx<S;xx+=8){let best=0,color=0;for(const [lx,ly,c] of lights){const d=Math.hypot(x+(xx+4)/S-lx,y+(yy+4)/S-ly);const a=Math.max(0,1-d/2.7)**2*.2;if(a>best){best=a;color=c;}}if(best>.006){g.fillStyle(color,best);g.fillRect(x*S+xx,y*S+yy,Math.min(8,S-xx),Math.min(8,S-yy));}}}
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){if(cell(x,y)==='#'&&!partitions.has(x+','+y))continue;const step=Math.max(2,S/12);for(let yy=0;yy<S;yy+=step)for(let xx=0;xx<S;xx+=step){const {alpha,color}=ambientLight(x+(xx+step/2)/S,y+(yy+step/2)/S);if(alpha>.004){g.fillStyle(color,alpha);g.fillRect(x*S+xx,y*S+yy,Math.min(step,S-xx),Math.min(step,S-yy));}}}
  // Dark inaccessible footprint with a slim continuous wall face on exposed edges.
  // Never paint ordinary floor under blocked cells: the darker band remains non-walkable.
  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
@@ -48,7 +79,7 @@ export function drawEnvironment(g,sim,S){
   g.fillStyle(0x172229);g.fillRect(bx,by,S,S);
   for(const face of wallFaces(e,S)){
    const [fx,fy,fw,fh]=face.rect;
-   g.fillStyle(0x4e6067);g.fillRect(bx+fx,by+fy,fw,fh);
+   g.fillStyle(fy>0||fx>0?0x3e4c54:0x596b72);g.fillRect(bx+fx,by+fy,fw,fh);
    const [hx,hy,hw,hh]=face.highlight;
    g.fillStyle(0x899a9d,.55);g.fillRect(bx+hx,by+hy,hw,hh);
   }

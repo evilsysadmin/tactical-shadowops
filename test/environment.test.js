@@ -1,6 +1,23 @@
-import test from 'node:test';import assert from 'node:assert/strict';import {floorKind,tileNoise,exposedEdges,drawEnvironment,wallFaces} from '../src/environment.js';import {MAP,makeSim} from '../src/sim.js';
+import test from 'node:test';import assert from 'node:assert/strict';import {floorKind,tileNoise,exposedEdges,drawEnvironment,wallFaces,ambientLight,bakeEnvironment} from '../src/environment.js';import {MAP,makeSim} from '../src/sim.js';
 test('floor zones and grain are deterministic',()=>{assert.equal(floorKind(4,3),'concrete');assert.equal(floorKind(4,9),'service');assert.equal(floorKind(14,3),'office');assert.equal(floorKind(14,9),'archive');assert.equal(tileNoise(2,3,4),tileNoise(2,3,4));assert.ok(tileNoise(2,3,4)>=0&&tileNoise(2,3,4)<1);assert.notEqual(tileNoise(2,3,4),tileNoise(2,3,5));});
 test('wall edges follow collision map, including adjacent door openings',()=>{const s=makeSim(MAP);assert.equal(exposedEdges(s.cell,10,3).south,true);assert.equal(exposedEdges(s.cell,10,2).south,false);});
 test('static scene renders using graphics primitives without mutating simulation',()=>{const s=makeSim(MAP),before=JSON.stringify(s.state);let calls=0;const g=new Proxy({}, {get:()=> (...args)=>{assert.ok(args.every(Number.isFinite));calls++;}});drawEnvironment(g,s,48);assert.ok(calls>1000);assert.equal(JSON.stringify(s.state),before);});
 
 test('slim wall faces remain inside blocked tile and only mark exposed edges',()=>{const faces=wallFaces({north:true,east:true,south:false,west:false},48);assert.equal(faces.length,2);for(const face of faces){for(const [x,y,w,h] of [face.rect,face.highlight]){assert.ok(x>=0&&y>=0&&x+w<=48&&y+h<=48);assert.ok(Math.min(w,h)<9);}}assert.deepEqual(wallFaces({},48),[]);});
+
+test('ambient pools are bounded, room-local and fade with distance',()=>{
+ const center=ambientLight(13.5,4.5),far=ambientLight(17.5,4.5),other=ambientLight(9.5,4.5);
+ assert.ok(center.alpha>far.alpha&&center.alpha<=.34);
+ assert.equal(far.alpha,0);assert.equal(other.alpha,0);
+ assert.notEqual(center.color,ambientLight(17.5,9.5).color);
+});
+test('static environment bakes once into a single image and retains fallback',()=>{
+ const sim=makeSim(MAP);for(const supported of [true,false]){
+  let baked=0,destroyed=0,images=0;
+  const g=new Proxy({}, {get:(_,key)=>key==='setDepth'?()=>g:key==='generateTexture'?()=>{baked++;if(!supported)throw Error('unsupported');}:key==='destroy'?()=>{destroyed++;}:()=>{}});
+  const image={setOrigin(){return this;},setDepth(){return this;}};
+  const scene={add:{graphics:()=>g,image:()=>{images++;return image;}},textures:{exists:()=>supported}};
+  const result=bakeEnvironment(scene,sim,48);
+  assert.equal(baked,1);assert.equal(result.baked,supported);assert.equal(destroyed,supported?1:0);assert.equal(images,supported?1:0);assert.equal(result.layer,supported?image:g);
+ }
+});

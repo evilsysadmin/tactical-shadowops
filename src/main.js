@@ -36,21 +36,21 @@ function showReport(){
 function tone(freq=420){try{audio??=new (window.AudioContext||window.webkitAudioContext)();audio.resume();const o=audio.createOscillator(),g=audio.createGain();o.frequency.setValueAtTime(freq,audio.currentTime);g.gain.setValueAtTime(.05,audio.currentTime);g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+.12);o.connect(g);g.connect(audio.destination);o.start();o.stop(audio.currentTime+.13);}catch{}}
 function sync(){
  const s=sim.state,agents=sim.selection(),quiet=agents.every(a=>a.crouch),mixed=agents.some(a=>a.crouch)&&!quiet,active=s.phase==='active';
- const turns=s.mode==='turns',ready=!turns||s.turn.stage==='player';
- const phase=s.phase==='won'?'ÉXITO':s.phase==='failed'?'FALLIDA':turns?'TURNO '+s.turn.round+' · '+(s.turn.stage==='enemy'?'ENEMIGO':ready?'ESCUADRA':'ACCIÓN'):s.paused?'PAUSA TÁCTICA':'EN CURSO';
+ const turns=s.mode==='turns',turnReady=!turns||s.turn.stage==='player';
+ const phase=s.phase==='won'?'ÉXITO':s.phase==='failed'?'FALLIDA':turns?'TURNO '+s.turn.round+' · '+(s.turn.stage==='enemy'?'ENEMIGO':turnReady?'ESCUADRA':'ACCIÓN'):s.paused?'PAUSA TÁCTICA':'EN CURSO';
  const status=s.message+' | '+phase+' | '+Math.floor(s.time)+' s | Detección '+Math.round(s.alert*100)+'%'+(s.compromised?' | ALERTA':'');
  const marked=s.agents.filter(a=>a.waiting||a.holdAt),ready=marked.filter(a=>a.waiting).length,holds=agents.filter(a=>a.waiting||a.holdAt).length;
  const nearby=[...sim.doors.values()].filter(d=>sim.canReachDoor(d.x,d.y)),label=doorLabel(nearby),units=s.agents.map(a=>[a.hp,operativeState(a),a.exposure>.05,a.ap]);
  const snapshot=JSON.stringify([status,s.selected,quiet,mixed,appendMode,s.carrier,marked.length,ready,holds,label,nearby.length,units,s.compromised,s.mode,s.turn?.stage]);if(snapshot===lastStatus)return;lastStatus=snapshot;
  el('mission-phase').textContent=phase;el('mission-phase').parentElement.dataset.alert=String(s.compromised||s.phase==='failed');el('mission-objective').textContent=s.carrier===null?'EXPEDIENTE PENDIENTE':'EXPEDIENTE RECUPERADO';
  document.body.dataset.mode=s.mode;el('mode-select').value=s.mode;el('turn-help').hidden=!turns;
- el('pause-label').textContent=turns?(ready?'Fin de turno':'Resolviendo…'):s.paused?'Ejecutar':'Pausa';el('pause-icon').textContent=turns?'»':s.paused?'▶':'Ⅱ';el('pause').dataset.running=String(!s.paused);el('pause').disabled=!active||!ready;
+ el('pause-label').textContent=turns?(turnReady?'Fin de turno':'Resolviendo…'):s.paused?'Ejecutar':'Pausa';el('pause-icon').textContent=turns?'»':s.paused?'▶':'Ⅱ';el('pause').dataset.running=String(!s.paused);el('pause').disabled=!active||!turnReady;
  for(const id of ['both','append','hold','go','stop'])el(id).hidden=turns;
  for(let n=0;n<units.length;n++){const [hp,state,danger,ap]=units[n];el('unit-ap-'+n).hidden=!turns;el('unit-ap-'+n).textContent=turns?ap+'/'+AP_MAX+' AP':'';el('a'+n).setAttribute('aria-pressed',String(s.selected===n||s.selected===-1));el('a'+n).dataset.danger=String(danger||hp<50);el('unit-state-'+n).textContent=state;el('unit-hp-'+n).value=hp;el('unit-health-'+n).textContent=hp+'%';}
  el('both').setAttribute('aria-pressed',String(s.selected===-1));el('quiet').setAttribute('aria-pressed',mixed?'mixed':String(quiet));el('append').setAttribute('aria-pressed',String(appendMode));el('status').textContent=status;
  el('door').disabled=!active||!nearby.length;el('door-label').textContent=label;el('door').title=nearby.length?'Interaccionar con puerta cercana (E)':'Ninguna puerta al alcance';
  el('hold').setAttribute('aria-pressed',holds===agents.length?'true':holds?'mixed':'false');el('hold').disabled=!active;el('go').disabled=!active||!marked.length||ready!==marked.length;
- for(const id of ['quiet','append','stop'])el(id).disabled=!active||!ready;el('quiet').disabled=!active||!ready||(turns&&agents[0].ap<1);
+ for(const id of ['quiet','append','stop'])el(id).disabled=!active||!turnReady;el('quiet').disabled=!active||!turnReady||(turns&&agents[0].ap<1);
  el('sync-status').textContent=turns?'Selecciona un operativo':marked.length?'Espera: '+ready+'/'+marked.length+' listos':'Sin puntos de espera';
 }
 function select(i){sim.select(i);tone(550);sync();}

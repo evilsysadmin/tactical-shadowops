@@ -64,9 +64,22 @@ export function operationPlan(code){
  for(let attempt=0;attempt<24;attempt++){const plan=candidate(random,code);if(isFair(plan))return plan;}
  return {...classicPlan(),code};
 }
+// Derive optional intelligence from a separate random stream: never alter
+// the existing dossier, patrol or door layout associated with a code.
+function secondaryIntel(sim,plan){
+ if(plan.code===CLASSIC)return null;
+ const candidates=OBJECTIVE_SITES.filter(site=>site.room!==(plan.room||'Dirección')&&!(site.x===plan.objective.x&&site.y===plan.objective.y));
+ const random=mulberry32((plan.code^0x1a7e11)>>>0),start=Math.floor(random()*candidates.length);
+ for(let i=0;i<candidates.length;i++){
+  const site=candidates[(start+i)%candidates.length],p={x:site.x+.5,y:site.y+.5,room:site.room,collected:false};
+  if(!sim.geometry.blocked(p.x,p.y,'navigation')&&sim.state.agents.every(a=>sim.path(a,p)?.length)&&sim.path(p,sim.exit)?.length)return p;
+ }
+ return null;
+}
 export function makeOperation(code=CLASSIC,{mode='realtime'}={}){
  const plan=operationPlan(code);
  const sim=makeSim(MAP,{mode,objectiveTile:plan.objective,patrols:plan.patrols,openDoors:plan.openDoors});
  sim.operation={code,label:operationLabel(code),room:plan.room||'Dirección',openDoors:plan.openDoors.length};
+ sim.state.intel=secondaryIntel(sim,plan);
  return sim;
 }

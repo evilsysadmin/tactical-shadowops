@@ -170,6 +170,10 @@ try{
  await page.waitForFunction(()=>document.querySelector('#game')?.dataset.operation==='4821');
  assert.equal(new URL(page.url()).searchParams.get('op'),'4821');
  assert.equal(await page.locator('#op-code').getAttribute('aria-invalid'),null);
+ assert.ok((await page.locator('#mission-secondary').textContent()).includes('INTEL OPCIONAL'));
+ assert.equal(await page.locator('#mission-secondary').isVisible(),true);
+ await page.locator('#classic-op').click();
+ assert.equal(await page.locator('#mission-secondary').isVisible(),false);
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'code form fits mobile');
  assert.deepEqual(errors,[]);
  if(assetState!=='premium'){console.warn('::warning::Live R2 artwork unavailable; see HTTP/CORS diagnostics. Deterministic premium and outage tests remain mandatory.');if(process.env.REQUIRE_LIVE_SPRITES==='1')assert.equal(assetState,'premium');}

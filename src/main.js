@@ -95,6 +95,7 @@ const scoreSuffix=()=>sim.state.mode==='turns'?'.turns':'';
 const classicBestKey=()=> 'shadowops-rpg.black-envelope.best.v1'+scoreSuffix();
 const globalBestKey=()=> 'tactical-shadowops.black-envelope.global-best.v1'+scoreSuffix();
 const bestKey=()=> opCode===CLASSIC?classicBestKey():'tactical-shadowops.black-envelope.op-best.v1:'+opCode+scoreSuffix();
+const intelKey=()=> 'tactical-shadowops.black-envelope.intel.v1:'+opCode+scoreSuffix();
 function readBest(key){try{return Number(localStorage.getItem(key))||0;}catch{return 0;}}
 function writeBest(key,score){try{localStorage.setItem(key,String(score));}catch{}}
 function showReport(){
@@ -103,11 +104,13 @@ function showReport(){
  const previous=readBest(bestKey()),globalPrevious=Math.max(readBest(classicBestKey()),readBest(globalBestKey()));
  const best=bestScore(previous,report),globalBest=bestScore(globalPrevious,report);
  if(report.success){writeBest(bestKey(),best);writeBest(globalBestKey(),globalBest);}
+ if(report.intelSecured)writeBest(intelKey(),1);
  el('report-title').textContent=report.success?(report.clean?'Extracción limpia':'Extracción bajo alarma'):'Operación fallida';
  el('report-rank').textContent=report.rank;
  el('report-score').textContent=report.score+' pts';
  el('report-stats').textContent=report.seconds+' s · Salud del equipo '+report.health+'/200 · Disparos '+report.shots+' · Vigilantes fuera de combate '+report.neutralized+' · Detección '+report.peak+'%';
  el('report-best').textContent='Operación '+sim.operation.label+' · récord '+best+(report.success&&report.score>previous?' · Nuevo récord':'')+' · Mejor global: '+globalBest;
+ const intelReport=el('report-intel');intelReport.hidden=!report.intelAvailable;intelReport.textContent=report.intelSecured?'Intel secundaria asegurada · Distinción obtenida':'Intel secundaria no asegurada'+(readBest(intelKey())?' · Distinción previa conservada':'');
  el('report').hidden=false;
 }
 function tone(freq=420){try{audio??=new (window.AudioContext||window.webkitAudioContext)();audio.resume();const o=audio.createOscillator(),g=audio.createGain();o.frequency.setValueAtTime(freq,audio.currentTime);g.gain.setValueAtTime(.05,audio.currentTime);g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+.12);o.connect(g);g.connect(audio.destination);o.start();o.stop(audio.currentTime+.13);}catch{}}
@@ -118,8 +121,9 @@ function sync(){
  const status=s.message+' | '+phase+' | '+Math.floor(s.time)+' s | Detección '+Math.round(s.alert*100)+'%'+(s.compromised?' | ALERTA':'');
  const marked=s.agents.filter(a=>a.waiting||a.holdAt),ready=marked.filter(a=>a.waiting).length,holds=agents.filter(a=>a.waiting||a.holdAt).length;
  const nearby=[...sim.doors.values()].filter(d=>sim.canReachDoor(d.x,d.y)),label=doorLabel(nearby),units=s.agents.map(a=>[a.hp,operativeState(a),a.exposure>.05,a.ap,!!a.overwatch]);
- const snapshot=JSON.stringify([status,s.selected,quiet,mixed,appendMode,s.carrier,marked.length,ready,holds,label,nearby.length,units,s.compromised,s.mode,s.turn?.stage]);if(snapshot===lastStatus)return;lastStatus=snapshot;
+ const snapshot=JSON.stringify([status,s.selected,quiet,mixed,appendMode,s.carrier,marked.length,ready,holds,label,nearby.length,units,s.compromised,s.mode,s.turn?.stage,s.intel?.collected,s.intel?.room]);if(snapshot===lastStatus)return;lastStatus=snapshot;
  el('mission-phase').textContent=phase;el('mission-phase').parentElement.dataset.alert=String(s.compromised||s.phase==='failed');el('mission-objective').textContent=s.carrier===null?'EXPEDIENTE PENDIENTE':'EXPEDIENTE RECUPERADO';
+ const intel=el('mission-secondary');intel.hidden=!s.intel;intel.textContent=s.intel?(s.intel.collected?'INTEL RECUPERADA · EXTRAE':'INTEL OPCIONAL · '+s.intel.room.toUpperCase()):'';
  document.body.dataset.mode=s.mode;el('mode-select').value=s.mode;el('turn-help').hidden=!turns;el('reach-panel').hidden=!turns;el('reach-toggle').setAttribute('aria-pressed',String(showReach));
  el('pause-label').textContent=turns?(turnReady?'Fin de turno':'Resolviendo…'):s.paused?'Ejecutar':'Pausa';el('pause-icon').textContent=turns?'»':s.paused?'▶':'Ⅱ';el('pause').dataset.running=String(!s.paused);el('pause').disabled=!active||!turnReady;
  for(const id of ['both','append','hold','go','stop'])el(id).hidden=turns;
@@ -190,6 +194,7 @@ function render(){const s=sim.state;gfx.clear();overlay.clear();const base=gfx;
  for(const d of sim.doors.values())drawDoor(gfx,d,sim.cell(d.x,d.y-1)==='#'&&sim.cell(d.x,d.y+1)==='#',S,sim.doorTime);
  beacon.setAlpha(.85+.15*ambientPulse(visualTime,reducedMotion.matches));
  if(s.carrier===null){gfx.fillStyle(0xe5bd60,.12+ambientPulse(visualTime,reducedMotion.matches)*.08);gfx.fillCircle(sim.objective.x*S,sim.objective.y*S,19);gfx.lineStyle(1,0xeacb82,.7);gfx.strokeCircle(sim.objective.x*S,sim.objective.y*S,18);}
+ if(s.intel&&!s.intel.collected){const x=s.intel.x*S,y=s.intel.y*S;gfx.fillStyle(0x79c8d1,.22);gfx.fillCircle(x,y,17);gfx.lineStyle(2,0x91e4ed,.95);gfx.strokeCircle(x,y,12);gfx.lineBetween(x-6,y,x+6,y);gfx.lineBetween(x,y-6,x,y+6);}
  const dossierRendered=premiumProp('dossier','dossier',sim.objective.x*S,sim.objective.y*S,28,s.carrier===null);
  if(s.carrier===null&&!dossierRendered){gfx.fillStyle(0xecc36b);gfx.fillRect(sim.objective.x*S-11,sim.objective.y*S-8,22,16);gfx.lineStyle(1,0x785a26);gfx.lineBetween(sim.objective.x*S-11,sim.objective.y*S-8,sim.objective.x*S,sim.objective.y*S);}
  for(const g of s.guards)cone(g);

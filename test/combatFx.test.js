@@ -35,3 +35,16 @@ test('recoil and death use actual event identities and expire with visual time',
  const miss={...shot,actualDamage:0,downed:false};assert.equal(actorCombatFrame([miss],1,true,.15).hit,0);
  assert.equal(actorCombatFrame([],1,true,.5).fall,null);
 });
+
+test('shot tracer stays readable after impact without jumping or overshooting',()=>{
+ const shot={born:0,from:{x:1,y:1},to:{x:4,y:1},impact:'surface'};
+ const before=shotFrame(shot,.084),after=shotFrame(shot,.086);
+ assert.ok(Math.abs(after.tail-before.tail)<.03);
+ assert.equal(after.head,1);assert.ok(after.impact>0);
+ assert.ok(shotFrame(shot,.16).tracerAlpha>0);
+ assert.equal(shotFrame(shot,.24).tracerAlpha,0);
+ const segments=[];const g=new Proxy({},{get:(_,key)=>(...args)=>{if(key==='lineBetween')segments.push(args);}});
+ drawCombatFx(g,[shot],48,.16,true);
+ assert.equal(segments.length,2);
+ for(const [x1,y1,x2,y2] of segments){assert.ok(x1>=48&&x1<x2);assert.equal(x2,192);assert.equal(y1,48);assert.equal(y2,48);}
+});

@@ -1,5 +1,5 @@
 // Bounded presentation-only events; never advance simulation or fabricate hits.
-const LIFE=.46,MAX_EVENTS=32;
+const LIFE=.46,MAX_EVENTS=32,FLIGHT=.085,TRACER_END=.23;
 export function makeCombatFx(){
  let events=[],last=0;
  return {
@@ -13,19 +13,26 @@ export function makeCombatFx(){
 }
 const lerp=(a,b,t)=>a+(b-a)*t;
 export function shotFrame(shot,now,reduced=false){
- const age=Math.max(0,now-shot.born),flight=.085,progress=Math.min(1,age/flight),tail=Math.max(0,progress-.36);
- return {age,head:progress,tail,flash:Math.max(0,1-age/.10),impact:age>=flight?Math.max(0,1-(age-flight)/.30):0,reduced};
+ const age=Math.max(0,now-shot.born),progress=Math.min(1,age/FLIGHT);
+ // A luminous path after arrival stays aligned with the actual impact.
+ // Fade instead of restarting the tail from the muzzle on impact.
+ const tracerAlpha=age<=FLIGHT?1:Math.max(0,1-(age-FLIGHT)/(TRACER_END-FLIGHT));
+ const tail=Math.max(0,progress-(reduced?.42:.78));
+ return {age,head:progress,tail,tracerAlpha,flash:Math.max(0,1-age/.13),impact:age>=FLIGHT?Math.max(0,1-(age-FLIGHT)/.30):0,reduced};
 }
 export function drawCombatFx(g,shots,S,now,reduced=false){
  for(const shot of shots){
-  const {age,head,tail,flash,impact}=shotFrame(shot,now,reduced),ax=shot.from.x*S,ay=shot.from.y*S,bx=shot.to.x*S,by=shot.to.y*S;
+  const {head,tail,tracerAlpha,flash,impact}=shotFrame(shot,now,reduced),ax=shot.from.x*S,ay=shot.from.y*S,bx=shot.to.x*S,by=shot.to.y*S;
   const len=Math.hypot(bx-ax,by-ay);if(!len)continue;
   const dx=(bx-ax)/len,dy=(by-ay)/len,muzzle=Math.min(14,len*.35),mx=ax+dx*muzzle,my=ay+dy*muzzle;
   const color=shot.hostile?0xffa07a:shot.reaction?0xaed2fa:0xffdf9c;
   if(flash>0){g.fillStyle(0xffbc6a,.3*flash);g.fillCircle(mx,my,7);g.fillStyle(0xfff0c6,.95*flash);g.fillCircle(mx,my,3);}
-  if(age<.12){const a=age<.085?tail:Math.max(0,1-(.12-age)/.035),b=head;
-   g.lineStyle(3,color,.28);g.lineBetween(lerp(mx,bx,a),lerp(my,by,a),lerp(mx,bx,b),lerp(my,by,b));
-   g.lineStyle(1,0xfff0d0,.9);g.lineBetween(lerp(mx,bx,a),lerp(my,by,a),lerp(mx,bx,b),lerp(my,by,b));}
+  if(tracerAlpha>0){
+   const x1=lerp(mx,bx,tail),y1=lerp(my,by,tail),x2=lerp(mx,bx,head),y2=lerp(my,by,head);
+   if(!reduced){g.lineStyle(5,color,.18*tracerAlpha);g.lineBetween(x1,y1,x2,y2);}
+   g.lineStyle(2.2,color,.86*tracerAlpha);g.lineBetween(x1,y1,x2,y2);
+   g.lineStyle(1,0xfff0d0,.95*tracerAlpha);g.lineBetween(x1,y1,x2,y2);
+  }
   if(impact<=0||shot.impact==='none')continue;
   const surface=shot.impact==='surface',radius=reduced?6:3+(1-impact)*12;
   g.fillStyle(surface?0xc8b69d:0xf0b88c,.28*impact);g.fillCircle(bx,by,radius);
@@ -44,7 +51,7 @@ export function actorCombatFrame(shots,index,hostile,now,reduced=false){
    if(!reduced){dx-=vx/len*k*3;dy-=vy/len*k*3;}
   }
   if(shot.hostile!==hostile&&shot.targetIndex===index&&shot.actualDamage>0){
-   const t=Math.max(0,age-.085),k=age<.085?0:Math.max(0,1-t/.22);hit=Math.max(hit,k);
+   const t=Math.max(0,age-FLIGHT),k=age<FLIGHT?0:Math.max(0,1-t/.22);hit=Math.max(hit,k);
    if(!reduced){dx+=vx/len*k*3;dy+=vy/len*k*3;}
    if(shot.downed)fall=reduced?1:Math.min(1,t/.28);
   }

@@ -23,6 +23,9 @@ let extraction=opCode!==CLASSIC&&new URLSearchParams(location.search).get('ex')=
 let security=opCode!==CLASSIC&&new URLSearchParams(location.search).get('sec')==='high'?'reinforced':'standard';
 let sim=makeOperation(opCode,{mode:'turns',extraction,security}),gfx,overlay,beacon,interior,lastEvent=0,audio,appendMode=false,lastStatus="",lastDoorEvent=0,lastWarningEvent=0,visualTime=0,pulses=[],labels=[],lastShot=0,reported=false,angles=new WeakMap();
 const el=id=>document.getElementById(id);
+// Explicit state avoids coupling a layout transition to selector evaluation timing.
+const fitLayout=el('fit-layout');fitLayout.checked=false;document.body.dataset.layout='wide';
+fitLayout.addEventListener('change',()=>{document.body.dataset.layout=fitLayout.checked?'fit':'wide';clearPreview();window.scrollTo(0,0);});
 const focusGame=()=>el('game').focus({preventScroll:true});
 let initialStandby=sim.state.mode==='realtime';
 function updatePortraits(scene,sheets){for(const [i,key] of ['vega','echo'].entries()){if(!sheets.has(key))continue;const portrait=el('portrait-'+i);if(!portrait.hidden)continue;try{const source=scene.textures.get('premium-'+key).getSourceImage(),ctx=portrait.getContext('2d');if(!ctx)continue;const [x,y,w,h]=ACTOR_FRAMES.idle;const size=portrait.width,scale=(size-8)/Math.max(w,h),dw=w*scale,dh=h*scale;ctx.clearRect(0,0,size,size);ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.drawImage(source,x,y,w,h,(size-dw)/2,(size-dh)/2,dw,dh);portrait.hidden=false;el('initial-'+i).hidden=true;}catch{}}}
@@ -239,11 +242,27 @@ fieldCanvas.addEventListener('pointermove',e=>{
 });
 fieldCanvas.addEventListener('pointerleave',e=>{if(e.pointerType!=='touch'&&!touchCandidate)clearPreview();});
 this.scale.on('resize',()=>{clearPreview();drag=null;});
+// FIT's cached parent size can survive a CSS-only layout change. Synchronize
+// it explicitly; keep the logical game resolution and current zoom untouched.
+const field=el('game');
+let parentWidth=0,parentHeight=0;
+const syncCanvasSize=()=>{
+ const width=field.clientWidth,height=field.clientHeight;
+ if(!width||!height)return;
+ if(width!==parentWidth||height!==parentHeight){
+  parentWidth=width;parentHeight=height;
+  this.scale.setParentSize(width,height);
+ }
+ this.scale.updateBounds();
+};
+syncCanvasSize();
 if(typeof ResizeObserver!=='undefined'){
- const observer=new ResizeObserver(()=>{this.scale.refresh();});
- observer.observe(el('game'));
+ const observer=new ResizeObserver(syncCanvasSize);
+ observer.observe(field);
  this.events.once('shutdown',()=>observer.disconnect());
 }
+window.addEventListener('resize',syncCanvasSize);
+this.events.once('shutdown',()=>window.removeEventListener('resize',syncCanvasSize));
 this.input.on('pointermove',p=>{if(!drag||drag.id!==p.id||!p.isDown)return;applyView(cameraModel.pan(view,drag.x-p.x,drag.y-p.y));drag={id:p.id,x:p.x,y:p.y};});
 const endDrag=p=>{if(drag?.id===p.id)drag=null;};this.input.on('pointerup',endDrag);this.input.on('pointerupoutside',endDrag);
 this.input.on('pointerdown',p=>{hoverQueue.clear();focusGame();if(panMode||p.button===1||p.button===2){drag={id:p.id,x:p.x,y:p.y};return;}if(sim.state.phase!=='active'||(!p.wasTouch&&p.button>0))return;const point=!p.wasTouch&&Number.isFinite(p.event?.clientX)?canvasPoint(fieldCanvas.getBoundingClientRect(),p.event.clientX,p.event.clientY,W,H):{x:p.x,y:p.y};if(!point)return;const world=cameraModel.world(view,point.x,point.y);let x=world.x/S,y=world.y/S;if(p.event?.altKey&&sim.doorAt(Math.floor(x),Math.floor(y))){clearPreview();tone(sim.interactDoor(Math.floor(x),Math.floor(y))?340:125);sync();return;}const hit=sim.state.agents.findIndex(a=>Math.hypot(a.x-x,a.y-y)<.4);if(hit>=0)select(hit);else{const enemy=enemyAt(x,y);if(enemy>=0){

@@ -39,15 +39,31 @@ body[data-mode=turns] .actions{grid-template-columns:repeat(3,minmax(0,1fr))}#ov
 /* Compact operative dossiers: source-art thumbnails, stable stats and reserved AP. */
 .squad-hud .operative{position:relative;align-items:stretch;gap:6px;padding:5px;min-height:65px;box-shadow:inset 0 1px 0 #ffffff0b}.squad-hud .unit-mark{position:relative;width:45px;height:auto;min-height:52px;align-self:stretch;border:1px solid #526a70;border-bottom:2px solid #79ceba;border-radius:3px;background:radial-gradient(ellipse at 50% 35%,#41615d,#16242c 77%);font-size:20px}.squad-hud #a1 .unit-mark{background:radial-gradient(ellipse at 50% 35%,#3b536a,#16242c 77%)}.unit-mark canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}.unit-signal{position:absolute;right:3px;bottom:4px;width:6px;height:6px;border-radius:50%;background:#84cdb5;box-shadow:0 0 0 2px #15242b}.operative[data-unit-condition=exposed] .unit-signal,.operative[data-unit-condition=wounded] .unit-signal{background:#ec9a78}.operative[data-unit-condition=down] .unit-signal{background:#b27676}.operative[data-unit-condition=down] .unit-mark canvas{filter:grayscale(1);opacity:.55}.operative[data-unit-condition=overwatch] .unit-signal{background:#91b7df}.squad-hud .unit-body{grid-template-rows:auto auto auto auto auto;align-content:center;gap:3px 4px}.squad-hud .unit-health{justify-self:end;font-variant-numeric:tabular-nums}.squad-hud .unit-state{grid-column:1;grid-row:2}.squad-hud .unit-health{grid-column:2;grid-row:2}.squad-hud progress{height:5px;grid-row:3}.squad-hud .unit-ap{grid-column:1/-1;grid-row:4;font-variant-numeric:tabular-nums}.squad-hud .unit-pips{grid-row:5;gap:2px}.unit-pips i{height:5px;border:1px solid #e5c47940}.unit-pips i.spent{border-color:#4d626b}.unit-pips i.reserved{background:#85aeda;border-color:#a8c9ee}.unit-reserve{grid-column:1/-1;color:#9dc3e9;font:9px ui-monospace,monospace;white-space:nowrap}.squad-hud .operative[data-unit-condition=overwatch]{border-color:#85aeda}.squad-hud .operative[data-danger=true]{border-color:#d98968}@media(min-width:851px){.squad-hud .operatives{grid-template-columns:repeat(2,minmax(0,146px))}}@media(max-width:600px){.squad-hud .unit-mark{width:37px;min-height:46px}.squad-hud .operative{min-height:61px;gap:4px;padding:4px}.squad-hud .unit-reserve{font-size:8px}}
 
-/* Desktop: fit the full map and command strip into the viewport, including a contextual AP line.
-   The shell keeps its natural width; Phaser FIT centers the aspect-preserving canvas.
-   On small/touch screens preserve normal scrolling rather than shrinking the map. */
-@media(min-width:1000px) and (min-height:580px) and (pointer:fine){
- .ops-shell{max-width:min(1320px,calc(153.846dvh - 345px))}
- #game{max-height:calc(100dvh - 225px)}
- .mission-header{gap:8px}
- .mission-brand h1{font-size:clamp(14px,1.4vw,17px)}
+/* Width-first desktop layout. Never stretch the canvas: the map keeps its aspect ratio.
+   An explicit fit option retains the previous whole-board composition. */
+.layout-choice{display:none}
+@media(min-width:1000px) and (pointer:fine){
+ main{max-width:none;width:100%;padding:8px 16px}
+ .ops-shell{max-width:none}
+ .mission-header{position:sticky;top:0;z-index:20;gap:12px;background:#1d292f;padding:6px 0}
+ .mission-brand h1{font-size:clamp(14px,1.4vw,20px)}
+ .layout-choice{display:flex;align-items:center;justify-content:center;gap:4px;margin-top:3px;font:10px system-ui;color:var(--muted);cursor:pointer}
+ .layout-choice input{margin:0;accent-color:#79ceba}
+ .mission-header .squad-hud{justify-self:start}
+ .mission-header .mission-intel{justify-self:end}
 }
+@media(min-width:1000px) and (min-height:580px) and (pointer:fine){
+ body[data-layout=fit] .ops-shell{max-width:min(1320px,calc(153.846dvh - 385px))}
+ body[data-layout=fit] .mission-header{position:static;gap:8px;background:transparent;padding:2px 0 6px}
+ body[data-layout=fit] .mission-brand h1{font-size:clamp(14px,1.4vw,17px)}
+}
+@media(min-width:1000px) and (max-height:579px) and (pointer:fine){.layout-choice{display:none}}
 
 /* Primary turn action visible in the mission header even when the lower bar is below the fold. */
 .end-turn-top{justify-self:end;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:34px;padding:5px 11px;font:700 11px system-ui,sans-serif;letter-spacing:.65px;color:#fbe5b0;background:#594b2e;border:1px solid #e4c578;border-radius:4px;white-space:nowrap}.end-turn-top:not(:disabled):hover{background:#766039;border-color:#f4d796}.end-turn-top span{font-size:16px;line-height:1}.end-turn-top:disabled{opacity:.45;cursor:default}body:not([data-mode=turns]) #end-turn-top{display:none!important}body[data-mode=turns] #pause{font-size:11px;letter-spacing:.35px}body[data-mode=turns] #pause:not(:disabled):hover{background:#766039}@media(max-width:600px){.end-turn-top{min-height:44px;padding:4px 8px;font-size:10px;letter-spacing:.15px}}
+
+/* CSS owns the physical viewport; the fixed logical canvas follows its
+   aspect-ratio container even before Phaser processes a resize notification.
+   Absolute positioning removes the canvas from intrinsic layout sizing. */
+#game{position:relative}
+#game>canvas{position:absolute;inset:0;width:100%!important;height:100%!important;margin:0!important}

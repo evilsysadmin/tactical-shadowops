@@ -161,6 +161,16 @@ try{
  await page.locator('#classic-op').click();
  assert.equal(await page.locator('#game').getAttribute('data-operation'),'0');
  assert.equal(new URL(page.url()).searchParams.has('op'),false);
+ await page.locator('#op-code').fill('BE-0000');
+ await page.locator('#op-form button').click();
+ assert.equal(await page.locator('#op-code').getAttribute('aria-invalid'),'true');
+ assert.equal(await page.locator('#game').getAttribute('data-operation'),'0');
+ await page.locator('#op-code').fill('BE-4821');
+ await page.locator('#op-code').press('Enter');
+ await page.waitForFunction(()=>document.querySelector('#game')?.dataset.operation==='4821');
+ assert.equal(new URL(page.url()).searchParams.get('op'),'4821');
+ assert.equal(await page.locator('#op-code').getAttribute('aria-invalid'),null);
+ assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'code form fits mobile');
  assert.deepEqual(errors,[]);
  if(assetState!=='premium'){console.warn('::warning::Live R2 artwork unavailable; see HTTP/CORS diagnostics. Deterministic premium and outage tests remain mandatory.');if(process.env.REQUIRE_LIVE_SPRITES==='1')assert.equal(assetState,'premium');}
  console.log('Browser smoke passed: render, canvas selection, camera, pause, restart, mobile layout');

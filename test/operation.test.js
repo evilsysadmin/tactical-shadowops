@@ -78,3 +78,10 @@ test('seeded operations use identical mission layouts in both combat modes',()=>
   assert.deepEqual([...real.doors].map(([k,d])=>[k,d.open]),[...turn.doors].map(([k,d])=>[k,d.open]));
  }
 });
+
+
+test('operation code entry accepts exact codes without numeric coercion',async()=>{
+ const {parseOperationCode}=await import('../src/operation.js');
+ for(const [input,code] of [['0',0],['1000',1000],['BE-4821',4821],[' be-9999 ',9999]])assert.equal(parseOperationCode(input),code);
+ for(const input of ['',null,4821,'1e3','0x1000','1000.0','BE-0000','0999','10000','BE-1000x'])assert.equal(parseOperationCode(input),null);
+});

@@ -20,6 +20,14 @@ export function mulberry32(seed){
  return ()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296;};
 }
 export const isOperationCode=n=>Number.isSafeInteger(n)&&(n===CLASSIC||(n>=1000&&n<=9999));
+// Accept the visible operation identifier as well as the numeric URL form.
+export function parseOperationCode(value){
+ if(typeof value!=='string')return null;
+ const text=value.trim();
+ if(text==='0')return CLASSIC;
+ const match=/^(?:BE-)?([1-9][0-9]{3})$/i.exec(text);
+ return match?Number(match[1]):null;
+}
 export const operationLabel=code=>code===CLASSIC?'Clásica':'BE-'+code;
 export function randomOperationCode(random=Math.random){return 1000+Math.floor(random()*9000);}
 

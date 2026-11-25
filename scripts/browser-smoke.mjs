@@ -97,8 +97,9 @@ try{
  assert.equal(await page.locator('#unit-ap-1').textContent(),'6/6 AP');
  await page.screenshot({path:'artifacts/fixture-turns.png'});await page.locator('#pause').click();await page.waitForFunction(()=>document.querySelector('#mission-phase').textContent.includes('TURNO 2 · ESCUADRA'));
  assert.equal(await page.locator('#unit-ap-0').textContent(),'6/6 AP');
- await page.locator('#restart').click();await page.locator('#mode-select').selectOption('realtime');await page.waitForFunction(()=>document.querySelector('#mission-phase').textContent==='PAUSA TÁCTICA');
- for(const width of [360,390,430]){await page.setViewportSize({width,height:844});await page.waitForTimeout(250);assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'mobile horizontal overflow '+width);assert.equal(await page.locator('#controls-help').getAttribute('open'),null);assert.ok(await page.evaluate(()=>[...document.querySelectorAll('#bar button')].filter(b=>!b.closest('[hidden]')).every(b=>{const r=b.getBoundingClientRect();return r.width>0&&r.left>=0&&r.right<=innerWidth})));assert.equal(await page.locator('#reach-panel').isHidden(),true);}
+ await page.locator('#restart').click();await page.locator('#mode-select').selectOption('realtime');await page.waitForFunction(()=>document.body.dataset.mode==='realtime'&&document.querySelector('#mission-phase').textContent==='PAUSA TÁCTICA'&&document.querySelector('#reach-panel').hidden&&document.querySelector('#game').dataset.reachState==='off');
+ await page.locator('#reach-panel').waitFor({state:'hidden'});
+ for(const width of [360,390,430]){await page.setViewportSize({width,height:844});await page.waitForTimeout(250);assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'mobile horizontal overflow '+width);assert.equal(await page.locator('#controls-help').getAttribute('open'),null);assert.ok(await page.evaluate(()=>[...document.querySelectorAll('#bar button')].filter(b=>!b.closest('[hidden]')).every(b=>{const r=b.getBoundingClientRect();return r.width>0&&r.left>=0&&r.right<=innerWidth})));assert.ok(await page.evaluate(()=>{const p=document.querySelector('#reach-panel');return p.hidden&&getComputedStyle(p).display==='none'}),'reach panel must be hidden in realtime');}
  await page.setViewportSize({width:390,height:844});
  await page.waitForTimeout(250);
  await page.screenshot({path:'artifacts/fixture-mobile.png',fullPage:true});
@@ -126,7 +127,7 @@ try{
   await tap();
   await page.waitForFunction(()=>document.querySelector('#move-preview').textContent.includes('Toca de nuevo'),{},{timeout:8000});
   assert.equal(await page.locator('#unit-ap-0').textContent(),'6/6 AP');
-  assert.equal(await page.locator('#reach-panel').isVisible(),true);assert.ok(await page.evaluate(()=>[...document.querySelectorAll('#bar button')].filter(b=>!b.closest('[hidden]')).every(b=>{const r=b.getBoundingClientRect();return r.width>0&&r.left>=0&&r.right<=innerWidth})));
+  assert.ok(await page.evaluate(()=>{const p=document.querySelector('#reach-panel');return !p.hidden&&getComputedStyle(p).display!=='none'}),'reach panel visible in turns');assert.ok(await page.evaluate(()=>[...document.querySelectorAll('#bar button')].filter(b=>!b.closest('[hidden]')).every(b=>{const r=b.getBoundingClientRect();return r.width>0&&r.left>=0&&r.right<=innerWidth})));
   await tap();
   await page.waitForFunction(()=>document.querySelector('#mission-phase').textContent.includes('ESCUADRA')&&document.querySelector('#unit-ap-0').textContent!=='6/6 AP',{},{timeout:10000});
   await page.screenshot({path:'artifacts/touch-ap-confirmed.png',fullPage:true});

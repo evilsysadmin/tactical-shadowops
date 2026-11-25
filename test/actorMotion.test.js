@@ -1,0 +1,6 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {makeActorMotion} from '../src/actorMotion.js';
+test('movement pose survives gaps between simulation ticks and settles on stop',()=>{const m=makeActorMotion(),a={hp:100,stride:0};assert.equal(m.sample(a,0).moving,false);a.stride=.1;assert.equal(m.sample(a,.04).moving,true);assert.equal(m.sample(a,.10).moving,true);assert.equal(m.sample(a,.19).moving,false);a.stride=.2;assert.equal(m.sample(a,.20).moving,true);assert.equal(m.sample(a,.21,{active:false}).moving,false);assert.equal(m.sample(a,.22).moving,false);});
+test('aim follows real shots, persists briefly, and never animates a fallen actor',()=>{const m=makeActorMotion(),a={hp:100,stride:0};assert.equal(m.sample(a,0,{shooting:true}).aiming,true);assert.equal(m.sample(a,.15).aiming,true);assert.equal(m.sample(a,.23).aiming,false);m.sample(a,.24,{shooting:true});a.hp=0;assert.deepEqual(m.sample(a,.25,{shooting:true}),{moving:false,aiming:false,scale:1});});
+test('stance easing is bounded, independent per actor and respects reduced motion',()=>{const m=makeActorMotion(),a={hp:100,stride:0},b={hp:100,stride:0};m.sample(a,0);a.crouch=true;assert.ok(m.sample(a,.1).scale<1);assert.equal(m.sample(b,.1).scale,1);assert.equal(m.sample(a,.11,{reduced:true}).scale,1);assert.equal(m.sample(a,.3).scale,1);});

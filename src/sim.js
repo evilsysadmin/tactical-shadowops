@@ -2,6 +2,7 @@ import {geometryFromMap} from './geometry.js';
 import {makeNavigator} from './navigation.js';
 import {FURNITURE} from './furniture.js';
 import {reachSamples} from './reach.js';
+import {attackProtection,protectedDamage} from './cover.js';
 import {AP_MAX,AP_COST,ENEMY_SECONDS,movementCost,PLAYER_ATTACK} from './turns.js';
 export const MAP = [
   "####################",
@@ -217,10 +218,10 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   if(!turnMode||!ready())return null;
   const a=selectedAgent(),g=state.guards[index];
   if(!g||g.hp<=0||a.hp<=0)return null;
-  const distance=dist(a,g),inRange=distance<=PLAYER_ATTACK.range,visible=sight(a,g),available=a.ap,ap=AP_COST.shot;
+  const distance=dist(a,g),inRange=distance<=PLAYER_ATTACK.range,protection=attackProtection(geometry,a,g),visible=protection.kind!=='full',available=a.ap,ap=AP_COST.shot;
   const reason=!inRange?'range':!visible?'blocked':available<ap?'budget':null;
-  const damage=Math.min(g.hp,PLAYER_ATTACK.damage),remainingHp=g.hp-damage;
-  return {index,distance,inRange,visible,available,ap,ok:reason===null,reason,damage,remainingHp,hp:g.hp,neutralizes:remainingHp===0};
+  const damage=Math.min(g.hp,protectedDamage(PLAYER_ATTACK.damage,protection)),remainingHp=g.hp-damage;
+  return {index,distance,inRange,visible,available,ap,ok:reason===null,reason,damage,remainingHp,hp:g.hp,neutralizes:remainingHp===0,cover:protection.kind};
  }
  function attack(index){
   const guard=state.guards[index];
@@ -238,8 +239,11 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
  function fire(source,target,hostile){
   source.angle=Math.atan2(target.y-source.y,target.x-source.x);
   source.cooldown=hostile?1.05:.65;
-  target.hp=Math.max(0,(target.hp??100)-(hostile?20:PLAYER_ATTACK.damage));
-  state.shots.push({from:{x:source.x,y:source.y},to:{x:target.x,y:target.y},hostile,time:state.time});
+  const baseDamage=hostile?20:PLAYER_ATTACK.damage;
+  const protection=turnMode?attackProtection(geometry,source,target):{kind:'none',multiplier:1};
+  const damage=protectedDamage(baseDamage,protection);
+  target.hp=Math.max(0,(target.hp??100)-damage);
+  state.shots.push({from:{x:source.x,y:source.y},to:{x:target.x,y:target.y},hostile,time:state.time,...(turnMode?{cover:protection.kind,damage}:{})});
   state.shotCount++;if(!hostile)state.playerShots++;
   if(!hostile){state.compromised=true;target.engaged=true;target.mode=target.hp===0?"down":"combat";target.lastSeen={x:source.x,y:source.y};target.route=[];if(target.hp===0){state.neutralized++;notify("Vigilante fuera de combate.");}}
   else if(target.hp===0){target.route=[];target.waypoints=[];target.target=null;clearHold(target);state.phase="failed";notify(target.name+" fuera de combate. Extracción fallida.");}

@@ -35,5 +35,6 @@ export const WAREHOUSE_ROOMS=Object.freeze([
 export function makeWarehouse({mode='realtime'}={}){
  const sim=makeSim(WAREHOUSE_MAP,{mode,furniture:WAREHOUSE_FURNITURE,objectiveTile:{x:17,y:10},patrols:WAREHOUSE_PATROLS.map(loop=>loop.map(p=>[...p])),exitTile:{x:1,y:1}});
  sim.scenario=WAREHOUSE_ID;
+ sim.operation={code:0,label:'Almacén industrial',room:'Archivo',openDoors:0,extraction:'standard',exitRoom:'Acceso',security:'standard',guardCount:sim.state.guards.length};
  return sim;
 }

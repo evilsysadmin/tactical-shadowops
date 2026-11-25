@@ -1,6 +1,6 @@
 # ShadowOps: RPG — Black Envelope
 
-Prototipo 0.21 de espionaje táctico cenital, independiente del resto de ShadowOps. Prioridad: diversión, control, feedback y rejugabilidad antes de infraestructura.
+Prototipo 0.22 de espionaje táctico cenital, independiente del resto de ShadowOps. Prioridad: diversión, control, feedback y rejugabilidad antes de infraestructura.
 
 ## Jugar localmente
 
@@ -50,3 +50,5 @@ La división horizontal entre acceso y logística usa también obstáculos de 0.
 Cuatro muebles independientes (escritorio, caja, archivador y servidor) usan dimensiones físicas rectangulares propias en `furniture.js`, compartidas entre render, colisión y visión. El atlas conserva proporciones dentro de esas huellas conservadoras; el fallback dibuja la misma superficie. Los márgenes libres se pueden usar siempre que exista holgura suficiente; los muebles empotrados conservan su huella de pared. Para recuperar toda la geometría inicial en pruebas, usa `makeSim(MAP,{thinWalls:[],furniture:[]})`.
 
 La consola táctica se sitúa debajo del mapa: tarjetas de agentes con salud y estado real, órdenes con atajos, ejecución/pausa y cámara. Las puertas solo se habilitan cuando una selección puede alcanzarlas, compartiendo el predicado de interacción de la simulación; reinicio y diagnóstico del arte quedan secundarios. No cambia el modo de juego actual. El modo opcional por turnos/AP será una iteración independiente, con puntos por agente y control de fin de turno.
+
+Modo opcional experimental por turnos desde el selector Modalidad (reinicia la misión). Cada agente recibe 6 AP por ronda. Movimiento: 1 AP cada 1.5 unidades (1 en sigilo), redondeado hacia arriba, más 1 AP por puerta cerrada en la ruta; postura y puerta manual 1 AP, disparo individual 2 AP. Los agentes actúan por separado; no se pueden encadenar, sincronizar ni cancelar acciones pagadas. Durante la acción animada los guardias no avanzan; al terminar turno actúan 1.2 s, con un disparo máximo por guardia, y se resuelve detección. Se restauran AP al volver a la fase de jugador. El tiempo real sigue siendo predeterminado. Récords separados por modalidad. No hay todavía vista previa de coste ni overwatch.

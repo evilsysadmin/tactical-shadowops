@@ -100,9 +100,9 @@ try{
  await page.locator('#restart').click();
  await canvas.scrollIntoViewIfNeeded();
  async function hoverWorld(x,y){const box=await canvas.boundingBox();await page.mouse.move(box.x+box.width*x/20,box.y+box.height*y/13);}
- await hoverWorld(5.5,4.5);await page.waitForFunction(()=>document.querySelector('#move-preview').textContent.includes('Visión bloqueada'));assert.equal(await page.locator('#unit-ap-0').textContent(),'6/6 AP');
+ await hoverWorld(5.5,4.5);await page.waitForFunction(()=>document.querySelector('#move-preview').textContent.includes('Visión bloqueada'));assert.ok((await page.locator('#move-preview').textContent()).includes('Cobertura total'));assert.equal(await page.locator('#unit-ap-0').textContent(),'6/6 AP');
  await clickWorld(2.5,4.5);await page.waitForFunction(()=>document.querySelector('#mission-phase').textContent.includes('ESCUADRA')&&document.querySelector('#unit-ap-0').textContent==='4/6 AP');
- await hoverWorld(5.5,4.5);await page.waitForFunction(()=>document.querySelector('#move-preview').textContent.includes('Salud 100 → 50'));assert.equal(await page.locator('#unit-ap-0').textContent(),'4/6 AP');await page.screenshot({path:'artifacts/fixture-attack-preview.png'});
+ await hoverWorld(5.5,4.5);await page.waitForFunction(()=>document.querySelector('#move-preview').textContent.includes('Salud 100 → 50'));assert.ok((await page.locator('#move-preview').textContent()).includes('Sin cobertura'));assert.equal(await page.locator('#unit-ap-0').textContent(),'4/6 AP');await page.screenshot({path:'artifacts/fixture-attack-preview.png'});
  await clickWorld(5.5,4.5);await page.waitForFunction(()=>document.querySelector('#mission-phase').textContent.includes('ESCUADRA')&&document.querySelector('#unit-ap-0').textContent==='2/6 AP');
  await hoverWorld(5.5,4.5);await page.waitForFunction(()=>document.querySelector('#move-preview').textContent.includes('Neutralización'));
  await page.locator('#restart').click();await page.locator('#mode-select').selectOption('realtime');await page.waitForFunction(()=>document.body.dataset.mode==='realtime'&&document.querySelector('#mission-phase').textContent==='PAUSA TÁCTICA'&&document.querySelector('#reach-panel').hidden&&document.querySelector('#game').dataset.reachState==='off');

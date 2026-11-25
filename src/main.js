@@ -51,7 +51,8 @@ function updateAttackPreview(index){
  attackPreview=p;
  const node=el('move-preview');node.hidden=false;node.dataset.affordable=String(p.ok);
  const reason={range:'Fuera de alcance',blocked:'Visión bloqueada',budget:'AP insuficientes'}[p.reason];
- node.textContent='Ataque · '+p.ap+' AP · '+p.distance.toFixed(1)+' u · '+(p.ok?'Impacto '+p.damage+' · Salud '+p.hp+' → '+p.remainingHp+(p.neutralizes?' · Neutralización':'')+' · '+(p.available-p.ap)+' AP restantes':reason);
+ const cover={none:'Sin cobertura',partial:'Cobertura parcial · −50% daño',full:'Cobertura total'}[p.cover];
+ node.textContent='Ataque · '+p.ap+' AP · '+p.distance.toFixed(1)+' u · '+cover+' · '+(p.ok?'Impacto '+p.damage+' · Salud '+p.hp+' → '+p.remainingHp+(p.neutralizes?' · Neutralización':'')+' · '+(p.available-p.ap)+' AP restantes':reason);
  return p;
 }
 function updatePreview(x,y,force=false){
@@ -68,7 +69,7 @@ function updatePreview(x,y,force=false){
 }
 function drawMovePreview(){
  if(!previewAvailable()||(!movePreview&&!attackPreview)){if(previewLabel)previewLabel.setVisible(false);return;}
- if(attackPreview){const p=attackPreview,a=sim.selection()[0],g=sim.state.guards[p.index],color=p.ok?0xf1bf7c:0xff947e;overlay.lineStyle(2,color,.86);if(p.ok)overlay.lineBetween(a.x*S,a.y*S,g.x*S,g.y*S);overlay.strokeCircle(g.x*S,g.y*S,14);previewLabel.setText(p.ok?p.ap+' AP · '+p.damage:'NO DISP.').setColor(p.ok?'#f5d4a4':'#ffad98').setPosition(Math.max(44,Math.min(W-44,g.x*S)),Math.max(12,g.y*S-19)).setVisible(true);return;}
+ if(attackPreview){const p=attackPreview,a=sim.selection()[0],g=sim.state.guards[p.index],color=p.ok?(p.cover==='partial'?0x9ab9df:0xf1bf7c):0xff947e;overlay.lineStyle(2,color,.86);if(p.ok)overlay.lineBetween(a.x*S,a.y*S,g.x*S,g.y*S);overlay.strokeCircle(g.x*S,g.y*S,14);previewLabel.setText(p.ok?p.ap+' AP · '+p.damage+(p.cover==='partial'?' C':''):'NO DISP.').setColor(p.ok?'#f5d4a4':'#ffad98').setPosition(Math.max(44,Math.min(W-44,g.x*S)),Math.max(12,g.y*S-19)).setVisible(true);return;}
  const p=movePreview;if(!p.route.length){previewLabel.setVisible(false);return;}
  const color=p.ok?0x89e5c5:0xff947e;
  overlay.lineStyle(2,color,.88);let previous=sim.selection()[0];

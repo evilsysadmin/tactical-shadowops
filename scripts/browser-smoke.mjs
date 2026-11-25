@@ -57,6 +57,33 @@ try{
  await page.waitForFunction(()=>document.querySelector('#game')?.dataset.spriteState==='premium',{}, {timeout:15000});
  await page.waitForFunction(()=>document.querySelector('#game')?.dataset.spriteActors==='6',{}, {timeout:10000});
  await page.waitForTimeout(350);
+ // Wide mode is the default; use nearly all horizontal space on real desktop widths.
+ assert.equal(await page.locator('#fit-layout').isChecked(),false);
+ for(const [width,height] of [[1366,768],[1920,1080],[2560,1440]]){
+  await page.setViewportSize({width,height});
+  await page.evaluate(()=>window.scrollTo(0,0));
+  await page.waitForFunction(()=>{const field=document.querySelector('#game').getBoundingClientRect(),c=document.querySelector('#game canvas').getBoundingClientRect();return field.width>=innerWidth-40&&Math.abs(c.width/c.height-20/13)<.02&&Math.abs(c.width-field.width)<4;});
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'wide desktop no horizontal overflow '+width);
+  await page.evaluate(()=>window.scrollTo(0,Math.min(250,document.documentElement.scrollHeight-innerHeight)));
+  assert.ok(await page.evaluate(()=>{const b=document.querySelector('#end-turn-top').getBoundingClientRect();return b.top>=0&&b.bottom<=innerHeight;}),'end turn remains visible on scroll '+width);
+  await page.evaluate(()=>window.scrollTo(0,0));
+  if(width===1920)await page.screenshot({path:'artifacts/wide-desktop-1920.png'});
+ }
+ await page.setViewportSize({width:1280,height:1000});
+ await page.evaluate(()=>window.scrollTo(0,0));
+ // Retain the existing full-board and pointer interaction regression suite in fit mode.
+ await page.setViewportSize({width:1280,height:900});
+ await page.locator('#fit-layout').check();
+ const layoutReady=()=>{const field=document.querySelector('#game').getBoundingClientRect(),c=document.querySelector('#game canvas').getBoundingClientRect();const expected=Math.min(1320,innerWidth-32,innerHeight*20/13-385);return document.body.dataset.layout==='fit'&&Math.abs(field.width-expected)<5&&Math.abs(c.width-field.width)<4&&Math.abs(c.height-field.height)<4&&Math.abs(c.left-field.left)<3&&Math.abs(c.top-field.top)<3&&Math.abs(c.width/c.height-20/13)<.02;};
+ try{await page.waitForFunction(layoutReady);}
+ catch(error){console.log('Fit layout diagnostics',await page.evaluate(()=>({layout:document.body.dataset.layout,checked:document.querySelector('#fit-layout').checked,viewport:[innerWidth,innerHeight],shell:document.querySelector('.ops-shell').getBoundingClientRect().toJSON(),field:document.querySelector('#game').getBoundingClientRect().toJSON(),canvas:document.querySelector('#game canvas').getBoundingClientRect().toJSON(),maxWidth:getComputedStyle(document.querySelector('.ops-shell')).maxWidth})),errors);throw error;}
+ // Verify toggling back restores the usable width rather than retaining the fit size.
+ await page.locator('#fit-layout').uncheck();
+ await page.waitForFunction(()=>{const field=document.querySelector('#game').getBoundingClientRect(),canvas=document.querySelector('#game canvas').getBoundingClientRect();return document.body.dataset.layout==='wide'&&field.width>=innerWidth-40&&Math.abs(canvas.width-field.width)<4&&Math.abs(canvas.height-field.height)<4;});
+ await page.locator('#fit-layout').check();
+ await page.setViewportSize({width:1280,height:1000});
+ await page.waitForFunction(layoutReady);
+ await page.evaluate(()=>window.scrollTo(0,0));
  async function clickWorld(x,y){const b=await canvas.boundingBox();await page.mouse.click(b.x+b.width*x/20,b.y+b.height*y/13);}
  async function chooseMode(mode){await page.locator('#mode-'+mode).click();assert.equal(await page.locator('#mode-'+mode).getAttribute('aria-pressed'),'true');}
  assert.equal(await page.locator('#mode-turns').getAttribute('aria-pressed'),'true');

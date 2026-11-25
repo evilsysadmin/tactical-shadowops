@@ -50,9 +50,18 @@ function refreshReach(){
 }
 el('reach-toggle').onclick=()=>{showReach=!showReach;el('reach-toggle').setAttribute('aria-pressed',String(showReach));refreshReach();};
 let movePreview=null,destinationCover=null,attackPreview=null,previewStamp='',previewAt=-Infinity,touchCandidate=null,previewLabel;
-function clearPreview(){movePreview=null;destinationCover=null;attackPreview=null;previewStamp='';previewAt=-Infinity;touchCandidate=null;if(previewLabel)previewLabel.setVisible(false);const node=el('move-preview');node.hidden=true;node.textContent='';}
+function setFieldCursor(value='default'){const field=el('game');if(field.dataset.cursor!==value)field.dataset.cursor=value;}
+function clearPreview(){setFieldCursor();movePreview=null;destinationCover=null;attackPreview=null;previewStamp='';previewAt=-Infinity;touchCandidate=null;if(previewLabel)previewLabel.setVisible(false);const node=el('move-preview');node.hidden=true;node.textContent='';}
 function previewAvailable(){return sim.state.mode==='turns'&&sim.state.phase==='active'&&sim.state.turn.stage==='player'&&!panMode;}
 function enemyAt(x,y){return sim.state.guards.findIndex(g=>g.hp>0&&Math.hypot(g.x-x,g.y-y)<.4);}
+function hoverField(x,y,alt=false){
+ if(panMode||sim.state.phase!=='active'){clearPreview();return;}
+ if(alt&&sim.doorAt(Math.floor(x),Math.floor(y))){clearPreview();setFieldCursor(sim.canReachDoor(Math.floor(x),Math.floor(y))?'interact':'blocked');return;}
+ if(sim.state.agents.some(a=>Math.hypot(a.x-x,a.y-y)<.4)){clearPreview();setFieldCursor('select');return;}
+ if(!previewAvailable()){setFieldCursor();return;}
+ const enemy=enemyAt(x,y),plan=updatePreview(x,y);
+ setFieldCursor(!plan?.ok?'blocked':enemy>=0?'attack':'move');
+}
 function updateAttackPreview(index){
  clearPreview();
  if(!previewAvailable())return null;
@@ -139,10 +148,10 @@ function sync(){
  el('pause').title=turns?'Finalizar turno (Espacio)':s.paused?'Ejecutar (Espacio)':'Pausa (Espacio)';
  el('pause-label').textContent=turns?(turnReady?'Fin de turno':'Resolviendo…'):s.paused?'Ejecutar':'Pausa';el('pause-icon').textContent=turns?'»':s.paused?'▶':'Ⅱ';el('pause').dataset.running=String(!s.paused);el('pause').disabled=!active||!turnReady;
  for(const id of ['both','append','hold','go','stop'])el(id).hidden=turns;
- const watch=el('overwatch'),a=agents[0];watch.hidden=!turns;watch.setAttribute('aria-pressed',String(!!a.overwatch));watch.disabled=!turns||!active||!turnReady||a.hp<=0||(!a.overwatch&&a.ap<AP_COST.overwatch);watch.title=a.overwatch?'Cancelar reserva y recuperar 2 AP':'Reservar 2 AP para un disparo de reacción (O)';
+ const watch=el('overwatch'),a=agents[0];watch.hidden=!turns;watch.setAttribute('aria-pressed',String(!!a.overwatch));watch.disabled=!turns||!active||!turnReady||a.hp<=0||(!a.overwatch&&a.ap<AP_COST.overwatch);watch.title=a.overwatch?'Cancelar reserva y recuperar 2 AP':'Reservar 2 AP para un disparo de reacción (O)';watch.dataset.tip=a.overwatch?'Cancelar reserva · O':'Overwatch · O · 2 AP';
  for(let n=0;n<units.length;n++){const [hp,state,danger,ap]=units[n];el('unit-ap-'+n).hidden=!turns;el('unit-ap-'+n).textContent=turns?ap+'/'+AP_MAX+' AP':'';const pips=el('unit-pips-'+n);pips.hidden=!turns;for(let i=0;i<pips.children.length;i++)pips.children[i].classList.toggle('spent',i>=ap);el('a'+n).setAttribute('aria-pressed',String(s.selected===n||s.selected===-1));el('a'+n).dataset.danger=String(danger||hp<50);el('unit-state-'+n).textContent=state;el('unit-hp-'+n).value=hp;el('unit-health-'+n).textContent=hp+'%';}
  el('both').setAttribute('aria-pressed',String(s.selected===-1));el('quiet').setAttribute('aria-pressed',mixed?'mixed':String(quiet));el('append').setAttribute('aria-pressed',String(appendMode));el('status').textContent=status;
- el('door').disabled=!active||!nearby.length;el('door-label').textContent=label;el('door').title=nearby.length?'Interaccionar con puerta cercana (E)':'Ninguna puerta al alcance';
+ el('door').disabled=!active||!nearby.length;el('door-label').textContent=label;el('door').title=nearby.length?'Interaccionar con puerta cercana (E)':'Ninguna puerta al alcance';el('door').dataset.tip=nearby.length?label+' puerta · E':'Puerta fuera de alcance';
  el('hold').setAttribute('aria-pressed',holds===agents.length?'true':holds?'mixed':'false');el('hold').disabled=!active;el('go').disabled=!active||!marked.length||ready!==marked.length;
  for(const id of ['quiet','append','stop'])el(id).disabled=!active||!turnReady;el('quiet').disabled=!active||!turnReady||(turns&&agents[0].ap<1);
  el('sync-status').textContent=turns?'Selecciona un operativo':marked.length?'Espera: '+ready+'/'+marked.length+' listos':'Sin puntos de espera';
@@ -240,7 +249,7 @@ window.addEventListener('keydown',e=>{
  e.preventDefault();if(!e.repeat)action();
 },{capture:true});
 new Phaser.Game({input:{keyboard:false},type:Phaser.AUTO,parent:'game',width:W,height:H,backgroundColor:'#182127',scale:{mode:Phaser.Scale.FIT,autoCenter:Phaser.Scale.CENTER_BOTH},scene:{create(){premiumScene=this;camera=this.cameras.main;applyView(cameraModel.fit());this.input.mouse?.disableContextMenu();const environment=this.add.graphics().setDepth(-1);drawEnvironment(environment,sim,S);beacon=this.add.graphics().setDepth(-.5);drawBeacon(beacon,sim,S,0,true);interior=this.add.graphics().setDepth(-.75);refreshInterior();for(const label of roomLabels)this.add.text(label.x*S,label.y*S,label.text,{fontFamily:'monospace',fontSize:'11px',color:'#a2b1b4'}).setOrigin(.5).setAlpha(.48).setDepth(-.6);el('game').dataset.environment='static-v7';el('game').dataset.fittedFurniture=String(sim.geometry.obstacles.filter(o=>o.kind==='furniture'&&o.frame).length);el('game').dataset.thinWalls=String(sim.geometry.obstacles.filter(o=>o.kind==='partition').length);reachLayer=this.add.graphics().setDepth(-.25);gfx=this.add.graphics();overlay=this.add.graphics().setDepth(4);previewLabel=this.add.text(0,0,'',{fontFamily:'monospace',fontSize:'12px',backgroundColor:'#142027',padding:{x:4,y:2}}).setOrigin(.5,1).setDepth(5).setVisible(false);el('game').addEventListener('pointerleave',e=>{if(e.pointerType!=='touch'&&!touchCandidate)clearPreview();});loadPremium(this,spriteBase,(sheets,done)=>{const hadProps=loadedSheets.has('props');loadedSheets=new Set(sheets);updatePortraits(this,sheets);if(!hadProps&&loadedSheets.has('props'))refreshInterior();el('game').dataset.spriteSheets=String(sheets.size);el('game').dataset.spriteState=done?(sheets.size===4?'premium':sheets.size?'partial':'fallback'):'loading';el('asset-status').textContent=done?(sheets.size===4?'Arte premium':sheets.size?'Arte parcial':'Arte básico'):'Cargando arte…';});labels=['VEGA','ECHO'].map(name=>this.add.text(0,0,name,{fontFamily:'monospace',fontSize:'10px',color:'#e4f1ed',backgroundColor:'#142027',padding:{x:3,y:1}}) .setOrigin(.5,0).setDepth(3));this.input.on('wheel',(p,_objects,_dx,dy)=>{if(dy)zoomBy(dy<0?.25:-.25,p.x,p.y);});
-this.input.on('pointermove',p=>{if(!drag||drag.id!==p.id||!p.isDown){if(!p.wasTouch&&!p.isDown&&previewAvailable()){const world=cameraModel.world(view,p.x,p.y);updatePreview(world.x/S,world.y/S);}return;}applyView(cameraModel.pan(view,drag.x-p.x,drag.y-p.y));drag={id:p.id,x:p.x,y:p.y};});
+this.input.on('pointermove',p=>{if(!drag||drag.id!==p.id||!p.isDown){if(!p.wasTouch&&!p.isDown){const world=cameraModel.world(view,p.x,p.y);hoverField(world.x/S,world.y/S,!!p.event?.altKey);}return;}applyView(cameraModel.pan(view,drag.x-p.x,drag.y-p.y));drag={id:p.id,x:p.x,y:p.y};});
 const endDrag=p=>{if(drag?.id===p.id)drag=null;};this.input.on('pointerup',endDrag);this.input.on('pointerupoutside',endDrag);
 this.input.on('pointerdown',p=>{focusGame();if(panMode||p.button===1||p.button===2){drag={id:p.id,x:p.x,y:p.y};return;}if(sim.state.phase!=='active'||(!p.wasTouch&&p.button>0))return;const world=cameraModel.world(view,p.x,p.y);let x=world.x/S,y=world.y/S;if(p.event?.altKey&&sim.doorAt(Math.floor(x),Math.floor(y))){clearPreview();tone(sim.interactDoor(Math.floor(x),Math.floor(y))?340:125);sync();return;}const hit=sim.state.agents.findIndex(a=>Math.hypot(a.x-x,a.y-y)<.4);if(hit>=0)select(hit);else{const enemy=enemyAt(x,y);if(enemy>=0){
  if(sim.state.mode==='turns'){

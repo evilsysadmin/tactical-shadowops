@@ -33,3 +33,21 @@ export function drawCombatFx(g,shots,S,now,reduced=false){
   if(!reduced)for(let i=0;i<5;i++){const theta=(i-2)*.48+Math.atan2(-dy,-dx),r=4+(1-impact)*(surface?15:10),x=bx+Math.cos(theta)*r,y=by+Math.sin(theta)*r;g.lineStyle(1,surface?0xd8c7ab:0xffcb94,.75*impact);g.lineBetween(x,y,x+Math.cos(theta)*3,y+Math.sin(theta)*3);}
  }
 }
+
+// Sample actual committed shot events against stable actor indexes; presentation only.
+export function actorCombatFrame(shots,index,hostile,now,reduced=false){
+ let recoil=0,hit=0,fall=null,dx=0,dy=0,shooting=false;
+ for(const shot of shots){
+  const age=Math.max(0,now-shot.born),vx=shot.to.x-shot.from.x,vy=shot.to.y-shot.from.y,len=Math.hypot(vx,vy)||1;
+  if(shot.hostile===hostile&&shot.sourceIndex===index&&age<.18){
+   shooting=true;const k=Math.max(0,1-age/.16);recoil=Math.max(recoil,k);
+   if(!reduced){dx-=vx/len*k*3;dy-=vy/len*k*3;}
+  }
+  if(shot.hostile!==hostile&&shot.targetIndex===index&&shot.actualDamage>0){
+   const t=Math.max(0,age-.085),k=age<.085?0:Math.max(0,1-t/.22);hit=Math.max(hit,k);
+   if(!reduced){dx+=vx/len*k*3;dy+=vy/len*k*3;}
+   if(shot.downed)fall=reduced?1:Math.min(1,t/.28);
+  }
+ }
+ return {shooting,recoil,hit,fall,dx,dy};
+}

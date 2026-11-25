@@ -89,6 +89,7 @@ try{
  await page.locator('#mode-select').selectOption('turns');
  await page.waitForFunction(()=>document.querySelector('#mission-phase').textContent.includes('TURNO 1'));
  assert.equal(await page.locator('#unit-ap-0').textContent(),'6/6 AP');assert.equal(await page.locator('#both').isHidden(),true);
+ const previewBox=await canvas.boundingBox();await page.mouse.move(previewBox.x+previewBox.width*4/20,previewBox.y+previewBox.height*1.5/13);await page.waitForFunction(()=>document.querySelector('#move-preview').textContent.includes('AP restantes'));assert.equal(await page.locator('#unit-ap-0').textContent(),'6/6 AP');await page.screenshot({path:'artifacts/fixture-ap-preview.png'});
  await clickWorld(4,1.5);await page.waitForFunction(()=>document.querySelector('#mission-phase').textContent.includes('ESCUADRA')&&document.querySelector('#unit-ap-0').textContent!=='6/6 AP');
  assert.equal(await page.locator('#unit-ap-1').textContent(),'6/6 AP');
  await page.screenshot({path:'artifacts/fixture-turns.png'});await page.locator('#pause').click();await page.waitForFunction(()=>document.querySelector('#mission-phase').textContent.includes('TURNO 2 · ESCUADRA'));

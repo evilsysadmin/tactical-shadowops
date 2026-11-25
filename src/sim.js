@@ -148,8 +148,23 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   }
   return route;
  }
+ // Pure preview and commit share the same planner and cost calculation.
+ function previewMove(x,y){
+  if(!turnMode||!ready()||!Number.isFinite(x)||!Number.isFinite(y))return null;
+  const a=selectedAgent(),destination=resolveDestination(x,y);
+  const route=destination&&planMove(a,destination);
+  if(!route?.length)return {ok:false,reason:'blocked',available:a.ap,destination:null,route:[]};
+  const cost=movementCost(a,route,a.crouch,doorAt);
+  return {...cost,available:a.ap,ok:cost.ap>0&&cost.ap<=a.ap,reason:!cost.ap?'stationary':cost.ap>a.ap?'budget':null,destination,route};
+ }
  function order(x,y,append=false){
   if(!ready()||!Number.isFinite(x)||!Number.isFinite(y)||(turnMode&&append))return false;
+  if(turnMode){
+   const p=previewMove(x,y),a=selectedAgent();
+   if(!p?.ok){if(p?.reason==='budget')notify('AP insuficientes: necesitas '+p.ap+' AP.');else if(p?.reason==='blocked')notify('Ruta no disponible.');return false;}
+   if(!spend(a,p.ap))return false;
+   state.turn.stage='action';state.turn.remaining=0;a.target=null;clearHold(a);a.route=p.route;a.waypoints=[p.destination];return true;
+  }
   const agents=selection();
   const destination=resolveDestination(x,y);
   if(!destination){notify("Ruta no disponible.");return false;}
@@ -166,7 +181,6 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
    const best=routes[0];if(!best){notify("Ruta de equipo no disponible.");return false;}
    used.add(key(best.p.x,best.p.y));plans.push({a,...best});
   }
-  if(turnMode){const {a,route}=plans[0];const cost=movementCost(a,route,a.crouch,doorAt).ap;if(!cost)return false;if(!spend(a,cost))return false;state.turn.stage='action';state.turn.remaining=0;}
   for(const {a,p,route} of plans){
    a.target=null;
    if(append&&(a.route.length||a.waiting)){a.route.push(...(a.route.length?route.slice(1):route));a.waypoints.push(p);}
@@ -250,5 +264,5 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
    if(state.turn.stage==='enemy'&&state.turn.remaining<=1e-8){state.turn.stage='player';state.turn.round++;for(const a of state.agents)a.ap=AP_MAX;notify('Turno '+state.turn.round+': AP restaurados.');}
   }
  }
- return {state,geometry,order,tick,path,sight,sees,objective,exit,cell,w,h,selection,select,toggleCrouch,stop,doorAt,doors,opaque,canReachDoor,interactDoor,doorTime,attack,clearTravel,smoothRoute,hold,release,endTurn};
+ return {state,geometry,order,tick,path,sight,sees,objective,exit,cell,w,h,selection,select,toggleCrouch,stop,doorAt,doors,opaque,canReachDoor,interactDoor,doorTime,attack,clearTravel,smoothRoute,hold,release,endTurn,previewMove};
 }

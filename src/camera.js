@@ -7,3 +7,11 @@ export function makeCamera(width,height){
  function pan(v,dx,dy){return bound({...v,x:v.x+dx/v.zoom,y:v.y+dy/v.zoom});}
  return {fit,world,zoom,pan};
 }
+
+// Browser pointer coordinates -> logical game canvas, independent of CSS scale.
+export function canvasPoint(rect,x,y,width,height){
+ if(!rect||rect.width<=0||rect.height<=0||![x,y,width,height].every(Number.isFinite))return null;
+ const u=(x-rect.left)/rect.width,v=(y-rect.top)/rect.height;
+ if(u<0||u>1||v<0||v>1)return null;
+ return {x:u*width,y:v*height};
+}

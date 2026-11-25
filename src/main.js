@@ -5,7 +5,7 @@ import {CLASSIC,makeOperation,parseOperationCode,randomOperationCode} from './op
 import {AP_MAX,AP_COST} from './turns.js';
 import {operativeState,doorLabel} from './hud.js';
 import {missionReport,bestScore} from './report.js';
-import {makeCamera} from './camera.js';
+import {makeCamera,canvasPoint} from './camera.js';
 import {bakeEnvironment} from './environment.js';
 import {drawInterior,roomLabels} from './interior.js';
 import {drawDoor,drawBeacon,ambientPulse} from './sceneryFx.js';
@@ -226,9 +226,25 @@ window.addEventListener('keydown',e=>{
  e.preventDefault();if(!e.repeat)action();
 },{capture:true});
 new Phaser.Game({input:{keyboard:false},type:Phaser.AUTO,parent:'game',width:W,height:H,backgroundColor:'#182127',scale:{mode:Phaser.Scale.FIT,autoCenter:Phaser.Scale.CENTER_BOTH},scene:{create(){premiumScene=this;camera=this.cameras.main;applyView(cameraModel.fit());this.input.mouse?.disableContextMenu();const environment=bakeEnvironment(this,sim,S);el('game').dataset.environmentRender=environment.baked?'texture':'graphics';beacon=this.add.graphics().setDepth(-.5);drawBeacon(beacon,sim,S,0,true);interior=this.add.graphics().setDepth(-.75);refreshInterior();for(const label of roomLabels)this.add.text(label.x*S,label.y*S,label.text,{fontFamily:'monospace',fontSize:'11px',color:'#a2b1b4'}).setOrigin(.5).setAlpha(.48).setDepth(-.6);el('game').dataset.environment='static-v8';el('game').dataset.fittedFurniture=String(sim.geometry.obstacles.filter(o=>o.kind==='furniture'&&o.frame).length);el('game').dataset.thinWalls=String(sim.geometry.obstacles.filter(o=>o.kind==='partition').length);gfx=this.add.graphics();overlay=this.add.graphics().setDepth(4);previewLabel=this.add.text(0,0,'',{fontFamily:'monospace',fontSize:'12px',backgroundColor:'#142027',padding:{x:4,y:2}}).setOrigin(.5,1).setDepth(5).setVisible(false);el('game').addEventListener('pointerleave',e=>{if(e.pointerType!=='touch'&&!touchCandidate)clearPreview();});loadPremium(this,spriteBase,(sheets,done)=>{const hadProps=loadedSheets.has('props');loadedSheets=new Set(sheets);updatePortraits(this,sheets);if(!hadProps&&loadedSheets.has('props'))refreshInterior();el('game').dataset.spriteSheets=String(sheets.size);el('game').dataset.spriteState=done?(sheets.size===4?'premium':sheets.size?'partial':'fallback'):'loading';el('asset-status').textContent=done?(sheets.size===4?'Arte premium':sheets.size?'Arte parcial':'Arte básico'):'Cargando arte…';});labels=['VEGA','ECHO'].map(name=>this.add.text(0,0,name,{fontFamily:'monospace',fontSize:'10px',color:'#e4f1ed',backgroundColor:'#142027',padding:{x:3,y:1}}) .setOrigin(.5,0).setDepth(3));this.input.on('wheel',(p,_objects,_dx,dy)=>{if(dy)zoomBy(dy<0?.25:-.25,p.x,p.y);});
-this.input.on('pointermove',p=>{if(!drag||drag.id!==p.id||!p.isDown){if(!p.wasTouch&&!p.isDown){const world=cameraModel.world(view,p.x,p.y);hoverQueue.push({x:world.x/S,y:world.y/S,alt:!!p.event?.altKey});}return;}applyView(cameraModel.pan(view,drag.x-p.x,drag.y-p.y));drag={id:p.id,x:p.x,y:p.y};});
+// Use current CSS canvas bounds for hover; Phaser's cached scale can lag a resize.
+const fieldCanvas=this.game.canvas;
+fieldCanvas.addEventListener('pointermove',e=>{
+ if(e.pointerType==='touch'||e.buttons||drag)return;
+ const point=canvasPoint(fieldCanvas.getBoundingClientRect(),e.clientX,e.clientY,W,H);
+ if(!point){clearPreview();return;}
+ const world=cameraModel.world(view,point.x,point.y);
+ hoverQueue.push({x:world.x/S,y:world.y/S,alt:e.altKey});
+});
+fieldCanvas.addEventListener('pointerleave',e=>{if(e.pointerType!=='touch'&&!touchCandidate)clearPreview();});
+this.scale.on('resize',()=>{clearPreview();drag=null;});
+if(typeof ResizeObserver!=='undefined'){
+ const observer=new ResizeObserver(()=>{this.scale.refresh();});
+ observer.observe(el('game'));
+ this.events.once('shutdown',()=>observer.disconnect());
+}
+this.input.on('pointermove',p=>{if(!drag||drag.id!==p.id||!p.isDown)return;applyView(cameraModel.pan(view,drag.x-p.x,drag.y-p.y));drag={id:p.id,x:p.x,y:p.y};});
 const endDrag=p=>{if(drag?.id===p.id)drag=null;};this.input.on('pointerup',endDrag);this.input.on('pointerupoutside',endDrag);
-this.input.on('pointerdown',p=>{hoverQueue.clear();focusGame();if(panMode||p.button===1||p.button===2){drag={id:p.id,x:p.x,y:p.y};return;}if(sim.state.phase!=='active'||(!p.wasTouch&&p.button>0))return;const world=cameraModel.world(view,p.x,p.y);let x=world.x/S,y=world.y/S;if(p.event?.altKey&&sim.doorAt(Math.floor(x),Math.floor(y))){clearPreview();tone(sim.interactDoor(Math.floor(x),Math.floor(y))?340:125);sync();return;}const hit=sim.state.agents.findIndex(a=>Math.hypot(a.x-x,a.y-y)<.4);if(hit>=0)select(hit);else{const enemy=enemyAt(x,y);if(enemy>=0){
+this.input.on('pointerdown',p=>{hoverQueue.clear();focusGame();if(panMode||p.button===1||p.button===2){drag={id:p.id,x:p.x,y:p.y};return;}if(sim.state.phase!=='active'||(!p.wasTouch&&p.button>0))return;const point=!p.wasTouch&&Number.isFinite(p.event?.clientX)?canvasPoint(fieldCanvas.getBoundingClientRect(),p.event.clientX,p.event.clientY,W,H):{x:p.x,y:p.y};if(!point)return;const world=cameraModel.world(view,point.x,point.y);let x=world.x/S,y=world.y/S;if(p.event?.altKey&&sim.doorAt(Math.floor(x),Math.floor(y))){clearPreview();tone(sim.interactDoor(Math.floor(x),Math.floor(y))?340:125);sync();return;}const hit=sim.state.agents.findIndex(a=>Math.hypot(a.x-x,a.y-y)<.4);if(hit>=0)select(hit);else{const enemy=enemyAt(x,y);if(enemy>=0){
  if(sim.state.mode==='turns'){
   if(!previewAvailable())return;
   const touch=p.wasTouch||p.event?.pointerType==='touch'||p.event?.type==='touchstart';

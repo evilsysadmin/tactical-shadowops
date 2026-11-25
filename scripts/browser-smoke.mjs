@@ -133,8 +133,10 @@ try{
   await page.evaluate(()=>{window.scrollTo(0,0);});
   await page.waitForFunction(()=>{const game=document.querySelector('#game').getBoundingClientRect(),c=document.querySelector('#game canvas').getBoundingClientRect();return Math.abs(c.width/c.height-20/13)<.02&&c.width<=game.width+1&&c.height<=game.height+1;});
   const box=await canvas.boundingBox();
-  await page.mouse.move(box.x+box.width*4/20,box.y+box.height*1.5/13);
-  await page.waitForFunction(()=>document.querySelector('#move-preview').textContent.includes('AP restantes'));
+  await page.mouse.move(0,0);
+  await page.mouse.move(box.x+box.width*4/20,box.y+box.height*1.5/13,{steps:3});
+  try{await page.waitForFunction(()=>document.querySelector('#move-preview').textContent.includes('AP restantes'));}
+  catch(error){console.log('Laptop preview diagnostics',width,height,await page.evaluate(()=>({phase:document.querySelector('#mission-phase').textContent,cursor:document.querySelector('#game').dataset.cursor,preview:document.querySelector('#move-preview').textContent,canvas:document.querySelector('#game canvas').getBoundingClientRect().toJSON(),field:document.querySelector('#game').getBoundingClientRect().toJSON(),scrollY})),errors);throw error;}
   assert.ok(await page.evaluate(()=>{const map=document.querySelector('#game canvas').getBoundingClientRect(),end=document.querySelector('#pause').getBoundingClientRect();return map.top>=0&&map.bottom<=innerHeight&&end.bottom<=innerHeight&&end.top>=map.bottom-1;}),'full field and turn control fit '+width+'x'+height);
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'desktop horizontal overflow '+width);
   if(width===1366)await page.screenshot({path:'artifacts/laptop-tactical-fit.png'});

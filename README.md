@@ -59,7 +59,7 @@ Modo opcional experimental por turnos desde el selector Modalidad (reinicia la m
 
 En turnos, el cursor previsualiza la ruta exacta y su coste antes de ordenar el movimiento; verde si hay AP, rojo si no. La consola muestra distancia, puertas cerradas y AP restantes. En táctil, dos toques próximos confirman el destino. La previsualización usa exactamente el mismo planificador y coste que la orden y no gasta AP ni modifica el estado; tiempo real no cambia. Todavía no hay mapa completo de alcance ni previsualización de disparo.
 
-En turnos, Alcance AP muestra puntos de destino comprobados con el mismo planificador y presupuesto que la orden de movimiento. Verde: quedan al menos 2 AP (coste de un disparo, no garantía de objetivo visible); ámbar: movimiento sin esa reserva. Es un muestreo de centros, no una región continua ni límite exacto: el cursor conserva la previsualización libre. Se calcula incrementalmente y se invalida al cambiar agente, posición, postura, AP, puertas o fase; puede ocultarse desde la consola. Tiempo real no cambia.
+En turnos, el escenario permanece limpio: al señalar un destino, se muestra exclusivamente su ruta candidata y coste AP contextual, con los detalles de protección en la previsualización. No se dibuja ni se calcula un mapa global de destinos durante el renderizado.
 
 En turnos, pasar el cursor sobre un vigilante muestra el coste del ataque, distancia, restricciones y daño determinista previsto (incluida salud restante y neutralización). El mismo predicado de simulación autoriza el disparo. En táctil, un segundo toque sobre el mismo vigilante confirma; no se cobra AP al previsualizar. Tiempo real y valores de combate actuales se mantienen; todavía no hay cobertura ni tiradas de precisión.
 

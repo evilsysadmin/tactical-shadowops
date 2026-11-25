@@ -48,3 +48,6 @@ body[data-mode=turns] .actions{grid-template-columns:repeat(3,minmax(0,1fr))}#ov
  .mission-header{gap:8px}
  .mission-brand h1{font-size:clamp(14px,1.4vw,17px)}
 }
+
+/* Primary turn action visible in the mission header even when the lower bar is below the fold. */
+.end-turn-top{justify-self:end;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:34px;padding:5px 11px;font:700 11px system-ui,sans-serif;letter-spacing:.65px;color:#fbe5b0;background:#594b2e;border:1px solid #e4c578;border-radius:4px;white-space:nowrap}.end-turn-top:not(:disabled):hover{background:#766039;border-color:#f4d796}.end-turn-top span{font-size:16px;line-height:1}.end-turn-top:disabled{opacity:.45;cursor:default}body:not([data-mode=turns]) #end-turn-top{display:none!important}body[data-mode=turns] #pause{font-size:11px;letter-spacing:.35px}body[data-mode=turns] #pause:not(:disabled):hover{background:#766039}@media(max-width:600px){.end-turn-top{min-height:44px;padding:4px 8px;font-size:10px;letter-spacing:.15px}}

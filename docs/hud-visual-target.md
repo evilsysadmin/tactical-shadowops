@@ -28,3 +28,5 @@ A selected operative responds to a single valid desktop ground click. Initial re
 4. Contextual map actions and responsive polish.
 
 Validate desktop and mobile widths 360/390/430 px, actual movement, keyboard/touch, visibility and no horizontal overflow. Capture browser screenshots; visual acceptance is not implied by passing structural tests alone. No unrelated gameplay changes in visual iterations.
+
+- Turn mode: show an explicit **ACABAR TURNO** button in the mission header, mirrored by the lower command button. Both invoke the same guarded action as Space and are disabled during resolution/enemy phase. Hide the header button in real time.

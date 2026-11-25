@@ -60,8 +60,12 @@ try{
  async function chooseMode(mode){await page.locator('#mode-'+mode).click();assert.equal(await page.locator('#mode-'+mode).getAttribute('aria-pressed'),'true');}
  assert.equal(await page.locator('#mode-turns').getAttribute('aria-pressed'),'true');
  assert.equal(await page.locator('#unit-pips-0 i:not(.spent)').count(),6);
- await page.locator('#a1').click();await page.keyboard.press('Space');
- await page.waitForFunction(()=>document.querySelector('#mission-phase').textContent==='TURNO 2 · ESCUADRA');
+ await page.locator('#a1').click();
+ assert.equal(await page.evaluate(()=>document.activeElement?.id),'game','pointer selection returns focus to game');
+ assert.equal(await page.locator('#a1').getAttribute('aria-pressed'),'true');
+ await page.keyboard.press('Space');
+ try{await page.waitForFunction(()=>document.querySelector('#mission-phase').textContent==='TURNO 2 · ESCUADRA');}
+ catch(error){console.log('Space diagnostics',await page.evaluate(()=>({focus:document.activeElement?.id,mode:document.body.dataset.mode,phase:document.querySelector('#mission-phase')?.textContent,status:document.querySelector('#status')?.textContent})),errors);throw error;}
  assert.equal(await page.locator('#mode-turns').getAttribute('aria-pressed'),'true');
  await page.locator('#restart').click();await chooseMode('realtime');
  assert.equal(await page.locator('#unit-pips-0').isHidden(),true);
@@ -117,7 +121,7 @@ try{
  const previewBox=await canvas.boundingBox();await page.mouse.move(previewBox.x+previewBox.width*4/20,previewBox.y+previewBox.height*1.5/13);await page.waitForFunction(()=>document.querySelector('#move-preview').textContent.includes('AP restantes')&&document.querySelector('#move-preview').textContent.includes('Amenazas actuales:'));assert.equal(await page.locator('#unit-ap-0').textContent(),'6/6 AP');await page.screenshot({path:'artifacts/fixture-ap-preview.png'});
  await clickWorld(4,1.5);await page.waitForFunction(()=>document.querySelector('#mission-phase').textContent.includes('ESCUADRA')&&document.querySelector('#unit-ap-0').textContent!=='6/6 AP');
  assert.equal(await page.locator('#unit-ap-1').textContent(),'6/6 AP');
- assert.equal(await page.locator('#unit-pips-0 i.spent').count(),Number((await page.locator('#unit-ap-0').textContent()).split('/')[0])===5?1:6-Number((await page.locator('#unit-ap-0').textContent()).split('/')[0]));
+ assert.equal(await page.locator('#unit-pips-0 i.spent').count(),6-Number((await page.locator('#unit-ap-0').textContent()).split('/')[0]));
  await page.screenshot({path:'artifacts/fixture-turns.png'});await page.locator('#pause').click();await page.waitForFunction(()=>document.querySelector('#mission-phase').textContent.includes('TURNO 2 · ESCUADRA'));
  assert.equal(await page.locator('#unit-ap-0').textContent(),'6/6 AP');
  await page.locator('#restart').click();

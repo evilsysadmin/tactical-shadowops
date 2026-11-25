@@ -1,0 +1,39 @@
+// Authored warehouse scenario. Its own versioned identity keeps every existing
+// Black Envelope operation code stable. This module is intentionally independent
+// of the UI/renderer until the scenario selector and asset lifecycle are ready.
+import {makeSim} from './sim.js';
+export const WAREHOUSE_ID='warehouse-v1';
+export const WAREHOUSE_MAP=Object.freeze([
+ "####################",
+ "#E....#.......#....#",
+ "#.....#.FFF...#....#",
+ "#####+#.......#....#",
+ "#.............+....#",
+ "#.......FFF...#....#",
+ "#..FF...........FF.#",
+ "#.............#....#",
+ "#.............#....#",
+ "#.............+....#",
+ "#.......FFF...#..D.#",
+ "#.............#....#",
+ "####################"
+]);
+export const WAREHOUSE_FURNITURE=Object.freeze([{"x":8,"y":2,"frame":"crate","w":0.8,"h":0.75},{"x":9,"y":2,"frame":"crate","w":0.8,"h":0.75},{"x":10,"y":2,"frame":"crate","w":0.8,"h":0.75},{"x":8,"y":5,"frame":"cabinet","w":0.8,"h":0.8},{"x":9,"y":5,"frame":"cabinet","w":0.8,"h":0.8},{"x":10,"y":5,"frame":"cabinet","w":0.8,"h":0.8},{"x":3,"y":6,"frame":"crate","w":0.75,"h":0.75},{"x":4,"y":6,"frame":"crate","w":0.75,"h":0.75},{"x":8,"y":10,"frame":"crate","w":0.8,"h":0.75},{"x":9,"y":10,"frame":"crate","w":0.8,"h":0.75},{"x":10,"y":10,"frame":"crate","w":0.8,"h":0.75},{"x":16,"y":6,"frame":"desk","w":0.82,"h":0.8},{"x":17,"y":6,"frame":"server","w":0.65,"h":0.8}].map(Object.freeze));
+export const WAREHOUSE_PATROLS=Object.freeze([
+ [[8,4],[12,4],[12,7],[8,7]],
+ [[16,2],[18,2],[18,5],[16,5]],
+ [[3,8],[6,8],[6,11],[3,11]],
+ [[16,8],[18,8],[18,11],[16,11]]
+].map(loop=>Object.freeze(loop.map(Object.freeze))));
+export const WAREHOUSE_ROOMS=Object.freeze([
+ {x:3.6,y:1.2,text:'01 / ACCESO'},
+ {x:10,y:1.3,text:'02 / ALMACÉN'},
+ {x:17,y:1.3,text:'03 / CONTROL'},
+ {x:5,y:11.5,text:'04 / CARGA'},
+ {x:17,y:11.5,text:'05 / ARCHIVO'}
+].map(Object.freeze));
+export function makeWarehouse({mode='realtime'}={}){
+ const sim=makeSim(WAREHOUSE_MAP,{mode,furniture:WAREHOUSE_FURNITURE,objectiveTile:{x:17,y:10},patrols:WAREHOUSE_PATROLS.map(loop=>loop.map(p=>[...p])),exitTile:{x:1,y:1}});
+ sim.scenario=WAREHOUSE_ID;
+ return sim;
+}

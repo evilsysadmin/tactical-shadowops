@@ -60,9 +60,22 @@ try{
  assert.equal(await page.locator('#unit-health-0').textContent(),'100%');
  assert.equal(await page.locator('#door').isDisabled(),true);
  assert.ok(await page.evaluate(()=>document.querySelector('#bar').getBoundingClientRect().top>=document.querySelector('#game').getBoundingClientRect().bottom-1));
+ assert.ok(await page.evaluate(()=>document.querySelector('#squad-hud').getBoundingClientRect().bottom<=document.querySelector('#game').getBoundingClientRect().top));
  await clickWorld(3.5,2.5);
  assert.equal(await page.locator('#a1').getAttribute('aria-pressed'),'true');
- await clickWorld(7.5,2.5);
+ await clickWorld(3.5,1.5);
+ await page.waitForFunction(()=>document.querySelector('#mission-phase').textContent==='EN CURSO');
+ await page.waitForFunction(()=>document.querySelector('#unit-state-1').textContent==='Listo');
+ await page.locator('#a0').click();
+ await clickWorld(3.5,1.5);
+ assert.equal(await page.locator('#a1').getAttribute('aria-pressed'),'true','Echo must have reached clicked destination');
+ await page.locator('#pause').click();
+ await clickWorld(4.5,1.5);
+ assert.equal(await page.locator('#mission-phase').textContent,'PAUSA TÁCTICA');
+ assert.ok((await page.locator('#input-hint').textContent()).includes('Órdenes preparadas'));
+ await page.locator('#restart').click();
+ await clickWorld(3.5,2.5);
+ assert.equal(await page.locator('#a1').getAttribute('aria-pressed'),'true');
  await page.locator('#zoom-in').click();await page.locator('#zoom-in').click();
  assert.equal(await page.locator('#zoom-level').textContent(),'150%');
  await page.locator('#pan').click();
@@ -110,7 +123,7 @@ try{
  await page.locator('#pause').click();await page.waitForFunction(()=>document.querySelector('#mission-phase').textContent.includes('TURNO 2 · ESCUADRA'));assert.equal(await page.locator('#unit-ap-0').textContent(),'6/6 AP');assert.equal(await page.locator('#overwatch').getAttribute('aria-pressed'),'false');
  await page.locator('#restart').click();await page.locator('#mode-select').selectOption('realtime');await page.waitForFunction(()=>document.body.dataset.mode==='realtime'&&document.querySelector('#mission-phase').textContent==='PAUSA TÁCTICA'&&document.querySelector('#reach-panel').hidden&&document.querySelector('#game').dataset.reachState==='off');
  await page.locator('#reach-panel').waitFor({state:'hidden'});assert.equal(await page.locator('#overwatch').isHidden(),true);
- for(const width of [360,390,430]){await page.setViewportSize({width,height:844});await page.waitForTimeout(250);assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'mobile horizontal overflow '+width);assert.equal(await page.locator('#controls-help').getAttribute('open'),null);assert.ok(await page.evaluate(()=>[...document.querySelectorAll('#bar button')].filter(b=>!b.closest('[hidden]')).every(b=>{const r=b.getBoundingClientRect();return r.width>0&&r.left>=0&&r.right<=innerWidth})));assert.ok(await page.evaluate(()=>{const p=document.querySelector('#reach-panel');return p.hidden&&getComputedStyle(p).display==='none'}),'reach panel must be hidden in realtime');}
+ for(const width of [360,390,430]){await page.setViewportSize({width,height:844});await page.waitForTimeout(250);assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'mobile horizontal overflow '+width);assert.equal(await page.locator('#controls-help').getAttribute('open'),null);assert.ok(await page.evaluate(()=>[...document.querySelectorAll('#bar button, #squad-hud button')].filter(b=>!b.closest('[hidden]')).every(b=>{const r=b.getBoundingClientRect();return r.width>0&&r.left>=0&&r.right<=innerWidth})));assert.ok(await page.evaluate(()=>{const p=document.querySelector('#reach-panel');return p.hidden&&getComputedStyle(p).display==='none'}),'reach panel must be hidden in realtime');}
  await page.setViewportSize({width:390,height:844});
  await page.waitForTimeout(250);
  await page.screenshot({path:'artifacts/fixture-mobile.png',fullPage:true});
@@ -138,7 +151,7 @@ try{
   await tap();
   await page.waitForFunction(()=>document.querySelector('#move-preview').textContent.includes('Toca de nuevo'),{},{timeout:8000});
   assert.equal(await page.locator('#unit-ap-0').textContent(),'6/6 AP');
-  assert.ok(await page.evaluate(()=>{const p=document.querySelector('#reach-panel');return !p.hidden&&getComputedStyle(p).display!=='none'}),'reach panel visible in turns');assert.ok(await page.evaluate(()=>[...document.querySelectorAll('#bar button')].filter(b=>!b.closest('[hidden]')).every(b=>{const r=b.getBoundingClientRect();return r.width>0&&r.left>=0&&r.right<=innerWidth})));
+  assert.ok(await page.evaluate(()=>{const p=document.querySelector('#reach-panel');return !p.hidden&&getComputedStyle(p).display!=='none'}),'reach panel visible in turns');assert.ok(await page.evaluate(()=>[...document.querySelectorAll('#bar button, #squad-hud button')].filter(b=>!b.closest('[hidden]')).every(b=>{const r=b.getBoundingClientRect();return r.width>0&&r.left>=0&&r.right<=innerWidth})));
   await tap();
   await page.waitForFunction(()=>document.querySelector('#mission-phase').textContent.includes('ESCUADRA')&&document.querySelector('#unit-ap-0').textContent!=='6/6 AP',{},{timeout:10000});
   await page.screenshot({path:'artifacts/touch-ap-confirmed.png',fullPage:true});

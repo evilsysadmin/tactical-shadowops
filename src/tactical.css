@@ -16,3 +16,5 @@ button{font:inherit;color:var(--ink);background:#22333a;border:1px solid #40555e
 
 /* Keep mode-specific controls hidden even during scene rebuilds. */
 body:not([data-mode=turns]) #reach-panel,#reach-panel[hidden]{display:none!important}
+
+body[data-mode=turns] .actions{grid-template-columns:repeat(3,minmax(0,1fr))}#overwatch[aria-pressed=true]{border-color:#e6c578;background:#544a30;color:#f6dda3}#overwatch .action-name{font-size:10px}body:not([data-mode=turns]) #overwatch{display:none!important}

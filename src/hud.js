@@ -2,6 +2,7 @@
 export function operativeState(a){
  if(a.hp<=0)return 'Caído';
  if(a.exposure>=1)return 'Detectado';
+ if(a.overwatch)return 'Overwatch';
  if(a.waiting)return 'En espera';
  if(a.target!=null)return 'Ataque';
  if(a.holdAt)return 'Rumbo a espera';

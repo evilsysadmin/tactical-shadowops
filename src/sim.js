@@ -1,5 +1,5 @@
 import {geometryFromMap} from './geometry.js';
-import {makeLoadout,reloadPlan,reloadMagazine,spendRound,activeWeapon,switchWeapon} from './loadout.js';
+import {makeLoadout,reloadPlan,reloadMagazine,spendRound,activeWeapon,switchWeapon,fireMode} from './loadout.js';
 import {resolveShotImpact} from './shotImpact.js';
 import {makeNavigator} from './navigation.js';
 import {FURNITURE} from './furniture.js';
@@ -278,33 +278,38 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   if(turnMode){state.turn.stage='action';state.turn.remaining=.3;}
   notify(a.name+': cargador recargado.');return true;
  }
- function previewAttack(index){
+ function previewAttack(index,mode='single'){
   if(!turnMode||!ready())return null;
   const a=selectedAgent(),g=state.guards[index];
   if(!g||g.hp<=0||a.hp<=0)return null;
-  const distance=dist(a,g),inRange=distance<=activeWeapon(a.loadout).range,protection=attackProtection(geometry,a,g),visible=protection.kind!=='full',available=a.ap,ap=AP_COST.shot;
-  const reason=!inRange?'range':!visible?'blocked':a.loadout.magazine<=0?'ammo':a.overwatch&&a.loadout.magazine===1?'reserved':available<ap?'budget':null;
-  const damage=Math.min(g.hp,protectedDamage(activeWeapon(a.loadout).damage,protection)),remainingHp=g.hp-damage;
-  return {index,distance,inRange,visible,available,ap,ok:reason===null,reason,damage,remainingHp,hp:g.hp,neutralizes:remainingHp===0,cover:protection.kind};
+  const spec=fireMode(a.loadout,mode);if(!spec)return null;
+  const distance=dist(a,g),inRange=distance<=activeWeapon(a.loadout).range,protection=attackProtection(geometry,a,g),visible=protection.kind!=='full',available=a.ap,ap=spec.ap;
+  const baseDamage=Math.round(activeWeapon(a.loadout).damage*spec.damageScale),perRound=protectedDamage(baseDamage,protection);
+  // Stop a committed volley once its target is neutralized; preview exactly
+  // the rounds that will actually be consumed. Reserve one for Overwatch.
+  const rounds=perRound>0?Math.min(spec.rounds,Math.ceil(g.hp/perRound)):spec.rounds;
+  const reason=!inRange?'range':!visible?'blocked':a.loadout.magazine<rounds?'ammo':a.overwatch&&a.loadout.magazine-rounds<1?'reserved':available<ap?'budget':null;
+  const damage=Math.min(g.hp,perRound*rounds),remainingHp=g.hp-damage;
+  return {index,mode,rounds,distance,inRange,visible,available,ap,ok:reason===null,reason,damage,remainingHp,hp:g.hp,neutralizes:remainingHp===0,cover:protection.kind};
  }
- function attack(index){
+ function attack(index,mode='single'){
   const guard=state.guards[index];
-  if(!ready()||!guard||guard.hp===0)return false;
+  if(!ready()||!guard||guard.hp===0||(!turnMode&&mode!=='single'))return false;
   if(turnMode){
-   const plan=previewAttack(index);
-   if(!plan?.ok){notify(plan?.reason==='ammo'?'Cargador vacío. Recarga el arma.':plan?.reason==='reserved'?'Última bala reservada para Overwatch.':plan?.reason==='budget'?'AP insuficientes: necesitas '+AP_COST.shot+' AP.':'Objetivo fuera de alcance o visión.');return false;}
-   const a=selectedAgent();if(!spend(a,plan.ap))return false;fire(a,guard,false);state.turn.stage='action';state.turn.remaining=.3;return true;
+   const plan=previewAttack(index,mode);
+   if(!plan?.ok){notify(plan?.reason==='ammo'?'Munición insuficiente. Recarga el arma.':plan?.reason==='reserved'?'Última bala reservada para Overwatch.':plan?.reason==='budget'?'AP insuficientes: necesitas '+plan.ap+' AP.':'Objetivo fuera de alcance o visión.');return false;}
+   const a=selectedAgent();if(!spend(a,plan.ap))return false;const spec=fireMode(a.loadout,mode);for(let i=0;i<plan.rounds&&guard.hp>0;i++)fire(a,guard,false,false,spec);state.turn.stage='action';state.turn.remaining=.3;return true;
   }
   const eligible=selection().filter(a=>a.hp>0&&a.loadout.magazine>0&&dist(a,guard)<=activeWeapon(a.loadout).range&&sight(a,guard));
   if(!eligible.length){notify(selection().every(a=>a.loadout.magazine<=0)?'Cargador vacío. Recarga el arma.':'Objetivo fuera de alcance o visión.');return false;}
   for(const a of eligible){clearHold(a);a.target=index;a.route=[];a.waypoints=[];}
   return true;
  }
- function fire(source,target,hostile,reaction=false){
+ function fire(source,target,hostile,reaction=false,spec=null){
   if(!hostile&&!spendRound(source.loadout))return false;
   source.angle=Math.atan2(target.y-source.y,target.x-source.x);
   source.cooldown=hostile?1.05:.65;
-  const baseDamage=hostile?20:activeWeapon(source.loadout).damage;
+  const baseDamage=hostile?20:Math.round(activeWeapon(source.loadout).damage*(spec?.damageScale??1));
   const protection=turnMode?attackProtection(geometry,source,target):{kind:'none',multiplier:1};
   const damage=protectedDamage(baseDamage,protection);
   const before=target.hp??100;target.hp=Math.max(0,before-damage);

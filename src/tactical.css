@@ -68,6 +68,8 @@ body[data-mode=turns] .actions{grid-template-columns:repeat(3,minmax(0,1fr))}#ov
 #game{position:relative}
 #game>canvas{position:absolute;inset:0;width:100%!important;height:100%!important;margin:0!important}
 
+.unit-ammo{grid-column:1/-1;font:700 9px ui-monospace,monospace;color:#a9c8c6;white-space:nowrap}.unit-ammo[data-empty=true]{color:#ff997e}.unit-ammo::before{content:'◫ ';color:#849ea2}
+
 .dossier-links{display:flex;gap:6px;margin:0 0 4px}.dossier-links button{font-size:11px;padding:3px 8px;min-height:28px}.dossier-links button:focus-visible{outline:2px solid #8fd3c4}#operative-dossier{color:#e2eded;background:#1d2b32;border:1px solid #6b918d;border-radius:8px;width:min(440px,calc(100vw - 28px));max-height:calc(100dvh - 28px);padding:18px;overflow:auto;box-shadow:0 12px 48px #0009}#operative-dossier::backdrop{background:#071016bb}.dossier-head{display:flex;align-items:center;gap:12px}.dossier-head canvas,#dossier-initial{width:76px;height:76px;background:#263e45;border-radius:6px}.dossier-head canvas[hidden],#dossier-initial[hidden]{display:none}#dossier-initial{display:grid;place-items:center;font-size:32px;color:#91c5bc}.dossier-head h2{margin:2px 0;font-size:24px}.dossier-head small{font-size:10px;letter-spacing:1px;color:#9db2b5}.dossier-head form{margin-left:auto;align-self:flex-start}.dossier-stats{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px;margin:20px 0}.dossier-stats dt{color:#9db2b5}.dossier-stats dd{margin:0;text-align:right}.dossier-equipment{border-top:1px solid #3a535a;padding-top:12px}.dossier-equipment h3{margin:0 0 8px}.dossier-equipment small{color:#a6b9bb}@media(pointer:coarse){.dossier-links button{min-height:44px}}
 
 /* Keep dossier shortcuts in the existing status strip, not a new desktop row. */

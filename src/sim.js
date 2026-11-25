@@ -1,4 +1,5 @@
 import {geometryFromMap} from './geometry.js';
+import {makeLoadout,reloadPlan,reloadMagazine,spendRound} from './loadout.js';
 import {resolveShotImpact} from './shotImpact.js';
 import {makeNavigator} from './navigation.js';
 import {FURNITURE} from './furniture.js';
@@ -76,7 +77,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   if(out.length>1&&clearTravel(start,out[1]))out[0]={x:start.x,y:start.y};
   return out;
  }
- const agent=(name,x,y)=>({name,x,y,route:[],exposure:0,crouch:false,waypoints:[],angle:0,stride:0,hp:100,cooldown:0,target:null,holdAt:null,waiting:false});
+ const agent=(name,x,y)=>({name,x,y,route:[],exposure:0,crouch:false,waypoints:[],angle:0,stride:0,hp:100,cooldown:0,target:null,holdAt:null,waiting:false,loadout:makeLoadout()});
  const guard=(points)=>({...center(...points[0]),points,index:1,angle:0,route:[],stride:0,mode:"patrol",lastSeen:null,searchTime:0,hp:100,cooldown:0,engaged:false});
  const state={agents:[agent("Vega",2.5,1.5),agent("Echo",3.5,2.5)],guards:(patrols||[[[5,4],[8,4],[8,2],[5,2]],[[12,4],[17,4],[17,1],[12,1]],[[3,8],[8,8],[8,11],[3,11]],[[12,8],[17,8],[17,11],[12,11]]]).map(p=>guard(p)),selected:0,paused:true,phase:"active",carrier:null,intel:null,time:0,alert:0,message:"Recupera el expediente y vuelve a la extracción.",events:[],doorEvents:0,warningEvents:0,shots:[],shotCount:0,playerShots:0,neutralized:0,compromised:false};
  const turnMode=mode==='turns';
@@ -90,13 +91,14 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   if(!turnMode||!ready())return false;
   const a=selectedAgent();if(a.hp<=0)return false;
   if(a.overwatch){a.overwatch=false;a.ap=Math.min(AP_MAX,a.ap+AP_COST.overwatch);notify(a.name+': reserva cancelada.');return true;}
+  if(a.loadout.magazine<=0){notify(a.name+': cargador vacío.');return false;}
   if(!spend(a,AP_COST.overwatch))return false;
   a.overwatch=true;notify(a.name+': Overwatch preparado.');return true;
  }
  function reactOverwatch(){
   if(!turnMode||state.turn.stage!=='enemy'||state.phase!=='active')return;
   for(const a of state.agents){
-   if(!a.overwatch||a.hp<=0)continue;
+   if(!a.overwatch||a.hp<=0||a.loadout.magazine<=0)continue;
    const g=state.guards.filter(g=>g.hp>0&&dist(a,g)<=PLAYER_ATTACK.range&&sight(a,g)).sort((x,y)=>dist(a,x)-dist(a,y))[0];
    if(!g)continue;
    a.overwatch=false;fire(a,g,false,true);notify(a.name+': disparo de reacción.');
@@ -237,12 +239,25 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   const step=Math.min(d,budget);p.angle=Math.atan2(t.y-p.y,t.x-p.x);p.x+=(t.x-p.x)*step/d;p.y+=(t.y-p.y)*step/d;budget-=step;p.stride=(p.stride||0)+step;if(step===d){p.route.shift();if(arrive(p,t))return;}}}
  const opening=new Set();
  function sees(g,a){if(g.hp===0||a.hp===0)return false;const d=dist(g,a),ang=Math.atan2(a.y-g.y,a.x-g.x);return d<=(a.crouch?3.0:4.3)&&Math.abs(Math.atan2(Math.sin(ang-g.angle),Math.cos(ang-g.angle)))<.62&&sight(g,a);}
+ function previewReload(index=state.selected){
+  const a=state.agents[index];if(!a||a.hp<=0||!ready())return null;
+  const plan=reloadPlan(a.loadout),ap=turnMode?AP_COST.reload:0;
+  const reason=!plan.ok?plan.reason:turnMode&&a.ap<ap?'budget':!turnMode&&!state.paused?'pause':null;
+  return {...plan,ap,ok:reason===null,reason};
+ }
+ function reload(index=state.selected){
+  const plan=previewReload(index);if(!plan?.ok)return false;
+  const a=state.agents[index];if(turnMode&&!spend(a,plan.ap))return false;
+  reloadMagazine(a.loadout);a.target=null;
+  if(turnMode){state.turn.stage='action';state.turn.remaining=.3;}
+  notify(a.name+': cargador recargado.');return true;
+ }
  function previewAttack(index){
   if(!turnMode||!ready())return null;
   const a=selectedAgent(),g=state.guards[index];
   if(!g||g.hp<=0||a.hp<=0)return null;
   const distance=dist(a,g),inRange=distance<=PLAYER_ATTACK.range,protection=attackProtection(geometry,a,g),visible=protection.kind!=='full',available=a.ap,ap=AP_COST.shot;
-  const reason=!inRange?'range':!visible?'blocked':available<ap?'budget':null;
+  const reason=!inRange?'range':!visible?'blocked':a.loadout.magazine<=0?'ammo':a.overwatch&&a.loadout.magazine===1?'reserved':available<ap?'budget':null;
   const damage=Math.min(g.hp,protectedDamage(PLAYER_ATTACK.damage,protection)),remainingHp=g.hp-damage;
   return {index,distance,inRange,visible,available,ap,ok:reason===null,reason,damage,remainingHp,hp:g.hp,neutralizes:remainingHp===0,cover:protection.kind};
  }
@@ -251,15 +266,16 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   if(!ready()||!guard||guard.hp===0)return false;
   if(turnMode){
    const plan=previewAttack(index);
-   if(!plan?.ok){notify(plan?.reason==='budget'?'AP insuficientes: necesitas '+AP_COST.shot+' AP.':'Objetivo fuera de alcance o visión.');return false;}
+   if(!plan?.ok){notify(plan?.reason==='ammo'?'Cargador vacío. Recarga el arma.':plan?.reason==='reserved'?'Última bala reservada para Overwatch.':plan?.reason==='budget'?'AP insuficientes: necesitas '+AP_COST.shot+' AP.':'Objetivo fuera de alcance o visión.');return false;}
    const a=selectedAgent();if(!spend(a,plan.ap))return false;fire(a,guard,false);state.turn.stage='action';state.turn.remaining=.3;return true;
   }
-  const eligible=selection().filter(a=>a.hp>0&&dist(a,guard)<=PLAYER_ATTACK.range&&sight(a,guard));
-  if(!eligible.length){notify("Objetivo fuera de alcance o visión.");return false;}
+  const eligible=selection().filter(a=>a.hp>0&&a.loadout.magazine>0&&dist(a,guard)<=PLAYER_ATTACK.range&&sight(a,guard));
+  if(!eligible.length){notify(selection().every(a=>a.loadout.magazine<=0)?'Cargador vacío. Recarga el arma.':'Objetivo fuera de alcance o visión.');return false;}
   for(const a of eligible){clearHold(a);a.target=index;a.route=[];a.waypoints=[];}
   return true;
  }
  function fire(source,target,hostile,reaction=false){
+  if(!hostile&&!spendRound(source.loadout))return false;
   source.angle=Math.atan2(target.y-source.y,target.x-source.x);
   source.cooldown=hostile?1.05:.65;
   const baseDamage=hostile?20:PLAYER_ATTACK.damage;
@@ -276,7 +292,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
  function tick(dt){if(state.paused||state.phase!=="active"||(turnMode&&state.turn.stage==="player"))return;dt=Math.max(0,Math.min(dt,.1));state.time+=dt;opening.clear();state.shots=state.shots.filter(s=>state.time-s.time<.28);const playerPhase=!turnMode||state.turn.stage==="action",enemyPhase=!turnMode||state.turn.stage==="enemy";for(const p of [...state.agents,...state.guards])p.cooldown=Math.max(0,(p.cooldown||0)-dt);
   if(playerPhase){
   for(const a of state.agents){move(a,a.crouch?1.35:2.65,dt);while(a.waypoints.length&&(dist(a,a.waypoints[0])<.08||!a.route.some(p=>dist(p,a.waypoints[0])<.001)))a.waypoints.shift();}
-  for(const a of state.agents){if(a.target===null||a.hp===0)continue;const g=state.guards[a.target];if(!g||g.hp===0){a.target=null;continue;}if(dist(a,g)<=PLAYER_ATTACK.range&&sight(a,g)&&a.cooldown===0)fire(a,g,false);}
+  for(const a of state.agents){if(a.target===null||a.hp===0)continue;if(a.loadout.magazine<=0){a.target=null;notify(a.name+': cargador vacío.');continue;}const g=state.guards[a.target];if(!g||g.hp===0){a.target=null;continue;}if(dist(a,g)<=PLAYER_ATTACK.range&&sight(a,g)&&a.cooldown===0)fire(a,g,false);}
   for(const a of state.agents){if(a.target!==null&&state.guards[a.target]?.hp===0)a.target=null;}
   }
   if(enemyPhase)reactOverwatch();
@@ -325,5 +341,5 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
    if(state.turn.stage==='enemy'&&state.turn.remaining<=1e-8){state.turn.stage='player';state.turn.round++;for(const g of state.guards){if(g.tacticalStep){g.route=[];g.tacticalStep=null;}}for(const a of state.agents){a.ap=AP_MAX;a.overwatch=false;}notify('Turno '+state.turn.round+': AP restaurados.');}
   }
  }
- return {state,geometry,order,tick,path,sight,sees,objective,exit,cell,w,h,selection,select,toggleCrouch,stop,doorAt,doors,opaque,canReachDoor,interactDoor,doorTime,attack,clearTravel,smoothRoute,hold,release,endTurn,previewMove,reachableSamples,previewAttack,previewDestinationProtection,toggleOverwatch};
+ return {state,geometry,order,tick,path,sight,sees,objective,exit,cell,w,h,selection,select,toggleCrouch,stop,doorAt,doors,opaque,canReachDoor,interactDoor,doorTime,attack,clearTravel,smoothRoute,hold,release,endTurn,previewMove,reachableSamples,previewAttack,previewDestinationProtection,toggleOverwatch,previewReload,reload};
 }

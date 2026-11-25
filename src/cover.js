@@ -18,3 +18,16 @@ export function attackProtection(geometry,source,target){
  return {kind:'none',multiplier:1};
 }
 export function protectedDamage(base,protection){return Math.round(base*protection.multiplier);}
+
+ // Snapshot only: guard positions and doors may change in the next enemy phase.
+export function destinationProtection(geometry,target,guards,range){
+ const counts={exposed:0,partial:0,full:0,outside:0};
+ for(const g of guards){
+  if(g.hp<=0)continue;
+  if(Math.hypot(g.x-target.x,g.y-target.y)>range){counts.outside++;continue;}
+  const {kind}=attackProtection(geometry,g,target);
+  counts[kind==='none'?'exposed':kind]++;
+ }
+ const status=counts.exposed?'exposed':counts.partial?'partial':counts.full?'full':'outside';
+ return {...counts,status};
+}

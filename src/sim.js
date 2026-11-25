@@ -2,7 +2,7 @@ import {geometryFromMap} from './geometry.js';
 import {makeNavigator} from './navigation.js';
 import {FURNITURE} from './furniture.js';
 import {reachSamples} from './reach.js';
-import {attackProtection,protectedDamage} from './cover.js';
+import {attackProtection,protectedDamage,destinationProtection} from './cover.js';
 import {AP_MAX,AP_COST,ENEMY_SECONDS,movementCost,PLAYER_ATTACK} from './turns.js';
 export const MAP = [
   "####################",
@@ -159,6 +159,10 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   const cost=movementCost(a,route,a.crouch,doorAt);
   return {...cost,available:a.ap,ok:cost.ap>0&&cost.ap<=a.ap,reason:!cost.ap?'stationary':cost.ap>a.ap?'budget':null,destination,route};
  }
+ function previewDestinationProtection(destination){
+  if(!turnMode||!ready()||!destination||!Number.isFinite(destination.x)||!Number.isFinite(destination.y))return null;
+  return destinationProtection(geometry,destination,state.guards,5);
+ }
  function* reachableSamples(){
   if(!turnMode||!ready())return;
   const a=selectedAgent();
@@ -287,5 +291,5 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
    if(state.turn.stage==='enemy'&&state.turn.remaining<=1e-8){state.turn.stage='player';state.turn.round++;for(const a of state.agents)a.ap=AP_MAX;notify('Turno '+state.turn.round+': AP restaurados.');}
   }
  }
- return {state,geometry,order,tick,path,sight,sees,objective,exit,cell,w,h,selection,select,toggleCrouch,stop,doorAt,doors,opaque,canReachDoor,interactDoor,doorTime,attack,clearTravel,smoothRoute,hold,release,endTurn,previewMove,reachableSamples,previewAttack};
+ return {state,geometry,order,tick,path,sight,sees,objective,exit,cell,w,h,selection,select,toggleCrouch,stop,doorAt,doors,opaque,canReachDoor,interactDoor,doorTime,attack,clearTravel,smoothRoute,hold,release,endTurn,previewMove,reachableSamples,previewAttack,previewDestinationProtection};
 }

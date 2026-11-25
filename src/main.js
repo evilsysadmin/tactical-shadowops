@@ -5,7 +5,7 @@ import {CLASSIC,makeOperation,parseOperationCode,randomOperationCode} from './op
 import {AP_MAX,AP_COST} from './turns.js';
 import {operativeState,doorLabel} from './hud.js';
 import {missionReport,bestScore} from './report.js';
-import {makeCamera} from './camera.js';
+import {makeCamera,canvasPoint} from './camera.js';
 import {bakeEnvironment} from './environment.js';
 import {drawInterior,roomLabels} from './interior.js';
 import {drawDoor,drawBeacon,ambientPulse} from './sceneryFx.js';
@@ -122,8 +122,8 @@ function sync(){
  const intel=el('mission-secondary');intel.hidden=!s.intel;intel.textContent=s.intel?(s.intel.collected?'INTEL RECUPERADA · EXTRAE':'INTEL OPCIONAL · '+s.intel.room.toUpperCase()):'';
  document.body.dataset.mode=s.mode;for(const mode of ['turns','realtime'])el('mode-'+mode).setAttribute('aria-pressed',String(s.mode===mode));el('turn-help').hidden=!turns;
  el('input-hint').textContent=!active?'':panMode?'Desplazar vista activo · desactívalo para dar órdenes':turns?(turnReady?'Cursor: coste AP · clic: mover o atacar':'Resolviendo acción…'):s.paused?(initialStandby?'Selecciona un agente y haz clic en el suelo para empezar':queued?'Órdenes preparadas · Espacio para ejecutar':'Pausa manual · prepara órdenes o pulsa Espacio'):'Clic en suelo: mover · Espacio: pausa';
- el('pause').title=turns?'Finalizar turno (Espacio)':s.paused?'Ejecutar (Espacio)':'Pausa (Espacio)';
- el('pause-label').textContent=turns?(turnReady?'Fin de turno':'Resolviendo…'):s.paused?'Ejecutar':'Pausa';el('pause-icon').textContent=turns?'»':s.paused?'▶':'Ⅱ';el('pause').dataset.running=String(!s.paused);el('pause').disabled=!active||!turnReady;
+ el('pause').title=turns?'Acabar turno (Espacio)':s.paused?'Ejecutar (Espacio)':'Pausa (Espacio)';
+ el('pause-label').textContent=turns?(turnReady?'ACABAR TURNO':'Resolviendo…'):s.paused?'Ejecutar':'Pausa';el('pause-icon').textContent=turns?'»':s.paused?'▶':'Ⅱ';el('pause').dataset.running=String(!s.paused);el('pause').disabled=!active||!turnReady;const endTop=el('end-turn-top');endTop.hidden=!turns;endTop.disabled=!active||!turnReady;endTop.title=turnReady?'Acabar turno (Espacio)':'Esperando a que termine la fase en curso';
  for(const id of ['both','append','hold','go','stop'])el(id).hidden=turns;
  const watch=el('overwatch'),a=agents[0];watch.hidden=!turns;watch.setAttribute('aria-pressed',String(!!a.overwatch));watch.disabled=!turns||!active||!turnReady||a.hp<=0||(!a.overwatch&&a.ap<AP_COST.overwatch);watch.title=a.overwatch?'Cancelar reserva y recuperar 2 AP':'Reservar 2 AP para un disparo de reacción (O)';watch.dataset.tip=a.overwatch?'Cancelar reserva · O':'Overwatch · O · 2 AP';
  for(let n=0;n<units.length;n++){const [hp,state,danger,ap,reserved]=units[n];el('unit-ap-'+n).hidden=!turns;el('unit-ap-'+n).textContent=turns?ap+'/'+AP_MAX+' AP':'';const pips=el('unit-pips-'+n);pips.hidden=!turns;const reserve=turns&&reserved?AP_COST.overwatch:0;const reserveLabel=el('unit-reserve-'+n);reserveLabel.hidden=!reserve;reserveLabel.textContent=reserve?'+'+reserve+' reserva':'';reserveLabel.title=reserve?reserve+' AP reservados para Overwatch':'';for(let i=0;i<pips.children.length;i++){const pip=pips.children[i];pip.classList.toggle('spent',i>=ap);pip.classList.toggle('reserved',i>=ap&&i<ap+reserve);}pips.title=turns?ap+' AP disponibles'+(reserve?' · '+reserve+' AP reservados para Overwatch':''):'';el('a'+n).setAttribute('aria-pressed',String(s.selected===n||s.selected===-1));el('a'+n).dataset.danger=String(danger||hp<50);el('a'+n).dataset.unitCondition=hp<=0?'down':danger?'exposed':hp<50?'wounded':reserved?'overwatch':'ready';el('unit-state-'+n).textContent=state;el('unit-hp-'+n).value=hp;el('unit-health-'+n).textContent=hp+'%';}
@@ -135,6 +135,7 @@ function sync(){
 }
 function select(i){clearPreview();sim.select(i);tone(550);sync();}
 function toggle(){clearPreview();initialStandby=false;if(sim.state.phase==='active'){if(sim.state.mode==='turns'){if(sim.endTurn())tone(300);}else{sim.state.paused=!sim.state.paused;tone(300);}sync();}}
+el('end-turn-top').onclick=()=>{toggle();focusGame();};
 function overwatch(){clearPreview();tone(sim.toggleOverwatch()?440:125);sync();}
 function quiet(){clearPreview();sim.toggleCrouch();tone(240);sync();}
 function append(){if(sim.state.mode==='turns')return;appendMode=!appendMode;sync();}
@@ -226,9 +227,25 @@ window.addEventListener('keydown',e=>{
  e.preventDefault();if(!e.repeat)action();
 },{capture:true});
 new Phaser.Game({input:{keyboard:false},type:Phaser.AUTO,parent:'game',width:W,height:H,backgroundColor:'#182127',scale:{mode:Phaser.Scale.FIT,autoCenter:Phaser.Scale.CENTER_BOTH},scene:{create(){premiumScene=this;camera=this.cameras.main;applyView(cameraModel.fit());this.input.mouse?.disableContextMenu();const environment=bakeEnvironment(this,sim,S);el('game').dataset.environmentRender=environment.baked?'texture':'graphics';beacon=this.add.graphics().setDepth(-.5);drawBeacon(beacon,sim,S,0,true);interior=this.add.graphics().setDepth(-.75);refreshInterior();for(const label of roomLabels)this.add.text(label.x*S,label.y*S,label.text,{fontFamily:'monospace',fontSize:'11px',color:'#a2b1b4'}).setOrigin(.5).setAlpha(.48).setDepth(-.6);el('game').dataset.environment='static-v8';el('game').dataset.fittedFurniture=String(sim.geometry.obstacles.filter(o=>o.kind==='furniture'&&o.frame).length);el('game').dataset.thinWalls=String(sim.geometry.obstacles.filter(o=>o.kind==='partition').length);gfx=this.add.graphics();overlay=this.add.graphics().setDepth(4);previewLabel=this.add.text(0,0,'',{fontFamily:'monospace',fontSize:'12px',backgroundColor:'#142027',padding:{x:4,y:2}}).setOrigin(.5,1).setDepth(5).setVisible(false);el('game').addEventListener('pointerleave',e=>{if(e.pointerType!=='touch'&&!touchCandidate)clearPreview();});loadPremium(this,spriteBase,(sheets,done)=>{const hadProps=loadedSheets.has('props');loadedSheets=new Set(sheets);updatePortraits(this,sheets);if(!hadProps&&loadedSheets.has('props'))refreshInterior();el('game').dataset.spriteSheets=String(sheets.size);el('game').dataset.spriteState=done?(sheets.size===4?'premium':sheets.size?'partial':'fallback'):'loading';el('asset-status').textContent=done?(sheets.size===4?'Arte premium':sheets.size?'Arte parcial':'Arte básico'):'Cargando arte…';});labels=['VEGA','ECHO'].map(name=>this.add.text(0,0,name,{fontFamily:'monospace',fontSize:'10px',color:'#e4f1ed',backgroundColor:'#142027',padding:{x:3,y:1}}) .setOrigin(.5,0).setDepth(3));this.input.on('wheel',(p,_objects,_dx,dy)=>{if(dy)zoomBy(dy<0?.25:-.25,p.x,p.y);});
-this.input.on('pointermove',p=>{if(!drag||drag.id!==p.id||!p.isDown){if(!p.wasTouch&&!p.isDown){const world=cameraModel.world(view,p.x,p.y);hoverQueue.push({x:world.x/S,y:world.y/S,alt:!!p.event?.altKey});}return;}applyView(cameraModel.pan(view,drag.x-p.x,drag.y-p.y));drag={id:p.id,x:p.x,y:p.y};});
+// Use current CSS canvas bounds for hover; Phaser's cached scale can lag a resize.
+const fieldCanvas=this.game.canvas;
+fieldCanvas.addEventListener('pointermove',e=>{
+ if(e.pointerType==='touch'||e.buttons||drag)return;
+ const point=canvasPoint(fieldCanvas.getBoundingClientRect(),e.clientX,e.clientY,W,H);
+ if(!point){clearPreview();return;}
+ const world=cameraModel.world(view,point.x,point.y);
+ hoverQueue.push({x:world.x/S,y:world.y/S,alt:e.altKey});
+});
+fieldCanvas.addEventListener('pointerleave',e=>{if(e.pointerType!=='touch'&&!touchCandidate)clearPreview();});
+this.scale.on('resize',()=>{clearPreview();drag=null;});
+if(typeof ResizeObserver!=='undefined'){
+ const observer=new ResizeObserver(()=>{this.scale.refresh();});
+ observer.observe(el('game'));
+ this.events.once('shutdown',()=>observer.disconnect());
+}
+this.input.on('pointermove',p=>{if(!drag||drag.id!==p.id||!p.isDown)return;applyView(cameraModel.pan(view,drag.x-p.x,drag.y-p.y));drag={id:p.id,x:p.x,y:p.y};});
 const endDrag=p=>{if(drag?.id===p.id)drag=null;};this.input.on('pointerup',endDrag);this.input.on('pointerupoutside',endDrag);
-this.input.on('pointerdown',p=>{hoverQueue.clear();focusGame();if(panMode||p.button===1||p.button===2){drag={id:p.id,x:p.x,y:p.y};return;}if(sim.state.phase!=='active'||(!p.wasTouch&&p.button>0))return;const world=cameraModel.world(view,p.x,p.y);let x=world.x/S,y=world.y/S;if(p.event?.altKey&&sim.doorAt(Math.floor(x),Math.floor(y))){clearPreview();tone(sim.interactDoor(Math.floor(x),Math.floor(y))?340:125);sync();return;}const hit=sim.state.agents.findIndex(a=>Math.hypot(a.x-x,a.y-y)<.4);if(hit>=0)select(hit);else{const enemy=enemyAt(x,y);if(enemy>=0){
+this.input.on('pointerdown',p=>{hoverQueue.clear();focusGame();if(panMode||p.button===1||p.button===2){drag={id:p.id,x:p.x,y:p.y};return;}if(sim.state.phase!=='active'||(!p.wasTouch&&p.button>0))return;const point=!p.wasTouch&&Number.isFinite(p.event?.clientX)?canvasPoint(fieldCanvas.getBoundingClientRect(),p.event.clientX,p.event.clientY,W,H):{x:p.x,y:p.y};if(!point)return;const world=cameraModel.world(view,point.x,point.y);let x=world.x/S,y=world.y/S;if(p.event?.altKey&&sim.doorAt(Math.floor(x),Math.floor(y))){clearPreview();tone(sim.interactDoor(Math.floor(x),Math.floor(y))?340:125);sync();return;}const hit=sim.state.agents.findIndex(a=>Math.hypot(a.x-x,a.y-y)<.4);if(hit>=0)select(hit);else{const enemy=enemyAt(x,y);if(enemy>=0){
  if(sim.state.mode==='turns'){
   if(!previewAvailable())return;
   const touch=p.wasTouch||p.event?.pointerType==='touch'||p.event?.type==='touchstart';

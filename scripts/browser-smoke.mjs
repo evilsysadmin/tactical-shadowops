@@ -70,7 +70,14 @@ try{
  try{await page.waitForFunction(()=>document.querySelector('#mission-phase').textContent==='TURNO 2 · ESCUADRA');}
  catch(error){console.log('Space diagnostics',await page.evaluate(()=>({focus:document.activeElement?.id,mode:document.body.dataset.mode,phase:document.querySelector('#mission-phase')?.textContent,status:document.querySelector('#status')?.textContent})),errors);throw error;}
  assert.equal(await page.locator('#mode-turns').getAttribute('aria-pressed'),'true');
+ assert.match(await page.locator('#end-turn-top').innerText(),/ACABAR TURNO/);
+ assert.equal(await page.locator('#pause-label').textContent(),'ACABAR TURNO');
+ assert.ok(await page.evaluate(()=>document.querySelector('#end-turn-top').getBoundingClientRect().bottom<=innerHeight));
+ await page.locator('#end-turn-top').click();
+ await page.waitForFunction(()=>document.querySelector('#mission-phase').textContent==='TURNO 3 · ESCUADRA');
+ assert.equal(await page.locator('#end-turn-top').isEnabled(),true);
  await page.locator('#restart').click();await chooseMode('realtime');
+ assert.equal(await page.locator('#end-turn-top').isHidden(),true);
  assert.equal(await page.locator('#unit-pips-0').isHidden(),true);
  assert.equal(await page.locator('#unit-hp-0').getAttribute('max'),'100');
  assert.equal(await page.locator('#unit-health-0').textContent(),'100%');
@@ -126,7 +133,28 @@ try{
  assert.equal(await page.locator('#game').getAttribute('data-reach-state'),null);
  assert.equal(await page.locator('#move-preview').isHidden(),true);
  await page.screenshot({path:'artifacts/fixture-clean-field.png'});
- const previewBox=await canvas.boundingBox();await page.mouse.move(previewBox.x+previewBox.width*4/20,previewBox.y+previewBox.height*1.5/13);await page.waitForFunction(()=>document.querySelector('#move-preview').textContent.includes('AP restantes')&&document.querySelector('#move-preview').textContent.includes('Amenazas actuales:'));assert.equal(await page.locator('#unit-ap-0').textContent(),'6/6 AP');assert.equal(await page.locator('#game').getAttribute('data-cursor'),'move');assert.match(await page.locator('#move-preview').textContent(),/^\d+ AP/);await page.screenshot({path:'artifacts/fixture-ap-preview.png'});
+ // A short laptop viewport must keep the complete field and turn control reachable
+ // without scrolling, both idle and with an AP preview open.
+ for(const [width,height] of [[1280,720],[1366,768],[1440,900]]){
+  await page.setViewportSize({width,height});
+  await page.evaluate(()=>{window.scrollTo(0,0);});
+  await page.waitForFunction(()=>{const game=document.querySelector('#game').getBoundingClientRect(),c=document.querySelector('#game canvas').getBoundingClientRect();return Math.abs(c.width/c.height-20/13)<.02&&c.width<=game.width+1&&c.height<=game.height+1;});
+  const box=await canvas.boundingBox();
+  await page.mouse.move(0,0);
+  await page.mouse.move(box.x+box.width*4/20,box.y+box.height*1.5/13,{steps:3});
+  try{await page.waitForFunction(()=>document.querySelector('#move-preview').textContent.includes('AP restantes'));}
+  catch(error){console.log('Laptop preview diagnostics',width,height,await page.evaluate(()=>({phase:document.querySelector('#mission-phase').textContent,cursor:document.querySelector('#game').dataset.cursor,preview:document.querySelector('#move-preview').textContent,canvas:document.querySelector('#game canvas').getBoundingClientRect().toJSON(),field:document.querySelector('#game').getBoundingClientRect().toJSON(),scrollY})),errors);throw error;}
+  assert.ok(await page.evaluate(()=>{const map=document.querySelector('#game canvas').getBoundingClientRect(),end=document.querySelector('#pause').getBoundingClientRect();return map.top>=0&&map.bottom<=innerHeight&&end.bottom<=innerHeight&&end.top>=map.bottom-1;}),'full field and turn control fit '+width+'x'+height);
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'desktop horizontal overflow '+width);
+  if(width===1366)await page.screenshot({path:'artifacts/laptop-tactical-fit.png'});
+  await page.mouse.move(0,0);
+  await page.waitForFunction(()=>document.querySelector('#move-preview').hidden);
+ }
+ await page.setViewportSize({width:1280,height:1000});
+ await page.evaluate(()=>window.scrollTo(0,0));
+ await page.waitForFunction(()=>{const game=document.querySelector('#game').getBoundingClientRect(),c=document.querySelector('#game canvas').getBoundingClientRect();return Math.abs(c.width/c.height-20/13)<.02&&Math.abs(c.width-Math.min(game.width,game.height*20/13))<4;});
+ await page.mouse.move(0,0);
+ const previewBox=await canvas.boundingBox();await page.mouse.move(previewBox.x+previewBox.width*4/20,previewBox.y+previewBox.height*1.5/13,{steps:3});await page.waitForFunction(()=>document.querySelector('#move-preview').textContent.includes('AP restantes')&&document.querySelector('#move-preview').textContent.includes('Amenazas actuales:'));assert.equal(await page.locator('#unit-ap-0').textContent(),'6/6 AP');assert.equal(await page.locator('#game').getAttribute('data-cursor'),'move');assert.match(await page.locator('#move-preview').textContent(),/^\d+ AP/);await page.screenshot({path:'artifacts/fixture-ap-preview.png'});
  // End a quick pointer sweep on a different AP cost; no further movement should be necessary.
  await page.mouse.move(previewBox.x+previewBox.width*5/20,previewBox.y+previewBox.height*1.5/13);
  await page.mouse.move(previewBox.x+previewBox.width*2.5/20,previewBox.y+previewBox.height*4.5/13);
@@ -150,7 +178,7 @@ try{
  await page.locator('#pause').click();await page.waitForFunction(()=>document.querySelector('#mission-phase').textContent.includes('TURNO 2 · ESCUADRA'));assert.equal(await page.locator('#unit-ap-0').textContent(),'6/6 AP');assert.equal(await page.locator('#overwatch').getAttribute('aria-pressed'),'false');
  await page.locator('#restart').click();await chooseMode('realtime');await page.waitForFunction(()=>document.body.dataset.mode==='realtime'&&document.querySelector('#mission-phase').textContent==='PAUSA TÁCTICA');
  assert.equal(await page.locator('#reach-panel').count(),0);assert.equal(await page.locator('#overwatch').isHidden(),true);
- for(const width of [360,390,430]){await page.setViewportSize({width,height:844});await page.waitForTimeout(250);assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'mobile horizontal overflow '+width);assert.equal(await page.locator('#controls-help').getAttribute('open'),null);assert.ok(await page.evaluate(()=>[...document.querySelectorAll('#bar button, #squad-hud button')].filter(b=>!b.closest('[hidden]')).every(b=>{const r=b.getBoundingClientRect();return r.width>0&&r.left>=0&&r.right<=innerWidth})));assert.equal(await page.locator('#reach-panel').count(),0);}
+ for(const width of [360,390,430]){await page.setViewportSize({width,height:844});await page.waitForTimeout(250);assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'mobile horizontal overflow '+width);assert.equal(await page.locator('#controls-help').getAttribute('open'),null);assert.ok(await page.evaluate(()=>[...document.querySelectorAll('#bar button, #squad-hud button, #end-turn-top')].filter(b=>!b.closest('[hidden]')).every(b=>{const r=b.getBoundingClientRect();return r.width>0&&r.left>=0&&r.right<=innerWidth})));assert.equal(await page.locator('#reach-panel').count(),0);}
  await page.setViewportSize({width:390,height:844});
  await page.waitForTimeout(250);
  await page.screenshot({path:'artifacts/fixture-mobile.png',fullPage:true});
@@ -180,7 +208,7 @@ try{
   await tap();
   await page.waitForFunction(()=>document.querySelector('#move-preview').textContent.includes('Toca de nuevo'),{},{timeout:8000});
   assert.equal(await page.locator('#unit-ap-0').textContent(),'6/6 AP');
-  assert.equal(await page.locator('#reach-panel').count(),0);assert.ok(await page.evaluate(()=>[...document.querySelectorAll('#bar button, #squad-hud button')].filter(b=>!b.closest('[hidden]')).every(b=>{const r=b.getBoundingClientRect();return r.width>0&&r.left>=0&&r.right<=innerWidth})));
+  assert.equal(await page.locator('#reach-panel').count(),0);assert.ok(await page.evaluate(()=>[...document.querySelectorAll('#bar button, #squad-hud button, #end-turn-top')].filter(b=>!b.closest('[hidden]')).every(b=>{const r=b.getBoundingClientRect();return r.width>0&&r.left>=0&&r.right<=innerWidth})));
   await tap();
   await page.waitForFunction(()=>document.querySelector('#mission-phase').textContent.includes('ESCUADRA')&&document.querySelector('#unit-ap-0').textContent!=='6/6 AP',{},{timeout:10000});
   await page.screenshot({path:'artifacts/touch-ap-confirmed.png',fullPage:true});

@@ -6,7 +6,7 @@ Approved direction (2026-11-25): the conceptual HUD presented in the conversatio
 
 - Upper left: compact selectable operative portraits; name, health bar, AP count/pips in turn mode, selected state, critical status. Keep normal information visible without hovering.
 - Upper right: operation, primary/secondary objectives, turn/phase and alert. Avoid large headings and repeated telemetry.
-- Center: the tactical scene is the hero. Maximize useful map area without intercepting map input or covering initial positions.
+- Center: the tactical scene is the hero. Maximize useful map area without intercepting map input or covering initial positions. On desktop/laptop viewports, fit the complete map and primary command strip (including End turn) above the fold, even while showing a contextual AP preview. Smaller touch layouts retain scrolling rather than shrinking the board beyond usability.
 - Bottom: a slim command strip, recognizable icons, concise hover/focus tooltips with key bindings. Keep Execute/Pause/End turn explicit and prominent.
 - Secondary controls: put camera controls, mission setup and settings into compact, clearly reachable controls or progressive disclosure. Do not hide vital commands in menus.
 - Contextual interaction: map hover previews valid movement, AP, cover, door/enemy/object actions where appropriate; clear feedback when unavailable.
@@ -28,3 +28,5 @@ A selected operative responds to a single valid desktop ground click. Initial re
 4. Contextual map actions and responsive polish.
 
 Validate desktop and mobile widths 360/390/430 px, actual movement, keyboard/touch, visibility and no horizontal overflow. Capture browser screenshots; visual acceptance is not implied by passing structural tests alone. No unrelated gameplay changes in visual iterations.
+
+- Turn mode: show an explicit **ACABAR TURNO** button in the mission header, mirrored by the lower command button. Both invoke the same guarded action as Space and are disabled during resolution/enemy phase. Hide the header button in real time.

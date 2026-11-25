@@ -24,7 +24,7 @@ export const THIN_WALLS=Object.freeze([
  ...[1,2,3,5,7,9,10,11].map(y=>({x:10,y,axis:'vertical'})),
  ...[1,2,3,5,6,7,8,9].map(x=>({x,y:6,axis:'horizontal'}))
 ].map(Object.freeze));
-export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===MAP?FURNITURE:[],mode='realtime'}={}){
+export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===MAP?FURNITURE:[],mode='realtime',objectiveTile={x:15,y:2},patrols=null,openDoors=[]}={}){
  const h=map.length,w=map[0].length;
  const cell=(x,y)=>map[y]?.[x]??"#";
  const key=(x,y)=>x+","+y;
@@ -34,6 +34,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
  const doors=new Map();
  for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(cell(x,y)==="+")doors.set(key(x,y),{x,y,open:false,progress:0});
  const doorAt=(x,y)=>doors.get(key(x,y));
+ for(const [x,y] of openDoors){const d=doorAt(x,y);if(d)d.open=true;}
  const geometry=geometryFromMap(map,doors,{thinWalls,furniture});
  const pass=(x,y)=>!geometry.blocked(x+.5,y+.5,'navigation');
  const opaque=(x,y)=>geometry.blocked(x+.5,y+.5,'vision');
@@ -75,7 +76,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
  }
  const agent=(name,x,y)=>({name,x,y,route:[],exposure:0,crouch:false,waypoints:[],angle:0,stride:0,hp:100,cooldown:0,target:null,holdAt:null,waiting:false});
  const guard=(points)=>({...center(...points[0]),points,index:1,angle:0,route:[],stride:0,mode:"patrol",lastSeen:null,searchTime:0,hp:100,cooldown:0,engaged:false});
- const state={agents:[agent("Vega",2.5,1.5),agent("Echo",3.5,2.5)],guards:[guard([[5,4],[8,4],[8,2],[5,2]]),guard([[12,4],[17,4],[17,1],[12,1]]),guard([[3,8],[8,8],[8,11],[3,11]]),guard([[12,8],[17,8],[17,11],[12,11]])],selected:0,paused:true,phase:"active",carrier:null,time:0,alert:0,message:"Recupera el expediente y vuelve a la extracción.",events:[],doorEvents:0,warningEvents:0,shots:[],shotCount:0,playerShots:0,neutralized:0,compromised:false};
+ const state={agents:[agent("Vega",2.5,1.5),agent("Echo",3.5,2.5)],guards:(patrols||[[[5,4],[8,4],[8,2],[5,2]],[[12,4],[17,4],[17,1],[12,1]],[[3,8],[8,8],[8,11],[3,11]],[[12,8],[17,8],[17,11],[12,11]]]).map(guard),selected:0,paused:true,phase:"active",carrier:null,time:0,alert:0,message:"Recupera el expediente y vuelve a la extracción.",events:[],doorEvents:0,warningEvents:0,shots:[],shotCount:0,playerShots:0,neutralized:0,compromised:false};
  const turnMode=mode==='turns';
  state.mode=turnMode?'turns':'realtime';
  state.turn=turnMode?{round:1,stage:'player',remaining:0}:null;
@@ -89,7 +90,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   for(const g of state.guards)g.cooldown=0;
   notify('Fase enemiga.');return true;
  }
- const objective=center(15,2),exit=center(1,1);
+ const objective=center(objectiveTile.x,objectiveTile.y),exit=center(1,1);
  function notify(msg){state.message=msg;state.events.push({time:state.time,msg});}
  const selection=()=>state.selected===-1?state.agents:[state.agents[state.selected]];
  function select(i){if((i===-1&&!turnMode)||state.agents[i])state.selected=i;}

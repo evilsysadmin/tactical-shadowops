@@ -143,5 +143,19 @@ try{
  }catch(error){console.log('Touch diagnostics',await page.evaluate(()=>({phase:document.querySelector('#mission-phase')?.textContent,preview:document.querySelector('#move-preview')?.textContent,ap:document.querySelector('#unit-ap-0')?.textContent,touchPoints:navigator.maxTouchPoints,hit:document.elementFromPoint(0,0)?.tagName})));await page.screenshot({path:'artifacts/touch-failure.png',fullPage:true});throw error;}finally{await cdp.detach();}
  assert.deepEqual(errors,[]);
  if(assetState!=='premium'){console.warn('::warning::Live R2 artwork unavailable; see HTTP/CORS diagnostics. Deterministic premium and outage tests remain mandatory.');if(process.env.REQUIRE_LIVE_SPRITES==='1')assert.equal(assetState,'premium');}
- console.log('Browser smoke passed: render, canvas selection, camera, pause, restart, mobile layout');
+ // Seeded operations: classic by default; N/new keeps the mode, updates URL and survives restart.
+ assert.equal(await page.locator('#game').getAttribute('data-operation'),'0');
+ await page.locator('#mode-select').selectOption('turns');await page.waitForFunction(()=>document.body.dataset.mode==='turns');
+ await page.locator('#new-op').click();
+ await page.waitForFunction(()=>/^\d{4}$/.test(document.querySelector('#game')?.dataset.operation||''));
+ const op=await page.locator('#game').getAttribute('data-operation');
+ assert.match(page.url(),new RegExp('[?&]op='+op+'(&|$)'));
+ assert.equal(await page.locator('#op-label').textContent(),'Operación BE-'+op);
+ assert.equal(await page.evaluate(()=>document.body.dataset.mode),'turns');
+ await page.locator('#restart').click();
+ assert.equal(await page.locator('#game').getAttribute('data-operation'),op);
+ assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'operation label overflows mobile');
+ await page.goto(page.url());await page.waitForFunction(o=>document.querySelector('#game')?.dataset.operation===o,op);
+ assert.deepEqual(errors,[]);
+ console.log('Browser smoke passed: render, canvas selection, camera, pause, restart, seeded operations, mobile layout');
 }finally{await browser?.close();server.kill();}

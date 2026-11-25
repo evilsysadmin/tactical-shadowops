@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import {MAP,makeSim} from './sim.js';
+import {CLASSIC,makeOperation,operationLabel,randomOperationCode,isOperationCode} from './operation.js';
 import {AP_MAX} from './turns.js';
 import {operativeState,doorLabel} from './hud.js';
 import {missionReport,bestScore} from './report.js';
@@ -13,7 +13,9 @@ const reducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
 const spriteBase=import.meta.env.VITE_SPRITE_BASE||DEFAULT_SPRITE_BASE;
 let premiumScene,loadedSheets=new Set(),actorSprites=new Map(),propSprites=new Map(),lastStrides=new WeakMap(),movingFlags=new WeakMap();
 const cameraModel=makeCamera(W,H);let view=cameraModel.fit(),camera,drag=null,panMode=false;
-let sim=makeSim(MAP),gfx,overlay,beacon,interior,lastEvent=0,audio,appendMode=false,lastStatus="",lastDoorEvent=0,lastWarningEvent=0,visualTime=0,pulses=[],labels=[],lastShot=0,reported=false,angles=new WeakMap();
+const requestedOp=Number(new URLSearchParams(location.search).get('op'));
+let opCode=isOperationCode(requestedOp)?requestedOp:CLASSIC;
+let sim=makeOperation(opCode),gfx,overlay,beacon,interior,lastEvent=0,audio,appendMode=false,lastStatus="",lastDoorEvent=0,lastWarningEvent=0,visualTime=0,pulses=[],labels=[],lastShot=0,reported=false,angles=new WeakMap();
 const el=id=>document.getElementById(id);
 let reachLayer,reachIterator=null,reachKey='',reachCount=0,reachReserve=0,showReach=true;
 function refreshReach(){
@@ -82,17 +84,19 @@ function zoomBy(delta,x,y){applyView(cameraModel.zoom(view,view.zoom+delta,x,y))
 function setPan(value){clearPreview();panMode=value;drag=null;el('pan').setAttribute('aria-pressed',value);el('game').classList.toggle('panning',value);}
 el('zoom-in').onclick=()=>zoomBy(.25);el('zoom-out').onclick=()=>zoomBy(-.25);el('fit').onclick=()=>applyView(cameraModel.fit());el('pan').onclick=()=>setPan(!panMode);
 const bestKey=()=> 'shadowops-rpg.black-envelope.best.v1'+(sim.state.mode==='turns'?'.turns':'');
+const opBestKey=()=> 'shadowops-rpg.black-envelope.op-best.v1:'+opCode+(sim.state.mode==='turns'?'.turns':'');
 function showReport(){
  if(reported||sim.state.phase==='active')return;
  const report=missionReport(sim.state);reported=true;
- let previous=0;try{previous=Number(localStorage.getItem(bestKey()))||0;}catch{}
+ let previous=0,opPrevious=0;try{previous=Number(localStorage.getItem(bestKey()))||0;opPrevious=Number(localStorage.getItem(opBestKey()))||0;}catch{}
  const best=bestScore(previous,report);
- if(report.success){try{localStorage.setItem(bestKey(),String(best));}catch{}}
+ const opBest=bestScore(opPrevious,report);
+ if(report.success){try{localStorage.setItem(bestKey(),String(best));localStorage.setItem(opBestKey(),String(opBest));}catch{}}
  el('report-title').textContent=report.success?(report.clean?'Extracción limpia':'Extracción bajo alarma'):'Operación fallida';
  el('report-rank').textContent=report.rank;
  el('report-score').textContent=report.score+' pts';
  el('report-stats').textContent=report.seconds+' s · Salud del equipo '+report.health+'/200 · Disparos '+report.shots+' · Vigilantes fuera de combate '+report.neutralized+' · Detección '+report.peak+'%';
- el('report-best').textContent='Mejor puntuación local: '+best+(report.success&&report.score>previous?' · Nuevo récord':'');
+ el('report-best').textContent='Operación '+sim.operation.label+' · récord '+opBest+(report.success&&report.score>opPrevious?' (nuevo)':'')+' · Mejor global: '+best+(report.success&&report.score>previous?' · Nuevo récord':'');
  el('report').hidden=false;
 }
 function tone(freq=420){try{audio??=new (window.AudioContext||window.webkitAudioContext)();audio.resume();const o=audio.createOscillator(),g=audio.createGain();o.frequency.setValueAtTime(freq,audio.currentTime);g.gain.setValueAtTime(.05,audio.currentTime);g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+.12);o.connect(g);g.connect(audio.destination);o.start();o.stop(audio.currentTime+.13);}catch{}}
@@ -123,9 +127,12 @@ function stop(){sim.stop();tone(180);sync();}
 function hold(){tone(sim.hold()?280:125);sync();}
 function go(){tone(sim.release()?660:125);sync();}
 function door(){clearPreview();const agents=sim.selection();const near=[...sim.doors.values()].sort((a,b)=>Math.min(...agents.map(p=>Math.hypot(p.x-a.x-.5,p.y-a.y-.5)))-Math.min(...agents.map(p=>Math.hypot(p.x-b.x-.5,p.y-b.y-.5))));const ok=near.some(d=>sim.interactDoor(d.x,d.y));tone(ok?340:125);sync();}
-function reset(mode=sim.state.mode){clearPreview();reachKey='';reachIterator=null;if(typeof mode!=='string')mode=sim.state.mode;for(const sprite of actorSprites.values())sprite.destroy();actorSprites.clear();lastStrides=new WeakMap();movingFlags=new WeakMap();sim=makeSim(MAP,{mode});setPan(false);applyView(cameraModel.fit());reported=false;angles=new WeakMap();el("report").hidden=true;lastEvent=0;lastDoorEvent=0;lastWarningEvent=0;lastShot=0;lastStatus="";appendMode=false;pulses=[];sync();refreshReach();}
+function showOperation(){const o=sim.operation;el('op-label').textContent='Operación '+o.label;el('op-label').title='Expediente en '+o.room+(o.openDoors?' · '+o.openDoors+' puerta(s) abierta(s)':'');el('game').dataset.operation=String(o.code);try{const url=new URL(location.href);if(o.code===CLASSIC)url.searchParams.delete('op');else url.searchParams.set('op',String(o.code));history.replaceState(history.state,'',url);}catch{}}
+function newOperation(){let next;do next=randomOperationCode();while(next===opCode);opCode=next;reset();tone(620);}
+function reset(mode=sim.state.mode){clearPreview();reachKey='';reachIterator=null;if(typeof mode!=='string')mode=sim.state.mode;for(const sprite of actorSprites.values())sprite.destroy();actorSprites.clear();lastStrides=new WeakMap();movingFlags=new WeakMap();sim=makeOperation(opCode,{mode});showOperation();setPan(false);applyView(cameraModel.fit());reported=false;angles=new WeakMap();el("report").hidden=true;lastEvent=0;lastDoorEvent=0;lastWarningEvent=0;lastShot=0;lastStatus="";appendMode=false;pulses=[];sync();refreshReach();}
 el('mode-select').onchange=()=>{const mode=el('mode-select').value;if(sim.state.time>0||sim.state.events.length||sim.state.agents.some(a=>a.route.length||a.target!==null)){if(!window.confirm('Cambiar modalidad reinicia la operación. ¿Continuar?')){el('mode-select').value=sim.state.mode;return;}}reset(mode);};
-el('hold').onclick=hold;el('go').onclick=go;el('retry').onclick=reset;el('door').onclick=door;el('both').onclick=()=>select(-1);el('append').onclick=append;el('stop').onclick=stop;el('a0').onclick=()=>select(0);el('a1').onclick=()=>select(1);el('pause').onclick=toggle;el('quiet').onclick=quiet;el('restart').onclick=reset;
+el('hold').onclick=hold;el('go').onclick=go;el('retry').onclick=reset;el('door').onclick=door;el('both').onclick=()=>select(-1);el('append').onclick=append;el('stop').onclick=stop;el('a0').onclick=()=>select(0);el('a1').onclick=()=>select(1);el('pause').onclick=toggle;el('quiet').onclick=quiet;el('restart').onclick=reset;el('new-op').onclick=newOperation;el('retry-new').onclick=newOperation;
+showOperation();
 function cone(g){if(g.hp===0)return;const a=g.angle,range=4.3;gfx.fillStyle(g.mode==="combat"?0xef5555:g.mode==="suspect"?0xff8b63:g.mode==="investigate"?0xf5cc73:0xeab35f,g.mode==="combat"?.29:g.mode==="suspect"?.27:g.mode==="investigate"?.19:.11);gfx.beginPath();gfx.moveTo(g.x*S,g.y*S);for(let i=0;i<=32;i++){const angle=a-.62+1.24*i/32;const r=sim.geometry.rayDistance(g.x,g.y,angle,range);gfx.lineTo((g.x+Math.cos(angle)*r)*S,(g.y+Math.sin(angle)*r)*S);}gfx.closePath();gfx.fillPath();}
 function premiumActor(p,hostile){
  const key=actorKey(p,hostile);if(!loadedSheets.has(key))return false;
@@ -200,4 +207,4 @@ this.input.on('pointerdown',p=>{if(panMode||p.button===1||p.button===2){drag={id
  }
  clearPreview();
 }
-const ok=sim.order(x,y,sim.state.mode!=='turns'&&(appendMode||p.event?.shiftKey));pulses.push({x,y,ok,at:visualTime});tone(ok?390:125);sync();}});this.input.keyboard.on('keydown',e=>{if(e.target?.tagName==='SELECT')return;const dirs={ArrowLeft:[-64,0],ArrowRight:[64,0],ArrowUp:[0,-64],ArrowDown:[0,64]};if(dirs[e.code]){e.preventDefault();applyView(cameraModel.pan(view,...dirs[e.code]));return;}if(e.repeat||(e.code==='Space'&&e.target?.tagName==='BUTTON'))return;if(e.code==='Space'){e.preventDefault();toggle();}else if(e.code==='Digit1')select(0);else if(e.code==='Digit2')select(1);else if(e.code==='Digit3')select(-1);else if(e.code==='KeyE')door();else if(e.code==='KeyH')hold();else if(e.code==='KeyG')go();else if(e.code==='KeyX')stop();else if(e.code==='KeyQ')append();else if(e.code==='KeyC')quiet();else if(e.code==='KeyR')reset();});sync();},update(_,ms){visualTime+=Math.min(ms/1000,.1);pulses=pulses.filter(p=>visualTime-p.at<.45);sim.tick(ms/1000);if((movePreview||attackPreview)&&!previewAvailable())clearPreview();if(sim.state.shotCount!==lastShot){lastShot=sim.state.shotCount;tone(85);tone(145);}if(sim.state.warningEvents!==lastWarningEvent){lastWarningEvent=sim.state.warningEvents;tone(930);}if(sim.state.doorEvents!==lastDoorEvent){lastDoorEvent=sim.state.doorEvents;tone(175);}if(sim.state.events.length!==lastEvent){lastEvent=sim.state.events.length;tone(sim.state.phase==='failed'?110:sim.state.phase==='won'?800:620);}updateAngles(Math.min(ms/1000,.1));refreshReach();render();sync();showReport();}}});
+const ok=sim.order(x,y,sim.state.mode!=='turns'&&(appendMode||p.event?.shiftKey));pulses.push({x,y,ok,at:visualTime});tone(ok?390:125);sync();}});this.input.keyboard.on('keydown',e=>{if(e.target?.tagName==='SELECT')return;const dirs={ArrowLeft:[-64,0],ArrowRight:[64,0],ArrowUp:[0,-64],ArrowDown:[0,64]};if(dirs[e.code]){e.preventDefault();applyView(cameraModel.pan(view,...dirs[e.code]));return;}if(e.repeat||(e.code==='Space'&&e.target?.tagName==='BUTTON'))return;if(e.code==='Space'){e.preventDefault();toggle();}else if(e.code==='Digit1')select(0);else if(e.code==='Digit2')select(1);else if(e.code==='Digit3')select(-1);else if(e.code==='KeyE')door();else if(e.code==='KeyH')hold();else if(e.code==='KeyG')go();else if(e.code==='KeyX')stop();else if(e.code==='KeyQ')append();else if(e.code==='KeyC')quiet();else if(e.code==='KeyR')reset();else if(e.code==='KeyN')newOperation();});sync();},update(_,ms){visualTime+=Math.min(ms/1000,.1);pulses=pulses.filter(p=>visualTime-p.at<.45);sim.tick(ms/1000);if((movePreview||attackPreview)&&!previewAvailable())clearPreview();if(sim.state.shotCount!==lastShot){lastShot=sim.state.shotCount;tone(85);tone(145);}if(sim.state.warningEvents!==lastWarningEvent){lastWarningEvent=sim.state.warningEvents;tone(930);}if(sim.state.doorEvents!==lastDoorEvent){lastDoorEvent=sim.state.doorEvents;tone(175);}if(sim.state.events.length!==lastEvent){lastEvent=sim.state.events.length;tone(sim.state.phase==='failed'?110:sim.state.phase==='won'?800:620);}updateAngles(Math.min(ms/1000,.1));refreshReach();render();sync();showReport();}}});

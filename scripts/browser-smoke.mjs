@@ -60,6 +60,8 @@ try{
  async function chooseMode(mode){await page.locator('#mode-'+mode).click();assert.equal(await page.locator('#mode-'+mode).getAttribute('aria-pressed'),'true');}
  assert.equal(await page.locator('#mode-turns').getAttribute('aria-pressed'),'true');
  assert.equal(await page.locator('#unit-pips-0 i:not(.spent)').count(),6);
+ assert.equal(await page.locator('#unit-reserve-0').isHidden(),true);
+ for(const i of [0,1]){assert.equal(await page.locator('#portrait-'+i).isVisible(),true);assert.equal(await page.locator('#portrait-'+i).getAttribute('width'),'112');assert.ok(await page.locator('#portrait-'+i).evaluate(c=>c.getContext('2d').getImageData(0,0,c.width,c.height).data.some((v,n)=>n%4===3&&v>0)),'portrait contains actual rendered source pixels');}
  await page.locator('#a1').click();
  assert.equal(await page.evaluate(()=>document.activeElement?.id),'game','pointer selection returns focus to game');
  assert.equal(await page.locator('#a1').getAttribute('aria-pressed'),'true');
@@ -136,8 +138,8 @@ try{
  await hoverWorld(5.5,4.5);await page.waitForFunction(()=>document.querySelector('#move-preview').textContent.includes('Salud 100 → 50'));assert.ok((await page.locator('#move-preview').textContent()).includes('Sin cobertura'));assert.equal(await page.locator('#unit-ap-0').textContent(),'4/6 AP');await page.screenshot({path:'artifacts/fixture-attack-preview.png'});
  await clickWorld(5.5,4.5);await page.waitForFunction(()=>document.querySelector('#mission-phase').textContent.includes('ESCUADRA')&&document.querySelector('#unit-ap-0').textContent==='2/6 AP');
  await hoverWorld(5.5,4.5);await page.waitForFunction(()=>document.querySelector('#move-preview').textContent.includes('Neutralización'));
- await page.locator('#overwatch').click();assert.equal(await page.locator('#unit-ap-0').textContent(),'0/6 AP');assert.equal(await page.locator('#overwatch').getAttribute('aria-pressed'),'true');assert.equal(await page.locator('#unit-state-0').textContent(),'Overwatch');
- await page.locator('#overwatch').click();assert.equal(await page.locator('#unit-ap-0').textContent(),'2/6 AP');await page.locator('#overwatch').click();await page.screenshot({path:'artifacts/fixture-overwatch.png'});
+ await page.locator('#overwatch').click();assert.equal(await page.locator('#unit-ap-0').textContent(),'0/6 AP');assert.equal(await page.locator('#overwatch').getAttribute('aria-pressed'),'true');assert.equal(await page.locator('#unit-state-0').textContent(),'Overwatch');assert.equal(await page.locator('#unit-pips-0 i.reserved').count(),2);assert.equal(await page.locator('#unit-reserve-0').isVisible(),true);
+ await page.locator('#overwatch').click();assert.equal(await page.locator('#unit-ap-0').textContent(),'2/6 AP');assert.equal(await page.locator('#unit-pips-0 i.reserved').count(),0);assert.equal(await page.locator('#unit-reserve-0').isHidden(),true);await page.locator('#overwatch').click();await page.screenshot({path:'artifacts/fixture-overwatch.png'});
  await page.locator('#pause').click();await page.waitForFunction(()=>document.querySelector('#mission-phase').textContent.includes('TURNO 2 · ESCUADRA'));assert.equal(await page.locator('#unit-ap-0').textContent(),'6/6 AP');assert.equal(await page.locator('#overwatch').getAttribute('aria-pressed'),'false');
  await page.locator('#restart').click();await chooseMode('realtime');await page.waitForFunction(()=>document.body.dataset.mode==='realtime'&&document.querySelector('#mission-phase').textContent==='PAUSA TÁCTICA'&&document.querySelector('#reach-panel').hidden&&document.querySelector('#game').dataset.reachState==='off');
  await page.locator('#reach-panel').waitFor({state:'hidden'});assert.equal(await page.locator('#overwatch').isHidden(),true);
@@ -152,6 +154,7 @@ try{
  // Phaser detects touch support at boot, so enable emulation BEFORE reload.
  await page.reload({waitUntil:'domcontentloaded'});
  await page.waitForFunction(()=>document.querySelector('#game')?.dataset.spriteState==='fallback',{}, {timeout:15000});
+ for(const i of [0,1]){assert.equal(await page.locator('#portrait-'+i).isHidden(),true);assert.equal(await page.locator('#initial-'+i).isVisible(),true);}
  await chooseMode('realtime');
  await page.locator('#pause').click();
  await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('EN CURSO'));

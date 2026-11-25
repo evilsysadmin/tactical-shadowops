@@ -36,3 +36,12 @@ test('weapon changes respect reaction reservation and realtime pause',()=>{
  const s=positioned();assert.ok(s.toggleOverwatch());assert.equal(s.previewEquip('secondary').reason,'reserved');assert.equal(s.equip('secondary'),false);assert.ok(s.toggleOverwatch());assert.ok(s.equip('secondary'));
  const r=positioned('realtime');r.state.paused=false;assert.equal(r.equip('secondary'),false);r.state.paused=true;assert.ok(r.equip('secondary'));assert.equal(r.state.agents[0].loadout.magazine,8);
 });
+
+test('medkit heals actual damage once, spends AP and is independent per operative',()=>{
+ const s=positioned(),a=s.state.agents[0],b=s.state.agents[1];assert.equal(s.previewMedkit().reason,'healthy');assert.equal(s.useMedkit(),false);a.hp=85;
+ assert.equal(s.previewMedkit().healing,15);assert.ok(s.useMedkit());assert.equal(a.hp,100);assert.equal(a.ap,4);assert.equal(a.loadout.medkits,0);assert.equal(b.loadout.medkits,1);for(let i=0;i<4;i++)s.tick(.1);a.hp=40;assert.equal(s.previewMedkit().reason,'empty');assert.equal(s.useMedkit(),false);assert.equal(a.hp,40);
+});
+test('medkits respect budget, death, mission phase and realtime pause',()=>{
+ const s=positioned(),a=s.state.agents[0];a.hp=40;a.ap=1;assert.equal(s.previewMedkit().reason,'budget');assert.equal(s.useMedkit(),false);a.ap=6;a.hp=0;assert.equal(s.useMedkit(),false);a.hp=40;s.state.phase='failed';assert.equal(s.useMedkit(),false);assert.equal(a.loadout.medkits,1);
+ const r=positioned('realtime'),b=r.state.agents[1];b.hp=30;r.state.paused=false;assert.equal(r.previewMedkit(1).reason,'pause');assert.equal(r.useMedkit(1),false);r.state.paused=true;assert.ok(r.useMedkit(1));assert.equal(b.hp,60);assert.equal(b.loadout.medkits,0);assert.equal(r.state.agents[0].loadout.medkits,1);
+});

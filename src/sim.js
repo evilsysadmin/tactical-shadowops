@@ -239,6 +239,19 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   const step=Math.min(d,budget);p.angle=Math.atan2(t.y-p.y,t.x-p.x);p.x+=(t.x-p.x)*step/d;p.y+=(t.y-p.y)*step/d;budget-=step;p.stride=(p.stride||0)+step;if(step===d){p.route.shift();if(arrive(p,t))return;}}}
  const opening=new Set();
  function sees(g,a){if(g.hp===0||a.hp===0)return false;const d=dist(g,a),ang=Math.atan2(a.y-g.y,a.x-g.x);return d<=(a.crouch?3.0:4.3)&&Math.abs(Math.atan2(Math.sin(ang-g.angle),Math.cos(ang-g.angle)))<.62&&sight(g,a);}
+ function previewMedkit(index=state.selected){
+  const a=state.agents[index];if(!a||a.hp<=0||!ready())return null;
+  const ap=turnMode?AP_COST.medkit:0,healing=Math.max(0,Math.min(30,100-a.hp));
+  const reason=a.loadout.medkits<=0?'empty':healing===0?'healthy':turnMode&&a.ap<ap?'budget':!turnMode&&!state.paused?'pause':null;
+  return {ok:reason===null,reason,ap,healing};
+ }
+ function useMedkit(index=state.selected){
+  const plan=previewMedkit(index);if(!plan?.ok)return false;
+  const a=state.agents[index];if(turnMode&&!spend(a,plan.ap))return false;
+  a.loadout.medkits--;a.hp+=plan.healing;
+  if(turnMode){state.turn.stage='action';state.turn.remaining=.3;}
+  notify(a.name+': botiquín utilizado (+'+plan.healing+' salud).');return true;
+ }
  function previewEquip(next,index=state.selected){
   const a=state.agents[index];if(!a||a.hp<=0||!ready())return null;
   const ap=turnMode?AP_COST.equip:0;
@@ -354,5 +367,5 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
    if(state.turn.stage==='enemy'&&state.turn.remaining<=1e-8){state.turn.stage='player';state.turn.round++;for(const g of state.guards){if(g.tacticalStep){g.route=[];g.tacticalStep=null;}}for(const a of state.agents){a.ap=AP_MAX;a.overwatch=false;}notify('Turno '+state.turn.round+': AP restaurados.');}
   }
  }
- return {state,geometry,order,tick,path,sight,sees,objective,exit,cell,w,h,selection,select,toggleCrouch,stop,doorAt,doors,opaque,canReachDoor,interactDoor,doorTime,attack,clearTravel,smoothRoute,hold,release,endTurn,previewMove,reachableSamples,previewAttack,previewDestinationProtection,toggleOverwatch,previewReload,reload,previewEquip,equip};
+ return {state,geometry,order,tick,path,sight,sees,objective,exit,cell,w,h,selection,select,toggleCrouch,stop,doorAt,doors,opaque,canReachDoor,interactDoor,doorTime,attack,clearTravel,smoothRoute,hold,release,endTurn,previewMove,reachableSamples,previewAttack,previewDestinationProtection,toggleOverwatch,previewReload,reload,previewEquip,equip,previewMedkit,useMedkit};
 }

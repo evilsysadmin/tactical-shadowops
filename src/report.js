@@ -8,7 +8,7 @@ export function missionReport(state){
  // Stealth and team survival outweigh speed. Failed operations never rank.
  const score=success?Math.max(0,500+(clean?350:0)+Math.round(health*1.5)-Math.min(150,seconds)):0;
  const rank=!success?"—":clean&&health===200?"S":score>=850?"A":score>=650?"B":"C";
- return {success,clean,score,rank,seconds,health,shots:state.playerShots,neutralized:state.neutralized,peak:Math.round(state.alert*100)};
+ return {success,clean,score,rank,seconds,health,shots:state.playerShots,neutralized:state.neutralized,peak:Math.round(state.alert*100),intelAvailable:!!state.intel,intelSecured:success&&state.intel?.collected===true};
 }
 export function bestScore(previous,report){
  const safe=Number.isSafeInteger(previous)&&previous>=0?previous:0;

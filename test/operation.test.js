@@ -85,3 +85,32 @@ test('operation code entry accepts exact codes without numeric coercion',async()
  for(const [input,code] of [['0',0],['1000',1000],['BE-4821',4821],[' be-9999 ',9999]])assert.equal(parseOperationCode(input),code);
  for(const input of ['',null,4821,'1e3','0x1000','1000.0','BE-0000','0999','10000','BE-1000x'])assert.equal(parseOperationCode(input),null);
 });
+
+
+test('seeded secondary intelligence is stable, reachable and in a different room',()=>{
+ assert.equal(makeOperation(CLASSIC).state.intel,null);
+ for(const code of sample){
+  const a=makeOperation(code),b=makeOperation(code,{mode:'turns'}),p=a.state.intel;
+  assert.ok(p,'missing intel '+code);assert.deepEqual(p,b.state.intel);assert.notEqual(p.room,a.operation.room);
+  assert.equal(a.geometry.blocked(p.x,p.y,'navigation'),false);
+  for(const agent of a.state.agents)assert.ok(a.path(agent,p)?.length);
+  assert.ok(a.path(p,a.exit)?.length);assert.equal(p.collected,false);
+ }
+});
+test('secondary intel is collected by movement but is not required to win',()=>{
+ const sim=makeOperation(4821);sim.state.guards=[];sim.select(0);const intel=sim.state.intel;
+ assert.ok(sim.order(intel.x,intel.y));sim.state.paused=false;
+ for(let i=0;i<600&&!intel.collected;i++)sim.tick(.1);
+ assert.equal(intel.collected,true);assert.equal(sim.state.carrier,null);
+ const events=sim.state.events.filter(e=>e.msg.startsWith('Inteligencia secundaria')).length;
+ for(let i=0;i<20;i++)sim.tick(.1);
+ assert.equal(sim.state.events.filter(e=>e.msg.startsWith('Inteligencia secundaria')).length,events);
+ assert.ok(sim.order(sim.objective.x,sim.objective.y));
+ for(let i=0;i<600&&sim.state.carrier===null;i++)sim.tick(.1);
+ assert.equal(sim.state.carrier,0);sim.select(-1);assert.ok(sim.order(sim.exit.x,sim.exit.y));
+ for(let i=0;i<600&&sim.state.phase==='active';i++)sim.tick(.1);
+ assert.equal(sim.state.phase,'won');assert.ok(sim.state.intel.collected);
+ const direct=makeOperation(4821);direct.state.guards=[];direct.state.carrier=0;direct.state.paused=false;
+ for(const a of direct.state.agents){a.x=direct.exit.x;a.y=direct.exit.y;}
+ direct.tick(.1);assert.equal(direct.state.phase,'won');assert.equal(direct.state.intel.collected,false);
+});

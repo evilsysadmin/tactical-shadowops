@@ -20,12 +20,23 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      # Cache downloads only; npm still resolves and installs dependencies.
+      - name: Restore npm downloads
+        uses: actions/cache@v4
+        with:
+          path: ~/.npm
+          key: tactical-npm-${{ runner.os }}-${{ runner.arch }}-node22-${{ hashFiles('package.json') }}
       - name: Install dependencies
         run: npm install --no-audit --no-fund
       - name: Test simulation
         run: npm test
       - name: Build
         run: npm run build
+      - name: Restore Chromium download
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: tactical-chromium-${{ runner.os }}-${{ runner.arch }}-playwright-1.56.1
       - name: Install Chromium
         run: npx playwright install chromium
       - name: Browser smoke

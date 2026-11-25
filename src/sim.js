@@ -159,10 +159,12 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   }
   return true;
  }
+ function canReachDoor(x,y){
+  return state.phase==="active"&&!!doorAt(x,y)&&selection().some(a=>dist(a,center(x,y))<=1.55&&Math.abs(tile(a).x-x)+Math.abs(tile(a).y-y)<=1&&sight(a,{x:Math.max(x-.001,Math.min(x+1.001,a.x)),y:Math.max(y-.001,Math.min(y+1.001,a.y))}));
+ }
  function interactDoor(x,y){
-  if(state.phase!=="active")return false;
-  const door=doorAt(x,y);if(!door)return false;
-  if(!selection().some(a=>dist(a,center(x,y))<=1.55&&Math.abs(tile(a).x-x)+Math.abs(tile(a).y-y)<=1&&sight(a,{x:Math.max(x-.001,Math.min(x+1.001,a.x)),y:Math.max(y-.001,Math.min(y+1.001,a.y))})))return false;
+  if(!canReachDoor(x,y))return false;
+  const door=doorAt(x,y);
   if(door.open&&[...state.agents,...state.guards].some(a=>dist(a,center(x,y))<.82)){notify("Puerta ocupada.");return false;}
   door.open=!door.open;door.progress=0;state.doorEvents++;notify(door.open?"Puerta abierta.":"Puerta cerrada.");return true;
  }
@@ -224,5 +226,5 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   if(state.carrier===null){const i=state.agents.findIndex(a=>dist(a,objective)<.48);if(i>=0){state.carrier=i;notify("Expediente recuperado. Extrae a ambos agentes.");}}
   if(state.carrier!==null&&state.agents.every(a=>dist(a,exit)<1.6)){state.phase="won";notify(state.compromised?"Operación completada bajo alarma.":"Operación completada sin alarma.");}
  }
- return {state,geometry,order,tick,path,sight,sees,objective,exit,cell,w,h,selection,select,toggleCrouch,stop,doorAt,doors,opaque,interactDoor,doorTime,attack,clearTravel,smoothRoute,hold,release};
+ return {state,geometry,order,tick,path,sight,sees,objective,exit,cell,w,h,selection,select,toggleCrouch,stop,doorAt,doors,opaque,canReachDoor,interactDoor,doorTime,attack,clearTravel,smoothRoute,hold,release};
 }

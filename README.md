@@ -1,6 +1,6 @@
 # ShadowOps: RPG — Black Envelope
 
-Prototipo 0.20 de espionaje táctico cenital, independiente del resto de ShadowOps. Prioridad: diversión, control, feedback y rejugabilidad antes de infraestructura.
+Prototipo 0.21 de espionaje táctico cenital, independiente del resto de ShadowOps. Prioridad: diversión, control, feedback y rejugabilidad antes de infraestructura.
 
 ## Jugar localmente
 
@@ -48,3 +48,5 @@ Black Envelope activa ocho tramos centrales con paredes físicas de 0.25 unidade
 La división horizontal entre acceso y logística usa también obstáculos de 0.25 unidades. Ahora hay 16 tramos estrechos y 12 unidades cuadradas de superficie geométrica recuperada en total. Los márgenes horizontales y verticales comparten navegación y render; la unión central y las huellas de mobiliario permanecen sólidas. La puerta (4,6) conserva su comportamiento.
 
 Cuatro muebles independientes (escritorio, caja, archivador y servidor) usan dimensiones físicas rectangulares propias en `furniture.js`, compartidas entre render, colisión y visión. El atlas conserva proporciones dentro de esas huellas conservadoras; el fallback dibuja la misma superficie. Los márgenes libres se pueden usar siempre que exista holgura suficiente; los muebles empotrados conservan su huella de pared. Para recuperar toda la geometría inicial en pruebas, usa `makeSim(MAP,{thinWalls:[],furniture:[]})`.
+
+La consola táctica se sitúa debajo del mapa: tarjetas de agentes con salud y estado real, órdenes con atajos, ejecución/pausa y cámara. Las puertas solo se habilitan cuando una selección puede alcanzarlas, compartiendo el predicado de interacción de la simulación; reinicio y diagnóstico del arte quedan secundarios. No cambia el modo de juego actual. El modo opcional por turnos/AP será una iteración independiente, con puntos por agente y control de fin de turno.

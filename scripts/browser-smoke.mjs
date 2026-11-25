@@ -56,6 +56,10 @@ try{
  await page.waitForFunction(()=>document.querySelector('#game')?.dataset.spriteActors==='6',{}, {timeout:10000});
  await page.waitForTimeout(350);
  async function clickWorld(x,y){const b=await canvas.boundingBox();await page.mouse.click(b.x+b.width*x/20,b.y+b.height*y/13);}
+ assert.equal(await page.locator('#unit-hp-0').getAttribute('max'),'100');
+ assert.equal(await page.locator('#unit-health-0').textContent(),'100%');
+ assert.equal(await page.locator('#door').isDisabled(),true);
+ assert.ok(await page.evaluate(()=>document.querySelector('#bar').getBoundingClientRect().top>=document.querySelector('#game').getBoundingClientRect().bottom-1));
  await clickWorld(3.5,2.5);
  assert.equal(await page.locator('#a1').getAttribute('aria-pressed'),'true');
  await clickWorld(7.5,2.5);
@@ -68,6 +72,7 @@ try{
  await page.locator('#pan').click();
  await page.locator('#fit').click();assert.equal(await page.locator('#zoom-level').textContent(),'100%');
  await clickWorld(2.5,1.5);assert.equal(await page.locator('#a0').getAttribute('aria-pressed'),'true');
+ await page.locator('#quiet').click();assert.equal(await page.locator('#unit-state-0').textContent(),'Sigilo');await page.locator('#quiet').click();
  await page.locator('#both').click();
  await page.locator('#stop').click();
  await page.locator('#hold').click();
@@ -81,7 +86,7 @@ try{
  await page.locator('#restart').click();
  await page.waitForFunction(()=>document.querySelector('#status')?.textContent.includes('PAUSA TÁCTICA'));
  await mkdir('artifacts',{recursive:true});await page.screenshot({path:'artifacts/fixture-desktop.png'});
- for(const width of [360,390,430]){await page.setViewportSize({width,height:844});await page.waitForTimeout(250);assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'mobile horizontal overflow '+width);assert.equal(await page.locator('#controls-help').getAttribute('open'),null);}
+ for(const width of [360,390,430]){await page.setViewportSize({width,height:844});await page.waitForTimeout(250);assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'mobile horizontal overflow '+width);assert.equal(await page.locator('#controls-help').getAttribute('open'),null);assert.ok(await page.evaluate(()=>[...document.querySelectorAll('#bar button')].every(b=>b.getBoundingClientRect().width>0&&b.getBoundingClientRect().right<=innerWidth)));}
  await page.setViewportSize({width:390,height:844});
  await page.waitForTimeout(250);
  await page.screenshot({path:'artifacts/fixture-mobile.png',fullPage:true});

@@ -79,10 +79,26 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
  const turnMode=mode==='turns';
  state.mode=turnMode?'turns':'realtime';
  state.turn=turnMode?{round:1,stage:'player',remaining:0}:null;
- if(turnMode){state.paused=false;for(const a of state.agents)a.ap=AP_MAX;}
+ if(turnMode){state.paused=false;for(const a of state.agents){a.ap=AP_MAX;a.overwatch=false;}}
  const ready=()=>state.phase==='active'&&(!turnMode||state.turn.stage==='player');
  const selectedAgent=()=>state.agents[state.selected];
  function spend(a,cost){if(a.ap<cost){notify('AP insuficientes: necesitas '+cost+' AP.');return false;}a.ap-=cost;return true;}
+ function toggleOverwatch(){
+  if(!turnMode||!ready())return false;
+  const a=selectedAgent();if(a.hp<=0)return false;
+  if(a.overwatch){a.overwatch=false;a.ap=Math.min(AP_MAX,a.ap+AP_COST.overwatch);notify(a.name+': reserva cancelada.');return true;}
+  if(!spend(a,AP_COST.overwatch))return false;
+  a.overwatch=true;notify(a.name+': Overwatch preparado.');return true;
+ }
+ function reactOverwatch(){
+  if(!turnMode||state.turn.stage!=='enemy'||state.phase!=='active')return;
+  for(const a of state.agents){
+   if(!a.overwatch||a.hp<=0)continue;
+   const g=state.guards.filter(g=>g.hp>0&&dist(a,g)<=PLAYER_ATTACK.range&&sight(a,g)).sort((x,y)=>dist(a,x)-dist(a,y))[0];
+   if(!g)continue;
+   a.overwatch=false;fire(a,g,false,true);notify(a.name+': disparo de reacción.');
+  }
+ }
  function endTurn(){
   if(!turnMode||!ready())return false;
   state.turn.stage='enemy';state.turn.remaining=ENEMY_SECONDS;
@@ -240,14 +256,14 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   for(const a of eligible){clearHold(a);a.target=index;a.route=[];a.waypoints=[];}
   return true;
  }
- function fire(source,target,hostile){
+ function fire(source,target,hostile,reaction=false){
   source.angle=Math.atan2(target.y-source.y,target.x-source.x);
   source.cooldown=hostile?1.05:.65;
   const baseDamage=hostile?20:PLAYER_ATTACK.damage;
   const protection=turnMode?attackProtection(geometry,source,target):{kind:'none',multiplier:1};
   const damage=protectedDamage(baseDamage,protection);
   target.hp=Math.max(0,(target.hp??100)-damage);
-  state.shots.push({from:{x:source.x,y:source.y},to:{x:target.x,y:target.y},hostile,time:state.time,...(turnMode?{cover:protection.kind,damage}:{})});
+  state.shots.push({from:{x:source.x,y:source.y},to:{x:target.x,y:target.y},hostile,time:state.time,...(turnMode?{cover:protection.kind,damage,reaction}:{})});
   state.shotCount++;if(!hostile)state.playerShots++;
   if(!hostile){state.compromised=true;target.engaged=true;target.mode=target.hp===0?"down":"combat";target.lastSeen={x:source.x,y:source.y};target.route=[];if(target.hp===0){state.neutralized++;notify("Vigilante fuera de combate.");}}
   else if(target.hp===0){target.route=[];target.waypoints=[];target.target=null;clearHold(target);state.phase="failed";notify(target.name+" fuera de combate. Extracción fallida.");}
@@ -258,6 +274,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   for(const a of state.agents){if(a.target===null||a.hp===0)continue;const g=state.guards[a.target];if(!g||g.hp===0){a.target=null;continue;}if(dist(a,g)<=PLAYER_ATTACK.range&&sight(a,g)&&a.cooldown===0)fire(a,g,false);}
   for(const a of state.agents){if(a.target!==null&&state.guards[a.target]?.hp===0)a.target=null;}
   }
+  if(enemyPhase)reactOverwatch();
   if(enemyPhase)for(const g of state.guards){
    if(g.hp===0)continue;
    if(g.engaged){const target=state.agents.filter(a=>a.hp>0&&dist(g,a)<=5&&sight(g,a)).sort((a,b)=>dist(g,a)-dist(g,b))[0];if(target){g.mode="combat";g.route=[];g.lastSeen={x:target.x,y:target.y};g.angle=Math.atan2(target.y-g.y,target.x-g.x);if(g.cooldown===0){fire(g,target,true);if(turnMode)g.cooldown=ENEMY_SECONDS+1;}if(state.phase==="failed")return;continue;}g.engaged=false;g.mode="suspect";}
@@ -281,6 +298,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
    move(g,1.15,dt);
   }
   for(const door of doors.values()){if(!door.open){door.progress=opening.has(door)?Math.min(doorTime,door.progress+dt):0;if(door.progress>=doorTime){door.open=true;door.progress=0;state.doorEvents++;}}}
+  if(enemyPhase)reactOverwatch();
   if(enemyPhase)for(const a of state.agents){const detected=state.guards.some(g=>sees(g,a));a.exposure=Math.max(0,Math.min(1,a.exposure+dt*(detected?(a.crouch?.42:.8):-.55)));if(a.exposure>=1){state.alert=1;if(!state.compromised){state.compromised=true;notify("Alarma: contacto hostil. Aún puedes completar la misión.");}for(const g of state.guards.filter(g=>sees(g,a))){g.engaged=true;g.mode="combat";g.lastSeen={x:a.x,y:a.y};}}}
   state.alert=Math.max(state.alert,...state.agents.map(a=>a.exposure));
   if(state.carrier===null){const i=state.agents.findIndex(a=>dist(a,objective)<.48);if(i>=0){state.carrier=i;notify("Expediente recuperado. Extrae a ambos agentes.");}}
@@ -288,8 +306,8 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   if(turnMode&&state.phase==='active'){
    state.turn.remaining=Math.max(0,state.turn.remaining-dt);
    if(state.turn.stage==='action'&&!state.agents.some(a=>a.route.length)&&state.turn.remaining<=1e-8)state.turn.stage='player';
-   if(state.turn.stage==='enemy'&&state.turn.remaining<=1e-8){state.turn.stage='player';state.turn.round++;for(const a of state.agents)a.ap=AP_MAX;notify('Turno '+state.turn.round+': AP restaurados.');}
+   if(state.turn.stage==='enemy'&&state.turn.remaining<=1e-8){state.turn.stage='player';state.turn.round++;for(const a of state.agents){a.ap=AP_MAX;a.overwatch=false;}notify('Turno '+state.turn.round+': AP restaurados.');}
   }
  }
- return {state,geometry,order,tick,path,sight,sees,objective,exit,cell,w,h,selection,select,toggleCrouch,stop,doorAt,doors,opaque,canReachDoor,interactDoor,doorTime,attack,clearTravel,smoothRoute,hold,release,endTurn,previewMove,reachableSamples,previewAttack,previewDestinationProtection};
+ return {state,geometry,order,tick,path,sight,sees,objective,exit,cell,w,h,selection,select,toggleCrouch,stop,doorAt,doors,opaque,canReachDoor,interactDoor,doorTime,attack,clearTravel,smoothRoute,hold,release,endTurn,previewMove,reachableSamples,previewAttack,previewDestinationProtection,toggleOverwatch};
 }

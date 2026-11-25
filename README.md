@@ -1,6 +1,6 @@
 # ShadowOps: RPG — Black Envelope
 
-Prototipo 0.27 de espionaje táctico cenital, independiente del resto de ShadowOps. Prioridad: diversión, control, feedback y rejugabilidad antes de infraestructura.
+Prototipo 0.28 de espionaje táctico cenital, independiente del resto de ShadowOps. Prioridad: diversión, control, feedback y rejugabilidad antes de infraestructura.
 
 ## Jugar localmente
 
@@ -62,3 +62,5 @@ En turnos, pasar el cursor sobre un vigilante muestra el coste del ataque, dista
 En turnos, la cobertura direccional usa la geometría de obstáculos: visión bloqueada impide el ataque (total); una trayectoria central libre que roza un obstáculo próximo al objetivo, del lado del atacante, reduce el daño al 50% (parcial). Sin cobertura el daño no cambia. Ambos bandos usan la misma regla determinista; la previsualización muestra el tipo y el daño resultante. No se acumulan coberturas y no hay tiradas de precisión todavía. Tiempo real conserva su combate anterior.
 
 La previsualización de movimiento muestra protección frente a los vigilantes vivos en sus posiciones actuales: expuestos, parcialmente protegidos, bloqueados por visión y fuera de alcance. Un anillo exterior indica el peor caso de los enemigos en alcance. No predice sus movimientos ni puertas que puedan abrirse durante la ruta o el turno enemigo. El cálculo se realiza únicamente para el destino previsualizado, no para toda la malla de alcance, y no modifica AP ni reglas de combate.
+
+Overwatch (O), exclusivo de turnos, reserva 2 AP individuales para un único disparo automático contra el vigilante vivo más cercano con alcance y visión durante la fase enemiga. Comprueba al inicio y después de los movimientos de los vigilantes, aplica las mismas coberturas y activa alarma. Puede cancelar y recuperar AP durante la fase propia; los AP restantes son utilizables. La reserva caduca al inicio de la siguiente ronda. No hay arco de puntería ni reacción enemiga equivalente todavía. Se marca en tarjeta y escenario; tiempo real no cambia.

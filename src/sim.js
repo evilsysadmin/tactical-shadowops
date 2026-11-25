@@ -2,7 +2,7 @@ import {geometryFromMap} from './geometry.js';
 import {makeNavigator} from './navigation.js';
 import {FURNITURE} from './furniture.js';
 import {reachSamples} from './reach.js';
-import {AP_MAX,AP_COST,ENEMY_SECONDS,movementCost} from './turns.js';
+import {AP_MAX,AP_COST,ENEMY_SECONDS,movementCost,PLAYER_ATTACK} from './turns.js';
 export const MAP = [
   "####################",
   "#E........#........#",
@@ -213,19 +213,32 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   const step=Math.min(d,budget);p.angle=Math.atan2(t.y-p.y,t.x-p.x);p.x+=(t.x-p.x)*step/d;p.y+=(t.y-p.y)*step/d;budget-=step;p.stride=(p.stride||0)+step;if(step===d){p.route.shift();if(arrive(p,t))return;}}}
  const opening=new Set();
  function sees(g,a){if(g.hp===0||a.hp===0)return false;const d=dist(g,a),ang=Math.atan2(a.y-g.y,a.x-g.x);return d<=(a.crouch?3.0:4.3)&&Math.abs(Math.atan2(Math.sin(ang-g.angle),Math.cos(ang-g.angle)))<.62&&sight(g,a);}
+ function previewAttack(index){
+  if(!turnMode||!ready())return null;
+  const a=selectedAgent(),g=state.guards[index];
+  if(!g||g.hp<=0||a.hp<=0)return null;
+  const distance=dist(a,g),inRange=distance<=PLAYER_ATTACK.range,visible=sight(a,g),available=a.ap,ap=AP_COST.shot;
+  const reason=!inRange?'range':!visible?'blocked':available<ap?'budget':null;
+  const damage=Math.min(g.hp,PLAYER_ATTACK.damage),remainingHp=g.hp-damage;
+  return {index,distance,inRange,visible,available,ap,ok:reason===null,reason,damage,remainingHp,hp:g.hp,neutralizes:remainingHp===0};
+ }
  function attack(index){
   const guard=state.guards[index];
   if(!ready()||!guard||guard.hp===0)return false;
-  const eligible=selection().filter(a=>a.hp>0&&dist(a,guard)<=5&&sight(a,guard));
+  if(turnMode){
+   const plan=previewAttack(index);
+   if(!plan?.ok){notify(plan?.reason==='budget'?'AP insuficientes: necesitas '+AP_COST.shot+' AP.':'Objetivo fuera de alcance o visión.');return false;}
+   const a=selectedAgent();if(!spend(a,plan.ap))return false;fire(a,guard,false);state.turn.stage='action';state.turn.remaining=.3;return true;
+  }
+  const eligible=selection().filter(a=>a.hp>0&&dist(a,guard)<=PLAYER_ATTACK.range&&sight(a,guard));
   if(!eligible.length){notify("Objetivo fuera de alcance o visión.");return false;}
-  if(turnMode){const a=eligible[0];if(!spend(a,AP_COST.shot))return false;fire(a,guard,false);state.turn.stage='action';state.turn.remaining=.3;return true;}
   for(const a of eligible){clearHold(a);a.target=index;a.route=[];a.waypoints=[];}
   return true;
  }
  function fire(source,target,hostile){
   source.angle=Math.atan2(target.y-source.y,target.x-source.x);
   source.cooldown=hostile?1.05:.65;
-  target.hp=Math.max(0,(target.hp??100)-(hostile?20:50));
+  target.hp=Math.max(0,(target.hp??100)-(hostile?20:PLAYER_ATTACK.damage));
   state.shots.push({from:{x:source.x,y:source.y},to:{x:target.x,y:target.y},hostile,time:state.time});
   state.shotCount++;if(!hostile)state.playerShots++;
   if(!hostile){state.compromised=true;target.engaged=true;target.mode=target.hp===0?"down":"combat";target.lastSeen={x:source.x,y:source.y};target.route=[];if(target.hp===0){state.neutralized++;notify("Vigilante fuera de combate.");}}
@@ -234,7 +247,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
  function tick(dt){if(state.paused||state.phase!=="active"||(turnMode&&state.turn.stage==="player"))return;dt=Math.max(0,Math.min(dt,.1));state.time+=dt;opening.clear();state.shots=state.shots.filter(s=>state.time-s.time<.28);const playerPhase=!turnMode||state.turn.stage==="action",enemyPhase=!turnMode||state.turn.stage==="enemy";for(const p of [...state.agents,...state.guards])p.cooldown=Math.max(0,(p.cooldown||0)-dt);
   if(playerPhase){
   for(const a of state.agents){move(a,a.crouch?1.35:2.65,dt);while(a.waypoints.length&&(dist(a,a.waypoints[0])<.08||!a.route.some(p=>dist(p,a.waypoints[0])<.001)))a.waypoints.shift();}
-  for(const a of state.agents){if(a.target===null||a.hp===0)continue;const g=state.guards[a.target];if(!g||g.hp===0){a.target=null;continue;}if(dist(a,g)<=5&&sight(a,g)&&a.cooldown===0)fire(a,g,false);}
+  for(const a of state.agents){if(a.target===null||a.hp===0)continue;const g=state.guards[a.target];if(!g||g.hp===0){a.target=null;continue;}if(dist(a,g)<=PLAYER_ATTACK.range&&sight(a,g)&&a.cooldown===0)fire(a,g,false);}
   for(const a of state.agents){if(a.target!==null&&state.guards[a.target]?.hp===0)a.target=null;}
   }
   if(enemyPhase)for(const g of state.guards){
@@ -270,5 +283,5 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
    if(state.turn.stage==='enemy'&&state.turn.remaining<=1e-8){state.turn.stage='player';state.turn.round++;for(const a of state.agents)a.ap=AP_MAX;notify('Turno '+state.turn.round+': AP restaurados.');}
   }
  }
- return {state,geometry,order,tick,path,sight,sees,objective,exit,cell,w,h,selection,select,toggleCrouch,stop,doorAt,doors,opaque,canReachDoor,interactDoor,doorTime,attack,clearTravel,smoothRoute,hold,release,endTurn,previewMove,reachableSamples};
+ return {state,geometry,order,tick,path,sight,sees,objective,exit,cell,w,h,selection,select,toggleCrouch,stop,doorAt,doors,opaque,canReachDoor,interactDoor,doorTime,attack,clearTravel,smoothRoute,hold,release,endTurn,previewMove,reachableSamples,previewAttack};
 }

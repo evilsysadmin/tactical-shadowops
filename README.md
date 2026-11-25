@@ -1,6 +1,6 @@
 # ShadowOps: RPG — Black Envelope
 
-Prototipo 0.26 de espionaje táctico cenital, independiente del resto de ShadowOps. Prioridad: diversión, control, feedback y rejugabilidad antes de infraestructura.
+Prototipo 0.27 de espionaje táctico cenital, independiente del resto de ShadowOps. Prioridad: diversión, control, feedback y rejugabilidad antes de infraestructura.
 
 ## Jugar localmente
 
@@ -60,3 +60,5 @@ En turnos, Alcance AP muestra puntos de destino comprobados con el mismo planifi
 En turnos, pasar el cursor sobre un vigilante muestra el coste del ataque, distancia, restricciones y daño determinista previsto (incluida salud restante y neutralización). El mismo predicado de simulación autoriza el disparo. En táctil, un segundo toque sobre el mismo vigilante confirma; no se cobra AP al previsualizar. Tiempo real y valores de combate actuales se mantienen; todavía no hay cobertura ni tiradas de precisión.
 
 En turnos, la cobertura direccional usa la geometría de obstáculos: visión bloqueada impide el ataque (total); una trayectoria central libre que roza un obstáculo próximo al objetivo, del lado del atacante, reduce el daño al 50% (parcial). Sin cobertura el daño no cambia. Ambos bandos usan la misma regla determinista; la previsualización muestra el tipo y el daño resultante. No se acumulan coberturas y no hay tiradas de precisión todavía. Tiempo real conserva su combate anterior.
+
+La previsualización de movimiento muestra protección frente a los vigilantes vivos en sus posiciones actuales: expuestos, parcialmente protegidos, bloqueados por visión y fuera de alcance. Un anillo exterior indica el peor caso de los enemigos en alcance. No predice sus movimientos ni puertas que puedan abrirse durante la ruta o el turno enemigo. El cálculo se realiza únicamente para el destino previsualizado, no para toda la malla de alcance, y no modifica AP ni reglas de combate.

@@ -40,8 +40,8 @@ function refreshReach(){
  game.dataset.reachCount=String(reachCount);game.dataset.reachReserve=String(reachReserve);
 }
 el('reach-toggle').onclick=()=>{showReach=!showReach;el('reach-toggle').setAttribute('aria-pressed',String(showReach));refreshReach();};
-let movePreview=null,attackPreview=null,previewStamp='',previewAt=-Infinity,touchCandidate=null,previewLabel;
-function clearPreview(){movePreview=null;attackPreview=null;previewStamp='';previewAt=-Infinity;touchCandidate=null;if(previewLabel)previewLabel.setVisible(false);const node=el('move-preview');node.hidden=true;node.textContent='';}
+let movePreview=null,destinationCover=null,attackPreview=null,previewStamp='',previewAt=-Infinity,touchCandidate=null,previewLabel;
+function clearPreview(){movePreview=null;destinationCover=null;attackPreview=null;previewStamp='';previewAt=-Infinity;touchCandidate=null;if(previewLabel)previewLabel.setVisible(false);const node=el('move-preview');node.hidden=true;node.textContent='';}
 function previewAvailable(){return sim.state.mode==='turns'&&sim.state.phase==='active'&&sim.state.turn.stage==='player'&&!panMode;}
 function enemyAt(x,y){return sim.state.guards.findIndex(g=>g.hp>0&&Math.hypot(g.x-x,g.y-y)<.4);}
 function updateAttackPreview(index){
@@ -63,8 +63,16 @@ function updatePreview(x,y,force=false){
  const a=sim.selection()[0],stamp=[sim.state.selected,a.x,a.y,a.ap,a.crouch,...[...sim.doors.values()].map(d=>d.open),Math.round(x*16),Math.round(y*16)].join('|');
  if(!force&&(stamp===previewStamp||visualTime-previewAt<.09))return movePreview;
  previewStamp=stamp;previewAt=visualTime;movePreview=sim.previewMove(x,y);
- const p=movePreview,node=el('move-preview');node.hidden=false;node.dataset.affordable=String(!!p?.ok);
+ const p=movePreview,node=el('move-preview');destinationCover=p?.ok?sim.previewDestinationProtection(p.destination):null;node.hidden=false;node.dataset.affordable=String(!!p?.ok);
  node.textContent=p?.route.length?p.ap+' AP · '+p.distance.toFixed(1)+' u'+(p.doors?' · '+p.doors+' puerta(s)':'')+' · '+(p.ok?(p.available-p.ap)+' AP restantes':p.reason==='stationary'?'Sin desplazamiento':'AP insuficientes'):'Ruta no disponible';
+ if(destinationCover){
+  const c=destinationCover,parts=[];
+  if(c.exposed)parts.push(c.exposed+' sin protección');
+  if(c.partial)parts.push(c.partial+' parcial');
+  if(c.full)parts.push(c.full+' bloqueados');
+  if(c.outside)parts.push(c.outside+' fuera de alcance');
+  node.textContent+=' · Amenazas actuales: '+(parts.join(', ')||'ninguna');
+ }
  return p;
 }
 function drawMovePreview(){
@@ -75,6 +83,7 @@ function drawMovePreview(){
  overlay.lineStyle(2,color,.88);let previous=sim.selection()[0];
  for(const t of p.route){overlay.lineBetween(previous.x*S,previous.y*S,t.x*S,t.y*S);previous=t;}
  overlay.strokeCircle(p.destination.x*S,p.destination.y*S,8);
+ if(destinationCover){const color={exposed:0xff947e,partial:0x9ab9df,full:0x81d6b9,outside:0x9aa9ac}[destinationCover.status];overlay.lineStyle(2,color,.95);overlay.strokeCircle(p.destination.x*S,p.destination.y*S,12);}
  previewLabel.setText(p.ap+' AP').setColor(p.ok?'#baf5d8':'#ffad98').setPosition(Math.max(24,Math.min(W-24,p.destination.x*S)),Math.max(12,p.destination.y*S-15)).setVisible(true);
 }
 function applyView(next){clearPreview();view=next;if(camera){camera.setZoom(view.zoom);camera.centerOn(view.x,view.y);}el('zoom-level').textContent=Math.round(view.zoom*100)+'%';el('zoom-in').disabled=view.zoom>=2.5;el('zoom-out').disabled=view.zoom<=1;}

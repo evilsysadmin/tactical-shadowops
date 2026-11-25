@@ -90,6 +90,7 @@ try{
  await page.waitForFunction(()=>document.querySelector('#mission-phase').textContent.includes('TURNO 1'));
  assert.equal(await page.locator('#unit-ap-0').textContent(),'6/6 AP');assert.equal(await page.locator('#both').isHidden(),true);
  await page.waitForFunction(()=>document.querySelector('#game').dataset.reachState==='ready',{},{timeout:15000});assert.ok(Number(await page.locator('#game').getAttribute('data-reach-count'))>0);assert.ok(Number(await page.locator('#game').getAttribute('data-reach-reserve'))>0);
+ await page.screenshot({path:'artifacts/fixture-ap-reach.png'});
  await page.locator('#reach-toggle').click();assert.equal(await page.locator('#game').getAttribute('data-reach-state'),'off');await page.locator('#reach-toggle').click();await page.waitForFunction(()=>document.querySelector('#game').dataset.reachState==='ready',{},{timeout:15000});
  const previewBox=await canvas.boundingBox();await page.mouse.move(previewBox.x+previewBox.width*4/20,previewBox.y+previewBox.height*1.5/13);await page.waitForFunction(()=>document.querySelector('#move-preview').textContent.includes('AP restantes'));assert.equal(await page.locator('#unit-ap-0').textContent(),'6/6 AP');await page.screenshot({path:'artifacts/fixture-ap-preview.png'});
  await clickWorld(4,1.5);await page.waitForFunction(()=>document.querySelector('#mission-phase').textContent.includes('ESCUADRA')&&document.querySelector('#unit-ap-0').textContent!=='6/6 AP');
@@ -97,7 +98,7 @@ try{
  await page.screenshot({path:'artifacts/fixture-turns.png'});await page.locator('#pause').click();await page.waitForFunction(()=>document.querySelector('#mission-phase').textContent.includes('TURNO 2 · ESCUADRA'));
  assert.equal(await page.locator('#unit-ap-0').textContent(),'6/6 AP');
  await page.locator('#restart').click();await page.locator('#mode-select').selectOption('realtime');await page.waitForFunction(()=>document.querySelector('#mission-phase').textContent==='PAUSA TÁCTICA');
- for(const width of [360,390,430]){await page.setViewportSize({width,height:844});await page.waitForTimeout(250);assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'mobile horizontal overflow '+width);assert.equal(await page.locator('#controls-help').getAttribute('open'),null);assert.ok(await page.evaluate(()=>[...document.querySelectorAll('#bar button')].every(b=>b.getBoundingClientRect().width>0&&b.getBoundingClientRect().right<=innerWidth)));}
+ for(const width of [360,390,430]){await page.setViewportSize({width,height:844});await page.waitForTimeout(250);assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'mobile horizontal overflow '+width);assert.equal(await page.locator('#controls-help').getAttribute('open'),null);assert.ok(await page.evaluate(()=>[...document.querySelectorAll('#bar button')].filter(b=>!b.closest('[hidden]')).every(b=>{const r=b.getBoundingClientRect();return r.width>0&&r.left>=0&&r.right<=innerWidth})));assert.equal(await page.locator('#reach-panel').isHidden(),true);}
  await page.setViewportSize({width:390,height:844});
  await page.waitForTimeout(250);
  await page.screenshot({path:'artifacts/fixture-mobile.png',fullPage:true});
@@ -125,6 +126,7 @@ try{
   await tap();
   await page.waitForFunction(()=>document.querySelector('#move-preview').textContent.includes('Toca de nuevo'),{},{timeout:8000});
   assert.equal(await page.locator('#unit-ap-0').textContent(),'6/6 AP');
+  assert.equal(await page.locator('#reach-panel').isVisible(),true);assert.ok(await page.evaluate(()=>[...document.querySelectorAll('#bar button')].filter(b=>!b.closest('[hidden]')).every(b=>{const r=b.getBoundingClientRect();return r.width>0&&r.left>=0&&r.right<=innerWidth})));
   await tap();
   await page.waitForFunction(()=>document.querySelector('#mission-phase').textContent.includes('ESCUADRA')&&document.querySelector('#unit-ap-0').textContent!=='6/6 AP',{},{timeout:10000});
   await page.screenshot({path:'artifacts/touch-ap-confirmed.png',fullPage:true});

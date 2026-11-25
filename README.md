@@ -1,6 +1,6 @@
 # ShadowOps: RPG — Black Envelope
 
-Prototipo 0.28 de espionaje táctico cenital, independiente del resto de ShadowOps. Prioridad: diversión, control, feedback y rejugabilidad antes de infraestructura.
+Prototipo 0.29 de espionaje táctico cenital, independiente del resto de ShadowOps. Prioridad: diversión, control, feedback y rejugabilidad antes de infraestructura.
 
 ## Jugar localmente
 
@@ -64,3 +64,5 @@ En turnos, la cobertura direccional usa la geometría de obstáculos: visión bl
 La previsualización de movimiento muestra protección frente a los vigilantes vivos en sus posiciones actuales: expuestos, parcialmente protegidos, bloqueados por visión y fuera de alcance. Un anillo exterior indica el peor caso de los enemigos en alcance. No predice sus movimientos ni puertas que puedan abrirse durante la ruta o el turno enemigo. El cálculo se realiza únicamente para el destino previsualizado, no para toda la malla de alcance, y no modifica AP ni reglas de combate.
 
 Overwatch (O), exclusivo de turnos, reserva 2 AP individuales para un único disparo automático contra el vigilante vivo más cercano con alcance y visión durante la fase enemiga. Comprueba al inicio y después de los movimientos de los vigilantes, aplica las mismas coberturas y activa alarma. Puede cancelar y recuperar AP durante la fase propia; los AP restantes son utilizables. La reserva caduca al inicio de la siguiente ronda. No hay arco de puntería ni reacción enemiga equivalente todavía. Se marca en tarjeta y escenario; tiempo real no cambia.
+
+En turnos, vigilantes vivos con 50 HP o menos y contacto visible pueden elegir una posición cercana que mejore el intercambio de cobertura sin empeorar su protección ni su capacidad de ataque. Evalúan una vez por ronda, usan desplazamiento real y solo disparan al detenerse. No atraviesan obstáculos ni eligen destinos ocupados; si no hay mejora permanecen con su lógica habitual. El anillo azul indica reposicionamiento. No hay persecución omnisciente, planificación de escuadrón ni cambios en tiempo real. Umbral y puntuación son parámetros experimentales de balance.

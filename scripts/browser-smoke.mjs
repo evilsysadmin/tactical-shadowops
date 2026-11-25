@@ -29,7 +29,8 @@ try{
  assert.equal(await page.locator('#game').getAttribute('data-thin-walls'),'16');
  assert.equal(await page.locator('#game').getAttribute('data-interior-props'),'11');
  assert.equal(await page.locator('#game').getAttribute('data-fitted-furniture'),'4');
- await page.waitForFunction(()=>document.querySelector('#status')?.textContent.includes('PAUSA TÁCTICA'));
+ await page.waitForFunction(()=>document.querySelector('#mission-phase')?.textContent==='TURNO 1 · ESCUADRA');
+ assert.equal(await page.locator('#mode-turns').getAttribute('aria-pressed'),'true');
  // Allow the initial scene frame to paint before testing canvas input.
  await page.waitForFunction(()=>document.querySelector('#game').dataset.spriteState!=='loading',{},{timeout:15000});
  const assetState=await page.locator('#game').getAttribute('data-sprite-state');
@@ -56,6 +57,14 @@ try{
  await page.waitForFunction(()=>document.querySelector('#game')?.dataset.spriteActors==='6',{}, {timeout:10000});
  await page.waitForTimeout(350);
  async function clickWorld(x,y){const b=await canvas.boundingBox();await page.mouse.click(b.x+b.width*x/20,b.y+b.height*y/13);}
+ async function chooseMode(mode){await page.locator('#mode-'+mode).click();assert.equal(await page.locator('#mode-'+mode).getAttribute('aria-pressed'),'true');}
+ assert.equal(await page.locator('#mode-turns').getAttribute('aria-pressed'),'true');
+ assert.equal(await page.locator('#unit-pips-0 i:not(.spent)').count(),6);
+ await page.locator('#a1').click();await page.keyboard.press('Space');
+ await page.waitForFunction(()=>document.querySelector('#mission-phase').textContent==='TURNO 2 · ESCUADRA');
+ assert.equal(await page.locator('#mode-turns').getAttribute('aria-pressed'),'true');
+ await page.locator('#restart').click();await chooseMode('realtime');
+ assert.equal(await page.locator('#unit-pips-0').isHidden(),true);
  assert.equal(await page.locator('#unit-hp-0').getAttribute('max'),'100');
  assert.equal(await page.locator('#unit-health-0').textContent(),'100%');
  assert.equal(await page.locator('#door').isDisabled(),true);
@@ -99,7 +108,7 @@ try{
  await page.locator('#restart').click();
  await page.waitForFunction(()=>document.querySelector('#status')?.textContent.includes('PAUSA TÁCTICA'));
  await mkdir('artifacts',{recursive:true});await page.screenshot({path:'artifacts/fixture-desktop.png'});
- await page.locator('#mode-select').selectOption('turns');
+ await chooseMode('turns');
  await page.waitForFunction(()=>document.querySelector('#mission-phase').textContent.includes('TURNO 1'));
  assert.equal(await page.locator('#unit-ap-0').textContent(),'6/6 AP');assert.equal(await page.locator('#both').isHidden(),true);
  await page.waitForFunction(()=>document.querySelector('#game').dataset.reachState==='ready',{},{timeout:15000});assert.ok(Number(await page.locator('#game').getAttribute('data-reach-count'))>0);assert.ok(Number(await page.locator('#game').getAttribute('data-reach-reserve'))>0);
@@ -108,6 +117,7 @@ try{
  const previewBox=await canvas.boundingBox();await page.mouse.move(previewBox.x+previewBox.width*4/20,previewBox.y+previewBox.height*1.5/13);await page.waitForFunction(()=>document.querySelector('#move-preview').textContent.includes('AP restantes')&&document.querySelector('#move-preview').textContent.includes('Amenazas actuales:'));assert.equal(await page.locator('#unit-ap-0').textContent(),'6/6 AP');await page.screenshot({path:'artifacts/fixture-ap-preview.png'});
  await clickWorld(4,1.5);await page.waitForFunction(()=>document.querySelector('#mission-phase').textContent.includes('ESCUADRA')&&document.querySelector('#unit-ap-0').textContent!=='6/6 AP');
  assert.equal(await page.locator('#unit-ap-1').textContent(),'6/6 AP');
+ assert.equal(await page.locator('#unit-pips-0 i.spent').count(),Number((await page.locator('#unit-ap-0').textContent()).split('/')[0])===5?1:6-Number((await page.locator('#unit-ap-0').textContent()).split('/')[0]));
  await page.screenshot({path:'artifacts/fixture-turns.png'});await page.locator('#pause').click();await page.waitForFunction(()=>document.querySelector('#mission-phase').textContent.includes('TURNO 2 · ESCUADRA'));
  assert.equal(await page.locator('#unit-ap-0').textContent(),'6/6 AP');
  await page.locator('#restart').click();
@@ -121,7 +131,7 @@ try{
  await page.locator('#overwatch').click();assert.equal(await page.locator('#unit-ap-0').textContent(),'0/6 AP');assert.equal(await page.locator('#overwatch').getAttribute('aria-pressed'),'true');assert.equal(await page.locator('#unit-state-0').textContent(),'Overwatch');
  await page.locator('#overwatch').click();assert.equal(await page.locator('#unit-ap-0').textContent(),'2/6 AP');await page.locator('#overwatch').click();await page.screenshot({path:'artifacts/fixture-overwatch.png'});
  await page.locator('#pause').click();await page.waitForFunction(()=>document.querySelector('#mission-phase').textContent.includes('TURNO 2 · ESCUADRA'));assert.equal(await page.locator('#unit-ap-0').textContent(),'6/6 AP');assert.equal(await page.locator('#overwatch').getAttribute('aria-pressed'),'false');
- await page.locator('#restart').click();await page.locator('#mode-select').selectOption('realtime');await page.waitForFunction(()=>document.body.dataset.mode==='realtime'&&document.querySelector('#mission-phase').textContent==='PAUSA TÁCTICA'&&document.querySelector('#reach-panel').hidden&&document.querySelector('#game').dataset.reachState==='off');
+ await page.locator('#restart').click();await chooseMode('realtime');await page.waitForFunction(()=>document.body.dataset.mode==='realtime'&&document.querySelector('#mission-phase').textContent==='PAUSA TÁCTICA'&&document.querySelector('#reach-panel').hidden&&document.querySelector('#game').dataset.reachState==='off');
  await page.locator('#reach-panel').waitFor({state:'hidden'});assert.equal(await page.locator('#overwatch').isHidden(),true);
  for(const width of [360,390,430]){await page.setViewportSize({width,height:844});await page.waitForTimeout(250);assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'mobile horizontal overflow '+width);assert.equal(await page.locator('#controls-help').getAttribute('open'),null);assert.ok(await page.evaluate(()=>[...document.querySelectorAll('#bar button, #squad-hud button')].filter(b=>!b.closest('[hidden]')).every(b=>{const r=b.getBoundingClientRect();return r.width>0&&r.left>=0&&r.right<=innerWidth})));assert.ok(await page.evaluate(()=>{const p=document.querySelector('#reach-panel');return p.hidden&&getComputedStyle(p).display==='none'}),'reach panel must be hidden in realtime');}
  await page.setViewportSize({width:390,height:844});
@@ -134,13 +144,14 @@ try{
  // Phaser detects touch support at boot, so enable emulation BEFORE reload.
  await page.reload({waitUntil:'domcontentloaded'});
  await page.waitForFunction(()=>document.querySelector('#game')?.dataset.spriteState==='fallback',{}, {timeout:15000});
+ await chooseMode('realtime');
  await page.locator('#pause').click();
  await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('EN CURSO'));
  await page.screenshot({path:'artifacts/fallback-mobile.png',fullPage:true});
  // Reuse the running Chromium scene. CDP sends actual touchStart/touchEnd
  // events, without a second concurrent SwiftShader/Phaser context.
  await page.locator('#restart').click();
- await page.locator('#mode-select').selectOption('turns');
+ await chooseMode('turns');
  await page.waitForFunction(()=>document.querySelector('#mission-phase').textContent.includes('TURNO 1'));
  await canvas.scrollIntoViewIfNeeded();
  const touchBox=await canvas.boundingBox();assert.ok(touchBox);
@@ -163,14 +174,15 @@ try{
  assert.ok(Number(code)>=1000&&Number(code)<=9999);
  assert.equal(new URL(page.url()).searchParams.get('op'),code);
  assert.equal(await page.locator('#op-label').textContent(),'Operación BE-'+code);
- assert.equal(await page.locator('#mode-select').inputValue(),'turns');
+ assert.equal(await page.locator('#mode-turns').getAttribute('aria-pressed'),'true');
  await page.locator('#restart').click();
  assert.equal(await page.locator('#game').getAttribute('data-operation'),code);
- await page.locator('#mode-select').selectOption('realtime');
+ await chooseMode('realtime');
  assert.equal(await page.locator('#game').getAttribute('data-operation'),code);
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'operation controls fit mobile');
  await page.reload({waitUntil:'domcontentloaded'});
  await page.waitForFunction(code=>document.querySelector('#game')?.dataset.operation===code,code);
+ assert.equal(await page.locator('#mode-turns').getAttribute('aria-pressed'),'true');
  await page.locator('#classic-op').click();
  assert.equal(await page.locator('#game').getAttribute('data-operation'),'0');
  assert.equal(new URL(page.url()).searchParams.has('op'),false);

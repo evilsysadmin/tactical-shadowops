@@ -14,6 +14,8 @@ Approved direction (2026-11-25): the conceptual HUD presented in the conversatio
 
 ## Interaction contract
 
+Turn-based is the default on page load. Explicit visible Turnos / Tiempo real menu; Space ends the current turn or toggles realtime pause, never changes mode. Pointer commands restore focus to the tactical field. Reset preserves the selected mode.
+
 A selected operative responds to a single valid desktop ground click. Initial realtime standby may start automatically on the first valid movement order; deliberate manual pause preserves planning. Turn mode spends AP and resolves movement without ending the turn. Touch confirmation in turn mode is explicit. Show accepted/rejected orders, route and paused/queued state; no silent failure.
 
 ## Implementation order

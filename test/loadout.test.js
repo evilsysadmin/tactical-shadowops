@@ -45,3 +45,20 @@ test('medkits respect budget, death, mission phase and realtime pause',()=>{
  const s=positioned(),a=s.state.agents[0];a.hp=40;a.ap=1;assert.equal(s.previewMedkit().reason,'budget');assert.equal(s.useMedkit(),false);a.ap=6;a.hp=0;assert.equal(s.useMedkit(),false);a.hp=40;s.state.phase='failed';assert.equal(s.useMedkit(),false);assert.equal(a.loadout.medkits,1);
  const r=positioned('realtime'),b=r.state.agents[1];b.hp=30;r.state.paused=false;assert.equal(r.previewMedkit(1).reason,'pause');assert.equal(r.useMedkit(1),false);r.state.paused=true;assert.ok(r.useMedkit(1));assert.equal(b.hp,60);assert.equal(b.loadout.medkits,0);assert.equal(r.state.agents[0].loadout.medkits,1);
 });
+
+test('turn fire modes preview and commit exact rounds, damage and AP',()=>{
+ for(const [mode,rounds,damage,ap] of [['single',1,50,2],['burst',3,66,3],['auto',5,75,4]]){
+  const s=positioned(),a=s.state.agents[0],g=s.state.guards[0];const before=JSON.stringify(s.state);
+  const plan=s.previewAttack(0,mode);assert.equal(plan.ok,true);assert.equal(plan.rounds,rounds);assert.equal(plan.damage,damage);assert.equal(plan.ap,ap);assert.equal(JSON.stringify(s.state),before);
+  assert.ok(s.attack(0,mode));assert.equal(a.loadout.magazine,12-rounds);assert.equal(a.ap,6-ap);assert.equal(g.hp,100-damage);assert.equal(s.state.shots.length,rounds);assert.equal(s.state.shotCount,rounds);assert.equal(s.state.playerShots,rounds);
+ }
+});
+test('volleys stop on neutralization, reject insufficient ammo and preserve overwatch',()=>{
+ const s=positioned(),a=s.state.agents[0],g=s.state.guards[0];a.loadout.magazine=2;
+ assert.equal(s.previewAttack(0,'burst').reason,'ammo');assert.equal(s.attack(0,'burst'),false);assert.equal(a.ap,6);
+ g.hp=40;assert.equal(s.previewAttack(0,'burst').rounds,2);assert.ok(s.toggleOverwatch());assert.equal(s.previewAttack(0,'burst').reason,'reserved');assert.equal(s.attack(0,'burst'),false);assert.ok(s.toggleOverwatch());assert.ok(s.attack(0,'burst'));assert.equal(g.hp,0);assert.equal(s.state.neutralized,1);assert.equal(s.state.shots.length,2);assert.equal(a.loadout.magazine,0);
+});
+test('unsupported modes never spend resources and realtime stays single order',()=>{
+ const s=positioned();assert.equal(s.previewAttack(0,'invalid'),null);assert.equal(s.attack(0,'invalid'),false);assert.ok(s.equip('secondary'));for(let i=0;i<4;i++)s.tick(.1);assert.equal(s.previewAttack(0,'auto'),null);assert.equal(s.attack(0,'burst'),false);assert.equal(s.state.agents[0].loadout.magazine,8);
+ const r=positioned('realtime');assert.equal(r.attack(0,'burst'),false);assert.equal(r.state.agents[0].target,null);
+});

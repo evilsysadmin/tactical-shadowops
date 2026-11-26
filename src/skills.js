@@ -7,7 +7,7 @@ export const SKILLS=Object.freeze([
  {id:'marksmanship',name:'Puntería',effect:'Daño de tus disparos'},
  {id:'stealth',name:'Sigilo',effect:'Velocidad a la que te detectan'},
  {id:'medicine',name:'Medicina',effect:'Salud recuperada con botiquín'},
- {id:'intelligence',name:'Inteligencia',effect:'Rapidez con sistemas técnicos (puertas)'}
+ {id:'intelligence',name:'Inteligencia',effect:'Puertas y terminales: más rápido y menos AP'}
 ].map(Object.freeze));
 export const baseSkills=()=>Object.fromEntries(SKILLS.map(({id})=>[id,SKILL_BASE]));
 const value=v=>Number.isFinite(v)?Math.max(0,Math.min(100,v)):SKILL_BASE;
@@ -28,7 +28,7 @@ export const techFactor=skills=>1+(value(skills?.intelligence)-SKILL_BASE)/100;
 export const GROWTH={resistance:{per:20},marksmanship:{per:6},stealth:{per:2},medicine:{per:15},intelligence:{per:3}};
 function points(totals){
  const t=totals||{};const n=k=>Number.isSafeInteger(t[k])&&t[k]>0?t[k]:0;
- return {resistance:n('damageTaken')+5*n('successes'),marksmanship:n('shots')+3*n('neutralizations'),stealth:4*n('clean')+n('successes'),medicine:n('healing'),intelligence:n('doors')};
+ return {resistance:n('damageTaken')+5*n('successes'),marksmanship:n('shots')+3*n('neutralizations'),stealth:4*n('clean')+n('successes'),medicine:n('healing'),intelligence:n('doors')+3*n('hacks')};
 }
 export function skillsFromTotals(totals){
  const p=points(totals),out={};

@@ -7,6 +7,7 @@ import {reachSamples} from './reach.js';
 import {chooseGuardStep,GUARD_TACTICS} from './guardTactics.js';
 import {attackProtection,protectedDamage,destinationProtection} from './cover.js';
 import {AP_MAX,AP_COST,ENEMY_SECONDS,movementCost} from './turns.js';
+import {makeSecurity,sensorSees,hackAp,hackSeconds,HACK_REACH,SENSOR_GUARD_RADIUS,BLACK_ENVELOPE_SECURITY} from './security.js';
 import {baseSkills,damageFactor,detectionFactor,medkitHealing,techFactor} from './skills.js';
 export const MAP = [
   "####################",
@@ -28,7 +29,7 @@ export const THIN_WALLS=Object.freeze([
  ...[1,2,3,5,7,9,10,11].map(y=>({x:10,y,axis:'vertical'})),
  ...[1,2,3,5,6,7,8,9].map(x=>({x,y:6,axis:'horizontal'}))
 ].map(Object.freeze));
-export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===MAP?FURNITURE:[],mode='realtime',objectiveTile={x:15,y:2},exitTile={x:1,y:1},patrols=null,openDoors=[]}={}){
+export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===MAP?FURNITURE:[],mode='realtime',security=map===MAP?BLACK_ENVELOPE_SECURITY:null,objectiveTile={x:15,y:2},exitTile={x:1,y:1},patrols=null,openDoors=[]}={}){
  const h=map.length,w=map[0].length;
  const cell=(x,y)=>map[y]?.[x]??"#";
  const key=(x,y)=>x+","+y;
@@ -78,9 +79,10 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   if(out.length>1&&clearTravel(start,out[1]))out[0]={x:start.x,y:start.y};
   return out;
  }
- const agent=(name,x,y)=>({name,x,y,route:[],exposure:0,crouch:false,waypoints:[],angle:0,stride:0,hp:100,maxHp:100,cooldown:0,target:null,holdAt:null,waiting:false,loadout:makeLoadout(),skills:baseSkills(),record:{shots:0,damageDealt:0,damageTaken:0,neutralizations:0,healing:0,reloads:0,doors:0}});
+ const agent=(name,x,y)=>({name,x,y,route:[],exposure:0,crouch:false,waypoints:[],angle:0,stride:0,hp:100,maxHp:100,cooldown:0,target:null,holdAt:null,waiting:false,loadout:makeLoadout(),skills:baseSkills(),record:{shots:0,damageDealt:0,damageTaken:0,neutralizations:0,healing:0,reloads:0,doors:0,hacks:0},hack:null});
  const guard=(points)=>({...center(...points[0]),points,index:1,angle:0,route:[],stride:0,mode:"patrol",lastSeen:null,searchTime:0,hp:100,cooldown:0,engaged:false});
  const state={agents:[agent("Vega",2.5,1.5),agent("Echo",3.5,2.5)],guards:(patrols||[[[5,4],[8,4],[8,2],[5,2]],[[12,4],[17,4],[17,1],[12,1]],[[3,8],[8,8],[8,11],[3,11]],[[12,8],[17,8],[17,11],[12,11]]]).map(p=>guard(p)),selected:0,paused:true,phase:"active",carrier:null,intel:null,time:0,alert:0,message:"Recupera el expediente y vuelve a la extracción.",events:[],doorEvents:0,warningEvents:0,shots:[],shotCount:0,playerShots:0,neutralized:0,compromised:false};
+ state.security=makeSecurity(security);
  const turnMode=mode==='turns';
  state.mode=turnMode?'turns':'realtime';
  state.turn=turnMode?{round:1,stage:'player',remaining:0}:null;
@@ -221,6 +223,47 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   }
   return true;
  }
+ // Security terminals: adjacent, in sight, not yet compromised.
+ function nearTerminal(a){return state.security.terminals.filter(t=>!t.hacked&&dist(a,t)<=HACK_REACH&&sight(a,t)).sort((p,q)=>dist(a,p)-dist(a,q))[0]||null;}
+ function previewHack(index=state.selected){
+  const a=state.agents[index];if(!a||a.hp<=0)return null;
+  const t=nearTerminal(a),ap=turnMode?hackAp(a.skills):0,seconds=turnMode?0:hackSeconds(a.skills);
+  const reason=state.phase!=='active'?'inactive':!t?'none':a.hack?'busy':turnMode&&!ready()?'phase':turnMode&&a.ap<ap?'budget':null;
+  return {ok:reason===null,reason,ap,seconds,terminal:t?.id??null};
+ }
+ function completeHack(a,t){
+  t.hacked=true;a.hack=null;a.record.hacks++;
+  for(const s of state.security.sensors)if(t.links.includes(s.id))s.active=false;
+  notify(a.name+': terminal comprometido. Sensores desactivados.');
+ }
+ function hack(index=state.selected){
+  const plan=previewHack(index);if(!plan?.ok)return false;
+  const a=state.agents[index],t=state.security.terminals.find(t=>t.id===plan.terminal);
+  if(turnMode){if(!spend(a,plan.ap))return false;state.turn.stage='action';state.turn.remaining=.3;completeHack(a,t);return true;}
+  a.route=[];a.waypoints=[];a.target=null;clearHold(a);a.hack={id:t.id,remaining:plan.seconds,total:plan.seconds};
+  notify(a.name+': accediendo al terminal…');return true;
+ }
+ function progressHacks(dt){
+  for(const a of state.agents){
+   if(!a.hack)continue;
+   const t=state.security.terminals.find(t=>t.id===a.hack.id);
+   if(a.hp<=0||a.route.length||!t||t.hacked||dist(a,t)>HACK_REACH){a.hack=null;notify(a.name+': acceso al terminal interrumpido.');continue;}
+   a.hack.remaining-=dt;if(a.hack.remaining<=0)completeHack(a,t);
+  }
+ }
+ // A sensor that spots an operative dispatches the closest patrolling guard once per contact.
+ function sensorContacts(){
+  const seen=new Set();
+  for(const s of state.security.sensors){
+   const a=state.agents.find(a=>sensorSees(s,a,state.time,sight));
+   if(!a){s.alerted=false;continue;}
+   seen.add(a);if(s.alerted)continue;s.alerted=true;state.warningEvents++;
+   const g=state.guards.filter(g=>g.hp>0&&g.mode==='patrol'&&dist(g,s)<=SENSOR_GUARD_RADIUS).sort((p,q)=>dist(p,s)-dist(q,s))[0];
+   if(g){g.mode='investigate';g.searchTime=4;g.lastSeen={x:a.x,y:a.y};g.route=path(g,g.lastSeen)||[];}
+   notify('Sensor: movimiento detectado'+(g?'. Un vigilante acude.':'.'));
+  }
+  return seen;
+ }
  function canReachDoor(x,y){
   return ready()&&(!turnMode||selectedAgent().ap>=AP_COST.door)&&!!doorAt(x,y)&&selection().some(a=>dist(a,center(x,y))<=1.55&&Math.abs(tile(a).x-x)+Math.abs(tile(a).y-y)<=1&&sight(a,{x:Math.max(x-.001,Math.min(x+1.001,a.x)),y:Math.max(y-.001,Math.min(y+1.001,a.y))}));
  }
@@ -337,6 +380,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
  }
  function tick(dt){if(state.paused||state.phase!=="active"||(turnMode&&state.turn.stage==="player"))return;dt=Math.max(0,Math.min(dt,.1));state.time+=dt;opening.clear();state.shots=state.shots.filter(s=>state.time-s.time<.28);const playerPhase=!turnMode||state.turn.stage==="action",enemyPhase=!turnMode||state.turn.stage==="enemy";for(const p of [...state.agents,...state.guards])p.cooldown=Math.max(0,(p.cooldown||0)-dt);
   if(playerPhase){
+  progressHacks(dt);
   for(const a of state.agents){move(a,a.crouch?1.35:2.65,dt);while(a.waypoints.length&&(dist(a,a.waypoints[0])<.08||!a.route.some(p=>dist(p,a.waypoints[0])<.001)))a.waypoints.shift();}
   for(const a of state.agents){if(a.target===null||a.hp===0)continue;if(a.loadout.magazine<=0){a.target=null;notify(a.name+': cargador vacío.');continue;}const g=state.guards[a.target];if(!g||g.hp===0){a.target=null;continue;}if(dist(a,g)<=activeWeapon(a.loadout).range&&sight(a,g)&&a.cooldown===0)fire(a,g,false);}
   for(const a of state.agents){if(a.target!==null&&state.guards[a.target]?.hp===0)a.target=null;}
@@ -376,7 +420,8 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   }
   for(const door of doors.values()){if(!door.open){const op=opening.get(door);door.progress=op?Math.min(doorTime,door.progress+dt*op.rate):0;if(door.progress>=doorTime){door.open=true;door.progress=0;state.doorEvents++;if(op.agent)op.agent.record.doors++;}}}
   if(enemyPhase)reactOverwatch();
-  if(enemyPhase)for(const a of state.agents){const detected=state.guards.some(g=>sees(g,a));a.exposure=Math.max(0,Math.min(1,a.exposure+dt*(detected?(a.crouch?.42:.8)*detectionFactor(a.skills):-.55)));if(a.exposure>=1){state.alert=1;if(!state.compromised){state.compromised=true;notify("Alarma: contacto hostil. Aún puedes completar la misión.");}for(const g of state.guards.filter(g=>sees(g,a))){g.engaged=true;g.mode="combat";g.lastSeen={x:a.x,y:a.y};}}}
+  const sensed=enemyPhase?sensorContacts():new Set();
+  if(enemyPhase)for(const a of state.agents){const detected=sensed.has(a)||state.guards.some(g=>sees(g,a));a.exposure=Math.max(0,Math.min(1,a.exposure+dt*(detected?(a.crouch?.42:.8)*detectionFactor(a.skills):-.55)));if(a.exposure>=1){state.alert=1;if(!state.compromised){state.compromised=true;notify("Alarma: contacto hostil. Aún puedes completar la misión.");}for(const g of state.guards.filter(g=>sees(g,a))){g.engaged=true;g.mode="combat";g.lastSeen={x:a.x,y:a.y};}}}
   state.alert=Math.max(state.alert,...state.agents.map(a=>a.exposure));
   if(playerPhase&&state.intel&&!state.intel.collected&&state.agents.some(a=>a.hp>0&&dist(a,state.intel)<.48&&clearTravel(a,state.intel))){state.intel.collected=true;notify("Inteligencia secundaria recuperada. Asegúrala con la extracción.");}
   if(state.carrier===null){const i=state.agents.findIndex(a=>dist(a,objective)<.48);if(i>=0){state.carrier=i;notify("Expediente recuperado. Extrae a ambos agentes.");}}
@@ -387,5 +432,5 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
    if(state.turn.stage==='enemy'&&state.turn.remaining<=1e-8){state.turn.stage='player';state.turn.round++;for(const g of state.guards){if(g.tacticalStep){g.route=[];g.tacticalStep=null;}}for(const a of state.agents){a.ap=AP_MAX;a.overwatch=false;}notify('Turno '+state.turn.round+': AP restaurados.');}
   }
  }
- return {state,geometry,order,tick,path,sight,sees,objective,exit,cell,w,h,selection,select,toggleCrouch,stop,doorAt,doors,opaque,canReachDoor,interactDoor,doorTime,attack,clearTravel,smoothRoute,hold,release,endTurn,previewMove,reachableSamples,previewAttack,previewDestinationProtection,toggleOverwatch,previewReload,reload,previewEquip,equip,previewMedkit,useMedkit,canConfigureArmory,armoryEquip,sealDeployment};
+ return {state,geometry,previewHack,hack,order,tick,path,sight,sees,objective,exit,cell,w,h,selection,select,toggleCrouch,stop,doorAt,doors,opaque,canReachDoor,interactDoor,doorTime,attack,clearTravel,smoothRoute,hold,release,endTurn,previewMove,reachableSamples,previewAttack,previewDestinationProtection,toggleOverwatch,previewReload,reload,previewEquip,equip,previewMedkit,useMedkit,canConfigureArmory,armoryEquip,sealDeployment};
 }

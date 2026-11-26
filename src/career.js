@@ -4,7 +4,7 @@ import {SKILLS,skillsFromTotals,maxHealth} from './skills.js';
 // pure, deterministic function of the finished state. Ranks are cosmetic for
 // now; gameplay growth comes from skills (see skills.js), learned by use.
 export const CAREER_KEY='tactical-shadowops:career:v1';
-export const XP={deployment:10,success:30,clean:25,neutralization:15,carrier:10,intel:15};
+export const XP={deployment:10,success:30,clean:25,neutralization:15,carrier:10,intel:15,hack:10};
 export const RANKS=Object.freeze([
  {xp:0,name:'Recluta'},
  {xp:100,name:'Agente'},
@@ -12,7 +12,7 @@ export const RANKS=Object.freeze([
  {xp:500,name:'Veterano'},
  {xp:900,name:'Élite'}
 ].map(Object.freeze));
-const TOTALS=['missions','successes','clean','xp','shots','damageDealt','damageTaken','neutralizations','healing','doors'];
+const TOTALS=['missions','successes','clean','xp','shots','damageDealt','damageTaken','neutralizations','healing','doors','hacks'];
 export const emptyCareer=()=>Object.fromEntries(TOTALS.map(k=>[k,0]));
 
 export function rankFor(xp){
@@ -30,6 +30,7 @@ export function missionExperience(state,index,report){
  if(report.success&&a.hp>0)items.push(['success',XP.success]);
  if(report.success&&report.clean)items.push(['clean',XP.clean]);
  const kills=a.record?.neutralizations||0;if(kills>0)items.push(['neutralization',XP.neutralization*kills]);
+ const hacks=a.record?.hacks||0;if(hacks>0)items.push(['hack',XP.hack*hacks]);
  if(report.success&&state.carrier===index)items.push(['carrier',XP.carrier]);
  if(report.intelSecured)items.push(['intel',XP.intel]);
  return {items,total:items.reduce((s,[,v])=>s+v,0)};
@@ -47,7 +48,7 @@ export function applyMission(career,state,report){
  state.agents.forEach((a,i)=>{
   const before=sanitize(career?.[a.name]),xp=missionExperience(state,i,report),r=a.record||{};
   const after={...before,missions:before.missions+1,successes:before.successes+(report.success?1:0),clean:before.clean+(report.success&&report.clean?1:0),xp:before.xp+xp.total};
-  for(const k of ['shots','damageDealt','damageTaken','neutralizations','healing','doors'])after[k]=before[k]+(Number.isSafeInteger(r[k])&&r[k]>0?r[k]:0);
+  for(const k of ['shots','damageDealt','damageTaken','neutralizations','healing','doors','hacks'])after[k]=before[k]+(Number.isSafeInteger(r[k])&&r[k]>0?r[k]:0);
   next[a.name]=after;
   const from=rankFor(before.xp),to=rankFor(after.xp),oldSkills=skillsFromTotals(before),newSkills=skillsFromTotals(after);
   const improved=SKILLS.filter(({id})=>newSkills[id]>oldSkills[id]).map(({id,name})=>({id,name,from:oldSkills[id],to:newSkills[id]}));

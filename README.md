@@ -82,5 +82,11 @@ Cada operativo acumula un historial de servicio persistente (local, clave versio
   - Puntería: disparos y neutralizaciones → +12% de daño a 80 (previsualización y disparo idénticos).
   - Sigilo: extracciones limpias y éxitos → la detección crece un 12% más despacio a 80.
   - Medicina: salud recuperada → +1 de curación por botiquín cada 5 puntos.
-  - Inteligencia: puertas manejadas → sistemas técnicos un 30% más rápidos a 80 (de momento, apertura de puertas; ordenadores, alarmas y sensores pendientes).
+  - Inteligencia: puertas manejadas y terminales hackeados → puertas y hackeo un 30% más rápidos a 80; en turnos el hackeo cuesta 1 AP menos cada 15 puntos sobre 50.
 - Un recluta (todo a 50) juega exactamente igual que antes. La puntuación de salud del informe se normaliza a 100 por operativo.
+
+## Sistemas de seguridad
+
+Black Envelope (clásica y operaciones BE-NNNN) tiene dos sensores de movimiento en las entradas del ala este (Dirección y Archivo). Barren con un cono determinista según el tiempo de misión. Si captan a un operativo, suben su exposición igual que un vigilante y envían una vez por contacto al vigilante de patrulla más cercano a investigar. Agachado reduce su alcance un 30%. En turnos solo actúan durante la fase enemiga, como los vigilantes.
+
+El terminal de seguridad de Logística desactiva ambos sensores. Terminal (F) junto a él: 3 AP en turnos (mínimo 1 con Inteligencia) o 2,4 s quieto en tiempo real (moverse interrumpe el hackeo). Cada hackeo da 10 XP y mejora la Inteligencia. Otros mapas (almacén) no tienen sistemas de seguridad todavía.

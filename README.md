@@ -98,3 +98,11 @@ Sonidos procedurales originales (`fieldAudio.js`), sin ficheros externos, genera
 - Voces sintetizadas por formantes: «¿Eh?» al sospechar o investigar, «¡Alto!» al entrar en combate, quejido al caer; los operativos se quejan al recibir daño (Echo con tono más agudo).
 - Puertas (servo), sensor que detecta (doble pitido) y terminal comprometido (arpegio).
 - Máximo 6 señales por fotograma (los pasos son los primeros en descartarse). El primer fotograma de cada misión no suena; respeta el interruptor de sonido y el briefing.
+
+## Escenarios
+
+Registro único en `scenarios.js` (identidad, nombre, fábrica, salas y clave de récord). Black Envelope conserva sus códigos BE-NNNN; los escenarios diseñados son fijos y tienen su propio identificador y récords.
+
+- **Black Envelope** (`black-envelope`): oficinas, operaciones con semilla.
+- **Almacén industrial** (`warehouse-v1`).
+- **Laboratorio Helix** (`lab-v1`, `?scenario=lab-v1`): siete salas. Sala de servidores con dos filas de racks que dan cobertura parcial, sala limpia con el expediente y una única puerta vigilada por sensor, pasillo con bancadas y un sensor de largo alcance, vestuario como ruta alternativa, y almacén, biolab y oficina de seguridad con el terminal que desactiva ambos sensores. Suelo técnico perforado, iluminación por sala y cuatro patrullas.

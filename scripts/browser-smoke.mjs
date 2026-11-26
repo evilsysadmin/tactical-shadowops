@@ -346,6 +346,12 @@ try{
  await capture(page,{path:'artifacts/warehouse-scenario.png',fullPage:true});
  await page.locator('#operation-settings summary').click();
  assert.equal(await page.locator('#new-op').isDisabled(),true);
+ await page.locator('#scenario-select').selectOption('lab-v1');
+ await page.waitForURL(u=>u.searchParams.get('scenario')==='lab-v1');
+ await page.waitForFunction(()=>document.querySelector('#game')?.dataset.scenario==='lab-v1'&&document.querySelector('#game').dataset.fittedFurniture==='13');
+ assert.equal(await page.locator('#scenario-name').textContent(),'LABORATORIO HELIX');
+ await capture(page,{path:'artifacts/lab-scenario.png',fullPage:true});
+ await page.locator('#operation-settings summary').click().catch(()=>{});
  await page.locator('#scenario-select').selectOption('black-envelope');
  await page.waitForURL(u=>!u.searchParams.has('scenario'));
  await page.waitForFunction(()=>document.querySelector('#game')?.dataset.scenario==='black-envelope'&&document.querySelector('#game').dataset.fittedFurniture==='4');

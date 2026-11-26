@@ -10,7 +10,7 @@ import {CLASSIC,makeOperation,parseOperationCode,randomOperationCode} from './op
 import {AP_MAX,AP_COST} from './turns.js';
 import {activeWeapon,weaponDefinition,FIRE_MODES} from './loadout.js';
 import {createArmoryView} from './armoryView.js';
-import {captureDeployment,restoreDeployment} from './deploymentLoadout.js';
+import {captureDeployment,restoreDeployment,readDeployment,writeDeployment} from './deploymentLoadout.js';
 import {operativeState,doorLabel} from './hud.js';
 import {missionReport,bestScore} from './report.js';
 import {makeCamera,canvasPoint} from './camera.js';
@@ -31,6 +31,7 @@ let opCode=warehouse?CLASSIC:parseOperationCode(new URLSearchParams(location.sea
 let extraction=opCode!==CLASSIC&&new URLSearchParams(location.search).get('ex')==='alt'?'alternate':'standard';
 let security=opCode!==CLASSIC&&new URLSearchParams(location.search).get('sec')==='high'?'reinforced':'standard';
 const createMission=mode=>warehouse?makeWarehouse({mode}):makeOperation(opCode,{mode,extraction,security});
+const deploymentStorage=()=>{try{return window.localStorage;}catch{return null;}};
 let sim=createMission('turns'),gfx,overlay,beacon,interior,lastEvent=0,audio,appendMode=false,lastStatus="",lastDoorEvent=0,lastWarningEvent=0,visualTime=0,pulses=[],labels=[],lastShot=0,reported=false,angles=new WeakMap();
 const el=id=>document.getElementById(id);
 // Unlock Web Audio from genuine interaction, not from the frame loop.
@@ -131,6 +132,7 @@ const classicBestKey=()=> (warehouse?'tactical-shadowops.warehouse.best.v1':'sha
 const globalBestKey=()=> 'tactical-shadowops.'+(warehouse?WAREHOUSE_ID:'black-envelope')+'.global-best.v1'+scoreSuffix();
 const bestKey=()=> opCode===CLASSIC?classicBestKey():'tactical-shadowops.black-envelope.op-best.v1:'+opCode+scoreSuffix();
 const intelKey=()=> 'tactical-shadowops.black-envelope.intel.v1:'+opCode+scoreSuffix();
+restoreDeployment(sim,readDeployment(deploymentStorage()));
 function readBest(key){try{return Number(localStorage.getItem(key))||0;}catch{return 0;}}
 function writeBest(key,score){try{localStorage.setItem(key,String(score));}catch{}}
 function showReport(){
@@ -150,7 +152,7 @@ function showReport(){
 }
 function tone(freq=420){if(!el('sound-enabled').checked)return;try{audio??=new (window.AudioContext||window.webkitAudioContext)();audio.resume().catch(()=>{});const o=audio.createOscillator(),g=audio.createGain();o.frequency.setValueAtTime(freq,audio.currentTime);g.gain.setValueAtTime(.05,audio.currentTime);g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+.12);o.connect(g);g.connect(audio.destination);o.start();o.stop(audio.currentTime+.13);}catch{}}
 let dossierIndex=0;
-const armoryView=createArmoryView({getSim:()=>sim,getIndex:()=>dossierIndex,onChange:()=>{clearPreview();sync();}});
+const armoryView=createArmoryView({getSim:()=>sim,getIndex:()=>dossierIndex,onChange:()=>{writeDeployment(deploymentStorage(),sim);clearPreview();sync();}});
 function updateDossier(){const dialog=el('operative-dossier');if(!dialog.open)return;const a=sim.state.agents[dossierIndex];if(!a)return;if(dialog.dataset.panel==='armory')armoryView.refresh();const put=(id,value)=>{const node=el('dossier-'+id);if(node.textContent!==value)node.textContent=value;};put('name',a.name);put('health',a.hp+'/100');put('ap',sim.state.mode==='turns'?a.ap+'/'+AP_MAX+' AP'+(a.overwatch?' · '+AP_COST.overwatch+' reservados':''):'Tiempo real');put('state',operativeState(a));put('stance',a.crouch?'Sigilo / agachado':'De pie');put('exposure',Math.round(a.exposure*100)+'%');put('objective',sim.state.carrier===dossierIndex?'En posesión':'No');const weapon=activeWeapon(a.loadout);put('damage',String(weapon.damage));put('range',weapon.range+' u');put('weapon',weapon.name);put('magazine',a.loadout.magazine+'/'+weapon.capacity);for(const key of ['primary','secondary']){const slot=a.loadout.slots[key],definition=weaponDefinition(slot.weapon),button=el('equip-'+key),equip=sim.previewEquip(key,dossierIndex);put(key,definition?definition.name+' · '+slot.magazine+'/'+definition.capacity+' · '+slot.reserve+' reserva':'Sin arma asignada');button.disabled=!equip?.ok;button.textContent=!definition?'Vacía':a.loadout.activeSlot===key?'Equipada':'Equipar'+(sim.state.mode==='turns'?' · 1 AP':'');button.title=({empty:'Ranura vacía',equipped:'Ya equipada',reserved:'Cancela Overwatch primero',budget:'AP insuficientes',pause:'Pausa para cambiar de arma'}[equip?.reason]||'Cambiar arma');}put('reserve',String(a.loadout.reserve));put('medkits',String(a.loadout.medkits));const kit=sim.previewMedkit(dossierIndex),kitButton=el('dossier-medkit');kitButton.disabled=!kit?.ok;put('medkit-status',kit?.ok?'Recupera '+kit.healing+' salud'+(kit.ap?' · '+kit.ap+' AP':''):({empty:'Sin botiquines',healthy:'Salud completa',budget:'AP insuficientes',pause:'Pausa para curarte'}[kit?.reason]||'No disponible'));const reload=el('dossier-reload'),plan=sim.previewReload(dossierIndex);reload.disabled=!plan?.ok;put('reload-status',plan?.ok?(sim.state.mode==='turns'?'Recarga: '+plan.ap+' AP':'Recarga en pausa'):({full:'Cargador lleno',reserve:'Sin munición de reserva',budget:'AP insuficientes',pause:'Pausa para recargar'}[plan?.reason]||'Recarga no disponible'));const source=el('portrait-'+dossierIndex),target=el('dossier-portrait');if(target.dataset.source!==String(dossierIndex)||target.hidden!==source.hidden){target.hidden=source.hidden;el('dossier-initial').hidden=!source.hidden;put('initial',a.name[0]);target.dataset.source=String(dossierIndex);if(!source.hidden){const ctx=target.getContext('2d');ctx.clearRect(0,0,112,112);ctx.drawImage(source,0,0);}}}
 function setDossierPanel(panel){const dialog=el('operative-dossier');dialog.dataset.panel=panel;el('dossier-section').textContent={stats:'FICHA DE OPERATIVO',inventory:'INVENTARIO',armory:'ARMERÍA'}[panel];el('dossier-armory').hidden=panel!=='armory';for(const key of ['stats','inventory','armory'])el('dossier-tab-'+key).setAttribute('aria-pressed',String(key===panel));if(panel==='armory')armoryView.refresh();}
 function openDossier(index,panel){dossierIndex=index;clearPreview();setDossierPanel(panel);el('operative-dossier').showModal();updateDossier();}

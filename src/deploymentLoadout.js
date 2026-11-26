@@ -12,3 +12,15 @@ export function restoreDeployment(sim,choices){
   if(weaponDefinition(choice.secondary))configureWeapon(a.loadout,'secondary',choice.secondary);
  }
 }
+
+export const DEPLOYMENT_KEY='tactical-shadowops:deployment:v1';
+export function readDeployment(storage){
+ try{
+  const data=JSON.parse(storage.getItem(DEPLOYMENT_KEY));
+  if(data?.version!==1||!data.choices||typeof data.choices!=='object'||Array.isArray(data.choices))return {};
+  return data.choices;
+ }catch{return {};}
+}
+export function writeDeployment(storage,sim){
+ try{storage.setItem(DEPLOYMENT_KEY,JSON.stringify({version:1,choices:captureDeployment(sim)}));return true;}catch{return false;}
+}

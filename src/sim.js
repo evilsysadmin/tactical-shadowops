@@ -77,7 +77,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   if(out.length>1&&clearTravel(start,out[1]))out[0]={x:start.x,y:start.y};
   return out;
  }
- const agent=(name,x,y)=>({name,x,y,route:[],exposure:0,crouch:false,waypoints:[],angle:0,stride:0,hp:100,cooldown:0,target:null,holdAt:null,waiting:false,loadout:makeLoadout()});
+ const agent=(name,x,y)=>({name,x,y,route:[],exposure:0,crouch:false,waypoints:[],angle:0,stride:0,hp:100,cooldown:0,target:null,holdAt:null,waiting:false,loadout:makeLoadout(),record:{shots:0,damageDealt:0,damageTaken:0,neutralizations:0,healing:0,reloads:0}});
  const guard=(points)=>({...center(...points[0]),points,index:1,angle:0,route:[],stride:0,mode:"patrol",lastSeen:null,searchTime:0,hp:100,cooldown:0,engaged:false});
  const state={agents:[agent("Vega",2.5,1.5),agent("Echo",3.5,2.5)],guards:(patrols||[[[5,4],[8,4],[8,2],[5,2]],[[12,4],[17,4],[17,1],[12,1]],[[3,8],[8,8],[8,11],[3,11]],[[12,8],[17,8],[17,11],[12,11]]]).map(p=>guard(p)),selected:0,paused:true,phase:"active",carrier:null,intel:null,time:0,alert:0,message:"Recupera el expediente y vuelve a la extracción.",events:[],doorEvents:0,warningEvents:0,shots:[],shotCount:0,playerShots:0,neutralized:0,compromised:false};
  const turnMode=mode==='turns';
@@ -248,7 +248,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
  function useMedkit(index=state.selected){
   const plan=previewMedkit(index);if(!plan?.ok)return false;
   const a=state.agents[index];if(turnMode&&!spend(a,plan.ap))return false;
-  a.loadout.medkits--;a.hp+=plan.healing;
+  a.loadout.medkits--;a.hp+=plan.healing;a.record.healing+=plan.healing;
   if(turnMode){state.turn.stage='action';state.turn.remaining=.3;}
   notify(a.name+': botiquín utilizado (+'+plan.healing+' salud).');return true;
  }
@@ -286,7 +286,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
  function reload(index=state.selected){
   const plan=previewReload(index);if(!plan?.ok)return false;
   const a=state.agents[index];if(turnMode&&!spend(a,plan.ap))return false;
-  reloadMagazine(a.loadout);a.target=null;
+  reloadMagazine(a.loadout);a.target=null;a.record.reloads++;
   if(turnMode){state.turn.stage='action';state.turn.remaining=.3;}
   notify(a.name+': cargador recargado.');return true;
  }
@@ -325,6 +325,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   const protection=turnMode?attackProtection(geometry,source,target):{kind:'none',multiplier:1};
   const damage=protectedDamage(baseDamage,protection);
   const before=target.hp??100;target.hp=Math.max(0,before-damage);
+  const actual=before-target.hp;if(hostile){target.record.damageTaken+=actual;}else{source.record.shots++;source.record.damageDealt+=actual;if(before>0&&target.hp===0)source.record.neutralizations++;}
   const from={x:source.x,y:source.y},aim={x:target.x,y:target.y};
   const impact=resolveShotImpact(geometry,from,aim,{hit:damage>0,range:Math.hypot(aim.x-from.x,aim.y-from.y)});
   state.shots.push({id:state.shotCount+1,sourceIndex:(hostile?state.guards:state.agents).indexOf(source),targetIndex:(hostile?state.agents:state.guards).indexOf(target),from,to:impact.point,impact:impact.kind,actualDamage:before-target.hp,downed:before>0&&target.hp===0,hostile,time:state.time,...(turnMode?{cover:protection.kind,damage,reaction}:{})});

@@ -8,7 +8,7 @@ import {chooseGuardStep,GUARD_TACTICS} from './guardTactics.js';
 import {attackProtection,protectedDamage,destinationProtection} from './cover.js';
 import {AP_MAX,AP_COST,ENEMY_SECONDS,movementCost} from './turns.js';
 import {makeSecurity,sensorSees,hackAp,hackSeconds,HACK_REACH,SENSOR_GUARD_RADIUS,BLACK_ENVELOPE_SECURITY,LOCKDOWN,HACK_LABELS} from './security.js';
-import {TAKEDOWN_RANGE,MOVE_SPEED,NOISE,NOISE_STRIDE,NOISE_SEARCH,NOISE_VISIBLE,shotNoise,heardAt} from './noise.js';
+import {TAKEDOWN_RANGE,BODY_SIGHT,BODY_SEARCH,MOVE_SPEED,NOISE,NOISE_STRIDE,NOISE_SEARCH,NOISE_VISIBLE,shotNoise,heardAt} from './noise.js';
 import {apMaxFor,reloadApFor,weaponRange,costsAsCrouched} from './perks.js';
 import {baseSkills,damageFactor,detectionFactor,medkitHealing,techFactor} from './skills.js';
 export const MAP = [
@@ -85,7 +85,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
  const agent=(name,x,y)=>({name,x,y,route:[],exposure:0,crouch:false,waypoints:[],angle:0,stride:0,hp:100,maxHp:100,cooldown:0,target:null,holdAt:null,waiting:false,loadout:makeLoadout(),skills:baseSkills(),perks:[],apMax:AP_MAX,record:{shots:0,damageDealt:0,damageTaken:0,neutralizations:0,healing:0,reloads:0,doors:0,hacks:0},hack:null});
  const guard=(points)=>({...center(...points[0]),points,index:1,angle:0,route:[],stride:0,mode:"patrol",lastSeen:null,searchTime:0,hp:100,cooldown:0,engaged:false});
  const state={agents:[agent("Vega",2.5,1.5),agent("Echo",3.5,2.5)],guards:(patrols||[[[5,4],[8,4],[8,2],[5,2]],[[12,4],[17,4],[17,1],[12,1]],[[3,8],[8,8],[8,11],[3,11]],[[12,8],[17,8],[17,11],[12,11]]]).map(p=>guard(p)),selected:0,paused:true,phase:"active",carrier:null,intel:null,time:0,alert:0,message:"Recupera el expediente y vuelve a la extracción.",events:[],doorEvents:0,warningEvents:0,shots:[],shotCount:0,playerShots:0,neutralized:0,compromised:false};
- state.security=makeSecurity(security);state.noises=[];state.noiseCount=0;state.lockdown=false;state.lockdownEvents=0;
+ state.security=makeSecurity(security);state.noises=[];state.noiseCount=0;state.bodiesFound=0;state.lockdown=false;state.lockdownEvents=0;
  for(const l of state.security.locks){const d=doorAt(l.x,l.y);if(d)d.locked=true;}
  const lockedDoor=(x,y)=>{const d=doorAt(x,y);return !!d&&d.locked&&!d.open;};
  const turnMode=mode==='turns';
@@ -361,6 +361,8 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   }
   const step=Math.min(d,budget);p.angle=Math.atan2(t.y-p.y,t.x-p.x);p.x+=(t.x-p.x)*step/d;p.y+=(t.y-p.y)*step/d;budget-=step;p.stride=(p.stride||0)+step;if(step===d){p.route.shift();if(arrive(p,t))return;}}}
  const opening=new Map();
+ // Whether guard g has point p within its vision cone, range and line of sight.
+ function inView(g,p,range){const d=dist(g,p),ang=Math.atan2(p.y-g.y,p.x-g.x);return d<=range&&Math.abs(Math.atan2(Math.sin(ang-g.angle),Math.cos(ang-g.angle)))<.62&&sight(g,p);}
  function sees(g,a){if(g.hp===0||a.hp===0)return false;const d=dist(g,a),ang=Math.atan2(a.y-g.y,a.x-g.x);return d<=(a.crouch?3.0:4.3)&&Math.abs(Math.atan2(Math.sin(ang-g.angle),Math.cos(ang-g.angle)))<.62&&sight(g,a);}
  function previewMedkit(index=state.selected){
   const a=state.agents[index];if(!a||a.hp<=0||!ready())return null;
@@ -454,7 +456,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   state.shots.push({id:state.shotCount+1,sourceIndex:(hostile?state.guards:state.agents).indexOf(source),targetIndex:(hostile?state.agents:state.guards).indexOf(target),from,to:impact.point,impact:impact.kind,actualDamage:before-target.hp,downed:before>0&&target.hp===0,hostile,weaponCategory:hostile?null:activeWeapon(source.loadout).category,time:state.time,...(turnMode?{cover:protection.kind,damage,reaction}:{})});
   state.shotCount++;if(!hostile)state.playerShots++;
   emitNoise(from,shotNoise(state.shots.at(-1)),hostile?'hostile':'shot',target);
-  if(!hostile){state.compromised=true;target.engaged=true;target.mode=target.hp===0?"down":"combat";target.lastSeen={x:source.x,y:source.y};target.route=[];if(target.hp===0){state.neutralized++;notify("Vigilante fuera de combate.");}}
+  if(!hostile){state.compromised=true;target.engaged=true;target.mode=target.hp===0?"down":"combat";target.lastSeen={x:source.x,y:source.y};target.route=[];if(target.hp===0){target.discovered=true;state.neutralized++;notify("Vigilante fuera de combate.");}}
   else if(target.hp===0){target.route=[];target.waypoints=[];target.target=null;clearHold(target);state.phase="failed";notify(target.name+" fuera de combate. Extracción fallida.");}
  }
  function tick(dt){if(state.paused||state.phase!=="active"||(turnMode&&state.turn.stage==="player"))return;dt=Math.max(0,Math.min(dt,.1));state.time+=dt;opening.clear();state.shots=state.shots.filter(s=>state.time-s.time<.28);state.noises=state.noises.filter(n=>state.time-n.time<NOISE_VISIBLE);const playerPhase=!turnMode||state.turn.stage==="action",enemyPhase=!turnMode||state.turn.stage==="enemy";for(const p of [...state.agents,...state.guards])p.cooldown=Math.max(0,(p.cooldown||0)-dt);
@@ -483,6 +485,15 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
     if(g.mode!=="suspect"){state.warningEvents++;g.route=[];}
     g.mode="suspect";g.lastSeen={x:target.x,y:target.y};g.searchTime=0;
     g.angle=Math.atan2(target.y-g.y,target.x-g.x);
+    continue;
+   }
+   // A guard that spots a downed colleague searches the spot; with a live alarm
+   // panel it raises the general alarm (hack the panels before taking guards down).
+   const body=state.guards.find(o=>o!==g&&o.hp===0&&!o.discovered&&inView(g,o,BODY_SIGHT));
+   if(body){
+    body.discovered=true;state.bodiesFound++;g.mode="investigate";g.searchTime=BODY_SEARCH;g.lastSeen={x:body.x,y:body.y};g.route=path(g,g.lastSeen)||[];
+    notify("Un vigilante ha encontrado a un compañero abatido.");
+    if(!state.lockdown&&state.security.alarms.some(p=>!p.hacked))triggerLockdown(body);
     continue;
    }
    if(g.mode==="suspect"){

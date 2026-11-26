@@ -93,6 +93,8 @@ El terminal de seguridad de Logística desactiva ambos sensores. Terminal (F) ju
 
 Derribo (T): pegado por detrás o de lado (a 1,15 casillas o menos) a un vigilante que no te ve y no está alerta, lo neutralizas sin disparar. Cuesta 2 AP en turnos y es instantáneo en tiempo real. No compromete la misión ni la calificación limpia, pero el forcejeo hace un ruido leve (radio 1,6) que pueden oír vigilantes muy cercanos.
 
+Cuerpos: un vigilante que ve a un compañero abatido (en su cono de visión, a 4,3 casillas o menos) registra la zona durante 6 s. Si queda algún panel de alarma activo, además declara la alarma general. Cada cuerpo se descubre una sola vez y descubrirlo no compromete la misión. Conviene hackear los paneles o derribar lejos de las rutas de patrulla.
+
 Terminal (F) es la acción técnica común. Además del terminal, sirve para:
 - **Ordenadores** (Archivo en Black Envelope, Biolab en Helix): descargan las rutas de patrulla de todos los vigilantes vivos, que se dibujan en el mapa durante el resto de la misión.
 - **Cerraduras electrónicas** (puerta de la sala limpia en Helix, luz roja): los operativos no pueden abrirlas ni planificar rutas a través de ellas hasta hackearlas desde una casilla adyacente; los vigilantes pasan con tarjeta.

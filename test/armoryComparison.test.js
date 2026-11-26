@@ -3,3 +3,5 @@ import assert from 'node:assert/strict';
 import {armoryComparison} from '../src/armoryView.js';
 import {ARMORY,weaponDefinition} from '../src/loadout.js';
 test('comparison displays exact game stat differences against the assigned slot',()=>{const a=weaponDefinition('mp5'),b=weaponDefinition('service'),rows=armoryComparison(a,b);assert.equal(rows.length,4);for(const r of rows){assert.equal(r.value,a[r.key]);assert.equal(r.delta,a[r.key]-b[r.key]);assert.ok(r.max>=r.value);assert.equal(r.max,Math.max(...ARMORY.map(w=>w[r.key])));}assert.ok(armoryComparison(b,b).every(r=>r.delta===0));});
+
+test('empty comparison slot displays no fictional baseline delta',()=>{assert.ok(armoryComparison(weaponDefinition('mp5'),null).every(r=>r.delta===null));});

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {makeLoadout,reloadPlan,reloadMagazine,spendRound,STANDARD_WEAPON} from '../src/loadout.js';
 import {makeSim,MAP} from '../src/sim.js';
 function positioned(mode='turns'){const s=makeSim(MAP,{mode});s.state.agents[0].x=2.5;s.state.agents[0].y=4.5;return s;}
+function paired(mode='turns'){const s=positioned(mode);assert.ok(s.armoryEquip(0,'primary','mp5'));assert.ok(s.armoryEquip(0,'secondary','sidearm'));return s;}
 test('independent loadouts conserve ammunition and reject impossible actions',()=>{
  const a=makeLoadout(),b=makeLoadout();assert.notEqual(a,b);assert.equal(reloadPlan(a).reason,'full');
  for(let i=0;i<STANDARD_WEAPON.capacity;i++)assert.ok(spendRound(a));assert.equal(spendRound(a),false);assert.equal(b.magazine,12);
@@ -27,14 +28,14 @@ test('realtime empty orders reject and manual pause permits reload',()=>{
 });
 
 test('weapon slots conserve their own ammo and swap changes actual attack damage',()=>{
- const s=positioned(),a=s.state.agents[0];a.loadout.magazine=3;
+ const s=paired(),a=s.state.agents[0];a.loadout.magazine=3;
  assert.ok(s.equip('secondary'));assert.equal(a.ap,5);assert.equal(a.loadout.magazine,8);assert.equal(a.loadout.slots.primary.magazine,3);assert.equal(s.equip('primary'),false);
  for(let i=0;i<4;i++)s.tick(.1);assert.equal(s.previewAttack(0).damage,30);assert.ok(s.attack(0));assert.equal(a.loadout.magazine,7);assert.equal(a.loadout.slots.primary.magazine,3);
  for(let i=0;i<4;i++)s.tick(.1);assert.ok(s.equip('primary'));assert.equal(a.loadout.magazine,3);assert.equal(a.loadout.slots.secondary.magazine,7);assert.equal(a.ap,2);
 });
 test('weapon changes respect reaction reservation and realtime pause',()=>{
- const s=positioned();assert.ok(s.toggleOverwatch());assert.equal(s.previewEquip('secondary').reason,'reserved');assert.equal(s.equip('secondary'),false);assert.ok(s.toggleOverwatch());assert.ok(s.equip('secondary'));
- const r=positioned('realtime');r.state.paused=false;assert.equal(r.equip('secondary'),false);r.state.paused=true;assert.ok(r.equip('secondary'));assert.equal(r.state.agents[0].loadout.magazine,8);
+ const s=paired();assert.ok(s.toggleOverwatch());assert.equal(s.previewEquip('secondary').reason,'reserved');assert.equal(s.equip('secondary'),false);assert.ok(s.toggleOverwatch());assert.ok(s.equip('secondary'));
+ const r=paired('realtime');r.state.paused=false;assert.equal(r.equip('secondary'),false);r.state.paused=true;assert.ok(r.equip('secondary'));assert.equal(r.state.agents[0].loadout.magazine,8);
 });
 
 test('medkit heals actual damage once, spends AP and is independent per operative',()=>{
@@ -59,6 +60,8 @@ test('volleys stop on neutralization, reject insufficient ammo and preserve over
  g.hp=40;assert.equal(s.previewAttack(0,'burst').rounds,2);assert.ok(s.toggleOverwatch());assert.equal(s.previewAttack(0,'burst').reason,'reserved');assert.equal(s.attack(0,'burst'),false);assert.ok(s.toggleOverwatch());assert.ok(s.attack(0,'burst'));assert.equal(g.hp,0);assert.equal(s.state.neutralized,1);assert.equal(s.state.shots.length,2);assert.equal(a.loadout.magazine,0);
 });
 test('unsupported modes never spend resources and realtime stays single order',()=>{
- const s=positioned();assert.equal(s.previewAttack(0,'invalid'),null);assert.equal(s.attack(0,'invalid'),false);assert.ok(s.equip('secondary'));for(let i=0;i<4;i++)s.tick(.1);assert.equal(s.previewAttack(0,'auto'),null);assert.equal(s.attack(0,'burst'),false);assert.equal(s.state.agents[0].loadout.magazine,8);
+ const s=paired();assert.equal(s.previewAttack(0,'invalid'),null);assert.equal(s.attack(0,'invalid'),false);assert.ok(s.equip('secondary'));for(let i=0;i<4;i++)s.tick(.1);assert.equal(s.previewAttack(0,'auto'),null);assert.equal(s.attack(0,'burst'),false);assert.equal(s.state.agents[0].loadout.magazine,8);
  const r=positioned('realtime');assert.equal(r.attack(0,'burst'),false);assert.equal(r.state.agents[0].target,null);
 });
+
+test('default secondary is empty and cannot consume AP or become active',()=>{const s=positioned(),a=s.state.agents[0];assert.equal(a.loadout.slots.secondary.weapon,null);assert.equal(s.previewEquip('secondary').reason,'empty');assert.equal(s.equip('secondary'),false);assert.equal(a.ap,6);assert.equal(a.loadout.activeSlot,'primary');});

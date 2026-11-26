@@ -265,7 +265,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
  function previewEquip(next,index=state.selected){
   const a=state.agents[index];if(!a||a.hp<=0||!ready())return null;
   const ap=turnMode?AP_COST.equip:0;
-  const reason=!['primary','secondary'].includes(next)?'invalid':a.loadout.activeSlot===next?'equipped':a.overwatch?'reserved':turnMode&&a.ap<ap?'budget':!turnMode&&!state.paused?'pause':null;
+  const reason=!['primary','secondary'].includes(next)?'invalid':!weaponDefinition(a.loadout.slots[next].weapon)?'empty':a.loadout.activeSlot===next?'equipped':a.overwatch?'reserved':turnMode&&a.ap<ap?'budget':!turnMode&&!state.paused?'pause':null;
   return {ok:reason===null,reason,ap};
  }
  function equip(next,index=state.selected){

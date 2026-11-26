@@ -1,8 +1,8 @@
 // Static art only: the simulation remains authoritative for every blocked tile.
-// Data-driven maps (maps/*.json) carry their own floor zones and lights;
-// Black Envelope keeps its built-in layout below.
-import {levelById,zoneAt} from './levels.js';
-export function floorKind(x,y,scenario){const level=levelById(scenario);if(level)return zoneAt(level,x,y);return x<=10?(y>=7?'service':'concrete'):(y<=5?'office':'archive');}
+// Floor zones and lights come from the map data (maps/*.json); calls without
+// a scenario id get Black Envelope.
+import {levelById,zoneAt,BLACK_ENVELOPE} from './levels.js';
+export function floorKind(x,y,scenario){return zoneAt(levelById(scenario)||BLACK_ENVELOPE,x,y);}
 export function tileNoise(x,y,salt=0){let n=Math.imul(x+19,374761393)^Math.imul(y+31,668265263)^Math.imul(salt+1,1274126177);n=Math.imul(n^(n>>>13),1274126177);return ((n^(n>>>16))>>>0)/4294967296;}
 export function exposedEdges(cell,x,y){return {north:cell(x,y-1)!=='#',east:cell(x+1,y)!=='#',south:cell(x,y+1)!=='#',west:cell(x-1,y)!=='#'};}
 export function wallFaces(edges,S){
@@ -15,18 +15,12 @@ export function wallFaces(edges,S){
  return faces;
 }
 const palettes={concrete:[0x36434a,0x516067],service:[0x303a3b,0x4c5c57],office:[0x49483f,0x766955],archive:[0x353e46,0x54616b],datacenter:[0x26323b,0x48616f],cleanroom:[0x56605f,0x8b9897]};
-const lights=[
- {x:4.5,y:2.5,color:0xd9c3a1,radius:3.4,strength:.30,zone:'concrete'},
- {x:7.5,y:9.5,color:0xb3d5c7,radius:3.6,strength:.30,zone:'service'},
- {x:13.5,y:4.5,color:0xffdb9e,radius:3.5,strength:.34,zone:'office'},
- {x:17.5,y:9.5,color:0xa8bcd9,radius:3.3,strength:.30,zone:'archive'}
-];
 // Room-local illumination. Also read by the simulation: under a lamp, crouching
 // no longer shortens how far guards see an operative (see sim.detectRange).
 export function ambientLight(x,y,scenario){
  let alpha=0,color=0;
  const zone=floorKind(Math.floor(x),Math.floor(y),scenario);
- for(const light of levelById(scenario)?.lights||lights){
+ for(const light of (levelById(scenario)||BLACK_ENVELOPE).lights){
   if(light.zone!==zone)continue;
   const d=Math.hypot(x-light.x,y-light.y),a=Math.max(0,1-d/light.radius)**2*light.strength;
   if(a>alpha){alpha=a;color=light.color;}

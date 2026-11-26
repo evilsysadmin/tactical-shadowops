@@ -2,12 +2,11 @@
 // Black Envelope keeps its seeded operation codes; authored scenarios are fixed
 // maps loaded from src/maps/*.json (see levels.js).
 import {makeOperation} from './operation.js';
-import {roomLabels} from './interior.js';
 import {makeSim} from './sim.js';
-import {LEVELS,makeLevel} from './levels.js';
-export const BLACK_ENVELOPE_ID='black-envelope';
+import {LEVELS,BLACK_ENVELOPE,makeLevel} from './levels.js';
+export const BLACK_ENVELOPE_ID=BLACK_ENVELOPE.id;
 export const SCENARIOS=Object.freeze([
- {id:BLACK_ENVELOPE_ID,name:'Black Envelope',title:'BLACK ENVELOPE',subtitle:'Oficinas · Recuperación de expediente',seeded:true,button:'select-black-envelope',rooms:roomLabels,classicBestKey:'shadowops-rpg.black-envelope.best.v1',make:({mode,code,extraction,security})=>makeOperation(code,{mode,extraction,security})},
- ...LEVELS.map(level=>({id:level.id,name:level.name,title:level.title,subtitle:level.subtitle,seeded:false,button:level.button,rooms:level.rooms,classicBestKey:level.bestKey,make:({mode})=>makeLevel(level,makeSim,{mode})}))
+ {id:BLACK_ENVELOPE.id,name:BLACK_ENVELOPE.name,title:BLACK_ENVELOPE.title,subtitle:BLACK_ENVELOPE.subtitle,seeded:true,button:BLACK_ENVELOPE.button,rooms:BLACK_ENVELOPE.rooms,classicBestKey:BLACK_ENVELOPE.bestKey,make:({mode,code,extraction,security})=>makeOperation(code,{mode,extraction,security})},
+ ...LEVELS.filter(level=>!level.operations).map(level=>({id:level.id,name:level.name,title:level.title,subtitle:level.subtitle,seeded:false,button:level.button,rooms:level.rooms,classicBestKey:level.bestKey,make:({mode})=>makeLevel(level,makeSim,{mode})}))
 ].map(Object.freeze));
 export const scenarioById=id=>SCENARIOS.find(s=>s.id===id)||SCENARIOS[0];

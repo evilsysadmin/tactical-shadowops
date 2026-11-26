@@ -151,7 +151,7 @@ Dos unidades nunca terminan un movimiento en el mismo punto (separación mínima
 
 ## Mapas en ficheros
 
-El Almacén industrial y el Laboratorio Helix se cargan desde `src/maps/*.json`. Un mapa es un **grid ASCII** dibujado tal cual, más lo que se coloca encima:
+Los tres escenarios se cargan desde `src/maps/*.json`. Un mapa es un **grid ASCII** dibujado tal cual, más lo que se coloca encima:
 
 | Carácter | Significado |
 |---|---|
@@ -162,7 +162,7 @@ El Almacén industrial y el Laboratorio Helix se cargan desde `src/maps/*.json`.
 | `E` | extracción (exactamente una) |
 | `D` | expediente (exactamente uno) |
 
-Además: `patrols` (bucles de casillas), `security` (sensores con `facing` en grados, terminales y sus `links`, ordenadores, paneles de alarma, cerraduras), `rooms` (rótulos), `zones` + `floor` (tipo de suelo por rectángulos), `lights` (focos; afectan a la detección) e `interior` (alfombras, marcas, detalles). `src/levels.js` valida el fichero al cargar y falla con un mensaje claro (fila de ancho distinto, `F` sin mueble, patrulla sobre un muro, enlace a un sensor inexistente…). Para añadir un mapa: crea el JSON, impórtalo en `levels.js` y añade su botón de selección en `index.html`. Black Envelope sigue en código porque genera operaciones aleatorias; se migrará después.
+Además: `thinWalls` (tabiques finos sobre casillas `#`), `builtins` (muebles empotrados en muro), `patrols` (bucles de casillas), `security` (sensores con `facing` en grados, terminales y sus `links`, ordenadores, paneles de alarma, cerraduras), `rooms` (rótulos), `zones` + `floor` (tipo de suelo por rectángulos), `lights` (focos; afectan a la detección) e `interior` (alfombras, marcas, detalles). `src/levels.js` valida el fichero al cargar y falla con un mensaje claro (fila de ancho distinto, `F` sin mueble, patrulla sobre un muro, enlace a un sensor inexistente…). Para añadir un mapa: crea el JSON, impórtalo en `levels.js` y añade su botón de selección en `index.html`. Black Envelope añade un bloque `operations` con los datos de su generador de operaciones: sitios del expediente, extracciones alternativas, puertas que pueden empezar abiertas y bucles de refuerzo. El cargador comprueba que todos caen sobre suelo, de modo que un mueble mal colocado no puede anular variantes en silencio. Ángulos de sensor: `facing` y `phase` en grados; `sweep` y `arc` en radianes.
 
 ## Ruido y sigilo
 

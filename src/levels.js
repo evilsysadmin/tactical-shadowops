@@ -1,0 +1,71 @@
+// Data-driven scenarios. Each map lives in src/maps/<name>.json: an ASCII grid
+// drawn as-is plus the records placed on it. parseLevel validates the file and
+// turns it into runtime data; makeLevel builds the simulation from it.
+//
+// Grid legend: '#' wall, '.' floor, '+' door, 'F' furniture (one record in
+// "furniture" per F), 'E' extraction (exactly one), 'D' dossier (exactly one).
+// Sensors face "facing" degrees (0 = east, 90 = south). Zones are floor-art
+// rectangles, first match wins, "floor" is the default; lights pool inside
+// their zone. Colours are "#rrggbb".
+import warehouse from './maps/warehouse.json' with {type:'json'};
+import lab from './maps/lab.json' with {type:'json'};
+
+const LEGEND=new Set(['#','.','+','F','E','D']);
+const FRAMES=new Set(['largeDesk','desk','cabinet','crate','dossier','lowCabinet','server']);
+const deepFreeze=v=>{if(v&&typeof v==='object'){for(const x of Object.values(v))deepFreeze(x);Object.freeze(v);}return v;};
+const colour=(c,where)=>{if(typeof c!=='string'||!/^#[0-9a-f]{6}$/i.test(c))throw new Error(where+': colour must be #rrggbb');return parseInt(c.slice(1),16);};
+
+export function parseLevel(raw){
+ const id=raw?.id,fail=msg=>{throw new Error('Map '+(id||'?')+': '+msg);};
+ if(typeof id!=='string'||!id)fail('missing id');
+ for(const k of ['name','title','subtitle','button','bestKey','objectiveRoom','exitRoom'])if(typeof raw[k]!=='string')fail('missing '+k);
+ const grid=raw.grid;
+ if(!Array.isArray(grid)||grid.length<3)fail('grid must be a list of rows');
+ const w=grid[0].length,h=grid.length;
+ grid.forEach((row,y)=>{if(typeof row!=='string'||row.length!==w)fail('row '+y+' must be '+w+' wide');for(const c of row)if(!LEGEND.has(c))fail('unknown tile "'+c+'" in row '+y);});
+ for(let x=0;x<w;x++)if(grid[0][x]!=='#'||grid[h-1][x]!=='#')fail('outer wall open at column '+x);
+ for(let y=0;y<h;y++)if(grid[y][0]!=='#'||grid[y][w-1]!=='#')fail('outer wall open at row '+y);
+ const cell=(x,y)=>grid[y]?.[x]??'#',find=c=>{const out=[];grid.forEach((row,y)=>[...row].forEach((v,x)=>{if(v===c)out.push({x,y});}));return out;};
+ const exits=find('E'),dossiers=find('D');
+ if(exits.length!==1)fail('needs exactly one E (extraction)');
+ if(dossiers.length!==1)fail('needs exactly one D (dossier)');
+ const walkable=(x,y)=>['.','+','E','D'].includes(cell(Math.floor(x),Math.floor(y)));
+ const furniture=raw.furniture||[],placed=new Set(furniture.map(p=>p.x+','+p.y));
+ for(const p of furniture){if(cell(p.x,p.y)!=='F')fail('furniture at '+p.x+','+p.y+' is not on an F tile');if(!FRAMES.has(p.frame))fail('unknown frame '+p.frame);if(!(p.w>0&&p.w<=1&&p.h>0&&p.h<=1))fail('furniture at '+p.x+','+p.y+' needs 0<w,h<=1');}
+ if(placed.size!==furniture.length)fail('two furniture records share a tile');
+ for(const f of find('F'))if(!placed.has(f.x+','+f.y))fail('F tile at '+f.x+','+f.y+' has no furniture record');
+ const patrols=raw.patrols||[];
+ patrols.forEach((loop,i)=>{if(!Array.isArray(loop)||!loop.length)fail('patrol '+i+' is empty');for(const [x,y] of loop)if(!walkable(x+.5,y+.5))fail('patrol '+i+' point '+x+','+y+' is not floor');});
+ const sec=raw.security||{};
+ const sensors=(sec.sensors||[]).map(s=>{if(!Number.isFinite(s.facing))fail('sensor '+s.id+' needs facing');const {facing,...rest}=s;return {...rest,angle:facing*Math.PI/180};});
+ for(const d of [...sensors,...(sec.terminals||[]),...(sec.computers||[]),...(sec.alarms||[])])if(!(d.x>0&&d.x<w&&d.y>0&&d.y<h))fail('device '+d.id+' is outside the map');
+ const ids=new Set(sensors.map(s=>s.id));
+ for(const t of sec.terminals||[])for(const l of t.links||[])if(!ids.has(l))fail('terminal '+t.id+' links unknown sensor '+l);
+ for(const [x,y] of sec.locks||[])if(cell(x,y)!=='+')fail('lock at '+x+','+y+' is not on a door');
+ const zones=raw.zones||[];
+ const lights=(raw.lights||[]).map((l,i)=>({...l,color:colour(l.color,'light '+i)}));
+ const interior=raw.interior||{};
+ return deepFreeze({
+  id,name:raw.name,title:raw.title,subtitle:raw.subtitle,button:raw.button,bestKey:raw.bestKey,
+  objectiveRoom:raw.objectiveRoom,exitRoom:raw.exitRoom,
+  grid:[...grid],w,h,exit:exits[0],objective:dossiers[0],
+  furniture:furniture.map(p=>({...p})),patrols:patrols.map(l=>l.map(p=>[...p])),
+  security:{sensors,terminals:sec.terminals||[],computers:sec.computers||[],alarms:sec.alarms||[],locks:sec.locks||[]},
+  rooms:raw.rooms||[],zones,floor:raw.floor||'service',lights,
+  interior:{rugs:(interior.rugs||[]).map((r,i)=>({...r,color:colour(r.color,'rug '+i)})),markings:interior.markings||[],details:interior.details||[]}
+ });
+}
+
+export const LEVELS=Object.freeze([parseLevel(warehouse),parseLevel(lab)]);
+export const levelById=id=>LEVELS.find(l=>l.id===id)||null;
+// Floor-art zone of a tile: the first rectangle containing it, else the default.
+export function zoneAt(level,x,y){for(const z of level.zones)if(x>=z.x&&x<z.x+z.w&&y>=z.y&&y<z.y+z.h)return z.kind;return level.floor;}
+
+// makeSim is passed in to keep this module free of a sim.js import cycle
+// (sim.js reads lighting through environment.js, which reads levels).
+export function makeLevel(level,makeSim,{mode='realtime'}={}){
+ const sim=makeSim(level.grid,{mode,furniture:level.furniture,security:level.security,objectiveTile:level.objective,exitTile:level.exit,patrols:level.patrols.map(l=>l.map(p=>[...p]))});
+ sim.scenario=level.id;sim.level=level;
+ sim.operation={code:0,label:level.name,room:level.objectiveRoom,openDoors:0,extraction:'standard',exitRoom:level.exitRoom,security:'standard',guardCount:sim.state.guards.length};
+ return sim;
+}

@@ -1,5 +1,8 @@
 // Static art only: the simulation remains authoritative for every blocked tile.
-export function floorKind(x,y,scenario){if(scenario==='lab-v1')return y<=5?(x>=16?'cleanroom':x>=6?'datacenter':'concrete'):y<=7?'service':x>=14?'office':x>=8?'cleanroom':'service';if(scenario==='warehouse-v1')return x>=15?(y<=6?'office':'archive'):x<=6&&y<=3?'concrete':'service';return x<=10?(y>=7?'service':'concrete'):(y<=5?'office':'archive');}
+// Data-driven maps (maps/*.json) carry their own floor zones and lights;
+// Black Envelope keeps its built-in layout below.
+import {levelById,zoneAt} from './levels.js';
+export function floorKind(x,y,scenario){const level=levelById(scenario);if(level)return zoneAt(level,x,y);return x<=10?(y>=7?'service':'concrete'):(y<=5?'office':'archive');}
 export function tileNoise(x,y,salt=0){let n=Math.imul(x+19,374761393)^Math.imul(y+31,668265263)^Math.imul(salt+1,1274126177);n=Math.imul(n^(n>>>13),1274126177);return ((n^(n>>>16))>>>0)/4294967296;}
 export function exposedEdges(cell,x,y){return {north:cell(x,y-1)!=='#',east:cell(x+1,y)!=='#',south:cell(x,y+1)!=='#',west:cell(x-1,y)!=='#'};}
 export function wallFaces(edges,S){
@@ -16,22 +19,15 @@ const lights=[
  {x:4.5,y:2.5,color:0xd9c3a1,radius:3.4,strength:.30,zone:'concrete'},
  {x:7.5,y:9.5,color:0xb3d5c7,radius:3.6,strength:.30,zone:'service'},
  {x:13.5,y:4.5,color:0xffdb9e,radius:3.5,strength:.34,zone:'office'},
- {x:17.5,y:9.5,color:0xa8bcd9,radius:3.3,strength:.30,zone:'archive'},
- // Laboratorio Helix: cold server hall, bright clean room, warm security office.
- {x:10,y:3,color:0x7fb6e8,radius:5,strength:.30,zone:'datacenter',scenario:'lab-v1'},
- {x:17.5,y:2.5,color:0xeef5f2,radius:3.2,strength:.32,zone:'cleanroom',scenario:'lab-v1'},
- {x:10.5,y:10,color:0x9fe0c4,radius:3,strength:.28,zone:'cleanroom',scenario:'lab-v1'},
- {x:16.5,y:10,color:0xffd49a,radius:3.2,strength:.30,zone:'office',scenario:'lab-v1'},
- {x:12,y:6.5,color:0xb7c9d4,radius:5,strength:.16,zone:'service',scenario:'lab-v1'},
- {x:2.5,y:2,color:0xd9c3a1,radius:3,strength:.26,zone:'concrete',scenario:'lab-v1'}
+ {x:17.5,y:9.5,color:0xa8bcd9,radius:3.3,strength:.30,zone:'archive'}
 ];
 // Room-local illumination. Also read by the simulation: under a lamp, crouching
 // no longer shortens how far guards see an operative (see sim.detectRange).
 export function ambientLight(x,y,scenario){
  let alpha=0,color=0;
  const zone=floorKind(Math.floor(x),Math.floor(y),scenario);
- for(const light of lights){
-  if(light.zone!==zone||(light.scenario||null)!==(scenario==='lab-v1'?'lab-v1':null))continue;
+ for(const light of levelById(scenario)?.lights||lights){
+  if(light.zone!==zone)continue;
   const d=Math.hypot(x-light.x,y-light.y),a=Math.max(0,1-d/light.radius)**2*light.strength;
   if(a>alpha){alpha=a;color=light.color;}
  }

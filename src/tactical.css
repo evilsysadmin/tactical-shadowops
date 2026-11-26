@@ -137,7 +137,8 @@ body[data-mode=turns] .actions{grid-template-columns:repeat(3,minmax(0,1fr))}#ov
 
 /* Setup and combat are separate screens. Keep the preloaded renderer measured,
    but invisible and inert until deployment, without a display:none resize. */
-body:not([data-deployment=deployed]) .ops-shell{position:fixed;top:0;left:0;right:0;visibility:hidden;pointer-events:none}
+body:not([data-deployment=deployed]) .ops-shell{position:fixed;top:0;left:0;right:0;pointer-events:none}
+body:not([data-deployment=deployed]) .ops-shell,body:not([data-deployment=deployed]) .ops-shell *{visibility:hidden!important;pointer-events:none!important}
 #predeployment-screen[hidden],#mission-selection[hidden],#mission-briefing[hidden]{display:none!important}
 #predeployment-screen{max-width:780px;margin:clamp(16px,5vh,48px) auto;padding:24px;border:1px solid #4f7475;border-radius:10px;background:linear-gradient(145deg,#23373d,#142229);box-shadow:0 12px 40px #0005}
 .setup-heading{border-bottom:1px solid #405b61;padding-bottom:16px;margin-bottom:20px}.setup-heading h1{margin:5px 0;font-size:clamp(23px,4vw,36px)}.setup-heading small,#mission-selection>small{color:#92bdba;letter-spacing:1.5px;font-size:11px}.setup-heading p,#selected-operation{color:#b4cbcb}

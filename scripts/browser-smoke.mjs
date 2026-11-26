@@ -25,9 +25,18 @@ try{
  await page.goto(url,{waitUntil:'domcontentloaded'});
  const canvas=page.locator('#game canvas');
  await canvas.waitFor({state:'attached',timeout:20000});await page.waitForFunction(()=>document.querySelector('#game')?.dataset.environment==='static-v8');assert.ok(await page.locator('#mission-selection').isVisible());assert.ok(await canvas.isHidden());assert.ok(await page.locator('#deploy-squad').isHidden());
- async function enterBriefing(){await page.locator('#open-briefing').click();assert.ok(await page.locator('#mission-briefing').isVisible());assert.ok(await canvas.isHidden());}
- async function deploy(){if(await page.locator('#mission-selection').isVisible())await enterBriefing();if(await page.locator('#deploy-squad').isVisible())await page.locator('#deploy-squad').click();}
- await enterBriefing();
+ async function assertNoTacticalView(){
+  assert.ok(await canvas.isHidden());assert.ok(await page.locator('#squad-hud').isHidden());assert.ok(await page.locator('#bar').isHidden());
+  assert.equal(await page.locator('.ops-shell').getAttribute('aria-hidden'),'true');assert.ok(await page.locator('.ops-shell').evaluate(e=>e.inert));
+  assert.equal(await page.locator('#game canvas').evaluate(e=>getComputedStyle(e).visibility),'hidden');
+  assert.equal(await page.locator('#game canvas').evaluate(e=>getComputedStyle(e).pointerEvents),'none');
+ }
+ async function enterBriefing(){await page.locator('#open-briefing').click();assert.ok(await page.locator('#mission-briefing').isVisible());await assertNoTacticalView();}
+ async function deploy(){if(await page.locator('#mission-selection').isVisible())await enterBriefing();if(await page.locator('#deploy-squad').isVisible()){await page.locator('#deploy-squad').click();await canvas.waitFor({state:'visible'});assert.equal(await page.locator('.ops-shell').getAttribute('aria-hidden'),'false');assert.equal(await page.locator('.ops-shell').evaluate(e=>e.inert),false);}}
+ await assertNoTacticalView();await enterBriefing();
+ await page.locator('#briefing-back').click();assert.ok(await page.locator('#mission-selection').isVisible());await assertNoTacticalView();await enterBriefing();
+ await page.keyboard.press('KeyC');await page.keyboard.press('KeyO');assert.equal(await page.locator('#unit-ap-0').textContent(),'6/6 AP');assert.equal(await page.locator('#unit-state-0').textContent(),'Listo');
+ await mkdir('artifacts',{recursive:true});await page.screenshot({path:'artifacts/predeployment-briefing.png'});
  assert.equal(await page.locator('#game').getAttribute('data-environment'),'static-v8');
  assert.equal(await page.locator('#game').getAttribute('data-environment-render'),'texture','static environment is baked into one texture');
  assert.equal(await page.locator('#game').getAttribute('data-thin-walls'),'16');

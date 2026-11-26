@@ -166,4 +166,4 @@ La inteligencia de seguridad es deliberadamente cualitativa:
 
 No enumera sensores, terminales ni salas: los sistemas concretos se descubren en la misión.
 
-**Ilustración de fondo:** coloca la imagen en `public/art/` (por ejemplo `public/art/briefing-bg.webp`, 16:9, ~1920×1080) y pon su nombre en `BRIEFING_ART` de `src/art.js` (`'art/briefing-bg.webp'`). Se muestra bajo una viñeta oscura detrás de las pantallas de selección y briefing. Sin imagen se usa el fondo táctico procedural.
+**Ilustraciones de fondo:** `public/art/start-bg.webp` (selección de misión: sala de operaciones nocturna) y `public/art/briefing-bg.webp` (briefing: mesa con planos y ruta marcada), 1672×941. Se configuran en `PREDEPLOYMENT_ART` de `src/art.js`; sin entrada se usa el fondo táctico procedural. Se ven bajo una viñeta suave y a través del panel translúcido.

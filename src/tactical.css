@@ -359,7 +359,10 @@ body[data-deployment=briefing] #setup-mode .mode-menu{margin:0}
  body[data-deployment=deployed] .field-hud p{margin:0;font-size:12px;line-height:1.35}
  body[data-deployment=deployed] #input-hint{display:none}
  body[data-deployment=deployed] .operation-footer .mode-menu{margin:0}
- body[data-deployment=deployed] #bar{grid-column:1 / -1;grid-row:2;margin:0}
+ body[data-deployment=deployed] #bar{grid-column:1 / -1;grid-row:2;margin:0;position:relative}
+ /* The move preview floats over the board edge: toggling it must never change the
+    deck height, or the board resizes, which clears the preview again (a loop). */
+ body[data-deployment=deployed] .move-preview{position:absolute;left:8px;right:8px;bottom:calc(100% + 6px);z-index:7;border:1px solid var(--line);border-radius:6px;background:rgba(9,18,24,.9);pointer-events:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
  body[data-deployment=deployed] .operation-footer{grid-column:1 / 3;grid-row:3;margin:0}
  body[data-deployment=deployed] #controls-help{grid-column:3;grid-row:3;align-self:center;position:relative;margin:0}
  body[data-deployment=deployed] #controls-help[open]>:not(summary){position:absolute;right:0;bottom:calc(100% + 8px);width:min(620px,80vw);max-height:60vh;overflow:auto;z-index:20;padding:12px 14px;border-radius:8px;background:rgba(9,18,24,.96);border:1px solid rgba(143,211,196,.25);box-shadow:0 14px 40px rgba(0,0,0,.5)}

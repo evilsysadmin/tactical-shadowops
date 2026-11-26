@@ -1,4 +1,5 @@
 import {geometryFromMap} from './geometry.js';
+import {ambientLight} from './environment.js';
 import {makeLoadout,reloadPlan,reloadMagazine,spendRound,activeWeapon,switchWeapon,fireMode,weaponDefinition,configureWeapon} from './loadout.js';
 import {resolveShotImpact} from './shotImpact.js';
 import {makeNavigator} from './navigation.js';
@@ -8,7 +9,7 @@ import {chooseGuardStep,GUARD_TACTICS} from './guardTactics.js';
 import {attackProtection,protectedDamage,destinationProtection} from './cover.js';
 import {AP_MAX,AP_COST,ENEMY_SECONDS,movementCost} from './turns.js';
 import {makeSecurity,sensorSees,hackAp,hackSeconds,HACK_REACH,SENSOR_GUARD_RADIUS,BLACK_ENVELOPE_SECURITY,LOCKDOWN,HACK_LABELS} from './security.js';
-import {LURES_PER_OPERATIVE,LURE_RANGE,TAKEDOWN_RANGE,BODY_SIGHT,BODY_SEARCH,MOVE_SPEED,NOISE,NOISE_STRIDE,NOISE_SEARCH,NOISE_VISIBLE,shotNoise,heardAt} from './noise.js';
+import {SIGHT,LIT_FULL,LURES_PER_OPERATIVE,LURE_RANGE,TAKEDOWN_RANGE,BODY_SIGHT,BODY_SEARCH,MOVE_SPEED,NOISE,NOISE_STRIDE,NOISE_SEARCH,NOISE_VISIBLE,shotNoise,heardAt} from './noise.js';
 import {apMaxFor,reloadApFor,weaponRange,costsAsCrouched} from './perks.js';
 import {baseSkills,damageFactor,detectionFactor,medkitHealing,techFactor} from './skills.js';
 export const MAP = [
@@ -403,7 +404,13 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
  const opening=new Map();
  // Whether guard g has point p within its vision cone, range and line of sight.
  function inView(g,p,range){const d=dist(g,p),ang=Math.atan2(p.y-g.y,p.x-g.x);return d<=range&&Math.abs(Math.atan2(Math.sin(ang-g.angle),Math.cos(ang-g.angle)))<.62&&sight(g,p);}
- function sees(g,a){if(g.hp===0||a.hp===0)return false;const d=dist(g,a),ang=Math.atan2(a.y-g.y,a.x-g.x);return d<=(a.crouch?3.0:4.3)&&Math.abs(Math.atan2(Math.sin(ang-g.angle),Math.cos(ang-g.angle)))<.62&&sight(g,a);}
+ // Light pools: crouching shortens how far guards see you, but not under a lamp,
+ // where a crouched operative is spotted as far as a standing one. The drawn cone
+ // (standing range) remains the true maximum.
+ let api=null;
+ function lightAt(x,y){return Math.min(1,ambientLight(x,y,api?.scenario).alpha/LIT_FULL);}
+ function detectRange(a){return a.crouch?SIGHT.crouch+(SIGHT.stand-SIGHT.crouch)*lightAt(a.x,a.y):SIGHT.stand;}
+ function sees(g,a){if(g.hp===0||a.hp===0)return false;const d=dist(g,a),ang=Math.atan2(a.y-g.y,a.x-g.x);return d<=detectRange(a)&&Math.abs(Math.atan2(Math.sin(ang-g.angle),Math.cos(ang-g.angle)))<.62&&sight(g,a);}
  function previewMedkit(index=state.selected){
   const a=state.agents[index];if(!a||a.hp<=0||!ready())return null;
   const ap=turnMode?AP_COST.medkit:0,healing=Math.max(0,Math.min(medkitHealing(a.skills),a.maxHp-a.hp));
@@ -520,20 +527,21 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
      if(step){g.tacticalStep=step.kind;g.route=[{x:step.x,y:step.y}];move(g,GUARD_TACTICS.speed,dt);continue;}
     }
     g.angle=Math.atan2(target.y-g.y,target.x-g.x);if(g.cooldown===0){fire(g,target,true);if(turnMode)g.cooldown=ENEMY_SECONDS+1;}if(state.phase==="failed")return;continue;}g.engaged=false;g.mode="suspect";}
+   // A guard that spots a downed colleague registers it even if it also sees an
+   // operative (e.g. one dragging the body); with a live alarm panel it raises the
+   // general alarm. Without an operative in view it then searches the spot.
+   const body=state.guards.find(o=>o!==g&&o.hp===0&&!o.discovered&&inView(g,o,BODY_SIGHT));
+   if(body){
+    body.discovered=true;state.bodiesFound++;
+    notify("Un vigilante ha encontrado a un compañero abatido.");
+    if(!state.lockdown&&state.security.alarms.some(p=>!p.hacked))triggerLockdown(body);
+   }
    const target=state.agents.filter(a=>sees(g,a)).sort((a,b)=>dist(g,a)-dist(g,b))[0];
+   if(body&&!target){g.mode="investigate";g.searchTime=BODY_SEARCH;g.lastSeen={x:body.x,y:body.y};g.route=path(g,g.lastSeen)||[];continue;}
    if(target){
     if(g.mode!=="suspect"){state.warningEvents++;g.route=[];}
     g.mode="suspect";g.lastSeen={x:target.x,y:target.y};g.searchTime=0;
     g.angle=Math.atan2(target.y-g.y,target.x-g.x);
-    continue;
-   }
-   // A guard that spots a downed colleague searches the spot; with a live alarm
-   // panel it raises the general alarm (hack the panels before taking guards down).
-   const body=state.guards.find(o=>o!==g&&o.hp===0&&!o.discovered&&inView(g,o,BODY_SIGHT));
-   if(body){
-    body.discovered=true;state.bodiesFound++;g.mode="investigate";g.searchTime=BODY_SEARCH;g.lastSeen={x:body.x,y:body.y};g.route=path(g,g.lastSeen)||[];
-    notify("Un vigilante ha encontrado a un compañero abatido.");
-    if(!state.lockdown&&state.security.alarms.some(p=>!p.hacked))triggerLockdown(body);
     continue;
    }
    if(g.mode==="suspect"){
@@ -562,5 +570,6 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
    if(state.turn.stage==='enemy'&&state.turn.remaining<=1e-8){state.turn.stage='player';state.turn.round++;for(const g of state.guards){if(g.tacticalStep){g.route=[];g.tacticalStep=null;}}for(const a of state.agents){a.ap=a.apMax;a.overwatch=false;}notify('Turno '+state.turn.round+': AP restaurados.');}
   }
  }
- return {state,geometry,previewHack,hack,previewTakedown,takedown,previewLure,throwLure,previewDrag,drag,order,tick,path,sight,sees,objective,exit,cell,w,h,selection,select,toggleCrouch,stop,doorAt,doors,opaque,canReachDoor,interactDoor,doorTime,attack,clearTravel,smoothRoute,hold,release,endTurn,previewMove,reachableSamples,previewAttack,previewDestinationProtection,toggleOverwatch,previewReload,reload,previewEquip,equip,previewMedkit,useMedkit,canConfigureArmory,armoryEquip,sealDeployment};
+ api={lightAt,detectRange,state,geometry,previewHack,hack,previewTakedown,takedown,previewLure,throwLure,previewDrag,drag,order,tick,path,sight,sees,objective,exit,cell,w,h,selection,select,toggleCrouch,stop,doorAt,doors,opaque,canReachDoor,interactDoor,doorTime,attack,clearTravel,smoothRoute,hold,release,endTurn,previewMove,reachableSamples,previewAttack,previewDestinationProtection,toggleOverwatch,previewReload,reload,previewEquip,equip,previewMedkit,useMedkit,canConfigureArmory,armoryEquip,sealDeployment};
+ return api;
 }

@@ -151,6 +151,8 @@ Dos unidades nunca terminan un movimiento en el mismo punto (separación mínima
 
 ## Ruido y sigilo
 
+**Luz:** los focos de cada sala no son solo decorativos. Fuera de ellos, agachado te detectan a 3 casillas y de pie a 4,3. Bajo un foco, agacharse pierde su ventaja: te ven a hasta 4,3 casillas como si fueras de pie. El cono dibujado sigue siendo el alcance máximo real. La previsualización de movimiento avisa con «Bajo un foco». Un vigilante que ve un cuerpo lo registra aunque también vea a un operativo (por ejemplo, uno que lo arrastra).
+
 Agachado, el operativo se mueve a 0,95 u/s (36% de correr, 2,65 u/s) y no hace ruido. Cada acción ruidosa emite una **burbuja de ruido** visible en el mapa:
 
 | Fuente | Radio |

@@ -25,7 +25,8 @@ const lights=[
  {x:12,y:6.5,color:0xb7c9d4,radius:5,strength:.16,zone:'service',scenario:'lab-v1'},
  {x:2.5,y:2,color:0xd9c3a1,radius:3,strength:.26,zone:'concrete',scenario:'lab-v1'}
 ];
-// Room-local illumination. A visual treatment only, not a detection modifier.
+// Room-local illumination. Also read by the simulation: under a lamp, crouching
+// no longer shortens how far guards see an operative (see sim.detectRange).
 export function ambientLight(x,y,scenario){
  let alpha=0,color=0;
  const zone=floorKind(Math.floor(x),Math.floor(y),scenario);

@@ -1,0 +1,71 @@
+import {SKILLS,skillsFromTotals,maxHealth} from './skills.js';
+// Persistent operative service records. Experience is earned only from
+// committed mission outcomes (missionReport + per-operative record); it is a
+// pure, deterministic function of the finished state. Ranks are cosmetic for
+// now; gameplay growth comes from skills (see skills.js), learned by use.
+export const CAREER_KEY='tactical-shadowops:career:v1';
+export const XP={deployment:10,success:30,clean:25,neutralization:15,carrier:10,intel:15};
+export const RANKS=Object.freeze([
+ {xp:0,name:'Recluta'},
+ {xp:100,name:'Agente'},
+ {xp:250,name:'Especialista'},
+ {xp:500,name:'Veterano'},
+ {xp:900,name:'Élite'}
+].map(Object.freeze));
+const TOTALS=['missions','successes','clean','xp','shots','damageDealt','damageTaken','neutralizations','healing','doors'];
+export const emptyCareer=()=>Object.fromEntries(TOTALS.map(k=>[k,0]));
+
+export function rankFor(xp){
+ const safe=Number.isSafeInteger(xp)&&xp>0?xp:0;
+ let index=0;for(let i=0;i<RANKS.length;i++)if(safe>=RANKS[i].xp)index=i;
+ const next=RANKS[index+1]||null;
+ return {index,name:RANKS[index].name,xp:safe,next:next?.xp??null,nextName:next?.name??null};
+}
+
+// Itemized experience for one operative. Only rewards outcomes that actually
+// happened: failed operations still credit deployment and real neutralizations.
+export function missionExperience(state,index,report){
+ const a=state.agents[index];if(!a||!report)return null;
+ const items=[['deployment',XP.deployment]];
+ if(report.success&&a.hp>0)items.push(['success',XP.success]);
+ if(report.success&&report.clean)items.push(['clean',XP.clean]);
+ const kills=a.record?.neutralizations||0;if(kills>0)items.push(['neutralization',XP.neutralization*kills]);
+ if(report.success&&state.carrier===index)items.push(['carrier',XP.carrier]);
+ if(report.intelSecured)items.push(['intel',XP.intel]);
+ return {items,total:items.reduce((s,[,v])=>s+v,0)};
+}
+
+function sanitize(entry){
+ const out=emptyCareer();
+ if(entry&&typeof entry==='object'&&!Array.isArray(entry))for(const k of TOTALS){const v=entry[k];if(Number.isSafeInteger(v)&&v>=0)out[k]=v;}
+ return out;
+}
+// Returns a new career object and per-operative gains; never mutates input.
+export function applyMission(career,state,report){
+ if(!report)return {career,gains:[]};
+ const next={...career},gains=[];
+ state.agents.forEach((a,i)=>{
+  const before=sanitize(career?.[a.name]),xp=missionExperience(state,i,report),r=a.record||{};
+  const after={...before,missions:before.missions+1,successes:before.successes+(report.success?1:0),clean:before.clean+(report.success&&report.clean?1:0),xp:before.xp+xp.total};
+  for(const k of ['shots','damageDealt','damageTaken','neutralizations','healing','doors'])after[k]=before[k]+(Number.isSafeInteger(r[k])&&r[k]>0?r[k]:0);
+  next[a.name]=after;
+  const from=rankFor(before.xp),to=rankFor(after.xp),oldSkills=skillsFromTotals(before),newSkills=skillsFromTotals(after);
+  const improved=SKILLS.filter(({id})=>newSkills[id]>oldSkills[id]).map(({id,name})=>({id,name,from:oldSkills[id],to:newSkills[id]}));
+  gains.push({name:a.name,xp:xp.total,items:xp.items,total:after.xp,rank:to.name,promoted:to.index>from.index,skills:newSkills,improved});
+ });
+ return {career:next,gains};
+}
+
+export function readCareer(storage){
+ try{
+  const data=JSON.parse(storage.getItem(CAREER_KEY));
+  if(data?.version!==1||!data.operatives||typeof data.operatives!=='object'||Array.isArray(data.operatives))return {};
+  return Object.fromEntries(Object.entries(data.operatives).map(([k,v])=>[k,sanitize(v)]));
+ }catch{return {};}
+}
+export function writeCareer(storage,career){
+ try{storage.setItem(CAREER_KEY,JSON.stringify({version:1,operatives:career}));return true;}catch{return false;}
+}
+export function operativeCareer(career,name){return sanitize(career?.[name]);}
+// Apply lifetime skills to a freshly created mission (before any action).
+export function applyCareer(sim,career){for(const a of sim.state.agents){a.skills=skillsFromTotals(operativeCareer(career,a.name));a.maxHp=maxHealth(a.skills);a.hp=a.maxHp;}}

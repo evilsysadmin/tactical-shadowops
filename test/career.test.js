@@ -1,0 +1,81 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {makeSim,MAP} from '../src/sim.js';
+import {missionReport} from '../src/report.js';
+import {XP,RANKS,rankFor,missionExperience,applyMission,readCareer,writeCareer,operativeCareer,CAREER_KEY} from '../src/career.js';
+const memory=()=>{const m=new Map();return {getItem:k=>m.has(k)?m.get(k):null,setItem:(k,v)=>m.set(k,String(v)),m};};
+function won(){const g=makeSim(MAP);g.state.guards=[];g.state.paused=false;Object.assign(g.state.agents[1],g.objective);g.tick(.01);g.state.agents.forEach(a=>Object.assign(a,g.exit));g.tick(.01);assert.equal(g.state.phase,'won');return g;}
+
+test('ranks are ordered thresholds with next-rank information',()=>{
+ assert.equal(rankFor(0).name,'Recluta');assert.equal(rankFor(-5).name,'Recluta');assert.equal(rankFor(NaN).xp,0);
+ assert.equal(rankFor(99).name,'Recluta');assert.equal(rankFor(100).name,'Agente');assert.equal(rankFor(100).next,250);
+ const top=rankFor(5000);assert.equal(top.name,RANKS.at(-1).name);assert.equal(top.next,null);
+});
+test('clean extraction credits success, stealth and only the actual carrier',()=>{
+ const g=won(),report=missionReport(g.state);assert.ok(report.clean);
+ const vega=missionExperience(g.state,0,report),echo=missionExperience(g.state,1,report);
+ assert.equal(vega.total,XP.deployment+XP.success+XP.clean);
+ assert.equal(echo.total,vega.total+XP.carrier);
+ assert.equal(missionExperience(g.state,5,report),null);
+});
+test('failed operation credits deployment and real neutralizations, never success',()=>{
+ const s=makeSim(MAP,{mode:'turns'});s.state.agents[0].x=2.5;s.state.agents[0].y=4.5;s.state.guards[0].hp=40;
+ assert.ok(s.attack(0,'burst'));assert.equal(s.state.agents[0].record.neutralizations,1);
+ s.state.agents[1].hp=0;s.state.phase='lost';
+ const report=missionReport(s.state),{career,gains}=applyMission({},s.state,report);
+ assert.equal(gains[0].xp,XP.deployment+XP.neutralization);assert.equal(gains[1].xp,XP.deployment);
+ assert.equal(career.Vega.missions,1);assert.equal(career.Vega.successes,0);assert.equal(career.Vega.neutralizations,1);assert.equal(career.Vega.damageDealt,40);assert.equal(career.Vega.shots,2);
+});
+test('active missions award nothing and input career is never mutated',()=>{
+ const s=makeSim(MAP),before={Vega:{missions:2,xp:90}};
+ const out=applyMission(before,s.state,missionReport(s.state));assert.equal(out.career,before);assert.deepEqual(out.gains,[]);
+ const g=won(),{career,gains}=applyMission(before,g.state,missionReport(g.state));
+ assert.deepEqual(before,{Vega:{missions:2,xp:90}});assert.equal(career.Vega.missions,3);assert.equal(career.Vega.xp,90+gains[0].xp);
+ assert.ok(gains[0].promoted);assert.equal(gains[0].rank,'Agente');assert.equal(gains[1].promoted,false);
+});
+test('career storage is versioned, sanitized and fails safely',()=>{
+ const st=memory();assert.deepEqual(readCareer(st),{});
+ const g=won(),{career}=applyMission({},g.state,missionReport(g.state));
+ assert.ok(writeCareer(st,career));assert.deepEqual(readCareer(st),career);
+ st.setItem(CAREER_KEY,JSON.stringify({version:2,operatives:career}));assert.deepEqual(readCareer(st),{});
+ st.setItem(CAREER_KEY,'{broken');assert.deepEqual(readCareer(st),{});
+ st.setItem(CAREER_KEY,JSON.stringify({version:1,operatives:{Vega:{xp:-4,missions:1.5,shots:'9',clean:2}}}));
+ assert.deepEqual(readCareer(st).Vega,{...operativeCareer({},'Vega'),clean:2});
+ assert.equal(writeCareer({setItem(){throw new Error('quota');}},career),false);assert.deepEqual(readCareer(null),{});
+});
+import {applyCareer} from '../src/career.js';
+import {skillsFromTotals,damageFactor,detectionFactor,medkitHealing,SKILL_CAP} from '../src/skills.js';
+test('skills grow with actual use, are capped and neutral for recruits',()=>{
+ assert.deepEqual(skillsFromTotals({}),{resistance:50,marksmanship:50,stealth:50,medicine:50,intelligence:50});
+ assert.deepEqual(skillsFromTotals({shots:12,neutralizations:2,clean:1,successes:1,healing:30,damageTaken:35,doors:7}),{resistance:52,marksmanship:53,stealth:52,medicine:52,intelligence:52});
+ assert.equal(skillsFromTotals({shots:1e6}).marksmanship,SKILL_CAP);
+ assert.equal(damageFactor({marksmanship:50}),1);assert.equal(detectionFactor({stealth:50}),1);assert.equal(medkitHealing({medicine:50}),30);
+ assert.ok(damageFactor({marksmanship:80})>1);assert.ok(detectionFactor({stealth:80})<1);assert.equal(medkitHealing({medicine:80}),36);
+});
+test('veteran skills change preview and commit identically, recruits match baseline',()=>{
+ const setup=career=>{const s=makeSim(MAP,{mode:'turns'});applyCareer(s,career);s.state.agents[0].x=2.5;s.state.agents[0].y=4.5;return s;};
+ const rookie=setup({}),vet=setup({Vega:{shots:180}});
+ assert.equal(vet.state.agents[0].skills.marksmanship,80);assert.equal(vet.state.agents[1].skills.marksmanship,50);
+ const base=rookie.previewAttack(0),pre=vet.previewAttack(0);assert.ok(pre.damage>base.damage||JSON.stringify(pre)!==JSON.stringify(base));
+ const hp=vet.state.guards[0].hp;assert.ok(vet.attack(0));assert.equal(hp-vet.state.guards[0].hp,vet.state.agents[0].record.damageDealt);
+ assert.equal(vet.state.agents[0].record.damageDealt,Math.round(50*damageFactor({marksmanship:80})));
+ const medic=setup({Vega:{healing:450}});medic.state.agents[0].hp=40;assert.equal(medic.previewMedkit(0).healing,30+Math.floor((Math.min(SKILL_CAP,80)-50)/5));
+});
+test('mission gains report improved skills',()=>{
+ const g=won(),{gains}=applyMission({Vega:{successes:0,clean:0}},g.state,missionReport(g.state));
+ assert.deepEqual(gains[0].improved.map(s=>s.id),['stealth']);assert.equal(gains[0].skills.stealth,52);
+});
+import {maxHealth,techFactor} from '../src/skills.js';
+test('Resistencia raises max health and Medicina heals up to it; report stays normalized',()=>{
+ const s=makeSim(MAP,{mode:'turns'});applyCareer(s,{Vega:{damageTaken:600}});const a=s.state.agents[0];
+ assert.equal(a.skills.resistance,80);assert.equal(a.maxHp,130);assert.equal(a.hp,130);assert.equal(s.state.agents[1].maxHp,100);
+ a.hp=120;assert.equal(s.previewMedkit(0).healing,10);
+ s.state.phase='won';assert.equal(missionReport(s.state).health,Math.round(100*120/130)+100);
+ assert.equal(maxHealth({}),100);assert.equal(techFactor({intelligence:80}),1.3);
+});
+test('Inteligencia credits operated doors and opens doors faster',()=>{
+ const time=career=>{const g=makeSim(MAP);applyCareer(g,career);g.state.guards=[];g.select(0);assert.ok(g.order(4.5,8.5));g.state.paused=false;const door=g.doorAt(4,6);let t=0;while(!door.open&&t<20){g.tick(.02);t+=.02;}assert.ok(door.open);return {t,g};};
+ const rookie=time({}),tech=time({Vega:{doors:90}});
+ assert.ok(tech.t<rookie.t);assert.equal(rookie.g.state.agents[0].record.doors,1);
+ const m=makeSim(MAP,{mode:'turns'});m.state.agents[0].x=4.5;m.state.agents[0].y=5.5;m.select(0);assert.ok(m.interactDoor(4,6));assert.equal(m.state.agents[0].record.doors,1);assert.equal(m.state.agents[1].record.doors,0);
+});

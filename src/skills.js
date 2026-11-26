@@ -1,0 +1,37 @@
+// Operative skills (0-100). 50 is the neutral baseline: a fresh operative
+// plays exactly like the pre-progression prototype. Effects are deterministic
+// multipliers so previews and commits stay identical.
+export const SKILL_BASE=50,SKILL_CAP=85;
+export const SKILLS=Object.freeze([
+ {id:'resistance',name:'Resistencia',effect:'Salud máxima'},
+ {id:'marksmanship',name:'Puntería',effect:'Daño de tus disparos'},
+ {id:'stealth',name:'Sigilo',effect:'Velocidad a la que te detectan'},
+ {id:'medicine',name:'Medicina',effect:'Salud recuperada con botiquín'},
+ {id:'intelligence',name:'Inteligencia',effect:'Rapidez con sistemas técnicos (puertas)'}
+].map(Object.freeze));
+export const baseSkills=()=>Object.fromEntries(SKILLS.map(({id})=>[id,SKILL_BASE]));
+const value=v=>Number.isFinite(v)?Math.max(0,Math.min(100,v)):SKILL_BASE;
+// +12% damage at 80 Puntería.
+export const damageFactor=skills=>1+(value(skills?.marksmanship)-SKILL_BASE)/250;
+// Detection builds 12% slower at 80 Sigilo.
+export const detectionFactor=skills=>1-(value(skills?.stealth)-SKILL_BASE)/250;
+// 30 base healing; +1 for every 5 Medicina above baseline.
+export const medkitHealing=skills=>30+Math.floor((value(skills?.medicine)-SKILL_BASE)/5);
+
+// 100 HP at baseline; +1 max HP per Resistencia point above it.
+export const maxHealth=skills=>100+Math.floor(value(skills?.resistance)-SKILL_BASE);
+// Technical interactions (doors now; terminals, alarms and sensors later) run 30% faster at 80 Inteligencia.
+export const techFactor=skills=>1+(value(skills?.intelligence)-SKILL_BASE)/100;
+
+// Learn by doing: skills derive from lifetime service totals, so stored data
+// stays a plain record and growth is reproducible on any backend.
+export const GROWTH={resistance:{per:20},marksmanship:{per:6},stealth:{per:2},medicine:{per:15},intelligence:{per:3}};
+function points(totals){
+ const t=totals||{};const n=k=>Number.isSafeInteger(t[k])&&t[k]>0?t[k]:0;
+ return {resistance:n('damageTaken')+5*n('successes'),marksmanship:n('shots')+3*n('neutralizations'),stealth:4*n('clean')+n('successes'),medicine:n('healing'),intelligence:n('doors')};
+}
+export function skillsFromTotals(totals){
+ const p=points(totals),out={};
+ for(const {id} of SKILLS)out[id]=Math.min(SKILL_CAP,SKILL_BASE+Math.floor(p[id]/GROWTH[id].per));
+ return out;
+}

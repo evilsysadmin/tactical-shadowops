@@ -358,7 +358,8 @@ body[data-deployment=briefing] #setup-mode .mode-menu{margin:0}
  body[data-deployment=deployed] .squad-hud .operative-tools{display:flex;flex-direction:column;gap:4px}
  body[data-deployment=deployed] #bar>.deck-section:not(.command-section){grid-column:1;grid-row:2;align-self:start;margin:0;padding:8px;background:rgba(9,18,24,.72);border:1px solid rgba(143,211,196,.22);border-radius:8px;box-shadow:0 10px 30px rgba(0,0,0,.4)}
  body[data-deployment=deployed] #bar .deck-heading{display:flex;justify-content:space-between;gap:6px;margin:0 0 6px;font-size:10px}
- body[data-deployment=deployed] #bar .actions{display:flex;flex-wrap:wrap;gap:5px}
+ body[data-deployment=deployed] #bar .actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+ body[data-deployment=deployed] #bar .actions .action{width:auto;min-width:0;height:40px;padding:0}
  /* Right rail */
  body[data-deployment=deployed] .mission-intel{grid-column:3;grid-row:1;align-self:start;justify-self:stretch;box-sizing:border-box;position:static;display:grid;justify-items:end;gap:3px;padding:10px 12px;background:rgba(9,18,24,.72);border:1px solid rgba(143,211,196,.22);border-radius:8px;box-shadow:0 10px 30px rgba(0,0,0,.4);text-align:right}
  body[data-deployment=deployed] #bar>.command-section{grid-column:3;grid-row:2;align-self:start;margin:0;padding:8px;display:grid;gap:8px;border-left:0;background:rgba(9,18,24,.72);border:1px solid rgba(143,211,196,.22);border-radius:8px;box-shadow:0 10px 30px rgba(0,0,0,.4)}

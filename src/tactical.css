@@ -134,3 +134,19 @@ body[data-mode=turns] .actions{grid-template-columns:repeat(3,minmax(0,1fr))}#ov
 .dossier-record-heading{border-top:1px solid #405b61;padding-top:10px;margin-top:4px;font-weight:700;color:#bce0d5!important}
 
 #briefing-objective{color:#e0eae8;font-weight:600}#briefing-optional{color:#a7dce0}#briefing-optional[hidden]{display:none}
+
+/* Setup and combat are separate screens. Keep the preloaded renderer measured,
+   but invisible and inert until deployment, without a display:none resize. */
+body:not([data-deployment=deployed]) .ops-shell{position:fixed;top:0;left:0;right:0;pointer-events:none;contain:paint}
+body:not([data-deployment=deployed]) .ops-shell,body:not([data-deployment=deployed]) .ops-shell *{visibility:hidden!important;pointer-events:none!important}
+#predeployment-screen[hidden],#mission-selection[hidden],#mission-briefing[hidden]{display:none!important}
+#predeployment-screen{max-width:780px;margin:clamp(16px,5vh,48px) auto;padding:24px;border:1px solid #4f7475;border-radius:10px;background:linear-gradient(145deg,#23373d,#142229);box-shadow:0 12px 40px #0005}
+.setup-heading{display:block;min-width:0;overflow-wrap:anywhere;border-bottom:1px solid #405b61;padding-bottom:16px;margin-bottom:20px}.setup-heading h1{margin:5px 0;font-size:clamp(23px,4vw,36px)}.setup-heading small,#mission-selection>small{color:#92bdba;letter-spacing:1.5px;font-size:11px}.setup-heading p,#selected-operation{color:#b4cbcb}
+#mission-selection h2{margin:8px 0 16px}.mission-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.mission-options button{display:grid;gap:7px;min-height:110px;text-align:left;padding:14px;background:#1a2930;border:1px solid #49626a;border-radius:6px;white-space:normal}.mission-options button[aria-pressed=true]{border-color:#86cdb6;background:#27463e}.mission-options strong{font-size:17px}.mission-options small{color:#b9cdcd;line-height:1.4}
+#setup-mode{margin-top:16px}#setup-mode .mode-menu{justify-content:flex-start}#setup-settings{margin:12px 0}#setup-settings .operation-settings{width:100%;margin:0}#setup-settings .utility{flex-wrap:wrap}
+#open-briefing{background:#315e50;border-color:#79c9ae;min-height:44px;font-weight:700;width:100%;margin-top:8px}
+#predeployment-screen .mission-briefing{grid-template-columns:1fr;gap:16px;padding:0;border:0;background:none;margin:0}#predeployment-screen .mission-briefing h2{font-size:24px}#predeployment-screen .mission-briefing p{font-size:14px;line-height:1.5}#predeployment-screen .briefing-squad button{min-height:76px;padding:12px}#predeployment-screen .briefing-squad strong{font-size:16px}#predeployment-screen .briefing-squad small{font-size:12px}#briefing-back{justify-self:start;min-height:40px}#deploy-squad{width:100%}
+@media(max-width:600px){#predeployment-screen{margin:12px;padding:15px}.mission-options{grid-template-columns:1fr}.mission-options button{min-height:76px}.briefing-squad{grid-template-columns:1fr}}
+
+/* The setup form lives in a narrower container than the combat footer. */
+#predeployment-screen,#mission-selection,#setup-settings,#setup-mode{min-width:0}#setup-settings .operation-settings,#setup-settings .utility,#setup-settings .op-form{max-width:100%;min-width:0}#setup-settings .utility>*{max-width:100%;min-width:0}#setup-settings .mode-control{flex-wrap:wrap}#setup-settings #op-code-status{overflow-wrap:anywhere}#setup-settings .op-form input{flex-shrink:1}

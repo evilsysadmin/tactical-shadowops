@@ -1,5 +1,5 @@
 import {geometryFromMap} from './geometry.js';
-import {ambientLight} from './environment.js';
+import {ambientLight,floorKind} from './environment.js';
 import {BLACK_ENVELOPE} from './levels.js';
 import {makeLoadout,reloadPlan,reloadMagazine,spendRound,activeWeapon,switchWeapon,fireMode,weaponDefinition,configureWeapon} from './loadout.js';
 import {resolveShotImpact} from './shotImpact.js';
@@ -70,7 +70,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
  const agent=(name,x,y)=>({name,x,y,lures:LURES_PER_OPERATIVE,route:[],exposure:0,crouch:false,waypoints:[],angle:0,stride:0,hp:100,maxHp:100,cooldown:0,target:null,holdAt:null,waiting:false,loadout:makeLoadout(),skills:baseSkills(),perks:[],apMax:AP_MAX,record:{shots:0,damageDealt:0,damageTaken:0,neutralizations:0,healing:0,reloads:0,doors:0,hacks:0},hack:null});
  const guard=(points)=>({...center(...points[0]),points,index:1,angle:0,route:[],stride:0,mode:"patrol",lastSeen:null,searchTime:0,hp:100,cooldown:0,engaged:false});
  const state={agents:[agent("Vega",2.5,1.5),agent("Echo",3.5,2.5)],guards:(patrols||[[[5,4],[8,4],[8,2],[5,2]],[[12,4],[17,4],[17,1],[12,1]],[[3,8],[8,8],[8,11],[3,11]],[[12,8],[17,8],[17,11],[12,11]]]).map(p=>guard(p)),selected:0,paused:true,phase:"active",carrier:null,intel:null,time:0,alert:0,message:"Recupera el expediente y vuelve a la extracción.",events:[],doorEvents:0,warningEvents:0,shots:[],shotCount:0,playerShots:0,neutralized:0,compromised:false};
- state.security=makeSecurity(security);state.noises=[];state.noiseCount=0;state.bodiesFound=0;state.bodiesStashed=0;state.hideSpots=furniture.filter(p=>p.frame==='cabinet').map(p=>({x:p.x+.5,y:p.y+.5,occupant:null,body:null}));state.radio={next:mode==='turns'?RADIO.rounds:RADIO.seconds,misses:0};state.lockdown=false;state.lockdownEvents=0;
+ state.security=makeSecurity(security);state.noises=[];state.noiseCount=0;state.bodiesFound=0;state.blackouts=0;state.bodiesStashed=0;state.hideSpots=furniture.filter(p=>p.frame==='cabinet').map(p=>({x:p.x+.5,y:p.y+.5,occupant:null,body:null}));state.radio={next:mode==='turns'?RADIO.rounds:RADIO.seconds,misses:0};state.lockdown=false;state.lockdownEvents=0;
  for(const l of state.security.locks){const d=doorAt(l.x,l.y);if(d)d.locked=true;}
  const lockedDoor=(x,y)=>{const d=doorAt(x,y);return !!d&&d.locked&&!d.open;};
  const turnMode=mode==='turns';
@@ -256,6 +256,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   for(const t of state.security.terminals)if(!t.hacked&&dist(a,t)<=HACK_REACH&&sight(a,t))out.push({kind:'terminal',id:t.id,x:t.x,y:t.y,item:t});
   for(const c of state.security.computers)if(!c.hacked&&dist(a,c)<=HACK_REACH&&sight(a,c))out.push({kind:'computer',id:c.id,x:c.x,y:c.y,item:c});
   for(const p of state.security.alarms)if(!p.hacked&&dist(a,p)<=HACK_REACH&&sight(a,p))out.push({kind:'alarm',id:p.id,x:p.x,y:p.y,item:p});
+  for(const b of state.security.breakers)if(!b.hacked&&dist(a,b)<=HACK_REACH&&sight(a,b))out.push({kind:'breaker',id:b.id,x:b.x,y:b.y,item:b});
   for(const d of doors.values()){if(!d.locked)continue;const c=center(d.x,d.y);if(dist(a,c)<=1.55&&Math.abs(tile(a).x-d.x)+Math.abs(tile(a).y-d.y)<=1)out.push({kind:'lock',id:key(d.x,d.y),x:c.x,y:c.y,item:d});}
   return out.sort((p,q)=>dist(a,p)-dist(a,q));
  }
@@ -271,6 +272,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   if(t.kind==='terminal'){t.item.hacked=true;for(const s of state.security.sensors)if(t.item.links.includes(s.id))s.active=false;notify(a.name+': terminal comprometido. Sensores desactivados.');}
   else if(t.kind==='computer'){t.item.hacked=true;state.security.patrolsRevealed=true;notify(a.name+': datos descargados. Rutas de patrulla reveladas.');}
   else if(t.kind==='alarm'){t.item.hacked=true;if(state.lockdown&&state.security.alarms.every(p=>p.hacked)){state.lockdown=false;state.lockdownEvents++;notify(a.name+': alarma general silenciada.');}else notify(a.name+': panel de alarma desactivado. La alarma no podrá escalar.');}
+  else if(t.kind==='breaker'){t.item.hacked=true;state.blackouts++;const g=state.guards.filter(o=>o.hp>0&&!o.engaged&&o.mode!=='suspect').sort((p,q)=>dist(p,t.item)-dist(q,t.item))[0];if(g){g.mode='investigate';g.searchTime=BODY_SEARCH;g.lastSeen={x:t.item.x,y:t.item.y};g.route=path(g,g.lastSeen)||[];g.checked=null;}notify(a.name+': apagón. '+(g?'Un vigilante va a revisar el cuadro.':''));}
   else{t.item.locked=false;state.doorEvents++;notify(a.name+': cerradura electrónica desbloqueada.');}
  }
  // Silent takedown: an operative right behind or beside an unaware guard knocks
@@ -453,7 +455,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
  // where a crouched operative is spotted as far as a standing one. The drawn cone
  // (standing range) remains the true maximum.
  let api=null;
- function lightAt(x,y){return Math.min(1,ambientLight(x,y,api?.scenario).alpha/LIT_FULL);}
+ function lightAt(x,y){if(state.security.breakers.some(b=>b.hacked&&b.zones.includes(floorKind(Math.floor(x),Math.floor(y),api?.scenario))))return 0;return Math.min(1,ambientLight(x,y,api?.scenario).alpha/LIT_FULL);}
  function detectRange(a){return a.crouch?SIGHT.crouch+(SIGHT.stand-SIGHT.crouch)*lightAt(a.x,a.y):SIGHT.stand;}
  function sees(g,a){if(g.hp===0||a.hp===0||a.hidden!=null)return false;const d=dist(g,a),ang=Math.atan2(a.y-g.y,a.x-g.x);return d<=detectRange(a)&&Math.abs(Math.atan2(Math.sin(ang-g.angle),Math.cos(ang-g.angle)))<.62&&sight(g,a);}
  function previewMedkit(index=state.selected){
@@ -595,6 +597,8 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
     g.route=path(g,g.lastSeen)||[];
    }
    if(g.mode==="investigate"){
+    // A guard that reaches a tripped breaker switches the lights back on.
+    for(const b of state.security.breakers)if(b.hacked&&dist(b,g)<=1.4){b.hacked=false;notify('Un vigilante restablece la luz.');}
     if(cabinetCheck(g)&&g.mode!=="investigate")continue;
     g.searchTime-=dt;
     if(g.searchTime>0){if(g.route.length)move(g,1.55,dt);else g.angle+=dt*1.8;continue;}

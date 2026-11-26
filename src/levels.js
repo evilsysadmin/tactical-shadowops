@@ -7,7 +7,8 @@
 // Sensors face "facing" degrees (0 = east, 90 = south) and start their sweep
 // "phase" degrees in; sweep and arc stay in radians. Zones are floor-art
 // rectangles, first match wins, "floor" is the default; lights pool inside
-// their zone. Colours are "#rrggbb". Optional: thinWalls (slim partitions drawn
+// their zone; a breaker in security.breakers powers the lamps of its "zones"
+// and hacking it puts them out. Colours are "#rrggbb". Optional: thinWalls (slim partitions drawn
 // on '#' tiles), builtins (props mounted on '#' tiles) and operations (the
 // seeded-operation generator's dossier sites, alternate extractions, doors that
 // may start open and reinforcement loops), all checked against the grid.
@@ -44,7 +45,8 @@ export function parseLevel(raw){
  patrols.forEach((loop,i)=>{if(!Array.isArray(loop)||!loop.length)fail('patrol '+i+' is empty');for(const [x,y] of loop)if(!walkable(x+.5,y+.5))fail('patrol '+i+' point '+x+','+y+' is not floor');});
  const sec=raw.security||{};
  const sensors=(sec.sensors||[]).map(s=>{if(!Number.isFinite(s.facing))fail('sensor '+s.id+' needs facing');const {facing,phase,...rest}=s;return {...rest,angle:facing*Math.PI/180,...(phase!=null?{phase:phase*Math.PI/180}:{})};});
- for(const d of [...sensors,...(sec.terminals||[]),...(sec.computers||[]),...(sec.alarms||[])])if(!(d.x>0&&d.x<w&&d.y>0&&d.y<h))fail('device '+d.id+' is outside the map');
+ for(const d of [...sensors,...(sec.terminals||[]),...(sec.computers||[]),...(sec.alarms||[]),...(sec.breakers||[])])if(!(d.x>0&&d.x<w&&d.y>0&&d.y<h))fail('device '+d.id+' is outside the map');
+ for(const b of sec.breakers||[]){if(!walkable(b.x,b.y))fail('breaker '+b.id+' is not on floor');if(!Array.isArray(b.zones)||!b.zones.length)fail('breaker '+b.id+' needs zones');const kinds=new Set([raw.floor||'service',...(raw.zones||[]).map(z=>z.kind)]);for(const z of b.zones)if(!kinds.has(z))fail('breaker '+b.id+' powers unknown zone '+z);}
  const ids=new Set(sensors.map(s=>s.id));
  for(const t of sec.terminals||[])for(const l of t.links||[])if(!ids.has(l))fail('terminal '+t.id+' links unknown sensor '+l);
  for(const [x,y] of sec.locks||[])if(cell(x,y)!=='+')fail('lock at '+x+','+y+' is not on a door');
@@ -69,7 +71,7 @@ export function parseLevel(raw){
   grid:[...grid],w,h,exit:exits[0],objective:dossiers[0],
   furniture:furniture.map(p=>({...p})),thinWalls:thinWalls.map(t=>({...t})),builtins:builtins.map(b=>({...b})),patrols:patrols.map(l=>l.map(p=>[...p])),
   operations:ops?{sites:ops.sites||[],extractions:ops.extractions||[],doors:ops.doors||[],reinforcements:ops.reinforcements||[]}:null,
-  security:{sensors,terminals:sec.terminals||[],computers:sec.computers||[],alarms:sec.alarms||[],locks:sec.locks||[]},
+  security:{sensors,terminals:sec.terminals||[],computers:sec.computers||[],alarms:sec.alarms||[],breakers:sec.breakers||[],locks:sec.locks||[]},
   rooms:raw.rooms||[],zones,floor:raw.floor||'service',lights,
   interior:{rugs:(interior.rugs||[]).map((r,i)=>({...r,color:colour(r.color,'rug '+i)})),markings:interior.markings||[],details:interior.details||[]}
  });

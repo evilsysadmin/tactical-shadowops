@@ -1,4 +1,4 @@
-import {ARMORY,FIRE_MODES,armoryAssignmentReason,weaponDefinition} from './loadout.js';
+import {ARMORY,FIRE_MODES,armoryAssignmentReason,weaponDefinition,STANDARD_WEAPON} from './loadout.js';
 const metrics=[['damage','Daño',''],['range','Alcance',' u'],['capacity','Cargador',''],['initialReserve','Reserva','']];
 export function armoryComparison(weapon,reference){
  return metrics.map(([key,label,unit])=>({key,label,unit,value:weapon[key],delta:reference?weapon[key]-reference[key]:null,max:Math.max(...ARMORY.map(w=>w[key]))}));
@@ -17,11 +17,12 @@ function statRows(weapon,reference){
 }
 export function createArmoryView({getSim,getIndex,onChange}){
  const slot=document.getElementById('armory-slot'),list=document.getElementById('armory-list'),status=document.getElementById('armory-status');
- const category=document.getElementById('armory-category');let signature='';
+ const category=document.getElementById('armory-category'),reset=document.getElementById('armory-reset');let signature='';
  function refresh(){
   const sim=getSim(),index=getIndex(),a=sim.state.agents[index];if(!a)return;
   const allowed=sim.canConfigureArmory(),key=slot.value,equipped=a.loadout.slots[key].weapon;
   const stamp=[index,key,equipped,a.loadout.slots.primary.weapon,allowed,category.value].join('|');if(stamp===signature)return;signature=stamp;
+  reset.disabled=!allowed||a.loadout.slots.primary.weapon===STANDARD_WEAPON.id;
   const reference=weaponDefinition(equipped);status.textContent=(allowed?'Selecciona el equipo antes de iniciar la operación.':'Operación iniciada: armería en consulta.')+(reference?' Comparación con '+reference.name+'.':' Ranura sin arma asignada.');
   list.replaceChildren();
   for(const w of ARMORY.filter(w=>w.category===category.value)){
@@ -33,5 +34,6 @@ export function createArmoryView({getSim,getIndex,onChange}){
    button.onclick=()=>{if(getSim().armoryEquip(getIndex(),slot.value,w.id)){signature='';refresh();onChange();}};card.append(name,stats,modes,button);list.append(card);
   }
  }
+ reset.onclick=()=>{if(getSim().armoryEquip(getIndex(),'primary',STANDARD_WEAPON.id)){signature='';refresh();onChange();}};
  slot.addEventListener('change',refresh);category.addEventListener('change',refresh);return {refresh};
 }

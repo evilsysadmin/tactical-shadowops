@@ -151,6 +151,8 @@ Dos unidades nunca terminan un movimiento en el mismo punto (separación mínima
 
 ## Ruido y sigilo
 
+**Control de radio:** los vigilantes reportan cada 4 turnos (cada 30 s en tiempo real). Un derribado que nadie ha encontrado no responde: Central envía al compañero libre más cercano **al sitio donde cayó**, no a donde esté el cuerpo ahora, así que arrastrarlo lejos sigue sirviendo. Mientras haya algún derribado pendiente, el panel muestra «Radio en N».
+
 **Luz:** los focos de cada sala no son solo decorativos. Fuera de ellos, agachado te detectan a 3 casillas y de pie a 4,3. Bajo un foco, agacharse pierde su ventaja: te ven a hasta 4,3 casillas como si fueras de pie. El cono dibujado sigue siendo el alcance máximo real. Un contorno cálido fino en el mapa marca dónde empieza cada foco, y la previsualización de movimiento avisa con «Bajo un foco». Un vigilante que ve un cuerpo lo registra aunque también vea a un operativo (por ejemplo, uno que lo arrastra).
 
 Agachado, el operativo se mueve a 0,95 u/s (36% de correr, 2,65 u/s) y no hace ruido. Cada acción ruidosa emite una **burbuja de ruido** visible en el mapa:

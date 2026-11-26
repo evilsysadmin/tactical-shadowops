@@ -22,7 +22,7 @@ export function configureWeapon(loadout,key,id){
  loadout.slots[key]=slot(weapon);return true;
 }
 const slot=weapon=>({weapon:weapon.id,magazine:weapon.capacity,reserve:weapon.initialReserve});
-export function weaponDefinition(id){return definitions[id]||null;}
+export function weaponDefinition(id){return typeof id==='string'&&Object.hasOwn(definitions,id)?definitions[id]:null;}
 export function activeWeapon(loadout){return weaponDefinition(loadout.weapon);}
 // Fictional turn-mode balance. These are game abstractions, not firearm specifications.
 export const FIRE_MODES=Object.freeze({

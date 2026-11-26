@@ -10,6 +10,7 @@ import {CLASSIC,makeOperation,parseOperationCode,randomOperationCode} from './op
 import {AP_MAX,AP_COST} from './turns.js';
 import {activeWeapon,weaponDefinition,FIRE_MODES} from './loadout.js';
 import {createArmoryView} from './armoryView.js';
+import {createBriefingView} from './briefingView.js';
 import {captureDeployment,restoreDeployment,readDeployment,writeDeployment} from './deploymentLoadout.js';
 import {operativeState,doorLabel} from './hud.js';
 import {missionReport,bestScore} from './report.js';
@@ -163,12 +164,12 @@ function inventoryAction(kind,index,commit){if(briefing)return false;clearPrevie
 for(const key of ['primary','secondary'])el('equip-'+key).onclick=()=>inventoryAction('equip',dossierIndex,()=>sim.equip(key,dossierIndex));
 el('dossier-medkit').onclick=()=>inventoryAction('heal',dossierIndex,()=>sim.useMedkit(dossierIndex));
 el('dossier-reload').onclick=()=>inventoryAction('reload',dossierIndex,()=>sim.reload(dossierIndex));
+const briefingView=createBriefingView(el);
 function deploySquad(){if(!briefing)return;briefing=false;sim.sealDeployment();clearPreview();frameClock.reset(performance.now());lastStatus='';sync();focusGame();}
 el('deploy-squad').onclick=deploySquad;
 for(const i of [0,1])el('briefing-'+i).onclick=()=>openDossier(i,'armory');
 function sync(){
- el('mission-briefing').hidden=!briefing;el('dossier-tab-armory').hidden=!briefing;document.body.dataset.deployment=briefing?'briefing':'deployed';
- if(briefing){const o=sim.operation;el('briefing-intel').textContent='Extracción: '+o.exitRoom+' · Vigilancia: '+o.guardCount+' · '+(sim.state.mode==='turns'?'Turnos':'Tiempo real');for(const [i,a] of sim.state.agents.entries()){const primary=weaponDefinition(a.loadout.slots.primary.weapon),secondary=weaponDefinition(a.loadout.slots.secondary.weapon);el('briefing-kit-'+i).textContent=primary.name+(secondary?' · '+secondary.name:' · Sin secundaria');}}
+ briefingView.refresh(sim,briefing);
  updateDossier();
  const s=sim.state,agents=sim.selection(),quiet=agents.every(a=>a.crouch),mixed=agents.some(a=>a.crouch)&&!quiet,active=!briefing&&s.phase==='active';
  const turns=s.mode==='turns',turnReady=!turns||s.turn.stage==='player';

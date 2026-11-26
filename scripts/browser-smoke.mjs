@@ -30,7 +30,7 @@ try{
  assert.equal(await page.locator('#game').getAttribute('data-thin-walls'),'16');
  assert.equal(await page.locator('#game').getAttribute('data-interior-props'),'11');
  assert.equal(await page.locator('#game').getAttribute('data-fitted-furniture'),'4');
- await page.waitForFunction(()=>document.querySelector('#mission-phase')?.textContent==='BRIEFING');assert.ok(await page.locator('#deploy-squad').isVisible());assert.ok(await page.locator('#end-turn-top').isDisabled());
+ await page.waitForFunction(()=>document.querySelector('#mission-phase')?.textContent==='BRIEFING');assert.ok(await page.locator('#deploy-squad').isVisible());assert.ok(await page.locator('#end-turn-top').isDisabled());assert.ok((await page.locator('#briefing-objective').textContent()).includes('Dirección'));assert.ok(await page.locator('#briefing-optional').isHidden());
  assert.equal(await page.locator('#mode-turns').getAttribute('aria-pressed'),'true');
  // Allow the initial scene frame to paint before testing canvas input.
  await page.waitForFunction(()=>document.querySelector('#game').dataset.spriteState!=='loading',{},{timeout:15000});
@@ -213,7 +213,7 @@ try{
  async function hoverWorld(x,y){const box=await canvas.boundingBox();await page.mouse.move(box.x+box.width*x/20,box.y+box.height*y/13);}
  await hoverWorld(5.5,4.5);await page.waitForFunction(()=>document.querySelector('#move-preview').textContent.includes('Visión bloqueada'));assert.equal(await page.locator('#game').getAttribute('data-cursor'),'blocked');assert.ok((await page.locator('#move-preview').textContent()).includes('Cobertura total'));assert.equal(await page.locator('#unit-ap-0').textContent(),'6/6 AP');
  await clickWorld(2.5,4.5);await page.waitForFunction(()=>document.querySelector('#mission-phase').textContent.includes('ESCUADRA')&&document.querySelector('#unit-ap-0').textContent==='4/6 AP');
- await hoverWorld(5.5,4.5);await page.waitForFunction(()=>document.querySelector('#move-preview').textContent.includes('Salud 100 → 50'));assert.ok((await page.locator('#move-preview').textContent()).includes('Sin cobertura'));assert.equal(await page.locator('#unit-ap-0').textContent(),'4/6 AP');await page.screenshot({path:'artifacts/fixture-attack-preview.png'});
+ await hoverWorld(5.5,4.5);await page.waitForFunction(()=>{const n=document.querySelector('#move-preview');return !n.hidden&&n.textContent.includes('Salud 100 → 50')&&n.textContent.includes('Sin cobertura');});assert.equal(await page.locator('#unit-ap-0').textContent(),'4/6 AP');await page.screenshot({path:'artifacts/fixture-attack-preview.png'});
  {const b=await canvas.boundingBox();await page.mouse.click(b.x+b.width*5.5/20,b.y+b.height*4.5/13,{button:'right'});}
  assert.ok(await page.locator('#fire-menu').isVisible());assert.equal(await page.locator('#fire-menu-options button').count(),3);assert.ok((await page.locator('[data-mode="burst"]').textContent()).includes('3 AP · 3 balas · 66 daño'));assert.equal(await page.locator('#unit-ammo-0').textContent(),'12/12 · 36');await page.keyboard.press('Escape');assert.ok(await page.locator('#fire-menu').isHidden());
  await clickWorld(5.5,4.5);await page.waitForFunction(()=>document.querySelector('#mission-phase').textContent.includes('ESCUADRA')&&document.querySelector('#unit-ap-0').textContent==='2/6 AP');
@@ -295,7 +295,7 @@ try{
  await page.waitForFunction(()=>document.querySelector('#game')?.dataset.operation==='4821');
  assert.equal(new URL(page.url()).searchParams.get('op'),'4821');
  assert.equal(await page.locator('#op-code').getAttribute('aria-invalid'),null);
- assert.ok((await page.locator('#mission-secondary').textContent()).includes('INTEL OPCIONAL'));
+ assert.ok((await page.locator('#mission-secondary').textContent()).includes('INTEL OPCIONAL'));assert.ok(await page.locator('#briefing-optional').isVisible());assert.ok((await page.locator('#briefing-optional').textContent()).includes('inteligencia secundaria'));
  assert.equal(await page.locator('#mission-secondary').isVisible(),true);
  const oldExit=await page.locator('#game').getAttribute('data-exit');
  await page.locator('#extraction-select').selectOption('alternate');

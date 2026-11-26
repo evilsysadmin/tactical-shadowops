@@ -3,6 +3,8 @@ import {spawn} from 'node:child_process';
 import {mkdir} from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import {DEFAULT_SPRITE_BASE,SHEETS,spriteUrl} from '../src/sprites.js';
+// Screenshots are diagnostic artifacts: a slow CI capture must not fail the smoke.
+async function capture(target,options){try{await target.screenshot({timeout:15000,...options});}catch(error){console.warn('Screenshot skipped:',options.path,String(error.message).split('\n')[0]);}}
 const url='http://127.0.0.1:4173';
 const server=spawn(process.execPath,['node_modules/vite/bin/vite.js','preview','--host','127.0.0.1','--port','4173','--strictPort'],{stdio:'inherit'});
 let browser;
@@ -36,7 +38,7 @@ try{
  await assertNoTacticalView();await enterBriefing();
  await page.locator('#briefing-back').click();assert.ok(await page.locator('#mission-selection').isVisible());await assertNoTacticalView();await enterBriefing();
  await page.keyboard.press('KeyC');await page.keyboard.press('KeyO');assert.equal(await page.locator('#unit-ap-0').textContent(),'6/6 AP');assert.equal(await page.locator('#unit-state-0').textContent(),'Listo');
- await mkdir('artifacts',{recursive:true});await page.screenshot({path:'artifacts/predeployment-briefing.png'});
+ await mkdir('artifacts',{recursive:true});await capture(page,{path:'artifacts/predeployment-briefing.png'});
  assert.equal(await page.locator('#game').getAttribute('data-environment'),'static-v8');
  assert.equal(await page.locator('#game').getAttribute('data-environment-render'),'texture','static environment is baked into one texture');
  assert.equal(await page.locator('#game').getAttribute('data-thin-walls'),'16');
@@ -50,7 +52,7 @@ try{
  console.log('Live R2 sprite status:',assetState,await page.locator('#game').getAttribute('data-sprite-sheets'));
  await mkdir('artifacts',{recursive:true});
  await page.waitForTimeout(350);await deploy();
- await page.screenshot({path:'artifacts/black-envelope-live-'+assetState+'.png'});
+ await capture(page,{path:'artifacts/black-envelope-live-'+assetState+'.png'});
  // Capture the actual artwork even when public CORS is broken. The route override is test-only.
  const pattern='**/*.webp';
  if(artwork.size===4&&assetState!=='premium'){
@@ -58,7 +60,7 @@ try{
   await page.reload({waitUntil:'domcontentloaded'});
   await page.waitForFunction(()=>document.querySelector('#game')?.dataset.spriteState==='premium',{}, {timeout:15000});
   await page.waitForFunction(()=>document.querySelector('#game')?.dataset.spriteActors==='6',{}, {timeout:10000});
-  await page.waitForTimeout(350);await deploy();await page.screenshot({path:'artifacts/black-envelope-real-art-cors-test.png'});
+  await page.waitForTimeout(350);await deploy();await capture(page,{path:'artifacts/black-envelope-real-art-cors-test.png'});
   console.log('Real artwork rendered through test-only CORS override');await page.unroute(pattern);
  }
  // Test texture loading/rendering independently of external network and CORS.
@@ -94,7 +96,7 @@ try{
   await page.evaluate(()=>window.scrollTo(0,Math.min(250,document.documentElement.scrollHeight-innerHeight)));
   assert.ok(await page.evaluate(()=>{const b=document.querySelector('#end-turn-top').getBoundingClientRect();return b.top>=0&&b.bottom<=innerHeight;}),'end turn remains visible on scroll '+width);
   await page.evaluate(()=>window.scrollTo(0,0));
-  if(width===1920)await page.screenshot({path:'artifacts/wide-desktop-1920.png'});
+  if(width===1920)await capture(page,{path:'artifacts/wide-desktop-1920.png'});
  }
  await page.setViewportSize({width:1280,height:1000});
  await page.evaluate(()=>window.scrollTo(0,0));
@@ -180,14 +182,14 @@ try{
  await page.locator('#pause').click();
  await page.locator('#restart').click();await deploy();
  await page.waitForFunction(()=>document.querySelector('#status')?.textContent.includes('PAUSA TÁCTICA'));
- await mkdir('artifacts',{recursive:true});await page.screenshot({path:'artifacts/fixture-desktop.png'});
+ await mkdir('artifacts',{recursive:true});await capture(page,{path:'artifacts/fixture-desktop.png'});
  await chooseMode('turns');
  await page.waitForFunction(()=>document.querySelector('#mission-phase').textContent.includes('TURNO 1'));
  assert.equal(await page.locator('#unit-ap-0').textContent(),'6/6 AP');assert.equal(await page.locator('#both').isHidden(),true);
  assert.equal(await page.locator('#reach-panel').count(),0);
  assert.equal(await page.locator('#game').getAttribute('data-reach-state'),null);
  assert.equal(await page.locator('#move-preview').isHidden(),true);
- await page.screenshot({path:'artifacts/fixture-clean-field.png'});
+ await capture(page,{path:'artifacts/fixture-clean-field.png'});
  // A short laptop viewport must keep the complete field and turn control reachable
  // without scrolling, both idle and with an AP preview open.
  for(const [width,height] of [[1280,720],[1366,768],[1440,900]]){
@@ -201,7 +203,7 @@ try{
   catch(error){console.log('Laptop preview diagnostics',width,height,await page.evaluate(()=>({phase:document.querySelector('#mission-phase').textContent,cursor:document.querySelector('#game').dataset.cursor,preview:document.querySelector('#move-preview').textContent,canvas:document.querySelector('#game canvas').getBoundingClientRect().toJSON(),field:document.querySelector('#game').getBoundingClientRect().toJSON(),scrollY})),errors);throw error;}
   assert.ok(await page.evaluate(()=>{const map=document.querySelector('#game canvas').getBoundingClientRect(),end=document.querySelector('#pause').getBoundingClientRect();return map.top>=0&&map.bottom<=innerHeight&&end.bottom<=innerHeight&&end.top>=map.bottom-1;}),'full field and turn control fit '+width+'x'+height);
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'desktop horizontal overflow '+width);
-  if(width===1366)await page.screenshot({path:'artifacts/laptop-tactical-fit.png'});
+  if(width===1366)await capture(page,{path:'artifacts/laptop-tactical-fit.png'});
   await page.mouse.move(0,0);
   await page.waitForFunction(()=>document.querySelector('#move-preview').hidden);
  }
@@ -209,7 +211,7 @@ try{
  await page.evaluate(()=>window.scrollTo(0,0));
  await page.waitForFunction(()=>{const game=document.querySelector('#game').getBoundingClientRect(),c=document.querySelector('#game canvas').getBoundingClientRect();return Math.abs(c.width/c.height-20/13)<.02&&Math.abs(c.width-Math.min(game.width,game.height*20/13))<4;});
  await page.mouse.move(0,0);
- const previewBox=await canvas.boundingBox();await page.mouse.move(previewBox.x+previewBox.width*4/20,previewBox.y+previewBox.height*1.5/13,{steps:3});await page.waitForFunction(()=>document.querySelector('#move-preview').textContent.includes('AP restantes')&&document.querySelector('#move-preview').textContent.includes('Amenazas actuales:'));assert.equal(await page.locator('#unit-ap-0').textContent(),'6/6 AP');assert.equal(await page.locator('#game').getAttribute('data-cursor'),'move');assert.match(await page.locator('#move-preview').textContent(),/^\d+ AP/);await page.screenshot({path:'artifacts/fixture-ap-preview.png'});
+ const previewBox=await canvas.boundingBox();await page.mouse.move(previewBox.x+previewBox.width*4/20,previewBox.y+previewBox.height*1.5/13,{steps:3});await page.waitForFunction(()=>document.querySelector('#move-preview').textContent.includes('AP restantes')&&document.querySelector('#move-preview').textContent.includes('Amenazas actuales:'));assert.equal(await page.locator('#unit-ap-0').textContent(),'6/6 AP');assert.equal(await page.locator('#game').getAttribute('data-cursor'),'move');assert.match(await page.locator('#move-preview').textContent(),/^\d+ AP/);await capture(page,{path:'artifacts/fixture-ap-preview.png'});
  // End a quick pointer sweep on a different AP cost; no further movement should be necessary.
  await page.mouse.move(previewBox.x+previewBox.width*5/20,previewBox.y+previewBox.height*1.5/13);
  await page.mouse.move(previewBox.x+previewBox.width*2.5/20,previewBox.y+previewBox.height*4.5/13);
@@ -218,14 +220,14 @@ try{
  await clickWorld(4,1.5);await page.waitForFunction(()=>document.querySelector('#mission-phase').textContent.includes('ESCUADRA')&&document.querySelector('#unit-ap-0').textContent!=='6/6 AP');
  assert.equal(await page.locator('#unit-ap-1').textContent(),'6/6 AP');
  assert.equal(await page.locator('#unit-pips-0 i.spent').count(),6-Number((await page.locator('#unit-ap-0').textContent()).split('/')[0]));
- await page.screenshot({path:'artifacts/fixture-turns.png'});await page.locator('#pause').click();await page.waitForFunction(()=>document.querySelector('#mission-phase').textContent.includes('TURNO 2 · ESCUADRA'));
+ await capture(page,{path:'artifacts/fixture-turns.png'});await page.locator('#pause').click();await page.waitForFunction(()=>document.querySelector('#mission-phase').textContent.includes('TURNO 2 · ESCUADRA'));
  assert.equal(await page.locator('#unit-ap-0').textContent(),'6/6 AP');
  await page.locator('#restart').click();await deploy();
  await canvas.scrollIntoViewIfNeeded();
  async function hoverWorld(x,y){const box=await canvas.boundingBox();await page.mouse.move(box.x+box.width*x/20,box.y+box.height*y/13);}
  await hoverWorld(5.5,4.5);await page.waitForFunction(()=>document.querySelector('#move-preview').textContent.includes('Visión bloqueada'));assert.equal(await page.locator('#game').getAttribute('data-cursor'),'blocked');assert.ok((await page.locator('#move-preview').textContent()).includes('Cobertura total'));assert.equal(await page.locator('#unit-ap-0').textContent(),'6/6 AP');
  await clickWorld(2.5,4.5);await page.waitForFunction(()=>document.querySelector('#mission-phase').textContent.includes('ESCUADRA')&&document.querySelector('#unit-ap-0').textContent==='4/6 AP');
- await hoverWorld(5.5,4.5);await page.waitForFunction(()=>{const n=document.querySelector('#move-preview');return !n.hidden&&n.textContent.includes('Salud 100 → 50')&&n.textContent.includes('Sin cobertura');});assert.equal(await page.locator('#unit-ap-0').textContent(),'4/6 AP');await page.screenshot({path:'artifacts/fixture-attack-preview.png'});
+ await hoverWorld(5.5,4.5);await page.waitForFunction(()=>{const n=document.querySelector('#move-preview');return !n.hidden&&n.textContent.includes('Salud 100 → 50')&&n.textContent.includes('Sin cobertura');});assert.equal(await page.locator('#unit-ap-0').textContent(),'4/6 AP');await capture(page,{path:'artifacts/fixture-attack-preview.png'});
  {const b=await canvas.boundingBox();await page.mouse.click(b.x+b.width*5.5/20,b.y+b.height*4.5/13,{button:'right'});}
  assert.ok(await page.locator('#fire-menu').isVisible());assert.equal(await page.locator('#fire-menu-options button').count(),3);assert.ok((await page.locator('[data-mode="burst"]').textContent()).includes('3 AP · 3 balas · 66 daño'));assert.equal(await page.locator('#unit-ammo-0').textContent(),'12/12 · 36');await page.keyboard.press('Escape');assert.ok(await page.locator('#fire-menu').isHidden());
  await clickWorld(5.5,4.5);await page.waitForFunction(()=>document.querySelector('#mission-phase').textContent.includes('ESCUADRA')&&document.querySelector('#unit-ap-0').textContent==='2/6 AP');
@@ -233,7 +235,7 @@ try{
  assert.equal(await page.locator('#unit-ammo-0').textContent(),'11/12 · 36');assert.equal(await page.locator('#unit-ammo-1').textContent(),'12/12 · 36');assert.ok(await page.locator('#reload-weapon').isEnabled());
  await page.locator('#dossier-0').click();assert.equal(await page.locator('#dossier-magazine').textContent(),'11/12');assert.equal(await page.locator('#dossier-reserve').textContent(),'36');assert.ok(await page.locator('#dossier-reload').isEnabled());assert.ok(await page.locator('#dossier-tab-armory').isHidden());await page.locator('#dossier-tab-stats').click();assert.equal(await page.locator('#dossier-shots').textContent(),'1');assert.equal(await page.locator('#dossier-dealt').textContent(),'50');assert.equal(await page.locator('#dossier-neutralizations').textContent(),'0');await page.keyboard.press('Escape');
  await page.locator('#overwatch').click();assert.equal(await page.locator('#unit-ap-0').textContent(),'0/6 AP');assert.equal(await page.locator('#overwatch').getAttribute('aria-pressed'),'true');assert.equal(await page.locator('#unit-state-0').textContent(),'Overwatch');assert.equal(await page.locator('#unit-pips-0 i.reserved').count(),2);assert.equal(await page.locator('#unit-reserve-0').isVisible(),true);
- await page.locator('#overwatch').click();assert.equal(await page.locator('#unit-ap-0').textContent(),'2/6 AP');assert.equal(await page.locator('#unit-pips-0 i.reserved').count(),0);assert.equal(await page.locator('#unit-reserve-0').isHidden(),true);await page.locator('#overwatch').click();await page.screenshot({path:'artifacts/fixture-overwatch.png'});
+ await page.locator('#overwatch').click();assert.equal(await page.locator('#unit-ap-0').textContent(),'2/6 AP');assert.equal(await page.locator('#unit-pips-0 i.reserved').count(),0);assert.equal(await page.locator('#unit-reserve-0').isHidden(),true);await page.locator('#overwatch').click();await capture(page,{path:'artifacts/fixture-overwatch.png'});
  await page.locator('#pause').click();await page.waitForFunction(()=>document.querySelector('#mission-phase').textContent.includes('TURNO 2 · ESCUADRA'));assert.equal(await page.locator('#unit-ap-0').textContent(),'6/6 AP');assert.equal(await page.locator('#overwatch').getAttribute('aria-pressed'),'false');
  const beforeReload=await page.locator('#unit-ammo-0').textContent();assert.ok(/^1[01]\/12 · 36$/.test(beforeReload));await page.locator('#reload-weapon').click();await page.waitForFunction(()=>document.querySelector('#mission-phase').textContent.includes('ESCUADRA')&&document.querySelector('#unit-ammo-0').textContent.startsWith('12/12'));assert.equal(await page.locator('#unit-ap-0').textContent(),'4/6 AP');assert.equal(await page.locator('#unit-ammo-0').textContent(),'12/12 · '+(36-(12-Number(beforeReload.split('/')[0]))));assert.ok(await page.locator('#reload-weapon').isDisabled());
  await page.locator('#restart').click();await deploy();await canvas.scrollIntoViewIfNeeded();await clickWorld(2.5,4.5);await page.waitForFunction(()=>document.querySelector('#mission-phase').textContent.includes('ESCUADRA')&&document.querySelector('#unit-ap-0').textContent==='4/6 AP');
@@ -244,7 +246,7 @@ try{
  for(const width of [360,390,430]){await page.setViewportSize({width,height:844});await page.waitForTimeout(250);assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'mobile horizontal overflow '+width);assert.equal(await page.locator('#controls-help').getAttribute('open'),null);assert.ok(await page.evaluate(()=>[...document.querySelectorAll('#bar button, #squad-hud button, #end-turn-top')].filter(b=>!b.closest('[hidden]')).every(b=>{const r=b.getBoundingClientRect();return r.width>0&&r.left>=0&&r.right<=innerWidth})));assert.equal(await page.locator('#reach-panel').count(),0);}
  await page.setViewportSize({width:390,height:844});
  await page.waitForTimeout(250);
- await page.screenshot({path:'artifacts/fixture-mobile.png',fullPage:true});
+ await capture(page,{path:'artifacts/fixture-mobile.png',fullPage:true});
  await page.unroute(pattern);
  await page.route(pattern,route=>route.abort());
  const cdp=await page.context().newCDPSession(page);
@@ -256,7 +258,7 @@ try{
  for(const i of [0,1]){assert.equal(await page.locator('#portrait-'+i).isHidden(),true);assert.equal(await page.locator('#initial-'+i).isVisible(),true);}
  await page.locator('#pause').click();
  await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('EN CURSO'));
- await page.screenshot({path:'artifacts/fallback-mobile.png',fullPage:true});
+ await capture(page,{path:'artifacts/fallback-mobile.png',fullPage:true});
  // Reuse the running Chromium scene. CDP sends actual touchStart/touchEnd
  // events, without a second concurrent SwiftShader/Phaser context.
  await page.locator('#restart').click();
@@ -274,9 +276,9 @@ try{
   assert.equal(await page.locator('#reach-panel').count(),0);assert.ok(await page.evaluate(()=>[...document.querySelectorAll('#bar button, #squad-hud button, #end-turn-top')].filter(b=>!b.closest('[hidden]')).every(b=>{const r=b.getBoundingClientRect();return r.width>0&&r.left>=0&&r.right<=innerWidth})));
   await tap();
   await page.waitForFunction(()=>document.querySelector('#mission-phase').textContent.includes('ESCUADRA')&&document.querySelector('#unit-ap-0').textContent!=='6/6 AP',{},{timeout:10000});
-  await page.screenshot({path:'artifacts/touch-ap-confirmed.png',fullPage:true});
+  await capture(page,{path:'artifacts/touch-ap-confirmed.png',fullPage:true});
   console.log('Touch confirmation passed: first tap previews, second spends AP');
- }catch(error){console.log('Touch diagnostics',await page.evaluate(()=>({phase:document.querySelector('#mission-phase')?.textContent,preview:document.querySelector('#move-preview')?.textContent,ap:document.querySelector('#unit-ap-0')?.textContent,touchPoints:navigator.maxTouchPoints,hit:document.elementFromPoint(0,0)?.tagName})));await page.screenshot({path:'artifacts/touch-failure.png',fullPage:true});throw error;}finally{await cdp.detach();}
+ }catch(error){console.log('Touch diagnostics',await page.evaluate(()=>({phase:document.querySelector('#mission-phase')?.textContent,preview:document.querySelector('#move-preview')?.textContent,ap:document.querySelector('#unit-ap-0')?.textContent,touchPoints:navigator.maxTouchPoints,hit:document.elementFromPoint(0,0)?.tagName})));await capture(page,{path:'artifacts/touch-failure.png',fullPage:true});throw error;}finally{await cdp.detach();}
  await page.locator('#restart').click();await page.locator('#briefing-back').click();
  await page.locator('#operation-settings summary').click();
  await page.locator('#new-op').click();
@@ -341,7 +343,7 @@ try{
  await deploy();await page.locator('#restart').click();
  assert.equal(await page.locator('#game').getAttribute('data-scenario'),'warehouse-v1');
  await chooseMode('realtime');assert.equal(await page.locator('#game').getAttribute('data-scenario'),'warehouse-v1');
- await page.screenshot({path:'artifacts/warehouse-scenario.png',fullPage:true});
+ await capture(page,{path:'artifacts/warehouse-scenario.png',fullPage:true});
  await page.locator('#operation-settings summary').click();
  assert.equal(await page.locator('#new-op').isDisabled(),true);
  await page.locator('#scenario-select').selectOption('black-envelope');

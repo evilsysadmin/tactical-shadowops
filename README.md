@@ -160,7 +160,7 @@ Agachado, el operativo se mueve a 0,95 u/s (36% de correr, 2,65 u/s) y no hace r
 | Disparo de pistola / vigilante | 9 u |
 | Ráfaga de subfusil | 10 u |
 
-Los muros y puertas cerradas reducen el alcance al 55%. Los vigilantes que patrullan o buscan dentro de la burbuja van a investigar el punto; los que están en combate o ya ven a un operativo no cambian de objetivo. La previsualización de movimiento indica si el desplazamiento es silencioso o audible.
+Los muros, tabiques y puertas cerradas reducen el alcance al 55%. Los muebles bajos amortiguan la mitad que un muro: lo reducen al 77,5%. Los vigilantes que patrullan o buscan dentro de la burbuja van a investigar el punto; los que están en combate o ya ven a un operativo no cambian de objetivo. La previsualización de movimiento indica si el desplazamiento es silencioso o audible.
 
 ## Briefing
 

@@ -12,4 +12,7 @@ export const BODY_SIGHT=4.3,BODY_SEARCH=6;
 export const NOISE_STRIDE=.7,NOISE_MUFFLE=.55,NOISE_SEARCH=3.5,NOISE_VISIBLE=1.1;
 export const shotNoise=shot=>shot.hostile?NOISE.hostile:shot.weaponCategory==='smg'?NOISE.smg:NOISE.pistol;
 // Effective reach toward a listener: walls and closed doors cut it.
-export const heardAt=(radius,distance,clear)=>distance<=radius*(clear?1:NOISE_MUFFLE);
+// Low furniture muffles half as much as a wall.
+export const NOISE_MUFFLE_FURNITURE=1-(1-NOISE_MUFFLE)/2;
+// path: 'clear' | 'furniture' | 'wall' (booleans: true = clear, false = wall).
+export const heardAt=(radius,distance,path)=>distance<=radius*(path===true||path==='clear'?1:path==='furniture'?NOISE_MUFFLE_FURNITURE:NOISE_MUFFLE);

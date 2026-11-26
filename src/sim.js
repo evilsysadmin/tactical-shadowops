@@ -215,7 +215,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   state.noises.push({id:state.noiseCount,x:p.x,y:p.y,radius,kind,time:state.time});
   for(const g of state.guards){
    if(g===skip||g.hp<=0||g.engaged||g.mode==='combat'||g.mode==='suspect')continue;
-   const d=dist(g,p);if(!heardAt(radius,d,sight(g,p)))continue;
+   const d=dist(g,p);if(!heardAt(radius,d,geometry.soundPath(g,p)))continue;
    g.mode='investigate';g.lastSeen=p;g.searchTime=Math.max(g.searchTime||0,NOISE_SEARCH);g.route=path(g,p)||[];g.heard=state.noiseCount;
   }
  }

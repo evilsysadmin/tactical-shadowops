@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {makeSim,MAP} from '../src/sim.js';
-import {NOISE,MOVE_SPEED,heardAt,NOISE_MUFFLE} from '../src/noise.js';
+import {NOISE,MOVE_SPEED,heardAt,NOISE_MUFFLE,NOISE_MUFFLE_FURNITURE} from '../src/noise.js';
 // One patrolling guard looking away from the operative.
 function setup(mode='realtime'){
  const s=makeSim(MAP,{mode}),g={...s.state.guards[0],x:6,y:1.5,angle:0,mode:'patrol',route:[],engaged:false,hp:100};
@@ -29,4 +29,13 @@ test('a shot draws distant guards; walls muffle the bubble; busy guards ignore i
 test('noise bubbles fade from the state after a moment',()=>{
  const {s,a}=setup();assert.ok(s.order(5,1.5));run(s,a);const last=s.state.noises.length;
  for(let i=0;i<40;i++)s.tick(.05);assert.ok(s.state.noises.length<=last);assert.equal(s.state.noises.filter(n=>s.state.time-n.time>1.2).length,0);
+});
+test('low furniture muffles noise half as much as a wall',()=>{
+ assert.equal(NOISE_MUFFLE_FURNITURE,1-(1-NOISE_MUFFLE)/2);
+ assert.equal(heardAt(4,3.5,'clear'),true);assert.equal(heardAt(4,3.5,'furniture'),4*NOISE_MUFFLE_FURNITURE>=3.5);assert.equal(heardAt(4,3,'wall'),4*NOISE_MUFFLE>=3);
+ const s=makeSim(MAP),geo=s.geometry,shape=geo.obstacles.find(o=>o.kind==='furniture'),wall=geo.obstacles.find(o=>o.kind==='wall'&&o.x>0&&o.y>0&&o.x<s.w-1&&o.y<s.h-1);
+ assert.ok(shape&&wall);
+ const across=(o,dx,dy)=>[{x:o.x+o.w/2-dx,y:o.y+o.h/2-dy},{x:o.x+o.w/2+dx,y:o.y+o.h/2+dy}];
+ const [f1,f2]=across(shape,shape.w/2+.2,0);assert.equal(geo.soundPath(f1,f2),'furniture');
+ assert.equal(geo.soundPath(f1,f1),'clear');
 });

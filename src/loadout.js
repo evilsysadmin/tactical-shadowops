@@ -1,7 +1,18 @@
 // Game-only loadout state. Each operative owns independent ammunition.
-export const STANDARD_WEAPON=Object.freeze({id:'service',name:'Arma de servicio',capacity:12,initialReserve:36,damage:50,range:5,modes:Object.freeze(['single','burst','auto'])});
-export const SECONDARY_WEAPON=Object.freeze({id:'sidearm',name:'Arma secundaria',capacity:8,initialReserve:16,damage:30,range:3.5,modes:Object.freeze(['single'])});
-const definitions=Object.freeze({service:STANDARD_WEAPON,sidearm:SECONDARY_WEAPON});
+// Recognizable model names; ALL numerical values and capabilities below are
+// fictional game balancing, not real-world specifications.
+const pistol=(id,name,capacity,initialReserve,damage,range,modes=['single'])=>Object.freeze({id,name,category:'pistols',capacity,initialReserve,damage,range,modes:Object.freeze(modes)});
+export const STANDARD_WEAPON=pistol('service','Glock 18',12,36,50,5,['single','burst','auto']);
+export const SECONDARY_WEAPON=pistol('sidearm','Beretta 92',8,16,30,3.5);
+export const ARMORY=Object.freeze([STANDARD_WEAPON,SECONDARY_WEAPON,
+ pistol('glock17','Glock 17',10,30,42,4.5),
+ pistol('p226','SIG Sauer P226',8,24,48,4.5),
+ pistol('usp','HK USP',7,21,55,4)]);
+const definitions=Object.freeze(Object.fromEntries(ARMORY.map(w=>[w.id,w])));
+export function configureWeapon(loadout,key,id){
+ const weapon=weaponDefinition(id);if(!['primary','secondary'].includes(key)||!weapon||loadout.slots[key].weapon===id)return false;
+ loadout.slots[key]=slot(weapon);return true;
+}
 const slot=weapon=>({weapon:weapon.id,magazine:weapon.capacity,reserve:weapon.initialReserve});
 export function weaponDefinition(id){return definitions[id]||null;}
 export function activeWeapon(loadout){return weaponDefinition(loadout.weapon);}

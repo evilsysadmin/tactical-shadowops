@@ -1,5 +1,5 @@
 import {geometryFromMap} from './geometry.js';
-import {makeLoadout,reloadPlan,reloadMagazine,spendRound,activeWeapon,switchWeapon,fireMode} from './loadout.js';
+import {makeLoadout,reloadPlan,reloadMagazine,spendRound,activeWeapon,switchWeapon,fireMode,weaponDefinition,configureWeapon} from './loadout.js';
 import {resolveShotImpact} from './shotImpact.js';
 import {makeNavigator} from './navigation.js';
 import {FURNITURE} from './furniture.js';
@@ -252,6 +252,16 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   if(turnMode){state.turn.stage='action';state.turn.remaining=.3;}
   notify(a.name+': botiquín utilizado (+'+plan.healing+' salud).');return true;
  }
+ // Armory is a deployment-time action, not a way to refill magazines mid-mission.
+ function canConfigureArmory(){
+  return ready()&&state.time===0&&state.events.length===0&&state.shotCount===0&&state.carrier===null&&
+   (turnMode?state.turn.round===1&&state.agents.every(a=>a.ap===AP_MAX):state.paused)&&
+   state.agents.every(a=>a.hp===100&&!a.route.length&&!a.waypoints.length&&a.target===null&&!a.overwatch&&!a.holdAt&&!a.waiting);
+ }
+ function armoryEquip(index,key,id){
+  const a=state.agents[index];if(!a||!canConfigureArmory()||!weaponDefinition(id)||!configureWeapon(a.loadout,key,id))return false;
+  state.message=a.name+': '+weaponDefinition(id).name+' asignada en armería.';return true;
+ }
  function previewEquip(next,index=state.selected){
   const a=state.agents[index];if(!a||a.hp<=0||!ready())return null;
   const ap=turnMode?AP_COST.equip:0;
@@ -372,5 +382,5 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
    if(state.turn.stage==='enemy'&&state.turn.remaining<=1e-8){state.turn.stage='player';state.turn.round++;for(const g of state.guards){if(g.tacticalStep){g.route=[];g.tacticalStep=null;}}for(const a of state.agents){a.ap=AP_MAX;a.overwatch=false;}notify('Turno '+state.turn.round+': AP restaurados.');}
   }
  }
- return {state,geometry,order,tick,path,sight,sees,objective,exit,cell,w,h,selection,select,toggleCrouch,stop,doorAt,doors,opaque,canReachDoor,interactDoor,doorTime,attack,clearTravel,smoothRoute,hold,release,endTurn,previewMove,reachableSamples,previewAttack,previewDestinationProtection,toggleOverwatch,previewReload,reload,previewEquip,equip,previewMedkit,useMedkit};
+ return {state,geometry,order,tick,path,sight,sees,objective,exit,cell,w,h,selection,select,toggleCrouch,stop,doorAt,doors,opaque,canReachDoor,interactDoor,doorTime,attack,clearTravel,smoothRoute,hold,release,endTurn,previewMove,reachableSamples,previewAttack,previewDestinationProtection,toggleOverwatch,previewReload,reload,previewEquip,equip,previewMedkit,useMedkit,canConfigureArmory,armoryEquip};
 }

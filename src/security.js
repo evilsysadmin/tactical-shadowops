@@ -10,17 +10,21 @@ export const BLACK_ENVELOPE_SECURITY=Object.freeze({
   {id:'sensor-south',x:11.15,y:8.5,angle:0,sweep:.6,period:6,range:3.6,arc:.42,phase:Math.PI}
  ],
  terminals:[{id:'terminal-logistics',x:9.4,y:7.5,room:'Logística',links:['sensor-north','sensor-south']}],
- computers:[{id:'computer-archive',x:16.6,y:9.4,room:'Archivo'}]
+ computers:[{id:'computer-archive',x:16.6,y:9.4,room:'Archivo'}],
+ alarms:[{id:'alarm-access',x:9.4,y:1.5,room:'Acceso'}]
 });
 export const HACK_REACH=1.25,HACK_SECONDS=2.4,HACK_AP_BASE=3,SENSOR_GUARD_RADIUS=9;
 export const HACK_XP=10;
-export const HACK_LABELS=Object.freeze({terminal:'terminal',computer:'ordenador',lock:'cerradura'});
+export const HACK_LABELS=Object.freeze({terminal:'terminal',computer:'ordenador',lock:'cerradura',alarm:'panel de alarma'});
+// General alarm: guards converge and patrol faster; detection builds faster.
+export const LOCKDOWN=Object.freeze({search:8,patrolSpeed:1.45,detection:1.25});
 
 export function makeSecurity(def){
  return {
   sensors:(def?.sensors||[]).map(s=>({...s,active:true,alerted:false})),
   terminals:(def?.terminals||[]).map(t=>({...t,links:[...t.links],hacked:false})),
   computers:(def?.computers||[]).map(c=>({...c,hacked:false})),
+  alarms:(def?.alarms||[]).map(p=>({...p,hacked:false})),
   locks:(def?.locks||[]).map(([x,y])=>({x,y})),
   patrolsRevealed:false
  };

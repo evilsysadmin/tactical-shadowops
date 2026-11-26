@@ -10,7 +10,7 @@ import {applyCareer} from '../src/career.js';
 test('briefing reports actual security systems and operative service standing',()=>{
  const be=makeOperation(0,{mode:'turns'});assert.match(briefingSummary(be).security,/2 sensores de movimiento · terminal de control en Logística · ordenador con rutas de patrulla en Archivo · panel de alarma en Acceso/);
  assert.match(briefingSummary(makeLab()).security,/terminal de control en Seguridad/);
- assert.equal(briefingSummary(makeWarehouse()).security,'');
+ assert.match(briefingSummary(makeWarehouse()).security,/2 sensores/);
  assert.deepEqual(briefingSummary(be).service,['Recluta · 100 HP','Recluta · 100 HP']);
  const career={Vega:{xp:260,shots:60,damageTaken:100}};applyCareer(be,career);
  assert.equal(briefingSummary(be,career).service[0],'Especialista · 105 HP · Puntería 60');

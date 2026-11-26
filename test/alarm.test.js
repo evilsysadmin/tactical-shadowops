@@ -25,9 +25,9 @@ test('hacking the panel during a general alarm silences it',()=>{
  for(let i=0;i<80&&s.state.lockdown;i++)s.tick(.05);
  assert.equal(s.state.lockdown,false);assert.equal(s.state.lockdownEvents,2);assert.ok(s.state.compromised);
 });
-test('lockdown speeds detection; scenarios without panels never escalate',()=>{
+test('lockdown speeds detection; hacked panels never escalate',()=>{
  assert.ok(LOCKDOWN.detection>1&&LOCKDOWN.patrolSpeed>1.15);
- const w=makeWarehouse();compromise(w);assert.equal(w.state.lockdown,false);
+ const w=makeWarehouse();w.state.security.alarms.forEach(p=>p.hacked=true);compromise(w);assert.equal(w.state.lockdown,false);
  assert.equal(makeLab().state.security.alarms.length,1);
 });
 import {makeCueTracker,deviceSamples} from '../src/fieldAudio.js';

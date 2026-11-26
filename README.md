@@ -89,7 +89,7 @@ Cada operativo acumula un historial de servicio persistente (local, clave versio
 
 Black Envelope (clásica y operaciones BE-NNNN) tiene dos sensores de movimiento en las entradas del ala este (Dirección y Archivo). Barren con un cono determinista según el tiempo de misión. Si captan a un operativo, suben su exposición igual que un vigilante y envían una vez por contacto al vigilante de patrulla más cercano a investigar. Agachado reduce su alcance un 30%. En turnos solo actúan durante la fase enemiga, como los vigilantes.
 
-El terminal de seguridad de Logística desactiva ambos sensores. Terminal (F) junto a él: 3 AP en turnos (mínimo 1 con Inteligencia) o 2,4 s quieto en tiempo real (moverse interrumpe el hackeo). Cada hackeo da 10 XP y mejora la Inteligencia. Otros mapas (almacén) no tienen sistemas de seguridad todavía.
+El terminal de seguridad de Logística desactiva ambos sensores. Terminal (F) junto a él: 3 AP en turnos (mínimo 1 con Inteligencia) o 2,4 s quieto en tiempo real (moverse interrumpe el hackeo). Cada hackeo da 10 XP y mejora la Inteligencia. El Almacén industrial tiene su propio perfil: un sensor vigila el paso abierto entre la nave y el ala de Control/Archivo y otro la puerta del Archivo; el terminal está en Control (puerta con cerradura electrónica, también accesible por el paso), el ordenador en la nave y el panel de alarma en Carga.
 
 Terminal (F) es la acción técnica común. Además del terminal, sirve para:
 - **Ordenadores** (Archivo en Black Envelope, Biolab en Helix): descargan las rutas de patrulla de todos los vigilantes vivos, que se dibujan en el mapa durante el resto de la misión.

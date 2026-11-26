@@ -95,6 +95,8 @@ Derribo (T): pegado por detrás o de lado (a 1,15 casillas o menos) a un vigilan
 
 Cuerpos: un vigilante que ve a un compañero abatido (en su cono de visión, a 4,3 casillas o menos) registra la zona durante 6 s. Si queda algún panel de alarma activo, además declara la alarma general. Cada cuerpo se descubre una sola vez y descubrirlo no compromete la misión. Conviene hackear los paneles o derribar lejos de las rutas de patrulla.
 
+Señuelo (V): cada operativo lleva 2. Con V se entra en modo apuntar y un clic en un punto visible (a 6 casillas o menos) lanza el señuelo: hace ruido allí (radio 4,5) y los vigilantes que lo oyen van a investigar ese punto, sin delatar a quien lo lanza. Cuesta 1 AP en turnos y es instantáneo en tiempo real. Sirve para apartar a un vigilante de su ruta o atraerlo hacia un derribo.
+
 Arrastrar: junto a un cuerpo, T lo agarra (1 AP en turnos). El operativo se agacha y avanza muy despacio, a 0,6 casillas/s en tiempo real y media casilla por AP en turnos, con el cuerpo detrás. T de nuevo lo suelta. El cuerpo se puede descubrir en cualquier momento si entra en el campo visual de un vigilante, también mientras lo arrastras.
 
 Terminal (F) es la acción técnica común. Además del terminal, sirve para:

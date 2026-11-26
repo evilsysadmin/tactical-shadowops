@@ -2,9 +2,11 @@
 // inside it (walls muffle it) leave their patrol to investigate the spot.
 // Crouched movement is silent; running footsteps are a short bubble.
 export const MOVE_SPEED=Object.freeze({drag:.6,run:2.65,sneak:.95});
-export const NOISE=Object.freeze({takedown:1.6,step:2.6,door:2.2,pistol:9,smg:10,hostile:9});
+export const NOISE=Object.freeze({lure:4.5,takedown:1.6,step:2.6,door:2.2,pistol:9,smg:10,hostile:9});
 // A takedown must be made from within this distance of the guard.
 export const TAKEDOWN_RANGE=1.15;
+// Lures: noisemakers thrown to a visible spot to pull guards away.
+export const LURES_PER_OPERATIVE=2,LURE_RANGE=6;
 // Guards notice a downed colleague within this range of their vision cone and search the spot.
 export const BODY_SIGHT=4.3,BODY_SEARCH=6;
 export const NOISE_STRIDE=.7,NOISE_MUFFLE=.55,NOISE_SEARCH=3.5,NOISE_VISIBLE=1.1;

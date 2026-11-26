@@ -191,12 +191,21 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
    return {ok:false,reason:'blocked',available:a.ap,destination:null,route:[],obstacles:[]};
   }
   const cost=movementCost(a,route,costsAsCrouched(a),doorAt);
+  const taken=occupant(destination,a);
+  if(taken)return {...cost,available:a.ap,ok:false,reason:'crowded',destination,route,obstacles:[{kind:'unit',x:taken.x,y:taken.y,ap:0,action:'Posición ocupada'+(taken.name?' por '+taken.name:' por un vigilante')}]};
   // Each closed door is an explicit action on the route: it opens on arrival for +1 AP.
   const obstacles=[...new Set(route.map(p=>doorAt(Math.floor(p.x),Math.floor(p.y))).filter(d=>d&&!d.open))].map(d=>({kind:'door',x:d.x+.5,y:d.y+.5,ap:AP_COST.door,action:'Abrir puerta'}));
   // Guards do not move during the squad phase: a route through one is not walkable.
   const guard=state.guards.find(g=>g.hp>0&&dist(a,g)>=.42&&routeTouches(a,route,g,.42));
   if(guard)return {...cost,available:a.ap,ok:false,reason:'occupied',destination,route,obstacles:[...obstacles,{kind:'guard',x:guard.x,y:guard.y,ap:0,action:'Vigilante en la ruta'}]};
   return {...cost,available:a.ap,ok:cost.ap>0&&cost.ap<=a.ap,reason:!cost.ap?'stationary':cost.ap>a.ap?'budget':null,destination,route,obstacles};
+ }
+ // Two units never end a move on the same spot: a destination is taken by any
+ // operative (standing, down, or already heading there) or living guard.
+ const SPACING=.6;
+ function occupant(p,self){
+  for(const o of state.agents){if(o===self)continue;const end=o.route.length?o.route.at(-1):o;if(dist(o,p)<SPACING||dist(end,p)<SPACING)return o;}
+  return state.guards.find(g=>g.hp>0&&dist(g,p)<SPACING)||null;
  }
  function routeTouches(start,route,p,radius){
   let prev=start;
@@ -216,7 +225,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   if(!ready()||!Number.isFinite(x)||!Number.isFinite(y)||(turnMode&&append))return false;
   if(turnMode){
    const p=previewMove(x,y),a=selectedAgent();
-   if(!p?.ok){if(p?.reason==='budget')notify('AP insuficientes: necesitas '+p.ap+' AP.');else if(p?.reason==='blocked')notify('Ruta no disponible.');else if(p?.reason==='locked')notify('Cerradura electrónica en la ruta: acércate y hackéala (F).');else if(p?.reason==='occupied')notify('Un vigilante bloquea la ruta.');return false;}
+   if(!p?.ok){if(p?.reason==='budget')notify('AP insuficientes: necesitas '+p.ap+' AP.');else if(p?.reason==='blocked')notify('Ruta no disponible.');else if(p?.reason==='locked')notify('Cerradura electrónica en la ruta: acércate y hackéala (F).');else if(p?.reason==='occupied')notify('Un vigilante bloquea la ruta.');else if(p?.reason==='crowded')notify(p.obstacles[0].action+': elige otro punto.');return false;}
    if(!spend(a,p.ap))return false;
    state.turn.stage='action';state.turn.remaining=0;a.target=null;clearHold(a);a.route=p.route;a.waypoints=[p.destination];return true;
   }
@@ -228,12 +237,12 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   const plans=[],used=new Set();
   for(const a of agents){
    const start=append&&a.route.length?a.route[a.route.length-1]:a;
-   let options=candidates.filter(p=>!used.has(key(p.x,p.y)));
+   let options=candidates.filter(p=>!used.has(key(p.x,p.y))&&!occupant(p,a)&&!plans.some(o=>dist(o.p,p)<SPACING));
    if(agents.length===1||plans.length===0)options=options.slice(0,1);
    const routes=options.map(p=>({p,route:planMove(start,p)})).filter(o=>o.route);
    const length=o=>o.route.reduce((sum,p,i)=>sum+(i?dist(p,o.route[i-1]):dist(start,p)),0);
    routes.sort((a,b)=>length(a)-length(b));
-   const best=routes[0];if(!best){notify("Ruta de equipo no disponible.");return false;}
+   const best=routes[0];if(!best){notify(options.length?"Ruta de equipo no disponible.":"Posición ocupada: elige otro punto.");return false;}
    used.add(key(best.p.x,best.p.y));plans.push({a,...best});
   }
   for(const {a,p,route} of plans){

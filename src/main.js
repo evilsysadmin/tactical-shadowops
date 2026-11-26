@@ -68,6 +68,24 @@ function drawInvestigation(gfx,g,x,y){
  gfx.lineStyle(1,c,.45);const n=Math.floor(d/10);for(let i=1;i<n;i+=2){const a=i/n,b=Math.min(1,(i+1)/n);gfx.lineBetween(x+(tx-x)*a,y+(ty-y)*a,x+(tx-x)*b,y+(ty-y)*b);}
  gfx.lineStyle(1.5,c,.7);gfx.strokeCircle(tx,ty,7);gfx.lineBetween(tx-3,ty,tx+3,ty);gfx.lineBetween(tx,ty-3,tx,ty+3);
 }
+// Lamp light matters for detection (sim.lightAt): outline where 'Bajo un foco'
+// starts with a thin warm contour (marching squares on the light level). Baked
+// once per scene; no per-frame cost.
+function drawLampEdges(scene){
+ const g=scene.add.graphics().setDepth(-.5),step=.25,cols=Math.round(sim.w/step),rows=Math.round(sim.h/step);
+ const v=[];for(let r=0;r<=rows;r++){v.push([]);for(let c=0;c<=cols;c++){const x=c*step,y=r*step,wall=sim.cell(Math.floor(Math.min(x,sim.w-.01)),Math.floor(Math.min(y,sim.h-.01)))==='#';v[r].push(wall?-.5:sim.lightAt(x,y)-.5);}}
+ const lerp=(a,b)=>a/(a-b);
+ g.lineStyle(1.5,0xffd79a,.36);
+ for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){
+  const a=v[r][c],b=v[r][c+1],d=v[r+1][c],e=v[r+1][c+1],pts=[];
+  if((a>=0)!==(b>=0))pts.push([c+lerp(a,b),r]);
+  if((b>=0)!==(e>=0))pts.push([c+1,r+lerp(b,e)]);
+  if((d>=0)!==(e>=0))pts.push([c+lerp(d,e),r+1]);
+  if((a>=0)!==(d>=0))pts.push([c,r+lerp(a,d)]);
+  for(let k=0;k+1<pts.length;k+=2)g.lineBetween(pts[k][0]*step*S,pts[k][1]*step*S,pts[k+1][0]*step*S,pts[k+1][1]*step*S);
+ }
+ return g;
+}
 function enemyAt(x,y){return sim.state.guards.findIndex(g=>g.hp>0&&Math.hypot(g.x-x,g.y-y)<.4);}
 function hoverField(x,y,alt=false){
  if(briefing||panMode||sim.state.phase!=='active'){clearPreview();return;}
@@ -374,7 +392,7 @@ window.addEventListener('keydown',e=>{
  const action=commands[e.code];if(!action)return;
  e.preventDefault();if(!e.repeat)action();
 },{capture:true});
-new Phaser.Game({input:{keyboard:false},type:Phaser.AUTO,parent:'game',width:W,height:H,backgroundColor:'#182127',scale:{mode:Phaser.Scale.FIT,autoCenter:Phaser.Scale.CENTER_BOTH},scene:{create(){premiumScene=this;camera=this.cameras.main;applyView(cameraModel.fit());this.input.mouse?.disableContextMenu();const environment=bakeEnvironment(this,sim,S);el('game').dataset.environmentRender=environment.baked?'texture':'graphics';beacon=this.add.graphics().setDepth(-.5);drawBeacon(beacon,sim,S,0,true);interior=this.add.graphics().setDepth(-.75);refreshInterior();for(const label of scenario.rooms)this.add.text(label.x*S,label.y*S,label.text,{fontFamily:'monospace',fontSize:'11px',color:'#a2b1b4'}).setOrigin(.5).setAlpha(.48).setDepth(-.6);el('game').dataset.environment='static-v8';el('game').dataset.fittedFurniture=String(sim.geometry.obstacles.filter(o=>o.kind==='furniture'&&o.frame).length);el('game').dataset.thinWalls=String(sim.geometry.obstacles.filter(o=>o.kind==='partition').length);gfx=this.add.graphics();overlay=this.add.graphics().setDepth(4);previewLabel=this.add.text(0,0,'',{fontFamily:'monospace',fontSize:'12px',backgroundColor:'#142027',padding:{x:4,y:2}}).setOrigin(.5,1).setDepth(5).setVisible(false);el('game').addEventListener('pointerleave',e=>{if(e.pointerType!=='touch'&&!touchCandidate)clearPreview();});loadPremium(this,spriteBase,(sheets,done)=>{const hadProps=loadedSheets.has('props');loadedSheets=new Set(sheets);updatePortraits(this,sheets);if(!hadProps&&loadedSheets.has('props'))refreshInterior();el('game').dataset.spriteSheets=String(sheets.size);el('game').dataset.spriteState=done?(sheets.size===4?'premium':sheets.size?'partial':'fallback'):'loading';el('asset-status').textContent=done?(sheets.size===4?'Arte premium':sheets.size?'Arte parcial':'Arte básico'):'Cargando arte…';});labels=['VEGA','ECHO'].map(name=>this.add.text(0,0,name,{fontFamily:'monospace',fontSize:'10px',color:'#e4f1ed',backgroundColor:'#142027',padding:{x:3,y:1}}) .setOrigin(.5,0).setDepth(3));this.input.on('wheel',(p,_objects,_dx,dy)=>{if(!briefing&&dy)zoomBy(dy<0?.25:-.25,p.x,p.y);});
+new Phaser.Game({input:{keyboard:false},type:Phaser.AUTO,parent:'game',width:W,height:H,backgroundColor:'#182127',scale:{mode:Phaser.Scale.FIT,autoCenter:Phaser.Scale.CENTER_BOTH},scene:{create(){premiumScene=this;camera=this.cameras.main;applyView(cameraModel.fit());this.input.mouse?.disableContextMenu();const environment=bakeEnvironment(this,sim,S);drawLampEdges(this);el('game').dataset.environmentRender=environment.baked?'texture':'graphics';beacon=this.add.graphics().setDepth(-.5);drawBeacon(beacon,sim,S,0,true);interior=this.add.graphics().setDepth(-.75);refreshInterior();for(const label of scenario.rooms)this.add.text(label.x*S,label.y*S,label.text,{fontFamily:'monospace',fontSize:'11px',color:'#a2b1b4'}).setOrigin(.5).setAlpha(.48).setDepth(-.6);el('game').dataset.environment='static-v8';el('game').dataset.fittedFurniture=String(sim.geometry.obstacles.filter(o=>o.kind==='furniture'&&o.frame).length);el('game').dataset.thinWalls=String(sim.geometry.obstacles.filter(o=>o.kind==='partition').length);gfx=this.add.graphics();overlay=this.add.graphics().setDepth(4);previewLabel=this.add.text(0,0,'',{fontFamily:'monospace',fontSize:'12px',backgroundColor:'#142027',padding:{x:4,y:2}}).setOrigin(.5,1).setDepth(5).setVisible(false);el('game').addEventListener('pointerleave',e=>{if(e.pointerType!=='touch'&&!touchCandidate)clearPreview();});loadPremium(this,spriteBase,(sheets,done)=>{const hadProps=loadedSheets.has('props');loadedSheets=new Set(sheets);updatePortraits(this,sheets);if(!hadProps&&loadedSheets.has('props'))refreshInterior();el('game').dataset.spriteSheets=String(sheets.size);el('game').dataset.spriteState=done?(sheets.size===4?'premium':sheets.size?'partial':'fallback'):'loading';el('asset-status').textContent=done?(sheets.size===4?'Arte premium':sheets.size?'Arte parcial':'Arte básico'):'Cargando arte…';});labels=['VEGA','ECHO'].map(name=>this.add.text(0,0,name,{fontFamily:'monospace',fontSize:'10px',color:'#e4f1ed',backgroundColor:'#142027',padding:{x:3,y:1}}) .setOrigin(.5,0).setDepth(3));this.input.on('wheel',(p,_objects,_dx,dy)=>{if(!briefing&&dy)zoomBy(dy<0?.25:-.25,p.x,p.y);});
 // Use current CSS canvas bounds for hover; Phaser's cached scale can lag a resize.
 const fieldCanvas=this.game.canvas;
 fieldCanvas.addEventListener('pointermove',e=>{

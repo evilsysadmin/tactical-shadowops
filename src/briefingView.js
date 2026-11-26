@@ -11,7 +11,7 @@ function securityIntel(s){
 }
 function serviceLine(a,career){
  const rank=rankFor(operativeCareer(career,a.name).xp),best=SKILLS.reduce((top,s)=>(a.skills?.[s.id]??50)>(a.skills?.[top.id]??50)?s:top,SKILLS[0]),value=a.skills?.[best.id]??50;
- return rank.name+' · '+a.maxHp+' HP'+(value>50?' · '+best.name+' '+value:'');
+ return rank.name+' · '+a.maxHp+' HP'+(value>50?' · '+best.name+' '+value:'')+(a.perks?.length?' · '+a.perks.length+(a.perks.length===1?' perk':' perks'):'');
 }
 export function briefingSummary(sim,career={}){
  const o=sim.operation,s=sim.state;

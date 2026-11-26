@@ -13,5 +13,5 @@ test('briefing reports actual security systems and operative service standing',(
  assert.match(briefingSummary(makeWarehouse()).security,/2 sensores/);
  assert.deepEqual(briefingSummary(be).service,['Recluta · 100 HP','Recluta · 100 HP']);
  const career={Vega:{xp:260,shots:60,damageTaken:100}};applyCareer(be,career);
- assert.equal(briefingSummary(be,career).service[0],'Especialista · 105 HP · Puntería 60');
+ assert.equal(briefingSummary(be,career).service[0],'Especialista · 105 HP · Puntería 60 · 2 perks');
 });

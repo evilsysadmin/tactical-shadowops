@@ -5,6 +5,8 @@ export const MOVE_SPEED=Object.freeze({run:2.65,sneak:.95});
 export const NOISE=Object.freeze({takedown:1.6,step:2.6,door:2.2,pistol:9,smg:10,hostile:9});
 // A takedown must be made from within this distance of the guard.
 export const TAKEDOWN_RANGE=1.15;
+// Guards notice a downed colleague within this range of their vision cone and search the spot.
+export const BODY_SIGHT=4.3,BODY_SEARCH=6;
 export const NOISE_STRIDE=.7,NOISE_MUFFLE=.55,NOISE_SEARCH=3.5,NOISE_VISIBLE=1.1;
 export const shotNoise=shot=>shot.hostile?NOISE.hostile:shot.weaponCategory==='smg'?NOISE.smg:NOISE.pistol;
 // Effective reach toward a listener: walls and closed doors cut it.

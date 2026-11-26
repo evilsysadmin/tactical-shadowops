@@ -136,3 +136,6 @@ Cada ascenso desbloquea una ventaja fija (sin azar) que se aplica igual en la pr
 | Élite | Fantasma | Moverse agachado cuesta lo mismo que correr (el sigilo no cambia) |
 
 Los perks se derivan del rango guardado en la carrera, así que no hay que migrar datos. El dossier los lista, el briefing indica cuántos tiene cada operativo y el informe de misión avisa cuando un ascenso desbloquea uno.
+## Espaciado de unidades
+
+Dos unidades nunca terminan un movimiento en el mismo punto (separación mínima 0,6 u). Un destino está ocupado si hay un operativo (de pie, caído o que ya se dirige allí) o un vigilante vivo. En turnos la orden se rechaza sin gastar AP y el mapa marca quién ocupa la posición; en tiempo real el operativo se coloca en la casilla libre contigua más cercana.

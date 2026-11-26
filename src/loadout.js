@@ -17,11 +17,25 @@ export const ARMORY=Object.freeze([STANDARD_WEAPON,SECONDARY_WEAPON,
  smg('p90','FN P90',24,48,35,5.5),
  smg('mp7','HK MP7',16,32,43,5)]);
 const definitions=Object.freeze(Object.fromEntries(ARMORY.map(w=>[w.id,w])));
+export function armoryAssignmentReason(loadout,key,id){
+ const weapon=weaponDefinition(id);
+ if(!fitsWeaponSlot(weapon,key))return 'slot';
+ if(loadout.slots[key].weapon===id)return 'equipped';
+ if(key==='secondary'&&weaponDefinition(loadout.slots.primary.weapon)?.category==='pistols')return 'one-pistol';
+ return null;
+}
 export function configureWeapon(loadout,key,id){
- const weapon=weaponDefinition(id);if(!fitsWeaponSlot(weapon,key)||loadout.slots[key].weapon===id)return false;
+ if(armoryAssignmentReason(loadout,key,id)!==null)return false;
+ const weapon=weaponDefinition(id),previous=loadout.slots.primary;
+ if(key==='primary'){
+  // One handgun per operative. A newly assigned long weapon keeps the previous handgun.
+  if(weapon.category==='pistols'){loadout.slots.secondary=emptySlot();loadout.activeSlot='primary';}
+  else if(weaponDefinition(previous.weapon)?.category==='pistols')loadout.slots.secondary=previous;
+ }
  loadout.slots[key]=slot(weapon);return true;
 }
 const slot=weapon=>({weapon:weapon.id,magazine:weapon.capacity,reserve:weapon.initialReserve});
+const emptySlot=()=>({weapon:null,magazine:0,reserve:0});
 export function weaponDefinition(id){return typeof id==='string'&&Object.hasOwn(definitions,id)?definitions[id]:null;}
 export function activeWeapon(loadout){return weaponDefinition(loadout.weapon);}
 // Fictional turn-mode balance. These are game abstractions, not firearm specifications.
@@ -32,7 +46,7 @@ export const FIRE_MODES=Object.freeze({
 });
 export function fireMode(loadout,id='single'){return activeWeapon(loadout).modes.includes(id)?FIRE_MODES[id]:null;}
 export function makeLoadout(){
- return {medkits:1,activeSlot:'primary',slots:{primary:slot(STANDARD_WEAPON),secondary:slot(SECONDARY_WEAPON)},
+ return {medkits:1,activeSlot:'primary',slots:{primary:slot(STANDARD_WEAPON),secondary:emptySlot()},
   get weapon(){return this.slots[this.activeSlot].weapon;},
   get magazine(){return this.slots[this.activeSlot].magazine;},
   set magazine(value){this.slots[this.activeSlot].magazine=value;},
@@ -40,7 +54,7 @@ export function makeLoadout(){
   set reserve(value){this.slots[this.activeSlot].reserve=value;}
  };
 }
-export function switchWeapon(loadout,next){if(!['primary','secondary'].includes(next)||next===loadout.activeSlot)return false;loadout.activeSlot=next;return true;}
+export function switchWeapon(loadout,next){if(!['primary','secondary'].includes(next)||next===loadout.activeSlot||!weaponDefinition(loadout.slots[next].weapon))return false;loadout.activeSlot=next;return true;}
 export function reloadPlan(loadout){
  const missing=activeWeapon(loadout).capacity-loadout.magazine;
  const rounds=Math.max(0,Math.min(missing,loadout.reserve));

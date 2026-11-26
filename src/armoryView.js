@@ -1,7 +1,7 @@
-import {ARMORY,FIRE_MODES,fitsWeaponSlot,weaponDefinition} from './loadout.js';
+import {ARMORY,FIRE_MODES,armoryAssignmentReason,weaponDefinition} from './loadout.js';
 const metrics=[['damage','Daño',''],['range','Alcance',' u'],['capacity','Cargador',''],['initialReserve','Reserva','']];
 export function armoryComparison(weapon,reference){
- return metrics.map(([key,label,unit])=>({key,label,unit,value:weapon[key],delta:weapon[key]-reference[key],max:Math.max(...ARMORY.map(w=>w[key]))}));
+ return metrics.map(([key,label,unit])=>({key,label,unit,value:weapon[key],delta:reference?weapon[key]-reference[key]:null,max:Math.max(...ARMORY.map(w=>w[key]))}));
 }
 function statRows(weapon,reference){
  const list=document.createElement('div');list.className='armory-metrics';
@@ -10,7 +10,7 @@ function statRows(weapon,reference){
   const label=document.createElement('span');label.textContent=stat.label;
   const meter=document.createElement('meter');meter.min=0;meter.max=stat.max;meter.value=stat.value;meter.setAttribute('aria-label',stat.label);
   const value=document.createElement('span');value.className='armory-value';value.textContent=stat.value+stat.unit;
-  const delta=document.createElement('span');delta.className='armory-delta';delta.dataset.direction=stat.delta>0?'up':stat.delta<0?'down':'same';delta.textContent=stat.delta===0?'—':(stat.delta>0?'+':'')+Number(stat.delta.toFixed(2));delta.title='Diferencia frente al arma asignada';
+  const delta=document.createElement('span');delta.className='armory-delta';delta.dataset.direction=stat.delta>0?'up':stat.delta<0?'down':'same';delta.textContent=stat.delta===null||stat.delta===0?'—':(stat.delta>0?'+':'')+Number(stat.delta.toFixed(2));delta.title='Diferencia frente al arma asignada';
   row.append(label,meter,value,delta);list.append(row);
  }
  return list;
@@ -21,15 +21,15 @@ export function createArmoryView({getSim,getIndex,onChange}){
  function refresh(){
   const sim=getSim(),index=getIndex(),a=sim.state.agents[index];if(!a)return;
   const allowed=sim.canConfigureArmory(),key=slot.value,equipped=a.loadout.slots[key].weapon;
-  const stamp=[index,key,equipped,allowed,category.value].join('|');if(stamp===signature)return;signature=stamp;
-  const reference=weaponDefinition(equipped);status.textContent=(allowed?'Selecciona el equipo antes de iniciar la operación.':'Operación iniciada: armería en consulta.')+' Comparación con '+reference.name+'.';
+  const stamp=[index,key,equipped,a.loadout.slots.primary.weapon,allowed,category.value].join('|');if(stamp===signature)return;signature=stamp;
+  const reference=weaponDefinition(equipped);status.textContent=(allowed?'Selecciona el equipo antes de iniciar la operación.':'Operación iniciada: armería en consulta.')+(reference?' Comparación con '+reference.name+'.':' Ranura sin arma asignada.');
   list.replaceChildren();
   for(const w of ARMORY.filter(w=>w.category===category.value)){
    const card=document.createElement('article');card.className='armory-item';card.dataset.equipped=String(equipped===w.id);
    const name=document.createElement('strong');name.textContent=w.name;
    const stats=statRows(w,reference);
    const modes=document.createElement('small');modes.textContent=w.modes.map(id=>FIRE_MODES[id].label+' ('+FIRE_MODES[id].ap+' AP)').join(' · ');
-   const button=document.createElement('button');button.type='button';button.dataset.weapon=w.id;const fits=fitsWeaponSlot(w,key);button.disabled=!allowed||equipped===w.id||!fits;button.textContent=equipped===w.id?'Asignada':!fits?'Solo principal':'Asignar';
+   const button=document.createElement('button');button.type='button';button.dataset.weapon=w.id;const reason=armoryAssignmentReason(a.loadout,key,w.id);button.disabled=!allowed||reason!==null;button.textContent=({equipped:'Asignada',slot:'Solo principal','one-pistol':'Una pistola por operativo'}[reason]||'Asignar');
    button.onclick=()=>{if(getSim().armoryEquip(getIndex(),slot.value,w.id)){signature='';refresh();onChange();}};card.append(name,stats,modes,button);list.append(card);
   }
  }

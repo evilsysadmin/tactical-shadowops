@@ -91,6 +91,8 @@ Black Envelope (clásica y operaciones BE-NNNN) tiene dos sensores de movimiento
 
 El terminal de seguridad de Logística desactiva ambos sensores. Terminal (F) junto a él: 3 AP en turnos (mínimo 1 con Inteligencia) o 2,4 s quieto en tiempo real (moverse interrumpe el hackeo). Cada hackeo da 10 XP y mejora la Inteligencia. El Almacén industrial tiene su propio perfil: un sensor vigila el paso abierto entre la nave y el ala de Control/Archivo y otro la puerta del Archivo; el terminal está en Control (puerta con cerradura electrónica, también accesible por el paso), el ordenador en la nave y el panel de alarma en Carga.
 
+Derribo (T): pegado por detrás o de lado (a 1,15 casillas o menos) a un vigilante que no te ve y no está alerta, lo neutralizas sin disparar. Cuesta 2 AP en turnos y es instantáneo en tiempo real. No compromete la misión ni la calificación limpia, pero el forcejeo hace un ruido leve (radio 1,6) que pueden oír vigilantes muy cercanos.
+
 Terminal (F) es la acción técnica común. Además del terminal, sirve para:
 - **Ordenadores** (Archivo en Black Envelope, Biolab en Helix): descargan las rutas de patrulla de todos los vigilantes vivos, que se dibujan en el mapa durante el resto de la misión.
 - **Cerraduras electrónicas** (puerta de la sala limpia en Helix, luz roja): los operativos no pueden abrirlas ni planificar rutas a través de ellas hasta hackearlas desde una casilla adyacente; los vigilantes pasan con tarjeta.

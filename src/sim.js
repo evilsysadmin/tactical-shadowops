@@ -387,7 +387,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   const actual=before-target.hp;if(hostile){target.record.damageTaken+=actual;}else{source.record.shots++;source.record.damageDealt+=actual;if(before>0&&target.hp===0)source.record.neutralizations++;}
   const from={x:source.x,y:source.y},aim={x:target.x,y:target.y};
   const impact=resolveShotImpact(geometry,from,aim,{hit:damage>0,range:Math.hypot(aim.x-from.x,aim.y-from.y)});
-  state.shots.push({id:state.shotCount+1,sourceIndex:(hostile?state.guards:state.agents).indexOf(source),targetIndex:(hostile?state.agents:state.guards).indexOf(target),from,to:impact.point,impact:impact.kind,actualDamage:before-target.hp,downed:before>0&&target.hp===0,hostile,time:state.time,...(turnMode?{cover:protection.kind,damage,reaction}:{})});
+  state.shots.push({id:state.shotCount+1,sourceIndex:(hostile?state.guards:state.agents).indexOf(source),targetIndex:(hostile?state.agents:state.guards).indexOf(target),from,to:impact.point,impact:impact.kind,actualDamage:before-target.hp,downed:before>0&&target.hp===0,hostile,weaponCategory:hostile?null:activeWeapon(source.loadout).category,time:state.time,...(turnMode?{cover:protection.kind,damage,reaction}:{})});
   state.shotCount++;if(!hostile)state.playerShots++;
   if(!hostile){state.compromised=true;target.engaged=true;target.mode=target.hp===0?"down":"combat";target.lastSeen={x:source.x,y:source.y};target.route=[];if(target.hp===0){state.neutralized++;notify("Vigilante fuera de combate.");}}
   else if(target.hp===0){target.route=[];target.waypoints=[];target.target=null;clearHold(target);state.phase="failed";notify(target.name+" fuera de combate. Extracción fallida.");}

@@ -22,3 +22,5 @@ export const heardAt=(radius,distance,path)=>distance<=radius*(path===true||path
 // (realtime); a downed guard nobody has found yet is missed, and the nearest free
 // colleague is sent to where they went down.
 export const RADIO=Object.freeze({rounds:4,seconds:30});
+// Hiding spots (tall cabinets) are usable from an adjacent tile.
+export const HIDE_REACH=1.25;

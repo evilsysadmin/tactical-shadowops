@@ -4,9 +4,9 @@ import {SKILLS} from './skills.js';
 // Known security systems and each operative's service standing, from actual state.
 function securityIntel(s){
  const sensors=s.security?.sensors?.length||0,terminals=s.security?.terminals||[],computers=s.security?.computers||[],locks=s.security?.locks?.length||0;
- if(!sensors&&!terminals.length&&!computers.length&&!locks)return '';
+ if(!sensors&&!terminals.length&&!computers.length&&!locks&&!s.security?.alarms?.length)return '';
  const rooms=list=>[...new Set(list.map(t=>t.room))].join(', ');
- const parts=[];if(sensors)parts.push(sensors+(sensors===1?' sensor':' sensores')+' de movimiento');if(terminals.length)parts.push('terminal de control en '+rooms(terminals));if(computers.length)parts.push('ordenador con rutas de patrulla en '+rooms(computers));if(locks)parts.push(locks+(locks===1?' cerradura electrónica':' cerraduras electrónicas'));
+ const parts=[];if(sensors)parts.push(sensors+(sensors===1?' sensor':' sensores')+' de movimiento');if(terminals.length)parts.push('terminal de control en '+rooms(terminals));if(computers.length)parts.push('ordenador con rutas de patrulla en '+rooms(computers));if(locks)parts.push(locks+(locks===1?' cerradura electrónica':' cerraduras electrónicas'));const alarms=s.security?.alarms||[];if(alarms.length)parts.push('panel de alarma en '+rooms(alarms));
  return 'Seguridad: '+parts.join(' · ')+' (Terminal · F).';
 }
 function serviceLine(a,career){

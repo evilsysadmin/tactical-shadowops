@@ -8,7 +8,7 @@ test('briefing updates only actual assigned gear and reports empty slot',()=>{co
 import {makeLab} from '../src/lab.js';
 import {applyCareer} from '../src/career.js';
 test('briefing reports actual security systems and operative service standing',()=>{
- const be=makeOperation(0,{mode:'turns'});assert.match(briefingSummary(be).security,/2 sensores de movimiento · terminal de control en Logística · ordenador con rutas de patrulla en Archivo/);
+ const be=makeOperation(0,{mode:'turns'});assert.match(briefingSummary(be).security,/2 sensores de movimiento · terminal de control en Logística · ordenador con rutas de patrulla en Archivo · panel de alarma en Acceso/);
  assert.match(briefingSummary(makeLab()).security,/terminal de control en Seguridad/);
  assert.equal(briefingSummary(makeWarehouse()).security,'');
  assert.deepEqual(briefingSummary(be).service,['Recluta · 100 HP','Recluta · 100 HP']);

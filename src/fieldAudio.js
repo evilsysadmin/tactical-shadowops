@@ -46,6 +46,8 @@ export function deviceSamples(sr,kind){
  const noise=rng(kind==='door'?4242:kind==='sensor'?1313:2727);
  if(kind==='door'){const n=Math.ceil(sr*.32),out=new Float32Array(n);let ph=0;for(let i=0;i<n;i++){const t=i/sr,p=t/.32;ph+=2*Math.PI*(260+240*p)/sr;out[i]=clamp((Math.sin(ph)*.16+noise()*.05)*Math.sin(Math.PI*p)*fade(i,n,sr));}return out;}
  if(kind==='sensor'){const n=Math.ceil(sr*.22),out=new Float32Array(n);for(let i=0;i<n;i++){const t=i/sr,on=t<.07||(t>.11&&t<.18);out[i]=on?clamp(Math.sin(2*Math.PI*1420*t)*.22*fade(i,n,sr)):0;}return out;}
+ if(kind==='siren'){const n=Math.ceil(sr*1.2),out=new Float32Array(n);let ph=0;for(let i=0;i<n;i++){const t=i/sr,f=620+300*(.5+.5*Math.sin(2*Math.PI*1.6*t-Math.PI/2));ph+=2*Math.PI*f/sr;out[i]=clamp((Math.sin(ph)*.6+Math.sin(ph*2)*.15)*.24*Math.min(1,t/.05)*Math.min(1,(1.2-t)/.25));}out[0]=0;return out;}
+ if(kind==='silenced'){const n=Math.ceil(sr*.3),out=new Float32Array(n);let ph=0;for(let i=0;i<n;i++){const t=i/sr,f=900-500*(t/.3);ph+=2*Math.PI*f/sr;out[i]=clamp(Math.sin(ph)*.18*fade(i,n,sr));}return out;}
  if(kind==='hack'){const notes=[880,1320,1760],step=.055,n=Math.ceil(sr*step*notes.length+sr*.04),out=new Float32Array(n);for(let i=0;i<n;i++){const t=i/sr,k=Math.min(notes.length-1,Math.floor(t/step)),lt=t-k*step;out[i]=clamp(Math.sin(2*Math.PI*notes[k]*t)*Math.exp(-lt*30)*.2*fade(i,n,sr));}return out;}
  throw new Error('dispositivo desconocido: '+kind);
 }
@@ -55,10 +57,10 @@ export const HEARING_RADIUS=6,MAX_CUES=6;
 // Turns state changes into cues {kind,x,y,volume}. The first observation of a
 // mission only primes the tracker so loading never plays a burst of sound.
 export function makeCueTracker(){
- let seen=new WeakMap(),doors=null;
+ let seen=new WeakMap(),doors=null,lockdowns=0;
  const near=(state,p)=>Math.min(...state.agents.filter(a=>a.hp>0).map(a=>Math.hypot(a.x-p.x,a.y-p.y)),Infinity);
  return {
-  reset(){seen=new WeakMap();doors=null;},
+  reset(){seen=new WeakMap();doors=null;lockdowns=0;},
   collect(state){
    const cues=[],primed=doors!==null;
    const prior=(o,now)=>{const old=seen.get(o);seen.set(o,now);return primed?old:undefined;};
@@ -82,6 +84,8 @@ export function makeCueTracker(){
    for(const t of state.security?.terminals||[]){const old=prior(t,{hacked:t.hacked});if(old&&t.hacked&&!old.hacked)cues.push({kind:'hack',x:t.x,y:t.y,volume:.45});}
    if(primed&&state.doorEvents>doors)cues.push({kind:'door',x:null,y:null,volume:.4});
    doors=state.doorEvents;
+   if(primed&&(state.lockdownEvents||0)>lockdowns)cues.push({kind:state.lockdown?'siren':'silenced',x:null,y:null,volume:.45});
+   lockdowns=state.lockdownEvents||0;
    // Voices and devices first; footsteps are the first to drop under load.
    return cues.sort((a,b)=>a.kind.startsWith('step')-b.kind.startsWith('step')).slice(0,MAX_CUES);
   }

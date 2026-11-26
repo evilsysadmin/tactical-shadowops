@@ -7,7 +7,7 @@ import {reachSamples} from './reach.js';
 import {chooseGuardStep,GUARD_TACTICS} from './guardTactics.js';
 import {attackProtection,protectedDamage,destinationProtection} from './cover.js';
 import {AP_MAX,AP_COST,ENEMY_SECONDS,movementCost} from './turns.js';
-import {makeSecurity,sensorSees,hackAp,hackSeconds,HACK_REACH,SENSOR_GUARD_RADIUS,BLACK_ENVELOPE_SECURITY} from './security.js';
+import {makeSecurity,sensorSees,hackAp,hackSeconds,HACK_REACH,SENSOR_GUARD_RADIUS,BLACK_ENVELOPE_SECURITY,LOCKDOWN,HACK_LABELS} from './security.js';
 import {baseSkills,damageFactor,detectionFactor,medkitHealing,techFactor} from './skills.js';
 export const MAP = [
   "####################",
@@ -83,7 +83,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
  const agent=(name,x,y)=>({name,x,y,route:[],exposure:0,crouch:false,waypoints:[],angle:0,stride:0,hp:100,maxHp:100,cooldown:0,target:null,holdAt:null,waiting:false,loadout:makeLoadout(),skills:baseSkills(),record:{shots:0,damageDealt:0,damageTaken:0,neutralizations:0,healing:0,reloads:0,doors:0,hacks:0},hack:null});
  const guard=(points)=>({...center(...points[0]),points,index:1,angle:0,route:[],stride:0,mode:"patrol",lastSeen:null,searchTime:0,hp:100,cooldown:0,engaged:false});
  const state={agents:[agent("Vega",2.5,1.5),agent("Echo",3.5,2.5)],guards:(patrols||[[[5,4],[8,4],[8,2],[5,2]],[[12,4],[17,4],[17,1],[12,1]],[[3,8],[8,8],[8,11],[3,11]],[[12,8],[17,8],[17,11],[12,11]]]).map(p=>guard(p)),selected:0,paused:true,phase:"active",carrier:null,intel:null,time:0,alert:0,message:"Recupera el expediente y vuelve a la extracción.",events:[],doorEvents:0,warningEvents:0,shots:[],shotCount:0,playerShots:0,neutralized:0,compromised:false};
- state.security=makeSecurity(security);
+ state.security=makeSecurity(security);state.lockdown=false;state.lockdownEvents=0;
  for(const l of state.security.locks){const d=doorAt(l.x,l.y);if(d)d.locked=true;}
  const lockedDoor=(x,y)=>{const d=doorAt(x,y);return !!d&&d.locked&&!d.open;};
  const turnMode=mode==='turns';
@@ -248,6 +248,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   const out=[];
   for(const t of state.security.terminals)if(!t.hacked&&dist(a,t)<=HACK_REACH&&sight(a,t))out.push({kind:'terminal',id:t.id,x:t.x,y:t.y,item:t});
   for(const c of state.security.computers)if(!c.hacked&&dist(a,c)<=HACK_REACH&&sight(a,c))out.push({kind:'computer',id:c.id,x:c.x,y:c.y,item:c});
+  for(const p of state.security.alarms)if(!p.hacked&&dist(a,p)<=HACK_REACH&&sight(a,p))out.push({kind:'alarm',id:p.id,x:p.x,y:p.y,item:p});
   for(const d of doors.values()){if(!d.locked)continue;const c=center(d.x,d.y);if(dist(a,c)<=1.55&&Math.abs(tile(a).x-d.x)+Math.abs(tile(a).y-d.y)<=1)out.push({kind:'lock',id:key(d.x,d.y),x:c.x,y:c.y,item:d});}
   return out.sort((p,q)=>dist(a,p)-dist(a,q));
  }
@@ -262,6 +263,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   a.hack=null;a.record.hacks++;
   if(t.kind==='terminal'){t.item.hacked=true;for(const s of state.security.sensors)if(t.item.links.includes(s.id))s.active=false;notify(a.name+': terminal comprometido. Sensores desactivados.');}
   else if(t.kind==='computer'){t.item.hacked=true;state.security.patrolsRevealed=true;notify(a.name+': datos descargados. Rutas de patrulla reveladas.');}
+  else if(t.kind==='alarm'){t.item.hacked=true;if(state.lockdown&&state.security.alarms.every(p=>p.hacked)){state.lockdown=false;state.lockdownEvents++;notify(a.name+': alarma general silenciada.');}else notify(a.name+': panel de alarma desactivado. La alarma no podrá escalar.');}
   else{t.item.locked=false;state.doorEvents++;notify(a.name+': cerradura electrónica desbloqueada.');}
  }
  function hack(index=state.selected){
@@ -269,7 +271,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   const a=state.agents[index],t=findTarget(a,plan.kind,plan.target);
   if(turnMode){if(!spend(a,plan.ap))return false;state.turn.stage='action';state.turn.remaining=.3;completeHack(a,t);return true;}
   a.route=[];a.waypoints=[];a.target=null;clearHold(a);a.hack={kind:t.kind,id:t.id,remaining:plan.seconds,total:plan.seconds};
-  notify(a.name+': accediendo a '+({terminal:'terminal',computer:'ordenador',lock:'cerradura'}[t.kind])+'…');return true;
+  notify(a.name+': accediendo a '+HACK_LABELS[t.kind]+'…');return true;
  }
  function progressHacks(dt){
   for(const a of state.agents){
@@ -278,6 +280,12 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
    if(!t){a.hack=null;notify(a.name+': hackeo interrumpido.');continue;}
    a.hack.remaining-=dt;if(a.hack.remaining<=0)completeHack(a,t);
   }
+ }
+ // General alarm: every guard not already fighting converges on the contact.
+ function triggerLockdown(a){
+  state.lockdown=true;state.lockdownEvents++;
+  for(const g of state.guards){if(g.hp<=0||g.engaged)continue;g.mode='investigate';g.searchTime=LOCKDOWN.search;g.lastSeen={x:a.x,y:a.y};g.route=path(g,g.lastSeen)||[];}
+  notify('Alarma general: todos los vigilantes acuden. Desactiva un panel de alarma para silenciarla.');
  }
  // A sensor that spots an operative dispatches the closest patrolling guard once per contact.
  function sensorContacts(){
@@ -446,12 +454,12 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
     g.mode="patrol";g.route=[];g.lastSeen=null;
    }
    if(!g.route.length){g.route=path(g,center(...g.points[g.index]))||[];g.index=(g.index+1)%g.points.length;}
-   move(g,1.15,dt);
+   move(g,state.lockdown?LOCKDOWN.patrolSpeed:1.15,dt);
   }
   for(const door of doors.values()){if(!door.open){const op=opening.get(door);door.progress=op?Math.min(doorTime,door.progress+dt*op.rate):0;if(door.progress>=doorTime){door.open=true;door.progress=0;state.doorEvents++;if(op.agent)op.agent.record.doors++;}}}
   if(enemyPhase)reactOverwatch();
   const sensed=enemyPhase?sensorContacts():new Set();
-  if(enemyPhase)for(const a of state.agents){const detected=sensed.has(a)||state.guards.some(g=>sees(g,a));a.exposure=Math.max(0,Math.min(1,a.exposure+dt*(detected?(a.crouch?.42:.8)*detectionFactor(a.skills):-.55)));if(a.exposure>=1){state.alert=1;if(!state.compromised){state.compromised=true;notify("Alarma: contacto hostil. Aún puedes completar la misión.");}for(const g of state.guards.filter(g=>sees(g,a))){g.engaged=true;g.mode="combat";g.lastSeen={x:a.x,y:a.y};}}}
+  if(enemyPhase)for(const a of state.agents){const detected=sensed.has(a)||state.guards.some(g=>sees(g,a));a.exposure=Math.max(0,Math.min(1,a.exposure+dt*(detected?(a.crouch?.42:.8)*detectionFactor(a.skills)*(state.lockdown?LOCKDOWN.detection:1):-.55)));if(a.exposure>=1){state.alert=1;if(!state.compromised){state.compromised=true;notify("Alarma: contacto hostil. Aún puedes completar la misión.");if(state.security.alarms.some(p=>!p.hacked))triggerLockdown(a);}for(const g of state.guards.filter(g=>sees(g,a))){g.engaged=true;g.mode="combat";g.lastSeen={x:a.x,y:a.y};}}}
   state.alert=Math.max(state.alert,...state.agents.map(a=>a.exposure));
   if(playerPhase&&state.intel&&!state.intel.collected&&state.agents.some(a=>a.hp>0&&dist(a,state.intel)<.48&&clearTravel(a,state.intel))){state.intel.collected=true;notify("Inteligencia secundaria recuperada. Asegúrala con la extracción.");}
   if(state.carrier===null){const i=state.agents.findIndex(a=>dist(a,objective)<.48);if(i>=0){state.carrier=i;notify("Expediente recuperado. Extrae a ambos agentes.");}}

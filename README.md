@@ -119,3 +119,7 @@ La previsualización de movimiento nunca atraviesa muros, tabiques ni muebles (c
 - Puerta cerrada: rombo ámbar «Puerta +1 AP» (se abre al llegar; incluido en el total).
 - Cerradura electrónica: la ruta se detiene en la puerta con «Hackear · N AP»; no se puede mover hasta hackearla con Terminal (F) desde una casilla adyacente.
 - Vigilante parado en la ruta: cruz roja; la orden se rechaza.
+
+## Alarma general
+
+Los paneles de alarma (Acceso en Black Envelope, Vestuario en Helix) controlan la escalada. Si la exposición de un operativo se llena mientras queda un panel activo, se declara **alarma general**: todos los vigilantes que no están en combate acuden a investigar la posición del contacto, patrullan más rápido (1,45 frente a 1,15) y la detección crece un 25% más deprisa. Suena una sirena y el HUD lo indica. Hackear un panel con Terminal (F) antes de ser descubiertos impide la escalada; durante la alarma general, la silencia (la misión sigue contando como comprometida).

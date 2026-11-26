@@ -53,7 +53,7 @@ body[data-mode=turns] .actions{grid-template-columns:repeat(3,minmax(0,1fr))}#ov
  .mission-header .mission-intel{justify-self:end}
 }
 @media(min-width:1000px) and (min-height:580px) and (pointer:fine){
- body[data-layout=fit] .ops-shell{max-width:min(1320px,calc(153.846dvh - 385px))}
+ body[data-layout=fit] .ops-shell{max-width:min(1320px,calc(153.846dvh - 425px))}
  body[data-layout=fit] .mission-header{position:static;gap:8px;background:transparent;padding:2px 0 6px}
  body[data-layout=fit] .mission-brand h1{font-size:clamp(14px,1.4vw,17px)}
 }
@@ -259,3 +259,77 @@ body[data-deployment=briefing] #setup-mode .mode-menu{margin:0}
 #predeployment-screen .briefing-operative .op-cta{grid-column:3;grid-row:1;white-space:nowrap}
 .op-skill i{letter-spacing:.08em;font-weight:600}
 #predeployment-screen .briefing-head{justify-content:flex-start}
+
+/* ---- 1920×1080 briefing: the panel fills the screen and the plan is the hero ---- */
+@media(min-width:1600px) and (min-height:860px){
+ body[data-deployment=briefing] #predeployment-screen{max-width:1760px;min-height:calc(100vh - 64px);margin:24px auto;padding:28px 36px;display:flex;flex-direction:column;box-sizing:border-box}
+ body[data-deployment=briefing] #setup-mode{top:28px;right:36px}
+ #predeployment-screen .mission-briefing:not([hidden]){display:flex;flex-direction:column;align-items:stretch;flex:1}
+ #predeployment-screen .briefing-head{margin-bottom:20px;padding-bottom:16px}
+ #predeployment-screen .briefing-head small{font-size:12px}
+ #predeployment-screen .briefing-head .briefing-operation{font-size:36px}
+ #predeployment-screen .briefing-stamp{font-size:12px;padding:3px 10px}
+ .briefing-grid{flex:1;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto 1fr;gap:20px 32px;align-items:start}
+ /* The plan is sized by the available height so the whole file fits the window. */
+ .briefing-map{grid-column:1;grid-row:1 / span 2;width:min(calc((100vh - 400px)*20/13),62vw)}
+ .briefing-intel-col{grid-column:2;grid-row:1}
+ .briefing-roster{grid-column:2;grid-row:2;position:static}
+ .briefing-map figcaption{padding:9px 14px;font-size:13px}
+ .briefing-grid h3{font-size:12px;margin:0 0 10px}
+ .briefing-intel-col>h3:not(:first-child){margin-top:20px}
+ .briefing-objectives{gap:8px}.briefing-objectives li{padding:10px 14px}
+ #predeployment-screen .briefing-objectives p{font-size:16px}
+ .briefing-threat{gap:10px}.briefing-threat>div{padding:12px 14px}.briefing-threat dt{font-size:13px;margin-bottom:8px}
+ .threat-meter i{width:26px;height:7px}.threat-meter span{font-size:15px;margin-left:10px}
+ #predeployment-screen .briefing-note{font-size:14px;margin-top:12px}
+ #predeployment-screen .briefing-mode{font-size:13px;margin-top:8px}
+ #predeployment-screen .briefing-squad{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+ #predeployment-screen .briefing-operative{grid-template-columns:56px minmax(0,1fr);gap:10px 14px;padding:16px;align-content:start}
+ #predeployment-screen .briefing-operative .op-cta{grid-column:1 / -1;grid-row:auto;justify-self:end;font-size:12px}
+ .op-badge{width:56px;height:56px;font-size:24px}
+ #predeployment-screen .op-head strong{font-size:22px}#predeployment-screen .briefing-service{font-size:14px}
+ .op-skills{grid-template-columns:repeat(5,minmax(0,1fr));gap:4px 10px}
+ .op-skill{font-size:11px}.op-skill b{font-size:12px}.op-skill::after{height:4px}
+ .op-perks span{font-size:12px;padding:2px 9px}
+ #predeployment-screen .op-kit{font-size:13px;padding-top:10px}
+ .briefing-actions{margin-top:22px;padding-top:18px}
+ #predeployment-screen #deploy-squad{min-height:56px;min-width:380px;font-size:16px}#predeployment-screen #briefing-back{min-height:48px;font-size:15px;padding:0 20px}
+}
+
+/* ---- Cinematic mission selection: hero left, compact operation list right ---- */
+@media(min-width:900px) and (min-height:620px){
+ body[data-deployment=selection]{height:100dvh;overflow:hidden}
+ body[data-deployment=selection] main{width:100%;max-width:none;height:100dvh;margin:0;padding:0}
+ body[data-deployment=selection] #predeployment-screen{display:grid;grid-template-columns:minmax(0,1fr) minmax(420px,.9fr);grid-template-rows:1fr auto;align-items:center;gap:0 clamp(48px,7vw,112px);width:min(100%,1680px);height:100dvh;min-height:0;max-width:none;margin:0 auto;padding:clamp(26px,5vh,56px) clamp(32px,6vw,100px);border:0;border-radius:0;background:transparent;box-shadow:none}
+ body[data-deployment=selection] #predeployment-screen::before,body[data-deployment=selection] #predeployment-screen::after{display:none}
+ body[data-deployment=selection] .setup-heading{grid-column:1;grid-row:1;align-self:center;max-width:620px;margin:0;padding:0;border:0}
+ body[data-deployment=selection] .setup-heading small{font-size:12px;letter-spacing:.24em;color:#9ed9ce}
+ body[data-deployment=selection] .setup-heading h1{max-width:560px;margin:18px 0;font-size:clamp(44px,5.5vw,78px);line-height:.98;letter-spacing:-.035em;text-shadow:0 4px 34px #0009}
+ body[data-deployment=selection] .setup-heading p{max-width:440px;margin:0;color:#c2d4d4;font-size:clamp(16px,1.45vw,20px);line-height:1.55}
+ body[data-deployment=selection] #mission-selection{grid-column:2;grid-row:1 / -1;align-self:center;width:100%;max-width:600px;margin:0 0 0 auto;padding:clamp(18px,2.4vw,32px);border-left:1px solid #84cbbb65;background:linear-gradient(90deg,#0a171bb8,#0a171b88 70%,transparent);box-shadow:none}
+ body[data-deployment=selection] #mission-selection>small{font-size:11px;letter-spacing:.2em;color:#9ed9ce}
+ body[data-deployment=selection] #mission-selection h2{margin:8px 0 18px;font-size:clamp(23px,2.3vw,32px);letter-spacing:-.02em}
+ body[data-deployment=selection] .mission-options{grid-template-columns:1fr;gap:8px}
+ body[data-deployment=selection] .mission-options button{grid-template-columns:minmax(140px,.75fr) minmax(0,1fr);align-items:center;gap:6px 16px;min-height:68px;padding:10px 14px;border:1px solid #66828a66;border-left:2px solid transparent;border-radius:3px;background:linear-gradient(100deg,#13242bd9,#13242b8c);transition:background .16s,border-color .16s,transform .16s}
+ body[data-deployment=selection] .mission-options button:hover{transform:translateX(3px);border-color:#86cdb6aa}
+ body[data-deployment=selection] .mission-options button[aria-pressed=true]{border-color:#80cdb8;border-left-color:#a6f0d5;background:linear-gradient(100deg,#285044e8,#18362fe0);box-shadow:inset 0 0 26px #88d8b512}
+ body[data-deployment=selection] .mission-options button strong{font-size:16px;letter-spacing:.01em}
+ body[data-deployment=selection] .mission-options button small{font-size:12px;line-height:1.35;color:#b6cecd}
+ body[data-deployment=selection] #selected-operation{margin:10px 0 0;font-size:12px;color:#a8c5c5}
+ body[data-deployment=selection] #setup-settings{margin:10px 0 0}
+ body[data-deployment=selection] #setup-settings .operation-settings>summary{min-height:30px;color:#b2c9c8}
+ body[data-deployment=selection] #open-briefing{min-height:50px;margin-top:10px;letter-spacing:.08em}
+ body[data-deployment=selection] #setup-mode{grid-column:1;grid-row:2;align-self:end;justify-self:start;margin:0}
+ body[data-deployment=selection] #setup-mode .mode-menu{margin:0;background:#0711158c;border-color:#54727988}
+}
+@media(max-height:700px) and (min-width:900px){
+ body[data-deployment=selection] #predeployment-screen{padding-top:18px;padding-bottom:18px}
+ body[data-deployment=selection] .setup-heading h1{margin:12px 0;font-size:clamp(40px,4.8vw,64px)}
+ body[data-deployment=selection] #mission-selection{padding-top:14px;padding-bottom:14px}
+ body[data-deployment=selection] #mission-selection h2{margin:6px 0 12px}
+ body[data-deployment=selection] .mission-options{gap:6px}
+ body[data-deployment=selection] .mission-options button{min-height:60px;padding:8px 12px}
+ body[data-deployment=selection] #selected-operation{margin-top:6px}
+ body[data-deployment=selection] #setup-settings{margin-top:6px}
+ body[data-deployment=selection] #open-briefing{min-height:44px;margin-top:7px}
+}

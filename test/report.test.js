@@ -9,3 +9,11 @@ test('secondary distinction requires extraction and never changes the original s
  assert.equal(base.intelAvailable,false);assert.equal(secured.intelSecured,true);assert.equal(skipped.intelSecured,false);assert.equal(failed.intelSecured,false);
  assert.equal(secured.score,base.score);assert.equal(skipped.score,base.score);assert.equal(secured.rank,base.rank);
 });
+test('a ghost extraction needs no found bodies and no general alarm, and scores a bonus',()=>{
+ const withTakedowns={...state,agents:[{hp:100,record:{takedowns:2}},{hp:100,record:{takedowns:1}}],bodiesFound:0,lockdownEvents:0};
+ const ghost=missionReport(withTakedowns);assert.equal(ghost.ghost,true);assert.equal(ghost.takedowns,3);
+ const found=missionReport({...withTakedowns,bodiesFound:1}),alarm=missionReport({...withTakedowns,lockdownEvents:1}),loud=missionReport({...withTakedowns,compromised:true});
+ assert.equal(found.ghost,false);assert.equal(found.bodiesFound,1);assert.equal(alarm.ghost,false);assert.equal(alarm.alarm,true);assert.equal(loud.ghost,false);
+ assert.equal(ghost.score-found.score,100);assert.equal(found.clean,true);
+ assert.equal(missionReport({...withTakedowns,phase:'failed'}).ghost,false);
+});

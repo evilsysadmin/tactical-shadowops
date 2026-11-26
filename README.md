@@ -152,3 +152,18 @@ Agachado, el operativo se mueve a 0,95 u/s (36% de correr, 2,65 u/s) y no hace r
 | Ráfaga de subfusil | 10 u |
 
 Los muros y puertas cerradas reducen el alcance al 55%. Los vigilantes que patrullan o buscan dentro de la burbuja van a investigar el punto; los que están en combate o ya ven a un operativo no cambian de objetivo. La previsualización de movimiento indica si el desplazamiento es silencioso o audible.
+
+## Briefing
+
+El briefing es un expediente de dos columnas:
+- **Izquierda:** plano de reconocimiento (estructura, puertas, objetivo y extracción), objetivos y evaluación de amenaza.
+- **Derecha:** fichas de la escuadra con rango, salud, barras de habilidad, perks y equipo. Cada ficha abre el dossier y la armería.
+
+La inteligencia de seguridad es deliberadamente cualitativa:
+- Vigilancia: Baja, Moderada o Alta.
+- Seguridad electrónica: Sin indicios, Básica, Reforzada o Avanzada.
+- Como mucho, una frase de contexto.
+
+No enumera sensores, terminales ni salas: los sistemas concretos se descubren en la misión.
+
+**Ilustración de fondo:** coloca la imagen en `public/art/` (por ejemplo `public/art/briefing-bg.webp`, 16:9, ~1920×1080) y pon su nombre en `BRIEFING_ART` de `src/art.js` (`'art/briefing-bg.webp'`). Se muestra bajo una viñeta oscura detrás de las pantallas de selección y briefing. Sin imagen se usa el fondo táctico procedural.

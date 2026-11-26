@@ -1,0 +1,49 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {makeSim,MAP} from '../src/sim.js';
+import {makeOperation} from '../src/operation.js';
+import {applyCareer,missionExperience,XP} from '../src/career.js';
+import {missionReport} from '../src/report.js';
+import {sensorSees,sensorAngle,hackAp,hackSeconds,HACK_SECONDS} from '../src/security.js';
+const at=(a,x,y)=>{a.x=x;a.y=y;};
+const north=s=>s.state.security.sensors.find(x=>x.id==='sensor-north');
+
+test('sensor cone respects sweep, range, stance, walls and active state',()=>{
+ const s=makeSim(MAP),sensor=north(s),a=s.state.agents[0];
+ const ahead=t=>{const ang=sensorAngle(sensor,t);return {x:sensor.x+Math.cos(ang)*2.5,y:sensor.y+Math.sin(ang)*2.5};};
+ at(a,...Object.values(ahead(0)));assert.ok(sensorSees(sensor,a,0,s.sight));
+ a.crouch=true;at(a,sensor.x+3,sensor.y);assert.ok(sensorSees(sensor,a,0,s.sight)===false);a.crouch=false;
+ at(a,8.5,4.5);assert.equal(sensorSees(sensor,a,0,s.sight),false);
+ at(a,...Object.values(ahead(0)));sensor.active=false;assert.equal(sensorSees(sensor,a,0,s.sight),false);
+ assert.notEqual(sensorAngle(sensor,1.5),sensorAngle(sensor,0));
+});
+test('sensor contact raises exposure and dispatches one nearby patrol guard',()=>{
+ const s=makeSim(MAP),sensor=north(s),a=s.state.agents[0];
+ at(a,sensor.x+2,sensor.y);s.state.paused=false;s.tick(.05);
+ assert.ok(a.exposure>0);assert.ok(sensor.alerted);
+ assert.equal(s.state.guards.filter(g=>g.mode==='investigate').length,1);
+ const events=s.state.warningEvents;s.tick(.05);assert.equal(s.state.warningEvents,events);
+});
+test('turn hack spends Inteligencia-scaled AP and disables linked sensors',()=>{
+ const s=makeSim(MAP,{mode:'turns'}),a=s.state.agents[0];
+ assert.equal(s.previewHack(0).reason,'none');
+ at(a,8.6,7.5);const plan=s.previewHack(0);assert.ok(plan.ok);assert.equal(plan.ap,3);
+ assert.ok(north(s).active);assert.ok(s.hack(0));assert.equal(a.ap,3);
+ assert.ok(s.state.security.sensors.every(x=>!x.active));assert.equal(a.record.hacks,1);
+ assert.equal(s.previewHack(0).reason,'none');
+ const vet=makeSim(MAP,{mode:'turns'});applyCareer(vet,{Vega:{hacks:30}});assert.equal(vet.state.agents[0].skills.intelligence,80);
+ at(vet.state.agents[0],8.6,7.5);assert.equal(vet.previewHack(0).ap,hackAp({intelligence:80}));assert.equal(hackAp({intelligence:80}),1);
+});
+test('realtime hack channels, is faster with Inteligencia and breaks on movement',()=>{
+ const run=career=>{const s=makeSim(MAP);applyCareer(s,career);s.state.guards=[];const a=s.state.agents[0];at(a,8.6,7.5);assert.ok(s.hack(0));s.state.paused=false;let t=0;while(a.hack&&t<10){s.tick(.05);t+=.05;}assert.equal(a.record.hacks,1);return t;};
+ const rookie=run({}),tech=run({Vega:{hacks:30}});
+ assert.ok(Math.abs(rookie-HACK_SECONDS)<.11);assert.ok(tech<rookie);assert.equal(hackSeconds({intelligence:80}),HACK_SECONDS/1.3);
+ const s=makeSim(MAP);s.state.guards=[];const a=s.state.agents[0];at(a,8.6,7.5);assert.ok(s.hack(0));assert.equal(s.previewHack(0).reason,'busy');
+ s.select(0);assert.ok(s.order(5.5,8.5));s.state.paused=false;s.tick(.05);assert.equal(a.hack,null);assert.ok(s.state.security.terminals[0].hacked===false);
+});
+test('hacks earn XP and feed Inteligencia; other maps and seeded operations stay fair',()=>{
+ const s=makeSim(MAP,{mode:'turns'});at(s.state.agents[0],8.6,7.5);assert.ok(s.hack(0));s.state.phase='lost';
+ assert.equal(missionExperience(s.state,0,missionReport(s.state)).total,XP.deployment+XP.hack);
+ assert.equal(makeSim(['#####','#...#','#####']).state.security.sensors.length,0);
+ for(const code of [0,1234,5678,9999])assert.equal(makeOperation(code).state.security.sensors.length,2);
+});

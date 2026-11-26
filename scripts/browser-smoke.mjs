@@ -125,7 +125,7 @@ try{
  assert.equal(await page.locator('#unit-hp-0').getAttribute('max'),'100');
  assert.equal(await page.locator('#unit-health-0').textContent(),'100%');
  assert.equal(await page.locator('#door').isDisabled(),true);
- assert.ok(await page.evaluate(()=>document.querySelector('#bar').getBoundingClientRect().top>=document.querySelector('#game').getBoundingClientRect().bottom-1));
+ assert.ok(await page.evaluate(()=>{const g=document.querySelector('#game').getBoundingClientRect();return ['#bar .actions','#pause'].every(q=>{const r=document.querySelector(q).getBoundingClientRect();return r.right<=g.left+1||r.left>=g.right-1||r.top>=g.bottom-1;});}),'orders and end turn never cover the board');
  assert.ok(await page.evaluate(()=>{const q=document.querySelector('#squad-hud').getBoundingClientRect(),g=document.querySelector('#game').getBoundingClientRect();return q.bottom<=g.top||q.right<=g.left;}),'squad never covers the board');
  assert.equal(await page.locator('#operation-settings').getAttribute('open'),null);
  assert.ok(await page.locator('#restart').isVisible());

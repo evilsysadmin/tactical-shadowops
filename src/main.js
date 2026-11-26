@@ -49,13 +49,9 @@ const el=id=>document.getElementById(id);
 function unlockSound(){if(!el('sound-enabled').checked)return;try{audio??=new (window.AudioContext||window.webkitAudioContext)();if(audio.state!=='running')audio.resume().catch(()=>{});}catch{}}
 document.addEventListener('pointerdown',unlockSound,{passive:true});document.addEventListener('keydown',unlockSound);
 // Explicit state avoids coupling a layout transition to selector evaluation timing.
-const fitLayout=el('fit-layout');let layoutChosen=false;
-// Fit the whole board on screen by default whenever the full-width map would be
-// taller than the window (e.g. 1920×1080 desktops); a manual choice is kept.
-const fitMedia=globalThis.matchMedia?.('(min-width:1000px) and (min-height:580px) and (pointer:fine)');
-const autoLayout=()=>{if(layoutChosen)return;const fit=!!fitMedia?.matches&&innerWidth*13/20+300>innerHeight;fitLayout.checked=fit;document.body.dataset.layout=fit?'fit':'wide';};
-autoLayout();addEventListener('resize',autoLayout);
-fitLayout.addEventListener('change',()=>{layoutChosen=true;document.body.dataset.layout=fitLayout.checked?'fit':'wide';clearPreview();window.scrollTo(0,0);});
+// Desktop uses the immersive battlefield (whole board always on screen, see
+// tactical.css); the stacked header remains for narrow and touch layouts.
+document.body.dataset.layout='wide';
 const focusGame=()=>{if(!briefing)el('game').focus({preventScroll:true});};
 let initialStandby=sim.state.mode==='realtime';
 function updatePortraits(scene,sheets){for(const [i,key] of ['vega','echo'].entries()){if(!sheets.has(key))continue;const portrait=el('portrait-'+i);if(!portrait.hidden)continue;try{const source=scene.textures.get('premium-'+key).getSourceImage(),ctx=portrait.getContext('2d');if(!ctx)continue;const [x,y,w,h]=ACTOR_FRAMES.idle;const size=portrait.width,scale=(size-8)/Math.max(w,h),dw=w*scale,dh=h*scale;ctx.clearRect(0,0,size,size);ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.drawImage(source,x,y,w,h,(size-dw)/2,(size-dh)/2,dw,dh);portrait.hidden=false;el('initial-'+i).hidden=true;}catch{}}}

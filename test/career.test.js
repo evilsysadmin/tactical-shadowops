@@ -12,9 +12,9 @@ test('ranks are ordered thresholds with next-rank information',()=>{
  const top=rankFor(5000);assert.equal(top.name,RANKS.at(-1).name);assert.equal(top.next,null);
 });
 test('clean extraction credits success, stealth and only the actual carrier',()=>{
- const g=won(),report=missionReport(g.state);assert.ok(report.clean);
+ const g=won(),report=missionReport(g.state);assert.ok(report.clean);assert.ok(report.ghost);
  const vega=missionExperience(g.state,0,report),echo=missionExperience(g.state,1,report);
- assert.equal(vega.total,XP.deployment+XP.success+XP.clean);
+ assert.equal(vega.total,XP.deployment+XP.success+XP.clean+XP.ghost);
  assert.equal(echo.total,vega.total+XP.carrier);
  assert.equal(missionExperience(g.state,5,report),null);
 });

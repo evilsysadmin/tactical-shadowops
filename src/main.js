@@ -160,10 +160,10 @@ function showReport(){
  const best=bestScore(previous,report),globalBest=bestScore(globalPrevious,report);
  if(report.success){writeBest(bestKey(),best);writeBest(globalBestKey(),globalBest);}
  if(report.intelSecured)writeBest(intelKey(),1);
- el('report-title').textContent=report.success?(report.clean?'Extracción limpia':'Extracción bajo alarma'):'Operación fallida';
+ el('report-title').textContent=report.success?(report.ghost?'Extracción fantasma':report.clean?'Extracción limpia':'Extracción bajo alarma'):'Operación fallida';
  el('report-rank').textContent=report.rank;
  el('report-score').textContent=report.score+' pts';
- el('report-stats').textContent=report.seconds+' s · Salud del equipo '+report.health+'/200 · Disparos '+report.shots+' · Vigilantes fuera de combate '+report.neutralized+' · Detección '+report.peak+'%';
+ el('report-stats').textContent=report.seconds+' s · Salud del equipo '+report.health+'/200 · Disparos '+report.shots+' · Vigilantes fuera de combate '+report.neutralized+(report.takedowns?' (derribos '+report.takedowns+')':'')+' · Cuerpos descubiertos '+report.bodiesFound+(report.alarm?' · Alarma general':'')+' · Detección '+report.peak+'%'+(report.ghost?' · Fantasma +100':'');
  el('report-best').textContent='Operación '+sim.operation.label+' · récord '+best+(report.success&&report.score>previous?' · Nuevo récord':'')+' · Mejor global: '+globalBest;
  const intelReport=el('report-intel');intelReport.hidden=!report.intelAvailable;intelReport.textContent=report.intelSecured?'Intel secundaria asegurada · Distinción obtenida':'Intel secundaria no asegurada'+(readBest(intelKey())?' · Distinción previa conservada':'');
  renderCareerGains(report);

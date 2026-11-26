@@ -75,7 +75,8 @@ En turnos, vigilantes vivos con 50 HP o menos y contacto visible pueden elegir u
 
 Cada operativo acumula un historial de servicio persistente (local, clave versionada `tactical-shadowops:career:v1`; `career.js` aísla lectura/escritura para sustituirla después por un backend remoto). Al terminar una operación, el informe muestra la XP obtenida, ascensos y habilidades mejoradas.
 
-- **XP** solo por resultados reales: despliegue 10, éxito 30, extracción limpia 25, cada neutralización 15, portador del expediente 10, intel secundaria 15. Una misión fallida sigue sumando despliegue y neutralizaciones reales.
+- **XP** solo por resultados reales: despliegue 10, éxito 30, extracción limpia 25, extracción fantasma 20, cada neutralización 15, portador del expediente 10, intel secundaria 15. Una misión fallida sigue sumando despliegue y neutralizaciones reales.
+- **Extracción fantasma**: extracción limpia sin cuerpos descubiertos ni alarma general. Suma +100 puntos y +20 XP por operativo. El informe muestra los derribos, los cuerpos descubiertos y si saltó la alarma general.
 - **Rangos**: Recluta (0), Agente (100), Especialista (250), Veterano (500), Élite (900). De momento son solo distintivos.
 - **Habilidades** (base 50, máximo 85) que se aprenden con el uso, derivadas de los totales de servicio:
   - Resistencia: daño recibido y misiones completadas → +1 HP máximo por punto sobre 50.

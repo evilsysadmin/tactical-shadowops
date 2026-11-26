@@ -5,7 +5,7 @@ import {perksForRank,apMaxFor,perkById} from './perks.js';
 // pure, deterministic function of the finished state. Each rank above Recluta
 // unlocks one perk (perks.js); skills (skills.js) grow separately by use.
 export const CAREER_KEY='tactical-shadowops:career:v1';
-export const XP={deployment:10,success:30,clean:25,neutralization:15,carrier:10,intel:15,hack:10};
+export const XP={deployment:10,success:30,clean:25,neutralization:15,carrier:10,intel:15,hack:10,ghost:20};
 export const RANKS=Object.freeze([
  {xp:0,name:'Recluta'},
  {xp:100,name:'Agente'},
@@ -30,6 +30,7 @@ export function missionExperience(state,index,report){
  const items=[['deployment',XP.deployment]];
  if(report.success&&a.hp>0)items.push(['success',XP.success]);
  if(report.success&&report.clean)items.push(['clean',XP.clean]);
+ if(report.ghost)items.push(['ghost',XP.ghost]);
  const kills=a.record?.neutralizations||0;if(kills>0)items.push(['neutralization',XP.neutralization*kills]);
  const hacks=a.record?.hacks||0;if(hacks>0)items.push(['hack',XP.hack*hacks]);
  if(report.success&&state.carrier===index)items.push(['carrier',XP.carrier]);

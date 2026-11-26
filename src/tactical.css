@@ -94,3 +94,37 @@ body[data-mode=turns] .actions{grid-template-columns:repeat(3,minmax(0,1fr))}#ov
 #operative-dossier[data-panel=armory] #dossier-character-stats,#operative-dossier[data-panel=armory] .dossier-equipment{display:none}#dossier-armory h3{margin-bottom:5px}#armory-status{color:#a8cfc3;font-size:12px}#armory-list{display:grid;gap:6px;margin:12px 0}.armory-item{border:1px solid #405b61;border-radius:5px;padding:9px;display:grid;gap:5px}.armory-item strong{color:#d6eae5}.armory-item small{color:#b0c5c7}.armory-item button{justify-self:end}.armory-item[data-equipped=true]{border-color:#79ceba}#dossier-armory>small{color:#a6b9bb}.dossier-tabs button{min-width:0;font-size:12px;padding:7px 4px}
 
 .armory-metrics{display:grid;gap:4px;font:11px system-ui,sans-serif;color:#c4d6d7}.armory-metric{display:grid;grid-template-columns:64px minmax(0,1fr) 42px 34px;gap:6px;align-items:center}.armory-metric meter{width:100%;height:10px;accent-color:#81c9b3}.armory-value,.armory-delta{text-align:right;font-variant-numeric:tabular-nums}.armory-delta[data-direction=up]{color:#92d7b9}.armory-delta[data-direction=down]{color:#e4a699}.armory-delta[data-direction=same]{color:#90a4a8}
+
+/* Equipment cards: compact slots, readable quantities and a single active action area. */
+.dossier-slots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:8px 0 10px}
+.inventory-slot{display:grid;gap:7px;min-width:0;padding:9px;border:1px solid #405b61;border-radius:6px;background:#18272e}
+.inventory-slot[data-active=true]{border-color:#81c9b3;background:#223c37;box-shadow:inset 0 0 0 1px #81c9b322}
+.inventory-slot[data-empty=true]{border-style:dashed;background:#1b292f}
+.inventory-slot-head{display:flex;justify-content:space-between;align-items:center;gap:4px}
+.inventory-slot-head>small{font-size:10px;letter-spacing:.45px}
+.inventory-slot-state{font-size:10px;color:#b0c5c7}
+.inventory-slot[data-active=true] .inventory-slot-state{color:#98e0c7}
+.inventory-slot-body{display:grid;gap:6px;min-width:0}
+.inventory-item-icon{display:grid;place-items:center;min-height:46px;border:1px solid #4a6066;border-radius:4px;background:radial-gradient(ellipse,#344a50,#1a282e);color:#adcbca}
+.inventory-item-icon svg{width:40px;height:40px}
+.inventory-slot .inventory-item-icon svg{display:none}
+.inventory-slot[data-category=pistols] .slot-pistol,.inventory-slot[data-category=smgs] .slot-long,.inventory-slot[data-empty=true] .slot-empty{display:block}
+.inventory-slot[data-empty=true] .inventory-item-icon{color:#61757b;border-style:dashed}
+.inventory-slot-info{display:grid;gap:3px;min-width:0}
+.inventory-slot-info strong{font-size:13px;overflow-wrap:anywhere}
+.inventory-slot-info small{font-size:10px}
+.inventory-slot-info meter{width:100%;height:8px;accent-color:#81c9b3}
+.inventory-slot button{align-self:end;min-height:32px;font-size:11px;padding:5px}
+.inventory-active{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px;border:1px solid #405b61;border-radius:5px;margin-bottom:12px}
+.inventory-active>div:first-child{display:grid;gap:3px;min-width:0}
+.inventory-active strong{font-size:13px}
+.inventory-active small{font-size:10px}
+.inventory-ammo{display:flex;gap:8px;flex-wrap:wrap;font-size:11px;color:#b0c5c7}
+.inventory-ammo b{color:#e2eded}
+.inventory-action{display:grid;gap:4px;justify-items:end;text-align:right}
+.inventory-consumable{display:grid;grid-template-columns:46px minmax(0,1fr) auto;gap:9px;align-items:center;margin:8px 0}
+.inventory-consumable .inventory-item-icon{color:#9edab5}
+.inventory-count{color:#9edab5}
+.inventory-consumable button,.inventory-action button{min-height:32px;font-size:11px;padding:5px 8px}
+@media(max-width:380px){.inventory-slot{padding:6px}.dossier-slots{gap:5px}.inventory-slot-head{flex-wrap:wrap}.inventory-active{flex-wrap:wrap}.inventory-action{justify-items:start;text-align:left}}
+@media(pointer:coarse){.inventory-slot button,.inventory-consumable button,.inventory-action button{min-height:44px}}

@@ -252,8 +252,8 @@ try{
  // Phaser detects touch support at boot, so enable emulation BEFORE reload.
  await page.reload({waitUntil:'domcontentloaded'});
  await page.waitForFunction(()=>document.querySelector('#game')?.dataset.spriteState==='fallback',{}, {timeout:15000});
+ await assertNoTacticalView();await chooseMode('realtime');
  for(const i of [0,1]){assert.equal(await page.locator('#portrait-'+i).isHidden(),true);assert.equal(await page.locator('#initial-'+i).isVisible(),true);}
- await chooseMode('realtime');
  await page.locator('#pause').click();
  await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('EN CURSO'));
  await page.screenshot({path:'artifacts/fallback-mobile.png',fullPage:true});
@@ -329,15 +329,15 @@ try{
  assert.equal(new URL(page.url()).searchParams.has('sec'),false);
  assert.equal(await page.locator('#game').getAttribute('data-exit'),oldExit);
  assert.equal(new URL(page.url()).searchParams.has('ex'),false);
- assert.equal(await page.locator('#mission-secondary').isVisible(),false);
+ assert.equal(await page.locator('#mission-secondary').evaluate(e=>e.hidden),true);
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'code form fits mobile');
  // Actual scenario selection rebuilds the scene instead of retaining the old baked map.
- await page.locator('#select-warehouse').click();
+ await assertNoTacticalView();await page.locator('#select-warehouse').click();
  await page.waitForURL(u=>u.searchParams.get('scenario')==='warehouse-v1');
  await page.waitForFunction(()=>document.querySelector('#game')?.dataset.scenario==='warehouse-v1'&&document.querySelector('#game').dataset.fittedFurniture==='13');
  assert.equal(await page.locator('#scenario-name').textContent(),'ALMACÉN INDUSTRIAL');
  assert.equal(await page.locator('#game').getAttribute('data-interior-props'),'13');
- assert.equal(await page.locator('#game').getAttribute('data-thin-walls'),'0');
+ assert.equal(await page.locator('#game').getAttribute('data-thin-walls'),'0');await assertNoTacticalView();
  await deploy();await page.locator('#restart').click();
  assert.equal(await page.locator('#game').getAttribute('data-scenario'),'warehouse-v1');
  await chooseMode('realtime');assert.equal(await page.locator('#game').getAttribute('data-scenario'),'warehouse-v1');

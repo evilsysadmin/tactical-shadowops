@@ -56,6 +56,19 @@ export function makeGeometry(width,height,obstacles,doors=new Map()){
   }
   return true;
  }
+ // How sound travels from a to b: 'clear', past low 'furniture' only, or through a
+ // 'wall' (walls, partitions and closed doors). Furniture muffles less than walls.
+ function soundPath(a,b){
+  if(!inside(a)||!inside(b))return 'wall';
+  let path='clear';
+  for(const o of candidates(a,b,0,'vision')){
+   const hit=segmentInterval(a,b,o);
+   if(!(hit&&hit[1]>0&&hit[0]<1))continue;
+   if(o.kind!=='furniture')return 'wall';
+   path='furniture';
+  }
+  return path;
+ }
  function clearTravel(a,b,radius=.28){
   if(!Number.isFinite(radius)||radius<0||!inside(a,radius)||!inside(b,radius))return false;
   return !candidates(a,b,radius,'shortcut').some(o=>segmentInterval(a,b,o,radius)!==null);
@@ -73,7 +86,7 @@ export function makeGeometry(width,height,obstacles,doors=new Map()){
   }
   return Math.max(0,hit);
  }
- return {obstacles:Object.freeze(shapes),blocked,sight,clearTravel,rayDistance};
+ return {obstacles:Object.freeze(shapes),blocked,sight,soundPath,clearTravel,rayDistance};
 }
 // Transitional compiler: preserves every existing wall/furniture footprint.
 export function geometryFromMap(map,doors,{thinWalls=[],furniture=[]}={}){

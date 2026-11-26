@@ -18,3 +18,7 @@ export const shotNoise=shot=>shot.hostile?NOISE.hostile:shot.weaponCategory==='s
 export const NOISE_MUFFLE_FURNITURE=1-(1-NOISE_MUFFLE)/2;
 // path: 'clear' | 'furniture' | 'wall' (booleans: true = clear, false = wall).
 export const heardAt=(radius,distance,path)=>distance<=radius*(path===true||path==='clear'?1:path==='furniture'?NOISE_MUFFLE_FURNITURE:NOISE_MUFFLE);
+// Radio check: guards report in every few rounds (turn mode) or seconds
+// (realtime); a downed guard nobody has found yet is missed, and the nearest free
+// colleague is sent to where they went down.
+export const RADIO=Object.freeze({rounds:4,seconds:30});

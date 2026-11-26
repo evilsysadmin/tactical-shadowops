@@ -1,16 +1,24 @@
 // Game-only loadout state. Each operative owns independent ammunition.
 // Recognizable model names; ALL numerical values and capabilities below are
 // fictional game balancing, not real-world specifications.
-const pistol=(id,name,capacity,initialReserve,damage,range,modes=['single'])=>Object.freeze({id,name,category:'pistols',capacity,initialReserve,damage,range,modes:Object.freeze(modes)});
+const profile=(category,id,name,capacity,initialReserve,damage,range,modes)=>Object.freeze({id,name,category,capacity,initialReserve,damage,range,modes:Object.freeze(modes)});
+const pistol=(id,name,capacity,initialReserve,damage,range,modes=['single'])=>profile('pistols',id,name,capacity,initialReserve,damage,range,modes);
+const smg=(id,name,capacity,initialReserve,damage,range,modes=['single','burst','auto'])=>profile('smgs',id,name,capacity,initialReserve,damage,range,modes);
+export const WEAPON_CATEGORIES=Object.freeze([{id:'pistols',label:'Pistolas'},{id:'smgs',label:'Subfusiles'}].map(Object.freeze));
+export function fitsWeaponSlot(weapon,key){return !!weapon&&(['primary','secondary'].includes(key))&&(key==='primary'||weapon.category==='pistols');}
 export const STANDARD_WEAPON=pistol('service','Glock 18',12,36,50,5,['single','burst','auto']);
 export const SECONDARY_WEAPON=pistol('sidearm','Beretta 92',8,16,30,3.5);
 export const ARMORY=Object.freeze([STANDARD_WEAPON,SECONDARY_WEAPON,
  pistol('glock17','Glock 17',10,30,42,4.5),
  pistol('p226','SIG Sauer P226',8,24,48,4.5),
- pistol('usp','HK USP',7,21,55,4)]);
+ pistol('usp','HK USP',7,21,55,4),
+ smg('mp5','HK MP5',18,36,45,6),
+ smg('uzi','Uzi',20,40,39,4.5),
+ smg('p90','FN P90',24,48,35,5.5),
+ smg('mp7','HK MP7',16,32,43,5)]);
 const definitions=Object.freeze(Object.fromEntries(ARMORY.map(w=>[w.id,w])));
 export function configureWeapon(loadout,key,id){
- const weapon=weaponDefinition(id);if(!['primary','secondary'].includes(key)||!weapon||loadout.slots[key].weapon===id)return false;
+ const weapon=weaponDefinition(id);if(!fitsWeaponSlot(weapon,key)||loadout.slots[key].weapon===id)return false;
  loadout.slots[key]=slot(weapon);return true;
 }
 const slot=weapon=>({weapon:weapon.id,magazine:weapon.capacity,reserve:weapon.initialReserve});

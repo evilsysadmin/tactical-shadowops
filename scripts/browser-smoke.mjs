@@ -330,7 +330,7 @@ try{
  assert.equal(await page.locator('#game').getAttribute('data-exit'),oldExit);
  assert.equal(new URL(page.url()).searchParams.has('ex'),false);
  assert.equal(await page.locator('#mission-secondary').evaluate(e=>e.hidden),true);
- assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'code form fits mobile');
+ {const layout=await page.evaluate(()=>({width:innerWidth,scroll:document.documentElement.scrollWidth,overflow:[...document.querySelectorAll('#predeployment-screen *')].filter(e=>{const r=e.getBoundingClientRect();return r.width>0&&r.right>innerWidth+1}).slice(0,12).map(e=>({id:e.id,tag:e.tagName,right:Math.round(e.getBoundingClientRect().right)}))}));assert.ok(layout.scroll<=layout.width,'code form fits mobile '+JSON.stringify(layout));}
  // Actual scenario selection rebuilds the scene instead of retaining the old baked map.
  await assertNoTacticalView();await page.locator('#select-warehouse').click();
  await page.waitForURL(u=>u.searchParams.get('scenario')==='warehouse-v1');

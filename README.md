@@ -139,3 +139,16 @@ Los perks se derivan del rango guardado en la carrera, así que no hay que migra
 ## Espaciado de unidades
 
 Dos unidades nunca terminan un movimiento en el mismo punto (separación mínima 0,6 u). Un destino está ocupado si hay un operativo (de pie, caído o que ya se dirige allí) o un vigilante vivo. En turnos la orden se rechaza sin gastar AP y el mapa marca quién ocupa la posición; en tiempo real el operativo se coloca en la casilla libre contigua más cercana.
+
+## Ruido y sigilo
+
+Agachado, el operativo se mueve a 0,95 u/s (36% de correr, 2,65 u/s) y no hace ruido. Cada acción ruidosa emite una **burbuja de ruido** visible en el mapa:
+
+| Fuente | Radio |
+|---|---|
+| Pasos corriendo (cada 0,7 u) | 2,6 u |
+| Abrir una puerta | 2,2 u |
+| Disparo de pistola / vigilante | 9 u |
+| Ráfaga de subfusil | 10 u |
+
+Los muros y puertas cerradas reducen el alcance al 55%. Los vigilantes que patrullan o buscan dentro de la burbuja van a investigar el punto; los que están en combate o ya ven a un operativo no cambian de objetivo. La previsualización de movimiento indica si el desplazamiento es silencioso o audible.

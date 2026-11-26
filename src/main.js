@@ -11,6 +11,7 @@ const cueTracker=makeCueTracker(),fieldAudio=makeFieldAudio();
 import {CLASSIC,makeOperation,parseOperationCode,randomOperationCode} from './operation.js';
 import {AP_COST} from './turns.js';
 import {PERKS} from './perks.js';
+import {NOISE,NOISE_VISIBLE} from './noise.js';
 import {activeWeapon,weaponDefinition,FIRE_MODES} from './loadout.js';
 import {createArmoryView} from './armoryView.js';
 import {createBriefingView} from './briefingView.js';
@@ -111,7 +112,7 @@ function updatePreview(x,y,force=false){
  previewStamp=stamp;movePreview=sim.previewMove(x,y);
  const p=movePreview,node=el('move-preview');destinationCover=p?.ok?sim.previewDestinationProtection(p.destination):null;node.hidden=false;node.dataset.affordable=String(!!p?.ok);
  const acts=(p?.obstacles||[]).map(o=>o.action+(o.ap?' +'+o.ap+' AP':'')).join(' · ');
- node.textContent=p?.reason==='locked'?'Bloqueada por cerradura electrónica · '+acts+' desde la puerta':p?.reason==='occupied'?'Ruta bloqueada · '+acts:p?.route.length?p.ap+' AP · '+p.distance.toFixed(1)+' u'+(acts?' · '+acts:'')+' · '+(p.ok?(p.available-p.ap)+' AP restantes':p.reason==='stationary'?'Sin desplazamiento':'AP insuficientes'):'Ruta no disponible';
+ node.textContent=p?.reason==='locked'?'Bloqueada por cerradura electrónica · '+acts+' desde la puerta':p?.reason==='occupied'?'Ruta bloqueada · '+acts:p?.route.length?p.ap+' AP · '+p.distance.toFixed(1)+' u'+(acts?' · '+acts:'')+' · '+(p.ok?(p.available-p.ap)+' AP restantes':p.reason==='stationary'?'Sin desplazamiento':'AP insuficientes'):'Ruta no disponible';if(p?.ok){const mover=sim.selection()[0];node.textContent+=' · '+(mover.crouch?'Silencioso':'Pasos audibles a '+NOISE.step.toString().replace('.',',')+' u');}
  if(destinationCover){
   const c=destinationCover,parts=[];
   if(c.exposed)parts.push(c.exposed+' sin protección');
@@ -247,6 +248,15 @@ el('scenario-select').onchange=()=>{const select=el('scenario-select'),next=sele
 showOperation();
 function cone(g){if(g.hp===0)return;const a=g.angle,range=4.3;gfx.fillStyle(g.mode==="combat"?0xef5555:g.mode==="suspect"?0xff8b63:g.mode==="investigate"?0xf5cc73:0xeab35f,g.mode==="combat"?.29:g.mode==="suspect"?.27:g.mode==="investigate"?.19:.11);gfx.beginPath();gfx.moveTo(g.x*S,g.y*S);for(let i=0;i<=32;i++){const angle=a-.62+1.24*i/32;const r=sim.geometry.rayDistance(g.x,g.y,angle,range);gfx.lineTo((g.x+Math.cos(angle)*r)*S,(g.y+Math.sin(angle)*r)*S);}gfx.closePath();gfx.fillPath();}
 // Sensors sweep with mission time; disabled sensors and compromised terminals turn grey/green.
+// Noise bubbles grow from their source and fade; guards inside them investigate.
+const NOISE_COLORS={step:0xd9e6ee,door:0xe6c578,shot:0xff9a5c,hostile:0xff6b6b};
+function drawNoise(s){
+ for(const n of s.noises||[]){
+  const age=Math.min(1,Math.max(0,(s.time-n.time)/NOISE_VISIBLE)),grow=Math.min(1,age*1.8),alpha=(1-age)*(n.kind==='step'?.35:.6);
+  gfx.lineStyle(n.kind==='step'?1:2,NOISE_COLORS[n.kind]||0xffffff,alpha);gfx.strokeCircle(n.x*S,n.y*S,n.radius*S*grow);
+  if(n.kind!=='step'){gfx.fillStyle(NOISE_COLORS[n.kind],alpha*.12);gfx.fillCircle(n.x*S,n.y*S,n.radius*S*grow);}
+ }
+}
 function drawSecurity(s){
  for(const sensor of s.security.sensors){
   const x=sensor.x*S,y=sensor.y*S;
@@ -316,6 +326,7 @@ function render(){const s=sim.state;frameShots=combatFx.active(visualTime);gfx.c
  if(s.carrier===null&&!dossierRendered){gfx.fillStyle(0xecc36b);gfx.fillRect(sim.objective.x*S-11,sim.objective.y*S-8,22,16);gfx.lineStyle(1,0x785a26);gfx.lineBetween(sim.objective.x*S-11,sim.objective.y*S-8,sim.objective.x*S,sim.objective.y*S);}
  for(const g of s.guards)cone(g);
  drawSecurity(s);
+ drawNoise(s);
  for(const a of s.agents){gfx.lineStyle(2,sim.selection().includes(a)?0x89e5d6:0x6895a3,.8);let p=a;for(const t of a.route){gfx.lineBetween(p.x*S,p.y*S,t.x*S,t.y*S);p=t;}for(const waypoint of a.waypoints){gfx.strokeCircle(waypoint.x*S,waypoint.y*S,6);}if(a.holdAt){gfx.lineStyle(2,0xf2cb76);gfx.strokeRect(a.holdAt.x*S-9,a.holdAt.y*S-9,18,18);}}
  for(const g of s.guards){actor(g,g.mode==="suspect"||g.mode==="combat"?0xce7659:0x925a50,true);gfx=overlay;if(g.hp>0&&g.tacticalStep){gfx.lineStyle(2,0x9ab9df,.85);gfx.strokeCircle(g.x*S,g.y*S,20);}if(g.hp>0&&g.hp<100){gfx.fillStyle(0x131b20);gfx.fillRect(g.x*S-12,g.y*S+18,24,3);gfx.fillStyle(0xdb8b6b);gfx.fillRect(g.x*S-12,g.y*S+18,24*g.hp/100,3);}gfx=base;}
  s.agents.forEach((a,i)=>{const x=a.x*S,y=a.y*S;actor(a,i===0?0x68c7bb:0x6498c7);gfx=overlay;labels[i]?.setPosition(x,y+23).setText(a.name.toUpperCase()+(a.waiting?" · LISTO":a.holdAt?" · ESPERA":""));if(a.overwatch){gfx.lineStyle(2,0xe6c578,.9);gfx.strokeCircle(x,y,22);gfx.lineBetween(x-5,y-29,x+5,y-29);}if(a.waiting){gfx.lineStyle(2,0xf2cb76);gfx.strokeCircle(x,y,22);gfx.lineBetween(x-4,y-28,x-4,y-21);gfx.lineBetween(x+4,y-28,x+4,y-21);}if(s.selected===-1||i===s.selected){gfx.lineStyle(2,0xe0f8e4);gfx.strokeCircle(x,y,17);}if(s.carrier===i){gfx.fillStyle(0xf2cc70);gfx.fillRect(x+8,y-13,9,8);}if(a.hp<a.maxHp){gfx.fillStyle(0x10191f);gfx.fillRect(x-15,y+17,30,4);gfx.fillStyle(0x6bc6a4);gfx.fillRect(x-15,y+17,30*a.hp/a.maxHp,4);}if(a.exposure>0){gfx.fillStyle(0x171b20);gfx.fillRect(x-17,y-24,34,5);gfx.fillStyle(0xf3ab52);gfx.fillRect(x-17,y-24,34*a.exposure,5);}gfx=base;});

@@ -1,0 +1,9 @@
+// Noise bubbles: every loud action emits a radius from its source. Guards
+// inside it (walls muffle it) leave their patrol to investigate the spot.
+// Crouched movement is silent; running footsteps are a short bubble.
+export const MOVE_SPEED=Object.freeze({run:2.65,sneak:.95});
+export const NOISE=Object.freeze({step:2.6,door:2.2,pistol:9,smg:10,hostile:9});
+export const NOISE_STRIDE=.7,NOISE_MUFFLE=.55,NOISE_SEARCH=3.5,NOISE_VISIBLE=1.1;
+export const shotNoise=shot=>shot.hostile?NOISE.hostile:shot.weaponCategory==='smg'?NOISE.smg:NOISE.pistol;
+// Effective reach toward a listener: walls and closed doors cut it.
+export const heardAt=(radius,distance,clear)=>distance<=radius*(clear?1:NOISE_MUFFLE);

@@ -21,7 +21,7 @@ test('locked clean-room door blocks operative routes and manual opening until ha
  const s=makeLab({mode:'turns'}),a=s.state.agents[0],door=s.doorAt(15,3);
  assert.ok(door.locked);s.state.guards=[];
  at(a,14.5,3.5);a.ap=6;
- const before=s.previewMove(16.5,3.5);assert.equal(before.ok,false);assert.equal(before.reason,'blocked');
+ const before=s.previewMove(16.5,3.5);assert.equal(before.ok,false);assert.equal(before.reason,'locked');assert.equal(before.obstacles[0].kind,'lock');assert.equal(before.obstacles[0].ap,3);assert.deepEqual(before.route.at(-1),{x:15.5,y:3.5});
  assert.equal(s.interactDoor(15,3),false);assert.match(s.state.message,/Cerradura/);
  const plan=s.previewHack(0);assert.ok(plan.ok);assert.equal(plan.kind,'lock');
  assert.ok(s.hack(0));assert.equal(door.locked,false);

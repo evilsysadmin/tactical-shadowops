@@ -253,8 +253,10 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   notify(a.name+': botiquín utilizado (+'+plan.healing+' salud).');return true;
  }
  // Armory is a deployment-time action, not a way to refill magazines mid-mission.
+ let deploymentSealed=false;
+ function sealDeployment(){deploymentSealed=true;}
  function canConfigureArmory(){
-  return ready()&&state.time===0&&state.events.length===0&&state.shotCount===0&&state.carrier===null&&
+  return !deploymentSealed&&ready()&&state.time===0&&state.events.length===0&&state.shotCount===0&&state.carrier===null&&
    (turnMode?state.turn.round===1&&state.agents.every(a=>a.ap===AP_MAX):state.paused)&&
    state.agents.every(a=>a.hp===100&&!a.route.length&&!a.waypoints.length&&a.target===null&&!a.overwatch&&!a.holdAt&&!a.waiting);
  }
@@ -382,5 +384,5 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
    if(state.turn.stage==='enemy'&&state.turn.remaining<=1e-8){state.turn.stage='player';state.turn.round++;for(const g of state.guards){if(g.tacticalStep){g.route=[];g.tacticalStep=null;}}for(const a of state.agents){a.ap=AP_MAX;a.overwatch=false;}notify('Turno '+state.turn.round+': AP restaurados.');}
   }
  }
- return {state,geometry,order,tick,path,sight,sees,objective,exit,cell,w,h,selection,select,toggleCrouch,stop,doorAt,doors,opaque,canReachDoor,interactDoor,doorTime,attack,clearTravel,smoothRoute,hold,release,endTurn,previewMove,reachableSamples,previewAttack,previewDestinationProtection,toggleOverwatch,previewReload,reload,previewEquip,equip,previewMedkit,useMedkit,canConfigureArmory,armoryEquip};
+ return {state,geometry,order,tick,path,sight,sees,objective,exit,cell,w,h,selection,select,toggleCrouch,stop,doorAt,doors,opaque,canReachDoor,interactDoor,doorTime,attack,clearTravel,smoothRoute,hold,release,endTurn,previewMove,reachableSamples,previewAttack,previewDestinationProtection,toggleOverwatch,previewReload,reload,previewEquip,equip,previewMedkit,useMedkit,canConfigureArmory,armoryEquip,sealDeployment};
 }

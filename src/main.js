@@ -217,6 +217,12 @@ function deploySquad(){if(!briefing||selectingMission)return;briefing=false;sim.
 el('deploy-squad').onclick=deploySquad;
 el('open-briefing').onclick=()=>{if(!briefing)return;selectingMission=false;lastStatus='';sync();el('briefing-0').focus();};
 el('briefing-back').onclick=()=>{selectingMission=true;lastStatus='';sync();el('open-briefing').focus();};
+// Map files need no HTML: any registered scenario without a selector button or
+// dropdown option gets one, built from its data.
+for(const s of SCENARIOS){
+ if(!el(s.button)){const b=document.createElement('button');b.type='button';b.id=s.button;b.dataset.scenarioOption=s.id;b.setAttribute('aria-pressed','false');const name=document.createElement('strong'),sub=document.createElement('small');name.textContent=s.name;sub.textContent=s.subtitle;b.append(name,sub);document.querySelector('.mission-options')?.append(b);}
+ const select=el('scenario-select');if(![...select.options].some(o=>o.value===s.id))select.add(new Option(s.name,s.id));
+}
 for(const [id,value] of SCENARIOS.map(s=>[s.button,s.id]))el(id).onclick=()=>{const select=el('scenario-select');if(select.value!==value){select.value=value;select.onchange();}};
 for(const i of [0,1])el('briefing-'+i).onclick=()=>openDossier(i,'armory');
 function sync(){

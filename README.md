@@ -151,7 +151,7 @@ Dos unidades nunca terminan un movimiento en el mismo punto (separación mínima
 
 ## Mapas en ficheros
 
-Los tres escenarios se cargan desde `src/maps/*.json`. Un mapa es un **grid ASCII** dibujado tal cual, más lo que se coloca encima:
+Todos los escenarios se cargan desde `src/maps/*.json`. Un mapa es un **grid ASCII** dibujado tal cual, más lo que se coloca encima:
 
 | Carácter | Significado |
 |---|---|
@@ -162,7 +162,7 @@ Los tres escenarios se cargan desde `src/maps/*.json`. Un mapa es un **grid ASCI
 | `E` | extracción (exactamente una) |
 | `D` | expediente (exactamente uno) |
 
-Además: `thinWalls` (tabiques finos sobre casillas `#`), `builtins` (muebles empotrados en muro), `patrols` (bucles de casillas), `security` (sensores con `facing` en grados, terminales y sus `links`, ordenadores, paneles de alarma, cerraduras), `rooms` (rótulos), `zones` + `floor` (tipo de suelo por rectángulos), `lights` (focos; afectan a la detección) e `interior` (alfombras, marcas, detalles). `src/levels.js` valida el fichero al cargar y falla con un mensaje claro (fila de ancho distinto, `F` sin mueble, patrulla sobre un muro, enlace a un sensor inexistente…). Para añadir un mapa: crea el JSON, impórtalo en `levels.js` y añade su botón de selección en `index.html`. Black Envelope añade un bloque `operations` con los datos de su generador de operaciones: sitios del expediente, extracciones alternativas, puertas que pueden empezar abiertas y bucles de refuerzo. El cargador comprueba que todos caen sobre suelo, de modo que un mueble mal colocado no puede anular variantes en silencio. Ángulos de sensor: `facing` y `phase` en grados; `sweep` y `arc` en radianes.
+Además: `thinWalls` (tabiques finos sobre casillas `#`), `builtins` (muebles empotrados en muro), `patrols` (bucles de casillas), `security` (sensores con `facing` en grados, terminales y sus `links`, ordenadores, paneles de alarma, cerraduras), `rooms` (rótulos), `zones` + `floor` (tipo de suelo por rectángulos), `lights` (focos; afectan a la detección) e `interior` (alfombras, marcas, detalles). `src/levels.js` valida el fichero al cargar y falla con un mensaje claro (fila de ancho distinto, `F` sin mueble, patrulla sobre un muro, enlace a un sensor inexistente…). Para añadir un mapa: crea el JSON e impórtalo en `levels.js`; el botón de selección y la opción del desplegable se generan solos, y un test comprueba que el expediente y la salida son alcanzables y que la escuadra quieta no es detectada al empezar. El **Consulado** (`maps/consulate.json`) se ha creado solo así, sin tocar código: dos rutas al despacho (puerta con cerradura electrónica o puerta vigilada por un sensor), el terminal que apaga los sensores en Comunicaciones y un foco en el pasillo. Black Envelope añade un bloque `operations` con los datos de su generador de operaciones: sitios del expediente, extracciones alternativas, puertas que pueden empezar abiertas y bucles de refuerzo. El cargador comprueba que todos caen sobre suelo, de modo que un mueble mal colocado no puede anular variantes en silencio. Ángulos de sensor: `facing` y `phase` en grados; `sweep` y `arc` en radianes.
 
 ## Ruido y sigilo
 

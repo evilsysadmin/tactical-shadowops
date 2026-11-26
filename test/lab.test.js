@@ -28,7 +28,7 @@ test('server racks give partial cover across the hall in turn mode',()=>{
 });
 test('registry, briefing and art recognise the lab without touching Black Envelope',()=>{
  assert.equal(scenarioById(LAB_ID).name,'Laboratorio Helix');assert.equal(scenarioById('nope').id,'black-envelope');
- assert.equal(new Set(SCENARIOS.map(s=>s.id)).size,3);assert.equal(new Set(SCENARIOS.map(s=>s.classicBestKey)).size,3);
+ assert.equal(new Set(SCENARIOS.map(s=>s.id)).size,SCENARIOS.length);assert.equal(new Set(SCENARIOS.map(s=>s.classicBestKey)).size,SCENARIOS.length);assert.ok(SCENARIOS.length>=4);
  const s=makeLab();assert.equal(briefingSummary(s).scenario,LAB_ID);
  const plan=interiorPlan(s.cell,LAB_ID);assert.equal(plan.props.length,LAB_FURNITURE.length);
  for(const d of plan.details)assert.equal(s.cell(d.x,d.y),'.');

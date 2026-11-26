@@ -1,0 +1,97 @@
+{
+ "id":"consulate-v1",
+ "name":"Consulado",
+ "title":"CONSULADO",
+ "subtitle":"Oficinas diplomáticas · Despacho cerrado",
+ "button":"select-consulate",
+ "bestKey":"tactical-shadowops.consulate.best.v1",
+ "objectiveRoom":"Despacho",
+ "exitRoom":"Acceso",
+ "grid":[
+  "####################",
+  "#E...#......#......#",
+  "#....+......#...D..#",
+  "#....#......+......#",
+  "##+###.F..F.#.F....#",
+  "#....#......###+####",
+  "#....+.............#",
+  "#F...#.............#",
+  "###+####+####+######",
+  "#......#.FF.#......#",
+  "#..FF..+....#..F...#",
+  "#F....F#....+.....F#",
+  "####################"
+ ],
+ "furniture":[
+  {"x":7,"y":4,"frame":"desk","w":0.82,"h":0.7},
+  {"x":10,"y":4,"frame":"desk","w":0.82,"h":0.7},
+  {"x":14,"y":4,"frame":"desk","w":0.86,"h":0.7},
+  {"x":1,"y":7,"frame":"cabinet","w":0.48,"h":0.82},
+  {"x":9,"y":9,"frame":"server","w":0.62,"h":0.82},
+  {"x":10,"y":9,"frame":"server","w":0.62,"h":0.82},
+  {"x":3,"y":10,"frame":"crate","w":0.8,"h":0.75},
+  {"x":4,"y":10,"frame":"crate","w":0.8,"h":0.75},
+  {"x":15,"y":10,"frame":"cabinet","w":0.48,"h":0.82},
+  {"x":1,"y":11,"frame":"cabinet","w":0.48,"h":0.82},
+  {"x":6,"y":11,"frame":"cabinet","w":0.48,"h":0.82},
+  {"x":18,"y":11,"frame":"cabinet","w":0.48,"h":0.82}
+ ],
+ "patrols":[
+  [[7,2],[10,2],[10,5],[7,5]],
+  [[13,1],[18,1],[18,3],[13,3]],
+  [[6,7],[18,7]],
+  [[13,9],[17,9],[17,11],[13,11]]
+ ],
+ "security":{
+  "sensors":[
+   {"id":"sensor-hall","x":18.7,"y":6.5,"facing":180,"sweep":0.4,"period":6.5,"range":4.6,"arc":0.34},
+   {"id":"sensor-office","x":15.5,"y":4.6,"facing":270,"sweep":0.7,"period":5.5,"range":3.2,"arc":0.42}
+  ],
+  "terminals":[{"id":"terminal-comms","x":11.4,"y":10.5,"room":"Comunicaciones","links":["sensor-hall","sensor-office"]}],
+  "computers":[{"id":"computer-archive","x":17.5,"y":9.4,"room":"Archivo"}],
+  "alarms":[{"id":"alarm-reception","x":11.6,"y":1.5,"room":"Recepción"}],
+  "locks":[[12,3]]
+ },
+ "rooms":[
+  {"x":2.9,"y":3.45,"text":"01 / ACCESO"},
+  {"x":9,"y":1.2,"text":"02 / RECEPCIÓN"},
+  {"x":16,"y":1.2,"text":"03 / DESPACHO"},
+  {"x":2.9,"y":5.4,"text":"04 / VESTUARIO"},
+  {"x":3.5,"y":11.5,"text":"05 / ALMACÉN"},
+  {"x":10,"y":11.5,"text":"06 / COMUNICACIONES"},
+  {"x":15.5,"y":11.5,"text":"07 / ARCHIVO"}
+ ],
+ "zones":[
+  {"kind":"concrete","x":0,"y":0,"w":5,"h":8},
+  {"kind":"office","x":5,"y":0,"w":15,"h":5},
+  {"kind":"datacenter","x":8,"y":8,"w":4,"h":5},
+  {"kind":"archive","x":12,"y":8,"w":8,"h":5}
+ ],
+ "floor":"service",
+ "lights":[
+  {"x":2.5,"y":2,"color":"#d9c3a1","radius":3,"strength":0.26,"zone":"concrete"},
+  {"x":8.5,"y":2.5,"color":"#ffdb9e","radius":3.4,"strength":0.32,"zone":"office"},
+  {"x":16,"y":2.5,"color":"#ffd49a","radius":3,"strength":0.34,"zone":"office"},
+  {"x":12.5,"y":6.5,"color":"#b7c9d4","radius":3,"strength":0.3,"zone":"service"},
+  {"x":10,"y":10,"color":"#7fb6e8","radius":2.6,"strength":0.28,"zone":"datacenter"},
+  {"x":16,"y":10,"color":"#a8bcd9","radius":3,"strength":0.28,"zone":"archive"}
+ ],
+ "interior":{
+  "rugs":[
+   {"x":14,"y":1,"w":4,"h":2,"color":"#77634c"},
+   {"x":7,"y":1,"w":4,"h":2,"color":"#5b5446"}
+  ],
+  "markings":[
+   {"x":7,"y":6,"w":11,"h":1}
+  ],
+  "details":[
+   {"x":1,"y":2,"kind":"accessStripe"},{"x":2,"y":2,"kind":"accessStripe"},
+   {"x":13,"y":3,"kind":"officeThreshold"},{"x":15,"y":4,"kind":"officeThreshold"},
+   {"x":6,"y":6,"kind":"grille"},{"x":17,"y":7,"kind":"grille"},
+   {"x":8,"y":10,"kind":"cable"},{"x":8,"y":11,"kind":"cable"},{"x":11,"y":9,"kind":"cable"},
+   {"x":2,"y":9,"kind":"hazard"},{"x":5,"y":9,"kind":"hazard"},
+   {"x":2,"y":11,"kind":"loadingBay"},{"x":5,"y":11,"kind":"loadingBay"},
+   {"x":14,"y":9,"kind":"grille"}
+  ]
+ }
+}

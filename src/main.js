@@ -4,6 +4,7 @@ import {makeHoverQueue} from './hoverPreview.js';
 import {makeCombatFx,drawCombatFx,actorCombatFrame} from './combatFx.js';
 import {makeShotAudio} from './combatAudio.js';
 import {makeActorMotion} from './actorMotion.js';
+import {makeActionFeedback,drawActionFeedback} from './actionFeedback.js';
 const shotAudio=makeShotAudio();
 import {CLASSIC,makeOperation,parseOperationCode,randomOperationCode} from './operation.js';
 import {AP_MAX,AP_COST} from './turns.js';
@@ -22,7 +23,7 @@ const reducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
 const frameClock=makeFrameClock(),combatFx=makeCombatFx();
 document.addEventListener('visibilitychange',()=>frameClock.reset(performance.now()));
 const spriteBase=import.meta.env.VITE_SPRITE_BASE||DEFAULT_SPRITE_BASE;
-let premiumScene,loadedSheets=new Set(),actorSprites=new Map(),propSprites=new Map(),actorMotion=makeActorMotion();
+let premiumScene,loadedSheets=new Set(),actorSprites=new Map(),propSprites=new Map(),actorMotion=makeActorMotion(),actionFeedback=makeActionFeedback();
 const cameraModel=makeCamera(W,H);let view=cameraModel.fit(),camera,drag=null,panMode=false;
 const warehouse=new URLSearchParams(location.search).get('scenario')===WAREHOUSE_ID;
 let opCode=warehouse?CLASSIC:parseOperationCode(new URLSearchParams(location.search).get('op'))??CLASSIC;
@@ -154,9 +155,10 @@ function setDossierPanel(panel){const dialog=el('operative-dossier');dialog.data
 function openDossier(index,panel){dossierIndex=index;clearPreview();setDossierPanel(panel);el('operative-dossier').showModal();updateDossier();}
 for(const i of [0,1]){el('dossier-'+i).onclick=()=>openDossier(i,'inventory');el('stats-'+i).onclick=()=>openDossier(i,'stats');}
 for(const panel of ['stats','inventory','armory'])el('dossier-tab-'+panel).onclick=()=>setDossierPanel(panel);
-for(const key of ['primary','secondary'])el('equip-'+key).onclick=()=>{clearPreview();tone(sim.equip(key,dossierIndex)?330:125);sync();};
-el('dossier-medkit').onclick=()=>{clearPreview();tone(sim.useMedkit(dossierIndex)?440:125);sync();};
-el('dossier-reload').onclick=()=>{clearPreview();tone(sim.reload(dossierIndex)?330:125);sync();};
+function inventoryAction(kind,index,commit){clearPreview();const ok=commit();if(ok)actionFeedback.start(sim.state.agents[index],kind,visualTime);tone(ok?(kind==='heal'?440:330):125);sync();return ok;}
+for(const key of ['primary','secondary'])el('equip-'+key).onclick=()=>inventoryAction('equip',dossierIndex,()=>sim.equip(key,dossierIndex));
+el('dossier-medkit').onclick=()=>inventoryAction('heal',dossierIndex,()=>sim.useMedkit(dossierIndex));
+el('dossier-reload').onclick=()=>inventoryAction('reload',dossierIndex,()=>sim.reload(dossierIndex));
 function sync(){
  updateDossier();
  const s=sim.state,agents=sim.selection(),quiet=agents.every(a=>a.crouch),mixed=agents.some(a=>a.crouch)&&!quiet,active=s.phase==='active';
@@ -186,7 +188,7 @@ function sync(){
 function select(i){clearPreview();sim.select(i);tone(550);sync();}
 function toggle(){clearPreview();initialStandby=false;if(sim.state.phase==='active'){if(sim.state.mode==='turns'){if(sim.endTurn())tone(300);}else{sim.state.paused=!sim.state.paused;tone(300);}sync();}}
 el('end-turn-top').onclick=()=>{toggle();focusGame();};
-function reloadWeapon(){clearPreview();tone(sim.reload()?330:125);sync();}
+function reloadWeapon(){const index=sim.state.selected;inventoryAction('reload',index,()=>sim.reload(index));}
 function overwatch(){clearPreview();tone(sim.toggleOverwatch()?440:125);sync();}
 function quiet(){clearPreview();sim.toggleCrouch();tone(240);sync();}
 function append(){if(sim.state.mode==='turns')return;appendMode=!appendMode;sync();}
@@ -197,7 +199,7 @@ function door(){clearPreview();const agents=sim.selection();const near=[...sim.d
 function showOperation(){const o=sim.operation;el('game').dataset.scenario=warehouse?WAREHOUSE_ID:'black-envelope';el('scenario-select').value=warehouse?WAREHOUSE_ID:'black-envelope';el('scenario-name').textContent=warehouse?'ALMACÉN INDUSTRIAL':'BLACK ENVELOPE';el('new-op').disabled=warehouse;el('retry-new').hidden=warehouse;el('op-form').hidden=warehouse;extraction=o.extraction;security=o.security;el('security-select').disabled=o.code===CLASSIC;el('security-select').value=security;el('game').dataset.security=security;el('game').dataset.guardCount=String(o.guardCount);el('op-security').textContent='Vigilancia: '+o.guardCount+' guardias'+(security==='reinforced'?' · Reforzada':'');el('op-label').textContent='Operación '+o.label;el('game').dataset.operation=String(o.code);el('game').dataset.extraction=o.extraction;el('game').dataset.exit=sim.exit.x+','+sim.exit.y;el('classic-op').disabled=o.code===CLASSIC;el('extraction-select').disabled=o.code===CLASSIC;el('extraction-select').value=extraction;el('mission-exit').textContent='EXTRACCIÓN · '+o.exitRoom.toUpperCase();if(beacon){beacon.clear();drawBeacon(beacon,sim,S,0,true);}try{const url=new URL(location.href);if(o.code===CLASSIC)url.searchParams.delete('op');else url.searchParams.set('op',String(o.code));if(extraction==='alternate')url.searchParams.set('ex','alt');else url.searchParams.delete('ex');if(security==='reinforced')url.searchParams.set('sec','high');else url.searchParams.delete('sec');history.replaceState(history.state,'',url);}catch{}}
 function changeOperation(code,nextExtraction=code===CLASSIC?'standard':extraction,nextSecurity=code===CLASSIC?'standard':security){if(warehouse)return false;if(code===opCode&&nextExtraction===extraction&&nextSecurity===security)return true;if(sim.state.phase==='active'&&(sim.state.time>0||sim.state.events.length||sim.state.agents.some(a=>a.route.length||a.target!==null))&&!window.confirm('Cambiar operación abandona la misión actual. ¿Continuar?'))return false;opCode=code;extraction=nextExtraction;security=nextSecurity;reset();return true;}
 function newOperation(){if(warehouse)return;const next=randomOperationCode();changeOperation(next===opCode?1000+(next-1000+1)%9000:next);}
-function reset(mode=sim.state.mode){clearPreview();if(typeof mode!=='string')mode=sim.state.mode;for(const sprite of actorSprites.values())sprite.destroy();actorSprites.clear();actorMotion=makeActorMotion();sim=createMission(mode);frameClock.reset(performance.now());initialStandby=sim.state.mode==='realtime';showOperation();setPan(false);applyView(cameraModel.fit());reported=false;angles=new WeakMap();el("report").hidden=true;lastEvent=0;lastDoorEvent=0;lastWarningEvent=0;lastShot=0;shotAudio.reset();combatFx.reset();frameShots=[];lastStatus="";appendMode=false;pulses=[];sync();}
+function reset(mode=sim.state.mode){clearPreview();if(typeof mode!=='string')mode=sim.state.mode;for(const sprite of actorSprites.values())sprite.destroy();actorSprites.clear();actorMotion=makeActorMotion();actionFeedback=makeActionFeedback();sim=createMission(mode);frameClock.reset(performance.now());initialStandby=sim.state.mode==='realtime';showOperation();setPan(false);applyView(cameraModel.fit());reported=false;angles=new WeakMap();el("report").hidden=true;lastEvent=0;lastDoorEvent=0;lastWarningEvent=0;lastShot=0;shotAudio.reset();combatFx.reset();frameShots=[];lastStatus="";appendMode=false;pulses=[];sync();}
 function chooseMode(mode){if(mode===sim.state.mode){focusGame();return;}if(sim.state.phase==='active'&&(sim.state.time>0||sim.state.events.length||sim.state.agents.some(a=>a.route.length||a.target!==null))&&!window.confirm('Cambiar modalidad reinicia la operación. ¿Continuar?')){focusGame();return;}reset(mode);focusGame();}
 for(const mode of ['turns','realtime'])el('mode-'+mode).onclick=()=>chooseMode(mode);
 // Mouse-operated commands return keyboard ownership to the tactical field. Keyboard users retain native button focus.
@@ -235,6 +237,7 @@ function refreshInterior(){interior.clear();const count=drawInterior(interior,si
 function actor(p,color,hostile=false){
  const fx=actorCombatFrame(frameShots,(hostile?sim.state.guards:sim.state.agents).indexOf(p),hostile,visualTime,reducedMotion.matches);
  const x=p.x*S+fx.dx,y=p.y*S+fx.dy,angle=angles.get(p)??p.angle??0,cs=Math.cos(angle),sn=Math.sin(angle);
+ if(!hostile)drawActionFeedback(overlay,x,y,actionFeedback.sample(p,visualTime,reducedMotion.matches));
  if(premiumActor(p,hostile,fx)){gfx.fillStyle(0x080e13,.45);gfx.fillEllipse(x+2,y+4,30,22);const layer=gfx;gfx=overlay;if(hostile&&p.hp>0){if(p.mode==='suspect'||p.mode==='combat'){gfx.lineStyle(2,0xff9475);gfx.strokeCircle(x,y,20);gfx.fillStyle(0xff9475);gfx.fillRect(x-2,y-32,4,9);gfx.fillCircle(x,y-20,2);}else if(p.mode==='investigate'){gfx.lineStyle(1,0xe7c06a,.8);gfx.strokeCircle(x,y,19);}}gfx=layer;return;}
  if(p.hp===0&&(fx.fall===null||fx.fall>=.55)){gfx.fillStyle(0x111b21,.75);gfx.fillEllipse(x,y,29,15);gfx.lineStyle(2,0x74838b,.7);gfx.lineBetween(x-8,y-5,x+8,y+5);gfx.lineBetween(x-8,y+5,x+8,y-5);return;}
  const at=(f,l)=>({x:x+f*cs-l*sn,y:y+f*sn+l*cs});

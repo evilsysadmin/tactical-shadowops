@@ -150,3 +150,4 @@ body:not([data-deployment=deployed]) .ops-shell,body:not([data-deployment=deploy
 
 /* The setup form lives in a narrower container than the combat footer. */
 #predeployment-screen,#mission-selection,#setup-settings,#setup-mode{min-width:0}#setup-settings .operation-settings,#setup-settings .utility,#setup-settings .op-form{max-width:100%;min-width:0}#setup-settings .utility>*{max-width:100%;min-width:0}#setup-settings .mode-control{flex-wrap:wrap}#setup-settings #op-code-status{overflow-wrap:anywhere}#setup-settings .op-form input{flex-shrink:1}
+#report-career{list-style:none;margin:8px 0;padding:0;display:grid;gap:4px;text-align:left}#report-career li{display:flex;flex-wrap:wrap;gap:2px 8px;padding:5px 8px;border:1px solid #405b61;border-radius:4px;background:#14232a}#report-career li span{color:#a9c4c4;font-size:12px}#report-career li[data-promoted=true]{border-color:#e6c578}#report-career li[data-promoted=true] strong{color:#e6c578}

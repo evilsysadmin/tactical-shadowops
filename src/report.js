@@ -2,7 +2,8 @@
 export function missionReport(state){
  if(state.phase==="active")return null;
  const success=state.phase==="won";
- const health=state.agents.reduce((sum,a)=>sum+a.hp,0);
+ // Normalized to 100 per operative so higher Resistencia never inflates score.
+ const health=state.agents.reduce((sum,a)=>sum+Math.round(100*Math.min(a.hp,a.maxHp??100)/(a.maxHp??100)),0);
  const seconds=Math.floor(state.time);
  const clean=success&&!state.compromised&&state.playerShots===0;
  // Stealth and team survival outweigh speed. Failed operations never rank.

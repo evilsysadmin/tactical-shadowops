@@ -25,7 +25,7 @@ H marca un punto de espera al final de la ruta actual o en la posición presente
 
 ## Alcance
 
-Phaser + Vite, JavaScript ESM (migración a TypeScript pendiente). Simulación separada del render, sin backend ni autenticación; CI de tests y build. Sprites premium WebP alojados en R2 (cuatro sheets, recortes manuales, animación según distancia recorrida, orientación y estado), con fallback vectorial por sheet si falla el CDN. Las puertas conservan la representación cenital geométrica hasta tener arte con perspectiva adecuada. El mobiliario y expediente usan texturas de R2. Los guardias se detienen al sospechar, investigan durante un tiempo limitado la última posición vista y vuelven a patrullar. Tonos sintetizados. Combate arcade inicial con salud, cadencia abstracta, trazos e impactos. Rutas de agentes suavizadas con margen de colisión, pasos explícitos en puertas y rotación visual interpolada. Debriefing con rango, puntuación y récord local (prioriza sigilo y salud por encima de tiempo). No hay progresión RPG todavía. El smoke de navegador verifica el arranque, los controles y la vista móvil; la valoración humana de jugabilidad sigue pendiente.
+Phaser + Vite, JavaScript ESM (migración a TypeScript pendiente). Simulación separada del render, sin backend ni autenticación; CI de tests y build. Sprites premium WebP alojados en R2 (cuatro sheets, recortes manuales, animación según distancia recorrida, orientación y estado), con fallback vectorial por sheet si falla el CDN. Las puertas conservan la representación cenital geométrica hasta tener arte con perspectiva adecuada. El mobiliario y expediente usan texturas de R2. Los guardias se detienen al sospechar, investigan durante un tiempo limitado la última posición vista y vuelven a patrullar. Tonos sintetizados. Combate arcade inicial con salud, cadencia abstracta, trazos e impactos. Rutas de agentes suavizadas con margen de colisión, pasos explícitos en puertas y rotación visual interpolada. Debriefing con rango, puntuación y récord local (prioriza sigilo y salud por encima de tiempo). Progresión RPG inicial: ver «Carrera de los operativos». El smoke de navegador verifica el arranque, los controles y la vista móvil; la valoración humana de jugabilidad sigue pendiente.
 
 ## Arte / R2
 
@@ -70,3 +70,17 @@ La previsualización de movimiento muestra protección frente a los vigilantes v
 Overwatch (O), exclusivo de turnos, reserva 2 AP individuales para un único disparo automático contra el vigilante vivo más cercano con alcance y visión durante la fase enemiga. Comprueba al inicio y después de los movimientos de los vigilantes, aplica las mismas coberturas y activa alarma. Puede cancelar y recuperar AP durante la fase propia; los AP restantes son utilizables. La reserva caduca al inicio de la siguiente ronda. No hay arco de puntería ni reacción enemiga equivalente todavía. Se marca en tarjeta y escenario; tiempo real no cambia.
 
 En turnos, vigilantes vivos con 50 HP o menos y contacto visible pueden elegir una posición cercana que mejore el intercambio de cobertura sin empeorar su protección ni su capacidad de ataque. Evalúan una vez por ronda, usan desplazamiento real y solo disparan al detenerse. No atraviesan obstáculos ni eligen destinos ocupados; si no hay mejora permanecen con su lógica habitual. El anillo azul indica reposicionamiento. No hay persecución omnisciente, planificación de escuadrón ni cambios en tiempo real. Umbral y puntuación son parámetros experimentales de balance.
+
+## Carrera de los operativos
+
+Cada operativo acumula un historial de servicio persistente (local, clave versionada `tactical-shadowops:career:v1`; `career.js` aísla lectura/escritura para sustituirla después por un backend remoto). Al terminar una operación, el informe muestra la XP obtenida, ascensos y habilidades mejoradas.
+
+- **XP** solo por resultados reales: despliegue 10, éxito 30, extracción limpia 25, cada neutralización 15, portador del expediente 10, intel secundaria 15. Una misión fallida sigue sumando despliegue y neutralizaciones reales.
+- **Rangos**: Recluta (0), Agente (100), Especialista (250), Veterano (500), Élite (900). De momento son solo distintivos.
+- **Habilidades** (base 50, máximo 85) que se aprenden con el uso, derivadas de los totales de servicio:
+  - Resistencia: daño recibido y misiones completadas → +1 HP máximo por punto sobre 50.
+  - Puntería: disparos y neutralizaciones → +12% de daño a 80 (previsualización y disparo idénticos).
+  - Sigilo: extracciones limpias y éxitos → la detección crece un 12% más despacio a 80.
+  - Medicina: salud recuperada → +1 de curación por botiquín cada 5 puntos.
+  - Inteligencia: puertas manejadas → sistemas técnicos un 30% más rápidos a 80 (de momento, apertura de puertas; ordenadores, alarmas y sensores pendientes).
+- Un recluta (todo a 50) juega exactamente igual que antes. La puntuación de salud del informe se normaliza a 100 por operativo.

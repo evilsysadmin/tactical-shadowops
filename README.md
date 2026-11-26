@@ -112,3 +112,10 @@ Registro único en `scenarios.js` (identidad, nombre, fábrica, salas y clave de
 - **Black Envelope** (`black-envelope`): oficinas, operaciones con semilla.
 - **Almacén industrial** (`warehouse-v1`).
 - **Laboratorio Helix** (`lab-v1`, `?scenario=lab-v1`): siete salas. Sala de servidores con dos filas de racks que dan cobertura parcial, sala limpia con el expediente y una única puerta vigilada por sensor, pasillo con bancadas y un sensor de largo alcance, vestuario como ruta alternativa, y almacén, biolab y oficina de seguridad con el terminal que desactiva ambos sensores. Suelo técnico perforado, iluminación por sala y cuatro patrullas.
+
+## Obstáculos en la ruta (turnos)
+
+La previsualización de movimiento nunca atraviesa muros, tabiques ni muebles (cubierto por test en los tres escenarios). Cada punto de la ruta que exige una acción se marca en el mapa con su coste:
+- Puerta cerrada: rombo ámbar «Puerta +1 AP» (se abre al llegar; incluido en el total).
+- Cerradura electrónica: la ruta se detiene en la puerta con «Hackear · N AP»; no se puede mover hasta hackearla con Terminal (F) desde una casilla adyacente.
+- Vigilante parado en la ruta: cruz roja; la orden se rechaza.

@@ -155,10 +155,10 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   if(clearTravel(p,p))return p;
   return pass(t.x,t.y)?center(t.x,t.y):null;
  }
- function planMove(start,destination){
+ function planMove(start,destination,{ignoreLocks=false}={}){
   // A direct segment may not cross a door, even if it is currently open.
   if(clearTravel(start,destination))return [{x:start.x,y:start.y},{...destination}];
-  const raw=path(start,destination,lockedDoor);
+  const raw=path(start,destination,ignoreLocks?null:lockedDoor);
   // Keep the proven door timing contract; use the finer graph for local detours.
   if(!raw?.some(p=>doorAt(Math.floor(p.x),Math.floor(p.y)))){
    const local=navigator.find(start,destination);if(local)return local;
@@ -182,9 +182,25 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   if(!turnMode||!ready()||!Number.isFinite(x)||!Number.isFinite(y))return null;
   const a=selectedAgent(),destination=resolveDestination(x,y);
   const route=destination&&planMove(a,destination);
-  if(!route?.length)return {ok:false,reason:'blocked',available:a.ap,destination:null,route:[]};
+  if(!route?.length){
+   // Explain an electronic lock: show the route up to it and what it costs to act there.
+   const through=destination&&planMove(a,destination,{ignoreLocks:true});
+   const lock=through?.map(p=>doorAt(Math.floor(p.x),Math.floor(p.y))).find(d=>d?.locked&&!d.open);
+   if(lock){const stop=through.findIndex(p=>doorAt(Math.floor(p.x),Math.floor(p.y))===lock);return {ok:false,reason:'locked',available:a.ap,destination,route:through.slice(0,stop+1),distance:0,doors:0,ap:hackAp(a.skills),obstacles:[{kind:'lock',x:lock.x+.5,y:lock.y+.5,ap:hackAp(a.skills),action:'Hackear cerradura (F)'}]};}
+   return {ok:false,reason:'blocked',available:a.ap,destination:null,route:[],obstacles:[]};
+  }
   const cost=movementCost(a,route,a.crouch,doorAt);
-  return {...cost,available:a.ap,ok:cost.ap>0&&cost.ap<=a.ap,reason:!cost.ap?'stationary':cost.ap>a.ap?'budget':null,destination,route};
+  // Each closed door is an explicit action on the route: it opens on arrival for +1 AP.
+  const obstacles=[...new Set(route.map(p=>doorAt(Math.floor(p.x),Math.floor(p.y))).filter(d=>d&&!d.open))].map(d=>({kind:'door',x:d.x+.5,y:d.y+.5,ap:AP_COST.door,action:'Abrir puerta'}));
+  // Guards do not move during the squad phase: a route through one is not walkable.
+  const guard=state.guards.find(g=>g.hp>0&&dist(a,g)>=.42&&routeTouches(a,route,g,.42));
+  if(guard)return {...cost,available:a.ap,ok:false,reason:'occupied',destination,route,obstacles:[...obstacles,{kind:'guard',x:guard.x,y:guard.y,ap:0,action:'Vigilante en la ruta'}]};
+  return {...cost,available:a.ap,ok:cost.ap>0&&cost.ap<=a.ap,reason:!cost.ap?'stationary':cost.ap>a.ap?'budget':null,destination,route,obstacles};
+ }
+ function routeTouches(start,route,p,radius){
+  let prev=start;
+  for(const q of route){const dx=q.x-prev.x,dy=q.y-prev.y,len=dx*dx+dy*dy,t=len?Math.max(0,Math.min(1,((p.x-prev.x)*dx+(p.y-prev.y)*dy)/len)):0;if(Math.hypot(prev.x+dx*t-p.x,prev.y+dy*t-p.y)<radius)return true;prev=q;}
+  return false;
  }
  function previewDestinationProtection(destination){
   if(!turnMode||!ready()||!destination||!Number.isFinite(destination.x)||!Number.isFinite(destination.y))return null;
@@ -199,7 +215,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   if(!ready()||!Number.isFinite(x)||!Number.isFinite(y)||(turnMode&&append))return false;
   if(turnMode){
    const p=previewMove(x,y),a=selectedAgent();
-   if(!p?.ok){if(p?.reason==='budget')notify('AP insuficientes: necesitas '+p.ap+' AP.');else if(p?.reason==='blocked')notify('Ruta no disponible.');return false;}
+   if(!p?.ok){if(p?.reason==='budget')notify('AP insuficientes: necesitas '+p.ap+' AP.');else if(p?.reason==='blocked')notify('Ruta no disponible.');else if(p?.reason==='locked')notify('Cerradura electrónica en la ruta: acércate y hackéala (F).');else if(p?.reason==='occupied')notify('Un vigilante bloquea la ruta.');return false;}
    if(!spend(a,p.ap))return false;
    state.turn.stage='action';state.turn.remaining=0;a.target=null;clearHold(a);a.route=p.route;a.waypoints=[p.destination];return true;
   }

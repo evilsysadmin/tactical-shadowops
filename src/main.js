@@ -3,6 +3,7 @@ import {makeFrameClock} from './frameClock.js';
 import {makeHoverQueue} from './hoverPreview.js';
 import {makeCombatFx,drawCombatFx,actorCombatFrame} from './combatFx.js';
 import {makeShotAudio} from './combatAudio.js';
+import {makeActorMotion} from './actorMotion.js';
 const shotAudio=makeShotAudio();
 import {CLASSIC,makeOperation,parseOperationCode,randomOperationCode} from './operation.js';
 import {AP_MAX,AP_COST} from './turns.js';
@@ -20,7 +21,7 @@ const reducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
 const frameClock=makeFrameClock(),combatFx=makeCombatFx();
 document.addEventListener('visibilitychange',()=>frameClock.reset(performance.now()));
 const spriteBase=import.meta.env.VITE_SPRITE_BASE||DEFAULT_SPRITE_BASE;
-let premiumScene,loadedSheets=new Set(),actorSprites=new Map(),propSprites=new Map(),lastStrides=new WeakMap(),movingFlags=new WeakMap();
+let premiumScene,loadedSheets=new Set(),actorSprites=new Map(),propSprites=new Map(),actorMotion=makeActorMotion();
 const cameraModel=makeCamera(W,H);let view=cameraModel.fit(),camera,drag=null,panMode=false;
 const warehouse=new URLSearchParams(location.search).get('scenario')===WAREHOUSE_ID;
 let opCode=warehouse?CLASSIC:parseOperationCode(new URLSearchParams(location.search).get('op'))??CLASSIC;
@@ -194,7 +195,7 @@ function door(){clearPreview();const agents=sim.selection();const near=[...sim.d
 function showOperation(){const o=sim.operation;el('game').dataset.scenario=warehouse?WAREHOUSE_ID:'black-envelope';el('scenario-select').value=warehouse?WAREHOUSE_ID:'black-envelope';el('scenario-name').textContent=warehouse?'ALMACÉN INDUSTRIAL':'BLACK ENVELOPE';el('new-op').disabled=warehouse;el('retry-new').hidden=warehouse;el('op-form').hidden=warehouse;extraction=o.extraction;security=o.security;el('security-select').disabled=o.code===CLASSIC;el('security-select').value=security;el('game').dataset.security=security;el('game').dataset.guardCount=String(o.guardCount);el('op-security').textContent='Vigilancia: '+o.guardCount+' guardias'+(security==='reinforced'?' · Reforzada':'');el('op-label').textContent='Operación '+o.label;el('game').dataset.operation=String(o.code);el('game').dataset.extraction=o.extraction;el('game').dataset.exit=sim.exit.x+','+sim.exit.y;el('classic-op').disabled=o.code===CLASSIC;el('extraction-select').disabled=o.code===CLASSIC;el('extraction-select').value=extraction;el('mission-exit').textContent='EXTRACCIÓN · '+o.exitRoom.toUpperCase();if(beacon){beacon.clear();drawBeacon(beacon,sim,S,0,true);}try{const url=new URL(location.href);if(o.code===CLASSIC)url.searchParams.delete('op');else url.searchParams.set('op',String(o.code));if(extraction==='alternate')url.searchParams.set('ex','alt');else url.searchParams.delete('ex');if(security==='reinforced')url.searchParams.set('sec','high');else url.searchParams.delete('sec');history.replaceState(history.state,'',url);}catch{}}
 function changeOperation(code,nextExtraction=code===CLASSIC?'standard':extraction,nextSecurity=code===CLASSIC?'standard':security){if(warehouse)return false;if(code===opCode&&nextExtraction===extraction&&nextSecurity===security)return true;if(sim.state.phase==='active'&&(sim.state.time>0||sim.state.events.length||sim.state.agents.some(a=>a.route.length||a.target!==null))&&!window.confirm('Cambiar operación abandona la misión actual. ¿Continuar?'))return false;opCode=code;extraction=nextExtraction;security=nextSecurity;reset();return true;}
 function newOperation(){if(warehouse)return;const next=randomOperationCode();changeOperation(next===opCode?1000+(next-1000+1)%9000:next);}
-function reset(mode=sim.state.mode){clearPreview();if(typeof mode!=='string')mode=sim.state.mode;for(const sprite of actorSprites.values())sprite.destroy();actorSprites.clear();lastStrides=new WeakMap();movingFlags=new WeakMap();sim=createMission(mode);frameClock.reset(performance.now());initialStandby=sim.state.mode==='realtime';showOperation();setPan(false);applyView(cameraModel.fit());reported=false;angles=new WeakMap();el("report").hidden=true;lastEvent=0;lastDoorEvent=0;lastWarningEvent=0;lastShot=0;shotAudio.reset();combatFx.reset();frameShots=[];lastStatus="";appendMode=false;pulses=[];sync();}
+function reset(mode=sim.state.mode){clearPreview();if(typeof mode!=='string')mode=sim.state.mode;for(const sprite of actorSprites.values())sprite.destroy();actorSprites.clear();actorMotion=makeActorMotion();sim=createMission(mode);frameClock.reset(performance.now());initialStandby=sim.state.mode==='realtime';showOperation();setPan(false);applyView(cameraModel.fit());reported=false;angles=new WeakMap();el("report").hidden=true;lastEvent=0;lastDoorEvent=0;lastWarningEvent=0;lastShot=0;shotAudio.reset();combatFx.reset();frameShots=[];lastStatus="";appendMode=false;pulses=[];sync();}
 function chooseMode(mode){if(mode===sim.state.mode){focusGame();return;}if(sim.state.phase==='active'&&(sim.state.time>0||sim.state.events.length||sim.state.agents.some(a=>a.route.length||a.target!==null))&&!window.confirm('Cambiar modalidad reinicia la operación. ¿Continuar?')){focusGame();return;}reset(mode);focusGame();}
 for(const mode of ['turns','realtime'])el('mode-'+mode).onclick=()=>chooseMode(mode);
 // Mouse-operated commands return keyboard ownership to the tactical field. Keyboard users retain native button focus.
@@ -212,12 +213,13 @@ function premiumActor(p,hostile,fx){
  const key=actorKey(p,hostile);if(!loadedSheets.has(key))return false;
  let sprite=actorSprites.get(p);
  if(!sprite){sprite=premiumScene.add.image(0,0,'premium-'+key,'idle').setDepth(2);actorSprites.set(p,sprite);}
- const previous=lastStrides.get(p);if(!sim.state.paused){movingFlags.set(p,previous!==undefined&&Math.abs((p.stride||0)-previous)>.00001);lastStrides.set(p,p.stride||0);}
+ const s=sim.state,active=s.phase==='active'&&!s.paused&&(s.mode!=='turns'||s.turn.stage!=='player');
+ const motion=actorMotion.sample(p,visualTime,{active,shooting:fx.shooting,reduced:reducedMotion.matches});
  const angle=angles.get(p)??p.angle??0,falling=p.hp===0&&fx.fall!==null&&fx.fall<1;
- const pose=actorPose(falling?{...p,hp:1}:p,angle,!!movingFlags.get(p),fx.shooting);
+ const pose=actorPose(falling?{...p,hp:1}:p,angle,motion.moving,motion.aiming);
  if(falling&&fx.fall>=.55){pose.frame='down';pose.rotation=(1-fx.fall)*.5;}
  else if(falling)pose.rotation+=fx.fall*.65;
- sprite.setFrame(pose.frame).setPosition(p.x*S+fx.dx,p.y*S+fx.dy).setRotation(pose.rotation).setVisible(true).setAlpha(1);fitFrame(sprite,pose.size*(falling?1-.12*Math.sin(Math.PI*fx.fall):1));
+ sprite.setFrame(pose.frame).setPosition(p.x*S+fx.dx,p.y*S+fx.dy).setRotation(pose.rotation).setVisible(true).setAlpha(1);fitFrame(sprite,pose.size*(falling?1-.12*Math.sin(Math.PI*fx.fall):motion.scale));
  if(fx.hit>0)sprite.setTint(0xffd0b6);else sprite.clearTint();
  sprite.setDepth(p.hp===0&&!falling?.5:2);
  return true;

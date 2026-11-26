@@ -220,3 +220,42 @@ body[data-deployment=briefing] #predeployment-screen{max-width:1180px}
 @media(max-width:900px){.briefing-grid{grid-template-columns:1fr}.briefing-roster{position:static}}
 @media(max-width:600px){.briefing-stamp{display:none}.briefing-threat{grid-template-columns:1fr}.briefing-actions{flex-direction:column-reverse;align-items:stretch}#predeployment-screen #deploy-squad{width:100%;min-width:0}#predeployment-screen #briefing-back{width:100%}}
 @media(prefers-reduced-motion:reduce){.mission-options button,#predeployment-screen .briefing-operative{transition:none}}
+
+/* ---- Compact briefing: the whole file fits one screen (≥1280×720) ---------- */
+body[data-deployment=briefing] #predeployment-screen{max-width:1260px;margin:clamp(10px,2.5vh,28px) auto;padding:18px 22px}
+body[data-deployment=briefing] .setup-heading{display:none}
+body[data-deployment=briefing] #setup-mode{position:absolute;top:18px;right:22px;margin:0;z-index:1}
+body[data-deployment=briefing] #setup-mode .mode-menu{margin:0}
+#predeployment-screen .briefing-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;padding:0 220px 12px 0;margin-bottom:14px}
+#predeployment-screen .briefing-head small{flex-basis:100%}
+#predeployment-screen .briefing-head h2{margin:0;font-size:11px}
+#predeployment-screen .briefing-head .briefing-operation{font-size:clamp(22px,2.4vw,28px)}
+#predeployment-screen .briefing-stamp{position:static;align-self:center;font-size:10px;padding:2px 8px}
+.briefing-grid{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) minmax(0,1.05fr);gap:18px}
+.briefing-file{display:contents}
+.briefing-grid h3{margin:12px 0 6px;font-size:10px}.briefing-intel-col>h3:first-child,.briefing-roster>h3{margin-top:0}
+.briefing-map figcaption{padding:5px 9px;font-size:10px}
+.briefing-objectives{gap:5px}.briefing-objectives li{padding:6px 10px}
+#predeployment-screen .briefing-objectives p{font-size:13px;line-height:1.35}
+.briefing-threat{gap:6px}.briefing-threat>div{padding:7px 10px}.briefing-threat dt{margin-bottom:4px}
+.threat-meter i{width:16px;height:5px}.threat-meter span{font-size:12px;margin-left:6px}
+#predeployment-screen .briefing-note{margin-top:8px;font-size:12px;line-height:1.4}
+#predeployment-screen .briefing-mode{margin-top:6px;font-size:11px}
+#predeployment-screen .briefing-squad{gap:8px}
+#predeployment-screen .briefing-operative{grid-template-columns:40px minmax(0,1fr) auto;gap:6px 10px;padding:10px 12px}
+.op-badge{width:40px;height:40px;font-size:17px;box-shadow:0 0 0 2px rgba(143,211,196,.12)}
+#predeployment-screen .op-head strong{font-size:16px}#predeployment-screen .briefing-service{font-size:11px}
+.op-cta{grid-column:auto;justify-self:end;align-self:start;font-size:10px}
+.op-skills{grid-template-columns:repeat(5,minmax(0,1fr));gap:4px 8px}
+.op-skill{font-size:10px;gap:1px 3px}.op-skill b{font-size:10px}.op-skill::after{height:2px}
+.op-perks span{font-size:10px;padding:1px 7px}
+#predeployment-screen .op-kit{font-size:11px;padding-top:6px}
+.briefing-actions{margin-top:14px;padding-top:12px}
+#predeployment-screen #deploy-squad{min-height:44px}#predeployment-screen #briefing-back{min-height:40px}
+@media(max-width:1180px){.briefing-grid{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}.briefing-map{grid-column:1;grid-row:1}.briefing-roster{grid-column:2;grid-row:1 / span 2}.briefing-intel-col{grid-column:1;grid-row:2}}
+@media(max-width:760px){.briefing-grid{grid-template-columns:1fr}.briefing-map,.briefing-roster,.briefing-intel-col{grid-column:auto;grid-row:auto}body[data-deployment=briefing] #setup-mode{position:static;margin-bottom:12px}#predeployment-screen .briefing-head{padding-right:0}.op-skills{grid-template-columns:repeat(3,minmax(0,1fr))}}
+#predeployment-screen .briefing-head h2{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+#predeployment-screen .briefing-head{align-items:center}
+#predeployment-screen .briefing-operative .op-cta{grid-column:3;grid-row:1;white-space:nowrap}
+.op-skill i{letter-spacing:.08em;font-weight:600}
+#predeployment-screen .briefing-head{justify-content:flex-start}

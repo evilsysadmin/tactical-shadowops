@@ -155,7 +155,7 @@ Los muros y puertas cerradas reducen el alcance al 55%. Los vigilantes que patru
 
 ## Briefing
 
-El briefing es un expediente de dos columnas:
+El briefing cabe en una sola pantalla sin scroll desde 1280×720: tres columnas en escritorio (plano | objetivos y amenaza | escuadra), dos en pantallas medianas y una en móvil. Contenido:
 - **Izquierda:** plano de reconocimiento (estructura, puertas, objetivo y extracción), objetivos y evaluación de amenaza.
 - **Derecha:** fichas de la escuadra con rango, salud, barras de habilidad, perks y equipo. Cada ficha abre el dossier y la armería.
 

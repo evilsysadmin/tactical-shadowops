@@ -6,7 +6,7 @@ import {makeSim} from '../src/sim.js';
 import {SCENARIOS} from '../src/scenarios.js';
 const raw=name=>JSON.parse(readFileSync(new URL('../src/maps/'+name+'.json',import.meta.url)));
 test('every map file parses into a playable scenario',()=>{
- assert.deepEqual(LEVELS.map(l=>l.id),['black-envelope','warehouse-v1','lab-v1']);
+ assert.deepEqual(LEVELS.map(l=>l.id),['black-envelope','warehouse-v1','lab-v1','consulate-v1']);
  for(const level of LEVELS){
   const sim=makeLevel(level,makeSim);
   assert.equal(sim.scenario,level.id);assert.equal(sim.level,level);
@@ -17,6 +17,15 @@ test('every map file parses into a playable scenario',()=>{
   assert.ok(Math.hypot(sim.exit.x-(level.exit.x+.5),sim.exit.y-(level.exit.y+.5))<1e-9,'E tile is the extraction');
   const entry=SCENARIOS.find(s=>s.id===level.id);assert.ok(entry,'registered');assert.equal(entry.title,level.title);assert.equal(entry.seeded,!!level.operations);
   if(!level.operations)assert.equal(entry.make({mode:'turns'}).scenario,level.id);
+ }
+});
+test('every authored map is playable: dossier and exit reachable, and an idle squad stays unseen at the start',()=>{
+ for(const level of LEVELS.filter(l=>!l.operations)){
+  const sim=makeLevel(level,makeSim);
+  for(const a of sim.state.agents)assert.ok(sim.path(a,sim.objective)?.length,level.id+': dossier reachable');
+  assert.ok(sim.path(sim.objective,sim.exit)?.length,level.id+': exit reachable from the dossier');
+  sim.state.paused=false;for(let i=0;i<100;i++)sim.tick(.05);
+  assert.equal(sim.state.compromised,false,level.id);assert.ok(sim.state.agents.every(a=>a.exposure===0),level.id+': unseen for 5 s');
  }
 });
 test('sensor facing is in degrees; colours become numbers; zones fall back to the default floor',()=>{

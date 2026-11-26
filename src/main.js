@@ -184,7 +184,7 @@ el('briefing-back').onclick=()=>{selectingMission=true;lastStatus='';sync();el('
 for(const [id,value] of SCENARIOS.map(s=>[s.button,s.id]))el(id).onclick=()=>{const select=el('scenario-select');if(select.value!==value){select.value=value;select.onchange();}};
 for(const i of [0,1])el('briefing-'+i).onclick=()=>openDossier(i,'armory');
 function sync(){
- briefingView.refresh(sim,briefing?(selectingMission?'selection':'briefing'):'deployed');
+ briefingView.refresh(sim,briefing?(selectingMission?'selection':'briefing'):'deployed',career);
  updateDossier();
  const s=sim.state,agents=sim.selection(),quiet=agents.every(a=>a.crouch),mixed=agents.some(a=>a.crouch)&&!quiet,active=!briefing&&s.phase==='active';
  const turns=s.mode==='turns',turnReady=!turns||s.turn.stage==='player';

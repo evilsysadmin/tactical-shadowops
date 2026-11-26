@@ -5,6 +5,8 @@ export const MOVE_SPEED=Object.freeze({drag:.6,run:2.65,sneak:.95});
 export const NOISE=Object.freeze({lure:4.5,takedown:1.6,step:2.6,door:2.2,pistol:9,smg:10,hostile:9});
 // A takedown must be made from within this distance of the guard.
 export const TAKEDOWN_RANGE=1.15;
+// Guard sight ranges and the light level (ambient alpha) that counts as a full lamp.
+export const SIGHT=Object.freeze({stand:4.3,crouch:3.0}),LIT_FULL=.15;
 // Lures: noisemakers thrown to a visible spot to pull guards away.
 export const LURES_PER_OPERATIVE=2,LURE_RANGE=6;
 // Guards notice a downed colleague within this range of their vision cone and search the spot.

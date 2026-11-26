@@ -1,8 +1,9 @@
 import {SKILLS,skillsFromTotals,maxHealth} from './skills.js';
+import {perksForRank,apMaxFor,perkById} from './perks.js';
 // Persistent operative service records. Experience is earned only from
 // committed mission outcomes (missionReport + per-operative record); it is a
-// pure, deterministic function of the finished state. Ranks are cosmetic for
-// now; gameplay growth comes from skills (see skills.js), learned by use.
+// pure, deterministic function of the finished state. Each rank above Recluta
+// unlocks one perk (perks.js); skills (skills.js) grow separately by use.
 export const CAREER_KEY='tactical-shadowops:career:v1';
 export const XP={deployment:10,success:30,clean:25,neutralization:15,carrier:10,intel:15,hack:10};
 export const RANKS=Object.freeze([
@@ -52,7 +53,8 @@ export function applyMission(career,state,report){
   next[a.name]=after;
   const from=rankFor(before.xp),to=rankFor(after.xp),oldSkills=skillsFromTotals(before),newSkills=skillsFromTotals(after);
   const improved=SKILLS.filter(({id})=>newSkills[id]>oldSkills[id]).map(({id,name})=>({id,name,from:oldSkills[id],to:newSkills[id]}));
-  gains.push({name:a.name,xp:xp.total,items:xp.items,total:after.xp,rank:to.name,promoted:to.index>from.index,skills:newSkills,improved});
+  const unlocked=perksForRank(to.index).filter(id=>!perksForRank(from.index).includes(id)).map(id=>perkById(id).name);
+  gains.push({name:a.name,xp:xp.total,items:xp.items,total:after.xp,rank:to.name,promoted:to.index>from.index,skills:newSkills,improved,unlocked});
  });
  return {career:next,gains};
 }
@@ -69,4 +71,4 @@ export function writeCareer(storage,career){
 }
 export function operativeCareer(career,name){return sanitize(career?.[name]);}
 // Apply lifetime skills to a freshly created mission (before any action).
-export function applyCareer(sim,career){for(const a of sim.state.agents){a.skills=skillsFromTotals(operativeCareer(career,a.name));a.maxHp=maxHealth(a.skills);a.hp=a.maxHp;}}
+export function applyCareer(sim,career){for(const a of sim.state.agents){const service=operativeCareer(career,a.name);a.skills=skillsFromTotals(service);a.maxHp=maxHealth(a.skills);a.hp=a.maxHp;a.perks=perksForRank(rankFor(service.xp).index);a.apMax=apMaxFor(a);if(sim.state.mode==='turns')a.ap=a.apMax;}}

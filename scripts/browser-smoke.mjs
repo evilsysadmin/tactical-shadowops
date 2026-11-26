@@ -117,7 +117,7 @@ try{
  
  async function chooseMode(mode){await page.locator('#mode-'+mode).click();assert.equal(await page.locator('#mode-'+mode).getAttribute('aria-pressed'),'true');await deploy();}
  assert.equal(await page.locator('#mode-turns').getAttribute('aria-pressed'),'true');
- assert.equal(await page.locator('#unit-pips-0 i:not(.spent)').count(),6);
+ assert.equal(await page.locator('#unit-pips-0 i:not(.spent):not([hidden])').count(),6);
  assert.equal(await page.locator('#unit-reserve-0').isHidden(),true);
  for(const i of [0,1]){assert.equal(await page.locator('#portrait-'+i).isVisible(),true);assert.equal(await page.locator('#portrait-'+i).getAttribute('width'),'112');assert.ok(await page.locator('#portrait-'+i).evaluate(c=>c.getContext('2d').getImageData(0,0,c.width,c.height).data.some((v,n)=>n%4===3&&v>0)),'portrait contains actual rendered source pixels');}
  await page.locator('#a1').click();

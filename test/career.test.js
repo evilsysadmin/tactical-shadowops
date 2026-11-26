@@ -79,3 +79,26 @@ test('Inteligencia credits operated doors and opens doors faster',()=>{
  assert.ok(tech.t<rookie.t);assert.equal(rookie.g.state.agents[0].record.doors,1);
  const m=makeSim(MAP,{mode:'turns'});m.state.agents[0].x=4.5;m.state.agents[0].y=5.5;m.select(0);assert.ok(m.interactDoor(4,6));assert.equal(m.state.agents[0].record.doors,1);assert.equal(m.state.agents[1].record.doors,0);
 });
+import {PERKS,perksForRank} from '../src/perks.js';
+test('each rank unlocks one deterministic perk applied to preview and commit',()=>{
+ assert.deepEqual(perksForRank(0),[]);assert.deepEqual(perksForRank(4),PERKS.map(p=>p.id));
+ const setup=xp=>{const s=makeSim(MAP,{mode:'turns'});applyCareer(s,{Vega:{xp}});return s;};
+ const rookie=setup(0),elite=setup(900),r=rookie.state.agents[0],e=elite.state.agents[0];
+ assert.deepEqual(r.perks,[]);assert.equal(r.apMax,6);assert.equal(r.ap,6);
+ assert.equal(e.apMax,7);assert.equal(e.ap,7);assert.equal(elite.state.agents[1].apMax,6);
+ // Recarga rápida: 1 AP instead of 2.
+ for(const s of [rookie,elite]){const a=s.state.agents[0];a.loadout.magazine=1;}
+ assert.equal(rookie.previewReload(0).ap,2);assert.equal(elite.previewReload(0).ap,1);
+ // Ojo de halcón: +1 u range on attack previews.
+ for(const s of [rookie,elite]){const a=s.state.agents[0],g=s.state.guards[0];a.loadout.magazine=a.loadout.magazine||12;Object.assign(a,{x:g.x-5.5,y:g.y});s.state.guards=[g];}
+ assert.equal(rookie.previewAttack(0)?.reason,'range');assert.notEqual(elite.previewAttack(0)?.reason,'range');
+ // Fantasma: crouched routes cost like standing ones.
+ const ghost=s=>{s.state.guards=[];const a=s.state.agents[0];a.x=2.5;a.y=1.5;a.crouch=true;return s.previewMove(5.5,1.5).ap;};
+ assert.ok(ghost(setup(0))>ghost(setup(900)));
+ // Iniciativa restores 7 AP each round.
+ elite.state.agents[0].ap=0;elite.state.turn.stage='enemy';elite.state.turn.remaining=0;elite.tick(.01);assert.equal(elite.state.agents[0].ap,7);
+});
+test('promotion reports newly unlocked perks',()=>{
+ const g=won(),{gains}=applyMission({Vega:{xp:95}},g.state,missionReport(g.state));
+ assert.ok(gains[0].promoted);assert.deepEqual(gains[0].unlocked,['Recarga rápida']);assert.deepEqual(gains[1].unlocked,[]);
+});

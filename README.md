@@ -123,3 +123,16 @@ La previsualización de movimiento nunca atraviesa muros, tabiques ni muebles (c
 ## Alarma general
 
 Los paneles de alarma (Acceso en Black Envelope, Vestuario en Helix) controlan la escalada. Si la exposición de un operativo se llena mientras queda un panel activo, se declara **alarma general**: todos los vigilantes que no están en combate acuden a investigar la posición del contacto, patrullan más rápido (1,45 frente a 1,15) y la detección crece un 25% más deprisa. Suena una sirena y el HUD lo indica. Hackear un panel con Terminal (F) antes de ser descubiertos impide la escalada; durante la alarma general, la silencia (la misión sigue contando como comprometida).
+
+## Perks de rango
+
+Cada ascenso desbloquea una ventaja fija (sin azar) que se aplica igual en la previsualización y en la ejecución:
+
+| Rango | Perk | Efecto |
+|---|---|---|
+| Agente | Recarga rápida | Recargar cuesta 1 AP en vez de 2 |
+| Especialista | Ojo de halcón | +1 u de alcance con cualquier arma |
+| Veterano | Iniciativa | 7 AP por ronda (barra de AP con 7 marcas) |
+| Élite | Fantasma | Moverse agachado cuesta lo mismo que correr (el sigilo no cambia) |
+
+Los perks se derivan del rango guardado en la carrera, así que no hay que migrar datos. El dossier los lista, el briefing indica cuántos tiene cada operativo y el informe de misión avisa cuando un ascenso desbloquea uno.

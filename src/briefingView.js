@@ -1,29 +1,64 @@
 import {weaponDefinition} from './loadout.js';
 import {operativeCareer,rankFor} from './career.js';
 import {SKILLS} from './skills.js';
-// Known security systems and each operative's service standing, from actual state.
-function securityIntel(s){
- const sensors=s.security?.sensors?.length||0,terminals=s.security?.terminals||[],computers=s.security?.computers||[],locks=s.security?.locks?.length||0;
- if(!sensors&&!terminals.length&&!computers.length&&!locks&&!s.security?.alarms?.length)return '';
- const rooms=list=>[...new Set(list.map(t=>t.room))].join(', ');
- const parts=[];if(sensors)parts.push(sensors+(sensors===1?' sensor':' sensores')+' de movimiento');if(terminals.length)parts.push('terminal de control en '+rooms(terminals));if(computers.length)parts.push('ordenador con rutas de patrulla en '+rooms(computers));if(locks)parts.push(locks+(locks===1?' cerradura electrónica':' cerraduras electrónicas'));const alarms=s.security?.alarms||[];if(alarms.length)parts.push('panel de alarma en '+rooms(alarms));
- return 'Seguridad: '+parts.join(' · ')+' (Terminal · F).';
+import {PERKS} from './perks.js';
+import {scenarioById} from './scenarios.js';
+import {predeploymentArtUrl} from './art.js';
+// Field intelligence is deliberately coarse: the briefing rates the threat,
+// it does not inventory the building. Exact systems are discovered in play.
+const GUARD_LEVELS=['Baja','Moderada','Alta'];
+const SECURITY_LEVELS=['Sin indicios','Básica','Reforzada','Avanzada'];
+export function threatAssessment(s){
+ const guards=s.guards.length,sec=s.security||{};
+ const guard=guards<=3?1:guards<=5?2:3;
+ const electronic=[sec.sensors?.length,sec.locks?.length,sec.alarms?.length].filter(Boolean).length;
+ const notes=[];
+ if(electronic)notes.push('Se esperan sistemas electrónicos; Terminal (F) permite manipularlos.');
+ if(sec.alarms?.length)notes.push('Alarma centralizada: una detección puede movilizar todo el edificio.');
+ return {guards:{level:guard,max:3,label:GUARD_LEVELS[guard-1]},security:{level:electronic,max:3,label:SECURITY_LEVELS[electronic]},note:notes.join(' ')};
 }
 function serviceLine(a,career){
- const rank=rankFor(operativeCareer(career,a.name).xp),best=SKILLS.reduce((top,s)=>(a.skills?.[s.id]??50)>(a.skills?.[top.id]??50)?s:top,SKILLS[0]),value=a.skills?.[best.id]??50;
- return rank.name+' · '+a.maxHp+' HP'+(value>50?' · '+best.name+' '+value:'')+(a.perks?.length?' · '+a.perks.length+(a.perks.length===1?' perk':' perks'):'');
+ const rank=rankFor(operativeCareer(career,a.name).xp);
+ return rank.name+' · '+a.maxHp+' HP';
 }
 export function briefingSummary(sim,career={}){
- const o=sim.operation,s=sim.state;
- return {operation:o.label,scenario:sim.scenario||'black-envelope',objective:'Recupera el expediente en '+o.room+' y extrae a la escuadra.',intel:'Extracción: '+o.exitRoom+' · Vigilancia: '+o.guardCount+' · '+(s.mode==='turns'?'Turnos':'Tiempo real'),optional:s.intel?'Objetivo opcional: inteligencia secundaria en '+s.intel.room+'.':'',security:securityIntel(s),service:s.agents.map(a=>serviceLine(a,career)),kits:s.agents.map(a=>[weaponDefinition(a.loadout.slots.primary.weapon)?.name||'Sin principal',weaponDefinition(a.loadout.slots.secondary.weapon)?.name||'Sin secundaria'].join(' · '))};
+ const o=sim.operation,s=sim.state,threat=threatAssessment(s);
+ return {operation:o.label,scenario:sim.scenario||'black-envelope',objective:'Recupera el expediente en '+o.room+'.',extraction:'Extrae a la escuadra completa desde '+o.exitRoom+'.',intel:s.mode==='turns'?'Modo por turnos · AP por operativo y ronda':'Tiempo real · pausa táctica disponible',optional:s.intel?'Opcional: inteligencia secundaria en '+s.intel.room+'.':'',threat,security:threat.note,
+  service:s.agents.map(a=>serviceLine(a,career)),
+  skills:s.agents.map(a=>SKILLS.map(({id,name})=>({id,name,value:a.skills?.[id]??50}))),
+  perks:s.agents.map(a=>PERKS.filter(p=>a.perks?.includes(p.id)).map(p=>({name:p.name,effect:p.effect}))),
+  kits:s.agents.map(a=>[weaponDefinition(a.loadout.slots.primary.weapon)?.name||'Sin principal',weaponDefinition(a.loadout.slots.secondary.weapon)?.name||'Sin secundaria'].join(' · '))};
+}
+// Blueprint-style reconnaissance plan: structure, doors, objective and exit only.
+export function drawBriefingMap(canvas,sim){
+ const ctx=canvas.getContext?.('2d');if(!ctx)return false;
+ const dpr=Math.min(2,globalThis.devicePixelRatio||1),cell=28,W=sim.w*cell,H=sim.h*cell;
+ canvas.width=W*dpr;canvas.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
+ ctx.fillStyle='#0d2430';ctx.fillRect(0,0,W,H);
+ ctx.strokeStyle='rgba(120,200,220,.08)';ctx.lineWidth=1;ctx.beginPath();
+ for(let x=0;x<=sim.w;x++){ctx.moveTo(x*cell+.5,0);ctx.lineTo(x*cell+.5,H);}for(let y=0;y<=sim.h;y++){ctx.moveTo(0,y*cell+.5);ctx.lineTo(W,y*cell+.5);}ctx.stroke();
+ for(const o of sim.geometry.obstacles){
+  if(o.kind==='furniture'){ctx.strokeStyle='rgba(143,211,196,.28)';ctx.strokeRect(o.x*cell+2,o.y*cell+2,o.w*cell-4,o.h*cell-4);continue;}
+  ctx.fillStyle=o.kind==='partition'?'rgba(143,211,196,.75)':'rgba(70,125,128,.42)';ctx.fillRect(o.x*cell,o.y*cell,o.w*cell,o.h*cell);
+ }
+ ctx.fillStyle='#e6c578';for(const d of sim.doors.values())ctx.fillRect(d.x*cell+cell*.3,d.y*cell+cell*.3,cell*.4,cell*.4);
+ ctx.font='600 10px ui-monospace,monospace';ctx.textAlign='center';ctx.textBaseline='middle';
+ for(const r of scenarioById(sim.scenario||'black-envelope').rooms||[]){ctx.fillStyle='rgba(190,230,225,.5)';ctx.fillText(r.text,r.x*cell,r.y*cell);}
+ const mark=(p,color,label)=>{const x=p.x*cell,y=p.y*cell;ctx.strokeStyle=color;ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,cell*.42,0,Math.PI*2);ctx.stroke();ctx.fillStyle=color;ctx.beginPath();ctx.arc(x,y,3,0,Math.PI*2);ctx.fill();ctx.font='700 11px ui-monospace,monospace';const below=p.y<2.2;ctx.fillStyle='rgba(6,16,22,.8)';const tw=ctx.measureText(label).width+8,ty=below?y+cell*.8:y-cell*.8;ctx.fillRect(x-tw/2,ty-8,tw,16);ctx.fillStyle=color;ctx.fillText(label,x,ty);};
+ mark(sim.objective,'#f0c46c','OBJETIVO');mark(sim.exit,'#6bd6a0','EXTRACCIÓN');
+ return true;
+}
+function meter(node,{level,max,label}){
+ const segs=[...Array(max)].map((_,i)=>{const s=document.createElement('i');if(i<level)s.className='on';return s;});
+ const text=document.createElement('span');text.textContent=label;node.replaceChildren(...segs,text);node.dataset.level=String(level);
 }
 export function createBriefingView(el){
  let lastPhase=null,lastSummary='';
  const put=(id,value)=>{const node=el(id);if(node.textContent!==value)node.textContent=value;};
  return {refresh(sim,phase,career={}){
-  if(lastPhase!==phase){lastPhase=phase;const deployed=phase==='deployed';el('predeployment-screen').hidden=deployed;el('mission-selection').hidden=phase!=='selection';el('mission-briefing').hidden=phase!=='briefing';el('dossier-tab-armory').hidden=phase!=='briefing';const shell=document.querySelector('.ops-shell');shell.inert=!deployed;shell.setAttribute('aria-hidden',String(!deployed));document.body.dataset.deployment=phase;if(deployed){el('combat-mode-anchor').after(el('mode-menu'));el('combat-settings-anchor').after(el('operation-settings'));}else{el('setup-mode').append(el('mode-menu'));el('setup-settings').append(el('operation-settings'));}window.scrollTo(0,0);}
+  if(lastPhase!==phase){lastPhase=phase;const deployed=phase==='deployed';el('predeployment-screen').hidden=deployed;el('mission-selection').hidden=phase!=='selection';el('mission-briefing').hidden=phase!=='briefing';el('dossier-tab-armory').hidden=phase!=='briefing';const shell=document.querySelector('.ops-shell');shell.inert=!deployed;shell.setAttribute('aria-hidden',String(!deployed));document.body.dataset.deployment=phase;if(deployed){el('combat-mode-anchor').after(el('mode-menu'));el('combat-settings-anchor').after(el('operation-settings'));}else{el('setup-mode').append(el('mode-menu'));el('setup-settings').append(el('operation-settings'));}window.scrollTo(0,0);const art=predeploymentArtUrl(phase);if(art)document.body.style.setProperty('--briefing-art','url("'+art+'")');}
   if(phase==='deployed')return;
   const summary=briefingSummary(sim,career),signature=JSON.stringify(summary);if(signature===lastSummary)return;lastSummary=signature;
-  put('selected-operation','Operación seleccionada: '+summary.operation);put('briefing-operation','Operación '+summary.operation);for(const button of document.querySelectorAll('[data-scenario-option]'))button.setAttribute('aria-pressed',String(button.dataset.scenarioOption===summary.scenario));put('briefing-objective',summary.objective);put('briefing-intel',summary.intel);put('briefing-optional',summary.optional);el('briefing-optional').hidden=!summary.optional;summary.kits.forEach((kit,i)=>put('briefing-kit-'+i,kit));summary.service.forEach((line,i)=>put('briefing-service-'+i,line));put('briefing-security',summary.security);el('briefing-security').hidden=!summary.security;
+  put('selected-operation','Operación seleccionada: '+summary.operation);put('briefing-operation',summary.operation);for(const button of document.querySelectorAll('[data-scenario-option]'))button.setAttribute('aria-pressed',String(button.dataset.scenarioOption===summary.scenario));put('briefing-objective',summary.objective);put('briefing-extraction',summary.extraction);put('briefing-intel',summary.intel);meter(el('briefing-threat-guards'),summary.threat.guards);meter(el('briefing-threat-security'),summary.threat.security);drawBriefingMap(el('briefing-map'),sim);put('briefing-optional',summary.optional);el('briefing-optional').hidden=!summary.optional;summary.kits.forEach((kit,i)=>put('briefing-kit-'+i,kit));summary.service.forEach((line,i)=>put('briefing-service-'+i,line));summary.skills.forEach((list,i)=>el('briefing-skills-'+i).replaceChildren(...list.map(k=>{const row=document.createElement('span');row.className='op-skill';row.style.setProperty('--v',String(k.value));const name=document.createElement('i'),val=document.createElement('b');name.textContent=k.name;val.textContent=String(k.value);row.append(name,val);if(k.value>50)row.dataset.trained='true';return row;})));summary.perks.forEach((list,i)=>{const node=el('briefing-perks-'+i);node.replaceChildren(...list.map(p=>{const chip=document.createElement('span');chip.textContent=p.name;chip.title=p.effect;return chip;}));node.hidden=!list.length;});put('briefing-security',summary.security);el('briefing-security').hidden=!summary.security;
  }};
 }

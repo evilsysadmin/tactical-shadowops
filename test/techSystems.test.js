@@ -46,5 +46,5 @@ test('warehouse security: every system reachable, control door locked, idle team
  for(const x of [...sec.terminals,...sec.computers,...sec.alarms]){assert.equal(s.geometry.blocked(x.x,x.y,'navigation'),false);assert.ok(s.path(s.state.agents[0],{x:Math.floor(x.x)+.5,y:Math.floor(x.y)+.5})?.length,x.id);}
  s.state.paused=false;for(let i=0;i<60;i++)s.tick(.1);assert.ok(s.state.agents.every(a=>a.exposure===0));
  const t=makeWarehouse({mode:'turns'});t.state.guards=[];t.state.agents[0].ap=99;assert.ok(t.previewMove(17.5,10.5).ok);
- assert.match(brief(makeWarehouse()).security,/terminal de control en Control.*panel de alarma en Carga/);
+ assert.equal(brief(makeWarehouse()).threat.security.label,'Avanzada');
 });

@@ -38,5 +38,5 @@ test('general alarm sounds a siren once and a chirp when silenced; briefing list
  s.state.lockdown=true;s.state.lockdownEvents=1;assert.ok(t.collect(s.state).some(c=>c.kind==='siren'));assert.ok(!t.collect(s.state).some(c=>c.kind==='siren'));
  s.state.lockdown=false;s.state.lockdownEvents=2;assert.ok(t.collect(s.state).some(c=>c.kind==='silenced'));
  for(const k of ['siren','silenced'])assert.ok(deviceSamples(16000,k).every(v=>Math.abs(v)<=1));
- assert.match(briefingSummary(makeOperation(0)).security,/panel de alarma en Acceso/);assert.match(briefingSummary(makeLab()).security,/panel de alarma en Vestuario/);
+ assert.match(briefingSummary(makeOperation(0)).security,/Alarma centralizada/);assert.match(briefingSummary(makeLab()).security,/Alarma centralizada/);
 });

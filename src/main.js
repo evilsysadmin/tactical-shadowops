@@ -33,7 +33,7 @@ let extraction=opCode!==CLASSIC&&new URLSearchParams(location.search).get('ex')=
 let security=opCode!==CLASSIC&&new URLSearchParams(location.search).get('sec')==='high'?'reinforced':'standard';
 const createMission=mode=>warehouse?makeWarehouse({mode}):makeOperation(opCode,{mode,extraction,security});
 const deploymentStorage=()=>{try{return window.localStorage;}catch{return null;}};
-let briefing=true;
+let briefing=true,selectingMission=true;
 let sim=createMission('turns'),gfx,overlay,beacon,interior,lastEvent=0,audio,appendMode=false,lastStatus="",lastDoorEvent=0,lastWarningEvent=0,visualTime=0,pulses=[],labels=[],lastShot=0,reported=false,angles=new WeakMap();
 const el=id=>document.getElementById(id);
 // Unlock Web Audio from genuine interaction, not from the frame loop.
@@ -42,7 +42,7 @@ document.addEventListener('pointerdown',unlockSound,{passive:true});document.add
 // Explicit state avoids coupling a layout transition to selector evaluation timing.
 const fitLayout=el('fit-layout');fitLayout.checked=false;document.body.dataset.layout='wide';
 fitLayout.addEventListener('change',()=>{document.body.dataset.layout=fitLayout.checked?'fit':'wide';clearPreview();window.scrollTo(0,0);});
-const focusGame=()=>el('game').focus({preventScroll:true});
+const focusGame=()=>{if(!briefing)el('game').focus({preventScroll:true});};
 let initialStandby=sim.state.mode==='realtime';
 function updatePortraits(scene,sheets){for(const [i,key] of ['vega','echo'].entries()){if(!sheets.has(key))continue;const portrait=el('portrait-'+i);if(!portrait.hidden)continue;try{const source=scene.textures.get('premium-'+key).getSourceImage(),ctx=portrait.getContext('2d');if(!ctx)continue;const [x,y,w,h]=ACTOR_FRAMES.idle;const size=portrait.width,scale=(size-8)/Math.max(w,h),dw=w*scale,dh=h*scale;ctx.clearRect(0,0,size,size);ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.drawImage(source,x,y,w,h,(size-dw)/2,(size-dh)/2,dw,dh);portrait.hidden=false;el('initial-'+i).hidden=true;}catch{}}}
 const hoverQueue=makeHoverQueue();
@@ -165,15 +165,18 @@ for(const key of ['primary','secondary'])el('equip-'+key).onclick=()=>inventoryA
 el('dossier-medkit').onclick=()=>inventoryAction('heal',dossierIndex,()=>sim.useMedkit(dossierIndex));
 el('dossier-reload').onclick=()=>inventoryAction('reload',dossierIndex,()=>sim.reload(dossierIndex));
 const briefingView=createBriefingView(el);
-function deploySquad(){if(!briefing)return;briefing=false;sim.sealDeployment();clearPreview();frameClock.reset(performance.now());lastStatus='';sync();focusGame();}
+function deploySquad(){if(!briefing||selectingMission)return;briefing=false;sim.sealDeployment();clearPreview();frameClock.reset(performance.now());lastStatus='';sync();focusGame();}
 el('deploy-squad').onclick=deploySquad;
+el('open-briefing').onclick=()=>{if(!briefing)return;selectingMission=false;lastStatus='';sync();el('briefing-0').focus();};
+el('briefing-back').onclick=()=>{selectingMission=true;lastStatus='';sync();el('open-briefing').focus();};
+for(const [id,value] of [['select-black-envelope','black-envelope'],['select-warehouse',WAREHOUSE_ID]])el(id).onclick=()=>{const select=el('scenario-select');if(select.value!==value){select.value=value;select.onchange();}};
 for(const i of [0,1])el('briefing-'+i).onclick=()=>openDossier(i,'armory');
 function sync(){
- briefingView.refresh(sim,briefing);
+ briefingView.refresh(sim,briefing?(selectingMission?'selection':'briefing'):'deployed');
  updateDossier();
  const s=sim.state,agents=sim.selection(),quiet=agents.every(a=>a.crouch),mixed=agents.some(a=>a.crouch)&&!quiet,active=!briefing&&s.phase==='active';
  const turns=s.mode==='turns',turnReady=!turns||s.turn.stage==='player';
- const phase=briefing?'BRIEFING':s.phase==='won'?'ÉXITO':s.phase==='failed'?'FALLIDA':turns?'TURNO '+s.turn.round+' · '+(s.turn.stage==='enemy'?'ENEMIGO':turnReady?'ESCUADRA':'ACCIÓN'):s.paused?'PAUSA TÁCTICA':'EN CURSO';
+ const phase=briefing?(selectingMission?'SELECCIÓN':'BRIEFING'):s.phase==='won'?'ÉXITO':s.phase==='failed'?'FALLIDA':turns?'TURNO '+s.turn.round+' · '+(s.turn.stage==='enemy'?'ENEMIGO':turnReady?'ESCUADRA':'ACCIÓN'):s.paused?'PAUSA TÁCTICA':'EN CURSO';
  const status=s.message+' | '+phase+' | '+Math.floor(s.time)+' s | Detección '+Math.round(s.alert*100)+'%'+(s.compromised?' | ALERTA':'');
  const marked=s.agents.filter(a=>a.waiting||a.holdAt),ready=marked.filter(a=>a.waiting).length,holds=agents.filter(a=>a.waiting||a.holdAt).length;
  const nearby=[...sim.doors.values()].filter(d=>sim.canReachDoor(d.x,d.y)),label=doorLabel(nearby),units=s.agents.map(a=>[a.hp,operativeState(a),a.exposure>.05,a.ap,!!a.overwatch,a.loadout.magazine,a.loadout.reserve,a.loadout.weapon]);
@@ -209,7 +212,7 @@ function door(){clearPreview();const agents=sim.selection();const near=[...sim.d
 function showOperation(){const o=sim.operation;el('game').dataset.scenario=warehouse?WAREHOUSE_ID:'black-envelope';el('scenario-select').value=warehouse?WAREHOUSE_ID:'black-envelope';el('scenario-name').textContent=warehouse?'ALMACÉN INDUSTRIAL':'BLACK ENVELOPE';el('new-op').disabled=warehouse;el('retry-new').hidden=warehouse;el('op-form').hidden=warehouse;extraction=o.extraction;security=o.security;el('security-select').disabled=o.code===CLASSIC;el('security-select').value=security;el('game').dataset.security=security;el('game').dataset.guardCount=String(o.guardCount);el('op-security').textContent='Vigilancia: '+o.guardCount+' guardias'+(security==='reinforced'?' · Reforzada':'');el('op-label').textContent='Operación '+o.label;el('game').dataset.operation=String(o.code);el('game').dataset.extraction=o.extraction;el('game').dataset.exit=sim.exit.x+','+sim.exit.y;el('classic-op').disabled=o.code===CLASSIC;el('extraction-select').disabled=o.code===CLASSIC;el('extraction-select').value=extraction;el('mission-exit').textContent='EXTRACCIÓN · '+o.exitRoom.toUpperCase();if(beacon){beacon.clear();drawBeacon(beacon,sim,S,0,true);}try{const url=new URL(location.href);if(o.code===CLASSIC)url.searchParams.delete('op');else url.searchParams.set('op',String(o.code));if(extraction==='alternate')url.searchParams.set('ex','alt');else url.searchParams.delete('ex');if(security==='reinforced')url.searchParams.set('sec','high');else url.searchParams.delete('sec');history.replaceState(history.state,'',url);}catch{}}
 function changeOperation(code,nextExtraction=code===CLASSIC?'standard':extraction,nextSecurity=code===CLASSIC?'standard':security){if(warehouse)return false;if(code===opCode&&nextExtraction===extraction&&nextSecurity===security)return true;if(sim.state.phase==='active'&&(sim.state.time>0||sim.state.events.length||sim.state.agents.some(a=>a.route.length||a.target!==null))&&!window.confirm('Cambiar operación abandona la misión actual. ¿Continuar?'))return false;opCode=code;extraction=nextExtraction;security=nextSecurity;reset();return true;}
 function newOperation(){if(warehouse)return;const next=randomOperationCode();changeOperation(next===opCode?1000+(next-1000+1)%9000:next);}
-function reset(mode=sim.state.mode){briefing=true;clearPreview();if(typeof mode!=='string')mode=sim.state.mode;for(const sprite of actorSprites.values())sprite.destroy();actorSprites.clear();actorMotion=makeActorMotion();actionFeedback=makeActionFeedback();const deployment=captureDeployment(sim);sim=createMission(mode);restoreDeployment(sim,deployment);frameClock.reset(performance.now());initialStandby=sim.state.mode==='realtime';showOperation();setPan(false);applyView(cameraModel.fit());reported=false;angles=new WeakMap();el("report").hidden=true;lastEvent=0;lastDoorEvent=0;lastWarningEvent=0;lastShot=0;shotAudio.reset();combatFx.reset();frameShots=[];lastStatus="";appendMode=false;pulses=[];sync();}
+function reset(mode=sim.state.mode){if(!briefing)selectingMission=false;briefing=true;clearPreview();if(typeof mode!=='string')mode=sim.state.mode;for(const sprite of actorSprites.values())sprite.destroy();actorSprites.clear();actorMotion=makeActorMotion();actionFeedback=makeActionFeedback();const deployment=captureDeployment(sim);sim=createMission(mode);restoreDeployment(sim,deployment);frameClock.reset(performance.now());initialStandby=sim.state.mode==='realtime';showOperation();setPan(false);applyView(cameraModel.fit());reported=false;angles=new WeakMap();el("report").hidden=true;lastEvent=0;lastDoorEvent=0;lastWarningEvent=0;lastShot=0;shotAudio.reset();combatFx.reset();frameShots=[];lastStatus="";appendMode=false;pulses=[];sync();}
 function chooseMode(mode){if(mode===sim.state.mode){focusGame();return;}if(sim.state.phase==='active'&&(sim.state.time>0||sim.state.events.length||sim.state.agents.some(a=>a.route.length||a.target!==null))&&!window.confirm('Cambiar modalidad reinicia la operación. ¿Continuar?')){focusGame();return;}reset(mode);focusGame();}
 for(const mode of ['turns','realtime'])el('mode-'+mode).onclick=()=>chooseMode(mode);
 // Mouse-operated commands return keyboard ownership to the tactical field. Keyboard users retain native button focus.

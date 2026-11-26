@@ -49,6 +49,9 @@
   ],
   "terminals":[{"id":"terminal-comms","x":11.4,"y":10.5,"room":"Comunicaciones","links":["sensor-hall","sensor-office"]}],
   "computers":[{"id":"computer-archive","x":17.5,"y":9.4,"room":"Archivo"}],
+  "breakers":[
+   {"id":"breaker-offices","x":5.5,"y":9.4,"room":"Almacén","zones":["office"]}
+  ],
   "alarms":[{"id":"alarm-reception","x":11.6,"y":1.5,"room":"Recepción"}],
   "locks":[[12,3]]
  },

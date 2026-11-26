@@ -60,6 +60,9 @@
   "computers":[
    {"id":"computer-biolab","x":11.5,"y":9.4,"room":"Biolab"}
   ],
+  "breakers":[
+   {"id":"breaker-labs","x":1.5,"y":5.4,"room":"Vestuario","zones":["cleanroom","datacenter"]}
+  ],
   "alarms":[
    {"id":"alarm-lockers","x":1.4,"y":6.5,"room":"Vestuario"}
   ],

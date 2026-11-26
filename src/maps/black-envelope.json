@@ -78,6 +78,9 @@
   "computers":[
    {"id":"computer-archive","x":16.6,"y":9.4,"room":"Archivo"}
   ],
+  "breakers":[
+   {"id":"breaker-east","x":6.5,"y":11.6,"room":"Logística","zones":["office","archive"]}
+  ],
   "alarms":[
    {"id":"alarm-access","x":9.4,"y":1.5,"room":"Acceso"}
   ],

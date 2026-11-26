@@ -8,7 +8,7 @@ import {BLACK_ENVELOPE} from './levels.js';
 export const BLACK_ENVELOPE_SECURITY=BLACK_ENVELOPE.security;
 export const HACK_REACH=1.25,HACK_SECONDS=2.4,HACK_AP_BASE=3,SENSOR_GUARD_RADIUS=9;
 export const HACK_XP=10;
-export const HACK_LABELS=Object.freeze({terminal:'terminal',computer:'ordenador',lock:'cerradura',alarm:'panel de alarma'});
+export const HACK_LABELS=Object.freeze({terminal:'terminal',computer:'ordenador',lock:'cerradura',alarm:'panel de alarma',breaker:'cuadro eléctrico'});
 // General alarm: guards converge and patrol faster; detection builds faster.
 export const LOCKDOWN=Object.freeze({search:8,patrolSpeed:1.45,detection:1.25});
 
@@ -18,6 +18,8 @@ export function makeSecurity(def){
   terminals:(def?.terminals||[]).map(t=>({...t,links:[...t.links],hacked:false})),
   computers:(def?.computers||[]).map(c=>({...c,hacked:false})),
   alarms:(def?.alarms||[]).map(p=>({...p,hacked:false})),
+  // Breakers power the lamps of their floor zones; hacked = lights out.
+  breakers:(def?.breakers||[]).map(b=>({...b,zones:[...b.zones],hacked:false})),
   locks:(def?.locks||[]).map(([x,y])=>({x,y})),
   patrolsRevealed:false
  };

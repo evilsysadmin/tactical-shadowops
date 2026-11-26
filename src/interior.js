@@ -1,7 +1,6 @@
 // Art layout for Black Envelope. Free-standing props share collision bounds.
 import {FURNITURE as furniture} from './furniture.js';
-import {WAREHOUSE_ID,WAREHOUSE_FURNITURE} from './warehouse.js';
-import {LAB_ID,LAB_FURNITURE} from './lab.js';
+import {levelById} from './levels.js';
 const builtins=[
  {x:3,y:3,frame:'lowCabinet'},{x:4,y:3,frame:'server'},{x:5,y:3,frame:'server'},{x:6,y:3,frame:'lowCabinet'},
  {x:14,y:5,span:2,frame:'largeDesk'},
@@ -51,8 +50,8 @@ export function drawFloorDetail(g,p,S){
  }
 }
 export function interiorPlan(cell,scenario){
- if(scenario===LAB_ID)return {props:LAB_FURNITURE.filter(p=>cell(p.x,p.y)==='F').map(p=>({...p,mounted:false})),rugs:[{x:16,y:1,w:3,h:4,color:0x9aa8a6}],markings:[{x:6,y:6,w:13,h:1}],details:[...[7,9,11,13].flatMap(x=>[1,2,3,4,5].map(y=>({x,y,kind:'cable'}))),{x:14,y:2,kind:'hazard'},{x:14,y:3,kind:'hazard'},{x:14,y:4,kind:'hazard'},{x:1,y:2,kind:'accessStripe'},{x:2,y:2,kind:'accessStripe'},{x:15,y:9,kind:'officeThreshold'},{x:17,y:9,kind:'officeThreshold'},{x:9,y:9,kind:'grille'},{x:11,y:11,kind:'grille'},{x:2,y:11,kind:'loadingBay'},{x:5,y:11,kind:'loadingBay'}].filter(p=>cell(p.x,p.y)==='.')};
- if(scenario===WAREHOUSE_ID)return {props:WAREHOUSE_FURNITURE.filter(p=>cell(p.x,p.y)==='F').map(p=>({...p,mounted:false})),rugs:[],markings:[{x:2,y:7,w:11,h:1},{x:2,y:9,w:11,h:1}],details:[...[7,8,9,10,11,12,13].map(x=>({x,y:3,kind:'hazard'})),...[3,4,5,6,7].map(x=>({x,y:10,kind:'loadingBay'})),...[2,3,4,5].map(y=>({x:15,y,kind:'cable'}))].filter(p=>cell(p.x,p.y)==='.')};
+ const level=levelById(scenario);
+ if(level)return {props:level.furniture.filter(p=>cell(p.x,p.y)==='F').map(p=>({...p,mounted:false})),rugs:level.interior.rugs,markings:level.interior.markings,details:level.interior.details.filter(p=>cell(p.x,p.y)==='.')};
  const props=[...furniture.filter(p=>cell(p.x,p.y)==='F').map(p=>({...p,mounted:false})),...builtins.filter(p=>Array.from({length:p.span||1},(_,n)=>cell(p.x+n,p.y)).every(c=>c==='#')).map(p=>({...p,mounted:true}))];
  return {props,rugs,markings,details:floorDetails.filter(p=>cell(p.x,p.y)==='.')};
 }

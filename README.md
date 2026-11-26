@@ -149,6 +149,21 @@ Los perks se derivan del rango guardado en la carrera, así que no hay que migra
 
 Dos unidades nunca terminan un movimiento en el mismo punto (separación mínima 0,6 u). Un destino está ocupado si hay un operativo (de pie, caído o que ya se dirige allí) o un vigilante vivo. En turnos la orden se rechaza sin gastar AP y el mapa marca quién ocupa la posición; en tiempo real el operativo se coloca en la casilla libre contigua más cercana.
 
+## Mapas en ficheros
+
+El Almacén industrial y el Laboratorio Helix se cargan desde `src/maps/*.json`. Un mapa es un **grid ASCII** dibujado tal cual, más lo que se coloca encima:
+
+| Carácter | Significado |
+|---|---|
+| `#` | muro |
+| `.` | suelo |
+| `+` | puerta (añade `locks` para cerradura electrónica) |
+| `F` | mueble: una entrada en `furniture` por cada `F` |
+| `E` | extracción (exactamente una) |
+| `D` | expediente (exactamente uno) |
+
+Además: `patrols` (bucles de casillas), `security` (sensores con `facing` en grados, terminales y sus `links`, ordenadores, paneles de alarma, cerraduras), `rooms` (rótulos), `zones` + `floor` (tipo de suelo por rectángulos), `lights` (focos; afectan a la detección) e `interior` (alfombras, marcas, detalles). `src/levels.js` valida el fichero al cargar y falla con un mensaje claro (fila de ancho distinto, `F` sin mueble, patrulla sobre un muro, enlace a un sensor inexistente…). Para añadir un mapa: crea el JSON, impórtalo en `levels.js` y añade su botón de selección en `index.html`. Black Envelope sigue en código porque genera operaciones aleatorias; se migrará después.
+
 ## Ruido y sigilo
 
 **Escondites:** cada escenario tiene al menos cuatro archivadores altos repartidos por sus salas, y todos son escondites (marcados con un círculo turquesa). Junto a uno, **T** te mete dentro (1 AP): vigilantes y sensores no te ven hasta que te muevas, hackees, dispares o derribes (puedes emboscar a quien pase al lado). Si llegas arrastrando un cuerpo, **T** lo guarda dentro (1 AP) y nadie lo encontrará; el marcador pasa a ámbar. Cada archivador admite un operativo o un cuerpo.

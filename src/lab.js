@@ -39,7 +39,10 @@ export const LAB_SECURITY=Object.freeze({
   {id:'sensor-cleanroom',x:16.2,y:3.5,angle:0,sweep:.7,period:5,range:3.2,arc:.45},
   {id:'sensor-corridor',x:18.7,y:6.5,angle:Math.PI,sweep:.35,period:7,range:5,arc:.32}
  ],
- terminals:[{id:'terminal-security',x:18.4,y:10.5,room:'Seguridad',links:['sensor-cleanroom','sensor-corridor']}]
+ terminals:[{id:'terminal-security',x:18.4,y:10.5,room:'Seguridad',links:['sensor-cleanroom','sensor-corridor']}],
+ computers:[{id:'computer-biolab',x:11.5,y:9.4,room:'Biolab'}],
+ // The clean room door only opens for keycards; operatives must hack it.
+ locks:[[15,3]]
 });
 export const LAB_ROOMS=Object.freeze([
  {x:2.7,y:3.45,text:'01 / ACCESO'},

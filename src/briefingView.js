@@ -3,9 +3,11 @@ import {operativeCareer,rankFor} from './career.js';
 import {SKILLS} from './skills.js';
 // Known security systems and each operative's service standing, from actual state.
 function securityIntel(s){
- const sensors=s.security?.sensors?.length||0,terminals=s.security?.terminals||[];
- if(!sensors&&!terminals.length)return '';
- return 'Seguridad: '+sensors+(sensors===1?' sensor':' sensores')+' de movimiento'+(terminals.length?' · terminal de control en '+[...new Set(terminals.map(t=>t.room))].join(', ')+' (Terminal · F)':'')+'.';
+ const sensors=s.security?.sensors?.length||0,terminals=s.security?.terminals||[],computers=s.security?.computers||[],locks=s.security?.locks?.length||0;
+ if(!sensors&&!terminals.length&&!computers.length&&!locks)return '';
+ const rooms=list=>[...new Set(list.map(t=>t.room))].join(', ');
+ const parts=[];if(sensors)parts.push(sensors+(sensors===1?' sensor':' sensores')+' de movimiento');if(terminals.length)parts.push('terminal de control en '+rooms(terminals));if(computers.length)parts.push('ordenador con rutas de patrulla en '+rooms(computers));if(locks)parts.push(locks+(locks===1?' cerradura electrónica':' cerraduras electrónicas'));
+ return 'Seguridad: '+parts.join(' · ')+' (Terminal · F).';
 }
 function serviceLine(a,career){
  const rank=rankFor(operativeCareer(career,a.name).xp),best=SKILLS.reduce((top,s)=>(a.skills?.[s.id]??50)>(a.skills?.[top.id]??50)?s:top,SKILLS[0]),value=a.skills?.[best.id]??50;

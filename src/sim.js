@@ -53,11 +53,12 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
    .filter(q=>pass(q.x,q.y)&&geometry.clearTravel(p,center(q.x,q.y)))
    .sort((a,b)=>dist(p,center(a.x,a.y))-dist(p,center(b.x,b.y)))[0]||null;
  }
- const path=(from,to)=>{
+ // `closed` lets operative planning treat locked doors as walls; guards ignore it.
+ const path=(from,to,closed=null)=>{
   const s=anchor(from),t=anchor(to);if(!s||!t)return null;
   const q=[s],prev=new Map([[key(s.x,s.y),null]]);
   for(let i=0;i<q.length;i++){const p=q[i];if(p.x===t.x&&p.y===t.y){const out=[];let cur=p;while(cur){out.push(center(cur.x,cur.y));cur=prev.get(key(cur.x,cur.y));}return out.reverse();}
-   for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const x=p.x+dx,y=p.y+dy,k=key(x,y);if(pass(x,y)&&!prev.has(k)){prev.set(k,p);q.push({x,y});}}
+   for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const x=p.x+dx,y=p.y+dy,k=key(x,y);if(pass(x,y)&&!prev.has(k)&&!closed?.(x,y)){prev.set(k,p);q.push({x,y});}}
   }return null;
  };
  const {sight,clearTravel}=geometry;
@@ -83,6 +84,8 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
  const guard=(points)=>({...center(...points[0]),points,index:1,angle:0,route:[],stride:0,mode:"patrol",lastSeen:null,searchTime:0,hp:100,cooldown:0,engaged:false});
  const state={agents:[agent("Vega",2.5,1.5),agent("Echo",3.5,2.5)],guards:(patrols||[[[5,4],[8,4],[8,2],[5,2]],[[12,4],[17,4],[17,1],[12,1]],[[3,8],[8,8],[8,11],[3,11]],[[12,8],[17,8],[17,11],[12,11]]]).map(p=>guard(p)),selected:0,paused:true,phase:"active",carrier:null,intel:null,time:0,alert:0,message:"Recupera el expediente y vuelve a la extracción.",events:[],doorEvents:0,warningEvents:0,shots:[],shotCount:0,playerShots:0,neutralized:0,compromised:false};
  state.security=makeSecurity(security);
+ for(const l of state.security.locks){const d=doorAt(l.x,l.y);if(d)d.locked=true;}
+ const lockedDoor=(x,y)=>{const d=doorAt(x,y);return !!d&&d.locked&&!d.open;};
  const turnMode=mode==='turns';
  state.mode=turnMode?'turns':'realtime';
  state.turn=turnMode?{round:1,stage:'player',remaining:0}:null;
@@ -155,7 +158,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
  function planMove(start,destination){
   // A direct segment may not cross a door, even if it is currently open.
   if(clearTravel(start,destination))return [{x:start.x,y:start.y},{...destination}];
-  const raw=path(start,destination);
+  const raw=path(start,destination,lockedDoor);
   // Keep the proven door timing contract; use the finer graph for local detours.
   if(!raw?.some(p=>doorAt(Math.floor(p.x),Math.floor(p.y)))){
    const local=navigator.find(start,destination);if(local)return local;
@@ -223,31 +226,40 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   }
   return true;
  }
- // Security terminals: adjacent, in sight, not yet compromised.
- function nearTerminal(a){return state.security.terminals.filter(t=>!t.hacked&&dist(a,t)<=HACK_REACH&&sight(a,t)).sort((p,q)=>dist(a,p)-dist(a,q))[0]||null;}
+ // Hack targets: unhacked terminals/computers in reach and sight, or an
+ // adjacent electronically locked door. Guards carry keycards; operatives hack.
+ function hackTargets(a){
+  const out=[];
+  for(const t of state.security.terminals)if(!t.hacked&&dist(a,t)<=HACK_REACH&&sight(a,t))out.push({kind:'terminal',id:t.id,x:t.x,y:t.y,item:t});
+  for(const c of state.security.computers)if(!c.hacked&&dist(a,c)<=HACK_REACH&&sight(a,c))out.push({kind:'computer',id:c.id,x:c.x,y:c.y,item:c});
+  for(const d of doors.values()){if(!d.locked)continue;const c=center(d.x,d.y);if(dist(a,c)<=1.55&&Math.abs(tile(a).x-d.x)+Math.abs(tile(a).y-d.y)<=1)out.push({kind:'lock',id:key(d.x,d.y),x:c.x,y:c.y,item:d});}
+  return out.sort((p,q)=>dist(a,p)-dist(a,q));
+ }
+ const findTarget=(a,kind,id)=>hackTargets(a).find(t=>t.kind===kind&&t.id===id)||null;
  function previewHack(index=state.selected){
   const a=state.agents[index];if(!a||a.hp<=0)return null;
-  const t=nearTerminal(a),ap=turnMode?hackAp(a.skills):0,seconds=turnMode?0:hackSeconds(a.skills);
+  const t=hackTargets(a)[0],ap=turnMode?hackAp(a.skills):0,seconds=turnMode?0:hackSeconds(a.skills);
   const reason=state.phase!=='active'?'inactive':!t?'none':a.hack?'busy':turnMode&&!ready()?'phase':turnMode&&a.ap<ap?'budget':null;
-  return {ok:reason===null,reason,ap,seconds,terminal:t?.id??null};
+  return {ok:reason===null,reason,ap,seconds,kind:t?.kind??null,target:t?.id??null,terminal:t?.kind==='terminal'?t.id:null};
  }
  function completeHack(a,t){
-  t.hacked=true;a.hack=null;a.record.hacks++;
-  for(const s of state.security.sensors)if(t.links.includes(s.id))s.active=false;
-  notify(a.name+': terminal comprometido. Sensores desactivados.');
+  a.hack=null;a.record.hacks++;
+  if(t.kind==='terminal'){t.item.hacked=true;for(const s of state.security.sensors)if(t.item.links.includes(s.id))s.active=false;notify(a.name+': terminal comprometido. Sensores desactivados.');}
+  else if(t.kind==='computer'){t.item.hacked=true;state.security.patrolsRevealed=true;notify(a.name+': datos descargados. Rutas de patrulla reveladas.');}
+  else{t.item.locked=false;state.doorEvents++;notify(a.name+': cerradura electrónica desbloqueada.');}
  }
  function hack(index=state.selected){
   const plan=previewHack(index);if(!plan?.ok)return false;
-  const a=state.agents[index],t=state.security.terminals.find(t=>t.id===plan.terminal);
+  const a=state.agents[index],t=findTarget(a,plan.kind,plan.target);
   if(turnMode){if(!spend(a,plan.ap))return false;state.turn.stage='action';state.turn.remaining=.3;completeHack(a,t);return true;}
-  a.route=[];a.waypoints=[];a.target=null;clearHold(a);a.hack={id:t.id,remaining:plan.seconds,total:plan.seconds};
-  notify(a.name+': accediendo al terminal…');return true;
+  a.route=[];a.waypoints=[];a.target=null;clearHold(a);a.hack={kind:t.kind,id:t.id,remaining:plan.seconds,total:plan.seconds};
+  notify(a.name+': accediendo a '+({terminal:'terminal',computer:'ordenador',lock:'cerradura'}[t.kind])+'…');return true;
  }
  function progressHacks(dt){
   for(const a of state.agents){
    if(!a.hack)continue;
-   const t=state.security.terminals.find(t=>t.id===a.hack.id);
-   if(a.hp<=0||a.route.length||!t||t.hacked||dist(a,t)>HACK_REACH){a.hack=null;notify(a.name+': acceso al terminal interrumpido.');continue;}
+   const t=a.hp>0&&!a.route.length?findTarget(a,a.hack.kind,a.hack.id):null;
+   if(!t){a.hack=null;notify(a.name+': hackeo interrumpido.');continue;}
    a.hack.remaining-=dt;if(a.hack.remaining<=0)completeHack(a,t);
   }
  }
@@ -270,6 +282,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
  function interactDoor(x,y){
   if(!canReachDoor(x,y))return false;
   const door=doorAt(x,y);
+  if(door.locked&&!door.open){notify('Cerradura electrónica: hackéala con Terminal (F).');return false;}
   if(door.open&&[...state.agents,...state.guards].some(a=>dist(a,center(x,y))<.82)){notify("Puerta ocupada.");return false;}
   if(turnMode&&!spend(selectedAgent(),AP_COST.door))return false;
   const operator=selection().filter(a=>dist(a,center(x,y))<=1.55).sort((p,q)=>dist(p,center(x,y))-dist(q,center(x,y)))[0];if(operator)operator.record.doors++;
@@ -279,7 +292,8 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   const target=tile(t),door=doorAt(target.x,target.y);
   if(door&&!door.open){
    // Stop at the previous tile center while the door opens in simulation time.
-   if(d<=1.05){{const rate=p.skills?techFactor(p.skills):1,cur=opening.get(door);if(!cur||rate>cur.rate)opening.set(door,{rate,agent:p.skills?p:null});}p.angle=Math.atan2(t.y-p.y,t.x-p.x);return;}
+   // Operatives cannot open a locked door; they wait until it is hacked.
+   if(d<=1.05){if(door.locked&&p.skills){p.angle=Math.atan2(t.y-p.y,t.x-p.x);return;}{const rate=p.skills?techFactor(p.skills):1,cur=opening.get(door);if(!cur||rate>cur.rate)opening.set(door,{rate,agent:p.skills?p:null});}p.angle=Math.atan2(t.y-p.y,t.x-p.x);return;}
   }
   const step=Math.min(d,budget);p.angle=Math.atan2(t.y-p.y,t.x-p.x);p.x+=(t.x-p.x)*step/d;p.y+=(t.y-p.y)*step/d;budget-=step;p.stride=(p.stride||0)+step;if(step===d){p.route.shift();if(arrive(p,t))return;}}}
  const opening=new Map();

@@ -96,7 +96,7 @@ try{
   try{await page.waitForFunction(boardFits);}
   catch(error){console.log('Board layout diagnostics',width,height,await page.evaluate(()=>({scroll:[document.documentElement.scrollWidth,document.documentElement.scrollHeight],frame:document.querySelector('.field-frame').getBoundingClientRect().toJSON(),field:document.querySelector('#game').getBoundingClientRect().toJSON(),canvas:document.querySelector('#game canvas').getBoundingClientRect().toJSON()})),errors);throw error;}
   assert.ok(await page.evaluate(()=>{const b=document.querySelector('#end-turn-top').getBoundingClientRect();return b.top>=0&&b.bottom<=innerHeight;}),'end turn visible '+width);
-  assert.ok(await page.evaluate(()=>{const b=document.querySelector('#squad-hud').getBoundingClientRect();return b.left>=0&&b.top>=0&&b.height>100&&b.width<300;}),'floating vertical squad '+width);
+  assert.ok(await page.evaluate(()=>{const b=document.querySelector('#squad-hud').getBoundingClientRect();return b.left>=0&&b.top>=0&&b.height>100&&b.width<300&&b.right<=document.querySelector('#game').getBoundingClientRect().left;}),'vertical squad beside the board '+width);
   if(width===1920)await capture(page,{path:'artifacts/wide-desktop-1920.png'});
  }
  async function clickWorld(x,y){const b=await canvas.boundingBox();await page.mouse.click(b.x+b.width*x/20,b.y+b.height*y/13);}
@@ -126,7 +126,7 @@ try{
  assert.equal(await page.locator('#unit-health-0').textContent(),'100%');
  assert.equal(await page.locator('#door').isDisabled(),true);
  assert.ok(await page.evaluate(()=>document.querySelector('#bar').getBoundingClientRect().top>=document.querySelector('#game').getBoundingClientRect().bottom-1));
- assert.ok(await page.evaluate(()=>document.querySelector('#squad-hud').getBoundingClientRect().bottom<=document.querySelector('#game').getBoundingClientRect().top));
+ assert.ok(await page.evaluate(()=>{const q=document.querySelector('#squad-hud').getBoundingClientRect(),g=document.querySelector('#game').getBoundingClientRect();return q.bottom<=g.top||q.right<=g.left;}),'squad never covers the board');
  assert.equal(await page.locator('#operation-settings').getAttribute('open'),null);
  assert.ok(await page.locator('#restart').isVisible());
  assert.ok(await page.locator('#new-op').isHidden());

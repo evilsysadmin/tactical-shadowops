@@ -335,36 +335,34 @@ body[data-deployment=briefing] #setup-mode .mode-menu{margin:0}
 }
 
 /* ---- Immersive battlefield (desktop) --------------------------------------
-   No top band: the board takes the whole window; the squad floats top-left in
-   a vertical stack, mission status and end turn float top-right, messages sit
-   in a pill at the top centre. Mobile keeps the stacked header. */
+   No top band. Three columns: the squad stacks vertically on the left, the
+   board is the largest 20:13 box in the centre (never covered), mission status
+   and end turn sit on the right; messages float in a pill over the board top.
+   Mobile keeps the stacked header. */
 @media(min-width:1000px) and (pointer:fine){
  body[data-deployment=deployed]{overflow:hidden}
  body[data-deployment=deployed] main{max-width:none;padding:0;margin:0}
- body[data-deployment=deployed][data-layout] .ops-shell{max-width:none;width:100%;height:100dvh;margin:0;padding:8px 12px;box-sizing:border-box;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:minmax(0,1fr) auto auto;gap:6px 12px;position:relative}
- /* The frame takes all free space; the board is the largest 20:13 box inside it. */
- body[data-deployment=deployed] .field-frame{grid-column:1 / -1;grid-row:1;min-height:0;container-type:size;display:grid;place-items:center}
- body[data-deployment=deployed] #bar{grid-column:1 / -1;grid-row:2;margin:0}
- body[data-deployment=deployed] .operation-footer{grid-column:1;grid-row:3}
- body[data-deployment=deployed] #controls-help{grid-column:2;grid-row:3;align-self:center;position:relative}
- body[data-deployment=deployed] #controls-help[open]>:not(summary){position:absolute;right:0;bottom:calc(100% + 8px);width:min(620px,80vw);max-height:60vh;overflow:auto;z-index:20;padding:12px 14px;border-radius:8px;background:rgba(9,18,24,.96);border:1px solid rgba(143,211,196,.25);box-shadow:0 14px 40px rgba(0,0,0,.5)}
- body[data-deployment=deployed] #report:not([hidden]){position:absolute;left:50%;top:45%;transform:translate(-50%,-50%);z-index:20;width:min(640px,90vw);max-height:80vh;overflow:auto;margin:0;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+ body[data-deployment=deployed][data-layout] .ops-shell{max-width:none;width:100%;height:100dvh;margin:0;padding:8px 12px;box-sizing:border-box;display:grid;grid-template-columns:232px minmax(0,1fr) auto;grid-template-rows:minmax(0,1fr) auto auto;gap:6px 12px;position:relative}
+ body[data-deployment=deployed] .mission-header{display:contents}
+ body[data-deployment=deployed] .mission-brand,body[data-deployment=deployed] .layout-choice{display:none}
+ body[data-deployment=deployed] .field-frame{grid-column:2;grid-row:1;min-height:0;container-type:size;display:grid;place-items:center}
  body[data-deployment=deployed] #game{width:min(100cqw,calc(100cqh*20/13));height:auto;aspect-ratio:20/13;border-radius:6px}
- body[data-deployment=deployed] .mission-header{position:absolute;top:8px;left:12px;right:12px;height:0;padding:0;display:block;z-index:6;pointer-events:none;background:none}
- body[data-deployment=deployed] .mission-brand{display:none}
- body[data-deployment=deployed] .layout-choice{display:none}
- body[data-deployment=deployed] .squad-hud{position:absolute;top:10px;left:10px;width:232px;display:block;padding:8px;border-radius:8px;background:rgba(9,18,24,.72);border:1px solid rgba(143,211,196,.22);box-shadow:0 10px 30px rgba(0,0,0,.4);pointer-events:auto;opacity:.86;transition:opacity .15s,background .15s}
- body[data-deployment=deployed] .squad-hud:hover,body[data-deployment=deployed] .squad-hud:focus-within{opacity:1;background:rgba(9,18,24,.9)}
+ body[data-deployment=deployed] .squad-hud{grid-column:1;grid-row:1;align-self:start;position:static;width:auto;display:block;padding:8px;border-radius:8px;background:rgba(9,18,24,.72);border:1px solid rgba(143,211,196,.22);box-shadow:0 10px 30px rgba(0,0,0,.4)}
  body[data-deployment=deployed] .squad-hud .deck-heading{display:flex;justify-content:space-between;align-items:center;margin:0 0 6px}
  body[data-deployment=deployed] .squad-hud .operatives{display:grid;grid-template-columns:1fr;gap:6px}
  body[data-deployment=deployed] .squad-hud .operative-card{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px}
  body[data-deployment=deployed] .squad-hud .operative-tools{display:flex;flex-direction:column;gap:4px}
- body[data-deployment=deployed] .mission-intel{position:absolute;top:10px;right:10px;display:grid;justify-items:end;gap:3px;padding:10px 12px;border-radius:8px;background:rgba(9,18,24,.72);border:1px solid rgba(143,211,196,.22);box-shadow:0 10px 30px rgba(0,0,0,.4);pointer-events:auto;text-align:right}
+ body[data-deployment=deployed] .mission-intel{grid-column:3;grid-row:1;align-self:start;position:static;display:grid;justify-items:end;gap:3px;padding:10px 12px;border-radius:8px;background:rgba(9,18,24,.72);border:1px solid rgba(143,211,196,.22);box-shadow:0 10px 30px rgba(0,0,0,.4);text-align:right}
  body[data-deployment=deployed] .mission-intel .end-turn-top{margin-top:6px}
- body[data-deployment=deployed] .field-hud{position:absolute;top:18px;left:50%;transform:translateX(-50%);z-index:6;max-width:min(760px,46vw);margin:0;padding:6px 14px;border-radius:16px;background:rgba(9,18,24,.72);border:1px solid rgba(143,211,196,.18);pointer-events:none}
+ body[data-deployment=deployed] .field-hud{position:absolute;top:16px;left:50%;transform:translateX(-50%);z-index:6;max-width:min(760px,46vw);margin:0;padding:6px 14px;border-radius:16px;background:rgba(9,18,24,.78);border:1px solid rgba(143,211,196,.18);pointer-events:none}
  body[data-deployment=deployed] .field-hud .field-status{display:block;text-align:center}
  body[data-deployment=deployed] .field-hud p{margin:0;font-size:12px;line-height:1.35}
  body[data-deployment=deployed] #input-hint{display:none}
  body[data-deployment=deployed] .operation-footer .mode-menu{margin:0}
+ body[data-deployment=deployed] #bar{grid-column:1 / -1;grid-row:2;margin:0}
+ body[data-deployment=deployed] .operation-footer{grid-column:1 / 3;grid-row:3;margin:0}
+ body[data-deployment=deployed] #controls-help{grid-column:3;grid-row:3;align-self:center;position:relative;margin:0}
+ body[data-deployment=deployed] #controls-help[open]>:not(summary){position:absolute;right:0;bottom:calc(100% + 8px);width:min(620px,80vw);max-height:60vh;overflow:auto;z-index:20;padding:12px 14px;border-radius:8px;background:rgba(9,18,24,.96);border:1px solid rgba(143,211,196,.25);box-shadow:0 14px 40px rgba(0,0,0,.5)}
+ body[data-deployment=deployed] #report:not([hidden]){position:absolute;left:50%;top:45%;transform:translate(-50%,-50%);z-index:20;width:min(640px,90vw);max-height:80vh;overflow:auto;margin:0;box-shadow:0 20px 60px rgba(0,0,0,.6)}
 }
 .field-frame{min-width:0}

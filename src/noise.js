@@ -24,3 +24,5 @@ export const heardAt=(radius,distance,path)=>distance<=radius*(path===true||path
 export const RADIO=Object.freeze({rounds:4,seconds:30});
 // Hiding spots (tall cabinets) are usable from an adjacent tile.
 export const HIDE_REACH=1.25;
+// An investigating guard opens any cabinet within this many tiles of where it stops.
+export const CABINET_SEARCH=2;

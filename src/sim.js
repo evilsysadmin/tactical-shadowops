@@ -9,7 +9,7 @@ import {chooseGuardStep,GUARD_TACTICS} from './guardTactics.js';
 import {attackProtection,protectedDamage,destinationProtection} from './cover.js';
 import {AP_MAX,AP_COST,ENEMY_SECONDS,movementCost} from './turns.js';
 import {makeSecurity,sensorSees,hackAp,hackSeconds,HACK_REACH,SENSOR_GUARD_RADIUS,BLACK_ENVELOPE_SECURITY,LOCKDOWN,HACK_LABELS} from './security.js';
-import {HIDE_REACH,RADIO,SIGHT,LIT_FULL,LURES_PER_OPERATIVE,LURE_RANGE,TAKEDOWN_RANGE,BODY_SIGHT,BODY_SEARCH,MOVE_SPEED,NOISE,NOISE_STRIDE,NOISE_SEARCH,NOISE_VISIBLE,shotNoise,heardAt} from './noise.js';
+import {CABINET_SEARCH,HIDE_REACH,RADIO,SIGHT,LIT_FULL,LURES_PER_OPERATIVE,LURE_RANGE,TAKEDOWN_RANGE,BODY_SIGHT,BODY_SEARCH,MOVE_SPEED,NOISE,NOISE_STRIDE,NOISE_SEARCH,NOISE_VISIBLE,shotNoise,heardAt} from './noise.js';
 import {apMaxFor,reloadApFor,weaponRange,costsAsCrouched} from './perks.js';
 import {baseSkills,damageFactor,detectionFactor,medkitHealing,techFactor} from './skills.js';
 export const MAP = [
@@ -328,6 +328,32 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   const reason=state.phase!=='active'?'inactive':spot==null?'none':a.hack?'busy':turnMode&&!ready()?'phase':turnMode&&a.ap<ap?'budget':null;
   return {ok:reason===null,reason,action,ap,spot};
  }
+ // Investigating guards open cabinets: the one a witness saw used, and any
+ // within CABINET_SEARCH of where the guard stops. Each guard opens a cabinet
+ // once per search; an operative inside is exposed, a body inside is found.
+ function cabinetCheck(g){
+  if(g.route.length)return false;
+  const gi=state.guards.indexOf(g),done=g.checked||(g.checked=[]);
+  const pick=state.hideSpots.map((h,i)=>({h,i})).filter(({h,i})=>!done.includes(i)&&(h.burnedBy===gi||dist(h,g)<=CABINET_SEARCH)).sort((u,v)=>dist(u.h,g)-dist(v.h,g))[0];
+  if(!pick)return false;
+  const {h,i}=pick;
+  if(dist(h,g)>HIDE_REACH+.25){
+   const reach=[[1,0],[-1,0],[0,1],[0,-1]].map(([dx,dy])=>({x:h.x+dx*.95,y:h.y+dy*.95})).filter(p=>!geometry.blocked(p.x,p.y,'navigation')).map(p=>path(g,p)).filter(Boolean).sort((u,v)=>u.length-v.length)[0];
+   if(reach){g.route=reach;g.searchTime=Math.max(g.searchTime,2);return true;}
+   done.push(i);return false;
+  }
+  done.push(i);if(h.burnedBy===gi)h.burnedBy=null;g.angle=Math.atan2(h.y-g.y,h.x-g.x);
+  if(h.occupant!=null){
+   const a=state.agents[h.occupant];unhide(a);state.warningEvents++;
+   g.mode='suspect';g.lastSeen={x:a.x,y:a.y};g.searchTime=0;g.route=[];
+   notify('Un vigilante abre el archivador: ¡'+a.name+' al descubierto!');return true;
+  }
+  if(h.body!=null){
+   const body=state.guards[h.body];
+   if(!body.discovered){body.discovered=true;state.bodiesFound++;notify('Un vigilante abre el archivador y encuentra un cuerpo.');if(!state.lockdown&&state.security.alarms.some(p=>!p.hacked))triggerLockdown(body);}
+  }
+  return false;
+ }
  function unhide(a){if(a.hidden==null)return;const p=state.hideSpots[a.hidden];if(p)p.occupant=null;a.hidden=null;}
  function hide(index=state.selected){
   const plan=previewHide(index);if(!plan?.ok)return false;
@@ -335,8 +361,11 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   if(plan.action==='exit'){unhide(a);notify(a.name+': sale del escondite.');return true;}
   if(turnMode&&!spend(a,plan.ap))return false;
   a.route=[];a.waypoints=[];a.target=null;clearHold(a);
-  if(plan.action==='stash'){const gi=a.dragging,g=state.guards[gi];dropBody(a);g.stashed=true;g.x=p.x;g.y=p.y;p.body=gi;state.bodiesStashed++;notify(a.name+': cuerpo escondido en el archivador.');return true;}
-  a.hidden=plan.spot;p.occupant=index;a.crouch=true;notify(a.name+': escondido. Invisible hasta que se mueva o actúe.');return true;
+  // Seen going in: that guard comes straight to this cabinet and opens it.
+  const witness=state.guards.find(g=>g.hp>0&&sees(g,a));
+  if(witness){p.burnedBy=state.guards.indexOf(witness);witness.mode='investigate';witness.searchTime=BODY_SEARCH;witness.lastSeen={x:a.x,y:a.y};witness.route=path(witness,witness.lastSeen)||[];witness.checked=null;}
+  if(plan.action==='stash'){const gi=a.dragging,g=state.guards[gi];dropBody(a);g.stashed=true;g.x=p.x;g.y=p.y;p.body=gi;state.bodiesStashed++;notify(a.name+': cuerpo escondido en el archivador.'+(witness?' ¡Un vigilante lo ha visto!':''));return true;}
+  a.hidden=plan.spot;p.occupant=index;a.crouch=true;notify(witness?a.name+': ¡te han visto esconderte!':a.name+': escondido. Invisible hasta que se mueva o actúe.');return true;
  }
  function dropBody(a){const g=state.guards[a.dragging];if(g)g.draggedBy=null;a.dragging=null;}
  function drag(index=state.selected){
@@ -582,9 +611,10 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
     g.route=path(g,g.lastSeen)||[];
    }
    if(g.mode==="investigate"){
+    if(cabinetCheck(g)&&g.mode!=="investigate")continue;
     g.searchTime-=dt;
     if(g.searchTime>0){if(g.route.length)move(g,1.55,dt);else g.angle+=dt*1.8;continue;}
-    g.mode="patrol";g.route=[];g.lastSeen=null;
+    g.mode="patrol";g.route=[];g.lastSeen=null;g.checked=null;
    }
    if(!g.route.length){g.route=path(g,center(...g.points[g.index]))||[];g.index=(g.index+1)%g.points.length;}
    move(g,state.lockdown?LOCKDOWN.patrolSpeed:1.15,dt);

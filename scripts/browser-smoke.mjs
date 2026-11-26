@@ -95,7 +95,7 @@ try{
   await page.setViewportSize({width,height});
   try{await page.waitForFunction(boardFits);}
   catch(error){console.log('Board layout diagnostics',width,height,await page.evaluate(()=>({scroll:[document.documentElement.scrollWidth,document.documentElement.scrollHeight],frame:document.querySelector('.field-frame').getBoundingClientRect().toJSON(),field:document.querySelector('#game').getBoundingClientRect().toJSON(),canvas:document.querySelector('#game canvas').getBoundingClientRect().toJSON()})),errors);throw error;}
-  assert.ok(await page.evaluate(()=>{const b=document.querySelector('#end-turn-top').getBoundingClientRect();return b.top>=0&&b.bottom<=innerHeight;}),'end turn visible '+width);
+  assert.ok(await page.evaluate(()=>{const b=document.querySelector('#pause').getBoundingClientRect();return b.height>0&&b.top>=0&&b.bottom<=innerHeight;}),'end turn visible '+width);
   assert.ok(await page.evaluate(()=>{const b=document.querySelector('#squad-hud').getBoundingClientRect();return b.left>=0&&b.top>=0&&b.height>100&&b.width<300&&b.right<=document.querySelector('#game').getBoundingClientRect().left;}),'vertical squad beside the board '+width);
   if(width===1920)await capture(page,{path:'artifacts/wide-desktop-1920.png'});
  }
@@ -113,10 +113,11 @@ try{
  try{await page.waitForFunction(()=>document.querySelector('#mission-phase').textContent==='TURNO 2 · ESCUADRA');}
  catch(error){console.log('Space diagnostics',await page.evaluate(()=>({focus:document.activeElement?.id,mode:document.body.dataset.mode,phase:document.querySelector('#mission-phase')?.textContent,status:document.querySelector('#status')?.textContent})),errors);throw error;}
  assert.equal(await page.locator('#mode-turns').getAttribute('aria-pressed'),'true');
- assert.match(await page.locator('#end-turn-top').innerText(),/ACABAR TURNO/);
+ assert.match(await page.locator('#end-turn-top').textContent(),/ACABAR TURNO/);
  assert.equal(await page.locator('#pause-label').textContent(),'ACABAR TURNO');
- assert.ok(await page.evaluate(()=>document.querySelector('#end-turn-top').getBoundingClientRect().bottom<=innerHeight));
- await page.locator('#end-turn-top').click();
+ // On desktop the single end-turn control is the rail button (#end-turn-top serves mobile).
+ assert.ok(await page.evaluate(()=>document.querySelector('#pause').getBoundingClientRect().bottom<=innerHeight));
+ await page.locator('#pause').click();
  await page.waitForFunction(()=>document.querySelector('#mission-phase').textContent==='TURNO 3 · ESCUADRA');
  assert.equal(await page.locator('#end-turn-top').isEnabled(),true);
  await page.locator('#restart').click();await chooseMode('realtime');
@@ -130,7 +131,7 @@ try{
  assert.equal(await page.locator('#operation-settings').getAttribute('open'),null);
  assert.ok(await page.locator('#restart').isVisible());
  assert.ok(await page.locator('#new-op').isHidden());
- assert.ok(await page.evaluate(()=>document.querySelector('.actions').getBoundingClientRect().height<=48),'desktop command strip is compact');
+ assert.ok(await page.evaluate(()=>{const r=document.querySelector('.actions').getBoundingClientRect(),g=document.querySelector('#game').getBoundingClientRect();return r.height<=132&&r.right<=g.left;}),'desktop orders stay compact (at most three rows) in the left rail');
  await clickWorld(3.5,2.5);
  assert.equal(await page.locator('#a1').getAttribute('aria-pressed'),'true');
  await clickWorld(3.5,1.5);
@@ -187,7 +188,7 @@ try{
   await page.mouse.move(box.x+box.width*4/20,box.y+box.height*1.5/13,{steps:3});
   try{await page.waitForFunction(()=>document.querySelector('#move-preview').textContent.includes('AP restantes'));}
   catch(error){console.log('Laptop preview diagnostics',width,height,await page.evaluate(()=>({phase:document.querySelector('#mission-phase').textContent,cursor:document.querySelector('#game').dataset.cursor,preview:document.querySelector('#move-preview').textContent,canvas:document.querySelector('#game canvas').getBoundingClientRect().toJSON(),field:document.querySelector('#game').getBoundingClientRect().toJSON(),scrollY})),errors);throw error;}
-  assert.ok(await page.evaluate(()=>{const map=document.querySelector('#game canvas').getBoundingClientRect(),end=document.querySelector('#pause').getBoundingClientRect();return map.top>=0&&map.bottom<=innerHeight&&end.bottom<=innerHeight&&end.top>=map.bottom-1;}),'full field and turn control fit '+width+'x'+height);
+  assert.ok(await page.evaluate(()=>{const map=document.querySelector('#game canvas').getBoundingClientRect(),end=document.querySelector('#pause').getBoundingClientRect();return map.top>=0&&map.bottom<=innerHeight&&end.bottom<=innerHeight&&end.top>=0&&(end.top>=map.bottom-1||end.left>=map.right-1||end.right<=map.left+1);}),'full field and turn control fit '+width+'x'+height);
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'desktop horizontal overflow '+width);
   if(width===1366)await capture(page,{path:'artifacts/laptop-tactical-fit.png'});
   await page.mouse.move(0,0);

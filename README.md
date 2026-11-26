@@ -155,7 +155,7 @@ Los muros y puertas cerradas reducen el alcance al 55%. Los vigilantes que patru
 
 ## Briefing
 
-El briefing cabe en una sola pantalla sin scroll desde 1280×720: tres columnas en escritorio (plano | objetivos y amenaza | escuadra), dos en pantallas medianas y una en móvil. Contenido:
+La referencia es una ventana a 1920 de ancho (unos 1920×940 útiles en el navegador). Ahí el briefing ocupa la pantalla completa sin scroll: plano grande a la izquierda, dimensionado por el alto disponible, y objetivos, amenaza y escuadra a la derecha. En pantallas menores se usa un diseño compacto y, si no cabe, hay scroll. En la partida, «Ajustar mapa» se activa solo cuando el mapa a todo el ancho no cabría en alto, de modo que a 1920 se ve el tablero entero; el jugador puede desactivarlo. Contenido del briefing:
 - **Izquierda:** plano de reconocimiento (estructura, puertas, objetivo y extracción), objetivos y evaluación de amenaza.
 - **Derecha:** fichas de la escuadra con rango, salud, barras de habilidad, perks y equipo. Cada ficha abre el dossier y la armería.
 

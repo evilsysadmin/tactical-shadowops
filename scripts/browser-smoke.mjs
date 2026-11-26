@@ -42,8 +42,8 @@ try{
  assert.equal(await page.locator('#game').getAttribute('data-environment'),'static-v8');
  assert.equal(await page.locator('#game').getAttribute('data-environment-render'),'texture','static environment is baked into one texture');
  assert.equal(await page.locator('#game').getAttribute('data-thin-walls'),'16');
- assert.equal(await page.locator('#game').getAttribute('data-interior-props'),'11');
- assert.equal(await page.locator('#game').getAttribute('data-fitted-furniture'),'4');
+ assert.equal(await page.locator('#game').getAttribute('data-interior-props'),'17');
+ assert.equal(await page.locator('#game').getAttribute('data-fitted-furniture'),'10');
  await page.waitForFunction(()=>document.querySelector('#mission-phase')?.textContent==='BRIEFING');assert.ok(await page.locator('#deploy-squad').isVisible());assert.ok(await page.locator('#end-turn-top').isDisabled());assert.ok((await page.locator('#briefing-objective').textContent()).includes('Dirección'));assert.ok(await page.locator('#briefing-optional').isHidden());
  assert.equal(await page.locator('#mode-turns').getAttribute('aria-pressed'),'true');
  // Allow the initial scene frame to paint before testing canvas input.
@@ -323,9 +323,9 @@ try{
  // Actual scenario selection rebuilds the scene instead of retaining the old baked map.
  await assertNoTacticalView();await page.locator('#select-warehouse').click();
  await page.waitForURL(u=>u.searchParams.get('scenario')==='warehouse-v1');
- await page.waitForFunction(()=>document.querySelector('#game')?.dataset.scenario==='warehouse-v1'&&document.querySelector('#game').dataset.fittedFurniture==='13');
+ await page.waitForFunction(()=>document.querySelector('#game')?.dataset.scenario==='warehouse-v1'&&document.querySelector('#game').dataset.fittedFurniture==='19');
  assert.equal(await page.locator('#scenario-name').textContent(),'ALMACÉN INDUSTRIAL');
- assert.equal(await page.locator('#game').getAttribute('data-interior-props'),'13');
+ assert.equal(await page.locator('#game').getAttribute('data-interior-props'),'19');
  assert.equal(await page.locator('#game').getAttribute('data-thin-walls'),'0');await assertNoTacticalView();
  await deploy();await page.locator('#restart').click();
  assert.equal(await page.locator('#game').getAttribute('data-scenario'),'warehouse-v1');
@@ -335,14 +335,14 @@ try{
  assert.equal(await page.locator('#new-op').isDisabled(),true);
  await page.locator('#scenario-select').selectOption('lab-v1');
  await page.waitForURL(u=>u.searchParams.get('scenario')==='lab-v1');
- await page.waitForFunction(()=>document.querySelector('#game')?.dataset.scenario==='lab-v1'&&document.querySelector('#game').dataset.fittedFurniture==='13');
+ await page.waitForFunction(()=>document.querySelector('#game')?.dataset.scenario==='lab-v1'&&document.querySelector('#game').dataset.fittedFurniture==='19');
  assert.equal(await page.locator('#scenario-name').textContent(),'LABORATORIO HELIX');
  await capture(page,{path:'artifacts/lab-scenario.png',fullPage:true});
  await page.locator('#operation-settings summary').click().catch(()=>{});
  await page.locator('#scenario-select').selectOption('black-envelope');
  await page.waitForURL(u=>!u.searchParams.has('scenario'));
- await page.waitForFunction(()=>document.querySelector('#game')?.dataset.scenario==='black-envelope'&&document.querySelector('#game').dataset.fittedFurniture==='4');
- assert.equal(await page.locator('#game').getAttribute('data-interior-props'),'11');
+ await page.waitForFunction(()=>document.querySelector('#game')?.dataset.scenario==='black-envelope'&&document.querySelector('#game').dataset.fittedFurniture==='10');
+ assert.equal(await page.locator('#game').getAttribute('data-interior-props'),'17');
  assert.deepEqual(errors,[]);
  if(assetState!=='premium'){console.warn('::warning::Live R2 artwork unavailable; see HTTP/CORS diagnostics. Deterministic premium and outage tests remain mandatory.');if(process.env.REQUIRE_LIVE_SPRITES==='1')assert.equal(assetState,'premium');}
  console.log('Browser smoke passed: render, canvas selection, camera, pause, restart, mobile layout');

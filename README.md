@@ -151,7 +151,7 @@ Dos unidades nunca terminan un movimiento en el mismo punto (separación mínima
 
 ## Ruido y sigilo
 
-**Escondites:** los archivadores altos son escondites (marcados con un círculo turquesa). Junto a uno, **T** te mete dentro (1 AP): vigilantes y sensores no te ven hasta que te muevas, hackees, dispares o derribes (puedes emboscar a quien pase al lado). Si llegas arrastrando un cuerpo, **T** lo guarda dentro (1 AP) y nadie lo encontrará; el marcador pasa a ámbar. Cada archivador admite un operativo o un cuerpo.
+**Escondites:** cada escenario tiene al menos cuatro archivadores altos repartidos por sus salas, y todos son escondites (marcados con un círculo turquesa). Junto a uno, **T** te mete dentro (1 AP): vigilantes y sensores no te ven hasta que te muevas, hackees, dispares o derribes (puedes emboscar a quien pase al lado). Si llegas arrastrando un cuerpo, **T** lo guarda dentro (1 AP) y nadie lo encontrará; el marcador pasa a ámbar. Cada archivador admite un operativo o un cuerpo.
 
 **Control de radio:** los vigilantes reportan cada 4 turnos (cada 30 s en tiempo real). Un derribado que nadie ha encontrado no responde: Central envía al compañero libre más cercano **al sitio donde cayó**, no a donde esté el cuerpo ahora, así que arrastrarlo lejos sigue sirviendo. Mientras haya algún derribado pendiente, el panel muestra «Radio en N».
 

@@ -7,17 +7,17 @@ import {makeSim} from './sim.js';
 export const LAB_ID='lab-v1';
 export const LAB_MAP=Object.freeze([
  "####################",
- "#E...#.........#...#",
+ "#E..F#.........#...#",
  "#....+..F.F.F..#.D.#",
  "#....#.........+...#",
  "##+###..F.F.F..#...#",
  "#....#.........#####",
  "#....+.............#",
- "#....#..FF..FF.....#",
+ "#F...#..FF..FF....F#",
  "###+######+#####+###",
  "#......#.....#.....#",
  "#..FF..+..F..+.....#",
- "#......#.....#.....#",
+ "#FF...F#.....#.....#",
  "####################"
 ]);
 const rack=(x,y)=>({x,y,frame:'server',w:.62,h:.82});
@@ -26,7 +26,13 @@ export const LAB_FURNITURE=Object.freeze([
  rack(8,2),rack(10,2),rack(12,2),rack(8,4),rack(10,4),rack(12,4),
  bench(8,7),bench(9,7),bench(12,7),bench(13,7),
  {x:3,y:10,frame:'crate',w:.8,h:.75},{x:4,y:10,frame:'crate',w:.8,h:.75},
- {x:10,y:10,frame:'cabinet',w:.48,h:.82}
+ {x:10,y:10,frame:'cabinet',w:.48,h:.82},
+ {x:4,y:1,frame:'cabinet',w:.48,h:.82},
+ {x:1,y:7,frame:'cabinet',w:.48,h:.82},
+ {x:18,y:7,frame:'cabinet',w:.48,h:.82},
+ {x:6,y:11,frame:'cabinet',w:.48,h:.82},
+ {x:1,y:11,frame:'server',w:.62,h:.82},
+ {x:2,y:11,frame:'server',w:.62,h:.82}
 ].map(Object.freeze));
 export const LAB_PATROLS=Object.freeze([
  [[7,1],[13,1],[13,5],[7,5]],

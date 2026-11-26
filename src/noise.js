@@ -1,7 +1,7 @@
 // Noise bubbles: every loud action emits a radius from its source. Guards
 // inside it (walls muffle it) leave their patrol to investigate the spot.
 // Crouched movement is silent; running footsteps are a short bubble.
-export const MOVE_SPEED=Object.freeze({run:2.65,sneak:.95});
+export const MOVE_SPEED=Object.freeze({drag:.6,run:2.65,sneak:.95});
 export const NOISE=Object.freeze({takedown:1.6,step:2.6,door:2.2,pistol:9,smg:10,hostile:9});
 // A takedown must be made from within this distance of the guard.
 export const TAKEDOWN_RANGE=1.15;

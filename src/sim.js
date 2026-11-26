@@ -191,7 +191,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
    if(lock){const stop=through.findIndex(p=>doorAt(Math.floor(p.x),Math.floor(p.y))===lock);return {ok:false,reason:'locked',available:a.ap,destination,route:through.slice(0,stop+1),distance:0,doors:0,ap:hackAp(a.skills),obstacles:[{kind:'lock',x:lock.x+.5,y:lock.y+.5,ap:hackAp(a.skills),action:'Hackear cerradura (F)'}]};}
    return {ok:false,reason:'blocked',available:a.ap,destination:null,route:[],obstacles:[]};
   }
-  const cost=movementCost(a,route,costsAsCrouched(a),doorAt);
+  const cost=movementCost(a,route,a.dragging!=null?'drag':costsAsCrouched(a),doorAt);
   const taken=occupant(destination,a);
   if(taken)return {...cost,available:a.ap,ok:false,reason:'crowded',destination,route,obstacles:[{kind:'unit',x:taken.x,y:taken.y,ap:0,action:'Posición ocupada'+(taken.name?' por '+taken.name:' por un vigilante')}]};
   // Each closed door is an explicit action on the route: it opens on arrival for +1 AP.
@@ -294,7 +294,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
  function previewTakedown(index=state.selected){
   const a=state.agents[index];if(!a||a.hp<=0)return null;
   const g=takedownTarget(a),ap=turnMode?AP_COST.takedown:0,aware=!!g&&(g.engaged||g.mode==='combat'||g.mode==='suspect'||sees(g,a));
-  const reason=state.phase!=='active'?'inactive':!g?'none':aware?'aware':a.hack?'busy':turnMode&&!ready()?'phase':turnMode&&a.ap<ap?'budget':null;
+  const reason=state.phase!=='active'?'inactive':!g?'none':aware?'aware':a.hack||a.dragging!=null?'busy':turnMode&&!ready()?'phase':turnMode&&a.ap<ap?'budget':null;
   return {ok:reason===null,reason,ap,guard:g?state.guards.indexOf(g):-1};
  }
  function takedown(index=state.selected){
@@ -305,6 +305,31 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   g.hp=0;g.mode='down';g.route=[];g.engaged=false;g.lastSeen=null;
   state.neutralized++;a.record.neutralizations++;a.record.takedowns=(a.record.takedowns||0)+1;
   emitNoise(a,NOISE.takedown,'takedown',g);notify(a.name+': vigilante neutralizado en silencio.');return true;
+ }
+ // Drag a downed guard: grab it from beside it (1 AP in turns), crouch and move
+ // slowly while the body trails behind; drop it anywhere. Bodies stay discoverable
+ // whenever a guard sees them, including while being dragged.
+ function previewDrag(index=state.selected){
+  const a=state.agents[index];if(!a||a.hp<=0)return null;
+  if(a.dragging!=null)return {ok:state.phase==='active',reason:state.phase==='active'?null:'inactive',action:'drop',ap:0,guard:a.dragging};
+  const g=state.guards.filter(o=>o.hp===0&&o.draggedBy==null&&dist(o,a)<=TAKEDOWN_RANGE+.15&&sight(o,a)).sort((p,q)=>dist(p,a)-dist(q,a))[0],ap=turnMode?AP_COST.grab:0;
+  const reason=state.phase!=='active'?'inactive':!g?'none':a.hack?'busy':turnMode&&!ready()?'phase':turnMode&&a.ap<ap?'budget':null;
+  return {ok:reason===null,reason,action:'grab',ap,guard:g?state.guards.indexOf(g):-1};
+ }
+ function dropBody(a){const g=state.guards[a.dragging];if(g)g.draggedBy=null;a.dragging=null;}
+ function drag(index=state.selected){
+  const plan=previewDrag(index);if(!plan?.ok)return false;
+  const a=state.agents[index],g=state.guards[plan.guard];
+  if(plan.action==='drop'){dropBody(a);notify(a.name+': cuerpo soltado.');return true;}
+  if(turnMode){if(!spend(a,plan.ap))return false;}
+  a.route=[];a.waypoints=[];a.target=null;clearHold(a);a.crouch=true;a.dragging=plan.guard;g.draggedBy=index;
+  notify(a.name+': arrastrando el cuerpo. Movimiento lento.');return true;
+ }
+ // The body follows half a tile behind the operative along its path.
+ function trailBody(a){
+  if(a.dragging==null)return;const g=state.guards[a.dragging];
+  if(a.hp<=0||!g){dropBody(a);return;}
+  const d=dist(g,a),gap=.5;if(d>gap){g.x=a.x+(g.x-a.x)*gap/d;g.y=a.y+(g.y-a.y)*gap/d;}
  }
  function hack(index=state.selected){
   const plan=previewHack(index);if(!plan?.ok)return false;
@@ -462,7 +487,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
  function tick(dt){if(state.paused||state.phase!=="active"||(turnMode&&state.turn.stage==="player"))return;dt=Math.max(0,Math.min(dt,.1));state.time+=dt;opening.clear();state.shots=state.shots.filter(s=>state.time-s.time<.28);state.noises=state.noises.filter(n=>state.time-n.time<NOISE_VISIBLE);const playerPhase=!turnMode||state.turn.stage==="action",enemyPhase=!turnMode||state.turn.stage==="enemy";for(const p of [...state.agents,...state.guards])p.cooldown=Math.max(0,(p.cooldown||0)-dt);
   if(playerPhase){
   progressHacks(dt);
-  for(const a of state.agents){move(a,a.crouch?MOVE_SPEED.sneak:MOVE_SPEED.run,dt);const step=Math.floor((a.stride||0)/NOISE_STRIDE);if(step>(a.noiseStep||0)){a.noiseStep=step;if(!a.crouch&&a.hp>0)emitNoise(a,NOISE.step,'step');}while(a.waypoints.length&&(dist(a,a.waypoints[0])<.08||!a.route.some(p=>dist(p,a.waypoints[0])<.001)))a.waypoints.shift();}
+  for(const a of state.agents){move(a,a.dragging!=null?MOVE_SPEED.drag:a.crouch?MOVE_SPEED.sneak:MOVE_SPEED.run,dt);trailBody(a);const step=Math.floor((a.stride||0)/NOISE_STRIDE);if(step>(a.noiseStep||0)){a.noiseStep=step;if(!a.crouch&&a.hp>0)emitNoise(a,NOISE.step,'step');}while(a.waypoints.length&&(dist(a,a.waypoints[0])<.08||!a.route.some(p=>dist(p,a.waypoints[0])<.001)))a.waypoints.shift();}
   for(const a of state.agents){if(a.target===null||a.hp===0)continue;if(a.loadout.magazine<=0){a.target=null;notify(a.name+': cargador vacío.');continue;}const g=state.guards[a.target];if(!g||g.hp===0){a.target=null;continue;}if(dist(a,g)<=weaponRange(a)&&sight(a,g)&&a.cooldown===0)fire(a,g,false);}
   for(const a of state.agents){if(a.target!==null&&state.guards[a.target]?.hp===0)a.target=null;}
   }
@@ -522,5 +547,5 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
    if(state.turn.stage==='enemy'&&state.turn.remaining<=1e-8){state.turn.stage='player';state.turn.round++;for(const g of state.guards){if(g.tacticalStep){g.route=[];g.tacticalStep=null;}}for(const a of state.agents){a.ap=a.apMax;a.overwatch=false;}notify('Turno '+state.turn.round+': AP restaurados.');}
   }
  }
- return {state,geometry,previewHack,hack,previewTakedown,takedown,order,tick,path,sight,sees,objective,exit,cell,w,h,selection,select,toggleCrouch,stop,doorAt,doors,opaque,canReachDoor,interactDoor,doorTime,attack,clearTravel,smoothRoute,hold,release,endTurn,previewMove,reachableSamples,previewAttack,previewDestinationProtection,toggleOverwatch,previewReload,reload,previewEquip,equip,previewMedkit,useMedkit,canConfigureArmory,armoryEquip,sealDeployment};
+ return {state,geometry,previewHack,hack,previewTakedown,takedown,previewDrag,drag,order,tick,path,sight,sees,objective,exit,cell,w,h,selection,select,toggleCrouch,stop,doorAt,doors,opaque,canReachDoor,interactDoor,doorTime,attack,clearTravel,smoothRoute,hold,release,endTurn,previewMove,reachableSamples,previewAttack,previewDestinationProtection,toggleOverwatch,previewReload,reload,previewEquip,equip,previewMedkit,useMedkit,canConfigureArmory,armoryEquip,sealDeployment};
 }

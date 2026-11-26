@@ -95,6 +95,8 @@ Derribo (T): pegado por detrás o de lado (a 1,15 casillas o menos) a un vigilan
 
 Cuerpos: un vigilante que ve a un compañero abatido (en su cono de visión, a 4,3 casillas o menos) registra la zona durante 6 s. Si queda algún panel de alarma activo, además declara la alarma general. Cada cuerpo se descubre una sola vez y descubrirlo no compromete la misión. Conviene hackear los paneles o derribar lejos de las rutas de patrulla.
 
+Arrastrar: junto a un cuerpo, T lo agarra (1 AP en turnos). El operativo se agacha y avanza muy despacio, a 0,6 casillas/s en tiempo real y media casilla por AP en turnos, con el cuerpo detrás. T de nuevo lo suelta. El cuerpo se puede descubrir en cualquier momento si entra en el campo visual de un vigilante, también mientras lo arrastras.
+
 Terminal (F) es la acción técnica común. Además del terminal, sirve para:
 - **Ordenadores** (Archivo en Black Envelope, Biolab en Helix): descargan las rutas de patrulla de todos los vigilantes vivos, que se dibujan en el mapa durante el resto de la misión.
 - **Cerraduras electrónicas** (puerta de la sala limpia en Helix, luz roja): los operativos no pueden abrirlas ni planificar rutas a través de ellas hasta hackearlas desde una casilla adyacente; los vigilantes pasan con tarjeta.

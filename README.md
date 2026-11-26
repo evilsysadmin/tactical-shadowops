@@ -90,3 +90,11 @@ Cada operativo acumula un historial de servicio persistente (local, clave versio
 Black Envelope (clásica y operaciones BE-NNNN) tiene dos sensores de movimiento en las entradas del ala este (Dirección y Archivo). Barren con un cono determinista según el tiempo de misión. Si captan a un operativo, suben su exposición igual que un vigilante y envían una vez por contacto al vigilante de patrulla más cercano a investigar. Agachado reduce su alcance un 30%. En turnos solo actúan durante la fase enemiga, como los vigilantes.
 
 El terminal de seguridad de Logística desactiva ambos sensores. Terminal (F) junto a él: 3 AP en turnos (mínimo 1 con Inteligencia) o 2,4 s quieto en tiempo real (moverse interrumpe el hackeo). Cada hackeo da 10 XP y mejora la Inteligencia. Otros mapas (almacén) no tienen sistemas de seguridad todavía.
+
+## Audio de campo
+
+Sonidos procedurales originales (`fieldAudio.js`), sin ficheros externos, generados solo a partir de cambios reales de la simulación y con panorama estéreo según la posición:
+- Pasos de los operativos (más suaves agachados) y de los vigilantes a 6 unidades o menos de un operativo vivo.
+- Voces sintetizadas por formantes: «¿Eh?» al sospechar o investigar, «¡Alto!» al entrar en combate, quejido al caer; los operativos se quejan al recibir daño (Echo con tono más agudo).
+- Puertas (servo), sensor que detecta (doble pitido) y terminal comprometido (arpegio).
+- Máximo 6 señales por fotograma (los pasos son los primeros en descartarse). El primer fotograma de cada misión no suena; respeta el interruptor de sonido y el briefing.

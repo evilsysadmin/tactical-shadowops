@@ -91,6 +91,12 @@ Black Envelope (clásica y operaciones BE-NNNN) tiene dos sensores de movimiento
 
 El terminal de seguridad de Logística desactiva ambos sensores. Terminal (F) junto a él: 3 AP en turnos (mínimo 1 con Inteligencia) o 2,4 s quieto en tiempo real (moverse interrumpe el hackeo). Cada hackeo da 10 XP y mejora la Inteligencia. Otros mapas (almacén) no tienen sistemas de seguridad todavía.
 
+Terminal (F) es la acción técnica común. Además del terminal, sirve para:
+- **Ordenadores** (Archivo en Black Envelope, Biolab en Helix): descargan las rutas de patrulla de todos los vigilantes vivos, que se dibujan en el mapa durante el resto de la misión.
+- **Cerraduras electrónicas** (puerta de la sala limpia en Helix, luz roja): los operativos no pueden abrirlas ni planificar rutas a través de ellas hasta hackearlas desde una casilla adyacente; los vigilantes pasan con tarjeta.
+
+Mismo coste en AP y tiempo que el terminal; cada hackeo cuenta para XP e Inteligencia.
+
 ## Audio de campo
 
 Sonidos procedurales originales (`fieldAudio.js`), sin ficheros externos, generados solo a partir de cambios reales de la simulación y con panorama estéreo según la posición:

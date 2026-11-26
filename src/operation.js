@@ -1,19 +1,14 @@
 // Seeded Black Envelope operations: same building, different intel and patrols.
 // Pure and deterministic: an operation code always rebuilds the same mission.
 import {MAP,makeSim} from './sim.js';
+import {BLACK_ENVELOPE} from './levels.js';
 
 export const CLASSIC=0;
+// Generator data lives in maps/black-envelope.json ("operations").
 // Dossier sites, one per room except the starting access room.
-export const OBJECTIVE_SITES=Object.freeze([
- {x:15,y:2,room:'Dirección'},{x:17,y:4,room:'Dirección'},
- {x:17,y:10,room:'Archivo'},{x:12,y:11,room:'Archivo'},
- {x:7,y:10,room:'Logística'},{x:2,y:11,room:'Logística'}
-].map(Object.freeze));
-export const CLASSIC_PATROLS=Object.freeze([
- [[5,4],[8,4],[8,2],[5,2]],[[12,4],[17,4],[17,1],[12,1]],
- [[3,8],[8,8],[8,11],[3,11]],[[12,8],[17,8],[17,11],[12,11]]
-]);
-const DOORS=[[4,6],[10,4],[10,8]];
+export const OBJECTIVE_SITES=BLACK_ENVELOPE.operations.sites;
+export const CLASSIC_PATROLS=BLACK_ENVELOPE.patrols;
+const DOORS=BLACK_ENVELOPE.operations.doors;
 
 export function mulberry32(seed){
  let a=seed>>>0;
@@ -76,9 +71,7 @@ function secondaryIntel(sim,plan){
  }
  return null;
 }
-export const EXTRACTION_SITES=Object.freeze([
- {x:18,y:1,room:'Dirección'},{x:18,y:11,room:'Archivo'},{x:1,y:11,room:'Logística'}
-].map(Object.freeze));
+export const EXTRACTION_SITES=BLACK_ENVELOPE.operations.extractions;
 function alternateExit(sim,code,intel){
  const random=mulberry32((code^0x3e817)>>>0),start=Math.floor(random()*EXTRACTION_SITES.length);
  for(let i=0;i<EXTRACTION_SITES.length;i++){
@@ -89,9 +82,7 @@ function alternateExit(sim,code,intel){
  }
  return null;
 }
-const REINFORCEMENT_LOOPS=[
- [[15,3],[16,3]],[[16,7],[17,7]],[[6,10],[7,10]],[[18,2],[18,3]],[[11,7],[12,7]],[[5,11],[6,11]]
-];
+const REINFORCEMENT_LOOPS=BLACK_ENVELOPE.operations.reinforcements;
 // A separate seed stream ensures that the existing mission and exit never change.
 function reinforcement(sim,plan,intel,exit){
  const random=mulberry32((plan.code^0x5ec0a1)>>>0),start=Math.floor(random()*REINFORCEMENT_LOOPS.length);

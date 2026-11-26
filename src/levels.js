@@ -4,9 +4,14 @@
 //
 // Grid legend: '#' wall, '.' floor, '+' door, 'F' furniture (one record in
 // "furniture" per F), 'E' extraction (exactly one), 'D' dossier (exactly one).
-// Sensors face "facing" degrees (0 = east, 90 = south). Zones are floor-art
+// Sensors face "facing" degrees (0 = east, 90 = south) and start their sweep
+// "phase" degrees in; sweep and arc stay in radians. Zones are floor-art
 // rectangles, first match wins, "floor" is the default; lights pool inside
-// their zone. Colours are "#rrggbb".
+// their zone. Colours are "#rrggbb". Optional: thinWalls (slim partitions drawn
+// on '#' tiles), builtins (props mounted on '#' tiles) and operations (the
+// seeded-operation generator's dossier sites, alternate extractions, doors that
+// may start open and reinforcement loops), all checked against the grid.
+import blackEnvelope from './maps/black-envelope.json' with {type:'json'};
 import warehouse from './maps/warehouse.json' with {type:'json'};
 import lab from './maps/lab.json' with {type:'json'};
 
@@ -37,11 +42,23 @@ export function parseLevel(raw){
  const patrols=raw.patrols||[];
  patrols.forEach((loop,i)=>{if(!Array.isArray(loop)||!loop.length)fail('patrol '+i+' is empty');for(const [x,y] of loop)if(!walkable(x+.5,y+.5))fail('patrol '+i+' point '+x+','+y+' is not floor');});
  const sec=raw.security||{};
- const sensors=(sec.sensors||[]).map(s=>{if(!Number.isFinite(s.facing))fail('sensor '+s.id+' needs facing');const {facing,...rest}=s;return {...rest,angle:facing*Math.PI/180};});
+ const sensors=(sec.sensors||[]).map(s=>{if(!Number.isFinite(s.facing))fail('sensor '+s.id+' needs facing');const {facing,phase,...rest}=s;return {...rest,angle:facing*Math.PI/180,...(phase!=null?{phase:phase*Math.PI/180}:{})};});
  for(const d of [...sensors,...(sec.terminals||[]),...(sec.computers||[]),...(sec.alarms||[])])if(!(d.x>0&&d.x<w&&d.y>0&&d.y<h))fail('device '+d.id+' is outside the map');
  const ids=new Set(sensors.map(s=>s.id));
  for(const t of sec.terminals||[])for(const l of t.links||[])if(!ids.has(l))fail('terminal '+t.id+' links unknown sensor '+l);
  for(const [x,y] of sec.locks||[])if(cell(x,y)!=='+')fail('lock at '+x+','+y+' is not on a door');
+ const thinWalls=raw.thinWalls||[];
+ for(const t of thinWalls){if(cell(t.x,t.y)!=='#')fail('thin wall at '+t.x+','+t.y+' is not on a # tile');if(t.axis!=='vertical'&&t.axis!=='horizontal')fail('thin wall axis must be vertical or horizontal');}
+ const builtins=raw.builtins||[];
+ for(const b of builtins){if(!FRAMES.has(b.frame))fail('unknown frame '+b.frame);for(let n=0;n<(b.span||1);n++)if(cell(b.x+n,b.y)!=='#')fail('builtin at '+(b.x+n)+','+b.y+' is not on a # tile');}
+ const ops=raw.operations||null;
+ if(ops){
+  const tile=(p,what)=>{if(!walkable(p.x+.5,p.y+.5))fail(what+' '+p.x+','+p.y+' is not floor');};
+  for(const p of ops.sites||[])tile(p,'operation site');
+  for(const p of ops.extractions||[])tile(p,'extraction site');
+  for(const [x,y] of ops.doors||[])if(cell(x,y)!=='+')fail('operation door '+x+','+y+' is not a door');
+  (ops.reinforcements||[]).forEach((loop,i)=>{for(const [x,y] of loop)tile({x,y},'reinforcement loop '+i+' point');});
+ }
  const zones=raw.zones||[];
  const lights=(raw.lights||[]).map((l,i)=>({...l,color:colour(l.color,'light '+i)}));
  const interior=raw.interior||{};
@@ -49,14 +66,17 @@ export function parseLevel(raw){
   id,name:raw.name,title:raw.title,subtitle:raw.subtitle,button:raw.button,bestKey:raw.bestKey,
   objectiveRoom:raw.objectiveRoom,exitRoom:raw.exitRoom,
   grid:[...grid],w,h,exit:exits[0],objective:dossiers[0],
-  furniture:furniture.map(p=>({...p})),patrols:patrols.map(l=>l.map(p=>[...p])),
+  furniture:furniture.map(p=>({...p})),thinWalls:thinWalls.map(t=>({...t})),builtins:builtins.map(b=>({...b})),patrols:patrols.map(l=>l.map(p=>[...p])),
+  operations:ops?{sites:ops.sites||[],extractions:ops.extractions||[],doors:ops.doors||[],reinforcements:ops.reinforcements||[]}:null,
   security:{sensors,terminals:sec.terminals||[],computers:sec.computers||[],alarms:sec.alarms||[],locks:sec.locks||[]},
   rooms:raw.rooms||[],zones,floor:raw.floor||'service',lights,
   interior:{rugs:(interior.rugs||[]).map((r,i)=>({...r,color:colour(r.color,'rug '+i)})),markings:interior.markings||[],details:interior.details||[]}
  });
 }
 
-export const LEVELS=Object.freeze([parseLevel(warehouse),parseLevel(lab)]);
+export const LEVELS=Object.freeze([parseLevel(blackEnvelope),parseLevel(warehouse),parseLevel(lab)]);
+// Black Envelope is the default for callers that pass no scenario id.
+export const BLACK_ENVELOPE=LEVELS[0];
 export const levelById=id=>LEVELS.find(l=>l.id===id)||null;
 // Floor-art zone of a tile: the first rectangle containing it, else the default.
 export function zoneAt(level,x,y){for(const z of level.zones)if(x>=z.x&&x<z.x+z.w&&y>=z.y&&y<z.y+z.h)return z.kind;return level.floor;}

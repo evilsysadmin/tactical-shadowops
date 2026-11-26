@@ -6,7 +6,7 @@ import {makeSim} from '../src/sim.js';
 import {SCENARIOS} from '../src/scenarios.js';
 const raw=name=>JSON.parse(readFileSync(new URL('../src/maps/'+name+'.json',import.meta.url)));
 test('every map file parses into a playable scenario',()=>{
- assert.deepEqual(LEVELS.map(l=>l.id),['warehouse-v1','lab-v1']);
+ assert.deepEqual(LEVELS.map(l=>l.id),['black-envelope','warehouse-v1','lab-v1']);
  for(const level of LEVELS){
   const sim=makeLevel(level,makeSim);
   assert.equal(sim.scenario,level.id);assert.equal(sim.level,level);
@@ -15,7 +15,8 @@ test('every map file parses into a playable scenario',()=>{
   assert.equal(sim.state.hideSpots.length,level.furniture.filter(p=>p.frame==='cabinet').length);
   assert.ok(Math.hypot(sim.objective.x-(level.objective.x+.5),sim.objective.y-(level.objective.y+.5))<1e-9,'D tile is the dossier');
   assert.ok(Math.hypot(sim.exit.x-(level.exit.x+.5),sim.exit.y-(level.exit.y+.5))<1e-9,'E tile is the extraction');
-  assert.ok(SCENARIOS.some(s=>s.id===level.id&&s.make({mode:'turns'}).scenario===level.id),'registered');
+  const entry=SCENARIOS.find(s=>s.id===level.id);assert.ok(entry,'registered');assert.equal(entry.title,level.title);assert.equal(entry.seeded,!!level.operations);
+  if(!level.operations)assert.equal(entry.make({mode:'turns'}).scenario,level.id);
  }
 });
 test('sensor facing is in degrees; colours become numbers; zones fall back to the default floor',()=>{
@@ -24,6 +25,22 @@ test('sensor facing is in degrees; colours become numbers; zones fall back to th
  assert.equal(typeof lab.lights[0].color,'number');
  assert.equal(zoneAt(lab,17,2),'cleanroom');assert.equal(zoneAt(lab,2,10),lab.floor);
  assert.equal(levelById('nope'),null);
+});
+test('Black Envelope comes from its map file, including the operation generator data',async()=>{
+ const {MAP,THIN_WALLS}=await import('../src/sim.js'),{FURNITURE}=await import('../src/furniture.js'),{OBJECTIVE_SITES,EXTRACTION_SITES,CLASSIC_PATROLS}=await import('../src/operation.js');
+ const be=levelById('black-envelope');
+ assert.equal(MAP,be.grid);assert.equal(THIN_WALLS,be.thinWalls);assert.equal(FURNITURE,be.furniture);
+ assert.equal(OBJECTIVE_SITES,be.operations.sites);assert.equal(EXTRACTION_SITES,be.operations.extractions);assert.equal(CLASSIC_PATROLS,be.patrols);
+ assert.equal(be.security.sensors.find(s=>s.id==='sensor-south').phase,Math.PI);
+ assert.equal(be.builtins.find(b=>b.frame==='largeDesk').span,2);
+});
+test('generator sites must stay clear: furniture on an extraction or reinforcement tile is rejected',()=>{
+ const base=raw('black-envelope');
+ const withCabinet=(x,y)=>{const m=structuredClone(base);m.grid[y]=m.grid[y].slice(0,x)+'F'+m.grid[y].slice(x+1);m.furniture.push({x,y,frame:'cabinet',w:.48,h:.82});return m;};
+ assert.throws(()=>parseLevel(withCabinet(1,11)),/extraction site 1,11 is not floor/);
+ assert.throws(()=>parseLevel(withCabinet(18,3)),/reinforcement loop 3 point 18,3 is not floor/);
+ assert.throws(()=>parseLevel({...base,thinWalls:[{x:2,y:2,axis:'vertical'}]}),/thin wall at 2,2 is not on a # tile/);
+ assert.throws(()=>parseLevel({...base,operations:{...base.operations,doors:[[2,2]]}}),/operation door 2,2 is not a door/);
 });
 test('a malformed map fails with a clear message',()=>{
  const base=raw('warehouse');

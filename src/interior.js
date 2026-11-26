@@ -1,29 +1,9 @@
-// Art layout for Black Envelope. Free-standing props share collision bounds.
-import {FURNITURE as furniture} from './furniture.js';
-import {levelById} from './levels.js';
-const builtins=[
- {x:3,y:3,frame:'lowCabinet'},{x:4,y:3,frame:'server'},{x:5,y:3,frame:'server'},{x:6,y:3,frame:'lowCabinet'},
- {x:14,y:5,span:2,frame:'largeDesk'},
- {x:3,y:9,frame:'crate'},{x:4,y:9,frame:'crate'}
-];
-const rugs=[{x:12,y:1,w:5,h:3,color:0x77634c},{x:12,y:9,w:5,h:2,color:0x475762}];
-const markings=[{x:2,y:5,w:5,h:1},{x:5,y:8,w:4,h:1},{x:12,y:7,w:5,h:1}];
-export const roomLabels=[{x:7.6,y:1.5,text:'01 / ACCESO'},{x:16.5,y:1.25,text:'02 / DIRECCIÓN'},{x:7.4,y:11.5,text:'03 / LOGÍSTICA'},{x:16.5,y:11.5,text:'04 / ARCHIVO'}];
-// Flat, room-specific environmental graphics. Every entry is constrained to
-// a walkable tile; these are paint, recessed grilles or flush cable channels,
-// never freestanding obstacles. Keep spawn and extraction tiles unobstructed.
-const floorDetails=Object.freeze([
- {x:5,y:1,kind:'accessStripe'},{x:6,y:1,kind:'accessStripe'},
- {x:2,y:5,kind:'grille'},{x:8,y:5,kind:'grille'},
- {x:12,y:4,kind:'officeThreshold'},{x:16,y:3,kind:'officeThreshold'},
- {x:17,y:4,kind:'officeThreshold'},
- {x:2,y:8,kind:'hazard'},{x:5,y:8,kind:'hazard'},{x:6,y:8,kind:'hazard'},
- {x:7,y:8,kind:'hazard'},{x:8,y:8,kind:'hazard'},
- {x:2,y:10,kind:'loadingBay'},{x:5,y:10,kind:'loadingBay'},{x:8,y:10,kind:'loadingBay'},
- {x:12,y:9,kind:'cable'},{x:12,y:10,kind:'cable'},{x:12,y:11,kind:'cable'},
- {x:15,y:10,kind:'cable'},{x:16,y:10,kind:'cable'},
- {x:17,y:9,kind:'grille'},{x:17,y:11,kind:'grille'}
-].map(Object.freeze));
+// Interior art from the map data (maps/*.json): free-standing furniture on F
+// tiles shares collision bounds; builtins are mounted on wall tiles. Flat floor
+// details are paint, recessed grilles or flush cable channels, never obstacles.
+import {levelById,BLACK_ENVELOPE} from './levels.js';
+// Room labels for the briefing and board (Black Envelope; other maps carry their own).
+export const roomLabels=BLACK_ENVELOPE.rooms;
 export function drawFloorDetail(g,p,S){
  const x=p.x*S,y=p.y*S;
  switch(p.kind){
@@ -50,10 +30,9 @@ export function drawFloorDetail(g,p,S){
  }
 }
 export function interiorPlan(cell,scenario){
- const level=levelById(scenario);
- if(level)return {props:level.furniture.filter(p=>cell(p.x,p.y)==='F').map(p=>({...p,mounted:false})),rugs:level.interior.rugs,markings:level.interior.markings,details:level.interior.details.filter(p=>cell(p.x,p.y)==='.')};
- const props=[...furniture.filter(p=>cell(p.x,p.y)==='F').map(p=>({...p,mounted:false})),...builtins.filter(p=>Array.from({length:p.span||1},(_,n)=>cell(p.x+n,p.y)).every(c=>c==='#')).map(p=>({...p,mounted:true}))];
- return {props,rugs,markings,details:floorDetails.filter(p=>cell(p.x,p.y)==='.')};
+ const level=levelById(scenario)||BLACK_ENVELOPE;
+ const props=[...level.furniture.filter(p=>cell(p.x,p.y)==='F').map(p=>({...p,mounted:false})),...level.builtins.filter(p=>Array.from({length:p.span||1},(_,n)=>cell(p.x+n,p.y)).every(c=>c==='#')).map(p=>({...p,mounted:true}))];
+ return {props,rugs:level.interior.rugs,markings:level.interior.markings,details:level.interior.details.filter(p=>cell(p.x,p.y)==='.')};
 }
 export function drawInterior(g,sim,S,renderProp){
  const {props,rugs,markings,details}=interiorPlan(sim.cell,sim.scenario);

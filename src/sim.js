@@ -1,5 +1,6 @@
 import {geometryFromMap} from './geometry.js';
 import {ambientLight} from './environment.js';
+import {BLACK_ENVELOPE} from './levels.js';
 import {makeLoadout,reloadPlan,reloadMagazine,spendRound,activeWeapon,switchWeapon,fireMode,weaponDefinition,configureWeapon} from './loadout.js';
 import {resolveShotImpact} from './shotImpact.js';
 import {makeNavigator} from './navigation.js';
@@ -12,26 +13,9 @@ import {makeSecurity,sensorSees,hackAp,hackSeconds,HACK_REACH,SENSOR_GUARD_RADIU
 import {HIDE_REACH,RADIO,SIGHT,LIT_FULL,LURES_PER_OPERATIVE,LURE_RANGE,TAKEDOWN_RANGE,BODY_SIGHT,BODY_SEARCH,MOVE_SPEED,NOISE,NOISE_STRIDE,NOISE_SEARCH,NOISE_VISIBLE,shotNoise,heardAt} from './noise.js';
 import {apMaxFor,reloadApFor,weaponRange,costsAsCrouched} from './perks.js';
 import {baseSkills,damageFactor,detectionFactor,medkitHealing,techFactor} from './skills.js';
-export const MAP = [
-  "####################",
-  "#E........#........#",
-  "#.........#..F.D...#",
-  "#..####...#.......F#",
-  "#.........+........#",
-  "#F........#...##...#",
-  "####+######........#",
-  "#..F......#........#",
-  "#.........+........#",
-  "#..##.....#.......F#",
-  "#........F#..FF....#",
-  "#F.......F#........#",
-  "####################"
-];
-// Narrow interior partitions; perimeter, equipment and central T-junction stay solid.
-export const THIN_WALLS=Object.freeze([
- ...[1,2,3,5,7,9,10,11].map(y=>({x:10,y,axis:'vertical'})),
- ...[1,2,3,5,6,7,8,9].map(x=>({x,y:6,axis:'horizontal'}))
-].map(Object.freeze));
+// Black Envelope's grid and partitions live in maps/black-envelope.json.
+export const MAP=BLACK_ENVELOPE.grid;
+export const THIN_WALLS=BLACK_ENVELOPE.thinWalls;
 export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===MAP?FURNITURE:[],mode='realtime',security=map===MAP?BLACK_ENVELOPE_SECURITY:null,objectiveTile={x:15,y:2},exitTile={x:1,y:1},patrols=null,openDoors=[]}={}){
  const h=map.length,w=map[0].length;
  const cell=(x,y)=>map[y]?.[x]??"#";

@@ -32,8 +32,20 @@ export const WAREHOUSE_ROOMS=Object.freeze([
  {x:5,y:11.5,text:'04 / CARGA'},
  {x:17,y:11.5,text:'05 / ARCHIVO'}
 ].map(Object.freeze));
+// Security profile: the open passage and the archive door are watched; the
+// control-room terminal disables both; the control door is keycard-locked.
+export const WAREHOUSE_SECURITY=Object.freeze({
+ sensors:[
+  {id:'sensor-passage',x:15.25,y:6.5,angle:Math.PI,sweep:.5,period:6.5,range:3.8,arc:.4},
+  {id:'sensor-archive',x:15.2,y:9.5,angle:0,sweep:.65,period:5.5,range:3.2,arc:.42}
+ ],
+ terminals:[{id:'terminal-control',x:18.4,y:1.5,room:'Control',links:['sensor-passage','sensor-archive']}],
+ computers:[{id:'computer-hall',x:12.6,y:8.4,room:'Almacén'}],
+ alarms:[{id:'alarm-loading',x:1.4,y:10.5,room:'Carga'}],
+ locks:[[14,4]]
+});
 export function makeWarehouse({mode='realtime'}={}){
- const sim=makeSim(WAREHOUSE_MAP,{mode,furniture:WAREHOUSE_FURNITURE,objectiveTile:{x:17,y:10},patrols:WAREHOUSE_PATROLS.map(loop=>loop.map(p=>[...p])),exitTile:{x:1,y:1}});
+ const sim=makeSim(WAREHOUSE_MAP,{mode,furniture:WAREHOUSE_FURNITURE,security:WAREHOUSE_SECURITY,objectiveTile:{x:17,y:10},patrols:WAREHOUSE_PATROLS.map(loop=>loop.map(p=>[...p])),exitTile:{x:1,y:1}});
  sim.scenario=WAREHOUSE_ID;
  sim.operation={code:0,label:'Almacén industrial',room:'Archivo',openDoors:0,extraction:'standard',exitRoom:'Acceso',security:'standard',guardCount:sim.state.guards.length};
  return sim;

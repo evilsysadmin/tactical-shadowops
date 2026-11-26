@@ -9,8 +9,11 @@ function setup(mode='realtime'){
  Object.assign(a,BESIDE);s.state.agents[1].x=1.5;s.state.agents[1].y=1.5;s.select(0);s.state.paused=false;
  const base=s.state.guards[0];return {s,a,base};
 }
-test('every scenario cabinet is a hiding spot',()=>{
- const s=makeSim(MAP);assert.deepEqual(s.state.hideSpots,[{...SPOT,occupant:null,body:null}]);
+test('every tall cabinet is a hiding spot, in every scenario',async()=>{
+ const {FURNITURE}=await import('../src/furniture.js'),{makeWarehouse}=await import('../src/warehouse.js'),{makeLab}=await import('../src/lab.js');
+ const s=makeSim(MAP);assert.equal(s.state.hideSpots.length,FURNITURE.filter(p=>p.frame==='cabinet').length);
+ assert.ok(s.state.hideSpots.some(h=>h.x===SPOT.x&&h.y===SPOT.y&&h.occupant==null&&h.body==null));
+ for(const sim of [s,makeWarehouse(),makeLab()])assert.ok(sim.state.hideSpots.length>=4,'at least four hiding spots');
 });
 test('a hidden operative is invisible to a guard looking straight at it, until it moves',()=>{
  const {s,a,base}=setup();

@@ -5,20 +5,20 @@ import {makeSim} from './sim.js';
 export const WAREHOUSE_ID='warehouse-v1';
 export const WAREHOUSE_MAP=Object.freeze([
  "####################",
- "#E....#.......#....#",
+ "#E...F#.......#F...#",
  "#.....#.FFF...#....#",
  "#####+#.......#....#",
- "#.............+....#",
+ "#F............+....#",
  "#.......FFF...#....#",
  "#..FF...........FF.#",
  "#.............#....#",
  "#.............#....#",
  "#.............+....#",
- "#.......FFF...#..D.#",
- "#.............#....#",
+ "#.......FFF..F#..D.#",
+ "#............F#F...#",
  "####################"
 ]);
-export const WAREHOUSE_FURNITURE=Object.freeze([{"x":8,"y":2,"frame":"crate","w":0.8,"h":0.75},{"x":9,"y":2,"frame":"crate","w":0.8,"h":0.75},{"x":10,"y":2,"frame":"crate","w":0.8,"h":0.75},{"x":8,"y":5,"frame":"cabinet","w":0.8,"h":0.8},{"x":9,"y":5,"frame":"cabinet","w":0.8,"h":0.8},{"x":10,"y":5,"frame":"cabinet","w":0.8,"h":0.8},{"x":3,"y":6,"frame":"crate","w":0.75,"h":0.75},{"x":4,"y":6,"frame":"crate","w":0.75,"h":0.75},{"x":8,"y":10,"frame":"crate","w":0.8,"h":0.75},{"x":9,"y":10,"frame":"crate","w":0.8,"h":0.75},{"x":10,"y":10,"frame":"crate","w":0.8,"h":0.75},{"x":16,"y":6,"frame":"desk","w":0.82,"h":0.8},{"x":17,"y":6,"frame":"server","w":0.65,"h":0.8}].map(Object.freeze));
+export const WAREHOUSE_FURNITURE=Object.freeze([{"x":8,"y":2,"frame":"crate","w":0.8,"h":0.75},{"x":9,"y":2,"frame":"crate","w":0.8,"h":0.75},{"x":10,"y":2,"frame":"crate","w":0.8,"h":0.75},{"x":8,"y":5,"frame":"cabinet","w":0.8,"h":0.8},{"x":9,"y":5,"frame":"cabinet","w":0.8,"h":0.8},{"x":10,"y":5,"frame":"cabinet","w":0.8,"h":0.8},{"x":3,"y":6,"frame":"crate","w":0.75,"h":0.75},{"x":4,"y":6,"frame":"crate","w":0.75,"h":0.75},{"x":8,"y":10,"frame":"crate","w":0.8,"h":0.75},{"x":9,"y":10,"frame":"crate","w":0.8,"h":0.75},{"x":10,"y":10,"frame":"crate","w":0.8,"h":0.75},{"x":16,"y":6,"frame":"desk","w":0.82,"h":0.8},{"x":17,"y":6,"frame":"server","w":0.65,"h":0.8},{x:15,y:1,frame:'cabinet',w:.48,h:.82},{x:15,y:11,frame:'cabinet',w:.48,h:.82},{x:1,y:4,frame:'cabinet',w:.48,h:.82},{x:13,y:10,frame:'crate',w:.8,h:.75},{x:13,y:11,frame:'crate',w:.8,h:.75},{x:5,y:1,frame:'crate',w:.8,h:.75}].map(Object.freeze));
 export const WAREHOUSE_PATROLS=Object.freeze([
  [[8,4],[12,4],[12,7],[8,7]],
  [[16,2],[18,2],[18,5],[16,5]],

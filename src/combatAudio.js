@@ -121,8 +121,8 @@ export function makeShotAudio(){
      if(shot.impact==='surface')play(context,'impact-surface:'+shot.id%4,()=>impactSamples(context.sampleRate,'surface',shot.id%4),start+.085,.19*level,pan);
      else if(shot.impact==='actor'&&shot.actualDamage>0){
       const impact=recordings.get('impact-player-cc0.mp3'),variation=shot.id%4;
-      if(impact)play(context,'impact-body-recorded:'+variation,()=>impactSamples(context.sampleRate,'actor',variation),start+.085,.34*level,pan,.92+variation*.045,impact);
-      play(context,'impact-body-low:'+variation,()=>impactSamples(context.sampleRate,'actor',variation),start+.085,.1*level,pan,1+variation*.025);
+      if(impact)play(context,'impact-body-recorded:'+variation,()=>impactSamples(context.sampleRate,'actor',variation),start+.085,.20*level,pan,.92+variation*.045,impact);
+      play(context,'impact-body-low:'+variation,()=>impactSamples(context.sampleRate,'actor',variation),start+.085,.2*level,pan,1+variation*.025);
      }
      if(shot.impact==='surface'&&shot.id%3===0)play(context,'ricochet:'+variant,()=>ricochetSamples(context.sampleRate,variant),start+.1,.12*level,pan);
      offset+=SHOT_SPACING[kind==='player-smg'?'smg':kind==='hostile'?'hostile':'pistol'];

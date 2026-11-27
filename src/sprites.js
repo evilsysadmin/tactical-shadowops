@@ -1,29 +1,42 @@
-// R2 bucket root already represents shadowops-rpg; object keys start at sprites/v1.
-export const DEFAULT_SPRITE_BASE='https://pub-57af87cf68dd40d9abc4f4c8f214a3f8.r2.dev/sprites/v1';
+// Tactical Shadowops uses its own public R2 bucket. Atlas assets are versioned
+// independently so older deployments can keep using sprites/v1.
+export const DEFAULT_SPRITE_BASE='https://pub-f0be1794299649a098887e77cc80047e.r2.dev/sprites/v3';
 export const SHEETS={vega:'vega_tactical_operative_sprite_sheet.webp',echo:'echo_tactical_operative_sprite_sheet.webp',guard:'security_guard_sprite_sheet.webp',props:'tactical_props_sprite_sheet.webp'};
 export const spriteUrl=(base,key)=>base.replace(/\/+$/,'')+'/'+SHEETS[key];
-// Source frames are hand-checked against the generated 1254px sheets.
-// Standing/crouched NE frames share the same facing; no mixing opposite directions.
-export const ACTOR_FRAMES={
- idle:[45,35,250,260],walkA:[350,35,250,260],walkB:[660,35,250,260],aim:[945,35,280,260],
- crouch:[45,350,250,260],crouchAim:[970,365,250,245],sneakA:[350,350,250,260],sneakB:[660,350,250,260],
- down:[950,960,290,294]
-};
+// New generated sheets use regular 3x3 atlases. Cell order is shared by all
+// three character sheets; the two unused prop cells stay transparent.
+export const ACTOR_FRAMES={idle:[45,35,250,260],walkA:[350,35,250,260],walkB:[660,35,250,260],aim:[945,35,280,260],crouch:[45,350,250,260],crouchAim:[970,365,250,245],sneakA:[350,350,250,260],sneakB:[660,350,250,260],down:[950,960,290,294]};
+export const ACTOR_CELLS={idle:0,walkA:1,walkB:2,crouch:3,crouchAim:4,sneakA:5,sneakB:6,aim:7,down:8};
 export const PROP_FRAMES={largeDesk:[900,60,348,275],desk:[650,75,225,240],cabinet:[90,345,170,300],crate:[340,390,265,225],dossier:[665,380,225,240],lowCabinet:[950,660,270,270],server:[360,640,225,300]};
+export const PROP_CELLS={largeDesk:0,desk:1,cabinet:2,crate:3,dossier:4,lowCabinet:5,server:6};
+export function atlasFrame(key,name,width,height){
+ const index=(key==='props'?PROP_CELLS:ACTOR_CELLS)[name];
+ if(index===undefined)return null;
+ const col=index%3,row=Math.floor(index/3),x=Math.floor(col*width/3),y=Math.floor(row*height/3);
+ const right=Math.floor((col+1)*width/3),bottom=Math.floor((row+1)*height/3);
+ return [x,y,right-x,bottom-y];
+}
 export function actorPose(p,angle,moving,shooting=false){
  const step=Math.floor((p.stride||0)*4)%2;
+ // Vega's art faces north from behind; Echo and guard art faces south from the
+ // front. Convert the world heading to each atlas's authored facing direction.
+ const atlasFacing=p.name==='Vega'?-Math.PI/2:Math.PI/2;
+ const rotation=p.name?angle-atlasFacing:0;
  if(p.hp===0)return {frame:'down',rotation:0,size:44};
- if(p.crouch){if(shooting||p.target!=null)return {frame:'crouchAim',rotation:angle-.24,size:44};if(moving)return {frame:step?'sneakB':'sneakA',rotation:angle+Math.PI/4,size:44};return {frame:'crouch',rotation:angle-Math.PI/2,size:44};}
- if(shooting||p.mode==='combat'||p.target!=null)return {frame:'aim',rotation:angle+Math.PI/4,size:44};
- if(moving)return {frame:step?'walkB':'walkA',rotation:angle+Math.PI/4,size:44};
- return {frame:'idle',rotation:angle-Math.PI/2,size:44};
+ if(p.crouch){if(shooting||p.target!=null)return {frame:'crouchAim',rotation,size:44};if(moving)return {frame:step?'sneakB':'sneakA',rotation,size:44};return {frame:'crouch',rotation,size:44};}
+ if(shooting||p.mode==='combat'||p.target!=null)return {frame:'aim',rotation,size:44};
+ if(moving)return {frame:step?'walkB':'walkA',rotation,size:44};
+ return {frame:'idle',rotation,size:44};
 }
 export function actorKey(p,hostile){return hostile?'guard':p.name==='Echo'?'echo':'vega';}
 export function registerSheet(scene,key,image){
- if(image.naturalWidth!==1254||image.naturalHeight!==1254)return false;
+ if(!SHEETS[key]||image.naturalWidth<900||image.naturalHeight<900)return false;
  const texture=scene.textures.addImage('premium-'+key,image);
  if(!texture)return false;
- for(const [name,[x,y,w,h]] of Object.entries(key==='props'?PROP_FRAMES:ACTOR_FRAMES))texture.add(name,0,x,y,w,h);
+ for(const name of Object.keys(key==='props'?PROP_CELLS:ACTOR_CELLS)){
+  const [x,y,w,h]=atlasFrame(key,name,image.naturalWidth,image.naturalHeight);
+  texture.add(name,0,x,y,w,h);
+ }
  return true;
 }
 export function loadPremium(scene,base,onChange){

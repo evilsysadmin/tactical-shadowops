@@ -63,6 +63,13 @@ export function parseLevel(raw){
   (ops.reinforcements||[]).forEach((loop,i)=>{for(const [x,y] of loop)tile({x,y},'reinforcement loop '+i+' point');});
  }
  const zones=raw.zones||[];
+ const vents=(raw.vents||[]).map((v,i)=>{
+  const ends=[v.a,v.b];if(typeof v.id!=='string'||!ends.every(e=>Array.isArray(e)&&e.length===2))fail('vent '+i+' needs id, a and b');
+  if(!Array.isArray(v.rooms)||v.rooms.length!==2)fail('vent '+v.id+' needs two rooms');
+  for(const [x,y] of ends)if(cell(x,y)!=='.')fail('vent '+v.id+' end '+x+','+y+' is not on plain floor');
+  if(v.a[0]===v.b[0]&&v.a[1]===v.b[1])fail('vent '+v.id+' ends coincide');
+  return {id:v.id,ends:ends.map(([x,y],k)=>({x:x+.5,y:y+.5,room:v.rooms[k]}))};
+ });
  const lights=(raw.lights||[]).map((l,i)=>({...l,color:colour(l.color,'light '+i)}));
  const interior=raw.interior||{};
  return deepFreeze({
@@ -72,7 +79,7 @@ export function parseLevel(raw){
   furniture:furniture.map(p=>({...p})),thinWalls:thinWalls.map(t=>({...t})),builtins:builtins.map(b=>({...b})),patrols:patrols.map(l=>l.map(p=>[...p])),
   operations:ops?{sites:ops.sites||[],extractions:ops.extractions||[],doors:ops.doors||[],reinforcements:ops.reinforcements||[]}:null,
   security:{sensors,terminals:sec.terminals||[],computers:sec.computers||[],alarms:sec.alarms||[],breakers:sec.breakers||[],locks:sec.locks||[]},
-  rooms:raw.rooms||[],zones,floor:raw.floor||'service',lights,
+  vents,rooms:raw.rooms||[],zones,floor:raw.floor||'service',lights,
   interior:{rugs:(interior.rugs||[]).map((r,i)=>({...r,color:colour(r.color,'rug '+i)})),markings:interior.markings||[],details:interior.details||[]}
  });
 }
@@ -87,7 +94,7 @@ export function zoneAt(level,x,y){for(const z of level.zones)if(x>=z.x&&x<z.x+z.
 // makeSim is passed in to keep this module free of a sim.js import cycle
 // (sim.js reads lighting through environment.js, which reads levels).
 export function makeLevel(level,makeSim,{mode='realtime'}={}){
- const sim=makeSim(level.grid,{mode,furniture:level.furniture,security:level.security,objectiveTile:level.objective,exitTile:level.exit,patrols:level.patrols.map(l=>l.map(p=>[...p]))});
+ const sim=makeSim(level.grid,{mode,vents:level.vents,furniture:level.furniture,security:level.security,objectiveTile:level.objective,exitTile:level.exit,patrols:level.patrols.map(l=>l.map(p=>[...p]))});
  sim.scenario=level.id;sim.level=level;
  sim.operation={code:0,label:level.name,room:level.objectiveRoom,openDoors:0,extraction:'standard',exitRoom:level.exitRoom,security:'standard',guardCount:sim.state.guards.length};
  return sim;

@@ -143,6 +143,8 @@ function contextActions(index,wx,wy){
   const clicked=s.hideSpots.some(p=>near(p,.7)),text={stash:['Guardar cuerpo','En el archivador, fuera de vista'],enter:['Esconderse','Invisible hasta moverse o actuar'],exit:['Salir del escondite','']}[hidePlan.action];
   if(hidePlan.ok||clicked)out.push({id:'hide-'+hidePlan.action,label:text[0],detail:detail(hidePlan,text[1]),ok:hidePlan.ok,run:commit(()=>sim.hide(index))});
  }
+ const vp=sim.previewVent(index),grate=(s.vents||[]).flatMap(v=>v.ends).find(e=>near(e,.7));
+ if(grate&&vp){const mine=vp.ok&&vp.entry&&Math.hypot(vp.entry.x-grate.x,vp.entry.y-grate.y)<.01,other=(s.vents||[]).find(v=>v.ends.includes(grate))?.ends.find(e=>e!==grate);out.push({id:'vent',label:'Entrar en el conducto',detail:detail(mine?vp:out_of_reach(vp),'Sale en '+(other?.room||'el otro extremo')),ok:mine,run:commit(()=>sim.crawl(index))});}
  const rl=sim.previewReload(index);
  if(rl)out.push({id:'reload',label:'Recargar',detail:detail(rl,rl.ok?'+'+rl.rounds+' balas':''),ok:rl.ok,run:()=>inventoryAction('reload',index,()=>sim.reload(index))});
  return out;
@@ -328,6 +330,16 @@ function smokeHover(x,y){const plan=sim.previewSmoke(smokeAgent(),x,y),node=el('
  node.textContent=plan?.ok?'Granada de humo'+(plan.ap?' · '+plan.ap+' AP':'')+' · corta la visión · clic para lanzar':({range:'Humo: fuera de alcance (máx. '+SMOKE.range+' casillas)',blocked:'Humo: sin línea de visión',empty:'Sin granadas de humo',budget:'Humo: AP insuficientes',phase:'Espera a tu fase',busy:'Operativo ocupado'}[plan?.reason]||'Humo no disponible');
  setFieldCursor(plan?.ok?'interact':'blocked');}
 // Smoke clouds: drifting puffs over the actors, thinning out as the cloud expires.
+// Air vents: a floor grate at each end; when the selected operative stands on
+// one, a dotted line shows where the crawl comes out.
+function drawVents(g,s){
+ const sel=s.selected>=0?sim.previewVent(s.selected):null;
+ for(const v of s.vents||[])for(const e of v.ends){
+  const x=e.x*S,y=e.y*S,h=S*.3;g.fillStyle(0x0c1418,.85);g.fillRect(x-h,y-h,h*2,h*2);g.lineStyle(1.5,0x8fb3bd,.9);g.strokeRect(x-h,y-h,h*2,h*2);
+  g.lineStyle(1.2,0x5f7d86,.95);for(let i=1;i<5;i++){const yy=y-h+i*h*2/5;g.lineBetween(x-h+2,yy,x+h-2,yy);}
+ }
+ if(sel?.ok){const a=sel.entry,b=sel.exit,n=Math.max(2,Math.round(Math.hypot(b.x-a.x,b.y-a.y)*2));g.fillStyle(0x9fd6e0,.7);for(let i=1;i<n;i++)g.fillCircle((a.x+(b.x-a.x)*i/n)*S,(a.y+(b.y-a.y)*i/n)*S,1.8);g.lineStyle(2,0x9fd6e0,.9);g.strokeCircle(b.x*S,b.y*S,S*.42);}
+}
 function drawSmoke(g,s){
  g.clear();
  for(const c of s.smokes||[]){
@@ -443,6 +455,7 @@ function actor(p,color,hostile=false){
 }
 function updateAngles(dt){if(sim.state.paused||sim.state.phase!=="active")return;for(const p of [...sim.state.agents,...sim.state.guards]){const goal=p.angle||0,old=angles.get(p)??goal;const delta=Math.atan2(Math.sin(goal-old),Math.cos(goal-old));angles.set(p,old+delta*Math.min(1,dt*16));}}
 function render(){const s=sim.state;frameShots=combatFx.active(visualTime);gfx.clear();overlay.clear();drawSmoke(smokeGfx,s);const base=gfx;
+ drawVents(gfx,s);
  for(const d of sim.doors.values())drawDoor(gfx,d,sim.cell(d.x,d.y-1)==='#'&&sim.cell(d.x,d.y+1)==='#',S,sim.doorTime);
  beacon.setAlpha(.85+.15*ambientPulse(visualTime,reducedMotion.matches));
  if(s.carrier===null){gfx.fillStyle(0xe5bd60,.12+ambientPulse(visualTime,reducedMotion.matches)*.08);gfx.fillCircle(sim.objective.x*S,sim.objective.y*S,19);gfx.lineStyle(1,0xeacb82,.7);gfx.strokeCircle(sim.objective.x*S,sim.objective.y*S,18);}

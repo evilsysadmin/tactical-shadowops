@@ -17,7 +17,7 @@ import {baseSkills,damageFactor,detectionFactor,medkitHealing,techFactor} from '
 export const MAP=BLACK_ENVELOPE.grid;
 export const THIN_WALLS=BLACK_ENVELOPE.thinWalls;
 export const SEARCH_ROUNDS=12;
-export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===MAP?FURNITURE:[],mode='realtime',security=map===MAP?BLACK_ENVELOPE_SECURITY:null,objectiveTile={x:15,y:2},exitTile={x:1,y:1},patrols=null,openDoors=[]}={}){
+export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===MAP?FURNITURE:[],mode='realtime',vents=map===MAP?BLACK_ENVELOPE.vents:[],security=map===MAP?BLACK_ENVELOPE_SECURITY:null,objectiveTile={x:15,y:2},exitTile={x:1,y:1},patrols=null,openDoors=[]}={}){
  const h=map.length,w=map[0].length;
  const cell=(x,y)=>map[y]?.[x]??"#";
  const key=(x,y)=>x+","+y;
@@ -71,7 +71,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
  const agent=(name,x,y)=>({name,x,y,lures:LURES_PER_OPERATIVE,smokes:SMOKE.perOperative,route:[],exposure:0,crouch:false,waypoints:[],angle:0,stride:0,hp:100,maxHp:100,cooldown:0,target:null,holdAt:null,waiting:false,loadout:makeLoadout(),skills:baseSkills(),perks:[],apMax:AP_MAX,record:{shots:0,damageDealt:0,damageTaken:0,neutralizations:0,healing:0,reloads:0,doors:0,hacks:0},hack:null});
  const guard=(points)=>({...center(...points[0]),points,index:1,angle:0,route:[],stride:0,mode:"patrol",lastSeen:null,searchTime:0,hp:100,cooldown:0,engaged:false});
  const state={agents:[agent("Vega",2.5,1.5),agent("Echo",3.5,2.5)],guards:(patrols||[[[5,4],[8,4],[8,2],[5,2]],[[12,4],[17,4],[17,1],[12,1]],[[3,8],[8,8],[8,11],[3,11]],[[12,8],[17,8],[17,11],[12,11]]]).map(p=>guard(p)),selected:0,paused:true,phase:"active",carrier:null,intel:null,time:0,alert:0,message:"Recupera el expediente y vuelve a la extracción.",events:[],doorEvents:0,warningEvents:0,shots:[],shotCount:0,playerShots:0,neutralized:0,compromised:false};
- state.security=makeSecurity(security);state.noises=[];state.noiseCount=0;state.bodiesFound=0;state.blackouts=0;state.smokes=[];state.keycards=0;state.bodiesSearched=0;state.bodiesStashed=0;state.hideSpots=furniture.filter(p=>p.frame==='cabinet').map(p=>({x:p.x+.5,y:p.y+.5,occupant:null,body:null}));state.radio={next:mode==='turns'?RADIO.rounds:RADIO.seconds,misses:0};state.lockdown=false;state.lockdownEvents=0;
+ state.security=makeSecurity(security);state.noises=[];state.noiseCount=0;state.bodiesFound=0;state.blackouts=0;state.vents=vents.map(v=>({id:v.id,ends:v.ends.map(e=>({...e}))}));state.smokes=[];state.keycards=0;state.bodiesSearched=0;state.bodiesStashed=0;state.hideSpots=furniture.filter(p=>p.frame==='cabinet').map(p=>({x:p.x+.5,y:p.y+.5,occupant:null,body:null}));state.radio={next:mode==='turns'?RADIO.rounds:RADIO.seconds,misses:0};state.lockdown=false;state.lockdownEvents=0;
  for(const l of state.security.locks){const d=doorAt(l.x,l.y);if(d)d.locked=true;}
  const lockedDoor=(x,y)=>{const d=doorAt(x,y);return !!d&&d.locked&&!d.open;};
  const turnMode=mode==='turns';
@@ -504,6 +504,21 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
  }
  function blowCover(a,why){if(!a.disguised)return;a.disguised=false;notify(a.name+': '+why);}
  function sees(g,a){if(g.hp===0||a.hp===0||a.hidden!=null)return false;const d=dist(g,a),ang=Math.atan2(a.y-g.y,a.x-g.x);if(passes(a,d))return false;return d<=detectRange(a)&&Math.abs(Math.atan2(Math.sin(ang-g.angle),Math.cos(ang-g.angle)))<.62&&clearSight(g,a);}
+ // Air vents: an operative at one grate crawls out of the other. Guards never use them.
+ const VENT_REACH=.95;
+ function previewVent(index=state.selected){
+  const a=state.agents[index];if(!a||a.hp<=0)return null;
+  let found=null;for(const v of state.vents)for(let k=0;k<2;k++){const e=v.ends[k],d=dist(a,e);if(d<=VENT_REACH&&(!found||d<found.d))found={v,k,d};}
+  const ap=turnMode?AP_COST.vent:0,exit=found?found.v.ends[1-found.k]:null;
+  const reason=state.phase!=='active'?'inactive':!found?'none':a.hack||a.dragging!=null||a.hidden!=null?'busy':turnMode&&!ready()?'phase':turnMode&&a.ap<ap?'budget':null;
+  return {ok:reason===null,reason,ap,vent:found?.v.id??null,entry:found?{...found.v.ends[found.k]}:null,exit:exit?{...exit}:null};
+ }
+ function crawl(index=state.selected){
+  const plan=previewVent(index);if(!plan?.ok)return false;
+  const a=state.agents[index];if(turnMode&&!spend(a,plan.ap))return false;
+  a.route=[];a.waypoints=[];a.target=null;clearHold(a);a.x=plan.exit.x;a.y=plan.exit.y;a.crouch=true;
+  notify(a.name+': sale por el conducto en '+plan.exit.room+'.');return true;
+ }
  function previewSmoke(index,x,y){
   const a=state.agents[index];if(!a||a.hp<=0)return null;
   const p={x,y},d=dist(a,p),ap=turnMode?AP_COST.smoke:0,blocked=opaque(Math.floor(x),Math.floor(y))||!sight(a,p);
@@ -697,6 +712,6 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
    if(state.turn.stage==='enemy'&&state.turn.remaining<=1e-8){state.turn.stage='player';state.turn.round++;for(const g of state.guards){if(g.tacticalStep){g.route=[];g.tacticalStep=null;}}for(const a of state.agents){a.ap=a.apMax;a.overwatch=false;}notify('Turno '+state.turn.round+': AP restaurados.');if(--state.radio.next<=0){state.radio.next=RADIO.rounds;radioCheck();}for(const c of state.smokes)c.left--;state.smokes=state.smokes.filter(c=>c.left>0);}
   }
  }
- api={previewDisguise,disguise,previewSmoke,throwSmoke,smokeBlocks,previewSearch,searchBody,snapshot,restore,previewHide,hide,lightAt,detectRange,state,geometry,previewHack,hack,previewTakedown,takedown,previewLure,throwLure,previewDrag,drag,order,tick,path,sight,sees,objective,exit,cell,w,h,selection,select,toggleCrouch,stop,doorAt,doors,opaque,canReachDoor,interactDoor,doorTime,attack,clearTravel,smoothRoute,hold,release,endTurn,previewMove,reachableSamples,previewAttack,previewDestinationProtection,toggleOverwatch,previewReload,reload,previewEquip,equip,previewMedkit,useMedkit,canConfigureArmory,armoryEquip,sealDeployment};
+ api={previewVent,crawl,previewDisguise,disguise,previewSmoke,throwSmoke,smokeBlocks,previewSearch,searchBody,snapshot,restore,previewHide,hide,lightAt,detectRange,state,geometry,previewHack,hack,previewTakedown,takedown,previewLure,throwLure,previewDrag,drag,order,tick,path,sight,sees,objective,exit,cell,w,h,selection,select,toggleCrouch,stop,doorAt,doors,opaque,canReachDoor,interactDoor,doorTime,attack,clearTravel,smoothRoute,hold,release,endTurn,previewMove,reachableSamples,previewAttack,previewDestinationProtection,toggleOverwatch,previewReload,reload,previewEquip,equip,previewMedkit,useMedkit,canConfigureArmory,armoryEquip,sealDeployment};
  return api;
 }

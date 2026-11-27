@@ -42,6 +42,9 @@
   [[6,7],[18,7]],
   [[13,9],[17,9],[17,11],[13,11]]
  ],
+ "vents":[
+  {"id":"vent-storage","a":[1,9],"b":[18,9],"rooms":["Almacén","Archivo"]}
+ ],
  "security":{
   "sensors":[
    {"id":"sensor-hall","x":18.7,"y":6.5,"facing":180,"sweep":0.4,"period":6.5,"range":4.6,"arc":0.34},

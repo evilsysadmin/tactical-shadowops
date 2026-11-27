@@ -49,6 +49,9 @@
   [[3,8],[6,8],[6,11],[3,11]],
   [[16,8],[18,8],[18,11],[16,11]]
  ],
+ "vents":[
+  {"id":"vent-loading","a":[1,11],"b":[18,8],"rooms":["Carga","Archivo"]}
+ ],
  "security":{
   "sensors":[
    {"id":"sensor-passage","x":15.25,"y":6.5,"sweep":0.5,"period":6.5,"range":3.8,"arc":0.4,"facing":180},

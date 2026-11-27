@@ -33,6 +33,9 @@ try{
   assert.equal(await page.locator('#game canvas').evaluate(e=>getComputedStyle(e).visibility),'hidden');
   assert.equal(await page.locator('#game canvas').evaluate(e=>getComputedStyle(e).pointerEvents),'none');
  }
+ // A reload that starts over: drop the mission the page saves on the way out
+ // (a plain reload resumes it; see the Ctrl+R check at the end).
+ async function freshReload(){await page.evaluate(()=>{const drop=()=>{try{localStorage.removeItem('tactical-shadowops.mission.v1');}catch{}};addEventListener('pagehide',drop);document.addEventListener('visibilitychange',drop);addEventListener('unload',drop);});await page.reload({waitUntil:'domcontentloaded'});}
  async function enterBriefing(){await page.locator('#open-briefing').click();assert.ok(await page.locator('#mission-briefing').isVisible());await assertNoTacticalView();}
  async function deploy(){if(await page.locator('#mission-selection').isVisible())await enterBriefing();if(await page.locator('#deploy-squad').isVisible()){await page.locator('#deploy-squad').click();await canvas.waitFor({state:'visible'});assert.equal(await page.locator('.ops-shell').getAttribute('aria-hidden'),'false');assert.equal(await page.locator('.ops-shell').evaluate(e=>e.inert),false);}}
  await assertNoTacticalView();await enterBriefing();
@@ -57,7 +60,7 @@ try{
  const pattern='**/*.webp';
  if(artwork.size===4&&assetState!=='premium'){
   await page.route(pattern,route=>{const data=artwork.get(route.request().url());return data?route.fulfill({status:200,contentType:'image/webp',headers:{'access-control-allow-origin':'*'},body:data}):route.abort();});
-  await page.reload({waitUntil:'domcontentloaded'});
+  await freshReload();
   await page.waitForFunction(()=>document.querySelector('#game')?.dataset.spriteState==='premium',{}, {timeout:15000});
   await page.waitForFunction(()=>document.querySelector('#game')?.dataset.spriteActors==='6',{}, {timeout:10000});
   await page.waitForTimeout(350);await deploy();await capture(page,{path:'artifacts/black-envelope-real-art-cors-test.png'});
@@ -67,7 +70,7 @@ try{
  // A synthetic PNG is deliberately used only as a fixture, never as game art.
  const png=await page.evaluate(()=>{const c=document.createElement('canvas');c.width=c.height=1254;const ctx=c.getContext('2d');for(let i=0;i<16;i++){ctx.fillStyle=i%2?'#519caa':'#ce9362';ctx.fillRect((i%4)*313+80,Math.floor(i/4)*313+85,140,140);}return c.toDataURL('image/png').split(',')[1];});
  await page.route(pattern,route=>route.fulfill({status:200,contentType:'image/png',headers:{'access-control-allow-origin':'*'},body:Buffer.from(png,'base64')}));
- await page.reload({waitUntil:'domcontentloaded'});
+ await freshReload();
  await page.waitForFunction(()=>document.querySelector('#game')?.dataset.spriteState==='premium',{}, {timeout:15000});
  await page.waitForFunction(()=>document.querySelector('#game')?.dataset.spriteActors==='6',{}, {timeout:10000});
  await page.waitForTimeout(350);
@@ -239,7 +242,7 @@ try{
  const cdp=await page.context().newCDPSession(page);
  await cdp.send('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:1});
  // Phaser detects touch support at boot, so enable emulation BEFORE reload.
- await page.reload({waitUntil:'domcontentloaded'});
+ await freshReload();
  await page.waitForFunction(()=>document.querySelector('#game')?.dataset.spriteState==='fallback',{}, {timeout:15000});
  await assertNoTacticalView();await chooseMode('realtime');
  for(const i of [0,1]){assert.equal(await page.locator('#portrait-'+i).isHidden(),true);assert.equal(await page.locator('#initial-'+i).isVisible(),true);}
@@ -279,7 +282,7 @@ try{
  await chooseMode('realtime');
  assert.equal(await page.locator('#game').getAttribute('data-operation'),code);
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'operation controls fit mobile');
- await page.reload({waitUntil:'domcontentloaded'});
+ await freshReload();
  await page.waitForFunction(code=>document.querySelector('#game')?.dataset.operation===code,code);
  assert.equal(await page.locator('#mode-turns').getAttribute('aria-pressed'),'true');
  assert.equal(await page.locator('#operation-settings').getAttribute('open'),null);
@@ -343,6 +346,13 @@ try{
  await page.waitForURL(u=>!u.searchParams.has('scenario'));
  await page.waitForFunction(()=>document.querySelector('#game')?.dataset.scenario==='black-envelope'&&document.querySelector('#game').dataset.fittedFurniture==='10');
  assert.equal(await page.locator('#game').getAttribute('data-interior-props'),'17');
+ // Ctrl+R: a deployed mission resumes exactly where it was.
+ await deploy();await page.keyboard.press('Digit1');await clickWorld(2.5,4.5);
+ await page.waitForFunction(()=>document.querySelector('#mission-phase').textContent.includes('ESCUADRA')&&document.querySelector('#unit-ap-0').textContent!=='6/6 AP');
+ const apBefore=await page.locator('#unit-ap-0').textContent(),phaseBefore=await page.locator('#mission-phase').textContent();
+ await page.reload({waitUntil:'domcontentloaded'});await page.locator('#pause').waitFor({state:'visible',timeout:20000});
+ assert.equal(await page.locator('#deploy-squad').isVisible(),false,'resumed without the briefing');
+ assert.equal(await page.locator('#unit-ap-0').textContent(),apBefore);assert.equal(await page.locator('#mission-phase').textContent(),phaseBefore);
  assert.deepEqual(errors,[]);
  if(assetState!=='premium'){console.warn('::warning::Live R2 artwork unavailable; see HTTP/CORS diagnostics. Deterministic premium and outage tests remain mandatory.');if(process.env.REQUIRE_LIVE_SPRITES==='1')assert.equal(assetState,'premium');}
  console.log('Browser smoke passed: render, canvas selection, camera, pause, restart, mobile layout');

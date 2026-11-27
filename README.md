@@ -149,6 +149,10 @@ Los perks se derivan del rango guardado en la carrera, así que no hay que migra
 
 Dos unidades nunca terminan un movimiento en el mismo punto (separación mínima 0,6 u). Un destino está ocupado si hay un operativo (de pie, caído o que ya se dirige allí) o un vigilante vivo. En turnos la orden se rechaza sin gastar AP y el mapa marca quién ocupa la posición; en tiempo real el operativo se coloca en la casilla libre contigua más cercana.
 
+## Recargar la página
+
+Una misión desplegada sobrevive a Ctrl+R: se guarda en `localStorage` al salir de la página (y cada 2 s) y, al volver con la misma URL (escenario y operación), se reanuda tal cual. En tiempo real vuelve en pausa. Terminar, reiniciar o cambiar de escenario descarta la partida guardada.
+
 ## Mapas en ficheros
 
 Todos los escenarios se cargan desde `src/maps/*.json`. Un mapa es un **grid ASCII** dibujado tal cual, más lo que se coloca encima:

@@ -102,28 +102,29 @@ export function makeShotAudio(){
    }));
    return preloadPromise;
   },
-  consume(shots,context,enabled=true,panFor=()=>0){
+  consume(shots,context,enabled=true,panFor=()=>0,volume=1){
    if(owner!==context){owner=context;buffers=new Map();}
    let offset=0;
    for(const shot of shots){
     if(!Number.isInteger(shot.id)||shot.id<=last)continue;
     last=shot.id;
     if(!enabled||!context||context.state!=='running')continue;
+    const level=Math.max(0,Math.min(1,volume));
     try{
      const kind=shotKind(shot),variant=shot.id%SHOT_VARIANTS,start=context.currentTime+Math.min(offset,.45),pan=panFor(shot)||0;
      // Slight deterministic detune so repeated shots never sound cloned.
      const rate=1+(((shot.id*37)%7)-3)*.011;
      const stem=kind==='player-smg'?'mp5':kind==='hostile'?'ak47':'p226',report=recordings.get(`${stem}-report-${variant}.wav`),tailIndex=shot.id%(stem==='p226'?2:3),tail=recordings.get(`${stem}-tail-${tailIndex}.mp3`);
-     play(context,kind+':'+variant,()=>shotSamples(context.sampleRate,kind,variant),start,.34,pan,rate,report);
-     if(tail)play(context,`tail-${stem}-${tailIndex}`,()=>shotSamples(context.sampleRate,kind,variant),start+.045,.19,pan,1,tail);
+     play(context,kind+':'+variant,()=>shotSamples(context.sampleRate,kind,variant),start,.34*level,pan,rate,report);
+     if(tail)play(context,`tail-${stem}-${tailIndex}`,()=>shotSamples(context.sampleRate,kind,variant),start+.045,.19*level,pan,1,tail);
      // Match the existing visual projectile flight (85 ms).
-     if(shot.impact==='surface')play(context,'impact-surface:'+shot.id%4,()=>impactSamples(context.sampleRate,'surface',shot.id%4),start+.085,.19,pan);
+     if(shot.impact==='surface')play(context,'impact-surface:'+shot.id%4,()=>impactSamples(context.sampleRate,'surface',shot.id%4),start+.085,.19*level,pan);
      else if(shot.impact==='actor'&&shot.actualDamage>0){
       const impact=recordings.get('impact-player-cc0.mp3'),variation=shot.id%4;
-      if(impact)play(context,'impact-body-recorded:'+variation,()=>impactSamples(context.sampleRate,'actor',variation),start+.085,.34,pan,.92+variation*.045,impact);
-      play(context,'impact-body-low:'+variation,()=>impactSamples(context.sampleRate,'actor',variation),start+.085,.1,pan,1+variation*.025);
+      if(impact)play(context,'impact-body-recorded:'+variation,()=>impactSamples(context.sampleRate,'actor',variation),start+.085,.34*level,pan,.92+variation*.045,impact);
+      play(context,'impact-body-low:'+variation,()=>impactSamples(context.sampleRate,'actor',variation),start+.085,.1*level,pan,1+variation*.025);
      }
-     if(shot.impact==='surface'&&shot.id%3===0)play(context,'ricochet:'+variant,()=>ricochetSamples(context.sampleRate,variant),start+.1,.12,pan);
+     if(shot.impact==='surface'&&shot.id%3===0)play(context,'ricochet:'+variant,()=>ricochetSamples(context.sampleRate,variant),start+.1,.12*level,pan);
      offset+=SHOT_SPACING[kind==='player-smg'?'smg':kind==='hostile'?'hostile':'pistol'];
     }catch{/* Audio failure must never affect a mission. */}
    }

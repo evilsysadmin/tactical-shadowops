@@ -402,3 +402,5 @@ body[data-lockdown=true] .field-hud{background:rgba(70,14,16,.88);border-color:r
 #fire-menu-close{position:absolute;top:12%;right:14%;width:26px;height:26px;min-height:0;padding:0;border:1px solid rgba(151,200,188,.36);border-radius:50%;background:#17272e;color:#b5ccc5;font-size:18px;line-height:1;cursor:pointer}
 .context-action-label{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 @media(prefers-reduced-motion:reduce){#fire-menu-options button.context-action,#fire-menu-actions button.context-action{transition:none}}
+
+.audio-level-control{gap:4px;font-size:10px;white-space:nowrap}.audio-level-control input[type=range]{width:64px;height:14px;margin:0;padding:0;accent-color:#83cbb4}.audio-level-control output{width:29px;text-align:right;color:#b8cdcb;font:10px ui-monospace,monospace;font-variant-numeric:tabular-nums}

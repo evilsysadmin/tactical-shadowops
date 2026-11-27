@@ -80,7 +80,21 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
  if(turnMode){state.paused=false;for(const a of state.agents){a.ap=a.apMax;a.overwatch=false;}}
  const ready=()=>state.phase==='active'&&(!turnMode||state.turn.stage==='player');
  const selectedAgent=()=>state.agents[state.selected];
- function spend(a,cost){if(a.ap<cost){notify('AP insuficientes: necesitas '+cost+' AP.');return false;}a.ap-=cost;return true;}
+ function spend(a,cost){if(a.ap<cost){notify('AP insuficientes: necesitas '+cost+' AP.');return false;}if(turnMode&&cost>0&&state.turn.stage==='player')remember();a.ap-=cost;return true;}
+ // Turn-mode undo: each AP spend in the player stage saves the state before
+ // it. You can step back while no guard has noticed anything since then;
+ // the history clears when the enemy phase starts.
+ const UNDO_LIMIT=8;let undoStack=[];
+ const awareness=()=>JSON.stringify([state.compromised,!!state.lockdown,state.guards.map(g=>[g.mode,g.hp,!!g.engaged,!!g.discovered])]);
+ function remember(){undoStack.push({snap:snapshot(),seen:awareness()});if(undoStack.length>UNDO_LIMIT)undoStack.shift();}
+ function previewUndo(){
+  const last=undoStack.at(-1),reason=!turnMode?'mode':!last?'none':!ready()?'phase':awareness()!==last.seen?'noticed':null;
+  return {ok:reason===null,reason,steps:undoStack.length};
+ }
+ function undo(){
+  const plan=previewUndo();if(!plan.ok)return false;
+  const last=undoStack.pop();restore(last.snap);notify('Acción deshecha.');return true;
+ }
  function toggleOverwatch(){
   if(!turnMode||!ready())return false;
   const a=selectedAgent();if(a.hp<=0)return false;
@@ -100,7 +114,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
  }
  function endTurn(){
   if(!turnMode||!ready())return false;
-  state.turn.stage='enemy';state.turn.remaining=ENEMY_SECONDS;
+  undoStack=[];state.turn.stage='enemy';state.turn.remaining=ENEMY_SECONDS;
   for(const g of state.guards){g.cooldown=0;g.tacticalStep=null;}
   notify('Fase enemiga.');return true;
  }
@@ -598,12 +612,25 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
  // plus door states and the deployment seal; everything else is transient.
  const SAVE_VERSION=1;
  function snapshot(){return {v:SAVE_VERSION,state:JSON.parse(JSON.stringify(state)),doors:[...doors.values()].map(d=>({x:d.x,y:d.y,open:d.open,locked:!!d.locked,progress:d.progress,openedBy:d.openedBy??null,noticed:!!d.noticed})),sealed:deploymentSealed};}
+ // Copy a saved tree into the live one in place, so agents, guards and other
+ // objects keep their identity (the renderer keys sprites by them).
+ const plain=v=>v!==null&&typeof v==='object'&&!Array.isArray(v);
+ const accessor=(o,k)=>{const d=Object.getOwnPropertyDescriptor(o,k);return !!d&&!('value' in d);};
+ function adopt(target,source){
+  for(const k of Object.keys(target))if(!(k in source)&&!accessor(target,k))delete target[k];
+  for(const [k,v] of Object.entries(source)){
+   if(accessor(target,k))continue;
+   const cur=target[k];
+   if(plain(cur)&&plain(v))adopt(cur,v);
+   else if(Array.isArray(cur)&&Array.isArray(v)&&cur.length===v.length&&v.every((x,i)=>plain(x)&&plain(cur[i]))){for(let i=0;i<v.length;i++)adopt(cur[i],v[i]);}
+   else target[k]=v;
+  }
+ }
  function restore(snap){
   if(!snap||snap.v!==SAVE_VERSION||!snap.state||!Array.isArray(snap.doors))return false;
   if(snap.state.agents?.length!==state.agents.length||snap.state.guards?.length!==state.guards.length||snap.doors.length!==doors.size)return false;
   if(snap.doors.some(d=>!doors.has(key(d.x,d.y))))return false;
-  for(const k of Object.keys(state))delete state[k];
-  Object.assign(state,JSON.parse(JSON.stringify(snap.state)));
+  adopt(state,JSON.parse(JSON.stringify(snap.state)));
   for(const d of snap.doors)Object.assign(doors.get(key(d.x,d.y)),{open:d.open,locked:d.locked,progress:d.progress,openedBy:d.openedBy??null,noticed:!!d.noticed});
   deploymentSealed=!!snap.sealed;opening.clear();
   if(state.mode==='realtime')state.paused=true;
@@ -768,6 +795,6 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
    if(state.turn.stage==='enemy'&&state.turn.remaining<=1e-8){state.turn.stage='player';state.turn.round++;for(const g of state.guards){if(g.tacticalStep){g.route=[];g.tacticalStep=null;}}for(const a of state.agents){a.ap=a.apMax;a.overwatch=false;}notify('Turno '+state.turn.round+': AP restaurados.');if(--state.radio.next<=0){state.radio.next=RADIO.rounds;radioCheck();}for(const c of state.smokes)c.left--;state.smokes=state.smokes.filter(c=>c.left>0);for(const a of state.agents)if(a.downed&&state.phase==='active'&&--a.bleed<=0)bleedOut(a);}
   }
  }
- api={previewCarry,carry,previewRevive,revive,previewVent,crawl,previewDisguise,disguise,previewSmoke,throwSmoke,smokeBlocks,previewSearch,searchBody,snapshot,restore,previewHide,hide,lightAt,detectRange,state,geometry,previewHack,hack,previewTakedown,takedown,previewLure,throwLure,previewDrag,drag,order,tick,path,sight,sees,objective,exit,cell,w,h,selection,select,toggleCrouch,stop,doorAt,doors,opaque,canReachDoor,interactDoor,doorTime,attack,clearTravel,smoothRoute,hold,release,endTurn,previewMove,reachableSamples,previewAttack,previewDestinationProtection,toggleOverwatch,previewReload,reload,previewEquip,equip,previewMedkit,useMedkit,canConfigureArmory,armoryEquip,sealDeployment};
+ api={previewUndo,undo,previewCarry,carry,previewRevive,revive,previewVent,crawl,previewDisguise,disguise,previewSmoke,throwSmoke,smokeBlocks,previewSearch,searchBody,snapshot,restore:snap=>{undoStack=[];return restore(snap);},previewHide,hide,lightAt,detectRange,state,geometry,previewHack,hack,previewTakedown,takedown,previewLure,throwLure,previewDrag,drag,order,tick,path,sight,sees,objective,exit,cell,w,h,selection,select,toggleCrouch,stop,doorAt,doors,opaque,canReachDoor,interactDoor,doorTime,attack,clearTravel,smoothRoute,hold,release,endTurn,previewMove,reachableSamples,previewAttack,previewDestinationProtection,toggleOverwatch,previewReload,reload,previewEquip,equip,previewMedkit,useMedkit,canConfigureArmory,armoryEquip,sealDeployment};
  return api;
 }

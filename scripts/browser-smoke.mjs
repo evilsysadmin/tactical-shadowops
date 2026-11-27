@@ -122,9 +122,12 @@ try{
  assert.ok(await page.evaluate(()=>document.querySelector('#pause').getBoundingClientRect().bottom<=innerHeight));
  await page.locator('#pause').click();
  await page.waitForFunction(()=>document.querySelector('#mission-phase').textContent==='TURNO 3 · ESCUADRA');
+ // A fresh turn has nothing to undo; the button is there but disabled.
+ assert.equal(await page.locator('#undo').isVisible(),true);assert.equal(await page.locator('#undo').isDisabled(),true);
  assert.equal(await page.locator('#end-turn-top').isEnabled(),true);
  await page.locator('#restart').click();await chooseMode('realtime');
  assert.equal(await page.locator('#end-turn-top').isHidden(),true);
+ assert.equal(await page.locator('#undo').isHidden(),true);
  assert.equal(await page.locator('#unit-pips-0').isHidden(),true);
  assert.equal(await page.locator('#unit-hp-0').getAttribute('max'),'100');
  assert.equal(await page.locator('#unit-health-0').textContent(),'100%');

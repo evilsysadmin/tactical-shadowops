@@ -404,3 +404,10 @@ body[data-lockdown=true] .field-hud{background:rgba(70,14,16,.88);border-color:r
 @media(prefers-reduced-motion:reduce){#fire-menu-options button.context-action,#fire-menu-actions button.context-action{transition:none}}
 
 .audio-level-control{gap:4px;font-size:10px;white-space:nowrap}.audio-level-control input[type=range]{width:64px;height:14px;margin:0;padding:0;accent-color:#83cbb4}.audio-level-control output{width:29px;text-align:right;color:#b8cdcb;font:10px ui-monospace,monospace;font-variant-numeric:tabular-nums}
+
+#report-medals{list-style:none;margin:8px 0;padding:0;display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+#report-medals li{display:grid;gap:1px;padding:5px 9px;border:1px solid #6d6440;border-radius:14px;background:#2a2716;text-align:center;max-width:220px}
+#report-medals li strong{color:#f0d27c;font-size:13px}
+#report-medals li span{color:#cdbf8d;font-size:10px}
+#report-medals li[data-new=true]{border-color:#f0d27c;box-shadow:0 0 0 1px #f0d27c55}
+#report-medals li[data-new=true] strong::after{content:' · nueva';color:#9fe0c9;font-weight:400;font-size:10px}

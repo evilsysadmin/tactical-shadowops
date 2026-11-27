@@ -179,8 +179,10 @@ function openContextMenu(wx,wy,clientX,clientY){
  for(const act of contextActions(index,wx,wy))menuButton(actions,act.label,act.detail,act.ok,act.run,{action:act.id});
  const door=sim.doorAt(Math.floor(wx),Math.floor(wy)),system=[...sim.state.security.terminals,...sim.state.security.computers,...sim.state.security.alarms].find(item=>Math.hypot(item.x-wx,item.y-wy)<.58),ally=sim.state.agents.findIndex(p=>p.hp>0&&Math.hypot(p.x-wx,p.y-wy)<.4);
  if(enemy<0&&!door&&!system&&ally<0){
+  // Suppressive fire needs sim support (previewFireAt/fireAt); without it the wheel still opens.
+  if(typeof sim.previewFireAt==='function'){
   const firePlan=sim.previewFireAt(wx,wy),fireReason={range:'Fuera de alcance',blocked:'Visión bloqueada',ammo:'Cargador vacío',budget:'AP insuficientes',reserved:'Bala reservada para Overwatch',inactive:'Operación no disponible'}[firePlan?.reason]||'Sin disparo disponible';
-  menuButton(actions,'Disparar aquí',firePlan?.ok?firePlan.distance.toFixed(1)+' u · '+firePlan.ap+' AP · 1 bala':fireReason,!!firePlan?.ok,()=>{const ok=sim.fireAt(wx,wy);tone(ok?480:125);sync();},{action:'suppress'});
+  menuButton(actions,'Disparar aquí',firePlan?.ok?firePlan.distance.toFixed(1)+' u · '+firePlan.ap+' AP · 1 bala':fireReason,!!firePlan?.ok,()=>{const ok=sim.fireAt(wx,wy);tone(ok?480:125);sync();},{action:'suppress'});}
   const movePlan=sim.state.mode==='turns'?sim.previewMove(wx,wy):null;
   menuButton(actions,'Mover aquí',movePlan?(movePlan.ok?movePlan.ap+' AP · '+movePlan.distance.toFixed(1)+' u':movePlan.reason):'Ordenar al operativo seleccionado',!movePlan||movePlan.ok,()=>{const ok=sim.order(wx,wy);tone(ok?390:125);sync();},{action:'move'});
   if(sim.state.mode==='realtime')menuButton(actions,'Detener al equipo','Cancelar movimiento y fuego automáticos',true,()=>{sim.stop();sync();},{action:'stop'});

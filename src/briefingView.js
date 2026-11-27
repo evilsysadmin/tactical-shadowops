@@ -28,7 +28,7 @@ export function briefingSummary(sim,career={}){
   service:s.agents.map(a=>serviceLine(a,career)),
   skills:s.agents.map(a=>SKILLS.map(({id,name})=>({id,name,short:SKILL_SHORT[id],value:a.skills?.[id]??50}))),
   perks:s.agents.map(a=>PERKS.filter(p=>a.perks?.includes(p.id)).map(p=>({name:p.name,effect:p.effect}))),
-  kits:s.agents.map(a=>[weaponDefinition(a.loadout.slots.primary.weapon)?.name||'Sin principal',weaponDefinition(a.loadout.slots.secondary.weapon)?.name||'Sin secundaria'].join(' · '))};
+  kits:s.agents.map(a=>[weaponDefinition(a.loadout.slots.primary.weapon)?.name||'Sin principal',weaponDefinition(a.loadout.slots.secondary.weapon)?.name||'Sin secundaria'].join(' · ')+' · Botiquines: '+a.loadout.medkits)};
 }
 // Blueprint-style reconnaissance plan: structure, doors, objective and exit only.
 export function drawBriefingMap(canvas,sim){

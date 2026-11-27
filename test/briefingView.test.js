@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {briefingSummary} from '../src/briefingView.js';
+import {briefingSummary,drawBriefingMap} from '../src/briefingView.js';
 import {makeOperation} from '../src/operation.js';
 import {makeWarehouse} from '../src/warehouse.js';
 test('briefing describes actual objective and extraction metadata for both scenarios',()=>{for(const sim of [makeOperation(0,{mode:'turns'}),makeOperation(4821,{mode:'turns',extraction:'alternate',security:'reinforced'}),makeWarehouse({mode:'realtime'})]){const r=briefingSummary(sim);assert.ok(r.objective.includes(sim.operation.room));assert.ok(r.extraction.includes(sim.operation.exitRoom));const n=sim.state.guards.length;assert.equal(r.threat.guards.level,n<=3?1:n<=5?2:3);assert.equal(!!r.optional,!!sim.state.intel);if(sim.state.intel)assert.ok(r.optional.includes(sim.state.intel.room));assert.equal(r.kits.length,2);}});
@@ -19,4 +19,22 @@ test('briefing shows each operative standing, skills and perks',()=>{
  const career={Vega:{xp:260,shots:60,damageTaken:100}};applyCareer(be,career);const r=briefingSummary(be,career);
  assert.equal(r.service[0],'Especialista · 105 HP');assert.equal(r.skills[0].find(k=>k.id==='marksmanship').value,60);assert.equal(r.skills[0].length,5);
  assert.deepEqual(r.perks[0].map(p=>p.name),['Recarga rápida','Ojo de halcón']);
+});
+
+test('briefing equipment reflects each operative actual consumables',()=>{
+ const s=makeOperation(0,{mode:'turns'});s.state.agents[0].loadout.medkits=0;
+ const r=briefingSummary(s);assert.match(r.kits[0],/Botiquines: 0$/);assert.match(r.kits[1],/Botiquines: 1$/);
+});
+test('reconnaissance blueprint is independent of live actor positions and facing',()=>{
+ for(const sim of [makeOperation(0),makeWarehouse(),makeLab()]){
+  function trace(){
+   const calls=[];const ctx=new Proxy({},{
+    get(_target,key){if(key==='measureText')return text=>({width:text.length*6});return (...args)=>calls.push([key,...args]);},
+    set(_target,key,value){calls.push([key,value]);return true;}
+   });
+   const canvas={clientWidth:640,getContext:()=>ctx};assert.ok(drawBriefingMap(canvas,sim));return calls;
+  }
+  const original=trace();for(const a of [...sim.state.agents,...sim.state.guards]){a.x+=.37;a.y-=.21;a.angle+=1.3;a.hp=1;a.exposure=1;}
+  assert.deepEqual(trace(),original);assert.equal(original.filter(c=>c[0]==='arc').length,4,'only objective and extraction markers');
+ }
 });

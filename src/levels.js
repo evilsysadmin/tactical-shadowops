@@ -17,6 +17,7 @@ import warehouse from './maps/warehouse.json' with {type:'json'};
 import lab from './maps/lab.json' with {type:'json'};
 import consulate from './maps/consulate.json' with {type:'json'};
 import hotel from './maps/hotel.json' with {type:'json'};
+import bank from './maps/bank.json' with {type:'json'};
 
 const LEGEND=new Set(['#','.','+','F','E','D']);
 const FRAMES=new Set(['largeDesk','desk','cabinet','crate','dossier','lowCabinet','server']);
@@ -85,7 +86,7 @@ export function parseLevel(raw){
  });
 }
 
-export const LEVELS=Object.freeze([parseLevel(blackEnvelope),parseLevel(warehouse),parseLevel(lab),parseLevel(consulate),parseLevel(hotel)]);
+export const LEVELS=Object.freeze([parseLevel(blackEnvelope),parseLevel(warehouse),parseLevel(lab),parseLevel(consulate),parseLevel(hotel),parseLevel(bank)]);
 // Black Envelope is the default for callers that pass no scenario id.
 export const BLACK_ENVELOPE=LEVELS[0];
 export const levelById=id=>LEVELS.find(l=>l.id===id)||null;

@@ -231,6 +231,9 @@ try{
  await page.locator('#restart').click();await deploy();await canvas.scrollIntoViewIfNeeded();await clickWorld(2.5,4.5);await page.waitForFunction(()=>document.querySelector('#mission-phase').textContent.includes('ESCUADRA')&&document.querySelector('#unit-ap-0').textContent==='4/6 AP');
  {const b=await canvas.boundingBox();await page.mouse.click(b.x+b.width*5.5/20,b.y+b.height*4.5/13,{button:'right'});}
  await page.locator('#fire-menu-options [data-mode="burst"]').click();await page.waitForFunction(()=>document.querySelector('#mission-phase').textContent.includes('ESCUADRA')&&document.querySelector('#unit-ap-0').textContent==='1/6 AP');assert.equal(await page.locator('#unit-ammo-0').textContent(),'9/12 · 36');
+ // Right-click on empty floor opens the wheel too.
+ {const b=await canvas.boundingBox();await page.mouse.click(b.x+b.width*6.5/20,b.y+b.height*4.5/13,{button:'right'});}
+ await page.locator('#fire-menu').waitFor({state:'visible'});assert.ok(await page.locator('#fire-menu-actions [data-action="move"]').count());await page.keyboard.press('Escape');assert.ok(await page.locator('#fire-menu').isHidden());
  // Right-click away from enemies: an actions-only menu (reload here, short on AP).
  {const b=await canvas.boundingBox();await page.mouse.click(b.x+b.width*2.5/20,b.y+b.height*4.5/13,{button:'right'});}
  await page.locator('#fire-menu').waitFor({state:'visible'});assert.equal(await page.locator('#fire-menu-title').textContent(),'Acciones');assert.equal(await page.locator('#fire-menu-options button').count(),0);

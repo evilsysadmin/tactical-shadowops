@@ -75,7 +75,7 @@ try{
  await page.waitForFunction(()=>document.querySelector('#game')?.dataset.spriteActors==='6',{}, {timeout:10000});
  await page.waitForTimeout(350);
  // Wide mode is the default; use nearly all horizontal space on real desktop widths.
- await enterBriefing();assert.ok(await page.locator('#briefing-0').isVisible());assert.ok(await page.locator('#briefing-1').isVisible());assert.ok(await page.locator('#squad-hud').isHidden());
+ await enterBriefing();assert.ok(await page.locator('#briefing-0').isVisible());assert.ok(await page.locator('#briefing-1').isVisible());assert.ok(await page.locator('#squad-hud').isHidden());for(const i of [0,1]){await page.locator('#briefing-'+i+' .op-badge canvas').waitFor({state:'visible'});assert.match(await page.locator('#briefing-kit-'+i).textContent(),/Botiquines: 1/);}
  await page.locator('#briefing-0').click();await page.locator('#dossier-tab-stats').click();
  assert.ok(await page.locator('#operative-dossier').isVisible());assert.equal(await page.locator('#operative-dossier').getAttribute('data-panel'),'stats');assert.ok(await page.locator('#dossier-character-stats').isVisible());assert.ok(await page.locator('#dossier-magazine').isHidden());
  assert.equal(await page.locator('#dossier-name').textContent(),'Vega');

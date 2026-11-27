@@ -611,7 +611,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   const rounds=perRound>0?Math.min(spec.rounds,Math.ceil(g.hp/perRound)):spec.rounds;
   const reason=!inRange?'range':!visible?'blocked':a.loadout.magazine<rounds?'ammo':a.overwatch&&a.loadout.magazine-rounds<1?'reserved':available<ap?'budget':null;
   const damage=Math.min(g.hp,perRound*rounds),remainingHp=g.hp-damage;
-  return {index,mode,rounds,distance,inRange,visible,available,ap,ok:reason===null,reason,damage,remainingHp,hp:g.hp,neutralizes:remainingHp===0,cover:protection.kind};
+  return {index,mode,rounds,distance,inRange,visible,hitChance:inRange&&visible?100:0,available,ap,ok:reason===null,reason,damage,remainingHp,hp:g.hp,neutralizes:remainingHp===0,cover:protection.kind};
  }
  function attack(index,mode='single'){
   const guard=state.guards[index];
@@ -625,6 +625,30 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   if(!eligible.length){notify(selection().every(a=>a.loadout.magazine<=0)?'Cargador vacío. Recarga el arma.':'Objetivo fuera de alcance o visión.');return false;}
   for(const a of eligible){clearHold(a);a.target=index;a.route=[];a.waypoints=[];}
   return true;
+ }
+ function previewFireAt(x,y){
+  if(!ready()||!Number.isFinite(x)||!Number.isFinite(y))return {ok:false,reason:'inactive',ap:2,range:0};
+  const agents=selection().filter(a=>a.hp>0),a=turnMode?selectedAgent():agents.find(p=>p.loadout.magazine>0&&dist(p,{x,y})<=weaponRange(p));
+  if(!a)return {ok:false,reason:agents.some(p=>p.loadout.magazine>0)?'range':'ammo',ap:2,range:0};
+  const distance=dist(a,{x,y}),ap=2,reason=distance>weaponRange(a)?'range':a.loadout.magazine<=0?'ammo':turnMode&&a.overwatch&&a.loadout.magazine<=1?'reserved':turnMode&&a.ap<ap?'budget':null;
+  return {ok:reason===null,reason,ap,distance,range:weaponRange(a),agent:state.agents.indexOf(a)};
+ }
+ // Fire one round at a world point. The ray stops at the first surface, so this
+ // supports suppressive fire without inventing a target or applying damage.
+ function fireAt(x,y){
+  const plan=previewFireAt(x,y);if(!plan?.ok){notify(plan?.reason==='ammo'?'Cargador vacío. Recarga el arma.':plan?.reason==='budget'?'AP insuficientes: necesitas '+plan.ap+' AP.':plan?.reason==='reserved'?'Última bala reservada para Overwatch.':'Punto fuera de alcance.');return false;}
+  const agents=turnMode?[state.agents[plan.agent]]:selection().filter(a=>a.hp>0&&a.loadout.magazine>0&&dist(a,{x,y})<=weaponRange(a));
+  let fired=false;
+  for(const a of agents){
+   if(turnMode&&!spend(a,plan.ap))continue;
+   if(!spendRound(a.loadout))continue;
+   a.target=null;a.route=[];a.waypoints=[];clearHold(a);a.angle=Math.atan2(y-a.y,x-a.x);a.cooldown=.65;
+   const from={x:a.x,y:a.y},aim={x,y},impact=resolveShotImpact(geometry,from,aim,{hit:false,range:dist(from,aim)}),shot={id:state.shotCount+1,sourceIndex:state.agents.indexOf(a),targetIndex:-1,from,to:impact.point,impact:impact.kind,actualDamage:0,downed:false,hostile:false,weaponCategory:activeWeapon(a.loadout).category,time:state.time};
+   a.record.shots++;state.shots.push(shot);state.shotCount++;state.playerShots++;state.compromised=true;emitNoise(from,shotNoise(shot),'shot');fired=true;
+   if(turnMode){state.turn.stage='action';state.turn.remaining=.3;break;}
+  }
+  if(fired)notify('Disparo de supresión.');
+  return fired;
  }
  function fire(source,target,hostile,reaction=false,spec=null){
   if(!hostile&&!spendRound(source.loadout))return false;
@@ -716,6 +740,6 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
    if(state.turn.stage==='enemy'&&state.turn.remaining<=1e-8){state.turn.stage='player';state.turn.round++;for(const g of state.guards){if(g.tacticalStep){g.route=[];g.tacticalStep=null;}}for(const a of state.agents){a.ap=a.apMax;a.overwatch=false;}notify('Turno '+state.turn.round+': AP restaurados.');if(--state.radio.next<=0){state.radio.next=RADIO.rounds;radioCheck();}for(const c of state.smokes)c.left--;state.smokes=state.smokes.filter(c=>c.left>0);}
   }
  }
- api={previewVent,crawl,previewDisguise,disguise,previewSmoke,throwSmoke,smokeBlocks,previewSearch,searchBody,snapshot,restore,previewHide,hide,lightAt,detectRange,state,geometry,previewHack,hack,previewTakedown,takedown,previewLure,throwLure,previewDrag,drag,order,tick,path,sight,sees,objective,exit,cell,w,h,selection,select,toggleCrouch,stop,doorAt,doors,opaque,canReachDoor,interactDoor,doorTime,attack,clearTravel,smoothRoute,hold,release,endTurn,previewMove,reachableSamples,previewAttack,previewDestinationProtection,toggleOverwatch,previewReload,reload,previewEquip,equip,previewMedkit,useMedkit,canConfigureArmory,armoryEquip,sealDeployment};
+ api={previewVent,crawl,previewDisguise,disguise,previewSmoke,throwSmoke,smokeBlocks,previewSearch,searchBody,snapshot,restore,previewHide,hide,lightAt,detectRange,state,geometry,previewHack,hack,previewTakedown,takedown,previewLure,throwLure,previewDrag,drag,order,tick,path,sight,sees,objective,exit,cell,w,h,selection,select,toggleCrouch,stop,doorAt,doors,opaque,canReachDoor,interactDoor,doorTime,attack,fireAt,previewFireAt,clearTravel,smoothRoute,hold,release,endTurn,previewMove,reachableSamples,previewAttack,previewDestinationProtection,toggleOverwatch,previewReload,reload,previewEquip,equip,previewMedkit,useMedkit,canConfigureArmory,armoryEquip,sealDeployment};
  return api;
 }

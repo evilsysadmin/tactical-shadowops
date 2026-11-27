@@ -7,6 +7,8 @@ import {makeActorMotion} from './actorMotion.js';
 import {makeActionFeedback,drawActionFeedback} from './actionFeedback.js';
 const shotAudio=makeShotAudio();
 import {makeCueTracker,makeFieldAudio} from './fieldAudio.js';
+import {makeMusicAudio} from './musicAudio.js';
+const musicAudio=makeMusicAudio();
 const cueTracker=makeCueTracker(),fieldAudio=makeFieldAudio();
 import {CLASSIC,makeOperation,parseOperationCode,randomOperationCode} from './operation.js';
 import {AP_COST} from './turns.js';
@@ -58,8 +60,9 @@ function writeSave(){const st=deploymentStorage();if(!st)return;try{if(abandonin
 addEventListener('pagehide',writeSave);addEventListener('beforeunload',writeSave);document.addEventListener('visibilitychange',()=>{if(document.hidden)writeSave();});setInterval(writeSave,2000);
 const el=id=>document.getElementById(id);
 // Unlock Web Audio from genuine interaction, not from the frame loop.
-function unlockSound(){if(!el('sound-enabled').checked)return;try{audio??=new (window.AudioContext||window.webkitAudioContext)();if(audio.state!=='running')audio.resume().catch(()=>{});}catch{}}
-document.addEventListener('pointerdown',unlockSound,{passive:true});document.addEventListener('keydown',unlockSound);
+function unlockSound(){if(!el('sound-enabled').checked)return;try{audio??=new (window.AudioContext||window.webkitAudioContext)();if(audio.state!=='running')audio.resume().catch(()=>{});shotAudio.preload(audio);fieldAudio.preload(audio);}catch{}}
+document.addEventListener('pointerdown',unlockSound,{passive:true,capture:true});document.addEventListener('keydown',unlockSound);
+el('sound-enabled').addEventListener('change',()=>{if(el('sound-enabled').checked)unlockSound();});
 // Explicit state avoids coupling a layout transition to selector evaluation timing.
 // Desktop uses the immersive battlefield (whole board always on screen, see
 // tactical.css); the stacked header remains for narrow and touch layouts.
@@ -525,4 +528,4 @@ this.input.on('pointerdown',p=>{if(briefing)return;hoverQueue.clear();focusGame(
  clearPreview();
 }
 const ok=sim.order(x,y,sim.state.mode!=='turns'&&(appendMode||p.event?.shiftKey));if(ok&&sim.state.mode==='realtime'&&initialStandby&&sim.state.paused&&sim.selection().some(a=>a.route.length)){initialStandby=false;sim.state.paused=false;}pulses.push({x,y,ok,at:visualTime});tone(ok?390:125);sync();}});sync();},update(_,ms){visualTime+=Math.min(ms/1000,.1);pulses=pulses.filter(p=>visualTime-p.at<.45);combatFx.capture(sim.state.shots,visualTime);frameClock.advance(performance.now(),dt=>{if(!briefing)sim.tick(dt);combatFx.capture(sim.state.shots,visualTime);},document.hidden);if((movePreview||attackPreview)&&!previewAvailable())clearPreview();hoverQueue.flush(performance.now(),point=>hoverField(point.x,point.y,point.alt));if(sim.state.shotCount!==lastShot){lastShot=sim.state.shotCount;shotAudio.consume(sim.state.shots,audio,el('sound-enabled').checked,shot=>(shot.from.x/sim.w*2-1)*.7);}// Footsteps, voices, doors and security devices come from actual state changes.
-const cues=cueTracker.collect(sim.state);fieldAudio.play(cues,audio,el('sound-enabled').checked&&!briefing,cue=>(cue.x/sim.w*2-1)*.75);lastWarningEvent=sim.state.warningEvents;lastDoorEvent=sim.state.doorEvents;if(sim.state.events.length!==lastEvent){lastEvent=sim.state.events.length;tone(sim.state.phase==='failed'?110:sim.state.phase==='won'?800:620);}updateAngles(Math.min(ms/1000,.1));render();sync();showReport();}}});
+const soundOn=el('sound-enabled').checked,tension=sim.state.lockdown?1:sim.state.guards.some(g=>g.hp>0&&(g.mode==='combat'||g.mode==='suspect'))?.72:sim.state.compromised?.24:0;fieldAudio.ambience(audio,soundOn&&!briefing&&!document.hidden,sim.state.lockdown?1:tension*.5);musicAudio.update(audio,soundOn&&!briefing&&!document.hidden,tension);const cues=cueTracker.collect(sim.state);fieldAudio.play(cues,audio,el('sound-enabled').checked&&!briefing,cue=>(cue.x/sim.w*2-1)*.75);lastWarningEvent=sim.state.warningEvents;lastDoorEvent=sim.state.doorEvents;if(sim.state.events.length!==lastEvent){lastEvent=sim.state.events.length;tone(sim.state.phase==='failed'?110:sim.state.phase==='won'?800:620);}updateAngles(Math.min(ms/1000,.1));render();sync();showReport();}}});

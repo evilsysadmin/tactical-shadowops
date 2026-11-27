@@ -27,7 +27,7 @@ export function shotSamples(sampleRate,kind='player',variant=0){
   dry[i]=crack+blast+thump+action+room;
  }
  // Early reflections from nearby walls: short, darker, quieter copies.
- const reflections=[[.011,.34],[.023,.22],[.037,.13]];
+ const reflections=[[.009,.38],[.018,.27],[.031,.18],[.058,.105],[.097,.058],[.154,.028]];
  let peak=0;
  for(let i=0;i<length;i++){
   let v=dry[i];for(const [delay,gain] of reflections){const j=i-Math.round(delay*sampleRate);if(j>=0)v+=dry[j]*gain;}
@@ -48,29 +48,36 @@ export function ricochetSamples(sampleRate,variant=0){
 export const SHOT_SPACING=Object.freeze({pistol:.11,smg:.072,hostile:.13});
 export function shotKind(shot){return shot.hostile?'hostile':shot.weaponCategory==='smgs'?'player-smg':'player';}
 // Distinguish the actual committed impact, not the intended aim point.
-export function impactSamples(sampleRate,kind){
- const surface=kind==='surface',length=Math.ceil(sampleRate*(surface?.15:.10)),out=new Float32Array(length);
- let seed=surface?14159:27183,last=0;
+export function impactSamples(sampleRate,kind,variant=0){
+ const surface=kind==='surface',length=Math.ceil(sampleRate*(surface?.16:.19)),out=new Float32Array(length);
+ let seed=((surface?14159:27183)+variant*7919)>>>0,last=0,low=0,phase=0;
  for(let i=0;i<length;i++){
-  const t=i/sampleRate;
-  seed=(Math.imul(seed,1664525)+1013904223)>>>0;
-  const noise=seed/2147483648-1,edge=noise-last;last=noise;
-  const transient=(surface?edge*.23:noise*.12)*Math.exp(-t*(surface?65:95));
-  const body=Math.sin(2*Math.PI*(surface?710:145)*t)*Math.exp(-t*(surface?37:65))*.22;
-  const fade=Math.min(1,i/Math.max(1,sampleRate*.001),(length-1-i)/Math.max(1,sampleRate*.008));
-  out[i]=Math.max(-1,Math.min(1,(transient+body)*fade));
+  const t=i/sampleRate;seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+  const noise=seed/2147483648-1,edge=noise-last;last=noise;low+=.075*(noise-low);
+  let sample;
+  if(surface){
+   const crack=edge*.3*Math.exp(-t*190),ring=Math.sin(2*Math.PI*(610+variant*55)*t)*Math.exp(-t*39)*.2,body=low*.32*Math.exp(-t*48);
+   sample=crack+ring+body;
+  }else{
+   const f=116-variant*5+(67+variant*4-116+variant*5)*(1-Math.exp(-t*25));phase+=2*Math.PI*f/sampleRate;
+   const pop=edge*.19*Math.exp(-t*230),thud=Math.sin(phase)*Math.exp(-t*25)*.48,lowBody=low*.72*Math.exp(-t*32),flesh=(noise-low)*.3*Math.exp(-t*58);
+   const second=Math.sin(phase*1.43)*Math.exp(-Math.max(0,t-.018)*47)*.11*Math.min(1,t/.018);
+   sample=pop+thud+lowBody+flesh+second;
+  }
+  const fade=Math.min(1,i/Math.max(1,sampleRate*.0008),(length-1-i)/Math.max(1,sampleRate*(surface?.012:.022)));
+  out[i]=Math.tanh(sample*(surface?1.8:1.65))*fade;
  }
  return out;
 }
 export function makeShotAudio(){
- let owner=null,buffers=new Map(),last=0;
+ let owner=null,buffers=new Map(),recordings=new Map(),preloadPromise=null,last=0;
  function buffer(context,key,make){
   if(!buffers.has(key)){const data=make(),b=context.createBuffer(1,data.length,context.sampleRate);b.copyToChannel(data,0);buffers.set(key,b);}
   return buffers.get(key);
  }
- function play(context,key,make,start,volume,pan=0,rate=1){
+ function play(context,key,make,start,volume,pan=0,rate=1,recorded=null){
   const source=context.createBufferSource(),gain=context.createGain();
-  source.buffer=buffer(context,key,make);gain.gain.value=volume;
+  source.buffer=recorded||buffer(context,key,make);gain.gain.value=volume;
   if(source.playbackRate&&rate!==1)source.playbackRate.value=rate;
   let tail=gain;
   if(pan&&context.createStereoPanner){const p=context.createStereoPanner();p.pan.value=Math.max(-1,Math.min(1,pan));gain.connect(p);tail=p;}
@@ -80,21 +87,42 @@ export function makeShotAudio(){
  }
  return {
   reset(){last=0;},
+  preload(context,base='/audio/sfx'){
+   if(!context)return Promise.resolve();
+   if(owner!==context){owner=context;buffers=new Map();recordings=new Map();preloadPromise=null;}
+   if(preloadPromise)return preloadPromise;
+   const files=[];
+   for(const stem of ['p226','mp5','ak47']){
+    for(let i=0;i<3;i++)files.push(`${stem}-report-${i}.wav`);
+    for(let i=0;i<(stem==='p226'?2:3);i++)files.push(`${stem}-tail-${i}.mp3`);
+   }
+   files.push('impact-player-cc0.mp3');
+   preloadPromise=Promise.all(files.map(async file=>{
+    try{const response=await fetch(`${base}/${file}`);if(!response.ok)throw new Error('audio HTTP '+response.status);recordings.set(file,await context.decodeAudioData(await response.arrayBuffer()));}catch{/* Keep procedural fallback available offline. */}
+   }));
+   return preloadPromise;
+  },
   consume(shots,context,enabled=true,panFor=()=>0){
    if(owner!==context){owner=context;buffers=new Map();}
    let offset=0;
    for(const shot of shots){
     if(!Number.isInteger(shot.id)||shot.id<=last)continue;
     last=shot.id;
-    if(!enabled||!context||context.state!=='running')continue;
+    if(!enabled||!context)continue;
     try{
      const kind=shotKind(shot),variant=shot.id%SHOT_VARIANTS,start=context.currentTime+Math.min(offset,.45),pan=panFor(shot)||0;
      // Slight deterministic detune so repeated shots never sound cloned.
      const rate=1+(((shot.id*37)%7)-3)*.011;
-     play(context,kind+':'+variant,()=>shotSamples(context.sampleRate,kind,variant),start,.26,pan,rate);
+     const stem=kind==='player-smg'?'mp5':kind==='hostile'?'ak47':'p226',report=recordings.get(`${stem}-report-${variant}.wav`),tailIndex=shot.id%(stem==='p226'?2:3),tail=recordings.get(`${stem}-tail-${tailIndex}.mp3`);
+     play(context,kind+':'+variant,()=>shotSamples(context.sampleRate,kind,variant),start,.34,pan,rate,report);
+     if(tail)play(context,`tail-${stem}-${tailIndex}`,()=>shotSamples(context.sampleRate,kind,variant),start+.045,.19,pan,1,tail);
      // Match the existing visual projectile flight (85 ms).
-     if(shot.impact==='surface'||shot.impact==='actor'&&shot.actualDamage>0)
-      play(context,'impact-'+shot.impact,()=>impactSamples(context.sampleRate,shot.impact),start+.085,shot.impact==='surface'?.18:.13,pan);
+     if(shot.impact==='surface')play(context,'impact-surface:'+shot.id%4,()=>impactSamples(context.sampleRate,'surface',shot.id%4),start+.085,.19,pan);
+     else if(shot.impact==='actor'&&shot.actualDamage>0){
+      const impact=recordings.get('impact-player-cc0.mp3'),variation=shot.id%4;
+      if(impact)play(context,'impact-body-recorded:'+variation,()=>impactSamples(context.sampleRate,'actor',variation),start+.085,.34,pan,.92+variation*.045,impact);
+      play(context,'impact-body-low:'+variation,()=>impactSamples(context.sampleRate,'actor',variation),start+.085,.1,pan,1+variation*.025);
+     }
      if(shot.impact==='surface'&&shot.id%3===0)play(context,'ricochet:'+variant,()=>ricochetSamples(context.sampleRate,variant),start+.1,.12,pan);
      offset+=SHOT_SPACING[kind==='player-smg'?'smg':kind==='hostile'?'hostile':'pistol'];
     }catch{/* Audio failure must never affect a mission. */}

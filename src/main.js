@@ -14,7 +14,7 @@ import {CLASSIC,makeOperation,parseOperationCode,randomOperationCode} from './op
 import {AP_COST} from './turns.js';
 import {barkFor,BARK_SECONDS} from './barks.js';
 import {PERKS} from './perks.js';
-import {NOISE,NOISE_VISIBLE,SMOKE} from './noise.js';
+import {NOISE,NOISE_VISIBLE,SMOKE,BLEED} from './noise.js';
 import {activeWeapon,weaponDefinition,FIRE_MODES} from './loadout.js';
 import {createArmoryView} from './armoryView.js';
 import {createBriefingView} from './briefingView.js';
@@ -489,11 +489,18 @@ function premiumProp(id,frame,x,y,size,visible=true,bounds=null){
  sprite.setPosition(x,y).setVisible(visible);if(bounds){sprite.setScale(Math.min(bounds.w*S/sprite.frame.realWidth,bounds.h*S/sprite.frame.realHeight));}else fitFrame(sprite,size);return true;
 }
 function refreshInterior(){interior.clear();const count=drawInterior(interior,sim,S,(p,size,bounds)=>premiumProp('interior-'+p.x+'-'+p.y,p.frame,(bounds?bounds.x+bounds.w/2:p.x+(p.span||1)/2)*S,(bounds?bounds.y+bounds.h/2:p.y+.5)*S,size,true,bounds));el('game').dataset.interiorProps=String(count);}
+// A downed operative: a red ring that empties as they bleed out.
+function drawBleed(x,y,left){
+ const f=Math.max(0,Math.min(1,left)),pulse=reducedMotion.matches?1:.65+.35*Math.sin(visualTime*(f<.34?9:5)),r=21;
+ overlay.lineStyle(2,0xff5a5a,.28*pulse);overlay.strokeCircle(x,y,r);
+ if(f>0){overlay.lineStyle(3,0xff5a5a,.55+.4*pulse);overlay.beginPath();overlay.arc(x,y,r,-Math.PI/2,-Math.PI/2+f*Math.PI*2,false);overlay.strokePath();}
+}
 function actor(p,color,hostile=false){
  if(p.stashed){actorSprites.get(p)?.setVisible(false);return;}
  const fx=actorCombatFrame(frameShots,(hostile?sim.state.guards:sim.state.agents).indexOf(p),hostile,visualTime,reducedMotion.matches);
  const x=p.x*S+fx.dx,y=p.y*S+fx.dy,angle=angles.get(p)??p.angle??0,cs=Math.cos(angle),sn=Math.sin(angle);
  if(!hostile)drawActionFeedback(overlay,x,y,actionFeedback.sample(p,visualTime,reducedMotion.matches));
+ if(!hostile&&p.downed)drawBleed(x,y,p.bleed/(sim.state.mode==='turns'?BLEED.rounds:BLEED.seconds));
  if(premiumActor(p,hostile,fx)){gfx.fillStyle(0x080e13,.45);gfx.fillEllipse(x+2,y+4,30,22);const layer=gfx;gfx=overlay;if(hostile&&p.hp>0){if(p.mode==='suspect'||p.mode==='combat'){gfx.lineStyle(2,0xff9475);gfx.strokeCircle(x,y,20);gfx.fillStyle(0xff9475);gfx.fillRect(x-2,y-32,4,9);gfx.fillCircle(x,y-20,2);}else if(p.mode==='investigate'){gfx.lineStyle(1,0xe7c06a,.8);gfx.strokeCircle(x,y,19);drawInvestigation(gfx,p,x,y);}}else if(hostile&&p.discovered){gfx.lineStyle(2,0xef5555,.75);gfx.strokeCircle(x,y,17);}gfx=layer;return;}
  if(p.hp===0&&(fx.fall===null||fx.fall>=.55)){gfx.fillStyle(0x111b21,.75);gfx.fillEllipse(x,y,29,15);gfx.lineStyle(2,0x74838b,.7);gfx.lineBetween(x-8,y-5,x+8,y+5);gfx.lineBetween(x-8,y+5,x+8,y-5);return;}
  const at=(f,l)=>({x:x+f*cs-l*sn,y:y+f*sn+l*cs});

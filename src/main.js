@@ -62,7 +62,7 @@ const el=id=>document.getElementById(id);
 const AUDIO_LEVELS_KEY='tactical-shadowops.audio-levels.v1';
 const audioStorage=deploymentStorage();
 let audioLevels={music:40,effects:100};
-try{const saved=JSON.parse(audioStorage?.getItem(AUDIO_LEVELS_KEY)||'null');if(saved&&typeof saved==='object')audioLevels={music:Math.max(0,Math.min(100,Number(saved.music)||0)),effects:Math.max(0,Math.min(100,Number(saved.effects)||0)};}catch{}
+try{const saved=JSON.parse(audioStorage?.getItem(AUDIO_LEVELS_KEY)||'null');if(saved&&typeof saved==='object')audioLevels={music:Math.max(0,Math.min(100,Number(saved.music)||0)),effects:Math.max(0,Math.min(100,Number(saved.effects)||0))};}catch{}
 const musicLevel=()=>Number(el('music-volume').value)/100,effectsLevel=()=>Number(el('effects-volume').value)/100;
 for(const kind of ['music','effects']){
  const slider=el(kind+'-volume'),output=el(kind+'-volume-output');slider.value=String(audioLevels[kind]);output.value=audioLevels[kind]+'%';

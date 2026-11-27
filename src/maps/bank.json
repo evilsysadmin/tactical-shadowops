@@ -1,0 +1,111 @@
+{
+ "id":"bank-v1",
+ "name":"Banco Aurelia",
+ "title":"BANCO AURELIA",
+ "subtitle":"Sucursal central · Cámara acorazada",
+ "button":"select-bank",
+ "bestKey":"tactical-shadowops.bank.best.v1",
+ "objectiveRoom":"Cámara",
+ "exitRoom":"Entrada",
+ "grid":[
+  "####################",
+  "#E..#....F....#....#",
+  "#...+.........+....#",
+  "#...#..F...F..#..F.#",
+  "#F..#.........#....#",
+  "##+######+#####+####",
+  "#..................#",
+  "#F........F.......F#",
+  "####+#####+####+####",
+  "#.......#....#.....#",
+  "#.FF....#.FF.#..D..#",
+  "#F.....F#....#F...F#",
+  "####################"
+ ],
+ "furniture":[
+  {"x":9,"y":1,"frame":"desk","w":0.86,"h":0.7},
+  {"x":7,"y":3,"frame":"desk","w":0.86,"h":0.7},
+  {"x":11,"y":3,"frame":"desk","w":0.86,"h":0.7},
+  {"x":17,"y":3,"frame":"desk","w":0.82,"h":0.86},
+  {"x":1,"y":4,"frame":"cabinet","w":0.48,"h":0.82},
+  {"x":1,"y":7,"frame":"cabinet","w":0.48,"h":0.82},
+  {"x":10,"y":7,"frame":"crate","w":0.8,"h":0.75},
+  {"x":18,"y":7,"frame":"cabinet","w":0.48,"h":0.82},
+  {"x":2,"y":10,"frame":"crate","w":0.8,"h":0.75},
+  {"x":3,"y":10,"frame":"crate","w":0.8,"h":0.75},
+  {"x":10,"y":10,"frame":"server","w":0.62,"h":0.82},
+  {"x":11,"y":10,"frame":"server","w":0.62,"h":0.82},
+  {"x":1,"y":11,"frame":"cabinet","w":0.48,"h":0.82},
+  {"x":7,"y":11,"frame":"cabinet","w":0.48,"h":0.82},
+  {"x":14,"y":11,"frame":"cabinet","w":0.48,"h":0.82},
+  {"x":18,"y":11,"frame":"cabinet","w":0.48,"h":0.82}
+ ],
+ "patrols":[
+  [[5,1],[13,1],[13,4],[5,4]],
+  [[15,1],[18,1],[18,4],[15,4]],
+  [[1,6],[18,6]],
+  [[1,9],[7,9]],
+  [[14,9],[18,9],[18,10],[14,10]]
+ ],
+ "vents":[
+  {"id":"vent-archive","a":[6,9],"b":[17,9],"rooms":["Archivo","Cámara"]}
+ ],
+ "security":{
+  "sensors":[
+   {"id":"sensor-corridor","x":18.7,"y":6.5,"facing":180,"sweep":0.4,"period":6.5,"range":4.6,"arc":0.34},
+   {"id":"sensor-vault","x":17.5,"y":11.6,"facing":270,"sweep":0.7,"period":5.5,"range":3.2,"arc":0.42}
+  ],
+  "terminals":[{"id":"terminal-servers","x":12.4,"y":9.5,"room":"Servidores","links":["sensor-corridor","sensor-vault"]}],
+  "computers":[{"id":"computer-office","x":17.5,"y":1.4,"room":"Dirección"}],
+  "breakers":[
+   {"id":"breaker-hall","x":5.5,"y":11.5,"room":"Archivo","zones":["office"]}
+  ],
+  "alarms":[
+   {"id":"alarm-hall","x":12.6,"y":1.5,"room":"Sala pública"},
+   {"id":"alarm-vault","x":14.6,"y":9.4,"room":"Cámara"}
+  ],
+  "locks":[[15,8],[14,2]]
+ },
+ "rooms":[
+  {"x":2.4,"y":3.45,"text":"01 / ENTRADA"},
+  {"x":9,"y":4.45,"text":"02 / SALA PÚBLICA"},
+  {"x":16.8,"y":4.45,"text":"03 / DIRECCIÓN"},
+  {"x":14,"y":7.4,"text":"04 / PASILLO"},
+  {"x":4.5,"y":11.5,"text":"05 / ARCHIVO"},
+  {"x":11,"y":11.5,"text":"06 / SERVIDORES"},
+  {"x":16,"y":11.5,"text":"07 / CÁMARA"}
+ ],
+ "zones":[
+  {"kind":"concrete","x":0,"y":0,"w":4,"h":5},
+  {"kind":"office","x":4,"y":0,"w":16,"h":5},
+  {"kind":"archive","x":0,"y":8,"w":8,"h":5},
+  {"kind":"datacenter","x":8,"y":8,"w":5,"h":5},
+  {"kind":"cleanroom","x":13,"y":8,"w":7,"h":5}
+ ],
+ "floor":"service",
+ "lights":[
+  {"x":2,"y":2,"color":"#d9c3a1","radius":2.6,"strength":0.26,"zone":"concrete"},
+  {"x":7,"y":2.5,"color":"#ffdb9e","radius":3.2,"strength":0.32,"zone":"office"},
+  {"x":11.5,"y":2.5,"color":"#ffd49a","radius":3,"strength":0.32,"zone":"office"},
+  {"x":16.5,"y":2.5,"color":"#ffcf8f","radius":2.6,"strength":0.3,"zone":"office"},
+  {"x":9.5,"y":6.5,"color":"#b7c9d4","radius":3,"strength":0.28,"zone":"service"},
+  {"x":11,"y":10,"color":"#7fb6e8","radius":2.4,"strength":0.26,"zone":"datacenter"},
+  {"x":16.5,"y":10,"color":"#dfe9f2","radius":3,"strength":0.38,"zone":"cleanroom"}
+ ],
+ "interior":{
+  "rugs":[
+   {"x":5,"y":1,"w":9,"h":4,"color":"#3e4a5a"},
+   {"x":15,"y":1,"w":4,"h":2,"color":"#5b4a3a"}
+  ],
+  "markings":[
+   {"x":14,"y":9,"w":5,"h":3}
+  ],
+  "details":[
+   {"x":1,"y":2,"kind":"accessStripe"},{"x":2,"y":2,"kind":"accessStripe"},
+   {"x":14,"y":4,"kind":"officeThreshold"},{"x":9,"y":4,"kind":"officeThreshold"},
+   {"x":9,"y":9,"kind":"cable"},{"x":12,"y":11,"kind":"cable"},
+   {"x":15,"y":9,"kind":"hazard"},{"x":18,"y":10,"kind":"hazard"},
+   {"x":5,"y":6,"kind":"grille"},{"x":14,"y":6,"kind":"grille"}
+  ]
+ }
+}

@@ -67,6 +67,9 @@
   [[3,8],[8,8],[8,11],[3,11]],
   [[12,8],[17,8],[17,11],[12,11]]
  ],
+ "vents":[
+  {"id":"vent-logistics","a":[2,11],"b":[18,3],"rooms":["Logística","Dirección"]}
+ ],
  "security":{
   "sensors":[
    {"id":"sensor-north","x":11.15,"y":4.5,"sweep":0.6,"period":6,"range":3.6,"arc":0.42,"facing":0},

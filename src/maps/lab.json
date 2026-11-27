@@ -49,6 +49,9 @@
   [[7,6],[18,6]],
   [[14,9],[18,9],[18,11],[14,11]]
  ],
+ "vents":[
+  {"id":"vent-storage","a":[1,9],"b":[18,9],"rooms":["Almacén","Seguridad"]}
+ ],
  "security":{
   "sensors":[
    {"id":"sensor-cleanroom","x":16.2,"y":3.5,"sweep":0.7,"period":5,"range":3.2,"arc":0.45,"facing":0},

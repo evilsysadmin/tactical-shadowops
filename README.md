@@ -172,6 +172,8 @@ Además: `thinWalls` (tabiques finos sobre casillas `#`), `builtins` (muebles em
 
 **Cuadros eléctricos:** cada mapa tiene un cuadro (icono amarillo con un rayo) que alimenta los focos de algunas salas. Hackearlo (F) provoca un **apagón**: esas salas se oscurecen, sus focos dejan de contar y agacharse vuelve a reducir la distancia a la que te ven. Pero el vigilante libre más cercano va a revisarlo y, si llega, **restablece la luz**. En los mapas se declaran en `security.breakers` con las zonas que alimentan.
 
+**Registrar cuerpos:** con clic derecho sobre un vigilante derribado, *Registrar cuerpo* (1 AP) le quita **12 balas** de reserva y su **tarjeta de acceso**. Con tarjeta, las cerraduras electrónicas se abren al instante por 1 AP (F junto a la puerta) en vez de hackearlas; el panel muestra «TARJETA DE ACCESO». Cada cuerpo solo se registra una vez.
+
 **Menú contextual (clic derecho):** sobre un enemigo muestra los modos de disparo y el derribo silencioso; sobre un cuerpo, arrastrarlo (o soltarlo si ya lo llevas); junto a un archivador, esconderse o guardar el cuerpo; y siempre, **recargar**. Las acciones no disponibles salen desactivadas con el motivo (fuera de alcance, AP insuficientes, cargador lleno…).
 
 **Escondites:** cada escenario tiene al menos cuatro archivadores altos repartidos por sus salas, y todos son escondites (marcados con un círculo turquesa). Junto a uno, **T** te mete dentro (1 AP): vigilantes y sensores no te ven hasta que te muevas, hackees, dispares o derribes (puedes emboscar a quien pase al lado). Si llegas arrastrando un cuerpo, **T** lo guarda dentro (1 AP) y nadie lo encontrará; el marcador pasa a ámbar. Cada archivador admite un operativo o un cuerpo.

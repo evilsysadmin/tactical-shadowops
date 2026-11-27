@@ -388,3 +388,4 @@ body[data-lockdown=true] .field-hud{background:rgba(70,14,16,.88);border-color:r
 @media(prefers-reduced-motion:reduce){body[data-lockdown=true] #game::after{animation:none;opacity:.7}}
 /* Radio check countdown: shown only while a downed guard is still unfound. */
 .mission-radio{color:#ffd79a;letter-spacing:.06em}
+.mission-keycard{color:#9fe0c9;letter-spacing:.06em}

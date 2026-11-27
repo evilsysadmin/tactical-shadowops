@@ -29,7 +29,7 @@ import {bakeEnvironment,floorKind} from './environment.js';
 import {drawInterior,roomLabels} from './interior.js';
 import {SCENARIOS,scenarioById,BLACK_ENVELOPE_ID} from './scenarios.js';
 import {drawDoor,drawBeacon,ambientPulse} from './sceneryFx.js';
-import {DEFAULT_SPRITE_BASE,loadPremium,actorPose,actorKey,fitFrame,ACTOR_FRAMES} from './sprites.js';
+import {DEFAULT_SPRITE_BASE,loadPremium,actorPose,actorKey,fitFrame,atlasFrame} from './sprites.js';
 const S=48,W=20*S,H=13*S;
 const reducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
 const frameClock=makeFrameClock(),combatFx=makeCombatFx();
@@ -79,7 +79,7 @@ el('sound-enabled').addEventListener('change',()=>{if(el('sound-enabled').checke
 document.body.dataset.layout='wide';
 const focusGame=()=>{if(!briefing)el('game').focus({preventScroll:true});};
 let initialStandby=sim.state.mode==='realtime';
-function updatePortraits(scene,sheets){for(const [i,key] of ['vega','echo'].entries()){if(!sheets.has(key))continue;const portrait=el('portrait-'+i);if(!portrait.hidden)continue;try{const source=scene.textures.get('premium-'+key).getSourceImage(),ctx=portrait.getContext('2d');if(!ctx)continue;const [x,y,w,h]=ACTOR_FRAMES.idle;const size=portrait.width,scale=(size-8)/Math.max(w,h),dw=w*scale,dh=h*scale;ctx.clearRect(0,0,size,size);ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.drawImage(source,x,y,w,h,(size-dw)/2,(size-dh)/2,dw,dh);portrait.hidden=false;el('initial-'+i).hidden=true;const badge=el('briefing-'+i).querySelector('.op-badge');if(badge){const preview=document.createElement('canvas');preview.width=preview.height=112;const previewCtx=preview.getContext('2d');if(previewCtx){previewCtx.drawImage(portrait,0,0);badge.replaceChildren(preview);}}}catch{}}}
+function updatePortraits(scene,sheets){for(const [i,key] of ['vega','echo'].entries()){if(!sheets.has(key))continue;const portrait=el('portrait-'+i);if(!portrait.hidden)continue;try{const source=scene.textures.get('premium-'+key).getSourceImage(),ctx=portrait.getContext('2d');if(!ctx)continue;const [x,y,w,h]=atlasFrame(key,'idle',source.naturalWidth||source.width,source.naturalHeight||source.height),size=portrait.width,scale=(size-8)/Math.max(w,h),dw=w*scale,dh=h*scale;ctx.clearRect(0,0,size,size);ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.drawImage(source,x,y,w,h,(size-dw)/2,(size-dh)/2,dw,dh);portrait.hidden=false;el('initial-'+i).hidden=true;}catch{}}}
 const hoverQueue=makeHoverQueue();
 let movePreview=null,destinationCover=null,attackPreview=null,previewStamp='',touchCandidate=null,previewLabel;
 function setFieldCursor(value='default'){const field=el('game');if(field.dataset.cursor!==value)field.dataset.cursor=value;}

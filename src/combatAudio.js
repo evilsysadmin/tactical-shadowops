@@ -49,7 +49,7 @@ export const SHOT_SPACING=Object.freeze({pistol:.11,smg:.072,hostile:.13});
 export function shotKind(shot){return shot.hostile?'hostile':shot.weaponCategory==='smgs'?'player-smg':'player';}
 // Distinguish the actual committed impact, not the intended aim point.
 export function impactSamples(sampleRate,kind,variant=0){
- const surface=kind==='surface',length=Math.ceil(sampleRate*(surface?.16:.19)),out=new Float32Array(length);
+ const surface=kind==='surface',length=Math.ceil(sampleRate*(surface?.15:.10)),out=new Float32Array(length);
  let seed=((surface?14159:27183)+variant*7919)>>>0,last=0,low=0,phase=0;
  for(let i=0;i<length;i++){
   const t=i/sampleRate;seed=(Math.imul(seed,1664525)+1013904223)>>>0;
@@ -108,7 +108,7 @@ export function makeShotAudio(){
    for(const shot of shots){
     if(!Number.isInteger(shot.id)||shot.id<=last)continue;
     last=shot.id;
-    if(!enabled||!context)continue;
+    if(!enabled||!context||context.state!=='running')continue;
     try{
      const kind=shotKind(shot),variant=shot.id%SHOT_VARIANTS,start=context.currentTime+Math.min(offset,.45),pan=panFor(shot)||0;
      // Slight deterministic detune so repeated shots never sound cloned.

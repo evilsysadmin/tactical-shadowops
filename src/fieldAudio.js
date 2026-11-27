@@ -149,7 +149,7 @@ export function makeFieldAudio(){
    bed.low.frequency.setTargetAtTime(50+alert*1.5,now,.8);
   },
   play(cues,context,enabled=true,panFor=()=>0){
-   if(!enabled||!context||!cues.length)return 0;
+   if(!enabled||!context||context.state!=='running'||!cues.length)return 0;
    if(owner!==context){owner=context;buffers=new Map();}
    let played=0;
    for(const cue of cues){

@@ -108,11 +108,15 @@ Mismo coste en AP y tiempo que el terminal; cada hackeo cuenta para XP e Intelig
 
 ## Audio de campo
 
-Sonidos procedurales originales (`fieldAudio.js`), sin ficheros externos, generados solo a partir de cambios reales de la simulación y con panorama estéreo según la posición:
+Audio (`combatAudio.js`, `fieldAudio.js`, `musicAudio.js`) con paneo por posición y señales ligadas a cambios reales de la simulación. Una pieza ambiental original, generada por código, acompaña la misión y gana tensión ante sospecha/combate. Disparos, pisadas, voces de daño/caída y la capa principal del golpe corporal usan grabaciones CC0 con variaciones; bajos de impacto, rebotes, avisos, voces de alerta y ambiente se generan en tiempo real.
 - Pasos de los operativos (más suaves agachados) y de los vigilantes a 6 unidades o menos de un operativo vivo.
-- Voces sintetizadas por formantes: «¿Eh?» al sospechar o investigar, «¡Alto!» al entrar en combate, quejido al caer; los operativos se quejan al recibir daño (Echo con tono más agudo).
+- Informes y ecos grabados para pistola, subfusil y fusil; los impactos y rebotes mantienen sus capas propias.
+- Pisadas grabadas con cambios de tono/volumen para distinguir movimiento normal, sigiloso y guardias.
+- Gruñidos grabados para daño y KIA; las voces de sospecha y alarma conservan la síntesis por formantes.
 - Puertas (servo), sensor que detecta (doble pitido) y terminal comprometido (arpegio).
 - Máximo 6 señales por fotograma (los pasos son los primeros en descartarse). El primer fotograma de cada misión no suena; respeta el interruptor de sonido y el briefing.
+
+Créditos y procedencia de las grabaciones: [`public/audio/sfx/SOURCES.md`](public/audio/sfx/SOURCES.md).
 
 ## Escenarios
 

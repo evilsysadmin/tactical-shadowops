@@ -460,7 +460,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   if(door.open&&[...state.agents,...state.guards].some(a=>dist(a,center(x,y))<.82)){notify("Puerta ocupada.");return false;}
   if(turnMode&&!spend(selectedAgent(),AP_COST.door))return false;
   const operator=selection().filter(a=>dist(a,center(x,y))<=1.55).sort((p,q)=>dist(p,center(x,y))-dist(q,center(x,y)))[0];if(operator)operator.record.doors++;
-  door.open=!door.open;door.progress=0;state.doorEvents++;notify(door.open?"Puerta abierta.":"Puerta cerrada.");return true;
+  door.open=!door.open;door.progress=0;state.doorEvents++;door.openedBy=door.open?'op':null;door.noticed=false;notify(door.open?"Puerta abierta.":"Puerta cerrada.");return true;
  }
  function move(p,speed,dt){if(p.waiting)return;let budget=speed*dt;while(p.route.length&&budget>0){const t=p.route[0],d=dist(p,t);if(d<1e-6){p.route.shift();if(arrive(p,t))return;continue;}
   const target=tile(t),door=doorAt(target.x,target.y);
@@ -552,14 +552,14 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
  // Save/restore for surviving a page reload: the whole mission lives in `state`
  // plus door states and the deployment seal; everything else is transient.
  const SAVE_VERSION=1;
- function snapshot(){return {v:SAVE_VERSION,state:JSON.parse(JSON.stringify(state)),doors:[...doors.values()].map(d=>({x:d.x,y:d.y,open:d.open,locked:!!d.locked,progress:d.progress})),sealed:deploymentSealed};}
+ function snapshot(){return {v:SAVE_VERSION,state:JSON.parse(JSON.stringify(state)),doors:[...doors.values()].map(d=>({x:d.x,y:d.y,open:d.open,locked:!!d.locked,progress:d.progress,openedBy:d.openedBy??null,noticed:!!d.noticed})),sealed:deploymentSealed};}
  function restore(snap){
   if(!snap||snap.v!==SAVE_VERSION||!snap.state||!Array.isArray(snap.doors))return false;
   if(snap.state.agents?.length!==state.agents.length||snap.state.guards?.length!==state.guards.length||snap.doors.length!==doors.size)return false;
   if(snap.doors.some(d=>!doors.has(key(d.x,d.y))))return false;
   for(const k of Object.keys(state))delete state[k];
   Object.assign(state,JSON.parse(JSON.stringify(snap.state)));
-  for(const d of snap.doors)Object.assign(doors.get(key(d.x,d.y)),{open:d.open,locked:d.locked,progress:d.progress});
+  for(const d of snap.doors)Object.assign(doors.get(key(d.x,d.y)),{open:d.open,locked:d.locked,progress:d.progress,openedBy:d.openedBy??null,noticed:!!d.noticed});
   deploymentSealed=!!snap.sealed;opening.clear();
   if(state.mode==='realtime')state.paused=true;
   return true;
@@ -655,6 +655,9 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   if(enemyPhase)reactOverwatch();
   if(enemyPhase)for(const g of state.guards){
    if(g.hp===0)continue;
+   if(g.closeDoor){const d=doors.get(g.closeDoor),c=d&&center(d.x,d.y);
+    if(!d||!d.open||g.mode==='combat')g.closeDoor=null;
+    else if(g.mode==='patrol'&&dist(g,c)>.95&&dist(g,c)<=1.8&&![...state.agents,...state.guards].some(o=>o.hp>0&&dist(o,c)<.82)){d.open=false;d.progress=0;d.openedBy=null;d.noticed=false;state.doorEvents++;g.closeDoor=null;notify('Un vigilante cierra la puerta.');}}
    if(turnMode&&g.tacticalStep){
     if(g.route.length){move(g,GUARD_TACTICS.speed,dt);if(g.route.length)continue;}
     g.tacticalStep=null;
@@ -680,6 +683,10 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
    // A patrolling guard that sees a fresh smoke cloud walks over to check it
    // (one guard per cloud); inside the cloud it is as blind as anyone.
    const cloud=!body&&!target&&g.mode==="patrol"?state.smokes.find(c=>!c.noticed&&inView(g,c,SIGHT.stand+c.r)):null;
+   // A door an operative left open catches a patrolling guard's eye: it walks
+   // over, looks around and closes it on the way out.
+   const ajar=!body&&!target&&!cloud&&g.mode==="patrol"?[...doors.values()].find(d=>d.open&&d.openedBy==='op'&&!d.noticed&&inView(g,center(d.x,d.y),BODY_SIGHT)):null;
+   if(ajar){ajar.noticed=true;g.closeDoor=key(ajar.x,ajar.y);g.mode="investigate";g.searchTime=NOISE_SEARCH;g.lastSeen=center(ajar.x,ajar.y);g.route=path(g,g.lastSeen)||[];notify("Un vigilante ve una puerta abierta y va a revisarla.");continue;}
    if(cloud){cloud.noticed=true;g.mode="investigate";g.searchTime=NOISE_SEARCH;g.lastSeen={x:cloud.x,y:cloud.y};g.route=path(g,g.lastSeen)||[];notify("Un vigilante ve humo y se acerca a revisar.");continue;}
    if(target){
     if(g.mode!=="suspect"){state.warningEvents++;g.route=[];}
@@ -702,7 +709,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
    if(!g.route.length){g.route=path(g,center(...g.points[g.index]))||[];g.index=(g.index+1)%g.points.length;}
    move(g,state.lockdown?LOCKDOWN.patrolSpeed:1.15,dt);
   }
-  for(const door of doors.values()){if(!door.open){const op=opening.get(door);door.progress=op?Math.min(doorTime,door.progress+dt*op.rate):0;if(door.progress>=doorTime){door.open=true;door.progress=0;state.doorEvents++;if(op.agent){op.agent.record.doors++;emitNoise({x:door.x+.5,y:door.y+.5},NOISE.door,'door');}}}}
+  for(const door of doors.values()){if(!door.open){const op=opening.get(door);door.progress=op?Math.min(doorTime,door.progress+dt*op.rate):0;if(door.progress>=doorTime){door.open=true;door.progress=0;state.doorEvents++;door.openedBy=op.agent?'op':'guard';door.noticed=false;if(op.agent){op.agent.record.doors++;emitNoise({x:door.x+.5,y:door.y+.5},NOISE.door,'door');}}}}
   if(enemyPhase)reactOverwatch();
   const sensed=enemyPhase?sensorContacts():new Set();
   if(enemyPhase)for(const a of state.agents){const detected=sensed.has(a)||state.guards.some(g=>sees(g,a));a.exposure=Math.max(0,Math.min(1,a.exposure+dt*(detected?(a.crouch?.42:.8)*detectionFactor(a.skills)*(state.lockdown?LOCKDOWN.detection:1):-.55)));if(a.exposure>=1){state.alert=1;blowCover(a,'disfraz descubierto.');if(!state.compromised){state.compromised=true;notify("Alarma: contacto hostil. Aún puedes completar la misión.");if(state.security.alarms.some(p=>!p.hacked))triggerLockdown(a);}for(const g of state.guards.filter(g=>sees(g,a))){g.engaged=true;g.mode="combat";g.lastSeen={x:a.x,y:a.y};}}}

@@ -1,6 +1,6 @@
 // Only display states derived from the actual simulation.
 export function operativeState(a){
- if(a.hp<=0)return 'Caído';
+ if(a.hp<=0)return a.downed?'Abatido · '+Math.max(1,Math.ceil(a.bleed)):'Caído';
  if(a.exposure>=1)return 'Detectado';
  if(a.overwatch)return 'Overwatch';
  if(a.waiting)return 'En espera';

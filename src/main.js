@@ -128,7 +128,7 @@ function hoverField(x,y,alt=false){
 const fireMenu=el('fire-menu');
 // Right-click menu: fire modes on an enemy, plus whatever the selected
 // operative can do from where it stands (takedown, body, cabinet, reload).
-const ACTION_REASONS={already:'Ya vas disfrazado',none:'Fuera de alcance',aware:'Te ha visto',busy:'Ocupado',phase:'Espera tu turno',budget:'AP insuficientes',pause:'Pausa para actuar',full:'Cargador lleno',reserve:'Sin munición de reserva',inactive:'Misión terminada'};
+const ACTION_REASONS={empty:'Sin botiquín',already:'Ya vas disfrazado',none:'Fuera de alcance',aware:'Te ha visto',busy:'Ocupado',phase:'Espera tu turno',budget:'AP insuficientes',pause:'Pausa para actuar',full:'Cargador lleno',reserve:'Sin munición de reserva',inactive:'Misión terminada'};
 function menuButton(parent,label,detail,ok,run,data={}){
  const button=document.createElement('button');button.type='button';button.className='context-action';button.disabled=!ok;Object.assign(button.dataset,data);button.dataset.label=label;button.title=label+' · '+detail;button.setAttribute('aria-label',label+'. '+detail);
  const icon=document.createElementNS('http://www.w3.org/2000/svg','svg');icon.setAttribute('viewBox','0 0 24 24');icon.setAttribute('aria-hidden','true');
@@ -162,6 +162,8 @@ function contextActions(index,wx,wy){
  }
  const vp=sim.previewVent(index),grate=(s.vents||[]).flatMap(v=>v.ends).find(e=>near(e,.7));
  if(grate&&vp){const mine=vp.ok&&vp.entry&&Math.hypot(vp.entry.x-grate.x,vp.entry.y-grate.y)<.01,other=(s.vents||[]).find(v=>v.ends.includes(grate))?.ends.find(e=>e!==grate);out.push({id:'vent',label:'Entrar en el conducto',detail:detail(mine?vp:out_of_reach(vp),'Sale en '+(other?.room||'el otro extremo')),ok:mine,run:commit(()=>sim.crawl(index))});}
+ const rv=sim.previewRevive(index),fallen=s.agents.findIndex(o=>o.downed&&near(o,.6));
+ if(rv&&fallen>=0){const mine=rv.target===fallen;out.push({id:'revive',label:'Reanimar a '+s.agents[fallen].name,detail:detail(mine?rv:out_of_reach(rv),'Botiquín · vuelve con '+rv.hp+' de salud'),ok:rv.ok&&mine,run:commit(()=>sim.revive(index))});}
  const rl=sim.previewReload(index);
  if(rl)out.push({id:'reload',label:'Recargar',detail:detail(rl,rl.ok?'+'+rl.rounds+' balas':''),ok:rl.ok,run:()=>inventoryAction('reload',index,()=>sim.reload(index))});
  return out;

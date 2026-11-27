@@ -14,6 +14,9 @@ export const LURES_PER_OPERATIVE=2,LURE_RANGE=6;
 // Disguise: a downed guard's uniform. Guards and cameras only see through it
 // up close, or when the wearer drags a body, carries the dossier or hacks.
 export const DISGUISE=Object.freeze({close:1.6});
+// Downed operatives: they bleed out after a few rounds (seconds in realtime)
+// unless a teammate revives them with a medkit.
+export const BLEED=Object.freeze({rounds:3,seconds:25,reviveHp:35,reach:1.15});
 export const SMOKE=Object.freeze({perOperative:1,range:6,radius:1.6,rounds:3,seconds:20});
 // Guards notice a downed colleague within this range of their vision cone and search the spot.
 export const BODY_SIGHT=4.3,BODY_SEARCH=6;

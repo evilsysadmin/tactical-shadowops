@@ -10,7 +10,7 @@ import {chooseGuardStep,GUARD_TACTICS} from './guardTactics.js';
 import {attackProtection,protectedDamage,destinationProtection} from './cover.js';
 import {AP_MAX,AP_COST,ENEMY_SECONDS,movementCost} from './turns.js';
 import {makeSecurity,sensorSees,hackAp,hackSeconds,HACK_REACH,SENSOR_GUARD_RADIUS,BLACK_ENVELOPE_SECURITY,LOCKDOWN,HACK_LABELS} from './security.js';
-import {CABINET_SEARCH,HIDE_REACH,RADIO,SIGHT,LIT_FULL,LURES_PER_OPERATIVE,LURE_RANGE,SMOKE,TAKEDOWN_RANGE,BODY_SIGHT,BODY_SEARCH,MOVE_SPEED,NOISE,NOISE_STRIDE,NOISE_SEARCH,NOISE_VISIBLE,shotNoise,heardAt} from './noise.js';
+import {CABINET_SEARCH,HIDE_REACH,RADIO,SIGHT,LIT_FULL,LURES_PER_OPERATIVE,LURE_RANGE,SMOKE,DISGUISE,TAKEDOWN_RANGE,BODY_SIGHT,BODY_SEARCH,MOVE_SPEED,NOISE,NOISE_STRIDE,NOISE_SEARCH,NOISE_VISIBLE,shotNoise,heardAt} from './noise.js';
 import {apMaxFor,reloadApFor,weaponRange,costsAsCrouched} from './perks.js';
 import {baseSkills,damageFactor,detectionFactor,medkitHealing,techFactor} from './skills.js';
 // Black Envelope's grid and partitions live in maps/black-envelope.json.
@@ -441,7 +441,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
  function sensorContacts(){
   const seen=new Set();
   for(const s of state.security.sensors){
-   const a=state.agents.find(a=>a.hidden==null&&sensorSees(s,a,state.time,clearSight));
+   const a=state.agents.find(a=>a.hidden==null&&!passes(a,Infinity)&&sensorSees(s,a,state.time,clearSight));
    if(!a){s.alerted=false;continue;}
    seen.add(a);if(s.alerted)continue;s.alerted=true;state.warningEvents++;
    const g=state.guards.filter(g=>g.hp>0&&g.mode==='patrol'&&dist(g,s)<=SENSOR_GUARD_RADIUS).sort((p,q)=>dist(p,s)-dist(q,s))[0];
@@ -485,7 +485,25 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   return false;
  }
  const clearSight=(p,q)=>sight(p,q)&&!smokeBlocks(p,q);
- function sees(g,a){if(g.hp===0||a.hp===0||a.hidden!=null)return false;const d=dist(g,a),ang=Math.atan2(a.y-g.y,a.x-g.x);return d<=detectRange(a)&&Math.abs(Math.atan2(Math.sin(ang-g.angle),Math.cos(ang-g.angle)))<.62&&clearSight(g,a);}
+ // In a guard's uniform only suspicious behaviour or a close look gives you away.
+ const suspicious=a=>a.dragging!=null||!!a.hack||state.carrier===state.agents.indexOf(a);
+ const passes=(a,d)=>!!a.disguised&&!suspicious(a)&&d>DISGUISE.close;
+ function previewDisguise(index=state.selected){
+  const a=state.agents[index];if(!a||a.hp<=0)return null;
+  const g=a.dragging!=null?(state.guards[a.dragging]?.stripped?null:state.guards[a.dragging]):state.guards.filter(o=>o.hp===0&&!o.stripped&&!o.stashed&&o.draggedBy==null&&dist(o,a)<=TAKEDOWN_RANGE+.15&&sight(o,a)).sort((p,q)=>dist(p,a)-dist(q,a))[0];
+  const ap=turnMode?AP_COST.disguise:0;
+  const reason=state.phase!=='active'?'inactive':a.disguised?'already':!g?'none':a.hack?'busy':turnMode&&!ready()?'phase':turnMode&&a.ap<ap?'budget':null;
+  return {ok:reason===null,reason,ap,guard:g?state.guards.indexOf(g):-1};
+ }
+ function disguise(index=state.selected){
+  const plan=previewDisguise(index);if(!plan?.ok)return false;
+  const a=state.agents[index],g=state.guards[plan.guard];
+  if(turnMode&&!spend(a,plan.ap))return false;
+  a.route=[];a.waypoints=[];a.target=null;clearHold(a);g.stripped=true;a.disguised=true;
+  notify(a.name+': uniforme puesto. Solo te descubren de cerca.');return true;
+ }
+ function blowCover(a,why){if(!a.disguised)return;a.disguised=false;notify(a.name+': '+why);}
+ function sees(g,a){if(g.hp===0||a.hp===0||a.hidden!=null)return false;const d=dist(g,a),ang=Math.atan2(a.y-g.y,a.x-g.x);if(passes(a,d))return false;return d<=detectRange(a)&&Math.abs(Math.atan2(Math.sin(ang-g.angle),Math.cos(ang-g.angle)))<.62&&clearSight(g,a);}
  function previewSmoke(index,x,y){
   const a=state.agents[index];if(!a||a.hp<=0)return null;
   const p={x,y},d=dist(a,p),ap=turnMode?AP_COST.smoke:0,blocked=opaque(Math.floor(x),Math.floor(y))||!sight(a,p);
@@ -595,6 +613,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
  }
  function fire(source,target,hostile,reaction=false,spec=null){
   if(!hostile&&!spendRound(source.loadout))return false;
+  if(!hostile)blowCover(source,'disparo: el disfraz ya no sirve.');
   source.angle=Math.atan2(target.y-source.y,target.x-source.x);
   source.cooldown=hostile?1.05:.65;
   const baseDamage=hostile?20:Math.round(activeWeapon(source.loadout).damage*(spec?.damageScale??1)*damageFactor(source.skills));
@@ -667,7 +686,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   for(const door of doors.values()){if(!door.open){const op=opening.get(door);door.progress=op?Math.min(doorTime,door.progress+dt*op.rate):0;if(door.progress>=doorTime){door.open=true;door.progress=0;state.doorEvents++;if(op.agent){op.agent.record.doors++;emitNoise({x:door.x+.5,y:door.y+.5},NOISE.door,'door');}}}}
   if(enemyPhase)reactOverwatch();
   const sensed=enemyPhase?sensorContacts():new Set();
-  if(enemyPhase)for(const a of state.agents){const detected=sensed.has(a)||state.guards.some(g=>sees(g,a));a.exposure=Math.max(0,Math.min(1,a.exposure+dt*(detected?(a.crouch?.42:.8)*detectionFactor(a.skills)*(state.lockdown?LOCKDOWN.detection:1):-.55)));if(a.exposure>=1){state.alert=1;if(!state.compromised){state.compromised=true;notify("Alarma: contacto hostil. Aún puedes completar la misión.");if(state.security.alarms.some(p=>!p.hacked))triggerLockdown(a);}for(const g of state.guards.filter(g=>sees(g,a))){g.engaged=true;g.mode="combat";g.lastSeen={x:a.x,y:a.y};}}}
+  if(enemyPhase)for(const a of state.agents){const detected=sensed.has(a)||state.guards.some(g=>sees(g,a));a.exposure=Math.max(0,Math.min(1,a.exposure+dt*(detected?(a.crouch?.42:.8)*detectionFactor(a.skills)*(state.lockdown?LOCKDOWN.detection:1):-.55)));if(a.exposure>=1){state.alert=1;blowCover(a,'disfraz descubierto.');if(!state.compromised){state.compromised=true;notify("Alarma: contacto hostil. Aún puedes completar la misión.");if(state.security.alarms.some(p=>!p.hacked))triggerLockdown(a);}for(const g of state.guards.filter(g=>sees(g,a))){g.engaged=true;g.mode="combat";g.lastSeen={x:a.x,y:a.y};}}}
   state.alert=Math.max(state.alert,...state.agents.map(a=>a.exposure));
   if(playerPhase&&state.intel&&!state.intel.collected&&state.agents.some(a=>a.hp>0&&dist(a,state.intel)<.48&&clearTravel(a,state.intel))){state.intel.collected=true;notify("Inteligencia secundaria recuperada. Asegúrala con la extracción.");}
   if(state.carrier===null){const i=state.agents.findIndex(a=>dist(a,objective)<.48);if(i>=0){state.carrier=i;notify("Expediente recuperado. Extrae a ambos agentes.");}}
@@ -678,6 +697,6 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
    if(state.turn.stage==='enemy'&&state.turn.remaining<=1e-8){state.turn.stage='player';state.turn.round++;for(const g of state.guards){if(g.tacticalStep){g.route=[];g.tacticalStep=null;}}for(const a of state.agents){a.ap=a.apMax;a.overwatch=false;}notify('Turno '+state.turn.round+': AP restaurados.');if(--state.radio.next<=0){state.radio.next=RADIO.rounds;radioCheck();}for(const c of state.smokes)c.left--;state.smokes=state.smokes.filter(c=>c.left>0);}
   }
  }
- api={previewSmoke,throwSmoke,smokeBlocks,previewSearch,searchBody,snapshot,restore,previewHide,hide,lightAt,detectRange,state,geometry,previewHack,hack,previewTakedown,takedown,previewLure,throwLure,previewDrag,drag,order,tick,path,sight,sees,objective,exit,cell,w,h,selection,select,toggleCrouch,stop,doorAt,doors,opaque,canReachDoor,interactDoor,doorTime,attack,clearTravel,smoothRoute,hold,release,endTurn,previewMove,reachableSamples,previewAttack,previewDestinationProtection,toggleOverwatch,previewReload,reload,previewEquip,equip,previewMedkit,useMedkit,canConfigureArmory,armoryEquip,sealDeployment};
+ api={previewDisguise,disguise,previewSmoke,throwSmoke,smokeBlocks,previewSearch,searchBody,snapshot,restore,previewHide,hide,lightAt,detectRange,state,geometry,previewHack,hack,previewTakedown,takedown,previewLure,throwLure,previewDrag,drag,order,tick,path,sight,sees,objective,exit,cell,w,h,selection,select,toggleCrouch,stop,doorAt,doors,opaque,canReachDoor,interactDoor,doorTime,attack,clearTravel,smoothRoute,hold,release,endTurn,previewMove,reachableSamples,previewAttack,previewDestinationProtection,toggleOverwatch,previewReload,reload,previewEquip,equip,previewMedkit,useMedkit,canConfigureArmory,armoryEquip,sealDeployment};
  return api;
 }

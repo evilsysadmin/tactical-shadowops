@@ -172,6 +172,8 @@ Además: `thinWalls` (tabiques finos sobre casillas `#`), `builtins` (muebles em
 
 **Cuadros eléctricos:** cada mapa tiene un cuadro (icono amarillo con un rayo) que alimenta los focos de algunas salas. Hackearlo (F) provoca un **apagón**: esas salas se oscurecen, sus focos dejan de contar y agacharse vuelve a reducir la distancia a la que te ven. Pero el vigilante libre más cercano va a revisarlo y, si llega, **restablece la luz**. En los mapas se declaran en `security.breakers` con las zonas que alimentan.
 
+**Disfraz:** con clic derecho sobre un vigilante derribado, *Ponerse el uniforme* (2 AP). Disfrazado (el operativo se ve con tono caqui y su estado dice «Disfrazado»), vigilantes y cámaras **solo te descubren a 1,6 casillas o menos**, o si haces algo sospechoso: arrastrar un cuerpo, llevar el expediente o hackear. **Disparar o ser detectado rompe el disfraz.** Cada cuerpo tiene un uniforme.
+
 **Granada de humo (B):** cada operativo lleva una. Se lanza como el señuelo, a un punto visible a 6 casillas como máximo (2 AP), y crea una nube de 1,6 casillas de radio que dura **3 turnos** (20 s en tiempo real). Ninguna línea de visión la atraviesa: ni la de los vigilantes, ni la de las cámaras, ni la de los disparos apuntados, tampoco los tuyos. Sirve para cruzar un pasillo vigilado o cortar un tiroteo.
 
 **Registrar cuerpos:** con clic derecho sobre un vigilante derribado, *Registrar cuerpo* (1 AP) le quita **12 balas** de reserva y su **tarjeta de acceso**. Con tarjeta, las cerraduras electrónicas se abren al instante por 1 AP (F junto a la puerta) en vez de hackearlas; el panel muestra «TARJETA DE ACCESO». Cada cuerpo solo se registra una vez.

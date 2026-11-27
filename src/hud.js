@@ -7,6 +7,7 @@ export function operativeState(a){
  if(a.target!=null)return 'Ataque';
  if(a.holdAt)return 'Rumbo a espera';
  if(a.exposure>.05)return 'Expuesto';
+ if(a.disguised)return 'Disfrazado';
  if(a.route.length)return a.crouch?'Sigilo en marcha':'En marcha';
  return a.crouch?'Sigilo':'Listo';
 }

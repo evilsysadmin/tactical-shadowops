@@ -11,6 +11,9 @@ export const SIGHT=Object.freeze({stand:4.3,crouch:3.0}),LIT_FULL=.15;
 export const LURES_PER_OPERATIVE=2,LURE_RANGE=6;
 // Smoke grenade: one per operative, thrown like a lure; the cloud blocks sight
 // lines through it (guards, cameras and aimed fire) for a few rounds.
+// Disguise: a downed guard's uniform. Guards and cameras only see through it
+// up close, or when the wearer drags a body, carries the dossier or hacks.
+export const DISGUISE=Object.freeze({close:1.6});
 export const SMOKE=Object.freeze({perOperative:1,range:6,radius:1.6,rounds:3,seconds:20});
 // Guards notice a downed colleague within this range of their vision cone and search the spot.
 export const BODY_SIGHT=4.3,BODY_SEARCH=6;

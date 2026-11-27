@@ -28,10 +28,10 @@ function schedulePluck(context,bus,note,at,pan=0,volume=.045){
  tail.connect(bus);osc.start(at);osc.stop(at+.5);
  osc.onended=()=>{osc.disconnect();tone.disconnect();gain.disconnect();if(tail!==gain)tail.disconnect();};
 }
-function scheduleBass(context,bus,note,at){
+function scheduleBass(context,bus,note,at,peak=.026,duration=.62){
  const osc=context.createOscillator(),gain=context.createGain();osc.type='sine';osc.frequency.setValueAtTime(midi(note),at);
- gain.gain.setValueAtTime(.0001,at);gain.gain.exponentialRampToValueAtTime(.026,at+.025);gain.gain.exponentialRampToValueAtTime(.0001,at+.62);
- osc.connect(gain);gain.connect(bus);osc.start(at);osc.stop(at+.64);osc.onended=()=>{osc.disconnect();gain.disconnect();};
+ gain.gain.setValueAtTime(.0001,at);gain.gain.exponentialRampToValueAtTime(peak,at+.025);gain.gain.exponentialRampToValueAtTime(.0001,at+duration);
+ osc.connect(gain);gain.connect(bus);osc.start(at);osc.stop(at+duration+.02);osc.onended=()=>{osc.disconnect();gain.disconnect();};
 }
 export function makeMusicAudio(){
  let owner=null,rig=null,wasEnabled=false,next=0,step=0;
@@ -53,6 +53,8 @@ export function makeMusicAudio(){
     const note=PLUCKS[step%PLUCKS.length];schedulePluck(context,rig.bus,note,next,step%2?.32:-.32);
     if(tension>.5&&step%8===5)schedulePluck(context,rig.bus,76,next+.08,step%2?-.2:.2,.028);
     if(step%8===0)scheduleBass(context,rig.bus,ROOTS[chord]-12,next);
+    // Suspicion adds a restrained, regular low pulse beneath the stealth motif.
+    if(tension>.55&&step%4===2)scheduleBass(context,rig.bus,ROOTS[chord]-12,next,.012,.22);
     next+=interval;step++;
    }
   }

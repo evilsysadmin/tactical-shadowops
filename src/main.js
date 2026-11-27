@@ -115,7 +115,7 @@ function hoverField(x,y,alt=false){
 const fireMenu=el('fire-menu');
 // Right-click menu: fire modes on an enemy, plus whatever the selected
 // operative can do from where it stands (takedown, body, cabinet, reload).
-const ACTION_REASONS={none:'Fuera de alcance',aware:'Te ha visto',busy:'Ocupado',phase:'Espera tu turno',budget:'AP insuficientes',pause:'Pausa para actuar',full:'Cargador lleno',reserve:'Sin munición de reserva',inactive:'Misión terminada'};
+const ACTION_REASONS={already:'Ya vas disfrazado',none:'Fuera de alcance',aware:'Te ha visto',busy:'Ocupado',phase:'Espera tu turno',budget:'AP insuficientes',pause:'Pausa para actuar',full:'Cargador lleno',reserve:'Sin munición de reserva',inactive:'Misión terminada'};
 function menuButton(parent,label,detail,ok,run,data={}){
  const button=document.createElement('button');button.type='button';button.disabled=!ok;Object.assign(button.dataset,data);
  const name=document.createElement('strong');name.textContent=label;const small=document.createElement('small');small.textContent=detail;
@@ -135,6 +135,10 @@ function contextActions(index,wx,wy){
  const sp=sim.previewSearch(index),searchFor=dragPlan?.action==='drop'?dragPlan.guard:body;
  if(sp&&searchFor>=0){if(s.guards[searchFor].searched)out.push({id:'search',label:'Registrar cuerpo',detail:'Ya registrado',ok:false,run:()=>{}});
   else{const mine=sp.guard===searchFor;out.push({id:'search',label:'Registrar cuerpo',detail:detail(mine?sp:out_of_reach(sp),(sp.keycard?'Tarjeta de acceso y ':'')+sp.rounds+' balas'),ok:sp.ok&&mine,run:commit(()=>sim.searchBody(index))});}}
+ const dp=sim.previewDisguise(index),wearFor=dragPlan?.action==='drop'?dragPlan.guard:body;
+ if(dp&&wearFor>=0){const g=s.guards[wearFor],mine=dp.guard===wearFor;
+  if(g.stripped)out.push({id:'disguise',label:'Ponerse el uniforme',detail:'Ya no lleva uniforme',ok:false,run:()=>{}});
+  else out.push({id:'disguise',label:'Ponerse el uniforme',detail:detail(dp.reason==='already'?{...dp,reason:'already'}:mine?dp:out_of_reach(dp),'Solo te descubren de cerca'),ok:dp.ok&&mine,run:commit(()=>sim.disguise(index))});}
  if(hidePlan){
   const clicked=s.hideSpots.some(p=>near(p,.7)),text={stash:['Guardar cuerpo','En el archivador, fuera de vista'],enter:['Esconderse','Invisible hasta moverse o actuar'],exit:['Salir del escondite','']}[hidePlan.action];
   if(hidePlan.ok||clicked)out.push({id:'hide-'+hidePlan.action,label:text[0],detail:detail(hidePlan,text[1]),ok:hidePlan.ok,run:commit(()=>sim.hide(index))});
@@ -405,7 +409,7 @@ function premiumActor(p,hostile,fx){
  if(falling&&fx.fall>=.55){pose.frame='down';pose.rotation=(1-fx.fall)*.5;}
  else if(falling)pose.rotation+=fx.fall*.65;
  sprite.setFrame(pose.frame).setPosition(p.x*S+fx.dx,p.y*S+fx.dy).setRotation(pose.rotation).setVisible(true).setAlpha(p.hidden!=null?.38:1);fitFrame(sprite,pose.size*(falling?1-.12*Math.sin(Math.PI*fx.fall):motion.scale));
- if(fx.hit>0)sprite.setTint(0xffd0b6);else sprite.clearTint();
+ if(fx.hit>0)sprite.setTint(0xffd0b6);else if(p.disguised)sprite.setTint(0xe8b98c);else sprite.clearTint();
  sprite.setDepth(p.hp===0&&!falling?.5:2);
  return true;
 }

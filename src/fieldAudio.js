@@ -158,7 +158,7 @@ export function makeFieldAudio(){
      const step=cue.kind.startsWith('step-'),voice=cue.kind==='voice-pain'||cue.kind==='voice-down';
      const external=step?recordings.get(`step-hard-${(cue.variant||0)%4}.wav`):voice?recordings.get(`${cue.kind==='voice-pain'?'voice-pain':'voice-down'}-${(cue.variant||0)%(cue.kind==='voice-pain'?3:4)}.wav`):null;
      if(!external&&!buffers.has(key)){const data=cueSamples(context.sampleRate,cue),buffer=context.createBuffer(1,data.length,context.sampleRate);buffer.copyToChannel(data,0);buffers.set(key,buffer);}
-     const source=context.createBufferSource(),gain=context.createGain();source.buffer=external||buffers.get(key);gain.gain.value=cue.volume*(cue.kind==='step-quiet'?.58:step?.75:voice?.7:1)*clamp(volume);
+     const source=context.createBufferSource(),gain=context.createGain();source.buffer=external||buffers.get(key);gain.gain.value=cue.volume*(cue.kind==='step-quiet'?.68:step?.9:voice?.7:1)*clamp(volume);
      if(step&&source.playbackRate)source.playbackRate.value=cue.kind==='step-quiet'?.91:cue.kind==='step-guard'?.83:1+(cue.variant%3)*.035;
      if(voice&&source.playbackRate)source.playbackRate.value=(cue.pitch||1)*[.96,1.025,.985,1.045][(cue.variant||0)%4];
      let tail=gain;

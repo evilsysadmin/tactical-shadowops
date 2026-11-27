@@ -677,6 +677,10 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
    }
    const target=state.agents.filter(a=>sees(g,a)).sort((a,b)=>dist(g,a)-dist(g,b))[0];
    if(body&&!target){g.mode="investigate";g.searchTime=BODY_SEARCH;g.lastSeen={x:body.x,y:body.y};g.route=path(g,g.lastSeen)||[];continue;}
+   // A patrolling guard that sees a fresh smoke cloud walks over to check it
+   // (one guard per cloud); inside the cloud it is as blind as anyone.
+   const cloud=!body&&!target&&g.mode==="patrol"?state.smokes.find(c=>!c.noticed&&inView(g,c,SIGHT.stand+c.r)):null;
+   if(cloud){cloud.noticed=true;g.mode="investigate";g.searchTime=NOISE_SEARCH;g.lastSeen={x:cloud.x,y:cloud.y};g.route=path(g,g.lastSeen)||[];notify("Un vigilante ve humo y se acerca a revisar.");continue;}
    if(target){
     if(g.mode!=="suspect"){state.warningEvents++;g.route=[];}
     g.mode="suspect";g.lastSeen={x:target.x,y:target.y};g.searchTime=0;

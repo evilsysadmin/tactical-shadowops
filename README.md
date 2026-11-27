@@ -182,7 +182,7 @@ Además: `thinWalls` (tabiques finos sobre casillas `#`), `builtins` (muebles em
 
 **Frases de los vigilantes:** cuando un vigilante cambia de estado suelta una frase sobre su cabeza durante un par de segundos: sospecha («¿Quién anda ahí?»), investigación («¿Qué ha sido eso?»), combate («¡Contacto!») o vuelta a la calma («Falsa alarma»).
 
-**Distinciones:** al completar una misión, el informe lista cómo la jugaste: *Fantasma*, *Sin bajas*, *Sin rastro* (todos los derribados guardados sin que nadie los encuentre), *Infiltrado* (uniforme), *Ratón de conductos*, *A oscuras* (apagón), *Llave maestra* (tarjeta) y *Cortina de humo*. No cambian la puntuación; las que consigues por primera vez en ese mapa salen marcadas como nuevas.
+**Distinciones:** al completar una misión, el informe lista cómo la jugaste: *Fantasma*, *Sin bajas*, *Sin rastro* (todos los derribados guardados sin que nadie los encuentre), *Infiltrado* (uniforme), *Ratón de conductos*, *A oscuras* (apagón), *Llave maestra* (tarjeta), *Cortina de humo* y *Nadie se queda atrás* (reanimar o cargar con un compañero abatido). No cambian la puntuación; las que consigues por primera vez en ese mapa salen marcadas como nuevas.
 
 **Puertas que delatan:** las puertas recuerdan quién las abrió. Si un vigilante de patrulla ve una puerta que **abrió un operativo**, va a revisarla y la **cierra** al volver a su ronda. Las que abren los propios vigilantes no levantan sospechas. Cerrar tras de ti (E) evita la visita.
 

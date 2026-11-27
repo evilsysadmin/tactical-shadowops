@@ -113,24 +113,51 @@ function hoverField(x,y,alt=false){
  setFieldCursor(!plan?.ok?'blocked':enemy>=0?'attack':'move');
 }
 const fireMenu=el('fire-menu');
-function openFireMenu(index,clientX,clientY){
- if(!previewAvailable()||fireMenu.open||el('operative-dossier').open)return false;
- const a=sim.selection()[0],weapon=activeWeapon(a.loadout),options=el('fire-menu-options');
- if(!sim.previewAttack(index))return false;
- clearPreview();el('fire-menu-weapon').textContent=a.name+' · '+weapon.name;options.replaceChildren();
- const reasons={range:'Fuera de alcance',blocked:'Visión bloqueada',budget:'AP insuficientes',ammo:'Munición insuficiente',reserved:'Munición reservada para Overwatch'};
- for(const mode of weapon.modes){
-  const plan=sim.previewAttack(index,mode);if(!plan)continue;
-  const button=document.createElement('button');button.type='button';button.dataset.mode=mode;button.disabled=!plan.ok;
-  const name=document.createElement('strong');name.textContent=FIRE_MODES[mode].label;
-  const detail=document.createElement('small');detail.textContent=plan.ap+' AP · '+plan.rounds+' balas · '+plan.damage+' daño'+(plan.ok?(plan.neutralizes?' · Neutralización':''):' · '+reasons[plan.reason]);
-  button.append(name,detail);button.onclick=()=>{fireMenu.close();const ok=sim.attack(index,mode);tone(ok?480:125);sync();focusGame();};options.append(button);
+// Right-click menu: fire modes on an enemy, plus whatever the selected
+// operative can do from where it stands (takedown, body, cabinet, reload).
+const ACTION_REASONS={none:'Fuera de alcance',aware:'Te ha visto',busy:'Ocupado',phase:'Espera tu turno',budget:'AP insuficientes',pause:'Pausa para actuar',full:'Cargador lleno',reserve:'Sin munición de reserva',inactive:'Misión terminada'};
+function menuButton(parent,label,detail,ok,run,data={}){
+ const button=document.createElement('button');button.type='button';button.disabled=!ok;Object.assign(button.dataset,data);
+ const name=document.createElement('strong');name.textContent=label;const small=document.createElement('small');small.textContent=detail;
+ button.append(name,small);button.onclick=()=>{fireMenu.close();run();focusGame();};parent.append(button);return button;
+}
+function contextActions(index,wx,wy){
+ const s=sim.state,turns=s.mode==='turns',out=[],near=(p,r)=>Math.hypot(p.x-wx,p.y-wy)<r,enemy=enemyAt(wx,wy);
+ const detail=(plan,text)=>[text,turns&&plan.ap?plan.ap+' AP':'',plan.ok?'':ACTION_REASONS[plan.reason]||'No disponible'].filter(Boolean).join(' · ');
+ const commit=fn=>()=>{clearPreview();const ok=fn();tone(ok?300:125);sync();};
+ const out_of_reach=plan=>({...plan,ok:false,reason:'none'});
+ const td=sim.previewTakedown(index);
+ if(enemy>=0&&td){const mine=td.guard===enemy;out.push({id:'takedown',label:'Derribo silencioso',detail:detail(mine?td:out_of_reach(td),'Cuerpo a cuerpo'),ok:td.ok&&mine,run:commit(()=>sim.takedown(index))});}
+ const dragPlan=sim.previewDrag(index),hidePlan=sim.previewHide(index);
+ const body=s.guards.findIndex(g=>g.hp===0&&!g.stashed&&g.draggedBy==null&&near(g,.5));
+ if(dragPlan?.action==='drop')out.push({id:'drop',label:'Soltar cuerpo',detail:detail(dragPlan,'Lo deja aquí'),ok:dragPlan.ok,run:commit(()=>sim.drag(index))});
+ else if(body>=0&&dragPlan){const mine=dragPlan.guard===body;out.push({id:'drag',label:'Arrastrar cuerpo',detail:detail(mine?dragPlan:out_of_reach(dragPlan),'Agachado y más lento'),ok:dragPlan.ok&&mine,run:commit(()=>sim.drag(index))});}
+ if(hidePlan){
+  const clicked=s.hideSpots.some(p=>near(p,.7)),text={stash:['Guardar cuerpo','En el archivador, fuera de vista'],enter:['Esconderse','Invisible hasta moverse o actuar'],exit:['Salir del escondite','']}[hidePlan.action];
+  if(hidePlan.ok||clicked)out.push({id:'hide-'+hidePlan.action,label:text[0],detail:detail(hidePlan,text[1]),ok:hidePlan.ok,run:commit(()=>sim.hide(index))});
  }
+ const rl=sim.previewReload(index);
+ if(rl)out.push({id:'reload',label:'Recargar',detail:detail(rl,rl.ok?'+'+rl.rounds+' balas':''),ok:rl.ok,run:()=>inventoryAction('reload',index,()=>sim.reload(index))});
+ return out;
+}
+function openContextMenu(wx,wy,clientX,clientY){
+ if(briefing||panMode||fireMenu.open||el('operative-dossier').open||sim.state.phase!=='active')return false;
+ const a=sim.selection()[0];if(!a)return false;
+ const index=sim.state.agents.indexOf(a),enemy=enemyAt(wx,wy),weapon=activeWeapon(a.loadout),options=el('fire-menu-options'),actions=el('fire-menu-actions');
+ options.replaceChildren();actions.replaceChildren();
+ const reasons={range:'Fuera de alcance',blocked:'Visión bloqueada',budget:'AP insuficientes',ammo:'Munición insuficiente',reserved:'Munición reservada para Overwatch'};
+ if(enemy>=0&&previewAvailable()&&sim.previewAttack(enemy))for(const mode of weapon.modes){
+  const plan=sim.previewAttack(enemy,mode);if(!plan)continue;
+  menuButton(options,FIRE_MODES[mode].label,plan.ap+' AP · '+plan.rounds+' balas · '+plan.damage+' daño'+(plan.ok?(plan.neutralizes?' · Neutralización':''):' · '+reasons[plan.reason]),plan.ok,()=>{const ok=sim.attack(enemy,mode);tone(ok?480:125);sync();},{mode});
+ }
+ for(const act of contextActions(index,wx,wy))menuButton(actions,act.label,act.detail,act.ok,act.run,{action:act.id});
+ if(!options.children.length&&!actions.children.length)return false;
+ clearPreview();el('fire-menu-title').textContent=options.children.length?'Modos de disparo':'Acciones';el('fire-menu-weapon').textContent=a.name+' · '+weapon.name;
  fireMenu.showModal();
  const rect=fireMenu.getBoundingClientRect(),margin=8;
  fireMenu.style.left=Math.max(margin,Math.min(clientX,innerWidth-rect.width-margin))+'px';
  fireMenu.style.top=Math.max(margin,Math.min(clientY,innerHeight-rect.height-margin))+'px';
- (options.querySelector('button:not(:disabled)')||el('fire-menu-close')).focus();
+ (fireMenu.querySelector('#fire-menu-options button:not(:disabled),#fire-menu-actions button:not(:disabled)')||el('fire-menu-close')).focus();
  return true;
 }
 el('fire-menu-close').onclick=()=>fireMenu.close();
@@ -415,7 +442,7 @@ function render(){const s=sim.state;frameShots=combatFx.active(visualTime);gfx.c
 // In particular, a focused HTML control must not turn Space into a mode change.
 window.addEventListener('keydown',e=>{
  if(e.defaultPrevented||e.isComposing||e.ctrlKey||e.metaKey||e.altKey||!camera||el('operative-dossier').open||fireMenu.open||briefing)return;
- if((e.key==='ContextMenu'||e.shiftKey&&e.key==='F10')&&attackPreview){e.preventDefault();const r=el('game').getBoundingClientRect();openFireMenu(attackPreview.index,Math.min(r.right,innerWidth)/2,Math.min(r.bottom,innerHeight)/2);return;}
+ if((e.key==='ContextMenu'||e.shiftKey&&e.key==='F10')&&attackPreview){e.preventDefault();const r=el('game').getBoundingClientRect();{const g=sim.state.guards[attackPreview.index];openContextMenu(g.x,g.y,Math.min(r.right,innerWidth)/2,Math.min(r.bottom,innerHeight)/2);}return;}
  const target=e.target;
  if(target?.closest?.('select,input,textarea,[contenteditable="true"],summary')||target?.isContentEditable)return;
  if(e.code==='Space'&&target?.closest?.('button'))return;
@@ -459,7 +486,7 @@ if(typeof ResizeObserver!=='undefined'){
 window.addEventListener('resize',syncCanvasSize);
 this.events.once('shutdown',()=>window.removeEventListener('resize',syncCanvasSize));
 this.input.on('pointermove',p=>{if(briefing||!drag||drag.id!==p.id||!p.isDown)return;if(drag.context&&!drag.moved&&Math.hypot(p.x-drag.x,p.y-drag.y)<6)return;applyView(cameraModel.pan(view,drag.x-p.x,drag.y-p.y));drag={...drag,x:p.x,y:p.y,moved:true};});
-const endDrag=(p,inside)=>{if(drag?.id!==p.id)return;const prior=drag;drag=null;if(!inside||!prior.context||prior.moved||Math.hypot(p.x-prior.x,p.y-prior.y)>=6)return;const event=p.event;if(!Number.isFinite(event?.clientX)||!Number.isFinite(event?.clientY))return;const point=canvasPoint(fieldCanvas.getBoundingClientRect(),event.clientX,event.clientY,W,H);if(!point)return;const world=cameraModel.world(view,point.x,point.y),enemy=enemyAt(world.x/S,world.y/S);if(enemy>=0)openFireMenu(enemy,event.clientX,event.clientY);};this.input.on('pointerup',p=>endDrag(p,true));this.input.on('pointerupoutside',p=>endDrag(p,false));
+const endDrag=(p,inside)=>{if(drag?.id!==p.id)return;const prior=drag;drag=null;if(!inside||!prior.context||prior.moved||Math.hypot(p.x-prior.x,p.y-prior.y)>=6)return;const event=p.event;if(!Number.isFinite(event?.clientX)||!Number.isFinite(event?.clientY))return;const point=canvasPoint(fieldCanvas.getBoundingClientRect(),event.clientX,event.clientY,W,H);if(!point)return;const world=cameraModel.world(view,point.x,point.y),wx=world.x/S,wy=world.y/S;openContextMenu(wx,wy,event.clientX,event.clientY);};this.input.on('pointerup',p=>endDrag(p,true));this.input.on('pointerupoutside',p=>endDrag(p,false));
 this.input.on('pointerdown',p=>{if(briefing)return;hoverQueue.clear();focusGame();if(panMode||p.button===1||p.button===2){drag={id:p.id,x:p.x,y:p.y,context:!panMode&&p.button===2&&!p.wasTouch,moved:false};return;}if(sim.state.phase!=='active'||(!p.wasTouch&&p.button>0))return;const point=!p.wasTouch&&Number.isFinite(p.event?.clientX)?canvasPoint(fieldCanvas.getBoundingClientRect(),p.event.clientX,p.event.clientY,W,H):{x:p.x,y:p.y};if(!point)return;const world=cameraModel.world(view,point.x,point.y);let x=world.x/S,y=world.y/S;if(lureMode){const ok=sim.throwLure(lureAgent(),x,y);tone(ok?380:125);if(ok)lureMode=false;clearPreview();sync();return;}if(p.event?.altKey&&sim.doorAt(Math.floor(x),Math.floor(y))){clearPreview();tone(sim.interactDoor(Math.floor(x),Math.floor(y))?340:125);sync();return;}const hit=sim.state.agents.findIndex(a=>Math.hypot(a.x-x,a.y-y)<.4);if(hit>=0)select(hit);else{const enemy=enemyAt(x,y);if(enemy>=0){
  if(sim.state.mode==='turns'){
   if(!previewAvailable())return;

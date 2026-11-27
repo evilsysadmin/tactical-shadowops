@@ -474,6 +474,21 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
  // Armory is a deployment-time action, not a way to refill magazines mid-mission.
  let deploymentSealed=false;
  function sealDeployment(){deploymentSealed=true;}
+ // Save/restore for surviving a page reload: the whole mission lives in `state`
+ // plus door states and the deployment seal; everything else is transient.
+ const SAVE_VERSION=1;
+ function snapshot(){return {v:SAVE_VERSION,state:JSON.parse(JSON.stringify(state)),doors:[...doors.values()].map(d=>({x:d.x,y:d.y,open:d.open,locked:!!d.locked,progress:d.progress})),sealed:deploymentSealed};}
+ function restore(snap){
+  if(!snap||snap.v!==SAVE_VERSION||!snap.state||!Array.isArray(snap.doors))return false;
+  if(snap.state.agents?.length!==state.agents.length||snap.state.guards?.length!==state.guards.length||snap.doors.length!==doors.size)return false;
+  if(snap.doors.some(d=>!doors.has(key(d.x,d.y))))return false;
+  for(const k of Object.keys(state))delete state[k];
+  Object.assign(state,JSON.parse(JSON.stringify(snap.state)));
+  for(const d of snap.doors)Object.assign(doors.get(key(d.x,d.y)),{open:d.open,locked:d.locked,progress:d.progress});
+  deploymentSealed=!!snap.sealed;opening.clear();
+  if(state.mode==='realtime')state.paused=true;
+  return true;
+ }
  function canConfigureArmory(){
   return !deploymentSealed&&ready()&&state.time===0&&state.events.length===0&&state.shotCount===0&&state.carrier===null&&
    (turnMode?state.turn.round===1&&state.agents.every(a=>a.ap===a.apMax):state.paused)&&
@@ -621,6 +636,6 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
    if(state.turn.stage==='enemy'&&state.turn.remaining<=1e-8){state.turn.stage='player';state.turn.round++;for(const g of state.guards){if(g.tacticalStep){g.route=[];g.tacticalStep=null;}}for(const a of state.agents){a.ap=a.apMax;a.overwatch=false;}notify('Turno '+state.turn.round+': AP restaurados.');if(--state.radio.next<=0){state.radio.next=RADIO.rounds;radioCheck();}}
   }
  }
- api={previewHide,hide,lightAt,detectRange,state,geometry,previewHack,hack,previewTakedown,takedown,previewLure,throwLure,previewDrag,drag,order,tick,path,sight,sees,objective,exit,cell,w,h,selection,select,toggleCrouch,stop,doorAt,doors,opaque,canReachDoor,interactDoor,doorTime,attack,clearTravel,smoothRoute,hold,release,endTurn,previewMove,reachableSamples,previewAttack,previewDestinationProtection,toggleOverwatch,previewReload,reload,previewEquip,equip,previewMedkit,useMedkit,canConfigureArmory,armoryEquip,sealDeployment};
+ api={snapshot,restore,previewHide,hide,lightAt,detectRange,state,geometry,previewHack,hack,previewTakedown,takedown,previewLure,throwLure,previewDrag,drag,order,tick,path,sight,sees,objective,exit,cell,w,h,selection,select,toggleCrouch,stop,doorAt,doors,opaque,canReachDoor,interactDoor,doorTime,attack,clearTravel,smoothRoute,hold,release,endTurn,previewMove,reachableSamples,previewAttack,previewDestinationProtection,toggleOverwatch,previewReload,reload,previewEquip,equip,previewMedkit,useMedkit,canConfigureArmory,armoryEquip,sealDeployment};
  return api;
 }

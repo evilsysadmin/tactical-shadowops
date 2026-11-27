@@ -11,7 +11,7 @@ const settle=s=>{for(let i=0;i<600&&(s.state.agents.some(a=>a.route.length)||s.s
 test('carrying a downed teammate costs 1 AP and drags them along',()=>{
  const {s,a,b}=setup();const plan=s.previewCarry(0);
  assert.equal(plan.ok,true);assert.equal(plan.action,'carry');assert.equal(plan.target,1);assert.equal(plan.ap,1);
- assert.equal(s.carry(0),true);assert.equal(a.carrying,1);assert.equal(b.carriedBy,0);assert.equal(a.ap,5);assert.equal(a.crouch,true);
+ assert.equal(s.carry(0),true);assert.equal(s.state.rescues,1);assert.equal(a.carrying,1);assert.equal(b.carriedBy,0);assert.equal(a.ap,5);assert.equal(a.crouch,true);
  assert.equal(s.previewMove(3.5,4.5).ok,true);assert.ok(s.order(4.5,4.5));settle(s);
  assert.ok(Math.hypot(b.x-a.x,b.y-a.y)<=.46,'teammate trails the carrier');assert.ok(b.x>3.3);
  assert.equal(s.previewCarry(0).action,'drop');assert.equal(s.carry(0),true);assert.equal(a.carrying,null);assert.equal(b.carriedBy,null);

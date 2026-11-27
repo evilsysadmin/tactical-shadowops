@@ -10,6 +10,10 @@ test('tools used during the mission show up as distinctions',()=>{
  const r=missionReport(base({neutralized:2,bodiesStashed:2,disguises:1,ventCrawls:2,blackouts:1,keycardOpens:1,smokesThrown:1}));
  assert.deepEqual(ids(r),['blackout','crawler','ghost','infiltrator','master-key','no-trace','smoke-screen']);
 });
+test('rescuing a downed teammate earns no one left behind',()=>{
+ assert.ok(ids(missionReport(base({rescues:1}))).includes('no-one-left'));
+ assert.ok(!ids(missionReport(base({rescues:1,phase:'failed'}))).includes('no-one-left'));
+});
 test('failed missions and found bodies withhold distinctions',()=>{
  assert.deepEqual(missionReport(base({phase:'failed',ventCrawls:1})).medals,[]);
  assert.ok(!ids(missionReport(base({neutralized:1,bodiesStashed:1,bodiesFound:1}))).includes('no-trace'));

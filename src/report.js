@@ -25,6 +25,7 @@ export const MEDALS=Object.freeze([
  {id:'crawler',name:'Ratón de conductos',detail:'Cruzaste por un conducto de ventilación',test:s=>(s.ventCrawls||0)>0},
  {id:'blackout',name:'A oscuras',detail:'Provocaste un apagón',test:s=>(s.blackouts||0)>0},
  {id:'master-key',name:'Llave maestra',detail:'Abriste una cerradura con una tarjeta robada',test:s=>(s.keycardOpens||0)>0},
+ {id:'no-one-left',name:'Nadie se queda atrás',detail:'Reanimaste o cargaste con un compañero abatido y completaste la misión',test:s=>(s.rescues||0)>0},
  {id:'smoke-screen',name:'Cortina de humo',detail:'Usaste una granada de humo',test:s=>(s.smokesThrown||0)>0},
 ]);
 export function missionMedals(state,facts){return MEDALS.filter(m=>m.test(state,facts)).map(({id,name,detail})=>({id,name,detail}));}

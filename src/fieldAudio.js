@@ -139,16 +139,16 @@ export function makeFieldAudio(){
    }));
    return preloadPromise;
   },
-  ambience(context,enabled=true,intensity=0){
+  ambience(context,enabled=true,intensity=0,volume=1){
    if(!context)return;
    if(bedContext!==context){stopRoomBed(bed);bedContext=context;try{bed=makeRoomBed(context);}catch{bed=null;return;}}
    if(!bed)return;
-   const now=context.currentTime,alert=clamp(intensity),level=enabled?.021+alert*.008:.0001;
+   const now=context.currentTime,alert=clamp(intensity),level=enabled?(.021+alert*.008)*clamp(volume):.0001;
    bed.master.gain.setTargetAtTime(level,now,.55);
    bed.airFilter.frequency.setTargetAtTime(1650+alert*650,now,.7);
    bed.low.frequency.setTargetAtTime(50+alert*1.5,now,.8);
   },
-  play(cues,context,enabled=true,panFor=()=>0){
+  play(cues,context,enabled=true,panFor=()=>0,volume=1){
    if(!enabled||!context||context.state!=='running'||!cues.length)return 0;
    if(owner!==context){owner=context;buffers=new Map();}
    let played=0;
@@ -158,7 +158,7 @@ export function makeFieldAudio(){
      const step=cue.kind.startsWith('step-'),voice=cue.kind==='voice-pain'||cue.kind==='voice-down';
      const external=step?recordings.get(`step-hard-${(cue.variant||0)%4}.wav`):voice?recordings.get(`${cue.kind==='voice-pain'?'voice-pain':'voice-down'}-${(cue.variant||0)%(cue.kind==='voice-pain'?3:4)}.wav`):null;
      if(!external&&!buffers.has(key)){const data=cueSamples(context.sampleRate,cue),buffer=context.createBuffer(1,data.length,context.sampleRate);buffer.copyToChannel(data,0);buffers.set(key,buffer);}
-     const source=context.createBufferSource(),gain=context.createGain();source.buffer=external||buffers.get(key);gain.gain.value=cue.volume*(cue.kind==='step-quiet'?.58:step?.75:voice?.7:1);
+     const source=context.createBufferSource(),gain=context.createGain();source.buffer=external||buffers.get(key);gain.gain.value=cue.volume*(cue.kind==='step-quiet'?.58:step?.75:voice?.7:1)*clamp(volume);
      if(step&&source.playbackRate)source.playbackRate.value=cue.kind==='step-quiet'?.91:cue.kind==='step-guard'?.83:1+(cue.variant%3)*.035;
      if(voice&&source.playbackRate)source.playbackRate.value=(cue.pitch||1)*[.96,1.025,.985,1.045][(cue.variant||0)%4];
      let tail=gain;

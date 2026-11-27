@@ -108,7 +108,7 @@ Mismo coste en AP y tiempo que el terminal; cada hackeo cuenta para XP e Intelig
 
 ## Audio de campo
 
-Audio (`combatAudio.js`, `fieldAudio.js`, `musicAudio.js`) con paneo por posición y señales ligadas a cambios reales de la simulación. Una pieza ambiental original, generada por código, acompaña la misión y gana tensión ante sospecha/combate. Disparos, pisadas, voces de daño/caída y la capa principal del golpe corporal usan grabaciones CC0 con variaciones; bajos de impacto, rebotes, avisos, voces de alerta y ambiente se generan en tiempo real.
+Audio (`combatAudio.js`, `fieldAudio.js`, `musicAudio.js`) con paneo por posición y señales ligadas a cambios reales de la simulación. Una pieza ambiental original, generada por código, acompaña la misión y gana tensión ante sospecha/combate. Los controles independientes de Música y Efectos ajustan el volumen y se guardan en este navegador. Disparos, pisadas, voces de daño/caída y la capa principal del golpe corporal usan grabaciones CC0 con variaciones; bajos de impacto, rebotes, avisos, voces de alerta y ambiente se generan en tiempo real.
 - Pasos de los operativos (más suaves agachados) y de los vigilantes a 6 unidades o menos de un operativo vivo.
 - Informes y ecos grabados para pistola, subfusil y fusil; los impactos y rebotes mantienen sus capas propias.
 - Pisadas grabadas con cambios de tono/volumen para distinguir movimiento normal, sigiloso y guardias.

@@ -37,12 +37,12 @@ export function makeMusicAudio(){
  let owner=null,rig=null,wasEnabled=false,next=0,step=0;
  return {
   reset(){wasEnabled=false;next=0;step=0;},
-  update(context,enabled=true,intensity=0){
+  update(context,enabled=true,intensity=0,volume=1){
    if(!context)return;
    if(owner!==context){owner=context;rig=makeRig(context);wasEnabled=false;next=0;step=0;}
    const now=context.currentTime;
    const tension=clamp(intensity);
-   rig.master.gain.setTargetAtTime(enabled?.34+tension*.055:.0001,now,enabled?.8:.22);
+   rig.master.gain.setTargetAtTime(enabled?(.34+tension*.055)*clamp(volume):.0001,now,enabled?.8:.22);
    rig.filter.frequency.setTargetAtTime(1450+tension*720,now,.7);
    if(!enabled){wasEnabled=false;next=now+.12;return;}
    if(!wasEnabled){wasEnabled=true;next=now+.16;}

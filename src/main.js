@@ -272,9 +272,20 @@ function showReport(){
  el('report-stats').textContent=report.seconds+' s · Salud del equipo '+report.health+'/200 · Disparos '+report.shots+' · Vigilantes fuera de combate '+report.neutralized+(report.takedowns?' (derribos '+report.takedowns+')':'')+' · Cuerpos descubiertos '+report.bodiesFound+(report.alarm?' · Alarma general':'')+' · Detección '+report.peak+'%'+(report.ghost?' · Fantasma +100':'');
  el('report-best').textContent='Operación '+sim.operation.label+' · récord '+best+(report.success&&report.score>previous?' · Nuevo récord':'')+' · Mejor global: '+globalBest;
  const intelReport=el('report-intel');intelReport.hidden=!report.intelAvailable;intelReport.textContent=report.intelSecured?'Intel secundaria asegurada · Distinción obtenida':'Intel secundaria no asegurada'+(readBest(intelKey())?' · Distinción previa conservada':'');
+ renderMedals(report);
  renderCareerGains(report);
  el('report').hidden=false;
 }
+// Distinctions earned this mission; the ones never earned before on this map are marked new.
+function renderMedals(report){
+ const key='tactical-shadowops.medals.v1:'+(sim.scenario||'black-envelope'),store=deploymentStorage();let owned=[];
+ try{owned=JSON.parse(store?.getItem(key)||'[]');if(!Array.isArray(owned))owned=[];}catch{owned=[];}
+ const list=el('report-medals'),medals=report.medals||[];
+ list.replaceChildren(...medals.map(m=>{const li=document.createElement('li'),name=document.createElement('strong'),detail=document.createElement('span');name.textContent=m.name;detail.textContent=m.detail;li.title=m.detail;li.dataset.medal=m.id;li.dataset.new=String(!owned.includes(m.id));li.append(name,detail);return li;}));
+ list.hidden=!medals.length;
+ try{store?.setItem(key,JSON.stringify([...new Set([...owned,...medals.map(m=>m.id)])]));}catch{}
+}
+
 function renderCareerGains(report){
  const out=applyMission(career,sim.state,report);career=out.career;writeCareer(deploymentStorage(),career);
  const list=el('report-career');list.replaceChildren(...out.gains.map(g=>{const li=document.createElement('li'),name=document.createElement('strong'),detail=document.createElement('span');name.textContent=g.name+' · '+g.rank+(g.promoted?' ▲ ascenso':'');detail.textContent='+'+g.xp+' XP ('+g.total+' total)'+(g.improved.length?' · '+g.improved.map(s=>s.name+' '+s.from+'→'+s.to).join(', '):'')+(g.unlocked.length?' · Perk: '+g.unlocked.join(', '):'');li.append(name,detail);if(g.promoted)li.dataset.promoted='true';return li;}));

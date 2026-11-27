@@ -13,8 +13,21 @@ export function missionReport(state){
  // Stealth and team survival outweigh speed. Failed operations never rank.
  const score=success?Math.max(0,500+(clean?350:0)+(ghost?GHOST_BONUS:0)+Math.round(health*1.5)-Math.min(150,seconds)):0;
  const rank=!success?"—":clean&&health===200?"S":score>=850?"A":score>=650?"B":"C";
- return {success,clean,score,rank,seconds,health,shots:state.playerShots,neutralized:state.neutralized,peak:Math.round(state.alert*100),intelAvailable:!!state.intel,takedowns,bodiesFound,alarm,ghost,intelSecured:success&&state.intel?.collected===true};
+ return {medals:success?missionMedals(state,{ghost,bodiesFound}):[],success,clean,score,rank,seconds,health,shots:state.playerShots,neutralized:state.neutralized,peak:Math.round(state.alert*100),intelAvailable:!!state.intel,takedowns,bodiesFound,alarm,ghost,intelSecured:success&&state.intel?.collected===true};
 }
+// Distinctions: how the mission was played, not how well it scored. They do
+// not change the score; the report lists them and marks first-time ones.
+export const MEDALS=Object.freeze([
+ {id:'ghost',name:'Fantasma',detail:'Extracción limpia, sin cuerpos descubiertos ni alarma',test:(s,r)=>r.ghost},
+ {id:'pacifist',name:'Sin bajas',detail:'Nadie fuera de combate y ni un disparo',test:s=>s.neutralized===0&&s.playerShots===0},
+ {id:'no-trace',name:'Sin rastro',detail:'Todos los derribados guardados en archivadores y ninguno descubierto',test:(s,r)=>s.neutralized>0&&(s.bodiesStashed||0)>=s.neutralized&&r.bodiesFound===0},
+ {id:'infiltrator',name:'Infiltrado',detail:'Un operativo se puso el uniforme enemigo',test:s=>(s.disguises||0)>0},
+ {id:'crawler',name:'Ratón de conductos',detail:'Cruzaste por un conducto de ventilación',test:s=>(s.ventCrawls||0)>0},
+ {id:'blackout',name:'A oscuras',detail:'Provocaste un apagón',test:s=>(s.blackouts||0)>0},
+ {id:'master-key',name:'Llave maestra',detail:'Abriste una cerradura con una tarjeta robada',test:s=>(s.keycardOpens||0)>0},
+ {id:'smoke-screen',name:'Cortina de humo',detail:'Usaste una granada de humo',test:s=>(s.smokesThrown||0)>0},
+]);
+export function missionMedals(state,facts){return MEDALS.filter(m=>m.test(state,facts)).map(({id,name,detail})=>({id,name,detail}));}
 export function bestScore(previous,report){
  const safe=Number.isSafeInteger(previous)&&previous>=0?previous:0;
  return report?.success?Math.max(safe,report.score):safe;

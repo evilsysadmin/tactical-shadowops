@@ -12,6 +12,7 @@ const musicAudio=makeMusicAudio();
 const cueTracker=makeCueTracker(),fieldAudio=makeFieldAudio();
 import {CLASSIC,makeOperation,parseOperationCode,randomOperationCode} from './operation.js';
 import {AP_COST} from './turns.js';
+import {barkFor,BARK_SECONDS} from './barks.js';
 import {PERKS} from './perks.js';
 import {NOISE,NOISE_VISIBLE,SMOKE} from './noise.js';
 import {activeWeapon,weaponDefinition,FIRE_MODES} from './loadout.js';
@@ -378,6 +379,18 @@ function drawVents(g,s){
  }
  if(sel?.ok){const a=sel.entry,b=sel.exit,n=Math.max(2,Math.round(Math.hypot(b.x-a.x,b.y-a.y)*2));g.fillStyle(0x9fd6e0,.7);for(let i=1;i<n;i++)g.fillCircle((a.x+(b.x-a.x)*i/n)*S,(a.y+(b.y-a.y)*i/n)*S,1.8);g.lineStyle(2,0x9fd6e0,.9);g.strokeCircle(b.x*S,b.y*S,S*.42);}
 }
+// Floating guard barks: spawned on alert changes, follow the guard, fade out.
+const barkModes=new WeakMap(),barks=[];let barkCount=0;
+function updateBarks(s){
+ if(!premiumScene)return;
+ s.guards.forEach((g,i)=>{const prev=barkModes.get(g);barkModes.set(g,g.mode);const line=barkFor(prev,g.mode,i*7+barkCount);if(!line)return;
+  barkCount++;for(const b of barks)if(b.guard===g)b.until=Math.min(b.until,visualTime);
+  const text=premiumScene.add.text(0,0,line,{fontFamily:'monospace',fontSize:'11px',color:g.mode==='combat'?'#ffd2c8':'#fff1d0',backgroundColor:'#101a20e0',padding:{x:4,y:2}}).setOrigin(.5,1).setDepth(6);
+  barks.push({guard:g,text,until:visualTime+BARK_SECONDS});});
+ for(let i=barks.length-1;i>=0;i--){const b=barks[i],left=b.until-visualTime;
+  if(left<=0||!s.guards.includes(b.guard)||b.guard.hp===0){b.text.destroy();barks.splice(i,1);continue;}
+  b.text.setPosition(b.guard.x*S,b.guard.y*S-S*.62).setAlpha(Math.min(1,left/.5));}
+}
 function drawSmoke(g,s){
  g.clear();
  for(const c of s.smokes||[]){
@@ -512,6 +525,7 @@ function render(){const s=sim.state;frameShots=combatFx.active(visualTime);gfx.c
  if(s.paused&&s.phase==='active'){gfx.lineStyle(3,0x6ebeb1,.5);gfx.strokeRect(2,2,W-4,H-4);}if(s.phase!=='active'){gfx.lineStyle(5,s.phase==='won'?0x70e0aa:0xdf7466);gfx.strokeRect(3,3,W-6,H-6);}
  gfx=base;
  drawMovePreview();
+ updateBarks(s);
  const count=String(actorSprites.size);if(el('game').dataset.spriteActors!==count)el('game').dataset.spriteActors=count;
 }
 // Keyboard shortcuts belong to the DOM, not the Phaser frame/input queue.

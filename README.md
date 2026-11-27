@@ -180,6 +180,8 @@ Además: `thinWalls` (tabiques finos sobre casillas `#`), `builtins` (muebles em
 
 **Conductos de ventilación:** cada mapa tiene un conducto entre dos rejillas del suelo (Black Envelope: Logística ↔ Dirección; Almacén: Carga ↔ Archivo; Laboratorio: Almacén ↔ Seguridad; Consulado: Almacén ↔ Archivo). Sobre una rejilla, clic derecho → *Entrar en el conducto* (2 AP) y sales agachado por la otra; una línea de puntos muestra la salida. Los vigilantes no los usan y no se puede pasar arrastrando un cuerpo. En los mapas se declaran en `vents` (`a`, `b`, `rooms`).
 
+**Frases de los vigilantes:** cuando un vigilante cambia de estado suelta una frase sobre su cabeza durante un par de segundos: sospecha («¿Quién anda ahí?»), investigación («¿Qué ha sido eso?»), combate («¡Contacto!») o vuelta a la calma («Falsa alarma»).
+
 **Distinciones:** al completar una misión, el informe lista cómo la jugaste: *Fantasma*, *Sin bajas*, *Sin rastro* (todos los derribados guardados sin que nadie los encuentre), *Infiltrado* (uniforme), *Ratón de conductos*, *A oscuras* (apagón), *Llave maestra* (tarjeta) y *Cortina de humo*. No cambian la puntuación; las que consigues por primera vez en ese mapa salen marcadas como nuevas.
 
 **Granada de humo (B):** cada operativo lleva una. Se lanza como el señuelo, a un punto visible a 6 casillas como máximo (2 AP), y crea una nube de 1,6 casillas de radio que dura **3 turnos** (20 s en tiempo real). Ninguna línea de visión la atraviesa: ni la de los vigilantes, ni la de las cámaras, ni la de los disparos apuntados, tampoco los tuyos. Sirve para cruzar un pasillo vigilado o cortar un tiroteo. Ojo: el primer vigilante de patrulla que vea la nube **se acerca a revisarla** (uno por nube); dentro de ella también va ciego.

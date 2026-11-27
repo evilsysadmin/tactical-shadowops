@@ -186,6 +186,8 @@ Además: `thinWalls` (tabiques finos sobre casillas `#`), `builtins` (muebles em
 
 **Puertas que delatan:** las puertas recuerdan quién las abrió. Si un vigilante de patrulla ve una puerta que **abrió un operativo**, va a revisarla y la **cierra** al volver a su ronda. Las que abren los propios vigilantes no levantan sospechas. Cerrar tras de ti (E) evita la visita.
 
+**Operativo abatido:** a 0 de salud un operativo cae **abatido**, no muerto: suelta el expediente si lo llevaba y se desangra en **3 turnos** (25 s en tiempo real). Su compañero puede **reanimarlo** con el botiquín (clic derecho sobre él, 2 AP): vuelve con 35 de salud. La misión falla si se desangra o si caen los dos. Para extraer, los dos tienen que llegar a la salida.
+
 **Granada de humo (B):** cada operativo lleva una. Se lanza como el señuelo, a un punto visible a 6 casillas como máximo (2 AP), y crea una nube de 1,6 casillas de radio que dura **3 turnos** (20 s en tiempo real). Ninguna línea de visión la atraviesa: ni la de los vigilantes, ni la de las cámaras, ni la de los disparos apuntados, tampoco los tuyos. Sirve para cruzar un pasillo vigilado o cortar un tiroteo. Ojo: el primer vigilante de patrulla que vea la nube **se acerca a revisarla** (uno por nube); dentro de ella también va ciego.
 
 **Registrar cuerpos:** con clic derecho sobre un vigilante derribado, *Registrar cuerpo* (1 AP) le quita **12 balas** de reserva y su **tarjeta de acceso**. Con tarjeta, las cerraduras electrónicas se abren al instante por 1 AP (F junto a la puerta) en vez de hackearlas; el panel muestra «TARJETA DE ACCESO». Cada cuerpo solo se registra una vez.

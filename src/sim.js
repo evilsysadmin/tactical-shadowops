@@ -10,7 +10,7 @@ import {chooseGuardStep,GUARD_TACTICS} from './guardTactics.js';
 import {attackProtection,protectedDamage,destinationProtection} from './cover.js';
 import {AP_MAX,AP_COST,ENEMY_SECONDS,movementCost} from './turns.js';
 import {makeSecurity,sensorSees,hackAp,hackSeconds,HACK_REACH,SENSOR_GUARD_RADIUS,BLACK_ENVELOPE_SECURITY,LOCKDOWN,HACK_LABELS} from './security.js';
-import {CABINET_SEARCH,HIDE_REACH,RADIO,SIGHT,LIT_FULL,LURES_PER_OPERATIVE,LURE_RANGE,SMOKE,DISGUISE,TAKEDOWN_RANGE,BODY_SIGHT,BODY_SEARCH,MOVE_SPEED,NOISE,NOISE_STRIDE,NOISE_SEARCH,NOISE_VISIBLE,shotNoise,heardAt} from './noise.js';
+import {CABINET_SEARCH,HIDE_REACH,RADIO,SIGHT,LIT_FULL,LURES_PER_OPERATIVE,LURE_RANGE,SMOKE,BLEED,DISGUISE,TAKEDOWN_RANGE,BODY_SIGHT,BODY_SEARCH,MOVE_SPEED,NOISE,NOISE_STRIDE,NOISE_SEARCH,NOISE_VISIBLE,shotNoise,heardAt} from './noise.js';
 import {apMaxFor,reloadApFor,weaponRange,costsAsCrouched} from './perks.js';
 import {baseSkills,damageFactor,detectionFactor,medkitHealing,techFactor} from './skills.js';
 // Black Envelope's grid and partitions live in maps/black-envelope.json.
@@ -539,6 +539,27 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   const reason=a.loadout.medkits<=0?'empty':healing===0?'healthy':turnMode&&a.ap<ap?'budget':!turnMode&&!state.paused?'pause':null;
   return {ok:reason===null,reason,ap,healing};
  }
+ // An operative at 0 HP is downed, not lost: it drops what it carries and
+ // bleeds out unless revived in time. Both down, or a bleed-out, fails the mission.
+ function downOperative(a){
+  unhide(a);a.dragging!=null&&dropBody(a);a.hack=null;a.overwatch=false;a.disguised=false;a.downed=true;a.bleed=turnMode?BLEED.rounds:BLEED.seconds;
+  const i=state.agents.indexOf(a);if(state.carrier===i){state.carrier=null;objective.x=a.x;objective.y=a.y;}
+  if(state.agents.every(o=>o.hp<=0)){state.phase="failed";notify("Escuadra fuera de combate. Extracción fallida.");return;}
+  notify(a.name+" abatido. Reanímalo con un botiquín antes de que se desangre.");
+ }
+ function bleedOut(a){a.downed=false;a.bleed=null;state.phase="failed";notify(a.name+" se ha desangrado. Extracción fallida.");}
+ function previewRevive(index=state.selected){
+  const a=state.agents[index];if(!a||a.hp<=0)return null;
+  const t=state.agents.find(o=>o!==a&&o.downed&&dist(o,a)<=BLEED.reach&&sight(o,a)),ap=turnMode?AP_COST.revive:0;
+  const reason=state.phase!=='active'?'inactive':!t?'none':a.loadout.medkits<=0?'empty':a.hack||a.dragging!=null?'busy':turnMode&&!ready()?'phase':turnMode&&a.ap<ap?'budget':null;
+  return {ok:reason===null,reason,ap,target:t?state.agents.indexOf(t):-1,hp:BLEED.reviveHp,bleed:t?.bleed??null};
+ }
+ function revive(index=state.selected){
+  const plan=previewRevive(index);if(!plan?.ok)return false;
+  const a=state.agents[index],t=state.agents[plan.target];if(turnMode&&!spend(a,plan.ap))return false;
+  a.loadout.medkits--;a.record.healing+=BLEED.reviveHp;t.hp=Math.min(t.maxHp??100,BLEED.reviveHp);t.downed=false;t.bleed=null;t.exposure=0;
+  notify(a.name+' reanima a '+t.name+'.');return true;
+ }
  function useMedkit(index=state.selected){
   const plan=previewMedkit(index);if(!plan?.ok)return false;
   const a=state.agents[index];if(turnMode&&!spend(a,plan.ap))return false;
@@ -642,9 +663,9 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   state.shotCount++;if(!hostile)state.playerShots++;
   emitNoise(from,shotNoise(state.shots.at(-1)),hostile?'hostile':'shot',target);
   if(!hostile){state.compromised=true;target.engaged=true;target.mode=target.hp===0?"down":"combat";target.lastSeen={x:source.x,y:source.y};target.route=[];if(target.hp===0){target.discovered=true;state.neutralized++;notify("Vigilante fuera de combate.");}}
-  else if(target.hp===0){target.route=[];target.waypoints=[];target.target=null;clearHold(target);state.phase="failed";notify(target.name+" fuera de combate. Extracción fallida.");}
+  else if(target.hp===0){target.route=[];target.waypoints=[];target.target=null;clearHold(target);downOperative(target);}
  }
- function tick(dt){if(state.paused||state.phase!=="active"||(turnMode&&state.turn.stage==="player"))return;dt=Math.max(0,Math.min(dt,.1));state.time+=dt;if(!turnMode){if(state.smokes.length){for(const c of state.smokes)c.left-=dt;state.smokes=state.smokes.filter(c=>c.left>0);}state.radio.next-=dt;if(state.radio.next<=0){state.radio.next+=RADIO.seconds;radioCheck();}}opening.clear();state.shots=state.shots.filter(s=>state.time-s.time<.28);state.noises=state.noises.filter(n=>state.time-n.time<NOISE_VISIBLE);const playerPhase=!turnMode||state.turn.stage==="action",enemyPhase=!turnMode||state.turn.stage==="enemy";for(const p of [...state.agents,...state.guards])p.cooldown=Math.max(0,(p.cooldown||0)-dt);
+ function tick(dt){if(state.paused||state.phase!=="active"||(turnMode&&state.turn.stage==="player"))return;dt=Math.max(0,Math.min(dt,.1));state.time+=dt;if(!turnMode){for(const a of state.agents)if(a.downed&&state.phase==='active'&&(a.bleed-=dt)<=0)bleedOut(a);if(state.smokes.length){for(const c of state.smokes)c.left-=dt;state.smokes=state.smokes.filter(c=>c.left>0);}state.radio.next-=dt;if(state.radio.next<=0){state.radio.next+=RADIO.seconds;radioCheck();}}opening.clear();state.shots=state.shots.filter(s=>state.time-s.time<.28);state.noises=state.noises.filter(n=>state.time-n.time<NOISE_VISIBLE);const playerPhase=!turnMode||state.turn.stage==="action",enemyPhase=!turnMode||state.turn.stage==="enemy";for(const p of [...state.agents,...state.guards])p.cooldown=Math.max(0,(p.cooldown||0)-dt);
   if(playerPhase){
   progressHacks(dt);
   for(const a of state.agents)if(a.hidden!=null&&(a.route.length||a.hack||a.target!=null||a.hp<=0))unhide(a);
@@ -715,14 +736,14 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   if(enemyPhase)for(const a of state.agents){const detected=sensed.has(a)||state.guards.some(g=>sees(g,a));a.exposure=Math.max(0,Math.min(1,a.exposure+dt*(detected?(a.crouch?.42:.8)*detectionFactor(a.skills)*(state.lockdown?LOCKDOWN.detection:1):-.55)));if(a.exposure>=1){state.alert=1;blowCover(a,'disfraz descubierto.');if(!state.compromised){state.compromised=true;notify("Alarma: contacto hostil. Aún puedes completar la misión.");if(state.security.alarms.some(p=>!p.hacked))triggerLockdown(a);}for(const g of state.guards.filter(g=>sees(g,a))){g.engaged=true;g.mode="combat";g.lastSeen={x:a.x,y:a.y};}}}
   state.alert=Math.max(state.alert,...state.agents.map(a=>a.exposure));
   if(playerPhase&&state.intel&&!state.intel.collected&&state.agents.some(a=>a.hp>0&&dist(a,state.intel)<.48&&clearTravel(a,state.intel))){state.intel.collected=true;notify("Inteligencia secundaria recuperada. Asegúrala con la extracción.");}
-  if(state.carrier===null){const i=state.agents.findIndex(a=>dist(a,objective)<.48);if(i>=0){state.carrier=i;notify("Expediente recuperado. Extrae a ambos agentes.");}}
+  if(state.carrier===null){const i=state.agents.findIndex(a=>a.hp>0&&dist(a,objective)<.48);if(i>=0){state.carrier=i;notify("Expediente recuperado. Extrae a ambos agentes.");}}
   if(state.carrier!==null&&state.agents.every(a=>dist(a,exit)<1.6)){state.phase="won";notify(state.compromised?"Operación completada bajo alarma.":"Operación completada sin alarma.");}
   if(turnMode&&state.phase==='active'){
    state.turn.remaining=Math.max(0,state.turn.remaining-dt);
    if(state.turn.stage==='action'&&!state.agents.some(a=>a.route.length)&&state.turn.remaining<=1e-8)state.turn.stage='player';
-   if(state.turn.stage==='enemy'&&state.turn.remaining<=1e-8){state.turn.stage='player';state.turn.round++;for(const g of state.guards){if(g.tacticalStep){g.route=[];g.tacticalStep=null;}}for(const a of state.agents){a.ap=a.apMax;a.overwatch=false;}notify('Turno '+state.turn.round+': AP restaurados.');if(--state.radio.next<=0){state.radio.next=RADIO.rounds;radioCheck();}for(const c of state.smokes)c.left--;state.smokes=state.smokes.filter(c=>c.left>0);}
+   if(state.turn.stage==='enemy'&&state.turn.remaining<=1e-8){state.turn.stage='player';state.turn.round++;for(const g of state.guards){if(g.tacticalStep){g.route=[];g.tacticalStep=null;}}for(const a of state.agents){a.ap=a.apMax;a.overwatch=false;}notify('Turno '+state.turn.round+': AP restaurados.');if(--state.radio.next<=0){state.radio.next=RADIO.rounds;radioCheck();}for(const c of state.smokes)c.left--;state.smokes=state.smokes.filter(c=>c.left>0);for(const a of state.agents)if(a.downed&&state.phase==='active'&&--a.bleed<=0)bleedOut(a);}
   }
  }
- api={previewVent,crawl,previewDisguise,disguise,previewSmoke,throwSmoke,smokeBlocks,previewSearch,searchBody,snapshot,restore,previewHide,hide,lightAt,detectRange,state,geometry,previewHack,hack,previewTakedown,takedown,previewLure,throwLure,previewDrag,drag,order,tick,path,sight,sees,objective,exit,cell,w,h,selection,select,toggleCrouch,stop,doorAt,doors,opaque,canReachDoor,interactDoor,doorTime,attack,clearTravel,smoothRoute,hold,release,endTurn,previewMove,reachableSamples,previewAttack,previewDestinationProtection,toggleOverwatch,previewReload,reload,previewEquip,equip,previewMedkit,useMedkit,canConfigureArmory,armoryEquip,sealDeployment};
+ api={previewRevive,revive,previewVent,crawl,previewDisguise,disguise,previewSmoke,throwSmoke,smokeBlocks,previewSearch,searchBody,snapshot,restore,previewHide,hide,lightAt,detectRange,state,geometry,previewHack,hack,previewTakedown,takedown,previewLure,throwLure,previewDrag,drag,order,tick,path,sight,sees,objective,exit,cell,w,h,selection,select,toggleCrouch,stop,doorAt,doors,opaque,canReachDoor,interactDoor,doorTime,attack,clearTravel,smoothRoute,hold,release,endTurn,previewMove,reachableSamples,previewAttack,previewDestinationProtection,toggleOverwatch,previewReload,reload,previewEquip,equip,previewMedkit,useMedkit,canConfigureArmory,armoryEquip,sealDeployment};
  return api;
 }

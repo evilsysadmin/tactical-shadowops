@@ -5,7 +5,7 @@ export const SKILL_BASE=50,SKILL_CAP=85;
 export const SKILLS=Object.freeze([
  {id:'resistance',name:'Resistencia',effect:'Salud máxima'},
  {id:'marksmanship',name:'Puntería',effect:'Daño de tus disparos'},
- {id:'stealth',name:'Sigilo',effect:'Velocidad a la que te detectan'},
+ {id:'stealth',name:'Sigilo',effect:'Velocidad de detección y ruido de derribos'},
  {id:'medicine',name:'Medicina',effect:'Salud recuperada con botiquín y al reanimar'},
  {id:'intelligence',name:'Inteligencia',effect:'Puertas y terminales: más rápido y menos AP'}
 ].map(Object.freeze));
@@ -15,6 +15,8 @@ const value=v=>Number.isFinite(v)?Math.max(0,Math.min(100,v)):SKILL_BASE;
 export const damageFactor=skills=>1+(value(skills?.marksmanship)-SKILL_BASE)/250;
 // Detection builds 12% slower at 80 Sigilo.
 export const detectionFactor=skills=>1-(value(skills?.stealth)-SKILL_BASE)/250;
+// Trained stealth reduces the noise of close-quarters takedowns; recruits retain baseline.
+export const takedownNoiseFactor=skills=>1-Math.max(0,Math.min(SKILL_CAP,value(skills?.stealth))-SKILL_BASE)/100;
 // 30 base healing; +1 for every 5 Medicina above baseline.
 export const medkitHealing=skills=>30+Math.floor((value(skills?.medicine)-SKILL_BASE)/5);
 

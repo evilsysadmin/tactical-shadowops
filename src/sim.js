@@ -12,7 +12,7 @@ import {AP_MAX,AP_COST,ENEMY_SECONDS,movementCost} from './turns.js';
 import {makeSecurity,sensorSees,hackAp,hackSeconds,HACK_REACH,SENSOR_GUARD_RADIUS,BLACK_ENVELOPE_SECURITY,LOCKDOWN,HACK_LABELS} from './security.js';
 import {CABINET_SEARCH,HIDE_REACH,RADIO,SIGHT,LIT_FULL,LURES_PER_OPERATIVE,LURE_RANGE,SMOKE,BLEED,DISGUISE,TAKEDOWN_RANGE,BODY_SIGHT,BODY_SEARCH,MOVE_SPEED,NOISE,NOISE_STRIDE,NOISE_SEARCH,NOISE_VISIBLE,shotNoise,heardAt} from './noise.js';
 import {apMaxFor,reloadApFor,weaponRange,costsAsCrouched} from './perks.js';
-import {baseSkills,damageFactor,detectionFactor,medkitHealing,techFactor} from './skills.js';
+import {baseSkills,damageFactor,detectionFactor,medkitHealing,techFactor,takedownNoiseFactor} from './skills.js';
 // Black Envelope's grid and partitions live in maps/black-envelope.json.
 export const MAP=BLACK_ENVELOPE.grid;
 export const THIN_WALLS=BLACK_ENVELOPE.thinWalls;
@@ -322,7 +322,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   const a=state.agents[index];if(!a||a.hp<=0)return null;
   const g=takedownTarget(a),ap=turnMode?AP_COST.takedown:0,aware=!!g&&(g.engaged||g.mode==='combat'||g.mode==='suspect'||sees(g,a));
   const reason=state.phase!=='active'?'inactive':!g?'none':aware?'aware':a.hack||a.dragging!=null||a.carrying!=null?'busy':turnMode&&!ready()?'phase':turnMode&&a.ap<ap?'budget':null;
-  return {ok:reason===null,reason,ap,guard:g?state.guards.indexOf(g):-1};
+  return {ok:reason===null,reason,ap,guard:g?state.guards.indexOf(g):-1,noiseRadius:NOISE.takedown*takedownNoiseFactor(a.skills)};
  }
  function takedown(index=state.selected){
   const plan=previewTakedown(index);if(!plan?.ok)return false;
@@ -331,7 +331,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   a.route=[];a.waypoints=[];a.target=null;clearHold(a);a.angle=Math.atan2(g.y-a.y,g.x-a.x);
   unhide(a);g.hp=0;g.mode='down';g.route=[];g.engaged=false;g.lastSeen=null;g.downSpot={x:g.x,y:g.y};
   state.neutralized++;a.record.neutralizations++;a.record.takedowns=(a.record.takedowns||0)+1;
-  emitNoise(a,NOISE.takedown,'takedown',g);notify(a.name+': vigilante neutralizado en silencio.');return true;
+  emitNoise(a,plan.noiseRadius,'takedown',g);notify(a.name+': vigilante neutralizado en silencio.');return true;
  }
  // Drag a downed guard: grab it from beside it (1 AP in turns), crouch and move
  // slowly while the body trails behind; drop it anywhere. Bodies stay discoverable

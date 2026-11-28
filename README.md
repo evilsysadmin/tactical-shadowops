@@ -81,7 +81,7 @@ Cada operativo acumula un historial de servicio persistente (local, clave versio
 - **Habilidades** (base 50, máximo 85) que se aprenden con el uso, derivadas de los totales de servicio:
   - Resistencia: daño recibido y misiones completadas → +1 HP máximo por punto sobre 50.
   - Puntería: disparos y neutralizaciones → +12% de daño a 80 (previsualización y disparo idénticos).
-  - Sigilo: extracciones limpias y éxitos → la detección crece un 12% más despacio a 80. El ruido de derribo se reduce un 1% por punto sobre 50 (hasta un 35%).
+  - Sigilo: extracciones limpias, éxitos y derribos individuales (+1 punto por derribo registrado, hasta el límite de habilidad) → la detección crece un 12% más despacio a 80. El ruido de derribo se reduce un 1% por punto sobre 50 (hasta un 35%).
   - Medicina: salud recuperada → +1 de curación por botiquín o reanimación cada 5 puntos sobre 50.
   - Inteligencia: puertas manejadas y terminales hackeados → puertas y hackeo un 30% más rápidos a 80; en turnos el hackeo cuesta 1 AP menos cada 15 puntos sobre 50.
 - Un recluta (todo a 50) juega exactamente igual que antes. La puntuación de salud del informe se normaliza a 100 por operativo.

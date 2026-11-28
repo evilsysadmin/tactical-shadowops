@@ -14,7 +14,16 @@ export const RANKS=Object.freeze([
  {xp:900,name:'Élite'}
 ].map(Object.freeze));
 const TOTALS=['missions','successes','clean','xp','shots','damageDealt','damageTaken','neutralizations','healing','doors','hacks','takedowns','revives','carryExtractions'];
-export const emptyCareer=()=>Object.fromEntries(TOTALS.map(k=>[k,0]));
+export const JOURNAL_LIMIT=20;
+export const emptyCareer=()=>({...Object.fromEntries(TOTALS.map(k=>[k,0])),journal:[]});
+function cleanJournal(entries){
+ if(!Array.isArray(entries))return [];
+ return entries.slice(0,JOURNAL_LIMIT).flatMap(e=>{
+  if(!e||typeof e.operation!=='string'||!e.operation.trim()||!['turns','realtime'].includes(e.mode)||typeof e.success!=='boolean'||!Number.isSafeInteger(e.mission)||e.mission<1||!Number.isSafeInteger(e.xp)||e.xp<0||!RANKS.some(r=>r.name===e.rank)||typeof e.promoted!=='boolean')return [];
+  const decorations=Array.isArray(e.decorations)?SERVICE_DECORATIONS.filter(d=>e.decorations.includes(d.id)).map(d=>d.id):[];
+  return [{operation:e.operation.trim().slice(0,120),mode:e.mode,mission:e.mission,success:e.success,clean:e.success&&e.clean===true,xp:e.xp,rank:e.rank,promoted:e.promoted,decorations}];
+ });
+}
 
 export function rankFor(xp){
  const safe=Number.isSafeInteger(xp)&&xp>0?xp:0;
@@ -41,6 +50,7 @@ export function missionExperience(state,index,report){
 function sanitize(entry){
  const out=emptyCareer();
  if(entry&&typeof entry==='object'&&!Array.isArray(entry))for(const k of TOTALS){const v=entry[k];if(Number.isSafeInteger(v)&&v>=0)out[k]=v;}
+ out.journal=cleanJournal(entry?.journal);
  return out;
 }
 // Decorations are derived from committed lifetime totals; no duplicate grants or buffs.
@@ -56,7 +66,7 @@ export function serviceDecorations(entry){
  return SERVICE_DECORATIONS.filter(d=>totals[d.stat]>=d.threshold);
 }
 // Returns a new career object and per-operative gains; never mutates input.
-export function applyMission(career,state,report){
+export function applyMission(career,state,report,operation){
  if(!report)return {career,gains:[]};
  const next={...career},gains=[];
  state.agents.forEach((a,i)=>{
@@ -72,6 +82,9 @@ export function applyMission(career,state,report){
   const unlocked=perksForRank(to.index).filter(id=>!perksForRank(from.index).includes(id)).map(id=>perkById(id).name);
   const previous=new Set(serviceDecorations(before).map(d=>d.id));
   const decorations=serviceDecorations(after).filter(d=>!previous.has(d.id));
+  if(typeof operation==='string'&&operation.trim()){
+   after.journal=cleanJournal([{operation,mode:state.mode,mission:after.missions,success:report.success,clean:report.clean,xp:xp.total,rank:to.name,promoted:to.index>from.index,decorations:decorations.map(d=>d.id)},...before.journal]);
+  }
   gains.push({name:a.name,xp:xp.total,items:xp.items,total:after.xp,rank:to.name,promoted:to.index>from.index,skills:newSkills,improved,unlocked,decorations});
  });
  return {career:next,gains};

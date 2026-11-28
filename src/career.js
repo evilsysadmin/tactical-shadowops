@@ -43,6 +43,18 @@ function sanitize(entry){
  if(entry&&typeof entry==='object'&&!Array.isArray(entry))for(const k of TOTALS){const v=entry[k];if(Number.isSafeInteger(v)&&v>=0)out[k]=v;}
  return out;
 }
+// Decorations are derived from committed lifetime totals; no duplicate grants or buffs.
+export const SERVICE_DECORATIONS=Object.freeze([
+ {id:'silent-service',name:'Sombra silenciosa',stat:'takedowns',threshold:10,description:'10 derribos silenciosos registrados'},
+ {id:'systems-service',name:'Llave maestra',stat:'hacks',threshold:10,description:'10 hackeos registrados'},
+ {id:'medical-service',name:'Mérito sanitario',stat:'revives',threshold:5,description:'5 reanimaciones registradas'},
+ {id:'rescue-service',name:'Nadie se queda atrás',stat:'carryExtractions',threshold:5,description:'5 extracciones con un compañero abatido a cuestas'},
+ {id:'clean-service',name:'Servicio discreto',stat:'clean',threshold:10,description:'10 operaciones completadas sin comprometer el sigilo'}
+].map(Object.freeze));
+export function serviceDecorations(entry){
+ const totals=sanitize(entry);
+ return SERVICE_DECORATIONS.filter(d=>totals[d.stat]>=d.threshold);
+}
 // Returns a new career object and per-operative gains; never mutates input.
 export function applyMission(career,state,report){
  if(!report)return {career,gains:[]};
@@ -58,7 +70,9 @@ export function applyMission(career,state,report){
   const from=rankFor(before.xp),to=rankFor(after.xp),oldSkills=skillsFromTotals(before),newSkills=skillsFromTotals(after);
   const improved=SKILLS.filter(({id})=>newSkills[id]>oldSkills[id]).map(({id,name})=>({id,name,from:oldSkills[id],to:newSkills[id]}));
   const unlocked=perksForRank(to.index).filter(id=>!perksForRank(from.index).includes(id)).map(id=>perkById(id).name);
-  gains.push({name:a.name,xp:xp.total,items:xp.items,total:after.xp,rank:to.name,promoted:to.index>from.index,skills:newSkills,improved,unlocked});
+  const previous=new Set(serviceDecorations(before).map(d=>d.id));
+  const decorations=serviceDecorations(after).filter(d=>!previous.has(d.id));
+  gains.push({name:a.name,xp:xp.total,items:xp.items,total:after.xp,rank:to.name,promoted:to.index>from.index,skills:newSkills,improved,unlocked,decorations});
  });
  return {career:next,gains};
 }

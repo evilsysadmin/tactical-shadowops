@@ -27,6 +27,7 @@ const VOICES={
  alert:{syllables:[['e',155,228,.22,0]],breath:.045,rasp:.015,gain:.48},             // Short suspicion bark
  alarm:{syllables:[['a',205,250,.14,.025],['o',248,152,.2,0]],breath:.075,rasp:.035,gain:.62}, // Alarm bark
  pain:{syllables:[['a',188,126,.14,.025],['u',132,82,.18,0]],breath:.22,rasp:.19,gain:.52},
+ revive:{syllables:[['u',122,165,.24,0]],breath:.14,rasp:.035,gain:.36},
  down:{syllables:[['o',132,65,.42,0]],breath:.21,rasp:.14,gain:.46}
 };
 export const VOICE_KINDS=Object.freeze(Object.keys(VOICES));
@@ -77,10 +78,11 @@ export function makeCueTracker(){
    const cues=[],primed=doors!==null;
    const prior=(o,now)=>{const old=seen.get(o);seen.set(o,now);return primed?old:undefined;};
    state.agents.forEach(a=>{
-    const len=a.crouch?STEP_LENGTH.quiet:STEP_LENGTH.run,old=prior(a,{step:Math.floor((a.stride||0)/len),hp:a.hp,crouch:a.crouch});
+    const len=a.crouch?STEP_LENGTH.quiet:STEP_LENGTH.run,old=prior(a,{step:Math.floor((a.stride||0)/len),hp:a.hp,crouch:a.crouch,downed:!!a.downed});
     if(!old)return;
     const step=Math.floor((a.stride||0)/len);if(a.hp>0&&old.crouch===a.crouch&&step>old.step)cues.push({kind:a.crouch?'step-quiet':'step-agent',x:a.x,y:a.y,volume:a.crouch?.25:.4,variant:step%5});
     if(a.hp<old.hp)cues.push({kind:'voice-pain',x:a.x,y:a.y,volume:.7,pitch:a.name==='Echo'?1.08:1,variant:voiceVariant++%3});
+    if(old.downed&&!a.downed&&a.hp>0)cues.push({kind:'voice-revive',x:a.x,y:a.y,volume:.48,pitch:a.name==='Echo'?1.05:1,variant:voiceVariant++%4});
    });
    state.guards.forEach((g,i)=>{
     const old=prior(g,{step:Math.floor((g.stride||0)/STEP_LENGTH.guard),hp:g.hp,mode:g.mode});
@@ -155,8 +157,9 @@ export function makeFieldAudio(){
    for(const cue of cues){
     try{
      const key=cue.kind+':'+(cue.pitch||1)+':'+(cue.variant||0);
-     const step=cue.kind.startsWith('step-'),voice=cue.kind==='voice-pain'||cue.kind==='voice-down';
-     const external=step?recordings.get(`step-hard-${(cue.variant||0)%4}.wav`):voice?recordings.get(`${cue.kind==='voice-pain'?'voice-pain':'voice-down'}-${(cue.variant||0)%(cue.kind==='voice-pain'?3:4)}.wav`):null;
+     const step=cue.kind.startsWith('step-'),voice=cue.kind==='voice-pain'||cue.kind==='voice-down'||cue.kind==='voice-revive';
+     const recordedVoice=cue.kind==='voice-pain'||cue.kind==='voice-down';
+     const external=step?recordings.get(`step-hard-${(cue.variant||0)%4}.wav`):recordedVoice?recordings.get(`${cue.kind==='voice-pain'?'voice-pain':'voice-down'}-${(cue.variant||0)%(cue.kind==='voice-pain'?3:4)}.wav`):null;
      if(!external&&!buffers.has(key)){const data=cueSamples(context.sampleRate,cue),buffer=context.createBuffer(1,data.length,context.sampleRate);buffer.copyToChannel(data,0);buffers.set(key,buffer);}
      const source=context.createBufferSource(),gain=context.createGain();source.buffer=external||buffers.get(key);gain.gain.value=cue.volume*(cue.kind==='step-quiet'?.68:step?.9:voice?.7:1)*clamp(volume);
      if(step&&source.playbackRate)source.playbackRate.value=cue.kind==='step-quiet'?.91:cue.kind==='step-guard'?.83:1+(cue.variant%3)*.035;

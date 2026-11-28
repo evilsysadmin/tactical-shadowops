@@ -38,3 +38,17 @@ test('reconnaissance blueprint is independent of live actor positions and facing
   assert.deepEqual(trace(),original);assert.equal(original.filter(c=>c[0]==='arc').length,4,'only objective and extraction markers');
  }
 });
+
+test('briefing training progress reflects committed individual practice and caps',()=>{
+ const s=makeOperation(0,{mode:'turns'});
+ const career={Vega:{shots:8,damageTaken:19,healing:14,doors:2,takedowns:1},Echo:{shots:10000}};
+ applyCareer(s,career);
+ const r=briefingSummary(s,career),get=(i,id)=>r.skills[i].find(k=>k.id===id);
+ assert.deepEqual(get(0,'marksmanship').progress,{earned:2,required:6,next:52,maxed:false});
+ assert.deepEqual(get(0,'resistance').progress,{earned:19,required:20,next:51,maxed:false});
+ assert.deepEqual(get(0,'medicine').progress,{earned:14,required:15,next:51,maxed:false});
+ assert.deepEqual(get(0,'intelligence').progress,{earned:2,required:3,next:51,maxed:false});
+ assert.deepEqual(get(0,'stealth').progress,{earned:0,required:2,next:52,maxed:false});
+ assert.deepEqual(get(1,'marksmanship').progress,{earned:6,required:6,next:null,maxed:true});
+ assert.deepEqual(get(1,'medicine').progress,{earned:0,required:15,next:51,maxed:false});
+});

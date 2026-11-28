@@ -39,3 +39,12 @@ export function skillsFromTotals(totals){
  for(const {id} of SKILLS)out[id]=Math.min(SKILL_CAP,SKILL_BASE+Math.floor(p[id]/GROWTH[id].per));
  return out;
 }
+
+// Progress within the next skill point uses the very same growth totals.
+export function skillTrainingProgress(totals){
+ const p=points(totals),levels=skillsFromTotals(totals);
+ return Object.fromEntries(SKILLS.map(({id})=>{
+  const required=GROWTH[id].per,maxed=levels[id]>=SKILL_CAP;
+  return [id,{earned:maxed?required:p[id]%required,required,next:maxed?null:levels[id]+1,maxed}];
+ }));
+}

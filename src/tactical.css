@@ -417,3 +417,6 @@ body[data-lockdown=true] .field-hud{background:rgba(70,14,16,.88);border-color:r
 
 /* Reuse the existing briefing badge footprint; initials remain the offline fallback. */
 .op-badge canvas{display:block;width:100%;height:100%;object-fit:contain;border-radius:inherit}
+
+/* Keep the lifetime skill bar; the compact second line shows practice toward +1. */
+.op-skill-next{grid-column:1/-1;font:500 9px ui-monospace,monospace;color:#a9c4c4;white-space:nowrap;line-height:1.1;}

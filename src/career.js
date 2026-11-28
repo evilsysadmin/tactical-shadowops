@@ -13,7 +13,7 @@ export const RANKS=Object.freeze([
  {xp:500,name:'Veterano'},
  {xp:900,name:'Élite'}
 ].map(Object.freeze));
-const TOTALS=['missions','successes','clean','xp','shots','damageDealt','damageTaken','neutralizations','healing','doors','hacks'];
+const TOTALS=['missions','successes','clean','xp','shots','damageDealt','damageTaken','neutralizations','healing','doors','hacks','takedowns'];
 export const emptyCareer=()=>Object.fromEntries(TOTALS.map(k=>[k,0]));
 
 export function rankFor(xp){
@@ -50,7 +50,7 @@ export function applyMission(career,state,report){
  state.agents.forEach((a,i)=>{
   const before=sanitize(career?.[a.name]),xp=missionExperience(state,i,report),r=a.record||{};
   const after={...before,missions:before.missions+1,successes:before.successes+(report.success?1:0),clean:before.clean+(report.success&&report.clean?1:0),xp:before.xp+xp.total};
-  for(const k of ['shots','damageDealt','damageTaken','neutralizations','healing','doors','hacks'])after[k]=before[k]+(Number.isSafeInteger(r[k])&&r[k]>0?r[k]:0);
+  for(const k of ['shots','damageDealt','damageTaken','neutralizations','healing','doors','hacks','takedowns'])after[k]=before[k]+(Number.isSafeInteger(r[k])&&r[k]>0?r[k]:0);
   next[a.name]=after;
   const from=rankFor(before.xp),to=rankFor(after.xp),oldSkills=skillsFromTotals(before),newSkills=skillsFromTotals(after);
   const improved=SKILLS.filter(({id})=>newSkills[id]>oldSkills[id]).map(({id,name})=>({id,name,from:oldSkills[id],to:newSkills[id]}));

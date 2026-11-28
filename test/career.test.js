@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {makeSim,MAP} from '../src/sim.js';
 import {missionReport} from '../src/report.js';
-import {XP,RANKS,rankFor,missionExperience,applyMission,readCareer,writeCareer,operativeCareer,CAREER_KEY} from '../src/career.js';
+import {XP,RANKS,rankFor,missionExperience,applyMission,readCareer,writeCareer,operativeCareer,CAREER_KEY,serviceDecorations,SERVICE_DECORATIONS} from '../src/career.js';
 const memory=()=>{const m=new Map();return {getItem:k=>m.has(k)?m.get(k):null,setItem:(k,v)=>m.set(k,String(v)),m};};
 function won(){const g=makeSim(MAP);g.state.guards=[];g.state.paused=false;Object.assign(g.state.agents[1],g.objective);g.tick(.01);g.state.agents.forEach(a=>Object.assign(a,g.exit));g.tick(.01);assert.equal(g.state.phase,'won');return g;}
 
@@ -184,4 +184,24 @@ test('carried extraction credit requires successful extraction and a real carrie
  s.state.phase='won';t.carriedBy=null;assert.equal(applyMission({},s.state,missionReport(s.state)).career.Vega.carryExtractions,0);
  assert.equal(operativeCareer({Vega:{revives:-1,carryExtractions:2.5}},'Vega').revives,0);
  assert.equal(operativeCareer({Vega:{revives:-1,carryExtractions:2.5}},'Vega').carryExtractions,0);
+});
+
+test('service decorations have exact thresholds and use sanitized historical totals',()=>{
+ assert.deepEqual(serviceDecorations({}),[]);
+ for(const d of SERVICE_DECORATIONS){
+  assert.equal(serviceDecorations({[d.stat]:d.threshold-1}).some(x=>x.id===d.id),false);
+  assert.equal(serviceDecorations({[d.stat]:d.threshold}).some(x=>x.id===d.id),true);
+  assert.equal(serviceDecorations({[d.stat]:String(d.threshold)}).some(x=>x.id===d.id),false);
+ }
+});
+test('a completed real takedown unlocks a decoration only for its operative and only once',()=>{
+ const s=makeSim(MAP,{mode:'turns'}),[a]=s.state.agents,g=s.state.guards[0];
+ Object.assign(a,{x:2.5,y:1.5});Object.assign(g,{x:3.5,y:1.5,angle:0,mode:'patrol',engaged:false});s.state.guards=[g];
+ assert.ok(s.takedown(0));s.state.phase='failed';
+ const out=applyMission({Vega:{takedowns:9}},s.state,missionReport(s.state));
+ assert.deepEqual(out.gains[0].decorations.map(d=>d.id),['silent-service']);assert.deepEqual(out.gains[1].decorations,[]);
+ const st=memory();assert.ok(writeCareer(st,out.career));
+ assert.deepEqual(serviceDecorations(readCareer(st).Vega).map(d=>d.id),['silent-service']);
+ const next=makeSim(MAP);next.state.phase='failed';
+ assert.deepEqual(applyMission(readCareer(st),next.state,missionReport(next.state)).gains[0].decorations,[]);
 });

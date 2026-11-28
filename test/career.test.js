@@ -118,3 +118,19 @@ test('revival preview and medicine XP credit are bounded by the recipient max HP
  const [a,t]=s.state.agents;Object.assign(a,{x:2.5,y:1.5});Object.assign(t,{x:3.5,y:1.5,maxHp:39,hp:0,downed:true,bleed:2});
  assert.equal(s.previewRevive(0).hp,39);assert.ok(s.revive(0));assert.equal(t.hp,39);assert.equal(a.record.healing,39);
 });
+
+test('trained stealth makes takedown noise smaller without altering the recruit baseline',()=>{
+ for(const [career,radius,heard] of [[{},1.6,true],[{Vega:{clean:15}},1.12,false]]){
+  const s=makeSim(MAP,{mode:'turns'});applyCareer(s,career);
+  const a=s.state.agents[0];Object.assign(a,{x:2.5,y:1.5});
+  const [target,witness]=s.state.guards;
+  Object.assign(target,{x:3.5,y:1.5,angle:0,mode:'patrol',engaged:false});
+  Object.assign(witness,{x:4,y:1.5,angle:0,mode:'patrol',engaged:false});
+  s.state.guards=[target,witness];
+  const plan=s.previewTakedown(0);assert.ok(plan.ok,JSON.stringify(plan));
+  assert.ok(Math.abs(plan.noiseRadius-radius)<1e-9);
+  assert.ok(s.takedown(0));assert.equal(target.hp,0);
+  const event=s.state.noises.at(-1);assert.equal(event.kind,'takedown');assert.equal(event.radius,plan.noiseRadius);
+  assert.equal(witness.mode==='investigate',heard);
+ }
+});

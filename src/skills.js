@@ -30,7 +30,7 @@ export const techFactor=skills=>1+(value(skills?.intelligence)-SKILL_BASE)/100;
 export const GROWTH={resistance:{per:20},marksmanship:{per:6},stealth:{per:2},medicine:{per:15},intelligence:{per:3}};
 function points(totals){
  const t=totals||{};const n=k=>Number.isSafeInteger(t[k])&&t[k]>0?t[k]:0;
- return {resistance:n('damageTaken')+5*n('successes'),marksmanship:n('shots')+3*n('neutralizations'),stealth:4*n('clean')+n('successes'),medicine:n('healing'),intelligence:n('doors')+3*n('hacks')};
+ return {resistance:n('damageTaken')+5*n('successes'),marksmanship:n('shots')+3*n('neutralizations'),stealth:4*n('clean')+n('successes')+2*n('takedowns'),medicine:n('healing'),intelligence:n('doors')+3*n('hacks')};
 }
 export function skillsFromTotals(totals){
  const p=points(totals),out={};

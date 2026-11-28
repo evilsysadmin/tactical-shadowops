@@ -52,3 +52,20 @@ test('briefing training progress reflects committed individual practice and caps
  assert.deepEqual(get(1,'marksmanship').progress,{earned:6,required:6,next:null,maxed:true});
  assert.deepEqual(get(1,'medicine').progress,{earned:0,required:15,next:51,maxed:false});
 });
+
+test('briefing recommends actual comparative advantages without breaking ties or revealing devices',()=>{
+ const s=makeOperation(0,{mode:'turns'}),[a,b]=s.state.agents;
+ assert.equal(briefingSummary(s).advice,'');
+ a.skills.intelligence=64;assert.equal(briefingSummary(s).advice,'');
+ a.skills.intelligence=65;assert.match(briefingSummary(s).advice,/Vega.*2 AP/);
+ s.state.security={};assert.equal(briefingSummary(s).advice,'');
+ b.skills.stealth=70;assert.match(briefingSummary(s).advice,/Echo.*exposición/);
+ b.skills.stealth=50;a.skills.medicine=80;
+ assert.match(briefingSummary(s).advice,/Vega.*41 HP/);
+ a.loadout.medkits=0;assert.match(briefingSummary(s).advice,/Echo.*botiquín/);
+ b.loadout.medkits=0;assert.match(briefingSummary(s).advice,/No hay botiquines/);
+});
+test('realtime advice reflects faster hacking even below the AP threshold',()=>{
+ const s=makeOperation(0,{mode:'realtime'});s.state.agents[1].skills.intelligence=60;
+ assert.match(briefingSummary(s).advice,/Echo.*2\.18 s/);
+});

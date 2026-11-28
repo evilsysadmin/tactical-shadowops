@@ -82,7 +82,7 @@ Cada operativo acumula un historial de servicio persistente (local, clave versio
   - Resistencia: daño recibido y misiones completadas → +1 HP máximo por punto sobre 50.
   - Puntería: disparos y neutralizaciones → +12% de daño a 80 (previsualización y disparo idénticos).
   - Sigilo: extracciones limpias y éxitos → la detección crece un 12% más despacio a 80.
-  - Medicina: salud recuperada → +1 de curación por botiquín cada 5 puntos.
+  - Medicina: salud recuperada → +1 de curación por botiquín o reanimación cada 5 puntos sobre 50.
   - Inteligencia: puertas manejadas y terminales hackeados → puertas y hackeo un 30% más rápidos a 80; en turnos el hackeo cuesta 1 AP menos cada 15 puntos sobre 50.
 - Un recluta (todo a 50) juega exactamente igual que antes. La puntuación de salud del informe se normaliza a 100 por operativo.
 
@@ -188,7 +188,7 @@ Además: `thinWalls` (tabiques finos sobre casillas `#`), `builtins` (muebles em
 
 **Deshacer (U o Ctrl+Z):** en modo turnos puedes deshacer las acciones del turno actual, una a una y hasta 8, mientras ningún vigilante haya notado nada desde entonces. Al empezar la fase enemiga el historial se borra.
 
-**Operativo abatido:** a 0 de salud un operativo cae **abatido**, no muerto: suelta el expediente si lo llevaba y se desangra en **3 turnos** (25 s en tiempo real). Su compañero puede **reanimarlo** con el botiquín (clic derecho sobre él, 2 AP): vuelve con 35 de salud. La misión falla si se desangra o si caen los dos. Para extraer, los dos tienen que llegar a la salida. También puedes **cargar con él** (clic derecho, 1 AP): te mueves agachado y lento, como al arrastrar un cuerpo, y si lo llevas hasta la salida con el expediente, la extracción cuenta.
+**Operativo abatido:** a 0 de salud un operativo cae **abatido**, no muerto: suelta el expediente si lo llevaba y se desangra en **3 turnos** (25 s en tiempo real). Su compañero puede **reanimarlo** con el botiquín (clic derecho sobre él, 2 AP): vuelve con 35 de salud base más la bonificación de Medicina del rescatador, hasta la salud máxima del rescatado. La misión falla si se desangra o si caen los dos. Para extraer, los dos tienen que llegar a la salida. También puedes **cargar con él** (clic derecho, 1 AP): te mueves agachado y lento, como al arrastrar un cuerpo, y si lo llevas hasta la salida con el expediente, la extracción cuenta.
 
 **Granada de humo (B):** cada operativo lleva una. Se lanza como el señuelo, a un punto visible a 6 casillas como máximo (2 AP), y crea una nube de 1,6 casillas de radio que dura **3 turnos** (20 s en tiempo real). Ninguna línea de visión la atraviesa: ni la de los vigilantes, ni la de las cámaras, ni la de los disparos apuntados, tampoco los tuyos. Sirve para cruzar un pasillo vigilado o cortar un tiroteo. Ojo: el primer vigilante de patrulla que vea la nube **se acerca a revisarla** (uno por nube); dentro de ella también va ciego.
 

@@ -6,7 +6,7 @@ export const SKILLS=Object.freeze([
  {id:'resistance',name:'Resistencia',effect:'Salud máxima'},
  {id:'marksmanship',name:'Puntería',effect:'Daño de tus disparos'},
  {id:'stealth',name:'Sigilo',effect:'Velocidad a la que te detectan'},
- {id:'medicine',name:'Medicina',effect:'Salud recuperada con botiquín'},
+ {id:'medicine',name:'Medicina',effect:'Salud recuperada con botiquín y al reanimar'},
  {id:'intelligence',name:'Inteligencia',effect:'Puertas y terminales: más rápido y menos AP'}
 ].map(Object.freeze));
 export const baseSkills=()=>Object.fromEntries(SKILLS.map(({id})=>[id,SKILL_BASE]));

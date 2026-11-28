@@ -192,7 +192,7 @@ Además: `thinWalls` (tabiques finos sobre casillas `#`), `builtins` (muebles em
 
 **Granada de humo (B):** cada operativo lleva una. Se lanza como el señuelo, a un punto visible a 6 casillas como máximo (2 AP), y crea una nube de 1,6 casillas de radio que dura **3 turnos** (20 s en tiempo real). Ninguna línea de visión la atraviesa: ni la de los vigilantes, ni la de las cámaras, ni la de los disparos apuntados, tampoco los tuyos. Sirve para cruzar un pasillo vigilado o cortar un tiroteo. Ojo: el primer vigilante de patrulla que vea la nube **se acerca a revisarla** (uno por nube); dentro de ella también va ciego.
 
-**Registrar cuerpos:** con clic derecho sobre un vigilante derribado, *Registrar cuerpo* (1 AP) le quita **12 balas** de reserva y su **tarjeta de acceso**. Con tarjeta, las cerraduras electrónicas se abren al instante por 1 AP (F junto a la puerta) en vez de hackearlas; el panel muestra «TARJETA DE ACCESO». Cada cuerpo solo se registra una vez.
+**Registrar cuerpos:** con clic derecho sobre un vigilante derribado, *Registrar cuerpo* (1 AP) le quita **12 balas** de reserva y su **tarjeta de acceso**; uno de cada dos vigilantes lleva además un **botiquín** (máximo 3 por operativo). Con tarjeta, las cerraduras electrónicas se abren al instante por 1 AP (F junto a la puerta) en vez de hackearlas; el panel muestra «TARJETA DE ACCESO». Cada cuerpo solo se registra una vez.
 
 **Menú contextual (clic derecho):** sobre un enemigo muestra los modos de disparo y el derribo silencioso; sobre un cuerpo, arrastrarlo (o soltarlo si ya lo llevas); junto a un archivador, esconderse o guardar el cuerpo; y siempre, **recargar**. Las acciones no disponibles salen desactivadas con el motivo (fuera de alcance, AP insuficientes, cargador lleno…).
 

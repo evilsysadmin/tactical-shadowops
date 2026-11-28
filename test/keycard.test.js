@@ -30,3 +30,12 @@ test('realtime: the card opens the lock with no hack delay',()=>{
  const a=s.state.agents[0];a.x=lock.x-.5;a.y=lock.y+.5;s.state.keycards=1;
  assert.equal(s.previewHack(0).seconds,0);assert.equal(s.hack(0),true);assert.equal(door.locked,false);assert.equal(a.hack??null,null);
 });
+test('every other guard carries a medkit, up to the cap',async()=>{
+ const {MEDKIT_CAP}=await import('../src/sim.js');
+ const s=makeSim(MAP,{mode:'turns'});s.sealDeployment();const a=s.state.agents[0],before=a.loadout.medkits;
+ const g0=downedNext(s);assert.equal(s.previewSearch(0).medkit,true);assert.equal(s.searchBody(0),true);assert.equal(a.loadout.medkits,before+1);
+ const g1=s.state.guards[1];g1.hp=0;g1.mode='down';g1.route=[];g1.x=a.x+.8;g1.y=a.y;g0.x=20;
+ assert.equal(s.previewSearch(0).guard,1);assert.equal(s.previewSearch(0).medkit,false);assert.equal(s.searchBody(0),true);assert.equal(a.loadout.medkits,before+1);
+ const g2=s.state.guards[2];g2.hp=0;g2.mode='down';g2.route=[];g2.x=a.x+.8;g2.y=a.y;g1.x=20;a.loadout.medkits=MEDKIT_CAP;
+ assert.equal(s.previewSearch(0).medkit,false);s.searchBody(0);assert.equal(a.loadout.medkits,MEDKIT_CAP);
+});

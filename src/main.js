@@ -151,7 +151,7 @@ function contextActions(index,wx,wy){
  else if(body>=0&&dragPlan){const mine=dragPlan.guard===body;out.push({id:'drag',label:'Arrastrar cuerpo',detail:detail(mine?dragPlan:out_of_reach(dragPlan),'Agachado y más lento'),ok:dragPlan.ok&&mine,run:commit(()=>sim.drag(index))});}
  const sp=sim.previewSearch(index),searchFor=dragPlan?.action==='drop'?dragPlan.guard:body;
  if(sp&&searchFor>=0){if(s.guards[searchFor].searched)out.push({id:'search',label:'Registrar cuerpo',detail:'Ya registrado',ok:false,run:()=>{}});
-  else{const mine=sp.guard===searchFor;out.push({id:'search',label:'Registrar cuerpo',detail:detail(mine?sp:out_of_reach(sp),(sp.keycard?'Tarjeta de acceso y ':'')+sp.rounds+' balas'),ok:sp.ok&&mine,run:commit(()=>sim.searchBody(index))});}}
+  else{const mine=sp.guard===searchFor;out.push({id:'search',label:'Registrar cuerpo',detail:detail(mine?sp:out_of_reach(sp),[sp.keycard&&'Tarjeta',sp.rounds+' balas',sp.medkit&&'Botiquín'].filter(Boolean).join(', ')),ok:sp.ok&&mine,run:commit(()=>sim.searchBody(index))});}}
  const dp=sim.previewDisguise(index),wearFor=dragPlan?.action==='drop'?dragPlan.guard:body;
  if(dp&&wearFor>=0){const g=s.guards[wearFor],mine=dp.guard===wearFor;
   if(g.stripped)out.push({id:'disguise',label:'Ponerse el uniforme',detail:'Ya no lleva uniforme',ok:false,run:()=>{}});

@@ -102,3 +102,19 @@ test('promotion reports newly unlocked perks',()=>{
  const g=won(),{gains}=applyMission({Vega:{xp:95}},g.state,missionReport(g.state));
  assert.ok(gains[0].promoted);assert.deepEqual(gains[0].unlocked,['Recarga rápida']);assert.deepEqual(gains[1].unlocked,[]);
 });
+
+test('trained Medicina improves revival preview and actual recovered HP, while recruits stay at 35',()=>{
+ for(const [career,expected,mode] of [[{},35,'turns'],[{Vega:{healing:450}},41,'turns'],[{Vega:{healing:450}},41,'realtime']]){
+  const s=makeSim(MAP,{mode});applyCareer(s,career);
+  const [a,t]=s.state.agents;Object.assign(a,{x:2.5,y:1.5});Object.assign(t,{x:3.5,y:1.5,hp:0,downed:true,bleed:2});
+  const before=a.loadout.medkits,ap=a.ap;
+  const plan=s.previewRevive(0);assert.ok(plan.ok,JSON.stringify(plan));assert.equal(plan.hp,expected);
+  assert.ok(s.revive(0));assert.equal(t.hp,expected);assert.equal(t.downed,false);assert.equal(a.record.healing,expected);assert.equal(a.loadout.medkits,before-1);
+  if(mode==='turns')assert.equal(a.ap,ap-plan.ap);
+ }
+});
+test('revival preview and medicine XP credit are bounded by the recipient max HP',()=>{
+ const s=makeSim(MAP,{mode:'turns'});applyCareer(s,{Vega:{healing:450}});
+ const [a,t]=s.state.agents;Object.assign(a,{x:2.5,y:1.5});Object.assign(t,{x:3.5,y:1.5,maxHp:39,hp:0,downed:true,bleed:2});
+ assert.equal(s.previewRevive(0).hp,39);assert.ok(s.revive(0));assert.equal(t.hp,39);assert.equal(a.record.healing,39);
+});

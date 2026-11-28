@@ -134,3 +134,30 @@ test('trained stealth makes takedown noise smaller without altering the recruit 
   assert.equal(witness.mode==='investigate',heard);
  }
 });
+
+test('real takedowns train only the operative performing them and survive career storage',()=>{
+ const s=makeSim(MAP,{mode:'turns'}),a=s.state.agents[0],g=s.state.guards[0];
+ Object.assign(a,{x:2.5,y:1.5});
+ Object.assign(g,{x:3.5,y:1.5,angle:0,mode:'patrol',engaged:false});
+ s.state.guards=[g];
+ assert.ok(s.takedown(0));assert.equal(a.record.takedowns,1);
+ assert.deepEqual(applyMission({},s.state,missionReport(s.state)).gains,[]);
+ s.state.phase='failed';
+ const {career,gains}=applyMission({},s.state,missionReport(s.state));
+ assert.equal(career.Vega.takedowns,1);assert.equal(career.Echo.takedowns,0);
+ assert.equal(gains[0].skills.stealth,51);assert.equal(gains[1].skills.stealth,50);
+ assert.ok(gains[0].improved.some(x=>x.id==='stealth'));
+ const st=memory();assert.ok(writeCareer(st,career));
+ const next=makeSim(MAP,{mode:'turns'});applyCareer(next,readCareer(st));
+ assert.equal(next.state.agents[0].skills.stealth,51);
+ assert.equal(next.state.agents[1].skills.stealth,50);
+});
+test('legacy careers keep their previous skill level and never infer historic takedowns',()=>{
+ const st=memory();st.setItem(CAREER_KEY,JSON.stringify({version:1,operatives:{Vega:{clean:3,successes:4,neutralizations:10},Echo:{takedowns:-2}}}));
+ const career=readCareer(st);
+ assert.equal(career.Vega.takedowns,0);assert.equal(career.Echo.takedowns,0);
+ assert.equal(skillsFromTotals(career.Vega).stealth,58);
+ assert.equal(skillsFromTotals({takedowns:1000}).stealth,SKILL_CAP);
+ assert.equal(skillsFromTotals({takedowns:1.5}).stealth,50);
+ assert.equal(skillsFromTotals({neutralizations:5}).stealth,50);
+});

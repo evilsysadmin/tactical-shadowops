@@ -1,7 +1,14 @@
 // Only display states derived from the actual simulation.
-export function operativeState(a){
- if(a.hp<=0)return a.downed?'Abatido · '+Math.max(1,Math.ceil(a.bleed)):'Caído';
+export function operativeState(a,mode){
+ if(a.hp<=0){
+  if(!a.downed)return 'Caído';
+  const left=Math.max(0,Math.ceil(a.bleed)),unit=mode==='turns'?(left===1?' turno':' turnos'):mode==='realtime'?' s':'';
+  return (a.carriedBy!=null?'En rescate':'Abatido')+' · '+left+unit;
+ }
  if(a.exposure>=1)return 'Detectado';
+ if(a.carrying!=null)return 'Cargando compañero';
+ if(a.hidden!=null)return 'Escondido';
+ if(a.dragging!=null)return 'Arrastrando cuerpo';
  if(a.overwatch)return 'Overwatch';
  if(a.waiting)return 'En espera';
  if(a.target!=null)return 'Ataque';

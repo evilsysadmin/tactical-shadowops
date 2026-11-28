@@ -1,3 +1,6 @@
+import {maxHealth,damageFactor,detectionFactor,takedownNoiseFactor,medkitHealing,reviveHealing,SKILL_BASE} from './skills.js';
+import {hackAp,hackSeconds} from './security.js';
+import {NOISE} from './noise.js';
 // Only display states derived from the actual simulation.
 export function operativeState(a,mode){
  if(a.hp<=0){
@@ -19,3 +22,17 @@ export function operativeState(a,mode){
  return a.crouch?'Sigilo':'Listo';
 }
 export function doorLabel(doors){return !doors.length?'Puerta':doors.every(d=>d.open)?'Cerrar':doors.every(d=>!d.open)?'Abrir':'Puerta';}
+
+// Describe the effective game rules, not independently maintained bonus tables.
+const signedPercent=factor=>{const n=Math.round((factor-1)*100);return (n>0?'+':'')+n+'%';};
+export function skillBenefit(id,skills){
+ const n=skills?.[id]??SKILL_BASE;
+ const detail={
+  resistance:()=>maxHealth(skills)+' HP máx.',
+  marksmanship:()=>signedPercent(damageFactor(skills))+' daño',
+  stealth:()=>signedPercent(detectionFactor(skills))+' velocidad de detección · '+(NOISE.takedown*takedownNoiseFactor(skills)).toFixed(2)+' u ruido de derribo',
+  medicine:()=>medkitHealing(skills)+' HP botiquín · '+reviveHealing(skills)+' HP reanimación (antes del límite de salud)',
+  intelligence:()=>hackAp(skills)+' AP o '+hackSeconds(skills).toFixed(2)+' s por hackeo sin tarjeta'
+ }[id];
+ return typeof detail==='function'?n+' · '+detail():String(n);
+}

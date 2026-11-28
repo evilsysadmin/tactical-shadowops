@@ -36,3 +36,15 @@ export function skillBenefit(id,skills){
  }[id];
  return typeof detail==='function'?n+' · '+detail():String(n);
 }
+
+// Descriptive profiles, not classes: actual trained skills remain authoritative.
+const SPECIALIZATIONS=Object.freeze([
+ ['resistance','Resistencia'],['marksmanship','Tirador'],['stealth','Infiltración'],['medicine','Apoyo médico'],['intelligence','Sistemas']
+]);
+export function operativeSpecialization(skills){
+ const trained=SPECIALIZATIONS.map(([id,label])=>({label,level:skills?.[id]})).filter(s=>Number.isFinite(s.level)&&s.level>=65);
+ if(!trained.length)return 'Generalista';
+ const highest=Math.max(...trained.map(s=>s.level));
+ const leaders=trained.filter(s=>s.level===highest);
+ return leaders.length>2?'Polivalente · '+highest:leaders.map(s=>s.label).join(' / ')+' · '+highest;
+}

@@ -17,6 +17,10 @@ import {baseSkills,damageFactor,detectionFactor,medkitHealing,techFactor} from '
 export const MAP=BLACK_ENVELOPE.grid;
 export const THIN_WALLS=BLACK_ENVELOPE.thinWalls;
 export const SEARCH_ROUNDS=12;
+// Every other guard (by roster order) carries a field medkit; an operative
+// carries at most MEDKIT_CAP.
+export const MEDKIT_CAP=3;
+const carriesMedkit=i=>i%2===0;
 export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===MAP?FURNITURE:[],mode='realtime',vents=map===MAP?BLACK_ENVELOPE.vents:[],security=map===MAP?BLACK_ENVELOPE_SECURITY:null,objectiveTile={x:15,y:2},exitTile={x:1,y:1},patrols=null,openDoors=[]}={}){
  const h=map.length,w=map[0].length;
  const cell=(x,y)=>map[y]?.[x]??"#";
@@ -300,15 +304,16 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   const a=state.agents[index];if(!a||a.hp<=0)return null;
   const g=searchTarget(a),ap=turnMode?AP_COST.search:0;
   const reason=state.phase!=='active'?'inactive':!g?'none':a.hack?'busy':turnMode&&!ready()?'phase':turnMode&&a.ap<ap?'budget':null;
-  return {ok:reason===null,reason,ap,guard:g?state.guards.indexOf(g):-1,rounds:SEARCH_ROUNDS,keycard:state.keycards===0};
+  const gi=g?state.guards.indexOf(g):-1;
+  return {ok:reason===null,reason,ap,guard:gi,rounds:SEARCH_ROUNDS,keycard:state.keycards===0,medkit:gi>=0&&carriesMedkit(gi)&&a.loadout.medkits<MEDKIT_CAP};
  }
  function searchBody(index=state.selected){
   const plan=previewSearch(index);if(!plan?.ok)return false;
   const a=state.agents[index],g=state.guards[plan.guard];
   if(turnMode&&!spend(a,plan.ap))return false;
   a.route=[];a.waypoints=[];a.target=null;clearHold(a);
-  g.searched=true;state.bodiesSearched++;state.keycards++;a.loadout.reserve+=SEARCH_ROUNDS;
-  notify(a.name+': cuerpo registrado. '+(plan.keycard?'Tarjeta de acceso y ':'')+SEARCH_ROUNDS+' balas.');return true;
+  g.searched=true;state.bodiesSearched++;state.keycards++;a.loadout.reserve+=SEARCH_ROUNDS;if(plan.medkit)a.loadout.medkits++;
+  notify(a.name+': cuerpo registrado. '+[plan.keycard&&'Tarjeta de acceso',SEARCH_ROUNDS+' balas',plan.medkit&&'un botiquín'].filter(Boolean).join(', ')+'.');return true;
  }
  // Silent takedown: an operative right behind or beside an unaware guard knocks
  // it out without a shot. Clean-run friendly, but the scuffle makes a faint noise.

@@ -1,6 +1,7 @@
 import {weaponDefinition} from './loadout.js';
 import {operativeCareer,rankFor} from './career.js';
-import {SKILLS,skillTrainingProgress} from './skills.js';
+import {SKILLS,skillTrainingProgress,detectionFactor,reviveHealing} from './skills.js';
+import {hackAp,hackSeconds} from './security.js';
 import {PERKS} from './perks.js';
 import {scenarioById} from './scenarios.js';
 import {predeploymentArtUrl} from './art.js';
@@ -18,13 +19,39 @@ export function threatAssessment(s){
  if(sec.alarms?.length)notes.push('Alarma centralizada: una detección puede movilizar todo el edificio.');
  return {guards:{level:guard,max:3,label:GUARD_LEVELS[guard-1]},security:{level:electronic,max:3,label:SECURITY_LEVELS[electronic]},note:notes.join(' ')};
 }
+// Compare actual effects; ties never invent a preferred operative.
+export function squadAdvice(s,threat=threatAssessment(s)){
+ const agents=s.agents;
+ if(agents.length!==2)return '';
+ const [a,b]=agents;
+ const prefer=(metric,lower=true)=>{
+  const x=metric(a),y=metric(b);
+  if(x===y)return null;
+  return (lower?x<y:x>y)?a:b;
+ };
+ if(threat.security.level>0){
+  const metric=o=>s.mode==='turns'?hackAp(o.skills):hackSeconds(o.skills);
+  const best=prefer(metric);
+  if(best)return best.name+' para hackear: '+(s.mode==='turns'?metric(best)+' AP':metric(best).toFixed(2)+' s')+' sin tarjeta.';
+ }
+ const scout=prefer(o=>detectionFactor(o.skills));
+ if(scout)return scout.name+' para explorar: acumula exposición más despacio.';
+ const medics=agents.filter(o=>o.loadout.medkits>0);
+ if(medics.length===1)return medics[0].name+' conserva el único botiquín disponible en la escuadra.';
+ if(medics.length===2){
+  const medic=prefer(o=>reviveHealing(o.skills),false);
+  if(medic)return medic.name+' para reanimar: hasta '+reviveHealing(medic.skills)+' HP.';
+ }
+ if(!medics.length)return 'No hay botiquines en la escuadra: prioriza evitar daños.';
+ return '';
+}
 function serviceLine(a,career){
  const rank=rankFor(operativeCareer(career,a.name).xp);
  return rank.name+' · '+a.maxHp+' HP';
 }
 export function briefingSummary(sim,career={}){
  const o=sim.operation,s=sim.state,threat=threatAssessment(s);
- return {operation:o.label,scenario:sim.scenario||'black-envelope',objective:'Recupera el expediente en '+o.room+'.',extraction:'Extrae a la escuadra completa desde '+o.exitRoom+'.',intel:s.mode==='turns'?'Modo por turnos · AP por operativo y ronda':'Tiempo real · pausa táctica disponible',optional:s.intel?'Opcional: inteligencia secundaria en '+s.intel.room+'.':'',threat,security:threat.note,
+ return {operation:o.label,scenario:sim.scenario||'black-envelope',objective:'Recupera el expediente en '+o.room+'.',extraction:'Extrae a la escuadra completa desde '+o.exitRoom+'.',intel:s.mode==='turns'?'Modo por turnos · AP por operativo y ronda':'Tiempo real · pausa táctica disponible',optional:s.intel?'Opcional: inteligencia secundaria en '+s.intel.room+'.':'',threat,security:threat.note,advice:squadAdvice(s,threat),
   service:s.agents.map(a=>serviceLine(a,career)),
   skills:s.agents.map(a=>{const progress=skillTrainingProgress(operativeCareer(career,a.name));return SKILLS.map(({id,name})=>({id,name,short:SKILL_SHORT[id],value:a.skills?.[id]??50,progress:progress[id]}));}),
   perks:s.agents.map(a=>PERKS.filter(p=>a.perks?.includes(p.id)).map(p=>({name:p.name,effect:p.effect}))),
@@ -63,6 +90,6 @@ export function createBriefingView(el){
   if(lastPhase!==phase){lastPhase=phase;const deployed=phase==='deployed';el('predeployment-screen').hidden=deployed;el('mission-selection').hidden=phase!=='selection';el('mission-briefing').hidden=phase!=='briefing';el('dossier-tab-armory').hidden=phase!=='briefing';const shell=document.querySelector('.ops-shell');shell.inert=!deployed;shell.setAttribute('aria-hidden',String(!deployed));document.body.dataset.deployment=phase;if(deployed){el('combat-mode-anchor').after(el('mode-menu'));el('combat-settings-anchor').after(el('operation-settings'));}else{el('setup-mode').append(el('mode-menu'));el('setup-settings').append(el('operation-settings'));}window.scrollTo(0,0);const art=predeploymentArtUrl(phase);if(art)document.body.style.setProperty('--briefing-art','url("'+art+'")');}
   if(phase==='deployed')return;
   const summary=briefingSummary(sim,career),signature=JSON.stringify(summary),changed=signature!==lastSummary||sim!==lastSim;lastSim=sim;redrawMap(changed);if(!changed)return;lastSummary=signature;
-  put('selected-operation','Operación seleccionada: '+summary.operation);put('briefing-operation',summary.operation);for(const button of document.querySelectorAll('[data-scenario-option]'))button.setAttribute('aria-pressed',String(button.dataset.scenarioOption===summary.scenario));put('briefing-objective',summary.objective);put('briefing-extraction',summary.extraction);put('briefing-intel',summary.intel);meter(el('briefing-threat-guards'),summary.threat.guards);meter(el('briefing-threat-security'),summary.threat.security);put('briefing-optional',summary.optional);el('briefing-optional').hidden=!summary.optional;summary.kits.forEach((kit,i)=>put('briefing-kit-'+i,kit));summary.service.forEach((line,i)=>put('briefing-service-'+i,line));summary.skills.forEach((list,i)=>el('briefing-skills-'+i).replaceChildren(...list.map(k=>{const row=document.createElement('span');row.className='op-skill';row.style.setProperty('--v',String(k.value));const name=document.createElement('i'),val=document.createElement('b');name.textContent=k.short;const p=k.progress,training=document.createElement('small');training.className='op-skill-next';training.textContent=p.maxed?'Máx.':'+1: '+p.earned+'/'+p.required;row.title=k.name+': '+k.value+' · '+(p.maxed?'Nivel máximo':'Progreso hacia '+p.next+': '+p.earned+'/'+p.required+' puntos de práctica');training.setAttribute('aria-label',row.title);val.textContent=String(k.value);row.append(name,val,training);if(k.value>50)row.dataset.trained='true';return row;})));summary.perks.forEach((list,i)=>{const node=el('briefing-perks-'+i);node.replaceChildren(...list.map(p=>{const chip=document.createElement('span');chip.textContent=p.name;chip.title=p.effect;return chip;}));node.hidden=!list.length;});put('briefing-security',summary.security);el('briefing-security').hidden=!summary.security;
+  put('selected-operation','Operación seleccionada: '+summary.operation);put('briefing-operation',summary.operation);for(const button of document.querySelectorAll('[data-scenario-option]'))button.setAttribute('aria-pressed',String(button.dataset.scenarioOption===summary.scenario));put('briefing-objective',summary.objective);put('briefing-extraction',summary.extraction);put('briefing-intel',summary.intel);meter(el('briefing-threat-guards'),summary.threat.guards);meter(el('briefing-threat-security'),summary.threat.security);put('briefing-optional',summary.optional);el('briefing-optional').hidden=!summary.optional;summary.kits.forEach((kit,i)=>put('briefing-kit-'+i,kit));summary.service.forEach((line,i)=>put('briefing-service-'+i,line));summary.skills.forEach((list,i)=>el('briefing-skills-'+i).replaceChildren(...list.map(k=>{const row=document.createElement('span');row.className='op-skill';row.style.setProperty('--v',String(k.value));const name=document.createElement('i'),val=document.createElement('b');name.textContent=k.short;const p=k.progress,training=document.createElement('small');training.className='op-skill-next';training.textContent=p.maxed?'Máx.':'+1: '+p.earned+'/'+p.required;row.title=k.name+': '+k.value+' · '+(p.maxed?'Nivel máximo':'Progreso hacia '+p.next+': '+p.earned+'/'+p.required+' puntos de práctica');training.setAttribute('aria-label',row.title);val.textContent=String(k.value);row.append(name,val,training);if(k.value>50)row.dataset.trained='true';return row;})));summary.perks.forEach((list,i)=>{const node=el('briefing-perks-'+i);node.replaceChildren(...list.map(p=>{const chip=document.createElement('span');chip.textContent=p.name;chip.title=p.effect;return chip;}));node.hidden=!list.length;});put('briefing-security',summary.security);el('briefing-security').hidden=!summary.security;put('briefing-advice',summary.advice);el('briefing-advice').hidden=!summary.advice;
  }};
 }

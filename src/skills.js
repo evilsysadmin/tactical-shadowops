@@ -1,3 +1,4 @@
+import {BLEED} from './noise.js';
 // Operative skills (0-100). 50 is the neutral baseline: a fresh operative
 // plays exactly like the pre-progression prototype. Effects are deterministic
 // multipliers so previews and commits stay identical.
@@ -19,6 +20,7 @@ export const detectionFactor=skills=>1-(value(skills?.stealth)-SKILL_BASE)/250;
 export const takedownNoiseFactor=skills=>1-Math.max(0,Math.min(SKILL_CAP,value(skills?.stealth))-SKILL_BASE)/100;
 // 30 base healing; +1 for every 5 Medicina above baseline.
 export const medkitHealing=skills=>30+Math.floor((value(skills?.medicine)-SKILL_BASE)/5);
+export const reviveHealing=skills=>BLEED.reviveHp+medkitHealing(skills)-medkitHealing();
 
 // 100 HP at baseline; +1 max HP per Resistencia point above it.
 export const maxHealth=skills=>100+Math.floor(value(skills?.resistance)-SKILL_BASE);

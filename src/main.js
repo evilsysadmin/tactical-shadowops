@@ -296,7 +296,7 @@ function renderMedals(report){
 }
 
 function renderCareerGains(report){
- const out=applyMission(career,sim.state,report);career=out.career;writeCareer(deploymentStorage(),career);
+ const out=applyMission(career,sim.state,report,sim.operation.label);career=out.career;writeCareer(deploymentStorage(),career);
  const list=el('report-career');list.replaceChildren(...out.gains.map(g=>{const li=document.createElement('li'),name=document.createElement('strong'),detail=document.createElement('span');name.textContent=g.name+' · '+g.rank+(g.promoted?' ▲ ascenso':'');detail.textContent='+'+g.xp+' XP ('+g.total+' total)'+(g.improved.length?' · '+g.improved.map(s=>s.name+' '+s.from+'→'+s.to).join(', '):'')+(g.unlocked.length?' · Perk: '+g.unlocked.join(', '):'')+(g.decorations.length?' · Condecoración: '+g.decorations.map(d=>d.name).join(', '):'');li.append(name,detail);if(g.promoted)li.dataset.promoted='true';return li;}));
 }
 function tone(freq=420){if(!el('sound-enabled').checked)return;try{audio??=new (window.AudioContext||window.webkitAudioContext)();audio.resume().catch(()=>{});const o=audio.createOscillator(),g=audio.createGain();o.frequency.setValueAtTime(freq,audio.currentTime);g.gain.setValueAtTime(.05*effectsLevel(),audio.currentTime);g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+.12);o.connect(g);g.connect(audio.destination);o.start();o.stop(audio.currentTime+.13);}catch{}}

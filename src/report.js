@@ -33,3 +33,23 @@ export function bestScore(previous,report){
  const safe=Number.isSafeInteger(previous)&&previous>=0?previous:0;
  return report?.success?Math.max(safe,report.score):safe;
 }
+
+ // The debrief distinguishes general alarm from ordinary contact or gunfire.
+export function missionReportTitle(report){
+ if(!report.success)return 'Operación fallida';
+ if(report.ghost)return 'Extracción fantasma';
+ if(report.alarm)return 'Extracción bajo alarma';
+ if(report.clean)return 'Extracción limpia';
+ return 'Extracción comprometida';
+}
+// One actionable suggestion based on measured outcomes; never invent a cause.
+export function missionReportAdvice(report){
+ if(!report.success)return 'Revisa el estado de la escuadra y los objetivos antes de repetir.';
+ if(report.alarm)return 'La alarma general se activó. Revisa los paneles de alarma en la próxima operación.';
+ if(report.bodiesFound>0)return 'Se descubrieron cuerpos. Prueba los escondites o una ruta alternativa.';
+ if(report.health<200)return 'La escuadra perdió salud. Revisa la cobertura y los botiquines antes de desplegar.';
+ if(report.intelAvailable&&!report.intelSecured)return 'La inteligencia secundaria quedó pendiente. Puedes intentar recuperarla en otra operación.';
+ if(report.ghost)return 'Extracción sin alarma ni cuerpos descubiertos: prueba otra operación.';
+ if(!report.clean)return 'La extracción no fue limpia. Intenta una ruta con menos exposición en la próxima operación.';
+ return 'Extracción completada. Intenta mejorar tu marca sin sacrificar la seguridad de la escuadra.';
+}

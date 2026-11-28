@@ -1,4 +1,4 @@
-import test from 'node:test';import assert from 'node:assert/strict';import {missionReport,bestScore} from '../src/report.js';
+import test from 'node:test';import assert from 'node:assert/strict';import {missionReport,bestScore,missionReportTitle,missionReportAdvice} from '../src/report.js';
 const state={phase:'won',agents:[{hp:100},{hp:100}],time:25,compromised:false,playerShots:0,neutralized:0,alert:.15};
 test('clean extraction ranks above a faster compromised extraction',()=>{const a=missionReport(state),b=missionReport({...state,time:2,compromised:true,playerShots:2});assert.equal(a.rank,'S');assert.ok(a.score>b.score);assert.equal(a.peak,15);assert.equal(b.clean,false);});
 test('damage lowers score and failures cannot improve a record',()=>{const a=missionReport(state),b=missionReport({...state,agents:[{hp:60},{hp:100}]});assert.ok(a.score>b.score);assert.equal(missionReport({...state,phase:'active'}),null);const fail=missionReport({...state,phase:'failed'});assert.equal(fail.score,0);assert.equal(bestScore(900,fail),900);assert.equal(bestScore(NaN,a),a.score);assert.equal(bestScore(a.score+1,a),a.score+1);});
@@ -16,4 +16,24 @@ test('a ghost extraction needs no found bodies and no general alarm, and scores 
  assert.equal(found.ghost,false);assert.equal(found.bodiesFound,1);assert.equal(alarm.ghost,false);assert.equal(alarm.alarm,true);assert.equal(loud.ghost,false);
  assert.equal(ghost.score-found.score,100);assert.equal(found.clean,true);
  assert.equal(missionReport({...withTakedowns,phase:'failed'}).ghost,false);
+});
+
+test('debrief title distinguishes actual general alarm from other compromised extractions',()=>{
+ const ghost=missionReport(state),contact=missionReport({...state,compromised:true}),alarm=missionReport({...state,compromised:true,lockdownEvents:1}),found=missionReport({...state,bodiesFound:1});
+ assert.equal(missionReportTitle(ghost),'Extracción fantasma');
+ assert.equal(missionReportTitle(contact),'Extracción comprometida');
+ assert.equal(missionReportTitle(alarm),'Extracción bajo alarma');
+ assert.equal(missionReportTitle(found),'Extracción limpia');
+ assert.equal(missionReportTitle(missionReport({...state,phase:'failed'})),'Operación fallida');
+});
+test('debrief advice prioritizes measured alarm, discovered bodies, damage and optional intel',()=>{
+ const advice=changes=>missionReportAdvice(missionReport({...state,...changes}));
+ assert.match(advice({compromised:true,lockdownEvents:1,bodiesFound:1}),/paneles/);
+ assert.match(advice({bodiesFound:1}),/cuerpos/);
+ assert.match(advice({agents:[{hp:70},{hp:100}]}),/salud/);
+ assert.match(advice({intel:{collected:false}}),/inteligencia secundaria/);
+ assert.match(advice({}),/sin alarma/);
+ assert.match(advice({compromised:true}),/exposición/);
+ assert.match(advice({phase:'failed'}),/objetivos/);
+ assert.doesNotMatch(advice({compromised:true}),/alarma general se activó/);
 });

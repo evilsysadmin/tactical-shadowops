@@ -20,7 +20,7 @@ import {createArmoryView} from './armoryView.js';
 import {createBriefingView} from './briefingView.js';
 import {captureDeployment,restoreDeployment,readDeployment,writeDeployment} from './deploymentLoadout.js';
 import {operativeState,doorLabel} from './hud.js';
-import {missionReport,bestScore} from './report.js';
+import {missionReport,bestScore,missionReportTitle,missionReportAdvice} from './report.js';
 import {readCareer,writeCareer,applyMission,applyCareer,operativeCareer,rankFor} from './career.js';
 import {SKILLS} from './skills.js';
 import {sensorAngle} from './security.js';
@@ -274,7 +274,8 @@ function showReport(){
  const best=bestScore(previous,report),globalBest=bestScore(globalPrevious,report);
  if(report.success){writeBest(bestKey(),best);writeBest(globalBestKey(),globalBest);}
  if(report.intelSecured)writeBest(intelKey(),1);
- el('report-title').textContent=report.success?(report.ghost?'Extracción fantasma':report.clean?'Extracción limpia':'Extracción bajo alarma'):'Operación fallida';
+ el('report-title').textContent=missionReportTitle(report);
+ el('report-advice').textContent=missionReportAdvice(report);
  el('report-rank').textContent=report.rank;
  el('report-score').textContent=report.score+' pts';
  el('report-stats').textContent=report.seconds+' s · Salud del equipo '+report.health+'/200 · Disparos '+report.shots+' · Vigilantes fuera de combate '+report.neutralized+(report.takedowns?' (derribos '+report.takedowns+')':'')+' · Cuerpos descubiertos '+report.bodiesFound+(report.alarm?' · Alarma general':'')+' · Detección '+report.peak+'%'+(report.ghost?' · Fantasma +100':'');

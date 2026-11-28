@@ -572,12 +572,12 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   const a=state.agents[index];if(!a||a.hp<=0)return null;
   const t=state.agents.find(o=>o!==a&&o.downed&&dist(o,a)<=BLEED.reach&&sight(o,a)),ap=turnMode?AP_COST.revive:0;
   const reason=state.phase!=='active'?'inactive':!t?'none':a.loadout.medkits<=0?'empty':a.hack||a.dragging!=null?'busy':turnMode&&!ready()?'phase':turnMode&&a.ap<ap?'budget':null;
-  return {ok:reason===null,reason,ap,target:t?state.agents.indexOf(t):-1,hp:BLEED.reviveHp,bleed:t?.bleed??null};
+  return {ok:reason===null,reason,ap,target:t?state.agents.indexOf(t):-1,hp:t?Math.min(t.maxHp??100,BLEED.reviveHp+medkitHealing(a.skills)-medkitHealing()):0,bleed:t?.bleed??null};
  }
  function revive(index=state.selected){
   const plan=previewRevive(index);if(!plan?.ok)return false;
   const a=state.agents[index],t=state.agents[plan.target];if(turnMode&&!spend(a,plan.ap))return false;
-  if(t.carriedBy!=null)dropTeammate(state.agents[t.carriedBy]);a.loadout.medkits--;a.record.healing+=BLEED.reviveHp;state.rescues=(state.rescues||0)+1;t.hp=Math.min(t.maxHp??100,BLEED.reviveHp);t.downed=false;t.bleed=null;t.exposure=0;
+  if(t.carriedBy!=null)dropTeammate(state.agents[t.carriedBy]);a.loadout.medkits--;a.record.healing+=plan.hp;state.rescues=(state.rescues||0)+1;t.hp=plan.hp;t.downed=false;t.bleed=null;t.exposure=0;
   notify(a.name+' reanima a '+t.name+'.');return true;
  }
  // Carry a downed teammate: slow and crouched like dragging a body, but it

@@ -577,7 +577,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
  function revive(index=state.selected){
   const plan=previewRevive(index);if(!plan?.ok)return false;
   const a=state.agents[index],t=state.agents[plan.target];if(turnMode&&!spend(a,plan.ap))return false;
-  if(t.carriedBy!=null)dropTeammate(state.agents[t.carriedBy]);a.loadout.medkits--;a.record.healing+=plan.hp;state.rescues=(state.rescues||0)+1;t.hp=plan.hp;t.downed=false;t.bleed=null;t.exposure=0;
+  if(t.carriedBy!=null)dropTeammate(state.agents[t.carriedBy]);a.loadout.medkits--;a.record.healing+=plan.hp;a.record.revives=(a.record.revives||0)+1;state.rescues=(state.rescues||0)+1;t.hp=plan.hp;t.downed=false;t.bleed=null;t.exposure=0;
   notify(a.name+' reanima a '+t.name+'.');return true;
  }
  // Carry a downed teammate: slow and crouched like dragging a body, but it

@@ -161,3 +161,27 @@ test('legacy careers keep their previous skill level and never infer historic ta
  assert.equal(skillsFromTotals({takedowns:1.5}).stealth,50);
  assert.equal(skillsFromTotals({neutralizations:5}).stealth,50);
 });
+
+test('service records credit real revivals to the rescuer, not the recipient',()=>{
+ const s=makeSim(MAP,{mode:'turns'}),[a,t]=s.state.agents;
+ Object.assign(a,{x:2.5,y:1.5});Object.assign(t,{x:3.5,y:1.5,hp:0,downed:true,bleed:2});
+ assert.ok(s.revive(0));assert.equal(a.record.revives,1);
+ assert.deepEqual(applyMission({},s.state,missionReport(s.state)).gains,[]);
+ s.state.phase='failed';
+ const {career}=applyMission({},s.state,missionReport(s.state));
+ assert.equal(career.Vega.revives,1);assert.equal(career.Echo.revives,0);
+ const st=memory();assert.ok(writeCareer(st,career));assert.equal(readCareer(st).Vega.revives,1);
+});
+test('carried extraction credit requires successful extraction and a real carried teammate',()=>{
+ const s=makeSim(MAP),[a,t]=s.state.agents;
+ s.state.guards=[];Object.assign(a,s.exit);Object.assign(t,{...s.exit,hp:0,downed:true,bleed:20});
+ assert.ok(s.carry(0));assert.ok(s.carry(0));assert.ok(s.carry(0));
+ s.state.carrier=0;s.state.paused=false;s.tick(.01);
+ assert.equal(s.state.phase,'won');
+ const {career}=applyMission({},s.state,missionReport(s.state));
+ assert.equal(career.Vega.carryExtractions,1);assert.equal(career.Echo.carryExtractions,0);
+ s.state.phase='failed';assert.equal(applyMission({},s.state,missionReport(s.state)).career.Vega.carryExtractions,0);
+ s.state.phase='won';t.carriedBy=null;assert.equal(applyMission({},s.state,missionReport(s.state)).career.Vega.carryExtractions,0);
+ assert.equal(operativeCareer({Vega:{revives:-1,carryExtractions:2.5}},'Vega').revives,0);
+ assert.equal(operativeCareer({Vega:{revives:-1,carryExtractions:2.5}},'Vega').carryExtractions,0);
+});

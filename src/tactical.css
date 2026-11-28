@@ -420,3 +420,5 @@ body[data-lockdown=true] .field-hud{background:rgba(70,14,16,.88);border-color:r
 
 /* Keep the lifetime skill bar; the compact second line shows practice toward +1. */
 .op-skill-next{grid-column:1/-1;font:500 9px ui-monospace,monospace;color:#a9c4c4;white-space:nowrap;line-height:1.1;}
+
+.dossier-journal{border-top:1px solid #405b61;padding:10px 0 14px}.dossier-journal summary{cursor:pointer;color:#bce0d5;font-weight:600}.dossier-journal ol{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px}.dossier-journal li{display:grid;gap:4px;border-left:2px solid #8fd3c4;padding:6px 10px;background:#263e45;overflow-wrap:anywhere}.dossier-journal li[data-success=false]{border-color:#d58c80}.dossier-journal li small,.dossier-journal p{color:#b2c7c7;font-size:12px}.dossier-journal p[hidden]{display:none}

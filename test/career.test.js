@@ -189,9 +189,10 @@ test('carried extraction credit requires successful extraction and a real carrie
 test('service decorations have exact thresholds and use sanitized historical totals',()=>{
  assert.deepEqual(serviceDecorations({}),[]);
  for(const d of SERVICE_DECORATIONS){
-  assert.equal(serviceDecorations({[d.stat]:d.threshold-1}).some(x=>x.id===d.id),false);
-  assert.equal(serviceDecorations({[d.stat]:d.threshold}).some(x=>x.id===d.id),true);
-  assert.equal(serviceDecorations({[d.stat]:String(d.threshold)}).some(x=>x.id===d.id),false);
+  const totals=d.stat==='bestStandingStreak'?{successes:d.threshold}:{};
+  assert.equal(serviceDecorations({...totals,[d.stat]:d.threshold-1}).some(x=>x.id===d.id),false);
+  assert.equal(serviceDecorations({...totals,[d.stat]:d.threshold}).some(x=>x.id===d.id),true);
+  assert.equal(serviceDecorations({...totals,[d.stat]:String(d.threshold)}).some(x=>x.id===d.id),false);
  }
 });
 test('a completed real takedown unlocks a decoration only for its operative and only once',()=>{

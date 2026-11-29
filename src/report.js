@@ -19,6 +19,7 @@ export function missionReport(state){
 // not change the score; the report lists them and marks first-time ones.
 export const MEDALS=Object.freeze([
  {id:'ghost',name:'Fantasma',detail:'Extracción limpia, sin cuerpos descubiertos ni alarma',test:(s,r)=>r.ghost},
+ {id:'ghost-intel',name:'Operación quirúrgica',detail:'Recuperaste la inteligencia secundaria en una extracción fantasma',test:(s,r)=>r.ghost&&s.intel?.collected===true},
  {id:'pacifist',name:'Sin bajas',detail:'Nadie fuera de combate y ni un disparo',test:s=>s.neutralized===0&&s.playerShots===0},
  {id:'no-trace',name:'Sin rastro',detail:'Todos los derribados guardados en archivadores y ninguno descubierto',test:(s,r)=>s.neutralized>0&&(s.bodiesStashed||0)>=s.neutralized&&r.bodiesFound===0},
  {id:'infiltrator',name:'Infiltrado',detail:'Un operativo se puso el uniforme enemigo',test:s=>(s.disguises||0)>0},

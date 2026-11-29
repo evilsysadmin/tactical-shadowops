@@ -356,13 +356,14 @@ try{
  await page.waitForURL(u=>!u.searchParams.has('scenario'));
  await page.waitForFunction(()=>document.querySelector('#game')?.dataset.scenario==='black-envelope'&&document.querySelector('#game').dataset.fittedFurniture==='10');
  assert.equal(await page.locator('#game').getAttribute('data-interior-props'),'17');
- // Ctrl+R: a deployed mission resumes exactly where it was.
- await deploy();await page.keyboard.press('Digit1');await clickWorld(2.5,4.5);
+ // Ctrl+R: a deployed mission resumes exactly where it was, even if armory preferences changed.
+ await enterBriefing();await page.locator('#difficulty-select').selectOption('scarce-resources');await deploy();await page.keyboard.press('Digit1');await clickWorld(2.5,4.5);
  await page.waitForFunction(()=>document.querySelector('#mission-phase').textContent.includes('ESCUADRA')&&document.querySelector('#unit-ap-0').textContent!=='6/6 AP');
- const apBefore=await page.locator('#unit-ap-0').textContent(),phaseBefore=await page.locator('#mission-phase').textContent();
+ const apBefore=await page.locator('#unit-ap-0').textContent(),phaseBefore=await page.locator('#mission-phase').textContent(),ammoBefore=await page.locator('#unit-ammo-0').textContent();
+ await page.evaluate(()=>{const key='tactical-shadowops:deployment:v1',data=JSON.parse(localStorage.getItem(key)||'{"version":1,"choices":{}}');data.choices.Vega={primary:data.choices.Vega?.primary==='p90'?'p226':'p90',secondary:null};localStorage.setItem(key,JSON.stringify(data));});
  await page.reload({waitUntil:'domcontentloaded'});await page.locator('#pause').waitFor({state:'visible',timeout:20000});
  assert.equal(await page.locator('#deploy-squad').isVisible(),false,'resumed without the briefing');
- assert.equal(await page.locator('#unit-ap-0').textContent(),apBefore);assert.equal(await page.locator('#mission-phase').textContent(),phaseBefore);
+ assert.equal(await page.locator('#unit-ap-0').textContent(),apBefore);assert.equal(await page.locator('#mission-phase').textContent(),phaseBefore);assert.equal(await page.locator('#unit-ammo-0').textContent(),ammoBefore);assert.equal(await page.locator('#game').getAttribute('data-difficulty'),'scarce-resources');
  assert.deepEqual(errors,[]);
  if(assetState!=='premium'){console.warn('::warning::Live R2 artwork unavailable; see HTTP/CORS diagnostics. Deterministic premium and outage tests remain mandatory.');if(process.env.REQUIRE_LIVE_SPRITES==='1')assert.equal(assetState,'premium');}
  console.log('Browser smoke passed: render, canvas selection, camera, pause, restart, mobile layout');

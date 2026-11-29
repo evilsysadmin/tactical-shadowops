@@ -73,3 +73,8 @@ export function operativeContributions(state,report){
   return {name:a.name,facts,health:Math.max(0,a.hp),maxHealth:a.maxHp??100};
  });
 }
+
+// Preserve the original Black Envelope key; authored scenarios own their own records.
+export function intelRecordKey(scenario,code,suffix=''){
+ return 'tactical-shadowops.'+(scenario||'black-envelope')+'.intel.v1:'+code+suffix;
+}

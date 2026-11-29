@@ -20,7 +20,7 @@ import {createArmoryView} from './armoryView.js';
 import {createBriefingView} from './briefingView.js';
 import {captureDeployment,restoreDeployment,readDeployment,writeDeployment} from './deploymentLoadout.js';
 import {operativeState,doorLabel,skillBenefit,operativeSpecialization} from './hud.js';
-import {missionReport,bestScore,missionReportTitle,missionReportAdvice} from './report.js';
+import {missionReport,bestScore,missionReportTitle,missionReportAdvice,operativeContributions} from './report.js';
 import {readCareer,writeCareer,applyMission,applyCareer,operativeCareer,rankFor,serviceDecorations,SERVICE_DECORATIONS} from './career.js';
 import {SKILLS} from './skills.js';
 import {sensorAngle} from './security.js';
@@ -281,6 +281,12 @@ function showReport(){
  el('report-stats').textContent=report.seconds+' s · Salud del equipo '+report.health+'/200 · Disparos '+report.shots+' · Vigilantes fuera de combate '+report.neutralized+(report.takedowns?' (derribos '+report.takedowns+')':'')+' · Cuerpos descubiertos '+report.bodiesFound+(report.alarm?' · Alarma general':'')+' · Detección '+report.peak+'%'+(report.ghost?' · Fantasma +100':'');
  el('report-best').textContent='Operación '+sim.operation.label+' · récord '+best+(report.success&&report.score>previous?' · Nuevo récord':'')+' · Mejor global: '+globalBest;
  const intelReport=el('report-intel');intelReport.hidden=!report.intelAvailable;intelReport.textContent=report.intelSecured?'Intel secundaria asegurada · Distinción obtenida':'Intel secundaria no asegurada'+(readBest(intelKey())?' · Distinción previa conservada':'');
+ const contributions=el('report-contributions');
+ contributions.replaceChildren(...operativeContributions(sim.state,report).map(o=>{
+  const li=document.createElement('li'),name=document.createElement('strong'),detail=document.createElement('span');
+  name.textContent=o.name;detail.textContent=o.health+'/'+o.maxHealth+' HP · '+(o.facts.join(' · ')||'Sin otras acciones destacadas registradas');
+  li.append(name,detail);return li;
+ }));
  renderMedals(report);
  renderCareerGains(report);
  el('report').hidden=false;

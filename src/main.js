@@ -269,7 +269,8 @@ const classicBestKey=()=> scenario.classicBestKey+modeSuffix();
 const globalBestKey=()=> 'tactical-shadowops.'+scenario.id+'.global-best.v1'+scoreSuffix();
 const bestKey=()=> opCode===CLASSIC?classicBestKey():'tactical-shadowops.black-envelope.op-best.v1:'+opCode+scoreSuffix();
 const intelKey=()=>intelRecordKey(scenario.id,opCode,scoreSuffix());
-restoreDeployment(sim,readDeployment(deploymentStorage()));
+// A resumed mission owns its saved loadout and remaining resources.
+if(briefing)restoreDeployment(sim,readDeployment(deploymentStorage()));
 function readBest(key){try{return Number(localStorage.getItem(key))||0;}catch{return 0;}}
 function writeBest(key,score){try{localStorage.setItem(key,String(score));}catch{}}
 function showReport(){

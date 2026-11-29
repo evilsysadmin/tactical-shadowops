@@ -1,4 +1,4 @@
-import {contractOutcome} from './contracts.js';
+import {contractOutcome,readContractRecord,writeContractRecord,recordContractOutcome,contractRecordLabel} from './contracts.js';
 import Phaser from 'phaser';
 import {makeFrameClock} from './frameClock.js';
 import {makeHoverQueue} from './hoverPreview.js';
@@ -45,6 +45,7 @@ let security=opCode!==CLASSIC&&new URLSearchParams(location.search).get('sec')==
 const deploymentStorage=()=>{try{return window.localStorage;}catch{return null;}};
 // Local service records for now; career.js keeps storage behind read/write so a remote backend can replace it.
 let career=readCareer(deploymentStorage());
+let contractRecord=readContractRecord(deploymentStorage());
 const createMission=mode=>{const m=scenario.make({mode,code:opCode,extraction,security});applyCareer(m,career);return m;};
 let briefing=true,selectingMission=true;
 let smokeGfx,sim=createMission('turns'),gfx,overlay,beacon,interior,lastEvent=0,audio,appendMode=false,lastStatus="",lastDoorEvent=0,lastWarningEvent=0,visualTime=0,pulses=[],labels=[],lastShot=0,reported=false,angles=new WeakMap();
@@ -282,7 +283,7 @@ function showReport(){
  el('report-stats').textContent=report.seconds+' s · Salud del equipo '+report.health+'/200 · Disparos '+report.shots+' · Vigilantes fuera de combate '+report.neutralized+(report.takedowns?' (derribos '+report.takedowns+')':'')+' · Cuerpos descubiertos '+report.bodiesFound+(report.alarm?' · Alarma general':'')+' · Detección '+report.peak+'%'+(report.ghost?' · Fantasma +100':'');
  el('report-best').textContent='Operación '+sim.operation.label+' · récord '+best+(report.success&&report.score>previous?' · Nuevo récord':'')+' · Mejor global: '+globalBest;
  const intelReport=el('report-intel');intelReport.hidden=!report.intelAvailable;intelReport.textContent=report.intelSecured?'Intel secundaria asegurada · Distinción obtenida':'Intel secundaria no asegurada'+(readBest(intelKey())?' · Distinción previa conservada':'');
- const contract=contractOutcome(sim,report);const contractNode=el('report-contract');contractNode.textContent='Contrato opcional · '+contract.name+' · '+(contract.fulfilled?'Cumplido':'No cumplido');contractNode.dataset.fulfilled=String(contract.fulfilled);
+ const contract=contractOutcome(sim,report),result=recordContractOutcome(contractRecord,contract);contractRecord=result.record;writeContractRecord(deploymentStorage(),contractRecord);const contractNode=el('report-contract');contractNode.textContent='Contrato opcional · '+contract.name+' · '+(contract.fulfilled?'Cumplido':'No cumplido')+(result.first?' · Primera vez':'')+(result.collection?' · Nueva distinción: Maestro de contratos':'')+' · '+contractRecordLabel(contractRecord,contract.id);contractNode.dataset.fulfilled=String(contract.fulfilled);
  const contributions=el('report-contributions');
  contributions.replaceChildren(...operativeContributions(sim.state,report).map(o=>{
   const li=document.createElement('li'),name=document.createElement('strong'),detail=document.createElement('span');
@@ -343,7 +344,7 @@ for(const s of SCENARIOS){
 for(const [id,value] of SCENARIOS.map(s=>[s.button,s.id]))el(id).onclick=()=>{const select=el('scenario-select');if(select.value!==value){select.value=value;select.onchange();}};
 for(const i of [0,1])el('briefing-'+i).onclick=()=>openDossier(i,'armory');
 function sync(){
- briefingView.refresh(sim,briefing?(selectingMission?'selection':'briefing'):'deployed',career);
+ briefingView.refresh(sim,briefing?(selectingMission?'selection':'briefing'):'deployed',career,contractRecord);
  updateDossier();
  const s=sim.state,agents=sim.selection(),quiet=agents.every(a=>a.crouch),mixed=agents.some(a=>a.crouch)&&!quiet,active=!briefing&&s.phase==='active';
  const turns=s.mode==='turns',turnReady=!turns||s.turn.stage==='player';

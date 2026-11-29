@@ -53,3 +53,23 @@ export function missionReportAdvice(report){
  if(!report.clean)return 'La extracción no fue limpia. Intenta una ruta con menos exposición en la próxima operación.';
  return 'Extracción completada. Intenta mejorar tu marca sin sacrificar la seguridad de la escuadra.';
 }
+
+// Individual contributions use only recorded actions, not inferred performance.
+export function operativeContributions(state,report){
+ if(!report)return [];
+ const count=v=>Number.isSafeInteger(v)&&v>0?v:0;
+ const quantity=(n,one,many)=>n+' '+(n===1?one:many);
+ return state.agents.map((a,i)=>{
+  const r=a.record||{},facts=[];
+  const carried=Number.isInteger(a.carrying)?state.agents[a.carrying]:null;
+  if(report.success&&carried&&carried!==a&&carried.downed&&carried.carriedBy===i)facts.push('Extrajo a '+carried.name+' a cuestas');
+  if(report.success&&state.carrier===i)facts.push('Extrajo el expediente');
+  const revives=count(r.revives),takedowns=count(r.takedowns),neutralizations=count(r.neutralizations),hacks=count(r.hacks),healing=count(r.healing);
+  if(revives)facts.push(quantity(revives,'reanimación','reanimaciones'));
+  if(neutralizations)facts.push(quantity(neutralizations,'neutralización','neutralizaciones')+(takedowns?' ('+quantity(takedowns,'derribo silencioso','derribos silenciosos')+')':''));
+  else if(takedowns)facts.push(quantity(takedowns,'derribo silencioso','derribos silenciosos'));
+  if(hacks)facts.push(quantity(hacks,'hackeo','hackeos'));
+  if(healing)facts.push(healing+' HP recuperados mediante sus acciones');
+  return {name:a.name,facts,health:Math.max(0,a.hp),maxHealth:a.maxHp??100};
+ });
+}

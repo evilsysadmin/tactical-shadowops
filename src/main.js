@@ -1,3 +1,4 @@
+import {CAMPAIGN_ID,CAMPAIGN_STAGES,nextCampaignStage,resolveCampaignStage,recordCampaignOutcome,readCampaign,writeCampaign} from './campaign.js';
 import {DIFFICULTY_MODIFIERS,hasDifficultyModifier,toggleDifficultyModifier} from './difficultyModifiers.js';
 import {normalizeDifficulty,difficultyRecordSuffix,difficultyLabel,extractionCountdown} from './difficulty.js';
 import {contractOutcome,readContractRecord,writeContractRecord,recordContractOutcome,contractRecordLabel} from './contracts.js';
@@ -51,15 +52,17 @@ const deploymentStorage=()=>{try{return window.localStorage;}catch{return null;}
 // Local service records for now; career.js keeps storage behind read/write so a remote backend can replace it.
 let career=readCareer(deploymentStorage());
 let contractRecord=readContractRecord(deploymentStorage());
+const campaignParams=new URLSearchParams(location.search),campaignStage=resolveCampaignStage(campaignParams.get('campaign'),campaignParams.get('stage'),scenario.id);
+let campaignRecord=readCampaign(deploymentStorage());
 const createMission=mode=>{const m=scenario.make({mode,code:opCode,extraction,security});applyCareer(m,career);m.state.difficulty=difficulty;return m;};
 let briefing=true,selectingMission=true;
 let smokeGfx,sim=createMission('turns'),gfx,overlay,beacon,interior,lastEvent=0,audio,appendMode=false,lastStatus="",lastDoorEvent=0,lastWarningEvent=0,visualTime=0,pulses=[],labels=[],lastShot=0,reported=false,angles=new WeakMap();
 // Survive a page reload (Ctrl+R): a deployed mission is saved locally and
 // resumed when the URL still names the same scenario and operation.
 const SAVE_KEY='tactical-shadowops.mission.v1';let abandoning=false;
-function writeSave(){const st=deploymentStorage();if(!st)return;try{if(abandoning||briefing||sim.state.phase!=='active'){st.removeItem(SAVE_KEY);return;}st.setItem(SAVE_KEY,JSON.stringify({scenario:scenario.id,code:opCode,extraction,security,difficulty,mode:sim.state.mode,sim:sim.snapshot()}));}catch{}}
+function writeSave(){const st=deploymentStorage();if(!st)return;try{if(abandoning||briefing||sim.state.phase!=='active'){st.removeItem(SAVE_KEY);return;}st.setItem(SAVE_KEY,JSON.stringify({scenario:scenario.id,code:opCode,extraction,security,difficulty,campaignStage,mode:sim.state.mode,sim:sim.snapshot()}));}catch{}}
 {let saved=null;try{saved=JSON.parse(deploymentStorage()?.getItem(SAVE_KEY)||'null');}catch{}
- if(saved&&saved.scenario===scenario.id&&saved.code===opCode){
+ if(saved&&saved.scenario===scenario.id&&saved.code===opCode&&(saved.campaignStage??null)===campaignStage){
   extraction=saved.extraction==='alternate'?'alternate':'standard';security=saved.security==='reinforced'?'reinforced':'standard';
   difficulty=normalizeDifficulty(saved.difficulty??saved.sim?.state?.difficulty);
   const resumed=createMission(saved.mode==='realtime'?'realtime':'turns');
@@ -276,6 +279,34 @@ const intelKey=()=>intelRecordKey(scenario.id,opCode,scoreSuffix());
 if(briefing)restoreDeployment(sim,readDeployment(deploymentStorage()));
 function readBest(key){try{return Number(localStorage.getItem(key))||0;}catch{return 0;}}
 function writeBest(key,score){try{localStorage.setItem(key,String(score));}catch{}}
+function refreshCampaign(){
+ const next=nextCampaignStage(campaignRecord),done=next===null;
+ const start=el('campaign-start');start.disabled=done;start.textContent=done?'Campaña completada':next===0&&!campaignRecord[0].attempts?'Iniciar campaña':'Continuar campaña';
+ el('campaign-status').textContent='Black Ledger · '+(done?'3/3 etapas completadas':next+'/3 etapas completadas · '+CAMPAIGN_STAGES[next].name);
+ el('campaign-exit').hidden=campaignStage===null;
+ const note=el('briefing-campaign');note.hidden=campaignStage===null;
+ if(campaignStage!==null)note.textContent='BLACK LEDGER · Etapa '+(campaignStage+1)+'/3 · '+CAMPAIGN_STAGES[campaignStage].brief+(next!==campaignStage?' · Etapa no puntuable para la campaña':'');
+}
+function openCampaignStage(){
+ campaignRecord=readCampaign(deploymentStorage());const next=nextCampaignStage(campaignRecord);
+ if(next===null){refreshCampaign();return;}
+ if(!writeCampaign(deploymentStorage(),campaignRecord)){window.alert('No se puede guardar el progreso de campaña en este navegador.');return;}
+ const url=new URL(location.href);for(const k of ['op','ex','sec'])url.searchParams.delete(k);
+ url.searchParams.set('scenario',CAMPAIGN_STAGES[next].scenario);url.searchParams.set('campaign',CAMPAIGN_ID);url.searchParams.set('stage',String(next));
+ abandoning=true;writeSave();location.assign(url.href);
+}
+function renderCampaignOutcome(report){
+ const node=el('report-campaign'),button=el('report-campaign-next');node.hidden=campaignStage===null;button.hidden=true;
+ if(campaignStage===null)return;
+ campaignRecord=readCampaign(deploymentStorage());
+ const outcome=recordCampaignOutcome(campaignRecord,campaignStage,scenario.id,report);
+ if(!outcome.accepted){node.textContent='Black Ledger · Esta etapa no modifica el progreso de campaña.';return;}
+ if(!writeCampaign(deploymentStorage(),outcome.record)){node.textContent='Black Ledger · No se pudo guardar el progreso. Repite la etapa para registrarla.';return;}
+ campaignRecord=outcome.record;refreshCampaign();
+ const next=nextCampaignStage(campaignRecord);
+ node.textContent='Black Ledger · '+(next===null?'Campaña completada · 3/3':outcome.advanced?'Etapa completada · '+next+'/3 · Siguiente: '+CAMPAIGN_STAGES[next].name:'Etapa fallida · Puedes repetirla');
+ button.hidden=!outcome.advanced||next===null;
+}
 function showReport(){
  if(reported||sim.state.phase==='active')return;
  const report=missionReport(sim.state);reported=true;
@@ -299,6 +330,7 @@ function showReport(){
  }));
  renderMedals(report);
  renderCareerGains(report);
+ renderCampaignOutcome(report);
  el('report').hidden=false;
 }
 // Distinctions earned this mission; the ones never earned before on this map are marked new.
@@ -340,6 +372,9 @@ el('dossier-reload').onclick=()=>inventoryAction('reload',dossierIndex,()=>sim.r
 const briefingView=createBriefingView(el);
 function deploySquad(){if(!briefing||selectingMission)return;briefing=false;sim.sealDeployment();clearPreview();frameClock.reset(performance.now());lastStatus='';sync();focusGame();}
 el('deploy-squad').onclick=deploySquad;
+el('campaign-start').onclick=openCampaignStage;
+el('report-campaign-next').onclick=openCampaignStage;
+el('campaign-exit').onclick=()=>{const url=new URL(location.href);url.searchParams.delete('campaign');url.searchParams.delete('stage');abandoning=true;writeSave();location.assign(url.href);};
 el('open-briefing').onclick=()=>{if(!briefing)return;selectingMission=false;lastStatus='';sync();el('briefing-0').focus();};
 el('briefing-back').onclick=()=>{selectingMission=true;lastStatus='';sync();el('open-briefing').focus();};
 // Map files need no HTML: any registered scenario without a selector button or
@@ -445,7 +480,7 @@ function undoAction(){clearPreview();const ok=sim.undo();tone(ok?340:125);if(ok)
 function silentTakedown(){clearPreview();const s=sim.state,pool=s.selected===-1?s.agents.map((_,i)=>i):[s.selected],index=pool.find(i=>sim.previewTakedown(i)?.ok),dragger=index===undefined?pool.find(i=>sim.previewDrag(i)?.ok):undefined;const hider=pool.find(i=>sim.previewHide(i)?.ok),stash=index===undefined&&hider!==undefined&&sim.previewHide(hider).action==='stash';const ok=index!==undefined?sim.takedown(index):stash?sim.hide(hider):dragger!==undefined?sim.drag(dragger):hider!==undefined&&sim.hide(hider);tone(ok?300:125);sync();}
 function hackTerminal(){clearPreview();const s=sim.state,index=(s.selected===-1?s.agents.map((_,i)=>i):[s.selected]).find(i=>sim.previewHack(i)?.ok);const ok=index!==undefined&&sim.hack(index);tone(ok?520:125);sync();}
 function door(){clearPreview();const agents=sim.selection();const near=[...sim.doors.values()].sort((a,b)=>Math.min(...agents.map(p=>Math.hypot(p.x-a.x-.5,p.y-a.y-.5)))-Math.min(...agents.map(p=>Math.hypot(p.x-b.x-.5,p.y-b.y-.5))));const ok=near.some(d=>sim.interactDoor(d.x,d.y));tone(ok?340:125);sync();}
-function showOperation(){const o=sim.operation;el('game').dataset.scenario=scenario.id;el('scenario-select').value=scenario.id;el('scenario-name').textContent=scenario.title;el('new-op').disabled=fixedScenario;el('retry-new').hidden=fixedScenario;el('op-form').hidden=fixedScenario;extraction=o.extraction;security=o.security;el('security-select').disabled=o.code===CLASSIC;el('security-select').value=security;el('game').dataset.security=security;for(const modifier of DIFFICULTY_MODIFIERS)el('difficulty-'+modifier.id).checked=hasDifficultyModifier(difficulty,modifier.id);el('game').dataset.difficulty=difficulty;el('game').dataset.guardCount=String(o.guardCount);el('op-security').textContent='Vigilancia: '+o.guardCount+' guardias'+(security==='reinforced'?' · Reforzada':'');el('op-label').textContent='Operación '+o.label;el('game').dataset.operation=String(o.code);el('game').dataset.extraction=o.extraction;el('game').dataset.exit=sim.exit.x+','+sim.exit.y;el('classic-op').disabled=o.code===CLASSIC;el('extraction-select').disabled=o.code===CLASSIC;el('extraction-select').value=extraction;el('mission-exit').textContent='EXTRACCIÓN · '+o.exitRoom.toUpperCase();if(beacon){beacon.clear();drawBeacon(beacon,sim,S,0,true);}try{const url=new URL(location.href);if(o.code===CLASSIC)url.searchParams.delete('op');else url.searchParams.set('op',String(o.code));if(extraction==='alternate')url.searchParams.set('ex','alt');else url.searchParams.delete('ex');if(security==='reinforced')url.searchParams.set('sec','high');else url.searchParams.delete('sec');if(difficulty!=='standard')url.searchParams.set('difficulty',difficulty);else url.searchParams.delete('difficulty');history.replaceState(history.state,'',url);}catch{}}
+function showOperation(){refreshCampaign();const o=sim.operation;el('game').dataset.scenario=scenario.id;el('scenario-select').value=scenario.id;el('scenario-name').textContent=scenario.title;el('new-op').disabled=fixedScenario;el('retry-new').hidden=fixedScenario;el('op-form').hidden=fixedScenario;extraction=o.extraction;security=o.security;el('security-select').disabled=o.code===CLASSIC;el('security-select').value=security;el('game').dataset.security=security;for(const modifier of DIFFICULTY_MODIFIERS)el('difficulty-'+modifier.id).checked=hasDifficultyModifier(difficulty,modifier.id);el('game').dataset.difficulty=difficulty;el('game').dataset.guardCount=String(o.guardCount);el('op-security').textContent='Vigilancia: '+o.guardCount+' guardias'+(security==='reinforced'?' · Reforzada':'');el('op-label').textContent='Operación '+o.label;el('game').dataset.operation=String(o.code);el('game').dataset.extraction=o.extraction;el('game').dataset.exit=sim.exit.x+','+sim.exit.y;el('classic-op').disabled=o.code===CLASSIC;el('extraction-select').disabled=o.code===CLASSIC;el('extraction-select').value=extraction;el('mission-exit').textContent='EXTRACCIÓN · '+o.exitRoom.toUpperCase();if(beacon){beacon.clear();drawBeacon(beacon,sim,S,0,true);}try{const url=new URL(location.href);if(o.code===CLASSIC)url.searchParams.delete('op');else url.searchParams.set('op',String(o.code));if(extraction==='alternate')url.searchParams.set('ex','alt');else url.searchParams.delete('ex');if(security==='reinforced')url.searchParams.set('sec','high');else url.searchParams.delete('sec');if(difficulty!=='standard')url.searchParams.set('difficulty',difficulty);else url.searchParams.delete('difficulty');history.replaceState(history.state,'',url);}catch{}}
 function changeOperation(code,nextExtraction=code===CLASSIC?'standard':extraction,nextSecurity=code===CLASSIC?'standard':security){if(fixedScenario)return false;if(code===opCode&&nextExtraction===extraction&&nextSecurity===security)return true;if(sim.state.phase==='active'&&(sim.state.time>0||sim.state.events.length||sim.state.agents.some(a=>a.route.length||a.target!==null))&&!window.confirm('Cambiar operación abandona la misión actual. ¿Continuar?'))return false;opCode=code;extraction=nextExtraction;security=nextSecurity;reset();return true;}
 function newOperation(){if(fixedScenario)return;const next=randomOperationCode();changeOperation(next===opCode?1000+(next-1000+1)%9000:next);}
 function reset(mode=sim.state.mode){if(!briefing)selectingMission=false;briefing=true;clearPreview();if(typeof mode!=='string')mode=sim.state.mode;for(const sprite of actorSprites.values())sprite.destroy();actorSprites.clear();actorMotion=makeActorMotion();actionFeedback=makeActionFeedback();const deployment=captureDeployment(sim);sim=createMission(mode);restoreDeployment(sim,deployment);frameClock.reset(performance.now());initialStandby=sim.state.mode==='realtime';showOperation();setPan(false);applyView(cameraModel.fit());reported=false;angles=new WeakMap();el("report").hidden=true;lastEvent=0;lastDoorEvent=0;lastWarningEvent=0;lastShot=0;shotAudio.reset();cueTracker.reset();combatFx.reset();frameShots=[];lastStatus="";appendMode=false;pulses=[];sync();}
@@ -459,7 +494,7 @@ el('security-select').onchange=()=>{if(!changeOperation(opCode,extraction,el('se
 for(const modifier of DIFFICULTY_MODIFIERS){const checkbox=el('difficulty-'+modifier.id);checkbox.onchange=()=>{if(!briefing){checkbox.checked=hasDifficultyModifier(difficulty,modifier.id);return;}difficulty=toggleDifficultyModifier(difficulty,modifier.id,checkbox.checked);sim.state.difficulty=difficulty;showOperation();sync();};}
 el('op-form').onsubmit=e=>{e.preventDefault();const input=el('op-code'),status=el('op-code-status'),code=parseOperationCode(input.value);if(code===null){input.setAttribute('aria-invalid','true');status.textContent='Código inválido. Usa BE-NNNN o cuatro cifras.';return;}input.removeAttribute('aria-invalid');if(changeOperation(code)){input.value='';status.textContent='Operación '+sim.operation.label+' cargada.';}else status.textContent='Se mantiene la operación actual.';};
 el('op-code').oninput=()=>{el('op-code').removeAttribute('aria-invalid');el('op-code-status').textContent='';};
-el('scenario-select').onchange=()=>{const select=el('scenario-select'),next=select.value;if(sim.state.phase==='active'&&(sim.state.time>0||sim.state.events.length||sim.state.agents.some(a=>a.route.length||a.target!==null))&&!window.confirm('Cambiar escenario abandona la misión actual. ¿Continuar?')){select.value=scenario.id;return;}const url=new URL(location.href);for(const k of ['op','ex','sec'])url.searchParams.delete(k);if(next!==BLACK_ENVELOPE_ID)url.searchParams.set('scenario',next);else url.searchParams.delete('scenario');abandoning=true;writeSave();location.assign(url.href);};
+el('scenario-select').onchange=()=>{const select=el('scenario-select'),next=select.value;if(sim.state.phase==='active'&&(sim.state.time>0||sim.state.events.length||sim.state.agents.some(a=>a.route.length||a.target!==null))&&!window.confirm('Cambiar escenario abandona la misión actual. ¿Continuar?')){select.value=scenario.id;return;}const url=new URL(location.href);for(const k of ['op','ex','sec','campaign','stage'])url.searchParams.delete(k);if(next!==BLACK_ENVELOPE_ID)url.searchParams.set('scenario',next);else url.searchParams.delete('scenario');abandoning=true;writeSave();location.assign(url.href);};
 showOperation();
 function cone(g){if(g.hp===0)return;drawVisionFan(gfx,sim.geometry,{x:g.x,y:g.y,angle:g.angle,arc:.62,range:4.3,samples:32,scale:S,style:guardVisionStyle(g.mode)});}
 // Sensors sweep with mission time; disabled sensors and compromised terminals turn grey/green.

@@ -18,6 +18,7 @@ import {AP_COST} from './turns.js';
 import {barkFor,BARK_SECONDS} from './barks.js';
 import {PERKS} from './perks.js';
 import {NOISE,NOISE_VISIBLE,SMOKE,BLEED} from './noise.js';
+import {noiseVisual} from './noiseVisual.js';
 import {activeWeapon,weaponDefinition,FIRE_MODES} from './loadout.js';
 import {createArmoryView} from './armoryView.js';
 import {createBriefingView} from './briefingView.js';
@@ -465,9 +466,11 @@ function cone(g){if(g.hp===0)return;const a=g.angle,range=4.3;gfx.fillStyle(g.mo
 const NOISE_COLORS={lure:0x8fd3c4,takedown:0xb8a6e6,step:0xd9e6ee,door:0xe6c578,shot:0xff9a5c,hostile:0xff6b6b};
 function drawNoise(s){
  for(const n of s.noises||[]){
-  const age=Math.min(1,Math.max(0,(s.time-n.time)/NOISE_VISIBLE)),grow=Math.min(1,age*1.8),alpha=(1-age)*(n.kind==='step'?.35:.6);
-  gfx.lineStyle(n.kind==='step'?1:2,NOISE_COLORS[n.kind]||0xffffff,alpha);gfx.strokeCircle(n.x*S,n.y*S,n.radius*S*grow);
-  if(n.kind!=='step'){gfx.fillStyle(NOISE_COLORS[n.kind],alpha*.12);gfx.fillCircle(n.x*S,n.y*S,n.radius*S*grow);}
+  const age=Math.min(1,Math.max(0,(s.time-n.time)/NOISE_VISIBLE)),grow=Math.min(1,age*1.8),style=noiseVisual(n.kind,age);
+  const color=NOISE_COLORS[n.kind]||0xffffff,x=n.x*S,y=n.y*S,r=n.radius*S*grow;
+  if(style.outline>0){gfx.lineStyle(style.width,color,style.outline);gfx.strokeCircle(x,y,r);}
+  if(style.fill>0){gfx.fillStyle(color,style.fill);gfx.fillCircle(x,y,r);}
+  if(style.origin>0){gfx.lineStyle(1.5,color,style.origin);gfx.strokeCircle(x,y,5+grow*5);}
  }
 }
 function drawSecurity(s){

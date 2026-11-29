@@ -77,3 +77,18 @@ test('timed extraction succeeds before deadline',()=>{
  const g=makeSim(MAP);g.state.difficulty='timed-extraction';g.state.time=179;g.state.paused=false;g.state.guards.forEach(a=>a.hp=0);
  g.state.carrier=0;for(const a of g.state.agents)Object.assign(a,{x:g.exit.x,y:g.exit.y});g.tick(.1);assert.equal(g.state.phase,'won');
 });
+
+test('combined difficulty applies exposure, supply and deadline rules together',()=>{
+ const g=makeSim(MAP),normal=makeSim(MAP);
+ g.state.difficulty='high-alert,scarce-resources,timed-extraction';
+ for(const sim of [normal,g]){
+  Object.assign(sim.state.guards[0],{x:5.5,y:1.5,angle:Math.PI,points:[[5,1],[8,1]],index:1,route:[{x:8.5,y:1.5}],mode:'patrol'});
+  for(const guard of sim.state.guards.slice(1))guard.hp=0;
+  sim.sealDeployment();sim.state.paused=false;sim.tick(.1);
+ }
+ assert.ok(normal.state.agents[0].exposure>0);
+ assert.ok(Math.abs(g.state.agents[0].exposure-normal.state.agents[0].exposure*1.25)<1e-9);
+ assert.equal(g.state.agents[0].loadout.reserve,Math.floor(normal.state.agents[0].loadout.reserve/2));
+ g.state.time=179.95;g.tick(.1);assert.equal(g.state.phase,'failed');assert.equal(g.state.extractionExpired,true);
+ assert.equal(difficultyRecordSuffix(g.state.difficulty),'.alert.scarce.timed');
+});

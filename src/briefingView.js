@@ -1,3 +1,4 @@
+import {hasDifficultyModifier} from './difficultyModifiers.js';
 import {difficultyLabel,difficultyDetail,deploymentReserve} from './difficulty.js';
 import {missionContract,contractRecordLabel} from './contracts.js';
 import {weaponDefinition} from './loadout.js';
@@ -57,7 +58,7 @@ export function briefingSummary(sim,career={},contractRecord={}){
   service:s.agents.map(a=>serviceLine(a,career)),
   skills:s.agents.map(a=>{const progress=skillTrainingProgress(operativeCareer(career,a.name));return SKILLS.map(({id,name})=>({id,name,short:SKILL_SHORT[id],value:a.skills?.[id]??50,progress:progress[id]}));}),
   perks:s.agents.map(a=>PERKS.filter(p=>a.perks?.includes(p.id)).map(p=>({name:p.name,effect:p.effect}))),
-  kits:s.agents.map(a=>[weaponDefinition(a.loadout.slots.primary.weapon)?.name||'Sin principal',weaponDefinition(a.loadout.slots.secondary.weapon)?.name||'Sin secundaria'].join(' · ')+' · Botiquines: '+a.loadout.medkits+(s.difficulty==='scarce-resources'?' · Reserva al desplegar: '+Object.values(a.loadout.slots).reduce((n,slot)=>n+deploymentReserve(slot.reserve,s.difficulty),0):''))};
+  kits:s.agents.map(a=>[weaponDefinition(a.loadout.slots.primary.weapon)?.name||'Sin principal',weaponDefinition(a.loadout.slots.secondary.weapon)?.name||'Sin secundaria'].join(' · ')+' · Botiquines: '+a.loadout.medkits+(hasDifficultyModifier(s.difficulty,'scarce-resources')?' · Reserva al desplegar: '+Object.values(a.loadout.slots).reduce((n,slot)=>n+deploymentReserve(slot.reserve,s.difficulty),0):''))};
 }
 // Blueprint-style reconnaissance plan: structure, doors, objective and exit only.
 export function drawBriefingMap(canvas,sim){

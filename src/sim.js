@@ -1,4 +1,4 @@
-import {alertDifficultyFactor} from './difficulty.js';
+import {alertDifficultyFactor,deploymentReserve} from './difficulty.js';
 import {geometryFromMap} from './geometry.js';
 import {ambientLight,floorKind} from './environment.js';
 import {BLACK_ENVELOPE} from './levels.js';
@@ -613,7 +613,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
  }
  // Armory is a deployment-time action, not a way to refill magazines mid-mission.
  let deploymentSealed=false;
- function sealDeployment(){deploymentSealed=true;}
+ function sealDeployment(){if(deploymentSealed)return;for(const a of state.agents)for(const slot of Object.values(a.loadout.slots))slot.reserve=deploymentReserve(slot.reserve,state.difficulty);deploymentSealed=true;}
  // Save/restore for surviving a page reload: the whole mission lives in `state`
  // plus door states and the deployment seal; everything else is transient.
  const SAVE_VERSION=1;

@@ -3,7 +3,7 @@ import {difficultyLabel,difficultyDetail,deploymentReserve} from './difficulty.j
 import {missionContract,contractRecordLabel} from './contracts.js';
 import {weaponDefinition} from './loadout.js';
 import {operativeCareer,rankFor} from './career.js';
-import {SKILLS,skillTrainingProgress,detectionFactor,reviveHealing} from './skills.js';
+import {SKILLS,skillTrainingProgress,detectionFactor,reviveHealing,operativeSpecialization} from './skills.js';
 import {hackAp,hackSeconds} from './security.js';
 import {PERKS} from './perks.js';
 import {scenarioById} from './scenarios.js';
@@ -50,7 +50,8 @@ export function squadAdvice(s,threat=threatAssessment(s)){
 }
 function serviceLine(a,career){
  const rank=rankFor(operativeCareer(career,a.name).xp);
- return rank.name+' · '+a.maxHp+' HP';
+ const role=operativeSpecialization(a.skills);
+ return rank.name+' · '+a.maxHp+' HP'+(role?' · '+role.name:'');
 }
 export function briefingSummary(sim,career={},contractRecord={}){
  const o=sim.operation,s=sim.state,threat=threatAssessment(s);

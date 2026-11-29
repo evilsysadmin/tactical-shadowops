@@ -48,3 +48,13 @@ export function skillTrainingProgress(totals){
   return [id,{earned:maxed?required:p[id]%required,required,next:maxed?null:levels[id]+1,maxed}];
  }));
 }
+
+// A descriptive specialization follows the operative's actual training.
+// No class locks or additional buffs: ties do not invent a preferred role.
+const SPECIALIZATIONS=Object.freeze({resistance:'Vanguardia',marksmanship:'Tirador',stealth:'Infiltrador',medicine:'Sanitario',intelligence:'Técnico'});
+export function operativeSpecialization(skills){
+ const ranked=SKILLS.map(({id})=>({id,level:value(skills?.[id])})).sort((a,b)=>b.level-a.level);
+ const [first,second]=ranked;
+ if(first.level<65||first.level===second.level)return null;
+ return {id:first.id,name:SPECIALIZATIONS[first.id],level:first.level};
+}

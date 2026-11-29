@@ -27,6 +27,7 @@ import {missionReport,bestScore,missionReportTitle,missionReportAdvice,operative
 import {readCareer,writeCareer,applyMission,applyCareer,operativeCareer,rankFor,serviceDecorations,SERVICE_DECORATIONS,difficultyServiceSummary} from './career.js';
 import {SKILLS} from './skills.js';
 import {sensorAngle} from './security.js';
+import {drawVisionFan,guardVisionStyle,sensorVisionStyle} from './visionVisual.js';
 import {makeCamera,canvasPoint} from './camera.js';
 import {bakeEnvironment,floorKind} from './environment.js';
 import {drawInterior,roomLabels} from './interior.js';
@@ -459,7 +460,7 @@ el('op-form').onsubmit=e=>{e.preventDefault();const input=el('op-code'),status=e
 el('op-code').oninput=()=>{el('op-code').removeAttribute('aria-invalid');el('op-code-status').textContent='';};
 el('scenario-select').onchange=()=>{const select=el('scenario-select'),next=select.value;if(sim.state.phase==='active'&&(sim.state.time>0||sim.state.events.length||sim.state.agents.some(a=>a.route.length||a.target!==null))&&!window.confirm('Cambiar escenario abandona la misión actual. ¿Continuar?')){select.value=scenario.id;return;}const url=new URL(location.href);for(const k of ['op','ex','sec'])url.searchParams.delete(k);if(next!==BLACK_ENVELOPE_ID)url.searchParams.set('scenario',next);else url.searchParams.delete('scenario');abandoning=true;writeSave();location.assign(url.href);};
 showOperation();
-function cone(g){if(g.hp===0)return;const a=g.angle,range=4.3;gfx.fillStyle(g.mode==="combat"?0xef5555:g.mode==="suspect"?0xff8b63:g.mode==="investigate"?0xf5cc73:0xeab35f,g.mode==="combat"?.29:g.mode==="suspect"?.27:g.mode==="investigate"?.19:.11);gfx.beginPath();gfx.moveTo(g.x*S,g.y*S);for(let i=0;i<=32;i++){const angle=a-.62+1.24*i/32;const r=sim.geometry.rayDistance(g.x,g.y,angle,range);gfx.lineTo((g.x+Math.cos(angle)*r)*S,(g.y+Math.sin(angle)*r)*S);}gfx.closePath();gfx.fillPath();}
+function cone(g){if(g.hp===0)return;drawVisionFan(gfx,sim.geometry,{x:g.x,y:g.y,angle:g.angle,arc:.62,range:4.3,samples:32,scale:S,style:guardVisionStyle(g.mode)});}
 // Sensors sweep with mission time; disabled sensors and compromised terminals turn grey/green.
 // Noise bubbles grow from their source and fade; guards inside them investigate.
 const NOISE_COLORS={lure:0x8fd3c4,takedown:0xb8a6e6,step:0xd9e6ee,door:0xe6c578,shot:0xff9a5c,hostile:0xff6b6b};
@@ -473,7 +474,7 @@ function drawNoise(s){
 function drawSecurity(s){
  for(const sensor of s.security.sensors){
   const x=sensor.x*S,y=sensor.y*S;
-  if(sensor.active){const a=sensorAngle(sensor,s.time);gfx.fillStyle(sensor.alerted?0xff6b6b:0x8fd3ff,sensor.alerted?.26:.12);gfx.beginPath();gfx.moveTo(x,y);for(let i=0;i<=24;i++){const angle=a-sensor.arc+2*sensor.arc*i/24,r=sim.geometry.rayDistance(sensor.x,sensor.y,angle,sensor.range);gfx.lineTo((sensor.x+Math.cos(angle)*r)*S,(sensor.y+Math.sin(angle)*r)*S);}gfx.closePath();gfx.fillPath();}
+  if(sensor.active)drawVisionFan(gfx,sim.geometry,{x:sensor.x,y:sensor.y,angle:sensorAngle(sensor,s.time),arc:sensor.arc,range:sensor.range,samples:24,scale:S,style:sensorVisionStyle(sensor.alerted)});
   gfx.fillStyle(0x10191f);gfx.fillRect(x-6,y-6,12,12);gfx.fillStyle(sensor.active?(sensor.alerted?0xff6b6b:0x8fd3ff):0x56636b);gfx.fillCircle(x,y,3.5);
  }
  for(const t of s.security.terminals){

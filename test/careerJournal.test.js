@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {makeSim,MAP} from '../src/sim.js';
 import {missionReport} from '../src/report.js';
-import {applyMission,operativeCareer,readCareer,writeCareer,JOURNAL_LIMIT} from '../src/career.js';
+import {applyMission,operativeCareer,readCareer,writeCareer,JOURNAL_LIMIT,difficultyServiceSummary} from '../src/career.js';
 test('journal records completed missions chronologically and individual rank gains',()=>{
  const s=makeSim(MAP,{mode:'turns'});
  const initial={Vega:{xp:95,missions:5}};
@@ -37,4 +37,21 @@ test('journal retains the decorations actually awarded in that operation',()=>{
  const {career}=applyMission({Vega:{revives:4}},s.state,missionReport(s.state),'Helix');
  assert.deepEqual(career.Vega.journal[0].decorations,['medical-service']);
  assert.deepEqual(career.Echo.journal[0].decorations,[]);
+});
+
+
+test('difficulty career records count explicit finished settings, preserve separate best scores and leave legacy unknown',()=>{
+ const s=makeSim(MAP);let record={Vega:{missions:42,successes:20}};
+ const commit=(difficulty,phase='won',time=20)=>{s.state.difficulty=difficulty;s.state.phase=phase;s.state.time=time;record=applyMission(record,s.state,missionReport(s.state),'Helix').career;};
+ assert.deepEqual(difficultyServiceSummary(operativeCareer(record,'Vega')),[]);
+ commit(undefined);commit('high-alert,unknown');assert.deepEqual(difficultyServiceSummary(record.Vega),[]);
+ commit('standard');commit('scarce-resources,high-alert');const best=record.Vega.difficultyRecords['high-alert,scarce-resources'].bestScore;
+ commit('high-alert,scarce-resources','won',60);commit('scarce-resources,high-alert','failed');
+ assert.deepEqual(record.Vega.difficultyRecords['high-alert,scarce-resources'],{attempts:3,successes:2,bestScore:best});
+ assert.equal(record.Echo.difficultyRecords.standard.successes,1);
+ assert.equal(record.Vega.journal[0].difficulty,'high-alert,scarce-resources');assert.equal(record.Vega.journal.at(-1).difficulty,undefined);
+ assert.equal(difficultyServiceSummary(record.Vega)[0].modifiers,2);
+ let raw;const storage={setItem:(_k,v)=>raw=v,getItem:()=>raw};assert.ok(writeCareer(storage,record));assert.deepEqual(readCareer(storage),record);
+ const malformed=operativeCareer({Vega:{difficultyRecords:{unknown:{attempts:8,successes:8},standard:{attempts:2,successes:8,bestScore:-1},'scarce-resources':{attempts:3,successes:0,bestScore:100}}}},'Vega');
+ assert.deepEqual(malformed.difficultyRecords,{standard:{attempts:2,successes:2,bestScore:0},'scarce-resources':{attempts:3,successes:0,bestScore:0}});
 });

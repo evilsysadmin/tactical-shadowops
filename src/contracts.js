@@ -47,7 +47,22 @@ export function contractRecordSummary(record){
  const types=rows.filter(row=>row.fulfilled>0).length;
  return {types,totalTypes:CONTRACTS.length,collection:types===CONTRACTS.length};
 }
+// Fictional handlers assess the existing verified contract record. This is
+// an assessment of performance, not a fabricated history of conversations.
+const CONTACTS=Object.freeze({
+ 'silent-extraction':Object.freeze({name:'Sable',role:'Operaciones discretas'}),
+ 'standing-team':Object.freeze({name:'Atlas',role:'Coordinación de extracción'}),
+ 'discreet-intel':Object.freeze({name:'Cipher',role:'Análisis de inteligencia'}),
+ pacifist:Object.freeze({name:'Iris',role:'Enlace diplomático'})
+});
+export function contractContact(record,id){
+ if(!Object.hasOwn(CONTACTS,id))return null;
+ const {attempts,fulfilled,streak}=sanitizeContractRecord(record)[id];
+ const trust=attempts<3?'Sin evaluar':streak>=3?'De confianza':fulfilled/attempts<1/2?'Escéptico':'Prudente';
+ return {...CONTACTS[id],trust,attempts,fulfilled};
+}
 export function contractRecordLabel(record,id){
  const safe=sanitizeContractRecord(record),row=Object.hasOwn(safe,id)?safe[id]:{fulfilled:0,attempts:0,streak:0,bestStreak:0},summary=contractRecordSummary(safe);
- return 'Historial: '+row.fulfilled+'/'+row.attempts+' cumplidos · '+summary.types+'/'+summary.totalTypes+' tipos'+(summary.collection?' · Maestro de contratos':'')+(row.bestStreak?' · Racha: '+row.streak+' · Mejor: '+row.bestStreak:'');
+ const contact=contractContact(safe,id);
+ return 'Historial: '+row.fulfilled+'/'+row.attempts+' cumplidos · '+summary.types+'/'+summary.totalTypes+' tipos'+(summary.collection?' · Maestro de contratos':'')+(row.bestStreak?' · Racha: '+row.streak+' · Mejor: '+row.bestStreak:'')+(contact?' · Enlace: '+contact.name+' ('+contact.trust+')':'');
 }

@@ -424,3 +424,5 @@ body[data-lockdown=true] .field-hud{background:rgba(70,14,16,.88);border-color:r
 .dossier-journal{border-top:1px solid #405b61;padding:10px 0 14px}.dossier-journal summary{cursor:pointer;color:#bce0d5;font-weight:600}.dossier-journal ol{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px}.dossier-journal li{display:grid;gap:4px;border-left:2px solid #8fd3c4;padding:6px 10px;background:#263e45;overflow-wrap:anywhere}.dossier-journal li[data-success=false]{border-color:#d58c80}.dossier-journal li small,.dossier-journal p{color:#b2c7c7;font-size:12px}.dossier-journal p[hidden]{display:none}
 
 #report-contributions{list-style:none;margin:8px 0;padding:0;display:grid;gap:4px;text-align:left}#report-contributions li{display:grid;gap:3px;padding:6px 8px;background:#14232a;border:1px solid #405b61;border-radius:4px;overflow-wrap:anywhere}#report-contributions li span{color:#a9c4c4;font-size:12px}
+
+.briefing-difficulty{flex-wrap:wrap;justify-content:space-between;gap:6px;margin:10px 0;color:#bce0d5;font-size:12px}.briefing-difficulty select{max-width:100%;min-width:0;min-height:32px}

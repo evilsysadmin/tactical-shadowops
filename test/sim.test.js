@@ -28,3 +28,18 @@ test('open floor agent routes use diagonal shortcuts with clearance',()=>{const 
 test('smoothed routes preserve the door and both adjacent centers',()=>{const g=makeSim(MAP);const raw=g.path({x:8.5,y:4.5},{x:12.5,y:4.5});const route=g.smoothRoute(raw,raw[0]);const index=route.findIndex(p=>p.x===10.5&&p.y===4.5);assert.ok(index>0);assert.deepEqual(route[index-1],{x:9.5,y:4.5});assert.deepEqual(route[index+1],{x:11.5,y:4.5});});
 test('shortcuts do not cut across furniture or wall corners',()=>{const g=makeSim(MAP);assert.equal(g.clearTravel({x:12.5,y:2.5},{x:14.5,y:2.5}),false);assert.equal(g.clearTravel({x:9.5,y:3.5},{x:11.5,y:4.5}),false);});
 test('mission can be completed through actual movement and extraction',()=>{const g=makeSim(MAP);g.state.guards=[];g.select(0);assert.ok(g.order(g.objective.x,g.objective.y));g.state.paused=false;for(let i=0;i<400&&g.state.carrier===null;i++)g.tick(.1);assert.equal(g.state.carrier,0);g.select(-1);assert.ok(g.order(g.exit.x,g.exit.y));for(let i=0;i<500&&g.state.phase==='active';i++)g.tick(.1);assert.equal(g.state.phase,'won');assert.equal(g.state.playerShots,0);});
+
+import {difficultyRecordSuffix} from '../src/difficulty.js';
+
+test('optional high alert increases actual detection buildup by 25 percent without changing sight range',()=>{
+ const run=difficulty=>{
+  const g=makeSim(MAP);g.state.difficulty=difficulty;g.state.paused=false;
+  Object.assign(g.state.guards[0],{x:5.5,y:1.5,angle:Math.PI,points:[[5,1],[8,1]],index:1,route:[{x:8.5,y:1.5}],mode:'patrol'});for(const guard of g.state.guards.slice(1))guard.hp=0;
+  const range=g.detectRange(g.state.agents[0]);g.tick(.1);
+  const restored=makeSim(MAP);assert.ok(restored.restore(g.snapshot()));assert.equal(restored.state.difficulty,difficulty);
+  return {exposure:g.state.agents[0].exposure,range};
+ };
+ const normal=run('standard'),high=run('high-alert');
+ assert.ok(normal.exposure>0);assert.ok(Math.abs(high.exposure-normal.exposure*1.25)<1e-9);assert.equal(high.range,normal.range);
+});
+test('difficulty record suffix preserves every legacy normal-mode record',()=>{assert.equal(difficultyRecordSuffix(undefined),'');assert.equal(difficultyRecordSuffix('standard'),'');assert.equal(difficultyRecordSuffix('invalid'),'');assert.equal(difficultyRecordSuffix('high-alert'),'.alert');});

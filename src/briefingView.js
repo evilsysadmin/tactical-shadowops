@@ -52,7 +52,7 @@ function serviceLine(a,career){
 }
 export function briefingSummary(sim,career={},contractRecord={}){
  const o=sim.operation,s=sim.state,threat=threatAssessment(s);
- return {operation:o.label,scenario:sim.scenario||'black-envelope',objective:'Recupera el expediente en '+o.room+'.',extraction:'Extrae a la escuadra completa desde '+o.exitRoom+'.',intel:s.mode==='turns'?'Modo por turnos · AP por operativo y ronda':'Tiempo real · pausa táctica disponible',optional:s.intel?'Opcional: inteligencia secundaria en '+s.intel.room+'.':'',threat,security:threat.note,advice:squadAdvice(s,threat),contract:missionContract(sim),contractHistory:contractRecordLabel(contractRecord,missionContract(sim).id),
+ return {operation:o.label,scenario:sim.scenario||'black-envelope',objective:'Recupera el expediente en '+o.room+'.',extraction:'Extrae a la escuadra completa desde '+o.exitRoom+'.',intel:(s.mode==='turns'?'Modo por turnos · AP por operativo y ronda':'Tiempo real · pausa táctica disponible')+(s.difficulty==='high-alert'?' · Alerta elevada: detección +25%':''),optional:s.intel?'Opcional: inteligencia secundaria en '+s.intel.room+'.':'',threat,security:threat.note,advice:squadAdvice(s,threat),contract:missionContract(sim),contractHistory:contractRecordLabel(contractRecord,missionContract(sim).id),
   service:s.agents.map(a=>serviceLine(a,career)),
   skills:s.agents.map(a=>{const progress=skillTrainingProgress(operativeCareer(career,a.name));return SKILLS.map(({id,name})=>({id,name,short:SKILL_SHORT[id],value:a.skills?.[id]??50,progress:progress[id]}));}),
   perks:s.agents.map(a=>PERKS.filter(p=>a.perks?.includes(p.id)).map(p=>({name:p.name,effect:p.effect}))),

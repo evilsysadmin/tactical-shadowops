@@ -58,3 +58,22 @@ test('scarce resources halves only initial reserves after armory choices and onl
  const normal=makeSim(MAP);const reserves=normal.state.agents.map(a=>a.loadout.reserve);normal.sealDeployment();assert.deepEqual(normal.state.agents.map(a=>a.loadout.reserve),reserves);
  assert.equal(difficultyRecordSuffix('scarce-resources'),'.scarce');
 });
+
+test('timed extraction uses simulation time, ignores pauses and expires before further movement',()=>{
+ const g=makeSim(MAP);g.state.difficulty='timed-extraction';g.state.time=179.95;g.state.guards.forEach(a=>a.hp=0);
+ g.state.paused=true;g.tick(.1);assert.equal(g.state.time,179.95);assert.equal(g.state.phase,'active');
+ const restored=makeSim(MAP);assert.ok(restored.restore(g.snapshot()));restored.state.paused=false;restored.tick(.1);
+ assert.equal(restored.state.phase,'failed');assert.equal(restored.state.extractionExpired,true);
+ const normal=makeSim(MAP);normal.state.time=180;normal.state.paused=false;normal.tick(.1);assert.equal(normal.state.phase,'active');
+});
+test('timed extraction allows planning during the last round but expires when it ends',()=>{
+ const g=makeSim(MAP,{mode:'turns'});g.state.difficulty='timed-extraction';g.state.guards.forEach(a=>a.hp=0);
+ g.state.turn.round=24;g.state.paused=false;g.tick(.1);assert.equal(g.state.phase,'active');
+ g.state.turn.stage='enemy';g.state.turn.remaining=.05;g.tick(.1);
+ assert.equal(g.state.phase,'failed');assert.equal(g.state.extractionExpired,true);
+ assert.equal(difficultyRecordSuffix('timed-extraction'),'.timed');
+});
+test('timed extraction succeeds before deadline',()=>{
+ const g=makeSim(MAP);g.state.difficulty='timed-extraction';g.state.time=179;g.state.paused=false;g.state.guards.forEach(a=>a.hp=0);
+ g.state.carrier=0;for(const a of g.state.agents)Object.assign(a,{x:g.exit.x,y:g.exit.y});g.tick(.1);assert.equal(g.state.phase,'won');
+});

@@ -1,4 +1,4 @@
-import {normalizeDifficulty,difficultyRecordSuffix,difficultyLabel} from './difficulty.js';
+import {normalizeDifficulty,difficultyRecordSuffix,difficultyLabel,extractionCountdown} from './difficulty.js';
 import {contractOutcome,readContractRecord,writeContractRecord,recordContractOutcome,contractRecordLabel} from './contracts.js';
 import Phaser from 'phaser';
 import {makeFrameClock} from './frameClock.js';
@@ -281,7 +281,7 @@ function showReport(){
  if(report.success){writeBest(bestKey(),best);writeBest(globalBestKey(),globalBest);}
  if(report.intelSecured)writeBest(intelKey(),1);
  el('report-title').textContent=missionReportTitle(report);
- el('report-advice').textContent=missionReportAdvice(report);
+ el('report-advice').textContent=sim.state.extractionExpired?'Ventana de extracción agotada. Reduce desvíos y planifica la ruta de regreso.':missionReportAdvice(report);
  el('report-rank').textContent=report.rank;
  el('report-score').textContent=report.score+' pts';
  el('report-stats').textContent=(difficultyLabel(difficulty)?difficultyLabel(difficulty)+' · ':'')+report.seconds+' s · Salud del equipo '+report.health+'/200 · Disparos '+report.shots+' · Vigilantes fuera de combate '+report.neutralized+(report.takedowns?' (derribos '+report.takedowns+')':'')+' · Cuerpos descubiertos '+report.bodiesFound+(report.alarm?' · Alarma general':'')+' · Detección '+report.peak+'%'+(report.ghost?' · Fantasma +100':'');
@@ -362,6 +362,7 @@ function sync(){
  const radioDue=s.guards.some(g=>g.hp===0&&!g.discovered&&!g.missed)?'RADIO EN '+(s.turn?s.radio.next+(s.radio.next===1?' TURNO':' TURNOS'):Math.ceil(s.radio.next)+' S'):'';
  const snapshot=JSON.stringify([s.keycards,radioDue,closeQuarters,status,s.selected,quiet,mixed,appendMode,s.carrier,marked.length,ready,holds,label,nearby.length,units,s.compromised,s.lockdown,s.mode,s.turn?.stage,s.intel?.collected,s.intel?.room,initialStandby,queued,panMode,s.paused]);if(snapshot===lastStatus)return;lastStatus=snapshot;
  el('mission-phase').textContent=phase;el('mission-phase').parentElement.dataset.alert=String(s.compromised||s.phase==='failed');el('mission-objective').textContent=s.carrier===null?'EXPEDIENTE PENDIENTE':'EXPEDIENTE RECUPERADO';el('mission-lockdown').hidden=!s.lockdown;el('mission-radio').hidden=!radioDue;el('mission-radio').textContent=radioDue;el('mission-keycard').hidden=!s.keycards;
+ const deadline=el('mission-deadline'),countdown=extractionCountdown(s);deadline.hidden=!countdown;deadline.textContent=countdown;
  const intel=el('mission-secondary');intel.hidden=!s.intel;intel.textContent=s.intel?(s.intel.collected?'INTEL RECUPERADA · EXTRAE':'INTEL OPCIONAL · '+s.intel.room.toUpperCase()):'';
  document.body.dataset.mode=s.mode;document.body.dataset.lockdown=String(!!s.lockdown);for(const mode of ['turns','realtime'])el('mode-'+mode).setAttribute('aria-pressed',String(s.mode===mode));el('turn-help').hidden=!turns;
  el('input-hint').textContent=briefing?'Configura el equipo y despliega la escuadra.':!active?'':panMode?'Desplazar vista activo · desactívalo para dar órdenes':turns?(turnReady?'Clic: mover o atacar · derecho sobre enemigo: modos de disparo':'Resolviendo acción…'):s.paused?(initialStandby?'Selecciona un agente y haz clic en el suelo para empezar':queued?'Órdenes preparadas · Espacio para ejecutar':'Pausa manual · prepara órdenes o pulsa Espacio'):'Clic en suelo: mover · Espacio: pausa';

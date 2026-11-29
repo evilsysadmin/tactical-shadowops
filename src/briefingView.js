@@ -2,7 +2,7 @@ import {hasDifficultyModifier} from './difficultyModifiers.js';
 import {difficultyLabel,difficultyDetail,deploymentReserve} from './difficulty.js';
 import {missionContract,contractRecordLabel} from './contracts.js';
 import {weaponDefinition} from './loadout.js';
-import {operativeCareer,rankFor} from './career.js';
+import {operativeCareer,rankFor,operativeReputation} from './career.js';
 import {SKILLS,skillTrainingProgress,detectionFactor,reviveHealing,operativeSpecialization} from './skills.js';
 import {hackAp,hackSeconds} from './security.js';
 import {PERKS} from './perks.js';
@@ -49,9 +49,9 @@ export function squadAdvice(s,threat=threatAssessment(s)){
  return '';
 }
 function serviceLine(a,career){
- const rank=rankFor(operativeCareer(career,a.name).xp);
- const role=operativeSpecialization(a.skills);
- return rank.name+' · '+a.maxHp+' HP'+(role?' · '+role.name:'');
+ const service=operativeCareer(career,a.name),rank=rankFor(service.xp);
+ const role=operativeSpecialization(a.skills),rep=operativeReputation(service);
+ return rank.name+' · '+a.maxHp+' HP'+(role?' · '+role.name:'')+(rep?' · '+rep.label+' ('+rep.successes+'/'+rep.attempts+' en pie)':'');
 }
 export function briefingSummary(sim,career={},contractRecord={}){
  const o=sim.operation,s=sim.state,threat=threatAssessment(s);

@@ -43,8 +43,17 @@ function cleanJournal(entries){
   if(!e||typeof e.operation!=='string'||!e.operation.trim()||!['turns','realtime'].includes(e.mode)||typeof e.success!=='boolean'||!Number.isSafeInteger(e.mission)||e.mission<1||!Number.isSafeInteger(e.xp)||e.xp<0||!RANKS.some(r=>r.name===e.rank)||typeof e.promoted!=='boolean')return [];
   const decorations=Array.isArray(e.decorations)?SERVICE_DECORATIONS.filter(d=>e.decorations.includes(d.id)).map(d=>d.id):[];
   const difficulty=knownDifficulty(e.difficulty);
-  return [{operation:e.operation.trim().slice(0,120),mode:e.mode,mission:e.mission,success:e.success,clean:e.success&&e.clean===true,xp:e.xp,rank:e.rank,promoted:e.promoted,decorations,...(difficulty?{difficulty}:{})}];
+  return [{operation:e.operation.trim().slice(0,120),mode:e.mode,mission:e.mission,success:e.success,clean:e.success&&e.clean===true,xp:e.xp,rank:e.rank,promoted:e.promoted,decorations,...(typeof e.standingExtraction==='boolean'?{standingExtraction:e.success&&e.standingExtraction}:{}),...(difficulty?{difficulty}:{})}];
  });
+}
+
+// Reputation is recent, personal and evidence-based; legacy unknowns are never
+// interpreted as failures. Rank and lifetime decorations are unaffected.
+export function operativeReputation(entry){
+ const recent=cleanJournal(entry?.journal).slice(0,5);
+ if(recent.length<5||recent.some(e=>typeof e.standingExtraction!=='boolean'))return null;
+ const successes=recent.filter(e=>e.standingExtraction).length;
+ return {successes,attempts:5,label:successes>=4?'Fiabilidad alta':successes>=2?'Fiabilidad irregular':'Fiabilidad baja'};
 }
 
 export function rankFor(xp){
@@ -117,7 +126,7 @@ export function applyMission(career,state,report,operation){
   const previous=new Set(serviceDecorations(before).map(d=>d.id));
   const decorations=serviceDecorations(after).filter(d=>!previous.has(d.id));
   if(typeof operation==='string'&&operation.trim()){
-   after.journal=cleanJournal([{operation,mode:state.mode,mission:after.missions,success:report.success,clean:report.clean,xp:xp.total,rank:to.name,promoted:to.index>from.index,decorations:decorations.map(d=>d.id),difficulty},...before.journal]);
+   after.journal=cleanJournal([{operation,mode:state.mode,mission:after.missions,success:report.success,clean:report.clean,xp:xp.total,rank:to.name,promoted:to.index>from.index,decorations:decorations.map(d=>d.id),standingExtraction:report.success&&a.hp>0&&!a.downed,difficulty},...before.journal]);
   }
   gains.push({name:a.name,xp:xp.total,items:xp.items,total:after.xp,rank:to.name,promoted:to.index>from.index,skills:newSkills,improved,unlocked,decorations});
  });

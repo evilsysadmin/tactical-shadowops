@@ -9,7 +9,7 @@ test('journal records completed missions chronologically and individual rank gai
  assert.deepEqual(applyMission(initial,s.state,missionReport(s.state),'Black Envelope').gains,[]);
  s.state.phase='failed';
  const first=applyMission(initial,s.state,missionReport(s.state),'Black Envelope').career;
- assert.deepEqual(first.Vega.journal,[{operation:'Black Envelope',mode:'turns',mission:6,success:false,clean:false,xp:10,rank:'Agente',promoted:true,decorations:[]}]);
+ assert.deepEqual(first.Vega.journal,[{operation:'Black Envelope',mode:'turns',mission:6,success:false,clean:false,xp:10,rank:'Agente',promoted:true,decorations:[],standingExtraction:false}]);
  assert.equal(first.Echo.journal[0].promoted,false);
  const second=makeSim(MAP);second.state.phase='won';
  const result=applyMission(first,second.state,missionReport(second.state),'Helix').career;

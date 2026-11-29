@@ -29,6 +29,7 @@ import {readCareer,writeCareer,applyMission,applyCareer,operativeCareer,rankFor,
 import {SKILLS} from './skills.js';
 import {sensorAngle} from './security.js';
 import {drawVisionFan,guardVisionStyle,sensorVisionStyle} from './visionVisual.js';
+import {drawAgentRoute} from './routeVisual.js';
 import {makeCamera,canvasPoint} from './camera.js';
 import {bakeEnvironment,floorKind} from './environment.js';
 import {drawInterior,roomLabels} from './interior.js';
@@ -564,7 +565,9 @@ function render(){const s=sim.state;frameShots=combatFx.active(visualTime);gfx.c
  for(const g of s.guards)cone(g);
  drawSecurity(s);
  drawNoise(s);
- for(const a of s.agents){gfx.lineStyle(2,sim.selection().includes(a)?0x89e5d6:0x6895a3,.8);let p=a;for(const t of a.route){gfx.lineBetween(p.x*S,p.y*S,t.x*S,t.y*S);p=t;}for(const waypoint of a.waypoints){gfx.strokeCircle(waypoint.x*S,waypoint.y*S,6);}if(a.holdAt){gfx.lineStyle(2,0xf2cb76);gfx.strokeRect(a.holdAt.x*S-9,a.holdAt.y*S-9,18,18);}}
+ const selected=sim.selection();
+ for(const a of s.agents)if(!selected.includes(a))drawAgentRoute(gfx,a,false,S);
+ for(const a of selected)drawAgentRoute(gfx,a,true,S);
  for(const g of s.guards){actor(g,g.mode==="suspect"||g.mode==="combat"?0xce7659:0x925a50,true);gfx=overlay;if(g.hp>0&&g.tacticalStep){gfx.lineStyle(2,0x9ab9df,.85);gfx.strokeCircle(g.x*S,g.y*S,20);}if(g.hp>0&&g.hp<100){gfx.fillStyle(0x131b20);gfx.fillRect(g.x*S-12,g.y*S+18,24,3);gfx.fillStyle(0xdb8b6b);gfx.fillRect(g.x*S-12,g.y*S+18,24*g.hp/100,3);}gfx=base;}
  s.agents.forEach((a,i)=>{const x=a.x*S,y=a.y*S;actor(a,i===0?0x68c7bb:0x6498c7);gfx=overlay;labels[i]?.setPosition(x,y+23).setText(a.name.toUpperCase()+(a.waiting?" · LISTO":a.holdAt?" · ESPERA":""));if(a.overwatch){gfx.lineStyle(2,0xe6c578,.9);gfx.strokeCircle(x,y,22);gfx.lineBetween(x-5,y-29,x+5,y-29);}if(a.waiting){gfx.lineStyle(2,0xf2cb76);gfx.strokeCircle(x,y,22);gfx.lineBetween(x-4,y-28,x-4,y-21);gfx.lineBetween(x+4,y-28,x+4,y-21);}if(s.selected===-1||i===s.selected){gfx.lineStyle(2,0xe0f8e4);gfx.strokeCircle(x,y,17);}if(s.carrier===i){gfx.fillStyle(0xf2cc70);gfx.fillRect(x+8,y-13,9,8);}if(a.hp<a.maxHp){gfx.fillStyle(0x10191f);gfx.fillRect(x-15,y+17,30,4);gfx.fillStyle(0x6bc6a4);gfx.fillRect(x-15,y+17,30*a.hp/a.maxHp,4);}if(a.exposure>0){gfx.fillStyle(0x171b20);gfx.fillRect(x-17,y-24,34,5);gfx.fillStyle(0xf3ab52);gfx.fillRect(x-17,y-24,34*a.exposure,5);}gfx=base;});
  gfx=overlay;

@@ -22,7 +22,7 @@ import {createArmoryView} from './armoryView.js';
 import {createBriefingView} from './briefingView.js';
 import {captureDeployment,restoreDeployment,readDeployment,writeDeployment} from './deploymentLoadout.js';
 import {operativeState,doorLabel,skillBenefit,operativeSpecialization} from './hud.js';
-import {missionReport,bestScore,missionReportTitle,missionReportAdvice,operativeContributions} from './report.js';
+import {missionReport,bestScore,missionReportTitle,missionReportAdvice,operativeContributions,intelRecordKey} from './report.js';
 import {readCareer,writeCareer,applyMission,applyCareer,operativeCareer,rankFor,serviceDecorations,SERVICE_DECORATIONS} from './career.js';
 import {SKILLS} from './skills.js';
 import {sensorAngle} from './security.js';
@@ -268,7 +268,7 @@ const scoreSuffix=()=>modeSuffix()+(sim.operation.extraction==='alternate'?'.alt
 const classicBestKey=()=> scenario.classicBestKey+modeSuffix();
 const globalBestKey=()=> 'tactical-shadowops.'+scenario.id+'.global-best.v1'+scoreSuffix();
 const bestKey=()=> opCode===CLASSIC?classicBestKey():'tactical-shadowops.black-envelope.op-best.v1:'+opCode+scoreSuffix();
-const intelKey=()=> 'tactical-shadowops.black-envelope.intel.v1:'+opCode+scoreSuffix();
+const intelKey=()=>intelRecordKey(scenario.id,opCode,scoreSuffix());
 restoreDeployment(sim,readDeployment(deploymentStorage()));
 function readBest(key){try{return Number(localStorage.getItem(key))||0;}catch{return 0;}}
 function writeBest(key,score){try{localStorage.setItem(key,String(score));}catch{}}

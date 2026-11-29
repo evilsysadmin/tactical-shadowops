@@ -24,7 +24,8 @@ const validCount=n=>Number.isSafeInteger(n)&&n>=0?n:0;
 export function sanitizeContractRecord(record){
  return Object.fromEntries(CONTRACTS.map(c=>{
   const row=record?.[c.id],attempts=validCount(row?.attempts);
-  return [c.id,{attempts,fulfilled:Math.min(attempts,validCount(row?.fulfilled))}];
+  const fulfilled=Math.min(attempts,validCount(row?.fulfilled)),streak=Math.min(fulfilled,validCount(row?.streak));
+  return [c.id,{attempts,fulfilled,streak,bestStreak:Math.min(fulfilled,Math.max(streak,validCount(row?.bestStreak)))}];
  }));
 }
 export function readContractRecord(storage){
@@ -38,7 +39,7 @@ export function recordContractOutcome(record,outcome){
  if(!row||typeof outcome.fulfilled!=='boolean'||row.attempts===Number.MAX_SAFE_INTEGER)return {record:next,first:false,collection:false};
  const before=contractRecordSummary(next).collection;
  const first=outcome.fulfilled&&row.fulfilled===0;
- row.attempts++;if(outcome.fulfilled)row.fulfilled++;
+ row.attempts++;if(outcome.fulfilled){row.fulfilled++;row.streak++;row.bestStreak=Math.max(row.bestStreak,row.streak);}else row.streak=0;
  return {record:next,first,collection:!before&&contractRecordSummary(next).collection};
 }
 export function contractRecordSummary(record){
@@ -47,6 +48,6 @@ export function contractRecordSummary(record){
  return {types,totalTypes:CONTRACTS.length,collection:types===CONTRACTS.length};
 }
 export function contractRecordLabel(record,id){
- const safe=sanitizeContractRecord(record),row=Object.hasOwn(safe,id)?safe[id]:{fulfilled:0,attempts:0},summary=contractRecordSummary(safe);
- return 'Historial: '+row.fulfilled+'/'+row.attempts+' cumplidos · '+summary.types+'/'+summary.totalTypes+' tipos'+(summary.collection?' · Maestro de contratos':'');
+ const safe=sanitizeContractRecord(record),row=Object.hasOwn(safe,id)?safe[id]:{fulfilled:0,attempts:0,streak:0,bestStreak:0},summary=contractRecordSummary(safe);
+ return 'Historial: '+row.fulfilled+'/'+row.attempts+' cumplidos · '+summary.types+'/'+summary.totalTypes+' tipos'+(summary.collection?' · Maestro de contratos':'')+(row.bestStreak?' · Racha: '+row.streak+' · Mejor: '+row.bestStreak:'');
 }

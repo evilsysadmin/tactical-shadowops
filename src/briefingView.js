@@ -77,7 +77,23 @@ export function briefingSummary(sim,career={},contractRecord={}){
   kits:s.agents.map(a=>[weaponDefinition(a.loadout.slots.primary.weapon)?.name||'Sin principal',weaponDefinition(a.loadout.slots.secondary.weapon)?.name||'Sin secundaria'].join(' · ')+' · Botiquines: '+a.loadout.medkits+(hasDifficultyModifier(s.difficulty,'scarce-resources')?' · Reserva al desplegar: '+Object.values(a.loadout.slots).reduce((n,slot)=>n+deploymentReserve(slot.reserve,s.difficulty),0):''))};
 }
 // Blueprint-style reconnaissance plan: structure, doors, objective and exit only.
-export function drawBriefingMap(canvas,sim){
+// Reserved reconnaissance marks static devices only, scoped to the assigned
+// handler. Sable reveals counts, never live enemy locations.
+export function trustedContactMapMarkers(sim,record){
+ const id=missionContract(sim).id;
+ if(contractContact(record,id)?.trust!=='De confianza')return [];
+ const security=sim.state.security||{},groups={
+  'standing-team':[['locks','Cerradura']],
+  'discreet-intel':[['terminals','Terminal'],['alarms','Alarma']],
+  pacifist:[['sensors','Sensor']]
+ }[id]||[];
+ return groups.flatMap(([key,label])=>(Array.isArray(security[key])?security[key]:[]).flatMap(p=>{
+  if(!p||!Number.isFinite(p.x)||!Number.isFinite(p.y))return [];
+  const offset=key==='locks'?.5:0,x=p.x+offset,y=p.y+offset;
+  return x>=0&&x<sim.w&&y>=0&&y<sim.h?[{x,y,label}]:[];
+ }));
+}
+export function drawBriefingMap(canvas,sim,contractRecord={}){
  const ctx=canvas.getContext?.('2d');if(!ctx)return false;
  const dpr=Math.min(2,globalThis.devicePixelRatio||1),cell=Math.max(28,Math.floor((canvas.clientWidth||0)/sim.w)),W=sim.w*cell,H=sim.h*cell,k=cell/28;
  canvas.width=W*dpr;canvas.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
@@ -92,6 +108,8 @@ export function drawBriefingMap(canvas,sim){
  ctx.font='600 '+Math.round(10*k)+'px ui-monospace,monospace';ctx.textAlign='center';ctx.textBaseline='middle';
  for(const r of scenarioById(sim.scenario||'black-envelope').rooms||[]){ctx.fillStyle='rgba(190,230,225,.5)';ctx.fillText(r.text,r.x*cell,r.y*cell);}
  const mark=(p,color,label)=>{const x=p.x*cell,y=p.y*cell;ctx.strokeStyle=color;ctx.lineWidth=2*k;ctx.beginPath();ctx.arc(x,y,cell*.42,0,Math.PI*2);ctx.stroke();ctx.fillStyle=color;ctx.beginPath();ctx.arc(x,y,3*k,0,Math.PI*2);ctx.fill();ctx.font='700 '+Math.round(11*k)+'px ui-monospace,monospace';const below=p.y<2.2;ctx.fillStyle='rgba(6,16,22,.8)';const tw=ctx.measureText(label).width+8,ty=below?y+cell*.8:y-cell*.8;ctx.fillRect(x-tw/2,ty-8*k,tw,16*k);ctx.fillStyle=color;ctx.fillText(label,x,ty);};
+ // Small labeled reconnaissance marks sit below the primary objective/exit.
+ for(const p of trustedContactMapMarkers(sim,contractRecord))mark(p,'#91d3ff',p.label);
  mark(sim.objective,'#f0c46c','OBJETIVO');mark(sim.exit,'#6bd6a0','EXTRACCIÓN');
  return true;
 }
@@ -100,15 +118,15 @@ function meter(node,{level,max,label}){
  const text=document.createElement('span');text.textContent=label;node.replaceChildren(...segs,text);node.dataset.level=String(level);
 }
 export function createBriefingView(el){
- let lastPhase=null,lastSummary='',lastSim=null,mapWidth=0;
+ let lastPhase=null,lastSummary='',lastSim=null,lastRecord={},mapWidth=0;
  // Redraw the plan whenever its displayed width changes (entering the briefing, resizing).
- const redrawMap=(force=false)=>{const c=el('briefing-map');if(!lastSim||!c||!c.clientWidth)return;if(!force&&c.clientWidth===mapWidth)return;mapWidth=c.clientWidth;drawBriefingMap(c,lastSim);};
+ const redrawMap=(force=false)=>{const c=el('briefing-map');if(!lastSim||!c||!c.clientWidth)return;if(!force&&c.clientWidth===mapWidth)return;mapWidth=c.clientWidth;drawBriefingMap(c,lastSim,lastRecord);};
  globalThis.addEventListener?.('resize',()=>redrawMap());
  const put=(id,value)=>{const node=el(id);if(node.textContent!==value)node.textContent=value;};
  return {refresh(sim,phase,career={},contractRecord={}){
   if(lastPhase!==phase){lastPhase=phase;const deployed=phase==='deployed';el('predeployment-screen').hidden=deployed;el('mission-selection').hidden=phase!=='selection';el('mission-briefing').hidden=phase!=='briefing';el('dossier-tab-armory').hidden=phase!=='briefing';const shell=document.querySelector('.ops-shell');shell.inert=!deployed;shell.setAttribute('aria-hidden',String(!deployed));document.body.dataset.deployment=phase;if(deployed){el('combat-mode-anchor').after(el('mode-menu'));el('combat-settings-anchor').after(el('operation-settings'));}else{el('setup-mode').append(el('mode-menu'));el('setup-settings').append(el('operation-settings'));}window.scrollTo(0,0);const art=predeploymentArtUrl(phase);if(art)document.body.style.setProperty('--briefing-art','url("'+art+'")');}
   if(phase==='deployed')return;
-  const summary=briefingSummary(sim,career,contractRecord),signature=JSON.stringify(summary),changed=signature!==lastSummary||sim!==lastSim;lastSim=sim;redrawMap(changed);if(!changed)return;lastSummary=signature;
+  const summary=briefingSummary(sim,career,contractRecord),signature=JSON.stringify(summary),changed=signature!==lastSummary||sim!==lastSim;lastSim=sim;lastRecord=contractRecord;redrawMap(changed);if(!changed)return;lastSummary=signature;
   put('selected-operation','Operación seleccionada: '+summary.operation);put('briefing-operation',summary.operation);for(const button of document.querySelectorAll('[data-scenario-option]'))button.setAttribute('aria-pressed',String(button.dataset.scenarioOption===summary.scenario));put('briefing-objective',summary.objective);put('briefing-extraction',summary.extraction);put('briefing-intel',summary.intel);meter(el('briefing-threat-guards'),summary.threat.guards);meter(el('briefing-threat-security'),summary.threat.security);put('briefing-optional',summary.optional);el('briefing-optional').hidden=!summary.optional;put('briefing-contract',summary.contract.name+' · '+summary.contract.detail+' '+summary.contractHistory);summary.kits.forEach((kit,i)=>put('briefing-kit-'+i,kit));summary.service.forEach((line,i)=>put('briefing-service-'+i,line));summary.skills.forEach((list,i)=>el('briefing-skills-'+i).replaceChildren(...list.map(k=>{const row=document.createElement('span');row.className='op-skill';row.style.setProperty('--v',String(k.value));const name=document.createElement('i'),val=document.createElement('b');name.textContent=k.short;const p=k.progress,training=document.createElement('small');training.className='op-skill-next';training.textContent=p.maxed?'Máx.':'+1: '+p.earned+'/'+p.required;row.title=k.name+': '+k.value+' · '+(p.maxed?'Nivel máximo':'Progreso hacia '+p.next+': '+p.earned+'/'+p.required+' puntos de práctica');training.setAttribute('aria-label',row.title);val.textContent=String(k.value);row.append(name,val,training);if(k.value>50)row.dataset.trained='true';return row;})));summary.perks.forEach((list,i)=>{const node=el('briefing-perks-'+i);node.replaceChildren(...list.map(p=>{const chip=document.createElement('span');chip.textContent=p.name;chip.title=p.effect;return chip;}));node.hidden=!list.length;});put('briefing-security',summary.security);el('briefing-security').hidden=!summary.security;put('briefing-advice',summary.advice);el('briefing-advice').hidden=!summary.advice;
  }};
 }

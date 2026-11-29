@@ -1,4 +1,4 @@
-import test from 'node:test';import assert from 'node:assert/strict';import {missionReport,bestScore,missionReportTitle,missionReportAdvice} from '../src/report.js';
+import test from 'node:test';import assert from 'node:assert/strict';import {missionReport,bestScore,missionReportTitle,missionReportAdvice,operativeContributions} from '../src/report.js';
 const state={phase:'won',agents:[{hp:100},{hp:100}],time:25,compromised:false,playerShots:0,neutralized:0,alert:.15};
 test('clean extraction ranks above a faster compromised extraction',()=>{const a=missionReport(state),b=missionReport({...state,time:2,compromised:true,playerShots:2});assert.equal(a.rank,'S');assert.ok(a.score>b.score);assert.equal(a.peak,15);assert.equal(b.clean,false);});
 test('damage lowers score and failures cannot improve a record',()=>{const a=missionReport(state),b=missionReport({...state,agents:[{hp:60},{hp:100}]});assert.ok(a.score>b.score);assert.equal(missionReport({...state,phase:'active'}),null);const fail=missionReport({...state,phase:'failed'});assert.equal(fail.score,0);assert.equal(bestScore(900,fail),900);assert.equal(bestScore(NaN,a),a.score);assert.equal(bestScore(a.score+1,a),a.score+1);});
@@ -36,4 +36,14 @@ test('debrief advice prioritizes measured alarm, discovered bodies, damage and o
  assert.match(advice({compromised:true}),/exposición/);
  assert.match(advice({phase:'failed'}),/objetivos/);
  assert.doesNotMatch(advice({compromised:true}),/alarma general se activó/);
+});
+
+test('individual debrief credits actual carrier, rescuer and recorded actions without ranking the team',()=>{
+ const s={...state,carrier:0,agents:[{name:'Vega',hp:80,maxHp:120,carrying:1,record:{revives:1,healing:35,hacks:2,neutralizations:3,takedowns:2}},{name:'Echo',hp:0,downed:true,carriedBy:0,record:{}}]};
+ const rows=operativeContributions(s,missionReport(s));
+ assert.deepEqual(rows[0],{name:'Vega',health:80,maxHealth:120,facts:['Extrajo a Echo a cuestas','Extrajo el expediente','1 reanimación','3 neutralizaciones (2 derribos silenciosos)','2 hackeos','35 HP recuperados mediante sus acciones']});
+ assert.deepEqual(rows[1],{name:'Echo',health:0,maxHealth:100,facts:[]});
+ const fail={...s,phase:'failed'};
+ assert.ok(operativeContributions(fail,missionReport(fail))[0].facts.every(f=>!f.startsWith('Extrajo')));
+ assert.deepEqual(operativeContributions({...s,phase:'active'},null),[]);
 });

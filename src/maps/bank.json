@@ -5,7 +5,8 @@
  "subtitle":"Sucursal central · Cámara acorazada",
  "button":"select-bank",
  "bestKey":"tactical-shadowops.bank.best.v1",
- "objectiveRoom":"Cámara",
+ "intel": {"x":4,"y":9,"room":"Archivo"},
+  "objectiveRoom":"Cámara",
  "exitRoom":"Entrada",
  "grid":[
   "####################",

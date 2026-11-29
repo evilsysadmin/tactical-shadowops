@@ -22,3 +22,11 @@ test('medal score stays untouched',()=>{
  assert.equal(missionReport(base()).score,missionReport(base({ventCrawls:3,disguises:1})).score);
  assert.equal(new Set(MEDALS.map(m=>m.id)).size,MEDALS.length);
 });
+
+test('surgical operation requires secured secondary intelligence and a ghost extraction',()=>{
+ const intel={collected:true};
+ const has=changes=>ids(missionReport(base(changes))).includes('ghost-intel');
+ assert.equal(has({intel}),true);
+ for(const changes of [{},{intel:{collected:false}},{intel,compromised:true},{intel,playerShots:1},{intel,bodiesFound:1},{intel,lockdownEvents:1},{intel,phase:'failed'}])assert.equal(has(changes),false);
+ assert.equal(missionReport(base({intel})).score,missionReport(base()).score);
+});

@@ -5,7 +5,8 @@
  "subtitle": "Puerto de carga · Capitanía",
  "button": "select-docks",
  "bestKey": "tactical-shadowops.docks.best.v1",
- "objectiveRoom": "Capitanía",
+ "intel": {"x":16,"y":6,"room":"Radio"},
+  "objectiveRoom": "Capitanía",
  "exitRoom": "Muelle",
  "grid": [
   "####################",

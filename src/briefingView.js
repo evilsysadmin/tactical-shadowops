@@ -1,6 +1,6 @@
 import {hasDifficultyModifier} from './difficultyModifiers.js';
 import {difficultyLabel,difficultyDetail,deploymentReserve} from './difficulty.js';
-import {missionContract,contractRecordLabel} from './contracts.js';
+import {missionContract,contractRecordLabel,contractContact} from './contracts.js';
 import {weaponDefinition} from './loadout.js';
 import {operativeCareer,rankFor,operativeReputation} from './career.js';
 import {SKILLS,skillTrainingProgress,detectionFactor,reviveHealing,operativeSpecialization} from './skills.js';
@@ -53,9 +53,24 @@ function serviceLine(a,career){
  const role=operativeSpecialization(a.skills),rep=operativeReputation(service);
  return rank.name+' · '+a.maxHp+' HP'+(role?' · '+role.name:'')+(rep?' · '+rep.label+' ('+rep.successes+'/'+rep.attempts+' en pie)':'');
 }
+// Trusted handlers disclose exact predeployment inventory counts, never live
+// positions or invented intelligence. No change to simulation or equipment.
+export function trustedContactIntel(state,record,id){
+ const contact=contractContact(record,id);
+ if(contact?.trust!=='De confianza')return '';
+ const sec=state.security||{},count=items=>Array.isArray(items)?items.length:null;
+ const facts={
+  'silent-extraction':[['Vigilantes',count(state.guards)]],
+  'standing-team':[['Cerraduras electrónicas',count(sec.locks)]],
+  'discreet-intel':[['Terminales',count(sec.terminals)],['Paneles de alarma',count(sec.alarms)]],
+  pacifist:[['Sensores',count(sec.sensors)]]
+ }[id];
+ const known=facts.filter(([,n])=>n!==null);
+ return known.length?'Intel reservada de '+contact.name+': '+known.map(([label,n])=>label+' '+n).join(' · ')+'.':'';
+}
 export function briefingSummary(sim,career={},contractRecord={}){
- const o=sim.operation,s=sim.state,threat=threatAssessment(s);
- return {operation:o.label,scenario:sim.scenario||'black-envelope',objective:'Recupera el expediente en '+o.room+'.',extraction:'Extrae a la escuadra completa desde '+o.exitRoom+'.',intel:(s.mode==='turns'?'Modo por turnos · AP por operativo y ronda':'Tiempo real · pausa táctica disponible')+(difficultyLabel(s.difficulty)?' · '+difficultyLabel(s.difficulty)+': '+difficultyDetail(s.difficulty,s.mode):''),optional:s.intel?'Opcional: inteligencia secundaria en '+s.intel.room+'.':'',threat,security:threat.note,advice:squadAdvice(s,threat),contract:missionContract(sim),contractHistory:contractRecordLabel(contractRecord,missionContract(sim).id),
+ const o=sim.operation,s=sim.state,threat=threatAssessment(s),contract=missionContract(sim),reserved=trustedContactIntel(s,contractRecord,contract.id);
+ return {operation:o.label,scenario:sim.scenario||'black-envelope',objective:'Recupera el expediente en '+o.room+'.',extraction:'Extrae a la escuadra completa desde '+o.exitRoom+'.',intel:(s.mode==='turns'?'Modo por turnos · AP por operativo y ronda':'Tiempo real · pausa táctica disponible')+(difficultyLabel(s.difficulty)?' · '+difficultyLabel(s.difficulty)+': '+difficultyDetail(s.difficulty,s.mode):''),optional:s.intel?'Opcional: inteligencia secundaria en '+s.intel.room+'.':'',threat,security:[threat.note,reserved].filter(Boolean).join(' '),advice:squadAdvice(s,threat),contract,contractHistory:contractRecordLabel(contractRecord,contract.id),
   service:s.agents.map(a=>serviceLine(a,career)),
   skills:s.agents.map(a=>{const progress=skillTrainingProgress(operativeCareer(career,a.name));return SKILLS.map(({id,name})=>({id,name,short:SKILL_SHORT[id],value:a.skills?.[id]??50,progress:progress[id]}));}),
   perks:s.agents.map(a=>PERKS.filter(p=>a.perks?.includes(p.id)).map(p=>({name:p.name,effect:p.effect}))),

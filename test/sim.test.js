@@ -43,3 +43,18 @@ test('optional high alert increases actual detection buildup by 25 percent witho
  assert.ok(normal.exposure>0);assert.ok(Math.abs(high.exposure-normal.exposure*1.25)<1e-9);assert.equal(high.range,normal.range);
 });
 test('difficulty record suffix preserves every legacy normal-mode record',()=>{assert.equal(difficultyRecordSuffix(undefined),'');assert.equal(difficultyRecordSuffix('standard'),'');assert.equal(difficultyRecordSuffix('invalid'),'');assert.equal(difficultyRecordSuffix('high-alert'),'.alert');});
+
+test('scarce resources halves only initial reserves after armory choices and only once',()=>{
+ const g=makeSim(MAP,{mode:'turns'});g.state.difficulty='scarce-resources';
+ assert.ok(g.armoryEquip(0,'primary','mp5'));
+ const before=g.state.agents.map(a=>({medkits:a.loadout.medkits,slots:JSON.parse(JSON.stringify(a.loadout.slots))}));
+ g.sealDeployment();
+ for(const [i,a] of g.state.agents.entries()){
+  assert.equal(a.loadout.medkits,before[i].medkits);
+  for(const [key,slot] of Object.entries(a.loadout.slots)){assert.equal(slot.magazine,before[i].slots[key].magazine);assert.equal(slot.reserve,Math.floor(before[i].slots[key].reserve/2));}
+ }
+ const sealed=g.snapshot();g.sealDeployment();assert.deepEqual(g.snapshot(),sealed);
+ const resumed=makeSim(MAP,{mode:'turns'});assert.ok(resumed.restore(sealed));resumed.sealDeployment();assert.deepEqual(resumed.snapshot(),sealed);
+ const normal=makeSim(MAP);const reserves=normal.state.agents.map(a=>a.loadout.reserve);normal.sealDeployment();assert.deepEqual(normal.state.agents.map(a=>a.loadout.reserve),reserves);
+ assert.equal(difficultyRecordSuffix('scarce-resources'),'.scarce');
+});

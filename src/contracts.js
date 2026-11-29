@@ -61,8 +61,20 @@ export function contractContact(record,id){
  const trust=attempts<3?'Sin evaluar':streak>=3?'De confianza':fulfilled/attempts<1/2?'Escéptico':'Prudente';
  return {...CONTACTS[id],trust,attempts,fulfilled};
 }
+// One contextual briefing message per handler. These are current requests,
+// not invented past conversations or claims about specific mission events.
+const CONTACT_BRIEFINGS=Object.freeze({
+ 'silent-extraction':Object.freeze({'Sin evaluar':'Prefiero resultados discretos. Cero disparos.','Escéptico':'Necesito discreción, no promesas.','Prudente':'Mantén el perfil bajo. El ruido no nos interesa.','De confianza':'Confío en vuestro criterio. Que nadie oiga esta operación.'}),
+ 'standing-team':Object.freeze({'Sin evaluar':'Mi prioridad es que regreséis los dos en pie.','Escéptico':'No me sirve una extracción que deje a alguien abatido.','Prudente':'Cuidaos mutuamente. Os quiero a ambos en pie.','De confianza':'Sé que podéis cuidar de vuestra escuadra. Regresad los dos.'}),
+ 'discreet-intel':Object.freeze({'Sin evaluar':'Recuperad la inteligencia secundaria sin alarma general.','Escéptico':'Los datos sirven de poco si la alarma compromete el encargo.','Prudente':'Necesito esos datos y una alarma en silencio.','De confianza':'Confío en vuestra discreción. Traedme esa inteligencia.'}),
+ pacifist:Object.freeze({'Sin evaluar':'Quiero una extracción sin disparos ni bajas.','Escéptico':'El objetivo exige contención. Demostradla.','Prudente':'La contención importa tanto como completar el encargo.','De confianza':'Confío en vuestra contención. Que nadie quede fuera de combate.'})
+});
+export function contractContactBriefing(record,id){
+ const contact=contractContact(record,id);
+ return contact?CONTACT_BRIEFINGS[id][contact.trust]:null;
+}
 export function contractRecordLabel(record,id){
  const safe=sanitizeContractRecord(record),row=Object.hasOwn(safe,id)?safe[id]:{fulfilled:0,attempts:0,streak:0,bestStreak:0},summary=contractRecordSummary(safe);
  const contact=contractContact(safe,id);
- return 'Historial: '+row.fulfilled+'/'+row.attempts+' cumplidos · '+summary.types+'/'+summary.totalTypes+' tipos'+(summary.collection?' · Maestro de contratos':'')+(row.bestStreak?' · Racha: '+row.streak+' · Mejor: '+row.bestStreak:'')+(contact?' · Enlace: '+contact.name+' ('+contact.trust+')':'');
+ return 'Historial: '+row.fulfilled+'/'+row.attempts+' cumplidos · '+summary.types+'/'+summary.totalTypes+' tipos'+(summary.collection?' · Maestro de contratos':'')+(row.bestStreak?' · Racha: '+row.streak+' · Mejor: '+row.bestStreak:'')+(contact?' · Enlace: '+contact.name+' ('+contact.trust+') · «'+contractContactBriefing(safe,id)+'»':'');
 }

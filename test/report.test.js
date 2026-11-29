@@ -56,3 +56,19 @@ test('intelligence distinctions are scoped by scenario, operation and record suf
  assert.equal(store.get(intelRecordKey('bank-v1',0,'.turns')),undefined);
  assert.equal(store.get(intelRecordKey('lab-v1',0,'.turns')),1);
 });
+
+
+test('combined difficulty medals reflect completed operations and never alter scores',()=>{
+ const ids=r=>r.medals.map(m=>m.id),base=missionReport(state);
+ for(const difficulty of [undefined,'standard','high-alert','scarce-resources','timed-extraction','high-alert,high-alert','high-alert,unknown']){
+  assert.ok(!ids(missionReport({...state,difficulty})).some(id=>['double-challenge','triple-challenge','triple-ghost'].includes(id)));
+ }
+ for(const difficulty of ['high-alert,scarce-resources','timed-extraction,high-alert','scarce-resources,timed-extraction']){
+  const r=missionReport({...state,difficulty});assert.ok(ids(r).includes('double-challenge'));assert.ok(!ids(r).includes('triple-challenge'));assert.equal(r.score,base.score);
+ }
+ const difficulty='timed-extraction,scarce-resources,high-alert';
+ const triple=missionReport({...state,difficulty});assert.ok(ids(triple).includes('triple-challenge'));assert.ok(ids(triple).includes('triple-ghost'));assert.ok(!ids(triple).includes('double-challenge'));assert.equal(triple.score,base.score);
+ const loud=missionReport({...state,difficulty,compromised:true});assert.ok(ids(loud).includes('triple-challenge'));assert.ok(!ids(loud).includes('triple-ghost'));
+ assert.deepEqual(missionReport({...state,difficulty,phase:'failed'}).medals,[]);
+ assert.equal(missionReport({...state,difficulty,phase:'active'}),null);
+});

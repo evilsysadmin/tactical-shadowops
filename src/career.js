@@ -1,3 +1,4 @@
+import {canonicalDifficulty,difficultyModifiers,modifierLabel} from './difficultyModifiers.js';
 import {SKILLS,skillsFromTotals,maxHealth} from './skills.js';
 import {perksForRank,apMaxFor,perkById} from './perks.js';
 // Persistent operative service records. Experience is earned only from
@@ -15,13 +16,34 @@ export const RANKS=Object.freeze([
 ].map(Object.freeze));
 const TOTALS=['missions','successes','clean','ghostExtractions','standingStreak','bestStandingStreak','xp','shots','damageDealt','damageTaken','neutralizations','healing','doors','hacks','takedowns','revives','carryExtractions','objectiveExtractions'];
 export const JOURNAL_LIMIT=20;
-export const emptyCareer=()=>({...Object.fromEntries(TOTALS.map(k=>[k,0])),journal:[]});
+export const emptyCareer=()=>({...Object.fromEntries(TOTALS.map(k=>[k,0])),journal:[],difficultyRecords:{}});
+// Missing legacy difficulty stays unknown; only explicit, valid settings earn records.
+function knownDifficulty(value){
+ if(value==='standard')return value;
+ if(typeof value!=='string'||!difficultyModifiers(value).length)return null;
+ return canonicalDifficulty(value);
+}
+function cleanDifficultyRecords(records){
+ const result={};
+ if(!records||typeof records!=='object'||Array.isArray(records))return result;
+ const count=value=>Number.isSafeInteger(value)&&value>=0?value:0;
+ for(const [id,row] of Object.entries(records)){
+  if(knownDifficulty(id)!==id)continue;
+  const attempts=count(row?.attempts),successes=Math.min(attempts,count(row?.successes));
+  if(attempts)result[id]={attempts,successes,bestScore:successes?count(row?.bestScore):0};
+ }
+ return result;
+}
+export function difficultyServiceSummary(entry){
+ return Object.entries(cleanDifficultyRecords(entry?.difficultyRecords)).map(([difficulty,row])=>({difficulty,label:modifierLabel(difficulty)||'Normal',modifiers:difficultyModifiers(difficulty).length,...row})).sort((a,b)=>b.modifiers-a.modifiers||a.difficulty.localeCompare(b.difficulty));
+}
 function cleanJournal(entries){
  if(!Array.isArray(entries))return [];
  return entries.slice(0,JOURNAL_LIMIT).flatMap(e=>{
   if(!e||typeof e.operation!=='string'||!e.operation.trim()||!['turns','realtime'].includes(e.mode)||typeof e.success!=='boolean'||!Number.isSafeInteger(e.mission)||e.mission<1||!Number.isSafeInteger(e.xp)||e.xp<0||!RANKS.some(r=>r.name===e.rank)||typeof e.promoted!=='boolean')return [];
   const decorations=Array.isArray(e.decorations)?SERVICE_DECORATIONS.filter(d=>e.decorations.includes(d.id)).map(d=>d.id):[];
-  return [{operation:e.operation.trim().slice(0,120),mode:e.mode,mission:e.mission,success:e.success,clean:e.success&&e.clean===true,xp:e.xp,rank:e.rank,promoted:e.promoted,decorations}];
+  const difficulty=knownDifficulty(e.difficulty);
+  return [{operation:e.operation.trim().slice(0,120),mode:e.mode,mission:e.mission,success:e.success,clean:e.success&&e.clean===true,xp:e.xp,rank:e.rank,promoted:e.promoted,decorations,...(difficulty?{difficulty}:{})}];
  });
 }
 
@@ -53,6 +75,7 @@ function sanitize(entry){
  out.standingStreak=Math.min(out.standingStreak,out.successes);
  out.bestStandingStreak=Math.min(out.successes,Math.max(out.standingStreak,out.bestStandingStreak));
  out.journal=cleanJournal(entry?.journal);
+ out.difficultyRecords=cleanDifficultyRecords(entry?.difficultyRecords);
  return out;
 }
 // Decorations are derived from committed lifetime totals; no duplicate grants or buffs.
@@ -77,6 +100,8 @@ export function applyMission(career,state,report,operation){
  state.agents.forEach((a,i)=>{
   const before=sanitize(career?.[a.name]),xp=missionExperience(state,i,report),r=a.record||{};
   const after={...before,missions:before.missions+1,successes:before.successes+(report.success?1:0),clean:before.clean+(report.success&&report.clean?1:0),ghostExtractions:before.ghostExtractions+(report.success&&report.ghost===true?1:0),xp:before.xp+xp.total};
+  const difficulty=knownDifficulty(state.difficulty);
+  if(difficulty){const row={...(before.difficultyRecords[difficulty]||{attempts:0,successes:0,bestScore:0})};if(row.attempts<Number.MAX_SAFE_INTEGER){row.attempts++;if(report.success){row.successes++;if(Number.isSafeInteger(report.score)&&report.score>=0)row.bestScore=Math.max(row.bestScore,report.score);}after.difficultyRecords={...before.difficultyRecords,[difficulty]:row};}}
   after.standingStreak=report.success&&a.hp>0&&!a.downed?before.standingStreak+1:0;
   after.bestStandingStreak=Math.max(before.bestStandingStreak,after.standingStreak);
   for(const k of ['shots','damageDealt','damageTaken','neutralizations','healing','doors','hacks','takedowns','revives'])after[k]=before[k]+(Number.isSafeInteger(r[k])&&r[k]>0?r[k]:0);
@@ -92,7 +117,7 @@ export function applyMission(career,state,report,operation){
   const previous=new Set(serviceDecorations(before).map(d=>d.id));
   const decorations=serviceDecorations(after).filter(d=>!previous.has(d.id));
   if(typeof operation==='string'&&operation.trim()){
-   after.journal=cleanJournal([{operation,mode:state.mode,mission:after.missions,success:report.success,clean:report.clean,xp:xp.total,rank:to.name,promoted:to.index>from.index,decorations:decorations.map(d=>d.id)},...before.journal]);
+   after.journal=cleanJournal([{operation,mode:state.mode,mission:after.missions,success:report.success,clean:report.clean,xp:xp.total,rank:to.name,promoted:to.index>from.index,decorations:decorations.map(d=>d.id),difficulty},...before.journal]);
   }
   gains.push({name:a.name,xp:xp.total,items:xp.items,total:after.xp,rank:to.name,promoted:to.index>from.index,skills:newSkills,improved,unlocked,decorations});
  });

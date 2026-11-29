@@ -13,7 +13,7 @@ export const RANKS=Object.freeze([
  {xp:500,name:'Veterano'},
  {xp:900,name:'Élite'}
 ].map(Object.freeze));
-const TOTALS=['missions','successes','clean','ghostExtractions','standingStreak','bestStandingStreak','xp','shots','damageDealt','damageTaken','neutralizations','healing','doors','hacks','takedowns','revives','carryExtractions'];
+const TOTALS=['missions','successes','clean','ghostExtractions','standingStreak','bestStandingStreak','xp','shots','damageDealt','damageTaken','neutralizations','healing','doors','hacks','takedowns','revives','carryExtractions','objectiveExtractions'];
 export const JOURNAL_LIMIT=20;
 export const emptyCareer=()=>({...Object.fromEntries(TOTALS.map(k=>[k,0])),journal:[]});
 function cleanJournal(entries){
@@ -62,6 +62,7 @@ export const SERVICE_DECORATIONS=Object.freeze([
  {id:'medical-service',name:'Mérito sanitario',stat:'revives',threshold:5,description:'5 reanimaciones registradas'},
  {id:'rescue-service',name:'Nadie se queda atrás',stat:'carryExtractions',threshold:5,description:'5 extracciones con un compañero abatido a cuestas'},
  {id:'reliable-service',name:'Agente de confianza',stat:'bestStandingStreak',threshold:3,description:'3 extracciones consecutivas en pie'},
+ {id:'objective-service',name:'Custodio del expediente',stat:'objectiveExtractions',threshold:5,description:'5 expedientes extraídos personalmente'},
  {id:'ghost-service',name:'Espectro de operaciones',stat:'ghostExtractions',threshold:5,description:'5 extracciones fantasma registradas'},
  {id:'clean-service',name:'Servicio discreto',stat:'clean',threshold:10,description:'10 operaciones completadas sin comprometer el sigilo'}
 ].map(Object.freeze));
@@ -79,6 +80,8 @@ export function applyMission(career,state,report,operation){
   after.standingStreak=report.success&&a.hp>0&&!a.downed?before.standingStreak+1:0;
   after.bestStandingStreak=Math.max(before.bestStandingStreak,after.standingStreak);
   for(const k of ['shots','damageDealt','damageTaken','neutralizations','healing','doors','hacks','takedowns','revives'])after[k]=before[k]+(Number.isSafeInteger(r[k])&&r[k]>0?r[k]:0);
+  // Count the actual objective carrier on successful extraction, not the whole squad.
+  if(report.success&&state.carrier===i)after.objectiveExtractions++;
   // Credit a carried extraction only at successful mission end, never for repeated pickup/drop.
   const carried=Number.isInteger(a.carrying)?state.agents[a.carrying]:null;
   if(report.success&&carried&&carried!==a&&carried.downed&&carried.carriedBy===i)after.carryExtractions++;

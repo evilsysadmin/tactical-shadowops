@@ -1,4 +1,4 @@
-import test from 'node:test';import assert from 'node:assert/strict';import {missionReport,bestScore,missionReportTitle,missionReportAdvice,operativeContributions} from '../src/report.js';
+import test from 'node:test';import assert from 'node:assert/strict';import {missionReport,bestScore,missionReportTitle,missionReportAdvice,operativeContributions,intelRecordKey} from '../src/report.js';
 const state={phase:'won',agents:[{hp:100},{hp:100}],time:25,compromised:false,playerShots:0,neutralized:0,alert:.15};
 test('clean extraction ranks above a faster compromised extraction',()=>{const a=missionReport(state),b=missionReport({...state,time:2,compromised:true,playerShots:2});assert.equal(a.rank,'S');assert.ok(a.score>b.score);assert.equal(a.peak,15);assert.equal(b.clean,false);});
 test('damage lowers score and failures cannot improve a record',()=>{const a=missionReport(state),b=missionReport({...state,agents:[{hp:60},{hp:100}]});assert.ok(a.score>b.score);assert.equal(missionReport({...state,phase:'active'}),null);const fail=missionReport({...state,phase:'failed'});assert.equal(fail.score,0);assert.equal(bestScore(900,fail),900);assert.equal(bestScore(NaN,a),a.score);assert.equal(bestScore(a.score+1,a),a.score+1);});
@@ -46,4 +46,13 @@ test('individual debrief credits actual carrier, rescuer and recorded actions wi
  const fail={...s,phase:'failed'};
  assert.ok(operativeContributions(fail,missionReport(fail))[0].facts.every(f=>!f.startsWith('Extrajo')));
  assert.deepEqual(operativeContributions({...s,phase:'active'},null),[]);
+});
+
+test('intelligence distinctions are scoped by scenario, operation and record suffix',()=>{
+ assert.equal(intelRecordKey('black-envelope',4821,'.turns.alt.high'),'tactical-shadowops.black-envelope.intel.v1:4821.turns.alt.high');
+ const keys=['lab-v1','bank-v1','docks-v1'].flatMap(id=>['','.turns','.alert','.turns.alert'].map(suffix=>intelRecordKey(id,0,suffix)));
+ assert.equal(new Set(keys).size,12);
+ const store=new Map();store.set(intelRecordKey('lab-v1',0,'.turns'),1);
+ assert.equal(store.get(intelRecordKey('bank-v1',0,'.turns')),undefined);
+ assert.equal(store.get(intelRecordKey('lab-v1',0,'.turns')),1);
 });

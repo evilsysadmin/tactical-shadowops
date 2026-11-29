@@ -65,3 +65,23 @@ test('a malformed map fails with a clear message',()=>{
  bad(m=>({security:{...m.security,locks:[[2,2]]}}),/is not on a door/);
  bad(m=>({lights:[{...m.lights[0],color:'red'}]}),/colour must be #rrggbb/);
 });
+
+test('authored secondary intelligence is reachable, independent and collectable',()=>{
+ for(const id of ['lab-v1','bank-v1','docks-v1']){
+  const level=levelById(id),s=makeLevel(level,makeSim),intel=s.state.intel;
+  assert.ok(intel,id);assert.equal(intel.room,level.intel.room);assert.equal(intel.collected,false);
+  assert.ok(!s.geometry.blocked(intel.x,intel.y,'navigation'),id);
+  for(const a of s.state.agents)assert.ok(s.path(a,intel)?.length,id+': intel reachable');
+  assert.ok(s.path(intel,s.exit)?.length,id+': exit reachable from intel');
+  s.state.guards=[];s.state.paused=false;Object.assign(s.state.agents[0],{x:intel.x,y:intel.y});s.tick(.01);
+  assert.equal(intel.collected,true,id);
+  assert.equal(makeLevel(level,makeSim).state.intel.collected,false,id+': fresh mission');
+ }
+ assert.equal(makeLevel(levelById('black-envelope'),makeSim).state.intel??null,null);
+});
+test('authored intel must be on plain floor with a named room',()=>{
+ const base=raw('lab');
+ for(const intel of [{x:0,y:0,room:'Wall'},{x:17,y:2,room:'Dossier'},{x:10,y:9,room:''},{x:10.5,y:9,room:'Biolab'}]){
+  assert.throws(()=>parseLevel({...base,intel}),/secondary intel needs a plain floor tile and room/);
+ }
+});

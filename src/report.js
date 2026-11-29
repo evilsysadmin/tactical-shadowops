@@ -1,3 +1,4 @@
+import {difficultyModifiers} from './difficultyModifiers.js';
 // Mission scoring is a pure function, independent from rendering or storage.
 export const GHOST_BONUS=100;
 export function missionReport(state){
@@ -19,6 +20,9 @@ export function missionReport(state){
 // not change the score; the report lists them and marks first-time ones.
 export const MEDALS=Object.freeze([
  {id:'ghost',name:'Fantasma',detail:'Extracción limpia, sin cuerpos descubiertos ni alarma',test:(s,r)=>r.ghost},
+ {id:'double-challenge',name:'Bajo presión',detail:'Extracción completada con dos modificadores de dificultad activos',test:s=>difficultyModifiers(s.difficulty).length===2},
+ {id:'triple-challenge',name:'Operación infernal',detail:'Extracción completada con los tres modificadores de dificultad activos',test:s=>difficultyModifiers(s.difficulty).length===3},
+ {id:'triple-ghost',name:'Fantasma imposible',detail:'Extracción fantasma con los tres modificadores de dificultad activos',test:(s,r)=>r.ghost&&difficultyModifiers(s.difficulty).length===3},
  {id:'ghost-intel',name:'Operación quirúrgica',detail:'Recuperaste la inteligencia secundaria en una extracción fantasma',test:(s,r)=>r.ghost&&s.intel?.collected===true},
  {id:'pacifist',name:'Sin bajas',detail:'Nadie fuera de combate y ni un disparo',test:s=>s.neutralized===0&&s.playerShots===0},
  {id:'no-trace',name:'Sin rastro',detail:'Todos los derribados guardados en archivadores y ninguno descubierto',test:(s,r)=>s.neutralized>0&&(s.bodiesStashed||0)>=s.neutralized&&r.bodiesFound===0},

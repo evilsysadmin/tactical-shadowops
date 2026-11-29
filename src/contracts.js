@@ -17,3 +17,36 @@ export function contractOutcome(sim,report){
  const contract=missionContract(sim),rule=CONTRACTS.find(c=>c.id===contract.id);
  return {...contract,fulfilled:report.success===true&&rule.fulfilled(sim.state,report)===true};
 }
+
+// Bounded, versioned squad record; retries count as attempts, never extra awards.
+export const CONTRACT_RECORD_KEY='tactical-shadowops:contracts:v1';
+const validCount=n=>Number.isSafeInteger(n)&&n>=0?n:0;
+export function sanitizeContractRecord(record){
+ return Object.fromEntries(CONTRACTS.map(c=>{
+  const row=record?.[c.id],attempts=validCount(row?.attempts);
+  return [c.id,{attempts,fulfilled:Math.min(attempts,validCount(row?.fulfilled))}];
+ }));
+}
+export function readContractRecord(storage){
+ try{const data=JSON.parse(storage?.getItem(CONTRACT_RECORD_KEY)||'null');return sanitizeContractRecord(data?.version===1?data.record:null);}catch{return sanitizeContractRecord(null);}
+}
+export function writeContractRecord(storage,record){
+ try{if(!storage)return false;storage.setItem(CONTRACT_RECORD_KEY,JSON.stringify({version:1,record:sanitizeContractRecord(record)}));return true;}catch{return false;}
+}
+export function recordContractOutcome(record,outcome){
+ const next=sanitizeContractRecord(record),row=Object.hasOwn(next,outcome?.id)?next[outcome.id]:null;
+ if(!row||typeof outcome.fulfilled!=='boolean'||row.attempts===Number.MAX_SAFE_INTEGER)return {record:next,first:false,collection:false};
+ const before=contractRecordSummary(next).collection;
+ const first=outcome.fulfilled&&row.fulfilled===0;
+ row.attempts++;if(outcome.fulfilled)row.fulfilled++;
+ return {record:next,first,collection:!before&&contractRecordSummary(next).collection};
+}
+export function contractRecordSummary(record){
+ const rows=Object.values(sanitizeContractRecord(record));
+ const types=rows.filter(row=>row.fulfilled>0).length;
+ return {types,totalTypes:CONTRACTS.length,collection:types===CONTRACTS.length};
+}
+export function contractRecordLabel(record,id){
+ const safe=sanitizeContractRecord(record),row=Object.hasOwn(safe,id)?safe[id]:{fulfilled:0,attempts:0},summary=contractRecordSummary(safe);
+ return 'Historial: '+row.fulfilled+'/'+row.attempts+' cumplidos · '+summary.types+'/'+summary.totalTypes+' tipos'+(summary.collection?' · Maestro de contratos':'');
+}

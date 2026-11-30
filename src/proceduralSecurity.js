@@ -3,8 +3,14 @@ import {parseLevel} from './levels.js';
 
 // Preserve v1 seed identities and saved missions. The secured variant is v2.
 export function securedFacilityBlueprint(seed){
- const base=facilityBlueprint(seed),grid=base.grid;
- const [entry,control,servers,logistics,archive,research]=base.zones;
+ const base=facilityBlueprint(seed),grid=base.grid.map(row=>[...row]);
+ const [,control,servers,logistics,archive,research]=base.zones;
+ // A room-connecting door may otherwise open directly into a furniture tile.
+ // Move only that furniture to its unused corner; leave v1 untouched.
+ for(const p of base.furniture){
+  if(grid[p.y][p.x-1]!=='+'||grid[p.y-1][p.x]!=='.')continue;
+  grid[p.y][p.x]='.';p.y--;grid[p.y][p.x]='F';
+ }
  const objective=base.objectiveRoom==='Archivo'?archive:research;
  const point=(zone,dx,dy)=>({x:zone.x+dx+.5,y:zone.y+dy+.5});
  const sensor=(zone,id)=>({
@@ -14,7 +20,7 @@ export function securedFacilityBlueprint(seed){
  const lockY=objective.y-1;
  const lockX=Array.from({length:objective.w},(_,i)=>objective.x+i).find(x=>grid[lockY][x]==='+');
  if(lockX===undefined)throw new Error('Missing objective room entrance');
- return {...base,id:'facility-v2-'+seed,name:'Instalación segura '+seed,title:'INSTALACIÓN SEGURA '+seed,
+ return {...base,grid:grid.map(row=>row.join('')),id:'facility-v2-'+seed,name:'Instalación segura '+seed,title:'INSTALACIÓN SEGURA '+seed,
   subtitle:'Instalación procedural · Seguridad electrónica',bestKey:'tactical-shadowops.facility.v2.'+seed,
   security:{
    sensors,

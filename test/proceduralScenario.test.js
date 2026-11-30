@@ -11,7 +11,7 @@ test('facility IDs are canonical and keep existing authored registry unchanged',
   assert.equal(again.restore(sim.snapshot()),true);
   assert.equal(a.classicBestKey,b.classicBestKey);
  }
- for(const id of ['facility-v1-01','facility-v1-4294967296','facility-v1--1','facility-v3-42','facility-v1-1e3'])assert.equal(scenarioById(id),SCENARIOS[0]);
+ for(const id of ['facility-v1-01','facility-v1-4294967296','facility-v1--1','facility-v4-42','facility-v1-1e3'])assert.equal(scenarioById(id),SCENARIOS[0]);
  assert.ok(SCENARIOS.every(s=>!s.procedural));
 });
 
@@ -26,4 +26,10 @@ test('registry exposes secured facilities without replacing original identities'
  assert.equal(a.make({mode:'turns'}).state.security.sensors.length,0);
  const sim=b.make({mode:'turns'});assert.equal(sim.state.security.sensors.length,2);assert.equal(sim.state.security.locks.length,1);
  assert.ok(b.make({mode:'turns'}).restore(sim.snapshot()));
+});
+
+test('registry exposes connected v3 without changing legacy seed helpers',()=>{
+ const s=scenarioById('facility-v3-42');assert.equal(s.version,3);assert.equal(s.seed,42);
+ assert.equal(s.make({mode:'realtime'}).state.vents.length,1);
+ assert.equal(facilitySeed(s.id),null);assert.equal(parseFacilitySeed(s.id),null);
 });

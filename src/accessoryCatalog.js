@@ -1,4 +1,4 @@
-import {RESALE_PERCENT} from './armoryEconomy.js';
+import {RESALE_PERCENT} from './tradePolicy.js';
 
 // Fictional gameplay modifiers only. No real-world equipment specifications.
 // Initial prototype permits one accessory per weapon slot, so choices compete.

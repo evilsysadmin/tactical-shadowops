@@ -1,3 +1,4 @@
+import {RESALE_PERCENT} from './tradePolicy.js';
 import {ARMORY,weaponDefinition,STARTER_WEAPON} from './loadout.js';
 // Fictional in-game prices. A purchase unlocks a weapon model for the squad,
 // not a physical copy, and never modifies a deployed operative's ammunition.
@@ -32,7 +33,7 @@ export function purchaseWeapon(wallet,id){
 }
 
 // Resale of fictional squad model licenses: fixed depreciation, no price arbitrage.
-export const RESALE_PERCENT=60;
+export {RESALE_PERCENT} from './tradePolicy.js';
 export function weaponResalePrice(id){
  const price=weaponPrice(id);
  return price===null||starter.includes(id)?null:Math.floor(price*RESALE_PERCENT/100);

@@ -1,6 +1,7 @@
 import {ARMORY,FIRE_MODES,armoryAssignmentReason,weaponDefinition,STARTER_WEAPON} from './loadout.js';
 import {weaponPurchasePlan,weaponSalePlan} from './armoryEconomy.js';
 import {weaponReference} from './equipmentReferences.js';
+import {marketInventory} from './marketInventory.js';
 import {fixerGreeting,fixerTradeReply} from './fixerDialogue.js';
 const metrics=[['damage','Daño',''],['range','Alcance',' u'],['capacity','Cargador',''],['initialReserve','Reserva','']];
 export function armoryComparison(weapon,reference){
@@ -25,21 +26,27 @@ function statRows(weapon,reference){
 }
 export function createArmoryView({getSim,getIndex,onChange,getWallet,buy,sell,getChoices}){
  const slot=document.getElementById('armory-slot'),list=document.getElementById('armory-list'),status=document.getElementById('armory-status');
- const category=document.getElementById('armory-category'),reset=document.getElementById('armory-reset');let signature='',notice='',reply='',replyBalance=null;
+ const category=document.getElementById('armory-category'),filter=document.getElementById('armory-filter'),reset=document.getElementById('armory-reset');let signature='',notice='',reply='',replyBalance=null;
  const dialogue=document.querySelector('.fixer-terminal p');
  function say(line){if(dialogue&&dialogue.textContent!==line)dialogue.textContent=line;}
  function refresh(){
   const sim=getSim(),index=getIndex(),a=sim.state.agents[index];if(!a)return;
   const allowed=sim.canConfigureArmory(),key=slot.value,equipped=a.loadout.slots[key].weapon;
   const wallet=getWallet(),choices=getChoices();
-  const stamp=JSON.stringify([index,key,equipped,a.loadout.slots.primary.weapon,allowed,category.value,wallet.balance,wallet.ownedWeapons,choices,notice]);if(stamp===signature)return;signature=stamp;
-  reset.disabled=!allowed||a.loadout.slots.primary.weapon===STARTER_WEAPON.id;
   if(replyBalance!==wallet.balance){reply='';replyBalance=null;}
   say(reply||fixerGreeting(wallet));
+  const stamp=JSON.stringify([index,key,equipped,a.loadout.slots.primary.weapon,allowed,category.value,filter.value,wallet.balance,wallet.ownedWeapons,choices,notice]);if(stamp===signature)return;signature=stamp;
+  reset.disabled=!allowed||a.loadout.slots.primary.weapon===STARTER_WEAPON.id;
   document.getElementById('fixer-operative').value=String(index);document.getElementById('fixer-funds').textContent=wallet.balance+' CR';
   const reference=weaponDefinition(equipped);status.textContent=(allowed?'Selecciona el equipo antes de iniciar la operación.':'Operación iniciada: armería en consulta.')+(reference?' Comparación con '+reference.name+'.':' Ranura sin arma asignada.')+' · Fondos: '+wallet.balance+' CR'+(notice?' · '+notice:'');
   list.replaceChildren();
-  for(const w of ARMORY.filter(w=>w.category===category.value)){
+  const inventory=marketInventory(wallet,category.value,filter.value);
+  if(!inventory.length){
+   const empty=document.createElement('p');empty.className='briefing-note';
+   empty.textContent=filter.value==='owned'?'No tienes equipo de esta categoría.':filter.value==='affordable'?'No hay compras disponibles con tus fondos actuales.':'No hay modelos en esta categoría.';
+   list.append(empty);
+  }
+  for(const w of inventory){
    const card=document.createElement('article');card.className='armory-item';card.dataset.equipped=String(equipped===w.id);
    const identity=armoryIdentity(w),name=document.createElement('strong');name.textContent=identity.name;
    const identityLine=document.createElement('small');identityLine.className='armory-identity';identityLine.textContent=identity.detail;
@@ -68,5 +75,5 @@ export function createArmoryView({getSim,getIndex,onChange,getWallet,buy,sell,ge
  }
  reset.onclick=()=>{if(getSim().armoryEquip(getIndex(),'primary',STARTER_WEAPON.id)){signature='';refresh();onChange();}};
  document.getElementById('operative-dossier').addEventListener('close',()=>{reply='';replyBalance=null;notice='';signature='';});
- slot.addEventListener('change',refresh);category.addEventListener('change',refresh);return {refresh};
+ slot.addEventListener('change',refresh);category.addEventListener('change',refresh);filter.addEventListener('change',refresh);return {refresh};
 }

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {ARMORY} from '../src/loadout.js';
-import {weaponPrice,normalizeWeaponLicenses,weaponPurchasePlan,purchaseWeapon} from '../src/armoryEconomy.js';
+import {weaponPrice,normalizeWeaponLicenses,weaponPurchasePlan,purchaseWeapon,weaponResalePrice,weaponSalePlan,sellWeapon} from '../src/armoryEconomy.js';
 test('every weapon has an explicit fictional price; only the starter models are free',()=>{
  for(const weapon of ARMORY)assert.ok(Number.isSafeInteger(weaponPrice(weapon.id))&&weaponPrice(weapon.id)>=0);
  assert.deepEqual(ARMORY.filter(w=>weaponPrice(w.id)===0).map(w=>w.id),['service','sidearm']);
@@ -23,4 +23,19 @@ test('purchase is immutable, affordable, idempotent and preserves unrelated wall
  }
  assert.equal(weaponPurchasePlan({balance:-1},'mp5').reason,'invalid-balance');
  assert.equal(purchaseWeapon({balance:650},'mp5').record.balance,0);
+});
+
+test('resale refunds 60 percent and removes a shared license without creating credits',()=>{
+ const initial={balance:1000,issued:2,settled:1,ownedWeapons:['service','sidearm']};
+ const bought=purchaseWeapon(initial,'mp5').record;
+ assert.equal(weaponResalePrice('mp5'),390);
+ const sale=sellWeapon(bought,'mp5');assert.equal(sale.accepted,true);assert.equal(sale.refund,390);
+ assert.equal(sale.record.balance,740);assert.equal(sale.record.issued,2);assert.equal(sale.record.settled,1);
+ assert.deepEqual(sale.record.ownedWeapons,initial.ownedWeapons);assert.equal(bought.balance,350);
+ assert.equal(sellWeapon(sale.record,'mp5').reason,'not-owned');
+ for(const id of ['service','sidearm'])assert.equal(sellWeapon(bought,id).reason,'starter');
+ assert.equal(weaponSalePlan(bought,'missing').reason,'unknown');
+ for(const name of ['Vega','Echo'])for(const slot of ['primary','secondary'])assert.equal(sellWeapon(bought,'mp5',{[name]:{[slot]:'mp5'}}).reason,'equipped');
+ assert.equal(sellWeapon({...bought,balance:Number.MAX_SAFE_INTEGER},'mp5').reason,'overflow');
+ for(const weapon of ARMORY)if(weaponPrice(weapon.id)>0)assert.ok(weaponResalePrice(weapon.id)<weaponPrice(weapon.id));
 });

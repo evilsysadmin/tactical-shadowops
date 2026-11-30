@@ -1,13 +1,15 @@
+import {normalizeWeaponLicenses,purchaseWeapon,sellWeapon} from './armoryEconomy.js';
+import {readDeployment} from './deploymentLoadout.js';
 // Fictional squad credits. Separate from score, XP and campaign records.
 export const ECONOMY_KEY='tactical-shadowops:economy:v1';
 export const STARTING_CREDITS=1000;
 const count=n=>Number.isSafeInteger(n)&&n>=0?n:0;
-export function sanitizeEconomy(value){
+export function sanitizeEconomy(value,legacyChoices={}){
  const issued=count(value?.issued);
- return {balance:Number.isSafeInteger(value?.balance)&&value.balance>=0?value.balance:STARTING_CREDITS,issued,settled:Math.min(issued,count(value?.settled))};
+ return {balance:Number.isSafeInteger(value?.balance)&&value.balance>=0?value.balance:STARTING_CREDITS,issued,settled:Math.min(issued,count(value?.settled)),ownedWeapons:normalizeWeaponLicenses(value?.ownedWeapons,legacyChoices)};
 }
 export function readEconomy(storage){
- try{const data=JSON.parse(storage?.getItem(ECONOMY_KEY)||'null');return sanitizeEconomy(data?.version===1?data:null);}catch{return sanitizeEconomy(null);}
+ try{const data=JSON.parse(storage?.getItem(ECONOMY_KEY)||'null');return sanitizeEconomy(data?.version===1?data:null,readDeployment(storage));}catch{return sanitizeEconomy(null,readDeployment(storage));}
 }
 function writeEconomy(storage,record){
  try{if(!storage)return false;storage.setItem(ECONOMY_KEY,JSON.stringify({version:1,...sanitizeEconomy(record)}));return true;}catch{return false;}
@@ -35,4 +37,25 @@ export function settleEconomyRun(storage,id,report,contract){
  if(record.balance>Number.MAX_SAFE_INTEGER-payment.total)return {accepted:false,record,payment:null};
  const next={...record,balance:record.balance+payment.total,settled:id};
  return writeEconomy(storage,next)?{accepted:true,record:next,payment}:{accepted:false,record,payment:null};
+}
+
+// All purchases use the same persistent record as mission payouts. A failed
+// write cannot unlock a model or debit a transient wallet.
+export function buyWeaponLicense(storage,id){
+ const record=readEconomy(storage),result=purchaseWeapon(record,id);
+ if(!result.accepted)return result;
+ return writeEconomy(storage,result.record)?result:{accepted:false,reason:'storage',record};
+}
+// Freeze the one-time migration when entering the armory, before new choices.
+export function initializeEconomyLicenses(storage){
+ const record=readEconomy(storage);
+ return {record,persisted:writeEconomy(storage,record)};
+}
+
+// Protect saved assignments and current in-memory choices. Sales are exposed
+// only in predeployment armory; caller supplies live choices for both operatives.
+export function sellWeaponLicense(storage,id,liveChoices={}){
+ const record=readEconomy(storage),result=sellWeapon(record,id,readDeployment(storage),liveChoices);
+ if(!result.accepted)return result;
+ return writeEconomy(storage,result.record)?result:{accepted:false,reason:'storage',record};
 }

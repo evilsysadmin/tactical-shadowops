@@ -26,3 +26,13 @@ test('complete documented evidence earns intact ending; legacy unknowns do not i
  assert.equal(campaignEvidenceSummary(corrupt).secured,0);
  assert.equal(sanitizeCampaign([{attempts:1,completed:true,evidence:'invented'}])[0].evidence,undefined);
 });
+
+test('evidence, wounds and supplies coexist in the same successful stage and survive reload',()=>{
+ const agents=[{name:'Vega',hp:60,maxHp:100,loadout:{medkits:1,slots:{primary:{magazine:4,reserve:6}}}}];
+ const r=recordCampaignOutcome(null,0,'lab-v1',{success:true,score:100,intelAvailable:true,intelSecured:true},agents).record;
+ assert.equal(r[0].evidence,'secured');
+ assert.deepEqual(r[0].wounds,{Vega:40});
+ assert.deepEqual(r[0].supplies,{Vega:{rounds:10,medkits:1}});
+ let raw;const storage={setItem:(_k,v)=>raw=v,getItem:()=>raw};
+ assert.ok(writeCampaign(storage,r));assert.deepEqual(readCampaign(storage),r);
+});

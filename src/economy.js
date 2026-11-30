@@ -1,3 +1,4 @@
+import {normalizeAmmoStock,buyAmmoLots,sellAmmoLots} from './ammunitionStock.js';
 import {normalizeAccessoryLicenses,purchaseAccessory,sellAccessory} from './accessoryEconomy.js';
 import {normalizeWeaponLicenses,purchaseWeapon,sellWeapon} from './armoryEconomy.js';
 import {readDeployment} from './deploymentLoadout.js';
@@ -7,7 +8,7 @@ export const STARTING_CREDITS=1000;
 const count=n=>Number.isSafeInteger(n)&&n>=0?n:0;
 export function sanitizeEconomy(value,legacyChoices={}){
  const issued=count(value?.issued);
- return {balance:Number.isSafeInteger(value?.balance)&&value.balance>=0?value.balance:STARTING_CREDITS,issued,settled:Math.min(issued,count(value?.settled)),ownedWeapons:normalizeWeaponLicenses(value?.ownedWeapons,legacyChoices),ownedAccessories:normalizeAccessoryLicenses(value?.ownedAccessories)};
+ return {balance:Number.isSafeInteger(value?.balance)&&value.balance>=0?value.balance:STARTING_CREDITS,issued,settled:Math.min(issued,count(value?.settled)),ownedWeapons:normalizeWeaponLicenses(value?.ownedWeapons,legacyChoices),ownedAccessories:normalizeAccessoryLicenses(value?.ownedAccessories),ammoStock:normalizeAmmoStock(value?.ammoStock)};
 }
 export function readEconomy(storage){
  try{const data=JSON.parse(storage?.getItem(ECONOMY_KEY)||'null');return sanitizeEconomy(data?.version===1?data:null,readDeployment(storage));}catch{return sanitizeEconomy(null,readDeployment(storage));}
@@ -68,6 +69,17 @@ export function buyAccessoryLicense(storage,id){
 }
 export function sellAccessoryLicense(storage,id,liveChoices={}){
  const record=readEconomy(storage),result=sellAccessory(record,id,readDeployment(storage),liveChoices);
+ if(!result.accepted)return result;
+ return writeEconomy(storage,result.record)?result:{accepted:false,reason:'storage',record};
+}
+
+export function buyStockLots(storage,id,quantity=1){
+ const record=readEconomy(storage),result=buyAmmoLots(record,id,quantity);
+ if(!result.accepted)return result;
+ return writeEconomy(storage,result.record)?result:{accepted:false,reason:'storage',record};
+}
+export function sellStockLots(storage,id,quantity=1){
+ const record=readEconomy(storage),result=sellAmmoLots(record,id,quantity);
  if(!result.accepted)return result;
  return writeEconomy(storage,result.record)?result:{accepted:false,reason:'storage',record};
 }

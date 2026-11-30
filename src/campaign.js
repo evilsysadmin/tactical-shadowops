@@ -1,4 +1,4 @@
-import {sanitizeCampaignSupplies,captureCampaignSupplies,applyCampaignSupplies,previewCampaignSupplies} from './campaignSupplies.js';
+import {sanitizeCampaignSupplies,captureCampaignSupplies,applyCampaignSupplies,previewCampaignSupplies,campaignMedkitCandidates} from './campaignSupplies.js';
 import {sanitizeCampaignWounds,captureCampaignWounds,campaignMedicalPreview} from './campaignMedical.js';
 // One bounded, local campaign. Advancement requires a real successful report
 // for the current stage and scenario; ordinary missions never count.
@@ -72,14 +72,20 @@ export function applyCampaignMedical(record,stage,agents){
  return preview;
 }
 
-export function applyCampaignStageSupplies(record,stage,agents){
+export function applyCampaignStageSupplies(record,stage,agents,medkitRecipient='auto'){
  const safe=sanitizeCampaign(record);
  if(!Number.isInteger(stage)||stage<=0||stage!==nextCampaignStage(safe))return [];
- return applyCampaignSupplies(agents,safe[stage-1].supplies);
+ return applyCampaignSupplies(agents,safe[stage-1].supplies,medkitRecipient);
 }
 
-export function previewCampaignStageSupplies(record,stage,agents,difficulty){
+export function previewCampaignStageSupplies(record,stage,agents,difficulty,medkitRecipient='auto'){
  const safe=sanitizeCampaign(record);
  if(!Number.isInteger(stage)||stage<=0||stage!==nextCampaignStage(safe))return [];
- return previewCampaignSupplies(agents,safe[stage-1].supplies,difficulty);
+ return previewCampaignSupplies(agents,safe[stage-1].supplies,difficulty,medkitRecipient);
+}
+
+export function campaignStageMedkitCandidates(record,stage,agents){
+ const safe=sanitizeCampaign(record);
+ if(!Number.isInteger(stage)||stage<=0||stage!==nextCampaignStage(safe))return [];
+ return campaignMedkitCandidates(agents,safe[stage-1].supplies);
 }

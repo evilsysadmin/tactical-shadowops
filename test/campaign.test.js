@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {CAMPAIGN_ID,CAMPAIGN_STAGES,CAMPAIGN_KEY,sanitizeCampaign,nextCampaignStage,resolveCampaignStage,recordCampaignOutcome,readCampaign,writeCampaign,campaignStageMedical,applyCampaignMedical,applyCampaignStageSupplies} from '../src/campaign.js';
+import {CAMPAIGN_ID,CAMPAIGN_STAGES,CAMPAIGN_KEY,sanitizeCampaign,nextCampaignStage,resolveCampaignStage,recordCampaignOutcome,readCampaign,writeCampaign,campaignStageMedical,applyCampaignMedical,applyCampaignStageSupplies,previewCampaignStageSupplies} from '../src/campaign.js';
 import {SCENARIOS} from '../src/scenarios.js';
 import {missionReport} from '../src/report.js';
 test('campaign stages name real fixed scenarios and require an explicit matching URL context',()=>{
@@ -71,4 +71,15 @@ test('campaign supply carryover is bounded by fresh loadout, independent of weap
  assert.deepEqual(fail[1].supplies,{});
  const legacy=sanitizeCampaign([{attempts:1,completed:true,score:900}]);assert.deepEqual(applyCampaignStageSupplies(legacy,1,deploy().state.agents),[]);
  let raw;const storage={setItem:(_k,v)=>raw=v,getItem:()=>raw};assert.ok(writeCampaign(storage,fail));assert.deepEqual(readCampaign(storage),fail);
+});
+
+
+test('campaign supply preview exactly matches deployed inventory without changing briefing state',()=>{
+ const stage=SCENARIOS.find(x=>x.id==='bank-v1').make({mode:'turns'});
+ const previous=sanitizeCampaign([{attempts:1,completed:true,score:900,supplies:{Vega:{rounds:11,medkits:0},Echo:{rounds:100,medkits:1}}}]);
+ assert.ok(stage.armoryEquip(0,'primary','p90'));stage.state.difficulty='scarce-resources';
+ const before=JSON.stringify(stage.state.agents),preview=previewCampaignStageSupplies(previous,1,stage.state.agents,stage.state.difficulty);
+ assert.equal(JSON.stringify(stage.state.agents),before);assert.equal(preview[0].rounds,23);assert.equal(preview[0].medkits,1);
+ assert.deepEqual(previewCampaignStageSupplies(previous,null,stage.state.agents,stage.state.difficulty),[]);
+ stage.sealDeployment();assert.deepEqual(applyCampaignStageSupplies(previous,1,stage.state.agents),preview);
 });

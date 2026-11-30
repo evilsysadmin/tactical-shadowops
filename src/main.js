@@ -1,4 +1,4 @@
-import {CAMPAIGN_ID,CAMPAIGN_STAGES,nextCampaignStage,resolveCampaignStage,recordCampaignOutcome,readCampaign,writeCampaign,applyCampaignMedical,applyCampaignStageSupplies} from './campaign.js';
+import {CAMPAIGN_ID,CAMPAIGN_STAGES,nextCampaignStage,resolveCampaignStage,recordCampaignOutcome,readCampaign,writeCampaign,applyCampaignMedical,campaignEvidenceLabel,applyCampaignStageSupplies} from './campaign.js';
 import {DIFFICULTY_MODIFIERS,hasDifficultyModifier,toggleDifficultyModifier} from './difficultyModifiers.js';
 import {normalizeDifficulty,difficultyRecordSuffix,difficultyLabel,extractionCountdown} from './difficulty.js';
 import {contractOutcome,readContractRecord,writeContractRecord,recordContractOutcome,contractRecordLabel} from './contracts.js';
@@ -143,13 +143,13 @@ const fireMenu=el('fire-menu');
 // operative can do from where it stands (takedown, body, cabinet, reload).
 const ACTION_REASONS={empty:'Sin botiquín',already:'Ya vas disfrazado',none:'Fuera de alcance',aware:'Te ha visto',busy:'Ocupado',phase:'Espera tu turno',budget:'AP insuficientes',pause:'Pausa para actuar',full:'Cargador lleno',reserve:'Sin munición de reserva',inactive:'Misión terminada'};
 function menuButton(parent,label,detail,ok,run,data={}){
- const button=document.createElement('button');button.type='button';button.className='context-action';button.disabled=!ok;Object.assign(button.dataset,data);button.dataset.label=label;button.title=label+' · '+detail;button.setAttribute('aria-label',label+'. '+detail);
+ const button=document.createElement('button');button.type='button';button.className='context-action';button.setAttribute('aria-disabled',String(!ok));Object.assign(button.dataset,data);button.dataset.label=label;button.title=label+' · '+detail;button.setAttribute('aria-label',label+'. '+detail);
  const icon=document.createElementNS('http://www.w3.org/2000/svg','svg');icon.setAttribute('viewBox','0 0 24 24');icon.setAttribute('aria-hidden','true');
  const kind=data.mode?'fire':({takedown:'stealth',drop:'move',drag:'move',carry:'move','set-down':'move',search:'search',disguise:'stealth',reload:'reload',vent:'move',stash:'stealth',enter:'stealth',exit:'move'}[data.action]||(/abrir|cerrar|puerta/i.test(label)?'door':/hack/i.test(label)?'hack':/seleccionar/i.test(label)?'person':/disparar|atacar/i.test(label)?'fire':/agacharse|levantarse/i.test(label)?'stance':/detener/i.test(label)?'stop':/mover/i.test(label)?'move':'interact'));
  const paths={fire:'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 1v4m0 14v4M1 12h4m14 0h4"/>',move:'<path d="M12 3v18M3 12h18M12 3l-3 3m3-3 3 3M21 12l-3-3m3 3-3 3M12 21l-3-3m3 3 3-3M3 12l3-3m-3 3 3 3"/>',stance:'<circle cx="12" cy="5" r="2"/><path d="m9 10 3-2 3 2-2 4h-4zm0 4-3 6m7-6 4 6M3 21h18"/>',stop:'<rect x="5" y="5" width="14" height="14" rx="2"/>',door:'<path d="M5 21V4l13-2v19M5 21h15M10 12h.01"/>',hack:'<rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8m-4-4v4m-5-9 3-3 2 2 3-4"/>',stealth:'<path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z"/><circle cx="12" cy="12" r="2.5"/><path d="m4 4 16 16"/>',person:'<circle cx="12" cy="7" r="3"/><path d="M5 21v-2a7 7 0 0 1 14 0v2z"/>',search:'<circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5M8 10h5m-2.5-2.5v5"/>',reload:'<path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.5 9a7 7 0 0 1 12-2L20 12M4 12l2.5 5a7 7 0 0 0 12-2"/>',interact:'<path d="M12 3v18M3 12h18"/>'};icon.innerHTML=paths[kind]||paths.interact;
  const text=document.createElement('span');text.className='context-action-label';text.textContent=label+' · '+detail;button.append(icon,text);
  const hint=el('fire-menu-weapon');button.addEventListener('mouseenter',()=>{hint.textContent=label+'\n'+detail;});button.addEventListener('focus',()=>{hint.textContent=label+'\n'+detail;});
- button.onclick=()=>{fireMenu.close();run();focusGame();};parent.append(button);return button;
+ button.onclick=()=>{if(!ok)return;fireMenu.close();run();focusGame();};parent.append(button);return button;
 }
 function contextActions(index,wx,wy){
  const s=sim.state,turns=s.mode==='turns',out=[],near=(p,r)=>Math.hypot(p.x-wx,p.y-wy)<r,enemy=enemyAt(wx,wy);
@@ -214,7 +214,7 @@ function openContextMenu(wx,wy,clientX,clientY){
  buttons.forEach((button,i)=>{const angle=-Math.PI/2+i*Math.PI*2/buttons.length;button.style.left=(size/2+Math.cos(angle)*radius-22)+'px';button.style.top=(size/2+Math.sin(angle)*radius-22)+'px';});
  fireMenu.style.left=Math.max(margin,Math.min(clientX-size/2,innerWidth-size-margin))+'px';
  fireMenu.style.top=Math.max(margin,Math.min(clientY-size/2,innerHeight-size-margin))+'px';
- (fireMenu.querySelector('#fire-menu-options button:not(:disabled),#fire-menu-actions button:not(:disabled)')||el('fire-menu-close')).focus();
+ (fireMenu.querySelector('#fire-menu-options button[aria-disabled=false],#fire-menu-actions button[aria-disabled=false]')||el('fire-menu-close')).focus();
  return true;
 }
 el('fire-menu-close').onclick=()=>fireMenu.close();
@@ -255,8 +255,8 @@ let obstacleTexts=[];
 function obstacleLabels(list){if(!premiumScene)return;while(obstacleTexts.length<list.length)obstacleTexts.push(premiumScene.add.text(0,0,'',{fontFamily:'monospace',fontSize:'11px',color:'#ffe1a6',backgroundColor:'#101a20cc',padding:{x:3,y:1}}).setOrigin(.5,1).setDepth(6));obstacleTexts.forEach((t,i)=>{const o=list[i];if(!o){t.setVisible(false);return;}t.setText(o.kind==='door'?'Puerta +'+o.ap+' AP':o.kind==='lock'?'Hackear · '+o.ap+' AP':'Vigilante').setColor(o.kind==='door'?'#ffe1a6':'#ffb0a3').setPosition(o.x*S,o.y*S-13).setVisible(true);});}
 function drawMovePreview(){
  if(!previewAvailable()||(!movePreview&&!attackPreview)){if(previewLabel)previewLabel.setVisible(false);obstacleLabels([]);return;}
- if(attackPreview){const p=attackPreview,a=sim.selection()[0],g=sim.state.guards[p.index],color=p.ok?(p.cover==='partial'?0x9ab9df:0xf1bf7c):0xff947e;overlay.lineStyle(2,color,.86);if(p.ok)overlay.lineBetween(a.x*S,a.y*S,g.x*S,g.y*S);overlay.strokeCircle(g.x*S,g.y*S,14);previewLabel.setText(p.ok?p.ap+' AP · '+p.damage+(p.cover==='partial'?' C':''):'NO DISP.').setColor(p.ok?'#f5d4a4':'#ffad98').setPosition(Math.max(44,Math.min(W-44,g.x*S)),Math.max(12,g.y*S-19)).setVisible(true);return;}
- const p=movePreview;if(!p.route.length){previewLabel.setVisible(false);return;}
+ if(attackPreview){obstacleLabels([]);const p=attackPreview,a=sim.selection()[0],g=sim.state.guards[p.index],color=p.ok?(p.cover==='partial'?0x9ab9df:0xf1bf7c):0xff947e;overlay.lineStyle(2,color,.86);if(p.ok)overlay.lineBetween(a.x*S,a.y*S,g.x*S,g.y*S);overlay.strokeCircle(g.x*S,g.y*S,14);previewLabel.setText(p.ok?p.ap+' AP · '+p.damage+(p.cover==='partial'?' C':''):'NO DISP.').setColor(p.ok?'#f5d4a4':'#ffad98').setPosition(Math.max(44,Math.min(W-44,g.x*S)),Math.max(12,g.y*S-19)).setVisible(true);return;}
+ const p=movePreview;if(!p.route.length){previewLabel.setVisible(false);obstacleLabels([]);return;}
  const color=p.ok?0x89e5c5:0xff947e;
  overlay.lineStyle(2,color,.88);let previous=sim.selection()[0];
  for(const t of p.route){overlay.lineBetween(previous.x*S,previous.y*S,t.x*S,t.y*S);previous=t;}
@@ -284,7 +284,7 @@ function writeBest(key,score){try{localStorage.setItem(key,String(score));}catch
 function refreshCampaign(){
  const next=nextCampaignStage(campaignRecord),done=next===null;
  const start=el('campaign-start');start.disabled=done;start.textContent=done?'Campaña completada':next===0&&!campaignRecord[0].attempts?'Iniciar campaña':'Continuar campaña';
- el('campaign-status').textContent='Black Ledger · '+(done?'3/3 etapas completadas':next+'/3 etapas completadas · '+CAMPAIGN_STAGES[next].name);
+ el('campaign-status').textContent='Black Ledger · '+(done?'3/3 etapas completadas':next+'/3 etapas completadas · '+CAMPAIGN_STAGES[next].name)+(campaignEvidenceLabel(campaignRecord)?' · '+campaignEvidenceLabel(campaignRecord):'');
  el('campaign-exit').hidden=campaignStage===null;
  const note=el('briefing-campaign');note.hidden=campaignStage===null;
  if(campaignStage!==null){const health=next===campaignStage&&campaignStage>0?sim.state.agents.map(a=>a.name+' '+a.hp+'/'+a.maxHp+' HP').join(' · '):'';note.textContent='BLACK LEDGER · Etapa '+(campaignStage+1)+'/3 · '+CAMPAIGN_STAGES[campaignStage].brief+(next!==campaignStage?' · Etapa no puntuable para la campaña':'')+(health?' · Tras atención médica: '+health:'')+(next===campaignStage&&campaignStage>0&&Object.keys(campaignRecord[campaignStage-1].supplies||{}).length?' · Logística: munición restante +12 por operativo; 1 botiquín para el equipo. Se aplica al desplegar.':'');}
@@ -306,7 +306,7 @@ function renderCampaignOutcome(report){
  if(!writeCampaign(deploymentStorage(),outcome.record)){node.textContent='Black Ledger · No se pudo guardar el progreso. Repite la etapa para registrarla.';return;}
  campaignRecord=outcome.record;refreshCampaign();
  const next=nextCampaignStage(campaignRecord);
- node.textContent='Black Ledger · '+(next===null?'Campaña completada · 3/3':outcome.advanced?'Etapa completada · '+next+'/3 · Siguiente: '+CAMPAIGN_STAGES[next].name:'Etapa fallida · Puedes repetirla');
+ node.textContent='Black Ledger · '+(next===null?'Campaña completada · 3/3':outcome.advanced?'Etapa completada · '+next+'/3 · Siguiente: '+CAMPAIGN_STAGES[next].name:'Etapa fallida · Puedes repetirla')+(campaignEvidenceLabel(campaignRecord)?' · '+campaignEvidenceLabel(campaignRecord):'');
  button.hidden=!outcome.advanced||next===null;
 }
 function showReport(){

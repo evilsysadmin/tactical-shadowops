@@ -73,8 +73,18 @@ export function contractContactBriefing(record,id){
  const contact=contractContact(record,id);
  return contact?CONTACT_BRIEFINGS[id][contact.trust]:null;
 }
+// The handler's trust requirement is transparent and based on committed
+// consecutive contract successes, not total XP or unrelated missions.
+export function contractTrustProgress(record,id){
+ if(!Object.hasOwn(CONTACTS,id))return null;
+ const row=sanitizeContractRecord(record)[id],required=3;
+ const remaining=Math.max(0,required-row.streak);
+ return {remaining,required,streak:Math.min(required,row.streak),unlocked:remaining===0};
+}
 export function contractRecordLabel(record,id){
  const safe=sanitizeContractRecord(record),row=Object.hasOwn(safe,id)?safe[id]:{fulfilled:0,attempts:0,streak:0,bestStreak:0},summary=contractRecordSummary(safe);
  const contact=contractContact(safe,id);
- return 'Historial: '+row.fulfilled+'/'+row.attempts+' cumplidos · '+summary.types+'/'+summary.totalTypes+' tipos'+(summary.collection?' · Maestro de contratos':'')+(row.bestStreak?' · Racha: '+row.streak+' · Mejor: '+row.bestStreak:'')+(contact?' · Enlace: '+contact.name+' ('+contact.trust+') · «'+contractContactBriefing(safe,id)+'»':'');
+ const progress=contractTrustProgress(safe,id);
+ const privilege=progress?(progress.unlocked?'Reconocimiento reservado disponible':'Reconocimiento reservado: '+progress.streak+'/'+progress.required+' contratos consecutivos'):'';
+ return 'Historial: '+row.fulfilled+'/'+row.attempts+' cumplidos · '+summary.types+'/'+summary.totalTypes+' tipos'+(summary.collection?' · Maestro de contratos':'')+(row.bestStreak?' · Racha: '+row.streak+' · Mejor: '+row.bestStreak:'')+(contact?' · Enlace: '+contact.name+' ('+contact.trust+') · «'+contractContactBriefing(safe,id)+'»':'')+(privilege?' · '+privilege:'');
 }

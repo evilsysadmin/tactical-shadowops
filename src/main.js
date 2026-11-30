@@ -41,7 +41,7 @@ import {makeCamera,canvasPoint} from './camera.js';
 import {bakeEnvironment,floorKind} from './environment.js';
 import {drawInterior,roomLabels} from './interior.js';
 import {SCENARIOS,scenarioById,BLACK_ENVELOPE_ID} from './scenarios.js';
-import {formatFacilityReference,formatWarehouseReference,parseProceduralReference,DEFAULT_FACILITY_VERSION} from './facilityCatalog.js';
+import {formatFacilityReference,formatWarehouseReference,formatLabReference,parseProceduralReference,DEFAULT_FACILITY_VERSION} from './facilityCatalog.js';
 import {drawDoor,drawBeacon,ambientPulse} from './sceneryFx.js';
 import {DEFAULT_SPRITE_BASE,loadPremium,actorPose,actorKey,fitFrame,atlasFrame} from './sprites.js';
 const S=48;
@@ -479,16 +479,19 @@ for(const s of selectableScenarios){
  if(!el(s.button)){const b=document.createElement('button');b.type='button';b.id=s.button;b.dataset.scenarioOption=s.id;b.setAttribute('aria-pressed','false');const name=document.createElement('strong'),sub=document.createElement('small');name.textContent=s.name;sub.textContent=s.subtitle;b.append(name,sub);document.querySelector('.mission-options')?.append(b);}
  const select=el('scenario-select');if(![...select.options].some(o=>o.value===s.id))select.add(new Option(s.name,s.id));
 }
-for(const [id,value] of selectableScenarios.map(s=>[s.button,s.id]))el(id).onclick=()=>{const select=el('scenario-select');if(select.value!==value){select.value=value;select.onchange();}};
+for(const s of selectableScenarios)el(s.button).onclick=()=>{if(s.id!==scenario.id)navigateScenario(s.id);};
 const randomFacility=document.createElement('button');randomFacility.type='button';randomFacility.id='select-new-facility';
 const randomTitle=document.createElement('strong'),randomSub=document.createElement('small');randomTitle.textContent='Nueva instalación procedural';randomSub.textContent='Edificio variable · Seguridad electrónica · Semilla reproducible';randomFacility.append(randomTitle,randomSub);document.querySelector('.mission-options')?.append(randomFacility);
 randomFacility.onclick=()=>{let seed=Math.floor(Math.random()*0x100000000);if(seed===scenario.seed)seed=(seed+1)>>>0;navigateScenario(formatFacilityReference(seed));};
 const randomWarehouse=document.createElement('button');randomWarehouse.type='button';randomWarehouse.id='select-new-warehouse';
 const warehouseTitle=document.createElement('strong'),warehouseSub=document.createElement('small');warehouseTitle.textContent='Nuevo almacén procedural';warehouseSub.textContent='Nave industrial · Pasillos de carga · Semilla reproducible';randomWarehouse.append(warehouseTitle,warehouseSub);document.querySelector('.mission-options')?.append(randomWarehouse);
 randomWarehouse.onclick=()=>{let seed=Math.floor(Math.random()*0x100000000);if(seed===scenario.seed)seed=(seed+1)>>>0;navigateScenario(formatWarehouseReference(seed));};
+const randomLab=document.createElement('button');randomLab.type='button';randomLab.id='select-new-lab';
+const labTitle=document.createElement('strong'),labSub=document.createElement('small');labTitle.textContent='Nuevo laboratorio procedural';labSub.textContent='Sala limpia central · Anillo de seguridad · Ventilación';randomLab.append(labTitle,labSub);document.querySelector('.mission-options')?.append(randomLab);
+randomLab.onclick=()=>{let seed=Math.floor(Math.random()*0x100000000);if(seed===scenario.seed)seed=(seed+1)>>>0;navigateScenario(formatLabReference(seed));};
 const facilityInput=el('facility-seed'),facilityStatus=el('facility-seed-status');
 const facilityVersion=el('facility-version');
-facilityVersion.value=scenario.family==='warehouse'?'warehouse-v1':String(scenario.procedural?scenario.version:DEFAULT_FACILITY_VERSION);
+facilityVersion.value=scenario.family==='lab'?'lab-v1':scenario.family==='warehouse'?'warehouse-v1':String(scenario.procedural?scenario.version:DEFAULT_FACILITY_VERSION);
 if(scenario.procedural)facilityInput.value=String(scenario.seed);
 el('facility-seed-form').onsubmit=e=>{
  e.preventDefault();
@@ -601,7 +604,7 @@ function door(){clearPreview();const agents=sim.selection();const near=[...sim.d
 function showOperation(){refreshCampaign();const o=sim.operation;el('game').dataset.scenario=scenario.id;el('scenario-select').value=scenario.id;el('scenario-name').textContent=scenario.title;el('new-op').disabled=fixedScenario;el('retry-new').hidden=fixedScenario;el('op-form').hidden=fixedScenario;extraction=o.extraction;security=o.security;el('security-select').disabled=o.code===CLASSIC;el('security-select').value=security;el('game').dataset.security=security;for(const modifier of DIFFICULTY_MODIFIERS)el('difficulty-'+modifier.id).checked=hasDifficultyModifier(difficulty,modifier.id);el('game').dataset.difficulty=difficulty;el('game').dataset.guardCount=String(o.guardCount);el('op-security').textContent='Vigilancia: '+o.guardCount+' guardias'+(security==='reinforced'?' · Reforzada':'');el('op-label').textContent='Operación '+o.label;el('game').dataset.operation=String(o.code);el('game').dataset.extraction=o.extraction;el('game').dataset.exit=sim.exit.x+','+sim.exit.y;el('classic-op').disabled=o.code===CLASSIC;el('extraction-select').disabled=o.code===CLASSIC;el('extraction-select').value=extraction;el('mission-exit').textContent='EXTRACCIÓN · '+o.exitRoom.toUpperCase();if(beacon){beacon.clear();drawBeacon(beacon,sim,S,0,true);}try{const url=new URL(location.href);if(o.code===CLASSIC)url.searchParams.delete('op');else url.searchParams.set('op',String(o.code));if(extraction==='alternate')url.searchParams.set('ex','alt');else url.searchParams.delete('ex');if(security==='reinforced')url.searchParams.set('sec','high');else url.searchParams.delete('sec');if(difficulty!=='standard')url.searchParams.set('difficulty',difficulty);else url.searchParams.delete('difficulty');history.replaceState(history.state,'',url);}catch{}}
 function changeOperation(code,nextExtraction=code===CLASSIC?'standard':extraction,nextSecurity=code===CLASSIC?'standard':security){if(fixedScenario)return false;if(code===opCode&&nextExtraction===extraction&&nextSecurity===security)return true;if(sim.state.phase==='active'&&(sim.state.time>0||sim.state.events.length||sim.state.agents.some(a=>a.route.length||a.target!==null))&&!window.confirm('Cambiar operación abandona la misión actual. ¿Continuar?'))return false;opCode=code;extraction=nextExtraction;security=nextSecurity;reset();return true;}
 function newOperation(){if(fixedScenario)return;const next=randomOperationCode();changeOperation(next===opCode?1000+(next-1000+1)%9000:next);}
-function reset(mode=sim.state.mode){if(!briefing)selectingMission=false;briefing=true;clearPreview();if(typeof mode!=='string')mode=sim.state.mode;for(const sprite of actorSprites.values())sprite.destroy();actorSprites.clear();actorMotion=makeActorMotion();actionFeedback=makeActionFeedback();const deployment=captureDeployment(sim);sim=createMission(mode);restoreDeployment(sim,deployment);frameClock.reset(performance.now());initialStandby=sim.state.mode==='realtime';showOperation();setPan(false);applyView(cameraModel.fit());reported=false;angles=new WeakMap();el("report").hidden=true;lastEvent=0;lastDoorEvent=0;lastWarningEvent=0;lastShot=0;shotAudio.reset();cueTracker.reset();combatFx.reset();frameShots=[];lastStatus="";appendMode=false;pulses=[];sync();}
+function reset(mode=sim.state.mode,toSelection=false){if(toSelection===true)selectingMission=true;else if(!briefing)selectingMission=false;briefing=true;clearPreview();if(typeof mode!=='string')mode=sim.state.mode;for(const sprite of actorSprites.values())sprite.destroy();actorSprites.clear();actorMotion=makeActorMotion();actionFeedback=makeActionFeedback();const deployment=captureDeployment(sim);sim=createMission(mode);restoreDeployment(sim,deployment);frameClock.reset(performance.now());initialStandby=sim.state.mode==='realtime';showOperation();setPan(false);applyView(cameraModel.fit());reported=false;angles=new WeakMap();el("report").hidden=true;lastEvent=0;lastDoorEvent=0;lastWarningEvent=0;lastShot=0;shotAudio.reset();cueTracker.reset();combatFx.reset();frameShots=[];lastStatus="";appendMode=false;pulses=[];sync();}
 function chooseMode(mode){if(mode===sim.state.mode){focusGame();return;}if(sim.state.phase==='active'&&(sim.state.time>0||sim.state.events.length||sim.state.agents.some(a=>a.route.length||a.target!==null))&&!window.confirm('Cambiar modalidad reinicia la operación. ¿Continuar?')){focusGame();return;}reset(mode);focusGame();}
 for(const mode of ['turns','realtime'])el('mode-'+mode).onclick=()=>chooseMode(mode);
 // Mouse-operated commands return keyboard ownership to the tactical field. Keyboard users retain native button focus.
@@ -614,6 +617,14 @@ el('op-form').onsubmit=e=>{e.preventDefault();const input=el('op-code'),status=e
 el('op-code').oninput=()=>{el('op-code').removeAttribute('aria-invalid');el('op-code-status').textContent='';};
 function navigateScenario(next){const select=el('scenario-select');if(sim.state.phase==='active'&&(sim.state.time>0||sim.state.events.length||sim.state.agents.some(a=>a.route.length||a.target!==null))&&!window.confirm('Cambiar escenario abandona la misión actual. ¿Continuar?')){select.value=scenario.id;return;}const url=new URL(location.href);for(const k of ['op','ex','sec','campaign','stage','followup'])url.searchParams.delete(k);if(next!==BLACK_ENVELOPE_ID)url.searchParams.set('scenario',next);else url.searchParams.delete('scenario');abandoning=true;writeSave();location.assign(url.href);}
 el('scenario-select').onchange=()=>navigateScenario(el('scenario-select').value);
+function returnToMissionSelection(){
+ const active=!briefing&&sim.state.phase==='active';
+ const started=sim.state.time>0||sim.state.events.length||sim.state.agents.some(a=>a.route.length||a.target!==null);
+ if(active&&started&&!window.confirm('Volver a la selección abandona la misión actual. ¿Continuar?'))return;
+ reset(sim.state.mode,true);writeSave();el('open-briefing').focus();
+}
+el('return-missions').onclick=returnToMissionSelection;
+el('report-missions').onclick=returnToMissionSelection;
 showOperation();renderEconomyBalance();
 function cone(g){if(g.hp===0)return;drawVisionFan(gfx,sim.geometry,{x:g.x,y:g.y,angle:g.angle,arc:.62,range:4.3,samples:32,scale:S,style:guardVisionStyle(g.mode)});}
 // Sensors sweep with mission time; disabled sensors and compromised terminals turn grey/green.

@@ -21,7 +21,7 @@ export function actorPose(p,angle,moving,shooting=false){
  // Vega's art faces north from behind; Echo and guard art faces south from the
  // front. Convert the world heading to each atlas's authored facing direction.
  const atlasFacing=p.name==='Vega'?-Math.PI/2:Math.PI/2;
- const rotation=p.name?angle-atlasFacing:0;
+ const rotation=angle-atlasFacing;
  if(p.hp===0)return {frame:'down',rotation:0,size:44};
  if(p.crouch){if(shooting||p.target!=null)return {frame:'crouchAim',rotation,size:44};if(moving)return {frame:step?'sneakB':'sneakA',rotation,size:44};return {frame:'crouch',rotation,size:44};}
  if(shooting||p.mode==='combat'||p.target!=null)return {frame:'aim',rotation,size:44};

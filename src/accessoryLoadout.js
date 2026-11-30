@@ -24,3 +24,10 @@ export function configureAccessory(loadout,key,id,owned,options){
  if(plan.ok)loadout.slots[key]=plan.slot;
  return plan;
 }
+
+// Shared display projection, keeping base catalog names and effective stats distinct.
+export function equipmentSlotLabel(slot,fallback='Sin arma asignada'){
+ const stats=accessorySlotStats(slot);if(!stats)return fallback;
+ const accessory=accessoryDefinition(slot.accessory);
+ return stats.name+(accessory?' · '+accessory.name:'');
+}

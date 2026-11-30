@@ -1,0 +1,30 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {makeLoadout,configureWeapon} from '../src/loadout.js';
+import {configureAccessory} from '../src/accessoryLoadout.js';
+import {captureDeployment,restoreDeployment,prepareStarterDeployment,readDeployment,writeDeployment} from '../src/deploymentLoadout.js';
+const fresh=()=>{const sim={state:{agents:['Vega','Echo'].map(name=>({name,loadout:makeLoadout()}))}};prepareStarterDeployment(sim);return sim;};
+const storage=()=>{const m=new Map();return {getItem:k=>m.get(k),setItem:(k,v)=>m.set(k,v)};};
+test('deployment choices persist owned accessories independently per operative and slot',()=>{
+ const sim=fresh(),l=sim.state.agents[0].loadout;
+ configureWeapon(l,'primary','mp5');configureAccessory(l,'primary','extended-mag',['extended-mag']);
+ configureAccessory(l,'secondary','suppressor',['suppressor']);
+ const s=storage();assert.ok(writeDeployment(s,sim));const choices=readDeployment(s);
+ assert.deepEqual(choices.Vega,{primary:'mp5',secondary:'kyonshang',primaryAccessory:'extended-mag',secondaryAccessory:'suppressor'});
+ assert.deepEqual(choices.Echo,{primary:'kyonshang',secondary:null});
+ const next=fresh();restoreDeployment(next,choices,['kyonshang','mp5'],['extended-mag','suppressor']);
+ assert.deepEqual(captureDeployment(next),choices);
+ assert.equal(next.state.agents[0].loadout.slots.primary.magazine+next.state.agents[0].loadout.slots.primary.reserve,54);
+});
+test('unowned accessories and stale weapon assignments do not restore',()=>{
+ const choices={Vega:{primary:'mp5',secondary:'p226',primaryAccessory:'extended-mag',secondaryAccessory:'suppressor'},Echo:{primary:'kyonshang',secondary:null,primaryAccessory:'missing',secondaryAccessory:'suppressor'}};
+ const a=fresh();restoreDeployment(a,choices,['kyonshang','mp5'],['suppressor']);
+ assert.equal(a.state.agents[0].loadout.slots.primary.accessory,undefined);
+ assert.equal(a.state.agents[0].loadout.slots.secondary.weapon,'kyonshang');
+ assert.equal(a.state.agents[0].loadout.slots.secondary.accessory,undefined);
+ assert.equal(a.state.agents[1].loadout.slots.primary.accessory,undefined);
+ assert.equal(a.state.agents[1].loadout.slots.secondary.accessory,undefined);
+ const b=fresh();restoreDeployment(b,choices,['kyonshang'],['extended-mag','suppressor']);
+ assert.equal(b.state.agents[0].loadout.slots.primary.weapon,'kyonshang');
+ assert.equal(b.state.agents[0].loadout.slots.primary.accessory,undefined);
+});

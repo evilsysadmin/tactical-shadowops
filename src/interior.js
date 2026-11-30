@@ -34,6 +34,17 @@ export function interiorPlan(cell,scenario){
  const props=[...level.furniture.filter(p=>cell(p.x,p.y)==='F').map(p=>({...p,mounted:false})),...level.builtins.filter(p=>Array.from({length:p.span||1},(_,n)=>cell(p.x+n,p.y)).every(c=>c==='#')).map(p=>({...p,mounted:true}))];
  return {props,rugs:level.interior.rugs,markings:level.interior.markings,details:level.interior.details.filter(p=>cell(p.x,p.y)==='.')};
 }
+// Visual-only contact penumbra; keep it within the furniture's own tile.
+export function furnitureShadowLayers(bounds,S){
+ const left=Math.floor(bounds.x)*S,top=Math.floor(bounds.y)*S,right=left+S,bottom=top+S;
+ const x=bounds.x*S,y=bounds.y*S,w=bounds.w*S,h=bounds.h*S;
+ return [3,2,1].map(n=>{
+  const spread=n*S/48,dx=2*S/48,dy=3*S/48;
+  const l=Math.max(left,x+dx-spread),t=Math.max(top,y+dy-spread);
+  const r=Math.min(right,x+w+dx+spread),b=Math.min(bottom,y+h+dy+spread);
+  return {rect:[l,t,r-l,b-t],alpha:n===3?.07:n===2?.11:.19};
+ });
+}
 export function drawInterior(g,sim,S,renderProp){
  const {props,rugs,markings,details}=interiorPlan(sim.cell,sim.scenario);
  // Flat rugs and painted lanes have no effect on movement or visibility.
@@ -56,7 +67,7 @@ export function drawInterior(g,sim,S,renderProp){
    const bounds=sim.geometry.obstacles.find(o=>o.kind==='furniture'&&Math.floor(o.x)===p.x&&Math.floor(o.y)===p.y);
    if(bounds){
     const x=bounds.x*S,y=bounds.y*S,w=bounds.w*S,h=bounds.h*S;
-    g.fillStyle(0x0c1418,.35);g.fillRect(x+2,y+3,w,h);
+    for(const {rect,alpha} of furnitureShadowLayers(bounds,S)){g.fillStyle(0x0c1418,alpha);g.fillRect(...rect);}
     // Delineate the same conservative footprint in both premium and fallback art.
     g.fillStyle(0x27343a,.65);g.fillRect(x,y,w,h);g.lineStyle(1,0x9aa5a5,.35);g.strokeRect(x,y,w,h);
     if(renderProp(p,Math.max(w,h),bounds))continue;

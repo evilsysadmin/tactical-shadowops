@@ -62,8 +62,9 @@ export function campaignEvidenceLabel(record){
  const e=campaignEvidenceSummary(record);
  if(!e.available&&!e.unknown)return '';
  const progress='Pruebas secundarias: '+e.secured+'/'+e.available+(e.unknown?' · '+e.unknown+' etapa(s) sin registro':'');
- if(!e.complete||e.unknown||!e.available)return progress;
- return progress+' · '+(e.missed?'Expediente parcial':'Expediente íntegro');
+ const quality=e.complete&&!e.unknown&&e.available?' · '+(e.missed?'Expediente parcial':'Expediente íntegro'):'';
+ const epilogue=campaignEpilogue(record);
+ return progress+quality+(epilogue?' · '+epilogue:'');
 }
 // The evidence handoff is a campaign-specific, irreversible narrative decision.
 // No relationship points are fabricated from contracts that were not played.
@@ -85,6 +86,16 @@ export function campaignFollowup(record){
  const safe=sanitizeCampaign(record),last=safe.at(-1),recipient=last.recipient;
  if(!recipient)return null;
  return {recipient,...FOLLOWUPS[recipient],...(last.followup||{attempts:0,completed:false,score:0})};
+}
+// The recipient's ending is a narrative consequence of the completed
+// follow-up, not a claim that extra objectives or contracts were fulfilled.
+export function campaignEpilogue(record){
+ const route=campaignFollowup(record);
+ if(!route?.completed)return '';
+ const evidence=campaignEvidenceSummary(record);
+ const ending=route.recipient==='cipher'?'Cipher cierra el expediente en los archivos reservados.':'Iris remite el expediente por el canal diplomático.';
+ const scope=evidence.unknown?' Parte del historial de pruebas no consta.':evidence.missed?' Quedan lagunas en las pruebas originales.':' Las pruebas secundarias disponibles se recuperaron íntegramente.';
+ return ending+scope;
 }
 export function resolveCampaignFollowup(record,raw,scenario){
  const route=campaignFollowup(record);

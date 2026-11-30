@@ -1,3 +1,4 @@
+import {sanitizeCampaignSupplies,captureCampaignSupplies,applyCampaignSupplies} from './campaignSupplies.js';
 import {sanitizeCampaignWounds,captureCampaignWounds,campaignMedicalPreview} from './campaignMedical.js';
 // One bounded, local campaign. Advancement requires a real successful report
 // for the current stage and scenario; ordinary missions never count.
@@ -15,7 +16,7 @@ export function sanitizeCampaign(value){
   const row=unlocked&&Array.isArray(value)?value[i]:null,attempts=count(row?.attempts);
   const completed=attempts>0&&row?.completed===true;
   unlocked=completed;
-  return {attempts,completed,score:completed?count(row?.score):0,wounds:completed?sanitizeCampaignWounds(row?.wounds):{}};
+  return {attempts,completed,score:completed?count(row?.score):0,wounds:completed?sanitizeCampaignWounds(row?.wounds):{},supplies:completed?sanitizeCampaignSupplies(row?.supplies):{}};
  });
 }
 export function nextCampaignStage(record){
@@ -31,7 +32,7 @@ export function recordCampaignOutcome(record,stage,scenario,report,agents){
  const next=sanitizeCampaign(record);
  if(!Number.isInteger(stage)||stage!==nextCampaignStage(next)||CAMPAIGN_STAGES[stage]?.scenario!==scenario||typeof report?.success!=='boolean')return {record:next,accepted:false,advanced:false};
  const row=next[stage];if(row.attempts===Number.MAX_SAFE_INTEGER)return {record:next,accepted:false,advanced:false};
- row.attempts++;row.completed=report.success;row.score=report.success?count(report.score):0;row.wounds=captureCampaignWounds(agents,report)||{};
+ row.attempts++;row.completed=report.success;row.score=report.success?count(report.score):0;row.wounds=captureCampaignWounds(agents,report)||{};row.supplies=captureCampaignSupplies(agents,report);
  return {record:next,accepted:true,advanced:report.success};
 }
 export function readCampaign(storage){
@@ -51,4 +52,10 @@ export function applyCampaignMedical(record,stage,agents){
  const preview=campaignStageMedical(record,stage,agents);
  for(const row of preview){const a=agents.find(agent=>agent.name===row.name);if(a)a.hp=row.hp;}
  return preview;
+}
+
+export function applyCampaignStageSupplies(record,stage,agents){
+ const safe=sanitizeCampaign(record);
+ if(!Number.isInteger(stage)||stage<=0||stage!==nextCampaignStage(safe))return [];
+ return applyCampaignSupplies(agents,safe[stage-1].supplies);
 }

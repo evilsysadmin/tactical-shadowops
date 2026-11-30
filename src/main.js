@@ -1,3 +1,4 @@
+import {readAudioPreferences,writeAudioPreferences,audioChannelEnabled} from './audioPreferences.js';
 import {CAMPAIGN_ID,CAMPAIGN_STAGES,nextCampaignStage,resolveCampaignStage,recordCampaignOutcome,readCampaign,writeCampaign,applyCampaignMedical,campaignEvidenceLabel,applyCampaignStageSupplies,previewCampaignStageSupplies,campaignHandoff,chooseCampaignHandoff,campaignStageMedkitCandidates} from './campaign.js';
 import {DIFFICULTY_MODIFIERS,hasDifficultyModifier,toggleDifficultyModifier} from './difficultyModifiers.js';
 import {normalizeDifficulty,difficultyRecordSuffix,difficultyLabel,extractionCountdown} from './difficulty.js';
@@ -9,11 +10,11 @@ import {makeCombatFx,drawCombatFx,actorCombatFrame} from './combatFx.js';
 import {makeShotAudio} from './combatAudio.js';
 import {makeActorMotion} from './actorMotion.js';
 import {makeActionFeedback,drawActionFeedback} from './actionFeedback.js';
-const shotAudio=makeShotAudio();
+const shotAudio=makeShotAudio(effectsOutput);
 import {makeCueTracker,makeFieldAudio} from './fieldAudio.js';
 import {makeMusicAudio} from './musicAudio.js';
 const musicAudio=makeMusicAudio();
-const cueTracker=makeCueTracker(),fieldAudio=makeFieldAudio();
+const cueTracker=makeCueTracker(),fieldAudio=makeFieldAudio(effectsOutput);
 import {CLASSIC,makeOperation,parseOperationCode,randomOperationCode} from './operation.js';
 import {AP_COST} from './turns.js';
 import {barkFor,BARK_SECONDS} from './barks.js';
@@ -24,7 +25,7 @@ import {activeWeapon,weaponDefinition,FIRE_MODES} from './loadout.js';
 import {createArmoryView} from './armoryView.js';
 import {createBriefingView} from './briefingView.js';
 import {captureDeployment,restoreDeployment,readDeployment,writeDeployment} from './deploymentLoadout.js';
-import {operativeState,doorLabel,skillBenefit,operativeSpecialization} from './hud.js';
+import {operativeState,doorLabel,skillBenefit,operativeSpecialization,detectionStatus} from './hud.js';
 import {missionReport,bestScore,missionReportTitle,missionReportAdvice,operativeContributions,intelRecordKey} from './report.js';
 import {readCareer,writeCareer,applyMission,applyCareer,operativeCareer,rankFor,serviceDecorations,SERVICE_DECORATIONS,difficultyServiceSummary} from './career.js';
 import {SKILLS} from './skills.js';
@@ -76,19 +77,21 @@ function writeSave(){const st=deploymentStorage();if(!st)return;try{if(abandonin
  }}
 addEventListener('pagehide',writeSave);addEventListener('beforeunload',writeSave);document.addEventListener('visibilitychange',()=>{if(document.hidden)writeSave();});setInterval(writeSave,2000);
 const el=id=>document.getElementById(id);
-const AUDIO_LEVELS_KEY='tactical-shadowops.audio-levels.v1';
 const audioStorage=deploymentStorage();
-let audioLevels={music:40,effects:100};
-try{const saved=JSON.parse(audioStorage?.getItem(AUDIO_LEVELS_KEY)||'null');if(saved&&typeof saved==='object')audioLevels={music:Math.max(0,Math.min(100,Number(saved.music)||0)),effects:Math.max(0,Math.min(100,Number(saved.effects)||0))};}catch{}
-const musicLevel=()=>Number(el('music-volume').value)/100,effectsLevel=()=>Number(el('effects-volume').value)/100;
+let audioLevels=readAudioPreferences(audioStorage),effectsBus=null,effectsOwner=null;
+const musicOn=()=>audioChannelEnabled(audioLevels,'music'),effectsOn=()=>audioChannelEnabled(audioLevels,'effects');
+const musicLevel=()=>audioLevels.music/100,effectsLevel=()=>audioLevels.effects/100;
+function effectsOutput(context){if(effectsOwner!==context){effectsOwner=context;effectsBus=context.createGain();effectsBus.gain.value=effectsOn()?1:0;effectsBus.connect(context.destination);}return effectsBus;}
+function saveAudioPreferences(){writeAudioPreferences(audioStorage,audioLevels);if(effectsBus)effectsBus.gain.setTargetAtTime(effectsOn()?1:0,effectsOwner.currentTime,.015);}
+el('sound-enabled').checked=audioLevels.masterEnabled;
 for(const kind of ['music','effects']){
- const slider=el(kind+'-volume'),output=el(kind+'-volume-output');slider.value=String(audioLevels[kind]);output.value=audioLevels[kind]+'%';
- slider.addEventListener('input',()=>{audioLevels[kind]=Number(slider.value);output.value=audioLevels[kind]+'%';try{audioStorage?.setItem(AUDIO_LEVELS_KEY,JSON.stringify(audioLevels));}catch{}});
+ const slider=el(kind+'-volume'),output=el(kind+'-volume-output'),mute=el(kind+'-muted');slider.value=String(audioLevels[kind]);output.value=audioLevels[kind]+'%';mute.checked=audioLevels[kind+'Muted'];
+ slider.addEventListener('input',()=>{audioLevels[kind]=Number(slider.value);output.value=audioLevels[kind]+'%';saveAudioPreferences();});
+ mute.addEventListener('change',()=>{audioLevels[kind+'Muted']=mute.checked;saveAudioPreferences();unlockSound();});
 }
-// Unlock Web Audio from genuine interaction, not from the frame loop.
-function unlockSound(){if(!el('sound-enabled').checked)return;try{audio??=new (window.AudioContext||window.webkitAudioContext)();if(audio.state!=='running')audio.resume().catch(()=>{});shotAudio.preload(audio);fieldAudio.preload(audio);}catch{}}
+function unlockSound(){if(!musicOn()&&!effectsOn())return;try{audio??=new (window.AudioContext||window.webkitAudioContext)();if(audio.state!=='running')audio.resume().catch(()=>{});if(effectsOn()){shotAudio.preload(audio);fieldAudio.preload(audio);}}catch{}}
 document.addEventListener('pointerdown',unlockSound,{passive:true,capture:true});document.addEventListener('keydown',unlockSound);
-el('sound-enabled').addEventListener('change',()=>{if(el('sound-enabled').checked)unlockSound();});
+el('sound-enabled').addEventListener('change',()=>{audioLevels.masterEnabled=el('sound-enabled').checked;saveAudioPreferences();unlockSound();});
 // Explicit state avoids coupling a layout transition to selector evaluation timing.
 // Desktop uses the immersive battlefield (whole board always on screen, see
 // tactical.css); the stacked header remains for narrow and touch layouts.
@@ -353,7 +356,7 @@ function showReport(){
  el('report-advice').textContent=sim.state.extractionExpired?'Ventana de extracción agotada. Reduce desvíos y planifica la ruta de regreso.':missionReportAdvice(report);
  el('report-rank').textContent=report.rank;
  el('report-score').textContent=report.score+' pts';
- el('report-stats').textContent=(difficultyLabel(difficulty)?difficultyLabel(difficulty)+' · ':'')+report.seconds+' s · Salud del equipo '+report.health+'/200 · Disparos '+report.shots+' · Vigilantes fuera de combate '+report.neutralized+(report.takedowns?' (derribos '+report.takedowns+')':'')+' · Cuerpos descubiertos '+report.bodiesFound+(report.alarm?' · Alarma general':'')+' · Detección '+report.peak+'%'+(report.ghost?' · Fantasma +100':'');
+ el('report-stats').textContent=(difficultyLabel(difficulty)?difficultyLabel(difficulty)+' · ':'')+report.seconds+' s · Salud del equipo '+report.health+'/200 · Disparos '+report.shots+' · Vigilantes fuera de combate '+report.neutralized+(report.takedowns?' (derribos '+report.takedowns+')':'')+' · Cuerpos descubiertos '+report.bodiesFound+(report.alarm?' · Alarma general':'')+' · Pico de detección '+report.peak+'%'+(report.ghost?' · Fantasma +100':'');
  el('report-best').textContent='Operación '+sim.operation.label+' · récord '+best+(report.success&&report.score>previous?' · Nuevo récord':'')+' · Mejor global: '+globalBest;
  const intelReport=el('report-intel');intelReport.hidden=!report.intelAvailable;intelReport.textContent=report.intelSecured?'Intel secundaria asegurada · Distinción obtenida':'Intel secundaria no asegurada'+(readBest(intelKey())?' · Distinción previa conservada':'');
  const contract=contractOutcome(sim,report),result=recordContractOutcome(contractRecord,contract),contactDebrief=contractContactDebrief(contractRecord,result.record,contract);contractRecord=result.record;writeContractRecord(deploymentStorage(),contractRecord);const contractNode=el('report-contract');contractNode.textContent='Contrato opcional · '+contract.name+' · '+(contract.fulfilled?'Cumplido':'No cumplido')+(result.first?' · Primera vez':'')+(result.collection?' · Nueva distinción: Maestro de contratos':'')+ ' · '+contractRecordLabel(contractRecord,contract.id)+(contactDebrief?' · '+contactDebrief:'');contractNode.dataset.fulfilled=String(contract.fulfilled);
@@ -382,7 +385,7 @@ function renderCareerGains(report){
  const out=applyMission(career,sim.state,report,sim.operation.label);career=out.career;writeCareer(deploymentStorage(),career);
  const list=el('report-career');list.replaceChildren(...out.gains.map(g=>{const li=document.createElement('li'),name=document.createElement('strong'),detail=document.createElement('span');name.textContent=g.name+' · '+g.rank+(g.promoted?' ▲ ascenso':'');detail.textContent='+'+g.xp+' XP ('+g.total+' total)'+(g.improved.length?' · '+g.improved.map(s=>s.name+' '+s.from+'→'+s.to).join(', '):'')+(g.unlocked.length?' · Perk: '+g.unlocked.join(', '):'')+(g.decorations.length?' · Condecoración: '+g.decorations.map(d=>d.name).join(', '):'');li.append(name,detail);if(g.promoted)li.dataset.promoted='true';return li;}));
 }
-function tone(freq=420){if(!el('sound-enabled').checked)return;try{audio??=new (window.AudioContext||window.webkitAudioContext)();audio.resume().catch(()=>{});const o=audio.createOscillator(),g=audio.createGain();o.frequency.setValueAtTime(freq,audio.currentTime);g.gain.setValueAtTime(.05*effectsLevel(),audio.currentTime);g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+.12);o.connect(g);g.connect(audio.destination);o.start();o.stop(audio.currentTime+.13);}catch{}}
+function tone(freq=420){if(!effectsOn())return;try{audio??=new (window.AudioContext||window.webkitAudioContext)();audio.resume().catch(()=>{});const o=audio.createOscillator(),g=audio.createGain();o.frequency.setValueAtTime(freq,audio.currentTime);g.gain.setValueAtTime(.05*effectsLevel(),audio.currentTime);g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+.12);o.connect(g);g.connect(effectsOutput(audio));o.start();o.stop(audio.currentTime+.13);}catch{}}
 let dossierIndex=0;
 const armoryView=createArmoryView({getSim:()=>sim,getIndex:()=>dossierIndex,onChange:()=>{writeDeployment(deploymentStorage(),sim);clearPreview();sync();}});
 let journalSignature='';
@@ -430,7 +433,7 @@ function sync(){
  const s=sim.state,agents=sim.selection(),quiet=agents.every(a=>a.crouch),mixed=agents.some(a=>a.crouch)&&!quiet,active=!briefing&&s.phase==='active';
  const turns=s.mode==='turns',turnReady=!turns||s.turn.stage==='player';
  const phase=briefing?(selectingMission?'SELECCIÓN':'BRIEFING'):s.phase==='won'?'ÉXITO':s.phase==='failed'?'FALLIDA':turns?'TURNO '+s.turn.round+' · '+(s.turn.stage==='enemy'?'ENEMIGO':turnReady?'ESCUADRA':'ACCIÓN'):s.paused?'PAUSA TÁCTICA':'EN CURSO';
- const status=s.message+' | '+phase+' | '+Math.floor(s.time)+' s | Detección '+Math.round(s.alert*100)+'%'+(s.lockdown?' | ALARMA GENERAL':s.compromised?' | ALERTA':'');
+ const status=s.message+' | '+phase+' | '+Math.floor(s.time)+' s | '+detectionStatus(s);
  const marked=s.agents.filter(a=>a.waiting||a.holdAt),ready=marked.filter(a=>a.waiting).length,holds=agents.filter(a=>a.waiting||a.holdAt).length;
  const nearby=[...sim.doors.values()].filter(d=>sim.canReachDoor(d.x,d.y)),label=doorLabel(nearby),units=s.agents.map(a=>[a.hp,operativeState(a,s.mode),a.exposure>.05,a.ap,!!a.overwatch,a.loadout.magazine,a.loadout.reserve,a.loadout.weapon]);
  const queued=s.agents.some(a=>a.route.length||a.target!==null);
@@ -718,5 +721,5 @@ this.input.on('pointerdown',p=>{if(briefing)return;hoverQueue.clear();focusGame(
  }
  clearPreview();
 }
-const ok=sim.order(x,y,sim.state.mode!=='turns'&&(appendMode||p.event?.shiftKey));if(ok&&sim.state.mode==='realtime'&&initialStandby&&sim.state.paused&&sim.selection().some(a=>a.route.length)){initialStandby=false;sim.state.paused=false;}pulses.push({x,y,ok,at:visualTime});tone(ok?390:125);sync();}});sync();},update(_,ms){visualTime+=Math.min(ms/1000,.1);pulses=pulses.filter(p=>visualTime-p.at<.45);combatFx.capture(sim.state.shots,visualTime);frameClock.advance(performance.now(),dt=>{if(!briefing)sim.tick(dt);combatFx.capture(sim.state.shots,visualTime);},document.hidden);if((movePreview||attackPreview)&&!previewAvailable())clearPreview();hoverQueue.flush(performance.now(),point=>{hoverField(point.x,point.y,point.alt);inspectFieldObject(point.x,point.y);});if(sim.state.shotCount!==lastShot){lastShot=sim.state.shotCount;shotAudio.consume(sim.state.shots,audio,el('sound-enabled').checked,shot=>(shot.from.x/sim.w*2-1)*.7,effectsLevel());}// Footsteps, voices, doors and security devices come from actual state changes.
-const soundOn=el('sound-enabled').checked,tension=sim.state.lockdown?1:sim.state.guards.some(g=>g.hp>0&&(g.mode==='combat'||g.mode==='suspect'))?.72:sim.state.compromised?.24:0;fieldAudio.ambience(audio,soundOn&&!briefing&&!document.hidden,sim.state.lockdown?1:tension*.5,effectsLevel());musicAudio.update(audio,soundOn&&!briefing&&!document.hidden,tension,musicLevel());const cues=cueTracker.collect(sim.state);fieldAudio.play(cues,audio,el('sound-enabled').checked&&!briefing,cue=>(cue.x/sim.w*2-1)*.75,effectsLevel());lastWarningEvent=sim.state.warningEvents;lastDoorEvent=sim.state.doorEvents;if(sim.state.events.length!==lastEvent){lastEvent=sim.state.events.length;tone(sim.state.phase==='failed'?110:sim.state.phase==='won'?800:620);}updateAngles(Math.min(ms/1000,.1));render();sync();showReport();}}});
+const ok=sim.order(x,y,sim.state.mode!=='turns'&&(appendMode||p.event?.shiftKey));if(ok&&sim.state.mode==='realtime'&&initialStandby&&sim.state.paused&&sim.selection().some(a=>a.route.length)){initialStandby=false;sim.state.paused=false;}pulses.push({x,y,ok,at:visualTime});tone(ok?390:125);sync();}});sync();},update(_,ms){visualTime+=Math.min(ms/1000,.1);pulses=pulses.filter(p=>visualTime-p.at<.45);combatFx.capture(sim.state.shots,visualTime);frameClock.advance(performance.now(),dt=>{if(!briefing)sim.tick(dt);combatFx.capture(sim.state.shots,visualTime);},document.hidden);if((movePreview||attackPreview)&&!previewAvailable())clearPreview();hoverQueue.flush(performance.now(),point=>{hoverField(point.x,point.y,point.alt);inspectFieldObject(point.x,point.y);});if(sim.state.shotCount!==lastShot){lastShot=sim.state.shotCount;shotAudio.consume(sim.state.shots,audio,effectsOn(),shot=>(shot.from.x/sim.w*2-1)*.7,effectsLevel());}// Footsteps, voices, doors and security devices come from actual state changes.
+const tension=sim.state.lockdown?1:sim.state.guards.some(g=>g.hp>0&&(g.mode==='combat'||g.mode==='suspect'))?.72:sim.state.compromised?.24:0;fieldAudio.ambience(audio,effectsOn()&&!briefing&&!document.hidden,sim.state.lockdown?1:tension*.5,effectsLevel());musicAudio.update(audio,musicOn()&&!briefing&&!document.hidden,tension,musicLevel());const cues=cueTracker.collect(sim.state);fieldAudio.play(cues,audio,effectsOn()&&!briefing&&!document.hidden,cue=>(cue.x/sim.w*2-1)*.75,effectsLevel());lastWarningEvent=sim.state.warningEvents;lastDoorEvent=sim.state.doorEvents;if(sim.state.events.length!==lastEvent){lastEvent=sim.state.events.length;tone(sim.state.phase==='failed'?110:sim.state.phase==='won'?800:620);}updateAngles(Math.min(ms/1000,.1));render();sync();showReport();}}});

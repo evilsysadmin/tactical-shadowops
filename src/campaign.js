@@ -12,6 +12,10 @@ export const CAMPAIGN_STAGES=Object.freeze([
 const count=n=>Number.isSafeInteger(n)&&n>=0?n:0;
 const EVIDENCE_STATES=['secured','missed','unavailable'];
 const RECIPIENTS=Object.freeze({cipher:'Cipher · Investigación reservada',iris:'Iris · Vía diplomática'});
+const FOLLOWUPS=Object.freeze({
+ cipher:Object.freeze({scenario:'hotel-v1',name:'Ecos de Meridian',brief:'Cipher solicita recuperar un expediente de seguimiento en el Hotel Meridian.'}),
+ iris:Object.freeze({scenario:'consulate-v1',name:'Canal reservado',brief:'Iris solicita recuperar el expediente del Consulado por la vía diplomática.'})
+});
 export function sanitizeCampaign(value){
  let unlocked=true;
  const stages=CAMPAIGN_STAGES.map((_,i)=>{
@@ -21,7 +25,11 @@ export function sanitizeCampaign(value){
   return {attempts,completed,score:completed?count(row?.score):0,wounds:completed?sanitizeCampaignWounds(row?.wounds):{},supplies:completed?sanitizeCampaignSupplies(row?.supplies):{},...(completed&&EVIDENCE_STATES.includes(row?.evidence)?{evidence:row.evidence}:{})};
  });
  const last=stages.at(-1),recipient=value?.[CAMPAIGN_STAGES.length-1]?.recipient;
- if(last.completed&&stages.some(row=>row.evidence==='secured')&&Object.hasOwn(RECIPIENTS,recipient))last.recipient=recipient;
+ if(last.completed&&stages.some(row=>row.evidence==='secured')&&Object.hasOwn(RECIPIENTS,recipient)){
+  last.recipient=recipient;
+  const row=value[CAMPAIGN_STAGES.length-1]?.followup,attempts=count(row?.attempts);
+  if(attempts){const completed=row.completed===true;last.followup={attempts,completed,score:completed?count(row.score):0};}
+ }
  return stages;
 }
 export function nextCampaignStage(record){
@@ -69,6 +77,23 @@ export function chooseCampaignHandoff(record,recipient){
  const safe=sanitizeCampaign(record),handoff=campaignHandoff(safe);
  if(!handoff||handoff.recipient||!Object.hasOwn(RECIPIENTS,recipient))return {record:safe,accepted:false};
  safe.at(-1).recipient=recipient;
+ return {record:safe,accepted:true};
+}
+// Branch operations reuse authored maps, but only the chosen recipient's
+// explicit follow-up context can advance this separate campaign record.
+export function campaignFollowup(record){
+ const safe=sanitizeCampaign(record),last=safe.at(-1),recipient=last.recipient;
+ if(!recipient)return null;
+ return {recipient,...FOLLOWUPS[recipient],...(last.followup||{attempts:0,completed:false,score:0})};
+}
+export function resolveCampaignFollowup(record,raw,scenario){
+ const route=campaignFollowup(record);
+ return route&&raw===route.recipient&&scenario===route.scenario&&!route.completed?route.recipient:null;
+}
+export function recordCampaignFollowup(record,recipient,scenario,report){
+ const safe=sanitizeCampaign(record),route=campaignFollowup(safe);
+ if(!route||resolveCampaignFollowup(safe,recipient,scenario)!==recipient||typeof report?.success!=='boolean'||route.attempts===Number.MAX_SAFE_INTEGER)return {record:safe,accepted:false};
+ safe.at(-1).followup={attempts:route.attempts+1,completed:report.success,score:report.success?count(report.score):0};
  return {record:safe,accepted:true};
 }
 export function readCampaign(storage){

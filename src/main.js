@@ -1,4 +1,4 @@
-import {CAMPAIGN_ID,CAMPAIGN_STAGES,nextCampaignStage,resolveCampaignStage,recordCampaignOutcome,readCampaign,writeCampaign,applyCampaignMedical,campaignEvidenceLabel,applyCampaignStageSupplies,previewCampaignStageSupplies,campaignHandoff,chooseCampaignHandoff} from './campaign.js';
+import {CAMPAIGN_ID,CAMPAIGN_STAGES,nextCampaignStage,resolveCampaignStage,recordCampaignOutcome,readCampaign,writeCampaign,applyCampaignMedical,campaignEvidenceLabel,applyCampaignStageSupplies,previewCampaignStageSupplies,campaignHandoff,chooseCampaignHandoff,campaignFollowup,resolveCampaignFollowup,recordCampaignFollowup} from './campaign.js';
 import {DIFFICULTY_MODIFIERS,hasDifficultyModifier,toggleDifficultyModifier} from './difficultyModifiers.js';
 import {normalizeDifficulty,difficultyRecordSuffix,difficultyLabel,extractionCountdown} from './difficulty.js';
 import {contractOutcome,readContractRecord,writeContractRecord,recordContractOutcome,contractRecordLabel,contractContactDebrief} from './contracts.js';
@@ -58,15 +58,16 @@ let career=readCareer(deploymentStorage());
 let contractRecord=readContractRecord(deploymentStorage());
 const campaignParams=new URLSearchParams(location.search),campaignStage=resolveCampaignStage(campaignParams.get('campaign'),campaignParams.get('stage'),scenario.id);
 let campaignRecord=readCampaign(deploymentStorage());
+const followupId=campaignStage===null?resolveCampaignFollowup(campaignRecord,campaignParams.get('followup'),scenario.id):null;
 const createMission=mode=>{const m=scenario.make({mode,code:opCode,extraction,security});applyCareer(m,career);applyCampaignMedical(campaignRecord,campaignStage,m.state.agents);m.state.difficulty=difficulty;return m;};
 let briefing=true,selectingMission=true;
 let smokeGfx,sim=createMission('turns'),gfx,overlay,beacon,interior,lastEvent=0,audio,appendMode=false,lastStatus="",lastDoorEvent=0,lastWarningEvent=0,visualTime=0,pulses=[],labels=[],lastShot=0,reported=false,angles=new WeakMap();
 // Survive a page reload (Ctrl+R): a deployed mission is saved locally and
 // resumed when the URL still names the same scenario and operation.
 const SAVE_KEY='tactical-shadowops.mission.v1';let abandoning=false;
-function writeSave(){const st=deploymentStorage();if(!st)return;try{if(abandoning||briefing||sim.state.phase!=='active'){st.removeItem(SAVE_KEY);return;}st.setItem(SAVE_KEY,JSON.stringify({scenario:scenario.id,code:opCode,extraction,security,difficulty,campaignStage,mode:sim.state.mode,sim:sim.snapshot()}));}catch{}}
+function writeSave(){const st=deploymentStorage();if(!st)return;try{if(abandoning||briefing||sim.state.phase!=='active'){st.removeItem(SAVE_KEY);return;}st.setItem(SAVE_KEY,JSON.stringify({scenario:scenario.id,code:opCode,extraction,security,difficulty,campaignStage,followupId,mode:sim.state.mode,sim:sim.snapshot()}));}catch{}}
 {let saved=null;try{saved=JSON.parse(deploymentStorage()?.getItem(SAVE_KEY)||'null');}catch{}
- if(saved&&saved.scenario===scenario.id&&saved.code===opCode&&(saved.campaignStage??null)===campaignStage){
+ if(saved&&saved.scenario===scenario.id&&saved.code===opCode&&(saved.campaignStage??null)===campaignStage&&(saved.followupId??null)===followupId){
   extraction=saved.extraction==='alternate'?'alternate':'standard';security=saved.security==='reinforced'?'reinforced':'standard';
   difficulty=normalizeDifficulty(saved.difficulty??saved.sim?.state?.difficulty);
   const resumed=createMission(saved.mode==='realtime'?'realtime':'turns');
@@ -297,6 +298,17 @@ function renderCampaignHandoff(prefix,visible=true){
  if(!handoff)return;
  el(prefix+'-handoff-status').textContent=handoff.recipient?'Destino de las pruebas: '+handoff.label:'Decisión definitiva: ¿a quién entregas las pruebas recuperadas?';
  for(const id of ['cipher','iris'])el(prefix+'-handoff-'+id).hidden=!!handoff.recipient;
+ const route=campaignFollowup(campaignRecord);
+ let button=el(prefix+'-followup');if(!button){button=document.createElement('button');button.type='button';button.id=prefix+'-followup';button.onclick=openCampaignFollowup;node.append(button);}
+ button.hidden=!route||route.completed;button.textContent=route?'Operación de seguimiento: '+route.name:'';
+ if(route?.completed)el(prefix+'-handoff-status').textContent+=' · '+route.name+' completada · '+route.score+' pts';
+}
+function openCampaignFollowup(){
+ campaignRecord=readCampaign(deploymentStorage());const route=campaignFollowup(campaignRecord);
+ if(!route||route.completed){refreshCampaign();return;}
+ const url=new URL(location.href);for(const k of ['op','ex','sec','campaign','stage'])url.searchParams.delete(k);
+ url.searchParams.set('scenario',route.scenario);url.searchParams.set('followup',route.recipient);
+ abandoning=true;writeSave();location.assign(url.href);
 }
 function commitCampaignHandoff(recipient){
  const current=readCampaign(deploymentStorage()),choice=chooseCampaignHandoff(current,recipient);
@@ -310,21 +322,31 @@ function refreshCampaign(){
  const next=nextCampaignStage(campaignRecord),done=next===null;
  const start=el('campaign-start');start.disabled=done;start.textContent=done?'Campaña completada':next===0&&!campaignRecord[0].attempts?'Iniciar campaña':'Continuar campaña';
  el('campaign-status').textContent='Black Ledger · '+(done?'3/3 etapas completadas':next+'/3 etapas completadas · '+CAMPAIGN_STAGES[next].name)+(campaignEvidenceLabel(campaignRecord)?' · '+campaignEvidenceLabel(campaignRecord):'');
- el('campaign-exit').hidden=campaignStage===null;
- const note=el('briefing-campaign');note.hidden=campaignStage===null;
+ el('campaign-exit').hidden=campaignStage===null&&!followupId;
+ const note=el('briefing-campaign');note.hidden=campaignStage===null&&!followupId;
+ if(followupId){const route=campaignFollowup(campaignRecord);note.textContent='BLACK LEDGER · '+route.name+' · '+route.brief;}
  if(campaignStage!==null){const health=next===campaignStage&&campaignStage>0?sim.state.agents.map(a=>a.name+' '+a.hp+'/'+a.maxHp+' HP').join(' · '):'';note.textContent='BLACK LEDGER · Etapa '+(campaignStage+1)+'/3 · '+CAMPAIGN_STAGES[campaignStage].brief+(next!==campaignStage?' · Etapa no puntuable para la campaña':'')+(health?' · Tras atención médica: '+health:'')+(next===campaignStage&&campaignStage>0&&Object.keys(campaignRecord[campaignStage-1].supplies||{}).length?' · Logística: munición restante +12 por operativo; 1 botiquín para el equipo. Se aplica al desplegar.':'');}
 }
 function openCampaignStage(){
  campaignRecord=readCampaign(deploymentStorage());const next=nextCampaignStage(campaignRecord);
  if(next===null){refreshCampaign();return;}
  if(!writeCampaign(deploymentStorage(),campaignRecord)){window.alert('No se puede guardar el progreso de campaña en este navegador.');return;}
- const url=new URL(location.href);for(const k of ['op','ex','sec'])url.searchParams.delete(k);
+ const url=new URL(location.href);for(const k of ['op','ex','sec','followup'])url.searchParams.delete(k);
  url.searchParams.set('scenario',CAMPAIGN_STAGES[next].scenario);url.searchParams.set('campaign',CAMPAIGN_ID);url.searchParams.set('stage',String(next));
  abandoning=true;writeSave();location.assign(url.href);
 }
 function renderCampaignOutcome(report){
- const node=el('report-campaign'),button=el('report-campaign-next');node.hidden=campaignStage===null;button.hidden=true;
+ const node=el('report-campaign'),button=el('report-campaign-next');node.hidden=campaignStage===null&&!followupId;button.hidden=true;
  renderCampaignHandoff('report-campaign',false);
+ if(followupId){
+  campaignRecord=readCampaign(deploymentStorage());
+  const result=recordCampaignFollowup(campaignRecord,followupId,scenario.id,report);
+  if(!result.accepted){node.textContent='Black Ledger · Seguimiento no puntuable.';return;}
+  if(!writeCampaign(deploymentStorage(),result.record)){node.textContent='Black Ledger · No se pudo guardar el seguimiento.';return;}
+  campaignRecord=result.record;refreshCampaign();const route=campaignFollowup(campaignRecord);
+  node.textContent='Black Ledger · '+route.name+' · '+(route.completed?'Seguimiento completado':'Seguimiento fallido · Puedes repetirlo');
+  renderCampaignHandoff('report-campaign',true);return;
+ }
  if(campaignStage===null)return;
  campaignRecord=readCampaign(deploymentStorage());
  const outcome=recordCampaignOutcome(campaignRecord,campaignStage,scenario.id,report,sim.state.agents);
@@ -404,7 +426,7 @@ el('deploy-squad').onclick=deploySquad;
 for(const prefix of ['campaign','report-campaign'])for(const id of ['cipher','iris'])el(prefix+'-handoff-'+id).onclick=()=>commitCampaignHandoff(id);
 el('campaign-start').onclick=openCampaignStage;
 el('report-campaign-next').onclick=openCampaignStage;
-el('campaign-exit').onclick=()=>{const url=new URL(location.href);url.searchParams.delete('campaign');url.searchParams.delete('stage');abandoning=true;writeSave();location.assign(url.href);};
+el('campaign-exit').onclick=()=>{const url=new URL(location.href);url.searchParams.delete('campaign');url.searchParams.delete('stage');url.searchParams.delete('followup');abandoning=true;writeSave();location.assign(url.href);};
 el('open-briefing').onclick=()=>{if(!briefing)return;selectingMission=false;lastStatus='';sync();el('briefing-0').focus();};
 el('briefing-back').onclick=()=>{selectingMission=true;lastStatus='';sync();el('open-briefing').focus();};
 // Map files need no HTML: any registered scenario without a selector button or
@@ -525,7 +547,7 @@ el('security-select').onchange=()=>{if(!changeOperation(opCode,extraction,el('se
 for(const modifier of DIFFICULTY_MODIFIERS){const checkbox=el('difficulty-'+modifier.id);checkbox.onchange=()=>{if(!briefing){checkbox.checked=hasDifficultyModifier(difficulty,modifier.id);return;}difficulty=toggleDifficultyModifier(difficulty,modifier.id,checkbox.checked);sim.state.difficulty=difficulty;showOperation();sync();};}
 el('op-form').onsubmit=e=>{e.preventDefault();const input=el('op-code'),status=el('op-code-status'),code=parseOperationCode(input.value);if(code===null){input.setAttribute('aria-invalid','true');status.textContent='Código inválido. Usa BE-NNNN o cuatro cifras.';return;}input.removeAttribute('aria-invalid');if(changeOperation(code)){input.value='';status.textContent='Operación '+sim.operation.label+' cargada.';}else status.textContent='Se mantiene la operación actual.';};
 el('op-code').oninput=()=>{el('op-code').removeAttribute('aria-invalid');el('op-code-status').textContent='';};
-el('scenario-select').onchange=()=>{const select=el('scenario-select'),next=select.value;if(sim.state.phase==='active'&&(sim.state.time>0||sim.state.events.length||sim.state.agents.some(a=>a.route.length||a.target!==null))&&!window.confirm('Cambiar escenario abandona la misión actual. ¿Continuar?')){select.value=scenario.id;return;}const url=new URL(location.href);for(const k of ['op','ex','sec','campaign','stage'])url.searchParams.delete(k);if(next!==BLACK_ENVELOPE_ID)url.searchParams.set('scenario',next);else url.searchParams.delete('scenario');abandoning=true;writeSave();location.assign(url.href);};
+el('scenario-select').onchange=()=>{const select=el('scenario-select'),next=select.value;if(sim.state.phase==='active'&&(sim.state.time>0||sim.state.events.length||sim.state.agents.some(a=>a.route.length||a.target!==null))&&!window.confirm('Cambiar escenario abandona la misión actual. ¿Continuar?')){select.value=scenario.id;return;}const url=new URL(location.href);for(const k of ['op','ex','sec','campaign','stage','followup'])url.searchParams.delete(k);if(next!==BLACK_ENVELOPE_ID)url.searchParams.set('scenario',next);else url.searchParams.delete('scenario');abandoning=true;writeSave();location.assign(url.href);};
 showOperation();
 function cone(g){if(g.hp===0)return;drawVisionFan(gfx,sim.geometry,{x:g.x,y:g.y,angle:g.angle,arc:.62,range:4.3,samples:32,scale:S,style:guardVisionStyle(g.mode)});}
 // Sensors sweep with mission time; disabled sensors and compromised terminals turn grey/green.

@@ -26,12 +26,19 @@ export function makeSecurity(def){
 }
 // Deterministic sweep driven by mission time, identical in preview and play.
 export const sensorAngle=(s,time)=>s.angle+s.sweep*Math.sin((time/s.period)*2*Math.PI+(s.phase||0));
-export function sensorSees(s,a,time,sight){
- if(!s.active||a.hp<=0)return false;
- const range=s.range*(a.crouch?.7:1),dx=a.x-s.x,dy=a.y-s.y,d=Math.hypot(dx,dy);
+function sensorContains(s,a,time,sight,range){
+ if(!s.active)return false;
+ const dx=a.x-s.x,dy=a.y-s.y,d=Math.hypot(dx,dy);
  if(d>range)return false;
  const ang=Math.atan2(dy,dx)-sensorAngle(s,time);
  return Math.abs(Math.atan2(Math.sin(ang),Math.cos(ang)))<=s.arc&&sight(s,a);
+}
+// Bodies are stationary visual evidence, not live crouching targets.
+export function sensorSees(s,a,time,sight){
+ return a.hp>0&&sensorContains(s,a,time,sight,s.range*(a.crouch?.7:1));
+}
+export function sensorSeesBody(s,body,time,sight){
+ return body.hp===0&&!body.stashed&&!body.discovered&&sensorContains(s,body,time,sight,s.range);
 }
 // 3 AP at baseline Inteligencia, one less per 15 points, never below 1.
 export const hackAp=skills=>Math.max(1,HACK_AP_BASE-Math.floor(Math.max(0,(skills?.intelligence??50)-50)/15));

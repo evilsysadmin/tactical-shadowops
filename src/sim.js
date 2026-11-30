@@ -10,7 +10,7 @@ import {reachSamples} from './reach.js';
 import {chooseGuardStep,GUARD_TACTICS} from './guardTactics.js';
 import {attackProtection,protectedDamage,destinationProtection} from './cover.js';
 import {AP_MAX,AP_COST,ENEMY_SECONDS,movementCost} from './turns.js';
-import {makeSecurity,sensorSees,hackAp,hackSeconds,HACK_REACH,SENSOR_GUARD_RADIUS,BLACK_ENVELOPE_SECURITY,LOCKDOWN,HACK_LABELS} from './security.js';
+import {makeSecurity,sensorSees,sensorSeesBody,hackAp,hackSeconds,HACK_REACH,SENSOR_GUARD_RADIUS,BLACK_ENVELOPE_SECURITY,LOCKDOWN,HACK_LABELS} from './security.js';
 import {CABINET_SEARCH,HIDE_REACH,RADIO,SIGHT,LIT_FULL,LURES_PER_OPERATIVE,LURE_RANGE,SMOKE,BLEED,DISGUISE,TAKEDOWN_RANGE,BODY_SIGHT,BODY_SEARCH,MOVE_SPEED,NOISE,NOISE_STRIDE,NOISE_SEARCH,NOISE_VISIBLE,shotNoise,heardAt} from './noise.js';
 import {apMaxFor,reloadApFor,weaponRange,costsAsCrouched} from './perks.js';
 import {baseSkills,damageFactor,detectionFactor,medkitHealing,reviveHealing,techFactor,takedownNoiseFactor} from './skills.js';
@@ -462,6 +462,15 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
  function sensorContacts(){
   const seen=new Set();
   for(const s of state.security.sensors){
+   for(const body of state.guards.filter(g=>sensorSeesBody(s,g,state.time,clearSight))){
+    body.discovered=true;state.bodiesFound++;state.warningEvents++;
+    notify('Cámara: cuerpo de vigilante descubierto.');
+    if(!state.lockdown&&state.security.alarms.some(p=>!p.hacked))triggerLockdown(body);
+    else if(!state.lockdown){
+     const g=state.guards.filter(g=>g.hp>0&&g.mode==='patrol'&&dist(g,s)<=SENSOR_GUARD_RADIUS).sort((p,q)=>dist(p,s)-dist(q,s))[0];
+     if(g){g.mode='investigate';g.searchTime=BODY_SEARCH;g.lastSeen={x:body.x,y:body.y};g.route=path(g,g.lastSeen)||[];}
+    }
+   }
    const a=state.agents.find(a=>a.hidden==null&&!passes(a,Infinity)&&sensorSees(s,a,state.time,clearSight));
    if(!a){s.alerted=false;continue;}
    seen.add(a);if(s.alerted)continue;s.alerted=true;state.warningEvents++;

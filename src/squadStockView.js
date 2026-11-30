@@ -7,19 +7,26 @@ import {normalizeAmmoStock} from './ammunitionStock.js';
 
 // A read-only logistics projection. Weapons/accessories are still model
 // licenses in this release; only consumable lots have physical quantities.
-export function squadStock(wallet){
+function assignmentNames(choices,id,keys){
+ return ['Vega','Echo'].filter(name=>keys.some(key=>choices?.[name]?.[key]===id));
+}
+function assignmentDetail(choices,id,keys){
+ const names=assignmentNames(choices,id,keys);
+ return names.length?'Asignado a '+names.join(' y '):'Modelo desbloqueado';
+}
+export function squadStock(wallet,choices={}){
  const weapons=new Set(normalizeWeaponLicenses(wallet?.ownedWeapons));
  const accessories=new Set(normalizeAccessoryLicenses(wallet?.ownedAccessories));
  const ammo=normalizeAmmoStock(wallet?.ammoStock);
  return [
-  {id:'weapons',name:'Armas disponibles',items:ARMORY.filter(w=>weapons.has(w.id)).map(w=>({id:w.id,name:w.name,detail:'Modelo desbloqueado'}))},
-  {id:'accessories',name:'Accesorios disponibles',items:ACCESSORIES.filter(a=>accessories.has(a.id)).map(a=>({id:a.id,name:a.name,detail:'Modelo desbloqueado'}))},
+  {id:'weapons',name:'Armas disponibles',items:ARMORY.filter(w=>weapons.has(w.id)).map(w=>({id:w.id,name:w.name,detail:assignmentDetail(choices,w.id,['primary','secondary'])}))},
+  {id:'accessories',name:'Accesorios disponibles',items:ACCESSORIES.filter(a=>accessories.has(a.id)).map(a=>({id:a.id,name:a.name,detail:assignmentDetail(choices,a.id,['primaryAccessory','secondaryAccessory'])}))},
   {id:'ammo',name:'Munición almacenada',items:AMMO_LOTS.filter(l=>ammo[l.id]>0).map(l=>({id:l.id,name:l.label,detail:ammoLotProfile(l.id).qualityName,quantity:ammo[l.id]}))}
  ];
 }
-export function renderSquadStock(container,wallet){
+export function renderSquadStock(container,wallet,choices={}){
  container.replaceChildren();
- for(const group of squadStock(wallet)){
+ for(const group of squadStock(wallet,choices)){
   const section=document.createElement('section');section.className='stock-group';section.dataset.stockGroup=group.id;
   const title=document.createElement('h3');title.textContent=group.name;section.append(title);
   if(!group.items.length){const empty=document.createElement('small');empty.textContent='Sin existencias';section.append(empty);}

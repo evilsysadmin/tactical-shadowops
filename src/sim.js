@@ -185,7 +185,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   return route;
  }
  // Pure preview and commit share the same planner and cost calculation.
- function previewMove(x,y){
+ function previewMove(x,y,allowPartial=false){
   if(!turnMode||!ready()||!Number.isFinite(x)||!Number.isFinite(y))return null;
   const a=selectedAgent(),destination=resolveDestination(x,y);
   const route=destination&&planMove(a,destination);
@@ -204,7 +204,26 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   // Guards do not move during the squad phase: a route through one is not walkable.
   const guard=state.guards.find(g=>g.hp>0&&dist(a,g)>=.42&&routeTouches(a,route,g,.42));
   if(guard)return {...cost,available:a.ap,ok:false,reason:'occupied',destination,route,obstacles:[...obstacles,{kind:'guard',x:guard.x,y:guard.y,ap:0,action:'Vigilante en la ruta'}]};
-  return {...cost,available:a.ap,ok:cost.ap>0&&cost.ap<=a.ap,reason:!cost.ap?'stationary':cost.ap>a.ap?'budget':null,destination,route,obstacles};
+  const full={...cost,available:a.ap,ok:cost.ap>0&&cost.ap<=a.ap,reason:!cost.ap?'stationary':cost.ap>a.ap?'budget':null,destination,route,obstacles};
+  if(!allowPartial||full.reason!=='budget'||a.ap<=0)return full;
+  // Follow the original path, preserving its door waypoints. Sample the
+  // final affordable segment to within .05 world units, without rounding AP.
+  const stance=a.dragging!=null||a.carrying!=null?'drag':costsAsCrouched(a);
+  const prefix=[];let previous={x:a.x,y:a.y},best=null;
+  for(const end of route){
+   const length=dist(previous,end),count=Math.max(1,Math.ceil(length/.05));
+   for(let i=1;i<=count;i++){
+    const t=i/count,p={x:previous.x+(end.x-previous.x)*t,y:previous.y+(end.y-previous.y)*t};
+    const candidate=[...prefix,p],price=movementCost(a,candidate,stance,doorAt);
+    if(price.ap>a.ap)return best||full;
+    if(price.ap>0&&price.distance>.01&&!doorAt(Math.floor(p.x),Math.floor(p.y))&&clearTravel(p,p)&&!occupant(p,a)){
+     const doors=new Set(candidate.map(q=>doorAt(Math.floor(q.x),Math.floor(q.y))).filter(d=>d&&!d.open));
+     best={...price,available:a.ap,ok:true,reason:null,partial:true,requestedDestination:destination,requestedAp:cost.ap,destination:p,route:candidate,obstacles:obstacles.filter(o=>doors.has(doorAt(Math.floor(o.x),Math.floor(o.y))))};
+    }
+   }
+   prefix.push(end);previous=end;
+  }
+  return best||full;
  }
  // Two units never end a move on the same spot: a destination is taken by any
  // operative (standing, down, or already heading there) or living guard.
@@ -238,10 +257,10 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   const a=selectedAgent();
   yield* reachSamples({agent:{x:a.x,y:a.y,ap:a.ap,crouch:a.crouch},width:w,height:h,preview:previewMove,clear:p=>clearTravel(p,p),occupied:(x,y)=>[...state.agents,...state.guards.filter(g=>g.hp>0)].some(p=>dist(p,{x,y})<.4)});
  }
- function order(x,y,append=false){
+ function order(x,y,append=false,allowPartial=false){
   if(!ready()||!Number.isFinite(x)||!Number.isFinite(y)||(turnMode&&append))return false;
   if(turnMode){
-   const p=previewMove(x,y),a=selectedAgent();
+   const p=previewMove(x,y,allowPartial),a=selectedAgent();
    if(!p?.ok){if(p?.reason==='budget')notify('AP insuficientes: necesitas '+p.ap+' AP.');else if(p?.reason==='blocked')notify('Ruta no disponible.');else if(p?.reason==='locked')notify('Cerradura electrónica en la ruta: acércate y '+(state.keycards?'usa la tarjeta':'hackéala')+' (F).');else if(p?.reason==='occupied')notify('Un vigilante bloquea la ruta.');else if(p?.reason==='crowded')notify(p.obstacles[0].action+': elige otro punto.');return false;}
    if(!spend(a,p.ap))return false;
    state.turn.stage='action';state.turn.remaining=0;a.target=null;clearHold(a);a.route=p.route;a.waypoints=[p.destination];return true;

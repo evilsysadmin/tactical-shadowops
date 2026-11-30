@@ -8,13 +8,14 @@ export const CAMPAIGN_STAGES=Object.freeze([
  Object.freeze({scenario:'docks-v1',name:'Muelle 9',brief:'Cierra la investigación recuperando el último expediente.'})
 ]);
 const count=n=>Number.isSafeInteger(n)&&n>=0?n:0;
+const EVIDENCE_STATES=['secured','missed','unavailable'];
 export function sanitizeCampaign(value){
  let unlocked=true;
  return CAMPAIGN_STAGES.map((_,i)=>{
   const row=unlocked&&Array.isArray(value)?value[i]:null,attempts=count(row?.attempts);
   const completed=attempts>0&&row?.completed===true;
   unlocked=completed;
-  return {attempts,completed,score:completed?count(row?.score):0};
+  return {attempts,completed,score:completed?count(row?.score):0,...(completed&&EVIDENCE_STATES.includes(row?.evidence)?{evidence:row.evidence}:{})};
  });
 }
 export function nextCampaignStage(record){
@@ -31,7 +32,24 @@ export function recordCampaignOutcome(record,stage,scenario,report){
  if(!Number.isInteger(stage)||stage!==nextCampaignStage(next)||CAMPAIGN_STAGES[stage]?.scenario!==scenario||typeof report?.success!=='boolean')return {record:next,accepted:false,advanced:false};
  const row=next[stage];if(row.attempts===Number.MAX_SAFE_INTEGER)return {record:next,accepted:false,advanced:false};
  row.attempts++;row.completed=report.success;row.score=report.success?count(report.score):0;
+ if(report.success&&report.intelAvailable===false)row.evidence='unavailable';
+ else if(report.success&&report.intelAvailable===true&&typeof report.intelSecured==='boolean')row.evidence=report.intelSecured?'secured':'missed';
  return {record:next,accepted:true,advanced:report.success};
+}
+// Evidence from completed stages only. Legacy missing facts stay unknown.
+export function campaignEvidenceSummary(record){
+ const completed=sanitizeCampaign(record).filter(row=>row.completed);
+ const secured=completed.filter(row=>row.evidence==='secured').length;
+ const missed=completed.filter(row=>row.evidence==='missed').length;
+ const unknown=completed.filter(row=>!row.evidence).length;
+ return {secured,missed,unknown,available:secured+missed,complete:completed.length===CAMPAIGN_STAGES.length};
+}
+export function campaignEvidenceLabel(record){
+ const e=campaignEvidenceSummary(record);
+ if(!e.available&&!e.unknown)return '';
+ const progress='Pruebas secundarias: '+e.secured+'/'+e.available+(e.unknown?' · '+e.unknown+' etapa(s) sin registro':'');
+ if(!e.complete||e.unknown||!e.available)return progress;
+ return progress+' · '+(e.missed?'Expediente parcial':'Expediente íntegro');
 }
 export function readCampaign(storage){
  try{const data=JSON.parse(storage?.getItem(CAMPAIGN_KEY)||'null');return sanitizeCampaign(data?.version===1?data.stages:null);}catch{return sanitizeCampaign(null);}

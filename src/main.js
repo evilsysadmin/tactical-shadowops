@@ -216,8 +216,8 @@ function openContextMenu(wx,wy,clientX,clientY){
   if(typeof sim.previewFireAt==='function'){
   const firePlan=sim.previewFireAt(wx,wy),fireReason={range:'Fuera de alcance',blocked:'Visión bloqueada',ammo:'Cargador vacío',budget:'AP insuficientes',reserved:'Bala reservada para Overwatch',inactive:'Operación no disponible'}[firePlan?.reason]||'Sin disparo disponible';
   menuButton(actions,'Disparar aquí',firePlan?.ok?firePlan.distance.toFixed(1)+' u · '+firePlan.ap+' AP · 1 bala':fireReason,!!firePlan?.ok,()=>{const ok=sim.fireAt(wx,wy);tone(ok?480:125);sync();},{action:'suppress'});}
-  const movePlan=sim.state.mode==='turns'?sim.previewMove(wx,wy):null;
-  menuButton(actions,'Mover aquí',movePlan?(movePlan.ok?movePlan.ap+' AP · '+movePlan.distance.toFixed(1)+' u':movePlan.reason):'Ordenar al operativo seleccionado',!movePlan||movePlan.ok,()=>{const ok=sim.order(wx,wy);tone(ok?390:125);sync();},{action:'move'});
+  const movePlan=sim.state.mode==='turns'?sim.previewMove(wx,wy,true):null;
+  menuButton(actions,movePlan?.partial?'Avanzar hasta el límite de AP':'Mover aquí',movePlan?(movePlan.ok?movePlan.ap+' AP · '+movePlan.distance.toFixed(1)+' u':movePlan.reason):'Ordenar al operativo seleccionado',!movePlan||movePlan.ok,()=>{const ok=sim.order(wx,wy,false,true);tone(ok?390:125);sync();},{action:'move'});
   if(sim.state.mode==='realtime')menuButton(actions,'Detener al equipo','Cancelar movimiento y fuego automáticos',true,()=>{sim.stop();sync();},{action:'stop'});
   menuButton(actions,sim.state.agents.every(p=>p.crouch)?'Levantarse':'Agacharse','Cambiar postura del equipo',true,()=>{const ok=!!sim.toggleCrouch();tone(ok?390:125);sync();},{action:'stance'});
  }
@@ -252,10 +252,11 @@ function updatePreview(x,y,force=false){
  if(attackPreview)clearPreview();
  const a=sim.selection()[0],stamp=[sim.state.selected,a.x,a.y,a.ap,a.crouch,...[...sim.doors.values()].map(d=>d.open),x,y].join('|');
  if(!force&&stamp===previewStamp)return movePreview;
- previewStamp=stamp;movePreview=sim.previewMove(x,y);
+ previewStamp=stamp;movePreview=sim.previewMove(x,y,true);
  const p=movePreview,node=el('move-preview');destinationCover=p?.ok?sim.previewDestinationProtection(p.destination):null;node.hidden=false;node.dataset.affordable=String(!!p?.ok);
  const acts=(p?.obstacles||[]).map(o=>o.action+(o.ap?' +'+o.ap+' AP':'')).join(' · ');
  node.textContent=p?.reason==='locked'?'Bloqueada por cerradura electrónica · '+acts+' desde la puerta':p?.reason==='occupied'?'Ruta bloqueada · '+acts:p?.route.length?p.ap+' AP · '+p.distance.toFixed(1)+' u'+(acts?' · '+acts:'')+' · '+(p.ok?(p.available-p.ap)+' AP restantes':p.reason==='stationary'?'Sin desplazamiento':'AP insuficientes'):'Ruta no disponible';if(p?.ok){const mover=sim.selection()[0];node.textContent+=' · '+(mover.crouch?'Silencioso':'Pasos audibles a '+NOISE.step.toString().replace('.',',')+' u');if(sim.lightAt(p.destination.x,p.destination.y)>=.5)node.textContent+=' · Bajo un foco'+(mover.crouch?': agachado se te ve como de pie':'');}
+ if(p?.partial)node.textContent+=' · Avance parcial · Destino completo: '+p.requestedAp+' AP · Confirma con otro clic/toque';
  if(destinationCover){
   const c=destinationCover,parts=[];
   if(c.exposed)parts.push(c.exposed+' sin protección');
@@ -287,11 +288,12 @@ function drawMovePreview(){
  overlay.lineStyle(2,color,.88);let previous=sim.selection()[0];
  for(const t of p.route){overlay.lineBetween(previous.x*S,previous.y*S,t.x*S,t.y*S);previous=t;}
  overlay.strokeCircle(p.destination.x*S,p.destination.y*S,8);
+ if(p.partial){overlay.lineStyle(1,0xff947e,.75);overlay.strokeCircle(p.requestedDestination.x*S,p.requestedDestination.y*S,9);}
  // Mark every point on the route that needs an action, with its own cost.
  for(const o of p.obstacles||[]){const x=o.x*S,y=o.y*S,c={door:0xe6c578,lock:0xff5d5d,guard:0xff5d5d}[o.kind];overlay.lineStyle(2,c,.95);if(o.kind==='guard'){overlay.lineBetween(x-9,y-9,x+9,y+9);overlay.lineBetween(x-9,y+9,x+9,y-9);}else{overlay.beginPath();overlay.moveTo(x,y-11);overlay.lineTo(x+11,y);overlay.lineTo(x,y+11);overlay.lineTo(x-11,y);overlay.closePath();overlay.strokePath();}}
  obstacleLabels(p.obstacles||[]);
  if(destinationCover){const color={exposed:0xff947e,partial:0x9ab9df,full:0x81d6b9,outside:0x9aa9ac}[destinationCover.status];overlay.lineStyle(2,color,.95);overlay.strokeCircle(p.destination.x*S,p.destination.y*S,12);}
- previewLabel.setText(p.reason==='locked'?'Cerradura':p.reason==='occupied'?'Bloqueada':p.ap+' AP').setColor(p.ok?'#baf5d8':'#ffad98').setPosition(Math.max(24,Math.min(W-24,p.destination.x*S)),Math.max(12,p.destination.y*S-15)).setVisible(true);
+ previewLabel.setText(p.reason==='locked'?'Cerradura':p.reason==='occupied'?'Bloqueada':p.ap+' AP'+(p.partial?' · parcial':'')).setColor(p.ok?'#baf5d8':'#ffad98').setPosition(Math.max(24,Math.min(W-24,p.destination.x*S)),Math.max(12,p.destination.y*S-15)).setVisible(true);
 }
 function applyView(next){clearPreview();view=next;if(camera){camera.setZoom(view.zoom);camera.centerOn(view.x,view.y);}el('zoom-level').textContent=Math.round(view.zoom*100)+'%';el('zoom-in').disabled=view.zoom>=2.5;el('zoom-out').disabled=view.zoom<=1;}
 function zoomBy(delta,x,y){applyView(cameraModel.zoom(view,view.zoom+delta,x,y));}
@@ -805,13 +807,15 @@ this.input.on('pointerdown',p=>{if(briefing)return;hoverQueue.clear();focusGame(
  }
  clearPreview();const ok=sim.attack(enemy);pulses.push({x,y,ok,at:visualTime});tone(ok?480:125);sync();return;}if(sim.state.mode==='turns'){
  if(!previewAvailable())return;
- if(p.wasTouch||p.event?.pointerType==='touch'||p.event?.type==='touchstart'){
-  const previous=touchCandidate,plan=updatePreview(x,y,true);
+ const touch=p.wasTouch||p.event?.pointerType==='touch'||p.event?.type==='touchstart';
+ const previous=touchCandidate,plan=updatePreview(x,y,true);
+ if(touch||plan?.partial){
   if(!plan?.ok){touchCandidate=null;return;}
-  if(!previous||previous.enemy!==undefined||Math.hypot(previous.x-x,previous.y-y)>.24){touchCandidate={x,y};el('move-preview').textContent+=' · Toca de nuevo para confirmar';return;}
+  const stamp=[sim.state.selected,plan.available,plan.ap,!!plan.partial].join('|');
+  if(!previous||previous.enemy!==undefined||previous.stamp!==stamp||Math.hypot(previous.x-x,previous.y-y)>.24){touchCandidate={x,y,stamp};el('move-preview').textContent+=' · '+(touch?'Toca':'Haz clic')+' de nuevo para confirmar';return;}
   x=previous.x;y=previous.y;
  }
  clearPreview();
 }
-const ok=sim.order(x,y,sim.state.mode!=='turns'&&(appendMode||p.event?.shiftKey));if(ok&&sim.state.mode==='realtime'&&initialStandby&&sim.state.paused&&sim.selection().some(a=>a.route.length)){initialStandby=false;sim.state.paused=false;}pulses.push({x,y,ok,at:visualTime});tone(ok?390:125);sync();}});sync();},update(_,ms){visualTime+=Math.min(ms/1000,.1);pulses=pulses.filter(p=>visualTime-p.at<.45);combatFx.capture(sim.state.shots,visualTime);frameClock.advance(performance.now(),dt=>{if(!briefing)sim.tick(dt);combatFx.capture(sim.state.shots,visualTime);},document.hidden);if((movePreview||attackPreview)&&!previewAvailable())clearPreview();hoverQueue.flush(performance.now(),point=>{hoverField(point.x,point.y,point.alt);inspectFieldObject(point.x,point.y);});if(sim.state.shotCount!==lastShot){lastShot=sim.state.shotCount;shotAudio.consume(sim.state.shots,audio,effectsOn(),shot=>(shot.from.x/sim.w*2-1)*.7,effectsLevel());}// Footsteps, voices, doors and security devices come from actual state changes.
+const ok=sim.order(x,y,sim.state.mode!=='turns'&&(appendMode||p.event?.shiftKey),true);if(ok&&sim.state.mode==='realtime'&&initialStandby&&sim.state.paused&&sim.selection().some(a=>a.route.length)){initialStandby=false;sim.state.paused=false;}pulses.push({x,y,ok,at:visualTime});tone(ok?390:125);sync();}});sync();},update(_,ms){visualTime+=Math.min(ms/1000,.1);pulses=pulses.filter(p=>visualTime-p.at<.45);combatFx.capture(sim.state.shots,visualTime);frameClock.advance(performance.now(),dt=>{if(!briefing)sim.tick(dt);combatFx.capture(sim.state.shots,visualTime);},document.hidden);if((movePreview||attackPreview)&&!previewAvailable())clearPreview();hoverQueue.flush(performance.now(),point=>{hoverField(point.x,point.y,point.alt);inspectFieldObject(point.x,point.y);});if(sim.state.shotCount!==lastShot){lastShot=sim.state.shotCount;shotAudio.consume(sim.state.shots,audio,effectsOn(),shot=>(shot.from.x/sim.w*2-1)*.7,effectsLevel());}// Footsteps, voices, doors and security devices come from actual state changes.
 const tension=sim.state.lockdown?1:sim.state.guards.some(g=>g.hp>0&&(g.mode==='combat'||g.mode==='suspect'))?.72:sim.state.compromised?.24:0;fieldAudio.ambience(audio,effectsOn()&&!briefing&&!document.hidden,sim.state.lockdown?1:tension*.5,effectsLevel());musicAudio.update(audio,musicOn()&&!briefing&&!document.hidden,tension,musicLevel());const cues=cueTracker.collect(sim.state);fieldAudio.play(cues,audio,effectsOn()&&!briefing&&!document.hidden,cue=>(cue.x/sim.w*2-1)*.75,effectsLevel());lastWarningEvent=sim.state.warningEvents;lastDoorEvent=sim.state.doorEvents;if(sim.state.events.length!==lastEvent){lastEvent=sim.state.events.length;tone(sim.state.phase==='failed'?110:sim.state.phase==='won'?800:620);}updateAngles(Math.min(ms/1000,.1));render();sync();showReport();}}});

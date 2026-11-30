@@ -40,7 +40,7 @@ import {makeCamera,canvasPoint} from './camera.js';
 import {bakeEnvironment,floorKind} from './environment.js';
 import {drawInterior,roomLabels} from './interior.js';
 import {SCENARIOS,scenarioById,BLACK_ENVELOPE_ID} from './scenarios.js';
-import {formatFacilityReference,parseFacilityReference,LATEST_FACILITY_VERSION} from './facilityCatalog.js';
+import {formatFacilityReference,parseFacilityReference,DEFAULT_FACILITY_VERSION} from './facilityCatalog.js';
 import {drawDoor,drawBeacon,ambientPulse} from './sceneryFx.js';
 import {DEFAULT_SPRITE_BASE,loadPremium,actorPose,actorKey,fitFrame,atlasFrame} from './sprites.js';
 const S=48;
@@ -472,7 +472,7 @@ const randomTitle=document.createElement('strong'),randomSub=document.createElem
 randomFacility.onclick=()=>{let seed=Math.floor(Math.random()*0x100000000);if(seed===scenario.seed)seed=(seed+1)>>>0;navigateScenario(formatFacilityReference(seed));};
 const facilityInput=el('facility-seed'),facilityStatus=el('facility-seed-status');
 const facilityVersion=el('facility-version');
-facilityVersion.value=String(scenario.procedural?scenario.version:LATEST_FACILITY_VERSION);
+facilityVersion.value=String(scenario.procedural?scenario.version:DEFAULT_FACILITY_VERSION);
 if(scenario.procedural)facilityInput.value=String(scenario.seed);
 el('facility-seed-form').onsubmit=e=>{
  e.preventDefault();

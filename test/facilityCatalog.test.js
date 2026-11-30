@@ -7,9 +7,9 @@ test('versioned facility identity is strict and explicit references override def
  assert.deepEqual(parseFacilityReference(' facility-v1-42 ',2),{id:'facility-v1-42',version:1,seed:42});
  assert.equal(formatFacilityReference(0),'facility-v2-0');
  assert.equal(formatFacilityReference(4294967295,1),'facility-v1-4294967295');
- for(const id of ['facility-v3-42','facility-v2-01','facility-v2-4294967296','facility-v2--1','facility-v1-1e3',null])assert.equal(facilityReference(id),null);
+ for(const id of ['facility-v4-42','facility-v2-01','facility-v2-4294967296','facility-v2--1','facility-v1-1e3',null])assert.equal(facilityReference(id),null);
  for(const value of [-1,1.5,4294967296,'42'])assert.throws(()=>formatFacilityReference(value),RangeError);
- assert.throws(()=>formatFacilityReference(42,3),RangeError);
+ assert.throws(()=>formatFacilityReference(42,4),RangeError);
 });
 test('both scenario versions recreate their own security and score identity',()=>{
  for(const seed of [0,42,4294967295]){
@@ -22,4 +22,17 @@ test('both scenario versions recreate their own security and score identity',()=
   assert.equal(c.scenario,v2.id);
  }
  assert.equal(facilityScenario('unknown'),null);
+});
+
+test('connected v3 is explicitly selectable and preserves default v2 and legacy versions',()=>{
+ for(const seed of [0,42,4294967295]){
+  const id=formatFacilityReference(seed,3),ref=parseFacilityReference(id,2);
+  assert.deepEqual(ref,{id,version:3,seed});assert.equal(parseFacilityReference(String(seed),3).id,id);
+  const v3=facilityScenario(id),v2=facilityScenario(formatFacilityReference(seed,2));
+  assert.notEqual(v3.classicBestKey,v2.classicBestKey);
+  const sim=v3.make({mode:'turns'}),again=v3.make({mode:'turns'});
+  assert.equal(sim.state.vents.length,1);assert.equal(sim.state.security.sensors.length,2);
+  assert.deepEqual(sim.level.grid,again.level.grid);assert.ok(again.restore(sim.snapshot()));
+  assert.equal(formatFacilityReference(seed),formatFacilityReference(seed,2));
+ }
 });

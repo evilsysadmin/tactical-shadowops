@@ -18,9 +18,11 @@ export function missionScoreBreakdown({success,clean,ghost,health,seconds,shots=
 export function missionRankExplanation(report){
  if(!report.success)return 'Sin rango: operación fallida.';
  if(report.rank==='S')return 'Rango S: extracción limpia y salud normalizada del equipo al 100 %.';
- if(report.rank==='A')return 'Rango A: 850 puntos o más. S exige extracción limpia y salud completa.';
- if(report.rank==='B')return 'Rango B: 650–849 puntos. Faltan '+(850-report.score)+' puntos para A.';
- return 'Rango C: menos de 650 puntos. Faltan '+(650-report.score)+' puntos para B.';
+ if(report.rank==='A')return 'Rango A: 850 puntos o más. S exige extracción limpia y salud completa.'+(report.clean&&report.health<200?' Recupera los '+(200-report.health)+' puntos de salud normalizada que faltan.':'');
+ const ceiling=missionScoreBreakdown({success:true,clean:false,ghost:false,health:200,seconds:0}).total;
+ const stealth=' Sin extracción limpia el máximo teórico es '+ceiling+' puntos: para alcanzar A necesitas evitar los disparos y el contacto hostil confirmado.';
+ if(report.rank==='B')return 'Rango B: 650–849 puntos. Faltan '+(850-report.score)+' puntos para A.'+(!report.clean?stealth:'');
+ return 'Rango C: menos de 650 puntos. Faltan '+(650-report.score)+' puntos para B.'+(!report.clean?stealth:'');
 }
 export function missionReport(state){
  if(state.phase==="active")return null;

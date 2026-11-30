@@ -11,11 +11,19 @@ test('facility IDs are canonical and keep existing authored registry unchanged',
   assert.equal(again.restore(sim.snapshot()),true);
   assert.equal(a.classicBestKey,b.classicBestKey);
  }
- for(const id of ['facility-v1-01','facility-v1-4294967296','facility-v1--1','facility-v2-42','facility-v1-1e3'])assert.equal(scenarioById(id),SCENARIOS[0]);
+ for(const id of ['facility-v1-01','facility-v1-4294967296','facility-v1--1','facility-v3-42','facility-v1-1e3'])assert.equal(scenarioById(id),SCENARIOS[0]);
  assert.ok(SCENARIOS.every(s=>!s.procedural));
 });
 
 test('seed entry accepts canonical decimal seeds and shareable v1 IDs only',()=>{
  for(const [text,seed] of [['0',0],[' 42 ',42],['4294967295',4294967295],['facility-v1-42',42]])assert.equal(parseFacilitySeed(text),seed);
  for(const text of ['', '01','-1','1e3','1.5','4294967296','facility-v2-42','42abc',null,42])assert.equal(parseFacilitySeed(text),null);
+});
+
+test('registry exposes secured facilities without replacing original identities',()=>{
+ const a=scenarioById('facility-v1-42'),b=scenarioById('facility-v2-42');
+ assert.equal(a.version,1);assert.equal(b.version,2);assert.notEqual(a.classicBestKey,b.classicBestKey);
+ assert.equal(a.make({mode:'turns'}).state.security.sensors.length,0);
+ const sim=b.make({mode:'turns'});assert.equal(sim.state.security.sensors.length,2);assert.equal(sim.state.security.locks.length,1);
+ assert.ok(b.make({mode:'turns'}).restore(sim.snapshot()));
 });

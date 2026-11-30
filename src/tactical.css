@@ -463,3 +463,23 @@ body[data-deployment=selection] .mission-selection-actions #open-briefing{margin
 #report .report-actions{position:sticky;bottom:-16px;z-index:1;display:flex;align-items:center;flex-wrap:wrap;gap:6px;background:#1b292c;padding:10px 0 6px;border-top:1px solid #405b61}
 #report .report-actions button{min-height:40px}
 @media(max-width:480px){#report .report-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}#report .report-actions button{flex:1 1 auto}}
+
+/* Briefing: actionable overview, details on demand. */
+#predeployment-screen .briefing-disclosure{border:1px solid #405b61;border-radius:6px;padding:0 10px;margin:9px 0;background:#101e244d;min-width:0}
+#predeployment-screen .briefing-disclosure>summary{padding:10px 0;min-height:42px;font-size:13px;font-weight:600;overflow-wrap:anywhere}
+#predeployment-screen .briefing-disclosure>summary small{display:inline-block;margin-left:8px;color:#a8c9c4;font-weight:400;font-size:11px}
+#predeployment-screen .briefing-disclosure[open]{padding-bottom:8px}
+#predeployment-screen .briefing-contract-card{background:#12232b88;border:1px solid #405b61;border-radius:6px;padding:10px 12px;margin-top:12px}
+#predeployment-screen .briefing-contract-card h3{margin:0 0 6px}
+#briefing-contract-name{font-size:15px;color:#e4c578}
+#predeployment-screen #briefing-contract-short{font-size:13px;line-height:1.35;margin:5px 0;color:#dbe8e6}
+#predeployment-screen .briefing-contract-card .briefing-disclosure{margin:5px 0 0;border:0;border-top:1px solid #405b61;border-radius:0;padding:0;background:transparent}
+#predeployment-screen .briefing-contract-card .briefing-disclosure summary{min-height:34px;padding:8px 0}
+#predeployment-screen .briefing-operative .op-skill-next{display:none}
+#predeployment-screen .briefing-actions{position:sticky;bottom:0;z-index:3;background:#15252cf5;padding:10px 0 max(10px,env(safe-area-inset-bottom));box-shadow:0 -8px 18px #101e244d}
+@media(min-width:1181px){
+ #predeployment-screen .briefing-objectives p{font-size:14px;line-height:1.35}
+ #predeployment-screen .briefing-objectives li{padding:7px 10px}
+ #predeployment-screen .briefing-grid h3{margin:12px 0 6px}
+ #predeployment-screen .briefing-intel-col>h3:first-child,#predeployment-screen .briefing-roster>h3:first-child{margin-top:0}
+}

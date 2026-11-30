@@ -26,7 +26,7 @@ import {createArmoryView} from './armoryView.js';
 import {createBriefingView} from './briefingView.js';
 import {captureDeployment,restoreDeployment,readDeployment,writeDeployment} from './deploymentLoadout.js';
 import {operativeState,doorLabel,skillBenefit,operativeSpecialization,detectionStatus} from './hud.js';
-import {missionReport,bestScore,missionReportTitle,missionReportAdvice,operativeContributions,intelRecordKey} from './report.js';
+import {missionReport,bestScore,missionReportTitle,missionReportAdvice,operativeContributions,intelRecordKey,missionScoreBreakdown,missionRankExplanation} from './report.js';
 import {readCareer,writeCareer,applyMission,applyCareer,operativeCareer,rankFor,serviceDecorations,SERVICE_DECORATIONS,difficultyServiceSummary} from './career.js';
 import {SKILLS} from './skills.js';
 import {sensorAngle} from './security.js';
@@ -368,6 +368,20 @@ function renderCampaignOutcome(report){
  button.hidden=!outcome.advanced||next===null;
  renderCampaignHandoff('report-campaign',next===null);
 }
+function renderMissionScoreBreakdown(report){
+ const anchor=el('report-score');let panel=el('report-score-breakdown');
+ if(!panel){panel=document.createElement('details');panel.id='report-score-breakdown';panel.className='dossier-journal';panel.open=true;anchor.after(panel);}
+ const breakdown=missionScoreBreakdown(report);
+ const title=document.createElement('summary');title.textContent='Desglose de puntuación · '+breakdown.total+' pts';
+ const list=document.createElement('ul');list.setAttribute('aria-label','Componentes de puntuación');
+ for(const row of breakdown.rows){
+  const li=document.createElement('li'),value=document.createElement('strong'),reason=document.createElement('span');
+  value.textContent=row.label+' · '+(row.points>0?'+':'')+row.points+' pts';reason.textContent=' — '+row.detail;li.append(value,reason);list.append(li);
+ }
+ const rank=document.createElement('p');rank.textContent=missionRankExplanation(report);
+ const note=document.createElement('p');note.textContent='Los contratos, la inteligencia secundaria y las condecoraciones se registran aparte: no añaden puntos a esta fórmula.';
+ panel.replaceChildren(title,list,rank,note);
+}
 function showReport(){
  if(reported||sim.state.phase==='active')return;
  const report=missionReport(sim.state);reported=true;
@@ -379,6 +393,7 @@ function showReport(){
  el('report-advice').textContent=sim.state.extractionExpired?'Ventana de extracción agotada. Reduce desvíos y planifica la ruta de regreso.':missionReportAdvice(report);
  el('report-rank').textContent=report.rank;
  el('report-score').textContent=report.score+' pts';
+ renderMissionScoreBreakdown(report);
  el('report-stats').textContent=(difficultyLabel(difficulty)?difficultyLabel(difficulty)+' · ':'')+report.seconds+' s · Salud del equipo '+report.health+'/200 · Disparos '+report.shots+' · Vigilantes fuera de combate '+report.neutralized+(report.takedowns?' (derribos '+report.takedowns+')':'')+' · Cuerpos descubiertos '+report.bodiesFound+(report.alarm?' · Alarma general':'')+' · Pico de detección '+report.peak+'%'+(report.ghost?' · Fantasma +100':'');
  el('report-best').textContent='Operación '+sim.operation.label+' · récord '+best+(report.success&&report.score>previous?' · Nuevo récord':'')+' · Mejor global: '+globalBest;
  const intelReport=el('report-intel');intelReport.hidden=!report.intelAvailable;intelReport.textContent=report.intelSecured?'Intel secundaria asegurada · Distinción obtenida':'Intel secundaria no asegurada'+(readBest(intelKey())?' · Distinción previa conservada':'');

@@ -1,0 +1,25 @@
+// Reference identity for artwork and dossiers, never for simulation calculations.
+// Family-level entries deliberately do not invent a generation or subvariant.
+const reference=(manufacturer,model,kind,scope,source)=>Object.freeze({manufacturer,model,kind,scope,source});
+export const WEAPON_REFERENCES=Object.freeze({
+ service:reference('GLOCK','G18','Pistola','modelo','https://eu.glock.com/en/products/pistols/g18'),
+ sidearm:reference('Beretta','Serie 92','Pistola','familia','https://www.beretta.com/es-es/armas/por-familia-de-arma/90-series'),
+ glock17:reference('GLOCK','G17','Pistola','familia','https://eu.glock.com/en/Explore-GLOCK/GLOCK-masterpieces'),
+ p226:reference('SIG SAUER','P226','Pistola','familia','https://www.sigsauer.com/media/sigsauer/resources/SOF_PistolRifle_Section.pdf'),
+ usp:reference('Heckler & Koch','USP','Pistola','familia','https://www.heckler-koch.com/en/Products/Hunting%20and%20Sport/Pistols/USP'),
+ mp5:reference('Heckler & Koch','MP5','Subfusil','familia','https://www.heckler-koch.com/en/Products/Military%2520and%2520Law%2520Enforcement/Submachine%2520guns/MP5'),
+ uzi:reference('IMI / IWI','UZI','Subfusil','familia','https://iwi.net/uzi-submachine-gun/'),
+ p90:reference('FN Herstal','FN P90','Arma de defensa personal','familia','https://fnherstal.com/en/defence/portable-weapons/fn-p90/'),
+ mp7:reference('Heckler & Koch','MP7','Arma de defensa personal','familia','https://www.heckler-koch.com/en/Products/Military%20and%20Law%20Enforcement/Submachine%20guns/MP7')
+});
+export function weaponReference(id){return typeof id==='string'&&Object.hasOwn(WEAPON_REFERENCES,id)?WEAPON_REFERENCES[id]:null;}
+// Named real-world art references for future catalog entries, not universal
+// equipment compatibility or replacement names for the existing abstract slots.
+export const EQUIPMENT_ART_REFERENCES=Object.freeze({
+ suppressor:reference('B&T','PRINT-X Impuls-XM','Silenciador','modelo','https://bt-ag.ch/en/downloads/'),
+ optic:reference('Aimpoint','Micro T-2','Óptica de punto rojo','modelo','https://www.aimpoint.com/products/micro-t-2-2-moa-red-dot-reflex-sight-with-standard-mount-for-weaver-picatinny/'),
+ 'extended-mag':reference('GLOCK','Cargadores GLOCK','Cargador','familia','https://eu.glock.com/en/Technology/Magazines'),
+ gloves:reference('Mechanix Wear','The Original Covert','Guantes','modelo','https://www.mechanix.com/gb-en/gloves/collections/the-original/MG-55.html'),
+ headlamp:reference('Petzl','TACTIKKA','Linterna frontal','familia','https://www.petzl.com/IN/en/Professional/News/2019-7-15/Why-you-can-always-count-on-TACTIKKA-headlamps')
+});
+export function equipmentArtReference(id){return typeof id==='string'&&Object.hasOwn(EQUIPMENT_ART_REFERENCES,id)?EQUIPMENT_ART_REFERENCES[id]:null;}

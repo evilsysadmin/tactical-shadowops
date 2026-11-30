@@ -1,4 +1,4 @@
-import {CAMPAIGN_ID,CAMPAIGN_STAGES,nextCampaignStage,resolveCampaignStage,recordCampaignOutcome,readCampaign,writeCampaign,applyCampaignMedical} from './campaign.js';
+import {CAMPAIGN_ID,CAMPAIGN_STAGES,nextCampaignStage,resolveCampaignStage,recordCampaignOutcome,readCampaign,writeCampaign,applyCampaignMedical,applyCampaignStageSupplies} from './campaign.js';
 import {DIFFICULTY_MODIFIERS,hasDifficultyModifier,toggleDifficultyModifier} from './difficultyModifiers.js';
 import {normalizeDifficulty,difficultyRecordSuffix,difficultyLabel,extractionCountdown} from './difficulty.js';
 import {contractOutcome,readContractRecord,writeContractRecord,recordContractOutcome,contractRecordLabel} from './contracts.js';
@@ -287,7 +287,7 @@ function refreshCampaign(){
  el('campaign-status').textContent='Black Ledger · '+(done?'3/3 etapas completadas':next+'/3 etapas completadas · '+CAMPAIGN_STAGES[next].name);
  el('campaign-exit').hidden=campaignStage===null;
  const note=el('briefing-campaign');note.hidden=campaignStage===null;
- if(campaignStage!==null){const health=next===campaignStage&&campaignStage>0?sim.state.agents.map(a=>a.name+' '+a.hp+'/'+a.maxHp+' HP').join(' · '):'';note.textContent='BLACK LEDGER · Etapa '+(campaignStage+1)+'/3 · '+CAMPAIGN_STAGES[campaignStage].brief+(next!==campaignStage?' · Etapa no puntuable para la campaña':'')+(health?' · Tras atención médica: '+health:'');}
+ if(campaignStage!==null){const health=next===campaignStage&&campaignStage>0?sim.state.agents.map(a=>a.name+' '+a.hp+'/'+a.maxHp+' HP').join(' · '):'';note.textContent='BLACK LEDGER · Etapa '+(campaignStage+1)+'/3 · '+CAMPAIGN_STAGES[campaignStage].brief+(next!==campaignStage?' · Etapa no puntuable para la campaña':'')+(health?' · Tras atención médica: '+health:'')+(next===campaignStage&&campaignStage>0&&Object.keys(campaignRecord[campaignStage-1].supplies||{}).length?' · Logística: munición restante +12 por operativo; 1 botiquín para el equipo. Se aplica al desplegar.':'');}
 }
 function openCampaignStage(){
  campaignRecord=readCampaign(deploymentStorage());const next=nextCampaignStage(campaignRecord);
@@ -372,7 +372,7 @@ for(const key of ['primary','secondary'])el('equip-'+key).onclick=()=>inventoryA
 el('dossier-medkit').onclick=()=>inventoryAction('heal',dossierIndex,()=>sim.useMedkit(dossierIndex));
 el('dossier-reload').onclick=()=>inventoryAction('reload',dossierIndex,()=>sim.reload(dossierIndex));
 const briefingView=createBriefingView(el);
-function deploySquad(){if(!briefing||selectingMission)return;briefing=false;sim.sealDeployment();clearPreview();frameClock.reset(performance.now());lastStatus='';sync();focusGame();}
+function deploySquad(){if(!briefing||selectingMission)return;briefing=false;sim.sealDeployment();applyCampaignStageSupplies(campaignRecord,campaignStage,sim.state.agents);clearPreview();frameClock.reset(performance.now());lastStatus='';sync();focusGame();}
 el('deploy-squad').onclick=deploySquad;
 el('campaign-start').onclick=openCampaignStage;
 el('report-campaign-next').onclick=openCampaignStage;

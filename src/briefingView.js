@@ -1,6 +1,6 @@
 import {hasDifficultyModifier} from './difficultyModifiers.js';
 import {difficultyLabel,difficultyDetail,deploymentReserve} from './difficulty.js';
-import {missionContract,contractRecordLabel,contractContact} from './contracts.js';
+import {missionContract,contractRecordLabel,contractContact,contractTrustProgress} from './contracts.js';
 import {weaponDefinition} from './loadout.js';
 import {operativeCareer,rankFor,operativeReputation} from './career.js';
 import {SKILLS,skillTrainingProgress,detectionFactor,reviveHealing,operativeSpecialization} from './skills.js';
@@ -68,9 +68,17 @@ export function trustedContactIntel(state,record,id){
  const known=facts.filter(([,n])=>n!==null);
  return known.length?'Intel reservada de '+contact.name+': '+known.map(([label,n])=>label+' '+n).join(' · ')+'.':'';
 }
+// A collapsed dossier exposes the entire relationship network without
+// changing the assigned contract or revealing unearned reconnaissance.
+export function contactNetworkSummary(record,assignedId){
+ return ['silent-extraction','standing-team','discreet-intel','pacifist'].map(id=>{
+  const contact=contractContact(record,id),progress=contractTrustProgress(record,id);
+  return {id,...contact,assigned:id===assignedId,progress:progress.streak+'/'+progress.required,unlocked:progress.unlocked};
+ });
+}
 export function briefingSummary(sim,career={},contractRecord={}){
  const o=sim.operation,s=sim.state,threat=threatAssessment(s),contract=missionContract(sim),reserved=trustedContactIntel(s,contractRecord,contract.id);
- return {operation:o.label,scenario:sim.scenario||'black-envelope',objective:'Recupera el expediente en '+o.room+'.',extraction:'Extrae a la escuadra completa desde '+o.exitRoom+'.',intel:(s.mode==='turns'?'Modo por turnos · AP por operativo y ronda':'Tiempo real · pausa táctica disponible')+(difficultyLabel(s.difficulty)?' · '+difficultyLabel(s.difficulty)+': '+difficultyDetail(s.difficulty,s.mode):''),optional:s.intel?'Opcional: inteligencia secundaria en '+s.intel.room+'.':'',threat,security:[threat.note,reserved].filter(Boolean).join(' '),advice:squadAdvice(s,threat),contract,contractHistory:contractRecordLabel(contractRecord,contract.id),
+ return {operation:o.label,scenario:sim.scenario||'black-envelope',objective:'Recupera el expediente en '+o.room+'.',extraction:'Extrae a la escuadra completa desde '+o.exitRoom+'.',intel:(s.mode==='turns'?'Modo por turnos · AP por operativo y ronda':'Tiempo real · pausa táctica disponible')+(difficultyLabel(s.difficulty)?' · '+difficultyLabel(s.difficulty)+': '+difficultyDetail(s.difficulty,s.mode):''),optional:s.intel?'Opcional: inteligencia secundaria en '+s.intel.room+'.':'',threat,security:[threat.note,reserved].filter(Boolean).join(' '),advice:squadAdvice(s,threat),contract,contractHistory:contractRecordLabel(contractRecord,contract.id),contacts:contactNetworkSummary(contractRecord,contract.id),
   service:s.agents.map(a=>serviceLine(a,career)),
   skills:s.agents.map(a=>{const progress=skillTrainingProgress(operativeCareer(career,a.name));return SKILLS.map(({id,name})=>({id,name,short:SKILL_SHORT[id],value:a.skills?.[id]??50,progress:progress[id]}));}),
   perks:s.agents.map(a=>PERKS.filter(p=>a.perks?.includes(p.id)).map(p=>({name:p.name,effect:p.effect}))),
@@ -117,6 +125,22 @@ function meter(node,{level,max,label}){
  const segs=[...Array(max)].map((_,i)=>{const s=document.createElement('i');if(i<level)s.className='on';return s;});
  const text=document.createElement('span');text.textContent=label;node.replaceChildren(...segs,text);node.dataset.level=String(level);
 }
+function renderContactNetwork(anchor,contacts){
+ let details=anchor.parentElement.querySelector('#briefing-contact-network');
+ if(!details){
+  details=document.createElement('details');details.id='briefing-contact-network';details.className='dossier-journal';
+  const heading=document.createElement('summary');heading.textContent='Red de contactos';
+  const list=document.createElement('ul');list.setAttribute('aria-label','Relaciones con los contactos');
+  details.append(heading,list);anchor.after(details);
+ }
+ const list=details.querySelector('ul');
+ list.replaceChildren(...contacts.map(c=>{
+  const row=document.createElement('li'),name=document.createElement('strong'),info=document.createElement('span');
+  name.textContent=c.name+(c.assigned?' · Enlace actual':'');
+  info.textContent=' · '+c.role+' · '+c.trust+' · '+c.fulfilled+'/'+c.attempts+' contratos · '+(c.unlocked?'Intel reservada disponible':c.progress+' consecutivos');
+  row.append(name,info);return row;
+ }));
+}
 export function createBriefingView(el){
  let lastPhase=null,lastSummary='',lastSim=null,lastRecord={},mapWidth=0;
  // Redraw the plan whenever its displayed width changes (entering the briefing, resizing).
@@ -127,6 +151,6 @@ export function createBriefingView(el){
   if(lastPhase!==phase){lastPhase=phase;const deployed=phase==='deployed';el('predeployment-screen').hidden=deployed;el('mission-selection').hidden=phase!=='selection';el('mission-briefing').hidden=phase!=='briefing';el('dossier-tab-armory').hidden=phase!=='briefing';const shell=document.querySelector('.ops-shell');shell.inert=!deployed;shell.setAttribute('aria-hidden',String(!deployed));document.body.dataset.deployment=phase;if(deployed){el('combat-mode-anchor').after(el('mode-menu'));el('combat-settings-anchor').after(el('operation-settings'));}else{el('setup-mode').append(el('mode-menu'));el('setup-settings').append(el('operation-settings'));}window.scrollTo(0,0);const art=predeploymentArtUrl(phase);if(art)document.body.style.setProperty('--briefing-art','url("'+art+'")');}
   if(phase==='deployed')return;
   const summary=briefingSummary(sim,career,contractRecord),signature=JSON.stringify(summary),changed=signature!==lastSummary||sim!==lastSim;lastSim=sim;lastRecord=contractRecord;redrawMap(changed);if(!changed)return;lastSummary=signature;
-  put('selected-operation','Operación seleccionada: '+summary.operation);put('briefing-operation',summary.operation);for(const button of document.querySelectorAll('[data-scenario-option]'))button.setAttribute('aria-pressed',String(button.dataset.scenarioOption===summary.scenario));put('briefing-objective',summary.objective);put('briefing-extraction',summary.extraction);put('briefing-intel',summary.intel);meter(el('briefing-threat-guards'),summary.threat.guards);meter(el('briefing-threat-security'),summary.threat.security);put('briefing-optional',summary.optional);el('briefing-optional').hidden=!summary.optional;put('briefing-contract',summary.contract.name+' · '+summary.contract.detail+' '+summary.contractHistory);summary.kits.forEach((kit,i)=>put('briefing-kit-'+i,kit));summary.service.forEach((line,i)=>put('briefing-service-'+i,line));summary.skills.forEach((list,i)=>el('briefing-skills-'+i).replaceChildren(...list.map(k=>{const row=document.createElement('span');row.className='op-skill';row.style.setProperty('--v',String(k.value));const name=document.createElement('i'),val=document.createElement('b');name.textContent=k.short;const p=k.progress,training=document.createElement('small');training.className='op-skill-next';training.textContent=p.maxed?'Máx.':'+1: '+p.earned+'/'+p.required;row.title=k.name+': '+k.value+' · '+(p.maxed?'Nivel máximo':'Progreso hacia '+p.next+': '+p.earned+'/'+p.required+' puntos de práctica');training.setAttribute('aria-label',row.title);val.textContent=String(k.value);row.append(name,val,training);if(k.value>50)row.dataset.trained='true';return row;})));summary.perks.forEach((list,i)=>{const node=el('briefing-perks-'+i);node.replaceChildren(...list.map(p=>{const chip=document.createElement('span');chip.textContent=p.name;chip.title=p.effect;return chip;}));node.hidden=!list.length;});put('briefing-security',summary.security);el('briefing-security').hidden=!summary.security;put('briefing-advice',summary.advice);el('briefing-advice').hidden=!summary.advice;
+  put('selected-operation','Operación seleccionada: '+summary.operation);put('briefing-operation',summary.operation);for(const button of document.querySelectorAll('[data-scenario-option]'))button.setAttribute('aria-pressed',String(button.dataset.scenarioOption===summary.scenario));put('briefing-objective',summary.objective);put('briefing-extraction',summary.extraction);put('briefing-intel',summary.intel);meter(el('briefing-threat-guards'),summary.threat.guards);meter(el('briefing-threat-security'),summary.threat.security);put('briefing-optional',summary.optional);el('briefing-optional').hidden=!summary.optional;put('briefing-contract',summary.contract.name+' · '+summary.contract.detail+' '+summary.contractHistory);renderContactNetwork(el('briefing-contract'),summary.contacts);summary.kits.forEach((kit,i)=>put('briefing-kit-'+i,kit));summary.service.forEach((line,i)=>put('briefing-service-'+i,line));summary.skills.forEach((list,i)=>el('briefing-skills-'+i).replaceChildren(...list.map(k=>{const row=document.createElement('span');row.className='op-skill';row.style.setProperty('--v',String(k.value));const name=document.createElement('i'),val=document.createElement('b');name.textContent=k.short;const p=k.progress,training=document.createElement('small');training.className='op-skill-next';training.textContent=p.maxed?'Máx.':'+1: '+p.earned+'/'+p.required;row.title=k.name+': '+k.value+' · '+(p.maxed?'Nivel máximo':'Progreso hacia '+p.next+': '+p.earned+'/'+p.required+' puntos de práctica');training.setAttribute('aria-label',row.title);val.textContent=String(k.value);row.append(name,val,training);if(k.value>50)row.dataset.trained='true';return row;})));summary.perks.forEach((list,i)=>{const node=el('briefing-perks-'+i);node.replaceChildren(...list.map(p=>{const chip=document.createElement('span');chip.textContent=p.name;chip.title=p.effect;return chip;}));node.hidden=!list.length;});put('briefing-security',summary.security);el('briefing-security').hidden=!summary.security;put('briefing-advice',summary.advice);el('briefing-advice').hidden=!summary.advice;
  }};
 }

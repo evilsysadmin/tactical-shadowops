@@ -498,7 +498,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
  // where a crouched operative is spotted as far as a standing one. The drawn cone
  // (standing range) remains the true maximum.
  let api=null;
- function lightAt(x,y){if(state.security.breakers.some(b=>b.hacked&&b.zones.includes(floorKind(Math.floor(x),Math.floor(y),api?.scenario))))return 0;return Math.min(1,ambientLight(x,y,api?.scenario).alpha/LIT_FULL);}
+ function lightAt(x,y){const level=api?.level??api?.scenario;if(state.security.breakers.some(b=>b.hacked&&b.zones.includes(floorKind(Math.floor(x),Math.floor(y),level))))return 0;return Math.min(1,ambientLight(x,y,level).alpha/LIT_FULL);}
  function detectRange(a){return a.crouch?SIGHT.crouch+(SIGHT.stand-SIGHT.crouch)*lightAt(a.x,a.y):SIGHT.stand;}
  // A sight line is smoked out when it passes through (or ends inside) a cloud.
  function smokeBlocks(p,q){

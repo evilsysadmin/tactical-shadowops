@@ -1,7 +1,7 @@
 // Interior art from the map data (maps/*.json): free-standing furniture on F
 // tiles shares collision bounds; builtins are mounted on wall tiles. Flat floor
 // details are paint, recessed grilles or flush cable channels, never obstacles.
-import {levelById,BLACK_ENVELOPE} from './levels.js';
+import {resolveLevel,BLACK_ENVELOPE} from './levels.js';
 // Room labels for the briefing and board (Black Envelope; other maps carry their own).
 export const roomLabels=BLACK_ENVELOPE.rooms;
 export function drawFloorDetail(g,p,S){
@@ -30,7 +30,7 @@ export function drawFloorDetail(g,p,S){
  }
 }
 export function interiorPlan(cell,scenario){
- const level=levelById(scenario)||BLACK_ENVELOPE;
+ const level=resolveLevel(scenario);
  const props=[...level.furniture.filter(p=>cell(p.x,p.y)==='F').map(p=>({...p,mounted:false})),...level.builtins.filter(p=>Array.from({length:p.span||1},(_,n)=>cell(p.x+n,p.y)).every(c=>c==='#')).map(p=>({...p,mounted:true}))];
  return {props,rugs:level.interior.rugs,markings:level.interior.markings,details:level.interior.details.filter(p=>cell(p.x,p.y)==='.')};
 }
@@ -46,7 +46,7 @@ export function furnitureShadowLayers(bounds,S){
  });
 }
 export function drawInterior(g,sim,S,renderProp){
- const {props,rugs,markings,details}=interiorPlan(sim.cell,sim.scenario);
+ const {props,rugs,markings,details}=interiorPlan(sim.cell,sim.level??sim.scenario);
  // Flat rugs and painted lanes have no effect on movement or visibility.
  for(const rug of rugs)for(let y=rug.y;y<rug.y+rug.h;y++)for(let x=rug.x;x<rug.x+rug.w;x++){
   if(!['.','F','D'].includes(sim.cell(x,y)))continue;

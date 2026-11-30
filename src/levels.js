@@ -93,6 +93,8 @@ export const LEVELS=Object.freeze([parseLevel(blackEnvelope),parseLevel(warehous
 // Black Envelope is the default for callers that pass no scenario id.
 export const BLACK_ENVELOPE=LEVELS[0];
 export const levelById=id=>LEVELS.find(l=>l.id===id)||null;
+// Runtime-generated levels carry their parsed data directly; named authored maps remain compatible.
+export const resolveLevel=source=>source&&typeof source==='object'&&Array.isArray(source.grid)?source:levelById(source)||BLACK_ENVELOPE;
 // Floor-art zone of a tile: the first rectangle containing it, else the default.
 export function zoneAt(level,x,y){for(const z of level.zones)if(x>=z.x&&x<z.x+z.w&&y>=z.y&&y<z.y+z.h)return z.kind;return level.floor;}
 

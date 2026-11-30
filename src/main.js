@@ -121,7 +121,7 @@ function drawInvestigation(gfx,g,x,y){
 let lampEdges=null,lampScene=null,lampKey='';
 const darkTiles=new Map();
 // Tiles whose lamps a breaker powers (cached per breaker).
-function breakerTiles(b){const k=sim.scenario+'/'+b.id;if(!darkTiles.has(k)){const out=[];for(let y=0;y<sim.h;y++)for(let x=0;x<sim.w;x++)if(sim.cell(x,y)!=='#'&&b.zones.includes(floorKind(x,y,sim.scenario)))out.push([x,y]);darkTiles.set(k,out);}return darkTiles.get(k);}
+function breakerTiles(b){const k=sim.scenario+'/'+b.id;if(!darkTiles.has(k)){const out=[];for(let y=0;y<sim.h;y++)for(let x=0;x<sim.w;x++)if(sim.cell(x,y)!=='#'&&b.zones.includes(floorKind(x,y,sim.level??sim.scenario)))out.push([x,y]);darkTiles.set(k,out);}return darkTiles.get(k);}
 function drawLampEdges(scene){
  const g=scene.add.graphics().setDepth(-.5),step=.25,cols=Math.round(sim.w/step),rows=Math.round(sim.h/step);
  const v=[];for(let r=0;r<=rows;r++){v.push([]);for(let c=0;c<=cols;c++){const x=c*step,y=r*step,wall=sim.cell(Math.floor(Math.min(x,sim.w-.01)),Math.floor(Math.min(y,sim.h-.01)))==='#';v[r].push(wall?-.5:sim.lightAt(x,y)-.5);}}

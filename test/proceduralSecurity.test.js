@@ -10,7 +10,9 @@ test('secured variant preserves v1 geometry and places valid security devices',(
  for(const seed of seeds){
   const raw=securedFacilityBlueprint(seed),base=facilityBlueprint(seed);
   assert.deepEqual(raw,securedFacilityBlueprint(seed));
-  assert.deepEqual(raw.grid,base.grid);assert.notEqual(raw.id,base.id);assert.notEqual(raw.bestKey,base.bestKey);
+  assert.deepEqual(raw.grid.map(r=>r.replaceAll('F','.')),base.grid.map(r=>r.replaceAll('F','.')));assert.notEqual(raw.id,base.id);assert.notEqual(raw.bestKey,base.bestKey);
+  assert.equal(raw.furniture.length,base.furniture.length);
+  for(const p of raw.furniture)assert.notEqual(raw.grid[p.y][p.x-1],'+');
   assert.deepEqual(base.security,{});
   const level=makeSecuredFacilityLevel(seed),sim=makeLevel(level,makeSim,{mode:'turns'});
   const sec=sim.state.security;

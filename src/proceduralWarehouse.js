@@ -29,7 +29,8 @@ export function warehouseBlueprint(seed){
  grid[oy][ox]='D';
  const intel={x:w-3,y:2,room:'Control'};
  const patrols=[
-  [[8,3],[east-2,3],[east-2,7],[8,7]],
+  // Row 8 is the clear cross-aisle for either rack offset.
+  [[8,3],[east-2,3],[east-2,8],[8,8]],
   [[3,8],[7,8],[7,h-3],[3,h-3]],
   [[8,h-3],[east-2,h-3],[east-2,14],[8,14]],
   [[east+2,3],[w-3,3],[w-3,split-2],[east+2,split-2]],

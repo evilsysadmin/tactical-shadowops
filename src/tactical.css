@@ -430,3 +430,20 @@ body[data-lockdown=true] .field-hud{background:rgba(70,14,16,.88);border-color:r
 .briefing-difficulty{display:grid;gap:4px;min-width:0;margin:10px 0;padding:6px 8px;border:1px solid #405b61;border-radius:4px;color:#bce0d5;font-size:12px}.briefing-difficulty legend{padding:0 4px}.briefing-difficulty label{display:flex;align-items:center;gap:6px;min-height:30px;cursor:pointer}.briefing-difficulty input{accent-color:#8ebcac;flex:none}
 
 .facility-seed-panel{margin:8px 0;min-width:0}.facility-seed-panel summary{cursor:pointer;color:#a8c9c4;font-size:12px}.facility-seed-panel form{margin-top:8px}.facility-seed-panel input{width:12ch;max-width:100%}.facility-seed-panel #facility-seed-status:not(:empty){flex-basis:100%;overflow-wrap:anywhere}
+
+/* Keep the mission CTA visible as the catalog grows. Only the options/settings scroll. */
+body[data-deployment=selection] #mission-selection{min-width:0}
+body[data-deployment=selection] .mission-selection-scroll{min-width:0;min-height:0}
+body[data-deployment=selection] .mission-selection-actions{position:sticky;bottom:0;z-index:2;background:#101e24;padding:8px 0 max(8px,env(safe-area-inset-bottom));border-top:1px solid #66828a66}
+body[data-deployment=selection] .mission-selection-actions #open-briefing{margin:0;width:100%;min-height:44px}
+@media(min-width:900px) and (min-height:620px){
+ body[data-deployment=selection] #predeployment-screen{grid-template-rows:minmax(0,1fr) auto}
+ body[data-deployment=selection] #mission-selection{align-self:stretch;display:flex;flex-direction:column;min-height:0;overflow:hidden}
+ body[data-deployment=selection] #mission-selection>small,body[data-deployment=selection] #selection-title,body[data-deployment=selection] .mission-selection-actions{flex:none}
+ body[data-deployment=selection] .mission-selection-scroll{flex:1;overflow-y:auto;overflow-x:hidden;overscroll-behavior-y:contain;scrollbar-gutter:stable;padding:2px 6px 12px 2px}
+ body[data-deployment=selection] .mission-selection-scroll .mission-options button:hover{transform:none}
+ body[data-deployment=selection] .mission-selection-actions{position:static;background:#101e24e8}
+}
+@media(max-width:899px),(max-height:619px){
+ body[data-deployment=selection] .mission-selection-actions{box-shadow:0 -8px 18px #101e2499}
+}

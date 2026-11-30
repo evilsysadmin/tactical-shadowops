@@ -1,4 +1,4 @@
-import {CAMPAIGN_ID,CAMPAIGN_STAGES,nextCampaignStage,resolveCampaignStage,recordCampaignOutcome,readCampaign,writeCampaign,applyCampaignMedical,campaignEvidenceLabel,applyCampaignStageSupplies,previewCampaignStageSupplies,campaignStageMedkitCandidates} from './campaign.js';
+import {CAMPAIGN_ID,CAMPAIGN_STAGES,nextCampaignStage,resolveCampaignStage,recordCampaignOutcome,readCampaign,writeCampaign,applyCampaignMedical,campaignEvidenceLabel,applyCampaignStageSupplies,previewCampaignStageSupplies,campaignHandoff,chooseCampaignHandoff,campaignStageMedkitCandidates} from './campaign.js';
 import {DIFFICULTY_MODIFIERS,hasDifficultyModifier,toggleDifficultyModifier} from './difficultyModifiers.js';
 import {normalizeDifficulty,difficultyRecordSuffix,difficultyLabel,extractionCountdown} from './difficulty.js';
 import {contractOutcome,readContractRecord,writeContractRecord,recordContractOutcome,contractRecordLabel,contractContactDebrief} from './contracts.js';
@@ -33,6 +33,7 @@ import {drawVisionFan,guardVisionStyle,sensorVisionStyle} from './visionVisual.j
 import {drawAgentRoute} from './routeVisual.js';
 import {operativeVisual,drawOperativeSelection} from './operativeVisual.js';
 import {contextObjectAt} from './contextObject.js';
+import {contextDeviceOrder} from './contextDeviceOrder.js';
 import {makeCamera,canvasPoint} from './camera.js';
 import {bakeEnvironment,floorKind} from './environment.js';
 import {drawInterior,roomLabels} from './interior.js';
@@ -197,8 +198,9 @@ function openContextMenu(wx,wy,clientX,clientY){
   menuButton(options,FIRE_MODES[mode].label,plan.hitChance+'% acierto · '+plan.ap+' AP · '+plan.rounds+' balas · '+plan.damage+' daño'+(plan.ok?(plan.neutralizes?' · Neutralización':''):' · '+reasons[plan.reason]),plan.ok,()=>{const ok=sim.attack(enemy,mode);tone(ok?480:125);sync();},{mode});
  }
  for(const act of contextActions(index,wx,wy))menuButton(actions,act.label,act.detail,act.ok,act.run,{action:act.id});
- const door=sim.doorAt(Math.floor(wx),Math.floor(wy)),system=[...sim.state.security.terminals,...sim.state.security.computers,...sim.state.security.alarms].find(item=>Math.hypot(item.x-wx,item.y-wy)<.58),ally=sim.state.agents.findIndex(p=>p.hp>0&&Math.hypot(p.x-wx,p.y-wy)<.4);
- if(enemy<0&&!door&&!system&&ally<0){
+ const device=contextDeviceOrder(sim,index,wx,wy),ally=sim.state.agents.findIndex(p=>p.hp>0&&Math.hypot(p.x-wx,p.y-wy)<.4);
+ if(device&&enemy<0&&ally<0)menuButton(actions,device.label,device.detail,device.ok,()=>{clearPreview();const ok=device.run();tone(ok?340:125);sync();},{action:device.id});
+ if(enemy<0&&!device&&ally<0){
   // Suppressive fire needs sim support (previewFireAt/fireAt); without it the wheel still opens.
   if(typeof sim.previewFireAt==='function'){
   const firePlan=sim.previewFireAt(wx,wy),fireReason={range:'Fuera de alcance',blocked:'Visión bloqueada',ammo:'Cargador vacío',budget:'AP insuficientes',reserved:'Bala reservada para Overwatch',inactive:'Operación no disponible'}[firePlan?.reason]||'Sin disparo disponible';
@@ -289,7 +291,22 @@ const intelKey=()=>intelRecordKey(scenario.id,opCode,scoreSuffix());
 if(briefing)restoreDeployment(sim,readDeployment(deploymentStorage()));
 function readBest(key){try{return Number(localStorage.getItem(key))||0;}catch{return 0;}}
 function writeBest(key,score){try{localStorage.setItem(key,String(score));}catch{}}
+function renderCampaignHandoff(prefix,visible=true){
+ const handoff=visible?campaignHandoff(campaignRecord):null;
+ const node=el(prefix+'-handoff');node.hidden=!handoff;
+ if(!handoff)return;
+ el(prefix+'-handoff-status').textContent=handoff.recipient?'Destino de las pruebas: '+handoff.label:'Decisión definitiva: ¿a quién entregas las pruebas recuperadas?';
+ for(const id of ['cipher','iris'])el(prefix+'-handoff-'+id).hidden=!!handoff.recipient;
+}
+function commitCampaignHandoff(recipient){
+ const current=readCampaign(deploymentStorage()),choice=chooseCampaignHandoff(current,recipient);
+ if(!choice.accepted){campaignRecord=current;refreshCampaign();renderCampaignHandoff('report-campaign',campaignStage!==null);return;}
+ if(!window.confirm('La entrega de pruebas es definitiva. ¿Confirmar decisión?'))return;
+ if(!writeCampaign(deploymentStorage(),choice.record)){window.alert('No se pudo guardar la decisión.');return;}
+ campaignRecord=choice.record;refreshCampaign();renderCampaignHandoff('report-campaign',campaignStage!==null);
+}
 function refreshCampaign(){
+ renderCampaignHandoff('campaign');
  const next=nextCampaignStage(campaignRecord),done=next===null;
  const start=el('campaign-start');start.disabled=done;start.textContent=done?'Campaña completada':next===0&&!campaignRecord[0].attempts?'Iniciar campaña':'Continuar campaña';
  el('campaign-status').textContent='Black Ledger · '+(done?'3/3 etapas completadas':next+'/3 etapas completadas · '+CAMPAIGN_STAGES[next].name)+(campaignEvidenceLabel(campaignRecord)?' · '+campaignEvidenceLabel(campaignRecord):'');
@@ -307,6 +324,7 @@ function openCampaignStage(){
 }
 function renderCampaignOutcome(report){
  const node=el('report-campaign'),button=el('report-campaign-next');node.hidden=campaignStage===null;button.hidden=true;
+ renderCampaignHandoff('report-campaign',false);
  if(campaignStage===null)return;
  campaignRecord=readCampaign(deploymentStorage());
  const outcome=recordCampaignOutcome(campaignRecord,campaignStage,scenario.id,report,sim.state.agents);
@@ -316,6 +334,7 @@ function renderCampaignOutcome(report){
  const next=nextCampaignStage(campaignRecord);
  node.textContent='Black Ledger · '+(next===null?'Campaña completada · 3/3':outcome.advanced?'Etapa completada · '+next+'/3 · Siguiente: '+CAMPAIGN_STAGES[next].name:'Etapa fallida · Puedes repetirla')+(campaignEvidenceLabel(campaignRecord)?' · '+campaignEvidenceLabel(campaignRecord):'');
  button.hidden=!outcome.advanced||next===null;
+ renderCampaignHandoff('report-campaign',next===null);
 }
 function showReport(){
  if(reported||sim.state.phase==='active')return;
@@ -382,6 +401,7 @@ el('dossier-reload').onclick=()=>inventoryAction('reload',dossierIndex,()=>sim.r
 const briefingView=createBriefingView(el);
 function deploySquad(){if(!briefing||selectingMission)return;briefing=false;sim.sealDeployment();applyCampaignStageSupplies(campaignRecord,campaignStage,sim.state.agents,campaignMedkitRecipient);clearPreview();frameClock.reset(performance.now());lastStatus='';sync();focusGame();}
 el('deploy-squad').onclick=deploySquad;
+for(const prefix of ['campaign','report-campaign'])for(const id of ['cipher','iris'])el(prefix+'-handoff-'+id).onclick=()=>commitCampaignHandoff(id);
 el('campaign-start').onclick=openCampaignStage;
 el('campaign-medkit-recipient').onchange=()=>{if(!briefing)return;campaignMedkitRecipient=el('campaign-medkit-recipient').value;sync();};
 el('report-campaign-next').onclick=openCampaignStage;

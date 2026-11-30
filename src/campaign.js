@@ -11,14 +11,18 @@ export const CAMPAIGN_STAGES=Object.freeze([
 ]);
 const count=n=>Number.isSafeInteger(n)&&n>=0?n:0;
 const EVIDENCE_STATES=['secured','missed','unavailable'];
+const RECIPIENTS=Object.freeze({cipher:'Cipher · Investigación reservada',iris:'Iris · Vía diplomática'});
 export function sanitizeCampaign(value){
  let unlocked=true;
- return CAMPAIGN_STAGES.map((_,i)=>{
+ const stages=CAMPAIGN_STAGES.map((_,i)=>{
   const row=unlocked&&Array.isArray(value)?value[i]:null,attempts=count(row?.attempts);
   const completed=attempts>0&&row?.completed===true;
   unlocked=completed;
   return {attempts,completed,score:completed?count(row?.score):0,wounds:completed?sanitizeCampaignWounds(row?.wounds):{},supplies:completed?sanitizeCampaignSupplies(row?.supplies):{},...(completed&&EVIDENCE_STATES.includes(row?.evidence)?{evidence:row.evidence}:{})};
  });
+ const last=stages.at(-1),recipient=value?.[CAMPAIGN_STAGES.length-1]?.recipient;
+ if(last.completed&&stages.some(row=>row.evidence==='secured')&&Object.hasOwn(RECIPIENTS,recipient))last.recipient=recipient;
+ return stages;
 }
 export function nextCampaignStage(record){
  const index=sanitizeCampaign(record).findIndex(row=>!row.completed);
@@ -52,6 +56,20 @@ export function campaignEvidenceLabel(record){
  const progress='Pruebas secundarias: '+e.secured+'/'+e.available+(e.unknown?' · '+e.unknown+' etapa(s) sin registro':'');
  if(!e.complete||e.unknown||!e.available)return progress;
  return progress+' · '+(e.missed?'Expediente parcial':'Expediente íntegro');
+}
+// The evidence handoff is a campaign-specific, irreversible narrative decision.
+// No relationship points are fabricated from contracts that were not played.
+export function campaignHandoff(record){
+ const safe=sanitizeCampaign(record),last=safe.at(-1);
+ if(!last.completed||!safe.some(row=>row.evidence==='secured'))return null;
+ const recipient=last.recipient??null;
+ return {recipient,label:recipient?RECIPIENTS[recipient]:null};
+}
+export function chooseCampaignHandoff(record,recipient){
+ const safe=sanitizeCampaign(record),handoff=campaignHandoff(safe);
+ if(!handoff||handoff.recipient||!Object.hasOwn(RECIPIENTS,recipient))return {record:safe,accepted:false};
+ safe.at(-1).recipient=recipient;
+ return {record:safe,accepted:true};
 }
 export function readCampaign(storage){
  try{const data=JSON.parse(storage?.getItem(CAMPAIGN_KEY)||'null');return sanitizeCampaign(data?.version===1?data.stages:null);}catch{return sanitizeCampaign(null);}

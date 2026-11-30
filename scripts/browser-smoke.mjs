@@ -51,6 +51,8 @@ try{
   assert.ok(layout.scrollHeight>layout.clientHeight,'long catalog scrolls internally');
   await page.locator('.mission-selection-scroll').evaluate(e=>e.scrollTop=e.scrollHeight);
   assert.ok(await page.locator('#open-briefing').evaluate(e=>e.getBoundingClientRect().bottom<=innerHeight));
+  assert.ok(await page.locator('#selected-operation').evaluate(e=>{const r=e.getBoundingClientRect();return r.height>0&&r.top>=0&&r.bottom<=innerHeight&&e.parentElement.classList.contains('mission-selection-actions');}));
+  assert.match(await page.locator('#selected-operation').textContent(),/Seleccionado: Black Envelope/);
   await page.locator('.mission-selection-scroll').evaluate(e=>e.scrollTop=0);
  }
  await page.setViewportSize({width:1280,height:1000});

@@ -318,7 +318,7 @@ body[data-deployment=briefing] #setup-mode .mode-menu{margin:0}
  body[data-deployment=selection] .mission-options button[aria-pressed=true]{border-color:#80cdb8;border-left-color:#a6f0d5;background:linear-gradient(100deg,#285044e8,#18362fe0);box-shadow:inset 0 0 26px #88d8b512}
  body[data-deployment=selection] .mission-options button strong{font-size:16px;letter-spacing:.01em}
  body[data-deployment=selection] .mission-options button small{font-size:12px;line-height:1.35;color:#b6cecd}
- body[data-deployment=selection] #selected-operation{display:none}
+ body[data-deployment=selection] #selected-operation{display:block}
  body[data-deployment=selection] #setup-settings{margin:10px 0 0}
  body[data-deployment=selection] #setup-settings .operation-settings>summary{min-height:30px;color:#b2c9c8}
  body[data-deployment=selection] #open-briefing{min-height:50px;margin-top:10px;letter-spacing:.08em}
@@ -483,3 +483,5 @@ body[data-deployment=selection] .mission-selection-actions #open-briefing{margin
  #predeployment-screen .briefing-grid h3{margin:12px 0 6px}
  #predeployment-screen .briefing-intel-col>h3:first-child,#predeployment-screen .briefing-roster>h3:first-child{margin-top:0}
 }
+
+body[data-deployment=selection] .mission-selection-actions #selected-operation{display:block;margin:0 0 6px;font-size:12px;line-height:1.35;color:#bce0d5;overflow-wrap:anywhere}

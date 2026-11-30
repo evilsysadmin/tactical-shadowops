@@ -1,4 +1,4 @@
-import {CAMPAIGN_ID,CAMPAIGN_STAGES,nextCampaignStage,resolveCampaignStage,recordCampaignOutcome,readCampaign,writeCampaign,applyCampaignMedical,campaignEvidenceLabel,applyCampaignStageSupplies,previewCampaignStageSupplies} from './campaign.js';
+import {CAMPAIGN_ID,CAMPAIGN_STAGES,nextCampaignStage,resolveCampaignStage,recordCampaignOutcome,readCampaign,writeCampaign,applyCampaignMedical,campaignEvidenceLabel,applyCampaignStageSupplies,previewCampaignStageSupplies,campaignStageMedkitCandidates} from './campaign.js';
 import {DIFFICULTY_MODIFIERS,hasDifficultyModifier,toggleDifficultyModifier} from './difficultyModifiers.js';
 import {normalizeDifficulty,difficultyRecordSuffix,difficultyLabel,extractionCountdown} from './difficulty.js';
 import {contractOutcome,readContractRecord,writeContractRecord,recordContractOutcome,contractRecordLabel,contractContactDebrief} from './contracts.js';
@@ -56,7 +56,7 @@ const deploymentStorage=()=>{try{return window.localStorage;}catch{return null;}
 let career=readCareer(deploymentStorage());
 let contractRecord=readContractRecord(deploymentStorage());
 const campaignParams=new URLSearchParams(location.search),campaignStage=resolveCampaignStage(campaignParams.get('campaign'),campaignParams.get('stage'),scenario.id);
-let campaignRecord=readCampaign(deploymentStorage());
+let campaignRecord=readCampaign(deploymentStorage()),campaignMedkitRecipient='auto';
 const createMission=mode=>{const m=scenario.make({mode,code:opCode,extraction,security});applyCareer(m,career);applyCampaignMedical(campaignRecord,campaignStage,m.state.agents);m.state.difficulty=difficulty;return m;};
 let briefing=true,selectingMission=true;
 let smokeGfx,sim=createMission('turns'),gfx,overlay,beacon,interior,lastEvent=0,audio,appendMode=false,lastStatus="",lastDoorEvent=0,lastWarningEvent=0,visualTime=0,pulses=[],labels=[],lastShot=0,reported=false,angles=new WeakMap();
@@ -380,9 +380,10 @@ for(const key of ['primary','secondary'])el('equip-'+key).onclick=()=>inventoryA
 el('dossier-medkit').onclick=()=>inventoryAction('heal',dossierIndex,()=>sim.useMedkit(dossierIndex));
 el('dossier-reload').onclick=()=>inventoryAction('reload',dossierIndex,()=>sim.reload(dossierIndex));
 const briefingView=createBriefingView(el);
-function deploySquad(){if(!briefing||selectingMission)return;briefing=false;sim.sealDeployment();applyCampaignStageSupplies(campaignRecord,campaignStage,sim.state.agents);clearPreview();frameClock.reset(performance.now());lastStatus='';sync();focusGame();}
+function deploySquad(){if(!briefing||selectingMission)return;briefing=false;sim.sealDeployment();applyCampaignStageSupplies(campaignRecord,campaignStage,sim.state.agents,campaignMedkitRecipient);clearPreview();frameClock.reset(performance.now());lastStatus='';sync();focusGame();}
 el('deploy-squad').onclick=deploySquad;
 el('campaign-start').onclick=openCampaignStage;
+el('campaign-medkit-recipient').onchange=()=>{if(!briefing)return;campaignMedkitRecipient=el('campaign-medkit-recipient').value;sync();};
 el('report-campaign-next').onclick=openCampaignStage;
 el('campaign-exit').onclick=()=>{const url=new URL(location.href);url.searchParams.delete('campaign');url.searchParams.delete('stage');abandoning=true;writeSave();location.assign(url.href);};
 el('open-briefing').onclick=()=>{if(!briefing)return;selectingMission=false;lastStatus='';sync();el('briefing-0').focus();};
@@ -396,7 +397,7 @@ for(const s of SCENARIOS){
 for(const [id,value] of SCENARIOS.map(s=>[s.button,s.id]))el(id).onclick=()=>{const select=el('scenario-select');if(select.value!==value){select.value=value;select.onchange();}};
 for(const i of [0,1])el('briefing-'+i).onclick=()=>openDossier(i,'armory');
 function sync(){
- if(briefing&&campaignStage!==null){const rows=previewCampaignStageSupplies(campaignRecord,campaignStage,sim.state.agents,sim.state.difficulty);const node=el('briefing-campaign-supplies');node.hidden=!rows.length;const value=rows.map(r=>r.name+': '+r.rounds+' munición · '+r.medkits+' botiquín(es)').join(' | ');if(node.textContent!==value)node.textContent=value;}
+ if(briefing&&campaignStage!==null){const candidates=campaignStageMedkitCandidates(campaignRecord,campaignStage,sim.state.agents),selector=el('campaign-medkit-recipient');if(!candidates.includes(campaignMedkitRecipient))campaignMedkitRecipient='auto';selector.value=campaignMedkitRecipient;for(const option of selector.options)option.disabled=option.value!=='auto'&&!candidates.includes(option.value);el('campaign-medkit-choice').hidden=candidates.length<2;const rows=previewCampaignStageSupplies(campaignRecord,campaignStage,sim.state.agents,sim.state.difficulty,campaignMedkitRecipient);const node=el('briefing-campaign-supplies');node.hidden=!rows.length;const value=rows.map(r=>r.name+': '+r.rounds+' munición · '+r.medkits+' botiquín(es)').join(' | ');if(node.textContent!==value)node.textContent=value;}
  el('difficulty-options').disabled=!briefing;
  briefingView.refresh(sim,briefing?(selectingMission?'selection':'briefing'):'deployed',career,contractRecord);
  updateDossier();

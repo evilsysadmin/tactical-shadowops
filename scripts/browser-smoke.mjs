@@ -391,6 +391,19 @@ try{
  await page.locator('#open-briefing').click();await page.locator('#deploy-squad').click();await page.locator('#game canvas').waitFor({state:'visible'});
  await page.reload({waitUntil:'domcontentloaded'});await page.locator('#pause').waitFor({state:'visible',timeout:20000});
  assert.equal(new URL(page.url()).searchParams.get('scenario'),'facility-v2-42');assert.equal(await page.locator('#deploy-squad').isVisible(),false);
+ await page.goto(url+'/?scenario=warehouse-proc-v1-42',{waitUntil:'domcontentloaded'});
+ await page.waitForFunction(()=>document.querySelector('#game')?.dataset.scenario==='warehouse-proc-v1-42'&&Number(document.querySelector('#game').dataset.fittedFurniture)>=14);
+ assert.equal(await page.locator('#facility-version').inputValue(),'warehouse-v1');assert.equal(await page.locator('#facility-seed').inputValue(),'42');assert.ok(await page.locator('#select-new-warehouse').isVisible());
+ await page.locator('.facility-seed-panel summary').click();
+ const fullWarehouseId='warehouse-proc-v1-4294967295';
+ await page.locator('#facility-seed').fill(fullWarehouseId);assert.equal(await page.locator('#facility-seed').inputValue(),fullWarehouseId);
+ await page.locator('#facility-seed-form button[type=submit]').click();await page.waitForURL(u=>u.searchParams.get('scenario')===fullWarehouseId);
+ await page.waitForFunction(id=>document.querySelector('#game')?.dataset.scenario===id&&Number(document.querySelector('#game').dataset.fittedFurniture)>=14,fullWarehouseId);
+ assert.equal(await page.locator('#facility-seed').inputValue(),'4294967295');
+ await page.locator('#open-briefing').click();await page.locator('#deploy-squad').click();await page.locator('#game canvas').waitFor({state:'visible'});
+ assert.ok(await page.locator('#game canvas').evaluate(c=>c.width>=29*48&&c.height>=19*48));
+ await page.reload({waitUntil:'domcontentloaded'});await page.locator('#pause').waitFor({state:'visible',timeout:20000});
+ assert.equal(new URL(page.url()).searchParams.get('scenario'),fullWarehouseId);assert.equal(await page.locator('#deploy-squad').isVisible(),false);
  assert.deepEqual(errors,[]);
  if(assetState!=='premium'){console.warn('::warning::Live R2 artwork unavailable; see HTTP/CORS diagnostics. Deterministic premium and outage tests remain mandatory.');if(process.env.REQUIRE_LIVE_SPRITES==='1')assert.equal(assetState,'premium');}
  console.log('Browser smoke passed: render, canvas selection, camera, pause, restart, mobile layout');

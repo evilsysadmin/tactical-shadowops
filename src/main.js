@@ -255,8 +255,8 @@ let obstacleTexts=[];
 function obstacleLabels(list){if(!premiumScene)return;while(obstacleTexts.length<list.length)obstacleTexts.push(premiumScene.add.text(0,0,'',{fontFamily:'monospace',fontSize:'11px',color:'#ffe1a6',backgroundColor:'#101a20cc',padding:{x:3,y:1}}).setOrigin(.5,1).setDepth(6));obstacleTexts.forEach((t,i)=>{const o=list[i];if(!o){t.setVisible(false);return;}t.setText(o.kind==='door'?'Puerta +'+o.ap+' AP':o.kind==='lock'?'Hackear · '+o.ap+' AP':'Vigilante').setColor(o.kind==='door'?'#ffe1a6':'#ffb0a3').setPosition(o.x*S,o.y*S-13).setVisible(true);});}
 function drawMovePreview(){
  if(!previewAvailable()||(!movePreview&&!attackPreview)){if(previewLabel)previewLabel.setVisible(false);obstacleLabels([]);return;}
- if(attackPreview){const p=attackPreview,a=sim.selection()[0],g=sim.state.guards[p.index],color=p.ok?(p.cover==='partial'?0x9ab9df:0xf1bf7c):0xff947e;overlay.lineStyle(2,color,.86);if(p.ok)overlay.lineBetween(a.x*S,a.y*S,g.x*S,g.y*S);overlay.strokeCircle(g.x*S,g.y*S,14);previewLabel.setText(p.ok?p.ap+' AP · '+p.damage+(p.cover==='partial'?' C':''):'NO DISP.').setColor(p.ok?'#f5d4a4':'#ffad98').setPosition(Math.max(44,Math.min(W-44,g.x*S)),Math.max(12,g.y*S-19)).setVisible(true);return;}
- const p=movePreview;if(!p.route.length){previewLabel.setVisible(false);return;}
+ if(attackPreview){obstacleLabels([]);const p=attackPreview,a=sim.selection()[0],g=sim.state.guards[p.index],color=p.ok?(p.cover==='partial'?0x9ab9df:0xf1bf7c):0xff947e;overlay.lineStyle(2,color,.86);if(p.ok)overlay.lineBetween(a.x*S,a.y*S,g.x*S,g.y*S);overlay.strokeCircle(g.x*S,g.y*S,14);previewLabel.setText(p.ok?p.ap+' AP · '+p.damage+(p.cover==='partial'?' C':''):'NO DISP.').setColor(p.ok?'#f5d4a4':'#ffad98').setPosition(Math.max(44,Math.min(W-44,g.x*S)),Math.max(12,g.y*S-19)).setVisible(true);return;}
+ const p=movePreview;if(!p.route.length){previewLabel.setVisible(false);obstacleLabels([]);return;}
  const color=p.ok?0x89e5c5:0xff947e;
  overlay.lineStyle(2,color,.88);let previous=sim.selection()[0];
  for(const t of p.route){overlay.lineBetween(previous.x*S,previous.y*S,t.x*S,t.y*S);previous=t;}

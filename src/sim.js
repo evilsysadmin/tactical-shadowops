@@ -809,8 +809,10 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
     // A guard that reaches a tripped breaker switches the lights back on.
     for(const b of state.security.breakers)if(b.hacked&&dist(b,g)<=1.4){b.hacked=false;notify('Un vigilante restablece la luz.');}
     if(cabinetCheck(g)&&g.mode!=="investigate")continue;
+    // Search time is time spent inspecting the location, not travel time.
+    if(g.route.length){move(g,1.55,dt);continue;}
     g.searchTime-=dt;
-    if(g.searchTime>0){if(g.route.length)move(g,1.55,dt);else g.angle+=dt*1.8;continue;}
+    if(g.searchTime>0){g.angle+=dt*1.8;continue;}
     g.mode="patrol";g.route=[];g.lastSeen=null;g.checked=null;
    }
    if(!g.route.length){g.route=path(g,center(...g.points[g.index]))||[];g.index=(g.index+1)%g.points.length;}

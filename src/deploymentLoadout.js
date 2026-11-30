@@ -1,6 +1,9 @@
-import {configureWeapon,weaponDefinition} from './loadout.js';
+import {configureWeapon,weaponDefinition,STARTER_WEAPON} from './loadout.js';
 // Carry only deployment choices into a fresh mission. Never carry damage,
 // ammunition counts, current active slot, AP or consumed items.
+export function prepareStarterDeployment(sim){
+ for(const a of sim.state.agents)configureWeapon(a.loadout,'primary',STARTER_WEAPON.id);
+}
 export function captureDeployment(sim){
  return Object.fromEntries(sim.state.agents.map(a=>[a.name,{primary:a.loadout.slots.primary.weapon,secondary:a.loadout.slots.secondary.weapon}]));
 }

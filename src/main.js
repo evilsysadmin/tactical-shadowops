@@ -25,7 +25,7 @@ import {noiseVisual} from './noiseVisual.js';
 import {activeWeapon,weaponDefinition,FIRE_MODES} from './loadout.js';
 import {createArmoryView} from './armoryView.js';
 import {createBriefingView} from './briefingView.js';
-import {captureDeployment,restoreDeployment,readDeployment,writeDeployment} from './deploymentLoadout.js';
+import {captureDeployment,restoreDeployment,readDeployment,writeDeployment,prepareStarterDeployment} from './deploymentLoadout.js';
 import {operativeState,doorLabel,skillBenefit,operativeSpecialization,detectionStatus} from './hud.js';
 import {missionReport,bestScore,missionReportTitle,missionReportAdvice,operativeContributions,intelRecordKey,missionScoreBreakdown,missionRankExplanation} from './report.js';
 import {readCareer,writeCareer,applyMission,applyCareer,operativeCareer,rankFor,serviceDecorations,SERVICE_DECORATIONS,difficultyServiceSummary} from './career.js';
@@ -63,7 +63,7 @@ let contractRecord=readContractRecord(deploymentStorage());
 const campaignParams=new URLSearchParams(location.search),campaignStage=resolveCampaignStage(campaignParams.get('campaign'),campaignParams.get('stage'),scenario.id);
 let campaignRecord=readCampaign(deploymentStorage()),campaignMedkitRecipient='auto';
 const followupId=campaignStage===null?resolveCampaignFollowup(campaignRecord,campaignParams.get('followup'),scenario.id):null;
-const createMission=mode=>{const m=scenario.make({mode,code:opCode,extraction,security});applyCareer(m,career);applyCampaignMedical(campaignRecord,campaignStage,m.state.agents);m.state.difficulty=difficulty;return m;};
+const createMission=mode=>{const m=scenario.make({mode,code:opCode,extraction,security});prepareStarterDeployment(m);applyCareer(m,career);applyCampaignMedical(campaignRecord,campaignStage,m.state.agents);m.state.difficulty=difficulty;return m;};
 let briefing=true,selectingMission=true,economyRun=null;
 let smokeGfx,sim=createMission('turns'),gfx,overlay,beacon,interior,lastEvent=0,audio,appendMode=false,lastStatus="",lastDoorEvent=0,lastWarningEvent=0,visualTime=0,pulses=[],labels=[],lastShot=0,reported=false,angles=new WeakMap();
 // Survive a page reload (Ctrl+R): a deployed mission is saved locally and

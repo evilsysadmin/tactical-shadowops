@@ -114,5 +114,7 @@ export function contractContactDebrief(before,after,outcome){
  const transition=from.trust!==to.trust?' · Confianza: '+from.trust+' → '+to.trust:'';
  const unlocked=from.trust!=='De confianza'&&to.trust==='De confianza';
  const lost=from.trust==='De confianza'&&to.trust!=='De confianza';
- return to.name+' · «'+CONTACT_DEBRIEF[id][outcome.fulfilled?'yes':'no']+'»'+transition+(unlocked?' · Reconocimiento reservado desbloqueado':lost?' · Reconocimiento reservado suspendido':'');
+ const advancedBefore=contractAdvancedIntel(before,id).unlocked,advancedAfter=contractAdvancedIntel(after,id).unlocked;
+ const advanced=!advancedBefore&&advancedAfter?' · Inteligencia ampliada desbloqueada':advancedBefore&&!advancedAfter?' · Inteligencia ampliada suspendida':'';
+ return to.name+' · «'+CONTACT_DEBRIEF[id][outcome.fulfilled?'yes':'no']+'»'+transition+(unlocked?' · Reconocimiento reservado desbloqueado':lost?' · Reconocimiento reservado suspendido':'')+advanced;
 }

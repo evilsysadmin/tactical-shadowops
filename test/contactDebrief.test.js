@@ -23,3 +23,16 @@ test('all handlers respond to actual committed outcomes, not invalid or uncommit
  assert.equal(contractContactDebrief({}, {},{id:'__proto__',fulfilled:true}),'');
  assert.equal(contractContactDebrief({}, {},null),'');
 });
+
+test('advanced reconnaissance announces only real five-success transitions independently of basic trust',()=>{
+ for(const id of ['silent-extraction','standing-team','discreet-intel','pacifist']){
+  let record={};
+  const finish=fulfilled=>{const outcome={id,fulfilled};const next=recordContractOutcome(record,outcome).record;const line=contractContactDebrief(record,next,outcome);record=next;return line;};
+  for(let i=0;i<4;i++)assert.doesNotMatch(finish(true),/Inteligencia ampliada desbloqueada/);
+  const advanced=finish(true);assert.match(advanced,/Inteligencia ampliada desbloqueada/);assert.doesNotMatch(advanced,/Reconocimiento reservado desbloqueado/);
+  assert.doesNotMatch(finish(true),/Inteligencia ampliada/);
+  const lost=finish(false);assert.match(lost,/Reconocimiento reservado suspendido/);assert.match(lost,/Inteligencia ampliada suspendida/);
+  assert.doesNotMatch(finish(false),/Inteligencia ampliada/);
+  assert.equal(contractContactDebrief(record,record,{id,fulfilled:true}),'');
+ }
+});

@@ -1,4 +1,4 @@
-import {CAMPAIGN_ID,CAMPAIGN_STAGES,nextCampaignStage,resolveCampaignStage,recordCampaignOutcome,readCampaign,writeCampaign,applyCampaignMedical,campaignEvidenceLabel,applyCampaignStageSupplies} from './campaign.js';
+import {CAMPAIGN_ID,CAMPAIGN_STAGES,nextCampaignStage,resolveCampaignStage,recordCampaignOutcome,readCampaign,writeCampaign,applyCampaignMedical,campaignEvidenceLabel,applyCampaignStageSupplies,previewCampaignStageSupplies} from './campaign.js';
 import {DIFFICULTY_MODIFIERS,hasDifficultyModifier,toggleDifficultyModifier} from './difficultyModifiers.js';
 import {normalizeDifficulty,difficultyRecordSuffix,difficultyLabel,extractionCountdown} from './difficulty.js';
 import {contractOutcome,readContractRecord,writeContractRecord,recordContractOutcome,contractRecordLabel} from './contracts.js';
@@ -388,6 +388,7 @@ for(const s of SCENARIOS){
 for(const [id,value] of SCENARIOS.map(s=>[s.button,s.id]))el(id).onclick=()=>{const select=el('scenario-select');if(select.value!==value){select.value=value;select.onchange();}};
 for(const i of [0,1])el('briefing-'+i).onclick=()=>openDossier(i,'armory');
 function sync(){
+ if(briefing&&campaignStage!==null){const rows=previewCampaignStageSupplies(campaignRecord,campaignStage,sim.state.agents,sim.state.difficulty);const node=el('briefing-campaign-supplies');node.hidden=!rows.length;const value=rows.map(r=>r.name+': '+r.rounds+' munición · '+r.medkits+' botiquín(es)').join(' | ');if(node.textContent!==value)node.textContent=value;}
  el('difficulty-options').disabled=!briefing;
  briefingView.refresh(sim,briefing?(selectingMission?'selection':'briefing'):'deployed',career,contractRecord);
  updateDossier();

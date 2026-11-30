@@ -34,6 +34,7 @@ export function facilityScenario(id){
  return Object.freeze({...ref,name:level.name,title:level.title,subtitle:level.subtitle,seeded:false,procedural:true,button:level.button,rooms:level.rooms,classicBestKey:level.bestKey,make:({mode})=>makeLevel(level,makeSim,{mode})});
 }
 
+// Warehouse typology has a separate identity namespace; facility versions remain unchanged.
 export function warehouseReference(id){
  if(typeof id!=='string')return null;
  const match=/^warehouse-proc-v1-(0|[1-9][0-9]{0,9})$/.exec(id);
@@ -42,19 +43,19 @@ export function warehouseReference(id){
  return seed<=0xffffffff?{id,version:1,seed,family:'warehouse'}:null;
 }
 export function formatWarehouseReference(seed){
- if(!Number.isSafeInteger(seed)||seed<0||seed>0xffffffff)throw new RangeError('Invalid warehouse seed');
+ if(!Number.isSafeInteger(seed)||seed<0||seed>0xffffffff)throw new RangeError('Invalid warehouse identity');
  return 'warehouse-proc-v1-'+seed;
 }
-export function parseProceduralReference(input,selection=String(DEFAULT_FACILITY_VERSION)){
+export function parseProceduralReference(input,selection='2'){
  if(typeof input!=='string')return null;
  const value=input.trim();
  if(value.startsWith('warehouse-'))return warehouseReference(value);
  if(value.startsWith('facility-'))return facilityReference(value);
- return selection==='warehouse'?warehouseReference('warehouse-proc-v1-'+value):parseFacilityReference(value,Number(selection));
+ return selection==='warehouse-v1'?warehouseReference('warehouse-proc-v1-'+value):parseFacilityReference(value,Number(selection));
 }
-export function warehouseScenario(id){
+export function proceduralScenario(id){
  const ref=warehouseReference(id);
- if(!ref)return null;
+ if(!ref)return facilityScenario(id);
  const level=makeWarehouseLevel(ref.seed);
  return Object.freeze({...ref,name:level.name,title:level.title,subtitle:level.subtitle,seeded:false,procedural:true,button:level.button,rooms:level.rooms,classicBestKey:level.bestKey,make:({mode})=>makeLevel(level,makeSim,{mode})});
 }

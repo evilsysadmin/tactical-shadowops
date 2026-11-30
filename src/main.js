@@ -471,11 +471,11 @@ const randomFacility=document.createElement('button');randomFacility.type='butto
 const randomTitle=document.createElement('strong'),randomSub=document.createElement('small');randomTitle.textContent='Nueva instalación procedural';randomSub.textContent='Edificio variable · Seguridad electrónica · Semilla reproducible';randomFacility.append(randomTitle,randomSub);document.querySelector('.mission-options')?.append(randomFacility);
 randomFacility.onclick=()=>{let seed=Math.floor(Math.random()*0x100000000);if(seed===scenario.seed)seed=(seed+1)>>>0;navigateScenario(formatFacilityReference(seed));};
 const randomWarehouse=document.createElement('button');randomWarehouse.type='button';randomWarehouse.id='select-new-warehouse';
-const warehouseTitle=document.createElement('strong'),warehouseSub=document.createElement('small');warehouseTitle.textContent='Nuevo almacén procedural';warehouseSub.textContent='Nave abierta · Pasillos de carga · Seguridad electrónica';randomWarehouse.append(warehouseTitle,warehouseSub);document.querySelector('.mission-options')?.append(randomWarehouse);
+const warehouseTitle=document.createElement('strong'),warehouseSub=document.createElement('small');warehouseTitle.textContent='Nuevo almacén procedural';warehouseSub.textContent='Nave industrial · Pasillos de carga · Semilla reproducible';randomWarehouse.append(warehouseTitle,warehouseSub);document.querySelector('.mission-options')?.append(randomWarehouse);
 randomWarehouse.onclick=()=>{let seed=Math.floor(Math.random()*0x100000000);if(seed===scenario.seed)seed=(seed+1)>>>0;navigateScenario(formatWarehouseReference(seed));};
 const facilityInput=el('facility-seed'),facilityStatus=el('facility-seed-status');
 const facilityVersion=el('facility-version');
-facilityVersion.value=scenario.family==='warehouse'?'warehouse':String(scenario.procedural?scenario.version:DEFAULT_FACILITY_VERSION);
+facilityVersion.value=scenario.family==='warehouse'?'warehouse-v1':String(scenario.procedural?scenario.version:DEFAULT_FACILITY_VERSION);
 if(scenario.procedural)facilityInput.value=String(scenario.seed);
 el('facility-seed-form').onsubmit=e=>{
  e.preventDefault();

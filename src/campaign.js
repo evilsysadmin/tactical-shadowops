@@ -64,7 +64,8 @@ export function campaignEvidenceLabel(record){
  const progress='Pruebas secundarias: '+e.secured+'/'+e.available+(e.unknown?' · '+e.unknown+' etapa(s) sin registro':'');
  const quality=e.complete&&!e.unknown&&e.available?' · '+(e.missed?'Expediente parcial':'Expediente íntegro'):'';
  const epilogue=campaignEpilogue(record);
- return progress+quality+(epilogue?' · '+epilogue:'');
+ const awards=campaignDistinctions(record);
+ return progress+quality+(epilogue?' · '+epilogue:'')+(awards.length?' · Distinciones: '+awards.map(a=>a.name).join(', '):'');
 }
 // The evidence handoff is a campaign-specific, irreversible narrative decision.
 // No relationship points are fabricated from contracts that were not played.
@@ -96,6 +97,18 @@ export function campaignEpilogue(record){
  const ending=route.recipient==='cipher'?'Cipher cierra el expediente en los archivos reservados.':'Iris remite el expediente por el canal diplomático.';
  const scope=evidence.unknown?' Parte del historial de pruebas no consta.':evidence.missed?' Quedan lagunas en las pruebas originales.':' Las pruebas secundarias disponibles se recuperaron íntegramente.';
  return ending+scope;
+}
+// Distinctions are projections of the saved campaign, not repeatable XP awards.
+// First-attempt completion means every recorded operation had exactly one attempt.
+export function campaignDistinctions(record){
+ const safe=sanitizeCampaign(record),route=campaignFollowup(safe);
+ if(!route?.completed)return [];
+ const e=campaignEvidenceSummary(safe);
+ const awards=[{id:'ledger-closed',name:'Expediente cerrado'},
+  route.recipient==='cipher'?{id:'ledger-cipher',name:'Custodio de secretos'}:{id:'ledger-iris',name:'Enlace diplomático'}];
+ if(e.available>0&&!e.unknown&&!e.missed)awards.push({id:'ledger-complete-evidence',name:'Cadena de custodia'});
+ if(safe.every(s=>s.attempts===1)&&route.attempts===1)awards.push({id:'ledger-first-attempt',name:'Sin segunda oportunidad'});
+ return awards;
 }
 export function resolveCampaignFollowup(record,raw,scenario){
  const route=campaignFollowup(record);

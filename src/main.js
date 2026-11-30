@@ -33,6 +33,7 @@ import {drawVisionFan,guardVisionStyle,sensorVisionStyle} from './visionVisual.j
 import {drawAgentRoute} from './routeVisual.js';
 import {operativeVisual,drawOperativeSelection} from './operativeVisual.js';
 import {contextObjectAt} from './contextObject.js';
+import {contextAffordance,drawContextAffordance} from './contextAffordance.js';
 import {contextDeviceOrder} from './contextDeviceOrder.js';
 import {makeCamera,canvasPoint} from './camera.js';
 import {bakeEnvironment,floorKind} from './environment.js';
@@ -98,8 +99,8 @@ function updatePortraits(scene,sheets){for(const [i,key] of ['vega','echo'].entr
 const hoverQueue=makeHoverQueue();
 let movePreview=null,destinationCover=null,attackPreview=null,previewStamp='',touchCandidate=null,previewLabel;
 function setFieldCursor(value='default'){const field=el('game');if(field.dataset.cursor!==value)field.dataset.cursor=value;}
-let objectLabel;
-function clearPreview(){objectLabel?.setVisible(false);hoverQueue.clear();setFieldCursor();movePreview=null;destinationCover=null;attackPreview=null;previewStamp='';touchCandidate=null;if(previewLabel)previewLabel.setVisible(false);const node=el('move-preview');node.hidden=true;node.textContent='';}
+let objectLabel,objectPoint=null;
+function clearPreview(){objectPoint=null;objectLabel?.setVisible(false);hoverQueue.clear();setFieldCursor();movePreview=null;destinationCover=null;attackPreview=null;previewStamp='';touchCandidate=null;if(previewLabel)previewLabel.setVisible(false);const node=el('move-preview');node.hidden=true;node.textContent='';}
 function previewAvailable(){return !briefing&&sim.state.mode==='turns'&&sim.state.phase==='active'&&sim.state.turn.stage==='player'&&!panMode;}
 // A searching guard shows a '?' and a dashed line to the spot it is checking
 // (noise, lure, body or last sighting), so players can read where it is headed.
@@ -258,10 +259,15 @@ function updatePreview(x,y,force=false){
 let obstacleTexts=[];
 function obstacleLabels(list){if(!premiumScene)return;while(obstacleTexts.length<list.length)obstacleTexts.push(premiumScene.add.text(0,0,'',{fontFamily:'monospace',fontSize:'11px',color:'#ffe1a6',backgroundColor:'#101a20cc',padding:{x:3,y:1}}).setOrigin(.5,1).setDepth(6));obstacleTexts.forEach((t,i)=>{const o=list[i];if(!o){t.setVisible(false);return;}t.setText(o.kind==='door'?'Puerta +'+o.ap+' AP':o.kind==='lock'?'Hackear · '+o.ap+' AP':'Vigilante').setColor(o.kind==='door'?'#ffe1a6':'#ffb0a3').setPosition(o.x*S,o.y*S-13).setVisible(true);});}
 function inspectFieldObject(x,y){
+ objectPoint=contextObjectAt(sim,x,y)?{x,y}:null;
+}
+function renderFieldObject(){
  if(!objectLabel)return;
- const target=!briefing&&!panMode&&!lureMode&&!smokeMode&&sim.state.phase==='active'?contextObjectAt(sim,x,y):null;
+ const target=objectPoint&&!briefing&&!panMode&&!lureMode&&!smokeMode&&!fireMenu.open&&sim.state.phase==='active'?contextAffordance(sim,objectPoint.x,objectPoint.y):null;
  if(!target){objectLabel.setVisible(false);return;}
- objectLabel.setText(target.label).setPosition(Math.max(110,Math.min(W-110,target.x*S)),Math.max(16,target.y*S-36)).setVisible(true);
+ const canAct=target.command&&enemyAt(objectPoint.x,objectPoint.y)<0&&!sim.state.agents.some(a=>a.hp>0&&Math.hypot(a.x-objectPoint.x,a.y-objectPoint.y)<.4);
+ drawContextAffordance(overlay,canAct?target:{...target,color:0xa2b4b9},S);
+ objectLabel.setText(target.label+(canAct?' · '+target.command:'')).setColor(canAct?'#baf5d8':'#d2e9e2').setPosition(Math.max(150,Math.min(W-150,target.x*S)),Math.max(16,target.y*S-36)).setVisible(true);
 }
 function drawMovePreview(){
  if(!previewAvailable()||(!movePreview&&!attackPreview)){if(previewLabel)previewLabel.setVisible(false);obstacleLabels([]);return;}
@@ -642,6 +648,7 @@ function render(){const s=sim.state;frameShots=combatFx.active(visualTime);gfx.c
  if(s.paused&&s.phase==='active'){gfx.lineStyle(3,0x6ebeb1,.5);gfx.strokeRect(2,2,W-4,H-4);}if(s.phase!=='active'){gfx.lineStyle(5,s.phase==='won'?0x70e0aa:0xdf7466);gfx.strokeRect(3,3,W-6,H-6);}
  gfx=base;
  drawMovePreview();
+ renderFieldObject();
  updateBarks(s);
  const count=String(actorSprites.size);if(el('game').dataset.spriteActors!==count)el('game').dataset.spriteActors=count;
 }

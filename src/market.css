@@ -11,3 +11,10 @@
 #fixer-market>small{color:#a6b9bb}
 #open-fixer-selection{margin:0 0 8px;align-self:start}
 @media(max-width:540px){#fixer-market{padding:10px}}
+
+/* Shared stock is separate from both trade and operative loadout. */
+#squad-stock{color:#e2eded;background:#14232b;border:1px solid #6b918d;border-radius:8px;width:min(760px,calc(100vw - 28px));max-height:calc(100dvh - 28px);padding:16px;overflow:auto;box-shadow:0 12px 48px #0009;box-sizing:border-box}
+#squad-stock::backdrop{background:#071016bb}
+#stock-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:12px}
+.stock-group{border:1px solid #405b61;border-radius:6px;padding:12px;background:#1b3038;min-width:0}
+.stock-group h3{margin:0 0 8px;font-size:15px}.stock-group ul{list-style:none;padding:0;margin:0}.stock-group li{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:7px 0;border-bottom:1px solid #405b61}.stock-group small{color:#a6b9bb}.stock-group li:last-child{border-bottom:0}.stock-entry{margin:0 0 8px;align-self:start}

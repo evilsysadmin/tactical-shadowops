@@ -5,6 +5,8 @@ import {ARMORY,weaponDefinition,STARTER_WEAPON} from './loadout.js';
 export const WEAPON_PRICES=Object.freeze({
  service:500,sidearm:150,kyonshang:0,glock17:200,p226:350,usp:450,mp5:650,uzi:500,p90:850,mp7:750
 });
+// One non-tradable basic sidearm per initial operative, held by the squad.
+export const STARTER_WEAPON_QUANTITY=2;
 const starter=Object.freeze([STARTER_WEAPON.id]);
 export function weaponPrice(id){
  return weaponDefinition(id)&&Object.hasOwn(WEAPON_PRICES,id)?WEAPON_PRICES[id]:null;

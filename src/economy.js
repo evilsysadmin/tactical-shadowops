@@ -1,3 +1,4 @@
+import {normalizeAccessoryLicenses,purchaseAccessory,sellAccessory} from './accessoryEconomy.js';
 import {normalizeWeaponLicenses,purchaseWeapon,sellWeapon} from './armoryEconomy.js';
 import {readDeployment} from './deploymentLoadout.js';
 // Fictional squad credits. Separate from score, XP and campaign records.
@@ -6,7 +7,7 @@ export const STARTING_CREDITS=1000;
 const count=n=>Number.isSafeInteger(n)&&n>=0?n:0;
 export function sanitizeEconomy(value,legacyChoices={}){
  const issued=count(value?.issued);
- return {balance:Number.isSafeInteger(value?.balance)&&value.balance>=0?value.balance:STARTING_CREDITS,issued,settled:Math.min(issued,count(value?.settled)),ownedWeapons:normalizeWeaponLicenses(value?.ownedWeapons,legacyChoices)};
+ return {balance:Number.isSafeInteger(value?.balance)&&value.balance>=0?value.balance:STARTING_CREDITS,issued,settled:Math.min(issued,count(value?.settled)),ownedWeapons:normalizeWeaponLicenses(value?.ownedWeapons,legacyChoices),ownedAccessories:normalizeAccessoryLicenses(value?.ownedAccessories)};
 }
 export function readEconomy(storage){
  try{const data=JSON.parse(storage?.getItem(ECONOMY_KEY)||'null');return sanitizeEconomy(data?.version===1?data:null,readDeployment(storage));}catch{return sanitizeEconomy(null,readDeployment(storage));}
@@ -56,6 +57,17 @@ export function initializeEconomyLicenses(storage){
 // only in predeployment armory; caller supplies live choices for both operatives.
 export function sellWeaponLicense(storage,id,liveChoices={}){
  const record=readEconomy(storage),result=sellWeapon(record,id,readDeployment(storage),liveChoices);
+ if(!result.accepted)return result;
+ return writeEconomy(storage,result.record)?result:{accepted:false,reason:'storage',record};
+}
+
+export function buyAccessoryLicense(storage,id){
+ const record=readEconomy(storage),result=purchaseAccessory(record,id);
+ if(!result.accepted)return result;
+ return writeEconomy(storage,result.record)?result:{accepted:false,reason:'storage',record};
+}
+export function sellAccessoryLicense(storage,id,liveChoices={}){
+ const record=readEconomy(storage),result=sellAccessory(record,id,readDeployment(storage),liveChoices);
  if(!result.accepted)return result;
  return writeEconomy(storage,result.record)?result:{accepted:false,reason:'storage',record};
 }

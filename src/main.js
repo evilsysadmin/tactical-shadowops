@@ -33,6 +33,7 @@ import {drawVisionFan,guardVisionStyle,sensorVisionStyle} from './visionVisual.j
 import {drawAgentRoute} from './routeVisual.js';
 import {operativeVisual,drawOperativeSelection} from './operativeVisual.js';
 import {contextObjectAt} from './contextObject.js';
+import {contextDeviceOrder} from './contextDeviceOrder.js';
 import {makeCamera,canvasPoint} from './camera.js';
 import {bakeEnvironment,floorKind} from './environment.js';
 import {drawInterior,roomLabels} from './interior.js';
@@ -197,8 +198,9 @@ function openContextMenu(wx,wy,clientX,clientY){
   menuButton(options,FIRE_MODES[mode].label,plan.hitChance+'% acierto · '+plan.ap+' AP · '+plan.rounds+' balas · '+plan.damage+' daño'+(plan.ok?(plan.neutralizes?' · Neutralización':''):' · '+reasons[plan.reason]),plan.ok,()=>{const ok=sim.attack(enemy,mode);tone(ok?480:125);sync();},{mode});
  }
  for(const act of contextActions(index,wx,wy))menuButton(actions,act.label,act.detail,act.ok,act.run,{action:act.id});
- const door=sim.doorAt(Math.floor(wx),Math.floor(wy)),system=[...sim.state.security.terminals,...sim.state.security.computers,...sim.state.security.alarms].find(item=>Math.hypot(item.x-wx,item.y-wy)<.58),ally=sim.state.agents.findIndex(p=>p.hp>0&&Math.hypot(p.x-wx,p.y-wy)<.4);
- if(enemy<0&&!door&&!system&&ally<0){
+ const device=contextDeviceOrder(sim,index,wx,wy),ally=sim.state.agents.findIndex(p=>p.hp>0&&Math.hypot(p.x-wx,p.y-wy)<.4);
+ if(device&&enemy<0&&ally<0)menuButton(actions,device.label,device.detail,device.ok,()=>{clearPreview();const ok=device.run();tone(ok?340:125);sync();},{action:device.id});
+ if(enemy<0&&!device&&ally<0){
   // Suppressive fire needs sim support (previewFireAt/fireAt); without it the wheel still opens.
   if(typeof sim.previewFireAt==='function'){
   const firePlan=sim.previewFireAt(wx,wy),fireReason={range:'Fuera de alcance',blocked:'Visión bloqueada',ammo:'Cargador vacío',budget:'AP insuficientes',reserved:'Bala reservada para Overwatch',inactive:'Operación no disponible'}[firePlan?.reason]||'Sin disparo disponible';

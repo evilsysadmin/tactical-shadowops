@@ -18,6 +18,12 @@ export function facilitySeed(id){
  const seed=Number(match[1]);
  return seed<=0xffffffff?seed:null;
 }
+// Accept canonical numeric seeds or the corresponding shareable scenario ID.
+export function parseFacilitySeed(value){
+ if(typeof value!=='string')return null;
+ const text=value.trim();
+ return facilitySeed(text.startsWith('facility-v1-')?text:facilityId(text));
+}
 export function scenarioById(id){
  const authored=SCENARIOS.find(s=>s.id===id);
  if(authored)return authored;

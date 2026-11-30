@@ -31,6 +31,7 @@ export function createArmoryView({getSim,getIndex,onChange,getWallet,buy,sell,ge
   const wallet=getWallet(),choices=getChoices();
   const stamp=JSON.stringify([index,key,equipped,a.loadout.slots.primary.weapon,allowed,category.value,wallet.balance,wallet.ownedWeapons,choices,notice]);if(stamp===signature)return;signature=stamp;
   reset.disabled=!allowed||a.loadout.slots.primary.weapon===STARTER_WEAPON.id;
+  document.getElementById('fixer-operative').value=String(index);document.getElementById('fixer-funds').textContent=wallet.balance+' CR';
   const reference=weaponDefinition(equipped);status.textContent=(allowed?'Selecciona el equipo antes de iniciar la operación.':'Operación iniciada: armería en consulta.')+(reference?' Comparación con '+reference.name+'.':' Ranura sin arma asignada.')+' · Fondos: '+wallet.balance+' CR'+(notice?' · '+notice:'');
   list.replaceChildren();
   for(const w of ARMORY.filter(w=>w.category===category.value)){
@@ -47,7 +48,17 @@ export function createArmoryView({getSim,getIndex,onChange,getWallet,buy,sell,ge
    trade.disabled=!allowed||!plan.ok;trade.textContent=owned?(plan.reason==='starter'?'Equipo básico':plan.reason==='equipped'?'En uso · '+plan.refund+' CR':'Vender · '+plan.refund+' CR'):'Comprar · '+plan.price+' CR';
    trade.title=({funds:'Fondos insuficientes',equipped:'Retira el modelo de ambos operativos antes de venderlo',starter:'Equipo básico no vendible'}[plan.reason]||'');
    trade.onclick=()=>{if(!getSim().canConfigureArmory())return;const result=owned?sell(w.id):buy(w.id);notice=result.accepted?(owned?'Venta registrada: +'+result.refund:'Compra registrada: −'+result.price)+' CR':({storage:'No se pudo guardar la operación',equipped:'El modelo sigue asignado',funds:'Fondos insuficientes',owned:'Ya adquirido','not-owned':'Modelo no adquirido'}[result.reason]||'Operación no disponible');signature='';onChange();refresh();};
-   card.append(name,identityLine,statsLabel,stats,modes,button,trade);list.append(card);
+   const head=document.createElement('div');head.className='fixer-item-head';
+   const kind=document.createElement('span');kind.className='fixer-item-kind';kind.textContent=w.category==='pistols'?'PST':'SMG';kind.setAttribute('aria-hidden','true');
+   const title=document.createElement('div');title.append(name,identityLine);
+   const ownership=document.createElement('small');ownership.className='fixer-item-ownership';ownership.textContent=equipped===w.id?'ASIGNADA':owned?'EN PROPIEDAD':'CATÁLOGO';head.append(kind,title,ownership);
+   const quick=document.createElement('div');quick.className='fixer-item-metrics';
+   for(const [label,value] of [['Daño',w.damage],['Alcance',w.range+' u'],['Cargador',w.capacity]]){
+    const metric=document.createElement('span'),caption=document.createElement('small'),number=document.createElement('b');caption.textContent=label;number.textContent=value;metric.append(caption,number);quick.append(metric);
+   }
+   const details=document.createElement('details');details.className='fixer-item-details';const summary=document.createElement('summary');summary.textContent='Comparar estadísticas';details.append(summary,statsLabel,stats,modes);
+   const actions=document.createElement('div');actions.className='fixer-item-actions';actions.append(button,trade);
+   card.append(head,quick,details,actions);list.append(card);
   }
  }
  reset.onclick=()=>{if(getSim().armoryEquip(getIndex(),'primary',STARTER_WEAPON.id)){signature='';refresh();onChange();}};

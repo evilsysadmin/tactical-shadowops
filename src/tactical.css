@@ -485,3 +485,37 @@ body[data-deployment=selection] .mission-selection-actions #open-briefing{margin
 }
 
 body[data-deployment=selection] .mission-selection-actions #selected-operation{display:block;margin:0 0 6px;font-size:12px;line-height:1.35;color:#bce0d5;overflow-wrap:anywhere}
+
+/* Fictional in-game fixer market. Reuse the armory transactions, not a second shop. */
+#open-fixer-market{min-height:36px;border-color:#629a90;background:#214039;color:#bce5d8;font-size:12px;padding:7px 12px}
+#operative-dossier[data-panel=armory]{width:min(1060px,calc(100vw - 28px));background:#14232b;padding:16px}
+#operative-dossier[data-panel=armory]>.dossier-journal{display:none}
+#operative-dossier[data-panel=armory] .dossier-head canvas,#operative-dossier[data-panel=armory] #dossier-initial{width:44px;height:44px}
+#operative-dossier[data-panel=armory] .dossier-head h2{font-size:18px}
+.fixer-terminal{display:grid;grid-template-columns:58px minmax(0,1fr) auto;align-items:center;gap:12px;padding:14px;border:1px solid #416b68;border-radius:8px;background:linear-gradient(120deg,#1d393d,#17282e);margin:12px 0}
+.fixer-avatar{display:grid;place-items:center;aspect-ratio:1;border:1px solid #76b6a4;background:repeating-linear-gradient(0deg,#172c34 0 3px,#213e45 3px 4px);color:#99dbca;font:700 22px ui-monospace,monospace;border-radius:6px}
+.fixer-terminal small,.fixer-funds small{color:#9bc6be;font-size:10px;letter-spacing:.08em}
+#dossier-armory .fixer-terminal h3{margin:4px 0;font-size:20px;letter-spacing:.04em}
+.fixer-terminal p{margin:3px 0;color:#bdcfcc;font-size:12px}
+.fixer-funds{text-align:right;display:grid;gap:4px;white-space:nowrap}
+.fixer-funds strong{color:#e4c578;font:700 22px ui-monospace,monospace}
+.fixer-toolbar{display:flex;flex-wrap:wrap;align-items:end;gap:10px;padding:10px 0;background:#14232b}
+.fixer-control{display:grid;gap:4px;flex:1;min-width:110px}
+.fixer-control label{font-size:11px;color:#a8c9c4}
+.fixer-control select{width:100%;min-height:36px}
+.fixer-toolbar button{min-height:36px}
+#operative-dossier[data-panel=armory] #armory-list{grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:10px}
+#operative-dossier[data-panel=armory] .armory-item{background:#1b3038;padding:12px;gap:10px;align-content:start}
+.fixer-item-head{display:grid;grid-template-columns:38px minmax(0,1fr);align-items:center;gap:5px 9px}
+.fixer-item-head>div{display:grid;gap:3px}
+.fixer-item-kind{display:grid;place-items:center;height:38px;border:1px solid #436768;background:#14262e;color:#a0d4c6;border-radius:5px;font:700 11px ui-monospace,monospace}
+.fixer-item-head .armory-identity{font-size:10px;line-height:1.35}
+.fixer-item-ownership{grid-column:2;font-size:10px;letter-spacing:.08em;color:#9bd7c4!important}
+.fixer-item-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.fixer-item-metrics>span{display:grid;gap:3px;padding:6px;background:#14232b;border-radius:4px}
+.fixer-item-metrics small{font-size:10px}.fixer-item-metrics b{font:600 16px ui-monospace,monospace;color:#d9ebe7}
+.fixer-item-details{margin:0}.fixer-item-details summary{padding:5px 0;font-size:12px}.fixer-item-details[open]>*:not(summary){margin-top:5px}
+.fixer-item-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.fixer-item-actions button{width:100%;min-height:36px;justify-self:stretch;font-size:12px;white-space:normal}
+.fixer-item-actions button[data-trade]:not(:disabled){background:#315e50;border-color:#79c9ae}
+@media(max-width:540px){.fixer-terminal{grid-template-columns:40px minmax(0,1fr)}.fixer-funds{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center}.fixer-funds strong{font-size:18px}#operative-dossier[data-panel=armory]{padding:10px}.fixer-toolbar{gap:6px}}

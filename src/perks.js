@@ -12,7 +12,7 @@ export const perksForRank=index=>PERKS.filter(p=>p.rank<=index).map(p=>p.id);
 export const perkById=id=>PERKS.find(p=>p.id===id)||null;
 const has=(a,id)=>!!a?.perks?.includes(id);
 export const apMaxFor=a=>AP_MAX+(has(a,'initiative')?1:0);
-export const reloadApFor=a=>Math.max(1,AP_COST.reload-(has(a,'quick-reload')?1:0));
+export const reloadApFor=a=>Math.max(1,AP_COST.reload-(has(a,'quick-reload')?1:0))+(a?.loadout?activeWeapon(a.loadout)?.reloadApBonus??0:0);
 export const weaponRange=a=>activeWeapon(a.loadout).range+(has(a,'hawk-eye')?1:0);
 // Fantasma prices a crouched route like a standing one; stealth is unchanged.
 export const costsAsCrouched=a=>!!a.crouch&&!has(a,'ghost');

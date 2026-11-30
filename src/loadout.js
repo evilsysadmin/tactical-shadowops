@@ -1,3 +1,4 @@
+import {accessoryDefinition,effectiveAccessoryStats} from './accessoryCatalog.js';
 // Game-only loadout state. Each operative owns independent ammunition.
 // Recognizable model names; ALL numerical values and capabilities below are
 // fictional game balancing, not real-world specifications.
@@ -39,7 +40,7 @@ export function configureWeapon(loadout,key,id){
 const slot=weapon=>({weapon:weapon.id,magazine:weapon.capacity,reserve:weapon.initialReserve});
 const emptySlot=()=>({weapon:null,magazine:0,reserve:0});
 export function weaponDefinition(id){return typeof id==='string'&&Object.hasOwn(definitions,id)?definitions[id]:null;}
-export function activeWeapon(loadout){return weaponDefinition(loadout.weapon);}
+export function activeWeapon(loadout){const weapon=weaponDefinition(loadout.weapon),id=loadout.slots?.[loadout.activeSlot]?.accessory;return weapon&&accessoryDefinition(id)?effectiveAccessoryStats(weapon,id):weapon;}
 // Fictional turn-mode balance. These are game abstractions, not firearm specifications.
 export const FIRE_MODES=Object.freeze({
  single:Object.freeze({id:'single',label:'Individual',rounds:1,ap:2,damageScale:1}),

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {CAMPAIGN_ID,CAMPAIGN_STAGES,CAMPAIGN_KEY,sanitizeCampaign,nextCampaignStage,resolveCampaignStage,recordCampaignOutcome,readCampaign,writeCampaign} from '../src/campaign.js';
+import {CAMPAIGN_ID,CAMPAIGN_STAGES,CAMPAIGN_KEY,sanitizeCampaign,nextCampaignStage,resolveCampaignStage,recordCampaignOutcome,readCampaign,writeCampaign,campaignStageMedical,applyCampaignMedical} from '../src/campaign.js';
 import {SCENARIOS} from '../src/scenarios.js';
 import {missionReport} from '../src/report.js';
 test('campaign stages name real fixed scenarios and require an explicit matching URL context',()=>{
@@ -36,4 +36,22 @@ test('campaign saves survive reload and corrupted later stages never unlock earl
  const corrupt=sanitizeCampaign([{attempts:0,completed:true},{attempts:9,completed:true,score:999},{attempts:1,completed:true}]);
  assert.equal(nextCampaignStage(corrupt),0);assert.equal(corrupt[1].attempts,0);
  assert.equal(writeCampaign(null,first),false);
+});
+
+
+test('successful stage wounds persist and affect only the next campaign deployment',()=>{
+ const agents=[{name:'Vega',hp:42,maxHp:100},{name:'Echo',hp:0,maxHp:100}];
+ let r=recordCampaignOutcome(null,0,'lab-v1',{success:true,score:900},agents).record;
+ assert.deepEqual(r[0].wounds,{Vega:58,Echo:100});
+ const fresh=()=>[{name:'Vega',hp:110,maxHp:110},{name:'Echo',hp:100,maxHp:100}];
+ const a=fresh();assert.deepEqual(applyCampaignMedical(r,0,a),[]);assert.equal(a[0].hp,110);
+ assert.deepEqual(campaignStageMedical(r,null,a),[]);assert.deepEqual(campaignStageMedical(r,2,a),[]);
+ applyCampaignMedical(r,1,a);assert.deepEqual(a.map(x=>x.hp),[72,35]);
+ applyCampaignMedical(r,1,a);assert.deepEqual(a.map(x=>x.hp),[72,35]);
+ r=recordCampaignOutcome(r,1,'bank-v1',{success:false,score:0},[{name:'Vega',hp:1,maxHp:110}]).record;
+ const retry=fresh();applyCampaignMedical(r,1,retry);assert.deepEqual(retry.map(x=>x.hp),[72,35]);
+ let raw;const storage={setItem:(_k,v)=>raw=v,getItem:()=>raw};assert.ok(writeCampaign(storage,r));assert.deepEqual(readCampaign(storage),r);
+ const legacy=sanitizeCampaign([{attempts:1,completed:true,score:900}]);const old=fresh();applyCampaignMedical(legacy,1,old);assert.deepEqual(old.map(x=>x.hp),[110,100]);
+ r=recordCampaignOutcome(r,1,'bank-v1',{success:true,score:800},[{name:'Vega',hp:80,maxHp:110},{name:'Echo',hp:70,maxHp:100}]).record;
+ const next=fresh();applyCampaignMedical(r,2,next);assert.deepEqual(next.map(x=>x.hp),[100,90]);
 });

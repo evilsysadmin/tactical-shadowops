@@ -38,7 +38,23 @@ try{
  async function freshReload(){await page.evaluate(()=>{const drop=()=>{try{localStorage.removeItem('tactical-shadowops.mission.v1');}catch{}};addEventListener('pagehide',drop);document.addEventListener('visibilitychange',drop);addEventListener('unload',drop);});await page.reload({waitUntil:'domcontentloaded'});}
  async function enterBriefing(){await page.locator('#open-briefing').click();assert.ok(await page.locator('#mission-briefing').isVisible());await assertNoTacticalView();}
  async function deploy(){if(await page.locator('#mission-selection').isVisible())await enterBriefing();if(await page.locator('#deploy-squad').isVisible()){await page.locator('#deploy-squad').click();await canvas.waitFor({state:'visible'});assert.equal(await page.locator('.ops-shell').getAttribute('aria-hidden'),'false');assert.equal(await page.locator('.ops-shell').evaluate(e=>e.inert),false);}}
- await assertNoTacticalView();await enterBriefing();
+ await assertNoTacticalView();
+ // A long scenario catalog must not push the briefing action outside the viewport.
+ for(const [width,height] of [[1728,850],[1366,768],[1024,640]]){
+  await page.setViewportSize({width,height});
+  const layout=await page.evaluate(()=>{
+   const cta=document.querySelector('#open-briefing').getBoundingClientRect(),scroll=document.querySelector('.mission-selection-scroll'),panel=document.querySelector('#mission-selection').getBoundingClientRect();
+   return {top:cta.top,bottom:cta.bottom,left:cta.left,right:cta.right,height:innerHeight,width:innerWidth,scrollHeight:scroll.scrollHeight,clientHeight:scroll.clientHeight,panelTop:panel.top,panelBottom:panel.bottom};
+  });
+  assert.ok(layout.top>=0&&layout.bottom<=height&&layout.left>=0&&layout.right<=width,'briefing CTA within viewport '+JSON.stringify(layout));
+  assert.ok(layout.panelTop>=0&&layout.panelBottom<=height,'selector panel within viewport '+JSON.stringify(layout));
+  assert.ok(layout.scrollHeight>layout.clientHeight,'long catalog scrolls internally');
+  await page.locator('.mission-selection-scroll').evaluate(e=>e.scrollTop=e.scrollHeight);
+  assert.ok(await page.locator('#open-briefing').evaluate(e=>e.getBoundingClientRect().bottom<=innerHeight));
+  await page.locator('.mission-selection-scroll').evaluate(e=>e.scrollTop=0);
+ }
+ await page.setViewportSize({width:1280,height:1000});
+ await enterBriefing();
  await page.locator('#briefing-back').click();assert.ok(await page.locator('#mission-selection').isVisible());await assertNoTacticalView();await enterBriefing();
  await page.keyboard.press('KeyC');await page.keyboard.press('KeyO');assert.equal(await page.locator('#unit-ap-0').textContent(),'6/6 AP');assert.equal(await page.locator('#unit-state-0').textContent(),'Listo');
  await mkdir('artifacts',{recursive:true});await capture(page,{path:'artifacts/predeployment-briefing.png'});

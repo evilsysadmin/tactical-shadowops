@@ -1,4 +1,4 @@
-import test from 'node:test';import assert from 'node:assert/strict';import {floorKind,tileNoise,exposedEdges,drawEnvironment,wallFaces,ambientLight,bakeEnvironment} from '../src/environment.js';import {MAP,makeSim} from '../src/sim.js';
+import test from 'node:test';import assert from 'node:assert/strict';import {floorKind,tileNoise,exposedEdges,drawEnvironment,wallFaces,ambientLight,bakeEnvironment,floorContactShadows} from '../src/environment.js';import {MAP,makeSim} from '../src/sim.js';
 test('floor zones and grain are deterministic',()=>{assert.equal(floorKind(4,3),'concrete');assert.equal(floorKind(4,9),'service');assert.equal(floorKind(14,3),'office');assert.equal(floorKind(14,9),'archive');assert.equal(tileNoise(2,3,4),tileNoise(2,3,4));assert.ok(tileNoise(2,3,4)>=0&&tileNoise(2,3,4)<1);assert.notEqual(tileNoise(2,3,4),tileNoise(2,3,5));});
 test('wall edges follow collision map, including adjacent door openings',()=>{const s=makeSim(MAP);assert.equal(exposedEdges(s.cell,10,3).south,true);assert.equal(exposedEdges(s.cell,10,2).south,false);});
 test('static scene renders using graphics primitives without mutating simulation',()=>{const s=makeSim(MAP),before=JSON.stringify(s.state);let calls=0;const g=new Proxy({}, {get:()=> (...args)=>{assert.ok(args.every(Number.isFinite));calls++;}});drawEnvironment(g,s,48);assert.ok(calls>1000);assert.equal(JSON.stringify(s.state),before);});
@@ -20,4 +20,23 @@ test('static environment bakes once into a single image and retains fallback',()
   const result=bakeEnvironment(scene,sim,48);
   assert.equal(baked,1);assert.equal(result.baked,supported);assert.equal(destroyed,supported?1:0);assert.equal(images,supported?1:0);assert.equal(result.layer,supported?image:g);
  }
+});
+
+test('contact shadow strips stay within floor footprint and fade away from wall',()=>{
+ const cell=(x,y)=>x===2&&y===1?'#':'.';
+ const shadows=floorContactShadows(cell,2,2,48);
+ assert.equal(shadows.length,8);
+ for(const [i,s] of shadows.entries()){
+  const [x,y,w,h]=s.rect;
+  assert.ok(x>=0&&y>=0&&x+w<=48&&y+h<=48);
+  assert.ok(s.alpha>0&&s.alpha<=.16);
+  if(i)assert.ok(s.alpha<shadows[i-1].alpha);
+ }
+ assert.deepEqual(floorContactShadows(()=>'.',2,2,48),[]);
+});
+test('diagonal contact does not create a shadow strip across an open doorway',()=>{
+ const cell=(x,y)=>x===1&&y===1?'#':'.';
+ const shadows=floorContactShadows(cell,2,2,48);
+ assert.equal(shadows.length,1);
+ assert.deepEqual(shadows[0].rect,[0,0,48*.12,48*.12]);
 });

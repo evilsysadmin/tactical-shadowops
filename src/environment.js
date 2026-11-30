@@ -14,6 +14,27 @@ export function wallFaces(edges,S){
  if(edges.east)faces.push({rect:[S-t,0,t,S],highlight:[S-t,0,h,S]});
  return faces;
 }
+// Static, directional contact shadows. Rectangles stay inside their own floor tile.
+export function floorContactShadows(cell,x,y,S){
+ const out=[],sides=[['north',x,y-1,1],['west',x-1,y,1],['south',x,y+1,.52],['east',x+1,y,.52]];
+ for(const [side,nx,ny,strength] of sides){
+  if(cell(nx,ny)!=='#')continue;
+  const strip=S/24;
+  for(let i=0;i<8;i++){
+   const offset=i*strip,alpha=.16*(1-i/8)**2*strength;
+   const rect=side==='north'?[0,offset,S,strip]:side==='west'?[offset,0,strip,S]:side==='south'?[0,S-offset-strip,S,strip]:[S-offset-strip,0,strip,S];
+   out.push({rect,alpha});
+  }
+ }
+ // Tight diagonal contact only where a solid corner meets an otherwise open tile.
+ const corner=S*.12;
+ for(const dx of [-1,1])for(const dy of [-1,1]){
+  if(cell(x+dx,y+dy)!=='#'||cell(x+dx,y)==='#'||cell(x,y+dy)==='#')continue;
+  const strength=dx<0&&dy<0?.075:.04;
+  out.push({rect:[dx<0?0:S-corner,dy<0?0:S-corner,corner,corner],alpha:strength});
+ }
+ return out;
+}
 const palettes={concrete:[0x36434a,0x516067],service:[0x303a3b,0x4c5c57],office:[0x49483f,0x766955],archive:[0x353e46,0x54616b],datacenter:[0x26323b,0x48616f],cleanroom:[0x56605f,0x8b9897]};
 // Room-local illumination. Also read by the simulation: under a lamp, crouching
 // no longer shortens how far guards see an operative (see sim.detectRange).
@@ -66,7 +87,7 @@ export function drawEnvironment(g,sim,S){
   }
   for(let i=0;i<8;i++){g.fillStyle(i%2?0xd7dfd9:0x0c1519,.055);g.fillRect(bx+tileNoise(x,y,i*3+1)*(S-4),by+tileNoise(x,y,i*3+2)*(S-2),1+tileNoise(x,y,i*3+3)*4,1);}
   // Shadows are inside walkable floor tiles; no new collision.
-  for(let j=0;j<4;j++){const alpha=.13-j*.027,offset=j*S/12,strip=S/12;g.fillStyle(0x080d12,alpha);if(cell(x,y-1)==='#')g.fillRect(bx,by+offset,S,strip);if(cell(x-1,y)==='#')g.fillRect(bx+offset,by,strip,S);g.fillStyle(0x080d12,alpha*.48);if(cell(x,y+1)==='#')g.fillRect(bx,by+S-offset-strip,S,strip);if(cell(x+1,y)==='#')g.fillRect(bx+S-offset-strip,by,strip,S);}
+  for(const {rect:[sx,sy,sw,sh],alpha} of floorContactShadows(cell,x,y,S)){g.fillStyle(0x080d12,alpha);g.fillRect(bx+sx,by+sy,sw,sh);}
   const partition=partitions.get(x+','+y);
   if(partition){const horizontal=partition.w>partition.h;g.fillStyle(palettes[floorKind(x+(horizontal?0:1),y+(horizontal?1:0),scenario)][0]);if(horizontal)g.fillRect(bx,by+S/2,S,S/2);else g.fillRect(bx+S/2,by,S/2,S);}
   if(kind==='service'&&x%4===1&&y===8){g.lineStyle(2,0x9d9360,.22);g.lineBetween(bx+4,by+4,bx+S-4,by+4);}

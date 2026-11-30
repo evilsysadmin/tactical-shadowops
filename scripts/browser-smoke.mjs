@@ -367,6 +367,16 @@ try{
  await page.reload({waitUntil:'domcontentloaded'});await page.locator('#pause').waitFor({state:'visible',timeout:20000});
  assert.equal(await page.locator('#deploy-squad').isVisible(),false,'resumed without the briefing');
  assert.equal(await page.locator('#unit-ap-0').textContent(),apBefore);assert.equal(await page.locator('#mission-phase').textContent(),phaseBefore);assert.equal(await page.locator('#unit-ammo-0').textContent(),ammoBefore);assert.equal(await page.locator('#game').getAttribute('data-difficulty'),'scarce-resources,timed-extraction');assert.match(await page.locator('#mission-deadline').textContent(),/24 RONDAS/);
+ // Reuse the initialized Chromium page and its deterministic fallback artwork.
+ // Explicitly discard the ordinary mission before starting the campaign.
+ await freshReload();await page.locator('#mission-selection').waitFor({state:'visible',timeout:30000});
+ await page.getByText('Campaña · Black Ledger',{exact:true}).click();
+ await page.locator('#campaign-start').click();
+ await page.waitForURL(u=>u.searchParams.get('campaign')==='black-ledger'&&u.searchParams.get('stage')==='0'&&u.searchParams.get('scenario')==='lab-v1');
+ await page.locator('#open-briefing').click();assert.match(await page.locator('#briefing-campaign').textContent(),/Etapa 1\/3/);
+ await page.locator('#deploy-squad').click();await page.locator('#game canvas').waitFor({state:'visible'});
+ await page.reload({waitUntil:'domcontentloaded'});await page.locator('#pause').waitFor({state:'visible',timeout:20000});
+ assert.equal(new URL(page.url()).searchParams.get('stage'),'0');assert.equal(await page.locator('#deploy-squad').isVisible(),false);
  assert.deepEqual(errors,[]);
  if(assetState!=='premium'){console.warn('::warning::Live R2 artwork unavailable; see HTTP/CORS diagnostics. Deterministic premium and outage tests remain mandatory.');if(process.env.REQUIRE_LIVE_SPRITES==='1')assert.equal(assetState,'premium');}
  console.log('Browser smoke passed: render, canvas selection, camera, pause, restart, mobile layout');

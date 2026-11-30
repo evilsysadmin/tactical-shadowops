@@ -81,8 +81,8 @@ export function trustedContactIntel(state,record,id){
 // changing the assigned contract or revealing unearned reconnaissance.
 export function contactNetworkSummary(record,assignedId){
  return ['silent-extraction','standing-team','discreet-intel','pacifist'].map(id=>{
-  const contact=contractContact(record,id),progress=contractTrustProgress(record,id);
-  return {id,...contact,assigned:id===assignedId,progress:progress.streak+'/'+progress.required,unlocked:progress.unlocked};
+  const contact=contractContact(record,id),progress=contractTrustProgress(record,id),advanced=contractAdvancedIntel(record,id);
+  return {id,...contact,assigned:id===assignedId,progress:progress.streak+'/'+progress.required,unlocked:progress.unlocked,advancedProgress:advanced.streak+'/'+advanced.required,advancedUnlocked:advanced.unlocked};
  });
 }
 export function briefingSummary(sim,career={},contractRecord={}){
@@ -99,13 +99,13 @@ export function briefingSummary(sim,career={},contractRecord={}){
 export function trustedContactMapMarkers(sim,record){
  const id=missionContract(sim).id;
  if(contractContact(record,id)?.trust!=='De confianza')return [];
- const security=sim.state.security||{},groups={
+ const security={...(sim.state.security||{}),ventEntries:(Array.isArray(sim.state.vents)?sim.state.vents:[]).flatMap(v=>Array.isArray(v?.ends)?v.ends:[])},groups={
   'standing-team':[['locks','Cerradura']],
   'discreet-intel':[['terminals','Terminal'],['alarms','Alarma']],
   pacifist:[['sensors','Sensor']]
  }[id]||[];
  if(contractAdvancedIntel(record,id)?.unlocked){
-  const extra={'standing-team':['breakers','Cuadro eléctrico'],'discreet-intel':['computers','Ordenador'],pacifist:['terminals','Terminal']}[id];
+  const extra={'silent-extraction':['ventEntries','Conducto'],'standing-team':['breakers','Cuadro eléctrico'],'discreet-intel':['computers','Ordenador'],pacifist:['terminals','Terminal']}[id];
   if(extra)groups.push(extra);
  }
  return groups.flatMap(([key,label])=>(Array.isArray(security[key])?security[key]:[]).flatMap(p=>{
@@ -150,7 +150,7 @@ function renderContactNetwork(anchor,contacts){
  list.replaceChildren(...contacts.map(c=>{
   const row=document.createElement('li'),name=document.createElement('strong'),info=document.createElement('span');
   name.textContent=c.name+(c.assigned?' · Enlace actual':'');
-  info.textContent=' · '+c.role+' · '+c.trust+' · '+c.fulfilled+'/'+c.attempts+' contratos · '+(c.unlocked?'Intel reservada disponible':c.progress+' consecutivos');
+  info.textContent=' · '+c.role+' · '+c.trust+' · '+c.fulfilled+'/'+c.attempts+' contratos · '+(c.unlocked?'Intel reservada disponible':c.progress+' consecutivos')+(c.unlocked?' · '+(c.advancedUnlocked?'Intel ampliada disponible':'Intel ampliada: '+c.advancedProgress+' consecutivos'):'');
   row.append(name,info);return row;
  }));
 }

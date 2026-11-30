@@ -1,4 +1,4 @@
-import {normalizeWeaponLicenses,purchaseWeapon} from './armoryEconomy.js';
+import {normalizeWeaponLicenses,purchaseWeapon,sellWeapon} from './armoryEconomy.js';
 import {readDeployment} from './deploymentLoadout.js';
 // Fictional squad credits. Separate from score, XP and campaign records.
 export const ECONOMY_KEY='tactical-shadowops:economy:v1';
@@ -50,4 +50,12 @@ export function buyWeaponLicense(storage,id){
 export function initializeEconomyLicenses(storage){
  const record=readEconomy(storage);
  return {record,persisted:writeEconomy(storage,record)};
+}
+
+// Protect saved assignments and current in-memory choices. Sales are exposed
+// only in predeployment armory; caller supplies live choices for both operatives.
+export function sellWeaponLicense(storage,id,liveChoices={}){
+ const record=readEconomy(storage),result=sellWeapon(record,id,readDeployment(storage),liveChoices);
+ if(!result.accepted)return result;
+ return writeEconomy(storage,result.record)?result:{accepted:false,reason:'storage',record};
 }

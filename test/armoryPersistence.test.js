@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {ECONOMY_KEY,readEconomy,beginEconomyRun,settleEconomyRun,buyWeaponLicense,initializeEconomyLicenses} from '../src/economy.js';
+import {ECONOMY_KEY,readEconomy,beginEconomyRun,settleEconomyRun,buyWeaponLicense,initializeEconomyLicenses,sellWeaponLicense} from '../src/economy.js';
 import {DEPLOYMENT_KEY} from '../src/deploymentLoadout.js';
 const store=()=>{const data=new Map();return {getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v)};};
 const choices=(s,primary)=>s.setItem(DEPLOYMENT_KEY,JSON.stringify({version:1,choices:{Vega:{primary,secondary:'sidearm'}}}));
@@ -31,4 +31,18 @@ test('storage failure cannot grant a purchase or consume credits',()=>{
  assert.equal(readEconomy(s).balance,1000);assert.ok(!readEconomy(s).ownedWeapons.includes('mp5'));
  assert.equal(initializeEconomyLicenses(bad).persisted,false);
  assert.equal(buyWeaponLicense(null,'mp5').reason,'storage');
+});
+
+test('liquidation persists once, protects both saved and live assignments, and never remigrates sold licenses',()=>{
+ const s=store();initializeEconomyLicenses(s);assert.ok(buyWeaponLicense(s,'mp5').accepted);
+ choices(s,'mp5');assert.equal(sellWeaponLicense(s,'mp5').reason,'equipped');
+ choices(s,'service');assert.equal(sellWeaponLicense(s,'mp5',{Echo:{primary:'mp5'}}).reason,'equipped');
+ const bad={getItem:s.getItem,setItem(){throw Error('quota');}};
+ assert.equal(sellWeaponLicense(bad,'mp5').reason,'storage');assert.equal(readEconomy(s).balance,350);
+ const sold=sellWeaponLicense(s,'mp5');assert.equal(sold.accepted,true);assert.equal(sold.refund,390);
+ assert.equal(readEconomy(s).balance,740);assert.ok(!readEconomy(s).ownedWeapons.includes('mp5'));
+ assert.equal(sellWeaponLicense(s,'mp5').reason,'not-owned');
+ const id=beginEconomyRun(s);assert.ok(settleEconomyRun(s,id,{success:true}).accepted);
+ assert.equal(readEconomy(s).balance,1040);assert.ok(!readEconomy(s).ownedWeapons.includes('mp5'));
+ choices(s,'mp5');assert.ok(!readEconomy(s).ownedWeapons.includes('mp5'));
 });

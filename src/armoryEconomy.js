@@ -30,3 +30,22 @@ export function purchaseWeapon(wallet,id){
  if(!plan.ok)return {accepted:false,reason:plan.reason,record:wallet};
  return {accepted:true,reason:null,price:plan.price,record:{...wallet,balance:plan.balance-plan.price,ownedWeapons:normalizeWeaponLicenses([...plan.owned,id])}};
 }
+
+// Resale of fictional squad model licenses: fixed depreciation, no price arbitrage.
+export const RESALE_PERCENT=60;
+export function weaponResalePrice(id){
+ const price=weaponPrice(id);
+ return price===null||starter.includes(id)?null:Math.floor(price*RESALE_PERCENT/100);
+}
+export function weaponSalePlan(wallet,id,...choiceSets){
+ const price=weaponPrice(id),refund=weaponResalePrice(id),owned=normalizeWeaponLicenses(wallet?.ownedWeapons);
+ const balance=Number.isSafeInteger(wallet?.balance)&&wallet.balance>=0?wallet.balance:null;
+ const equipped=choiceSets.some(choices=>['Vega','Echo'].some(name=>['primary','secondary'].some(slot=>choices?.[name]?.[slot]===id)));
+ const reason=price===null?'unknown':starter.includes(id)?'starter':!owned.includes(id)?'not-owned':equipped?'equipped':balance===null?'invalid-balance':balance>Number.MAX_SAFE_INTEGER-refund?'overflow':null;
+ return {ok:reason===null,reason,refund,owned,balance};
+}
+export function sellWeapon(wallet,id,...choiceSets){
+ const plan=weaponSalePlan(wallet,id,...choiceSets);
+ if(!plan.ok)return {accepted:false,reason:plan.reason,record:wallet};
+ return {accepted:true,reason:null,refund:plan.refund,record:{...wallet,balance:plan.balance+plan.refund,ownedWeapons:normalizeWeaponLicenses(plan.owned.filter(w=>w!==id))}};
+}

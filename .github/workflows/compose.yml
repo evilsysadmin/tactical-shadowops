@@ -1,0 +1,41 @@
+name: Local Compose
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'compose.yaml'
+      - 'Dockerfile'
+      - '.dockerignore'
+      - 'backend/**'
+      - 'infra/**'
+      - '.github/workflows/compose.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compose-smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure local credentials
+        run: |
+          echo "MONGO_PASSWORD=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
+      - name: Validate configuration
+        run: docker compose config --quiet
+      - name: Start stack
+        run: docker compose up --build --wait --wait-timeout 120
+      - name: Verify frontend and database-backed readiness
+        run: |
+          curl --fail --silent http://127.0.0.1:8080/ | grep -qi '<html'
+          curl --fail --silent http://127.0.0.1:8080/api/health | grep -q '"status":"ok"'
+          curl --fail --silent http://127.0.0.1:8080/api/ready | grep -q '"status":"ready"'
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/api/progress)" = 404
+          docker compose stop mongo
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/api/ready)" = 503
+      - name: Logs on failure
+        if: failure()
+        run: docker compose logs --tail=80
+      - name: Clean up
+        if: always()
+        run: docker compose down -v

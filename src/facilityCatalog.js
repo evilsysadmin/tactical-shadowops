@@ -1,0 +1,32 @@
+import {makeFacilityLevel} from './proceduralFacility.js';
+import {makeSecuredFacilityLevel} from './proceduralSecurity.js';
+import {makeLevel} from './levels.js';
+import {makeSim} from './sim.js';
+
+export const FACILITY_VERSIONS=Object.freeze([1,2]);
+export const LATEST_FACILITY_VERSION=2;
+export function facilityReference(id){
+ if(typeof id!=='string')return null;
+ const match=/^facility-v([12])-(0|[1-9][0-9]{0,9})$/.exec(id);
+ if(!match)return null;
+ const seed=Number(match[2]),version=Number(match[1]);
+ return seed<=0xffffffff?{id,version,seed}:null;
+}
+export function formatFacilityReference(seed,version=LATEST_FACILITY_VERSION){
+ if(!Number.isSafeInteger(seed)||seed<0||seed>0xffffffff||!FACILITY_VERSIONS.includes(version))throw new RangeError('Invalid facility identity');
+ return 'facility-v'+version+'-'+seed;
+}
+// Explicit versioned references always win over the currently selected default.
+export function parseFacilityReference(input,defaultVersion=1){
+ if(typeof input!=='string')return null;
+ const value=input.trim();
+ if(/^facility-/.test(value))return facilityReference(value);
+ if(!FACILITY_VERSIONS.includes(defaultVersion))return null;
+ return facilityReference('facility-v'+defaultVersion+'-'+value);
+}
+export function facilityScenario(id){
+ const ref=facilityReference(id);
+ if(!ref)return null;
+ const level=ref.version===1?makeFacilityLevel(ref.seed):makeSecuredFacilityLevel(ref.seed);
+ return Object.freeze({...ref,name:level.name,title:level.title,subtitle:level.subtitle,seeded:false,procedural:true,button:level.button,rooms:level.rooms,classicBestKey:level.bestKey,make:({mode})=>makeLevel(level,makeSim,{mode})});
+}

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {CAMPAIGN_ID,CAMPAIGN_STAGES,CAMPAIGN_KEY,sanitizeCampaign,nextCampaignStage,resolveCampaignStage,recordCampaignOutcome,readCampaign,writeCampaign,campaignStageMedical,applyCampaignMedical} from '../src/campaign.js';
+import {CAMPAIGN_ID,CAMPAIGN_STAGES,CAMPAIGN_KEY,sanitizeCampaign,nextCampaignStage,resolveCampaignStage,recordCampaignOutcome,readCampaign,writeCampaign,campaignStageMedical,applyCampaignMedical,applyCampaignStageSupplies} from '../src/campaign.js';
 import {SCENARIOS} from '../src/scenarios.js';
 import {missionReport} from '../src/report.js';
 test('campaign stages name real fixed scenarios and require an explicit matching URL context',()=>{
@@ -54,4 +54,20 @@ test('successful stage wounds persist and affect only the next campaign deployme
  const legacy=sanitizeCampaign([{attempts:1,completed:true,score:900}]);const old=fresh();applyCampaignMedical(legacy,1,old);assert.deepEqual(old.map(x=>x.hp),[110,100]);
  r=recordCampaignOutcome(r,1,'bank-v1',{success:true,score:800},[{name:'Vega',hp:80,maxHp:110},{name:'Echo',hp:70,maxHp:100}]).record;
  const next=fresh();applyCampaignMedical(r,2,next);assert.deepEqual(next.map(x=>x.hp),[100,90]);
+});
+
+test('campaign supply carryover is bounded by fresh loadout, independent of weapon changes and failed retries',()=>{
+ const first=SCENARIOS.find(s=>s.id==='lab-v1').make({mode:'turns'});
+ first.state.phase='won';
+ for(const a of first.state.agents){a.loadout.slots.primary.magazine=2;a.loadout.slots.primary.reserve=3;a.loadout.medkits=0;}
+ let record=recordCampaignOutcome(null,0,'lab-v1',missionReport(first.state),first.state.agents).record;
+ assert.deepEqual(record[0].supplies,{Vega:{rounds:5,medkits:0},Echo:{rounds:5,medkits:0}});
+ const deploy=()=>{const s=SCENARIOS.find(x=>x.id==='bank-v1').make({mode:'turns'});assert.ok(s.armoryEquip(0,'primary','p90'));s.state.difficulty='scarce-resources';s.sealDeployment();return s;};
+ const a=deploy();assert.deepEqual(applyCampaignStageSupplies(record,null,a.state.agents),[]);
+ const firstLoad=applyCampaignStageSupplies(record,1,a.state.agents);assert.deepEqual(firstLoad.map(x=>x.rounds),[17,17]);assert.equal(firstLoad.reduce((n,x)=>n+x.medkits,0),1);
+ const fail=recordCampaignOutcome(record,1,'bank-v1',{success:false,score:0},a.state.agents).record;
+ const b=deploy();assert.deepEqual(applyCampaignStageSupplies(fail,1,b.state.agents),firstLoad);
+ assert.deepEqual(fail[1].supplies,{});
+ const legacy=sanitizeCampaign([{attempts:1,completed:true,score:900}]);assert.deepEqual(applyCampaignStageSupplies(legacy,1,deploy().state.agents),[]);
+ let raw;const storage={setItem:(_k,v)=>raw=v,getItem:()=>raw};assert.ok(writeCampaign(storage,fail));assert.deepEqual(readCampaign(storage),fail);
 });

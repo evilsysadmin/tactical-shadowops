@@ -1,10 +1,10 @@
-import {ARMORY,weaponDefinition,STANDARD_WEAPON,SECONDARY_WEAPON} from './loadout.js';
+import {ARMORY,weaponDefinition,STARTER_WEAPON} from './loadout.js';
 // Fictional in-game prices. A purchase unlocks a weapon model for the squad,
 // not a physical copy, and never modifies a deployed operative's ammunition.
 export const WEAPON_PRICES=Object.freeze({
- service:0,sidearm:0,glock17:200,p226:350,usp:450,mp5:650,uzi:500,p90:850,mp7:750
+ service:500,sidearm:150,kyonshang:0,glock17:200,p226:350,usp:450,mp5:650,uzi:500,p90:850,mp7:750
 });
-const starter=Object.freeze([STANDARD_WEAPON.id,SECONDARY_WEAPON.id]);
+const starter=Object.freeze([STARTER_WEAPON.id]);
 export function weaponPrice(id){
  return weaponDefinition(id)&&Object.hasOwn(WEAPON_PRICES,id)?WEAPON_PRICES[id]:null;
 }

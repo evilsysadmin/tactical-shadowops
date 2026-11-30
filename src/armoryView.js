@@ -1,4 +1,4 @@
-import {ARMORY,FIRE_MODES,armoryAssignmentReason,weaponDefinition,STANDARD_WEAPON} from './loadout.js';
+import {ARMORY,FIRE_MODES,armoryAssignmentReason,weaponDefinition,STARTER_WEAPON} from './loadout.js';
 import {weaponPurchasePlan,weaponSalePlan} from './armoryEconomy.js';
 const metrics=[['damage','Daño',''],['range','Alcance',' u'],['capacity','Cargador',''],['initialReserve','Reserva','']];
 export function armoryComparison(weapon,reference){
@@ -24,7 +24,7 @@ export function createArmoryView({getSim,getIndex,onChange,getWallet,buy,sell,ge
   const allowed=sim.canConfigureArmory(),key=slot.value,equipped=a.loadout.slots[key].weapon;
   const wallet=getWallet(),choices=getChoices();
   const stamp=JSON.stringify([index,key,equipped,a.loadout.slots.primary.weapon,allowed,category.value,wallet.balance,wallet.ownedWeapons,choices,notice]);if(stamp===signature)return;signature=stamp;
-  reset.disabled=!allowed||a.loadout.slots.primary.weapon===STANDARD_WEAPON.id;
+  reset.disabled=!allowed||a.loadout.slots.primary.weapon===STARTER_WEAPON.id;
   const reference=weaponDefinition(equipped);status.textContent=(allowed?'Selecciona el equipo antes de iniciar la operación.':'Operación iniciada: armería en consulta.')+(reference?' Comparación con '+reference.name+'.':' Ranura sin arma asignada.')+' · Fondos: '+wallet.balance+' CR'+(notice?' · '+notice:'');
   list.replaceChildren();
   for(const w of ARMORY.filter(w=>w.category===category.value)){
@@ -42,6 +42,6 @@ export function createArmoryView({getSim,getIndex,onChange,getWallet,buy,sell,ge
    card.append(name,stats,modes,button,trade);list.append(card);
   }
  }
- reset.onclick=()=>{if(getSim().armoryEquip(getIndex(),'primary',STANDARD_WEAPON.id)){signature='';refresh();onChange();}};
+ reset.onclick=()=>{if(getSim().armoryEquip(getIndex(),'primary',STARTER_WEAPON.id)){signature='';refresh();onChange();}};
  slot.addEventListener('change',refresh);category.addEventListener('change',refresh);return {refresh};
 }

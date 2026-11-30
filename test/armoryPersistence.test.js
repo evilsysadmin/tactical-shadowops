@@ -9,7 +9,7 @@ test('legacy assignments migrate once without changing credits or issued run',()
  const s=store();s.setItem(ECONOMY_KEY,JSON.stringify({version:1,balance:700,issued:3,settled:2}));
  choices(s,'mp5');const initial=initializeEconomyLicenses(s);
  assert.equal(initial.persisted,true);assert.equal(initial.record.balance,700);assert.equal(initial.record.issued,3);
- assert.deepEqual(initial.record.ownedWeapons,['service','sidearm','mp5']);
+ assert.deepEqual(initial.record.ownedWeapons,['sidearm','kyonshang','mp5']);
  choices(s,'p90');assert.deepEqual(readEconomy(s).ownedWeapons,initial.record.ownedWeapons);
 });
 test('purchases and mission settlement preserve one wallet and never duplicate a debit',()=>{

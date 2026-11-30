@@ -376,7 +376,7 @@ function renderCampaignOutcome(report){
  renderCampaignHandoff('report-campaign',next===null);
 }
 function renderMissionScoreBreakdown(report){
- const anchor=el('report-score');let panel=el('report-score-breakdown');
+ const anchor=el('report-stats');let panel=el('report-score-breakdown');
  if(!panel){panel=document.createElement('details');panel.id='report-score-breakdown';panel.className='dossier-journal';panel.open=true;anchor.after(panel);}
  const breakdown=missionScoreBreakdown(report);
  const title=document.createElement('summary');title.textContent='Desglose de puntuación · '+breakdown.total+' pts';
@@ -399,6 +399,7 @@ function renderMissionPayment(report,contract){
  const result=settleEconomyRun(deploymentStorage(),economyRun,report,contract);
  let line=el('report-credits');if(!line){line=document.createElement('p');line.id='report-credits';el('report-best').after(line);}
  line.textContent=result.accepted?'Pago: +'+result.payment.total+' CR'+(result.payment.items.length?' · '+result.payment.items.map(i=>i.label+' +'+i.credits).join(' · '):' · Sin pago por operación fallida')+' · Saldo: '+result.record.balance+' CR':'Pago no registrado · Saldo: '+result.record.balance+' CR';
+ el('report-payment-metric').textContent=result.accepted?'+'+result.payment.total+' CR':'—';
  renderEconomyBalance();
 }
 function showReport(){
@@ -412,6 +413,10 @@ function showReport(){
  el('report-advice').textContent=sim.state.extractionExpired?'Ventana de extracción agotada. Reduce desvíos y planifica la ruta de regreso.':missionReportAdvice(report);
  el('report-rank').textContent=report.rank;
  el('report-score').textContent=report.score+' pts';
+ el('report-full-details').open=false;
+ el('report-time-metric').textContent=report.seconds+' s';
+ el('report-health-metric').textContent=report.health+'/200';
+ el('report-alert-metric').textContent=report.peak+'%';
  renderMissionScoreBreakdown(report);
  el('report-stats').textContent=(difficultyLabel(difficulty)?difficultyLabel(difficulty)+' · ':'')+report.seconds+' s · Salud del equipo '+report.health+'/200 · Disparos '+report.shots+' · Vigilantes fuera de combate '+report.neutralized+(report.takedowns?' (derribos '+report.takedowns+')':'')+' · Cuerpos descubiertos '+report.bodiesFound+(report.alarm?' · Alarma general':'')+' · Pico de detección '+report.peak+'%'+(report.ghost?' · Fantasma +100':'');
  el('report-best').textContent='Operación '+sim.operation.label+' · récord '+best+(report.success&&report.score>previous?' · Nuevo récord':'')+' · Mejor global: '+globalBest;

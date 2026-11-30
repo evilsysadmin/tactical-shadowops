@@ -14,7 +14,7 @@ export function facilityBlueprint(seed){
   ['Logística','service','crate','#b3d5c7'],['Archivo','archive','cabinet','#c2b9d1'],['Investigación','cleanroom','desk','#c3e1dc']
  ];
  const rooms=[],zones=[],lights=[],furniture=[],patrols=[];
- for(const [row,edges,y0,y1,wallY] of [[0,upper,1,corr-1,corr],[1,lower,corr+3,h-2,corr+3-1]]){
+ for(const [row,edges,y0,y1,wallY] of [[0,upper,1,corr-1,corr],[1,lower,corr+4,h-2,corr+3]]){
   for(let x=1;x<w-1;x++)grid[wallY][x]='#';
   for(const x of edges.slice(1,-1))for(let y=y0;y<=y1;y++)grid[y][x]='#';
   for(let col=0;col<3;col++){

@@ -1,11 +1,17 @@
 import {ARMORY,FIRE_MODES,armoryAssignmentReason,weaponDefinition,STANDARD_WEAPON} from './loadout.js';
 import {weaponPurchasePlan,weaponSalePlan} from './armoryEconomy.js';
+import {weaponReference} from './equipmentReferences.js';
 const metrics=[['damage','Daño',''],['range','Alcance',' u'],['capacity','Cargador',''],['initialReserve','Reserva','']];
 export function armoryComparison(weapon,reference){
  return metrics.map(([key,label,unit])=>({key,label,unit,value:weapon[key],delta:reference?weapon[key]-reference[key]:null,max:Math.max(...ARMORY.map(w=>w[key]))}));
 }
+export function armoryIdentity(weapon){
+ const ref=weaponReference(weapon?.id);
+ if(!ref)return {name:weapon?.name||'Sin modelo',detail:'Referencia documental pendiente'};
+ return {name:weapon.name,detail:[ref.manufacturer,ref.model,ref.kind,ref.scope==='familia'?'Familia de modelos':'Modelo identificado'].join(' · ')};
+}
 function statRows(weapon,reference){
- const list=document.createElement('div');list.className='armory-metrics';
+ const list=document.createElement('div');list.className='armory-metrics';list.setAttribute('aria-label','Estadísticas de juego, no especificaciones reales');
  for(const stat of armoryComparison(weapon,reference)){
   const row=document.createElement('div');row.className='armory-metric';row.dataset.metric=stat.key;
   const label=document.createElement('span');label.textContent=stat.label;
@@ -29,7 +35,9 @@ export function createArmoryView({getSim,getIndex,onChange,getWallet,buy,sell,ge
   list.replaceChildren();
   for(const w of ARMORY.filter(w=>w.category===category.value)){
    const card=document.createElement('article');card.className='armory-item';card.dataset.equipped=String(equipped===w.id);
-   const name=document.createElement('strong');name.textContent=w.name;
+   const identity=armoryIdentity(w),name=document.createElement('strong');name.textContent=identity.name;
+   const identityLine=document.createElement('small');identityLine.className='armory-identity';identityLine.textContent=identity.detail;
+   const statsLabel=document.createElement('small');statsLabel.textContent='Estadísticas de juego';
    const stats=statRows(w,reference);
    const modes=document.createElement('small');modes.textContent=w.modes.map(id=>FIRE_MODES[id].label+' ('+FIRE_MODES[id].ap+' AP)').join(' · ');
    const button=document.createElement('button');button.type='button';button.dataset.weapon=w.id;const reason=armoryAssignmentReason(a.loadout,key,w.id);const owned=wallet.ownedWeapons.includes(w.id);button.disabled=!allowed||!owned||reason!==null;button.textContent=({equipped:'Asignada',slot:'Solo principal','one-pistol':'Una pistola por operativo'}[reason]||(!owned?'No adquirida':'Asignar'));
@@ -39,7 +47,7 @@ export function createArmoryView({getSim,getIndex,onChange,getWallet,buy,sell,ge
    trade.disabled=!allowed||!plan.ok;trade.textContent=owned?(plan.reason==='starter'?'Equipo básico':plan.reason==='equipped'?'En uso · '+plan.refund+' CR':'Vender · '+plan.refund+' CR'):'Comprar · '+plan.price+' CR';
    trade.title=({funds:'Fondos insuficientes',equipped:'Retira el modelo de ambos operativos antes de venderlo',starter:'Equipo básico no vendible'}[plan.reason]||'');
    trade.onclick=()=>{if(!getSim().canConfigureArmory())return;const result=owned?sell(w.id):buy(w.id);notice=result.accepted?(owned?'Venta registrada: +'+result.refund:'Compra registrada: −'+result.price)+' CR':({storage:'No se pudo guardar la operación',equipped:'El modelo sigue asignado',funds:'Fondos insuficientes',owned:'Ya adquirido','not-owned':'Modelo no adquirido'}[result.reason]||'Operación no disponible');signature='';onChange();refresh();};
-   card.append(name,stats,modes,button,trade);list.append(card);
+   card.append(name,identityLine,statsLabel,stats,modes,button,trade);list.append(card);
   }
  }
  reset.onclick=()=>{if(getSim().armoryEquip(getIndex(),'primary',STANDARD_WEAPON.id)){signature='';refresh();onChange();}};

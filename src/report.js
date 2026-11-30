@@ -1,6 +1,27 @@
 import {difficultyModifiers} from './difficultyModifiers.js';
 // Mission scoring is a pure function, independent from rendering or storage.
 export const GHOST_BONUS=100;
+// The displayed ledger and actual score share one calculation.
+export function missionScoreBreakdown({success,clean,ghost,health,seconds,shots=0,bodiesFound=0,alarm=false}){
+ if(!success)return {rows:[{label:'Operación fallida',points:0,detail:'Sin extracción completada: no se conceden puntos ni rango.'}],total:0};
+ const rows=[
+  {label:'Extracción completada',points:500,detail:'Objetivo principal y extracción.'},
+  {label:'Extracción limpia',points:clean?350:0,detail:clean?'Sin contacto hostil confirmado ni disparos.':shots>0?'No concedida: '+shots+' disparo(s).':'No concedida: contacto hostil confirmado.'},
+  {label:'Fantasma',points:ghost?GHOST_BONUS:0,detail:ghost?'Extracción limpia, sin cuerpos descubiertos ni alarma.':!clean?'Requiere extracción limpia.':[bodiesFound>0?bodiesFound+' cuerpo(s) descubierto(s)':'',alarm?'Alarma general activada':''].filter(Boolean).join(' · ')||'No concedida.'},
+  {label:'Salud de la escuadra',points:Math.round(health*1.5),detail:health+'/200 de salud normalizada × 1,5; máximo 300.'},
+  {label:'Tiempo empleado',points:-Math.min(150,seconds),detail:seconds+' s · −1 punto/s, penalización máxima de 150.'}
+ ];
+ const sum=rows.reduce((n,r)=>n+r.points,0);
+ if(sum<0)rows.push({label:'Límite inferior',points:-sum,detail:'La puntuación no puede ser negativa.'});
+ return {rows,total:Math.max(0,sum)};
+}
+export function missionRankExplanation(report){
+ if(!report.success)return 'Sin rango: operación fallida.';
+ if(report.rank==='S')return 'Rango S: extracción limpia y salud normalizada del equipo al 100 %.';
+ if(report.rank==='A')return 'Rango A: 850 puntos o más. S exige extracción limpia y salud completa.';
+ if(report.rank==='B')return 'Rango B: 650–849 puntos. Faltan '+(850-report.score)+' puntos para A.';
+ return 'Rango C: menos de 650 puntos. Faltan '+(650-report.score)+' puntos para B.';
+}
 export function missionReport(state){
  if(state.phase==="active")return null;
  const success=state.phase==="won";
@@ -12,7 +33,7 @@ export function missionReport(state){
  const takedowns=state.agents.reduce((n,a)=>n+(a.record?.takedowns||0),0),bodiesFound=state.bodiesFound||0,alarm=(state.lockdownEvents||0)>0;
  const ghost=clean&&bodiesFound===0&&!alarm;
  // Stealth and team survival outweigh speed. Failed operations never rank.
- const score=success?Math.max(0,500+(clean?350:0)+(ghost?GHOST_BONUS:0)+Math.round(health*1.5)-Math.min(150,seconds)):0;
+ const score=missionScoreBreakdown({success,clean,ghost,health,seconds}).total;
  const rank=!success?"—":clean&&health===200?"S":score>=850?"A":score>=650?"B":"C";
  return {medals:success?missionMedals(state,{ghost,bodiesFound}):[],success,clean,score,rank,seconds,health,shots:state.playerShots,neutralized:state.neutralized,peak:Math.round(state.alert*100),intelAvailable:!!state.intel,takedowns,bodiesFound,alarm,ghost,intelSecured:success&&state.intel?.collected===true};
 }

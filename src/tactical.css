@@ -519,3 +519,14 @@ body[data-deployment=selection] .mission-selection-actions #selected-operation{d
 .fixer-item-actions button{width:100%;min-height:36px;justify-self:stretch;font-size:12px;white-space:normal}
 .fixer-item-actions button[data-trade]:not(:disabled){background:#315e50;border-color:#79c9ae}
 @media(max-width:540px){.fixer-terminal{grid-template-columns:40px minmax(0,1fr)}.fixer-funds{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center}.fixer-funds strong{font-size:18px}#operative-dossier[data-panel=armory]{padding:10px}.fixer-toolbar{gap:6px}}
+
+/* Compact independent stock disclosure in the fictional NEXO market. */
+.market-stock{margin:8px 0 14px;padding:8px 10px;border:1px solid #416b68;border-radius:6px;background:#17282e}
+.market-stock summary{cursor:pointer;min-height:32px;line-height:32px}
+.market-stock summary small{color:#9bc6be;margin-left:8px}
+#market-stock-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:8px}
+.market-stock-item{display:grid;gap:6px;padding:10px;border:1px solid #416b68;border-radius:5px;background:#14232b}
+.market-stock-item small{color:#a8c9c4}
+.market-stock-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+.market-stock-actions button{min-height:38px;white-space:normal;font-size:12px}
+#market-stock-status{min-height:1em;font-size:12px;color:#bce0d5}

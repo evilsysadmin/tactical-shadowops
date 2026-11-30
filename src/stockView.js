@@ -1,0 +1,39 @@
+import {AMMO_LOTS,ammoLotProfile} from './ammunitionCatalog.js';
+import {buyAmmoLots,sellAmmoLots,normalizeAmmoStock} from './ammunitionStock.js';
+import {RESALE_PERCENT} from './tradePolicy.js';
+
+export function stockRows(wallet){
+ const stock=normalizeAmmoStock(wallet?.ammoStock);
+ return AMMO_LOTS.map(l=>{
+  const profile=ammoLotProfile(l.id);
+  return {id:l.id,label:l.label,quality:profile.qualityName,price:profile.price,refund:Math.floor(profile.price*RESALE_PERCENT/100),count:stock[l.id]??0,
+   buy:buyAmmoLots(wallet,l.id).accepted,sell:sellAmmoLots(wallet,l.id).accepted};
+ });
+}
+export function createStockView({getWallet,canTrade,buy,sell,onChange}){
+ const panel=document.getElementById('market-stock'),list=document.getElementById('market-stock-list'),total=document.getElementById('market-stock-total'),status=document.getElementById('market-stock-status');
+ let signature='';
+ function refresh(){
+  const wallet=getWallet(),allowed=canTrade(),rows=stockRows(wallet),stamp=JSON.stringify([allowed,wallet.balance,rows]);if(stamp===signature)return;signature=stamp;
+  total.textContent=rows.reduce((sum,r)=>sum+r.count,0)+' lotes';
+  list.replaceChildren();
+  for(const row of rows){
+   const card=document.createElement('article');card.className='market-stock-item';
+   const name=document.createElement('strong');name.textContent=row.label;
+   const quality=document.createElement('small');quality.textContent=row.quality;
+   const quantity=document.createElement('span'),count=document.createElement('b');count.dataset.stockCount=row.id;count.textContent=String(row.count);quantity.append('Existencias: ',count);
+   const actions=document.createElement('div');actions.className='market-stock-actions';
+   for(const kind of ['buy','sell']){
+    const b=document.createElement('button');b.type='button';b.dataset[kind==='buy'?'stockBuy':'stockSell']=row.id;
+    b.textContent=kind==='buy'?'Comprar · '+row.price+' CR':'Vender · '+row.refund+' CR';
+    b.disabled=!allowed||!row[kind];
+    b.onclick=()=>{if(!canTrade())return;const result=(kind==='buy'?buy:sell)(row.id);status.textContent=result.accepted?(kind==='buy'?'Compra registrada: −'+result.price:'Venta registrada: +'+result.refund)+' CR':({funds:'Fondos insuficientes',stock:'Sin existencias',storage:'No se pudo guardar la operación'}[result.reason]||'Operación no disponible');signature='';onChange();refresh();};
+    actions.append(b);
+   }
+   card.append(name,quality,quantity,actions);list.append(card);
+  }
+ }
+ panel.addEventListener('toggle',()=>{if(panel.open)refresh();});
+ document.getElementById('fixer-market').addEventListener('close',()=>{status.textContent='';});
+ return {refresh};
+}

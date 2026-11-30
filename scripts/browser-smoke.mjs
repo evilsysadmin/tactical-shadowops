@@ -419,6 +419,13 @@ try{
  assert.ok(await page.locator('#game canvas').evaluate(c=>c.width>=30*48&&c.height>=23*48));
  await page.reload({waitUntil:'domcontentloaded'});await page.locator('#pause').waitFor({state:'visible',timeout:20000});
  assert.equal(new URL(page.url()).searchParams.get('scenario'),'lab-proc-v1-42');assert.equal(await page.locator('#deploy-squad').isVisible(),false);
+ await page.goto(url+'/?scenario=datacenter-proc-v1-42',{waitUntil:'domcontentloaded'});
+ await page.waitForFunction(()=>document.querySelector('#game')?.dataset.scenario==='datacenter-proc-v1-42'&&Number(document.querySelector('#game').dataset.fittedFurniture)>0);
+ assert.equal(await page.locator('#facility-version').inputValue(),'datacenter-v1');assert.equal(await page.locator('#facility-seed').inputValue(),'42');assert.ok(await page.locator('#select-new-datacenter').isVisible());
+ await page.locator('#open-briefing').click();await page.locator('#deploy-squad').click();await page.locator('#game canvas').waitFor({state:'visible'});
+ assert.ok(await page.locator('#game canvas').evaluate(c=>c.width>=32*48&&c.height>=23*48));
+ await page.reload({waitUntil:'domcontentloaded'});await page.locator('#pause').waitFor({state:'visible',timeout:20000});
+ assert.equal(new URL(page.url()).searchParams.get('scenario'),'datacenter-proc-v1-42');assert.equal(await page.locator('#deploy-squad').isVisible(),false);
  assert.deepEqual(errors,[]);
  if(assetState!=='premium'){console.warn('::warning::Live R2 artwork unavailable; see HTTP/CORS diagnostics. Deterministic premium and outage tests remain mandatory.');if(process.env.REQUIRE_LIVE_SPRITES==='1')assert.equal(assetState,'premium');}
  console.log('Browser smoke passed: render, canvas selection, camera, pause, restart, mobile layout');

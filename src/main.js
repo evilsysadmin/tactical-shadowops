@@ -39,7 +39,7 @@ import {contextDeviceOrder} from './contextDeviceOrder.js';
 import {makeCamera,canvasPoint} from './camera.js';
 import {bakeEnvironment,floorKind} from './environment.js';
 import {drawInterior,roomLabels} from './interior.js';
-import {SCENARIOS,scenarioById,BLACK_ENVELOPE_ID,facilityId} from './scenarios.js';
+import {SCENARIOS,scenarioById,BLACK_ENVELOPE_ID,facilityId,parseFacilitySeed} from './scenarios.js';
 import {drawDoor,drawBeacon,ambientPulse} from './sceneryFx.js';
 import {DEFAULT_SPRITE_BASE,loadPremium,actorPose,actorKey,fitFrame,atlasFrame} from './sprites.js';
 const S=48;
@@ -469,6 +469,19 @@ for(const [id,value] of selectableScenarios.map(s=>[s.button,s.id]))el(id).oncli
 const randomFacility=document.createElement('button');randomFacility.type='button';randomFacility.id='select-new-facility';
 const randomTitle=document.createElement('strong'),randomSub=document.createElement('small');randomTitle.textContent='Nueva instalación procedural';randomSub.textContent='Edificio variable · Semilla reproducible';randomFacility.append(randomTitle,randomSub);document.querySelector('.mission-options')?.append(randomFacility);
 randomFacility.onclick=()=>{let seed=Math.floor(Math.random()*0x100000000);if(seed===scenario.seed)seed=(seed+1)>>>0;navigateScenario(facilityId(seed));};
+const facilityInput=el('facility-seed'),facilityStatus=el('facility-seed-status');
+if(scenario.procedural)facilityInput.value=String(scenario.seed);
+el('facility-seed-form').onsubmit=e=>{
+ e.preventDefault();
+ const seed=parseFacilitySeed(facilityInput.value);
+ if(seed===null){facilityInput.setAttribute('aria-invalid','true');facilityStatus.textContent='Semilla inválida: usa un entero entre 0 y 4294967295.';return;}
+ facilityInput.removeAttribute('aria-invalid');
+ const next=facilityId(seed);
+ if(next===scenario.id){facilityStatus.textContent='Esta instalación ya está seleccionada.';return;}
+ navigateScenario(next);
+};
+facilityInput.oninput=()=>{facilityInput.removeAttribute('aria-invalid');facilityStatus.textContent='';};
+
 for(const i of [0,1])el('briefing-'+i).onclick=()=>openDossier(i,'armory');
 function sync(){
  if(briefing&&campaignStage!==null){const candidates=campaignStageMedkitCandidates(campaignRecord,campaignStage,sim.state.agents),selector=el('campaign-medkit-recipient');if(!candidates.includes(campaignMedkitRecipient))campaignMedkitRecipient='auto';selector.value=campaignMedkitRecipient;for(const option of selector.options)option.disabled=option.value!=='auto'&&!candidates.includes(option.value);el('campaign-medkit-choice').hidden=candidates.length<2;const rows=previewCampaignStageSupplies(campaignRecord,campaignStage,sim.state.agents,sim.state.difficulty,campaignMedkitRecipient);const node=el('briefing-campaign-supplies');node.hidden=!rows.length;const value=rows.map(r=>r.name+': '+r.rounds+' munición · '+r.medkits+' botiquín(es)').join(' | ');if(node.textContent!==value)node.textContent=value;}

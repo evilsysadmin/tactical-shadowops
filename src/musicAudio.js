@@ -2,9 +2,8 @@
 // pulse and a soft sub beat. Scheduled against AudioContext time, never wall time.
 const clamp=v=>Math.max(0,Math.min(1,v));
 const midi=n=>440*Math.pow(2,(n-69)/12);
-const CHORDS=[ [40,52,55,59], [36,52,55,59], [43,50,55,57], [38,50,52,57] ];
-const PLUCKS=[64,null,67,71,62,null,69,71,64,59,67,null,71,74,67,null];
-const ROOTS=[40,36,43,38];
+import {scoreStep,SCORE_INTERVAL} from './stealthScore.js';
+const initial=scoreStep(0);
 function makeRig(context){
  const master=context.createGain(),bus=context.createGain(),filter=context.createBiquadFilter(),delay=context.createDelay(.6),damp=context.createBiquadFilter(),feedback=context.createGain(),wet=context.createGain();
  master.gain.value=.0001;master.connect(context.destination);
@@ -12,9 +11,9 @@ function makeRig(context){
  delay.delayTime.value=.31;damp.type='lowpass';damp.frequency.value=1350;feedback.gain.value=.14;wet.gain.value=.18;filter.connect(delay);delay.connect(damp);damp.connect(feedback);feedback.connect(delay);damp.connect(wet);wet.connect(master);
  const pad=[];
  for(let i=0;i<4;i++){
-  const osc=context.createOscillator(),gain=context.createGain();osc.type=i===0?'sine':'triangle';gain.gain.value=i===0?.025:.015;osc.detune.value=[-3,2,-1,4][i];osc.frequency.value=midi(CHORDS[0][i]);osc.connect(gain);gain.connect(bus);osc.start();pad.push(osc);
+  const osc=context.createOscillator(),gain=context.createGain();osc.type=i===0?'sine':'triangle';gain.gain.value=i===0?.018:.009;osc.detune.value=[-3,2,-1,4][i];osc.frequency.value=midi(initial.chord[i]);osc.connect(gain);gain.connect(bus);osc.start();pad.push(osc);
  }
- const sub=context.createOscillator(),subGain=context.createGain();sub.type='sine';sub.frequency.value=midi(ROOTS[0]-12);subGain.gain.value=.012;sub.connect(subGain);subGain.connect(bus);sub.start();
+ const sub=context.createOscillator(),subGain=context.createGain();sub.type='sine';sub.frequency.value=midi(initial.root-12);subGain.gain.value=.006;sub.connect(subGain);subGain.connect(bus);sub.start();
  return {master,bus,filter,pad,sub};
 }
 function schedulePluck(context,bus,note,at,pan=0,volume=.045){
@@ -42,20 +41,18 @@ export function makeMusicAudio(){
    if(owner!==context){owner=context;rig=makeRig(context);wasEnabled=false;next=0;step=0;}
    const now=context.currentTime;
    const tension=clamp(intensity);
-   rig.master.gain.setTargetAtTime(enabled?(.34+tension*.055)*clamp(volume):.0001,now,enabled?.8:.22);
-   rig.filter.frequency.setTargetAtTime(1450+tension*720,now,.7);
+   rig.master.gain.setTargetAtTime(enabled?(.29+tension*.045)*clamp(volume):0,now,enabled?.8:.035);
+   rig.filter.frequency.setTargetAtTime(950+tension*600,now,1.5);
    if(!enabled){wasEnabled=false;next=now+.12;return;}
    if(!wasEnabled){wasEnabled=true;next=now+.16;}
-   const interval=60/(78+tension*14)/2;
+   // Never replay a backlog of notes after a suspended or hidden tab.
+   if(next<now-.3)next=now+.06;
    while(next<now+.12){
-    const chord=Math.floor(step/16)%CHORDS.length;
-    if(step%16===0){const notes=CHORDS[chord];for(let i=0;i<rig.pad.length;i++)rig.pad[i].frequency.setTargetAtTime(midi(notes[i]),next,.8);rig.sub.frequency.setTargetAtTime(midi(ROOTS[chord]-12),next,.4);}
-    const note=PLUCKS[step%PLUCKS.length];schedulePluck(context,rig.bus,note,next,step%2?.32:-.32);
-    if(tension>.5&&step%8===5)schedulePluck(context,rig.bus,76,next+.08,step%2?-.2:.2,.028);
-    if(step%8===0)scheduleBass(context,rig.bus,ROOTS[chord]-12,next);
-    // Suspicion adds a restrained, regular low pulse beneath the stealth motif.
-    if(tension>.55&&step%4===2)scheduleBass(context,rig.bus,ROOTS[chord]-12,next,.012,.22);
-    next+=interval;step++;
+    const event=scoreStep(step,tension);
+    if(event.chord){for(let i=0;i<rig.pad.length;i++)rig.pad[i].frequency.setTargetAtTime(midi(event.chord[i]),next,1.4);rig.sub.frequency.setTargetAtTime(midi(event.root-12),next,.8);}
+    if(event.note!==null)schedulePluck(context,rig.bus,event.note,next,event.pan,.032*event.gain);
+    if(event.bass)scheduleBass(context,rig.bus,event.root-12,next,event.bass,1.4);
+    next+=SCORE_INTERVAL;step++;
    }
   }
  };

@@ -111,9 +111,9 @@ export function cueSamples(sr,cue){
  if(cue.kind.startsWith('voice-'))return voiceSamples(sr,cue.kind.slice(6),{pitch:cue.pitch||1});
  return deviceSamples(sr,cue.kind);
 }
-function makeRoomBed(context){
+function makeRoomBed(context,output){
  const master=context.createGain(),air=context.createGain(),airFilter=context.createBiquadFilter(),highPass=context.createBiquadFilter();
- master.gain.value=.0001;master.connect(context.destination);
+ master.gain.value=.0001;master.connect(output(context));
  const duration=4,length=Math.ceil(context.sampleRate*duration),buffer=context.createBuffer(1,length,context.sampleRate),data=buffer.getChannelData(0),noise=rng(50291);
  for(let i=0;i<length;i++)data[i]=noise()*.35;
  const seam=Math.floor(context.sampleRate*.04);
@@ -127,7 +127,7 @@ function makeRoomBed(context){
  return {master,airFilter,low,upper,source};
 }
 function stopRoomBed(bed){if(!bed)return;for(const node of [bed.source,bed.low,bed.upper])try{node.stop();}catch{}for(const node of [bed.master,bed.airFilter,bed.source,bed.low,bed.upper])try{node.disconnect();}catch{}}
-export function makeFieldAudio(){
+export function makeFieldAudio(output=context=>context.destination){
  let owner=null,buffers=new Map(),recordings=new Map(),preloadPromise=null,bedContext=null,bed=null;
  return {
   reset(){},
@@ -143,7 +143,7 @@ export function makeFieldAudio(){
   },
   ambience(context,enabled=true,intensity=0,volume=1){
    if(!context)return;
-   if(bedContext!==context){stopRoomBed(bed);bedContext=context;try{bed=makeRoomBed(context);}catch{bed=null;return;}}
+   if(bedContext!==context){stopRoomBed(bed);bedContext=context;try{bed=makeRoomBed(context,output);}catch{bed=null;return;}}
    if(!bed)return;
    const now=context.currentTime,alert=clamp(intensity),level=enabled?(.021+alert*.008)*clamp(volume):.0001;
    bed.master.gain.setTargetAtTime(level,now,.55);
@@ -166,7 +166,7 @@ export function makeFieldAudio(){
      if(voice&&source.playbackRate)source.playbackRate.value=(cue.pitch||1)*[.96,1.025,.985,1.045][(cue.variant||0)%4];
      let tail=gain;
      if(cue.x!==null&&context.createStereoPanner){const pan=context.createStereoPanner();pan.pan.value=Math.max(-1,Math.min(1,panFor(cue)));gain.connect(pan);tail=pan;}
-     source.connect(gain);tail.connect(context.destination);
+     source.connect(gain);tail.connect(output(context));
      source.onended=()=>{source.disconnect();gain.disconnect();if(tail!==gain)tail.disconnect();};
      source.start(context.currentTime+played*.012);played++;
     }catch{/* Audio failure must never affect a mission. */}

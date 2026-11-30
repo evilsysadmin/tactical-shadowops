@@ -69,7 +69,7 @@ export function impactSamples(sampleRate,kind,variant=0){
  }
  return out;
 }
-export function makeShotAudio(){
+export function makeShotAudio(output=context=>context.destination){
  let owner=null,buffers=new Map(),recordings=new Map(),preloadPromise=null,last=0;
  function buffer(context,key,make){
   if(!buffers.has(key)){const data=make(),b=context.createBuffer(1,data.length,context.sampleRate);b.copyToChannel(data,0);buffers.set(key,b);}
@@ -81,7 +81,7 @@ export function makeShotAudio(){
   if(source.playbackRate&&rate!==1)source.playbackRate.value=rate;
   let tail=gain;
   if(pan&&context.createStereoPanner){const p=context.createStereoPanner();p.pan.value=Math.max(-1,Math.min(1,pan));gain.connect(p);tail=p;}
-  source.connect(gain);tail.connect(context.destination);
+  source.connect(gain);tail.connect(output(context));
   source.onended=()=>{source.disconnect();gain.disconnect();if(tail!==gain)tail.disconnect();};
   source.start(start);
  }

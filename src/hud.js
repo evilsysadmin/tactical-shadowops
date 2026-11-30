@@ -48,3 +48,10 @@ export function operativeSpecialization(skills){
  const leaders=trained.filter(s=>s.level===highest);
  return leaders.length>2?'Polivalente · '+highest:leaders.map(s=>s.label).join(' / ')+' · '+highest;
 }
+
+// Exposure is live; state.alert is the historical maximum for the debrief.
+export function detectionStatus(state){
+ const current=Math.round(100*Math.max(0,...(state.agents||[]).filter(a=>a.hp>0&&!a.downed).map(a=>Math.min(1,Math.max(0,Number(a.exposure)||0)))));
+ const alert=state.lockdown?'ALARMA GENERAL':(state.guards||[]).some(g=>g.hp>0&&['combat','suspect','investigate'].includes(g.mode))?'ALERTA ACTIVA':state.compromised?'CONTACTO REGISTRADO':'';
+ return 'Detección '+current+'%'+(alert?' | '+alert:'');
+}

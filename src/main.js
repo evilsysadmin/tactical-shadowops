@@ -1,4 +1,4 @@
-import {CAMPAIGN_ID,CAMPAIGN_STAGES,nextCampaignStage,resolveCampaignStage,recordCampaignOutcome,readCampaign,writeCampaign,applyCampaignMedical} from './campaign.js';
+import {CAMPAIGN_ID,CAMPAIGN_STAGES,nextCampaignStage,resolveCampaignStage,recordCampaignOutcome,readCampaign,writeCampaign,applyCampaignMedical,campaignEvidenceLabel} from './campaign.js';
 import {DIFFICULTY_MODIFIERS,hasDifficultyModifier,toggleDifficultyModifier} from './difficultyModifiers.js';
 import {normalizeDifficulty,difficultyRecordSuffix,difficultyLabel,extractionCountdown} from './difficulty.js';
 import {contractOutcome,readContractRecord,writeContractRecord,recordContractOutcome,contractRecordLabel} from './contracts.js';
@@ -284,7 +284,7 @@ function writeBest(key,score){try{localStorage.setItem(key,String(score));}catch
 function refreshCampaign(){
  const next=nextCampaignStage(campaignRecord),done=next===null;
  const start=el('campaign-start');start.disabled=done;start.textContent=done?'Campaña completada':next===0&&!campaignRecord[0].attempts?'Iniciar campaña':'Continuar campaña';
- el('campaign-status').textContent='Black Ledger · '+(done?'3/3 etapas completadas':next+'/3 etapas completadas · '+CAMPAIGN_STAGES[next].name);
+ el('campaign-status').textContent='Black Ledger · '+(done?'3/3 etapas completadas':next+'/3 etapas completadas · '+CAMPAIGN_STAGES[next].name)+(campaignEvidenceLabel(campaignRecord)?' · '+campaignEvidenceLabel(campaignRecord):'');
  el('campaign-exit').hidden=campaignStage===null;
  const note=el('briefing-campaign');note.hidden=campaignStage===null;
  if(campaignStage!==null){const health=next===campaignStage&&campaignStage>0?sim.state.agents.map(a=>a.name+' '+a.hp+'/'+a.maxHp+' HP').join(' · '):'';note.textContent='BLACK LEDGER · Etapa '+(campaignStage+1)+'/3 · '+CAMPAIGN_STAGES[campaignStage].brief+(next!==campaignStage?' · Etapa no puntuable para la campaña':'')+(health?' · Tras atención médica: '+health:'');}
@@ -306,7 +306,7 @@ function renderCampaignOutcome(report){
  if(!writeCampaign(deploymentStorage(),outcome.record)){node.textContent='Black Ledger · No se pudo guardar el progreso. Repite la etapa para registrarla.';return;}
  campaignRecord=outcome.record;refreshCampaign();
  const next=nextCampaignStage(campaignRecord);
- node.textContent='Black Ledger · '+(next===null?'Campaña completada · 3/3':outcome.advanced?'Etapa completada · '+next+'/3 · Siguiente: '+CAMPAIGN_STAGES[next].name:'Etapa fallida · Puedes repetirla');
+ node.textContent='Black Ledger · '+(next===null?'Campaña completada · 3/3':outcome.advanced?'Etapa completada · '+next+'/3 · Siguiente: '+CAMPAIGN_STAGES[next].name:'Etapa fallida · Puedes repetirla')+(campaignEvidenceLabel(campaignRecord)?' · '+campaignEvidenceLabel(campaignRecord):'');
  button.hidden=!outcome.advanced||next===null;
 }
 function showReport(){

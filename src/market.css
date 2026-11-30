@@ -1,0 +1,13 @@
+/* Dedicated predeployment market. The operative dossier only assigns owned gear. */
+#fixer-market{color:#e2eded;background:#14232b;border:1px solid #6b918d;border-radius:8px;width:min(1060px,calc(100vw - 28px));max-height:calc(100dvh - 28px);padding:16px;overflow:auto;box-shadow:0 12px 48px #0009;box-sizing:border-box}
+#fixer-market::backdrop{background:#071016bb}
+.market-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.market-heading small{font-size:10px;letter-spacing:.1em;color:#9bc6be}
+.market-heading h2{margin:4px 0;font-size:22px}
+#fixer-market .fixer-terminal h3{margin:4px 0;font-size:20px;letter-spacing:.04em}
+#market-status{color:#a8cfc3;font-size:12px}
+#market-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:10px;margin:12px 0}
+#market-list .armory-item{background:#1b3038;padding:12px;gap:10px;align-content:start}
+#fixer-market>small{color:#a6b9bb}
+#open-fixer-selection{margin:0 0 8px;align-self:start}
+@media(max-width:540px){#fixer-market{padding:10px}}

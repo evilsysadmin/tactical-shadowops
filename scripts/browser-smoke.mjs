@@ -344,6 +344,14 @@ try{
  assert.equal(await page.locator('#scenario-name').textContent(),'ALMACÉN INDUSTRIAL');
  assert.equal(await page.locator('#game').getAttribute('data-interior-props'),'19');
  assert.equal(await page.locator('#game').getAttribute('data-thin-walls'),'0');await assertNoTacticalView();
+ await deploy();await page.locator('#return-missions').click();await page.locator('#mission-selection').waitFor({state:'visible'});
+ await assertNoTacticalView();
+ assert.equal(await page.locator('#select-warehouse').getAttribute('aria-pressed'),'true');
+ assert.equal(await page.evaluate(()=>localStorage.getItem('tactical-shadowops.mission.v1')),null);
+ await page.locator('#select-lab').click();await page.waitForURL(u=>u.searchParams.get('scenario')==='lab-v1');
+ await page.waitForFunction(()=>document.querySelector('#game')?.dataset.scenario==='lab-v1'&&document.querySelector('#game').dataset.fittedFurniture==='19');
+ await page.locator('#select-warehouse').click();await page.waitForURL(u=>u.searchParams.get('scenario')==='warehouse-v1');
+ await page.waitForFunction(()=>document.querySelector('#game')?.dataset.scenario==='warehouse-v1'&&document.querySelector('#game').dataset.fittedFurniture==='19');
  await deploy();await page.locator('#restart').click();
  assert.equal(await page.locator('#game').getAttribute('data-scenario'),'warehouse-v1');
  await chooseMode('realtime');assert.equal(await page.locator('#game').getAttribute('data-scenario'),'warehouse-v1');

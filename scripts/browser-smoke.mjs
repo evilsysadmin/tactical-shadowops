@@ -385,7 +385,7 @@ try{
  await page.waitForFunction(()=>document.querySelector('#game')?.dataset.scenario==='black-envelope'&&document.querySelector('#game').dataset.fittedFurniture==='10');
  assert.equal(await page.locator('#game').getAttribute('data-interior-props'),'17');
  // Ctrl+R: a deployed mission resumes exactly where it was, even if armory preferences changed.
- await enterBriefing();await page.locator('#difficulty-scarce-resources').check();await page.locator('#difficulty-timed-extraction').check();await deploy();assert.match(await page.locator('#mission-deadline').textContent(),/24 RONDAS/);await page.keyboard.press('Digit1');await clickWorld(2.5,4.5);
+ await enterBriefing();if(!await page.locator('#difficulty-options').isVisible())await page.locator('#briefing-settings-details > summary').click();await page.locator('#difficulty-scarce-resources').check();await page.locator('#difficulty-timed-extraction').check();await deploy();assert.match(await page.locator('#mission-deadline').textContent(),/24 RONDAS/);await page.keyboard.press('Digit1');await clickWorld(2.5,4.5);
  await page.waitForFunction(()=>document.querySelector('#mission-phase').textContent.includes('ESCUADRA')&&document.querySelector('#unit-ap-0').textContent!=='6/6 AP');
  const apBefore=await page.locator('#unit-ap-0').textContent(),phaseBefore=await page.locator('#mission-phase').textContent(),ammoBefore=await page.locator('#unit-ammo-0').textContent();
  await page.evaluate(()=>{const key='tactical-shadowops:deployment:v1',data=JSON.parse(localStorage.getItem(key)||'{"version":1,"choices":{}}');data.choices.Vega={primary:data.choices.Vega?.primary==='p90'?'p226':'p90',secondary:null};localStorage.setItem(key,JSON.stringify(data));});

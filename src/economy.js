@@ -1,3 +1,4 @@
+import {repairLegacyStarterWallet} from './legacyStarterWallet.js';
 import {normalizeAmmoStock,buyAmmoLots,sellAmmoLots} from './ammunitionStock.js';
 import {normalizeAccessoryLicenses,purchaseAccessory,sellAccessory} from './accessoryEconomy.js';
 import {normalizeWeaponLicenses,purchaseWeapon,sellWeapon} from './armoryEconomy.js';
@@ -11,7 +12,9 @@ export function sanitizeEconomy(value,legacyChoices={}){
  return {balance:Number.isSafeInteger(value?.balance)&&value.balance>=0?value.balance:STARTING_CREDITS,issued,settled:Math.min(issued,count(value?.settled)),ownedWeapons:normalizeWeaponLicenses(value?.ownedWeapons,legacyChoices),ownedAccessories:normalizeAccessoryLicenses(value?.ownedAccessories),ammoStock:normalizeAmmoStock(value?.ammoStock)};
 }
 export function readEconomy(storage){
- try{const data=JSON.parse(storage?.getItem(ECONOMY_KEY)||'null');return sanitizeEconomy(data?.version===1?data:null,readDeployment(storage));}catch{return sanitizeEconomy(null,readDeployment(storage));}
+ const choices=readDeployment(storage);let data=null;
+ try{const parsed=JSON.parse(storage?.getItem(ECONOMY_KEY)||'null');if(parsed?.version===1)data=parsed;}catch{}
+ return sanitizeEconomy(repairLegacyStarterWallet(data,choices,STARTING_CREDITS),choices);
 }
 function writeEconomy(storage,record){
  try{if(!storage)return false;storage.setItem(ECONOMY_KEY,JSON.stringify({version:1,...sanitizeEconomy(record)}));return true;}catch{return false;}

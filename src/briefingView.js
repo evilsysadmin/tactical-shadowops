@@ -85,9 +85,28 @@ export function contactNetworkSummary(record,assignedId){
   return {id,...contact,assigned:id===assignedId,progress:progress.streak+'/'+progress.required,unlocked:progress.unlocked,advancedProgress:advanced.streak+'/'+advanced.required,advancedUnlocked:advanced.unlocked};
  });
 }
+// The predeployment map already exposes structure and endpoints. Estimate the
+// tile route using that geometry only, assuming every door is passable.
+// Cache per simulation and endpoints: briefing refresh runs on every frame.
+const routeEstimates=new WeakMap();
+export function briefingRouteEstimate(sim){
+ const from=sim.exit,to=sim.objective;
+ const key=[sim.w,sim.h,from?.x,from?.y,to?.x,to?.y].join(':');
+ const cached=routeEstimates.get(sim);
+ if(cached?.key===key)return cached.value;
+ const valid=Number.isSafeInteger(sim.w)&&sim.w>0&&Number.isSafeInteger(sim.h)&&sim.h>0;
+ const route=from&&to&&typeof sim.path==='function'?sim.path(from,to):null;
+ const steps=Array.isArray(route)&&route.length?route.length-1:null;
+ const value=Object.freeze({width:valid?sim.w:null,height:valid?sim.h:null,steps});
+ routeEstimates.set(sim,{key,value});return value;
+}
+export function briefingRouteLabel(sim){
+ const {width,height,steps}=briefingRouteEstimate(sim);
+ return [width&&height?'Plano: '+width+' × '+height+' casillas':'',steps!==null?'Ruta mínima por casillas: '+steps+' (extracción–objetivo, puertas transitables)':''].filter(Boolean).join(' · ');
+}
 export function briefingSummary(sim,career={},contractRecord={}){
  const o=sim.operation,s=sim.state,threat=threatAssessment(s),contract=missionContract(sim),reserved=trustedContactIntel(s,contractRecord,contract.id);
- return {operation:o.label,scenario:sim.scenario||'black-envelope',objective:'Recupera el expediente en '+o.room+'.',extraction:'Extrae a la escuadra completa desde '+o.exitRoom+'.',intel:(s.mode==='turns'?'Modo por turnos · AP por operativo y ronda':'Tiempo real · pausa táctica disponible')+(difficultyLabel(s.difficulty)?' · '+difficultyLabel(s.difficulty)+': '+difficultyDetail(s.difficulty,s.mode):''),optional:s.intel?'Opcional: inteligencia secundaria en '+s.intel.room+'.':'',threat,security:[threat.note,reserved].filter(Boolean).join(' '),advice:squadAdvice(s,threat),contract,contractHistory:contractRecordLabel(contractRecord,contract.id),contacts:contactNetworkSummary(contractRecord,contract.id),
+ return {operation:o.label,scenario:sim.scenario||'black-envelope',objective:'Recupera el expediente en '+o.room+'.',extraction:'Extrae a la escuadra completa desde '+o.exitRoom+'.',intel:(s.mode==='turns'?'Modo por turnos · AP por operativo y ronda':'Tiempo real · pausa táctica disponible')+(difficultyLabel(s.difficulty)?' · '+difficultyLabel(s.difficulty)+': '+difficultyDetail(s.difficulty,s.mode):'')+(briefingRouteLabel(sim)?' · '+briefingRouteLabel(sim):''),optional:s.intel?'Opcional: inteligencia secundaria en '+s.intel.room+'.':'',threat,security:[threat.note,reserved].filter(Boolean).join(' '),advice:squadAdvice(s,threat),contract,contractHistory:contractRecordLabel(contractRecord,contract.id),contacts:contactNetworkSummary(contractRecord,contract.id),
   service:s.agents.map(a=>serviceLine(a,career)),
   skills:s.agents.map(a=>{const progress=skillTrainingProgress(operativeCareer(career,a.name));return SKILLS.map(({id,name})=>({id,name,short:SKILL_SHORT[id],value:a.skills?.[id]??50,progress:progress[id]}));}),
   perks:s.agents.map(a=>PERKS.filter(p=>a.perks?.includes(p.id)).map(p=>({name:p.name,effect:p.effect}))),

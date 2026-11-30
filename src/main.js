@@ -1,3 +1,4 @@
+import {readEconomy,beginEconomyRun,settleEconomyRun} from './economy.js';
 import {readAudioPreferences,writeAudioPreferences,audioChannelEnabled} from './audioPreferences.js';
 import {CAMPAIGN_ID,CAMPAIGN_STAGES,nextCampaignStage,resolveCampaignStage,recordCampaignOutcome,readCampaign,writeCampaign,applyCampaignMedical,campaignEvidenceLabel,applyCampaignStageSupplies,previewCampaignStageSupplies,campaignHandoff,chooseCampaignHandoff,campaignStageMedkitCandidates,campaignFollowup,resolveCampaignFollowup,recordCampaignFollowup} from './campaign.js';
 import {DIFFICULTY_MODIFIERS,hasDifficultyModifier,toggleDifficultyModifier} from './difficultyModifiers.js';
@@ -63,18 +64,18 @@ const campaignParams=new URLSearchParams(location.search),campaignStage=resolveC
 let campaignRecord=readCampaign(deploymentStorage()),campaignMedkitRecipient='auto';
 const followupId=campaignStage===null?resolveCampaignFollowup(campaignRecord,campaignParams.get('followup'),scenario.id):null;
 const createMission=mode=>{const m=scenario.make({mode,code:opCode,extraction,security});applyCareer(m,career);applyCampaignMedical(campaignRecord,campaignStage,m.state.agents);m.state.difficulty=difficulty;return m;};
-let briefing=true,selectingMission=true;
+let briefing=true,selectingMission=true,economyRun=null;
 let smokeGfx,sim=createMission('turns'),gfx,overlay,beacon,interior,lastEvent=0,audio,appendMode=false,lastStatus="",lastDoorEvent=0,lastWarningEvent=0,visualTime=0,pulses=[],labels=[],lastShot=0,reported=false,angles=new WeakMap();
 // Survive a page reload (Ctrl+R): a deployed mission is saved locally and
 // resumed when the URL still names the same scenario and operation.
 const SAVE_KEY='tactical-shadowops.mission.v1';let abandoning=false;
-function writeSave(){const st=deploymentStorage();if(!st)return;try{if(abandoning||briefing||sim.state.phase!=='active'){st.removeItem(SAVE_KEY);return;}st.setItem(SAVE_KEY,JSON.stringify({scenario:scenario.id,code:opCode,extraction,security,difficulty,campaignStage,followupId,mode:sim.state.mode,sim:sim.snapshot()}));}catch{}}
+function writeSave(){const st=deploymentStorage();if(!st)return;try{if(abandoning||briefing||sim.state.phase!=='active'){st.removeItem(SAVE_KEY);return;}st.setItem(SAVE_KEY,JSON.stringify({scenario:scenario.id,code:opCode,extraction,security,difficulty,campaignStage,followupId,economyRun,mode:sim.state.mode,sim:sim.snapshot()}));}catch{}}
 {let saved=null;try{saved=JSON.parse(deploymentStorage()?.getItem(SAVE_KEY)||'null');}catch{}
  if(saved&&saved.scenario===scenario.id&&saved.code===opCode&&(saved.campaignStage??null)===campaignStage&&(saved.followupId??null)===followupId){
   extraction=saved.extraction==='alternate'?'alternate':'standard';security=saved.security==='reinforced'?'reinforced':'standard';
   difficulty=normalizeDifficulty(saved.difficulty??saved.sim?.state?.difficulty);
   const resumed=createMission(saved.mode==='realtime'?'realtime':'turns');
-  if(resumed.restore(saved.sim)){sim=resumed;sim.state.difficulty=difficulty;briefing=false;selectingMission=false;lastEvent=sim.state.events.length;lastDoorEvent=sim.state.doorEvents;lastWarningEvent=sim.state.warningEvents;lastShot=sim.state.shotCount;sim.state.message='Misión reanudada.';}
+  if(resumed.restore(saved.sim)){economyRun=Number.isSafeInteger(saved.economyRun)?saved.economyRun:null;sim=resumed;sim.state.difficulty=difficulty;briefing=false;selectingMission=false;lastEvent=sim.state.events.length;lastDoorEvent=sim.state.doorEvents;lastWarningEvent=sim.state.warningEvents;lastShot=sim.state.shotCount;sim.state.message='Misión reanudada.';}
   else try{deploymentStorage()?.removeItem(SAVE_KEY);}catch{}
  }}
 const W=sim.w*S,H=sim.h*S,cameraModel=makeCamera(W,H);
@@ -386,6 +387,18 @@ function renderMissionScoreBreakdown(report){
  const note=document.createElement('p');note.textContent='Los contratos, la inteligencia secundaria y las condecoraciones se registran aparte: no añaden puntos a esta fórmula.';
  panel.replaceChildren(title,list,rank,note);
 }
+function renderEconomyBalance(){
+ const anchor=el('briefing-operation');let line=el('briefing-credits');
+ if(!line){line=document.createElement('p');line.id='briefing-credits';line.className='briefing-note';anchor.after(line);}
+ const value='Fondos de la escuadra: '+readEconomy(deploymentStorage()).balance+' CR';
+ if(line.textContent!==value)line.textContent=value;
+}
+function renderMissionPayment(report,contract){
+ const result=settleEconomyRun(deploymentStorage(),economyRun,report,contract);
+ let line=el('report-credits');if(!line){line=document.createElement('p');line.id='report-credits';el('report-best').after(line);}
+ line.textContent=result.accepted?'Pago: +'+result.payment.total+' CR'+(result.payment.items.length?' · '+result.payment.items.map(i=>i.label+' +'+i.credits).join(' · '):' · Sin pago por operación fallida')+' · Saldo: '+result.record.balance+' CR':'Pago no registrado · Saldo: '+result.record.balance+' CR';
+ renderEconomyBalance();
+}
 function showReport(){
  if(reported||sim.state.phase==='active')return;
  const report=missionReport(sim.state);reported=true;
@@ -401,7 +414,7 @@ function showReport(){
  el('report-stats').textContent=(difficultyLabel(difficulty)?difficultyLabel(difficulty)+' · ':'')+report.seconds+' s · Salud del equipo '+report.health+'/200 · Disparos '+report.shots+' · Vigilantes fuera de combate '+report.neutralized+(report.takedowns?' (derribos '+report.takedowns+')':'')+' · Cuerpos descubiertos '+report.bodiesFound+(report.alarm?' · Alarma general':'')+' · Pico de detección '+report.peak+'%'+(report.ghost?' · Fantasma +100':'');
  el('report-best').textContent='Operación '+sim.operation.label+' · récord '+best+(report.success&&report.score>previous?' · Nuevo récord':'')+' · Mejor global: '+globalBest;
  const intelReport=el('report-intel');intelReport.hidden=!report.intelAvailable;intelReport.textContent=report.intelSecured?'Intel secundaria asegurada · Distinción obtenida':'Intel secundaria no asegurada'+(readBest(intelKey())?' · Distinción previa conservada':'');
- const contract=contractOutcome(sim,report),result=recordContractOutcome(contractRecord,contract),contactDebrief=contractContactDebrief(contractRecord,result.record,contract);contractRecord=result.record;writeContractRecord(deploymentStorage(),contractRecord);const contractNode=el('report-contract');contractNode.textContent='Contrato opcional · '+contract.name+' · '+(contract.fulfilled?'Cumplido':'No cumplido')+(result.first?' · Primera vez':'')+(result.collection?' · Nueva distinción: Maestro de contratos':'')+ ' · '+contractRecordLabel(contractRecord,contract.id)+(contactDebrief?' · '+contactDebrief:'');contractNode.dataset.fulfilled=String(contract.fulfilled);
+ const contract=contractOutcome(sim,report);renderMissionPayment(report,contract);const result=recordContractOutcome(contractRecord,contract),contactDebrief=contractContactDebrief(contractRecord,result.record,contract);contractRecord=result.record;writeContractRecord(deploymentStorage(),contractRecord);const contractNode=el('report-contract');contractNode.textContent='Contrato opcional · '+contract.name+' · '+(contract.fulfilled?'Cumplido':'No cumplido')+(result.first?' · Primera vez':'')+(result.collection?' · Nueva distinción: Maestro de contratos':'')+ ' · '+contractRecordLabel(contractRecord,contract.id)+(contactDebrief?' · '+contactDebrief:'');contractNode.dataset.fulfilled=String(contract.fulfilled);
  const contributions=el('report-contributions');
  contributions.replaceChildren(...operativeContributions(sim.state,report).map(o=>{
   const li=document.createElement('li'),name=document.createElement('strong'),detail=document.createElement('span');
@@ -450,14 +463,14 @@ for(const key of ['primary','secondary'])el('equip-'+key).onclick=()=>inventoryA
 el('dossier-medkit').onclick=()=>inventoryAction('heal',dossierIndex,()=>sim.useMedkit(dossierIndex));
 el('dossier-reload').onclick=()=>inventoryAction('reload',dossierIndex,()=>sim.reload(dossierIndex));
 const briefingView=createBriefingView(el);
-function deploySquad(){if(!briefing||selectingMission)return;briefing=false;sim.sealDeployment();applyCampaignStageSupplies(campaignRecord,campaignStage,sim.state.agents,campaignMedkitRecipient);clearPreview();frameClock.reset(performance.now());lastStatus='';sync();focusGame();}
+function deploySquad(){if(!briefing||selectingMission)return;briefing=false;economyRun=beginEconomyRun(deploymentStorage());sim.sealDeployment();applyCampaignStageSupplies(campaignRecord,campaignStage,sim.state.agents,campaignMedkitRecipient);clearPreview();frameClock.reset(performance.now());lastStatus='';sync();focusGame();}
 el('deploy-squad').onclick=deploySquad;
 for(const prefix of ['campaign','report-campaign'])for(const id of ['cipher','iris'])el(prefix+'-handoff-'+id).onclick=()=>commitCampaignHandoff(id);
 el('campaign-start').onclick=openCampaignStage;
 el('campaign-medkit-recipient').onchange=()=>{if(!briefing)return;campaignMedkitRecipient=el('campaign-medkit-recipient').value;sync();};
 el('report-campaign-next').onclick=openCampaignStage;
 el('campaign-exit').onclick=()=>{const url=new URL(location.href);url.searchParams.delete('campaign');url.searchParams.delete('stage');url.searchParams.delete('followup');abandoning=true;writeSave();location.assign(url.href);};
-el('open-briefing').onclick=()=>{if(!briefing)return;selectingMission=false;lastStatus='';sync();el('briefing-0').focus();};
+el('open-briefing').onclick=()=>{if(!briefing)return;renderEconomyBalance();selectingMission=false;lastStatus='';sync();el('briefing-0').focus();};
 el('briefing-back').onclick=()=>{selectingMission=true;lastStatus='';sync();el('open-briefing').focus();};
 // Map files need no HTML: any registered scenario without a selector button or
 // dropdown option gets one, built from its data.
@@ -612,7 +625,7 @@ function returnToMissionSelection(){
 }
 el('return-missions').onclick=returnToMissionSelection;
 el('report-missions').onclick=returnToMissionSelection;
-showOperation();
+showOperation();renderEconomyBalance();
 function cone(g){if(g.hp===0)return;drawVisionFan(gfx,sim.geometry,{x:g.x,y:g.y,angle:g.angle,arc:.62,range:4.3,samples:32,scale:S,style:guardVisionStyle(g.mode)});}
 // Sensors sweep with mission time; disabled sensors and compromised terminals turn grey/green.
 // Noise bubbles grow from their source and fade; guards inside them investigate.

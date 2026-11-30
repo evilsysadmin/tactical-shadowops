@@ -1,0 +1,38 @@
+// Fictional squad credits. Separate from score, XP and campaign records.
+export const ECONOMY_KEY='tactical-shadowops:economy:v1';
+export const STARTING_CREDITS=1000;
+const count=n=>Number.isSafeInteger(n)&&n>=0?n:0;
+export function sanitizeEconomy(value){
+ const issued=count(value?.issued);
+ return {balance:Number.isSafeInteger(value?.balance)&&value.balance>=0?value.balance:STARTING_CREDITS,issued,settled:Math.min(issued,count(value?.settled))};
+}
+export function readEconomy(storage){
+ try{const data=JSON.parse(storage?.getItem(ECONOMY_KEY)||'null');return sanitizeEconomy(data?.version===1?data:null);}catch{return sanitizeEconomy(null);}
+}
+function writeEconomy(storage,record){
+ try{if(!storage)return false;storage.setItem(ECONOMY_KEY,JSON.stringify({version:1,...sanitizeEconomy(record)}));return true;}catch{return false;}
+}
+// A new deployment supersedes any previous unfinished one, as with the single active save.
+export function beginEconomyRun(storage){
+ const record=readEconomy(storage);
+ if(record.issued===Number.MAX_SAFE_INTEGER)return null;
+ record.issued++;
+ return writeEconomy(storage,record)?record.issued:null;
+}
+export function missionPayment(report,contract){
+ if(report?.success!==true)return {items:[],total:0};
+ const items=[{label:'Extracción completada',credits:300}];
+ if(report.clean===true)items.push({label:'Extracción limpia',credits:150});
+ if(report.ghost===true&&report.clean===true)items.push({label:'Fantasma',credits:100});
+ if(report.intelSecured===true)items.push({label:'Inteligencia secundaria',credits:100});
+ if(contract?.fulfilled===true)items.push({label:'Contrato cumplido',credits:150});
+ return {items,total:items.reduce((sum,item)=>sum+item.credits,0)};
+}
+export function settleEconomyRun(storage,id,report,contract){
+ const record=readEconomy(storage);
+ if(!Number.isSafeInteger(id)||id<=0||id!==record.issued||id<=record.settled||typeof report?.success!=='boolean')return {accepted:false,record,payment:null};
+ const payment=missionPayment(report,contract);
+ if(record.balance>Number.MAX_SAFE_INTEGER-payment.total)return {accepted:false,record,payment:null};
+ const next={...record,balance:record.balance+payment.total,settled:id};
+ return writeEconomy(storage,next)?{accepted:true,record:next,payment}:{accepted:false,record,payment:null};
+}

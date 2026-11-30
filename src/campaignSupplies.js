@@ -1,3 +1,4 @@
+import {deploymentReserve} from './difficulty.js';
 // Fictional campaign economy: remaining rounds are a shared abstract ammo
 // quantity per operative, independent of weapon selection. No real-world calibers.
 export const CAMPAIGN_RESUPPLY=Object.freeze({rounds:12,teamMedkits:1,maxMedkits:2});
@@ -27,4 +28,10 @@ export function applyCampaignSupplies(agents,supplies){
  const recipient=[...eligible].filter(a=>a.loadout.medkits<CAMPAIGN_RESUPPLY.maxMedkits).sort((a,b)=>a.loadout.medkits-b.loadout.medkits||(b.maxHp-b.hp)-(a.maxHp-a.hp)||NAMES.indexOf(a.name)-NAMES.indexOf(b.name))[0];
  if(recipient)recipient.loadout.medkits+=CAMPAIGN_RESUPPLY.teamMedkits;
  return eligible.map(a=>({name:a.name,rounds:Object.values(a.loadout.slots).reduce((n,s)=>n+safe(s.magazine)+safe(s.reserve),0),medkits:a.loadout.medkits}));
+}
+
+// Preview the identical allocation on isolated copies, including the difficulty cap.
+export function previewCampaignSupplies(agents,supplies,difficulty){
+ const copies=agents.map(a=>({name:a.name,hp:a.hp,maxHp:a.maxHp,loadout:{medkits:a.loadout.medkits,slots:Object.fromEntries(Object.entries(a.loadout.slots).map(([key,slot])=>[key,{...slot,reserve:deploymentReserve(slot.reserve,difficulty)}]))}}));
+ return applyCampaignSupplies(copies,supplies);
 }

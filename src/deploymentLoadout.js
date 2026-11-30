@@ -4,12 +4,13 @@ import {configureWeapon,weaponDefinition} from './loadout.js';
 export function captureDeployment(sim){
  return Object.fromEntries(sim.state.agents.map(a=>[a.name,{primary:a.loadout.slots.primary.weapon,secondary:a.loadout.slots.secondary.weapon}]));
 }
-export function restoreDeployment(sim,choices){
+export function restoreDeployment(sim,choices,ownedWeapons=null){
+ const owns=id=>!Array.isArray(ownedWeapons)||ownedWeapons.includes(id);
  for(const a of sim.state.agents){
   const choice=Object.hasOwn(choices||{},a.name)?choices[a.name]:null;
-  if(!choice||!weaponDefinition(choice.primary))continue;
+  if(!choice||!weaponDefinition(choice.primary)||!owns(choice.primary))continue;
   configureWeapon(a.loadout,'primary',choice.primary);
-  if(weaponDefinition(choice.secondary))configureWeapon(a.loadout,'secondary',choice.secondary);
+  if(weaponDefinition(choice.secondary)&&owns(choice.secondary))configureWeapon(a.loadout,'secondary',choice.secondary);
  }
 }
 

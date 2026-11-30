@@ -21,3 +21,17 @@ test('chosen evidence recipient unlocks exactly one authored follow-up and isola
   let raw;const storage={getItem:()=>raw,setItem:(_k,v)=>raw=v};assert.ok(writeCampaign(storage,won));assert.deepEqual(readCampaign(storage),won);
  }
 });
+
+test('missing or malformed follow-up recipient never records ordinary mission outcomes',()=>{
+ for(const [id,scenario] of [['cipher','hotel-v1'],['iris','consulate-v1']]){
+  const r=complete(id);
+  for(const recipient of [null,undefined,'','__proto__',false,0,{},id==='cipher'?'iris':'cipher'])for(const success of [true,false]){
+   const outcome=recordCampaignFollowup(r,recipient,scenario,{success,score:999});
+   assert.equal(outcome.accepted,false);assert.deepEqual(outcome.record,r);
+  }
+  assert.equal(campaignFollowup(r).attempts,0);
+  const won=recordCampaignFollowup(r,id,scenario,{success:true,score:700}).record;
+  const ordinary=recordCampaignFollowup(won,null,scenario,{success:true,score:999});
+  assert.equal(ordinary.accepted,false);assert.deepEqual(ordinary.record,won);
+ }
+});

@@ -81,12 +81,20 @@ export function contractTrustProgress(record,id){
  const remaining=Math.max(0,required-row.streak);
  return {remaining,required,streak:Math.min(required,row.streak),unlocked:remaining===0};
 }
+// The advanced tier uses the same verified streak as ordinary reconnaissance.
+export function contractAdvancedIntel(record,id){
+ if(!Object.hasOwn(CONTACTS,id))return null;
+ const streak=Math.min(5,sanitizeContractRecord(record)[id].streak);
+ return {streak,required:5,unlocked:streak===5};
+}
 export function contractRecordLabel(record,id){
  const safe=sanitizeContractRecord(record),row=Object.hasOwn(safe,id)?safe[id]:{fulfilled:0,attempts:0,streak:0,bestStreak:0},summary=contractRecordSummary(safe);
  const contact=contractContact(safe,id);
  const progress=contractTrustProgress(safe,id);
+ const advanced=contractAdvancedIntel(safe,id);
  const privilege=progress?(progress.unlocked?'Reconocimiento reservado disponible':'Reconocimiento reservado: '+progress.streak+'/'+progress.required+' contratos consecutivos'):'';
- return 'Historial: '+row.fulfilled+'/'+row.attempts+' cumplidos · '+summary.types+'/'+summary.totalTypes+' tipos'+(summary.collection?' · Maestro de contratos':'')+(row.bestStreak?' · Racha: '+row.streak+' · Mejor: '+row.bestStreak:'')+(contact?' · Enlace: '+contact.name+' ('+contact.trust+') · «'+contractContactBriefing(safe,id)+'»':'')+(privilege?' · '+privilege:'');
+ const extra=progress?.unlocked?(advanced.unlocked?'Intel ampliada disponible':'Intel ampliada: '+advanced.streak+'/'+advanced.required+' consecutivos'):'';
+ return 'Historial: '+row.fulfilled+'/'+row.attempts+' cumplidos · '+summary.types+'/'+summary.totalTypes+' tipos'+(summary.collection?' · Maestro de contratos':'')+(row.bestStreak?' · Racha: '+row.streak+' · Mejor: '+row.bestStreak:'')+(contact?' · Enlace: '+contact.name+' ('+contact.trust+') · «'+contractContactBriefing(safe,id)+'»':'')+(privilege?' · '+privilege:'')+(extra?' · '+extra:'');
 }
 
 // Debrief only: report a privilege transition on a genuinely committed result.

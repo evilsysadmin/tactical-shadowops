@@ -1,4 +1,4 @@
-import {CAMPAIGN_ID,CAMPAIGN_STAGES,nextCampaignStage,resolveCampaignStage,recordCampaignOutcome,readCampaign,writeCampaign} from './campaign.js';
+import {CAMPAIGN_ID,CAMPAIGN_STAGES,nextCampaignStage,resolveCampaignStage,recordCampaignOutcome,readCampaign,writeCampaign,applyCampaignMedical} from './campaign.js';
 import {DIFFICULTY_MODIFIERS,hasDifficultyModifier,toggleDifficultyModifier} from './difficultyModifiers.js';
 import {normalizeDifficulty,difficultyRecordSuffix,difficultyLabel,extractionCountdown} from './difficulty.js';
 import {contractOutcome,readContractRecord,writeContractRecord,recordContractOutcome,contractRecordLabel} from './contracts.js';
@@ -56,7 +56,7 @@ let career=readCareer(deploymentStorage());
 let contractRecord=readContractRecord(deploymentStorage());
 const campaignParams=new URLSearchParams(location.search),campaignStage=resolveCampaignStage(campaignParams.get('campaign'),campaignParams.get('stage'),scenario.id);
 let campaignRecord=readCampaign(deploymentStorage());
-const createMission=mode=>{const m=scenario.make({mode,code:opCode,extraction,security});applyCareer(m,career);m.state.difficulty=difficulty;return m;};
+const createMission=mode=>{const m=scenario.make({mode,code:opCode,extraction,security});applyCareer(m,career);applyCampaignMedical(campaignRecord,campaignStage,m.state.agents);m.state.difficulty=difficulty;return m;};
 let briefing=true,selectingMission=true;
 let smokeGfx,sim=createMission('turns'),gfx,overlay,beacon,interior,lastEvent=0,audio,appendMode=false,lastStatus="",lastDoorEvent=0,lastWarningEvent=0,visualTime=0,pulses=[],labels=[],lastShot=0,reported=false,angles=new WeakMap();
 // Survive a page reload (Ctrl+R): a deployed mission is saved locally and
@@ -287,7 +287,7 @@ function refreshCampaign(){
  el('campaign-status').textContent='Black Ledger · '+(done?'3/3 etapas completadas':next+'/3 etapas completadas · '+CAMPAIGN_STAGES[next].name);
  el('campaign-exit').hidden=campaignStage===null;
  const note=el('briefing-campaign');note.hidden=campaignStage===null;
- if(campaignStage!==null)note.textContent='BLACK LEDGER · Etapa '+(campaignStage+1)+'/3 · '+CAMPAIGN_STAGES[campaignStage].brief+(next!==campaignStage?' · Etapa no puntuable para la campaña':'');
+ if(campaignStage!==null){const health=next===campaignStage&&campaignStage>0?sim.state.agents.map(a=>a.name+' '+a.hp+'/'+a.maxHp+' HP').join(' · '):'';note.textContent='BLACK LEDGER · Etapa '+(campaignStage+1)+'/3 · '+CAMPAIGN_STAGES[campaignStage].brief+(next!==campaignStage?' · Etapa no puntuable para la campaña':'')+(health?' · Tras atención médica: '+health:'');}
 }
 function openCampaignStage(){
  campaignRecord=readCampaign(deploymentStorage());const next=nextCampaignStage(campaignRecord);
@@ -301,7 +301,7 @@ function renderCampaignOutcome(report){
  const node=el('report-campaign'),button=el('report-campaign-next');node.hidden=campaignStage===null;button.hidden=true;
  if(campaignStage===null)return;
  campaignRecord=readCampaign(deploymentStorage());
- const outcome=recordCampaignOutcome(campaignRecord,campaignStage,scenario.id,report);
+ const outcome=recordCampaignOutcome(campaignRecord,campaignStage,scenario.id,report,sim.state.agents);
  if(!outcome.accepted){node.textContent='Black Ledger · Esta etapa no modifica el progreso de campaña.';return;}
  if(!writeCampaign(deploymentStorage(),outcome.record)){node.textContent='Black Ledger · No se pudo guardar el progreso. Repite la etapa para registrarla.';return;}
  campaignRecord=outcome.record;refreshCampaign();

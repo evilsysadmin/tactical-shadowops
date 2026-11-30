@@ -1,8 +1,8 @@
 // Static art only: the simulation remains authoritative for every blocked tile.
 // Floor zones and lights come from the map data (maps/*.json); calls without
 // a scenario id get Black Envelope.
-import {levelById,zoneAt,BLACK_ENVELOPE} from './levels.js';
-export function floorKind(x,y,scenario){return zoneAt(levelById(scenario)||BLACK_ENVELOPE,x,y);}
+import {resolveLevel,zoneAt} from './levels.js';
+export function floorKind(x,y,scenario){return zoneAt(resolveLevel(scenario),x,y);}
 export function tileNoise(x,y,salt=0){let n=Math.imul(x+19,374761393)^Math.imul(y+31,668265263)^Math.imul(salt+1,1274126177);n=Math.imul(n^(n>>>13),1274126177);return ((n^(n>>>16))>>>0)/4294967296;}
 export function exposedEdges(cell,x,y){return {north:cell(x,y-1)!=='#',east:cell(x+1,y)!=='#',south:cell(x,y+1)!=='#',west:cell(x-1,y)!=='#'};}
 export function wallFaces(edges,S){
@@ -40,8 +40,8 @@ const palettes={concrete:[0x36434a,0x516067],service:[0x303a3b,0x4c5c57],office:
 // no longer shortens how far guards see an operative (see sim.detectRange).
 export function ambientLight(x,y,scenario){
  let alpha=0,color=0;
- const zone=floorKind(Math.floor(x),Math.floor(y),scenario);
- for(const light of (levelById(scenario)||BLACK_ENVELOPE).lights){
+ const level=resolveLevel(scenario),zone=zoneAt(level,Math.floor(x),Math.floor(y));
+ for(const light of level.lights){
   if(light.zone!==zone)continue;
   const d=Math.hypot(x-light.x,y-light.y),a=Math.max(0,1-d/light.radius)**2*light.strength;
   if(a>alpha){alpha=a;color=light.color;}
@@ -64,7 +64,7 @@ export function bakeEnvironment(scene,sim,S){
  }
 }
 export function drawEnvironment(g,sim,S){
- const {w,h,cell,scenario}=sim;
+ const {w,h,cell}=sim,scenario=sim.level??sim.scenario;
  const partitions=new Map(sim.geometry.obstacles.filter(o=>o.kind==='partition').map(o=>[Math.floor(o.x)+','+Math.floor(o.y),o]));
  g.fillStyle(0x172127);g.fillRect(0,0,w*S,h*S);
  // Continuous floor surfaces, subdued seams, stable deterministic grain.

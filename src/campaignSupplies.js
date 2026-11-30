@@ -16,7 +16,7 @@ export function captureCampaignSupplies(agents,report){
 }
 // Apply only once after ordinary deployment modifiers have capped the new loadout.
 // Allocate magazines first, then reserves; extra ammo beyond loadout capacity is not banked.
-export function applyCampaignSupplies(agents,supplies){
+export function applyCampaignSupplies(agents,supplies,medkitRecipient='auto'){
  const stored=sanitizeCampaignSupplies(supplies),eligible=agents.filter(a=>stored[a.name]&&a.loadout?.slots);
  for(const a of eligible){
   const row=stored[a.name];let remaining=Math.min(Number.MAX_SAFE_INTEGER,row.rounds+CAMPAIGN_RESUPPLY.rounds);
@@ -25,13 +25,19 @@ export function applyCampaignSupplies(agents,supplies){
   a.loadout.medkits=row.medkits;
  }
  // One team kit, assigned to the operative with fewer kits; wounded first on ties.
- const recipient=[...eligible].filter(a=>a.loadout.medkits<CAMPAIGN_RESUPPLY.maxMedkits).sort((a,b)=>a.loadout.medkits-b.loadout.medkits||(b.maxHp-b.hp)-(a.maxHp-a.hp)||NAMES.indexOf(a.name)-NAMES.indexOf(b.name))[0];
+ const candidates=eligible.filter(a=>a.loadout.medkits<CAMPAIGN_RESUPPLY.maxMedkits);
+ const recipient=candidates.find(a=>a.name===medkitRecipient)||[...candidates].sort((a,b)=>a.loadout.medkits-b.loadout.medkits||(b.maxHp-b.hp)-(a.maxHp-a.hp)||NAMES.indexOf(a.name)-NAMES.indexOf(b.name))[0];
  if(recipient)recipient.loadout.medkits+=CAMPAIGN_RESUPPLY.teamMedkits;
  return eligible.map(a=>({name:a.name,rounds:Object.values(a.loadout.slots).reduce((n,s)=>n+safe(s.magazine)+safe(s.reserve),0),medkits:a.loadout.medkits}));
 }
 
 // Preview the identical allocation on isolated copies, including the difficulty cap.
-export function previewCampaignSupplies(agents,supplies,difficulty){
+export function previewCampaignSupplies(agents,supplies,difficulty,medkitRecipient='auto'){
  const copies=agents.map(a=>({name:a.name,hp:a.hp,maxHp:a.maxHp,loadout:{medkits:a.loadout.medkits,slots:Object.fromEntries(Object.entries(a.loadout.slots).map(([key,slot])=>[key,{...slot,reserve:deploymentReserve(slot.reserve,difficulty)}]))}}));
- return applyCampaignSupplies(copies,supplies);
+ return applyCampaignSupplies(copies,supplies,medkitRecipient);
+}
+
+export function campaignMedkitCandidates(agents,supplies){
+ const stored=sanitizeCampaignSupplies(supplies);
+ return NAMES.filter(name=>agents.some(a=>a.name===name&&a.loadout?.slots)&&stored[name]&&stored[name].medkits<CAMPAIGN_RESUPPLY.maxMedkits);
 }

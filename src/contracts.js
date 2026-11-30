@@ -88,3 +88,23 @@ export function contractRecordLabel(record,id){
  const privilege=progress?(progress.unlocked?'Reconocimiento reservado disponible':'Reconocimiento reservado: '+progress.streak+'/'+progress.required+' contratos consecutivos'):'';
  return 'Historial: '+row.fulfilled+'/'+row.attempts+' cumplidos · '+summary.types+'/'+summary.totalTypes+' tipos'+(summary.collection?' · Maestro de contratos':'')+(row.bestStreak?' · Racha: '+row.streak+' · Mejor: '+row.bestStreak:'')+(contact?' · Enlace: '+contact.name+' ('+contact.trust+') · «'+contractContactBriefing(safe,id)+'»':'')+(privilege?' · '+privilege:'');
 }
+
+// Debrief only: report a privilege transition on a genuinely committed result.
+// No extra rewards or changes to the existing contact progression.
+const CONTACT_DEBRIEF=Object.freeze({
+ 'silent-extraction':Object.freeze({yes:'Discreción acreditada. Bien hecho.',no:'El encargo exigía discreción. Tendremos que revisarlo.'}),
+ 'standing-team':Object.freeze({yes:'La escuadra ha regresado en pie. Eso cuenta.',no:'No se cumplió la condición de extracción. Revisad el operativo.'}),
+ 'discreet-intel':Object.freeze({yes:'Inteligencia asegurada según lo acordado.',no:'No se cumplió el encargo de inteligencia. Necesito mejores resultados.'}),
+ pacifist:Object.freeze({yes:'La contención ha dado resultado.',no:'No se cumplió el compromiso de contención.'})
+});
+export function contractContactDebrief(before,after,outcome){
+ const id=outcome?.id;
+ if(!Object.hasOwn(CONTACTS,id)||typeof outcome.fulfilled!=='boolean')return '';
+ const previous=sanitizeContractRecord(before)[id],current=sanitizeContractRecord(after)[id];
+ if(current.attempts!==previous.attempts+1||current.fulfilled!==previous.fulfilled+(outcome.fulfilled?1:0)||current.streak!==(outcome.fulfilled?previous.streak+1:0))return '';
+ const from=contractContact(before,id),to=contractContact(after,id);
+ const transition=from.trust!==to.trust?' · Confianza: '+from.trust+' → '+to.trust:'';
+ const unlocked=from.trust!=='De confianza'&&to.trust==='De confianza';
+ const lost=from.trust==='De confianza'&&to.trust!=='De confianza';
+ return to.name+' · «'+CONTACT_DEBRIEF[id][outcome.fulfilled?'yes':'no']+'»'+transition+(unlocked?' · Reconocimiento reservado desbloqueado':lost?' · Reconocimiento reservado suspendido':'');
+}

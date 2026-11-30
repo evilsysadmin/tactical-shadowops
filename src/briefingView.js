@@ -1,6 +1,6 @@
 import {hasDifficultyModifier} from './difficultyModifiers.js';
 import {difficultyLabel,difficultyDetail,deploymentReserve} from './difficulty.js';
-import {missionContract,contractRecordLabel,contractContact,contractTrustProgress} from './contracts.js';
+import {missionContract,contractRecordLabel,contractContact,contractTrustProgress,contractAdvancedIntel} from './contracts.js';
 import {weaponDefinition} from './loadout.js';
 import {operativeCareer,rankFor,operativeReputation} from './career.js';
 import {SKILLS,skillTrainingProgress,detectionFactor,reviveHealing,operativeSpecialization} from './skills.js';
@@ -65,6 +65,15 @@ export function trustedContactIntel(state,record,id){
   'discreet-intel':[['Terminales',count(sec.terminals)],['Paneles de alarma',count(sec.alarms)]],
   pacifist:[['Sensores',count(sec.sensors)]]
  }[id];
+ if(contractAdvancedIntel(record,id)?.unlocked){
+  const extra={
+   'silent-extraction':['Conductos',count(state.vents)],
+   'standing-team':['Cuadros eléctricos',count(sec.breakers)],
+   'discreet-intel':['Ordenadores',count(sec.computers)],
+   pacifist:['Terminales',count(sec.terminals)]
+  }[id];
+  facts.push(extra);
+ }
  const known=facts.filter(([,n])=>n!==null);
  return known.length?'Intel reservada de '+contact.name+': '+known.map(([label,n])=>label+' '+n).join(' · ')+'.':'';
 }
@@ -95,6 +104,10 @@ export function trustedContactMapMarkers(sim,record){
   'discreet-intel':[['terminals','Terminal'],['alarms','Alarma']],
   pacifist:[['sensors','Sensor']]
  }[id]||[];
+ if(contractAdvancedIntel(record,id)?.unlocked){
+  const extra={'standing-team':['breakers','Cuadro eléctrico'],'discreet-intel':['computers','Ordenador'],pacifist:['terminals','Terminal']}[id];
+  if(extra)groups.push(extra);
+ }
  return groups.flatMap(([key,label])=>(Array.isArray(security[key])?security[key]:[]).flatMap(p=>{
   if(!p||!Number.isFinite(p.x)||!Number.isFinite(p.y))return [];
   const offset=key==='locks'?.5:0,x=p.x+offset,y=p.y+offset;

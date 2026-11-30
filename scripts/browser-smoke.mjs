@@ -452,6 +452,28 @@ try{
  assert.ok(await page.locator('#game canvas').evaluate(c=>c.width>=32*48&&c.height>=23*48));
  await page.reload({waitUntil:'domcontentloaded'});await page.locator('#pause').waitFor({state:'visible',timeout:20000});
  assert.equal(new URL(page.url()).searchParams.get('scenario'),'datacenter-proc-v1-42');assert.equal(await page.locator('#deploy-squad').isVisible(),false);
+ // A fresh context isolates stock purchases from the earlier weapon wallet assertions.
+ const stockPage=await browser.newPage({viewport:{width:390,height:844}});
+ try{
+  stockPage.on('pageerror',e=>errors.push(e.message));
+  await stockPage.goto(url,{waitUntil:'domcontentloaded'});
+  await stockPage.locator('#open-fixer-selection').click();
+  await stockPage.locator('#market-stock > summary').click();
+  const buy=stockPage.locator('[data-stock-buy="norinco-surplus"]'),sell=stockPage.locator('[data-stock-sell="norinco-surplus"]');
+  assert.ok(await sell.isDisabled());
+  await buy.click();await buy.click();
+  assert.match(await stockPage.locator('#fixer-funds').textContent(),/920 CR/);
+  assert.equal(await stockPage.locator('[data-stock-count="norinco-surplus"]').textContent(),'2');
+  await stockPage.reload({waitUntil:'domcontentloaded'});
+  await stockPage.locator('#open-fixer-selection').click();
+  await stockPage.locator('#market-stock > summary').click();
+  assert.equal(await stockPage.locator('[data-stock-count="norinco-surplus"]').textContent(),'2');
+  await sell.click();await sell.click();
+  assert.match(await stockPage.locator('#fixer-funds').textContent(),/968 CR/);
+  assert.ok(await sell.isDisabled());
+  assert.equal(await stockPage.locator('[data-stock-count="norinco-surplus"]').textContent(),'0');
+  assert.ok(await stockPage.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+ }finally{await stockPage.close();}
  assert.deepEqual(errors,[]);
  if(assetState!=='premium'){console.warn('::warning::Live R2 artwork unavailable; see HTTP/CORS diagnostics. Deterministic premium and outage tests remain mandatory.');if(process.env.REQUIRE_LIVE_SPRITES==='1')assert.equal(assetState,'premium');}
  console.log('Browser smoke passed: render, canvas selection, camera, pause, restart, mobile layout');

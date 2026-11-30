@@ -1,0 +1,25 @@
+// Inspection only: this does not grant access or change the target of an action.
+const devices=[
+ ['terminals','Terminal de seguridad','Comprometido'],
+ ['computers','Ordenador de patrullas','Descargado'],
+ ['alarms','Panel de alarma','Desactivado'],
+ ['breakers','Cuadro eléctrico','Desactivado']
+];
+export function contextObjectAt(sim,x,y){
+ const security=sim.state.security;
+ const candidates=[];
+ for(const [key,name,done] of devices){
+  for(const item of security[key]||[]){
+   const d=Math.hypot(x-item.x,y-item.y);
+   if(d<.45)candidates.push({d,x:item.x,y:item.y,label:name+' · '+(item.hacked?done:'Activo')});
+  }
+ }
+ for(const item of security.sensors||[]){
+  const d=Math.hypot(x-item.x,y-item.y);
+  if(d<.35)candidates.push({d,x:item.x,y:item.y,label:'Sensor · '+(!item.active?'Desactivado':item.alerted?'Alerta':'Activo')});
+ }
+ if(candidates.length){candidates.sort((a,b)=>a.d-b.d);const {d,...result}=candidates[0];return result;}
+ const door=sim.doorAt(Math.floor(x),Math.floor(y));
+ if(!door)return null;
+ return {x:door.x+.5,y:door.y+.5,label:door.open?'Puerta · Abierta':door.locked?'Puerta · Cerradura electrónica':'Puerta · Cerrada'};
+}

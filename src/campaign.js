@@ -116,7 +116,7 @@ export function resolveCampaignFollowup(record,raw,scenario){
 }
 export function recordCampaignFollowup(record,recipient,scenario,report){
  const safe=sanitizeCampaign(record),route=campaignFollowup(safe);
- if(!route||resolveCampaignFollowup(safe,recipient,scenario)!==recipient||typeof report?.success!=='boolean'||route.attempts===Number.MAX_SAFE_INTEGER)return {record:safe,accepted:false};
+ if(!route||recipient!==route.recipient||resolveCampaignFollowup(safe,recipient,scenario)!==route.recipient||typeof report?.success!=='boolean'||route.attempts===Number.MAX_SAFE_INTEGER)return {record:safe,accepted:false};
  safe.at(-1).followup={attempts:route.attempts+1,completed:report.success,score:report.success?count(report.score):0};
  return {record:safe,accepted:true};
 }

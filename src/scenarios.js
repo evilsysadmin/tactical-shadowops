@@ -2,7 +2,7 @@
 // Black Envelope keeps its seeded operation codes; authored scenarios are fixed
 // maps loaded from src/maps/*.json (see levels.js).
 import {makeOperation} from './operation.js';
-import {facilityScenario,facilityReference,formatFacilityReference,parseFacilityReference} from './facilityCatalog.js';
+import {facilityScenario,facilityReference,formatFacilityReference,parseFacilityReference,warehouseScenario} from './facilityCatalog.js';
 import {makeSim} from './sim.js';
 import {LEVELS,BLACK_ENVELOPE,makeLevel} from './levels.js';
 export const BLACK_ENVELOPE_ID=BLACK_ENVELOPE.id;
@@ -14,4 +14,4 @@ export const SCENARIOS=Object.freeze([
 export const facilityId=seed=>formatFacilityReference(seed,1);
 export const facilitySeed=id=>facilityReference(id)?.version===1?facilityReference(id).seed:null;
 export const parseFacilitySeed=value=>parseFacilityReference(value,1)?.version===1?parseFacilityReference(value,1).seed:null;
-export const scenarioById=id=>SCENARIOS.find(s=>s.id===id)||facilityScenario(id)||SCENARIOS[0];
+export const scenarioById=id=>SCENARIOS.find(s=>s.id===id)||facilityScenario(id)||warehouseScenario(id)||SCENARIOS[0];

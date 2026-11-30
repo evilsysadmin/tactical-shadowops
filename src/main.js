@@ -40,7 +40,7 @@ import {makeCamera,canvasPoint} from './camera.js';
 import {bakeEnvironment,floorKind} from './environment.js';
 import {drawInterior,roomLabels} from './interior.js';
 import {SCENARIOS,scenarioById,BLACK_ENVELOPE_ID} from './scenarios.js';
-import {formatFacilityReference,parseFacilityReference,DEFAULT_FACILITY_VERSION} from './facilityCatalog.js';
+import {formatFacilityReference,formatWarehouseReference,parseProceduralReference,DEFAULT_FACILITY_VERSION} from './facilityCatalog.js';
 import {drawDoor,drawBeacon,ambientPulse} from './sceneryFx.js';
 import {DEFAULT_SPRITE_BASE,loadPremium,actorPose,actorKey,fitFrame,atlasFrame} from './sprites.js';
 const S=48;
@@ -470,13 +470,16 @@ for(const [id,value] of selectableScenarios.map(s=>[s.button,s.id]))el(id).oncli
 const randomFacility=document.createElement('button');randomFacility.type='button';randomFacility.id='select-new-facility';
 const randomTitle=document.createElement('strong'),randomSub=document.createElement('small');randomTitle.textContent='Nueva instalación procedural';randomSub.textContent='Edificio variable · Seguridad electrónica · Semilla reproducible';randomFacility.append(randomTitle,randomSub);document.querySelector('.mission-options')?.append(randomFacility);
 randomFacility.onclick=()=>{let seed=Math.floor(Math.random()*0x100000000);if(seed===scenario.seed)seed=(seed+1)>>>0;navigateScenario(formatFacilityReference(seed));};
+const randomWarehouse=document.createElement('button');randomWarehouse.type='button';randomWarehouse.id='select-new-warehouse';
+const warehouseTitle=document.createElement('strong'),warehouseSub=document.createElement('small');warehouseTitle.textContent='Nuevo almacén procedural';warehouseSub.textContent='Nave abierta · Pasillos de carga · Seguridad electrónica';randomWarehouse.append(warehouseTitle,warehouseSub);document.querySelector('.mission-options')?.append(randomWarehouse);
+randomWarehouse.onclick=()=>{let seed=Math.floor(Math.random()*0x100000000);if(seed===scenario.seed)seed=(seed+1)>>>0;navigateScenario(formatWarehouseReference(seed));};
 const facilityInput=el('facility-seed'),facilityStatus=el('facility-seed-status');
 const facilityVersion=el('facility-version');
-facilityVersion.value=String(scenario.procedural?scenario.version:DEFAULT_FACILITY_VERSION);
+facilityVersion.value=scenario.family==='warehouse'?'warehouse':String(scenario.procedural?scenario.version:DEFAULT_FACILITY_VERSION);
 if(scenario.procedural)facilityInput.value=String(scenario.seed);
 el('facility-seed-form').onsubmit=e=>{
  e.preventDefault();
- const reference=parseFacilityReference(facilityInput.value,Number(facilityVersion.value));
+ const reference=parseProceduralReference(facilityInput.value,facilityVersion.value);
  if(reference===null){facilityInput.setAttribute('aria-invalid','true');facilityStatus.textContent='Semilla inválida: usa un entero entre 0 y 4294967295.';return;}
  facilityInput.removeAttribute('aria-invalid');
  const next=reference.id;

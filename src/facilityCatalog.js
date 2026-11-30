@@ -1,6 +1,7 @@
 import {makeFacilityLevel} from './proceduralFacility.js';
 import {makeSecuredFacilityLevel} from './proceduralSecurity.js';
 import {makeConnectedFacilityLevel} from './proceduralConnected.js';
+import {makeWarehouseLevel} from './proceduralWarehouse.js';
 import {makeLevel} from './levels.js';
 import {makeSim} from './sim.js';
 
@@ -30,5 +31,30 @@ export function facilityScenario(id){
  const ref=facilityReference(id);
  if(!ref)return null;
  const level=ref.version===1?makeFacilityLevel(ref.seed):ref.version===2?makeSecuredFacilityLevel(ref.seed):makeConnectedFacilityLevel(ref.seed);
+ return Object.freeze({...ref,name:level.name,title:level.title,subtitle:level.subtitle,seeded:false,procedural:true,button:level.button,rooms:level.rooms,classicBestKey:level.bestKey,make:({mode})=>makeLevel(level,makeSim,{mode})});
+}
+
+export function warehouseReference(id){
+ if(typeof id!=='string')return null;
+ const match=/^warehouse-proc-v1-(0|[1-9][0-9]{0,9})$/.exec(id);
+ if(!match)return null;
+ const seed=Number(match[1]);
+ return seed<=0xffffffff?{id,version:1,seed,family:'warehouse'}:null;
+}
+export function formatWarehouseReference(seed){
+ if(!Number.isSafeInteger(seed)||seed<0||seed>0xffffffff)throw new RangeError('Invalid warehouse seed');
+ return 'warehouse-proc-v1-'+seed;
+}
+export function parseProceduralReference(input,selection=String(DEFAULT_FACILITY_VERSION)){
+ if(typeof input!=='string')return null;
+ const value=input.trim();
+ if(value.startsWith('warehouse-'))return warehouseReference(value);
+ if(value.startsWith('facility-'))return facilityReference(value);
+ return selection==='warehouse'?warehouseReference('warehouse-proc-v1-'+value):parseFacilityReference(value,Number(selection));
+}
+export function warehouseScenario(id){
+ const ref=warehouseReference(id);
+ if(!ref)return null;
+ const level=makeWarehouseLevel(ref.seed);
  return Object.freeze({...ref,name:level.name,title:level.title,subtitle:level.subtitle,seeded:false,procedural:true,button:level.button,rooms:level.rooms,classicBestKey:level.bestKey,make:({mode})=>makeLevel(level,makeSim,{mode})});
 }

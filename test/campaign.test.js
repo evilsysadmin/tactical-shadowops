@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {CAMPAIGN_ID,CAMPAIGN_STAGES,CAMPAIGN_KEY,sanitizeCampaign,nextCampaignStage,resolveCampaignStage,recordCampaignOutcome,readCampaign,writeCampaign,campaignStageMedical,applyCampaignMedical,applyCampaignStageSupplies,previewCampaignStageSupplies} from '../src/campaign.js';
+import {CAMPAIGN_ID,CAMPAIGN_STAGES,CAMPAIGN_KEY,sanitizeCampaign,nextCampaignStage,resolveCampaignStage,recordCampaignOutcome,readCampaign,writeCampaign,campaignStageMedical,applyCampaignMedical,applyCampaignStageSupplies,previewCampaignStageSupplies,campaignStageMedkitCandidates} from '../src/campaign.js';
 import {SCENARIOS} from '../src/scenarios.js';
 import {missionReport} from '../src/report.js';
 test('campaign stages name real fixed scenarios and require an explicit matching URL context',()=>{
@@ -82,4 +82,18 @@ test('campaign supply preview exactly matches deployed inventory without changin
  assert.equal(JSON.stringify(stage.state.agents),before);assert.equal(preview[0].rounds,23);assert.equal(preview[0].medkits,1);
  assert.deepEqual(previewCampaignStageSupplies(previous,null,stage.state.agents,stage.state.difficulty),[]);
  stage.sealDeployment();assert.deepEqual(applyCampaignStageSupplies(previous,1,stage.state.agents),preview);
+});
+
+
+test('manual campaign medical allocation respects capacity and matches the real deployment',()=>{
+ const record=sanitizeCampaign([{attempts:1,completed:true,score:900,supplies:{Vega:{rounds:5,medkits:0},Echo:{rounds:5,medkits:1}}}]);
+ const fresh=()=>SCENARIOS.find(x=>x.id==='bank-v1').make({mode:'turns'});
+ for(const [choice,expected] of [['auto',[1,1]],['Vega',[1,1]],['Echo',[0,2]],['invalid',[1,1]]]){
+  const s=fresh(),before=JSON.stringify(s.state.agents);assert.deepEqual(campaignStageMedkitCandidates(record,1,s.state.agents),['Vega','Echo']);
+  const p=previewCampaignStageSupplies(record,1,s.state.agents,'standard',choice);assert.deepEqual(p.map(r=>r.medkits),expected);assert.equal(JSON.stringify(s.state.agents),before);
+  s.sealDeployment();assert.deepEqual(applyCampaignStageSupplies(record,1,s.state.agents,choice),p);
+ }
+ const full=sanitizeCampaign([{attempts:1,completed:true,supplies:{Vega:{rounds:5,medkits:2},Echo:{rounds:5,medkits:0}}}]);const s=fresh();
+ assert.deepEqual(campaignStageMedkitCandidates(full,1,s.state.agents),['Echo']);assert.deepEqual(previewCampaignStageSupplies(full,1,s.state.agents,'standard','Vega').map(r=>r.medkits),[2,1]);
+ assert.deepEqual(campaignStageMedkitCandidates(full,null,s.state.agents),[]);
 });

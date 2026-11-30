@@ -1,3 +1,4 @@
+import {sanitizeCampaignWounds,captureCampaignWounds,campaignMedicalPreview} from './campaignMedical.js';
 // One bounded, local campaign. Advancement requires a real successful report
 // for the current stage and scenario; ordinary missions never count.
 export const CAMPAIGN_ID='black-ledger';
@@ -15,7 +16,7 @@ export function sanitizeCampaign(value){
   const row=unlocked&&Array.isArray(value)?value[i]:null,attempts=count(row?.attempts);
   const completed=attempts>0&&row?.completed===true;
   unlocked=completed;
-  return {attempts,completed,score:completed?count(row?.score):0,...(completed&&EVIDENCE_STATES.includes(row?.evidence)?{evidence:row.evidence}:{})};
+  return {attempts,completed,score:completed?count(row?.score):0,wounds:completed?sanitizeCampaignWounds(row?.wounds):{},...(completed&&EVIDENCE_STATES.includes(row?.evidence)?{evidence:row.evidence}:{})};
  });
 }
 export function nextCampaignStage(record){
@@ -27,11 +28,11 @@ export function resolveCampaignStage(id,raw,scenario){
  const stage=Number(raw);
  return CAMPAIGN_STAGES[stage].scenario===scenario?stage:null;
 }
-export function recordCampaignOutcome(record,stage,scenario,report){
+export function recordCampaignOutcome(record,stage,scenario,report,agents){
  const next=sanitizeCampaign(record);
  if(!Number.isInteger(stage)||stage!==nextCampaignStage(next)||CAMPAIGN_STAGES[stage]?.scenario!==scenario||typeof report?.success!=='boolean')return {record:next,accepted:false,advanced:false};
  const row=next[stage];if(row.attempts===Number.MAX_SAFE_INTEGER)return {record:next,accepted:false,advanced:false};
- row.attempts++;row.completed=report.success;row.score=report.success?count(report.score):0;
+ row.attempts++;row.completed=report.success;row.score=report.success?count(report.score):0;row.wounds=captureCampaignWounds(agents,report)||{};
  if(report.success&&report.intelAvailable===false)row.evidence='unavailable';
  else if(report.success&&report.intelAvailable===true&&typeof report.intelSecured==='boolean')row.evidence=report.intelSecured?'secured':'missed';
  return {record:next,accepted:true,advanced:report.success};
@@ -56,4 +57,16 @@ export function readCampaign(storage){
 }
 export function writeCampaign(storage,record){
  try{if(!storage)return false;storage.setItem(CAMPAIGN_KEY,JSON.stringify({version:1,stages:sanitizeCampaign(record)}));return true;}catch{return false;}
+}
+
+// Previous successful stage owns the wound snapshot. Retries and reloads never heal it again.
+export function campaignStageMedical(record,stage,agents){
+ const safe=sanitizeCampaign(record);
+ if(!Number.isInteger(stage)||stage<=0||stage!==nextCampaignStage(safe))return [];
+ return campaignMedicalPreview(agents,safe[stage-1].wounds);
+}
+export function applyCampaignMedical(record,stage,agents){
+ const preview=campaignStageMedical(record,stage,agents);
+ for(const row of preview){const a=agents.find(agent=>agent.name===row.name);if(a)a.hp=row.hp;}
+ return preview;
 }

@@ -378,7 +378,7 @@ body[data-deployment=briefing] #setup-mode .mode-menu{margin:0}
  body[data-deployment=deployed] .field-hud .field-status{display:block;text-align:center}
  body[data-deployment=deployed] .field-hud p{margin:0;font-size:12px;line-height:1.35}
  body[data-deployment=deployed] #input-hint{display:none}
- body[data-deployment=deployed] .move-preview{grid-column:2;grid-row:1 / -1;align-self:end;justify-self:center;margin:0 0 14px;max-width:min(720px,90%);z-index:7;border:1px solid var(--line);border-radius:14px;padding:5px 14px;background:rgba(9,18,24,.9);pointer-events:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ body[data-deployment=deployed] .move-preview{grid-column:2;grid-row:1 / -1;align-self:end;justify-self:center;margin:0 0 14px;max-width:min(720px,90%);z-index:7;border:1px solid var(--line);border-radius:14px;padding:5px 14px;background:rgba(9,18,24,.9);pointer-events:none;white-space:normal;overflow-wrap:anywhere;line-height:1.45;text-align:center;min-width:0}
  body[data-deployment=deployed] #report:not([hidden]){position:absolute;left:50%;top:45%;transform:translate(-50%,-50%);z-index:20;width:min(640px,90vw);max-height:80vh;overflow:auto;margin:0;box-shadow:0 20px 60px rgba(0,0,0,.6)}
 }
 .field-frame{min-width:0}

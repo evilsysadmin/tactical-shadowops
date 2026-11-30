@@ -199,6 +199,7 @@ try{
   assert.ok(await page.evaluate(()=>{const map=document.querySelector('#game canvas').getBoundingClientRect(),end=document.querySelector('#pause').getBoundingClientRect();return map.top>=0&&map.bottom<=innerHeight&&end.bottom<=innerHeight&&end.top>=0&&(end.top>=map.bottom-1||end.left>=map.right-1||end.right<=map.left+1);}),'full field and turn control fit '+width+'x'+height);
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'desktop horizontal overflow '+width);
   assert.ok(await page.evaluate(railFits),'short laptop rail does not overlap '+width+'x'+height);
+  assert.ok(await page.evaluate(()=>{const p=document.querySelector('#move-preview'),r=p.getBoundingClientRect(),f=document.querySelector('.field-frame').getBoundingClientRect();return !p.hidden&&getComputedStyle(p).whiteSpace==='normal'&&p.scrollWidth<=p.clientWidth+1&&p.scrollHeight<=p.clientHeight+1&&r.left>=f.left-1&&r.right<=f.right+1;}),'tactical preview remains readable without clipping '+width+'x'+height);
   if(width===1366)await capture(page,{path:'artifacts/laptop-tactical-fit.png'});
   await page.mouse.move(0,0);
   await page.waitForFunction(()=>document.querySelector('#move-preview').hidden);

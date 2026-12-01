@@ -1,4 +1,4 @@
-import test from 'node:test';import assert from 'node:assert/strict';import {floorKind,tileNoise,exposedEdges,drawEnvironment,wallFaces,ambientLight,bakeEnvironment,floorContactShadows,surfaceWear} from '../src/environment.js';import {MAP,makeSim} from '../src/sim.js';
+import test from 'node:test';import assert from 'node:assert/strict';import {floorKind,tileNoise,exposedEdges,drawEnvironment,wallFaces,ambientLight,bakeEnvironment,floorContactShadows,surfaceWear,floorLightGrade} from '../src/environment.js';import {MAP,makeSim} from '../src/sim.js';
 test('floor zones and grain are deterministic',()=>{assert.equal(floorKind(4,3),'concrete');assert.equal(floorKind(4,9),'service');assert.equal(floorKind(14,3),'office');assert.equal(floorKind(14,9),'archive');assert.equal(tileNoise(2,3,4),tileNoise(2,3,4));assert.ok(tileNoise(2,3,4)>=0&&tileNoise(2,3,4)<1);assert.notEqual(tileNoise(2,3,4),tileNoise(2,3,5));});
 test('wall edges follow collision map, including adjacent door openings',()=>{const s=makeSim(MAP);assert.equal(exposedEdges(s.cell,10,3).south,true);assert.equal(exposedEdges(s.cell,10,2).south,false);});
 test('static scene renders using graphics primitives without mutating simulation',()=>{const s=makeSim(MAP),before=JSON.stringify(s.state);let calls=0;const g=new Proxy({}, {get:()=> (...args)=>{assert.ok(args.every(Number.isFinite));calls++;}});drawEnvironment(g,s,48);assert.ok(calls>1000);assert.equal(JSON.stringify(s.state),before);});
@@ -48,4 +48,13 @@ test('room-specific static wear is deterministic, bounded and low contrast',()=>
  }
  assert.notDeepEqual(surfaceWear('office',3,4,48),surfaceWear('service',3,4,48));
  assert.notDeepEqual(surfaceWear('concrete',3,4,48),surfaceWear('concrete',4,4,48));
+});
+
+test('baked cinematic grading enhances authored lights without creating new pools or changing simulation illumination',()=>{
+ const center=ambientLight(13.5,4.5),outside=ambientLight(17.5,4.5),other=ambientLight(9.5,4.5),before=JSON.stringify(center);
+ const lit=floorLightGrade(center),dark=floorLightGrade(outside);
+ assert.ok(lit.glow>center.alpha&&lit.glow<=.48);assert.equal(lit.color,center.color);
+ assert.ok(lit.shade<dark.shade&&dark.shade<=.075);assert.equal(dark.glow,0);
+ assert.equal(floorLightGrade(other).glow,0);assert.equal(JSON.stringify(center),before);
+ for(const a of [0,.01,.1,.2,.34,1,-1,NaN]){const g=floorLightGrade({alpha:a,color:123});assert.ok(g.glow>=0&&g.glow<=.48&&g.shade>=0&&g.shade<=.075);}
 });

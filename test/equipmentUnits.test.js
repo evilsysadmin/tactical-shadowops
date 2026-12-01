@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {normalizeEquipmentUnits,equipmentAvailability,canAllocateEquipment} from '../src/equipmentUnits.js';
+import {normalizeEquipmentUnits,equipmentAvailability,canAllocateEquipment,deploymentStockIssues} from '../src/equipmentUnits.js';
 
 test('new squad owns exactly two basic pistols and no other equipment units',()=>{
  assert.deepEqual(normalizeEquipmentUnits(null),{weapons:{kyonshang:2},accessories:{}});
@@ -35,4 +35,17 @@ test('finite stock prevents a second operative from allocating the same sole uni
 });
 test('invalid count entries cannot become inventory',()=>{
  assert.deepEqual(normalizeEquipmentUnits({equipmentUnits:{weapons:{mp5:1.5,usp:Infinity,service:'2',p90:Number.MAX_SAFE_INTEGER+1},accessories:{optic:NaN}}}),{weapons:{kyonshang:2},accessories:{}});
+});
+
+test('deployment audit reports only known shortages without inflating stock or mutating assignments',()=>{
+ const units=normalizeEquipmentUnits({equipmentUnits:{weapons:{mp5:1},accessories:{optic:1}}});
+ const choices={Vega:{primary:'mp5',primaryAccessory:'optic'},Echo:{primary:'mp5',primaryAccessory:'optic',secondary:'usp'}};
+ const before=JSON.stringify([units,choices]),issues=deploymentStockIssues(units,choices);
+ assert.equal(issues.length,3);
+ assert.deepEqual(issues.find(i=>i.id==='mp5'),{group:'weapons',id:'mp5',name:'HK MP5',owned:1,assigned:2,missing:1});
+ assert.equal(issues.find(i=>i.id==='usp').owned,0);
+ assert.equal(issues.find(i=>i.id==='optic').missing,1);
+ assert.equal(JSON.stringify([units,choices]),before);
+ assert.deepEqual(deploymentStockIssues(units,{Vega:{primary:'mp5',primaryAccessory:'optic'},Echo:{primary:'kyonshang'}}),[]);
+ assert.deepEqual(deploymentStockIssues(units,{}),[]);
 });

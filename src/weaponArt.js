@@ -4,27 +4,27 @@ import {weaponDefinition} from './loadout.js';
 // The catalog and simulation remain the authoritative source of game items.
 export const DEFAULT_WEAPON_ART_BASE='https://pub-f0be1794299649a098887e77cc80047e.r2.dev/art/nexo/v1';
 const FAMILY_ART=Object.freeze({
- pistols:Object.freeze({file:'pistol.webp',label:'Pistolas'}),
- smgs:Object.freeze({file:'smg.webp',label:'Subfusiles'})
+ pistols:Object.freeze({file:'pistol.webp',label:'Pistolas',width:680,height:216}),
+ smgs:Object.freeze({file:'smg.webp',label:'Subfusiles',width:658,height:216})
 });
 export function weaponArt(id,base=import.meta.env?.VITE_WEAPON_ART_BASE||DEFAULT_WEAPON_ART_BASE){
  const family=weaponDefinition(id)?.category;
  const asset=family&&Object.hasOwn(FAMILY_ART,family)?FAMILY_ART[family]:null;
  if(!asset||!base||base==='off')return null;
- return {family,label:asset.label,url:base.replace(/\/+$/,'')+'/'+asset.file};
+ return {family,label:asset.label,width:asset.width,height:asset.height,url:base.replace(/\/+$/,'')+'/'+asset.file};
 }
-export function createWeaponArt(id,doc=globalThis.document){
+export function createWeaponArt(id,doc=globalThis.document,slotLabel=''){
  const art=weaponArt(id);if(!art)return null;
- const card=doc.createElement('figure');card.className='weapon-family-art';card.hidden=true;
- const image=doc.createElement('img');image.alt='';image.decoding='async';image.loading='lazy';
- const caption=doc.createElement('figcaption');caption.textContent='Arte de familia · '+art.label;
- image.addEventListener('load',()=>{card.hidden=false;},{once:true});
- image.addEventListener('error',()=>{card.hidden=true;},{once:true});
- card.append(image,caption);image.src=art.url;
- // Keep the text UI intact during loading, on CDN failure or when disabled.
- // Hidden figures would prevent lazy loading, so these small cached images
- // are requested eagerly only when their parent view builds a card.
- image.loading='eager';
+ const card=doc.createElement('figure');card.className='weapon-family-art';card.dataset.artState='loading';
+ const viewport=doc.createElement('div');viewport.className='weapon-art-viewport';
+ const image=doc.createElement('img');image.alt='';image.decoding='async';image.loading='lazy';image.width=art.width;image.height=art.height;image.hidden=true;
+ const fallback=doc.createElement('span');fallback.className='weapon-art-placeholder';fallback.setAttribute('aria-hidden','true');fallback.textContent=art.label;
+ const caption=doc.createElement('figcaption');caption.textContent=(slotLabel?slotLabel+' · ':'')+'Arte de familia · '+art.label;
+ image.addEventListener('load',()=>{card.dataset.artState='ready';image.hidden=false;fallback.hidden=true;},{once:true});
+ image.addEventListener('error',()=>{card.dataset.artState='fallback';image.hidden=true;fallback.hidden=false;},{once:true});
+ // Reserve the same display area in all states. A hidden image cannot reliably
+ // lazy-load, so request these small family assets eagerly when a card is built.
+ image.loading='eager';viewport.append(image,fallback);card.append(viewport,caption);image.src=art.url;
  return card;
 }
 const briefingRows=new WeakMap();
@@ -34,6 +34,6 @@ export function renderBriefingWeaponArt(anchor,slots){
  if(previous?.signature===signature)return;
  previous?.row.remove();
  const doc=anchor.ownerDocument,row=doc.createElement('div');row.className='briefing-weapon-art';
- for(const id of ids){const card=createWeaponArt(id,doc);if(card)row.append(card);}
+ for(const [i,id] of ids.entries()){const card=createWeaponArt(id,doc,i===0?'Principal':'Secundaria');if(card)row.append(card);}
  anchor.after(row);briefingRows.set(anchor,{signature,row});
 }

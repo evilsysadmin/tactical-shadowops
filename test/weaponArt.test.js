@@ -14,15 +14,24 @@ test('every implemented weapon uses its honest family illustration',()=>{
  assert.equal(weaponArt('service','off'),null);
  assert.equal(weaponArt('mp5','/art/nexo/v1/').url,'/art/nexo/v1/smg.webp');
 });
-test('art remains optional and invisible until successful load',()=>{
- const make=()=>({children:[],events:{},append(...nodes){this.children.push(...nodes)},addEventListener(key,fn){this.events[key]=fn}});
+test('art reserves a stable viewport and has an explicit fallback state',()=>{
+ const make=()=>({children:[],events:{},dataset:{},append(...nodes){this.children.push(...nodes)},setAttribute(){},addEventListener(key,fn){this.events[key]=fn}});
  const doc={createElement:make};
- const card=createWeaponArt('service',doc);
- assert.equal(card.hidden,true);
- assert.equal(card.children[0].alt,'');
- card.children[0].events.load();
- assert.equal(card.hidden,false);
- card.children[0].events.error();
- assert.equal(card.hidden,true);
+ const card=createWeaponArt('service',doc,'Principal');
+ const [viewport,caption]=card.children,[image,fallback]=viewport.children;
+ assert.equal(card.dataset.artState,'loading');
+ assert.equal(image.hidden,true);
+ assert.equal(image.alt,'');
+ assert.equal(image.width,680);
+ assert.equal(image.height,216);
+ assert.match(caption.textContent,/Principal/);
+ image.events.load();
+ assert.equal(card.dataset.artState,'ready');
+ assert.equal(image.hidden,false);
+ assert.equal(fallback.hidden,true);
+ image.events.error();
+ assert.equal(card.dataset.artState,'fallback');
+ assert.equal(image.hidden,true);
+ assert.equal(fallback.hidden,false);
  assert.equal(createWeaponArt(null,doc),null);
 });

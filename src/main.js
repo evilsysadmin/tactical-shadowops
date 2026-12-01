@@ -1,3 +1,4 @@
+import {deploymentStockIssues} from './equipmentUnits.js';
 import {renderSquadStock} from './squadStockView.js';
 import {readEconomy,beginEconomyRun,settleEconomyRun,initializeEconomyLicenses,buyWeaponLicense,sellWeaponLicense,buyStockLots,sellStockLots} from './economy.js';
 import {createStockView} from './stockView.js';
@@ -395,8 +396,14 @@ function renderMissionScoreBreakdown(report){
 function renderEconomyBalance(){
  const anchor=el('briefing-operation');let line=el('briefing-credits');
  if(!line){line=document.createElement('p');line.id='briefing-credits';line.className='briefing-note';anchor.after(line);}
- const value='Fondos de la escuadra: '+readEconomy(deploymentStorage()).balance+' CR';
+ const wallet=readEconomy(deploymentStorage()),value='Fondos de la escuadra: '+wallet.balance+' CR';
  if(line.textContent!==value)line.textContent=value;
+ let audit=el('briefing-stock-audit');
+ if(!audit){audit=document.createElement('p');audit.id='briefing-stock-audit';audit.className='briefing-note';audit.setAttribute('role','status');line.after(audit);}
+ const issues=briefing?deploymentStockIssues(wallet.equipmentUnits,captureDeployment(sim)):[];
+ audit.hidden=issues.length===0;
+ const message=issues.length?'Revisa el inventario antes de desplegar: '+issues.map(i=>i.name+' ('+i.assigned+' asignadas / '+i.owned+' en propiedad)').join(' · '):'';
+ if(audit.textContent!==message)audit.textContent=message;
 }
 function renderMissionPayment(report,contract){
  const result=settleEconomyRun(deploymentStorage(),economyRun,report,contract);

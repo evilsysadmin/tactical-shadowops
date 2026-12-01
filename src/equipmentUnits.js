@@ -47,3 +47,16 @@ export function canAllocateEquipment(units,choices,group,id,name,slot){
  if(!operatives.includes(name)||!Object.hasOwn(groups,group)||!groups[group].keys.includes(slot))return false;
  return equipmentAvailability(units,choices,group,id,{name,slot}).available>0;
 }
+
+// Report discrepancies without changing either the finite ledger or a saved
+// deployment. Unknown or absent assignments do not create inventory.
+export function deploymentStockIssues(units,choices){
+ const issues=[];
+ for(const [group,config] of Object.entries(groups)){
+  for(const item of config.catalog){
+   const {owned,assigned}=equipmentAvailability(units,choices,group,item.id);
+   if(assigned>owned)issues.push({group,id:item.id,name:item.name,owned,assigned,missing:assigned-owned});
+  }
+ }
+ return issues;
+}

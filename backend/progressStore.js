@@ -21,8 +21,16 @@ function validatedPayload(payload){
 function requireAccount(accountId){
  if(typeof accountId!=='string'||!/^[A-Za-z0-9][A-Za-z0-9:_-]{0,127}$/.test(accountId))throw new TypeError('Invalid account ID');
 }
+export class ProgressIntegrityError extends Error{
+ constructor(){super('Invalid stored progress');this.name='ProgressIntegrityError';this.code='PROGRESS_INTEGRITY';}
+}
 function publicRecord(doc){
- return doc?{schemaVersion:doc.schemaVersion,revision:doc.revision,progress:doc.progress,updatedAt:doc.updatedAt}:null;
+ if(!doc)return null;
+ try{
+  if(doc.schemaVersion!==PROGRESS_SCHEMA_VERSION||!Number.isSafeInteger(doc.revision)||doc.revision<1||typeof doc.updatedAt!=='string'||new Date(doc.updatedAt).toISOString()!==doc.updatedAt)throw new ProgressIntegrityError();
+  const progress=validatedPayload(doc.progress);
+  return {schemaVersion:doc.schemaVersion,revision:doc.revision,progress,updatedAt:doc.updatedAt};
+ }catch{throw new ProgressIntegrityError();}
 }
 export function createProgressStore(collection,{now=()=>new Date()}={}){
  return {

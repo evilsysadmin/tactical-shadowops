@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
 import {MongoClient} from 'mongodb';
-import {createProgressStore,MAX_PROGRESS_BYTES} from './progressStore.js';
+import {createProgressStore,MAX_PROGRESS_BYTES,ProgressIntegrityError} from './progressStore.js';
 const {MONGO_USER,MONGO_PASSWORD,MONGO_HOST='mongo',MONGO_DATABASE='tactical_shadowops'}=process.env;
 assert.ok(MONGO_USER&&MONGO_PASSWORD);
 const uri='mongodb://'+encodeURIComponent(MONGO_USER)+':'+encodeURIComponent(MONGO_PASSWORD)+'@'+MONGO_HOST+':27017/?authSource=admin';
@@ -32,6 +32,20 @@ try{
   await assert.rejects(store.read('../unknown'),TypeError);
   await assert.rejects(store.write(id,-1,{}),RangeError);
   assert.deepEqual(await store.read(id),winner);
-  console.log('Progress store: creation, revision conflicts, isolation, validation and readback passed');
+  // Invalid records must never be treated as missing progress or returned to a client.
+  for(const [suffix,patch] of [
+   ['future',{schemaVersion:2}],
+   ['revision',{revision:0}],
+   ['timestamp',{updatedAt:'not-a-date'}],
+   ['payload',{progress:{unrecognized:{}}}]
+  ]){
+   const corruptId='test:'+suffix;
+   await collection.insertOne({_id:corruptId,...winner,...patch});
+   await assert.rejects(store.read(corruptId),error=>error instanceof ProgressIntegrityError&&error.code==='PROGRESS_INTEGRITY'&&error.message==='Invalid stored progress');
+   assert.deepEqual(await store.write(corruptId,0,{}),{accepted:false,reason:'conflict'});
+  }
+  assert.deepEqual(await store.write('test:future',winner.revision,{}),{accepted:false,reason:'conflict'});
+  assert.deepEqual(await store.read(id),winner);
+  console.log('Progress store: creation, revision conflicts, isolation, validation, integrity and readback passed');
  }finally{await collection.drop();}
 }finally{await client.close();}

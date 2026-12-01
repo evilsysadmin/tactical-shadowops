@@ -541,6 +541,23 @@ try{
   assert.equal(await stockPage.evaluate(()=>localStorage.getItem('tactical-shadowops.mission.v1')),null);
   await stockPage.reload({waitUntil:'domcontentloaded'});
   await stockPage.locator('#mission-selection').waitFor({state:'visible',timeout:60000});
+  // A pre-existing replacement roster must drive career initialization.
+  await stockPage.evaluate(()=>{
+   localStorage.setItem('tactical-shadowops:roster:v1',JSON.stringify({version:1,revision:1,active:[{slot:'Vega',serviceId:'op-vega-2',generation:2},{slot:'Echo',serviceId:'Echo',generation:1}],fallen:[{slot:'Vega',serviceId:'Vega',generation:1,operation:'Helix'}]}));
+   const key='tactical-shadowops:career:v1',career=JSON.parse(localStorage.getItem(key));career.operatives.Vega.xp=900;localStorage.setItem(key,JSON.stringify(career));
+  });
+  await stockPage.reload({waitUntil:'domcontentloaded'});await stockPage.locator('#mission-selection').waitFor({state:'visible',timeout:60000});
+  await stockPage.locator('#open-briefing').click();await stockPage.locator('#briefing-0').click();await stockPage.locator('#dossier-tab-stats').click();
+  assert.equal(await stockPage.locator('#dossier-rank').textContent(),'Recluta');
+  await stockPage.getByRole('button',{name:'Cerrar ficha'}).click();await stockPage.locator('#deploy-squad').click();
+  await stockPage.locator('#abort-mission').waitFor({state:'visible'});
+  stockPage.once('dialog',d=>d.accept());await stockPage.locator('#abort-mission').click();await stockPage.locator('#report').waitFor({state:'visible'});
+  const replacementCareer=await stockPage.evaluate(()=>JSON.parse(localStorage.getItem('tactical-shadowops:career:v1')).operatives);
+  assert.equal(replacementCareer.Vega.xp,900);assert.equal(replacementCareer['op-vega-2'].missions,1);
+  await stockPage.evaluate(()=>localStorage.setItem('tactical-shadowops:roster:v1','{broken'));
+  await stockPage.reload({waitUntil:'domcontentloaded'});await stockPage.locator('#mission-selection').waitFor({state:'visible',timeout:60000});
+  await stockPage.locator('#open-briefing').click();assert.ok(await stockPage.locator('#deploy-squad').isDisabled());
+  assert.match(await stockPage.locator('#briefing-stock-audit').textContent(),/Plantilla no disponible/);
  }finally{await stockPage.close();}
  assert.deepEqual(errors,[]);
  if(assetState!=='premium'){console.warn('::warning::Live R2 artwork unavailable; see HTTP/CORS diagnostics. Deterministic premium and outage tests remain mandatory.');if(process.env.REQUIRE_LIVE_SPRITES==='1')assert.equal(assetState,'premium');}

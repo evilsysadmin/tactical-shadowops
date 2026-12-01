@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {ROSTER_KEY,initialRoster,validateRoster,planRosterReplacement,readRoster,commitRosterReplacement} from '../src/operativeRoster.js';
+import {ROSTER_KEY,initialRoster,validateRoster,planRosterReplacement,readRoster,commitRosterReplacement,bindRosterToMission,rosterMatchesMission} from '../src/operativeRoster.js';
 import {isLocalProgressKey} from '../src/localProgressReset.js';
 import {operativeCareer} from '../src/career.js';
 const memory=()=>{const map=new Map();return {getItem:k=>map.get(k)??null,setItem:(k,v)=>map.set(k,v)};};
@@ -37,4 +37,18 @@ test('invalid and future roster records cannot restore archived identities',()=>
  assert.equal(validateRoster({...roster,fallen:[]}),null);
  assert.equal(validateRoster({...roster,fallen:[...roster.fallen,...roster.fallen]}),null);
  assert.equal(validateRoster({...roster,revision:9}),null);
+});
+
+import {makeSim,MAP} from '../src/sim.js';
+import {applyCareer} from '../src/career.js';
+test('active roster binds before career initialization and rejects stale mission identities',()=>{
+ const roster=planRosterReplacement(initialRoster(),['Vega'],'Helix').roster;
+ const sim=makeSim(MAP,{mode:'turns'});assert.equal(rosterMatchesMission(sim,roster),false);
+ assert.ok(bindRosterToMission(sim,roster));assert.ok(rosterMatchesMission(sim,roster));
+ applyCareer(sim,{Vega:{xp:900},Echo:{xp:100}});
+ assert.equal(sim.state.agents[0].serviceId,'op-vega-2');assert.equal(sim.state.agents[0].perks.length,0);
+ assert.ok(sim.state.agents[1].perks.length>0);
+ const snapshot=sim.snapshot(),fresh=makeSim(MAP,{mode:'turns'});
+ assert.equal(fresh.restore(snapshot),false);assert.ok(bindRosterToMission(fresh,roster));assert.ok(fresh.restore(snapshot));
+ const before=JSON.stringify(fresh.state);assert.equal(bindRosterToMission(fresh,null),false);assert.equal(JSON.stringify(fresh.state),before);
 });

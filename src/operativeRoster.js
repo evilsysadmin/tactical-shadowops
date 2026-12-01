@@ -61,3 +61,18 @@ export function commitRosterReplacement(storage,expectedRevision,casualtyIds,ope
  if(!plan.ok)return plan;
  try{storage.setItem(ROSTER_KEY,JSON.stringify(plan.roster));return plan;}catch{return {ok:false,reason:'storage'};}
 }
+
+// Callsigns remain the two squad positions until the presentation layer is
+// migrated. Bind the real service identity before applying career or wounds.
+export function bindRosterToMission(sim,roster){
+ const current=validateRoster(roster),agents=sim?.state?.agents;
+ if(!current||!Array.isArray(agents)||agents.length!==current.active.length||
+  agents.some((a,i)=>a?.name!==current.active[i].slot))return false;
+ agents.forEach((a,i)=>{a.serviceId=current.active[i].serviceId;});
+ return true;
+}
+export function rosterMatchesMission(sim,roster){
+ const current=validateRoster(roster),agents=sim?.state?.agents;
+ return !!current&&Array.isArray(agents)&&agents.length===current.active.length&&
+  agents.every((a,i)=>a?.name===current.active[i].slot&&serviceIdentity(a)===current.active[i].serviceId);
+}

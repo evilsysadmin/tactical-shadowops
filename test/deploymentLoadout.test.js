@@ -1,8 +1,28 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {makeSim,MAP} from '../src/sim.js';
-import {captureDeployment,restoreDeployment,readDeployment,writeDeployment,DEPLOYMENT_KEY} from '../src/deploymentLoadout.js';
+import {captureDeployment,restoreDeployment,restoreFiniteDeployment,readDeployment,writeDeployment,DEPLOYMENT_KEY} from '../src/deploymentLoadout.js';
 test('fresh mission preserves chosen equipment per operative but not combat state',()=>{const old=makeSim(MAP,{mode:'turns'});assert.ok(old.armoryEquip(0,'primary','mp5'));assert.ok(old.armoryEquip(0,'secondary','p226'));assert.ok(old.armoryEquip(1,'primary','usp'));const a=old.state.agents[0];a.hp=34;a.ap=0;a.loadout.magazine=2;a.loadout.medkits=0;a.loadout.activeSlot='secondary';const next=makeSim(MAP,{mode:'realtime'});restoreDeployment(next,captureDeployment(old));const n=next.state.agents[0],b=next.state.agents[1];assert.equal(n.loadout.weapon,'mp5');assert.equal(n.loadout.slots.secondary.weapon,'p226');assert.equal(n.loadout.magazine,18);assert.equal(n.hp,100);assert.equal(n.loadout.medkits,1);assert.equal(b.loadout.weapon,'usp');assert.equal(b.loadout.slots.secondary.weapon,null);});
 test('invalid choices keep valid defaults and cannot assign a duplicate pistol',()=>{const s=makeSim(MAP,{mode:'turns'});restoreDeployment(s,{Vega:{primary:'bad',secondary:'usp'},Echo:{primary:'p226',secondary:'usp'}});assert.equal(s.state.agents[0].loadout.weapon,'service');assert.equal(s.state.agents[1].loadout.weapon,'p226');assert.equal(s.state.agents[1].loadout.slots.secondary.weapon,null);});
 
 test('browser preference stores only equipment IDs and safely handles malformed or blocked storage',()=>{const data=new Map(),storage={getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v)},s=makeSim(MAP,{mode:'turns'});assert.ok(s.armoryEquip(0,'primary','mp5'));s.state.agents[0].loadout.magazine=1;assert.ok(writeDeployment(storage,s));const raw=JSON.parse(data.get(DEPLOYMENT_KEY));assert.deepEqual(raw,{version:1,choices:captureDeployment(s)});const next=makeSim(MAP,{mode:'turns'});restoreDeployment(next,readDeployment(storage));assert.equal(next.state.agents[0].loadout.magazine,18);for(const bad of ['not json','null','{"version":2,"choices":{}}','{"version":1,"choices":[]}']){data.set(DEPLOYMENT_KEY,bad);assert.deepEqual(readDeployment(storage),{});}const blocked={getItem(){throw Error('blocked')},setItem(){throw Error('blocked')}};assert.deepEqual(readDeployment(blocked),{});assert.equal(writeDeployment(blocked,s),false);});
+
+test('finite restoration reconciles duplicate weapon and accessory choices without minting stock',()=>{
+ const s=makeSim(MAP,{mode:'turns'}),choices={Vega:{primary:'mp5',primaryAccessory:'optic'},Echo:{primary:'mp5',primaryAccessory:'optic'}};
+ const wallet={equipmentUnits:{weapons:{mp5:1},accessories:{optic:1}}},before=JSON.stringify([wallet,choices]);
+ const restored=restoreFiniteDeployment(s,choices,wallet);
+ assert.equal(restored.Vega.primary,'mp5');assert.equal(restored.Vega.primaryAccessory,'optic');
+ assert.equal(restored.Echo.primary,'kyonshang');assert.equal(restored.Echo.primaryAccessory,undefined);
+ assert.equal(restored.Vega.secondary,'kyonshang');assert.equal(JSON.stringify([wallet,choices]),before);
+});
+test('finite restoration preserves legitimate duplicate choices when stock permits',()=>{
+ const s=makeSim(MAP,{mode:'turns'}),choices={Vega:{primary:'mp5',secondary:'kyonshang',primaryAccessory:'optic'},Echo:{primary:'mp5',secondary:'kyonshang',primaryAccessory:'optic'}};
+ const wallet={equipmentUnits:{weapons:{mp5:2},accessories:{optic:2}}};
+ assert.deepEqual(restoreFiniteDeployment(s,choices,wallet),choices);
+});
+test('finite restoration never applies accessories onto fallback weapons or creates unowned gear',()=>{
+ const s=makeSim(MAP,{mode:'turns'}),choices={Vega:{primary:'missing',primaryAccessory:'optic'},Echo:{primary:'usp',primaryAccessory:'optic'}};
+ const wallet={ownedWeapons:['usp'],equipmentUnits:{weapons:{},accessories:{optic:1}}};
+ const restored=restoreFiniteDeployment(s,choices,wallet);
+ for(const a of Object.values(restored)){assert.equal(a.primary,'kyonshang');assert.equal(a.secondary,null);assert.equal(a.primaryAccessory,undefined);}
+});

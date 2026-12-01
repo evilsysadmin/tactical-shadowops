@@ -1,6 +1,7 @@
 import {configureWeapon,weaponDefinition,STARTER_WEAPON} from './loadout.js';
 import {configureAccessory} from './accessoryLoadout.js';
 import {accessoryDefinition} from './accessoryCatalog.js';
+import {normalizeEquipmentUnits,canAllocateEquipment} from './equipmentUnits.js';
 // Carry only deployment choices into a fresh mission. Never carry damage,
 // ammunition counts, current active slot, AP or consumed items.
 export function prepareStarterDeployment(sim){
@@ -41,4 +42,23 @@ export function readDeployment(storage){
 }
 export function writeDeployment(storage,sim){
  try{storage.setItem(DEPLOYMENT_KEY,JSON.stringify({version:1,choices:captureDeployment(sim)}));return true;}catch{return false;}
+}
+
+// Reconcile a fresh briefing only. Never invoke this for a resumed active mission.
+// The two starter pistols provide a valid fallback; saved preferences do not mint stock.
+export function restoreFiniteDeployment(sim,choices,wallet){
+ const units=normalizeEquipmentUnits(wallet,choices),ownedAccessories=Object.keys(units.accessories);
+ prepareStarterDeployment(sim);
+ const canAssign=(a,group,key,id)=>canAllocateEquipment(units,captureDeployment(sim),group,id,a.name,key);
+ for(const a of sim.state.agents){
+  const choice=Object.hasOwn(choices||{},a.name)?choices[a.name]:null;
+  if(!choice||!weaponDefinition(choice.primary)||!canAssign(a,'weapons','primary',choice.primary))continue;
+  configureWeapon(a.loadout,'primary',choice.primary);
+  if(weaponDefinition(choice.secondary)&&canAssign(a,'weapons','secondary',choice.secondary))configureWeapon(a.loadout,'secondary',choice.secondary);
+  for(const key of ['primary','secondary']){
+   const id=choice[key+'Accessory'];
+   if(a.loadout.slots[key].weapon===choice[key]&&accessoryDefinition(id)&&canAssign(a,'accessories',key+'Accessory',id))configureAccessory(a.loadout,key,id,ownedAccessories);
+  }
+ }
+ return captureDeployment(sim);
 }

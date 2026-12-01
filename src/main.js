@@ -1,5 +1,5 @@
 import {renderSquadServiceStats} from './squadServiceStats.js';
-import {deploymentStockIssues} from './equipmentUnits.js';
+import {deploymentStockStatus} from './equipmentUnits.js';
 import {renderSquadStock} from './squadStockView.js';
 import {readEconomy,beginEconomyRun,settleEconomyRun,initializeEconomyLicenses,buyEquipmentUnit,sellEquipmentUnit,buyStockLots,sellStockLots} from './economy.js';
 import {createStockView} from './stockView.js';
@@ -408,10 +408,11 @@ function renderEconomyBalance(){
  if(line.textContent!==value)line.textContent=value;
  let audit=el('briefing-stock-audit');
  if(!audit){audit=document.createElement('p');audit.id='briefing-stock-audit';audit.className='briefing-note';audit.setAttribute('role','status');line.after(audit);}
- const issues=briefing?deploymentStockIssues(wallet.equipmentUnits,captureDeployment(sim)):[];
- audit.hidden=issues.length===0;
- const message=issues.length?'Revisa el inventario antes de desplegar: '+issues.map(i=>i.name+' ('+i.assigned+' asignadas / '+i.owned+' en propiedad)').join(' · '):'';
+ const status=deploymentStockStatus(wallet.equipmentUnits,captureDeployment(sim));
+ audit.hidden=!briefing||status.ok;
+ const message=briefing?status.message:'';
  if(audit.textContent!==message)audit.textContent=message;
+ const deploy=el('deploy-squad');deploy.disabled=briefing&&!status.ok;deploy.title=briefing?status.message:'';
 }
 function renderMissionPayment(report,contract){
  const result=settleEconomyRun(deploymentStorage(),economyRun,report,contract);
@@ -491,7 +492,7 @@ for(const key of ['primary','secondary'])el('equip-'+key).onclick=()=>inventoryA
 el('dossier-medkit').onclick=()=>inventoryAction('heal',dossierIndex,()=>sim.useMedkit(dossierIndex));
 el('dossier-reload').onclick=()=>inventoryAction('reload',dossierIndex,()=>sim.reload(dossierIndex));
 const briefingView=createBriefingView(el);
-function deploySquad(){if(!briefing||selectingMission)return;briefing=false;economyRun=beginEconomyRun(deploymentStorage());sim.sealDeployment();applyCampaignStageSupplies(campaignRecord,campaignStage,sim.state.agents,campaignMedkitRecipient);clearPreview();frameClock.reset(performance.now());lastStatus='';sync();focusGame();}
+function deploySquad(){if(!briefing||selectingMission)return;if(!deploymentStockStatus(readEconomy(deploymentStorage()).equipmentUnits,captureDeployment(sim)).ok){renderEconomyBalance();return;}briefing=false;economyRun=beginEconomyRun(deploymentStorage());sim.sealDeployment();applyCampaignStageSupplies(campaignRecord,campaignStage,sim.state.agents,campaignMedkitRecipient);clearPreview();frameClock.reset(performance.now());lastStatus='';sync();focusGame();}
 el('deploy-squad').onclick=deploySquad;
 for(const prefix of ['campaign','report-campaign'])for(const id of ['cipher','iris'])el(prefix+'-handoff-'+id).onclick=()=>commitCampaignHandoff(id);
 el('campaign-start').onclick=openCampaignStage;
@@ -640,7 +641,7 @@ function door(){clearPreview();const agents=sim.selection();const near=[...sim.d
 function showOperation(){refreshCampaign();const o=sim.operation;el('game').dataset.scenario=scenario.id;el('scenario-select').value=scenario.id;el('scenario-name').textContent=scenario.title;el('new-op').disabled=fixedScenario;el('retry-new').hidden=fixedScenario;el('op-form').hidden=fixedScenario;extraction=o.extraction;security=o.security;el('security-select').disabled=o.code===CLASSIC;el('security-select').value=security;el('game').dataset.security=security;for(const modifier of DIFFICULTY_MODIFIERS)el('difficulty-'+modifier.id).checked=hasDifficultyModifier(difficulty,modifier.id);el('game').dataset.difficulty=difficulty;el('game').dataset.guardCount=String(o.guardCount);el('op-security').textContent='Vigilancia: '+o.guardCount+' guardias'+(security==='reinforced'?' · Reforzada':'');el('op-label').textContent='Operación '+o.label;el('game').dataset.operation=String(o.code);el('game').dataset.extraction=o.extraction;el('game').dataset.exit=sim.exit.x+','+sim.exit.y;el('classic-op').disabled=o.code===CLASSIC;el('extraction-select').disabled=o.code===CLASSIC;el('extraction-select').value=extraction;el('mission-exit').textContent='EXTRACCIÓN · '+o.exitRoom.toUpperCase();if(beacon){beacon.clear();drawBeacon(beacon,sim,S,0,true);}try{const url=new URL(location.href);if(o.code===CLASSIC)url.searchParams.delete('op');else url.searchParams.set('op',String(o.code));if(extraction==='alternate')url.searchParams.set('ex','alt');else url.searchParams.delete('ex');if(security==='reinforced')url.searchParams.set('sec','high');else url.searchParams.delete('sec');if(difficulty!=='standard')url.searchParams.set('difficulty',difficulty);else url.searchParams.delete('difficulty');history.replaceState(history.state,'',url);}catch{}}
 function changeOperation(code,nextExtraction=code===CLASSIC?'standard':extraction,nextSecurity=code===CLASSIC?'standard':security){if(fixedScenario)return false;if(code===opCode&&nextExtraction===extraction&&nextSecurity===security)return true;if(sim.state.phase==='active'&&(sim.state.time>0||sim.state.events.length||sim.state.agents.some(a=>a.route.length||a.target!==null))&&!window.confirm('Cambiar operación abandona la misión actual. ¿Continuar?'))return false;opCode=code;extraction=nextExtraction;security=nextSecurity;reset();return true;}
 function newOperation(){if(fixedScenario)return;const next=randomOperationCode();changeOperation(next===opCode?1000+(next-1000+1)%9000:next);}
-function reset(mode=sim.state.mode,toSelection=false){if(toSelection===true)selectingMission=true;else if(!briefing)selectingMission=false;briefing=true;clearPreview();if(typeof mode!=='string')mode=sim.state.mode;for(const sprite of actorSprites.values())sprite.destroy();actorSprites.clear();actorMotion=makeActorMotion();actionFeedback=makeActionFeedback();const deployment=captureDeployment(sim);sim=createMission(mode);const wallet=readEconomy(deploymentStorage());restoreDeployment(sim,deployment,wallet.ownedWeapons,wallet.ownedAccessories);frameClock.reset(performance.now());initialStandby=sim.state.mode==='realtime';showOperation();setPan(false);applyView(cameraModel.fit());reported=false;angles=new WeakMap();el("report").hidden=true;lastEvent=0;lastDoorEvent=0;lastWarningEvent=0;lastShot=0;shotAudio.reset();cueTracker.reset();combatFx.reset();frameShots=[];lastStatus="";appendMode=false;pulses=[];sync();}
+function reset(mode=sim.state.mode,toSelection=false){if(toSelection===true)selectingMission=true;else if(!briefing)selectingMission=false;briefing=true;clearPreview();if(typeof mode!=='string')mode=sim.state.mode;for(const sprite of actorSprites.values())sprite.destroy();actorSprites.clear();actorMotion=makeActorMotion();actionFeedback=makeActionFeedback();const deployment=captureDeployment(sim);sim=createMission(mode);const wallet=readEconomy(deploymentStorage());restoreDeployment(sim,deployment,wallet.ownedWeapons,wallet.ownedAccessories);frameClock.reset(performance.now());initialStandby=sim.state.mode==='realtime';showOperation();setPan(false);applyView(cameraModel.fit());reported=false;angles=new WeakMap();el("report").hidden=true;lastEvent=0;lastDoorEvent=0;lastWarningEvent=0;lastShot=0;shotAudio.reset();cueTracker.reset();combatFx.reset();frameShots=[];lastStatus="";appendMode=false;pulses=[];renderEconomyBalance();sync();}
 function chooseMode(mode){if(mode===sim.state.mode){focusGame();return;}if(sim.state.phase==='active'&&(sim.state.time>0||sim.state.events.length||sim.state.agents.some(a=>a.route.length||a.target!==null))&&!window.confirm('Cambiar modalidad reinicia la operación. ¿Continuar?')){focusGame();return;}reset(mode);focusGame();}
 for(const mode of ['turns','realtime'])el('mode-'+mode).onclick=()=>chooseMode(mode);
 // Mouse-operated commands return keyboard ownership to the tactical field. Keyboard users retain native button focus.

@@ -36,3 +36,18 @@ function trade(wallet,id,quantity,selling){
 }
 export const buyAmmoLots=(wallet,id,quantity=1)=>trade(wallet,id,quantity,false);
 export const sellAmmoLots=(wallet,id,quantity=1)=>trade(wallet,id,quantity,true);
+
+// Reserve abstract game consumables as a single transaction. Invalid selections
+// never partially debit the ledger, and no credits are created or consumed.
+export function reserveAmmoLots(wallet,selection={}){
+ const reject=reason=>({accepted:false,reason,record:wallet});
+ if(!selection||typeof selection!=='object'||Array.isArray(selection)||![Object.prototype,null].includes(Object.getPrototypeOf(selection)))return reject('quantity');
+ const stock=normalizeAmmoStock(wallet?.ammoStock),reserved={};
+ for(const [id,n] of Object.entries(selection)){
+  if(!ammoLotProfile(id))return reject('unknown');
+  if(!validCount(n))return reject('quantity');
+  if(n>(stock[id]??0))return reject('stock');
+  if(n>0){reserved[id]=n;stock[id]-=n;}
+ }
+ return {accepted:true,reserved,record:{...wallet,ammoStock:normalizeAmmoStock(stock)}};
+}

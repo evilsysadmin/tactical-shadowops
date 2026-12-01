@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {AMMO_LOTS,ammoLotProfile} from '../src/ammunitionCatalog.js';
-import {normalizeAmmoStock,buyAmmoLots,sellAmmoLots} from '../src/ammunitionStock.js';
-import {ECONOMY_KEY,readEconomy,buyStockLots,sellStockLots,buyAccessoryLicense,beginEconomyRun,settleEconomyRun} from '../src/economy.js';
+import {normalizeAmmoStock,buyAmmoLots,sellAmmoLots,reserveAmmoLots} from '../src/ammunitionStock.js';
+import {ECONOMY_KEY,readEconomy,buyStockLots,sellStockLots,buyAccessoryLicense,beginEconomyRun,beginEconomyRunWithStock,settleEconomyRun} from '../src/economy.js';
 const storage=()=>{const m=new Map();return {getItem:k=>m.get(k),setItem:(k,v)=>m.set(k,v)};};
 const id=AMMO_LOTS[0].id,price=ammoLotProfile(id).price,refund=Math.floor(price*.6);
 test('lot inventory is additive, immutable and bounded by stock and credits',()=>{
@@ -41,4 +41,23 @@ test('stock transactions survive reload and mission rewards with the existing wa
  assert.equal(readEconomy(s).balance,before+refund*2);
  assert.equal(sellStockLots(s,id).reason,'stock');
  assert.ok(readEconomy(s).ownedAccessories.includes('optic'));
+});
+
+test('multi-lot reservation is all-or-nothing and leaves the wallet immutable',()=>{
+ const second=AMMO_LOTS[1].id,wallet={balance:100,ammoStock:{[id]:2,[second]:1}},before=JSON.stringify(wallet);
+ const result=reserveAmmoLots(wallet,{[id]:2,[second]:1});
+ assert.ok(result.accepted);assert.deepEqual(result.reserved,{[id]:2,[second]:1});assert.deepEqual(result.record.ammoStock,{});assert.equal(result.record.balance,100);
+ for(const selection of [{[id]:1,[second]:2},{[id]:1,missing:1},{[id]:-1},{[id]:1.5},[],null,JSON.parse('{"__proto__":1}')]){
+  const rejected=reserveAmmoLots(wallet,selection);assert.equal(rejected.accepted,false);assert.equal(rejected.record,wallet);
+ }
+ assert.equal(JSON.stringify(wallet),before);
+});
+test('run issuance and stock reservation persist together, and stale retries do not debit twice',()=>{
+ const s=storage();s.setItem(ECONOMY_KEY,JSON.stringify({version:1,balance:500,ammoStock:{[id]:3}}));
+ const before=readEconomy(s);const bad={getItem:s.getItem,setItem(){throw Error('quota');}};
+ assert.equal(beginEconomyRunWithStock(bad,{[id]:2},before.issued).reason,'storage');assert.deepEqual(readEconomy(s),before);
+ assert.equal(beginEconomyRunWithStock(s,{[id]:4},before.issued).reason,'stock');assert.deepEqual(readEconomy(s),before);
+ const result=beginEconomyRunWithStock(s,{[id]:2},before.issued);assert.ok(result.accepted);assert.equal(result.id,before.issued+1);assert.equal(readEconomy(s).ammoStock[id],1);
+ assert.equal(beginEconomyRunWithStock(s,{[id]:1},before.issued).reason,'stale');assert.equal(readEconomy(s).ammoStock[id],1);
+ assert.ok(settleEconomyRun(s,result.id,{success:true}).accepted);assert.equal(readEconomy(s).ammoStock[id],1);assert.equal(readEconomy(s).balance,800);
 });

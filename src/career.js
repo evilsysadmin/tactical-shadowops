@@ -1,3 +1,4 @@
+import {serviceIdentity} from './operativeIdentity.js';
 import {canonicalDifficulty,difficultyModifiers,modifierLabel} from './difficultyModifiers.js';
 import {SKILLS,skillsFromTotals,maxHealth} from './skills.js';
 import {perksForRank,apMaxFor,perkById} from './perks.js';
@@ -109,9 +110,11 @@ export function serviceDecorations(entry){
 // Returns a new career object and per-operative gains; never mutates input.
 export function applyMission(career,state,report,operation){
  if(!report)return {career,gains:[]};
+ const identities=state.agents.map(serviceIdentity);
+ if(identities.some(id=>!id)||new Set(identities).size!==identities.length)return {career,gains:[]};
  const next={...career},gains=[];
  state.agents.forEach((a,i)=>{
-  const before=sanitize(career?.[a.name]),xp=missionExperience(state,i,report),r=a.record||{};
+  const id=identities[i],before=operativeCareer(career,id),xp=missionExperience(state,i,report),r=a.record||{};
   const after={...before,missions:before.missions+1,successes:before.successes+(report.success?1:0),clean:before.clean+(report.success&&report.clean?1:0),ghostExtractions:before.ghostExtractions+(report.success&&report.ghost===true?1:0),xp:before.xp+xp.total};
   if(!report.success&&report.aborted===true){after.withdrawals++;if(a.hp<=0)after.withdrawalCasualties++;}
   const difficulty=knownDifficulty(state.difficulty);
@@ -124,7 +127,7 @@ export function applyMission(career,state,report,operation){
   // Credit a carried extraction only at successful mission end, never for repeated pickup/drop.
   const carried=Number.isInteger(a.carrying)?state.agents[a.carrying]:null;
   if(report.success&&carried&&carried!==a&&carried.downed&&carried.carriedBy===i)after.carryExtractions++;
-  next[a.name]=after;
+  next[id]=after;
   const from=rankFor(before.xp),to=rankFor(after.xp),oldSkills=skillsFromTotals(before),newSkills=skillsFromTotals(after);
   const improved=SKILLS.filter(({id})=>newSkills[id]>oldSkills[id]).map(({id,name})=>({id,name,from:oldSkills[id],to:newSkills[id]}));
   const unlocked=perksForRank(to.index).filter(id=>!perksForRank(from.index).includes(id)).map(id=>perkById(id).name);
@@ -148,6 +151,6 @@ export function readCareer(storage){
 export function writeCareer(storage,career){
  try{storage.setItem(CAREER_KEY,JSON.stringify({version:1,operatives:career}));return true;}catch{return false;}
 }
-export function operativeCareer(career,name){return sanitize(career?.[name]);}
+export function operativeCareer(career,operative){const id=serviceIdentity(operative);return sanitize(id&&career&&Object.hasOwn(career,id)?career[id]:null);}
 // Apply lifetime skills to a freshly created mission (before any action).
-export function applyCareer(sim,career){for(const a of sim.state.agents){const service=operativeCareer(career,a.name);a.skills=skillsFromTotals(service);a.maxHp=maxHealth(a.skills);a.hp=a.maxHp;a.perks=perksForRank(rankFor(service.xp).index);a.apMax=apMaxFor(a);if(sim.state.mode==='turns')a.ap=a.apMax;}}
+export function applyCareer(sim,career){for(const a of sim.state.agents){const service=operativeCareer(career,a);a.skills=skillsFromTotals(service);a.maxHp=maxHealth(a.skills);a.hp=a.maxHp;a.perks=perksForRank(rankFor(service.xp).index);a.apMax=apMaxFor(a);if(sim.state.mode==='turns')a.ap=a.apMax;}}

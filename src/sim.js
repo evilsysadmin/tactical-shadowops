@@ -1,3 +1,4 @@
+import {serviceIdentity} from './operativeIdentity.js';
 import {configureAccessory} from './accessoryLoadout.js';
 import {alertDifficultyFactor,deploymentReserve,extractionRemaining} from './difficulty.js';
 import {geometryFromMap} from './geometry.js';
@@ -74,7 +75,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   if(out.length>1&&clearTravel(start,out[1]))out[0]={x:start.x,y:start.y};
   return out;
  }
- const agent=(name,x,y)=>({name,x,y,lures:LURES_PER_OPERATIVE,smokes:SMOKE.perOperative,route:[],exposure:0,crouch:false,waypoints:[],angle:-Math.PI/2,stride:0,hp:100,maxHp:100,cooldown:0,target:null,holdAt:null,waiting:false,loadout:makeLoadout(),skills:baseSkills(),perks:[],apMax:AP_MAX,record:{shots:0,damageDealt:0,damageTaken:0,neutralizations:0,healing:0,reloads:0,doors:0,hacks:0},hack:null});
+ const agent=(name,x,y)=>({name,serviceId:name,x,y,lures:LURES_PER_OPERATIVE,smokes:SMOKE.perOperative,route:[],exposure:0,crouch:false,waypoints:[],angle:-Math.PI/2,stride:0,hp:100,maxHp:100,cooldown:0,target:null,holdAt:null,waiting:false,loadout:makeLoadout(),skills:baseSkills(),perks:[],apMax:AP_MAX,record:{shots:0,damageDealt:0,damageTaken:0,neutralizations:0,healing:0,reloads:0,doors:0,hacks:0},hack:null});
  const guard=(points)=>({...center(...points[0]),points,index:points.length>1?1:0,angle:0,route:[],stride:0,mode:"patrol",lastSeen:null,searchTime:0,hp:100,cooldown:0,engaged:false});
  const state={agents:[agent("Vega",2.5,1.5),agent("Echo",3.5,2.5)],guards:(patrols||[[[5,4],[8,4],[8,2],[5,2]],[[12,4],[17,4],[17,1],[12,1]],[[3,8],[8,8],[8,11],[3,11]],[[12,8],[17,8],[17,11],[12,11]]]).map(p=>guard(p)),selected:0,paused:true,phase:"active",carrier:null,intel:null,time:0,alert:0,message:"Recupera el expediente y vuelve a la extracción.",events:[],doorEvents:0,warningEvents:0,shots:[],shotCount:0,playerShots:0,neutralized:0,compromised:false};
  state.security=makeSecurity(security);state.noises=[];state.noiseCount=0;state.bodiesFound=0;state.blackouts=0;state.ventCrawls=0;state.disguises=0;state.smokesThrown=0;state.rescues=0;state.keycardOpens=0;state.vents=vents.map(v=>({id:v.id,ends:v.ends.map(e=>({...e}))}));state.smokes=[];state.keycards=0;state.bodiesSearched=0;state.bodiesStashed=0;state.hideSpots=furniture.filter(p=>p.frame==='cabinet').map(p=>({x:p.x+.5,y:p.y+.5,occupant:null,body:null}));state.radio={next:mode==='turns'?RADIO.rounds:RADIO.seconds,misses:0};state.lockdown=false;state.lockdownEvents=0;
@@ -665,7 +666,13 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   if(!snap||snap.v!==SAVE_VERSION||!snap.state||!Array.isArray(snap.doors))return false;
   if(snap.state.agents?.length!==state.agents.length||snap.state.guards?.length!==state.guards.length||snap.doors.length!==doors.size)return false;
   if(snap.doors.some(d=>!doors.has(key(d.x,d.y))))return false;
-  adopt(state,JSON.parse(JSON.stringify(snap.state)));
+  // Legacy saves used the callsign as their identity. A save from an old
+  // roster must not overwrite the identity of a replacement operative.
+  const identities=snap.state.agents.map(serviceIdentity),expected=state.agents.map(serviceIdentity);
+  if(identities.some((id,i)=>!id||id!==expected[i])||new Set(identities).size!==identities.length)return false;
+  const incoming=JSON.parse(JSON.stringify(snap.state));
+  incoming.agents.forEach((a,i)=>{a.serviceId=identities[i];});
+  adopt(state,incoming);
   for(const d of snap.doors)Object.assign(doors.get(key(d.x,d.y)),{open:d.open,locked:d.locked,progress:d.progress,openedBy:d.openedBy??null,noticed:!!d.noticed});
   deploymentSealed=!!snap.sealed;opening.clear();
   if(state.mode==='realtime')state.paused=true;

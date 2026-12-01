@@ -21,3 +21,12 @@ test('a snapshot from another mission shape or version is refused',()=>{
  assert.equal(makeSim(MAP).restore({...snap,state:{...snap.state,guards:[]}}),false);
  assert.equal(makeSim(MAP).restore(null),false);
 });
+
+test('legacy callsign saves restore and mismatched operative identities do not',()=>{
+ const s=makeSim(MAP),legacy=s.snapshot();legacy.state.agents.forEach(a=>delete a.serviceId);
+ const t=makeSim(MAP);assert.ok(t.restore(legacy));assert.equal(t.state.agents[0].serviceId,'Vega');
+ const replacement=makeSim(MAP);replacement.state.agents[0].serviceId='op-recruit-1';
+ assert.equal(replacement.restore(legacy),false);assert.equal(replacement.state.agents[0].serviceId,'op-recruit-1');
+ const saved=replacement.snapshot(),fresh=makeSim(MAP);fresh.state.agents[0].serviceId='op-recruit-1';assert.ok(fresh.restore(saved));
+ saved.state.agents[0].serviceId='Echo';assert.equal(fresh.restore(saved),false);
+});

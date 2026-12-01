@@ -15,3 +15,8 @@ test('fresh and inconsistent histories never invent squad totals',()=>{
  const invalid=squadServiceStats({Vega:{missions:1,successes:2},Echo:{missions:1,successes:2}});
  assert.equal(invalid.missions,null);
 });
+
+test('squad stats use active roster identity rather than archived callsign career',()=>{
+ const s=squadServiceStats({Vega:{missions:50,xp:900},Echo:{missions:5,xp:100},'op-new':{missions:1,xp:10}},[{name:'Vega',serviceId:'op-new'},{name:'Echo',serviceId:'Echo'}]);
+ assert.equal(s.operatives[0].xp,10);assert.equal(s.operatives[0].rank,'Recluta');assert.equal(s.missions,null);
+});

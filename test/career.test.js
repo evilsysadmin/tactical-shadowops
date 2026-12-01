@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {makeSim,MAP} from '../src/sim.js';
 import {missionReport} from '../src/report.js';
-import {XP,RANKS,rankFor,missionExperience,applyMission,readCareer,writeCareer,operativeCareer,CAREER_KEY,serviceDecorations,SERVICE_DECORATIONS} from '../src/career.js';
+import {XP,RANKS,rankFor,missionExperience,applyMission,applyCareer,readCareer,writeCareer,operativeCareer,CAREER_KEY,serviceDecorations,SERVICE_DECORATIONS} from '../src/career.js';
 const memory=()=>{const m=new Map();return {getItem:k=>m.has(k)?m.get(k):null,setItem:(k,v)=>m.set(k,String(v)),m};};
 function won(){const g=makeSim(MAP);g.state.guards=[];g.state.paused=false;Object.assign(g.state.agents[1],g.objective);g.tick(.01);g.state.agents.forEach(a=>Object.assign(a,g.exit));g.tick(.01);assert.equal(g.state.phase,'won');return g;}
 
@@ -205,4 +205,16 @@ test('a completed real takedown unlocks a decoration only for its operative and 
  assert.deepEqual(serviceDecorations(readCareer(st).Vega).map(d=>d.id),['silent-service']);
  const next=makeSim(MAP);next.state.phase='failed';
  assert.deepEqual(applyMission(readCareer(st),next.state,missionReport(next.state)).gains[0].decorations,[]);
+});
+
+test('replacement service identity never inherits the previous callsign career',()=>{
+ const old={Vega:{xp:900,missions:50},Echo:{xp:100,missions:5}},s=makeSim(MAP);
+ s.state.agents[0].serviceId='op-recruit-1';applyCareer(s,old);
+ assert.equal(operativeCareer(old,s.state.agents[0]).xp,0);assert.equal(s.state.agents[0].perks.length,0);
+ s.abortMission();const result=applyMission(old,s.state,missionReport(s.state),'Replacement');
+ assert.equal(result.career.Vega.xp,900);assert.equal(result.career['op-recruit-1'].xp,XP.deployment);assert.equal(result.career['op-recruit-1'].missions,1);
+ assert.equal(result.career.Echo.missions,6);
+ const st=memory();assert.ok(writeCareer(st,result.career));assert.equal(operativeCareer(readCareer(st),s.state.agents[0]).xp,XP.deployment);
+ s.state.agents[0].serviceId='Echo';assert.equal(applyMission(old,s.state,missionReport(s.state)).career,old);
+ s.state.agents[0].serviceId='__proto__';assert.equal(applyMission(old,s.state,missionReport(s.state)).career,old);
 });

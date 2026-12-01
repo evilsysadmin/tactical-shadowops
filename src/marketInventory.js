@@ -10,3 +10,8 @@ export function marketInventory(wallet,category,filter='all'){
   return true;
  });
 }
+
+// Display only the verified shortfall from the same plan used by the trade.
+export function marketCreditShortfall(plan){
+ return plan?.reason==='funds'&&Number.isSafeInteger(plan.price)&&Number.isSafeInteger(plan.balance)&&plan.balance>=0&&plan.price>plan.balance?plan.price-plan.balance:null;
+}

@@ -1,3 +1,4 @@
+import {campaignServiceIdentity} from './campaignIdentity.js';
 import {sanitizeCampaignSupplies,captureCampaignSupplies,applyCampaignSupplies,previewCampaignSupplies,campaignMedkitCandidates} from './campaignSupplies.js';
 import {sanitizeCampaignWounds,captureCampaignWounds,campaignMedicalPreview} from './campaignMedical.js';
 // One bounded, local campaign. Advancement requires a real successful report
@@ -135,7 +136,7 @@ export function campaignStageMedical(record,stage,agents){
 }
 export function applyCampaignMedical(record,stage,agents){
  const preview=campaignStageMedical(record,stage,agents);
- for(const row of preview){const a=agents.find(agent=>agent.name===row.name);if(a)a.hp=row.hp;}
+ for(const row of preview){const a=agents.find(agent=>campaignServiceIdentity(agent)===campaignServiceIdentity(row));if(a)a.hp=row.hp;}
  return preview;
 }
 

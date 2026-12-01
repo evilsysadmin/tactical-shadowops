@@ -67,6 +67,13 @@ export function ambientLight(x,y,scenario){
  }
  return {alpha,color};
 }
+// Cinematic grading is applied only to the baked artwork. Keep ambientLight
+// unchanged: it is also a simulation input. No decorative light sources.
+export function floorLightGrade(light){
+ const a=Math.max(0,Math.min(1,Number.isFinite(light?.alpha)?light.alpha:0));
+ const strength=Math.min(1,a/.34);
+ return {shade:.075*(1-strength),glow:Math.min(.48,a*1.28),color:light?.color??0};
+}
 export function bakeEnvironment(scene,sim,S){
  const g=scene.add.graphics().setDepth(-1);
  drawEnvironment(g,sim,S);
@@ -114,7 +121,7 @@ export function drawEnvironment(g,sim,S){
   if(kind==='service'&&x%4===1&&y===8){g.lineStyle(2,0x9d9360,.22);g.lineBetween(bx+4,by+4,bx+S-4,by+4);}
  }
  // Layered ambient light, clipped to each non-wall tile.
- for(let y=0;y<h;y++)for(let x=0;x<w;x++){if(cell(x,y)==='#'&&!partitions.has(x+','+y))continue;const step=Math.max(2,S/12);for(let yy=0;yy<S;yy+=step)for(let xx=0;xx<S;xx+=step){const {alpha,color}=ambientLight(x+(xx+step/2)/S,y+(yy+step/2)/S,scenario);if(alpha>.004){g.fillStyle(color,alpha);g.fillRect(x*S+xx,y*S+yy,Math.min(step,S-xx),Math.min(step,S-yy));}}}
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){if(cell(x,y)==='#'&&!partitions.has(x+','+y))continue;const step=Math.max(2,S/12);for(let yy=0;yy<S;yy+=step)for(let xx=0;xx<S;xx+=step){const light=ambientLight(x+(xx+step/2)/S,y+(yy+step/2)/S,scenario),grade=floorLightGrade(light),rect=[x*S+xx,y*S+yy,Math.min(step,S-xx),Math.min(step,S-yy)];if(grade.shade>.004){g.fillStyle(0x0b141c,grade.shade);g.fillRect(...rect);}if(grade.glow>.004){g.fillStyle(grade.color,grade.glow);g.fillRect(...rect);}}}
  // Dark inaccessible footprint with a slim continuous wall face on exposed edges.
  // Never paint ordinary floor under blocked cells: the darker band remains non-walkable.
  for(let y=0;y<h;y++)for(let x=0;x<w;x++){

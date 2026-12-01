@@ -18,3 +18,9 @@
 #stock-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:12px}
 .stock-group{border:1px solid #405b61;border-radius:6px;padding:12px;background:#1b3038;min-width:0}
 .stock-group h3{margin:0 0 8px;font-size:15px}.stock-group ul{list-style:none;padding:0;margin:0}.stock-group li{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:7px 0;border-bottom:1px solid #405b61}.stock-group small{color:#a6b9bb}.stock-group li:last-child{border-bottom:0}.stock-entry{margin:0 0 8px;align-self:start}
+
+/* Make consumable trading an obvious, separate market section. */
+#fixer-market #market-stock{margin:12px 0 16px;border:1px solid #547f79;background:#142b31}
+#fixer-market #market-stock>summary{padding:8px 4px;font-weight:700;line-height:1.45;min-height:36px}
+#fixer-market #market-stock-total{display:block;margin-left:18px;color:#b9d8d1;font-weight:400;line-height:1.4}
+#fixer-market .stock-trade-hint{color:#e2c29b;line-height:1.4}

@@ -22,3 +22,11 @@ test('stock redraw retains keyboard focus on enabled action, otherwise sibling o
  assert.equal(stockFocusTarget(rows,null,true),null);
  assert.equal(stockFocusTarget(rows,{id:'one',kind:'invalid'},true),null);
 });
+
+test('consumable cards explain missing credits and stock without guessing invalid balances',()=>{
+ const rows=stockRows({balance:39,ammoStock:{'norinco-surplus':1}}),row=rows.find(r=>r.id==='norinco-surplus');
+ assert.equal(row.buy,false);assert.equal(row.shortfall,1);assert.equal(row.buyReason,'funds');assert.equal(row.sell,true);assert.equal(row.sellReason,null);
+ const empty=rows.find(r=>r.id==='magnum-select');assert.equal(empty.sell,false);assert.equal(empty.sellReason,'stock');assert.equal(empty.shortfall,101);
+ assert.equal(stockRows({balance:40}).find(r=>r.id==='norinco-surplus').shortfall,null);
+ assert.ok(stockRows({balance:NaN}).every(r=>r.shortfall===null&&r.buyReason==='invalid-balance'));
+});

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {normalizeEquipmentUnits,equipmentAvailability,canAllocateEquipment,deploymentStockIssues} from '../src/equipmentUnits.js';
+import {normalizeEquipmentUnits,equipmentAvailability,canAllocateEquipment,deploymentStockIssues,deploymentStockStatus} from '../src/equipmentUnits.js';
 
 test('new squad owns exactly two basic pistols and no other equipment units',()=>{
  assert.deepEqual(normalizeEquipmentUnits(null),{weapons:{kyonshang:2},accessories:{}});
@@ -48,4 +48,15 @@ test('deployment audit reports only known shortages without inflating stock or m
  assert.equal(JSON.stringify([units,choices]),before);
  assert.deepEqual(deploymentStockIssues(units,{Vega:{primary:'mp5',primaryAccessory:'optic'},Echo:{primary:'kyonshang'}}),[]);
  assert.deepEqual(deploymentStockIssues(units,{}),[]);
+});
+
+test('deployment guard blocks over-allocation and clears when the squad has enough units',()=>{
+ const choices={Vega:{primary:'mp5',primaryAccessory:'optic'},Echo:{primary:'mp5',primaryAccessory:'optic'}};
+ const limited=normalizeEquipmentUnits({equipmentUnits:{weapons:{mp5:1},accessories:{optic:1}}});
+ const before=JSON.stringify([limited,choices]),status=deploymentStockStatus(limited,choices);
+ assert.equal(status.ok,false);assert.equal(status.issues.length,2);assert.match(status.message,/2 asignadas \/ 1 en propiedad/);
+ assert.equal(JSON.stringify([limited,choices]),before);
+ const enough=normalizeEquipmentUnits({equipmentUnits:{weapons:{mp5:2},accessories:{optic:2}}});
+ assert.deepEqual(deploymentStockStatus(enough,choices),{ok:true,issues:[],message:''});
+ assert.deepEqual(deploymentStockStatus(limited,{Vega:{primary:'mp5'},Echo:{primary:'kyonshang'}}),{ok:true,issues:[],message:''});
 });

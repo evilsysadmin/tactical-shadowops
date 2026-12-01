@@ -60,3 +60,9 @@ export function deploymentStockIssues(units,choices){
  }
  return issues;
 }
+
+// Shared briefing display and launch guard; never alters a saved mission or ledger.
+export function deploymentStockStatus(units,choices){
+ const issues=deploymentStockIssues(units,choices);
+ return {ok:issues.length===0,issues,message:issues.length?'Revisa el inventario antes de desplegar: '+issues.map(i=>i.name+' ('+i.assigned+' asignadas / '+i.owned+' en propiedad)').join(' · '):''};
+}

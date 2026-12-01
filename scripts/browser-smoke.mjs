@@ -455,10 +455,14 @@ try{
  await page.reload({waitUntil:'domcontentloaded'});await page.locator('#pause').waitFor({state:'visible',timeout:20000});
  assert.equal(new URL(page.url()).searchParams.get('scenario'),'datacenter-proc-v1-42');assert.equal(await page.locator('#deploy-squad').isVisible(),false);
  // A fresh context isolates stock purchases from the earlier weapon wallet assertions.
+ // Release the completed desktop WebGL scene before opening another context.
+ await page.close();
  const stockPage=await browser.newPage({viewport:{width:390,height:844}});
  try{
   stockPage.on('pageerror',e=>errors.push(e.message));
   await stockPage.goto(url,{waitUntil:'domcontentloaded'});
+  await stockPage.locator('#game canvas').waitFor({state:'attached',timeout:60000});
+  await stockPage.locator('#mission-selection').waitFor({state:'visible',timeout:60000});
   await stockPage.locator('#open-fixer-selection').click();
   await stockPage.locator('#market-stock > summary').click();
   const buy=stockPage.locator('[data-stock-buy="norinco-surplus"]'),sell=stockPage.locator('[data-stock-sell="norinco-surplus"]');
@@ -467,6 +471,8 @@ try{
   assert.match(await stockPage.locator('#fixer-funds').textContent(),/920 CR/);
   assert.equal(await stockPage.locator('[data-stock-count="norinco-surplus"]').textContent(),'2');
   await stockPage.reload({waitUntil:'domcontentloaded'});
+  await stockPage.locator('#game canvas').waitFor({state:'attached',timeout:60000});
+  await stockPage.locator('#mission-selection').waitFor({state:'visible',timeout:60000});
   await stockPage.locator('#open-fixer-selection').click();
   await stockPage.locator('#market-stock > summary').click();
   assert.equal(await stockPage.locator('[data-stock-count="norinco-surplus"]').textContent(),'2');

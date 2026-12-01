@@ -1,0 +1,38 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {normalizeEquipmentUnits,equipmentAvailability,canAllocateEquipment} from '../src/equipmentUnits.js';
+
+test('new squad owns exactly two basic pistols and no other equipment units',()=>{
+ assert.deepEqual(normalizeEquipmentUnits(null),{weapons:{kyonshang:2},accessories:{}});
+});
+test('migration preserves legitimate duplicate assignments for licensed models once',()=>{
+ const choices={Vega:{primary:'mp5',secondary:'usp',primaryAccessory:'optic'},Echo:{primary:'mp5',primaryAccessory:'optic',secondaryAccessory:'extended-mag'},Unknown:{primary:'usp'}};
+ const wallet={ownedWeapons:['mp5','usp','missing'],ownedAccessories:['optic']};
+ assert.deepEqual(normalizeEquipmentUnits(wallet,choices),{weapons:{kyonshang:2,mp5:2,usp:1},accessories:{optic:2}});
+});
+test('explicit counts are authoritative and never recreated from stale legacy licenses or assignments',()=>{
+ const wallet={ownedWeapons:['mp5','usp'],ownedAccessories:['optic'],equipmentUnits:{weapons:{mp5:1,usp:0,kyonshang:99,unknown:3},accessories:{optic:-1,'extended-mag':2,missing:4}}};
+ const choices={Vega:{primary:'mp5'},Echo:{primary:'mp5'}};
+ const before=JSON.stringify(wallet);
+ const units=normalizeEquipmentUnits(wallet,choices);
+ assert.deepEqual(units,{weapons:{kyonshang:2,mp5:1},accessories:{'extended-mag':2}});
+ assert.equal(JSON.stringify(wallet),before);
+ assert.deepEqual(normalizeEquipmentUnits({...wallet,equipmentUnits:units},choices),units);
+ assert.deepEqual(equipmentAvailability(units,choices,'weapons','mp5'),{owned:1,assigned:2,available:0});
+});
+test('finite stock prevents a second operative from allocating the same sole unit',()=>{
+ const units=normalizeEquipmentUnits({equipmentUnits:{weapons:{mp5:1},accessories:{optic:1}}});
+ const choices={Vega:{primary:'mp5',primaryAccessory:'optic'},Echo:{primary:'kyonshang'}};
+ assert.equal(canAllocateEquipment(units,choices,'weapons','mp5','Echo','primary'),false);
+ assert.equal(canAllocateEquipment(units,choices,'weapons','mp5','Vega','primary'),true);
+ assert.equal(canAllocateEquipment(units,choices,'weapons','kyonshang','Vega','primary'),true);
+ assert.equal(canAllocateEquipment(units,choices,'accessories','optic','Echo','primaryAccessory'),false);
+ assert.equal(canAllocateEquipment(units,choices,'accessories','optic','Vega','secondaryAccessory'),false);
+ assert.equal(canAllocateEquipment(units,choices,'weapons','mp5','Unknown','primary'),false);
+ assert.equal(canAllocateEquipment(units,choices,'weapons','mp5','Vega','primaryAccessory'),false);
+ assert.equal(canAllocateEquipment(units,choices,'__proto__','mp5','Vega','primary'),false);
+ assert.deepEqual(equipmentAvailability(units,choices,'weapons','kyonshang'),{owned:2,assigned:1,available:1});
+});
+test('invalid count entries cannot become inventory',()=>{
+ assert.deepEqual(normalizeEquipmentUnits({equipmentUnits:{weapons:{mp5:1.5,usp:Infinity,service:'2',p90:Number.MAX_SAFE_INTEGER+1},accessories:{optic:NaN}}}),{weapons:{kyonshang:2},accessories:{}});
+});

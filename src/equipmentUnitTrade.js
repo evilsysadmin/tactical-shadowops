@@ -2,6 +2,7 @@ import {weaponPrice,weaponResalePrice} from './armoryEconomy.js';
 import {accessoryDefinition,accessoryResalePrice} from './accessoryCatalog.js';
 import {normalizeEquipmentUnits} from './equipmentUnits.js';
 import {STARTER_WEAPON} from './loadout.js';
+import {vendorQuantity} from './vendorStock.js';
 
 const slots={weapons:['primary','secondary'],accessories:['primaryAccessory','secondaryAccessory']};
 // Protect the union of saved and live assignments, counting each slot once.
@@ -17,12 +18,12 @@ export function equipmentUnitTradePlan(wallet,group,id,action,...choices){
  const price=group==='weapons'?weaponPrice(id):accessoryDefinition(id)?.price??null;
  const refund=group==='weapons'?weaponResalePrice(id):accessoryResalePrice(id);
  const owned=Object.hasOwn(normalizeEquipmentUnits(wallet)[group],id)?normalizeEquipmentUnits(wallet)[group][id]:0;
- const assigned=reserved(group,id,choices);
+ const assigned=reserved(group,id,choices),vendor=vendorQuantity(wallet,group,id);
  const reason=price===null?'unknown':group==='weapons'&&id===STARTER_WEAPON.id?'starter':
   !Number.isSafeInteger(balance)||balance<0?'invalid-balance':
-  action==='buy'?(owned===Number.MAX_SAFE_INTEGER?'stock':balance<price?'funds':null):
+  action==='buy'?(vendor===0?'sold-out':owned===Number.MAX_SAFE_INTEGER?'stock':balance<price?'funds':null):
   !owned?'not-owned':assigned>=owned?'equipped':balance>Number.MAX_SAFE_INTEGER-refund?'overflow':null;
- return {ok:reason===null,reason,price,refund,balance,owned,assigned,available:Math.max(0,owned-assigned)};
+ return {ok:reason===null,reason,price,refund,balance,owned,assigned,vendor,available:Math.max(0,owned-assigned)};
 }
 // The persistence layer applies the unit delta atomically with the balance.
 export function equipmentUnitTrade(wallet,group,id,action,...choices){

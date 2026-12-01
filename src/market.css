@@ -26,3 +26,8 @@
 #fixer-market .market-price{display:block;color:#e5e9d7;font-weight:700;font-size:1.2rem;line-height:1.25;font-variant-numeric:tabular-nums}
 #fixer-market .market-price small{font-size:.72rem;font-weight:500;color:#b9d8d1;margin-right:6px}
 #fixer-market .market-price[data-basic='true']{font-size:.9rem;color:#b9d8d1}
+
+/* Grey inaccessible cards without reducing price contrast or disabling details. */
+#fixer-market [data-market-unavailable="true"]{filter:grayscale(1);background:#263036;border-color:#536066}
+#fixer-market [data-market-unavailable="true"] .market-price{color:#f0f0f0}
+#fixer-market .market-vendor-stock{font-weight:600;color:#b9d8d1}

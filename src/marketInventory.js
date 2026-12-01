@@ -2,6 +2,7 @@ import {ARMORY} from './loadout.js';
 import {normalizeEquipmentUnits,equipmentAvailability} from './equipmentUnits.js';
 import {equipmentUnitTradePlan} from './equipmentUnitTrade.js';
 import {weaponPrice} from './armoryEconomy.js';
+import {vendorQuantity} from './vendorStock.js';
 
 // Read-only view of the fictional squad inventory. Keep catalog order stable.
 export function marketInventory(wallet,category,filter='all',sort='catalog'){
@@ -11,6 +12,7 @@ export function marketInventory(wallet,category,filter='all',sort='catalog'){
   if(filter==='affordable')return equipmentUnitTradePlan(wallet,'weapons',w.id,'buy').ok;
   return true;
  });
+ if(sort==='availability')items.sort((a,b)=>vendorQuantity(wallet,'weapons',b.id)-vendorQuantity(wallet,'weapons',a.id));
  if(sort==='price-asc'||sort==='price-desc'){
   const direction=sort==='price-asc'?1:-1;
   items.sort((a,b)=>direction*(weaponPrice(a.id)-weaponPrice(b.id)));

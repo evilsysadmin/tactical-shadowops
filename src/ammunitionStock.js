@@ -1,5 +1,6 @@
 import {AMMO_LOTS,ammoLotProfile} from './ammunitionCatalog.js';
 import {RESALE_PERCENT} from './tradePolicy.js';
+import {changeVendorStock} from './vendorStock.js';
 
 // Abstract consumable lot units for the fictional game economy. The stock
 // ledger is separate from individual weapon licenses and mission loadouts.
@@ -31,7 +32,9 @@ function trade(wallet,id,quantity,selling){
   if(count>Number.MAX_SAFE_INTEGER-quantity)return reject('overflow');
   stock[id]=count+quantity;
  }
- const record={...wallet,balance:balance+(selling?total:-total),ammoStock:normalizeAmmoStock(stock)};
+ const vendorStock=changeVendorStock(wallet?.vendorStock,'ammo',id,selling?quantity:-quantity);
+ if(!vendorStock)return reject(selling?'overflow':'sold-out');
+ const record={...wallet,balance:balance+(selling?total:-total),ammoStock:normalizeAmmoStock(stock),vendorStock};
  return {accepted:true,quantity,...(selling?{refund:total}:{price:total}),record};
 }
 export const buyAmmoLots=(wallet,id,quantity=1)=>trade(wallet,id,quantity,false);

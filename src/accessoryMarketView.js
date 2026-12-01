@@ -51,5 +51,6 @@ export function createAccessoryMarketView({anchor,getWallet,getChoices,getSavedC
   if(previous)(focusButton||summary).focus({preventScroll:true});
  }
  panel.addEventListener('toggle',refresh);
+ panel.closest('dialog')?.addEventListener('close',()=>{status.textContent='';});
  return {refresh,panel};
 }

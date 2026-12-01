@@ -483,6 +483,15 @@ try{
   assert.match(await stockPage.locator('#fixer-funds').textContent(),/68 CR/);
   assert.ok(await sell.isDisabled());
   assert.equal(await stockPage.locator('[data-stock-count="norinco-surplus"]').textContent(),'0');
+  await stockPage.locator('#market-accessories > summary').click();
+  const accessoryBuy=stockPage.locator('[data-accessory-id="optic"][data-accessory-action="buy"]'),accessorySell=stockPage.locator('[data-accessory-id="optic"][data-accessory-action="sell"]');
+  assert.ok(await accessoryBuy.isDisabled());assert.ok(await accessorySell.isDisabled());
+  await stockPage.evaluate(()=>{const key='tactical-shadowops:economy:v1',wallet=JSON.parse(localStorage.getItem(key));localStorage.setItem(key,JSON.stringify({...wallet,balance:600}));});
+  await stockPage.locator('#market-accessories > summary').click();await stockPage.locator('#market-accessories > summary').click();
+  await accessoryBuy.click();await accessoryBuy.click();assert.equal(await stockPage.locator('#fixer-funds').textContent(),'100 CR');
+  assert.ok(await accessoryBuy.isDisabled());await accessorySell.click();assert.equal(await stockPage.locator('#fixer-funds').textContent(),'250 CR');
+  await stockPage.reload({waitUntil:'domcontentloaded'});await stockPage.locator('#game canvas').waitFor({state:'attached',timeout:60000});await stockPage.locator('#mission-selection').waitFor({state:'visible',timeout:60000});await stockPage.locator('#open-fixer-selection').click();await stockPage.locator('#market-accessories > summary').click();
+  assert.match(await stockPage.locator('#market-accessories article').filter({has:accessorySell}).textContent(),/1 en propiedad/);
   assert.ok(await stockPage.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
  }finally{await stockPage.close();}
  assert.deepEqual(errors,[]);

@@ -36,3 +36,21 @@ Next: define a versioned per-account progress document, authenticated reads and
 revision-checked writes, server-side validation and a one-time migration with
 explicit conflict handling. Keep localStorage as an offline cache, not the
 authoritative remote economy. Do not expose a generic public key-value API.
+
+## Internal progress store
+
+`backend/progressStore.js` defines an internal, version-1 progress document
+per canonical account ID. The MongoDB `_id` unique index is the ownership key.
+A new document starts at revision 1. Each replacement must supply the last
+observed revision; stale or concurrent writes return a conflict rather than
+overwriting newer progress. Creation also uses the unique index to reject
+competing first writes. Payloads are restricted to named JSON sections
+(economy, career, deployment, mission, campaign, contracts), bounded to
+256 KiB and checked for malformed structure.
+
+This is an internal persistence primitive, **not an authenticated player API**.
+The storage envelope does not establish that game rewards, balances or other
+client claims are legitimate. Authentication, authorization, semantic game
+validation and explicit migration remain prerequisites to exposing writes.
+The Compose CI exercises real MongoDB creation, concurrency, stale revision,
+account isolation and readback using a temporary test collection.

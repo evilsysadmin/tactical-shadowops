@@ -20,7 +20,7 @@ test('real synchronization and downed states remain explicit',()=>{
 test('complete ring distinguishes selection from a small teammate identity arc',()=>{
  const calls=[],gfx=Object.fromEntries(['lineStyle','strokeCircle','beginPath','arc','strokePath'].map(k=>[k,(...args)=>calls.push([k,...args])]));
  drawOperativeSelection(gfx,10,20,operativeVisual(0,true,agent),true);
- assert.deepEqual(calls.at(-1),['strokeCircle',10,20,17]);
+ assert.deepEqual(calls.at(-1),['strokeCircle',10,20,21]);
  calls.length=0;
  drawOperativeSelection(gfx,10,20,operativeVisual(1,false,agent),false);
  assert.deepEqual(calls.map(c=>c[0]),['lineStyle','beginPath','arc','strokePath']);

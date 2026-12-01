@@ -15,8 +15,8 @@ export function operativeVisual(index,selected,agent){
 export function drawOperativeSelection(gfx,x,y,style,selected){
  // Small identity arc for teammates; a complete, brighter ring for selection.
  gfx.lineStyle(style.ringWidth,style.ringColor,style.ringAlpha);
- if(selected){gfx.strokeCircle(x,y,17);return;}
+ if(selected){gfx.strokeCircle(x,y,21);return;}
  gfx.beginPath();
- gfx.arc(x,y,17,Math.PI*.22,Math.PI*.78,false);
+ gfx.arc(x,y,21,Math.PI*.22,Math.PI*.78,false);
  gfx.strokePath();
 }

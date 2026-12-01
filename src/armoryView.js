@@ -102,5 +102,11 @@ export function createArmoryView({getSim,getIndex,onChange,getWallet,buy,sell,ge
  }
  if(reset)reset.onclick=()=>{if(tryEquip(getIndex(),'primary',STARTER_WEAPON.id)){signature='';refresh();onChange();}};
  if(market)document.getElementById('fixer-market').addEventListener('close',()=>{reply='';replyBalance=null;notice='';signature='';});
+ if(market){
+  const categoryButtons=[...document.querySelectorAll('#fixer-market [data-market-category]')];
+  const syncCategory=()=>{for(const button of categoryButtons)button.setAttribute('aria-pressed',String(button.dataset.marketCategory===category.value));};
+  for(const button of categoryButtons)button.addEventListener('click',()=>{category.value=button.dataset.marketCategory;category.dispatchEvent(new Event('change'));});
+  category.addEventListener('change',syncCategory);syncCategory();
+ }
  if(!market)slot.addEventListener('change',refresh);category.addEventListener('change',refresh);if(filter)filter.addEventListener('change',refresh);if(sort)sort.addEventListener('change',refresh);return {refresh};
 }

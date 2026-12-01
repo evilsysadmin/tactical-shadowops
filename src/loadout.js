@@ -10,7 +10,8 @@ export function fitsWeaponSlot(weapon,key){return !!weapon&&(['primary','seconda
 export const STANDARD_WEAPON=pistol('service','Glock 18',12,36,50,5,['single','burst','auto']);
 export const SECONDARY_WEAPON=pistol('sidearm','Beretta 92',8,16,30,3.5);
 // Fictional entry-tier model; the legacy engine baseline retains its stable service ID.
-export const STARTER_WEAPON=pistol('kyonshang','Kyonshang 2000',7,14,26,3);
+// New squads receive two fictional magazine-equivalents: loaded + one reserve.
+export const STARTER_WEAPON=pistol('kyonshang','Kyonshang 2000',7,7,26,3);
 export const ARMORY=Object.freeze([STANDARD_WEAPON,SECONDARY_WEAPON,STARTER_WEAPON,
  pistol('glock17','Glock 17',10,30,42,4.5),
  pistol('p226','SIG Sauer P226',8,24,48,4.5),

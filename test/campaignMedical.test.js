@@ -23,3 +23,13 @@ test('recovery is a pure preview, bounded and compatible with career health grow
  assert.deepEqual(sanitizeCampaignWounds({Vega:'48',Echo:0,other:99}),{Echo:0});
  assert.equal(campaignDeploymentHp(0,50),null);
 });
+
+test('medical carryover follows service identity rather than reused callsign',()=>{
+ const old=[{name:'Vega',serviceId:'Vega',hp:30,maxHp:100},{name:'Echo',hp:80,maxHp:100}];
+ const wounds=captureCampaignWounds(old,{success:true});
+ const recruit={name:'Vega',serviceId:'op-recruit-1',hp:100,maxHp:100};
+ assert.equal(campaignMedicalPreview([recruit],wounds)[0].hp,100);
+ const current=captureCampaignWounds([{...recruit,hp:30}],{success:true});
+ assert.deepEqual(current,{'op-recruit-1':70});assert.equal(campaignMedicalPreview([recruit],current)[0].hp,50);
+ assert.equal(campaignMedicalPreview([old[0]],current)[0].hp,100);
+});

@@ -1,5 +1,6 @@
 import {ARMORY,FIRE_MODES,armoryAssignmentReason,weaponDefinition,STARTER_WEAPON} from './loadout.js';
 import {equipmentUnitTradePlan} from './equipmentUnitTrade.js';
+import {createAccessoryAssignmentView} from './accessoryAssignmentView.js';
 import {canAllocateEquipment,normalizeEquipmentUnits} from './equipmentUnits.js';
 import {weaponReference} from './equipmentReferences.js';
 import {marketInventory,marketCreditShortfall,marketWeaponStock} from './marketInventory.js';
@@ -29,6 +30,7 @@ export function createArmoryView({getSim,getIndex,onChange,getWallet,buy,sell,ge
  const market=mode==='market',prefix=market?'market-':'armory-';
  const slot=document.getElementById('armory-slot'),list=document.getElementById(prefix+'list'),status=document.getElementById(prefix+'status');
  const category=document.getElementById(prefix+'category'),filter=market?document.getElementById('market-filter'):null,reset=market?null:document.getElementById('armory-reset');let signature='',notice='',reply='',replyBalance=null;
+ const accessoryView=market?null:createAccessoryAssignmentView({anchor:status,getSim,getIndex,getWallet,getChoices,getKey:()=>slot.value,onChange:()=>{signature='';onChange();refresh();}});
  const dialogue=market?document.querySelector('#fixer-market .fixer-terminal p'):null;
  function say(line){if(dialogue&&dialogue.textContent!==line)dialogue.textContent=line;}
  function canAssign(wallet,choices,name,key,id){
@@ -46,6 +48,7 @@ export function createArmoryView({getSim,getIndex,onChange,getWallet,buy,sell,ge
   const allowed=sim.canConfigureArmory(),key=market?null:slot.value,equipped=market?null:a.loadout.slots[key].weapon,filterValue=market?filter.value:'owned';
   const wallet=getWallet(),choices=getChoices();
   const stamp=JSON.stringify([index,key,equipped,a?.loadout.slots.primary.weapon,allowed,category.value,filterValue,wallet.balance,wallet.ownedWeapons,wallet.equipmentUnits,choices,notice]);if(stamp===signature)return;signature=stamp;
+  accessoryView?.refresh();
   if(reset)reset.disabled=!allowed||a.loadout.slots.primary.weapon===STARTER_WEAPON.id||!canAssign(wallet,choices,a.name,'primary',STARTER_WEAPON.id);
   if(market){document.getElementById('fixer-funds').textContent=wallet.balance+' CR';if(replyBalance!==wallet.balance){reply='';replyBalance=null;}say(reply||fixerGreeting(wallet));}
   const reference=market?null:weaponDefinition(equipped);status.textContent=market?('Fondos: '+wallet.balance+' CR'+(notice?' · '+notice:'')):((allowed?'Asigna equipo que ya tienes en propiedad.':'Operación iniciada: equipamiento en consulta.')+(reference?' Comparación con '+reference.name+'.':' Ranura sin arma asignada.'));

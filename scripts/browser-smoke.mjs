@@ -492,6 +492,14 @@ try{
   assert.ok(await accessoryBuy.isDisabled());await accessorySell.click();assert.equal(await stockPage.locator('#fixer-funds').textContent(),'250 CR');
   await stockPage.reload({waitUntil:'domcontentloaded'});await stockPage.locator('#game canvas').waitFor({state:'attached',timeout:60000});await stockPage.locator('#mission-selection').waitFor({state:'visible',timeout:60000});await stockPage.locator('#open-fixer-selection').click();await stockPage.locator('#market-accessories > summary').click();
   assert.match(await stockPage.locator('#market-accessories article').filter({has:accessorySell}).textContent(),/1 en propiedad/);
+  await stockPage.getByRole('button',{name:'Cerrar mercado'}).click();await stockPage.locator('#open-briefing').click();await stockPage.locator('#briefing-0').click();
+  await stockPage.locator('#armory-accessories > summary').click();
+  const assign=stockPage.locator('[data-assign-accessory="optic"]'),remove=stockPage.locator('[data-assign-accessory="none"]');
+  await assign.click();assert.ok(await assign.isDisabled());
+  await stockPage.getByRole('button',{name:'Cerrar ficha'}).click();await stockPage.locator('#briefing-1').click();assert.ok(await assign.isDisabled());assert.match(await assign.textContent(),/Sin unidades libres/);
+  await stockPage.getByRole('button',{name:'Cerrar ficha'}).click();await stockPage.locator('#briefing-0').click();await remove.click();
+  await stockPage.getByRole('button',{name:'Cerrar ficha'}).click();await stockPage.locator('#briefing-1').click();await assign.click();assert.ok(await assign.isDisabled());
+  await stockPage.getByRole('button',{name:'Cerrar ficha'}).click();await stockPage.locator('#open-fixer-market').click();await stockPage.locator('#market-accessories > summary').click();assert.ok(await accessorySell.isDisabled());
   assert.ok(await stockPage.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
  }finally{await stockPage.close();}
  assert.deepEqual(errors,[]);

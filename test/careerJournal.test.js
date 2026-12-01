@@ -55,3 +55,24 @@ test('difficulty career records count explicit finished settings, preserve separ
  const malformed=operativeCareer({Vega:{difficultyRecords:{unknown:{attempts:8,successes:8},standard:{attempts:2,successes:8,bestScore:-1},'scarce-resources':{attempts:3,successes:0,bestScore:100}}}},'Vega');
  assert.deepEqual(malformed.difficultyRecords,{standard:{attempts:2,successes:2,bestScore:0},'scarce-resources':{attempts:3,successes:0,bestScore:0}});
 });
+
+test('confirmed withdrawal records the actual casualties and survivors in the persistent service journal',()=>{
+ for(const mode of ['turns','realtime']){
+  const sim=makeSim(MAP,{mode});
+  sim.state.agents[0].hp=0;sim.state.agents[0].downed=true;sim.state.playerShots=2;
+  const before=JSON.stringify(sim.state.agents.map(a=>a.loadout));
+  assert.equal(sim.abortMission(),true);assert.equal(sim.abortMission(),false);assert.equal(sim.undo(),false);
+  assert.equal(sim.state.phase,'failed');assert.equal(sim.state.paused,true);
+  const report=missionReport(sim.state);assert.equal(report.success,false);assert.equal(report.aborted,true);
+  assert.equal(report.score,0);assert.equal(report.intelSecured,false);assert.deepEqual(report.casualties,['Vega']);assert.deepEqual(report.survivors,['Echo']);
+  assert.equal(JSON.stringify(sim.state.agents.map(a=>a.loadout)),before);assert.equal(report.shots,2);
+  const {career}=applyMission({},sim.state,report,'Black Envelope');
+  let value;const storage={setItem:(_k,v)=>value=v,getItem:()=>value};assert.ok(writeCareer(storage,career));
+  const saved=readCareer(storage);assert.equal(saved.Vega.journal[0].aborted,true);assert.equal(saved.Vega.journal[0].casualty,true);
+  assert.equal(saved.Echo.journal[0].casualty,false);assert.equal(saved.Echo.successes,0);
+ }
+});
+test('withdrawal with all operatives alive has no casualties and cannot overwrite a completed operation',()=>{
+ const sim=makeSim(MAP);assert.ok(sim.abortMission());const report=missionReport(sim.state);assert.deepEqual(report.casualties,[]);assert.deepEqual(report.survivors,['Vega','Echo']);
+ const won=makeSim(MAP);won.state.phase='won';assert.equal(won.abortMission(),false);assert.equal(won.state.phase,'won');
+});

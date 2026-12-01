@@ -558,3 +558,8 @@ body[data-deployment=selection] .mission-selection-actions #selected-operation{d
  body[data-deployment=deployed] #bar .deck-section:not(.command-section) .deck-heading{flex-direction:column;align-items:flex-start}
  body[data-deployment=deployed] .field-hud{left:50%}
 }
+
+/* Explicit withdrawal is distinct from sandbox restart and scenario browsing. */
+#abort-mission{color:#efb0a5;border:1px solid #925c57;background:#352527;min-height:28px;padding:4px 8px}
+#abort-mission:hover:not(:disabled),#abort-mission:focus-visible{border-color:#eaa194;background:#502f31}
+#abort-mission[hidden]{display:none!important}

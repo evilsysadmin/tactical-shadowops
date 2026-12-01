@@ -362,6 +362,7 @@ function refreshCampaign(){
  if(campaignStage!==null){const health=next===campaignStage&&campaignStage>0?sim.state.agents.map(a=>a.name+' '+a.hp+'/'+a.maxHp+' HP').join(' · '):'';note.textContent='BLACK LEDGER · Etapa '+(campaignStage+1)+'/3 · '+CAMPAIGN_STAGES[campaignStage].brief+(next!==campaignStage?' · Etapa no puntuable para la campaña':'')+(health?' · Tras atención médica: '+health:'')+(next===campaignStage&&campaignStage>0&&Object.keys(campaignRecord[campaignStage-1].supplies||{}).length?' · Logística: munición restante +12 por operativo; 1 botiquín para el equipo. Se aplica al desplegar.':'');}
 }
 function openCampaignStage(){
+ if(!confirmWithdrawal())return;
  campaignRecord=readCampaign(deploymentStorage());const next=nextCampaignStage(campaignRecord);
  if(next===null){refreshCampaign();return;}
  if(!writeCampaign(deploymentStorage(),campaignRecord)){window.alert('No se puede guardar el progreso de campaña en este navegador.');return;}
@@ -500,19 +501,20 @@ el('dossier-reload').onclick=()=>inventoryAction('reload',dossierIndex,()=>sim.r
 const briefingView=createBriefingView(el);
 function deploySquad(){if(!briefing||selectingMission)return;if(!deploymentStockStatus(readEconomy(deploymentStorage()).equipmentUnits,captureDeployment(sim)).ok){renderEconomyBalance();return;}briefing=false;economyRun=beginEconomyRun(deploymentStorage());sim.sealDeployment();applyCampaignStageSupplies(campaignRecord,campaignStage,sim.state.agents,campaignMedkitRecipient);clearPreview();frameClock.reset(performance.now());lastStatus='';sync();focusGame();}
 el('deploy-squad').onclick=deploySquad;
-el('abort-mission').onclick=()=>{
- if(briefing||sim.state.phase!=='active')return;
+function confirmWithdrawal(){
+ if(briefing||sim.state.phase!=='active')return true;
  const casualties=sim.state.agents.filter(a=>a.hp<=0).map(a=>a.name);
  const survivors=sim.state.agents.filter(a=>a.hp>0).map(a=>a.name);
- if(!window.confirm('¿Abandonar misión?\nBajas aceptadas: '+(casualties.join(', ')||'ninguna')+'\nSupervivientes: '+(survivors.join(', ')||'ninguno')+'\nSe registrará una derrota sin pago, sin extracción ni avance de campaña.'))return;
- if(!sim.abortMission())return;
- clearPreview();lastStatus='';sync();showReport();writeSave();el('report-missions').focus();
-};
+ if(!window.confirm('¿Abandonar misión?\nBajas aceptadas: '+(casualties.join(', ')||'ninguna')+'\nSupervivientes: '+(survivors.join(', ')||'ninguno')+'\nSe registrará una derrota sin pago, sin extracción ni avance de campaña.'))return false;
+ if(!sim.abortMission())return false;
+ clearPreview();lastStatus='';sync();showReport();writeSave();return true;
+}
+el('abort-mission').onclick=()=>{if(!briefing&&sim.state.phase==='active'&&confirmWithdrawal())el('report-missions').focus();};
 for(const prefix of ['campaign','report-campaign'])for(const id of ['cipher','iris'])el(prefix+'-handoff-'+id).onclick=()=>commitCampaignHandoff(id);
 el('campaign-start').onclick=openCampaignStage;
 el('campaign-medkit-recipient').onchange=()=>{if(!briefing)return;campaignMedkitRecipient=el('campaign-medkit-recipient').value;sync();};
 el('report-campaign-next').onclick=openCampaignStage;
-el('campaign-exit').onclick=()=>{const url=new URL(location.href);url.searchParams.delete('campaign');url.searchParams.delete('stage');url.searchParams.delete('followup');abandoning=true;writeSave();location.assign(url.href);};
+el('campaign-exit').onclick=()=>{if(!confirmWithdrawal())return;const url=new URL(location.href);url.searchParams.delete('campaign');url.searchParams.delete('stage');url.searchParams.delete('followup');abandoning=true;writeSave();location.assign(url.href);};
 el('open-briefing').onclick=()=>{if(!briefing)return;renderEconomyBalance();selectingMission=false;lastStatus='';sync();el('briefing-0').focus();};
 el('briefing-back').onclick=()=>{selectingMission=true;lastStatus='';sync();el('open-briefing').focus();};
 // Map files need no HTML: any registered scenario without a selector button or
@@ -663,10 +665,10 @@ function silentTakedown(){clearPreview();const s=sim.state,pool=s.selected===-1?
 function hackTerminal(){clearPreview();const s=sim.state,index=(s.selected===-1?s.agents.map((_,i)=>i):[s.selected]).find(i=>sim.previewHack(i)?.ok);const ok=index!==undefined&&sim.hack(index);tone(ok?520:125);sync();}
 function door(){clearPreview();const agents=sim.selection();const near=[...sim.doors.values()].sort((a,b)=>Math.min(...agents.map(p=>Math.hypot(p.x-a.x-.5,p.y-a.y-.5)))-Math.min(...agents.map(p=>Math.hypot(p.x-b.x-.5,p.y-b.y-.5))));const ok=near.some(d=>sim.interactDoor(d.x,d.y));tone(ok?340:125);sync();}
 function showOperation(){refreshCampaign();const o=sim.operation;el('game').dataset.scenario=scenario.id;el('scenario-select').value=scenario.id;el('scenario-name').textContent=scenario.title;el('new-op').disabled=fixedScenario;el('retry-new').hidden=fixedScenario;el('op-form').hidden=fixedScenario;extraction=o.extraction;security=o.security;el('security-select').disabled=o.code===CLASSIC;el('security-select').value=security;el('game').dataset.security=security;for(const modifier of DIFFICULTY_MODIFIERS)el('difficulty-'+modifier.id).checked=hasDifficultyModifier(difficulty,modifier.id);el('game').dataset.difficulty=difficulty;el('game').dataset.guardCount=String(o.guardCount);el('op-security').textContent='Vigilancia: '+o.guardCount+' guardias'+(security==='reinforced'?' · Reforzada':'');el('op-label').textContent='Operación '+o.label;el('game').dataset.operation=String(o.code);el('game').dataset.extraction=o.extraction;el('game').dataset.exit=sim.exit.x+','+sim.exit.y;el('classic-op').disabled=o.code===CLASSIC;el('extraction-select').disabled=o.code===CLASSIC;el('extraction-select').value=extraction;el('mission-exit').textContent='EXTRACCIÓN · '+o.exitRoom.toUpperCase();if(beacon){beacon.clear();drawBeacon(beacon,sim,S,0,true);}try{const url=new URL(location.href);if(o.code===CLASSIC)url.searchParams.delete('op');else url.searchParams.set('op',String(o.code));if(extraction==='alternate')url.searchParams.set('ex','alt');else url.searchParams.delete('ex');if(security==='reinforced')url.searchParams.set('sec','high');else url.searchParams.delete('sec');if(difficulty!=='standard')url.searchParams.set('difficulty',difficulty);else url.searchParams.delete('difficulty');history.replaceState(history.state,'',url);}catch{}}
-function changeOperation(code,nextExtraction=code===CLASSIC?'standard':extraction,nextSecurity=code===CLASSIC?'standard':security){if(fixedScenario)return false;if(code===opCode&&nextExtraction===extraction&&nextSecurity===security)return true;if(sim.state.phase==='active'&&(sim.state.time>0||sim.state.events.length||sim.state.agents.some(a=>a.route.length||a.target!==null))&&!window.confirm('Cambiar operación abandona la misión actual. ¿Continuar?'))return false;opCode=code;extraction=nextExtraction;security=nextSecurity;reset();return true;}
+function changeOperation(code,nextExtraction=code===CLASSIC?'standard':extraction,nextSecurity=code===CLASSIC?'standard':security){if(fixedScenario)return false;if(code===opCode&&nextExtraction===extraction&&nextSecurity===security)return true;if(!confirmWithdrawal())return false;opCode=code;extraction=nextExtraction;security=nextSecurity;reset();return true;}
 function newOperation(){if(fixedScenario)return;const next=randomOperationCode();changeOperation(next===opCode?1000+(next-1000+1)%9000:next);}
 function reset(mode=sim.state.mode,toSelection=false){if(toSelection===true)selectingMission=true;else if(!briefing)selectingMission=false;briefing=true;clearPreview();if(typeof mode!=='string')mode=sim.state.mode;for(const sprite of actorSprites.values())sprite.destroy();actorSprites.clear();actorMotion=makeActorMotion();actionFeedback=makeActionFeedback();const deployment=captureDeployment(sim);sim=createMission(mode);const wallet=readEconomy(deploymentStorage());restoreFiniteDeployment(sim,deployment,wallet);writeDeployment(deploymentStorage(),sim);frameClock.reset(performance.now());initialStandby=sim.state.mode==='realtime';showOperation();setPan(false);applyView(cameraModel.fit());reported=false;angles=new WeakMap();el("report").hidden=true;lastEvent=0;lastDoorEvent=0;lastWarningEvent=0;lastShot=0;shotAudio.reset();cueTracker.reset();combatFx.reset();frameShots=[];lastStatus="";appendMode=false;pulses=[];renderEconomyBalance();sync();}
-function chooseMode(mode){if(mode===sim.state.mode){focusGame();return;}if(sim.state.phase==='active'&&(sim.state.time>0||sim.state.events.length||sim.state.agents.some(a=>a.route.length||a.target!==null))&&!window.confirm('Cambiar modalidad reinicia la operación. ¿Continuar?')){focusGame();return;}reset(mode);focusGame();}
+function chooseMode(mode){if(mode===sim.state.mode){focusGame();return;}if(!confirmWithdrawal()){focusGame();return;}reset(mode);focusGame();}
 for(const mode of ['turns','realtime'])el('mode-'+mode).onclick=()=>chooseMode(mode);
 // Mouse-operated commands return keyboard ownership to the tactical field. Keyboard users retain native button focus.
 for(const root of [el('bar'),el('squad-hud')])root.addEventListener('click',e=>{if(e.detail>0&&e.target.closest('button')&&!el('operative-dossier').open)focusGame();});
@@ -676,12 +678,10 @@ el('security-select').onchange=()=>{if(!changeOperation(opCode,extraction,el('se
 for(const modifier of DIFFICULTY_MODIFIERS){const checkbox=el('difficulty-'+modifier.id);checkbox.onchange=()=>{if(!briefing){checkbox.checked=hasDifficultyModifier(difficulty,modifier.id);return;}difficulty=toggleDifficultyModifier(difficulty,modifier.id,checkbox.checked);sim.state.difficulty=difficulty;showOperation();sync();};}
 el('op-form').onsubmit=e=>{e.preventDefault();const input=el('op-code'),status=el('op-code-status'),code=parseOperationCode(input.value);if(code===null){input.setAttribute('aria-invalid','true');status.textContent='Código inválido. Usa BE-NNNN o cuatro cifras.';return;}input.removeAttribute('aria-invalid');if(changeOperation(code)){input.value='';status.textContent='Operación '+sim.operation.label+' cargada.';}else status.textContent='Se mantiene la operación actual.';};
 el('op-code').oninput=()=>{el('op-code').removeAttribute('aria-invalid');el('op-code-status').textContent='';};
-function navigateScenario(next){const select=el('scenario-select');if(sim.state.phase==='active'&&(sim.state.time>0||sim.state.events.length||sim.state.agents.some(a=>a.route.length||a.target!==null))&&!window.confirm('Cambiar escenario abandona la misión actual. ¿Continuar?')){select.value=scenario.id;return;}const url=new URL(location.href);for(const k of ['op','ex','sec','campaign','stage','followup'])url.searchParams.delete(k);if(next!==BLACK_ENVELOPE_ID)url.searchParams.set('scenario',next);else url.searchParams.delete('scenario');abandoning=true;writeSave();location.assign(url.href);}
+function navigateScenario(next){const select=el('scenario-select');if(!confirmWithdrawal()){select.value=scenario.id;return;}const url=new URL(location.href);for(const k of ['op','ex','sec','campaign','stage','followup'])url.searchParams.delete(k);if(next!==BLACK_ENVELOPE_ID)url.searchParams.set('scenario',next);else url.searchParams.delete('scenario');abandoning=true;writeSave();location.assign(url.href);}
 el('scenario-select').onchange=()=>navigateScenario(el('scenario-select').value);
 function returnToMissionSelection(){
- const active=!briefing&&sim.state.phase==='active';
- const started=sim.state.time>0||sim.state.events.length||sim.state.agents.some(a=>a.route.length||a.target!==null);
- if(active&&started&&!window.confirm('Volver a la selección abandona la misión actual. ¿Continuar?'))return;
+ if(!confirmWithdrawal())return;
  reset(sim.state.mode,true);writeSave();el('open-briefing').focus();
 }
 el('return-missions').onclick=returnToMissionSelection;

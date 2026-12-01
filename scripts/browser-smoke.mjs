@@ -139,7 +139,7 @@ try{
  }
  async function clickWorld(x,y){const b=await canvas.boundingBox();await page.mouse.click(b.x+b.width*x/20,b.y+b.height*y/13);}
  
- async function chooseMode(mode){await page.locator('#mode-'+mode).click();assert.equal(await page.locator('#mode-'+mode).getAttribute('aria-pressed'),'true');await deploy();}
+ async function chooseMode(mode){if(await page.locator('#abort-mission').isVisible()&&await page.locator('#mode-'+mode).getAttribute('aria-pressed')!=='true')page.once('dialog',d=>d.accept());await page.locator('#mode-'+mode).click();assert.equal(await page.locator('#mode-'+mode).getAttribute('aria-pressed'),'true');await deploy();}
  assert.equal(await page.locator('#mode-turns').getAttribute('aria-pressed'),'true');
  assert.equal(await page.locator('#unit-pips-0 i:not(.spent):not([hidden])').count(),6);
  assert.equal(await page.locator('#unit-reserve-0').isHidden(),true);
@@ -377,7 +377,12 @@ try{
  assert.equal(await page.locator('#scenario-name').textContent(),'ALMACÉN INDUSTRIAL');
  assert.equal(await page.locator('#game').getAttribute('data-interior-props'),'19');
  assert.equal(await page.locator('#game').getAttribute('data-thin-walls'),'0');await assertNoTacticalView();
- await deploy();await page.locator('#return-missions').click();await page.locator('#mission-selection').waitFor({state:'visible'});
+ await deploy();
+ const withdrawalCount=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('tactical-shadowops:career:v1')||'{}').operatives?.Vega?.missions||0);
+ const attemptsBefore=await withdrawalCount();page.once('dialog',d=>d.dismiss());await page.locator('#return-missions').click();
+ assert.ok(await page.locator('#abort-mission').isVisible());assert.equal(await withdrawalCount(),attemptsBefore);
+ page.once('dialog',d=>d.accept());await page.locator('#return-missions').click();await page.locator('#mission-selection').waitFor({state:'visible'});
+ assert.equal(await withdrawalCount(),attemptsBefore+1);assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('tactical-shadowops:career:v1')).operatives.Vega.journal[0].aborted),true);
  await assertNoTacticalView();
  assert.equal(await page.locator('#select-warehouse').getAttribute('aria-pressed'),'true');
  assert.equal(await page.evaluate(()=>localStorage.getItem('tactical-shadowops.mission.v1')),null);
@@ -391,6 +396,7 @@ try{
  await capture(page,{path:'artifacts/warehouse-scenario.png',fullPage:true});
  await page.locator('#operation-settings summary').click();
  assert.equal(await page.locator('#new-op').isDisabled(),true);
+ if(await page.locator('#abort-mission').isVisible())page.once('dialog',d=>d.accept());
  await page.locator('#scenario-select').selectOption('lab-v1');
  await page.waitForURL(u=>u.searchParams.get('scenario')==='lab-v1');
  await page.waitForFunction(()=>document.querySelector('#game')?.dataset.scenario==='lab-v1'&&document.querySelector('#game').dataset.fittedFurniture==='19');

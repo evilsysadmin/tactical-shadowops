@@ -1,3 +1,4 @@
+import {renderSquadServiceStats} from './squadServiceStats.js';
 import {deploymentStockIssues} from './equipmentUnits.js';
 import {renderSquadStock} from './squadStockView.js';
 import {readEconomy,beginEconomyRun,settleEconomyRun,initializeEconomyLicenses,buyWeaponLicense,sellWeaponLicense,buyStockLots,sellStockLots} from './economy.js';
@@ -338,7 +339,14 @@ function commitCampaignHandoff(recipient){
  if(!writeCampaign(deploymentStorage(),choice.record)){window.alert('No se pudo guardar la decisión.');return;}
  campaignRecord=choice.record;refreshCampaign();renderCampaignHandoff('report-campaign',campaignStage!==null);
 }
+function refreshSquadStats(){
+ const campaign=el('campaign-squad-stats'),panel=el('briefing-squad-stats');
+ panel.hidden=campaignStage===null&&!followupId;
+ renderSquadServiceStats(campaign.querySelector('[data-squad-stats]'),career);
+ if(!panel.hidden)renderSquadServiceStats(panel.querySelector('[data-squad-stats]'),career);
+}
 function refreshCampaign(){
+ refreshSquadStats();
  renderCampaignHandoff('campaign');
  const next=nextCampaignStage(campaignRecord),done=next===null;
  const start=el('campaign-start');start.disabled=done;start.textContent=done?'Campaña completada':next===0&&!campaignRecord[0].attempts?'Iniciar campaña':'Continuar campaña';
@@ -454,7 +462,7 @@ function renderMedals(report){
 }
 
 function renderCareerGains(report){
- const out=applyMission(career,sim.state,report,sim.operation.label);career=out.career;writeCareer(deploymentStorage(),career);
+ const out=applyMission(career,sim.state,report,sim.operation.label);career=out.career;writeCareer(deploymentStorage(),career);refreshSquadStats();
  const list=el('report-career');list.replaceChildren(...out.gains.map(g=>{const li=document.createElement('li'),name=document.createElement('strong'),detail=document.createElement('span');name.textContent=g.name+' · '+g.rank+(g.promoted?' ▲ ascenso':'');detail.textContent='+'+g.xp+' XP ('+g.total+' total)'+(g.improved.length?' · '+g.improved.map(s=>s.name+' '+s.from+'→'+s.to).join(', '):'')+(g.unlocked.length?' · Perk: '+g.unlocked.join(', '):'')+(g.decorations.length?' · Condecoración: '+g.decorations.map(d=>d.name).join(', '):'');li.append(name,detail);if(g.promoted)li.dataset.promoted='true';return li;}));
 }
 function tone(freq=420){if(!effectsOn())return;try{audio??=new (window.AudioContext||window.webkitAudioContext)();audio.resume().catch(()=>{});const o=audio.createOscillator(),g=audio.createGain();o.frequency.setValueAtTime(freq,audio.currentTime);g.gain.setValueAtTime(.05*effectsLevel(),audio.currentTime);g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+.12);o.connect(g);g.connect(effectsOutput(audio));o.start();o.stop(audio.currentTime+.13);}catch{}}

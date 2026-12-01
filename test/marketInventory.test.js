@@ -14,7 +14,7 @@ test('market filters preserve category and distinguish owned from affordable ite
 });
 test('affordability follows live wallet without modifying its state',()=>{
  const wallet={balance:200,ownedWeapons:['kyonshang','glock17']},before=JSON.stringify(wallet);
- assert.deepEqual(ids(marketInventory(wallet,'pistols','affordable')),['sidearm']);
+ assert.deepEqual(ids(marketInventory(wallet,'pistols','affordable')),['sidearm','glock17']);
  assert.deepEqual(marketInventory({...wallet,balance:0},'pistols','affordable'),[]);
  assert.deepEqual(marketInventory({...wallet,balance:NaN},'pistols','affordable'),[]);
  assert.equal(JSON.stringify(wallet),before);
@@ -34,4 +34,10 @@ test('market stock uses finite counts and never inflates inconsistent assignment
  assert.deepEqual(marketWeaponStock(null,{},'kyonshang'),{owned:2,assigned:0,available:2,shortage:0});
  assert.deepEqual(marketWeaponStock(wallet,{Vega:{primary:'mp5'}},'mp5'),{owned:1,assigned:1,available:0,shortage:0});
  assert.equal(JSON.stringify([wallet,choices]),before);
+});
+
+test('affordable includes another copy of an owned model and excludes starter equipment',()=>{
+ const wallet={balance:500,ownedWeapons:['kyonshang','service'],equipmentUnits:{weapons:{service:1}}};
+ const result=ids(marketInventory(wallet,'pistols','affordable'));
+ assert.ok(result.includes('service'));assert.ok(!result.includes('kyonshang'));
 });

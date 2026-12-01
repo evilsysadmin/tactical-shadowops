@@ -35,7 +35,26 @@ export function floorContactShadows(cell,x,y,S){
  }
  return out;
 }
-const palettes={concrete:[0x36434a,0x516067],service:[0x303a3b,0x4c5c57],office:[0x49483f,0x766955],archive:[0x353e46,0x54616b],datacenter:[0x26323b,0x48616f],cleanroom:[0x56605f,0x8b9897]};
+const palettes={concrete:[0x354249,0x6a7778],service:[0x343b3c,0x68736b],office:[0x49483f,0x89765a],archive:[0x353e46,0x6b7b85],datacenter:[0x26323b,0x48616f],cleanroom:[0x56605f,0x8b9897]};
+// Art-only wear, generated deterministically once during the existing texture bake.
+// Low contrast and strictly inside the tile: no new objects or navigational cues.
+export function surfaceWear(kind,x,y,S){
+ const marks=[];
+ const add=(u,v,w,h,color,alpha)=>marks.push({rect:[u*S,v*S,w*S,h*S],color,alpha});
+ const n=i=>tileNoise(x,y,i+90);
+ if(kind==='concrete'||kind==='service'||kind==='archive'){
+  const u=.08+n(0)*.46,v=.08+n(1)*.52;
+  add(u,v,.12+n(2)*.24,.05+n(3)*.10,0x111c21,.08+n(4)*.06);
+  for(let i=0;i<4;i++)add(.08+n(5+i*3)*.68,.1+n(6+i*3)*.78,.04+n(7+i*3)*.15,.016,i%2?0xa9b8b2:0x11191c,.10);
+  if(kind==='service'&&n(18)>.55){add(.19,.28,.52,.025,0x1d2528,.16);add(.19,.32,.52,.025,0x1d2528,.10);}
+ }else if(kind==='office'){
+  for(let i=0;i<3;i++)add(.06+n(i*3)*.40,.08+n(i*3+1)*.78,.13+n(i*3+2)*.28,.012,0xc0ad8e,.10);
+ }else if(kind==='datacenter'||kind==='cleanroom'){
+  const color=kind==='datacenter'?0x93abb3:0xd9e1d9;
+  add(.06,.06,.025,.025,color,.25);add(.915,.915,.025,.025,color,.22);
+ }
+ return marks;
+}
 // Room-local illumination. Also read by the simulation: under a lamp, crouching
 // no longer shortens how far guards see an operative (see sim.detectRange).
 export function ambientLight(x,y,scenario){
@@ -72,7 +91,8 @@ export function drawEnvironment(g,sim,S){
   if(cell(x,y)==='#'&&!partitions.has(x+','+y))continue;
   const bx=x*S,by=y*S,kind=floorKind(x,y,scenario),[base,detail]=palettes[kind];
   g.fillStyle(base);g.fillRect(bx,by,S,S);
-  g.fillStyle(detail,tileNoise(x,y)*.055);g.fillRect(bx,by,S,S);
+  g.fillStyle(detail,tileNoise(x,y)*.12);g.fillRect(bx,by,S,S);
+  for(const {rect:[u,v,mw,mh],color,alpha} of surfaceWear(kind,x,y,S)){g.fillStyle(color,alpha);g.fillRect(bx+u,by+v,mw,mh);}
   if(kind==='datacenter'){
    // Raised access floor: square panels with perforated vents.
    g.lineStyle(1,0x0f171c,.35);g.strokeRect(bx+.5,by+.5,S-1,S-1);
@@ -83,7 +103,8 @@ export function drawEnvironment(g,sim,S){
    g.lineStyle(1,0x181d20,.14);
    for(let i=0;i<4;i++){const py=by+i*S/4;g.lineBetween(bx,py,bx+S,py);const joint=(x%2===(i+y)%2)?.35:.83;g.lineBetween(bx+S*joint,py,bx+S*joint,py+S/4);}
   }else{
-   g.lineStyle(1,0x0d161b,.18);if(x%2===0)g.lineBetween(bx,by,bx,by+S);if(y%2===0)g.lineBetween(bx,by,bx+S,by);
+   g.lineStyle(1,0x0d161b,.28);if(x%2===0)g.lineBetween(bx,by,bx,by+S);if(y%2===0)g.lineBetween(bx,by,bx+S,by);
+   g.lineStyle(1,0x9ba9a4,.09);if(x%2===0)g.lineBetween(bx+1,by,bx+1,by+S);if(y%2===0)g.lineBetween(bx,by+1,bx+S,by+1);
   }
   for(let i=0;i<8;i++){g.fillStyle(i%2?0xd7dfd9:0x0c1519,.055);g.fillRect(bx+tileNoise(x,y,i*3+1)*(S-4),by+tileNoise(x,y,i*3+2)*(S-2),1+tileNoise(x,y,i*3+3)*4,1);}
   // Shadows are inside walkable floor tiles; no new collision.

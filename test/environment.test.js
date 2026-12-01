@@ -1,4 +1,4 @@
-import test from 'node:test';import assert from 'node:assert/strict';import {floorKind,tileNoise,exposedEdges,drawEnvironment,wallFaces,ambientLight,bakeEnvironment,floorContactShadows,surfaceWear,floorLightGrade} from '../src/environment.js';import {MAP,makeSim} from '../src/sim.js';
+import test from 'node:test';import assert from 'node:assert/strict';import {floorKind,tileNoise,exposedEdges,drawEnvironment,wallFaces,ambientLight,bakeEnvironment,floorContactShadows,surfaceWear,floorLightGrade,wallFinish} from '../src/environment.js';import {MAP,makeSim} from '../src/sim.js';
 test('floor zones and grain are deterministic',()=>{assert.equal(floorKind(4,3),'concrete');assert.equal(floorKind(4,9),'service');assert.equal(floorKind(14,3),'office');assert.equal(floorKind(14,9),'archive');assert.equal(tileNoise(2,3,4),tileNoise(2,3,4));assert.ok(tileNoise(2,3,4)>=0&&tileNoise(2,3,4)<1);assert.notEqual(tileNoise(2,3,4),tileNoise(2,3,5));});
 test('wall edges follow collision map, including adjacent door openings',()=>{const s=makeSim(MAP);assert.equal(exposedEdges(s.cell,10,3).south,true);assert.equal(exposedEdges(s.cell,10,2).south,false);});
 test('static scene renders using graphics primitives without mutating simulation',()=>{const s=makeSim(MAP),before=JSON.stringify(s.state);let calls=0;const g=new Proxy({}, {get:()=> (...args)=>{assert.ok(args.every(Number.isFinite));calls++;}});drawEnvironment(g,s,48);assert.ok(calls>1000);assert.equal(JSON.stringify(s.state),before);});
@@ -57,4 +57,17 @@ test('baked cinematic grading enhances authored lights without creating new pool
  assert.ok(lit.shade<dark.shade&&dark.shade<=.075);assert.equal(dark.glow,0);
  assert.equal(floorLightGrade(other).glow,0);assert.equal(JSON.stringify(center),before);
  for(const a of [0,.01,.1,.2,.34,1,-1,NaN]){const g=floorLightGrade({alpha:a,color:123});assert.ok(g.glow>=0&&g.glow<=.48&&g.shade>=0&&g.shade<=.075);}
+});
+
+test('wall face relief stays within existing collision footprint at every orientation and scale',()=>{
+ for(const S of [24,48,96])for(const face of wallFaces({north:true,east:true,south:true,west:true},S)){
+  const [fx,fy,fw,fh]=face.rect,marks=wallFinish(face,3,7);
+  assert.deepEqual(marks,wallFinish(face,3,7));assert.equal(marks.length,5);
+  assert.deepEqual(marks[0].rect,face.rect);
+  for(const {rect:[x,y,w,h],color,alpha} of marks){
+   assert.ok(x>=fx&&y>=fy&&w>0&&h>0&&x+w<=fx+fw+1e-8&&y+h<=fy+fh+1e-8);
+   assert.ok(Number.isInteger(color)&&alpha>0&&alpha<=1);
+  }
+  assert.notDeepEqual(wallFinish(face,3,7),wallFinish(face,4,7));
+ }
 });

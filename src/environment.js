@@ -14,6 +14,20 @@ export function wallFaces(edges,S){
  if(edges.east)faces.push({rect:[S-t,0,t,S],highlight:[S-t,0,h,S]});
  return faces;
 }
+// Cosmetic wall-face relief; all details are contained in the existing face.
+export function wallFinish(face,x,y){
+ const [fx,fy,fw,fh]=face.rect,horizontal=fw>=fh;
+ const length=horizontal?fw:fh,depth=horizontal?fh:fw,marks=[];
+ const add=(u,v,l,d,color,alpha)=>marks.push({rect:horizontal?[fx+u*length,fy+v*depth,l*length,d*depth]:[fx+v*depth,fy+u*length,d*depth,l*length],color,alpha});
+ const far=horizontal?fy>0:fx>0;
+ add(0,0,1,1,far?0x3e4c54:0x596b72,1);
+ add(0,.23,1,.22,0x9ca9aa,.12);
+ add(0,.76,1,.24,0x101a20,.48);
+ const joint=.32+tileNoise(x,y,103)*.34;
+ add(joint,.32,.018,.44,0x18242a,.42);
+ add(joint+.018,.32,.012,.44,0xa0aaa8,.18);
+ return marks;
+}
 // Static, directional contact shadows. Rectangles stay inside their own floor tile.
 export function floorContactShadows(cell,x,y,S){
  const out=[],sides=[['north',x,y-1,1],['west',x-1,y,1],['south',x,y+1,.52],['east',x+1,y,.52]];
@@ -131,8 +145,7 @@ export function drawEnvironment(g,sim,S){
   const bx=x*S,by=y*S,e=exposedEdges(cell,x,y);
   g.fillStyle(0x172229);g.fillRect(bx,by,S,S);
   for(const face of wallFaces(e,S)){
-   const [fx,fy,fw,fh]=face.rect;
-   g.fillStyle(fy>0||fx>0?0x3e4c54:0x596b72);g.fillRect(bx+fx,by+fy,fw,fh);
+   for(const {rect:[fx,fy,fw,fh],color,alpha} of wallFinish(face,x,y)){g.fillStyle(color,alpha);g.fillRect(bx+fx,by+fy,fw,fh);}
    const [hx,hy,hw,hh]=face.highlight;
    g.fillStyle(0x899a9d,.55);g.fillRect(bx+hx,by+hy,hw,hh);
   }

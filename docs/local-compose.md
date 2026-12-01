@@ -54,3 +54,8 @@ client claims are legitimate. Authentication, authorization, semantic game
 validation and explicit migration remain prerequisites to exposing writes.
 The Compose CI exercises real MongoDB creation, concurrency, stale revision,
 account isolation and readback using a temporary test collection.
+
+Stored records are checked again on read: unknown schema versions, invalid
+revisions or timestamps and malformed payloads raise a generic integrity error.
+They are never silently treated as missing saves. Recovery and migration of
+incompatible records require a separate explicit operation.

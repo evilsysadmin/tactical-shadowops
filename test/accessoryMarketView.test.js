@@ -26,3 +26,10 @@ test('same saved and live slot is counted once; explicit stock is authoritative'
  assert.equal(rows.find(r=>r.id==='suppressor').owned,0);
  assert.ok(rows.every(r=>!r.buy));
 });
+
+test('accessories honor shared price and seller availability ordering',()=>{
+ const wallet={balance:100,vendorStock:{accessories:{optic:0,suppressor:2,'extended-mag':1}}};
+ assert.deepEqual(accessoryMarketRows(wallet,{}, {},'price-asc').map(r=>r.price),[200,250,300]);
+ assert.deepEqual(accessoryMarketRows(wallet,{}, {},'availability').map(r=>r.id),['suppressor','extended-mag','optic']);
+ assert.equal(accessoryMarketRows(wallet,{}, {},'availability').at(-1).buyReason,'sold-out');
+});

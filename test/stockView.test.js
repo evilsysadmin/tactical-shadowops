@@ -30,3 +30,9 @@ test('consumable cards explain missing credits and stock without guessing invali
  assert.equal(stockRows({balance:40}).find(r=>r.id==='norinco-surplus').shortfall,null);
  assert.ok(stockRows({balance:NaN}).every(r=>r.shortfall===null&&r.buyReason==='invalid-balance'));
 });
+
+test('consumable market honors shared price and vendor availability ordering',()=>{
+ const wallet={balance:100,ammoStock:{'magnum-select':9},vendorStock:{ammo:{'norinco-surplus':1,'magnum-select':4,'service-standard':2}}},before=JSON.stringify(wallet);
+ const desc=stockRows(wallet,'price-desc');assert.deepEqual(desc.map(r=>r.price),[140,80,80,40]);
+ const available=stockRows(wallet,'availability');assert.deepEqual(available.map(r=>r.vendor),[4,2,1,0]);assert.equal(available[0].id,'magnum-select');assert.equal(JSON.stringify(wallet),before);
+});

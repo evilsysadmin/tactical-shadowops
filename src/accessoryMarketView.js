@@ -3,18 +3,19 @@ import {equipmentUnitTradePlan} from './equipmentUnitTrade.js';
 import {stockFocusTarget} from './stockView.js';
 import {marketCreditShortfall} from './marketInventory.js';
 import {marketPriceLabel} from './marketPriceLabel.js';
+import {sortMarketRows} from './marketSort.js';
 
 // Pure projection of fictional inventory. The transaction plan is the same
 // contract used by the persistence layer, not a second affordability policy.
-export function accessoryMarketRows(wallet,choices={},savedChoices={}){
- return ACCESSORIES.map(item=>{
+export function accessoryMarketRows(wallet,choices={},savedChoices={},sort='catalog'){
+ return sortMarketRows(ACCESSORIES.map(item=>{
   const purchase=equipmentUnitTradePlan(wallet,'accessories',item.id,'buy');
   const sale=equipmentUnitTradePlan(wallet,'accessories',item.id,'sell',choices,savedChoices);
   return {id:item.id,name:item.name,price:purchase.price,refund:sale.refund,
    owned:sale.owned,assigned:sale.assigned,available:sale.available,vendor:purchase.vendor,
    buy:purchase.ok,sell:sale.ok,buyReason:purchase.reason,sellReason:sale.reason,
    shortfall:marketCreditShortfall(purchase)};
- });
+ }),sort);
 }
 export function createAccessoryMarketView({anchor,getWallet,getChoices,getSavedChoices=()=>({}),canTrade,buy,sell,onChange}){
  const panel=document.createElement('details');panel.id='market-accessories';panel.className=anchor.className;
@@ -22,10 +23,11 @@ export function createAccessoryMarketView({anchor,getWallet,getChoices,getSavedC
  const status=document.createElement('p');status.className='briefing-note';status.setAttribute('role','status');
  const list=document.createElement('div');list.className='market-stock-list';
  panel.append(summary,status,list);anchor.after(panel);
+ const sort=document.getElementById('market-sort');
  let signature='';
  function refresh(){
   if(!panel.open)return;
-  const wallet=getWallet(),allowed=canTrade(),rows=accessoryMarketRows(wallet,getChoices(),getSavedChoices()),stamp=JSON.stringify([allowed,wallet.balance,rows]);
+  const wallet=getWallet(),allowed=canTrade(),rows=accessoryMarketRows(wallet,getChoices(),getSavedChoices(),sort?.value),stamp=JSON.stringify([allowed,wallet.balance,rows]);
   if(signature===stamp)return;signature=stamp;
   const focused=document.activeElement,previous=list.contains(focused)?{id:focused.dataset.accessoryId,kind:focused.dataset.accessoryAction}:null;
   const target=stockFocusTarget(rows,previous,allowed);let focusButton=null;
@@ -51,6 +53,7 @@ export function createAccessoryMarketView({anchor,getWallet,getChoices,getSavedC
   }
   if(previous)(focusButton||summary).focus({preventScroll:true});
  }
+ sort?.addEventListener('change',refresh);
  panel.addEventListener('toggle',refresh);
  panel.closest('dialog')?.addEventListener('close',()=>{status.textContent='';});
  return {refresh,panel};

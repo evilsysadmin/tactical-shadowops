@@ -3,15 +3,16 @@ import {buyAmmoLots,sellAmmoLots,normalizeAmmoStock} from './ammunitionStock.js'
 import {RESALE_PERCENT} from './tradePolicy.js';
 import {marketPriceLabel} from './marketPriceLabel.js';
 import {vendorQuantity} from './vendorStock.js';
+import {sortMarketRows} from './marketSort.js';
 
-export function stockRows(wallet){
+export function stockRows(wallet,sort='catalog'){
  const stock=normalizeAmmoStock(wallet?.ammoStock);
- return AMMO_LOTS.map(l=>{
+ return sortMarketRows(AMMO_LOTS.map(l=>{
   const profile=ammoLotProfile(l.id);
   const purchase=buyAmmoLots(wallet,l.id),sale=sellAmmoLots(wallet,l.id);
   return {id:l.id,label:l.label,quality:profile.qualityName,price:profile.price,refund:Math.floor(profile.price*RESALE_PERCENT/100),count:stock[l.id]??0,vendor:vendorQuantity(wallet,'ammo',l.id),
    buy:purchase.accepted,sell:sale.accepted,shortfall:purchase.reason==='funds'?profile.price-wallet.balance:null,buyReason:purchase.reason??null,sellReason:sale.reason??null};
- });
+ }),sort);
 }
 // Restore focus to the same action after a redraw, or its enabled sibling.
 export function stockFocusTarget(rows,previous,allowed){
@@ -25,9 +26,10 @@ export function stockFocusTarget(rows,previous,allowed){
 }
 export function createStockView({getWallet,canTrade,buy,sell,onChange}){
  const panel=document.getElementById('market-stock'),list=document.getElementById('market-stock-list'),total=document.getElementById('market-stock-total'),status=document.getElementById('market-stock-status');
+ const sort=document.getElementById('market-sort');
  let signature='';
  function refresh(){
-  const wallet=getWallet(),allowed=canTrade(),rows=stockRows(wallet),stamp=JSON.stringify([allowed,wallet.balance,rows]);if(stamp===signature)return;signature=stamp;
+  const wallet=getWallet(),allowed=canTrade(),rows=stockRows(wallet,sort?.value),stamp=JSON.stringify([allowed,wallet.balance,rows]);if(stamp===signature)return;signature=stamp;
   const count=rows.reduce((sum,r)=>sum+r.count,0);
   total.textContent='Compra y venta · '+count+(count===1?' lote':' lotes');
   const focused=document.activeElement,previous=list.contains(focused)?{id:focused.dataset.stockBuy??focused.dataset.stockSell,kind:focused.dataset.stockBuy?'buy':'sell'}:null;
@@ -54,6 +56,7 @@ export function createStockView({getWallet,canTrade,buy,sell,onChange}){
   }
   if(previous){if(focusButton)focusButton.focus({preventScroll:true});else panel.querySelector('summary')?.focus({preventScroll:true});}
  }
+ sort?.addEventListener('change',refresh);
  panel.addEventListener('toggle',()=>{if(panel.open)refresh();});
  document.getElementById('fixer-market').addEventListener('close',()=>{status.textContent='';});
  return {refresh};

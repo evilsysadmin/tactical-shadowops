@@ -1,4 +1,4 @@
-import test from 'node:test';import assert from 'node:assert/strict';import {floorKind,tileNoise,exposedEdges,drawEnvironment,wallFaces,ambientLight,bakeEnvironment,floorContactShadows} from '../src/environment.js';import {MAP,makeSim} from '../src/sim.js';
+import test from 'node:test';import assert from 'node:assert/strict';import {floorKind,tileNoise,exposedEdges,drawEnvironment,wallFaces,ambientLight,bakeEnvironment,floorContactShadows,surfaceWear} from '../src/environment.js';import {MAP,makeSim} from '../src/sim.js';
 test('floor zones and grain are deterministic',()=>{assert.equal(floorKind(4,3),'concrete');assert.equal(floorKind(4,9),'service');assert.equal(floorKind(14,3),'office');assert.equal(floorKind(14,9),'archive');assert.equal(tileNoise(2,3,4),tileNoise(2,3,4));assert.ok(tileNoise(2,3,4)>=0&&tileNoise(2,3,4)<1);assert.notEqual(tileNoise(2,3,4),tileNoise(2,3,5));});
 test('wall edges follow collision map, including adjacent door openings',()=>{const s=makeSim(MAP);assert.equal(exposedEdges(s.cell,10,3).south,true);assert.equal(exposedEdges(s.cell,10,2).south,false);});
 test('static scene renders using graphics primitives without mutating simulation',()=>{const s=makeSim(MAP),before=JSON.stringify(s.state);let calls=0;const g=new Proxy({}, {get:()=> (...args)=>{assert.ok(args.every(Number.isFinite));calls++;}});drawEnvironment(g,s,48);assert.ok(calls>1000);assert.equal(JSON.stringify(s.state),before);});
@@ -39,4 +39,13 @@ test('diagonal contact does not create a shadow strip across an open doorway',()
  const shadows=floorContactShadows(cell,2,2,48);
  assert.equal(shadows.length,1);
  assert.deepEqual(shadows[0].rect,[0,0,48*.12,48*.12]);
+});
+
+test('room-specific static wear is deterministic, bounded and low contrast',()=>{
+ for(const kind of ['concrete','service','office','archive','datacenter','cleanroom'])for(const S of [24,48,96])for(let x=0;x<8;x++)for(let y=0;y<8;y++){
+  const marks=surfaceWear(kind,x,y,S);assert.deepEqual(marks,surfaceWear(kind,x,y,S));assert.ok(marks.length>0&&marks.length<=7);
+  for(const {rect:[u,v,w,h],alpha,color} of marks){assert.ok(u>=0&&v>=0&&w>0&&h>0&&u+w<=S&&v+h<=S);assert.ok(alpha>0&&alpha<=.25);assert.ok(Number.isInteger(color));}
+ }
+ assert.notDeepEqual(surfaceWear('office',3,4,48),surfaceWear('service',3,4,48));
+ assert.notDeepEqual(surfaceWear('concrete',3,4,48),surfaceWear('concrete',4,4,48));
 });

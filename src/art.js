@@ -12,10 +12,11 @@ export function marketArtUrl(base=import.meta.env?.BASE_URL??'/',override=import
  return override||(base.endsWith('/')?base:base+'/')+'art/market-bg.webp';
 }
 export function loadMarketBackdrop(dialog,url=marketArtUrl(),makeImage=()=>new Image()){
- if(dialog.dataset.artState)return;
+ // Retry a transient outage on the next explicit room entry only.
+ if(dialog.dataset.artState==='loading'||dialog.dataset.artState==='ready')return;
  dialog.dataset.artState='loading';
  const image=makeImage();
- image.onload=()=>{dialog.style.setProperty('--market-art','url('+JSON.stringify(url)+')');dialog.dataset.artState='ready';};
- image.onerror=()=>{dialog.dataset.artState='fallback';};
+ image.onload=()=>{image.onload=image.onerror=null;dialog.style.setProperty('--market-art','url('+JSON.stringify(url)+')');dialog.dataset.artState='ready';};
+ image.onerror=()=>{image.onload=image.onerror=null;dialog.dataset.artState='fallback';};
  image.src=url;
 }

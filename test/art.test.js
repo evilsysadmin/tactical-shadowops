@@ -19,3 +19,13 @@ test('market art loads once and gracefully retains the CSS fallback on error',()
  assert.equal(count,1);assert.equal(dialog.dataset.artState,'loading');image.onload();assert.equal(dialog.dataset.artState,'ready');assert.equal(props['--market-art'],'url("/art/market-bg.webp")');
  const fallback={dataset:{},style:{setProperty:()=>{throw Error('must not override fallback');}}},failed={};loadMarketBackdrop(fallback,'/missing.webp',()=>failed);failed.onerror();assert.equal(fallback.dataset.artState,'fallback');
 });
+
+test('market art retries a failed request only when explicitly reopened',()=>{
+ const props={},dialog={dataset:{},style:{setProperty:(k,v)=>props[k]=v}},images=[];
+ const make=()=>{const image={};images.push(image);return image;};
+ loadMarketBackdrop(dialog,'/art/market-bg.webp',make);images[0].onerror();
+ assert.equal(dialog.dataset.artState,'fallback');assert.equal(images[0].onload,null);
+ loadMarketBackdrop(dialog,'/art/market-bg.webp',make);loadMarketBackdrop(dialog,'/art/market-bg.webp',make);
+ assert.equal(images.length,2);images[1].onload();assert.equal(dialog.dataset.artState,'ready');
+ assert.equal(props['--market-art'],'url("/art/market-bg.webp")');loadMarketBackdrop(dialog,'/art/market-bg.webp',make);assert.equal(images.length,2);
+});

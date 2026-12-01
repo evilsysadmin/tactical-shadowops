@@ -464,10 +464,19 @@ try{
  const stockPage=await browser.newPage({viewport:{width:390,height:844}});
  try{
   stockPage.on('pageerror',e=>errors.push(e.message));
+  let marketArtAvailable=false;
+  await stockPage.route('**/art/market-bg.webp',route=>marketArtAvailable?route.fulfill({status:200,contentType:'image/png',body:Buffer.from(png,'base64')}):route.abort());
   await stockPage.goto(url,{waitUntil:'domcontentloaded'});
   await stockPage.locator('#game canvas').waitFor({state:'attached',timeout:60000});
   await stockPage.locator('#mission-selection').waitFor({state:'visible',timeout:60000});
   await stockPage.locator('#open-fixer-selection').click();
+  await stockPage.waitForFunction(()=>document.querySelector('#fixer-market').dataset.artState==='fallback');
+  assert.ok(await stockPage.locator('#fixer-funds').isVisible());
+  await stockPage.getByRole('button',{name:'Cerrar mercado'}).click();marketArtAvailable=true;
+  await stockPage.locator('#open-fixer-selection').click();
+  await stockPage.waitForFunction(()=>document.querySelector('#fixer-market').dataset.artState==='ready');
+  assert.ok(await stockPage.locator('#fixer-funds').isVisible());
+  assert.ok(await stockPage.evaluate(()=>{const d=document.querySelector('#fixer-market');return d.scrollWidth<=d.clientWidth+1;}),'market art does not introduce horizontal overflow');
   await stockPage.locator('#market-stock > summary').click();
   const buy=stockPage.locator('[data-stock-buy="norinco-surplus"]'),sell=stockPage.locator('[data-stock-sell="norinco-surplus"]');
   assert.ok(await sell.isDisabled());

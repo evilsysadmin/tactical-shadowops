@@ -1,3 +1,4 @@
+import {createWeaponArt} from './weaponArt.js';
 import {ARMORY,FIRE_MODES,armoryAssignmentReason,weaponDefinition,STARTER_WEAPON} from './loadout.js';
 import {equipmentUnitTradePlan} from './equipmentUnitTrade.js';
 import {createAccessoryAssignmentView} from './accessoryAssignmentView.js';
@@ -97,7 +98,7 @@ export function createArmoryView({getSim,getIndex,onChange,getWallet,buy,sell,ge
    }
    const details=document.createElement('details');details.className='fixer-item-details';const summary=document.createElement('summary');summary.textContent=market?'Ver estadísticas':'Comparar estadísticas';details.append(summary,statsLabel,stats,modes);
    const stockLine=document.createElement('small');stockLine.className='briefing-note';stockLine.dataset.weaponStock=w.id;stockLine.textContent=stock.owned+' en propiedad · '+stock.assigned+' asignadas · '+stock.available+' libres'+(stock.shortage?' · Revisar asignación':'');
-   card.append(head);if(market){card.append(marketPriceLabel(w.id,buyPlan.price,w.id===STARTER_WEAPON.id));if(w.id!==STARTER_WEAPON.id){const supply=document.createElement('small');supply.className='market-vendor-stock';supply.textContent=buyPlan.vendor?'Nexo: '+buyPlan.vendor+' disponibles':'Nexo: agotado';card.append(supply);}}card.append(quick,stockLine,details,actions);list.append(card);
+   card.append(head);const art=createWeaponArt(w.id);if(art)card.append(art);if(market){card.append(marketPriceLabel(w.id,buyPlan.price,w.id===STARTER_WEAPON.id));if(w.id!==STARTER_WEAPON.id){const supply=document.createElement('small');supply.className='market-vendor-stock';supply.textContent=buyPlan.vendor?'Nexo: '+buyPlan.vendor+' disponibles':'Nexo: agotado';card.append(supply);}}card.append(quick,stockLine,details,actions);list.append(card);
   }
  }
  if(reset)reset.onclick=()=>{if(tryEquip(getIndex(),'primary',STARTER_WEAPON.id)){signature='';refresh();onChange();}};

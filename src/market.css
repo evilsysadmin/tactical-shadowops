@@ -71,3 +71,13 @@
 #fixer-market .market-category-nav button:focus-visible{outline:2px solid #f4d28b;outline-offset:2px}
 #fixer-market #market-category[hidden]{display:none!important}
 @media(max-width:620px){#fixer-market .market-category-nav button{flex:1 1 100px;max-width:none;min-height:44px}}
+
+/* Shared optional family artwork — keep all existing text and actions. */
+.weapon-family-art{margin:0;min-width:0;overflow:hidden;border:1px solid #49515a;border-radius:4px;background:#10151b}
+.weapon-family-art[hidden]{display:none!important}
+.weapon-family-art img{display:block;width:100%;height:auto;max-height:150px;object-fit:contain;background:#10151b}
+.weapon-family-art figcaption{padding:3px 7px;font-size:.68rem;color:#b8c2c8;line-height:1.3}
+.briefing-weapon-art{display:flex;flex-wrap:wrap;gap:6px;min-width:0}
+.briefing-weapon-art .weapon-family-art{flex:1 1 125px;max-width:210px}
+.briefing-weapon-art .weapon-family-art img{max-height:74px}
+.stock-group .weapon-family-art{width:min(180px,100%);margin-top:5px}

@@ -484,7 +484,7 @@ function renderDossierJournal(entries,name){
  const list=el('dossier-journal-list');list.replaceChildren(...entries.map(e=>{
   const li=document.createElement('li'),title=document.createElement('strong'),detail=document.createElement('small');
   title.textContent='#'+e.mission+' · '+e.operation;li.dataset.success=String(e.success);
-  detail.textContent=(e.success?(e.clean?'Extracción limpia':'Completada'):'Fallida')+' · '+(e.mode==='turns'?'Turnos':'Tiempo real')+(e.difficulty?' · '+(difficultyLabel(e.difficulty)||'Normal'):'')+' · +'+e.xp+' XP · '+(e.promoted?'Ascenso a ':'')+e.rank+(e.decorations.length?' · '+e.decorations.map(id=>SERVICE_DECORATIONS.find(d=>d.id===id)?.name).filter(Boolean).join(', '):'');
+  detail.textContent=(e.success?(e.clean?'Extracción limpia':'Completada'):e.aborted?(e.casualty?'Retirada · Baja registrada':'Retirada · Superviviente'):'Fallida')+' · '+(e.mode==='turns'?'Turnos':'Tiempo real')+(e.difficulty?' · '+(difficultyLabel(e.difficulty)||'Normal'):'')+' · +'+e.xp+' XP · '+(e.promoted?'Ascenso a ':'')+e.rank+(e.decorations.length?' · '+e.decorations.map(id=>SERVICE_DECORATIONS.find(d=>d.id===id)?.name).filter(Boolean).join(', '):'');
   li.append(title,detail);return li;
  }));el('dossier-journal-empty').hidden=entries.length>0;
 }
@@ -500,6 +500,14 @@ el('dossier-reload').onclick=()=>inventoryAction('reload',dossierIndex,()=>sim.r
 const briefingView=createBriefingView(el);
 function deploySquad(){if(!briefing||selectingMission)return;if(!deploymentStockStatus(readEconomy(deploymentStorage()).equipmentUnits,captureDeployment(sim)).ok){renderEconomyBalance();return;}briefing=false;economyRun=beginEconomyRun(deploymentStorage());sim.sealDeployment();applyCampaignStageSupplies(campaignRecord,campaignStage,sim.state.agents,campaignMedkitRecipient);clearPreview();frameClock.reset(performance.now());lastStatus='';sync();focusGame();}
 el('deploy-squad').onclick=deploySquad;
+el('abort-mission').onclick=()=>{
+ if(briefing||sim.state.phase!=='active')return;
+ const casualties=sim.state.agents.filter(a=>a.hp<=0).map(a=>a.name);
+ const survivors=sim.state.agents.filter(a=>a.hp>0).map(a=>a.name);
+ if(!window.confirm('¿Abandonar misión?\nBajas aceptadas: '+(casualties.join(', ')||'ninguna')+'\nSupervivientes: '+(survivors.join(', ')||'ninguno')+'\nSe registrará una derrota sin pago, sin extracción ni avance de campaña.'))return;
+ if(!sim.abortMission())return;
+ clearPreview();lastStatus='';sync();showReport();writeSave();el('report-missions').focus();
+};
 for(const prefix of ['campaign','report-campaign'])for(const id of ['cipher','iris'])el(prefix+'-handoff-'+id).onclick=()=>commitCampaignHandoff(id);
 el('campaign-start').onclick=openCampaignStage;
 el('campaign-medkit-recipient').onchange=()=>{if(!briefing)return;campaignMedkitRecipient=el('campaign-medkit-recipient').value;sync();};
@@ -577,6 +585,7 @@ function sync(){
  const intel=el('mission-secondary');intel.hidden=!s.intel;intel.textContent=s.intel?(s.intel.collected?'INTEL RECUPERADA · EXTRAE':'INTEL OPCIONAL · '+s.intel.room.toUpperCase()):'';
  document.body.dataset.mode=s.mode;document.body.dataset.lockdown=String(!!s.lockdown);for(const mode of ['turns','realtime'])el('mode-'+mode).setAttribute('aria-pressed',String(s.mode===mode));el('turn-help').hidden=!turns;
  el('input-hint').textContent=briefing?'Configura el equipo y despliega la escuadra.':!active?'':panMode?'Desplazar vista activo · desactívalo para dar órdenes':turns?(turnReady?'Clic: mover o atacar · derecho sobre enemigo: modos de disparo':'Resolviendo acción…'):s.paused?(initialStandby?'Selecciona un agente y haz clic en el suelo para empezar':queued?'Órdenes preparadas · Espacio para ejecutar':'Pausa manual · prepara órdenes o pulsa Espacio'):'Clic en suelo: mover · Espacio: pausa';
+ el('abort-mission').hidden=!active;el('abort-mission').disabled=!active;
  el('pause').title=turns?'Acabar turno (Espacio)':s.paused?'Ejecutar (Espacio)':'Pausa (Espacio)';
  {const u=sim.previewUndo(),b=el('undo');b.hidden=!turns||briefing;b.disabled=!u.ok;b.title=u.ok?'Deshacer la última acción (U o Ctrl+Z) · '+u.steps+(u.steps===1?' paso':' pasos'):u.reason==='noticed'?'No se puede deshacer: un vigilante ha notado algo':'Nada que deshacer en este turno';}
  el('pause-label').textContent=turns?(turnReady?'ACABAR TURNO':'Resolviendo…'):s.paused?'Ejecutar':'Pausa';el('pause-icon').textContent=turns?'»':s.paused?'▶':'Ⅱ';el('pause').dataset.running=String(!s.paused);el('pause').disabled=!active||!turnReady;const endTop=el('end-turn-top');endTop.hidden=!turns;endTop.disabled=!active||!turnReady;endTop.title=turnReady?'Acabar turno (Espacio)':'Esperando a que termine la fase en curso';

@@ -37,7 +37,7 @@ export function missionReport(state){
  // Stealth and team survival outweigh speed. Failed operations never rank.
  const score=missionScoreBreakdown({success,clean,ghost,health,seconds}).total;
  const rank=!success?"—":clean&&health===200?"S":score>=850?"A":score>=650?"B":"C";
- return {medals:success?missionMedals(state,{ghost,bodiesFound}):[],success,clean,score,rank,seconds,health,shots:state.playerShots,neutralized:state.neutralized,peak:Math.round(state.alert*100),intelAvailable:!!state.intel,takedowns,bodiesFound,alarm,ghost,intelSecured:success&&state.intel?.collected===true};
+ return {...(!success&&state.aborted===true?{aborted:true,casualties:state.agents.filter(a=>a.hp<=0).map(a=>a.name),survivors:state.agents.filter(a=>a.hp>0).map(a=>a.name)}:{}),medals:success?missionMedals(state,{ghost,bodiesFound}):[],success,clean,score,rank,seconds,health,shots:state.playerShots,neutralized:state.neutralized,peak:Math.round(state.alert*100),intelAvailable:!!state.intel,takedowns,bodiesFound,alarm,ghost,intelSecured:success&&state.intel?.collected===true};
 }
 // Distinctions: how the mission was played, not how well it scored. They do
 // not change the score; the report lists them and marks first-time ones.
@@ -64,6 +64,7 @@ export function bestScore(previous,report){
 
  // The debrief distinguishes general alarm from ordinary contact or gunfire.
 export function missionReportTitle(report){
+ if(report.aborted&&!report.success)return 'Misión abandonada';
  if(!report.success)return 'Operación fallida';
  if(report.ghost)return 'Extracción fantasma';
  if(report.alarm)return 'Extracción bajo alarma';
@@ -72,6 +73,7 @@ export function missionReportTitle(report){
 }
 // One actionable suggestion based on measured outcomes; never invent a cause.
 export function missionReportAdvice(report){
+ if(report.aborted&&!report.success)return 'Retirada registrada · Bajas: '+(report.casualties.join(', ')||'ninguna')+' · Supervivientes: '+(report.survivors.join(', ')||'ninguno')+'. Objetivo no asegurado; sin pago ni avance de campaña.';
  if(!report.success)return 'Revisa el estado de la escuadra y los objetivos antes de repetir.';
  if(report.alarm)return 'La alarma general se activó. Revisa los paneles de alarma en la próxima operación.';
  if(report.bodiesFound>0)return 'Se descubrieron cuerpos. Prueba los escondites o una ruta alternativa.';

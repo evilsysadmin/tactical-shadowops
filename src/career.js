@@ -43,7 +43,7 @@ function cleanJournal(entries){
   if(!e||typeof e.operation!=='string'||!e.operation.trim()||!['turns','realtime'].includes(e.mode)||typeof e.success!=='boolean'||!Number.isSafeInteger(e.mission)||e.mission<1||!Number.isSafeInteger(e.xp)||e.xp<0||!RANKS.some(r=>r.name===e.rank)||typeof e.promoted!=='boolean')return [];
   const decorations=Array.isArray(e.decorations)?SERVICE_DECORATIONS.filter(d=>e.decorations.includes(d.id)).map(d=>d.id):[];
   const difficulty=knownDifficulty(e.difficulty);
-  return [{operation:e.operation.trim().slice(0,120),mode:e.mode,mission:e.mission,success:e.success,clean:e.success&&e.clean===true,xp:e.xp,rank:e.rank,promoted:e.promoted,decorations,...(typeof e.standingExtraction==='boolean'?{standingExtraction:e.success&&e.standingExtraction}:{}),...(difficulty?{difficulty}:{})}];
+  return [{operation:e.operation.trim().slice(0,120),mode:e.mode,mission:e.mission,success:e.success,clean:e.success&&e.clean===true,xp:e.xp,rank:e.rank,promoted:e.promoted,decorations,...(typeof e.standingExtraction==='boolean'?{standingExtraction:e.success&&e.standingExtraction}:{}),...(difficulty?{difficulty}:{}),...(!e.success&&e.aborted===true?{aborted:true,casualty:e.casualty===true}:{})}];
  });
 }
 
@@ -126,7 +126,7 @@ export function applyMission(career,state,report,operation){
   const previous=new Set(serviceDecorations(before).map(d=>d.id));
   const decorations=serviceDecorations(after).filter(d=>!previous.has(d.id));
   if(typeof operation==='string'&&operation.trim()){
-   after.journal=cleanJournal([{operation,mode:state.mode,mission:after.missions,success:report.success,clean:report.clean,xp:xp.total,rank:to.name,promoted:to.index>from.index,decorations:decorations.map(d=>d.id),standingExtraction:report.success&&a.hp>0&&!a.downed,difficulty},...before.journal]);
+   after.journal=cleanJournal([{operation,mode:state.mode,mission:after.missions,success:report.success,clean:report.clean,xp:xp.total,rank:to.name,promoted:to.index>from.index,decorations:decorations.map(d=>d.id),standingExtraction:report.success&&a.hp>0&&!a.downed,difficulty,...(!report.success&&report.aborted===true?{aborted:true,casualty:a.hp<=0}:{})},...before.journal]);
   }
   gains.push({name:a.name,xp:xp.total,items:xp.items,total:after.xp,rank:to.name,promoted:to.index>from.index,skills:newSkills,improved,unlocked,decorations});
  });

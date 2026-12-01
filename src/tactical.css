@@ -530,3 +530,31 @@ body[data-deployment=selection] .mission-selection-actions #selected-operation{d
 .market-stock-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
 .market-stock-actions button{min-height:38px;white-space:normal;font-size:12px}
 #market-stock-status{min-height:1em;font-size:12px;color:#bce0d5}
+
+/* Keep the action palette usable at short desktop heights. The board remains
+   a fitted map: neither HUD resizing nor the order palette changes world scale. */
+@media(min-width:1000px) and (pointer:fine){
+ body[data-deployment=deployed] #bar>.deck-section:not(.command-section){align-self:stretch;overflow-x:hidden;box-sizing:border-box;min-width:0}
+ body[data-deployment=deployed] #bar .actions .action{min-height:36px;height:36px}
+ body[data-deployment=deployed] #bar .actions .action::after{display:none}
+}
+@media(min-width:1000px) and (pointer:fine) and (max-height:850px){
+ body[data-deployment=deployed][data-layout] .ops-shell{gap:5px 10px;padding:6px 10px}
+ body[data-deployment=deployed] .squad-hud{padding:5px}
+ body[data-deployment=deployed] .squad-hud .operatives{gap:4px}
+ body[data-deployment=deployed] .squad-hud .operative{min-height:54px;padding:3px;gap:4px}
+ body[data-deployment=deployed] .squad-hud .unit-mark{width:36px;min-height:44px}
+ body[data-deployment=deployed] .squad-hud .unit-body{gap:1px 3px}
+ body[data-deployment=deployed] .mission-intel{padding:5px 7px 3px;gap:1px}
+ body[data-deployment=deployed] #bar>.command-section{margin:-5px 0 0;padding:5px;gap:4px}
+ body[data-deployment=deployed] .operation-footer{padding:0;gap:2px 6px}
+ body[data-deployment=deployed] #bar>.deck-section:not(.command-section){padding:5px;gap:3px}
+}
+/* Use the otherwise empty right-hand gutter on panoramic desktop viewports. */
+@media(min-width:1350px) and (min-aspect-ratio:2/1) and (pointer:fine){
+ body[data-deployment=deployed][data-layout] .ops-shell{grid-template-columns:clamp(196px,13vw,232px) minmax(0,1fr) clamp(128px,9vw,160px)}
+ body[data-deployment=deployed] #bar>.deck-section:not(.command-section){grid-column:3;grid-row:1 / -1;align-self:start;max-height:100%;padding:8px}
+ body[data-deployment=deployed] #bar .actions{grid-template-columns:repeat(3,minmax(0,1fr))}
+ body[data-deployment=deployed] #bar .deck-section:not(.command-section) .deck-heading{flex-direction:column;align-items:flex-start}
+ body[data-deployment=deployed] .field-hud{left:50%}
+}

@@ -3,8 +3,9 @@ import {equipmentUnitTradePlan} from './equipmentUnitTrade.js';
 import {createAccessoryAssignmentView} from './accessoryAssignmentView.js';
 import {canAllocateEquipment,normalizeEquipmentUnits} from './equipmentUnits.js';
 import {weaponReference} from './equipmentReferences.js';
-import {marketInventory,marketCreditShortfall,marketWeaponStock} from './marketInventory.js';
+import {marketInventory,marketWeaponStock} from './marketInventory.js';
 import {fixerGreeting,fixerTradeReply} from './fixerDialogue.js';
+import {marketPriceLabel} from './marketPriceLabel.js';
 const metrics=[['damage','Daño',''],['range','Alcance',' u'],['capacity','Cargador',''],['initialReserve','Reserva','']];
 export function armoryComparison(weapon,reference){
  return metrics.map(([key,label,unit])=>({key,label,unit,value:weapon[key],delta:reference?weapon[key]-reference[key]:null,max:Math.max(...ARMORY.map(w=>w[key]))}));
@@ -77,14 +78,13 @@ export function createArmoryView({getSim,getIndex,onChange,getWallet,buy,sell,ge
     if(primary)trade.dataset.trade=w.id;
     if(kind==='buy')trade.dataset.buyUnit=w.id;else trade.dataset.sellUnit=w.id;
     trade.disabled=!allowed||!plan.ok;
-    trade.textContent=plan.reason==='starter'?'Equipo básico':kind==='buy'?'Comprar · '+plan.price+' CR':plan.reason==='equipped'?'En uso · '+plan.refund+' CR':'Vender · '+plan.refund+' CR';
+    trade.textContent=plan.reason==='starter'?'Equipo básico':kind==='buy'?'Comprar':plan.reason==='equipped'?'En uso · '+plan.refund+' CR':'Vender · '+plan.refund+' CR';
     trade.title=({funds:'Fondos insuficientes',equipped:'No quedan unidades libres para vender',starter:'Equipo básico no vendible'}[plan.reason]||'');
     trade.onclick=()=>{if(!getSim().canConfigureArmory())return;const result=kind==='sell'?sell(w.id):buy(w.id);reply=fixerTradeReply(result,kind,w.name);replyBalance=getWallet().balance;say(reply);notice=result.accepted?(kind==='sell'?'Venta registrada: +'+result.refund:'Compra registrada: −'+result.price)+' CR':({storage:'No se pudo guardar la operación',equipped:'No quedan unidades libres',funds:'Fondos insuficientes','not-owned':'Modelo no adquirido'}[result.reason]||'Operación no disponible');signature='';onChange();refresh();};actions.append(trade);
    };
    if(owned)tradeButton('sell',salePlan,true);
    if(w.id!==STARTER_WEAPON.id)tradeButton('buy',buyPlan,!owned);
-   const shortfall=marketCreditShortfall(buyPlan);
-   if(shortfall!==null){const hint=document.createElement('small');hint.className='briefing-note';hint.textContent='Te faltan '+shortfall+' CR';actions.append(hint);}
+
    }
    const head=document.createElement('div');head.className='fixer-item-head';
    const kind=document.createElement('span');kind.className='fixer-item-kind';kind.textContent=w.category==='pistols'?'PST':'SMG';kind.setAttribute('aria-hidden','true');
@@ -96,7 +96,7 @@ export function createArmoryView({getSim,getIndex,onChange,getWallet,buy,sell,ge
    }
    const details=document.createElement('details');details.className='fixer-item-details';const summary=document.createElement('summary');summary.textContent=market?'Ver estadísticas':'Comparar estadísticas';details.append(summary,statsLabel,stats,modes);
    const stockLine=document.createElement('small');stockLine.className='briefing-note';stockLine.dataset.weaponStock=w.id;stockLine.textContent=stock.owned+' en propiedad · '+stock.assigned+' asignadas · '+stock.available+' libres'+(stock.shortage?' · Revisar asignación':'');
-   card.append(head,quick,stockLine,details,actions);list.append(card);
+   card.append(head);if(market)card.append(marketPriceLabel(w.id,buyPlan.price,w.id===STARTER_WEAPON.id));card.append(quick,stockLine,details,actions);list.append(card);
   }
  }
  if(reset)reset.onclick=()=>{if(tryEquip(getIndex(),'primary',STARTER_WEAPON.id)){signature='';refresh();onChange();}};

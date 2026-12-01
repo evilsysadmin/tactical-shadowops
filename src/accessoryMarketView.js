@@ -2,6 +2,7 @@ import {ACCESSORIES} from './accessoryCatalog.js';
 import {equipmentUnitTradePlan} from './equipmentUnitTrade.js';
 import {stockFocusTarget} from './stockView.js';
 import {marketCreditShortfall} from './marketInventory.js';
+import {marketPriceLabel} from './marketPriceLabel.js';
 
 // Pure projection of fictional inventory. The transaction plan is the same
 // contract used by the persistence layer, not a second affordability policy.
@@ -36,7 +37,8 @@ export function createAccessoryMarketView({anchor,getWallet,getChoices,getSavedC
    const actions=document.createElement('div');actions.className='market-stock-actions';
    for(const kind of ['buy','sell']){
     const b=document.createElement('button');b.type='button';b.dataset.accessoryId=row.id;b.dataset.accessoryAction=kind;
-    b.disabled=!allowed||!row[kind];b.textContent=kind==='buy'?'Comprar · '+row.price+' CR':'Vender · '+row.refund+' CR';
+    b.disabled=!allowed||!row[kind];b.textContent=kind==='buy'?'Comprar':'Vender · '+row.refund+' CR';
+    if(kind==='buy'&&row.buyReason==='funds')b.title='Fondos insuficientes';
     if(kind==='sell'&&row.sellReason==='equipped')b.title='No quedan unidades libres para vender';
     if(target?.id===row.id&&target.kind===kind)focusButton=b;
     b.onclick=()=>{if(!canTrade())return;const result=(kind==='buy'?buy:sell)(row.id);
@@ -44,8 +46,7 @@ export function createAccessoryMarketView({anchor,getWallet,getChoices,getSavedC
      signature='';onChange();refresh();};
     actions.append(b);
    }
-   card.append(name,stock,actions);
-   if(row.shortfall!==null){const hint=document.createElement('small');hint.textContent='Te faltan '+row.shortfall+' CR';card.append(hint);}
+   card.append(name,marketPriceLabel(row.id,row.price),stock,actions);
    list.append(card);
   }
   if(previous)(focusButton||summary).focus({preventScroll:true});

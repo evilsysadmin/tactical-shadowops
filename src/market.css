@@ -23,4 +23,6 @@
 #fixer-market #market-stock{margin:12px 0 16px;border:1px solid #547f79;background:#142b31}
 #fixer-market #market-stock>summary{padding:8px 4px;font-weight:700;line-height:1.45;min-height:36px}
 #fixer-market #market-stock-total{display:block;margin-left:18px;color:#b9d8d1;font-weight:400;line-height:1.4}
-#fixer-market .stock-trade-hint{color:#e2c29b;line-height:1.4}
+#fixer-market .market-price{display:block;color:#e5e9d7;font-weight:700;font-size:1.2rem;line-height:1.25;font-variant-numeric:tabular-nums}
+#fixer-market .market-price small{font-size:.72rem;font-weight:500;color:#b9d8d1;margin-right:6px}
+#fixer-market .market-price[data-basic='true']{font-size:.9rem;color:#b9d8d1}

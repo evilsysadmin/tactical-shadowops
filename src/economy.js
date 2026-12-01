@@ -4,6 +4,7 @@ import {normalizeAccessoryLicenses,purchaseAccessory,sellAccessory} from './acce
 import {normalizeWeaponLicenses,purchaseWeapon,sellWeapon} from './armoryEconomy.js';
 import {readDeployment} from './deploymentLoadout.js';
 import {normalizeEquipmentUnits} from './equipmentUnits.js';
+import {equipmentUnitTrade} from './equipmentUnitTrade.js';
 // Fictional squad credits. Separate from score, XP and campaign records.
 export const ECONOMY_KEY='tactical-shadowops:economy:v1';
 export const STARTING_CREDITS=100;
@@ -20,7 +21,7 @@ export function readEconomy(storage){
  return sanitizeEconomy(repairLegacyStarterWallet(data,choices,LEGACY_STARTING_CREDITS),choices);
 }
 function writeEconomy(storage,record){
- try{if(!storage)return false;storage.setItem(ECONOMY_KEY,JSON.stringify({version:1,...sanitizeEconomy(record)}));return true;}catch{return false;}
+ try{if(!storage)return false;storage.setItem(ECONOMY_KEY,JSON.stringify({version:1,starterWalletRepaired:true,...sanitizeEconomy(record)}));return true;}catch{return false;}
 }
 // A new deployment supersedes any previous unfinished one, as with the single active save.
 export function beginEconomyRun(storage){
@@ -95,4 +96,14 @@ export function sellStockLots(storage,id,quantity=1){
  const record=readEconomy(storage),result=sellAmmoLots(record,id,quantity);
  if(!result.accepted)return result;
  return writeEconomy(storage,result.record)?result:{accepted:false,reason:'storage',record};
+}
+
+// Finite-unit API, separate from legacy license callers until the UI migrates.
+export function buyEquipmentUnit(storage,group,id){
+ const record=readEconomy(storage),result=equipmentUnitTrade(record,group,id,'buy');
+ return commitEquipmentTrade(storage,record,result,group,id,1);
+}
+export function sellEquipmentUnit(storage,group,id,liveChoices={}){
+ const record=readEconomy(storage),result=equipmentUnitTrade(record,group,id,'sell',readDeployment(storage),liveChoices);
+ return commitEquipmentTrade(storage,record,result,group,id,-1);
 }

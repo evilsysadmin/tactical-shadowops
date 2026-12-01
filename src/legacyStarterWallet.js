@@ -8,6 +8,7 @@ const empty=value=>value==null||(typeof value==='object'&&Object.keys(value).len
 // Repair already migrated pristine wallets too, but never infer that
 // equipment in a progressed or spent wallet was unearned.
 export function repairLegacyStarterWallet(wallet,choices,startingCredits){
+ if(wallet?.starterWalletRepaired===true)return wallet;
  const assigned=['Vega','Echo'].flatMap(name=>['primary','secondary'].map(slot=>choices?.[name]?.[slot])).filter(id=>id!=null);
  const owns=Array.isArray(wallet?.ownedWeapons)?wallet.ownedWeapons:assigned;
  const counts=wallet?.equipmentUnits?.weapons;

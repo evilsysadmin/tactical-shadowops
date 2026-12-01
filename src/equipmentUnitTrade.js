@@ -1,0 +1,33 @@
+import {weaponPrice,weaponResalePrice} from './armoryEconomy.js';
+import {accessoryDefinition,accessoryResalePrice} from './accessoryCatalog.js';
+import {normalizeEquipmentUnits} from './equipmentUnits.js';
+import {STARTER_WEAPON} from './loadout.js';
+
+const slots={weapons:['primary','secondary'],accessories:['primaryAccessory','secondaryAccessory']};
+// Protect the union of saved and live assignments, counting each slot once.
+function reserved(group,id,choices){
+ let count=0;
+ for(const name of ['Vega','Echo'])for(const slot of slots[group])
+  if(choices.some(c=>c?.[name]?.[slot]===id))count++;
+ return count;
+}
+export function equipmentUnitTradePlan(wallet,group,id,action,...choices){
+ const balance=wallet?.balance;
+ if(!Object.hasOwn(slots,group)||!['buy','sell'].includes(action))return {ok:false,reason:'unknown',balance};
+ const price=group==='weapons'?weaponPrice(id):accessoryDefinition(id)?.price??null;
+ const refund=group==='weapons'?weaponResalePrice(id):accessoryResalePrice(id);
+ const owned=Object.hasOwn(normalizeEquipmentUnits(wallet)[group],id)?normalizeEquipmentUnits(wallet)[group][id]:0;
+ const assigned=reserved(group,id,choices);
+ const reason=price===null?'unknown':group==='weapons'&&id===STARTER_WEAPON.id?'starter':
+  !Number.isSafeInteger(balance)||balance<0?'invalid-balance':
+  action==='buy'?(owned===Number.MAX_SAFE_INTEGER?'stock':balance<price?'funds':null):
+  !owned?'not-owned':assigned>=owned?'equipped':balance>Number.MAX_SAFE_INTEGER-refund?'overflow':null;
+ return {ok:reason===null,reason,price,refund,balance,owned,assigned,available:Math.max(0,owned-assigned)};
+}
+// The persistence layer applies the unit delta atomically with the balance.
+export function equipmentUnitTrade(wallet,group,id,action,...choices){
+ const plan=equipmentUnitTradePlan(wallet,group,id,action,...choices);
+ if(!plan.ok)return {accepted:false,reason:plan.reason,record:wallet};
+ const delta=action==='buy'?-plan.price:plan.refund;
+ return {accepted:true,reason:null,...(action==='buy'?{price:plan.price}:{refund:plan.refund}),record:{...wallet,balance:plan.balance+delta}};
+}

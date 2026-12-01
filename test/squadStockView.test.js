@@ -9,7 +9,7 @@ test('shared stock lists owned models exactly once and only positive valid lots'
  assert.deepEqual(groups[1].items.map(i=>i.id),['optic']);
  assert.deepEqual(groups[2].items.map(i=>[i.id,i.quantity]),[['magnum-select',3]]);
  assert.equal(groups[0].items.find(i=>i.id==='kyonshang').quantity,2);
- assert.equal(Object.hasOwn(groups[0].items.find(i=>i.id==='mp5'),'quantity'),false);
+ assert.equal(groups[0].items.find(i=>i.id==='mp5').quantity,1);
 });
 test('fresh and legacy wallets expose exactly two basic starter pistols',()=>{
  const groups=squadStock(null);
@@ -26,7 +26,7 @@ test('stock assignment labels reflect actual deployment choices without duplicat
  assert.equal(groups[0].items.find(i=>i.id==='usp').detail,'Asignado a Vega');
  assert.equal(groups[0].items.find(i=>i.id==='kyonshang').detail,'Dotación básica de la escuadra');
  assert.equal(groups[1].items.find(i=>i.id==='optic').detail,'Asignado a Vega y Echo');
- assert.equal(groups[1].items.find(i=>i.id==='extended-mag').detail,'Modelo desbloqueado');
+ assert.equal(groups[1].items.find(i=>i.id==='extended-mag').detail,'Sin asignar');
  assert.equal(groups[2].items[0].quantity,2);
  assert.equal(groups[0].items.filter(i=>i.id==='mp5').length,1);
 });
@@ -34,4 +34,13 @@ test('stock assignment labels reflect actual deployment choices without duplicat
 test('assigning starter pistols to both operatives does not create additional stock',()=>{
  const groups=squadStock(null,{Vega:{primary:'kyonshang'},Echo:{primary:'kyonshang'}});
  assert.equal(groups[0].items[0].quantity,2);assert.equal(groups[0].items[0].detail,'Asignado a Vega y Echo');
+});
+
+test('explicit finite quantities remain authoritative even with inconsistent legacy choices',()=>{
+ const wallet={ownedWeapons:['mp5','usp'],ownedAccessories:['optic'],equipmentUnits:{weapons:{mp5:1},accessories:{optic:3}}};
+ const choices={Vega:{primary:'mp5',primaryAccessory:'optic'},Echo:{primary:'mp5',primaryAccessory:'optic'}};
+ const groups=squadStock(wallet,choices),weapon=groups[0].items.find(i=>i.id==='mp5'),accessory=groups[1].items[0];
+ assert.equal(weapon.quantity,1);assert.equal(weapon.assigned,2);assert.equal(weapon.available,0);
+ assert.equal(groups[0].items.some(i=>i.id==='usp'),false);
+ assert.equal(accessory.quantity,3);assert.equal(accessory.assigned,2);assert.equal(accessory.available,1);
 });

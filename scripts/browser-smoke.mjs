@@ -512,6 +512,23 @@ try{
   await stockPage.getByRole('button',{name:'Cerrar ficha'}).click();await stockPage.locator('#briefing-1').click();await assign.click();assert.ok(await assign.isDisabled());
   await stockPage.getByRole('button',{name:'Cerrar ficha'}).click();await stockPage.locator('#open-fixer-market').click();await stockPage.locator('#market-accessories > summary').click();assert.ok(await accessorySell.isDisabled());
   assert.ok(await stockPage.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  await stockPage.getByRole('button',{name:'Cerrar mercado'}).click();
+  await stockPage.locator('#deploy-squad').click();
+  await stockPage.locator('#abort-mission').waitFor({state:'visible'});
+  stockPage.once('dialog',d=>d.dismiss());
+  await stockPage.locator('#abort-mission').click();
+  assert.ok(await stockPage.locator('#report').isHidden());
+  assert.ok(await stockPage.locator('#abort-mission').isVisible());
+  stockPage.once('dialog',async d=>{assert.match(d.message(),/Bajas aceptadas: ninguna/);await d.accept();});
+  await stockPage.locator('#abort-mission').click();
+  await stockPage.locator('#report').waitFor({state:'visible'});
+  assert.equal(await stockPage.locator('#report-title').textContent(),'Misión abandonada');
+  assert.match(await stockPage.locator('#report-advice').textContent(),/Bajas: ninguna.*Supervivientes: Vega, Echo/);
+  assert.equal(await stockPage.locator('#report-payment-metric').textContent(),'+0 CR');
+  assert.ok(await stockPage.locator('#abort-mission').isHidden());
+  assert.equal(await stockPage.evaluate(()=>localStorage.getItem('tactical-shadowops.mission.v1')),null);
+  await stockPage.reload({waitUntil:'domcontentloaded'});
+  await stockPage.locator('#mission-selection').waitFor({state:'visible',timeout:60000});
  }finally{await stockPage.close();}
  assert.deepEqual(errors,[]);
  if(assetState!=='premium'){console.warn('::warning::Live R2 artwork unavailable; see HTTP/CORS diagnostics. Deterministic premium and outage tests remain mandatory.');if(process.env.REQUIRE_LIVE_SPRITES==='1')assert.equal(assetState,'premium');}

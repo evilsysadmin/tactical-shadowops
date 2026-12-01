@@ -504,7 +504,7 @@ el('abort-mission').onclick=()=>{
  if(briefing||sim.state.phase!=='active')return;
  const casualties=sim.state.agents.filter(a=>a.hp<=0).map(a=>a.name);
  const survivors=sim.state.agents.filter(a=>a.hp>0).map(a=>a.name);
- if(!window.confirm('¿Abandonar misión?\\nBajas aceptadas: '+(casualties.join(', ')||'ninguna')+'\\nSupervivientes: '+(survivors.join(', ')||'ninguno')+'\\nSe registrará una derrota sin pago, sin extracción ni avance de campaña.'))return;
+ if(!window.confirm('¿Abandonar misión?\nBajas aceptadas: '+(casualties.join(', ')||'ninguna')+'\nSupervivientes: '+(survivors.join(', ')||'ninguno')+'\nSe registrará una derrota sin pago, sin extracción ni avance de campaña.'))return;
  if(!sim.abortMission())return;
  clearPreview();lastStatus='';sync();showReport();writeSave();el('report-missions').focus();
 };

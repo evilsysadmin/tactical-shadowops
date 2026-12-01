@@ -1,7 +1,7 @@
 import {ARMORY,FIRE_MODES,armoryAssignmentReason,weaponDefinition,STARTER_WEAPON} from './loadout.js';
 import {weaponPurchasePlan,weaponSalePlan} from './armoryEconomy.js';
 import {weaponReference} from './equipmentReferences.js';
-import {marketInventory,marketCreditShortfall} from './marketInventory.js';
+import {marketInventory,marketCreditShortfall,marketWeaponStock} from './marketInventory.js';
 import {fixerGreeting,fixerTradeReply} from './fixerDialogue.js';
 const metrics=[['damage','Daño',''],['range','Alcance',' u'],['capacity','Cargador',''],['initialReserve','Reserva','']];
 export function armoryComparison(weapon,reference){
@@ -34,7 +34,7 @@ export function createArmoryView({getSim,getIndex,onChange,getWallet,buy,sell,ge
   const sim=getSim(),index=market?null:getIndex(),a=market?null:sim.state.agents[index];if(!market&&!a)return;
   const allowed=sim.canConfigureArmory(),key=market?null:slot.value,equipped=market?null:a.loadout.slots[key].weapon,filterValue=market?filter.value:'owned';
   const wallet=getWallet(),choices=getChoices();
-  const stamp=JSON.stringify([index,key,equipped,a?.loadout.slots.primary.weapon,allowed,category.value,filterValue,wallet.balance,wallet.ownedWeapons,choices,notice]);if(stamp===signature)return;signature=stamp;
+  const stamp=JSON.stringify([index,key,equipped,a?.loadout.slots.primary.weapon,allowed,category.value,filterValue,wallet.balance,wallet.ownedWeapons,wallet.equipmentUnits,choices,notice]);if(stamp===signature)return;signature=stamp;
   if(reset)reset.disabled=!allowed||a.loadout.slots.primary.weapon===STARTER_WEAPON.id;
   if(market){document.getElementById('fixer-funds').textContent=wallet.balance+' CR';if(replyBalance!==wallet.balance){reply='';replyBalance=null;}say(reply||fixerGreeting(wallet));}
   const reference=market?null:weaponDefinition(equipped);status.textContent=market?('Fondos: '+wallet.balance+' CR'+(notice?' · '+notice:'')):((allowed?'Asigna equipo que ya tienes en propiedad.':'Operación iniciada: equipamiento en consulta.')+(reference?' Comparación con '+reference.name+'.':' Ranura sin arma asignada.'));
@@ -74,7 +74,8 @@ export function createArmoryView({getSim,getIndex,onChange,getWallet,buy,sell,ge
     const metric=document.createElement('span'),caption=document.createElement('small'),number=document.createElement('b');caption.textContent=label;number.textContent=value;metric.append(caption,number);quick.append(metric);
    }
    const details=document.createElement('details');details.className='fixer-item-details';const summary=document.createElement('summary');summary.textContent=market?'Ver estadísticas':'Comparar estadísticas';details.append(summary,statsLabel,stats,modes);
-   card.append(head,quick,details,actions);list.append(card);
+   const stock=marketWeaponStock(wallet,choices,w.id),stockLine=document.createElement('small');stockLine.className='briefing-note';stockLine.dataset.weaponStock=w.id;stockLine.textContent=stock.owned+' en propiedad · '+stock.assigned+' asignadas · '+stock.available+' libres'+(stock.shortage?' · Revisar asignación':'');
+   card.append(head,quick,stockLine,details,actions);list.append(card);
   }
  }
  if(reset)reset.onclick=()=>{if(getSim().armoryEquip(getIndex(),'primary',STARTER_WEAPON.id)){signature='';refresh();onChange();}};

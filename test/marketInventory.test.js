@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {marketInventory,marketCreditShortfall} from '../src/marketInventory.js';
+import {marketInventory,marketCreditShortfall,marketWeaponStock} from '../src/marketInventory.js';
 import {ARMORY} from '../src/loadout.js';
 const ids=items=>items.map(w=>w.id);
 test('market filters preserve category and distinguish owned from affordable items',()=>{
@@ -24,4 +24,14 @@ test('credit shortfall is shown only for insufficient funds',()=>{
  assert.equal(marketCreditShortfall({reason:'funds',price:500,balance:100}),400);
  assert.equal(marketCreditShortfall({reason:'funds',price:150,balance:100}),50);
  for(const plan of [null,{reason:'owned',price:500,balance:100},{reason:null,price:500,balance:500},{reason:'funds',price:100,balance:100},{reason:'funds',price:500,balance:NaN}])assert.equal(marketCreditShortfall(plan),null);
+});
+
+test('market stock uses finite counts and never inflates inconsistent assignments',()=>{
+ const wallet={ownedWeapons:['mp5','usp'],equipmentUnits:{weapons:{mp5:1},accessories:{}}};
+ const choices={Vega:{primary:'mp5'},Echo:{primary:'mp5'}},before=JSON.stringify([wallet,choices]);
+ assert.deepEqual(marketWeaponStock(wallet,choices,'mp5'),{owned:1,assigned:2,available:0,shortage:1});
+ assert.deepEqual(marketWeaponStock(wallet,choices,'usp'),{owned:0,assigned:0,available:0,shortage:0});
+ assert.deepEqual(marketWeaponStock(null,{},'kyonshang'),{owned:2,assigned:0,available:2,shortage:0});
+ assert.deepEqual(marketWeaponStock(wallet,{Vega:{primary:'mp5'}},'mp5'),{owned:1,assigned:1,available:0,shortage:0});
+ assert.equal(JSON.stringify([wallet,choices]),before);
 });

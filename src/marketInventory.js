@@ -1,4 +1,5 @@
 import {ARMORY} from './loadout.js';
+import {normalizeEquipmentUnits,equipmentAvailability} from './equipmentUnits.js';
 import {weaponPurchasePlan,normalizeWeaponLicenses} from './armoryEconomy.js';
 
 // Read-only view of the fictional squad inventory. Keep catalog order stable.
@@ -14,4 +15,10 @@ export function marketInventory(wallet,category,filter='all'){
 // Display only the verified shortfall from the same plan used by the trade.
 export function marketCreditShortfall(plan){
  return plan?.reason==='funds'&&Number.isSafeInteger(plan.price)&&Number.isSafeInteger(plan.balance)&&plan.balance>=0&&plan.price>plan.balance?plan.price-plan.balance:null;
+}
+
+// The explicit finite ledger is authoritative, even for inconsistent legacy deployments.
+export function marketWeaponStock(wallet,choices,id){
+ const stock=equipmentAvailability(normalizeEquipmentUnits(wallet,choices),choices,'weapons',id);
+ return {...stock,shortage:Math.max(0,stock.assigned-stock.owned)};
 }

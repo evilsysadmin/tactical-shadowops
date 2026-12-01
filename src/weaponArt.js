@@ -1,3 +1,4 @@
+import {accessoryDefinition} from './accessoryCatalog.js';
 import {weaponDefinition} from './loadout.js';
 
 // These are illustrative family cards, not depictions of individual models.
@@ -13,13 +14,30 @@ export function weaponArt(id,base=import.meta.env?.VITE_WEAPON_ART_BASE||DEFAULT
  if(!asset||!base||base==='off')return null;
  return {family,label:asset.label,width:asset.width,height:asset.height,url:base.replace(/\/+$/,'')+'/'+asset.file};
 }
-export function createWeaponArt(id,doc=globalThis.document,slotLabel=''){
- const art=weaponArt(id);if(!art)return null;
+// The existing crops depict fitted accessories. Never use them for base
+// catalog items. The SMG crop has multiple attachments; quarantine it until
+// an accurate variant is available. The pistol crop depicts a suppressor.
+export function equippedWeaponArt(id,accessory=null,base=undefined){
+ const art=weaponArt(id,base);
+ return art?.family==='pistols'&&accessory==='suppressor'?art:null;
+}
+export function createWeaponArt(id,doc=globalThis.document,slotLabel='',accessory=null){
+ const weapon=weaponDefinition(id);if(!weapon)return null;
+ const art=equippedWeaponArt(id,accessory);
+ const family=weapon.category==='pistols'?'Pistolas':'Subfusiles';
+ const attachment=accessoryDefinition(accessory);
+ if(!art){
+  const card=doc.createElement('figure');card.className='weapon-family-art';card.dataset.artState='unillustrated';
+  const viewport=doc.createElement('div');viewport.className='weapon-art-viewport';
+  const label=doc.createElement('span');label.className='weapon-art-placeholder';label.textContent=family;viewport.append(label);
+  const caption=doc.createElement('figcaption');caption.textContent=(slotLabel?slotLabel+' · ':'')+(attachment?attachment.name:'Arma base · accesorios por separado');
+  card.append(viewport,caption);return card;
+ }
  const card=doc.createElement('figure');card.className='weapon-family-art';card.dataset.artState='loading';
  const viewport=doc.createElement('div');viewport.className='weapon-art-viewport';
  const image=doc.createElement('img');image.alt='';image.decoding='async';image.loading='lazy';image.width=art.width;image.height=art.height;image.hidden=true;
  const fallback=doc.createElement('span');fallback.className='weapon-art-placeholder';fallback.setAttribute('aria-hidden','true');fallback.textContent=art.label;
- const caption=doc.createElement('figcaption');caption.textContent=(slotLabel?slotLabel+' · ':'')+'Arte de familia · '+art.label;
+ const caption=doc.createElement('figcaption');caption.textContent=(slotLabel?slotLabel+' · ':'')+'Arte de familia · Silenciador equipado';
  image.addEventListener('load',()=>{card.dataset.artState='ready';image.hidden=false;fallback.hidden=true;},{once:true});
  image.addEventListener('error',()=>{card.dataset.artState='fallback';image.hidden=true;fallback.hidden=false;},{once:true});
  // Reserve the same display area in all states. A hidden image cannot reliably
@@ -29,11 +47,11 @@ export function createWeaponArt(id,doc=globalThis.document,slotLabel=''){
 }
 const briefingRows=new WeakMap();
 export function renderBriefingWeaponArt(anchor,slots){
- const ids=['primary','secondary'].map(key=>slots?.[key]?.weapon??null);
- const signature=JSON.stringify(ids),previous=briefingRows.get(anchor);
+ const items=['primary','secondary'].map(key=>[slots?.[key]?.weapon??null,slots?.[key]?.accessory??null]);
+ const signature=JSON.stringify(items),previous=briefingRows.get(anchor);
  if(previous?.signature===signature)return;
  previous?.row.remove();
  const doc=anchor.ownerDocument,row=doc.createElement('div');row.className='briefing-weapon-art';
- for(const [i,id] of ids.entries()){const card=createWeaponArt(id,doc,i===0?'Principal':'Secundaria');if(card)row.append(card);}
+ for(const [i,[id,accessory]] of items.entries()){const card=createWeaponArt(id,doc,i===0?'Principal':'Secundaria',accessory);if(card)row.append(card);}
  anchor.after(row);briefingRows.set(anchor,{signature,row});
 }

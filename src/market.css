@@ -97,3 +97,5 @@
 #operative-dossier[data-panel=armory] #armory-list .armory-item[data-equipped=true]{border-color:#79ceba;box-shadow:inset 3px 0 #79ceba}
 .briefing-weapon-art .weapon-family-art .weapon-art-viewport{aspect-ratio:3/1}
 @media(max-width:620px){#fixer-market #market-list{grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr))}}
+
+.weapon-family-art[data-art-state='unillustrated'] .weapon-art-viewport{aspect-ratio:auto;min-height:44px;background:#11171d}

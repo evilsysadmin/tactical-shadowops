@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {ARMORY} from '../src/loadout.js';
-import {weaponArt,createWeaponArt,DEFAULT_WEAPON_ART_BASE} from '../src/weaponArt.js';
+import {weaponArt,equippedWeaponArt,createWeaponArt,DEFAULT_WEAPON_ART_BASE} from '../src/weaponArt.js';
 
 test('every implemented weapon uses its honest family illustration',()=>{
  for(const item of ARMORY){
@@ -17,7 +17,7 @@ test('every implemented weapon uses its honest family illustration',()=>{
 test('art reserves a stable viewport and has an explicit fallback state',()=>{
  const make=()=>({children:[],events:{},dataset:{},append(...nodes){this.children.push(...nodes)},setAttribute(){},addEventListener(key,fn){this.events[key]=fn}});
  const doc={createElement:make};
- const card=createWeaponArt('service',doc,'Principal');
+ const card=createWeaponArt('service',doc,'Principal','suppressor');
  const [viewport,caption]=card.children,[image,fallback]=viewport.children;
  assert.equal(card.dataset.artState,'loading');
  assert.equal(image.hidden,true);
@@ -34,4 +34,19 @@ test('art reserves a stable viewport and has an explicit fallback state',()=>{
  assert.equal(image.hidden,true);
  assert.equal(fallback.hidden,false);
  assert.equal(createWeaponArt(null,doc),null);
+});
+
+test('base catalog never advertises an attached suppressor or other unowned accessory',()=>{
+ for(const item of ARMORY){
+  assert.equal(equippedWeaponArt(item.id),null);
+  assert.equal(equippedWeaponArt(item.id,'optic'),null);
+  assert.equal(equippedWeaponArt(item.id,'extended-mag'),null);
+  if(item.category==='smgs')assert.equal(equippedWeaponArt(item.id,'suppressor'),null);
+  else assert.equal(equippedWeaponArt(item.id,'suppressor')?.family,'pistols');
+ }
+ const make=()=>({children:[],dataset:{},append(...nodes){this.children.push(...nodes)}});
+ const base=createWeaponArt('service',{createElement:make});
+ assert.equal(base.dataset.artState,'unillustrated');
+ assert.match(base.children[1].textContent,/accesorios por separado/);
+ assert.equal(base.children[0].children.length,1);
 });

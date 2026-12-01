@@ -2,3 +2,7 @@ node_modules/
 dist/
 public/sprites/v1/
 artifacts/
+
+.env
+.env.*
+!.env.example

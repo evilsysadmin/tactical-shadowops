@@ -1,5 +1,5 @@
 import {repairLegacyStarterWallet} from './legacyStarterWallet.js';
-import {normalizeAmmoStock,buyAmmoLots,sellAmmoLots} from './ammunitionStock.js';
+import {normalizeAmmoStock,buyAmmoLots,sellAmmoLots,reserveAmmoLots} from './ammunitionStock.js';
 import {normalizeAccessoryLicenses,purchaseAccessory,sellAccessory} from './accessoryEconomy.js';
 import {normalizeWeaponLicenses,purchaseWeapon,sellWeapon} from './armoryEconomy.js';
 import {readDeployment} from './deploymentLoadout.js';
@@ -25,10 +25,20 @@ function writeEconomy(storage,record){
 }
 // A new deployment supersedes any previous unfinished one, as with the single active save.
 export function beginEconomyRun(storage){
+ const result=beginEconomyRunWithStock(storage);
+ return result.accepted?result.id:null;
+}
+// Launch transaction: the new run ID and stock debit share one persistent write.
+// A stale briefing cannot submit the same stock selection again with its old ID.
+export function beginEconomyRunWithStock(storage,selection={},expectedIssued){
  const record=readEconomy(storage);
- if(record.issued===Number.MAX_SAFE_INTEGER)return null;
- record.issued++;
- return writeEconomy(storage,record)?record.issued:null;
+ const reject=reason=>({accepted:false,reason,record,id:null});
+ if(expectedIssued!==undefined&&expectedIssued!==record.issued)return reject('stale');
+ if(record.issued===Number.MAX_SAFE_INTEGER)return reject('overflow');
+ const plan=reserveAmmoLots(record,selection);
+ if(!plan.accepted)return reject(plan.reason);
+ const next={...plan.record,issued:record.issued+1};
+ return writeEconomy(storage,next)?{accepted:true,id:next.issued,reserved:plan.reserved,record:next}:reject('storage');
 }
 export function missionPayment(report,contract){
  if(report?.success!==true)return {items:[],total:0};

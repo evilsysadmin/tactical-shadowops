@@ -18,3 +18,9 @@ test('new deployments start with a weaker fictional pistol without altering lega
  assert.ok(STARTER_WEAPON.damage<STANDARD_WEAPON.damage&&STARTER_WEAPON.damage<SECONDARY_WEAPON.damage);
  assert.ok(STARTER_WEAPON.range<STANDARD_WEAPON.range);assert.deepEqual(STARTER_WEAPON.modes,['single']);assert.equal(makeLoadout().weapon,'service');
 });
+
+test('new squad starter allocation is exactly two game magazine equivalents per operative',()=>{
+ const sim={state:{agents:['Vega','Echo'].map(name=>({name,loadout:makeLoadout()}))}};
+ prepareStarterDeployment(sim);
+ for(const a of sim.state.agents){assert.equal(a.loadout.magazine,STARTER_WEAPON.capacity);assert.equal(a.loadout.reserve,STARTER_WEAPON.capacity);assert.equal(a.loadout.slots.secondary.weapon,null);}
+});

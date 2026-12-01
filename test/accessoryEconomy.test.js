@@ -10,7 +10,7 @@ test('legacy wallets retain credits, weapons and settlement IDs without free acc
  assert.deepEqual(normalizeAccessoryLicenses(['optic','optic','missing',null,'suppressor']),['suppressor','optic']);
 });
 test('accessory purchases and sales share the wallet with weapons and payouts',()=>{
- const s=storage();assert.equal(buyAccessoryLicense(s,'suppressor').record.balance,700);
+ const s=storage();s.setItem(ECONOMY_KEY,JSON.stringify({version:1,balance:1000,ownedWeapons:['kyonshang']}));assert.equal(buyAccessoryLicense(s,'suppressor').record.balance,700);
  assert.equal(buyAccessoryLicense(s,'suppressor').reason,'owned');
  assert.equal(buyWeaponLicense(s,'mp5').record.balance,50);
  assert.equal(buyAccessoryLicense(s,'optic').reason,'funds');
@@ -20,7 +20,7 @@ test('accessory purchases and sales share the wallet with weapons and payouts',(
  assert.equal(sellAccessoryLicense(s,'suppressor').reason,'not-owned');assert.deepEqual(readEconomy(s).ownedAccessories,[]);assert.ok(readEconomy(s).ownedWeapons.includes('mp5'));
 });
 test('sales reject saved and live assignments, malformed IDs and failed writes',()=>{
- const s=storage();buyAccessoryLicense(s,'optic');
+ const s=storage();s.setItem(ECONOMY_KEY,JSON.stringify({version:1,balance:1000,ownedWeapons:['kyonshang']}));buyAccessoryLicense(s,'optic');
  for(const name of ['Vega','Echo'])for(const slot of ['primaryAccessory','secondaryAccessory'])assert.equal(sellAccessoryLicense(s,'optic',{[name]:{[slot]:'optic'}}).reason,'equipped');
  s.setItem(DEPLOYMENT_KEY,JSON.stringify({version:1,choices:{Echo:{secondaryAccessory:'optic'}}}));assert.equal(sellAccessoryLicense(s,'optic').reason,'equipped');
  const bad={getItem:s.getItem,setItem(){throw Error('quota');}};assert.equal(buyAccessoryLicense(bad,'extended-mag').reason,'storage');assert.equal(readEconomy(s).balance,750);

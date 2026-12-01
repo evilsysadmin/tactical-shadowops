@@ -17,7 +17,7 @@ test('migration freezes legacy assigned copies and does not inflate explicit cou
  assert.deepEqual(readEconomy(s).equipmentUnits,{weapons:{kyonshang:2,mp5:2},accessories:{optic:2}});
 });
 test('legacy transactions, consumable purchases and payouts preserve the same persistent unit ledger',()=>{
- const s=storage();assert.ok(buyWeaponLicense(s,'mp5').accepted);assert.ok(buyAccessoryLicense(s,'optic').accepted);
+ const s=storage();s.setItem(ECONOMY_KEY,JSON.stringify({version:1,balance:1000,ownedWeapons:['kyonshang']}));assert.ok(buyWeaponLicense(s,'mp5').accepted);assert.ok(buyAccessoryLicense(s,'optic').accepted);
  assert.ok(buyStockLots(s,'norinco-surplus').accepted);
  const id=beginEconomyRun(s);assert.ok(settleEconomyRun(s,id,{success:true}).accepted);
  assert.deepEqual(readEconomy(s).equipmentUnits,{weapons:{kyonshang:2,mp5:1},accessories:{optic:1}});
@@ -33,7 +33,7 @@ test('selling one migrated unassigned copy does not erase the remaining units or
  assert.equal(readEconomy(s).balance,640);
 });
 test('failed storage writes leave the balance and finite ledger untouched',()=>{
- const s=storage();initializeEconomyLicenses(s);const before=readEconomy(s);
+ const s=storage();s.setItem(ECONOMY_KEY,JSON.stringify({version:1,balance:1000,ownedWeapons:['kyonshang']}));initializeEconomyLicenses(s);const before=readEconomy(s);
  const bad={getItem:s.getItem,setItem(){throw Error('quota');}};
  assert.equal(buyWeaponLicense(bad,'mp5').reason,'storage');assert.equal(buyAccessoryLicense(bad,'optic').reason,'storage');
  assert.deepEqual(readEconomy(s),before);

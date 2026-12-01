@@ -16,17 +16,19 @@ export function atlasFrame(key,name,width,height){
  const right=Math.floor((col+1)*width/3),bottom=Math.floor((row+1)*height/3);
  return [x,y,right-x,bottom-y];
 }
+// Presentation scale only: atlas cells include transparent padding.
+export const ACTOR_DISPLAY_SIZE=56;
 export function actorPose(p,angle,moving,shooting=false){
  const step=Math.floor((p.stride||0)*4)%2;
  // Vega's art faces north from behind; Echo and guard art faces south from the
  // front. Convert the world heading to each atlas's authored facing direction.
  const atlasFacing=p.name==='Vega'?-Math.PI/2:Math.PI/2;
  const rotation=angle-atlasFacing;
- if(p.hp===0)return {frame:'down',rotation:0,size:44};
- if(p.crouch){if(shooting||p.target!=null)return {frame:'crouchAim',rotation,size:44};if(moving)return {frame:step?'sneakB':'sneakA',rotation,size:44};return {frame:'crouch',rotation,size:44};}
- if(shooting||p.mode==='combat'||p.target!=null)return {frame:'aim',rotation,size:44};
- if(moving)return {frame:step?'walkB':'walkA',rotation,size:44};
- return {frame:'idle',rotation,size:44};
+ if(p.hp===0)return {frame:'down',rotation:0,size:ACTOR_DISPLAY_SIZE};
+ if(p.crouch){if(shooting||p.target!=null)return {frame:'crouchAim',rotation,size:ACTOR_DISPLAY_SIZE};if(moving)return {frame:step?'sneakB':'sneakA',rotation,size:ACTOR_DISPLAY_SIZE};return {frame:'crouch',rotation,size:ACTOR_DISPLAY_SIZE};}
+ if(shooting||p.mode==='combat'||p.target!=null)return {frame:'aim',rotation,size:ACTOR_DISPLAY_SIZE};
+ if(moving)return {frame:step?'walkB':'walkA',rotation,size:ACTOR_DISPLAY_SIZE};
+ return {frame:'idle',rotation,size:ACTOR_DISPLAY_SIZE};
 }
 export function actorKey(p,hostile){return hostile?'guard':p.name==='Echo'?'echo':'vega';}
 export function registerSheet(scene,key,image){

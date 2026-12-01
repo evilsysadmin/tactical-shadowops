@@ -45,6 +45,34 @@ export function furnitureShadowLayers(bounds,S){
   return {rect:[l,t,r-l,b-t],alpha:n===3?.07:n===2?.11:.19};
  });
 }
+// Static fallback materials, using normalized coordinates so details remain
+// readable at different sizes and inside the authored furniture footprint.
+const furnitureColors={desk:0x75604a,largeDesk:0x75604a,crate:0x82704b,cabinet:0x626d70,server:0x293b43,lowCabinet:0x59646a};
+export function furnitureFinish(frame,variant=0){
+ const marks=[],add=(x,y,w,h,color,alpha=1)=>marks.push({rect:[x,y,w,h],color,alpha});
+ add(0,0,1,1,furnitureColors[frame]??0x465459);
+ add(.04,.04,.92,.07,0xd3cabb,.28);add(.04,.11,.06,.78,0xd3cabb,.16);
+ add(.04,.89,.92,.07,0x10191e,.50);add(.90,.11,.06,.78,0x10191e,.34);
+ if(frame==='crate'){
+  for(const u of [.16,.76])add(u,.12,.08,.76,0x342c21,.55);
+  for(const v of [.28,.58])add(.25,v,.50,.025,0xd6c197,.36);
+  add(variant%2?.54:.30,.38,.16,.13,0xe2d6ad,.82);
+ }else if(frame==='server'){
+  for(let i=0;i<4;i++){add(.16,.15+i*.18,.68,.12,0x10191e);add(.21,.18+i*.18,.07,.045,0x83c8b7,.80);add(.35,.18+i*.18,.37,.025,0x62747d,.55);}
+ }else if(frame==='desk'||frame==='largeDesk'){
+  add(.17,.18,.38,.31,0x1d2b31);add(.20,.21,.32,.20,0x587b79,.65);
+  add(.20,.54,.32,.09,0x303a3d);add(.64,.20,.18,.26,0xd8c8a9,.90);
+  add(.62,.60,.21,.15,0x44382b,.62);
+ }else{
+  for(const v of [.18,.47,.76]){add(.14,v,.72,.035,0x202c33,.65);add(.41,v+.07,.18,.035,0xc0c5bf,.70);}
+ }
+ return marks;
+}
+function drawFurnitureFinish(g,p,x,y,w,h){
+ for(const {rect:[u,v,mw,mh],color,alpha} of furnitureFinish(p.frame,(p.x+p.y)%2)){
+  g.fillStyle(color,alpha);g.fillRect(x+u*w,y+v*h,mw*w,mh*h);
+ }
+}
 export function drawInterior(g,sim,S,renderProp){
  const {props,rugs,markings,details}=interiorPlan(sim.cell,sim.level??sim.scenario);
  // Flat rugs and painted lanes have no effect on movement or visibility.
@@ -71,10 +99,7 @@ export function drawInterior(g,sim,S,renderProp){
     // Delineate the same conservative footprint in both premium and fallback art.
     g.fillStyle(0x27343a,.65);g.fillRect(x,y,w,h);g.lineStyle(1,0x9aa5a5,.35);g.strokeRect(x,y,w,h);
     if(renderProp(p,Math.max(w,h),bounds))continue;
-    const color={desk:0x75604a,crate:0x606449,cabinet:0x626d70,server:0x293b43}[p.frame];
-    g.fillStyle(color);g.fillRect(x,y,w,h);g.lineStyle(1,0xb9b8a6,.45);g.strokeRect(x,y,w,h);
-    g.fillStyle(0x18232a,.8);g.fillRect(x+w*.18,y+h*.18,w*.64,h*.22);
-    g.fillStyle(p.frame==='server'?0x72c8b5:0xc9b899,.75);g.fillRect(x+w*.2,y+h*.55,w*.35,h*.1);
+    drawFurnitureFinish(g,p,x,y,w,h);
     continue;
    }
   }
@@ -84,11 +109,7 @@ export function drawInterior(g,sim,S,renderProp){
   const size=span>1?56:({desk:44,crate:38,cabinet:41,server:42,lowCabinet:37}[p.frame]||38);
   if(renderProp(p,size))continue;
   const inset=p.mounted?9:5;
-  const color={largeDesk:0x75604a,desk:0x75604a,crate:0x606449,cabinet:0x626d70,server:0x293b43,lowCabinet:0x59646a}[p.frame];
-  g.fillStyle(color);g.fillRect(bx+inset,by+inset,width-2*inset,S-2*inset);g.lineStyle(1,0xb9b8a6,.45);g.strokeRect(bx+inset,by+inset,width-2*inset,S-2*inset);
-  if(p.frame==='server'){for(let i=0;i<3;i++){g.fillStyle(0x111e24);g.fillRect(bx+inset+3,by+inset+3+i*7,S-2*inset-6,5);g.fillStyle(0x72c8b5);g.fillRect(bx+inset+5,by+inset+4+i*7,4,2);}}
-  else if(p.frame==='desk'||p.frame==='largeDesk'){g.fillStyle(0x212d32);g.fillRect(bx+inset+4,by+inset+3,13,9);g.fillStyle(0xd5c7a6);g.fillRect(bx+inset+5,by+inset+16,8,6);if(span>1){g.fillStyle(0x202a30);g.fillRect(bx+width-31,by+inset+4,19,9);g.fillStyle(0xc8bca0);g.fillRect(bx+width-29,by+inset+17,14,6);}}
-  else{g.lineStyle(1,0xc0bba6,.55);g.lineBetween(bx+inset+3,by+S/2,bx+S-inset-3,by+S/2);}
+  drawFurnitureFinish(g,p,bx+inset,by+inset,width-2*inset,S-2*inset);
  }
  return props.length;
 }

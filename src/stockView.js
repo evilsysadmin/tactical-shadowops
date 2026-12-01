@@ -1,6 +1,7 @@
 import {AMMO_LOTS,ammoLotProfile} from './ammunitionCatalog.js';
 import {buyAmmoLots,sellAmmoLots,normalizeAmmoStock} from './ammunitionStock.js';
 import {RESALE_PERCENT} from './tradePolicy.js';
+import {marketPriceLabel} from './marketPriceLabel.js';
 
 export function stockRows(wallet){
  const stock=normalizeAmmoStock(wallet?.ammoStock);
@@ -40,15 +41,14 @@ export function createStockView({getWallet,canTrade,buy,sell,onChange}){
    const actions=document.createElement('div');actions.className='market-stock-actions';
    for(const kind of ['buy','sell']){
     const b=document.createElement('button');b.type='button';b.dataset[kind==='buy'?'stockBuy':'stockSell']=row.id;
-    b.textContent=kind==='buy'?'Comprar · '+row.price+' CR':'Vender · '+row.refund+' CR';
+    b.textContent=kind==='buy'?'Comprar':'Vender · '+row.refund+' CR';
     b.disabled=!allowed||!row[kind];
-    b.title=!allowed?'Comercio no disponible':kind==='buy'&&row.shortfall!==null?'Te faltan '+row.shortfall+' CR':kind==='sell'&&row.sellReason==='stock'?'Sin existencias para vender':b.disabled?'Transacción no disponible':'';
+    b.title=!allowed?'Comercio no disponible':kind==='buy'&&row.shortfall!==null?'Fondos insuficientes':kind==='sell'&&row.sellReason==='stock'?'Sin existencias para vender':b.disabled?'Transacción no disponible':'';
     if(target?.id===row.id&&target.kind===kind)focusButton=b;
     b.onclick=()=>{if(!canTrade())return;const result=(kind==='buy'?buy:sell)(row.id);status.textContent=result.accepted?(kind==='buy'?'Compra registrada: −'+result.price:'Venta registrada: +'+result.refund)+' CR':({funds:'Fondos insuficientes',stock:'Sin existencias',storage:'No se pudo guardar la operación'}[result.reason]||'Operación no disponible');signature='';onChange();refresh();};
     actions.append(b);
    }
-   card.append(name,quality,quantity,actions);
-   if(allowed&&row.shortfall!==null){const hint=document.createElement('small');hint.className='stock-trade-hint';hint.textContent='Te faltan '+row.shortfall+' CR para comprar';card.append(hint);}
+   card.append(name,marketPriceLabel(row.id,row.price),quality,quantity,actions);
    list.append(card);
   }
   if(previous){if(focusButton)focusButton.focus({preventScroll:true});else panel.querySelector('summary')?.focus({preventScroll:true});}

@@ -3,13 +3,14 @@ import {normalizeAmmoStock,buyAmmoLots,sellAmmoLots} from './ammunitionStock.js'
 import {normalizeAccessoryLicenses,purchaseAccessory,sellAccessory} from './accessoryEconomy.js';
 import {normalizeWeaponLicenses,purchaseWeapon,sellWeapon} from './armoryEconomy.js';
 import {readDeployment} from './deploymentLoadout.js';
+import {normalizeEquipmentUnits} from './equipmentUnits.js';
 // Fictional squad credits. Separate from score, XP and campaign records.
 export const ECONOMY_KEY='tactical-shadowops:economy:v1';
 export const STARTING_CREDITS=1000;
 const count=n=>Number.isSafeInteger(n)&&n>=0?n:0;
 export function sanitizeEconomy(value,legacyChoices={}){
- const issued=count(value?.issued);
- return {balance:Number.isSafeInteger(value?.balance)&&value.balance>=0?value.balance:STARTING_CREDITS,issued,settled:Math.min(issued,count(value?.settled)),ownedWeapons:normalizeWeaponLicenses(value?.ownedWeapons,legacyChoices),ownedAccessories:normalizeAccessoryLicenses(value?.ownedAccessories),ammoStock:normalizeAmmoStock(value?.ammoStock)};
+ const issued=count(value?.issued),equipmentUnits=normalizeEquipmentUnits(value,legacyChoices);
+ return {balance:Number.isSafeInteger(value?.balance)&&value.balance>=0?value.balance:STARTING_CREDITS,issued,settled:Math.min(issued,count(value?.settled)),ownedWeapons:normalizeWeaponLicenses(Object.keys(equipmentUnits.weapons)),ownedAccessories:normalizeAccessoryLicenses(Object.keys(equipmentUnits.accessories)),ammoStock:normalizeAmmoStock(value?.ammoStock),equipmentUnits};
 }
 export function readEconomy(storage){
  const choices=readDeployment(storage);let data=null;
@@ -46,10 +47,20 @@ export function settleEconomyRun(storage,id,report,contract){
 
 // All purchases use the same persistent record as mission payouts. A failed
 // write cannot unlock a model or debit a transient wallet.
+// Keep the legacy ownership projection in sync with finite counts. Existing
+// trade eligibility is deliberately unchanged until the market/briefing slice.
+function commitEquipmentTrade(storage,record,result,group,id,delta){
+ if(!result.accepted)return result;
+ const units={...record.equipmentUnits[group]};
+ const next=(units[id]??0)+delta;
+ if(!Number.isSafeInteger(next)||next<0)return {accepted:false,reason:'stock',record};
+ if(next===0)delete units[id];else units[id]=next;
+ const updated=sanitizeEconomy({...result.record,equipmentUnits:{...record.equipmentUnits,[group]:units}});
+ return writeEconomy(storage,updated)?{...result,record:updated}:{accepted:false,reason:'storage',record};
+}
 export function buyWeaponLicense(storage,id){
  const record=readEconomy(storage),result=purchaseWeapon(record,id);
- if(!result.accepted)return result;
- return writeEconomy(storage,result.record)?result:{accepted:false,reason:'storage',record};
+ return commitEquipmentTrade(storage,record,result,'weapons',id,1);
 }
 // Freeze the one-time migration when entering the armory, before new choices.
 export function initializeEconomyLicenses(storage){
@@ -61,19 +72,16 @@ export function initializeEconomyLicenses(storage){
 // only in predeployment armory; caller supplies live choices for both operatives.
 export function sellWeaponLicense(storage,id,liveChoices={}){
  const record=readEconomy(storage),result=sellWeapon(record,id,readDeployment(storage),liveChoices);
- if(!result.accepted)return result;
- return writeEconomy(storage,result.record)?result:{accepted:false,reason:'storage',record};
+ return commitEquipmentTrade(storage,record,result,'weapons',id,-1);
 }
 
 export function buyAccessoryLicense(storage,id){
  const record=readEconomy(storage),result=purchaseAccessory(record,id);
- if(!result.accepted)return result;
- return writeEconomy(storage,result.record)?result:{accepted:false,reason:'storage',record};
+ return commitEquipmentTrade(storage,record,result,'accessories',id,1);
 }
 export function sellAccessoryLicense(storage,id,liveChoices={}){
  const record=readEconomy(storage),result=sellAccessory(record,id,readDeployment(storage),liveChoices);
- if(!result.accepted)return result;
- return writeEconomy(storage,result.record)?result:{accepted:false,reason:'storage',record};
+ return commitEquipmentTrade(storage,record,result,'accessories',id,-1);
 }
 
 export function buyStockLots(storage,id,quantity=1){

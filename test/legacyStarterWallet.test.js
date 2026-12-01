@@ -31,3 +31,10 @@ test('progressed and non-default legacy inventories are preserved',()=>{
  const s=storage();seed(s,null,{Vega:{primary:'mp5',secondary:'sidearm'}});
  assert.ok(readEconomy(s).ownedWeapons.includes('mp5'));assert.ok(readEconomy(s).ownedWeapons.includes('sidearm'));
 });
+
+test('pristine explicit unit ledger drops obsolete grants but preserves the two starters',()=>{
+ const s=storage();seed(s,{balance:1000,issued:0,settled:0,ownedWeapons:['service','sidearm','kyonshang'],equipmentUnits:{weapons:{service:2,sidearm:2,kyonshang:2},accessories:{}}});
+ assert.deepEqual(readEconomy(s).equipmentUnits.weapons,{kyonshang:2});
+ assert.equal(initializeEconomyLicenses(s).persisted,true);
+ assert.deepEqual(readEconomy(s).equipmentUnits.weapons,{kyonshang:2});
+});

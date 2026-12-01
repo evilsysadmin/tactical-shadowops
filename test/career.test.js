@@ -43,7 +43,6 @@ test('career storage is versioned, sanitized and fails safely',()=>{
  assert.deepEqual(readCareer(st).Vega,{...operativeCareer({},'Vega'),clean:2});
  assert.equal(writeCareer({setItem(){throw new Error('quota');}},career),false);assert.deepEqual(readCareer(null),{});
 });
-import {applyCareer} from '../src/career.js';
 import {skillsFromTotals,damageFactor,detectionFactor,medkitHealing,SKILL_CAP} from '../src/skills.js';
 test('skills grow with actual use, are capped and neutral for recruits',()=>{
  assert.deepEqual(skillsFromTotals({}),{resistance:50,marksmanship:50,stealth:50,medicine:50,intelligence:50});

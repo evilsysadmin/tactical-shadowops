@@ -1,7 +1,7 @@
 import {ARMORY,FIRE_MODES,armoryAssignmentReason,weaponDefinition,STARTER_WEAPON} from './loadout.js';
 import {weaponPurchasePlan,weaponSalePlan} from './armoryEconomy.js';
 import {weaponReference} from './equipmentReferences.js';
-import {marketInventory} from './marketInventory.js';
+import {marketInventory,marketCreditShortfall} from './marketInventory.js';
 import {fixerGreeting,fixerTradeReply} from './fixerDialogue.js';
 const metrics=[['damage','Daño',''],['range','Alcance',' u'],['capacity','Cargador',''],['initialReserve','Reserva','']];
 export function armoryComparison(weapon,reference){
@@ -62,6 +62,8 @@ export function createArmoryView({getSim,getIndex,onChange,getWallet,buy,sell,ge
    trade.disabled=!allowed||!plan.ok;trade.textContent=owned?(plan.reason==='starter'?'Equipo básico':plan.reason==='equipped'?'En uso · '+plan.refund+' CR':'Vender · '+plan.refund+' CR'):'Comprar · '+plan.price+' CR';
    trade.title=({funds:'Fondos insuficientes',equipped:'Retira el modelo de ambos operativos antes de venderlo',starter:'Equipo básico no vendible'}[plan.reason]||'');
    trade.onclick=()=>{if(!getSim().canConfigureArmory())return;const result=owned?sell(w.id):buy(w.id);reply=fixerTradeReply(result,owned?'sell':'buy',w.name);replyBalance=getWallet().balance;say(reply);notice=result.accepted?(owned?'Venta registrada: +'+result.refund:'Compra registrada: −'+result.price)+' CR':({storage:'No se pudo guardar la operación',equipped:'El modelo sigue asignado',funds:'Fondos insuficientes',owned:'Ya adquirido','not-owned':'Modelo no adquirido'}[result.reason]||'Operación no disponible');signature='';onChange();refresh();};actions.append(trade);
+   const shortfall=marketCreditShortfall(plan);
+   if(shortfall!==null){const hint=document.createElement('small');hint.className='briefing-note';hint.textContent='Te faltan '+shortfall+' CR';actions.append(hint);}
    }
    const head=document.createElement('div');head.className='fixer-item-head';
    const kind=document.createElement('span');kind.className='fixer-item-kind';kind.textContent=w.category==='pistols'?'PST':'SMG';kind.setAttribute('aria-hidden','true');

@@ -6,7 +6,9 @@ import {readDeployment} from './deploymentLoadout.js';
 import {normalizeEquipmentUnits} from './equipmentUnits.js';
 // Fictional squad credits. Separate from score, XP and campaign records.
 export const ECONOMY_KEY='tactical-shadowops:economy:v1';
-export const STARTING_CREDITS=1000;
+export const STARTING_CREDITS=100;
+// Historical pristine-wallet detection must not depend on the new-game grant.
+const LEGACY_STARTING_CREDITS=1000;
 const count=n=>Number.isSafeInteger(n)&&n>=0?n:0;
 export function sanitizeEconomy(value,legacyChoices={}){
  const issued=count(value?.issued),equipmentUnits=normalizeEquipmentUnits(value,legacyChoices);
@@ -15,7 +17,7 @@ export function sanitizeEconomy(value,legacyChoices={}){
 export function readEconomy(storage){
  const choices=readDeployment(storage);let data=null;
  try{const parsed=JSON.parse(storage?.getItem(ECONOMY_KEY)||'null');if(parsed?.version===1)data=parsed;}catch{}
- return sanitizeEconomy(repairLegacyStarterWallet(data,choices,STARTING_CREDITS),choices);
+ return sanitizeEconomy(repairLegacyStarterWallet(data,choices,LEGACY_STARTING_CREDITS),choices);
 }
 function writeEconomy(storage,record){
  try{if(!storage)return false;storage.setItem(ECONOMY_KEY,JSON.stringify({version:1,...sanitizeEconomy(record)}));return true;}catch{return false;}

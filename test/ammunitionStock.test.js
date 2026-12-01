@@ -28,7 +28,7 @@ test('legacy wallets and malformed stock migrate without creating inventory',()=
  assert.deepEqual(normalizeAmmoStock({[id]:Infinity}),{});
 });
 test('stock transactions survive reload and mission rewards with the existing wallet',()=>{
- const s=storage();
+ const s=storage();s.setItem(ECONOMY_KEY,JSON.stringify({version:1,balance:1000,ownedWeapons:['kyonshang']}));
  assert.ok(buyStockLots(s,id,2).accepted);
  assert.ok(buyAccessoryLicense(s,'optic').accepted);
  const run=beginEconomyRun(s);assert.ok(settleEconomyRun(s,run,{success:true}).accepted);

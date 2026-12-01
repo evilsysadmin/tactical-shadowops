@@ -9,7 +9,7 @@ export function predeploymentArtUrl(phase){
 
 // Optional static market illustration: no canvas, WebGL or animation loop.
 export function marketArtUrl(base=import.meta.env?.BASE_URL??'/',override=import.meta.env?.VITE_MARKET_ART_URL){
- return override||base.replace(/\\/?$/,'/')+'art/market-bg.webp';
+ return override||(base.endsWith('/')?base:base+'/')+'art/market-bg.webp';
 }
 export function loadMarketBackdrop(dialog,url=marketArtUrl(),makeImage=()=>new Image()){
  if(dialog.dataset.artState)return;

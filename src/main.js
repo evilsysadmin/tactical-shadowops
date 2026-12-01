@@ -1,3 +1,4 @@
+import {loadMarketBackdrop} from './art.js';
 import {resetLocalProgress} from './localProgressReset.js';
 import {renderSquadServiceStats} from './squadServiceStats.js';
 import {deploymentStockStatus} from './equipmentUnits.js';
@@ -540,7 +541,7 @@ el('facility-seed-form').onsubmit=e=>{
 facilityInput.oninput=facilityVersion.onchange=()=>{facilityInput.removeAttribute('aria-invalid');facilityStatus.textContent='';};
 
 for(const i of [0,1])el('briefing-'+i).onclick=()=>openDossier(i,'armory');
-function openMarket(){const market=el('fixer-market');if(!briefing||market.open||el('operative-dossier').open||el('squad-stock').open)return;clearPreview();marketView.refresh();stockView.refresh();accessoryMarketView.refresh();market.showModal();}
+function openMarket(){const market=el('fixer-market');if(!briefing||market.open||el('operative-dossier').open||el('squad-stock').open)return;clearPreview();loadMarketBackdrop(market);marketView.refresh();stockView.refresh();accessoryMarketView.refresh();market.showModal();}
 for(const id of ['open-fixer-market','open-fixer-selection'])el(id).onclick=openMarket;
 function openStock(){const dialog=el('squad-stock');if(!briefing||dialog.open||el('operative-dossier').open||el('fixer-market').open)return;clearPreview();renderSquadStock(el('stock-list'),readEconomy(deploymentStorage()),captureDeployment(sim));dialog.showModal();}
 for(const id of ['open-stock-selection','open-stock-briefing'])el(id).onclick=openStock;

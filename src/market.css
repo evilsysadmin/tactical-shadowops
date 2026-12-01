@@ -31,3 +31,35 @@
 #fixer-market [data-market-unavailable="true"]{filter:grayscale(1);background:#263036;border-color:#536066}
 #fixer-market [data-market-unavailable="true"] .market-price{color:#f0f0f0}
 #fixer-market .market-vendor-stock{font-weight:600;color:#b9d8d1}
+
+/* Nexo's room: one cached static image and native DOM. No continuous animation. */
+#fixer-market{width:min(1500px,calc(100vw - 24px));max-width:none;max-height:calc(100dvh - 24px);min-height:min(760px,calc(100dvh - 24px));padding:clamp(12px,2vw,26px);border-color:#665848;background-color:#10191d;background-image:linear-gradient(180deg,rgba(8,13,16,.22),rgba(8,13,16,.08) 30%,rgba(8,13,16,.88) 65%,#0b1115 100%),var(--market-art,linear-gradient(120deg,#172e35,#191a1c 60%,#332719));background-size:cover;background-position:center top;background-repeat:no-repeat;box-shadow:0 12px 48px #000b}
+#fixer-market .market-heading{position:relative;align-items:center;text-shadow:0 2px 6px #000}
+#fixer-market .market-heading h2{color:#efe4cc;font-size:clamp(1.25rem,2.1vw,1.9rem);letter-spacing:.035em}
+#fixer-market .market-heading small{color:#e0bb79}
+#fixer-market .market-heading button{border:1px solid #827253;background:#12191dec;color:#e5d6bd}
+#fixer-market .fixer-terminal{background:#101a20d9;border:1px solid #685942;margin:8px 0 12px}
+#fixer-market[data-art-state="ready"] .fixer-terminal{min-height:clamp(160px,24vw,300px);box-sizing:border-box;display:grid;grid-template-columns: minmax(0,1.05fr) minmax(0,.95fr);grid-template-rows:auto 1fr;align-items:start;gap:8px;padding:4px 0;background:none;border:0}
+#fixer-market[data-art-state="ready"] .fixer-avatar{display:none}
+#fixer-market[data-art-state="ready"] .fixer-terminal>div:nth-child(2){grid-column:2;grid-row:2;align-self:center;max-width:28rem;justify-self:start;padding:12px 16px;background:#0a1219e8;border:1px solid #9a8058;border-radius:4px;box-shadow:0 4px 14px #0008}
+#fixer-market .fixer-terminal h3{color:#e9ba62;text-transform:uppercase;font-size:1.05rem;letter-spacing:.1em}
+#fixer-market .fixer-terminal p{font-size:.92rem;line-height:1.45;color:#e4e6e3}
+#fixer-market[data-art-state="ready"] .fixer-funds{grid-column:2;grid-row:1;justify-self:end;padding:8px 12px;border:1px solid #8a7149;background:#0a1219df}
+#fixer-market .fixer-funds strong,#fixer-market .market-price{color:#f1c36d}
+#fixer-market .fixer-toolbar{background:#0b1419df;border-top:1px solid #8d744c;border-bottom:1px solid #504733;padding:10px;gap:8px}
+#fixer-market .fixer-control label{color:#d5c8ae}
+#fixer-market .fixer-control select{background:#151d22;color:#e7e2d7;border:1px solid #645b4d;border-radius:3px}
+#fixer-market #market-stock,#fixer-market #market-accessories{background:#101a20e6;border-color:#514b40;padding:4px 10px;margin:6px 0;border-radius:3px}
+#fixer-market #market-stock>summary,#fixer-market #market-accessories>summary{min-height:28px;line-height:28px;padding:0 4px;color:#dfc899;font-weight:600}
+#fixer-market #market-stock-total{display:inline;margin-left:10px;font-size:.75rem}
+#fixer-market #market-list{grid-template-columns:repeat(auto-fit,minmax(min(100%,205px),1fr));gap:10px;margin:10px 0}
+#fixer-market #market-list .armory-item,#fixer-market .market-stock-item{background:#10191dec;border-color:#6e6049;border-radius:3px;padding:12px;gap:8px}
+#fixer-market .fixer-item-kind{background:#171f22;border-color:#64543b;color:#e1c38a;border-radius:3px}
+#fixer-market .fixer-item-metrics>span{background:#090f14b8}
+#fixer-market .fixer-item-actions button,#fixer-market .market-stock-actions button{border-radius:3px;border-color:#7f6843;background:#141d22;color:#e5c585}
+#fixer-market .fixer-item-actions button:not(:disabled),#fixer-market .market-stock-actions button:not(:disabled){background:#302717;border-color:#c49c50;color:#ffe1a0}
+#fixer-market .fixer-item-actions button:disabled,#fixer-market .market-stock-actions button:disabled{background:#20272b;border-color:#434849;color:#a6a8a6}
+#fixer-market [data-market-unavailable="true"]{filter:grayscale(1);border-color:#555c60}
+#fixer-market [data-market-unavailable="true"] .market-price{color:#f0f0f0}
+#fixer-market #market-status{color:#dacbaa;background:#0b1419dc;padding:4px 8px;margin:4px 0}
+@media(max-width:620px){#fixer-market{width:calc(100vw - 12px);max-height:calc(100dvh - 12px);min-height:0;padding:10px;background-size:auto 410px;background-position:34% top;background-color:#0b1115}#fixer-market[data-art-state="ready"] .fixer-terminal{min-height:240px;grid-template-columns:1fr;grid-template-rows:1fr auto;align-content:end}#fixer-market[data-art-state="ready"] .fixer-terminal>div:nth-child(2){grid-column:1;grid-row:2;justify-self:stretch;max-width:none}#fixer-market[data-art-state="ready"] .fixer-funds{grid-column:1;grid-row:1;justify-self:end;align-self:start;display:grid;gap:2px}#fixer-market #market-list{grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr))}}

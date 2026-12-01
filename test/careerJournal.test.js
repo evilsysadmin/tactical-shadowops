@@ -76,3 +76,23 @@ test('withdrawal with all operatives alive has no casualties and cannot overwrit
  const sim=makeSim(MAP);assert.ok(sim.abortMission());const report=missionReport(sim.state);assert.deepEqual(report.casualties,[]);assert.deepEqual(report.survivors,['Vega','Echo']);
  const won=makeSim(MAP);won.state.phase='won';assert.equal(won.abortMission(),false);assert.equal(won.state.phase,'won');
 });
+
+test('withdrawal lifetime totals survive journal eviction and storage round trips',()=>{
+ let career={};for(let i=0;i<JOURNAL_LIMIT+5;i++){
+  const sim=makeSim(MAP,{mode:'turns'});if(i===0)sim.state.agents[0].hp=0;
+  assert.ok(sim.abortMission());career=applyMission(career,sim.state,missionReport(sim.state),'Retirada '+i).career;
+ }
+ assert.equal(career.Vega.withdrawals,JOURNAL_LIMIT+5);assert.equal(career.Vega.withdrawalCasualties,1);
+ assert.equal(career.Echo.withdrawalCasualties,0);assert.equal(career.Vega.journal.some(e=>e.casualty),false);
+ let raw;const storage={setItem:(_k,v)=>raw=v,getItem:()=>raw};assert.ok(writeCareer(storage,career));assert.deepEqual(readCareer(storage),career);
+});
+test('legacy withdrawal totals recover only explicitly recorded events and never infer unknown casualty status',()=>{
+ const sim=makeSim(MAP);sim.state.agents[0].hp=0;sim.abortMission();
+ const {career}=applyMission({},sim.state,missionReport(sim.state),'Legacy');
+ const entry={...career.Vega,missions:12};delete entry.withdrawals;delete entry.withdrawalCasualties;
+ const restored=operativeCareer({Vega:entry},'Vega');assert.equal(restored.withdrawals,1);assert.equal(restored.withdrawalCasualties,1);
+ delete entry.journal[0].casualty;
+ const unknown=operativeCareer({Vega:entry},'Vega');assert.equal(unknown.withdrawals,1);assert.equal(unknown.withdrawalCasualties,0);assert.equal(unknown.journal[0].casualty,undefined);
+ assert.equal(operativeCareer({Vega:{missions:99}},'Vega').withdrawals,0);
+ const malformed=operativeCareer({Vega:{missions:3,withdrawals:99,withdrawalCasualties:98}},'Vega');assert.equal(malformed.withdrawals,3);assert.equal(malformed.withdrawalCasualties,3);
+});

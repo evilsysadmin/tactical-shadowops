@@ -80,7 +80,7 @@ try{
   await page.route(pattern,route=>{const data=artwork.get(route.request().url());return data?route.fulfill({status:200,contentType:'image/webp',headers:{'access-control-allow-origin':'*'},body:data}):route.abort();});
   await freshReload();
   await page.waitForFunction(()=>document.querySelector('#game')?.dataset.spriteState==='premium',{}, {timeout:15000});
-  await page.waitForFunction(()=>document.querySelector('#game')?.dataset.spriteActors==='6',{}, {timeout:10000});
+  await page.waitForFunction(()=>Number(document.querySelector('#game')?.dataset.spriteActors)>=2,{}, {timeout:10000});
   await page.waitForTimeout(350);await deploy();await capture(page,{path:'artifacts/black-envelope-real-art-cors-test.png'});
   console.log('Real artwork rendered through test-only CORS override');await page.unroute(pattern);
  }
@@ -90,8 +90,9 @@ try{
  await page.route(pattern,route=>route.fulfill({status:200,contentType:'image/png',headers:{'access-control-allow-origin':'*'},body:Buffer.from(png,'base64')}));
  await freshReload();
  await page.waitForFunction(()=>document.querySelector('#game')?.dataset.spriteState==='premium',{}, {timeout:15000});
- await page.waitForFunction(()=>document.querySelector('#game')?.dataset.spriteActors==='6',{}, {timeout:10000});
+ await page.waitForFunction(()=>Number(document.querySelector('#game')?.dataset.spriteActors)>=2,{}, {timeout:10000});
  await page.waitForTimeout(350);
+ assert.ok(Number(await page.locator('#game').getAttribute('data-visible-guards'))<4,'initial contact does not reveal the whole guard roster');
  // Wide mode is the default; use nearly all horizontal space on real desktop widths.
  await page.locator('#open-stock-selection').click();assert.ok(await page.locator('#squad-stock').isVisible());assert.equal(await page.locator('#stock-list [data-stock-item="kyonshang"]').count(),1);assert.match(await page.locator('#stock-list [data-stock-item="kyonshang"]').textContent(),/2 unidades/);assert.equal(await page.locator('#stock-list [data-stock-item="mp5"]').count(),0);assert.equal(await page.locator('#stock-list button').count(),0);await page.getByRole('button',{name:'Cerrar almacén'}).click();
  await enterBriefing();assert.ok(await page.locator('#briefing-0').isVisible());assert.ok(await page.locator('#briefing-1').isVisible());assert.ok(await page.locator('#squad-hud').isHidden());for(const i of [0,1]){await page.locator('#briefing-'+i+' .op-badge canvas').waitFor({state:'visible'});assert.match(await page.locator('#briefing-kit-'+i).textContent(),/Botiquines: 1/);}
@@ -239,7 +240,7 @@ try{
  await page.evaluate(()=>window.scrollTo(0,0));
  await page.waitForFunction(()=>{const game=document.querySelector('#game').getBoundingClientRect(),c=document.querySelector('#game canvas').getBoundingClientRect();return Math.abs(c.width/c.height-20/13)<.02&&Math.abs(c.width-Math.min(game.width,game.height*20/13))<4;});
  await page.mouse.move(0,0);
- const previewBox=await canvas.boundingBox();await page.mouse.move(previewBox.x+previewBox.width*4/20,previewBox.y+previewBox.height*1.5/13,{steps:3});await page.waitForFunction(()=>document.querySelector('#move-preview').textContent.includes('AP restantes')&&document.querySelector('#move-preview').textContent.includes('Amenazas actuales:'));assert.equal(await page.locator('#unit-ap-0').textContent(),'6/6 AP');await page.waitForFunction(v=>document.querySelector('#game').dataset.cursor===v,'move');assert.match(await page.locator('#move-preview').textContent(),/^\d+ AP/);await capture(page,{path:'artifacts/fixture-ap-preview.png'});
+ const previewBox=await canvas.boundingBox();await page.mouse.move(previewBox.x+previewBox.width*4/20,previewBox.y+previewBox.height*1.5/13,{steps:3});await page.waitForFunction(()=>document.querySelector('#move-preview').textContent.includes('AP restantes')&&document.querySelector('#move-preview').textContent.includes('Amenazas observadas:'));assert.equal(await page.locator('#unit-ap-0').textContent(),'6/6 AP');await page.waitForFunction(v=>document.querySelector('#game').dataset.cursor===v,'move');assert.match(await page.locator('#move-preview').textContent(),/^\d+ AP/);await capture(page,{path:'artifacts/fixture-ap-preview.png'});
  // End a quick pointer sweep on a different AP cost; no further movement should be necessary.
  await page.mouse.move(previewBox.x+previewBox.width*5/20,previewBox.y+previewBox.height*1.5/13);
  await page.mouse.move(previewBox.x+previewBox.width*2.5/20,previewBox.y+previewBox.height*4.5/13);
@@ -253,7 +254,7 @@ try{
  await page.locator('#restart').click();await deploy();
  await canvas.scrollIntoViewIfNeeded();
  async function hoverWorld(x,y){const box=await canvas.boundingBox();await page.mouse.move(box.x+box.width*x/20,box.y+box.height*y/13);}
- await hoverWorld(5.5,4.5);await page.waitForFunction(()=>document.querySelector('#move-preview').textContent.includes('Visión bloqueada'));await page.waitForFunction(v=>document.querySelector('#game').dataset.cursor===v,'blocked');assert.ok((await page.locator('#move-preview').textContent()).includes('Cobertura total'));assert.equal(await page.locator('#unit-ap-0').textContent(),'6/6 AP');
+ await hoverWorld(5.5,4.5);await page.waitForFunction(()=>!document.querySelector('#move-preview').hidden&&document.querySelector('#move-preview').textContent.length>0);const initialGuardPreview=await page.locator('#move-preview').textContent();if(initialGuardPreview.startsWith('Ataque'))assert.match(initialGuardPreview,/Visión bloqueada/);else assert.doesNotMatch(initialGuardPreview,/Vigilante en la ruta|Salud 100/);assert.equal(await page.locator('#unit-ap-0').textContent(),'6/6 AP');
  await clickWorld(2.5,4.5);await page.waitForFunction(()=>document.querySelector('#mission-phase').textContent.includes('ESCUADRA')&&document.querySelector('#unit-ap-0').textContent==='4/6 AP');
  await hoverWorld(5.5,4.5);await page.waitForFunction(()=>{const n=document.querySelector('#move-preview');return !n.hidden&&n.textContent.includes('Salud 100 → 50')&&n.textContent.includes('Sin cobertura');});assert.equal(await page.locator('#unit-ap-0').textContent(),'4/6 AP');await capture(page,{path:'artifacts/fixture-attack-preview.png'});
  {const b=await canvas.boundingBox();await page.mouse.click(b.x+b.width*5.5/20,b.y+b.height*4.5/13,{button:'right'});}

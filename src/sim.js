@@ -249,9 +249,9 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   for(const q of route){const dx=q.x-prev.x,dy=q.y-prev.y,len=dx*dx+dy*dy,t=len?Math.max(0,Math.min(1,((p.x-prev.x)*dx+(p.y-prev.y)*dy)/len)):0;if(Math.hypot(prev.x+dx*t-p.x,prev.y+dy*t-p.y)<radius)return true;prev=q;}
   return false;
  }
- function previewDestinationProtection(destination){
+ function previewDestinationProtection(destination,knownGuards=state.guards){
   if(!turnMode||!ready()||!destination||!Number.isFinite(destination.x)||!Number.isFinite(destination.y))return null;
-  return destinationProtection(geometry,destination,state.guards,5);
+  return destinationProtection(geometry,destination,knownGuards,5);
  }
  function* reachableSamples(){
   if(!turnMode||!ready())return;

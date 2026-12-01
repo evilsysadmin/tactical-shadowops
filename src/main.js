@@ -1,3 +1,4 @@
+import {resetLocalProgress} from './localProgressReset.js';
 import {renderSquadServiceStats} from './squadServiceStats.js';
 import {deploymentStockIssues} from './equipmentUnits.js';
 import {renderSquadStock} from './squadStockView.js';
@@ -540,6 +541,15 @@ function openMarket(){const market=el('fixer-market');if(!briefing||market.open|
 for(const id of ['open-fixer-market','open-fixer-selection'])el(id).onclick=openMarket;
 function openStock(){const dialog=el('squad-stock');if(!briefing||dialog.open||el('operative-dossier').open||el('fixer-market').open)return;clearPreview();renderSquadStock(el('stock-list'),readEconomy(deploymentStorage()),captureDeployment(sim));dialog.showModal();}
 for(const id of ['open-stock-selection','open-stock-briefing'])el(id).onclick=openStock;
+el('reset-local-progress').onclick=()=>{
+ if(!briefing||!selectingMission)return;
+ if(!window.confirm('¿Empezar desde cero? Se eliminará todo el progreso local de Tactical ShadowOps de este navegador. No se puede deshacer.'))return;
+ const result=resetLocalProgress(deploymentStorage());
+ if(!result.ok){el('reset-progress-status').textContent=result.restored?'No se pudo borrar el progreso; se conservaron los datos.':'No se pudo completar el borrado. Revisa los permisos de almacenamiento del navegador.';return;}
+ abandoning=true;
+ const url=new URL(location.href);url.search='';url.hash='';
+ location.replace(url.href);
+};
 function sync(){
  if(briefing&&campaignStage!==null){const candidates=campaignStageMedkitCandidates(campaignRecord,campaignStage,sim.state.agents),selector=el('campaign-medkit-recipient');if(!candidates.includes(campaignMedkitRecipient))campaignMedkitRecipient='auto';selector.value=campaignMedkitRecipient;for(const option of selector.options)option.disabled=option.value!=='auto'&&!candidates.includes(option.value);el('campaign-medkit-choice').hidden=candidates.length<2;const rows=previewCampaignStageSupplies(campaignRecord,campaignStage,sim.state.agents,sim.state.difficulty,campaignMedkitRecipient);const node=el('briefing-campaign-supplies');node.hidden=!rows.length;const value=rows.map(r=>r.name+': '+r.rounds+' munición · '+r.medkits+' botiquín(es)').join(' | ');if(node.textContent!==value)node.textContent=value;}
  el('difficulty-options').disabled=!briefing;

@@ -25,6 +25,8 @@ jobs:
         run: docker compose config --quiet
       - name: Start stack
         run: docker compose up --build --wait --wait-timeout 120
+      - name: Verify revision-checked progress storage against MongoDB
+        run: docker compose exec -T api node --input-type=module < backend/progressStore.integration.mjs
       - name: Verify frontend and database-backed readiness
         run: |
           curl --fail --silent http://127.0.0.1:8080/ | grep -qi '<html'

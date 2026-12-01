@@ -2,13 +2,14 @@ import {AMMO_LOTS,ammoLotProfile} from './ammunitionCatalog.js';
 import {buyAmmoLots,sellAmmoLots,normalizeAmmoStock} from './ammunitionStock.js';
 import {RESALE_PERCENT} from './tradePolicy.js';
 import {marketPriceLabel} from './marketPriceLabel.js';
+import {vendorQuantity} from './vendorStock.js';
 
 export function stockRows(wallet){
  const stock=normalizeAmmoStock(wallet?.ammoStock);
  return AMMO_LOTS.map(l=>{
   const profile=ammoLotProfile(l.id);
   const purchase=buyAmmoLots(wallet,l.id),sale=sellAmmoLots(wallet,l.id);
-  return {id:l.id,label:l.label,quality:profile.qualityName,price:profile.price,refund:Math.floor(profile.price*RESALE_PERCENT/100),count:stock[l.id]??0,
+  return {id:l.id,label:l.label,quality:profile.qualityName,price:profile.price,refund:Math.floor(profile.price*RESALE_PERCENT/100),count:stock[l.id]??0,vendor:vendorQuantity(wallet,'ammo',l.id),
    buy:purchase.accepted,sell:sale.accepted,shortfall:purchase.reason==='funds'?profile.price-wallet.balance:null,buyReason:purchase.reason??null,sellReason:sale.reason??null};
  });
 }
@@ -34,21 +35,21 @@ export function createStockView({getWallet,canTrade,buy,sell,onChange}){
   let focusButton=null;
   list.replaceChildren();
   for(const row of rows){
-   const card=document.createElement('article');card.className='market-stock-item';
+   const card=document.createElement('article');card.className='market-stock-item';card.dataset.marketUnavailable=String(!row.buy&&!row.sell);card.dataset.buyBlocked=row.buyReason??'';
    const name=document.createElement('strong');name.textContent=row.label;
    const quality=document.createElement('small');quality.textContent=row.quality;
    const quantity=document.createElement('span'),count=document.createElement('b');count.dataset.stockCount=row.id;count.textContent=String(row.count);quantity.append('Existencias: ',count);
    const actions=document.createElement('div');actions.className='market-stock-actions';
    for(const kind of ['buy','sell']){
     const b=document.createElement('button');b.type='button';b.dataset[kind==='buy'?'stockBuy':'stockSell']=row.id;
-    b.textContent=kind==='buy'?'Comprar':'Vender · '+row.refund+' CR';
+    b.textContent=kind==='buy'?(row.buyReason==='sold-out'?'Agotado':'Comprar'):'Vender · '+row.refund+' CR';
     b.disabled=!allowed||!row[kind];
     b.title=!allowed?'Comercio no disponible':kind==='buy'&&row.shortfall!==null?'Fondos insuficientes':kind==='sell'&&row.sellReason==='stock'?'Sin existencias para vender':b.disabled?'Transacción no disponible':'';
     if(target?.id===row.id&&target.kind===kind)focusButton=b;
     b.onclick=()=>{if(!canTrade())return;const result=(kind==='buy'?buy:sell)(row.id);status.textContent=result.accepted?(kind==='buy'?'Compra registrada: −'+result.price:'Venta registrada: +'+result.refund)+' CR':({funds:'Fondos insuficientes',stock:'Sin existencias',storage:'No se pudo guardar la operación'}[result.reason]||'Operación no disponible');signature='';onChange();refresh();};
     actions.append(b);
    }
-   card.append(name,marketPriceLabel(row.id,row.price),quality,quantity,actions);
+   const supply=document.createElement('small');supply.className='market-vendor-stock';supply.textContent=row.vendor?'Nexo: '+row.vendor+' lotes disponibles':'Nexo: agotado';card.append(name,marketPriceLabel(row.id,row.price),supply,quality,quantity,actions);
    list.append(card);
   }
   if(previous){if(focusButton)focusButton.focus({preventScroll:true});else panel.querySelector('summary')?.focus({preventScroll:true});}

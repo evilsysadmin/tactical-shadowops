@@ -5,6 +5,7 @@ import {normalizeWeaponLicenses,purchaseWeapon,sellWeapon} from './armoryEconomy
 import {readDeployment} from './deploymentLoadout.js';
 import {normalizeEquipmentUnits} from './equipmentUnits.js';
 import {equipmentUnitTrade} from './equipmentUnitTrade.js';
+import {normalizeVendorStock,changeVendorStock} from './vendorStock.js';
 // Fictional squad credits. Separate from score, XP and campaign records.
 export const ECONOMY_KEY='tactical-shadowops:economy:v1';
 export const STARTING_CREDITS=100;
@@ -13,7 +14,7 @@ const LEGACY_STARTING_CREDITS=1000;
 const count=n=>Number.isSafeInteger(n)&&n>=0?n:0;
 export function sanitizeEconomy(value,legacyChoices={}){
  const issued=count(value?.issued),equipmentUnits=normalizeEquipmentUnits(value,legacyChoices);
- return {balance:Number.isSafeInteger(value?.balance)&&value.balance>=0?value.balance:STARTING_CREDITS,issued,settled:Math.min(issued,count(value?.settled)),ownedWeapons:normalizeWeaponLicenses(Object.keys(equipmentUnits.weapons)),ownedAccessories:normalizeAccessoryLicenses(Object.keys(equipmentUnits.accessories)),ammoStock:normalizeAmmoStock(value?.ammoStock),equipmentUnits};
+ return {balance:Number.isSafeInteger(value?.balance)&&value.balance>=0?value.balance:STARTING_CREDITS,issued,settled:Math.min(issued,count(value?.settled)),ownedWeapons:normalizeWeaponLicenses(Object.keys(equipmentUnits.weapons)),ownedAccessories:normalizeAccessoryLicenses(Object.keys(equipmentUnits.accessories)),ammoStock:normalizeAmmoStock(value?.ammoStock),vendorStock:normalizeVendorStock(value?.vendorStock),equipmentUnits};
 }
 export function readEconomy(storage){
  const choices=readDeployment(storage);let data=null;
@@ -68,7 +69,9 @@ function commitEquipmentTrade(storage,record,result,group,id,delta){
  const next=(units[id]??0)+delta;
  if(!Number.isSafeInteger(next)||next<0)return {accepted:false,reason:'stock',record};
  if(next===0)delete units[id];else units[id]=next;
- const updated=sanitizeEconomy({...result.record,equipmentUnits:{...record.equipmentUnits,[group]:units}});
+ const vendorStock=changeVendorStock(record.vendorStock,group,id,-delta);
+ if(!vendorStock)return {accepted:false,reason:delta>0?'sold-out':'overflow',record};
+ const updated=sanitizeEconomy({...result.record,vendorStock,equipmentUnits:{...record.equipmentUnits,[group]:units}});
  return writeEconomy(storage,updated)?{...result,record:updated}:{accepted:false,reason:'storage',record};
 }
 export function buyWeaponLicense(storage,id){

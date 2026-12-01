@@ -11,7 +11,7 @@ export function accessoryMarketRows(wallet,choices={},savedChoices={}){
   const purchase=equipmentUnitTradePlan(wallet,'accessories',item.id,'buy');
   const sale=equipmentUnitTradePlan(wallet,'accessories',item.id,'sell',choices,savedChoices);
   return {id:item.id,name:item.name,price:purchase.price,refund:sale.refund,
-   owned:sale.owned,assigned:sale.assigned,available:sale.available,
+   owned:sale.owned,assigned:sale.assigned,available:sale.available,vendor:purchase.vendor,
    buy:purchase.ok,sell:sale.ok,buyReason:purchase.reason,sellReason:sale.reason,
    shortfall:marketCreditShortfall(purchase)};
  });
@@ -31,13 +31,13 @@ export function createAccessoryMarketView({anchor,getWallet,getChoices,getSavedC
   const target=stockFocusTarget(rows,previous,allowed);let focusButton=null;
   list.replaceChildren();
   for(const row of rows){
-   const card=document.createElement('article');card.className='market-stock-item';
+   const card=document.createElement('article');card.className='market-stock-item';card.dataset.marketUnavailable=String(!row.buy&&!row.sell);card.dataset.buyBlocked=row.buyReason??'';
    const name=document.createElement('strong');name.textContent=row.name;
    const stock=document.createElement('small');stock.textContent=row.owned+' en propiedad · '+row.assigned+' asignadas · '+row.available+' libres';
    const actions=document.createElement('div');actions.className='market-stock-actions';
    for(const kind of ['buy','sell']){
     const b=document.createElement('button');b.type='button';b.dataset.accessoryId=row.id;b.dataset.accessoryAction=kind;
-    b.disabled=!allowed||!row[kind];b.textContent=kind==='buy'?'Comprar':'Vender · '+row.refund+' CR';
+    b.disabled=!allowed||!row[kind];b.textContent=kind==='buy'?(row.buyReason==='sold-out'?'Agotado':'Comprar'):'Vender · '+row.refund+' CR';
     if(kind==='buy'&&row.buyReason==='funds')b.title='Fondos insuficientes';
     if(kind==='sell'&&row.sellReason==='equipped')b.title='No quedan unidades libres para vender';
     if(target?.id===row.id&&target.kind===kind)focusButton=b;
@@ -46,7 +46,7 @@ export function createAccessoryMarketView({anchor,getWallet,getChoices,getSavedC
      signature='';onChange();refresh();};
     actions.append(b);
    }
-   card.append(name,marketPriceLabel(row.id,row.price),stock,actions);
+   const supply=document.createElement('small');supply.className='market-vendor-stock';supply.textContent=row.vendor?'Nexo: '+row.vendor+' disponibles':'Nexo: agotado';card.append(name,marketPriceLabel(row.id,row.price),supply,stock,actions);
    list.append(card);
   }
   if(previous)(focusButton||summary).focus({preventScroll:true});

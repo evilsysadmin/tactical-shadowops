@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {marketInventory,marketCreditShortfall,marketWeaponStock} from '../src/marketInventory.js';
 import {ARMORY} from '../src/loadout.js';
+import {weaponPrice} from '../src/armoryEconomy.js';
 const ids=items=>items.map(w=>w.id);
 test('market filters preserve category and distinguish owned from affordable items',()=>{
  const wallet={balance:1000,ownedWeapons:['kyonshang']};
@@ -40,4 +41,16 @@ test('affordable includes another copy of an owned model and excludes starter eq
  const wallet={balance:500,ownedWeapons:['kyonshang','service'],equipmentUnits:{weapons:{service:1}}};
  const result=ids(marketInventory(wallet,'pistols','affordable'));
  assert.ok(result.includes('service'));assert.ok(!result.includes('kyonshang'));
+});
+
+test('price ordering uses the same game price catalog and preserves filters',()=>{
+ const wallet={balance:350,ownedWeapons:['kyonshang','glock17']},before=JSON.stringify(wallet);
+ const prices=items=>items.map(w=>weaponPrice(w.id));
+ const ascending=prices(marketInventory(wallet,'pistols','all','price-asc'));
+ assert.deepEqual(ascending,[...ascending].sort((a,b)=>a-b));
+ assert.deepEqual(prices(marketInventory(wallet,'pistols','all','price-desc')),[...ascending].reverse());
+ assert.deepEqual(prices(marketInventory(wallet,'pistols','affordable','price-asc')),[150,200,350]);
+ assert.deepEqual(prices(marketInventory(wallet,'pistols','owned','price-desc')),[200,0]);
+ assert.deepEqual(marketInventory(wallet,'pistols','all','unknown'),marketInventory(wallet,'pistols'));
+ assert.equal(JSON.stringify(wallet),before);
 });

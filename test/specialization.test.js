@@ -18,8 +18,8 @@ test('briefing displays the actual individual training specialization without ch
  const sim=makeOperation(0,{mode:'turns'});
  const career={Vega:{shots:120},Echo:{healing:300}};
  applyCareer(sim,career);
- assert.deepEqual(briefingSummary(sim,career).service,['Recluta · 100 HP · Tirador','Recluta · 100 HP · Sanitario']);
+ assert.deepEqual(briefingSummary(sim,career).service,['Recluta · 100 HP · Tirador · 100 XP para Agente · Próximo perk: Recarga rápida','Recluta · 100 HP · Sanitario · 100 XP para Agente · Próximo perk: Recarga rápida']);
  const tied={Vega:{shots:120,healing:300}};
  applyCareer(sim,tied);
- assert.deepEqual(briefingSummary(sim,tied).service,['Recluta · 100 HP','Recluta · 100 HP']);
+ assert.deepEqual(briefingSummary(sim,tied).service,['Recluta · 100 HP · 100 XP para Agente · Próximo perk: Recarga rápida','Recluta · 100 HP · 100 XP para Agente · Próximo perk: Recarga rápida']);
 });

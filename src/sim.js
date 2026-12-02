@@ -1,3 +1,4 @@
+import {carriedAccessoryPlan} from './carriedLootUse.js';
 import {recordEquipmentUse} from './equipmentUse.js';
 import {guardInventory,recoveredWeaponConditions,objectiveSalvage,salvageLabel} from './missionSalvage.js';
 import {createEnemyProfile,ENEMY_STARTING_ROUNDS} from './enemyProfiles.js';
@@ -331,6 +332,23 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   const gi=g?state.guards.indexOf(g):-1;
   const inventory=gi>=0?guardInventory(gi,g):{rounds:0,keycards:0,medkits:0,equipment:[]};
   return {ok:reason===null,reason,ap,guard:gi,rounds:inventory.rounds,keycard:inventory.keycards>0&&state.keycards===0,medkit:inventory.medkits>0&&a.loadout.medkits<MEDKIT_CAP,salvage:inventory.equipment};
+ }
+ function previewLootAccessory(id,index=state.selected){
+  const a=state.agents[index],plan=carriedAccessoryPlan(state,a,id);
+  if(!plan.ok)return plan;
+  const ap=turnMode?2:0;
+  if(!ready()||!turnMode&&!state.paused)return {...plan,ok:false,reason:turnMode?'phase':'pause',ap};
+  if(a.overwatch)return {...plan,ok:false,reason:'reserved',ap};
+  if(turnMode&&a.ap<ap)return {...plan,ok:false,reason:'budget',ap};
+  return {...plan,ap};
+ }
+ function useLootAccessory(id,index=state.selected){
+  const plan=previewLootAccessory(id,index);if(!plan.ok)return false;
+  const a=state.agents[index];
+  if(turnMode&&!spend(a,plan.ap))return false;
+  a.loadout.slots[plan.key]=plan.slot;a.target=null;
+  if(turnMode){state.turn.stage='action';state.turn.remaining=.3;}
+  notify(a.name+': accesorio recuperado equipado.');return true;
  }
  function searchBody(index=state.selected){
   const plan=previewSearch(index);if(!plan?.ok)return false;
@@ -857,6 +875,6 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   notify('Retirada ordenada. Operación abandonada.');
   return true;
  }
- api={abortMission,previewUndo,undo,previewCarry,carry,previewRevive,revive,previewVent,crawl,previewDisguise,disguise,previewSmoke,throwSmoke,smokeBlocks,previewSearch,searchBody,snapshot,restore:snap=>{undoStack=[];return restore(snap);},previewHide,hide,lightAt,detectRange,state,geometry,previewHack,hack,previewTakedown,takedown,previewLure,throwLure,previewDrag,drag,order,tick,path,sight,sees,objective,exit,cell,w,h,selection,select,toggleCrouch,stop,doorAt,doors,opaque,canReachDoor,interactDoor,doorTime,attack,clearTravel,smoothRoute,hold,release,endTurn,previewMove,reachableSamples,previewAttack,previewDestinationProtection,toggleOverwatch,previewReload,reload,previewEquip,equip,previewMedkit,useMedkit,canConfigureArmory,armoryEquip,armoryAccessory,sealDeployment};
+ api={abortMission,previewUndo,undo,previewCarry,carry,previewRevive,revive,previewVent,crawl,previewDisguise,disguise,previewSmoke,throwSmoke,smokeBlocks,previewSearch,searchBody,previewLootAccessory,useLootAccessory,snapshot,restore:snap=>{undoStack=[];return restore(snap);},previewHide,hide,lightAt,detectRange,state,geometry,previewHack,hack,previewTakedown,takedown,previewLure,throwLure,previewDrag,drag,order,tick,path,sight,sees,objective,exit,cell,w,h,selection,select,toggleCrouch,stop,doorAt,doors,opaque,canReachDoor,interactDoor,doorTime,attack,clearTravel,smoothRoute,hold,release,endTurn,previewMove,reachableSamples,previewAttack,previewDestinationProtection,toggleOverwatch,previewReload,reload,previewEquip,equip,previewMedkit,useMedkit,canConfigureArmory,armoryEquip,armoryAccessory,sealDeployment};
  return api;
 }

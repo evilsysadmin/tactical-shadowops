@@ -7,12 +7,12 @@ test('every implemented weapon uses its honest family illustration',()=>{
  for(const item of ARMORY){
   const art=weaponArt(item.id);
   assert.equal(art.family,item.category);
-  assert.equal(art.url,DEFAULT_WEAPON_ART_BASE+'/'+(item.category==='pistols'?'pistol.webp':'smg.webp'));
+  assert.equal(art.url,DEFAULT_WEAPON_ART_BASE+'/'+(item.category==='pistols'?'pistol-base.webp':'smg-base.webp'));
  }
  assert.equal(weaponArt('not-a-weapon'),null);
  assert.equal(weaponArt(null),null);
  assert.equal(weaponArt('service','off'),null);
- assert.equal(weaponArt('mp5','/art/nexo/v1/').url,'/art/nexo/v1/smg.webp');
+ assert.equal(weaponArt('mp5','/art/nexo/v1/').url,'/art/nexo/v1/smg-base.webp');
 });
 test('art reserves a stable viewport and has an explicit fallback state',()=>{
  const make=()=>({children:[],events:{},dataset:{},append(...nodes){this.children.push(...nodes)},setAttribute(){},addEventListener(key,fn){this.events[key]=fn}});
@@ -38,17 +38,17 @@ test('art reserves a stable viewport and has an explicit fallback state',()=>{
 
 test('base catalog never advertises an attached suppressor or other unowned accessory',()=>{
  for(const item of ARMORY){
-  assert.equal(equippedWeaponArt(item.id),null);
+  assert.deepEqual(equippedWeaponArt(item.id),weaponArt(item.id));
   assert.equal(equippedWeaponArt(item.id,'optic'),null);
   assert.equal(equippedWeaponArt(item.id,'extended-mag'),null);
   if(item.category==='smgs')assert.equal(equippedWeaponArt(item.id,'suppressor'),null);
-  else assert.equal(equippedWeaponArt(item.id,'suppressor')?.family,'pistols');
+  else assert.equal(equippedWeaponArt(item.id,'suppressor')?.url,DEFAULT_WEAPON_ART_BASE+'/pistol.webp');
  }
  const make=()=>({children:[],dataset:{},append(...nodes){this.children.push(...nodes)}});
- const base=createWeaponArt('service',{createElement:make});
- assert.equal(base.dataset.artState,'unillustrated');
- assert.match(base.children[1].textContent,/accesorios por separado/);
- assert.equal(base.children[0].children.length,1);
+ const missing=createWeaponArt('service',{createElement:make},'Principal','optic');
+ assert.equal(missing.dataset.artState,'unillustrated');
+ assert.match(missing.children[1].textContent,/Óptica táctica/);
+ assert.equal(missing.children[0].children.length,1);
 });
 
 test('only the matching operative slot supplies fitted art, never market ownership',()=>{
@@ -62,7 +62,7 @@ test('only the matching operative slot supplies fitted art, never market ownersh
  assert.equal(armoryArtAccessory('invalid',{weapon:'invalid',accessory:'suppressor'}),null);
 });
 
-test('catalog restores both family images but never claims optional accessories are included',()=>{
+test('catalog always uses dedicated base variants, even after a load failure',()=>{
  const make=()=>({children:[],events:{},dataset:{},append(...nodes){this.children.push(...nodes)},setAttribute(){},addEventListener(key,fn){this.events[key]=fn}});
  const doc={createElement:make};
  for(const item of ARMORY){
@@ -71,7 +71,8 @@ test('catalog restores both family images but never claims optional accessories 
   assert.equal(card.dataset.artState,'loading');
   const [viewport,caption]=card.children,[image,fallback]=viewport.children;
   assert.equal(image.src,weaponArt(item.id).url);
-  assert.match(caption.textContent,/accesorios no incluidos/);
+  assert.match(caption.textContent,/de serie/);
+  assert.match(image.src,/-base\.webp$/);
   assert.doesNotMatch(caption.textContent,/equipado/);
   image.events.load();
   assert.equal(card.dataset.artState,'ready');
@@ -79,7 +80,10 @@ test('catalog restores both family images but never claims optional accessories 
   image.events.error();
   assert.equal(card.dataset.artState,'fallback');
   assert.equal(fallback.hidden,false);
-  assert.equal(createWeaponArt(item.id,doc).dataset.artState,'unillustrated');
+  assert.equal(image.src,weaponArt(item.id).url,'error must not fall back to fitted art');
+  const equipped=createWeaponArt(item.id,doc);
+  assert.equal(equipped.children[0].children[0].src,image.src);
+  assert.match(equipped.children[1].textContent,/de serie/);
  }
  assert.equal(createCatalogWeaponArt('unknown',doc),null);
 });

@@ -12,3 +12,15 @@ Source contract only; no live deployment is asserted. Follow ShadowOps Infra own
 
 ## OCI A1 runtime candidate
 The repository includes an ARM64-tested Node container and a loopback-only Compose candidate in server/compose.staging.yml. The image copies only the save service and its two domain modules, runs as a non-root user and checks actual Mongo readiness. Infra must allocate the port, provide secrets from its existing custody, and integrate its existing edge-to-origin routing. No public listener or automatic deployment is created by this source PR. The container uses the dedicated database named above, not the Identity database. Build and verify on the existing A1; no new VM is required.
+
+## Native ARM64 artifact handoff
+On a main push affecting the save runtime or image workflow, the native ARM64
+CI job now uploads `tactical-save-arm64-<source-sha>` after its architecture,
+non-root and import checks. The artifact contains exactly the compressed Docker
+image archive and a JSON receipt carrying source SHA, image ID, architecture and
+archive SHA256. The private Infra publisher must independently admit the matching
+successful main CI run and GitHub artifact digest, then verify archive and
+image identity before use. This workflow does not push an image to a registry,
+access Mongo or A1 credentials, or deploy the service. Existing Mongo integration
+CI remains a separate required runtime check. Frontend-only revisions do not
+rebuild this unchanged service.

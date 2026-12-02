@@ -1,3 +1,4 @@
+import {planMaintenance} from './equipmentMaintenance.js';
 import {planWeaponInstanceAssignments,normalizeWeaponDeployment,deploymentSerials,pruneWeaponDeployment} from './weaponInstanceAssignment.js';
 import {initializeWeaponInstances,reconcileWeaponInstances,applySalvageConditions} from './weaponInstances.js';
 import {normalizeRecon,reconQuote} from './reconnaissance.js';
@@ -153,4 +154,10 @@ export function buyReconnaissance(storage,key,expectedTier){
  if(quote.tier!==expectedTier)return reject('stale');
  const next={...record,balance:record.balance-quote.cost,recon:{key,issued:record.issued,tier:quote.tier+1}};
  return writeEconomy(storage,next)?{accepted:true,record:next}:reject('storage');
+}
+
+export function maintainEquipmentUnit(storage,serial,expectedCondition){
+ const record=readEconomy(storage),plan=planMaintenance(record,serial,expectedCondition);
+ if(!plan.accepted)return plan;
+ return writeEconomy(storage,plan.record)?plan:{accepted:false,reason:'storage',record};
 }

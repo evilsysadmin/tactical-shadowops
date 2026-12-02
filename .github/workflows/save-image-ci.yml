@@ -17,10 +17,33 @@ jobs:
         with:
           persist-credentials: false
       - name: Build native ARM64 runtime candidate
-        run: docker build --file server/Dockerfile --tag tactical-save:ci .
+        run: docker build --file server/Dockerfile --label org.opencontainers.image.revision="$GITHUB_SHA" --tag tactical-save:ci .
       - name: Verify architecture and non-root runtime
         run: |
           set -euo pipefail
           test "$(docker image inspect tactical-save:ci --format '{{.Architecture}}')" = arm64
           test "$(docker run --rm --entrypoint id tactical-save:ci -u)" != 0
           docker run --rm --network none --read-only --entrypoint node tactical-save:ci --input-type=module -e 'await import("./server/save-api.mjs"); await import("./server/node_modules/mongodb/lib/index.js");'
+      - name: Record verified ARM64 image candidate
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p save-release
+          test "$(docker image inspect tactical-save:ci --format '{{ index .Config.Labels "org.opencontainers.image.revision" }}')" = "$GITHUB_SHA"
+          image_id="$(docker image inspect tactical-save:ci --format '{{.Id}}')"
+          [[ "$image_id" =~ ^sha256:[a-f0-9]{64}$ ]]
+          docker save tactical-save:ci | gzip -n > save-release/tactical-save.tar.gz
+          test "$(wc -c < save-release/tactical-save.tar.gz)" -le 157286400
+          digest="$(sha256sum save-release/tactical-save.tar.gz | cut -d' ' -f1)"
+          printf '{"schema":1,"source_sha":"%s","architecture":"arm64","image_id":"%s","archive_sha256":"%s"}\n' "$GITHUB_SHA" "$image_id" "$digest" > save-release/receipt.json
+          gzip -t save-release/tactical-save.tar.gz
+      - name: Upload verified ARM64 image candidate
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@v4
+        with:
+          name: tactical-save-arm64-${{ github.sha }}
+          path: save-release/
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 7

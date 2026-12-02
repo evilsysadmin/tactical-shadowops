@@ -1,3 +1,4 @@
+import {planIdentification} from './equipmentIdentification.js';
 import {planMaintenance} from './equipmentMaintenance.js';
 import {settleEquipmentWear} from './equipmentWear.js';
 import {planWeaponInstanceAssignments,normalizeWeaponDeployment,deploymentSerials,pruneWeaponDeployment} from './weaponInstanceAssignment.js';
@@ -161,6 +162,12 @@ export function buyReconnaissance(storage,key,expectedTier){
 
 export function maintainEquipmentUnit(storage,serial,expectedCondition){
  const record=readEconomy(storage),plan=planMaintenance(record,serial,expectedCondition);
+ if(!plan.accepted)return plan;
+ return writeEconomy(storage,plan.record)?plan:{accepted:false,reason:'storage',record};
+}
+
+export function identifyEquipmentUnit(storage,serial,expectedCost){
+ const record=readEconomy(storage),plan=planIdentification(record,serial,expectedCost);
  if(!plan.accepted)return plan;
  return writeEconomy(storage,plan.record)?plan:{accepted:false,reason:'storage',record};
 }

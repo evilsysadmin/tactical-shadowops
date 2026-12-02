@@ -14,7 +14,7 @@ const slots={
  economy:v=>true,
  roster:v=>!!validateRoster(v),
  deployment:v=>object(v.choices),
- campaign:v=>object(v.stages),
+ campaign:v=>Array.isArray(v.stages)&&v.stages.length===3&&v.stages.every(object),
  contracts:v=>object(v.record),
  mission:v=>typeof v.scenario==='string'&&['turns','realtime'].includes(v.mode)&&object(v.sim)
 };

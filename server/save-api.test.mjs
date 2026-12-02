@@ -56,3 +56,17 @@ test('storage failure fails closed without leaking exception',async()=>{
  assert.equal(response.status,503);
  assert.deepEqual(await response.json(),{error:'storage_unavailable'});
 });
+
+test('campaign snapshots accept the actual game writer format and reject incompatible objects',async()=>{
+ const {writeCampaign,CAMPAIGN_KEY}=await import('../src/campaign.js');
+ const rows=new Map(),storage={setItem:(key,value)=>rows.set(key,value)};
+ assert.equal(writeCampaign(storage,[{attempts:1,completed:true,score:80}]),true);
+ const campaign=JSON.parse(rows.get(CAMPAIGN_KEY));
+ const actual={version:1,slots:{...snapshot.slots,campaign}};
+ const {call}=fixture();
+ assert.equal((await call('PUT',a,{revision:0,snapshot:actual})).status,200);
+ assert.deepEqual((await (await call()).json()).snapshot,actual);
+ for(const stages of [{},[],[{},{}],[{},{},null]]){
+  assert.equal((await call('PUT',b,{revision:0,snapshot:{version:1,slots:{campaign:{version:1,stages}}}})).status,422);
+ }
+});

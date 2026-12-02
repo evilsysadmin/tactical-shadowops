@@ -32,6 +32,8 @@ jobs:
         run: npm test
       - name: Build
         run: npm run build
+      - name: Public equipment art health (informational)
+        run: node scripts/check-weapon-art.mjs --informational
       - name: Restore Chromium download
         uses: actions/cache@v4
         with:

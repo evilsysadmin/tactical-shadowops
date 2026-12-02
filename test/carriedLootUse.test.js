@@ -20,5 +20,9 @@ test('recovered accessory can be used by its carrier without duplication or new 
  assert.deepEqual(collectedSalvage(sim.state),[{group:'accessories',id:'optic',quantity:1}]);
  const fresh=makeSim(MAP,{mode:'turns'});assert.ok(fresh.restore(sim.snapshot()));
  assert.deepEqual(fresh.state.agents[0].loadout.slots.primary.lootAccessory,{guard:0,id:'optic'});
+ assert.equal(sim.previewUndo().reason,'phase');
+ // The committed equip action has a short animation before undo is legal.
+ for(let i=0;i<10&&sim.state.turn.stage==='action';i++)sim.tick(.1);
+ assert.equal(sim.state.turn.stage,'player');
  assert.ok(sim.undo());assert.equal(a.loadout.slots.primary.accessory,undefined);
 });

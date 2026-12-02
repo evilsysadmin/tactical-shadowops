@@ -10,10 +10,16 @@ export const ENEMY_PROFILES=archetypes;
 export const ENEMY_STARTING_ROUNDS=12;
 const weapons=['sidearm','glock17','sidearm','mp5'];
 const accessories=['optic','extended-mag','suppressor'];
+// Arbitrary fictional RPG condition values, stable across reload/undo.
+// Keep condition separate from the public loot projection.
+export function enemyEquipmentCondition(index){
+ if(!Number.isSafeInteger(index)||index<0)return null;
+ return 18+((Math.imul(index+1,37)>>>0)%78);
+}
 export function createEnemyProfile(index){
  if(!Number.isSafeInteger(index)||index<0)return null;
  const template=archetypes[index%archetypes.length];
  const equipment=[{group:'weapons',id:weapons[index%weapons.length],quantity:1}];
  if(index%3===2)equipment.push({group:'accessories',id:accessories[Math.floor(index/3)%accessories.length],quantity:1});
- return {profile:{...template,attributes:{...template.attributes}},inventory:{equipment,rounds:ENEMY_STARTING_ROUNDS,keycards:1,medkits:index%2===0?1:0}};
+ return {profile:{...template,attributes:{...template.attributes}},inventory:{equipment,weaponConditions:{[weapons[index%weapons.length]]:[enemyEquipmentCondition(index)]},rounds:ENEMY_STARTING_ROUNDS,keycards:1,medkits:index%2===0?1:0}};
 }

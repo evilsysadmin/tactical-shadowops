@@ -70,3 +70,19 @@ export function reconcileWeaponInstances(before,after,ledger,protectedSerials=[]
  const next={version:1,nextSerial,items};
  return validateWeaponInstances(after,next)?{ok:true,ledger:next}:{ok:false,reason:'invalid-ledger'};
 }
+
+// Apply condition to newly extracted units only, never existing stock.
+// Legacy recovered gear without a recorded condition receives a conservative
+// fictional default rather than masquerading as factory-new equipment.
+export const LEGACY_SALVAGE_CONDITION=60;
+export function applySalvageConditions(counts,before,after,conditions=[]){
+ if(!before||!validateWeaponInstances(counts,after)||!Array.isArray(conditions)||conditions.length>MAX_WEAPON_INSTANCES)return {ok:false,reason:'invalid-ledger'};
+ const newItems=after.items.filter(i=>i.serial>=before.nextSerial),queues=new Map();
+ for(const entry of conditions){
+  if(!entry||!safeCondition(entry.condition)||!newItems.some(i=>i.model===entry.model))return {ok:false,reason:'invalid-condition'};
+  const queue=queues.get(entry.model)??[];queue.push(entry.condition);queues.set(entry.model,queue);
+ }
+ const items=after.items.map(i=>i.serial<before.nextSerial?i:{...i,condition:queues.get(i.model)?.shift()??LEGACY_SALVAGE_CONDITION});
+ if([...queues.values()].some(q=>q.length))return {ok:false,reason:'invalid-condition'};
+ return {ok:true,ledger:{...after,items}};
+}

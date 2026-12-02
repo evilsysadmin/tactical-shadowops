@@ -1,5 +1,5 @@
 import {planWeaponInstanceAssignments,normalizeWeaponDeployment,deploymentSerials,pruneWeaponDeployment} from './weaponInstanceAssignment.js';
-import {initializeWeaponInstances,reconcileWeaponInstances} from './weaponInstances.js';
+import {initializeWeaponInstances,reconcileWeaponInstances,applySalvageConditions} from './weaponInstances.js';
 import {normalizeRecon,reconQuote} from './reconnaissance.js';
 import {addExtractedSalvage} from './missionSalvage.js';
 import {repairLegacyStarterWallet} from './legacyStarterWallet.js';
@@ -74,7 +74,9 @@ export function settleEconomyRun(storage,id,report,contract){
  const changed=Object.keys(equipmentUnits.weapons).some(k=>equipmentUnits.weapons[k]!==record.equipmentUnits.weapons[k]);
  const instances=changed?reconcileWeaponInstances(record.equipmentUnits.weapons,equipmentUnits.weapons,record.weaponInstances):{ok:true,ledger:record.weaponInstances};
  if(!instances.ok)return {accepted:false,record,payment:null};
- const next={...record,equipmentUnits,weaponInstances:instances.ledger,balance:record.balance+payment.total,settled:id};
+ const recovered=changed?applySalvageConditions(equipmentUnits.weapons,record.weaponInstances,instances.ledger,report.salvageConditions??[]):instances;
+ if(!recovered.ok)return {accepted:false,record,payment:null};
+ const next={...record,equipmentUnits,weaponInstances:recovered.ledger,balance:record.balance+payment.total,settled:id};
  return writeEconomy(storage,next)?{accepted:true,record:next,payment}:{accepted:false,record,payment:null};
 }
 

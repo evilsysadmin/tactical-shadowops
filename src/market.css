@@ -99,3 +99,8 @@
 @media(max-width:620px){#fixer-market #market-list{grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr))}}
 
 .weapon-family-art[data-art-state='unillustrated'] .weapon-art-viewport{aspect-ratio:auto;min-height:44px;background:#11171d}
+
+/* Fictional accessory effects, shared between Nexo and armory. */
+.accessory-effect-note{display:block;color:#b9d8d1!important;font-size:.73rem;line-height:1.45;overflow-wrap:anywhere}
+.accessory-assignment-row{margin-bottom:6px;align-items:center}
+.accessory-assignment-row .accessory-effect-note{grid-column:1/-1;padding:2px 4px 5px}

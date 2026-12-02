@@ -1,3 +1,4 @@
+import {createAccessoryEffectNote} from './accessoryGameEffects.js';
 import {ACCESSORIES} from './accessoryCatalog.js';
 import {accessoryAssignmentPlan} from './accessoryLoadout.js';
 import {canAllocateEquipment,normalizeEquipmentUnits,equipmentAvailability} from './equipmentUnits.js';
@@ -36,8 +37,8 @@ export function createAccessoryAssignmentView({anchor,getSim,getIndex,getWallet,
     const result=live.armoryAccessory(index,k,item.id,Object.keys(normalizeEquipmentUnits(w,c).accessories));
     if(result?.ok){signature='';onChange();refresh();}
    };
-   const row=document.createElement('div');row.className='fixer-item-actions';row.append(button);
-   if(item.id!==null){const stock=equipmentAvailability(units,choices,'accessories',item.id);const hint=document.createElement('small');hint.textContent=stock.available+' libres / '+stock.owned+' en propiedad';row.append(hint);}
+   const row=document.createElement('div');row.className='fixer-item-actions accessory-assignment-row';row.append(button);
+   if(item.id!==null){const stock=equipmentAvailability(units,choices,'accessories',item.id);const hint=document.createElement('small');hint.textContent=stock.available+' libres / '+stock.owned+' en propiedad';row.append(hint);const effect=createAccessoryEffectNote(item.id);if(effect)row.append(effect);}
    list.append(row);
   }
  }

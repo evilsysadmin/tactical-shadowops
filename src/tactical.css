@@ -585,3 +585,18 @@ body[data-deployment=selection] .mission-selection-actions #selected-operation{d
 .inventory-slot-stat b{font-variant-numeric:tabular-nums;color:#d4e5e5}
 .inventory-slot-stat b[data-delta=up]{color:#a7dfbd}
 .inventory-slot-stat b[data-delta=down]{color:#efb6a4}
+
+/* Anatomical inventory: reuse the existing functional slot cards; future
+   body zones are explicitly informational until their storage model exists. */
+#operative-dossier[data-panel=inventory]{width:min(820px,calc(100vw - 28px))}
+.anatomical-slots{grid-template-columns:minmax(0,1fr) minmax(150px,1fr) minmax(0,1fr);grid-template-areas:"primary anatomy secondary";align-items:center;gap:12px}
+.anatomical-slots #inventory-primary{grid-area:primary}
+.anatomical-slots #inventory-secondary{grid-area:secondary}
+.inventory-anatomy{grid-area:anatomy;display:grid;justify-items:center;gap:6px;min-width:0;margin:0;text-align:center;padding:6px}
+.inventory-anatomy svg{display:block;width:min(100%,180px);height:auto}
+.inventory-anatomy figcaption{font-size:11px;color:#b8d5c9;letter-spacing:.04em}
+.inventory-anatomy small{font-size:10px;line-height:1.35;color:#a6b9bb}
+@media(max-width:600px){
+ .anatomical-slots{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:"anatomy anatomy" "primary secondary";align-items:stretch;gap:8px}
+ .inventory-anatomy svg{width:min(100%,140px)}
+}

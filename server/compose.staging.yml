@@ -1,0 +1,19 @@
+# Runtime candidate only. Infra owns credentials, ingress and lifecycle.
+services:
+  tactical-save:
+    build:
+      context: ..
+      dockerfile: server/Dockerfile
+    environment:
+      TACTICAL_MONGODB_URI: ${TACTICAL_MONGODB_URI:?Mongo URI required}
+      TACTICAL_SAVE_SERVICE_CREDENTIAL: ${TACTICAL_SAVE_SERVICE_CREDENTIAL:?Service credential required}
+    ports:
+      - "127.0.0.1:9280:9280"
+    restart: unless-stopped
+    init: true
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 192m
+    pids_limit: 64
+    stop_grace_period: 20s

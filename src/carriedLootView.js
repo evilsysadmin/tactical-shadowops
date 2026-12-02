@@ -17,19 +17,21 @@ export function carriedLoot(state,agent){
  }
  return [...totals.values()];
 }
-export function renderCarriedLoot(section,state,agent){
+export function renderCarriedLoot(section,state,agent,options={}){
  if(!section)return;
- const items=carriedLoot(state,agent),stamp=JSON.stringify(items);
+ const items=carriedLoot(state,agent),plans=items.map(item=>item.group==='accessories'?options.preview?.(item.id):null),stamp=JSON.stringify([items,plans.map(p=>p&&[p.ok,p.reason,p.ap])]);
  if(stamps.get(section)===stamp)return;
  const list=section.querySelector('[data-carried-loot-list]');
  if(!list)return;
  stamps.set(section,stamp);list.replaceChildren();
  if(!items.length){const empty=document.createElement('small');empty.textContent='Sin material recuperado';list.append(empty);return;}
- for(const item of items){
+ for(const [index,item] of items.entries()){
   const row=document.createElement('div');row.className='inventory-consumable';row.dataset.lootItem=item.id;
   const info=document.createElement('div');info.className='inventory-slot-info';
   const name=document.createElement('strong');name.textContent=item.name+' × '+item.quantity;
   const detail=document.createElement('small');detail.textContent=item.group==='weapons'?'Estado desconocido · Pendiente de extracción':'Pendiente de extracción';
-  info.append(name,detail);row.append(info);list.append(row);
+  info.append(name,detail);row.append(info);
+  const plan=plans[index];if(plan){const button=document.createElement('button');button.type='button';button.textContent='Equipar'+(plan.ap?' · '+plan.ap+' AP':'');button.dataset.useLootAccessory=item.id;button.disabled=!plan.ok;button.title=({occupied:'La ranura activa ya tiene un accesorio',budget:'AP insuficientes',pause:'Pausa para actuar',phase:'Espera tu turno',reserved:'Acción reservada',inactive:'Operación no activa','not-owned':'No queda ningún ejemplar libre'}[plan.reason]||'Usar material recuperado');button.onclick=()=>options.use?.(item.id);row.append(button);}
+  list.append(row);
  }
 }

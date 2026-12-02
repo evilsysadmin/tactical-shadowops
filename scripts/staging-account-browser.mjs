@@ -41,6 +41,11 @@ export async function assertStagingAccountBrowser(browser){
   await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
   await page.getByRole('heading',{name:'Sesión de Tactical no disponible'}).waitFor({state:'visible'});
   assert.ok(await page.locator('#mission-selection').isHidden());
+  assert.equal(await page.locator('html').getAttribute('data-tactical-ready'),null);
+  assert.equal(await page.locator('body').evaluate(el=>el.inert),true);
+  assert.equal(await page.locator('body').evaluate(el=>getComputedStyle(el).display),'none');
+  await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
+  assert.equal(await page.getByRole('heading',{name:'Sesión de Tactical no disponible'}).count(),1);
   await page.reload({waitUntil:'domcontentloaded'});
   await page.locator('#mission-selection').waitFor({state:'visible',timeout:30000});
   assert.equal(await page.evaluate(k=>JSON.parse(localStorage.getItem(k)).balance,key(a)),987);

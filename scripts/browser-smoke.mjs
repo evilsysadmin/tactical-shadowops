@@ -561,6 +561,40 @@ try{
   await stockPage.locator('#open-briefing').click();assert.ok(await stockPage.locator('#deploy-squad').isDisabled());
   assert.match(await stockPage.locator('#briefing-stock-audit').textContent(),/Plantilla no disponible/);
  }finally{await stockPage.close();}
+
+ // Exercise a real search from a deterministic saved mission, not just the empty dossier.
+ const lootPage=await browser.newPage({viewport:{width:1280,height:800}});
+ try{
+  await lootPage.goto(url,{waitUntil:'domcontentloaded'});
+  await lootPage.locator('#open-briefing').click();
+  await lootPage.locator('#deploy-squad').click();
+  const saveKey='tactical-shadowops.mission.v1';
+  await lootPage.waitForFunction(key=>!!localStorage.getItem(key),saveKey);
+  const fixture=await lootPage.evaluate(key=>{
+   const save=JSON.parse(localStorage.getItem(key)),s=save.sim.state,a=s.agents[0],g=s.guards[0];
+   Object.assign(g,{x:a.x+.2,y:a.y,hp:0,mode:'down',searched:false,salvageRecovered:false,stashed:false,draggedBy:null,inventory:{equipment:[{group:'weapons',id:'sidearm',quantity:1}],rounds:0,medkits:0,keycards:0}});
+   delete g.recoveredEquipment;delete g.recoveredBy;
+   s.selected=0;s.phase='active';s.turn.stage='player';a.ap=a.apMax;
+   return save;
+  },saveKey);
+  await lootPage.addInitScript(({key,save})=>{if(!sessionStorage.getItem('loot-smoke-fixture')){localStorage.setItem(key,JSON.stringify(save));sessionStorage.setItem('loot-smoke-fixture','1');}},{key:saveKey,save:fixture});
+  await lootPage.reload({waitUntil:'domcontentloaded'});
+  await lootPage.locator('#game canvas').waitFor({state:'visible',timeout:60000});
+  const search=lootPage.locator('#loot-body');
+  await lootPage.waitForFunction(()=>!document.querySelector('#loot-body').disabled);
+  await search.click();
+  await lootPage.keyboard.press('KeyI');
+  const loot=lootPage.locator('#dossier-carried-loot'),item=loot.locator('[data-loot-item="sidearm"]');
+  await item.waitFor({state:'visible'});
+  assert.match(await item.textContent(),/Beretta 92 × 1/);
+  assert.ok(await item.evaluate(e=>{const r=e.getBoundingClientRect(),d=e.closest('dialog').getBoundingClientRect();return r.top>=d.top&&r.bottom<=d.bottom&&r.bottom<=innerHeight;}),'recovered item visible without scrolling');
+  await lootPage.keyboard.press('KeyI');
+  await lootPage.locator('#dossier-1').click();
+  assert.match(await loot.textContent(),/Sin material recuperado/);
+  await lootPage.getByRole('button',{name:'Cerrar ficha'}).click();
+  await lootPage.locator('#dossier-0').click();
+  assert.match(await item.textContent(),/Beretta 92 × 1/);
+ }finally{await lootPage.close();}
  await assertStagingAccountBrowser(browser);
  assert.deepEqual(errors,[]);
  if(assetState!=='premium'){console.warn('::warning::Live R2 artwork unavailable; see HTTP/CORS diagnostics. Deterministic premium and outage tests remain mandatory.');if(process.env.REQUIRE_LIVE_SPRITES==='1')assert.equal(assetState,'premium');}

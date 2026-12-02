@@ -554,7 +554,30 @@ try{
   stockPage.once('dialog',d=>d.accept());await stockPage.locator('#abort-mission').click();await stockPage.locator('#report').waitFor({state:'visible'});
   const replacementCareer=await stockPage.evaluate(()=>JSON.parse(localStorage.getItem('tactical-shadowops:career:v1')).operatives);
   assert.equal(replacementCareer.Vega.xp,900);assert.equal(replacementCareer['op-vega-2'].missions,1);
-  await stockPage.evaluate(()=>localStorage.setItem('tactical-shadowops:roster:v1','{broken'));
+  // Simulate interruption after the durable withdrawal intent, before career and roster writes.
+  await stockPage.locator('#retry').click();await stockPage.locator('#deploy-squad').click();
+  await stockPage.waitForFunction(()=>!!localStorage.getItem('tactical-shadowops.mission.v1'));
+  await stockPage.evaluate(()=>{
+   const career=localStorage.getItem('tactical-shadowops:career:v1'),roster=localStorage.getItem('tactical-shadowops:roster:v1');
+   const state=JSON.parse(localStorage.getItem('tactical-shadowops.mission.v1')).sim.state;
+   state.agents[0].hp=0;state.agents[0].downed=true;state.phase='failed';state.aborted=true;state.paused=true;
+   localStorage.setItem('tactical-shadowops:withdrawal-pending:v1',JSON.stringify({version:1,before:{career,roster},state,operation:'Helix'}));
+  });
+  await stockPage.reload({waitUntil:'domcontentloaded'});await stockPage.locator('#mission-selection').waitFor({state:'visible',timeout:60000});
+  const recovered=await stockPage.evaluate(()=>({career:JSON.parse(localStorage.getItem('tactical-shadowops:career:v1')).operatives,roster:JSON.parse(localStorage.getItem('tactical-shadowops:roster:v1')),pending:localStorage.getItem('tactical-shadowops:withdrawal-pending:v1'),save:localStorage.getItem('tactical-shadowops.mission.v1')}));
+  assert.equal(recovered.roster.revision,2);assert.equal(recovered.roster.active[0].serviceId,'op-vega-3');
+  assert.equal(recovered.career['op-vega-2'].missions,2);assert.equal(recovered.career.Vega.xp,900);assert.equal(recovered.pending,null);assert.equal(recovered.save,null);
+  await stockPage.locator('#open-briefing').click();await stockPage.locator('#briefing-0').click();await stockPage.locator('#dossier-tab-stats').click();
+  assert.equal(await stockPage.locator('#dossier-rank').textContent(),'Recluta');
+  await stockPage.getByRole('button',{name:'Cerrar ficha'}).click();await stockPage.locator('#deploy-squad').click();
+  await stockPage.waitForFunction(()=>!!localStorage.getItem('tactical-shadowops.mission.v1'));
+  await stockPage.evaluate(()=>localStorage.setItem('tactical-shadowops:withdrawal-pending:v1','{broken'));
+  await stockPage.reload({waitUntil:'domcontentloaded'});await stockPage.locator('#mission-selection').waitFor({state:'visible',timeout:60000});
+  await stockPage.locator('#open-briefing').click();assert.ok(await stockPage.locator('#deploy-squad').isDisabled());
+  assert.match(await stockPage.locator('#briefing-stock-audit').textContent(),/Retirada pendiente de recuperación/);
+  assert.equal(await stockPage.evaluate(()=>localStorage.getItem('tactical-shadowops:withdrawal-pending:v1')),'{broken');
+  assert.ok(await stockPage.evaluate(()=>!!localStorage.getItem('tactical-shadowops.mission.v1')));
+  await stockPage.evaluate(()=>{localStorage.removeItem('tactical-shadowops:withdrawal-pending:v1');localStorage.setItem('tactical-shadowops:roster:v1','{broken');});
   await stockPage.reload({waitUntil:'domcontentloaded'});await stockPage.locator('#mission-selection').waitFor({state:'visible',timeout:60000});
   await stockPage.locator('#open-briefing').click();assert.ok(await stockPage.locator('#deploy-squad').isDisabled());
   assert.match(await stockPage.locator('#briefing-stock-audit').textContent(),/Plantilla no disponible/);

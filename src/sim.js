@@ -1,3 +1,4 @@
+import {recordEquipmentUse} from './equipmentUse.js';
 import {guardSalvage,objectiveSalvage,salvageLabel} from './missionSalvage.js';
 import {serviceIdentity} from './operativeIdentity.js';
 import {configureAccessory} from './accessoryLoadout.js';
@@ -747,6 +748,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
  }
  function fire(source,target,hostile,reaction=false,spec=null){
   if(!hostile&&!spendRound(source.loadout))return false;
+  if(!hostile)recordEquipmentUse(source,source.loadout.activeSlot);
   if(!hostile)blowCover(source,'disparo: el disfraz ya no sirve.');
   source.angle=Math.atan2(target.y-source.y,target.x-source.x);
   source.cooldown=hostile?1.05:.65;

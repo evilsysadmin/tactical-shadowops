@@ -34,9 +34,30 @@ function points(totals){
  const t=totals||{};const n=k=>Number.isSafeInteger(t[k])&&t[k]>0?t[k]:0;
  return {resistance:n('damageTaken')+5*n('successes'),marksmanship:n('shots')+3*n('neutralizations'),stealth:4*n('clean')+n('successes')+2*n('takedowns'),medicine:n('healing'),intelligence:n('doors')+3*n('hacks')};
 }
+// Paid attribute bonuses extend practice without consuming historical XP.
+export function attributeTraining(entry){
+ const raw=entry?.attributeTraining,empty={spent:0,bonuses:{}};
+ if(!raw||!Number.isSafeInteger(raw.spent)||raw.spent<0||raw.spent>(entry.xp??0)||!raw.bonuses||typeof raw.bonuses!=='object'||Array.isArray(raw.bonuses))return empty;
+ const bonuses={};
+ for(const [id,n] of Object.entries(raw.bonuses)){
+  if(!SKILLS.some(s=>s.id===id)||!Number.isSafeInteger(n)||n<1||n>SKILL_CAP-SKILL_BASE)return empty;
+  bonuses[id]=n;
+ }
+ const points=Object.values(bonuses).reduce((a,b)=>a+b,0);
+ if(raw.spent<points*15||raw.spent>points*40)return empty;
+ return {spent:raw.spent,bonuses};
+}
+export function attributeUpgradeQuote(entry,id){
+ if(!SKILLS.some(s=>s.id===id))return {ok:false,reason:'unknown',cost:0};
+ const value=skillsFromTotals(entry)[id],training=attributeTraining(entry);
+ const cost=value<60?15:value<75?25:40;
+ if(value>=SKILL_CAP)return {ok:false,reason:'cap',cost:0,value};
+ const ok=Number.isSafeInteger(entry?.xp)&&entry.xp-training.spent>=cost;
+ return {ok,reason:ok?null:'funds',cost,value};
+}
 export function skillsFromTotals(totals){
- const p=points(totals),out={};
- for(const {id} of SKILLS)out[id]=Math.min(SKILL_CAP,SKILL_BASE+Math.floor(p[id]/GROWTH[id].per));
+ const p=points(totals),out={},bonuses=attributeTraining(totals).bonuses;
+ for(const {id} of SKILLS)out[id]=Math.min(SKILL_CAP,SKILL_BASE+Math.floor(p[id]/GROWTH[id].per)+(bonuses[id]??0));
  return out;
 }
 

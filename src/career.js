@@ -1,6 +1,6 @@
 import {serviceIdentity} from './operativeIdentity.js';
 import {canonicalDifficulty,difficultyModifiers,modifierLabel} from './difficultyModifiers.js';
-import {SKILLS,skillsFromTotals,maxHealth} from './skills.js';
+import {SKILLS,skillsFromTotals,maxHealth,attributeTraining,attributeUpgradeQuote} from './skills.js';
 import {perksForRank,apMaxFor,perkById} from './perks.js';
 // Persistent operative service records. Experience is earned only from
 // committed mission outcomes (missionReport + per-operative record); it is a
@@ -90,6 +90,7 @@ function sanitize(entry){
  out.withdrawals=Math.min(out.missions,Math.max(out.withdrawals,withdrawals.length));
  out.withdrawalCasualties=Math.min(out.withdrawals,Math.max(out.withdrawalCasualties,withdrawals.filter(e=>e.casualty===true).length));
  out.difficultyRecords=cleanDifficultyRecords(entry?.difficultyRecords);
+ const training=attributeTraining({...entry,xp:out.xp});if(training.spent)out.attributeTraining=training;
  return out;
 }
 // Decorations are derived from committed lifetime totals; no duplicate grants or buffs.
@@ -154,3 +155,16 @@ export function writeCareer(storage,career){
 export function operativeCareer(career,operative){const id=serviceIdentity(operative);return sanitize(id&&career&&Object.hasOwn(career,id)?career[id]:null);}
 // Apply lifetime skills to a freshly created mission (before any action).
 export function applyCareer(sim,career){for(const a of sim.state.agents){const service=operativeCareer(career,a);a.skills=skillsFromTotals(service);a.maxHp=maxHealth(a.skills);a.hp=a.maxHp;a.perks=perksForRank(rankFor(service.xp).index);a.apMax=apMaxFor(a);if(sim.state.mode==='turns')a.ap=a.apMax;}}
+
+ // Read latest committed record and reject stale quotes. No mutation on failed save.
+ export function spendCareerXp(storage,operative,attribute,expected){
+  const id=serviceIdentity(operative),career=readCareer(storage);
+  const reject=reason=>({accepted:false,reason,career});
+  if(!id||!Object.hasOwn(career,id))return reject('unknown');
+  const service=career[id],training=attributeTraining(service),quote=attributeUpgradeQuote(service,attribute);
+  if(!quote.ok)return reject(quote.reason);
+  if(!expected||expected.xp!==service.xp||expected.spent!==training.spent||expected.value!==quote.value)return reject('stale');
+  const updated={...service,attributeTraining:{spent:training.spent+quote.cost,bonuses:{...training.bonuses,[attribute]:(training.bonuses[attribute]??0)+1}}};
+  const next={...career,[id]:updated};
+  return writeCareer(storage,next)?{accepted:true,career:next}:reject('storage');
+ }

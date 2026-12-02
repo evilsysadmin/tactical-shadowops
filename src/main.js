@@ -1,3 +1,4 @@
+import {salvageResaleValue} from './salvageValuation.js';
 import {mountMedkitArt} from './weaponArt.js';
 import {gameStorage} from './accountStorage.js';
 import {salvageLabel} from './missionSalvage.js';
@@ -434,6 +435,7 @@ function renderMissionPayment(report,contract){
  let loot=el('report-salvage');if(!loot){loot=document.createElement('p');loot.id='report-salvage';loot.setAttribute('role','status');line.after(loot);}
  loot.hidden=!report.salvage?.length;
  loot.textContent=loot.hidden?'':(report.success?(result.accepted?'Equipo recuperado en almacén: ':'Recuperación no registrada: '):'Equipo perdido sin extracción: ')+salvageLabel(report.salvage);
+ if(!loot.hidden&&report.success&&result.accepted){const value=salvageResaleValue(report.salvage);if(value!==null)loot.textContent+=' · Valor de reventa estimado en Nexo: '+value+' CR (no ingresados; vende las unidades libres o consérvalas).';}
  renderEconomyBalance();
 }
 function showReport(){

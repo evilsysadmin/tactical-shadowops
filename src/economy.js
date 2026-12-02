@@ -43,7 +43,9 @@ export function beginEconomyRunWithStock(storage,selection={},expectedIssued){
  return writeEconomy(storage,next)?{accepted:true,id:next.issued,reserved:plan.reserved,record:next}:reject('storage');
 }
 export function missionPayment(report,contract){
- if(report?.success!==true)return {items:[],total:0};
+ // New cache-enabled operations have no patron or salary. Legacy active
+ // missions without the cache collection marker retain their old contract.
+ if(report?.success!==true||report.funding==='salvage')return {items:[],total:0};
  const items=[{label:'Extracción completada',credits:300}];
  if(report.clean===true)items.push({label:'Extracción limpia',credits:150});
  if(report.ghost===true&&report.clean===true)items.push({label:'Fantasma',credits:100});

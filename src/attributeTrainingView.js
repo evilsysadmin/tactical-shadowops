@@ -1,4 +1,4 @@
-import {SKILLS,skillsFromTotals,attributeTraining,attributeUpgradeQuote} from './skills.js';
+import {TRAINABLE_ATTRIBUTES,skillsFromTotals,attributeTraining,attributeUpgradeQuote} from './skills.js';
 const views=new WeakMap();
 export function renderAttributeTraining(anchor,{service,identity,allowed,buy}){
  if(!anchor)return;
@@ -15,13 +15,13 @@ export function renderAttributeTraining(anchor,{service,identity,allowed,buy}){
  const stamp=JSON.stringify([identity,allowed,service.xp,training,skills]);
  if(view.stamp===stamp)return;view.stamp=stamp;
  const doc=anchor.ownerDocument;
- view.rows.replaceChildren(...SKILLS.map(({id,name})=>{
+ view.rows.replaceChildren(...TRAINABLE_ATTRIBUTES.map(({id,name})=>{
   const row=doc.createElement('div'),button=doc.createElement('button'),quote=attributeUpgradeQuote(service,id);
   row.className='inventory-slot-stat';button.type='button';
-  button.textContent=name+' '+skills[id]+(quote.reason==='cap'?' · Máx.':' · +1 ('+quote.cost+' XP)');
+  button.textContent=name+' '+quote.value+(quote.reason==='cap'?' · Máx.':' · +1 ('+quote.cost+' XP)');
   button.disabled=!allowed||!quote.ok;
   button.onclick=()=>{
-   const result=buy(identity,id,{xp:service.xp,spent:training.spent,value:skills[id]});
+   const result=buy(identity,id,{xp:service.xp,spent:training.spent,value:quote.value});
    view.status.textContent=result.accepted?'Atributo mejorado.':result.reason==='storage'?'No se pudo guardar.':result.reason==='stale'?'El expediente ha cambiado.':'Mejora no disponible.';
   };
   row.append(button);return row;

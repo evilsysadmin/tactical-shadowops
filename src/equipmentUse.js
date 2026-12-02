@@ -8,6 +8,8 @@ export function equipmentUse(agent){
 }
 export function recordEquipmentUse(agent,slot){
  if(!agent||!slots.includes(slot))return false;
+ // A field-recovered weapon must not wear the original deployment serial.
+ if(agent.loadout?.slots?.[slot]?.lootWeapon)return true;
  const usage=equipmentUse(agent);
  if(usage[slot]===Number.MAX_SAFE_INTEGER)return false;
  agent.equipmentUse={...usage,[slot]:usage[slot]+1};

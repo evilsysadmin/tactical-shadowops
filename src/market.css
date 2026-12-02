@@ -113,3 +113,60 @@
 .weapon-family-art[data-art-context="accessory"] .weapon-art-viewport{aspect-ratio:1/1}
 .accessory-assignment-row .weapon-family-art[data-art-context="accessory"]{grid-column:1/-1;width:min(100%,112px)}
 .briefing-weapon-art .weapon-family-art:has(img[width="440"][height="440"]){max-width:160px}
+
+/* Briefing overview: show the map, both operatives and deployment together.
+   Expanded dossiers may naturally grow the page; never clip their contents. */
+@media(min-width:1181px){
+ body[data-deployment=briefing] main{max-width:1800px;padding:10px 12px}
+ body[data-deployment=briefing] #predeployment-screen{max-width:none;min-height:calc(100dvh - 20px);margin:0 auto;padding:16px 20px;display:flex;flex-direction:column}
+ body[data-deployment=briefing] #setup-mode{top:16px;right:20px}
+ #predeployment-screen .mission-briefing:not([hidden]){display:flex;flex:1;flex-direction:column;gap:0;min-width:0}
+ #predeployment-screen .briefing-head{align-items:center;gap:5px 10px;padding:0 180px 10px 0;margin:0 0 12px}
+ #predeployment-screen .briefing-head>small{font-size:10px;flex-basis:100%}
+ #predeployment-screen .briefing-head .briefing-operation{font-size:26px;line-height:1.12}
+ #predeployment-screen .briefing-head .briefing-note{margin:0;font-size:12px;line-height:1.3}
+ #predeployment-screen .briefing-head #briefing-stock-audit:not([hidden]){flex-basis:100%}
+ #predeployment-screen .briefing-head .briefing-stamp{font-size:9px;padding:2px 6px}
+ #predeployment-screen .briefing-head #briefing-nexo-intel{border:0;margin:0;padding:0;font-size:12px}
+ #predeployment-screen .briefing-head #briefing-nexo-intel[open]{flex-basis:100%;border-top:1px solid #405b61;padding:6px 0}
+ #predeployment-screen .briefing-head #open-fixer-market,#predeployment-screen .briefing-head #open-stock-briefing{min-height:34px;padding:5px 9px;font-size:12px}
+ #predeployment-screen .briefing-grid{flex:1;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) minmax(0,1.1fr);grid-template-rows:auto;gap:14px;align-content:start}
+ #predeployment-screen .briefing-map,#predeployment-screen .briefing-intel-col,#predeployment-screen .briefing-roster{grid-row:1;width:auto;min-width:0;position:static}
+ #predeployment-screen .briefing-map{grid-column:1}
+ #predeployment-screen .briefing-intel-col{grid-column:2}
+ #predeployment-screen .briefing-roster{grid-column:3}
+ #predeployment-screen .briefing-map canvas{max-height:calc(100dvh - 190px);object-fit:contain}
+ #predeployment-screen .briefing-squad{grid-template-columns:minmax(0,1fr);gap:8px}
+ #predeployment-screen .briefing-squad .briefing-operative{grid-template-columns:36px minmax(0,1fr) auto;grid-template-rows:auto auto auto auto;gap:5px 8px;padding:9px;min-height:0;align-items:center;align-content:start}
+ #predeployment-screen .briefing-operative .op-badge{width:36px;height:36px;grid-row:1;grid-column:1}
+ #predeployment-screen .briefing-operative .op-head{grid-column:2/-1;grid-row:1;gap:2px;padding-right:0}
+ #predeployment-screen .briefing-operative .op-head strong{font-size:16px}
+ #predeployment-screen .briefing-operative .briefing-service{font-size:11px;line-height:1.3}
+ #predeployment-screen .briefing-operative .op-cta{grid-column:1/-1;grid-row:5;font-size:10px;justify-self:end}
+ #predeployment-screen .briefing-operative .op-skills{grid-column:1/-1;grid-row:2;gap:3px 6px}
+ #predeployment-screen .briefing-operative .op-perks{grid-row:3}
+ #predeployment-screen .briefing-operative .op-perks span{font-size:10px;padding:1px 5px}
+ #predeployment-screen .briefing-operative .op-kit{grid-column:1/3;grid-row:4;font-size:11px;line-height:1.35;padding:0;border:0;overflow-wrap:anywhere}
+ #predeployment-screen .briefing-operative>.briefing-weapon-art{grid-column:3;grid-row:4;justify-self:end;display:flex;flex-wrap:nowrap;gap:4px}
+ #predeployment-screen .briefing-operative>.briefing-weapon-art:empty{display:none}
+ #predeployment-screen .briefing-weapon-art .weapon-family-art{flex:0 0 54px;width:54px;max-width:54px}
+ #predeployment-screen .briefing-weapon-art .weapon-art-viewport{height:40px;min-height:0;aspect-ratio:auto}
+ #predeployment-screen .briefing-weapon-art .weapon-family-art figcaption{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+ #predeployment-screen .briefing-weapon-art .weapon-art-placeholder{font-size:8px;letter-spacing:0;padding:2px}
+ #predeployment-screen .briefing-grid h3{margin:10px 0 6px;font-size:10px}
+ #predeployment-screen .briefing-grid h3:first-child{margin-top:0}
+ #predeployment-screen .briefing-objectives p{font-size:13px;line-height:1.35}
+ #predeployment-screen .briefing-threat>div{padding:7px 8px}
+ #predeployment-screen .briefing-threat dt{font-size:11px;margin-bottom:4px}
+ #predeployment-screen .threat-meter i{width:14px;height:5px}
+ #predeployment-screen .threat-meter span{font-size:12px;margin-left:4px}
+ #predeployment-screen .briefing-disclosure{margin:6px 0}
+ #predeployment-screen .briefing-disclosure>summary{min-height:32px;padding:7px 0;font-size:12px}
+ #predeployment-screen .briefing-contract-card{padding:8px 10px;margin-top:8px}
+ #predeployment-screen .briefing-actions{position:static;margin-top:12px;padding:10px 0 0;box-shadow:none;background:transparent}
+ #predeployment-screen #deploy-squad{min-height:44px;min-width:270px;font-size:13px}
+ #predeployment-screen #briefing-back{min-height:40px;font-size:13px}
+}
+@media(min-width:1181px) and (max-width:1439px){
+ #predeployment-screen .briefing-head .briefing-stamp{display:none}
+}

@@ -1,6 +1,6 @@
 import {serviceIdentity} from './operativeIdentity.js';
 import {canonicalDifficulty,difficultyModifiers,modifierLabel} from './difficultyModifiers.js';
-import {SKILLS,skillsFromTotals,maxHealth,attributeTraining,attributeUpgradeQuote} from './skills.js';
+import {SKILLS,skillsFromTotals,maxHealth,strengthFromCareer,attributeTraining,attributeUpgradeQuote} from './skills.js';
 import {perksForRank,apMaxFor,perkById} from './perks.js';
 // Persistent operative service records. Experience is earned only from
 // committed mission outcomes (missionReport + per-operative record); it is a
@@ -154,7 +154,7 @@ export function writeCareer(storage,career){
 }
 export function operativeCareer(career,operative){const id=serviceIdentity(operative);return sanitize(id&&career&&Object.hasOwn(career,id)?career[id]:null);}
 // Apply lifetime skills to a freshly created mission (before any action).
-export function applyCareer(sim,career){for(const a of sim.state.agents){const service=operativeCareer(career,a);a.skills=skillsFromTotals(service);a.maxHp=maxHealth(a.skills);a.hp=a.maxHp;a.perks=perksForRank(rankFor(service.xp).index);a.apMax=apMaxFor(a);if(sim.state.mode==='turns')a.ap=a.apMax;}}
+export function applyCareer(sim,career){for(const a of sim.state.agents){const service=operativeCareer(career,a);a.skills=skillsFromTotals(service);a.strength=strengthFromCareer(service);a.maxHp=maxHealth(a.skills);a.hp=a.maxHp;a.perks=perksForRank(rankFor(service.xp).index);a.apMax=apMaxFor(a);if(sim.state.mode==='turns')a.ap=a.apMax;}}
 
  // Read latest committed record and reject stale quotes. No mutation on failed save.
  export function spendCareerXp(storage,operative,attribute,expected){

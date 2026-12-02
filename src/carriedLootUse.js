@@ -1,5 +1,6 @@
 import {accessoryAssignmentPlan} from './accessoryLoadout.js';
 import {salvageDefinition} from './missionSalvage.js';
+import {weaponDefinition,fitsWeaponSlot} from './loadout.js';
 
 // Game inventory provenance: the recovered entry remains the only source of
 // ownership, including when fitted to an occupied loadout slot.
@@ -25,4 +26,28 @@ export function carriedAccessoryPlan(state,agent,id){
  if(!plan.ok)return plan;
  // Preserve current game resources. Equipping is not a free reload.
  return {ok:true,reason:null,key,guard,slot:{...plan.slot,magazine:Math.min(slot.magazine,plan.stats.capacity),reserve:slot.reserve+Math.max(0,slot.magazine-plan.stats.capacity),lootAccessory:{guard,id}}};
+}
+
+/* First field-swap slice: retain the original deployment slot intact (except
+ * the transferred generic game reserve), and never mint loaded rounds. */
+export function carriedWeaponPlan(state,agent,id){
+ const reject=reason=>({ok:false,reason});
+ if(state?.phase!=='active'||!agent||agent.hp<=0)return reject('inactive');
+ const key=agent.loadout?.activeSlot,slot=agent.loadout?.slots?.[key],weapon=salvageDefinition('weapons',id);
+ if(!slot||!weapon||!fitsWeaponSlot(weapon,key))return reject('slot');
+ if(slot.lootWeapon)return reject('already-loot');
+ if(slot.lootAccessory)return reject('loot-accessory');
+ if(slot.weapon===id)return reject('equipped');
+ const other=agent.loadout.slots[key==='primary'?'secondary':'primary'];
+ if(weapon.category==='pistols'&&weaponDefinition(other?.weapon)?.category==='pistols')return reject('one-pistol');
+ const owner=agent.serviceId??agent.name;
+ if(!owner)return reject('not-owned');
+ const used=Object.values(agent.loadout.slots).map(s=>s.lootWeapon).filter(Boolean);
+ for(const [guard,g] of (state.guards??[]).entries()){
+  if(g.hp!==0||g.searched!==true||g.salvageRecovered!==true||g.recoveredBy!==owner||!Array.isArray(g.recoveredEquipment))continue;
+  const quantity=g.recoveredEquipment.filter(e=>e.group==='weapons'&&e.id===id&&Number.isSafeInteger(e.quantity)&&e.quantity>0).reduce((n,e)=>n+e.quantity,0);
+  if(quantity<=used.filter(s=>s.guard===guard&&s.id===id).length)continue;
+  return {ok:true,reason:null,key,guard,slot:{weapon:id,magazine:0,reserve:slot.reserve,lootWeapon:{guard,id,original:{...slot,reserve:0}}}};
+ }
+ return reject('not-owned');
 }

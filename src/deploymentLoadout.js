@@ -9,9 +9,10 @@ export function prepareStarterDeployment(sim){
 }
 export function captureDeployment(sim){
  return Object.fromEntries(sim.state.agents.map(a=>{
-  const choices={primary:a.loadout.slots.primary.weapon,secondary:a.loadout.slots.secondary.weapon};
+  const original=key=>a.loadout.slots[key].lootWeapon?.original??a.loadout.slots[key];
+  const choices={primary:original('primary').weapon,secondary:original('secondary').weapon};
   for(const key of ['primary','secondary']){
-   const slot=a.loadout.slots[key];
+   const slot=original(key);
    if(!slot.lootAccessory&&weaponDefinition(slot.weapon)&&accessoryDefinition(slot.accessory))choices[key+'Accessory']=slot.accessory;
   }
   return [a.name,choices];

@@ -1,9 +1,9 @@
 import {pathToFileURL} from 'node:url';
 import {ARMORY} from '../src/loadout.js';
-import {weaponArt,DEFAULT_WEAPON_ART_BASE} from '../src/weaponArt.js';
+import {weaponArt,equippedWeaponArt,DEFAULT_WEAPON_ART_BASE} from '../src/weaponArt.js';
 
 export function weaponArtTargets(base=DEFAULT_WEAPON_ART_BASE){
- return [...new Set(ARMORY.map(w=>weaponArt(w.id,base)?.url).filter(Boolean))];
+ return [...new Set(ARMORY.flatMap(w=>[weaponArt(w.id,base)?.url,equippedWeaponArt(w.id,'suppressor',base)?.url]).filter(Boolean))];
 }
 
 // HTML img does not require CORS for display. Verify the actual response rather

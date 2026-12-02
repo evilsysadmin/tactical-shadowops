@@ -5,8 +5,8 @@ import {weaponDefinition} from './loadout.js';
 // The catalog and simulation remain the authoritative source of game items.
 export const DEFAULT_WEAPON_ART_BASE='https://pub-f0be1794299649a098887e77cc80047e.r2.dev/art/nexo/v1';
 const FAMILY_ART=Object.freeze({
- pistols:Object.freeze({file:'pistol.webp',label:'Pistolas',width:680,height:216}),
- smgs:Object.freeze({file:'smg.webp',label:'Subfusiles',width:658,height:216})
+ pistols:Object.freeze({file:'pistol-base.webp',label:'Pistolas',width:1000,height:242}),
+ smgs:Object.freeze({file:'smg-base.webp',label:'Subfusiles',width:1000,height:242})
 });
 export function weaponArt(id,base=import.meta.env?.VITE_WEAPON_ART_BASE||DEFAULT_WEAPON_ART_BASE){
  const family=weaponDefinition(id)?.category;
@@ -14,12 +14,13 @@ export function weaponArt(id,base=import.meta.env?.VITE_WEAPON_ART_BASE||DEFAULT
  if(!asset||!base||base==='off')return null;
  return {family,label:asset.label,width:asset.width,height:asset.height,url:base.replace(/\/+$/,'')+'/'+asset.file};
 }
-// Existing family illustrations may show optional attachments. They are
-// promotional catalog artwork, not a depiction of the actual loadout.
-// Strict equipped previews accept only the verified matching variant.
+// Catalog images are always unconfigured. Fitted variants must be explicit;
+// never substitute an image with additional or different accessories.
 export function equippedWeaponArt(id,accessory=null,base=undefined){
  const art=weaponArt(id,base);
- return art?.family==='pistols'&&accessory==='suppressor'?art:null;
+ if(!art||!accessoryDefinition(accessory))return art;
+ if(art.family==='pistols'&&accessory==='suppressor')return {...art,width:680,height:216,url:art.url.replace(/pistol-base\.webp$/,'pistol.webp')};
+ return null;
 }
 // Only the matching selected operative slot can supply fitted art.
 // Catalog art never inherits accessories from owned or assigned weapons.
@@ -46,7 +47,7 @@ export function createWeaponArt(id,doc=globalThis.document,slotLabel='',accessor
  const viewport=doc.createElement('div');viewport.className='weapon-art-viewport';
  const image=doc.createElement('img');image.alt='';image.decoding='async';image.loading='lazy';image.width=art.width;image.height=art.height;image.hidden=true;
  const fallback=doc.createElement('span');fallback.className='weapon-art-placeholder';fallback.setAttribute('aria-hidden','true');fallback.textContent=art.label;
- const caption=doc.createElement('figcaption');caption.textContent=catalog?'Ilustración de catálogo · accesorios no incluidos':(slotLabel?slotLabel+' · ':'')+'Arte de familia · Silenciador equipado';
+ const caption=doc.createElement('figcaption');caption.textContent=(slotLabel?slotLabel+' · ':'')+(catalog||!attachment?'Arte de familia · de serie':'Arte de familia · '+attachment.name+' equipado');
  image.addEventListener('load',()=>{card.dataset.artState='ready';image.hidden=false;fallback.hidden=true;},{once:true});
  image.addEventListener('error',()=>{card.dataset.artState='fallback';image.hidden=true;fallback.hidden=false;},{once:true});
  // Reserve the same display area in all states. A hidden image cannot reliably

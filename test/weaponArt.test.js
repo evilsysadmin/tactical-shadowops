@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {ARMORY} from '../src/loadout.js';
-import {weaponArt,equippedWeaponArt,createWeaponArt,DEFAULT_WEAPON_ART_BASE} from '../src/weaponArt.js';
+import {weaponArt,equippedWeaponArt,armoryArtAccessory,createWeaponArt,DEFAULT_WEAPON_ART_BASE} from '../src/weaponArt.js';
 
 test('every implemented weapon uses its honest family illustration',()=>{
  for(const item of ARMORY){
@@ -49,4 +49,15 @@ test('base catalog never advertises an attached suppressor or other unowned acce
  assert.equal(base.dataset.artState,'unillustrated');
  assert.match(base.children[1].textContent,/accesorios por separado/);
  assert.equal(base.children[0].children.length,1);
+});
+
+test('only the matching operative slot supplies fitted art, never market ownership',()=>{
+ const slot={weapon:'service',accessory:'suppressor'};
+ assert.equal(armoryArtAccessory('service',slot), 'suppressor');
+ assert.equal(armoryArtAccessory('service',slot,true),null);
+ assert.equal(armoryArtAccessory('glock17',slot),null);
+ assert.equal(armoryArtAccessory('service',{weapon:'service'}),null);
+ assert.equal(armoryArtAccessory('service',{weapon:'service',accessory:'unknown'}),null);
+ assert.equal(armoryArtAccessory('service',null),null);
+ assert.equal(armoryArtAccessory('invalid',{weapon:'invalid',accessory:'suppressor'}),null);
 });

@@ -105,7 +105,7 @@ export function makeOperation(code=CLASSIC,{mode='realtime',extraction='standard
  const site=code!==CLASSIC&&extraction==='alternate'?alternateExit(sim,code,intel):null;
  const exit=site?{x:site.x+.5,y:site.y+.5}:sim.exit;
  const patrols=code!==CLASSIC&&security==='reinforced'?reinforcement(sim,plan,intel,exit):null;
- if(site||patrols)sim=makeSim(MAP,{...options,...(site?{exitTile:site}:{}),...(patrols?{patrols}:{})});
+ if(site||patrols)sim=makeSim(MAP,{...options,...(site?{exitTile:site}:{}),...(patrols?{patrols,reinforcementStart:plan.patrols.length}:{})});
  sim.operation={code,label:operationLabel(code),room:plan.room||'Dirección',openDoors:plan.openDoors.length,extraction:site?'alternate':'standard',exitRoom:site?.room||'Acceso',security:patrols?'reinforced':'standard',guardCount:sim.state.guards.length};
  sim.state.intel=intel;
  return sim;

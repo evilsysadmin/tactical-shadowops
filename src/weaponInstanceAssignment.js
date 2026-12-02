@@ -35,3 +35,30 @@ export function planWeaponInstanceAssignments(counts,ledger,choices={},previous=
  }
  return {ok:true,reason:null,assignments};
 }
+
+ // Store the exact committed deployment independently of mutable model choices.
+ export function normalizeWeaponDeployment(value,issued,ledger){
+  if(!value||value.run!==issued||!Number.isSafeInteger(issued)||issued<1||!ledger||!value.assignments)return null;
+  const assignments=Object.fromEntries(names.map(name=>[name,{primary:null,secondary:null}]));
+  const known=new Set(ledger.items.map(item=>item.serial)),used=new Set();
+  for(const name of names)for(const slot of slots){
+   const serial=value.assignments[name]?.[slot];
+   if(serial==null)continue;
+   if(!known.has(serial)||used.has(serial))return null;
+   used.add(serial);assignments[name][slot]=serial;
+  }
+  return {run:issued,assignments};
+ }
+ export function deploymentSerials(deployment){
+  return names.flatMap(name=>slots.map(slot=>deployment?.assignments?.[name]?.[slot])).filter(Number.isSafeInteger);
+ }
+ // A sale after settlement may release an obsolete prior binding, but may
+ // not change the identity of any remaining owned item.
+ export function pruneWeaponDeployment(deployment,ledger){
+  if(!deployment)return null;
+  const known=new Set(ledger.items.map(i=>i.serial));
+  const assignments=Object.fromEntries(names.map(name=>[name,Object.fromEntries(slots.map(slot=>{
+   const serial=deployment.assignments[name]?.[slot];return [slot,known.has(serial)?serial:null];
+  }))]));
+  return {...deployment,assignments};
+ }

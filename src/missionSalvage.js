@@ -35,7 +35,7 @@ export function collectedSalvage(state){
   if(guard.hp!==0||guard.searched!==true||guard.salvageRecovered!==true)continue;
   // New searches persist the exact transferred equipment; old snapshots
   // retain their pre-existing legacy recovery. No fallback for explicit inventory.
-  const recovered=Array.isArray(guard.recoveredEquipment)?guard.recoveredEquipment:guardSalvage(index,guard);
+  const recovered=Object.hasOwn(guard,'recoveredObjects')?explicitRecoveredObjects(guard).map(({group,id})=>({group,id,quantity:1})):Array.isArray(guard.recoveredEquipment)?guard.recoveredEquipment:guardSalvage(index,guard);
   for(const entry of recovered)if(salvageDefinition(entry?.group,entry?.id)&&Number.isSafeInteger(entry.quantity)&&entry.quantity>0)collect(entry);
  }
  if(state?.objectiveSalvageRecovered===true)for(const entry of objectiveSalvage('primary'))collect(entry);
@@ -74,5 +74,43 @@ export function recoveredWeaponConditions(index,guard){
  return result;
 }
 export function collectedWeaponConditions(state){
- return (state?.guards??[]).flatMap(g=>g.hp===0&&g.searched===true&&g.salvageRecovered===true&&Array.isArray(g.recoveredWeaponConditions)?g.recoveredWeaponConditions:[]);
+ return (state?.guards??[]).flatMap(g=>{
+  if(g.hp!==0||g.searched!==true||g.salvageRecovered!==true)return [];
+  if(Object.hasOwn(g,'recoveredObjects'))return explicitRecoveredObjects(g).filter(e=>e.group==='weapons'&&e.condition!==undefined).map(e=>({model:e.id,condition:e.condition}));
+  return Array.isArray(g.recoveredWeaponConditions)?g.recoveredWeaponConditions:[];
+ });
+}
+
+// Individual fictional inventory objects. The new shape is authoritative;
+// old saved missions retain their existing count-based representation.
+export function makeRecoveredObjects(index,owner,entries,conditions=[]){
+ if(!Number.isSafeInteger(index)||index<0||typeof owner!=='string'||!owner||!Array.isArray(entries))return null;
+ const result=[],queues=new Map();
+ for(const entry of conditions){
+  if(!entry||!Number.isSafeInteger(entry.condition)||entry.condition<0||entry.condition>100)continue;
+  const q=queues.get(entry.model)??[];q.push(entry.condition);queues.set(entry.model,q);
+ }
+ for(const entry of entries){
+  if(!salvageDefinition(entry?.group,entry?.id)||!Number.isSafeInteger(entry.quantity)||entry.quantity<1||entry.quantity>1024-result.length)return null;
+  for(let n=0;n<entry.quantity;n++){
+   const condition=entry.group==='weapons'?queues.get(entry.id)?.shift():undefined;
+   result.push({uid:'body:'+index+':'+result.length,owner,group:entry.group,id:entry.id,...(condition!==undefined?{condition}:{})});
+  }
+ }
+ return result;
+}
+export function explicitRecoveredObjects(guard){
+ if(!Array.isArray(guard?.recoveredObjects)||guard.recoveredObjects.length>1024)return [];
+ const ids=new Set(),result=[];
+ for(const item of guard.recoveredObjects){
+  if(!item||typeof item.uid!=='string'||!item.uid||ids.has(item.uid)||typeof item.owner!=='string'||!item.owner||!salvageDefinition(item.group,item.id))return [];
+  if(item.condition!==undefined&&(!Number.isSafeInteger(item.condition)||item.condition<0||item.condition>100))return [];
+  ids.add(item.uid);result.push(item);
+ }
+ return result;
+}
+export function ownedRecoveredEntries(guard,owner){
+ if(guard?.hp!==0||guard.searched!==true||guard.salvageRecovered!==true||!owner)return [];
+ if(Object.hasOwn(guard,'recoveredObjects'))return explicitRecoveredObjects(guard).filter(e=>e.owner===owner).map(({group,id})=>({group,id,quantity:1}));
+ return guard.recoveredBy===owner&&Array.isArray(guard.recoveredEquipment)?guard.recoveredEquipment:[];
 }

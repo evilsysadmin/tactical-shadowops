@@ -6,13 +6,14 @@ import {spawn} from 'node:child_process';
 import {once} from 'node:events';
 import {setTimeout as delay} from 'node:timers/promises';
 import {MongoClient} from 'mongodb';
+import {sanitizeCampaign} from '../src/campaign.js';
 import {initialRoster} from '../src/operativeRoster.js';
 
 const uri='mongodb://127.0.0.1:27029/?replicaSet=tactical-ci&directConnection=true';
 const proof='tsc1_'+'t'.repeat(43),port=19280;
 const base='http://127.0.0.1:'+port;
 const a='12345678-1234-4234-8234-123456789abc',b='12345678-1234-4234-9234-123456789abc';
-const snapshot={version:1,slots:{roster:initialRoster(),career:{version:1,operatives:{Vega:{xp:10}}}}};
+const snapshot={version:1,slots:{campaign:{version:1,stages:sanitizeCampaign([{attempts:1,completed:true,score:80}])},roster:initialRoster(),career:{version:1,operatives:{Vega:{xp:10}}}}};
 function request(subject,method='GET',payload,credential=proof){
  return fetch(base+'/api/save',{method,headers:{authorization:'Bearer '+credential,'x-tactical-subject':subject,'content-type':'application/json'},...(payload===undefined?{}:{body:JSON.stringify(payload)})});
 }

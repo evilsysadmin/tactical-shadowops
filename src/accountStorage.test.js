@@ -27,3 +27,10 @@ test('invalid audience or stale session fails closed',async()=>{
  }
  const guest=createSessionClient({request:async()=>new Response('',{status:401})});assert.equal(await guest.read(),null);
 });
+
+test('only an explicit authenticated capability enables cloud save',async()=>{
+ for(const value of [true,false,'true',undefined]){
+  const client=createSessionClient({now:()=>1000,request:async()=>Response.json({identity:'tactical',subject:a,expires_at:1100,cloud_save:value})});
+  assert.equal((await client.read()).cloudSave,value===true?true:undefined);
+ }
+});

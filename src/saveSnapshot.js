@@ -20,8 +20,8 @@ export function validSaveSnapshot(s){
  Object.entries(s.slots).every(([k,v])=>Object.hasOwn(valid,k)&&object(v)&&(k==='mission'||v.version===1)&&valid[k](v));
 }
 const readRaw=storage=>Object.fromEntries(Object.entries(SAVE_SLOTS).map(([slot,key])=>[slot,storage.getItem(key)]));
-export function captureSaveSnapshot(storage){
- const raw=readRaw(storage),slots={};
+function decodeRaw(raw){
+ const slots={};
  for(const [slot,value] of Object.entries(raw)){
   if(value!==null)slots[slot]=JSON.parse(value);
  }
@@ -30,14 +30,16 @@ export function captureSaveSnapshot(storage){
  if(new TextEncoder().encode(JSON.stringify(snapshot)).length>512*1024-128)throw Error('Save snapshot exceeds budget');
  return {snapshot,raw};
 }
+export function captureSaveSnapshot(storage){return decodeRaw(readRaw(storage));}
 // Call only before the game starts, after an explicit reconciliation decision.
 // Compare the exact local bytes read by the caller before replacing any slot.
 export function restoreSaveSnapshot(storage,snapshot,expectedRaw){
  if(!validSaveSnapshot(snapshot))return {ok:false,reason:'invalid_snapshot'};
- const before=readRaw(storage);
+ let before;
+ try{before=readRaw(storage);}catch{return {ok:false,reason:'protected_local'};}
  if(!object(expectedRaw)||Object.keys(expectedRaw).length!==Object.keys(SAVE_SLOTS).length||Object.keys(SAVE_SLOTS).some(k=>!Object.hasOwn(expectedRaw,k)||before[k]!==expectedRaw[k]))return {ok:false,reason:'local_changed'};
  // Do not discard unknown or corrupt existing state, even on an explicit restore.
- try{captureSaveSnapshot(storage);}catch{return {ok:false,reason:'protected_local'};}
+ try{decodeRaw(before);}catch{return {ok:false,reason:'protected_local'};}
  const encoded={};
  try{
   for(const [slot,value] of Object.entries(snapshot.slots))encoded[slot]=JSON.stringify(value);

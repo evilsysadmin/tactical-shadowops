@@ -28,9 +28,10 @@ async function boot(){
  let session=await client.read();
  if(!session||session.expiresAt-Math.floor(Date.now()/1000)<45)session=await client.renew();
  configureGameStorage(local(),session.subject);
- let pending=false,stopped=false,timer;
+ let pending=false,stopped=false,timer,cloud=null;
  const stop=()=>{
   stopped=true;
+  cloud?.stop();
   clearInterval(timer);
   window.removeEventListener('focus',check);
   document.removeEventListener('visibilitychange',check);
@@ -45,6 +46,7 @@ async function boot(){
    let next=await client.read();
    if(!next||next.expiresAt-Math.floor(Date.now()/1000)<60)next=await client.renew();
    if(next.subject!==session.subject){stop();return;}
+   if(!next.cloudSave&&cloud){cloud.stop();cloud=null;}
    session=next;
   }catch{stop();}
   finally{pending=false;}
@@ -52,6 +54,15 @@ async function boot(){
  window.addEventListener('focus',check);
  document.addEventListener('visibilitychange',check);
  timer=setInterval(check,30000);
- try{await import('./main.js');ready();}catch{stop();}
+ try{
+  if(session.cloudSave){
+   const {createCloudSaveBoot}=await import('./cloudSaveBoot.js');
+   if(stopped)return;
+   if(session.cloudSave){cloud=createCloudSaveBoot(session.subject);await cloud.start();}
+  }
+  if(stopped)return;
+  await import('./main.js');
+  if(!stopped){ready();cloud?.play();}
+ }catch{stop();}
 }
 boot().catch(blocked);

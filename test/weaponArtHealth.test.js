@@ -6,10 +6,10 @@ const valid=Buffer.from('RIFF0000WEBPVP8 ');
 const response=(body,type='image/webp',status=200)=>new Response(body,{status,headers:{'content-type':type}});
 test('probes every used base, fitted and accessory asset once',async()=>{
  const base='https://example.test/art';
- assert.deepEqual(new Set(weaponArtTargets(base)),new Set(['pistol-base','pistol','pistol-alt-base','smg-base','pdw-base','medkit','pistol-optic','pistol-extended-mag','smg-suppressor','smg-optic','smg-extended-mag','accessory-suppressor','accessory-optic','accessory-extended-mag'].map(name=>base+'/'+name+'.webp')));
+ assert.deepEqual(new Set(weaponArtTargets(base)),new Set(['glock-family-v3-base','beretta-family-v3-base','mp5-family-v3-base','pistol-base','pistol','pistol-alt-base','smg-base','pdw-base','medkit','pistol-optic','pistol-extended-mag','smg-suppressor','smg-optic','smg-extended-mag','accessory-suppressor','accessory-optic','accessory-extended-mag'].map(name=>base+'/'+name+'.webp')));
  const calls=[];
  const results=await checkWeaponArt({base,fetcher:async url=>{calls.push(url);return response(valid);}});
- assert.equal(calls.length,14);
+ assert.equal(calls.length,17);
  assert.ok(results.every(r=>r.ok));
 });
 test('distinguishes HTTP, wrong type, broken body and network failures',async()=>{

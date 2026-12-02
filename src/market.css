@@ -104,3 +104,11 @@
 .accessory-effect-note{display:block;color:#b9d8d1!important;font-size:.73rem;line-height:1.45;overflow-wrap:anywhere}
 .accessory-assignment-row{margin-bottom:6px;align-items:center}
 .accessory-assignment-row .accessory-effect-note{grid-column:1/-1;padding:2px 4px 5px}
+
+/* Square inventory illustrations need more height than panoramic family art.
+   Reserve the footprint from the declared image dimensions, even while hidden. */
+.weapon-family-art:has(img[width="440"][height="440"]) .weapon-art-viewport{aspect-ratio:2/1}
+.weapon-family-art[data-art-context="accessory"]{width:min(100%,160px);justify-self:start}
+.weapon-family-art[data-art-context="accessory"] .weapon-art-viewport{aspect-ratio:1/1}
+.accessory-assignment-row .weapon-family-art[data-art-context="accessory"]{grid-column:1/-1;width:min(100%,112px)}
+.briefing-weapon-art .weapon-family-art:has(img[width="440"][height="440"]){max-width:160px}

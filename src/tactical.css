@@ -600,3 +600,9 @@ body[data-deployment=selection] .mission-selection-actions #selected-operation{d
  .anatomical-slots{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:"anatomy anatomy" "primary secondary";align-items:stretch;gap:8px}
  .inventory-anatomy svg{width:min(100%,140px)}
 }
+
+/* Put recovered inventory before the long dossier and equipment sections. */
+#dossier-carried-loot{margin-top:12px;padding:10px;border:1px solid #536e6c;border-radius:6px;background:#17262c}
+#dossier-carried-loot .inventory-consumable{grid-template-columns:minmax(0,1fr) auto;gap:8px}
+#dossier-carried-loot .inventory-slot-info{min-width:0;overflow-wrap:anywhere}
+#dossier-carried-loot .inventory-slot-info strong,#dossier-carried-loot .inventory-slot-info small{display:block}

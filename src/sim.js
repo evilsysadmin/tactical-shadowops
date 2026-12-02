@@ -1,10 +1,11 @@
+import {bodyLootObjects,bodyLootChoices,bodyLootPartition,lootEntries} from './bodyLootSelection.js';
 import {carriedLoot} from './carriedLoot.js';
-import {pickupLoad} from './carriedLoad.js';
+import {pickupLoad,carriedLoad} from './carriedLoad.js';
 import {enemyGameDamage} from './enemyGameDamage.js';
 import {discardLootPlan} from './carriedLootDiscard.js';
 import {carriedAccessoryPlan,carriedWeaponPlan} from './carriedLootUse.js';
 import {recordEquipmentUse} from './equipmentUse.js';
-import {guardInventory,recoveredWeaponConditions,makeRecoveredObjects,objectiveSalvage,salvageLabel} from './missionSalvage.js';
+import {guardInventory,objectiveSalvage,salvageLabel} from './missionSalvage.js';
 import {createEnemyProfile,ENEMY_STARTING_ROUNDS} from './enemyProfiles.js';
 import {serviceIdentity} from './operativeIdentity.js';
 import {configureAccessory} from './accessoryLoadout.js';
@@ -325,20 +326,25 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
  }
  // Searching a downed guard: its keycard opens electronic locks without a hack
  // (one AP, instant and silent), and its spare rounds top up the active weapon.
+ const bodyHasLoot=g=>g&&!g.stashed&&(!g.searched||Array.isArray(g.remainingLoot)&&g.remainingLoot.length>0);
  function searchTarget(a){
-  if(a.dragging!=null){const g=state.guards[a.dragging];return g&&!g.searched?g:null;}
-  return state.guards.filter(o=>o.hp===0&&!o.searched&&!o.stashed&&o.draggedBy==null&&dist(o,a)<=TAKEDOWN_RANGE+.15&&sight(o,a)).sort((p,q)=>dist(p,a)-dist(q,a))[0]||null;
+  if(a.dragging!=null){const g=state.guards[a.dragging];return bodyHasLoot(g)?g:null;}
+  return state.guards.filter(o=>o.hp===0&&bodyHasLoot(o)&&o.draggedBy==null&&dist(o,a)<=TAKEDOWN_RANGE+.15&&sight(o,a)).sort((p,q)=>dist(p,a)-dist(q,a))[0]||null;
  }
- function previewSearch(index=state.selected){
+ function previewSearch(index=state.selected,selection=null){
   const a=state.agents[index];if(!a||a.hp<=0)return null;
   const g=searchTarget(a),ap=turnMode?AP_COST.search:0;
   const reason=state.phase!=='active'?'inactive':!g?'none':a.hack?'busy':turnMode&&!ready()?'phase':turnMode&&a.ap<ap?'budget':null;
   const gi=g?state.guards.indexOf(g):-1;
   const inventory=gi>=0?guardInventory(gi,g):{rounds:0,keycards:0,medkits:0,equipment:[]};
   const medkit=inventory.medkits>0&&a.loadout.medkits<MEDKIT_CAP;
-  const load=pickupLoad(a,carriedLoot(state,a),inventory.equipment,medkit);
-  const blocked=reason===null&&!load.ok;
-  return {ok:reason===null&&!blocked,reason:blocked?'capacity':reason,ap,guard:gi,rounds:inventory.rounds,keycard:inventory.keycards>0&&state.keycards===0,medkit,salvage:inventory.equipment,load};
+  const objects=g?bodyLootObjects(gi,g):[],carried=carriedLoot(state,a),current=carriedLoad(a,carried);
+  const partition=bodyLootPartition(objects,selection?.ids??null,current.capacity-current.total-(medkit?1:0),a.serviceId??a.name);
+  const salvage=selection&&partition.ok?lootEntries(partition.taken):lootEntries(objects);
+  const load=pickupLoad(a,carried,salvage,medkit);
+  const failure=selection&&selection.guard!==gi?'stale':!partition.ok?partition.reason:!load.ok?'capacity':null;
+  const why=reason??failure;
+  return {ok:why===null,reason:why,ap,guard:gi,rounds:inventory.rounds,keycard:inventory.keycards>0&&state.keycards===0,medkit,salvage,load,choices:bodyLootChoices(objects),canSelect:reason===null&&objects.length>0};
  }
  function previewLootAccessory(id,index=state.selected){
   const a=state.agents[index],plan=carriedAccessoryPlan(state,a,id);
@@ -392,16 +398,17 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   else{g.recoveredEquipment=plan.entries;if(plan.conditions!==undefined)g.recoveredWeaponConditions=plan.conditions;}
   notify(a.name+': material abandonado. No se recuperará al extraer.');return true;
  }
- function searchBody(index=state.selected){
-  const plan=previewSearch(index);if(!plan?.ok)return false;
-  const a=state.agents[index],g=state.guards[plan.guard],inventory=guardInventory(plan.guard,g);
-  const objects=makeRecoveredObjects(plan.guard,a.serviceId??a.name,inventory.equipment,recoveredWeaponConditions(plan.guard,g));
-  if(!objects)return false;
+ function searchBody(index=state.selected,selection=null){
+  const plan=previewSearch(index,selection);if(!plan?.ok)return false;
+  const a=state.agents[index],g=state.guards[plan.guard],inventory=guardInventory(plan.guard,g),current=carriedLoad(a,carriedLoot(state,a));
+  const partition=bodyLootPartition(bodyLootObjects(plan.guard,g),selection?.ids??null,current.capacity-current.total-(plan.medkit?1:0),a.serviceId??a.name);
+  if(!partition.ok)return false;
+  const first=!g.searched;
   if(turnMode&&!spend(a,plan.ap))return false;
   a.route=[];a.waypoints=[];a.target=null;clearHold(a);
-  g.searched=true;g.salvageRecovered=true;g.recoveredObjects=objects;
+  g.searched=true;g.salvageRecovered=true;g.recoveredObjects=[...(g.recoveredObjects??[]),...partition.taken];g.remainingLoot=partition.remaining;
   g.inventory={equipment:[],rounds:0,keycards:0,medkits:inventory.medkits-(plan.medkit?1:0)};
-  state.bodiesSearched++;state.keycards+=inventory.keycards;a.loadout.reserve+=plan.rounds;if(plan.medkit)a.loadout.medkits++;
+  if(first)state.bodiesSearched++;state.keycards+=inventory.keycards;a.loadout.reserve+=plan.rounds;if(plan.medkit)a.loadout.medkits++;
   notify(a.name+': cuerpo registrado. '+[plan.keycard&&'Tarjeta de acceso',plan.rounds>0&&plan.rounds+' balas',plan.medkit&&'un botiquín',salvageLabel(plan.salvage)&&('Equipo recuperado: '+salvageLabel(plan.salvage)+' (pendiente de extracción)')].filter(Boolean).join(', ')+'.');return true;
  }
  // Silent takedown: an operative right behind or beside an unaware guard knocks

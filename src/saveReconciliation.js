@@ -23,6 +23,7 @@ export function planSaveReconciliation(local,remote){
 // initialize, and require explicit consent for competing or local-only saves.
 export function createSaveReconciliation({storage,transport}){
  let initial=null,remote=null,revision=null,baseline=null,phase='idle',busy=false;
+ const stop=()=>{phase='stopped';};
  const status=()=>phase;
  function current(){try{return captureSaveSnapshot(storage);}catch{return null;}}
  async function start(){
@@ -30,6 +31,9 @@ export function createSaveReconciliation({storage,transport}){
   phase='loading';initial=current();
   if(!initial){phase='protected_local';return {status:phase};}
   try{remote=await transport.load();}catch{remote={status:'unavailable'};}
+  if(phase==='stopped')return {status:phase};
+  const latest=current();
+  if(!latest||!equal(latest.raw,initial.raw)){phase='local_changed';return {status:phase};}
   const plan=planSaveReconciliation(initial.snapshot,remote);
   phase=plan.status;revision=plan.revision??null;
   if(phase==='ready')baseline=initial.snapshot;
@@ -49,9 +53,10 @@ export function createSaveReconciliation({storage,transport}){
   busy=true;
   try{
    const ack=await transport.save(revision,initial.snapshot);
+   if(phase==='stopped')return {status:phase};
    if(ack?.status==='saved'&&ack.revision===revision+1){revision=ack.revision;baseline=initial.snapshot;phase='ready';return {status:'saved',revision};}
    phase=ack?.status==='conflict'?'conflict':'local_only';return {status:phase};
-  }catch{phase='local_only';return {status:phase};}
+  }catch{if(phase!=='stopped')phase='local_only';return {status:phase};}
   finally{busy=false;}
  }
  async function flush(){
@@ -63,12 +68,13 @@ export function createSaveReconciliation({storage,transport}){
   busy=true;
   try{
    const ack=await transport.save(revision,now.snapshot);
+   if(phase==='stopped')return {status:phase};
    if(ack?.status==='saved'&&ack.revision===revision+1){
     revision=ack.revision;baseline=now.snapshot;return {status:'saved',revision};
    }
    phase=ack?.status==='conflict'?'conflict':'local_only';return {status:phase};
-  }catch{phase='local_only';return {status:phase};}
+  }catch{if(phase!=='stopped')phase='local_only';return {status:phase};}
   finally{busy=false;}
  }
- return Object.freeze({start,choose,flush,status});
+ return Object.freeze({start,choose,flush,status,stop});
 }

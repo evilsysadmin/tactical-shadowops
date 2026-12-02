@@ -8,7 +8,7 @@ const economy='tactical-shadowops:economy:v1',key=subject=>'tactical-account:'+s
 const types={'.html':'text/html','.js':'application/javascript','.css':'text/css','.webp':'image/webp','.png':'image/png','.wav':'audio/wav','.mp3':'audio/mpeg'};
 export async function assertStagingAccountBrowser(browser){
  const ctx=await browser.newContext({viewport:{width:1280,height:900}});
- let subject=a,available=true,first=true,releaseRead;
+ let subject=a,available=true,first=true,releaseRead,cloudEnabled=false,loads=0,writes=0;
  const gate=new Promise(resolve=>{releaseRead=resolve;});
  const root=resolve('dist');
  try{
@@ -17,7 +17,13 @@ export async function assertStagingAccountBrowser(browser){
    if(url.origin!==host){await route.abort();return;}
    if(url.pathname==='/api/tactical/session'){
     if(first){first=false;await gate;}
-    await route.fulfill(available?{json:{identity:'tactical',subject,expires_at:Math.floor(Date.now()/1000)+110}}:{status:503,json:{error:'unavailable'}});
+    await route.fulfill(available?{json:{identity:'tactical',subject,expires_at:Math.floor(Date.now()/1000)+110,...(cloudEnabled?{cloud_save:true}:{})}}:{status:503,json:{error:'unavailable'}});
+    return;
+   }
+   if(url.pathname==='/api/tactical/save'){
+    const headers={'Content-Type':'application/json','X-Tactical-Save-Subject':subject};
+    if(route.request().method()==='GET'){loads++;await route.fulfill({headers,body:JSON.stringify({status:'empty',revision:0})});}
+    else{writes++;await route.fulfill({headers,body:JSON.stringify({status:'saved',revision:1})});}
     return;
    }
    const path=resolve(root,'.'+(url.pathname==='/'?'/index.html':url.pathname));
@@ -54,6 +60,19 @@ export async function assertStagingAccountBrowser(browser){
   await page.reload({waitUntil:'domcontentloaded'});
   await page.getByRole('heading',{name:'Sesión de Tactical no disponible'}).waitFor({state:'visible'});
   assert.ok(await page.locator('#mission-selection').isHidden());
-  console.log('Staging synthetic browser account isolation and unavailable-session checks passed');
+  assert.equal(loads,0);assert.equal(writes,0);
+  available=true;cloudEnabled=true;
+  await page.reload({waitUntil:'domcontentloaded'});
+  await page.getByRole('heading',{name:'Partida de Tactical'}).waitFor({state:'visible'});
+  assert.ok(await page.locator('#mission-selection').isHidden());
+  assert.equal(loads,1);assert.equal(writes,0);
+  await page.getByRole('button',{name:'Jugar solo en local'}).click();
+  await page.locator('#mission-selection').waitFor({state:'visible',timeout:30000});
+  assert.equal(writes,0);
+  await page.reload({waitUntil:'domcontentloaded'});
+  await page.getByRole('button',{name:'Subir partida local'}).click();
+  await page.locator('#mission-selection').waitFor({state:'visible',timeout:30000});
+  assert.equal(loads,2);assert.equal(writes,1);
+  console.log('Staging synthetic browser account isolation, unavailable-session and cloud opt-in checks passed');
  }finally{releaseRead();await ctx.close();}
 }

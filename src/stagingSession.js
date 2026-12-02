@@ -4,7 +4,7 @@ export const ISSUER='https://id-staging.shadowops.dpdns.org';
 const SESSION='/api/tactical/session';
 function validate(value,now){
  if(value?.identity!=='tactical'||!validSubject(value.subject)||!Number.isSafeInteger(value.expires_at)||value.expires_at<=now()||value.expires_at>now()+125)throw Error('Invalid Tactical session');
- return {subject:value.subject,expiresAt:value.expires_at};
+ return {subject:value.subject,expiresAt:value.expires_at,...(value.cloud_save===true?{cloudSave:true}:{})};
 }
 export function createSessionClient({request=(...args)=>fetch(...args),now=()=>Math.floor(Date.now()/1000)}={}){
  const call=(url,init={})=>request(url,{cache:'no-store',redirect:'error',signal:AbortSignal.timeout(8000),...init});

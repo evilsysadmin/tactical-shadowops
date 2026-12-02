@@ -24,3 +24,16 @@ image identity before use. This workflow does not push an image to a registry,
 access Mongo or A1 credentials, or deploy the service. Existing Mongo integration
 CI remains a separate required runtime check. Frontend-only revisions do not
 rebuild this unchanged service.
+
+## Browser enablement contract
+The game starts with local account storage unless the verified session response
+explicitly includes `cloud_save: true`. The current edge does not advertise
+that capability. Once the origin is deployed and verified, the edge may enable
+it; the browser then reconciles before game initialization, asks before
+replacing divergent progress, and sends changed snapshots at a bounded interval
+only after successful reconciliation. A conflict or failed acknowledgement
+stops remote writes. Session loss stops the controller and blocks the game.
+No capability is inferred from URL parameters, local settings or a missing
+endpoint. This is not a guarantee of persistence at tab close: local storage
+remains the immediate checkpoint and the remote indicator acknowledges only
+the last completed synchronization.

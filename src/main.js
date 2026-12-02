@@ -1,3 +1,4 @@
+import {gameStorage} from './accountStorage.js';
 import {salvageLabel} from './missionSalvage.js';
 import {renderInventoryAccessory} from './inventoryAccessoryView.js';
 import {readRoster,bindRosterToMission,rosterMatchesMission} from './operativeRoster.js';
@@ -68,7 +69,7 @@ let opCode=fixedScenario?CLASSIC:parseOperationCode(new URLSearchParams(location
 let extraction=opCode!==CLASSIC&&new URLSearchParams(location.search).get('ex')==='alt'?'alternate':'standard';
 let security=opCode!==CLASSIC&&new URLSearchParams(location.search).get('sec')==='high'?'reinforced':'standard';
 let difficulty=normalizeDifficulty(new URLSearchParams(location.search).get('difficulty'));
-const deploymentStorage=()=>{try{return window.localStorage;}catch{return null;}};
+const deploymentStorage=()=>gameStorage();
 // Local service records for now; career.js keeps storage behind read/write so a remote backend can replace it.
 let career=readCareer(deploymentStorage());
 const loadedRoster=readRoster(deploymentStorage());
@@ -321,8 +322,8 @@ const bestKey=()=> opCode===CLASSIC?classicBestKey():'tactical-shadowops.black-e
 const intelKey=()=>intelRecordKey(scenario.id,opCode,scoreSuffix());
 // A resumed mission owns its saved loadout and remaining resources.
 if(briefing){const {record,persisted}=initializeEconomyLicenses(deploymentStorage());restoreFiniteDeployment(sim,readDeployment(deploymentStorage()),record);if(persisted)writeDeployment(deploymentStorage(),sim);}
-function readBest(key){try{return Number(localStorage.getItem(key))||0;}catch{return 0;}}
-function writeBest(key,score){try{localStorage.setItem(key,String(score));}catch{}}
+function readBest(key){try{return Number(deploymentStorage()?.getItem(key))||0;}catch{return 0;}}
+function writeBest(key,score){try{deploymentStorage()?.setItem(key,String(score));}catch{}}
 function renderCampaignHandoff(prefix,visible=true){
  const handoff=visible?campaignHandoff(campaignRecord):null;
  const node=el(prefix+'-handoff');node.hidden=!handoff;

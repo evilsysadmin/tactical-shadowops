@@ -1,3 +1,4 @@
+import {readRoster,bindRosterToMission,rosterMatchesMission} from './operativeRoster.js';
 import {loadMarketBackdrop} from './art.js';
 import {resetLocalProgress} from './localProgressReset.js';
 import {renderSquadServiceStats} from './squadServiceStats.js';
@@ -68,19 +69,20 @@ let difficulty=normalizeDifficulty(new URLSearchParams(location.search).get('dif
 const deploymentStorage=()=>{try{return window.localStorage;}catch{return null;}};
 // Local service records for now; career.js keeps storage behind read/write so a remote backend can replace it.
 let career=readCareer(deploymentStorage());
+const loadedRoster=readRoster(deploymentStorage());
 let contractRecord=readContractRecord(deploymentStorage());
 const campaignParams=new URLSearchParams(location.search),campaignStage=resolveCampaignStage(campaignParams.get('campaign'),campaignParams.get('stage'),scenario.id);
 let campaignRecord=readCampaign(deploymentStorage()),campaignMedkitRecipient='auto';
 const followupId=campaignStage===null?resolveCampaignFollowup(campaignRecord,campaignParams.get('followup'),scenario.id):null;
-const createMission=mode=>{const m=scenario.make({mode,code:opCode,extraction,security});prepareStarterDeployment(m);applyCareer(m,career);applyCampaignMedical(campaignRecord,campaignStage,m.state.agents);m.state.difficulty=difficulty;return m;};
+const createMission=mode=>{const m=scenario.make({mode,code:opCode,extraction,security});prepareStarterDeployment(m);if(bindRosterToMission(m,loadedRoster)){applyCareer(m,career);applyCampaignMedical(campaignRecord,campaignStage,m.state.agents);}m.state.difficulty=difficulty;return m;};
 let briefing=true,selectingMission=true,economyRun=null;
 let smokeGfx,sim=createMission('turns'),gfx,overlay,beacon,interior,lastEvent=0,audio,appendMode=false,lastStatus="",lastDoorEvent=0,lastWarningEvent=0,visualTime=0,pulses=[],labels=[],lastShot=0,reported=false,angles=new WeakMap();
 // Survive a page reload (Ctrl+R): a deployed mission is saved locally and
 // resumed when the URL still names the same scenario and operation.
 const SAVE_KEY='tactical-shadowops.mission.v1';let abandoning=false;
-function writeSave(){const st=deploymentStorage();if(!st)return;try{if(abandoning||briefing||sim.state.phase!=='active'){st.removeItem(SAVE_KEY);return;}st.setItem(SAVE_KEY,JSON.stringify({scenario:scenario.id,code:opCode,extraction,security,difficulty,campaignStage,followupId,economyRun,mode:sim.state.mode,sim:sim.snapshot()}));}catch{}}
+function writeSave(){const st=deploymentStorage();if(!st||!loadedRoster)return;try{if(abandoning||briefing||sim.state.phase!=='active'){st.removeItem(SAVE_KEY);return;}st.setItem(SAVE_KEY,JSON.stringify({scenario:scenario.id,code:opCode,extraction,security,difficulty,campaignStage,followupId,economyRun,mode:sim.state.mode,sim:sim.snapshot()}));}catch{}}
 {let saved=null;try{saved=JSON.parse(deploymentStorage()?.getItem(SAVE_KEY)||'null');}catch{}
- if(saved&&saved.scenario===scenario.id&&saved.code===opCode&&(saved.campaignStage??null)===campaignStage&&(saved.followupId??null)===followupId){
+ if(loadedRoster&&saved&&saved.scenario===scenario.id&&saved.code===opCode&&(saved.campaignStage??null)===campaignStage&&(saved.followupId??null)===followupId){
   extraction=saved.extraction==='alternate'?'alternate':'standard';security=saved.security==='reinforced'?'reinforced':'standard';
   difficulty=normalizeDifficulty(saved.difficulty??saved.sim?.state?.difficulty);
   const resumed=createMission(saved.mode==='realtime'?'realtime':'turns');
@@ -414,7 +416,7 @@ function renderEconomyBalance(){
  if(line.textContent!==value)line.textContent=value;
  let audit=el('briefing-stock-audit');
  if(!audit){audit=document.createElement('p');audit.id='briefing-stock-audit';audit.className='briefing-note';audit.setAttribute('role','status');line.after(audit);}
- const status=deploymentStockStatus(wallet.equipmentUnits,captureDeployment(sim));
+ const rosterReady=deploymentRosterReady(),status=rosterReady?deploymentStockStatus(wallet.equipmentUnits,captureDeployment(sim)):{ok:false,message:'Plantilla no disponible o modificada. Recarga para comprobar su estado antes de desplegar.'};
  audit.hidden=!briefing||status.ok;
  const message=briefing?status.message:'';
  if(audit.textContent!==message)audit.textContent=message;
@@ -499,7 +501,8 @@ for(const key of ['primary','secondary'])el('equip-'+key).onclick=()=>inventoryA
 el('dossier-medkit').onclick=()=>inventoryAction('heal',dossierIndex,()=>sim.useMedkit(dossierIndex));
 el('dossier-reload').onclick=()=>inventoryAction('reload',dossierIndex,()=>sim.reload(dossierIndex));
 const briefingView=createBriefingView(el);
-function deploySquad(){if(!briefing||selectingMission)return;if(!deploymentStockStatus(readEconomy(deploymentStorage()).equipmentUnits,captureDeployment(sim)).ok){renderEconomyBalance();return;}briefing=false;economyRun=beginEconomyRun(deploymentStorage());sim.sealDeployment();applyCampaignStageSupplies(campaignRecord,campaignStage,sim.state.agents,campaignMedkitRecipient);clearPreview();frameClock.reset(performance.now());lastStatus='';sync();focusGame();}
+function deploymentRosterReady(){const current=readRoster(deploymentStorage());return !!loadedRoster&&!!current&&current.revision===loadedRoster.revision&&rosterMatchesMission(sim,current);}
+function deploySquad(){if(!briefing||selectingMission)return;if(!deploymentRosterReady()||!deploymentStockStatus(readEconomy(deploymentStorage()).equipmentUnits,captureDeployment(sim)).ok){renderEconomyBalance();return;}briefing=false;economyRun=beginEconomyRun(deploymentStorage());sim.sealDeployment();applyCampaignStageSupplies(campaignRecord,campaignStage,sim.state.agents,campaignMedkitRecipient);clearPreview();frameClock.reset(performance.now());lastStatus='';sync();focusGame();}
 el('deploy-squad').onclick=deploySquad;
 function confirmWithdrawal(){
  if(briefing||sim.state.phase!=='active')return true;

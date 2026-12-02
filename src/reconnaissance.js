@@ -21,7 +21,7 @@ export function reconQuote(wallet,key){
 export function reconFacts(state,tier){
  const count=(label,items)=>Array.isArray(items)?label+': '+items.length:null;
  const sec=state?.security||{};
- const basic=[count('Vigilantes del escenario',state?.guards),count('Sistemas electrónicos',sec.sensors),count('Cerraduras electrónicas',sec.locks),count('Alarmas',sec.alarms)];
+ const basic=[count('Vigilantes del escenario',state?.guards),count('Sensores',sec.sensors),count('Cerraduras electrónicas',sec.locks),count('Alarmas',sec.alarms)];
  const advanced=[count('Terminales',sec.terminals),count('Ordenadores',sec.computers),count('Conductos',state?.vents),count('Cuadros eléctricos',sec.breakers)];
  return (tier===1?basic:tier===2?[...basic,...advanced]:[]).filter(Boolean);
 }

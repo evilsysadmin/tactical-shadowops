@@ -1,3 +1,4 @@
+import {equippedWeaponArt} from './weaponArt.js';
 import {weaponDefinition} from './loadout.js';
 import {accessoryDefinition} from './accessoryCatalog.js';
 
@@ -23,4 +24,24 @@ export function renderInventoryAccessory(card,slot){
  }
  if(label.textContent!==state.label)label.textContent=state.label;
  if(label.hidden===state.occupied)label.hidden=!state.occupied;
+}
+
+// The live inventory can refresh every frame. Reuse an image for the same URL,
+// and ignore late events from a previously equipped item.
+const slotArtwork=new WeakMap();
+export function renderInventoryWeaponArt(card,slot){
+ const icon=card.querySelector('.inventory-item-icon');if(!icon)return;
+ const art=equippedWeaponArt(slot?.weapon,slot?.accessory);
+ const url=art?.url??null,previous=slotArtwork.get(icon);
+ if(previous?.url===url)return;
+ previous?.image?.remove();
+ icon.dataset.weaponArtState=url?'loading':'fallback';
+ if(!url){slotArtwork.set(icon,{url,image:null});return;}
+ const image=card.ownerDocument.createElement('img');
+ image.className='inventory-weapon-art';image.alt='';image.hidden=true;
+ image.width=art.width;image.height=art.height;image.decoding='async';
+ const record={url,image};slotArtwork.set(icon,record);
+ image.addEventListener('load',()=>{if(slotArtwork.get(icon)!==record)return;image.hidden=false;icon.dataset.weaponArtState='ready';},{once:true});
+ image.addEventListener('error',()=>{if(slotArtwork.get(icon)!==record)return;image.hidden=true;icon.dataset.weaponArtState='fallback';},{once:true});
+ icon.append(image);image.src=url;
 }

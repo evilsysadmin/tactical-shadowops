@@ -59,3 +59,20 @@ export function addExtractedSalvage(units,items=[]){
  }
  return next;
 }
+
+// Conditions are not part of the public search preview. Record only the
+// condition of equipment actually transferred from this enemy's inventory.
+export function recoveredWeaponConditions(index,guard){
+ const source=guard&&Object.hasOwn(guard,'inventory')?guard.inventory:createEnemyProfile(index)?.inventory;
+ const result=[];
+ for(const entry of guardSalvage(index,guard)){
+  if(entry.group!=='weapons')continue;
+  const values=source?.weaponConditions?.[entry.id];
+  if(!Array.isArray(values)||values.length!==entry.quantity||!values.every(n=>Number.isSafeInteger(n)&&n>=0&&n<=100))continue;
+  for(const condition of values)result.push({model:entry.id,condition});
+ }
+ return result;
+}
+export function collectedWeaponConditions(state){
+ return (state?.guards??[]).flatMap(g=>g.hp===0&&g.searched===true&&g.salvageRecovered===true&&Array.isArray(g.recoveredWeaponConditions)?g.recoveredWeaponConditions:[]);
+}

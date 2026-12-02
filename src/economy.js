@@ -1,3 +1,4 @@
+import {planWeaponInstanceAssignments,normalizeWeaponDeployment,deploymentSerials,pruneWeaponDeployment} from './weaponInstanceAssignment.js';
 import {initializeWeaponInstances,reconcileWeaponInstances} from './weaponInstances.js';
 import {normalizeRecon,reconQuote} from './reconnaissance.js';
 import {addExtractedSalvage} from './missionSalvage.js';
@@ -19,7 +20,8 @@ export function sanitizeEconomy(value,legacyChoices={}){
  const issued=count(value?.issued),equipmentUnits=normalizeEquipmentUnits(value,legacyChoices);
  const recon=normalizeRecon(value?.recon,issued);
  const instances=initializeWeaponInstances(equipmentUnits.weapons,value?.weaponInstances);
- return {weaponInstances:instances.ok?instances.ledger:null,...(recon?{recon}:{}),balance:Number.isSafeInteger(value?.balance)&&value.balance>=0?value.balance:STARTING_CREDITS,issued,settled:Math.min(issued,count(value?.settled)),ownedWeapons:normalizeWeaponLicenses(Object.keys(equipmentUnits.weapons)),ownedAccessories:normalizeAccessoryLicenses(Object.keys(equipmentUnits.accessories)),ammoStock:normalizeAmmoStock(value?.ammoStock),vendorStock:normalizeVendorStock(value?.vendorStock),equipmentUnits};
+ const deployment=normalizeWeaponDeployment(value?.weaponDeployment,issued,instances.ok?instances.ledger:null);
+ return {...(deployment?{weaponDeployment:deployment}:{}),weaponInstances:instances.ok?instances.ledger:null,...(recon?{recon}:{}),balance:Number.isSafeInteger(value?.balance)&&value.balance>=0?value.balance:STARTING_CREDITS,issued,settled:Math.min(issued,count(value?.settled)),ownedWeapons:normalizeWeaponLicenses(Object.keys(equipmentUnits.weapons)),ownedAccessories:normalizeAccessoryLicenses(Object.keys(equipmentUnits.accessories)),ammoStock:normalizeAmmoStock(value?.ammoStock),vendorStock:normalizeVendorStock(value?.vendorStock),equipmentUnits};
 }
 export function readEconomy(storage){
  const choices=readDeployment(storage);let data=null;
@@ -36,7 +38,7 @@ export function beginEconomyRun(storage){
 }
 // Launch transaction: the new run ID and stock debit share one persistent write.
 // A stale briefing cannot submit the same stock selection again with its old ID.
-export function beginEconomyRunWithStock(storage,selection={},expectedIssued){
+export function beginEconomyRunWithStock(storage,selection={},expectedIssued,choices){
  const record=readEconomy(storage);
  const reject=reason=>({accepted:false,reason,record,id:null});
  if(expectedIssued!==undefined&&expectedIssued!==record.issued)return reject('stale');
@@ -44,6 +46,11 @@ export function beginEconomyRunWithStock(storage,selection={},expectedIssued){
  const plan=reserveAmmoLots(record,selection);
  if(!plan.accepted)return reject(plan.reason);
  const next={...plan.record,issued:record.issued+1};
+ if(choices!==undefined){
+  const binding=planWeaponInstanceAssignments(record.equipmentUnits.weapons,record.weaponInstances,choices,record.weaponDeployment?.assignments);
+  if(!binding.ok)return reject(binding.reason);
+  next.weaponDeployment={run:next.issued,assignments:binding.assignments};
+ }else delete next.weaponDeployment;
  return writeEconomy(storage,next)?{accepted:true,id:next.issued,reserved:plan.reserved,record:next}:reject('storage');
 }
 export function missionPayment(report,contract){
@@ -83,9 +90,10 @@ function commitEquipmentTrade(storage,record,result,group,id,delta){
  if(next===0)delete units[id];else units[id]=next;
  const vendorStock=changeVendorStock(record.vendorStock,group,id,-delta);
  if(!vendorStock)return {accepted:false,reason:delta>0?'sold-out':'overflow',record};
- const instances=group==='weapons'?reconcileWeaponInstances(record.equipmentUnits.weapons,units,record.weaponInstances):{ok:true,ledger:record.weaponInstances};
+ const instances=group==='weapons'?reconcileWeaponInstances(record.equipmentUnits.weapons,units,record.weaponInstances,record.issued>record.settled?deploymentSerials(record.weaponDeployment):[]):{ok:true,ledger:record.weaponInstances};
  if(!instances.ok)return {accepted:false,reason:instances.reason,record};
- const updated=sanitizeEconomy({...result.record,weaponInstances:instances.ledger,vendorStock,equipmentUnits:{...record.equipmentUnits,[group]:units}});
+ const deployment=instances.ledger?pruneWeaponDeployment(record.weaponDeployment,instances.ledger):null;
+ const updated=sanitizeEconomy({...result.record,weaponDeployment:deployment,weaponInstances:instances.ledger,vendorStock,equipmentUnits:{...record.equipmentUnits,[group]:units}});
  return writeEconomy(storage,updated)?{...result,record:updated}:{accepted:false,reason:'storage',record};
 }
 export function buyWeaponLicense(storage,id){

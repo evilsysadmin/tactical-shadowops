@@ -50,13 +50,14 @@ export function weaponConditionLabel(condition){
 
 // Stock transactions only. Until assignment uses serials, do not expose
 // individual sale or live wear; removing a unit uses a stable last-in rule.
-export function reconcileWeaponInstances(before,after,ledger){
+export function reconcileWeaponInstances(before,after,ledger,protectedSerials=[]){
  if(!validateWeaponInstances(before,ledger)||!countEntries(after))return {ok:false,reason:'invalid-ledger'};
- const items=[...ledger.items];let nextSerial=ledger.nextSerial;
+ const items=[...ledger.items],protectedSet=new Set(protectedSerials);let nextSerial=ledger.nextSerial;
  for(const [model,oldCount] of Object.entries(before)){
   const removed=oldCount-(after[model]??0);
   if(removed<=0)continue;
-  const serials=items.filter(i=>i.model===model).sort((a,b)=>b.serial-a.serial).slice(0,removed).map(i=>i.serial);
+  const serials=items.filter(i=>i.model===model&&!protectedSet.has(i.serial)).sort((a,b)=>b.serial-a.serial).slice(0,removed).map(i=>i.serial);
+  if(serials.length!==removed)return {ok:false,reason:'equipped'};
   for(const serial of serials)items.splice(items.findIndex(i=>i.serial===serial),1);
  }
  for(const [model,newCount] of countEntries(after)){

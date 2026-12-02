@@ -11,7 +11,11 @@ const starter=Object.freeze([STARTER_WEAPON.id]);
 export function weaponPrice(id){
  return weaponDefinition(id)&&Object.hasOwn(WEAPON_PRICES,id)?WEAPON_PRICES[id]:null;
 }
+// The engine armory is not the merchant's assortment. Only explicitly priced
+// models appear in NEXO's catalog; owned equipment can exist independently.
+export const NEXO_WEAPON_CATALOG=Object.freeze(ARMORY.filter(w=>weaponPrice(w.id)!==null));
 export function normalizeWeaponLicenses(owned,legacyChoices={}){
+
  const ids=new Set(starter);
  if(Array.isArray(owned)){for(const id of owned)if(weaponPrice(id)!==null)ids.add(id);}
  else if(legacyChoices&&typeof legacyChoices==='object'){

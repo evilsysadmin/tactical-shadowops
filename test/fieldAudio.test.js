@@ -44,3 +44,22 @@ test('player is silent when muted or suspended, caches buffers and pans position
  assert.equal(audio.play(cues,ctx,false),0);assert.equal(audio.play(cues,{...ctx,state:'suspended'}),0);
  assert.equal(audio.play(cues,ctx,true,c=>c.x/10-1),3);assert.equal(created,2);assert.equal(pans.length,2);assert.equal(pans[1].pan.value,.8);
 });
+
+test('reload foley has two separated accents and a finite deterministic waveform',()=>{
+ const sr=16000,s=deviceSamples(sr,'reload');
+ assert.ok(bounded(s));assert.deepEqual(s,deviceSamples(sr,'reload'));
+ const region=(a,b)=>energy(s.slice(Math.floor(sr*a),Math.floor(sr*b)));
+ assert.ok(region(.012,.04)>1e-4);
+ assert.ok(region(.128,.16)>1e-4);
+ assert.ok(region(.09,.11)<region(.012,.04)*.1);
+});
+test('reload cue follows committed reloads, not previews, loading or repeated frames',()=>{
+ const g=makeSim(MAP,{mode:'turns'}),t=makeCueTracker(),a=g.state.agents[0];
+ a.loadout.magazine--;
+ assert.deepEqual(t.collect(g.state),[]);
+ g.previewReload(0);assert.deepEqual(t.collect(g.state),[]);
+ assert.ok(g.reload(0));
+ assert.deepEqual(t.collect(g.state).map(c=>c.kind),['reload']);
+ assert.deepEqual(t.collect(g.state),[]);
+ t.reset();assert.deepEqual(t.collect(g.state),[]);
+});

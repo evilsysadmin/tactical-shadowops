@@ -12,7 +12,7 @@ export function captureDeployment(sim){
   const choices={primary:a.loadout.slots.primary.weapon,secondary:a.loadout.slots.secondary.weapon};
   for(const key of ['primary','secondary']){
    const slot=a.loadout.slots[key];
-   if(weaponDefinition(slot.weapon)&&accessoryDefinition(slot.accessory))choices[key+'Accessory']=slot.accessory;
+   if(!slot.lootAccessory&&weaponDefinition(slot.weapon)&&accessoryDefinition(slot.accessory))choices[key+'Accessory']=slot.accessory;
   }
   return [a.name,choices];
  }));

@@ -1,3 +1,4 @@
+import {enemyGameDamage} from './enemyGameDamage.js';
 import {discardLootPlan} from './carriedLootDiscard.js';
 import {carriedAccessoryPlan,carriedWeaponPlan} from './carriedLootUse.js';
 import {recordEquipmentUse} from './equipmentUse.js';
@@ -810,7 +811,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   if(!hostile)blowCover(source,'disparo: el disfraz ya no sirve.');
   source.angle=Math.atan2(target.y-source.y,target.x-source.x);
   source.cooldown=hostile?1.05:.65;
-  const baseDamage=hostile?20:Math.round(activeWeapon(source.loadout).damage*(spec?.damageScale??1)*damageFactor(source.skills));
+  const baseDamage=hostile?enemyGameDamage(source):Math.round(activeWeapon(source.loadout).damage*(spec?.damageScale??1)*damageFactor(source.skills));
   const protection=turnMode?attackProtection(geometry,source,target):{kind:'none',multiplier:1};
   const damage=protectedDamage(baseDamage,protection);
   const before=target.hp??100;target.hp=Math.max(0,before-damage);

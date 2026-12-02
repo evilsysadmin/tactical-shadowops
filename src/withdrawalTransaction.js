@@ -67,3 +67,8 @@ export function recoverWithdrawalTransaction(storage){
   return {ok:true,recovered:true,roster:JSON.parse(target.roster)};
  }catch{return fail('storage');}
 }
+
+// Unreadable storage is not evidence that an outstanding intent is absent.
+export function hasPendingWithdrawal(storage){
+ try{return !storage||storage.getItem(WITHDRAWAL_PENDING_KEY)!==null;}catch{return true;}
+}

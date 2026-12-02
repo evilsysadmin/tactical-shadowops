@@ -24,3 +24,8 @@ export function carriedLoad(agent,loot=[]){
  const value=strength(agent?.strength),capacity=carryCapacity(value),total=deployed+recovered;
  return {strength:value,deployed,recovered,total,capacity,overloaded:total>capacity};
 }
+
+export function pickupLoad(agent,carried,incoming,medkit=false){
+ const current=carriedLoad(agent,carried),added=incoming.reduce((n,e)=>n+itemLoad(e.group,e.id)*count(e.quantity),0)+(medkit?1:0);
+ return {ok:added===0||current.total+added<=current.capacity,current:current.total,added,capacity:current.capacity};
+}

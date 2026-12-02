@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {inventoryAccessoryState,renderInventoryAccessory} from '../src/inventoryAccessoryView.js';
+import {inventoryAccessoryState,renderInventoryAccessory,renderInventoryWeaponArt} from '../src/inventoryAccessoryView.js';
 test('accessory state comes only from the actual occupied slot',()=>{
  assert.deepEqual(inventoryAccessoryState({weapon:'service'}),{id:null,label:'De serie',occupied:true});
  assert.deepEqual(inventoryAccessoryState({weapon:'service',accessory:'suppressor'}),{id:'suppressor',label:'Silenciador',occupied:true});
@@ -24,4 +24,19 @@ test('reuses the existing badge on equip, remove and empty slot',()=>{
  renderInventoryAccessory(card,{weapon:'service'});
  assert.equal(children[0].hidden,false);
  assert.equal(children.length,1);
+});
+
+test('live slot art is stable, handles stale events and falls back on empty or error',()=>{
+ const children=[];const icon={dataset:{},append(node){children.push(node)}};
+ const card={querySelector:()=>icon,ownerDocument:{createElement:()=>({events:{},addEventListener(key,fn){this.events[key]=fn},remove(){children.splice(children.indexOf(this),1)}})}};
+ renderInventoryWeaponArt(card,{weapon:'service'});const old=children[0];
+ assert.equal(icon.dataset.weaponArtState,'loading');assert.equal(old.hidden,true);
+ renderInventoryWeaponArt(card,{weapon:'service'});assert.equal(children.length,1);
+ old.events.load();assert.equal(icon.dataset.weaponArtState,'ready');assert.equal(old.hidden,false);
+ renderInventoryWeaponArt(card,{weapon:'service',accessory:'suppressor'});const next=children[0];
+ assert.notEqual(old,next);assert.equal(children.length,1);
+ old.events.load();assert.equal(icon.dataset.weaponArtState,'loading');
+ next.events.error();assert.equal(icon.dataset.weaponArtState,'fallback');assert.equal(next.hidden,true);
+ renderInventoryWeaponArt(card,{weapon:null});assert.equal(children.length,0);
+ next.events.load();assert.equal(icon.dataset.weaponArtState,'fallback');
 });

@@ -1,3 +1,4 @@
+import {normalizeRecon,reconQuote} from './reconnaissance.js';
 import {addExtractedSalvage} from './missionSalvage.js';
 import {repairLegacyStarterWallet} from './legacyStarterWallet.js';
 import {normalizeAmmoStock,buyAmmoLots,sellAmmoLots,reserveAmmoLots} from './ammunitionStock.js';
@@ -15,7 +16,8 @@ const LEGACY_STARTING_CREDITS=1000;
 const count=n=>Number.isSafeInteger(n)&&n>=0?n:0;
 export function sanitizeEconomy(value,legacyChoices={}){
  const issued=count(value?.issued),equipmentUnits=normalizeEquipmentUnits(value,legacyChoices);
- return {balance:Number.isSafeInteger(value?.balance)&&value.balance>=0?value.balance:STARTING_CREDITS,issued,settled:Math.min(issued,count(value?.settled)),ownedWeapons:normalizeWeaponLicenses(Object.keys(equipmentUnits.weapons)),ownedAccessories:normalizeAccessoryLicenses(Object.keys(equipmentUnits.accessories)),ammoStock:normalizeAmmoStock(value?.ammoStock),vendorStock:normalizeVendorStock(value?.vendorStock),equipmentUnits};
+ const recon=normalizeRecon(value?.recon,issued);
+ return {...(recon?{recon}:{}),balance:Number.isSafeInteger(value?.balance)&&value.balance>=0?value.balance:STARTING_CREDITS,issued,settled:Math.min(issued,count(value?.settled)),ownedWeapons:normalizeWeaponLicenses(Object.keys(equipmentUnits.weapons)),ownedAccessories:normalizeAccessoryLicenses(Object.keys(equipmentUnits.accessories)),ammoStock:normalizeAmmoStock(value?.ammoStock),vendorStock:normalizeVendorStock(value?.vendorStock),equipmentUnits};
 }
 export function readEconomy(storage){
  const choices=readDeployment(storage);let data=null;
@@ -124,4 +126,14 @@ export function buyEquipmentUnit(storage,group,id){
 export function sellEquipmentUnit(storage,group,id,liveChoices={}){
  const record=readEconomy(storage),result=equipmentUnitTrade(record,group,id,'sell',readDeployment(storage),liveChoices);
  return commitEquipmentTrade(storage,record,result,group,id,-1);
+}
+
+// The credit debit and dossier entitlement share one durable wallet write.
+export function buyReconnaissance(storage,key,expectedTier){
+ const record=readEconomy(storage),quote=reconQuote(record,key);
+ const reject=reason=>({accepted:false,reason,record});
+ if(!quote.ok)return reject(quote.reason);
+ if(quote.tier!==expectedTier)return reject('stale');
+ const next={...record,balance:record.balance-quote.cost,recon:{key,issued:record.issued,tier:quote.tier+1}};
+ return writeEconomy(storage,next)?{accepted:true,record:next}:reject('storage');
 }

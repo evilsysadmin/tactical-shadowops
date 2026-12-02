@@ -1,3 +1,5 @@
+import {reconScope} from './reconnaissance.js';
+import {renderReconnaissance} from './reconnaissanceView.js';
 import {mountMedkitArt} from './weaponArt.js';
 import {gameStorage} from './accountStorage.js';
 import {salvageLabel} from './missionSalvage.js';
@@ -8,7 +10,7 @@ import {resetLocalProgress} from './localProgressReset.js';
 import {renderSquadServiceStats} from './squadServiceStats.js';
 import {deploymentStockStatus} from './equipmentUnits.js';
 import {renderSquadStock} from './squadStockView.js';
-import {readEconomy,beginEconomyRun,settleEconomyRun,initializeEconomyLicenses,buyEquipmentUnit,sellEquipmentUnit,buyStockLots,sellStockLots} from './economy.js';
+import {readEconomy,buyReconnaissance,beginEconomyRun,settleEconomyRun,initializeEconomyLicenses,buyEquipmentUnit,sellEquipmentUnit,buyStockLots,sellStockLots} from './economy.js';
 import {createStockView} from './stockView.js';
 import {createAccessoryMarketView} from './accessoryMarketView.js';
 import {readAudioPreferences,writeAudioPreferences,audioChannelEnabled} from './audioPreferences.js';
@@ -413,11 +415,16 @@ function renderMissionScoreBreakdown(report){
  const note=document.createElement('p');note.textContent='Los contratos, la inteligencia secundaria y las condecoraciones se registran aparte: no añaden puntos a esta fórmula.';
  panel.replaceChildren(title,list,rank,note);
 }
+function currentReconScope(){return reconScope([scenario.id,opCode,extraction,security,difficulty,sim.state.mode,campaignStage,followupId]);}
 function renderEconomyBalance(){
  const anchor=el('briefing-operation');let line=el('briefing-credits');
  if(!line){line=document.createElement('p');line.id='briefing-credits';line.className='briefing-note';anchor.after(line);}
  const wallet=readEconomy(deploymentStorage()),value='Fondos de la escuadra: '+wallet.balance+' CR';
  if(line.textContent!==value)line.textContent=value;
+ renderReconnaissance(line,{wallet,key:currentReconScope(),state:sim.state,allowed:briefing&&deploymentRosterReady(),buy:(key,tier)=>{
+  if(!briefing||selectingMission||!deploymentRosterReady()||key!==currentReconScope())return {accepted:false,reason:'stale'};
+  const result=buyReconnaissance(deploymentStorage(),key,tier);renderEconomyBalance();return result;
+ }});
  let audit=el('briefing-stock-audit');
  if(!audit){audit=document.createElement('p');audit.id='briefing-stock-audit';audit.className='briefing-note';audit.setAttribute('role','status');line.after(audit);}
  const rosterReady=deploymentRosterReady(),status=rosterReady?deploymentStockStatus(wallet.equipmentUnits,captureDeployment(sim)):{ok:false,message:'Plantilla no disponible o modificada. Recarga para comprobar su estado antes de desplegar.'};
@@ -686,7 +693,7 @@ for(const root of [el('bar'),el('squad-hud')])root.addEventListener('click',e=>{
 el('reload-weapon').onclick=reloadWeapon;el('undo').onclick=()=>{undoAction();focusGame();};el('overwatch').onclick=overwatch;el('hold').onclick=hold;el('go').onclick=go;el('retry').onclick=reset;el('door').onclick=door;el('hack').onclick=hackTerminal;el('takedown').onclick=silentTakedown;el('lure').onclick=toggleLure;el('smoke').onclick=toggleSmoke;el('both').onclick=()=>select(-1);el('append').onclick=append;el('stop').onclick=stop;el('a0').onclick=()=>select(0);el('a1').onclick=()=>select(1);el('pause').onclick=toggle;el('quiet').onclick=quiet;el('restart').onclick=reset;el('new-op').onclick=newOperation;el('retry-new').onclick=newOperation;el('classic-op').onclick=()=>changeOperation(CLASSIC);
 el('extraction-select').onchange=()=>{if(!changeOperation(opCode,el('extraction-select').value))el('extraction-select').value=extraction;};
 el('security-select').onchange=()=>{if(!changeOperation(opCode,extraction,el('security-select').value))el('security-select').value=security;};
-for(const modifier of DIFFICULTY_MODIFIERS){const checkbox=el('difficulty-'+modifier.id);checkbox.onchange=()=>{if(!briefing){checkbox.checked=hasDifficultyModifier(difficulty,modifier.id);return;}difficulty=toggleDifficultyModifier(difficulty,modifier.id,checkbox.checked);sim.state.difficulty=difficulty;showOperation();sync();};}
+for(const modifier of DIFFICULTY_MODIFIERS){const checkbox=el('difficulty-'+modifier.id);checkbox.onchange=()=>{if(!briefing){checkbox.checked=hasDifficultyModifier(difficulty,modifier.id);return;}difficulty=toggleDifficultyModifier(difficulty,modifier.id,checkbox.checked);sim.state.difficulty=difficulty;showOperation();renderEconomyBalance();sync();};}
 el('op-form').onsubmit=e=>{e.preventDefault();const input=el('op-code'),status=el('op-code-status'),code=parseOperationCode(input.value);if(code===null){input.setAttribute('aria-invalid','true');status.textContent='Código inválido. Usa BE-NNNN o cuatro cifras.';return;}input.removeAttribute('aria-invalid');if(changeOperation(code)){input.value='';status.textContent='Operación '+sim.operation.label+' cargada.';}else status.textContent='Se mantiene la operación actual.';};
 el('op-code').oninput=()=>{el('op-code').removeAttribute('aria-invalid');el('op-code-status').textContent='';};
 function navigateScenario(next){const select=el('scenario-select');if(!confirmWithdrawal()){select.value=scenario.id;return;}const url=new URL(location.href);for(const k of ['op','ex','sec','campaign','stage','followup'])url.searchParams.delete(k);if(next!==BLACK_ENVELOPE_ID)url.searchParams.set('scenario',next);else url.searchParams.delete('scenario');abandoning=true;writeSave();location.assign(url.href);}

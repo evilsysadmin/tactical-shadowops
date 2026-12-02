@@ -1,4 +1,4 @@
-import {createWeaponArt} from './weaponArt.js';
+import {createCatalogWeaponArt} from './weaponArt.js';
 import {ARMORY,STARTER_WEAPON} from './loadout.js';
 import {ACCESSORIES} from './accessoryCatalog.js';
 import {AMMO_LOTS,ammoLotProfile} from './ammunitionCatalog.js';
@@ -33,7 +33,7 @@ export function renderSquadStock(container,wallet,choices={}){
   const section=document.createElement('section');section.className='stock-group';section.dataset.stockGroup=group.id;
   const title=document.createElement('h3');title.textContent=group.name;section.append(title);
   if(!group.items.length){const empty=document.createElement('small');empty.textContent='Sin existencias';section.append(empty);}
-  else{const list=document.createElement('ul');for(const item of group.items){const row=document.createElement('li');row.dataset.stockItem=item.id;const description=document.createElement('div'),name=document.createElement('strong'),detail=document.createElement('small');name.textContent=item.name;detail.textContent=item.detail;description.append(name,document.createElement('br'),detail);if(item.assigned!==undefined){const allocation=document.createElement('small');allocation.textContent=item.assigned+' asignadas · '+item.available+' libres'+(item.assigned>item.quantity?' · Revisar asignación':'');description.append(document.createElement('br'),allocation);}if(group.id==='weapons'){const art=createWeaponArt(item.id);if(art)description.append(art);}row.append(description);if(item.quantity!==undefined){const quantity=document.createElement('strong');quantity.textContent=String(item.quantity)+' '+(item.unit??'lotes');row.append(quantity);}list.append(row);}section.append(list);}
+  else{const list=document.createElement('ul');for(const item of group.items){const row=document.createElement('li');row.dataset.stockItem=item.id;const description=document.createElement('div'),name=document.createElement('strong'),detail=document.createElement('small');name.textContent=item.name;detail.textContent=item.detail;description.append(name,document.createElement('br'),detail);if(item.assigned!==undefined){const allocation=document.createElement('small');allocation.textContent=item.assigned+' asignadas · '+item.available+' libres'+(item.assigned>item.quantity?' · Revisar asignación':'');description.append(document.createElement('br'),allocation);}if(group.id==='weapons'){const art=createCatalogWeaponArt(item.id);if(art)description.append(art);}row.append(description);if(item.quantity!==undefined){const quantity=document.createElement('strong');quantity.textContent=String(item.quantity)+' '+(item.unit??'lotes');row.append(quantity);}list.append(row);}section.append(list);}
   container.append(section);
  }
 }

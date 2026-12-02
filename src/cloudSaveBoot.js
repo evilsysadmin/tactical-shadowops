@@ -9,7 +9,7 @@ const copy={
  choose_version:'La partida local y la de tu cuenta son distintas. Elige cuál conservar.'
 };
 const statusText={
- saved:'Guardado en la cuenta',unchanged:'Guardado en la cuenta',
+ saved:'Última sincronización confirmada',unchanged:'Sin cambios pendientes',ready:'Sincronización disponible',
  conflict:'Conflicto de guardado · progreso local',protected_remote:'Partida remota protegida · progreso local',
  protected_local:'Partida local protegida',local_changed:'Partida local modificada · sincronización detenida',
  local_only:'Solo progreso local',storage_failed:'Error de almacenamiento local',
@@ -62,7 +62,7 @@ export function createCloudSaveBoot(subject,{storage=gameStorage(),transport=cre
  }
  function play(){
   if(stopped)return;
-  show(sync.status()==='ready'?'unchanged':sync.status());
+  show(sync.status());
   if(sync.status()!=='ready')return;
   timer=setInterval(async()=>{
    if(stopped||doc.hidden)return;

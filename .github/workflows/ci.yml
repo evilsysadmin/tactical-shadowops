@@ -2,6 +2,8 @@ name: Prototype CI
 on:
   pull_request:
     branches: [main]
+  push:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -50,3 +52,17 @@ jobs:
           path: artifacts/*.png
           if-no-files-found: ignore
           retention-days: 3
+      # Publication belongs to Infra; this is only an immutable source candidate.
+      - name: Record source revision
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          test -f dist/index.html
+          printf '{"source_sha":"%s"}\n' "$GITHUB_SHA" > dist/release.json
+      - name: Upload validated staging candidate
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@v4
+        with:
+          name: tactical-staging-${{ github.sha }}
+          path: dist/
+          if-no-files-found: error
+          retention-days: 7

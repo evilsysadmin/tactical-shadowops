@@ -1,3 +1,4 @@
+import {salvageLabel} from './missionSalvage.js';
 import {renderInventoryAccessory} from './inventoryAccessoryView.js';
 import {readRoster,bindRosterToMission,rosterMatchesMission} from './operativeRoster.js';
 import {loadMarketBackdrop} from './art.js';
@@ -190,7 +191,7 @@ function contextActions(index,wx,wy){
  else if(body>=0&&dragPlan){const mine=dragPlan.guard===body;out.push({id:'drag',label:'Arrastrar cuerpo',detail:detail(mine?dragPlan:out_of_reach(dragPlan),'Agachado y más lento'),ok:dragPlan.ok&&mine,run:commit(()=>sim.drag(index))});}
  const sp=sim.previewSearch(index),searchFor=dragPlan?.action==='drop'?dragPlan.guard:body;
  if(sp&&searchFor>=0){if(s.guards[searchFor].searched)out.push({id:'search',label:'Registrar cuerpo',detail:'Ya registrado',ok:false,run:()=>{}});
-  else{const mine=sp.guard===searchFor;out.push({id:'search',label:'Registrar cuerpo',detail:detail(mine?sp:out_of_reach(sp),[sp.keycard&&'Tarjeta',sp.rounds+' balas',sp.medkit&&'Botiquín'].filter(Boolean).join(', ')),ok:sp.ok&&mine,run:commit(()=>sim.searchBody(index))});}}
+  else{const mine=sp.guard===searchFor;out.push({id:'search',label:'Registrar cuerpo',detail:detail(mine?sp:out_of_reach(sp),[sp.keycard&&'Tarjeta',sp.rounds+' balas',sp.medkit&&'Botiquín',salvageLabel(sp.salvage)&&('Equipo: '+salvageLabel(sp.salvage))].filter(Boolean).join(', ')),ok:sp.ok&&mine,run:commit(()=>sim.searchBody(index))});}}
  const dp=sim.previewDisguise(index),wearFor=dragPlan?.action==='drop'?dragPlan.guard:body;
  if(dp&&wearFor>=0){const g=s.guards[wearFor],mine=dp.guard===wearFor;
   if(g.stripped)out.push({id:'disguise',label:'Ponerse el uniforme',detail:'Ya no lleva uniforme',ok:false,run:()=>{}});
@@ -428,6 +429,9 @@ function renderMissionPayment(report,contract){
  let line=el('report-credits');if(!line){line=document.createElement('p');line.id='report-credits';el('report-best').after(line);}
  line.textContent=result.accepted?'Pago: +'+result.payment.total+' CR'+(result.payment.items.length?' · '+result.payment.items.map(i=>i.label+' +'+i.credits).join(' · '):' · Sin pago por operación fallida')+' · Saldo: '+result.record.balance+' CR':'Pago no registrado · Saldo: '+result.record.balance+' CR';
  el('report-payment-metric').textContent=result.accepted?'+'+result.payment.total+' CR':'—';
+ let loot=el('report-salvage');if(!loot){loot=document.createElement('p');loot.id='report-salvage';loot.setAttribute('role','status');line.after(loot);}
+ loot.hidden=!report.salvage?.length;
+ loot.textContent=loot.hidden?'':(report.success?(result.accepted?'Equipo recuperado en almacén: ':'Recuperación no registrada: '):'Equipo perdido sin extracción: ')+salvageLabel(report.salvage);
  renderEconomyBalance();
 }
 function showReport(){

@@ -1,3 +1,4 @@
+import {guardSalvage,salvageLabel} from './missionSalvage.js';
 import {serviceIdentity} from './operativeIdentity.js';
 import {configureAccessory} from './accessoryLoadout.js';
 import {alertDifficultyFactor,deploymentReserve,extractionRemaining} from './difficulty.js';
@@ -327,15 +328,15 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   const g=searchTarget(a),ap=turnMode?AP_COST.search:0;
   const reason=state.phase!=='active'?'inactive':!g?'none':a.hack?'busy':turnMode&&!ready()?'phase':turnMode&&a.ap<ap?'budget':null;
   const gi=g?state.guards.indexOf(g):-1;
-  return {ok:reason===null,reason,ap,guard:gi,rounds:SEARCH_ROUNDS,keycard:state.keycards===0,medkit:gi>=0&&carriesMedkit(gi)&&a.loadout.medkits<MEDKIT_CAP};
+  return {ok:reason===null,reason,ap,guard:gi,rounds:SEARCH_ROUNDS,keycard:state.keycards===0,medkit:gi>=0&&carriesMedkit(gi)&&a.loadout.medkits<MEDKIT_CAP,salvage:gi>=0?guardSalvage(gi):[]};
  }
  function searchBody(index=state.selected){
   const plan=previewSearch(index);if(!plan?.ok)return false;
   const a=state.agents[index],g=state.guards[plan.guard];
   if(turnMode&&!spend(a,plan.ap))return false;
   a.route=[];a.waypoints=[];a.target=null;clearHold(a);
-  g.searched=true;state.bodiesSearched++;state.keycards++;a.loadout.reserve+=SEARCH_ROUNDS;if(plan.medkit)a.loadout.medkits++;
-  notify(a.name+': cuerpo registrado. '+[plan.keycard&&'Tarjeta de acceso',SEARCH_ROUNDS+' balas',plan.medkit&&'un botiquín'].filter(Boolean).join(', ')+'.');return true;
+  g.searched=true;g.salvageRecovered=true;state.bodiesSearched++;state.keycards++;a.loadout.reserve+=SEARCH_ROUNDS;if(plan.medkit)a.loadout.medkits++;
+  notify(a.name+': cuerpo registrado. '+[plan.keycard&&'Tarjeta de acceso',SEARCH_ROUNDS+' balas',plan.medkit&&'un botiquín',salvageLabel(plan.salvage)&&('Equipo recuperado: '+salvageLabel(plan.salvage)+' (pendiente de extracción)')].filter(Boolean).join(', ')+'.');return true;
  }
  // Silent takedown: an operative right behind or beside an unaware guard knocks
  // it out without a shot. Clean-run friendly, but the scuffle makes a faint noise.

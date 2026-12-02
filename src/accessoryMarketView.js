@@ -1,3 +1,4 @@
+import {createAccessoryArt} from './weaponArt.js';
 import {createAccessoryEffectNote} from './accessoryGameEffects.js';
 import {ACCESSORIES} from './accessoryCatalog.js';
 import {equipmentUnitTradePlan} from './equipmentUnitTrade.js';
@@ -49,7 +50,7 @@ export function createAccessoryMarketView({anchor,getWallet,getChoices,getSavedC
      signature='';onChange();refresh();};
     actions.append(b);
    }
-   const supply=document.createElement('small');supply.className='market-vendor-stock';supply.textContent=row.vendor?'Nexo: '+row.vendor+' disponibles':'Nexo: agotado';card.append(name,marketPriceLabel(row.id,row.price));const effect=createAccessoryEffectNote(row.id);if(effect)card.append(effect);card.append(supply,stock,actions);
+   const supply=document.createElement('small');supply.className='market-vendor-stock';supply.textContent=row.vendor?'Nexo: '+row.vendor+' disponibles':'Nexo: agotado';card.append(name);const art=createAccessoryArt(row.id);if(art)card.append(art);card.append(marketPriceLabel(row.id,row.price));const effect=createAccessoryEffectNote(row.id);if(effect)card.append(effect);card.append(supply,stock,actions);
    list.append(card);
   }
   if(previous)(focusButton||summary).focus({preventScroll:true});

@@ -1,0 +1,33 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readEconomy,beginEconomyRunWithStock,settleEconomyRun} from '../src/economy.js';
+import {gameWear,settleEquipmentWear} from '../src/equipmentWear.js';
+import {initializeWeaponInstances} from '../src/weaponInstances.js';
+const storage=()=>{const data=new Map();return {getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v)}};
+const choices={Vega:{primary:'kyonshang'},Echo:{primary:'kyonshang'}};
+test('condition settlement is per serial, persists on failure, and cannot be applied twice',()=>{
+ const s=storage(),run=beginEconomyRunWithStock(s,{},0,choices);
+ assert.equal(run.accepted,true);
+ const serial=run.record.weaponDeployment.assignments.Vega.primary;
+ const report={success:false,equipmentUse:{Vega:{primary:17,secondary:0}}};
+ const blocked={getItem:s.getItem,setItem(){throw Error('quota')}};
+ assert.equal(settleEconomyRun(blocked,run.id,report).accepted,false);
+ assert.equal(readEconomy(s).weaponInstances.items.find(i=>i.serial===serial).condition,100);
+ const result=settleEconomyRun(s,run.id,report);
+ assert.equal(result.accepted,true);
+ assert.equal(result.wear[0].serial,serial);
+ assert.equal(readEconomy(s).weaponInstances.items.find(i=>i.serial===serial).condition,97);
+ assert.equal(readEconomy(s).weaponInstances.items.find(i=>i.serial!==serial).condition,100);
+ assert.equal(settleEconomyRun(s,run.id,report).accepted,false);
+ assert.equal(readEconomy(s).weaponInstances.items.find(i=>i.serial===serial).condition,97);
+});
+test('wear is bounded and rejects unknown slots, negative use and missing binding',()=>{
+ const counts={demo:1},ledger=initializeWeaponInstances(counts).ledger;
+ const binding={run:1,assignments:{Vega:{primary:1}}};
+ assert.equal(gameWear(0),0);assert.equal(gameWear(1),1);assert.equal(gameWear(8000),100);
+ assert.equal(settleEquipmentWear(counts,ledger,binding,1,{Vega:{primary:8000}}).ledger.items[0].condition,0);
+ assert.equal(settleEquipmentWear(counts,ledger,binding,1,{Vega:{secondary:1}}).ok,false);
+ assert.equal(settleEquipmentWear(counts,ledger,binding,1,{Vega:{primary:-1}}).ok,false);
+ assert.equal(settleEquipmentWear(counts,ledger,binding,1,{Other:{primary:1}}).ok,false);
+ assert.deepEqual(settleEquipmentWear(counts,ledger,null,1,{Vega:{primary:8}}).ledger,ledger);
+});

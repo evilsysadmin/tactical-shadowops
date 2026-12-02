@@ -1,4 +1,5 @@
 import {planMaintenance} from './equipmentMaintenance.js';
+import {settleEquipmentWear} from './equipmentWear.js';
 import {planWeaponInstanceAssignments,normalizeWeaponDeployment,deploymentSerials,pruneWeaponDeployment} from './weaponInstanceAssignment.js';
 import {initializeWeaponInstances,reconcileWeaponInstances,applySalvageConditions} from './weaponInstances.js';
 import {normalizeRecon,reconQuote} from './reconnaissance.js';
@@ -77,8 +78,10 @@ export function settleEconomyRun(storage,id,report,contract){
  if(!instances.ok)return {accepted:false,record,payment:null};
  const recovered=changed?applySalvageConditions(equipmentUnits.weapons,record.weaponInstances,instances.ledger,report.salvageConditions??[]):instances;
  if(!recovered.ok)return {accepted:false,record,payment:null};
- const next={...record,equipmentUnits,weaponInstances:recovered.ledger,balance:record.balance+payment.total,settled:id};
- return writeEconomy(storage,next)?{accepted:true,record:next,payment}:{accepted:false,record,payment:null};
+ const worn=settleEquipmentWear(equipmentUnits.weapons,recovered.ledger,record.weaponDeployment,id,report.equipmentUse);
+ if(!worn.ok)return {accepted:false,record,payment:null};
+ const next={...record,equipmentUnits,weaponInstances:worn.ledger,balance:record.balance+payment.total,settled:id};
+ return writeEconomy(storage,next)?{accepted:true,record:next,payment,wear:worn.changes}:{accepted:false,record,payment:null};
 }
 
 // All purchases use the same persistent record as mission payouts. A failed

@@ -17,15 +17,25 @@ export function salvageDefinition(group,id){
  if(group==='accessories')return accessoryDefinition(id);
  return null;
 }
+// Fictional material recovered alongside existing mission objectives.
+// No combat requirement and no extra reward merely for a neutralization.
+export function objectiveSalvage(kind){
+ if(kind==='primary')return [item('accessories','optic')];
+ if(kind==='intel')return [item('accessories','extended-mag')];
+ return [];
+}
 export function collectedSalvage(state){
  const totals=new Map();
+ const collect=entry=>{
+  const key=entry.group+':'+entry.id,previous=totals.get(key);
+  totals.set(key,{...entry,quantity:(previous?.quantity??0)+entry.quantity});
+ };
  for(const [index,guard] of (state?.guards??[]).entries()){
   if(guard.hp!==0||guard.searched!==true||guard.salvageRecovered!==true)continue;
-  for(const entry of guardSalvage(index)){
-   const key=entry.group+':'+entry.id,previous=totals.get(key);
-   totals.set(key,{...entry,quantity:(previous?.quantity??0)+1});
-  }
+  for(const entry of guardSalvage(index))collect(entry);
  }
+ if(state?.objectiveSalvageRecovered===true)for(const entry of objectiveSalvage('primary'))collect(entry);
+ if(state?.intelSalvageRecovered===true&&state.intel?.collected===true)for(const entry of objectiveSalvage('intel'))collect(entry);
  return [...totals.values()];
 }
 export function salvageLabel(items=[]){

@@ -1,3 +1,4 @@
+import {promotionPreviewLabel} from './promotionPreview.js';
 import {renderBriefingWeaponArt} from './weaponArt.js';
 import {hasDifficultyModifier} from './difficultyModifiers.js';
 import {difficultyLabel,difficultyDetail,deploymentReserve} from './difficulty.js';
@@ -52,7 +53,7 @@ export function squadAdvice(s,threat=threatAssessment(s)){
 function serviceLine(a,career){
  const service=operativeCareer(career,a.name),rank=rankFor(service.xp);
  const role=operativeSpecialization(a.skills),rep=operativeReputation(service);
- return rank.name+' · '+a.maxHp+' HP'+(role?' · '+role.name:'')+(rep?' · '+rep.label+' ('+rep.successes+'/'+rep.attempts+' en pie)':'');
+ return rank.name+' · '+a.maxHp+' HP'+(role?' · '+role.name:'')+(rep?' · '+rep.label+' ('+rep.successes+'/'+rep.attempts+' en pie)':'')+' · '+promotionPreviewLabel(service.xp);
 }
 // Trusted handlers disclose exact predeployment inventory counts, never live
 // positions or invented intelligence. No change to simulation or equipment.

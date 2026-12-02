@@ -25,12 +25,12 @@ test('purchase is immutable, affordable, idempotent and preserves unrelated wall
  assert.equal(purchaseWeapon({balance:650},'mp5').record.balance,0);
 });
 
-test('resale refunds 60 percent and removes a shared license without creating credits',()=>{
+test('resale refunds 30 percent and removes a shared license without creating credits',()=>{
  const initial={balance:1000,issued:2,settled:1,ownedWeapons:['service','sidearm','kyonshang']};
  const bought=purchaseWeapon(initial,'mp5').record;
- assert.equal(weaponResalePrice('mp5'),390);
- const sale=sellWeapon(bought,'mp5');assert.equal(sale.accepted,true);assert.equal(sale.refund,390);
- assert.equal(sale.record.balance,740);assert.equal(sale.record.issued,2);assert.equal(sale.record.settled,1);
+ assert.equal(weaponResalePrice('mp5'),195);
+ const sale=sellWeapon(bought,'mp5');assert.equal(sale.accepted,true);assert.equal(sale.refund,195);
+ assert.equal(sale.record.balance,545);assert.equal(sale.record.issued,2);assert.equal(sale.record.settled,1);
  assert.deepEqual(sale.record.ownedWeapons,initial.ownedWeapons);assert.equal(bought.balance,350);
  assert.equal(sellWeapon(sale.record,'mp5').reason,'not-owned');
  assert.equal(sellWeapon(bought,'kyonshang').reason,'starter');

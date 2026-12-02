@@ -19,7 +19,7 @@ test('sale releases one free unit and protects saved and live assignments',()=>{
  assert.ok(sellEquipmentUnit(s,'weapons','service',{Vega:{primary:'service'}}).accepted);
  assert.equal(readEconomy(s).equipmentUnits.weapons.service,1);
  assert.equal(sellEquipmentUnit(s,'weapons','service').reason,'equipped');
- assert.equal(readEconomy(s).balance,1300);
+ assert.equal(readEconomy(s).balance,1150);
 });
 test('accessory units use the same persistent transaction and failed writes are atomic',()=>{
  const s=storage();buyEquipmentUnit(s,'accessories','optic');buyEquipmentUnit(s,'accessories','optic');

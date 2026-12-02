@@ -1,10 +1,10 @@
 name: Tactical save container
 on:
   pull_request:
-    paths: ['server/**', 'src/operativeRoster.js', 'src/operativeIdentity.js', '.github/workflows/save-image-ci.yml']
+    paths: ['server/**', 'src/operativeRoster.js', 'src/operativeIdentity.js', '.github/workflows/save-image-ci.yml', '.github/workflows/mongo-save-ci.yml']
   push:
     branches: [main]
-    paths: ['server/**', 'src/operativeRoster.js', 'src/operativeIdentity.js', '.github/workflows/save-image-ci.yml']
+    paths: ['server/**', 'src/operativeRoster.js', 'src/operativeIdentity.js', '.github/workflows/save-image-ci.yml', '.github/workflows/mongo-save-ci.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -25,7 +25,6 @@ jobs:
           test "$(docker run --rm --entrypoint id tactical-save:ci -u)" != 0
           docker run --rm --network none --read-only --entrypoint node tactical-save:ci --input-type=module -e 'await import("./server/save-api.mjs"); await import("./server/node_modules/mongodb/lib/index.js");'
       - name: Record verified ARM64 image candidate
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         shell: bash
         run: |
           set -euo pipefail
@@ -38,6 +37,18 @@ jobs:
           digest="$(sha256sum save-release/tactical-save.tar.gz | cut -d' ' -f1)"
           printf '{"schema":1,"source_sha":"%s","architecture":"arm64","image_id":"%s","archive_sha256":"%s"}\n' "$GITHUB_SHA" "$image_id" "$digest" > save-release/receipt.json
           gzip -t save-release/tactical-save.tar.gz
+      - name: Verify packaged image round trip
+        shell: bash
+        run: |
+          set -euo pipefail
+          expected="$(python3 -c 'import json; print(json.load(open("save-release/receipt.json"))["image_id"])')"
+          digest="$(python3 -c 'import json; print(json.load(open("save-release/receipt.json"))["archive_sha256"])')"
+          test "$(sha256sum save-release/tactical-save.tar.gz | cut -d' ' -f1)" = "$digest"
+          docker image rm tactical-save:ci
+          docker load -i save-release/tactical-save.tar.gz
+          test "$(docker image inspect tactical-save:ci --format '{{.Id}}')" = "$expected"
+          test "$(docker image inspect tactical-save:ci --format '{{.Architecture}}')" = arm64
+          test "$(docker run --rm --network none --read-only --entrypoint id tactical-save:ci -u)" != 0
       - name: Upload verified ARM64 image candidate
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: actions/upload-artifact@v4

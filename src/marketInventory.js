@@ -1,13 +1,14 @@
 import {ARMORY} from './loadout.js';
 import {normalizeEquipmentUnits,equipmentAvailability} from './equipmentUnits.js';
 import {equipmentUnitTradePlan} from './equipmentUnitTrade.js';
-import {weaponPrice} from './armoryEconomy.js';
+import {weaponPrice,NEXO_WEAPON_CATALOG} from './armoryEconomy.js';
 import {vendorQuantity} from './vendorStock.js';
 
 // Read-only view of the fictional squad inventory. Keep catalog order stable.
 export function marketInventory(wallet,category,filter='all',sort='catalog'){
  const owned=normalizeEquipmentUnits(wallet).weapons;
- const items=ARMORY.filter(w=>w.category===category).filter(w=>{
+ const catalog=filter==='owned'?ARMORY:NEXO_WEAPON_CATALOG;
+ const items=catalog.filter(w=>w.category===category).filter(w=>{
   if(filter==='owned')return Object.hasOwn(owned,w.id);
   if(filter==='affordable')return equipmentUnitTradePlan(wallet,'weapons',w.id,'buy').ok;
   return true;

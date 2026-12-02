@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {marketInventory,marketCreditShortfall,marketWeaponStock} from '../src/marketInventory.js';
 import {ARMORY} from '../src/loadout.js';
-import {weaponPrice} from '../src/armoryEconomy.js';
+import {weaponPrice,NEXO_WEAPON_CATALOG,WEAPON_PRICES} from '../src/armoryEconomy.js';
+import {normalizeVendorStock} from '../src/vendorStock.js';
 const ids=items=>items.map(w=>w.id);
 test('market filters preserve category and distinguish owned from affordable items',()=>{
  const wallet={balance:1000,ownedWeapons:['kyonshang']};
@@ -53,4 +54,13 @@ test('price ordering uses the same game price catalog and preserves filters',()=
  assert.deepEqual(prices(marketInventory(wallet,'pistols','owned','price-desc')),[200,0]);
  assert.deepEqual(marketInventory(wallet,'pistols','all','unknown'),marketInventory(wallet,'pistols'));
  assert.equal(JSON.stringify(wallet),before);
+});
+
+test('NEXO assortment and vendor stock are explicitly priced, not the whole engine catalog',()=>{
+ const expected=ARMORY.filter(w=>Object.hasOwn(WEAPON_PRICES,w.id));
+ assert.deepEqual(NEXO_WEAPON_CATALOG,expected);
+ assert.notEqual(NEXO_WEAPON_CATALOG,ARMORY);
+ assert.ok(Object.isFrozen(NEXO_WEAPON_CATALOG));
+ assert.deepEqual(Object.keys(normalizeVendorStock(null).weapons),expected.filter(w=>w.id!=='kyonshang').map(w=>w.id));
+ for(const category of ['pistols','smgs'])assert.deepEqual(marketInventory(null,category),expected.filter(w=>w.category===category));
 });

@@ -1,3 +1,4 @@
+import {addExtractedSalvage} from './missionSalvage.js';
 import {repairLegacyStarterWallet} from './legacyStarterWallet.js';
 import {normalizeAmmoStock,buyAmmoLots,sellAmmoLots,reserveAmmoLots} from './ammunitionStock.js';
 import {normalizeAccessoryLicenses,purchaseAccessory,sellAccessory} from './accessoryEconomy.js';
@@ -55,7 +56,9 @@ export function settleEconomyRun(storage,id,report,contract){
  if(!Number.isSafeInteger(id)||id<=0||id!==record.issued||id<=record.settled||typeof report?.success!=='boolean')return {accepted:false,record,payment:null};
  const payment=missionPayment(report,contract);
  if(record.balance>Number.MAX_SAFE_INTEGER-payment.total)return {accepted:false,record,payment:null};
- const next={...record,balance:record.balance+payment.total,settled:id};
+ const equipmentUnits=report.success?addExtractedSalvage(record.equipmentUnits,report.salvage??[]):record.equipmentUnits;
+ if(!equipmentUnits)return {accepted:false,record,payment:null};
+ const next={...record,equipmentUnits,balance:record.balance+payment.total,settled:id};
  return writeEconomy(storage,next)?{accepted:true,record:next,payment}:{accepted:false,record,payment:null};
 }
 

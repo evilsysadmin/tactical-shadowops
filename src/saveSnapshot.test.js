@@ -43,3 +43,17 @@ test('restore rolls back preceding writes on storage failure',()=>{
  assert.deepEqual(restoreSaveSnapshot(s,snapshot,before.raw),{ok:false,reason:'storage_failed',restored:true});
  assert.deepEqual(captureSaveSnapshot(s),before);
 });
+
+test('unreadable local storage protects the existing save without writes',()=>{
+ const s=memory(),before=captureSaveSnapshot(s);let writes=0;
+ s.getItem=()=>{throw Error('Storage unavailable');};
+ s.setItem=()=>{writes++;};s.removeItem=()=>{writes++;};
+ assert.deepEqual(restoreSaveSnapshot(s,snapshot,before.raw),{ok:false,reason:'protected_local'});
+ assert.equal(writes,0);
+});
+test('restoration validates the exact same bytes used for comparison',()=>{
+ const s=memory(),before=captureSaveSnapshot(s),get=s.getItem;let reads=0;
+ s.getItem=k=>{reads++;return get(k);};
+ assert.deepEqual(restoreSaveSnapshot(s,snapshot,before.raw),{ok:true});
+ assert.equal(reads,Object.keys(SAVE_SLOTS).length);
+});

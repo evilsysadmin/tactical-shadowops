@@ -338,7 +338,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   if(turnMode&&!spend(a,plan.ap))return false;
   a.route=[];a.waypoints=[];a.target=null;clearHold(a);
   const inventory=guardInventory(plan.guard,g);
-  g.searched=true;g.salvageRecovered=true;g.recoveredEquipment=inventory.equipment;
+  g.searched=true;g.salvageRecovered=true;g.recoveredEquipment=inventory.equipment;g.recoveredBy=a.serviceId??a.name;
   g.inventory={equipment:[],rounds:0,keycards:0,medkits:inventory.medkits-(plan.medkit?1:0)};
   state.bodiesSearched++;state.keycards+=inventory.keycards;a.loadout.reserve+=plan.rounds;if(plan.medkit)a.loadout.medkits++;
   notify(a.name+': cuerpo registrado. '+[plan.keycard&&'Tarjeta de acceso',plan.rounds>0&&plan.rounds+' balas',plan.medkit&&'un botiquín',salvageLabel(plan.salvage)&&('Equipo recuperado: '+salvageLabel(plan.salvage)+' (pendiente de extracción)')].filter(Boolean).join(', ')+'.');return true;

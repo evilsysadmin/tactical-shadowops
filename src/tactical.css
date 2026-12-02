@@ -577,3 +577,11 @@ body[data-deployment=selection] .mission-selection-actions #selected-operation{d
 .inventory-slot .inventory-item-icon .inventory-weapon-art[hidden]{display:none!important}
 .inventory-slot .inventory-item-icon[data-weapon-art-state=ready] svg{display:none}
 .inventory-slot .inventory-item-icon .inventory-accessory-state{grid-row:2;grid-column:1}
+
+/* Compact actual equipment comparison; only nonzero changes receive emphasis. */
+.inventory-slot-stats{display:grid;gap:3px;margin-top:3px;padding-top:5px;border-top:1px solid #405b61}
+.inventory-slot-stats[hidden]{display:none}
+.inventory-slot-stat{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 6px;font-size:.72rem;line-height:1.35}
+.inventory-slot-stat b{font-variant-numeric:tabular-nums;color:#d4e5e5}
+.inventory-slot-stat b[data-delta=up]{color:#a7dfbd}
+.inventory-slot-stat b[data-delta=down]{color:#efb6a4}

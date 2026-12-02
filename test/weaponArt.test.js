@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {ARMORY} from '../src/loadout.js';
-import {weaponArt,equippedWeaponArt,armoryArtAccessory,createWeaponArt,DEFAULT_WEAPON_ART_BASE} from '../src/weaponArt.js';
+import {weaponArt,equippedWeaponArt,armoryArtAccessory,createWeaponArt,createCatalogWeaponArt,DEFAULT_WEAPON_ART_BASE} from '../src/weaponArt.js';
 
 test('every implemented weapon uses its honest family illustration',()=>{
  for(const item of ARMORY){
@@ -60,4 +60,26 @@ test('only the matching operative slot supplies fitted art, never market ownersh
  assert.equal(armoryArtAccessory('service',{weapon:'service',accessory:'unknown'}),null);
  assert.equal(armoryArtAccessory('service',null),null);
  assert.equal(armoryArtAccessory('invalid',{weapon:'invalid',accessory:'suppressor'}),null);
+});
+
+test('catalog restores both family images but never claims optional accessories are included',()=>{
+ const make=()=>({children:[],events:{},dataset:{},append(...nodes){this.children.push(...nodes)},setAttribute(){},addEventListener(key,fn){this.events[key]=fn}});
+ const doc={createElement:make};
+ for(const item of ARMORY){
+  const card=createCatalogWeaponArt(item.id,doc);
+  assert.equal(card.dataset.artContext,'catalog');
+  assert.equal(card.dataset.artState,'loading');
+  const [viewport,caption]=card.children,[image,fallback]=viewport.children;
+  assert.equal(image.src,weaponArt(item.id).url);
+  assert.match(caption.textContent,/accesorios no incluidos/);
+  assert.doesNotMatch(caption.textContent,/equipado/);
+  image.events.load();
+  assert.equal(card.dataset.artState,'ready');
+  assert.equal(image.hidden,false);
+  image.events.error();
+  assert.equal(card.dataset.artState,'fallback');
+  assert.equal(fallback.hidden,false);
+  assert.equal(createWeaponArt(item.id,doc).dataset.artState,'unillustrated');
+ }
+ assert.equal(createCatalogWeaponArt('unknown',doc),null);
 });

@@ -14,21 +14,25 @@ export function weaponArt(id,base=import.meta.env?.VITE_WEAPON_ART_BASE||DEFAULT
  if(!asset||!base||base==='off')return null;
  return {family,label:asset.label,width:asset.width,height:asset.height,url:base.replace(/\/+$/,'')+'/'+asset.file};
 }
-// The existing crops depict fitted accessories. Never use them for base
-// catalog items. The SMG crop has multiple attachments; quarantine it until
-// an accurate variant is available. The pistol crop depicts a suppressor.
+// Existing family illustrations may show optional attachments. They are
+// promotional catalog artwork, not a depiction of the actual loadout.
+// Strict equipped previews accept only the verified matching variant.
 export function equippedWeaponArt(id,accessory=null,base=undefined){
  const art=weaponArt(id,base);
  return art?.family==='pistols'&&accessory==='suppressor'?art:null;
 }
-// Market and stock show an unconfigured item. Only the matching selected
-// operative slot may supply its actual fitted accessory to the armory card.
+// Only the matching selected operative slot can supply fitted art.
+// Catalog art never inherits accessories from owned or assigned weapons.
 export function armoryArtAccessory(id,slot,market=false){
  return !market&&weaponDefinition(id)&&slot?.weapon===id?accessoryDefinition(slot.accessory)?.id??null:null;
 }
-export function createWeaponArt(id,doc=globalThis.document,slotLabel='',accessory=null){
+export function createCatalogWeaponArt(id,doc=globalThis.document){
+ return createWeaponArt(id,doc,'',null,'catalog');
+}
+export function createWeaponArt(id,doc=globalThis.document,slotLabel='',accessory=null,context='equipped'){
  const weapon=weaponDefinition(id);if(!weapon)return null;
- const art=equippedWeaponArt(id,accessory);
+ const catalog=context==='catalog';
+ const art=catalog?weaponArt(id):equippedWeaponArt(id,accessory);
  const family=weapon.category==='pistols'?'Pistolas':'Subfusiles';
  const attachment=accessoryDefinition(accessory);
  if(!art){
@@ -38,11 +42,11 @@ export function createWeaponArt(id,doc=globalThis.document,slotLabel='',accessor
   const caption=doc.createElement('figcaption');caption.textContent=(slotLabel?slotLabel+' · ':'')+(attachment?attachment.name:'Arma base · accesorios por separado');
   card.append(viewport,caption);return card;
  }
- const card=doc.createElement('figure');card.className='weapon-family-art';card.dataset.artState='loading';
+ const card=doc.createElement('figure');card.className='weapon-family-art';card.dataset.artState='loading';card.dataset.artContext=catalog?'catalog':'equipped';
  const viewport=doc.createElement('div');viewport.className='weapon-art-viewport';
  const image=doc.createElement('img');image.alt='';image.decoding='async';image.loading='lazy';image.width=art.width;image.height=art.height;image.hidden=true;
  const fallback=doc.createElement('span');fallback.className='weapon-art-placeholder';fallback.setAttribute('aria-hidden','true');fallback.textContent=art.label;
- const caption=doc.createElement('figcaption');caption.textContent=(slotLabel?slotLabel+' · ':'')+'Arte de familia · Silenciador equipado';
+ const caption=doc.createElement('figcaption');caption.textContent=catalog?'Ilustración de catálogo · accesorios no incluidos':(slotLabel?slotLabel+' · ':'')+'Arte de familia · Silenciador equipado';
  image.addEventListener('load',()=>{card.dataset.artState='ready';image.hidden=false;fallback.hidden=true;},{once:true});
  image.addEventListener('error',()=>{card.dataset.artState='fallback';image.hidden=true;fallback.hidden=false;},{once:true});
  // Reserve the same display area in all states. A hidden image cannot reliably

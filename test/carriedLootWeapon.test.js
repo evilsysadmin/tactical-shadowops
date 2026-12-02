@@ -23,5 +23,8 @@ test('field weapon swap preserves ownership, ammo and deployment identity',()=>{
  assert.equal(sim.useLootWeapon('sidearm',0),false);
  const fresh=makeSim(MAP,{mode:'turns'});assert.ok(fresh.restore(sim.snapshot()));
  assert.equal(fresh.state.agents[0].loadout.weapon,'sidearm');
+ assert.equal(sim.previewUndo().reason,'phase');
+ for(let i=0;i<10&&sim.state.turn.stage==='action';i++)sim.tick(.1);
+ assert.equal(sim.state.turn.stage,'player');
  assert.ok(sim.undo());assert.deepEqual(a.loadout.slots.primary,original);
 });

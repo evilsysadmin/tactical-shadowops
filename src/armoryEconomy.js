@@ -17,11 +17,11 @@ export const NEXO_WEAPON_CATALOG=Object.freeze(ARMORY.filter(w=>weaponPrice(w.id
 export function normalizeWeaponLicenses(owned,legacyChoices={}){
 
  const ids=new Set(starter);
- if(Array.isArray(owned)){for(const id of owned)if(weaponPrice(id)!==null)ids.add(id);}
+ if(Array.isArray(owned)){for(const id of owned)if(weaponDefinition(id))ids.add(id);}
  else if(legacyChoices&&typeof legacyChoices==='object'){
   // One-time migration: only models actually assigned in a legacy loadout.
   for(const name of ['Vega','Echo'])for(const slot of ['primary','secondary']){
-   const id=legacyChoices[name]?.[slot];if(weaponPrice(id)!==null)ids.add(id);
+   const id=legacyChoices[name]?.[slot];if(weaponDefinition(id))ids.add(id);
   }
  }
  return ARMORY.filter(w=>ids.has(w.id)).map(w=>w.id);

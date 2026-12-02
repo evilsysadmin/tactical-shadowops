@@ -568,3 +568,6 @@ body[data-deployment=selection] .mission-selection-actions #selected-operation{d
 .inventory-slot .inventory-accessory-state{font-size:10px;font-weight:650;letter-spacing:.04em;text-align:center;padding:3px 6px;margin:0 4px 4px;line-height:1.3;color:#b0c5c7;border:1px solid #53686e;border-radius:3px;overflow-wrap:anywhere;max-width:100%;box-sizing:border-box}
 .inventory-slot[data-accessory-equipped=true] .inventory-accessory-state{color:#f3d9a1;border-color:#967440;background:#342b1e}
 .inventory-slot .inventory-accessory-state[hidden]{display:none}
+
+.inventory-consumable .inventory-item-icon .inventory-medkit-art{display:block;width:100%;height:auto;max-height:70px;object-fit:contain;border-radius:3px}
+.inventory-consumable .inventory-item-icon [hidden]{display:none!important}

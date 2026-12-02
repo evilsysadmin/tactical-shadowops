@@ -13,3 +13,6 @@ Armería y briefing muestran la variante correspondiente a la ranura real. Una v
 
 Base pública: https://pub-f0be1794299649a098887e77cc80047e.r2.dev/art/nexo/v1
 Override `VITE_WEAPON_ART_BASE`: URL alternativa o `off`. En local, extraer en `public/art/nexo/v1/`. Verificar las tres imágenes activas con `node scripts/check-weapon-art.mjs`, y comprobar catálogo, almacén, armería y briefing. Los WebP tienen fondo oscuro, no transparencia.
+
+## Pack complementario v2
+Mismo prefijo R2. `pistol-alt-base.webp` se usa como ilustración de familia del Kyonshang ficticio; `pdw-base.webp` como arte de familia compacta del MP7, no representación exacta. `medkit.webp` ilustra el botiquín existente con fallback SVG. El resto del pack queda reservado: `revolver-base.webp`, `shotgun-base.webp`, `bullpup-base.webp`, `body-armor.webp`, `scanner.webp`, `backpack.webp` no tienen objeto correspondiente implementado; `carbine-optic.webp`, `precision-optic.webp`, `lmg-equipped.webp` son configuraciones equipadas y no pueden usarse como arte de serie. No se crean objetos ni cambios de balance en este PR.

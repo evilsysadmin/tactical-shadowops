@@ -8,9 +8,14 @@ const FAMILY_ART=Object.freeze({
  pistols:Object.freeze({file:'pistol-base.webp',label:'Pistolas',width:1000,height:242}),
  smgs:Object.freeze({file:'smg-base.webp',label:'Subfusiles',width:1000,height:242})
 });
+// Alternate illustrations remain family artwork, not photographs of named models.
+const MODEL_FAMILY_VARIANTS=Object.freeze({
+ kyonshang:Object.freeze({file:'pistol-alt-base.webp',label:'Pistolas',width:420,height:272}),
+ mp7:Object.freeze({file:'pdw-base.webp',label:'Subfusiles compactos',width:421,height:272})
+});
 export function weaponArt(id,base=import.meta.env?.VITE_WEAPON_ART_BASE||DEFAULT_WEAPON_ART_BASE){
  const family=weaponDefinition(id)?.category;
- const asset=family&&Object.hasOwn(FAMILY_ART,family)?FAMILY_ART[family]:null;
+ const asset=family&&Object.hasOwn(FAMILY_ART,family)?(Object.hasOwn(MODEL_FAMILY_VARIANTS,id)?MODEL_FAMILY_VARIANTS[id]:FAMILY_ART[family]):null;
  if(!asset||!base||base==='off')return null;
  return {family,label:asset.label,width:asset.width,height:asset.height,url:base.replace(/\/+$/,'')+'/'+asset.file};
 }
@@ -19,7 +24,7 @@ export function weaponArt(id,base=import.meta.env?.VITE_WEAPON_ART_BASE||DEFAULT
 export function equippedWeaponArt(id,accessory=null,base=undefined){
  const art=weaponArt(id,base);
  if(!art||!accessoryDefinition(accessory))return art;
- if(art.family==='pistols'&&accessory==='suppressor')return {...art,width:680,height:216,url:art.url.replace(/pistol-base\.webp$/,'pistol.webp')};
+ if(art.family==='pistols'&&accessory==='suppressor')return {...art,width:680,height:216,url:art.url.replace(/[^/]+$/,'pistol.webp')};
  return null;
 }
 // Only the matching selected operative slot can supply fitted art.
@@ -64,4 +69,18 @@ export function renderBriefingWeaponArt(anchor,slots){
  const doc=anchor.ownerDocument,row=doc.createElement('div');row.className='briefing-weapon-art';
  for(const [i,[id,accessory]] of items.entries()){const card=createWeaponArt(id,doc,i===0?'Principal':'Secundaria',accessory);if(card)row.append(card);}
  anchor.after(row);briefingRows.set(anchor,{signature,row});
+}
+
+// The medkit already exists in the simulation. Keep the original SVG until
+// the optional illustration is successfully loaded, and on CDN failure.
+export function medkitArtUrl(base=import.meta.env?.VITE_WEAPON_ART_BASE||DEFAULT_WEAPON_ART_BASE){
+ return base&&base!=='off'?base.replace(/\/+$/,'')+'/medkit.webp':null;
+}
+export function mountMedkitArt(host){
+ const url=medkitArtUrl();if(!host||!url||host.querySelector('img'))return;
+ const fallback=host.querySelector('svg'),image=host.ownerDocument.createElement('img');
+ image.alt='';image.className='inventory-medkit-art';image.hidden=true;
+ image.addEventListener('load',()=>{image.hidden=false;if(fallback)fallback.hidden=true;},{once:true});
+ image.addEventListener('error',()=>{image.hidden=true;if(fallback)fallback.hidden=false;},{once:true});
+ host.append(image);image.src=url;
 }

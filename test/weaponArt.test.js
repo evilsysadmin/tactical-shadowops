@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {ARMORY} from '../src/loadout.js';
-import {weaponArt,equippedWeaponArt,armoryArtAccessory,createWeaponArt,createCatalogWeaponArt,medkitArtUrl,mountMedkitArt,DEFAULT_WEAPON_ART_BASE} from '../src/weaponArt.js';
+import {weaponArt,equippedWeaponArt,armoryArtAccessory,createWeaponArt,createCatalogWeaponArt,accessoryArt,createAccessoryArt,medkitArtUrl,mountMedkitArt,DEFAULT_WEAPON_ART_BASE} from '../src/weaponArt.js';
 
 test('every implemented weapon uses its honest family illustration',()=>{
  for(const item of ARMORY){
@@ -36,19 +36,36 @@ test('art reserves a stable viewport and has an explicit fallback state',()=>{
  assert.equal(createWeaponArt(null,doc),null);
 });
 
-test('base catalog never advertises an attached suppressor or other unowned accessory',()=>{
+test('base catalog never advertises an attached accessory; fitted art is exact',()=>{
  for(const item of ARMORY){
   assert.deepEqual(equippedWeaponArt(item.id),weaponArt(item.id));
-  assert.equal(equippedWeaponArt(item.id,'optic'),null);
-  assert.equal(equippedWeaponArt(item.id,'extended-mag'),null);
-  if(item.category==='smgs')assert.equal(equippedWeaponArt(item.id,'suppressor'),null);
-  else assert.equal(equippedWeaponArt(item.id,'suppressor')?.url,DEFAULT_WEAPON_ART_BASE+'/pistol.webp');
+  const prefix=item.category==='pistols'?'pistol':'smg';
+  for(const id of ['optic','extended-mag','suppressor']){
+   const art=equippedWeaponArt(item.id,id);
+   const legacy=prefix==='pistol'&&id==='suppressor';
+   assert.equal(art.url,DEFAULT_WEAPON_ART_BASE+'/'+(legacy?'pistol.webp':prefix+'-'+id+'.webp'));
+   assert.equal(art.width,legacy?680:440);
+   assert.equal(art.height,legacy?216:440);
+  }
+  assert.deepEqual(equippedWeaponArt(item.id,'unknown'),weaponArt(item.id));
+  assert.equal(equippedWeaponArt(item.id,'optic','off'),null);
  }
- const make=()=>({children:[],dataset:{},append(...nodes){this.children.push(...nodes)}});
- const missing=createWeaponArt('service',{createElement:make},'Principal','optic');
- assert.equal(missing.dataset.artState,'unillustrated');
- assert.match(missing.children[1].textContent,/Óptica táctica/);
- assert.equal(missing.children[0].children.length,1);
+ const make=()=>({children:[],events:{},dataset:{},append(...nodes){this.children.push(...nodes)},setAttribute(){},addEventListener(key,fn){this.events[key]=fn}});
+ const doc={createElement:make};
+ const fitted=createWeaponArt('service',doc,'Principal','optic');
+ assert.match(fitted.children[1].textContent,/Óptica táctica/);
+ assert.equal(fitted.children[0].children[0].src,DEFAULT_WEAPON_ART_BASE+'/pistol-optic.webp');
+ for(const id of ['optic','extended-mag','suppressor']){
+  assert.equal(accessoryArt(id,'/art/').url,'/art/accessory-'+id+'.webp');
+  const card=createAccessoryArt(id,doc);
+  assert.equal(card.dataset.artContext,'accessory');
+  const [img,fallback]=card.children[0].children;
+  assert.equal(img.src,accessoryArt(id).url);
+  img.events.load();assert.equal(img.hidden,false);
+  img.events.error();assert.equal(img.hidden,true);assert.equal(fallback.hidden,false);
+ }
+ assert.equal(accessoryArt('optic','off'),null);
+ assert.equal(createAccessoryArt('unknown',doc),null);
 });
 
 test('only the matching operative slot supplies fitted art, never market ownership',()=>{

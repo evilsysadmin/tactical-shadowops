@@ -1,16 +1,17 @@
 import {weaponDefinition,STARTER_WEAPON} from './loadout.js';
 import {accessoryDefinition} from './accessoryCatalog.js';
+import {createEnemyProfile} from './enemyProfiles.js';
 
-// Prototype fictional guard inventory: stable for a given roster position.
-// A search records recovery once; the wallet changes only on extraction.
-const weapons=['sidearm','glock17','sidearm','mp5'];
-const accessories=['optic','extended-mag','suppressor'];
+// Old snapshots had no inventory. Keep their original deterministic loot
+// contract only for that legacy shape, never for a new explicit empty inventory.
 const item=(group,id,quantity=1)=>({group,id,quantity});
-export function guardSalvage(index){
- if(!Number.isSafeInteger(index)||index<0)return [];
- const items=[item('weapons',weapons[index%weapons.length])];
- if(index%3===2)items.push(item('accessories',accessories[Math.floor(index/3)%accessories.length]));
- return items;
+const count=n=>Number.isSafeInteger(n)&&n>=0?n:0;
+export function guardInventory(index,guard){
+ const source=guard&&Object.hasOwn(guard,'inventory')?guard.inventory:createEnemyProfile(index)?.inventory;
+ return {equipment:Array.isArray(source?.equipment)?source.equipment.filter(e=>salvageDefinition(e?.group,e?.id)&&Number.isSafeInteger(e.quantity)&&e.quantity>0).map(e=>({...e})):[],rounds:count(source?.rounds),keycards:count(source?.keycards),medkits:count(source?.medkits)};
+}
+export function guardSalvage(index,guard){
+ return guardInventory(index,guard).equipment;
 }
 export function salvageDefinition(group,id){
  if(group==='weapons'&&id!==STARTER_WEAPON.id)return weaponDefinition(id);
@@ -32,7 +33,10 @@ export function collectedSalvage(state){
  };
  for(const [index,guard] of (state?.guards??[]).entries()){
   if(guard.hp!==0||guard.searched!==true||guard.salvageRecovered!==true)continue;
-  for(const entry of guardSalvage(index))collect(entry);
+  // New searches persist the exact transferred equipment; old snapshots
+  // retain their pre-existing legacy recovery. No fallback for explicit inventory.
+  const recovered=Array.isArray(guard.recoveredEquipment)?guard.recoveredEquipment:guardSalvage(index,guard);
+  for(const entry of recovered)if(salvageDefinition(entry?.group,entry?.id)&&Number.isSafeInteger(entry.quantity)&&entry.quantity>0)collect(entry);
  }
  if(state?.objectiveSalvageRecovered===true)for(const entry of objectiveSalvage('primary'))collect(entry);
  if(state?.intelSalvageRecovered===true&&state.intel?.collected===true)for(const entry of objectiveSalvage('intel'))collect(entry);

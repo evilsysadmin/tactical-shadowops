@@ -1,13 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {ARMORY} from '../src/loadout.js';
-import {weaponArt,equippedWeaponArt,armoryArtAccessory,createWeaponArt,createCatalogWeaponArt,DEFAULT_WEAPON_ART_BASE} from '../src/weaponArt.js';
+import {weaponArt,equippedWeaponArt,armoryArtAccessory,createWeaponArt,createCatalogWeaponArt,medkitArtUrl,mountMedkitArt,DEFAULT_WEAPON_ART_BASE} from '../src/weaponArt.js';
 
 test('every implemented weapon uses its honest family illustration',()=>{
  for(const item of ARMORY){
   const art=weaponArt(item.id);
   assert.equal(art.family,item.category);
-  assert.equal(art.url,DEFAULT_WEAPON_ART_BASE+'/'+(item.category==='pistols'?'pistol-base.webp':'smg-base.webp'));
+  assert.equal(art.url,DEFAULT_WEAPON_ART_BASE+'/'+(item.id==='kyonshang'?'pistol-alt-base.webp':item.id==='mp7'?'pdw-base.webp':item.category==='pistols'?'pistol-base.webp':'smg-base.webp'));
  }
  assert.equal(weaponArt('not-a-weapon'),null);
  assert.equal(weaponArt(null),null);
@@ -86,4 +86,15 @@ test('catalog always uses dedicated base variants, even after a load failure',()
   assert.match(equipped.children[1].textContent,/de serie/);
  }
  assert.equal(createCatalogWeaponArt('unknown',doc),null);
+});
+
+test('medkit art is optional and its existing icon survives load failures',()=>{
+ assert.equal(medkitArtUrl('off'),null);
+ assert.equal(medkitArtUrl('/art/'),'/art/medkit.webp');
+ const svg={hidden:false},img={events:{},addEventListener(key,fn){this.events[key]=fn}};
+ const host={ownerDocument:{createElement:()=>img},children:[],querySelector(tag){return tag==='svg'?svg:this.children[0]},append(node){this.children.push(node)}};
+ mountMedkitArt(host);mountMedkitArt(host);
+ assert.equal(host.children.length,1);assert.equal(img.hidden,true);assert.equal(svg.hidden,false);
+ img.events.load();assert.equal(img.hidden,false);assert.equal(svg.hidden,true);
+ img.events.error();assert.equal(img.hidden,true);assert.equal(svg.hidden,false);
 });

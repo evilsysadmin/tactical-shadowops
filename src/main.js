@@ -1,3 +1,4 @@
+import {mountMedkitArt} from './weaponArt.js';
 import {gameStorage} from './accountStorage.js';
 import {salvageLabel} from './missionSalvage.js';
 import {renderInventoryAccessory} from './inventoryAccessoryView.js';
@@ -504,6 +505,7 @@ for(const i of [0,1]){el('dossier-'+i).onclick=()=>openDossier(i,'inventory');el
 for(const panel of ['stats','inventory','armory'])el('dossier-tab-'+panel).onclick=()=>setDossierPanel(panel);
 function inventoryAction(kind,index,commit){if(briefing)return false;clearPreview();const ok=commit();if(ok)actionFeedback.start(sim.state.agents[index],kind,visualTime);tone(ok?(kind==='heal'?440:330):125);sync();return ok;}
 for(const key of ['primary','secondary'])el('equip-'+key).onclick=()=>inventoryAction('equip',dossierIndex,()=>sim.equip(key,dossierIndex));
+mountMedkitArt(el('dossier-medkit').closest('.inventory-consumable')?.querySelector('.inventory-item-icon'));
 el('dossier-medkit').onclick=()=>inventoryAction('heal',dossierIndex,()=>sim.useMedkit(dossierIndex));
 el('dossier-reload').onclick=()=>inventoryAction('reload',dossierIndex,()=>sim.reload(dossierIndex));
 const briefingView=createBriefingView(el);

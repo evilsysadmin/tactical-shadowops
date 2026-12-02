@@ -571,3 +571,9 @@ body[data-deployment=selection] .mission-selection-actions #selected-operation{d
 
 .inventory-consumable .inventory-item-icon .inventory-medkit-art{display:block;width:100%;height:auto;max-height:70px;object-fit:contain;border-radius:3px}
 .inventory-consumable .inventory-item-icon [hidden]{display:none!important}
+
+/* Dossier live equipment: keep the original pictogram until the optional art loads. */
+.inventory-slot .inventory-item-icon .inventory-weapon-art{display:block;width:100%;height:64px;object-fit:contain;grid-row:1;grid-column:1;border-radius:3px}
+.inventory-slot .inventory-item-icon .inventory-weapon-art[hidden]{display:none!important}
+.inventory-slot .inventory-item-icon[data-weapon-art-state=ready] svg{display:none}
+.inventory-slot .inventory-item-icon .inventory-accessory-state{grid-row:2;grid-column:1}

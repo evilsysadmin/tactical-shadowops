@@ -16,10 +16,14 @@ export function enemyEquipmentCondition(index){
  if(!Number.isSafeInteger(index)||index<0)return null;
  return 18+((Math.imul(index+1,37)>>>0)%78);
 }
-export function createEnemyProfile(index){
+export function createEnemyProfile(index,{role='baseline'}={}){
  if(!Number.isSafeInteger(index)||index<0)return null;
- const template=archetypes[index%archetypes.length];
- const equipment=[{group:'weapons',id:weapons[index%weapons.length],quantity:1}];
- if(index%3===2)equipment.push({group:'accessories',id:accessories[Math.floor(index/3)%accessories.length],quantity:1});
- return {profile:{...template,attributes:{...template.attributes}},inventory:{equipment,weaponConditions:{[weapons[index%weapons.length]]:[enemyEquipmentCondition(index)]},rounds:ENEMY_STARTING_ROUNDS,keycards:1,medkits:index%2===0?1:0}};
+ // A real reinforcement assignment overrides the baseline patrol cycle.
+ // Existing authored/legacy encounters retain their exact prior inventory.
+ const reinforced=role==='reinforcement';
+ const template=reinforced?archetypes[3]:archetypes[index%archetypes.length];
+ const model=reinforced?'mp5':weapons[index%weapons.length];
+ const equipment=[{group:'weapons',id:model,quantity:1}];
+ if(!reinforced&&index%3===2)equipment.push({group:'accessories',id:accessories[Math.floor(index/3)%accessories.length],quantity:1});
+ return {profile:{...template,attributes:{...template.attributes}},inventory:{equipment,weaponConditions:{[model]:[enemyEquipmentCondition(index)]},rounds:ENEMY_STARTING_ROUNDS,keycards:1,medkits:index%2===0?1:0}};
 }

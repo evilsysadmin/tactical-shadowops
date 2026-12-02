@@ -7,12 +7,12 @@ test('every implemented weapon uses its honest family illustration',()=>{
  for(const item of ARMORY){
   const art=weaponArt(item.id);
   assert.equal(art.family,item.category);
-  assert.equal(art.url,DEFAULT_WEAPON_ART_BASE+'/'+(item.id==='kyonshang'?'pistol-alt-base.webp':item.id==='mp7'?'pdw-base.webp':item.category==='pistols'?'pistol-base.webp':'smg-base.webp'));
+  assert.equal(art.url,DEFAULT_WEAPON_ART_BASE+'/'+({service:'glock-family-v3-base.webp',glock17:'glock-family-v3-base.webp',sidearm:'beretta-family-v3-base.webp',mp5:'mp5-family-v3-base.webp',kyonshang:'pistol-alt-base.webp',mp7:'pdw-base.webp'}[item.id]??(item.category==='pistols'?'pistol-base.webp':'smg-base.webp')));
  }
  assert.equal(weaponArt('not-a-weapon'),null);
  assert.equal(weaponArt(null),null);
  assert.equal(weaponArt('service','off'),null);
- assert.equal(weaponArt('mp5','/art/nexo/v1/').url,'/art/nexo/v1/smg-base.webp');
+ assert.equal(weaponArt('mp5','/art/nexo/v1/').url,'/art/nexo/v1/mp5-family-v3-base.webp');
 });
 test('art reserves a stable viewport and has an explicit fallback state',()=>{
  const make=()=>({children:[],events:{},dataset:{},append(...nodes){this.children.push(...nodes)},setAttribute(){},addEventListener(key,fn){this.events[key]=fn}});
@@ -97,4 +97,11 @@ test('medkit art is optional and its existing icon survives load failures',()=>{
  assert.equal(host.children.length,1);assert.equal(img.hidden,true);assert.equal(svg.hidden,false);
  img.events.load();assert.equal(img.hidden,false);assert.equal(svg.hidden,true);
  img.events.error();assert.equal(img.hidden,true);assert.equal(svg.hidden,false);
+});
+
+test('specific family art differentiates Glock, Beretta and MP5 without optional attachments',()=>{
+ const ids=['service','sidearm','mp5','kyonshang','mp7'];
+ assert.equal(new Set(ids.map(id=>weaponArt(id).url)).size,ids.length);
+ assert.equal(weaponArt('glock17').url,weaponArt('service').url);
+ for(const id of ids)assert.match(weaponArt(id).url,/-base\.webp$/);
 });

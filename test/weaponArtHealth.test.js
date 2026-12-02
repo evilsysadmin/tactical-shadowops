@@ -6,10 +6,10 @@ const valid=Buffer.from('RIFF0000WEBPVP8 ');
 const response=(body,type='image/webp',status=200)=>new Response(body,{status,headers:{'content-type':type}});
 test('probes each currently used family once',async()=>{
  const base='https://example.test/art';
- assert.deepEqual(weaponArtTargets(base),[base+'/pistol-base.webp',base+'/pistol.webp',base+'/pistol-alt-base.webp',base+'/smg-base.webp',base+'/pdw-base.webp',base+'/medkit.webp']);
+ assert.deepEqual(weaponArtTargets(base),[base+'/glock-family-v3-base.webp',base+'/pistol.webp',base+'/beretta-family-v3-base.webp',base+'/pistol-alt-base.webp',base+'/pistol-base.webp',base+'/mp5-family-v3-base.webp',base+'/smg-base.webp',base+'/pdw-base.webp',base+'/medkit.webp']);
  const calls=[];
  const results=await checkWeaponArt({base,fetcher:async url=>{calls.push(url);return response(valid);}});
- assert.equal(calls.length,6);
+ assert.equal(calls.length,9);
  assert.ok(results.every(r=>r.ok));
 });
 test('distinguishes HTTP, wrong type, broken body and network failures',async()=>{

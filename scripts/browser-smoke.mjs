@@ -60,6 +60,18 @@ try{
  await enterBriefing();
  await page.locator('#briefing-back').click();assert.ok(await page.locator('#mission-selection').isVisible());await assertNoTacticalView();await enterBriefing();
  await page.keyboard.press('KeyC');await page.keyboard.press('KeyO');assert.equal(await page.locator('#unit-ap-0').textContent(),'6/6 AP');assert.equal(await page.locator('#unit-state-0').textContent(),'Listo');
+ // The collapsed briefing must expose both operatives and the deployment CTA without scroll.
+ for(const [width,height] of [[1280,720],[1440,800],[1920,1080]]){
+  await page.setViewportSize({width,height});
+  await page.evaluate(()=>window.scrollTo(0,0));
+  const fit=await page.evaluate(()=>{
+   const rect=id=>document.getElementById(id).getBoundingClientRect();
+   const footer=rect('deploy-squad'),a=rect('briefing-0'),b=rect('briefing-1'),map=rect('briefing-map');
+   return {scrollHeight:document.documentElement.scrollHeight,height:innerHeight,width:innerWidth,footer:footer.bottom,vega:a.bottom,echo:b.bottom,map:map.bottom,ctaTop:footer.top};
+  });
+  assert.ok(fit.scrollHeight<=height+2&&fit.footer<=height+1&&Math.max(fit.vega,fit.echo,fit.map)<=fit.ctaTop,'briefing overview fits '+JSON.stringify(fit));
+ }
+ await page.setViewportSize({width:1280,height:1000});
  await mkdir('artifacts',{recursive:true});await capture(page,{path:'artifacts/predeployment-briefing.png'});
  assert.equal(await page.locator('#game').getAttribute('data-environment'),'static-v8');
  assert.equal(await page.locator('#game').getAttribute('data-environment-render'),'texture','static environment is baked into one texture');

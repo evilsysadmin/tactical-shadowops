@@ -21,6 +21,11 @@ export function equippedWeaponArt(id,accessory=null,base=undefined){
  const art=weaponArt(id,base);
  return art?.family==='pistols'&&accessory==='suppressor'?art:null;
 }
+// Market and stock show an unconfigured item. Only the matching selected
+// operative slot may supply its actual fitted accessory to the armory card.
+export function armoryArtAccessory(id,slot,market=false){
+ return !market&&weaponDefinition(id)&&slot?.weapon===id?accessoryDefinition(slot.accessory)?.id??null:null;
+}
 export function createWeaponArt(id,doc=globalThis.document,slotLabel='',accessory=null){
  const weapon=weaponDefinition(id);if(!weapon)return null;
  const art=equippedWeaponArt(id,accessory);

@@ -2,7 +2,7 @@
 
 Arte 2D de familia procedente del mock aprobado. No son imágenes específicas de cada modelo ni especificaciones técnicas.
 
-Publicar el pack WebP en el bucket existente `tactical-shadowops-assets`, prefijo `art/nexo/v1/`, conservando los nombres originales. El resolver usa `pistol.webp` y `smg.webp` para el catálogo actual. El resto del pack queda reservado para futuras familias; no añade equipamiento al juego.
+Publicar el pack WebP en el bucket existente `tactical-shadowops-assets`, prefijo `art/nexo/v1/`, conservando los nombres originales. Los dos archivos originales se verifican en R2, pero no representan armas de serie. `pistol.webp` solo se utiliza en una ranura de pistola con silenciador realmente equipado; `smg.webp` permanece reservado porque muestra varios accesorios. Nexo y almacén muestran una representación neutra de serie. Armería utiliza exclusivamente el accesorio de la ranura seleccionada si coincide el modelo; briefing utiliza las ranuras reales. No se muestran accesorios solo por estar en propiedad. Las estadísticas del catálogo son de serie. El resto del pack queda reservado para futuras familias; no añade equipamiento al juego.
 
 - Base pública: https://pub-f0be1794299649a098887e77cc80047e.r2.dev/art/nexo/v1
 - Override: `VITE_WEAPON_ART_BASE` (por ejemplo `/art/nexo/v1` para desarrollo local o `off` para desactivarlo).
@@ -11,3 +11,5 @@ Publicar el pack WebP en el bucket existente `tactical-shadowops-assets`, prefij
 - Los recortes conservan su fondo oscuro original. No afirmar que tienen transparencia.
 
 No se publican binarios mediante este cambio. El texto y los controles existentes siguen disponibles aunque el CDN no esté provisionado.
+
+Las futuras ilustraciones base y variantes deben tener nombres distintos y declarar la familia y configuración exacta. No reutilizar una variante equipada para el catálogo base. Si falta una variante fiel, mantener la representación neutra.

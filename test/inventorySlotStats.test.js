@@ -7,7 +7,7 @@ import {inventorySlotStats,renderInventorySlotStats} from '../src/inventorySlotS
 test('slot comparisons use only actual fictional simulation values',()=>{
  for(const weapon of ARMORY)for(const accessory of [null,...ACCESSORIES.map(a=>a.id)]){
   const slot={weapon:weapon.id,accessory},stats=accessorySlotStats(slot),rows=inventorySlotStats(slot);
-  assert.deepEqual(rows.map(r=>r.value),[stats.damage,stats.range,stats.capacity]);
+  assert.deepEqual(rows.map(r=>r.value),[stats.damage,Number(stats.range.toFixed(2)),stats.capacity]);
   assert.deepEqual(rows.map(r=>r.delta),[stats.damage-weapon.damage,Number((stats.range-weapon.range).toFixed(2)),stats.capacity-weapon.capacity]);
  }
  assert.deepEqual(inventorySlotStats({weapon:null}),[]);

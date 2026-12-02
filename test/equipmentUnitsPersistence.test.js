@@ -30,7 +30,7 @@ test('selling one migrated unassigned copy does not erase the remaining units or
  assert.ok(sellWeaponLicense(s,'mp5').accepted);assert.ok(sellAccessoryLicense(s,'optic').accepted);
  assert.deepEqual(readEconomy(s).equipmentUnits,{weapons:{kyonshang:2,mp5:1},accessories:{optic:1}});
  assert.ok(readEconomy(s).ownedWeapons.includes('mp5'));assert.ok(readEconomy(s).ownedAccessories.includes('optic'));
- assert.equal(readEconomy(s).balance,640);
+ assert.equal(readEconomy(s).balance,370);
 });
 test('failed storage writes leave the balance and finite ledger untouched',()=>{
  const s=storage();s.setItem(ECONOMY_KEY,JSON.stringify({version:1,balance:1000,ownedWeapons:['kyonshang']}));initializeEconomyLicenses(s);const before=readEconomy(s);

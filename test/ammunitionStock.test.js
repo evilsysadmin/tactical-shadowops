@@ -4,7 +4,7 @@ import {AMMO_LOTS,ammoLotProfile} from '../src/ammunitionCatalog.js';
 import {normalizeAmmoStock,buyAmmoLots,sellAmmoLots,reserveAmmoLots} from '../src/ammunitionStock.js';
 import {ECONOMY_KEY,readEconomy,buyStockLots,sellStockLots,buyAccessoryLicense,beginEconomyRun,beginEconomyRunWithStock,settleEconomyRun} from '../src/economy.js';
 const storage=()=>{const m=new Map();return {getItem:k=>m.get(k),setItem:(k,v)=>m.set(k,v)};};
-const id=AMMO_LOTS[0].id,price=ammoLotProfile(id).price,refund=Math.floor(price*.6);
+const id=AMMO_LOTS[0].id,price=ammoLotProfile(id).price,refund=Math.floor(price*.3);
 test('lot inventory is additive, immutable and bounded by stock and credits',()=>{
  const wallet={balance:1000,ammoStock:{},issued:4,settled:3},before=JSON.stringify(wallet);
  const first=buyAmmoLots(wallet,id,2);assert.ok(first.accepted);assert.equal(first.record.balance,1000-2*price);

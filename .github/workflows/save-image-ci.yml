@@ -11,7 +11,7 @@ permissions:
 jobs:
   image-contract:
     runs-on: ubuntu-24.04-arm
-    timeout-minutes: 8
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
         with:
@@ -47,6 +47,7 @@ jobs:
           docker image rm tactical-save:ci
           docker load -i save-release/tactical-save.tar.gz
           test "$(docker image inspect tactical-save:ci --format '{{.Id}}')" = "$expected"
+          test "$(docker image inspect tactical-save:ci --format '{{ index .Config.Labels "org.opencontainers.image.revision" }}')" = "$GITHUB_SHA"
           test "$(docker image inspect tactical-save:ci --format '{{.Architecture}}')" = arm64
           test "$(docker run --rm --network none --read-only --entrypoint id tactical-save:ci -u)" != 0
       - name: Upload verified ARM64 image candidate

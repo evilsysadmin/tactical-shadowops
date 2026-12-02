@@ -1,5 +1,6 @@
 import {recordEquipmentUse} from './equipmentUse.js';
-import {guardSalvage,objectiveSalvage,salvageLabel} from './missionSalvage.js';
+import {guardInventory,objectiveSalvage,salvageLabel} from './missionSalvage.js';
+import {createEnemyProfile,ENEMY_STARTING_ROUNDS} from './enemyProfiles.js';
 import {serviceIdentity} from './operativeIdentity.js';
 import {configureAccessory} from './accessoryLoadout.js';
 import {alertDifficultyFactor,deploymentReserve,extractionRemaining} from './difficulty.js';
@@ -21,11 +22,10 @@ import {baseSkills,damageFactor,detectionFactor,medkitHealing,reviveHealing,tech
 // Black Envelope's grid and partitions live in maps/black-envelope.json.
 export const MAP=BLACK_ENVELOPE.grid;
 export const THIN_WALLS=BLACK_ENVELOPE.thinWalls;
-export const SEARCH_ROUNDS=12;
+export const SEARCH_ROUNDS=ENEMY_STARTING_ROUNDS;
 // Every other guard (by roster order) carries a field medkit; an operative
 // carries at most MEDKIT_CAP.
 export const MEDKIT_CAP=3;
-const carriesMedkit=i=>i%2===0;
 export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===MAP?FURNITURE:[],mode='realtime',vents=map===MAP?BLACK_ENVELOPE.vents:[],security=map===MAP?BLACK_ENVELOPE_SECURITY:null,objectiveTile={x:15,y:2},exitTile={x:1,y:1},patrols=null,openDoors=[]}={}){
  const h=map.length,w=map[0].length;
  const cell=(x,y)=>map[y]?.[x]??"#";
@@ -79,7 +79,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
  }
  const agent=(name,x,y)=>({name,serviceId:name,x,y,lures:LURES_PER_OPERATIVE,smokes:SMOKE.perOperative,route:[],exposure:0,crouch:false,waypoints:[],angle:-Math.PI/2,stride:0,hp:100,maxHp:100,cooldown:0,target:null,holdAt:null,waiting:false,loadout:makeLoadout(),skills:baseSkills(),perks:[],apMax:AP_MAX,record:{shots:0,damageDealt:0,damageTaken:0,neutralizations:0,healing:0,reloads:0,doors:0,hacks:0},hack:null});
  const guard=(points)=>({...center(...points[0]),points,index:points.length>1?1:0,angle:0,route:[],stride:0,mode:"patrol",lastSeen:null,searchTime:0,hp:100,cooldown:0,engaged:false});
- const state={agents:[agent("Vega",2.5,1.5),agent("Echo",3.5,2.5)],guards:(patrols||[[[5,4],[8,4],[8,2],[5,2]],[[12,4],[17,4],[17,1],[12,1]],[[3,8],[8,8],[8,11],[3,11]],[[12,8],[17,8],[17,11],[12,11]]]).map(p=>guard(p)),selected:0,paused:true,phase:"active",carrier:null,intel:null,time:0,alert:0,message:"Recupera el expediente y vuelve a la extracción.",events:[],doorEvents:0,warningEvents:0,shots:[],shotCount:0,playerShots:0,neutralized:0,compromised:false};
+ const state={agents:[agent("Vega",2.5,1.5),agent("Echo",3.5,2.5)],guards:(patrols||[[[5,4],[8,4],[8,2],[5,2]],[[12,4],[17,4],[17,1],[12,1]],[[3,8],[8,8],[8,11],[3,11]],[[12,8],[17,8],[17,11],[12,11]]]).map((p,i)=>({...guard(p),...createEnemyProfile(i)})),selected:0,paused:true,phase:"active",carrier:null,intel:null,time:0,alert:0,message:"Recupera el expediente y vuelve a la extracción.",events:[],doorEvents:0,warningEvents:0,shots:[],shotCount:0,playerShots:0,neutralized:0,compromised:false};
  state.security=makeSecurity(security);state.noises=[];state.noiseCount=0;state.bodiesFound=0;state.blackouts=0;state.ventCrawls=0;state.disguises=0;state.smokesThrown=0;state.rescues=0;state.keycardOpens=0;state.vents=vents.map(v=>({id:v.id,ends:v.ends.map(e=>({...e}))}));state.smokes=[];state.keycards=0;state.bodiesSearched=0;state.bodiesStashed=0;state.hideSpots=furniture.filter(p=>p.frame==='cabinet').map(p=>({x:p.x+.5,y:p.y+.5,occupant:null,body:null}));state.radio={next:mode==='turns'?RADIO.rounds:RADIO.seconds,misses:0};state.lockdown=false;state.lockdownEvents=0;
  for(const l of state.security.locks){const d=doorAt(l.x,l.y);if(d)d.locked=true;}
  const lockedDoor=(x,y)=>{const d=doorAt(x,y);return !!d&&d.locked&&!d.open;};
@@ -329,15 +329,19 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   const g=searchTarget(a),ap=turnMode?AP_COST.search:0;
   const reason=state.phase!=='active'?'inactive':!g?'none':a.hack?'busy':turnMode&&!ready()?'phase':turnMode&&a.ap<ap?'budget':null;
   const gi=g?state.guards.indexOf(g):-1;
-  return {ok:reason===null,reason,ap,guard:gi,rounds:SEARCH_ROUNDS,keycard:state.keycards===0,medkit:gi>=0&&carriesMedkit(gi)&&a.loadout.medkits<MEDKIT_CAP,salvage:gi>=0?guardSalvage(gi):[]};
+  const inventory=gi>=0?guardInventory(gi,g):{rounds:0,keycards:0,medkits:0,equipment:[]};
+  return {ok:reason===null,reason,ap,guard:gi,rounds:inventory.rounds,keycard:inventory.keycards>0&&state.keycards===0,medkit:inventory.medkits>0&&a.loadout.medkits<MEDKIT_CAP,salvage:inventory.equipment};
  }
  function searchBody(index=state.selected){
   const plan=previewSearch(index);if(!plan?.ok)return false;
   const a=state.agents[index],g=state.guards[plan.guard];
   if(turnMode&&!spend(a,plan.ap))return false;
   a.route=[];a.waypoints=[];a.target=null;clearHold(a);
-  g.searched=true;g.salvageRecovered=true;state.bodiesSearched++;state.keycards++;a.loadout.reserve+=SEARCH_ROUNDS;if(plan.medkit)a.loadout.medkits++;
-  notify(a.name+': cuerpo registrado. '+[plan.keycard&&'Tarjeta de acceso',SEARCH_ROUNDS+' balas',plan.medkit&&'un botiquín',salvageLabel(plan.salvage)&&('Equipo recuperado: '+salvageLabel(plan.salvage)+' (pendiente de extracción)')].filter(Boolean).join(', ')+'.');return true;
+  const inventory=guardInventory(plan.guard,g);
+  g.searched=true;g.salvageRecovered=true;g.recoveredEquipment=inventory.equipment;
+  g.inventory={equipment:[],rounds:0,keycards:0,medkits:inventory.medkits-(plan.medkit?1:0)};
+  state.bodiesSearched++;state.keycards+=inventory.keycards;a.loadout.reserve+=plan.rounds;if(plan.medkit)a.loadout.medkits++;
+  notify(a.name+': cuerpo registrado. '+[plan.keycard&&'Tarjeta de acceso',plan.rounds>0&&plan.rounds+' balas',plan.medkit&&'un botiquín',salvageLabel(plan.salvage)&&('Equipo recuperado: '+salvageLabel(plan.salvage)+' (pendiente de extracción)')].filter(Boolean).join(', ')+'.');return true;
  }
  // Silent takedown: an operative right behind or beside an unaware guard knocks
  // it out without a shot. Clean-run friendly, but the scuffle makes a faint noise.

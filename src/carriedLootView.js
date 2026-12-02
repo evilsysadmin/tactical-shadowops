@@ -19,7 +19,7 @@ export function carriedLoot(state,agent){
 }
 export function renderCarriedLoot(section,state,agent,options={}){
  if(!section)return;
- const items=carriedLoot(state,agent),plans=items.map(item=>item.group==='accessories'?options.preview?.(item.id):null),stamp=JSON.stringify([items,plans.map(p=>p&&[p.ok,p.reason,p.ap])]);
+ const items=carriedLoot(state,agent),plans=items.map(item=>item.group==='accessories'?options.preview?.(item.id):item.group==='weapons'?options.previewWeapon?.(item.id):null),stamp=JSON.stringify([items,plans.map(p=>p&&[p.ok,p.reason,p.ap])]);
  if(stamps.get(section)===stamp)return;
  const list=section.querySelector('[data-carried-loot-list]');
  if(!list)return;
@@ -31,7 +31,7 @@ export function renderCarriedLoot(section,state,agent,options={}){
   const name=document.createElement('strong');name.textContent=item.name+' × '+item.quantity;
   const detail=document.createElement('small');detail.textContent=item.group==='weapons'?'Estado desconocido · Pendiente de extracción':'Pendiente de extracción';
   info.append(name,detail);row.append(info);
-  const plan=plans[index];if(plan){const button=document.createElement('button');button.type='button';button.textContent='Equipar'+(plan.ap?' · '+plan.ap+' AP':'');button.dataset.useLootAccessory=item.id;button.disabled=!plan.ok;button.title=({occupied:'La ranura activa ya tiene un accesorio',budget:'AP insuficientes',pause:'Pausa para actuar',phase:'Espera tu turno',reserved:'Acción reservada',inactive:'Operación no activa','not-owned':'No queda ningún ejemplar libre'}[plan.reason]||'Usar material recuperado');button.onclick=()=>options.use?.(item.id);row.append(button);}
+  const plan=plans[index];if(plan){const button=document.createElement('button');button.type='button';button.textContent='Equipar'+(plan.ap?' · '+plan.ap+' AP':'');if(item.group==='weapons')button.dataset.useLootWeapon=item.id;else button.dataset.useLootAccessory=item.id;button.disabled=!plan.ok;button.title=({occupied:'La ranura activa ya tiene un accesorio',budget:'AP insuficientes',pause:'Pausa para actuar',phase:'Espera tu turno',reserved:'Acción reservada',inactive:'Operación no activa','not-owned':'No queda ningún ejemplar libre',slot:'Arma incompatible con la ranura activa','already-loot':'La ranura ya contiene un arma recuperada','loot-accessory':'La ranura contiene un accesorio recuperado',equipped:'Ya usas este modelo','one-pistol':'No se permiten dos pistolas',busy:'Operativo ocupado'}[plan.reason]||'Usar material recuperado');button.onclick=()=>item.group==='weapons'?options.useWeapon?.(item.id):options.use?.(item.id);row.append(button);}
   list.append(row);
  }
 }

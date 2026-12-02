@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {initializeWeaponInstances,validateWeaponInstances,wearWeaponInstance,weaponConditionLabel,MAX_WEAPON_INSTANCES} from '../src/weaponInstances.js';
+import {initializeWeaponInstances,reconcileWeaponInstances,validateWeaponInstances,wearWeaponInstance,weaponConditionLabel,MAX_WEAPON_INSTANCES} from '../src/weaponInstances.js';
 test('legacy stock migrates deterministically to distinct full-condition units',()=>{
  const counts={starter:2,compact:1},a=initializeWeaponInstances(counts),b=initializeWeaponInstances({compact:1,starter:2});
  assert.equal(a.ok,true);assert.deepEqual(a,b);assert.equal(a.ledger.items.length,3);
@@ -24,4 +24,19 @@ test('malformed or inconsistent ledgers fail closed without minting replacement 
  assert.equal(initializeWeaponInstances({starter:3},ledger).reason,'invalid-ledger');
  assert.equal(initializeWeaponInstances(counts,{...ledger,items:[ledger.items[0],ledger.items[0]]}).reason,'invalid-ledger');
  assert.equal(wearWeaponInstance(counts,ledger,1,100,-1).reason,'invalid-wear');
+});
+
+test('stock transactions keep existing serials and never recycle removed ones',()=>{
+ const counts={starter:2},a=initializeWeaponInstances(counts).ledger;
+ const worn=wearWeaponInstance(counts,a,1,100,30).ledger;
+ const added=reconcileWeaponInstances(counts,{starter:2,compact:2},worn);
+ assert.equal(added.ok,true);assert.equal(added.ledger.items[0].condition,70);
+ const reduced=reconcileWeaponInstances({starter:2,compact:2},{starter:2,compact:1},added.ledger);
+ assert.equal(reduced.ok,true);
+ assert.deepEqual(reduced.ledger.items.map(i=>i.serial),[1,2,3]);
+ const repurchased=reconcileWeaponInstances({starter:2,compact:1},{starter:2,compact:2},reduced.ledger);
+ assert.deepEqual(repurchased.ledger.items.map(i=>i.serial),[1,2,3,5]);
+ assert.equal(repurchased.ledger.items[0].condition,70);
+ assert.equal(reconcileWeaponInstances(counts,counts,null).ok,false);
+ assert.equal(reconcileWeaponInstances(counts,{starter:MAX_WEAPON_INSTANCES+1},a).ok,false);
 });

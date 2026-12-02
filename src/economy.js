@@ -1,3 +1,4 @@
+import {initializeWeaponInstances,reconcileWeaponInstances} from './weaponInstances.js';
 import {normalizeRecon,reconQuote} from './reconnaissance.js';
 import {addExtractedSalvage} from './missionSalvage.js';
 import {repairLegacyStarterWallet} from './legacyStarterWallet.js';
@@ -17,7 +18,8 @@ const count=n=>Number.isSafeInteger(n)&&n>=0?n:0;
 export function sanitizeEconomy(value,legacyChoices={}){
  const issued=count(value?.issued),equipmentUnits=normalizeEquipmentUnits(value,legacyChoices);
  const recon=normalizeRecon(value?.recon,issued);
- return {...(recon?{recon}:{}),balance:Number.isSafeInteger(value?.balance)&&value.balance>=0?value.balance:STARTING_CREDITS,issued,settled:Math.min(issued,count(value?.settled)),ownedWeapons:normalizeWeaponLicenses(Object.keys(equipmentUnits.weapons)),ownedAccessories:normalizeAccessoryLicenses(Object.keys(equipmentUnits.accessories)),ammoStock:normalizeAmmoStock(value?.ammoStock),vendorStock:normalizeVendorStock(value?.vendorStock),equipmentUnits};
+ const instances=initializeWeaponInstances(equipmentUnits.weapons,value?.weaponInstances);
+ return {weaponInstances:instances.ok?instances.ledger:null,...(recon?{recon}:{}),balance:Number.isSafeInteger(value?.balance)&&value.balance>=0?value.balance:STARTING_CREDITS,issued,settled:Math.min(issued,count(value?.settled)),ownedWeapons:normalizeWeaponLicenses(Object.keys(equipmentUnits.weapons)),ownedAccessories:normalizeAccessoryLicenses(Object.keys(equipmentUnits.accessories)),ammoStock:normalizeAmmoStock(value?.ammoStock),vendorStock:normalizeVendorStock(value?.vendorStock),equipmentUnits};
 }
 export function readEconomy(storage){
  const choices=readDeployment(storage);let data=null;
@@ -62,7 +64,10 @@ export function settleEconomyRun(storage,id,report,contract){
  if(record.balance>Number.MAX_SAFE_INTEGER-payment.total)return {accepted:false,record,payment:null};
  const equipmentUnits=report.success?addExtractedSalvage(record.equipmentUnits,report.salvage??[]):record.equipmentUnits;
  if(!equipmentUnits)return {accepted:false,record,payment:null};
- const next={...record,equipmentUnits,balance:record.balance+payment.total,settled:id};
+ const changed=Object.keys(equipmentUnits.weapons).some(k=>equipmentUnits.weapons[k]!==record.equipmentUnits.weapons[k]);
+ const instances=changed?reconcileWeaponInstances(record.equipmentUnits.weapons,equipmentUnits.weapons,record.weaponInstances):{ok:true,ledger:record.weaponInstances};
+ if(!instances.ok)return {accepted:false,record,payment:null};
+ const next={...record,equipmentUnits,weaponInstances:instances.ledger,balance:record.balance+payment.total,settled:id};
  return writeEconomy(storage,next)?{accepted:true,record:next,payment}:{accepted:false,record,payment:null};
 }
 
@@ -78,7 +83,9 @@ function commitEquipmentTrade(storage,record,result,group,id,delta){
  if(next===0)delete units[id];else units[id]=next;
  const vendorStock=changeVendorStock(record.vendorStock,group,id,-delta);
  if(!vendorStock)return {accepted:false,reason:delta>0?'sold-out':'overflow',record};
- const updated=sanitizeEconomy({...result.record,vendorStock,equipmentUnits:{...record.equipmentUnits,[group]:units}});
+ const instances=group==='weapons'?reconcileWeaponInstances(record.equipmentUnits.weapons,units,record.weaponInstances):{ok:true,ledger:record.weaponInstances};
+ if(!instances.ok)return {accepted:false,reason:instances.reason,record};
+ const updated=sanitizeEconomy({...result.record,weaponInstances:instances.ledger,vendorStock,equipmentUnits:{...record.equipmentUnits,[group]:units}});
  return writeEconomy(storage,updated)?{...result,record:updated}:{accepted:false,reason:'storage',record};
 }
 export function buyWeaponLicense(storage,id){

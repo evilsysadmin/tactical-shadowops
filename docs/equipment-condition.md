@@ -1,6 +1,6 @@
 # Persistent equipment condition — implementation contract
 
-This is fictional game durability, not real equipment data. The current wallet owns quantities per catalog model. The first slice provides a pure, bounded unit-identity ledger and tests; it does not yet change the running game or saved wallet.
+This is fictional game durability, not real equipment data. The current wallet owns quantities per catalog model. The first two slices provide a bounded unit-identity ledger, persist it in the existing wallet, reconcile it with stock transactions, and show individual condition in squad stock. Legacy stock starts at 100. Slot assignments still use model IDs; live wear and individual sales remain disabled until serial-level assignments exist.
 
 ## Integration order
 

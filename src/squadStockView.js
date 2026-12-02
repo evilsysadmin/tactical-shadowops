@@ -1,3 +1,4 @@
+import {initializeWeaponInstances,weaponConditionLabel} from './weaponInstances.js';
 import {createCatalogWeaponArt,createAccessoryArt} from './weaponArt.js';
 import {ARMORY,STARTER_WEAPON} from './loadout.js';
 import {ACCESSORIES} from './accessoryCatalog.js';
@@ -21,8 +22,9 @@ function equipmentItems(catalog,units,choices,group,keys){
 export function squadStock(wallet,choices={}){
  const units=normalizeEquipmentUnits(wallet,choices);
  const ammo=normalizeAmmoStock(wallet?.ammoStock);
+ const ledger=initializeWeaponInstances(units.weapons,wallet?.weaponInstances);
  return [
-  {id:'weapons',name:'Armas disponibles',items:equipmentItems(ARMORY,units,choices,'weapons',['primary','secondary'])},
+  {id:'weapons',name:'Armas disponibles',items:equipmentItems(ARMORY,units,choices,'weapons',['primary','secondary']).map(item=>({...item,instances:ledger.ok?ledger.ledger.items.filter(i=>i.model===item.id):null}))},
   {id:'accessories',name:'Accesorios disponibles',items:equipmentItems(ACCESSORIES,units,choices,'accessories',['primaryAccessory','secondaryAccessory'])},
   {id:'ammo',name:'Munición almacenada',items:AMMO_LOTS.filter(l=>ammo[l.id]>0).map(l=>({id:l.id,name:l.label,detail:ammoLotProfile(l.id).qualityName,quantity:ammo[l.id]}))}
  ];
@@ -33,7 +35,7 @@ export function renderSquadStock(container,wallet,choices={}){
   const section=document.createElement('section');section.className='stock-group';section.dataset.stockGroup=group.id;
   const title=document.createElement('h3');title.textContent=group.name;section.append(title);
   if(!group.items.length){const empty=document.createElement('small');empty.textContent='Sin existencias';section.append(empty);}
-  else{const list=document.createElement('ul');for(const item of group.items){const row=document.createElement('li');row.dataset.stockItem=item.id;const description=document.createElement('div'),name=document.createElement('strong'),detail=document.createElement('small');name.textContent=item.name;detail.textContent=item.detail;description.append(name,document.createElement('br'),detail);if(item.assigned!==undefined){const allocation=document.createElement('small');allocation.textContent=item.assigned+' asignadas · '+item.available+' libres'+(item.assigned>item.quantity?' · Revisar asignación':'');description.append(document.createElement('br'),allocation);}if(group.id==='weapons'||group.id==='accessories'){const art=group.id==='weapons'?createCatalogWeaponArt(item.id):createAccessoryArt(item.id);if(art)description.append(art);}row.append(description);if(item.quantity!==undefined){const quantity=document.createElement('strong');quantity.textContent=String(item.quantity)+' '+(item.unit??'lotes');row.append(quantity);}list.append(row);}section.append(list);}
+  else{const list=document.createElement('ul');for(const item of group.items){const row=document.createElement('li');row.dataset.stockItem=item.id;const description=document.createElement('div'),name=document.createElement('strong'),detail=document.createElement('small');name.textContent=item.name;detail.textContent=item.detail;description.append(name,document.createElement('br'),detail);if(item.assigned!==undefined){const allocation=document.createElement('small');allocation.textContent=item.assigned+' asignadas · '+item.available+' libres'+(item.assigned>item.quantity?' · Revisar asignación':'');description.append(document.createElement('br'),allocation);}if(group.id==='weapons'){const state=document.createElement('small');state.textContent=item.instances?item.instances.map(i=>'#'+i.serial+' · '+i.condition+'/100 · '+weaponConditionLabel(i.condition)).join(' | '):'Estado individual no disponible';description.append(document.createElement('br'),state);}if(group.id==='weapons'||group.id==='accessories'){const art=group.id==='weapons'?createCatalogWeaponArt(item.id):createAccessoryArt(item.id);if(art)description.append(art);}row.append(description);if(item.quantity!==undefined){const quantity=document.createElement('strong');quantity.textContent=String(item.quantity)+' '+(item.unit??'lotes');row.append(quantity);}list.append(row);}section.append(list);}
   container.append(section);
  }
 }

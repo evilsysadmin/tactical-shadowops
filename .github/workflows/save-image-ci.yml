@@ -1,0 +1,26 @@
+name: Tactical save container
+on:
+  pull_request:
+    paths: ['server/**', 'src/operativeRoster.js', 'src/operativeIdentity.js', '.github/workflows/save-image-ci.yml']
+  push:
+    branches: [main]
+    paths: ['server/**', 'src/operativeRoster.js', 'src/operativeIdentity.js', '.github/workflows/save-image-ci.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  image-contract:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build native ARM64 runtime candidate
+        run: docker build --file server/Dockerfile --tag tactical-save:ci .
+      - name: Verify architecture and non-root runtime
+        run: |
+          set -euo pipefail
+          test "$(docker image inspect tactical-save:ci --format '{{.Architecture}}')" = arm64
+          test "$(docker run --rm --entrypoint id tactical-save:ci -u)" != 0
+          docker run --rm --network none --read-only --entrypoint node tactical-save:ci --input-type=module -e 'await import("./server/save-api.mjs"); await import("./server/node_modules/mongodb/lib/index.js");'

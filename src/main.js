@@ -190,7 +190,7 @@ const fireMenu=el('fire-menu');
 const touchPhone=window.matchMedia(PHONE_QUERY),touchOrders=createTouchOrderMode();
 const touchOrderButton=document.createElement('button');touchOrderButton.type='button';touchOrderButton.id='touch-orders';touchOrderButton.className='action';touchOrderButton.hidden=true;
 touchOrderButton.innerHTML='<span class="action-icon" aria-hidden="true">◎</span><span class="action-name">Órdenes</span>';touchOrderButton.setAttribute('aria-pressed','false');
-el('bar').querySelector('.actions').prepend(touchOrderButton);
+el('camera-bar').append(touchOrderButton);
 function refreshTouchOrders(){
  const s=sim.state,available=touchPhone.matches&&!briefing&&s.phase==='active'&&(s.mode!=='turns'||s.turn.stage==='player')&&!panMode&&!lureMode&&!smokeMode;
  if(!available)touchOrders.cancel();
@@ -256,6 +256,25 @@ function contextActions(index,wx,wy){
  if(rl)out.push({id:'reload',label:'Recargar',detail:detail(rl,rl.ok?'+'+rl.rounds+' balas':''),ok:rl.ok,run:()=>inventoryAction('reload',index,()=>sim.reload(index))});
  return out;
 }
+// Keep the desktop wheel untouched. Native details groups make the mobile
+// sheet short, keyboard accessible and navigable without committing actions.
+function groupMobileContext(options,actions){
+ const buttons=[...options.children,...actions.children];
+ const groups=new Map();
+ for(const button of buttons){
+  const id=button.dataset.action,kind=button.dataset.mode||['suppress','smoke','lure','takedown','overwatch'].includes(id)?'attack':['move','stance','quiet','stop','append','hold','go','vent','carry','set-down','drop','drag','hide-enter','hide-exit'].includes(id)?'move':['select','dossier','reload','revive'].includes(id)?'operative':'interact';
+  if(!groups.has(kind))groups.set(kind,[]);
+  groups.get(kind).push(button);
+ }
+ options.replaceChildren();actions.replaceChildren();
+ const titles={attack:'Ataque',move:'Movimiento y sigilo',interact:'Interacción y saqueo',operative:'Operativo'};
+ for(const kind of ['attack','move','interact','operative']){
+  const entries=groups.get(kind);if(!entries?.length)continue;
+  const section=document.createElement('details'),summary=document.createElement('summary'),body=document.createElement('div');
+  section.className='mobile-context-group';section.dataset.contextGroup=kind;section.setAttribute('name','mobile-context-actions');summary.textContent=titles[kind]+' · '+entries.length;body.className='mobile-context-entries';
+  body.append(...entries);section.append(summary,body);actions.append(section);
+ }
+}
 function openContextMenu(wx,wy,clientX,clientY){
  if(briefing||panMode||fireMenu.open||el('operative-dossier').open||sim.state.phase!=='active')return false;
  const a=sim.selection()[0];if(!a)return false;
@@ -277,12 +296,38 @@ function openContextMenu(wx,wy,clientX,clientY){
   const movePlan=sim.state.mode==='turns'?sim.previewMove(wx,wy,true):null;
   menuButton(actions,movePlan?.partial?'Avanzar hasta el límite de AP':'Mover aquí',movePlan?(movePlan.ok?movePlan.ap+' AP · '+movePlan.distance.toFixed(1)+' u':movePlan.reason):'Ordenar al operativo seleccionado',!movePlan||movePlan.ok,()=>{const ok=sim.order(wx,wy,false,true);tone(ok?390:125);sync();},{action:'move'});
   if(sim.state.mode==='realtime')menuButton(actions,'Detener al equipo','Cancelar movimiento y fuego automáticos',true,()=>{sim.stop();sync();},{action:'stop'});
-  menuButton(actions,sim.state.agents.every(p=>p.crouch)?'Levantarse':'Agacharse','Cambiar postura del equipo',true,()=>{const ok=!!sim.toggleCrouch();tone(ok?390:125);sync();},{action:'stance'});
+  menuButton(actions,sim.state.agents.every(p=>p.crouch)?'Levantarse':'Agacharse','Cambiar postura del equipo',!touchPhone.matches||!el('quiet').disabled,()=>{const ok=!!sim.toggleCrouch();tone(ok?390:125);sync();},{action:'stance'});
  }
  if(ally>=0)menuButton(actions,'Seleccionar '+sim.state.agents[ally].name,'Cambiar el operativo activo',true,()=>{sim.select(ally);sync();},{action:'select'});
+ if(touchPhone.matches){
+  // Mobile actions use the same validated simulation methods as desktop.
+  // Throw at the actual held position, never at an implicitly chosen tile.
+  if(ally<0){
+   for(const [id,label,actor,preview,perform] of [
+    ['smoke','Lanzar humo aquí',smokeAgent(),(i,x,y)=>sim.previewSmoke(i,x,y),(i,x,y)=>sim.throwSmoke(i,x,y)],
+    ['lure','Lanzar señuelo aquí',lureAgent(),(i,x,y)=>sim.previewLure(i,x,y),(i,x,y)=>sim.throwLure(i,x,y)]
+   ]){
+    const plan=preview(actor,wx,wy);
+    const reason={range:'Fuera de alcance',blocked:'Sin línea de visión',empty:'Sin existencias',budget:'AP insuficientes',phase:'Espera tu turno',busy:'Operativo ocupado'}[plan?.reason]||'No disponible';
+    menuButton(actions,label,plan?.ok?(plan.ap?plan.ap+' AP':'Disponible'):reason,!!plan?.ok,()=>{clearPreview();const ok=perform(actor,wx,wy);tone(ok?380:125);sync();},{action:id});
+   }
+  }
+  if(ally>=0){
+   menuButton(actions,'Inventario y ficha de '+sim.state.agents[ally].name,'Equipo, botiquín y estadísticas',true,()=>openDossier(ally,'inventory'),{action:'dossier'});
+  }
+  // Selection-wide orders remain available on every target. Delegate to the
+  // original controls, with their live disabled/hidden state and handlers.
+  const entries=[['quiet',sim.selection().every(p=>p.crouch)?'Levantarse':'Sigilo / agacharse'],['overwatch','Overwatch'],['append',appendMode?'Desactivar encadenar ruta':'Encadenar ruta'],['hold','Esperar'],['go','Liberar equipo'],['stop','Detener equipo']];
+  for(const [id,label] of entries){
+   const b=el(id);if(b.hidden||actions.querySelector('[data-action="'+id+'"]')||id==='stop'&&enemy<0&&!device&&ally<0||id==='quiet'&&enemy<0&&!device&&ally<0)continue;
+   menuButton(actions,label,b.dataset.tip||b.title||'Orden de la escuadra',!b.disabled,()=>{if(!b.disabled)b.click();},{action:id});
+  }
+ }
  if(!options.children.length&&!actions.children.length)return false;
- clearPreview();el('fire-menu-title').textContent=options.children.length?'Modos de disparo':'Acciones';el('fire-menu-weapon').textContent=a.name+' · '+(isUnidentifiedSlot(a.loadout.slots[a.loadout.activeSlot])?equipmentSlotLabel(a.loadout.slots[a.loadout.activeSlot]):weapon.name);
+ if(touchPhone.matches)groupMobileContext(options,actions);
+ clearPreview();el('fire-menu-title').textContent=touchPhone.matches?'Órdenes tácticas':options.children.length?'Modos de disparo':'Acciones';el('fire-menu-weapon').textContent=a.name+' · '+(isUnidentifiedSlot(a.loadout.slots[a.loadout.activeSlot])?equipmentSlotLabel(a.loadout.slots[a.loadout.activeSlot]):weapon.name);
  fireMenu.showModal();
+ if(touchPhone.matches){fireMenu.querySelector('summary')?.focus();return true;}
  const rect=fireMenu.getBoundingClientRect(),margin=8,size=rect.width,radius=size*.36,buttons=[...options.children,...actions.children];
  buttons.forEach((button,i)=>{const angle=-Math.PI/2+i*Math.PI*2/buttons.length;button.style.left=(size/2+Math.cos(angle)*radius-22)+'px';button.style.top=(size/2+Math.sin(angle)*radius-22)+'px';});
  fireMenu.style.left=Math.max(margin,Math.min(clientX-size/2,innerWidth-size-margin))+'px';
@@ -675,7 +720,7 @@ function sync(){
  const deadline=el('mission-deadline'),countdown=extractionCountdown(s);deadline.hidden=!countdown;deadline.textContent=countdown;
  const intel=el('mission-secondary');intel.hidden=!s.intel;intel.textContent=s.intel?(s.intel.collected?'INTEL RECUPERADA · EXTRAE':'INTEL OPCIONAL · '+s.intel.room.toUpperCase()):'';
  document.body.dataset.mode=s.mode;document.body.dataset.lockdown=String(!!s.lockdown);for(const mode of ['turns','realtime'])el('mode-'+mode).setAttribute('aria-pressed',String(s.mode===mode));el('turn-help').hidden=!turns;
- el('input-hint').textContent=touchPhone.matches&&!briefing&&active?(touchOrders.armed?'Toca un objetivo para abrir sus órdenes.':panMode?'Desactivar desplazamiento para dar órdenes':turns?(turnReady?'Doble toque para confirmar · Mantén pulsado para órdenes':'Resolviendo acción…'):'Toca para mover · Mantén pulsado para órdenes'):briefing?'Configura el equipo y despliega la escuadra.':!active?'':panMode?'Desplazar vista activo · desactívalo para dar órdenes':turns?(turnReady?'Clic: mover o atacar · derecho sobre enemigo: modos de disparo':'Resolviendo acción…'):s.paused?(initialStandby?'Selecciona un agente y haz clic en el suelo para empezar':queued?'Órdenes preparadas · Espacio para ejecutar':'Pausa manual · prepara órdenes o pulsa Espacio'):'Clic en suelo: mover · Espacio: pausa';
+ el('input-hint').textContent=touchPhone.matches&&!briefing&&active?(touchOrders.armed?'Toca un objetivo para abrir sus órdenes.':panMode?'Desactivar desplazamiento para dar órdenes':turns?(turnReady?'Doble toque: confirmar · Pulsación larga: órdenes':'Resolviendo acción…'):'Toca: mover · Pulsación larga: órdenes'):briefing?'Configura el equipo y despliega la escuadra.':!active?'':panMode?'Desplazar vista activo · desactívalo para dar órdenes':turns?(turnReady?'Clic: mover o atacar · derecho sobre enemigo: modos de disparo':'Resolviendo acción…'):s.paused?(initialStandby?'Selecciona un agente y haz clic en el suelo para empezar':queued?'Órdenes preparadas · Espacio para ejecutar':'Pausa manual · prepara órdenes o pulsa Espacio'):'Clic en suelo: mover · Espacio: pausa';
  el('abort-mission').hidden=!active;el('abort-mission').disabled=!active;
  el('pause').title=turns?'Acabar turno (Espacio)':s.paused?'Ejecutar (Espacio)':'Pausa (Espacio)';
  {const u=sim.previewUndo(),b=el('undo');b.hidden=!turns||briefing;b.disabled=!u.ok;b.title=u.ok?'Deshacer la última acción (U o Ctrl+Z) · '+u.steps+(u.steps===1?' paso':' pasos'):u.reason==='noticed'?'No se puede deshacer: un vigilante ha notado algo':'Nada que deshacer en este turno';}

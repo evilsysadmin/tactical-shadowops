@@ -1,4 +1,4 @@
-import {guardInventory,recoveredWeaponConditions,makeRecoveredObjects,salvageDefinition} from './missionSalvage.js';
+import {guardInventory,recoveredWeaponConditions,makeRecoveredObjects,salvageDefinition,salvageDisplayName} from './missionSalvage.js';
 import {itemLoad} from './carriedLoad.js';
 import {inventoryTransferPlan} from './inventoryTransfer.js';
 
@@ -10,7 +10,7 @@ export function bodyLootObjects(index,guard){
  return makeRecoveredObjects(index,'source',guardInventory(index,guard).equipment,recoveredWeaponConditions(index,guard))??[];
 }
 export function bodyLootChoices(objects){
- return objects.map(o=>({uid:o.uid,name:salvageDefinition(o.group,o.id)?.name??o.id,load:itemLoad(o.group,o.id)}));
+ return objects.map(o=>({uid:o.uid,name:salvageDisplayName(o.group,o.id)||'Objeto sin identificar',load:itemLoad(o.group,o.id)}));
 }
 export function bodyLootPartition(objects,ids,freeLoad,owner){
  const source=objects.map(o=>({id:o.uid,load:itemLoad(o.group,o.id),object:o}));

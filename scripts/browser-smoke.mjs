@@ -298,6 +298,7 @@ try{
  await page.setViewportSize({width:390,height:844});
  await page.waitForTimeout(250);
  assert.ok(await page.locator('#mobile-presentation').isHidden(),'narrow desktop remains unchanged');
+ assert.ok(await page.locator('#touch-orders').isHidden(),'desktop has no touch orders button');
  assert.equal(await page.locator('#bar .actions').evaluate(e=>getComputedStyle(e).display),'flex','narrow desktop retains original action palette');
  await capture(page,{path:'artifacts/fixture-mobile.png',fullPage:true});
  await page.unroute(pattern);
@@ -335,12 +336,26 @@ try{
  const tx=touchBox.x+touchBox.width*4/20,ty=touchBox.y+touchBox.height*1.5/13;
  try{
   assert.ok(await page.evaluate(()=>navigator.maxTouchPoints>0&&matchMedia('(pointer:coarse)').matches),'touch capability before dispatch');
-  async function tap(){await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:tx,y:ty,id:1}]});await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});}
-  await tap();
+  async function tap(x=tx,y=ty){await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y,id:1}]});await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});}
+  assert.ok(await page.locator('#touch-orders').isVisible());
+  await page.locator('#touch-orders').click();
+  assert.equal(await page.locator('#touch-orders').getAttribute('aria-pressed'),'true');
+  await canvas.scrollIntoViewIfNeeded();
+  const contextBox=await canvas.boundingBox();assert.ok(contextBox);
+  await tap(contextBox.x+contextBox.width*4/20,contextBox.y+contextBox.height*1.5/13);
+  await page.locator('#fire-menu').waitFor({state:'visible'});
+  assert.equal(await page.locator('#touch-orders').getAttribute('aria-pressed'),'false');
+  assert.equal(await page.locator('#unit-ap-0').textContent(),'6/6 AP','opening orders spends no AP');
+  assert.ok(await page.locator('#fire-menu-actions [data-action="move"]').isVisible());
+  assert.equal(await page.locator('#fire-menu-actions [data-action="move"]').evaluate(e=>getComputedStyle(e).position),'static','touch action sheet is not radial');
+  await page.locator('#fire-menu-close').click();
+  await canvas.scrollIntoViewIfNeeded();
+  const normalBox=await canvas.boundingBox();assert.ok(normalBox);
+  await tap(normalBox.x+normalBox.width*4/20,normalBox.y+normalBox.height*1.5/13);
   await page.waitForFunction(()=>document.querySelector('#move-preview').textContent.includes('Toca de nuevo'),{},{timeout:8000});
   assert.equal(await page.locator('#unit-ap-0').textContent(),'6/6 AP');
   assert.equal(await page.locator('#reach-panel').count(),0);assert.ok(await page.evaluate(()=>[...document.querySelectorAll('#bar button, #squad-hud button, #end-turn-top')].filter(b=>!b.closest('[hidden]')&&b.getClientRects().length>0).every(b=>{const r=b.getBoundingClientRect();return r.width>0&&r.left>=0&&r.right<=innerWidth})));
-  await tap();
+  await tap(normalBox.x+normalBox.width*4/20,normalBox.y+normalBox.height*1.5/13);
   await page.waitForFunction(()=>document.querySelector('#mission-phase').textContent.includes('ESCUADRA')&&document.querySelector('#unit-ap-0').textContent!=='6/6 AP',{},{timeout:10000});
   // Rotating the same running touch scene must keep mission/AP and aspect ratio.
   const beforeRotation=await page.locator('#unit-ap-0').textContent();

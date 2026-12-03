@@ -87,3 +87,17 @@ test('individual consumables and equipment can be selected independently without
  assert.equal(resumed.state.agents[0].loadout.medkits,medkits+1);assert.equal(resumed.state.keycards,keys+1);assert.equal(resumed.state.guards[0].inventory.rounds,7);
  assert.equal(resumed.state.bodiesSearched,1);
 });
+
+test('authored individual markings follow the selected recovered object into settlement data',()=>{
+ const sim=makeSim(MAP,{mode:'turns'}),a=sim.state.agents[0],g=sim.state.guards[0];
+ Object.assign(g,{hp:0,x:a.x+.2,y:a.y,mode:'down',inventory:{equipment:[{group:'weapons',id:'sidearm',quantity:2}],weaponConditions:{sidearm:[22,79]},weaponMarkings:{sidearm:['brand','none']},rounds:0,keycards:0,medkits:0}});
+ const [partial,obscured]=sim.previewSearch(0).choices;
+ assert.equal(partial.name,'Beretta · Modelo desconocido · Sin analizar');assert.equal(partial.artId,null);
+ assert.equal(obscured.name,'Arma sin identificar');assert.equal(obscured.artId,null);assert.equal(obscured.condition,undefined);
+ assert.ok(sim.searchBody(0,{guard:0,ids:[obscured.uid]}));
+ assert.deepEqual(collectedWeaponConditions(sim.state),[{model:'sidearm',condition:79,markingVisibility:'none'}]);
+ const resumed=makeSim(MAP,{mode:'turns'});assert.ok(resumed.restore(sim.snapshot()));
+ assert.deepEqual(resumed.previewSearch(0).choices,[partial]);
+ assert.ok(resumed.searchBody(0,{guard:0,ids:[partial.uid]}));
+ assert.deepEqual(collectedWeaponConditions(resumed.state),[{model:'sidearm',condition:79,markingVisibility:'none'},{model:'sidearm',condition:22,markingVisibility:'brand'}]);
+});

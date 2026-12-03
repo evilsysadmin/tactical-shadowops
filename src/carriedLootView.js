@@ -27,7 +27,7 @@ export function renderCarriedLoot(section,state,agent,options={}){
  }
  if(!items.length){const empty=document.createElement('small');empty.textContent='Sin material recuperado';list.append(empty);return;}
  for(const [index,item] of items.entries()){
-  const row=document.createElement('div');row.className='inventory-consumable';row.dataset.lootItem=item.id;row.append(inventoryThumbnail(item.group,item.id,document));
+  const row=document.createElement('div');row.className='inventory-consumable';row.dataset.lootItem=item.id;row.append(inventoryThumbnail(item.group,item.id,document,null,item.group==='weapons'&&salvageDisplayName(item.group,item.id)==='Arma sin identificar'));
   const info=document.createElement('div');info.className='inventory-slot-info';
   const name=document.createElement('strong');name.textContent=salvageDisplayName(item.group,item.id)+' × '+item.quantity;
   const detail=document.createElement('small');detail.textContent=item.group==='weapons'?'Estado desconocido · Pendiente de extracción':'Pendiente de extracción';

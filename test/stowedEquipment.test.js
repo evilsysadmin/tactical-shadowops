@@ -1,0 +1,22 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {makeSim,MAP} from '../src/sim.js';
+import {stowedEquipment} from '../src/carriedLootUse.js';
+import {carriedLoot} from '../src/carriedLoot.js';
+import {carriedLoad} from '../src/carriedLoad.js';
+import {collectedSalvage} from '../src/missionSalvage.js';
+test('swapped original equipment stays visible, counted once and can be restored',()=>{
+ const sim=makeSim(MAP,{mode:'turns'}),a=sim.state.agents[0],g=sim.state.guards[0];
+ Object.assign(g,{hp:0,searched:true,salvageRecovered:true,recoveredBy:a.serviceId??a.name,recoveredEquipment:[{group:'weapons',id:'sidearm',quantity:1}]});
+ const original={...a.loadout.slots.primary},load=carriedLoad(a,carriedLoot(sim.state,a)),rounds=original.magazine+original.reserve;
+ assert.ok(sim.useLootWeapon('sidearm',0));assert.equal(stowedEquipment(a)[0].id,original.weapon);
+ assert.deepEqual(carriedLoad(a,carriedLoot(sim.state,a)),load);
+ for(let i=0;i<10&&sim.state.turn.stage==='action';i++)sim.tick(.1);
+ const fresh=makeSim(MAP,{mode:'turns'});assert.ok(fresh.restore(sim.snapshot()));
+ assert.equal(stowedEquipment(fresh.state.agents[0])[0].id,original.weapon);
+ assert.ok(sim.restoreStowed('primary',0));assert.equal(a.loadout.weapon,original.weapon);
+ assert.equal(a.loadout.magazine+a.loadout.reserve,rounds);
+ assert.deepEqual(stowedEquipment(a),[]);
+ assert.deepEqual(carriedLoad(a,carriedLoot(sim.state,a)),load);
+ assert.deepEqual(collectedSalvage(sim.state),[{group:'weapons',id:'sidearm',quantity:1}]);
+});

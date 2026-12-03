@@ -2,7 +2,7 @@ import {carriedLoot} from './carriedLoot.js';
 import {pickupLoad} from './carriedLoad.js';
 import {enemyGameDamage} from './enemyGameDamage.js';
 import {discardLootPlan} from './carriedLootDiscard.js';
-import {carriedAccessoryPlan,carriedWeaponPlan} from './carriedLootUse.js';
+import {carriedAccessoryPlan,carriedWeaponPlan,restoreStowedPlan} from './carriedLootUse.js';
 import {recordEquipmentUse} from './equipmentUse.js';
 import {guardInventory,recoveredWeaponConditions,makeRecoveredObjects,objectiveSalvage,salvageDisplayName,salvageDisplayLabel} from './missionSalvage.js';
 import {createEnemyProfile,ENEMY_STARTING_ROUNDS} from './enemyProfiles.js';
@@ -374,6 +374,22 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   a.loadout.slots[plan.key]=plan.slot;a.target=null;
   if(turnMode){state.turn.stage='action';state.turn.remaining=.3;}
   notify(a.name+': '+salvageDisplayName('weapons',id)+' equipada. Arma anterior guardada; recarga necesaria.');return true;
+ }
+ function previewRestoreStowed(key,index=state.selected){
+  const a=state.agents[index],plan=restoreStowedPlan(state,a,key);
+  if(!plan.ok)return plan;
+  const ap=turnMode?2:0;
+  if(!ready()||!turnMode&&!state.paused)return {...plan,ok:false,reason:turnMode?'phase':'pause',ap};
+  if(a.overwatch||a.hack||a.dragging!=null||a.carrying!=null)return {...plan,ok:false,reason:'busy',ap};
+  if(turnMode&&a.ap<ap)return {...plan,ok:false,reason:'budget',ap};
+  return {...plan,ap};
+ }
+ function restoreStowed(key,index=state.selected){
+  const plan=previewRestoreStowed(key,index);if(!plan.ok)return false;
+  const a=state.agents[index];if(turnMode&&!spend(a,plan.ap))return false;
+  a.loadout.slots[key]=plan.slot;a.target=null;
+  if(turnMode){state.turn.stage='action';state.turn.remaining=.3;}
+  notify(a.name+': equipo original recuperado del inventario.');return true;
  }
  function previewDiscardLoot(group,id,index=state.selected){
   const a=state.agents[index],plan=discardLootPlan(state,a,group,id);
@@ -918,6 +934,6 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   notify('Retirada ordenada. Operación abandonada.');
   return true;
  }
- api={abortMission,previewUndo,undo,previewCarry,carry,previewRevive,revive,previewVent,crawl,previewDisguise,disguise,previewSmoke,throwSmoke,smokeBlocks,previewSearch,searchBody,previewLootAccessory,useLootAccessory,previewLootWeapon,useLootWeapon,previewDiscardLoot,discardLoot,snapshot,restore:snap=>{undoStack=[];return restore(snap);},previewHide,hide,lightAt,detectRange,state,geometry,previewHack,hack,previewTakedown,takedown,previewLure,throwLure,previewDrag,drag,order,tick,path,sight,sees,objective,exit,cell,w,h,selection,select,toggleCrouch,stop,doorAt,doors,opaque,canReachDoor,interactDoor,doorTime,attack,clearTravel,smoothRoute,hold,release,endTurn,previewMove,reachableSamples,previewAttack,previewDestinationProtection,toggleOverwatch,previewReload,reload,previewEquip,equip,previewMedkit,useMedkit,canConfigureArmory,armoryEquip,armoryAccessory,sealDeployment};
+ api={abortMission,previewUndo,undo,previewCarry,carry,previewRevive,revive,previewVent,crawl,previewDisguise,disguise,previewSmoke,throwSmoke,smokeBlocks,previewSearch,searchBody,previewLootAccessory,useLootAccessory,previewLootWeapon,useLootWeapon,previewRestoreStowed,restoreStowed,previewDiscardLoot,discardLoot,snapshot,restore:snap=>{undoStack=[];return restore(snap);},previewHide,hide,lightAt,detectRange,state,geometry,previewHack,hack,previewTakedown,takedown,previewLure,throwLure,previewDrag,drag,order,tick,path,sight,sees,objective,exit,cell,w,h,selection,select,toggleCrouch,stop,doorAt,doors,opaque,canReachDoor,interactDoor,doorTime,attack,clearTravel,smoothRoute,hold,release,endTurn,previewMove,reachableSamples,previewAttack,previewDestinationProtection,toggleOverwatch,previewReload,reload,previewEquip,equip,previewMedkit,useMedkit,canConfigureArmory,armoryEquip,armoryAccessory,sealDeployment};
  return api;
 }

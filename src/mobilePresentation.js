@@ -34,15 +34,13 @@ export function mountMobilePresentation(doc=document,win=window){
  if(!brand)return;
  const phone=win.matchMedia(PHONE_QUERY),portrait=win.matchMedia(PORTRAIT_QUERY);
  const panel=doc.createElement('div');panel.id='mobile-presentation';panel.hidden=true;
- const rotate=doc.createElement('small');rotate.id='mobile-rotate-hint';rotate.textContent='Gira el móvil para jugar en apaisado.';
  const button=doc.createElement('button');button.id='mobile-fullscreen';button.type='button';
  const landscape=doc.createElement('button');landscape.id='mobile-landscape';landscape.type='button';landscape.textContent='Apaisado';landscape.setAttribute('aria-pressed','false');
  const status=doc.createElement('small');status.id='mobile-fullscreen-status';status.setAttribute('role','status');status.hidden=true;
- panel.append(landscape,button,rotate,status);brand.append(panel);
+ panel.append(landscape,button,status);brand.append(panel);
  let pending=false,locked=false;
  function refresh(){
   panel.hidden=!phone.matches||doc.body.dataset.deployment!=='deployed';
-  rotate.hidden=!portrait.matches;
   button.hidden=!fullscreenAvailable(doc);
   button.disabled=pending;
   landscape.disabled=pending;

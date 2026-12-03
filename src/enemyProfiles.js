@@ -22,7 +22,7 @@ export function createEnemyProfile(index,{role='baseline'}={}){
  // Existing authored/legacy encounters retain their exact prior inventory.
  const reinforced=role==='reinforcement';
  const template=reinforced?archetypes[3]:archetypes[index%archetypes.length];
- const model=reinforced?'mp5':weapons[index%weapons.length];
+ const model=reinforced?'veil-4':weapons[index%weapons.length];
  const equipment=[{group:'weapons',id:model,quantity:1}];
  if(!reinforced&&index%3===2)equipment.push({group:'accessories',id:accessories[Math.floor(index/3)%accessories.length],quantity:1});
  return {profile:{...template,attributes:{...template.attributes}},inventory:{equipment,weaponConditions:{[model]:[enemyEquipmentCondition(index)]},rounds:ENEMY_STARTING_ROUNDS,keycards:1,medkits:index%2===0?1:0}};

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {squadStock} from '../src/squadStockView.js';
+import {stockDisplayItems,squadStock} from '../src/squadStockView.js';
 
 test('shared stock lists owned models exactly once and only positive valid lots',()=>{
  const groups=squadStock({ownedWeapons:['mp5','mp5','unknown'],ownedAccessories:['optic','optic','unknown'],ammoStock:{'magnum-select':3,'norinco-standard':0,'norinco-surplus':-1,unknown:8}});
@@ -43,4 +43,14 @@ test('explicit finite quantities remain authoritative even with inconsistent leg
  assert.equal(weapon.quantity,1);assert.equal(weapon.assigned,2);assert.equal(weapon.available,0);
  assert.equal(groups[0].items.some(i=>i.id==='usp'),false);
  assert.equal(accessory.quantity,3);assert.equal(accessory.assigned,2);assert.equal(accessory.available,1);
+});
+
+test('stock display conceals unknown model and condition independently of known copies',()=>{
+ const known={serial:1,model:'mp5',condition:80},unknown={serial:2,model:'mp5',condition:23,identified:false};
+ const group={id:'weapons',items:[{id:'mp5',name:'HK MP5',quantity:2,assigned:1,available:1,detail:'Asignado a Vega',instances:[known,unknown]}]};
+ const visible=stockDisplayItems(group);assert.equal(visible.length,2);
+ assert.deepEqual(visible[0].instances,[known]);assert.equal(visible[0].quantity,1);
+ assert.deepEqual(visible[1],{id:'unknown-2',name:'Arma sin identificar',detail:'Unidad #2 · Características desconocidas',quantity:1,unit:'unidad',unknownSerial:2});
+ assert.ok(!JSON.stringify(visible[1]).includes('mp5'));assert.ok(!JSON.stringify(visible[1]).includes('23'));
+ assert.equal(stockDisplayItems({...group,items:[{...group.items[0],instances:[known,{...unknown,identified:true}]}]}).length,1);
 });

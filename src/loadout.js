@@ -19,7 +19,9 @@ export const ARMORY=Object.freeze([STANDARD_WEAPON,SECONDARY_WEAPON,STARTER_WEAP
  smg('mp5','HK MP5',18,36,45,6),
  smg('uzi','Uzi',20,40,39,4.5),
  smg('p90','FN P90',24,48,35,5.5),
- smg('mp7','HK MP7',16,32,43,5)]);
+ smg('mp7','HK MP7',16,32,43,5),
+ // Fictional enemy-exclusive model; no vendor price or real-world counterpart.
+ smg('veil-4','Veil-4',16,24,45,5)]);
 const definitions=Object.freeze(Object.fromEntries(ARMORY.map(w=>[w.id,w])));
 export function armoryAssignmentReason(loadout,key,id){
  const weapon=weaponDefinition(id);

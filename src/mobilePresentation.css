@@ -16,9 +16,14 @@
  body[data-deployment=deployed] .ops-shell #bar .command-section #camera-bar{margin:0}
  body[data-deployment=deployed] .ops-shell #bar .deck-heading{min-height:12px}
  body[data-deployment=deployed] .mission-header{align-items:start}
+ /* Title and intel share row one; presentation controls own a full-width
+    second row, so the narrow title column cannot squeeze either button. */
+ body[data-deployment=deployed] .mission-header .mission-brand{display:contents}
+ body[data-deployment=deployed] .mission-brand h1{grid-column:1;grid-row:1;text-align:left;min-width:0}
  body[data-deployment=deployed] .mission-header .mission-intel{align-self:start}
- body[data-deployment=deployed] #mobile-presentation button{flex:1 1 65px}
- body[data-deployment=deployed] #mobile-presentation #mobile-fullscreen{flex-basis:86px}
+ body[data-deployment=deployed] .mission-header .squad-hud{grid-row:3}
+ body[data-deployment=deployed] #mobile-presentation{grid-column:1/-1;grid-row:2;margin-top:0}
+ body[data-deployment=deployed] #mobile-presentation button{flex:1 1 0}
 }
 @media (pointer:coarse) and (max-width:1100px) and (orientation:landscape) and (max-height:600px){
  body[data-deployment=deployed] main>.ops-shell{grid-template-columns:minmax(0,1fr) clamp(244px,32vw,300px)}

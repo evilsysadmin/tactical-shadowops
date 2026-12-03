@@ -18,7 +18,7 @@ export function validateWeaponInstances(counts,ledger){
  if(!entries||ledger?.version!==1||!Number.isSafeInteger(ledger.nextSerial)||ledger.nextSerial<1||!Array.isArray(ledger.items)||ledger.items.length>MAX_WEAPON_INSTANCES)return false;
  const expected=new Map(entries),seen=new Set();
  for(const item of ledger.items){
-  if(!item||!Number.isSafeInteger(item.serial)||item.serial<1||item.serial>=ledger.nextSerial||seen.has(item.serial)||!safeCondition(item.condition)||!expected.has(item.model))return false;
+  if(!item||!Number.isSafeInteger(item.serial)||item.serial<1||item.serial>=ledger.nextSerial||seen.has(item.serial)||!safeCondition(item.condition)||(Object.hasOwn(item,'identified')&&typeof item.identified!=='boolean')||!expected.has(item.model))return false;
   seen.add(item.serial);expected.set(item.model,expected.get(item.model)-1);
  }
  return [...expected.values()].every(n=>n===0);
@@ -82,7 +82,10 @@ export function applySalvageConditions(counts,before,after,conditions=[]){
   if(!entry||!safeCondition(entry.condition)||!newItems.some(i=>i.model===entry.model))return {ok:false,reason:'invalid-condition'};
   const queue=queues.get(entry.model)??[];queue.push(entry.condition);queues.set(entry.model,queue);
  }
- const items=after.items.map(i=>i.serial<before.nextSerial?i:{...i,condition:queues.get(i.model)?.shift()??LEGACY_SALVAGE_CONDITION});
+ const items=after.items.map(i=>i.serial<before.nextSerial?i:{...i,identified:false,condition:queues.get(i.model)?.shift()??LEGACY_SALVAGE_CONDITION});
  if([...queues.values()].some(q=>q.length))return {ok:false,reason:'invalid-condition'};
  return {ok:true,ledger:{...after,items}};
 }
+
+// Older issued or previously owned units retain their known identity.
+export const isWeaponIdentified=unit=>!!unit&&unit.identified!==false;

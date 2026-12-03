@@ -780,6 +780,45 @@ try{
   await lootPage.waitForFunction(key=>{const s=JSON.parse(localStorage.getItem(key))?.sim?.state;return s?.guards?.[0]?.inventory?.rounds===7&&s.guards[1].searched===true&&s.guards[1].recoveredObjects?.some(o=>o.id==='optic')&&s.bodiesSearched===2;},saveKey);
 
  }finally{await lootPage.close();}
+ // Real pointer regression for the open-door attack report (#414).
+ const doorwayPage=await browser.newPage({viewport:{width:1280,height:800}});
+ try{
+  await doorwayPage.goto(url,{waitUntil:'domcontentloaded'});
+  await doorwayPage.locator('#open-briefing').click();
+  await doorwayPage.locator('#deploy-squad').click();
+  const key='tactical-shadowops.mission.v1';
+  await doorwayPage.waitForFunction(k=>!!localStorage.getItem(k),key);
+  const fixture=await doorwayPage.evaluate(k=>{
+   const save=JSON.parse(localStorage.getItem(k)),s=save.sim.state,a=s.agents[0],g=s.guards[0];
+   const door=save.sim.doors.find(d=>d.x===10&&d.y===4);
+   if(!door)throw Error('Expected Black Envelope doorway');
+   Object.assign(door,{open:true,locked:false,progress:1});
+   Object.assign(a,{x:9.5,y:4.5,ap:a.apMax,overwatch:false});
+   Object.assign(s.agents[1],{x:8.5,y:4.5});
+   Object.assign(g,{x:10.5,y:4.5,hp:100,stashed:false,mode:'patrol'});
+   Object.assign(a.loadout.slots[a.loadout.activeSlot],{magazine:0,reserve:12});
+   s.selected=0;s.phase='active';s.turn.stage='player';
+   return save;
+  },key);
+  await doorwayPage.addInitScript(({key,fixture})=>{if(!sessionStorage.getItem('doorway-smoke-fixture')){localStorage.setItem(key,JSON.stringify(fixture));sessionStorage.setItem('doorway-smoke-fixture','1');}},{key,fixture});
+  await doorwayPage.reload({waitUntil:'domcontentloaded'});
+  const field=doorwayPage.locator('#game canvas');await field.waitFor({state:'visible',timeout:60000});
+  const target=async()=>{const b=await field.boundingBox();return {x:b.x+b.width*10.5/20,y:b.y+b.height*4.5/13};};
+  const hover=async()=>{const p=await target();await doorwayPage.mouse.move(p.x,p.y);};
+  const click=async()=>{const p=await target();await doorwayPage.mouse.click(p.x,p.y);};
+  await hover();
+  await doorwayPage.waitForFunction(()=>document.querySelector('#move-preview').textContent.startsWith('Ataque no disponible · Cargador vacío'));
+  const apBefore=await doorwayPage.locator('#unit-ap-0').textContent();
+  await click();assert.equal(await doorwayPage.locator('#unit-ap-0').textContent(),apBefore);
+  assert.match(await doorwayPage.locator('#unit-ammo-0').textContent(),/^0\//);
+  await doorwayPage.locator('#reload-weapon').click();
+  await doorwayPage.waitForFunction(()=>!document.querySelector('#unit-ammo-0').textContent.startsWith('0/')&&document.querySelector('#reload-weapon').disabled);
+  await doorwayPage.mouse.move(0,0);await hover();
+  await doorwayPage.waitForFunction(()=>{const n=document.querySelector('#move-preview');return !n.hidden&&n.dataset.affordable==='true'&&n.textContent.startsWith('Ataque ·');});
+  const loaded=Number((await doorwayPage.locator('#unit-ammo-0').textContent()).split('/')[0]);
+  await click();
+  await doorwayPage.waitForFunction(({key,loaded})=>{const s=JSON.parse(localStorage.getItem(key))?.sim?.state,a=s?.agents?.[0];return s?.guards?.[0]?.hp<100&&a?.loadout?.slots?.[a.loadout.activeSlot]?.magazine===loaded-1;},{key,loaded});
+ }finally{await doorwayPage.close();}
  // NEXO identification through the real stock dialog, with a durable post-extraction fixture.
  const identificationPage=await browser.newPage({viewport:{width:1280,height:900}});
  try{

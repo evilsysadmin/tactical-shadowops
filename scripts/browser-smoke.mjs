@@ -597,6 +597,9 @@ try{
   const picker=lootPage.locator('#loot-dialog');
   await picker.waitFor({state:'visible'});
   assert.equal(await picker.locator('[data-loot-choices] input').count(),1);
+  assert.match(await picker.locator('[data-loot-choices]').textContent(),/Arma sin identificar/);
+  assert.equal(await picker.locator('[data-loot-choices] .loot-thumbnail img').count(),0);
+  assert.equal(await picker.locator('[data-loot-choices] .loot-thumbnail-fallback').textContent(),'?');
   await picker.locator('[data-loot-choices] input').uncheck();
   assert.ok(await picker.locator('[data-loot-confirm]').isDisabled());
   await picker.locator('[data-loot-choices] input').check();
@@ -605,14 +608,14 @@ try{
   await lootPage.keyboard.press('KeyI');
   const loot=lootPage.locator('#dossier-carried-loot'),item=loot.locator('[data-loot-item="sidearm"]');
   await item.waitFor({state:'visible'});
-  assert.match(await item.textContent(),/Beretta 92 × 1/);
+  assert.match(await item.textContent(),/Arma sin identificar × 1/);
   assert.ok(await item.evaluate(e=>{const r=e.getBoundingClientRect(),d=e.closest('dialog').getBoundingClientRect();return r.top>=d.top&&r.bottom<=d.bottom&&r.bottom<=innerHeight;}),'recovered item visible without scrolling');
   await lootPage.keyboard.press('KeyI');
   await lootPage.locator('#dossier-1').click();
   assert.match(await loot.textContent(),/Sin material recuperado/);
   await lootPage.getByRole('button',{name:'Cerrar ficha'}).click();
   await lootPage.locator('#dossier-0').click();
-  assert.match(await item.textContent(),/Beretta 92 × 1/);
+  assert.match(await item.textContent(),/Arma sin identificar × 1/);
  }finally{await lootPage.close();}
  await assertStagingAccountBrowser(browser);
  assert.deepEqual(errors,[]);

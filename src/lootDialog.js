@@ -1,3 +1,6 @@
+import {inventoryThumbnail} from './inventoryThumbnail.js';
+import {stowedEquipment} from './carriedLootUse.js';
+import {salvageDisplayName} from './missionSalvage.js';
 import {carriedLoot} from './carriedLoot.js';
 import {carriedLoad} from './carriedLoad.js';
 import {equipmentSlotLabel} from './accessoryLoadout.js';
@@ -28,11 +31,16 @@ export function createLootDialog(dialog,{getSim,commit,focus}){
   choices.replaceChildren(...p.choices.map(o=>{
    const label=doc.createElement('label'),input=doc.createElement('input'),name=doc.createElement('span'),load=doc.createElement('small');
    input.type='checkbox';input.value=o.uid;input.checked=p.ok;input.addEventListener('change',refresh);
-   name.textContent=o.name;load.textContent=o.load+' u';label.append(input,name,load);return label;
+   name.textContent=o.name;load.textContent=o.load+' u';label.append(input,inventoryThumbnail(o.group,o.artId,doc,null,o.group==='weapons'),name,load);return label;
   }));
   const items=carriedLoot(sim.state,a),load=carriedLoad(a,items);
-  const lines=[...Object.values(a.loadout.slots).map(s=>equipmentSlotLabel(s)),...items.map(o=>o.name+' × '+o.quantity),'Carga actual: '+load.total+'/'+load.capacity+' u'];
-  inventory.replaceChildren(...lines.map(text=>{const li=doc.createElement('li');li.textContent=text;return li;}));
+  const lines=[
+   ...Object.values(a.loadout.slots).filter(s=>s.weapon).map(s=>({group:'weapons',id:s.lootWeapon?null:s.weapon,accessory:s.accessory,unknown:!!s.lootWeapon,text:(s.lootWeapon?salvageDisplayName('weapons',s.weapon):equipmentSlotLabel(s))+' · Equipado'})),
+   ...stowedEquipment(a).map(s=>({group:'weapons',id:s.id,accessory:s.accessory,text:s.name+' · Equipo propio guardado'})),
+   ...items.map(o=>({group:o.group,id:o.group==='weapons'?null:o.id,unknown:o.group==='weapons',text:salvageDisplayName(o.group,o.id)+' × '+o.quantity+' · Recuperado'})),
+   {text:'Carga actual: '+load.total+'/'+load.capacity+' u'}
+  ];
+  inventory.replaceChildren(...lines.map(item=>{const li=doc.createElement('li'),text=doc.createElement('span');text.textContent=item.text;if(item.group)li.append(inventoryThumbnail(item.group,item.id,doc,item.accessory,item.unknown));li.append(text);return li;}));
   consumables.textContent=[p.rounds>0?p.rounds+' unidades de reserva':'',p.keycard?'Tarjeta de acceso':'',p.medkit?'Botiquín':''].filter(Boolean).join(' · ');
   consumables.hidden=!consumables.textContent;
   if(!consumables.hidden)consumables.textContent='También se recoge automáticamente: '+consumables.textContent+'.';

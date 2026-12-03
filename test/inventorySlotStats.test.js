@@ -24,7 +24,7 @@ test('slot stats reuse their DOM and clear on empty slot',()=>{
 
 test('unknown equipped weapons expose no detailed slot stats without changing simulation values',()=>{
  const known={weapon:'veil-4'},unknown={...known,lootWeapon:{guard:4,id:'veil-4'}};
- assert.equal(isUnidentifiedSlot(unknown),true);assert.equal(equipmentSlotLabel(unknown),'Arma sin identificar');
+ assert.equal(isUnidentifiedSlot(unknown),true);assert.equal(equipmentSlotLabel(unknown),'VEIL-4 · Sin analizar');
  assert.deepEqual(inventorySlotStats(unknown),[]);assert.deepEqual(accessorySlotStats(unknown),accessorySlotStats(known));
  assert.equal(equipmentSlotLabel(known),'Veil-4');assert.ok(inventorySlotStats(known).length>0);
  assert.deepEqual(inventorySlotStats({...known,identified:false}),[]);

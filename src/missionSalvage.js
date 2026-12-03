@@ -126,3 +126,33 @@ export function ownedRecoveredEntries(guard,owner){
  if(Object.hasOwn(guard,'recoveredObjects'))return explicitRecoveredObjects(guard).filter(e=>e.owner===owner).map(({group,id})=>({group,id,quantity:1}));
  return guard.recoveredBy===owner&&Array.isArray(guard.recoveredEquipment)?guard.recoveredEquipment:[];
 }
+
+// Display-only debrief. Group by observable labels, never by hidden model.
+// Keep settlement counts and technical condition records untouched, including
+// on failure where settlement intentionally omits the condition records.
+export function collectedSalvageDisplay(state){
+ const counts=new Map();
+ const add=(group,id,quantity,markingVisibility)=>{
+  const name=salvageDisplayName(group,id,markingVisibility);
+  if(name&&Number.isSafeInteger(quantity)&&quantity>0)counts.set(name,(counts.get(name)??0)+quantity);
+ };
+ for(const [index,g] of (state?.guards??[]).entries()){
+  if(g.hp!==0||g.searched!==true||g.salvageRecovered!==true)continue;
+  if(Object.hasOwn(g,'recoveredObjects')){
+   for(const o of explicitRecoveredObjects(g))add(o.group,o.id,1,o.markingVisibility);
+   continue;
+  }
+  const entries=Array.isArray(g.recoveredEquipment)?g.recoveredEquipment:guardSalvage(index,g);
+  for(const e of entries){
+   if(e.group!=='weapons'){add(e.group,e.id,e.quantity);continue;}
+   const records=Array.isArray(g.recoveredWeaponConditions)?g.recoveredWeaponConditions.filter(c=>c?.model===e.id):[];
+   if(!Number.isSafeInteger(e.quantity)||e.quantity<=0)continue;
+   const marked=records.slice(0,e.quantity);
+   for(const c of marked)add(e.group,e.id,1,validMarkingVisibility(c.markingVisibility)?c.markingVisibility:undefined);
+   add(e.group,e.id,e.quantity-marked.length);
+  }
+ }
+ if(state?.objectiveSalvageRecovered===true)for(const e of objectiveSalvage('primary'))add(e.group,e.id,e.quantity);
+ if(state?.intelSalvageRecovered===true&&state.intel?.collected===true)for(const e of objectiveSalvage('intel'))add(e.group,e.id,e.quantity);
+ return [...counts].map(([name,n])=>name+(n>1?' ×'+n:'')).join(' · ');
+}

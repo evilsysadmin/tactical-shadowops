@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {makeSim,MAP} from '../src/sim.js';
 import {carriedLoot} from '../src/carriedLoot.js';
-import {collectedSalvage,collectedWeaponConditions} from '../src/missionSalvage.js';
+import {collectedSalvage,collectedWeaponConditions,collectedSalvageDisplay} from '../src/missionSalvage.js';
 test('two operatives can divide one source without duplication or condition loss',()=>{
  const sim=makeSim(MAP,{mode:'turns'}),[a,b]=sim.state.agents,g=sim.state.guards[0];
  Object.assign(g,{hp:0,x:a.x+.2,y:a.y,mode:'down',inventory:{equipment:[{group:'weapons',id:'sidearm',quantity:2}],weaponConditions:{sidearm:[22,79]},rounds:0,keycards:0,medkits:0}});
@@ -100,4 +100,15 @@ test('authored individual markings follow the selected recovered object into set
  assert.deepEqual(resumed.previewSearch(0).choices,[partial]);
  assert.ok(resumed.searchBody(0,{guard:0,ids:[partial.uid]}));
  assert.deepEqual(collectedWeaponConditions(resumed.state),[{model:'sidearm',condition:79,markingVisibility:'none'},{model:'sidearm',condition:22,markingVisibility:'brand'}]);
+});
+
+test('debrief displays individual observable markings on success and loss without changing settlement',()=>{
+ const sim=makeSim(MAP,{mode:'turns'}),a=sim.state.agents[0],g=sim.state.guards[0];
+ Object.assign(g,{hp:0,x:a.x+.2,y:a.y,mode:'down',inventory:{equipment:[{group:'weapons',id:'sidearm',quantity:2},{group:'weapons',id:'mp5',quantity:1}],weaponConditions:{sidearm:[22,79],mp5:[38]},weaponMarkings:{sidearm:['brand','none'],mp5:['none']},rounds:0,keycards:0,medkits:0}});
+ assert.ok(sim.searchBody(0));
+ const before=JSON.stringify(sim.state),label=collectedSalvageDisplay(sim.state);
+ assert.equal(label,'Beretta · Modelo desconocido · Sin analizar · Arma sin identificar ×2');
+ assert.doesNotMatch(label,/92|MP5|79/);assert.equal(JSON.stringify(sim.state),before);
+ assert.deepEqual(collectedSalvage(sim.state),[{group:'weapons',id:'sidearm',quantity:2},{group:'weapons',id:'mp5',quantity:1}]);
+ for(const phase of ['won','failed']){sim.state.phase=phase;assert.equal(collectedSalvageDisplay(sim.state),label);}
 });

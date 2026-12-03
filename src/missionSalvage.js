@@ -45,6 +45,15 @@ export function collectedSalvage(state){
 export function salvageLabel(items=[]){
  return items.map(({group,id,quantity})=>{const def=salvageDefinition(group,id);return def?def.name+(quantity>1?' ×'+quantity:''):'';}).filter(Boolean).join(' · ');
 }
+// Player-facing recovery labels never disclose a newly recovered weapon model.
+// Keep salvageLabel and the underlying item IDs intact for non-display callers.
+export function salvageDisplayName(group,id){
+ const def=salvageDefinition(group,id);
+ return def?(group==='weapons'?'Arma sin identificar':def.name):'';
+}
+export function salvageDisplayLabel(items=[]){
+ return items.map(({group,id,quantity})=>{const name=salvageDisplayName(group,id);return name?name+(quantity>1?' ×'+quantity:''):'';}).filter(Boolean).join(' · ');
+}
 // Immutable projection. Invalid IDs, counts or overflow cannot grant stock.
 // The caller commits stock, credits and the run ID in the same wallet write.
 export function addExtractedSalvage(units,items=[]){

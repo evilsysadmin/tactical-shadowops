@@ -674,3 +674,87 @@ body[data-deployment=selection] .mission-selection-actions #selected-operation{d
 [data-container-items] [draggable=true]{cursor:grab}
 [data-container-items] [draggable=true]:active{cursor:grabbing}
 [data-container-overview]>[data-drop-ready=true]{border-color:#8fd3c4;background:#254b43;outline:1px solid #8fd3c4}
+
+/* #419: phone-first mission chrome. Keep the logical map ratio and existing
+   DOM/actions intact; rotation is CSS-only, not a deployment or game restart. */
+@media (pointer:coarse) and (max-width:1100px){
+ body[data-deployment=deployed] main{padding:4px max(4px,env(safe-area-inset-right)) 4px max(4px,env(safe-area-inset-left))}
+ body[data-deployment=deployed] .mission-header{gap:4px 6px;padding:2px 0 4px}
+ body[data-deployment=deployed] .mission-brand>small{display:none}
+ body[data-deployment=deployed] .mission-brand h1{font-size:14px;letter-spacing:.5px;overflow-wrap:anywhere}
+ body[data-deployment=deployed] .mission-intel{gap:2px;max-width:100%;font-size:10px}
+ body[data-deployment=deployed] #end-turn-top{display:none!important}
+ body[data-deployment=deployed] .squad-hud{display:block;width:100%;min-width:0}
+ body[data-deployment=deployed] .squad-hud .deck-heading{flex-direction:row;min-height:0;margin:0 0 3px}
+ body[data-deployment=deployed] .squad-hud .deck-heading:has(#both[hidden]){display:none}
+ body[data-deployment=deployed] .squad-hud .operatives{grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+ body[data-deployment=deployed] .operative-card{grid-template-columns:minmax(0,1fr) 44px;gap:2px}
+ body[data-deployment=deployed] .operative-mini{width:44px;height:44px;min-height:44px}
+ body[data-deployment=deployed] .operative-tools{gap:2px}
+ body[data-deployment=deployed] .squad-hud .operative-card .operative{min-height:60px;padding:3px;gap:3px}
+ body[data-deployment=deployed] .squad-hud .operative-card .unit-mark{width:24px;min-height:30px;font-size:16px}
+ body[data-deployment=deployed] .squad-hud .unit-body{gap:1px 2px}
+ body[data-deployment=deployed] .squad-hud .unit-name kbd{display:none}
+ body[data-deployment=deployed] .field-hud{margin:0 0 4px}
+ body[data-deployment=deployed] .field-status #status{font-size:10px;line-height:1.3}
+ body[data-deployment=deployed] .field-status #input-hint{font-size:10px}
+ body[data-deployment=deployed] #bar{gap:4px;padding:4px}
+ body[data-deployment=deployed] #bar .actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px}
+ body[data-deployment=deployed] #bar .action{width:100%;min-width:0;min-height:44px;height:auto;padding:3px 1px;flex-direction:column;gap:1px}
+ body[data-deployment=deployed] #bar .action-name{position:static;width:auto;height:auto;clip-path:none;overflow:visible;white-space:normal;font-size:9px;line-height:1.1;text-align:center;overflow-wrap:anywhere}
+ body[data-deployment=deployed] #bar .action::after{display:none}
+ body[data-deployment=deployed] #bar .command-section{min-width:0;gap:4px}
+ body[data-deployment=deployed] #bar .execute,body[data-deployment=deployed] #undo,body[data-deployment=deployed] #camera-bar button{min-height:44px}
+ body[data-deployment=deployed] #undo{margin:0}
+ body[data-deployment=deployed] #camera-bar button{min-width:44px}
+}
+@media (pointer:coarse) and (max-width:600px) and (orientation:portrait){
+ body[data-deployment=deployed] .tactical-deck{grid-template-columns:minmax(0,1fr)}
+ body[data-deployment=deployed] #bar .command-section{display:flex;flex-wrap:wrap;justify-content:space-between}
+ body[data-deployment=deployed] #bar .command-section #camera-bar{flex:1 0 100%;justify-content:center}
+}
+/* Two independent rails in landscape: map left, commands right.
+   Secondary mission settings/help/report remain reachable below the board. */
+@media (pointer:coarse) and (max-width:1100px) and (orientation:landscape) and (max-height:600px){
+ body[data-deployment=deployed] main{max-width:none;padding:4px max(4px,env(safe-area-inset-right)) 4px max(4px,env(safe-area-inset-left))}
+ body[data-deployment=deployed] .ops-shell{display:grid;grid-template-columns:minmax(0,1fr) clamp(240px,38vw,340px);grid-template-rows:auto minmax(0,1fr) auto auto auto auto;gap:4px;max-width:none;min-width:0;position:relative}
+ body[data-deployment=deployed] .mission-header{grid-column:2;grid-row:1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:3px;padding:0;position:static;min-width:0}
+ body[data-deployment=deployed] .mission-brand{grid-column:1;grid-row:1;text-align:left}
+ body[data-deployment=deployed] .mission-brand>small{display:none}
+ body[data-deployment=deployed] .mission-brand h1{font-size:12px;letter-spacing:.5px}
+ body[data-deployment=deployed] .mission-header .mission-intel{grid-column:2;grid-row:1;min-width:0;max-width:100%;gap:1px}
+ body[data-deployment=deployed] .mission-intel span,body[data-deployment=deployed] .mission-intel small{font-size:9px;letter-spacing:0;overflow-wrap:anywhere}
+ body[data-deployment=deployed] #end-turn-top{display:none!important}
+ body[data-deployment=deployed] .mission-header .squad-hud{grid-column:1/-1;grid-row:2;width:100%;min-width:0;display:block}
+ body[data-deployment=deployed] .squad-hud .deck-heading{flex-direction:row;min-height:0;margin:0 0 2px}
+ body[data-deployment=deployed] .squad-hud .deck-heading:has(#both[hidden]){display:none}
+ body[data-deployment=deployed] .squad-hud .operatives{grid-template-columns:repeat(2,minmax(0,1fr));gap:3px}
+ body[data-deployment=deployed] .operative-card{grid-template-columns:minmax(0,1fr) 44px;gap:2px}
+ body[data-deployment=deployed] .operative-mini{width:44px;height:44px;min-height:44px}
+ body[data-deployment=deployed] .operative-tools{gap:2px}
+ body[data-deployment=deployed] .squad-hud .operative-card .operative{min-height:54px;padding:3px;gap:2px}
+ body[data-deployment=deployed] .squad-hud .operative-card .unit-mark{display:none}
+ body[data-deployment=deployed] .squad-hud .unit-name kbd{display:none}
+ body[data-deployment=deployed] .squad-hud .unit-body{gap:1px 2px}
+ body[data-deployment=deployed] .field-frame{grid-column:1;grid-row:1/3;height:calc(100dvh - 48px);min-height:0;container-type:size;display:grid;place-items:center}
+ body[data-deployment=deployed] #game{width:min(100cqw,calc(100cqh * var(--map-ratio,1.5384615385)));height:auto;aspect-ratio:var(--map-ratio,1.5384615385);border-radius:4px}
+ body[data-deployment=deployed] .field-hud{grid-column:1;grid-row:3;min-width:0;margin:0;align-self:start}
+ body[data-deployment=deployed] .field-status #status{font-size:10px;line-height:1.25}
+ body[data-deployment=deployed] .field-status #input-hint{display:none}
+ body[data-deployment=deployed] #bar{grid-column:2;grid-row:2/4;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto auto;min-height:0;max-height:calc(100dvh - 112px);gap:3px;padding:3px;border:1px solid var(--line);border-radius:4px;align-self:stretch}
+ body[data-deployment=deployed] #bar>.deck-section:not(.command-section){min-height:0;overflow:auto;overscroll-behavior:contain}
+ body[data-deployment=deployed] #bar .actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px}
+ body[data-deployment=deployed] #bar .action{width:100%;min-width:0;min-height:44px;height:auto;flex-direction:column;padding:2px;gap:1px}
+ body[data-deployment=deployed] #bar .action-name{position:static;width:auto;height:auto;clip-path:none;overflow:visible;white-space:normal;font-size:9px;line-height:1.1;text-align:center;overflow-wrap:anywhere}
+ body[data-deployment=deployed] #bar .action::after{display:none}
+ body[data-deployment=deployed] #bar .command-section{grid-column:1;max-width:none;display:flex;flex-wrap:wrap;justify-content:space-between;gap:3px;padding:3px 0 0;border-left:0;border-top:1px solid var(--line)}
+ body[data-deployment=deployed] #bar .execute{flex:1 1 auto;min-height:44px;font-size:10px}
+ body[data-deployment=deployed] #undo{min-height:44px;margin:0;font-size:10px}
+ body[data-deployment=deployed] #undo kbd{display:none}
+ body[data-deployment=deployed] #camera-bar{flex:1 0 100%;justify-content:space-between}
+ body[data-deployment=deployed] #camera-bar button{min-width:44px;min-height:44px}
+ body[data-deployment=deployed] #bar .move-preview{grid-column:1;grid-row:3;min-width:0;max-width:100%;max-height:48px;overflow:auto;overflow-wrap:anywhere;padding:3px 4px;font-size:10px}
+ body[data-deployment=deployed] .operation-footer{grid-column:1/-1;grid-row:4}
+ body[data-deployment=deployed] #controls-help{grid-column:1/-1;grid-row:5}
+ body[data-deployment=deployed] #report{grid-column:1/-1;grid-row:6}
+}

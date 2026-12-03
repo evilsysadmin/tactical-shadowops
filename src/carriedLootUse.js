@@ -1,4 +1,4 @@
-import {accessoryAssignmentPlan} from './accessoryLoadout.js';
+import {accessoryAssignmentPlan,equipmentSlotLabel,isUnidentifiedSlot} from './accessoryLoadout.js';
 import {salvageDefinition,ownedRecoveredEntries,explicitRecoveredObjects} from './missionSalvage.js';
 import {weaponDefinition,fitsWeaponSlot} from './loadout.js';
 
@@ -63,7 +63,7 @@ export function stowedEquipment(agent){
  return ['primary','secondary'].flatMap(key=>{
   const slot=agent?.loadout?.slots?.[key],original=slot?.lootWeapon?.original;
   const def=weaponDefinition(original?.weapon);
-  return def?[{key,id:def.id,name:def.name,accessory:original.accessory??null}]:original?.weapon===null?[{key,id:null,name:'Ranura originalmente vacía',accessory:null}]:[];
+  return def?[{key,id:def.id,name:isUnidentifiedSlot(original)?equipmentSlotLabel(original):def.name,accessory:original.accessory??null,...(isUnidentifiedSlot(original)?{unidentified:true,markingVisibility:original.markingVisibility}:{})}]:original?.weapon===null?[{key,id:null,name:'Ranura originalmente vacía',accessory:null}]:[];
  });
 }
 export function restoreStowedPlan(state,agent,key){

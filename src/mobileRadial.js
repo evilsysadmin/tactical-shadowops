@@ -1,0 +1,66 @@
+// Mobile two-level radial menu. Reuse the actual action buttons and their
+// existing validators/handlers; navigation never commits a simulation action.
+const families=[
+ ['attack','Ataque','M12 2v4m0 12v4M2 12h4m12 0h4 M12 5a7 7 0 1 0 0 14 7 7 0 1 0 0-14'],
+ ['move','Movimiento','M12 3v18M3 12h18M12 3 9 6m3-3 3 3M21 12l-3-3m3 3-3 3M12 21l-3-3m3 3 3-3M3 12l3-3m-3 3 3 3'],
+ ['interact','Interacción','M4 8h16v13H4zM8 8V5h8v3M4 13h16'],
+ ['operative','Operativo','M12 4a3 3 0 1 0 0 6 3 3 0 1 0 0-6 M5 21v-3a7 7 0 0 1 14 0v3z']
+];
+const short={smoke:'Humo',lure:'Señuelo',takedown:'Derribo',suppress:'Disparar',overwatch:'Overwatch',move:'Mover',stance:'Postura',quiet:'Sigilo',stop:'Detener',append:'Ruta',hold:'Esperar',go:'Liberar',vent:'Conducto',carry:'Cargar aliado','set-down':'Soltar aliado',drop:'Soltar cuerpo',drag:'Arrastrar','hide-enter':'Esconderse','hide-exit':'Salir','hide-stash':'Guardar cuerpo',search:'Saquear',disguise:'Uniforme','hack-device':'Hackear',door:'Puerta',select:'Seleccionar',dossier:'Inventario',reload:'Recargar',revive:'Reanimar'};
+function family(button){
+ const id=button.dataset.action;
+ return button.dataset.mode||['suppress','smoke','lure','takedown','overwatch'].includes(id)?'attack':['move','stance','quiet','stop','append','hold','go','vent','carry','set-down','drop','drag','hide-enter','hide-exit'].includes(id)?'move':['select','dossier','reload','revive'].includes(id)?'operative':'interact';
+}
+export function radialPoint(index,count,radius=.36){
+ const angle=-Math.PI/2+index*2*Math.PI/count;
+ return {left:50+Math.cos(angle)*radius*100,top:50+Math.sin(angle)*radius*100};
+}
+export function mountMobileRadial(dialog,options,actions,anchor,caption){
+ const doc=dialog.ownerDocument,title=dialog.querySelector('h3'),hint=dialog.querySelector('p'),close=dialog.querySelector('#fire-menu-close');
+ const groups=new Map();
+ for(const button of [...options.children,...actions.children]){
+  const id=family(button);if(!groups.has(id))groups.set(id,[]);
+  groups.get(id).push(button);
+  const label=doc.createElement('span');label.className='mobile-radial-label';label.textContent=button.dataset.mode?button.dataset.label:short[button.dataset.action]||button.dataset.label;
+  button.append(label);
+ }
+ options.replaceChildren();actions.replaceChildren();
+ let active=null,page=0;
+ function navButton(label,path,run){
+  const button=doc.createElement('button');button.type='button';button.className='context-action mobile-radial-nav';button.setAttribute('aria-label',label);
+  const svg=doc.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');
+  const p=doc.createElementNS(svg.namespaceURI,'path');p.setAttribute('d',path);svg.append(p);
+  const span=doc.createElement('span');span.className='mobile-radial-label';span.textContent=label;button.append(svg,span);button.onclick=run;return button;
+ }
+ function position(){
+  const view=doc.defaultView,r=dialog.getBoundingClientRect(),margin=6;
+  dialog.style.left=Math.max(margin,Math.min(anchor.x-r.width/2,view.innerWidth-r.width-margin))+'px';
+  dialog.style.top=Math.max(margin,Math.min(anchor.y-r.height/2,view.innerHeight-r.height-margin))+'px';
+ }
+ function render(){
+  actions.replaceChildren();
+  title.textContent=active?families.find(f=>f[0]===active)[1]:'Órdenes';
+  hint.textContent=active?'Elige una acción':caption;
+  close.textContent=active?'‹':'×';close.setAttribute('aria-label',active?'Volver a categorías':'Cerrar órdenes');
+  close.onclick=()=>{if(active){active=null;page=0;render();}else dialog.close();};
+  let buttons;
+  if(!active){
+   buttons=families.filter(f=>groups.has(f[0])).map(([id,label,path])=>{const b=navButton(label,path,()=>{active=id;page=0;render();});b.dataset.contextGroup=id;return b;});
+  }else{
+   const entries=groups.get(active),paged=entries.length>6,perPage=paged?5:6;
+   buttons=entries.slice(page*perPage,page*perPage+perPage);
+   if(paged){const pages=Math.ceil(entries.length/perPage),b=navButton('Más '+(page+1)+'/'+pages,'M6 9l6 6 6-6',()=>{page=(page+1)%pages;render();});b.dataset.contextNext='';buttons.push(b);}
+  }
+  buttons.forEach((b,i)=>{
+   const p=radialPoint(i,buttons.length,active?.36:.35);b.style.left=p.left+'%';b.style.top=p.top+'%';actions.append(b);
+  });
+  // Focus the neutral central navigation control, not an actual command.
+  close.focus({preventScroll:true});
+  position();
+ }
+ dialog.classList.add('mobile-radial');
+ render();
+ const view=doc.defaultView;view.addEventListener('resize',position);
+ dialog.addEventListener('close',()=>{view.removeEventListener('resize',position);dialog.classList.remove('mobile-radial');close.textContent='×';close.setAttribute('aria-label','Cerrar órdenes');close.onclick=()=>dialog.close();},{once:true});
+ return {position};
+}

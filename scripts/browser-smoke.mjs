@@ -354,6 +354,7 @@ try{
   assert.ok(await page.evaluate(()=>navigator.maxTouchPoints>0&&matchMedia('(pointer:coarse)').matches),'touch capability before dispatch');
   async function tap(x=tx,y=ty){await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y,id:1}]});await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});}
   assert.ok(await page.locator('#touch-orders').isVisible());
+  assert.ok(await page.locator('#bar .actions').isHidden(),'permanent palette is hidden only on touch');
   await page.locator('#touch-orders').click();
   assert.equal(await page.locator('#touch-orders').getAttribute('aria-pressed'),'true');
   await canvas.scrollIntoViewIfNeeded();
@@ -362,6 +363,11 @@ try{
   await page.locator('#fire-menu').waitFor({state:'visible'});
   assert.equal(await page.locator('#touch-orders').getAttribute('aria-pressed'),'false');
   assert.equal(await page.locator('#unit-ap-0').textContent(),'6/6 AP','opening orders spends no AP');
+  assert.ok(await page.locator('[data-context-group="attack"] > summary').isVisible());
+  await page.locator('[data-context-group="attack"] > summary').click();
+  for(const id of ['suppress','smoke','lure','overwatch'])assert.ok(await page.locator('[data-context-group="attack"] [data-action="'+id+'"]').isVisible(),'attack includes '+id);
+  assert.equal(await page.locator('#unit-ap-0').textContent(),'6/6 AP','expanding attack is not a command');
+  await page.locator('[data-context-group="move"] > summary').click();
   assert.ok(await page.locator('#fire-menu-actions [data-action="move"]').isVisible());
   assert.equal(await page.locator('#fire-menu-actions [data-action="move"]').evaluate(e=>getComputedStyle(e).position),'static','touch action sheet is not radial');
   await page.locator('#fire-menu-close').click();
@@ -376,8 +382,10 @@ try{
   await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:holdX,y:holdY,id:1}]});
   await page.locator('#fire-menu').waitFor({state:'visible',timeout:3000});
   assert.equal(await page.locator('#unit-ap-0').textContent(),'6/6 AP','hold never confirms the previous preview');
-  assert.ok(await page.locator('#fire-menu-actions [data-action="move"]').isVisible());
+  assert.ok(await page.locator('[data-context-group="move"] > summary').isVisible());
   await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+  await page.locator('[data-context-group="move"] > summary').click();
+  assert.ok(await page.locator('#fire-menu-actions [data-action="move"]').isVisible());
   assert.equal(await page.locator('#unit-ammo-0').textContent(),ammoBeforeHold);
   assert.equal(await page.locator('#unit-ap-0').textContent(),'6/6 AP');
   assert.ok(await page.locator('#fire-menu').isVisible(),'release leaves context menu open');
@@ -408,8 +416,8 @@ try{
    if(width>height){
     assert.ok(layout.board.right<=layout.barLeft+1,'landscape map and commands are separate '+JSON.stringify(layout));
     assert.ok(layout.endBottom<=height+1&&layout.cameraBottom<=height+1,'turn and camera controls within landscape viewport '+JSON.stringify(layout));
-    assert.ok(layout.orderHeight>=1&&layout.orderOverflow==='auto'&&layout.columns===4,'landscape orders stay independently scrollable '+JSON.stringify(layout));
-   }else assert.equal(layout.columns,5,'compact portrait action palette');
+    assert.equal(layout.orderHeight,0,'landscape uses context instead of permanent palette');
+   }else assert.equal(layout.orderHeight,0,'portrait uses context instead of permanent palette');
    assert.equal(await page.locator('#unit-ap-0').textContent(),beforeRotation,'rotation preserves AP');
    assert.match(await page.locator('#mission-phase').textContent(),/TURNO 1/);
   }

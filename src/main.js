@@ -69,6 +69,7 @@ import {squadObservesGuard,observedGuards,publicMovePreview} from './guardKnowle
 import {contextObjectAt} from './contextObject.js';
 import {contextAffordance,drawContextAffordance} from './contextAffordance.js';
 import {contextDeviceOrder} from './contextDeviceOrder.js';
+import {mountMobileRadial} from './mobileRadial.js';
 import {makeCamera,canvasPoint} from './camera.js';
 import {bakeEnvironment,floorKind} from './environment.js';
 import {drawInterior,roomLabels} from './interior.js';
@@ -256,25 +257,6 @@ function contextActions(index,wx,wy){
  if(rl)out.push({id:'reload',label:'Recargar',detail:detail(rl,rl.ok?'+'+rl.rounds+' balas':''),ok:rl.ok,run:()=>inventoryAction('reload',index,()=>sim.reload(index))});
  return out;
 }
-// Keep the desktop wheel untouched. Native details groups make the mobile
-// sheet short, keyboard accessible and navigable without committing actions.
-function groupMobileContext(options,actions){
- const buttons=[...options.children,...actions.children];
- const groups=new Map();
- for(const button of buttons){
-  const id=button.dataset.action,kind=button.dataset.mode||['suppress','smoke','lure','takedown','overwatch'].includes(id)?'attack':['move','stance','quiet','stop','append','hold','go','vent','carry','set-down','drop','drag','hide-enter','hide-exit'].includes(id)?'move':['select','dossier','reload','revive'].includes(id)?'operative':'interact';
-  if(!groups.has(kind))groups.set(kind,[]);
-  groups.get(kind).push(button);
- }
- options.replaceChildren();actions.replaceChildren();
- const titles={attack:'Ataque',move:'Movimiento y sigilo',interact:'Interacción y saqueo',operative:'Operativo'};
- for(const kind of ['attack','move','interact','operative']){
-  const entries=groups.get(kind);if(!entries?.length)continue;
-  const section=document.createElement('details'),summary=document.createElement('summary'),body=document.createElement('div');
-  section.className='mobile-context-group';section.dataset.contextGroup=kind;section.setAttribute('name','mobile-context-actions');summary.textContent=titles[kind]+' · '+entries.length;body.className='mobile-context-entries';
-  body.append(...entries);section.append(summary,body);actions.append(section);
- }
-}
 function openContextMenu(wx,wy,clientX,clientY){
  if(briefing||panMode||fireMenu.open||el('operative-dossier').open||sim.state.phase!=='active')return false;
  const a=sim.selection()[0];if(!a)return false;
@@ -324,10 +306,9 @@ function openContextMenu(wx,wy,clientX,clientY){
   }
  }
  if(!options.children.length&&!actions.children.length)return false;
- if(touchPhone.matches)groupMobileContext(options,actions);
  clearPreview();el('fire-menu-title').textContent=touchPhone.matches?'Órdenes tácticas':options.children.length?'Modos de disparo':'Acciones';el('fire-menu-weapon').textContent=a.name+' · '+(isUnidentifiedSlot(a.loadout.slots[a.loadout.activeSlot])?equipmentSlotLabel(a.loadout.slots[a.loadout.activeSlot]):weapon.name);
  fireMenu.showModal();
- if(touchPhone.matches){fireMenu.querySelector('summary')?.focus();return true;}
+ if(touchPhone.matches){mountMobileRadial(fireMenu,options,actions,{x:clientX,y:clientY},a.name+' · '+weapon.name);return true;}
  const rect=fireMenu.getBoundingClientRect(),margin=8,size=rect.width,radius=size*.36,buttons=[...options.children,...actions.children];
  buttons.forEach((button,i)=>{const angle=-Math.PI/2+i*Math.PI*2/buttons.length;button.style.left=(size/2+Math.cos(angle)*radius-22)+'px';button.style.top=(size/2+Math.sin(angle)*radius-22)+'px';});
  fireMenu.style.left=Math.max(margin,Math.min(clientX-size/2,innerWidth-size-margin))+'px';

@@ -370,6 +370,22 @@ try{
   await tap(normalBox.x+normalBox.width*4/20,normalBox.y+normalBox.height*1.5/13);
   await page.waitForFunction(()=>document.querySelector('#move-preview').textContent.includes('Toca de nuevo'),{},{timeout:8000});
   assert.equal(await page.locator('#unit-ap-0').textContent(),'6/6 AP');
+  // Holding a previously previewed destination must not commit the second tap.
+  const holdX=normalBox.x+normalBox.width*4/20,holdY=normalBox.y+normalBox.height*1.5/13;
+  const ammoBeforeHold=await page.locator('#unit-ammo-0').textContent();
+  await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:holdX,y:holdY,id:1}]});
+  await page.locator('#fire-menu').waitFor({state:'visible',timeout:3000});
+  assert.equal(await page.locator('#unit-ap-0').textContent(),'6/6 AP','hold never confirms the previous preview');
+  assert.ok(await page.locator('#fire-menu-actions [data-action="move"]').isVisible());
+  await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+  assert.equal(await page.locator('#unit-ammo-0').textContent(),ammoBeforeHold);
+  assert.equal(await page.locator('#unit-ap-0').textContent(),'6/6 AP');
+  assert.ok(await page.locator('#fire-menu').isVisible(),'release leaves context menu open');
+  await page.locator('#fire-menu-close').click();
+  await canvas.scrollIntoViewIfNeeded();
+  const tapBox=await canvas.boundingBox();
+  await tap(tapBox.x+tapBox.width*4/20,tapBox.y+tapBox.height*1.5/13);
+  await page.waitForFunction(()=>document.querySelector('#move-preview').textContent.includes('Toca de nuevo'),{},{timeout:8000});
   assert.equal(await page.locator('#reach-panel').count(),0);assert.ok(await page.evaluate(()=>[...document.querySelectorAll('#bar button, #squad-hud button, #end-turn-top')].filter(b=>!b.closest('[hidden]')&&b.getClientRects().length>0).every(b=>{const r=b.getBoundingClientRect();return r.width>0&&r.left>=0&&r.right<=innerWidth})));
   await tap(normalBox.x+normalBox.width*4/20,normalBox.y+normalBox.height*1.5/13);
   await page.waitForFunction(()=>document.querySelector('#mission-phase').textContent.includes('ESCUADRA')&&document.querySelector('#unit-ap-0').textContent!=='6/6 AP',{},{timeout:10000});

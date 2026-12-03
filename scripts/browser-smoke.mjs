@@ -728,6 +728,10 @@ try{
   await search.click();
   const picker=lootPage.locator('#loot-dialog');
   await picker.waitFor({state:'visible'});
+  assert.equal(await picker.locator('[data-loot-inventory]').count(),0,'picker never duplicates recipient inventory');
+  assert.equal(await picker.locator('.loot-dialog-grid section').count(),1);
+  assert.match(await picker.locator('[data-loot-carrier]').textContent(),/Vega · Carga actual: \d+\/\d+ u/);
+  assert.equal(await picker.locator('[data-loot-consumables] label').count(),3);
   assert.equal(await picker.locator('[data-loot-choices] input').count(),1);
   assert.match(await picker.locator('[data-loot-choices]').textContent(),/Beretta 92 · Sin analizar/);
   assert.equal(await picker.locator('[data-loot-choices] .weapon-family-art').count(),1);

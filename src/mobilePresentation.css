@@ -79,3 +79,43 @@
  body[data-deployment=deployed] .ops-shell #bar>.deck-section:not(.command-section){grid-row:2}
  body[data-deployment=deployed] .ops-shell #bar .move-preview{grid-row:3}
 }
+
+/* Portrait combat HUD: compact live stats, one dossier entry per operative,
+   essential turn controls before the order palette, camera controls last.
+   The same dossier exposes inventory and stats tabs. No desktop changes. */
+@media (pointer:coarse) and (max-width:600px) and (orientation:portrait){
+ body[data-deployment=deployed] .mission-header{gap:3px 4px;padding-bottom:2px}
+ body[data-deployment=deployed] .mission-header .mission-intel{gap:1px}
+ body[data-deployment=deployed] .mission-intel span,body[data-deployment=deployed] .mission-intel small{font-size:9px;letter-spacing:0;line-height:1.15}
+ body[data-deployment=deployed] #mobile-presentation{justify-content:flex-start}
+ body[data-deployment=deployed] #mobile-presentation button{flex:0 1 auto;padding:3px 9px}
+ body[data-deployment=deployed] .squad-hud .operative-card{grid-template-columns:minmax(0,1fr) 44px;gap:2px}
+ body[data-deployment=deployed] .squad-hud .operative-card .operative{min-height:48px;padding:3px 4px;gap:0}
+ body[data-deployment=deployed] .squad-hud .operative-card .unit-mark{display:none}
+ body[data-deployment=deployed] .squad-hud .operative-mini.stats-button{display:none}
+ body[data-deployment=deployed] .squad-hud .operative-tools{justify-content:stretch}
+ body[data-deployment=deployed] .squad-hud .operative-mini.inventory-button{height:100%;min-height:44px}
+ body[data-deployment=deployed] .squad-hud .unit-body{grid-template-columns:auto minmax(0,1fr);grid-template-rows:none;grid-auto-rows:auto;gap:1px 3px;align-content:center;line-height:1.1}
+ body[data-deployment=deployed] .squad-hud .unit-name{grid-row:1;grid-column:1;font-size:11px}
+ body[data-deployment=deployed] .squad-hud .unit-health{grid-row:1;grid-column:2;font-size:10px}
+ body[data-deployment=deployed] .squad-hud .unit-state{grid-row:2;grid-column:1/-1;font-size:9px}
+ body[data-deployment=deployed] .squad-hud .unit-ap{grid-row:3;grid-column:1;font-size:10px;white-space:nowrap}
+ body[data-deployment=deployed] .squad-hud .unit-ammo{grid-row:3;grid-column:2;font-size:9px;justify-self:end;min-width:0}
+ body[data-deployment=deployed] .squad-hud .unit-ammo::before{content:none}
+ body[data-deployment=deployed] .squad-hud progress{grid-row:4;grid-column:1/-1;height:3px}
+ body[data-deployment=deployed] .squad-hud .unit-pips{grid-row:5;grid-column:1/-1;gap:2px}
+ body[data-deployment=deployed] .squad-hud .unit-pips i{height:3px}
+ body[data-deployment=deployed] .squad-hud .unit-reserve{grid-row:6;grid-column:1/-1}
+ body[data-deployment=deployed][data-mode=realtime] .squad-hud .unit-ammo{grid-column:1/-1;justify-self:start}
+ body[data-deployment=deployed] .field-hud{margin-bottom:2px}
+ body[data-deployment=deployed] .field-status #status,body[data-deployment=deployed] .field-status #input-hint{line-height:1.15}
+ body[data-deployment=deployed] .ops-shell #bar{grid-template-columns:minmax(0,1fr) auto;gap:3px;padding:3px}
+ body[data-deployment=deployed] .ops-shell #bar>.command-section{display:contents}
+ body[data-deployment=deployed] .ops-shell #bar .command-section>.deck-heading{display:none}
+ body[data-deployment=deployed] .ops-shell #bar #pause{grid-column:1;grid-row:1;min-width:0;margin:0}
+ body[data-deployment=deployed][data-mode=realtime] .ops-shell #bar #pause{grid-column:1/-1}
+ body[data-deployment=deployed] .ops-shell #bar #undo{grid-column:2;grid-row:1}
+ body[data-deployment=deployed] .ops-shell #bar>.deck-section:not(.command-section){grid-column:1/-1;grid-row:2;min-width:0}
+ body[data-deployment=deployed] .ops-shell #bar #move-preview{grid-column:1/-1;grid-row:3;min-height:0;padding:3px 4px}
+ body[data-deployment=deployed] .ops-shell #bar .command-section #camera-bar{grid-column:1/-1;grid-row:4;justify-content:center}
+}

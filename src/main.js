@@ -4,7 +4,7 @@ import {reconScope} from './reconnaissance.js';
 import {renderReconnaissance} from './reconnaissanceView.js';
 import {mountMedkitArt} from './weaponArt.js';
 import {gameStorage} from './accountStorage.js';
-import {salvageLabel} from './missionSalvage.js';
+import {salvageDisplayLabel} from './missionSalvage.js';
 import {renderCarriedLoot} from './carriedLootView.js';
 import {renderInventorySlotStats} from './inventorySlotStats.js';
 import {renderInventoryAccessory,renderInventoryWeaponArt} from './inventoryAccessoryView.js';
@@ -203,7 +203,7 @@ function contextActions(index,wx,wy){
  else if(body>=0&&dragPlan){const mine=dragPlan.guard===body;out.push({id:'drag',label:'Arrastrar cuerpo',detail:detail(mine?dragPlan:out_of_reach(dragPlan),'Agachado y más lento'),ok:dragPlan.ok&&mine,run:commit(()=>sim.drag(index))});}
  const sp=sim.previewSearch(index),searchFor=dragPlan?.action==='drop'?dragPlan.guard:body;
  if(sp&&searchFor>=0){if(s.guards[searchFor].searched)out.push({id:'search',label:'Saquear cuerpo',detail:'Ya registrado',ok:false,run:()=>{}});
-  else{const mine=sp.guard===searchFor;out.push({id:'search',label:'Saquear cuerpo',detail:mine&&sp.reason==='capacity'?'Carga insuficiente: '+(sp.load.current+sp.load.added)+'/'+sp.load.capacity+' u':detail(mine?sp:out_of_reach(sp),[sp.keycard&&'Tarjeta',sp.rounds+' balas',sp.medkit&&'Botiquín',salvageLabel(sp.salvage)&&('Equipo: '+salvageLabel(sp.salvage))].filter(Boolean).join(', ')),ok:sp.ok&&mine,run:commit(()=>sim.searchBody(index))});}}
+  else{const mine=sp.guard===searchFor;out.push({id:'search',label:'Saquear cuerpo',detail:mine&&sp.reason==='capacity'?'Carga insuficiente: '+(sp.load.current+sp.load.added)+'/'+sp.load.capacity+' u':detail(mine?sp:out_of_reach(sp),[sp.keycard&&'Tarjeta',sp.rounds+' balas',sp.medkit&&'Botiquín',salvageDisplayLabel(sp.salvage)&&('Equipo: '+salvageDisplayLabel(sp.salvage))].filter(Boolean).join(', ')),ok:sp.ok&&mine,run:commit(()=>sim.searchBody(index))});}}
  const dp=sim.previewDisguise(index),wearFor=dragPlan?.action==='drop'?dragPlan.guard:body;
  if(dp&&wearFor>=0){const g=s.guards[wearFor],mine=dp.guard===wearFor;
   if(g.stripped)out.push({id:'disguise',label:'Ponerse el uniforme',detail:'Ya no lleva uniforme',ok:false,run:()=>{}});
@@ -448,7 +448,7 @@ function renderMissionPayment(report,contract){
  el('report-payment-metric').textContent=result.accepted?'+'+result.payment.total+' CR':'—';
  let loot=el('report-salvage');if(!loot){loot=document.createElement('p');loot.id='report-salvage';loot.setAttribute('role','status');line.after(loot);}
  loot.hidden=!report.salvage?.length;
- loot.textContent=loot.hidden?'':(report.success?(result.accepted?'Equipo recuperado en almacén: ':'Recuperación no registrada: '):'Equipo perdido sin extracción: ')+salvageLabel(report.salvage);
+ loot.textContent=loot.hidden?'':(report.success?(result.accepted?'Equipo recuperado en almacén: ':'Recuperación no registrada: '):'Equipo perdido sin extracción: ')+salvageDisplayLabel(report.salvage);
  renderEconomyBalance();
 }
 function showReport(){
@@ -611,7 +611,7 @@ function sync(){
  const lootButton=el('loot-body'),lootPlan=sim.previewSearch(s.selected);
  const lootReady=active&&!!lootPlan?.ok;
  lootButton.disabled=!lootReady;
- const lootTip=s.selected===-1?'Selecciona un operativo':lootReady?['Saquear cuerpo',turns&&lootPlan.ap?lootPlan.ap+' AP':'',lootPlan.rounds?lootPlan.rounds+' unidades':'',lootPlan.keycard?'Tarjeta':'',lootPlan.medkit?'Botiquín':'',salvageLabel(lootPlan.salvage)].filter(Boolean).join(' · '):active&&lootPlan?.reason==='capacity'?'Carga insuficiente: '+(lootPlan.load.current+lootPlan.load.added)+'/'+lootPlan.load.capacity+' u':active&&lootPlan?.reason==='budget'?'AP insuficientes para saquear':active&&lootPlan?.reason==='phase'?'Espera tu turno':'Acércate a un cuerpo sin registrar';
+ const lootTip=s.selected===-1?'Selecciona un operativo':lootReady?['Saquear cuerpo',turns&&lootPlan.ap?lootPlan.ap+' AP':'',lootPlan.rounds?lootPlan.rounds+' unidades':'',lootPlan.keycard?'Tarjeta':'',lootPlan.medkit?'Botiquín':'',salvageDisplayLabel(lootPlan.salvage)].filter(Boolean).join(' · '):active&&lootPlan?.reason==='capacity'?'Carga insuficiente: '+(lootPlan.load.current+lootPlan.load.added)+'/'+lootPlan.load.capacity+' u':active&&lootPlan?.reason==='budget'?'AP insuficientes para saquear':active&&lootPlan?.reason==='phase'?'Espera tu turno':'Acércate a un cuerpo sin registrar';
  if(lootButton.title!==lootTip)lootButton.title=lootButton.dataset.tip=lootTip;
  const snapshot=JSON.stringify([s.keycards,radioDue,closeQuarters,status,s.selected,quiet,mixed,appendMode,s.carrier,marked.length,ready,holds,label,nearby.length,units,s.compromised,s.lockdown,s.mode,s.turn?.stage,s.intel?.collected,s.intel?.room,initialStandby,queued,panMode,s.paused]);if(snapshot===lastStatus)return;lastStatus=snapshot;
  el('mission-phase').textContent=phase;el('mission-phase').parentElement.dataset.alert=String(s.compromised||s.phase==='failed');el('mission-objective').textContent=s.carrier===null?'EXPEDIENTE PENDIENTE':'EXPEDIENTE RECUPERADO';el('mission-lockdown').hidden=!s.lockdown;el('mission-radio').hidden=!radioDue;el('mission-radio').textContent=radioDue;el('mission-keycard').hidden=!s.keycards;

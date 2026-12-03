@@ -4,7 +4,7 @@ import {enemyGameDamage} from './enemyGameDamage.js';
 import {discardLootPlan} from './carriedLootDiscard.js';
 import {carriedAccessoryPlan,carriedWeaponPlan,restoreStowedPlan} from './carriedLootUse.js';
 import {recordEquipmentUse} from './equipmentUse.js';
-import {guardInventory,recoveredWeaponConditions,makeRecoveredObjects,objectiveSalvage,salvageLabel} from './missionSalvage.js';
+import {guardInventory,recoveredWeaponConditions,makeRecoveredObjects,objectiveSalvage,salvageDisplayName,salvageDisplayLabel} from './missionSalvage.js';
 import {createEnemyProfile,ENEMY_STARTING_ROUNDS} from './enemyProfiles.js';
 import {serviceIdentity} from './operativeIdentity.js';
 import {configureAccessory} from './accessoryLoadout.js';
@@ -373,7 +373,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   if(turnMode&&!spend(a,plan.ap))return false;
   a.loadout.slots[plan.key]=plan.slot;a.target=null;
   if(turnMode){state.turn.stage='action';state.turn.remaining=.3;}
-  notify(a.name+': '+weaponDefinition(id).name+' recuperada equipada. Arma anterior guardada; recarga necesaria.');return true;
+  notify(a.name+': '+salvageDisplayName('weapons',id)+' equipada. Arma anterior guardada; recarga necesaria.');return true;
  }
  function previewRestoreStowed(key,index=state.selected){
   const a=state.agents[index],plan=restoreStowedPlan(state,a,key);
@@ -418,7 +418,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   g.searched=true;g.salvageRecovered=true;g.recoveredObjects=objects;
   g.inventory={equipment:[],rounds:0,keycards:0,medkits:inventory.medkits-(plan.medkit?1:0)};
   state.bodiesSearched++;state.keycards+=inventory.keycards;a.loadout.reserve+=plan.rounds;if(plan.medkit)a.loadout.medkits++;
-  notify(a.name+': cuerpo registrado. '+[plan.keycard&&'Tarjeta de acceso',plan.rounds>0&&plan.rounds+' balas',plan.medkit&&'un botiquín',salvageLabel(plan.salvage)&&('Equipo recuperado: '+salvageLabel(plan.salvage)+' (pendiente de extracción)')].filter(Boolean).join(', ')+'.');return true;
+  notify(a.name+': cuerpo registrado. '+[plan.keycard&&'Tarjeta de acceso',plan.rounds>0&&plan.rounds+' balas',plan.medkit&&'un botiquín',salvageDisplayLabel(plan.salvage)&&('Equipo recuperado: '+salvageDisplayLabel(plan.salvage)+' (pendiente de extracción)')].filter(Boolean).join(', ')+'.');return true;
  }
  // Silent takedown: an operative right behind or beside an unaware guard knocks
  // it out without a shot. Clean-run friendly, but the scuffle makes a faint noise.
@@ -919,8 +919,8 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   const sensed=enemyPhase?sensorContacts():new Set();
   if(enemyPhase)for(const a of state.agents){const detected=sensed.has(a)||state.guards.some(g=>sees(g,a));a.exposure=Math.max(0,Math.min(1,a.exposure+dt*(detected?(a.crouch?.42:.8)*detectionFactor(a.skills)*alertDifficultyFactor(state.difficulty)*(state.lockdown?LOCKDOWN.detection:1):-.55)));if(a.exposure>=1){state.alert=1;blowCover(a,'disfraz descubierto.');if(!state.compromised){state.compromised=true;notify("Alarma: contacto hostil. Aún puedes completar la misión.");if(state.security.alarms.some(p=>!p.hacked))triggerLockdown(a);}for(const g of state.guards.filter(g=>sees(g,a))){g.engaged=true;g.mode="combat";g.lastSeen={x:a.x,y:a.y};}}}
   state.alert=Math.max(state.alert,...state.agents.map(a=>a.exposure));
-  if(playerPhase&&state.intel&&!state.intel.collected&&state.agents.some(a=>a.hp>0&&dist(a,state.intel)<.48&&clearTravel(a,state.intel))){state.intel.collected=true;state.intelSalvageRecovered=true;notify("Inteligencia secundaria recuperada. Equipo: "+salvageLabel(objectiveSalvage('intel'))+". Asegúralo con la extracción.");}
-  if(state.carrier===null){const i=state.agents.findIndex(a=>a.hp>0&&dist(a,objective)<.48);if(i>=0){state.carrier=i;const first=state.objectiveSalvageRecovered!==true;state.objectiveSalvageRecovered=true;notify("Expediente recuperado."+(first?" Material del alijo: "+salvageLabel(objectiveSalvage('primary'))+".":"")+" Extrae a ambos agentes.");}}
+  if(playerPhase&&state.intel&&!state.intel.collected&&state.agents.some(a=>a.hp>0&&dist(a,state.intel)<.48&&clearTravel(a,state.intel))){state.intel.collected=true;state.intelSalvageRecovered=true;notify("Inteligencia secundaria recuperada. Equipo: "+salvageDisplayLabel(objectiveSalvage('intel'))+". Asegúralo con la extracción.");}
+  if(state.carrier===null){const i=state.agents.findIndex(a=>a.hp>0&&dist(a,objective)<.48);if(i>=0){state.carrier=i;const first=state.objectiveSalvageRecovered!==true;state.objectiveSalvageRecovered=true;notify("Expediente recuperado."+(first?" Material del alijo: "+salvageDisplayLabel(objectiveSalvage('primary'))+".":"")+" Extrae a ambos agentes.");}}
   if(state.carrier!==null&&state.agents.every(a=>dist(a,exit)<1.6)){state.phase="won";notify(state.compromised?"Operación completada bajo alarma.":"Operación completada sin alarma.");}
   if(turnMode&&state.phase==='active'){
    state.turn.remaining=Math.max(0,state.turn.remaining-dt);

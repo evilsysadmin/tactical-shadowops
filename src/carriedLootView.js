@@ -1,3 +1,4 @@
+import {salvageDisplayName} from './missionSalvage.js';
 import {inventoryThumbnail} from './inventoryThumbnail.js';
 import {stowedEquipment} from './carriedLootUse.js';
 import {carriedLoad} from './carriedLoad.js';
@@ -28,7 +29,7 @@ export function renderCarriedLoot(section,state,agent,options={}){
  for(const [index,item] of items.entries()){
   const row=document.createElement('div');row.className='inventory-consumable';row.dataset.lootItem=item.id;row.append(inventoryThumbnail(item.group,item.id,document));
   const info=document.createElement('div');info.className='inventory-slot-info';
-  const name=document.createElement('strong');name.textContent=item.name+' × '+item.quantity;
+  const name=document.createElement('strong');name.textContent=salvageDisplayName(item.group,item.id)+' × '+item.quantity;
   const detail=document.createElement('small');detail.textContent=item.group==='weapons'?'Estado desconocido · Pendiente de extracción':'Pendiente de extracción';
   const fitted=equipped.filter(([group,id])=>group===item.group&&id===item.id).length;if(fitted)detail.textContent+=' · '+fitted+' equipado(s)';
   info.append(name,detail);row.append(info);

@@ -393,7 +393,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   if(turnMode&&!spend(a,plan.ap))return false;
   a.loadout.slots[plan.key]=plan.slot;a.target=null;
   if(turnMode){state.turn.stage='action';state.turn.remaining=.3;}
-  notify(a.name+': '+salvageDisplayName('weapons',id)+' equipada. Arma anterior guardada; recarga necesaria.');return true;
+  notify(a.name+': '+equipmentSlotLabel(plan.slot)+' equipada. Arma anterior guardada; recarga necesaria.');return true;
  }
  function previewRestoreStowed(key,index=state.selected){
   const a=state.agents[index],plan=restoreStowedPlan(state,a,key);
@@ -470,7 +470,8 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   g.searched=true;g.salvageRecovered=true;g.recoveredObjects=[...(g.recoveredObjects??[]),...partition.taken];g.remainingLoot=partition.remaining;
   g.inventory={equipment:[],rounds:inventory.rounds-plan.rounds,keycards:inventory.keycards-plan.keycards,medkits:inventory.medkits-(plan.medkit?1:0)};
   if(first)state.bodiesSearched++;state.keycards+=plan.keycards;a.loadout.reserve+=plan.rounds;if(plan.medkit)a.loadout.medkits++;
-  notify(a.name+': cuerpo registrado. '+[plan.keycard&&'Tarjeta de acceso',plan.rounds>0&&plan.rounds+' balas',plan.medkit&&'un botiquín',salvageDisplayLabel(plan.salvage)&&('Equipo recuperado: '+salvageDisplayLabel(plan.salvage)+' (pendiente de extracción)')].filter(Boolean).join(', ')+'.');return true;
+  const recoveredLabels=partition.taken.map(o=>salvageDisplayName(o.group,o.id,o.markingVisibility)).filter(Boolean).join(' · ');
+  notify(a.name+': cuerpo registrado. '+[plan.keycard&&'Tarjeta de acceso',plan.rounds>0&&plan.rounds+' balas',plan.medkit&&'un botiquín',recoveredLabels&&('Equipo recuperado: '+recoveredLabels+' (pendiente de extracción)')].filter(Boolean).join(', ')+'.');return true;
  }
  // Silent takedown: an operative right behind or beside an unaware guard knocks
  // it out without a shot. Clean-run friendly, but the scuffle makes a faint noise.

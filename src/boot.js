@@ -1,3 +1,5 @@
+import './mobilePresentation.css';
+import {mountMobilePresentation} from './mobilePresentation.js';
 import {configureGameStorage} from './accountStorage.js';
 import {createSessionClient,STAGING_HOST,ISSUER} from './stagingSession.js';
 
@@ -21,7 +23,7 @@ function blocked(){
  const login=document.createElement('a');login.href=ISSUER+'/login?app=tactical';login.textContent='Entrar con ShadowOps ID';login.style.color='white';
  panel.append(heading,note,retry,login);document.documentElement.append(panel);
 }
-function ready(){if(accessBlocked)return;document.body.style.visibility='';document.body.inert=false;document.documentElement.dataset.tacticalReady='true';}
+function ready(){if(accessBlocked)return;document.body.style.visibility='';document.body.inert=false;document.documentElement.dataset.tacticalReady='true';mountMobilePresentation();}
 async function boot(){
  if(location.hostname!==STAGING_HOST){configureGameStorage(local(),null);await import('./main.js');ready();return;}
  const client=createSessionClient();

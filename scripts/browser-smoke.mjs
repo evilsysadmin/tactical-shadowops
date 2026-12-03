@@ -679,6 +679,11 @@ try{
    Object.assign(g,{x:a.x+.2,y:a.y,hp:0,mode:'down',searched:false,salvageRecovered:false,stashed:false,draggedBy:null,inventory:{equipment:[{group:'weapons',id:'sidearm',quantity:1}],rounds:12,medkits:1,keycards:1}});
    delete g.recoveredEquipment;delete g.recoveredBy;
    Object.assign(s.agents[1],{x:a.x+.1,y:a.y});
+   // A second reachable corpse is farther from both operatives, but is the
+   // intended target when right-clicked. Keep its loot distinct.
+   const other=s.guards[1];
+   Object.assign(other,{x:a.x+.9,y:a.y,hp:0,mode:'down',searched:false,salvageRecovered:false,stashed:false,draggedBy:null,inventory:{equipment:[{group:'accessories',id:'optic',quantity:1}],rounds:0,medkits:0,keycards:0}});
+   delete other.remainingLoot;delete other.recoveredObjects;delete other.recoveredEquipment;delete other.recoveredBy;
    s.selected=0;s.phase='active';s.turn.stage='player';a.ap=a.apMax;
    return save;
   },saveKey);
@@ -759,6 +764,20 @@ try{
   assert.equal(await picker.locator('[data-loot-rounds]').getAttribute('max'),'7');
   assert.equal(await picker.locator('[data-loot-rounds]').inputValue(),'0');
   await lootPage.getByRole('button',{name:'Cerrar saqueo'}).click();
+  // The nearer body still has seven rounds; the context wheel must select
+  // the other body by click, not silently choose the nearest lootable corpse.
+  const other=fixture.sim.state.guards[1],field=lootPage.locator('#game canvas'),bounds=await field.boundingBox();
+  await lootPage.mouse.click(bounds.x+bounds.width*other.x/20,bounds.y+bounds.height*other.y/13,{button:'right'});
+  const wheel=lootPage.locator('#fire-menu');await wheel.waitFor({state:'visible'});
+  const contextualSearch=wheel.locator('[data-action="search"]');
+  assert.equal(await contextualSearch.getAttribute('aria-disabled'),'false');
+  await contextualSearch.click();await picker.waitFor({state:'visible'});
+  assert.equal(await picker.locator('[data-loot-choices] input').count(),1);
+  assert.equal(await picker.locator('[data-loot-rounds]').count(),0);
+  assert.equal(await picker.locator('[data-loot-choices] input').isChecked(),false);
+  await picker.locator('[data-loot-choices] input').check();
+  await picker.locator('[data-loot-confirm]').click();await picker.waitFor({state:'hidden'});
+  await lootPage.waitForFunction(key=>{const s=JSON.parse(localStorage.getItem(key))?.sim?.state;return s?.guards?.[0]?.inventory?.rounds===7&&s.guards[1].searched===true&&s.guards[1].recoveredObjects?.some(o=>o.id==='optic')&&s.bodiesSearched===2;},saveKey);
 
  }finally{await lootPage.close();}
  // NEXO identification through the real stock dialog, with a durable post-extraction fixture.

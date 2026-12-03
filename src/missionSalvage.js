@@ -1,4 +1,4 @@
-import {unanalysedWeaponLabel} from './equipmentMarkings.js';
+import {unanalysedWeaponLabel,validMarkingVisibility} from './equipmentMarkings.js';
 import {weaponDefinition,STARTER_WEAPON} from './loadout.js';
 import {accessoryDefinition} from './accessoryCatalog.js';
 import {createEnemyProfile} from './enemyProfiles.js';
@@ -47,9 +47,9 @@ export function salvageLabel(items=[]){
  return items.map(({group,id,quantity})=>{const def=salvageDefinition(group,id);return def?def.name+(quantity>1?' ×'+quantity:''):'';}).filter(Boolean).join(' · ');
 }
 // Readable markings are observable; technical characteristics remain unknown.
-export function salvageDisplayName(group,id){
+export function salvageDisplayName(group,id,markingVisibility){
  const def=salvageDefinition(group,id);
- return def?(group==='weapons'?unanalysedWeaponLabel(id):def.name):'';
+ return def?(group==='weapons'?unanalysedWeaponLabel(id,markingVisibility):def.name):'';
 }
 export function salvageDisplayLabel(items=[]){
  return items.map(({group,id,quantity})=>{const name=salvageDisplayName(group,id);return name?name+(quantity>1?' ×'+quantity:''):'';}).filter(Boolean).join(' · ');
@@ -78,14 +78,16 @@ export function recoveredWeaponConditions(index,guard){
   if(entry.group!=='weapons')continue;
   const values=source?.weaponConditions?.[entry.id];
   if(!Array.isArray(values)||values.length!==entry.quantity||!values.every(n=>Number.isSafeInteger(n)&&n>=0&&n<=100))continue;
-  for(const condition of values)result.push({model:entry.id,condition});
+  const marks=source?.weaponMarkings?.[entry.id];
+  const valid=Array.isArray(marks)&&marks.length===entry.quantity&&marks.every(validMarkingVisibility);
+  for(const [i,condition] of values.entries())result.push({model:entry.id,condition,...(valid?{markingVisibility:marks[i]}:{})});
  }
  return result;
 }
 export function collectedWeaponConditions(state){
  return (state?.guards??[]).flatMap(g=>{
   if(g.hp!==0||g.searched!==true||g.salvageRecovered!==true)return [];
-  if(Object.hasOwn(g,'recoveredObjects'))return explicitRecoveredObjects(g).filter(e=>e.group==='weapons'&&e.condition!==undefined).map(e=>({model:e.id,condition:e.condition}));
+  if(Object.hasOwn(g,'recoveredObjects'))return explicitRecoveredObjects(g).filter(e=>e.group==='weapons'&&e.condition!==undefined).map(e=>({model:e.id,condition:e.condition,...(e.markingVisibility!==undefined?{markingVisibility:e.markingVisibility}:{})}));
   return Array.isArray(g.recoveredWeaponConditions)?g.recoveredWeaponConditions:[];
  });
 }
@@ -97,13 +99,13 @@ export function makeRecoveredObjects(index,owner,entries,conditions=[]){
  const result=[],queues=new Map();
  for(const entry of conditions){
   if(!entry||!Number.isSafeInteger(entry.condition)||entry.condition<0||entry.condition>100)continue;
-  const q=queues.get(entry.model)??[];q.push(entry.condition);queues.set(entry.model,q);
+  const q=queues.get(entry.model)??[];q.push(entry);queues.set(entry.model,q);
  }
  for(const entry of entries){
   if(!salvageDefinition(entry?.group,entry?.id)||!Number.isSafeInteger(entry.quantity)||entry.quantity<1||entry.quantity>1024-result.length)return null;
   for(let n=0;n<entry.quantity;n++){
-   const condition=entry.group==='weapons'?queues.get(entry.id)?.shift():undefined;
-   result.push({uid:'body:'+index+':'+result.length,owner,group:entry.group,id:entry.id,...(condition!==undefined?{condition}:{})});
+   const source=entry.group==='weapons'?queues.get(entry.id)?.shift():undefined;
+   result.push({uid:'body:'+index+':'+result.length,owner,group:entry.group,id:entry.id,...(source?{condition:source.condition}:{}),...(validMarkingVisibility(source?.markingVisibility)?{markingVisibility:source.markingVisibility}:{})});
   }
  }
  return result;
@@ -114,6 +116,7 @@ export function explicitRecoveredObjects(guard){
  for(const item of guard.recoveredObjects){
   if(!item||typeof item.uid!=='string'||!item.uid||ids.has(item.uid)||typeof item.owner!=='string'||!item.owner||!salvageDefinition(item.group,item.id))return [];
   if(item.condition!==undefined&&(!Number.isSafeInteger(item.condition)||item.condition<0||item.condition>100))return [];
+  if(item.markingVisibility!==undefined&&(item.group!=='weapons'||!validMarkingVisibility(item.markingVisibility)))return [];
   ids.add(item.uid);result.push(item);
  }
  return result;

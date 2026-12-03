@@ -6,3 +6,29 @@
  #mobile-presentation small{font-size:10px;letter-spacing:0;line-height:1.2;color:#b5cbc7;overflow-wrap:anywhere}
  #mobile-fullscreen-status{flex-basis:100%}
 }
+
+/* Map First: tighter order palette and a bounded landscape combat rail.
+   Keep the page scrollable for the report, settings and help below the field. */
+@media (pointer:coarse) and (max-width:600px) and (orientation:portrait){
+ body[data-deployment=deployed] .ops-shell #bar .actions{grid-template-columns:repeat(5,minmax(0,1fr));gap:3px}
+ body[data-deployment=deployed] .ops-shell #bar .action-icon{width:19px;height:19px}
+ body[data-deployment=deployed] .ops-shell #bar .command-section .execute{flex:1}
+ body[data-deployment=deployed] .ops-shell #bar .command-section #camera-bar{margin:0}
+ body[data-deployment=deployed] .ops-shell #bar .deck-heading{min-height:12px}
+ body[data-deployment=deployed] .ops-shell #mobile-rotate-hint{flex:1;min-width:0}
+}
+@media (pointer:coarse) and (max-width:1100px) and (orientation:landscape) and (max-height:600px){
+ body[data-deployment=deployed] main>.ops-shell{grid-template-columns:minmax(0,1fr) clamp(244px,32vw,300px)}
+ body[data-deployment=deployed] .ops-shell .field-frame{height:calc(100dvh - 36px)}
+ /* Size containment prevents the orders' intrinsic height from enlarging the
+    grid track. The board and header establish the available rail height. */
+ body[data-deployment=deployed] .ops-shell #bar{grid-row:2;max-height:none;min-height:0;contain:size;align-self:stretch}
+ body[data-deployment=deployed] .ops-shell #bar>.deck-section:not(.command-section){overflow:auto;min-height:0;overscroll-behavior:contain}
+ body[data-deployment=deployed] .ops-shell #bar .actions{grid-template-columns:repeat(4,minmax(0,1fr));gap:3px}
+ body[data-deployment=deployed] .ops-shell #bar .action-icon{width:18px;height:18px}
+ body[data-deployment=deployed] .ops-shell #bar .action-name{font-size:9px}
+ body[data-deployment=deployed] .ops-shell #bar .command-section{gap:3px}
+ body[data-deployment=deployed] .ops-shell #bar .move-preview{max-height:36px}
+ body[data-deployment=deployed] .ops-shell #mobile-presentation{gap:2px}
+ body[data-deployment=deployed] .ops-shell #mobile-fullscreen{font-size:10px;padding:2px 4px}
+}

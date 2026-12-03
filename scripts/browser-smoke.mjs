@@ -598,8 +598,8 @@ try{
   await picker.waitFor({state:'visible'});
   assert.equal(await picker.locator('[data-loot-choices] input').count(),1);
   assert.match(await picker.locator('[data-loot-choices]').textContent(),/Beretta 92 · Sin analizar/);
-  assert.equal(await picker.locator('[data-loot-choices] .loot-thumbnail img').count(),0);
-  assert.equal(await picker.locator('[data-loot-choices] .loot-thumbnail-fallback').textContent(),'?');
+  assert.equal(await picker.locator('[data-loot-choices] .weapon-family-art').count(),1);
+  assert.equal(await picker.locator('[data-loot-choices] .loot-thumbnail-fallback').count(),0);
   await picker.locator('[data-loot-choices] input').uncheck();
   assert.ok(await picker.locator('[data-loot-confirm]').isDisabled());
   await picker.locator('[data-loot-choices] input').check();

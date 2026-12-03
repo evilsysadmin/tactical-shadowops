@@ -4,7 +4,7 @@ import {makeSim,MAP} from '../src/sim.js';
 import {makeRecoveredObjects,collectedSalvage,collectedWeaponConditions} from '../src/missionSalvage.js';
 import {containerItems,looseContainerItems,containerSummary,containerMovePlan} from '../src/inventoryContainers.js';
 import {carriedLoad} from '../src/carriedLoad.js';
-import {carriedLoot} from '../src/carriedLoot.js';
+import {carriedLoot,looseCarriedLoot} from '../src/carriedLoot.js';
 const fixture=()=>{
  const sim=makeSim(MAP,{mode:'turns'}),[a,b]=sim.state.agents,g=sim.state.guards[0];
  Object.assign(b,{x:a.x+.1,y:a.y});
@@ -46,4 +46,17 @@ test('equipped object is not in loose container contents but retains a return-sp
  a.ap=a.apMax;assert.ok(sim.restoreStowed('primary',0));
  assert.equal(containerSummary(sim.state,a).find(c=>c.id==='vest').used,4);
  assert.equal(containerSummary(sim.state,a).find(c=>c.id==='vest').reserved,0);
+});
+
+test('container labels respect individual marks while aggregate inventory uses least readable unit',()=>{
+ const {sim,a,g}=fixture(),[one,two]=g.recoveredObjects;
+ one.markingVisibility='brand';two.markingVisibility='none';
+ const items=containerItems(sim.state,a);
+ assert.equal(items.find(i=>i.uid===one.uid).label,'Beretta · Modelo desconocido · Sin analizar');
+ assert.equal(items.find(i=>i.uid===two.uid).label,'Arma sin identificar');
+ assert.equal(looseCarriedLoot(sim.state,a).find(o=>o.id==='sidearm').markingVisibility,'none');
+ assert.ok(sim.moveContainerItem(two.uid,'backpack',0));
+ const fresh=makeSim(MAP,{mode:'turns'});assert.ok(fresh.restore(sim.snapshot()));
+ assert.equal(containerItems(fresh.state,fresh.state.agents[0]).find(i=>i.uid===two.uid).label,'Arma sin identificar');
+ assert.equal(carriedLoad(a,carriedLoot(sim.state,a)).recovered,9);
 });

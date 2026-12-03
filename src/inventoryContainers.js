@@ -1,4 +1,5 @@
 import {explicitRecoveredObjects,salvageDisplayName} from './missionSalvage.js';
+import {unanalysedWeaponLabel} from './equipmentMarkings.js';
 import {itemLoad} from './carriedLoad.js';
 
 // Provisional game storage zones, not real equipment sizes. Global strength
@@ -27,7 +28,7 @@ export function containerItems(state,agent){
    if(o.owner!==owner)continue;
    const k=o.group+':'+o.id,n=reserved.get(k)??0;
    if(n)reserved.set(k,n-1);
-   items.push({uid:o.uid,guard,group:o.group,label:salvageDisplayName(o.group,o.id),load:itemLoad(o.group,o.id),container:n>0?null:knownContainer(o.container)?.id??null,reservedContainer:n>0?knownContainer(o.container)?.id??null:null,equipped:n>0});
+   items.push({uid:o.uid,guard,group:o.group,label:o.group==='weapons'?unanalysedWeaponLabel(o.id,o.markingVisibility):salvageDisplayName(o.group,o.id),load:itemLoad(o.group,o.id),container:n>0?null:knownContainer(o.container)?.id??null,reservedContainer:n>0?knownContainer(o.container)?.id??null:null,equipped:n>0});
   }
  }
  return items;

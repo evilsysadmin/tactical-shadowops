@@ -252,7 +252,7 @@ function openContextMenu(wx,wy,clientX,clientY){
  }
  if(ally>=0)menuButton(actions,'Seleccionar '+sim.state.agents[ally].name,'Cambiar el operativo activo',true,()=>{sim.select(ally);sync();},{action:'select'});
  if(!options.children.length&&!actions.children.length)return false;
- clearPreview();el('fire-menu-title').textContent=options.children.length?'Modos de disparo':'Acciones';el('fire-menu-weapon').textContent=a.name+' · '+(isUnidentifiedSlot(a.loadout.slots[a.loadout.activeSlot])?'Arma sin identificar':weapon.name);
+ clearPreview();el('fire-menu-title').textContent=options.children.length?'Modos de disparo':'Acciones';el('fire-menu-weapon').textContent=a.name+' · '+(isUnidentifiedSlot(a.loadout.slots[a.loadout.activeSlot])?equipmentSlotLabel(a.loadout.slots[a.loadout.activeSlot]):weapon.name);
  fireMenu.showModal();
  const rect=fireMenu.getBoundingClientRect(),margin=8,size=rect.width,radius=size*.36,buttons=[...options.children,...actions.children];
  buttons.forEach((button,i)=>{const angle=-Math.PI/2+i*Math.PI*2/buttons.length;button.style.left=(size/2+Math.cos(angle)*radius-22)+'px';button.style.top=(size/2+Math.sin(angle)*radius-22)+'px';});

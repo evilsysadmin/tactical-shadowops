@@ -633,7 +633,7 @@ try{
   await first.waitFor({state:'visible'});
   assert.match(await first.textContent(),/VEIL-4 · Sin analizar/);
   assert.match(await second.textContent(),/VEIL-4 · Sin analizar/);
-  assert.equal(await first.locator('img').count(),0);
+  assert.equal(await first.locator('.weapon-family-art').count(),1);assert.equal(await second.locator('.weapon-family-art').count(),1);
   assert.doesNotMatch(await first.textContent(),/23\/100/);
   assert.equal(await stock.locator('[data-stock-item="veil-4"]').count(),0);
   await first.locator('[data-identify-serial="3"]').click();

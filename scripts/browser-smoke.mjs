@@ -812,9 +812,16 @@ try{
   await click();assert.equal(await doorwayPage.locator('#unit-ap-0').textContent(),apBefore);
   assert.match(await doorwayPage.locator('#unit-ammo-0').textContent(),/^0\//);
   await doorwayPage.locator('#reload-weapon').click();
-  await doorwayPage.waitForFunction(()=>!document.querySelector('#unit-ammo-0').textContent.startsWith('0/')&&document.querySelector('#reload-weapon').disabled);
+  // Reload mutates the magazine immediately, but the action animation still
+  // owns the turn for a short interval. Hover only after the player phase.
+  await doorwayPage.waitForFunction(()=>!document.querySelector('#unit-ammo-0').textContent.startsWith('0/')&&document.querySelector('#mission-phase').textContent.includes('ESCUADRA'));
   await doorwayPage.mouse.move(0,0);await hover();
-  await doorwayPage.waitForFunction(()=>{const n=document.querySelector('#move-preview');return !n.hidden&&n.dataset.affordable==='true'&&n.textContent.startsWith('Ataque ·');});
+  try{
+   await doorwayPage.waitForFunction(()=>{const n=document.querySelector('#move-preview');return !n.hidden&&n.dataset.affordable==='true'&&n.textContent.startsWith('Ataque ·');});
+  }catch(error){
+   console.log('Doorway attack after reload',await doorwayPage.evaluate(k=>{const s=JSON.parse(localStorage.getItem(k))?.sim?.state;return {phase:document.querySelector('#mission-phase')?.textContent,preview:document.querySelector('#move-preview')?.textContent,ammo:document.querySelector('#unit-ammo-0')?.textContent,ap:document.querySelector('#unit-ap-0')?.textContent,stage:s?.turn?.stage,selected:s?.selected};},key));
+   throw error;
+  }
   const loaded=Number((await doorwayPage.locator('#unit-ammo-0').textContent()).split('/')[0]);
   await click();
   await doorwayPage.waitForFunction(({key,loaded})=>{const s=JSON.parse(localStorage.getItem(key))?.sim?.state,a=s?.agents?.[0];return s?.guards?.[0]?.hp<100&&a?.loadout?.slots?.[a.loadout.activeSlot]?.magazine===loaded-1;},{key,loaded});

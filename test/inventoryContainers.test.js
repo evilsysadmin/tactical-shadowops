@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {makeSim,MAP} from '../src/sim.js';
 import {makeRecoveredObjects,collectedSalvage,collectedWeaponConditions} from '../src/missionSalvage.js';
-import {containerItems,containerSummary,containerMovePlan} from '../src/inventoryContainers.js';
+import {containerItems,looseContainerItems,containerSummary,containerMovePlan} from '../src/inventoryContainers.js';
 import {carriedLoad} from '../src/carriedLoad.js';
 import {carriedLoot} from '../src/carriedLoot.js';
 const fixture=()=>{
@@ -30,4 +30,20 @@ test('equipped items are protected, another carrier cannot move them, and transf
  assert.ok(sim.transferLoot('weapons','sidearm',1,0));
  assert.equal(containerItems(sim.state,b)[0].container,null);
  assert.equal(containerSummary(sim.state,a).find(c=>c.id==='backpack').used,0);
+});
+
+test('equipped object is not in loose container contents but retains a return-space reservation',()=>{
+ const {sim,a,g}=fixture(),[one,two]=g.recoveredObjects.map(o=>o.uid);
+ assert.ok(sim.moveContainerItem(one,'vest',0));
+ assert.ok(sim.useLootWeapon('sidearm',0));
+ const equipped=containerItems(sim.state,a).find(o=>o.uid===one);
+ assert.equal(equipped.equipped,true);assert.equal(equipped.container,null);assert.equal(equipped.reservedContainer,'vest');
+ assert.ok(!looseContainerItems(sim.state,a).some(o=>o.uid===one));
+ const vest=containerSummary(sim.state,a).find(c=>c.id==='vest');
+ assert.equal(vest.used,0);assert.equal(vest.reserved,4);
+ assert.equal(containerMovePlan(sim.state,a,two,'vest').reason,'capacity');
+ for(let i=0;i<10&&sim.state.turn.stage==='action';i++)sim.tick(.1);
+ a.ap=a.apMax;assert.ok(sim.restoreStowed('primary',0));
+ assert.equal(containerSummary(sim.state,a).find(c=>c.id==='vest').used,4);
+ assert.equal(containerSummary(sim.state,a).find(c=>c.id==='vest').reserved,0);
 });

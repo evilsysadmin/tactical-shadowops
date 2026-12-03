@@ -658,3 +658,15 @@ body[data-deployment=selection] .mission-selection-actions #selected-operation{d
 }
 
 #dossier-carried-loot .loot-equip-actions{display:flex;flex-wrap:wrap;gap:4px;justify-content:flex-end;align-items:center}#dossier-carried-loot .loot-equip-actions button{white-space:nowrap}#dossier-carried-loot .loot-row-actions{max-width:330px}@media(max-width:600px){#dossier-carried-loot .loot-equip-actions{justify-content:flex-start}}
+
+#inventory-container-organizer{margin-top:8px;display:grid;gap:8px}
+[data-container-overview]{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+[data-container-overview]>div{display:grid;gap:3px;min-width:0;border:1px solid #405b61;border-radius:4px;padding:6px 8px;background:#17282e}
+[data-container-overview] strong{font-size:12px}
+[data-container-overview] small{font-size:10px;overflow-wrap:anywhere}
+[data-container-overview] meter{width:100%;height:8px}
+#inventory-container-organizer details>summary{cursor:pointer;color:#a8d1c5;font-size:12px;padding:5px 0}
+[data-container-items]{display:grid;gap:4px;margin-top:8px}
+[data-container-items] label{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:6px;font-size:12px}
+[data-container-items] select{max-width:100%;min-width:0;background:#17282e;color:#dbe8e6;border:1px solid #405b61;border-radius:4px;padding:6px}
+@media(max-width:520px){[data-container-overview]{grid-template-columns:repeat(2,minmax(0,1fr))}}

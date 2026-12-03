@@ -1,0 +1,36 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {identificationQuote,planIdentification,IDENTIFICATION_COST} from '../src/equipmentIdentification.js';
+import {initializeWeaponInstances} from '../src/weaponInstances.js';
+import {readEconomy,identifyEquipmentUnit,ECONOMY_KEY} from '../src/economy.js';
+const counts={demo:2},ledger=initializeWeaponInstances(counts).ledger;
+ledger.items[0]={...ledger.items[0],condition:23,identified:false};
+ledger.items[1]={...ledger.items[1],condition:71,identified:false};
+const wallet={balance:400,issued:1,settled:1,equipmentUnits:{weapons:counts},weaponInstances:ledger};
+test('identification is a per-serial transaction independent of condition or vendor price',()=>{
+ assert.equal(identificationQuote(wallet,1).cost,IDENTIFICATION_COST);
+ assert.equal(identificationQuote({...wallet,balance:149},1).reason,'funds');
+ assert.equal(identificationQuote(wallet,999).reason,'unknown-unit');
+ assert.equal(identificationQuote({...wallet,settled:0,weaponDeployment:{run:1,assignments:{Vega:{primary:1}}}},1).reason,'deployed');
+ assert.equal(planIdentification(wallet,1,149).reason,'stale');
+ const result=planIdentification(wallet,1,IDENTIFICATION_COST);
+ assert.equal(result.accepted,true);assert.equal(result.record.balance,250);
+ assert.deepEqual(result.record.weaponInstances.items,[{...ledger.items[0],identified:true},ledger.items[1]]);
+ assert.equal(ledger.items[0].identified,false);
+ assert.equal(planIdentification(result.record,1,IDENTIFICATION_COST).reason,'identified');
+});
+test('failed durable write cannot charge credits or reveal a recovered unit',()=>{
+ const data=new Map(),storage={getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v)};
+ const initial=readEconomy(storage),serial=initial.weaponInstances.items[0].serial;
+ const record={...initial,balance:400,weaponInstances:{...initial.weaponInstances,items:initial.weaponInstances.items.map(i=>i.serial===serial?{...i,identified:false,condition:31}:i)}};
+ storage.setItem(ECONOMY_KEY,JSON.stringify({version:1,starterWalletRepaired:true,...record}));
+ const blocked={getItem:storage.getItem,setItem(){throw Error('quota')}};
+ assert.equal(identifyEquipmentUnit(blocked,serial,IDENTIFICATION_COST).reason,'storage');
+ assert.equal(readEconomy(storage).balance,400);
+ assert.equal(readEconomy(storage).weaponInstances.items[0].identified,false);
+ assert.equal(identifyEquipmentUnit(storage,serial,IDENTIFICATION_COST).accepted,true);
+ assert.equal(readEconomy(storage).balance,250);
+ assert.equal(readEconomy(storage).weaponInstances.items[0].identified,true);
+ assert.equal(readEconomy(storage).weaponInstances.items[0].condition,31);
+ assert.equal(identifyEquipmentUnit(storage,serial,IDENTIFICATION_COST).accepted,false);
+});

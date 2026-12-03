@@ -23,6 +23,7 @@ export function transferRecoveredPlan(state,from,to,group,id){
   const load=pickupLoad(to,carriedLoot(state,to),[{group,id,quantity:1}]);
   if(!load.ok)return {...reject('capacity'),load};
   const item=matching.at(-1),moved={...item,owner:recipient};
+  delete moved.container; // Storage location belongs to the previous carrier.
   return {ok:true,reason:null,guard,legacy,load,item:moved,objects:[...objects.filter(o=>o.uid!==item.uid),moved]};
  }
  return reject('not-owned');

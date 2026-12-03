@@ -1,0 +1,33 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {makeSim,MAP} from '../src/sim.js';
+import {makeRecoveredObjects,collectedSalvage,collectedWeaponConditions} from '../src/missionSalvage.js';
+import {containerItems,containerSummary,containerMovePlan} from '../src/inventoryContainers.js';
+import {carriedLoad} from '../src/carriedLoad.js';
+import {carriedLoot} from '../src/carriedLoot.js';
+const fixture=()=>{
+ const sim=makeSim(MAP,{mode:'turns'}),[a,b]=sim.state.agents,g=sim.state.guards[0];
+ Object.assign(b,{x:a.x+.1,y:a.y});
+ Object.assign(g,{hp:0,searched:true,salvageRecovered:true,recoveredObjects:makeRecoveredObjects(0,a.serviceId??a.name,[{group:'weapons',id:'sidearm',quantity:2},{group:'accessories',id:'optic',quantity:1}],[{model:'sidearm',condition:21},{model:'sidearm',condition:79}])});
+ return {sim,a,b,g};
+};
+test('assigning storage changes location only, respects capacity and survives reload and undo',()=>{
+ const {sim,a,g}=fixture(),[one,two,three]=g.recoveredObjects.map(o=>o.uid),load=carriedLoad(a,carriedLoot(sim.state,a)),salvage=collectedSalvage(sim.state),conditions=collectedWeaponConditions(sim.state);
+ assert.ok(sim.moveContainerItem(one,'vest',0));assert.equal(containerSummary(sim.state,a).find(c=>c.id==='vest').used,4);
+ assert.equal(sim.previewContainerMove(two,'vest',0).reason,'capacity');
+ assert.ok(sim.moveContainerItem(three,'pockets',0));
+ assert.deepEqual(carriedLoad(a,carriedLoot(sim.state,a)),load);assert.deepEqual(collectedSalvage(sim.state),salvage);assert.deepEqual(collectedWeaponConditions(sim.state),conditions);
+ const fresh=makeSim(MAP,{mode:'turns'});assert.ok(fresh.restore(sim.snapshot()));
+ assert.equal(containerItems(fresh.state,fresh.state.agents[0]).find(i=>i.uid===three).container,'pockets');
+ assert.ok(sim.undo());assert.equal(containerItems(sim.state,a).find(i=>i.uid===three).container,null);
+});
+test('equipped items are protected, another carrier cannot move them, and transfer releases the old container',()=>{
+ const {sim,a,b,g}=fixture(),[one,two]=g.recoveredObjects.map(o=>o.uid);
+ assert.ok(sim.moveContainerItem(two,'backpack',0));
+ a.loadout.slots.primary.lootWeapon={guard:0,id:'sidearm'};
+ assert.equal(containerMovePlan(sim.state,a,one,'backpack').reason,'equipped');
+ assert.equal(containerMovePlan(sim.state,b,two,'backpack').reason,'not-owned');
+ assert.ok(sim.transferLoot('weapons','sidearm',1,0));
+ assert.equal(containerItems(sim.state,b)[0].container,null);
+ assert.equal(containerSummary(sim.state,a).find(c=>c.id==='backpack').used,0);
+});

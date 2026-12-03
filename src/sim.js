@@ -4,7 +4,7 @@ import {enemyGameDamage} from './enemyGameDamage.js';
 import {discardLootPlan} from './carriedLootDiscard.js';
 import {carriedAccessoryPlan,carriedWeaponPlan} from './carriedLootUse.js';
 import {recordEquipmentUse} from './equipmentUse.js';
-import {guardInventory,recoveredWeaponConditions,objectiveSalvage,salvageDisplayName,salvageDisplayLabel} from './missionSalvage.js';
+import {guardInventory,recoveredWeaponConditions,makeRecoveredObjects,objectiveSalvage,salvageDisplayName,salvageDisplayLabel} from './missionSalvage.js';
 import {createEnemyProfile,ENEMY_STARTING_ROUNDS} from './enemyProfiles.js';
 import {serviceIdentity} from './operativeIdentity.js';
 import {configureAccessory} from './accessoryLoadout.js';
@@ -388,17 +388,18 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   const plan=previewDiscardLoot(group,id,index);if(!plan.ok)return false;
   const a=state.agents[index],g=state.guards[plan.guard];
   if(turnMode&&!spend(a,plan.ap))return false;
-  g.recoveredEquipment=plan.entries;
-  if(plan.conditions!==undefined)g.recoveredWeaponConditions=plan.conditions;
+  if(plan.objects)g.recoveredObjects=plan.objects;
+  else{g.recoveredEquipment=plan.entries;if(plan.conditions!==undefined)g.recoveredWeaponConditions=plan.conditions;}
   notify(a.name+': material abandonado. No se recuperará al extraer.');return true;
  }
  function searchBody(index=state.selected){
   const plan=previewSearch(index);if(!plan?.ok)return false;
-  const a=state.agents[index],g=state.guards[plan.guard];
+  const a=state.agents[index],g=state.guards[plan.guard],inventory=guardInventory(plan.guard,g);
+  const objects=makeRecoveredObjects(plan.guard,a.serviceId??a.name,inventory.equipment,recoveredWeaponConditions(plan.guard,g));
+  if(!objects)return false;
   if(turnMode&&!spend(a,plan.ap))return false;
   a.route=[];a.waypoints=[];a.target=null;clearHold(a);
-  const inventory=guardInventory(plan.guard,g);
-  g.searched=true;g.salvageRecovered=true;g.recoveredEquipment=inventory.equipment;g.recoveredBy=a.serviceId??a.name;g.recoveredWeaponConditions=recoveredWeaponConditions(plan.guard,g);
+  g.searched=true;g.salvageRecovered=true;g.recoveredObjects=objects;
   g.inventory={equipment:[],rounds:0,keycards:0,medkits:inventory.medkits-(plan.medkit?1:0)};
   state.bodiesSearched++;state.keycards+=inventory.keycards;a.loadout.reserve+=plan.rounds;if(plan.medkit)a.loadout.medkits++;
   notify(a.name+': cuerpo registrado. '+[plan.keycard&&'Tarjeta de acceso',plan.rounds>0&&plan.rounds+' balas',plan.medkit&&'un botiquín',salvageDisplayLabel(plan.salvage)&&('Equipo recuperado: '+salvageDisplayLabel(plan.salvage)+' (pendiente de extracción)')].filter(Boolean).join(', ')+'.');return true;

@@ -585,6 +585,7 @@ try{
    const save=JSON.parse(localStorage.getItem(key)),s=save.sim.state,a=s.agents[0],g=s.guards[0];
    Object.assign(g,{x:a.x+.2,y:a.y,hp:0,mode:'down',searched:false,salvageRecovered:false,stashed:false,draggedBy:null,inventory:{equipment:[{group:'weapons',id:'sidearm',quantity:1}],rounds:0,medkits:0,keycards:0}});
    delete g.recoveredEquipment;delete g.recoveredBy;
+   Object.assign(s.agents[1],{x:a.x+.1,y:a.y});
    s.selected=0;s.phase='active';s.turn.stage='player';a.ap=a.apMax;
    return save;
   },saveKey);
@@ -598,8 +599,8 @@ try{
   await picker.waitFor({state:'visible'});
   assert.equal(await picker.locator('[data-loot-choices] input').count(),1);
   assert.match(await picker.locator('[data-loot-choices]').textContent(),/Beretta 92 · Sin analizar/);
-  assert.equal(await picker.locator('[data-loot-choices] .loot-thumbnail img').count(),0);
-  assert.equal(await picker.locator('[data-loot-choices] .loot-thumbnail-fallback').textContent(),'?');
+  assert.equal(await picker.locator('[data-loot-choices] .weapon-family-art').count(),1);
+  assert.equal(await picker.locator('[data-loot-choices] .loot-thumbnail-fallback').count(),0);
   await picker.locator('[data-loot-choices] input').uncheck();
   assert.ok(await picker.locator('[data-loot-confirm]').isDisabled());
   await picker.locator('[data-loot-choices] input').check();
@@ -616,6 +617,17 @@ try{
   await lootPage.getByRole('button',{name:'Cerrar ficha'}).click();
   await lootPage.locator('#dossier-0').click();
   assert.match(await item.textContent(),/Beretta 92 · Sin analizar × 1/);
+  const give=item.locator('[data-transfer-loot]');
+  await give.waitFor({state:'visible'});
+  assert.match(await give.textContent(),/Dar a Echo/);
+  assert.ok(await give.isEnabled());
+  await give.click();
+  assert.match(await loot.textContent(),/Sin material recuperado/);
+  await lootPage.getByRole('button',{name:'Cerrar ficha'}).click();
+  await lootPage.locator('#dossier-1').click();
+  await item.waitFor({state:'visible'});
+  assert.match(await item.textContent(),/Beretta 92 · Sin analizar/);
+  assert.match(await item.locator('[data-transfer-loot]').textContent(),/Dar a Vega/);
  }finally{await lootPage.close();}
  // NEXO identification through the real stock dialog, with a durable post-extraction fixture.
  const identificationPage=await browser.newPage({viewport:{width:1280,height:900}});

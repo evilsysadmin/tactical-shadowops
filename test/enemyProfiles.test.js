@@ -38,8 +38,8 @@ test('reinforced operation assigns equipment by the actual reinforcement role, n
  const n=normal.state.guards.length;assert.equal(hard.state.guards.length,n+1);
  for(let i=0;i<n;i++)assert.deepEqual(hard.state.guards[i].inventory,normal.state.guards[i].inventory);
  const extra=hard.state.guards[n];assert.equal(extra.profile.id,'veteran');assert.equal(extra.profile.level,4);
- assert.deepEqual(extra.inventory.equipment,[{group:'weapons',id:'mp5',quantity:1}]);
- assert.ok(Number.isInteger(extra.inventory.weaponConditions.mp5[0]));
+ assert.deepEqual(extra.inventory.equipment,[{group:'weapons',id:'veil-4',quantity:1}]);
+ assert.ok(Number.isInteger(extra.inventory.weaponConditions['veil-4'][0]));
  assert.deepEqual(createEnemyProfile(n,{role:'reinforcement'}).inventory,extra.inventory);
  const restored=makeOperation(4821,{mode:'turns',security:'reinforced'});assert.ok(restored.restore(hard.snapshot()));
  assert.deepEqual(restored.state.guards[n].inventory,extra.inventory);

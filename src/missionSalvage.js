@@ -1,3 +1,4 @@
+import {unanalysedWeaponLabel} from './equipmentMarkings.js';
 import {weaponDefinition,STARTER_WEAPON} from './loadout.js';
 import {accessoryDefinition} from './accessoryCatalog.js';
 import {createEnemyProfile} from './enemyProfiles.js';
@@ -45,10 +46,10 @@ export function collectedSalvage(state){
 export function salvageLabel(items=[]){
  return items.map(({group,id,quantity})=>{const def=salvageDefinition(group,id);return def?def.name+(quantity>1?' ×'+quantity:''):'';}).filter(Boolean).join(' · ');
 }
-// Player-facing recovery labels never disclose a newly recovered weapon model.
+// Readable markings are observable; technical characteristics remain unknown.
 export function salvageDisplayName(group,id){
  const def=salvageDefinition(group,id);
- return def?(group==='weapons'?'Arma sin identificar':def.name):'';
+ return def?(group==='weapons'?unanalysedWeaponLabel(id):def.name):'';
 }
 export function salvageDisplayLabel(items=[]){
  return items.map(({group,id,quantity})=>{const name=salvageDisplayName(group,id);return name?name+(quantity>1?' ×'+quantity:''):'';}).filter(Boolean).join(' · ');

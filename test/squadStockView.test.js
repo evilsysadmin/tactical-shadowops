@@ -45,12 +45,12 @@ test('explicit finite quantities remain authoritative even with inconsistent leg
  assert.equal(accessory.quantity,3);assert.equal(accessory.assigned,2);assert.equal(accessory.available,1);
 });
 
-test('stock display conceals unknown model and condition independently of known copies',()=>{
+test('stock display exposes markings but conceals technical condition independently of known copies',()=>{
  const known={serial:1,model:'mp5',condition:80},unknown={serial:2,model:'mp5',condition:23,identified:false};
  const group={id:'weapons',items:[{id:'mp5',name:'HK MP5',quantity:2,assigned:1,available:1,detail:'Asignado a Vega',instances:[known,unknown]}]};
  const visible=stockDisplayItems(group);assert.equal(visible.length,2);
  assert.deepEqual(visible[0].instances,[known]);assert.equal(visible[0].quantity,1);
- assert.deepEqual(visible[1],{id:'unknown-2',name:'Arma sin identificar',detail:'Unidad #2 · Características desconocidas',quantity:1,unit:'unidad',unknownSerial:2});
+ assert.deepEqual(visible[1],{id:'unknown-2',name:'H&K MP5 · Sin analizar',detail:'Unidad #2 · Características desconocidas',quantity:1,unit:'unidad',unknownSerial:2});
  assert.ok(!JSON.stringify(visible[1]).includes('mp5'));assert.ok(!JSON.stringify(visible[1]).includes('23'));
  assert.equal(stockDisplayItems({...group,items:[{...group.items[0],instances:[known,{...unknown,identified:true}]}]}).length,1);
 });

@@ -45,7 +45,7 @@ import {activeWeapon,FIRE_MODES} from './loadout.js';
 import {accessorySlotStats,equipmentSlotLabel,isUnidentifiedSlot} from './accessoryLoadout.js';
 import {createArmoryView} from './armoryView.js';
 import {createBriefingView} from './briefingView.js';
-import {captureDeployment,restoreFiniteDeployment,readDeployment,writeDeployment,prepareStarterDeployment} from './deploymentLoadout.js';
+import {captureDeployment,restoreFiniteDeployment,readDeployment,writeDeployment,prepareStarterDeployment,applyReservedIdentification} from './deploymentLoadout.js';
 import {operativeState,doorLabel,skillBenefit,operativeSpecialization,detectionStatus} from './hud.js';
 import {missionReport,bestScore,missionReportTitle,missionReportAdvice,operativeContributions,intelRecordKey,missionScoreBreakdown,missionRankExplanation} from './report.js';
 import {promotionPreviewLabel} from './promotionPreview.js';
@@ -526,7 +526,7 @@ el('dossier-medkit').onclick=()=>inventoryAction('heal',dossierIndex,()=>sim.use
 el('dossier-reload').onclick=()=>inventoryAction('reload',dossierIndex,()=>sim.reload(dossierIndex));
 const briefingView=createBriefingView(el);
 function deploymentRosterReady(){const current=readRoster(deploymentStorage());return !!loadedRoster&&!!current&&current.revision===loadedRoster.revision&&rosterMatchesMission(sim,current);}
-function deploySquad(){if(!briefing||selectingMission)return;if(!deploymentRosterReady()||!deploymentStockStatus(readEconomy(deploymentStorage()).equipmentUnits,captureDeployment(sim)).ok){renderEconomyBalance();return;}const launch=beginEconomyRunWithStock(deploymentStorage(),{},undefined,captureDeployment(sim));if(!launch.accepted){window.alert('No se pudo reservar el equipo para la operación. Revisa el almacén y el guardado.');return;}briefing=false;economyRun=launch.id;sim.sealDeployment();applyCampaignStageSupplies(campaignRecord,campaignStage,sim.state.agents,campaignMedkitRecipient);clearPreview();frameClock.reset(performance.now());lastStatus='';sync();focusGame();}
+function deploySquad(){if(!briefing||selectingMission)return;if(!deploymentRosterReady()||!deploymentStockStatus(readEconomy(deploymentStorage()).equipmentUnits,captureDeployment(sim)).ok){renderEconomyBalance();return;}const launch=beginEconomyRunWithStock(deploymentStorage(),{},undefined,captureDeployment(sim));if(!launch.accepted){window.alert('No se pudo reservar el equipo para la operación. Revisa el almacén y el guardado.');return;}applyReservedIdentification(sim,launch.record);briefing=false;economyRun=launch.id;sim.sealDeployment();applyCampaignStageSupplies(campaignRecord,campaignStage,sim.state.agents,campaignMedkitRecipient);clearPreview();frameClock.reset(performance.now());lastStatus='';sync();focusGame();}
 el('deploy-squad').onclick=deploySquad;
 function confirmWithdrawal(){
  if(briefing||sim.state.phase!=='active')return true;

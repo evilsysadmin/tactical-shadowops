@@ -1,3 +1,4 @@
+import {isWeaponIdentified,validateWeaponInstances} from './weaponInstances.js';
 import {configureWeapon,weaponDefinition,STARTER_WEAPON} from './loadout.js';
 import {configureAccessory} from './accessoryLoadout.js';
 import {accessoryDefinition} from './accessoryCatalog.js';
@@ -62,4 +63,20 @@ export function restoreFiniteDeployment(sim,choices,wallet){
   }
  }
  return captureDeployment(sim);
+}
+
+// Project identification from the exact reserved serial, not from model-wide ownership.
+// A field swap retains this flag on its stowed original slot; it is not a new ledger.
+export function applyReservedIdentification(sim,wallet){
+ const ledger=wallet?.weaponInstances,binding=wallet?.weaponDeployment;
+ if(!validateWeaponInstances(wallet?.equipmentUnits?.weapons,ledger)||binding?.run!==wallet?.issued||!binding?.assignments)return false;
+ const updates=[],seen=new Set();
+ for(const a of sim.state.agents)for(const key of ['primary','secondary']){
+  const slot=a.loadout.slots[key];if(!slot.weapon)continue;
+  const serial=binding.assignments[a.name]?.[key],unit=ledger.items.find(i=>i.serial===serial);
+  if(!unit||unit.model!==slot.weapon||seen.has(serial))return false;
+  seen.add(serial);updates.push([slot,isWeaponIdentified(unit)]);
+ }
+ for(const [slot,identified] of updates)slot.identified=identified;
+ return true;
 }

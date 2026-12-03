@@ -8,7 +8,7 @@ import {recordEquipmentUse} from './equipmentUse.js';
 import {guardInventory,objectiveSalvage,salvageDisplayName,salvageDisplayLabel} from './missionSalvage.js';
 import {createEnemyProfile,ENEMY_STARTING_ROUNDS} from './enemyProfiles.js';
 import {serviceIdentity} from './operativeIdentity.js';
-import {configureAccessory} from './accessoryLoadout.js';
+import {configureAccessory,equipmentSlotLabel} from './accessoryLoadout.js';
 import {alertDifficultyFactor,deploymentReserve,extractionRemaining} from './difficulty.js';
 import {geometryFromMap} from './geometry.js';
 import {ambientLight,floorKind} from './environment.js';
@@ -792,7 +792,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   const a=state.agents[index];if(turnMode&&!spend(a,plan.ap))return false;
   switchWeapon(a.loadout,next);a.target=null;
   if(turnMode){state.turn.stage='action';state.turn.remaining=.3;}
-  notify(a.name+': '+activeWeapon(a.loadout).name+' equipada.');return true;
+  notify(a.name+': '+equipmentSlotLabel(a.loadout.slots[a.loadout.activeSlot])+' equipada.');return true;
  }
  function previewReload(index=state.selected){
   const a=state.agents[index];if(!a||a.hp<=0||!ready())return null;

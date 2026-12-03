@@ -597,14 +597,14 @@ try{
   await lootPage.keyboard.press('KeyI');
   const loot=lootPage.locator('#dossier-carried-loot'),item=loot.locator('[data-loot-item="sidearm"]');
   await item.waitFor({state:'visible'});
-  assert.match(await item.textContent(),/Beretta 92 × 1/);
+  assert.match(await item.textContent(),/Arma sin identificar × 1/);
   assert.ok(await item.evaluate(e=>{const r=e.getBoundingClientRect(),d=e.closest('dialog').getBoundingClientRect();return r.top>=d.top&&r.bottom<=d.bottom&&r.bottom<=innerHeight;}),'recovered item visible without scrolling');
   await lootPage.keyboard.press('KeyI');
   await lootPage.locator('#dossier-1').click();
   assert.match(await loot.textContent(),/Sin material recuperado/);
   await lootPage.getByRole('button',{name:'Cerrar ficha'}).click();
   await lootPage.locator('#dossier-0').click();
-  assert.match(await item.textContent(),/Beretta 92 × 1/);
+  assert.match(await item.textContent(),/Arma sin identificar × 1/);
  }finally{await lootPage.close();}
  await assertStagingAccountBrowser(browser);
  assert.deepEqual(errors,[]);

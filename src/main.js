@@ -1,3 +1,4 @@
+import {createLootDialog} from './lootDialog.js';
 import {weaponDisplaySummary,attackDisplayOutcome} from './weaponDisplay.js';
 import {renderDiscardControls} from './carriedLootDiscard.js';
 import {missionEquipmentUse} from './equipmentUse.js';
@@ -203,8 +204,10 @@ function contextActions(index,wx,wy){
  if(dragPlan?.action==='drop')out.push({id:'drop',label:'Soltar cuerpo',detail:detail(dragPlan,'Lo deja aquí'),ok:dragPlan.ok,run:commit(()=>sim.drag(index))});
  else if(body>=0&&dragPlan){const mine=dragPlan.guard===body;out.push({id:'drag',label:'Arrastrar cuerpo',detail:detail(mine?dragPlan:out_of_reach(dragPlan),'Agachado y más lento'),ok:dragPlan.ok&&mine,run:commit(()=>sim.drag(index))});}
  const sp=sim.previewSearch(index),searchFor=dragPlan?.action==='drop'?dragPlan.guard:body;
- if(sp&&searchFor>=0){if(s.guards[searchFor].searched)out.push({id:'search',label:'Saquear cuerpo',detail:'Ya registrado',ok:false,run:()=>{}});
-  else{const mine=sp.guard===searchFor;out.push({id:'search',label:'Saquear cuerpo',detail:mine&&sp.reason==='capacity'?'Carga insuficiente: '+(sp.load.current+sp.load.added)+'/'+sp.load.capacity+' u':detail(mine?sp:out_of_reach(sp),[sp.keycard&&'Tarjeta',sp.rounds+' balas',sp.medkit&&'Botiquín',salvageDisplayLabel(sp.salvage)&&('Equipo: '+salvageDisplayLabel(sp.salvage))].filter(Boolean).join(', ')),ok:sp.ok&&mine,run:commit(()=>sim.searchBody(index))});}}
+ if(sp&&searchFor>=0){
+  const mine=sp.guard===searchFor,available=mine&&(sp.ok||sp.canSelect);
+  out.push({id:'search',label:'Saquear cuerpo',detail:mine&&sp.canSelect?'Elegir objetos':detail(mine?sp:out_of_reach(sp),mine?'Recoger material':'No disponible'),ok:available,run:()=>lootBody(index)});
+ }
  const dp=sim.previewDisguise(index),wearFor=dragPlan?.action==='drop'?dragPlan.guard:body;
  if(dp&&wearFor>=0){const g=s.guards[wearFor],mine=dp.guard===wearFor;
   if(g.stripped)out.push({id:'disguise',label:'Ponerse el uniforme',detail:'Ya no lleva uniforme',ok:false,run:()=>{}});
@@ -610,9 +613,9 @@ function sync(){
  const closeQuarters=String(lureMode)+String(smokeMode)+s.agents.map(a=>a.lures+'/'+a.smokes).join('')+s.agents.map((a,i)=>sim.previewTakedown(i)?.reason+'/'+sim.previewDrag(i)?.reason+'/'+a.dragging+'/'+sim.previewHide(i)?.reason+'/'+a.hidden).join();
  const radioDue=s.guards.some(g=>g.hp===0&&!g.discovered&&!g.missed)?'RADIO EN '+(s.turn?s.radio.next+(s.radio.next===1?' TURNO':' TURNOS'):Math.ceil(s.radio.next)+' S'):'';
  const lootButton=el('loot-body'),lootPlan=sim.previewSearch(s.selected);
- const lootReady=active&&!!lootPlan?.ok;
+ const lootReady=active&&!!(lootPlan?.ok||lootPlan?.canSelect);
  lootButton.disabled=!lootReady;
- const lootTip=s.selected===-1?'Selecciona un operativo':lootReady?['Saquear cuerpo',turns&&lootPlan.ap?lootPlan.ap+' AP':'',lootPlan.rounds?lootPlan.rounds+' unidades':'',lootPlan.keycard?'Tarjeta':'',lootPlan.medkit?'Botiquín':'',salvageDisplayLabel(lootPlan.salvage)].filter(Boolean).join(' · '):active&&lootPlan?.reason==='capacity'?'Carga insuficiente: '+(lootPlan.load.current+lootPlan.load.added)+'/'+lootPlan.load.capacity+' u':active&&lootPlan?.reason==='budget'?'AP insuficientes para saquear':active&&lootPlan?.reason==='phase'?'Espera tu turno':'Acércate a un cuerpo sin registrar';
+ const lootTip=s.selected===-1?'Selecciona un operativo':lootReady?[lootPlan.canSelect?'Elegir material':'Saquear cuerpo',turns&&lootPlan.ap?lootPlan.ap+' AP':'',lootPlan.rounds?lootPlan.rounds+' unidades':'',lootPlan.keycard?'Tarjeta':'',lootPlan.medkit?'Botiquín':'',salvageDisplayLabel(lootPlan.salvage)].filter(Boolean).join(' · '):active&&lootPlan?.reason==='capacity'?'Carga insuficiente: '+(lootPlan.load.current+lootPlan.load.added)+'/'+lootPlan.load.capacity+' u':active&&lootPlan?.reason==='budget'?'AP insuficientes para saquear':active&&lootPlan?.reason==='phase'?'Espera tu turno':'Acércate a un cuerpo sin registrar';
  if(lootButton.title!==lootTip)lootButton.title=lootButton.dataset.tip=lootTip;
  const snapshot=JSON.stringify([s.keycards,radioDue,closeQuarters,status,s.selected,quiet,mixed,appendMode,s.carrier,marked.length,ready,holds,label,nearby.length,units,s.compromised,s.lockdown,s.mode,s.turn?.stage,s.intel?.collected,s.intel?.room,initialStandby,queued,panMode,s.paused]);if(snapshot===lastStatus)return;lastStatus=snapshot;
  el('mission-phase').textContent=phase;el('mission-phase').parentElement.dataset.alert=String(s.compromised||s.phase==='failed');el('mission-objective').textContent=s.carrier===null?'EXPEDIENTE PENDIENTE':'EXPEDIENTE RECUPERADO';el('mission-lockdown').hidden=!s.lockdown;el('mission-radio').hidden=!radioDue;el('mission-radio').textContent=radioDue;el('mission-keycard').hidden=!s.keycards;
@@ -641,7 +644,8 @@ function sync(){
 function select(i){clearPreview();sim.select(i);tone(550);sync();}
 function toggle(){if(briefing)return;clearPreview();initialStandby=false;if(sim.state.phase==='active'){if(sim.state.mode==='turns'){if(sim.endTurn())tone(300);}else{sim.state.paused=!sim.state.paused;tone(300);}sync();}}
 el('end-turn-top').onclick=()=>{toggle();focusGame();};
-function lootBody(){if(briefing||sim.state.phase!=='active')return;const index=sim.state.selected;if(!sim.previewSearch(index)?.ok)return;clearPreview();const ok=sim.searchBody(index);tone(ok?300:125);sync();}
+const lootDialog=createLootDialog(el('loot-dialog'),{getSim:()=>sim,commit:(index,selection)=>{clearPreview();const ok=sim.searchBody(index,selection);tone(ok?300:125);sync();return ok;},focus:focusGame});
+function lootBody(index=sim.state.selected){if(briefing||sim.state.phase!=='active')return;const plan=sim.previewSearch(index);if(!plan)return;if(plan.canSelect){clearPreview();if(sim.state.mode==='realtime'){sim.state.paused=true;sync();}lootDialog.open(index);return;}if(!plan.ok)return;clearPreview();const ok=sim.searchBody(index);tone(ok?300:125);sync();}
 function reloadWeapon(){const index=sim.state.selected;inventoryAction('reload',index,()=>sim.reload(index));}
 function overwatch(){clearPreview();tone(sim.toggleOverwatch()?440:125);sync();}
 function quiet(){clearPreview();sim.toggleCrouch();tone(240);sync();}
@@ -706,7 +710,7 @@ function chooseMode(mode){if(mode===sim.state.mode){focusGame();return;}if(!conf
 for(const mode of ['turns','realtime'])el('mode-'+mode).onclick=()=>chooseMode(mode);
 // Mouse-operated commands return keyboard ownership to the tactical field. Keyboard users retain native button focus.
 for(const root of [el('bar'),el('squad-hud')])root.addEventListener('click',e=>{if(e.detail>0&&e.target.closest('button')&&!el('operative-dossier').open)focusGame();});
-el('loot-body').onclick=lootBody;el('reload-weapon').onclick=reloadWeapon;el('undo').onclick=()=>{undoAction();focusGame();};el('overwatch').onclick=overwatch;el('hold').onclick=hold;el('go').onclick=go;el('retry').onclick=reset;el('door').onclick=door;el('hack').onclick=hackTerminal;el('takedown').onclick=silentTakedown;el('lure').onclick=toggleLure;el('smoke').onclick=toggleSmoke;el('both').onclick=()=>select(-1);el('append').onclick=append;el('stop').onclick=stop;el('a0').onclick=()=>select(0);el('a1').onclick=()=>select(1);el('pause').onclick=toggle;el('quiet').onclick=quiet;el('restart').onclick=reset;el('new-op').onclick=newOperation;el('retry-new').onclick=newOperation;el('classic-op').onclick=()=>changeOperation(CLASSIC);
+el('loot-body').onclick=()=>lootBody();el('reload-weapon').onclick=reloadWeapon;el('undo').onclick=()=>{undoAction();focusGame();};el('overwatch').onclick=overwatch;el('hold').onclick=hold;el('go').onclick=go;el('retry').onclick=reset;el('door').onclick=door;el('hack').onclick=hackTerminal;el('takedown').onclick=silentTakedown;el('lure').onclick=toggleLure;el('smoke').onclick=toggleSmoke;el('both').onclick=()=>select(-1);el('append').onclick=append;el('stop').onclick=stop;el('a0').onclick=()=>select(0);el('a1').onclick=()=>select(1);el('pause').onclick=toggle;el('quiet').onclick=quiet;el('restart').onclick=reset;el('new-op').onclick=newOperation;el('retry-new').onclick=newOperation;el('classic-op').onclick=()=>changeOperation(CLASSIC);
 el('extraction-select').onchange=()=>{if(!changeOperation(opCode,el('extraction-select').value))el('extraction-select').value=extraction;};
 el('security-select').onchange=()=>{if(!changeOperation(opCode,extraction,el('security-select').value))el('security-select').value=security;};
 for(const modifier of DIFFICULTY_MODIFIERS){const checkbox=el('difficulty-'+modifier.id);checkbox.onchange=()=>{if(!briefing){checkbox.checked=hasDifficultyModifier(difficulty,modifier.id);return;}difficulty=toggleDifficultyModifier(difficulty,modifier.id,checkbox.checked);sim.state.difficulty=difficulty;showOperation();renderEconomyBalance();sync();};}
@@ -843,6 +847,7 @@ function render(){const s=sim.state,observed=new Set(observedGuards(sim));frameS
 // Keyboard shortcuts belong to the DOM, not the Phaser frame/input queue.
 // In particular, a focused HTML control must not turn Space into a mode change.
 window.addEventListener('keydown',e=>{
+ if(el('loot-dialog').open)return;
  if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&!e.altKey&&e.code==='KeyZ'&&!e.target?.closest?.('input,textarea,[contenteditable="true"]')&&camera&&!briefing&&!fireMenu.open){e.preventDefault();if(!e.repeat)undoAction();return;}
  if(e.code==='KeyI'&&!e.defaultPrevented&&!e.isComposing&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.shiftKey&&camera&&!fireMenu.open&&!e.target?.closest?.('input,textarea,select,[contenteditable="true"]')&&!e.target?.isContentEditable){
   const dialog=el('operative-dossier');

@@ -75,8 +75,8 @@ export function applyReservedIdentification(sim,wallet){
   const slot=a.loadout.slots[key];if(!slot.weapon)continue;
   const serial=binding.assignments[a.name]?.[key],unit=ledger.items.find(i=>i.serial===serial);
   if(!unit||unit.model!==slot.weapon||seen.has(serial))return false;
-  seen.add(serial);updates.push([slot,isWeaponIdentified(unit)]);
+  seen.add(serial);updates.push([slot,isWeaponIdentified(unit),unit.markingVisibility]);
  }
- for(const [slot,identified] of updates)slot.identified=identified;
+ for(const [slot,identified,markingVisibility] of updates){slot.identified=identified;if(markingVisibility===undefined)delete slot.markingVisibility;else slot.markingVisibility=markingVisibility;}
  return true;
 }

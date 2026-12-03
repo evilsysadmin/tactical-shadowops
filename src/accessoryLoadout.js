@@ -30,7 +30,7 @@ export function configureAccessory(loadout,key,id,owned,options){
 // Presentation only: a field-recovered weapon has not visited NEXO yet.
 export function isUnidentifiedSlot(slot){return !!weaponDefinition(slot?.weapon)&&(!!slot.lootWeapon||slot.identified===false);}
 export function equipmentSlotLabel(slot,fallback='Sin arma asignada'){
- if(isUnidentifiedSlot(slot))return unanalysedWeaponLabel(slot.weapon);
+ if(isUnidentifiedSlot(slot))return unanalysedWeaponLabel(slot.weapon,slot.markingVisibility);
  const stats=accessorySlotStats(slot);if(!stats)return fallback;
  const accessory=accessoryDefinition(slot.accessory);
  return stats.name+(accessory?' · '+accessory.name:'');

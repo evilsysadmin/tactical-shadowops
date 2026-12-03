@@ -29,7 +29,7 @@ test('finite restoration never applies accessories onto fallback weapons or crea
 
 test('reserved serial identification stays distinct for two copies of the same model and survives snapshot restore',()=>{
  const s=makeSim(MAP,{mode:'turns'}),choices={Vega:{primary:'veil-4',secondary:'kyonshang'},Echo:{primary:'veil-4',secondary:'kyonshang'}};
- const wallet={issued:1,equipmentUnits:{weapons:{kyonshang:2,'veil-4':2},accessories:{}},weaponInstances:{version:1,nextSerial:5,items:[{serial:1,model:'kyonshang',condition:100},{serial:2,model:'kyonshang',condition:100},{serial:3,model:'veil-4',condition:23,identified:false},{serial:4,model:'veil-4',condition:71,identified:true}]},weaponDeployment:{run:1,assignments:{Vega:{primary:3,secondary:1},Echo:{primary:4,secondary:2}}}};
+ const wallet={issued:1,equipmentUnits:{weapons:{kyonshang:2,'veil-4':2},accessories:{}},weaponInstances:{version:1,nextSerial:5,items:[{serial:1,model:'kyonshang',condition:100},{serial:2,model:'kyonshang',condition:100},{serial:3,model:'veil-4',condition:23,identified:false,markingVisibility:'none'},{serial:4,model:'veil-4',condition:71,identified:true}]},weaponDeployment:{run:1,assignments:{Vega:{primary:3,secondary:1},Echo:{primary:4,secondary:2}}}};
  restoreFiniteDeployment(s,choices,wallet);
  assert.equal(applyReservedIdentification(s,{...wallet,weaponDeployment:{...wallet.weaponDeployment,assignments:{Vega:{primary:3,secondary:1},Echo:{primary:3,secondary:2}}}}),false);
  assert.equal(s.state.agents[0].loadout.slots.primary.identified,undefined);
@@ -38,5 +38,5 @@ test('reserved serial identification stays distinct for two copies of the same m
  assert.ok(s.state.agents.every(a=>a.loadout.slots.secondary.identified===true));
  assert.deepEqual(captureDeployment(s),choices);assert.equal(JSON.stringify(wallet),before);
  s.sealDeployment();const resumed=makeSim(MAP,{mode:'turns'});assert.equal(resumed.restore(s.snapshot()),true);
- assert.deepEqual(resumed.state.agents.map(a=>a.loadout.slots.primary.identified),[false,true]);
+ assert.deepEqual(resumed.state.agents.map(a=>a.loadout.slots.primary.identified),[false,true]);assert.deepEqual(resumed.state.agents.map(a=>a.loadout.slots.primary.markingVisibility),['none',undefined]);
 });

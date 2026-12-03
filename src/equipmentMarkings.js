@@ -7,10 +7,18 @@ const markings=Object.freeze({
  mp5:'H&K MP5',uzi:'UZI',p90:'FN P90',mp7:'H&K MP7',
  'veil-4':'VEIL-4'
 });
-export function visibleWeaponMarking(id){
- return typeof id==='string'&&Object.hasOwn(markings,id)?markings[id]:null;
+const brands=Object.freeze({service:'GLOCK',sidearm:'Beretta',kyonshang:'Kyonshang',glock17:'GLOCK',p226:'SIG SAUER',usp:'H&K',mp5:'H&K',p90:'FN',mp7:'H&K'});
+export const validMarkingVisibility=value=>['full','brand','none'].includes(value);
+export function visibleWeaponMarking(id,visibility='full'){
+ if(typeof id!=='string'||!Object.hasOwn(markings,id))return null;
+ if(visibility==='full')return markings[id];
+ if(visibility==='brand'&&Object.hasOwn(brands,id))return brands[id]+' · Modelo desconocido';
+ return null;
 }
-export function unanalysedWeaponLabel(id){
- const marking=visibleWeaponMarking(id);
+export function visibleWeaponArtModel(id,visibility='full'){
+ return visibility==='full'&&visibleWeaponMarking(id)?id:null;
+}
+export function unanalysedWeaponLabel(id,visibility='full'){
+ const marking=visibleWeaponMarking(id,visibility);
  return marking?marking+' · Sin analizar':'Arma sin identificar';
 }

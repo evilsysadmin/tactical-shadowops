@@ -1,9 +1,10 @@
 import {weaponDefinition} from './loadout.js';
-import {accessorySlotStats} from './accessoryLoadout.js';
+import {accessorySlotStats,isUnidentifiedSlot} from './accessoryLoadout.js';
 
 // Display the simulation's fictional equipment values, not real specifications.
 // Compare each equipped slot with its own unconfigured catalog entry.
 export function inventorySlotStats(slot){
+ if(isUnidentifiedSlot(slot))return [];
  const base=weaponDefinition(slot?.weapon),actual=accessorySlotStats(slot);
  if(!base||!actual)return [];
  return [['Daño base','damage',''],['Alcance base','range',' u'],['Capacidad','capacity','']].map(([label,key,unit])=>{

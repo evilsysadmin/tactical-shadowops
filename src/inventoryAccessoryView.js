@@ -1,3 +1,4 @@
+import {isUnidentifiedSlot} from './accessoryLoadout.js';
 import {equippedWeaponArt} from './weaponArt.js';
 import {weaponDefinition} from './loadout.js';
 import {accessoryDefinition} from './accessoryCatalog.js';
@@ -31,7 +32,7 @@ export function renderInventoryAccessory(card,slot){
 const slotArtwork=new WeakMap();
 export function renderInventoryWeaponArt(card,slot){
  const icon=card.querySelector('.inventory-item-icon');if(!icon)return;
- const art=equippedWeaponArt(slot?.weapon,slot?.accessory);
+ const art=isUnidentifiedSlot(slot)?null:equippedWeaponArt(slot?.weapon,slot?.accessory);
  const url=art?.url??null,previous=slotArtwork.get(icon);
  if(previous?.url===url)return;
  previous?.image?.remove();

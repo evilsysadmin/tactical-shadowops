@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {ARMORY} from '../src/loadout.js';
 import {ACCESSORIES} from '../src/accessoryCatalog.js';
-import {accessorySlotStats} from '../src/accessoryLoadout.js';
+import {accessorySlotStats,equipmentSlotLabel,isUnidentifiedSlot} from '../src/accessoryLoadout.js';
 import {inventorySlotStats,renderInventorySlotStats} from '../src/inventorySlotStats.js';
 test('slot comparisons use only actual fictional simulation values',()=>{
  for(const weapon of ARMORY)for(const accessory of [null,...ACCESSORIES.map(a=>a.id)]){
@@ -20,4 +20,12 @@ test('slot stats reuse their DOM and clear on empty slot',()=>{
  renderInventorySlotStats(card,{weapon:'service',magazine:1});assert.equal(node.children[0],row);
  renderInventorySlotStats(card,{weapon:'service',accessory:'optic'});assert.notEqual(node.children[0],row);
  renderInventorySlotStats(card,{weapon:null});assert.equal(node.hidden,true);assert.equal(node.children.length,0);assert.equal(info.children.length,1);
+});
+
+test('unknown equipped weapons expose no detailed slot stats without changing simulation values',()=>{
+ const known={weapon:'veil-4'},unknown={...known,lootWeapon:{guard:4,id:'veil-4'}};
+ assert.equal(isUnidentifiedSlot(unknown),true);assert.equal(equipmentSlotLabel(unknown),'Arma sin identificar');
+ assert.deepEqual(inventorySlotStats(unknown),[]);assert.deepEqual(accessorySlotStats(unknown),accessorySlotStats(known));
+ assert.equal(equipmentSlotLabel(known),'Veil-4');assert.ok(inventorySlotStats(known).length>0);
+ assert.deepEqual(inventorySlotStats({...known,identified:false}),[]);
 });

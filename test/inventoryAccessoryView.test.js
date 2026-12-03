@@ -40,3 +40,13 @@ test('live slot art is stable, handles stale events and falls back on empty or e
  renderInventoryWeaponArt(card,{weapon:null});assert.equal(children.length,0);
  next.events.load();assert.equal(icon.dataset.weaponArtState,'fallback');
 });
+
+test('field loot artwork clears the previous known model and ignores stale image events',()=>{
+ const children=[];const icon={dataset:{},append(node){children.push(node)}};
+ const card={querySelector:()=>icon,ownerDocument:{createElement:()=>({events:{},addEventListener(key,fn){this.events[key]=fn},remove(){children.splice(children.indexOf(this),1)}})}};
+ renderInventoryWeaponArt(card,{weapon:'service'});const old=children[0];
+ renderInventoryWeaponArt(card,{weapon:'veil-4',lootWeapon:{guard:4,id:'veil-4'}});
+ assert.equal(children.length,0);assert.equal(icon.dataset.weaponArtState,'fallback');
+ old.events.load();assert.equal(children.length,0);assert.equal(icon.dataset.weaponArtState,'fallback');
+ renderInventoryWeaponArt(card,{weapon:'service'});assert.equal(children.length,1);
+});

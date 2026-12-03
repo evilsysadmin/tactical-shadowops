@@ -27,14 +27,15 @@ export function containerItems(state,agent){
    if(o.owner!==owner)continue;
    const k=o.group+':'+o.id,n=reserved.get(k)??0;
    if(n)reserved.set(k,n-1);
-   items.push({uid:o.uid,guard,group:o.group,label:salvageDisplayName(o.group,o.id),load:itemLoad(o.group,o.id),container:knownContainer(o.container)?.id??null,equipped:n>0});
+   items.push({uid:o.uid,guard,group:o.group,label:salvageDisplayName(o.group,o.id),load:itemLoad(o.group,o.id),container:n>0?null:knownContainer(o.container)?.id??null,reservedContainer:n>0?knownContainer(o.container)?.id??null:null,equipped:n>0});
   }
  }
  return items;
 }
+export const looseContainerItems=(state,agent)=>containerItems(state,agent).filter(i=>!i.equipped);
 export function containerSummary(state,agent){
  const items=containerItems(state,agent);
- return INVENTORY_CONTAINERS.map(c=>({...c,used:items.filter(i=>i.container===c.id).reduce((n,i)=>n+i.load,0)}));
+ return INVENTORY_CONTAINERS.map(c=>({...c,used:items.filter(i=>i.container===c.id).reduce((n,i)=>n+i.load,0),reserved:items.filter(i=>i.reservedContainer===c.id).reduce((n,i)=>n+i.load,0)}));
 }
 export function containerMovePlan(state,agent,uid,target){
  const reject=reason=>({ok:false,reason});
@@ -46,7 +47,7 @@ export function containerMovePlan(state,agent,uid,target){
  if(item.container===target)return reject('same');
  if(target!==null){
   const c=containerSummary(state,agent).find(c=>c.id===target);
-  if(c.used+item.load>c.capacity)return reject('capacity');
+  if(c.used+c.reserved+item.load>c.capacity)return reject('capacity');
  }
  const objects=explicitRecoveredObjects(state.guards[item.guard]).map(o=>{
   if(o.uid!==uid)return o;

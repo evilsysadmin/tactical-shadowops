@@ -628,6 +628,18 @@ try{
   await item.waitFor({state:'visible'});
   assert.match(await item.textContent(),/Beretta 92 · Sin analizar/);
   assert.match(await item.locator('[data-transfer-loot]').textContent(),/Dar a Vega/);
+  const organizer=lootPage.locator('#inventory-container-organizer');
+  await organizer.locator('summary').click();
+  const storageItem=organizer.locator('[data-container-item]'),backpack=organizer.locator('[data-container-zone="backpack"]');
+  assert.equal(await storageItem.count(),1);
+  await storageItem.locator('[draggable=true]').dragTo(backpack);
+  await lootPage.waitForFunction(()=>document.querySelector('[data-container-item] select')?.value==='backpack');
+  assert.match(await backpack.textContent(),/4\/12 u/);
+  await storageItem.locator('select').selectOption('vest');
+  assert.match(await organizer.locator('[data-container-zone="vest"]').textContent(),/4\/6 u/);
+  assert.match(await backpack.textContent(),/0\/12 u/);
+  assert.match(await item.textContent(),/Beretta 92 · Sin analizar × 1/);
+
  }finally{await lootPage.close();}
  // NEXO identification through the real stock dialog, with a durable post-extraction fixture.
  const identificationPage=await browser.newPage({viewport:{width:1280,height:900}});

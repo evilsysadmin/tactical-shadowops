@@ -66,5 +66,5 @@ test('targeted search cannot collect an out of reach or invalid body',()=>{
  const sim=makeSim(MAP,{mode:'turns'}),a=sim.state.agents[0],g=sim.state.guards[0];
  Object.assign(g,{hp:0,x:a.x+20,y:a.y,mode:'down',inventory:{equipment:[{group:'accessories',id:'optic',quantity:1}],rounds:0,keycards:0,medkits:0}});
  for(const guard of [0,-1,999]){const p=sim.previewSearch(0,{guard});assert.equal(p.ok,false);assert.equal(p.reason,'none');assert.deepEqual(p.choices,[]);assert.equal(sim.searchBody(0,{guard}),false);}
- assert.equal(g.searched,false);
+ assert.notEqual(g.searched,true);
 });

@@ -647,3 +647,12 @@ body[data-deployment=selection] .mission-selection-actions #selected-operation{d
 #loot-dialog [data-loot-inventory] li{display:flex;align-items:center;gap:8px;min-width:0}
 #loot-dialog [data-loot-inventory] li>span:last-child{min-width:0;overflow-wrap:anywhere}
 @media(max-width:520px){#loot-dialog [data-loot-choices] label{grid-template-columns:auto 48px minmax(0,1fr) auto;gap:5px}#loot-dialog .loot-thumbnail{width:48px}}
+
+/* Keep all recovered-item actions in one compact cluster. */
+#dossier-carried-loot .inventory-consumable:has(.loot-row-actions){grid-template-columns:58px minmax(0,1fr) auto}
+#dossier-carried-loot .loot-row-actions{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:4px;max-width:245px}
+#dossier-carried-loot .loot-row-actions button{white-space:nowrap}
+@media(max-width:600px){
+ #dossier-carried-loot .inventory-consumable:has(.loot-row-actions){grid-template-columns:48px minmax(0,1fr);gap:5px}
+ #dossier-carried-loot .loot-row-actions{grid-column:2;max-width:none;justify-content:flex-start}
+}

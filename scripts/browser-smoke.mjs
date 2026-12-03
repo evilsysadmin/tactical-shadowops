@@ -594,6 +594,17 @@ try{
   const search=lootPage.locator('#loot-body');
   await lootPage.waitForFunction(()=>!document.querySelector('#loot-body').disabled);
   await search.click();
+  const picker=lootPage.locator('#loot-dialog');
+  await picker.waitFor({state:'visible'});
+  assert.equal(await picker.locator('[data-loot-choices] input').count(),1);
+  assert.match(await picker.locator('[data-loot-choices]').textContent(),/Arma sin identificar/);
+  assert.equal(await picker.locator('[data-loot-choices] .loot-thumbnail img').count(),0);
+  assert.equal(await picker.locator('[data-loot-choices] .loot-thumbnail-fallback').textContent(),'?');
+  await picker.locator('[data-loot-choices] input').uncheck();
+  assert.ok(await picker.locator('[data-loot-confirm]').isDisabled());
+  await picker.locator('[data-loot-choices] input').check();
+  await picker.locator('[data-loot-confirm]').click();
+  assert.ok(await picker.isHidden());
   await lootPage.keyboard.press('KeyI');
   const loot=lootPage.locator('#dossier-carried-loot'),item=loot.locator('[data-loot-item="sidearm"]');
   await item.waitFor({state:'visible'});

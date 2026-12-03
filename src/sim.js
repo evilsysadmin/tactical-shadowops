@@ -1,3 +1,4 @@
+import {transferRecoveredPlan} from './carriedLootTransfer.js';
 import {bodyLootObjects,bodyLootChoices,bodyLootPartition,lootEntries} from './bodyLootSelection.js';
 import {carriedLoot} from './carriedLoot.js';
 import {pickupLoad,carriedLoad} from './carriedLoad.js';
@@ -8,7 +9,7 @@ import {recordEquipmentUse} from './equipmentUse.js';
 import {guardInventory,objectiveSalvage,salvageDisplayName,salvageDisplayLabel} from './missionSalvage.js';
 import {createEnemyProfile,ENEMY_STARTING_ROUNDS} from './enemyProfiles.js';
 import {serviceIdentity} from './operativeIdentity.js';
-import {configureAccessory} from './accessoryLoadout.js';
+import {configureAccessory,equipmentSlotLabel} from './accessoryLoadout.js';
 import {alertDifficultyFactor,deploymentReserve,extractionRemaining} from './difficulty.js';
 import {geometryFromMap} from './geometry.js';
 import {ambientLight,floorKind} from './environment.js';
@@ -396,6 +397,24 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   a.loadout.slots[key]=plan.slot;a.target=null;
   if(turnMode){state.turn.stage='action';state.turn.remaining=.3;}
   notify(a.name+': equipo original recuperado del inventario.');return true;
+ }
+ function previewTransferLoot(group,id,toIndex,index=state.selected){
+  const a=state.agents[index],b=state.agents[toIndex],plan=transferRecoveredPlan(state,a,b,group,id);
+  if(!plan.ok)return plan;
+  const ap=turnMode?1:0;
+  if(!ready()||!turnMode&&!state.paused)return {...plan,ok:false,reason:turnMode?'phase':'pause',ap};
+  if([a,b].some(o=>o.hack||o.overwatch||o.dragging!=null||o.carrying!=null))return {...plan,ok:false,reason:'busy',ap};
+  if(dist(a,b)>1.5||!sight(a,b))return {...plan,ok:false,reason:'distance',ap};
+  if(turnMode&&a.ap<ap)return {...plan,ok:false,reason:'budget',ap};
+  return {...plan,ap};
+ }
+ function transferLoot(group,id,toIndex,index=state.selected){
+  const plan=previewTransferLoot(group,id,toIndex,index);if(!plan.ok)return false;
+  const a=state.agents[index],b=state.agents[toIndex],g=state.guards[plan.guard];
+  if(turnMode&&!spend(a,plan.ap))return false;
+  g.recoveredObjects=plan.objects;
+  if(plan.legacy){delete g.recoveredBy;delete g.recoveredEquipment;delete g.recoveredWeaponConditions;}
+  notify(a.name+': material entregado a '+b.name+'.');return true;
  }
  function previewDiscardLoot(group,id,index=state.selected){
   const a=state.agents[index],plan=discardLootPlan(state,a,group,id);
@@ -792,7 +811,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   const a=state.agents[index];if(turnMode&&!spend(a,plan.ap))return false;
   switchWeapon(a.loadout,next);a.target=null;
   if(turnMode){state.turn.stage='action';state.turn.remaining=.3;}
-  notify(a.name+': '+activeWeapon(a.loadout).name+' equipada.');return true;
+  notify(a.name+': '+equipmentSlotLabel(a.loadout.slots[a.loadout.activeSlot])+' equipada.');return true;
  }
  function previewReload(index=state.selected){
   const a=state.agents[index];if(!a||a.hp<=0||!ready())return null;
@@ -941,6 +960,6 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   notify('Retirada ordenada. Operación abandonada.');
   return true;
  }
- api={abortMission,previewUndo,undo,previewCarry,carry,previewRevive,revive,previewVent,crawl,previewDisguise,disguise,previewSmoke,throwSmoke,smokeBlocks,previewSearch,searchBody,previewLootAccessory,useLootAccessory,previewLootWeapon,useLootWeapon,previewRestoreStowed,restoreStowed,previewDiscardLoot,discardLoot,snapshot,restore:snap=>{undoStack=[];return restore(snap);},previewHide,hide,lightAt,detectRange,state,geometry,previewHack,hack,previewTakedown,takedown,previewLure,throwLure,previewDrag,drag,order,tick,path,sight,sees,objective,exit,cell,w,h,selection,select,toggleCrouch,stop,doorAt,doors,opaque,canReachDoor,interactDoor,doorTime,attack,clearTravel,smoothRoute,hold,release,endTurn,previewMove,reachableSamples,previewAttack,previewDestinationProtection,toggleOverwatch,previewReload,reload,previewEquip,equip,previewMedkit,useMedkit,canConfigureArmory,armoryEquip,armoryAccessory,sealDeployment};
+ api={abortMission,previewUndo,undo,previewCarry,carry,previewRevive,revive,previewVent,crawl,previewDisguise,disguise,previewSmoke,throwSmoke,smokeBlocks,previewSearch,searchBody,previewLootAccessory,useLootAccessory,previewLootWeapon,useLootWeapon,previewRestoreStowed,restoreStowed,previewDiscardLoot,discardLoot,previewTransferLoot,transferLoot,snapshot,restore:snap=>{undoStack=[];return restore(snap);},previewHide,hide,lightAt,detectRange,state,geometry,previewHack,hack,previewTakedown,takedown,previewLure,throwLure,previewDrag,drag,order,tick,path,sight,sees,objective,exit,cell,w,h,selection,select,toggleCrouch,stop,doorAt,doors,opaque,canReachDoor,interactDoor,doorTime,attack,clearTravel,smoothRoute,hold,release,endTurn,previewMove,reachableSamples,previewAttack,previewDestinationProtection,toggleOverwatch,previewReload,reload,previewEquip,equip,previewMedkit,useMedkit,canConfigureArmory,armoryEquip,armoryAccessory,sealDeployment};
  return api;
 }

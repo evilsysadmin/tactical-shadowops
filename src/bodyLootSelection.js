@@ -13,10 +13,10 @@ export function bodyLootObjects(index,guard){
 export function bodyLootChoices(objects){
  return objects.map(o=>({uid:o.uid,name:salvageDisplayName(o.group,o.id)||'Objeto sin identificar',load:itemLoad(o.group,o.id),group:o.group,artId:o.group==='accessories'||(o.group==='weapons'&&visibleWeaponMarking(o.id))?o.id:null}));
 }
-export function bodyLootPartition(objects,ids,freeLoad,owner){
+export function bodyLootPartition(objects,ids,freeLoad,owner,allowEmpty=false){
  const source=objects.map(o=>({id:o.uid,load:itemLoad(o.group,o.id),object:o}));
  if(!source.every(o=>salvageDefinition(o.object.group,o.object.id)))return {ok:false,reason:'invalid'};
- if(ids===null&&!source.length)return {ok:true,taken:[],remaining:[]};
+ if(ids===null&&!source.length||allowEmpty&&Array.isArray(ids)&&ids.length===0)return {ok:true,taken:[],remaining:objects.map(o=>({...o}))};
  const plan=inventoryTransferPlan(source,ids??source.map(o=>o.id),Math.max(0,freeLoad));
  if(!plan.ok)return plan;
  return {ok:true,taken:plan.taken.map(({object})=>({...object,owner})),remaining:plan.remaining.map(({object})=>({...object}))};
@@ -25,4 +25,14 @@ export function lootEntries(objects){
  const totals=new Map();
  for(const {group,id} of objects){const key=group+':'+id,prev=totals.get(key);totals.set(key,{group,id,quantity:(prev?.quantity??0)+1});}
  return [...totals.values()];
+}
+
+// Consumables are chosen separately from recovered equipment identities.
+// Omitted selection retains the legacy engine API; the picker always sends explicit quantities.
+export function bodyConsumablePlan(inventory,canTakeMedkit,selection){
+ const available={rounds:inventory.rounds,keycards:inventory.keycards,medkit:inventory.medkits>0&&canTakeMedkit};
+ const explicit=selection!==undefined;
+ const take=explicit?selection:{rounds:available.rounds,keycards:available.keycards,medkit:available.medkit};
+ if(!take||typeof take!=='object'||Array.isArray(take)||!Number.isSafeInteger(take.rounds)||take.rounds<0||take.rounds>available.rounds||!Number.isSafeInteger(take.keycards)||take.keycards<0||take.keycards>available.keycards||typeof take.medkit!=='boolean'||take.medkit&&!available.medkit)return {ok:false,available};
+ return {ok:true,available,rounds:take.rounds,keycards:take.keycards,medkit:take.medkit,any:take.rounds>0||take.keycards>0||take.medkit};
 }

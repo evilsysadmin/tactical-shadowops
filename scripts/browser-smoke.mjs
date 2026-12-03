@@ -583,7 +583,7 @@ try{
   await lootPage.waitForFunction(key=>!!localStorage.getItem(key),saveKey);
   const fixture=await lootPage.evaluate(key=>{
    const save=JSON.parse(localStorage.getItem(key)),s=save.sim.state,a=s.agents[0],g=s.guards[0];
-   Object.assign(g,{x:a.x+.2,y:a.y,hp:0,mode:'down',searched:false,salvageRecovered:false,stashed:false,draggedBy:null,inventory:{equipment:[{group:'weapons',id:'sidearm',quantity:1}],rounds:0,medkits:0,keycards:0}});
+   Object.assign(g,{x:a.x+.2,y:a.y,hp:0,mode:'down',searched:false,salvageRecovered:false,stashed:false,draggedBy:null,inventory:{equipment:[{group:'weapons',id:'sidearm',quantity:1}],rounds:12,medkits:1,keycards:1}});
    delete g.recoveredEquipment;delete g.recoveredBy;
    Object.assign(s.agents[1],{x:a.x+.1,y:a.y});
    s.selected=0;s.phase='active';s.turn.stage='player';a.ap=a.apMax;
@@ -601,11 +601,15 @@ try{
   assert.match(await picker.locator('[data-loot-choices]').textContent(),/Beretta 92 · Sin analizar/);
   assert.equal(await picker.locator('[data-loot-choices] .weapon-family-art').count(),1);
   assert.equal(await picker.locator('[data-loot-choices] .loot-thumbnail-fallback').count(),0);
-  await picker.locator('[data-loot-choices] input').uncheck();
+  assert.equal(await picker.locator('[data-loot-choices] input').isChecked(),false);
   assert.ok(await picker.locator('[data-loot-confirm]').isDisabled());
+  assert.equal(await picker.locator('[data-loot-rounds]').inputValue(),'0');
+  assert.equal(await picker.locator('[data-loot-keycards]').inputValue(),'0');
+  assert.equal(await picker.locator('[data-loot-medkit]').isChecked(),false);
   await picker.locator('[data-loot-choices] input').check();
   await picker.locator('[data-loot-confirm]').click();
   assert.ok(await picker.isHidden());
+  await lootPage.waitForFunction(key=>{const g=JSON.parse(localStorage.getItem(key))?.sim?.state?.guards?.[0];return g?.searched&&g.inventory.rounds===12&&g.inventory.medkits===1&&g.inventory.keycards===1;},saveKey);
   await lootPage.keyboard.press('KeyI');
   const loot=lootPage.locator('#dossier-carried-loot'),item=loot.locator('[data-loot-item="sidearm"]');
   await item.waitFor({state:'visible'});

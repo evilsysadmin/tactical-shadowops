@@ -49,3 +49,27 @@ export function carriedWeaponPlan(state,agent,id){
  }
  return reject('not-owned');
 }
+
+// Restore the retained deployment object, not a new catalog item. Recovered
+// equipment remains in its ownership ledger and becomes loose again.
+export function stowedEquipment(agent){
+ return ['primary','secondary'].flatMap(key=>{
+  const slot=agent?.loadout?.slots?.[key],original=slot?.lootWeapon?.original;
+  const def=weaponDefinition(original?.weapon);
+  return def?[{key,id:def.id,name:def.name,accessory:original.accessory??null}]:[];
+ });
+}
+export function restoreStowedPlan(state,agent,key){
+ const reject=reason=>({ok:false,reason});
+ if(state?.phase!=='active'||!agent||agent.hp<=0)return reject('inactive');
+ if(!['primary','secondary'].includes(key))return reject('slot');
+ const slot=agent.loadout?.slots?.[key],original=slot?.lootWeapon?.original;
+ if(!fitsWeaponSlot(weaponDefinition(original?.weapon),key)||original.lootWeapon||original.lootAccessory)return reject('not-owned');
+ const other=agent.loadout.slots[key==='primary'?'secondary':'primary'];
+ if(weaponDefinition(original.weapon).category==='pistols'&&weaponDefinition(other?.weapon)?.category==='pistols')return reject('one-pistol');
+ const counts=[original.magazine,original.reserve,slot.magazine,slot.reserve];
+ if(!counts.every(n=>Number.isSafeInteger(n)&&n>=0))return reject('invalid');
+ const reserve=original.reserve+slot.magazine+slot.reserve;
+ if(!Number.isSafeInteger(reserve))return reject('invalid');
+ return {ok:true,reason:null,key,slot:{...original,reserve}};
+}

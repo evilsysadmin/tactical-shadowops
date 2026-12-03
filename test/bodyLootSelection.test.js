@@ -29,3 +29,13 @@ test('partial source remains stable through reload and rejected stale requests',
  assert.ok(fresh.searchBody(0,{guard:0,ids:[ids[1]]}));
  assert.equal(collectedSalvage(fresh.state)[0].quantity,2);
 });
+
+test('rejected selective request preserves the source and does not spend action points',()=>{
+ const sim=makeSim(MAP,{mode:'turns'}),a=sim.state.agents[0],g=sim.state.guards[0];
+ Object.assign(g,{hp:0,x:a.x+.2,y:a.y,mode:'down',inventory:{equipment:[{group:'accessories',id:'optic',quantity:2}],rounds:0,keycards:0,medkits:0}});
+ const ids=sim.previewSearch(0).choices.map(o=>o.uid),before=JSON.stringify(g),ap=a.ap;
+ assert.equal(sim.searchBody(0,{guard:0,ids:[ids[0],ids[0]]}),false);
+ assert.equal(JSON.stringify(g),before);assert.equal(a.ap,ap);
+ assert.equal(sim.searchBody(0,{guard:0,ids:[]}),false);
+ assert.equal(JSON.stringify(g),before);assert.equal(a.ap,ap);
+});

@@ -320,7 +320,7 @@ try{
  for(const i of [0,1]){assert.equal(await page.locator('#portrait-'+i).isHidden(),true);assert.equal(await page.locator('#initial-'+i).isVisible(),true);}
  await page.locator('#pause').click();
  await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('EN CURSO'));
- await capture(page,{path:'artifacts/fallback-mobile.png',fullPage:true});
+ // Avoid full-page screenshot emulation changes until all touch assertions finish.
  // CDP dispatches actual touch events within the persistent touch context.
  await page.locator('#restart').click();
  await chooseMode('turns');
@@ -328,8 +328,8 @@ try{
  await canvas.scrollIntoViewIfNeeded();
  const touchBox=await canvas.boundingBox();assert.ok(touchBox);
  const tx=touchBox.x+touchBox.width*4/20,ty=touchBox.y+touchBox.height*1.5/13;
- assert.ok(await page.evaluate(()=>navigator.maxTouchPoints>0),'touch capability at scene boot');
  try{
+  assert.ok(await page.evaluate(()=>navigator.maxTouchPoints>0&&matchMedia('(pointer:coarse)').matches),'touch capability before dispatch');
   async function tap(){await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:tx,y:ty,id:1}]});await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});}
   await tap();
   await page.waitForFunction(()=>document.querySelector('#move-preview').textContent.includes('Toca de nuevo'),{},{timeout:8000});
@@ -337,7 +337,6 @@ try{
   assert.equal(await page.locator('#reach-panel').count(),0);assert.ok(await page.evaluate(()=>[...document.querySelectorAll('#bar button, #squad-hud button, #end-turn-top')].filter(b=>!b.closest('[hidden]')&&b.getClientRects().length>0).every(b=>{const r=b.getBoundingClientRect();return r.width>0&&r.left>=0&&r.right<=innerWidth})));
   await tap();
   await page.waitForFunction(()=>document.querySelector('#mission-phase').textContent.includes('ESCUADRA')&&document.querySelector('#unit-ap-0').textContent!=='6/6 AP',{},{timeout:10000});
-  await capture(page,{path:'artifacts/touch-ap-confirmed.png',fullPage:true});
   // Rotating the same running touch scene must keep mission/AP and aspect ratio.
   const beforeRotation=await page.locator('#unit-ap-0').textContent();
   for(const [width,height] of [[800,360],[844,390],[932,430],[390,844]]){
@@ -354,9 +353,12 @@ try{
    if(width>height)assert.ok(layout.board.right<=layout.barLeft+1,'landscape map and commands are separate '+JSON.stringify(layout));
    assert.equal(await page.locator('#unit-ap-0').textContent(),beforeRotation,'rotation preserves AP');
    assert.match(await page.locator('#mission-phase').textContent(),/TURNO 1/);
-   if(width===844)await capture(page,{path:'artifacts/touch-landscape.png'});
   }
-  console.log('Touch confirmation passed: first tap previews, second spends AP');
+  console.log('Touch confirmation and rotation passed: first tap previews, second spends AP');
+  await capture(page,{path:'artifacts/touch-ap-confirmed.png'});
+  await page.setViewportSize({width:844,height:390});
+  await cdp.send('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:1});
+  await capture(page,{path:'artifacts/touch-landscape.png'});
  }catch(error){console.log('Touch diagnostics',await page.evaluate(()=>({phase:document.querySelector('#mission-phase')?.textContent,preview:document.querySelector('#move-preview')?.textContent,ap:document.querySelector('#unit-ap-0')?.textContent,touchPoints:navigator.maxTouchPoints,hit:document.elementFromPoint(0,0)?.tagName})));await capture(page,{path:'artifacts/touch-failure.png',fullPage:true});throw error;}finally{await cdp.detach();await touchContext.close();page=desktopPage;canvas=page.locator('#game canvas');}
  await page.goto(desktopUrl,{waitUntil:'domcontentloaded'});
  await canvas.waitFor({state:'attached'});

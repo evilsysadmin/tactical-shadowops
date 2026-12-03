@@ -635,6 +635,11 @@ try{
   await storageItem.locator('[draggable=true]').dragTo(backpack);
   await lootPage.waitForFunction(()=>document.querySelector('[data-container-item] select')?.value==='backpack');
   assert.match(await backpack.textContent(),/4\/12 u/);
+  const bodyVest=lootPage.locator('[data-anatomy-zone="vest"]');
+  await storageItem.locator('[draggable=true]').dragTo(bodyVest.locator('rect'));
+  await lootPage.waitForFunction(()=>document.querySelector('[data-container-item] select')?.value==='vest');
+  assert.equal(await bodyVest.locator('[data-anatomy-count]').textContent(),'4/6 u');
+  await storageItem.locator('select').selectOption('backpack');
   await storageItem.locator('select').selectOption('vest');
   assert.match(await organizer.locator('[data-container-zone="vest"]').textContent(),/4\/6 u/);
   assert.match(await backpack.textContent(),/0\/12 u/);

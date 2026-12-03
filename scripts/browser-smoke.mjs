@@ -298,6 +298,7 @@ try{
  await page.setViewportSize({width:390,height:844});
  await page.waitForTimeout(250);
  assert.ok(await page.locator('#mobile-presentation').isHidden(),'narrow desktop remains unchanged');
+ assert.equal(await page.locator('#bar .actions').evaluate(e=>getComputedStyle(e).display),'flex','narrow desktop retains original action palette');
  await capture(page,{path:'artifacts/fixture-mobile.png',fullPage:true});
  await page.unroute(pattern);
  await page.route(pattern,route=>route.abort());
@@ -348,14 +349,19 @@ try{
    await page.waitForTimeout(250);
    const layout=await page.evaluate(()=>{
     const rect=id=>document.getElementById(id).getBoundingClientRect();
-    const board=rect('game'),bar=rect('bar'),end=rect('pause');
-    return {board:{width:board.width,height:board.height,left:board.left,right:board.right},barLeft:bar.left,endRight:end.right,endWidth:end.width,topHidden:document.getElementById('end-turn-top').getClientRects().length===0,scroll:document.documentElement.scrollWidth};
+    const board=rect('game'),bar=rect('bar'),end=rect('pause'),camera=rect('camera-bar');
+    const orders=document.querySelector('#bar>.deck-section:not(.command-section)'),actions=document.querySelector('#bar .actions');
+    return {board:{width:board.width,height:board.height,left:board.left,right:board.right},barLeft:bar.left,endRight:end.right,endWidth:end.width,endBottom:end.bottom,cameraBottom:camera.bottom,orderHeight:orders.clientHeight,orderOverflow:getComputedStyle(orders).overflowY,columns:getComputedStyle(actions).gridTemplateColumns.split(' ').length,topHidden:document.getElementById('end-turn-top').getClientRects().length===0,scroll:document.documentElement.scrollWidth};
    });
    assert.ok(layout.board.width>0&&layout.board.height>0&&Math.abs(layout.board.width/layout.board.height-20/13)<.04,'map aspect preserved '+JSON.stringify(layout));
    assert.ok(await page.evaluate(()=>matchMedia('(pointer:coarse)').matches),'rotation retains coarse pointer');
    assert.equal(await page.locator('#mobile-rotate-hint').isVisible(),width<height,'rotation hint follows orientation');
    assert.ok(layout.scroll<=width+1&&layout.endRight<=width+1&&layout.endWidth>0&&layout.topHidden,'mobile controls fit '+JSON.stringify(layout));
-   if(width>height)assert.ok(layout.board.right<=layout.barLeft+1,'landscape map and commands are separate '+JSON.stringify(layout));
+   if(width>height){
+    assert.ok(layout.board.right<=layout.barLeft+1,'landscape map and commands are separate '+JSON.stringify(layout));
+    assert.ok(layout.endBottom<=height+1&&layout.cameraBottom<=height+1,'turn and camera controls within landscape viewport '+JSON.stringify(layout));
+    assert.ok(layout.orderHeight>=1&&layout.orderOverflow==='auto'&&layout.columns===4,'landscape orders stay independently scrollable '+JSON.stringify(layout));
+   }else assert.equal(layout.columns,5,'compact portrait action palette');
    assert.equal(await page.locator('#unit-ap-0').textContent(),beforeRotation,'rotation preserves AP');
    assert.match(await page.locator('#mission-phase').textContent(),/TURNO 1/);
   }

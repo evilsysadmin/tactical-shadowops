@@ -1,3 +1,5 @@
+import {PHONE_QUERY} from './mobilePresentation.js';
+import {createTouchOrderMode} from './touchOrderMode.js';
 import {renderContainerOrganizer} from './inventoryContainerView.js';
 import {fieldActorTarget} from './fieldActorTarget.js';
 import {renderTransferControls} from './carriedLootTransferView.js';
@@ -184,6 +186,27 @@ function hoverField(x,y,alt=false){
  setFieldCursor(!plan?.ok?'blocked':enemy>=0?'attack':'move');
 }
 const fireMenu=el('fire-menu');
+const touchPhone=window.matchMedia(PHONE_QUERY),touchOrders=createTouchOrderMode();
+const touchOrderButton=document.createElement('button');touchOrderButton.type='button';touchOrderButton.id='touch-orders';touchOrderButton.className='action';touchOrderButton.hidden=true;
+touchOrderButton.innerHTML='<span class="action-icon" aria-hidden="true">◎</span><span class="action-name">Órdenes</span>';touchOrderButton.setAttribute('aria-pressed','false');
+el('bar').querySelector('.actions').prepend(touchOrderButton);
+function refreshTouchOrders(){
+ const s=sim.state,available=touchPhone.matches&&!briefing&&s.phase==='active'&&(s.mode!=='turns'||s.turn.stage==='player')&&!panMode&&!lureMode&&!smokeMode;
+ if(!available)touchOrders.cancel();
+ const hidden=!touchPhone.matches||briefing,pressed=String(touchOrders.armed);
+ if(touchOrderButton.hidden!==hidden)touchOrderButton.hidden=hidden;
+ if(touchOrderButton.disabled===available)touchOrderButton.disabled=!available;
+ if(touchOrderButton.getAttribute('aria-pressed')!==pressed){
+  touchOrderButton.setAttribute('aria-pressed',pressed);
+  touchOrderButton.querySelector('.action-name').textContent=touchOrders.armed?'Cancelar':'Órdenes';
+  el('game').classList.toggle('touch-orders-armed',touchOrders.armed);
+ }
+}
+function cancelTouchOrders(){if(!touchOrders.armed)return;touchOrders.cancel();refreshTouchOrders();lastStatus='';}
+touchOrderButton.addEventListener('click',()=>{if(touchOrderButton.disabled||touchOrderButton.hidden)return;clearPreview();if(touchOrders.armed)touchOrders.cancel();else touchOrders.arm();refreshTouchOrders();lastStatus='';sync();});
+touchPhone.addEventListener('change',()=>{cancelTouchOrders();lastStatus='';sync();});
+document.addEventListener('pointerdown',e=>{if(!touchOrderButton.contains(e.target)&&!el('game').contains(e.target))cancelTouchOrders();},true);
+document.addEventListener('keydown',e=>{if(e.key==='Escape')cancelTouchOrders();});
 // Right-click menu: fire modes on an enemy, plus whatever the selected
 // operative can do from where it stands (takedown, body, cabinet, reload).
 const ACTION_REASONS={empty:'Sin botiquín',already:'Ya vas disfrazado',none:'Fuera de alcance',looted:'Cuerpo ya saqueado',capacity:'Carga insuficiente',aware:'Te ha visto',busy:'Ocupado',phase:'Espera tu turno',budget:'AP insuficientes',pause:'Pausa para actuar',full:'Cargador lleno',reserve:'Sin munición de reserva',inactive:'Misión terminada'};
@@ -623,12 +646,13 @@ function sync(){
  lootButton.disabled=!lootReady;
  const lootTip=s.selected===-1?'Selecciona un operativo':lootReady?[lootPlan.canSelect?'Elegir material':'Saquear cuerpo',turns&&lootPlan.ap?lootPlan.ap+' AP':'',lootPlan.rounds?lootPlan.rounds+' unidades':'',lootPlan.keycard?'Tarjeta':'',lootPlan.medkit?'Botiquín':'',salvageDisplayLabel(lootPlan.salvage)].filter(Boolean).join(' · '):active&&lootPlan?.reason==='capacity'?'Carga insuficiente: '+(lootPlan.load.current+lootPlan.load.added)+'/'+lootPlan.load.capacity+' u':active&&lootPlan?.reason==='budget'?'AP insuficientes para saquear':active&&lootPlan?.reason==='phase'?'Espera tu turno':'Acércate a un cuerpo sin registrar';
  if(lootButton.title!==lootTip)lootButton.title=lootButton.dataset.tip=lootTip;
- const snapshot=JSON.stringify([s.keycards,radioDue,closeQuarters,status,s.selected,quiet,mixed,appendMode,s.carrier,marked.length,ready,holds,label,nearby.length,units,s.compromised,s.lockdown,s.mode,s.turn?.stage,s.intel?.collected,s.intel?.room,initialStandby,queued,panMode,s.paused]);if(snapshot===lastStatus)return;lastStatus=snapshot;
+ refreshTouchOrders();
+ const snapshot=JSON.stringify([touchPhone.matches,touchOrders.armed,s.keycards,radioDue,closeQuarters,status,s.selected,quiet,mixed,appendMode,s.carrier,marked.length,ready,holds,label,nearby.length,units,s.compromised,s.lockdown,s.mode,s.turn?.stage,s.intel?.collected,s.intel?.room,initialStandby,queued,panMode,s.paused]);if(snapshot===lastStatus)return;lastStatus=snapshot;
  el('mission-phase').textContent=phase;el('mission-phase').parentElement.dataset.alert=String(s.compromised||s.phase==='failed');el('mission-objective').textContent=s.carrier===null?'EXPEDIENTE PENDIENTE':'EXPEDIENTE RECUPERADO';el('mission-lockdown').hidden=!s.lockdown;el('mission-radio').hidden=!radioDue;el('mission-radio').textContent=radioDue;el('mission-keycard').hidden=!s.keycards;
  const deadline=el('mission-deadline'),countdown=extractionCountdown(s);deadline.hidden=!countdown;deadline.textContent=countdown;
  const intel=el('mission-secondary');intel.hidden=!s.intel;intel.textContent=s.intel?(s.intel.collected?'INTEL RECUPERADA · EXTRAE':'INTEL OPCIONAL · '+s.intel.room.toUpperCase()):'';
  document.body.dataset.mode=s.mode;document.body.dataset.lockdown=String(!!s.lockdown);for(const mode of ['turns','realtime'])el('mode-'+mode).setAttribute('aria-pressed',String(s.mode===mode));el('turn-help').hidden=!turns;
- el('input-hint').textContent=briefing?'Configura el equipo y despliega la escuadra.':!active?'':panMode?'Desplazar vista activo · desactívalo para dar órdenes':turns?(turnReady?'Clic: mover o atacar · derecho sobre enemigo: modos de disparo':'Resolviendo acción…'):s.paused?(initialStandby?'Selecciona un agente y haz clic en el suelo para empezar':queued?'Órdenes preparadas · Espacio para ejecutar':'Pausa manual · prepara órdenes o pulsa Espacio'):'Clic en suelo: mover · Espacio: pausa';
+ el('input-hint').textContent=touchPhone.matches&&!briefing&&active?(touchOrders.armed?'Toca un objetivo para abrir sus órdenes.':panMode?'Desactivar desplazamiento para dar órdenes':turns?(turnReady?'Toca dos veces para confirmar · Órdenes para más acciones':'Resolviendo acción…'):'Toca el mapa para mover · Órdenes para más acciones'):briefing?'Configura el equipo y despliega la escuadra.':!active?'':panMode?'Desplazar vista activo · desactívalo para dar órdenes':turns?(turnReady?'Clic: mover o atacar · derecho sobre enemigo: modos de disparo':'Resolviendo acción…'):s.paused?(initialStandby?'Selecciona un agente y haz clic en el suelo para empezar':queued?'Órdenes preparadas · Espacio para ejecutar':'Pausa manual · prepara órdenes o pulsa Espacio'):'Clic en suelo: mover · Espacio: pausa';
  el('abort-mission').hidden=!active;el('abort-mission').disabled=!active;
  el('pause').title=turns?'Acabar turno (Espacio)':s.paused?'Ejecutar (Espacio)':'Pausa (Espacio)';
  {const u=sim.previewUndo(),b=el('undo');b.hidden=!turns||briefing;b.disabled=!u.ok;b.title=u.ok?'Deshacer la última acción (U o Ctrl+Z) · '+u.steps+(u.steps===1?' paso':' pasos'):u.reason==='noticed'?'No se puede deshacer: un vigilante ha notado algo':'Nada que deshacer en este turno';}
@@ -882,7 +906,7 @@ fieldCanvas.addEventListener('pointermove',e=>{
  hoverQueue.push({x:world.x/S,y:world.y/S,alt:e.altKey});
 });
 fieldCanvas.addEventListener('pointerleave',e=>{if(e.pointerType!=='touch'&&!touchCandidate)clearPreview();});
-this.scale.on('resize',()=>{clearPreview();drag=null;});
+this.scale.on('resize',()=>{clearPreview();drag=null;cancelTouchOrders();});
 // FIT's cached parent size can survive a CSS-only layout change. Synchronize
 // it explicitly; keep the logical game resolution and current zoom untouched.
 const field=el('game');
@@ -904,9 +928,9 @@ if(typeof ResizeObserver!=='undefined'){
 }
 window.addEventListener('resize',syncCanvasSize);
 this.events.once('shutdown',()=>window.removeEventListener('resize',syncCanvasSize));
-this.input.on('pointermove',p=>{if(briefing||!drag||drag.id!==p.id||!p.isDown)return;if(drag.context&&!drag.moved&&Math.hypot(p.x-drag.x,p.y-drag.y)<6)return;applyView(cameraModel.pan(view,drag.x-p.x,drag.y-p.y));drag={...drag,x:p.x,y:p.y,moved:true};});
-const endDrag=(p,inside)=>{if(drag?.id!==p.id)return;const prior=drag;drag=null;if(!inside||!prior.context||prior.moved||Math.hypot(p.x-prior.x,p.y-prior.y)>=6)return;const event=p.event;if(!Number.isFinite(event?.clientX)||!Number.isFinite(event?.clientY))return;const point=canvasPoint(fieldCanvas.getBoundingClientRect(),event.clientX,event.clientY,W,H);if(!point)return;const world=cameraModel.world(view,point.x,point.y),wx=world.x/S,wy=world.y/S;openContextMenu(wx,wy,event.clientX,event.clientY);};this.input.on('pointerup',p=>endDrag(p,true));this.input.on('pointerupoutside',p=>endDrag(p,false));
-this.input.on('pointerdown',p=>{if(briefing)return;hoverQueue.clear();focusGame();if(panMode||p.button===1||p.button===2){drag={id:p.id,x:p.x,y:p.y,context:!panMode&&p.button===2&&!p.wasTouch,moved:false};return;}if(sim.state.phase!=='active'||(!p.wasTouch&&p.button>0))return;const point=!p.wasTouch&&Number.isFinite(p.event?.clientX)?canvasPoint(fieldCanvas.getBoundingClientRect(),p.event.clientX,p.event.clientY,W,H):{x:p.x,y:p.y};if(!point)return;const world=cameraModel.world(view,point.x,point.y);let x=world.x/S,y=world.y/S;if(lureMode){const ok=sim.throwLure(lureAgent(),x,y);tone(ok?380:125);if(ok)lureMode=false;clearPreview();sync();return;}if(smokeMode){const ok=sim.throwSmoke(smokeAgent(),x,y);tone(ok?300:125);if(ok){smokeMode=false;smokeAim=null;}clearPreview();sync();return;}if(p.event?.altKey&&sim.doorAt(Math.floor(x),Math.floor(y))){clearPreview();tone(sim.interactDoor(Math.floor(x),Math.floor(y))?340:125);sync();return;}const actor=fieldActorTarget(sim,x,y);if(actor?.kind==='ally')select(actor.index);else{const enemy=actor?.kind==='enemy'?actor.index:-1;if(enemy>=0){
+this.input.on('pointermove',p=>{if(touchOrders.armed){touchOrders.move(p.id,p.x,p.y);return;}if(briefing||!drag||drag.id!==p.id||!p.isDown)return;if(drag.context&&!drag.moved&&Math.hypot(p.x-drag.x,p.y-drag.y)<6)return;applyView(cameraModel.pan(view,drag.x-p.x,drag.y-p.y));drag={...drag,x:p.x,y:p.y,moved:true};});
+const endDrag=(p,inside)=>{if(touchOrders.armed){const hit=touchOrders.finish(p.id,p.x,p.y,inside);refreshTouchOrders();lastStatus='';if(hit){const r=fieldCanvas.getBoundingClientRect(),world=cameraModel.world(view,hit.x,hit.y);openContextMenu(world.x/S,world.y/S,r.left+hit.x/W*r.width,r.top+hit.y/H*r.height);}sync();return;}if(drag?.id!==p.id)return;const prior=drag;drag=null;if(!inside||!prior.context||prior.moved||Math.hypot(p.x-prior.x,p.y-prior.y)>=6)return;const event=p.event;if(!Number.isFinite(event?.clientX)||!Number.isFinite(event?.clientY))return;const point=canvasPoint(fieldCanvas.getBoundingClientRect(),event.clientX,event.clientY,W,H);if(!point)return;const world=cameraModel.world(view,point.x,point.y),wx=world.x/S,wy=world.y/S;openContextMenu(wx,wy,event.clientX,event.clientY);};this.input.on('pointerup',p=>endDrag(p,true));this.input.on('pointerupoutside',p=>endDrag(p,false));
+this.input.on('pointerdown',p=>{if(briefing)return;hoverQueue.clear();focusGame();if(touchOrders.armed){if(p.wasTouch||p.event?.pointerType==='touch'||p.event?.type==='touchstart'){touchOrders.begin(p.id,p.x,p.y);return;}cancelTouchOrders();}if(panMode||p.button===1||p.button===2){drag={id:p.id,x:p.x,y:p.y,context:!panMode&&p.button===2&&!p.wasTouch,moved:false};return;}if(sim.state.phase!=='active'||(!p.wasTouch&&p.button>0))return;const point=!p.wasTouch&&Number.isFinite(p.event?.clientX)?canvasPoint(fieldCanvas.getBoundingClientRect(),p.event.clientX,p.event.clientY,W,H):{x:p.x,y:p.y};if(!point)return;const world=cameraModel.world(view,point.x,point.y);let x=world.x/S,y=world.y/S;if(lureMode){const ok=sim.throwLure(lureAgent(),x,y);tone(ok?380:125);if(ok)lureMode=false;clearPreview();sync();return;}if(smokeMode){const ok=sim.throwSmoke(smokeAgent(),x,y);tone(ok?300:125);if(ok){smokeMode=false;smokeAim=null;}clearPreview();sync();return;}if(p.event?.altKey&&sim.doorAt(Math.floor(x),Math.floor(y))){clearPreview();tone(sim.interactDoor(Math.floor(x),Math.floor(y))?340:125);sync();return;}const actor=fieldActorTarget(sim,x,y);if(actor?.kind==='ally')select(actor.index);else{const enemy=actor?.kind==='enemy'?actor.index:-1;if(enemy>=0){
  if(sim.state.mode==='turns'){
   if(!previewAvailable())return;
   const touch=p.wasTouch||p.event?.pointerType==='touch'||p.event?.type==='touchstart';

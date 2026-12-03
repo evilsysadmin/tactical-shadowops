@@ -32,3 +32,21 @@
  body[data-deployment=deployed] .ops-shell #mobile-presentation{gap:2px}
  body[data-deployment=deployed] .ops-shell #mobile-fullscreen{font-size:10px;padding:2px 4px}
 }
+
+/* Touch First: the desktop radial wheel stays intact; phones get readable,
+   labelled choices with the same action handlers and availability. */
+@media (pointer:coarse) and (max-width:1100px){
+ body[data-deployment=deployed] #touch-orders[aria-pressed=true]{border-color:#e4c578;background:#4b442d;color:#f6dfa3}
+ body[data-deployment=deployed] #game.touch-orders-armed{outline:2px solid #e4c578;outline-offset:-2px}
+ body[data-deployment=deployed] #fire-menu[open]{inset:0!important;margin:auto;box-sizing:border-box;width:min(360px,calc(100vw - 24px));height:max-content;max-height:calc(100dvh - 24px);aspect-ratio:auto;overflow:auto;padding:12px;border-radius:8px;background:#1a2c33;overscroll-behavior:contain}
+ body[data-deployment=deployed] #fire-menu::backdrop{background:#07101699}
+ body[data-deployment=deployed] #fire-menu h3,body[data-deployment=deployed] #fire-menu p{position:static;transform:none;width:auto;height:auto;text-align:left;white-space:pre-line}
+ body[data-deployment=deployed] #fire-menu h3{font-size:14px;margin-bottom:4px}
+ body[data-deployment=deployed] #fire-menu p{display:block;font-size:12px;margin:0 0 8px;padding:0}
+ body[data-deployment=deployed] #fire-menu-options,body[data-deployment=deployed] #fire-menu-actions{position:static;display:grid;gap:4px;width:auto;height:auto;pointer-events:auto}
+ body[data-deployment=deployed] #fire-menu-options:empty,body[data-deployment=deployed] #fire-menu-actions:empty{display:none}
+ body[data-deployment=deployed] #fire-menu-options:not(:empty)+#fire-menu-actions{padding-top:6px;margin-top:6px;border-top:1px solid #34505a}
+ body[data-deployment=deployed] #fire-menu-options button.context-action,body[data-deployment=deployed] #fire-menu-actions button.context-action{position:static;display:grid;grid-template-columns:22px minmax(0,1fr);align-items:center;justify-items:start;gap:8px;width:100%;height:auto;min-height:44px;padding:6px 9px;border-radius:4px;box-shadow:none;text-align:left;transform:none;line-height:1.35}
+ body[data-deployment=deployed] #fire-menu .context-action-label{position:static;width:auto;height:auto;margin:0;clip:auto;white-space:normal;overflow:visible;font-size:12px;overflow-wrap:anywhere}
+ body[data-deployment=deployed] #fire-menu-close{position:static;transform:none;width:100%;height:auto;min-height:44px;margin-top:8px;border-radius:4px}
+}

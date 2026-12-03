@@ -1,4 +1,5 @@
 import {salvageDisplayName} from './missionSalvage.js';
+import {unanalysedWeaponLabel,visibleWeaponArtModel} from './equipmentMarkings.js';
 import {inventoryThumbnail} from './inventoryThumbnail.js';
 import {stowedEquipment} from './carriedLootUse.js';
 import {carriedLoad} from './carriedLoad.js';
@@ -29,9 +30,9 @@ export function renderCarriedLoot(section,state,agent,options={}){
  }
  if(!items.length){const empty=document.createElement('small');empty.textContent='Sin material recuperado suelto';list.append(empty);return;}
  for(const [index,item] of items.entries()){
-  const row=document.createElement('div');row.className='inventory-consumable';row.dataset.lootItem=item.id;row.append(inventoryThumbnail(item.group,item.id,document,null,item.group==='weapons'&&salvageDisplayName(item.group,item.id)==='Arma sin identificar'));
+  const row=document.createElement('div');row.className='inventory-consumable';row.dataset.lootItem=item.id;row.append(inventoryThumbnail(item.group,item.id,document,null,item.group==='weapons'&&!visibleWeaponArtModel(item.id,item.markingVisibility)));
   const info=document.createElement('div');info.className='inventory-slot-info';
-  const name=document.createElement('strong');name.textContent=salvageDisplayName(item.group,item.id)+' × '+item.quantity;
+  const name=document.createElement('strong');name.textContent=(item.group==='weapons'?unanalysedWeaponLabel(item.id,item.markingVisibility):salvageDisplayName(item.group,item.id))+' × '+item.quantity;
   const detail=document.createElement('small');detail.textContent=item.group==='weapons'?'Estado desconocido · Pendiente de extracción':'Pendiente de extracción';
   info.append(name,detail);row.append(info);
   const available=plans[index].filter(({plan})=>plan),actions=document.createElement('div');actions.className='loot-equip-actions';

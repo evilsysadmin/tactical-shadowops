@@ -598,7 +598,7 @@ try{
   const picker=lootPage.locator('#loot-dialog');
   await picker.waitFor({state:'visible'});
   assert.equal(await picker.locator('[data-loot-choices] input').count(),1);
-  assert.match(await picker.locator('[data-loot-choices]').textContent(),/Arma sin identificar/);
+  assert.match(await picker.locator('[data-loot-choices]').textContent(),/Beretta 92 · Sin analizar/);
   assert.equal(await picker.locator('[data-loot-choices] .loot-thumbnail img').count(),0);
   assert.equal(await picker.locator('[data-loot-choices] .loot-thumbnail-fallback').textContent(),'?');
   await picker.locator('[data-loot-choices] input').uncheck();
@@ -626,7 +626,7 @@ try{
   await lootPage.getByRole('button',{name:'Cerrar ficha'}).click();
   await lootPage.locator('#dossier-1').click();
   await item.waitFor({state:'visible'});
-  assert.match(await item.textContent(),/Arma sin identificar/);
+  assert.match(await item.textContent(),/Beretta 92 · Sin analizar/);
   assert.match(await item.locator('[data-transfer-loot]').textContent(),/Dar a Vega/);
  }finally{await lootPage.close();}
  // NEXO identification through the real stock dialog, with a durable post-extraction fixture.

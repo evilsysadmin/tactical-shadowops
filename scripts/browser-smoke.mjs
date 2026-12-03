@@ -643,6 +643,29 @@ try{
   assert.match(await organizer.locator('[data-container-zone="vest"]').textContent(),/4\/6 u/);
   assert.match(await backpack.textContent(),/0\/12 u/);
   assert.match(await item.textContent(),/Beretta 92 · Sin analizar × 1/);
+  await lootPage.getByRole('button',{name:'Cerrar ficha'}).click();
+  // Reopen the same partially searched source after F5 with the other operative.
+  await lootPage.reload({waitUntil:'domcontentloaded'});
+  await lootPage.locator('#game canvas').waitFor({state:'visible',timeout:60000});
+  await lootPage.locator('#a1').click();
+  await lootPage.waitForFunction(()=>!document.querySelector('#loot-body').disabled);
+  const ammoBefore=await lootPage.locator('#unit-ammo-1').textContent();
+  await search.click();await picker.waitFor({state:'visible'});
+  assert.equal(await picker.locator('[data-loot-choices] input').count(),0);
+  assert.match(await picker.locator('[data-loot-consumables]').textContent(),/12 disponibles/);
+  const rounds=picker.locator('[data-loot-rounds]');
+  await rounds.fill('13');assert.ok(await picker.locator('[data-loot-confirm]').isDisabled());
+  await rounds.fill('5');assert.ok(await picker.locator('[data-loot-confirm]').isEnabled());
+  assert.equal(await picker.locator('[data-loot-medkit]').isChecked(),false);
+  assert.equal(await picker.locator('[data-loot-keycards]').inputValue(),'0');
+  await picker.locator('[data-loot-confirm]').click();await picker.waitFor({state:'hidden'});
+  await lootPage.waitForFunction(key=>{const s=JSON.parse(localStorage.getItem(key))?.sim?.state,g=s?.guards?.[0];return g?.inventory.rounds===7&&g.inventory.medkits===1&&g.inventory.keycards===1&&s.bodiesSearched===1;},saveKey);
+  const ammoAfter=await lootPage.locator('#unit-ammo-1').textContent();
+  assert.equal(Number(ammoAfter.split('·').at(-1).trim()),Number(ammoBefore.split('·').at(-1).trim())+5);
+  await search.click();await picker.waitFor({state:'visible'});
+  assert.equal(await picker.locator('[data-loot-rounds]').getAttribute('max'),'7');
+  assert.equal(await picker.locator('[data-loot-rounds]').inputValue(),'0');
+  await lootPage.getByRole('button',{name:'Cerrar saqueo'}).click();
 
  }finally{await lootPage.close();}
  // NEXO identification through the real stock dialog, with a durable post-extraction fixture.

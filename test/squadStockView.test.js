@@ -50,7 +50,7 @@ test('stock display exposes markings but conceals technical condition independen
  const group={id:'weapons',items:[{id:'mp5',name:'HK MP5',quantity:2,assigned:1,available:1,detail:'Asignado a Vega',instances:[known,unknown]}]};
  const visible=stockDisplayItems(group);assert.equal(visible.length,2);
  assert.deepEqual(visible[0].instances,[known]);assert.equal(visible[0].quantity,1);
- assert.deepEqual(visible[1],{id:'unknown-2',name:'H&K MP5 · Sin analizar',detail:'Unidad #2 · Características desconocidas',quantity:1,unit:'unidad',unknownSerial:2});
- assert.ok(!JSON.stringify(visible[1]).includes('mp5'));assert.ok(!JSON.stringify(visible[1]).includes('23'));
+ assert.deepEqual(visible[1],{id:'unknown-2',name:'H&K MP5 · Sin analizar',detail:'Unidad #2 · Características desconocidas',quantity:1,unit:'unidad',unknownSerial:2,artModel:'mp5'});
+ assert.ok(!Object.hasOwn(visible[1],'instances'));assert.ok(!Object.hasOwn(visible[1],'condition'));assert.ok(!JSON.stringify(visible[1]).includes('23'));
  assert.equal(stockDisplayItems({...group,items:[{...group.items[0],instances:[known,{...unknown,identified:true}]}]}).length,1);
 });

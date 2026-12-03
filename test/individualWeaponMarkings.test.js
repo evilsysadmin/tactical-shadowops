@@ -1,0 +1,28 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {initializeWeaponInstances,reconcileWeaponInstances,applySalvageConditions,validateWeaponInstances,wearWeaponInstance} from '../src/weaponInstances.js';
+import {planIdentification} from '../src/equipmentIdentification.js';
+import {stockDisplayItems} from '../src/squadStockView.js';
+import {visibleWeaponArtModel,unanalysedWeaponLabel} from '../src/equipmentMarkings.js';
+import {weaponDisplaySummary} from '../src/weaponDisplay.js';
+import {weaponDefinition} from '../src/loadout.js';
+test('individual markings persist independently of condition and paid analysis',()=>{
+ const counts={sidearm:3},before=initializeWeaponInstances({}).ledger,after=reconcileWeaponInstances({},counts,before).ledger;
+ const sources=[{model:'sidearm',condition:60,markingVisibility:'full'},{model:'sidearm',condition:60,markingVisibility:'brand'},{model:'sidearm',condition:60,markingVisibility:'none'}];
+ const result=applySalvageConditions(counts,before,after,sources);assert.ok(result.ok);
+ const ledger=JSON.parse(JSON.stringify(result.ledger));assert.ok(validateWeaponInstances(counts,ledger));
+ assert.equal(applySalvageConditions(counts,before,after,[{...sources[0],markingVisibility:'bad'}]).ok,false);
+ assert.equal(validateWeaponInstances(counts,{...ledger,items:[{...ledger.items[0],markingVisibility:'bad'},...ledger.items.slice(1)]}),false);
+ const rows=stockDisplayItems({id:'weapons',items:[{id:'sidearm',name:'Beretta 92',quantity:3,instances:ledger.items}]});
+ assert.deepEqual(rows.map(r=>r.name),['Beretta 92 · Sin analizar','Beretta · Modelo desconocido · Sin analizar','Arma sin identificar']);
+ assert.deepEqual(rows.map(r=>r.artModel),['sidearm',null,null]);assert.ok(rows.every(r=>!Object.hasOwn(r,'condition')));
+ const worn=wearWeaponInstance(counts,ledger,3,60,10);assert.ok(worn.ok);assert.equal(worn.ledger.items[2].markingVisibility,'none');
+ const wallet={balance:400,issued:1,settled:1,equipmentUnits:{weapons:counts},weaponInstances:worn.ledger};
+ const paid=planIdentification(wallet,3,150);assert.ok(paid.accepted);
+ assert.deepEqual(paid.record.weaponInstances.items.map(i=>[i.identified,i.markingVisibility,i.condition]),[[false,'full',60],[false,'brand',60],[true,'none',50]]);
+ const w=weaponDefinition('sidearm');
+ assert.equal(weaponDisplaySummary({weapon:'sidearm',identified:false,markingVisibility:'none'},w).name,'Arma sin identificar');
+ assert.equal(weaponDisplaySummary({weapon:'sidearm',identified:true,markingVisibility:'none'},w).name,w.name);
+ assert.equal(visibleWeaponArtModel('sidearm','brand'),null);
+ assert.equal(unanalysedWeaponLabel('veil-4','brand'),'Arma sin identificar');
+});

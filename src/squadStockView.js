@@ -1,4 +1,4 @@
-import {unanalysedWeaponLabel,visibleWeaponMarking} from './equipmentMarkings.js';
+import {unanalysedWeaponLabel,visibleWeaponArtModel} from './equipmentMarkings.js';
 import {identificationQuote} from './equipmentIdentification.js';
 import {maintenanceQuote} from './equipmentMaintenance.js';
 import {initializeWeaponInstances,weaponConditionLabel,isWeaponIdentified} from './weaponInstances.js';
@@ -40,7 +40,7 @@ export function stockDisplayItems(group){
   const known=item.instances.filter(isWeaponIdentified),unknown=item.instances.filter(i=>!isWeaponIdentified(i));
   if(!unknown.length)return [item];
   const visible=known.length?[{...item,instances:known,quantity:known.length,assigned:undefined,detail:'Consultar asignaciones en armería'}]:[];
-  return [...visible,...unknown.map(unit=>({id:'unknown-'+unit.serial,name:unanalysedWeaponLabel(unit.model),detail:'Unidad #'+unit.serial+' · Características desconocidas',quantity:1,unit:'unidad',unknownSerial:unit.serial,artModel:visibleWeaponMarking(unit.model)?unit.model:null}))];
+  return [...visible,...unknown.map(unit=>({id:'unknown-'+unit.serial,name:unanalysedWeaponLabel(unit.model,unit.markingVisibility),detail:'Unidad #'+unit.serial+' · Características desconocidas',quantity:1,unit:'unidad',unknownSerial:unit.serial,artModel:visibleWeaponArtModel(unit.model,unit.markingVisibility)}))];
  });
 }
 export function renderSquadStock(container,wallet,choices={},options={}){

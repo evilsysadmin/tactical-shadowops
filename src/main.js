@@ -183,7 +183,7 @@ function hoverField(x,y,alt=false){
 const fireMenu=el('fire-menu');
 // Right-click menu: fire modes on an enemy, plus whatever the selected
 // operative can do from where it stands (takedown, body, cabinet, reload).
-const ACTION_REASONS={empty:'Sin botiquín',already:'Ya vas disfrazado',none:'Fuera de alcance',aware:'Te ha visto',busy:'Ocupado',phase:'Espera tu turno',budget:'AP insuficientes',pause:'Pausa para actuar',full:'Cargador lleno',reserve:'Sin munición de reserva',inactive:'Misión terminada'};
+const ACTION_REASONS={empty:'Sin botiquín',already:'Ya vas disfrazado',none:'Fuera de alcance',looted:'Cuerpo ya saqueado',capacity:'Carga insuficiente',aware:'Te ha visto',busy:'Ocupado',phase:'Espera tu turno',budget:'AP insuficientes',pause:'Pausa para actuar',full:'Cargador lleno',reserve:'Sin munición de reserva',inactive:'Misión terminada'};
 function menuButton(parent,label,detail,ok,run,data={}){
  const button=document.createElement('button');button.type='button';button.className='context-action';button.setAttribute('aria-disabled',String(!ok));Object.assign(button.dataset,data);button.dataset.label=label;button.title=label+' · '+detail;button.setAttribute('aria-label',label+'. '+detail);
  const icon=document.createElementNS('http://www.w3.org/2000/svg','svg');icon.setAttribute('viewBox','0 0 24 24');icon.setAttribute('aria-hidden','true');
@@ -201,13 +201,14 @@ function contextActions(index,wx,wy){
  const td=sim.previewTakedown(index);
  if(enemy>=0&&td){const mine=td.guard===enemy;out.push({id:'takedown',label:'Derribo silencioso',detail:detail(mine?td:out_of_reach(td),'Ruido '+td.noiseRadius.toFixed(2)+' u'),ok:td.ok&&mine,run:commit(()=>sim.takedown(index))});}
  const dragPlan=sim.previewDrag(index),hidePlan=sim.previewHide(index);
- const body=s.guards.findIndex(g=>g.hp===0&&!g.stashed&&g.draggedBy==null&&squadObservesGuard(sim,g)&&near(g,.5));
+ const bodies=s.guards.map((g,i)=>({g,i})).filter(({g})=>g.hp===0&&!g.stashed&&g.draggedBy==null&&squadObservesGuard(sim,g)&&near(g,.5)).sort((p,q)=>Math.hypot(p.g.x-wx,p.g.y-wy)-Math.hypot(q.g.x-wx,q.g.y-wy));
+ const body=bodies[0]?.i??-1;
  if(dragPlan?.action==='drop')out.push({id:'drop',label:'Soltar cuerpo',detail:detail(dragPlan,'Lo deja aquí'),ok:dragPlan.ok,run:commit(()=>sim.drag(index))});
  else if(body>=0&&dragPlan){const mine=dragPlan.guard===body;out.push({id:'drag',label:'Arrastrar cuerpo',detail:detail(mine?dragPlan:out_of_reach(dragPlan),'Agachado y más lento'),ok:dragPlan.ok&&mine,run:commit(()=>sim.drag(index))});}
- const sp=sim.previewSearch(index),searchFor=dragPlan?.action==='drop'?dragPlan.guard:body;
- if(sp&&searchFor>=0){
-  const mine=sp.guard===searchFor,available=mine&&(sp.ok||sp.canSelect);
-  out.push({id:'search',label:'Saquear cuerpo',detail:mine&&sp.canSelect?'Elegir objetos':detail(mine?sp:out_of_reach(sp),mine?'Recoger material':'No disponible'),ok:available,run:()=>lootBody(index)});
+ const searchFor=dragPlan?.action==='drop'?dragPlan.guard:body;
+ if(searchFor>=0){
+  const sp=sim.previewSearch(index,{guard:searchFor});
+  if(sp)out.push({id:'search',label:'Saquear cuerpo',detail:sp.canSelect?'Elegir objetos':detail(sp,sp.ok?'Recoger material':''),ok:sp.ok||sp.canSelect,run:()=>lootBody(index,searchFor)});
  }
  const dp=sim.previewDisguise(index),wearFor=dragPlan?.action==='drop'?dragPlan.guard:body;
  if(dp&&wearFor>=0){const g=s.guards[wearFor],mine=dp.guard===wearFor;
@@ -646,7 +647,7 @@ function select(i){clearPreview();sim.select(i);tone(550);sync();}
 function toggle(){if(briefing)return;clearPreview();initialStandby=false;if(sim.state.phase==='active'){if(sim.state.mode==='turns'){if(sim.endTurn())tone(300);}else{sim.state.paused=!sim.state.paused;tone(300);}sync();}}
 el('end-turn-top').onclick=()=>{toggle();focusGame();};
 const lootDialog=createLootDialog(el('loot-dialog'),{getSim:()=>sim,commit:(index,selection)=>{clearPreview();const ok=sim.searchBody(index,selection);tone(ok?300:125);sync();return ok;},focus:focusGame});
-function lootBody(index=sim.state.selected){if(briefing||sim.state.phase!=='active')return;const plan=sim.previewSearch(index);if(!plan)return;if(plan.canSelect){clearPreview();if(sim.state.mode==='realtime'){sim.state.paused=true;sync();}lootDialog.open(index);return;}if(!plan.ok)return;clearPreview();const ok=sim.searchBody(index);tone(ok?300:125);sync();}
+function lootBody(index=sim.state.selected,guard=undefined){if(briefing||sim.state.phase!=='active')return;const selection=guard===undefined?null:{guard},plan=sim.previewSearch(index,selection);if(!plan)return;if(plan.canSelect){clearPreview();if(sim.state.mode==='realtime'){sim.state.paused=true;sync();}lootDialog.open(index,plan.guard);return;}if(!plan.ok)return;clearPreview();const ok=sim.searchBody(index,{guard:plan.guard});tone(ok?300:125);sync();}
 function reloadWeapon(){const index=sim.state.selected;inventoryAction('reload',index,()=>sim.reload(index));}
 function overwatch(){clearPreview();tone(sim.toggleOverwatch()?440:125);sync();}
 function quiet(){clearPreview();sim.toggleCrouch();tone(240);sync();}

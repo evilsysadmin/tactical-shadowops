@@ -23,9 +23,9 @@ export function createLootDialog(dialog,{getSim,commit,focus}){
   const load=p?.load;
   status.textContent=p?.guard!==session.guard?'El inventario ha cambiado. Cierra y vuelve a abrir.':chosen().length===0?'Selecciona al menos un objeto.':p.ok?'Carga al recoger: '+(load.current+load.added)+'/'+load.capacity+' u'+(p.ap?' · '+p.ap+' AP':''):p.reason==='capacity'?'Capacidad insuficiente para la selección.':'Acción no disponible: vuelve a comprobar el inventario.';
  }
- function open(index){
+ function open(index,guard=undefined){
   if(dialog.open)return false;
-  const sim=getSim(),p=sim.previewSearch(index),a=sim.state.agents[index];
+  const sim=getSim(),p=sim.previewSearch(index,guard===undefined?null:{guard}),a=sim.state.agents[index];
   if(!p?.canSelect||!a)return false;
   session={sim,index,guard:p.guard};
   dialog.querySelector('[data-loot-carrier]').textContent=a.name;

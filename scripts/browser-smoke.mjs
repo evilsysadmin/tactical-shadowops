@@ -829,6 +829,33 @@ try{
   await picker.locator('[data-loot-confirm]').click();await picker.waitFor({state:'hidden'});
   await lootPage.waitForFunction(key=>{const s=JSON.parse(localStorage.getItem(key))?.sim?.state;return s?.guards?.[0]?.inventory?.rounds===7&&s.guards[1].searched===true&&s.guards[1].recoveredObjects?.some(o=>o.id==='optic')&&s.bodiesSearched===2;},saveKey);
 
+  // Geometry-only regression in a separate real touch context. Never mutate
+  // the desktop page's input capabilities: later right-click tests need them.
+  await lootPage.close();
+  const mobileLoot=await browser.newContext({viewport:{width:730,height:280},hasTouch:true});
+  try{
+   const phone=await mobileLoot.newPage();
+   await phone.addInitScript(({key,save})=>localStorage.setItem(key,JSON.stringify(save)),{key:saveKey,save:fixture});
+   await phone.goto(url,{waitUntil:'domcontentloaded'});
+   await phone.locator('#game canvas').waitFor({state:'visible',timeout:60000});
+   await phone.waitForFunction(()=>matchMedia('(pointer:coarse)').matches&&!document.querySelector('#loot-body').disabled);
+   // Invoke the existing picker directly; actual long-press behavior has
+   // independent coverage. This works even when the old palette is hidden.
+   await phone.locator('#loot-body').evaluate(e=>e.click());
+   const modal=phone.locator('#loot-dialog');await modal.waitFor({state:'visible'});
+   const g=await modal.evaluate(e=>{
+    const list=e.querySelector('.loot-dialog-grid'),footer=e.querySelector('footer'),confirm=e.querySelector('[data-loot-confirm]');
+    const a=list.getBoundingClientRect(),b=footer.getBoundingClientRect(),c=confirm.getBoundingClientRect(),d=e.getBoundingClientRect();
+    const before=c.top;list.scrollTop=list.scrollHeight;
+    return {scrollable:list.scrollHeight>list.clientHeight,scrolled:list.scrollTop>0,listHeight:a.height,listBottom:a.bottom,footerTop:b.top,buttonBottom:c.bottom,buttonHeight:c.height,dialogBottom:d.bottom,viewport:innerHeight,stable:Math.abs(confirm.getBoundingClientRect().top-before)<1};
+   });
+   assert.ok(g.scrollable&&g.scrolled&&g.listHeight>=30&&g.listBottom<=g.footerTop+1,'loot contents scroll independently '+JSON.stringify(g));
+   assert.ok(g.stable&&g.buttonHeight>=44&&g.buttonBottom<=g.dialogBottom+1&&g.dialogBottom<=g.viewport+1,'loot confirmation remains visible '+JSON.stringify(g));
+   await modal.locator('[data-loot-choices] input').check();
+   assert.ok(await modal.locator('[data-loot-confirm]').isEnabled());
+   await modal.locator('[data-loot-confirm]').click();
+   await modal.waitFor({state:'hidden'});
+  }finally{await mobileLoot.close();}
  }finally{await lootPage.close();}
  // Real pointer regression for the open-door attack report (#414).
  const doorwayPage=await browser.newPage({viewport:{width:1280,height:800}});

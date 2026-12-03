@@ -50,3 +50,24 @@
  body[data-deployment=deployed] #fire-menu .context-action-label{position:static;width:auto;height:auto;margin:0;clip:auto;white-space:normal;overflow:visible;font-size:12px;overflow-wrap:anywhere}
  body[data-deployment=deployed] #fire-menu-close{position:static;transform:none;width:100%;height:auto;min-height:44px;margin-top:8px;border-radius:4px}
 }
+
+/* A phone's limiting dimension in landscape is its height, not its width.
+   Preserve the map ratio and let the existing camera crop only on explicit zoom. */
+#mobile-map-zoom{display:none}
+@media (pointer:coarse) and (max-width:1100px){
+ body[data-deployment=deployed] .field-frame{position:relative}
+ body[data-deployment=deployed] #mobile-map-zoom:not([hidden]){position:absolute;z-index:3;top:5px;right:5px;display:block;min-height:44px;padding:4px 8px;max-width:112px;font:600 10px/1.2 system-ui;background:#182a32ed;color:#d4ede5;border:1px solid #769e95;border-radius:4px}
+ body[data-deployment=deployed] #mobile-map-zoom[aria-pressed=true]{border-color:#e4c578;color:#f5d894}
+}
+@media (pointer:coarse) and (max-width:1100px) and (orientation:landscape) and (max-height:600px){
+ body[data-deployment=deployed] .ops-shell .field-frame{height:calc(100dvh - 8px)}
+}
+@media (pointer:coarse) and (max-width:1100px) and (orientation:landscape) and (max-height:340px){
+ /* On short browser viewports the previous rail could have zero room for orders.
+    Allow the entire console to scroll instead of clipping the action palette. */
+ body[data-deployment=deployed] .ops-shell #bar{grid-template-rows:auto auto auto;overflow-y:auto;overscroll-behavior:contain;min-height:48px}
+ body[data-deployment=deployed] .ops-shell #bar>.deck-section:not(.command-section){overflow:visible}
+ body[data-deployment=deployed] .ops-shell #bar .command-section{grid-row:1}
+ body[data-deployment=deployed] .ops-shell #bar>.deck-section:not(.command-section){grid-row:2}
+ body[data-deployment=deployed] .ops-shell #bar .move-preview{grid-row:3}
+}

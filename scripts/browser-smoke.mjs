@@ -313,6 +313,7 @@ try{
  await page.waitForTimeout(250);
  assert.ok(await page.locator('#mobile-presentation').isHidden(),'narrow desktop remains unchanged');
  assert.ok(await page.locator('#touch-orders').isHidden(),'desktop has no touch orders button');
+ assert.ok(await page.locator('#mobile-map-zoom').isHidden(),'desktop has no mobile map zoom');
  assert.equal(await page.locator('#bar .actions').evaluate(e=>getComputedStyle(e).display),'flex','narrow desktop retains original action palette');
  await capture(page,{path:'artifacts/fixture-mobile.png',fullPage:true});
  await page.unroute(pattern);
@@ -396,7 +397,23 @@ try{
    assert.equal(await page.locator('#unit-ap-0').textContent(),beforeRotation,'rotation preserves AP');
    assert.match(await page.locator('#mission-phase').textContent(),/TURNO 1/);
   }
-  console.log('Touch confirmation and rotation passed: first tap previews, second spends AP');
+  // Match a short landscape browser viewport (navigation bars still visible).
+  await page.setViewportSize({width:730,height:280});await page.waitForTimeout(250);
+  const expanded=page.locator('#mobile-map-zoom');
+  assert.ok(await expanded.isVisible());
+  await expanded.click();
+  assert.equal(await page.locator('#zoom-level').textContent(),'150%');
+  assert.equal(await expanded.getAttribute('aria-pressed'),'true');
+  assert.equal(await page.locator('#unit-ap-0').textContent(),beforeRotation,'camera zoom does not spend AP');
+  await expanded.click();
+  assert.equal(await page.locator('#zoom-level').textContent(),'100%');
+  assert.equal(await expanded.getAttribute('aria-pressed'),'false');
+  assert.ok(await page.evaluate(()=>document.querySelector('.field-frame').getBoundingClientRect().height>=innerHeight-12),'map uses almost all short viewport height');
+  assert.ok(await page.locator('#bar').evaluate(e=>getComputedStyle(e).overflowY==='auto'),'short viewport has scrollable console');
+  await page.locator('#touch-orders').scrollIntoViewIfNeeded();
+  assert.ok(await page.locator('#touch-orders').evaluate(e=>{const r=e.getBoundingClientRect(),b=document.querySelector('#bar').getBoundingClientRect();return r.height>=44&&r.top>=b.top-1&&r.bottom<=b.bottom+1;}),'short console orders reachable');
+  await page.setViewportSize({width:390,height:844});await page.waitForTimeout(250);
+  console.log('Touch confirmation, rotation, tactical zoom and short landscape passed');
   await capture(page,{path:'artifacts/touch-ap-confirmed.png'});
   await page.setViewportSize({width:844,height:390});
   await cdp.send('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:1});

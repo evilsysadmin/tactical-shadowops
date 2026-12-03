@@ -606,6 +606,46 @@ try{
   await lootPage.locator('#dossier-0').click();
   assert.match(await item.textContent(),/Arma sin identificar × 1/);
  }finally{await lootPage.close();}
+ // NEXO identification through the real stock dialog, with a durable post-extraction fixture.
+ const identificationPage=await browser.newPage({viewport:{width:1280,height:900}});
+ try{
+  const economyKey='tactical-shadowops:economy:v1';
+  await identificationPage.addInitScript(key=>{
+   if(sessionStorage.getItem('identification-smoke-fixture'))return;
+   localStorage.setItem(key,JSON.stringify({version:1,starterWalletRepaired:true,balance:400,issued:1,settled:1,ownedWeapons:['kyonshang','veil-4'],ownedAccessories:[],equipmentUnits:{weapons:{kyonshang:2,'veil-4':2},accessories:{}},weaponInstances:{version:1,nextSerial:5,items:[{serial:1,model:'kyonshang',condition:100},{serial:2,model:'kyonshang',condition:100},{serial:3,model:'veil-4',condition:23,identified:false},{serial:4,model:'veil-4',condition:71,identified:false}]}}));
+   sessionStorage.setItem('identification-smoke-fixture','1');
+  },economyKey);
+  await identificationPage.goto(url,{waitUntil:'domcontentloaded'});
+  await identificationPage.locator('#mission-selection').waitFor({state:'visible',timeout:60000});
+  await identificationPage.locator('#open-stock-selection').click();
+  const stock=identificationPage.locator('#stock-list'),first=stock.locator('[data-stock-item="unknown-3"]'),second=stock.locator('[data-stock-item="unknown-4"]');
+  await first.waitFor({state:'visible'});
+  assert.match(await first.textContent(),/Arma sin identificar/);
+  assert.match(await second.textContent(),/Arma sin identificar/);
+  assert.equal(await first.locator('img').count(),0);
+  assert.doesNotMatch(await first.textContent(),/Veil-4|23\/100/);
+  assert.equal(await stock.locator('[data-stock-item="veil-4"]').count(),0);
+  await first.locator('[data-identify-serial="3"]').click();
+  const known=stock.locator('[data-stock-item="veil-4"]');
+  await known.waitFor({state:'visible'});
+  assert.match(await known.textContent(),/Veil-4/);
+  assert.match(await known.textContent(),/23\/100/);
+  assert.equal(await first.count(),0);
+  assert.ok(await second.isVisible());
+  assert.doesNotMatch(await second.textContent(),/Veil-4|71\/100/);
+  const readWallet=()=>identificationPage.evaluate(key=>JSON.parse(localStorage.getItem(key)),economyKey);
+  const after=await readWallet();
+  assert.equal(after.balance,250);
+  assert.deepEqual(after.weaponInstances.items.filter(i=>i.model==='veil-4').map(i=>[i.serial,i.identified,i.condition]),[[3,true,23],[4,false,71]]);
+  await identificationPage.getByRole('button',{name:'Cerrar almacén'}).click();
+  await identificationPage.reload({waitUntil:'domcontentloaded'});
+  await identificationPage.locator('#mission-selection').waitFor({state:'visible',timeout:60000});
+  await identificationPage.locator('#open-stock-selection').click();
+  await known.waitFor({state:'visible'});
+  assert.ok(await second.isVisible());
+  assert.equal(await stock.locator('[data-identify-serial="3"]').count(),0);
+  assert.equal((await readWallet()).balance,250);
+ }finally{await identificationPage.close();}
  await assertStagingAccountBrowser(browser);
  assert.deepEqual(errors,[]);
  if(assetState!=='premium'){console.warn('::warning::Live R2 artwork unavailable; see HTTP/CORS diagnostics. Deterministic premium and outage tests remain mandatory.');if(process.env.REQUIRE_LIVE_SPRITES==='1')assert.equal(assetState,'premium');}

@@ -12,7 +12,7 @@ let browser;
 try{
  for(let i=0;i<60;i++){try{if((await fetch(url)).ok)break;}catch{}if(i===59)throw Error('Preview unavailable');await new Promise(r=>setTimeout(r,250));}
  browser=await chromium.launch({args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
- const page=await browser.newPage({viewport:{width:1280,height:1000}});
+ let page=await browser.newPage({viewport:{width:1280,height:1000}});
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  page.on('console',m=>{if(m.type()==='warning'&&m.text().includes('[sprites]'))console.log(m.text());});
  page.on('requestfailed',r=>{if(r.url().endsWith('.webp'))console.log('Sprite request failed:',r.url(),r.failure()?.errorText);});
@@ -26,7 +26,7 @@ try{
   }catch(e){console.log('R2 HTTP',target,e.name,e.cause?.code||e.message);}
  }));
  await page.goto(url,{waitUntil:'domcontentloaded'});
- const canvas=page.locator('#game canvas');
+ let canvas=page.locator('#game canvas');
  await canvas.waitFor({state:'attached',timeout:20000});await page.waitForFunction(()=>document.querySelector('#game')?.dataset.environment==='static-v8');assert.ok(await page.locator('#mission-selection').isVisible());assert.ok(await canvas.isHidden());assert.ok(await page.locator('#deploy-squad').isHidden());
  async function assertNoTacticalView(){
   assert.ok(await canvas.isHidden());assert.ok(await page.locator('#squad-hud').isHidden());assert.ok(await page.locator('#bar').isHidden());
@@ -300,18 +300,28 @@ try{
  await capture(page,{path:'artifacts/fixture-mobile.png',fullPage:true});
  await page.unroute(pattern);
  await page.route(pattern,route=>route.abort());
- const cdp=await page.context().newCDPSession(page);
- await cdp.send('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:1});
- // Phaser detects touch support at boot, so enable emulation BEFORE reload.
- await freshReload();
+ // Use a real touch context: temporary CDP emulation can be reset by Playwright
+ // screenshot/viewport operations. Preserve the desktop context for later checks.
+ const desktopPage=page;
+ const desktopUrl=page.url();
+ const touchState=await page.context().storageState();
+ // Release the original Phaser canvas before opening another software GL scene.
+ await desktopPage.goto('about:blank');
+ const touchContext=await browser.newContext({viewport:{width:390,height:844},hasTouch:true,storageState:touchState});
+ page=await touchContext.newPage();canvas=page.locator('#game canvas');
+ page.on('pageerror',e=>errors.push(e.message));
+ await page.route(pattern,route=>route.abort());
+ await page.addInitScript(()=>{try{localStorage.removeItem('tactical-shadowops.mission.v1');}catch{}});
+ await page.goto(desktopUrl,{waitUntil:'domcontentloaded'});
+ const cdp=await touchContext.newCDPSession(page);
+ assert.ok(await page.evaluate(()=>navigator.maxTouchPoints>0&&matchMedia('(pointer:coarse)').matches),'touch context at boot');
  await page.waitForFunction(()=>document.querySelector('#game')?.dataset.spriteState==='fallback',{}, {timeout:15000});
  await assertNoTacticalView();await chooseMode('realtime');
  for(const i of [0,1]){assert.equal(await page.locator('#portrait-'+i).isHidden(),true);assert.equal(await page.locator('#initial-'+i).isVisible(),true);}
  await page.locator('#pause').click();
  await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('EN CURSO'));
  await capture(page,{path:'artifacts/fallback-mobile.png',fullPage:true});
- // Reuse the running Chromium scene. CDP sends actual touchStart/touchEnd
- // events, without a second concurrent SwiftShader/Phaser context.
+ // CDP dispatches actual touch events within the persistent touch context.
  await page.locator('#restart').click();
  await chooseMode('turns');
  await page.waitForFunction(()=>document.querySelector('#mission-phase').textContent.includes('TURNO 1'));
@@ -339,6 +349,7 @@ try{
     return {board:{width:board.width,height:board.height,left:board.left,right:board.right},barLeft:bar.left,endRight:end.right,endWidth:end.width,topHidden:document.getElementById('end-turn-top').getClientRects().length===0,scroll:document.documentElement.scrollWidth};
    });
    assert.ok(layout.board.width>0&&layout.board.height>0&&Math.abs(layout.board.width/layout.board.height-20/13)<.04,'map aspect preserved '+JSON.stringify(layout));
+   assert.ok(await page.evaluate(()=>matchMedia('(pointer:coarse)').matches),'rotation retains coarse pointer');
    assert.ok(layout.scroll<=width+1&&layout.endRight<=width+1&&layout.endWidth>0&&layout.topHidden,'mobile controls fit '+JSON.stringify(layout));
    if(width>height)assert.ok(layout.board.right<=layout.barLeft+1,'landscape map and commands are separate '+JSON.stringify(layout));
    assert.equal(await page.locator('#unit-ap-0').textContent(),beforeRotation,'rotation preserves AP');
@@ -346,7 +357,11 @@ try{
    if(width===844)await capture(page,{path:'artifacts/touch-landscape.png'});
   }
   console.log('Touch confirmation passed: first tap previews, second spends AP');
- }catch(error){console.log('Touch diagnostics',await page.evaluate(()=>({phase:document.querySelector('#mission-phase')?.textContent,preview:document.querySelector('#move-preview')?.textContent,ap:document.querySelector('#unit-ap-0')?.textContent,touchPoints:navigator.maxTouchPoints,hit:document.elementFromPoint(0,0)?.tagName})));await capture(page,{path:'artifacts/touch-failure.png',fullPage:true});throw error;}finally{await cdp.detach();}
+ }catch(error){console.log('Touch diagnostics',await page.evaluate(()=>({phase:document.querySelector('#mission-phase')?.textContent,preview:document.querySelector('#move-preview')?.textContent,ap:document.querySelector('#unit-ap-0')?.textContent,touchPoints:navigator.maxTouchPoints,hit:document.elementFromPoint(0,0)?.tagName})));await capture(page,{path:'artifacts/touch-failure.png',fullPage:true});throw error;}finally{await cdp.detach();await touchContext.close();page=desktopPage;canvas=page.locator('#game canvas');}
+ await page.goto(desktopUrl,{waitUntil:'domcontentloaded'});
+ await canvas.waitFor({state:'attached'});
+ await page.waitForFunction(()=>document.querySelector('#game')?.dataset.spriteState==='fallback',{}, {timeout:15000});
+ await chooseMode('turns');
  await page.locator('#restart').click();await page.locator('#briefing-back').click();
  await page.locator('#operation-settings summary').click();
  await page.locator('#new-op').click();

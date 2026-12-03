@@ -606,3 +606,21 @@ body[data-deployment=selection] .mission-selection-actions #selected-operation{d
 #dossier-carried-loot .inventory-consumable{grid-template-columns:minmax(0,1fr) auto;gap:8px}
 #dossier-carried-loot .inventory-slot-info{min-width:0;overflow-wrap:anywhere}
 #dossier-carried-loot .inventory-slot-info strong,#dossier-carried-loot .inventory-slot-info small{display:block}
+
+/* Compact selective game inventory: real source and carried state, no fake slots. */
+#loot-dialog{width:min(720px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;border:1px solid #6b918d;border-radius:8px;padding:16px;background:#1a2b31;color:#dbe8e6;box-shadow:0 12px 48px #0009}
+#loot-dialog::backdrop{background:#071016bb}
+#loot-dialog header,#loot-dialog footer{display:flex;justify-content:space-between;align-items:center;gap:8px}
+#loot-dialog h2{margin:0;font-size:19px}
+#loot-dialog h3{margin:0 0 8px;color:#a8d1c5;font-size:13px}
+.loot-dialog-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0}
+.loot-dialog-grid section{min-width:0;background:#122229;border:1px solid #405b61;border-radius:5px;padding:10px}
+[data-loot-choices]{display:grid;gap:5px}
+[data-loot-choices] label{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:8px;border:1px solid #405b61;border-radius:4px;padding:7px;cursor:pointer;min-height:40px}
+[data-loot-choices] input{accent-color:#8fd3c4}
+[data-loot-choices] label:has(input:checked){border-color:#8fd3c4;background:#203d39}
+[data-loot-inventory]{margin:0;padding-left:17px;display:grid;gap:6px;overflow-wrap:anywhere}
+[data-loot-consumables],[data-loot-status]{color:#b4ceca;font-size:12px;line-height:1.4}
+#loot-dialog footer button{min-height:40px}
+#loot-dialog [data-loot-confirm]:not(:disabled){background:#275c50;border-color:#8fd3c4}
+@media(max-width:520px){.loot-dialog-grid{grid-template-columns:1fr}#loot-dialog{padding:10px}}

@@ -737,6 +737,25 @@ try{
   assert.equal(await picker.locator('[data-loot-rounds]').inputValue(),'0');
   assert.equal(await picker.locator('[data-loot-keycards]').inputValue(),'0');
   assert.equal(await picker.locator('[data-loot-medkit]').isChecked(),false);
+  // A phone with browser chrome in landscape must retain the commit footer.
+  const lootCdp=await lootPage.context().newCDPSession(lootPage);
+  try{
+   await lootPage.setViewportSize({width:730,height:280});
+   await lootCdp.send('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:1});
+   await lootPage.waitForFunction(()=>matchMedia('(pointer:coarse)').matches);
+   const geometry=await picker.evaluate(e=>{
+    const list=e.querySelector('.loot-dialog-grid'),footer=e.querySelector('footer'),confirm=e.querySelector('[data-loot-confirm]');
+    const a=list.getBoundingClientRect(),b=footer.getBoundingClientRect(),c=confirm.getBoundingClientRect(),d=e.getBoundingClientRect();
+    const before=c.top;list.scrollTop=list.scrollHeight;
+    return {scrollable:list.scrollHeight>list.clientHeight,scrolled:list.scrollTop>0,listHeight:a.height,listBottom:a.bottom,footerTop:b.top,buttonBottom:c.bottom,buttonHeight:c.height,dialogBottom:d.bottom,viewport:innerHeight,stable:Math.abs(confirm.getBoundingClientRect().top-before)<1};
+   });
+   assert.ok(geometry.scrollable&&geometry.scrolled&&geometry.listHeight>=30&&geometry.listBottom<=geometry.footerTop+1,'loot contents scroll independently '+JSON.stringify(geometry));
+   assert.ok(geometry.stable&&geometry.buttonHeight>=44&&geometry.buttonBottom<=geometry.dialogBottom+1&&geometry.dialogBottom<=geometry.viewport+1,'loot confirmation remains visible '+JSON.stringify(geometry));
+  }finally{
+   await lootCdp.send('Emulation.setTouchEmulationEnabled',{enabled:false});
+   await lootCdp.detach();
+   await lootPage.setViewportSize({width:1280,height:800});
+  }
   await picker.locator('[data-loot-choices] input').check();
   await picker.locator('[data-loot-confirm]').click();
   assert.ok(await picker.isHidden());

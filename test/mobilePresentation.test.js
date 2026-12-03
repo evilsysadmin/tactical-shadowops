@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {fullscreenAvailable,toggleFullscreen,PHONE_QUERY} from '../src/mobilePresentation.js';
+import {fullscreenAvailable,toggleFullscreen,requestLandscape,releaseLandscape,PHONE_QUERY} from '../src/mobilePresentation.js';
 
 function fakeDocument(){
  const doc={fullscreenEnabled:true,fullscreenElement:null,documentElement:{}};
@@ -29,4 +29,20 @@ test('unsupported and denied fullscreen leave the mission untouched',async()=>{
 });
 test('presentation requires a coarse pointer and a phone-sized viewport',()=>{
  assert.equal(PHONE_QUERY,'(pointer:coarse) and (max-width:1100px)');
+});
+
+test('landscape is explicit, enters fullscreen before locking and can be released',async()=>{
+ const doc=fakeDocument(),calls=[];
+ const orientation={lock:async mode=>{assert.equal(doc.fullscreenElement,doc.documentElement);calls.push(mode);},unlock:()=>calls.push('unlock')};
+ assert.equal(await requestLandscape(doc,orientation),'locked');
+ releaseLandscape(orientation);
+ assert.deepEqual(calls,['landscape','unlock']);
+});
+test('unsupported or refused orientation returns manual fallback',async()=>{
+ const doc=fakeDocument();
+ assert.equal(await requestLandscape(doc,{}),'manual');
+ assert.equal(doc.fullscreenElement,null);
+ assert.equal(await requestLandscape(doc,{lock:async()=>{throw Error('denied');}}),'manual');
+ doc.fullscreenElement=null;doc.fullscreenEnabled=false;
+ assert.equal(await requestLandscape(doc,{lock:async()=>assert.fail('must not lock without fullscreen')}),'manual');
 });

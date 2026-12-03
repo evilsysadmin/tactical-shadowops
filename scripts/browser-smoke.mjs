@@ -363,16 +363,31 @@ try{
   await page.locator('#fire-menu').waitFor({state:'visible'});
   assert.equal(await page.locator('#touch-orders').getAttribute('aria-pressed'),'false');
   assert.equal(await page.locator('#unit-ap-0').textContent(),'6/6 AP','opening orders spends no AP');
-  assert.ok(await page.locator('[data-context-group="attack"] > summary').isVisible());
-  await page.locator('[data-context-group="attack"] > summary').click();
-  for(const id of ['smoke','lure','overwatch'])assert.ok(await page.locator('[data-context-group="attack"] [data-action="'+id+'"]').isVisible(),'attack includes '+id);
-  assert.equal(await page.locator('[data-action="suppress"]').count(),0,'do not advertise unsupported empty-tile fire');
-  assert.equal(await page.locator('#unit-ap-0').textContent(),'6/6 AP','expanding attack is not a command');
-  await page.locator('[data-context-group="move"] > summary').click();
-  assert.equal(await page.locator('[data-context-group="attack"]').getAttribute('open'),null,'only one category expanded');
-  assert.ok(await page.locator('#fire-menu-actions [data-action="move"]').isVisible());
-  assert.equal(await page.locator('#fire-menu-actions [data-action="move"]').evaluate(e=>getComputedStyle(e).position),'static','touch action sheet is not radial');
-  await page.locator('#fire-menu-close').click();
+  const radial=page.locator('#fire-menu');
+  async function assertWheel(){
+   const g=await radial.evaluate(e=>{
+    const d=e.getBoundingClientRect(),buttons=[...e.querySelectorAll('#fire-menu-actions button,#fire-menu-close')].map(b=>b.getBoundingClientRect());
+    const overlap=(a,b)=>a.left<b.right-1&&a.right>b.left+1&&a.top<b.bottom-1&&a.bottom>b.top+1;
+    return {circle:Math.abs(d.width-d.height)<2,inside:d.left>=0&&d.top>=0&&d.right<=innerWidth+1&&d.bottom<=innerHeight+1,targets:buttons.every(b=>b.width>=44&&b.height>=44&&b.left>=0&&b.top>=0&&b.right<=innerWidth+1&&b.bottom<=innerHeight+1),separate:buttons.every((a,i)=>buttons.slice(i+1).every(b=>!overlap(a,b)))};
+   });
+   assert.ok(Object.values(g).every(Boolean),'mobile radial geometry '+JSON.stringify(g));
+  }
+  await assertWheel();
+  await radial.locator('[data-context-group="attack"]').click();
+  for(const id of ['smoke','lure','overwatch'])assert.ok(await radial.locator('[data-action="'+id+'"]').isVisible(),'attack includes '+id);
+  assert.equal(await radial.locator('[data-action="suppress"]').count(),0,'do not advertise unsupported empty-tile fire');
+  assert.equal(await page.locator('#unit-ap-0').textContent(),'6/6 AP','entering attack is not a command');
+  await assertWheel();
+  await page.setViewportSize({width:730,height:280});await assertWheel();
+  await radial.locator('#fire-menu-close').click();
+  await assertWheel();
+  await page.setViewportSize({width:390,height:844});await assertWheel();
+  await radial.locator('[data-context-group="move"]').click();
+  assert.ok(await radial.locator('[data-action="move"]').isVisible());
+  assert.equal(await radial.locator('[data-action="move"]').evaluate(e=>getComputedStyle(e).position),'absolute','touch orders are radial');
+  await radial.locator('#fire-menu-close').click();
+  await radial.locator('#fire-menu-close').click();
+  assert.ok(await radial.isHidden());
   await canvas.scrollIntoViewIfNeeded();
   const normalBox=await canvas.boundingBox();assert.ok(normalBox);
   await tap(normalBox.x+normalBox.width*4/20,normalBox.y+normalBox.height*1.5/13);
@@ -384,13 +399,14 @@ try{
   await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:holdX,y:holdY,id:1}]});
   await page.locator('#fire-menu').waitFor({state:'visible',timeout:3000});
   assert.equal(await page.locator('#unit-ap-0').textContent(),'6/6 AP','hold never confirms the previous preview');
-  assert.ok(await page.locator('[data-context-group="move"] > summary').isVisible());
+  assert.ok(await page.locator('[data-context-group="move"]').isVisible());
   await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
-  await page.locator('[data-context-group="move"] > summary').click();
+  await page.locator('[data-context-group="move"]').click();
   assert.ok(await page.locator('#fire-menu-actions [data-action="move"]').isVisible());
   assert.equal(await page.locator('#unit-ammo-0').textContent(),ammoBeforeHold);
   assert.equal(await page.locator('#unit-ap-0').textContent(),'6/6 AP');
   assert.ok(await page.locator('#fire-menu').isVisible(),'release leaves context menu open');
+  await page.locator('#fire-menu-close').click();
   await page.locator('#fire-menu-close').click();
   await canvas.scrollIntoViewIfNeeded();
   const tapBox=await canvas.boundingBox();

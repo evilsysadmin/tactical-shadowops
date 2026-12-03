@@ -336,7 +336,7 @@ try{
  await page.waitForFunction(()=>document.querySelector('#game')?.dataset.spriteState==='fallback',{}, {timeout:15000});
  await assertNoTacticalView();assert.ok(await page.locator('#mobile-presentation').isHidden(),'presentation controls hidden before deployment');await chooseMode('realtime');
  assert.ok(await page.locator('#mobile-presentation').isVisible());
- assert.ok(await page.locator('#mobile-rotate-hint').isVisible());
+ assert.equal(await page.locator('#mobile-rotate-hint').count(),0,'no redundant permanent rotation hint');
  assert.ok(await page.locator('#mobile-landscape').isVisible(),'explicit landscape button in portrait');
  assert.equal(await page.locator('#mobile-fullscreen').isVisible(),await page.evaluate(()=>document.fullscreenEnabled!==false&&typeof document.documentElement.requestFullscreen==='function'&&typeof document.exitFullscreen==='function'));
  for(const i of [0,1]){assert.equal(await page.locator('#portrait-'+i).isHidden(),true);assert.equal(await page.locator('#initial-'+i).isVisible(),true);}
@@ -386,7 +386,7 @@ try{
    });
    assert.ok(layout.board.width>0&&layout.board.height>0&&Math.abs(layout.board.width/layout.board.height-20/13)<.04,'map aspect preserved '+JSON.stringify(layout));
    assert.ok(await page.evaluate(()=>matchMedia('(pointer:coarse)').matches),'rotation retains coarse pointer');
-   assert.equal(await page.locator('#mobile-rotate-hint').isVisible(),width<height,'rotation hint follows orientation');
+   assert.equal(await page.locator('#mobile-rotate-hint').count(),0,'rotation does not introduce a redundant hint');
    assert.equal(await page.locator('#mobile-landscape').isVisible(),width<height,'landscape affordance follows orientation');
    assert.ok(layout.scroll<=width+1&&layout.endRight<=width+1&&layout.endWidth>0&&layout.topHidden,'mobile controls fit '+JSON.stringify(layout));
    if(width>height){
@@ -397,6 +397,23 @@ try{
    assert.equal(await page.locator('#unit-ap-0').textContent(),beforeRotation,'rotation preserves AP');
    assert.match(await page.locator('#mission-phase').textContent(),/TURNO 1/);
   }
+  // Physical phone regression: the old flex hint collapsed into a few pixels
+  // and made the header taller than the entire battlefield.
+  for(const width of [320,360,390,430]){
+   await page.setViewportSize({width,height:740});await page.waitForTimeout(100);
+   const portraitLayout=await page.evaluate(()=>{
+    const rect=id=>document.querySelector(id).getBoundingClientRect();
+    const header=rect('.mission-header'),board=rect('.field-frame'),panel=rect('#mobile-presentation');
+    return {header:header.height,boardTop:board.top,panel:panel.height,buttons:[...document.querySelectorAll('#mobile-presentation button:not([hidden])')].map(e=>{const r=e.getBoundingClientRect();return {width:r.width,height:r.height,right:r.right};}),scroll:document.documentElement.scrollWidth};
+   });
+   assert.ok(portraitLayout.header<=190&&portraitLayout.boardTop<=260&&portraitLayout.panel<=100,'compact portrait header '+width+' '+JSON.stringify(portraitLayout));
+   assert.ok(portraitLayout.buttons.every(b=>b.width>=44&&b.height>=44&&b.right<=width+1)&&portraitLayout.scroll<=width+1,'portrait touch controls fit '+JSON.stringify(portraitLayout));
+  }
+  await page.setViewportSize({width:360,height:740});
+  const fallback=page.locator('#mobile-fullscreen-status');
+  await fallback.evaluate(e=>{e.textContent='Activa la rotación automática del móvil y gíralo para jugar en apaisado.';e.hidden=false;});
+  assert.ok(await fallback.evaluate(e=>{const r=e.getBoundingClientRect(),p=e.parentElement.getBoundingClientRect();return r.width>=p.width-1&&r.height<=90;}),'manual fallback takes a full row, never a squeezed column');
+  await fallback.evaluate(e=>{e.hidden=true;});
   // Match a short landscape browser viewport (navigation bars still visible).
   await page.setViewportSize({width:730,height:280});await page.waitForTimeout(250);
   const expanded=page.locator('#mobile-map-zoom');

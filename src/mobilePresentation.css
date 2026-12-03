@@ -1,10 +1,10 @@
 /* Mobile presentation controls never affect desktop or preparation screens. */
 #mobile-presentation{display:none}
 @media (pointer:coarse) and (max-width:1100px){
- body[data-deployment=deployed] #mobile-presentation:not([hidden]){display:flex;flex-wrap:wrap;align-items:center;gap:3px;margin-top:3px}
- #mobile-presentation button{min-height:44px;padding:4px 7px;font-size:10px;line-height:1.2;white-space:normal;text-align:center}
+ body[data-deployment=deployed] #mobile-presentation:not([hidden]){display:flex;flex-wrap:wrap;align-items:stretch;gap:3px;margin-top:3px;min-width:0;max-width:100%}
+ #mobile-presentation button{min-height:44px;padding:4px 7px;font-size:10px;line-height:1.2;white-space:normal;text-align:center;min-width:0;max-width:100%;flex:1 1 0;overflow-wrap:normal}
  #mobile-presentation small{font-size:10px;letter-spacing:0;line-height:1.2;color:#b5cbc7;overflow-wrap:anywhere}
- #mobile-fullscreen-status{flex-basis:100%}
+ #mobile-fullscreen-status{flex:0 0 100%;min-width:0;max-width:100%;white-space:normal;overflow-wrap:break-word}
 }
 
 /* Map First: tighter order palette and a bounded landscape combat rail.
@@ -15,7 +15,15 @@
  body[data-deployment=deployed] .ops-shell #bar .command-section .execute{flex:1}
  body[data-deployment=deployed] .ops-shell #bar .command-section #camera-bar{margin:0}
  body[data-deployment=deployed] .ops-shell #bar .deck-heading{min-height:12px}
- body[data-deployment=deployed] .ops-shell #mobile-rotate-hint{flex:1;min-width:0}
+ body[data-deployment=deployed] .mission-header{align-items:start}
+ /* Title and intel share row one; presentation controls own a full-width
+    second row, so the narrow title column cannot squeeze either button. */
+ body[data-deployment=deployed] .mission-header .mission-brand{display:contents}
+ body[data-deployment=deployed] .mission-brand h1{grid-column:1;grid-row:1;text-align:left;min-width:0}
+ body[data-deployment=deployed] .mission-header .mission-intel{align-self:start}
+ body[data-deployment=deployed] .mission-header .squad-hud{grid-row:3}
+ body[data-deployment=deployed] #mobile-presentation{grid-column:1/-1;grid-row:2;margin-top:0}
+ body[data-deployment=deployed] #mobile-presentation button{flex:1 1 0}
 }
 @media (pointer:coarse) and (max-width:1100px) and (orientation:landscape) and (max-height:600px){
  body[data-deployment=deployed] main>.ops-shell{grid-template-columns:minmax(0,1fr) clamp(244px,32vw,300px)}

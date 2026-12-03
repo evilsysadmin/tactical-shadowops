@@ -14,15 +14,28 @@ export function renderContainerOrganizer(root,state,agent,{preview,move}={}){
  stamps.set(root,stamp);
  drags.delete(root);
  const doc=root.ownerDocument,overview=root.querySelector('[data-container-overview]'),list=root.querySelector('[data-container-items]');
+ const anatomy=[...root.closest('#operative-dossier')?.querySelectorAll('[data-anatomy-zone]')??[]];
+ const clearTargets=()=>{for(const node of [...anatomy,...overview.querySelectorAll('[data-container-zone]')]){delete node.dataset.dropReady;delete node.dataset.dropAllowed;}};
+ function bindTarget(node,zone){
+  const canDrop=()=>{const uid=drags.get(root);return uid&&preview?.(uid,zone)?.ok?uid:null;};
+  node.ondragover=e=>{if(!canDrop())return;e.preventDefault();e.dataTransfer.dropEffect='move';node.dataset.dropReady='true';};
+  node.ondragleave=e=>{if(!e.relatedTarget||!node.contains(e.relatedTarget))delete node.dataset.dropReady;};
+  node.ondrop=e=>{e.preventDefault();const uid=canDrop();drags.delete(root);clearTargets();if(uid)move?.(uid,zone);};
+ }
+ for(const node of anatomy){
+  const zone=zones.find(z=>z.id===node.dataset.anatomyZone);if(!zone)continue;
+  const count=node.querySelector('[data-anatomy-count]');
+  if(count)count.textContent=zone.used+'/'+zone.capacity+' u';
+  node.setAttribute('aria-label',zone.name+': '+zone.used+'/'+zone.capacity+' u'+(zone.reserved?' · '+zone.reserved+' reservadas':''));
+  bindTarget(node,zone.id);
+ }
+ clearTargets();
  overview.replaceChildren(...zones.map(z=>{
   const box=doc.createElement('div'),label=doc.createElement('strong'),detail=doc.createElement('small'),meter=doc.createElement('meter');
   box.dataset.containerZone=z.id;label.textContent=z.name;detail.textContent=z.used+'/'+z.capacity+' u'+(z.reserved?' · '+z.reserved+' reservadas':'');
   meter.min=0;meter.max=Math.max(z.capacity,z.used+z.reserved);meter.value=z.used+z.reserved;meter.setAttribute('aria-label',z.name+' · ocupado y reservado');
   box.title='Arrastra un objeto suelto aquí';
-  const canDrop=()=>{const uid=drags.get(root);return uid&&preview?.(uid,z.id)?.ok?uid:null;};
-  box.ondragover=e=>{if(!canDrop())return;e.preventDefault();e.dataTransfer.dropEffect='move';box.dataset.dropReady='true';};
-  box.ondragleave=()=>{delete box.dataset.dropReady;};
-  box.ondrop=e=>{e.preventDefault();delete box.dataset.dropReady;const uid=canDrop();drags.delete(root);if(uid)move?.(uid,z.id);};
+  bindTarget(box,z.id);
   box.append(label,detail,meter);return box;
  }));
  list.replaceChildren();
@@ -32,8 +45,8 @@ export function renderContainerOrganizer(root,state,agent,{preview,move}={}){
   row.dataset.containerItem=item.uid;name.textContent=item.label+' · '+item.load+' u';
   name.draggable=plans[index].some(({plan})=>plan?.ok);
   if(name.draggable)name.title='Arrastra a una zona o usa el selector';
-  name.ondragstart=e=>{if(!name.draggable){e.preventDefault();return;}drags.set(root,item.uid);e.dataTransfer.setData('text/plain',item.uid);e.dataTransfer.effectAllowed='move';};
-  name.ondragend=()=>{drags.delete(root);for(const box of overview.querySelectorAll('[data-drop-ready]'))delete box.dataset.dropReady;};
+  name.ondragstart=e=>{if(!name.draggable){e.preventDefault();return;}drags.set(root,item.uid);e.dataTransfer.setData('text/plain',item.uid);e.dataTransfer.effectAllowed='move';for(const target of [...anatomy,...overview.querySelectorAll('[data-container-zone]')]){const zone=target.dataset.anatomyZone??target.dataset.containerZone;if(preview?.(item.uid,zone)?.ok)target.dataset.dropAllowed='true';}};
+  name.ondragend=()=>{drags.delete(root);clearTargets();};
   select.setAttribute('aria-label','Ubicación de '+item.label);select.disabled=!plans[index].some(({plan})=>plan?.ok);
   for(const {target,plan} of plans[index]){
    const option=doc.createElement('option'),current=target===item.container;

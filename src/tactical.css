@@ -674,3 +674,9 @@ body[data-deployment=selection] .mission-selection-actions #selected-operation{d
 [data-container-items] [draggable=true]{cursor:grab}
 [data-container-items] [draggable=true]:active{cursor:grabbing}
 [data-container-overview]>[data-drop-ready=true]{border-color:#8fd3c4;background:#254b43;outline:1px solid #8fd3c4}
+
+.anatomy-storage-targets [data-anatomy-zone] rect{fill:#14282de8;stroke:#71968a;stroke-width:1;pointer-events:all}
+.anatomy-storage-targets text{fill:#c5e1d5;pointer-events:none}
+.anatomy-storage-targets [data-drop-allowed=true] rect{stroke:#90dfbd;stroke-width:1.6;fill:#245145}
+.anatomy-storage-targets [data-drop-ready=true] rect{fill:#376e58;stroke:#d2ffe3;stroke-width:2}
+[data-container-overview]>[data-drop-allowed=true]{border-color:#90dfbd}

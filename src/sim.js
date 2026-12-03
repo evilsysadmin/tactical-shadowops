@@ -1,3 +1,5 @@
+import {carriedLoot} from './carriedLoot.js';
+import {pickupLoad} from './carriedLoad.js';
 import {enemyGameDamage} from './enemyGameDamage.js';
 import {discardLootPlan} from './carriedLootDiscard.js';
 import {carriedAccessoryPlan,carriedWeaponPlan} from './carriedLootUse.js';
@@ -333,7 +335,10 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   const reason=state.phase!=='active'?'inactive':!g?'none':a.hack?'busy':turnMode&&!ready()?'phase':turnMode&&a.ap<ap?'budget':null;
   const gi=g?state.guards.indexOf(g):-1;
   const inventory=gi>=0?guardInventory(gi,g):{rounds:0,keycards:0,medkits:0,equipment:[]};
-  return {ok:reason===null,reason,ap,guard:gi,rounds:inventory.rounds,keycard:inventory.keycards>0&&state.keycards===0,medkit:inventory.medkits>0&&a.loadout.medkits<MEDKIT_CAP,salvage:inventory.equipment};
+  const medkit=inventory.medkits>0&&a.loadout.medkits<MEDKIT_CAP;
+  const load=pickupLoad(a,carriedLoot(state,a),inventory.equipment,medkit);
+  const blocked=reason===null&&!load.ok;
+  return {ok:reason===null&&!blocked,reason:blocked?'capacity':reason,ap,guard:gi,rounds:inventory.rounds,keycard:inventory.keycards>0&&state.keycards===0,medkit,salvage:inventory.equipment,load};
  }
  function previewLootAccessory(id,index=state.selected){
   const a=state.agents[index],plan=carriedAccessoryPlan(state,a,id);

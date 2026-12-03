@@ -1,23 +1,9 @@
 import {carriedLoad} from './carriedLoad.js';
-import {salvageDefinition} from './missionSalvage.js';
+import {carriedLoot} from './carriedLoot.js';
+export {carriedLoot} from './carriedLoot.js';
 const stamps=new WeakMap();
 // Read-only projection of the same recovered objects used by mission settlement.
 // Do not create a second independently mutable stock ledger.
-export function carriedLoot(state,agent){
- const identity=agent?.serviceId??agent?.name;
- if(!identity)return [];
- const totals=new Map();
- for(const guard of state?.guards??[]){
-  if(guard.hp!==0||!guard.searched||!guard.salvageRecovered||guard.recoveredBy!==identity||!Array.isArray(guard.recoveredEquipment))continue;
-  for(const entry of guard.recoveredEquipment){
-   const def=salvageDefinition(entry?.group,entry?.id);
-   if(!def||!Number.isSafeInteger(entry.quantity)||entry.quantity<=0)continue;
-   const key=entry.group+':'+entry.id,previous=totals.get(key);
-   totals.set(key,{group:entry.group,id:entry.id,name:def.name,quantity:(previous?.quantity??0)+entry.quantity});
-  }
- }
- return [...totals.values()];
-}
 export function renderCarriedLoot(section,state,agent,options={}){
  if(!section)return;
  const items=carriedLoot(state,agent),load=carriedLoad(agent,items),plans=items.map(item=>item.group==='accessories'?options.preview?.(item.id):item.group==='weapons'?options.previewWeapon?.(item.id):null),stamp=JSON.stringify([load,items,plans.map(p=>p&&[p.ok,p.reason,p.ap])]);
@@ -26,7 +12,7 @@ export function renderCarriedLoot(section,state,agent,options={}){
  if(!list)return;
  stamps.set(section,stamp);list.replaceChildren();
  const summary=document.createElement('p');summary.className='briefing-note';summary.dataset.carriedLoad='true';summary.textContent='Fuerza '+load.strength+' · Carga '+load.total+'/'+load.capacity+' u'+(load.overloaded?' · Sobrecarga':'');
- summary.title='Unidades abstractas de juego: equipo y botiquines. Sin penalización de movimiento todavía.';
+ summary.title='Unidades abstractas de juego: equipo y botiquines. El material que supere la capacidad no se puede recoger. Sin penalización de movimiento todavía.';
  const meter=document.createElement('meter');meter.min=0;meter.max=Math.max(load.capacity,load.total,1);meter.value=load.total;meter.setAttribute('aria-label','Carga contabilizada');meter.style.width='100%';
  list.append(summary,meter);
  if(!items.length){const empty=document.createElement('small');empty.textContent='Sin material recuperado';list.append(empty);return;}

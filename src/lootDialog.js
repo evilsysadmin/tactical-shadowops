@@ -2,7 +2,7 @@ import {visibleWeaponMarking} from './equipmentMarkings.js';
 import {inventoryThumbnail} from './inventoryThumbnail.js';
 import {stowedEquipment} from './carriedLootUse.js';
 import {salvageDisplayName} from './missionSalvage.js';
-import {carriedLoot} from './carriedLoot.js';
+import {carriedLoot,looseCarriedLoot} from './carriedLoot.js';
 import {carriedLoad} from './carriedLoad.js';
 import {equipmentSlotLabel} from './accessoryLoadout.js';
 
@@ -37,8 +37,8 @@ export function createLootDialog(dialog,{getSim,commit,focus}){
   const items=carriedLoot(sim.state,a),load=carriedLoad(a,items);
   const lines=[
    ...Object.values(a.loadout.slots).filter(s=>s.weapon).map(s=>({group:'weapons',id:s.weapon,accessory:s.accessory,unknown:!!s.lootWeapon&&!visibleWeaponMarking(s.weapon),text:(s.lootWeapon?salvageDisplayName('weapons',s.weapon):equipmentSlotLabel(s))+' · Equipado'})),
-   ...stowedEquipment(a).map(s=>({group:'weapons',id:s.id,accessory:s.accessory,text:s.name+' · Equipo propio guardado'})),
-   ...items.map(o=>({group:o.group,id:o.id,unknown:o.group==='weapons'&&!visibleWeaponMarking(o.id),text:salvageDisplayName(o.group,o.id)+' × '+o.quantity+' · Recuperado'})),
+   ...stowedEquipment(a).filter(s=>s.id).map(s=>({group:'weapons',id:s.id,accessory:s.accessory,text:s.name+' · Equipo propio guardado'})),
+   ...looseCarriedLoot(sim.state,a).map(o=>({group:o.group,id:o.id,unknown:o.group==='weapons'&&!visibleWeaponMarking(o.id),text:salvageDisplayName(o.group,o.id)+' × '+o.quantity+' · Recuperado'})),
    {text:'Carga actual: '+load.total+'/'+load.capacity+' u'}
   ];
   inventory.replaceChildren(...lines.map(item=>{const li=doc.createElement('li'),text=doc.createElement('span');text.textContent=item.text;if(item.group)li.append(inventoryThumbnail(item.group,item.id,doc,item.accessory,item.unknown));li.append(text);return li;}));

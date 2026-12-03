@@ -14,11 +14,12 @@ export function carriedAccessorySource(state,agent,id){
  }
  return null;
 }
-export function carriedAccessoryPlan(state,agent,id){
+export function carriedAccessoryPlan(state,agent,id,key=agent?.loadout?.activeSlot){
  const reject=reason=>({ok:false,reason});
  if(state?.phase!=='active'||!agent||agent.hp<=0)return reject('inactive');
- const key=agent.loadout?.activeSlot,slot=agent.loadout?.slots?.[key];
- if(!slot||slot.accessory)return reject('occupied');
+ const slot=['primary','secondary'].includes(key)?agent.loadout?.slots?.[key]:null;
+ if(!slot?.weapon)return reject('empty-slot');
+ if(slot.accessory)return reject('occupied');
  const guard=carriedAccessorySource(state,agent,id);
  if(guard===null)return reject('not-owned');
  const plan=accessoryAssignmentPlan(agent.loadout,key,id,[id]);
@@ -29,12 +30,11 @@ export function carriedAccessoryPlan(state,agent,id){
 
 /* First field-swap slice: retain the original deployment slot intact (except
  * the transferred generic game reserve), and never mint loaded rounds. */
-export function carriedWeaponPlan(state,agent,id){
+export function carriedWeaponPlan(state,agent,id,key=agent?.loadout?.activeSlot){
  const reject=reason=>({ok:false,reason});
  if(state?.phase!=='active'||!agent||agent.hp<=0)return reject('inactive');
- const key=agent.loadout?.activeSlot,slot=agent.loadout?.slots?.[key],weapon=salvageDefinition('weapons',id);
+ const slot=['primary','secondary'].includes(key)?agent.loadout?.slots?.[key]:null,weapon=salvageDefinition('weapons',id);
  if(!slot||!weapon||!fitsWeaponSlot(weapon,key))return reject('slot');
- if(slot.lootWeapon)return reject('already-loot');
  if(slot.lootAccessory)return reject('loot-accessory');
  if(slot.weapon===id)return reject('equipped');
  const other=agent.loadout.slots[key==='primary'?'secondary':'primary'];
@@ -45,7 +45,10 @@ export function carriedWeaponPlan(state,agent,id){
  for(const [guard,g] of (state.guards??[]).entries()){
   const quantity=ownedRecoveredEntries(g,owner).filter(e=>e.group==='weapons'&&e.id===id&&Number.isSafeInteger(e.quantity)&&e.quantity>0).reduce((n,e)=>n+e.quantity,0);
   if(quantity<=used.filter(s=>s.guard===guard&&s.id===id).length)continue;
-  return {ok:true,reason:null,key,guard,slot:{weapon:id,magazine:0,reserve:slot.reserve,lootWeapon:{guard,id,original:{...slot,reserve:0}}}};
+  const original=slot.lootWeapon?.original??{...slot,reserve:0};
+  const reserve=slot.reserve+(slot.lootWeapon?slot.magazine:0);
+  if(!Number.isSafeInteger(reserve)||reserve<0)return reject('invalid');
+  return {ok:true,reason:null,key,guard,slot:{weapon:id,magazine:0,reserve,lootWeapon:{guard,id,original}}};
  }
  return reject('not-owned');
 }
@@ -56,7 +59,7 @@ export function stowedEquipment(agent){
  return ['primary','secondary'].flatMap(key=>{
   const slot=agent?.loadout?.slots?.[key],original=slot?.lootWeapon?.original;
   const def=weaponDefinition(original?.weapon);
-  return def?[{key,id:def.id,name:def.name,accessory:original.accessory??null}]:[];
+  return def?[{key,id:def.id,name:def.name,accessory:original.accessory??null}]:original?.weapon===null?[{key,id:null,name:'Ranura originalmente vacía',accessory:null}]:[];
  });
 }
 export function restoreStowedPlan(state,agent,key){
@@ -64,12 +67,19 @@ export function restoreStowedPlan(state,agent,key){
  if(state?.phase!=='active'||!agent||agent.hp<=0)return reject('inactive');
  if(!['primary','secondary'].includes(key))return reject('slot');
  const slot=agent.loadout?.slots?.[key],original=slot?.lootWeapon?.original;
- if(!fitsWeaponSlot(weaponDefinition(original?.weapon),key)||original.lootWeapon||original.lootAccessory)return reject('not-owned');
+ if(!original||(original.weapon!==null&&!fitsWeaponSlot(weaponDefinition(original.weapon),key))||original.lootWeapon||original.lootAccessory)return reject('not-owned');
  const other=agent.loadout.slots[key==='primary'?'secondary':'primary'];
- if(weaponDefinition(original.weapon).category==='pistols'&&weaponDefinition(other?.weapon)?.category==='pistols')return reject('one-pistol');
+ if(weaponDefinition(original.weapon)?.category==='pistols'&&weaponDefinition(other?.weapon)?.category==='pistols')return reject('one-pistol');
  const counts=[original.magazine,original.reserve,slot.magazine,slot.reserve];
  if(!counts.every(n=>Number.isSafeInteger(n)&&n>=0))return reject('invalid');
  const reserve=original.reserve+slot.magazine+slot.reserve;
  if(!Number.isSafeInteger(reserve))return reject('invalid');
+ if(original.weapon===null){
+  const otherKey=key==='primary'?'secondary':'primary';
+  if(!weaponDefinition(other?.weapon))return reject('slot');
+  const otherReserve=other.reserve+reserve;
+  if(!Number.isSafeInteger(otherReserve)||otherReserve<0)return reject('invalid');
+  return {ok:true,reason:null,key,slot:{...original,reserve:0},otherKey,otherSlot:{...other,reserve:otherReserve}};
+ }
  return {ok:true,reason:null,key,slot:{...original,reserve}};
 }

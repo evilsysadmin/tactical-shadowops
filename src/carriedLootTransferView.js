@@ -7,7 +7,7 @@ export function renderTransferControls(section,{recipient,preview,transfer}){
   const id=row.dataset.lootItem,group=salvageDefinition('weapons',id)?'weapons':'accessories';
   let actions=row.querySelector('.loot-row-actions');
   if(!actions){actions=section.ownerDocument.createElement('div');actions.className='loot-row-actions';row.append(actions);}
-  for(const button of row.querySelectorAll(':scope > button'))actions.append(button);
+  for(const control of row.querySelectorAll(':scope > button, :scope > .loot-equip-actions'))actions.append(control);
   let button=actions.querySelector('[data-transfer-loot]');
   if(!recipient){button?.remove();continue;}
   if(!button){button=section.ownerDocument.createElement('button');button.type='button';button.dataset.transferLoot=id;actions.append(button);}

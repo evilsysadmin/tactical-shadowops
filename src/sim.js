@@ -348,8 +348,8 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   const why=reason??failure;
   return {ok:why===null,reason:why,ap,guard:gi,rounds:inventory.rounds,keycard:inventory.keycards>0&&state.keycards===0,medkit,salvage,load,choices:bodyLootChoices(objects),canSelect:reason===null&&objects.length>0};
  }
- function previewLootAccessory(id,index=state.selected){
-  const a=state.agents[index],plan=carriedAccessoryPlan(state,a,id);
+ function previewLootAccessory(id,index=state.selected,key=state.agents[index]?.loadout?.activeSlot){
+  const a=state.agents[index],plan=carriedAccessoryPlan(state,a,id,key);
   if(!plan.ok)return plan;
   const ap=turnMode?2:0;
   if(!ready()||!turnMode&&!state.paused)return {...plan,ok:false,reason:turnMode?'phase':'pause',ap};
@@ -357,16 +357,16 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   if(turnMode&&a.ap<ap)return {...plan,ok:false,reason:'budget',ap};
   return {...plan,ap};
  }
- function useLootAccessory(id,index=state.selected){
-  const plan=previewLootAccessory(id,index);if(!plan.ok)return false;
+ function useLootAccessory(id,index=state.selected,key=state.agents[index]?.loadout?.activeSlot){
+  const plan=previewLootAccessory(id,index,key);if(!plan.ok)return false;
   const a=state.agents[index];
   if(turnMode&&!spend(a,plan.ap))return false;
   a.loadout.slots[plan.key]=plan.slot;a.target=null;
   if(turnMode){state.turn.stage='action';state.turn.remaining=.3;}
   notify(a.name+': accesorio recuperado equipado.');return true;
  }
- function previewLootWeapon(id,index=state.selected){
-  const a=state.agents[index],plan=carriedWeaponPlan(state,a,id);
+ function previewLootWeapon(id,index=state.selected,key=state.agents[index]?.loadout?.activeSlot){
+  const a=state.agents[index],plan=carriedWeaponPlan(state,a,id,key);
   if(!plan.ok)return plan;
   const ap=turnMode?2:0;
   if(!ready()||!turnMode&&!state.paused)return {...plan,ok:false,reason:turnMode?'phase':'pause',ap};
@@ -375,8 +375,8 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   if(turnMode&&a.ap<ap)return {...plan,ok:false,reason:'budget',ap};
   return {...plan,ap};
  }
- function useLootWeapon(id,index=state.selected){
-  const plan=previewLootWeapon(id,index);if(!plan.ok)return false;
+ function useLootWeapon(id,index=state.selected,key=state.agents[index]?.loadout?.activeSlot){
+  const plan=previewLootWeapon(id,index,key);if(!plan.ok)return false;
   const a=state.agents[index];
   if(turnMode&&!spend(a,plan.ap))return false;
   a.loadout.slots[plan.key]=plan.slot;a.target=null;
@@ -395,7 +395,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
  function restoreStowed(key,index=state.selected){
   const plan=previewRestoreStowed(key,index);if(!plan.ok)return false;
   const a=state.agents[index];if(turnMode&&!spend(a,plan.ap))return false;
-  a.loadout.slots[key]=plan.slot;a.target=null;
+  a.loadout.slots[key]=plan.slot;if(plan.otherKey){a.loadout.slots[plan.otherKey]=plan.otherSlot;if(a.loadout.activeSlot===key)a.loadout.activeSlot=plan.otherKey;}a.target=null;
   if(turnMode){state.turn.stage='action';state.turn.remaining=.3;}
   notify(a.name+': equipo original recuperado del inventario.');return true;
  }

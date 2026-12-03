@@ -2,7 +2,7 @@
 // existing validators/handlers; navigation never commits a simulation action.
 const families=[
  ['attack','Ataque','M12 2v4m0 12v4M2 12h4m12 0h4 M12 5a7 7 0 1 0 0 14 7 7 0 1 0 0-14'],
- ['move','Movimiento','M12 3v18M3 12h18M12 3 9 6m3-3 3 3M21 12l-3-3m3 3-3 3M12 21l-3-3m3 3 3-3M3 12l3-3m-3 3 3 3'],
+ ['move','Movimiento','M12 3v18M3 12h18M12 3l-3 3m3-3 3 3M21 12l-3-3m3 3-3 3M12 21l-3-3m3 3 3-3M3 12l3-3m-3 3 3 3'],
  ['interact','Interacción','M4 8h16v13H4zM8 8V5h8v3M4 13h16'],
  ['operative','Operativo','M12 4a3 3 0 1 0 0 6 3 3 0 1 0 0-6 M5 21v-3a7 7 0 0 1 14 0v3z']
 ];
@@ -52,7 +52,7 @@ export function mountMobileRadial(dialog,options,actions,anchor,caption){
    if(paged){const pages=Math.ceil(entries.length/perPage),b=navButton('Más '+(page+1)+'/'+pages,'M6 9l6 6 6-6',()=>{page=(page+1)%pages;render();});b.dataset.contextNext='';buttons.push(b);}
   }
   buttons.forEach((b,i)=>{
-   const p=radialPoint(i,buttons.length,active?.36:.35);b.style.left=p.left+'%';b.style.top=p.top+'%';actions.append(b);
+   const p=radialPoint(i,buttons.length,active ? .36 : .35);b.style.left=p.left+'%';b.style.top=p.top+'%';actions.append(b);
   });
   // Focus the neutral central navigation control, not an actual command.
   close.focus({preventScroll:true});

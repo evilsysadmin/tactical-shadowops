@@ -1,13 +1,16 @@
 import './mobilePresentation.css';
+import './releaseNotice.css';
+import {mountReleaseNotice} from './releaseNotice.js';
 import {mountMobilePresentation} from './mobilePresentation.js';
 import {configureGameStorage} from './accountStorage.js';
 import {createSessionClient,STAGING_HOST,ISSUER} from './stagingSession.js';
 
 function local(){try{return window.localStorage;}catch{return null;}}
-let accessBlocked=false;
+let accessBlocked=false,stopReleaseNotice=()=>{};
 function blocked(){
  if(accessBlocked)return;
  accessBlocked=true;
+ stopReleaseNotice();
  delete document.documentElement.dataset.tacticalReady;
  for(const dialog of document.querySelectorAll('dialog[open]'))dialog.close();
  // Preserve the old account's namespace until this document is destroyed.
@@ -23,7 +26,7 @@ function blocked(){
  const login=document.createElement('a');login.href=ISSUER+'/login?app=tactical';login.textContent='Entrar con ShadowOps ID';login.style.color='white';
  panel.append(heading,note,retry,login);document.documentElement.append(panel);
 }
-function ready(){if(accessBlocked)return;document.body.style.visibility='';document.body.inert=false;document.documentElement.dataset.tacticalReady='true';mountMobilePresentation();}
+function ready(){if(accessBlocked)return;document.body.style.visibility='';document.body.inert=false;document.documentElement.dataset.tacticalReady='true';mountMobilePresentation();stopReleaseNotice=mountReleaseNotice(import.meta.env.VITE_SOURCE_SHA);}
 async function boot(){
  if(location.hostname!==STAGING_HOST){configureGameStorage(local(),null);await import('./main.js');ready();return;}
  const client=createSessionClient();

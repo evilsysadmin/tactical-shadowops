@@ -1,4 +1,5 @@
 import './mobilePresentation.css';
+import './mobileLoot.css';
 import './releaseNotice.css';
 import {mountReleaseNotice} from './releaseNotice.js';
 import {mountMobilePresentation} from './mobilePresentation.js';

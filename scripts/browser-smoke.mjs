@@ -597,14 +597,14 @@ try{
   await lootPage.keyboard.press('KeyI');
   const loot=lootPage.locator('#dossier-carried-loot'),item=loot.locator('[data-loot-item="sidearm"]');
   await item.waitFor({state:'visible'});
-  assert.match(await item.textContent(),/Arma sin identificar × 1/);
+  assert.match(await item.textContent(),/Beretta 92 · Sin analizar × 1/);
   assert.ok(await item.evaluate(e=>{const r=e.getBoundingClientRect(),d=e.closest('dialog').getBoundingClientRect();return r.top>=d.top&&r.bottom<=d.bottom&&r.bottom<=innerHeight;}),'recovered item visible without scrolling');
   await lootPage.keyboard.press('KeyI');
   await lootPage.locator('#dossier-1').click();
   assert.match(await loot.textContent(),/Sin material recuperado/);
   await lootPage.getByRole('button',{name:'Cerrar ficha'}).click();
   await lootPage.locator('#dossier-0').click();
-  assert.match(await item.textContent(),/Arma sin identificar × 1/);
+  assert.match(await item.textContent(),/Beretta 92 · Sin analizar × 1/);
  }finally{await lootPage.close();}
  // NEXO identification through the real stock dialog, with a durable post-extraction fixture.
  const identificationPage=await browser.newPage({viewport:{width:1280,height:900}});
@@ -620,10 +620,10 @@ try{
   await identificationPage.locator('#open-stock-selection').click();
   const stock=identificationPage.locator('#stock-list'),first=stock.locator('[data-stock-item="unknown-3"]'),second=stock.locator('[data-stock-item="unknown-4"]');
   await first.waitFor({state:'visible'});
-  assert.match(await first.textContent(),/Arma sin identificar/);
-  assert.match(await second.textContent(),/Arma sin identificar/);
+  assert.match(await first.textContent(),/VEIL-4 · Sin analizar/);
+  assert.match(await second.textContent(),/VEIL-4 · Sin analizar/);
   assert.equal(await first.locator('img').count(),0);
-  assert.doesNotMatch(await first.textContent(),/Veil-4|23\/100/);
+  assert.doesNotMatch(await first.textContent(),/23\/100/);
   assert.equal(await stock.locator('[data-stock-item="veil-4"]').count(),0);
   await first.locator('[data-identify-serial="3"]').click();
   const known=stock.locator('[data-stock-item="veil-4"]');
@@ -632,7 +632,7 @@ try{
   assert.match(await known.textContent(),/23\/100/);
   assert.equal(await first.count(),0);
   assert.ok(await second.isVisible());
-  assert.doesNotMatch(await second.textContent(),/Veil-4|71\/100/);
+  assert.doesNotMatch(await second.textContent(),/71\/100/);
   const readWallet=()=>identificationPage.evaluate(key=>JSON.parse(localStorage.getItem(key)),economyKey);
   const after=await readWallet();
   assert.equal(after.balance,250);

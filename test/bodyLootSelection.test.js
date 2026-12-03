@@ -44,7 +44,7 @@ test('selection exposes readable markings without disclosing technical condition
  const sim=makeSim(MAP,{mode:'turns'}),a=sim.state.agents[0],g=sim.state.guards[0];
  Object.assign(g,{hp:0,x:a.x+.2,y:a.y,mode:'down',inventory:{equipment:[{group:'weapons',id:'sidearm',quantity:1},{group:'accessories',id:'optic',quantity:1}],weaponConditions:{sidearm:[42]},rounds:0,keycards:0,medkits:0}});
  const [unknown,accessory]=sim.previewSearch(0).choices;
- assert.equal(unknown.name,'Beretta 92 · Sin analizar');assert.equal(unknown.artId,null);
+ assert.equal(unknown.name,'Beretta 92 · Sin analizar');assert.equal(unknown.artId,'sidearm');
  assert.equal(unknown.condition,undefined);assert.equal(unknown.id,undefined);
  assert.equal(accessory.artId,'optic');assert.equal(accessory.group,'accessories');
 });

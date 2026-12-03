@@ -25,7 +25,21 @@ try{
    console.log('R2 HTTP',target,res.status,'type',res.headers.get('content-type'),'ACAO',res.headers.get('access-control-allow-origin'));if(res.ok&&res.headers.get('content-type')?.startsWith('image/webp')){const data=Buffer.from(await res.arrayBuffer());if(data.length<=2*1024*1024&&data.subarray(0,4).toString()==='RIFF'&&data.subarray(8,12).toString()==='WEBP')artwork.set(target,data);}else await res.body?.cancel();
   }catch(e){console.log('R2 HTTP',target,e.name,e.cause?.code||e.message);}
  }));
+ const expectedRelease=process.env.GITHUB_SHA;
+ const testRelease=/^[a-f0-9]{40}$/.test(expectedRelease||'');
+ const publishedRelease=expectedRelease==='f'.repeat(40)?'e'.repeat(40):'f'.repeat(40);
+ if(testRelease)await page.route('**/release.json',route=>route.fulfill({json:{source_sha:publishedRelease}}));
  await page.goto(url,{waitUntil:'domcontentloaded'});
+ if(testRelease){
+  await page.locator('#release-notice').waitFor({state:'visible',timeout:20000});
+  assert.equal(await page.locator('html').getAttribute('data-source-sha'),expectedRelease,'bundle identifies the exact build SHA');
+  assert.match(await page.locator('#release-notice').textContent(),/Nueva versión disponible/);
+  const oldUrl=page.url();
+  await page.locator('#release-notice').getByRole('button',{name:'Más tarde'}).click();
+  assert.ok(await page.locator('#release-notice').isHidden());
+  assert.equal(page.url(),oldUrl,'deferring never reloads');
+  await page.unroute('**/release.json');
+ }
  let canvas=page.locator('#game canvas');
  await canvas.waitFor({state:'attached',timeout:20000});await page.waitForFunction(()=>document.querySelector('#game')?.dataset.environment==='static-v8');assert.ok(await page.locator('#mission-selection').isVisible());assert.ok(await canvas.isHidden());assert.ok(await page.locator('#deploy-squad').isHidden());
  async function assertNoTacticalView(){

@@ -339,7 +339,7 @@ try{
  assert.equal(await page.locator('#mobile-rotate-hint').count(),0,'no redundant permanent rotation hint');
  assert.ok(await page.locator('#mobile-landscape').isVisible(),'explicit landscape button in portrait');
  assert.equal(await page.locator('#mobile-fullscreen').isVisible(),await page.evaluate(()=>document.fullscreenEnabled!==false&&typeof document.documentElement.requestFullscreen==='function'&&typeof document.exitFullscreen==='function'));
- for(const i of [0,1]){assert.equal(await page.locator('#portrait-'+i).isHidden(),true);assert.equal(await page.locator('#initial-'+i).isVisible(),true);}
+ for(const i of [0,1]){assert.ok(await page.locator('#portrait-'+i).isHidden());assert.ok(await page.locator('#initial-'+i).isHidden(),'portrait combat hides decorative art');assert.ok(await page.locator('#dossier-'+i).isVisible());assert.ok(await page.locator('#stats-'+i).isHidden());}
  await page.locator('#pause').click();
  await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('EN CURSO'));
  // Avoid full-page screenshot emulation changes until all touch assertions finish.
@@ -425,6 +425,19 @@ try{
    assert.ok(portraitLayout.header<=190&&portraitLayout.boardTop<=260&&portraitLayout.panel<=100,'compact portrait header '+width+' '+JSON.stringify(portraitLayout));
    assert.ok(portraitLayout.buttons.every(b=>b.width>=44&&b.height>=44&&b.right<=width+1)&&portraitLayout.scroll<=width+1,'portrait touch controls fit '+JSON.stringify(portraitLayout));
   }
+  // Match the physical phone with browser bars visible, not just tall emulators.
+  await page.setViewportSize({width:360,height:600});await page.evaluate(()=>scrollTo(0,0));await page.waitForTimeout(150);
+  const compactHud=await page.evaluate(()=>{
+   const rect=s=>document.querySelector(s).getBoundingClientRect();
+   return {squad:rect('.squad-hud').height,header:rect('.mission-header').height,mapTop:rect('.field-frame').top,turnBottom:rect('#pause').bottom,actionsBottom:rect('#bar .actions').bottom,cameraTop:rect('#camera-bar').top,scroll:document.documentElement.scrollWidth};
+  });
+  assert.ok(compactHud.squad<=70&&compactHud.header<=155&&compactHud.mapTop<=205,'portrait HUD stays compact '+JSON.stringify(compactHud));
+  assert.ok(compactHud.turnBottom<=600&&compactHud.actionsBottom<=600&&compactHud.cameraTop>=compactHud.actionsBottom&&compactHud.scroll<=360,'critical combat controls fit real phone viewport '+JSON.stringify(compactHud));
+  await page.locator('#dossier-0').click();
+  assert.ok(await page.locator('#dossier-tab-stats').isVisible(),'stats remain reachable from compact inventory button');
+  await page.locator('#dossier-tab-stats').click();
+  assert.equal(await page.locator('#operative-dossier').getAttribute('data-panel'),'stats');
+  await page.getByRole('button',{name:'Cerrar ficha'}).click();
   await page.setViewportSize({width:360,height:740});
   const fallback=page.locator('#mobile-fullscreen-status');
   await fallback.evaluate(e=>{e.textContent='Activa la rotación automática del móvil y gíralo para jugar en apaisado.';e.hidden=false;});

@@ -329,14 +329,24 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
  // Searching a downed guard: its keycard opens electronic locks without a hack
  // (one AP, instant and silent), and its spare rounds top up the active weapon.
  const bodyHasLoot=g=>g&&!g.stashed&&(!g.searched||Array.isArray(g.remainingLoot)&&g.remainingLoot.length>0);
- function searchTarget(a){
-  if(a.dragging!=null){const g=state.guards[a.dragging];return bodyHasLoot(g)?g:null;}
-  return state.guards.filter(o=>o.hp===0&&bodyHasLoot(o)&&o.draggedBy==null&&dist(o,a)<=TAKEDOWN_RANGE+.15&&sight(o,a)).sort((p,q)=>dist(p,a)-dist(q,a))[0]||null;
+ function reachableSearchBody(a,g){
+  if(!g||g.hp!==0||g.stashed)return false;
+  if(a.dragging!=null)return state.guards[a.dragging]===g;
+  return g.draggedBy==null&&dist(g,a)<=TAKEDOWN_RANGE+.15&&sight(g,a);
+ }
+ function searchTarget(a,requested){
+  if(requested!==undefined){
+   const g=Number.isSafeInteger(requested)&&requested>=0?state.guards[requested]:null;
+   return reachableSearchBody(a,g)&&bodyHasLoot(g)?g:null;
+  }
+  return state.guards.filter(g=>reachableSearchBody(a,g)&&bodyHasLoot(g)).sort((p,q)=>dist(p,a)-dist(q,a))[0]||null;
  }
  function previewSearch(index=state.selected,selection=null){
   const a=state.agents[index];if(!a||a.hp<=0)return null;
-  const g=searchTarget(a),ap=turnMode?AP_COST.search:0;
-  const reason=state.phase!=='active'?'inactive':!g?'none':a.hack?'busy':turnMode&&!ready()?'phase':turnMode&&a.ap<ap?'budget':null;
+  const requested=selection?.guard,g=searchTarget(a,requested),ap=turnMode?AP_COST.search:0;
+  const clicked=Number.isSafeInteger(requested)&&requested>=0?state.guards[requested]:null;
+  const unavailable=reachableSearchBody(a,clicked)&&!bodyHasLoot(clicked)?'looted':'none';
+  const reason=state.phase!=='active'?'inactive':!g?unavailable:a.hack?'busy':turnMode&&!ready()?'phase':turnMode&&a.ap<ap?'budget':null;
   const gi=g?state.guards.indexOf(g):-1;
   const inventory=gi>=0?guardInventory(gi,g):{rounds:0,keycards:0,medkits:0,equipment:[]};
   const medkit=inventory.medkits>0&&a.loadout.medkits<MEDKIT_CAP;

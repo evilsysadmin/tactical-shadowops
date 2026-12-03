@@ -48,3 +48,23 @@ test('selection exposes readable markings without disclosing technical condition
  assert.equal(unknown.condition,undefined);assert.equal(unknown.id,undefined);
  assert.equal(accessory.artId,'optic');assert.equal(accessory.group,'accessories');
 });
+
+test('explicit corpse selection does not redirect to a nearer body and remains stable through selection',()=>{
+ const sim=makeSim(MAP,{mode:'turns'}),a=sim.state.agents[0],[near,clicked]=sim.state.guards;
+ const fixture=(g,x,id)=>Object.assign(g,{hp:0,x,y:a.y,mode:'down',searched:false,stashed:false,draggedBy:null,inventory:{equipment:[{group:'accessories',id,quantity:1}],rounds:0,keycards:0,medkits:0}});
+ fixture(near,a.x+.1,'optic');fixture(clicked,a.x+.3,'extended-mag');
+ assert.equal(sim.previewSearch(0).guard,0);
+ const p=sim.previewSearch(0,{guard:1});assert.equal(p.guard,1);assert.ok(p.canSelect);
+ assert.equal(p.choices.length,1);assert.equal(p.choices[0].artId,'extended-mag');
+ assert.ok(sim.searchBody(0,{guard:1,ids:[p.choices[0].uid]}));
+ assert.equal(near.searched,false);assert.equal(clicked.searched,true);
+ assert.equal(sim.previewSearch(0,{guard:1}).reason,'looted');
+ assert.equal(sim.previewSearch(0).guard,0);
+ const ap=a.ap;assert.equal(sim.searchBody(0,{guard:1}),false);assert.equal(a.ap,ap);
+});
+test('targeted search cannot collect an out of reach or invalid body',()=>{
+ const sim=makeSim(MAP,{mode:'turns'}),a=sim.state.agents[0],g=sim.state.guards[0];
+ Object.assign(g,{hp:0,x:a.x+20,y:a.y,mode:'down',inventory:{equipment:[{group:'accessories',id:'optic',quantity:1}],rounds:0,keycards:0,medkits:0}});
+ for(const guard of [0,-1,999]){const p=sim.previewSearch(0,{guard});assert.equal(p.ok,false);assert.equal(p.reason,'none');assert.deepEqual(p.choices,[]);assert.equal(sim.searchBody(0,{guard}),false);}
+ assert.notEqual(g.searched,true);
+});

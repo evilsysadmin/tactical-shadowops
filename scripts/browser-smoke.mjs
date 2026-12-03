@@ -365,7 +365,8 @@ try{
   assert.equal(await page.locator('#unit-ap-0').textContent(),'6/6 AP','opening orders spends no AP');
   assert.ok(await page.locator('[data-context-group="attack"] > summary').isVisible());
   await page.locator('[data-context-group="attack"] > summary').click();
-  for(const id of ['suppress','smoke','lure','overwatch'])assert.ok(await page.locator('[data-context-group="attack"] [data-action="'+id+'"]').isVisible(),'attack includes '+id);
+  for(const id of ['smoke','lure','overwatch'])assert.ok(await page.locator('[data-context-group="attack"] [data-action="'+id+'"]').isVisible(),'attack includes '+id);
+  assert.equal(await page.locator('[data-action="suppress"]').count(),0,'do not advertise unsupported empty-tile fire');
   assert.equal(await page.locator('#unit-ap-0').textContent(),'6/6 AP','expanding attack is not a command');
   await page.locator('[data-context-group="move"] > summary').click();
   assert.equal(await page.locator('[data-context-group="attack"]').getAttribute('open'),null,'only one category expanded');

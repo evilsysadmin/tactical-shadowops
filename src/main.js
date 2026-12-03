@@ -1,6 +1,7 @@
+import {fieldActorTarget} from './fieldActorTarget.js';
 import {renderTransferControls} from './carriedLootTransferView.js';
 import {createLootDialog} from './lootDialog.js';
-import {weaponDisplaySummary,attackDisplayOutcome} from './weaponDisplay.js';
+import {weaponDisplaySummary,attackDisplayOutcome,attackBlockLabel,attackMarkerLabel} from './weaponDisplay.js';
 import {renderDiscardControls} from './carriedLootDiscard.js';
 import {missionEquipmentUse} from './equipmentUse.js';
 import {reconScope} from './reconnaissance.js';
@@ -175,9 +176,10 @@ function hoverField(x,y,alt=false){
  if(briefing||panMode||sim.state.phase!=='active'){clearPreview();return;}
  if(lureMode){lureHover(x,y);return;}if(smokeMode){smokeHover(x,y);return;}
  if(alt&&sim.doorAt(Math.floor(x),Math.floor(y))){clearPreview();setFieldCursor(sim.canReachDoor(Math.floor(x),Math.floor(y))?'interact':'blocked');return;}
- if(sim.state.agents.some(a=>Math.hypot(a.x-x,a.y-y)<.4)){clearPreview();setFieldCursor('select');return;}
+ const actor=fieldActorTarget(sim,x,y);
+ if(actor?.kind==='ally'){clearPreview();setFieldCursor('select');return;}
  if(!previewAvailable()){setFieldCursor();return;}
- const enemy=enemyAt(x,y),plan=updatePreview(x,y);
+ const enemy=actor?.kind==='enemy'?actor.index:-1,plan=updatePreview(x,y);
  setFieldCursor(!plan?.ok?'blocked':enemy>=0?'attack':'move');
 }
 const fireMenu=el('fire-menu');
@@ -270,15 +272,16 @@ function updateAttackPreview(index){
  const p=sim.previewAttack(index);if(!p)return null;
  attackPreview=p;
  const node=el('move-preview');node.hidden=false;node.dataset.affordable=String(p.ok);
- const reason={range:'Fuera de alcance',blocked:'Visión bloqueada',budget:'AP insuficientes',ammo:'Cargador vacío · recarga',reserved:'Última bala reservada para Overwatch'}[p.reason];
+ const reason=attackBlockLabel(p.reason);
  const cover={none:'Sin cobertura',partial:'Cobertura parcial · −50% daño',full:'Cobertura total'}[p.cover];
- node.textContent='Ataque · '+p.ap+' AP · '+p.distance.toFixed(1)+' u · '+cover+' · '+(p.ok?(isUnidentifiedSlot(sim.selection()[0]?.loadout?.slots?.[sim.selection()[0]?.loadout?.activeSlot])?'Resultado desconocido':'Impacto '+p.damage+' · Salud '+p.hp+' → '+p.remainingHp+(p.neutralizes?' · Neutralización':''))+' · '+(p.available-p.ap)+' AP restantes':reason);
+ node.textContent=(p.ok?'Ataque':'Ataque no disponible · '+reason)+' · '+p.ap+' AP · '+p.distance.toFixed(1)+' u · '+cover+' · '+(p.ok?(isUnidentifiedSlot(sim.selection()[0]?.loadout?.slots?.[sim.selection()[0]?.loadout?.activeSlot])?'Resultado desconocido':'Impacto '+p.damage+' · Salud '+p.hp+' → '+p.remainingHp+(p.neutralizes?' · Neutralización':''))+' · '+(p.available-p.ap)+' AP restantes':reason);
  return p;
 }
 function updatePreview(x,y,force=false){
  if(!previewAvailable()){clearPreview();return null;}
- if(sim.state.agents.some(a=>Math.hypot(a.x-x,a.y-y)<.4)){clearPreview();return null;}
- const enemy=enemyAt(x,y);if(enemy>=0)return updateAttackPreview(enemy);
+ const actor=fieldActorTarget(sim,x,y);
+ if(actor?.kind==='ally'){clearPreview();return null;}
+ if(actor?.kind==='enemy')return updateAttackPreview(actor.index);
  if(attackPreview)clearPreview();
  const a=sim.selection()[0],observed=observedGuards(sim),stamp=[sim.state.selected,a.x,a.y,a.ap,a.crouch,...observed.map(g=>g.x+','+g.y),...[...sim.doors.values()].map(d=>d.open),x,y].join('|');
  if(!force&&stamp===previewStamp)return movePreview;
@@ -300,12 +303,12 @@ function updatePreview(x,y,force=false){
 let obstacleTexts=[];
 function obstacleLabels(list){if(!premiumScene)return;while(obstacleTexts.length<list.length)obstacleTexts.push(premiumScene.add.text(0,0,'',{fontFamily:'monospace',fontSize:'11px',color:'#ffe1a6',backgroundColor:'#101a20cc',padding:{x:3,y:1}}).setOrigin(.5,1).setDepth(6));obstacleTexts.forEach((t,i)=>{const o=list[i];if(!o){t.setVisible(false);return;}t.setText(o.kind==='door'?'Puerta +'+o.ap+' AP':o.kind==='lock'?'Hackear · '+o.ap+' AP':'Vigilante').setColor(o.kind==='door'?'#ffe1a6':'#ffb0a3').setPosition(o.x*S,o.y*S-13).setVisible(true);});}
 function inspectFieldObject(x,y){
- objectPoint=contextObjectAt(sim,x,y)?{x,y}:null;
+ objectPoint=fieldActorTarget(sim,x,y)?null:contextObjectAt(sim,x,y)?{x,y}:null;
 }
 function renderFieldObject(){
  if(!objectLabel)return;
  const target=objectPoint&&!briefing&&!panMode&&!lureMode&&!smokeMode&&!fireMenu.open&&sim.state.phase==='active'?contextAffordance(sim,objectPoint.x,objectPoint.y):null;
- if(!target){objectLabel.setVisible(false);return;}
+ if(!target||fieldActorTarget(sim,objectPoint.x,objectPoint.y)){objectLabel.setVisible(false);return;}
  const canAct=target.command&&enemyAt(objectPoint.x,objectPoint.y)<0&&!sim.state.agents.some(a=>a.hp>0&&Math.hypot(a.x-objectPoint.x,a.y-objectPoint.y)<.4);
  drawContextAffordance(overlay,canAct?target:{...target,color:0xa2b4b9},S);
  objectLabel.setText(target.label+(canAct?' · '+target.command:'')).setColor(canAct?'#baf5d8':'#d2e9e2').setPosition(Math.max(150,Math.min(W-150,target.x*S)),Math.max(16,target.y*S-36)).setVisible(true);
@@ -313,7 +316,7 @@ function renderFieldObject(){
 function drawMovePreview(){
  if(!previewAvailable()||(!movePreview&&!attackPreview)){if(previewLabel)previewLabel.setVisible(false);obstacleLabels([]);return;}
  if(attackPreview&&!squadObservesGuard(sim,sim.state.guards[attackPreview.index])){clearPreview();obstacleLabels([]);return;}
- if(attackPreview){obstacleLabels([]);const p=attackPreview,a=sim.selection()[0],g=sim.state.guards[p.index],color=p.ok?(p.cover==='partial'?0x9ab9df:0xf1bf7c):0xff947e;overlay.lineStyle(2,color,.86);if(p.ok)overlay.lineBetween(a.x*S,a.y*S,g.x*S,g.y*S);overlay.strokeCircle(g.x*S,g.y*S,14);previewLabel.setText(p.ok?p.ap+' AP · '+p.damage+(p.cover==='partial'?' C':''):'NO DISP.').setColor(p.ok?'#f5d4a4':'#ffad98').setPosition(Math.max(44,Math.min(W-44,g.x*S)),Math.max(12,g.y*S-19)).setVisible(true);return;}
+ if(attackPreview){obstacleLabels([]);const p=attackPreview,a=sim.selection()[0],g=sim.state.guards[p.index],color=p.ok?(p.cover==='partial'?0x9ab9df:0xf1bf7c):0xff947e;overlay.lineStyle(2,color,.86);if(p.ok)overlay.lineBetween(a.x*S,a.y*S,g.x*S,g.y*S);overlay.strokeCircle(g.x*S,g.y*S,14);previewLabel.setText(attackMarkerLabel(p,isUnidentifiedSlot(a?.loadout?.slots?.[a?.loadout?.activeSlot]))).setColor(p.ok?'#f5d4a4':'#ffad98').setPosition(Math.max(44,Math.min(W-44,g.x*S)),Math.max(12,g.y*S-19)).setVisible(true);return;}
  const p=movePreview;if(!p.route.length){previewLabel.setVisible(false);obstacleLabels([]);return;}
  const color=p.ok?0x89e5c5:0xff947e;
  overlay.lineStyle(2,color,.88);let previous=sim.selection()[0];
@@ -901,7 +904,7 @@ window.addEventListener('resize',syncCanvasSize);
 this.events.once('shutdown',()=>window.removeEventListener('resize',syncCanvasSize));
 this.input.on('pointermove',p=>{if(briefing||!drag||drag.id!==p.id||!p.isDown)return;if(drag.context&&!drag.moved&&Math.hypot(p.x-drag.x,p.y-drag.y)<6)return;applyView(cameraModel.pan(view,drag.x-p.x,drag.y-p.y));drag={...drag,x:p.x,y:p.y,moved:true};});
 const endDrag=(p,inside)=>{if(drag?.id!==p.id)return;const prior=drag;drag=null;if(!inside||!prior.context||prior.moved||Math.hypot(p.x-prior.x,p.y-prior.y)>=6)return;const event=p.event;if(!Number.isFinite(event?.clientX)||!Number.isFinite(event?.clientY))return;const point=canvasPoint(fieldCanvas.getBoundingClientRect(),event.clientX,event.clientY,W,H);if(!point)return;const world=cameraModel.world(view,point.x,point.y),wx=world.x/S,wy=world.y/S;openContextMenu(wx,wy,event.clientX,event.clientY);};this.input.on('pointerup',p=>endDrag(p,true));this.input.on('pointerupoutside',p=>endDrag(p,false));
-this.input.on('pointerdown',p=>{if(briefing)return;hoverQueue.clear();focusGame();if(panMode||p.button===1||p.button===2){drag={id:p.id,x:p.x,y:p.y,context:!panMode&&p.button===2&&!p.wasTouch,moved:false};return;}if(sim.state.phase!=='active'||(!p.wasTouch&&p.button>0))return;const point=!p.wasTouch&&Number.isFinite(p.event?.clientX)?canvasPoint(fieldCanvas.getBoundingClientRect(),p.event.clientX,p.event.clientY,W,H):{x:p.x,y:p.y};if(!point)return;const world=cameraModel.world(view,point.x,point.y);let x=world.x/S,y=world.y/S;if(lureMode){const ok=sim.throwLure(lureAgent(),x,y);tone(ok?380:125);if(ok)lureMode=false;clearPreview();sync();return;}if(smokeMode){const ok=sim.throwSmoke(smokeAgent(),x,y);tone(ok?300:125);if(ok){smokeMode=false;smokeAim=null;}clearPreview();sync();return;}if(p.event?.altKey&&sim.doorAt(Math.floor(x),Math.floor(y))){clearPreview();tone(sim.interactDoor(Math.floor(x),Math.floor(y))?340:125);sync();return;}const hit=sim.state.agents.findIndex(a=>Math.hypot(a.x-x,a.y-y)<.4);if(hit>=0)select(hit);else{const enemy=enemyAt(x,y);if(enemy>=0){
+this.input.on('pointerdown',p=>{if(briefing)return;hoverQueue.clear();focusGame();if(panMode||p.button===1||p.button===2){drag={id:p.id,x:p.x,y:p.y,context:!panMode&&p.button===2&&!p.wasTouch,moved:false};return;}if(sim.state.phase!=='active'||(!p.wasTouch&&p.button>0))return;const point=!p.wasTouch&&Number.isFinite(p.event?.clientX)?canvasPoint(fieldCanvas.getBoundingClientRect(),p.event.clientX,p.event.clientY,W,H):{x:p.x,y:p.y};if(!point)return;const world=cameraModel.world(view,point.x,point.y);let x=world.x/S,y=world.y/S;if(lureMode){const ok=sim.throwLure(lureAgent(),x,y);tone(ok?380:125);if(ok)lureMode=false;clearPreview();sync();return;}if(smokeMode){const ok=sim.throwSmoke(smokeAgent(),x,y);tone(ok?300:125);if(ok){smokeMode=false;smokeAim=null;}clearPreview();sync();return;}if(p.event?.altKey&&sim.doorAt(Math.floor(x),Math.floor(y))){clearPreview();tone(sim.interactDoor(Math.floor(x),Math.floor(y))?340:125);sync();return;}const actor=fieldActorTarget(sim,x,y);if(actor?.kind==='ally')select(actor.index);else{const enemy=actor?.kind==='enemy'?actor.index:-1;if(enemy>=0){
  if(sim.state.mode==='turns'){
   if(!previewAvailable())return;
   const touch=p.wasTouch||p.event?.pointerType==='touch'||p.event?.type==='touchstart';

@@ -5,3 +5,12 @@ test('closed door is full cover and opened door restores clear sight',()=>{const
 test('actual mission furniture reduces predicted and committed damage; flank removes cover',()=>{const s=makeSim(MAP,{mode:'turns'}),a=s.state.agents[0],g=s.state.guards[0];Object.assign(a,p(1.5,7.8));Object.assign(g,p(4.2,7.8));const before=JSON.stringify(s.state),plan=s.previewAttack(0);assert.ok(plan.ok);assert.equal(plan.cover,'partial');assert.equal(plan.damage,25);assert.equal(plan.remainingHp,75);assert.equal(JSON.stringify(s.state),before);assert.ok(s.attack(0));assert.equal(g.hp,75);assert.equal(a.ap,4);assert.equal(s.state.shots.at(-1).cover,'partial');for(let j=0;j<5;j++)s.tick(.1);Object.assign(a,p(4.2,8.8));const flank=s.previewAttack(0);assert.equal(flank.cover,'none');assert.equal(flank.damage,50);});
 test('enemy fire uses the same cover reduction in turns',()=>{const s=makeSim(MAP,{mode:'turns'}),a=s.state.agents[0],g=s.state.guards[0];Object.assign(a,p(4.2,7.8));Object.assign(g,p(1.5,7.8),{engaged:true});s.state.guards=[g];assert.ok(s.endTurn());s.tick(.1);assert.equal(a.hp,90);assert.equal(s.state.shots.at(-1).damage,10);});
 test('realtime damage remains unchanged in the same geometry',()=>{const s=makeSim(MAP),a=s.state.agents[0],g=s.state.guards[0];Object.assign(a,p(1.5,7.8));Object.assign(g,p(4.2,7.8));s.state.guards=[g];assert.ok(s.attack(0));s.state.paused=false;s.tick(.1);assert.equal(g.hp,50);});
+
+test('a guard in an open doorway can be attacked; empty magazine is distinct from blocked vision',()=>{
+ const s=makeSim(MAP,{mode:'turns',openDoors:[[10,4]]}),a=s.state.agents[0],g=s.state.guards[0];
+ Object.assign(a,p(9.5,4.5));Object.assign(g,p(10.5,4.5));
+ assert.ok(s.doorAt(10,4).open);assert.ok(s.sight(a,g));assert.equal(s.previewAttack(0).ok,true);
+ a.loadout.magazine=0;assert.equal(s.previewAttack(0).reason,'ammo');assert.equal(s.attack(0),false);
+ assert.equal(a.ap,a.apMax);a.loadout.magazine=2;
+ assert.ok(s.attack(0));assert.ok(g.hp<100);assert.equal(a.loadout.magazine,1);
+});

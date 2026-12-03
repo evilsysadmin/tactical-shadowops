@@ -8,3 +8,11 @@ export function weaponDisplaySummary(slot,weapon,rangeBonus=0){
 export function attackDisplayOutcome(plan,unknown){
  return unknown?'Daño desconocido':plan.damage+' daño'+(plan.ok&&plan.neutralizes?' · Neutralización':'');
 }
+
+// The reason must be legible at the cursor, not only in the long footer.
+export function attackBlockLabel(reason){
+ return ({range:'Fuera de alcance',blocked:'Visión bloqueada',budget:'AP insuficientes',ammo:'Cargador vacío · Recarga',reserved:'Bala reservada · Overwatch'})[reason]??'Ataque no disponible';
+}
+export function attackMarkerLabel(plan,unknown=false){
+ return plan.ok?plan.ap+' AP · '+(unknown?'???':plan.damage)+(plan.cover==='partial'?' C':''):attackBlockLabel(plan.reason);
+}

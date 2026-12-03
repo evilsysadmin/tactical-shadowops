@@ -19,5 +19,5 @@ test('simulation uses the same carried weapon for damage and body search',()=>{
  assert.equal(before-a.hp,enemyGameDamage(g));
  Object.assign(g,{hp:0,mode:'down'});
  assert.deepEqual(sim.previewSearch(0).salvage,g.inventory.equipment);
- assert.ok(sim.searchBody(0));assert.equal(g.recoveredEquipment[0].id,'mp5');
+ assert.ok(sim.searchBody(0));assert.equal(g.recoveredObjects[0].id,'mp5');assert.equal(g.recoveredObjects[0].owner,a.serviceId??a.name);
 });

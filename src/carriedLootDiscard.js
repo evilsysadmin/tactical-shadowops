@@ -1,4 +1,4 @@
-import {salvageDefinition} from './missionSalvage.js';
+import {salvageDefinition,explicitRecoveredObjects} from './missionSalvage.js';
 
 // Abandon one loose recovered game item. Equipped items remain protected;
 // the original provenance record is updated, not a second inventory ledger.
@@ -11,7 +11,15 @@ export function discardLootPlan(state,agent,group,id){
  const field=group==='weapons'?'lootWeapon':'lootAccessory';
  const used=Object.values(agent.loadout?.slots??{}).map(slot=>slot[field]).filter(Boolean);
  for(const [guard,g] of (state.guards??[]).entries()){
-  if(g.hp!==0||!g.searched||!g.salvageRecovered||g.recoveredBy!==owner||!Array.isArray(g.recoveredEquipment))continue;
+  if(g.hp!==0||!g.searched||!g.salvageRecovered)continue;
+  if(Object.hasOwn(g,'recoveredObjects')){
+   const objects=explicitRecoveredObjects(g),matching=objects.filter(e=>e.owner===owner&&e.group===group&&e.id===id);
+   const reserved=used.filter(e=>e.guard===guard&&e.id===id).length;
+   if(matching.length<=reserved)continue;
+   const uid=matching.at(-1).uid;
+   return {ok:true,reason:null,guard,objects:objects.filter(e=>e.uid!==uid)};
+  }
+  if(g.recoveredBy!==owner||!Array.isArray(g.recoveredEquipment))continue;
   const matching=g.recoveredEquipment.filter(e=>e.group===group&&e.id===id);
   if(matching.some(e=>!Number.isSafeInteger(e.quantity)||e.quantity<1))continue;
   const quantity=matching.reduce((n,e)=>n+e.quantity,0),reserved=used.filter(e=>e.guard===guard&&e.id===id).length;

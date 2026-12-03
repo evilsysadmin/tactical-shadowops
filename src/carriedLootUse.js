@@ -1,5 +1,5 @@
 import {accessoryAssignmentPlan} from './accessoryLoadout.js';
-import {salvageDefinition} from './missionSalvage.js';
+import {salvageDefinition,ownedRecoveredEntries} from './missionSalvage.js';
 import {weaponDefinition,fitsWeaponSlot} from './loadout.js';
 
 // Game inventory provenance: the recovered entry remains the only source of
@@ -9,8 +9,7 @@ export function carriedAccessorySource(state,agent,id){
  if(!owner||!salvageDefinition('accessories',id))return null;
  const used=Object.values(agent.loadout?.slots??{}).filter(s=>s.lootAccessory?.id===id).map(s=>s.lootAccessory.guard);
  for(const [index,g] of (state?.guards??[]).entries()){
-  if(g.hp!==0||g.searched!==true||g.salvageRecovered!==true||g.recoveredBy!==owner||!Array.isArray(g.recoveredEquipment))continue;
-  const quantity=g.recoveredEquipment.filter(e=>e.group==='accessories'&&e.id===id&&Number.isSafeInteger(e.quantity)&&e.quantity>0).reduce((n,e)=>n+e.quantity,0);
+  const quantity=ownedRecoveredEntries(g,owner).filter(e=>e.group==='accessories'&&e.id===id&&Number.isSafeInteger(e.quantity)&&e.quantity>0).reduce((n,e)=>n+e.quantity,0);
   if(quantity>used.filter(i=>i===index).length)return index;
  }
  return null;
@@ -44,8 +43,7 @@ export function carriedWeaponPlan(state,agent,id){
  if(!owner)return reject('not-owned');
  const used=Object.values(agent.loadout.slots).map(s=>s.lootWeapon).filter(Boolean);
  for(const [guard,g] of (state.guards??[]).entries()){
-  if(g.hp!==0||g.searched!==true||g.salvageRecovered!==true||g.recoveredBy!==owner||!Array.isArray(g.recoveredEquipment))continue;
-  const quantity=g.recoveredEquipment.filter(e=>e.group==='weapons'&&e.id===id&&Number.isSafeInteger(e.quantity)&&e.quantity>0).reduce((n,e)=>n+e.quantity,0);
+  const quantity=ownedRecoveredEntries(g,owner).filter(e=>e.group==='weapons'&&e.id===id&&Number.isSafeInteger(e.quantity)&&e.quantity>0).reduce((n,e)=>n+e.quantity,0);
   if(quantity<=used.filter(s=>s.guard===guard&&s.id===id).length)continue;
   return {ok:true,reason:null,key,guard,slot:{weapon:id,magazine:0,reserve:slot.reserve,lootWeapon:{guard,id,original:{...slot,reserve:0}}}};
  }

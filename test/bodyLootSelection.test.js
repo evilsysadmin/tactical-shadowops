@@ -68,3 +68,22 @@ test('targeted search cannot collect an out of reach or invalid body',()=>{
  for(const guard of [0,-1,999]){const p=sim.previewSearch(0,{guard});assert.equal(p.ok,false);assert.equal(p.reason,'none');assert.deepEqual(p.choices,[]);assert.equal(sim.searchBody(0,{guard}),false);}
  assert.notEqual(g.searched,true);
 });
+
+test('individual consumables and equipment can be selected independently without auto-pickup',()=>{
+ const sim=makeSim(MAP,{mode:'turns'}),a=sim.state.agents[0],g=sim.state.guards[0];
+ Object.assign(g,{hp:0,x:a.x+.2,y:a.y,mode:'down',inventory:{equipment:[{group:'weapons',id:'sidearm',quantity:1}],rounds:12,keycards:1,medkits:1}});
+ const reserve=a.loadout.reserve,medkits=a.loadout.medkits,keys=sim.state.keycards,uid=sim.previewSearch(0).choices[0].uid;
+ const empty={rounds:0,keycards:0,medkit:false};
+ assert.equal(sim.searchBody(0,{guard:0,ids:[],consumables:empty}),false);
+ assert.equal(sim.searchBody(0,{guard:0,ids:[],consumables:{...empty,rounds:13}}),false);
+ assert.ok(sim.searchBody(0,{guard:0,ids:[uid],consumables:empty}));
+ assert.equal(a.loadout.reserve,reserve);assert.equal(a.loadout.medkits,medkits);assert.equal(sim.state.keycards,keys);
+ assert.equal(g.inventory.rounds,12);assert.equal(g.inventory.medkits,1);assert.equal(g.inventory.keycards,1);
+ const resumed=makeSim(MAP,{mode:'turns'});assert.ok(resumed.restore(sim.snapshot()));
+ assert.ok(resumed.previewSearch(0,{guard:0}).canSelect);
+ assert.ok(resumed.searchBody(0,{guard:0,ids:[],consumables:{...empty,rounds:5}}));
+ assert.equal(resumed.state.agents[0].loadout.reserve,reserve+5);assert.equal(resumed.state.guards[0].inventory.rounds,7);
+ assert.ok(resumed.searchBody(0,{guard:0,ids:[],consumables:{...empty,keycards:1,medkit:true}}));
+ assert.equal(resumed.state.agents[0].loadout.medkits,medkits+1);assert.equal(resumed.state.keycards,keys+1);assert.equal(resumed.state.guards[0].inventory.rounds,7);
+ assert.equal(resumed.state.bodiesSearched,1);
+});

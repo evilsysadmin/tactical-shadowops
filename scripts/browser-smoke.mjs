@@ -597,7 +597,7 @@ try{
   const picker=lootPage.locator('#loot-dialog');
   await picker.waitFor({state:'visible'});
   assert.equal(await picker.locator('[data-loot-choices] input').count(),1);
-  assert.match(await picker.locator('[data-loot-choices]').textContent(),/Arma sin identificar/);
+  assert.match(await picker.locator('[data-loot-choices]').textContent(),/Beretta 92 · Sin analizar/);
   assert.equal(await picker.locator('[data-loot-choices] .loot-thumbnail img').count(),0);
   assert.equal(await picker.locator('[data-loot-choices] .loot-thumbnail-fallback').textContent(),'?');
   await picker.locator('[data-loot-choices] input').uncheck();

@@ -193,10 +193,14 @@ el('bar').querySelector('.actions').prepend(touchOrderButton);
 function refreshTouchOrders(){
  const s=sim.state,available=touchPhone.matches&&!briefing&&s.phase==='active'&&(s.mode!=='turns'||s.turn.stage==='player')&&!panMode&&!lureMode&&!smokeMode;
  if(!available)touchOrders.cancel();
- touchOrderButton.hidden=!touchPhone.matches||briefing;touchOrderButton.disabled=!available;
- touchOrderButton.setAttribute('aria-pressed',String(touchOrders.armed));
- touchOrderButton.querySelector('.action-name').textContent=touchOrders.armed?'Cancelar':'Órdenes';
- el('game').classList.toggle('touch-orders-armed',touchOrders.armed);
+ const hidden=!touchPhone.matches||briefing,pressed=String(touchOrders.armed);
+ if(touchOrderButton.hidden!==hidden)touchOrderButton.hidden=hidden;
+ if(touchOrderButton.disabled===available)touchOrderButton.disabled=!available;
+ if(touchOrderButton.getAttribute('aria-pressed')!==pressed){
+  touchOrderButton.setAttribute('aria-pressed',pressed);
+  touchOrderButton.querySelector('.action-name').textContent=touchOrders.armed?'Cancelar':'Órdenes';
+  el('game').classList.toggle('touch-orders-armed',touchOrders.armed);
+ }
 }
 function cancelTouchOrders(){if(!touchOrders.armed)return;touchOrders.cancel();refreshTouchOrders();lastStatus='';}
 touchOrderButton.addEventListener('click',()=>{if(touchOrderButton.disabled||touchOrderButton.hidden)return;clearPreview();if(touchOrders.armed)touchOrders.cancel();else touchOrders.arm();refreshTouchOrders();lastStatus='';sync();});

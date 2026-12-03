@@ -647,3 +647,5 @@ body[data-deployment=selection] .mission-selection-actions #selected-operation{d
 #loot-dialog [data-loot-inventory] li{display:flex;align-items:center;gap:8px;min-width:0}
 #loot-dialog [data-loot-inventory] li>span:last-child{min-width:0;overflow-wrap:anywhere}
 @media(max-width:520px){#loot-dialog [data-loot-choices] label{grid-template-columns:auto 48px minmax(0,1fr) auto;gap:5px}#loot-dialog .loot-thumbnail{width:48px}}
+
+#dossier-carried-loot .loot-equip-actions{display:flex;flex-wrap:wrap;gap:4px;justify-content:flex-end;align-items:center}#dossier-carried-loot .loot-equip-actions button{white-space:nowrap}@media(max-width:600px){#dossier-carried-loot .loot-equip-actions{grid-column:2/-1;justify-content:flex-start}}

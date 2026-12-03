@@ -677,7 +677,7 @@ body[data-deployment=selection] .mission-selection-actions #selected-operation{d
 
 /* #419: phone-first mission chrome. Keep the logical map ratio and existing
    DOM/actions intact; rotation is CSS-only, not a deployment or game restart. */
-@media (max-width:600px), (pointer:coarse) and (max-width:1100px){
+@media (pointer:coarse) and (max-width:1100px){
  body[data-deployment=deployed] main{padding:4px max(4px,env(safe-area-inset-right)) 4px max(4px,env(safe-area-inset-left))}
  body[data-deployment=deployed] .mission-header{gap:4px 6px;padding:2px 0 4px}
  body[data-deployment=deployed] .mission-brand>small{display:none}
@@ -708,15 +708,14 @@ body[data-deployment=selection] .mission-selection-actions #selected-operation{d
  body[data-deployment=deployed] #undo{margin:0}
  body[data-deployment=deployed] #camera-bar button{min-width:44px}
 }
-@media (max-width:600px) and (orientation:portrait){
+@media (pointer:coarse) and (max-width:600px) and (orientation:portrait){
  body[data-deployment=deployed] .tactical-deck{grid-template-columns:minmax(0,1fr)}
  body[data-deployment=deployed] #bar .command-section{display:flex;flex-wrap:wrap;justify-content:space-between}
  body[data-deployment=deployed] #bar .command-section #camera-bar{flex:1 0 100%;justify-content:center}
 }
 /* Two independent rails in landscape: map left, commands right.
    Secondary mission settings/help/report remain reachable below the board. */
-@media (max-width:999px) and (orientation:landscape) and (max-height:600px),
-       (pointer:coarse) and (orientation:landscape) and (max-height:600px){
+@media (pointer:coarse) and (max-width:1100px) and (orientation:landscape) and (max-height:600px){
  body[data-deployment=deployed] main{max-width:none;padding:4px max(4px,env(safe-area-inset-right)) 4px max(4px,env(safe-area-inset-left))}
  body[data-deployment=deployed] .ops-shell{display:grid;grid-template-columns:minmax(0,1fr) clamp(240px,38vw,340px);grid-template-rows:auto minmax(0,1fr) auto auto auto auto;gap:4px;max-width:none;min-width:0;position:relative}
  body[data-deployment=deployed] .mission-header{grid-column:2;grid-row:1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:3px;padding:0;position:static;min-width:0}

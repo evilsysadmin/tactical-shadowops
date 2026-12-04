@@ -370,7 +370,7 @@ try{
     const overlap=(a,b)=>a.left<b.right-1&&a.right>b.left+1&&a.top<b.bottom-1&&a.bottom>b.top+1;
     return {circle:Math.abs(d.width-d.height)<2,inside:d.left>=0&&d.top>=0&&d.right<=innerWidth+1&&d.bottom<=innerHeight+1,targets:buttons.every(b=>b.width>=44&&b.height>=44&&b.left>=0&&b.top>=0&&b.right<=innerWidth+1&&b.bottom<=innerHeight+1),separate:buttons.every((a,i)=>buttons.slice(i+1).every(b=>!overlap(a,b)))};
    });
-   assert.ok(Object.values(g).every(Boolean),'mobile radial geometry '+JSON.stringify(g));
+   assert.ok(Object.values(g).every(Boolean),'mobile radial geometry '+JSON.stringify(g)+' viewport '+JSON.stringify(page.viewportSize()));
   }
   await assertWheel();
   await radial.locator('[data-context-group="attack"]').click();
@@ -378,7 +378,10 @@ try{
   assert.equal(await radial.locator('[data-action="suppress"]').count(),0,'do not advertise unsupported empty-tile fire');
   assert.equal(await page.locator('#unit-ap-0').textContent(),'6/6 AP','entering attack is not a command');
   await assertWheel();
-  await page.setViewportSize({width:730,height:280});await assertWheel();
+  // Assert on the first layout after each resize, without waiting for a JS resize event.
+  for(const [width,height] of [[730,280],[360,640],[844,390],[390,844],[730,280]]){
+   await page.setViewportSize({width,height});await assertWheel();
+  }
   await radial.locator('#fire-menu-close').click();
   await assertWheel();
   await page.setViewportSize({width:390,height:844});await assertWheel();

@@ -365,11 +365,20 @@ try{
   assert.equal(await page.locator('#unit-ap-0').textContent(),'6/6 AP','opening orders spends no AP');
   const radial=page.locator('#fire-menu');
   async function assertWheel(){
-   const g=await radial.evaluate(e=>{
+   const geometry=e=>{
     const d=e.getBoundingClientRect(),buttons=[...e.querySelectorAll('#fire-menu-actions button,#fire-menu-close')].map(b=>b.getBoundingClientRect());
     const overlap=(a,b)=>a.left<b.right-1&&a.right>b.left+1&&a.top<b.bottom-1&&a.bottom>b.top+1;
     return {circle:Math.abs(d.width-d.height)<2,inside:d.left>=0&&d.top>=0&&d.right<=innerWidth+1&&d.bottom<=innerHeight+1,targets:buttons.every(b=>b.width>=44&&b.height>=44&&b.left>=0&&b.top>=0&&b.right<=innerWidth+1&&b.bottom<=innerHeight+1),separate:buttons.every((a,i)=>buttons.slice(i+1).every(b=>!overlap(a,b)))};
-   });
+   };
+   // setViewportSize can complete before the window resize handler positions
+   // the wheel. Require the exact same geometry after browser layout settles.
+   try{
+    await page.waitForFunction(()=>{const e=document.querySelector('#fire-menu'),d=e.getBoundingClientRect();return e.open&&d.left>=0&&d.top>=0&&d.right<=innerWidth+1&&d.bottom<=innerHeight+1;},null,{timeout:2000});
+   }catch(error){
+    console.log('Radial viewport geometry',await radial.evaluate(e=>({viewport:[innerWidth,innerHeight],rect:e.getBoundingClientRect().toJSON(),position:[e.style.left,e.style.top]})));
+    throw error;
+   }
+   const g=await radial.evaluate(geometry);
    assert.ok(Object.values(g).every(Boolean),'mobile radial geometry '+JSON.stringify(g));
   }
   await assertWheel();

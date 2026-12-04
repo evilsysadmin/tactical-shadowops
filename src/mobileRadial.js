@@ -32,11 +32,6 @@ export function mountMobileRadial(dialog,options,actions,anchor,caption){
   const p=doc.createElementNS(svg.namespaceURI,'path');p.setAttribute('d',path);svg.append(p);
   const span=doc.createElement('span');span.className='mobile-radial-label';span.textContent=label;button.append(svg,span);button.onclick=run;return button;
  }
- function position(){
-  const view=doc.defaultView,r=dialog.getBoundingClientRect(),margin=6;
-  dialog.style.left=Math.max(margin,Math.min(anchor.x-r.width/2,view.innerWidth-r.width-margin))+'px';
-  dialog.style.top=Math.max(margin,Math.min(anchor.y-r.height/2,view.innerHeight-r.height-margin))+'px';
- }
  function render(){
   actions.replaceChildren();
   title.textContent=active?families.find(f=>f[0]===active)[1]:'Órdenes';
@@ -56,11 +51,10 @@ export function mountMobileRadial(dialog,options,actions,anchor,caption){
   });
   // Focus the neutral central navigation control, not an actual command.
   close.focus({preventScroll:true});
-  position();
  }
+ dialog.style.removeProperty('left');dialog.style.removeProperty('top');
+ dialog.style.setProperty('--radial-x',anchor.x+'px');dialog.style.setProperty('--radial-y',anchor.y+'px');
  dialog.classList.add('mobile-radial');
  render();
- const view=doc.defaultView;view.addEventListener('resize',position);
- dialog.addEventListener('close',()=>{view.removeEventListener('resize',position);dialog.classList.remove('mobile-radial');close.textContent='×';close.setAttribute('aria-label','Cerrar órdenes');close.onclick=()=>dialog.close();},{once:true});
- return {position};
+ dialog.addEventListener('close',()=>{dialog.style.removeProperty('--radial-x');dialog.style.removeProperty('--radial-y');dialog.classList.remove('mobile-radial');close.textContent='×';close.setAttribute('aria-label','Cerrar órdenes');close.onclick=()=>dialog.close();},{once:true});
 }

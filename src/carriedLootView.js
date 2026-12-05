@@ -23,7 +23,7 @@ export function renderCarriedLoot(section,state,agent,options={}){
  list.append(summary,meter);
  for(const [i,item] of stored.entries()){
   const row=document.createElement('div');row.className='inventory-consumable';row.dataset.stowedEquipment=item.key;
-  if(item.id)row.append(inventoryThumbnail('weapons',item.id,document,item.accessory));else{const icon=document.createElement('span');icon.className='loot-thumbnail';icon.textContent='↩';row.append(icon);}
+  if(item.id)row.append(inventoryThumbnail('weapons',item.id,document,item.accessory,!!item.unidentified&&!visibleWeaponArtModel(item.id,item.markingVisibility)));else{const icon=document.createElement('span');icon.className='loot-thumbnail';icon.textContent='↩';row.append(icon);}
   const info=document.createElement('div');info.className='inventory-slot-info';const name=document.createElement('strong'),detail=document.createElement('small');name.textContent=item.name;detail.textContent=item.id?'Equipo propio guardado · No es botín':'Devolver el objeto equipado al inventario';info.append(name,detail);row.append(info);
   const plan=restorePlans[i];if(plan){const button=document.createElement('button');button.type='button';button.dataset.restoreStowed=item.key;button.textContent=(item.id?'Reequipar':'Guardar')+(plan.ap?' · '+plan.ap+' AP':'');button.disabled=!plan.ok;button.title=plan.ok?'Recuperar el equipo original':({budget:'AP insuficientes',phase:'Espera tu turno',pause:'Pausa para actuar',busy:'Operativo ocupado'}[plan.reason]||'Acción no disponible');button.onclick=()=>options.restore?.(item.key);row.append(button);if(!plan.ok)detail.textContent+=' · '+reasonText(plan.reason);}
   list.append(row);

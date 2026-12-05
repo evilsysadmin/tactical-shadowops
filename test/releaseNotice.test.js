@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {validReleaseSha,readPublishedRelease,createReleaseMonitor,RELEASE_FOCUS_COOLDOWN} from '../src/releaseNotice.js';
+import {validReleaseSha,readPublishedRelease,createReleaseMonitor,RELEASE_FOCUS_COOLDOWN,RELEASE_CHECK_INTERVAL} from '../src/releaseNotice.js';
 const a='a'.repeat(40),b='b'.repeat(40),c='c'.repeat(40);
 test('release receipt is fetched without cache, with same-origin credentials',async()=>{
  assert.equal(await readPublishedRelease(async(url,init)=>{
@@ -28,4 +28,14 @@ test('hidden, overlapping, stopped and unversioned checks do not request',async(
  m.stop();resolve(b);await pending;assert.equal(updates,0);await m.check();assert.equal(calls,1);
  const dev=createReleaseMonitor({running:undefined,read:async()=>{calls++;return b;}});
  await dev.check();assert.equal(calls,1);
+});
+
+test('authenticated heartbeat retries unavailable receipts without polling successful ones every heartbeat',async()=>{
+ let time=0,calls=0,sha=null;const observed=[];
+ const m=createReleaseMonitor({running:a,now:()=>time,read:async()=>{calls++;return sha;},onUpdate:v=>observed.push(v)});
+ await m.check();assert.equal(calls,1);assert.deepEqual(observed,[]);
+ time+=30000;sha=b;await m.check({periodic:true});assert.equal(calls,2);assert.equal(observed.at(-1),b);
+ time+=30000;await m.check({periodic:true});assert.equal(calls,2);
+ time+=30000;sha=c;await m.check();assert.equal(calls,3);assert.equal(observed.at(-1),c);
+ time+=RELEASE_CHECK_INTERVAL;await m.check({periodic:true});assert.equal(calls,4);
 });

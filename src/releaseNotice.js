@@ -11,21 +11,22 @@ export async function readPublishedRelease(request=fetch){
  }catch{return null;}
 }
 export function createReleaseMonitor({running,read=readPublishedRelease,onUpdate=()=>{},visible=()=>true,now=()=>Date.now()}){
- let pending=false,stopped=false,last=-Infinity,dismissed=null,latest=null;
- async function check(){
-  if(stopped||pending||!validReleaseSha(running)||!visible()||now()-last<RELEASE_FOCUS_COOLDOWN)return;
+ let pending=false,stopped=false,last=-Infinity,lastSuccess=-Infinity,dismissed=null,latest=null;
+ async function check({periodic=false}={}){
+  if(stopped||pending||!validReleaseSha(running)||!visible()||now()-last<RELEASE_FOCUS_COOLDOWN||periodic&&now()-lastSuccess<RELEASE_CHECK_INTERVAL)return;
   pending=true;last=now();
   try{
    const sha=await read();
    if(stopped||!validReleaseSha(sha))return;
+   lastSuccess=now();
    latest=sha===running?null:sha;
    onUpdate(latest&&latest!==dismissed?latest:null);
   }catch{}finally{pending=false;}
  }
  return {check,dismiss(){dismissed=latest;onUpdate(null);},stop(){stopped=true;}};
 }
-export function mountReleaseNotice(running,doc=document,win=window){
- if(!validReleaseSha(running))return ()=>{};
+export function mountReleaseNotice(running,doc=document,win=window,{managed=false}={}){
+ if(!validReleaseSha(running))return Object.assign(()=>{},{check:()=>{}});
  doc.documentElement.dataset.sourceSha=running;
  const notice=doc.createElement('aside');notice.id='release-notice';notice.hidden=true;notice.setAttribute('aria-label','Actualización de Tactical ShadowOps');
  const message=doc.createElement('div'),heading=doc.createElement('strong'),detail=doc.createElement('small');
@@ -44,7 +45,11 @@ export function mountReleaseNotice(running,doc=document,win=window){
  });
  later.addEventListener('click',()=>monitor.dismiss());
  const check=()=>{void monitor.check();};
- win.addEventListener('focus',check);doc.addEventListener('visibilitychange',check);
- const timer=win.setInterval(check,RELEASE_CHECK_INTERVAL);check();
- return ()=>{monitor.stop();win.clearInterval(timer);win.removeEventListener('focus',check);doc.removeEventListener('visibilitychange',check);notice.remove();};
+ // Authenticated staging drives checks only after the session is verified.
+ // The existing interval/focus behavior remains for local development.
+ let timer;
+ if(!managed){win.addEventListener('focus',check);doc.addEventListener('visibilitychange',check);timer=win.setInterval(check,RELEASE_CHECK_INTERVAL);}
+ check();
+ const stop=()=>{monitor.stop();win.clearInterval(timer);win.removeEventListener('focus',check);doc.removeEventListener('visibilitychange',check);notice.remove();};
+ return Object.assign(stop,{check:options=>monitor.check(options)});
 }

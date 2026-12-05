@@ -27,7 +27,7 @@ function blocked(){
  const login=document.createElement('a');login.href=ISSUER+'/login?app=tactical';login.textContent='Entrar con ShadowOps ID';login.style.color='white';
  panel.append(heading,note,retry,login);document.documentElement.append(panel);
 }
-function ready(){if(accessBlocked)return;document.body.style.visibility='';document.body.inert=false;document.documentElement.dataset.tacticalReady='true';mountMobilePresentation();stopReleaseNotice=mountReleaseNotice(import.meta.env.VITE_SOURCE_SHA);}
+function ready(managed=false){if(accessBlocked)return;document.body.style.visibility='';document.body.inert=false;document.documentElement.dataset.tacticalReady='true';mountMobilePresentation();stopReleaseNotice=mountReleaseNotice(import.meta.env.VITE_SOURCE_SHA,document,window,{managed});}
 async function boot(){
  if(location.hostname!==STAGING_HOST){configureGameStorage(local(),null);await import('./main.js');ready();return;}
  const client=createSessionClient();
@@ -43,7 +43,7 @@ async function boot(){
   document.removeEventListener('visibilitychange',check);
   blocked();
  };
- const check=async()=>{
+ const check=async(event)=>{
   if(pending||stopped||document.hidden)return;
   pending=true;
   try{
@@ -54,6 +54,9 @@ async function boot(){
    if(next.subject!==session.subject){stop();return;}
    if(!next.cloudSave&&cloud){cloud.stop();cloud=null;}
    session=next;
+   // A protected release receipt must be requested after renewal, never
+   // concurrently with an expired application cookie on focus/resume.
+   void stopReleaseNotice.check?.({periodic:!event});
   }catch{stop();}
   finally{pending=false;}
  };
@@ -68,7 +71,7 @@ async function boot(){
   }
   if(stopped)return;
   await import('./main.js');
-  if(!stopped){ready();cloud?.play();}
+  if(!stopped){ready(true);cloud?.play();}
  }catch{stop();}
 }
 boot().catch(blocked);

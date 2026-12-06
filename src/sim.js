@@ -604,8 +604,12 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   for(const m of state.guards.filter(g=>g.hp===0&&!g.discovered&&!g.missed)){
    m.missed=true;state.radio.misses++;
    const spot=m.downSpot||{x:m.x,y:m.y};
-   const s=state.guards.filter(o=>o.hp>0&&!o.engaged&&o.mode!=='suspect').sort((p,q)=>dist(p,spot)-dist(q,spot))[0];
-   if(s){s.mode='investigate';s.searchTime=BODY_SEARCH;s.lastSeen={x:spot.x,y:spot.y};s.route=path(s,s.lastSeen)||[];}
+   // Only idle patrols can accept a new report. Preserve active investigations
+   // and do not assign an inaccessible location or overwrite an earlier report.
+   const candidates=state.guards.filter(o=>o.hp>0&&!o.engaged&&o.mode==='patrol').sort((p,q)=>dist(p,spot)-dist(q,spot));
+   let s=null,route=null;
+   for(const candidate of candidates){const planned=path(candidate,spot);if(planned?.length){s=candidate;route=planned;break;}}
+   if(s){s.mode='investigate';s.searchTime=BODY_SEARCH;s.lastSeen={x:spot.x,y:spot.y};s.route=route;}
    notify('Control de radio: un vigilante no responde.'+(s?' Envían a un compañero a su puesto.':''));
   }
  }

@@ -385,32 +385,50 @@ function drawMovePreview(){
 const mobileMapZoom=document.createElement('button');mobileMapZoom.id='mobile-map-zoom';mobileMapZoom.type='button';mobileMapZoom.hidden=true;
 mobileMapZoom.textContent='Vista táctica';mobileMapZoom.setAttribute('aria-pressed','false');
 el('game').parentElement.append(mobileMapZoom);
+let mobileCameraMode='room',mobileCameraSim=null,mobileRoomTile='',mobileRoomKey='',mobilePressActive=()=>false;
 function refreshMobileMapZoom(){
  const hidden=!touchPhone.matches||briefing;
  if(mobileMapZoom.hidden!==hidden)mobileMapZoom.hidden=hidden;
- const zoomed=view.zoom>1,pressed=String(zoomed);
- if(mobileMapZoom.getAttribute('aria-pressed')!==pressed){
-  mobileMapZoom.setAttribute('aria-pressed',pressed);
-  mobileMapZoom.textContent=zoomed?'Mapa completo':'Vista táctica';
- }
+ const zoomed=mobileCameraMode==='room'||view.zoom>1,pressed=String(zoomed);
+ mobileMapZoom.setAttribute('aria-pressed',pressed);
+ const label=zoomed?'Mapa completo':'Vista táctica';
+ if(mobileMapZoom.textContent!==label)mobileMapZoom.textContent=label;
+}
+function roomFocus(force=false){
+ const a=sim.selection()[0]??sim.state.agents.find(p=>p.hp>0);
+ if(!a)return;
+ // Quantize the local fallback so a moving actor cannot recenter each frame.
+ const point={x:Math.floor(a.x)+.5,y:Math.floor(a.y)+.5},tile=point.x+':'+point.y;
+ if(!force&&mobileRoomTile===tile)return;
+ mobileRoomTile=tile;
+ // Do not jump the camera while the selected actor crosses a doorway.
+ if(!force&&sim.cell(Math.floor(a.x),Math.floor(a.y))==='+'&&mobileRoomKey)return;
+ const bounds=tacticalRoomBounds(sim.cell,sim.w,sim.h,point);
+ const key=JSON.stringify(bounds);
+ if(!force&&key===mobileRoomKey)return;
+ mobileRoomKey=key;
+ const next=bounds?cameraModel.fitBounds({left:bounds.left*S,right:bounds.right*S,top:bounds.top*S,bottom:bounds.bottom*S}):cameraModel.zoom(cameraModel.fit(),1.5);
+ const fallback=cameraModel.zoom(cameraModel.fit(),1.5);
+ applyView(next.zoom>1?next:cameraModel.pan(fallback,(a.x*S-fallback.x)*fallback.zoom,(a.y*S-fallback.y)*fallback.zoom));
+}
+function followMobileRoom(){
+ if(!touchPhone.matches||briefing||!camera||sim.state.phase!=='active')return;
+ if(mobileCameraSim!==sim){mobileCameraSim=sim;mobileCameraMode='room';mobileRoomTile='';mobileRoomKey='';}
+ if(mobileCameraMode!=='room'||panMode||drag||mobilePressActive()||touchOrders.armed||touchCandidate||lureMode||smokeMode||document.querySelector('dialog[open]'))return;
+ if(sim.state.mode==='turns'&&sim.state.turn.stage!=='player')return;
+ roomFocus();
 }
 mobileMapZoom.addEventListener('click',()=>{
  if(mobileMapZoom.hidden||briefing||!touchPhone.matches)return;
  cancelTouchOrders();setPan(false);
- if(view.zoom>1)applyView(cameraModel.fit());
- else{
-  const a=sim.selection()[0]??sim.state.agents.find(p=>p.hp>0);
-  const bounds=tacticalRoomBounds(sim.cell,sim.w,sim.h,a);
-  const next=bounds?cameraModel.fitBounds({left:bounds.left*S,right:bounds.right*S,top:bounds.top*S,bottom:bounds.bottom*S}):cameraModel.zoom(cameraModel.fit(),1.5);
-  const fallback=cameraModel.zoom(cameraModel.fit(),1.5);
-  applyView(next.zoom>1?next:a?cameraModel.pan(fallback,(a.x*S-fallback.x)*fallback.zoom,(a.y*S-fallback.y)*fallback.zoom):fallback);
- }
+ if(mobileCameraMode==='room'||view.zoom>1){mobileCameraMode='overview';applyView(cameraModel.fit());}
+ else{mobileCameraMode='room';roomFocus(true);}
  lastStatus='';sync();
 });
 function applyView(next){clearPreview();view=next;if(camera){camera.setZoom(view.zoom);camera.centerOn(view.x,view.y);}el('zoom-level').textContent=Math.round(view.zoom*100)+'%';el('zoom-in').disabled=view.zoom>=2.5;el('zoom-out').disabled=view.zoom<=1;refreshMobileMapZoom();}
-function zoomBy(delta,x,y){applyView(cameraModel.zoom(view,view.zoom+delta,x,y));}
-function setPan(value){clearPreview();panMode=value;drag=null;el('pan').setAttribute('aria-pressed',value);el('game').classList.toggle('panning',value);}
-el('zoom-in').onclick=()=>zoomBy(.25);el('zoom-out').onclick=()=>zoomBy(-.25);el('fit').onclick=()=>applyView(cameraModel.fit());el('pan').onclick=()=>{setPan(!panMode);sync();};
+function zoomBy(delta,x,y){if(touchPhone.matches)mobileCameraMode='manual';applyView(cameraModel.zoom(view,view.zoom+delta,x,y));}
+function setPan(value){clearPreview();if(value&&touchPhone.matches)mobileCameraMode='manual';panMode=value;drag=null;el('pan').setAttribute('aria-pressed',value);el('game').classList.toggle('panning',value);}
+el('zoom-in').onclick=()=>zoomBy(.25);el('zoom-out').onclick=()=>zoomBy(-.25);el('fit').onclick=()=>{if(touchPhone.matches)mobileCameraMode='overview';applyView(cameraModel.fit());};el('pan').onclick=()=>{setPan(!panMode);sync();};
 const modeSuffix=()=> (sim.state.mode==='turns'?'.turns':'')+difficultyRecordSuffix(sim.state.difficulty);
 const scoreSuffix=()=>modeSuffix()+(sim.operation.extraction==='alternate'?'.alt':'')+(sim.operation.security==='reinforced'?'.high':'');
 const classicBestKey=()=> scenario.classicBestKey+modeSuffix();
@@ -699,7 +717,7 @@ function sync(){
  lootButton.disabled=!lootReady;
  const lootTip=s.selected===-1?'Selecciona un operativo':lootReady?[lootPlan.canSelect?'Elegir material':'Saquear cuerpo',turns&&lootPlan.ap?lootPlan.ap+' AP':'',lootPlan.rounds?lootPlan.rounds+' unidades':'',lootPlan.keycard?'Tarjeta':'',lootPlan.medkit?'Botiquín':'',lootPlan.choices.map(o=>o.name).join(' · ')].filter(Boolean).join(' · '):active&&lootPlan?.reason==='capacity'?'Carga insuficiente: '+(lootPlan.load.current+lootPlan.load.added)+'/'+lootPlan.load.capacity+' u':active&&lootPlan?.reason==='budget'?'AP insuficientes para saquear':active&&lootPlan?.reason==='phase'?'Espera tu turno':'Acércate a un cuerpo sin registrar';
  if(lootButton.title!==lootTip)lootButton.title=lootButton.dataset.tip=lootTip;
- refreshTouchOrders();refreshMobileMapZoom();
+ refreshTouchOrders();followMobileRoom();refreshMobileMapZoom();
  const snapshot=JSON.stringify([touchPhone.matches,touchOrders.armed,s.keycards,radioDue,closeQuarters,status,s.selected,quiet,mixed,appendMode,s.carrier,marked.length,ready,holds,label,nearby.length,units,s.compromised,s.lockdown,s.mode,s.turn?.stage,s.intel?.collected,s.intel?.room,initialStandby,queued,panMode,s.paused]);if(snapshot===lastStatus)return;lastStatus=snapshot;
  el('mission-phase').textContent=phase;el('mission-phase').parentElement.dataset.alert=String(s.compromised||s.phase==='failed');el('mission-objective').textContent=s.carrier===null?'EXPEDIENTE PENDIENTE':'EXPEDIENTE RECUPERADO';el('mission-lockdown').hidden=!s.lockdown;el('mission-radio').hidden=!radioDue;el('mission-radio').textContent=radioDue;el('mission-keycard').hidden=!s.keycards;
  const deadline=el('mission-deadline'),countdown=extractionCountdown(s);deadline.hidden=!countdown;deadline.textContent=countdown;
@@ -954,6 +972,7 @@ const fieldCanvas=this.game.canvas;
 const isTouch=p=>p.wasTouch||p.event?.pointerType==='touch'||p.event?.type?.startsWith('touch');
 const canHold=()=>touchPhone.matches&&!briefing&&!panMode&&!lureMode&&!smokeMode&&!touchOrders.armed&&!document.hidden&&!document.querySelector('dialog[open]')&&sim.state.phase==='active'&&(sim.state.mode!=='turns'||sim.state.turn.stage==='player');
 const press=createTouchPress({onHold:target=>{if(!canHold()||target.sim!==sim)return;const r=fieldCanvas.getBoundingClientRect(),world=cameraModel.world(view,target.x,target.y);openContextMenu(world.x/S,world.y/S,r.left+target.x/W*r.width,r.top+target.y/H*r.height);}});
+mobilePressActive=()=>press.active();
 const cancelPress=()=>press.cancel();
 const outsidePress=e=>{if(!fieldCanvas.contains(e.target))cancelPress();};
 const multiple=e=>{if(e.touches.length>1)cancelPress();};

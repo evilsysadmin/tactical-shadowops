@@ -18,5 +18,5 @@ export function createTouchPress({onHold, schedule=(fn,ms)=>setTimeout(fn,ms), u
   const target=active;cancel();
   return inside&&Math.hypot(x-target.x,y-target.y)<=MOVE_TOLERANCE?target:null;
  }
- return {begin,move,finish,cancel};
+ return {begin,move,finish,cancel,active:()=>active!==null};
 }

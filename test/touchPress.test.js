@@ -21,3 +21,10 @@ test('movement, outside release, cancellation and second finger invalidate gestu
  press.begin(point);assert.equal(press.begin({...point,id:2}),false);expire();
  assert.deepEqual(held,[]);
 });
+
+test('camera can observe pending gesture without consuming or changing it',()=>{
+ const {press,expire}=fixture();assert.equal(press.active(),false);
+ press.begin(point);assert.equal(press.active(),true);press.finish(1,80,90,true);assert.equal(press.active(),false);
+ press.begin(point);expire();assert.equal(press.active(),false);
+ press.begin(point);press.cancel();assert.equal(press.active(),false);
+});

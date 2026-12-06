@@ -16,7 +16,7 @@ test('accessory purchases and sales share the wallet with weapons and payouts',(
  assert.equal(buyAccessoryLicense(s,'optic').reason,'funds');
  const id=beginEconomyRun(s);assert.equal(settleEconomyRun(s,id,{success:true}).record.balance,350);
  assert.deepEqual(readEconomy(s).ownedAccessories,['suppressor']);
- const sold=sellAccessoryLicense(s,'suppressor');assert.equal(sold.refund,180);assert.equal(sold.record.balance,530);
+ const sold=sellAccessoryLicense(s,'suppressor');assert.equal(sold.refund,90);assert.equal(sold.record.balance,440);
  assert.equal(sellAccessoryLicense(s,'suppressor').reason,'not-owned');assert.deepEqual(readEconomy(s).ownedAccessories,[]);assert.ok(readEconomy(s).ownedWeapons.includes('mp5'));
 });
 test('sales reject saved and live assignments, malformed IDs and failed writes',()=>{

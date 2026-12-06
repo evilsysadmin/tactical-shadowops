@@ -39,10 +39,10 @@ test('liquidation persists once, protects both saved and live assignments, and n
  choices(s,'service');assert.equal(sellWeaponLicense(s,'mp5',{Echo:{primary:'mp5'}}).reason,'equipped');
  const bad={getItem:s.getItem,setItem(){throw Error('quota');}};
  assert.equal(sellWeaponLicense(bad,'mp5').reason,'storage');assert.equal(readEconomy(s).balance,350);
- const sold=sellWeaponLicense(s,'mp5');assert.equal(sold.accepted,true);assert.equal(sold.refund,390);
- assert.equal(readEconomy(s).balance,740);assert.ok(!readEconomy(s).ownedWeapons.includes('mp5'));
+ const sold=sellWeaponLicense(s,'mp5');assert.equal(sold.accepted,true);assert.equal(sold.refund,195);
+ assert.equal(readEconomy(s).balance,545);assert.ok(!readEconomy(s).ownedWeapons.includes('mp5'));
  assert.equal(sellWeaponLicense(s,'mp5').reason,'not-owned');
  const id=beginEconomyRun(s);assert.ok(settleEconomyRun(s,id,{success:true}).accepted);
- assert.equal(readEconomy(s).balance,1040);assert.ok(!readEconomy(s).ownedWeapons.includes('mp5'));
+ assert.equal(readEconomy(s).balance,845);assert.ok(!readEconomy(s).ownedWeapons.includes('mp5'));
  choices(s,'mp5');assert.ok(!readEconomy(s).ownedWeapons.includes('mp5'));
 });

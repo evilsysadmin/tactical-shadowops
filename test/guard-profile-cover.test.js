@@ -56,5 +56,5 @@ test('second contact awareness does not use hidden, distant or fallen operatives
  const concealed={...geometry,sight:(a,b)=>a!==other&&b!==other};
  const original=chooseGuardStep(geometry,g,target);
  assert.deepEqual(chooseGuardStep(concealed,g,target,{knownThreats:[other]}),original);
- assert.deepEqual(chooseGuardStep(geometry,g,target,{knownThreats:[{...other,hp:0},{...other,y:12}]}),original);
+ assert.deepEqual(chooseGuardStep(geometry,g,target,{knownThreats:[{...other,hp:0},{...other,y:12},{...other,hidden:0}]}),original);
 });

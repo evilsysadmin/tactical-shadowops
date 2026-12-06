@@ -22,7 +22,7 @@ test('simultaneous missed reports assign separate idle patrols',()=>{
 });
 
 test('radio checks preserve a patrol already investigating another event',()=>{
- const {sim,report,miss}=setup();
+ const {sim,report,miss}=setup({patrols:[[[10,4]],[[9,9]],[[16,4]]]});
  const [first,second,bodyA]=sim.state.guards;
  const previous={x:10.5,y:2.5};
  Object.assign(first,{mode:'investigate',lastSeen:previous,searchTime:6,route:[previous]});

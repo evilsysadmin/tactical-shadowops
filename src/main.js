@@ -71,6 +71,7 @@ import {contextAffordance,drawContextAffordance} from './contextAffordance.js';
 import {contextDeviceOrder} from './contextDeviceOrder.js';
 import {mountMobileRadial} from './mobileRadial.js';
 import {makeCamera,canvasPoint} from './camera.js';
+import {tacticalRoomBounds} from './roomCamera.js';
 import {bakeEnvironment,floorKind} from './environment.js';
 import {drawInterior,roomLabels} from './interior.js';
 import {SCENARIOS,scenarioById,BLACK_ENVELOPE_ID} from './scenarios.js';
@@ -382,7 +383,7 @@ function drawMovePreview(){
  previewLabel.setText(p.reason==='locked'?'Cerradura':p.reason==='occupied'?'Bloqueada':p.ap+' AP'+(p.partial?' · parcial':'')).setColor(p.ok?'#baf5d8':'#ffad98').setPosition(Math.max(24,Math.min(W-24,p.destination.x*S)),Math.max(12,p.destination.y*S-15)).setVisible(true);
 }
 const mobileMapZoom=document.createElement('button');mobileMapZoom.id='mobile-map-zoom';mobileMapZoom.type='button';mobileMapZoom.hidden=true;
-mobileMapZoom.textContent='Ampliar 150%';mobileMapZoom.setAttribute('aria-pressed','false');
+mobileMapZoom.textContent='Vista táctica';mobileMapZoom.setAttribute('aria-pressed','false');
 el('game').parentElement.append(mobileMapZoom);
 function refreshMobileMapZoom(){
  const hidden=!touchPhone.matches||briefing;
@@ -390,7 +391,7 @@ function refreshMobileMapZoom(){
  const zoomed=view.zoom>1,pressed=String(zoomed);
  if(mobileMapZoom.getAttribute('aria-pressed')!==pressed){
   mobileMapZoom.setAttribute('aria-pressed',pressed);
-  mobileMapZoom.textContent=zoomed?'Mapa completo':'Ampliar 150%';
+  mobileMapZoom.textContent=zoomed?'Mapa completo':'Vista táctica';
  }
 }
 mobileMapZoom.addEventListener('click',()=>{
@@ -398,8 +399,11 @@ mobileMapZoom.addEventListener('click',()=>{
  cancelTouchOrders();setPan(false);
  if(view.zoom>1)applyView(cameraModel.fit());
  else{
-  const a=sim.selection()[0],zoomed=cameraModel.zoom(cameraModel.fit(),1.5);
-  applyView(a?cameraModel.pan(zoomed,(a.x*S-zoomed.x)*zoomed.zoom,(a.y*S-zoomed.y)*zoomed.zoom):zoomed);
+  const a=sim.selection()[0]??sim.state.agents.find(p=>p.hp>0);
+  const bounds=tacticalRoomBounds(sim.cell,sim.w,sim.h,a);
+  const next=bounds?cameraModel.fitBounds({left:bounds.left*S,right:bounds.right*S,top:bounds.top*S,bottom:bounds.bottom*S}):cameraModel.zoom(cameraModel.fit(),1.5);
+  const fallback=cameraModel.zoom(cameraModel.fit(),1.5);
+  applyView(next.zoom>1?next:a?cameraModel.pan(fallback,(a.x*S-fallback.x)*fallback.zoom,(a.y*S-fallback.y)*fallback.zoom):fallback);
  }
  lastStatus='';sync();
 });

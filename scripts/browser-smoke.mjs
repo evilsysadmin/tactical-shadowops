@@ -477,7 +477,7 @@ try{
   const expanded=page.locator('#mobile-map-zoom');
   assert.ok(await expanded.isVisible());
   await expanded.click();
-  assert.equal(await page.locator('#zoom-level').textContent(),'150%');
+  assert.ok(parseInt(await page.locator('#zoom-level').textContent(),10)>100,'room view enlarges tactical area');
   assert.equal(await expanded.getAttribute('aria-pressed'),'true');
   assert.equal(await page.locator('#unit-ap-0').textContent(),beforeRotation,'camera zoom does not spend AP');
   await expanded.click();

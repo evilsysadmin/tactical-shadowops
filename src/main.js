@@ -52,6 +52,7 @@ import {activeWeapon,FIRE_MODES} from './loadout.js';
 import {accessorySlotStats,equipmentSlotLabel,isUnidentifiedSlot} from './accessoryLoadout.js';
 import {createArmoryView} from './armoryView.js';
 import {createBriefingView} from './briefingView.js';
+import {mountKnownMap} from './knownMapDialog.js';
 import {captureDeployment,restoreFiniteDeployment,readDeployment,writeDeployment,prepareStarterDeployment,applyReservedIdentification} from './deploymentLoadout.js';
 import {operativeState,doorLabel,skillBenefit,operativeSpecialization,detectionStatus} from './hud.js';
 import {missionReport,bestScore,missionReportTitle,missionReportAdvice,operativeContributions,intelRecordKey,missionScoreBreakdown,missionRankExplanation} from './report.js';
@@ -825,6 +826,7 @@ function returnToMissionSelection(){
 }
 el('return-missions').onclick=returnToMissionSelection;
 el('report-missions').onclick=returnToMissionSelection;
+mountKnownMap({anchor:el('game').parentElement,getSim:()=>sim,getRecord:()=>contractRecord,canOpen:()=>touchPhone.matches&&!briefing&&sim.state.phase==='active',onOpen:()=>{cancelTouchOrders();clearPreview();}});
 showOperation();renderEconomyBalance();
 function cone(g){if(g.hp===0)return;drawVisionFan(gfx,sim.geometry,{x:g.x,y:g.y,angle:g.angle,arc:.62,range:4.3,samples:32,scale:S,style:guardVisionStyle(g.mode)});}
 // Sensors sweep with mission time; disabled sensors and compromised terminals turn grey/green.
@@ -948,7 +950,7 @@ function render(){const s=sim.state,observed=new Set(observedGuards(sim));frameS
 // Keyboard shortcuts belong to the DOM, not the Phaser frame/input queue.
 // In particular, a focused HTML control must not turn Space into a mode change.
 window.addEventListener('keydown',e=>{
- if(el('loot-dialog').open)return;
+ if(el('loot-dialog').open||el('known-map-dialog')?.open)return;
  if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&!e.altKey&&e.code==='KeyZ'&&!e.target?.closest?.('input,textarea,[contenteditable="true"]')&&camera&&!briefing&&!fireMenu.open){e.preventDefault();if(!e.repeat)undoAction();return;}
  if(e.code==='KeyI'&&!e.defaultPrevented&&!e.isComposing&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.shiftKey&&camera&&!fireMenu.open&&!e.target?.closest?.('input,textarea,select,[contenteditable="true"]')&&!e.target?.isContentEditable){
   const dialog=el('operative-dossier');

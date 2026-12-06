@@ -352,6 +352,13 @@ try{
  assert.ok(parseInt(await page.locator('#zoom-level').textContent(),10)>100,'mobile deployment defaults to room framing');
  assert.equal(await page.locator('#mobile-map-zoom').getAttribute('aria-pressed'),'true');
  assert.equal(await page.locator('#unit-ap-0').textContent(),'6/6 AP','automatic framing spends no AP');
+ const knownMap=page.locator('#known-map-dialog'),roomZoom=await page.locator('#zoom-level').textContent();
+ await page.locator('#mobile-known-map').click();
+ assert.ok(await knownMap.isVisible());assert.ok(await knownMap.locator('canvas').isVisible());
+ await knownMap.getByRole('button',{name:'Volver'}).click();
+ assert.ok(await knownMap.isHidden());
+ assert.equal(await page.locator('#zoom-level').textContent(),roomZoom,'known plan preserves room camera');
+ assert.equal(await page.locator('#unit-ap-0').textContent(),'6/6 AP','known plan spends no AP');
  await page.locator('#mobile-map-zoom').click();
  assert.equal(await page.locator('#zoom-level').textContent(),'100%','overview is explicit');
  await canvas.scrollIntoViewIfNeeded();

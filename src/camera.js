@@ -5,7 +5,11 @@ export function makeCamera(width,height){
  function world(v,x,y){return {x:v.x+(x-width/2)/v.zoom,y:v.y+(y-height/2)/v.zoom};}
  function zoom(v,z,x=width/2,y=height/2){z=clamp(z,1,2.5);const at=world(v,x,y);return bound({zoom:z,x:at.x-(x-width/2)/z,y:at.y-(y-height/2)/z});}
  function pan(v,dx,dy){return bound({...v,x:v.x+dx/v.zoom,y:v.y+dy/v.zoom});}
- return {fit,world,zoom,pan};
+ function fitBounds(rect){
+  if(!rect||![rect.left,rect.right,rect.top,rect.bottom].every(Number.isFinite)||rect.right<=rect.left||rect.bottom<=rect.top)return fit();
+  return bound({x:(rect.left+rect.right)/2,y:(rect.top+rect.bottom)/2,zoom:Math.min(width/(rect.right-rect.left),height/(rect.bottom-rect.top))});
+ }
+ return {fit,world,zoom,pan,fitBounds};
 }
 
 // Browser pointer coordinates -> logical game canvas, independent of CSS scale.

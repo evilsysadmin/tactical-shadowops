@@ -29,3 +29,18 @@ export function tacticalRoomBounds(cell,width,height,agent){
  const margin=1;
  return {left:Math.max(0,b.left-margin),right:Math.min(width,b.right+margin),top:Math.max(0,b.top-margin),bottom:Math.min(height,b.bottom+margin)};
 }
+
+// Interpolate the actual view used by hit testing, not a separate visual
+// camera. Paused frames never accumulate time; a new target starts at the
+// currently displayed position rather than jumping to the old destination.
+export const ROOM_TRANSITION_MS=200;
+export function beginRoomTransition(from,to){
+ return {from:{...from},to:{...to},elapsed:0};
+}
+export function stepRoomTransition(transition,ms,{locked=false,reduced=false}={}){
+ if(!transition||locked)return null;
+ const elapsed=reduced?ROOM_TRANSITION_MS:Math.min(ROOM_TRANSITION_MS,transition.elapsed+Math.max(0,Math.min(50,Number.isFinite(ms)?ms:0)));
+ const t=elapsed/ROOM_TRANSITION_MS,ease=t*t*(3-2*t);
+ const view=Object.fromEntries(['x','y','zoom'].map(k=>[k,transition.from[k]+(transition.to[k]-transition.from[k])*ease]));
+ return {view,transition:elapsed>=ROOM_TRANSITION_MS?null:{...transition,elapsed}};
+}

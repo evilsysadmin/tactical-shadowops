@@ -765,3 +765,9 @@ body[data-deployment=selection] .mission-selection-actions #selected-operation{d
 #loot-dialog [data-loot-consumables] input[type=number]{width:64px;min-height:36px;font:inherit;box-sizing:border-box}
 #loot-dialog [data-loot-consumables] input[type=checkbox]{accent-color:#8fd3c4}
 @media(pointer:coarse){#loot-dialog header button,#loot-dialog footer button,#loot-dialog [data-loot-consumables] input[type=number]{min-height:44px}}
+
+/* Per-consumable maximum shortcut: independent from the final pickup. */
+#loot-dialog .loot-quantity-row{display:flex;align-items:stretch;gap:5px;min-width:0}
+#loot-dialog .loot-quantity-row label{flex:1;min-width:0}
+#loot-dialog .loot-quantity-row button{flex:none;min-width:44px;min-height:44px;padding:4px 8px;font-size:12px;white-space:nowrap}
+#loot-dialog .loot-quantity-row input[type=number]{flex:none;width:56px}

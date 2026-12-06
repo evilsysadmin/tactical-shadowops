@@ -832,6 +832,15 @@ try{
   assert.match(await picker.locator('[data-loot-consumables]').textContent(),/12 disponibles/);
   const rounds=picker.locator('[data-loot-rounds]');
   await rounds.fill('13');assert.ok(await picker.locator('[data-loot-confirm]').isDisabled());
+  await picker.locator('[data-loot-all="rounds"]').click();
+  assert.equal(await rounds.inputValue(),'12');
+  assert.ok(await picker.locator('[data-loot-confirm]').isEnabled());
+  assert.equal(await picker.locator('[data-loot-keycards]').inputValue(),'0');
+  assert.equal(await picker.locator('[data-loot-medkit]').isChecked(),false);
+  await picker.locator('[data-loot-all="keycards"]').click();
+  assert.equal(await picker.locator('[data-loot-keycards]').inputValue(),'1');
+  assert.equal(await rounds.inputValue(),'12');
+  await picker.locator('[data-loot-keycards]').fill('0');
   await rounds.fill('5');assert.ok(await picker.locator('[data-loot-confirm]').isEnabled());
   assert.equal(await picker.locator('[data-loot-medkit]').isChecked(),false);
   assert.equal(await picker.locator('[data-loot-keycards]').inputValue(),'0');
@@ -842,6 +851,8 @@ try{
   await search.click();await picker.waitFor({state:'visible'});
   assert.equal(await picker.locator('[data-loot-rounds]').getAttribute('max'),'7');
   assert.equal(await picker.locator('[data-loot-rounds]').inputValue(),'0');
+  await picker.locator('[data-loot-all="rounds"]').click();
+  assert.equal(await picker.locator('[data-loot-rounds]').inputValue(),'7');
   await lootPage.getByRole('button',{name:'Cerrar saqueo'}).click();
   // The nearer body still has seven rounds; the context wheel must select
   // the other body by click, not silently choose the nearest lootable corpse.

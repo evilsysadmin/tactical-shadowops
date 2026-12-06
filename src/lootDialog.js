@@ -38,7 +38,12 @@ export function createLootDialog(dialog,{getSim,commit,focus}){
    if(max<=0)continue;
    const label=doc.createElement('label'),input=doc.createElement('input'),name=doc.createElement('span');
    input.type='number';input.min='0';input.max=String(max);input.step='1';input.value='0';input.dataset[key==='rounds'?'lootRounds':'lootKeycards']='';input.addEventListener('input',refresh);
-   name.textContent=title+' ('+max+' disponible'+(max===1?'':'s')+')';label.append(name,input);consumables.append(label);
+   name.textContent=title+' ('+max+' disponible'+(max===1?'':'s')+')';label.append(name,input);
+   const row=doc.createElement('div'),all=doc.createElement('button');
+   row.className='loot-quantity-row';all.type='button';all.textContent='Todo';all.dataset.lootAll=key;
+   all.setAttribute('aria-label',key==='rounds'?'Seleccionar toda la munición de reserva':'Seleccionar todas las tarjetas de acceso');
+   all.addEventListener('click',()=>{input.value=input.max;refresh();});
+   row.append(label,all);consumables.append(row);
   }
   if(available.medkit){const label=doc.createElement('label'),input=doc.createElement('input'),name=doc.createElement('span');input.type='checkbox';input.dataset.lootMedkit='';input.addEventListener('change',refresh);name.textContent='Botiquín · 1 u';label.append(input,name);consumables.append(label);}
   consumables.hidden=!consumables.children.length;

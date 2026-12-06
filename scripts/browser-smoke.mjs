@@ -347,6 +347,13 @@ try{
  await page.locator('#restart').click();
  await chooseMode('turns');
  await page.waitForFunction(()=>document.querySelector('#mission-phase').textContent.includes('TURNO 1'));
+ // Room-first by default. Existing coordinate-based smoke below deliberately
+ // uses the overview so its authored world targets remain unchanged.
+ assert.ok(parseInt(await page.locator('#zoom-level').textContent(),10)>100,'mobile deployment defaults to room framing');
+ assert.equal(await page.locator('#mobile-map-zoom').getAttribute('aria-pressed'),'true');
+ assert.equal(await page.locator('#unit-ap-0').textContent(),'6/6 AP','automatic framing spends no AP');
+ await page.locator('#mobile-map-zoom').click();
+ assert.equal(await page.locator('#zoom-level').textContent(),'100%','overview is explicit');
  await canvas.scrollIntoViewIfNeeded();
  const touchBox=await canvas.boundingBox();assert.ok(touchBox);
  const tx=touchBox.x+touchBox.width*4/20,ty=touchBox.y+touchBox.height*1.5/13;

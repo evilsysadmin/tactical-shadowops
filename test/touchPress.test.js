@@ -1,0 +1,23 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createTouchPress,HOLD_MS} from '../src/touchPress.js';
+function fixture(){
+ let timer=null;const held=[];
+ const press=createTouchPress({onHold:p=>held.push(p),schedule:(fn,ms)=>{assert.equal(ms,HOLD_MS);timer=fn;return 1;},unschedule:()=>{timer=null;}});
+ return {press,held,expire:()=>timer?.()};
+}
+const point={id:1,x:80,y:90};
+test('short tap returns once on release and never holds',()=>{
+ const {press,held,expire}=fixture();press.begin(point);assert.equal(press.finish(1,81,91,true),point);expire();assert.deepEqual(held,[]);assert.equal(press.finish(1,80,90,true),null);
+});
+test('hold opens once and release never commits a tap',()=>{
+ const {press,held,expire}=fixture();press.begin(point);expire();expire();assert.deepEqual(held,[point]);assert.equal(press.finish(1,80,90,true),null);
+});
+test('movement, outside release, cancellation and second finger invalidate gesture',()=>{
+ const {press,held,expire}=fixture();
+ press.begin(point);press.move(1,90,90);expire();assert.equal(press.finish(1,90,90,true),null);
+ press.begin(point);assert.equal(press.finish(1,80,90,false),null);expire();
+ press.begin(point);press.cancel();expire();
+ press.begin(point);assert.equal(press.begin({...point,id:2}),false);expire();
+ assert.deepEqual(held,[]);
+});

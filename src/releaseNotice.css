@@ -1,0 +1,7 @@
+#release-notice[hidden]{display:none}
+#release-notice{position:fixed;z-index:90;right:max(12px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));display:flex;flex-wrap:wrap;align-items:center;gap:6px;max-width:min(420px,calc(100vw - 24px));box-sizing:border-box;padding:10px;border:1px solid #79ceba;border-radius:6px;background:#1a3037;color:#e3f4ed;box-shadow:0 6px 24px #0008;font:13px system-ui}
+#release-notice>div{flex:1 0 100%;min-width:0}
+#release-notice strong,#release-notice small{display:block}
+#release-notice small{color:#b6cac4;margin-top:3px;overflow-wrap:anywhere}
+#release-notice button{min-height:44px;padding:5px 12px;font-size:12px}
+#release-notice button:first-of-type{background:#31564d;border-color:#79ceba;color:#eefbf5}

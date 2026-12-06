@@ -12,7 +12,7 @@ let browser;
 try{
  for(let i=0;i<60;i++){try{if((await fetch(url)).ok)break;}catch{}if(i===59)throw Error('Preview unavailable');await new Promise(r=>setTimeout(r,250));}
  browser=await chromium.launch({args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
- const page=await browser.newPage({viewport:{width:1280,height:1000}});
+ let page=await browser.newPage({viewport:{width:1280,height:1000}});
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  page.on('console',m=>{if(m.type()==='warning'&&m.text().includes('[sprites]'))console.log(m.text());});
  page.on('requestfailed',r=>{if(r.url().endsWith('.webp'))console.log('Sprite request failed:',r.url(),r.failure()?.errorText);});
@@ -25,8 +25,22 @@ try{
    console.log('R2 HTTP',target,res.status,'type',res.headers.get('content-type'),'ACAO',res.headers.get('access-control-allow-origin'));if(res.ok&&res.headers.get('content-type')?.startsWith('image/webp')){const data=Buffer.from(await res.arrayBuffer());if(data.length<=2*1024*1024&&data.subarray(0,4).toString()==='RIFF'&&data.subarray(8,12).toString()==='WEBP')artwork.set(target,data);}else await res.body?.cancel();
   }catch(e){console.log('R2 HTTP',target,e.name,e.cause?.code||e.message);}
  }));
+ const expectedRelease=process.env.GITHUB_SHA;
+ const testRelease=/^[a-f0-9]{40}$/.test(expectedRelease||'');
+ const publishedRelease=expectedRelease==='f'.repeat(40)?'e'.repeat(40):'f'.repeat(40);
+ if(testRelease)await page.route('**/release.json',route=>route.fulfill({json:{source_sha:publishedRelease}}));
  await page.goto(url,{waitUntil:'domcontentloaded'});
- const canvas=page.locator('#game canvas');
+ if(testRelease){
+  await page.locator('#release-notice').waitFor({state:'visible',timeout:20000});
+  assert.equal(await page.locator('html').getAttribute('data-source-sha'),expectedRelease,'bundle identifies the exact build SHA');
+  assert.match(await page.locator('#release-notice').textContent(),/Nueva versión disponible/);
+  const oldUrl=page.url();
+  await page.locator('#release-notice').getByRole('button',{name:'Más tarde'}).click();
+  assert.ok(await page.locator('#release-notice').isHidden());
+  assert.equal(page.url(),oldUrl,'deferring never reloads');
+  await page.unroute('**/release.json');
+ }
+ let canvas=page.locator('#game canvas');
  await canvas.waitFor({state:'attached',timeout:20000});await page.waitForFunction(()=>document.querySelector('#game')?.dataset.environment==='static-v8');assert.ok(await page.locator('#mission-selection').isVisible());assert.ok(await canvas.isHidden());assert.ok(await page.locator('#deploy-squad').isHidden());
  async function assertNoTacticalView(){
   assert.ok(await canvas.isHidden());assert.ok(await page.locator('#squad-hud').isHidden());assert.ok(await page.locator('#bar').isHidden());
@@ -294,42 +308,196 @@ try{
  {const r=page.locator('#fire-menu-actions [data-action="reload"]');assert.ok(await r.isDisabled());assert.ok((await r.textContent()).includes('AP insuficientes'));}await page.keyboard.press('Escape');assert.ok(await page.locator('#fire-menu').isHidden());
  await page.locator('#restart').click();await chooseMode('realtime');await page.waitForFunction(()=>document.body.dataset.mode==='realtime'&&document.querySelector('#mission-phase').textContent==='PAUSA TÁCTICA');
  assert.equal(await page.locator('#reach-panel').count(),0);assert.equal(await page.locator('#overwatch').isHidden(),true);
- for(const width of [360,390,430]){await page.setViewportSize({width,height:844});await page.waitForTimeout(250);assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'mobile horizontal overflow '+width);assert.equal(await page.locator('#controls-help').getAttribute('open'),null);assert.ok(await page.evaluate(()=>[...document.querySelectorAll('#bar button, #squad-hud button, #end-turn-top')].filter(b=>!b.closest('[hidden]')).every(b=>{const r=b.getBoundingClientRect();return r.width>0&&r.left>=0&&r.right<=innerWidth})));assert.equal(await page.locator('#reach-panel').count(),0);}
+ for(const width of [360,390,430]){await page.setViewportSize({width,height:844});await page.waitForTimeout(250);assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'mobile horizontal overflow '+width);assert.equal(await page.locator('#controls-help').getAttribute('open'),null);assert.ok(await page.evaluate(()=>[...document.querySelectorAll('#bar button, #squad-hud button, #end-turn-top')].filter(b=>!b.closest('[hidden]')&&b.getClientRects().length>0).every(b=>{const r=b.getBoundingClientRect();return r.width>0&&r.left>=0&&r.right<=innerWidth})));assert.equal(await page.locator('#reach-panel').count(),0);}
  await page.setViewportSize({width:390,height:844});
  await page.waitForTimeout(250);
+ assert.ok(await page.locator('#mobile-presentation').isHidden(),'narrow desktop remains unchanged');
+ assert.ok(await page.locator('#touch-orders').isHidden(),'desktop has no touch orders button');
+ assert.ok(await page.locator('#mobile-map-zoom').isHidden(),'desktop has no mobile map zoom');
+ assert.equal(await page.locator('#bar .actions').evaluate(e=>getComputedStyle(e).display),'flex','narrow desktop retains original action palette');
  await capture(page,{path:'artifacts/fixture-mobile.png',fullPage:true});
  await page.unroute(pattern);
  await page.route(pattern,route=>route.abort());
- const cdp=await page.context().newCDPSession(page);
- await cdp.send('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:1});
- // Phaser detects touch support at boot, so enable emulation BEFORE reload.
- await freshReload();
+ // Use a real touch context: temporary CDP emulation can be reset by Playwright
+ // screenshot/viewport operations. Preserve the desktop context for later checks.
+ const desktopPage=page;
+ const desktopUrl=page.url();
+ const touchState=await page.context().storageState();
+ // Release the original Phaser canvas before opening another software GL scene.
+ await desktopPage.goto('about:blank');
+ const touchContext=await browser.newContext({viewport:{width:390,height:844},hasTouch:true,storageState:touchState});
+ page=await touchContext.newPage();canvas=page.locator('#game canvas');
+ page.on('pageerror',e=>errors.push(e.message));
+ await page.route(pattern,route=>route.abort());
+ await page.addInitScript(()=>{try{localStorage.removeItem('tactical-shadowops.mission.v1');}catch{}});
+ await page.goto(desktopUrl,{waitUntil:'domcontentloaded'});
+ const cdp=await touchContext.newCDPSession(page);
+ assert.ok(await page.evaluate(()=>navigator.maxTouchPoints>0&&matchMedia('(pointer:coarse)').matches),'touch context at boot');
  await page.waitForFunction(()=>document.querySelector('#game')?.dataset.spriteState==='fallback',{}, {timeout:15000});
- await assertNoTacticalView();await chooseMode('realtime');
- for(const i of [0,1]){assert.equal(await page.locator('#portrait-'+i).isHidden(),true);assert.equal(await page.locator('#initial-'+i).isVisible(),true);}
+ await assertNoTacticalView();assert.ok(await page.locator('#mobile-presentation').isHidden(),'presentation controls hidden before deployment');await chooseMode('realtime');
+ assert.ok(await page.locator('#mobile-presentation').isVisible());
+ assert.equal(await page.locator('#mobile-rotate-hint').count(),0,'no redundant permanent rotation hint');
+ assert.ok(await page.locator('#mobile-landscape').isVisible(),'explicit landscape button in portrait');
+ assert.equal(await page.locator('#mobile-fullscreen').isVisible(),await page.evaluate(()=>document.fullscreenEnabled!==false&&typeof document.documentElement.requestFullscreen==='function'&&typeof document.exitFullscreen==='function'));
+ for(const i of [0,1]){assert.ok(await page.locator('#portrait-'+i).isHidden());assert.ok(await page.locator('#initial-'+i).isHidden(),'portrait combat hides decorative art');assert.ok(await page.locator('#dossier-'+i).isVisible());assert.ok(await page.locator('#stats-'+i).isHidden());}
  await page.locator('#pause').click();
  await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('EN CURSO'));
- await capture(page,{path:'artifacts/fallback-mobile.png',fullPage:true});
- // Reuse the running Chromium scene. CDP sends actual touchStart/touchEnd
- // events, without a second concurrent SwiftShader/Phaser context.
+ // Avoid full-page screenshot emulation changes until all touch assertions finish.
+ // CDP dispatches actual touch events within the persistent touch context.
  await page.locator('#restart').click();
  await chooseMode('turns');
  await page.waitForFunction(()=>document.querySelector('#mission-phase').textContent.includes('TURNO 1'));
  await canvas.scrollIntoViewIfNeeded();
  const touchBox=await canvas.boundingBox();assert.ok(touchBox);
  const tx=touchBox.x+touchBox.width*4/20,ty=touchBox.y+touchBox.height*1.5/13;
- assert.ok(await page.evaluate(()=>navigator.maxTouchPoints>0),'touch capability at scene boot');
  try{
-  async function tap(){await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:tx,y:ty,id:1}]});await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});}
-  await tap();
+  assert.ok(await page.evaluate(()=>navigator.maxTouchPoints>0&&matchMedia('(pointer:coarse)').matches),'touch capability before dispatch');
+  async function tap(x=tx,y=ty){await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y,id:1}]});await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});}
+  assert.ok(await page.locator('#touch-orders').isVisible());
+  assert.ok(await page.locator('#bar .actions').isHidden(),'permanent palette is hidden only on touch');
+  await page.locator('#touch-orders').click();
+  assert.equal(await page.locator('#touch-orders').getAttribute('aria-pressed'),'true');
+  await canvas.scrollIntoViewIfNeeded();
+  const contextBox=await canvas.boundingBox();assert.ok(contextBox);
+  await tap(contextBox.x+contextBox.width*4/20,contextBox.y+contextBox.height*1.5/13);
+  await page.locator('#fire-menu').waitFor({state:'visible'});
+  assert.equal(await page.locator('#touch-orders').getAttribute('aria-pressed'),'false');
+  assert.equal(await page.locator('#unit-ap-0').textContent(),'6/6 AP','opening orders spends no AP');
+  const radial=page.locator('#fire-menu');
+  async function assertWheel(){
+   const g=await radial.evaluate(e=>{
+    const d=e.getBoundingClientRect(),buttons=[...e.querySelectorAll('#fire-menu-actions button,#fire-menu-close')].map(b=>b.getBoundingClientRect());
+    const overlap=(a,b)=>a.left<b.right-1&&a.right>b.left+1&&a.top<b.bottom-1&&a.bottom>b.top+1;
+    return {circle:Math.abs(d.width-d.height)<2,inside:d.left>=0&&d.top>=0&&d.right<=innerWidth+1&&d.bottom<=innerHeight+1,targets:buttons.every(b=>b.width>=44&&b.height>=44&&b.left>=0&&b.top>=0&&b.right<=innerWidth+1&&b.bottom<=innerHeight+1),separate:buttons.every((a,i)=>buttons.slice(i+1).every(b=>!overlap(a,b)))};
+   });
+   assert.ok(Object.values(g).every(Boolean),'mobile radial geometry '+JSON.stringify(g)+' viewport '+JSON.stringify(page.viewportSize()));
+  }
+  await assertWheel();
+  await radial.locator('[data-context-group="attack"]').click();
+  for(const id of ['smoke','lure','overwatch'])assert.ok(await radial.locator('[data-action="'+id+'"]').isVisible(),'attack includes '+id);
+  assert.equal(await radial.locator('[data-action="suppress"]').count(),0,'do not advertise unsupported empty-tile fire');
+  assert.equal(await page.locator('#unit-ap-0').textContent(),'6/6 AP','entering attack is not a command');
+  await assertWheel();
+  // Assert on the first layout after each resize, without waiting for a JS resize event.
+  for(const [width,height] of [[730,280],[360,640],[844,390],[390,844],[730,280]]){
+   await page.setViewportSize({width,height});await assertWheel();
+  }
+  await radial.locator('#fire-menu-close').click();
+  await assertWheel();
+  await page.setViewportSize({width:390,height:844});await assertWheel();
+  await radial.locator('[data-context-group="move"]').click();
+  assert.ok(await radial.locator('[data-action="move"]').isVisible());
+  assert.equal(await radial.locator('[data-action="move"]').evaluate(e=>getComputedStyle(e).position),'absolute','touch orders are radial');
+  await radial.locator('#fire-menu-close').click();
+  await radial.locator('#fire-menu-close').click();
+  assert.ok(await radial.isHidden());
+  await canvas.scrollIntoViewIfNeeded();
+  const normalBox=await canvas.boundingBox();assert.ok(normalBox);
+  await tap(normalBox.x+normalBox.width*4/20,normalBox.y+normalBox.height*1.5/13);
   await page.waitForFunction(()=>document.querySelector('#move-preview').textContent.includes('Toca de nuevo'),{},{timeout:8000});
   assert.equal(await page.locator('#unit-ap-0').textContent(),'6/6 AP');
-  assert.equal(await page.locator('#reach-panel').count(),0);assert.ok(await page.evaluate(()=>[...document.querySelectorAll('#bar button, #squad-hud button, #end-turn-top')].filter(b=>!b.closest('[hidden]')).every(b=>{const r=b.getBoundingClientRect();return r.width>0&&r.left>=0&&r.right<=innerWidth})));
-  await tap();
+  // Holding a previously previewed destination must not commit the second tap.
+  const holdX=normalBox.x+normalBox.width*4/20,holdY=normalBox.y+normalBox.height*1.5/13;
+  const ammoBeforeHold=await page.locator('#unit-ammo-0').textContent();
+  await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:holdX,y:holdY,id:1}]});
+  await page.locator('#fire-menu').waitFor({state:'visible',timeout:3000});
+  assert.equal(await page.locator('#unit-ap-0').textContent(),'6/6 AP','hold never confirms the previous preview');
+  assert.ok(await page.locator('[data-context-group="move"]').isVisible());
+  await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+  await page.locator('[data-context-group="move"]').click();
+  assert.ok(await page.locator('#fire-menu-actions [data-action="move"]').isVisible());
+  assert.equal(await page.locator('#unit-ammo-0').textContent(),ammoBeforeHold);
+  assert.equal(await page.locator('#unit-ap-0').textContent(),'6/6 AP');
+  assert.ok(await page.locator('#fire-menu').isVisible(),'release leaves context menu open');
+  await page.locator('#fire-menu-close').click();
+  await page.locator('#fire-menu-close').click();
+  await canvas.scrollIntoViewIfNeeded();
+  const tapBox=await canvas.boundingBox();
+  await tap(tapBox.x+tapBox.width*4/20,tapBox.y+tapBox.height*1.5/13);
+  await page.waitForFunction(()=>document.querySelector('#move-preview').textContent.includes('Toca de nuevo'),{},{timeout:8000});
+  assert.equal(await page.locator('#reach-panel').count(),0);assert.ok(await page.evaluate(()=>[...document.querySelectorAll('#bar button, #squad-hud button, #end-turn-top')].filter(b=>!b.closest('[hidden]')&&b.getClientRects().length>0).every(b=>{const r=b.getBoundingClientRect();return r.width>0&&r.left>=0&&r.right<=innerWidth})));
+  await tap(normalBox.x+normalBox.width*4/20,normalBox.y+normalBox.height*1.5/13);
   await page.waitForFunction(()=>document.querySelector('#mission-phase').textContent.includes('ESCUADRA')&&document.querySelector('#unit-ap-0').textContent!=='6/6 AP',{},{timeout:10000});
-  await capture(page,{path:'artifacts/touch-ap-confirmed.png',fullPage:true});
-  console.log('Touch confirmation passed: first tap previews, second spends AP');
- }catch(error){console.log('Touch diagnostics',await page.evaluate(()=>({phase:document.querySelector('#mission-phase')?.textContent,preview:document.querySelector('#move-preview')?.textContent,ap:document.querySelector('#unit-ap-0')?.textContent,touchPoints:navigator.maxTouchPoints,hit:document.elementFromPoint(0,0)?.tagName})));await capture(page,{path:'artifacts/touch-failure.png',fullPage:true});throw error;}finally{await cdp.detach();}
+  // Rotating the same running touch scene must keep mission/AP and aspect ratio.
+  const beforeRotation=await page.locator('#unit-ap-0').textContent();
+  for(const [width,height] of [[800,360],[844,390],[932,430],[390,844]]){
+   await page.setViewportSize({width,height});
+   await page.waitForTimeout(250);
+   const layout=await page.evaluate(()=>{
+    const rect=id=>document.getElementById(id).getBoundingClientRect();
+    const board=rect('game'),bar=rect('bar'),end=rect('pause'),camera=rect('camera-bar');
+    const orders=document.querySelector('#bar>.deck-section:not(.command-section)'),actions=document.querySelector('#bar .actions');
+    return {board:{width:board.width,height:board.height,left:board.left,right:board.right},barLeft:bar.left,endRight:end.right,endWidth:end.width,endBottom:end.bottom,cameraBottom:camera.bottom,orderHeight:orders.clientHeight,orderOverflow:getComputedStyle(orders).overflowY,columns:getComputedStyle(actions).gridTemplateColumns.split(' ').length,topHidden:document.getElementById('end-turn-top').getClientRects().length===0,scroll:document.documentElement.scrollWidth};
+   });
+   assert.ok(layout.board.width>0&&layout.board.height>0&&Math.abs(layout.board.width/layout.board.height-20/13)<.04,'map aspect preserved '+JSON.stringify(layout));
+   assert.ok(await page.evaluate(()=>matchMedia('(pointer:coarse)').matches),'rotation retains coarse pointer');
+   assert.equal(await page.locator('#mobile-rotate-hint').count(),0,'rotation does not introduce a redundant hint');
+   assert.equal(await page.locator('#mobile-landscape').isVisible(),width<height,'landscape affordance follows orientation');
+   assert.ok(layout.scroll<=width+1&&layout.endRight<=width+1&&layout.endWidth>0&&layout.topHidden,'mobile controls fit '+JSON.stringify(layout));
+   if(width>height){
+    assert.ok(layout.board.right<=layout.barLeft+1,'landscape map and commands are separate '+JSON.stringify(layout));
+    assert.ok(layout.endBottom<=height+1&&layout.cameraBottom<=height+1,'turn and camera controls within landscape viewport '+JSON.stringify(layout));
+    assert.equal(layout.orderHeight,0,'landscape uses context instead of permanent palette');
+   }else assert.equal(layout.orderHeight,0,'portrait uses context instead of permanent palette');
+   assert.equal(await page.locator('#unit-ap-0').textContent(),beforeRotation,'rotation preserves AP');
+   assert.match(await page.locator('#mission-phase').textContent(),/TURNO 1/);
+  }
+  // Physical phone regression: the old flex hint collapsed into a few pixels
+  // and made the header taller than the entire battlefield.
+  for(const width of [320,360,390,430]){
+   await page.setViewportSize({width,height:740});await page.waitForTimeout(100);
+   const portraitLayout=await page.evaluate(()=>{
+    const rect=id=>document.querySelector(id).getBoundingClientRect();
+    const header=rect('.mission-header'),board=rect('.field-frame'),panel=rect('#mobile-presentation');
+    return {header:header.height,boardTop:board.top,panel:panel.height,buttons:[...document.querySelectorAll('#mobile-presentation button:not([hidden])')].map(e=>{const r=e.getBoundingClientRect();return {width:r.width,height:r.height,right:r.right};}),scroll:document.documentElement.scrollWidth};
+   });
+   assert.ok(portraitLayout.header<=190&&portraitLayout.boardTop<=260&&portraitLayout.panel<=100,'compact portrait header '+width+' '+JSON.stringify(portraitLayout));
+   assert.ok(portraitLayout.buttons.every(b=>b.width>=44&&b.height>=44&&b.right<=width+1)&&portraitLayout.scroll<=width+1,'portrait touch controls fit '+JSON.stringify(portraitLayout));
+  }
+  // Match the physical phone with browser bars visible, not just tall emulators.
+  await page.setViewportSize({width:360,height:600});await page.evaluate(()=>scrollTo(0,0));await page.waitForTimeout(150);
+  const compactHud=await page.evaluate(()=>{
+   const rect=s=>document.querySelector(s).getBoundingClientRect();
+   return {squad:rect('.squad-hud').height,header:rect('.mission-header').height,mapTop:rect('.field-frame').top,turnBottom:rect('#pause').bottom,actionsHeight:rect('#bar .actions').height,cameraBottom:rect('#camera-bar').bottom,scroll:document.documentElement.scrollWidth};
+  });
+  assert.ok(compactHud.squad<=70&&compactHud.header<=155&&compactHud.mapTop<=205,'portrait HUD stays compact '+JSON.stringify(compactHud));
+  assert.ok(compactHud.turnBottom<=600&&compactHud.actionsHeight===0&&compactHud.cameraBottom<=600&&compactHud.scroll<=360,'critical combat controls fit real phone viewport '+JSON.stringify(compactHud));
+  await page.locator('#dossier-0').click();
+  assert.ok(await page.locator('#dossier-tab-stats').isVisible(),'stats remain reachable from compact inventory button');
+  await page.locator('#dossier-tab-stats').click();
+  assert.equal(await page.locator('#operative-dossier').getAttribute('data-panel'),'stats');
+  await page.getByRole('button',{name:'Cerrar ficha'}).click();
+  await page.setViewportSize({width:360,height:740});
+  const fallback=page.locator('#mobile-fullscreen-status');
+  await fallback.evaluate(e=>{e.textContent='Activa la rotación automática del móvil y gíralo para jugar en apaisado.';e.hidden=false;});
+  assert.ok(await fallback.evaluate(e=>{const r=e.getBoundingClientRect(),p=e.parentElement.getBoundingClientRect();return r.width>=p.width-1&&r.height<=90;}),'manual fallback takes a full row, never a squeezed column');
+  await fallback.evaluate(e=>{e.hidden=true;});
+  // Match a short landscape browser viewport (navigation bars still visible).
+  await page.setViewportSize({width:730,height:280});await page.waitForTimeout(250);
+  const expanded=page.locator('#mobile-map-zoom');
+  assert.ok(await expanded.isVisible());
+  await expanded.click();
+  assert.equal(await page.locator('#zoom-level').textContent(),'150%');
+  assert.equal(await expanded.getAttribute('aria-pressed'),'true');
+  assert.equal(await page.locator('#unit-ap-0').textContent(),beforeRotation,'camera zoom does not spend AP');
+  await expanded.click();
+  assert.equal(await page.locator('#zoom-level').textContent(),'100%');
+  assert.equal(await expanded.getAttribute('aria-pressed'),'false');
+  assert.ok(await page.evaluate(()=>document.querySelector('.field-frame').getBoundingClientRect().height>=innerHeight-12),'map uses almost all short viewport height');
+  assert.ok(await page.locator('#bar').evaluate(e=>getComputedStyle(e).overflowY==='auto'),'short viewport has scrollable console');
+  await page.locator('#touch-orders').scrollIntoViewIfNeeded();
+  assert.ok(await page.locator('#touch-orders').evaluate(e=>{const r=e.getBoundingClientRect(),b=document.querySelector('#bar').getBoundingClientRect();return r.height>=44&&r.top>=b.top-1&&r.bottom<=b.bottom+1;}),'short console orders reachable');
+  await page.setViewportSize({width:390,height:844});await page.waitForTimeout(250);
+  console.log('Touch confirmation, rotation, tactical zoom and short landscape passed');
+  await capture(page,{path:'artifacts/touch-ap-confirmed.png'});
+  await page.setViewportSize({width:844,height:390});
+  await cdp.send('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:1});
+  await capture(page,{path:'artifacts/touch-landscape.png'});
+ }catch(error){console.log('Touch diagnostics',await page.evaluate(()=>({phase:document.querySelector('#mission-phase')?.textContent,preview:document.querySelector('#move-preview')?.textContent,ap:document.querySelector('#unit-ap-0')?.textContent,touchPoints:navigator.maxTouchPoints,hit:document.elementFromPoint(0,0)?.tagName})));await capture(page,{path:'artifacts/touch-failure.png',fullPage:true});throw error;}finally{await cdp.detach();await touchContext.close();page=desktopPage;canvas=page.locator('#game canvas');}
+ await page.goto(desktopUrl,{waitUntil:'domcontentloaded'});
+ await canvas.waitFor({state:'attached'});
+ await page.waitForFunction(()=>document.querySelector('#game')?.dataset.spriteState==='fallback',{}, {timeout:15000});
+ await chooseMode('turns');
  await page.locator('#restart').click();await page.locator('#briefing-back').click();
  await page.locator('#operation-settings summary').click();
  await page.locator('#new-op').click();
@@ -583,9 +751,14 @@ try{
   await lootPage.waitForFunction(key=>!!localStorage.getItem(key),saveKey);
   const fixture=await lootPage.evaluate(key=>{
    const save=JSON.parse(localStorage.getItem(key)),s=save.sim.state,a=s.agents[0],g=s.guards[0];
-   Object.assign(g,{x:a.x+.2,y:a.y,hp:0,mode:'down',searched:false,salvageRecovered:false,stashed:false,draggedBy:null,inventory:{equipment:[{group:'weapons',id:'sidearm',quantity:1}],rounds:0,medkits:0,keycards:0}});
+   Object.assign(g,{x:a.x+.2,y:a.y,hp:0,mode:'down',searched:false,salvageRecovered:false,stashed:false,draggedBy:null,inventory:{equipment:[{group:'weapons',id:'sidearm',quantity:1}],rounds:12,medkits:1,keycards:1}});
    delete g.recoveredEquipment;delete g.recoveredBy;
    Object.assign(s.agents[1],{x:a.x+.1,y:a.y});
+   // A second reachable corpse is farther from both operatives, but is the
+   // intended target when right-clicked. Keep its loot distinct.
+   const other=s.guards[1];
+   Object.assign(other,{x:a.x+.9,y:a.y,hp:0,mode:'down',searched:false,salvageRecovered:false,stashed:false,draggedBy:null,inventory:{equipment:[{group:'accessories',id:'optic',quantity:1}],rounds:0,medkits:0,keycards:0}});
+   delete other.remainingLoot;delete other.recoveredObjects;delete other.recoveredEquipment;delete other.recoveredBy;
    s.selected=0;s.phase='active';s.turn.stage='player';a.ap=a.apMax;
    return save;
   },saveKey);
@@ -597,15 +770,23 @@ try{
   await search.click();
   const picker=lootPage.locator('#loot-dialog');
   await picker.waitFor({state:'visible'});
+  assert.equal(await picker.locator('[data-loot-inventory]').count(),0,'picker never duplicates recipient inventory');
+  assert.equal(await picker.locator('.loot-dialog-grid section').count(),1);
+  assert.match(await picker.locator('[data-loot-carrier]').textContent(),/Vega · Carga actual: \d+\/\d+ u/);
+  assert.equal(await picker.locator('[data-loot-consumables] label').count(),3);
   assert.equal(await picker.locator('[data-loot-choices] input').count(),1);
   assert.match(await picker.locator('[data-loot-choices]').textContent(),/Beretta 92 · Sin analizar/);
   assert.equal(await picker.locator('[data-loot-choices] .weapon-family-art').count(),1);
   assert.equal(await picker.locator('[data-loot-choices] .loot-thumbnail-fallback').count(),0);
-  await picker.locator('[data-loot-choices] input').uncheck();
+  assert.equal(await picker.locator('[data-loot-choices] input').isChecked(),false);
   assert.ok(await picker.locator('[data-loot-confirm]').isDisabled());
+  assert.equal(await picker.locator('[data-loot-rounds]').inputValue(),'0');
+  assert.equal(await picker.locator('[data-loot-keycards]').inputValue(),'0');
+  assert.equal(await picker.locator('[data-loot-medkit]').isChecked(),false);
   await picker.locator('[data-loot-choices] input').check();
   await picker.locator('[data-loot-confirm]').click();
   assert.ok(await picker.isHidden());
+  await lootPage.waitForFunction(key=>{const g=JSON.parse(localStorage.getItem(key))?.sim?.state?.guards?.[0];return g?.searched&&g.inventory.rounds===12&&g.inventory.medkits===1&&g.inventory.keycards===1;},saveKey);
   await lootPage.keyboard.press('KeyI');
   const loot=lootPage.locator('#dossier-carried-loot'),item=loot.locator('[data-loot-item="sidearm"]');
   await item.waitFor({state:'visible'});
@@ -644,8 +825,129 @@ try{
   assert.match(await organizer.locator('[data-container-zone="vest"]').textContent(),/4\/6 u/);
   assert.match(await backpack.textContent(),/0\/12 u/);
   assert.match(await item.textContent(),/Beretta 92 · Sin analizar × 1/);
+  await lootPage.getByRole('button',{name:'Cerrar ficha'}).click();
+  // Reopen the same partially searched source after F5 with the other operative.
+  await lootPage.reload({waitUntil:'domcontentloaded'});
+  await lootPage.locator('#game canvas').waitFor({state:'visible',timeout:60000});
+  await lootPage.locator('#a1').click();
+  await lootPage.waitForFunction(()=>!document.querySelector('#loot-body').disabled);
+  const ammoBefore=await lootPage.locator('#unit-ammo-1').textContent();
+  await search.click();await picker.waitFor({state:'visible'});
+  assert.equal(await picker.locator('[data-loot-choices] input').count(),0);
+  assert.match(await picker.locator('[data-loot-consumables]').textContent(),/12 disponibles/);
+  const rounds=picker.locator('[data-loot-rounds]');
+  await rounds.fill('13');assert.ok(await picker.locator('[data-loot-confirm]').isDisabled());
+  await picker.locator('[data-loot-all="rounds"]').click();
+  assert.equal(await rounds.inputValue(),'12');
+  assert.ok(await picker.locator('[data-loot-confirm]').isEnabled());
+  assert.equal(await picker.locator('[data-loot-keycards]').inputValue(),'0');
+  assert.equal(await picker.locator('[data-loot-medkit]').isChecked(),false);
+  await picker.locator('[data-loot-all="keycards"]').click();
+  assert.equal(await picker.locator('[data-loot-keycards]').inputValue(),'1');
+  assert.equal(await rounds.inputValue(),'12');
+  await picker.locator('[data-loot-keycards]').fill('0');
+  await rounds.fill('5');assert.ok(await picker.locator('[data-loot-confirm]').isEnabled());
+  assert.equal(await picker.locator('[data-loot-medkit]').isChecked(),false);
+  assert.equal(await picker.locator('[data-loot-keycards]').inputValue(),'0');
+  await picker.locator('[data-loot-confirm]').click();await picker.waitFor({state:'hidden'});
+  await lootPage.waitForFunction(key=>{const s=JSON.parse(localStorage.getItem(key))?.sim?.state,g=s?.guards?.[0];return g?.inventory.rounds===7&&g.inventory.medkits===1&&g.inventory.keycards===1&&s.bodiesSearched===1;},saveKey);
+  const ammoAfter=await lootPage.locator('#unit-ammo-1').textContent();
+  assert.equal(Number(ammoAfter.split('·').at(-1).trim()),Number(ammoBefore.split('·').at(-1).trim())+5);
+  await search.click();await picker.waitFor({state:'visible'});
+  assert.equal(await picker.locator('[data-loot-rounds]').getAttribute('max'),'7');
+  assert.equal(await picker.locator('[data-loot-rounds]').inputValue(),'0');
+  await picker.locator('[data-loot-all="rounds"]').click();
+  assert.equal(await picker.locator('[data-loot-rounds]').inputValue(),'7');
+  await lootPage.getByRole('button',{name:'Cerrar saqueo'}).click();
+  // The nearer body still has seven rounds; the context wheel must select
+  // the other body by click, not silently choose the nearest lootable corpse.
+  const other=fixture.sim.state.guards[1],field=lootPage.locator('#game canvas'),bounds=await field.boundingBox();
+  await lootPage.mouse.click(bounds.x+bounds.width*other.x/20,bounds.y+bounds.height*other.y/13,{button:'right'});
+  const wheel=lootPage.locator('#fire-menu');await wheel.waitFor({state:'visible'});
+  const contextualSearch=wheel.locator('[data-action="search"]');
+  assert.equal(await contextualSearch.getAttribute('aria-disabled'),'false');
+  await contextualSearch.click();await picker.waitFor({state:'visible'});
+  assert.equal(await picker.locator('[data-loot-choices] input').count(),1);
+  assert.equal(await picker.locator('[data-loot-rounds]').count(),0);
+  assert.equal(await picker.locator('[data-loot-choices] input').isChecked(),false);
+  await picker.locator('[data-loot-choices] input').check();
+  await picker.locator('[data-loot-confirm]').click();await picker.waitFor({state:'hidden'});
+  await lootPage.waitForFunction(key=>{const s=JSON.parse(localStorage.getItem(key))?.sim?.state;return s?.guards?.[0]?.inventory?.rounds===7&&s.guards[1].searched===true&&s.guards[1].recoveredObjects?.some(o=>o.id==='optic')&&s.bodiesSearched===2;},saveKey);
 
+  // Geometry-only regression in a separate real touch context. Never mutate
+  // the desktop page's input capabilities: later right-click tests need them.
+  await lootPage.close();
+  const mobileLoot=await browser.newContext({viewport:{width:730,height:280},hasTouch:true});
+  try{
+   const phone=await mobileLoot.newPage();
+   await phone.addInitScript(({key,save})=>localStorage.setItem(key,JSON.stringify(save)),{key:saveKey,save:fixture});
+   await phone.goto(url,{waitUntil:'domcontentloaded'});
+   await phone.locator('#game canvas').waitFor({state:'visible',timeout:60000});
+   await phone.waitForFunction(()=>matchMedia('(pointer:coarse)').matches&&!document.querySelector('#loot-body').disabled);
+   // Invoke the existing picker directly; actual long-press behavior has
+   // independent coverage. This works even when the old palette is hidden.
+   await phone.locator('#loot-body').evaluate(e=>e.click());
+   const modal=phone.locator('#loot-dialog');await modal.waitFor({state:'visible'});
+   const g=await modal.evaluate(e=>{
+    const list=e.querySelector('.loot-dialog-grid'),footer=e.querySelector('footer'),confirm=e.querySelector('[data-loot-confirm]');
+    const a=list.getBoundingClientRect(),b=footer.getBoundingClientRect(),c=confirm.getBoundingClientRect(),d=e.getBoundingClientRect();
+    const before=c.top;list.scrollTop=list.scrollHeight;
+    return {scrollable:list.scrollHeight>list.clientHeight,scrolled:list.scrollTop>0,listHeight:a.height,listBottom:a.bottom,footerTop:b.top,buttonBottom:c.bottom,buttonHeight:c.height,dialogBottom:d.bottom,viewport:innerHeight,stable:Math.abs(confirm.getBoundingClientRect().top-before)<1};
+   });
+   assert.ok(g.scrollable&&g.scrolled&&g.listHeight>=30&&g.listBottom<=g.footerTop+1,'loot contents scroll independently '+JSON.stringify(g));
+   assert.ok(g.stable&&g.buttonHeight>=44&&g.buttonBottom<=g.dialogBottom+1&&g.dialogBottom<=g.viewport+1,'loot confirmation remains visible '+JSON.stringify(g));
+   await modal.locator('[data-loot-choices] input').check();
+   assert.ok(await modal.locator('[data-loot-confirm]').isEnabled());
+   await modal.locator('[data-loot-confirm]').click();
+   await modal.waitFor({state:'hidden'});
+  }finally{await mobileLoot.close();}
  }finally{await lootPage.close();}
+ // Real pointer regression for the open-door attack report (#414).
+ const doorwayPage=await browser.newPage({viewport:{width:1280,height:800}});
+ try{
+  await doorwayPage.goto(url,{waitUntil:'domcontentloaded'});
+  await doorwayPage.locator('#open-briefing').click();
+  await doorwayPage.locator('#deploy-squad').click();
+  const key='tactical-shadowops.mission.v1';
+  await doorwayPage.waitForFunction(k=>!!localStorage.getItem(k),key);
+  const fixture=await doorwayPage.evaluate(k=>{
+   const save=JSON.parse(localStorage.getItem(k)),s=save.sim.state,a=s.agents[0],g=s.guards[0];
+   const door=save.sim.doors.find(d=>d.x===10&&d.y===4);
+   if(!door)throw Error('Expected Black Envelope doorway');
+   Object.assign(door,{open:true,locked:false,progress:1});
+   Object.assign(a,{x:9.5,y:4.5,ap:a.apMax,overwatch:false});
+   Object.assign(s.agents[1],{x:8.5,y:4.5});
+   Object.assign(g,{x:10.5,y:4.5,hp:100,stashed:false,mode:'patrol'});
+   Object.assign(a.loadout.slots[a.loadout.activeSlot],{magazine:0,reserve:12});
+   s.selected=0;s.phase='active';s.turn.stage='player';
+   return save;
+  },key);
+  await doorwayPage.addInitScript(({key,fixture})=>{if(!sessionStorage.getItem('doorway-smoke-fixture')){localStorage.setItem(key,JSON.stringify(fixture));sessionStorage.setItem('doorway-smoke-fixture','1');}},{key,fixture});
+  await doorwayPage.reload({waitUntil:'domcontentloaded'});
+  const field=doorwayPage.locator('#game canvas');await field.waitFor({state:'visible',timeout:60000});
+  const target=async()=>{const b=await field.boundingBox();return {x:b.x+b.width*10.5/20,y:b.y+b.height*4.5/13};};
+  const hover=async()=>{const p=await target();await doorwayPage.mouse.move(p.x,p.y);};
+  const click=async()=>{const p=await target();await doorwayPage.mouse.click(p.x,p.y);};
+  await hover();
+  await doorwayPage.waitForFunction(()=>document.querySelector('#move-preview').textContent.startsWith('Ataque no disponible · Cargador vacío'));
+  const apBefore=await doorwayPage.locator('#unit-ap-0').textContent();
+  await click();assert.equal(await doorwayPage.locator('#unit-ap-0').textContent(),apBefore);
+  assert.match(await doorwayPage.locator('#unit-ammo-0').textContent(),/^0\//);
+  await doorwayPage.locator('#reload-weapon').click();
+  // Reload mutates the magazine immediately, but the action animation still
+  // owns the turn for a short interval. Hover only after the player phase.
+  await doorwayPage.waitForFunction(()=>!document.querySelector('#unit-ammo-0').textContent.startsWith('0/')&&document.querySelector('#mission-phase').textContent.includes('ESCUADRA'));
+  await doorwayPage.mouse.move(0,0);await hover();
+  try{
+   await doorwayPage.waitForFunction(()=>{const n=document.querySelector('#move-preview');return !n.hidden&&n.dataset.affordable==='true'&&n.textContent.startsWith('Ataque ·');});
+  }catch(error){
+   console.log('Doorway attack after reload',await doorwayPage.evaluate(k=>{const s=JSON.parse(localStorage.getItem(k))?.sim?.state;return {phase:document.querySelector('#mission-phase')?.textContent,preview:document.querySelector('#move-preview')?.textContent,ammo:document.querySelector('#unit-ammo-0')?.textContent,ap:document.querySelector('#unit-ap-0')?.textContent,stage:s?.turn?.stage,selected:s?.selected};},key));
+   throw error;
+  }
+  const loaded=Number((await doorwayPage.locator('#unit-ammo-0').textContent()).split('/')[0]);
+  await click();
+  await doorwayPage.waitForFunction(({key,loaded})=>{const s=JSON.parse(localStorage.getItem(key))?.sim?.state,a=s?.agents?.[0];return s?.guards?.[0]?.hp<100&&a?.loadout?.slots?.[a.loadout.activeSlot]?.magazine===loaded-1;},{key,loaded});
+ }finally{await doorwayPage.close();}
  // NEXO identification through the real stock dialog, with a durable post-extraction fixture.
  const identificationPage=await browser.newPage({viewport:{width:1280,height:900}});
  try{

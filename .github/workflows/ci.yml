@@ -33,6 +33,8 @@ jobs:
       - name: Test simulation
         run: npm test
       - name: Build
+        env:
+          VITE_SOURCE_SHA: ${{ github.sha }}
         run: npm run build
       - name: Verify protected staging distribution contract
         run: node scripts/check-staging-dist.mjs

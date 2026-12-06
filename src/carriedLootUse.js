@@ -1,5 +1,5 @@
-import {accessoryAssignmentPlan} from './accessoryLoadout.js';
-import {salvageDefinition,ownedRecoveredEntries} from './missionSalvage.js';
+import {accessoryAssignmentPlan,equipmentSlotLabel,isUnidentifiedSlot} from './accessoryLoadout.js';
+import {salvageDefinition,ownedRecoveredEntries,explicitRecoveredObjects} from './missionSalvage.js';
 import {weaponDefinition,fitsWeaponSlot} from './loadout.js';
 
 // Game inventory provenance: the recovered entry remains the only source of
@@ -44,11 +44,15 @@ export function carriedWeaponPlan(state,agent,id,key=agent?.loadout?.activeSlot)
  const used=Object.values(agent.loadout.slots).map(s=>s.lootWeapon).filter(Boolean);
  for(const [guard,g] of (state.guards??[]).entries()){
   const quantity=ownedRecoveredEntries(g,owner).filter(e=>e.group==='weapons'&&e.id===id&&Number.isSafeInteger(e.quantity)&&e.quantity>0).reduce((n,e)=>n+e.quantity,0);
-  if(quantity<=used.filter(s=>s.guard===guard&&s.id===id).length)continue;
+  const reserved=used.filter(s=>s.guard===guard&&s.id===id).length;
+  if(quantity<=reserved)continue;
+  // Match the same ordered reservation used by the inventory and container
+  // projections. Legacy count-only saves have no marking metadata.
+  const source=explicitRecoveredObjects(g).filter(o=>o.owner===owner&&o.group==='weapons'&&o.id===id)[reserved];
   const original=slot.lootWeapon?.original??{...slot,reserve:0};
   const reserve=slot.reserve+(slot.lootWeapon?slot.magazine:0);
   if(!Number.isSafeInteger(reserve)||reserve<0)return reject('invalid');
-  return {ok:true,reason:null,key,guard,slot:{weapon:id,magazine:0,reserve,lootWeapon:{guard,id,original}}};
+  return {ok:true,reason:null,key,guard,slot:{weapon:id,magazine:0,reserve,...(source?.markingVisibility!==undefined?{markingVisibility:source.markingVisibility}:{}),lootWeapon:{guard,id,original}}};
  }
  return reject('not-owned');
 }
@@ -59,7 +63,7 @@ export function stowedEquipment(agent){
  return ['primary','secondary'].flatMap(key=>{
   const slot=agent?.loadout?.slots?.[key],original=slot?.lootWeapon?.original;
   const def=weaponDefinition(original?.weapon);
-  return def?[{key,id:def.id,name:def.name,accessory:original.accessory??null}]:original?.weapon===null?[{key,id:null,name:'Ranura originalmente vacía',accessory:null}]:[];
+  return def?[{key,id:def.id,name:isUnidentifiedSlot(original)?equipmentSlotLabel(original):def.name,accessory:original.accessory??null,...(isUnidentifiedSlot(original)?{unidentified:true,markingVisibility:original.markingVisibility}:{})}]:original?.weapon===null?[{key,id:null,name:'Ranura originalmente vacía',accessory:null}]:[];
  });
 }
 export function restoreStowedPlan(state,agent,key){

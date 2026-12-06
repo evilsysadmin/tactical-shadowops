@@ -1,0 +1,154 @@
+/* Mobile presentation controls never affect desktop or preparation screens. */
+#mobile-presentation{display:none}
+@media (pointer:coarse) and (max-width:1100px){
+ body[data-deployment=deployed] #mobile-presentation:not([hidden]){display:flex;flex-wrap:wrap;align-items:stretch;gap:3px;margin-top:3px;min-width:0;max-width:100%}
+ #mobile-presentation button{min-height:44px;padding:4px 7px;font-size:10px;line-height:1.2;white-space:normal;text-align:center;min-width:0;max-width:100%;flex:1 1 0;overflow-wrap:normal}
+ #mobile-presentation small{font-size:10px;letter-spacing:0;line-height:1.2;color:#b5cbc7;overflow-wrap:anywhere}
+ #mobile-fullscreen-status{flex:0 0 100%;min-width:0;max-width:100%;white-space:normal;overflow-wrap:break-word}
+}
+
+/* Map First: tighter order palette and a bounded landscape combat rail.
+   Keep the page scrollable for the report, settings and help below the field. */
+@media (pointer:coarse) and (max-width:600px) and (orientation:portrait){
+ body[data-deployment=deployed] .ops-shell #bar .actions{grid-template-columns:repeat(5,minmax(0,1fr));gap:3px}
+ body[data-deployment=deployed] .ops-shell #bar .action-icon{width:19px;height:19px}
+ body[data-deployment=deployed] .ops-shell #bar .command-section .execute{flex:1}
+ body[data-deployment=deployed] .ops-shell #bar .command-section #camera-bar{margin:0}
+ body[data-deployment=deployed] .ops-shell #bar .deck-heading{min-height:12px}
+ body[data-deployment=deployed] .mission-header{align-items:start}
+ /* Title and intel share row one; presentation controls own a full-width
+    second row, so the narrow title column cannot squeeze either button. */
+ body[data-deployment=deployed] .mission-header .mission-brand{display:contents}
+ body[data-deployment=deployed] .mission-brand h1{grid-column:1;grid-row:1;text-align:left;min-width:0}
+ body[data-deployment=deployed] .mission-header .mission-intel{align-self:start}
+ body[data-deployment=deployed] .mission-header .squad-hud{grid-row:3}
+ body[data-deployment=deployed] #mobile-presentation{grid-column:1/-1;grid-row:2;margin-top:0}
+ body[data-deployment=deployed] #mobile-presentation button{flex:1 1 0}
+}
+@media (pointer:coarse) and (max-width:1100px) and (orientation:landscape) and (max-height:600px){
+ body[data-deployment=deployed] main>.ops-shell{grid-template-columns:minmax(0,1fr) clamp(244px,32vw,300px)}
+ body[data-deployment=deployed] .ops-shell .field-frame{height:calc(100dvh - 36px)}
+ /* Size containment prevents the orders' intrinsic height from enlarging the
+    grid track. The board and header establish the available rail height. */
+ body[data-deployment=deployed] .ops-shell #bar{grid-row:2;max-height:none;min-height:0;contain:size;align-self:stretch}
+ body[data-deployment=deployed] .ops-shell #bar>.deck-section:not(.command-section){overflow:auto;min-height:0;overscroll-behavior:contain}
+ body[data-deployment=deployed] .ops-shell #bar .actions{grid-template-columns:repeat(4,minmax(0,1fr));gap:3px}
+ body[data-deployment=deployed] .ops-shell #bar .action-icon{width:18px;height:18px}
+ body[data-deployment=deployed] .ops-shell #bar .action-name{font-size:9px}
+ body[data-deployment=deployed] .ops-shell #bar .command-section{gap:3px}
+ body[data-deployment=deployed] .ops-shell #bar .move-preview{max-height:36px}
+ body[data-deployment=deployed] .ops-shell #mobile-presentation{gap:2px}
+ body[data-deployment=deployed] .ops-shell #mobile-fullscreen{font-size:10px;padding:2px 4px}
+}
+
+/* Touch First: the desktop radial wheel stays intact; phones get readable,
+   labelled choices with the same action handlers and availability. */
+@media (pointer:coarse) and (max-width:1100px){
+ body[data-deployment=deployed] #touch-orders[aria-pressed=true]{border-color:#e4c578;background:#4b442d;color:#f6dfa3}
+ body[data-deployment=deployed] #game.touch-orders-armed{outline:2px solid #e4c578;outline-offset:-2px}
+}
+
+/* A phone's limiting dimension in landscape is its height, not its width.
+   Preserve the map ratio and let the existing camera crop only on explicit zoom. */
+#mobile-map-zoom{display:none}
+@media (pointer:coarse) and (max-width:1100px){
+ body[data-deployment=deployed] .field-frame{position:relative}
+ body[data-deployment=deployed] #mobile-map-zoom:not([hidden]){position:absolute;z-index:3;top:5px;right:5px;display:block;min-height:44px;padding:4px 8px;max-width:112px;font:600 10px/1.2 system-ui;background:#182a32ed;color:#d4ede5;border:1px solid #769e95;border-radius:4px}
+ body[data-deployment=deployed] #mobile-map-zoom[aria-pressed=true]{border-color:#e4c578;color:#f5d894}
+}
+@media (pointer:coarse) and (max-width:1100px) and (orientation:landscape) and (max-height:600px){
+ body[data-deployment=deployed] .ops-shell .field-frame{height:calc(100dvh - 8px)}
+}
+@media (pointer:coarse) and (max-width:1100px) and (orientation:landscape) and (max-height:340px){
+ /* On short browser viewports the previous rail could have zero room for orders.
+    Allow the entire console to scroll instead of clipping the action palette. */
+ body[data-deployment=deployed] .ops-shell #bar{grid-template-rows:auto auto auto;overflow-y:auto;overscroll-behavior:contain;min-height:48px}
+ body[data-deployment=deployed] .ops-shell #bar>.deck-section:not(.command-section){overflow:visible}
+ body[data-deployment=deployed] .ops-shell #bar .command-section{grid-row:1}
+ body[data-deployment=deployed] .ops-shell #bar>.deck-section:not(.command-section){grid-row:2}
+ body[data-deployment=deployed] .ops-shell #bar .move-preview{grid-row:3}
+}
+
+/* Portrait combat HUD: compact live stats, one dossier entry per operative,
+   essential turn controls before the order palette, camera controls last.
+   The same dossier exposes inventory and stats tabs. No desktop changes. */
+@media (pointer:coarse) and (max-width:600px) and (orientation:portrait){
+ body[data-deployment=deployed] .mission-header{gap:3px 4px;padding-bottom:2px}
+ body[data-deployment=deployed] .mission-header .mission-intel{gap:1px}
+ body[data-deployment=deployed] .mission-intel span,body[data-deployment=deployed] .mission-intel small{font-size:9px;letter-spacing:0;line-height:1.15}
+ body[data-deployment=deployed] #mobile-presentation{justify-content:flex-start}
+ body[data-deployment=deployed] #mobile-presentation button{flex:0 1 auto;padding:3px 9px}
+ body[data-deployment=deployed] .squad-hud .operative-card{grid-template-columns:minmax(0,1fr) 44px;gap:2px}
+ body[data-deployment=deployed] .squad-hud .operative-card .operative{min-height:48px;padding:3px 4px;gap:0}
+ body[data-deployment=deployed] .squad-hud .operative-card .unit-mark{display:none}
+ body[data-deployment=deployed] .squad-hud .operative-mini.stats-button{display:none}
+ body[data-deployment=deployed] .squad-hud .operative-tools{justify-content:stretch}
+ body[data-deployment=deployed] .squad-hud .operative-mini.inventory-button{height:100%;min-height:44px}
+ body[data-deployment=deployed] .squad-hud .unit-body{grid-template-columns:auto minmax(0,1fr);grid-template-rows:none;grid-auto-rows:auto;gap:1px 3px;align-content:center;line-height:1.1}
+ body[data-deployment=deployed] .squad-hud .unit-name{grid-row:1;grid-column:1;font-size:11px}
+ body[data-deployment=deployed] .squad-hud .unit-health{grid-row:1;grid-column:2;font-size:10px}
+ body[data-deployment=deployed] .squad-hud .unit-state{grid-row:2;grid-column:1/-1;font-size:9px}
+ body[data-deployment=deployed] .squad-hud .unit-ap{grid-row:3;grid-column:1;font-size:10px;white-space:nowrap}
+ body[data-deployment=deployed] .squad-hud .unit-ammo{grid-row:3;grid-column:2;font-size:9px;justify-self:end;min-width:0}
+ body[data-deployment=deployed] .squad-hud .unit-ammo::before{content:none}
+ body[data-deployment=deployed] .squad-hud progress{grid-row:4;grid-column:1/-1;height:3px}
+ body[data-deployment=deployed] .squad-hud .unit-pips{grid-row:5;grid-column:1/-1;gap:2px}
+ body[data-deployment=deployed] .squad-hud .unit-pips i{height:3px}
+ body[data-deployment=deployed] .squad-hud .unit-reserve{grid-row:6;grid-column:1/-1}
+ body[data-deployment=deployed][data-mode=realtime] .squad-hud .unit-ammo{grid-column:1/-1;justify-self:start}
+ body[data-deployment=deployed] .field-hud{margin-bottom:2px}
+ body[data-deployment=deployed] .field-status #status,body[data-deployment=deployed] .field-status #input-hint{line-height:1.15}
+ body[data-deployment=deployed] .ops-shell #bar{grid-template-columns:minmax(0,1fr) auto;gap:3px;padding:3px}
+ body[data-deployment=deployed] .ops-shell #bar>.command-section{display:contents}
+ body[data-deployment=deployed] .ops-shell #bar .command-section>.deck-heading{display:none}
+ body[data-deployment=deployed] .ops-shell #bar #pause{grid-column:1;grid-row:1;min-width:0;margin:0}
+ body[data-deployment=deployed][data-mode=realtime] .ops-shell #bar #pause{grid-column:1/-1}
+ body[data-deployment=deployed] .ops-shell #bar #undo{grid-column:2;grid-row:1}
+ body[data-deployment=deployed] .ops-shell #bar>.deck-section:not(.command-section){grid-column:1/-1;grid-row:2;min-width:0}
+ body[data-deployment=deployed] .ops-shell #bar #move-preview{grid-column:1/-1;grid-row:3;min-height:0;padding:3px 4px}
+ body[data-deployment=deployed] .ops-shell #bar .command-section #camera-bar{grid-column:1/-1;grid-row:4;justify-content:center}
+}
+
+/* Context-first phone HUD. The desktop action palette remains untouched.
+   All former orders are available from the targeted context sheet. */
+@media (pointer:coarse) and (max-width:1100px){
+ body[data-deployment=deployed] .ops-shell #bar>.deck-section:not(.command-section){display:none}
+ body[data-deployment=deployed] #bar #camera-bar{flex-wrap:wrap}
+ body[data-deployment=deployed] #bar #camera-bar #touch-orders{width:auto;min-width:44px;padding:3px 6px;flex-direction:row}
+}
+@media (pointer:coarse) and (max-width:600px) and (orientation:portrait){
+ body[data-deployment=deployed] .ops-shell #bar{grid-template-columns:minmax(0,1fr) auto}
+ body[data-deployment=deployed] .ops-shell #bar>.command-section{display:contents}
+ body[data-deployment=deployed] .ops-shell #bar #pause{grid-column:1;grid-row:1}
+ body[data-deployment=deployed][data-mode=realtime] .ops-shell #bar #pause{grid-column:1/-1}
+ body[data-deployment=deployed] .ops-shell #bar #undo{grid-column:2;grid-row:1}
+ body[data-deployment=deployed] .ops-shell #bar #move-preview{grid-column:1/-1;grid-row:2}
+ body[data-deployment=deployed] .ops-shell #bar .command-section #camera-bar{grid-column:1/-1;grid-row:3;justify-content:center}
+}
+@media (pointer:coarse) and (max-width:1100px) and (orientation:landscape) and (max-height:600px){
+ body[data-deployment=deployed] .ops-shell #bar{grid-template-rows:auto minmax(0,1fr);overflow-y:auto}
+ body[data-deployment=deployed] .ops-shell #bar>.command-section{grid-row:1;align-self:start}
+ body[data-deployment=deployed] .ops-shell #bar #move-preview{grid-row:2;align-self:start}
+}
+
+/* A compact circular wheel, anchored to the held point and clamped to
+   the viewport. The map stays visible; the inner button goes back or closes. */
+@media (pointer:coarse) and (max-width:1100px){
+ body[data-deployment=deployed] #fire-menu.mobile-radial[open]{--radial-size:min(320px,calc(100vw - 12px),calc(100dvh - 12px));inset:auto;margin:0;left:clamp(6px,calc(var(--radial-x,50vw) - var(--radial-size)/2),calc(100vw - var(--radial-size) - 6px));top:clamp(6px,calc(var(--radial-y,50dvh) - var(--radial-size)/2),calc(100dvh - var(--radial-size) - 6px));width:var(--radial-size);height:var(--radial-size);aspect-ratio:1;max-height:none;overflow:visible;padding:0;border-radius:50%;background:radial-gradient(circle,#21383f 0 25%,#15272eea 26% 48%,#395a5b88 49% 50%,#14242deb 51%);touch-action:manipulation}
+ body[data-deployment=deployed] #fire-menu.mobile-radial::backdrop{background:#07101625}
+ #fire-menu.mobile-radial h3{top:33%;width:41%;font-size:11px;letter-spacing:0;line-height:1.15;overflow-wrap:anywhere}
+ #fire-menu.mobile-radial p{top:40%;width:41%;height:17%;font-size:9px;display:block;overflow:hidden;padding:0 2px;line-height:1.15;white-space:normal;overflow-wrap:anywhere}
+ #fire-menu.mobile-radial #fire-menu-actions{position:absolute;inset:0;display:block;pointer-events:none}
+ #fire-menu.mobile-radial #fire-menu-options:empty{display:none}
+ #fire-menu.mobile-radial #fire-menu-actions button.context-action{position:absolute;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:2px;transform:translate(-50%,-50%);width:74px;height:50px;min-height:44px;padding:3px;border-radius:15px;text-align:center;line-height:1.05;pointer-events:auto}
+ #fire-menu.mobile-radial #fire-menu-actions button.context-action:hover,#fire-menu.mobile-radial #fire-menu-actions button.context-action:focus-visible,#fire-menu.mobile-radial #fire-menu-actions button.context-action[aria-disabled=true]{transform:translate(-50%,-50%)}
+ #fire-menu.mobile-radial #fire-menu-actions button.context-action svg{width:18px;height:18px;flex:none}
+ #fire-menu.mobile-radial .mobile-radial-label{font-size:9px;line-height:1.1;max-width:100%;overflow-wrap:normal}
+ #fire-menu.mobile-radial #fire-menu-close{position:absolute;top:66%;left:50%;transform:translate(-50%,-50%);width:44px;height:44px;min-height:44px;margin:0;padding:0;border-radius:50%;font-size:24px;z-index:3}
+ @media(max-height:300px){
+  #fire-menu.mobile-radial #fire-menu-actions button.context-action{width:64px;height:44px;min-height:44px;border-radius:12px}
+  #fire-menu.mobile-radial #fire-menu-close{top:61%}
+  #fire-menu.mobile-radial p{top:39%;height:14%;font-size:8px}
+  #fire-menu.mobile-radial h3{top:29%;font-size:10px}
+ }
+}

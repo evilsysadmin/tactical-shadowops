@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {makeSim,MAP} from '../src/sim.js';
 import {carriedLoot} from '../src/carriedLoot.js';
-import {collectedSalvage,collectedWeaponConditions} from '../src/missionSalvage.js';
+import {collectedSalvage,collectedWeaponConditions,collectedSalvageDisplay} from '../src/missionSalvage.js';
 test('two operatives can divide one source without duplication or condition loss',()=>{
  const sim=makeSim(MAP,{mode:'turns'}),[a,b]=sim.state.agents,g=sim.state.guards[0];
  Object.assign(g,{hp:0,x:a.x+.2,y:a.y,mode:'down',inventory:{equipment:[{group:'weapons',id:'sidearm',quantity:2}],weaponConditions:{sidearm:[22,79]},rounds:0,keycards:0,medkits:0}});
@@ -67,4 +67,48 @@ test('targeted search cannot collect an out of reach or invalid body',()=>{
  Object.assign(g,{hp:0,x:a.x+20,y:a.y,mode:'down',inventory:{equipment:[{group:'accessories',id:'optic',quantity:1}],rounds:0,keycards:0,medkits:0}});
  for(const guard of [0,-1,999]){const p=sim.previewSearch(0,{guard});assert.equal(p.ok,false);assert.equal(p.reason,'none');assert.deepEqual(p.choices,[]);assert.equal(sim.searchBody(0,{guard}),false);}
  assert.notEqual(g.searched,true);
+});
+
+test('individual consumables and equipment can be selected independently without auto-pickup',()=>{
+ const sim=makeSim(MAP,{mode:'turns'}),a=sim.state.agents[0],g=sim.state.guards[0];
+ Object.assign(g,{hp:0,x:a.x+.2,y:a.y,mode:'down',inventory:{equipment:[{group:'weapons',id:'sidearm',quantity:1}],rounds:12,keycards:1,medkits:1}});
+ const reserve=a.loadout.reserve,medkits=a.loadout.medkits,keys=sim.state.keycards,uid=sim.previewSearch(0).choices[0].uid;
+ const empty={rounds:0,keycards:0,medkit:false};
+ assert.equal(sim.searchBody(0,{guard:0,ids:[],consumables:empty}),false);
+ assert.equal(sim.searchBody(0,{guard:0,ids:[],consumables:{...empty,rounds:13}}),false);
+ assert.ok(sim.searchBody(0,{guard:0,ids:[uid],consumables:empty}));
+ assert.equal(a.loadout.reserve,reserve);assert.equal(a.loadout.medkits,medkits);assert.equal(sim.state.keycards,keys);
+ assert.equal(g.inventory.rounds,12);assert.equal(g.inventory.medkits,1);assert.equal(g.inventory.keycards,1);
+ const resumed=makeSim(MAP,{mode:'turns'});assert.ok(resumed.restore(sim.snapshot()));
+ assert.ok(resumed.previewSearch(0,{guard:0}).canSelect);
+ assert.ok(resumed.searchBody(0,{guard:0,ids:[],consumables:{...empty,rounds:5}}));
+ assert.equal(resumed.state.agents[0].loadout.reserve,reserve+5);assert.equal(resumed.state.guards[0].inventory.rounds,7);
+ assert.ok(resumed.searchBody(0,{guard:0,ids:[],consumables:{...empty,keycards:1,medkit:true}}));
+ assert.equal(resumed.state.agents[0].loadout.medkits,medkits+1);assert.equal(resumed.state.keycards,keys+1);assert.equal(resumed.state.guards[0].inventory.rounds,7);
+ assert.equal(resumed.state.bodiesSearched,1);
+});
+
+test('authored individual markings follow the selected recovered object into settlement data',()=>{
+ const sim=makeSim(MAP,{mode:'turns'}),a=sim.state.agents[0],g=sim.state.guards[0];
+ Object.assign(g,{hp:0,x:a.x+.2,y:a.y,mode:'down',inventory:{equipment:[{group:'weapons',id:'sidearm',quantity:2}],weaponConditions:{sidearm:[22,79]},weaponMarkings:{sidearm:['brand','none']},rounds:0,keycards:0,medkits:0}});
+ const [partial,obscured]=sim.previewSearch(0).choices;
+ assert.equal(partial.name,'Beretta · Modelo desconocido · Sin analizar');assert.equal(partial.artId,null);
+ assert.equal(obscured.name,'Arma sin identificar');assert.equal(obscured.artId,null);assert.equal(obscured.condition,undefined);
+ assert.ok(sim.searchBody(0,{guard:0,ids:[obscured.uid]}));
+ assert.deepEqual(collectedWeaponConditions(sim.state),[{model:'sidearm',condition:79,markingVisibility:'none'}]);
+ const resumed=makeSim(MAP,{mode:'turns'});assert.ok(resumed.restore(sim.snapshot()));
+ assert.deepEqual(resumed.previewSearch(0).choices,[partial]);
+ assert.ok(resumed.searchBody(0,{guard:0,ids:[partial.uid]}));
+ assert.deepEqual(collectedWeaponConditions(resumed.state),[{model:'sidearm',condition:79,markingVisibility:'none'},{model:'sidearm',condition:22,markingVisibility:'brand'}]);
+});
+
+test('debrief displays individual observable markings on success and loss without changing settlement',()=>{
+ const sim=makeSim(MAP,{mode:'turns'}),a=sim.state.agents[0],g=sim.state.guards[0];
+ Object.assign(g,{hp:0,x:a.x+.2,y:a.y,mode:'down',inventory:{equipment:[{group:'weapons',id:'sidearm',quantity:2},{group:'weapons',id:'mp5',quantity:1}],weaponConditions:{sidearm:[22,79],mp5:[38]},weaponMarkings:{sidearm:['brand','none'],mp5:['none']},rounds:0,keycards:0,medkits:0}});
+ assert.ok(sim.searchBody(0));
+ const before=JSON.stringify(sim.state),label=collectedSalvageDisplay(sim.state);
+ assert.equal(label,'Beretta · Modelo desconocido · Sin analizar · Arma sin identificar ×2');
+ assert.doesNotMatch(label,/92|MP5|79/);assert.equal(JSON.stringify(sim.state),before);
+ assert.deepEqual(collectedSalvage(sim.state),[{group:'weapons',id:'sidearm',quantity:2},{group:'weapons',id:'mp5',quantity:1}]);
+ for(const phase of ['won','failed']){sim.state.phase=phase;assert.equal(collectedSalvageDisplay(sim.state),label);}
 });

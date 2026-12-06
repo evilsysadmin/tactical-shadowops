@@ -18,7 +18,7 @@ export function chooseGuardStep(geometry,guard,target,{range=5,occupied=()=>fals
  // Experienced profiles account for additional contacts they can currently see.
  // Never inspect hidden, fallen or out-of-range operatives.
  const trained=['specialist','veteran'].includes(guard.profile?.id);
- const threats=trained?knownThreats.filter(t=>t!==target&&t.hp>0&&distance(guard,t)<=range&&geometry.sight(guard,t))
+ const threats=trained?knownThreats.filter(t=>t!==target&&t.hp>0&&t.hidden==null&&distance(guard,t)<=range&&geometry.sight(guard,t))
   .map(t=>({target:t,protection:attackProtection(geometry,t,guard).multiplier})): [];
  let best=null,bestScore=.25;
  for(const radius of [.7,1]){

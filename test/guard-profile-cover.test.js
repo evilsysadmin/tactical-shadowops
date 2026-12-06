@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {chooseGuardStep,guardCoverThreshold} from '../src/guardTactics.js';
+import {attackProtection} from '../src/cover.js';
 
 const target={x:0,y:0,hp:100};
 const guard=(id,hp)=>({x:4,y:0,hp,...(id?{profile:{id}}:{})});
@@ -36,4 +37,24 @@ test('training cannot bypass movement, sight or cover-improvement requirements',
  assert.equal(chooseGuardStep({...geometry,sight:()=>false},g,target),null);
  assert.equal(chooseGuardStep({...geometry,obstacles:[]},g,target),null);
  assert.equal(chooseGuardStep(geometry,guard('veteran',0),target),null);
+});
+
+test('trained guards avoid worsening cover against a second visible operative',()=>{
+ const g=guard('veteran',50),other={x:4,y:2,hp:100};
+ const original=chooseGuardStep(geometry,g,target);
+ assert.ok(original);
+ const oldProtection=attackProtection(geometry,other,g).multiplier;
+ assert.ok(attackProtection(geometry,other,original).multiplier>oldProtection);
+ const planned=chooseGuardStep(geometry,g,target,{knownThreats:[target,other]});
+ assert.notDeepEqual(planned,original);
+ if(planned)assert.ok(attackProtection(geometry,other,planned).multiplier<=oldProtection);
+ assert.deepEqual(chooseGuardStep(geometry,guard('patrol',50),target,{knownThreats:[other]}),original);
+});
+
+test('second contact awareness does not use hidden, distant or fallen operatives',()=>{
+ const g=guard('specialist',50),other={x:4,y:2,hp:100};
+ const concealed={...geometry,sight:(a,b)=>a!==other&&b!==other};
+ const original=chooseGuardStep(geometry,g,target);
+ assert.deepEqual(chooseGuardStep(concealed,g,target,{knownThreats:[other]}),original);
+ assert.deepEqual(chooseGuardStep(geometry,g,target,{knownThreats:[{...other,hp:0},{...other,y:12},{...other,hidden:0}]}),original);
 });

@@ -10,23 +10,25 @@ export async function readPublishedRelease(request=fetch){
   return validReleaseSha(receipt?.source_sha)?receipt.source_sha:null;
  }catch{return null;}
 }
-export function createReleaseMonitor({running,read=readPublishedRelease,onUpdate=()=>{},visible=()=>true,now=()=>Date.now()}){
+export function createReleaseMonitor({running,read=readPublishedRelease,onUpdate=()=>{},onStatus=()=>{},visible=()=>true,now=()=>Date.now()}){
  let pending=false,stopped=false,last=-Infinity,lastSuccess=-Infinity,dismissed=null,latest=null;
  async function check({periodic=false}={}){
   if(stopped||pending||!validReleaseSha(running)||!visible()||now()-last<RELEASE_FOCUS_COOLDOWN||periodic&&now()-lastSuccess<RELEASE_CHECK_INTERVAL)return;
-  pending=true;last=now();
+  pending=true;last=now();onStatus('checking');
   try{
    const sha=await read();
-   if(stopped||!validReleaseSha(sha))return;
+   if(stopped)return;
+   if(!validReleaseSha(sha)){onStatus('unavailable');return;}
+   onStatus(sha===running?'current':'newer',sha);
    lastSuccess=now();
    latest=sha===running?null:sha;
    onUpdate(latest&&latest!==dismissed?latest:null);
-  }catch{}finally{pending=false;}
+  }catch{if(!stopped)onStatus('unavailable');}finally{pending=false;}
  }
  return {check,dismiss(){dismissed=latest;onUpdate(null);},stop(){stopped=true;}};
 }
 export function mountReleaseNotice(running,doc=document,win=window,{managed=false}={}){
- if(!validReleaseSha(running))return Object.assign(()=>{},{check:()=>{}});
+ if(!validReleaseSha(running)){doc.documentElement.dataset.releaseCheck='unversioned';return Object.assign(()=>{},{check:()=>{}});}
  doc.documentElement.dataset.sourceSha=running;
  const notice=doc.createElement('aside');notice.id='release-notice';notice.hidden=true;notice.setAttribute('aria-label','Actualización de Tactical ShadowOps');
  const message=doc.createElement('div'),heading=doc.createElement('strong'),detail=doc.createElement('small');
@@ -34,7 +36,10 @@ export function mountReleaseNotice(running,doc=document,win=window,{managed=fals
  const update=doc.createElement('button');update.type='button';update.textContent='Actualizar';
  const later=doc.createElement('button');later.type='button';later.textContent='Más tarde';
  notice.append(message,update,later);doc.body.append(notice);
- const monitor=createReleaseMonitor({running,visible:()=>!doc.hidden,onUpdate:sha=>{
+ const monitor=createReleaseMonitor({running,visible:()=>!doc.hidden,onStatus:(status,sha)=>{
+  doc.documentElement.dataset.releaseCheck=status;
+  if(sha)doc.documentElement.dataset.publishedSha=sha;
+ },onUpdate:sha=>{
   notice.hidden=!sha;
   if(sha)detail.textContent=running.slice(0,7)+' → '+sha.slice(0,7)+' · Recarga cuando te convenga.';
  }});
@@ -50,6 +55,6 @@ export function mountReleaseNotice(running,doc=document,win=window,{managed=fals
  let timer;
  if(!managed){win.addEventListener('focus',check);doc.addEventListener('visibilitychange',check);timer=win.setInterval(check,RELEASE_CHECK_INTERVAL);}
  check();
- const stop=()=>{monitor.stop();win.clearInterval(timer);win.removeEventListener('focus',check);doc.removeEventListener('visibilitychange',check);notice.remove();};
+ const stop=()=>{monitor.stop();delete doc.documentElement.dataset.releaseCheck;delete doc.documentElement.dataset.publishedSha;win.clearInterval(timer);win.removeEventListener('focus',check);doc.removeEventListener('visibilitychange',check);notice.remove();};
  return Object.assign(stop,{check:options=>monitor.check(options)});
 }

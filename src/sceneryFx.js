@@ -3,24 +3,54 @@ export function doorVisual(door,doorTime){
  const fraction=door.open?1:Math.max(0,Math.min(.88,door.progress/Math.max(.001,doorTime)*.88));
  return {fraction,length:36*(1-fraction),color:door.open?0x78d4ac:door.progress>0?0xf0c16b:0xc7815b};
 }
-export function drawDoor(g,door,vertical,S,doorTime){
- const {fraction,color}=doorVisual(door,doorTime),x=door.x*S,y=door.y*S;
- // Coordinates relative to the passage: u along wall, v across it.
- const rect=(u,v,w,h)=>vertical?g.fillRect(x+v,y+u,h,w):g.fillRect(x+u,y+v,w,h);
- const k=S/48, R=(u,v,w,h)=>rect(u*k,v*k,w*k,h*k);
- g.fillStyle(0x10191d,.8);R(0,13,48,22);
- g.fillStyle(0x59656b);R(0,12,6,24);R(42,12,6,24);
- g.fillStyle(0x9ca6a4);R(1,13,4,3);R(43,13,4,3);
- g.fillStyle(0x212c32);R(6,17,36,14);
+// Recessed industrial sliding door, with paired guide rails, boxed jambs
+// and brushed panel relief. Every mark is contained in the original tile.
+export function doorFinish(door,doorTime){
+ const {length,color}=doorVisual(door,doorTime),marks=[];
+ const add=(u,v,w,h,c,alpha=1)=>{if(w>0&&h>0)marks.push({rect:[u,v,w,h],color:c,alpha});};
+ // Threshold and recessed channel (consistent in open and closed states).
+ add(0,10,48,28,0x0d171c,.6);
+ add(0,12,48,24,0x3c4b50);
+ add(6,15,36,18,0x202c31);
+ for(const v of [15,31]){
+  add(6,v,36,2,0x839294,.55);add(6,v+2,36,1,0x101c22,.75);
+ }
+ for(const u of [0,42]){
+  add(u,10,6,28,0x52636a);
+  add(u+1,11,4,3,0xa0aeae,.65);add(u+1,34,4,3,0x19262c,.75);
+  add(u+1,15,4,16,0x26373e);
+  add(u+2,17,2,3,0x849391,.55);add(u+2,26,2,3,0x849391,.55);
+ }
  if(!door.open){
-  const len=36*(1-fraction);
-  g.fillStyle(0x6b7375);R(6,19,len,10);
-  g.fillStyle(0xabb1ae,.7);R(6,19,len,2);
-  g.fillStyle(0xb99754);for(let u=8;u<6+len-1;u+=7)R(u,22,Math.min(2,6+len-u),4);
-  g.fillStyle(0x18232a);R(6+len-2,19,2,10);
- }else{g.fillStyle(0x4d776c,.6);R(7,22,34,4);}
- g.fillStyle(0x121c22);R(2,34,5,5);R(41,34,5,5);
- g.fillStyle(color);R(3,35,3,3);R(42,35,3,3);
+  // The actual sliding edge follows the authoritative door progress.
+  add(6,18,length,12,0x172229,.8);
+  add(6,19,length,10,0x66767b);
+  add(6,19,length,2,0xb6c1bf,.65);
+  add(6,27,length,2,0x273940,.9);
+  for(let u=10;u<6+length-2;u+=8){
+   add(u,22,Math.min(1,6+length-u),5,0x33474e,.65);
+  }
+  const cap=Math.min(3,length);
+  add(6+length-cap,19,cap,10,0x28383e);
+  add(6+length-cap,22,Math.min(1,cap),4,0xb99754,.85);
+ }else{
+  add(7,22,34,4,0x4d776c,.35);
+  for(let u=9;u<40;u+=6)add(u,23,3,2,0x9bc7b4,.28);
+ }
+ // Paired recessed status LEDs remain the sole semantic color cue.
+ for(const u of [2,41]){
+  add(u,39,5,5,0x111d22);
+  add(u+1,40,3,3,color,.95);
+ }
+ return marks;
+}
+export function drawDoor(g,door,vertical,S,doorTime){
+ const x=door.x*S,y=door.y*S,k=S/48;
+ for(const {rect:[u,v,w,h],color,alpha} of doorFinish(door,doorTime)){
+  g.fillStyle(color,alpha);
+  if(vertical)g.fillRect(x+v*k,y+u*k,h*k,w*k);
+  else g.fillRect(x+u*k,y+v*k,w*k,h*k);
+ }
 }
 export function ambientPulse(time,reduced=false){return reduced?.5:.5+.5*Math.sin(time*2.1);}
 export function drawBeacon(g,sim,S,time,reduced=false){

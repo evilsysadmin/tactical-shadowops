@@ -9,6 +9,8 @@ const types={'.html':'text/html','.js':'application/javascript','.css':'text/css
 export async function assertStagingAccountBrowser(browser){
  const ctx=await browser.newContext({viewport:{width:1280,height:900}});
  let subject=a,available=true,first=true,releaseRead,cloudEnabled=false,loads=0,writes=0;
+ const running=process.env.GITHUB_SHA,versioned=/^[a-f0-9]{40}$/.test(running||'');
+ let published=running;const releaseEvents=[];
  const gate=new Promise(resolve=>{releaseRead=resolve;});
  const root=resolve('dist');
  try{
@@ -16,9 +18,13 @@ export async function assertStagingAccountBrowser(browser){
    const url=new URL(route.request().url());
    if(url.origin!==host){await route.abort();return;}
    if(url.pathname==='/api/tactical/session'){
+    releaseEvents.push('session');
     if(first){first=false;await gate;}
     await route.fulfill(available?{json:{identity:'tactical',subject,expires_at:Math.floor(Date.now()/1000)+110,...(cloudEnabled?{cloud_save:true}:{})}}:{status:503,json:{error:'unavailable'}});
     return;
+   }
+   if(url.pathname==='/release.json'){
+    releaseEvents.push('release');await route.fulfill(versioned?{json:{source_sha:published}}:{status:404,body:''});return;
    }
    if(url.pathname==='/api/tactical/save'){
     const headers={'Content-Type':'application/json','X-Tactical-Save-Subject':subject};
@@ -39,6 +45,20 @@ export async function assertStagingAccountBrowser(browser){
   releaseRead();
   await page.locator('#mission-selection').waitFor({state:'visible',timeout:30000});
   assert.equal(await page.locator('html').getAttribute('data-tactical-ready'),'true');
+  if(versioned){
+   await page.waitForFunction(()=>document.documentElement.dataset.releaseCheck==='current');
+   assert.ok(await page.locator('#release-notice').isHidden());
+   published=running==='f'.repeat(40)?'e'.repeat(40):'f'.repeat(40);
+   releaseEvents.length=0;
+   await page.clock.setFixedTime(new Date(Date.now()+16000));
+   await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
+   await page.locator('#release-notice').waitFor({state:'visible',timeout:15000});
+   assert.equal(await page.locator('html').getAttribute('data-published-sha'),published);
+   assert.ok(releaseEvents.indexOf('session')>=0&&releaseEvents.indexOf('session')<releaseEvents.indexOf('release'),'authenticated release check follows session verification');
+   await page.locator('#release-notice').getByRole('button',{name:'Más tarde'}).click();
+   assert.ok(await page.locator('#release-notice').isHidden());
+   await page.clock.setFixedTime(new Date());
+  }
   const firstWallet=await page.evaluate(key=>JSON.parse(localStorage.getItem(key)),key(a));
   assert.equal(firstWallet.version,1);
   assert.equal(await page.evaluate(key=>localStorage.getItem(key),economy),'legacy-must-not-be-claimed');

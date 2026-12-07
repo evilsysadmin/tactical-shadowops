@@ -34,17 +34,23 @@ async function boot(){
  let session=await client.read();
  if(!session||session.expiresAt-Math.floor(Date.now()/1000)<45)session=await client.renew();
  configureGameStorage(local(),session.subject);
- let pending=false,stopped=false,timer,cloud=null;
+ let pending=false,stopped=false,timer,cloud=null,resumeRequested=false;
  const stop=()=>{
   stopped=true;
   cloud?.stop();
   clearInterval(timer);
   window.removeEventListener('focus',check);
+  window.removeEventListener('pageshow',onPageShow);
+  window.removeEventListener('online',check);
   document.removeEventListener('visibilitychange',check);
   blocked();
  };
  const check=async(event)=>{
-  if(pending||stopped||document.hidden)return;
+  if(stopped||document.hidden)return;
+  // Coalesce a resume/focus arriving during an in-flight heartbeat, rather
+  // than losing it to the periodic receipt throttle.
+  if(event)resumeRequested=true;
+  if(pending)return;
   pending=true;
   try{
    // A live read on focus catches revocation and account switches; refresh
@@ -56,11 +62,15 @@ async function boot(){
    session=next;
    // A protected release receipt must be requested after renewal, never
    // concurrently with an expired application cookie on focus/resume.
-   void stopReleaseNotice.check?.({periodic:!event});
+   const periodic=!resumeRequested;resumeRequested=false;
+   void stopReleaseNotice.check?.({periodic});
   }catch{stop();}
   finally{pending=false;}
  };
+ const onPageShow=event=>{if(event.persisted)void check(event);};
  window.addEventListener('focus',check);
+ window.addEventListener('pageshow',onPageShow);
+ window.addEventListener('online',check);
  document.addEventListener('visibilitychange',check);
  timer=setInterval(check,30000);
  try{

@@ -340,11 +340,14 @@ try{
  assert.equal(await page.locator('#mobile-rotate-hint').count(),0,'no redundant permanent rotation hint');
  assert.ok(await page.locator('#mobile-landscape').isVisible(),'explicit landscape button in portrait');
  assert.equal(await page.locator('#mobile-fullscreen').isVisible(),await page.evaluate(()=>document.fullscreenEnabled!==false&&typeof document.documentElement.requestFullscreen==='function'&&typeof document.exitFullscreen==='function'));
- for(const i of [0,1]){assert.ok(await page.locator('#portrait-'+i).isHidden());assert.ok(await page.locator('#initial-'+i).isHidden(),'portrait combat hides decorative art');assert.ok(await page.locator('#dossier-'+i).isVisible());assert.ok(await page.locator('#stats-'+i).isHidden());}
+ for(const i of [0,1]){assert.ok(await page.locator('#initial-'+i).isVisible()||await page.locator('#portrait-'+i).isVisible(),'portrait operative identity remains visible');assert.ok(await page.locator('#dossier-'+i).isVisible());assert.ok(await page.locator('#stats-'+i).isHidden());}
  await page.locator('#pause').click();
  await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('EN CURSO'));
  // Avoid full-page screenshot emulation changes until all touch assertions finish.
  // CDP dispatches actual touch events within the persistent touch context.
+ assert.ok(await page.locator('#restart').isHidden(),'secondary actions start collapsed');
+ await page.locator('#operation-settings summary').click();
+ assert.ok(await page.locator('#restart').isVisible(),'restart is reachable through operation settings');
  await page.locator('#restart').click();
  await chooseMode('turns');
  await page.waitForFunction(()=>document.querySelector('#mission-phase').textContent.includes('TURNO 1'));
@@ -491,8 +494,8 @@ try{
    const rect=s=>document.querySelector(s).getBoundingClientRect();
    return {squad:rect('.squad-hud').height,header:rect('.mission-header').height,mapTop:rect('.field-frame').top,turnBottom:rect('#pause').bottom,actionsHeight:rect('#bar .actions').height,cameraBottom:rect('#camera-bar').bottom,scroll:document.documentElement.scrollWidth};
   });
-  assert.ok(compactHud.squad<=70&&compactHud.header<=155&&compactHud.mapTop<=205,'portrait HUD stays compact '+JSON.stringify(compactHud));
-  assert.ok(compactHud.turnBottom<=600&&compactHud.actionsHeight===0&&compactHud.cameraBottom<=600&&compactHud.scroll<=360,'critical combat controls fit real phone viewport '+JSON.stringify(compactHud));
+  assert.ok(compactHud.squad<=78&&compactHud.header<=135&&compactHud.mapTop<=175,'portrait HUD stays compact '+JSON.stringify(compactHud));
+  assert.ok(compactHud.turnBottom<=600&&compactHud.actionsHeight===0&&compactHud.cameraBottom<=600&&Math.abs(compactHud.turnBottom-compactHud.cameraBottom)<=4&&compactHud.scroll<=360,'critical combat controls fit real phone viewport '+JSON.stringify(compactHud));
   await page.locator('#dossier-0').click();
   assert.ok(await page.locator('#dossier-tab-stats').isVisible(),'stats remain reachable from compact inventory button');
   await page.locator('#dossier-tab-stats').click();

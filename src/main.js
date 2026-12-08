@@ -396,11 +396,12 @@ function refreshMobileMapZoom(){
  if(mobileMapZoom.hidden!==hidden)mobileMapZoom.hidden=hidden;
  const zoomed=mobileCameraMode==='room'||view.zoom>1,pressed=String(zoomed);
  mobileMapZoom.setAttribute('aria-pressed',pressed);
- const label=zoomed?'Mapa completo':'Vista táctica';
+ const label=mobileCameraMode==='manual'?'Centrar':zoomed?'Mapa':'Centrar';
+ mobileMapZoom.setAttribute('aria-label',mobileCameraMode==='manual'||!zoomed?'Centrar en el operativo':'Ver mapa completo');
  if(mobileMapZoom.textContent!==label)mobileMapZoom.textContent=label;
 }
 function refreshAllyLocator(){
- const target=touchPhone.matches&&!briefing&&sim.state.phase==='active'&&mobileCameraMode==='room'&&!mobileRoomTransition&&!roomCameraLocked()?offscreenAlly(sim.state.agents,sim.state.selected,view,W,H,S):null;
+ const target=touchPhone.matches&&!briefing&&sim.state.phase==='active'&&mobileCameraMode!=='overview'&&!mobileRoomTransition&&!roomCameraLocked()?offscreenAlly(sim.state.agents,sim.state.selected,view,W,H,S):null;
  if(allyLocator.hidden===!!target)allyLocator.hidden=!target;
  if(!target)return;
  const text=target.arrow+' '+target.name;
@@ -408,9 +409,9 @@ function refreshAllyLocator(){
  allyLocator.setAttribute('aria-label','Seleccionar '+target.name+' fuera de encuadre');
 }
 allyLocator.addEventListener('click',()=>{
- if(allyLocator.hidden||roomCameraLocked()||mobileCameraMode!=='room')return;
+ if(allyLocator.hidden||roomCameraLocked()||mobileCameraMode==='overview')return;
  const target=offscreenAlly(sim.state.agents,sim.state.selected,view,W,H,S);
- if(target){select(target.index);focusGame();}
+ if(target){mobileCameraMode='room';select(target.index);roomFocus(true);focusGame();}
 });
 function roomFocus(force=false){
  const a=sim.selection()[0]??sim.state.agents.find(p=>p.hp>0);
@@ -452,7 +453,7 @@ function followMobileRoom(){
 mobileMapZoom.addEventListener('click',()=>{
  if(mobileMapZoom.hidden||briefing||!touchPhone.matches)return;
  cancelTouchOrders();setPan(false);
- if(mobileCameraMode==='room'||view.zoom>1){mobileCameraMode='overview';applyView(cameraModel.fit());}
+ if(mobileCameraMode==='room'){mobileCameraMode='overview';applyView(cameraModel.fit());}
  else{mobileCameraMode='room';roomFocus(true);}
  lastStatus='';sync();
 });
@@ -1009,7 +1010,7 @@ const isTouch=p=>p.wasTouch||p.event?.pointerType==='touch'||p.event?.type?.star
 const canHold=()=>touchPhone.matches&&!briefing&&!panMode&&!lureMode&&!smokeMode&&!touchOrders.armed&&!document.hidden&&!document.querySelector('dialog[open]')&&sim.state.phase==='active'&&(sim.state.mode!=='turns'||sim.state.turn.stage==='player');
 const press=createTouchPress({onHold:target=>{if(!canHold()||target.sim!==sim)return;const r=fieldCanvas.getBoundingClientRect(),world=cameraModel.world(view,target.x,target.y);openContextMenu(world.x/S,world.y/S,r.left+target.x/W*r.width,r.top+target.y/H*r.height);}});
 mobilePressActive=()=>press.active();
-const cancelPress=()=>press.cancel();
+const cancelPress=()=>{press.cancel();if(drag?.touchSwipe)drag=null;};
 const outsidePress=e=>{if(!fieldCanvas.contains(e.target))cancelPress();};
 const multiple=e=>{if(e.touches.length>1)cancelPress();};
 const preventContext=e=>{if(touchPhone.matches)e.preventDefault();};
@@ -1046,7 +1047,7 @@ if(typeof ResizeObserver!=='undefined'){
 }
 window.addEventListener('resize',syncCanvasSize);
 this.events.once('shutdown',()=>window.removeEventListener('resize',syncCanvasSize));
-this.input.on('pointermove',p=>{press.move(p.id,p.x,p.y);if(touchOrders.armed){touchOrders.move(p.id,p.x,p.y);return;}if(briefing||!drag||drag.id!==p.id||!p.isDown)return;if(drag.context&&!drag.moved&&Math.hypot(p.x-drag.x,p.y-drag.y)<6)return;applyView(cameraModel.pan(view,drag.x-p.x,drag.y-p.y));drag={...drag,x:p.x,y:p.y,moved:true};});
+this.input.on('pointermove',p=>{const start=press.move(p.id,p.x,p.y);if(start&&touchPhone.matches&&isTouch(p)&&p.isDown&&!briefing&&start.sim===sim&&!touchOrders.armed){mobileCameraMode='manual';drag={id:p.id,x:start.x,y:start.y,context:false,moved:false,touchSwipe:true};}if(touchOrders.armed){touchOrders.move(p.id,p.x,p.y);return;}if(briefing||!drag||drag.id!==p.id||!p.isDown)return;if(drag.context&&!drag.moved&&Math.hypot(p.x-drag.x,p.y-drag.y)<6)return;applyView(cameraModel.pan(view,drag.x-p.x,drag.y-p.y));drag={...drag,x:p.x,y:p.y,moved:true};});
 const endDrag=(p,inside)=>{if(touchOrders.armed){const hit=touchOrders.finish(p.id,p.x,p.y,inside);refreshTouchOrders();lastStatus='';if(hit){const r=fieldCanvas.getBoundingClientRect(),world=cameraModel.world(view,hit.x,hit.y);openContextMenu(world.x/S,world.y/S,r.left+hit.x/W*r.width,r.top+hit.y/H*r.height);}sync();return;}if(isTouch(p)&&drag?.id!==p.id){const tap=press.finish(p.id,p.x,p.y,inside);if(tap&&tap.sim===sim&&canHold())handleTap(tap);return;}if(drag?.id!==p.id)return;const prior=drag;drag=null;if(!inside||!prior.context||prior.moved||Math.hypot(p.x-prior.x,p.y-prior.y)>=6)return;const event=p.event;if(!Number.isFinite(event?.clientX)||!Number.isFinite(event?.clientY))return;const point=canvasPoint(fieldCanvas.getBoundingClientRect(),event.clientX,event.clientY,W,H);if(!point)return;const world=cameraModel.world(view,point.x,point.y),wx=world.x/S,wy=world.y/S;openContextMenu(wx,wy,event.clientX,event.clientY);};this.input.on('pointerup',p=>endDrag(p,true));this.input.on('pointerupoutside',p=>endDrag(p,false));
 this.input.on('pointerdown',p=>{if(briefing)return;hoverQueue.clear();focusGame();if(touchOrders.armed){if(p.wasTouch||p.event?.pointerType==='touch'||p.event?.type==='touchstart'){touchOrders.begin(p.id,p.x,p.y);return;}cancelTouchOrders();}if(panMode||p.button===1||p.button===2){drag={id:p.id,x:p.x,y:p.y,context:!panMode&&p.button===2&&!p.wasTouch,moved:false};return;}if(touchPhone.matches&&isTouch(p)&&!lureMode&&!smokeMode){if(canHold()&&!(p.event?.touches?.length>1))press.begin({id:p.id,x:p.x,y:p.y,wasTouch:true,button:0,event:p.event,sim});return;}handleTap(p);});
 function handleTap(p){if(sim.state.phase!=='active'||(!p.wasTouch&&p.button>0))return;const point=!p.wasTouch&&Number.isFinite(p.event?.clientX)?canvasPoint(fieldCanvas.getBoundingClientRect(),p.event.clientX,p.event.clientY,W,H):{x:p.x,y:p.y};if(!point)return;const world=cameraModel.world(view,point.x,point.y);let x=world.x/S,y=world.y/S;if(lureMode){const ok=sim.throwLure(lureAgent(),x,y);tone(ok?380:125);if(ok)lureMode=false;clearPreview();sync();return;}if(smokeMode){const ok=sim.throwSmoke(smokeAgent(),x,y);tone(ok?300:125);if(ok){smokeMode=false;smokeAim=null;}clearPreview();sync();return;}if(p.event?.altKey&&sim.doorAt(Math.floor(x),Math.floor(y))){clearPreview();tone(sim.interactDoor(Math.floor(x),Math.floor(y))?340:125);sync();return;}const actor=fieldActorTarget(sim,x,y);if(actor?.kind==='ally')select(actor.index);else{const enemy=actor?.kind==='enemy'?actor.index:-1;if(enemy>=0){

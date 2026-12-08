@@ -44,11 +44,13 @@ export function mountMobilePresentation(doc=document,win=window){
   button.hidden=!fullscreenAvailable(doc);
   button.disabled=pending;
   landscape.disabled=pending;
-  landscape.textContent=locked?'Liberar giro':'Apaisado';
+  landscape.textContent=locked?'↻':'↔';
+  landscape.setAttribute('aria-label',locked?'Liberar giro':'Girar a apaisado');landscape.title=locked?'Liberar giro':'Girar a apaisado';
   landscape.setAttribute('aria-pressed',String(locked));
   landscape.hidden=!portrait.matches&&!locked;
   const full=!!doc.fullscreenElement;
-  button.textContent=full?'Salir de pantalla completa':'Pantalla completa';
+  button.textContent=full?'↙':'⛶';
+  button.setAttribute('aria-label',full?'Salir de pantalla completa':'Pantalla completa');button.title=full?'Salir de pantalla completa':'Pantalla completa';
   button.setAttribute('aria-pressed',String(full));
   if(!portrait.matches)status.hidden=true;
  }

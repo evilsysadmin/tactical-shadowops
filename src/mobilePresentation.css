@@ -175,3 +175,57 @@
   border:1px solid #79a7bf;border-radius:20px;box-shadow:0 2px 8px #0006;
  }
 }
+
+/* Field-first landscape HUD: the rail is an instrument strip, not a second dashboard. */
+@media (pointer:coarse) and (max-width:1100px) and (orientation:landscape) and (max-height:600px){
+ body[data-deployment=deployed] main>.ops-shell{grid-template-columns:minmax(0,1fr) clamp(176px,26vw,228px);gap:3px}
+ body[data-deployment=deployed] .mission-header{grid-template-columns:minmax(0,1fr);gap:3px;background:transparent;border:0}
+ body[data-deployment=deployed] .mission-brand{grid-column:1;grid-row:1;display:flex;align-items:center;justify-content:space-between;gap:3px;min-width:0}
+ body[data-deployment=deployed] .mission-brand h1{font-size:10px;letter-spacing:.2px}
+ body[data-deployment=deployed] .mission-header .mission-intel{grid-column:1;grid-row:2;text-align:left;justify-self:start;align-items:start}
+ body[data-deployment=deployed] .mission-header .squad-hud{grid-column:1;grid-row:3}
+ body[data-deployment=deployed] .squad-hud .operatives{grid-template-columns:1fr;gap:3px}
+ body[data-deployment=deployed] .squad-hud .operative-card{grid-template-columns:minmax(0,1fr) 44px;gap:2px}
+ body[data-deployment=deployed] .squad-hud .operative-card .operative{min-height:44px;background:#17293088;border-color:#58736e55;box-shadow:none;padding:3px}
+ body[data-deployment=deployed] .squad-hud .operative[aria-pressed=true]{border-color:#86cdb6;background:#25433e88}
+ body[data-deployment=deployed] .squad-hud .operative-card .unit-mark{display:flex;width:29px;min-height:32px;border:0}
+ body[data-deployment=deployed] .squad-hud .operative-mini.stats-button{display:none}
+ body[data-deployment=deployed] .squad-hud .operative-mini.inventory-button{height:100%;min-height:44px;background:transparent;border-color:#58736e55}
+ body[data-deployment=deployed] #mobile-presentation:not([hidden]){flex:0 0 auto;flex-wrap:nowrap;margin:0;gap:1px}
+ body[data-deployment=deployed] #mobile-presentation button{flex:none;min-width:44px;min-height:44px;font-size:19px;background:transparent;border-color:transparent;padding:0}
+ body[data-deployment=deployed] .ops-shell #mobile-fullscreen{font-size:19px}
+ body[data-deployment=deployed] .ops-shell #bar{border:0;background:transparent;box-shadow:none;padding:0;align-self:start;contain:none;grid-template-rows:auto auto;max-height:calc(100dvh - 190px)}
+ body[data-deployment=deployed] .ops-shell #bar .command-section{border:0;padding:0;gap:3px}
+ body[data-deployment=deployed] #bar #undo{background:transparent;border-color:#58736e55}
+ body[data-deployment=deployed] #bar #camera-bar{justify-content:flex-start;gap:2px}
+ body[data-deployment=deployed] #bar #camera-bar button{background:transparent;border-color:#58736e55}
+ body[data-deployment=deployed] #bar #camera-bar #pan,body[data-deployment=deployed] #bar #camera-bar #fit{display:none}
+ body[data-deployment=deployed] .field-frame{border-color:transparent;background:transparent}
+ body[data-deployment=deployed] #game{touch-action:none}
+}
+@media (pointer:coarse) and (max-width:1100px){
+ body[data-deployment=deployed] #mobile-presentation button{font-size:18px;min-width:44px}
+ body[data-deployment=deployed] #game canvas{touch-action:none}
+}
+
+/* One row of camera controls, even on narrow landscape rails. */
+@media (pointer:coarse) and (max-width:1100px) and (orientation:landscape) and (max-height:600px){
+ body[data-deployment=deployed] .ops-shell #bar .command-section{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:3px}
+ body[data-deployment=deployed] .ops-shell #bar #pause{grid-column:1;min-width:0;padding:3px;white-space:nowrap}
+ body[data-deployment=deployed][data-mode=realtime] .ops-shell #bar #pause{grid-column:1/-1}
+ body[data-deployment=deployed] .ops-shell #bar #undo{grid-column:2;width:44px;min-width:44px;padding:0;font-size:0}
+ body[data-deployment=deployed] .ops-shell #bar #undo span{font-size:20px}
+ body[data-deployment=deployed] .ops-shell #bar #camera-bar{grid-column:1/-1;display:grid;grid-template-columns:44px minmax(30px,1fr) 44px 44px;gap:2px;align-items:center}
+ body[data-deployment=deployed] .ops-shell #bar #camera-bar #touch-orders{width:44px;padding:0}
+ body[data-deployment=deployed] .ops-shell #bar #camera-bar #touch-orders .action-name{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+ body[data-deployment=deployed] .ops-shell #bar #camera-bar #touch-orders .action-icon{font-size:20px}
+ body[data-deployment=deployed] .squad-hud .operative-card .unit-body{grid-template-columns:1fr auto;grid-template-rows:auto auto auto auto;gap:1px 3px;line-height:1.1}
+ body[data-deployment=deployed] .squad-hud .unit-name{grid-row:1;grid-column:1}
+ body[data-deployment=deployed] .squad-hud .unit-health{grid-row:1;grid-column:2}
+ body[data-deployment=deployed] .squad-hud .unit-state{grid-row:2;grid-column:1/-1}
+ body[data-deployment=deployed] .squad-hud progress{grid-row:3;grid-column:1/-1;height:3px}
+ body[data-deployment=deployed] .squad-hud .unit-ap{grid-row:4;grid-column:1}
+ body[data-deployment=deployed] .squad-hud .unit-ammo{grid-row:4;grid-column:2;white-space:nowrap}
+ body[data-deployment=deployed] .squad-hud .unit-pips{grid-row:5;grid-column:1/-1}
+ body[data-deployment=deployed] .squad-hud .unit-reserve{grid-row:6;grid-column:1/-1}
+}

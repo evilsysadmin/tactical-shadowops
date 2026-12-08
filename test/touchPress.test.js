@@ -28,3 +28,16 @@ test('camera can observe pending gesture without consuming or changing it',()=>{
  press.begin(point);expire();assert.equal(press.active(),false);
  press.begin(point);press.cancel();assert.equal(press.active(),false);
 });
+
+test('swipe crosses tolerance once and hands the original anchor to the camera without a hold or tap',()=>{
+ const {press,held,expire}=fixture();press.begin(point);
+ assert.equal(press.move(1,84,92),null);
+ assert.equal(press.move(2,120,90),null);
+ assert.equal(press.move(1,99,90),point);
+ assert.equal(press.move(1,120,90),null);
+ expire();assert.deepEqual(held,[]);assert.equal(press.finish(1,120,90,true),null);
+});
+test('a completed hold cannot become a camera swipe',()=>{
+ const {press,held,expire}=fixture();press.begin(point);expire();
+ assert.equal(press.move(1,120,90),null);assert.deepEqual(held,[point]);
+});

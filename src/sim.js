@@ -1,6 +1,6 @@
 import {containerMovePlan} from './inventoryContainers.js';
 import {transferRecoveredPlan} from './carriedLootTransfer.js';
-import {bodyLootObjects,bodyLootChoices,bodyLootPartition,lootEntries,bodyConsumablePlan} from './bodyLootSelection.js';
+import {bodyLootObjects,bodyLootChoices,bodyLootPartition,lootEntries,bodyConsumablePlan,bodyHasLoot} from './bodyLootSelection.js';
 import {carriedLoot} from './carriedLoot.js';
 import {pickupLoad,carriedLoad} from './carriedLoad.js';
 import {enemyGameDamage} from './enemyGameDamage.js';
@@ -328,7 +328,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
  }
  // Searching a downed guard: its keycard opens electronic locks without a hack
  // (one AP, instant and silent), and its spare rounds top up the active weapon.
- const bodyHasLoot=g=>g&&!g.stashed&&(!g.searched||Array.isArray(g.remainingLoot)&&g.remainingLoot.length>0||g.inventory?.rounds>0||g.inventory?.keycards>0||g.inventory?.medkits>0);
+
  function reachableSearchBody(a,g){
   if(!g||g.hp!==0||g.stashed)return false;
   if(a.dragging!=null)return state.guards[a.dragging]===g;

@@ -89,6 +89,7 @@ try{
  await mkdir('artifacts',{recursive:true});await capture(page,{path:'artifacts/predeployment-briefing.png'});
  assert.equal(await page.locator('#game').getAttribute('data-environment'),'static-v8');
  assert.equal(await page.locator('#game').getAttribute('data-environment-render'),'texture','static environment is baked into one texture');
+ assert.equal(await page.locator('#game').getAttribute('data-environment-materials'),'atlas-v1','approved local material atlas is actually baked');
  assert.equal(await page.locator('#game').getAttribute('data-thin-walls'),'16');
  assert.equal(await page.locator('#game').getAttribute('data-interior-props'),'17');
  assert.equal(await page.locator('#game').getAttribute('data-fitted-furniture'),'10');

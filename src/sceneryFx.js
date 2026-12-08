@@ -1,26 +1,42 @@
 // Visual state derives from the simulation; no collision or timing changes.
 export function doorVisual(door,doorTime){
- const fraction=door.open?1:Math.max(0,Math.min(.88,door.progress/Math.max(.001,doorTime)*.88));
- return {fraction,length:36*(1-fraction),color:door.open?0x78d4ac:door.progress>0?0xf0c16b:0xc7815b};
+ const fraction=door.open?1:Math.max(0,Math.min(.88,(Number.isFinite(door.progress)?door.progress:0)/Math.max(.001,doorTime)*.88));
+ const state=door.open?'open':fraction>0?'opening':'closed';
+ return {state,fraction,length:36*(1-fraction),color:state==='open'?0x78d4ac:state==='opening'?0xf0c16b:0xc7815b};
 }
 export function drawDoor(g,door,vertical,S,doorTime){
- const {fraction,color}=doorVisual(door,doorTime),x=door.x*S,y=door.y*S;
+ const {state,length:len,color}=doorVisual(door,doorTime),x=door.x*S,y=door.y*S;
  // Coordinates relative to the passage: u along wall, v across it.
  const rect=(u,v,w,h)=>vertical?g.fillRect(x+v,y+u,h,w):g.fillRect(x+u,y+v,w,h);
- const k=S/48, R=(u,v,w,h)=>rect(u*k,v*k,w*k,h*k);
- g.fillStyle(0x10191d,.8);R(0,13,48,22);
- g.fillStyle(0x59656b);R(0,12,6,24);R(42,12,6,24);
- g.fillStyle(0x9ca6a4);R(1,13,4,3);R(43,13,4,3);
- g.fillStyle(0x212c32);R(6,17,36,14);
- if(!door.open){
-  const len=36*(1-fraction);
-  g.fillStyle(0x6b7375);R(6,19,len,10);
-  g.fillStyle(0xabb1ae,.7);R(6,19,len,2);
-  g.fillStyle(0xb99754);for(let u=8;u<6+len-1;u+=7)R(u,22,Math.min(2,6+len-u),4);
-  g.fillStyle(0x18232a);R(6+len-2,19,2,10);
- }else{g.fillStyle(0x4d776c,.6);R(7,22,34,4);}
- g.fillStyle(0x121c22);R(2,34,5,5);R(41,34,5,5);
- g.fillStyle(color);R(3,35,3,3);R(42,35,3,3);
+ const k=S/48,R=(u,v,w,h)=>rect(u*k,v*k,w*k,h*k);
+ g.fillStyle(0x10191d,.9);R(0,12,48,24);
+ // Recessed floor track and metallic jambs stay visible in every state.
+ g.fillStyle(0x26373d);R(6,15,36,18);
+ g.fillStyle(0x52646a);R(6,15,36,2);R(6,31,36,2);
+ g.fillStyle(0x687a80);R(0,11,6,26);R(42,11,6,26);
+ g.fillStyle(0xb7c4c0,.85);R(1,12,4,3);R(43,12,4,3);
+ g.fillStyle(0x121c22);R(1,25,4,9);R(43,25,4,9);
+ if(state!=='open'){
+  // The actual sliding leaf: a solid barrier with a readable reinforced edge.
+  g.fillStyle(0x111a20,.7);R(6,19,len,12);
+  g.fillStyle(0x747f81);R(6,18,len,12);
+  g.fillStyle(0xbfc6c3,.85);R(6,18,len,2);
+  g.fillStyle(0x3c4b50);R(6,27,len,3);
+  g.fillStyle(0x263238);R(6+len-2,19,2,10);
+  g.fillStyle(color,.85);for(let u=8;u<6+len-1;u+=7)R(u,22,Math.min(3,6+len-u),4);
+  if(state==='opening'){
+   // Only the uncovered gap has the thin direction-of-travel markings.
+   const start=6+len,remaining=42-start;
+   if(remaining>2){g.fillStyle(color,.65);R(start+1,23,remaining-2,2);}
+  }
+ }else{
+  // Empty centre with twin dashed threshold tracks instead of a solid bar.
+  g.fillStyle(0x111c21);R(6,18,36,12);
+  g.fillStyle(color,.7);for(const u of [8,17,26,35]){R(u,17,5,2);R(u,29,5,2);}
+ }
+ // Integrated status lamps, wider than the old tiny one-pixel appearance.
+ g.fillStyle(0x0d151a);R(0,34,7,6);R(41,34,7,6);
+ g.fillStyle(color);R(1,35,5,4);R(42,35,5,4);
 }
 export function ambientPulse(time,reduced=false){return reduced?.5:.5+.5*Math.sin(time*2.1);}
 // Objective readiness, not a promise that both operatives are already in range.

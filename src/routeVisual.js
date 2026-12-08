@@ -34,7 +34,7 @@ export function drawAgentRoute(gfx,agent,selected,scale){
  }
  gfx.lineStyle(style.width,style.color,style.alpha);
  drawPolyline(gfx,agent,scale);
- if(selected){
+ if(selected&&agent.route.length){
   gfx.lineStyle(1.5,style.color,.9);
   for(const m of routeChevrons(agent,scale)){
    gfx.lineBetween(...m.left,...m.tip);

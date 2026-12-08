@@ -80,6 +80,7 @@ import {SCENARIOS,scenarioById,BLACK_ENVELOPE_ID} from './scenarios.js';
 import {formatFacilityReference,formatWarehouseReference,formatLabReference,formatDatacenterReference,parseProceduralReference,DEFAULT_FACILITY_VERSION} from './facilityCatalog.js';
 import {drawDoor,refreshBeacon,ambientPulse,drawBodySearchMarker} from './sceneryFx.js';
 import {drawSecurityHardware} from './securityArt.js';
+import {drawVentHatch,ventEndpointRole} from './ventArt.js';
 import {DEFAULT_SPRITE_BASE,loadPremium,actorPose,actorKey,fitFrame,atlasFrame} from './sprites.js';
 const S=48;
 const reducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -803,8 +804,7 @@ function smokeHover(x,y){const plan=sim.previewSmoke(smokeAgent(),x,y),node=el('
 function drawVents(g,s){
  const sel=s.selected>=0?sim.previewVent(s.selected):null;
  for(const v of s.vents||[])for(const e of v.ends){
-  const x=e.x*S,y=e.y*S,h=S*.3;g.fillStyle(0x0c1418,.85);g.fillRect(x-h,y-h,h*2,h*2);g.lineStyle(1.5,0x8fb3bd,.9);g.strokeRect(x-h,y-h,h*2,h*2);
-  g.lineStyle(1.2,0x5f7d86,.95);for(let i=1;i<5;i++){const yy=y-h+i*h*2/5;g.lineBetween(x-h+2,yy,x+h-2,yy);}
+  drawVentHatch(g,e,S,ventEndpointRole(e,sel));
  }
  if(sel?.ok){const a=sel.entry,b=sel.exit,n=Math.max(2,Math.round(Math.hypot(b.x-a.x,b.y-a.y)*2));g.fillStyle(0x9fd6e0,.7);for(let i=1;i<n;i++)g.fillCircle((a.x+(b.x-a.x)*i/n)*S,(a.y+(b.y-a.y)*i/n)*S,1.8);g.lineStyle(2,0x9fd6e0,.9);g.strokeCircle(b.x*S,b.y*S,S*.42);}
 }

@@ -6,7 +6,7 @@ const families=[
  ['interact','Interacción','M4 8h16v13H4zM8 8V5h8v3M4 13h16'],
  ['operative','Operativo','M12 4a3 3 0 1 0 0 6 3 3 0 1 0 0-6 M5 21v-3a7 7 0 0 1 14 0v3z']
 ];
-const short={smoke:'Humo',lure:'Señuelo',takedown:'Derribo',suppress:'Disparar',overwatch:'Overwatch',move:'Mover',stance:'Postura',quiet:'Sigilo',stop:'Detener',append:'Ruta',hold:'Esperar',go:'Liberar',vent:'Conducto',carry:'Cargar aliado','set-down':'Soltar aliado',drop:'Soltar cuerpo',drag:'Arrastrar','hide-enter':'Esconderse','hide-exit':'Salir','hide-stash':'Guardar cuerpo',search:'Saquear',disguise:'Uniforme','hack-device':'Hackear',door:'Puerta',select:'Seleccionar',dossier:'Inventario',reload:'Recargar',revive:'Reanimar'};
+const short={smoke:'Humo',lure:'Señuelo',takedown:'Derribo',suppress:'Disparar',overwatch:'Overwatch',move:'Mover',stance:'Postura',quiet:'Sigilo',stop:'Detener',append:'Ruta',hold:'Esperar',go:'Liberar',vent:'Conducto',carry:'Cargar aliado','set-down':'Soltar aliado',drop:'Soltar cuerpo',drag:'Arrastrar','hide-enter':'Esconderse','hide-exit':'Salir','hide-stash':'Guardar cuerpo',search:'Saquear',disguise:'Uniforme','hack-device':'Usar',door:'Usar',select:'Seleccionar',dossier:'Inventario',reload:'Recargar',revive:'Reanimar'};
 function family(button){
  const id=button.dataset.action;
  return button.dataset.mode||['suppress','smoke','lure','takedown','overwatch'].includes(id)?'attack':['move','stance','quiet','stop','append','hold','go','vent','carry','set-down','drop','drag','hide-enter','hide-exit'].includes(id)?'move':['select','dossier','reload','revive'].includes(id)?'operative':'interact';
@@ -35,7 +35,8 @@ export function mountMobileRadial(dialog,options,actions,anchor,caption){
  function render(){
   actions.replaceChildren();
   title.textContent=active?families.find(f=>f[0]===active)[1]:'Órdenes';
-  hint.textContent=active?'Elige una acción':caption;
+  const use=active==='interact'?groups.get(active)?.find(b=>['hack-device','door'].includes(b.dataset.action)):null;
+  hint.textContent=use?(use.dataset.detail||use.title):active?'Elige una acción':caption;
   close.textContent=active?'‹':'×';close.setAttribute('aria-label',active?'Volver a categorías':'Cerrar órdenes');
   close.onclick=()=>{if(active){active=null;page=0;render();}else dialog.close();};
   let buttons;

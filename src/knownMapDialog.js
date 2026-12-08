@@ -6,7 +6,7 @@ export function mountKnownMap({anchor,getSim,getRecord,canOpen,onOpen=()=>{}},do
  const header=doc.createElement('header'),title=doc.createElement('h2');title.id='known-map-title';title.textContent='Mapa conocido';
  const close=doc.createElement('button');close.type='button';close.textContent='Volver';header.append(title,close);
  const canvas=doc.createElement('canvas');canvas.setAttribute('role','img');canvas.setAttribute('aria-label','Plano del briefing con posiciones de la escuadra y contactos observados');
- const note=doc.createElement('p');note.textContent='Plano del briefing · Verde: escuadra · Rojo: contacto observado · Gris: cuerpo observado. En tiempo real, la misión continúa.';
+ const note=doc.createElement('p');note.textContent='Zonas: claras a la vista · azul oscuro exploradas · fondo sin reconocer. Puntos: verde escuadra · rojo contacto visible · gris cuerpo visible. En tiempo real, la misión continúa.';
  dialog.append(header,canvas,note);doc.body.append(dialog);
  let timer=null,mission=null;
  function render(){

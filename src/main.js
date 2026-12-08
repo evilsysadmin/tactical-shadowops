@@ -73,6 +73,7 @@ import {contextDeviceOrder} from './contextDeviceOrder.js';
 import {mountMobileRadial} from './mobileRadial.js';
 import {makeCamera,canvasPoint} from './camera.js';
 import {tacticalRoomBounds,beginRoomTransition,stepRoomTransition} from './roomCamera.js';
+import {offscreenAlly} from './offscreenAlly.js';
 import {bakeEnvironment,floorKind} from './environment.js';
 import {drawInterior,roomLabels} from './interior.js';
 import {SCENARIOS,scenarioById,BLACK_ENVELOPE_ID} from './scenarios.js';
@@ -386,6 +387,7 @@ function drawMovePreview(){
 const mobileMapZoom=document.createElement('button');mobileMapZoom.id='mobile-map-zoom';mobileMapZoom.type='button';mobileMapZoom.hidden=true;
 mobileMapZoom.textContent='Vista táctica';mobileMapZoom.setAttribute('aria-pressed','false');
 el('game').parentElement.append(mobileMapZoom);
+const allyLocator=document.createElement('button');allyLocator.id='mobile-ally-locator';allyLocator.type='button';allyLocator.hidden=true;el('game').parentElement.append(allyLocator);
 let mobileCameraMode='room',mobileCameraSim=null,mobileRoomTile='',mobileRoomKey='',mobilePressActive=()=>false,mobileRoomTransition=null;
 function refreshMobileMapZoom(){
  const hidden=!touchPhone.matches||briefing;
@@ -395,6 +397,19 @@ function refreshMobileMapZoom(){
  const label=zoomed?'Mapa completo':'Vista táctica';
  if(mobileMapZoom.textContent!==label)mobileMapZoom.textContent=label;
 }
+function refreshAllyLocator(){
+ const target=touchPhone.matches&&!briefing&&sim.state.phase==='active'&&mobileCameraMode==='room'&&!mobileRoomTransition&&!roomCameraLocked()?offscreenAlly(sim.state.agents,sim.state.selected,view,W,H,S):null;
+ if(allyLocator.hidden===!!target)allyLocator.hidden=!target;
+ if(!target)return;
+ const text=target.arrow+' '+target.name;
+ if(allyLocator.textContent!==text)allyLocator.textContent=text;
+ allyLocator.setAttribute('aria-label','Seleccionar '+target.name+' fuera de encuadre');
+}
+allyLocator.addEventListener('click',()=>{
+ if(allyLocator.hidden||roomCameraLocked()||mobileCameraMode!=='room')return;
+ const target=offscreenAlly(sim.state.agents,sim.state.selected,view,W,H,S);
+ if(target){select(target.index);focusGame();}
+});
 function roomFocus(force=false){
  const a=sim.selection()[0]??sim.state.agents.find(p=>p.hp>0);
  if(!a)return;
@@ -735,7 +750,7 @@ function sync(){
  lootButton.disabled=!lootReady;
  const lootTip=s.selected===-1?'Selecciona un operativo':lootReady?[lootPlan.canSelect?'Elegir material':'Saquear cuerpo',turns&&lootPlan.ap?lootPlan.ap+' AP':'',lootPlan.rounds?lootPlan.rounds+' unidades':'',lootPlan.keycard?'Tarjeta':'',lootPlan.medkit?'Botiquín':'',lootPlan.choices.map(o=>o.name).join(' · ')].filter(Boolean).join(' · '):active&&lootPlan?.reason==='capacity'?'Carga insuficiente: '+(lootPlan.load.current+lootPlan.load.added)+'/'+lootPlan.load.capacity+' u':active&&lootPlan?.reason==='budget'?'AP insuficientes para saquear':active&&lootPlan?.reason==='phase'?'Espera tu turno':'Acércate a un cuerpo sin registrar';
  if(lootButton.title!==lootTip)lootButton.title=lootButton.dataset.tip=lootTip;
- refreshTouchOrders();followMobileRoom();refreshMobileMapZoom();
+ refreshTouchOrders();followMobileRoom();refreshMobileMapZoom();refreshAllyLocator();
  const snapshot=JSON.stringify([touchPhone.matches,touchOrders.armed,s.keycards,radioDue,closeQuarters,status,s.selected,quiet,mixed,appendMode,s.carrier,marked.length,ready,holds,label,nearby.length,units,s.compromised,s.lockdown,s.mode,s.turn?.stage,s.intel?.collected,s.intel?.room,initialStandby,queued,panMode,s.paused]);if(snapshot===lastStatus)return;lastStatus=snapshot;
  el('mission-phase').textContent=phase;el('mission-phase').parentElement.dataset.alert=String(s.compromised||s.phase==='failed');el('mission-objective').textContent=s.carrier===null?'EXPEDIENTE PENDIENTE':'EXPEDIENTE RECUPERADO';el('mission-lockdown').hidden=!s.lockdown;el('mission-radio').hidden=!radioDue;el('mission-radio').textContent=radioDue;el('mission-keycard').hidden=!s.keycards;
  const deadline=el('mission-deadline'),countdown=extractionCountdown(s);deadline.hidden=!countdown;deadline.textContent=countdown;

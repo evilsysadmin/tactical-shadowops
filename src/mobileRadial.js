@@ -25,6 +25,11 @@ export function mountMobileRadial(dialog,options,actions,anchor,caption){
   button.append(label);
  }
  options.replaceChildren();actions.replaceChildren();
+ // A pointed-at device has one primary action, even when unavailable.
+ // Move the original validated button to the root, never clone its handler.
+ const interactions=groups.get('interact')||[];
+ const primary=interactions.find(b=>['hack-device','door'].includes(b.dataset.action));
+ if(primary){const remaining=interactions.filter(b=>b!==primary);if(remaining.length)groups.set('interact',remaining);else groups.delete('interact');}
  let active=null,page=0;
  function navButton(label,path,run){
   const button=doc.createElement('button');button.type='button';button.className='context-action mobile-radial-nav';button.setAttribute('aria-label',label);
@@ -35,13 +40,13 @@ export function mountMobileRadial(dialog,options,actions,anchor,caption){
  function render(){
   actions.replaceChildren();
   title.textContent=active?families.find(f=>f[0]===active)[1]:'Órdenes';
-  const use=active==='interact'?groups.get(active)?.find(b=>['hack-device','door'].includes(b.dataset.action)):null;
-  hint.textContent=use?(use.dataset.detail||use.title):active?'Elige una acción':caption;
+  hint.textContent=!active&&primary?(primary.dataset.detail||primary.title):active?'Elige una acción':caption;
   close.textContent=active?'‹':'×';close.setAttribute('aria-label',active?'Volver a categorías':'Cerrar órdenes');
   close.onclick=()=>{if(active){active=null;page=0;render();}else dialog.close();};
   let buttons;
   if(!active){
    buttons=families.filter(f=>groups.has(f[0])).map(([id,label,path])=>{const b=navButton(label,path,()=>{active=id;page=0;render();});b.dataset.contextGroup=id;return b;});
+   if(primary)buttons.unshift(primary);
   }else{
    const entries=groups.get(active),paged=entries.length>6,perPage=paged?5:6;
    buttons=entries.slice(page*perPage,page*perPage+perPage);

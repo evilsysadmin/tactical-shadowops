@@ -71,6 +71,7 @@ import {rememberTerrain,terrainShade} from './explorationMemory.js';
 import {contextObjectAt} from './contextObject.js';
 import {contextAffordance,drawContextAffordance} from './contextAffordance.js';
 import {contextDeviceOrder} from './contextDeviceOrder.js';
+import {contextVentOrder} from './contextVentOrder.js';
 import {mountMobileRadial} from './mobileRadial.js';
 import {makeCamera,canvasPoint} from './camera.js';
 import {tacticalRoomBounds,beginRoomTransition,stepRoomTransition} from './roomCamera.js';
@@ -254,8 +255,8 @@ function contextActions(index,wx,wy){
   const clicked=s.hideSpots.some(p=>near(p,.7)),text={stash:['Guardar cuerpo','En el archivador, fuera de vista'],enter:['Esconderse','Invisible hasta moverse o actuar'],exit:['Salir del escondite','']}[hidePlan.action];
   if(hidePlan.ok||clicked)out.push({id:'hide-'+hidePlan.action,label:text[0],detail:detail(hidePlan,text[1]),ok:hidePlan.ok,run:commit(()=>sim.hide(index))});
  }
- const vp=sim.previewVent(index),grate=(s.vents||[]).flatMap(v=>v.ends).find(e=>near(e,.7));
- if(grate&&vp){const mine=vp.ok&&vp.entry&&Math.hypot(vp.entry.x-grate.x,vp.entry.y-grate.y)<.01,other=(s.vents||[]).find(v=>v.ends.includes(grate))?.ends.find(e=>e!==grate);out.push({id:'vent',label:'Entrar en el conducto',detail:detail(mine?vp:out_of_reach(vp),'Sale en '+(other?.room||'el otro extremo')),ok:mine,run:commit(()=>sim.crawl(index))});}
+ const vent=contextVentOrder(sim,index,wx,wy);
+ if(vent)out.push({...vent,run:commit(vent.run)});
  const rv=sim.previewRevive(index),fallen=s.agents.findIndex(o=>o.downed&&near(o,.6));
  if(rv&&fallen>=0){const mine=rv.target===fallen;out.push({id:'revive',label:'Reanimar a '+s.agents[fallen].name,detail:detail(mine?rv:out_of_reach(rv),'Botiquín · vuelve con '+rv.hp+' de salud'),ok:rv.ok&&mine,run:commit(()=>sim.revive(index))});}
  const cp=sim.previewCarry(index);

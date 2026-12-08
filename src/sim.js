@@ -312,9 +312,9 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   return out.sort((p,q)=>dist(a,p)-dist(a,q));
  }
  const findTarget=(a,kind,id)=>hackTargets(a).find(t=>t.kind===kind&&t.id===id)||null;
- function previewHack(index=state.selected){
+ function previewHack(index=state.selected,requested=null){
   const a=state.agents[index];if(!a||a.hp<=0)return null;
-  const t=hackTargets(a)[0],card=t?.kind==='lock'&&state.keycards>0,ap=turnMode?(card?AP_COST.keycard:hackAp(a.skills)):0,seconds=turnMode||card?0:hackSeconds(a.skills);
+  const t=requested==null?hackTargets(a)[0]:findTarget(a,requested.kind,requested.target),card=t?.kind==='lock'&&state.keycards>0,ap=turnMode?(card?AP_COST.keycard:hackAp(a.skills)):0,seconds=turnMode||card?0:hackSeconds(a.skills);
   const reason=state.phase!=='active'?'inactive':!t?'none':a.hack?'busy':turnMode&&!ready()?'phase':turnMode&&a.ap<ap?'budget':null;
   return {ok:reason===null,reason,ap,seconds,kind:t?.kind??null,target:t?.id??null,terminal:t?.kind==='terminal'?t.id:null,keycard:card};
  }
@@ -582,9 +582,10 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   a.route=[];a.waypoints=[];a.target=null;clearHold(a);a.angle=Math.atan2(y-a.y,x-a.x);a.lures--;a.record.lures=(a.record.lures||0)+1;
   emitNoise({x,y},NOISE.lure,'lure');notify(a.name+': señuelo lanzado.');return true;
  }
- function hack(index=state.selected){
-  const plan=previewHack(index);if(!plan?.ok)return false;
+ function hack(index=state.selected,requested=null){
+  const plan=previewHack(index,requested);if(!plan?.ok)return false;
   const a=state.agents[index],t=findTarget(a,plan.kind,plan.target);
+  if(!t)return false;
   if(plan.keycard){if(turnMode&&!spend(a,plan.ap))return false;t.item.locked=false;state.doorEvents++;state.keycardOpens++;notify(a.name+': tarjeta de acceso. Cerradura abierta.');return true;}
   if(turnMode){if(!spend(a,plan.ap))return false;state.turn.stage='action';state.turn.remaining=.3;completeHack(a,t);return true;}
   a.route=[];a.waypoints=[];a.target=null;clearHold(a);a.hack={kind:t.kind,id:t.id,remaining:plan.seconds,total:plan.seconds};

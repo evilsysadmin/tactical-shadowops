@@ -15,9 +15,10 @@ export function contextDeviceOrder(sim,index,x,y){
  if(target){
   const {item,kind,label}=target,id=kind==='lock'?item.x+','+item.y:item.id;
   const matches=p=>p?.kind===kind&&p.target===id;
-  const plan=sim.previewHack(index),mine=matches(plan),ok=!item.hacked&&mine&&plan.ok;
-  const detail=item.hacked?'Ya desactivado':!mine?'Fuera de alcance o no es el objetivo más cercano':!plan.ok?(reasons[plan.reason]||'No disponible'):plan.keycard?'Tarjeta de acceso'+(plan.ap?' · '+plan.ap+' AP':''):plan.ap?plan.ap+' AP':plan.seconds?plan.seconds.toFixed(1)+' s':'Disponible';
-  return {id:'hack-device',label:'Usar',effect:label,detail:label+' · '+detail,ok,run:()=>{const current=sim.previewHack(index);return ok&&matches(current)&&current.ok&&sim.hack(index);}};
+  const requested={kind,target:id};
+  const plan=sim.previewHack(index,requested),mine=matches(plan),ok=!item.hacked&&mine&&plan.ok;
+  const detail=item.hacked?'Ya desactivado':!mine?'Fuera de alcance o sin visión':!plan.ok?(reasons[plan.reason]||'No disponible'):plan.keycard?'Tarjeta de acceso'+(plan.ap?' · '+plan.ap+' AP':''):plan.ap?plan.ap+' AP':plan.seconds?plan.seconds.toFixed(1)+' s':'Disponible';
+  return {id:'hack-device',label:'Usar',effect:label,detail:label+' · '+detail,ok,run:()=>{const current=sim.previewHack(index,requested);return ok&&matches(current)&&current.ok&&sim.hack(index,requested);}};
  }
  if(!door)return null;
  const occupied=door.open&&[...s.agents,...s.guards].some(a=>Math.hypot(a.x-door.x-.5,a.y-door.y-.5)<.82);

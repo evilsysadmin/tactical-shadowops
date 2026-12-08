@@ -40,3 +40,12 @@ test('all interactable security hardware exposes one generic Use action with spe
   sim.previewHack=()=>({ok:true,kind,target:item.id,ap:3});assert.equal(contextDeviceOrder(sim,0,2,2).detail,effect+' · 3 AP');
  }
 });
+
+test('Use passes the pointed device identity through preview and commit, rather than selecting nearest',()=>{
+ const {sim}=fixture();const seen=[];
+ sim.state.security.breakers=[{id:'b1',x:2.4,y:2.5,hacked:false}];
+ sim.previewHack=(index,target)=>{seen.push(['preview',index,target]);return {ok:true,kind:target.kind,target:target.target,ap:3};};
+ sim.hack=(index,target)=>{seen.push(['commit',index,target]);return true;};
+ const cmd=contextDeviceOrder(sim,0,2.4,2.5);assert.equal(cmd.ok,true);assert.equal(cmd.run(),true);
+ assert.deepEqual(seen,[['preview',0,{kind:'breaker',target:'b1'}],['preview',0,{kind:'breaker',target:'b1'}],['commit',0,{kind:'breaker',target:'b1'}]]);
+});

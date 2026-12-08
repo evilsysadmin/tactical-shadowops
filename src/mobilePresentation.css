@@ -229,3 +229,44 @@
  body[data-deployment=deployed] .squad-hud .unit-pips{grid-row:5;grid-column:1/-1}
  body[data-deployment=deployed] .squad-hud .unit-reserve{grid-row:6;grid-column:1/-1}
 }
+
+/* Wide phone landscape: a single full-width battlefield with independent
+   edge instruments. Narrower aspect ratios keep the compact rail fallback. */
+@media (pointer:coarse) and (min-width:700px) and (max-width:1100px) and (orientation:landscape) and (min-aspect-ratio:19/10) and (max-height:600px){
+ body[data-deployment=deployed] main>.ops-shell{grid-template-columns:116px minmax(0,1fr) 148px;grid-template-rows:calc(100dvh - 8px) auto auto auto auto;gap:3px;isolation:isolate}
+ body[data-deployment=deployed] .ops-shell .field-frame{grid-column:1/-1;grid-row:1;width:100%;height:100%;z-index:0}
+ body[data-deployment=deployed] .ops-shell #game{border:0;box-shadow:none;border-radius:2px}
+ body[data-deployment=deployed] .ops-shell .mission-header{display:contents}
+ body[data-deployment=deployed] .mission-header .mission-brand{grid-column:1;grid-row:1;align-self:start;justify-self:stretch;z-index:4;margin:54px 0 0;flex-direction:column;align-items:flex-start;gap:3px;pointer-events:none}
+ body[data-deployment=deployed] .mission-brand h1{font-size:10px;line-height:1.15;color:#aabfbe;text-shadow:0 1px 5px #000}
+ body[data-deployment=deployed] #mobile-presentation:not([hidden]){pointer-events:auto}
+ body[data-deployment=deployed] .mission-header .mission-intel{grid-column:1;grid-row:1;align-self:start;justify-self:stretch;z-index:4;margin:120px 0 0;padding:4px;gap:3px;background:linear-gradient(90deg,#0d181de8,#0d181d99);border-radius:4px;pointer-events:none}
+ body[data-deployment=deployed] .mission-intel span,body[data-deployment=deployed] .mission-intel small{font-size:9px;line-height:1.2;letter-spacing:0}
+ body[data-deployment=deployed] .mission-header .squad-hud{grid-column:3;grid-row:1;align-self:start;justify-self:stretch;z-index:4;margin-top:3px;background:transparent;pointer-events:none}
+ body[data-deployment=deployed] .squad-hud .operative-card{pointer-events:auto;grid-template-columns:minmax(0,1fr) 44px;gap:1px}
+ body[data-deployment=deployed] .squad-hud .operative-card .operative{min-width:0;gap:2px;padding:2px;border-radius:5px;border-color:#58736e44;background:#0d191edc}
+ body[data-deployment=deployed] .squad-hud .operative-card .operative[aria-pressed=true]{border-color:#86cdb6;background:#203d37e8}
+ body[data-deployment=deployed] .squad-hud .operative-card .unit-mark{width:22px;min-height:28px}
+ body[data-deployment=deployed] .squad-hud .operative-card .unit-body{gap:1px 2px;grid-template-columns:minmax(0,1fr) auto}
+ body[data-deployment=deployed] .squad-hud .unit-name,body[data-deployment=deployed] .squad-hud .unit-health,body[data-deployment=deployed] .squad-hud .unit-ap,body[data-deployment=deployed] .squad-hud .unit-ammo{font-size:8px;letter-spacing:0}
+ body[data-deployment=deployed] .squad-hud .unit-ammo{grid-column:1/-1;grid-row:5}
+ body[data-deployment=deployed] .squad-hud .unit-pips{grid-row:6}
+ body[data-deployment=deployed] .squad-hud .unit-reserve{grid-row:7}
+ body[data-deployment=deployed] .squad-hud .operative-mini.inventory-button{border:0;background:#0d191edc;border-radius:5px}
+ body[data-deployment=deployed] .squad-hud .deck-heading{pointer-events:auto}
+ body[data-deployment=deployed] .ops-shell #bar{grid-column:3;grid-row:1;align-self:end;justify-self:stretch;z-index:4;max-height:calc(100dvh - 175px);margin-bottom:3px;padding:0;overflow-y:auto;scrollbar-width:none;background:transparent}
+ body[data-deployment=deployed] .ops-shell #bar .command-section{grid-template-columns:minmax(0,1fr) 44px;gap:2px}
+ body[data-deployment=deployed] .ops-shell #bar #pause{font-size:9px;letter-spacing:0;gap:1px;border-radius:6px;padding:2px}
+ body[data-deployment=deployed] .ops-shell #bar #pause-icon{font-size:13px}
+ body[data-deployment=deployed] .ops-shell #bar #undo,body[data-deployment=deployed] .ops-shell #bar #camera-bar button{background:#0d191ee8;border-color:#58736e44;border-radius:6px}
+ body[data-deployment=deployed] .ops-shell #bar #camera-bar{grid-template-columns:repeat(3,44px);justify-content:space-between;gap:2px}
+ body[data-deployment=deployed] .ops-shell #bar #zoom-level{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ body[data-deployment=deployed] .ops-shell #bar #camera-bar #touch-orders{grid-column:3}
+ body[data-deployment=deployed] .ops-shell #bar #move-preview{grid-row:2;background:#0d191ee8;border:0;border-radius:5px}
+ body[data-deployment=deployed] #mobile-known-map{left:3px;top:3px;border-radius:6px;background:#0d191ee8;border-color:#58736e66}
+ body[data-deployment=deployed] #mobile-map-zoom:not([hidden]){left:51px;right:auto;top:3px;max-width:65px;border-radius:6px;background:#0d191ee8;border-color:#58736e66}
+ body[data-deployment=deployed] .ops-shell .field-hud{grid-column:1/-1;grid-row:2}
+ body[data-deployment=deployed] .ops-shell .operation-footer{grid-column:1/-1;grid-row:3}
+ body[data-deployment=deployed] .ops-shell #controls-help{grid-column:1/-1;grid-row:4}
+ body[data-deployment=deployed] .ops-shell #report{grid-column:1/-1;grid-row:5}
+}

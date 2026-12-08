@@ -462,7 +462,10 @@ try{
    assert.equal(await page.locator('#mobile-landscape').isVisible(),width<height,'landscape affordance follows orientation');
    assert.ok(layout.scroll<=width+1&&layout.endRight<=width+1&&layout.endWidth>0&&layout.topHidden,'mobile controls fit '+JSON.stringify(layout));
    if(width>height){
-    assert.ok(layout.board.right<=layout.barLeft+1,'landscape map and commands are separate '+JSON.stringify(layout));
+    const field=await page.locator('.field-frame').boundingBox();
+    assert.ok(field.width>=width-20,'floating HUD uses the full field width '+JSON.stringify(field));
+    assert.ok(layout.board.right-layout.barLeft<=35,'edge controls do not cover the playable center '+JSON.stringify(layout));
+    assert.ok(await page.evaluate(()=>{const r=document.getElementById('game').getBoundingClientRect();return !!document.elementFromPoint(r.left+r.width/2,r.top+r.height/2)?.closest('#game');}),'center of battlefield receives input');
     assert.ok(layout.endBottom<=height+1&&layout.cameraBottom<=height+1,'turn and camera controls within landscape viewport '+JSON.stringify(layout));
     assert.equal(layout.orderHeight,0,'landscape uses context instead of permanent palette');
    }else assert.equal(layout.orderHeight,0,'portrait uses context instead of permanent palette');

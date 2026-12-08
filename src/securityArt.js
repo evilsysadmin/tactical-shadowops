@@ -1,0 +1,34 @@
+// Cosmetic hardware silhouettes and integrated status lights, using only
+// the same device states already rendered on the tactical board.
+const cyan=0x8fd3ff,green=0x6bd69a,amber=0xe6c578,red=0xff6b6b,off=0x637078;
+export function securityArtState(kind,device){
+ if(kind==='sensor')return !device.active?{state:'off',color:off}:device.alerted?{state:'alert',color:red}:{state:'active',color:cyan};
+ if(device.hacked)return {state:'disabled',color:kind==='breaker'?off:green};
+ return {state:'active',color:kind==='alarm'||kind==='lock'?red:kind==='terminal'?cyan:amber};
+}
+export function drawSecurityHardware(g,kind,device,S,pulse=.5){
+ const x=device.x*S,y=device.y*S,k=S/48,{state,color}=securityArtState(kind,device);
+ const rect=(u,v,w,h,c,alpha=1)=>{g.fillStyle(c,alpha);g.fillRect(x+u*k,y+v*k,w*k,h*k);};
+ const dot=(u,v,r,c,alpha=1)=>{g.fillStyle(c,alpha);g.fillCircle(x+u*k,y+v*k,r*k);};
+ const casing=(w,h)=>{rect(-w/2,-h/2,w,h,0x10191f);rect(-w/2+1,-h/2+1,w-2,2,0x81949a,.8);rect(-w/2+1,h/2-3,w-2,2,0x080f14);};
+ const p=Math.max(0,Math.min(1,Number.isFinite(pulse)?pulse:.5));
+ if(kind==='sensor'){
+  casing(16,12);rect(-5,-4,10,8,0x394b54);dot(0,0,3.8,color,.95);dot(0,-1,1.3,0xe1e9e9,.6);
+  rect(-7,4,3,2,0x98a4a7);rect(4,4,3,2,0x98a4a7);
+ }else if(kind==='terminal'){
+  casing(24,20);rect(-9,-7,18,11,0x233d48);rect(-8,-6,16,9,color,state==='disabled'?.6:.35+p*.3);
+  rect(-6,-3,10,1,0xc0e8df,.8);rect(-6,0,6,1,0xc0e8df,.7);
+  for(const u of [-7,-2,3])rect(u,5,4,2,0x8c9da1,.8);
+  dot(9,7,1.5,color);
+ }else if(kind==='computer'){
+  casing(22,16);rect(-8,-5,16,8,color,state==='disabled'?.65:.35+p*.25);
+  rect(-6,-3,12,1,0xdbe2d2,.6);rect(-2,8,4,3,0x72838a);rect(-7,11,14,2,0x53646d);
+ }else if(kind==='alarm'){
+  casing(18,22);dot(0,-3,6,0x37434a);dot(0,-3,4.5,color,.85);
+  for(const v of [4,7])rect(-5,v,10,1,0x89979b,.8);
+ }else if(kind==='breaker'){
+  casing(18,20);rect(-5,-6,10,12,0x47535a);rect(-3,state==='disabled'?1:-5,6,4,color,.9);rect(-5,7,10,1,0x8c9797,.8);
+ }else if(kind==='lock'){
+  casing(14,14);rect(-4,-4,8,3,0x687a80);rect(-4,-1,8,5,color,.8);dot(0,1.5,1.4,0x182127);
+ }
+}

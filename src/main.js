@@ -79,6 +79,7 @@ import {drawInterior,roomLabels} from './interior.js';
 import {SCENARIOS,scenarioById,BLACK_ENVELOPE_ID} from './scenarios.js';
 import {formatFacilityReference,formatWarehouseReference,formatLabReference,formatDatacenterReference,parseProceduralReference,DEFAULT_FACILITY_VERSION} from './facilityCatalog.js';
 import {drawDoor,refreshBeacon,ambientPulse,drawBodySearchMarker} from './sceneryFx.js';
+import {drawSecurityHardware} from './securityArt.js';
 import {DEFAULT_SPRITE_BASE,loadPremium,actorPose,actorKey,fitFrame,atlasFrame} from './sprites.js';
 const S=48;
 const reducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -877,25 +878,25 @@ function drawSecurity(s){
  for(const sensor of s.security.sensors){
   const x=sensor.x*S,y=sensor.y*S;
   if(sensor.active)drawVisionFan(gfx,sim.geometry,{x:sensor.x,y:sensor.y,angle:sensorAngle(sensor,s.time),arc:sensor.arc,range:sensor.range,samples:24,scale:S,style:sensorVisionStyle(sensor.alerted)});
-  gfx.fillStyle(0x10191f);gfx.fillRect(x-6,y-6,12,12);gfx.fillStyle(sensor.active?(sensor.alerted?0xff6b6b:0x8fd3ff):0x56636b);gfx.fillCircle(x,y,3.5);
+  drawSecurityHardware(gfx,'sensor',sensor,S);
  }
  for(const t of s.security.terminals){
-  const x=t.x*S,y=t.y*S;gfx.fillStyle(0x1b262d);gfx.fillRect(x-11,y-9,22,18);gfx.lineStyle(1.5,t.hacked?0x6bd69a:0x8fd3ff,.95);gfx.strokeRect(x-11,y-9,22,18);gfx.fillStyle(t.hacked?0x6bd69a:0x8fd3ff,t.hacked?.55:.25+ambientPulse(visualTime,reducedMotion.matches)*.2);gfx.fillRect(x-8,y-6,16,9);
+  drawSecurityHardware(gfx,'terminal',t,S,ambientPulse(visualTime,reducedMotion.matches));
  }
- for(const c of s.security.computers){const x=c.x*S,y=c.y*S;gfx.fillStyle(0x1b262d);gfx.fillRect(x-10,y-8,20,13);gfx.fillStyle(c.hacked?0x6bd69a:0xe6c578,c.hacked?.6:.35+ambientPulse(visualTime,reducedMotion.matches)*.25);gfx.fillRect(x-8,y-6,16,9);gfx.fillStyle(0x3e4c54);gfx.fillRect(x-3,y+5,6,3);}
- for(const p of s.security.alarms){const x=p.x*S,y=p.y*S,on=!p.hacked;gfx.fillStyle(0x1b262d);gfx.fillRect(x-8,y-10,16,20);gfx.lineStyle(1.5,on?0xff5d5d:0x6bd69a,.95);gfx.strokeRect(x-8,y-10,16,20);gfx.fillStyle(on?0xff5d5d:0x6bd69a,on?(s.lockdown?.5+.5*Math.abs(Math.sin(visualTime*8)):.7):.6);gfx.fillCircle(x,y-3,4);gfx.fillRect(x-4,y+4,8,2);
+ for(const c of s.security.computers)drawSecurityHardware(gfx,'computer',c,S,ambientPulse(visualTime,reducedMotion.matches));
+ for(const p of s.security.alarms){const x=p.x*S,y=p.y*S,on=!p.hacked;drawSecurityHardware(gfx,'alarm',p,S);
   // During a general alarm, live panels pulse a wide halo: that is where to hack.
   if(on&&s.lockdown){const k=reducedMotion.matches?.5:(visualTime*1.4)%1;gfx.lineStyle(2,0xff5d5d,.75*(1-k));gfx.strokeCircle(x,y,14+k*18);gfx.lineStyle(1,0xff5d5d,.35);gfx.strokeCircle(x,y,14);}}
  // Breakers: a fuse box; tripped ones darken the rooms they power and the lamp
  // contours are redrawn to match (only when the set of tripped breakers changes).
  const tripped=(s.security.breakers||[]).filter(b=>b.hacked);
  for(const b of tripped){gfx.fillStyle(0x03070a,.38);for(const [x,y] of breakerTiles(b))gfx.fillRect(x*S,y*S,S,S);}
- for(const b of s.security.breakers||[]){const x=b.x*S,y=b.y*S;gfx.fillStyle(0x1b262d);gfx.fillRect(x-8,y-9,16,18);gfx.lineStyle(1.5,b.hacked?0x55626a:0xf2c94c,.95);gfx.strokeRect(x-8,y-9,16,18);gfx.fillStyle(b.hacked?0x55626a:0xf2c94c,b.hacked?.6:.9);gfx.fillTriangle(x+1,y-6,x-4,y+1,x,y+1);gfx.fillTriangle(x-1,y+6,x+4,y-1,x,y-1);}
+ for(const b of s.security.breakers||[])drawSecurityHardware(gfx,'breaker',b,S);
  {const key=tripped.map(b=>b.id).join();if(lampScene&&key!==lampKey){lampKey=key;lampEdges?.destroy();lampEdges=drawLampEdges(lampScene);}}
  // Hiding spots: a small badge on each tall cabinet. Hollow teal = free,
  // filled teal = an operative inside, amber = a body stowed inside.
  for(const h of s.hideSpots||[]){const x=(h.x+.3)*S,y=(h.y-.34)*S;gfx.fillStyle(0x0b141a,.85);gfx.fillCircle(x,y,6);if(h.body!=null){gfx.fillStyle(0xe6c578,.9);gfx.fillCircle(x,y,3.5);}else if(h.occupant!=null){gfx.fillStyle(0x8fd3c4,.95);gfx.fillCircle(x,y,3.5);}else{gfx.lineStyle(1.5,0x8fd3c4,.8);gfx.strokeCircle(x,y,3.5);}}
- for(const d of sim.doors.values()){if(!d.locked)continue;const x=(d.x+.5)*S,y=(d.y+.5)*S;gfx.fillStyle(0x10191f);gfx.fillRect(x-6,y-6,12,12);gfx.fillStyle(0xff5d5d,.75+ambientPulse(visualTime,reducedMotion.matches)*.25);gfx.fillCircle(x,y,3.5);}
+ for(const d of sim.doors.values())if(d.locked)drawSecurityHardware(gfx,'lock',{x:d.x+.5,y:d.y+.5},S);
  // Downloaded patrol data: each living guard's loop as a thin dashed route.
  if(s.security.patrolsRevealed)for(const g of s.guards){if(g.hp<=0)continue;const pts=g.points.map(([px,py])=>({x:(px+.5)*S,y:(py+.5)*S}));for(let i=0;i<pts.length;i++){const p=pts[i],q=pts[(i+1)%pts.length];if(pts.length===2&&i===1)break;const len=Math.hypot(q.x-p.x,q.y-p.y),n=Math.max(1,Math.floor(len/10));gfx.lineStyle(1.5,0xff9a75,.55);for(let k=0;k<n;k+=2){const t0=k/n,t1=Math.min(1,(k+1)/n);gfx.lineBetween(p.x+(q.x-p.x)*t0,p.y+(q.y-p.y)*t0,p.x+(q.x-p.x)*t1,p.y+(q.y-p.y)*t1);}}}
  for(const a of s.agents){if(!a.hack)continue;const p=1-a.hack.remaining/a.hack.total;gfx.lineStyle(3,0x8fd3ff,.95);gfx.beginPath();gfx.arc(a.x*S,a.y*S,22,-Math.PI/2,-Math.PI/2+2*Math.PI*p);gfx.strokePath();}

@@ -36,3 +36,6 @@ export function bodyConsumablePlan(inventory,canTakeMedkit,selection){
  if(!take||typeof take!=='object'||Array.isArray(take)||!Number.isSafeInteger(take.rounds)||take.rounds<0||take.rounds>available.rounds||!Number.isSafeInteger(take.keycards)||take.keycards<0||take.keycards>available.keycards||typeof take.medkit!=='boolean'||take.medkit&&!available.medkit)return {ok:false,available};
  return {ok:true,available,rounds:take.rounds,keycards:take.keycards,medkit:take.medkit,any:take.rounds>0||take.keycards>0||take.medkit};
 }
+
+// Shared search eligibility: unsearched inventory is deliberately not inspected.
+export const bodyHasLoot=g=>g&&!g.stashed&&(!g.searched||Array.isArray(g.remainingLoot)&&g.remainingLoot.length>0||g.inventory?.rounds>0||g.inventory?.keycards>0||g.inventory?.medkits>0);

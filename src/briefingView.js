@@ -10,6 +10,7 @@ import {hackAp,hackSeconds} from './security.js';
 import {PERKS} from './perks.js';
 import {scenarioById} from './scenarios.js';
 import {predeploymentArtUrl} from './art.js';
+import {observedGuards} from './guardKnowledge.js';
 // Field intelligence is deliberately coarse: the briefing rates the threat,
 // it does not inventory the building. Exact systems are discovered in play.
 const SKILL_SHORT={resistance:'RES',marksmanship:'PUN',stealth:'SIG',medicine:'MED',intelligence:'INT'};
@@ -135,7 +136,15 @@ export function trustedContactMapMarkers(sim,record){
   return x>=0&&x<sim.w&&y>=0&&y<sim.h?[{x,y,label}]:[];
  }));
 }
-export function drawBriefingMap(canvas,sim,contractRecord={}){
+// The squad's known static briefing plan plus currently observable contacts.
+// Do not copy full actor records, hidden patrols, or unearned device data.
+export function knownMapContacts(sim){
+ const inMap=p=>Number.isFinite(p?.x)&&Number.isFinite(p?.y)&&p.x>=0&&p.x<sim.w&&p.y>=0&&p.y<sim.h;
+ const allies=sim.state.agents.filter(inMap).map(p=>({x:p.x,y:p.y,kind:'ally',label:p.name}));
+ const hostiles=observedGuards(sim).filter(inMap).map(p=>({x:p.x,y:p.y,kind:p.hp>0?'hostile':'body'}));
+ return [...allies,...hostiles];
+}
+export function drawBriefingMap(canvas,sim,contractRecord={}, {live=false}={}){
  const ctx=canvas.getContext?.('2d');if(!ctx)return false;
  const dpr=Math.min(2,globalThis.devicePixelRatio||1),cell=Math.max(28,Math.floor((canvas.clientWidth||0)/sim.w)),W=sim.w*cell,H=sim.h*cell,k=cell/28;
  canvas.width=W*dpr;canvas.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
@@ -153,6 +162,13 @@ export function drawBriefingMap(canvas,sim,contractRecord={}){
  // Small labeled reconnaissance marks sit below the primary objective/exit.
  for(const p of trustedContactMapMarkers(sim,contractRecord))mark(p,'#91d3ff',p.label);
  mark(sim.objective,'#f0c46c','OBJETIVO');mark(sim.exit,'#6bd6a0','EXTRACCIÓN');
+ if(live)for(const p of knownMapContacts(sim)){
+  const x=p.x*cell,y=p.y*cell;
+  ctx.fillStyle=p.kind==='ally'?'#78e3ba':p.kind==='hostile'?'#ff8b79':'#c6a69a';
+  ctx.strokeStyle='#0d2430';ctx.lineWidth=2*k;
+  ctx.beginPath();ctx.arc(x,y,cell*.21,0,Math.PI*2);ctx.fill();ctx.stroke();
+  if(p.kind==='ally'){ctx.font='700 '+Math.round(11*k)+'px ui-monospace,monospace';ctx.fillText(p.label,x,y+cell*.42);}
+ }
  return true;
 }
 function meter(node,{level,max,label}){

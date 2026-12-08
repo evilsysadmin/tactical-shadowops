@@ -1,0 +1,26 @@
+import {drawBriefingMap} from './briefingView.js';
+// Read-only intelligence plan, separate from the playable camera overview.
+export function mountKnownMap({anchor,getSim,getRecord,canOpen,onOpen=()=>{}},doc=document,win=window){
+ const button=doc.createElement('button');button.id='mobile-known-map';button.type='button';button.textContent='Plano';button.setAttribute('aria-label','Abrir mapa conocido');button.setAttribute('aria-haspopup','dialog');button.setAttribute('aria-controls','known-map-dialog');anchor.append(button);
+ const dialog=doc.createElement('dialog');dialog.id='known-map-dialog';dialog.setAttribute('aria-labelledby','known-map-title');
+ const header=doc.createElement('header'),title=doc.createElement('h2');title.id='known-map-title';title.textContent='Mapa conocido';
+ const close=doc.createElement('button');close.type='button';close.textContent='Volver';header.append(title,close);
+ const canvas=doc.createElement('canvas');canvas.setAttribute('role','img');canvas.setAttribute('aria-label','Plano del briefing con posiciones de la escuadra y contactos observados');
+ const note=doc.createElement('p');note.textContent='Plano del briefing · Verde: escuadra · Rojo: contacto observado · Gris: cuerpo observado. En tiempo real, la misión continúa.';
+ dialog.append(header,canvas,note);doc.body.append(dialog);
+ let timer=null,mission=null;
+ function render(){
+  if(!dialog.open)return;
+  if(!canOpen()||mission!==getSim()){dialog.close();return;}
+  drawBriefingMap(canvas,mission,getRecord(),{live:true});
+ }
+ function cleanup(){if(timer!==null)win.clearInterval(timer);timer=null;mission=null;win.removeEventListener('resize',render);}
+ close.onclick=()=>dialog.close();
+ dialog.addEventListener('close',cleanup);
+ button.onclick=()=>{
+  if(dialog.open||!canOpen())return;
+  onOpen();mission=getSim();dialog.showModal();render();
+  if(dialog.open){timer=win.setInterval(render,500);win.addEventListener('resize',render);}
+ };
+ return {button,dialog};
+}

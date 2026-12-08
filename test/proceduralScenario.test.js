@@ -11,7 +11,7 @@ test('facility IDs are canonical and keep existing authored registry unchanged',
   assert.equal(again.restore(sim.snapshot()),true);
   assert.equal(a.classicBestKey,b.classicBestKey);
  }
- for(const id of ['facility-v1-01','facility-v1-4294967296','facility-v1--1','facility-v4-42','facility-v1-1e3'])assert.equal(scenarioById(id),SCENARIOS[0]);
+ for(const id of ['facility-v1-01','facility-v1-4294967296','facility-v1--1','facility-v5-42','facility-v1-1e3'])assert.equal(scenarioById(id),SCENARIOS[0]);
  assert.ok(SCENARIOS.every(s=>!s.procedural));
 });
 

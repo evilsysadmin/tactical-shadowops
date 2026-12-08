@@ -10,23 +10,33 @@ function fixture(){
 test('contextual terminal commands use the matching existing hack preview',()=>{
  const {sim}=fixture();let calls=0;sim.hack=()=>{calls++;return true;};
  const cmd=contextDeviceOrder(sim,0,1.5,2.5);
- assert.equal(cmd.ok,true);assert.equal(cmd.detail,'3 AP');assert.equal(cmd.run(),true);
+ assert.equal(cmd.ok,true);assert.equal(cmd.label,'Usar');assert.equal(cmd.detail,'Hackear terminal · 3 AP');assert.equal(cmd.run(),true);
  sim.previewHack=()=>({ok:true,kind:'terminal',target:'t2',ap:3});
  assert.equal(cmd.run(),false);assert.equal(calls,1);
  assert.equal(contextDeviceOrder(sim,0,1.5,2.5).ok,false);
 });
 test('door commands honor reachability, occupancy and electronic lock',()=>{
  const {sim,door}=fixture();
- assert.equal(contextDeviceOrder(sim,0,3.5,4.5).label,'Abrir puerta');
+ assert.equal(contextDeviceOrder(sim,0,3.5,4.5).label,'Usar');
  sim.canReachDoor=()=>false;assert.equal(contextDeviceOrder(sim,0,3.5,4.5).ok,false);
  door.open=true;sim.canReachDoor=()=>true;sim.state.agents.push({x:3.5,y:4.5});
- assert.equal(contextDeviceOrder(sim,0,3.5,4.5).detail,'Puerta ocupada');
+ assert.equal(contextDeviceOrder(sim,0,3.5,4.5).detail,'Cerrar puerta · Puerta ocupada');
  door.open=false;door.locked=true;
  sim.previewHack=()=>({ok:true,kind:'lock',target:'3,4',keycard:true,ap:1});
- assert.equal(contextDeviceOrder(sim,0,3.5,4.5).detail,'Tarjeta de acceso · 1 AP');
+ assert.equal(contextDeviceOrder(sim,0,3.5,4.5).detail,'Desbloquear cerradura · Tarjeta de acceso · 1 AP');
 });
 test('completed devices and empty space do not permit actions',()=>{
  const {sim,terminal}=fixture();terminal.hacked=true;
  assert.equal(contextDeviceOrder(sim,0,1.5,2.5).ok,false);
  assert.equal(contextDeviceOrder(sim,0,0,0),null);
+});
+
+test('all interactable security hardware exposes one generic Use action with specific effect and blocker',()=>{
+ const {sim}=fixture();
+ for(const [group,kind,effect] of [['terminals','terminal','Hackear terminal'],['computers','computer','Descargar patrullas'],['alarms','alarm','Desactivar alarma'],['breakers','breaker','Cortar electricidad']]){
+  const item={id:'device',x:2,y:2,hacked:false};sim.state.security={[group]:[item]};
+  sim.previewHack=()=>({ok:false,kind,target:item.id,ap:3,reason:'budget'});
+  const cmd=contextDeviceOrder(sim,0,2,2);assert.equal(cmd.label,'Usar');assert.equal(cmd.effect,effect);assert.equal(cmd.detail,effect+' · AP insuficientes');assert.equal(cmd.ok,false);assert.equal(cmd.run(),false);
+  sim.previewHack=()=>({ok:true,kind,target:item.id,ap:3});assert.equal(contextDeviceOrder(sim,0,2,2).detail,effect+' · 3 AP');
+ }
 });

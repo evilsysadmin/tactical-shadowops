@@ -207,3 +207,25 @@
  body[data-deployment=deployed] #mobile-presentation button{font-size:18px;min-width:44px}
  body[data-deployment=deployed] #game canvas{touch-action:none}
 }
+
+/* One row of camera controls, even on narrow landscape rails. */
+@media (pointer:coarse) and (max-width:1100px) and (orientation:landscape) and (max-height:600px){
+ body[data-deployment=deployed] .ops-shell #bar .command-section{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:3px}
+ body[data-deployment=deployed] .ops-shell #bar #pause{grid-column:1;min-width:0;padding:3px;white-space:nowrap}
+ body[data-deployment=deployed][data-mode=realtime] .ops-shell #bar #pause{grid-column:1/-1}
+ body[data-deployment=deployed] .ops-shell #bar #undo{grid-column:2;width:44px;min-width:44px;padding:0;font-size:0}
+ body[data-deployment=deployed] .ops-shell #bar #undo span{font-size:20px}
+ body[data-deployment=deployed] .ops-shell #bar #camera-bar{grid-column:1/-1;display:grid;grid-template-columns:44px minmax(30px,1fr) 44px 44px;gap:2px;align-items:center}
+ body[data-deployment=deployed] .ops-shell #bar #camera-bar #touch-orders{width:44px;padding:0}
+ body[data-deployment=deployed] .ops-shell #bar #camera-bar #touch-orders .action-name{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+ body[data-deployment=deployed] .ops-shell #bar #camera-bar #touch-orders .action-icon{font-size:20px}
+ body[data-deployment=deployed] .squad-hud .operative-card .unit-body{grid-template-columns:1fr auto;grid-template-rows:auto auto auto auto;gap:1px 3px;line-height:1.1}
+ body[data-deployment=deployed] .squad-hud .unit-name{grid-row:1;grid-column:1}
+ body[data-deployment=deployed] .squad-hud .unit-health{grid-row:1;grid-column:2}
+ body[data-deployment=deployed] .squad-hud .unit-state{grid-row:2;grid-column:1/-1}
+ body[data-deployment=deployed] .squad-hud progress{grid-row:3;grid-column:1/-1;height:3px}
+ body[data-deployment=deployed] .squad-hud .unit-ap{grid-row:4;grid-column:1}
+ body[data-deployment=deployed] .squad-hud .unit-ammo{grid-row:4;grid-column:2;white-space:nowrap}
+ body[data-deployment=deployed] .squad-hud .unit-pips{grid-row:5;grid-column:1/-1}
+ body[data-deployment=deployed] .squad-hud .unit-reserve{grid-row:6;grid-column:1/-1}
+}

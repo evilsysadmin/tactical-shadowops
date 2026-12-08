@@ -47,3 +47,21 @@ test('hacks earn XP and feed Inteligencia; other maps and seeded operations stay
  assert.equal(makeSim(['#####','#...#','#####']).state.security.sensors.length,0);
  for(const code of [0,1234,5678,9999])assert.equal(makeOperation(code).state.security.sensors.length,2);
 });
+
+test('explicit Use selects a reachable device even when another device is closer',()=>{
+ const s=makeSim(MAP,{mode:'turns'}),a=s.state.agents[0];
+ at(a,6.5,10.5);s.state.guards=[];
+ s.state.security.terminals=[{id:'near',x:6.5,y:10.8,links:[],hacked:false}];
+ const b=s.state.security.breakers[0];assert.ok(s.sight(a,b));
+ assert.equal(s.previewHack(0).target,'near');
+ const request={kind:'breaker',target:b.id};
+ assert.equal(s.previewHack(0,request).target,b.id);
+ assert.equal(s.hack(0,{kind:'breaker',target:'missing'}),false);assert.equal(a.ap,6);
+ assert.ok(s.hack(0,request));assert.equal(b.hacked,true);assert.equal(s.state.security.terminals[0].hacked,false);assert.equal(a.ap,3);
+});
+test('explicit device request never falls back to another target or bypasses AP and range',()=>{
+ const s=makeSim(MAP,{mode:'turns'}),a=s.state.agents[0];at(a,8.6,7.5);
+ const request={kind:'breaker',target:s.state.security.breakers[0].id};
+ assert.equal(s.previewHack(0,request).reason,'none');assert.equal(s.hack(0,request),false);assert.equal(a.ap,6);assert.equal(s.state.security.terminals[0].hacked,false);
+ a.ap=1;const terminal={kind:'terminal',target:s.state.security.terminals[0].id};assert.equal(s.previewHack(0,terminal).reason,'budget');assert.equal(s.hack(0,terminal),false);assert.equal(a.ap,1);
+});

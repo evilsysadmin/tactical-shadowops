@@ -11,6 +11,7 @@ import {PERKS} from './perks.js';
 import {scenarioById} from './scenarios.js';
 import {predeploymentArtUrl} from './art.js';
 import {observedGuards} from './guardKnowledge.js';
+import {exploredTerrain,visibleTerrain} from './explorationMemory.js';
 // Field intelligence is deliberately coarse: the briefing rates the threat,
 // it does not inventory the building. Exact systems are discovered in play.
 const SKILL_SHORT={resistance:'RES',marksmanship:'PUN',stealth:'SIG',medicine:'MED',intelligence:'INT'};
@@ -149,6 +150,12 @@ export function drawBriefingMap(canvas,sim,contractRecord={}, {live=false}={}){
  const dpr=Math.min(2,globalThis.devicePixelRatio||1),cell=Math.max(28,Math.floor((canvas.clientWidth||0)/sim.w)),W=sim.w*cell,H=sim.h*cell,k=cell/28;
  canvas.width=W*dpr;canvas.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
  ctx.fillStyle='#0d2430';ctx.fillRect(0,0,W,H);
+ if(live){
+  const explored=exploredTerrain(sim),visible=visibleTerrain(sim);
+  for(const n of new Set([...explored,...visible])){
+   ctx.fillStyle=visible.has(n)?'#315953':'#223d45';ctx.fillRect(n%sim.w*cell,Math.floor(n/sim.w)*cell,cell,cell);
+  }
+ }
  ctx.strokeStyle='rgba(120,200,220,.08)';ctx.lineWidth=1;ctx.beginPath();
  for(let x=0;x<=sim.w;x++){ctx.moveTo(x*cell+.5,0);ctx.lineTo(x*cell+.5,H);}for(let y=0;y<=sim.h;y++){ctx.moveTo(0,y*cell+.5);ctx.lineTo(W,y*cell+.5);}ctx.stroke();
  for(const o of sim.geometry.obstacles){

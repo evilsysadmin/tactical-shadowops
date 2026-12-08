@@ -5,3 +5,14 @@ test('scenery draw does not mutate simulation and emits valid geometry',()=>{con
 
 test('extraction palette reflects mandatory objectives and never requires optional intelligence',()=>{const s=makeSim(MAP);assert.equal(extractionVisual(s).ready,false);s.state.carrier=0;assert.equal(extractionVisual(s).ready,true);s.level={requiresIntel:true};s.state.intel={collected:false};assert.equal(extractionVisual(s).ready,false);s.state.intel.collected=true;assert.equal(extractionVisual(s).ready,true);s.state.carrier=null;assert.equal(extractionVisual(s).ready,false);});
 test('extraction footprint is cached until objective readiness or scenario changes',()=>{const s=makeSim(MAP);let clears=0;const g=new Proxy({},{get:(_,key)=>key==='clear'?()=>clears++:()=>{}});assert.equal(refreshBeacon(g,s,48),true);assert.equal(refreshBeacon(g,s,48),false);s.state.carrier=0;assert.equal(refreshBeacon(g,s,48),true);assert.equal(refreshBeacon(g,s,48),false);assert.equal(refreshBeacon(g,makeSim(MAP),48),true);assert.equal(clears,3);});
+
+test('closed, moving and open doors have distinct geometry without exposing electronic lock metadata',()=>{
+ const closed={x:2,y:3,open:false,progress:0},opening={...closed,progress:.2},open={...closed,open:true};
+ assert.deepEqual([closed,opening,open].map(d=>doorVisual(d,.38).state),['closed','opening','open']);
+ const trace=(door,vertical)=>{const calls=[];const g=new Proxy({},{get:(_,key)=>(...args)=>{assert.ok(args.every(Number.isFinite));if(key==='fillRect'){const [x,y,w,h]=args;assert.ok(w>=0&&h>=0);assert.ok(x>=96&&y>=144&&x+w<=144+1e-8&&y+h<=192+1e-8);}calls.push([key,...args]);}});drawDoor(g,door,vertical,48,.38);return calls;};
+ for(const vertical of [false,true]){
+  const a=trace(closed,vertical),b=trace(opening,vertical),c=trace(open,vertical);
+  assert.notDeepEqual(a,b);assert.notDeepEqual(b,c);assert.notDeepEqual(a,c);
+  assert.deepEqual(trace({...closed,locked:true},vertical),a,'no additional lock intelligence is exposed');
+ }
+});

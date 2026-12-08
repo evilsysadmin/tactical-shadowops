@@ -2,6 +2,7 @@
 // Floor zones and lights come from the map data (maps/*.json); calls without
 // a scenario id get Black Envelope.
 import {resolveLevel,zoneAt} from './levels.js';
+import {bakeMaterialEnvironment,floorMaterial,wallMaterial,MATERIALS} from './environmentAtlas.js';
 export function floorKind(x,y,scenario){return zoneAt(resolveLevel(scenario),x,y);}
 export function tileNoise(x,y,salt=0){let n=Math.imul(x+19,374761393)^Math.imul(y+31,668265263)^Math.imul(salt+1,1274126177);n=Math.imul(n^(n>>>13),1274126177);return ((n^(n>>>16))>>>0)/4294967296;}
 export function exposedEdges(cell,x,y){return {north:cell(x,y-1)!=='#',east:cell(x+1,y)!=='#',south:cell(x,y+1)!=='#',west:cell(x-1,y)!=='#'};}
@@ -89,6 +90,7 @@ export function floorLightGrade(light){
  return {shade:.075*(1-strength),glow:Math.min(.48,a*1.28),color:light?.color??0};
 }
 export function bakeEnvironment(scene,sim,S){
+ const premium=bakeMaterialEnvironment(scene,sim,S,drawEnvironment);if(premium)return premium;
  const g=scene.add.graphics().setDepth(-1);
  drawEnvironment(g,sim,S);
  const key='black-envelope-environment-v8';
@@ -103,17 +105,24 @@ export function bakeEnvironment(scene,sim,S){
   return {layer:g,baked:false};
  }
 }
-export function drawEnvironment(g,sim,S){
+export function drawEnvironment(g,sim,S,{materials=false}={}){
  const {w,h,cell}=sim,scenario=sim.level??sim.scenario;
  const partitions=new Map(sim.geometry.obstacles.filter(o=>o.kind==='partition').map(o=>[Math.floor(o.x)+','+Math.floor(o.y),o]));
+ const hazards=new Set(materials?resolveLevel(scenario).interior.details.filter(p=>p.kind==='hazard').map(p=>p.x+','+p.y):[]);
  g.fillStyle(0x172127);g.fillRect(0,0,w*S,h*S);
  // Continuous floor surfaces, subdued seams, stable deterministic grain.
  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
   if(cell(x,y)==='#'&&!partitions.has(x+','+y))continue;
   const bx=x*S,by=y*S,kind=floorKind(x,y,scenario),[base,detail]=palettes[kind];
   g.fillStyle(base);g.fillRect(bx,by,S,S);
-  g.fillStyle(detail,tileNoise(x,y)*.12);g.fillRect(bx,by,S,S);
+  if(materials){
+   // Retain a little of the room palette under the texture and preserve
+   // all authored lighting and collision overlays.
+   g.material(floorMaterial(kind,x,y,cell(x,y)==='+'),bx,by,S,S,.72);
+  }
+  g.fillStyle(detail,tileNoise(x,y)*.08);g.fillRect(bx,by,S,S);
   for(const {rect:[u,v,mw,mh],color,alpha} of surfaceWear(kind,x,y,S)){g.fillStyle(color,alpha);g.fillRect(bx+u,by+v,mw,mh);}
+  if(!materials){
   if(kind==='datacenter'){
    // Raised access floor: square panels with perforated vents.
    g.lineStyle(1,0x0f171c,.35);g.strokeRect(bx+.5,by+.5,S-1,S-1);
@@ -127,11 +136,13 @@ export function drawEnvironment(g,sim,S){
    g.lineStyle(1,0x0d161b,.28);if(x%2===0)g.lineBetween(bx,by,bx,by+S);if(y%2===0)g.lineBetween(bx,by,bx+S,by);
    g.lineStyle(1,0x9ba9a4,.09);if(x%2===0)g.lineBetween(bx+1,by,bx+1,by+S);if(y%2===0)g.lineBetween(bx,by+1,bx+S,by+1);
   }
+  }
+  if(materials&&cell(x,y)==='.'&&hazards.has(x+','+y))g.material(MATERIALS.hazard,bx+S*.05,by+S*.10,S*.90,S*.12,.72,[.16,.85,.82,.12]);
   for(let i=0;i<8;i++){g.fillStyle(i%2?0xd7dfd9:0x0c1519,.055);g.fillRect(bx+tileNoise(x,y,i*3+1)*(S-4),by+tileNoise(x,y,i*3+2)*(S-2),1+tileNoise(x,y,i*3+3)*4,1);}
   // Shadows are inside walkable floor tiles; no new collision.
   for(const {rect:[sx,sy,sw,sh],alpha} of floorContactShadows(cell,x,y,S)){g.fillStyle(0x080d12,alpha);g.fillRect(bx+sx,by+sy,sw,sh);}
   const partition=partitions.get(x+','+y);
-  if(partition){const horizontal=partition.w>partition.h;g.fillStyle(palettes[floorKind(x+(horizontal?0:1),y+(horizontal?1:0),scenario)][0]);if(horizontal)g.fillRect(bx,by+S/2,S,S/2);else g.fillRect(bx+S/2,by,S/2,S);}
+  if(partition){const horizontal=partition.w>partition.h;g.fillStyle(palettes[floorKind(x+(horizontal?0:1),y+(horizontal?1:0),scenario)][0]);if(horizontal)g.fillRect(bx,by+S/2,S,S/2);else g.fillRect(bx+S/2,by,S/2,S);if(materials){const other=floorMaterial(floorKind(x+(horizontal?0:1),y+(horizontal?1:0),scenario),x,y);if(horizontal)g.material(other,bx,by+S/2,S,S/2,.72,[0,.5,1,.5]);else g.material(other,bx+S/2,by,S/2,S,.72,[.5,0,.5,1]);}}
   if(kind==='service'&&x%4===1&&y===8){g.lineStyle(2,0x9d9360,.22);g.lineBetween(bx+4,by+4,bx+S-4,by+4);}
  }
  // Layered ambient light, clipped to each non-wall tile.
@@ -141,11 +152,12 @@ export function drawEnvironment(g,sim,S){
  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
   if(cell(x,y)!=='#')continue;
   const partition=partitions.get(x+','+y);
-  if(partition){const px=partition.x*S,py=partition.y*S,pw=partition.w*S,ph=partition.h*S,horizontal=pw>ph;g.fillStyle(0x101a20,.24);if(horizontal)g.fillRect(px,py+ph,pw,4);else g.fillRect(px+pw,py,4,ph);g.fillStyle(0x4e6067);g.fillRect(px,py,pw,ph);g.fillStyle(0x899a9d,.7);if(horizontal)g.fillRect(px,py,pw,2);else g.fillRect(px,py,2,ph);g.fillStyle(0x26343c);if(horizontal)g.fillRect(px,py+ph-2,pw,2);else g.fillRect(px+pw-2,py,2,ph);continue;}
+  if(partition){const px=partition.x*S,py=partition.y*S,pw=partition.w*S,ph=partition.h*S,horizontal=pw>ph;g.fillStyle(0x101a20,.24);if(horizontal)g.fillRect(px,py+ph,pw,4);else g.fillRect(px+pw,py,4,ph);g.fillStyle(0x4e6067);g.fillRect(px,py,pw,ph);if(materials)g.material(wallMaterial(floorKind(x,y,scenario)),px,py,pw,ph,.55,horizontal?[0,.65,1,.34]:[.30,0,.34,1]);g.fillStyle(0x899a9d,.7);if(horizontal)g.fillRect(px,py,pw,2);else g.fillRect(px,py,2,ph);g.fillStyle(0x26343c);if(horizontal)g.fillRect(px,py+ph-2,pw,2);else g.fillRect(px+pw-2,py,2,ph);continue;}
   const bx=x*S,by=y*S,e=exposedEdges(cell,x,y);
   g.fillStyle(0x172229);g.fillRect(bx,by,S,S);
   for(const face of wallFaces(e,S)){
    for(const {rect:[fx,fy,fw,fh],color,alpha} of wallFinish(face,x,y)){g.fillStyle(color,alpha);g.fillRect(bx+fx,by+fy,fw,fh);}
+   if(materials){const [fx,fy,fw,fh]=face.rect,horizontal=fw>=fh;const nx=x+(horizontal?0:fx>0?1:-1),ny=y+(horizontal?fy>0?1:-1:0);g.material(wallMaterial(floorKind(nx,ny,scenario)),bx+fx,by+fy,fw,fh,.55,horizontal?[0,.65,1,.34]:[.30,0,.34,1]);}
    const [hx,hy,hw,hh]=face.highlight;
    g.fillStyle(0x899a9d,.55);g.fillRect(bx+hx,by+hy,hw,hh);
   }

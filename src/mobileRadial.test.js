@@ -37,3 +37,18 @@ test('empty ground keeps normal category hierarchy',()=>{
  assert.ok(f.actions.children.every(b=>b.dataset.contextGroup));
  assert.equal(f.hint.textContent,'Vega');
 });
+
+test('a pointed vent promotes Use to the root without duplicating it in movement',()=>{
+ const f=fixture(['smoke','vent','quiet']);
+ assert.equal(f.actions.children[0],f.buttons[1]);
+ assert.equal(f.buttons[1].children.at(-1).textContent,'Usar');
+ f.actions.children.find(b=>b.dataset.contextGroup==='move').onclick();
+ assert.deepEqual(f.actions.children,[f.buttons[2]]);
+ assert.equal(f.used(),0);
+});
+test('hardware takes priority when a vent and hardware action overlap',()=>{
+ const f=fixture(['door','vent','quiet']);assert.equal(f.actions.children[0],f.buttons[0]);
+ f.actions.children.find(b=>b.dataset.contextGroup==='move').onclick();
+ assert.ok(f.actions.children.includes(f.buttons[1]));
+ assert.equal(f.buttons[1].children.at(-1).textContent,'Conducto');
+});

@@ -28,8 +28,10 @@ export function mountMobileRadial(dialog,options,actions,anchor,caption){
  // A pointed-at device has one primary action, even when unavailable.
  // Move the original validated button to the root, never clone its handler.
  const interactions=groups.get('interact')||[];
- const primary=interactions.find(b=>['hack-device','door'].includes(b.dataset.action));
- if(primary){const remaining=interactions.filter(b=>b!==primary);if(remaining.length)groups.set('interact',remaining);else groups.delete('interact');}
+ const primary=interactions.find(b=>['hack-device','door'].includes(b.dataset.action))||groups.get('move')?.find(b=>b.dataset.action==='vent');
+ if(primary){const group=family(primary),remaining=groups.get(group).filter(b=>b!==primary);if(remaining.length)groups.set(group,remaining);else groups.delete(group);
+  if(primary.dataset.action==='vent'){const label=primary.children[primary.children.length-1];label.textContent='Usar';}
+ }
  let active=null,page=0;
  function navButton(label,path,run){
   const button=doc.createElement('button');button.type='button';button.className='context-action mobile-radial-nav';button.setAttribute('aria-label',label);

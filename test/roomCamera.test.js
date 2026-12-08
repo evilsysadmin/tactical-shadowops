@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {roomRegion,tacticalRoomBounds} from '../src/roomCamera.js';
+import {roomRegion,tacticalRoomBounds,beginRoomTransition,stepRoomTransition,ROOM_TRANSITION_MS} from '../src/roomCamera.js';
 import {makeCamera} from '../src/camera.js';
 import {BLACK_ENVELOPE} from '../src/levels.js';
 const grid=BLACK_ENVELOPE.grid,cell=(x,y)=>grid[y]?.[x]??'#',w=BLACK_ENVELOPE.w,h=BLACK_ENVELOPE.h;
@@ -30,4 +30,21 @@ test('fitBounds clamps zoom and keeps world coordinates reversible at edges',()=
  assert.equal(v.zoom,2.5);assert.deepEqual(c.world(v,0,0),{x:0,y:0});
  assert.deepEqual(c.fitBounds({left:0,top:0,right:960,bottom:624}),c.fit());
  assert.deepEqual(c.fitBounds(null),c.fit());
+});
+
+test('room animation freezes during gestures, retargets from live view and honors reduced motion',()=>{
+ const from={x:100,y:100,zoom:1.5},to={x:300,y:200,zoom:2};
+ let transition=beginRoomTransition(from,to);
+ assert.equal(stepRoomTransition(transition,1000,{locked:true}),null);
+ let step=stepRoomTransition(transition,50);
+ assert.ok(step.view.x>from.x&&step.view.x<to.x);
+ assert.equal(step.transition.elapsed,50);
+ const redirect={x:50,y:80,zoom:1.25};
+ transition=beginRoomTransition(step.view,redirect);
+ assert.deepEqual(stepRoomTransition(transition,0).view,step.view);
+ assert.equal(stepRoomTransition(transition,1000).transition.elapsed,50,'long frame is bounded');
+ assert.equal(stepRoomTransition(transition,50,{locked:true,reduced:true}),null);
+ assert.deepEqual(stepRoomTransition(transition,0,{reduced:true}),{view:redirect,transition:null});
+ for(let elapsed=0;elapsed<ROOM_TRANSITION_MS;elapsed+=50){step=stepRoomTransition(transition,50);transition=step.transition;}
+ assert.deepEqual(step.view,redirect);assert.equal(transition,null);
 });

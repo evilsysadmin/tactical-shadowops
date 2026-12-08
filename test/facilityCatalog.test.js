@@ -7,9 +7,9 @@ test('versioned facility identity is strict and explicit references override def
  assert.deepEqual(parseFacilityReference(' facility-v1-42 ',2),{id:'facility-v1-42',version:1,seed:42});
  assert.equal(formatFacilityReference(0),'facility-v2-0');
  assert.equal(formatFacilityReference(4294967295,1),'facility-v1-4294967295');
- for(const id of ['facility-v4-42','facility-v2-01','facility-v2-4294967296','facility-v2--1','facility-v1-1e3',null])assert.equal(facilityReference(id),null);
+ for(const id of ['facility-v5-42','facility-v2-01','facility-v2-4294967296','facility-v2--1','facility-v1-1e3',null])assert.equal(facilityReference(id),null);
  for(const value of [-1,1.5,4294967296,'42'])assert.throws(()=>formatFacilityReference(value),RangeError);
- assert.throws(()=>formatFacilityReference(42,4),RangeError);
+ assert.throws(()=>formatFacilityReference(42,5),RangeError);
 });
 test('both scenario versions recreate their own security and score identity',()=>{
  for(const seed of [0,42,4294967295]){

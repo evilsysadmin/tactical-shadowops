@@ -9,16 +9,30 @@ const types={'.html':'text/html','.js':'application/javascript','.css':'text/css
 export async function assertStagingAccountBrowser(browser){
  const ctx=await browser.newContext({viewport:{width:1280,height:900}});
  let subject=a,available=true,first=true,releaseRead,cloudEnabled=false,loads=0,writes=0;
+ const running=process.env.GITHUB_SHA,versioned=/^[a-f0-9]{40}$/.test(running||'');
+ let published=running,needsRenewal=false;const releaseEvents=[];
+ const issuer='https://id-staging.shadowops.dpdns.org';
  const gate=new Promise(resolve=>{releaseRead=resolve;});
  const root=resolve('dist');
  try{
   await ctx.route('**/*',async route=>{
    const url=new URL(route.request().url());
+   if(url.origin===issuer&&url.pathname==='/api/identity/token'){
+    const headers={'Access-Control-Allow-Origin':host,'Access-Control-Allow-Credentials':'true','Access-Control-Allow-Methods':'POST, OPTIONS','Access-Control-Allow-Headers':'Content-Type'};
+    if(route.request().method()==='OPTIONS'){await route.fulfill({status:204,headers});return;}
+    releaseEvents.push('central-renew');await route.fulfill({headers,json:{token:'synthetic-renewal-token'}});return;
+   }
    if(url.origin!==host){await route.abort();return;}
    if(url.pathname==='/api/tactical/session'){
+    releaseEvents.push('session');
+    if(needsRenewal&&route.request().method()==='GET'){await route.fulfill({status:401,json:{error:'expired'}});return;}
+    if(route.request().method()==='POST'){assert.equal(route.request().postDataJSON().token,'synthetic-renewal-token');needsRenewal=false;releaseEvents.push('session-renewed');}
     if(first){first=false;await gate;}
     await route.fulfill(available?{json:{identity:'tactical',subject,expires_at:Math.floor(Date.now()/1000)+110,...(cloudEnabled?{cloud_save:true}:{})}}:{status:503,json:{error:'unavailable'}});
     return;
+   }
+   if(url.pathname==='/release.json'){
+    releaseEvents.push('release');if(needsRenewal){await route.fulfill({status:401,json:{error:'expired'}});return;}await route.fulfill(versioned?{json:{source_sha:published}}:{status:404,body:''});return;
    }
    if(url.pathname==='/api/tactical/save'){
     const headers={'Content-Type':'application/json','X-Tactical-Save-Subject':subject};
@@ -39,6 +53,34 @@ export async function assertStagingAccountBrowser(browser){
   releaseRead();
   await page.locator('#mission-selection').waitFor({state:'visible',timeout:30000});
   assert.equal(await page.locator('html').getAttribute('data-tactical-ready'),'true');
+  if(versioned){
+   await page.waitForFunction(()=>document.documentElement.dataset.releaseCheck==='current');
+   assert.ok(await page.locator('#release-notice').isHidden());
+   published=running==='f'.repeat(40)?'e'.repeat(40):'f'.repeat(40);
+   releaseEvents.length=0;
+   await page.clock.setFixedTime(new Date(Date.now()+16000));
+   await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
+   await page.locator('#release-notice').waitFor({state:'visible',timeout:15000});
+   assert.equal(await page.locator('html').getAttribute('data-published-sha'),published);
+   assert.ok(releaseEvents.indexOf('session')>=0&&releaseEvents.indexOf('session')<releaseEvents.indexOf('release'),'authenticated release check follows session verification');
+   await page.locator('#release-notice').getByRole('button',{name:'Más tarde'}).click();
+   assert.ok(await page.locator('#release-notice').isHidden());
+   // Android may restore a suspended document with pageshow instead of focus.
+   const resumed=running==='d'.repeat(40)?'c'.repeat(40):'d'.repeat(40);
+   published=resumed;needsRenewal=true;releaseEvents.length=0;
+   await page.clock.setFixedTime(new Date(Date.now()+32000));
+   await page.evaluate(()=>window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true})));
+   await page.locator('#release-notice').waitFor({state:'visible',timeout:15000});
+   assert.equal(await page.locator('html').getAttribute('data-published-sha'),resumed);
+   assert.ok(releaseEvents.includes('central-renew')&&releaseEvents.indexOf('session-renewed')>=0&&releaseEvents.indexOf('session-renewed')<releaseEvents.indexOf('release'),'resumed release check follows actual session renewal');
+   await page.locator('#release-notice').getByRole('button',{name:'Más tarde'}).click();
+   published=running;releaseEvents.length=0;
+   await page.clock.setFixedTime(new Date(Date.now()+48000));
+   await page.evaluate(()=>window.dispatchEvent(new Event('online')));
+   await page.waitForFunction(()=>document.documentElement.dataset.releaseCheck==='current');
+   assert.ok(releaseEvents.indexOf('session')>=0&&releaseEvents.indexOf('session')<releaseEvents.indexOf('release'));
+   await page.clock.setFixedTime(new Date());
+  }
   const firstWallet=await page.evaluate(key=>JSON.parse(localStorage.getItem(key)),key(a));
   assert.equal(firstWallet.version,1);
   assert.equal(await page.evaluate(key=>localStorage.getItem(key),economy),'legacy-must-not-be-claimed');

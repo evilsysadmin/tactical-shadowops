@@ -380,7 +380,10 @@ try{
  assert.equal(await page.locator('#zoom-level').textContent(),'100%','overview is explicit');
  await canvas.scrollIntoViewIfNeeded();
  const touchBox=await canvas.boundingBox();assert.ok(touchBox);
- const tx=touchBox.x+touchBox.width*4/20,ty=touchBox.y+touchBox.height*1.5/13;
+ // Overview uses a real tall viewport, with the fixed world centered.
+ const worldTap=(b,x,y)=>[b.x+b.width*x/20,b.y+b.height/2+b.width*(y-6.5)/20];
+ const [tx,ty]=worldTap(touchBox,4,1.5);
+ assert.ok(touchBox.height>touchBox.width,'portrait camera is genuinely tall');
  try{
   assert.ok(await page.evaluate(()=>navigator.maxTouchPoints>0&&matchMedia('(pointer:coarse)').matches),'touch capability before dispatch');
   async function tap(x=tx,y=ty){await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y,id:1}]});await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});}
@@ -390,7 +393,7 @@ try{
   assert.equal(await page.locator('#touch-orders').getAttribute('aria-pressed'),'true');
   await canvas.scrollIntoViewIfNeeded();
   const contextBox=await canvas.boundingBox();assert.ok(contextBox);
-  await tap(contextBox.x+contextBox.width*4/20,contextBox.y+contextBox.height*1.5/13);
+  await tap(...worldTap(contextBox,4,1.5));
   await page.locator('#fire-menu').waitFor({state:'visible'});
   assert.equal(await page.locator('#touch-orders').getAttribute('aria-pressed'),'false');
   assert.equal(await page.locator('#unit-ap-0').textContent(),'6/6 AP','opening orders spends no AP');
@@ -424,11 +427,11 @@ try{
   assert.ok(await radial.isHidden());
   await canvas.scrollIntoViewIfNeeded();
   const normalBox=await canvas.boundingBox();assert.ok(normalBox);
-  await tap(normalBox.x+normalBox.width*4/20,normalBox.y+normalBox.height*1.5/13);
+  await tap(...worldTap(normalBox,4,1.5));
   await page.waitForFunction(()=>document.querySelector('#move-preview').textContent.includes('Toca de nuevo'),{},{timeout:8000});
   assert.equal(await page.locator('#unit-ap-0').textContent(),'6/6 AP');
   // Holding a previously previewed destination must not commit the second tap.
-  const holdX=normalBox.x+normalBox.width*4/20,holdY=normalBox.y+normalBox.height*1.5/13;
+  const [holdX,holdY]=worldTap(normalBox,4,1.5);
   const ammoBeforeHold=await page.locator('#unit-ammo-0').textContent();
   await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:holdX,y:holdY,id:1}]});
   await page.locator('#fire-menu').waitFor({state:'visible',timeout:3000});
@@ -444,10 +447,10 @@ try{
   await page.locator('#fire-menu-close').click();
   await canvas.scrollIntoViewIfNeeded();
   const tapBox=await canvas.boundingBox();
-  await tap(tapBox.x+tapBox.width*4/20,tapBox.y+tapBox.height*1.5/13);
+  await tap(...worldTap(tapBox,4,1.5));
   await page.waitForFunction(()=>document.querySelector('#move-preview').textContent.includes('Toca de nuevo'),{},{timeout:8000});
   assert.equal(await page.locator('#reach-panel').count(),0);assert.ok(await page.evaluate(()=>[...document.querySelectorAll('#bar button, #squad-hud button, #end-turn-top')].filter(b=>!b.closest('[hidden]')&&b.getClientRects().length>0).every(b=>{const r=b.getBoundingClientRect();return r.width>0&&r.left>=0&&r.right<=innerWidth})));
-  await tap(normalBox.x+normalBox.width*4/20,normalBox.y+normalBox.height*1.5/13);
+  await tap(...worldTap(normalBox,4,1.5));
   await page.waitForFunction(()=>document.querySelector('#mission-phase').textContent.includes('ESCUADRA')&&document.querySelector('#unit-ap-0').textContent!=='6/6 AP',{},{timeout:10000});
   // Rotating the same running touch scene must keep mission/AP and aspect ratio.
   const beforeRotation=await page.locator('#unit-ap-0').textContent();
@@ -460,7 +463,7 @@ try{
     const orders=document.querySelector('#bar>.deck-section:not(.command-section)'),actions=document.querySelector('#bar .actions');
     return {board:{width:board.width,height:board.height,left:board.left,right:board.right},barLeft:bar.left,endRight:end.right,endWidth:end.width,endBottom:end.bottom,cameraBottom:camera.bottom,orderHeight:orders.clientHeight,orderOverflow:getComputedStyle(orders).overflowY,columns:getComputedStyle(actions).gridTemplateColumns.split(' ').length,topHidden:document.getElementById('end-turn-top').getClientRects().length===0,scroll:document.documentElement.scrollWidth};
    });
-   assert.ok(layout.board.width>0&&layout.board.height>0&&Math.abs(layout.board.width/layout.board.height-20/13)<.04,'map aspect preserved '+JSON.stringify(layout));
+   assert.ok(layout.board.width>0&&layout.board.height>0&&(width>height?Math.abs(layout.board.width/layout.board.height-20/13)<.04:layout.board.height>layout.board.width),'viewport adapts to orientation '+JSON.stringify(layout));
    assert.ok(await page.evaluate(()=>matchMedia('(pointer:coarse)').matches),'rotation retains coarse pointer');
    assert.equal(await page.locator('#mobile-rotate-hint').count(),0,'rotation does not introduce a redundant hint');
    assert.equal(await page.locator('#mobile-landscape').isVisible(),width<height,'landscape affordance follows orientation');

@@ -317,3 +317,9 @@
  body[data-deployment=deployed] .operation-footer #operation-settings{margin:0}
  body[data-deployment=deployed] #operation-settings>summary{min-height:44px;display:flex;align-items:center;color:#a6babd;font-size:10px;padding:3px 6px}
 }
+
+/* Tall viewport: expand the actual Phaser camera, not a stretched canvas. */
+@media (pointer:coarse) and (max-width:600px) and (orientation:portrait){
+ body[data-deployment=deployed] .ops-shell #game{aspect-ratio:auto;width:100%;height:max(calc((100vw - 12px) / var(--map-ratio,1.5384615385)),calc(100dvh - 190px));background:#0d171e}
+ body[data-deployment=deployed] .ops-shell .field-frame{width:100%;min-height:0}
+}

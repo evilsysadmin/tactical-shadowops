@@ -11,3 +11,13 @@ test('canvas input uses current resized bounds, including centered letterboxing'
  }
  assert.equal(canvasPoint({left:0,top:0,width:0,height:0},0,0,960,624),null);
 });
+
+test('tall viewport centers oversized axes and preserves world-scale mapping',()=>{
+ const tall=makeCamera(960,624,960,1440),fit=tall.fit();
+ assert.deepEqual(tall.world(fit,480,720),{x:480,y:312});
+ assert.deepEqual(tall.pan(fit,1000,1000),fit);
+ const v=tall.fitBounds({left:48,right:336,top:48,bottom:336});
+ assert.equal(v.zoom,2.5);assert.equal(v.x,192);assert.ok(v.y>=288);
+ const p=tall.pan(v,9999,9999);assert.deepEqual(tall.world(p,960,1440),{x:960,y:624});
+ const q=tall.zoom(fit,2,480,720);assert.deepEqual(tall.world(q,480,720),{x:480,y:312});
+});

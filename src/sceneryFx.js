@@ -79,3 +79,31 @@ export function refreshBeacon(g,sim,S){
  if(cached?.sim===sim&&cached.signature===signature)return false;
  g.clear();drawBeacon(g,sim,S,0,true);beaconCache.set(g,{sim,signature});return true;
 }
+
+// Only inspected bodies expose remaining loot state. Unsearched bodies
+// never disclose their inventory through the marker.
+export function bodySearchVisual(guard){
+ if(!guard||guard.hp!==0||guard.stashed||guard.draggedBy!=null)return null;
+ if(!guard.searched)return 'unsearched';
+ const i=guard.inventory;
+ if((Array.isArray(guard.remainingLoot)&&guard.remainingLoot.length>0)||i&&[i.rounds,i.keycards,i.medkits].some(n=>Number.isFinite(n)&&n>0))return 'remaining';
+ // Old saves may lack an explicit inventory; do not claim they're empty.
+ if(!i||!Array.isArray(guard.remainingLoot))return 'inspected';
+ return 'empty';
+}
+export function drawBodySearchMarker(g,guard,S){
+ const state=bodySearchVisual(guard);if(!state)return;
+ const x=guard.x*S,y=guard.y*S+17*S/48,k=S/48;
+ const color=state==='unsearched'?0xd8bd83:state==='remaining'?0x84d8bd:0x9ca9aa;
+ const alpha=state==='empty'?.55:.9;
+ g.fillStyle(0x142127,.9);g.fillRect(x-9*k,y-5*k,18*k,10*k);
+ g.lineStyle(1,color,alpha);g.strokeRect(x-9*k,y-5*k,18*k,10*k);
+ if(state==='unsearched'){
+  // Open circle: needs inspection, not a promise of loot.
+  g.strokeCircle(x,y,2.5*k);
+ }else if(state==='remaining'){
+  g.lineBetween(x-4*k,y,x+4*k,y);g.lineBetween(x,y-3*k,x,y+3*k);
+ }else if(state==='empty'){
+  g.lineBetween(x-4*k,y,x-1*k,y+2*k);g.lineBetween(x-1*k,y+2*k,x+4*k,y-3*k);
+ }else g.lineBetween(x-3*k,y,x+3*k,y);
+}

@@ -343,3 +343,23 @@
  body[data-deployment=deployed] #mobile-map-zoom::before{mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.7' stroke-linecap='round'%3E%3Cpath d='M9 3H3v6m12-6h6v6M3 15v6h6m12-6v6h-6'/%3E%3C/svg%3E")}
  body[data-deployment=deployed] #mobile-map-zoom[data-view=center]::before{mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.7' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='7'/%3E%3Cpath d='M12 2v5m0 10v5M2 12h5m10 0h5'/%3E%3C/svg%3E")}
 }
+
+/* Wide combat: consult routine mission details when needed. Urgent intel,
+   alarms, radio checks and extraction countdown never depend on disclosure. */
+#mobile-mission-details,#mobile-field-feedback{display:none}
+@media (pointer:coarse) and (min-width:700px) and (max-width:1100px) and (orientation:landscape) and (min-aspect-ratio:19/10) and (max-height:600px){
+ body[data-deployment=deployed] #mobile-mission-details{position:absolute;z-index:3;top:3px;left:99px;display:grid;place-items:center;width:44px;height:44px;min-height:44px;padding:0;border-radius:7px;background:#0d191edc;border-color:#58736e66;color:#b9d8d1}
+ body[data-deployment=deployed] #mobile-mission-details svg{width:23px;height:23px}
+ body[data-deployment=deployed] #mobile-mission-details[aria-expanded=true]{background:#25433e;border-color:#86cdb6}
+ body[data-deployment=deployed] .mission-intel:not([data-details=true]):not([data-carrier=true]) #mission-exit{display:none}
+ body[data-deployment=deployed] .mission-intel:not([data-details=true]) #mission-secondary:not([data-required=true]):not([data-collected=true]){display:none}
+ body[data-deployment=deployed] .mission-header .mission-intel{pointer-events:none;gap:4px;padding:4px 3px}
+ body[data-deployment=deployed] .mission-intel #mission-phase{font-size:10px;font-weight:700;color:#9bd8c8}
+ body[data-deployment=deployed] .mission-intel[data-alert=true] #mission-phase{color:#f2aa7d}
+ body[data-deployment=deployed] .mission-intel #mission-objective{font-size:9px;color:#d0dfd9;letter-spacing:0}
+ body[data-deployment=deployed] .mission-intel #mission-lockdown:not([hidden]),body[data-deployment=deployed] .mission-intel #mission-radio:not([hidden]),body[data-deployment=deployed] .mission-intel #mission-deadline:not([hidden]){font-weight:700;color:#f2b48a}
+ body[data-deployment=deployed] #mobile-field-feedback{position:absolute;z-index:3;bottom:6px;left:4px;display:grid;gap:3px;width:min(180px,23vw);padding:5px 6px;background:linear-gradient(90deg,#0d181dec,#0d181d99 80%,#0d181d00);border-radius:4px;pointer-events:none;overflow-wrap:anywhere}
+ body[data-deployment=deployed] #mobile-field-detection{font:700 10px/1.2 system-ui;color:#bdcfc9}
+ body[data-deployment=deployed] #mobile-field-message{font:10px/1.25 system-ui;color:#d0dfd9;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+ body[data-deployment=deployed] #mobile-field-message:empty{display:none}
+}

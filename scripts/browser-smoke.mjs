@@ -473,11 +473,21 @@ try{
     assert.ok(field.width>=width-20,'floating HUD uses the full field width '+JSON.stringify(field));
     assert.ok(layout.board.width>=width-20&&layout.barLeft>width*.65,'native wide battlefield with edge controls '+JSON.stringify(layout));
     const wideCanvas=await canvas.boundingBox();assert.ok(wideCanvas.width>=width-22&&wideCanvas.height>=height-16,'actual canvas fills landscape, not just its wrapper');
-    for(const id of ['mobile-known-map','mobile-map-zoom']){const b=page.locator('#'+id);assert.ok(await b.getAttribute('aria-label'));const r=await b.boundingBox();assert.ok(r.width>=44&&r.height>=44,'accessible map control');}
+    for(const id of ['mobile-known-map','mobile-map-zoom','mobile-mission-details']){const b=page.locator('#'+id);assert.ok(await b.getAttribute('aria-label'));const r=await b.boundingBox();assert.ok(r.width>=44&&r.height>=44,'accessible map control');}
     assert.ok(await page.evaluate(()=>{const r=document.getElementById('game').getBoundingClientRect();return !!document.elementFromPoint(r.left+r.width/2,r.top+r.height/2)?.closest('#game');}),'center of battlefield receives input');
     assert.ok(layout.endBottom<=height+1&&layout.cameraBottom<=height+1,'turn and camera controls within landscape viewport '+JSON.stringify(layout));
     assert.equal(layout.orderHeight,0,'landscape uses context instead of permanent palette');
-   }else assert.equal(layout.orderHeight,0,'portrait uses context instead of permanent palette');
+    const details=page.locator('#mobile-mission-details');
+    const missionExit=page.locator('#mission-exit');
+    assert.equal(await details.getAttribute('aria-expanded'),'false');
+    assert.ok(await missionExit.isHidden(),'routine extraction detail starts collapsed');
+    assert.ok(await page.locator('#mobile-field-feedback').isVisible(),'action feedback stays on field');
+    assert.ok(await page.locator('#mobile-field-detection').textContent(),'live detection is retained');
+    await details.click();assert.equal(await details.getAttribute('aria-expanded'),'true');
+    assert.ok(await missionExit.isVisible(),'full extraction detail is reachable');
+    await details.click();assert.ok(await missionExit.isHidden());
+    assert.ok(await page.locator('#mission-phase').isVisible(),'phase is never collapsed');
+   }else{assert.equal(layout.orderHeight,0,'portrait uses context instead of permanent palette');assert.ok(await page.locator('#mobile-mission-details').isHidden());assert.ok(await page.locator('#mission-exit').isVisible(),'portrait retains mission details');}
    assert.equal(await page.locator('#unit-ap-0').textContent(),beforeRotation,'rotation preserves AP');
    assert.match(await page.locator('#mission-phase').textContent(),/TURNO 1/);
   }

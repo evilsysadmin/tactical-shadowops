@@ -17,3 +17,14 @@ test('draws four compact corner brackets without filling the map',()=>{
  assert.deepEqual(calls[0],[1.5,0x89e5d6,.85]);
  assert.equal(calls.length,9);
 });
+
+test('vent highlight is green only for the matching usable entrance and never executes an order',()=>{
+ const sim=fixture(),entry={x:2,y:3,room:'Logística'},exit={x:8,y:9,room:'Archivo'};
+ sim.state.vents=[{id:'v1',ends:[entry,exit]}];
+ sim.crawl=()=>{throw new Error('inspection must not commit');};
+ sim.previewVent=()=>({vent:'v1',entry,exit,ap:2,ok:true});
+ const active=contextAffordance(sim,2,3);assert.equal(active.command,'Usar');assert.equal(active.color,0x89e5d6);
+ assert.equal(contextAffordance(sim,8,9).command,null);
+ sim.previewVent=()=>({vent:'v1',entry,exit,ap:2,ok:false,reason:'budget'});
+ const blocked=contextAffordance(sim,2,3);assert.equal(blocked.command,null);assert.equal(blocked.color,0xa2b4b9);
+});

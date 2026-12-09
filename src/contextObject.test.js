@@ -20,3 +20,10 @@ test('inspection does not identify empty space or fabricate interactions',()=>{
  assert.equal(contextObjectAt(sim,0,0),null);
  assert.equal(contextObjectAt(sim,2.1,2.5),null);
 });
+
+test('vent hatch inspection identifies the local object without exposing remote destination',()=>{
+ const entry={x:2,y:3,room:'Logística'},exit={x:8,y:9,room:'Archivo'};
+ const world={...sim,state:{...sim.state,vents:[{id:'v1',ends:[entry,exit]}]}};
+ assert.deepEqual(contextObjectAt(world,2.1,3),{x:2,y:3,label:'Conducto de ventilación',kind:'vent'});
+ assert.equal(contextObjectAt(world,2.6,3),null);
+});

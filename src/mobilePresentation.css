@@ -323,3 +323,23 @@
  body[data-deployment=deployed] .ops-shell #game{aspect-ratio:auto;width:100%;height:max(calc((100vw - 12px) / var(--map-ratio,1.5384615385)),calc(100dvh - 190px));background:#0d171e}
  body[data-deployment=deployed] .ops-shell .field-frame{width:100%;min-height:0}
 }
+
+/* Native wide camera: the battlefield is the background, not a centered
+   landscape rectangle. The full-map overview may retain neutral margins. */
+@media (pointer:coarse) and (min-width:700px) and (max-width:1100px) and (orientation:landscape) and (min-aspect-ratio:19/10) and (max-height:600px){
+ body[data-deployment=deployed] .ops-shell #game{width:100%;height:100%;aspect-ratio:auto;background:#0d171e}
+ body[data-deployment=deployed] .mission-header .mission-brand{margin-top:50px}
+ body[data-deployment=deployed] .mission-header .mission-intel{margin-top:106px;background:linear-gradient(90deg,#0d181de8,#0d181d00);padding:4px 3px}
+ body[data-deployment=deployed] .squad-hud .operative-card .unit-mark{width:32px;min-height:32px;background:transparent;border:0}
+ body[data-deployment=deployed] .squad-hud .operative-card .operative{background:linear-gradient(90deg,#0d191eea,#0d191ebd);border-color:#58736e44}
+ body[data-deployment=deployed] .squad-hud .operative-card .operative[aria-pressed=true]{background:linear-gradient(90deg,#203d37ed,#203d37c0);border-color:#86cdb6}
+ body[data-deployment=deployed] .squad-hud .unit-state{font-size:8px}
+ body[data-deployment=deployed] .squad-hud .unit-pips i{height:3px}
+ body[data-deployment=deployed] .ops-shell #bar #pause{background:#544a30e8}
+ body[data-deployment=deployed][data-mode=realtime] .ops-shell #bar #pause{background:#275c50e8}
+ body[data-deployment=deployed] #mobile-known-map,body[data-deployment=deployed] #mobile-map-zoom:not([hidden]){width:44px;min-width:44px;max-width:44px;padding:0;font-size:0;background:#0d191edc;border-color:#58736e66;border-radius:7px}
+ body[data-deployment=deployed] #mobile-known-map::before,body[data-deployment=deployed] #mobile-map-zoom::before{content:'';display:block;margin:auto;width:23px;height:23px;background:currentColor;mask-repeat:no-repeat;mask-size:contain;mask-position:center}
+ body[data-deployment=deployed] #mobile-known-map::before{mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linejoin='round'%3E%3Cpath d='m3 5 6-2 6 2 6-2v16l-6 2-6-2-6 2zM9 3v16m6-14v16'/%3E%3C/svg%3E")}
+ body[data-deployment=deployed] #mobile-map-zoom::before{mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.7' stroke-linecap='round'%3E%3Cpath d='M9 3H3v6m12-6h6v6M3 15v6h6m12-6v6h-6'/%3E%3C/svg%3E")}
+ body[data-deployment=deployed] #mobile-map-zoom[data-view=center]::before{mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.7' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='7'/%3E%3Cpath d='M12 2v5m0 10v5M2 12h5m10 0h5'/%3E%3C/svg%3E")}
+}

@@ -1,12 +1,13 @@
 import {contextObjectAt} from './contextObject.js';
 import {contextDeviceOrder} from './contextDeviceOrder.js';
+import {contextVentOrder} from './contextVentOrder.js';
 
 export function contextAffordance(sim,x,y){
  const target=contextObjectAt(sim,x,y);
  if(!target)return null;
  const agent=sim.selection()[0],index=sim.state.agents.indexOf(agent);
  // The sensor is inspectable, but cannot be hacked directly.
- const command=index>=0&&!target.label.startsWith('Sensor ·')?contextDeviceOrder(sim,index,target.x,target.y):null;
+ const command=index>=0&&!target.label.startsWith('Sensor ·')?(target.kind==='vent'?contextVentOrder(sim,index,target.x,target.y):contextDeviceOrder(sim,index,target.x,target.y)):null;
  return {...target,command:command?.ok?command.label:null,color:command?.ok?0x89e5d6:0xa2b4b9};
 }
 export function drawContextAffordance(gfx,target,scale){

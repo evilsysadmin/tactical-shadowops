@@ -24,8 +24,7 @@ export function tradeJammers(wallet,quantity=1,selling=false){
  const direction=selling?-1:1;
  return {accepted:true,quantity,...(selling?{refund:total}:{price:total}),record:{...wallet,balance:wallet.balance-direction*total,gadgetStock:{jammers:stock.jammers+direction*quantity,vendorJammers:stock.vendorJammers-direction*quantity}}};
 }
-// Reserve once at launch. No implicit replenishment, no refund from an
-// untrusted mission result. Actual loadout integration is a separate slice.
+// Reserve once at launch. Only a matching active allocation can return stock.
 export function reserveJammers(wallet,quantity=0){
  const reject=reason=>({accepted:false,reason,record:wallet});
  if(!valid(quantity)||quantity>2)return reject('quantity');
@@ -40,4 +39,22 @@ export function jammerDeploymentPlan(wallet,mode,selection){
  if(!Array.isArray(selection)||selection.length!==2||selection.some(v=>typeof v!=='boolean'))return {ok:false,quantity:0,allocation:[false,false]};
  const quantity=selection.filter(Boolean).length;
  return {ok:quantity<=normalizeGadgetStock(wallet?.gadgetStock).jammers,quantity,allocation:[...selection]};
+}
+
+const validAllocation=value=>Array.isArray(value)&&value.length===2&&value.every(v=>typeof v==='boolean');
+export function normalizeJammerDeployment(value,issued,settled){
+ if(!Number.isSafeInteger(issued)||issued<=0||issued<=settled||value?.run!==issued||!validAllocation(value.allocation)||!value.allocation.some(Boolean))return null;
+ return {run:issued,allocation:[...value.allocation]};
+}
+export function jammerRecoveryEvidence(state){
+ if(state?.phase!=='won'||state?.mode!=='turns'||!Array.isArray(state.agents)||state.agents.length!==2)return [false,false];
+ return state.agents.map(a=>a?.hp>0&&!a.downed&&a.jammers===1);
+}
+// Successful extraction returns only intact charges from the exact purchased
+// allocation. Legacy/free charges and superseded deployments are ineligible.
+export function recoverJammers(wallet,id,report){
+ const stock=normalizeGadgetStock(wallet.gadgetStock),deployment=normalizeJammerDeployment(wallet.jammerDeployment,wallet.issued,wallet.settled);
+ const recovered=report?.success===true&&deployment?.run===id&&validAllocation(report.jammerRecovery)?deployment.allocation.filter((assigned,i)=>assigned&&report.jammerRecovery[i]).length:0;
+ if(!valid(stock.jammers+recovered))return {ok:false};
+ return {ok:true,recovered,stock:{...stock,jammers:stock.jammers+recovered}};
 }

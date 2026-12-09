@@ -78,3 +78,20 @@ test('explicit camera hack disables only the chosen sensor and preserves alert h
  assert.equal(sensor.active,false);assert.equal(sensor.alerted,false);assert.equal(other.active,true);assert.equal(a.ap,3);assert.equal(a.record.hacks,1);assert.equal(s.state.warningEvents,warnings);
  assert.equal(s.previewHack(0,request).ok,false);assert.equal(s.hack(0,request),false);
 });
+
+
+test('camera shot consumes one round and AP, makes noise, but does not award a guard kill',()=>{
+ const s=makeSim(['########','#......#','#......#','########'],{mode:'turns',patrols:[]}),a=s.state.agents[0];
+ const c={id:'cam',x:a.x+1,y:a.y,active:true,alerted:true},other={...c,id:'other'};s.state.security.sensors=[c,other];
+ const ammo=a.loadout.magazine,neutralized=s.state.neutralized,kills=a.record.neutralizations;
+ a.ap=1;assert.equal(s.previewCameraShot(0,c.id).reason,'budget');assert.equal(s.shootCamera(0,c.id),false);assert.equal(a.loadout.magazine,ammo);
+ a.ap=6;assert.equal(s.previewCameraShot(0,c.id).ok,true);assert.ok(s.shootCamera(0,c.id));
+ assert.equal(c.destroyed,true);assert.equal(c.active,false);assert.equal(other.active,true);assert.equal(a.ap,4);assert.equal(a.loadout.magazine,ammo-1);
+ assert.equal(s.state.playerShots,1);assert.equal(s.state.shotCount,1);assert.equal(s.state.noiseCount,1);assert.equal(s.state.compromised,true);assert.equal(s.state.neutralized,neutralized);assert.equal(a.record.neutralizations,kills);assert.equal(s.state.shots[0].targetIndex,-1);
+ assert.equal(s.shootCamera(0,c.id),false);
+});
+test('camera shot rejects range, wall, no ammo and reserved round',()=>{
+ const s=makeSim(['########','#...#..#','#...#..#','########'],{mode:'turns',patrols:[]}),a=s.state.agents[0],c={id:'cam',x:5.5,y:1.5,active:true};s.state.security.sensors=[c];
+ assert.equal(s.previewCameraShot(0,c.id).reason,'blocked');c.x=20;assert.equal(s.previewCameraShot(0,c.id).reason,'range');
+ c.x=3.5;a.loadout.magazine=0;assert.equal(s.previewCameraShot(0,c.id).reason,'ammo');a.loadout.magazine=1;a.overwatch=true;assert.equal(s.previewCameraShot(0,c.id).reason,'reserved');assert.equal(s.shootCamera(0,c.id),false);assert.equal(c.active,true);
+});

@@ -866,6 +866,28 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   if(turnMode){state.turn.stage='action';state.turn.remaining=.3;}
   notify(a.name+': cargador recargado.');return true;
  }
+ // A stationary security prop uses a single committed shot, not the guard damage/kill path.
+ function previewCameraShot(index,id){
+  const a=state.agents[index],camera=state.security.sensors.find(s=>s.id===id);
+  if(!camera)return null;
+  const ap=AP_COST.shot,weapon=a&&activeWeapon(a.loadout),distance=a?dist(a,camera):Infinity;
+  const reason=!camera.active?'disabled':!turnMode?'mode':!ready()?'phase':!a||a.hp<=0||!weapon?'inactive':a.hack?'busy':distance>weaponRange(a)?'range':!clearSight(a,camera)?'blocked':a.loadout.magazine<1?'ammo':a.overwatch&&a.loadout.magazine<=1?'reserved':a.ap<ap?'budget':null;
+  return {ok:reason===null,reason,target:id,ap,rounds:1,distance};
+ }
+ function shootCamera(index,id){
+  const plan=previewCameraShot(index,id);if(!plan?.ok)return false;
+  const a=state.agents[index],camera=state.security.sensors.find(s=>s.id===id),weapon=activeWeapon(a.loadout);
+  if(!spend(a,plan.ap))return false;
+  spendRound(a.loadout);recordEquipmentUse(a,a.loadout.activeSlot);
+  unhide(a);blowCover(a,'disparo: el disfraz ya no sirve.');clearHold(a);a.route=[];a.waypoints=[];a.target=null;
+  a.angle=Math.atan2(camera.y-a.y,camera.x-a.x);a.cooldown=.65;a.record.shots++;
+  camera.active=false;camera.alerted=false;camera.destroyed=true;
+  const from={x:a.x,y:a.y},to={x:camera.x,y:camera.y};
+  const shot={id:++state.shotCount,sourceIndex:index,targetIndex:-1,from,to,impact:'surface',actualDamage:0,downed:false,hostile:false,weaponCategory:weapon.category,time:state.time,cover:'none',damage:0,reaction:false};
+  state.shots.push(shot);state.playerShots++;state.compromised=true;
+  emitNoise(from,shotNoise(shot)*(weapon.noiseScale??1),'shot');
+  state.turn.stage='action';state.turn.remaining=.3;notify(a.name+': cámara destruida.');return true;
+ }
  function previewAttack(index,mode='single'){
   if(!turnMode||!ready())return null;
   const a=selectedAgent(),g=state.guards[index];
@@ -1000,6 +1022,6 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   notify('Retirada ordenada. Operación abandonada.');
   return true;
  }
- api={abortMission,previewUndo,undo,previewCarry,carry,previewRevive,revive,previewVent,crawl,previewDisguise,disguise,previewSmoke,throwSmoke,smokeBlocks,previewSearch,searchBody,previewLootAccessory,useLootAccessory,previewLootWeapon,useLootWeapon,previewRestoreStowed,restoreStowed,previewDiscardLoot,discardLoot,previewTransferLoot,transferLoot,previewContainerMove,moveContainerItem,snapshot,restore:snap=>{undoStack=[];return restore(snap);},previewHide,hide,lightAt,detectRange,state,geometry,previewHack,hack,previewTakedown,takedown,previewLure,throwLure,previewDrag,drag,order,tick,path,sight,sees,objective,exit,cell,w,h,selection,select,toggleCrouch,stop,doorAt,doors,opaque,canReachDoor,interactDoor,doorTime,attack,clearTravel,smoothRoute,hold,release,endTurn,previewMove,reachableSamples,previewAttack,previewDestinationProtection,toggleOverwatch,previewReload,reload,previewEquip,equip,previewMedkit,useMedkit,canConfigureArmory,armoryEquip,armoryAccessory,sealDeployment};
+ api={abortMission,previewUndo,undo,previewCarry,carry,previewRevive,revive,previewVent,crawl,previewDisguise,disguise,previewSmoke,throwSmoke,smokeBlocks,previewSearch,searchBody,previewLootAccessory,useLootAccessory,previewLootWeapon,useLootWeapon,previewRestoreStowed,restoreStowed,previewDiscardLoot,discardLoot,previewTransferLoot,transferLoot,previewContainerMove,moveContainerItem,snapshot,restore:snap=>{undoStack=[];return restore(snap);},previewHide,hide,lightAt,detectRange,state,geometry,previewHack,hack,previewCameraShot,shootCamera,previewTakedown,takedown,previewLure,throwLure,previewDrag,drag,order,tick,path,sight,sees,objective,exit,cell,w,h,selection,select,toggleCrouch,stop,doorAt,doors,opaque,canReachDoor,interactDoor,doorTime,attack,clearTravel,smoothRoute,hold,release,endTurn,previewMove,reachableSamples,previewAttack,previewDestinationProtection,toggleOverwatch,previewReload,reload,previewEquip,equip,previewMedkit,useMedkit,canConfigureArmory,armoryEquip,armoryAccessory,sealDeployment};
  return api;
 }

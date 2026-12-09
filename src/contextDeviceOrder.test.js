@@ -59,3 +59,10 @@ test('camera Use targets the exact sensor and reports its disabled state',()=>{
  const cmd=contextDeviceOrder(sim,0,5.5,5.5);assert.equal(cmd.label,'Usar');assert.equal(cmd.detail,'Desactivar cámara · 3 AP');assert.equal(cmd.run(),true);
  const disabled=contextDeviceOrder(sim,0,5.5,5.5);assert.equal(disabled.ok,false);assert.equal(disabled.detail,'Desactivar cámara · Ya desactivado');assert.equal(disabled.run(),false);
 });
+
+
+test('camera contextual attack shares the exact target and is separate from Use',()=>{
+ const {sim}=fixture();const c={id:'cam',x:5.5,y:5.5,active:true};sim.state.security.sensors=[c];
+ sim.previewCameraShot=(i,id)=>{assert.equal(id,c.id);return {ok:true,ap:2};};sim.shootCamera=(i,id)=>id===c.id;
+ const cmd=contextDeviceOrder(sim,0,c.x,c.y);assert.equal(cmd.attack.label,'Disparar cámara');assert.equal(cmd.attack.ok,true);assert.equal(cmd.attack.run(),true);assert.equal(cmd.label,'Usar');
+});

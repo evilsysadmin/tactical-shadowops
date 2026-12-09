@@ -125,3 +125,13 @@ test('specialist jammer loot is explicit, finite, usable and survives reload',()
  assert.equal(fresh.searchBody(0,{guard:2,ids:[],consumables:{...empty,jammer:true}}),false);
  const actor=fresh.state.agents[0];fresh.state.security.sensors=[{id:'cam',x:actor.x+.2,y:actor.y,active:true}];assert.ok(fresh.jamCamera(0,'cam'));assert.equal(actor.jammers,0);assert.equal(actor.jammerLootSource,undefined);
 });
+
+
+test('a jammer cannot bypass full global inventory capacity',()=>{
+ const sim=makeSim(MAP,{mode:'turns'}),a=sim.state.agents[0],g=sim.state.guards[2];
+ a.jammers=0;a.loadout.medkits=100;
+ Object.assign(g,{hp:0,x:a.x+.2,y:a.y,mode:'down'});
+ const selection={guard:2,ids:[],consumables:{rounds:0,keycards:0,medkit:false,jammer:true}},before=a.ap;
+ assert.equal(sim.previewSearch(0,selection).reason,'capacity');assert.equal(sim.searchBody(0,selection),false);
+ assert.equal(a.ap,before);assert.equal(a.jammers,0);assert.equal(g.inventory.jammers,1);
+});

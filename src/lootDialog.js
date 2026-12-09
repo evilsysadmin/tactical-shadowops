@@ -46,7 +46,7 @@ export function createLootDialog(dialog,{getSim,commit,focus}){
    row.append(label,all);consumables.append(row);
   }
   if(available.medkit){const label=doc.createElement('label'),input=doc.createElement('input'),name=doc.createElement('span');input.type='checkbox';input.dataset.lootMedkit='';input.addEventListener('change',refresh);name.textContent='Botiquín · 1 u';label.append(input,name);consumables.append(label);}
-  if(available.jammer){const label=doc.createElement('label'),input=doc.createElement('input'),name=doc.createElement('span');input.type='checkbox';input.dataset.lootJammer='';input.addEventListener('change',refresh);name.textContent='Inhibidor electrónico · 1 carga';label.append(input,name);consumables.append(label);}
+  if(available.jammer){const label=doc.createElement('label'),input=doc.createElement('input'),name=doc.createElement('span');input.type='checkbox';input.dataset.lootJammer='';input.addEventListener('change',refresh);name.textContent='Inhibidor electrónico · 1 carga · 1 u';label.append(input,name);consumables.append(label);}
   consumables.hidden=!consumables.children.length;
   refresh();dialog.showModal();return true;
  }

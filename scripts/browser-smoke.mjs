@@ -487,6 +487,20 @@ try{
     assert.ok(await missionExit.isVisible(),'full extraction detail is reachable');
     await details.click();assert.ok(await missionExit.isHidden());
     assert.ok(await page.locator('#mission-phase').isVisible(),'phase is never collapsed');
+    for(const n of [0,1]){
+     const unit=page.locator('#a'+n),portrait=unit.locator('.unit-mark');
+     const p=await portrait.boundingBox();assert.ok(p.width>=40&&p.height>=44,'portrait-led operative');
+     assert.ok(await unit.locator('progress').isVisible(),'actual health bar retained');
+     assert.ok(await page.locator('#unit-ap-'+n).isVisible(),'actual AP retained');
+     assert.ok(await page.locator('#unit-ammo-'+n).isVisible(),'actual ammo retained');
+     const inventory=await page.locator('#dossier-'+n).boundingBox();assert.ok(inventory.width>=44&&inventory.height>=44,'inventory touch target retained');
+     const state=unit.locator('.unit-state');
+     if(await unit.getAttribute('data-routine')==='true')assert.equal(await state.evaluate(e=>getComputedStyle(e).clipPath),'inset(50%)','routine status visually suppressed');
+     else assert.equal(await state.evaluate(e=>getComputedStyle(e).clipPath),'none','meaningful status stays visible');
+    }
+    const squad=await page.locator('#squad-hud').boundingBox();
+    const turn=await page.locator('#pause').boundingBox();
+    assert.ok(squad.y+squad.height<=turn.y+2,'squad instruments do not overlap turn controls');
    }else{assert.equal(layout.orderHeight,0,'portrait uses context instead of permanent palette');assert.ok(await page.locator('#mobile-mission-details').isHidden());assert.ok(await page.locator('#mission-exit').isVisible(),'portrait retains mission details');}
    assert.equal(await page.locator('#unit-ap-0').textContent(),beforeRotation,'rotation preserves AP');
    assert.match(await page.locator('#mission-phase').textContent(),/TURNO 1/);

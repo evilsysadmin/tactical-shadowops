@@ -34,8 +34,13 @@ export function contextDeviceOrder(sim,index,x,y){
   return {id:'hack-device',label:'Usar',effect:label,detail:label+' · '+detail,ok,...(kind==='sensor'?{attack:cameraShot(sim,index,item),jam:cameraJam(sim,index,item)}:{}),run:()=>{const current=sim.previewHack(index,requested);return ok&&matches(current)&&current.ok&&sim.hack(index,requested);}};
  }
  if(!door)return null;
- const occupied=door.open&&[...s.agents,...s.guards].some(a=>Math.hypot(a.x-door.x-.5,a.y-door.y-.5)<.82);
+ const isOccupied=d=>d.open&&[...s.agents,...s.guards].some(a=>Math.hypot(a.x-d.x-.5,a.y-d.y-.5)<.82);
+ const occupied=isOccupied(door),expectedOpen=door.open,expectedLocked=door.locked;
  const ok=!occupied&&sim.canReachDoor(door.x,door.y);
- const effect=door.open?'Cerrar puerta':'Abrir puerta';
- return {id:'door',label:'Usar',effect,detail:effect+' · '+(occupied?'Puerta ocupada':!ok?'Fuera de alcance, turno o AP insuficientes':s.mode==='turns'?AP_COST.door+' AP':'Disponible'),ok,run:()=>ok&&sim.interactDoor(door.x,door.y)};
+ const effect=expectedOpen?'Cerrar puerta':'Abrir puerta';
+ // Realtime can advance while the radial is open. Never invert the advertised action.
+ return {id:'door',label:'Usar',effect,detail:effect+' · '+(occupied?'Puerta ocupada':!ok?'Fuera de alcance, turno o AP insuficientes':s.mode==='turns'?AP_COST.door+' AP':'Disponible'),ok,run:()=>{
+  const current=sim.doorAt(door.x,door.y);
+  return !!(ok&&current&&current.open===expectedOpen&&current.locked===expectedLocked&&!isOccupied(current)&&sim.canReachDoor(current.x,current.y)&&sim.interactDoor(current.x,current.y));
+ }};
 }

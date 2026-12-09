@@ -66,3 +66,19 @@ test('camera contextual attack shares the exact target and is separate from Use'
  sim.previewCameraShot=(i,id)=>{assert.equal(id,c.id);return {ok:true,ap:2};};sim.shootCamera=(i,id)=>id===c.id;
  const cmd=contextDeviceOrder(sim,0,c.x,c.y);assert.equal(cmd.attack.label,'Disparar cámara');assert.equal(cmd.attack.ok,true);assert.equal(cmd.attack.run(),true);assert.equal(cmd.label,'Usar');
 });
+
+test('door Use cannot reverse its advertised effect if a door changes while the radial is open',()=>{
+ const {sim,door}=fixture();let calls=0;sim.interactDoor=()=>{calls++;return true;};
+ const open=contextDeviceOrder(sim,0,3.5,4.5);assert.equal(open.effect,'Abrir puerta');
+ door.open=true;assert.equal(open.run(),false);assert.equal(calls,0);
+ const close=contextDeviceOrder(sim,0,3.5,4.5);assert.equal(close.effect,'Cerrar puerta');
+ sim.state.guards.push({x:3.5,y:4.5});assert.equal(close.run(),false);assert.equal(calls,0);
+ sim.state.guards=[];assert.equal(close.run(),true);assert.equal(calls,1);
+ door.open=false;const lockedLater=contextDeviceOrder(sim,0,3.5,4.5);
+ door.locked=true;assert.equal(lockedLater.run(),false);assert.equal(calls,1);
+});
+test('door Use rechecks reach after opening the context menu',()=>{
+ const {sim}=fixture();let calls=0;sim.interactDoor=()=>{calls++;return true;};
+ const cmd=contextDeviceOrder(sim,0,3.5,4.5);assert.equal(cmd.ok,true);
+ sim.canReachDoor=()=>false;assert.equal(cmd.run(),false);assert.equal(calls,0);
+});

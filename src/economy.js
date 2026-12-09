@@ -1,3 +1,4 @@
+import {normalizeGadgetStock,tradeJammers,reserveJammers} from './gadgetStock.js';
 import {planIdentification} from './equipmentIdentification.js';
 import {planMaintenance} from './equipmentMaintenance.js';
 import {settleEquipmentWear} from './equipmentWear.js';
@@ -24,7 +25,7 @@ export function sanitizeEconomy(value,legacyChoices={}){
  const recon=normalizeRecon(value?.recon,issued);
  const instances=initializeWeaponInstances(equipmentUnits.weapons,value?.weaponInstances);
  const deployment=normalizeWeaponDeployment(value?.weaponDeployment,issued,instances.ok?instances.ledger:null);
- return {...(deployment?{weaponDeployment:deployment}:{}),weaponInstances:instances.ok?instances.ledger:null,...(recon?{recon}:{}),balance:Number.isSafeInteger(value?.balance)&&value.balance>=0?value.balance:STARTING_CREDITS,issued,settled:Math.min(issued,count(value?.settled)),ownedWeapons:normalizeWeaponLicenses(Object.keys(equipmentUnits.weapons)),ownedAccessories:normalizeAccessoryLicenses(Object.keys(equipmentUnits.accessories)),ammoStock:normalizeAmmoStock(value?.ammoStock),vendorStock:normalizeVendorStock(value?.vendorStock),equipmentUnits};
+ return {...(deployment?{weaponDeployment:deployment}:{}),weaponInstances:instances.ok?instances.ledger:null,...(recon?{recon}:{}),balance:Number.isSafeInteger(value?.balance)&&value.balance>=0?value.balance:STARTING_CREDITS,issued,settled:Math.min(issued,count(value?.settled)),ownedWeapons:normalizeWeaponLicenses(Object.keys(equipmentUnits.weapons)),ownedAccessories:normalizeAccessoryLicenses(Object.keys(equipmentUnits.accessories)),gadgetStock:normalizeGadgetStock(value?.gadgetStock),ammoStock:normalizeAmmoStock(value?.ammoStock),vendorStock:normalizeVendorStock(value?.vendorStock),equipmentUnits};
 }
 export function readEconomy(storage){
  const choices=readDeployment(storage);let data=null;
@@ -41,20 +42,22 @@ export function beginEconomyRun(storage){
 }
 // Launch transaction: the new run ID and stock debit share one persistent write.
 // A stale briefing cannot submit the same stock selection again with its old ID.
-export function beginEconomyRunWithStock(storage,selection={},expectedIssued,choices){
+export function beginEconomyRunWithStock(storage,selection={},expectedIssued,choices,jammers=0){
  const record=readEconomy(storage);
  const reject=reason=>({accepted:false,reason,record,id:null});
  if(expectedIssued!==undefined&&expectedIssued!==record.issued)return reject('stale');
  if(record.issued===Number.MAX_SAFE_INTEGER)return reject('overflow');
  const plan=reserveAmmoLots(record,selection);
  if(!plan.accepted)return reject(plan.reason);
- const next={...plan.record,issued:record.issued+1};
+ const gadgets=reserveJammers(plan.record,jammers);
+ if(!gadgets.accepted)return reject(gadgets.reason);
+ const next={...gadgets.record,issued:record.issued+1};
  if(choices!==undefined){
   const binding=planWeaponInstanceAssignments(record.equipmentUnits.weapons,record.weaponInstances,choices,record.weaponDeployment?.assignments);
   if(!binding.ok)return reject(binding.reason);
   next.weaponDeployment={run:next.issued,assignments:binding.assignments};
  }else delete next.weaponDeployment;
- return writeEconomy(storage,next)?{accepted:true,id:next.issued,reserved:plan.reserved,record:next}:reject('storage');
+ return writeEconomy(storage,next)?{accepted:true,id:next.issued,reserved:plan.reserved,reservedJammers:gadgets.reserved,record:next}:reject('storage');
 }
 export function missionPayment(report,contract){
  // New cache-enabled operations have no patron or salary. Legacy active
@@ -168,6 +171,13 @@ export function maintainEquipmentUnit(storage,serial,expectedCondition){
 
 export function identifyEquipmentUnit(storage,serial,expectedCost){
  const record=readEconomy(storage),plan=planIdentification(record,serial,expectedCost);
+ if(!plan.accepted)return plan;
+ return writeEconomy(storage,plan.record)?plan:{accepted:false,reason:'storage',record};
+}
+
+// Deliberately not exposed in the market until deployment consumes this stock.
+export function tradeJammerStock(storage,quantity=1,selling=false){
+ const record=readEconomy(storage),plan=tradeJammers(record,quantity,selling);
  if(!plan.accepted)return plan;
  return writeEconomy(storage,plan.record)?plan:{accepted:false,reason:'storage',record};
 }

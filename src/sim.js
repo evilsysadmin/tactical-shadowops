@@ -639,7 +639,19 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   for(const g of state.guards){if(g.hp<=0||g.engaged)continue;g.mode='investigate';g.searchTime=LOCKDOWN.search;g.lastSeen={x:a.x,y:a.y};g.route=path(g,g.lastSeen)||[];}
   notify('Alarma general: todos los vigilantes acuden. Desactiva un panel de alarma para silenciarla.');
  }
- // A sensor that spots an operative dispatches the closest patrolling guard once per contact.
+ // A second camera reporting the same contact does not need a second patrol.
+ // Preserve independent incidents and leave unreachable reports unassigned.
+ function dispatchCameraContact(sensor,spot){
+  if(state.guards.some(g=>g.hp>0&&!g.engaged&&g.mode==='investigate'&&g.lastSeen&&dist(g.lastSeen,spot)<=1.5))return 'covered';
+  const candidates=state.guards.filter(g=>g.hp>0&&!g.engaged&&g.mode==='patrol'&&dist(g,sensor)<=SENSOR_GUARD_RADIUS).sort((p,q)=>dist(p,sensor)-dist(q,sensor));
+  for(const g of candidates){
+   const route=path(g,spot);if(!route?.length)continue;
+   g.mode='investigate';g.searchTime=4;g.lastSeen={x:spot.x,y:spot.y};g.route=route;g.checked=null;
+   return 'dispatched';
+  }
+  return 'unassigned';
+ }
+ // A sensor that spots an operative dispatches the closest available patrol once per contact.
  function sensorContacts(){
   const seen=new Set();
   for(const s of state.security.sensors){
@@ -656,9 +668,8 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
    const a=state.agents.find(a=>a.hidden==null&&!passes(a,Infinity)&&sensorSees(s,a,state.time,clearSight));
    if(!a){s.alerted=false;continue;}
    seen.add(a);if(s.alerted)continue;s.alerted=true;state.warningEvents++;
-   const g=state.guards.filter(g=>g.hp>0&&g.mode==='patrol'&&dist(g,s)<=SENSOR_GUARD_RADIUS).sort((p,q)=>dist(p,s)-dist(q,s))[0];
-   if(g){g.mode='investigate';g.searchTime=4;g.lastSeen={x:a.x,y:a.y};g.route=path(g,g.lastSeen)||[];}
-   notify('Sensor: movimiento detectado'+(g?'. Un vigilante acude.':'.'));
+   const response=dispatchCameraContact(s,a);
+   notify('Sensor: movimiento detectado'+(response==='dispatched'?'. Un vigilante acude.':response==='covered'?'. La zona ya está siendo investigada.':'.'));
   }
   return seen;
  }

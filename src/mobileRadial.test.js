@@ -52,3 +52,10 @@ test('hardware takes priority when a vent and hardware action overlap',()=>{
  assert.ok(f.actions.children.includes(f.buttons[1]));
  assert.equal(f.buttons[1].children.at(-1).textContent,'Conducto');
 });
+
+
+test('camera shot belongs to attack while jammer remains interaction',()=>{
+ const f=fixture(['hack-device','camera-shot','camera-jam']);
+ assert.equal(f.actions.children[0],f.buttons[0]);f.actions.children.find(b=>b.dataset.contextGroup==='attack').onclick();assert.deepEqual(f.actions.children,[f.buttons[1]]);
+ f.close.onclick();f.actions.children.find(b=>b.dataset.contextGroup==='interact').onclick();assert.deepEqual(f.actions.children,[f.buttons[2]]);
+});

@@ -280,7 +280,7 @@ function openContextMenu(wx,wy,clientX,clientY){
  const device=contextDeviceOrder(sim,index,wx,wy),ally=sim.state.agents.findIndex(p=>p.hp>0&&Math.hypot(p.x-wx,p.y-wy)<.4);
  if(device&&enemy<0&&ally<0){
   menuButton(actions,device.label,device.detail,device.ok,()=>{clearPreview();const ok=device.run();tone(ok?340:125);sync();},{action:device.id});
-  const attack=device.attack;if(attack)menuButton(actions,attack.label,attack.detail,attack.ok,()=>{clearPreview();const ok=attack.run();tone(ok?480:125);sync();},{action:attack.id});
+  for(const order of [device.attack,device.jam].filter(Boolean))menuButton(actions,order.label,order.detail,order.ok,()=>{clearPreview();const ok=order.run();tone(ok?480:125);sync();},{action:order.id});
  }
  if(enemy<0&&!device&&ally<0){
   // Suppressive fire needs sim support (previewFireAt/fireAt); without it the wheel still opens.
@@ -891,7 +891,7 @@ function drawNoise(s){
 function drawSecurity(s){
  for(const sensor of s.security.sensors){
   const x=sensor.x*S,y=sensor.y*S;
-  if(sensor.active)drawVisionFan(gfx,sim.geometry,{x:sensor.x,y:sensor.y,angle:sensorAngle(sensor,s.time),arc:sensor.arc,range:sensor.range,samples:24,scale:S,style:sensorVisionStyle(sensor.alerted)});
+  if(sensor.active&&!(sensor.jamRounds>0))drawVisionFan(gfx,sim.geometry,{x:sensor.x,y:sensor.y,angle:sensorAngle(sensor,s.time),arc:sensor.arc,range:sensor.range,samples:24,scale:S,style:sensorVisionStyle(sensor.alerted)});
   drawSecurityHardware(gfx,'sensor',sensor,S);
  }
  for(const t of s.security.terminals){

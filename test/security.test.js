@@ -4,7 +4,7 @@ import {makeSim,MAP} from '../src/sim.js';
 import {makeOperation} from '../src/operation.js';
 import {applyCareer,missionExperience,XP} from '../src/career.js';
 import {missionReport} from '../src/report.js';
-import {sensorSees,sensorAngle,hackAp,hackSeconds,HACK_SECONDS} from '../src/security.js';
+import {sensorSees,sensorSeesBody,sensorAngle,hackAp,hackSeconds,HACK_SECONDS} from '../src/security.js';
 const at=(a,x,y)=>{a.x=x;a.y=y;};
 const north=s=>s.state.security.sensors.find(x=>x.id==='sensor-north');
 
@@ -94,4 +94,20 @@ test('camera shot rejects range, wall, no ammo and reserved round',()=>{
  const s=makeSim(['########','#...#..#','#...#..#','########'],{mode:'turns',patrols:[]}),a=s.state.agents[0],c={id:'cam',x:5.5,y:1.5,active:true};s.state.security.sensors=[c];
  assert.equal(s.previewCameraShot(0,c.id).reason,'blocked');c.x=20;assert.equal(s.previewCameraShot(0,c.id).reason,'range');
  c.x=3.5;a.loadout.magazine=0;assert.equal(s.previewCameraShot(0,c.id).reason,'ammo');a.loadout.magazine=1;a.overwatch=true;assert.equal(s.previewCameraShot(0,c.id).reason,'reserved');assert.equal(s.shootCamera(0,c.id),false);assert.equal(c.active,true);
+});
+
+
+test('camera jammer is finite, silent and suppresses both live and body detection',()=>{
+ const s=makeSim(['########','#......#','#......#','########'],{mode:'turns',patrols:[]}),a=s.state.agents[0];
+ const c={id:'cam',x:a.x+1,y:a.y,active:true,alerted:true,angle:Math.PI,sweep:0,period:1,arc:1,range:4},other={...c,id:'other'};s.state.security.sensors=[c,other];
+ assert.ok(sensorSees(c,a,0,()=>true));a.ap=1;assert.equal(s.previewCameraJam(0,c.id).reason,'budget');assert.equal(s.jamCamera(0,c.id),false);assert.equal(a.jammers,1);
+ a.ap=6;assert.ok(s.jamCamera(0,c.id));assert.equal(a.ap,4);assert.equal(a.jammers,0);assert.equal(c.jamRounds,3);assert.equal(c.active,true);assert.equal(other.jamRounds,undefined);assert.equal(s.state.noiseCount,0);assert.equal(s.state.playerShots,0);assert.equal(sensorSees(c,a,0,()=>true),false);assert.equal(sensorSeesBody(c,{x:a.x,y:a.y,hp:0},0,()=>true),false);
+ assert.equal(s.jamCamera(0,other.id),false);
+ const snap=s.snapshot();assert.ok(s.restore(snap));assert.equal(s.state.agents[0].jammers,0);assert.equal(s.state.security.sensors[0].jamRounds,3);
+ for(let round=0;round<3;round++){
+  for(let i=0;i<100&&s.state.turn.stage!=='player';i++)s.tick(.1);
+  assert.ok(s.endTurn());for(let i=0;i<100&&s.state.turn.stage!=='player';i++)s.tick(.1);
+  assert.equal(s.state.security.sensors[0].jamRounds,2-round);
+ }
+ assert.equal(s.state.security.sensors[0].active,true);assert.equal(s.previewCameraJam(0,other.id).reason,'empty');
 });

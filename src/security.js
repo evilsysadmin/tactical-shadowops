@@ -8,6 +8,8 @@ import {BLACK_ENVELOPE} from './levels.js';
 export const BLACK_ENVELOPE_SECURITY=BLACK_ENVELOPE.security;
 export const HACK_REACH=1.25,HACK_SECONDS=2.4,HACK_AP_BASE=3,SENSOR_GUARD_RADIUS=9;
 export const HACK_XP=10;
+// Fictional mission-issued consumable; time is measured in tactical rounds.
+export const CAMERA_JAM=Object.freeze({perOperative:1,range:4,ap:2,rounds:3});
 export const HACK_LABELS=Object.freeze({sensor:'cámara',terminal:'terminal',computer:'ordenador',lock:'cerradura',alarm:'panel de alarma',breaker:'cuadro eléctrico'});
 // General alarm: guards converge and patrol faster; detection builds faster.
 export const LOCKDOWN=Object.freeze({search:8,patrolSpeed:1.45,detection:1.25});
@@ -27,7 +29,7 @@ export function makeSecurity(def){
 // Deterministic sweep driven by mission time, identical in preview and play.
 export const sensorAngle=(s,time)=>s.angle+s.sweep*Math.sin((time/s.period)*2*Math.PI+(s.phase||0));
 function sensorContains(s,a,time,sight,range){
- if(!s.active)return false;
+ if(!s.active||s.jamRounds>0)return false;
  const dx=a.x-s.x,dy=a.y-s.y,d=Math.hypot(dx,dy);
  if(d>range)return false;
  const ang=Math.atan2(dy,dx)-sensorAngle(s,time);

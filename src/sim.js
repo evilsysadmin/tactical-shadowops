@@ -708,7 +708,16 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
  // active flag. Reconnecting power cannot undo a hack or physical damage.
  function cameraPowered(camera){return zonePowered(camera.x,camera.y);}
  function lightAt(x,y){if(!zonePowered(x,y))return 0;return Math.min(1,ambientLight(x,y,api?.level??api?.scenario).alpha/LIT_FULL);}
- function detectRange(a){return a.crouch?SIGHT.crouch+(SIGHT.stand-SIGHT.crouch)*lightAt(a.x,a.y):SIGHT.stand;}
+ // A flashlight belongs to a living guard in an unpowered zone. The
+ // narrower beam restores full detection of crouching operatives only for
+ // that guard, never global ambient illumination.
+ function guardFlashlight(g){return g?.hp>0&&!zonePowered(g.x,g.y)?{angle:g.angle,arc:.26,range:SIGHT.stand}:null;}
+ function flashlightSees(g,a){
+  const beam=guardFlashlight(g);if(!beam||dist(g,a)>beam.range)return false;
+  const delta=Math.atan2(a.y-g.y,a.x-g.x)-beam.angle;
+  return Math.abs(Math.atan2(Math.sin(delta),Math.cos(delta)))<=beam.arc&&clearSight(g,a);
+ }
+ function detectRange(a,g){return a.crouch?SIGHT.crouch+(SIGHT.stand-SIGHT.crouch)*(g&&flashlightSees(g,a)?1:lightAt(a.x,a.y)):SIGHT.stand;}
  // A sight line is smoked out when it passes through (or ends inside) a cloud.
  function smokeBlocks(p,q){
   for(const c of state.smokes){const dx=q.x-p.x,dy=q.y-p.y,l2=dx*dx+dy*dy,t=l2?Math.max(0,Math.min(1,((c.x-p.x)*dx+(c.y-p.y)*dy)/l2)):0;if(Math.hypot(p.x+dx*t-c.x,p.y+dy*t-c.y)<c.r)return true;}
@@ -733,7 +742,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   notify(a.name+': uniforme puesto. Solo te descubren de cerca.');return true;
  }
  function blowCover(a,why){if(!a.disguised)return;a.disguised=false;notify(a.name+': '+why);}
- function sees(g,a){if(g.hp===0||a.hp===0||a.hidden!=null)return false;const d=dist(g,a),ang=Math.atan2(a.y-g.y,a.x-g.x);if(passes(a,d))return false;return d<=detectRange(a)&&Math.abs(Math.atan2(Math.sin(ang-g.angle),Math.cos(ang-g.angle)))<.62&&clearSight(g,a);}
+ function sees(g,a){if(g.hp===0||a.hp===0||a.hidden!=null)return false;const d=dist(g,a),ang=Math.atan2(a.y-g.y,a.x-g.x);if(passes(a,d))return false;return d<=detectRange(a,g)&&Math.abs(Math.atan2(Math.sin(ang-g.angle),Math.cos(ang-g.angle)))<.62&&clearSight(g,a);}
  // Air vents: an operative at one grate crawls out of the other. Guards never use them.
  const VENT_REACH=.95;
  function previewVent(index=state.selected){
@@ -1081,6 +1090,6 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   notify('Retirada ordenada. Operación abandonada.');
   return true;
  }
- api={abortMission,previewUndo,undo,previewCarry,carry,previewRevive,revive,previewVent,crawl,previewDisguise,disguise,previewSmoke,throwSmoke,smokeBlocks,previewSearch,searchBody,previewLootAccessory,useLootAccessory,previewLootWeapon,useLootWeapon,previewRestoreStowed,restoreStowed,previewDiscardLoot,discardLoot,previewTransferLoot,transferLoot,previewContainerMove,moveContainerItem,snapshot,restore:snap=>{undoStack=[];return restore(snap);},previewHide,hide,lightAt,cameraPowered,detectRange,state,geometry,previewHack,hack,previewCameraShot,shootCamera,previewCameraJam,jamCamera,previewTakedown,takedown,previewLure,throwLure,previewDrag,drag,order,tick,path,sight,sees,objective,exit,cell,w,h,selection,select,toggleCrouch,stop,doorAt,doors,opaque,canReachDoor,interactDoor,doorTime,attack,clearTravel,smoothRoute,hold,release,endTurn,previewMove,reachableSamples,previewAttack,previewDestinationProtection,toggleOverwatch,previewReload,reload,previewEquip,equip,previewMedkit,useMedkit,canConfigureArmory,armoryEquip,armoryAccessory,sealDeployment};
+ api={abortMission,previewUndo,undo,previewCarry,carry,previewRevive,revive,previewVent,crawl,previewDisguise,disguise,previewSmoke,throwSmoke,smokeBlocks,previewSearch,searchBody,previewLootAccessory,useLootAccessory,previewLootWeapon,useLootWeapon,previewRestoreStowed,restoreStowed,previewDiscardLoot,discardLoot,previewTransferLoot,transferLoot,previewContainerMove,moveContainerItem,snapshot,restore:snap=>{undoStack=[];return restore(snap);},previewHide,hide,lightAt,cameraPowered,guardFlashlight,detectRange,state,geometry,previewHack,hack,previewCameraShot,shootCamera,previewCameraJam,jamCamera,previewTakedown,takedown,previewLure,throwLure,previewDrag,drag,order,tick,path,sight,sees,objective,exit,cell,w,h,selection,select,toggleCrouch,stop,doorAt,doors,opaque,canReachDoor,interactDoor,doorTime,attack,clearTravel,smoothRoute,hold,release,endTurn,previewMove,reachableSamples,previewAttack,previewDestinationProtection,toggleOverwatch,previewReload,reload,previewEquip,equip,previewMedkit,useMedkit,canConfigureArmory,armoryEquip,armoryAccessory,sealDeployment};
  return api;
 }

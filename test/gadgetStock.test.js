@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {normalizeGadgetStock,tradeJammers,reserveJammers,JAMMER_MARKET,jammerDeploymentPlan} from '../src/gadgetStock.js';
+import {normalizeGadgetStock,tradeJammers,reserveJammers,JAMMER_MARKET,jammerDeploymentPlan,jammerRecoveryEvidence} from '../src/gadgetStock.js';
 import {ECONOMY_KEY,readEconomy,tradeJammerStock,beginEconomyRunWithStock,settleEconomyRun} from '../src/economy.js';
 const storage=()=>{const m=new Map([[ECONOMY_KEY,JSON.stringify({version:1,balance:1000})]]);return {getItem:k=>m.get(k),setItem:(k,v)=>m.set(k,v)};};
 test('legacy stock has no free owned gadgets and malformed or depleted vendor counts cannot replenish',()=>{
@@ -34,4 +34,30 @@ test('briefing selection allocates at most one purchased charge per operative an
  assert.equal(jammerDeploymentPlan(wallet,'turns',[true,true]).ok,false);
  assert.deepEqual(jammerDeploymentPlan(wallet,'realtime',[true,true]),{ok:true,quantity:0,allocation:[false,false]});
  assert.equal(jammerDeploymentPlan(wallet,'turns',[1,false]).ok,false);
+});
+
+
+test('successful extraction returns only intact purchased allocations exactly once, including after reload',()=>{
+ const s=storage();assert.ok(tradeJammerStock(s,2).accepted);
+ const run=beginEconomyRunWithStock(s,{},0,undefined,2,[true,true]);assert.ok(run.accepted);
+ assert.deepEqual(readEconomy(s).jammerDeployment,{run:run.id,allocation:[true,true]});
+ const evidence=jammerRecoveryEvidence({mode:'turns',phase:'won',agents:[{hp:60,jammers:1},{hp:90,jammers:0}]});
+ assert.deepEqual(evidence,[true,false]);
+ const result=settleEconomyRun(s,run.id,{success:true,jammerRecovery:evidence});assert.ok(result.accepted);assert.equal(result.recoveredJammers,1);assert.equal(readEconomy(s).gadgetStock.jammers,1);assert.equal(readEconomy(s).jammerDeployment,undefined);
+ assert.equal(settleEconomyRun(s,run.id,{success:true,jammerRecovery:[true,true]}).accepted,false);assert.equal(readEconomy(s).gadgetStock.jammers,1);
+});
+test('no recovery for failures, legacy free charges, unassigned operatives or superseded runs',()=>{
+ const s=storage();assert.ok(tradeJammerStock(s,3).accepted);
+ const bad=beginEconomyRunWithStock(s,{},0,undefined,1,[true,true]);assert.equal(bad.accepted,false);assert.equal(readEconomy(s).gadgetStock.jammers,3);
+ const a=beginEconomyRunWithStock(s,{},0,undefined,1,[true,false]);
+ const b=beginEconomyRunWithStock(s,{},a.id,undefined,1,[false,true]);assert.equal(settleEconomyRun(s,a.id,{success:true,jammerRecovery:[true,true]}).accepted,false);
+ assert.equal(settleEconomyRun(s,b.id,{success:true,jammerRecovery:[true,false]}).recoveredJammers,0);
+ const c=beginEconomyRunWithStock(s,{},b.id,undefined,1,[true,false]);assert.equal(settleEconomyRun(s,c.id,{success:false,jammerRecovery:[true,true]}).recoveredJammers,0);
+ const legacy=beginEconomyRunWithStock(s);assert.equal(settleEconomyRun(s,legacy.id,{success:true,jammerRecovery:[true,true]}).recoveredJammers,0);assert.equal(readEconomy(s).gadgetStock.jammers,0);
+ assert.deepEqual(jammerRecoveryEvidence({mode:'turns',phase:'won',agents:[{hp:0,jammers:1},{hp:10,jammers:1,downed:true}]}),[false,false]);
+});
+test('failed settlement write cannot duplicate returned gadgets',()=>{
+ const s=storage();assert.ok(tradeJammerStock(s).accepted);const run=beginEconomyRunWithStock(s,{},0,undefined,1,[true,false]);
+ const report={success:true,jammerRecovery:[true,false]},before=readEconomy(s),bad={getItem:s.getItem,setItem(){throw Error('quota');}};
+ assert.equal(settleEconomyRun(bad,run.id,report).accepted,false);assert.deepEqual(readEconomy(s),before);assert.equal(settleEconomyRun(s,run.id,report).recoveredJammers,1);assert.equal(readEconomy(s).gadgetStock.jammers,1);
 });

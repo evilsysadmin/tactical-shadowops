@@ -1,4 +1,4 @@
-import {normalizeGadgetStock,tradeJammers,reserveJammers} from './gadgetStock.js';
+import {normalizeGadgetStock,tradeJammers,reserveJammers,normalizeJammerDeployment,recoverJammers} from './gadgetStock.js';
 import {planIdentification} from './equipmentIdentification.js';
 import {planMaintenance} from './equipmentMaintenance.js';
 import {settleEquipmentWear} from './equipmentWear.js';
@@ -23,9 +23,10 @@ const count=n=>Number.isSafeInteger(n)&&n>=0?n:0;
 export function sanitizeEconomy(value,legacyChoices={}){
  const issued=count(value?.issued),equipmentUnits=normalizeEquipmentUnits(value,legacyChoices);
  const recon=normalizeRecon(value?.recon,issued);
+ const jammerDeployment=normalizeJammerDeployment(value?.jammerDeployment,issued,count(value?.settled));
  const instances=initializeWeaponInstances(equipmentUnits.weapons,value?.weaponInstances);
  const deployment=normalizeWeaponDeployment(value?.weaponDeployment,issued,instances.ok?instances.ledger:null);
- return {...(deployment?{weaponDeployment:deployment}:{}),weaponInstances:instances.ok?instances.ledger:null,...(recon?{recon}:{}),balance:Number.isSafeInteger(value?.balance)&&value.balance>=0?value.balance:STARTING_CREDITS,issued,settled:Math.min(issued,count(value?.settled)),ownedWeapons:normalizeWeaponLicenses(Object.keys(equipmentUnits.weapons)),ownedAccessories:normalizeAccessoryLicenses(Object.keys(equipmentUnits.accessories)),gadgetStock:normalizeGadgetStock(value?.gadgetStock),ammoStock:normalizeAmmoStock(value?.ammoStock),vendorStock:normalizeVendorStock(value?.vendorStock),equipmentUnits};
+ return {...(jammerDeployment?{jammerDeployment}:{}),...(deployment?{weaponDeployment:deployment}:{}),weaponInstances:instances.ok?instances.ledger:null,...(recon?{recon}:{}),balance:Number.isSafeInteger(value?.balance)&&value.balance>=0?value.balance:STARTING_CREDITS,issued,settled:Math.min(issued,count(value?.settled)),ownedWeapons:normalizeWeaponLicenses(Object.keys(equipmentUnits.weapons)),ownedAccessories:normalizeAccessoryLicenses(Object.keys(equipmentUnits.accessories)),gadgetStock:normalizeGadgetStock(value?.gadgetStock),ammoStock:normalizeAmmoStock(value?.ammoStock),vendorStock:normalizeVendorStock(value?.vendorStock),equipmentUnits};
 }
 export function readEconomy(storage){
  const choices=readDeployment(storage);let data=null;
@@ -42,7 +43,7 @@ export function beginEconomyRun(storage){
 }
 // Launch transaction: the new run ID and stock debit share one persistent write.
 // A stale briefing cannot submit the same stock selection again with its old ID.
-export function beginEconomyRunWithStock(storage,selection={},expectedIssued,choices,jammers=0){
+export function beginEconomyRunWithStock(storage,selection={},expectedIssued,choices,jammers=0,jammerAllocation){
  const record=readEconomy(storage);
  const reject=reason=>({accepted:false,reason,record,id:null});
  if(expectedIssued!==undefined&&expectedIssued!==record.issued)return reject('stale');
@@ -52,6 +53,11 @@ export function beginEconomyRunWithStock(storage,selection={},expectedIssued,cho
  const gadgets=reserveJammers(plan.record,jammers);
  if(!gadgets.accepted)return reject(gadgets.reason);
  const next={...gadgets.record,issued:record.issued+1};
+ delete next.jammerDeployment;
+ if(jammerAllocation!==undefined){
+  if(!Array.isArray(jammerAllocation)||jammerAllocation.length!==2||jammerAllocation.some(v=>typeof v!=='boolean')||jammerAllocation.filter(Boolean).length!==jammers)return reject('quantity');
+  if(jammers>0)next.jammerDeployment={run:next.issued,allocation:[...jammerAllocation]};
+ }
  if(choices!==undefined){
   const binding=planWeaponInstanceAssignments(record.equipmentUnits.weapons,record.weaponInstances,choices,record.weaponDeployment?.assignments);
   if(!binding.ok)return reject(binding.reason);
@@ -84,8 +90,9 @@ export function settleEconomyRun(storage,id,report,contract){
  if(!recovered.ok)return {accepted:false,record,payment:null};
  const worn=settleEquipmentWear(equipmentUnits.weapons,recovered.ledger,record.weaponDeployment,id,report.equipmentUse);
  if(!worn.ok)return {accepted:false,record,payment:null};
- const next={...record,equipmentUnits,weaponInstances:worn.ledger,balance:record.balance+payment.total,settled:id};
- return writeEconomy(storage,next)?{accepted:true,record:next,payment,wear:worn.changes}:{accepted:false,record,payment:null};
+ const gadgets=recoverJammers(record,id,report);if(!gadgets.ok)return {accepted:false,record,payment:null};
+ const next={...record,gadgetStock:gadgets.stock,equipmentUnits,weaponInstances:worn.ledger,balance:record.balance+payment.total,settled:id};delete next.jammerDeployment;
+ return writeEconomy(storage,next)?{accepted:true,record:next,payment,wear:worn.changes,recoveredJammers:gadgets.recovered}:{accepted:false,record,payment:null};
 }
 
 // All purchases use the same persistent record as mission payouts. A failed
@@ -175,7 +182,7 @@ export function identifyEquipmentUnit(storage,serial,expectedCost){
  return writeEconomy(storage,plan.record)?plan:{accepted:false,reason:'storage',record};
 }
 
-// Deliberately not exposed in the market until deployment consumes this stock.
+// Persistent market transactions for tactical consumables.
 export function tradeJammerStock(storage,quantity=1,selling=false){
  const record=readEconomy(storage),plan=tradeJammers(record,quantity,selling);
  if(!plan.accepted)return plan;

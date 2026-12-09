@@ -911,8 +911,9 @@ function drawNoise(s){
 function drawSecurity(s){
  for(const sensor of s.security.sensors){
   const x=sensor.x*S,y=sensor.y*S;
-  if(sensor.active&&!(sensor.jamRounds>0))drawVisionFan(gfx,sim.geometry,{x:sensor.x,y:sensor.y,angle:sensorAngle(sensor,s.time),arc:sensor.arc,range:sensor.range,samples:24,scale:S,style:sensorVisionStyle(sensor.alerted)});
-  drawSecurityHardware(gfx,'sensor',sensor,S);
+  const powered=sim.cameraPowered(sensor);
+  if(powered&&sensor.active&&!(sensor.jamRounds>0))drawVisionFan(gfx,sim.geometry,{x:sensor.x,y:sensor.y,angle:sensorAngle(sensor,s.time),arc:sensor.arc,range:sensor.range,samples:24,scale:S,style:sensorVisionStyle(sensor.alerted)});
+  drawSecurityHardware(gfx,'sensor',powered?sensor:{...sensor,active:false},S);
  }
  for(const t of s.security.terminals){
   drawSecurityHardware(gfx,'terminal',t,S,ambientPulse(visualTime,reducedMotion.matches));

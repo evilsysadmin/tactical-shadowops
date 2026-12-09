@@ -643,6 +643,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
  function sensorContacts(){
   const seen=new Set();
   for(const s of state.security.sensors){
+   if(!cameraPowered(s)){s.alerted=false;continue;}
    for(const body of state.guards.filter(g=>sensorSeesBody(s,g,state.time,clearSight))){
     body.discovered=true;state.bodiesFound++;state.warningEvents++;
     notify('Cámara: cuerpo de vigilante descubierto.');
@@ -688,7 +689,14 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
  // where a crouched operative is spotted as far as a standing one. The drawn cone
  // (standing range) remains the true maximum.
  let api=null;
- function lightAt(x,y){const level=api?.level??api?.scenario;if(state.security.breakers.some(b=>b.hacked&&b.zones.includes(floorKind(Math.floor(x),Math.floor(y),level))))return 0;return Math.min(1,ambientLight(x,y,level).alpha/LIT_FULL);}
+ function zonePowered(x,y){
+  const level=api?.level??api?.scenario,zone=floorKind(Math.floor(x),Math.floor(y),level);
+  return !state.security.breakers.some(b=>b.hacked&&b.zones.includes(zone));
+ }
+ // Power is derived from the circuit, not stored in the camera's permanent
+ // active flag. Reconnecting power cannot undo a hack or physical damage.
+ function cameraPowered(camera){return zonePowered(camera.x,camera.y);}
+ function lightAt(x,y){if(!zonePowered(x,y))return 0;return Math.min(1,ambientLight(x,y,api?.level??api?.scenario).alpha/LIT_FULL);}
  function detectRange(a){return a.crouch?SIGHT.crouch+(SIGHT.stand-SIGHT.crouch)*lightAt(a.x,a.y):SIGHT.stand;}
  // A sight line is smoked out when it passes through (or ends inside) a cloud.
  function smokeBlocks(p,q){
@@ -1049,6 +1057,6 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   notify('Retirada ordenada. Operación abandonada.');
   return true;
  }
- api={abortMission,previewUndo,undo,previewCarry,carry,previewRevive,revive,previewVent,crawl,previewDisguise,disguise,previewSmoke,throwSmoke,smokeBlocks,previewSearch,searchBody,previewLootAccessory,useLootAccessory,previewLootWeapon,useLootWeapon,previewRestoreStowed,restoreStowed,previewDiscardLoot,discardLoot,previewTransferLoot,transferLoot,previewContainerMove,moveContainerItem,snapshot,restore:snap=>{undoStack=[];return restore(snap);},previewHide,hide,lightAt,detectRange,state,geometry,previewHack,hack,previewCameraShot,shootCamera,previewCameraJam,jamCamera,previewTakedown,takedown,previewLure,throwLure,previewDrag,drag,order,tick,path,sight,sees,objective,exit,cell,w,h,selection,select,toggleCrouch,stop,doorAt,doors,opaque,canReachDoor,interactDoor,doorTime,attack,clearTravel,smoothRoute,hold,release,endTurn,previewMove,reachableSamples,previewAttack,previewDestinationProtection,toggleOverwatch,previewReload,reload,previewEquip,equip,previewMedkit,useMedkit,canConfigureArmory,armoryEquip,armoryAccessory,sealDeployment};
+ api={abortMission,previewUndo,undo,previewCarry,carry,previewRevive,revive,previewVent,crawl,previewDisguise,disguise,previewSmoke,throwSmoke,smokeBlocks,previewSearch,searchBody,previewLootAccessory,useLootAccessory,previewLootWeapon,useLootWeapon,previewRestoreStowed,restoreStowed,previewDiscardLoot,discardLoot,previewTransferLoot,transferLoot,previewContainerMove,moveContainerItem,snapshot,restore:snap=>{undoStack=[];return restore(snap);},previewHide,hide,lightAt,cameraPowered,detectRange,state,geometry,previewHack,hack,previewCameraShot,shootCamera,previewCameraJam,jamCamera,previewTakedown,takedown,previewLure,throwLure,previewDrag,drag,order,tick,path,sight,sees,objective,exit,cell,w,h,selection,select,toggleCrouch,stop,doorAt,doors,opaque,canReachDoor,interactDoor,doorTime,attack,clearTravel,smoothRoute,hold,release,endTurn,previewMove,reachableSamples,previewAttack,previewDestinationProtection,toggleOverwatch,previewReload,reload,previewEquip,equip,previewMedkit,useMedkit,canConfigureArmory,armoryEquip,armoryAccessory,sealDeployment};
  return api;
 }

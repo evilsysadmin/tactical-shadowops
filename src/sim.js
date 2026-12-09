@@ -335,12 +335,14 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   else if(t.kind==='alarm'){t.item.hacked=true;if(state.lockdown&&state.security.alarms.every(p=>p.hacked)){state.lockdown=false;state.lockdownEvents++;notify(a.name+': alarma general silenciada.');}else notify(a.name+': panel de alarma desactivado. La alarma no podrá escalar.');}
   else if(t.kind==='breaker'){
    t.item.hacked=true;state.blackouts++;
-   // Preserve existing incidents and send only a free patrol with a valid route.
-   const candidates=state.guards.filter(o=>o.hp>0&&!o.engaged&&o.mode==='patrol').sort((p,q)=>dist(p,t.item)-dist(q,t.item));
+   // Technical incidents prefer an available specialist, then the nearest
+   // ordinary patrol. Existing investigations and reachability still win.
+   const technicalRank=g=>g.profile?.id==='specialist'?0:1;
+   const candidates=state.guards.filter(o=>o.hp>0&&!o.engaged&&o.mode==='patrol').sort((p,q)=>technicalRank(p)-technicalRank(q)||dist(p,t.item)-dist(q,t.item));
    let g=null,route=null;
    for(const candidate of candidates){const planned=path(candidate,t.item);if(planned?.length){g=candidate;route=planned;break;}}
    if(g){g.mode='investigate';g.searchTime=BODY_SEARCH;g.lastSeen={x:t.item.x,y:t.item.y};g.route=route;g.checked=null;}
-   notify(a.name+': apagón. '+(g?'Un vigilante va a revisar el cuadro.':''));
+   notify(a.name+': apagón. '+(g?(g.profile?.id==='specialist'?'Un especialista va a revisar el cuadro.':'Un vigilante va a revisar el cuadro.'):''));
   }
   else{t.item.locked=false;state.doorEvents++;notify(a.name+': cerradura electrónica desbloqueada.');}
  }

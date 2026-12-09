@@ -1,3 +1,4 @@
+import {DEVICE_HIT_RADIUS} from './contextHitRadii.js';
 import {AP_COST} from './turns.js';
 
 const devices=[
@@ -22,7 +23,7 @@ function cameraJam(sim,index,item){
 const reasons={inactive:'Misión terminada',busy:'Operativo ocupado',phase:'Espera tu turno',budget:'AP insuficientes',none:'Fuera de alcance'};
 export function contextDeviceOrder(sim,index,x,y){
  const s=sim.state;
- const candidates=devices.flatMap(([group,kind,label])=>(s.security[group]||[]).map(item=>({item,kind,label,d:Math.hypot(item.x-x,item.y-y)}))).filter(p=>p.d<.58).sort((a,b)=>a.d-b.d);
+ const candidates=devices.flatMap(([group,kind,label])=>(s.security[group]||[]).map(item=>({item,kind,label,d:Math.hypot(item.x-x,item.y-y)}))).filter(p=>p.d<DEVICE_HIT_RADIUS).sort((a,b)=>a.d-b.d);
  const door=sim.doorAt(Math.floor(x),Math.floor(y));
  const target=candidates[0]||(door?.locked&&!door.open?{item:door,kind:'lock',label:'Desbloquear cerradura'}:null);
  if(target){

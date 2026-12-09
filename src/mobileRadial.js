@@ -35,7 +35,7 @@ export function mountMobileRadial(dialog,options,actions,anchor,caption){
  const cameraActions=primary?.dataset.action==='hack-device'?[...(groups.get('attack')||[]).filter(b=>b.dataset.action==='camera-shot'),...(groups.get('interact')||[]).filter(b=>b.dataset.action==='camera-jam')]:[];
  const cameraRoot=cameraActions.length===2;
  if(cameraRoot){
-  primary.children.at(-1).textContent='Hackear';
+  primary.children[primary.children.length-1].textContent='Hackear';
   for(const button of cameraActions){
    const group=family(button),remaining=groups.get(group).filter(b=>b!==button);
    if(remaining.length)groups.set(group,remaining);else groups.delete(group);

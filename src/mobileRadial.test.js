@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {mountMobileRadial} from './mobileRadial.js';
 
 function node(){
- return {children:[],dataset:{},attrs:{},style:{setProperty(){},removeProperty(){}},classList:{add(){},remove(){}},append(...children){this.children.push(...children)},replaceChildren(...children){this.children=children},setAttribute(k,v){this.attrs[k]=v},focus(){this.focused=true},addEventListener(){}};
+ return {children:[],dataset:{},attrs:{},style:{setProperty(){},removeProperty(){}},classList:{add(){},remove(){}},append(...children){this.children.push(...children);Object.defineProperty(this.children,'at',{value:undefined,configurable:true});},replaceChildren(...children){this.children=children},setAttribute(k,v){this.attrs[k]=v},focus(){this.focused=true},addEventListener(){}};
 }
 function fixture(ids,disabled=false){
  const options=node(),actions=node(),title=node(),hint=node(),close=node(),dialog=node();let used=0;
@@ -41,7 +41,7 @@ test('empty ground keeps normal category hierarchy',()=>{
 test('a pointed vent promotes Use to the root without duplicating it in movement',()=>{
  const f=fixture(['smoke','vent','quiet']);
  assert.equal(f.actions.children[0],f.buttons[1]);
- assert.equal(f.buttons[1].children.at(-1).textContent,'Usar');
+ assert.equal(f.buttons[1].children[f.buttons[1].children.length-1].textContent,'Usar');
  f.actions.children.find(b=>b.dataset.contextGroup==='move').onclick();
  assert.deepEqual(f.actions.children,[f.buttons[2]]);
  assert.equal(f.used(),0);
@@ -50,7 +50,7 @@ test('hardware takes priority when a vent and hardware action overlap',()=>{
  const f=fixture(['door','vent','quiet']);assert.equal(f.actions.children[0],f.buttons[0]);
  f.actions.children.find(b=>b.dataset.contextGroup==='move').onclick();
  assert.ok(f.actions.children.includes(f.buttons[1]));
- assert.equal(f.buttons[1].children.at(-1).textContent,'Conducto');
+ assert.equal(f.buttons[1].children[f.buttons[1].children.length-1].textContent,'Conducto');
 });
 
 
@@ -58,7 +58,7 @@ test('camera root exposes three original commands in one tap without duplicate c
  const f=fixture(['hack-device','camera-shot','camera-jam','smoke','quiet','reload']);
  assert.equal(f.title.textContent,'Cámara');
  assert.deepEqual(f.actions.children.slice(0,3),f.buttons.slice(0,3));
- assert.equal(f.buttons[0].children.at(-1).textContent,'Hackear');
+ assert.equal(f.buttons[0].children[f.buttons[0].children.length-1].textContent,'Hackear');
  assert.equal(f.actions.children.length,4);assert.equal(f.used(),0);
  f.actions.children.find(b=>b.dataset.contextGroup==='other').onclick();
  f.actions.children.find(b=>b.dataset.contextGroup==='attack').onclick();

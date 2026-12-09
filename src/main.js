@@ -1015,6 +1015,18 @@ function render(){refreshTerrainFog();const s=sim.state,observed=new Set(observe
  if(s.carrier===null&&!dossierRendered){gfx.fillStyle(0xecc36b);gfx.fillRect(sim.objective.x*S-11,sim.objective.y*S-8,22,16);gfx.lineStyle(1,0x785a26);gfx.lineBetween(sim.objective.x*S-11,sim.objective.y*S-8,sim.objective.x*S,sim.objective.y*S);}
  for(const g of observed)cone(g);
  drawSecurity(s);
+ // Draw the flashlight after the blackout overlay, only for observed guards.
+ // Walls and smoke stop the beam just as they stop its detection in sim.
+ for(const g of observed){
+  const beam=sim.guardFlashlight(g);if(!beam)continue;
+  const geometry={rayDistance(x,y,angle,range){
+   const r=sim.geometry.rayDistance(x,y,angle,range);
+   const p={x,y},end=d=>({x:x+Math.cos(angle)*d,y:y+Math.sin(angle)*d});
+   if(!s.smokes.length||!sim.smokeBlocks(p,end(r)))return r;
+   let lo=0,hi=r;for(let i=0;i<8;i++){const m=(lo+hi)/2;if(sim.smokeBlocks(p,end(m)))hi=m;else lo=m;}return lo;
+  }};
+  drawVisionFan(gfx,geometry,{x:g.x,y:g.y,...beam,samples:24,scale:S,style:{color:0xffe6aa,fill:.17,edge:.32}});
+ }
  drawNoise(s);
  const selected=sim.selection();
  for(const a of s.agents)if(!selected.includes(a))drawAgentRoute(gfx,a,false,S);

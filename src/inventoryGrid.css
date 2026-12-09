@@ -36,3 +36,9 @@
 .field-worn-equipment .inventory-active{font-size:11px;background:#232c23;border-color:#56604d;padding:6px}
 .field-equipment #inventory-container-organizer{margin:0}
 @media(max-width:700px){.field-equipment-layout{grid-template-columns:minmax(0,1fr);gap:8px}#operative-dossier[data-panel=inventory]{padding:10px}.field-worn-equipment .inventory-anatomy svg{max-width:145px}}
+
+/* Keep actionable recovered/stowed kit reachable without scrolling. Empty
+   legacy action lists are redundant with the physical compartments. */
+#operative-dossier[data-panel=inventory] #dossier-carried-loot:not(:has([data-loot-item],[data-stowed-equipment])){display:none}
+#operative-dossier[data-panel=inventory] #dossier-carried-loot{margin:8px 0;padding:6px;border-color:#536054;background:#232c23}
+#operative-dossier[data-panel=inventory] #dossier-carried-loot h3{font-size:12px;margin:0 0 4px}

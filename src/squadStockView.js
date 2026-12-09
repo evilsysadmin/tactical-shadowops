@@ -6,6 +6,7 @@ import {createCatalogWeaponArt,createAccessoryArt} from './weaponArt.js';
 import {ARMORY,STARTER_WEAPON} from './loadout.js';
 import {ACCESSORIES} from './accessoryCatalog.js';
 import {AMMO_LOTS,ammoLotProfile} from './ammunitionCatalog.js';
+import {normalizeGadgetStock} from './gadgetStock.js';
 import {normalizeAmmoStock} from './ammunitionStock.js';
 import {normalizeEquipmentUnits,equipmentAvailability} from './equipmentUnits.js';
 
@@ -29,7 +30,8 @@ export function squadStock(wallet,choices={}){
  return [
   {id:'weapons',name:'Armas disponibles',items:equipmentItems(ARMORY,units,choices,'weapons',['primary','secondary']).map(item=>({...item,instances:ledger.ok?ledger.ledger.items.filter(i=>i.model===item.id):null}))},
   {id:'accessories',name:'Accesorios disponibles',items:equipmentItems(ACCESSORIES,units,choices,'accessories',['primaryAccessory','secondaryAccessory'])},
-  {id:'ammo',name:'Munición almacenada',items:AMMO_LOTS.filter(l=>ammo[l.id]>0).map(l=>({id:l.id,name:l.label,detail:ammoLotProfile(l.id).qualityName,quantity:ammo[l.id]}))}
+  {id:'ammo',name:'Munición almacenada',items:AMMO_LOTS.filter(l=>ammo[l.id]>0).map(l=>({id:l.id,name:l.label,detail:ammoLotProfile(l.id).qualityName,quantity:ammo[l.id]}))},
+  ...(normalizeGadgetStock(wallet?.gadgetStock).jammers>0?[{id:'gadgets',name:'Equipo táctico consumible',items:[{id:'jammer',name:'Inhibidor electrónico',detail:'Una carga · 3 turnos',quantity:normalizeGadgetStock(wallet.gadgetStock).jammers}]}]:[])
  ];
 }
 // Display-only projection: separate unknown units from known model groups.

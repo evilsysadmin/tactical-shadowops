@@ -33,3 +33,11 @@ export function reserveJammers(wallet,quantity=0){
  if(quantity>stock.jammers)return reject('stock');
  return {accepted:true,reserved:quantity,record:{...wallet,gadgetStock:{...stock,jammers:stock.jammers-quantity}}};
 }
+
+// Allocation is a briefing choice, not a second source of stock. Realtime never reserves.
+export function jammerDeploymentPlan(wallet,mode,selection){
+ if(mode!=='turns')return {ok:true,quantity:0,allocation:[false,false]};
+ if(!Array.isArray(selection)||selection.length!==2||selection.some(v=>typeof v!=='boolean'))return {ok:false,quantity:0,allocation:[false,false]};
+ const quantity=selection.filter(Boolean).length;
+ return {ok:quantity<=normalizeGadgetStock(wallet?.gadgetStock).jammers,quantity,allocation:[...selection]};
+}

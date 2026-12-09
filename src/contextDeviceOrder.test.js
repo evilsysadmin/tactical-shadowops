@@ -49,3 +49,13 @@ test('Use passes the pointed device identity through preview and commit, rather 
  const cmd=contextDeviceOrder(sim,0,2.4,2.5);assert.equal(cmd.ok,true);assert.equal(cmd.run(),true);
  assert.deepEqual(seen,[['preview',0,{kind:'breaker',target:'b1'}],['preview',0,{kind:'breaker',target:'b1'}],['commit',0,{kind:'breaker',target:'b1'}]]);
 });
+
+
+test('camera Use targets the exact sensor and reports its disabled state',()=>{
+ const {sim}=fixture();const camera={id:'cam',x:5.5,y:5.5,active:true};sim.state.security.sensors=[camera];
+ const requested={kind:'sensor',target:'cam'};
+ sim.previewHack=(i,t)=>{assert.deepEqual(t,requested);return {ok:true,kind:'sensor',target:'cam',ap:3};};
+ sim.hack=(i,t)=>{assert.deepEqual(t,requested);camera.active=false;return true;};
+ const cmd=contextDeviceOrder(sim,0,5.5,5.5);assert.equal(cmd.label,'Usar');assert.equal(cmd.detail,'Desactivar cámara · 3 AP');assert.equal(cmd.run(),true);
+ const disabled=contextDeviceOrder(sim,0,5.5,5.5);assert.equal(disabled.ok,false);assert.equal(disabled.detail,'Desactivar cámara · Ya desactivado');assert.equal(disabled.run(),false);
+});

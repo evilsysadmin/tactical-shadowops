@@ -13,6 +13,12 @@ function cameraShot(sim,index,item){
  const plan=sim.previewCameraShot(index,item.id);
  return {id:'camera-shot',label:'Disparar cámara',detail:plan?.ok?plan.ap+' AP · 1 bala · Genera ruido':shotReasons[plan?.reason]||'No disponible',ok:!!plan?.ok,run:()=>!!plan?.ok&&sim.shootCamera(index,item.id)};
 }
+function cameraJam(sim,index,item){
+ if(typeof sim.previewCameraJam!=='function')return null;
+ const plan=sim.previewCameraJam(index,item.id);
+ const why={empty:'Sin inhibidores',jammed:'Ya inhibida',...shotReasons};
+ return {id:'camera-jam',label:'Inhibir cámara',detail:plan?.ok?plan.ap+' AP · '+plan.rounds+' turnos · quedan '+plan.left:why[plan?.reason]||'No disponible',ok:!!plan?.ok,run:()=>!!plan?.ok&&sim.jamCamera(index,item.id)};
+}
 const reasons={inactive:'Misión terminada',busy:'Operativo ocupado',phase:'Espera tu turno',budget:'AP insuficientes',none:'Fuera de alcance'};
 export function contextDeviceOrder(sim,index,x,y){
  const s=sim.state;
@@ -25,7 +31,7 @@ export function contextDeviceOrder(sim,index,x,y){
   const requested={kind,target:id};
   const plan=sim.previewHack(index,requested),mine=matches(plan),done=kind==='sensor'?!item.active:!!item.hacked,ok=!done&&mine&&plan.ok;
   const detail=done?'Ya desactivado':!mine?'Fuera de alcance o sin visión':!plan.ok?(reasons[plan.reason]||'No disponible'):plan.keycard?'Tarjeta de acceso'+(plan.ap?' · '+plan.ap+' AP':''):plan.ap?plan.ap+' AP':plan.seconds?plan.seconds.toFixed(1)+' s':'Disponible';
-  return {id:'hack-device',label:'Usar',effect:label,detail:label+' · '+detail,ok,...(kind==='sensor'?{attack:cameraShot(sim,index,item)}:{}),run:()=>{const current=sim.previewHack(index,requested);return ok&&matches(current)&&current.ok&&sim.hack(index,requested);}};
+  return {id:'hack-device',label:'Usar',effect:label,detail:label+' · '+detail,ok,...(kind==='sensor'?{attack:cameraShot(sim,index,item),jam:cameraJam(sim,index,item)}:{}),run:()=>{const current=sim.previewHack(index,requested);return ok&&matches(current)&&current.ok&&sim.hack(index,requested);}};
  }
  if(!door)return null;
  const occupied=door.open&&[...s.agents,...s.guards].some(a=>Math.hypot(a.x-door.x-.5,a.y-door.y-.5)<.82);

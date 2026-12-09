@@ -2,7 +2,7 @@
 // the same device states already rendered on the tactical board.
 const cyan=0x8fd3ff,green=0x6bd69a,amber=0xe6c578,red=0xff6b6b,off=0x637078;
 export function securityArtState(kind,device){
- if(kind==='sensor')return device.destroyed?{state:'destroyed',color:off}:!device.active?{state:'off',color:off}:device.alerted?{state:'alert',color:red}:{state:'active',color:cyan};
+ if(kind==='sensor')return device.destroyed?{state:'destroyed',color:off}:!device.active?{state:'off',color:off}:device.jamRounds>0?{state:'jammed',color:amber}:device.alerted?{state:'alert',color:red}:{state:'active',color:cyan};
  if(device.hacked)return {state:'disabled',color:kind==='breaker'?off:green};
  return {state:'active',color:kind==='alarm'||kind==='lock'?red:kind==='terminal'?cyan:amber};
 }

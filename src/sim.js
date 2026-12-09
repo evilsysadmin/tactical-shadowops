@@ -363,9 +363,9 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   const medkit=consumables.ok&&consumables.medkit,jammer=consumables.ok&&consumables.jammer===true,rounds=consumables.ok?consumables.rounds:0,keycards=consumables.ok?consumables.keycards:0;
   const objects=g?bodyLootObjects(gi,g):[],carried=carriedLoot(state,a),current=carriedLoad(a,carried);
   const explicit=selection?.consumables!==undefined;
-  const partition=bodyLootPartition(objects,selection?.ids??null,current.capacity-current.total-(medkit?1:0),a.serviceId??a.name,explicit&&!!consumables.any);
+  const partition=bodyLootPartition(objects,selection?.ids??null,current.capacity-current.total-(medkit?1:0)-(jammer?1:0),a.serviceId??a.name,explicit&&!!consumables.any);
   const salvage=selection&&partition.ok?lootEntries(partition.taken):lootEntries(objects);
-  const load=pickupLoad(a,carried,salvage,medkit);
+  const load=pickupLoad(a,carried,salvage,medkit,jammer);
   const failure=selection&&selection.guard!==gi?'stale':!consumables.ok?'invalid-selection':!partition.ok?partition.reason:explicit&&!consumables.any&&!partition.taken.length?'empty':g?.searched&&!consumables.any&&!partition.taken.length?'empty':!load.ok?'capacity':null;
   const why=reason??failure,available=consumables.available;
   return {ok:why===null,reason:why,ap,guard:gi,rounds,keycards,keycard:keycards>0&&state.keycards===0,medkit,jammer,salvage,load,choices:bodyLootChoices(objects),availableConsumables:available,canSelect:reason===null&&(objects.length>0||available.rounds>0||available.keycards>0||available.medkit||available.jammer)};
@@ -472,7 +472,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
  function searchBody(index=state.selected,selection=null){
   const plan=previewSearch(index,selection);if(!plan?.ok)return false;
   const a=state.agents[index],g=state.guards[plan.guard],inventory=guardInventory(plan.guard,g),current=carriedLoad(a,carriedLoot(state,a));
-  const partition=bodyLootPartition(bodyLootObjects(plan.guard,g),selection?.ids??null,current.capacity-current.total-(plan.medkit?1:0),a.serviceId??a.name,selection?.consumables!==undefined&&(plan.rounds>0||plan.keycards>0||plan.medkit||plan.jammer));
+  const partition=bodyLootPartition(bodyLootObjects(plan.guard,g),selection?.ids??null,current.capacity-current.total-(plan.medkit?1:0)-(plan.jammer?1:0),a.serviceId??a.name,selection?.consumables!==undefined&&(plan.rounds>0||plan.keycards>0||plan.medkit||plan.jammer));
   if(!partition.ok)return false;
   const first=!g.searched;
   if(turnMode&&!spend(a,plan.ap))return false;

@@ -15,6 +15,7 @@ export function drawSecurityHardware(g,kind,device,S,pulse=.5){
  if(kind==='sensor'){
   casing(16,12);rect(-5,-4,10,8,0x394b54);dot(0,0,3.8,color,.95);dot(0,-1,1.3,0xe1e9e9,.6);
   rect(-7,4,3,2,0x98a4a7);rect(4,4,3,2,0x98a4a7);
+  if(state==='jammed'){const remaining=Math.min(3,Math.max(0,Math.floor(device.jamRounds)));for(let i=0;i<3;i++)rect(-7+5*i,-11,4,2,i<remaining?amber:off,.95);}
   if(state==='destroyed'){g.lineStyle(1.5*k,0x181b1c,1);g.lineBetween(x-5*k,y-4*k,x+5*k,y+4*k);g.lineBetween(x+5*k,y-4*k,x-5*k,y+4*k);}
  }else if(kind==='terminal'){
   casing(24,20);rect(-9,-7,18,11,0x233d48);rect(-8,-6,16,9,color,state==='disabled'?.6:.35+p*.3);

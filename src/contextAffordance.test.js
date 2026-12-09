@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {contextAffordance,drawContextAffordance} from './contextAffordance.js';
-const agent={x:1,y:2},terminal={id:'t1',x:1.5,y:2.5,hacked:false},sensor={x:7,y:8,active:true};
+const agent={x:1,y:2},terminal={id:'t1',x:1.5,y:2.5,hacked:false},sensor={id:'cam',x:7,y:8,active:true};
 const fixture=()=>({state:{agents:[agent],guards:[],mode:'turns',security:{terminals:[terminal],sensors:[sensor]}},selection:()=>[agent],doorAt:()=>null,previewHack:()=>({ok:true,kind:'terminal',target:'t1',ap:3})});
 test('highlight uses current availability rather than guessed reach',()=>{
  const sim=fixture();
@@ -27,4 +27,18 @@ test('vent highlight is green only for the matching usable entrance and never ex
  assert.equal(contextAffordance(sim,8,9).command,null);
  sim.previewVent=()=>({vent:'v1',entry,exit,ap:2,ok:false,reason:'budget'});
  const blocked=contextAffordance(sim,2,3);assert.equal(blocked.command,null);assert.equal(blocked.color,0xa2b4b9);
+});
+
+test('camera highlight follows available exact-target actions rather than obsolete inspection-only rule',()=>{
+ const sim=fixture();sim.previewHack=(i,t)=>{assert.deepEqual(t,{kind:'sensor',target:'cam'});return {ok:true,kind:'sensor',target:'cam',ap:3};};
+ sim.hack=sim.shootCamera=sim.jamCamera=()=>{throw new Error('inspection must not commit');};
+ assert.equal(contextAffordance(sim,7,8).command,'Usar');
+ sim.previewHack=()=>({ok:false,reason:'none'});
+ sim.previewCameraJam=(i,id)=>{assert.equal(id,'cam');return {ok:true,ap:2,rounds:3,left:1};};
+ assert.equal(contextAffordance(sim,7,8).command,'Inhibir cámara');
+ sim.previewCameraJam=()=>({ok:false,reason:'empty'});
+ sim.previewCameraShot=(i,id)=>{assert.equal(id,'cam');return {ok:true,ap:2};};
+ assert.equal(contextAffordance(sim,7,8).command,'Disparar cámara');
+ sim.previewCameraShot=()=>({ok:false,reason:'range'});
+ const blocked=contextAffordance(sim,7,8);assert.equal(blocked.command,null);assert.equal(blocked.color,0xa2b4b9);
 });

@@ -4,7 +4,7 @@ import {RESALE_PERCENT} from './tradePolicy.js';
 // Initial prototype permits one accessory per weapon slot, so choices compete.
 const define=(id,name,price,damageScale,noiseScale,rangeScale,capacityScale,reloadApBonus)=>Object.freeze({id,name,price,damageScale,noiseScale,rangeScale,capacityScale,reloadApBonus});
 export const ACCESSORIES=Object.freeze([
- define('suppressor','Silenciador',300,.55,.4,1,1,0),
+ define('suppressor','Silenciador',300,.55,.25,1,1,0),
  define('optic','Óptica táctica',250,.85,1,1.25,1,0),
  define('extended-mag','Cargador ampliado',200,1,1,1,1.4,1)
 ]);

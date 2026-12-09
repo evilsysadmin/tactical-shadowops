@@ -8,7 +8,7 @@ test('every implemented accessory exposes only changed fictional stats',()=>{
   assert.ok(effects.length>0);
   assert.ok(effects.every(e=>e.value!=='0 %'));
  }
- assert.deepEqual(accessoryGameEffects('suppressor'),[{label:'Daño',value:'-45 %'},{label:'Ruido',value:'-60 %'}]);
+ assert.deepEqual(accessoryGameEffects('suppressor'),[{label:'Daño',value:'-45 %'},{label:'Ruido',value:'-75 %'}]);
  assert.deepEqual(accessoryGameEffects('optic'),[{label:'Daño',value:'-15 %'},{label:'Alcance',value:'+25 %'}]);
  assert.deepEqual(accessoryGameEffects('extended-mag'),[{label:'Capacidad nominal',value:'+40 %'},{label:'Coste de recarga por turnos',value:'−1 AP'}]);
  assert.equal(accessoryGameEffectLabel(null),'');

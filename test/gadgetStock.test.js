@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {normalizeGadgetStock,tradeJammers,reserveJammers,JAMMER_MARKET} from '../src/gadgetStock.js';
+import {normalizeGadgetStock,tradeJammers,reserveJammers,JAMMER_MARKET,jammerDeploymentPlan} from '../src/gadgetStock.js';
 import {ECONOMY_KEY,readEconomy,tradeJammerStock,beginEconomyRunWithStock,settleEconomyRun} from '../src/economy.js';
 const storage=()=>{const m=new Map([[ECONOMY_KEY,JSON.stringify({version:1,balance:1000})]]);return {getItem:k=>m.get(k),setItem:(k,v)=>m.set(k,v)};};
 test('legacy stock has no free owned gadgets and malformed or depleted vendor counts cannot replenish',()=>{
@@ -25,4 +25,13 @@ test('reservation is atomic with run ID and survives settlement without minting 
 test('storage failure cannot debit stock or issue an unpersisted run',()=>{
  const s=storage();assert.ok(tradeJammerStock(s,1).accepted);const before=readEconomy(s),bad={getItem:s.getItem,setItem(){throw Error('quota');}};
  assert.equal(tradeJammerStock(bad,1).reason,'storage');assert.equal(beginEconomyRunWithStock(bad,{},before.issued,undefined,1).reason,'storage');assert.deepEqual(readEconomy(s),before);
+});
+
+
+test('briefing selection allocates at most one purchased charge per operative and none in realtime',()=>{
+ const s=storage();assert.ok(tradeJammerStock(s,1).accepted);const wallet=readEconomy(s);
+ assert.deepEqual(jammerDeploymentPlan(wallet,'turns',[false,true]),{ok:true,quantity:1,allocation:[false,true]});
+ assert.equal(jammerDeploymentPlan(wallet,'turns',[true,true]).ok,false);
+ assert.deepEqual(jammerDeploymentPlan(wallet,'realtime',[true,true]),{ok:true,quantity:0,allocation:[false,false]});
+ assert.equal(jammerDeploymentPlan(wallet,'turns',[1,false]).ok,false);
 });

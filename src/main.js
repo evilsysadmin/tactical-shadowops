@@ -22,7 +22,8 @@ import {resetLocalProgress} from './localProgressReset.js';
 import {renderSquadServiceStats} from './squadServiceStats.js';
 import {deploymentStockStatus} from './equipmentUnits.js';
 import {renderSquadStock} from './squadStockView.js';
-import {identifyEquipmentUnit,maintainEquipmentUnit,readEconomy,buyReconnaissance,beginEconomyRunWithStock,settleEconomyRun,initializeEconomyLicenses,buyEquipmentUnit,sellEquipmentUnit,buyStockLots,sellStockLots} from './economy.js';
+import {jammerDeploymentPlan,JAMMER_MARKET,tradeJammers} from './gadgetStock.js';
+import {tradeJammerStock,identifyEquipmentUnit,maintainEquipmentUnit,readEconomy,buyReconnaissance,beginEconomyRunWithStock,settleEconomyRun,initializeEconomyLicenses,buyEquipmentUnit,sellEquipmentUnit,buyStockLots,sellStockLots} from './economy.js';
 import {createStockView} from './stockView.js';
 import {createAccessoryMarketView} from './accessoryMarketView.js';
 import {readAudioPreferences,writeAudioPreferences,audioChannelEnabled} from './audioPreferences.js';
@@ -569,6 +570,21 @@ function renderMissionScoreBreakdown(report){
  panel.replaceChildren(title,list,rank,note);
 }
 function currentReconScope(){return reconScope([scenario.id,opCode,extraction,security,difficulty,sim.state.mode,campaignStage,followupId]);}
+function jammerSelection(){return [el('jammer-vega').checked,el('jammer-echo').checked];}
+function renderJammerLogistics(wallet){
+ const turns=sim.state.mode==='turns',stock=wallet.gadgetStock,selection=jammerSelection();
+ el('briefing-jammers').hidden=!turns;
+ el('jammer-stock-count').textContent=String(stock.jammers);
+ el('jammer-vendor-count').textContent=String(stock.vendorJammers);
+ el('jammer-market-owned').textContent=String(stock.jammers);
+ const allowed=briefing&&sim.canConfigureArmory();
+ el('jammer-buy').disabled=!allowed||!tradeJammers(wallet).accepted;
+ el('jammer-sell').disabled=!allowed||!tradeJammers(wallet,1,true).accepted;
+ const plan=jammerDeploymentPlan(wallet,sim.state.mode,selection);
+ el('jammer-selection-status').textContent=plan.ok?plan.quantity+' seleccionados · Se descuentan al desplegar, incluso si no se utilizan.':'Existencias insuficientes para la selección.';
+ sim.state.agents.forEach((a,i)=>{if(briefing)a.jammers=turns&&plan.ok&&plan.allocation[i]?1:0;});
+ return plan;
+}
 function renderEconomyBalance(){
  const anchor=el('briefing-operation');let line=el('briefing-credits');
  if(!line){line=document.createElement('p');line.id='briefing-credits';line.className='briefing-note';anchor.after(line);}
@@ -584,7 +600,7 @@ function renderEconomyBalance(){
  audit.hidden=!briefing||status.ok;
  const message=briefing?status.message:'';
  if(audit.textContent!==message)audit.textContent=message;
- const deploy=el('deploy-squad');deploy.disabled=briefing&&!status.ok;deploy.title=briefing?status.message:'';
+ const gadgetPlan=renderJammerLogistics(wallet);const deploy=el('deploy-squad');deploy.disabled=briefing&&(!status.ok||!gadgetPlan.ok);deploy.title=briefing?(!status.ok?status.message:!gadgetPlan.ok?'Revisa las existencias de inhibidores':''):'';
 }
 function renderMissionPayment(report,contract){
  const result=settleEconomyRun(deploymentStorage(),economyRun,report,contract);
@@ -670,8 +686,10 @@ el('dossier-medkit').onclick=()=>inventoryAction('heal',dossierIndex,()=>sim.use
 el('dossier-reload').onclick=()=>inventoryAction('reload',dossierIndex,()=>sim.reload(dossierIndex));
 const briefingView=createBriefingView(el);
 function deploymentRosterReady(){const current=readRoster(deploymentStorage());return !!loadedRoster&&!!current&&current.revision===loadedRoster.revision&&rosterMatchesMission(sim,current);}
-function deploySquad(){if(!briefing||selectingMission)return;if(!deploymentRosterReady()||!deploymentStockStatus(readEconomy(deploymentStorage()).equipmentUnits,captureDeployment(sim)).ok){renderEconomyBalance();return;}const launch=beginEconomyRunWithStock(deploymentStorage(),{},undefined,captureDeployment(sim));if(!launch.accepted){window.alert('No se pudo reservar el equipo para la operación. Revisa el almacén y el guardado.');return;}applyReservedIdentification(sim,launch.record);briefing=false;economyRun=launch.id;sim.sealDeployment();applyCampaignStageSupplies(campaignRecord,campaignStage,sim.state.agents,campaignMedkitRecipient);clearPreview();frameClock.reset(performance.now());lastStatus='';sync();focusGame();}
+function deploySquad(){if(!briefing||selectingMission)return;if(!deploymentRosterReady()||!deploymentStockStatus(readEconomy(deploymentStorage()).equipmentUnits,captureDeployment(sim)).ok){renderEconomyBalance();return;}const wallet=readEconomy(deploymentStorage()),gadgetPlan=jammerDeploymentPlan(wallet,sim.state.mode,jammerSelection());if(!gadgetPlan.ok){renderEconomyBalance();return;}const launch=beginEconomyRunWithStock(deploymentStorage(),{},wallet.issued,captureDeployment(sim),gadgetPlan.quantity);if(!launch.accepted){window.alert('No se pudo reservar el equipo para la operación. Revisa el almacén y el guardado.');return;}sim.state.agents.forEach((a,i)=>{a.jammers=gadgetPlan.allocation[i]?1:0;});applyReservedIdentification(sim,launch.record);briefing=false;economyRun=launch.id;sim.sealDeployment();applyCampaignStageSupplies(campaignRecord,campaignStage,sim.state.agents,campaignMedkitRecipient);clearPreview();frameClock.reset(performance.now());lastStatus='';sync();focusGame();}
 el('deploy-squad').onclick=deploySquad;
+for(const id of ['jammer-vega','jammer-echo'])el(id).onchange=()=>{if(briefing){renderEconomyBalance();sync();}};
+for(const [id,selling] of [['jammer-buy',false],['jammer-sell',true]])el(id).onclick=()=>{if(!briefing||!sim.canConfigureArmory()||!el('fixer-market').open)return;const result=tradeJammerStock(deploymentStorage(),1,selling);el('jammer-market-status').textContent=result.accepted?'Operación registrada.':({funds:'Fondos insuficientes',stock:'Sin existencias', 'sold-out':'Agotado',storage:'No se pudo guardar'}[result.reason]||'Operación no disponible');renderEconomyBalance();sync();};
 function confirmWithdrawal(){
  if(briefing||sim.state.phase!=='active')return true;
  const casualties=sim.state.agents.filter(a=>a.hp<=0).map(a=>a.name);
@@ -727,7 +745,7 @@ el('facility-seed-form').onsubmit=e=>{
 facilityInput.oninput=facilityVersion.onchange=()=>{facilityInput.removeAttribute('aria-invalid');facilityStatus.textContent='';};
 
 for(const i of [0,1])el('briefing-'+i).onclick=()=>openDossier(i,'armory');
-function openMarket(){const market=el('fixer-market');if(!briefing||market.open||el('operative-dossier').open||el('squad-stock').open)return;clearPreview();loadMarketBackdrop(market);marketView.refresh();stockView.refresh();accessoryMarketView.refresh();market.showModal();}
+function openMarket(){const market=el('fixer-market');if(!briefing||market.open||el('operative-dossier').open||el('squad-stock').open)return;clearPreview();loadMarketBackdrop(market);marketView.refresh();stockView.refresh();accessoryMarketView.refresh();renderEconomyBalance();market.showModal();}
 for(const id of ['open-fixer-market','open-fixer-selection'])el(id).onclick=openMarket;
 function refreshMaintenanceStock(){renderSquadStock(el('stock-list'),readEconomy(deploymentStorage()),captureDeployment(sim),{identify:(serial,cost)=>{if(!briefing||!el('squad-stock').open)return;const result=identifyEquipmentUnit(deploymentStorage(),serial,cost);if(!result.accepted)window.alert('No se pudo identificar el arma. Comprueba los fondos y el estado del equipo.');refreshMaintenanceStock();renderEconomyBalance();sync();},maintain:(serial,condition)=>{if(!briefing||!el('squad-stock').open)return;const result=maintainEquipmentUnit(deploymentStorage(),serial,condition);if(!result.accepted)window.alert('No se pudo completar el mantenimiento. Comprueba los fondos y el estado del equipo.');refreshMaintenanceStock();renderEconomyBalance();sync();}});}
 function openStock(){const dialog=el('squad-stock');if(!briefing||dialog.open||el('operative-dossier').open||el('fixer-market').open)return;clearPreview();refreshMaintenanceStock();dialog.showModal();}
@@ -854,7 +872,7 @@ function door(){clearPreview();const agents=sim.selection();const near=[...sim.d
 function showOperation(){refreshCampaign();const o=sim.operation;el('game').dataset.scenario=scenario.id;el('scenario-select').value=scenario.id;el('scenario-name').textContent=scenario.title;el('new-op').disabled=fixedScenario;el('retry-new').hidden=fixedScenario;el('op-form').hidden=fixedScenario;extraction=o.extraction;security=o.security;el('security-select').disabled=o.code===CLASSIC;el('security-select').value=security;el('game').dataset.security=security;for(const modifier of DIFFICULTY_MODIFIERS)el('difficulty-'+modifier.id).checked=hasDifficultyModifier(difficulty,modifier.id);el('game').dataset.difficulty=difficulty;el('game').dataset.guardCount=String(o.guardCount);el('op-security').textContent='Vigilancia: '+o.guardCount+' guardias'+(security==='reinforced'?' · Reforzada':'');el('op-label').textContent='Operación '+o.label;el('game').dataset.operation=String(o.code);el('game').dataset.extraction=o.extraction;el('game').dataset.exit=sim.exit.x+','+sim.exit.y;el('classic-op').disabled=o.code===CLASSIC;el('extraction-select').disabled=o.code===CLASSIC;el('extraction-select').value=extraction;el('mission-exit').textContent='EXTRACCIÓN · '+o.exitRoom.toUpperCase();if(beacon)refreshBeacon(beacon,sim,S);try{const url=new URL(location.href);if(o.code===CLASSIC)url.searchParams.delete('op');else url.searchParams.set('op',String(o.code));if(extraction==='alternate')url.searchParams.set('ex','alt');else url.searchParams.delete('ex');if(security==='reinforced')url.searchParams.set('sec','high');else url.searchParams.delete('sec');if(difficulty!=='standard')url.searchParams.set('difficulty',difficulty);else url.searchParams.delete('difficulty');history.replaceState(history.state,'',url);}catch{}}
 function changeOperation(code,nextExtraction=code===CLASSIC?'standard':extraction,nextSecurity=code===CLASSIC?'standard':security){if(fixedScenario)return false;if(code===opCode&&nextExtraction===extraction&&nextSecurity===security)return true;if(!confirmWithdrawal())return false;opCode=code;extraction=nextExtraction;security=nextSecurity;reset();return true;}
 function newOperation(){if(fixedScenario)return;const next=randomOperationCode();changeOperation(next===opCode?1000+(next-1000+1)%9000:next);}
-function reset(mode=sim.state.mode,toSelection=false){if(!briefing&&sim.state.phase==='active'&&economyRun!==null){const release=settleEconomyRun(deploymentStorage(),economyRun,{success:false,equipmentUse:missionEquipmentUse(sim.state.agents)});if(!release.accepted&&release.record.issued===economyRun&&release.record.settled<economyRun){window.alert('No se pudo liberar el equipo de la operación.');return;}economyRun=null;}if(toSelection===true)selectingMission=true;else if(!briefing)selectingMission=false;briefing=true;clearPreview();if(typeof mode!=='string')mode=sim.state.mode;for(const sprite of actorSprites.values())sprite.destroy();actorSprites.clear();actorMotion=makeActorMotion();actionFeedback=makeActionFeedback();const deployment=captureDeployment(sim);sim=createMission(mode);const wallet=readEconomy(deploymentStorage());restoreFiniteDeployment(sim,deployment,wallet);writeDeployment(deploymentStorage(),sim);frameClock.reset(performance.now());initialStandby=sim.state.mode==='realtime';showOperation();setPan(false);applyView(cameraModel.fit());reported=false;angles=new WeakMap();el("report").hidden=true;lastEvent=0;lastDoorEvent=0;lastWarningEvent=0;lastShot=0;shotAudio.reset();cueTracker.reset();combatFx.reset();frameShots=[];lastStatus="";appendMode=false;pulses=[];renderEconomyBalance();sync();}
+function reset(mode=sim.state.mode,toSelection=false){if(!briefing&&sim.state.phase==='active'&&economyRun!==null){const release=settleEconomyRun(deploymentStorage(),economyRun,{success:false,equipmentUse:missionEquipmentUse(sim.state.agents)});if(!release.accepted&&release.record.issued===economyRun&&release.record.settled<economyRun){window.alert('No se pudo liberar el equipo de la operación.');return;}economyRun=null;}if(toSelection===true)selectingMission=true;else if(!briefing)selectingMission=false;briefing=true;clearPreview();if(typeof mode!=='string')mode=sim.state.mode;for(const sprite of actorSprites.values())sprite.destroy();actorSprites.clear();actorMotion=makeActorMotion();actionFeedback=makeActionFeedback();const deployment=captureDeployment(sim);sim=createMission(mode);el('jammer-vega').checked=false;el('jammer-echo').checked=false;const wallet=readEconomy(deploymentStorage());restoreFiniteDeployment(sim,deployment,wallet);writeDeployment(deploymentStorage(),sim);frameClock.reset(performance.now());initialStandby=sim.state.mode==='realtime';showOperation();setPan(false);applyView(cameraModel.fit());reported=false;angles=new WeakMap();el("report").hidden=true;lastEvent=0;lastDoorEvent=0;lastWarningEvent=0;lastShot=0;shotAudio.reset();cueTracker.reset();combatFx.reset();frameShots=[];lastStatus="";appendMode=false;pulses=[];renderEconomyBalance();sync();}
 function chooseMode(mode){if(mode===sim.state.mode){focusGame();return;}if(!confirmWithdrawal()){focusGame();return;}reset(mode);focusGame();}
 for(const mode of ['turns','realtime'])el('mode-'+mode).onclick=()=>chooseMode(mode);
 // Mouse-operated commands return keyboard ownership to the tactical field. Keyboard users retain native button focus.

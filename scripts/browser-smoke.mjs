@@ -959,6 +959,47 @@ try{
    await modal.locator('[data-loot-confirm]').click();
    await modal.waitFor({state:'hidden'});
   }finally{await mobileLoot.close();}
+  // Real touch hold over a camera, with stable saved gameplay state.
+  const cameraFixture=JSON.parse(JSON.stringify(fixture)),cameraState=cameraFixture.sim.state;
+  const cameraActor=cameraState.agents[0],cameraTarget={...cameraState.security.sensors[0],id:'smoke-camera',x:4,y:1.5,active:true,alerted:false,jamRounds:0,destroyed:false};
+  cameraState.security.sensors=[cameraTarget];cameraActor.jammers=1;
+  const mobileCamera=await browser.newContext({viewport:{width:390,height:844},hasTouch:true});
+  try{
+   const phone=await mobileCamera.newPage();
+   await phone.addInitScript(({key,save})=>localStorage.setItem(key,JSON.stringify(save)),{key:saveKey,save:cameraFixture});
+   await phone.goto(url,{waitUntil:'domcontentloaded'});
+   const field=phone.locator('#game canvas');await field.waitFor({state:'visible',timeout:60000});
+   await phone.locator('#fit').evaluate(e=>e.click());
+   await phone.waitForFunction(()=>document.querySelector('#zoom-level').textContent==='100%');
+   await field.scrollIntoViewIfNeeded();
+   const b=await field.boundingBox(),x=b.x+b.width*cameraTarget.x/20,y=b.y+b.height/2+b.width*(cameraTarget.y-6.5)/20;
+   const cdp=await mobileCamera.newCDPSession(phone),ap=await phone.locator('#unit-ap-0').textContent();
+   await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y,id:1}]});
+   const radial=phone.locator('#fire-menu');await radial.waitFor({state:'visible',timeout:3000});
+   await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+   assert.equal(await radial.locator('h3').textContent(),'Cámara');
+   for(const id of ['hack-device','camera-shot','camera-jam']){
+    const button=radial.locator('[data-action="'+id+'"]');assert.equal(await button.count(),1);assert.ok(await button.isVisible());assert.ok(await button.getAttribute('aria-label'));
+   }
+   assert.match(await radial.locator('[data-action="camera-jam"]').getAttribute('aria-label'),/2 AP.*3 turnos/);
+   assert.equal(await phone.locator('#unit-ap-0').textContent(),ap,'opening camera wheel never spends AP');
+   for(const width of [360,390,430]){
+    await phone.setViewportSize({width,height:844});
+    const layout=await radial.evaluate(e=>{
+     const d=e.getBoundingClientRect(),buttons=[...e.querySelectorAll('#fire-menu-actions button,#fire-menu-close')].map(b=>b.getBoundingClientRect());
+     const overlap=(a,b)=>a.left<b.right-1&&a.right>b.left+1&&a.top<b.bottom-1&&a.bottom>b.top+1;
+     return {inside:d.left>=0&&d.top>=0&&d.right<=innerWidth+1&&d.bottom<=innerHeight+1,targets:buttons.every(b=>b.width>=44&&b.height>=44),separate:buttons.every((a,i)=>buttons.slice(i+1).every(b=>!overlap(a,b)))};
+    });
+    assert.ok(Object.values(layout).every(Boolean),'camera radial fits '+width+' '+JSON.stringify(layout));
+    await capture(phone,{path:'artifacts/camera-radial-'+width+'.png'});
+   }
+   await radial.locator('[data-context-group="other"]').click();
+   assert.equal(await radial.locator('[data-action="camera-jam"]').count(),0);
+   await radial.locator('#fire-menu-close').click();
+   assert.ok(await radial.locator('[data-action="camera-jam"]').isVisible());
+   assert.equal(await phone.locator('#unit-ap-0').textContent(),ap);
+   await radial.locator('#fire-menu-close').click();assert.ok(await radial.isHidden());
+  }finally{await mobileCamera.close();}
  }finally{await lootPage.close();}
  // Real pointer regression for the open-door attack report (#414).
  const doorwayPage=await browser.newPage({viewport:{width:1280,height:800}});

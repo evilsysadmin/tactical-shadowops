@@ -1,0 +1,21 @@
+/* Field inventory: dark textile compartments, item artwork, actual occupied cells. */
+#inventory-container-organizer{background:#171d1a;border:1px solid #536054;border-radius:4px;padding:10px}
+.field-inventory-title{font-size:13px;letter-spacing:1.3px;text-transform:uppercase;color:#b9c3aa;margin:0 0 4px}
+.field-inventory-selection{font-size:11px;color:#b4bdae;min-height:16px;margin:0 0 8px}
+#inventory-container-organizer [data-container-overview]{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#inventory-container-organizer .field-container{display:flex;flex-direction:column;gap:6px;min-width:0;background:repeating-linear-gradient(45deg,#262d27,#262d27 3px,#242b25 3px,#242b25 6px);border:1px solid #59634e;padding:8px;border-radius:4px}
+.field-container[data-container-zone="loose"],.field-container[data-container-zone="backpack"]{grid-column:1/-1}
+.field-container-header{display:flex;justify-content:space-between;align-items:center;gap:5px;color:#d0d5bd}
+.field-container-header small{font-size:10px;color:#a6b099}
+.field-container-grid{display:grid;grid-template-columns:repeat(var(--container-columns,4),minmax(0,1fr));gap:3px}
+.field-container-loose{grid-template-columns:repeat(auto-fit,minmax(64px,1fr));}
+.field-inventory-cell,.field-inventory-item{min-width:0;min-height:44px;border:1px solid #4a5447;border-radius:2px;background:#1a231d;display:flex;align-items:center;justify-content:center}
+.field-inventory-cell.reserved{background:repeating-linear-gradient(135deg,#31382e,#31382e 4px,#222a22 4px,#222a22 8px);color:#909b81}
+.field-inventory-item{position:relative;padding:3px 4px 12px;background:linear-gradient(#465345,#303c32);border-color:#788771;cursor:grab;height:52px}
+.field-inventory-item[aria-pressed=true]{border:2px solid #d5ca8a;background:#4b5138}
+.field-inventory-item .loot-thumbnail{width:100%;height:34px;min-width:0;display:flex;align-items:center;justify-content:center}
+.field-inventory-item .loot-thumbnail svg{width:100%;height:100%;max-width:160px}
+.field-inventory-item small{position:absolute;bottom:2px;right:4px;color:#d0d5bd;font-size:9px}
+.field-container[data-drop-ready=true]{outline:2px solid #a9cd95}
+.field-container-destination{min-height:44px;font-size:11px}
+@media(max-width:600px){#inventory-container-organizer [data-container-overview]{grid-template-columns:minmax(0,1fr)}.field-container{grid-column:1/-1}}

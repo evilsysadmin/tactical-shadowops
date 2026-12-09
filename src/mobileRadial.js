@@ -32,7 +32,16 @@ export function mountMobileRadial(dialog,options,actions,anchor,caption){
  if(primary){const group=family(primary),remaining=groups.get(group).filter(b=>b!==primary);if(remaining.length)groups.set(group,remaining);else groups.delete(group);
   if(primary.dataset.action==='vent'){const label=primary.children[primary.children.length-1];label.textContent='Usar';}
  }
- let active=null,page=0;
+ const cameraActions=primary?.dataset.action==='hack-device'?[...(groups.get('attack')||[]).filter(b=>b.dataset.action==='camera-shot'),...(groups.get('interact')||[]).filter(b=>b.dataset.action==='camera-jam')]:[];
+ const cameraRoot=cameraActions.length===2;
+ if(cameraRoot){
+  primary.children.at(-1).textContent='Hackear';
+  for(const button of cameraActions){
+   const group=family(button),remaining=groups.get(group).filter(b=>b!==button);
+   if(remaining.length)groups.set(group,remaining);else groups.delete(group);
+  }
+ }
+ let active=null,page=0,general=false;
  function navButton(label,path,run){
   const button=doc.createElement('button');button.type='button';button.className='context-action mobile-radial-nav';button.setAttribute('aria-label',label);
   const svg=doc.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');
@@ -41,14 +50,18 @@ export function mountMobileRadial(dialog,options,actions,anchor,caption){
  }
  function render(){
   actions.replaceChildren();
-  title.textContent=active?families.find(f=>f[0]===active)[1]:'Órdenes';
-  hint.textContent=!active&&primary?(primary.dataset.detail||primary.title):active?'Elige una acción':caption;
-  close.textContent=active?'‹':'×';close.setAttribute('aria-label',active?'Volver a categorías':'Cerrar órdenes');
-  close.onclick=()=>{if(active){active=null;page=0;render();}else dialog.close();};
+  const cameraHome=cameraRoot&&!general;
+  title.textContent=cameraHome?'Cámara':active?families.find(f=>f[0]===active)[1]:'Órdenes';
+  hint.textContent=cameraHome?'Hackear, disparar o inhibir':!active&&primary&&!cameraRoot?(primary.dataset.detail||primary.title):active?'Elige una acción':caption;
+  close.textContent=active||general?'‹':'×';close.setAttribute('aria-label',active?'Volver a categorías':general?'Volver a cámara':'Cerrar órdenes');
+  close.onclick=()=>{if(active){active=null;page=0;render();}else if(general){general=false;render();}else dialog.close();};
   let buttons;
-  if(!active){
+  if(cameraHome){
+   buttons=[primary,...cameraActions];
+   if(groups.size){const b=navButton('Otras órdenes','M4 6h16M4 12h16M4 18h16',()=>{general=true;render();});b.dataset.contextGroup='other';buttons.push(b);}
+  }else if(!active){
    buttons=families.filter(f=>groups.has(f[0])).map(([id,label,path])=>{const b=navButton(label,path,()=>{active=id;page=0;render();});b.dataset.contextGroup=id;return b;});
-   if(primary)buttons.unshift(primary);
+   if(primary&&!cameraRoot)buttons.unshift(primary);
   }else{
    const entries=groups.get(active),paged=entries.length>6,perPage=paged?5:6;
    buttons=entries.slice(page*perPage,page*perPage+perPage);

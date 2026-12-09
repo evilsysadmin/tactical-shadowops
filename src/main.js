@@ -22,7 +22,7 @@ import {resetLocalProgress} from './localProgressReset.js';
 import {renderSquadServiceStats} from './squadServiceStats.js';
 import {deploymentStockStatus} from './equipmentUnits.js';
 import {renderSquadStock} from './squadStockView.js';
-import {jammerDeploymentPlan,tradeJammers,jammerRecoveryEvidence} from './gadgetStock.js';
+import {jammerDeploymentPlan,tradeJammers,jammerRecoveryEvidence,lootedJammerRecovery} from './gadgetStock.js';
 import {tradeJammerStock,identifyEquipmentUnit,maintainEquipmentUnit,readEconomy,buyReconnaissance,beginEconomyRunWithStock,settleEconomyRun,initializeEconomyLicenses,buyEquipmentUnit,sellEquipmentUnit,buyStockLots,sellStockLots} from './economy.js';
 import {createStockView} from './stockView.js';
 import {createAccessoryMarketView} from './accessoryMarketView.js';
@@ -603,7 +603,7 @@ function renderEconomyBalance(){
  const gadgetPlan=renderJammerLogistics(wallet);const deploy=el('deploy-squad');deploy.disabled=briefing&&(!status.ok||!gadgetPlan.ok);deploy.title=briefing?(!status.ok?status.message:!gadgetPlan.ok?'Revisa las existencias de inhibidores':''):'';
 }
 function renderMissionPayment(report,contract){
- const result=settleEconomyRun(deploymentStorage(),economyRun,{...report,jammerRecovery:jammerRecoveryEvidence(sim.state)},contract);
+ const result=settleEconomyRun(deploymentStorage(),economyRun,{...report,jammerRecovery:jammerRecoveryEvidence(sim.state),lootedJammers:lootedJammerRecovery(sim.state)},contract);
  let line=el('report-credits');if(!line){line=document.createElement('p');line.id='report-credits';el('report-best').after(line);}
  line.textContent=result.accepted?'Pago: +'+result.payment.total+' CR'+(result.payment.items.length?' · '+result.payment.items.map(i=>i.label+' +'+i.credits).join(' · '):(report.success?' · Sin financiación externa: vende el material recuperado en Nexo':' · Sin pago por operación fallida'))+' · Saldo: '+result.record.balance+' CR':'Pago no registrado · Saldo: '+result.record.balance+' CR';
  let gadgetLine=el('report-jammer-recovery');if(!gadgetLine){gadgetLine=document.createElement('p');gadgetLine.id='report-jammer-recovery';line.after(gadgetLine);}

@@ -9,7 +9,7 @@ export function createLootDialog(dialog,{getSim,commit,focus}){
  let session=null;
  const doc=dialog.ownerDocument;
  const chosen=()=>[...choices.querySelectorAll('input:checked')].map(e=>e.value);
- const selectedConsumables=()=>({rounds:Number(consumables.querySelector('[data-loot-rounds]')?.value??0),keycards:Number(consumables.querySelector('[data-loot-keycards]')?.value??0),medkit:!!consumables.querySelector('[data-loot-medkit]')?.checked});
+ const selectedConsumables=()=>({rounds:Number(consumables.querySelector('[data-loot-rounds]')?.value??0),keycards:Number(consumables.querySelector('[data-loot-keycards]')?.value??0),medkit:!!consumables.querySelector('[data-loot-medkit]')?.checked,...(consumables.querySelector('[data-loot-jammer]')?.checked?{jammer:true}:{})});
  const selection=()=>({guard:session.guard,ids:chosen(),consumables:selectedConsumables()});
  function refresh(){
   if(!session)return;
@@ -18,7 +18,7 @@ export function createLootDialog(dialog,{getSim,commit,focus}){
   const valid=p?.guard===session.guard&&p.ok;
   confirm.disabled=!valid;
   const load=p?.load;
-  status.textContent=p?.guard!==session.guard?'El inventario ha cambiado. Cierra y vuelve a abrir.':chosen().length===0&&!selectedConsumables().rounds&&!selectedConsumables().keycards&&!selectedConsumables().medkit?'Selecciona al menos un objeto.':p.ok?'Carga al recoger: '+(load.current+load.added)+'/'+load.capacity+' u'+(p.ap?' · '+p.ap+' AP':''):p.reason==='capacity'?'Capacidad insuficiente para la selección.':'Acción no disponible: vuelve a comprobar el inventario.';
+  status.textContent=p?.guard!==session.guard?'El inventario ha cambiado. Cierra y vuelve a abrir.':chosen().length===0&&!selectedConsumables().rounds&&!selectedConsumables().keycards&&!selectedConsumables().medkit&&!selectedConsumables().jammer?'Selecciona al menos un objeto.':p.ok?'Carga al recoger: '+(load.current+load.added)+'/'+load.capacity+' u'+(p.ap?' · '+p.ap+' AP':''):p.reason==='capacity'?'Capacidad insuficiente para la selección.':'Acción no disponible: vuelve a comprobar el inventario.';
  }
  function open(index,guard=undefined){
   if(dialog.open)return false;
@@ -46,6 +46,7 @@ export function createLootDialog(dialog,{getSim,commit,focus}){
    row.append(label,all);consumables.append(row);
   }
   if(available.medkit){const label=doc.createElement('label'),input=doc.createElement('input'),name=doc.createElement('span');input.type='checkbox';input.dataset.lootMedkit='';input.addEventListener('change',refresh);name.textContent='Botiquín · 1 u';label.append(input,name);consumables.append(label);}
+  if(available.jammer){const label=doc.createElement('label'),input=doc.createElement('input'),name=doc.createElement('span');input.type='checkbox';input.dataset.lootJammer='';input.addEventListener('change',refresh);name.textContent='Inhibidor electrónico · 1 carga';label.append(input,name);consumables.append(label);}
   consumables.hidden=!consumables.children.length;
   refresh();dialog.showModal();return true;
  }

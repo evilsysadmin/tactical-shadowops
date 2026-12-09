@@ -112,3 +112,16 @@ test('debrief displays individual observable markings on success and loss withou
  assert.deepEqual(collectedSalvage(sim.state),[{group:'weapons',id:'sidearm',quantity:2},{group:'weapons',id:'mp5',quantity:1}]);
  for(const phase of ['won','failed']){sim.state.phase=phase;assert.equal(collectedSalvageDisplay(sim.state),label);}
 });
+
+
+test('specialist jammer loot is explicit, finite, usable and survives reload',()=>{
+ const s=makeSim(MAP,{mode:'turns'}),a=s.state.agents[0],g=s.state.guards[2];
+ assert.equal(g.profile.id,'specialist');assert.equal(g.inventory.jammers,1);
+ Object.assign(g,{hp:0,x:a.x+.2,y:a.y,mode:'down'});a.jammers=0;
+ const empty={rounds:0,keycards:0,medkit:false};const p=s.previewSearch(0,{guard:2});assert.equal(p.availableConsumables.jammer,true);
+ assert.equal(s.searchBody(0,{guard:2,ids:[],consumables:empty}),false);
+ assert.ok(s.searchBody(0,{guard:2,ids:[],consumables:{...empty,jammer:true}}));assert.equal(a.jammers,1);assert.equal(a.jammerLootSource,2);assert.equal(g.inventory.jammers,0);assert.equal(g.jammerRecoveredBy,a.serviceId);
+ const fresh=makeSim(MAP,{mode:'turns'});assert.ok(fresh.restore(s.snapshot()));assert.equal(fresh.state.agents[0].jammerLootSource,2);
+ assert.equal(fresh.searchBody(0,{guard:2,ids:[],consumables:{...empty,jammer:true}}),false);
+ const actor=fresh.state.agents[0];fresh.state.security.sensors=[{id:'cam',x:actor.x+.2,y:actor.y,active:true}];assert.ok(fresh.jamCamera(0,'cam'));assert.equal(actor.jammers,0);assert.equal(actor.jammerLootSource,undefined);
+});

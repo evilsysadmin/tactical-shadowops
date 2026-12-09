@@ -333,7 +333,15 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   else if(t.kind==='sensor'){t.item.active=false;t.item.alerted=false;t.item.jamRounds=0;notify(a.name+': cámara desactivada.');}
   else if(t.kind==='computer'){t.item.hacked=true;state.security.patrolsRevealed=true;notify(a.name+': datos descargados. Rutas de patrulla reveladas.');}
   else if(t.kind==='alarm'){t.item.hacked=true;if(state.lockdown&&state.security.alarms.every(p=>p.hacked)){state.lockdown=false;state.lockdownEvents++;notify(a.name+': alarma general silenciada.');}else notify(a.name+': panel de alarma desactivado. La alarma no podrá escalar.');}
-  else if(t.kind==='breaker'){t.item.hacked=true;state.blackouts++;const g=state.guards.filter(o=>o.hp>0&&!o.engaged&&o.mode!=='suspect').sort((p,q)=>dist(p,t.item)-dist(q,t.item))[0];if(g){g.mode='investigate';g.searchTime=BODY_SEARCH;g.lastSeen={x:t.item.x,y:t.item.y};g.route=path(g,g.lastSeen)||[];g.checked=null;}notify(a.name+': apagón. '+(g?'Un vigilante va a revisar el cuadro.':''));}
+  else if(t.kind==='breaker'){
+   t.item.hacked=true;state.blackouts++;
+   // Preserve existing incidents and send only a free patrol with a valid route.
+   const candidates=state.guards.filter(o=>o.hp>0&&!o.engaged&&o.mode==='patrol').sort((p,q)=>dist(p,t.item)-dist(q,t.item));
+   let g=null,route=null;
+   for(const candidate of candidates){const planned=path(candidate,t.item);if(planned?.length){g=candidate;route=planned;break;}}
+   if(g){g.mode='investigate';g.searchTime=BODY_SEARCH;g.lastSeen={x:t.item.x,y:t.item.y};g.route=route;g.checked=null;}
+   notify(a.name+': apagón. '+(g?'Un vigilante va a revisar el cuadro.':''));
+  }
   else{t.item.locked=false;state.doorEvents++;notify(a.name+': cerradura electrónica desbloqueada.');}
  }
  // Searching a downed guard: its keycard opens electronic locks without a hack

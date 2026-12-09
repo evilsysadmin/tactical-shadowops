@@ -1006,6 +1006,19 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
    }
    const target=state.agents.filter(a=>sees(g,a)).sort((a,b)=>dist(g,a)-dist(g,b))[0];
    if(body&&!target){g.mode="investigate";g.searchTime=BODY_SEARCH;g.lastSeen={x:body.x,y:body.y};g.route=path(g,g.lastSeen)||[];continue;}
+   // Visible physical camera damage is evidence, unlike a silent hack,
+   // temporary interference or a local loss of power. Do not divert busy guards.
+   if(!body&&!target&&g.mode==='patrol'){
+    for(const camera of state.security.sensors){
+     if(!camera.destroyed||camera.damageNoticed||!inView(g,camera,BODY_SIGHT)||!clearSight(g,camera))continue;
+     const route=path(g,camera);if(!route?.length)continue;
+     camera.damageNoticed=true;state.warningEvents++;
+     g.mode='investigate';g.searchTime=BODY_SEARCH;g.lastSeen={x:camera.x,y:camera.y};g.route=route;g.checked=null;
+     notify('Un vigilante descubre una cámara destruida y va a revisar la zona.');
+     break;
+    }
+    if(g.mode==='investigate')continue;
+   }
    // A patrolling guard that sees a fresh smoke cloud walks over to check it
    // (one guard per cloud); inside the cloud it is as blind as anyone.
    const cloud=!body&&!target&&g.mode==="patrol"?state.smokes.find(c=>!c.noticed&&inView(g,c,SIGHT.stand+c.r)):null;

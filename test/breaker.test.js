@@ -35,3 +35,22 @@ test('a breaker must sit on floor and power zones the map has',()=>{
  assert.throws(bad({x:10.5,y:2.5}),/is not on floor/);
  assert.throws(bad({zones:[]}),/needs zones/);
 });
+
+test('a blackout preserves existing guard investigations and dispatches a free patrol',()=>{
+ const {s,b}=setup();
+ const free=s.state.guards.at(-1),busy=s.state.guards.slice(0,-1);
+ for(const g of busy)Object.assign(g,{mode:'investigate',lastSeen:{x:g.x,y:g.y},route:[],searchTime:6});
+ const before=busy.map(g=>structuredClone({mode:g.mode,lastSeen:g.lastSeen,route:g.route,searchTime:g.searchTime}));
+ assert.ok(s.hack(0));assert.equal(b.hacked,true);
+ assert.deepEqual(busy.map(g=>({mode:g.mode,lastSeen:g.lastSeen,route:g.route,searchTime:g.searchTime})),before);
+ assert.equal(free.mode,'investigate');assert.deepEqual(free.lastSeen,{x:b.x,y:b.y});
+ assert.ok(free.route.length);
+});
+test('a blackout still succeeds without diverting busy guards when no patrol is free',()=>{
+ const {s,b}=setup();
+ for(const g of s.state.guards)Object.assign(g,{mode:'investigate',lastSeen:{x:g.x,y:g.y},route:[],searchTime:6});
+ const before=structuredClone(s.state.guards);
+ assert.ok(s.hack(0));assert.equal(b.hacked,true);assert.equal(s.state.blackouts,1);
+ assert.deepEqual(s.state.guards,before);
+ assert.doesNotMatch(s.state.message,/va a revisar/);
+});

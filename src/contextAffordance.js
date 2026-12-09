@@ -6,9 +6,10 @@ export function contextAffordance(sim,x,y){
  const target=contextObjectAt(sim,x,y);
  if(!target)return null;
  const agent=sim.selection()[0],index=sim.state.agents.indexOf(agent);
- // The sensor is inspectable, but cannot be hacked directly.
- const command=index>=0&&!target.label.startsWith('Sensor ·')?(target.kind==='vent'?contextVentOrder(sim,index,target.x,target.y):contextDeviceOrder(sim,index,target.x,target.y)):null;
- return {...target,command:command?.ok?command.label:null,color:command?.ok?0x89e5d6:0xa2b4b9};
+ // Use the same validated contextual commands as the radial, including cameras.
+ const primary=index>=0?(target.kind==='vent'?contextVentOrder(sim,index,target.x,target.y):contextDeviceOrder(sim,index,target.x,target.y)):null;
+ const command=[primary,primary?.jam,primary?.attack].find(action=>action?.ok);
+ return {...target,command:command?.label??null,color:command?0x89e5d6:0xa2b4b9};
 }
 export function drawContextAffordance(gfx,target,scale){
  const x=target.x*scale,y=target.y*scale,r=14,arm=5;

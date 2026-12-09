@@ -65,3 +65,16 @@ test('explicit device request never falls back to another target or bypasses AP 
  assert.equal(s.previewHack(0,request).reason,'none');assert.equal(s.hack(0,request),false);assert.equal(a.ap,6);assert.equal(s.state.security.terminals[0].hacked,false);
  a.ap=1;const terminal={kind:'terminal',target:s.state.security.terminals[0].id};assert.equal(s.previewHack(0,terminal).reason,'budget');assert.equal(s.hack(0,terminal),false);assert.equal(a.ap,1);
 });
+
+
+test('explicit camera hack disables only the chosen sensor and preserves alert history',()=>{
+ const s=makeSim(MAP,{mode:'turns'}),a=s.state.agents[0];
+ const sensor={id:'chosen',x:a.x,y:a.y,active:true,alerted:true};
+ const other={...sensor,id:'other'};s.state.security.sensors=[sensor,other];
+ const request={kind:'sensor',target:sensor.id};
+ a.ap=1;assert.equal(s.previewHack(0,request).reason,'budget');assert.equal(s.hack(0,request),false);assert.equal(sensor.active,true);assert.equal(a.ap,1);
+ a.ap=6;sensor.x=a.x+20;assert.equal(s.previewHack(0,request).reason,'none');assert.equal(s.hack(0,request),false);assert.equal(a.ap,6);
+ sensor.x=a.x;const warnings=s.state.warningEvents;assert.ok(s.previewHack(0,request).ok);assert.ok(s.hack(0,request));
+ assert.equal(sensor.active,false);assert.equal(sensor.alerted,false);assert.equal(other.active,true);assert.equal(a.ap,3);assert.equal(a.record.hacks,1);assert.equal(s.state.warningEvents,warnings);
+ assert.equal(s.previewHack(0,request).ok,false);assert.equal(s.hack(0,request),false);
+});

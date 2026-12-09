@@ -311,7 +311,14 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   for(const d of doors.values()){if(!d.locked)continue;const c=center(d.x,d.y);if(dist(a,c)<=1.55&&Math.abs(tile(a).x-d.x)+Math.abs(tile(a).y-d.y)<=1)out.push({kind:'lock',id:key(d.x,d.y),x:c.x,y:c.y,item:d});}
   return out.sort((p,q)=>dist(a,p)-dist(a,q));
  }
- const findTarget=(a,kind,id)=>hackTargets(a).find(t=>t.kind===kind&&t.id===id)||null;
+ // Cameras are explicitly targeted via Use; never hijack the existing nearest-device shortcut.
+ const findTarget=(a,kind,id)=>{
+  if(kind==='sensor'){
+   const s=state.security.sensors.find(s=>s.id===id&&s.active&&dist(a,s)<=HACK_REACH&&sight(a,s));
+   return s?{kind,id:s.id,x:s.x,y:s.y,item:s}:null;
+  }
+  return hackTargets(a).find(t=>t.kind===kind&&t.id===id)||null;
+ };
  function previewHack(index=state.selected,requested=null){
   const a=state.agents[index];if(!a||a.hp<=0)return null;
   const t=requested==null?hackTargets(a)[0]:findTarget(a,requested.kind,requested.target),card=t?.kind==='lock'&&state.keycards>0,ap=turnMode?(card?AP_COST.keycard:hackAp(a.skills)):0,seconds=turnMode||card?0:hackSeconds(a.skills);
@@ -321,6 +328,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
  function completeHack(a,t){
   a.hack=null;a.record.hacks++;
   if(t.kind==='terminal'){t.item.hacked=true;for(const s of state.security.sensors)if(t.item.links.includes(s.id))s.active=false;notify(a.name+': terminal comprometido. Sensores desactivados.');}
+  else if(t.kind==='sensor'){t.item.active=false;t.item.alerted=false;notify(a.name+': cámara desactivada.');}
   else if(t.kind==='computer'){t.item.hacked=true;state.security.patrolsRevealed=true;notify(a.name+': datos descargados. Rutas de patrulla reveladas.');}
   else if(t.kind==='alarm'){t.item.hacked=true;if(state.lockdown&&state.security.alarms.every(p=>p.hacked)){state.lockdown=false;state.lockdownEvents++;notify(a.name+': alarma general silenciada.');}else notify(a.name+': panel de alarma desactivado. La alarma no podrá escalar.');}
   else if(t.kind==='breaker'){t.item.hacked=true;state.blackouts++;const g=state.guards.filter(o=>o.hp>0&&!o.engaged&&o.mode!=='suspect').sort((p,q)=>dist(p,t.item)-dist(q,t.item))[0];if(g){g.mode='investigate';g.searchTime=BODY_SEARCH;g.lastSeen={x:t.item.x,y:t.item.y};g.route=path(g,g.lastSeen)||[];g.checked=null;}notify(a.name+': apagón. '+(g?'Un vigilante va a revisar el cuadro.':''));}

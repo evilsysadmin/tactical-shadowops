@@ -1002,6 +1002,8 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   }
   if(enemyPhase)reactOverwatch();
   if(enemyPhase)for(const g of state.guards){
+   // A repair advances only on consecutive enemy updates at the assigned device.
+   const previousRepair=g.breakerRepair;delete g.breakerRepair;
    if(g.hp===0)continue;
    if(g.closeDoor){const d=doors.get(g.closeDoor),c=d&&center(d.x,d.y);
     if(!d||!d.open||g.mode==='combat')g.closeDoor=null;
@@ -1060,8 +1062,14 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
     g.route=path(g,g.lastSeen)||[];
    }
    if(g.mode==="investigate"){
-    // A guard that reaches a tripped breaker switches the lights back on.
-    for(const b of state.security.breakers)if(b.hacked&&dist(b,g)<=1.4){b.hacked=false;notify('Un vigilante restablece la luz.');}
+    // Technical work requires a continuous inspection at the assigned breaker.
+    const breaker=state.security.breakers.find(b=>b.hacked&&g.lastSeen&&dist(g.lastSeen,b)<.01&&dist(b,g)<=1.4&&sight(g,b));
+    if(breaker){
+     const duration=g.profile?.id==='specialist'?.8:2;
+     const seconds=(previousRepair?.id===breaker.id?previousRepair.seconds:0)+dt;
+     if(seconds+1e-8<duration){g.breakerRepair={id:breaker.id,seconds};continue;}
+     breaker.hacked=false;notify('Un vigilante restablece la luz.');
+    }
     if(cabinetCheck(g)&&g.mode!=="investigate")continue;
     // Search time is time spent inspecting the location, not travel time.
     if(g.route.length){move(g,1.55,dt);continue;}

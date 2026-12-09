@@ -5,8 +5,14 @@ import {pickupLoad} from '../src/carriedLoad.js';
 import {carriedLoot} from '../src/carriedLoot.js';
 test('pickup accepts exact capacity, refuses overflow, and supports empty pickups',()=>{
  const sim=makeSim(MAP,{mode:'turns'}),a=sim.state.agents[0];
+ // Explicitly start without a jammer for the original exact-capacity case.
+ a.jammers=0;
  const owned=[{group:'weapons',id:'sidearm',quantity:5}];
  assert.equal(pickupLoad(a,owned,[{group:'weapons',id:'sidearm',quantity:1}],true).ok,true);
+ a.jammers=1;
+ assert.equal(pickupLoad(a,owned,[{group:'weapons',id:'sidearm',quantity:1}],true).ok,false);
+ a.jammers=0;
+ assert.equal(pickupLoad(a,owned,[{group:'weapons',id:'sidearm',quantity:1}],true,true).ok,false);
  assert.equal(pickupLoad(a,owned,[{group:'weapons',id:'sidearm',quantity:2}],false).ok,false);
  assert.equal(pickupLoad(a,[{group:'weapons',id:'sidearm',quantity:100}],[],false).ok,true);
 });

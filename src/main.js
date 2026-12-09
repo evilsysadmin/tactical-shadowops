@@ -403,6 +403,7 @@ function refreshMobileMapZoom(){
  const label=mobileCameraMode==='manual'?'Centrar':zoomed?'Mapa':'Centrar';
  mobileMapZoom.setAttribute('aria-label',mobileCameraMode==='manual'||!zoomed?'Centrar en el operativo':'Ver mapa completo');
  if(mobileMapZoom.textContent!==label)mobileMapZoom.textContent=label;
+ mobileMapZoom.dataset.view=label==='Centrar'?'center':'overview';
 }
 function refreshAllyLocator(){
  const target=touchPhone.matches&&!briefing&&sim.state.phase==='active'&&mobileCameraMode!=='overview'&&!mobileRoomTransition&&!roomCameraLocked()?offscreenAlly(sim.state.agents,sim.state.selected,view,viewportW,viewportH,S):null;
@@ -1055,12 +1056,14 @@ const syncCanvasSize=()=>{
  if(!width||!height)return;
  if(width!==parentWidth||height!==parentHeight){
   parentWidth=width;parentHeight=height;
-  // Keep world units and horizontal fit scale fixed. Only the logical
-  // viewport gains height, so sprites never stretch and overview still fits.
+  // Expand the camera on the long axis, not the sprite scale. Overview
+  // still contains the entire map; zoomed rooms can occupy the extra space.
   const tall=touchPhone.matches&&width<height&&width<=600&&matchMedia('(orientation:portrait)').matches;
+  const wide=touchPhone.matches&&matchMedia('(min-width:700px) and (max-width:1100px) and (orientation:landscape) and (min-aspect-ratio:19/10) and (max-height:600px)').matches;
+  const nextW=wide?Math.max(W,Math.round(H*width/height)):W;
   const nextH=tall?Math.max(H,Math.round(W*height/width)):H;
-  if(nextH!==viewportH){
-   viewportH=nextH;cameraModel=makeCamera(W,H,viewportW,viewportH);
+  if(nextW!==viewportW||nextH!==viewportH){
+   viewportW=nextW;viewportH=nextH;cameraModel=makeCamera(W,H,viewportW,viewportH);
    mobileRoomTransition=null;
    this.scale.setGameSize(viewportW,viewportH);
    camera.setSize(viewportW,viewportH);

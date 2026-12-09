@@ -21,3 +21,12 @@ test('tall viewport centers oversized axes and preserves world-scale mapping',()
  const p=tall.pan(v,9999,9999);assert.deepEqual(tall.world(p,960,1440),{x:960,y:624});
  const q=tall.zoom(fit,2,480,720);assert.deepEqual(tall.world(q,480,720),{x:480,y:312});
 });
+
+test('wide viewport exposes more horizontal world at the same scale',()=>{
+ const wide=makeCamera(960,624,1440,624),v=wide.fit();
+ assert.deepEqual(wide.world(v,720,312),{x:480,y:312});
+ assert.deepEqual(wide.pan(v,999,999),v);
+ const z=wide.zoom(v,2,720,312);
+ assert.deepEqual(wide.world(z,0,312),{x:120,y:312});
+ assert.deepEqual(wide.world(wide.pan(z,9999,0),1440,312),{x:960,y:312});
+});

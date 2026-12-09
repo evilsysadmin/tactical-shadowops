@@ -463,7 +463,7 @@ try{
     const orders=document.querySelector('#bar>.deck-section:not(.command-section)'),actions=document.querySelector('#bar .actions');
     return {board:{width:board.width,height:board.height,left:board.left,right:board.right},barLeft:bar.left,endRight:end.right,endWidth:end.width,endBottom:end.bottom,cameraBottom:camera.bottom,orderHeight:orders.clientHeight,orderOverflow:getComputedStyle(orders).overflowY,columns:getComputedStyle(actions).gridTemplateColumns.split(' ').length,topHidden:document.getElementById('end-turn-top').getClientRects().length===0,scroll:document.documentElement.scrollWidth};
    });
-   assert.ok(layout.board.width>0&&layout.board.height>0&&(width>height?Math.abs(layout.board.width/layout.board.height-20/13)<.04:layout.board.height>layout.board.width),'viewport adapts to orientation '+JSON.stringify(layout));
+   assert.ok(layout.board.width>0&&layout.board.height>0&&(width>height?Math.abs(layout.board.width/layout.board.height-width/height)<.12:layout.board.height>layout.board.width),'viewport adapts to orientation '+JSON.stringify(layout));
    assert.ok(await page.evaluate(()=>matchMedia('(pointer:coarse)').matches),'rotation retains coarse pointer');
    assert.equal(await page.locator('#mobile-rotate-hint').count(),0,'rotation does not introduce a redundant hint');
    assert.equal(await page.locator('#mobile-landscape').isVisible(),width<height,'landscape affordance follows orientation');
@@ -471,7 +471,9 @@ try{
    if(width>height){
     const field=await page.locator('.field-frame').boundingBox();
     assert.ok(field.width>=width-20,'floating HUD uses the full field width '+JSON.stringify(field));
-    assert.ok(layout.board.right-layout.barLeft<=35,'edge controls do not cover the playable center '+JSON.stringify(layout));
+    assert.ok(layout.board.width>=width-20&&layout.barLeft>width*.65,'native wide battlefield with edge controls '+JSON.stringify(layout));
+    const wideCanvas=await canvas.boundingBox();assert.ok(wideCanvas.width>=width-22&&wideCanvas.height>=height-16,'actual canvas fills landscape, not just its wrapper');
+    for(const id of ['mobile-known-map','mobile-map-zoom']){const b=page.locator('#'+id);assert.ok(await b.getAttribute('aria-label'));const r=await b.boundingBox();assert.ok(r.width>=44&&r.height>=44,'accessible map control');}
     assert.ok(await page.evaluate(()=>{const r=document.getElementById('game').getBoundingClientRect();return !!document.elementFromPoint(r.left+r.width/2,r.top+r.height/2)?.closest('#game');}),'center of battlefield receives input');
     assert.ok(layout.endBottom<=height+1&&layout.cameraBottom<=height+1,'turn and camera controls within landscape viewport '+JSON.stringify(layout));
     assert.equal(layout.orderHeight,0,'landscape uses context instead of permanent palette');

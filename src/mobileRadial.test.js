@@ -54,8 +54,21 @@ test('hardware takes priority when a vent and hardware action overlap',()=>{
 });
 
 
-test('camera shot belongs to attack while jammer remains interaction',()=>{
- const f=fixture(['hack-device','camera-shot','camera-jam']);
- assert.equal(f.actions.children[0],f.buttons[0]);f.actions.children.find(b=>b.dataset.contextGroup==='attack').onclick();assert.deepEqual(f.actions.children,[f.buttons[1]]);
- f.close.onclick();f.actions.children.find(b=>b.dataset.contextGroup==='interact').onclick();assert.deepEqual(f.actions.children,[f.buttons[2]]);
+test('camera root exposes three original commands in one tap without duplicate commands',()=>{
+ const f=fixture(['hack-device','camera-shot','camera-jam','smoke','quiet','reload']);
+ assert.equal(f.title.textContent,'Cámara');
+ assert.deepEqual(f.actions.children.slice(0,3),f.buttons.slice(0,3));
+ assert.equal(f.buttons[0].children.at(-1).textContent,'Hackear');
+ assert.equal(f.actions.children.length,4);assert.equal(f.used(),0);
+ f.actions.children.find(b=>b.dataset.contextGroup==='other').onclick();
+ f.actions.children.find(b=>b.dataset.contextGroup==='attack').onclick();
+ assert.deepEqual(f.actions.children,[f.buttons[3]]);
+ f.close.onclick();f.close.onclick();
+ assert.deepEqual(f.actions.children.slice(0,3),f.buttons.slice(0,3));
+ assert.equal(f.used(),0);f.buttons[2].onclick();assert.equal(f.used(),1);
+});
+test('blocked camera actions remain visible and keep original validation',()=>{
+ const f=fixture(['hack-device','camera-shot','camera-jam'],true);
+ assert.deepEqual(f.actions.children,f.buttons);assert.equal(f.close.focused,true);
+ for(const b of f.actions.children)b.onclick();assert.equal(f.used(),0);
 });

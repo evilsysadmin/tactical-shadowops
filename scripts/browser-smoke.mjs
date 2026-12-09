@@ -977,6 +977,7 @@ try{
    await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y,id:1}]});
    const radial=phone.locator('#fire-menu');await radial.waitFor({state:'visible',timeout:3000});
    await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+   await phone.waitForFunction(()=>document.querySelector('#fire-menu')?.classList.contains('mobile-radial')&&document.querySelector('#fire-menu-title')?.textContent==='Cámara');
    assert.equal(await radial.locator('h3').textContent(),'Cámara');
    for(const id of ['hack-device','camera-shot','camera-jam']){
     const button=radial.locator('[data-action="'+id+'"]');assert.equal(await button.count(),1);assert.ok(await button.isVisible());assert.ok(await button.getAttribute('aria-label'));

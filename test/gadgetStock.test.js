@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {normalizeGadgetStock,tradeJammers,reserveJammers,JAMMER_MARKET,jammerDeploymentPlan,jammerRecoveryEvidence} from '../src/gadgetStock.js';
+import {normalizeGadgetStock,tradeJammers,reserveJammers,JAMMER_MARKET,jammerDeploymentPlan,jammerRecoveryEvidence,lootedJammerRecovery} from '../src/gadgetStock.js';
 import {ECONOMY_KEY,readEconomy,tradeJammerStock,beginEconomyRunWithStock,settleEconomyRun} from '../src/economy.js';
 const storage=()=>{const m=new Map([[ECONOMY_KEY,JSON.stringify({version:1,balance:1000})]]);return {getItem:k=>m.get(k),setItem:(k,v)=>m.set(k,v)};};
 test('legacy stock has no free owned gadgets and malformed or depleted vendor counts cannot replenish',()=>{
@@ -60,4 +60,14 @@ test('failed settlement write cannot duplicate returned gadgets',()=>{
  const s=storage();assert.ok(tradeJammerStock(s).accepted);const run=beginEconomyRunWithStock(s,{},0,undefined,1,[true,false]);
  const report={success:true,jammerRecovery:[true,false]},before=readEconomy(s),bad={getItem:s.getItem,setItem(){throw Error('quota');}};
  assert.equal(settleEconomyRun(bad,run.id,report).accepted,false);assert.deepEqual(readEconomy(s),before);assert.equal(settleEconomyRun(s,run.id,report).recoveredJammers,1);assert.equal(readEconomy(s).gadgetStock.jammers,1);
+});
+
+
+test('looted charge returns once with its real source and never as an unused purchase',()=>{
+ const state={mode:'turns',phase:'won',agents:[{name:'Vega',hp:50,jammers:1,jammerLootSource:0},{name:'Echo',hp:100,jammers:0}],guards:[{hp:0,searched:true,jammerRecoveredBy:'Vega'}]};
+ assert.deepEqual(jammerRecoveryEvidence(state),[false,false]);assert.deepEqual(lootedJammerRecovery(state),[true,false]);
+ const s=storage();assert.ok(tradeJammerStock(s,1).accepted);const run=beginEconomyRunWithStock(s,{},0,undefined,1,[true,false]);
+ const report={success:true,jammerRecovery:jammerRecoveryEvidence(state),lootedJammers:lootedJammerRecovery(state)};
+ assert.equal(settleEconomyRun(s,run.id,report).recoveredJammers,1);assert.equal(readEconomy(s).gadgetStock.jammers,1);assert.equal(settleEconomyRun(s,run.id,report).accepted,false);
+ state.guards[0].jammerRecoveredBy='Echo';assert.deepEqual(lootedJammerRecovery(state),[false,false]);
 });

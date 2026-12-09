@@ -29,10 +29,10 @@ export function lootEntries(objects){
 
 // Consumables are chosen separately from recovered equipment identities.
 // Omitted selection retains the legacy engine API; the picker always sends explicit quantities.
-export function bodyConsumablePlan(inventory,canTakeMedkit,selection){
- const available={rounds:inventory.rounds,keycards:inventory.keycards,medkit:inventory.medkits>0&&canTakeMedkit};
+export function bodyConsumablePlan(inventory,canTakeMedkit,selection,canTakeJammer=false){
+ const available={rounds:inventory.rounds,keycards:inventory.keycards,medkit:inventory.medkits>0&&canTakeMedkit,...(inventory.jammers===1&&canTakeJammer?{jammer:true}:{})};
  const explicit=selection!==undefined;
  const take=explicit?selection:{rounds:available.rounds,keycards:available.keycards,medkit:available.medkit};
- if(!take||typeof take!=='object'||Array.isArray(take)||!Number.isSafeInteger(take.rounds)||take.rounds<0||take.rounds>available.rounds||!Number.isSafeInteger(take.keycards)||take.keycards<0||take.keycards>available.keycards||typeof take.medkit!=='boolean'||take.medkit&&!available.medkit)return {ok:false,available};
- return {ok:true,available,rounds:take.rounds,keycards:take.keycards,medkit:take.medkit,any:take.rounds>0||take.keycards>0||take.medkit};
+ if(!take||typeof take!=='object'||Array.isArray(take)||!Number.isSafeInteger(take.rounds)||take.rounds<0||take.rounds>available.rounds||!Number.isSafeInteger(take.keycards)||take.keycards<0||take.keycards>available.keycards||typeof take.medkit!=='boolean'||take.medkit&&!available.medkit||(take.jammer!==undefined&&typeof take.jammer!=='boolean')||take.jammer&&!available.jammer)return {ok:false,available};
+ return {ok:true,available,rounds:take.rounds,keycards:take.keycards,medkit:take.medkit,...(take.jammer===true?{jammer:true}:{}),any:take.rounds>0||take.keycards>0||take.medkit||take.jammer===true};
 }

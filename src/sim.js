@@ -92,6 +92,8 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
  for(const l of state.security.locks){const d=doorAt(l.x,l.y);if(d)d.locked=true;}
  const lockedDoor=(x,y)=>{const d=doorAt(x,y);return !!d&&d.locked&&!d.open;};
  const turnMode=mode==='turns';
+ // Only new tactical specialist inventories contain a real lootable jammer.
+ if(turnMode)for(const g of state.guards)if(g.profile?.id==='specialist')g.inventory.jammers=1;
  state.mode=turnMode?'turns':'realtime';
  state.turn=turnMode?{round:1,stage:'player',remaining:0}:null;
  if(turnMode){state.paused=false;for(const a of state.agents){a.ap=a.apMax;a.overwatch=false;}}
@@ -336,7 +338,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
  }
  // Searching a downed guard: its keycard opens electronic locks without a hack
  // (one AP, instant and silent), and its spare rounds top up the active weapon.
- const bodyHasLoot=g=>g&&!g.stashed&&(!g.searched||Array.isArray(g.remainingLoot)&&g.remainingLoot.length>0||g.inventory?.rounds>0||g.inventory?.keycards>0||g.inventory?.medkits>0);
+ const bodyHasLoot=g=>g&&!g.stashed&&(!g.searched||Array.isArray(g.remainingLoot)&&g.remainingLoot.length>0||g.inventory?.rounds>0||g.inventory?.keycards>0||g.inventory?.medkits>0||g.inventory?.jammers>0);
  function reachableSearchBody(a,g){
   if(!g||g.hp!==0||g.stashed)return false;
   if(a.dragging!=null)return state.guards[a.dragging]===g;
@@ -357,8 +359,8 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   const reason=state.phase!=='active'?'inactive':!g?unavailable:a.hack?'busy':turnMode&&!ready()?'phase':turnMode&&a.ap<ap?'budget':null;
   const gi=g?state.guards.indexOf(g):-1;
   const inventory=gi>=0?guardInventory(gi,g):{rounds:0,keycards:0,medkits:0,equipment:[]};
-  const consumables=bodyConsumablePlan(inventory,a.loadout.medkits<MEDKIT_CAP,selection?.consumables);
-  const medkit=consumables.ok&&consumables.medkit,rounds=consumables.ok?consumables.rounds:0,keycards=consumables.ok?consumables.keycards:0;
+  const consumables=bodyConsumablePlan(inventory,a.loadout.medkits<MEDKIT_CAP,selection?.consumables,turnMode&&!(a.jammers>0));
+  const medkit=consumables.ok&&consumables.medkit,jammer=consumables.ok&&consumables.jammer===true,rounds=consumables.ok?consumables.rounds:0,keycards=consumables.ok?consumables.keycards:0;
   const objects=g?bodyLootObjects(gi,g):[],carried=carriedLoot(state,a),current=carriedLoad(a,carried);
   const explicit=selection?.consumables!==undefined;
   const partition=bodyLootPartition(objects,selection?.ids??null,current.capacity-current.total-(medkit?1:0),a.serviceId??a.name,explicit&&!!consumables.any);
@@ -366,7 +368,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   const load=pickupLoad(a,carried,salvage,medkit);
   const failure=selection&&selection.guard!==gi?'stale':!consumables.ok?'invalid-selection':!partition.ok?partition.reason:explicit&&!consumables.any&&!partition.taken.length?'empty':g?.searched&&!consumables.any&&!partition.taken.length?'empty':!load.ok?'capacity':null;
   const why=reason??failure,available=consumables.available;
-  return {ok:why===null,reason:why,ap,guard:gi,rounds,keycards,keycard:keycards>0&&state.keycards===0,medkit,salvage,load,choices:bodyLootChoices(objects),availableConsumables:available,canSelect:reason===null&&(objects.length>0||available.rounds>0||available.keycards>0||available.medkit)};
+  return {ok:why===null,reason:why,ap,guard:gi,rounds,keycards,keycard:keycards>0&&state.keycards===0,medkit,jammer,salvage,load,choices:bodyLootChoices(objects),availableConsumables:available,canSelect:reason===null&&(objects.length>0||available.rounds>0||available.keycards>0||available.medkit||available.jammer)};
  }
  function previewLootAccessory(id,index=state.selected,key=state.agents[index]?.loadout?.activeSlot){
   const a=state.agents[index],plan=carriedAccessoryPlan(state,a,id,key);
@@ -470,16 +472,17 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
  function searchBody(index=state.selected,selection=null){
   const plan=previewSearch(index,selection);if(!plan?.ok)return false;
   const a=state.agents[index],g=state.guards[plan.guard],inventory=guardInventory(plan.guard,g),current=carriedLoad(a,carriedLoot(state,a));
-  const partition=bodyLootPartition(bodyLootObjects(plan.guard,g),selection?.ids??null,current.capacity-current.total-(plan.medkit?1:0),a.serviceId??a.name,selection?.consumables!==undefined&&(plan.rounds>0||plan.keycards>0||plan.medkit));
+  const partition=bodyLootPartition(bodyLootObjects(plan.guard,g),selection?.ids??null,current.capacity-current.total-(plan.medkit?1:0),a.serviceId??a.name,selection?.consumables!==undefined&&(plan.rounds>0||plan.keycards>0||plan.medkit||plan.jammer));
   if(!partition.ok)return false;
   const first=!g.searched;
   if(turnMode&&!spend(a,plan.ap))return false;
   a.route=[];a.waypoints=[];a.target=null;clearHold(a);
   g.searched=true;g.salvageRecovered=true;g.recoveredObjects=[...(g.recoveredObjects??[]),...partition.taken];g.remainingLoot=partition.remaining;
-  g.inventory={equipment:[],rounds:inventory.rounds-plan.rounds,keycards:inventory.keycards-plan.keycards,medkits:inventory.medkits-(plan.medkit?1:0)};
+  g.inventory={equipment:[],rounds:inventory.rounds-plan.rounds,keycards:inventory.keycards-plan.keycards,medkits:inventory.medkits-(plan.medkit?1:0),...(inventory.jammers?{jammers:inventory.jammers-(plan.jammer?1:0)}:{})};
+  if(plan.jammer){a.jammers=1;a.jammerLootSource=plan.guard;g.jammerRecoveredBy=a.serviceId??a.name;}
   if(first)state.bodiesSearched++;state.keycards+=plan.keycards;a.loadout.reserve+=plan.rounds;if(plan.medkit)a.loadout.medkits++;
   const recoveredLabels=partition.taken.map(o=>salvageDisplayName(o.group,o.id,o.markingVisibility)).filter(Boolean).join(' · ');
-  notify(a.name+': cuerpo registrado. '+[plan.keycard&&'Tarjeta de acceso',plan.rounds>0&&plan.rounds+' balas',plan.medkit&&'un botiquín',recoveredLabels&&('Equipo recuperado: '+recoveredLabels+' (pendiente de extracción)')].filter(Boolean).join(', ')+'.');return true;
+  notify(a.name+': cuerpo registrado. '+[plan.keycard&&'Tarjeta de acceso',plan.rounds>0&&plan.rounds+' balas',plan.medkit&&'un botiquín',plan.jammer&&'un inhibidor',recoveredLabels&&('Equipo recuperado: '+recoveredLabels+' (pendiente de extracción)')].filter(Boolean).join(', ')+'.');return true;
  }
  // Silent takedown: an operative right behind or beside an unaware guard knocks
  // it out without a shot. Clean-run friendly, but the scuffle makes a faint noise.
@@ -878,7 +881,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   const plan=previewCameraJam(index,id);if(!plan?.ok)return false;
   const a=state.agents[index],camera=state.security.sensors.find(s=>s.id===id);
   if(!spend(a,plan.ap))return false;
-  a.jammers--;camera.jamRounds=plan.rounds;camera.alerted=false;
+  a.jammers--;delete a.jammerLootSource;camera.jamRounds=plan.rounds;camera.alerted=false;
   a.route=[];a.waypoints=[];a.target=null;clearHold(a);
   state.turn.stage='action';state.turn.remaining=.3;
   notify(a.name+': cámara inhibida durante '+plan.rounds+' turnos.');return true;

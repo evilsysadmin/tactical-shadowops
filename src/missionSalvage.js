@@ -9,7 +9,7 @@ const item=(group,id,quantity=1)=>({group,id,quantity});
 const count=n=>Number.isSafeInteger(n)&&n>=0?n:0;
 export function guardInventory(index,guard){
  const source=guard&&Object.hasOwn(guard,'inventory')?guard.inventory:createEnemyProfile(index)?.inventory;
- return {equipment:Array.isArray(source?.equipment)?source.equipment.filter(e=>salvageDefinition(e?.group,e?.id)&&Number.isSafeInteger(e.quantity)&&e.quantity>0).map(e=>({...e})):[],rounds:count(source?.rounds),keycards:count(source?.keycards),medkits:count(source?.medkits)};
+ return {equipment:Array.isArray(source?.equipment)?source.equipment.filter(e=>salvageDefinition(e?.group,e?.id)&&Number.isSafeInteger(e.quantity)&&e.quantity>0).map(e=>({...e})):[],rounds:count(source?.rounds),keycards:count(source?.keycards),medkits:count(source?.medkits),...(guard&&Object.hasOwn(guard,'inventory')&&source?.jammers===1?{jammers:1}:{})};
 }
 export function guardSalvage(index,guard){
  return guardInventory(index,guard).equipment;

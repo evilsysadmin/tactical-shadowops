@@ -48,13 +48,25 @@ export function normalizeJammerDeployment(value,issued,settled){
 }
 export function jammerRecoveryEvidence(state){
  if(state?.phase!=='won'||state?.mode!=='turns'||!Array.isArray(state.agents)||state.agents.length!==2)return [false,false];
- return state.agents.map(a=>a?.hp>0&&!a.downed&&a.jammers===1);
+ return state.agents.map(a=>a?.hp>0&&!a.downed&&a.jammers===1&&a.jammerLootSource===undefined);
+}
+// Looted charges have a distinct source and cannot also be returned as purchased.
+export function lootedJammerRecovery(state){
+ if(state?.phase!=='won'||state?.mode!=='turns'||!Array.isArray(state.agents)||state.agents.length!==2)return [false,false];
+ const seen=new Set();
+ return state.agents.map(a=>{
+  const index=a?.jammerLootSource,g=state.guards?.[index];
+  if(!(a?.hp>0)||a.downed||a.jammers!==1||!Number.isSafeInteger(index)||index<0||seen.has(index)||g?.hp!==0||g.searched!==true||g.jammerRecoveredBy!==(a.serviceId??a.name))return false;
+  seen.add(index);return true;
+ });
 }
 // Successful extraction returns only intact charges from the exact purchased
 // allocation. Legacy/free charges and superseded deployments are ineligible.
 export function recoverJammers(wallet,id,report){
  const stock=normalizeGadgetStock(wallet.gadgetStock),deployment=normalizeJammerDeployment(wallet.jammerDeployment,wallet.issued,wallet.settled);
- const recovered=report?.success===true&&deployment?.run===id&&validAllocation(report.jammerRecovery)?deployment.allocation.filter((assigned,i)=>assigned&&report.jammerRecovery[i]).length:0;
+ const purchased=report?.success===true&&deployment?.run===id&&validAllocation(report.jammerRecovery)?deployment.allocation.map((assigned,i)=>assigned&&report.jammerRecovery[i]):[false,false];
+ const looted=report?.success===true&&validAllocation(report.lootedJammers)?report.lootedJammers:[false,false];
+ const recovered=purchased.filter((v,i)=>v||looted[i]).length;
  if(!valid(stock.jammers+recovered))return {ok:false};
  return {ok:true,recovered,stock:{...stock,jammers:stock.jammers+recovered}};
 }

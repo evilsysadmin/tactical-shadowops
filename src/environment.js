@@ -70,6 +70,28 @@ export function surfaceWear(kind,x,y,S){
  }
  return marks;
 }
+// Architectural floor trim belongs to the existing room material. It is
+// painted only against solid walls (never along doors or thin partitions).
+// Low contrast and inset from the wall so it reads as a skirting board,
+// not as a second collision edge.
+const trimMaterials={
+ concrete:[0x1d2b31,0x829498],service:[0x222e30,0x87948a],
+ office:[0x342c25,0xad9775],archive:[0x25333e,0x8597a3],
+ datacenter:[0x17262e,0x6d8b98],cleanroom:[0x374649,0xb7c5c0]
+};
+export function roomSkirting(cell,x,y,S,kind,hasPartition=()=>false){
+ if(cell(x,y)==='#'||cell(x,y)==='D'||hasPartition(x,y))return [];
+ const [base,edge]=trimMaterials[kind]??trimMaterials.concrete;
+ const marks=[],sides=[['north',0,-1],['east',1,0],['south',0,1],['west',-1,0]];
+ for(const [side,dx,dy] of sides){
+  if(cell(x+dx,y+dy)!=='#'||hasPartition(x+dx,y+dy))continue;
+  const rect=(inset,thick)=>side==='north'?[0,inset,S,thick]:side==='south'?[0,S-inset-thick,S,thick]:side==='west'?[inset,0,thick,S]:[S-inset-thick,0,thick,S];
+  marks.push({rect:rect(0,S*.055),color:base,alpha:.60},
+   {rect:rect(S*.055,S*.018),color:edge,alpha:.32},
+   {rect:rect(S*.073,S*.022),color:0x101a20,alpha:.18});
+ }
+ return marks;
+}
 // Room-local illumination. Also read by the simulation: under a lamp, crouching
 // no longer shortens how far guards see an operative (see sim.detectRange).
 export function ambientLight(x,y,scenario){
@@ -141,6 +163,7 @@ export function drawEnvironment(g,sim,S,{materials=false}={}){
   for(let i=0;i<8;i++){g.fillStyle(i%2?0xd7dfd9:0x0c1519,.055);g.fillRect(bx+tileNoise(x,y,i*3+1)*(S-4),by+tileNoise(x,y,i*3+2)*(S-2),1+tileNoise(x,y,i*3+3)*4,1);}
   // Shadows are inside walkable floor tiles; no new collision.
   for(const {rect:[sx,sy,sw,sh],alpha} of floorContactShadows(cell,x,y,S)){g.fillStyle(0x080d12,alpha);g.fillRect(bx+sx,by+sy,sw,sh);}
+  for(const {rect:[u,v,mw,mh],color,alpha} of roomSkirting(cell,x,y,S,kind,(px,py)=>partitions.has(px+','+py))){g.fillStyle(color,alpha);g.fillRect(bx+u,by+v,mw,mh);}
   const partition=partitions.get(x+','+y);
   if(partition){const horizontal=partition.w>partition.h;g.fillStyle(palettes[floorKind(x+(horizontal?0:1),y+(horizontal?1:0),scenario)][0]);if(horizontal)g.fillRect(bx,by+S/2,S,S/2);else g.fillRect(bx+S/2,by,S/2,S);if(materials){const other=floorMaterial(floorKind(x+(horizontal?0:1),y+(horizontal?1:0),scenario),x,y);if(horizontal)g.material(other,bx,by+S/2,S,S/2,.72,[0,.5,1,.5]);else g.material(other,bx+S/2,by,S/2,S,.72,[.5,0,.5,1]);}}
   if(kind==='service'&&x%4===1&&y===8){g.lineStyle(2,0x9d9360,.22);g.lineBetween(bx+4,by+4,bx+S-4,by+4);}

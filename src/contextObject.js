@@ -16,7 +16,7 @@ export function contextObjectAt(sim,x,y){
  }
  for(const item of security.sensors||[]){
   const d=Math.hypot(x-item.x,y-item.y);
-  if(d<.35)candidates.push({d,x:item.x,y:item.y,label:'Sensor · '+(!item.active?'Desactivado':item.alerted?'Alerta':'Activo')});
+  if(d<.35)candidates.push({d,x:item.x,y:item.y,label:'Sensor · '+(item.destroyed?'Destruido':!item.active?'Desactivado':item.alerted?'Alerta':'Activo')});
  }
  // Inspect the visible hatch, not its remote destination.
  for(const v of sim.state.vents||[])for(const e of v.ends){

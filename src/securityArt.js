@@ -2,7 +2,7 @@
 // the same device states already rendered on the tactical board.
 const cyan=0x8fd3ff,green=0x6bd69a,amber=0xe6c578,red=0xff6b6b,off=0x637078;
 export function securityArtState(kind,device){
- if(kind==='sensor')return !device.active?{state:'off',color:off}:device.alerted?{state:'alert',color:red}:{state:'active',color:cyan};
+ if(kind==='sensor')return device.destroyed?{state:'destroyed',color:off}:!device.active?{state:'off',color:off}:device.alerted?{state:'alert',color:red}:{state:'active',color:cyan};
  if(device.hacked)return {state:'disabled',color:kind==='breaker'?off:green};
  return {state:'active',color:kind==='alarm'||kind==='lock'?red:kind==='terminal'?cyan:amber};
 }
@@ -15,6 +15,7 @@ export function drawSecurityHardware(g,kind,device,S,pulse=.5){
  if(kind==='sensor'){
   casing(16,12);rect(-5,-4,10,8,0x394b54);dot(0,0,3.8,color,.95);dot(0,-1,1.3,0xe1e9e9,.6);
   rect(-7,4,3,2,0x98a4a7);rect(4,4,3,2,0x98a4a7);
+  if(state==='destroyed'){g.lineStyle(1.5*k,0x181b1c,1);g.lineBetween(x-5*k,y-4*k,x+5*k,y+4*k);g.lineBetween(x+5*k,y-4*k,x-5*k,y+4*k);}
  }else if(kind==='terminal'){
   casing(24,20);rect(-9,-7,18,11,0x233d48);rect(-8,-6,16,9,color,state==='disabled'?.6:.35+p*.3);
   rect(-6,-3,10,1,0xc0e8df,.8);rect(-6,0,6,1,0xc0e8df,.7);

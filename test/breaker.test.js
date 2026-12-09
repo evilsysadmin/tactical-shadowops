@@ -19,7 +19,7 @@ test('hacking the breaker puts out the lamps it powers, and crouching works agai
  const probe={x:LAMP.x,y:LAMP.y,crouch:true};assert.equal(s.detectRange(probe),SIGHT.crouch);
  assert.equal(s.lightAt(4.5,2.5),1,'other rooms keep their lamps');
 });
-test('the nearest guard goes to check the breaker and switches the lights back on',()=>{
+test('an assigned guard goes to check the breaker and switches the lights back on',()=>{
  const {s,a,b}=setup();assert.ok(s.hack(0));for(let i=0;i<20&&s.state.turn.stage!=='player';i++)s.tick(.05);
  Object.assign(a,{x:1.5,y:4.5});
  const g=s.state.guards.find(o=>o.mode==='investigate');assert.ok(g,'a guard is sent');
@@ -53,4 +53,23 @@ test('a blackout still succeeds without diverting busy guards when no patrol is 
  assert.ok(s.hack(0));assert.equal(b.hacked,true);assert.equal(s.state.blackouts,1);
  assert.deepEqual(s.state.guards,before);
  assert.doesNotMatch(s.state.message,/va a revisar/);
+});
+
+test('a free specialist receives the technical incident ahead of a closer patrol',()=>{
+ const {s,b}=setup();
+ const patrol=s.state.guards[0],tech=s.state.guards[2];
+ Object.assign(patrol,{x:6.5,y:10.5});
+ Object.assign(tech,{x:7.5,y:9.5});
+ assert.equal(tech.profile.id,'specialist');
+ assert.ok(Math.hypot(patrol.x-b.x,patrol.y-b.y)<Math.hypot(tech.x-b.x,tech.y-b.y));
+ assert.ok(s.hack(0));assert.equal(tech.mode,'investigate');assert.equal(patrol.mode,'patrol');
+ assert.match(s.state.message,/especialista va a revisar/);
+});
+test('a busy specialist keeps the existing incident and a free patrol responds',()=>{
+ const {s}=setup();
+ const patrol=s.state.guards[0],tech=s.state.guards[2];
+ Object.assign(patrol,{x:6.5,y:10.5});
+ Object.assign(tech,{mode:'investigate',lastSeen:{x:3.5,y:8.5},route:[],searchTime:6});
+ assert.ok(s.hack(0));assert.equal(patrol.mode,'investigate');
+ assert.deepEqual(tech.lastSeen,{x:3.5,y:8.5});assert.equal(tech.searchTime,6);
 });

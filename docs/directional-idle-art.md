@@ -1,6 +1,6 @@
 # Directional idle art contract (v1)
 
-The canonical R2 prefix `sprites/idle-v1` now requests only `vega_idle_8.webp` by default. ECHO and guards retain v3 art until their sheets are published. An alternate `VITE_IDLE_SPRITE_BASE` can serve all three sheets for development; `VITE_IDLE_SPRITE_BASE=off` disables directional idle art. Existing v3 atlases remain the fallback per actor.
+The canonical R2 prefix `sprites/idle-v1` now requests `vega_idle_8.webp` and `echo_idle_8.webp` by default. Guards retain v3 art; ECHO uses its legacy fallback until its new sheet is accessible. An alternate `VITE_IDLE_SPRITE_BASE` can serve all three sheets for development; `VITE_IDLE_SPRITE_BASE=off` disables directional idle art. Existing v3 atlases remain the fallback per actor.
 `VITE_SPRITE_BASE=off` disables all premium character art.
 
 Each transparent WebP is a 4-column × 2-row atlas of square cells (recommended

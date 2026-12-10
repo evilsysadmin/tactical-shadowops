@@ -42,11 +42,13 @@ async function sample(page){
     subjectMismatch:session.status===200&&session.data?.subject!==expected,
     sha:typeof revision==='string'&&/^[a-f0-9]{40}$/.test(revision)?revision:null,
     uiReady:document.documentElement.dataset.tacticalReady==='true',
+    mission:document.body?.dataset.deployment==='deployed'&&!!document.querySelector('#game')&&getComputedStyle(document.querySelector('#game')).display!=='none'&&!document.body.inert,
+    sameDocument:globalThis.__tacticalContinuityProbe===true,
     uiSession:['verified','retrying','suspended','blocked'].includes(document.documentElement.dataset.sessionCheck)?document.documentElement.dataset.sessionCheck:'unknown'};
   },{expected:subject});
  }catch{return {kind:'navigation-or-transport'};}
 }
-function healthy(row){return row.kind==='sample'&&row.session===200&&row.release===200&&row.sameSubject&&row.validExpiry&&SHA.test(row.sha||'')&&row.uiReady&&row.uiSession==='verified';}
+function healthy(row){return row.kind==='sample'&&row.session===200&&row.release===200&&row.sameSubject&&row.validExpiry&&SHA.test(row.sha||'')&&row.uiReady&&row.mission&&row.uiSession==='verified';}
 try{
  if(process.env.CI||process.env.TACTICAL_SYNTHETIC_ONLY!=='yes'||!SUBJECT.test(subject||'')||!Number.isInteger(duration)||duration<180||duration>1200)throw Error('configuration');
  browser=await chromium.launch({headless:false});
@@ -67,7 +69,7 @@ try{
   if(name){counts[name+':transport']=(counts[name+':transport']||0)+1;log('transport',{endpoint:name});}
  });
  await page.goto(HOST+'/',{waitUntil:'domcontentloaded'});
- log('operator-login',{instruction:'Use only the dedicated synthetic staging account; no credentials are collected.'});
+ log('operator-login',{instruction:'Use only the dedicated synthetic staging account and deploy a disposable mission; no credentials are collected.'});
  const loginDeadline=Date.now()+180000;
  while(Date.now()<loginDeadline){
   const row=await sample(page);
@@ -76,6 +78,7 @@ try{
   await sleep(3000);
  }
  if(!baseline)throw Error('baseline-unavailable');
+ await page.evaluate(()=>{globalThis.__tacticalContinuityProbe=true;});
  phase='observe';
  log('baseline',{sha:baseline,instruction:'Start a normal protected reconciliation now, outside this browser. Keep this browser open.'});
  const deadline=Date.now()+duration*1000;
@@ -83,7 +86,7 @@ try{
   const row=await sample(page);
   samples++;
   if(row.subjectMismatch)throw Error('subject-mismatch');
-  const ok=healthy(row);
+  const ok=healthy(row)&&row.sameDocument===true;
   if(!ok)failures++;
   if(ok&&row.sha!==latest){
    latest=row.sha;changedAt=Date.now();phase='post-release';

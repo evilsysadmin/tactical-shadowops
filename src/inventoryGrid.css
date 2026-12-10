@@ -140,3 +140,20 @@
 #loot-dialog .body-loot-location .loot-quantity-row button{margin:0;padding:4px}
 #loot-dialog .body-loot-location .loot-quantity-row input{width:44px}
 @media(max-width:600px){#loot-dialog .body-loot-location .loot-quantity-row{flex-wrap:wrap}#loot-dialog .body-loot-location .loot-quantity-row label{flex-basis:100%}}
+
+/* Connect the actual occupied compartments to the portrait without covering
+   controls. Native labels remain large clickable/keyboard accessible targets. */
+#loot-dialog .body-loot-layout{position:relative}
+#loot-dialog .body-loot-links{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible;z-index:1}
+#loot-dialog .body-loot-links path{fill:none;stroke:#9ba87c;stroke-width:1.2;stroke-dasharray:3 3;opacity:.65}
+#loot-dialog .body-loot-links path.selected{stroke:#f0d17a;stroke-width:2;stroke-dasharray:none;opacity:1}
+#loot-dialog .body-loot-location[data-selected=true]{border-color:#d5ca8a;background:#323b29}
+#loot-dialog .body-loot-location label:has(input[type=checkbox]){cursor:pointer}
+#loot-dialog .body-loot-location label:has(input[type=checkbox]):focus-within{outline:2px solid #d5ca8a;outline-offset:1px}
+#loot-dialog .body-loot-location label:has(input[type=checkbox]:checked){box-shadow:inset 0 0 0 1px #d5ca8a}
+#loot-dialog .body-loot-location label input[type=checkbox]{width:14px;height:14px;opacity:.75}
+#loot-dialog .body-loot-location label input[type=checkbox]:checked{opacity:1}
+#loot-dialog .body-loot-consumable-icon{flex:0 0 28px;width:28px;height:28px;display:grid;place-items:center;color:#c1cba5}
+#loot-dialog .body-loot-consumable-icon svg,#loot-dialog .body-loot-consumable-icon img{width:28px;height:28px;object-fit:contain}
+#loot-dialog .body-loot-consumable-icon [hidden]{display:none}
+@media(max-width:600px){#loot-dialog .body-loot-links{display:none}}

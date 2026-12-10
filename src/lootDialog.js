@@ -3,6 +3,7 @@ import {carriedLoot} from './carriedLoot.js';
 import {carriedLoad} from './carriedLoad.js';
 import {bodyLootZone,bodyLootZones,bodyLootGroup} from './bodyLootPresentation.js';
 import {enemyBodyArt,enemyBodyMarker} from './enemyBodyArt.js';
+import {bodyLootConnector,consumableLootIcon} from './bodyLootDetails.js';
 
 // Native modal; no mutable inventory copies. Every selection is revalidated
 // by the current simulation before it can commit.
@@ -62,6 +63,19 @@ export function createLootDialog(dialog,{getSim,commit,focus}){
  const kit=doc.createElement('div');kit.className='body-loot-kit';
  const supplies=doc.createElement('div');supplies.className='body-loot-supplies';
  layout.append(kit,body,supplies);section.append(layout);
+ const links=doc.createElementNS(svgNS,'svg');links.classList.add('body-loot-links');links.setAttribute('aria-hidden','true');layout.append(links);
+ function drawLinks(){
+  links.replaceChildren();if(!dialog.open||!markerLayer)return;
+  const bounds=layout.getBoundingClientRect();if(!bounds.width||!bounds.height)return;
+  links.setAttribute('viewBox','0 0 '+bounds.width+' '+bounds.height);
+  for(const marker of markerLayer.querySelectorAll('[data-body-zone]')){
+   const id=marker.dataset.bodyZone,group=layout.querySelector('[data-loot-location="'+id+'"]');if(!group)continue;
+   const d=bodyLootConnector(bounds,marker.getBoundingClientRect(),group.getBoundingClientRect());if(!d)continue;
+   const path=doc.createElementNS(svgNS,'path');path.setAttribute('d',d);path.dataset.bodyLink=id;path.classList.toggle('selected',marker.classList.contains('selected'));links.append(path);
+  }
+ }
+ const observe=typeof ResizeObserver==='function'?new ResizeObserver(drawLinks):null;
+ observe?.observe(layout);
  function regroup(){
   kit.replaceChildren();supplies.replaceChildren();
   const buckets=new Map();
@@ -98,8 +112,9 @@ export function createLootDialog(dialog,{getSim,commit,focus}){
   const nodes=[...layout.querySelectorAll('[data-body-loot-slot]')];
   for(const zone of bodyLootZones(nodes.map(n=>n.dataset.bodyLootSlot))){
    const selected=nodes.filter(n=>n.dataset.bodyLootSlot===zone.id).some(n=>[...n.querySelectorAll('input')].some(i=>i.type==='checkbox'?i.checked:Number(i.value)>0));
-   const ring=doc.createElementNS('http://www.w3.org/2000/svg','circle');const point=enemyBodyMarker(activeArt,zone);ring.setAttribute('cx',point.x);ring.setAttribute('cy',point.y);ring.setAttribute('r','8');ring.setAttribute('class',selected?'body-loot-marker selected':'body-loot-marker');markerLayer.append(ring);
+   const ring=doc.createElementNS('http://www.w3.org/2000/svg','circle');ring.dataset.bodyZone=zone.id;const group=layout.querySelector('[data-loot-location="'+zone.id+'"]');if(group)group.dataset.selected=String(selected);const point=enemyBodyMarker(activeArt,zone);ring.setAttribute('cx',point.x);ring.setAttribute('cy',point.y);ring.setAttribute('r','8');ring.setAttribute('class',selected?'body-loot-marker selected':'body-loot-marker');markerLayer.append(ring);
   }
+  drawLinks();
  }
 
  const chosen=()=>[...layout.querySelectorAll('[data-loot-choices] input:checked')].map(e=>e.value);
@@ -143,22 +158,22 @@ export function createLootDialog(dialog,{getSim,commit,focus}){
    if(max<=0)continue;
    const label=doc.createElement('label'),input=doc.createElement('input'),name=doc.createElement('span');
    input.type='number';input.min='0';input.max=String(max);input.step='1';input.value='0';input.dataset[key==='rounds'?'lootRounds':'lootKeycards']='';input.addEventListener('input',refresh);
-   name.textContent=title+' ('+max+' disponible'+(max===1?'':'s')+')';label.append(name,input);annotate(label,sourceSlots[key]);
+   name.textContent=title+' ('+max+' disponible'+(max===1?'':'s')+')';label.append(consumableLootIcon(doc,key),name,input);annotate(label,sourceSlots[key]);
    const row=doc.createElement('div'),all=doc.createElement('button');
    row.className='loot-quantity-row';all.type='button';all.textContent='Todo';all.dataset.lootAll=key;
    all.setAttribute('aria-label',key==='rounds'?'Seleccionar toda la munición de reserva':'Seleccionar todas las tarjetas de acceso');
    all.addEventListener('click',()=>{input.value=input.max;refresh();});
    row.append(label,all);consumables.append(row);
   }
-  if(available.medkit){const label=doc.createElement('label'),input=doc.createElement('input'),name=doc.createElement('span');input.type='checkbox';input.dataset.lootMedkit='';input.addEventListener('change',refresh);name.textContent='Botiquín · 1 u';label.append(input,name);annotate(label,sourceSlots.medkit);consumables.append(label);}
-  if(available.jammer){const label=doc.createElement('label'),input=doc.createElement('input'),name=doc.createElement('span');input.type='checkbox';input.dataset.lootJammer='';input.addEventListener('change',refresh);name.textContent='Inhibidor electrónico · 1 carga · 1 u';label.append(input,name);annotate(label,sourceSlots.jammer);consumables.append(label);}
+  if(available.medkit){const label=doc.createElement('label'),input=doc.createElement('input'),name=doc.createElement('span');input.type='checkbox';input.dataset.lootMedkit='';input.addEventListener('change',refresh);name.textContent='Botiquín · 1 u';label.append(input,consumableLootIcon(doc,'medkit'),name);annotate(label,sourceSlots.medkit);consumables.append(label);}
+  if(available.jammer){const label=doc.createElement('label'),input=doc.createElement('input'),name=doc.createElement('span');input.type='checkbox';input.dataset.lootJammer='';input.addEventListener('change',refresh);name.textContent='Inhibidor electrónico · 1 carga · 1 u';label.append(input,consumableLootIcon(doc,'jammer'),name);annotate(label,sourceSlots.jammer);consumables.append(label);}
   regroup();
-  refresh();dialog.showModal();return true;
+  refresh();dialog.showModal();drawLinks();return true;
  }
  confirm.onclick=()=>{
   if(!session)return;refresh();if(confirm.disabled)return;
   if(commit(session.index,selection()))dialog.close();else refresh();
  };
- dialog.addEventListener('close',()=>{session=null;focus();});
+ dialog.addEventListener('close',()=>{session=null;links.replaceChildren();focus();});
  return {open};
 }

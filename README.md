@@ -1,5 +1,7 @@
 # Tactical ShadowOps — Black Envelope
 
+**Dirección de juego vigente:** Tactical ShadowOps es exclusivamente por turnos. Las referencias al tiempo real que aparecen en el historial técnico siguiente describen funciones antiguas, no un modo disponible. Los guardados activos de ese modo se archivan sin convertirlos; el historial de carrera se conserva.
+
 **Operaciones:** elige Nueva operación (N) para generar un expediente, patrullas y puertas diferentes mediante un código BE-NNNN compartible con `?op=NNNN`. R repite el mismo código; Clásica recupera la misión original. Cambiar de modalidad conserva el código. Los récords son locales, separados por código y modalidad, con un máximo global por modalidad; se conserva el récord clásico anterior.
 
 Prototipo 0.29 de espionaje táctico cenital, independiente del resto de ShadowOps. Prioridad: diversión, control, feedback y rejugabilidad antes de infraestructura.
@@ -15,7 +17,7 @@ Abre la URL de Vite. Node 20+ recomendado. Pruebas de simulación: `npm test`. B
 
 ## Controles
 
-Turnos es el modo inicial. El menú superior permite elegir Turnos o Tiempo real explícitamente; Espacio finaliza el turno o pausa/reanuda según la modalidad, nunca cambia de modo. Reiniciar conserva la modalidad elegida; una nueva carga de página empieza en Turnos.
+El combate es por turnos. Espacio finaliza el turno; reiniciar y recargar conservan este sistema.
 
 Seleccionar agente (clic o 1/2), pulsar suelo para ordenar desplazamiento, Espacio para pausar/reanudar, 3 para seleccionar todo el equipo, C para activar/desactivar sigilo de la selección, Mayús+clic o Q para encadenar destinos, X para cancelar órdenes de la selección, E para abrir/cerrar una puerta próxima (Alt+clic para elegirla), y R para reiniciar. Las puertas cerradas bloquean visión; los agentes y vigilantes esperan brevemente al cruzarlas. El mobiliario bloquea visión y rutas. Recupera el expediente y extrae ambos agentes en la zona verde. Los conos de vigilancia bloqueados por paredes muestran la detección. Al llenar el medidor de exposición se activa el combate; la misión falla si un agente queda fuera de combate. Pulsa un vigilante visible y cercano para ordenar un ataque; las órdenes de movimiento o detener cancelan el ataque. Se puede completar sin combatir.
 

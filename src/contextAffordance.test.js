@@ -42,3 +42,13 @@ test('camera highlight follows available exact-target actions rather than obsole
  sim.previewCameraShot=()=>({ok:false,reason:'range'});
  const blocked=contextAffordance(sim,7,8);assert.equal(blocked.command,null);assert.equal(blocked.color,0xa2b4b9);
 });
+
+test('door hover previews the clicked door, not a nearby device inside the centered hit region',()=>{
+ const sim=fixture(),door={x:3,y:4,open:false,locked:false};
+ sim.doorAt=(x,y)=>x===3&&y===4?door:null;
+ sim.state.security.terminals=[{...terminal,x:3.05,y:4.5}];
+ sim.previewHack=()=>{throw new Error('hover must not retarget to terminal');};
+ sim.canReachDoor=()=>true;
+ const hover=contextAffordance(sim,3.9,4.5);
+ assert.equal(hover.label,'Puerta · Cerrada');assert.equal(hover.command,'Usar');
+});

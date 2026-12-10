@@ -1110,6 +1110,48 @@ try{
   await nexo.locator('[data-nexo-service="trade"]').click();
   assert.ok(await nexo.locator('#market-list').isVisible());
  }finally{await identificationPage.close();}
+ // Paid jobs: exercise the production Nexo -> briefing -> deployment -> reload -> abort path.
+ const patronPage=await browser.newPage({viewport:{width:1280,height:900}});
+ try{
+  const economyKey='tactical-shadowops:economy:v1';
+  await patronPage.addInitScript(key=>{
+   if(sessionStorage.getItem('patron-smoke-fixture'))return;
+   localStorage.setItem(key,JSON.stringify({version:1,starterWalletRepaired:true,balance:100,issued:0,settled:0,mercenary:{reputation:3}}));
+   sessionStorage.setItem('patron-smoke-fixture','1');
+  },economyKey);
+  const wallet=()=>patronPage.evaluate(key=>JSON.parse(localStorage.getItem(key)),economyKey);
+  await patronPage.goto(url,{waitUntil:'domcontentloaded'});
+  await patronPage.locator('#mission-selection').waitFor({state:'visible',timeout:60000});
+  await patronPage.locator('#open-fixer-selection').click();
+  await patronPage.locator('[data-nexo-service="contracts"]').click();
+  assert.match(await patronPage.locator('[data-side-job="rook-warehouse"]').textContent(),/90 CR/);
+  assert.equal(await patronPage.locator('[data-side-job="rook-docks"]').count(),0);
+  await patronPage.locator('[data-nexo-accept="rook-warehouse"]').click();
+  await patronPage.waitForURL(u=>u.searchParams.get('sidejob')==='rook-warehouse'&&u.searchParams.get('scenario')==='warehouse-v1');
+  await patronPage.locator('#mission-briefing').waitFor({state:'visible',timeout:60000});
+  assert.match(await patronPage.locator('#briefing-campaign').textContent(),/Rook.*90 CR/);
+  await patronPage.locator('#deploy-squad').click();
+  await patronPage.locator('#abort-mission').waitFor({state:'visible'});
+  const deployed=await wallet();
+  assert.equal(deployed.mercenary.active.id,'rook-warehouse');
+  assert.equal(deployed.balance,100);
+  await patronPage.reload({waitUntil:'domcontentloaded'});
+  await patronPage.locator('#abort-mission').waitFor({state:'visible',timeout:60000});
+  assert.equal(await patronPage.locator('body').getAttribute('data-mode'),'turns');
+  assert.equal((await wallet()).mercenary.active.run,deployed.issued);
+  patronPage.once('dialog',d=>d.accept());
+  await patronPage.locator('#abort-mission').click();
+  await patronPage.locator('#report').waitFor({state:'visible'});
+  assert.match(await patronPage.locator('#report-credits').textContent(),/Reputación: 1\/100/);
+  const settled=await wallet();
+  assert.equal(settled.balance,100);
+  assert.equal(settled.settled,deployed.issued);
+  assert.equal(settled.mercenary.reputation,1);
+  assert.equal(settled.mercenary.active,undefined);
+  await patronPage.locator('#report-missions').click();
+  await patronPage.waitForURL(u=>!u.searchParams.has('sidejob'));
+  await patronPage.locator('#mission-selection').waitFor({state:'visible'});
+ }finally{await patronPage.close();}
  await assertStagingAccountBrowser(browser);
  assert.deepEqual(errors,[]);
  if(assetState!=='premium'){console.warn('::warning::Live R2 artwork unavailable; see HTTP/CORS diagnostics. Deterministic premium and outage tests remain mandatory.');if(process.env.REQUIRE_LIVE_SPRITES==='1')assert.equal(assetState,'premium');}

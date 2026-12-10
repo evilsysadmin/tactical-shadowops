@@ -1,3 +1,4 @@
+import {sideJobOffers} from './mercenarySideJobs.js';
 import {mercenaryBoard} from './mercenaryCampaign.js';
 import {readCampaign} from './campaign.js';
 import {gameStorage} from './accountStorage.js';
@@ -23,9 +24,23 @@ export function nexoServiceRows(wallet,mode){
   return {serial:unit.serial,label:weaponDefinition(unit.model)?.name??'Equipo identificado',artModel:unit.model,condition:unit.condition,cost:quote.cost,ok:quote.ok,reason:quote.reason};
  });
 }
+// The wallet provides verified settlement history. Completion measures our
+// performance; it does not establish whether the client is trustworthy.
+export function nexoClientHistoryLabel(wallet,client){
+ const clients=wallet?.mercenary?.clients;
+ const row=clients&&Object.hasOwn(clients,client)?clients[client]:null;
+ if(!row||!Number.isSafeInteger(row.attempts)||row.attempts<1||
+    !Number.isSafeInteger(row.completed)||row.completed<0||row.completed>row.attempts)
+  return 'Sin historial registrado · Fiabilidad desconocida';
+ const last=row.recent?.[0];
+ const paid=last?.success===true&&Number.isSafeInteger(last.paid)&&last.paid>=0
+  ?' · Último encargo: '+last.paid+' CR cobrados'
+  :last?.success===false?' · Último encargo fallido':'';
+ return 'Historial: '+row.completed+'/'+row.attempts+' completados'+paid+' · Fiabilidad del cliente sin evaluar';
+}
 const modes=[['trade','Compraventa'],['identify','Identificación'],['maintain','Mantenimiento'],['contracts','Encargos']];
 const reasons={funds:'Fondos insuficientes',deployed:'Reservado en una operación','invalid-ledger':'Inventario no disponible',stale:'El equipo ha cambiado',storage:'No se pudo guardar'};
-export function createNexoServices(dialog,{getWallet,allowed,identify,maintain,onChange}){
+export function createNexoServices(dialog,{getWallet,allowed,identify,maintain,onChange,openMain,openSide}){
  const doc=dialog.ownerDocument,nav=doc.createElement('nav'),panel=doc.createElement('div'),status=doc.createElement('p'),list=doc.createElement('div');
  nav.className='nexo-service-nav';nav.setAttribute('aria-label','Servicios de NEXO');
  panel.className='nexo-service-panel';panel.hidden=true;
@@ -39,9 +54,9 @@ export function createNexoServices(dialog,{getWallet,allowed,identify,maintain,o
  function refresh(){
   if(mode==='trade')return;
   if(mode==='contracts'){
-   let board;
-   try{board=mercenaryBoard(readCampaign(gameStorage()),getWallet());}catch{board=null;}
-   const stamp=JSON.stringify(board);if(signature===stamp)return;signature=stamp;
+   let board,wallet,offers=[];
+   try{wallet=getWallet();board=mercenaryBoard(readCampaign(gameStorage()),wallet);offers=sideJobOffers(wallet);}catch{board=null;}
+   const enabled=allowed(),stamp=JSON.stringify([board,offers,enabled,wallet?.mercenary?.reputation??0,wallet?.mercenary?.clients??null]);if(signature===stamp)return;signature=stamp;
    list.replaceChildren();
    const card=doc.createElement('article');card.className='nexo-service-item';
    const tag=doc.createElement('small');tag.textContent='CANAL RESERVADO · BLACK LEDGER';
@@ -56,8 +71,19 @@ export function createNexoServices(dialog,{getWallet,allowed,identify,maintain,o
     name.textContent=board.kind==='decision'?'Decisión pendiente':'Expediente cerrado';
     brief.textContent=board.kind==='decision'?'Elige el destino de las pruebas desde la campaña.':'No hay más encargos de la trama disponibles.';
    }
-   status.textContent=board?.balance!=null?'Fondos disponibles · '+board.balance+' CR':'';
-   card.append(tag,name,brief,note);list.append(card);return;
+   status.textContent=board?.balance!=null?'Fondos disponibles · '+board.balance+' CR · Reputación '+(wallet?.mercenary?.reputation??0)+'/100':'';
+   card.append(tag,name,brief,note);
+   if(board&&(board.kind==='main'||board.kind==='followup')&&openMain){const button=doc.createElement('button');button.type='button';button.textContent='Abrir expediente';button.dataset.nexoMain='';button.disabled=!enabled;button.onclick=()=>{if(allowed())openMain(board.kind);};card.append(button);}
+   list.append(card);
+   if(board)for(const job of offers){const entry=doc.createElement('article');entry.className='nexo-service-item';entry.dataset.sideJob=job.id;
+    const source=doc.createElement('small');source.textContent='ENCARGO SECUNDARIO · '+job.client.toUpperCase();
+    const title=doc.createElement('strong');title.textContent=job.title;
+    const brief=doc.createElement('p');brief.textContent=job.brief;
+    const fee=doc.createElement('small');fee.textContent=job.pay+' CR · Pago contra entrega · Saqueo permitido';
+    const history=doc.createElement('small');history.dataset.clientHistory=job.client;history.textContent=nexoClientHistoryLabel(wallet,job.client);
+    const button=doc.createElement('button');button.type='button';button.dataset.nexoAccept=job.id;button.textContent='Preparar encargo';button.disabled=!enabled||!openSide;button.onclick=()=>{if(allowed()&&openSide)openSide(job.id);};entry.append(source,title,brief,fee,history,button);list.append(entry);
+   }
+   return;
   }
   const wallet=getWallet(),rows=nexoServiceRows(wallet,mode),enabled=allowed(),stamp=JSON.stringify([mode,enabled,wallet.balance,rows]);
   if(signature===stamp)return;signature=stamp;

@@ -771,3 +771,11 @@ body[data-deployment=selection] .mission-selection-actions #selected-operation{d
 #loot-dialog .loot-quantity-row label{flex:1;min-width:0}
 #loot-dialog .loot-quantity-row button{flex:none;min-width:44px;min-height:44px;padding:4px 8px;font-size:12px;white-space:nowrap}
 #loot-dialog .loot-quantity-row input[type=number]{flex:none;width:56px}
+
+/* Illustrative compartment hardware: storage capacity stays authoritative. */
+#inventory-container-organizer .field-container-header{display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:4px;align-items:center}
+#inventory-container-organizer .field-compartment-art{display:grid;place-items:center;width:30px;height:30px}
+#inventory-container-organizer .field-compartment-art svg{width:100%;height:100%}
+#inventory-container-organizer .field-container-header strong{overflow-wrap:anywhere;line-height:1.15}
+#inventory-container-organizer .field-container-header small{text-align:right;font-variant-numeric:tabular-nums}
+@media(max-width:420px){#inventory-container-organizer .field-container-header{grid-template-columns:24px minmax(0,1fr);gap:2px 4px}#inventory-container-organizer .field-compartment-art{width:24px;height:24px;grid-row:1/3}#inventory-container-organizer .field-container-header small{grid-column:2;text-align:left}}

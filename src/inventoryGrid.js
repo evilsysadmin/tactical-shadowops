@@ -8,7 +8,8 @@ export function containerCells(zone,items){
   if(item.load<=0||item.load>columns||occupied+item.load>zone.capacity)continue;
   cells.push({item,span:item.load});occupied+=item.load;
  }
- for(let i=0;i<Math.min(zone.reserved,zone.capacity-occupied);i++){cells.push({reserved:true,span:1});occupied++;}
+ const reserved=Math.min(zone.reserved,zone.capacity-occupied);
+ for(let i=0;i<reserved;i++){cells.push({reserved:true,span:1});occupied++;}
  while(occupied<zone.capacity){cells.push({span:1});occupied++;}
  return {columns,cells};
 }

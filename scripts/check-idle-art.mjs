@@ -1,6 +1,7 @@
 import {directionalIdleTargets} from '../src/directionalIdle.js';
 import {directionalWalkTargets} from '../src/directionalWalk.js';
-for(const {url} of [...directionalIdleTargets(),...directionalWalkTargets()]){
+import {directionalAimTargets} from '../src/directionalAim.js';
+for(const {url} of [...directionalIdleTargets(),...directionalWalkTargets(),...directionalAimTargets()]){
  try{
   const response=await fetch(url,{headers:{Origin:'https://tactical-shadowops.shadowops.dpdns.org'},signal:AbortSignal.timeout(8000)});
   if(!response.ok)throw Error('HTTP '+response.status);

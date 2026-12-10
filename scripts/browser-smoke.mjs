@@ -1100,11 +1100,13 @@ try{
   await pending.locator('[data-nexo-action="identify"]').click();
   assert.equal(await pending.count(),0);
   assert.equal((await readWallet()).balance,350);
+  assert.match(await nexo.locator('.nexo-service-status').textContent(),/Identificado.*Veil-4.*Unidad #4.*71\/100.*25 CR abonados/);
   await nexo.locator('[data-nexo-service="maintain"]').click();
   assert.match(await pending.textContent(),/71\/100/);
   await pending.locator('[data-nexo-action="maintain"]').click();
   const maintained=await readWallet();
   assert.equal(maintained.balance,292);
+  assert.match(await nexo.locator('.nexo-service-status').textContent(),/Restaurado.*Veil-4.*Unidad #4.*100\/100.*58 CR abonados/);
   assert.equal(maintained.weaponInstances.items.find(i=>i.serial===4).condition,100);
   assert.equal(await pending.count(),0);
   await nexo.locator('[data-nexo-service="trade"]').click();

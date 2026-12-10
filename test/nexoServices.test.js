@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {nexoServiceRows} from '../src/nexoServices.js';
+import {nexoServiceRows,nexoServiceReceipt} from '../src/nexoServices.js';
 import {planIdentification} from '../src/equipmentIdentification.js';
+import {planMaintenance} from '../src/equipmentMaintenance.js';
 const fixture=()=>({balance:500,issued:1,settled:1,equipmentUnits:{weapons:{sidearm:3}},weaponInstances:{version:1,nextSerial:4,items:[{serial:1,model:'sidearm',condition:24,identified:false,markingVisibility:'none'},{serial:2,model:'sidearm',condition:60,identified:true},{serial:3,model:'sidearm',condition:100,identified:true}]}});
 test('Nexo separates unknown units from damaged identified units and never leaks hidden condition',()=>{
  const w=fixture(),[unknown]=nexoServiceRows(w,'identify');
@@ -17,4 +18,20 @@ test('service quotes show insufficient funds and reject invalid ledgers',()=>{
  assert.equal(nexoServiceRows(w,'identify')[0].reason,'funds');
  assert.equal(nexoServiceRows(w,'maintain')[0].ok,false);
  assert.deepEqual(nexoServiceRows({...w,weaponInstances:null},'identify'),[]);
+});
+
+test('receipt reveals the exact committed unit and condition only after success',()=>{
+ const w=fixture(),quote=nexoServiceRows(w,'identify')[0];
+ const denied=planIdentification({...w,balance:0},1,quote.cost);
+ assert.equal(nexoServiceReceipt(denied,1,'identify'),'Fondos insuficientes');
+ const done=planIdentification(w,1,quote.cost);
+ const receipt=nexoServiceReceipt(done,1,'identify');
+ assert.match(receipt,/Identificado.*Unidad #1.*24\/100.*25 CR abonados/);
+ assert.equal(nexoServiceReceipt({accepted:true,cost:25,record:w},1,'identify'),'Servicio completado · 25 CR');
+ const repair=planMaintenance(done.record,1,24);
+ assert.match(nexoServiceReceipt(repair,1,'maintain'),/Restaurado.*Unidad #1.*100\/100.*152 CR abonados/);
+ const pristine=fixture();pristine.weaponInstances.items[0].condition=100;
+ const identified=planIdentification(pristine,1,quote.cost);
+ assert.match(nexoServiceReceipt(identified,1,'identify'),/100\/100/);
+ assert.equal(nexoServiceRows(identified.record,'maintain').some(r=>r.serial===1),false);
 });

@@ -5,6 +5,8 @@ import {containerCells} from './inventoryGrid.js';
 const stamps=new WeakMap();
 const drags=new WeakMap();
 const selections=new WeakMap();
+const compartmentArt={backpack:'<path d="M17 9V6q7-5 14 0v3M13 13Q13 8 20 8h8q7 0 7 5l4 26q0 5-5 5H14q-5 0-5-5z" fill="#58634c"/><path d="M13 17h22v11H13zM16 31h16v10H16z" fill="#354334"/><path d="M15 20h18M18 34h12M9 29H5v10h6m28-10h4v10h-6" fill="none"/>',vest:'<path d="M11 5h8l5 8 5-8h8l6 17-5 22H10L5 22z" fill="#59674d"/><path d="M14 17h20v7H14zM12 27h7v13h-7zm9 0h6v13h-6zm8 0h7v13h-7z" fill="#354334"/><path d="M14 30h3m6 0h2m6 0h3"/>',belt:'<path d="M4 17q20-6 40 0v14q-20 6-40 0z" fill="#58634c"/><rect x="18" y="18" width="12" height="12" rx="2" fill="#9da78a"/><rect x="6" y="15" width="9" height="20" rx="2" fill="#344334"/><rect x="33" y="15" width="9" height="20" rx="2" fill="#344334"/>',pockets:'<path d="M11 9h26l4 28-17 8-17-8z" fill="#59674d"/><path d="M11 11h26l-4 13H15z" fill="#788368"/><path d="M14 30v7l10 5 10-5v-7" fill="none"/><circle cx="24" cy="20" r="2" fill="#b2b89e"/>',loose:'<path d="M5 18h38v25H5zM8 9h32l3 9H5z" fill="#59674d"/><path d="M5 25h38M18 19v12h12V19" fill="none"/>'};
+function compartmentIcon(doc,id){const el=doc.createElement('span');el.className='field-compartment-art';el.setAttribute('aria-hidden','true');el.innerHTML='<svg viewBox="0 0 48 48" stroke="#a4af93" stroke-width="1.3" stroke-linejoin="round">'+compartmentArt[id??'loose']+'</svg>';return el;}
 const explanation=reason=>({capacity:'Sin espacio disponible',phase:'Espera tu turno',pause:'Pausa para organizar',busy:'Operativo ocupado',inactive:'Operación no activa','not-owned':'Objeto no disponible'}[reason]||'No disponible');
 // Compact organization view; each loose item is shown once by its actual UID.
 // Keep the overview visible, and the per-object controls behind disclosure.
@@ -37,7 +39,7 @@ export function renderContainerOrganizer(root,state,agent,{preview,move}={}){
   const box=doc.createElement('section'),header=doc.createElement('div'),label=doc.createElement('strong'),detail=doc.createElement('small'),grid=doc.createElement('div');
   box.dataset.containerZone=z.id??'loose';box.className='field-container';header.className='field-container-header';grid.className='field-container-grid';
   label.textContent=z.name;detail.textContent=z.id===null?contents.length+' objeto'+(contents.length===1?'':'s'):z.used+'/'+z.capacity+' u'+(z.reserved?' · '+z.reserved+' reservadas':'');
-  header.append(label,detail);box.append(header,grid);
+  header.append(compartmentIcon(doc,z.id),label,detail);box.append(header,grid);
   if(z.id===null){grid.classList.add('field-container-loose');for(const item of contents)grid.append(tile(item));if(!contents.length){const empty=doc.createElement('small');empty.textContent='Vacío';grid.append(empty);}}
   else{
    const layout=containerCells(z,contents);grid.style.setProperty('--container-columns',String(layout.columns));
@@ -47,7 +49,13 @@ export function renderContainerOrganizer(root,state,agent,{preview,move}={}){
     node.style.gridColumn='span '+cell.span;grid.append(node);
    }
   }
-  const assign=uid=>{if(uid&&preview?.(uid,z.id)?.ok&&move?.(uid,z.id)){selections.delete(root);return true;}return false;};
+  const assign=uid=>{
+   if(!uid||!preview?.(uid,z.id)?.ok)return false;
+   // The move callback may redraw synchronously. Clear selection before it runs.
+   const before=selections.get(root);selections.delete(root);
+   if(move?.(uid,z.id))return true;
+   if(before)selections.set(root,before);return false;
+  };
   const canDrop=()=>{const uid=drags.get(root);return uid&&preview?.(uid,z.id)?.ok?uid:null;};
   box.ondragover=e=>{if(!canDrop())return;e.preventDefault();e.dataTransfer.dropEffect='move';box.dataset.dropReady='true';};
   box.ondragleave=()=>{delete box.dataset.dropReady;};

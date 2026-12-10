@@ -170,3 +170,19 @@
 @media(min-width:1181px) and (max-width:1439px){
  #predeployment-screen .briefing-head .briefing-stamp{display:none}
 }
+
+/* NEXO service desk: keep catalogue controls mounted, but never mix trading
+   with the individual serial-level identification and maintenance actions. */
+#fixer-market .nexo-service-nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:12px 0}
+#fixer-market .nexo-service-nav button{min-height:44px;background:#151e22;border:1px solid #756348;color:#dfc899;border-radius:3px;padding:8px 4px;font-weight:700}
+#fixer-market .nexo-service-nav button[aria-pressed=true]{background:#d4a757;color:#171c1e;border-color:#efc575}
+#fixer-market:not([data-nexo-mode=trade])>[data-nexo-trade]{display:none!important}
+#fixer-market .nexo-service-panel[hidden]{display:none}
+#fixer-market .nexo-service-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px}
+#fixer-market .nexo-service-item{display:flex;flex-direction:column;gap:8px;background:#10191dec;border:1px solid #6e6049;padding:12px;border-radius:3px;min-width:0}
+#fixer-market .nexo-service-item>small{color:#d2b88a}
+#fixer-market .nexo-service-item>p{margin:0;color:#b8c5c6}
+#fixer-market .nexo-service-item>button{margin-top:auto;min-height:44px;background:#302717;border-color:#c49c50;color:#ffe1a0}
+#fixer-market .nexo-service-item>button:disabled{background:#20272b;border-color:#434849;color:#a6a8a6}
+#fixer-market .nexo-service-empty,#fixer-market .nexo-service-status:not(:empty){padding:12px;background:#10191dec;border:1px solid #6e6049;color:#dfc899}
+@media(max-width:420px){#fixer-market .nexo-service-nav button{font-size:.76rem}}

@@ -81,6 +81,33 @@ export async function assertStagingAccountBrowser(browser){
    assert.ok(releaseEvents.indexOf('session')>=0&&releaseEvents.indexOf('session')<releaseEvents.indexOf('release'));
    await page.clock.setFixedTime(new Date());
   }
+  // A deploy outage must not destroy the live mission or grant access after expiry.
+  await page.locator('#open-briefing').click();
+  await page.locator('#deploy-squad').click();
+  await page.waitForFunction(()=>document.body.dataset.deployment==='deployed');
+  await page.locator('#game').waitFor({state:'visible'});
+  await page.evaluate(()=>{window.__tacticalSessionContinuity='same-document';});
+  available=false;
+  await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
+  await page.waitForFunction(()=>document.documentElement.dataset.sessionCheck==='retrying');
+  assert.ok(await page.locator('#game').isVisible());
+  const expiry=Number(await page.locator('html').getAttribute('data-session-expires-at'));
+  await page.clock.setFixedTime(new Date(expiry*1000+1000));
+  await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
+  await page.getByRole('heading',{name:'Reconectando con ShadowOps ID'}).waitFor({state:'visible'});
+  assert.equal(await page.locator('body').evaluate(el=>el.inert),true);
+  assert.ok(await page.locator('#game').isHidden());
+  const pausedPhase=await page.locator('#mission-phase').textContent();
+  await page.evaluate(()=>window.dispatchEvent(new KeyboardEvent('keydown',{code:'Space',bubbles:true})));
+  assert.equal(await page.locator('#mission-phase').textContent(),pausedPhase);
+  await page.clock.setFixedTime(new Date());
+  available=true;
+  await page.getByRole('button',{name:'Comprobar ahora'}).click();
+  await page.locator('#game').waitFor({state:'visible',timeout:15000});
+  assert.equal(await page.evaluate(()=>window.__tacticalSessionContinuity),'same-document');
+  assert.equal(await page.locator('html').getAttribute('data-session-check'),'verified');
+  assert.equal(await page.locator('body').evaluate(el=>el.inert),false);
+  assert.equal(await page.locator('#mission-phase').textContent(),pausedPhase);
   const firstWallet=await page.evaluate(key=>JSON.parse(localStorage.getItem(key)),key(a));
   assert.equal(firstWallet.version,1);
   assert.equal(await page.evaluate(key=>localStorage.getItem(key),economy),'legacy-must-not-be-claimed');

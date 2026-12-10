@@ -60,8 +60,9 @@ export function createCloudSaveBoot(subject,{storage=gameStorage(),transport=cre
   }
   indicator.textContent=statusText[status]??'Solo progreso local';
  }
+ function pause(){clearInterval(timer);timer=null;}
  function play(){
-  if(stopped)return;
+  if(stopped||timer!==null)return;
   show(sync.status());
   if(sync.status()!=='ready')return;
   timer=setInterval(async()=>{
@@ -69,8 +70,8 @@ export function createCloudSaveBoot(subject,{storage=gameStorage(),transport=cre
    const result=await sync.flush();
    if(stopped||result.status==='busy')return;
    show(result.status);
-   if(sync.status()!=='ready')clearInterval(timer);
+   if(sync.status()!=='ready')pause();
   },15000);
  }
- return {start,play,stop};
+ return {start,play,pause,stop};
 }

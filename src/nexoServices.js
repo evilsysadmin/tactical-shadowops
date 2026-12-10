@@ -1,0 +1,72 @@
+import {validateWeaponInstances,isWeaponIdentified,weaponConditionLabel} from './weaponInstances.js';
+import {identificationQuote} from './equipmentIdentification.js';
+import {maintenanceQuote} from './equipmentMaintenance.js';
+import {unanalysedWeaponLabel,visibleWeaponArtModel} from './equipmentMarkings.js';
+import {weaponDefinition} from './loadout.js';
+import {createCatalogWeaponArt} from './weaponArt.js';
+
+// Quotes are computed by the same transaction contract as the squad store.
+// Unknown units never expose hidden model or condition via maintenance pricing.
+export function nexoServiceRows(wallet,mode){
+ const ledger=wallet?.weaponInstances;
+ if(!validateWeaponInstances(wallet?.equipmentUnits?.weapons,ledger))return [];
+ if(mode!=='identify'&&mode!=='maintain')return [];
+ return ledger.items.filter(unit=>mode==='identify'?!isWeaponIdentified(unit):isWeaponIdentified(unit)&&unit.condition<100).map(unit=>{
+  if(mode==='identify'){
+   const quote=identificationQuote(wallet,unit.serial);
+   return {serial:unit.serial,label:unanalysedWeaponLabel(unit.model,unit.markingVisibility),artModel:visibleWeaponArtModel(unit.model,unit.markingVisibility),cost:quote.cost,ok:quote.ok,reason:quote.reason};
+  }
+  const quote=maintenanceQuote(wallet,unit.serial);
+  return {serial:unit.serial,label:weaponDefinition(unit.model)?.name??'Equipo identificado',artModel:unit.model,condition:unit.condition,cost:quote.cost,ok:quote.ok,reason:quote.reason};
+ });
+}
+const modes=[['trade','Compraventa'],['identify','Identificación'],['maintain','Mantenimiento']];
+const reasons={funds:'Fondos insuficientes',deployed:'Reservado en una operación','invalid-ledger':'Inventario no disponible',stale:'El equipo ha cambiado',storage:'No se pudo guardar'};
+export function createNexoServices(dialog,{getWallet,allowed,identify,maintain,onChange}){
+ const doc=dialog.ownerDocument,nav=doc.createElement('nav'),panel=doc.createElement('div'),status=doc.createElement('p'),list=doc.createElement('div');
+ nav.className='nexo-service-nav';nav.setAttribute('aria-label','Servicios de NEXO');
+ panel.className='nexo-service-panel';panel.hidden=true;
+ status.className='nexo-service-status';status.setAttribute('role','status');
+ list.className='nexo-service-list';panel.append(status,list);
+ dialog.querySelector('.fixer-terminal').after(nav,panel);
+ const tradeNodes=[...dialog.children].filter(e=>e.matches('.market-category-nav,#market-category,.fixer-toolbar,#market-status,#market-stock,#market-accessories,#market-list,small'));
+ for(const node of tradeNodes)node.dataset.nexoTrade='';
+ let mode='trade',signature='';
+ const buttons=new Map();
+ function refresh(){
+  if(mode==='trade')return;
+  const wallet=getWallet(),rows=nexoServiceRows(wallet,mode),enabled=allowed(),stamp=JSON.stringify([mode,enabled,wallet.balance,rows]);
+  if(signature===stamp)return;signature=stamp;
+  list.replaceChildren();
+  if(!rows.length){const empty=doc.createElement('p');empty.className='nexo-service-empty';empty.textContent=mode==='identify'?'No hay armas pendientes de identificación.':'No hay armas identificadas que necesiten mantenimiento.';list.append(empty);return;}
+  for(const row of rows){
+   const card=doc.createElement('article');card.className='nexo-service-item';card.dataset.serviceSerial=String(row.serial);
+   const name=doc.createElement('strong');name.textContent=row.label;
+   const serial=doc.createElement('small');serial.textContent='UNIDAD #'+row.serial;
+   const info=doc.createElement('p');info.textContent=mode==='identify'?'Características y conservación desconocidas': 'Conservación: '+row.condition+'/100 · '+weaponConditionLabel(row.condition);
+   card.append(serial,name);
+   const art=row.artModel?createCatalogWeaponArt(row.artModel,doc):null;if(art)card.append(art);
+   card.append(info);
+   const button=doc.createElement('button');button.type='button';button.dataset.nexoAction=mode;button.disabled=!enabled||!row.ok;
+   button.textContent=(mode==='identify'?'Identificar':'Restaurar al 100 %')+(row.cost===null?'':' · '+row.cost+' CR');
+   button.onclick=()=>{
+    if(!allowed()||button.disabled)return;
+    const result=mode==='identify'?identify(row.serial,row.cost):maintain(row.serial,row.condition);
+    status.textContent=result.accepted?'Servicio completado · '+result.cost+' CR':reasons[result.reason]??'Servicio no disponible';
+    signature='';refresh();onChange();
+   };
+   card.append(button);
+   if(row.reason){const note=doc.createElement('small');note.textContent=reasons[row.reason]??'Servicio no disponible';if(row.reason==='funds'&&row.cost!==null)note.textContent+=' · faltan '+Math.max(0,row.cost-wallet.balance)+' CR';card.append(note);}
+   list.append(card);
+  }
+ }
+ function select(next){
+  mode=next;signature='';status.textContent='';dialog.dataset.nexoMode=next;
+  panel.hidden=next==='trade';
+  for(const [id,button] of buttons)button.setAttribute('aria-pressed',String(id===next));
+  refresh();
+ }
+ for(const [id,label] of modes){const button=doc.createElement('button');button.type='button';button.dataset.nexoService=id;button.textContent=label;button.onclick=()=>select(id);buttons.set(id,button);nav.append(button);}
+ select('trade');
+ return {open:()=>select('trade'),refresh};
+}

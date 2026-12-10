@@ -1,5 +1,5 @@
 import {normalizeAdvanceFinance,grantAdvance,cancelAdvance,bindAdvance,settleAdvance} from './mercenaryAdvances.js';
-import {normalizeMercenary,bindSideJob,settleSideJob} from './mercenarySideJobs.js';
+import {SIDE_JOBS,normalizeMercenary,bindSideJob,settleSideJob} from './mercenarySideJobs.js';
 import {normalizeGadgetStock,tradeJammers,reserveJammers,normalizeJammerDeployment,recoverJammers} from './gadgetStock.js';
 import {planIdentification} from './equipmentIdentification.js';
 import {planMaintenance} from './equipmentMaintenance.js';
@@ -115,6 +115,30 @@ export function settleEconomyRun(storage,id,report,contract,sideJobContext){
  const gadgets=recoverJammers(record,id,report);if(!gadgets.ok)return {accepted:false,record,payment:null};
  const next={...record,gadgetStock:gadgets.stock,equipmentUnits,weaponInstances:worn.ledger,balance:record.balance+payment.total,settled:id,...(record.mercenaryFinance?{mercenaryFinance:finance.finance}:{}),...(record.mercenary?{mercenary:patron.state}:{})};delete next.jammerDeployment;
  return writeEconomy(storage,next)?{accepted:true,record:next,payment,wear:worn.changes,recoveredJammers:gadgets.recovered}:{accepted:false,record,payment:null};
+}
+
+// An interrupted funded deployment must not leave the company permanently
+// locked. Explicit recovery is permitted only when its active snapshot is
+// genuinely absent, never when a valid or unreadable save still exists.
+export const ACTIVE_MISSION_KEY='tactical-shadowops.mission.v1';
+export function fundedMissionRecoveryStatus(storage){
+ const record=readEconomy(storage),advance=record.mercenaryFinance?.advance,active=record.mercenary?.active;
+ if(!advance||advance.run===null)return {available:false,reason:'no-funded-run'};
+ if(!active||active.id!==advance.id||active.run!==advance.run||
+    record.issued!==advance.run||record.settled>=advance.run)return {available:false,reason:'inconsistent-run'};
+ try{
+  if(!storage||storage.getItem(ACTIVE_MISSION_KEY)!=null)return {available:false,reason:'save-present'};
+ }catch{return {available:false,reason:'storage'};}
+ return {available:true,run:advance.run,id:advance.id,amount:advance.amount};
+}
+export function recoverLostFundedMission(storage,expectedRun){
+ const record=readEconomy(storage),status=fundedMissionRecoveryStatus(storage);
+ if(!status.available||status.run!==expectedRun)return {accepted:false,record,payment:null,reason:status.available?'stale':status.reason};
+ const job=SIDE_JOBS.find(j=>j.id===status.id);
+ if(!job)return {accepted:false,record,payment:null,reason:'contract'};
+ // No fabricated equipment usage or recovered loot. Failure settlement
+ // closes the original run, applies its reputation loss and retains debt.
+ return settleEconomyRun(storage,status.run,{success:false,funding:'salvage'},null,{id:job.id,scenario:job.scenario});
 }
 
 // All purchases use the same persistent record as mission payouts. A failed

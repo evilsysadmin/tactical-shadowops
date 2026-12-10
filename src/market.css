@@ -179,6 +179,10 @@
 #fixer-market:not([data-nexo-mode=trade])>[data-nexo-trade]{display:none!important}
 #fixer-market .nexo-service-panel[hidden]{display:none}
 #fixer-market .nexo-service-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px}
+/* Preserve equipment columns even when the last few serials remain. */
+#fixer-market:is([data-nexo-mode=identify],[data-nexo-mode=maintain]) .nexo-service-list{grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr))}
+#fixer-market .nexo-service-item[data-service-serial]>.weapon-family-art{width:min(216px,100%);box-sizing:border-box;align-self:center;flex:none}
+#fixer-market .nexo-service-item[data-service-serial] .weapon-art-viewport{aspect-ratio:2/1;min-height:0}
 #fixer-market .nexo-service-item{display:flex;flex-direction:column;gap:8px;background:#10191dec;border:1px solid #6e6049;padding:12px;border-radius:3px;min-width:0}
 #fixer-market .nexo-service-item>small{color:#d2b88a}
 #fixer-market .nexo-service-item>p{margin:0;color:#b8c5c6}

@@ -10,6 +10,7 @@ const duration=Number(process.env.TACTICAL_PROBE_SECONDS||600);
 const started=Date.now();
 let browser,phase='setup',samples=0,failures=0,baseline=null,changedAt=null,latest=null;
 const counts={};
+let postCounts={};
 function log(event,fields={}){console.log(JSON.stringify({event,at:new Date().toISOString(),phase,...fields}));}
 function endpoint(url,method){
  try{
@@ -61,6 +62,7 @@ try{
   const status=response.status();
   const key=name+':'+status;
   counts[key]=(counts[key]||0)+1;
+  if(phase==='post-release')postCounts[key]=(postCounts[key]||0)+1;
   log('http',{endpoint:name,status});
  });
  context.on('requestfailed',request=>{
@@ -89,7 +91,7 @@ try{
   const ok=healthy(row)&&row.sameDocument===true;
   if(!ok)failures++;
   if(ok&&row.sha!==latest){
-   latest=row.sha;changedAt=Date.now();phase='post-release';
+   latest=row.sha;changedAt=Date.now();phase='post-release';postCounts={};
    log('release-changed',{sha:latest});
   }
   log('sample',{...row,healthy:ok});
@@ -97,9 +99,9 @@ try{
   await sleep(5000);
  }
  const observed=!!changedAt&&latest!==baseline&&Date.now()-changedAt>=90000;
- const renewal=(counts['renew-POST:200']||0)>0&&(counts['session-POST:200']||0)>0;
+ const renewal=(postCounts['renew-POST:200']||0)>0&&(postCounts['session-POST:200']||0)>0;
  const passed=observed&&renewal&&failures===0&&samples>=2;
- log('result',{baseline,latest,observed,renewal,samples,failures,httpCounts:counts,passed,elapsedSeconds:Math.round((Date.now()-started)/1000)});
+ log('result',{baseline,latest,observed,renewal,samples,failures,httpCounts:counts,postReleaseHttpCounts:postCounts,passed,elapsedSeconds:Math.round((Date.now()-started)/1000)});
  if(!passed)process.exitCode=1;
 }catch(error){
  const allowed=['configuration','subject-mismatch','baseline-unavailable'];

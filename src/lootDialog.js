@@ -62,7 +62,13 @@ export function createLootDialog(dialog,{getSim,commit,focus}){
   const valid=p?.guard===session.guard&&p.ok;
   confirm.disabled=!valid;
   const load=p?.load;
-  if(load){meter.max=Math.max(1,load.capacity);meter.value=Math.min(meter.max,load.current+load.added);meter.dataset.overload=String(load.current+load.added>load.capacity);}
+  const empty=chosen().length===0&&!selectedConsumables().rounds&&!selectedConsumables().keycards&&!selectedConsumables().medkit&&!selectedConsumables().jammer;
+  if(load&&p.guard===session.guard){
+   // Empty/invalid selections can carry the engine's full-source fallback
+   // estimate; do not present that as selected load.
+   const projected=empty||!p.ok&&p.reason!=='capacity'?load.current:load.current+load.added;
+   meter.max=Math.max(1,load.capacity);meter.value=Math.min(meter.max,projected);meter.dataset.overload=String(projected>load.capacity);
+  }
   renderMarkers();
   status.textContent=p?.guard!==session.guard?'El inventario ha cambiado. Cierra y vuelve a abrir.':chosen().length===0&&!selectedConsumables().rounds&&!selectedConsumables().keycards&&!selectedConsumables().medkit&&!selectedConsumables().jammer?'Selecciona al menos un objeto.':p.ok?'Carga al recoger: '+(load.current+load.added)+'/'+load.capacity+' u'+(p.ap?' · '+p.ap+' AP':''):p.reason==='capacity'?'Capacidad insuficiente para la selección.':'Acción no disponible: vuelve a comprobar el inventario.';
  }

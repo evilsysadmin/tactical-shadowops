@@ -862,7 +862,10 @@ try{
   assert.equal(await picker.locator('[data-loot-medkit]').isChecked(),false);
   const receiverMeter=picker.locator('.body-loot-receiver meter'),initialLoad=await receiverMeter.evaluate(e=>e.value);
   await picker.locator('[data-loot-choices] input').check();
-  assert.ok(await receiverMeter.evaluate((e,before)=>e.value>before,initialLoad));
+  assert.equal(await receiverMeter.evaluate(e=>e.value),initialLoad+4);
+  await picker.locator('[data-loot-choices] input').uncheck();
+  assert.equal(await receiverMeter.evaluate(e=>e.value),initialLoad);
+  await picker.locator('[data-loot-choices] input').check();
   await picker.locator('[data-loot-confirm]').click();
   assert.ok(await picker.isHidden());
   await lootPage.waitForFunction(key=>{const g=JSON.parse(localStorage.getItem(key))?.sim?.state?.guards?.[0];return g?.searched&&g.inventory.rounds===12&&g.inventory.medkits===1&&g.inventory.keycards===1;},saveKey);

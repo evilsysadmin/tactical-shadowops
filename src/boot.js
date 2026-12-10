@@ -4,7 +4,7 @@ import './releaseNotice.css';
 import {mountReleaseNotice} from './releaseNotice.js';
 import {mountMobilePresentation} from './mobilePresentation.js';
 import {configureGameStorage} from './accountStorage.js';
-import {createSessionClient,STAGING_HOST,ISSUER} from './stagingSession.js';
+import {createSessionClient,sessionRetryDelay,retryInitialSession,STAGING_HOST,ISSUER} from './stagingSession.js';
 
 function local(){try{return window.localStorage;}catch{return null;}}
 let accessBlocked=false,stopReleaseNotice=()=>{};
@@ -31,12 +31,22 @@ function ready(managed=false){if(accessBlocked)return;document.body.style.visibi
 async function boot(){
  if(location.hostname!==STAGING_HOST){configureGameStorage(local(),null);await import('./main.js');ready();return;}
  const client=createSessionClient();
- let session=await client.read();
- if(!session||session.expiresAt-Math.floor(Date.now()/1000)<45)session=await client.renew();
+ const now=()=>Math.floor(Date.now()/1000);
+ let session=await retryInitialSession(async()=>{
+  const existing=await client.read();
+  return !existing||existing.expiresAt-now()<45?client.renew():existing;
+ });
  configureGameStorage(local(),session.subject);
  let pending=false,stopped=false,timer,cloud=null,resumeRequested=false;
+ let retryTimer,expiryTimer,failures=0;
+ const clearRecovery=()=>{
+  clearTimeout(retryTimer);clearTimeout(expiryTimer);
+  retryTimer=expiryTimer=undefined;failures=0;
+ };
  const stop=()=>{
   stopped=true;
+  clearRecovery();
+  document.documentElement.dataset.sessionCheck='blocked';
   cloud?.stop();
   clearInterval(timer);
   window.removeEventListener('focus',check);
@@ -52,19 +62,38 @@ async function boot(){
   if(event)resumeRequested=true;
   if(pending)return;
   pending=true;
+  clearTimeout(retryTimer);retryTimer=undefined;
+  let confirmed=true;
   try{
    // A live read on focus catches revocation and account switches; refresh
    // before the two-minute application cookie expires.
    let next=await client.read();
-   if(!next||next.expiresAt-Math.floor(Date.now()/1000)<60)next=await client.renew();
+   if(stopped)return;
+   confirmed=!!next;
+   if(next&&next.subject!==session.subject){stop();return;}
+   if(next&&!next.cloudSave&&cloud){cloud.stop();cloud=null;}
+   if(next)session=next;
+   if(!next||next.expiresAt-now()<60)next=await client.renew();
+   if(stopped)return;
    if(next.subject!==session.subject){stop();return;}
    if(!next.cloudSave&&cloud){cloud.stop();cloud=null;}
    session=next;
+   clearRecovery();
+   document.documentElement.dataset.sessionCheck='verified';
    // A protected release receipt must be requested after renewal, never
    // concurrently with an expired application cookie on focus/resume.
    const periodic=!resumeRequested;resumeRequested=false;
    void stopReleaseNotice.check?.({periodic});
-  }catch{stop();}
+  }catch(error){
+   if(stopped)return;
+   const delay=sessionRetryDelay(error,{confirmed,expiresAt:session.expiresAt,now:now(),failures:++failures});
+   if(delay===null){stop();return;}
+   document.documentElement.dataset.sessionCheck='retrying';
+   // Retry only within the server-confirmed lease; an outage cannot extend it.
+   clearTimeout(expiryTimer);
+   expiryTimer=setTimeout(stop,Math.max(0,session.expiresAt*1000-Date.now()));
+   retryTimer=setTimeout(check,delay);
+  }
   finally{pending=false;}
  };
  const onPageShow=event=>{if(event.persisted)void check(event);};

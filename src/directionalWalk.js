@@ -2,10 +2,12 @@ import {IDLE_DIRECTIONS,idleDirection} from './directionalIdle.js';
 // The simulation records cumulative actual travel in tile units. Preserve the
 // legacy half-tile gait cycle, now with four authored poses instead of two.
 export const WALK_CYCLE_DISTANCE=.5;
+const WALK_KEYS=Object.freeze(['vega','echo']);
 export const DEFAULT_WALK_SPRITE_BASE='https://pub-f0be1794299649a098887e77cc80047e.r2.dev/sprites/walk-v1';
 export function directionalWalkTargets(base=DEFAULT_WALK_SPRITE_BASE){
  if(typeof base!=='string'||!base.trim()||base.trim()==='off')return [];
- return [{key:'vega',url:base.trim().replace(/\/+$/,'')+'/vega_walk_8x4.webp'}];
+ const root=base.trim().replace(/\/+$/,'');
+ return WALK_KEYS.map(key=>({key,url:root+'/'+key+'_walk_8x4.webp'}));
 }
 export function walkAtlasFrames(width,height){
  if(!Number.isInteger(width)||!Number.isInteger(height)||height!==width*2||width%4||width<256)return null;
@@ -17,7 +19,7 @@ export function walkPhase(stride){
  return Math.floor((stride%WALK_CYCLE_DISTANCE)/WALK_CYCLE_DISTANCE*4);
 }
 export function directionalWalkPose(key,pose,angle,stride,loaded){
- if(key!=='vega'||!loaded.has(key)||!['walkA','walkB'].includes(pose.frame))return null;
+ if(!WALK_KEYS.includes(key)||!loaded.has(key)||!['walkA','walkB'].includes(pose.frame))return null;
  return {texture:'premium-walk-'+key,frame:idleDirection(angle)+'-'+walkPhase(stride),rotation:0};
 }
 export function loadDirectionalWalk(scene,base,loaded){

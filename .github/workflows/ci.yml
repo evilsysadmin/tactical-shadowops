@@ -10,8 +10,10 @@ permissions:
   contents: read
 
 concurrency:
-  group: prototype-ci-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  # Superseded PR runs can be cancelled; a main push owns its immutable candidate.
+  # Infra still admits only current exact green main, never an older artifact.
+  group: prototype-ci-${{ github.workflow }}-${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && github.sha || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   validate:

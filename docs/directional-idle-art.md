@@ -1,6 +1,6 @@
 # Directional idle art contract (v1)
 
-The canonical R2 prefix `sprites/idle-v1` now requests `vega_idle_8.webp` and `echo_idle_8.webp` by default. Guards retain v3 art; ECHO uses its legacy fallback until its new sheet is accessible. An alternate `VITE_IDLE_SPRITE_BASE` can serve all three sheets for development; `VITE_IDLE_SPRITE_BASE=off` disables directional idle art. Existing v3 atlases remain the fallback per actor.
+The canonical R2 prefix `sprites/idle-v1` requests six independent sheets: `vega_idle_8.webp`, `echo_idle_8.webp`, `guard_idle_8.webp`, `guard_heavy_idle_8.webp`, `guard_technical_idle_8.webp`, and `guard_elite_idle_8.webp`. Existing encounter profile IDs map to guard art: patrol → basic, security → heavy, specialist → technical, veteran → elite (including reinforcements). These are cosmetic aliases, not new enemy classes or armor/weapon statistics. Missing variants fall back to basic directional guard art if available, then v3 legacy guard art. Unknown profiles use basic. An alternate `VITE_IDLE_SPRITE_BASE` can serve the same six sheets for development; `VITE_IDLE_SPRITE_BASE=off` disables directional idle art. Operatives keep independent v3 fallback.
 `VITE_SPRITE_BASE=off` disables all premium character art.
 
 Each transparent WebP is a 4-column × 2-row atlas of square cells (recommended

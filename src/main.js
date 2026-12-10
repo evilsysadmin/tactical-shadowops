@@ -967,7 +967,7 @@ function premiumActor(p,hostile,fx){
  const pose=actorPose(falling?{...p,hp:1}:p,angle,motion.moving,motion.aiming);
  if(falling&&fx.fall>=.55){pose.frame='down';pose.rotation=(1-fx.fall)*.5;}
  else if(falling)pose.rotation+=fx.fall*.65;
- const idle=falling||p.downed?null:directionalIdlePose(key,pose,angle,idleSheets);
+ const idle=falling||p.downed?null:directionalIdlePose(key,pose,angle,idleSheets,hostile?p.profile?.id:undefined);
  const texture=idle?.texture??'premium-'+key,frame=idle?.frame??pose.frame;
  if(sprite.texture.key!==texture)sprite.setTexture(texture,frame);else sprite.setFrame(frame);
  sprite.setPosition(p.x*S+fx.dx,p.y*S+fx.dy).setRotation(idle?.rotation??pose.rotation).setVisible(true).setAlpha(p.hidden!=null?.38:1);fitFrame(sprite,pose.size*(falling?1-.12*Math.sin(Math.PI*fx.fall):motion.scale));

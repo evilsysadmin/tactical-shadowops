@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {IDLE_DIRECTIONS,idleDirection,idleAtlasFrames,directionalIdlePose,directionalIdleTargets,DEFAULT_IDLE_SPRITE_BASE} from '../src/directionalIdle.js';
+import {IDLE_DIRECTIONS,idleDirection,idleAtlasFrames,directionalIdlePose,directionalIdleTargets,DEFAULT_IDLE_SPRITE_BASE,guardIdleKey} from '../src/directionalIdle.js';
 import {actorPose} from '../src/sprites.js';
 test('eight authored headings follow screen coordinates and wrap',()=>{
  IDLE_DIRECTIONS.forEach((dir,i)=>{assert.equal(idleDirection(i*Math.PI/4),dir);assert.equal(idleDirection((i-8)*Math.PI/4),dir);});
@@ -25,9 +25,23 @@ test('directional art only replaces living idle when its own sheet is loaded',()
  for(const pose of [actorPose(actor,0,true),actorPose(actor,0,false,true),actorPose({...actor,crouch:true},0,false),actorPose({...actor,hp:0},0,false)])assert.equal(directionalIdlePose('vega',pose,0,loaded),null);
 });
 
-test('canonical R2 rollout requests VEGA and ECHO art only; override and opt-out stay supported',()=>{
- assert.deepEqual(directionalIdleTargets(),[{key:'vega',url:DEFAULT_IDLE_SPRITE_BASE+'/vega_idle_8.webp'},{key:'echo',url:DEFAULT_IDLE_SPRITE_BASE+'/echo_idle_8.webp'}]);
+test('canonical R2 rollout requests all six independent sheets; override and opt-out stay supported',()=>{
+ const keys=['vega','echo','guard','guard_elite','guard_heavy','guard_technical'];
+ assert.deepEqual(directionalIdleTargets(),keys.map(key=>({key,url:DEFAULT_IDLE_SPRITE_BASE+'/'+key+'_idle_8.webp'})));
  assert.deepEqual(directionalIdleTargets(DEFAULT_IDLE_SPRITE_BASE+'/'),directionalIdleTargets());
  assert.deepEqual(directionalIdleTargets('off'),[]);
- assert.deepEqual(directionalIdleTargets('/sprites/local/').map(x=>x.key),['vega','echo','guard']);
+ assert.deepEqual(directionalIdleTargets('/sprites/local/').map(x=>x.key),keys);
+});
+
+test('real enemy profiles select matching cosmetic idle art and handle absent sheets independently',()=>{
+ const idle={frame:'idle'},all=new Set(['guard','guard_heavy','guard_technical','guard_elite']);
+ for(const [profile,key] of [['patrol','guard'],['security','guard_heavy'],['specialist','guard_technical'],['veteran','guard_elite'],[undefined,'guard'],['unknown','guard'],['__proto__','guard']]){
+  assert.equal(guardIdleKey(profile),key);
+  assert.deepEqual(directionalIdlePose('guard',idle,Math.PI,all,profile),{texture:'premium-idle-'+key,frame:'w',rotation:0});
+ }
+ assert.equal(directionalIdlePose('guard',idle,0,new Set(['guard']),'veteran').texture,'premium-idle-guard');
+ assert.equal(directionalIdlePose('guard',idle,0,new Set(['guard_elite']),'patrol'),null);
+ assert.equal(directionalIdlePose('guard',idle,0,new Set(),'security'),null);
+ for(const frame of ['walkA','walkB','aim','crouch','crouchAim','down'])assert.equal(directionalIdlePose('guard',{frame},0,all,'veteran'),null);
+ assert.equal(directionalIdlePose('vega',idle,0,all,'veteran'),null);
 });

@@ -40,6 +40,12 @@ export async function assertStagingAccountBrowser(browser){
     else{writes++;await route.fulfill({headers,body:JSON.stringify({status:'saved',revision:1})});}
     return;
    }
+   // Model the protected document gate as well as the session endpoint:
+   // post-navigation boot recovery alone cannot pass this regression.
+   if(route.request().isNavigationRequest()&&url.searchParams.get('scenario')==='warehouse-v1'){
+    releaseEvents.push('warehouse-document');
+    if(needsRenewal){await route.fulfill({status:401,contentType:'text/html',body:'<h1>Tu cuenta ShadowOps ID</h1>'});return;}
+   }
    const path=resolve(root,'.'+(url.pathname==='/'?'/index.html':url.pathname));
    if(!path.startsWith(root+sep)){await route.abort();return;}
    try{await route.fulfill({body:await readFile(path),contentType:types[extname(path)]||'application/octet-stream'});}
@@ -91,6 +97,7 @@ export async function assertStagingAccountBrowser(browser){
   assert.equal(await page.locator('#select-warehouse').getAttribute('aria-pressed'),'true');
   assert.equal(await page.locator('html').getAttribute('data-tactical-ready'),'true');
   assert.ok(releaseEvents.includes('central-renew')&&releaseEvents.includes('session-renewed'));
+  assert.ok(releaseEvents.indexOf('session-renewed')<releaseEvents.indexOf('warehouse-document'),'renewal precedes protected map document request');
   assert.equal((await page.evaluate(k=>JSON.parse(localStorage.getItem(k)),key(a))).balance,beforeMap.balance);
   await page.locator('#select-black-envelope').click();
   await page.waitForURL(u=>!u.searchParams.has('scenario'));

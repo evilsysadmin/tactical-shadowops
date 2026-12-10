@@ -1,3 +1,4 @@
+import {chooseHelix} from './mercenaryNarrative.js';
 import {normalizeAdvanceFinance,grantAdvance,cancelAdvance,bindAdvance,settleAdvance} from './mercenaryAdvances.js';
 import {SIDE_JOBS,normalizeMercenary,bindSideJob,settleSideJob} from './mercenarySideJobs.js';
 import {normalizeGadgetStock,tradeJammers,reserveJammers,normalizeJammerDeployment,recoverJammers} from './gadgetStock.js';
@@ -37,6 +38,13 @@ export function readEconomy(storage){
 }
 function writeEconomy(storage,record){
  try{if(!storage)return false;storage.setItem(ECONOMY_KEY,JSON.stringify({version:1,starterWalletRepaired:true,...sanitizeEconomy(record)}));return true;}catch{return false;}
+}
+// Dossier choices are committed through the existing account wallet transaction.
+export function commitHelixChoice(storage,expectedRun,choice){
+ const record=readEconomy(storage);
+ const next=chooseHelix(record,expectedRun,choice);
+ if(!next)return {accepted:false,record};
+ return writeEconomy(storage,next)?{accepted:true,record:next}:{accepted:false,record};
 }
 // The grant and its obligation commit together, before preparation purchases.
 export function acceptSideJobAdvance(storage,id,expectedIssued){

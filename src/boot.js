@@ -4,13 +4,17 @@ import './releaseNotice.css';
 import {mountReleaseNotice} from './releaseNotice.js';
 import {mountMobilePresentation} from './mobilePresentation.js';
 import {configureGameStorage} from './accountStorage.js';
-import {createSessionClient,sessionRetryDelay,retryInitialSession,STAGING_HOST,ISSUER} from './stagingSession.js';
+import {createSessionClient,sessionRetryDelay,transientSessionError,retryInitialSession,STAGING_HOST,ISSUER} from './stagingSession.js';
+import {mayResumeSession,suspendedRetryDelay} from './sessionSuspension.js';
 
+const sessionEvent=()=>document.dispatchEvent(new Event('tactical-session-state'));
 function local(){try{return window.localStorage;}catch{return null;}}
 let accessBlocked=false,stopReleaseNotice=()=>{};
 function blocked(){
  if(accessBlocked)return;
  accessBlocked=true;
+ document.documentElement.dataset.sessionCheck='blocked';
+ sessionEvent();
  stopReleaseNotice();
  delete document.documentElement.dataset.tacticalReady;
  for(const dialog of document.querySelectorAll('dialog[open]'))dialog.close();
@@ -38,15 +42,14 @@ async function boot(){
  });
  configureGameStorage(local(),session.subject);
  let pending=false,stopped=false,timer,cloud=null,resumeRequested=false;
- let retryTimer,expiryTimer,failures=0;
- const clearRecovery=()=>{
-  clearTimeout(retryTimer);clearTimeout(expiryTimer);
-  retryTimer=expiryTimer=undefined;failures=0;
- };
+ let retryTimer,expiryTimer,failures=0,gameReady=false,panel=null;
+ const root=document.documentElement;
+ const clearRecovery=()=>{clearTimeout(retryTimer);retryTimer=undefined;failures=0;};
  const stop=()=>{
+  if(stopped)return;
   stopped=true;
-  clearRecovery();
-  document.documentElement.dataset.sessionCheck='blocked';
+  clearRecovery();clearTimeout(expiryTimer);
+  panel?.remove();panel=null;
   cloud?.stop();
   clearInterval(timer);
   window.removeEventListener('focus',check);
@@ -55,52 +58,83 @@ async function boot(){
   document.removeEventListener('visibilitychange',check);
   blocked();
  };
+ const suspend=()=>{
+  if(stopped)return false;
+  if(!gameReady){stop();return false;}
+  if(panel)return true;
+  root.dataset.sessionCheck='suspended';
+  document.body.inert=true;
+  for(const dialog of document.querySelectorAll('dialog[open]'))dialog.close();
+  document.body.style.visibility='hidden';
+  cloud?.pause();
+  sessionEvent();
+  panel=document.createElement('main');
+  panel.setAttribute('role','status');
+  panel.style.cssText='position:fixed;inset:0;display:grid;place-content:center;gap:1rem;background:#111b20;color:white;z-index:2147483647;padding:2rem;font:18px system-ui;visibility:visible';
+  const heading=document.createElement('h1');heading.textContent='Reconectando con ShadowOps ID';
+  const note=document.createElement('p');note.textContent='Partida en pausa. Volveremos automáticamente cuando se verifique tu cuenta.';
+  const retry=document.createElement('button');retry.type='button';retry.textContent='Comprobar ahora';retry.onclick=()=>void check();
+  panel.append(heading,note,retry);root.append(panel);
+  return true;
+ };
+ const scheduleExpiry=()=>{
+  clearTimeout(expiryTimer);
+  root.dataset.sessionExpiresAt=String(session.expiresAt);
+  expiryTimer=setTimeout(()=>{
+   if(suspend())void check();
+  },Math.max(0,session.expiresAt*1000-Date.now()));
+ };
+ const verified=next=>{
+  if(!mayResumeSession(session,next,now())){stop();return false;}
+  if(!next.cloudSave&&cloud){cloud.stop();cloud=null;}
+  session=next;scheduleExpiry();
+  return true;
+ };
  const check=async(event)=>{
-  if(stopped||document.hidden)return;
-  // Coalesce a resume/focus arriving during an in-flight heartbeat, rather
-  // than losing it to the periodic receipt throttle.
+  if(stopped)return;
+  // Lock synchronously on foreground resume even if background timers were throttled.
+  if(session.expiresAt<=now()&&!suspend())return;
+  if(document.hidden)return;
   if(event)resumeRequested=true;
   if(pending)return;
   pending=true;
   clearTimeout(retryTimer);retryTimer=undefined;
-  let confirmed=true;
   try{
-   // A live read on focus catches revocation and account switches; refresh
-   // before the two-minute application cookie expires.
    let next=await client.read();
    if(stopped)return;
-   confirmed=!!next;
-   if(next&&next.subject!==session.subject){stop();return;}
-   if(next&&!next.cloudSave&&cloud){cloud.stop();cloud=null;}
-   if(next)session=next;
+   if(next&&!verified(next))return;
+   if(!next&&!suspend())return;
    if(!next||next.expiresAt-now()<60)next=await client.renew();
-   if(stopped)return;
-   if(next.subject!==session.subject){stop();return;}
-   if(!next.cloudSave&&cloud){cloud.stop();cloud=null;}
-   session=next;
+   if(stopped||!verified(next))return;
    clearRecovery();
-   document.documentElement.dataset.sessionCheck='verified';
-   // A protected release receipt must be requested after renewal, never
-   // concurrently with an expired application cookie on focus/resume.
+   root.dataset.sessionCheck='verified';
+   if(panel){
+    panel.remove();panel=null;
+    document.body.style.visibility='';document.body.inert=false;
+    sessionEvent();cloud?.play();
+   }
    const periodic=!resumeRequested;resumeRequested=false;
    void stopReleaseNotice.check?.({periodic});
   }catch(error){
    if(stopped)return;
-   const delay=sessionRetryDelay(error,{confirmed,expiresAt:session.expiresAt,now:now(),failures:++failures});
-   if(delay===null){stop();return;}
-   document.documentElement.dataset.sessionCheck='retrying';
-   // Retry only within the server-confirmed lease; an outage cannot extend it.
-   clearTimeout(expiryTimer);
-   expiryTimer=setTimeout(stop,Math.max(0,session.expiresAt*1000-Date.now()));
-   retryTimer=setTimeout(check,delay);
-  }
-  finally{pending=false;}
+   if(!transientSessionError(error)){stop();return;}
+   failures++;
+   const delay=sessionRetryDelay(error,{confirmed:!panel,expiresAt:session.expiresAt,now:now(),failures});
+   if(delay===null){
+    if(!suspend())return;
+    retryTimer=setTimeout(check,suspendedRetryDelay(failures));
+   }else{
+    root.dataset.sessionCheck='retrying';
+    retryTimer=setTimeout(check,delay);
+   }
+  }finally{pending=false;}
  };
  const onPageShow=event=>{if(event.persisted)void check(event);};
  window.addEventListener('focus',check);
  window.addEventListener('pageshow',onPageShow);
  window.addEventListener('online',check);
  document.addEventListener('visibilitychange',check);
+ root.dataset.sessionCheck='verified';scheduleExpiry();
  timer=setInterval(check,30000);
  try{
   if(session.cloudSave){
@@ -110,7 +144,8 @@ async function boot(){
   }
   if(stopped)return;
   await import('./main.js');
-  if(!stopped){ready(true);cloud?.play();}
+  if(!stopped&&session.expiresAt>now()){gameReady=true;ready(true);cloud?.play();}
+  else if(!stopped)stop();
  }catch{stop();}
 }
 boot().catch(blocked);

@@ -557,7 +557,7 @@ try{
  assert.equal(await page.locator('#game').getAttribute('data-operation'),code);
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'operation controls fit mobile');
  await freshReload();
- await page.waitForFunction(code=>document.querySelector('#game')?.dataset.operation===code,code);
+ await page.waitForFunction(code=>document.querySelector('#game')?.dataset.operation===code&&document.body.dataset.mode==='turns',code);
  assert.equal(await page.locator('body').getAttribute('data-mode'),'turns');
  assert.equal(await page.locator('#mode-realtime').count(),0);
  assert.equal(await page.locator('#operation-settings').getAttribute('open'),null);

@@ -40,7 +40,7 @@ jobs:
         run: node scripts/check-staging-dist.mjs
       - name: Public equipment art health (informational)
         run: node scripts/check-weapon-art.mjs --informational
-      - name: VEGA directional idle R2 health (informational)
+      - name: VEGA and ECHO directional idle R2 health (informational)
         run: node scripts/check-idle-art.mjs
       - name: Restore Chromium download
         uses: actions/cache@v4

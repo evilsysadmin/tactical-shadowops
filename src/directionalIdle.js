@@ -7,8 +7,8 @@ export const DEFAULT_IDLE_SPRITE_BASE='https://pub-f0be1794299649a098887e77cc800
 export function directionalIdleTargets(base=DEFAULT_IDLE_SPRITE_BASE){
  if(typeof base!=='string'||!base.trim()||base.trim()==='off')return [];
  const root=base.trim().replace(/\/+$/,'');
- // Only VEGA is published in the canonical prefix so far.
- const keys=root===DEFAULT_IDLE_SPRITE_BASE?['vega']:KEYS;
+ // VEGA and ECHO are enabled; guards retain legacy art until their rollout.
+ const keys=root===DEFAULT_IDLE_SPRITE_BASE?['vega','echo']:KEYS;
  return keys.map(key=>({key,url:root+'/'+key+'_idle_8.webp'}));
 }
 export function idleDirection(angle){

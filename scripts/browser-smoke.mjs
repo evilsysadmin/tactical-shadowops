@@ -853,11 +853,16 @@ try{
   assert.equal(await picker.locator('[data-loot-choices] .weapon-family-art').count(),1);
   assert.equal(await picker.locator('[data-loot-choices] .loot-thumbnail-fallback').count(),0);
   assert.equal(await picker.locator('[data-loot-choices] input').isChecked(),false);
+  assert.equal(await picker.locator('.body-loot-receiver meter').count(),1);
+  assert.ok(await picker.locator('.body-loot-anatomy svg').isVisible());
+  assert.equal(await picker.locator('.body-loot-marker.selected').count(),0);
   assert.ok(await picker.locator('[data-loot-confirm]').isDisabled());
   assert.equal(await picker.locator('[data-loot-rounds]').inputValue(),'0');
   assert.equal(await picker.locator('[data-loot-keycards]').inputValue(),'0');
   assert.equal(await picker.locator('[data-loot-medkit]').isChecked(),false);
+  const receiverMeter=picker.locator('.body-loot-receiver meter'),initialLoad=await receiverMeter.evaluate(e=>e.value);
   await picker.locator('[data-loot-choices] input').check();
+  assert.ok(await receiverMeter.evaluate((e,before)=>e.value>before,initialLoad));
   await picker.locator('[data-loot-confirm]').click();
   assert.ok(await picker.isHidden());
   await lootPage.waitForFunction(key=>{const g=JSON.parse(localStorage.getItem(key))?.sim?.state?.guards?.[0];return g?.searched&&g.inventory.rounds===12&&g.inventory.medkits===1&&g.inventory.keycards===1;},saveKey);

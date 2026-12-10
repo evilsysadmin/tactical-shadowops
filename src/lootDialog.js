@@ -78,7 +78,7 @@ export function createLootDialog(dialog,{getSim,commit,focus}){
    label.dataset.lootGroup=o.group;name.textContent=o.name;load.textContent=o.load+' u';label.append(input,inventoryThumbnail(o.group,o.artId,doc,null,o.group==='weapons'&&!o.artId),name,load);annotate(label,o.slot);return label;
   }));
   const load=carriedLoad(a,carriedLoot(sim.state,a));
-  carrier.textContent='Destino · '+a.name+' · '+load.total+'/'+load.capacity+' u';
+  carrier.textContent=a.name+' · Carga actual: '+load.total+'/'+load.capacity+' u';
   meter.max=Math.max(1,load.capacity);meter.value=Math.min(load.total,meter.max);meter.dataset.overload=String(load.overloaded);
   consumables.replaceChildren();
   const available=p.availableConsumables;

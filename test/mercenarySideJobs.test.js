@@ -1,0 +1,56 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {STARTING_CREDITS,readEconomy,beginEconomyRun,beginEconomyRunWithStock,settleEconomyRun} from '../src/economy.js';
+import {sideJobOffers} from '../src/mercenarySideJobs.js';
+const storage=()=>{const data=new Map();return {getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v)}};
+const rookie={id:'rook-warehouse',scenario:'warehouse-v1'};
+const veteran={id:'rook-docks',scenario:'docks-v1'};
+const deploy=(s,job)=>beginEconomyRunWithStock(s,{},undefined,undefined,0,undefined,job);
+const report={success:true,funding:'salvage'};
+const settle=(s,run,job=rookie,outcome=report)=>settleEconomyRun(s,run,outcome,null,job);
+test('novice job pays a small fixed fee into the real wallet once',()=>{
+ const s=storage(),run=deploy(s,rookie);assert.equal(run.accepted,true);
+ assert.equal(readEconomy(s).balance,STARTING_CREDITS);
+ assert.equal(readEconomy(s).mercenary.active.id,rookie.id);
+ const paid=settle(s,run.id);assert.equal(paid.accepted,true);
+ assert.equal(paid.payment.total,90);assert.equal(paid.record.balance,STARTING_CREDITS+90);
+ assert.equal(readEconomy(s).mercenary.reputation,3);
+ assert.equal(settle(s,run.id).accepted,false);
+});
+test('locked job, wrong map and unknown contract cannot reserve a run',()=>{
+ const s=storage();
+ for(const request of [veteran,{...rookie,scenario:'lab-v1'},{id:'missing',scenario:'warehouse-v1'}]){
+  assert.equal(deploy(s,request).accepted,false);
+ }
+ assert.equal(readEconomy(s).issued,0);
+});
+test('settlement requires the bound job and scenario, and rejects legacy salary stacking',()=>{
+ const s=storage(),run=deploy(s,rookie).id;
+ assert.equal(settle(s,run,veteran).accepted,false);
+ assert.equal(settle(s,run,{...rookie,scenario:'lab-v1'}).accepted,false);
+ assert.equal(settleEconomyRun(s,run,report,null).accepted,false);
+ assert.equal(settle(s,run,rookie,{success:true}).accepted,false);
+ assert.equal(settle(s,run).payment.total,90);
+});
+test('success opens better contracts, failure lowers reputation without pay',()=>{
+ const s=storage();
+ for(let i=0;i<4;i++)assert.equal(settle(s,deploy(s,rookie).id).accepted,true);
+ assert.equal(readEconomy(s).mercenary.reputation,12);
+ assert.deepEqual(sideJobOffers(readEconomy(s)).map(j=>j.id),[rookie.id,veteran.id]);
+ const failed=settle(s,deploy(s,veteran).id,veteran,{success:false,funding:'salvage'});
+ assert.equal(failed.payment.total,0);assert.equal(failed.record.mercenary.reputation,10);
+});
+test('free operation supersedes previous run but cannot earn patron payout or reputation',()=>{
+ const s=storage(),old=deploy(s,rookie).id,free=beginEconomyRun(s);
+ assert.equal(settle(s,old).accepted,false);
+ const done=settleEconomyRun(s,free,report);
+ assert.equal(done.payment.total,0);assert.equal(done.record.mercenary.reputation,0);
+});
+test('failed write does not advance reputation or credit a fee',()=>{
+ const s=storage(),run=deploy(s,rookie).id;
+ const blocked={getItem:s.getItem,setItem(){throw Error('quota')}};
+ assert.equal(settle(blocked,run).accepted,false);
+ assert.equal(readEconomy(s).balance,STARTING_CREDITS);
+ assert.equal(readEconomy(s).mercenary.reputation,0);
+ assert.equal(settle(s,run).accepted,true);
+});

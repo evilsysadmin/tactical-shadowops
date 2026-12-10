@@ -77,3 +77,34 @@
  .field-inventory-cell{min-height:24px}
  .field-inventory-item{height:44px;min-height:44px}
 }
+
+
+/* Body search uses the same olive textile and silhouette as the field inventory.
+   Only recoverable objects appear; no fictitious enemy storage slots. */
+#loot-dialog:has(.body-loot-layout){width:min(790px,calc(100vw - 24px));background:#20261f;border-color:#68745e;border-radius:4px;color:#d9ddcd}
+#loot-dialog .body-loot-field{background:#171e19;border-color:#536054;padding:8px}
+.body-loot-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(100px,.7fr) minmax(0,1fr);grid-template-areas:"kit body supplies";gap:8px;align-items:start}
+.body-loot-kit{grid-area:kit;min-width:0}
+.body-loot-supplies{grid-area:supplies;min-width:0}
+.body-loot-anatomy{grid-area:body;margin:0;align-self:center;display:grid;justify-items:center;gap:3px}
+.body-loot-anatomy svg{width:100%;max-width:180px;max-height:300px}
+.body-loot-anatomy figcaption{font-size:10px;color:#a6b099;letter-spacing:1px;text-transform:uppercase;text-align:center}
+#loot-dialog .body-loot-layout h3{font-size:11px;text-transform:uppercase;letter-spacing:1px;color:#b9c3aa;margin:0 0 6px}
+#loot-dialog .body-loot-layout [data-loot-choices]{grid-template-columns:repeat(auto-fit,minmax(min(100%,100px),1fr));gap:5px}
+#loot-dialog .body-loot-layout [data-loot-choices] label{position:relative;display:grid;grid-template-columns:1fr auto;grid-template-rows:auto auto auto;gap:3px;min-width:0;min-height:84px;padding:5px;background:linear-gradient(#364235,#252e26);border:1px solid #68745e;border-radius:3px;font-size:11px}
+#loot-dialog .body-loot-layout [data-loot-choices] label input{grid-column:2;grid-row:1;justify-self:end;margin:0;z-index:1;accent-color:#d5ca8a}
+#loot-dialog .body-loot-layout [data-loot-choices] label .loot-thumbnail{grid-column:1/-1;grid-row:1/3;justify-self:center;width:100%;max-width:130px;height:58px}
+#loot-dialog .body-loot-layout [data-loot-choices] label .loot-thumbnail svg{width:100%;height:100%}
+#loot-dialog .body-loot-layout [data-loot-choices] label>span:not(.loot-thumbnail){grid-row:3;grid-column:1;overflow-wrap:anywhere;align-self:end}
+#loot-dialog .body-loot-layout [data-loot-choices] label>small{grid-column:2;grid-row:3;white-space:nowrap;align-self:end;color:#b9c3aa}
+#loot-dialog .body-loot-layout [data-loot-choices] label:has(input:checked),#loot-dialog .body-loot-layout [data-loot-consumables] label:has(input:checked){background:#4b5138;border-color:#d5ca8a;box-shadow:inset 0 0 0 1px #d5ca8a}
+#loot-dialog .body-loot-layout [data-loot-consumables] label{background:repeating-linear-gradient(45deg,#30392d,#30392d 3px,#2c3429 3px,#2c3429 6px);border-color:#68745e;border-radius:3px;color:#d0d5bd;font-size:11px}
+#loot-dialog .body-loot-layout .loot-quantity-row{flex-wrap:wrap;gap:3px}
+#loot-dialog .body-loot-layout .loot-quantity-row label{flex-basis:100%}
+#loot-dialog .body-loot-layout .loot-quantity-row button{min-height:36px;margin-left:auto;border-color:#68745e;background:#30392d;color:#d0d5bd}
+#loot-dialog .body-loot-layout input[type=number]{background:#171e19;color:#d9ddcd;border:1px solid #68745e}
+#loot-dialog:has(.body-loot-layout) [data-loot-carrier],#loot-dialog:has(.body-loot-layout) [data-loot-status]{color:#b9c3aa}
+#loot-dialog:has(.body-loot-layout) [data-loot-confirm]:not(:disabled){background:#414b32;border-color:#b9c391;color:#e4e6d7}
+@media(max-width:600px){.body-loot-layout{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"body kit" "supplies supplies";gap:6px}.body-loot-anatomy svg{max-width:115px;max-height:182px}#loot-dialog .body-loot-layout [data-loot-consumables]:not([hidden]){grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:360px){#loot-dialog .body-loot-layout [data-loot-consumables]:not([hidden]){grid-template-columns:1fr}}
+@media(pointer:coarse){#loot-dialog .body-loot-layout .loot-quantity-row button{min-height:44px}}

@@ -1,3 +1,6 @@
+import {mercenaryBoard} from './mercenaryCampaign.js';
+import {readCampaign} from './campaign.js';
+import {gameStorage} from './accountStorage.js';
 import {validateWeaponInstances,isWeaponIdentified,weaponConditionLabel} from './weaponInstances.js';
 import {identificationQuote} from './equipmentIdentification.js';
 import {maintenanceQuote} from './equipmentMaintenance.js';
@@ -20,7 +23,7 @@ export function nexoServiceRows(wallet,mode){
   return {serial:unit.serial,label:weaponDefinition(unit.model)?.name??'Equipo identificado',artModel:unit.model,condition:unit.condition,cost:quote.cost,ok:quote.ok,reason:quote.reason};
  });
 }
-const modes=[['trade','Compraventa'],['identify','Identificación'],['maintain','Mantenimiento']];
+const modes=[['trade','Compraventa'],['identify','Identificación'],['maintain','Mantenimiento'],['contracts','Encargos']];
 const reasons={funds:'Fondos insuficientes',deployed:'Reservado en una operación','invalid-ledger':'Inventario no disponible',stale:'El equipo ha cambiado',storage:'No se pudo guardar'};
 export function createNexoServices(dialog,{getWallet,allowed,identify,maintain,onChange}){
  const doc=dialog.ownerDocument,nav=doc.createElement('nav'),panel=doc.createElement('div'),status=doc.createElement('p'),list=doc.createElement('div');
@@ -35,6 +38,27 @@ export function createNexoServices(dialog,{getWallet,allowed,identify,maintain,o
  const buttons=new Map();
  function refresh(){
   if(mode==='trade')return;
+  if(mode==='contracts'){
+   let board;
+   try{board=mercenaryBoard(readCampaign(gameStorage()),getWallet());}catch{board=null;}
+   const stamp=JSON.stringify(board);if(signature===stamp)return;signature=stamp;
+   list.replaceChildren();
+   const card=doc.createElement('article');card.className='nexo-service-item';
+   const tag=doc.createElement('small');tag.textContent='CANAL RESERVADO · BLACK LEDGER';
+   const name=doc.createElement('strong');
+   const brief=doc.createElement('p');
+   const note=doc.createElement('small');
+   if(!board){name.textContent='Canal no disponible';brief.textContent='No se ha podido consultar el expediente.';}
+   else if(board.kind==='main'||board.kind==='followup'){
+    name.textContent=board.title;brief.textContent=board.brief;
+    note.textContent=(board.kind==='main'?'Trama principal · ':'Seguimiento · ')+'Despliegue desde Operaciones';
+   }else{
+    name.textContent=board.kind==='decision'?'Decisión pendiente':'Expediente cerrado';
+    brief.textContent=board.kind==='decision'?'Elige el destino de las pruebas desde la campaña.':'No hay más encargos de la trama disponibles.';
+   }
+   status.textContent=board?.balance!=null?'Fondos disponibles · '+board.balance+' CR':'';
+   card.append(tag,name,brief,note);list.append(card);return;
+  }
   const wallet=getWallet(),rows=nexoServiceRows(wallet,mode),enabled=allowed(),stamp=JSON.stringify([mode,enabled,wallet.balance,rows]);
   if(signature===stamp)return;signature=stamp;
   list.replaceChildren();

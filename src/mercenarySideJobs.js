@@ -37,28 +37,39 @@ export function clientHistory(record,client){
  const row=normalizeClients(record?.mercenary?.clients,record?.settled)[client];
  return row?{...row,failed:row.attempts-row.completed}:null;
 }
-function recordClient(state,job,run,success){
+function recordClient(state,job,run,success,fee){
  const row=state.clients?.[job.client]??{attempts:0,completed:0,recent:[]};
  if(row.attempts===Number.MAX_SAFE_INTEGER)return null;
  return {...state.clients,[job.client]:{attempts:row.attempts+1,completed:row.completed+(success?1:0),
-  recent:[{id:job.id,run,success,paid:success?job.pay:0},...row.recent].slice(0,CLIENT_HISTORY_LIMIT)}};
+  recent:[{id:job.id,run,success,paid:success?fee:0},...row.recent].slice(0,CLIENT_HISTORY_LIMIT)}};
 }
 export function normalizeMercenary(raw,issued,settled){
  const reputation=Math.min(100,count(raw?.reputation));
  const active=raw?.active,job=jobFor(active?.id);
  const clients=normalizeClients(raw?.clients,settled);
- return {reputation,...(Object.keys(clients).length?{clients}:{}), ...(job&&active.run===issued&&issued>settled&&reputation>=job.minReputation?{active:{id:job.id,run:issued}}:{})};
+ return {reputation,...(Object.keys(clients).length?{clients}:{}), ...(job&&active.run===issued&&issued>settled&&reputation>=job.minReputation?{active:{id:job.id,run:issued,...(Number.isSafeInteger(active.fee)&&active.fee>0?{fee:active.fee}:{}),...(active.terms==='negotiated'?{terms:'negotiated'}:{})}}:{})};
 }
 export function sideJobOffers(record){
  const state=normalizeMercenary(record?.mercenary,record?.issued,record?.settled);
  return SIDE_JOBS.filter(j=>state.reputation>=j.minReputation);
+}
+// A deterministic counteroffer, not a random reroll. The actual history
+// with this client matters independently of the company's global reputation.
+export function sideJobQuote(record,id,terms='standard'){
+ const job=sideJobOffers(record).find(j=>j.id===id);
+ if(!job)return null;
+ if(terms==='standard')return {fee:job.pay,terms};
+ if(terms!=='negotiated'||(record?.mercenary?.reputation??0)<20||
+    (clientHistory(record,job.client)?.completed??0)<3)return null;
+ return {fee:Math.floor(job.pay*1.2),terms};
 }
 export function bindSideJob(record,request,run){
  const state=normalizeMercenary(record.mercenary,record.issued,record.settled);
  const {active:previous,...history}=state;
  if(request===undefined)return {ok:true,state:history};
  const job=sideJobOffers(record).find(j=>j.id===request?.id&&j.scenario===request?.scenario);
- return job?{ok:true,state:{...history,active:{id:job.id,run}}}:{ok:false};
+ const quote=job?sideJobQuote(record,job.id,request.terms??'standard'):null;
+ return quote?{ok:true,state:{...history,active:{id:job.id,run,fee:quote.fee,...(quote.terms==='negotiated'?{terms:quote.terms}:{})}}}:{ok:false};
 }
 export function settleSideJob(record,run,report,context){
  const state=normalizeMercenary(record.mercenary,record.issued,record.settled);
@@ -67,8 +78,9 @@ export function settleSideJob(record,run,report,context){
  if(state.active.run!==run||context?.id!==job.id||context?.scenario!==job.scenario||
     report.funding!=='salvage'||typeof report.success!=='boolean')return {ok:false};
  const reputation=Math.max(0,Math.min(100,state.reputation+(report.success?3:-2)));
- const clients=recordClient(state,job,run,report.success);
+ const fee=state.active.fee??job.pay;
+ const clients=recordClient(state,job,run,report.success,fee);
  if(!clients)return {ok:false};
- const items=report.success?[{label:'Contrato · '+job.title,credits:job.pay}]:[];
- return {ok:true,state:{reputation,clients},payment:{items,total:report.success?job.pay:0}};
+ const items=report.success?[{label:'Contrato · '+job.title,credits:fee}]:[];
+ return {ok:true,state:{reputation,clients},payment:{items,total:report.success?fee:0}};
 }

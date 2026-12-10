@@ -826,6 +826,7 @@ try{
   const fixture=await lootPage.evaluate(key=>{
    const save=JSON.parse(localStorage.getItem(key)),s=save.sim.state,a=s.agents[0],g=s.guards[0];
    Object.assign(g,{x:a.x+.2,y:a.y,hp:0,mode:'down',searched:false,salvageRecovered:false,stashed:false,draggedBy:null,inventory:{equipment:[{group:'weapons',id:'sidearm',quantity:1}],rounds:12,medkits:1,keycards:1}});
+   g.bodySlots={equipment:{'weapons:sidearm':'holster'},consumables:{rounds:'vest',keycards:'pockets',medkit:'belt'}};
    delete g.recoveredEquipment;delete g.recoveredBy;
    Object.assign(s.agents[1],{x:a.x+.1,y:a.y});
    // A second reachable corpse is farther from both operatives, but is the
@@ -848,6 +849,9 @@ try{
   assert.equal(await picker.locator('.loot-dialog-grid section').count(),1);
   assert.match(await picker.locator('[data-loot-carrier]').textContent(),/Vega · Carga actual: \d+\/\d+ u/);
   assert.equal(await picker.locator('[data-loot-consumables] label').count(),3);
+  assert.equal(await picker.locator('[data-loot-location="ground"] [data-loot-choices] input').count(),1);
+  assert.equal(await picker.locator('[data-loot-location="pockets"] [data-loot-keycards]').count(),1);
+  assert.equal(await picker.locator('[data-loot-location="belt"] [data-loot-medkit]').count(),1);
   assert.equal(await picker.locator('[data-loot-choices] input').count(),1);
   assert.match(await picker.locator('[data-loot-choices]').textContent(),/Beretta 92 · Sin analizar/);
   assert.equal(await picker.locator('[data-loot-choices] .weapon-family-art').count(),1);
@@ -911,7 +915,7 @@ try{
   const ammoBefore=await lootPage.locator('#unit-ammo-1').textContent();
   await search.click();await picker.waitFor({state:'visible'});
   assert.equal(await picker.locator('[data-loot-choices] input').count(),0);
-  assert.match(await picker.locator('[data-loot-consumables]').textContent(),/12 disponibles/);
+  assert.match((await picker.locator('[data-loot-consumables]').allTextContents()).join(' '),/12 disponibles/);
   const rounds=picker.locator('[data-loot-rounds]');
   await rounds.fill('13');assert.ok(await picker.locator('[data-loot-confirm]').isDisabled());
   await picker.locator('[data-loot-all="rounds"]').click();

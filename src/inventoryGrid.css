@@ -125,3 +125,18 @@
    system as the schematic. The schematic remains visible on art failure. */
 #loot-dialog .body-loot-anatomy[data-art-state=ready] svg{background:radial-gradient(ellipse at 50% 42%,#353c2e,#171e19 72%);border:1px solid #536054;border-radius:4px;box-sizing:border-box}
 #loot-dialog .body-loot-anatomy[data-art-state=ready] .body-loot-marker{stroke-width:1.6}
+
+/* Real source locations group equipment and consumables together; no empty
+   compartments, no repeated slot labels and no generic supplies panel. */
+#loot-dialog .body-loot-kit,#loot-dialog .body-loot-supplies{display:flex;flex-direction:column;gap:8px;min-width:0}
+#loot-dialog .body-loot-kit[hidden],#loot-dialog .body-loot-supplies[hidden]{display:none}
+#loot-dialog .body-loot-location{min-width:0;border:1px solid #536054;border-radius:4px;background:#232c23;padding:5px}
+#loot-dialog .body-loot-location h3{margin:0 0 5px;padding:3px 4px;color:#d4d7b2;border-bottom:1px solid #536054}
+#loot-dialog .body-loot-location[data-loot-location=ground]{background:#1b211b;border-color:#857651}
+#loot-dialog .body-loot-location[data-loot-location=unknown] h3{color:#a6b099}
+#loot-dialog .body-loot-location [data-loot-consumables]:not([hidden]){display:grid;grid-template-columns:1fr;margin:4px 0 0}
+#loot-dialog .body-loot-location .loot-quantity-row{flex-wrap:nowrap;align-items:stretch}
+#loot-dialog .body-loot-location .loot-quantity-row label{flex:1 1 auto;min-width:0}
+#loot-dialog .body-loot-location .loot-quantity-row button{margin:0;padding:4px}
+#loot-dialog .body-loot-location .loot-quantity-row input{width:44px}
+@media(max-width:600px){#loot-dialog .body-loot-location .loot-quantity-row{flex-wrap:wrap}#loot-dialog .body-loot-location .loot-quantity-row label{flex-basis:100%}}

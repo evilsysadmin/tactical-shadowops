@@ -1090,6 +1090,7 @@ try{
   assert.equal(await first.locator('.weapon-family-art').count(),1);assert.equal(await second.locator('.weapon-family-art').count(),1);
   assert.doesNotMatch(await first.textContent(),/23\/100/);
   assert.equal(await stock.locator('[data-stock-item="veil-4"]').count(),0);
+  assert.match(await first.locator('[data-identify-serial="3"]').textContent(),/25 CR/);
   await first.locator('[data-identify-serial="3"]').click();
   const known=stock.locator('[data-stock-item="veil-4"]');
   await known.waitFor({state:'visible'});
@@ -1100,7 +1101,7 @@ try{
   assert.doesNotMatch(await second.textContent(),/71\/100/);
   const readWallet=()=>identificationPage.evaluate(key=>JSON.parse(localStorage.getItem(key)),economyKey);
   const after=await readWallet();
-  assert.equal(after.balance,250);
+  assert.equal(after.balance,375);
   assert.deepEqual(after.weaponInstances.items.filter(i=>i.model==='veil-4').map(i=>[i.serial,i.identified,i.condition]),[[3,true,23],[4,false,71]]);
   await identificationPage.getByRole('button',{name:'Cerrar almacén'}).click();
   await identificationPage.reload({waitUntil:'domcontentloaded'});
@@ -1109,7 +1110,7 @@ try{
   await known.waitFor({state:'visible'});
   assert.ok(await second.isVisible());
   assert.equal(await stock.locator('[data-identify-serial="3"]').count(),0);
-  assert.equal((await readWallet()).balance,250);
+  assert.equal((await readWallet()).balance,375);
  }finally{await identificationPage.close();}
  await assertStagingAccountBrowser(browser);
  assert.deepEqual(errors,[]);

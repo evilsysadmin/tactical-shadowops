@@ -42,3 +42,38 @@
 #operative-dossier[data-panel=inventory] #dossier-carried-loot:not(:has([data-loot-item],[data-stowed-equipment])){display:none}
 #operative-dossier[data-panel=inventory] #dossier-carried-loot{margin:8px 0;padding:6px;border-color:#536054;background:#232c23}
 #operative-dossier[data-panel=inventory] #dossier-carried-loot h3{font-size:12px;margin:0 0 4px}
+
+/* Compact field kit: the equipped item is the hero, not a status card. */
+.field-worn-equipment .inventory-slot{gap:3px;border-radius:3px}
+.field-worn-equipment .inventory-slot[data-active=true]{border-color:#9aa68a;background:#283329}
+.field-worn-equipment .inventory-slot .inventory-item-icon{background:transparent;border:0;min-height:0}
+.field-worn-equipment .inventory-slot[data-accessory-equipped=false] .inventory-accessory-state{display:none}
+.field-worn-equipment .inventory-slot[data-active=true] button,.field-worn-equipment .inventory-slot[data-empty=true] button{display:none}
+.field-worn-equipment .inventory-slot[data-empty=true] .inventory-slot-info{display:none}
+.field-worn-equipment .inventory-slot[data-empty=true] .inventory-item-icon{opacity:.55}
+.field-worn-equipment .inventory-slot[data-empty=true] .slot-empty{width:26px;height:26px}
+.field-worn-equipment .inventory-slot[data-active=true] .inventory-slot-info>small{display:none}
+.field-worn-equipment .inventory-active{margin:0;border:0;border-top:1px solid #536054;border-radius:0;background:transparent}
+.field-worn-equipment .inventory-active>div:first-child>small,.field-worn-equipment #dossier-weapon{display:none}
+.field-worn-equipment .inventory-active .inventory-action button{min-height:44px}
+.field-worn-equipment .inventory-anatomy figcaption{font-size:10px;color:#929f89}
+@media(max-width:700px){
+ #operative-dossier[data-panel=inventory]{box-sizing:border-box;width:calc(100vw - 16px);max-height:calc(100dvh - 16px);padding:8px}
+ #operative-dossier[data-panel=inventory] .dossier-head{gap:6px}
+ #operative-dossier[data-panel=inventory] .dossier-head h2{font-size:18px}
+ #operative-dossier[data-panel=inventory] .dossier-tabs{margin-top:5px}
+ .field-equipment-layout{gap:6px}
+ .field-worn-equipment{padding:5px}
+ .field-worn-equipment .anatomical-slots{grid-template-columns:minmax(0,.82fr) minmax(0,1.18fr);gap:4px;margin:3px 0}
+ .field-worn-equipment .inventory-anatomy svg{max-width:108px;max-height:180px}
+ .field-worn-equipment .inventory-slot .inventory-item-icon .inventory-weapon-art{height:48px}
+ .field-worn-equipment .inventory-active{flex-wrap:wrap;gap:4px;padding:4px 0}
+ .field-worn-equipment .inventory-action{grid-auto-flow:column;align-items:center}
+ #inventory-container-organizer{padding:6px;gap:4px}
+ #inventory-container-organizer [data-container-overview]{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+ #inventory-container-organizer .field-container{padding:5px;gap:3px}
+ .field-container[data-container-zone="vest"]{grid-column:1/-1}
+ .field-container[data-container-zone="belt"],.field-container[data-container-zone="pockets"]{grid-column:auto}
+ .field-inventory-cell{min-height:24px}
+ .field-inventory-item{height:44px;min-height:44px}
+}

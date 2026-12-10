@@ -28,7 +28,7 @@ import {deploymentStockStatus} from './equipmentUnits.js';
 import {renderSquadStock} from './squadStockView.js';
 import {createNexoServices} from './nexoServices.js';
 import {jammerDeploymentPlan,tradeJammers,jammerRecoveryEvidence,lootedJammerRecovery} from './gadgetStock.js';
-import {acceptSideJobAdvance,cancelSideJobAdvance,fundedMissionRecoveryStatus,recoverLostFundedMission,tradeJammerStock,identifyEquipmentUnit,maintainEquipmentUnit,readEconomy,buyReconnaissance,beginEconomyRunWithStock,settleEconomyRun,initializeEconomyLicenses,buyEquipmentUnit,sellEquipmentUnit,buyStockLots,sellStockLots} from './economy.js';
+import {commitHelixChoice,acceptSideJobAdvance,cancelSideJobAdvance,fundedMissionRecoveryStatus,recoverLostFundedMission,tradeJammerStock,identifyEquipmentUnit,maintainEquipmentUnit,readEconomy,buyReconnaissance,beginEconomyRunWithStock,settleEconomyRun,initializeEconomyLicenses,buyEquipmentUnit,sellEquipmentUnit,buyStockLots,sellStockLots} from './economy.js';
 import {createStockView} from './stockView.js';
 import {createAccessoryMarketView} from './accessoryMarketView.js';
 import {readAudioPreferences,writeAudioPreferences,audioChannelEnabled} from './audioPreferences.js';
@@ -704,6 +704,7 @@ const nexoServices=createNexoServices(el('fixer-market'),{
  identify:(serial,cost)=>identifyEquipmentUnit(deploymentStorage(),serial,cost),
  maintain:(serial,condition)=>maintainEquipmentUnit(deploymentStorage(),serial,condition),
  openMain:kind=>{if(briefing&&!readEconomy(deploymentStorage()).mercenaryFinance?.advance){if(kind==='followup')openCampaignFollowup();else openCampaignStage();}},
+ chooseHelix:(run,choice,label)=>{if(!briefing||!el('fixer-market').open||!window.confirm(label+'\n¿Confirmar decisión permanente?'))return {accepted:false};return commitHelixChoice(deploymentStorage(),run,choice);},
  getRecovery:()=>fundedMissionRecoveryStatus(deploymentStorage()),
  grantAdvance:(id,issued)=>{if(!briefing||legacyRealtimeBlocked||!el('fixer-market').open)return {accepted:false};return acceptSideJobAdvance(deploymentStorage(),id,issued);},
  cancelAdvance:()=>{if(!briefing||!el('fixer-market').open)return {accepted:false};if(!window.confirm('¿Cancelar anticipo? Se devolverá el dinero disponible y el resto quedará como deuda.'))return {accepted:false};return cancelSideJobAdvance(deploymentStorage());},

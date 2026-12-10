@@ -1,3 +1,4 @@
+import {helixDossier,HELIX_CHOICES} from './mercenaryNarrative.js';
 import {advanceQuote} from './mercenaryAdvances.js';
 import {sideJobOffers,sideJobQuote} from './mercenarySideJobs.js';
 import {mercenaryBoard} from './mercenaryCampaign.js';
@@ -53,7 +54,7 @@ export function nexoServiceReceipt(result,serial,mode){
  const action=mode==='identify'?'Identificado':'Restaurado';
  return action+' · '+label+' · Unidad #'+serial+' · '+unit.condition+'/100 ('+weaponConditionLabel(unit.condition)+') · '+result.cost+' CR abonados';
 }
-export function createNexoServices(dialog,{getWallet,allowed,identify,maintain,onChange,openMain,openSide,getRecovery,grantAdvance,cancelAdvance,recoverAdvance}){
+export function createNexoServices(dialog,{getWallet,allowed,identify,maintain,onChange,openMain,openSide,getRecovery,grantAdvance,cancelAdvance,recoverAdvance,chooseHelix}){
  const doc=dialog.ownerDocument,nav=doc.createElement('nav'),panel=doc.createElement('div'),status=doc.createElement('p'),list=doc.createElement('div');
  nav.className='nexo-service-nav';nav.setAttribute('aria-label','Servicios de NEXO');
  panel.className='nexo-service-panel';panel.hidden=true;
@@ -70,7 +71,8 @@ export function createNexoServices(dialog,{getWallet,allowed,identify,maintain,o
    let board,wallet,offers=[];
    try{wallet=getWallet();board=mercenaryBoard(readCampaign(gameStorage()),wallet);offers=sideJobOffers(wallet);}catch{board=null;}
    const enabled=allowed(),finance=wallet?.mercenaryFinance,advance=finance?.advance,recovery=advance?.run!=null?getRecovery?.():null;
-   const stamp=JSON.stringify([board,offers,enabled,wallet?.mercenary?.reputation??0,wallet?.mercenary?.clients??null,finance,recovery]);if(signature===stamp)return;signature=stamp;
+   const dossier=helixDossier(wallet);
+   const stamp=JSON.stringify([board,offers,enabled,wallet?.mercenary?.reputation??0,wallet?.mercenary?.clients??null,finance,recovery,dossier]);if(signature===stamp)return;signature=stamp;
    list.replaceChildren();
    const card=doc.createElement('article');card.className='nexo-service-item';
    const tag=doc.createElement('small');tag.textContent='CANAL RESERVADO · BLACK LEDGER';
@@ -89,6 +91,25 @@ export function createNexoServices(dialog,{getWallet,allowed,identify,maintain,o
    card.append(tag,name,brief,note);
    if(board&&(board.kind==='main'||board.kind==='followup')&&openMain){const button=doc.createElement('button');button.type='button';button.textContent='Abrir expediente';button.dataset.nexoMain='';button.disabled=!enabled||!!advance;button.onclick=()=>{if(allowed()&&!getWallet().mercenaryFinance?.advance)openMain(board.kind);};card.append(button);}
    list.append(card);
+   if(dossier){
+    const file=doc.createElement('article');file.className='nexo-service-item';file.dataset.helixDossier='';
+    const channel=doc.createElement('small');channel.textContent='INTELIGENCIA RECUPERADA · HELIX';
+    const title=doc.createElement('strong');title.textContent=dossier.title;
+    const message=doc.createElement('p');message.textContent=dossier.message;
+    file.append(channel,title,message);
+    if(dossier.choice){
+     const result=doc.createElement('small');result.textContent='Decisión registrada: '+HELIX_CHOICES.find(c=>c.id===dossier.choice).label+' · Continuación pendiente';file.append(result);
+    }else{
+     const note=doc.createElement('p');note.textContent='El pago original no cambia. Decide el destino de la copia adicional; esta decisión es permanente.';file.append(note);
+     for(const choice of dossier.choices){
+      const detail=doc.createElement('small');detail.textContent=choice.detail;
+      const button=doc.createElement('button');button.type='button';button.dataset.helixChoice=choice.id;button.textContent=choice.label;
+      button.disabled=!enabled||!chooseHelix;button.onclick=()=>{if(!allowed()||!chooseHelix)return;const result=chooseHelix(dossier.run,choice.id,choice.label);signature='';refresh();onChange();status.textContent=result.accepted?'Decisión registrada':'Decisión no registrada';};
+      file.append(detail,button);
+     }
+    }
+    list.append(file);
+   }
    if(advance){
     const funding=doc.createElement('article');funding.className='nexo-service-item';funding.dataset.fundedJob=advance.id;
     const label=doc.createElement('strong');label.textContent='Anticipo pendiente · '+advance.amount+' CR';

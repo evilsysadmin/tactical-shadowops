@@ -1,7 +1,7 @@
 import {SIDE_JOBS,sideJobOffers} from './mercenarySideJobs.js';
 import {resolveSideJobSelection,sideJobLaunchUrl,sideJobSaveMatches,sideJobSettlement} from './mercenaryMissionContext.js';
 import {isLegacyRealtimeSave,archiveLegacyRealtime} from './legacyRealtimeSave.js';
-import {sessionLocked} from './sessionSuspension.js';
+import {sessionLocked,verifySessionNavigation} from './sessionSuspension.js';
 import {PHONE_QUERY} from './mobilePresentation.js';
 import {createTouchOrderMode} from './touchOrderMode.js';
 import {createTouchPress} from './touchPress.js';
@@ -917,7 +917,27 @@ el('security-select').onchange=()=>{if(!changeOperation(opCode,extraction,el('se
 for(const modifier of DIFFICULTY_MODIFIERS){const checkbox=el('difficulty-'+modifier.id);checkbox.onchange=()=>{if(!briefing){checkbox.checked=hasDifficultyModifier(difficulty,modifier.id);return;}difficulty=toggleDifficultyModifier(difficulty,modifier.id,checkbox.checked);sim.state.difficulty=difficulty;showOperation();renderEconomyBalance();sync();};}
 el('op-form').onsubmit=e=>{e.preventDefault();const input=el('op-code'),status=el('op-code-status'),code=parseOperationCode(input.value);if(code===null){input.setAttribute('aria-invalid','true');status.textContent='Código inválido. Usa BE-NNNN o cuatro cifras.';return;}input.removeAttribute('aria-invalid');if(changeOperation(code)){input.value='';status.textContent='Operación '+sim.operation.label+' cargada.';}else status.textContent='Se mantiene la operación actual.';};
 el('op-code').oninput=()=>{el('op-code').removeAttribute('aria-invalid');el('op-code-status').textContent='';};
-function navigateScenario(next){const select=el('scenario-select');if(!confirmWithdrawal()){select.value=scenario.id;return;}const url=new URL(location.href);for(const k of ['op','ex','sec','campaign','stage','followup','sidejob'])url.searchParams.delete(k);if(next!==BLACK_ENVELOPE_ID)url.searchParams.set('scenario',next);else url.searchParams.delete('scenario');abandoning=true;writeSave();location.assign(url.href);}
+let scenarioNavigationPending=false;
+async function navigateScenario(next){
+ const select=el('scenario-select');
+ if(scenarioNavigationPending)return;
+ scenarioNavigationPending=true;
+ const origin=sim,wasBriefing=briefing;
+ try{
+  // Do not settle a withdrawal, write a save or reload a protected document
+  // until the original account's session has been revalidated.
+  if(!await verifySessionNavigation()){
+   select.value=scenario.id;
+   if(selectingMission)el('selected-operation').textContent='No se ha podido verificar la sesión. Inténtalo de nuevo.';
+   return;
+  }
+  if(sim!==origin||briefing!==wasBriefing||!confirmWithdrawal()){select.value=scenario.id;return;}
+  const url=new URL(location.href);
+  for(const k of ['op','ex','sec','campaign','stage','followup','sidejob'])url.searchParams.delete(k);
+  if(next!==BLACK_ENVELOPE_ID)url.searchParams.set('scenario',next);else url.searchParams.delete('scenario');
+  abandoning=true;writeSave();location.assign(url.href);
+ }finally{scenarioNavigationPending=false;}
+}
 el('scenario-select').onchange=()=>navigateScenario(el('scenario-select').value);
 function returnToMissionSelection(){
  if(!confirmWithdrawal())return;

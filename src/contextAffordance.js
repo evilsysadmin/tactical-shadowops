@@ -7,7 +7,7 @@ export function contextAffordance(sim,x,y){
  if(!target)return null;
  const agent=sim.selection()[0],index=sim.state.agents.indexOf(agent);
  // Use the same validated contextual commands as the radial, including cameras.
- const primary=index>=0?(target.kind==='vent'?contextVentOrder(sim,index,target.x,target.y):contextDeviceOrder(sim,index,target.x,target.y)):null;
+ const primary=index>=0?(target.kind==='vent'?contextVentOrder(sim,index,x,y):contextDeviceOrder(sim,index,x,y)):null;
  const command=[primary,primary?.jam,primary?.attack].find(action=>action?.ok);
  return {...target,command:command?.label??null,color:command?0x89e5d6:0xa2b4b9};
 }

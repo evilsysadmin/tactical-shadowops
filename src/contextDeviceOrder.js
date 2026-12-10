@@ -1,12 +1,6 @@
 import {AP_COST} from './turns.js';
 
-const devices=[
- ['sensors','sensor','Desactivar cámara'],
- ['terminals','terminal','Hackear terminal'],
- ['computers','computer','Descargar patrullas'],
- ['alarms','alarm','Desactivar alarma'],
- ['breakers','breaker','Cortar electricidad']
-];
+import {pickContextDevice} from './contextTarget.js';
 const shotReasons={disabled:'Ya fuera de servicio',mode:'Solo por turnos',phase:'Espera tu turno',inactive:'Operativo no disponible',busy:'Operativo ocupado',range:'Fuera de alcance',blocked:'Sin línea de visión',ammo:'Cargador vacío',reserved:'Bala reservada para Overwatch',budget:'AP insuficientes'};
 function cameraShot(sim,index,item){
  if(typeof sim.previewCameraShot!=='function')return null;
@@ -22,9 +16,9 @@ function cameraJam(sim,index,item){
 const reasons={inactive:'Misión terminada',busy:'Operativo ocupado',phase:'Espera tu turno',budget:'AP insuficientes',none:'Fuera de alcance'};
 export function contextDeviceOrder(sim,index,x,y){
  const s=sim.state;
- const candidates=devices.flatMap(([group,kind,label])=>(s.security[group]||[]).map(item=>({item,kind,label,d:Math.hypot(item.x-x,item.y-y)}))).filter(p=>p.d<.58).sort((a,b)=>a.d-b.d);
+ const device=pickContextDevice(sim,x,y);
  const door=sim.doorAt(Math.floor(x),Math.floor(y));
- const target=candidates[0]||(door?.locked&&!door.open?{item:door,kind:'lock',label:'Desbloquear cerradura'}:null);
+ const target=device||(door?.locked&&!door.open?{item:door,kind:'lock',label:'Desbloquear cerradura'}:null);
  if(target){
   const {item,kind,label}=target,id=kind==='lock'?item.x+','+item.y:item.id;
   const matches=p=>p?.kind===kind&&p.target===id;

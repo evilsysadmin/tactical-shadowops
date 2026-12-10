@@ -1,4 +1,4 @@
-import {sideJobOffers} from './mercenarySideJobs.js';
+import {sideJobOffers,sideJobQuote} from './mercenarySideJobs.js';
 import {mercenaryBoard} from './mercenaryCampaign.js';
 import {readCampaign} from './campaign.js';
 import {gameStorage} from './accountStorage.js';
@@ -81,7 +81,13 @@ export function createNexoServices(dialog,{getWallet,allowed,identify,maintain,o
     const brief=doc.createElement('p');brief.textContent=job.brief;
     const fee=doc.createElement('small');fee.textContent=job.pay+' CR · Pago contra entrega · Saqueo permitido';
     const history=doc.createElement('small');history.dataset.clientHistory=job.client;history.textContent=nexoClientHistoryLabel(wallet,job.client);
-    const button=doc.createElement('button');button.type='button';button.dataset.nexoAccept=job.id;button.textContent='Preparar encargo';button.disabled=!enabled||!openSide;button.onclick=()=>{if(allowed()&&openSide)openSide(job.id);};entry.append(source,title,brief,fee,history,button);list.append(entry);
+    const button=doc.createElement('button');button.type='button';button.dataset.nexoAccept=job.id;button.textContent='Preparar encargo';button.disabled=!enabled||!openSide;button.onclick=()=>{if(allowed()&&openSide)openSide(job.id);};entry.append(source,title,brief,fee,history,button);
+    const quote=sideJobQuote(wallet,job.id,'negotiated');
+    const negotiate=doc.createElement('button');negotiate.type='button';negotiate.dataset.nexoNegotiate=job.id;
+    negotiate.disabled=!enabled||!openSide||!quote;
+    negotiate.textContent=quote?'Exigir '+quote.fee+' CR':'Negociación · requiere reputación 20 y 3 éxitos con el cliente';
+    negotiate.onclick=()=>{if(allowed()&&openSide&&sideJobQuote(getWallet(),job.id,'negotiated'))openSide(job.id,'negotiated');};
+    entry.append(negotiate);list.append(entry);
    }
    return;
   }

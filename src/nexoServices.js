@@ -98,7 +98,7 @@ export function createNexoServices(dialog,{getWallet,allowed,identify,maintain,o
     const message=doc.createElement('p');message.textContent=dossier.message;
     file.append(channel,title,message);
     if(dossier.choice){
-     const result=doc.createElement('small');result.textContent='Decisión registrada: '+HELIX_CHOICES.find(c=>c.id===dossier.choice).label+' · Continuación pendiente';file.append(result);
+     const result=doc.createElement('small');result.textContent='Decisión registrada: '+HELIX_CHOICES.find(c=>c.id===dossier.choice).label+(dossier.completedRun?' · Cadena completada':' · Continuación disponible en Encargos');file.append(result);
     }else{
      const note=doc.createElement('p');note.textContent='El pago original no cambia. Decide el destino de la copia adicional; esta decisión es permanente.';file.append(note);
      for(const choice of dossier.choices){
@@ -126,10 +126,10 @@ export function createNexoServices(dialog,{getWallet,allowed,identify,maintain,o
     list.append(funding);
    }
    if(board)for(const job of offers){const entry=doc.createElement('article');entry.className='nexo-service-item';entry.dataset.sideJob=job.id;
-    const source=doc.createElement('small');source.textContent='ENCARGO SECUNDARIO · '+job.client.toUpperCase();
+    const source=doc.createElement('small');source.textContent=(job.branch?'CONTINUACIÓN HELIX · ':'ENCARGO SECUNDARIO · ')+job.client.toUpperCase();
     const title=doc.createElement('strong');title.textContent=job.title;
     const brief=doc.createElement('p');brief.textContent=job.brief;
-    const fee=doc.createElement('small');fee.textContent=job.pay+' CR · Pago contra entrega · Saqueo permitido';
+    const fee=doc.createElement('small');fee.textContent=job.pay+' CR · Pago contra entrega · Saqueo permitido'+(job.requiresIntel?' · Inteligencia adicional obligatoria':'');
     const history=doc.createElement('small');history.dataset.clientHistory=job.client;history.textContent=nexoClientHistoryLabel(wallet,job.client);
     const button=doc.createElement('button');button.type='button';button.dataset.nexoAccept=job.id;button.textContent='Preparar encargo';button.disabled=!enabled||!openSide||!!advance;button.onclick=()=>{if(allowed()&&openSide&&!getWallet().mercenaryFinance?.advance)openSide(job.id);};entry.append(source,title,brief,fee,history,button);
     const quote=sideJobQuote(wallet,job.id,'negotiated');

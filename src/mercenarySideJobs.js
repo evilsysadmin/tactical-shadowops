@@ -1,3 +1,4 @@
+import {normalizeMercenaryStory,discoverMercenaryStory} from './mercenaryNarrative.js';
 // Paid side contracts bind to the existing economy run, never a second wallet.
 // Early rates are deliberately modest; free operations remain salvage-funded.
 export const SIDE_JOBS=Object.freeze([
@@ -46,8 +47,8 @@ function recordClient(state,job,run,success,fee){
 export function normalizeMercenary(raw,issued,settled){
  const reputation=Math.min(100,count(raw?.reputation));
  const active=raw?.active,job=jobFor(active?.id);
- const clients=normalizeClients(raw?.clients,settled);
- return {reputation,...(Object.keys(clients).length?{clients}:{}), ...(job&&active.run===issued&&issued>settled&&reputation>=job.minReputation?{active:{id:job.id,run:issued,...(Number.isSafeInteger(active.fee)&&active.fee>0?{fee:active.fee}:{}),...(active.terms==='negotiated'?{terms:'negotiated'}:{})}}:{})};
+ const clients=normalizeClients(raw?.clients,settled),story=normalizeMercenaryStory(raw?.story,settled);
+ return {reputation,...(story.helix?{story}:{}),...(Object.keys(clients).length?{clients}:{}), ...(job&&active.run===issued&&issued>settled&&reputation>=job.minReputation?{active:{id:job.id,run:issued,...(Number.isSafeInteger(active.fee)&&active.fee>0?{fee:active.fee}:{}),...(active.terms==='negotiated'?{terms:'negotiated'}:{})}}:{})};
 }
 export function sideJobOffers(record){
  const state=normalizeMercenary(record?.mercenary,record?.issued,record?.settled);
@@ -82,5 +83,6 @@ export function settleSideJob(record,run,report,context){
  const clients=recordClient(state,job,run,report.success,fee);
  if(!clients)return {ok:false};
  const items=report.success?[{label:'Contrato · '+job.title,credits:fee}]:[];
- return {ok:true,state:{reputation,clients},payment:{items,total:report.success?fee:0}};
+ const story=discoverMercenaryStory(state,job,run,report);
+ return {ok:true,state:{reputation,clients,...(story.helix?{story}:{})},payment:{items,total:report.success?fee:0}};
 }

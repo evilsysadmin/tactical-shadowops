@@ -120,3 +120,8 @@
 .body-loot-receiver meter{width:100%;height:9px;accent-color:#b9c391}
 .body-loot-receiver meter[data-overload=true]{accent-color:#c98067}
 @media(pointer:coarse) and (max-width:1100px){#loot-dialog[open]>.body-loot-receiver{flex:0 0 auto}}
+
+/* Premium paper-doll portraits retain the same 180x300 marker coordinate
+   system as the schematic. The schematic remains visible on art failure. */
+#loot-dialog .body-loot-anatomy[data-art-state=ready] svg{background:radial-gradient(ellipse at 50% 42%,#353c2e,#171e19 72%);border:1px solid #536054;border-radius:4px;box-sizing:border-box}
+#loot-dialog .body-loot-anatomy[data-art-state=ready] .body-loot-marker{stroke-width:1.6}

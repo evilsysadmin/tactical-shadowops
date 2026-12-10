@@ -9,7 +9,7 @@ const profiles=Object.freeze({
 });
 export function enemyBodyArt(id,base=import.meta.env?.VITE_ENEMY_BODY_ART_BASE||ENEMY_BODY_ART_BASE){
  if(!Object.hasOwn(profiles,id))return null;
- return {id,name:profiles[id].name,url:base.replace(/\\/+$/,'')+'/'+id+'.webp'};
+ return {id,name:profiles[id].name,url:base.replace(/\/+$/,'')+'/'+id+'.webp'};
 }
 export function enemyBodyMarker(id,zone){
  const point=Object.hasOwn(profiles,id)?profiles[id].points[zone.id]:null;

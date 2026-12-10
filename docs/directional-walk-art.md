@@ -1,6 +1,7 @@
 # Directional walk v1
 
-VEGA: `sprites/walk-v1/vega_walk_8x4.webp` (1024×2048, transparent).
+VEGA and ECHO: `sprites/walk-v1/vega_walk_8x4.webp` and
+`sprites/walk-v1/echo_walk_8x4.webp` (each 1024×2048, transparent).
 Four columns of gait phases; eight rows E, SE, S, SW, W, NW, N, NE.
 Cells are 256×256. Render at the same footprint as idle; no whole-body
 rotation or procedural scale bounce on authored walk frames. Phase is
@@ -9,7 +10,7 @@ Simulation, movement speed, noise, combat and hitboxes are unchanged.
 
 `VITE_WALK_SPRITE_BASE=off` disables the new atlas, or use an alternate
 directory URL. `VITE_SPRITE_BASE=off` disables premium art altogether.
-Missing, malformed or timed-out walk art falls back to the existing walk.
+Missing, malformed or timed-out walk art falls back to the existing walk independently per operative.
 Idle, aim, crouch, falling and down remain independent. Other characters
 keep their existing walk until separately authored atlases are approved.
 

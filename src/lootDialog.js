@@ -2,6 +2,7 @@ import {inventoryThumbnail} from './inventoryThumbnail.js';
 import {carriedLoot} from './carriedLoot.js';
 import {carriedLoad} from './carriedLoad.js';
 import {bodyLootZone,bodyLootZones} from './bodyLootPresentation.js';
+import {enemyBodyArt,enemyBodyMarker} from './enemyBodyArt.js';
 
 // Native modal; no mutable inventory copies. Every selection is revalidated
 // by the current simulation before it can commit.
@@ -13,7 +14,8 @@ export function createLootDialog(dialog,{getSim,commit,focus}){
  // Only explicitly known enemy slots receive anatomical markers.
  const section=choices.parentElement;
  const body=doc.createElement('figure');body.className='body-loot-anatomy';
- let markerLayer=null;
+ let markerLayer=null,bodySvg=null,schematic=null,portrait=null,activeArt=null;
+ const svgNS='http://www.w3.org/2000/svg';
  const source=doc.querySelector('#operative-dossier .inventory-anatomy svg');
  if(source){
   const svg=source.cloneNode(true);
@@ -24,10 +26,34 @@ export function createLootDialog(dialog,{getSim,commit,focus}){
     if(value!==attr.value)target.setAttribute(attr.name,value);
    }
   }
-  svg.setAttribute('aria-hidden','true');
-  markerLayer=doc.createElementNS('http://www.w3.org/2000/svg','g');svg.append(markerLayer);body.append(svg);
+  svg.setAttribute('aria-hidden','true');bodySvg=svg;
+  schematic=doc.createElementNS(svgNS,'g');
+  for(const node of [...svg.children])if(!['defs','title','desc'].includes(node.localName))schematic.append(node);
+  svg.append(schematic);
+  markerLayer=doc.createElementNS(svgNS,'g');svg.append(markerLayer);body.append(svg);
  }
  const caption=doc.createElement('figcaption');caption.textContent='Registro corporal';body.append(caption);
+ function showBodyArt(profile){
+  const art=enemyBodyArt(profile);
+  activeArt=null;portrait?.remove();portrait=null;
+  if(schematic)schematic.removeAttribute('visibility');
+  body.dataset.artState='fallback';caption.textContent=art?.name??'Registro corporal';
+  if(!art||!bodySvg)return;
+  const image=doc.createElementNS(svgNS,'image');portrait=image;
+  image.setAttribute('x','22');image.setAttribute('y','0');image.setAttribute('width','136');image.setAttribute('height','300');
+  image.setAttribute('opacity','0');
+  body.dataset.artState='loading';
+  image.addEventListener('load',()=>{
+   if(portrait!==image)return;
+   image.setAttribute('opacity','1');schematic.setAttribute('visibility','hidden');
+   activeArt=art.id;body.dataset.artState='ready';renderMarkers();
+  },{once:true});
+  image.addEventListener('error',()=>{
+   if(portrait!==image)return;
+   image.remove();portrait=null;activeArt=null;body.dataset.artState='fallback';renderMarkers();
+  },{once:true});
+  bodySvg.insertBefore(image,markerLayer);image.setAttribute('href',art.url);
+ }
  const layout=doc.createElement('div');layout.className='body-loot-layout';
  const heading=section.querySelector('h3');heading.textContent='Equipo recuperable';
  const kit=doc.createElement('div');kit.className='body-loot-kit';
@@ -48,7 +74,7 @@ export function createLootDialog(dialog,{getSim,commit,focus}){
   const nodes=[...layout.querySelectorAll('[data-body-loot-slot]')];
   for(const zone of bodyLootZones(nodes.map(n=>n.dataset.bodyLootSlot))){
    const selected=nodes.filter(n=>n.dataset.bodyLootSlot===zone.id).some(n=>[...n.querySelectorAll('input')].some(i=>i.type==='checkbox'?i.checked:Number(i.value)>0));
-   const ring=doc.createElementNS('http://www.w3.org/2000/svg','circle');ring.setAttribute('cx',zone.x);ring.setAttribute('cy',zone.y);ring.setAttribute('r','8');ring.setAttribute('class',selected?'body-loot-marker selected':'body-loot-marker');markerLayer.append(ring);
+   const ring=doc.createElementNS('http://www.w3.org/2000/svg','circle');const point=enemyBodyMarker(activeArt,zone);ring.setAttribute('cx',point.x);ring.setAttribute('cy',point.y);ring.setAttribute('r','8');ring.setAttribute('class',selected?'body-loot-marker selected':'body-loot-marker');markerLayer.append(ring);
   }
  }
 
@@ -77,7 +103,8 @@ export function createLootDialog(dialog,{getSim,commit,focus}){
   const sim=getSim(),p=sim.previewSearch(index,guard===undefined?null:{guard}),a=sim.state.agents[index];
   if(!p?.canSelect||!a)return false;
   session={sim,index,guard:p.guard};
-  const sourceSlots=sim.state.guards[p.guard]?.bodySlots?.consumables??{};
+  const enemy=sim.state.guards[p.guard];showBodyArt(enemy?.profile?.id);
+  const sourceSlots=enemy?.bodySlots?.consumables??{};
   choices.replaceChildren(...p.choices.map(o=>{
    const label=doc.createElement('label'),input=doc.createElement('input'),name=doc.createElement('span'),load=doc.createElement('small');
    input.type='checkbox';input.value=o.uid;input.checked=false;input.addEventListener('change',refresh);

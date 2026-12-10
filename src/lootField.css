@@ -1,0 +1,35 @@
+/* A field search, not a quantity-entry form. The receiver is read-only. */
+#loot-dialog{width:min(900px,calc(100vw - 24px));background:linear-gradient(145deg,#293228,#181f1b 65%);border:1px solid #87947c;border-radius:4px;padding:12px;color:#e0e3d3}
+#loot-dialog[open]{display:flex;flex-direction:column;overflow:hidden;max-height:calc(100dvh - 16px)}
+#loot-dialog header,#loot-dialog footer{flex:none}
+#loot-dialog header{border-bottom:1px solid #69765f;padding-bottom:6px}
+#loot-dialog h2{color:#e0dfc7;text-transform:uppercase;letter-spacing:1px;font-size:clamp(16px,2.4vw,23px)}
+#loot-dialog [data-loot-context]{font-size:11px;color:#adb6a2}
+#loot-dialog header button{min-width:44px;min-height:44px}
+#loot-dialog .loot-dialog-grid{min-height:0;overflow:auto;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);align-items:start;gap:8px;margin:6px 0}
+#loot-dialog .loot-dialog-grid section,#loot-dialog .loot-receiver{background:repeating-linear-gradient(45deg,#202a23,#202a23 3px,#222c25 3px,#222c25 6px);border:1px solid #5b6956;padding:8px;min-width:0}
+#loot-dialog h3{color:#c7cdb5;text-transform:uppercase;letter-spacing:.7px;font-size:12px}
+#loot-dialog [data-loot-choices] label,#loot-dialog .loot-quantity-row,#loot-dialog [data-loot-consumables] .loot-single{background:linear-gradient(135deg,#354034,#262e26);border:1px solid #66745e;border-radius:3px;padding:6px}
+#loot-dialog [data-loot-choices] label:has(input:checked),#loot-dialog .loot-single:has(input:checked),#loot-dialog .loot-quantity-row[data-selected=true]{border-color:#d0c38b;background:#414a34}
+#loot-dialog .loot-quantity-row{display:grid;gap:4px;min-width:0}
+#loot-dialog [data-loot-consumables] .loot-quantity-title{justify-content:start;padding:0;border:0;min-height:44px}
+#loot-dialog .loot-object-art{flex:none;display:inline-grid;place-items:center;width:52px;height:48px}
+#loot-dialog .loot-object-art svg{width:100%;height:100%}
+#loot-dialog .loot-quantity-actions{display:flex;flex-wrap:wrap;gap:3px;align-items:center}
+#loot-dialog .loot-quantity-actions output{font-variant-numeric:tabular-nums;color:#ddd5ae;min-width:32px;text-align:center}
+#loot-dialog .loot-quantity-actions button{background:#242d23;border-color:#788568;min-height:44px}
+#loot-dialog .loot-receiver [data-loot-carrier]{margin:0 0 8px;color:#d4d8c0}
+.loot-worn-slots,.loot-receiver-zones{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin-bottom:8px}
+.loot-worn-slots>div,.loot-receiver-zones>div{padding:5px;border:1px solid #59634e;background:#171e19;min-width:0}
+.loot-worn-slots small,.loot-receiver-zones small{display:block;color:#bbc4aa;font-size:10px}
+#loot-dialog .loot-worn-slots .loot-thumbnail{width:100%;height:36px}
+.loot-receiver-cells{display:grid;grid-template-columns:repeat(var(--cells),minmax(0,1fr));gap:2px;margin-top:3px}
+.loot-receiver-cells span{height:13px;border:1px solid #53634e;background:#252e25}
+.loot-receiver-cells span[data-filled=true]{background:#788367}
+#loot-dialog .loot-receiver [data-loot-recipient]>small{font-size:10px;color:#a6b099}
+#loot-dialog [data-loot-status]{flex:none;margin:3px 0 6px;color:#d3d5b9;font-size:11px}
+#loot-dialog footer{border-top:1px solid #69765f;padding-top:5px}
+#loot-dialog footer button{min-height:44px}
+#loot-dialog [data-loot-confirm]:not(:disabled){background:#536440;border-color:#b4bd8e;color:#f1eccf}
+@media(max-width:600px){#loot-dialog .loot-dialog-grid{grid-template-columns:minmax(0,1fr)}}
+@media(max-height:360px){#loot-dialog{padding:6px}#loot-dialog header{padding-bottom:2px}#loot-dialog .loot-dialog-grid{margin:3px 0}#loot-dialog [data-loot-status]{margin:2px 0}}

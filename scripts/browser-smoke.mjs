@@ -834,7 +834,7 @@ try{
   const picker=lootPage.locator('#loot-dialog');
   await picker.waitFor({state:'visible'});
   assert.equal(await picker.locator('[data-loot-inventory]').count(),0,'picker never duplicates recipient inventory');
-  assert.equal(await picker.locator('.loot-dialog-grid section').count(),1);
+  assert.equal(await picker.locator('.loot-dialog-grid section').count(),1);assert.equal(await picker.locator('[data-loot-recipient]').count(),1);assert.equal(await picker.locator('[data-loot-consumables] input[type=number]').count(),0);
   assert.match(await picker.locator('[data-loot-carrier]').textContent(),/Vega · Carga actual: \d+\/\d+ u/);
   assert.equal(await picker.locator('[data-loot-consumables] label').count(),3);
   assert.equal(await picker.locator('[data-loot-choices] input').count(),1);
@@ -894,7 +894,7 @@ try{
   assert.equal(await picker.locator('[data-loot-choices] input').count(),0);
   assert.match(await picker.locator('[data-loot-consumables]').textContent(),/12 disponibles/);
   const rounds=picker.locator('[data-loot-rounds]');
-  await rounds.fill('13');assert.ok(await picker.locator('[data-loot-confirm]').isDisabled());
+  assert.ok(await picker.locator('[data-loot-confirm]').isDisabled());
   await picker.locator('[data-loot-all="rounds"]').click();
   assert.equal(await rounds.inputValue(),'12');
   assert.ok(await picker.locator('[data-loot-confirm]').isEnabled());
@@ -902,9 +902,9 @@ try{
   assert.equal(await picker.locator('[data-loot-medkit]').isChecked(),false);
   await picker.locator('[data-loot-all="keycards"]').click();
   assert.equal(await picker.locator('[data-loot-keycards]').inputValue(),'1');
-  assert.equal(await rounds.inputValue(),'12');
-  await picker.locator('[data-loot-keycards]').fill('0');
-  await rounds.fill('5');assert.ok(await picker.locator('[data-loot-confirm]').isEnabled());
+  assert.equal(await rounds.inputValue(),'12');assert.ok(await picker.locator('[data-loot-plus="rounds"]').isDisabled());
+  await picker.locator('[data-loot-clear="keycards"]').click();
+  await picker.locator('[data-loot-clear="rounds"]').click();await picker.locator('[data-loot-five="rounds"]').click();assert.ok(await picker.locator('[data-loot-confirm]').isEnabled());
   assert.equal(await picker.locator('[data-loot-medkit]').isChecked(),false);
   assert.equal(await picker.locator('[data-loot-keycards]').inputValue(),'0');
   await picker.locator('[data-loot-confirm]').click();await picker.waitFor({state:'hidden'});
@@ -954,6 +954,7 @@ try{
    });
    assert.ok(g.scrollable&&g.scrolled&&g.listHeight>=30&&g.listBottom<=g.footerTop+1,'loot contents scroll independently '+JSON.stringify(g));
    assert.ok(g.stable&&g.buttonHeight>=44&&g.buttonBottom<=g.dialogBottom+1&&g.dialogBottom<=g.viewport+1,'loot confirmation remains visible '+JSON.stringify(g));
+   await capture(phone,{path:'artifacts/loot-field-landscape.png'});
    await modal.locator('[data-loot-choices] input').check();
    assert.ok(await modal.locator('[data-loot-confirm]').isEnabled());
    await modal.locator('[data-loot-confirm]').click();

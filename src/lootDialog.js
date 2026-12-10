@@ -1,7 +1,7 @@
 import {inventoryThumbnail} from './inventoryThumbnail.js';
 import {carriedLoot} from './carriedLoot.js';
 import {carriedLoad} from './carriedLoad.js';
-import {bodyLootZone,bodyLootZones} from './bodyLootPresentation.js';
+import {bodyLootZone,bodyLootZones,bodyLootGroup} from './bodyLootPresentation.js';
 import {enemyBodyArt,enemyBodyMarker} from './enemyBodyArt.js';
 
 // Native modal; no mutable inventory copies. Every selection is revalidated
@@ -55,19 +55,43 @@ export function createLootDialog(dialog,{getSim,commit,focus}){
   bodySvg.insertBefore(image,markerLayer);image.setAttribute('href',art.url);
  }
  const layout=doc.createElement('div');layout.className='body-loot-layout';
- const heading=section.querySelector('h3');heading.textContent='Equipo recuperable';
+ const heading=section.querySelector('h3');heading.remove();
+ // Original containers stage the existing controls; regroup moves the nodes,
+ // never clones inputs or their listeners.
+ choices.remove();consumables.remove();
  const kit=doc.createElement('div');kit.className='body-loot-kit';
- kit.append(heading,choices);
  const supplies=doc.createElement('div');supplies.className='body-loot-supplies';
- const suppliesTitle=doc.createElement('h3');suppliesTitle.textContent='Suministros';
- supplies.append(suppliesTitle,consumables);
  layout.append(kit,body,supplies);section.append(layout);
+ function regroup(){
+  kit.replaceChildren();supplies.replaceChildren();
+  const buckets=new Map();
+  const add=(node,kind)=>{
+   const label=kind==='equipment'?node:node.matches('label')?node:node.querySelector('label');
+   const zone=bodyLootGroup(label?.dataset.bodyLootSlot,label?.dataset.lootGroup);
+   if(!buckets.has(zone.id))buckets.set(zone.id,{zone,equipment:[],consumables:[]});
+   buckets.get(zone.id)[kind].push(node);
+   if(label){if(zone.id==='ground'||zone.id==='unknown')delete label.dataset.bodyLootSlot;
+    else label.dataset.bodyLootSlot=zone.id;}
+  };
+  for(const node of [...choices.children])add(node,'equipment');
+  for(const node of [...consumables.children])add(node,'consumables');
+  for(const {zone,equipment,consumables:items} of [...buckets.values()].sort((a,b)=>a.zone.order-b.zone.order)){
+   const group=doc.createElement('div');group.className='body-loot-location';group.dataset.lootLocation=zone.id;
+   const title=doc.createElement('h3');title.textContent=zone.name;group.append(title);
+   for(const [kind,nodes] of [['lootChoices',equipment],['lootConsumables',items]]){
+    if(!nodes.length)continue;
+    const host=doc.createElement('div');host.dataset[kind]='';host.append(...nodes);group.append(host);
+   }
+   (zone.side==='left'?kit:supplies).append(group);
+  }
+  kit.hidden=!kit.children.length;supplies.hidden=!supplies.children.length;
+ }
  section.classList.add('body-loot-field');
  dialog.querySelector('h2').textContent='Registrar cuerpo';
  const receiver=doc.createElement('div');receiver.className='body-loot-receiver';
  const meter=doc.createElement('meter');meter.min=0;meter.max=1;meter.value=0;meter.setAttribute('aria-label','Carga prevista del operativo');
  carrier.before(receiver);receiver.append(carrier,meter);
- function annotate(node,slot){const zone=bodyLootZone(slot);if(!zone)return;node.dataset.bodyLootSlot=zone.id;const tag=doc.createElement('span');tag.className='body-loot-slot-name';tag.textContent=zone.name;node.append(tag);}
+ function annotate(node,slot){const zone=bodyLootZone(slot);if(zone)node.dataset.bodyLootSlot=zone.id;}
  function renderMarkers(){
   if(!markerLayer)return;
   markerLayer.replaceChildren();
@@ -78,8 +102,8 @@ export function createLootDialog(dialog,{getSim,commit,focus}){
   }
  }
 
- const chosen=()=>[...choices.querySelectorAll('input:checked')].map(e=>e.value);
- const selectedConsumables=()=>({rounds:Number(consumables.querySelector('[data-loot-rounds]')?.value??0),keycards:Number(consumables.querySelector('[data-loot-keycards]')?.value??0),medkit:!!consumables.querySelector('[data-loot-medkit]')?.checked,...(consumables.querySelector('[data-loot-jammer]')?.checked?{jammer:true}:{})});
+ const chosen=()=>[...layout.querySelectorAll('[data-loot-choices] input:checked')].map(e=>e.value);
+ const selectedConsumables=()=>({rounds:Number(layout.querySelector('[data-loot-rounds]')?.value??0),keycards:Number(layout.querySelector('[data-loot-keycards]')?.value??0),medkit:!!layout.querySelector('[data-loot-medkit]')?.checked,...(layout.querySelector('[data-loot-jammer]')?.checked?{jammer:true}:{})});
  const selection=()=>({guard:session.guard,ids:chosen(),consumables:selectedConsumables()});
  function refresh(){
   if(!session)return;
@@ -128,9 +152,7 @@ export function createLootDialog(dialog,{getSim,commit,focus}){
   }
   if(available.medkit){const label=doc.createElement('label'),input=doc.createElement('input'),name=doc.createElement('span');input.type='checkbox';input.dataset.lootMedkit='';input.addEventListener('change',refresh);name.textContent='Botiquín · 1 u';label.append(input,name);annotate(label,sourceSlots.medkit);consumables.append(label);}
   if(available.jammer){const label=doc.createElement('label'),input=doc.createElement('input'),name=doc.createElement('span');input.type='checkbox';input.dataset.lootJammer='';input.addEventListener('change',refresh);name.textContent='Inhibidor electrónico · 1 carga · 1 u';label.append(input,name);annotate(label,sourceSlots.jammer);consumables.append(label);}
-  consumables.hidden=!consumables.children.length;
-  supplies.hidden=consumables.hidden;
-  kit.hidden=p.choices.length===0;
+  regroup();
   refresh();dialog.showModal();return true;
  }
  confirm.onclick=()=>{

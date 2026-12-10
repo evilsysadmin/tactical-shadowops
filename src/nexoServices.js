@@ -40,6 +40,18 @@ export function nexoClientHistoryLabel(wallet,client){
 }
 const modes=[['trade','Compraventa'],['identify','Identificación'],['maintain','Mantenimiento'],['contracts','Encargos']];
 const reasons={funds:'Fondos insuficientes',deployed:'Reservado en una operación','invalid-ledger':'Inventario no disponible',stale:'El equipo ha cambiado',storage:'No se pudo guardar'};
+// A receipt is derived only from a successfully committed, identified unit.
+export function nexoServiceReceipt(result,serial,mode){
+ if(!result?.accepted)return reasons[result?.reason]??'Servicio no disponible';
+ const fallback='Servicio completado · '+result.cost+' CR';
+ const wallet=result.record,ledger=wallet?.weaponInstances;
+ if(!validateWeaponInstances(wallet?.equipmentUnits?.weapons,ledger))return fallback;
+ const unit=ledger.items.find(i=>i.serial===serial);
+ if(!isWeaponIdentified(unit))return fallback;
+ const label=weaponDefinition(unit.model)?.name??'Equipo identificado';
+ const action=mode==='identify'?'Identificado':'Restaurado';
+ return action+' · '+label+' · Unidad #'+serial+' · '+unit.condition+'/100 ('+weaponConditionLabel(unit.condition)+') · '+result.cost+' CR abonados';
+}
 export function createNexoServices(dialog,{getWallet,allowed,identify,maintain,onChange,openMain,openSide}){
  const doc=dialog.ownerDocument,nav=doc.createElement('nav'),panel=doc.createElement('div'),status=doc.createElement('p'),list=doc.createElement('div');
  nav.className='nexo-service-nav';nav.setAttribute('aria-label','Servicios de NEXO');
@@ -108,7 +120,7 @@ export function createNexoServices(dialog,{getWallet,allowed,identify,maintain,o
    button.onclick=()=>{
     if(!allowed()||button.disabled)return;
     const result=mode==='identify'?identify(row.serial,row.cost):maintain(row.serial,row.condition);
-    status.textContent=result.accepted?'Servicio completado · '+result.cost+' CR':reasons[result.reason]??'Servicio no disponible';
+    status.textContent=nexoServiceReceipt(result,row.serial,mode);
     signature='';refresh();onChange();
    };
    card.append(button);

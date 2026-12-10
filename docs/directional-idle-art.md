@@ -1,8 +1,6 @@
 # Directional idle art contract (v1)
 
-Optional build variable `VITE_IDLE_SPRITE_BASE` points to a directory serving
-`vega_idle_8.webp`, `echo_idle_8.webp`, and `guard_idle_8.webp`. If omitted,
-no new assets are requested. Existing v3 atlases remain the fallback per actor.
+The canonical R2 prefix `sprites/idle-v1` now requests only `vega_idle_8.webp` by default. ECHO and guards retain v3 art until their sheets are published. An alternate `VITE_IDLE_SPRITE_BASE` can serve all three sheets for development; `VITE_IDLE_SPRITE_BASE=off` disables directional idle art. Existing v3 atlases remain the fallback per actor.
 `VITE_SPRITE_BASE=off` disables all premium character art.
 
 Each transparent WebP is a 4-column × 2-row atlas of square cells (recommended
@@ -13,8 +11,7 @@ sprites. Neutral low-ready stance, not prone. Do not rotate a single oblique
 source image into eight cells. No labels or baked large shadows. Validate each
 pose at the 56 px runtime footprint and at mobile zoom.
 
-Publish under a versioned R2 prefix with CORS, set the build variable, verify
-all three identities and eight headings with real browser screenshots. Missing
+Publish under a versioned R2 prefix with CORS, then explicitly enable the published identities and verify their eight headings with real browser screenshots. Missing
 or invalid sheets never replace legacy textures. The renderer uses zero rotation
 for directional idle frames; walking, aiming, crouch, falling and down remain
 on the existing atlas, and simulation heading is not modified.

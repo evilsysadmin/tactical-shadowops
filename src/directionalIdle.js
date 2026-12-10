@@ -3,6 +3,14 @@
 // remains authoritative for every other pose and missing directional assets.
 export const IDLE_DIRECTIONS=Object.freeze(['e','se','s','sw','w','nw','n','ne']);
 const KEYS=['vega','echo','guard'];
+export const DEFAULT_IDLE_SPRITE_BASE='https://pub-f0be1794299649a098887e77cc80047e.r2.dev/sprites/idle-v1';
+export function directionalIdleTargets(base=DEFAULT_IDLE_SPRITE_BASE){
+ if(typeof base!=='string'||!base.trim()||base.trim()==='off')return [];
+ const root=base.trim().replace(/\/+$/,'');
+ // Only VEGA is published in the canonical prefix so far.
+ const keys=root===DEFAULT_IDLE_SPRITE_BASE?['vega']:KEYS;
+ return keys.map(key=>({key,url:root+'/'+key+'_idle_8.webp'}));
+}
 export function idleDirection(angle){
  if(!Number.isFinite(angle))return 'e';
  const index=Math.round(angle/(Math.PI/4));
@@ -18,8 +26,7 @@ export function directionalIdlePose(key,pose,angle,loaded){
  return {texture:'premium-idle-'+key,frame:idleDirection(angle),rotation:0};
 }
 export function loadDirectionalIdle(scene,base,loaded){
- if(typeof base!=='string'||!base.trim()||base==='off')return;
- for(const key of KEYS){
+ for(const {key,url} of directionalIdleTargets(base)){
   const image=new Image();let done=false;
   const finish=ok=>{
    if(done)return;done=true;clearTimeout(timer);image.onload=image.onerror=null;
@@ -36,6 +43,6 @@ export function loadDirectionalIdle(scene,base,loaded){
   };
   const timer=setTimeout(()=>finish(false),8000);
   image.crossOrigin='anonymous';image.onload=()=>finish(true);image.onerror=()=>finish(false);
-  image.src=base.trim().replace(/\/+$/,'')+'/'+key+'_idle_8.webp';
+  image.src=url;
  }
 }

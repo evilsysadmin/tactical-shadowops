@@ -675,6 +675,11 @@ function refreshMercenaryHub(wallet){
  const board=mercenaryBoard(campaignRecord,wallet),offers=sideJobOffers(wallet),rep=wallet.mercenary?.reputation??0,advance=wallet.mercenaryFinance?.advance;
  const status='Fondos: '+wallet.balance+' CR · Reputación: '+rep+'/100'+(wallet.mercenaryFinance?.debt?' · Deuda: '+wallet.mercenaryFinance.debt+' CR':'');
  el('hub-company-status').textContent=status;
+ const chapter=el('hub-chapter'),chapterList=el('hub-chapter-progress');
+ const label=board.kind==='main'?'CAPÍTULO '+String(board.stage+1).padStart(2,'0')+' / '+String(CAMPAIGN_STAGES.length).padStart(2,'0')+' · '+board.title:board.kind==='followup'?'EPÍLOGO · '+board.title:board.kind==='decision'?'DECISIÓN PENDIENTE':'EXPEDIENTE CERRADO';
+ chapter.textContent=label;
+ const chapterStamp=JSON.stringify(campaignRecord.map(row=>!!row.completed));
+ if(chapterList.dataset.stamp!==chapterStamp){chapterList.dataset.stamp=chapterStamp;chapterList.replaceChildren(...CAMPAIGN_STAGES.map((stage,i)=>{const item=document.createElement('li'),done=!!campaignRecord[i]?.completed,current=board.kind==='main'&&board.stage===i;item.dataset.state=done?'complete':current?'current':'locked';item.textContent=String(i+1).padStart(2,'0')+' · '+(done||current?stage.name:'Clasificado');if(current)item.setAttribute('aria-current','step');return item;}));}
  el('hub-story-brief').textContent=board.brief|| (board.kind==='decision'?'Decide a quién entregar las pruebas recuperadas.':'Expediente principal cerrado.');
  el('campaign-start').disabled=board.kind!=='main'||!!advance;
  const followup=el('campaign-followup');if(followup)followup.disabled=!!advance;
@@ -830,7 +835,7 @@ el('campaign-medkit-recipient').onchange=()=>{if(!briefing)return;campaignMedkit
 el('report-campaign-next').onclick=openCampaignStage;
 el('campaign-exit').onclick=()=>{if(!confirmWithdrawal())return;const url=new URL(location.href);url.searchParams.delete('campaign');url.searchParams.delete('stage');url.searchParams.delete('followup');abandoning=true;writeSave();location.assign(url.href);};
 el('open-briefing').onclick=()=>{if(!briefing)return;renderEconomyBalance();selectingMission=false;lastStatus='';sync();el('briefing-0').focus();};
-el('briefing-back').onclick=()=>{if(sideSelection.requested||campaignStage!==null||followupId){navigateScenario(BLACK_ENVELOPE_ID);return;}selectingMission=true;lastStatus='';sync();el('open-briefing').focus();};
+el('briefing-back').onclick=()=>{if(sideSelection.requested||campaignStage!==null||followupId){navigateScenario(BLACK_ENVELOPE_ID);return;}selectingMission=true;lastStatus='';sync();(el('free-operations').open?el('open-briefing'):el('free-operations').querySelector('summary')).focus();};
 // Map files need no HTML: any registered scenario without a selector button or
 // dropdown option gets one, built from its data.
 const selectableScenarios=scenario.procedural?[...SCENARIOS,scenario]:SCENARIOS;
@@ -1034,7 +1039,7 @@ el('scenario-select').onchange=()=>navigateScenario(el('scenario-select').value)
 function returnToMissionSelection(){
  if(!confirmWithdrawal())return;
  if(sideSelection.requested||campaignStage!==null||followupId){navigateScenario(BLACK_ENVELOPE_ID);return;}
- reset(sim.state.mode,true);writeSave();el('open-briefing').focus();
+ reset(sim.state.mode,true);writeSave();(el('free-operations').open?el('open-briefing'):el('free-operations').querySelector('summary')).focus();
 }
 el('return-missions').onclick=returnToMissionSelection;
 el('report-missions').onclick=returnToMissionSelection;

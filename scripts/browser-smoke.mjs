@@ -706,7 +706,7 @@ try{
  try{
   stockPage.on('pageerror',e=>errors.push(e.message));
   let marketArtAvailable=false;
-  await stockPage.route('**/art/market-bg.webp',route=>marketArtAvailable?route.fulfill({status:200,contentType:'image/png',body:Buffer.from(png,'base64')}):route.abort());
+  await stockPage.route('**/market-bg.webp',route=>marketArtAvailable?route.fulfill({status:200,contentType:'image/png',body:Buffer.from(png,'base64')}):route.abort());
   await stockPage.goto(url,{waitUntil:'domcontentloaded'});
   await stockPage.locator('#game canvas').waitFor({state:'attached',timeout:60000});
   await stockPage.locator('#mission-selection').waitFor({state:'visible',timeout:60000});

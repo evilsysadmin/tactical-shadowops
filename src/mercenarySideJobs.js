@@ -1,4 +1,4 @@
-import {normalizeMercenaryStory,discoverMercenaryStory,HELIX_FOLLOWUPS,helixFollowupAvailable} from './mercenaryNarrative.js';
+import {normalizeMercenaryStory,discoverMercenaryStory,HELIX_FOLLOWUPS,helixFollowupAvailable,clientAllowsConcessions} from './mercenaryNarrative.js';
 // Paid side contracts bind to the existing economy run, never a second wallet.
 // Early rates are deliberately modest; free operations remain salvage-funded.
 export const SIDE_JOBS=Object.freeze([
@@ -61,7 +61,7 @@ export function sideJobQuote(record,id,terms='standard'){
  const job=sideJobOffers(record).find(j=>j.id===id);
  if(!job)return null;
  if(terms==='standard')return {fee:job.pay,terms};
- if(terms!=='negotiated'||(record?.mercenary?.reputation??0)<20||
+ if(terms!=='negotiated'||!clientAllowsConcessions(record,job.client)||(record?.mercenary?.reputation??0)<20||
     (clientHistory(record,job.client)?.completed??0)<3)return null;
  return {fee:Math.floor(job.pay*1.2),terms};
 }

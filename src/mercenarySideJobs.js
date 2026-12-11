@@ -102,14 +102,22 @@ export function sideJobOffers(record){
  const nextTier=Math.min(...remaining.map(j=>j.minReputation));
  return remaining.filter(j=>j.minReputation===nextTier);
 }
+// The one-shot catalog must permit concessions through distinct completed
+// jobs, without requiring repeated payments or an unrelated reputation grind.
+export function clientConcessionStatus(record,client){
+ const history=clientHistory(record,client),last=closedSideJobFiles(record).find(file=>file.client===client);
+ const completed=history?.completed??0,failed=history?.failed??0;
+ if(!clientAllowsConcessions(record,client))return {advance:false,negotiated:false,reason:'narrative'};
+ if(last?.success===false||failed>completed)return {advance:false,negotiated:false,reason:'trust'};
+ return {advance:completed>=1,negotiated:completed>=2,reason:completed>=2?'earned':completed===1?'one-success':'new-client'};
+}
 // A deterministic counteroffer, not a random reroll. The actual history
 // with this client matters independently of the company's global reputation.
 export function sideJobQuote(record,id,terms='standard'){
  const job=sideJobOffers(record).find(j=>j.id===id);
  if(!job)return null;
  if(terms==='standard')return {fee:job.pay,terms};
- if(terms!=='negotiated'||!clientAllowsConcessions(record,job.client)||(record?.mercenary?.reputation??0)<20||
-    (clientHistory(record,job.client)?.completed??0)<3)return null;
+ if(terms!=='negotiated'||!clientConcessionStatus(record,job.client).negotiated)return null;
  return {fee:Math.floor(job.pay*1.2),terms};
 }
 export function bindSideJob(record,request,run){

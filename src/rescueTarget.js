@@ -19,16 +19,26 @@ export function rescueEscortPlan(target,agents,index,{ready,visible,reach=RESCUE
  if(leader.ap<ap)return {ok:false,reason:'budget'};
  return {ok:true,ap};
 }
-export function followRescueTarget(target,agents,step,clearTravel){
+export function followRescueTarget(target,agents,step,clearTravel,findPath){
  if(!target?.released||target.leader===null)return;
  const leader=agents[target.leader];
  if(!rescueLeaderAvailable(leader)){target.leader=null;return;}
- const dx=leader.x-target.x,dy=leader.y-target.y,d=Math.hypot(dx,dy);
- const travel=Math.min(Math.max(0,step),Math.max(0,d-RESCUE_GAP));
- if(!travel||!d)return;
- const next={x:target.x+dx/d*travel,y:target.y+dy/d*travel};
- // No snapping across corners, shut doors or other geometry.
- if(clearTravel(target,next)){target.x=next.x;target.y=next.y;}
+ const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+ const direct=clearTravel(target,leader);
+ if(direct&&distance(target,leader)<=RESCUE_GAP)return;
+ const route=direct?[leader]:findPath?.(target,leader);
+ if(!route?.length)return;
+ let budget=Math.max(0,step);
+ for(let i=0;i<route.length&&budget>0;i++){
+  const waypoint=route[i],d=distance(target,waypoint);
+  const gap=i===route.length-1?RESCUE_GAP:0;
+  const travel=Math.min(budget,Math.max(0,d-gap));
+  if(!travel||!d)continue;
+  const next={x:target.x+(waypoint.x-target.x)/d*travel,y:target.y+(waypoint.y-target.y)/d*travel};
+  if(!clearTravel(target,next))return;
+  target.x=next.x;target.y=next.y;budget-=travel;
+  if(travel<d)break;
+ }
 }
 export function rescueAtExit(target,agents,exit){
  return !target||target.released===true&&target.leader!==null&&

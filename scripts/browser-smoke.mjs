@@ -1209,9 +1209,31 @@ try{
   assert.equal(settled.settled,deployed.issued);
   assert.equal(settled.mercenary.reputation,1);
   assert.equal(settled.mercenary.active,undefined);
+  assert.equal(await patronPage.locator('#report-missions').textContent(),'TERMINAR CONTRATO');
+  assert.ok(await patronPage.locator('#retry').isHidden());
+  assert.ok(await patronPage.locator('#retry-new').isHidden());
+  assert.match(await patronPage.locator('#report-context').textContent(),/ROOK/);
+  assert.ok(await patronPage.locator('#report-payment-metric').isVisible());
+  assert.ok(await patronPage.locator('#report-time-metric').isHidden());
+  for(const width of [1280,390]){
+   await patronPage.setViewportSize({width,height:width===390?844:900});
+   await patronPage.locator('#report-full-details > summary').click();
+   const layout=await patronPage.evaluate(()=>{
+    const report=document.querySelector('#report'),body=report.querySelector('.report-body'),exit=document.querySelector('#report-missions');
+    body.scrollTop=body.scrollHeight;
+    const b=exit.getBoundingClientRect(),h=report.querySelector('.report-heading').getBoundingClientRect();
+    return {exitVisible:b.top>=0&&b.bottom<=innerHeight+1,headingVisible:h.top>=0,overflow:report.scrollWidth>report.clientWidth+1};
+   });
+   assert.ok(layout.exitVisible&&layout.headingVisible&&!layout.overflow,'debrief header and contract exit remain visible at '+width+'px');
+   await patronPage.locator('#report-full-details > summary').click();
+  }
   await patronPage.locator('#report-missions').click();
   await patronPage.waitForURL(u=>!u.searchParams.has('sidejob'));
   await patronPage.locator('#mission-selection').waitFor({state:'visible'});
+  const closed=await wallet();
+  assert.equal(closed.balance,settled.balance);
+  assert.equal(closed.settled,settled.settled);
+  assert.equal(closed.mercenary.reputation,settled.mercenary.reputation);
   assert.equal(await patronPage.locator('[data-hub-side="rook-warehouse"]').count(),0);
   assert.equal((await wallet()).mercenary.closed['rook-warehouse'].success,false);
   await patronPage.goto(url+'/?scenario=warehouse-v1&sidejob=rook-warehouse',{waitUntil:'domcontentloaded'});

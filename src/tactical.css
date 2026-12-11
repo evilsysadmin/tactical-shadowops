@@ -970,3 +970,69 @@ body[data-deployment=selection] #hub-story-message{font-size:14px;line-height:1.
 .client-portrait img[hidden],.client-portrait span[hidden]{display:none!important}
 .client-portrait[data-client=mantis]{color:#c3a578}.client-portrait[data-client=iris]{color:#b4a1d2}.client-portrait[data-client=cipher]{color:#8fbdce}
 @media(min-width:1200px) and (min-height:741px){.client-portrait{width:64px;height:64px}}
+
+
+/* Field debrief: a payout receipt and an obvious exit, not a telemetry wall.
+   Header and footer never scroll with the contents. */
+body[data-deployment=deployed] #report:not([hidden]){
+ position:fixed;inset:auto;left:50%;top:50%;transform:translate(-50%,-50%);
+ z-index:40;width:min(760px,calc(100vw - 28px));max-width:calc(100vw - 28px);
+ max-height:calc(100dvh - 28px);box-sizing:border-box;
+ display:flex;flex-direction:column;overflow:hidden;padding:0;margin:0;
+ background:linear-gradient(145deg,#28312d,#152226 75%);
+ border:1px solid #9b835b;border-top:3px solid #9db8a8;border-radius:3px;
+ box-shadow:0 20px 60px #000b,0 0 0 100vmax #071013a8;
+ text-align:left;
+}
+body[data-deployment=deployed] #report[data-outcome=failure]{border-top-color:#bd8167}
+#report .report-heading{
+ flex:none;gap:12px;padding:clamp(12px,2vw,24px);
+ background:linear-gradient(110deg,#303e35,#162226 70%);
+}
+#report[data-outcome=failure] .report-heading{background:linear-gradient(110deg,#443028,#162226 70%)}
+#report .report-heading-copy{flex:1;min-width:0}
+#report #report-context{
+ display:block;color:#c9b991;font:600 .72rem/1.4 ui-monospace,monospace;
+ letter-spacing:.08em;overflow-wrap:anywhere;margin-bottom:6px;
+}
+#report .report-heading h2{font-size:clamp(1.35rem,3vw,2.1rem);margin:0;color:#f0e5cd}
+#report .report-result{transform:none;background:transparent;border:0;border-left:1px solid #887554;padding:4px 10px}
+#report .report-result #report-rank{font-size:clamp(1.1rem,2.5vw,1.8rem)}
+#report .report-body{
+ flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;
+ padding:clamp(12px,2vw,24px);scrollbar-gutter:stable;
+}
+#report .report-body:focus-visible{outline:2px solid #edcd8c;outline-offset:-2px}
+#report .report-settlement{
+ margin:0 0 12px;border:0;border-left:3px solid #bd9d61;
+ background:linear-gradient(115deg,#3b3729,#1c292a 78%);
+ padding:clamp(12px,2vw,20px);
+}
+#report .report-payment{margin:8px 0 14px;padding:0 0 12px;border-bottom:1px solid #897550}
+#report .report-payment dt{font-size:.72rem;color:#c9cabb;text-transform:uppercase;letter-spacing:.1em}
+#report .report-payment dd{
+ margin:4px 0 0;font:700 clamp(2rem,5vw,3.2rem)/1.1 Georgia,serif;
+ font-variant-numeric:tabular-nums;overflow-wrap:anywhere;
+}
+#report #report-full-details .report-metrics{grid-template-columns:repeat(3,minmax(0,1fr))}
+#report #report-full-details .report-metrics>div:last-child{border-left:1px solid #586964;background:transparent}
+#report .report-actions{
+ position:static;flex:none;justify-content:flex-end;gap:8px;
+ padding:12px clamp(12px,2vw,24px);background:#121e21;
+ border-top:1px solid #887554;
+}
+#report[data-context=contract] #report-missions,#report[data-context=campaign] #report-missions{
+ flex:1;min-height:48px;display:block;padding:10px 16px;
+ background:#d2af69;border:1px solid #f0d093;border-radius:2px;
+ color:#15201f;font-size:clamp(.9rem,2vw,1.05rem);font-weight:800;
+ letter-spacing:.06em;box-shadow:0 2px 0 #846333;
+}
+@media(max-width:480px){
+ body[data-deployment=deployed] #report:not([hidden]){
+  width:calc(100vw - 12px);max-width:calc(100vw - 12px);max-height:calc(100dvh - 12px);
+ }
+ #report .report-heading{gap:6px;padding:12px}
+ #report .report-result{gap:4px;padding:4px 6px}
+ #report .report-body{padding:10px;scrollbar-gutter:auto}
+ #report .report-actions{padding:10px}
+}

@@ -1209,6 +1209,38 @@ try{
   assert.equal((await wallet()).mercenaryFinance.advance,undefined);
   assert.equal((await wallet()).settled,run);
  }finally{await fundedPage.close();}
+ // Paid rescue uses the canonical contract, not the ordinary dossier scenario.
+ const rescuePage=await browser.newPage({viewport:{width:1280,height:900}});
+ try{
+  const economyKey='tactical-shadowops:economy:v1',saveKey='tactical-shadowops.mission.v1';
+  await rescuePage.addInitScript(key=>{
+   if(sessionStorage.getItem('rescue-smoke-fixture'))return;
+   localStorage.setItem(key,JSON.stringify({version:1,starterWalletRepaired:true,balance:100,issued:0,settled:0,mercenary:{reputation:25}}));
+   sessionStorage.setItem('rescue-smoke-fixture','1');
+  },economyKey);
+  await rescuePage.goto(url,{waitUntil:'domcontentloaded'});
+  await rescuePage.locator('#mission-selection').waitFor({state:'visible',timeout:60000});
+  await rescuePage.locator('#open-fixer-selection').click();
+  await rescuePage.locator('[data-nexo-service="contracts"]').click();
+  await rescuePage.locator('[data-nexo-accept="iris-warehouse-rescue"]').click();
+  await rescuePage.waitForURL(u=>u.searchParams.get('sidejob')==='iris-warehouse-rescue');
+  await rescuePage.locator('#mission-briefing').waitFor({state:'visible',timeout:60000});
+  assert.match(await rescuePage.locator('#briefing-campaign').textContent(),/Un testigo incómodo/);
+  await rescuePage.locator('#deploy-squad').click();
+  await rescuePage.locator('#abort-mission').waitFor({state:'visible'});
+  assert.match(await rescuePage.locator('#mission-objective').textContent(),/LOCALIZA AL INFORMANTE/);
+  await rescuePage.waitForFunction(k=>!!localStorage.getItem(k),saveKey);
+  await rescuePage.reload({waitUntil:'domcontentloaded'});
+  await rescuePage.locator('#abort-mission').waitFor({state:'visible',timeout:60000});
+  assert.match(await rescuePage.locator('#mission-objective').textContent(),/LOCALIZA AL INFORMANTE/);
+  rescuePage.once('dialog',d=>d.accept());
+  await rescuePage.locator('#abort-mission').click();
+  await rescuePage.locator('#report').waitFor({state:'visible'});
+  const wallet=await rescuePage.evaluate(k=>JSON.parse(localStorage.getItem(k)),economyKey);
+  assert.equal(wallet.balance,100);
+  assert.equal(wallet.mercenary.reputation,23);
+  assert.equal(wallet.settled,wallet.issued);
+ }finally{await rescuePage.close();}
  await assertStagingAccountBrowser(browser);
  assert.deepEqual(errors,[]);
  if(assetState!=='premium'){console.warn('::warning::Live R2 artwork unavailable; see HTTP/CORS diagnostics. Deterministic premium and outage tests remain mandatory.');if(process.env.REQUIRE_LIVE_SPRITES==='1')assert.equal(assetState,'premium');}

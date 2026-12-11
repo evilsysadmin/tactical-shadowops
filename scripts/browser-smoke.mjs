@@ -733,6 +733,20 @@ try{
   await stockPage.getByRole('button',{name:'Cerrar mercado'}).click();marketArtAvailable=true;
   await stockPage.locator('#open-fixer-selection').click();
   await stockPage.waitForFunction(()=>document.querySelector('#fixer-market').dataset.artState==='ready');
+  // The actual portrait slot is separate from controls even when the art
+  // loader is exercised with a tiny deterministic image fixture.
+  for(const width of [360,390,430]){
+   await stockPage.setViewportSize({width,height:844});
+   const layout=await stockPage.evaluate(()=>{
+    const dialog=document.querySelector('#fixer-market'),terminal=dialog.querySelector('.fixer-terminal'),copy=terminal.children[1],funds=terminal.querySelector('.fixer-funds');
+    const portrait=getComputedStyle(terminal,'::before');
+    return {image:portrait.backgroundImage,height:parseFloat(portrait.height),copyBelow:copy.getBoundingClientRect().top-terminal.getBoundingClientRect().top>=parseFloat(portrait.height)-1,fundsBelow:funds.getBoundingClientRect().top>=copy.getBoundingClientRect().bottom-1,overflow:dialog.scrollWidth>dialog.clientWidth+1};
+   });
+   assert.match(layout.image,/url\(/);
+   assert.ok(layout.height>=150&&layout.copyBelow&&layout.fundsBelow&&!layout.overflow,'Nexo portrait remains unobstructed at '+width+'px');
+  }
+  await stockPage.setViewportSize({width:390,height:844});
+
   assert.ok(await stockPage.locator('#fixer-funds').isVisible());
   assert.ok(await stockPage.evaluate(()=>{const d=document.querySelector('#fixer-market');return d.scrollWidth<=d.clientWidth+1;}),'market art does not introduce horizontal overflow');
   await stockPage.locator('button[data-nexo-counter="stock"]').click();

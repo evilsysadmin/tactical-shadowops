@@ -1,10 +1,11 @@
-import {normalizeMercenaryStory,discoverMercenaryStory} from './mercenaryNarrative.js';
+import {normalizeMercenaryStory,discoverMercenaryStory,HELIX_FOLLOWUPS,helixFollowupAvailable} from './mercenaryNarrative.js';
 // Paid side contracts bind to the existing economy run, never a second wallet.
 // Early rates are deliberately modest; free operations remain salvage-funded.
 export const SIDE_JOBS=Object.freeze([
  {id:'rook-warehouse',scenario:'warehouse-v1',client:'Rook',title:'Documentación extraviada',brief:'Recupera el expediente del almacén. Pago contra entrega.',minReputation:0,pay:90},
  {id:'rook-docks',scenario:'docks-v1',client:'Rook',title:'Manifiesto de carga',brief:'Recupera el manifiesto retenido en el muelle.',minReputation:10,pay:230},
- {id:'mantis-helix',scenario:'lab-v1',client:'Mantis',title:'Registro de acceso',brief:'Recupera el expediente de Helix. No hace falta que preguntéis de quién es.',minReputation:15,pay:300}
+ {id:'mantis-helix',scenario:'lab-v1',client:'Mantis',title:'Registro de acceso',brief:'Recupera el expediente de Helix. No hace falta que preguntéis de quién es.',minReputation:15,pay:300},
+ ...HELIX_FOLLOWUPS
 ].map(Object.freeze));
 const count=n=>Number.isSafeInteger(n)&&n>=0?n:0;
 const jobFor=id=>SIDE_JOBS.find(j=>j.id===id);
@@ -52,7 +53,7 @@ export function normalizeMercenary(raw,issued,settled){
 }
 export function sideJobOffers(record){
  const state=normalizeMercenary(record?.mercenary,record?.issued,record?.settled);
- return SIDE_JOBS.filter(j=>state.reputation>=j.minReputation);
+ return SIDE_JOBS.filter(j=>state.reputation>=j.minReputation&&helixFollowupAvailable(state.story,j));
 }
 // A deterministic counteroffer, not a random reroll. The actual history
 // with this client matters independently of the company's global reputation.
@@ -78,11 +79,13 @@ export function settleSideJob(record,run,report,context){
  const job=jobFor(state.active.id);
  if(state.active.run!==run||context?.id!==job.id||context?.scenario!==job.scenario||
     report.funding!=='salvage'||typeof report.success!=='boolean')return {ok:false};
- const reputation=Math.max(0,Math.min(100,state.reputation+(report.success?3:-2)));
+ if(!helixFollowupAvailable(state.story,job))return {ok:false};
+ const contractSuccess=report.success&&(!job.requiresIntel||report.intelSecured===true);
+ const reputation=Math.max(0,Math.min(100,state.reputation+(contractSuccess?3:-2)));
  const fee=state.active.fee??job.pay;
- const clients=recordClient(state,job,run,report.success,fee);
+ const clients=recordClient(state,job,run,contractSuccess,fee);
  if(!clients)return {ok:false};
- const items=report.success?[{label:'Contrato · '+job.title,credits:fee}]:[];
- const story=discoverMercenaryStory(state,job,run,report);
- return {ok:true,state:{reputation,clients,...(story.helix?{story}:{})},payment:{items,total:report.success?fee:0}};
+ const items=contractSuccess?[{label:'Contrato · '+job.title,credits:fee}]:[];
+ const story=discoverMercenaryStory(state,job,run,{...report,success:contractSuccess});
+ return {ok:true,state:{reputation,clients,...(story.helix?{story}:{})},contractSuccess,payment:{items,total:contractSuccess?fee:0}};
 }

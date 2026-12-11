@@ -639,6 +639,7 @@ function renderMissionPayment(report,contract){
  line.textContent=result.accepted?'Pago: +'+result.payment.total+' CR'+(result.payment.items.length?' · '+result.payment.items.map(i=>i.label+' '+(i.credits>=0?'+':'')+i.credits).join(' · '):(report.success?' · Sin financiación externa: vende el material recuperado en Nexo':' · Sin pago por operación fallida'))+' · Saldo: '+result.record.balance+' CR':'Pago no registrado · Saldo: '+result.record.balance+' CR';
  let gadgetLine=el('report-jammer-recovery');if(!gadgetLine){gadgetLine=document.createElement('p');gadgetLine.id='report-jammer-recovery';line.after(gadgetLine);}
  gadgetLine.hidden=!(result.accepted&&result.recoveredJammers>0);gadgetLine.textContent=gadgetLine.hidden?'':'Inhibidores intactos devueltos al almacén: '+result.recoveredJammers;
+ if(sideJob?.requiresIntel&&result.accepted&&report.success&&!report.intelSecured)line.textContent='Extracción conseguida · Contrato incumplido: falta la inteligencia requerida. Sin remuneración contractual; conserva el saqueo extraído. · Saldo: '+result.record.balance+' CR';
  if(sideJob&&result.accepted)line.textContent+=' · Reputación: '+result.record.mercenary.reputation+'/100';
  el('report-payment-metric').textContent=result.accepted?'+'+result.payment.total+' CR':'—';
  let loot=el('report-salvage');if(!loot){loot=document.createElement('p');loot.id='report-salvage';loot.setAttribute('role','status');line.after(loot);}

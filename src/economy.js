@@ -107,7 +107,7 @@ export function settleEconomyRun(storage,id,report,contract,sideJobContext){
  if(!Number.isSafeInteger(id)||id<=0||id!==record.issued||id<=record.settled||typeof report?.success!=='boolean')return {accepted:false,record,payment:null};
  const patron=settleSideJob(record,id,report,sideJobContext);
  if(!patron.ok)return {accepted:false,record,payment:null};
- const finance=settleAdvance(record,id,patron.payment,report.success);
+ const finance=settleAdvance(record,id,patron.payment,patron.contractSuccess??report.success);
  if(!finance.ok)return {accepted:false,record,payment:null};
  const payment=finance.payment??missionPayment(report,contract);
  if(record.balance>Number.MAX_SAFE_INTEGER-payment.total)return {accepted:false,record,payment:null};

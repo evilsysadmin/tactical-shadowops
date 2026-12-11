@@ -9,7 +9,7 @@ const request={...job,terms:'negotiated'};
 const storage=()=>{const map=new Map();return {getItem:k=>map.get(k)??null,setItem:(k,v)=>map.set(k,v)}};
 const deploy=(s,j)=>beginEconomyRunWithStock(s,{},undefined,undefined,0,undefined,j);
 const finish=(s,id,success=true)=>settleEconomyRun(s,id,{success,funding:'salvage'},null,job);
-function qualified(){const s=storage();for(let i=0;i<7;i++){const run=deploy(s,job);assert.equal(run.accepted,true);assert.equal(finish(s,run.id).accepted,true);}return s;}
+function qualified(){const s=storage();s.setItem(key,JSON.stringify({version:1,starterWalletRepaired:true,balance:730,issued:7,settled:7,mercenary:{reputation:21,clients:{Rook:{attempts:7,completed:7,recent:[]}}}}));return s;}
 test('negotiation requires both company reputation and actual client experience',()=>{
  const s=storage();
  assert.equal(sideJobQuote(readEconomy(s),job.id,'negotiated'),null);

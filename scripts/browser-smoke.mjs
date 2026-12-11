@@ -190,7 +190,13 @@ try{
   assert.ok(await page.evaluate(()=>{const b=document.querySelector('#squad-hud').getBoundingClientRect();return b.left>=0&&b.top>=0&&b.height>100&&b.width<300&&b.right<=document.querySelector('#game').getBoundingClientRect().left;}),'vertical squad beside the board '+width);
   assert.ok(await page.evaluate(railFits),'orders, mode/settings footer and help do not overlap '+width+'x'+height);
   assert.ok(await page.evaluate(()=>{const p=document.querySelector('#bar>.deck-section:not(.command-section)'),g=document.querySelector('#game').getBoundingClientRect(),r=p.getBoundingClientRect();return p.scrollWidth<=p.clientWidth+1&&r.height>=36&&r.right<=g.left+1;}), 'usable orders without horizontal scrollbar '+width+'x'+height);
-  if(width===1747){assert.ok(await page.evaluate(()=>{const g=document.querySelector('#game'),r=g.getBoundingClientRect(),[w,h]=g.dataset.cameraViewport.split(',').map(Number),[x,y]=g.dataset.cameraCenter.split(',').map(Number);return r.right>=innerWidth-6&&r.height>=innerHeight-10&&w>20*48&&h===13*48&&x===20*48/2&&y===13*48/2&&Number(g.dataset.cameraZoom)===1;}),'panoramic camera fills viewport while preserving complete overview');await capture(page,{path:'artifacts/panoramic-desktop-1747.png'});}
+  if(width===1747){
+   await page.locator('#fit').click();
+   await page.waitForFunction(boardFits);
+   const overview=await page.evaluate(()=>{const g=document.querySelector('#game'),r=g.getBoundingClientRect(),frame=document.querySelector('.field-frame').getBoundingClientRect(),[w,h]=g.dataset.cameraViewport.split(',').map(Number),[x,y]=g.dataset.cameraCenter.split(',').map(Number);return {right:r.right,height:r.height,windowWidth:innerWidth,windowHeight:innerHeight,frameWidth:frame.width,frameHeight:frame.height,fieldWidth:r.width,viewportWidth:w,viewportHeight:h,x,y,zoom:Number(g.dataset.cameraZoom),mapRatio:Number(getComputedStyle(document.documentElement).getPropertyValue('--map-ratio'))};});
+   assert.ok(overview.right>=overview.windowWidth-6&&overview.height>=overview.windowHeight-10&&overview.viewportWidth>20*48&&overview.viewportHeight===13*48&&Math.abs(overview.x-20*48/2)<.1&&Math.abs(overview.y-13*48/2)<.1&&overview.zoom===1,'panoramic camera fills viewport while preserving complete overview '+JSON.stringify(overview));
+   await capture(page,{path:'artifacts/panoramic-desktop-1747.png'});
+  }
   if(width===1920)await capture(page,{path:'artifacts/wide-desktop-1920.png'});
  }
  async function clickWorld(x,y){const b=await canvas.boundingBox();await page.mouse.click(b.x+b.width*x/20,b.y+b.height*y/13);}

@@ -593,3 +593,36 @@ body[data-deployment=briefing] #predeployment-screen .briefing-actions #deploy-s
   margin-top:8px;
  }
 }
+
+
+/* Three mutually exclusive counters share the same vendor scene. */
+#fixer-market .nexo-counter-nav{
+ display:flex;gap:6px;padding:4px 0;border-bottom:1px solid #806b49;
+}
+#fixer-market .nexo-counter-nav button{
+ flex:1;min-width:0;min-height:44px;padding:6px 8px;
+ border:0;border-bottom:2px solid #52615e;border-radius:0;
+ background:#172226;color:#c4c9bc;font-weight:600;
+}
+#fixer-market .nexo-counter-nav button[aria-pressed=true]{
+ color:#ffe0a2;background:linear-gradient(0deg,#a27a303b,transparent);
+ border-bottom-color:#d9b36f;
+}
+#fixer-market .nexo-counter-nav button:focus-visible{outline:2px solid #f4d28b;outline-offset:-2px}
+#fixer-market[data-nexo-counter=weapons]>:is(#market-stock,#market-accessories),
+#fixer-market[data-nexo-counter=accessories]>:is(#market-stock,#market-list,.market-category-nav,#market-status),
+#fixer-market[data-nexo-counter=stock]>:is(#market-accessories,#market-list,.market-category-nav,#market-status),
+#fixer-market[data-nexo-counter]:not([data-nexo-counter=weapons]) .fixer-control:has(#market-filter){
+ display:none!important;
+}
+#fixer-market[data-nexo-counter]>:is(#market-stock,#market-accessories)>summary{display:none!important}
+#fixer-market[data-nexo-counter]>:is(#market-stock,#market-accessories)[open]{
+ border:0;border-top:1px solid #806b49;background:linear-gradient(145deg,#232c2df5,#10191df5);
+ padding:12px;margin:6px 0;
+}
+@media(min-width:1000px) and (min-height:680px){
+ #fixer-market[open][data-art-state=ready][data-nexo-counter]>:is(#market-stock,#market-accessories)[open]{
+  flex:1 1 0;min-height:0;max-height:none;overflow:auto;overscroll-behavior:contain;
+  scrollbar-gutter:stable;
+ }
+}

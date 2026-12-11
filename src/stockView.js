@@ -54,7 +54,7 @@ export function createStockView({getWallet,canTrade,buy,sell,onChange}){
    const supply=document.createElement('small');supply.className='market-vendor-stock';supply.textContent=row.vendor?'Nexo: '+row.vendor+' lotes disponibles':'Nexo: agotado';card.append(name,marketPriceLabel(row.id,row.price),supply,quality,quantity,actions);
    list.append(card);
   }
-  if(previous){if(focusButton)focusButton.focus({preventScroll:true});else panel.querySelector('summary')?.focus({preventScroll:true});}
+  if(previous){if(focusButton)focusButton.focus({preventScroll:true});else (panel.closest('dialog')?.querySelector('button[data-nexo-counter=stock]')||panel.querySelector('summary'))?.focus({preventScroll:true});}
  }
  sort?.addEventListener('change',refresh);
  panel.addEventListener('toggle',()=>{if(panel.open)refresh();});

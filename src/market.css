@@ -668,3 +668,18 @@ body[data-deployment=briefing] #predeployment-screen .briefing-actions #deploy-s
  #fixer-market .nexo-file-index label{grid-column:1/-1}
  #fixer-market .nexo-file-index output{text-align:center}
 }
+
+
+/* Closed folders are records, not offers. Outcome stamps distinguish them
+   without relying on colour alone. */
+#fixer-market[data-nexo-mode=contracts] [data-nexo-dossier=archive]{
+ --dossier-accent:#a3aca3;
+ background-image:repeating-linear-gradient(0deg,#c0c6b409 0 1px,transparent 1px 26px),linear-gradient(115deg,#35372f,#192327 75%);
+}
+#fixer-market .nexo-archive-seal{
+ width:fit-content;max-width:100%;margin:12px 0;padding:8px 12px;
+ border:2px solid currentColor;color:#accbb4;
+ font:700 clamp(.85rem,2vw,1.1rem)/1.35 ui-monospace,monospace;
+ letter-spacing:.075em;overflow-wrap:anywhere;
+}
+#fixer-market [data-closed-outcome=failure] .nexo-archive-seal{color:#e2a38d}

@@ -3,7 +3,7 @@ import {fixerServiceGreeting} from './fixerDialogue.js';
 import {contractRequirements} from './mercenaryContractRequirements.js';
 import {helixDossier,HELIX_CHOICES,helixClientRelationship,HELIX_FOLLOWUPS} from './mercenaryNarrative.js';
 import {advanceQuote} from './mercenaryAdvances.js';
-import {sideJobOffers,sideJobQuote,sideJobClosure} from './mercenarySideJobs.js';
+import {sideJobOffers,sideJobQuote,sideJobClosure,closedSideJobFiles} from './mercenarySideJobs.js';
 import {mercenaryBoard} from './mercenaryCampaign.js';
 import {readCampaign} from './campaign.js';
 import {gameStorage} from './accountStorage.js';
@@ -110,7 +110,7 @@ export function createNexoServices(dialog,{getWallet,allowed,identify,maintain,o
  function mountContractFiles(){
   const files=[...list.querySelectorAll('article[data-nexo-dossier]')];
   if(!files.length)return;
-  const keys=files.map(file=>file.dataset.sideJob?'job:'+file.dataset.sideJob:file.dataset.nexoDossier);
+  const keys=files.map(file=>file.dataset.closedJob?'closed:'+file.dataset.closedJob:file.dataset.sideJob?'job:'+file.dataset.sideJob:file.dataset.nexoDossier);
   let index=keys.indexOf(selectedFile);
   if(index<0)index=Math.max(0,keys.indexOf('funding'));
   const shelf=doc.createElement('nav');shelf.className='nexo-file-index';shelf.setAttribute('aria-label','Archivo de encargos');
@@ -122,7 +122,7 @@ export function createNexoServices(dialog,{getWallet,allowed,identify,maintain,o
   position.setAttribute('aria-live','polite');
   for(const [i,file] of files.entries()){
    const option=doc.createElement('option');option.value=keys[i];
-   option.textContent=String(i+1).padStart(2,'0')+' · '+(file.querySelector('strong')?.textContent||'Expediente');picker.append(option);
+   option.textContent=String(i+1).padStart(2,'0')+' · '+(file.dataset.closedJob?'ARCHIVADO · ':'')+(file.querySelector('strong')?.textContent||'Expediente');picker.append(option);
   }
   function show(i){
    if(i<0||i>=files.length)return;
@@ -225,6 +225,18 @@ export function createNexoServices(dialog,{getWallet,allowed,identify,maintain,o
      fund.onclick=()=>{if(!allowed()||!openSide||!fundingQuote)return;const result=grantAdvance(job.id,wallet.issued);if(result.accepted){openSide(job.id);return;}signature='';refresh();status.textContent='Anticipo no autorizado';};entry.append(fund);
     }
     list.append(entry);
+   }
+   // Archived files use the same physical folder index but contain no launch
+   // controls. Never infer net payment, dates or mission details not retained.
+   for(const closed of closedSideJobFiles(wallet)){
+    const entry=doc.createElement('article');entry.className='nexo-service-item';entry.dataset.nexoDossier='archive';entry.dataset.closedJob=closed.id;entry.dataset.closedOutcome=closed.success?'success':'failure';
+    const source=doc.createElement('small');source.textContent='ARCHIVO PERMANENTE · '+closed.client.toUpperCase()+' · OPERACIÓN #'+closed.run;
+    const head=doc.createElement('div');head.className='hub-client-header';head.append(createClientPortrait(closed.client,doc),source);
+    const title=doc.createElement('strong');title.textContent=closed.title;
+    const seal=doc.createElement('p');seal.className='nexo-archive-seal';seal.textContent=closed.success?'CONTRATO CUMPLIDO':'CONTRATO FALLIDO';
+    const fee=doc.createElement('p');fee.textContent=closed.success?'Importe bruto registrado: '+closed.paid+' CR (antes de anticipos o deuda).':'Sin remuneración contractual.';
+    const note=doc.createElement('small');note.textContent='Expediente cerrado. No se puede volver a desplegar ni liquidar.';
+    entry.append(head,title,seal,fee,note);list.append(entry);
    }
    mountContractFiles();
    return;

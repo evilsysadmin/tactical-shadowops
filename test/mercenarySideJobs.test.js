@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {STARTING_CREDITS,readEconomy,beginEconomyRun,beginEconomyRunWithStock,settleEconomyRun} from '../src/economy.js';
-import {sideJobOffers,sideJobClosure} from '../src/mercenarySideJobs.js';
+import {sideJobOffers,sideJobClosure,closedSideJobFiles} from '../src/mercenarySideJobs.js';
 const storage=()=>{const data=new Map();return {getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v)}};
 const rookie={id:'rook-warehouse',scenario:'warehouse-v1'};
 const veteran={id:'rook-docks',scenario:'docks-v1'};
@@ -79,5 +79,21 @@ test('failed settlement write does not create closure; active run cannot be rebo
  assert.equal(settle(blocked,run.id).accepted,false);
  assert.equal(sideJobClosure(readEconomy(s),rookie.id),null);
  assert.equal(settle(s,run.id).accepted,true);
+ assert.equal(deploy(s,rookie).accepted,false);
+});
+
+test('closed archive is ordered, read-only and excludes active and free operations',()=>{
+ const s=storage(),first=deploy(s,rookie);
+ assert.deepEqual(closedSideJobFiles(readEconomy(s)),[]);
+ assert.equal(settle(s,first.id).accepted,true);
+ const next=deploy(s,veteran);
+ assert.equal(closedSideJobFiles(readEconomy(s)).length,1);
+ assert.equal(settle(s,next.id,veteran,{success:false,funding:'salvage'}).accepted,true);
+ const free=beginEconomyRun(s);assert.ok(free);
+ assert.equal(settleEconomyRun(s,free,report).accepted,true);
+ const files=closedSideJobFiles(readEconomy(s));
+ assert.deepEqual(files.map(f=>[f.id,f.client,f.success,f.paid]),[[veteran.id,'Rook',false,0],[rookie.id,'Rook',true,90]]);
+ files[0].paid=999;
+ assert.equal(closedSideJobFiles(readEconomy(s))[0].paid,0);
  assert.equal(deploy(s,rookie).accepted,false);
 });

@@ -69,6 +69,15 @@ function normalizeClosed(raw,clients,settled){
  for(const row of Object.values(clients))for(const entry of row.recent)add(entry);
  return closed;
 }
+// Read-only historical projection. The recorded fee is gross, before any
+// advance/debt deduction; do not present it as a new wallet credit.
+export function closedSideJobFiles(record){
+ const state=normalizeMercenary(record?.mercenary,record?.issued,record?.settled);
+ return Object.values(state.closed??{}).sort((a,b)=>b.run-a.run||a.id.localeCompare(b.id)).map(entry=>{
+  const job=jobFor(entry.id);
+  return {...entry,client:job.client,title:job.title,scenario:job.scenario};
+ });
+}
 export function sideJobClosure(record,id){
  return normalizeMercenary(record?.mercenary,record?.issued,record?.settled).closed?.[id]??null;
 }

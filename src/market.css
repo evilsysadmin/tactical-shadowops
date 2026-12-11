@@ -626,3 +626,45 @@ body[data-deployment=briefing] #predeployment-screen .briefing-actions #deploy-s
   scrollbar-gutter:stable;
  }
 }
+
+
+/* Black Ledger: one open file on a physical folder index, not a card wall. */
+#fixer-market[data-nexo-mode=contracts] .nexo-service-list:has(.nexo-file-index){
+ grid-template-columns:minmax(0,1fr);gap:10px;padding-top:0;
+}
+#fixer-market[data-nexo-mode=contracts] [data-nexo-dossier][hidden]{display:none!important}
+#fixer-market .nexo-file-index{
+ display:grid;grid-template-columns:minmax(0,1fr) 44px auto 44px;gap:6px;align-items:end;
+ padding:8px 0 12px;border-bottom:1px solid #85704b;
+}
+#fixer-market .nexo-file-index label{
+ display:grid;gap:5px;min-width:0;color:#d4b77d;font:600 .72rem monospace;letter-spacing:.08em;
+}
+#fixer-market .nexo-file-index select,#fixer-market .nexo-file-index button{
+ min-height:44px;min-width:0;border:1px solid #8a7959;border-radius:1px;
+ background:#202a2b;color:#eddfbd;padding:6px 8px;font-size:.88rem;
+}
+#fixer-market .nexo-file-index select{width:100%;text-overflow:ellipsis}
+#fixer-market .nexo-file-index button{font-size:1.35rem}
+#fixer-market .nexo-file-index button:disabled{opacity:.45}
+#fixer-market .nexo-file-index output{align-self:center;color:#cbb990;font:600 .75rem monospace;white-space:nowrap}
+#fixer-market[data-nexo-mode=contracts] .nexo-service-list:has(.nexo-file-index) [data-nexo-dossier]{
+ grid-column:1/-1;min-width:0;margin:6px 4px 12px 0;padding:24px clamp(14px,2vw,28px) 20px;
+ border:1px solid #887554;border-top:4px solid var(--dossier-accent);
+ background-image:repeating-linear-gradient(0deg,#dac7a009 0 1px,transparent 1px 26px),linear-gradient(115deg,#35352a,#192327 75%);
+ box-shadow:3px 4px 0 #64543b,6px 8px 0 #312d25,0 12px 22px #0007;
+}
+#fixer-market[data-nexo-mode=contracts] .nexo-service-list:has(.nexo-file-index) [data-nexo-dossier=main]{
+ background-image:repeating-linear-gradient(0deg,#b2d8ca09 0 1px,transparent 1px 26px),linear-gradient(115deg,#263d3b,#192327 75%);
+}
+#fixer-market[data-nexo-mode=contracts] .nexo-service-list:has(.nexo-file-index) [data-nexo-dossier]>strong{
+ font-size:clamp(1.25rem,2.4vw,2rem);padding-bottom:10px;border-bottom:1px dashed #9d8b63;
+}
+#fixer-market[data-nexo-mode=contracts] .nexo-service-list:has(.nexo-file-index) [data-nexo-dossier]>button{
+ width:100%;max-width:440px;justify-self:start;align-self:start;
+}
+@media(max-width:480px){
+ #fixer-market .nexo-file-index{grid-template-columns:44px minmax(0,1fr) 44px;align-items:center}
+ #fixer-market .nexo-file-index label{grid-column:1/-1}
+ #fixer-market .nexo-file-index output{text-align:center}
+}

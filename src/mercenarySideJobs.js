@@ -51,15 +51,42 @@ function recordClient(state,job,run,success,fee){
  return {...state.clients,[job.client]:{attempts:row.attempts+1,completed:row.completed+(success?1:0),
   recent:[{id:job.id,run,success,paid:success?fee:0},...row.recent].slice(0,CLIENT_HISTORY_LIMIT)}};
 }
+// Unlike the bounded client conversation history, closure is permanent per
+// catalog ID. Import only evidenced legacy attempts, never infer from totals.
+function normalizeClosed(raw,clients,settled){
+ const closed={};
+ const add=entry=>{
+  const job=jobFor(entry?.id);
+  if(!job||!Number.isSafeInteger(entry.run)||entry.run<1||entry.run>settled||
+     typeof entry.success!=='boolean'||!Number.isSafeInteger(entry.paid)||entry.paid<0||
+     (!entry.success&&entry.paid!==0))return;
+  if(!closed[job.id]||closed[job.id].run<entry.run)
+   closed[job.id]={id:job.id,run:entry.run,success:entry.success,paid:entry.paid};
+ };
+ for(const job of SIDE_JOBS){
+  if(raw&&Object.hasOwn(raw,job.id)&&raw[job.id]?.id===job.id)add(raw[job.id]);
+ }
+ for(const row of Object.values(clients))for(const entry of row.recent)add(entry);
+ return closed;
+}
+export function sideJobClosure(record,id){
+ return normalizeMercenary(record?.mercenary,record?.issued,record?.settled).closed?.[id]??null;
+}
 export function normalizeMercenary(raw,issued,settled){
  const reputation=Math.min(100,count(raw?.reputation));
  const active=raw?.active,job=jobFor(active?.id);
- const clients=normalizeClients(raw?.clients,settled),story=normalizeMercenaryStory(raw?.story,settled);
- return {reputation,...(story.helix?{story}:{}),...(Object.keys(clients).length?{clients}:{}), ...(job&&active.run===issued&&issued>settled&&reputation>=job.minReputation?{active:{id:job.id,run:issued,...(Number.isSafeInteger(active.fee)&&active.fee>0?{fee:active.fee}:{}),...(active.terms==='negotiated'?{terms:'negotiated'}:{})}}:{})};
+ const clients=normalizeClients(raw?.clients,settled),story=normalizeMercenaryStory(raw?.story,settled),closed=normalizeClosed(raw?.closed,clients,settled);
+ return {reputation,...(story.helix?{story}:{}),...(Object.keys(clients).length?{clients}:{}),...(Object.keys(closed).length?{closed}:{}), ...(job&&active.run===issued&&issued>settled?{active:{id:job.id,run:issued,...(Number.isSafeInteger(active.fee)&&active.fee>0?{fee:active.fee}:{}),...(active.terms==='negotiated'?{terms:'negotiated'}:{})}}:{})};
 }
 export function sideJobOffers(record){
  const state=normalizeMercenary(record?.mercenary,record?.issued,record?.settled);
- return SIDE_JOBS.filter(j=>state.reputation>=j.minReputation&&helixFollowupAvailable(state.story,j));
+ const remaining=SIDE_JOBS.filter(j=>!state.closed?.[j.id]&&helixFollowupAvailable(state.story,j));
+ const available=remaining.filter(j=>state.reputation>=j.minReputation);
+ if(available.length||!remaining.length)return available;
+ // No grinding the same job to unlock the next one: when all currently
+ // eligible work has been closed, offer only the lowest remaining tier.
+ const nextTier=Math.min(...remaining.map(j=>j.minReputation));
+ return remaining.filter(j=>j.minReputation===nextTier);
 }
 // A deterministic counteroffer, not a random reroll. The actual history
 // with this client matters independently of the company's global reputation.
@@ -75,6 +102,7 @@ export function bindSideJob(record,request,run){
  const state=normalizeMercenary(record.mercenary,record.issued,record.settled);
  const {active:previous,...history}=state;
  if(request===undefined)return {ok:true,state:history};
+ if(state.closed?.[request?.id]||previous?.id===request?.id)return {ok:false};
  const job=sideJobOffers(record).find(j=>j.id===request?.id&&j.scenario===request?.scenario);
  const quote=job?sideJobQuote(record,job.id,request.terms??'standard'):null;
  return quote?{ok:true,state:{...history,active:{id:job.id,run,fee:quote.fee,...(quote.terms==='negotiated'?{terms:quote.terms}:{})}}}:{ok:false};
@@ -93,5 +121,6 @@ export function settleSideJob(record,run,report,context){
  if(!clients)return {ok:false};
  const items=contractSuccess?[{label:'Contrato · '+job.title,credits:fee}]:[];
  const story=discoverMercenaryStory(state,job,run,{...report,success:contractSuccess});
- return {ok:true,state:{reputation,clients,...(story.helix?{story}:{})},contractSuccess,payment:{items,total:contractSuccess?fee:0}};
+ const closed={...state.closed,[job.id]:{id:job.id,run,success:contractSuccess,paid:contractSuccess?fee:0}};
+ return {ok:true,state:{reputation,clients,closed,...(story.helix?{story}:{})},contractSuccess,payment:{items,total:contractSuccess?fee:0}};
 }

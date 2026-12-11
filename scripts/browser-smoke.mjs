@@ -733,6 +733,20 @@ try{
   await stockPage.getByRole('button',{name:'Cerrar mercado'}).click();marketArtAvailable=true;
   await stockPage.locator('#open-fixer-selection').click();
   await stockPage.waitForFunction(()=>document.querySelector('#fixer-market').dataset.artState==='ready');
+  // The actual portrait slot is separate from controls even when the art
+  // loader is exercised with a tiny deterministic image fixture.
+  for(const width of [360,390,430]){
+   await stockPage.setViewportSize({width,height:844});
+   const layout=await stockPage.evaluate(()=>{
+    const dialog=document.querySelector('#fixer-market'),terminal=dialog.querySelector('.fixer-terminal'),copy=terminal.children[1],funds=terminal.querySelector('.fixer-funds');
+    const portrait=getComputedStyle(terminal,'::before');
+    return {image:portrait.backgroundImage,height:parseFloat(portrait.height),copyBelow:copy.getBoundingClientRect().top-terminal.getBoundingClientRect().top>=parseFloat(portrait.height)-1,fundsBelow:funds.getBoundingClientRect().top>=copy.getBoundingClientRect().bottom-1,overflow:dialog.scrollWidth>dialog.clientWidth+1};
+   });
+   assert.match(layout.image,/url\(/);
+   assert.ok(layout.height>=150&&layout.copyBelow&&layout.fundsBelow&&!layout.overflow,'Nexo portrait remains unobstructed at '+width+'px');
+  }
+  await stockPage.setViewportSize({width:390,height:844});
+
   assert.ok(await stockPage.locator('#fixer-funds').isVisible());
   assert.ok(await stockPage.evaluate(()=>{const d=document.querySelector('#fixer-market');return d.scrollWidth<=d.clientWidth+1;}),'market art does not introduce horizontal overflow');
   await stockPage.locator('button[data-nexo-counter="stock"]').click();
@@ -1162,6 +1176,15 @@ try{
   assert.equal(await patronPage.locator('#fixer-market').getAttribute('data-nexo-mode'),'contracts');
   assert.match(await patronPage.locator('[data-side-job="rook-warehouse"]').textContent(),/90 CR/);
   assert.equal(await patronPage.locator('[data-side-job="rook-docks"]').count(),0);
+  const files=patronPage.locator('.nexo-file-index select');
+  assert.equal(await patronPage.locator('[data-nexo-dossier]:visible').count(),1);
+  assert.equal(await files.inputValue(),'main');
+  await patronPage.getByRole('button',{name:'Expediente siguiente'}).click();
+  assert.equal(await patronPage.locator('[data-nexo-dossier]:visible').count(),1);
+  await patronPage.getByRole('button',{name:'Expediente anterior'}).click();
+  assert.equal(await files.inputValue(),'main');
+  await files.selectOption('job:rook-warehouse');
+  assert.ok(await patronPage.locator('[data-side-job="rook-warehouse"]').isVisible());
   await patronPage.locator('[data-nexo-accept="rook-warehouse"]').click();
   await patronPage.waitForURL(u=>u.searchParams.get('sidejob')==='rook-warehouse'&&u.searchParams.get('scenario')==='warehouse-v1');
   await patronPage.locator('#mission-briefing').waitFor({state:'visible',timeout:60000});
@@ -1211,6 +1234,16 @@ try{
   assert.equal(closed.balance,settled.balance);
   assert.equal(closed.settled,settled.settled);
   assert.equal(closed.mercenary.reputation,settled.mercenary.reputation);
+  assert.equal(await patronPage.locator('[data-hub-side="rook-warehouse"]').count(),0);
+  assert.equal((await wallet()).mercenary.closed['rook-warehouse'].success,false);
+  await patronPage.goto(url+'/?scenario=warehouse-v1&sidejob=rook-warehouse',{waitUntil:'domcontentloaded'});
+  await patronPage.locator('#mission-briefing').waitFor({state:'visible',timeout:60000});
+  assert.match(await patronPage.locator('#briefing-campaign').textContent(),/CONTRATO CERRADO/);
+  assert.ok(await patronPage.locator('#deploy-squad').isHidden());
+  await patronPage.locator('#briefing-back').click();
+  await patronPage.waitForURL(u=>!u.searchParams.has('sidejob'));
+  assert.equal((await wallet()).settled,settled.settled);
+  assert.equal((await wallet()).balance,settled.balance);
  }finally{await patronPage.close();}
  // Funded contract: paid before deployment; a different URL must not erase the active save.
  const fundedPage=await browser.newPage({viewport:{width:1280,height:900}});
@@ -1225,6 +1258,7 @@ try{
   const openContracts=async()=>{await fundedPage.locator('#mission-selection').waitFor({state:'visible',timeout:60000});await fundedPage.locator('#open-fixer-selection').click();await fundedPage.locator('[data-nexo-service="contracts"]').click();};
   await fundedPage.goto(url,{waitUntil:'domcontentloaded'});
   await openContracts();
+  await fundedPage.locator('.nexo-file-index select').selectOption('job:rook-warehouse');
   await fundedPage.locator('[data-nexo-advance="rook-warehouse"]').click();
   await fundedPage.waitForURL(u=>u.searchParams.get('sidejob')==='rook-warehouse');
   await fundedPage.locator('#mission-briefing').waitFor({state:'visible',timeout:60000});
@@ -1242,6 +1276,8 @@ try{
   assert.equal((await wallet()).mercenaryFinance.advance.run,run);
   assert.equal(await fundedPage.evaluate(k=>JSON.parse(localStorage.getItem(k)).economyRun,saveKey),run);
   assert.equal(await fundedPage.locator('[data-nexo-recover-advance]').count(),0);
+  assert.equal(await fundedPage.locator('.nexo-file-index select').inputValue(),'funding');
+  assert.equal(await fundedPage.locator('[data-nexo-dossier]:visible').count(),1);
   await fundedPage.locator('[data-nexo-funded-resume="rook-warehouse"]').click();
   await fundedPage.locator('#abort-mission').waitFor({state:'visible',timeout:60000});
   fundedPage.once('dialog',d=>d.accept());

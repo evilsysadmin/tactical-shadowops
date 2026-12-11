@@ -1,8 +1,9 @@
+import {createClientPortrait} from './clientPortraits.js';
 import {fixerServiceGreeting} from './fixerDialogue.js';
 import {contractRequirements} from './mercenaryContractRequirements.js';
-import {helixDossier,HELIX_CHOICES,helixClientRelationship} from './mercenaryNarrative.js';
+import {helixDossier,HELIX_CHOICES,helixClientRelationship,HELIX_FOLLOWUPS} from './mercenaryNarrative.js';
 import {advanceQuote} from './mercenaryAdvances.js';
-import {sideJobOffers,sideJobQuote} from './mercenarySideJobs.js';
+import {sideJobOffers,sideJobQuote,sideJobClosure} from './mercenarySideJobs.js';
 import {mercenaryBoard} from './mercenaryCampaign.js';
 import {readCampaign} from './campaign.js';
 import {gameStorage} from './accountStorage.js';
@@ -103,7 +104,37 @@ export function createNexoServices(dialog,{getWallet,allowed,identify,maintain,o
   button.onclick=()=>selectCounter(id);counterButtons.set(id,button);counterNav.append(button);
  }
  selectCounter('weapons');
- let mode='trade',signature='';
+ let mode='trade',signature='',selectedFile=null;
+ // The folder index and open document are only presentation. Keep every
+ // existing authorization, quote and launch handler on its original card.
+ function mountContractFiles(){
+  const files=[...list.querySelectorAll('article[data-nexo-dossier]')];
+  if(!files.length)return;
+  const keys=files.map(file=>file.dataset.sideJob?'job:'+file.dataset.sideJob:file.dataset.nexoDossier);
+  let index=keys.indexOf(selectedFile);
+  if(index<0)index=Math.max(0,keys.indexOf('funding'));
+  const shelf=doc.createElement('nav');shelf.className='nexo-file-index';shelf.setAttribute('aria-label','Archivo de encargos');
+  const label=doc.createElement('label');label.textContent='ARCHIVO / EXPEDIENTES';
+  const picker=doc.createElement('select');picker.setAttribute('aria-label','Elegir expediente');
+  const prev=doc.createElement('button'),next=doc.createElement('button'),position=doc.createElement('output');
+  prev.type=next.type='button';prev.textContent='‹';next.textContent='›';
+  prev.setAttribute('aria-label','Expediente anterior');next.setAttribute('aria-label','Expediente siguiente');
+  position.setAttribute('aria-live','polite');
+  for(const [i,file] of files.entries()){
+   const option=doc.createElement('option');option.value=keys[i];
+   option.textContent=String(i+1).padStart(2,'0')+' · '+(file.querySelector('strong')?.textContent||'Expediente');picker.append(option);
+  }
+  function show(i){
+   if(i<0||i>=files.length)return;
+   index=i;selectedFile=keys[i];picker.value=selectedFile;
+   files.forEach((file,j)=>{file.hidden=i!==j;});
+   prev.disabled=i===0;next.disabled=i===files.length-1;
+   position.textContent=String(i+1).padStart(2,'0')+' / '+String(files.length).padStart(2,'0');
+  }
+  prev.onclick=()=>show(index-1);next.onclick=()=>show(index+1);
+  picker.onchange=()=>show(keys.indexOf(picker.value));
+  label.append(picker);shelf.append(label,prev,position,next);list.prepend(shelf);show(index);
+ }
  const buttons=new Map();
  function refresh(){
   if(mode==='trade')return;
@@ -113,7 +144,7 @@ export function createNexoServices(dialog,{getWallet,allowed,identify,maintain,o
    sayService(wallet);
    const enabled=allowed(),finance=wallet?.mercenaryFinance,advance=finance?.advance,recovery=advance?.run!=null?getRecovery?.():null;
    const dossier=helixDossier(wallet),relationships=['Mantis','Cipher'].map(client=>({client,relationship:helixClientRelationship(wallet,client)}));
-   const stamp=JSON.stringify([board,offers,enabled,wallet?.mercenary?.reputation??0,wallet?.mercenary?.clients??null,finance,recovery,dossier,relationships]);if(signature===stamp)return;signature=stamp;
+   const stamp=JSON.stringify([board,offers,enabled,wallet?.mercenary?.reputation??0,wallet?.mercenary?.clients??null,finance,recovery,dossier,relationships,wallet?.mercenary?.closed??null]);if(signature===stamp)return;signature=stamp;
    list.replaceChildren();
    const card=doc.createElement('article');card.className='nexo-service-item';card.dataset.nexoDossier='main';
    const tag=doc.createElement('small');tag.textContent='CANAL RESERVADO · BLACK LEDGER';
@@ -139,7 +170,8 @@ export function createNexoServices(dialog,{getWallet,allowed,identify,maintain,o
     const message=doc.createElement('p');message.textContent=dossier.message;
     file.append(channel,title,message);
     if(dossier.choice){
-     const result=doc.createElement('small');result.textContent='Decisión registrada: '+HELIX_CHOICES.find(c=>c.id===dossier.choice).label+(dossier.completedRun?' · Cadena completada':' · Continuación disponible en Encargos');file.append(result);
+     const job=HELIX_FOLLOWUPS.find(j=>j.branch===dossier.choice),closed=job&&sideJobClosure(wallet,job.id);
+     const result=doc.createElement('small');result.textContent='Decisión registrada: '+HELIX_CHOICES.find(c=>c.id===dossier.choice).label+(dossier.completedRun?' · Cadena completada':closed?' · Continuación cerrada sin éxito':' · Continuación disponible en Encargos');file.append(result);
     }else{
      const note=doc.createElement('p');note.textContent='El pago original no cambia. Decide el destino de la copia adicional; esta decisión es permanente.';file.append(note);
      for(const choice of dossier.choices){
@@ -178,7 +210,7 @@ export function createNexoServices(dialog,{getWallet,allowed,identify,maintain,o
     const fee=doc.createElement('small');fee.textContent=job.pay+' CR · Pago contra entrega · Saqueo permitido'+(contractRequirements(job).length?' · '+contractRequirements(job).join(' · '):'');
     const history=doc.createElement('small');history.dataset.clientHistory=job.client;history.textContent=nexoClientHistoryLabel(wallet,job.client);const relationship=helixClientRelationship(wallet,job.client);
     if(relationship?.conduct)history.textContent=history.textContent.replace('Fiabilidad del cliente sin evaluar',relationship.conduct).replace('Fiabilidad desconocida',relationship.conduct);
-    const button=doc.createElement('button');button.type='button';button.dataset.nexoAccept=job.id;button.textContent='Preparar encargo';button.disabled=!enabled||!openSide||!!advance;button.onclick=()=>{if(allowed()&&openSide&&!getWallet().mercenaryFinance?.advance)openSide(job.id);};entry.append(source,title,brief,fee,history,button);
+    const button=doc.createElement('button');button.type='button';button.dataset.nexoAccept=job.id;button.textContent='Preparar encargo';button.disabled=!enabled||!openSide||!!advance;button.onclick=()=>{if(allowed()&&openSide&&!getWallet().mercenaryFinance?.advance)openSide(job.id);};const head=doc.createElement('div');head.className='hub-client-header';head.append(createClientPortrait(job.client,doc),source);entry.append(head,title,brief,fee,history,button);
     const quote=sideJobQuote(wallet,job.id,'negotiated');
     const negotiate=doc.createElement('button');negotiate.type='button';negotiate.dataset.nexoNegotiate=job.id;
     negotiate.disabled=!enabled||!openSide||!quote||!!advance;
@@ -194,6 +226,7 @@ export function createNexoServices(dialog,{getWallet,allowed,identify,maintain,o
     }
     list.append(entry);
    }
+   mountContractFiles();
    return;
   }
   const wallet=getWallet(),rows=nexoServiceRows(wallet,mode),enabled=allowed(),stamp=JSON.stringify([mode,enabled,wallet.balance,rows]);
@@ -223,6 +256,7 @@ export function createNexoServices(dialog,{getWallet,allowed,identify,maintain,o
   }
  }
  function select(next){
+  if(mode!==next)selectedFile=null;
   mode=next;signature='';status.textContent='';dialog.dataset.nexoMode=next;
   selectCounter('weapons');
   panel.hidden=next==='trade';

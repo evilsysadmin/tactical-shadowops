@@ -1295,8 +1295,9 @@ const syncCanvasSize=()=>{
   // still contains the entire map; zoomed rooms can occupy the extra space.
   const tall=touchPhone.matches&&width<height&&width<=600&&matchMedia('(orientation:portrait)').matches;
   const wide=touchPhone.matches&&matchMedia('(min-width:700px) and (max-width:1100px) and (orientation:landscape) and (min-aspect-ratio:19/10) and (max-height:600px)').matches;
-  const nextW=wide?Math.max(W,Math.round(H*width/height)):W;
-  const nextH=tall?Math.max(H,Math.round(W*height/width)):H;
+  const panoramicDesktop=document.body.dataset.deployment==='deployed'&&matchMedia('(min-width:1350px) and (min-aspect-ratio:19/10) and (pointer:fine)').matches;
+  const nextW=wide||panoramicDesktop?Math.max(W,Math.round(H*width/height)):W;
+  const nextH=tall||panoramicDesktop?Math.max(H,Math.round(W*height/width)):H;
   if(nextW!==viewportW||nextH!==viewportH){
    viewportW=nextW;viewportH=nextH;cameraModel=makeCamera(W,H,viewportW,viewportH);
    mobileRoomTransition=null;

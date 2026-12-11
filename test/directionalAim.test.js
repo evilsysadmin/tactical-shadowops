@@ -30,8 +30,8 @@ test('aim uses fixed body orientation, exact family, and never another family as
  const actor={name:'Vega',hp:100};
  for(const pose of [actorPose(actor,0,false),actorPose(actor,0,true),actorPose({...actor,crouch:true},0,false,true),actorPose({...actor,hp:0},0,false,true)])assert.equal(directionalAimPose('vega',pose,0,'pistol',loaded),null);
 });
-test('five independent actor/family URLs and explicit opt-out',()=>{
- assert.deepEqual(directionalAimTargets(),[['vega','pistol'],['vega','smg'],['vega','rifle'],['echo','pistol'],['echo','smg']].map(([key,f])=>({key:key+'-'+f,url:DEFAULT_AIM_SPRITE_BASE+'/'+key+'_aim_'+f+'_8.webp'})));
+test('six independent actor/family URLs and explicit opt-out',()=>{
+ assert.deepEqual(directionalAimTargets(),[['vega','pistol'],['vega','smg'],['vega','rifle'],['echo','pistol'],['echo','smg'],['echo','rifle']].map(([key,f])=>({key:key+'-'+f,url:DEFAULT_AIM_SPRITE_BASE+'/'+key+'_aim_'+f+'_8.webp'})));
  assert.deepEqual(directionalAimTargets('off'),[]);
  assert.equal(directionalAimTargets('/local/')[0].url,'/local/vega_aim_pistol_8.webp');
 });
@@ -45,7 +45,8 @@ test('ECHO uses exact active weapon family with independent fallback and unchang
  assert.equal(switchWeapon(loadout,'secondary'),true);
  assert.equal(directionalAimPose('echo',pose,0,weaponPoseClass(activeWeapon(loadout)),loaded).texture,'premium-aim-echo-pistol');
  assert.equal(directionalAimPose('echo',pose,0,'smg',new Set(['vega-smg','echo-pistol'])),null);
- assert.equal(directionalAimPose('echo',pose,0,'rifle',new Set(['echo-rifle'])),null);
+ assert.deepEqual(directionalAimPose('echo',pose,0,'rifle',new Set(['echo-rifle'])),{texture:'premium-aim-echo-rifle',frame:'e',rotation:0});
+ assert.equal(directionalAimPose('echo',pose,0,'rifle',new Set(['vega-rifle','echo-smg'])),null);
  assert.equal(directionalAimPose('guard',pose,0,'pistol',new Set(['guard-pistol'])),null);
  for(const frame of ['idle','walkA','crouchAim','down'])assert.equal(directionalAimPose('echo',{frame},0,'pistol',loaded),null);
 });

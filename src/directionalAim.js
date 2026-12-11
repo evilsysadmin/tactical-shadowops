@@ -9,7 +9,7 @@ export function weaponPoseClass(weapon){
   default:return null;
  }
 }
-const AIM_FAMILIES=Object.freeze({vega:Object.freeze(['pistol','smg','rifle']),echo:Object.freeze(['pistol','smg'])});
+const AIM_FAMILIES=Object.freeze({vega:Object.freeze(['pistol','smg','rifle']),echo:Object.freeze(['pistol','smg','rifle'])});
 export const DEFAULT_AIM_SPRITE_BASE='https://pub-f0be1794299649a098887e77cc80047e.r2.dev/sprites/aim-v1';
 export function directionalAimTargets(base=DEFAULT_AIM_SPRITE_BASE){
  if(typeof base!=='string'||!base.trim()||base.trim()==='off')return [];

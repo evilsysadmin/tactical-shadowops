@@ -10,7 +10,7 @@ export function createClientPortrait(client,doc=document){
  const fallback=doc.createElement('span');fallback.textContent=Object.hasOwn(names,client)?client[0]:'?';frame.append(fallback);
  frame.dataset.artState='fallback';
  const url=clientPortraitUrl(client);if(!url)return frame;
- const img=doc.createElement('img');img.alt='';img.decoding='async';img.loading='lazy';img.width=384;img.height=384;img.hidden=true;
+ const img=doc.createElement('img');img.alt='';img.decoding='async';img.loading='eager';img.width=384;img.height=384;img.hidden=true;
  img.onload=()=>{img.onload=img.onerror=null;img.hidden=false;fallback.hidden=true;frame.dataset.artState='ready';};
  img.onerror=()=>{img.onload=img.onerror=null;img.remove();frame.dataset.artState='fallback';};
  frame.dataset.artState='loading';frame.append(img);img.src=url;

@@ -29,10 +29,10 @@ test('directional art only replaces living idle when its own sheet is loaded',()
 
 test('canonical R2 rollout requests six generic sheets and published weapon variants; override and opt-out stay supported',()=>{
  const keys=['vega','echo','guard','guard_elite','guard_heavy','guard_technical'];
- assert.deepEqual(directionalIdleTargets(),[...keys.map(key=>({key,url:DEFAULT_IDLE_SPRITE_BASE+'/'+key+'_idle_8.webp'})),{key:'vega-pistol',url:DEFAULT_IDLE_SPRITE_BASE+'/vega_idle_pistol_8.webp'}]);
+ assert.deepEqual(directionalIdleTargets(),[...keys.map(key=>({key,url:DEFAULT_IDLE_SPRITE_BASE+'/'+key+'_idle_8.webp'})),{key:'vega-pistol',url:DEFAULT_IDLE_SPRITE_BASE+'/vega_idle_pistol_8.webp'},{key:'vega-smg',url:DEFAULT_IDLE_SPRITE_BASE+'/vega_idle_smg_8.webp'}]);
  assert.deepEqual(directionalIdleTargets(DEFAULT_IDLE_SPRITE_BASE+'/'),directionalIdleTargets());
  assert.deepEqual(directionalIdleTargets('off'),[]);
- assert.deepEqual(directionalIdleTargets('/sprites/local/').map(x=>x.key),[...keys,'vega-pistol']);
+ assert.deepEqual(directionalIdleTargets('/sprites/local/').map(x=>x.key),[...keys,'vega-pistol','vega-smg']);
 });
 
 test('real enemy profiles select matching cosmetic idle art and handle absent sheets independently',()=>{
@@ -60,11 +60,24 @@ test('idle weapon variant is exact, with generic fallback and unchanged guard ar
 });
 
 test('switching active weapon selects the matching idle immediately',()=>{
- const loadout=makeLoadout(),loaded=new Set(['vega','vega-pistol']),pose={frame:'idle'};
+ const loadout=makeLoadout(),loaded=new Set(['vega','vega-pistol','vega-smg']),pose={frame:'idle'};
  const select=()=>directionalIdlePose('vega',pose,0,loaded,undefined,weaponPoseClass(activeWeapon(loadout))).texture;
  assert.equal(select(),'premium-idle-vega-pistol');
  assert.equal(configureWeapon(loadout,'primary','mp5'),true);
+ assert.equal(select(),'premium-idle-vega-smg');
+ loaded.delete('vega-smg');
  assert.equal(select(),'premium-idle-vega');
+ loaded.add('vega-smg');
  assert.equal(switchWeapon(loadout,'secondary'),true);
  assert.equal(select(),'premium-idle-vega-pistol');
+});
+
+test('SMG idle is independent of pistol, actor and other pose availability',()=>{
+ const pose={frame:'idle'},loaded=new Set(['vega-smg','vega-pistol','echo']);
+ for(let i=0;i<8;i++)assert.deepEqual(directionalIdlePose('vega',pose,i*Math.PI/4,loaded,undefined,'smg'),{texture:'premium-idle-vega-smg',frame:IDLE_DIRECTIONS[i],rotation:0});
+ assert.equal(directionalIdlePose('vega',pose,0,new Set(['vega-pistol']),undefined,'smg'),null);
+ assert.equal(directionalIdlePose('vega',pose,0,new Set(['vega-smg']),undefined,'pistol'),null);
+ assert.equal(directionalIdlePose('echo',pose,0,loaded,undefined,'smg').texture,'premium-idle-echo');
+ assert.equal(directionalIdlePose('vega',pose,0,loaded,undefined,'rifle'),null);
+ for(const frame of ['aim','walkA','crouchAim','down'])assert.equal(directionalIdlePose('vega',{frame},0,loaded,undefined,'smg'),null);
 });

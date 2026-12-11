@@ -703,7 +703,7 @@ function refreshMercenaryHub(wallet){
   const title=document.createElement('strong');title.textContent=job.title;
   const brief=document.createElement('p');brief.textContent=job.brief;
   const conditions=document.createElement('small');conditions.className='hub-job-terms';conditions.textContent=['Pago contra entrega','Saqueo permitido',...(copy?.conditions??[])].join(' · ');
-  const button=document.createElement('button');button.type='button';button.dataset.hubSide=job.id;button.textContent='Preparar encargo';button.disabled=!!advance;button.onclick=()=>launchHubSide(job.id);
+  const button=document.createElement('button');button.type='button';button.dataset.hubSide=job.id;button.textContent='Contactar con '+job.client;button.disabled=!!advance;button.onclick=()=>launchHubSide(job.id);
   const communication=document.createElement('details');communication.className='hub-client-communication';const summary=document.createElement('summary');summary.textContent='Mensaje del cliente';const voice=document.createElement('p');voice.textContent=copy?'«'+copy.voice+'»':'';const history=document.createElement('small');history.textContent=copy?.history??'';communication.append(summary,voice,history);
   entry.append(head,title,brief,conditions,button,communication);const recent=createClientHistory(wallet,job.client,document);if(recent)entry.append(recent);return entry;
  }));
@@ -712,7 +712,7 @@ function launchHubSide(id){
  if(!briefing||!selectingMission||legacyRealtimeBlocked||!sim.canConfigureArmory())return;
  const wallet=readEconomy(deploymentStorage()),job=sideJobOffers(wallet).find(j=>j.id===id);
  if(!job||wallet.mercenaryFinance?.advance||!sideJobQuote(wallet,id))return;
- abandoning=true;writeSave();location.assign(sideJobLaunchUrl(location.href,job));
+ openMarket('contracts',id);
 }
 function renderEconomyBalance(){
  const anchor=el('briefing-operation');let line=el('briefing-credits');
@@ -909,7 +909,7 @@ el('facility-seed-form').onsubmit=e=>{
 facilityInput.oninput=facilityVersion.onchange=()=>{facilityInput.removeAttribute('aria-invalid');facilityStatus.textContent='';};
 
 for(const i of [0,1])el('briefing-'+i).onclick=()=>openDossier(i,'armory');
-function openMarket(mode='trade'){const market=el('fixer-market');if(!briefing||market.open||el('operative-dossier').open||el('squad-stock').open)return;clearPreview();loadMarketBackdrop(market);marketView.refresh();stockView.refresh();accessoryMarketView.refresh();renderEconomyBalance();market.showModal();nexoServices.open(mode);}
+function openMarket(mode='trade',id=null){const market=el('fixer-market');if(!briefing||market.open||el('operative-dossier').open||el('squad-stock').open)return;clearPreview();loadMarketBackdrop(market);marketView.refresh();stockView.refresh();accessoryMarketView.refresh();renderEconomyBalance();market.showModal();nexoServices.open(mode,id);}
 for(const id of ['open-fixer-market','open-fixer-selection'])el(id).onclick=()=>openMarket();
 el('open-contract-board').onclick=()=>openMarket('contracts');
  // Optional art never gates access to existing operations or service controls.

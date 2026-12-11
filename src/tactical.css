@@ -963,3 +963,10 @@ body[data-deployment=selection] #hub-story-message{font-size:14px;line-height:1.
  .dossier-transmission:not([hidden]){padding:6px 9px;gap:2px}
  body[data-deployment=selection] .hub-job{padding:8px 10px;margin:6px 0}
 }
+
+/* Shared contact portrait: reserved dimensions avoid layout jumps on load/error. */
+.client-portrait{position:relative;overflow:hidden;isolation:isolate;width:48px;height:48px;border-radius:3px;flex:none}
+.client-portrait img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.client-portrait img[hidden],.client-portrait span[hidden]{display:none!important}
+.client-portrait[data-client=mantis]{color:#c3a578}.client-portrait[data-client=iris]{color:#b4a1d2}.client-portrait[data-client=cipher]{color:#8fbdce}
+@media(min-width:1200px) and (min-height:741px){.client-portrait{width:64px;height:64px}}

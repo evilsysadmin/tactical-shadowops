@@ -53,7 +53,7 @@ export function createAccessoryMarketView({anchor,getWallet,getChoices,getSavedC
    const supply=document.createElement('small');supply.className='market-vendor-stock';supply.textContent=row.vendor?'Nexo: '+row.vendor+' disponibles':'Nexo: agotado';card.append(name);const art=createAccessoryArt(row.id);if(art)card.append(art);card.append(marketPriceLabel(row.id,row.price));const effect=createAccessoryEffectNote(row.id);if(effect)card.append(effect);card.append(supply,stock,actions);
    list.append(card);
   }
-  if(previous)(focusButton||summary).focus({preventScroll:true});
+  if(previous)(focusButton||panel.closest('dialog')?.querySelector('button[data-nexo-counter=accessories]')||summary).focus({preventScroll:true});
  }
  sort?.addEventListener('change',refresh);
  panel.addEventListener('toggle',refresh);

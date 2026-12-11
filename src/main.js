@@ -777,7 +777,18 @@ function showReport(){
  renderMedals(report);
  renderCareerGains(report);
  renderCampaignOutcome(report);
- el('report').hidden=false;
+ const contracted=!!sideJob;
+ const story=campaignStage!==null||!!followupId;
+ const debrief=el('report');
+ debrief.dataset.context=contracted?'contract':story?'campaign':'free';
+ debrief.dataset.outcome=report.success?'success':'failure';
+ el('retry').hidden=contracted||story;
+ el('retry-new').hidden=contracted||story||fixedScenario;
+ const exit=el('report-missions');
+ exit.textContent=contracted?'TERMINAR CONTRATO':story?'Volver a la base':'Elegir otro escenario';
+ el('report-settlement-title').textContent=contracted?'Liquidación del contrato':story?'Balance de la misión':'Balance de la operación';
+ debrief.hidden=false;
+ debrief.scrollTop=0;
 }
 // Distinctions earned this mission; the ones never earned before on this map are marked new.
 function renderMedals(report){

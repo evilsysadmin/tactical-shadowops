@@ -25,17 +25,19 @@ test('Iris only pays for measured clean extraction, not successful extraction al
  assert.equal(fail.record.balance,before.balance);
  assert.equal(fail.record.equipmentUnits.accessories.optic,(before.equipmentUnits.accessories.optic??0)+1);
  assert.equal(clientHistory(readEconomy(s),'Iris').completed,0);
- const next=deploy(s,iris);assert.equal(next.accepted,true);
- assert.equal(finish(s,next.id,iris,{success:true,clean:true}).payment.total,360);
- assert.equal(clientHistory(readEconomy(s),'Iris').completed,1);
+ assert.equal(deploy(s,iris).accepted,false);
+ const fresh=storage(),next=deploy(fresh,iris);assert.equal(next.accepted,true);
+ assert.equal(finish(fresh,next.id,iris,{success:true,clean:true}).payment.total,360);
+ assert.equal(clientHistory(readEconomy(fresh),'Iris').completed,1);
 });
-test('Cipher pays only when additional intelligence was extracted and is repeatable',()=>{
+test('Cipher pays only when additional intelligence was extracted and closes after either outcome',()=>{
  const s=storage(),first=deploy(s,cipher);
  assert.equal(finish(s,first.id,cipher,{success:true,intelSecured:false}).payment.total,0);
- const next=deploy(s,cipher);assert.equal(finish(s,next.id,cipher,{success:true,intelSecured:true}).payment.total,390);
- assert.equal(finish(s,next.id,cipher,{success:true,intelSecured:true}).accepted,false);
- assert.ok(sideJobOffers(readEconomy(s)).some(j=>j.id===cipher.id));
- assert.equal(clientHistory(readEconomy(s),'Cipher').completed,1);
+ assert.equal(deploy(s,cipher).accepted,false);
+ const fresh=storage(),next=deploy(fresh,cipher);assert.equal(finish(fresh,next.id,cipher,{success:true,intelSecured:true}).payment.total,390);
+ assert.equal(finish(fresh,next.id,cipher,{success:true,intelSecured:true}).accepted,false);
+ assert.ok(!sideJobOffers(readEconomy(fresh)).some(j=>j.id===cipher.id));
+ assert.equal(clientHistory(readEconomy(fresh),'Cipher').completed,1);
 });
 test('requirements fail closed for absent evidence and never pay after failed extraction',()=>{
  const both={requiresIntel:true,requiresClean:true};

@@ -791,7 +791,7 @@ el('campaign-medkit-recipient').onchange=()=>{if(!briefing)return;campaignMedkit
 el('report-campaign-next').onclick=openCampaignStage;
 el('campaign-exit').onclick=()=>{if(!confirmWithdrawal())return;const url=new URL(location.href);url.searchParams.delete('campaign');url.searchParams.delete('stage');url.searchParams.delete('followup');abandoning=true;writeSave();location.assign(url.href);};
 el('open-briefing').onclick=()=>{if(!briefing)return;renderEconomyBalance();selectingMission=false;lastStatus='';sync();el('briefing-0').focus();};
-el('briefing-back').onclick=()=>{if(sideSelection.requested||campaignStage!==null||followupId){navigateScenario(BLACK_ENVELOPE_ID);return;}selectingMission=true;lastStatus='';sync();el('open-briefing').focus();};
+el('briefing-back').onclick=()=>{if(sideSelection.requested||campaignStage!==null||followupId){navigateScenario(BLACK_ENVELOPE_ID);return;}selectingMission=true;lastStatus='';sync();(el('free-operations').open?el('open-briefing'):el('free-operations').querySelector('summary')).focus();};
 // Map files need no HTML: any registered scenario without a selector button or
 // dropdown option gets one, built from its data.
 const selectableScenarios=scenario.procedural?[...SCENARIOS,scenario]:SCENARIOS;
@@ -995,7 +995,7 @@ el('scenario-select').onchange=()=>navigateScenario(el('scenario-select').value)
 function returnToMissionSelection(){
  if(!confirmWithdrawal())return;
  if(sideSelection.requested||campaignStage!==null||followupId){navigateScenario(BLACK_ENVELOPE_ID);return;}
- reset(sim.state.mode,true);writeSave();el('open-briefing').focus();
+ reset(sim.state.mode,true);writeSave();(el('free-operations').open?el('open-briefing'):el('free-operations').querySelector('summary')).focus();
 }
 el('return-missions').onclick=returnToMissionSelection;
 el('report-missions').onclick=returnToMissionSelection;

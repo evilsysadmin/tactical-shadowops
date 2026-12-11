@@ -2,12 +2,14 @@
 // random modifier. Successful extraction remains distinct from client success.
 export function contractRequirements(job){
  const labels=[];
+ if(job?.requiresBreaker)labels.push('Mantener el apagón de '+job.requiresBreaker.label+' hasta la extracción');
  if(job?.requiresIntel)labels.push('Inteligencia adicional obligatoria');
  if(job?.requiresClean)labels.push('Extracción limpia: sin disparos ni contacto hostil confirmado');
  return labels;
 }
 export function unmetContractRequirements(job,report){
  const missing=[];
+ if(job?.requiresBreaker&&(!Array.isArray(report?.disabledBreakers)||!report.disabledBreakers.includes(job.requiresBreaker.id)))missing.push('el apagón de '+job.requiresBreaker.label+' no seguía activo al extraer');
  if(job?.requiresIntel&&report?.intelSecured!==true)missing.push('falta la inteligencia requerida');
  if(job?.requiresClean&&report?.clean!==true)missing.push('no se mantuvo la discreción exigida');
  return missing;

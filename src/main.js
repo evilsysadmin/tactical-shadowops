@@ -207,6 +207,8 @@ function loadOperativePortraits(){
  const base='https://pub-f0be1794299649a098887e77cc80047e.r2.dev/art/operatives/v1';
  for(const [i,key] of ['vega','echo'].entries()){
   const image=new Image();
+  // Canvas readback must stay origin-clean; reject CDN responses without CORS.
+  image.crossOrigin='anonymous';
   image.onload=()=>{
    image.onload=image.onerror=null;
    if(!image.naturalWidth||!image.naturalHeight)return;

@@ -51,26 +51,35 @@ try{
  // A reload that starts over: drop the mission the page saves on the way out
  // (a plain reload resumes it; see the Ctrl+R check at the end).
  async function freshReload(){await page.evaluate(()=>{const drop=()=>{try{localStorage.removeItem('tactical-shadowops.mission.v1');}catch{}};addEventListener('pagehide',drop);document.addEventListener('visibilitychange',drop);addEventListener('unload',drop);});await page.reload({waitUntil:'domcontentloaded'});}
- async function enterBriefing(){await page.locator('#open-briefing').click();assert.ok(await page.locator('#mission-briefing').isVisible());await assertNoTacticalView();}
+ async function enterBriefing(){if(!await page.locator('#free-operations').evaluate(e=>e.open))await page.locator('#free-operations > summary').click();await page.locator('#open-briefing').click();assert.ok(await page.locator('#mission-briefing').isVisible());await assertNoTacticalView();}
  async function deploy(){if(await page.locator('#mission-selection').isVisible())await enterBriefing();if(await page.locator('#deploy-squad').isVisible()){await page.locator('#deploy-squad').click();await canvas.waitFor({state:'visible'});assert.equal(await page.locator('.ops-shell').getAttribute('aria-hidden'),'false');assert.equal(await page.locator('.ops-shell').evaluate(e=>e.inert),false);}}
  await assertNoTacticalView();
- // A long scenario catalog must not push the briefing action outside the viewport.
+ // The narrative and first paid contract are the primary visible actions.
  for(const [width,height] of [[1728,850],[1366,768],[1024,640]]){
   await page.setViewportSize({width,height});
   const layout=await page.evaluate(()=>{
-   const cta=document.querySelector('#open-briefing').getBoundingClientRect(),scroll=document.querySelector('.mission-selection-scroll'),panel=document.querySelector('#mission-selection').getBoundingClientRect();
-   return {top:cta.top,bottom:cta.bottom,left:cta.left,right:cta.right,height:innerHeight,width:innerWidth,scrollHeight:scroll.scrollHeight,clientHeight:scroll.clientHeight,panelTop:panel.top,panelBottom:panel.bottom};
+   const rect=id=>document.getElementById(id).getBoundingClientRect();
+   const story=rect('story-dossier'),jobs=rect('hub-contracts'),cta=rect('campaign-start'),job=document.querySelector('[data-hub-side="rook-warehouse"]').getBoundingClientRect();
+   return {storyLeft:story.left,storyRight:story.right,jobsLeft:jobs.left,ctaBottom:cta.bottom,jobBottom:job.bottom,width:innerWidth,height:innerHeight,scrollWidth:document.documentElement.scrollWidth};
   });
-  assert.ok(layout.top>=0&&layout.bottom<=height&&layout.left>=0&&layout.right<=width,'briefing CTA within viewport '+JSON.stringify(layout));
-  assert.ok(layout.panelTop>=0&&layout.panelBottom<=height,'selector panel within viewport '+JSON.stringify(layout));
-  assert.ok(layout.scrollHeight>layout.clientHeight,'long catalog scrolls internally');
-  await page.locator('.mission-selection-scroll').evaluate(e=>e.scrollTop=e.scrollHeight);
-  assert.ok(await page.locator('#open-briefing').evaluate(e=>e.getBoundingClientRect().bottom<=innerHeight));
-  assert.ok(await page.locator('#selected-operation').evaluate(e=>{const r=e.getBoundingClientRect();return r.height>0&&r.top>=0&&r.bottom<=innerHeight&&e.parentElement.classList.contains('mission-selection-actions');}));
-  assert.match(await page.locator('#selected-operation').textContent(),/Seleccionado: Black Envelope/);
-  await page.locator('.mission-selection-scroll').evaluate(e=>e.scrollTop=0);
+  assert.ok(layout.storyRight<=layout.jobsLeft,'desktop headquarters uses both columns');
+  assert.ok(layout.ctaBottom<=height&&layout.jobBottom<=height,'story and first paid job in viewport '+JSON.stringify(layout));
+  assert.ok(layout.scrollWidth<=width,'headquarters fits viewport');
+  assert.ok(await page.locator('#open-briefing').isHidden(),'sandbox action hidden until requested');
+  assert.equal(await page.locator('#hub-chapter-progress [aria-current=step]').count(),1);
+  assert.match(await page.locator('#hub-chapter').textContent(),/CAPÍTULO 01/);
  }
+ for(const [width,height] of [[360,800],[390,844],[430,932]]){
+  await page.setViewportSize({width,height});
+  assert.ok(await page.locator('#story-dossier').isVisible());
+  assert.ok(await page.locator('#campaign-start').isVisible());
+  assert.ok(await page.locator('#open-briefing').isHidden());
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'mobile headquarters fits viewport');
+  assert.ok(await page.locator('#hub-contracts').evaluate(e=>e.getBoundingClientRect().top>=document.querySelector('#story-dossier').getBoundingClientRect().bottom),'mobile story precedes jobs');
+ }
+ await capture(page,{path:'artifacts/headquarters-mobile.png',fullPage:true});
  await page.setViewportSize({width:1280,height:1000});
+ await capture(page,{path:'artifacts/headquarters-desktop.png',fullPage:true});
  await enterBriefing();
  await page.locator('#briefing-back').click();assert.ok(await page.locator('#mission-selection').isVisible());await assertNoTacticalView();await enterBriefing();
  await page.keyboard.press('KeyC');await page.keyboard.press('KeyO');assert.equal(await page.locator('#unit-ap-0').textContent(),'6/6 AP');assert.equal(await page.locator('#unit-state-0').textContent(),'Listo');
@@ -543,7 +552,7 @@ try{
  await page.waitForFunction(()=>document.querySelector('#game')?.dataset.spriteState==='fallback',{}, {timeout:15000});
  await deploy();
  await page.locator('#restart').click();await page.locator('#briefing-back').click();
- await page.locator('#free-operations > summary').click();
+ if(!await page.locator('#free-operations').evaluate(e=>e.open))await page.locator('#free-operations > summary').click();
  assert.ok(await page.locator('#operation-settings summary').isVisible());
  await page.locator('#operation-settings summary').click();
  await page.locator('#new-op').click();
@@ -664,14 +673,14 @@ try{
  await page.goto(url+'/?scenario=facility-v1-42',{waitUntil:'domcontentloaded'});
  await page.waitForFunction(()=>document.querySelector('#game')?.dataset.scenario==='facility-v1-42'&&document.querySelector('#game').dataset.fittedFurniture==='5');
  assert.ok(await page.locator('#select-facility').isVisible());assert.ok(await page.locator('#select-new-facility').isVisible());
- await page.locator('#open-briefing').click();await page.locator('#deploy-squad').click();await page.locator('#game canvas').waitFor({state:'visible'});
+ if(!await page.locator('#free-operations').evaluate(e=>e.open))await page.locator('#free-operations > summary').click();await page.locator('#open-briefing').click();await page.locator('#deploy-squad').click();await page.locator('#game canvas').waitFor({state:'visible'});
  assert.ok(await page.locator('#game canvas').evaluate(c=>c.width>=26*48&&c.height>=17*48));
  await page.reload({waitUntil:'domcontentloaded'});await page.locator('#pause').waitFor({state:'visible',timeout:20000});
  assert.equal(new URL(page.url()).searchParams.get('scenario'),'facility-v1-42');assert.equal(await page.locator('#deploy-squad').isVisible(),false);
  await page.goto(url+'/?scenario=facility-v2-42',{waitUntil:'domcontentloaded'});
  await page.waitForFunction(()=>document.querySelector('#game')?.dataset.scenario==='facility-v2-42'&&document.querySelector('#game').dataset.fittedFurniture==='5');
  assert.equal(await page.locator('#facility-version').inputValue(),'2');assert.equal(await page.locator('#facility-seed').inputValue(),'42');
- await page.locator('#open-briefing').click();await page.locator('#deploy-squad').click();await page.locator('#game canvas').waitFor({state:'visible'});
+ if(!await page.locator('#free-operations').evaluate(e=>e.open))await page.locator('#free-operations > summary').click();await page.locator('#open-briefing').click();await page.locator('#deploy-squad').click();await page.locator('#game canvas').waitFor({state:'visible'});
  await page.reload({waitUntil:'domcontentloaded'});await page.locator('#pause').waitFor({state:'visible',timeout:20000});
  assert.equal(new URL(page.url()).searchParams.get('scenario'),'facility-v2-42');assert.equal(await page.locator('#deploy-squad').isVisible(),false);
  await page.goto(url+'/?scenario=warehouse-proc-v1-42',{waitUntil:'domcontentloaded'});
@@ -683,21 +692,21 @@ try{
  await page.locator('#facility-seed-form button[type=submit]').click();await page.waitForURL(u=>u.searchParams.get('scenario')===fullWarehouseId);
  await page.waitForFunction(id=>document.querySelector('#game')?.dataset.scenario===id&&Number(document.querySelector('#game').dataset.fittedFurniture)>=14,fullWarehouseId);
  assert.equal(await page.locator('#facility-seed').inputValue(),'4294967295');
- await page.locator('#open-briefing').click();await page.locator('#deploy-squad').click();await page.locator('#game canvas').waitFor({state:'visible'});
+ if(!await page.locator('#free-operations').evaluate(e=>e.open))await page.locator('#free-operations > summary').click();await page.locator('#open-briefing').click();await page.locator('#deploy-squad').click();await page.locator('#game canvas').waitFor({state:'visible'});
  assert.ok(await page.locator('#game canvas').evaluate(c=>c.width>=29*48&&c.height>=19*48));
  await page.reload({waitUntil:'domcontentloaded'});await page.locator('#pause').waitFor({state:'visible',timeout:20000});
  assert.equal(new URL(page.url()).searchParams.get('scenario'),fullWarehouseId);assert.equal(await page.locator('#deploy-squad').isVisible(),false);
  await page.goto(url+'/?scenario=lab-proc-v1-42',{waitUntil:'domcontentloaded'});
  await page.waitForFunction(()=>document.querySelector('#game')?.dataset.scenario==='lab-proc-v1-42'&&Number(document.querySelector('#game').dataset.fittedFurniture)>0);
  assert.equal(await page.locator('#facility-version').inputValue(),'lab-v1');assert.equal(await page.locator('#facility-seed').inputValue(),'42');assert.ok(await page.locator('#select-new-lab').isVisible());
- await page.locator('#open-briefing').click();await page.locator('#deploy-squad').click();await page.locator('#game canvas').waitFor({state:'visible'});
+ if(!await page.locator('#free-operations').evaluate(e=>e.open))await page.locator('#free-operations > summary').click();await page.locator('#open-briefing').click();await page.locator('#deploy-squad').click();await page.locator('#game canvas').waitFor({state:'visible'});
  assert.ok(await page.locator('#game canvas').evaluate(c=>c.width>=30*48&&c.height>=23*48));
  await page.reload({waitUntil:'domcontentloaded'});await page.locator('#pause').waitFor({state:'visible',timeout:20000});
  assert.equal(new URL(page.url()).searchParams.get('scenario'),'lab-proc-v1-42');assert.equal(await page.locator('#deploy-squad').isVisible(),false);
  await page.goto(url+'/?scenario=datacenter-proc-v1-42',{waitUntil:'domcontentloaded'});
  await page.waitForFunction(()=>document.querySelector('#game')?.dataset.scenario==='datacenter-proc-v1-42'&&Number(document.querySelector('#game').dataset.fittedFurniture)>0);
  assert.equal(await page.locator('#facility-version').inputValue(),'datacenter-v1');assert.equal(await page.locator('#facility-seed').inputValue(),'42');assert.ok(await page.locator('#select-new-datacenter').isVisible());
- await page.locator('#open-briefing').click();await page.locator('#deploy-squad').click();await page.locator('#game canvas').waitFor({state:'visible'});
+ if(!await page.locator('#free-operations').evaluate(e=>e.open))await page.locator('#free-operations > summary').click();await page.locator('#open-briefing').click();await page.locator('#deploy-squad').click();await page.locator('#game canvas').waitFor({state:'visible'});
  assert.ok(await page.locator('#game canvas').evaluate(c=>c.width>=32*48&&c.height>=23*48));
  await page.reload({waitUntil:'domcontentloaded'});await page.locator('#pause').waitFor({state:'visible',timeout:20000});
  assert.equal(new URL(page.url()).searchParams.get('scenario'),'datacenter-proc-v1-42');assert.equal(await page.locator('#deploy-squad').isVisible(),false);
@@ -745,7 +754,7 @@ try{
   assert.ok(await accessoryBuy.isDisabled());await accessorySell.click();assert.equal(await stockPage.locator('#fixer-funds').textContent(),'250 CR');
   await stockPage.reload({waitUntil:'domcontentloaded'});await stockPage.locator('#game canvas').waitFor({state:'attached',timeout:60000});await stockPage.locator('#mission-selection').waitFor({state:'visible',timeout:60000});await stockPage.locator('#open-fixer-selection').click();await stockPage.locator('#market-accessories > summary').click();
   assert.match(await stockPage.locator('#market-accessories article').filter({has:accessorySell}).textContent(),/1 en propiedad/);
-  await stockPage.getByRole('button',{name:'Cerrar mercado'}).click();await stockPage.locator('#open-briefing').click();await stockPage.locator('#briefing-0').click();
+  await stockPage.getByRole('button',{name:'Cerrar mercado'}).click();if(!await stockPage.locator('#free-operations').evaluate(e=>e.open))await stockPage.locator('#free-operations > summary').click();await stockPage.locator('#open-briefing').click();await stockPage.locator('#briefing-0').click();
   await stockPage.locator('#armory-accessories > summary').click();
   const assign=stockPage.locator('[data-assign-accessory="optic"]'),remove=stockPage.locator('[data-assign-accessory="none"]');
   await assign.click();assert.ok(await assign.isDisabled());
@@ -777,7 +786,7 @@ try{
    const key='tactical-shadowops:career:v1',career=JSON.parse(localStorage.getItem(key));career.operatives.Vega.xp=900;localStorage.setItem(key,JSON.stringify(career));
   });
   await stockPage.reload({waitUntil:'domcontentloaded'});await stockPage.locator('#mission-selection').waitFor({state:'visible',timeout:60000});
-  await stockPage.locator('#open-briefing').click();await stockPage.locator('#briefing-0').click();await stockPage.locator('#dossier-tab-stats').click();
+  if(!await stockPage.locator('#free-operations').evaluate(e=>e.open))await stockPage.locator('#free-operations > summary').click();await stockPage.locator('#open-briefing').click();await stockPage.locator('#briefing-0').click();await stockPage.locator('#dossier-tab-stats').click();
   assert.equal(await stockPage.locator('#dossier-rank').textContent(),'Recluta');
   await stockPage.getByRole('button',{name:'Cerrar ficha'}).click();await stockPage.locator('#deploy-squad').click();
   await stockPage.locator('#abort-mission').waitFor({state:'visible'});
@@ -786,14 +795,14 @@ try{
   assert.equal(replacementCareer.Vega.xp,900);assert.equal(replacementCareer['op-vega-2'].missions,1);
   await stockPage.evaluate(()=>localStorage.setItem('tactical-shadowops:roster:v1','{broken'));
   await stockPage.reload({waitUntil:'domcontentloaded'});await stockPage.locator('#mission-selection').waitFor({state:'visible',timeout:60000});
-  await stockPage.locator('#open-briefing').click();assert.ok(await stockPage.locator('#deploy-squad').isDisabled());
+  if(!await stockPage.locator('#free-operations').evaluate(e=>e.open))await stockPage.locator('#free-operations > summary').click();await stockPage.locator('#open-briefing').click();assert.ok(await stockPage.locator('#deploy-squad').isDisabled());
   assert.match(await stockPage.locator('#briefing-stock-audit').textContent(),/Plantilla no disponible/);
  }finally{await stockPage.close();}
  // Exercise a real search from a deterministic saved mission, not just the empty dossier.
  const lootPage=await browser.newPage({viewport:{width:1280,height:800}});
  try{
   await lootPage.goto(url,{waitUntil:'domcontentloaded'});
-  await lootPage.locator('#open-briefing').click();
+  if(!await lootPage.locator('#free-operations').evaluate(e=>e.open))await lootPage.locator('#free-operations > summary').click();await lootPage.locator('#open-briefing').click();
   await lootPage.locator('#deploy-squad').click();
   const saveKey='tactical-shadowops.mission.v1';
   await lootPage.waitForFunction(key=>!!localStorage.getItem(key),saveKey);
@@ -1003,7 +1012,7 @@ try{
  const doorwayPage=await browser.newPage({viewport:{width:1280,height:800}});
  try{
   await doorwayPage.goto(url,{waitUntil:'domcontentloaded'});
-  await doorwayPage.locator('#open-briefing').click();
+  if(!await doorwayPage.locator('#free-operations').evaluate(e=>e.open))await doorwayPage.locator('#free-operations > summary').click();await doorwayPage.locator('#open-briefing').click();
   await doorwayPage.locator('#deploy-squad').click();
   const key='tactical-shadowops.mission.v1';
   await doorwayPage.waitForFunction(k=>!!localStorage.getItem(k),key);

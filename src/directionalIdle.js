@@ -5,7 +5,7 @@ export const IDLE_DIRECTIONS=Object.freeze(['e','se','s','sw','w','nw','n','ne']
 const KEYS=['vega','echo','guard','guard_elite','guard_heavy','guard_technical'];
 // Enable only authored and published actor/family variants. Generic directional
 // idle remains the fallback until the remaining families are ready.
-const WEAPON_IDLE=Object.freeze([{actor:'vega',family:'pistol'}]);
+const WEAPON_IDLE=Object.freeze([{actor:'vega',family:'pistol'},{actor:'vega',family:'smg'}]);
 // Existing encounter profiles select cosmetic art only, never gameplay rules.
 export function guardIdleKey(profileId){
  switch(profileId){

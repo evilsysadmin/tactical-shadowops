@@ -190,3 +190,126 @@
 #fixer-market .nexo-service-item>button:disabled{background:#20272b;border-color:#434849;color:#a6a8a6}
 #fixer-market .nexo-service-empty,#fixer-market .nexo-service-status:not(:empty){padding:12px;background:#10191dec;border:1px solid #6e6049;color:#dfc899}
 @media(max-width:420px){#fixer-market .nexo-service-nav button{font-size:.76rem}}
+
+/* NEXO / Black Ledger: a contact and a stack of dossiers, not a settings grid.
+   The fallback is intentionally asset-independent; loaded room art keeps its layout. */
+#fixer-market{
+ --nexo-ink:#e7dfcb;
+ --nexo-brass:#d9b36f;
+ --nexo-muted:#b8c5c6;
+}
+#fixer-market:not([data-art-state=ready]) .fixer-terminal{
+ display:grid;
+ grid-template-columns:clamp(70px,12vw,132px) minmax(0,1fr) auto;
+ align-items:center;
+ gap:clamp(12px,2vw,24px);
+ padding:clamp(14px,2.4vw,30px);
+ border:0;
+ border-left:3px solid #6fa69c;
+ border-bottom:1px solid #67563b;
+ border-radius:0;
+ background:repeating-linear-gradient(0deg,#82c5af06 0 1px,transparent 1px 5px),
+ radial-gradient(ellipse at 10% 50%,#284b4b 0,transparent 55%),#10191d;
+}
+#fixer-market:not([data-art-state=ready]) .fixer-avatar{
+ width:100%;height:auto;aspect-ratio:1;display:grid;place-items:center;
+ border:1px solid #7eb6a6;border-radius:2px;
+ background:repeating-linear-gradient(0deg,#8ecbb414 0 1px,transparent 1px 5px),#14292d;
+ box-shadow:inset 0 0 24px #0009;
+ font-family:monospace;font-size:clamp(24px,4vw,48px);letter-spacing:.08em;
+}
+#fixer-market .fixer-terminal>div:nth-child(2){min-width:0;overflow-wrap:anywhere}
+#fixer-market .fixer-terminal p{margin:8px 0 0;font-style:italic;max-width:62ch}
+#fixer-market .fixer-funds strong{font-variant-numeric:tabular-nums;white-space:nowrap}
+#fixer-market .nexo-service-nav{
+ grid-template-columns:repeat(4,minmax(0,1fr));
+ gap:0;margin:18px 0 12px;border-bottom:1px solid #7b6848;
+}
+#fixer-market .nexo-service-nav button{
+ position:relative;min-width:0;min-height:54px;padding:8px 10px;
+ display:flex;align-items:center;justify-content:center;gap:8px;
+ border:0;border-bottom:3px solid transparent;border-radius:0;
+ background:#0b1419b8;color:#c5c9c4;
+ font-size:clamp(.76rem,1.3vw,.98rem);
+ overflow-wrap:anywhere;
+}
+#fixer-market .nexo-service-nav button::before{
+ font-family:monospace;color:#92b9af;font-size:1.05rem;flex:none;
+}
+#fixer-market .nexo-service-nav [data-nexo-service=trade]::before{content:'◇'}
+#fixer-market .nexo-service-nav [data-nexo-service=identify]::before{content:'◎'}
+#fixer-market .nexo-service-nav [data-nexo-service=maintain]::before{content:'⊕'}
+#fixer-market .nexo-service-nav [data-nexo-service=contracts]::before{content:'▤'}
+#fixer-market .nexo-service-nav button[aria-pressed=true]{
+ color:#ffe2a5;background:linear-gradient(0deg,#bc8f392b,transparent);
+ border-bottom-color:var(--nexo-brass);
+}
+#fixer-market .nexo-service-nav button[aria-pressed=true]::before{color:var(--nexo-brass)}
+#fixer-market .nexo-service-nav button:focus-visible,
+#fixer-market .nexo-service-item>button:focus-visible{
+ outline:2px solid #f4d28b;outline-offset:-3px;
+}
+#fixer-market[data-nexo-mode=contracts] .nexo-service-status:not(:empty){
+ margin:0 0 14px;padding:8px 0;
+ background:none;border:0;border-bottom:1px dashed #756348;
+ color:#d5c3a0;font-size:.82rem;font-variant-numeric:tabular-nums;
+}
+#fixer-market[data-nexo-mode=contracts] .nexo-service-list{
+ grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));
+ align-items:start;gap:16px;
+}
+#fixer-market[data-nexo-mode=contracts] .nexo-service-item{
+ position:relative;gap:10px;padding:22px 18px 16px;
+ border:0;border-top:3px solid #ae9364;border-left:1px solid #685942;
+ border-radius:0 0 3px 3px;
+ background:repeating-linear-gradient(0deg,#c8b58c05 0 1px,transparent 1px 22px),
+ linear-gradient(135deg,#252923,#151e22 65%);
+ box-shadow:0 5px 16px #0005;
+}
+#fixer-market[data-nexo-mode=contracts] .nexo-service-item:first-child{
+ grid-column:1/-1;
+ border-top-color:#a1c9bc;
+ background:linear-gradient(105deg,#213c3c,#152025 70%);
+}
+#fixer-market[data-nexo-mode=contracts] .nexo-service-item>small:first-child{
+ color:#d9b36f;font-family:monospace;font-size:.74rem;letter-spacing:.065em;
+ overflow-wrap:anywhere;
+}
+#fixer-market[data-nexo-mode=contracts] .nexo-service-item:first-child>small:first-child{color:#abd2c5}
+#fixer-market[data-nexo-mode=contracts] .nexo-service-item>strong{
+ color:var(--nexo-ink);font-family:Georgia,serif;
+ font-size:clamp(1.25rem,2.2vw,1.8rem);line-height:1.2;
+}
+#fixer-market[data-nexo-mode=contracts] .nexo-service-item>p{
+ color:#d1d6ce;line-height:1.5;overflow-wrap:anywhere;
+}
+#fixer-market[data-nexo-mode=contracts] [data-side-job]>small:nth-of-type(2){
+ border-top:1px solid #756348;padding-top:10px;
+ color:#f0d195;font-weight:700;line-height:1.45;
+}
+#fixer-market[data-nexo-mode=contracts] [data-client-history]{
+ color:#b8c5c6;font-size:.8rem;line-height:1.45;
+}
+#fixer-market[data-nexo-mode=contracts] .nexo-service-item>button{
+ margin-top:0;min-height:44px;padding:9px 12px;
+ white-space:normal;overflow-wrap:anywhere;line-height:1.3;
+}
+#fixer-market[data-nexo-mode=contracts] :is([data-nexo-main],[data-nexo-accept]):not(:disabled){
+ background:#b68d4b;color:#11191b;border-color:#e4c078;font-weight:700;
+}
+#fixer-market[data-nexo-mode=contracts] .nexo-service-item>button:disabled{
+ color:#adb4b3;background:#1a2225;border-color:#485251;opacity:1;
+}
+@media(max-width:620px){
+ #fixer-market:not([data-art-state=ready]) .fixer-terminal{
+ grid-template-columns:64px minmax(0,1fr);padding:12px;gap:10px;
+ }
+ #fixer-market:not([data-art-state=ready]) .fixer-funds{
+ grid-column:1/-1;display:flex;align-items:baseline;justify-content:space-between;
+ border-top:1px solid #47635d;padding-top:8px;
+ }
+ #fixer-market .nexo-service-nav{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:2px}
+ #fixer-market .nexo-service-nav button{min-height:46px;font-size:.82rem}
+ #fixer-market[data-nexo-mode=contracts] .nexo-service-list{grid-template-columns:minmax(0,1fr);gap:12px}
+ #fixer-market[data-nexo-mode=contracts] .nexo-service-item{padding:16px 12px 12px}
+}

@@ -36,6 +36,23 @@ export function helixDossier(record){
   message:'La copia de inteligencia recuperada en Biolab documenta una transferencia no autorizada. No encaja con la recuperación rutinaria descrita por Mantis.',
   choices:helix.choice?[]:HELIX_CHOICES};
 }
+// The consequences are authored responses to an actual completed branch,
+// not guesses based on global reputation or unsuccessful squad operations.
+export function helixClientRelationship(record,client){
+ const helix=normalizeMercenaryStory(record?.mercenary?.story,record?.settled).helix;
+ if(!helix||!['Mantis','Cipher'].includes(client))return null;
+ if(!helix.completedRun)return client==='Mantis'?{status:'unresolved',conduct:'Briefing contradicho por la copia extraída de Biolab.',concessions:true}:null;
+ if(client==='Mantis'){
+  if(helix.choice==='cipher')return {status:'restricted',conduct:'Briefing contradicho por la copia extraída de Biolab.',concessions:false,message:'Cipher me ha comunicado que dispone de los registros. Seguiremos haciendo negocios, pero no habrá anticipos ni contraofertas. Pago contra entrega.'};
+  if(helix.choice==='deliver')return {status:'cooperative',conduct:'Briefing contradicho por la copia extraída de Biolab.',concessions:true,message:'El recibo de custodia ha llegado. El expediente está cerrado. Podemos seguir trabajando.'};
+  return {status:'cautious',conduct:'Briefing contradicho por la copia extraída de Biolab.',concessions:true,message:'He recibido las garantías del banco. De ahora en adelante, todo por escrito.'};
+ }
+ if(helix.choice==='cipher')return {status:'established',conduct:'La continuación de Muelle 9 quedó completada.',concessions:true,message:'Registros verificados. He informado a Mantis de que existe una segunda copia. Ya no puede fingir que no sabe nada.'};
+ return null;
+}
+export function clientAllowsConcessions(record,client){
+ return helixClientRelationship(record,client)?.concessions!==false;
+}
 export function chooseHelix(record,expectedRun,choice){
  const story=normalizeMercenaryStory(record?.mercenary?.story,record?.settled);
  if(!story.helix||story.helix.choice||story.helix.run!==expectedRun||

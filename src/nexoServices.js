@@ -1,8 +1,8 @@
 import {fixerServiceGreeting} from './fixerDialogue.js';
 import {contractRequirements} from './mercenaryContractRequirements.js';
-import {helixDossier,HELIX_CHOICES,helixClientRelationship} from './mercenaryNarrative.js';
+import {helixDossier,HELIX_CHOICES,helixClientRelationship,HELIX_FOLLOWUPS} from './mercenaryNarrative.js';
 import {advanceQuote} from './mercenaryAdvances.js';
-import {sideJobOffers,sideJobQuote} from './mercenarySideJobs.js';
+import {sideJobOffers,sideJobQuote,sideJobClosure} from './mercenarySideJobs.js';
 import {mercenaryBoard} from './mercenaryCampaign.js';
 import {readCampaign} from './campaign.js';
 import {gameStorage} from './accountStorage.js';
@@ -113,7 +113,7 @@ export function createNexoServices(dialog,{getWallet,allowed,identify,maintain,o
    sayService(wallet);
    const enabled=allowed(),finance=wallet?.mercenaryFinance,advance=finance?.advance,recovery=advance?.run!=null?getRecovery?.():null;
    const dossier=helixDossier(wallet),relationships=['Mantis','Cipher'].map(client=>({client,relationship:helixClientRelationship(wallet,client)}));
-   const stamp=JSON.stringify([board,offers,enabled,wallet?.mercenary?.reputation??0,wallet?.mercenary?.clients??null,finance,recovery,dossier,relationships]);if(signature===stamp)return;signature=stamp;
+   const stamp=JSON.stringify([board,offers,enabled,wallet?.mercenary?.reputation??0,wallet?.mercenary?.clients??null,finance,recovery,dossier,relationships,wallet?.mercenary?.closed??null]);if(signature===stamp)return;signature=stamp;
    list.replaceChildren();
    const card=doc.createElement('article');card.className='nexo-service-item';card.dataset.nexoDossier='main';
    const tag=doc.createElement('small');tag.textContent='CANAL RESERVADO · BLACK LEDGER';
@@ -139,7 +139,8 @@ export function createNexoServices(dialog,{getWallet,allowed,identify,maintain,o
     const message=doc.createElement('p');message.textContent=dossier.message;
     file.append(channel,title,message);
     if(dossier.choice){
-     const result=doc.createElement('small');result.textContent='Decisión registrada: '+HELIX_CHOICES.find(c=>c.id===dossier.choice).label+(dossier.completedRun?' · Cadena completada':' · Continuación disponible en Encargos');file.append(result);
+     const job=HELIX_FOLLOWUPS.find(j=>j.branch===dossier.choice),closed=job&&sideJobClosure(wallet,job.id);
+     const result=doc.createElement('small');result.textContent='Decisión registrada: '+HELIX_CHOICES.find(c=>c.id===dossier.choice).label+(dossier.completedRun?' · Cadena completada':closed?' · Continuación cerrada sin éxito':' · Continuación disponible en Encargos');file.append(result);
     }else{
      const note=doc.createElement('p');note.textContent='El pago original no cambia. Decide el destino de la copia adicional; esta decisión es permanente.';file.append(note);
      for(const choice of dossier.choices){

@@ -1203,6 +1203,12 @@ try{
   assert.equal(await files.inputValue(),'main');
   await files.selectOption('job:rook-warehouse');
   assert.ok(await patronPage.locator('[data-side-job="rook-warehouse"]').isVisible());
+  await patronPage.locator('[data-nexo-contact="rook-warehouse"]').click();
+  await patronPage.locator('[data-contact-topic="price"]').click();
+  assert.match(await patronPage.locator('.client-reply').textContent(),/Reputación/);
+  assert.equal(await patronPage.locator('[data-nexo-negotiate="rook-warehouse"]').count(),0);
+  await patronPage.locator('[data-contact-topic="conditions"]').click();
+  assert.match(await patronPage.locator('.client-reply').textContent(),/Pago contra entrega/);
   await patronPage.locator('[data-nexo-accept="rook-warehouse"]').click();
   await patronPage.waitForURL(u=>u.searchParams.get('sidejob')==='rook-warehouse'&&u.searchParams.get('scenario')==='warehouse-v1');
   await patronPage.locator('#mission-briefing').waitFor({state:'visible',timeout:60000});
@@ -1286,6 +1292,9 @@ try{
   await fundedPage.goto(url,{waitUntil:'domcontentloaded'});
   await openContracts();
   await fundedPage.locator('.nexo-file-index select').selectOption('job:rook-warehouse');
+  await fundedPage.locator('[data-nexo-contact="rook-warehouse"]').click();
+  await fundedPage.locator('[data-contact-topic="advance"]').click();
+  assert.match(await fundedPage.locator('.client-reply').textContent(),/22 CR/);
   await fundedPage.locator('[data-nexo-advance="rook-warehouse"]').click();
   await fundedPage.waitForURL(u=>u.searchParams.get('sidejob')==='rook-warehouse');
   await fundedPage.locator('#mission-briefing').waitFor({state:'visible',timeout:60000});
@@ -1327,6 +1336,8 @@ try{
   await rescuePage.goto(url,{waitUntil:'domcontentloaded'});
   await rescuePage.locator('#mission-selection').waitFor({state:'visible',timeout:60000});
   await rescuePage.locator('[data-hub-side="iris-warehouse-rescue"]').click();
+  await rescuePage.locator('[data-conversation="iris-warehouse-rescue"]').waitFor({state:'visible'});
+  await rescuePage.locator('[data-nexo-accept="iris-warehouse-rescue"]').click();
   await rescuePage.waitForURL(u=>u.searchParams.get('sidejob')==='iris-warehouse-rescue');
   await rescuePage.locator('#mission-briefing').waitFor({state:'visible',timeout:60000});
   assert.match(await rescuePage.locator('#briefing-campaign').textContent(),/Un testigo incómodo/);

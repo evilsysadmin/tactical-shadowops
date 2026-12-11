@@ -1,3 +1,4 @@
+import {contractConversation} from './contractConversation.js';
 import {createClientHistory} from './mercenaryDossiers.js';
 import {createClientPortrait} from './clientPortraits.js';
 import {clientMemoryVoice} from './clientMemoryVoice.js';
@@ -106,7 +107,7 @@ export function createNexoServices(dialog,{getWallet,allowed,identify,maintain,o
   button.onclick=()=>selectCounter(id);counterButtons.set(id,button);counterNav.append(button);
  }
  selectCounter('weapons');
- let mode='trade',signature='',selectedFile=null;
+ let mode='trade',signature='',selectedFile=null,contact=null,topic='brief';
  // The folder index and open document are only presentation. Keep every
  // existing authorization, quote and launch handler on its original card.
  function mountContractFiles(){
@@ -146,8 +147,10 @@ export function createNexoServices(dialog,{getWallet,allowed,identify,maintain,o
    sayService(wallet);
    const enabled=allowed(),finance=wallet?.mercenaryFinance,advance=finance?.advance,recovery=advance?.run!=null?getRecovery?.():null;
    const dossier=helixDossier(wallet),relationships=['Mantis','Cipher'].map(client=>({client,relationship:helixClientRelationship(wallet,client)}));
-   const stamp=JSON.stringify([board,offers,enabled,wallet?.mercenary?.reputation??0,wallet?.mercenary?.clients??null,finance,recovery,dossier,relationships,wallet?.mercenary?.closed??null]);if(signature===stamp)return;signature=stamp;
+   if(contact&&(!offers.some(j=>j.id===contact)||advance)){contact=null;topic='brief';}
+   const stamp=JSON.stringify([contact,topic,board,offers,enabled,wallet?.mercenary?.reputation??0,wallet?.mercenary?.clients??null,finance,recovery,dossier,relationships,wallet?.mercenary?.closed??null]);if(signature===stamp)return;signature=stamp;
    list.replaceChildren();
+   if(contact){renderConversation(wallet,enabled);return;}
    const card=doc.createElement('article');card.className='nexo-service-item';card.dataset.nexoDossier='main';
    const tag=doc.createElement('small');tag.textContent='CANAL RESERVADO · BLACK LEDGER';
    const name=doc.createElement('strong');
@@ -212,20 +215,7 @@ export function createNexoServices(dialog,{getWallet,allowed,identify,maintain,o
     const fee=doc.createElement('small');fee.textContent=job.pay+' CR · Pago contra entrega · Saqueo permitido'+(contractRequirements(job).length?' · '+contractRequirements(job).join(' · '):'');
     const history=doc.createElement('small');history.dataset.clientHistory=job.client;history.textContent=nexoClientHistoryLabel(wallet,job.client);const relationship=helixClientRelationship(wallet,job.client);
     if(relationship?.conduct)history.textContent=history.textContent.replace('Fiabilidad del cliente sin evaluar',relationship.conduct).replace('Fiabilidad desconocida',relationship.conduct);
-    const button=doc.createElement('button');button.type='button';button.dataset.nexoAccept=job.id;button.textContent='Preparar encargo';button.disabled=!enabled||!openSide||!!advance;button.onclick=()=>{if(allowed()&&openSide&&!getWallet().mercenaryFinance?.advance)openSide(job.id);};const head=doc.createElement('div');head.className='hub-client-header';head.append(createClientPortrait(job.client,doc),source);const memory=clientMemoryVoice(wallet,job.client),voice=doc.createElement('p');voice.className='nexo-client-voice';voice.dataset.clientVoice=memory?.tone??'first';voice.textContent='«'+(relationship?.message??memory?.message??'Lee las condiciones del encargo.')+'»';entry.append(head,title,voice,brief,fee,history);const recent=createClientHistory(wallet,job.client,doc);if(recent)entry.append(recent);entry.append(button);
-    const quote=sideJobQuote(wallet,job.id,'negotiated');
-    const negotiate=doc.createElement('button');negotiate.type='button';negotiate.dataset.nexoNegotiate=job.id;
-    negotiate.disabled=!enabled||!openSide||!quote||!!advance;
-    negotiate.textContent=quote?'Exigir '+quote.fee+' CR':relationship?.concessions===false?'Negociación rechazada por '+job.client:'Negociación · requiere reputación 20 y 3 éxitos con el cliente';
-    negotiate.onclick=()=>{if(allowed()&&openSide&&!getWallet().mercenaryFinance?.advance&&sideJobQuote(getWallet(),job.id,'negotiated'))openSide(job.id,'negotiated');};
-    entry.append(negotiate);
-    const fundingQuote=advanceQuote(wallet,job.id);
-    if(grantAdvance&&!advance){
-     const fund=doc.createElement('button');fund.type='button';fund.dataset.nexoAdvance=job.id;
-     fund.disabled=!enabled||!openSide||!fundingQuote;
-     fund.textContent=fundingQuote?'Aceptar con anticipo de '+fundingQuote.amount+' CR':relationship?.concessions===false?'Anticipo rechazado por '+job.client:'Anticipo no disponible';
-     fund.onclick=()=>{if(!allowed()||!openSide||!fundingQuote)return;const result=grantAdvance(job.id,wallet.issued);if(result.accepted){openSide(job.id);return;}signature='';refresh();status.textContent='Anticipo no autorizado';};entry.append(fund);
-    }
+    const button=doc.createElement('button');button.type='button';button.dataset.nexoContact=job.id;button.textContent='Contactar con '+job.client;button.disabled=!enabled||!openSide||!!advance;button.onclick=()=>{if(allowed())openContact(job.id);};const head=doc.createElement('div');head.className='hub-client-header';head.append(createClientPortrait(job.client,doc),source);const memory=clientMemoryVoice(wallet,job.client),voice=doc.createElement('p');voice.className='nexo-client-voice';voice.dataset.clientVoice=memory?.tone??'first';voice.textContent='«'+(relationship?.message??memory?.message??'Lee las condiciones del encargo.')+'»';entry.append(head,title,voice,brief,fee,history);const recent=createClientHistory(wallet,job.client,doc);if(recent)entry.append(recent);entry.append(button);
     list.append(entry);
    }
    // Archived files use the same physical folder index but contain no launch
@@ -269,9 +259,36 @@ export function createNexoServices(dialog,{getWallet,allowed,identify,maintain,o
    list.append(card);
   }
  }
+ function openContact(id){
+  contact=id;selectedFile='job:'+id;topic='brief';signature='';refresh();list.querySelector('[data-contact-back]')?.focus();
+ }
+ function renderConversation(wallet,enabled){
+  const view=contractConversation(wallet,contact,topic);if(!view)return;
+  const {job,copy}=view,card=doc.createElement('article');card.className='nexo-service-item client-conversation';card.dataset.conversation=job.id;
+  const makeButton=(label,action,disabled=false)=>{const b=doc.createElement('button');b.type='button';b.textContent=label;b.disabled=disabled;b.onclick=action;return b;};
+  const back=makeButton('Volver a los encargos',()=>{const id=contact;contact=null;topic='brief';signature='';refresh();list.querySelector('[data-nexo-contact="'+id+'"]')?.focus();});back.dataset.contactBack='';
+  const head=doc.createElement('div');head.className='hub-client-header';const name=doc.createElement('strong');name.textContent=job.client+' · '+copy.channel;head.append(createClientPortrait(job.client,doc),name);
+  const title=doc.createElement('strong');title.textContent=job.title;
+  const brief=doc.createElement('p');brief.textContent=job.brief;
+  const fee=doc.createElement('small');fee.textContent=view.standard+' CR · Pago contra entrega · Saqueo permitido';
+  const reply=doc.createElement('p');reply.className='client-reply';reply.setAttribute('role','status');reply.textContent='«'+view.message+'»';
+  const questions=doc.createElement('div');questions.className='client-questions';
+  for(const [id,label] of [['conditions','¿Qué condiciones hay?'],['price','¿Podemos hablar de la paga?'],['advance','Necesito un anticipo']]){
+   const b=makeButton(label,()=>{topic=id;signature='';refresh();list.querySelector('[data-contact-topic="'+id+'"]')?.focus();},!enabled);b.dataset.contactTopic=id;b.setAttribute('aria-pressed',String(topic===id));questions.append(b);
+  }
+  const actions=doc.createElement('div');actions.className='client-commitments';
+  const accept=makeButton('Aceptar · '+view.standard+' CR',()=>{const w=getWallet();if(allowed()&&openSide&&!w.mercenaryFinance?.advance&&sideJobQuote(w,job.id))openSide(job.id);},!enabled||!openSide||view.blocked);accept.dataset.nexoAccept=job.id;actions.append(accept);
+  if(topic==='price'&&view.negotiated!==null){
+   const b=makeButton('Aceptar contraoferta · '+view.negotiated+' CR',()=>{const w=getWallet();if(allowed()&&openSide&&!w.mercenaryFinance?.advance&&sideJobQuote(w,job.id,'negotiated')?.fee===view.negotiated)openSide(job.id,'negotiated');},!enabled||!openSide);b.dataset.nexoNegotiate=job.id;actions.append(b);
+  }
+  if(topic==='advance'&&view.advance!==null&&grantAdvance){
+   const b=makeButton('Aceptar anticipo · '+view.advance+' CR',()=>{const w=getWallet();if(!allowed()||!openSide||advanceQuote(w,job.id)?.amount!==view.advance)return;const result=grantAdvance(job.id,w.issued);if(result.accepted){openSide(job.id);return;}signature='';refresh();onChange();status.textContent='Anticipo no autorizado';},!enabled||!openSide);b.dataset.nexoAdvance=job.id;actions.append(b);
+  }
+  card.append(back,head,title,brief,fee,reply,questions,actions);const recent=createClientHistory(wallet,job.client,doc);if(recent)card.append(recent);list.append(card);
+ }
  function select(next){
   if(mode!==next)selectedFile=null;
-  mode=next;signature='';status.textContent='';dialog.dataset.nexoMode=next;
+  mode=next;contact=null;topic='brief';signature='';status.textContent='';dialog.dataset.nexoMode=next;
   selectCounter('weapons');
   panel.hidden=next==='trade';
   if(tradeDialogue)tradeDialogue.hidden=next!=='trade';
@@ -282,5 +299,5 @@ export function createNexoServices(dialog,{getWallet,allowed,identify,maintain,o
  }
  for(const [id,label] of modes){const button=doc.createElement('button');button.type='button';button.dataset.nexoService=id;button.textContent=label;button.onclick=()=>select(id);buttons.set(id,button);nav.append(button);}
  select('trade');
- return {open:(next='trade')=>select(next==='contracts'?'contracts':'trade'),refresh};
+ return {open:(next='trade',id=null)=>{select(next==='contracts'?'contracts':'trade');if(next==='contracts'&&id)openContact(id);},refresh};
 }

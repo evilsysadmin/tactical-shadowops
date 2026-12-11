@@ -692,3 +692,7 @@ body[data-deployment=briefing] #predeployment-screen .briefing-actions #deploy-s
 }
 #fixer-market .nexo-client-voice[data-client-voice=bad],
 #fixer-market .nexo-client-voice[data-client-voice=strained]{border-left-color:#bd8167}
+
+/* Contact channel: one focused conversation, not a row of purchase controls. */
+.client-conversation{max-width:760px;margin:0 auto;width:100%;box-sizing:border-box;gap:12px;padding:clamp(12px,2vw,24px);background:linear-gradient(130deg,#243535ee,#111e24f2);border-left:2px solid #c5aa78}
+.client-conversation .hub-client-header{gap:14px}.client-conversation .client-portrait{width:64px;height:64px}.client-conversation .client-reply{font-size:clamp(14px,1.3vw,17px);line-height:1.55;border-left:2px solid #c5aa78;padding:12px 14px;background:#0b171caa;color:#e3ddcf;margin:6px 0}.client-questions,.client-commitments{display:flex;flex-wrap:wrap;gap:8px}.client-questions button,.client-commitments button{min-height:44px;white-space:normal}.client-questions button[aria-pressed=true]{border-color:#d5b67c;color:#f0d7a4}.client-commitments{border-top:1px solid #526b68;padding-top:12px}.client-commitments button{background:#2b5147}.client-conversation [data-contact-back]{justify-self:start;min-height:44px;background:transparent}@media(max-width:600px){.client-questions,.client-commitments{display:grid;grid-template-columns:minmax(0,1fr)}.client-conversation{padding:10px}}

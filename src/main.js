@@ -782,13 +782,15 @@ function showReport(){
  const debrief=el('report');
  debrief.dataset.context=contracted?'contract':story?'campaign':'free';
  debrief.dataset.outcome=report.success?'success':'failure';
+ el('report-context').textContent=contracted?sideJob.client.toUpperCase()+' · '+sideJob.title:story?'BLACK LEDGER · INFORME DE CAMPO':'OPERACIÓN LIBRE · INFORME DE CAMPO';
  el('retry').hidden=contracted||story;
  el('retry-new').hidden=contracted||story||fixedScenario;
  const exit=el('report-missions');
  exit.textContent=contracted?'TERMINAR CONTRATO':story?'Volver a la base':'Elegir otro escenario';
  el('report-settlement-title').textContent=contracted?'Liquidación del contrato':story?'Balance de la misión':'Balance de la operación';
  debrief.hidden=false;
- debrief.scrollTop=0;
+ debrief.querySelector('.report-body').scrollTop=0;
+ if(contracted)exit.focus({preventScroll:true});
 }
 // Distinctions earned this mission; the ones never earned before on this map are marked new.
 function renderMedals(report){

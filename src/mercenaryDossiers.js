@@ -1,4 +1,4 @@
-import {clientHistory,sideJobClosure,SIDE_JOBS} from './mercenarySideJobs.js';
+import {clientHistory,sideJobClosure,SIDE_JOBS,sideJobOffers} from './mercenarySideJobs.js';
 import {contractRequirements} from './mercenaryContractRequirements.js';
 import {clientMemoryVoice} from './clientMemoryVoice.js';
 import {helixDossier,helixClientRelationship,HELIX_FOLLOWUPS} from './mercenaryNarrative.js';
@@ -52,4 +52,17 @@ export function createClientHistory(wallet,client,doc=document){
   list.append(item);
  }
  details.append(summary,list);return details;
+}
+
+// A receipt is not a forecast. Only an accepted settlement with a matching
+// durable closure can announce an outcome or newly available work.
+export function contractOutcomeTransmission(before,result,id,run){
+ if(!id||!result?.accepted||!Number.isSafeInteger(run)||run<1)return null;
+ const closure=sideJobClosure(result.record,id);
+ if(!closure||closure.run!==run||sideJobClosure(before,id))return null;
+ const previous=new Set(sideJobOffers(before).map(job=>job.id));
+ const newJobs=sideJobOffers(result.record).filter(job=>!previous.has(job.id));
+ return {success:closure.success,title:closure.success?'CONTRATO CUMPLIDO':'CONTRATO FALLIDO',
+  message:newJobs.length?'Nexo tiene nuevos expedientes disponibles: '+newJobs.map(job=>job.client+' · '+job.title).join('; ')+'.':closure.success?'Encargo liquidado. El expediente queda archivado.':'Encargo cerrado sin remuneración contractual. El expediente queda archivado.',
+  newJobs:newJobs.map(job=>job.id)};
 }

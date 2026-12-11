@@ -1,3 +1,4 @@
+import {fixerServiceGreeting} from './fixerDialogue.js';
 import {contractRequirements} from './mercenaryContractRequirements.js';
 import {helixDossier,HELIX_CHOICES,helixClientRelationship} from './mercenaryNarrative.js';
 import {advanceQuote} from './mercenaryAdvances.js';
@@ -70,6 +71,17 @@ export function createNexoServices(dialog,{getWallet,allowed,identify,maintain,o
  scene.className='nexo-scene-heading';scene.append(sceneTitle,sceneLine);
  panel.append(scene,status,list);
  dialog.querySelector('.fixer-terminal').after(nav,panel);
+ // Keep trade receipts isolated from the service dialogue: armory refreshes
+ // may update the original paragraph even while another service is open.
+ const tradeDialogue=dialog.querySelector('.fixer-terminal p');
+ const serviceDialogue=doc.createElement('p');
+ serviceDialogue.hidden=true;
+ serviceDialogue.setAttribute('aria-live','polite');
+ tradeDialogue?.after(serviceDialogue);
+ function sayService(wallet,rows){
+  const line=fixerServiceGreeting(wallet,mode,rows);
+  if(serviceDialogue.textContent!==line)serviceDialogue.textContent=line;
+ }
  const tradeNodes=[...dialog.children].filter(e=>e.matches('.market-category-nav,#market-category,.fixer-toolbar,#market-status,#market-stock,#market-accessories,#market-list,small'));
  for(const node of tradeNodes)node.dataset.nexoTrade='';
  let mode='trade',signature='';
@@ -79,6 +91,7 @@ export function createNexoServices(dialog,{getWallet,allowed,identify,maintain,o
   if(mode==='contracts'){
    let board,wallet,offers=[];
    try{wallet=getWallet();board=mercenaryBoard(readCampaign(gameStorage()),wallet);offers=sideJobOffers(wallet);}catch{board=null;}
+   sayService(wallet);
    const enabled=allowed(),finance=wallet?.mercenaryFinance,advance=finance?.advance,recovery=advance?.run!=null?getRecovery?.():null;
    const dossier=helixDossier(wallet),relationships=['Mantis','Cipher'].map(client=>({client,relationship:helixClientRelationship(wallet,client)}));
    const stamp=JSON.stringify([board,offers,enabled,wallet?.mercenary?.reputation??0,wallet?.mercenary?.clients??null,finance,recovery,dossier,relationships]);if(signature===stamp)return;signature=stamp;
@@ -165,6 +178,7 @@ export function createNexoServices(dialog,{getWallet,allowed,identify,maintain,o
    return;
   }
   const wallet=getWallet(),rows=nexoServiceRows(wallet,mode),enabled=allowed(),stamp=JSON.stringify([mode,enabled,wallet.balance,rows]);
+  sayService(wallet,validateWeaponInstances(wallet?.equipmentUnits?.weapons,wallet?.weaponInstances)?rows:undefined);
   if(signature===stamp)return;signature=stamp;
   list.replaceChildren();
   if(!rows.length){const empty=doc.createElement('p');empty.className='nexo-service-empty';empty.textContent=mode==='identify'?'No hay armas pendientes de identificación.':'No hay armas identificadas que necesiten mantenimiento.';list.append(empty);return;}
@@ -192,6 +206,8 @@ export function createNexoServices(dialog,{getWallet,allowed,identify,maintain,o
  function select(next){
   mode=next;signature='';status.textContent='';dialog.dataset.nexoMode=next;
   panel.hidden=next==='trade';
+  if(tradeDialogue)tradeDialogue.hidden=next!=='trade';
+  serviceDialogue.hidden=next==='trade';
   const sceneCopy=serviceScenes[next];sceneTitle.textContent=sceneCopy?.[0]??'';sceneLine.textContent=sceneCopy?.[1]??'';
   for(const [id,button] of buttons)button.setAttribute('aria-pressed',String(id===next));
   refresh();

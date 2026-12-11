@@ -36,17 +36,46 @@ jobs:
         run: |
           set -euo pipefail
           [[ "$SOURCE_SHA" =~ ^[a-f0-9]{40}$ ]]
-          current="$(GH_TOKEN="$SOURCE_READ_TOKEN" gh api repos/evilsysadmin/tactical-shadowops/commits/main --jq .sha)"
-          [[ "$current" =~ ^[a-f0-9]{40}$ ]]
-          if [[ "$current" != "$SOURCE_SHA" ]]; then
-            echo "TACTICAL_STAGING_SIGNAL_SUPERSEDED source=$SOURCE_SHA"
-            exit 0
-          fi
           if [[ -z "$INFRA_ACTIONS_TOKEN" ]]; then
             echo '::error::SHADOWOPS_INFRA_ACTIONS_TOKEN missing; scheduled Infra reconciliation remains active.'
             exit 1
           fi
-          GH_TOKEN="$INFRA_ACTIONS_TOKEN" gh workflow run tactical-staging.yml \
-            --repo evilsysadmin/shadowops-infra --ref main -f mode=reconcile
-          echo "TACTICAL_STAGING_WAKEUP_REQUESTED source_sha=$SOURCE_SHA"
-          printf 'Staging reconciliation requested for source `%s`. Verify Infra publication separately.\n' "$SOURCE_SHA" >> "$GITHUB_STEP_SUMMARY"
+          # No checkout: privileged workflow_run executes only this trusted workflow.
+          # Reconcile is a wakeup, not publication; Infra serializes delivery and
+          # independently verifies current source, exact CI, artifact and live state.
+          tmp="$(mktemp -d)"
+          trap 'rm -rf -- "$tmp"' EXIT
+          transient() {
+            grep -Eq '^gh: .*\(HTTP (429|502|503|504)\)[[:space:]]*$' "$tmp/err"
+          }
+          for attempt in 1 2 3 4 5; do
+            # Recheck source on EVERY attempt; never retry an obsolete signal.
+            if current="$(GH_TOKEN="$SOURCE_READ_TOKEN" gh api repos/evilsysadmin/tactical-shadowops/commits/main --jq .sha 2>"$tmp/err")"; then
+              [[ "$current" =~ ^[a-f0-9]{40}$ ]]
+              if [[ "$current" != "$SOURCE_SHA" ]]; then
+                echo "TACTICAL_STAGING_SIGNAL_SUPERSEDED source=$SOURCE_SHA"
+                exit 0
+              fi
+              if GH_TOKEN="$INFRA_ACTIONS_TOKEN" gh workflow run tactical-staging.yml \
+                --repo evilsysadmin/shadowops-infra --ref main -f mode=reconcile >"$tmp/out" 2>"$tmp/err"; then
+                cat "$tmp/out"
+                cat "$tmp/err" >&2
+                echo "TACTICAL_STAGING_WAKEUP_REQUESTED source_sha=$SOURCE_SHA"
+                printf 'Staging reconciliation requested for source `%s`. Verify Infra publication separately.\n' "$SOURCE_SHA" >> "$GITHUB_STEP_SUMMARY"
+                exit 0
+              else
+                rc=$?
+              fi
+            else
+              rc=$?
+            fi
+            cat "$tmp/err" >&2
+            if ! transient; then exit "$rc"; fi
+            if (( attempt == 5 )); then
+              echo '::error::GITHUB_UPSTREAM_UNAVAILABLE attempts=5; scheduled Infra reconciliation remains active.'
+              exit "$rc"
+            fi
+            delay=$(( (1 << attempt) + RANDOM % 3 ))
+            echo "GITHUB_UPSTREAM_RETRY attempt=$attempt delay_seconds=$delay" >&2
+            sleep "$delay"
+          done

@@ -6,7 +6,7 @@ const families=[
  ['interact','Interacción','M4 8h16v13H4zM8 8V5h8v3M4 13h16'],
  ['operative','Operativo','M12 4a3 3 0 1 0 0 6 3 3 0 1 0 0-6 M5 21v-3a7 7 0 0 1 14 0v3z']
 ];
-const short={'camera-shot':'Disparar','camera-jam':'Inhibir',smoke:'Humo',lure:'Señuelo',takedown:'Derribo',suppress:'Disparar',overwatch:'Overwatch',move:'Mover',stance:'Postura',quiet:'Sigilo',stop:'Detener',append:'Ruta',hold:'Esperar',go:'Liberar',vent:'Conducto',carry:'Cargar aliado','set-down':'Soltar aliado',drop:'Soltar cuerpo',drag:'Arrastrar','hide-enter':'Esconderse','hide-exit':'Salir','hide-stash':'Guardar cuerpo',search:'Saquear',disguise:'Uniforme','hack-device':'Usar',door:'Usar',select:'Seleccionar',dossier:'Inventario',reload:'Recargar',revive:'Reanimar'};
+const short={'rescue-escort':'Escoltar','rescue-treatment':'Tratar','camera-shot':'Disparar','camera-jam':'Inhibir',smoke:'Humo',lure:'Señuelo',takedown:'Derribo',suppress:'Disparar',overwatch:'Overwatch',move:'Mover',stance:'Postura',quiet:'Sigilo',stop:'Detener',append:'Ruta',hold:'Esperar',go:'Liberar',vent:'Conducto',carry:'Cargar aliado','set-down':'Soltar aliado',drop:'Soltar cuerpo',drag:'Arrastrar','hide-enter':'Esconderse','hide-exit':'Salir','hide-stash':'Guardar cuerpo',search:'Saquear',disguise:'Uniforme','hack-device':'Usar',door:'Usar',select:'Seleccionar',dossier:'Inventario',reload:'Recargar',revive:'Reanimar'};
 function family(button){
  const id=button.dataset.action;
  return button.dataset.mode||['suppress','smoke','lure','takedown','overwatch','camera-shot'].includes(id)?'attack':['move','stance','quiet','stop','append','hold','go','vent','carry','set-down','drop','drag','hide-enter','hide-exit'].includes(id)?'move':['select','dossier','reload','revive'].includes(id)?'operative':'interact';
@@ -28,6 +28,7 @@ export function mountMobileRadial(dialog,options,actions,anchor,caption){
  // A pointed-at device has one primary action, even when unavailable.
  // Move the original validated button to the root, never clone its handler.
  const interactions=groups.get('interact')||[];
+ const rescueRoot=interactions.filter(b=>['rescue-escort','rescue-treatment'].includes(b.dataset.action));
  const primary=interactions.find(b=>['hack-device','door'].includes(b.dataset.action))||groups.get('move')?.find(b=>b.dataset.action==='vent');
  if(primary){const group=family(primary),remaining=groups.get(group).filter(b=>b!==primary);if(remaining.length)groups.set(group,remaining);else groups.delete(group);
   if(primary.dataset.action==='vent'){const label=primary.children[primary.children.length-1];label.textContent='Usar';}
@@ -51,12 +52,13 @@ export function mountMobileRadial(dialog,options,actions,anchor,caption){
  function render(){
   actions.replaceChildren();
   const cameraHome=cameraRoot&&!general;
-  title.textContent=cameraHome?'Cámara':active?families.find(f=>f[0]===active)[1]:'Órdenes';
-  hint.textContent=cameraHome?'Hackear, disparar o inhibir':!active&&primary&&!cameraRoot?(primary.dataset.detail||primary.title):active?'Elige una acción':caption;
+  title.textContent=rescueRoot.length?'Rescate':cameraHome?'Cámara':active?families.find(f=>f[0]===active)[1]:'Órdenes';
+  hint.textContent=rescueRoot.length?caption:cameraHome?'Hackear, disparar o inhibir':!active&&primary&&!cameraRoot?(primary.dataset.detail||primary.title):active?'Elige una acción':caption;
   close.textContent=active||general?'‹':'×';close.setAttribute('aria-label',active?'Volver a categorías':general?'Volver a cámara':'Cerrar órdenes');
   close.onclick=()=>{if(active){active=null;page=0;render();}else if(general){general=false;render();}else dialog.close();};
   let buttons;
-  if(cameraHome){
+  if(rescueRoot.length){buttons=rescueRoot;}
+  else if(cameraHome){
    buttons=[primary,...cameraActions];
    if(groups.size){const b=navButton('Otras órdenes','M4 6h16M4 12h16M4 18h16',()=>{general=true;render();});b.dataset.contextGroup='other';buttons.push(b);}
   }else if(!active){

@@ -24,7 +24,7 @@ export function makeGeometry(width,height,obstacles,doors=new Map()){
  function blocked(x,y,mode='vision'){
   if(!Number.isFinite(x)||!Number.isFinite(y)||x<0||y<0||x>=width||y>=height)return true;
   const k=key(Math.floor(x),Math.floor(y)),door=doors.get(k);
-  if(door&&(mode==='shortcut'||(mode==='vision'&&!door.open)))return true;
+  if(door&&(mode==='shortcut'||((mode==='vision'||mode==='walk')&&!door.open)))return true;
   return (buckets.get(k)||[]).some(o=>x>=o.x&&x<o.x+o.w&&y>=o.y&&y<o.y+o.h&&(mode==='vision'?o.vision!==false:o.movement!==false));
  }
  // Query only buckets touched by the segment bounding box, with padding.
@@ -39,7 +39,7 @@ export function makeGeometry(width,height,obstacles,doors=new Map()){
     if(mode==='vision'?o.vision!==false:o.movement!==false)result.push(o);
    }
    const door=doors.get(k);
-   if(door&&(mode==='shortcut'||(mode==='vision'&&!door.open)))result.push({x,y,w:1,h:1});
+   if(door&&(mode==='shortcut'||((mode==='vision'||mode==='walk')&&!door.open)))result.push({x,y,w:1,h:1});
   }
   return result;
  }
@@ -73,6 +73,11 @@ export function makeGeometry(width,height,obstacles,doors=new Map()){
   if(!Number.isFinite(radius)||radius<0||!inside(a,radius)||!inside(b,radius))return false;
   return !candidates(a,b,radius,'shortcut').some(o=>segmentInterval(a,b,o,radius)!==null);
  }
+ // Physical walking differs from shortcuts: an open door is traversable.
+ function clearWalk(a,b,radius=.28){
+  if(!Number.isFinite(radius)||radius<0||!inside(a,radius)||!inside(b,radius))return false;
+  return !candidates(a,b,radius,'walk').some(o=>segmentInterval(a,b,o,radius)!==null);
+ }
  function rayDistance(x,y,angle,range){
   const a={x,y};
   if(!inside(a)||!Number.isFinite(angle)||!Number.isFinite(range)||range<=0||blocked(x,y))return 0;
@@ -86,7 +91,7 @@ export function makeGeometry(width,height,obstacles,doors=new Map()){
   }
   return Math.max(0,hit);
  }
- return {obstacles:Object.freeze(shapes),blocked,sight,soundPath,clearTravel,rayDistance};
+ return {obstacles:Object.freeze(shapes),blocked,sight,soundPath,clearTravel,clearWalk,rayDistance};
 }
 // Transitional compiler: preserves every existing wall/furniture footprint.
 export function geometryFromMap(map,doors,{thinWalls=[],furniture=[]}={}){

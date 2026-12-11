@@ -69,6 +69,27 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
  };
  const {sight,clearTravel}=geometry;
  const navigator=makeNavigator(geometry,w,h);
+ // The escort uses a separate lattice whose cached edges are invalidated
+ // when door states change. It cannot open doors or use vents itself.
+ let escortNavigator=null,escortDoors='',escortRoute=null;
+ function findRescuePath(from,to){
+  const signature=[...doors.values()].map(d=>d.open?'1':'0').join('');
+  if(!escortNavigator||signature!==escortDoors){
+   escortNavigator=makeNavigator({clearTravel:geometry.clearWalk},w,h);
+   escortDoors=signature;escortRoute=null;
+  }
+  if(!escortRoute||dist(escortRoute.goal,to)>.4||
+     escortRoute.leader!==state.rescue.leader||state.time<escortRoute.at||
+     state.time-escortRoute.at>.4){
+   const route=escortNavigator.find(from,to);
+   escortRoute={goal:{x:to.x,y:to.y},leader:state.rescue.leader,at:state.time,points:route?.slice(1)??null};
+  }
+  const points=escortRoute.points;
+  if(!points)return null;
+  while(points.length>1&&(dist(from,points[0])<.001||geometry.clearWalk(from,points[1])))points.shift();
+  if(points.length&&!geometry.clearWalk(from,points[0])){escortRoute=null;return null;}
+  return points;
+ }
  // The legacy planner retains explicit door approaches and guard patrols.
  function smoothRoute(raw,start){
   if(!raw?.length)return raw;
@@ -684,7 +705,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   if(!canReachDoor(x,y))return false;
   const door=doorAt(x,y);
   if(door.locked&&!door.open){notify(state.keycards?'Cerradura electrónica: usa la tarjeta de acceso (F).':'Cerradura electrónica: hackéala con Terminal (F).');return false;}
-  if(door.open&&[...state.agents,...state.guards].some(a=>dist(a,center(x,y))<.82)){notify("Puerta ocupada.");return false;}
+  if(door.open&&([...state.agents,...state.guards].some(a=>dist(a,center(x,y))<.82)||(state.rescue&&dist(state.rescue,center(x,y))<.82))){notify("Puerta ocupada.");return false;}
   if(turnMode&&!spend(selectedAgent(),AP_COST.door))return false;
   const operator=selection().filter(a=>dist(a,center(x,y))<=1.55).sort((p,q)=>dist(p,center(x,y))-dist(q,center(x,y)))[0];if(operator)operator.record.doors++;
   door.open=!door.open;door.progress=0;state.doorEvents++;door.openedBy=door.open?'op':null;door.noticed=false;notify(door.open?"Puerta abierta.":"Puerta cerrada.");return true;
@@ -753,7 +774,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   const a=state.agents[index];if(!a||a.hp<=0)return null;
   let found=null;for(const v of state.vents)for(let k=0;k<2;k++){const e=v.ends[k],d=dist(a,e);if(d<=VENT_REACH&&(!found||d<found.d))found={v,k,d};}
   const ap=turnMode?AP_COST.vent:0,exit=found?found.v.ends[1-found.k]:null;
-  const reason=state.phase!=='active'?'inactive':!found?'none':a.hack||a.dragging!=null||a.carrying!=null||a.hidden!=null?'busy':turnMode&&!ready()?'phase':turnMode&&a.ap<ap?'budget':null;
+  const reason=state.phase!=='active'?'inactive':!found?'none':state.rescue?.leader===index||a.hack||a.dragging!=null||a.carrying!=null||a.hidden!=null?'busy':turnMode&&!ready()?'phase':turnMode&&a.ap<ap?'budget':null;
   return {ok:reason===null,reason,ap,vent:found?.v.id??null,entry:found?{...found.v.ends[found.k]}:null,exit:exit?{...exit}:null};
  }
  function crawl(index=state.selected){
@@ -811,7 +832,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
  }
  function escortRescue(index=state.selected){
   const plan=previewRescue(index);if(!plan.ok||!spend(state.agents[index],plan.ap))return false;
-  state.rescue.released=true;state.rescue.leader=index;
+  state.rescue.released=true;state.rescue.leader=index;escortRoute=null;
   notify(state.agents[index].name+': escolta de '+state.rescue.name+' iniciada.');return true;
  }
  function previewCarry(index=state.selected){
@@ -873,7 +894,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   if(!validRescueSnapshot(snap.state.rescue,rescue,snap.state.agents))return false;
   const incoming=JSON.parse(JSON.stringify(snap.state));
   incoming.agents.forEach((a,i)=>{a.serviceId=identities[i];});
-  adopt(state,incoming);
+  adopt(state,incoming);escortRoute=null;escortNavigator=null;
   for(const d of snap.doors)Object.assign(doors.get(key(d.x,d.y)),{open:d.open,locked:d.locked,progress:d.progress,openedBy:d.openedBy??null,noticed:!!d.noticed});
   deploymentSealed=!!snap.sealed;opening.clear();
   if(state.mode==='realtime')state.paused=true;
@@ -1007,8 +1028,8 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   if(playerPhase){
   progressHacks(dt);
   for(const a of state.agents)if(a.hidden!=null&&(a.route.length||a.hack||a.target!=null||a.hp<=0))unhide(a);
-  for(const a of state.agents){move(a,a.dragging!=null||a.carrying!=null?MOVE_SPEED.drag:a.crouch?MOVE_SPEED.sneak:MOVE_SPEED.run,dt);trailBody(a);trailTeammate(a);const step=Math.floor((a.stride||0)/NOISE_STRIDE);if(step>(a.noiseStep||0)){a.noiseStep=step;if(!a.crouch&&a.hp>0)emitNoise(a,NOISE.step,'step');}while(a.waypoints.length&&(dist(a,a.waypoints[0])<.08||!a.route.some(p=>dist(p,a.waypoints[0])<.001)))a.waypoints.shift();}
-  if(state.rescue)followRescueTarget(state.rescue,state.agents,MOVE_SPEED.sneak*dt,(a,b)=>geometry.clearTravel(a,b));
+  for(const a of state.agents){move(a,a.dragging!=null||a.carrying!=null?MOVE_SPEED.drag:a.crouch||state.rescue?.leader===state.agents.indexOf(a)?MOVE_SPEED.sneak:MOVE_SPEED.run,dt);trailBody(a);trailTeammate(a);const step=Math.floor((a.stride||0)/NOISE_STRIDE);if(step>(a.noiseStep||0)){a.noiseStep=step;if(!a.crouch&&a.hp>0)emitNoise(a,NOISE.step,'step');}while(a.waypoints.length&&(dist(a,a.waypoints[0])<.08||!a.route.some(p=>dist(p,a.waypoints[0])<.001)))a.waypoints.shift();}
+  if(state.rescue)followRescueTarget(state.rescue,state.agents,MOVE_SPEED.sneak*dt,geometry.clearWalk,findRescuePath);
   for(const a of state.agents){if(a.target===null||a.hp===0)continue;if(a.loadout.magazine<=0){a.target=null;notify(a.name+': cargador vacío.');continue;}const g=state.guards[a.target];if(!g||g.hp===0){a.target=null;continue;}if(dist(a,g)<=weaponRange(a)&&clearSight(a,g)&&a.cooldown===0)fire(a,g,false);}
   for(const a of state.agents){if(a.target!==null&&state.guards[a.target]?.hp===0)a.target=null;}
   }
@@ -1019,7 +1040,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
    if(g.hp===0)continue;
    if(g.closeDoor){const d=doors.get(g.closeDoor),c=d&&center(d.x,d.y);
     if(!d||!d.open||g.mode==='combat')g.closeDoor=null;
-    else if(g.mode==='patrol'&&dist(g,c)>.95&&dist(g,c)<=1.8&&![...state.agents,...state.guards].some(o=>o.hp>0&&dist(o,c)<.82)){d.open=false;d.progress=0;d.openedBy=null;d.noticed=false;state.doorEvents++;g.closeDoor=null;notify('Un vigilante cierra la puerta.');}}
+    else if(g.mode==='patrol'&&dist(g,c)>.95&&dist(g,c)<=1.8&&![...state.agents,...state.guards].some(o=>o.hp>0&&dist(o,c)<.82)&&!(state.rescue&&dist(state.rescue,c)<.82)){d.open=false;d.progress=0;d.openedBy=null;d.noticed=false;state.doorEvents++;g.closeDoor=null;notify('Un vigilante cierra la puerta.');}}
    if(turnMode&&g.tacticalStep){
     if(g.route.length){move(g,GUARD_TACTICS.speed,dt);if(g.route.length)continue;}
     g.tacticalStep=null;

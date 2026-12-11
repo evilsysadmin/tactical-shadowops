@@ -29,10 +29,10 @@ test('directional art only replaces living idle when its own sheet is loaded',()
 
 test('canonical R2 rollout requests six generic sheets and published weapon variants; override and opt-out stay supported',()=>{
  const keys=['vega','echo','guard','guard_elite','guard_heavy','guard_technical'];
- assert.deepEqual(directionalIdleTargets(),[...keys.map(key=>({key,url:DEFAULT_IDLE_SPRITE_BASE+'/'+key+'_idle_8.webp'})),{key:'vega-pistol',url:DEFAULT_IDLE_SPRITE_BASE+'/vega_idle_pistol_8.webp'},{key:'vega-smg',url:DEFAULT_IDLE_SPRITE_BASE+'/vega_idle_smg_8.webp'},{key:'vega-rifle',url:DEFAULT_IDLE_SPRITE_BASE+'/vega_idle_rifle_8.webp'},{key:'echo-pistol',url:DEFAULT_IDLE_SPRITE_BASE+'/echo_idle_pistol_8.webp'},{key:'echo-smg',url:DEFAULT_IDLE_SPRITE_BASE+'/echo_idle_smg_8.webp'}]);
+ assert.deepEqual(directionalIdleTargets(),[...keys.map(key=>({key,url:DEFAULT_IDLE_SPRITE_BASE+'/'+key+'_idle_8.webp'})),{key:'vega-pistol',url:DEFAULT_IDLE_SPRITE_BASE+'/vega_idle_pistol_8.webp'},{key:'vega-smg',url:DEFAULT_IDLE_SPRITE_BASE+'/vega_idle_smg_8.webp'},{key:'vega-rifle',url:DEFAULT_IDLE_SPRITE_BASE+'/vega_idle_rifle_8.webp'},{key:'echo-pistol',url:DEFAULT_IDLE_SPRITE_BASE+'/echo_idle_pistol_8.webp'},{key:'echo-smg',url:DEFAULT_IDLE_SPRITE_BASE+'/echo_idle_smg_8.webp'},{key:'echo-rifle',url:DEFAULT_IDLE_SPRITE_BASE+'/echo_idle_rifle_8.webp'}]);
  assert.deepEqual(directionalIdleTargets(DEFAULT_IDLE_SPRITE_BASE+'/'),directionalIdleTargets());
  assert.deepEqual(directionalIdleTargets('off'),[]);
- assert.deepEqual(directionalIdleTargets('/sprites/local/').map(x=>x.key),[...keys,'vega-pistol','vega-smg','vega-rifle','echo-pistol','echo-smg']);
+ assert.deepEqual(directionalIdleTargets('/sprites/local/').map(x=>x.key),[...keys,'vega-pistol','vega-smg','vega-rifle','echo-pistol','echo-smg','echo-rifle']);
 });
 
 test('real enemy profiles select matching cosmetic idle art and handle absent sheets independently',()=>{
@@ -124,4 +124,17 @@ test('ECHO SMG idle selects exact active family in every direction',()=>{
  assert.equal(directionalIdlePose('echo',pose,0,new Set(['vega-smg','echo-pistol']),undefined,'smg'),null);
  assert.equal(directionalIdlePose('vega',pose,0,new Set(['echo-smg']),undefined,'smg'),null);
  for(const frame of ['aim','walkA','crouchAim','down'])assert.equal(directionalIdlePose('echo',{frame},0,loaded,undefined,'smg'),null);
+});
+
+test('ECHO rifle completes the symmetric actor and weapon idle matrix',()=>{
+ const pose={frame:'idle'},families=['pistol','smg','rifle'],actors=['vega','echo'];
+ const loaded=new Set(actors.flatMap(actor=>[actor,...families.map(family=>actor+'-'+family)]));
+ for(const actor of actors)for(const family of families)for(let i=0;i<8;i++){
+  assert.deepEqual(directionalIdlePose(actor,pose,i*Math.PI/4,loaded,undefined,family),{texture:'premium-idle-'+actor+'-'+family,frame:IDLE_DIRECTIONS[i],rotation:0});
+ }
+ assert.equal(directionalIdlePose('echo',pose,0,loaded,undefined,weaponPoseClass({category:'rifles'})).texture,'premium-idle-echo-rifle');
+ loaded.delete('echo-rifle');
+ assert.equal(directionalIdlePose('echo',pose,0,loaded,undefined,'rifle').texture,'premium-idle-echo');
+ assert.equal(directionalIdlePose('echo',pose,0,new Set(['vega-rifle','echo-smg']),undefined,'rifle'),null);
+ for(const frame of ['aim','walkA','crouchAim','down'])assert.equal(directionalIdlePose('echo',{frame},0,loaded,undefined,'rifle'),null);
 });

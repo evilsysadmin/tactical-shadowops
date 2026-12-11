@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {mercenaryBoard} from '../src/mercenaryCampaign.js';
 import {sanitizeCampaign} from '../src/campaign.js';
 import {SIDE_JOBS} from '../src/mercenarySideJobs.js';
-import {storyDossierCopy,clientDossierCopy,narrativeSignal} from '../src/mercenaryDossiers.js';
+import {storyDossierCopy,clientDossierCopy,narrativeSignal,clientRecentWork} from '../src/mercenaryDossiers.js';
 
 test('main story transmission follows the actual unlocked chapter',()=>{
  const first=storyDossierCopy(mercenaryBoard(sanitizeCampaign(null),{balance:0}));
@@ -35,4 +35,18 @@ test('Helix signal exists only after valid recovered evidence and reflects recor
  assert.equal(narrativeSignal(wallet).status,'EXPEDIENTE RESUELTO');
  wallet.mercenary.story.helix.run=7;
  assert.equal(narrativeSignal(wallet),null);
+});
+
+test('recent client history includes only settled jobs of the selected client',()=>{
+ const wallet={settled:4,mercenary:{clients:{Rook:{attempts:2,completed:1,recent:[
+ {id:'rook-docks',run:4,success:false,paid:0},
+ {id:'mantis-helix',run:3,success:true,paid:300},
+ {id:'rook-warehouse',run:2,success:true,paid:90}
+ ]}}}};
+ assert.deepEqual(clientRecentWork(wallet,'Rook'),[
+ {title:'Manifiesto de carga',success:false,paid:0},
+ {title:'Documentación extraviada',success:true,paid:90}
+ ]);
+ assert.deepEqual(clientRecentWork(wallet,'Mantis'),[]);
+ assert.deepEqual(clientRecentWork({mercenary:{reputation:100}},'Rook'),[]);
 });

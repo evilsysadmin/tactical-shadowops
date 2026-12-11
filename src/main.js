@@ -1,6 +1,6 @@
 import {createClientPortrait} from './clientPortraits.js';
 import {mercenaryBoard} from './mercenaryCampaign.js';
-import {storyDossierCopy,clientDossierCopy,narrativeSignal} from './mercenaryDossiers.js';
+import {storyDossierCopy,clientDossierCopy,narrativeSignal,createClientHistory} from './mercenaryDossiers.js';
 import {visibleRescue,rescueAtPoint,rescueFieldOrders,drawRescueTarget} from './rescueField.js';
 import {unmetContractRequirements} from './mercenaryContractRequirements.js';
 import {SIDE_JOBS,sideJobOffers,sideJobQuote} from './mercenarySideJobs.js';
@@ -705,7 +705,7 @@ function refreshMercenaryHub(wallet){
   const conditions=document.createElement('small');conditions.className='hub-job-terms';conditions.textContent=['Pago contra entrega','Saqueo permitido',...(copy?.conditions??[])].join(' · ');
   const button=document.createElement('button');button.type='button';button.dataset.hubSide=job.id;button.textContent='Preparar encargo';button.disabled=!!advance;button.onclick=()=>launchHubSide(job.id);
   const communication=document.createElement('details');communication.className='hub-client-communication';const summary=document.createElement('summary');summary.textContent='Mensaje del cliente';const voice=document.createElement('p');voice.textContent=copy?'«'+copy.voice+'»':'';const history=document.createElement('small');history.textContent=copy?.history??'';communication.append(summary,voice,history);
-  entry.append(head,title,brief,conditions,button,communication);return entry;
+  entry.append(head,title,brief,conditions,button,communication);const recent=createClientHistory(wallet,job.client,document);if(recent)entry.append(recent);return entry;
  }));
 }
 function launchHubSide(id){

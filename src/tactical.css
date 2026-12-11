@@ -781,3 +781,64 @@ body[data-deployment=selection] .mission-selection-actions #selected-operation{d
 @media(max-width:420px){#inventory-container-organizer .field-container-header{grid-template-columns:24px minmax(0,1fr);gap:2px 4px}#inventory-container-organizer .field-compartment-art{width:24px;height:24px;grid-row:1/3}#inventory-container-organizer .field-container-header small{grid-column:2;text-align:left}}
 
 .mode-menu #mode-turns{font-size:10px;letter-spacing:.1em;color:#a6cfc3;padding:4px 8px;white-space:nowrap;}
+
+/* Operative service files: portrait-led identity, not generic profile cards.
+   Reuse the loaded portrait canvas and its existing initial fallback. */
+#predeployment-screen .briefing-roster .briefing-operative{
+ --operative-accent:#92cabb;
+ position:relative;min-width:0;
+ border:0;border-left:3px solid var(--operative-accent);
+ border-bottom:1px solid #536762;border-radius:2px;
+ background:repeating-linear-gradient(0deg,#a8b7ab06 0 1px,transparent 1px 5px),
+ linear-gradient(110deg,#243535f5,#142126f5 72%);
+ box-shadow:0 3px 12px #0005;
+}
+#predeployment-screen .briefing-roster #briefing-1{
+ --operative-accent:#a1b7d7;
+ background:repeating-linear-gradient(0deg,#a8b7ab06 0 1px,transparent 1px 5px),
+ linear-gradient(110deg,#2c3849f5,#152126f5 72%);
+}
+#predeployment-screen .briefing-roster .briefing-operative .op-badge{
+ border-radius:2px;border:1px solid var(--operative-accent);
+ background:radial-gradient(ellipse at 50% 35%,#526560,#17262b 78%);
+ color:var(--operative-accent);box-shadow:inset 0 0 10px #0007;
+ overflow:hidden;
+}
+#predeployment-screen .briefing-roster .briefing-operative .op-badge canvas{
+ object-fit:contain;filter:drop-shadow(0 2px 3px #0008);
+}
+#predeployment-screen .briefing-roster .briefing-operative .op-head strong{
+ color:#eee5d3;font-family:Georgia,serif;
+ letter-spacing:.045em;font-size:clamp(1.05rem,1.4vw,1.3rem);
+}
+#predeployment-screen .briefing-roster .briefing-operative .briefing-service{
+ color:#c0cbc7;line-height:1.35;overflow-wrap:anywhere;
+}
+#predeployment-screen .briefing-roster .briefing-operative .op-skills{
+ border-top:1px dashed #64776f80;padding-top:5px;
+}
+#predeployment-screen .briefing-roster .briefing-operative .op-kit{
+ color:#ded4bd;overflow-wrap:anywhere;
+}
+#predeployment-screen .briefing-roster .briefing-operative .op-cta{
+ color:var(--operative-accent);font-weight:600;
+}
+#predeployment-screen .briefing-roster .briefing-operative:hover,
+#predeployment-screen .briefing-roster .briefing-operative:focus-visible{
+ border-left-color:var(--operative-accent);box-shadow:0 4px 14px #0007;
+}
+#predeployment-screen .briefing-roster .briefing-operative:focus-visible{
+ outline:2px solid var(--operative-accent);outline-offset:2px;
+}
+@media(min-width:1181px){
+ #predeployment-screen .briefing-roster .briefing-squad .briefing-operative{
+  grid-template-columns:52px minmax(0,1fr) auto;
+ }
+ #predeployment-screen .briefing-roster .briefing-squad .briefing-operative .op-badge{
+  width:52px;height:52px;
+ }
+}
+@media(prefers-reduced-motion:reduce){
+ #predeployment-screen .briefing-roster .briefing-operative:hover,
+ #predeployment-screen .briefing-roster .briefing-operative:focus-visible{transform:none}
+}

@@ -842,3 +842,52 @@ body[data-deployment=selection] .mission-selection-actions #selected-operation{d
  #predeployment-screen .briefing-roster .briefing-operative:hover,
  #predeployment-screen .briefing-roster .briefing-operative:focus-visible{transform:none}
 }
+
+/* Extraction debrief: a contractor's settlement sheet, not a metrics dashboard.
+   All values and recovery status remain owned by the existing settlement code. */
+#report{
+ border-radius:2px;border-color:#857458;
+ background:repeating-linear-gradient(0deg,#c5b79405 0 1px,transparent 1px 5px),
+ linear-gradient(145deg,#2c3029,#162227 65%);
+}
+#report .report-heading{
+ align-items:center;border-bottom:1px solid #9a8159;
+}
+#report .report-heading h2{
+ font-family:Georgia,serif;color:#eee2ca;line-height:1.2;
+}
+#report .report-result{
+ padding:6px 10px;border:1px solid #a68a58;
+ background:#322d20;transform:rotate(-1deg);
+}
+#report .report-result #report-score{color:#e4d7b6;font-size:clamp(14px,2vw,20px)}
+#report .report-metrics{gap:0}
+#report .report-metrics>div{
+ border:0;border-left:1px solid #586964;border-radius:0;background:transparent;
+}
+#report .report-metrics>div:last-child{
+ border-left:2px solid #b99c64;background:#b99c6410;
+}
+#report .report-settlement{
+ position:relative;margin:12px 0;padding:14px 14px 12px;
+ border-top:2px solid #b69a67;border-bottom:1px dashed #85734f;
+ background:linear-gradient(110deg,#3b3426,#202c2b 82%);
+ overflow-wrap:anywhere;text-align:left;
+}
+#report .report-settlement h3{
+ margin:0 0 8px;font:700 .75rem ui-monospace,monospace;
+ text-transform:uppercase;letter-spacing:.11em;color:#e5c88c;
+}
+#report #report-credits{margin:0;color:#e8e1cb;line-height:1.5}
+#report #report-salvage,#report #report-jammer-recovery{
+ margin:9px 0 0;padding-top:8px;border-top:1px solid #8e81584d;
+ color:#d5d9c8;line-height:1.45;
+}
+#report .report-actions{background:#1b282b}
+#report .report-actions button:focus-visible{outline:2px solid #edcd8c;outline-offset:2px}
+@media(max-width:480px){
+ #report .report-settlement{padding:10px}
+ #report .report-metrics>div{padding:7px 8px}
+ #report .report-result{transform:none}
+ #report .report-actions button{min-height:44px}
+}

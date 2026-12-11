@@ -1,3 +1,4 @@
+import './nexoShowcase.css';
 import './mobilePresentation.css';
 import './mobileLoot.css';
 import './releaseNotice.css';

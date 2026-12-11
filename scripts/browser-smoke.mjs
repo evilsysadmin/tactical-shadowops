@@ -1162,6 +1162,15 @@ try{
   assert.equal(await patronPage.locator('#fixer-market').getAttribute('data-nexo-mode'),'contracts');
   assert.match(await patronPage.locator('[data-side-job="rook-warehouse"]').textContent(),/90 CR/);
   assert.equal(await patronPage.locator('[data-side-job="rook-docks"]').count(),0);
+  const files=patronPage.locator('.nexo-file-index select');
+  assert.equal(await patronPage.locator('[data-nexo-dossier]:visible').count(),1);
+  assert.equal(await files.inputValue(),'main');
+  await patronPage.getByRole('button',{name:'Expediente siguiente'}).click();
+  assert.equal(await patronPage.locator('[data-nexo-dossier]:visible').count(),1);
+  await patronPage.getByRole('button',{name:'Expediente anterior'}).click();
+  assert.equal(await files.inputValue(),'main');
+  await files.selectOption('job:rook-warehouse');
+  assert.ok(await patronPage.locator('[data-side-job="rook-warehouse"]').isVisible());
   await patronPage.locator('[data-nexo-accept="rook-warehouse"]').click();
   await patronPage.waitForURL(u=>u.searchParams.get('sidejob')==='rook-warehouse'&&u.searchParams.get('scenario')==='warehouse-v1');
   await patronPage.locator('#mission-briefing').waitFor({state:'visible',timeout:60000});
@@ -1203,6 +1212,7 @@ try{
   const openContracts=async()=>{await fundedPage.locator('#mission-selection').waitFor({state:'visible',timeout:60000});await fundedPage.locator('#open-fixer-selection').click();await fundedPage.locator('[data-nexo-service="contracts"]').click();};
   await fundedPage.goto(url,{waitUntil:'domcontentloaded'});
   await openContracts();
+  await fundedPage.locator('.nexo-file-index select').selectOption('job:rook-warehouse');
   await fundedPage.locator('[data-nexo-advance="rook-warehouse"]').click();
   await fundedPage.waitForURL(u=>u.searchParams.get('sidejob')==='rook-warehouse');
   await fundedPage.locator('#mission-briefing').waitFor({state:'visible',timeout:60000});
@@ -1220,6 +1230,8 @@ try{
   assert.equal((await wallet()).mercenaryFinance.advance.run,run);
   assert.equal(await fundedPage.evaluate(k=>JSON.parse(localStorage.getItem(k)).economyRun,saveKey),run);
   assert.equal(await fundedPage.locator('[data-nexo-recover-advance]').count(),0);
+  assert.equal(await fundedPage.locator('.nexo-file-index select').inputValue(),'funding');
+  assert.equal(await fundedPage.locator('[data-nexo-dossier]:visible').count(),1);
   await fundedPage.locator('[data-nexo-funded-resume="rook-warehouse"]').click();
   await fundedPage.locator('#abort-mission').waitFor({state:'visible',timeout:60000});
   fundedPage.once('dialog',d=>d.accept());

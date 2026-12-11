@@ -1209,6 +1209,9 @@ try{
   assert.equal(settled.settled,deployed.issued);
   assert.equal(settled.mercenary.reputation,1);
   assert.equal(settled.mercenary.active,undefined);
+  assert.equal(await patronPage.locator('#report-contract-transmission-title').textContent(),'CONTRATO FALLIDO');
+  assert.match(await patronPage.locator('#report-contract-transmission-message').textContent(),/Manifiesto de carga/);
+  assert.equal(await patronPage.locator('#report').getAttribute('data-outcome'),'failure');
   assert.equal(await patronPage.locator('#report-missions').textContent(),'TERMINAR CONTRATO');
   assert.ok(await patronPage.locator('#retry').isHidden());
   assert.ok(await patronPage.locator('#retry-new').isHidden());

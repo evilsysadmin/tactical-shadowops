@@ -84,6 +84,25 @@ export function createNexoServices(dialog,{getWallet,allowed,identify,maintain,o
  }
  const tradeNodes=[...dialog.children].filter(e=>e.matches('.market-category-nav,#market-category,.fixer-toolbar,#market-status,#market-stock,#market-accessories,#market-list,small'));
  for(const node of tradeNodes)node.dataset.nexoTrade='';
+ // Independent counters replace the expanding accordion layout. Native details
+ // retain their existing toggle/refresh contract, but navigation owns open state.
+ const counterNav=doc.createElement('nav');
+ counterNav.className='nexo-counter-nav';counterNav.dataset.nexoTrade='';
+ counterNav.setAttribute('aria-label','Mostradores de Nexo');
+ panel.after(counterNav);
+ const counterButtons=new Map();
+ const counterPanels={accessories:dialog.querySelector('#market-accessories'),stock:dialog.querySelector('#market-stock')};
+ function selectCounter(next){
+  dialog.dataset.nexoCounter=next;
+  for(const [id,button] of counterButtons)button.setAttribute('aria-pressed',String(id===next));
+  for(const [id,details] of Object.entries(counterPanels))if(details)details.open=next===id;
+ }
+ for(const [id,label] of [['weapons','Armería'],['accessories','Accesorios'],['stock','Almacén']]){
+  if(id!=='weapons'&&!counterPanels[id])continue;
+  const button=doc.createElement('button');button.type='button';button.dataset.nexoCounter=id;button.textContent=label;
+  button.onclick=()=>selectCounter(id);counterButtons.set(id,button);counterNav.append(button);
+ }
+ selectCounter('weapons');
  let mode='trade',signature='';
  const buttons=new Map();
  function refresh(){
@@ -205,6 +224,7 @@ export function createNexoServices(dialog,{getWallet,allowed,identify,maintain,o
  }
  function select(next){
   mode=next;signature='';status.textContent='';dialog.dataset.nexoMode=next;
+  selectCounter('weapons');
   panel.hidden=next==='trade';
   if(tradeDialogue)tradeDialogue.hidden=next!=='trade';
   serviceDialogue.hidden=next==='trade';

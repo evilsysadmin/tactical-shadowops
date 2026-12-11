@@ -41,7 +41,7 @@ try{
   await page.unroute('**/release.json');
  }
  let canvas=page.locator('#game canvas');
- await canvas.waitFor({state:'attached',timeout:20000});await page.waitForFunction(()=>document.querySelector('#game')?.dataset.environment==='static-v8');assert.ok(await page.locator('#mission-selection').isVisible());assert.ok(await canvas.isHidden());assert.ok(await page.locator('#deploy-squad').isHidden());
+ await canvas.waitFor({state:'attached',timeout:20000});await page.waitForFunction(()=>document.querySelector('#game')?.dataset.environment==='static-v8');assert.ok(await page.locator('#mission-selection').isVisible());assert.ok(await page.locator('#story-dossier').isVisible());assert.ok(await page.locator('#hub-contracts').isVisible());assert.ok(await page.locator('[data-hub-side="rook-warehouse"]').isVisible());assert.equal(await page.locator('#free-operations').evaluate(e=>e.open),false);assert.ok(await canvas.isHidden());assert.ok(await page.locator('#deploy-squad').isHidden());
  async function assertNoTacticalView(){
   assert.ok(await canvas.isHidden());assert.ok(await page.locator('#squad-hud').isHidden());assert.ok(await page.locator('#bar').isHidden());
   assert.equal(await page.locator('.ops-shell').getAttribute('aria-hidden'),'true');assert.ok(await page.locator('.ops-shell').evaluate(e=>e.inert));
@@ -543,6 +543,8 @@ try{
  await page.waitForFunction(()=>document.querySelector('#game')?.dataset.spriteState==='fallback',{}, {timeout:15000});
  await deploy();
  await page.locator('#restart').click();await page.locator('#briefing-back').click();
+ await page.locator('#free-operations > summary').click();
+ assert.ok(await page.locator('#operation-settings summary').isVisible());
  await page.locator('#operation-settings summary').click();
  await page.locator('#new-op').click();
  const code=await page.locator('#game').getAttribute('data-operation');
@@ -561,6 +563,7 @@ try{
  assert.equal(await page.locator('body').getAttribute('data-mode'),'turns');
  assert.equal(await page.locator('#mode-realtime').count(),0);
  assert.equal(await page.locator('#operation-settings').getAttribute('open'),null);
+ if(!await page.locator('#free-operations').evaluate(e=>e.open))await page.locator('#free-operations > summary').click();
  await page.locator('#operation-settings summary').click();
  await page.locator('#classic-op').click();
  assert.equal(await page.locator('#game').getAttribute('data-operation'),'0');
@@ -599,7 +602,7 @@ try{
  assert.equal(await page.locator('#mission-secondary').evaluate(e=>e.hidden),true);
  {const layout=await page.evaluate(()=>({width:innerWidth,scroll:document.documentElement.scrollWidth,overflow:[...document.querySelectorAll('#predeployment-screen *')].filter(e=>{const r=e.getBoundingClientRect();return r.width>0&&r.right>innerWidth+1}).slice(0,12).map(e=>({id:e.id,tag:e.tagName,right:Math.round(e.getBoundingClientRect().right)}))}));assert.ok(layout.scroll<=layout.width,'code form fits mobile '+JSON.stringify(layout));}
  // Actual scenario selection rebuilds the scene instead of retaining the old baked map.
- await assertNoTacticalView();await page.locator('#select-warehouse').click();
+ await assertNoTacticalView();if(!await page.locator('#free-operations').evaluate(e=>e.open))await page.locator('#free-operations > summary').click();await page.locator('#select-warehouse').click();
  await page.waitForURL(u=>u.searchParams.get('scenario')==='warehouse-v1');
  await page.waitForFunction(()=>document.querySelector('#game')?.dataset.scenario==='warehouse-v1'&&document.querySelector('#game').dataset.fittedFurniture==='19');
  assert.equal(await page.locator('#scenario-name').textContent(),'ALMACÉN INDUSTRIAL');
@@ -622,7 +625,7 @@ try{
  assert.equal(await page.evaluate(()=>localStorage.getItem('tactical-shadowops.mission.v1')),null);
  await page.locator('#select-lab').click();await page.waitForURL(u=>u.searchParams.get('scenario')==='lab-v1');
  await page.waitForFunction(()=>document.querySelector('#game')?.dataset.scenario==='lab-v1'&&document.querySelector('#game').dataset.fittedFurniture==='19');
- await page.locator('#select-warehouse').click();await page.waitForURL(u=>u.searchParams.get('scenario')==='warehouse-v1');
+ if(!await page.locator('#free-operations').evaluate(e=>e.open))await page.locator('#free-operations > summary').click();await page.locator('#select-warehouse').click();await page.waitForURL(u=>u.searchParams.get('scenario')==='warehouse-v1');
  await page.waitForFunction(()=>document.querySelector('#game')?.dataset.scenario==='warehouse-v1'&&document.querySelector('#game').dataset.fittedFurniture==='19');
  await deploy();await page.locator('#restart').click();
  assert.equal(await page.locator('#game').getAttribute('data-scenario'),'warehouse-v1');
@@ -652,10 +655,9 @@ try{
  // Reuse the initialized Chromium page and its deterministic fallback artwork.
  // Explicitly discard the ordinary mission before starting the campaign.
  await freshReload();await page.locator('#mission-selection').waitFor({state:'visible',timeout:30000});
- await page.getByText('Campaña · Black Ledger',{exact:true}).click();
  await page.locator('#campaign-start').click();
  await page.waitForURL(u=>u.searchParams.get('campaign')==='black-ledger'&&u.searchParams.get('stage')==='0'&&u.searchParams.get('scenario')==='lab-v1');
- await page.locator('#open-briefing').click();assert.match(await page.locator('#briefing-campaign').textContent(),/Etapa 1\/3/);
+ await page.locator('#mission-briefing').waitFor({state:'visible',timeout:60000});assert.match(await page.locator('#briefing-campaign').textContent(),/Etapa 1\/3/);
  await page.locator('#deploy-squad').click();await page.locator('#game canvas').waitFor({state:'visible'});
  await page.reload({waitUntil:'domcontentloaded'});await page.locator('#pause').waitFor({state:'visible',timeout:20000});
  assert.equal(new URL(page.url()).searchParams.get('stage'),'0');assert.equal(await page.locator('#deploy-squad').isVisible(),false);
@@ -1139,8 +1141,8 @@ try{
   const wallet=()=>patronPage.evaluate(key=>JSON.parse(localStorage.getItem(key)),economyKey);
   await patronPage.goto(url,{waitUntil:'domcontentloaded'});
   await patronPage.locator('#mission-selection').waitFor({state:'visible',timeout:60000});
-  await patronPage.locator('#open-fixer-selection').click();
-  await patronPage.locator('[data-nexo-service="contracts"]').click();
+  await patronPage.locator('#open-contract-board').click();
+  assert.equal(await patronPage.locator('#fixer-market').getAttribute('data-nexo-mode'),'contracts');
   assert.match(await patronPage.locator('[data-side-job="rook-warehouse"]').textContent(),/90 CR/);
   assert.equal(await patronPage.locator('[data-side-job="rook-docks"]').count(),0);
   await patronPage.locator('[data-nexo-accept="rook-warehouse"]').click();
@@ -1220,9 +1222,7 @@ try{
   },economyKey);
   await rescuePage.goto(url,{waitUntil:'domcontentloaded'});
   await rescuePage.locator('#mission-selection').waitFor({state:'visible',timeout:60000});
-  await rescuePage.locator('#open-fixer-selection').click();
-  await rescuePage.locator('[data-nexo-service="contracts"]').click();
-  await rescuePage.locator('[data-nexo-accept="iris-warehouse-rescue"]').click();
+  await rescuePage.locator('[data-hub-side="iris-warehouse-rescue"]').click();
   await rescuePage.waitForURL(u=>u.searchParams.get('sidejob')==='iris-warehouse-rescue');
   await rescuePage.locator('#mission-briefing').waitFor({state:'visible',timeout:60000});
   assert.match(await rescuePage.locator('#briefing-campaign').textContent(),/Un testigo incómodo/);
@@ -1240,6 +1240,11 @@ try{
   assert.equal(wallet.balance,100);
   assert.equal(wallet.mercenary.reputation,23);
   assert.equal(wallet.settled,wallet.issued);
+  await rescuePage.locator('#report-missions').click();
+  await rescuePage.waitForURL(u=>!u.searchParams.has('sidejob')&&!u.searchParams.has('scenario'));
+  await rescuePage.locator('#story-dossier').waitFor({state:'visible',timeout:60000});
+  assert.equal(await rescuePage.locator('#free-operations').evaluate(e=>e.open),false);
+  assert.match(await rescuePage.locator('#hub-company-status').textContent(),/Reputación: 23\/100/);
  }finally{await rescuePage.close();}
  await assertStagingAccountBrowser(browser);
  assert.deepEqual(errors,[]);

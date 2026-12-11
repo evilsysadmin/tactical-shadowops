@@ -29,6 +29,8 @@ try{
  const testRelease=/^[a-f0-9]{40}$/.test(expectedRelease||'');
  const publishedRelease=expectedRelease==='f'.repeat(40)?'e'.repeat(40):'f'.repeat(40);
  if(testRelease)await page.route('**/release.json',route=>route.fulfill({json:{source_sha:publishedRelease}}));
+ // Deterministic image fixture: the optional hideout does not depend on live R2.
+ await page.route('**/hideout-bg.webp',route=>route.fulfill({status:200,contentType:'image/png',body:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jR1sAAAAASUVORK5CYII=','base64')}));
  await page.goto(url,{waitUntil:'domcontentloaded'});
  if(testRelease){
   await page.locator('#release-notice').waitFor({state:'visible',timeout:20000});
@@ -80,6 +82,15 @@ try{
  await capture(page,{path:'artifacts/headquarters-mobile.png',fullPage:true});
  await page.setViewportSize({width:1280,height:1000});
  await capture(page,{path:'artifacts/headquarters-desktop.png',fullPage:true});
+ await page.locator('#hideout-scene').waitFor({state:'visible'});
+ assert.equal(await page.locator('#hideout-scene [data-hideout-target]').count(),3);
+ await page.locator('#hideout-scene [data-hideout-target="open-stock-selection"]').click();
+ assert.ok(await page.locator('#squad-stock').isVisible());
+ await page.locator('#squad-stock').evaluate(dialog=>dialog.close());
+ await page.locator('#hideout-scene [data-hideout-target="story-dossier"]').click();
+ assert.equal(await page.evaluate(()=>document.activeElement?.id),'story-dossier');
+
+
  await enterBriefing();
  await page.locator('#briefing-back').click();assert.ok(await page.locator('#mission-selection').isVisible());await assertNoTacticalView();await enterBriefing();
  await page.keyboard.press('KeyC');await page.keyboard.press('KeyO');assert.equal(await page.locator('#unit-ap-0').textContent(),'6/6 AP');assert.equal(await page.locator('#unit-state-0').textContent(),'Listo');

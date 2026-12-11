@@ -1,6 +1,6 @@
 import {createClientPortrait} from './clientPortraits.js';
 import {mercenaryBoard} from './mercenaryCampaign.js';
-import {storyDossierCopy,clientDossierCopy,narrativeSignal,contractOutcomeTransmission} from './mercenaryDossiers.js';
+import {storyDossierCopy,clientDossierCopy,narrativeSignal,createClientHistory,contractOutcomeTransmission} from './mercenaryDossiers.js';
 import {visibleRescue,rescueAtPoint,rescueFieldOrders,drawRescueTarget} from './rescueField.js';
 import {unmetContractRequirements} from './mercenaryContractRequirements.js';
 import {SIDE_JOBS,sideJobOffers,sideJobQuote,sideJobClosure} from './mercenarySideJobs.js';
@@ -705,7 +705,7 @@ function refreshMercenaryHub(wallet){
   const conditions=document.createElement('small');conditions.className='hub-job-terms';conditions.textContent=['Pago contra entrega','Saqueo permitido',...(copy?.conditions??[])].join(' · ');
   const button=document.createElement('button');button.type='button';button.dataset.hubSide=job.id;button.textContent='Preparar encargo';button.disabled=!!advance;button.onclick=()=>launchHubSide(job.id);
   const communication=document.createElement('details');communication.className='hub-client-communication';const summary=document.createElement('summary');summary.textContent='Mensaje del cliente';const voice=document.createElement('p');voice.textContent=copy?'«'+copy.voice+'»':'';const history=document.createElement('small');history.textContent=copy?.history??'';communication.append(summary,voice,history);
-  entry.append(head,title,brief,conditions,button,communication);return entry;
+  entry.append(head,title,brief,conditions,button,communication);const recent=createClientHistory(wallet,job.client,document);if(recent)entry.append(recent);return entry;
  }));
 }
 function launchHubSide(id){
@@ -920,6 +920,21 @@ for(const i of [0,1])el('briefing-'+i).onclick=()=>openDossier(i,'armory');
 function openMarket(mode='trade'){const market=el('fixer-market');if(!briefing||market.open||el('operative-dossier').open||el('squad-stock').open)return;clearPreview();loadMarketBackdrop(market);marketView.refresh();stockView.refresh();accessoryMarketView.refresh();renderEconomyBalance();market.showModal();nexoServices.open(mode);}
 for(const id of ['open-fixer-market','open-fixer-selection'])el(id).onclick=()=>openMarket();
 el('open-contract-board').onclick=()=>openMarket('contracts');
+ // Optional art never gates access to existing operations or service controls.
+ const hideoutArt=el('hideout-art'),hideoutScene=el('hideout-scene');
+ hideoutArt.addEventListener('load',()=>{if(hideoutArt.naturalWidth)hideoutScene.hidden=false;},{once:true});
+ hideoutArt.addEventListener('error',()=>{hideoutScene.hidden=true;},{once:true});
+ hideoutArt.src='https://pub-f0be1794299649a098887e77cc80047e.r2.dev/art/hideout/v1/hideout-bg.webp';
+ for(const hotspot of hideoutScene.querySelectorAll('[data-hideout-target]')){
+  hotspot.onclick=()=>{
+   if(!briefing||!selectingMission)return;
+   const target=el(hotspot.dataset.hideoutTarget);
+   if(target.id==='story-dossier'){
+    target.tabIndex=-1;target.focus({preventScroll:true});target.scrollIntoView({block:'start',behavior:'instant'});
+   }else target.click();
+  };
+ }
+
 el('hub-signal-action').onclick=()=>openMarket('contracts');
 el('free-operations').open=campaignStage===null&&!followupId&&!sideSelection.requested&&campaignParams.has('scenario');
 function refreshMaintenanceStock(){renderSquadStock(el('stock-list'),readEconomy(deploymentStorage()),captureDeployment(sim),{identify:(serial,cost)=>{if(!briefing||!el('squad-stock').open)return;const result=identifyEquipmentUnit(deploymentStorage(),serial,cost);if(!result.accepted)window.alert('No se pudo identificar el arma. Comprueba los fondos y el estado del equipo.');refreshMaintenanceStock();renderEconomyBalance();sync();},maintain:(serial,condition)=>{if(!briefing||!el('squad-stock').open)return;const result=maintainEquipmentUnit(deploymentStorage(),serial,condition);if(!result.accepted)window.alert('No se pudo completar el mantenimiento. Comprueba los fondos y el estado del equipo.');refreshMaintenanceStock();renderEconomyBalance();sync();}});}
@@ -1303,8 +1318,9 @@ const syncCanvasSize=()=>{
   // still contains the entire map; zoomed rooms can occupy the extra space.
   const tall=touchPhone.matches&&width<height&&width<=600&&matchMedia('(orientation:portrait)').matches;
   const wide=touchPhone.matches&&matchMedia('(min-width:700px) and (max-width:1100px) and (orientation:landscape) and (min-aspect-ratio:19/10) and (max-height:600px)').matches;
-  const nextW=wide?Math.max(W,Math.round(H*width/height)):W;
-  const nextH=tall?Math.max(H,Math.round(W*height/width)):H;
+  const panoramicDesktop=document.body.dataset.deployment==='deployed'&&matchMedia('(min-width:1350px) and (min-aspect-ratio:19/10) and (pointer:fine)').matches;
+  const nextW=wide||panoramicDesktop?Math.max(W,Math.round(H*width/height)):W;
+  const nextH=tall||panoramicDesktop?Math.max(H,Math.round(W*height/width)):H;
   if(nextW!==viewportW||nextH!==viewportH){
    viewportW=nextW;viewportH=nextH;cameraModel=makeCamera(W,H,viewportW,viewportH);
    mobileRoomTransition=null;

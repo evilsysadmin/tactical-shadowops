@@ -1,3 +1,4 @@
+import {clientAllowsConcessions} from './mercenaryNarrative.js';
 import {SIDE_JOBS,sideJobOffers,clientHistory} from './mercenarySideJobs.js';
 // An advance is a portion of the fee, not a second payment. The wallet owns
 // both the spendable credits and the outstanding obligation.
@@ -18,7 +19,7 @@ export function normalizeAdvanceFinance(raw,issued,settled){
 export function advanceQuote(record,id){
  const finance=normalizeAdvanceFinance(record?.mercenaryFinance,record?.issued,record?.settled);
  const job=sideJobOffers(record).find(j=>j.id===id);
- if(!job||finance.debt||finance.advance||record.issued!==record.settled||
+ if(!job||!clientAllowsConcessions(record,job.client)||finance.debt||finance.advance||record.issued!==record.settled||
     (record.mercenary?.reputation??0)<10||(clientHistory(record,job.client)?.completed??0)<2)return null;
  return {id:job.id,amount:Math.floor(job.pay/4),fee:job.pay};
 }

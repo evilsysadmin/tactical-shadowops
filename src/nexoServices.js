@@ -1,4 +1,4 @@
-import {helixDossier,HELIX_CHOICES} from './mercenaryNarrative.js';
+import {helixDossier,HELIX_CHOICES,helixClientRelationship} from './mercenaryNarrative.js';
 import {advanceQuote} from './mercenaryAdvances.js';
 import {sideJobOffers,sideJobQuote} from './mercenarySideJobs.js';
 import {mercenaryBoard} from './mercenaryCampaign.js';
@@ -71,8 +71,8 @@ export function createNexoServices(dialog,{getWallet,allowed,identify,maintain,o
    let board,wallet,offers=[];
    try{wallet=getWallet();board=mercenaryBoard(readCampaign(gameStorage()),wallet);offers=sideJobOffers(wallet);}catch{board=null;}
    const enabled=allowed(),finance=wallet?.mercenaryFinance,advance=finance?.advance,recovery=advance?.run!=null?getRecovery?.():null;
-   const dossier=helixDossier(wallet);
-   const stamp=JSON.stringify([board,offers,enabled,wallet?.mercenary?.reputation??0,wallet?.mercenary?.clients??null,finance,recovery,dossier]);if(signature===stamp)return;signature=stamp;
+   const dossier=helixDossier(wallet),relationships=['Mantis','Cipher'].map(client=>({client,relationship:helixClientRelationship(wallet,client)}));
+   const stamp=JSON.stringify([board,offers,enabled,wallet?.mercenary?.reputation??0,wallet?.mercenary?.clients??null,finance,recovery,dossier,relationships]);if(signature===stamp)return;signature=stamp;
    list.replaceChildren();
    const card=doc.createElement('article');card.className='nexo-service-item';
    const tag=doc.createElement('small');tag.textContent='CANAL RESERVADO · BLACK LEDGER';
@@ -108,6 +108,11 @@ export function createNexoServices(dialog,{getWallet,allowed,identify,maintain,o
       file.append(detail,button);
      }
     }
+    if(dossier.completedRun)for(const {client,relationship} of relationships){
+     if(!relationship?.message)continue;
+     const reply=doc.createElement('p');reply.dataset.helixReply=client;
+     reply.textContent=client+' · «'+relationship.message+'»';file.append(reply);
+    }
     list.append(file);
    }
    if(advance){
@@ -130,19 +135,20 @@ export function createNexoServices(dialog,{getWallet,allowed,identify,maintain,o
     const title=doc.createElement('strong');title.textContent=job.title;
     const brief=doc.createElement('p');brief.textContent=job.brief;
     const fee=doc.createElement('small');fee.textContent=job.pay+' CR · Pago contra entrega · Saqueo permitido'+(job.requiresIntel?' · Inteligencia adicional obligatoria':'');
-    const history=doc.createElement('small');history.dataset.clientHistory=job.client;history.textContent=nexoClientHistoryLabel(wallet,job.client);
+    const history=doc.createElement('small');history.dataset.clientHistory=job.client;history.textContent=nexoClientHistoryLabel(wallet,job.client);const relationship=helixClientRelationship(wallet,job.client);
+    if(relationship?.conduct)history.textContent=history.textContent.replace('Fiabilidad del cliente sin evaluar',relationship.conduct).replace('Fiabilidad desconocida',relationship.conduct);
     const button=doc.createElement('button');button.type='button';button.dataset.nexoAccept=job.id;button.textContent='Preparar encargo';button.disabled=!enabled||!openSide||!!advance;button.onclick=()=>{if(allowed()&&openSide&&!getWallet().mercenaryFinance?.advance)openSide(job.id);};entry.append(source,title,brief,fee,history,button);
     const quote=sideJobQuote(wallet,job.id,'negotiated');
     const negotiate=doc.createElement('button');negotiate.type='button';negotiate.dataset.nexoNegotiate=job.id;
     negotiate.disabled=!enabled||!openSide||!quote||!!advance;
-    negotiate.textContent=quote?'Exigir '+quote.fee+' CR':'Negociación · requiere reputación 20 y 3 éxitos con el cliente';
+    negotiate.textContent=quote?'Exigir '+quote.fee+' CR':relationship?.concessions===false?'Negociación rechazada por '+job.client:'Negociación · requiere reputación 20 y 3 éxitos con el cliente';
     negotiate.onclick=()=>{if(allowed()&&openSide&&!getWallet().mercenaryFinance?.advance&&sideJobQuote(getWallet(),job.id,'negotiated'))openSide(job.id,'negotiated');};
     entry.append(negotiate);
     const fundingQuote=advanceQuote(wallet,job.id);
     if(grantAdvance&&!advance){
      const fund=doc.createElement('button');fund.type='button';fund.dataset.nexoAdvance=job.id;
      fund.disabled=!enabled||!openSide||!fundingQuote;
-     fund.textContent=fundingQuote?'Aceptar con anticipo de '+fundingQuote.amount+' CR':'Anticipo no disponible';
+     fund.textContent=fundingQuote?'Aceptar con anticipo de '+fundingQuote.amount+' CR':relationship?.concessions===false?'Anticipo rechazado por '+job.client:'Anticipo no disponible';
      fund.onclick=()=>{if(!allowed()||!openSide||!fundingQuote)return;const result=grantAdvance(job.id,wallet.issued);if(result.accepted){openSide(job.id);return;}signature='';refresh();status.textContent='Anticipo no autorizado';};entry.append(fund);
     }
     list.append(entry);

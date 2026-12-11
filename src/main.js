@@ -182,6 +182,19 @@ el('sound-enabled').addEventListener('change',()=>{audioLevels.masterEnabled=el(
 // Desktop uses the immersive battlefield (whole board always on screen, see
 // tactical.css); the stacked header remains for narrow and touch layouts.
 document.body.dataset.layout='wide';
+const desktopHudMedia=matchMedia('(min-width:1000px) and (pointer:fine)');
+const desktopHudToggle=el('desktop-hud-toggle');
+function setDesktopHud(hidden){
+ const active=Boolean(hidden&&desktopHudMedia.matches);
+ document.body.dataset.desktopHud=active?'hidden':'visible';
+ desktopHudToggle.setAttribute('aria-pressed',String(active));
+ desktopHudToggle.querySelector('span').textContent=active?'Mostrar HUD':'Vista inmersiva';
+ desktopHudToggle.title=active?'Mostrar HUD (M)':'Vista inmersiva (M)';
+ desktopHudToggle.setAttribute('aria-label',active?'Mostrar HUD':'Vista inmersiva');
+}
+setDesktopHud(false);
+desktopHudToggle.addEventListener('click',()=>{if(!briefing&&!sessionLocked())setDesktopHud(document.body.dataset.desktopHud!=='hidden');});
+desktopHudMedia.addEventListener('change',()=>{if(!desktopHudMedia.matches)setDesktopHud(false);});
 const focusGame=()=>{if(!briefing)el('game').focus({preventScroll:true});};
 let initialStandby=sim.state.mode==='realtime';
 // The dossier and HUD use the same presentation canvas; tactical sprites are independent.
@@ -1276,6 +1289,9 @@ window.addEventListener('keydown',e=>{
  const target=e.target;
  if(target?.closest?.('select,input,textarea,[contenteditable="true"],summary')||target?.isContentEditable)return;
  if(e.code==='Space'&&target?.closest?.('button'))return;
+ if(e.code==='KeyM'&&!e.shiftKey&&desktopHudMedia.matches&&(target?.id==='game'||target===desktopHudToggle)){
+  e.preventDefault();if(!e.repeat)setDesktopHud(document.body.dataset.desktopHud!=='hidden');return;
+ }
  const dirs={ArrowLeft:[-64,0],ArrowRight:[64,0],ArrowUp:[0,-64],ArrowDown:[0,64]};
  if(dirs[e.code]){e.preventDefault();applyView(cameraModel.pan(view,...dirs[e.code]));return;}
  const commands={Space:toggle,Digit1:()=>select(0),Digit2:()=>select(1),Digit3:()=>select(-1),KeyE:door,KeyF:hackTerminal,KeyT:silentTakedown,KeyV:toggleLure,KeyB:toggleSmoke,KeyH:hold,KeyG:go,KeyX:stop,KeyQ:append,KeyC:quiet,KeyO:overwatch,KeyL:reloadWeapon,KeyR:reloadWeapon,KeyN:newOperation,KeyU:undoAction};
@@ -1318,7 +1334,7 @@ const syncCanvasSize=()=>{
   // still contains the entire map; zoomed rooms can occupy the extra space.
   const tall=touchPhone.matches&&width<height&&width<=600&&matchMedia('(orientation:portrait)').matches;
   const wide=touchPhone.matches&&matchMedia('(min-width:700px) and (max-width:1100px) and (orientation:landscape) and (min-aspect-ratio:19/10) and (max-height:600px)').matches;
-  const panoramicDesktop=document.body.dataset.deployment==='deployed'&&matchMedia('(min-width:1350px) and (min-aspect-ratio:19/10) and (pointer:fine)').matches;
+  const panoramicDesktop=document.body.dataset.deployment==='deployed'&&((desktopHudMedia.matches&&document.body.dataset.desktopHud==='hidden')||matchMedia('(min-width:1350px) and (min-aspect-ratio:19/10) and (pointer:fine)').matches);
   const nextW=wide||panoramicDesktop?Math.max(W,Math.round(H*width/height)):W;
   const nextH=tall||panoramicDesktop?Math.max(H,Math.round(W*height/width)):H;
   if(nextW!==viewportW||nextH!==viewportH){

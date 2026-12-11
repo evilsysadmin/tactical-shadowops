@@ -210,6 +210,20 @@ try{
   }
   if(width===1920)await capture(page,{path:'artifacts/wide-desktop-1920.png'});
  }
+ // Desktop focus mode is opt-in, reversible and retains the end-turn controls.
+ await page.locator('#desktop-hud-toggle').click();
+ await page.waitForFunction(()=>{const g=document.querySelector('#game'),r=g.getBoundingClientRect(),[w,h]=g.dataset.cameraViewport.split(',').map(Number);return document.body.dataset.desktopHud==='hidden'&&r.width>=innerWidth-10&&r.height>=innerHeight-10&&Math.abs(r.width/r.height-w/h)<.02;});
+ assert.ok(await page.locator('#squad-hud').isHidden());
+ assert.ok(await page.locator('#bar .actions').isHidden());
+ assert.ok(await page.locator('#pause').isVisible());
+ assert.ok(await page.locator('#fit').isVisible());
+ assert.equal(await page.locator('#desktop-hud-toggle').getAttribute('aria-pressed'),'true');
+ await capture(page,{path:'artifacts/desktop-immersive-hud.png'});
+ await page.locator('#game').focus();
+ await page.keyboard.press('KeyM');
+ await page.waitForFunction(boardFits);
+ assert.ok(await page.locator('#squad-hud').isVisible());
+ assert.equal(await page.locator('#desktop-hud-toggle').getAttribute('aria-pressed'),'false');
  async function clickWorld(x,y){const b=await canvas.boundingBox();await page.mouse.click(b.x+b.width*x/20,b.y+b.height*y/13);}
  
  assert.equal(await page.locator('body').getAttribute('data-mode'),'turns');

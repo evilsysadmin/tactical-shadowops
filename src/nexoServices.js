@@ -1,3 +1,4 @@
+import {contractRequirements} from './mercenaryContractRequirements.js';
 import {helixDossier,HELIX_CHOICES,helixClientRelationship} from './mercenaryNarrative.js';
 import {advanceQuote} from './mercenaryAdvances.js';
 import {sideJobOffers,sideJobQuote} from './mercenarySideJobs.js';
@@ -134,7 +135,7 @@ export function createNexoServices(dialog,{getWallet,allowed,identify,maintain,o
     const source=doc.createElement('small');source.textContent=(job.branch?'CONTINUACIÓN HELIX · ':'ENCARGO SECUNDARIO · ')+job.client.toUpperCase();
     const title=doc.createElement('strong');title.textContent=job.title;
     const brief=doc.createElement('p');brief.textContent=job.brief;
-    const fee=doc.createElement('small');fee.textContent=job.pay+' CR · Pago contra entrega · Saqueo permitido'+(job.requiresIntel?' · Inteligencia adicional obligatoria':'');
+    const fee=doc.createElement('small');fee.textContent=job.pay+' CR · Pago contra entrega · Saqueo permitido'+(contractRequirements(job).length?' · '+contractRequirements(job).join(' · '):'');
     const history=doc.createElement('small');history.dataset.clientHistory=job.client;history.textContent=nexoClientHistoryLabel(wallet,job.client);const relationship=helixClientRelationship(wallet,job.client);
     if(relationship?.conduct)history.textContent=history.textContent.replace('Fiabilidad del cliente sin evaluar',relationship.conduct).replace('Fiabilidad desconocida',relationship.conduct);
     const button=doc.createElement('button');button.type='button';button.dataset.nexoAccept=job.id;button.textContent='Preparar encargo';button.disabled=!enabled||!openSide||!!advance;button.onclick=()=>{if(allowed()&&openSide&&!getWallet().mercenaryFinance?.advance)openSide(job.id);};entry.append(source,title,brief,fee,history,button);

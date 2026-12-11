@@ -94,6 +94,7 @@ export async function assertStagingAccountBrowser(browser){
   await page.locator('#select-warehouse').click();
   await page.waitForURL(u=>u.searchParams.get('scenario')==='warehouse-v1');
   await page.locator('#mission-selection').waitFor({state:'visible',timeout:30000});
+  await page.waitForFunction(()=>document.documentElement.dataset.tacticalReady==='true'&&document.querySelector('#select-warehouse')?.getAttribute('aria-pressed')==='true');
   assert.equal(await page.locator('#select-warehouse').getAttribute('aria-pressed'),'true');
   assert.equal(await page.locator('html').getAttribute('data-tactical-ready'),'true');
   assert.ok(releaseEvents.includes('central-renew')&&releaseEvents.includes('session-renewed'));
@@ -101,6 +102,7 @@ export async function assertStagingAccountBrowser(browser){
   assert.equal((await page.evaluate(k=>JSON.parse(localStorage.getItem(k)),key(a))).balance,beforeMap.balance);
   await page.locator('#select-black-envelope').click();
   await page.waitForURL(u=>!u.searchParams.has('scenario'));
+  await page.waitForFunction(()=>document.documentElement.dataset.tacticalReady==='true'&&document.querySelector('#select-black-envelope')?.getAttribute('aria-pressed')==='true');
   await page.locator('#mission-selection').waitFor({state:'visible',timeout:30000});
   // A deploy outage must not destroy the live mission or grant access after expiry.
   await page.locator('#open-briefing').click();

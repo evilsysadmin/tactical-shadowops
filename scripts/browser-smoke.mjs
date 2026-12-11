@@ -1100,11 +1100,13 @@ try{
   await pending.locator('[data-nexo-action="identify"]').click();
   assert.equal(await pending.count(),0);
   assert.equal((await readWallet()).balance,350);
+  assert.match(await nexo.locator('.nexo-service-status').textContent(),/Identificado.*Veil-4.*Unidad #4.*71\/100.*25 CR abonados/);
   await nexo.locator('[data-nexo-service="maintain"]').click();
   assert.match(await pending.textContent(),/71\/100/);
   await pending.locator('[data-nexo-action="maintain"]').click();
   const maintained=await readWallet();
   assert.equal(maintained.balance,292);
+  assert.match(await nexo.locator('.nexo-service-status').textContent(),/Restaurado.*Veil-4.*Unidad #4.*100\/100.*58 CR abonados/);
   assert.equal(maintained.weaponInstances.items.find(i=>i.serial===4).condition,100);
   assert.equal(await pending.count(),0);
   await nexo.locator('[data-nexo-service="trade"]').click();
@@ -1152,6 +1154,46 @@ try{
   await patronPage.waitForURL(u=>!u.searchParams.has('sidejob'));
   await patronPage.locator('#mission-selection').waitFor({state:'visible'});
  }finally{await patronPage.close();}
+ // Funded contract: paid before deployment; a different URL must not erase the active save.
+ const fundedPage=await browser.newPage({viewport:{width:1280,height:900}});
+ try{
+  const economyKey='tactical-shadowops:economy:v1',saveKey='tactical-shadowops.mission.v1';
+  await fundedPage.addInitScript(key=>{
+   if(sessionStorage.getItem('funding-smoke-fixture'))return;
+   localStorage.setItem(key,JSON.stringify({version:1,starterWalletRepaired:true,balance:100,issued:4,settled:4,mercenary:{reputation:12,clients:{Rook:{attempts:4,completed:4,recent:[]}}}}));
+   sessionStorage.setItem('funding-smoke-fixture','1');
+  },economyKey);
+  const wallet=()=>fundedPage.evaluate(key=>JSON.parse(localStorage.getItem(key)),economyKey);
+  const openContracts=async()=>{await fundedPage.locator('#mission-selection').waitFor({state:'visible',timeout:60000});await fundedPage.locator('#open-fixer-selection').click();await fundedPage.locator('[data-nexo-service="contracts"]').click();};
+  await fundedPage.goto(url,{waitUntil:'domcontentloaded'});
+  await openContracts();
+  await fundedPage.locator('[data-nexo-advance="rook-warehouse"]').click();
+  await fundedPage.waitForURL(u=>u.searchParams.get('sidejob')==='rook-warehouse');
+  await fundedPage.locator('#mission-briefing').waitFor({state:'visible',timeout:60000});
+  assert.equal((await wallet()).balance,122);
+  assert.match(await fundedPage.locator('#briefing-campaign').textContent(),/Anticipo recibido: 22 CR; pendiente al completar: 68 CR/);
+  await fundedPage.reload({waitUntil:'domcontentloaded'});
+  await fundedPage.locator('#mission-briefing').waitFor({state:'visible',timeout:60000});
+  assert.equal((await wallet()).balance,122);
+  await fundedPage.locator('#deploy-squad').click();
+  await fundedPage.locator('#abort-mission').waitFor({state:'visible'});
+  await fundedPage.waitForFunction(k=>!!localStorage.getItem(k),saveKey);
+  const run=(await wallet()).issued;
+  await fundedPage.goto(url,{waitUntil:'domcontentloaded'});
+  await openContracts();
+  assert.equal((await wallet()).mercenaryFinance.advance.run,run);
+  assert.equal(await fundedPage.evaluate(k=>JSON.parse(localStorage.getItem(k)).economyRun,saveKey),run);
+  assert.equal(await fundedPage.locator('[data-nexo-recover-advance]').count(),0);
+  await fundedPage.locator('[data-nexo-funded-resume="rook-warehouse"]').click();
+  await fundedPage.locator('#abort-mission').waitFor({state:'visible',timeout:60000});
+  fundedPage.once('dialog',d=>d.accept());
+  await fundedPage.locator('#abort-mission').click();
+  await fundedPage.locator('#report').waitFor({state:'visible'});
+  assert.equal((await wallet()).balance,122);
+  assert.equal((await wallet()).mercenaryFinance.debt,22);
+  assert.equal((await wallet()).mercenaryFinance.advance,undefined);
+  assert.equal((await wallet()).settled,run);
+ }finally{await fundedPage.close();}
  await assertStagingAccountBrowser(browser);
  assert.deepEqual(errors,[]);
  if(assetState!=='premium'){console.warn('::warning::Live R2 artwork unavailable; see HTTP/CORS diagnostics. Deterministic premium and outage tests remain mandatory.');if(process.env.REQUIRE_LIVE_SPRITES==='1')assert.equal(assetState,'premium');}

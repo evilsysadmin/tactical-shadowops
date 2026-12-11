@@ -1,4 +1,6 @@
-import {normalizeMercenary,bindSideJob,settleSideJob} from './mercenarySideJobs.js';
+import {chooseHelix} from './mercenaryNarrative.js';
+import {normalizeAdvanceFinance,grantAdvance,cancelAdvance,bindAdvance,settleAdvance} from './mercenaryAdvances.js';
+import {SIDE_JOBS,normalizeMercenary,bindSideJob,settleSideJob} from './mercenarySideJobs.js';
 import {normalizeGadgetStock,tradeJammers,reserveJammers,normalizeJammerDeployment,recoverJammers} from './gadgetStock.js';
 import {planIdentification} from './equipmentIdentification.js';
 import {planMaintenance} from './equipmentMaintenance.js';
@@ -27,7 +29,7 @@ export function sanitizeEconomy(value,legacyChoices={}){
  const jammerDeployment=normalizeJammerDeployment(value?.jammerDeployment,issued,count(value?.settled));
  const instances=initializeWeaponInstances(equipmentUnits.weapons,value?.weaponInstances);
  const deployment=normalizeWeaponDeployment(value?.weaponDeployment,issued,instances.ok?instances.ledger:null);
- return {...(value?.mercenary?{mercenary:normalizeMercenary(value.mercenary,issued,count(value?.settled))}:{}),...(jammerDeployment?{jammerDeployment}:{}),...(deployment?{weaponDeployment:deployment}:{}),weaponInstances:instances.ok?instances.ledger:null,...(recon?{recon}:{}),balance:Number.isSafeInteger(value?.balance)&&value.balance>=0?value.balance:STARTING_CREDITS,issued,settled:Math.min(issued,count(value?.settled)),ownedWeapons:normalizeWeaponLicenses(Object.keys(equipmentUnits.weapons)),ownedAccessories:normalizeAccessoryLicenses(Object.keys(equipmentUnits.accessories)),gadgetStock:normalizeGadgetStock(value?.gadgetStock),ammoStock:normalizeAmmoStock(value?.ammoStock),vendorStock:normalizeVendorStock(value?.vendorStock),equipmentUnits};
+ return {...(value?.mercenaryFinance?{mercenaryFinance:normalizeAdvanceFinance(value.mercenaryFinance,issued,count(value?.settled))}:{}),...(value?.mercenary?{mercenary:normalizeMercenary(value.mercenary,issued,count(value?.settled))}:{}),...(jammerDeployment?{jammerDeployment}:{}),...(deployment?{weaponDeployment:deployment}:{}),weaponInstances:instances.ok?instances.ledger:null,...(recon?{recon}:{}),balance:Number.isSafeInteger(value?.balance)&&value.balance>=0?value.balance:STARTING_CREDITS,issued,settled:Math.min(issued,count(value?.settled)),ownedWeapons:normalizeWeaponLicenses(Object.keys(equipmentUnits.weapons)),ownedAccessories:normalizeAccessoryLicenses(Object.keys(equipmentUnits.accessories)),gadgetStock:normalizeGadgetStock(value?.gadgetStock),ammoStock:normalizeAmmoStock(value?.ammoStock),vendorStock:normalizeVendorStock(value?.vendorStock),equipmentUnits};
 }
 export function readEconomy(storage){
  const choices=readDeployment(storage);let data=null;
@@ -36,6 +38,25 @@ export function readEconomy(storage){
 }
 function writeEconomy(storage,record){
  try{if(!storage)return false;storage.setItem(ECONOMY_KEY,JSON.stringify({version:1,starterWalletRepaired:true,...sanitizeEconomy(record)}));return true;}catch{return false;}
+}
+// Dossier choices are committed through the existing account wallet transaction.
+export function commitHelixChoice(storage,expectedRun,choice){
+ const record=readEconomy(storage);
+ const next=chooseHelix(record,expectedRun,choice);
+ if(!next)return {accepted:false,record};
+ return writeEconomy(storage,next)?{accepted:true,record:next}:{accepted:false,record};
+}
+// The grant and its obligation commit together, before preparation purchases.
+export function acceptSideJobAdvance(storage,id,expectedIssued){
+ const record=readEconomy(storage);
+ const next=record.issued===expectedIssued?grantAdvance(record,id):null;
+ if(!next)return {accepted:false,record};
+ return writeEconomy(storage,next)?{accepted:true,record:next}:{accepted:false,record};
+}
+export function cancelSideJobAdvance(storage){
+ const record=readEconomy(storage),next=cancelAdvance(record);
+ if(!next)return {accepted:false,record};
+ return writeEconomy(storage,next)?{accepted:true,record:next}:{accepted:false,record};
 }
 // A new deployment supersedes any previous unfinished one, as with the single active save.
 export function beginEconomyRun(storage){
@@ -51,11 +72,13 @@ export function beginEconomyRunWithStock(storage,selection={},expectedIssued,cho
  if(record.issued===Number.MAX_SAFE_INTEGER)return reject('overflow');
  const patron=bindSideJob(record,sideJob,record.issued+1);
  if(!patron.ok)return reject('contract');
+ const finance=bindAdvance(record,sideJob,record.issued+1);
+ if(!finance.ok)return reject('advance');
  const plan=reserveAmmoLots(record,selection);
  if(!plan.accepted)return reject(plan.reason);
  const gadgets=reserveJammers(plan.record,jammers);
  if(!gadgets.accepted)return reject(gadgets.reason);
- const next={...gadgets.record,issued:record.issued+1,...(sideJob!==undefined||record.mercenary?{mercenary:patron.state}:{})};
+ const next={...gadgets.record,issued:record.issued+1,...(record.mercenaryFinance?{mercenaryFinance:finance.finance}:{}),...(sideJob!==undefined||record.mercenary?{mercenary:patron.state}:{})};
  delete next.jammerDeployment;
  if(jammerAllocation!==undefined){
   if(!Array.isArray(jammerAllocation)||jammerAllocation.length!==2||jammerAllocation.some(v=>typeof v!=='boolean')||jammerAllocation.filter(Boolean).length!==jammers)return reject('quantity');
@@ -84,7 +107,9 @@ export function settleEconomyRun(storage,id,report,contract,sideJobContext){
  if(!Number.isSafeInteger(id)||id<=0||id!==record.issued||id<=record.settled||typeof report?.success!=='boolean')return {accepted:false,record,payment:null};
  const patron=settleSideJob(record,id,report,sideJobContext);
  if(!patron.ok)return {accepted:false,record,payment:null};
- const payment=patron.payment??missionPayment(report,contract);
+ const finance=settleAdvance(record,id,patron.payment,patron.contractSuccess??report.success);
+ if(!finance.ok)return {accepted:false,record,payment:null};
+ const payment=finance.payment??missionPayment(report,contract);
  if(record.balance>Number.MAX_SAFE_INTEGER-payment.total)return {accepted:false,record,payment:null};
  const equipmentUnits=report.success?addExtractedSalvage(record.equipmentUnits,report.salvage??[]):record.equipmentUnits;
  if(!equipmentUnits)return {accepted:false,record,payment:null};
@@ -96,8 +121,32 @@ export function settleEconomyRun(storage,id,report,contract,sideJobContext){
  const worn=settleEquipmentWear(equipmentUnits.weapons,recovered.ledger,record.weaponDeployment,id,report.equipmentUse);
  if(!worn.ok)return {accepted:false,record,payment:null};
  const gadgets=recoverJammers(record,id,report);if(!gadgets.ok)return {accepted:false,record,payment:null};
- const next={...record,gadgetStock:gadgets.stock,equipmentUnits,weaponInstances:worn.ledger,balance:record.balance+payment.total,settled:id,...(record.mercenary?{mercenary:patron.state}:{})};delete next.jammerDeployment;
+ const next={...record,gadgetStock:gadgets.stock,equipmentUnits,weaponInstances:worn.ledger,balance:record.balance+payment.total,settled:id,...(record.mercenaryFinance?{mercenaryFinance:finance.finance}:{}),...(record.mercenary?{mercenary:patron.state}:{})};delete next.jammerDeployment;
  return writeEconomy(storage,next)?{accepted:true,record:next,payment,wear:worn.changes,recoveredJammers:gadgets.recovered}:{accepted:false,record,payment:null};
+}
+
+// An interrupted funded deployment must not leave the company permanently
+// locked. Explicit recovery is permitted only when its active snapshot is
+// genuinely absent, never when a valid or unreadable save still exists.
+export const ACTIVE_MISSION_KEY='tactical-shadowops.mission.v1';
+export function fundedMissionRecoveryStatus(storage){
+ const record=readEconomy(storage),advance=record.mercenaryFinance?.advance,active=record.mercenary?.active;
+ if(!advance||advance.run===null)return {available:false,reason:'no-funded-run'};
+ if(!active||active.id!==advance.id||active.run!==advance.run||
+    record.issued!==advance.run||record.settled>=advance.run)return {available:false,reason:'inconsistent-run'};
+ try{
+  if(!storage||storage.getItem(ACTIVE_MISSION_KEY)!=null)return {available:false,reason:'save-present'};
+ }catch{return {available:false,reason:'storage'};}
+ return {available:true,run:advance.run,id:advance.id,amount:advance.amount};
+}
+export function recoverLostFundedMission(storage,expectedRun){
+ const record=readEconomy(storage),status=fundedMissionRecoveryStatus(storage);
+ if(!status.available||status.run!==expectedRun)return {accepted:false,record,payment:null,reason:status.available?'stale':status.reason};
+ const job=SIDE_JOBS.find(j=>j.id===status.id);
+ if(!job)return {accepted:false,record,payment:null,reason:'contract'};
+ // No fabricated equipment usage or recovered loot. Failure settlement
+ // closes the original run, applies its reputation loss and retains debt.
+ return settleEconomyRun(storage,status.run,{success:false,funding:'salvage'},null,{id:job.id,scenario:job.scenario});
 }
 
 // All purchases use the same persistent record as mission payouts. A failed

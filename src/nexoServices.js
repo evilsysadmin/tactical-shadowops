@@ -1,3 +1,5 @@
+import {helixDossier,HELIX_CHOICES} from './mercenaryNarrative.js';
+import {advanceQuote} from './mercenaryAdvances.js';
 import {sideJobOffers,sideJobQuote} from './mercenarySideJobs.js';
 import {mercenaryBoard} from './mercenaryCampaign.js';
 import {readCampaign} from './campaign.js';
@@ -40,7 +42,19 @@ export function nexoClientHistoryLabel(wallet,client){
 }
 const modes=[['trade','Compraventa'],['identify','Identificación'],['maintain','Mantenimiento'],['contracts','Encargos']];
 const reasons={funds:'Fondos insuficientes',deployed:'Reservado en una operación','invalid-ledger':'Inventario no disponible',stale:'El equipo ha cambiado',storage:'No se pudo guardar'};
-export function createNexoServices(dialog,{getWallet,allowed,identify,maintain,onChange,openMain,openSide}){
+// A receipt is derived only from a successfully committed, identified unit.
+export function nexoServiceReceipt(result,serial,mode){
+ if(!result?.accepted)return reasons[result?.reason]??'Servicio no disponible';
+ const fallback='Servicio completado · '+result.cost+' CR';
+ const wallet=result.record,ledger=wallet?.weaponInstances;
+ if(!validateWeaponInstances(wallet?.equipmentUnits?.weapons,ledger))return fallback;
+ const unit=ledger.items.find(i=>i.serial===serial);
+ if(!isWeaponIdentified(unit))return fallback;
+ const label=weaponDefinition(unit.model)?.name??'Equipo identificado';
+ const action=mode==='identify'?'Identificado':'Restaurado';
+ return action+' · '+label+' · Unidad #'+serial+' · '+unit.condition+'/100 ('+weaponConditionLabel(unit.condition)+') · '+result.cost+' CR abonados';
+}
+export function createNexoServices(dialog,{getWallet,allowed,identify,maintain,onChange,openMain,openSide,getRecovery,grantAdvance,cancelAdvance,recoverAdvance,chooseHelix}){
  const doc=dialog.ownerDocument,nav=doc.createElement('nav'),panel=doc.createElement('div'),status=doc.createElement('p'),list=doc.createElement('div');
  nav.className='nexo-service-nav';nav.setAttribute('aria-label','Servicios de NEXO');
  panel.className='nexo-service-panel';panel.hidden=true;
@@ -56,7 +70,9 @@ export function createNexoServices(dialog,{getWallet,allowed,identify,maintain,o
   if(mode==='contracts'){
    let board,wallet,offers=[];
    try{wallet=getWallet();board=mercenaryBoard(readCampaign(gameStorage()),wallet);offers=sideJobOffers(wallet);}catch{board=null;}
-   const enabled=allowed(),stamp=JSON.stringify([board,offers,enabled,wallet?.mercenary?.reputation??0,wallet?.mercenary?.clients??null]);if(signature===stamp)return;signature=stamp;
+   const enabled=allowed(),finance=wallet?.mercenaryFinance,advance=finance?.advance,recovery=advance?.run!=null?getRecovery?.():null;
+   const dossier=helixDossier(wallet);
+   const stamp=JSON.stringify([board,offers,enabled,wallet?.mercenary?.reputation??0,wallet?.mercenary?.clients??null,finance,recovery,dossier]);if(signature===stamp)return;signature=stamp;
    list.replaceChildren();
    const card=doc.createElement('article');card.className='nexo-service-item';
    const tag=doc.createElement('small');tag.textContent='CANAL RESERVADO · BLACK LEDGER';
@@ -71,23 +87,65 @@ export function createNexoServices(dialog,{getWallet,allowed,identify,maintain,o
     name.textContent=board.kind==='decision'?'Decisión pendiente':'Expediente cerrado';
     brief.textContent=board.kind==='decision'?'Elige el destino de las pruebas desde la campaña.':'No hay más encargos de la trama disponibles.';
    }
-   status.textContent=board?.balance!=null?'Fondos disponibles · '+board.balance+' CR · Reputación '+(wallet?.mercenary?.reputation??0)+'/100':'';
+   status.textContent=board?.balance!=null?'Fondos disponibles · '+board.balance+' CR · Reputación '+(wallet?.mercenary?.reputation??0)+'/100'+(finance?.debt?' · Deuda: '+finance.debt+' CR':''):'';
    card.append(tag,name,brief,note);
-   if(board&&(board.kind==='main'||board.kind==='followup')&&openMain){const button=doc.createElement('button');button.type='button';button.textContent='Abrir expediente';button.dataset.nexoMain='';button.disabled=!enabled;button.onclick=()=>{if(allowed())openMain(board.kind);};card.append(button);}
+   if(board&&(board.kind==='main'||board.kind==='followup')&&openMain){const button=doc.createElement('button');button.type='button';button.textContent='Abrir expediente';button.dataset.nexoMain='';button.disabled=!enabled||!!advance;button.onclick=()=>{if(allowed()&&!getWallet().mercenaryFinance?.advance)openMain(board.kind);};card.append(button);}
    list.append(card);
+   if(dossier){
+    const file=doc.createElement('article');file.className='nexo-service-item';file.dataset.helixDossier='';
+    const channel=doc.createElement('small');channel.textContent='INTELIGENCIA RECUPERADA · HELIX';
+    const title=doc.createElement('strong');title.textContent=dossier.title;
+    const message=doc.createElement('p');message.textContent=dossier.message;
+    file.append(channel,title,message);
+    if(dossier.choice){
+     const result=doc.createElement('small');result.textContent='Decisión registrada: '+HELIX_CHOICES.find(c=>c.id===dossier.choice).label+(dossier.completedRun?' · Cadena completada':' · Continuación disponible en Encargos');file.append(result);
+    }else{
+     const note=doc.createElement('p');note.textContent='El pago original no cambia. Decide el destino de la copia adicional; esta decisión es permanente.';file.append(note);
+     for(const choice of dossier.choices){
+      const detail=doc.createElement('small');detail.textContent=choice.detail;
+      const button=doc.createElement('button');button.type='button';button.dataset.helixChoice=choice.id;button.textContent=choice.label;
+      button.disabled=!enabled||!chooseHelix;button.onclick=()=>{if(!allowed()||!chooseHelix)return;const result=chooseHelix(dossier.run,choice.id,choice.label);signature='';refresh();onChange();status.textContent=result.accepted?'Decisión registrada':'Decisión no registrada';};
+      file.append(detail,button);
+     }
+    }
+    list.append(file);
+   }
+   if(advance){
+    const funding=doc.createElement('article');funding.className='nexo-service-item';funding.dataset.fundedJob=advance.id;
+    const label=doc.createElement('strong');label.textContent='Anticipo pendiente · '+advance.amount+' CR';
+    const note=doc.createElement('p');note.textContent=advance.run===null?'Debes desplegar el encargo financiado o cancelar el anticipo.':'Operación financiada en curso. Reanuda el expediente o liquida la misión si su guardado ha desaparecido.';
+    const resume=doc.createElement('button');resume.type='button';resume.textContent=advance.run===null?'Preparar encargo financiado':'Reanudar expediente';resume.dataset.nexoFundedResume=advance.id;resume.disabled=!enabled||!openSide;resume.onclick=()=>{if(allowed()&&openSide)openSide(advance.id);};
+    funding.append(label,note,resume);
+    if(advance.run===null&&cancelAdvance){
+     const cancel=doc.createElement('button');cancel.type='button';cancel.dataset.nexoCancelAdvance='';cancel.textContent='Cancelar anticipo';cancel.disabled=!enabled;
+     cancel.onclick=()=>{if(!allowed())return;const result=cancelAdvance();signature='';refresh();onChange();status.textContent=result.accepted?'Anticipo cancelado · Deuda: '+(result.record.mercenaryFinance?.debt??0)+' CR':'Cancelación no realizada';};funding.append(cancel);
+    }else if(recovery?.available&&recoverAdvance){
+     const close=doc.createElement('button');close.type='button';close.dataset.nexoRecoverAdvance='';close.textContent='Liquidar misión perdida';close.disabled=!enabled;
+     close.onclick=()=>{if(!allowed())return;const result=recoverAdvance(recovery.run);signature='';refresh();onChange();status.textContent=result.accepted?'Misión liquidada · Deuda: '+(result.record.mercenaryFinance?.debt??0)+' CR':'Recuperación no realizada';};funding.append(close);
+    }else if(advance.run!==null){const warning=doc.createElement('small');warning.textContent='El guardado existe o no se puede comprobar. No se eliminará ni se liquidará automáticamente.';funding.append(warning);}
+    list.append(funding);
+   }
    if(board)for(const job of offers){const entry=doc.createElement('article');entry.className='nexo-service-item';entry.dataset.sideJob=job.id;
-    const source=doc.createElement('small');source.textContent='ENCARGO SECUNDARIO · '+job.client.toUpperCase();
+    const source=doc.createElement('small');source.textContent=(job.branch?'CONTINUACIÓN HELIX · ':'ENCARGO SECUNDARIO · ')+job.client.toUpperCase();
     const title=doc.createElement('strong');title.textContent=job.title;
     const brief=doc.createElement('p');brief.textContent=job.brief;
-    const fee=doc.createElement('small');fee.textContent=job.pay+' CR · Pago contra entrega · Saqueo permitido';
+    const fee=doc.createElement('small');fee.textContent=job.pay+' CR · Pago contra entrega · Saqueo permitido'+(job.requiresIntel?' · Inteligencia adicional obligatoria':'');
     const history=doc.createElement('small');history.dataset.clientHistory=job.client;history.textContent=nexoClientHistoryLabel(wallet,job.client);
-    const button=doc.createElement('button');button.type='button';button.dataset.nexoAccept=job.id;button.textContent='Preparar encargo';button.disabled=!enabled||!openSide;button.onclick=()=>{if(allowed()&&openSide)openSide(job.id);};entry.append(source,title,brief,fee,history,button);
+    const button=doc.createElement('button');button.type='button';button.dataset.nexoAccept=job.id;button.textContent='Preparar encargo';button.disabled=!enabled||!openSide||!!advance;button.onclick=()=>{if(allowed()&&openSide&&!getWallet().mercenaryFinance?.advance)openSide(job.id);};entry.append(source,title,brief,fee,history,button);
     const quote=sideJobQuote(wallet,job.id,'negotiated');
     const negotiate=doc.createElement('button');negotiate.type='button';negotiate.dataset.nexoNegotiate=job.id;
-    negotiate.disabled=!enabled||!openSide||!quote;
+    negotiate.disabled=!enabled||!openSide||!quote||!!advance;
     negotiate.textContent=quote?'Exigir '+quote.fee+' CR':'Negociación · requiere reputación 20 y 3 éxitos con el cliente';
-    negotiate.onclick=()=>{if(allowed()&&openSide&&sideJobQuote(getWallet(),job.id,'negotiated'))openSide(job.id,'negotiated');};
-    entry.append(negotiate);list.append(entry);
+    negotiate.onclick=()=>{if(allowed()&&openSide&&!getWallet().mercenaryFinance?.advance&&sideJobQuote(getWallet(),job.id,'negotiated'))openSide(job.id,'negotiated');};
+    entry.append(negotiate);
+    const fundingQuote=advanceQuote(wallet,job.id);
+    if(grantAdvance&&!advance){
+     const fund=doc.createElement('button');fund.type='button';fund.dataset.nexoAdvance=job.id;
+     fund.disabled=!enabled||!openSide||!fundingQuote;
+     fund.textContent=fundingQuote?'Aceptar con anticipo de '+fundingQuote.amount+' CR':'Anticipo no disponible';
+     fund.onclick=()=>{if(!allowed()||!openSide||!fundingQuote)return;const result=grantAdvance(job.id,wallet.issued);if(result.accepted){openSide(job.id);return;}signature='';refresh();status.textContent='Anticipo no autorizado';};entry.append(fund);
+    }
+    list.append(entry);
    }
    return;
   }
@@ -108,7 +166,7 @@ export function createNexoServices(dialog,{getWallet,allowed,identify,maintain,o
    button.onclick=()=>{
     if(!allowed()||button.disabled)return;
     const result=mode==='identify'?identify(row.serial,row.cost):maintain(row.serial,row.condition);
-    status.textContent=result.accepted?'Servicio completado · '+result.cost+' CR':reasons[result.reason]??'Servicio no disponible';
+    status.textContent=nexoServiceReceipt(result,row.serial,mode);
     signature='';refresh();onChange();
    };
    card.append(button);

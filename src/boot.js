@@ -5,7 +5,7 @@ import {mountReleaseNotice} from './releaseNotice.js';
 import {mountMobilePresentation} from './mobilePresentation.js';
 import {configureGameStorage} from './accountStorage.js';
 import {createSessionClient,sessionRetryDelay,transientSessionError,retryInitialSession,STAGING_HOST,ISSUER} from './stagingSession.js';
-import {mayResumeSession,suspendedRetryDelay} from './sessionSuspension.js';
+import {mayResumeSession,suspendedRetryDelay,configureSessionNavigation} from './sessionSuspension.js';
 
 const sessionEvent=()=>document.dispatchEvent(new Event('tactical-session-state'));
 function local(){try{return window.localStorage;}catch{return null;}}
@@ -41,7 +41,7 @@ async function boot(){
   return !existing||existing.expiresAt-now()<45?client.renew():existing;
  });
  configureGameStorage(local(),session.subject);
- let pending=false,stopped=false,timer,cloud=null,resumeRequested=false;
+ let inFlight=null,stopped=false,timer,cloud=null,resumeRequested=false;
  let retryTimer,expiryTimer,failures=0,gameReady=false,panel=null;
  const root=document.documentElement;
  const clearRecovery=()=>{clearTimeout(retryTimer);retryTimer=undefined;failures=0;};
@@ -90,14 +90,11 @@ async function boot(){
   session=next;scheduleExpiry();
   return true;
  };
- const check=async(event)=>{
+ const runCheck=async()=>{
   if(stopped)return;
   // Lock synchronously on foreground resume even if background timers were throttled.
   if(session.expiresAt<=now()&&!suspend())return;
   if(document.hidden)return;
-  if(event)resumeRequested=true;
-  if(pending)return;
-  pending=true;
   clearTimeout(retryTimer);retryTimer=undefined;
   try{
    let next=await client.read();
@@ -115,6 +112,7 @@ async function boot(){
    }
    const periodic=!resumeRequested;resumeRequested=false;
    void stopReleaseNotice.check?.({periodic});
+   return true;
   }catch(error){
    if(stopped)return;
    if(!transientSessionError(error)){stop();return;}
@@ -127,8 +125,16 @@ async function boot(){
     root.dataset.sessionCheck='retrying';
     retryTimer=setTimeout(check,delay);
    }
-  }finally{pending=false;}
+  }
  };
+ // Foreground, timer and map navigation checks must share the same renewal.
+ const check=event=>{
+  if(event)resumeRequested=true;
+  if(inFlight)return inFlight;
+  inFlight=runCheck().finally(()=>{inFlight=null;});
+  return inFlight;
+ };
+ configureSessionNavigation(()=>check());
  const onPageShow=event=>{if(event.persisted)void check(event);};
  window.addEventListener('focus',check);
  window.addEventListener('pageshow',onPageShow);

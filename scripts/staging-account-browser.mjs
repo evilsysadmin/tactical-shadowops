@@ -40,6 +40,12 @@ export async function assertStagingAccountBrowser(browser){
     else{writes++;await route.fulfill({headers,body:JSON.stringify({status:'saved',revision:1})});}
     return;
    }
+   // Model the protected document gate as well as the session endpoint:
+   // post-navigation boot recovery alone cannot pass this regression.
+   if(route.request().isNavigationRequest()&&url.searchParams.get('scenario')==='warehouse-v1'){
+    releaseEvents.push('warehouse-document');
+    if(needsRenewal){await route.fulfill({status:401,contentType:'text/html',body:'<h1>Tu cuenta ShadowOps ID</h1>'});return;}
+   }
    const path=resolve(root,'.'+(url.pathname==='/'?'/index.html':url.pathname));
    if(!path.startsWith(root+sep)){await route.abort();return;}
    try{await route.fulfill({body:await readFile(path),contentType:types[extname(path)]||'application/octet-stream'});}
@@ -81,6 +87,23 @@ export async function assertStagingAccountBrowser(browser){
    assert.ok(releaseEvents.indexOf('session')>=0&&releaseEvents.indexOf('session')<releaseEvents.indexOf('release'));
    await page.clock.setFixedTime(new Date());
   }
+  // A map switch must renew an expired edge cookie before document navigation.
+  // The account-scoped wallet and selected URL must survive the reload.
+  const beforeMap=await page.evaluate(k=>JSON.parse(localStorage.getItem(k)),key(a));
+  needsRenewal=true;releaseEvents.length=0;
+  await page.locator('#select-warehouse').click();
+  await page.waitForURL(u=>u.searchParams.get('scenario')==='warehouse-v1');
+  await page.locator('#mission-selection').waitFor({state:'visible',timeout:30000});
+  await page.waitForFunction(()=>document.documentElement.dataset.tacticalReady==='true'&&document.querySelector('#select-warehouse')?.getAttribute('aria-pressed')==='true');
+  assert.equal(await page.locator('#select-warehouse').getAttribute('aria-pressed'),'true');
+  assert.equal(await page.locator('html').getAttribute('data-tactical-ready'),'true');
+  assert.ok(releaseEvents.includes('central-renew')&&releaseEvents.includes('session-renewed'));
+  assert.ok(releaseEvents.indexOf('session-renewed')<releaseEvents.indexOf('warehouse-document'),'renewal precedes protected map document request');
+  assert.equal((await page.evaluate(k=>JSON.parse(localStorage.getItem(k)),key(a))).balance,beforeMap.balance);
+  await page.locator('#select-black-envelope').click();
+  await page.waitForURL(u=>!u.searchParams.has('scenario'));
+  await page.waitForFunction(()=>document.documentElement.dataset.tacticalReady==='true'&&document.querySelector('#select-black-envelope')?.getAttribute('aria-pressed')==='true');
+  await page.locator('#mission-selection').waitFor({state:'visible',timeout:30000});
   // A deploy outage must not destroy the live mission or grant access after expiry.
   await page.locator('#open-briefing').click();
   await page.locator('#deploy-squad').click();

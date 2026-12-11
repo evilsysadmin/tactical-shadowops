@@ -12,3 +12,14 @@ export function suspendedRetryDelay(failures){
 export function mayResumeSession(previous,next,now){
  return !!previous&&!!next&&previous.subject===next.subject&&next.expiresAt>now;
 }
+
+// Local builds have no managed session. Protected boot installs its existing
+// single-flight verifier before loading game code; no new token client here.
+let verifyNavigation=async()=>true;
+export function configureSessionNavigation(verify){
+ if(typeof verify!=='function')throw Error('Session verifier required');
+ verifyNavigation=verify;
+}
+export async function verifySessionNavigation(){
+ return Boolean(await verifyNavigation())&&!sessionLocked();
+}

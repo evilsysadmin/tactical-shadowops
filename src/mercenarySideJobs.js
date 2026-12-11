@@ -16,6 +16,9 @@ export const SIDE_JOBS=Object.freeze([
  {id:'mantis-bank-ledger',scenario:'bank-v1',client:'Mantis',title:'Cuentas bajo custodia',brief:'El registro de acceso permite localizar una cuenta de custodia. Recupera el expediente de Cámara, la inteligencia adicional del Archivo y los datos del ordenador de Dirección. No se admiten entregas parciales.',minReputation:18,pay:450,requiresCompletedJob:'mantis-helix',requiresIntel:true,requiresComputer:Object.freeze({id:'computer-office',label:'Dirección'})},
  {id:'iris-consulate-archive',scenario:'consulate-v1',client:'Iris',title:'Identidades prestadas',brief:'El testigo extraído ha señalado el archivo del Consulado. Recupera el expediente del Despacho y descarga los datos del ordenador de Archivo sin disparos ni contacto hostil confirmado.',minReputation:23,pay:510,requiresCompletedJob:'iris-warehouse-rescue',requiresClean:true,requiresComputer:Object.freeze({id:'computer-archive',label:'Archivo'})},
  {id:'cipher-lab-audit',scenario:'lab-v1',client:'Cipher',title:'Cadena de custodia',brief:'La documentación bancaria necesita una segunda fuente. Recupera el expediente de Sala limpia, la inteligencia adicional de Biolab y los datos de su ordenador sin disparos ni contacto hostil confirmado.',minReputation:33,pay:590,requiresCompletedJob:'cipher-bank-intel',requiresClean:true,requiresIntel:true,requiresComputer:Object.freeze({id:'computer-biolab',label:'Biolab'})},
+ // Both patrons seek the same dossier. Committing to either is irreversible.
+ {id:'mantis-disputed-file',scenario:'bank-v1',client:'Mantis',title:'Custodia exclusiva',brief:'Recupera el expediente de Cámara y los registros de Dirección para el cliente corporativo. Mantis exige exclusividad sobre la entrega.',minReputation:40,pay:650,conflictGroup:'disputed-file',requiresComputer:Object.freeze({id:'computer-office',label:'Dirección'})},
+ {id:'cipher-disputed-file',scenario:'bank-v1',client:'Cipher',title:'Pruebas independientes',brief:'Recupera el mismo expediente de Cámara y la inteligencia adicional del Archivo. Cipher exige una copia independiente y una extracción limpia.',minReputation:40,pay:480,conflictGroup:'disputed-file',requiresIntel:true,requiresClean:true},
  ...HELIX_FOLLOWUPS
 ].map(Object.freeze));
 const count=n=>Number.isSafeInteger(n)&&n>=0?n:0;
@@ -86,15 +89,39 @@ export function closedSideJobFiles(record){
 export function sideJobClosure(record,id){
  return normalizeMercenary(record?.mercenary,record?.issued,record?.settled).closed?.[id]??null;
 }
+// A commitment is distinct from a settled job: a rejected rival was never
+// attempted, and must not affect success, reputation or payment statistics.
+const conflictGroups=[...new Set(SIDE_JOBS.map(j=>j.conflictGroup).filter(Boolean))];
+function normalizeCommitments(raw,issued){
+ const commitments={};
+ for(const group of conflictGroups){
+  const row=raw?.[group],job=jobFor(row?.id);
+  if(job?.conflictGroup===group&&Number.isSafeInteger(row.run)&&row.run>0&&row.run<=issued)
+   commitments[group]={id:job.id,run:row.run};
+ }
+ return commitments;
+}
+export function sideJobConflict(record,id){
+ const job=jobFor(id);
+ if(!job?.conflictGroup)return null;
+ const rival=SIDE_JOBS.find(j=>j.conflictGroup===job.conflictGroup&&j.id!==id);
+ const chosen=normalizeCommitments(record?.mercenary?.commitments,record?.issued)[job.conflictGroup];
+ return {rival:{id:rival.id,client:rival.client,title:rival.title,pay:rival.pay},chosen:chosen?.id??null,run:chosen?.run??null};
+}
+export function sideJobConflictWarning(id){
+ const conflict=sideJobConflict(null,id);
+ return conflict?'Exclusividad: al desplegar, renuncias permanentemente a '+conflict.rival.client+' · '+conflict.rival.title+' ('+conflict.rival.pay+' CR), incluso si fallas.':null;
+}
 export function normalizeMercenary(raw,issued,settled){
  const reputation=Math.min(100,count(raw?.reputation));
  const active=raw?.active,job=jobFor(active?.id);
  const clients=normalizeClients(raw?.clients,settled),story=normalizeMercenaryStory(raw?.story,settled),closed=normalizeClosed(raw?.closed,clients,settled);
- return {reputation,...(story.helix?{story}:{}),...(Object.keys(clients).length?{clients}:{}),...(Object.keys(closed).length?{closed}:{}), ...(job&&active.run===issued&&issued>settled?{active:{id:job.id,run:issued,...(Number.isSafeInteger(active.fee)&&active.fee>0?{fee:active.fee}:{}),...(active.terms==='negotiated'?{terms:'negotiated'}:{})}}:{})};
+ const commitments=normalizeCommitments(raw?.commitments,issued);
+ return {reputation,...(Object.keys(commitments).length?{commitments}:{}),...(story.helix?{story}:{}),...(Object.keys(clients).length?{clients}:{}),...(Object.keys(closed).length?{closed}:{}), ...(job&&active.run===issued&&issued>settled?{active:{id:job.id,run:issued,...(Number.isSafeInteger(active.fee)&&active.fee>0?{fee:active.fee}:{}),...(active.terms==='negotiated'?{terms:'negotiated'}:{})}}:{})};
 }
 export function sideJobOffers(record){
  const state=normalizeMercenary(record?.mercenary,record?.issued,record?.settled);
- const remaining=SIDE_JOBS.filter(j=>!state.closed?.[j.id]&&helixFollowupAvailable(state.story,j)&&(!j.requiresCompletedJob||state.closed?.[j.requiresCompletedJob]?.success===true));
+ const remaining=SIDE_JOBS.filter(j=>!state.closed?.[j.id]&&!(j.conflictGroup&&state.commitments?.[j.conflictGroup])&&helixFollowupAvailable(state.story,j)&&(!j.requiresCompletedJob||state.closed?.[j.requiresCompletedJob]?.success===true));
  const available=remaining.filter(j=>state.reputation>=j.minReputation);
  if(available.length||!remaining.length)return available;
  // No grinding the same job to unlock the next one: when all currently
@@ -127,7 +154,7 @@ export function bindSideJob(record,request,run){
  if(state.closed?.[request?.id]||previous?.id===request?.id)return {ok:false};
  const job=sideJobOffers(record).find(j=>j.id===request?.id&&j.scenario===request?.scenario);
  const quote=job?sideJobQuote(record,job.id,request.terms??'standard'):null;
- return quote?{ok:true,state:{...history,active:{id:job.id,run,fee:quote.fee,...(quote.terms==='negotiated'?{terms:quote.terms}:{})}}}:{ok:false};
+ return quote?{ok:true,state:{...history,...(job.conflictGroup?{commitments:{...history.commitments,[job.conflictGroup]:{id:job.id,run}}}:{}),active:{id:job.id,run,fee:quote.fee,...(quote.terms==='negotiated'?{terms:quote.terms}:{})}}}:{ok:false};
 }
 export function settleSideJob(record,run,report,context){
  const state=normalizeMercenary(record.mercenary,record.issued,record.settled);
@@ -144,5 +171,5 @@ export function settleSideJob(record,run,report,context){
  const items=contractSuccess?[{label:'Contrato · '+job.title,credits:fee}]:[];
  const story=discoverMercenaryStory(state,job,run,{...report,success:contractSuccess});
  const closed={...state.closed,[job.id]:{id:job.id,run,success:contractSuccess,paid:contractSuccess?fee:0}};
- return {ok:true,state:{reputation,clients,closed,...(story.helix?{story}:{})},contractSuccess,payment:{items,total:contractSuccess?fee:0}};
+ return {ok:true,state:{reputation,clients,closed,...(state.commitments?{commitments:state.commitments}:{}),...(story.helix?{story}:{})},contractSuccess,payment:{items,total:contractSuccess?fee:0}};
 }

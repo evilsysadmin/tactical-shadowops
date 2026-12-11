@@ -1,4 +1,5 @@
 import {mercenaryBoard} from './mercenaryCampaign.js';
+import {storyDossierCopy,clientDossierCopy,narrativeSignal} from './mercenaryDossiers.js';
 import {visibleRescue,rescueAtPoint,rescueFieldOrders,drawRescueTarget} from './rescueField.js';
 import {unmetContractRequirements} from './mercenaryContractRequirements.js';
 import {SIDE_JOBS,sideJobOffers,sideJobQuote} from './mercenarySideJobs.js';
@@ -679,15 +680,32 @@ function refreshMercenaryHub(wallet){
  const chapter=el('hub-chapter'),chapterList=el('hub-chapter-progress');
  const label=board.kind==='main'?'CAPÍTULO '+String(board.stage+1).padStart(2,'0')+' / '+String(CAMPAIGN_STAGES.length).padStart(2,'0')+' · '+board.title:board.kind==='followup'?'EPÍLOGO · '+board.title:board.kind==='decision'?'DECISIÓN PENDIENTE':'EXPEDIENTE CERRADO';
  chapter.textContent=label;
+ const transmission=storyDossierCopy(board);
+ el('hub-story-transmission').hidden=!transmission;
+ if(transmission){el('hub-story-sender').textContent='TRANSMISIÓN PRIVADA · '+transmission.sender.toUpperCase();el('hub-story-subtitle').textContent=transmission.subtitle;el('hub-story-message').textContent='«'+transmission.message+'»';}
+ const signal=narrativeSignal(wallet);el('hub-narrative-signal').hidden=!signal;
+ if(signal){el('hub-signal-status').textContent=signal.status;el('hub-signal-title').textContent=signal.title;el('hub-signal-message').textContent=signal.message;el('hub-signal-action').textContent=signal.action;}
  const chapterStamp=JSON.stringify(campaignRecord.map(row=>!!row.completed));
  if(chapterList.dataset.stamp!==chapterStamp){chapterList.dataset.stamp=chapterStamp;chapterList.replaceChildren(...CAMPAIGN_STAGES.map((stage,i)=>{const item=document.createElement('li'),done=!!campaignRecord[i]?.completed,current=board.kind==='main'&&board.stage===i;item.dataset.state=done?'complete':current?'current':'locked';item.textContent=String(i+1).padStart(2,'0')+' · '+(done||current?stage.name:'Clasificado');if(current)item.setAttribute('aria-current','step');return item;}));}
  el('hub-story-brief').textContent=board.brief|| (board.kind==='decision'?'Decide a quién entregar las pruebas recuperadas.':'Expediente principal cerrado.');
  el('campaign-start').disabled=board.kind!=='main'||!!advance;
  const followup=el('campaign-followup');if(followup)followup.disabled=!!advance;
- const list=el('hub-contract-list'),stamp=JSON.stringify([offers.map(j=>j.id),rep,advance??null]);
+ const list=el('hub-contract-list'),stamp=JSON.stringify([offers.map(j=>j.id),rep,advance??null,wallet.mercenary?.clients??null,wallet.mercenary?.story??null]);
  if(list.dataset.stamp===stamp)return;list.dataset.stamp=stamp;
  el('hub-contract-status').textContent=offers.length+' disponibles · Los nuevos clientes y encargos se abren al ganar reputación.'+(advance?' · Anticipo pendiente: consulta los contratos.':'');
- list.replaceChildren(...[...offers].sort((a,b)=>Number(!!b.branch)-Number(!!a.branch)||b.minReputation-a.minReputation).slice(0,3).map(job=>{const entry=document.createElement('article');entry.className='hub-job';const label=document.createElement('small');label.textContent=(job.branch?'CONTINUACIÓN · ':'')+job.client.toUpperCase()+' · '+job.pay+' CR';const title=document.createElement('strong');title.textContent=job.title;const brief=document.createElement('p');brief.textContent=job.brief;const button=document.createElement('button');button.type='button';button.dataset.hubSide=job.id;button.textContent='Preparar encargo';button.disabled=!!advance;button.onclick=()=>launchHubSide(job.id);entry.append(label,title,brief,button);return entry;}));
+ list.replaceChildren(...[...offers].sort((a,b)=>Number(!!b.branch)-Number(!!a.branch)||b.minReputation-a.minReputation).slice(0,3).map(job=>{
+  const entry=document.createElement('article');entry.className='hub-job';entry.dataset.client=job.client.toLowerCase();
+  const copy=clientDossierCopy(job,wallet),head=document.createElement('div');head.className='hub-client-header';
+  const mark=document.createElement('span');mark.className='hub-client-mark';mark.setAttribute('aria-hidden','true');mark.textContent=copy?.mark??'?';
+  const source=document.createElement('div'),label=document.createElement('small');label.textContent=(job.branch?'CONTINUACIÓN · ':'')+job.client.toUpperCase()+' · '+job.pay+' CR';
+  const channel=document.createElement('small');channel.textContent=copy?.channel??'';source.append(label,channel);head.append(mark,source);
+  const title=document.createElement('strong');title.textContent=job.title;
+  const brief=document.createElement('p');brief.textContent=job.brief;
+  const conditions=document.createElement('small');conditions.className='hub-job-terms';conditions.textContent=['Pago contra entrega','Saqueo permitido',...(copy?.conditions??[])].join(' · ');
+  const button=document.createElement('button');button.type='button';button.dataset.hubSide=job.id;button.textContent='Preparar encargo';button.disabled=!!advance;button.onclick=()=>launchHubSide(job.id);
+  const communication=document.createElement('details');communication.className='hub-client-communication';const summary=document.createElement('summary');summary.textContent='Mensaje del cliente';const voice=document.createElement('p');voice.textContent=copy?'«'+copy.voice+'»':'';const history=document.createElement('small');history.textContent=copy?.history??'';communication.append(summary,voice,history);
+  entry.append(head,title,brief,conditions,button,communication);return entry;
+ }));
 }
 function launchHubSide(id){
  if(!briefing||!selectingMission||legacyRealtimeBlocked||!sim.canConfigureArmory())return;
@@ -880,6 +898,7 @@ for(const i of [0,1])el('briefing-'+i).onclick=()=>openDossier(i,'armory');
 function openMarket(mode='trade'){const market=el('fixer-market');if(!briefing||market.open||el('operative-dossier').open||el('squad-stock').open)return;clearPreview();loadMarketBackdrop(market);marketView.refresh();stockView.refresh();accessoryMarketView.refresh();renderEconomyBalance();market.showModal();nexoServices.open(mode);}
 for(const id of ['open-fixer-market','open-fixer-selection'])el(id).onclick=()=>openMarket();
 el('open-contract-board').onclick=()=>openMarket('contracts');
+el('hub-signal-action').onclick=()=>openMarket('contracts');
 el('free-operations').open=campaignStage===null&&!followupId&&!sideSelection.requested&&campaignParams.has('scenario');
 function refreshMaintenanceStock(){renderSquadStock(el('stock-list'),readEconomy(deploymentStorage()),captureDeployment(sim),{identify:(serial,cost)=>{if(!briefing||!el('squad-stock').open)return;const result=identifyEquipmentUnit(deploymentStorage(),serial,cost);if(!result.accepted)window.alert('No se pudo identificar el arma. Comprueba los fondos y el estado del equipo.');refreshMaintenanceStock();renderEconomyBalance();sync();},maintain:(serial,condition)=>{if(!briefing||!el('squad-stock').open)return;const result=maintainEquipmentUnit(deploymentStorage(),serial,condition);if(!result.accepted)window.alert('No se pudo completar el mantenimiento. Comprueba los fondos y el estado del equipo.');refreshMaintenanceStock();renderEconomyBalance();sync();}});}
 function openStock(){const dialog=el('squad-stock');if(!briefing||dialog.open||el('operative-dossier').open||el('fixer-market').open)return;clearPreview();refreshMaintenanceStock();dialog.showModal();}

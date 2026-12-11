@@ -1,0 +1,38 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {mercenaryBoard} from '../src/mercenaryCampaign.js';
+import {sanitizeCampaign} from '../src/campaign.js';
+import {SIDE_JOBS} from '../src/mercenarySideJobs.js';
+import {storyDossierCopy,clientDossierCopy,narrativeSignal} from '../src/mercenaryDossiers.js';
+
+test('main story transmission follows the actual unlocked chapter',()=>{
+ const first=storyDossierCopy(mercenaryBoard(sanitizeCampaign(null),{balance:0}));
+ assert.equal(first.subtitle,'El origen del expediente');
+ assert.match(first.message,/Helix/);
+ const second=storyDossierCopy(mercenaryBoard(sanitizeCampaign([{attempts:1,completed:true}]),{}));
+ assert.match(second.message,/Banco Aurelia/);
+ assert.equal(storyDossierCopy({kind:'decision'}),null);
+ assert.equal(storyDossierCopy({kind:'complete'}),null);
+ assert.equal(storyDossierCopy({kind:'main',stage:99}),null);
+});
+test('client dossier gives authored voice and actual contractual conditions, not invented history',()=>{
+ const job=SIDE_JOBS.find(j=>j.id==='iris-warehouse-rescue');
+ const copy=clientDossierCopy(job,{mercenary:{reputation:100}});
+ assert.equal(copy.mark,'I');
+ assert.equal(copy.history,'Sin encargos previos registrados');
+ assert.ok(copy.conditions.length);
+ assert.equal(clientDossierCopy({client:'unknown'},{}),null);
+ const rook=SIDE_JOBS.find(j=>j.id==='rook-warehouse');
+ assert.equal(clientDossierCopy(rook,{settled:2,mercenary:{clients:{Rook:{attempts:2,completed:1}}}}).history,'1/2 encargos completados');
+});
+test('Helix signal exists only after valid recovered evidence and reflects recorded choice',()=>{
+ assert.equal(narrativeSignal({mercenary:{reputation:100}}),null);
+ const wallet={settled:5,mercenary:{story:{helix:{run:4}}}};
+ assert.equal(narrativeSignal(wallet).status,'DECISIÓN PENDIENTE');
+ wallet.mercenary.story.helix.choice='cipher';
+ assert.equal(narrativeSignal(wallet).status,'CONTINUACIÓN PENDIENTE');
+ wallet.mercenary.story.helix.completedRun=5;
+ assert.equal(narrativeSignal(wallet).status,'EXPEDIENTE RESUELTO');
+ wallet.mercenary.story.helix.run=7;
+ assert.equal(narrativeSignal(wallet),null);
+});

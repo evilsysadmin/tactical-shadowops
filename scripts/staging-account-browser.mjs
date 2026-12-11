@@ -109,6 +109,7 @@ export async function assertStagingAccountBrowser(browser){
   await page.waitForFunction(()=>document.documentElement.dataset.tacticalReady==='true'&&document.querySelector('#select-black-envelope')?.getAttribute('aria-pressed')==='true');
   await page.locator('#mission-selection').waitFor({state:'visible',timeout:30000});
   // A deploy outage must not destroy the live mission or grant access after expiry.
+  if(!await page.locator('#free-operations').evaluate(e=>e.open))await page.locator('#free-operations > summary').click();
   await page.locator('#open-briefing').click();
   await page.locator('#deploy-squad').click();
   await page.waitForFunction(()=>document.body.dataset.deployment==='deployed');

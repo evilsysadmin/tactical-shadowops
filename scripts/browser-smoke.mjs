@@ -1054,6 +1054,17 @@ try{
   },economyKey);
   await identificationPage.goto(url,{waitUntil:'domcontentloaded'});
   await identificationPage.locator('#mission-selection').waitFor({state:'visible',timeout:60000});
+  await identificationPage.locator('#open-fixer-selection').click();
+  const sizingNexo=identificationPage.locator('#fixer-market');
+  await sizingNexo.locator('[data-nexo-service="identify"]').click();
+  const artDimensions=async serial=>{
+   const box=await sizingNexo.locator('[data-service-serial="'+serial+'"] .weapon-art-viewport').boundingBox();
+   assert.ok(box&&box.width>0&&box.height>0);
+   return [Math.round(box.width),Math.round(box.height)];
+  };
+  const initialArt=await artDimensions(4);
+  assert.deepEqual(await artDimensions(3),initialArt);
+  await sizingNexo.getByRole('button',{name:'Cerrar mercado'}).click();
   await identificationPage.locator('#open-stock-selection').click();
   const stock=identificationPage.locator('#stock-list'),first=stock.locator('[data-stock-item="unknown-3"]'),second=stock.locator('[data-stock-item="unknown-4"]');
   await first.waitFor({state:'visible'});
@@ -1089,6 +1100,7 @@ try{
   await nexo.locator('[data-nexo-service="identify"]').click();
   const pending=nexo.locator('[data-service-serial="4"]');
   await pending.waitFor({state:'visible'});
+  assert.deepEqual(await artDimensions(4),initialArt,'identification art stays the same size with one remaining serial');
   assert.equal(await nexo.locator('[data-service-serial="3"]').count(),0);
   assert.ok(await nexo.locator('#market-list').isHidden());
   assert.doesNotMatch(await pending.textContent(),/71\/100/);
@@ -1103,11 +1115,14 @@ try{
   assert.match(await nexo.locator('.nexo-service-status').textContent(),/Identificado.*Veil-4.*Unidad #4.*71\/100.*25 CR abonados/);
   await nexo.locator('[data-nexo-service="maintain"]').click();
   assert.match(await pending.textContent(),/71\/100/);
+  assert.deepEqual(await artDimensions(4),initialArt,'maintenance uses the same art dimensions');
+  const beforeRepairArt=await artDimensions(3);
   await pending.locator('[data-nexo-action="maintain"]').click();
   const maintained=await readWallet();
   assert.equal(maintained.balance,292);
   assert.match(await nexo.locator('.nexo-service-status').textContent(),/Restaurado.*Veil-4.*Unidad #4.*100\/100.*58 CR abonados/);
   assert.equal(maintained.weaponInstances.items.find(i=>i.serial===4).condition,100);
+  assert.deepEqual(await artDimensions(3),beforeRepairArt,'remaining maintenance art never expands');
   assert.equal(await pending.count(),0);
   await nexo.locator('[data-nexo-service="trade"]').click();
   assert.ok(await nexo.locator('#market-list').isVisible());

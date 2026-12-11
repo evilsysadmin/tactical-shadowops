@@ -1,4 +1,3 @@
-import './nexoShowcase.css';
 import {armoryArtAccessory,createWeaponArt,createCatalogWeaponArt} from './weaponArt.js';
 import {ARMORY,FIRE_MODES,armoryAssignmentReason,weaponDefinition,STARTER_WEAPON} from './loadout.js';
 import {equipmentUnitTradePlan} from './equipmentUnitTrade.js';

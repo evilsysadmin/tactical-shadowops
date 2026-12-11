@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {mercenaryBoard} from '../src/mercenaryCampaign.js';
 import {sanitizeCampaign} from '../src/campaign.js';
 import {SIDE_JOBS} from '../src/mercenarySideJobs.js';
-import {storyDossierCopy,clientDossierCopy,narrativeSignal} from '../src/mercenaryDossiers.js';
+import {storyDossierCopy,clientDossierCopy,narrativeSignal,contractOutcomeTransmission} from '../src/mercenaryDossiers.js';
 
 test('main story transmission follows the actual unlocked chapter',()=>{
  const first=storyDossierCopy(mercenaryBoard(sanitizeCampaign(null),{balance:0}));
@@ -35,4 +35,31 @@ test('Helix signal exists only after valid recovered evidence and reflects recor
  assert.equal(narrativeSignal(wallet).status,'EXPEDIENTE RESUELTO');
  wallet.mercenary.story.helix.run=7;
  assert.equal(narrativeSignal(wallet),null);
+});
+
+test('contract transmission announces only durable settlement and actual new offers',()=>{
+ const id='rook-warehouse',before={issued:1,settled:0,mercenary:{reputation:0,active:{id,run:1}}};
+ const record={issued:1,settled:1,mercenary:{reputation:3,closed:{[id]:{id,run:1,success:true,paid:90}}}};
+ const result={accepted:true,record};
+ const message=contractOutcomeTransmission(before,result,id,1);
+ assert.equal(message.success,true);
+ assert.equal(message.title,'CONTRATO CUMPLIDO');
+ assert.deepEqual(message.newJobs,['rook-docks']);
+ assert.match(message.message,/Manifiesto de carga/);
+ assert.equal(contractOutcomeTransmission(before,{accepted:false,record},id,1),null);
+ assert.equal(contractOutcomeTransmission(before,result,id,2),null);
+ assert.equal(contractOutcomeTransmission(record,result,id,1),null);
+ assert.equal(contractOutcomeTransmission(before,result,null,1),null);
+ const failed={...record,mercenary:{reputation:0,closed:{[id]:{id,run:1,success:false,paid:0}}}};
+ const failure=contractOutcomeTransmission(before,{accepted:true,record:failed},id,1);
+ assert.equal(failure.success,false);
+ assert.equal(failure.title,'CONTRATO FALLIDO');
+ assert.deepEqual(failure.newJobs,['rook-docks']);
+});
+test('contract transmission never announces an already available offer as new',()=>{
+ const id='rook-warehouse',before={issued:5,settled:4,mercenary:{reputation:100,active:{id,run:5}}};
+ const record={issued:5,settled:5,mercenary:{reputation:100,closed:{[id]:{id,run:5,success:true,paid:90}}}};
+ const result=contractOutcomeTransmission(before,{accepted:true,record},id,5);
+ assert.deepEqual(result.newJobs,[]);
+ assert.match(result.message,/archivado/);
 });

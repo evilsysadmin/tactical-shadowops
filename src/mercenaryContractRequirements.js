@@ -1,0 +1,17 @@
+// Objectives use measured debrief evidence, not the player's score or a
+// random modifier. Successful extraction remains distinct from client success.
+export function contractRequirements(job){
+ const labels=[];
+ if(job?.requiresIntel)labels.push('Inteligencia adicional obligatoria');
+ if(job?.requiresClean)labels.push('Extracción limpia: sin disparos ni contacto hostil confirmado');
+ return labels;
+}
+export function unmetContractRequirements(job,report){
+ const missing=[];
+ if(job?.requiresIntel&&report?.intelSecured!==true)missing.push('falta la inteligencia requerida');
+ if(job?.requiresClean&&report?.clean!==true)missing.push('no se mantuvo la discreción exigida');
+ return missing;
+}
+export function contractFulfilled(job,report){
+ return report?.success===true&&unmetContractRequirements(job,report).length===0;
+}

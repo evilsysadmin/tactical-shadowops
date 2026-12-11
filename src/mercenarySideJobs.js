@@ -1,3 +1,4 @@
+import {contractFulfilled} from './mercenaryContractRequirements.js';
 import {normalizeMercenaryStory,discoverMercenaryStory,HELIX_FOLLOWUPS,helixFollowupAvailable,clientAllowsConcessions} from './mercenaryNarrative.js';
 // Paid side contracts bind to the existing economy run, never a second wallet.
 // Early rates are deliberately modest; free operations remain salvage-funded.
@@ -5,6 +6,8 @@ export const SIDE_JOBS=Object.freeze([
  {id:'rook-warehouse',scenario:'warehouse-v1',client:'Rook',title:'Documentación extraviada',brief:'Recupera el expediente del almacén. Pago contra entrega.',minReputation:0,pay:90},
  {id:'rook-docks',scenario:'docks-v1',client:'Rook',title:'Manifiesto de carga',brief:'Recupera el manifiesto retenido en el muelle.',minReputation:10,pay:230},
  {id:'mantis-helix',scenario:'lab-v1',client:'Mantis',title:'Registro de acceso',brief:'Recupera el expediente de Helix. No hace falta que preguntéis de quién es.',minReputation:15,pay:300},
+ {id:'iris-consulate',scenario:'consulate-v1',client:'Iris',title:'Valija sin ruido',brief:'Recupera el expediente del despacho del Consulado sin disparos ni contacto hostil confirmado. Una extracción comprometida no satisface el encargo.',minReputation:25,pay:360,requiresClean:true},
+ {id:'cipher-bank-intel',scenario:'bank-v1',client:'Cipher',title:'Rastro contable',brief:'Recupera el expediente de la cámara y la inteligencia del Archivo. Necesito contrastar ambos registros.',minReputation:30,pay:390,requiresIntel:true},
  ...HELIX_FOLLOWUPS
 ].map(Object.freeze));
 const count=n=>Number.isSafeInteger(n)&&n>=0?n:0;
@@ -80,7 +83,7 @@ export function settleSideJob(record,run,report,context){
  if(state.active.run!==run||context?.id!==job.id||context?.scenario!==job.scenario||
     report.funding!=='salvage'||typeof report.success!=='boolean')return {ok:false};
  if(!helixFollowupAvailable(state.story,job))return {ok:false};
- const contractSuccess=report.success&&(!job.requiresIntel||report.intelSecured===true);
+ const contractSuccess=contractFulfilled(job,report);
  const reputation=Math.max(0,Math.min(100,state.reputation+(contractSuccess?3:-2)));
  const fee=state.active.fee??job.pay;
  const clients=recordClient(state,job,run,contractSuccess,fee);

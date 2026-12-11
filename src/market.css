@@ -683,3 +683,12 @@ body[data-deployment=briefing] #predeployment-screen .briefing-actions #deploy-s
  letter-spacing:.075em;overflow-wrap:anywhere;
 }
 #fixer-market [data-closed-outcome=failure] .nexo-archive-seal{color:#e2a38d}
+
+
+/* Patron speech is part of the dossier, not another analytics card. */
+#fixer-market .nexo-client-voice{
+ margin:6px 0;padding:4px 0 4px 12px;border-left:2px solid #9c895e;
+ color:#dfd4ba;font:italic 1rem/1.5 Georgia,serif;
+}
+#fixer-market .nexo-client-voice[data-client-voice=bad],
+#fixer-market .nexo-client-voice[data-client-voice=strained]{border-left-color:#bd8167}

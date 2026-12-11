@@ -29,10 +29,10 @@ test('directional art only replaces living idle when its own sheet is loaded',()
 
 test('canonical R2 rollout requests six generic sheets and published weapon variants; override and opt-out stay supported',()=>{
  const keys=['vega','echo','guard','guard_elite','guard_heavy','guard_technical'];
- assert.deepEqual(directionalIdleTargets(),[...keys.map(key=>({key,url:DEFAULT_IDLE_SPRITE_BASE+'/'+key+'_idle_8.webp'})),{key:'vega-pistol',url:DEFAULT_IDLE_SPRITE_BASE+'/vega_idle_pistol_8.webp'},{key:'vega-smg',url:DEFAULT_IDLE_SPRITE_BASE+'/vega_idle_smg_8.webp'},{key:'vega-rifle',url:DEFAULT_IDLE_SPRITE_BASE+'/vega_idle_rifle_8.webp'}]);
+ assert.deepEqual(directionalIdleTargets(),[...keys.map(key=>({key,url:DEFAULT_IDLE_SPRITE_BASE+'/'+key+'_idle_8.webp'})),{key:'vega-pistol',url:DEFAULT_IDLE_SPRITE_BASE+'/vega_idle_pistol_8.webp'},{key:'vega-smg',url:DEFAULT_IDLE_SPRITE_BASE+'/vega_idle_smg_8.webp'},{key:'vega-rifle',url:DEFAULT_IDLE_SPRITE_BASE+'/vega_idle_rifle_8.webp'},{key:'echo-pistol',url:DEFAULT_IDLE_SPRITE_BASE+'/echo_idle_pistol_8.webp'}]);
  assert.deepEqual(directionalIdleTargets(DEFAULT_IDLE_SPRITE_BASE+'/'),directionalIdleTargets());
  assert.deepEqual(directionalIdleTargets('off'),[]);
- assert.deepEqual(directionalIdleTargets('/sprites/local/').map(x=>x.key),[...keys,'vega-pistol','vega-smg','vega-rifle']);
+ assert.deepEqual(directionalIdleTargets('/sprites/local/').map(x=>x.key),[...keys,'vega-pistol','vega-smg','vega-rifle','echo-pistol']);
 });
 
 test('real enemy profiles select matching cosmetic idle art and handle absent sheets independently',()=>{
@@ -90,4 +90,20 @@ test('rifle idle uses all eight authored directions and exact actor/family match
  assert.equal(directionalIdlePose('vega',pose,0,new Set(['vega-rifle']),undefined,'pistol'),null);
  assert.equal(directionalIdlePose('echo',pose,0,loaded,undefined,'rifle').texture,'premium-idle-echo');
  for(const frame of ['aim','walkA','crouchAim','down'])assert.equal(directionalIdlePose('vega',{frame},0,loaded,undefined,'rifle'),null);
+});
+
+test('ECHO pistol idle uses its own eight directions and independent fallback',()=>{
+ const pose={frame:'idle'},loaded=new Set(['echo','echo-pistol','vega','vega-pistol']);
+ for(let i=0;i<8;i++)assert.deepEqual(directionalIdlePose('echo',pose,i*Math.PI/4,loaded,undefined,'pistol'),{texture:'premium-idle-echo-pistol',frame:IDLE_DIRECTIONS[i],rotation:0});
+ assert.equal(directionalIdlePose('echo',pose,0,new Set(['echo','vega-pistol']),undefined,'pistol').texture,'premium-idle-echo');
+ assert.equal(directionalIdlePose('echo',pose,0,new Set(['vega-pistol']),undefined,'pistol'),null);
+ assert.equal(directionalIdlePose('vega',pose,0,new Set(['echo-pistol']),undefined,'pistol'),null);
+ const loadout=makeLoadout();
+ const select=()=>directionalIdlePose('echo',pose,0,loaded,undefined,weaponPoseClass(activeWeapon(loadout))).texture;
+ assert.equal(select(),'premium-idle-echo-pistol');
+ assert.equal(configureWeapon(loadout,'primary','mp5'),true);
+ assert.equal(select(),'premium-idle-echo');
+ assert.equal(switchWeapon(loadout,'secondary'),true);
+ assert.equal(select(),'premium-idle-echo-pistol');
+ for(const frame of ['aim','walkA','crouchAim','down'])assert.equal(directionalIdlePose('echo',{frame},0,loaded,undefined,'pistol'),null);
 });

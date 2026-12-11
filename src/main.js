@@ -1016,7 +1016,7 @@ function premiumActor(p,hostile,fx){
  else if(falling)pose.rotation+=fx.fall*.65;
  const idle=falling||p.downed?null:directionalIdlePose(key,pose,angle,idleSheets,hostile?p.profile?.id:undefined);
  const walk=falling||p.downed?null:directionalWalkPose(key,pose,angle,p.stride,walkSheets);
- const aim=falling||p.downed||hostile||key!=='vega'||!p.loadout||pose.frame!=='aim'?null:directionalAimPose(key,pose,angle,weaponPoseClass(activeWeapon(p.loadout)),aimSheets);
+ const aim=falling||p.downed||hostile||!p.loadout||pose.frame!=='aim'?null:directionalAimPose(key,pose,angle,weaponPoseClass(activeWeapon(p.loadout)),aimSheets);
  const directional=aim??walk??idle;
  const texture=directional?.texture??'premium-'+key,frame=directional?.frame??pose.frame;
  if(sprite.texture.key!==texture)sprite.setTexture(texture,frame);else sprite.setFrame(frame);

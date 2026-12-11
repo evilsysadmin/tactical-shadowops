@@ -1,4 +1,4 @@
-import {clientHistory,sideJobClosure} from './mercenarySideJobs.js';
+import {clientHistory,sideJobClosure,SIDE_JOBS} from './mercenarySideJobs.js';
 import {contractRequirements} from './mercenaryContractRequirements.js';
 import {helixDossier,helixClientRelationship,HELIX_FOLLOWUPS} from './mercenaryNarrative.js';
 

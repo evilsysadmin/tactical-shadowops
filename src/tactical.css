@@ -1036,3 +1036,35 @@ body[data-deployment=deployed] #report[data-outcome=failure]{border-top-color:#b
  #report .report-body{padding:10px;scrollbar-gutter:auto}
  #report .report-actions{padding:10px}
 }
+
+/* HQ: the existing services are locations in the hideout, not admin tiles. */
+body[data-deployment=selection] .hub-hideout{
+ margin:18px 0 10px;padding:12px 0 4px;border-top:1px solid #8a795b;
+}
+.hub-hideout>header{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.hub-hideout>header small{font-size:10px;letter-spacing:.13em;color:#d4bd87}
+.hub-hideout>header h3{margin:0;color:#e8dfcb;font:600 1.15rem Georgia,serif}
+body[data-deployment=selection] .hub-services{margin:10px 0 6px}
+body[data-deployment=selection] .hub-services button{
+ display:grid;grid-template-columns:40px minmax(0,1fr) auto;align-items:center;
+ gap:8px;padding:8px 10px;text-align:left;border-radius:2px;
+ border:1px solid #62736b;border-left:3px solid #b39a69;
+ background:repeating-linear-gradient(45deg,#d2cc9c04 0 2px,transparent 2px 6px),linear-gradient(110deg,#34382d,#16252b);
+ min-height:58px;
+}
+body[data-deployment=selection] .hub-services button:focus-visible{outline:2px solid #e8c889;outline-offset:2px}
+.hideout-sign{display:grid;place-items:center;aspect-ratio:1;border:1px solid #ad976a;color:#dfc898;font:700 1rem ui-monospace,monospace;background:#172225}
+.hideout-room{display:grid;gap:3px;min-width:0}
+.hideout-room strong{font-size:.83rem;color:#e5dfcd;overflow-wrap:anywhere}
+.hideout-room small{font-size:.72rem;color:#b9c9bf;overflow-wrap:anywhere}
+.client-recent-work ul{padding-left:17px;margin:6px 0;color:#c6d0cc}
+.client-recent-work li{margin:4px 0;overflow-wrap:anywhere}
+
+/* Keep hotspots anchored to the uncropped scene at every viewport. */
+.hideout-scene{position:relative;isolation:isolate;width:100%;aspect-ratio:1672/941;margin:10px 0 16px;overflow:hidden;border:1px solid #857651;background:#182320;box-sizing:border-box}
+.hideout-scene[hidden]{display:none}
+#hideout-art{display:block;width:100%;height:100%;object-fit:contain}
+.hideout-hotspot{position:absolute;left:var(--x);top:var(--y);transform:translate(-50%,-50%);z-index:1;min-height:44px;max-width:31%;padding:5px 9px;border:1px solid #d5bd85;background:#101b20de;color:#f0dfb8;box-shadow:0 2px 12px #000b;font-size:clamp(10px,1.15vw,14px);white-space:normal;overflow-wrap:anywhere;line-height:1.15}
+.hideout-hotspot:hover,.hideout-hotspot:focus-visible{background:#614d2a;box-shadow:0 0 22px #dfb55d88;outline:2px solid #f3d9a1;outline-offset:2px}
+@media(max-width:480px){.hideout-hotspot{padding:4px;max-width:30%;font-size:10px}}
+@media(prefers-reduced-motion:no-preference){.hideout-hotspot{transition:background .16s,box-shadow .16s}}

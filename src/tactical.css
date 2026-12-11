@@ -970,3 +970,26 @@ body[data-deployment=selection] #hub-story-message{font-size:14px;line-height:1.
 .client-portrait img[hidden],.client-portrait span[hidden]{display:none!important}
 .client-portrait[data-client=mantis]{color:#c3a578}.client-portrait[data-client=iris]{color:#b4a1d2}.client-portrait[data-client=cipher]{color:#8fbdce}
 @media(min-width:1200px) and (min-height:741px){.client-portrait{width:64px;height:64px}}
+
+/* HQ: the existing services are locations in the hideout, not admin tiles. */
+body[data-deployment=selection] .hub-hideout{
+ margin:18px 0 10px;padding:12px 0 4px;border-top:1px solid #8a795b;
+}
+.hub-hideout>header{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.hub-hideout>header small{font-size:10px;letter-spacing:.13em;color:#d4bd87}
+.hub-hideout>header h3{margin:0;color:#e8dfcb;font:600 1.15rem Georgia,serif}
+body[data-deployment=selection] .hub-hideout .hub-services{margin:10px 0 6px}
+body[data-deployment=selection] .hub-hideout .hub-services button{
+ display:grid;grid-template-columns:40px minmax(0,1fr) auto;align-items:center;
+ gap:8px;padding:8px 10px;text-align:left;border-radius:2px;
+ border:1px solid #62736b;border-left:3px solid #b39a69;
+ background:repeating-linear-gradient(45deg,#d2cc9c04 0 2px,transparent 2px 6px),linear-gradient(110deg,#34382d,#16252b);
+ min-height:58px;
+}
+body[data-deployment=selection] .hub-hideout .hub-services button:focus-visible{outline:2px solid #e8c889;outline-offset:2px}
+.hideout-sign{display:grid;place-items:center;aspect-ratio:1;border:1px solid #ad976a;color:#dfc898;font:700 1rem ui-monospace,monospace;background:#172225}
+.hideout-room{display:grid;gap:3px;min-width:0}
+.hideout-room strong{font-size:.83rem;color:#e5dfcd;overflow-wrap:anywhere}
+.hideout-room small{font-size:.72rem;color:#b9c9bf;overflow-wrap:anywhere}
+.client-recent-work ul{padding-left:17px;margin:6px 0;color:#c6d0cc}
+.client-recent-work li{margin:4px 0;overflow-wrap:anywhere}

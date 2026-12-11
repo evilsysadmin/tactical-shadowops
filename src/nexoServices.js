@@ -42,6 +42,11 @@ export function nexoClientHistoryLabel(wallet,client){
  return 'Historial: '+row.completed+'/'+row.attempts+' completados'+paid+' · Fiabilidad del cliente sin evaluar';
 }
 const modes=[['trade','Compraventa'],['identify','Identificación'],['maintain','Mantenimiento'],['contracts','Encargos']];
+const serviceScenes={
+ identify:['BANCO DE ANÁLISIS','Sin identificar, el material es una incógnita.'],
+ maintain:['TALLER DE NEXO','El desgaste se paga aquí o sobre el terreno.'],
+ contracts:['BLACK LEDGER','Expedientes, clientes y condiciones de cada encargo.']
+};
 const reasons={funds:'Fondos insuficientes',deployed:'Reservado en una operación','invalid-ledger':'Inventario no disponible',stale:'El equipo ha cambiado',storage:'No se pudo guardar'};
 // A receipt is derived only from a successfully committed, identified unit.
 export function nexoServiceReceipt(result,serial,mode){
@@ -60,7 +65,10 @@ export function createNexoServices(dialog,{getWallet,allowed,identify,maintain,o
  nav.className='nexo-service-nav';nav.setAttribute('aria-label','Servicios de NEXO');
  panel.className='nexo-service-panel';panel.hidden=true;
  status.className='nexo-service-status';status.setAttribute('role','status');
- list.className='nexo-service-list';panel.append(status,list);
+ list.className='nexo-service-list';
+ const scene=doc.createElement('header'),sceneTitle=doc.createElement('h3'),sceneLine=doc.createElement('p');
+ scene.className='nexo-scene-heading';scene.append(sceneTitle,sceneLine);
+ panel.append(scene,status,list);
  dialog.querySelector('.fixer-terminal').after(nav,panel);
  const tradeNodes=[...dialog.children].filter(e=>e.matches('.market-category-nav,#market-category,.fixer-toolbar,#market-status,#market-stock,#market-accessories,#market-list,small'));
  for(const node of tradeNodes)node.dataset.nexoTrade='';
@@ -75,7 +83,7 @@ export function createNexoServices(dialog,{getWallet,allowed,identify,maintain,o
    const dossier=helixDossier(wallet),relationships=['Mantis','Cipher'].map(client=>({client,relationship:helixClientRelationship(wallet,client)}));
    const stamp=JSON.stringify([board,offers,enabled,wallet?.mercenary?.reputation??0,wallet?.mercenary?.clients??null,finance,recovery,dossier,relationships]);if(signature===stamp)return;signature=stamp;
    list.replaceChildren();
-   const card=doc.createElement('article');card.className='nexo-service-item';
+   const card=doc.createElement('article');card.className='nexo-service-item';card.dataset.nexoDossier='main';
    const tag=doc.createElement('small');tag.textContent='CANAL RESERVADO · BLACK LEDGER';
    const name=doc.createElement('strong');
    const brief=doc.createElement('p');
@@ -93,7 +101,7 @@ export function createNexoServices(dialog,{getWallet,allowed,identify,maintain,o
    if(board&&(board.kind==='main'||board.kind==='followup')&&openMain){const button=doc.createElement('button');button.type='button';button.textContent='Abrir expediente';button.dataset.nexoMain='';button.disabled=!enabled||!!advance;button.onclick=()=>{if(allowed()&&!getWallet().mercenaryFinance?.advance)openMain(board.kind);};card.append(button);}
    list.append(card);
    if(dossier){
-    const file=doc.createElement('article');file.className='nexo-service-item';file.dataset.helixDossier='';
+    const file=doc.createElement('article');file.className='nexo-service-item';file.dataset.helixDossier='';file.dataset.nexoDossier='intelligence';
     const channel=doc.createElement('small');channel.textContent='INTELIGENCIA RECUPERADA · HELIX';
     const title=doc.createElement('strong');title.textContent=dossier.title;
     const message=doc.createElement('p');message.textContent=dossier.message;
@@ -117,7 +125,7 @@ export function createNexoServices(dialog,{getWallet,allowed,identify,maintain,o
     list.append(file);
    }
    if(advance){
-    const funding=doc.createElement('article');funding.className='nexo-service-item';funding.dataset.fundedJob=advance.id;
+    const funding=doc.createElement('article');funding.className='nexo-service-item';funding.dataset.fundedJob=advance.id;funding.dataset.nexoDossier='funding';
     const label=doc.createElement('strong');label.textContent='Anticipo pendiente · '+advance.amount+' CR';
     const note=doc.createElement('p');note.textContent=advance.run===null?'Debes desplegar el encargo financiado o cancelar el anticipo.':'Operación financiada en curso. Reanuda el expediente o liquida la misión si su guardado ha desaparecido.';
     const resume=doc.createElement('button');resume.type='button';resume.textContent=advance.run===null?'Preparar encargo financiado':'Reanudar expediente';resume.dataset.nexoFundedResume=advance.id;resume.disabled=!enabled||!openSide;resume.onclick=()=>{if(allowed()&&openSide)openSide(advance.id);};
@@ -131,7 +139,7 @@ export function createNexoServices(dialog,{getWallet,allowed,identify,maintain,o
     }else if(advance.run!==null){const warning=doc.createElement('small');warning.textContent='El guardado existe o no se puede comprobar. No se eliminará ni se liquidará automáticamente.';funding.append(warning);}
     list.append(funding);
    }
-   if(board)for(const job of offers){const entry=doc.createElement('article');entry.className='nexo-service-item';entry.dataset.sideJob=job.id;
+   if(board)for(const job of offers){const entry=doc.createElement('article');entry.className='nexo-service-item';entry.dataset.sideJob=job.id;entry.dataset.nexoDossier=job.branch?'followup':'contract';
     const source=doc.createElement('small');source.textContent=(job.branch?'CONTINUACIÓN HELIX · ':'ENCARGO SECUNDARIO · ')+job.client.toUpperCase();
     const title=doc.createElement('strong');title.textContent=job.title;
     const brief=doc.createElement('p');brief.textContent=job.brief;
@@ -184,6 +192,7 @@ export function createNexoServices(dialog,{getWallet,allowed,identify,maintain,o
  function select(next){
   mode=next;signature='';status.textContent='';dialog.dataset.nexoMode=next;
   panel.hidden=next==='trade';
+  const sceneCopy=serviceScenes[next];sceneTitle.textContent=sceneCopy?.[0]??'';sceneLine.textContent=sceneCopy?.[1]??'';
   for(const [id,button] of buttons)button.setAttribute('aria-pressed',String(id===next));
   refresh();
  }

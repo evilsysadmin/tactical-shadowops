@@ -313,3 +313,75 @@
  #fixer-market[data-nexo-mode=contracts] .nexo-service-list{grid-template-columns:minmax(0,1fr);gap:12px}
  #fixer-market[data-nexo-mode=contracts] .nexo-service-item{padding:16px 12px 12px}
 }
+
+/* Distinct service locations and dossier silhouettes, without external assets. */
+#fixer-market .nexo-scene-heading{
+ position:relative;display:grid;align-content:center;min-height:84px;gap:4px;
+ padding:14px 18px 14px 76px;margin:0 0 12px;
+ border:0;border-bottom:1px solid #6b6955;
+ background:linear-gradient(90deg,#203536,#111c21 72%);
+}
+#fixer-market .nexo-scene-heading::before{
+ content:'';position:absolute;left:18px;top:50%;width:40px;height:40px;
+ transform:translateY(-50%);background:currentColor;color:#95c7ba;
+ mask-size:contain;mask-repeat:no-repeat;mask-position:center;
+}
+#fixer-market[data-nexo-mode=identify] .nexo-scene-heading::before{
+ mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48' fill='none' stroke='black' stroke-width='2'%3E%3Ccircle cx='24' cy='24' r='13'/%3E%3Ccircle cx='24' cy='24' r='5'/%3E%3Cpath d='M24 2v10m0 24v10M2 24h10m24 0h10M6 6h8M6 6v8M42 42h-8m8 0v-8'/%3E%3C/svg%3E");
+}
+#fixer-market[data-nexo-mode=maintain] .nexo-scene-heading{
+ background:linear-gradient(90deg,#3b3024,#131d22 72%);
+}
+#fixer-market[data-nexo-mode=maintain] .nexo-scene-heading::before{
+ color:#d5b17b;
+ mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48' fill='none' stroke='black' stroke-width='2' stroke-linejoin='round'%3E%3Cpath d='M28 5a12 12 0 0 0-13 16L4 34a6 6 0 0 0 9 8l13-13a12 12 0 0 0 16-13l-9 5-6-6z'/%3E%3Ccircle cx='9' cy='37' r='2'/%3E%3C/svg%3E");
+}
+#fixer-market[data-nexo-mode=contracts] .nexo-scene-heading{
+ background:repeating-linear-gradient(90deg,#b6a36d08 0 1px,transparent 1px 28px),linear-gradient(90deg,#383126,#141c20 72%);
+}
+#fixer-market[data-nexo-mode=contracts] .nexo-scene-heading::before{
+ color:#dfbd82;
+ mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48' fill='none' stroke='black' stroke-width='2' stroke-linejoin='round'%3E%3Cpath d='M4 13h16l4 4h20v25H4zM10 13V6h24v11M12 25h23m-23 6h17m-17 6h10'/%3E%3C/svg%3E");
+}
+#fixer-market .nexo-scene-heading h3{
+ margin:0;color:#e5d6b8;font-size:clamp(1.05rem,2vw,1.35rem);
+ letter-spacing:.12em;font-family:monospace;
+}
+#fixer-market .nexo-scene-heading p{margin:0;color:#c0cbc7;font-size:.88rem;line-height:1.45}
+#fixer-market[data-nexo-mode=contracts] [data-nexo-dossier]{
+ --dossier-accent:#c2a16a;
+ border-top-color:var(--dossier-accent);
+ padding-top:24px;
+}
+#fixer-market[data-nexo-mode=contracts] [data-nexo-dossier]::before{
+ content:'';position:absolute;width:72px;height:8px;top:-10px;left:0;
+ background:var(--dossier-accent);clip-path:polygon(0 0,85% 0,100% 100%,0 100%);
+ pointer-events:none;
+}
+#fixer-market[data-nexo-mode=contracts] [data-nexo-dossier=main]{
+ --dossier-accent:#9fc8b9;grid-column:1/-1;
+}
+#fixer-market[data-nexo-mode=contracts] [data-nexo-dossier=intelligence]{
+ --dossier-accent:#a8b8d5;background:linear-gradient(130deg,#28333f,#141e25 70%);
+}
+#fixer-market[data-nexo-mode=contracts] [data-nexo-dossier=funding]{
+ --dossier-accent:#e0bb70;background:linear-gradient(130deg,#382f23,#161e20 70%);
+}
+#fixer-market[data-nexo-mode=contracts] [data-nexo-dossier=followup]{
+ --dossier-accent:#b9a2c9;
+}
+#fixer-market[data-nexo-mode=contracts] .nexo-service-list{row-gap:22px;padding-top:8px}
+#fixer-market[data-nexo-mode=contracts] [data-nexo-dossier]>small:first-child{color:var(--dossier-accent)}
+#fixer-market[data-nexo-mode=contracts] [data-nexo-dossier=intelligence] [data-helix-reply]{
+ padding:10px 12px;border-left:2px solid #a8b8d5;background:#0d161c;
+}
+#fixer-market .nexo-service-empty{
+ border:0;border-left:2px solid #728c83;background:#111b20;color:#c4d2cb;
+ padding:16px;line-height:1.5;grid-column:1/-1;
+}
+@media(max-width:620px){
+ #fixer-market .nexo-scene-heading{padding:10px 12px 10px 52px;min-height:70px}
+ #fixer-market .nexo-scene-heading::before{width:28px;height:28px;left:12px}
+ #fixer-market .nexo-scene-heading p{font-size:.8rem}
+ #fixer-market[data-nexo-mode=contracts] .nexo-service-list{row-gap:20px}
+}

@@ -20,6 +20,7 @@ import {renderReconnaissance} from './reconnaissanceView.js';
 import {mountMedkitArt} from './weaponArt.js';
 import {gameStorage} from './accountStorage.js';
 import {collectedSalvageDisplay} from './missionSalvage.js';
+import {renderReportSalvage} from './reportSalvageView.js';
 import {renderCarriedLoot} from './carriedLootView.js';
 import {renderInventorySlotStats} from './inventorySlotStats.js';
 import {renderInventoryAccessory,renderInventoryWeaponArt} from './inventoryAccessoryView.js';
@@ -726,6 +727,7 @@ function renderMissionPayment(report,contract){
  let loot=el('report-salvage');if(!loot){loot=document.createElement('p');loot.id='report-salvage';loot.setAttribute('role','status');line.after(loot);}
  loot.hidden=!report.salvage?.length;
  loot.textContent=loot.hidden?'':(report.success?(result.accepted?'Equipo recuperado en almacén: ':'Recuperación no registrada: '):'Equipo perdido sin extracción: ')+collectedSalvageDisplay(sim.state);
+ renderReportSalvage(loot,sim.state,report.success&&result.accepted);
  renderEconomyBalance();
 }
 function showReport(){

@@ -1,4 +1,5 @@
 import {mercenaryBoard} from './mercenaryCampaign.js';
+import {mountClientPortrait} from './nexoClientFile.js';
 import {storyDossierCopy,clientDossierCopy,narrativeSignal} from './mercenaryDossiers.js';
 import {visibleRescue,rescueAtPoint,rescueFieldOrders,drawRescueTarget} from './rescueField.js';
 import {unmetContractRequirements} from './mercenaryContractRequirements.js';
@@ -696,7 +697,7 @@ function refreshMercenaryHub(wallet){
  list.replaceChildren(...[...offers].sort((a,b)=>Number(!!b.branch)-Number(!!a.branch)||b.minReputation-a.minReputation).slice(0,3).map(job=>{
   const entry=document.createElement('article');entry.className='hub-job';entry.dataset.client=job.client.toLowerCase();
   const copy=clientDossierCopy(job,wallet),head=document.createElement('div');head.className='hub-client-header';
-  const mark=document.createElement('span');mark.className='hub-client-mark';mark.setAttribute('aria-hidden','true');mark.textContent=copy?.mark??'?';
+  const mark=document.createElement('span');mark.className='hub-client-mark';mark.setAttribute('aria-hidden','true');mark.textContent=copy?.mark??'?';mountClientPortrait(mark,job.client);
   const source=document.createElement('div'),label=document.createElement('small');label.textContent=(job.branch?'CONTINUACIÓN · ':'')+job.client.toUpperCase()+' · '+job.pay+' CR';
   const channel=document.createElement('small');channel.textContent=copy?.channel??'';source.append(label,channel);head.append(mark,source);
   const title=document.createElement('strong');title.textContent=job.title;

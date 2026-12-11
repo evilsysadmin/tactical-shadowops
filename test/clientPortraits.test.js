@@ -5,7 +5,7 @@ function fakeDocument(){
  return {createElement(tag){return {tag,dataset:{},children:[],hidden:false,setAttribute(){},append(...nodes){for(const node of nodes){node.parent=this;this.children.push(node);}},remove(){this.parent.children=this.parent.children.filter(x=>x!==this);}};}};
 }
 test('every canonical contact resolves to its exact versioned R2 key',()=>{
- for(const client of ['Rook','Mantis','Iris','Cipher'])assert.equal(clientPortraitUrl(client),CLIENT_ART_BASE+client.toLowerCase()+'.webp');
+ for(const client of ['Rook','Mantis','Iris','Cipher'])assert.equal(clientPortraitUrl(client),CLIENT_ART_BASE+client.toLowerCase()+'-portrait.webp');
  for(const client of ['Unknown','__proto__','constructor',null])assert.equal(clientPortraitUrl(client),null);
 });
 test('local fallback is present until the portrait loads successfully',()=>{

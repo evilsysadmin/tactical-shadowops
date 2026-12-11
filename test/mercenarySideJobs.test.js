@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {STARTING_CREDITS,readEconomy,beginEconomyRun,beginEconomyRunWithStock,settleEconomyRun} from '../src/economy.js';
-import {sideJobOffers} from '../src/mercenarySideJobs.js';
+import {sideJobOffers,sideJobClosure} from '../src/mercenarySideJobs.js';
 const storage=()=>{const data=new Map();return {getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v)}};
 const rookie={id:'rook-warehouse',scenario:'warehouse-v1'};
 const veteran={id:'rook-docks',scenario:'docks-v1'};
@@ -34,11 +34,15 @@ test('settlement requires the bound job and scenario, and rejects legacy salary 
 });
 test('success opens better contracts, failure lowers reputation without pay',()=>{
  const s=storage();
- for(let i=0;i<4;i++)assert.equal(settle(s,deploy(s,rookie).id).accepted,true);
- assert.equal(readEconomy(s).mercenary.reputation,12);
- assert.deepEqual(sideJobOffers(readEconomy(s)).map(j=>j.id),[rookie.id,veteran.id]);
+ assert.equal(settle(s,deploy(s,rookie).id).accepted,true);
+ assert.equal(readEconomy(s).mercenary.reputation,3);
+ assert.deepEqual(sideJobOffers(readEconomy(s)).map(j=>j.id),[veteran.id]);
+ assert.equal(deploy(s,rookie).accepted,false);
  const failed=settle(s,deploy(s,veteran).id,veteran,{success:false,funding:'salvage'});
- assert.equal(failed.payment.total,0);assert.equal(failed.record.mercenary.reputation,10);
+ assert.equal(failed.payment.total,0);assert.equal(failed.record.mercenary.reputation,1);
+ assert.equal(deploy(s,veteran).accepted,false);
+ assert.equal(sideJobClosure(readEconomy(s),veteran.id).success,false);
+ assert.ok(sideJobOffers(readEconomy(s)).length);
 });
 test('free operation supersedes previous run but cannot earn patron payout or reputation',()=>{
  const s=storage(),old=deploy(s,rookie).id,free=beginEconomyRun(s);
@@ -53,4 +57,27 @@ test('failed write does not advance reputation or credit a fee',()=>{
  assert.equal(readEconomy(s).balance,STARTING_CREDITS);
  assert.equal(readEconomy(s).mercenary.reputation,0);
  assert.equal(settle(s,run).accepted,true);
+});
+
+test('closed IDs survive later free operations and legacy history migration',()=>{
+ const s=storage(),key='tactical-shadowops:economy:v1';
+ const run=deploy(s,rookie);assert.equal(settle(s,run.id).accepted,true);
+ let raw=JSON.parse(s.getItem(key));delete raw.mercenary.closed;s.setItem(key,JSON.stringify(raw));
+ assert.equal(sideJobClosure(readEconomy(s),rookie.id).run,run.id);
+ assert.equal(deploy(s,rookie).accepted,false);
+ const free=beginEconomyRun(s);assert.ok(free);
+ assert.equal(settleEconomyRun(s,free,report).accepted,true);
+ raw=JSON.parse(s.getItem(key));delete raw.mercenary.clients;s.setItem(key,JSON.stringify(raw));
+ assert.equal(sideJobClosure(readEconomy(s),rookie.id).success,true);
+ assert.equal(deploy(s,rookie).accepted,false);
+});
+test('failed settlement write does not create closure; active run cannot be rebound',()=>{
+ const s=storage(),run=deploy(s,rookie);
+ assert.equal(deploy(s,rookie).accepted,false);
+ assert.equal(sideJobClosure(readEconomy(s),rookie.id),null);
+ const blocked={getItem:s.getItem,setItem(){throw Error('quota')}};
+ assert.equal(settle(blocked,run.id).accepted,false);
+ assert.equal(sideJobClosure(readEconomy(s),rookie.id),null);
+ assert.equal(settle(s,run.id).accepted,true);
+ assert.equal(deploy(s,rookie).accepted,false);
 });

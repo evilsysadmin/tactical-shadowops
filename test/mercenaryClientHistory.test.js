@@ -4,6 +4,7 @@ import {readEconomy,beginEconomyRun,beginEconomyRunWithStock,settleEconomyRun} f
 import {clientHistory,sideJobOffers,CLIENT_HISTORY_LIMIT} from '../src/mercenarySideJobs.js';
 const storage=()=>{const data=new Map();return {getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v)}};
 const rook={id:'rook-warehouse',scenario:'warehouse-v1'};
+const docks={id:'rook-docks',scenario:'docks-v1'};
 const mantis={id:'mantis-helix',scenario:'lab-v1'};
 const deploy=(s,job)=>beginEconomyRunWithStock(s,{},undefined,undefined,0,undefined,job);
 const finish=(s,id,job,success=true)=>settleEconomyRun(s,id,{success,funding:'salvage'},null,job);
@@ -16,14 +17,14 @@ test('legacy reputation does not invent a client relationship',()=>{
 });
 test('settled successes and failures have separate client records and actual payment',()=>{
  const s=storage();
- for(let i=0;i<5;i++)play(s,rook);
+ play(s,rook);play(s,docks,false);
  assert.equal(sideJobOffers(readEconomy(s)).some(j=>j.id===mantis.id),true);
  play(s,mantis);
- play(s,mantis,false);
  const record=readEconomy(s),r=clientHistory(record,'Rook'),m=clientHistory(record,'Mantis');
- assert.deepEqual([r.attempts,r.completed,r.failed],[5,5,0]);
- assert.deepEqual([m.attempts,m.completed,m.failed],[2,1,1]);
- assert.deepEqual(m.recent.map(x=>[x.success,x.paid]),[[false,0],[true,300]]);
+ assert.deepEqual([r.attempts,r.completed,r.failed],[2,1,1]);
+ assert.deepEqual([m.attempts,m.completed,m.failed],[1,1,0]);
+ assert.deepEqual(r.recent.map(x=>[x.success,x.paid]),[[false,0],[true,90]]);
+ assert.deepEqual(m.recent.map(x=>[x.success,x.paid]),[[true,300]]);
 });
 test('reload, free work and replay cannot erase or manufacture client history',()=>{
  const s=storage();const done=play(s,rook);
@@ -31,15 +32,17 @@ test('reload, free work and replay cannot erase or manufacture client history',(
  assert.equal(finish(s,done.record.settled,rook).accepted,false);
  const free=beginEconomyRun(s);assert.equal(settleEconomyRun(s,free,{success:true,funding:'salvage'}).accepted,true);
  assert.deepEqual(clientHistory(readEconomy(s),'Rook'),before);
- const id=deploy(s,rook).id;
+ assert.equal(deploy(s,rook).accepted,false);
+ const id=deploy(s,docks).id;
  const blocked={getItem:s.getItem,setItem(){throw Error('quota')}};
- assert.equal(finish(blocked,id,rook).accepted,false);
+ assert.equal(finish(blocked,id,docks).accepted,false);
  assert.deepEqual(clientHistory(readEconomy(s),'Rook'),before);
- assert.equal(finish(s,id,rook).accepted,true);
+ assert.equal(finish(s,id,docks).accepted,true);
  assert.equal(clientHistory(readEconomy(s),'Rook').attempts,2);
 });
 test('recent history remains bounded and ordered while lifetime counters persist',()=>{
- const s=storage();for(let i=0;i<12;i++)play(s,rook);
+ const s=storage();s.setItem('tactical-shadowops:economy:v1',JSON.stringify({version:1,starterWalletRepaired:true,balance:100,issued:12,settled:12,mercenary:{reputation:36,clients:{Rook:{attempts:12,completed:12,recent:Array.from({length:12},(_,i)=>({id:rook.id,run:12-i,success:true,paid:90}))}}}}));
+ assert.equal(deploy(s,rook).accepted,false);
  const row=clientHistory(readEconomy(s),'Rook');
  assert.equal(row.attempts,12);assert.equal(row.completed,12);
  assert.equal(row.recent.length,CLIENT_HISTORY_LIMIT);

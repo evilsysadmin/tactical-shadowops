@@ -7,7 +7,7 @@ const job={id:'rook-warehouse',scenario:'warehouse-v1'};
 const storage=()=>{const map=new Map();return {getItem:k=>map.get(k)??null,setItem:(k,v)=>map.set(k,v)}};
 const deploy=(s,j=job)=>beginEconomyRunWithStock(s,{},undefined,undefined,0,undefined,j);
 const finish=(s,id,success=true)=>settleEconomyRun(s,id,{success,funding:'salvage'},null,job);
-function qualified(){const s=storage();for(let i=0;i<4;i++){const run=deploy(s);assert.equal(run.accepted,true);assert.equal(finish(s,run.id).accepted,true);}return s;}
+function qualified(){const s=storage();s.setItem(key,JSON.stringify({version:1,starterWalletRepaired:true,balance:460,issued:4,settled:4,mercenary:{reputation:12,clients:{Rook:{attempts:4,completed:4,recent:[]}}}}));return s;}
 const grant=s=>acceptSideJobAdvance(s,job.id,readEconomy(s).issued);
 test('advance requires trust earned with the client and no stale or duplicate grant',()=>{
  const s=storage();assert.equal(grant(s).accepted,false);
@@ -54,9 +54,10 @@ test('failed funded mission creates debt, later paid work amortizes it without b
  const free=beginEconomyRun(s);assert.ok(free);
  assert.equal(settleEconomyRun(s,free,{success:true,funding:'salvage'}).payment.total,0);
  assert.equal(readEconomy(s).mercenaryFinance.debt,22);
- const next=deploy(s);assert.equal(finish(s,next.id).payment.total,68);
+ const nextJob={id:'rook-docks',scenario:'docks-v1'};
+ const next=deploy(s,nextJob);assert.equal(settleEconomyRun(s,next.id,{success:true,funding:'salvage'},null,nextJob).payment.total,208);
  assert.equal(readEconomy(s).mercenaryFinance.debt,0);
- assert.equal(grant(s).accepted,true);
+ assert.equal(grant(s).accepted,false);
 });
 test('failed writes cannot create advance credits or cancel the obligation',()=>{
  const s=qualified(),before=readEconomy(s),blocked={getItem:s.getItem,setItem(){throw Error('quota')}};

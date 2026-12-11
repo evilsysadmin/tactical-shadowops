@@ -1,11 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readEconomy,beginEconomyRun,beginEconomyRunWithStock,settleEconomyRun,acceptSideJobAdvance,fundedMissionRecoveryStatus,recoverLostFundedMission,ACTIVE_MISSION_KEY} from '../src/economy.js';
+const key='tactical-shadowops:economy:v1';
 const job={id:'rook-warehouse',scenario:'warehouse-v1'};
 const storage=()=>{const map=new Map();return {getItem:k=>map.get(k)??null,setItem:(k,v)=>map.set(k,v),removeItem:k=>map.delete(k)}};
 const deploy=s=>beginEconomyRunWithStock(s,{},undefined,undefined,0,undefined,job);
 const complete=(s,id)=>settleEconomyRun(s,id,{success:true,funding:'salvage'},null,job);
-function funded(){const s=storage();for(let i=0;i<4;i++){const run=deploy(s);assert.equal(run.accepted,true);assert.equal(complete(s,run.id).accepted,true);}assert.equal(acceptSideJobAdvance(s,job.id,readEconomy(s).issued).accepted,true);const run=deploy(s);assert.equal(run.accepted,true);return {s,id:run.id};}
+function qualified(){const s=storage();s.setItem(key,JSON.stringify({version:1,starterWalletRepaired:true,balance:460,issued:4,settled:4,mercenary:{reputation:12,clients:{Rook:{attempts:4,completed:4,recent:[]}}}}));return s;}
+function funded(){const s=qualified();assert.equal(acceptSideJobAdvance(s,job.id,readEconomy(s).issued).accepted,true);const run=deploy(s);assert.equal(run.accepted,true);return {s,id:run.id};}
 test('missing snapshot permits explicit failure settlement once, with debt and reputation loss',()=>{
  const {s,id}=funded(),before=readEconomy(s);
  assert.deepEqual(fundedMissionRecoveryStatus(s),{available:true,run:id,id:job.id,amount:22});
@@ -44,7 +46,6 @@ test('ordinary runs and pending grants cannot be closed through lost-run recover
  const s=storage(),run=deploy(s);
  assert.equal(recoverLostFundedMission(s,run.id).accepted,false);
  assert.equal(complete(s,run.id).accepted,true);
- for(let i=0;i<3;i++)assert.equal(complete(s,deploy(s).id).accepted,true);
- assert.equal(acceptSideJobAdvance(s,job.id,readEconomy(s).issued).accepted,true);
- assert.equal(fundedMissionRecoveryStatus(s).available,false);
+ const q=qualified();assert.equal(acceptSideJobAdvance(q,job.id,readEconomy(q).issued).accepted,true);
+ assert.equal(fundedMissionRecoveryStatus(q).available,false);
 });

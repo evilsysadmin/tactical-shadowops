@@ -39,5 +39,6 @@ test('clean extraction with the exact data pays once, even without neutralizatio
  assert.equal(r.neutralized,0);
  assert.equal(settleEconomyRun(s,run.id,r,null,job).payment.total,440);
  assert.equal(settleEconomyRun(s,run.id,r,null,job).accepted,false);
- assert.ok(sideJobOffers(readEconomy(s)).some(j=>j.id===job.id));
+ assert.ok(!sideJobOffers(readEconomy(s)).some(j=>j.id===job.id));
+ assert.equal(deploy(s).accepted,false);
 });

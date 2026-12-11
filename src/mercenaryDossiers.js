@@ -1,6 +1,6 @@
-import {clientHistory} from './mercenarySideJobs.js';
+import {clientHistory,sideJobClosure} from './mercenarySideJobs.js';
 import {contractRequirements} from './mercenaryContractRequirements.js';
-import {helixDossier,helixClientRelationship} from './mercenaryNarrative.js';
+import {helixDossier,helixClientRelationship,HELIX_FOLLOWUPS} from './mercenaryNarrative.js';
 
 // Authored fictional communications, never presented as observed player history.
 // Only the currently unlocked stage or offered contract is projected by the hub.
@@ -28,5 +28,7 @@ export function clientDossierCopy(job,wallet){
 export function narrativeSignal(wallet){
  const dossier=helixDossier(wallet);
  if(!dossier)return null;
+ const job=HELIX_FOLLOWUPS.find(j=>j.branch===dossier.choice),closed=job&&sideJobClosure(wallet,job.id);
+ if(closed&&!closed.success)return {title:dossier.title,status:'CONTINUACIÓN FALLIDA',message:'El encargo de seguimiento ha quedado cerrado sin cumplir sus condiciones. Consulta el expediente.',action:'Abrir expediente'};
  return {title:dossier.title,status:!dossier.choice?'DECISIÓN PENDIENTE':dossier.completedRun?'EXPEDIENTE RESUELTO':'CONTINUACIÓN PENDIENTE',message:!dossier.choice?'La inteligencia extraída contradice el briefing de Mantis. Hay que decidir quién recibe la copia.':dossier.completedRun?'Consulta las respuestas de los clientes en el expediente.':'Tu decisión ha abierto un nuevo encargo.',action:!dossier.choice?'Examinar pruebas':'Abrir expediente'};
 }

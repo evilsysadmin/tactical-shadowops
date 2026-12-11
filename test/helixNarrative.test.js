@@ -16,15 +16,16 @@ test('Helix dossier requires completed Mantis contract and recovered secondary i
  assert.equal(finish(s,run.id,rook).accepted,false);
  assert.equal(finish(s,run.id,job,true,false).accepted,true);
  assert.equal(helixDossier(readEconomy(s)),null);
- const failed=deploy(s);assert.equal(finish(s,failed.id,job,false,true).accepted,true);
- assert.equal(helixDossier(readEconomy(s)),null);
+ assert.equal(deploy(s).accepted,false);
+ const failedStore=storage(),failed=deploy(failedStore);assert.equal(finish(failedStore,failed.id,job,false,true).accepted,true);
+ assert.equal(helixDossier(readEconomy(failedStore)),null);assert.equal(deploy(failedStore).accepted,false);
  const other=deploy(s,rook);assert.equal(finish(s,other.id,rook).accepted,true);
  assert.equal(helixDossier(readEconomy(s)),null);
- const correct=deploy(s);const result=finish(s,correct.id);
+ const fresh=storage(),correct=deploy(fresh);const result=finish(fresh,correct.id);
  assert.equal(result.accepted,true);assert.equal(result.payment.total,300);
- assert.equal(helixDossier(readEconomy(s)).run,correct.id);
- assert.equal(helixDossier(readEconomy(s)).choices.length,3);
- assert.equal(finish(s,correct.id).accepted,false);
+ assert.equal(helixDossier(readEconomy(fresh)).run,correct.id);
+ assert.equal(helixDossier(readEconomy(fresh)).choices.length,3);
+ assert.equal(finish(fresh,correct.id).accepted,false);
 });
 test('all decisions are mutually exclusive, persisted and do not modify balance',()=>{
  for(const choice of ['deliver','negotiate','cipher']){
@@ -37,7 +38,7 @@ test('all decisions are mutually exclusive, persisted and do not modify balance'
   assert.equal(helixDossier(readEconomy(s)).choice,choice);
   assert.deepEqual(helixDossier(readEconomy(s)).choices,[]);
   assert.equal(commitHelixChoice(s,run.id,'deliver').accepted,false);
-  const repeat=deploy(s);assert.equal(finish(s,repeat.id).accepted,true);
+  assert.equal(deploy(s).accepted,false);
   assert.equal(helixDossier(readEconomy(s)).run,run.id);
   assert.equal(helixDossier(readEconomy(s)).choice,choice);
   const free=beginEconomyRun(s);assert.ok(free);

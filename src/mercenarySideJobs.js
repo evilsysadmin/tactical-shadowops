@@ -10,6 +10,7 @@ export const SIDE_JOBS=Object.freeze([
  {id:'cipher-bank-intel',scenario:'bank-v1',client:'Cipher',title:'Rastro contable',brief:'Recupera el expediente de la cámara y la inteligencia del Archivo. Necesito contrastar ambos registros.',minReputation:30,pay:390,requiresIntel:true},
  {id:'rook-docks-blackout',scenario:'docks-v1',client:'Rook',title:'Turno a oscuras',brief:'Recupera el expediente de Capitanía y mantén el apagón del taller hasta extraer. Los vigilantes pueden restablecer la iluminación; si lo hacen, el contrato queda incumplido.',minReputation:35,pay:410,requiresBreaker:Object.freeze({id:'breaker-workshop',label:'Taller'})},
  {id:'cipher-hotel-recon',scenario:'hotel-v1',client:'Cipher',title:'Plano de vigilancia',brief:'Recupera el expediente de la suite y descarga los datos del ordenador de Seguridad. Necesito conocer las patrullas del hotel. Evita disparos y contacto hostil confirmado.',minReputation:35,pay:440,requiresClean:true,requiresComputer:Object.freeze({id:'computer-security',label:'Seguridad'})},
+ {id:'iris-warehouse-rescue',scenario:'warehouse-v1',client:'Iris',title:'Un testigo incómodo',brief:'Un informante está retenido en el Archivo del almacén. Localízalo, libera al civil y extrae a los tres con vida. No hay expediente que recuperar; el saqueo sigue permitido.',minReputation:20,pay:480,rescue:Object.freeze({id:'warehouse-witness',name:'Informante',x:17.5,y:10.5})},
  ...HELIX_FOLLOWUPS
 ].map(Object.freeze));
 const count=n=>Number.isSafeInteger(n)&&n>=0?n:0;

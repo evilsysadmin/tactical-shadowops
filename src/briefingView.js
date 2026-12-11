@@ -11,6 +11,7 @@ import {PERKS} from './perks.js';
 import {scenarioById} from './scenarios.js';
 import {predeploymentArtUrl} from './art.js';
 import {observedGuards} from './guardKnowledge.js';
+import {visibleRescue} from './rescueField.js';
 import {exploredTerrain,visibleTerrain} from './explorationMemory.js';
 // Field intelligence is deliberately coarse: the briefing rates the threat,
 // it does not inventory the building. Exact systems are discovered in play.
@@ -110,7 +111,7 @@ export function briefingRouteLabel(sim){
 }
 export function briefingSummary(sim,career={},contractRecord={}){
  const o=sim.operation,s=sim.state,threat=threatAssessment(s),contract=missionContract(sim),reserved=trustedContactIntel(s,contractRecord,contract.id);
- return {operation:o.label,scenario:sim.scenario||'black-envelope',objective:'Recupera el expediente en '+o.room+'. Hay material recuperable junto al objetivo.'+(sim.level?.requiresIntel?' La inteligencia de '+s.intel.room+' también es obligatoria.':''),extraction:'Extrae a la escuadra completa desde '+o.exitRoom+'.',intel:(s.mode==='turns'?'Modo por turnos · AP por operativo y ronda':'Tiempo real · pausa táctica disponible')+(difficultyLabel(s.difficulty)?' · '+difficultyLabel(s.difficulty)+': '+difficultyDetail(s.difficulty,s.mode):'')+(briefingRouteLabel(sim)?' · '+briefingRouteLabel(sim):''),optional:s.intel?(sim.level?.requiresIntel?'Obligatorio: inteligencia secundaria en ':'Opcional: inteligencia secundaria en ')+s.intel.room+' y material adicional.':'',threat,security:[threat.note,reserved].filter(Boolean).join(' '),advice:squadAdvice(s,threat),contract,difficultyName:difficultyLabel(s.difficulty)||'Estándar',contractHistory:contractRecordLabel(contractRecord,contract.id),contacts:contactNetworkSummary(contractRecord,contract.id),
+ return {operation:o.label,scenario:sim.scenario||'black-envelope',objective:s.rescueOnly?'Localiza y libera al informante retenido en '+o.room+'. No hay expediente que recuperar.':'Recupera el expediente en '+o.room+'. Hay material recuperable junto al objetivo.'+(sim.level?.requiresIntel?' La inteligencia de '+s.intel.room+' también es obligatoria.':''),extraction:s.rescueOnly?'Extrae al informante y a ambos operativos con vida desde '+o.exitRoom+'.':'Extrae a la escuadra completa desde '+o.exitRoom+'.',intel:(s.mode==='turns'?'Modo por turnos · AP por operativo y ronda':'Tiempo real · pausa táctica disponible')+(difficultyLabel(s.difficulty)?' · '+difficultyLabel(s.difficulty)+': '+difficultyDetail(s.difficulty,s.mode):'')+(briefingRouteLabel(sim)?' · '+briefingRouteLabel(sim):''),optional:s.intel?(sim.level?.requiresIntel?'Obligatorio: inteligencia secundaria en ':'Opcional: inteligencia secundaria en ')+s.intel.room+' y material adicional.':'',threat,security:[threat.note,reserved].filter(Boolean).join(' '),advice:squadAdvice(s,threat),contract,difficultyName:difficultyLabel(s.difficulty)||'Estándar',contractHistory:contractRecordLabel(contractRecord,contract.id),contacts:contactNetworkSummary(contractRecord,contract.id),
   service:s.agents.map(a=>serviceLine(a,career)),
   skills:s.agents.map(a=>{const progress=skillTrainingProgress(operativeCareer(career,a.name));return SKILLS.map(({id,name})=>({id,name,short:SKILL_SHORT[id],value:a.skills?.[id]??50,progress:progress[id]}));}),
   perks:s.agents.map(a=>PERKS.filter(p=>a.perks?.includes(p.id)).map(p=>({name:p.name,effect:p.effect}))),
@@ -143,7 +144,8 @@ export function knownMapContacts(sim){
  const inMap=p=>Number.isFinite(p?.x)&&Number.isFinite(p?.y)&&p.x>=0&&p.x<sim.w&&p.y>=0&&p.y<sim.h;
  const allies=sim.state.agents.filter(inMap).map(p=>({x:p.x,y:p.y,kind:'ally',label:p.name}));
  const hostiles=observedGuards(sim).filter(inMap).map(p=>({x:p.x,y:p.y,kind:p.hp>0?'hostile':'body'}));
- return [...allies,...hostiles];
+ const rescue=visibleRescue(sim);
+ return [...allies,...hostiles,...(rescue&&inMap(rescue)?[{x:rescue.x,y:rescue.y,kind:'rescue',label:rescue.name}]:[])];
 }
 export function drawBriefingMap(canvas,sim,contractRecord={}, {live=false}={}){
  const ctx=canvas.getContext?.('2d');if(!ctx)return false;
@@ -168,13 +170,13 @@ export function drawBriefingMap(canvas,sim,contractRecord={}, {live=false}={}){
  const mark=(p,color,label)=>{const x=p.x*cell,y=p.y*cell;ctx.strokeStyle=color;ctx.lineWidth=2*k;ctx.beginPath();ctx.arc(x,y,cell*.42,0,Math.PI*2);ctx.stroke();ctx.fillStyle=color;ctx.beginPath();ctx.arc(x,y,3*k,0,Math.PI*2);ctx.fill();ctx.font='700 '+Math.round(11*k)+'px ui-monospace,monospace';const below=p.y<2.2;ctx.fillStyle='rgba(6,16,22,.8)';const tw=ctx.measureText(label).width+8,ty=below?y+cell*.8:y-cell*.8;ctx.fillRect(x-tw/2,ty-8*k,tw,16*k);ctx.fillStyle=color;ctx.fillText(label,x,ty);};
  // Small labeled reconnaissance marks sit below the primary objective/exit.
  for(const p of trustedContactMapMarkers(sim,contractRecord))mark(p,'#91d3ff',p.label);
- mark(sim.objective,'#f0c46c','OBJETIVO');mark(sim.exit,'#6bd6a0','EXTRACCIÓN');
+ mark(sim.objective,'#f0c46c',sim.state.rescueOnly?'ÚLTIMA UBICACIÓN':'OBJETIVO');mark(sim.exit,'#6bd6a0','EXTRACCIÓN');
  if(live)for(const p of knownMapContacts(sim)){
   const x=p.x*cell,y=p.y*cell;
-  ctx.fillStyle=p.kind==='ally'?'#78e3ba':p.kind==='hostile'?'#ff8b79':'#c6a69a';
+  ctx.fillStyle=p.kind==='ally'?'#78e3ba':p.kind==='hostile'?'#ff8b79':p.kind==='rescue'?'#e8c98a':'#c6a69a';
   ctx.strokeStyle='#0d2430';ctx.lineWidth=2*k;
   ctx.beginPath();ctx.arc(x,y,cell*.21,0,Math.PI*2);ctx.fill();ctx.stroke();
-  if(p.kind==='ally'){ctx.font='700 '+Math.round(11*k)+'px ui-monospace,monospace';ctx.fillText(p.label,x,y+cell*.42);}
+  if(p.kind==='ally'||p.kind==='rescue'){ctx.font='700 '+Math.round(11*k)+'px ui-monospace,monospace';ctx.fillText(p.label,x,y+cell*.42);}
  }
  return true;
 }

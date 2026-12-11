@@ -363,6 +363,7 @@ function contextActions(index,wx,wy){
 function openContextMenu(wx,wy,clientX,clientY){
  if(briefing||panMode||fireMenu.open||el('operative-dossier').open||sim.state.phase!=='active')return false;
  const a=sim.selection()[0];if(!a)return false;
+ const categorized=touchPhone.matches||(desktopHudMedia.matches&&document.body.dataset.desktopHud==='hidden');
  const index=sim.state.agents.indexOf(a),enemy=enemyAt(wx,wy),weapon=activeWeapon(a.loadout),options=el('fire-menu-options'),actions=el('fire-menu-actions');
  options.replaceChildren();actions.replaceChildren();
  const rescueTarget=rescueAtPoint(sim,wx,wy);
@@ -388,11 +389,11 @@ function openContextMenu(wx,wy,clientX,clientY){
   const movePlan=sim.state.mode==='turns'?sim.previewMove(wx,wy,true):null;
   menuButton(actions,movePlan?.partial?'Avanzar hasta el límite de AP':'Mover aquí',movePlan?(movePlan.ok?movePlan.ap+' AP · '+movePlan.distance.toFixed(1)+' u':movePlan.reason):'Ordenar al operativo seleccionado',!movePlan||movePlan.ok,()=>{const ok=sim.order(wx,wy,false,true);tone(ok?390:125);sync();},{action:'move'});
   if(sim.state.mode==='realtime')menuButton(actions,'Detener al equipo','Cancelar movimiento y fuego automáticos',true,()=>{sim.stop();sync();},{action:'stop'});
-  menuButton(actions,sim.state.agents.every(p=>p.crouch)?'Levantarse':'Agacharse','Cambiar postura del equipo',!touchPhone.matches||!el('quiet').disabled,()=>{const ok=!!sim.toggleCrouch();tone(ok?390:125);sync();},{action:'stance'});
+  menuButton(actions,sim.state.agents.every(p=>p.crouch)?'Levantarse':'Agacharse','Cambiar postura del equipo',!categorized||!el('quiet').disabled,()=>{const ok=!!sim.toggleCrouch();tone(ok?390:125);sync();},{action:'stance'});
  }
  if(ally>=0)menuButton(actions,'Seleccionar '+sim.state.agents[ally].name,'Cambiar el operativo activo',true,()=>{sim.select(ally);sync();},{action:'select'});
- if(touchPhone.matches){
-  // Mobile actions use the same validated simulation methods as desktop.
+ if(categorized){
+  // Both categorized wheels use the same validated simulation methods.
   // Throw at the actual held position, never at an implicitly chosen tile.
   if(ally<0){
    for(const [id,label,actor,preview,perform] of [
@@ -417,9 +418,9 @@ function openContextMenu(wx,wy,clientX,clientY){
  }
  }
  if(!options.children.length&&!actions.children.length)return false;
- clearPreview();el('fire-menu-title').textContent=rescueTarget?'Rescate':touchPhone.matches?'Órdenes tácticas':options.children.length?'Modos de disparo':'Acciones';el('fire-menu-weapon').textContent=rescueTarget?rescueTarget.name+' · '+rescueTarget.hp+'/'+rescueTarget.maxHp+' HP':a.name+' · '+(isUnidentifiedSlot(a.loadout.slots[a.loadout.activeSlot])?equipmentSlotLabel(a.loadout.slots[a.loadout.activeSlot]):weapon.name);
+ clearPreview();el('fire-menu-title').textContent=rescueTarget?'Rescate':categorized?'Órdenes tácticas':options.children.length?'Modos de disparo':'Acciones';el('fire-menu-weapon').textContent=rescueTarget?rescueTarget.name+' · '+rescueTarget.hp+'/'+rescueTarget.maxHp+' HP':a.name+' · '+(isUnidentifiedSlot(a.loadout.slots[a.loadout.activeSlot])?equipmentSlotLabel(a.loadout.slots[a.loadout.activeSlot]):weapon.name);
  fireMenu.showModal();
- if(touchPhone.matches){mountMobileRadial(fireMenu,options,actions,{x:clientX,y:clientY},el('fire-menu-weapon').textContent);return true;}
+ if(categorized){mountMobileRadial(fireMenu,options,actions,{x:clientX,y:clientY},el('fire-menu-weapon').textContent);return true;}
  const rect=fireMenu.getBoundingClientRect(),margin=8,size=rect.width,radius=size*.36,buttons=[...options.children,...actions.children];
  buttons.forEach((button,i)=>{const angle=-Math.PI/2+i*Math.PI*2/buttons.length;button.style.left=(size/2+Math.cos(angle)*radius-22)+'px';button.style.top=(size/2+Math.sin(angle)*radius-22)+'px';});
  fireMenu.style.left=Math.max(margin,Math.min(clientX-size/2,innerWidth-size-margin))+'px';

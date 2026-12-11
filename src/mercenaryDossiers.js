@@ -1,4 +1,4 @@
-import {clientHistory,sideJobClosure} from './mercenarySideJobs.js';
+import {clientHistory,sideJobClosure,SIDE_JOBS} from './mercenarySideJobs.js';
 import {contractRequirements} from './mercenaryContractRequirements.js';
 import {clientMemoryVoice} from './clientMemoryVoice.js';
 import {helixDossier,helixClientRelationship,HELIX_FOLLOWUPS} from './mercenaryNarrative.js';
@@ -32,4 +32,24 @@ export function narrativeSignal(wallet){
  const job=HELIX_FOLLOWUPS.find(j=>j.branch===dossier.choice),closed=job&&sideJobClosure(wallet,job.id);
  if(closed&&!closed.success)return {title:dossier.title,status:'CONTINUACIÓN FALLIDA',message:'El encargo de seguimiento ha quedado cerrado sin cumplir sus condiciones. Consulta el expediente.',action:'Abrir expediente'};
  return {title:dossier.title,status:!dossier.choice?'DECISIÓN PENDIENTE':dossier.completedRun?'EXPEDIENTE RESUELTO':'CONTINUACIÓN PENDIENTE',message:!dossier.choice?'La inteligencia extraída contradice el briefing de Mantis. Hay que decidir quién recibe la copia.':dossier.completedRun?'Consulta las respuestas de los clientes en el expediente.':'Tu decisión ha abierto un nuevo encargo.',action:!dossier.choice?'Examinar pruebas':'Abrir expediente'};
+}
+
+// Only the canonical settled client ledger provides evidence of prior work.
+export function clientRecentWork(wallet,client){
+ return (clientHistory(wallet,client)?.recent??[]).map(entry=>({
+  title:SIDE_JOBS.find(job=>job.id===entry.id)?.title??entry.id,
+  success:entry.success,paid:entry.paid
+ }));
+}
+export function createClientHistory(wallet,client,doc=document){
+ const rows=clientRecentWork(wallet,client);if(!rows.length)return null;
+ const details=doc.createElement('details');details.className='hub-client-communication client-recent-work';
+ const summary=doc.createElement('summary');summary.textContent='Últimos encargos registrados';
+ const list=doc.createElement('ul');
+ for(const row of rows){
+  const item=doc.createElement('li');
+  item.textContent=row.title+' · '+(row.success?'Cumplido · '+row.paid+' CR cobrados':'Incumplido · sin pago');
+  list.append(item);
+ }
+ details.append(summary,list);return details;
 }

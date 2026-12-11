@@ -1036,3 +1036,18 @@ body[data-deployment=deployed] #report[data-outcome=failure]{border-top-color:#b
  #report .report-body{padding:10px;scrollbar-gutter:auto}
  #report .report-actions{padding:10px}
 }
+
+
+/* A short diegetic message, not another statistics panel. */
+#report .report-contract-transmission{
+ margin:14px 0;padding:10px 0 10px 14px;border-left:2px solid #9db8a8;
+}
+#report .report-contract-transmission[data-outcome=failure]{border-left-color:#bd8167}
+#report .report-contract-transmission small{
+ display:block;color:#c9b991;font:.72rem/1.4 ui-monospace,monospace;letter-spacing:.1em;
+}
+#report .report-contract-transmission strong{
+ display:block;margin:4px 0;color:#b9d8c3;font:700 1rem/1.4 Georgia,serif;
+}
+#report .report-contract-transmission[data-outcome=failure] strong{color:#e1ac96}
+#report .report-contract-transmission p{margin:4px 0;color:#d4d8c9;font-size:.88rem;line-height:1.5}

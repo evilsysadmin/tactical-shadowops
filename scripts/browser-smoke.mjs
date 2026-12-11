@@ -1189,6 +1189,16 @@ try{
   await patronPage.locator('#report-missions').click();
   await patronPage.waitForURL(u=>!u.searchParams.has('sidejob'));
   await patronPage.locator('#mission-selection').waitFor({state:'visible'});
+  assert.equal(await patronPage.locator('[data-hub-side="rook-warehouse"]').count(),0);
+  assert.equal((await wallet()).mercenary.closed['rook-warehouse'].success,false);
+  await patronPage.goto(url+'/?scenario=warehouse-v1&sidejob=rook-warehouse',{waitUntil:'domcontentloaded'});
+  await patronPage.locator('#mission-briefing').waitFor({state:'visible',timeout:60000});
+  assert.match(await patronPage.locator('#briefing-campaign').textContent(),/CONTRATO CERRADO/);
+  assert.ok(await patronPage.locator('#deploy-squad').isHidden());
+  await patronPage.locator('#briefing-back').click();
+  await patronPage.waitForURL(u=>!u.searchParams.has('sidejob'));
+  assert.equal((await wallet()).settled,settled.settled);
+  assert.equal((await wallet()).balance,settled.balance);
  }finally{await patronPage.close();}
  // Funded contract: paid before deployment; a different URL must not erase the active save.
  const fundedPage=await browser.newPage({viewport:{width:1280,height:900}});

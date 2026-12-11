@@ -1,4 +1,4 @@
-import {unanalysedWeaponLabel,validMarkingVisibility} from './equipmentMarkings.js';
+import {unanalysedWeaponLabel,validMarkingVisibility,visibleWeaponArtModel} from './equipmentMarkings.js';
 import {weaponDefinition,STARTER_WEAPON} from './loadout.js';
 import {accessoryDefinition} from './accessoryCatalog.js';
 import {createEnemyProfile} from './enemyProfiles.js';
@@ -130,11 +130,16 @@ export function ownedRecoveredEntries(guard,owner){
 // Display-only debrief. Group by observable labels, never by hidden model.
 // Keep settlement counts and technical condition records untouched, including
 // on failure where settlement intentionally omits the condition records.
-export function collectedSalvageDisplay(state){
+export function collectedSalvageRows(state){
  const counts=new Map();
  const add=(group,id,quantity,markingVisibility)=>{
   const name=salvageDisplayName(group,id,markingVisibility);
-  if(name&&Number.isSafeInteger(quantity)&&quantity>0)counts.set(name,(counts.get(name)??0)+quantity);
+  if(!name||!Number.isSafeInteger(quantity)||quantity<=0)return;
+  // Do not infer a model from absent, partial or unreadable markings.
+  const artId=group==='accessories'?id:markingVisibility==='full'?visibleWeaponArtModel(id,markingVisibility):null;
+  const previous=counts.get(name);
+  if(previous){previous.quantity+=quantity;if(previous.group!==group||previous.artId!==artId)previous.artId=null;}
+  else counts.set(name,{name,quantity,group,artId});
  };
  for(const [index,g] of (state?.guards??[]).entries()){
   if(g.hp!==0||g.searched!==true||g.salvageRecovered!==true)continue;
@@ -154,5 +159,8 @@ export function collectedSalvageDisplay(state){
  }
  if(state?.objectiveSalvageRecovered===true)for(const e of objectiveSalvage('primary'))add(e.group,e.id,e.quantity);
  if(state?.intelSalvageRecovered===true&&state.intel?.collected===true)for(const e of objectiveSalvage('intel'))add(e.group,e.id,e.quantity);
- return [...counts].map(([name,n])=>name+(n>1?' ×'+n:'')).join(' · ');
+ return [...counts.values()];
+}
+export function collectedSalvageDisplay(state){
+ return collectedSalvageRows(state).map(({name,quantity})=>name+(quantity>1?' ×'+quantity:'')).join(' · ');
 }

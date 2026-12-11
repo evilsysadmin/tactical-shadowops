@@ -926,6 +926,7 @@ el('open-contract-board').onclick=()=>openMarket('contracts');
   if(!briefing||!selectingMission)return;
   el('hub-hideout-panel').hidden=open;
   el('hub-operations-panel').hidden=!open;
+  el('hub-return-hideout').hidden=!open;
   el('hub-open-operations').setAttribute('aria-expanded',String(open));
   el('selection-title').textContent=open?'Mesa de operaciones':'La guarida';
   if(focus){

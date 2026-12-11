@@ -90,6 +90,7 @@ try{
  await page.locator('#hideout-scene [data-hideout-target="story-dossier"]').click();
  assert.equal(await page.evaluate(()=>document.activeElement?.id),'story-dossier');
 
+
  await enterBriefing();
  await page.locator('#briefing-back').click();assert.ok(await page.locator('#mission-selection').isVisible());await assertNoTacticalView();await enterBriefing();
  await page.keyboard.press('KeyC');await page.keyboard.press('KeyO');assert.equal(await page.locator('#unit-ap-0').textContent(),'6/6 AP');assert.equal(await page.locator('#unit-state-0').textContent(),'Listo');
@@ -1246,6 +1247,15 @@ try{
   assert.equal(closed.mercenary.reputation,settled.mercenary.reputation);
   assert.equal(await patronPage.locator('[data-hub-side="rook-warehouse"]').count(),0);
   assert.equal((await wallet()).mercenary.closed['rook-warehouse'].success,false);
+  await patronPage.locator('#open-contract-board').click();
+  await patronPage.locator('.nexo-file-index select').selectOption('closed:rook-warehouse');
+  const archive=patronPage.locator('[data-closed-job="rook-warehouse"]');
+  assert.ok(await archive.isVisible());
+  assert.match(await archive.textContent(),/CONTRATO FALLIDO/);
+  assert.match(await archive.textContent(),/Sin remuneración contractual/);
+  assert.equal(await archive.locator('button').count(),0);
+  assert.equal(await patronPage.locator('[data-nexo-dossier]:visible').count(),1);
+
   await patronPage.goto(url+'/?scenario=warehouse-v1&sidejob=rook-warehouse',{waitUntil:'domcontentloaded'});
   await patronPage.locator('#mission-briefing').waitFor({state:'visible',timeout:60000});
   assert.match(await patronPage.locator('#briefing-campaign').textContent(),/CONTRATO CERRADO/);

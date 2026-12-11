@@ -1,5 +1,6 @@
 import {clientHistory,sideJobClosure,SIDE_JOBS} from './mercenarySideJobs.js';
 import {contractRequirements} from './mercenaryContractRequirements.js';
+import {clientMemoryVoice} from './clientMemoryVoice.js';
 import {helixDossier,helixClientRelationship,HELIX_FOLLOWUPS} from './mercenaryNarrative.js';
 
 // Authored fictional communications, never presented as observed player history.
@@ -23,7 +24,7 @@ export function storyDossierCopy(board){
 export function clientDossierCopy(job,wallet){
  if(!job||!Object.hasOwn(clients,job.client))return null;
  const profile=clients[job.client],history=clientHistory(wallet,job.client),relationship=helixClientRelationship(wallet,job.client);
- return {...profile,voice:relationship?.message??profile.voice,history:history?history.completed+'/'+history.attempts+' encargos completados':'Sin encargos previos registrados',conditions:contractRequirements(job),continuation:!!job.branch};
+ return {...profile,voice:relationship?.message??clientMemoryVoice(wallet,job.client)?.message??profile.voice,history:history?history.completed+'/'+history.attempts+' encargos completados':'Sin encargos previos registrados',conditions:contractRequirements(job),continuation:!!job.branch};
 }
 export function narrativeSignal(wallet){
  const dossier=helixDossier(wallet);

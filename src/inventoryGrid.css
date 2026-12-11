@@ -157,3 +157,36 @@
 #loot-dialog .body-loot-consumable-icon svg,#loot-dialog .body-loot-consumable-icon img{width:28px;height:28px;object-fit:contain}
 #loot-dialog .body-loot-consumable-icon [hidden]{display:none}
 @media(max-width:600px){#loot-dialog .body-loot-links{display:none}}
+
+/* Extraction manifest: real recovered gear, not a second inventory system. */
+#report-salvage-items{
+ list-style:none;margin:10px 0;padding:0;display:grid;
+ grid-template-columns:repeat(auto-fit,minmax(min(100%,132px),1fr));
+ gap:8px;text-align:left;
+}
+#report-salvage-items[hidden]{display:none}
+#report-salvage-items>li{
+ position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;
+ align-items:start;gap:6px;padding:8px;min-width:0;
+ background:linear-gradient(145deg,#293831,#182426);
+ border-bottom:1px solid #857651;
+}
+#report-salvage-items>li>.weapon-family-art,
+#report-salvage-items>li>.salvage-unillustrated{
+ grid-column:1/-1;width:100%;margin:0;min-width:0;box-sizing:border-box;
+}
+#report-salvage-items .weapon-family-art .weapon-art-viewport{
+ aspect-ratio:3/2;min-height:0;
+}
+#report-salvage-items .weapon-family-art figcaption{font-size:.65rem}
+#report-salvage-items .salvage-unillustrated{
+ display:grid;place-items:center;aspect-ratio:3/2;
+ background:repeating-linear-gradient(45deg,#26312e 0 2px,#1c2927 2px 6px);
+ color:#b9c9b8;font:700 1.65rem ui-monospace,monospace;
+}
+#report-salvage-items>li>strong{
+ color:#e4ddc8;font-size:.8rem;line-height:1.35;overflow-wrap:anywhere;
+}
+#report-salvage-items .salvage-quantity{
+ color:#e8c889;font:700 .8rem ui-monospace,monospace;white-space:nowrap;
+}

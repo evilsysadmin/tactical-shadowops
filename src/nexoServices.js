@@ -214,5 +214,5 @@ export function createNexoServices(dialog,{getWallet,allowed,identify,maintain,o
  }
  for(const [id,label] of modes){const button=doc.createElement('button');button.type='button';button.dataset.nexoService=id;button.textContent=label;button.onclick=()=>select(id);buttons.set(id,button);nav.append(button);}
  select('trade');
- return {open:()=>select('trade'),refresh};
+ return {open:(next='trade')=>select(next==='contracts'?'contracts':'trade'),refresh};
 }

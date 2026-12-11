@@ -90,6 +90,9 @@ export async function assertStagingAccountBrowser(browser){
   // A map switch must renew an expired edge cookie before document navigation.
   // The account-scoped wallet and selected URL must survive the reload.
   const beforeMap=await page.evaluate(k=>JSON.parse(localStorage.getItem(k)),key(a));
+  assert.equal(await page.locator('#free-operations').evaluate(e=>e.open),false);
+  await page.locator('#free-operations > summary').click();
+  assert.ok(await page.locator('#select-warehouse').isVisible());
   needsRenewal=true;releaseEvents.length=0;
   await page.locator('#select-warehouse').click();
   await page.waitForURL(u=>u.searchParams.get('scenario')==='warehouse-v1');
@@ -100,6 +103,7 @@ export async function assertStagingAccountBrowser(browser){
   assert.ok(releaseEvents.includes('central-renew')&&releaseEvents.includes('session-renewed'));
   assert.ok(releaseEvents.indexOf('session-renewed')<releaseEvents.indexOf('warehouse-document'),'renewal precedes protected map document request');
   assert.equal((await page.evaluate(k=>JSON.parse(localStorage.getItem(k)),key(a))).balance,beforeMap.balance);
+  if(!await page.locator('#free-operations').evaluate(e=>e.open))await page.locator('#free-operations > summary').click();
   await page.locator('#select-black-envelope').click();
   await page.waitForURL(u=>!u.searchParams.has('scenario'));
   await page.waitForFunction(()=>document.documentElement.dataset.tacticalReady==='true'&&document.querySelector('#select-black-envelope')?.getAttribute('aria-pressed')==='true');

@@ -3,11 +3,13 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
 const main=readFileSync(new URL('../src/main.js',import.meta.url),'utf8');
-test('debrief retains all diagnostic IDs but starts with collapsed details and visible metrics/actions',()=>{
+test('debrief retains all diagnostic IDs but starts with collapsed diagnostics and visible payout/actions',()=>{
  const report=html.slice(html.indexOf('<section id="report"'),html.indexOf('<details id="controls-help"'));
  const start=report.indexOf('<details id="report-full-details"'),end=report.indexOf('<footer class="report-actions"');
  assert.ok(start>0&&end>start);
- for(const id of ['report-time-metric','report-health-metric','report-alert-metric','report-payment-metric']){assert.ok(report.indexOf('id="'+id+'"')>0&&report.indexOf('id="'+id+'"')<start);assert.ok(main.includes("el('"+id+"').textContent"));}
+ for(const id of ['report-time-metric','report-health-metric','report-alert-metric']){assert.ok(report.indexOf('id="'+id+'"')>start&&report.indexOf('id="'+id+'"')<end);assert.ok(main.includes("el('"+id+"').textContent"));}
+ assert.ok(report.indexOf('id="report-payment-metric"')>0&&report.indexOf('id="report-payment-metric"')<start);
+ assert.ok(main.includes("el('report-payment-metric').textContent"));
  for(const id of ['report-stats','report-best','report-intel','report-contract','report-medals','report-contributions','report-career'])assert.ok(report.indexOf('id="'+id+'"')>start&&report.indexOf('id="'+id+'"')<end);
  for(const id of ['retry','retry-new','report-missions'])assert.ok(report.indexOf('id="'+id+'"')>end);
  assert.ok(main.includes("el('report-full-details').open=false"));

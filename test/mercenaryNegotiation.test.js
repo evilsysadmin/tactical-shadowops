@@ -10,7 +10,7 @@ const storage=()=>{const map=new Map();return {getItem:k=>map.get(k)??null,setIt
 const deploy=(s,j)=>beginEconomyRunWithStock(s,{},undefined,undefined,0,undefined,j);
 const finish=(s,id,success=true)=>settleEconomyRun(s,id,{success,funding:'salvage'},null,job);
 function qualified(){const s=storage();s.setItem(key,JSON.stringify({version:1,starterWalletRepaired:true,balance:730,issued:7,settled:7,mercenary:{reputation:21,clients:{Rook:{attempts:7,completed:7,recent:[]}}}}));return s;}
-test('negotiation requires both company reputation and actual client experience',()=>{
+test('negotiation requires actual client experience, not global reputation',()=>{
  const s=storage();
  assert.equal(sideJobQuote(readEconomy(s),job.id,'negotiated'),null);
  assert.equal(deploy(s,request).accepted,false);

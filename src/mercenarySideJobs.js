@@ -9,6 +9,7 @@ export const SIDE_JOBS=Object.freeze([
  {id:'iris-consulate',scenario:'consulate-v1',client:'Iris',title:'Valija sin ruido',brief:'Recupera el expediente del despacho del Consulado sin disparos ni contacto hostil confirmado. Una extracción comprometida no satisface el encargo.',minReputation:25,pay:360,requiresClean:true},
  {id:'cipher-bank-intel',scenario:'bank-v1',client:'Cipher',title:'Rastro contable',brief:'Recupera el expediente de la cámara y la inteligencia del Archivo. Necesito contrastar ambos registros.',minReputation:30,pay:390,requiresIntel:true},
  {id:'rook-docks-blackout',scenario:'docks-v1',client:'Rook',title:'Turno a oscuras',brief:'Recupera el expediente de Capitanía y mantén el apagón del taller hasta extraer. Los vigilantes pueden restablecer la iluminación; si lo hacen, el contrato queda incumplido.',minReputation:35,pay:410,requiresBreaker:Object.freeze({id:'breaker-workshop',label:'Taller'})},
+ {id:'cipher-hotel-recon',scenario:'hotel-v1',client:'Cipher',title:'Plano de vigilancia',brief:'Recupera el expediente de la suite y descarga los datos del ordenador de Seguridad. Necesito conocer las patrullas del hotel. Evita disparos y contacto hostil confirmado.',minReputation:35,pay:440,requiresClean:true,requiresComputer:Object.freeze({id:'computer-security',label:'Seguridad'})},
  ...HELIX_FOLLOWUPS
 ].map(Object.freeze));
 const count=n=>Number.isSafeInteger(n)&&n>=0?n:0;

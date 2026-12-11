@@ -40,7 +40,10 @@ export function missionReport(state){
  const score=missionScoreBreakdown({success,clean,ghost,health,seconds}).total;
  const rank=!success?"—":clean&&health===200?"S":score>=850?"A":score>=650?"B":"C";
  const salvage=collectedSalvage(state),conditions=success?collectedWeaponConditions(state):[],equipmentUse=missionEquipmentUse(state.agents);
- return {...(Object.keys(equipmentUse).length?{equipmentUse}:{}),...(state.objectiveSalvageRecovered===true?{funding:'salvage'}:{}),...(salvage.length?{salvage}:{}),...(conditions.length?{salvageConditions:conditions}:{}),...(!success&&state.aborted===true?{aborted:true,casualties:state.agents.filter(a=>a.hp<=0).map(a=>a.name),survivors:state.agents.filter(a=>a.hp>0).map(a=>a.name)}:{}),medals:success?missionMedals(state,{ghost,bodiesFound}):[],success,clean,score,rank,seconds,health,shots:state.playerShots,neutralized:state.neutralized,peak:Math.round(state.alert*100),intelAvailable:!!state.intel,takedowns,bodiesFound,alarm,ghost,intelSecured:success&&state.intel?.collected===true};
+ // A guard may restore the lights before extraction. Record the surviving
+ // simulated outage, not the historical number of interactions.
+ const disabledBreakers=success?(state.security?.breakers??[]).filter(b=>b.hacked===true&&typeof b.id==='string').map(b=>b.id):[];
+ return {...(disabledBreakers.length?{disabledBreakers:[...new Set(disabledBreakers)]}:{}),...(Object.keys(equipmentUse).length?{equipmentUse}:{}),...(state.objectiveSalvageRecovered===true?{funding:'salvage'}:{}),...(salvage.length?{salvage}:{}),...(conditions.length?{salvageConditions:conditions}:{}),...(!success&&state.aborted===true?{aborted:true,casualties:state.agents.filter(a=>a.hp<=0).map(a=>a.name),survivors:state.agents.filter(a=>a.hp>0).map(a=>a.name)}:{}),medals:success?missionMedals(state,{ghost,bodiesFound}):[],success,clean,score,rank,seconds,health,shots:state.playerShots,neutralized:state.neutralized,peak:Math.round(state.alert*100),intelAvailable:!!state.intel,takedowns,bodiesFound,alarm,ghost,intelSecured:success&&state.intel?.collected===true};
 }
 // Distinctions: how the mission was played, not how well it scored. They do
 // not change the score; the report lists them and marks first-time ones.

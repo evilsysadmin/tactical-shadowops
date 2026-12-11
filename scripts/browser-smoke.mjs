@@ -1160,6 +1160,8 @@ try{
   await patronPage.locator('#abort-mission').click();
   await patronPage.locator('#report').waitFor({state:'visible'});
   assert.match(await patronPage.locator('#report-credits').textContent(),/Reputación: 1\/100/);
+  assert.ok(await patronPage.locator('#report-credits').isVisible(),'contract settlement is visible without expanding the full dossier');
+  assert.equal(await patronPage.locator('#report-credits').evaluate(node=>!!node.closest('details')),false);
   const settled=await wallet();
   assert.equal(settled.balance,100);
   assert.equal(settled.settled,deployed.issued);

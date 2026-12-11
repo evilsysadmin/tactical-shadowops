@@ -1,0 +1,13 @@
+/* One item on the counter; the stock remains available through the selector. */
+#fixer-market #market-list[data-showcase=true]{grid-template-columns:minmax(0,1fr);align-content:start}
+#fixer-market #market-list[data-showcase=true]>.armory-item[hidden]{display:none!important}
+#fixer-market #market-list[data-showcase=true]>.armory-item{grid-column:1/-1;min-width:0}
+#fixer-market .nexo-showcase-nav{grid-column:1/-1;display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:6px;align-items:center;padding:6px 0;border-bottom:1px solid #806b49}
+#fixer-market .nexo-showcase-nav button,#fixer-market .nexo-showcase-nav select{min-height:44px;min-width:0;border:1px solid #806b49;border-radius:2px;background:#172226;color:#e3c991;padding:5px 8px}
+#fixer-market .nexo-showcase-nav button{font-size:1.4rem}
+#fixer-market .nexo-showcase-nav button:disabled{opacity:.45}
+#fixer-market .nexo-showcase-nav select{width:100%;text-overflow:ellipsis}
+#fixer-market .nexo-showcase-nav output{grid-column:1/-1;text-align:center;color:#bdc6bd;font-size:.75rem;font-variant-numeric:tabular-nums}
+#fixer-market #market-list[data-showcase=true] .weapon-family-art .weapon-art-viewport{aspect-ratio:3/1;max-height:clamp(110px,22dvh,230px)}
+#fixer-market #market-list[data-showcase=true] .armory-item{filter:none}
+#fixer-market #market-list[data-showcase=true] .armory-item[data-market-unavailable=true]{border-color:#555c60}

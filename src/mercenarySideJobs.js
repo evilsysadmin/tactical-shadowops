@@ -11,6 +11,11 @@ export const SIDE_JOBS=Object.freeze([
  {id:'rook-docks-blackout',scenario:'docks-v1',client:'Rook',title:'Turno a oscuras',brief:'Recupera el expediente de Capitanía y mantén el apagón del taller hasta extraer. Los vigilantes pueden restablecer la iluminación; si lo hacen, el contrato queda incumplido.',minReputation:35,pay:410,requiresBreaker:Object.freeze({id:'breaker-workshop',label:'Taller'})},
  {id:'cipher-hotel-recon',scenario:'hotel-v1',client:'Cipher',title:'Plano de vigilancia',brief:'Recupera el expediente de la suite y descarga los datos del ordenador de Seguridad. Necesito conocer las patrullas del hotel. Evita disparos y contacto hostil confirmado.',minReputation:35,pay:440,requiresClean:true,requiresComputer:Object.freeze({id:'computer-security',label:'Seguridad'})},
  {id:'iris-warehouse-rescue',scenario:'warehouse-v1',client:'Iris',title:'Un testigo incómodo',brief:'Un informante está retenido en el Archivo del almacén. Localízalo, libera al civil y extrae a los tres con vida. No hay expediente que recuperar; el saqueo sigue permitido.',minReputation:20,pay:480,rescue:Object.freeze({id:'warehouse-witness',name:'Informante',x:17.5,y:10.5})},
+ // New work follows an actual successful contract, not a repeat of its fee.
+ {id:'rook-warehouse-audit',scenario:'warehouse-v1',client:'Rook',title:'Inventario fantasma',brief:'El manifiesto del muelle contiene discrepancias. Recupera el expediente del Archivo, descarga los datos del ordenador de Almacén y mantén el apagón de ese sector hasta extraer.',minReputation:12,pay:320,requiresCompletedJob:'rook-docks',requiresComputer:Object.freeze({id:'computer-hall',label:'Almacén'}),requiresBreaker:Object.freeze({id:'breaker-east',label:'Almacén'})},
+ {id:'mantis-bank-ledger',scenario:'bank-v1',client:'Mantis',title:'Cuentas bajo custodia',brief:'El registro de acceso permite localizar una cuenta de custodia. Recupera el expediente de Cámara, la inteligencia adicional del Archivo y los datos del ordenador de Dirección. No se admiten entregas parciales.',minReputation:18,pay:450,requiresCompletedJob:'mantis-helix',requiresIntel:true,requiresComputer:Object.freeze({id:'computer-office',label:'Dirección'})},
+ {id:'iris-consulate-archive',scenario:'consulate-v1',client:'Iris',title:'Identidades prestadas',brief:'El testigo extraído ha señalado el archivo del Consulado. Recupera el expediente del Despacho y descarga los datos del ordenador de Archivo sin disparos ni contacto hostil confirmado.',minReputation:23,pay:510,requiresCompletedJob:'iris-warehouse-rescue',requiresClean:true,requiresComputer:Object.freeze({id:'computer-archive',label:'Archivo'})},
+ {id:'cipher-lab-audit',scenario:'lab-v1',client:'Cipher',title:'Cadena de custodia',brief:'La documentación bancaria necesita una segunda fuente. Recupera el expediente de Sala limpia, la inteligencia adicional de Biolab y los datos de su ordenador sin disparos ni contacto hostil confirmado.',minReputation:33,pay:590,requiresCompletedJob:'cipher-bank-intel',requiresClean:true,requiresIntel:true,requiresComputer:Object.freeze({id:'computer-biolab',label:'Biolab'})},
  ...HELIX_FOLLOWUPS
 ].map(Object.freeze));
 const count=n=>Number.isSafeInteger(n)&&n>=0?n:0;
@@ -80,7 +85,7 @@ export function normalizeMercenary(raw,issued,settled){
 }
 export function sideJobOffers(record){
  const state=normalizeMercenary(record?.mercenary,record?.issued,record?.settled);
- const remaining=SIDE_JOBS.filter(j=>!state.closed?.[j.id]&&helixFollowupAvailable(state.story,j));
+ const remaining=SIDE_JOBS.filter(j=>!state.closed?.[j.id]&&helixFollowupAvailable(state.story,j)&&(!j.requiresCompletedJob||state.closed?.[j.requiresCompletedJob]?.success===true));
  const available=remaining.filter(j=>state.reputation>=j.minReputation);
  if(available.length||!remaining.length)return available;
  // No grinding the same job to unlock the next one: when all currently

@@ -692,3 +692,7 @@ body[data-deployment=briefing] #predeployment-screen .briefing-actions #deploy-s
 }
 #fixer-market .nexo-client-voice[data-client-voice=bad],
 #fixer-market .nexo-client-voice[data-client-voice=strained]{border-left-color:#bd8167}
+
+/* Exclusivity is contractual fine print, visible before preparing an offer. */
+#fixer-market .nexo-conflict-warning{color:#e5b98f;border-left:2px solid #bd8167;padding-left:10px;font-size:.88rem;line-height:1.45}
+#fixer-market [data-withdrawn-job]{--dossier-accent:#a69a87}

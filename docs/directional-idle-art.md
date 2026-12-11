@@ -1,6 +1,6 @@
 # Directional idle art contract (v1)
 
-The canonical R2 prefix `sprites/idle-v1` requests six independent sheets: `vega_idle_8.webp`, `echo_idle_8.webp`, `guard_idle_8.webp`, `guard_heavy_idle_8.webp`, `guard_technical_idle_8.webp`, and `guard_elite_idle_8.webp`. Existing encounter profile IDs map to guard art: patrol → basic, security → heavy, specialist → technical, veteran → elite (including reinforcements). These are cosmetic aliases, not new enemy classes or armor/weapon statistics. Missing variants fall back to basic directional guard art if available, then v3 legacy guard art. Unknown profiles use basic. An alternate `VITE_IDLE_SPRITE_BASE` can serve the same six sheets for development; `VITE_IDLE_SPRITE_BASE=off` disables directional idle art. Operatives keep independent v3 fallback.
+The canonical R2 prefix `sprites/idle-v1` requests six independent sheets: `vega_idle_8.webp`, `echo_idle_8.webp`, `guard_idle_8.webp`, `guard_heavy_idle_8.webp`, `guard_technical_idle_8.webp`, and `guard_elite_idle_8.webp`. Existing encounter profile IDs map to guard art: patrol → basic, security → heavy, specialist → technical, veteran → elite (including reinforcements). These are cosmetic aliases, not new enemy classes or armor/weapon statistics. Missing variants fall back to basic directional guard art if available, then v3 legacy guard art. Unknown profiles use basic. An alternate `VITE_IDLE_SPRITE_BASE` can serve the same sheets for development; `VITE_IDLE_SPRITE_BASE=off` disables directional idle art. Operatives keep independent v3 fallback.
 `VITE_SPRITE_BASE=off` disables all premium character art.
 
 Each transparent WebP is a 4-column × 2-row atlas of square cells (recommended
@@ -18,3 +18,7 @@ on the existing atlas, and simulation heading is not modified.
 
 The integration does not include final art; publication and visual acceptance
 are separate from code validation.
+
+## Active weapon idle variants
+
+The first published variant is `vega_idle_pistol_8.webp` in the same R2 prefix. Select it only for standing idle with an active pistol, using the same category mapping as directional aim. Generic directional idle (then legacy art) remains the fallback when the exact variant is absent. Other families and ECHO are deliberately not requested until their art is ready. Guard profile mapping and all other poses are unchanged. CI's existing R2 probe automatically includes this target; actual visual acceptance requires a game capture.

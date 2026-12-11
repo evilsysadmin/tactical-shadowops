@@ -1025,9 +1025,10 @@ function premiumActor(p,hostile,fx){
  const pose=actorPose(falling?{...p,hp:1}:p,angle,motion.moving,motion.aiming);
  if(falling&&fx.fall>=.55){pose.frame='down';pose.rotation=(1-fx.fall)*.5;}
  else if(falling)pose.rotation+=fx.fall*.65;
- const idle=falling||p.downed?null:directionalIdlePose(key,pose,angle,idleSheets,hostile?p.profile?.id:undefined);
+ const family=!falling&&!p.downed&&!hostile&&p.loadout&&['idle','aim'].includes(pose.frame)?weaponPoseClass(activeWeapon(p.loadout)):null;
+ const idle=falling||p.downed?null:directionalIdlePose(key,pose,angle,idleSheets,hostile?p.profile?.id:undefined,family);
  const walk=falling||p.downed?null:directionalWalkPose(key,pose,angle,p.stride,walkSheets);
- const aim=falling||p.downed||hostile||!p.loadout||pose.frame!=='aim'?null:directionalAimPose(key,pose,angle,weaponPoseClass(activeWeapon(p.loadout)),aimSheets);
+ const aim=falling||p.downed||hostile||!p.loadout||pose.frame!=='aim'?null:directionalAimPose(key,pose,angle,family,aimSheets);
  const directional=aim??walk??idle;
  const texture=directional?.texture??'premium-'+key,frame=directional?.frame??pose.frame;
  if(sprite.texture.key!==texture)sprite.setTexture(texture,frame);else sprite.setFrame(frame);

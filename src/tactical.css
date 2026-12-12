@@ -1164,3 +1164,94 @@ body[data-deployment=selection] #hub-hideout-panel{margin:0;padding:0;border:0}
  .hideout-object-label{opacity:1;font-size:10px;padding:3px 4px}
 }
 @media(prefers-reduced-motion:no-preference){.hideout-object-label{transition:opacity .15s ease}}
+
+
+/* Field dossier: approved Black Ledger visual reference, using live game art. */
+body[data-deployment=deployed] #report:not([hidden]){
+ --field-accent:#d4b374;--field-ink:#f0e2c6;--field-line:#8d79504d;
+ width:min(1100px,calc(100vw - 32px));max-width:calc(100vw - 32px);
+ background:radial-gradient(ellipse at 12% 0%,#273b32 0,transparent 58%),linear-gradient(145deg,#172725,#0d191b 85%);
+ border:1px solid #aa8c55;border-top:2px solid var(--field-accent);border-radius:8px;
+ box-shadow:inset 0 0 0 3px #0e1919,inset 0 0 0 4px #aa8c5540,0 24px 80px #000c,0 0 0 100vmax #071013c4;
+}
+body[data-deployment=deployed] #report[data-tone=ghost]:not([hidden]),body[data-deployment=deployed] #report[data-tone=clean]:not([hidden]){--field-accent:#9dd6b6}
+body[data-deployment=deployed] #report[data-tone=compromised]:not([hidden]){--field-accent:#d4b374}
+body[data-deployment=deployed] #report[data-tone=failure]:not([hidden]){--field-accent:#cc907b}
+#report .report-heading{
+ padding:clamp(12px,2vw,24px);gap:16px;border-bottom:1px solid var(--field-line);
+ background:linear-gradient(105deg,#283b315c,transparent 72%);
+}
+#report .report-heading h2{color:var(--field-ink);font:700 clamp(1.5rem,3.2vw,2.7rem)/1.07 Georgia,serif}
+#report .report-summary{margin:6px 0 0;color:#d4c8ae;font-size:clamp(.78rem,1.3vw,.98rem)}
+#report .report-result{gap:12px;padding:2px 8px;border-left:0;align-items:center}
+#report .report-result #report-rank{
+ display:grid;place-items:center;min-width:1.55em;aspect-ratio:1;border:1px solid #c4a16085;border-radius:50%;
+ color:var(--field-accent);font:700 clamp(2.4rem,5.2vw,4.6rem)/1 Georgia,serif;
+ background:radial-gradient(circle,#b7984e22,transparent 68%);text-shadow:0 2px 12px #b58e4740;
+}
+#report .report-result #report-score{font:700 clamp(1rem,2.4vw,1.65rem)/1 Georgia,serif;color:var(--field-ink)}
+#report .report-body{padding:clamp(12px,1.8vw,22px);scrollbar-gutter:auto}
+#report .report-field-overview{display:grid;grid-template-columns:1fr 1.12fr;gap:14px}
+#report .report-field-overview>section{min-width:0;border-top:1px solid var(--field-line)}
+#report .report-field-overview h3,#report .report-settlement h3{
+ color:var(--field-accent);font:700 .77rem/1.4 ui-monospace,monospace;text-transform:uppercase;letter-spacing:.1em;
+ margin:0;padding:9px 0;
+}
+#report .report-squad,#report .report-objectives{list-style:none;padding:0;margin:0;display:grid;gap:5px}
+#report .report-squad li{display:grid;grid-template-columns:52px minmax(0,1fr) auto;align-items:center;gap:10px;padding:5px 8px;background:#0a15165e;border-bottom:1px solid #7f8e7830}
+#report .report-portrait{display:grid;place-items:center;width:52px;aspect-ratio:1;overflow:hidden;border:1px solid #ad935b77;background:#122322;color:var(--field-accent);font:700 1.5rem Georgia,serif}
+#report .report-portrait canvas{display:block;width:100%;height:100%;object-fit:contain}
+#report .report-squad li>div{display:grid;gap:2px;min-width:0}
+#report .report-squad li strong{font:700 1.05rem Georgia,serif;color:var(--field-ink);text-transform:uppercase}
+#report .report-squad li small{color:#bdc6b7;font-size:.73rem}
+#report .report-hp{font:700 1.1rem Georgia,serif;color:var(--field-ink)}
+#report .report-squad progress{appearance:none;width:100%;height:6px;accent-color:#83c1a0;border:0;background:#293b37;border-radius:2px;overflow:hidden}
+#report .report-squad progress::-webkit-progress-bar{background:#293b37}
+#report .report-squad progress::-webkit-progress-value{background:#83c1a0}
+#report .report-squad progress::-moz-progress-bar{background:#83c1a0}
+#report .report-squad li[data-condition=wounded] progress{accent-color:#c5a363}
+#report .report-squad li[data-condition=wounded] progress::-webkit-progress-value{background:#c5a363}
+#report .report-squad li[data-condition=wounded] progress::-moz-progress-bar{background:#c5a363}
+#report .report-squad li[data-condition=lost] .report-hp{color:#cc907b}
+#report .report-objectives li{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:30px;padding:5px 0;border-bottom:1px solid #7f8e7830;color:#dfddce;font-size:.85rem;overflow-wrap:anywhere}
+#report .report-objectives strong{font-size:.72rem;text-align:right;color:#d5b375}
+#report .report-objectives li[data-complete=true] strong{color:#a7d6a8}
+#report .report-settlement{margin:14px 0 0;padding:0;border:0;border-top:1px solid var(--field-line);background:none}
+#report #report-salvage-items:not([hidden]){display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:7px;list-style:none;padding:0;margin:0 0 7px}
+#report #report-salvage-items li{position:relative;display:grid;grid-template-columns:70px minmax(0,1fr) auto;align-items:center;gap:8px;min-width:0;padding:5px 8px;background:linear-gradient(120deg,#263630,#101c1b);border:1px solid #87754f50}
+#report #report-salvage-items li strong{font-size:.8rem;color:var(--field-ink);overflow-wrap:anywhere}
+#report #report-salvage-items .salvage-quantity{font:700 .95rem Georgia,serif;color:var(--field-accent)}
+#report #report-salvage-items .weapon-family-art{width:70px;max-width:70px;margin:0}
+#report #report-salvage-items .weapon-art-viewport{width:70px;height:54px;min-height:0;aspect-ratio:auto}
+#report #report-salvage-items figcaption{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#report #report-salvage-items .salvage-unillustrated{display:grid;place-items:center;width:70px;height:54px;color:#c5c7b5;font-size:1.4rem;background:repeating-linear-gradient(45deg,#23332f,#23332f 3px,#293c35 3px,#293c35 5px)}
+#report #report-salvage:has(+ #report-salvage-items:not([hidden])){font-size:.74rem;line-height:1.35;color:#aab8a9;margin:0 0 6px}
+#report .report-finance{display:flex;align-items:center;gap:10px;border-top:1px solid var(--field-line);padding:8px 0 0}
+#report .report-payment{flex:none;margin:0;padding:0 10px 0 0;border:0;border-right:1px solid var(--field-line)}
+#report .report-payment dt{font-size:.62rem}
+#report .report-payment dd{font:700 1rem/1.2 Georgia,serif;margin:2px 0}
+#report #report-credits{font-size:.78rem;line-height:1.4;margin:0;color:#c8c8b7}
+#report #report-advice{font-size:.79rem;margin:8px 0;color:#b9c9b9}
+#report #report-full-details{margin:8px 0 0;padding:0;border:0}
+#report #report-full-details>summary{width:fit-content;max-width:100%;margin:auto;padding:7px 14px;border:1px solid #8e815c80;color:#dccba5;font-size:.79rem;text-align:center}
+#report .report-actions{padding:10px clamp(12px,1.8vw,22px);background:#101b1b;border-top:1px solid var(--field-line)}
+#report[data-context=contract] #report-missions,#report[data-context=campaign] #report-missions{
+ flex:1;min-height:44px;background:linear-gradient(105deg,#b18e50,#e2c588 46%,#c2a062);color:#18211e;
+ border:1px solid #f1d89b;border-radius:3px;box-shadow:inset 0 0 0 1px #8f6d395c,0 2px 0 #79602f;
+ font:700 clamp(1rem,2vw,1.3rem)/1.15 Georgia,serif;letter-spacing:.025em;
+}
+@media(min-width:761px) and (max-height:790px){
+ #report .report-heading{padding:12px 18px}#report .report-body{padding:10px 18px}
+ #report .report-squad li{grid-template-columns:40px minmax(0,1fr) auto;padding:3px 6px}
+ #report .report-portrait{width:40px}#report .report-settlement{margin-top:8px}
+ #report .report-field-overview h3,#report .report-settlement h3{padding:6px 0}
+ #report .report-actions{padding:8px 18px}
+}
+@media(max-width:760px){
+ body[data-deployment=deployed] #report:not([hidden]){width:calc(100vw - 12px);max-width:calc(100vw - 12px);max-height:calc(100dvh - 12px)}
+ #report .report-heading{gap:8px;padding:12px}#report .report-result{gap:6px;padding:0}
+ #report .report-field-overview{grid-template-columns:1fr;gap:10px}
+ #report .report-body{padding:10px}#report .report-finance{align-items:flex-start}
+ #report #report-salvage-items:not([hidden]){grid-template-columns:1fr}
+ #report .report-actions{padding:8px 10px}
+}

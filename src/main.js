@@ -762,6 +762,38 @@ function renderMissionPayment(report,contract){
  renderEconomyBalance();
  return transmission;
 }
+// A field dossier: derive every displayed outcome from the completed run.
+function renderFieldOverview(report){
+ const state=sim.state;
+ el('report-summary').textContent=report.success?'Objetivo asegurado · Extracción completada':report.aborted?'Retirada registrada · Sin avance de campaña':'Objetivo no asegurado';
+ const squad=el('report-squad');
+ squad.replaceChildren(...state.agents.map((a,i)=>{
+  const li=document.createElement('li'),portrait=document.createElement('span'),copy=document.createElement('div'),name=document.createElement('strong'),status=document.createElement('small'),hp=document.createElement('span'),bar=document.createElement('progress');
+  const percent=Math.max(0,Math.min(100,Math.round(a.hp*100/(a.maxHp??100))));
+  portrait.className='report-portrait';portrait.setAttribute('aria-hidden','true');
+  const source=el('portrait-'+i);
+  if(source&&!source.hidden){
+   const canvas=document.createElement('canvas');canvas.width=source.width;canvas.height=source.height;
+   canvas.getContext('2d')?.drawImage(source,0,0);portrait.append(canvas);
+  }else portrait.textContent=a.name[0];
+  name.textContent=a.name;status.textContent=operativeState(a,state.mode);
+  hp.className='report-hp';hp.textContent=percent+'%';
+  bar.max=100;bar.value=percent;bar.setAttribute('aria-label','Salud de '+a.name);
+  li.dataset.condition=percent===0?'lost':percent<100?'wounded':'ready';
+  copy.append(name,status,bar);li.append(portrait,copy,hp);return li;
+ }));
+ const rows=[
+  [state.rescueOnly?'Informante':'Expediente',report.success?'Asegurado':state.rescueOnly?state.rescue?.released?'Liberado':'No asegurado':state.carrier!==null?'Recuperado en campo':'Pendiente',report.success],
+  ...(state.intel?[['Intel · '+state.intel.room,report.intelSecured?'Obtenida':state.intel.collected?'Recuperada en campo':'Pendiente',report.intelSecured]]:[]),
+  ['Extracción',report.success?'Confirmada':'No completada',report.success],
+  ...(state.keycards?[['Tarjeta de acceso','Recuperada',true]]:[])
+ ];
+ el('report-objectives').replaceChildren(...rows.map(([label,value,ok])=>{
+  const li=document.createElement('li'),title=document.createElement('span'),status=document.createElement('strong');
+  title.textContent=label;status.textContent=(ok?'✓ ':'— ')+value;
+  li.dataset.complete=String(ok);li.append(title,status);return li;
+ }));
+}
 function showReport(){
  if(reported||sim.state.phase==='active')return;
  const report=missionReport(sim.state);reported=true;
@@ -802,6 +834,8 @@ function showReport(){
  const exit=el('report-missions');
  exit.textContent=contracted?'TERMINAR CONTRATO':story?'Volver a la base':'Elegir otro escenario';
  el('report-settlement-title').textContent=contracted?'Liquidación del contrato':story?'Balance de la misión':'Balance de la operación';
+ debrief.dataset.tone=!report.success||debrief.dataset.outcome==='failure'?'failure':report.ghost?'ghost':report.clean?'clean':'compromised';
+ renderFieldOverview(report);
  debrief.hidden=false;
  debrief.querySelector('.report-body').scrollTop=0;
  if(contracted)exit.focus({preventScroll:true});

@@ -15,3 +15,14 @@ test('debrief retains all diagnostic IDs but starts with collapsed diagnostics a
  assert.ok(main.includes("el('report-full-details').open=false"));
  assert.ok(main.includes("const anchor=el('report-stats');let panel=el('report-score-breakdown')"));
 });
+
+test('field dossier exposes live squad and objectives before the detailed report',()=>{
+ const report=html.slice(html.indexOf('<section id="report"'),html.indexOf('<details id="controls-help"'));
+ const details=report.indexOf('<details id="report-full-details"');
+ for(const id of ['report-summary','report-squad','report-objectives','report-salvage']){
+  const index=report.indexOf('id="'+id+'"');assert.ok(index>=0&&index<details,id);
+ }
+ assert.ok(main.includes('renderFieldOverview(report);'));
+ assert.ok(main.includes("debrief.dataset.tone="));
+ assert.ok(main.includes("report.intelSecured?'Obtenida'"));
+});

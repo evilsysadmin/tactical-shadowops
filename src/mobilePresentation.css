@@ -396,3 +396,10 @@
  #fire-menu.mobile-radial .mobile-radial-label{font-size:10px}
  #fire-menu.mobile-radial p{font-size:10px;white-space:pre-line}
 }
+
+/* Shared reconnaissance plan: desktop places it beside the existing HUD toggle,
+   outside the central tactical feedback and clear of the squad overlay. */
+@media(min-width:1000px) and (pointer:fine){
+ body[data-deployment=deployed] #mobile-known-map{position:absolute;top:8px;right:148px;left:auto;z-index:9;display:block;min-height:34px;padding:4px 10px;background:#102027ed;border:1px solid #58736e88;border-radius:5px;font:600 10px/1.2 system-ui;color:#c4d7d4}
+ body[data-deployment=deployed] #mobile-known-map:focus-visible{outline:2px solid #82cbb9;outline-offset:2px}
+}

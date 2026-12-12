@@ -3,11 +3,13 @@ import {IDLE_DIRECTIONS,idleDirection} from './directionalIdle.js';
 // legacy half-tile gait cycle, now with four authored poses instead of two.
 export const WALK_CYCLE_DISTANCE=.5;
 const WALK_KEYS=Object.freeze(['vega','echo']);
+// Only enable independently authored, reported uploaded weapon variants.
+const WEAPON_WALK=Object.freeze([{actor:'vega',family:'pistol'},{actor:'vega',family:'smg'}]);
 export const DEFAULT_WALK_SPRITE_BASE='https://pub-f0be1794299649a098887e77cc80047e.r2.dev/sprites/walk-v1';
 export function directionalWalkTargets(base=DEFAULT_WALK_SPRITE_BASE){
  if(typeof base!=='string'||!base.trim()||base.trim()==='off')return [];
  const root=base.trim().replace(/\/+$/,'');
- return WALK_KEYS.map(key=>({key,url:root+'/'+key+'_walk_8x4.webp'}));
+ return [...WALK_KEYS.map(key=>({key,url:root+'/'+key+'_walk_8x4.webp'})),...WEAPON_WALK.map(({actor,family})=>({key:actor+'-'+family,url:root+'/'+actor+'_walk_'+family+'_8x4.webp'}))];
 }
 export function walkAtlasFrames(width,height){
  if(!Number.isInteger(width)||!Number.isInteger(height)||height!==width*2||width%4||width<256)return null;
@@ -18,9 +20,13 @@ export function walkPhase(stride){
  if(!Number.isFinite(stride)||stride<=0)return 0;
  return Math.floor((stride%WALK_CYCLE_DISTANCE)/WALK_CYCLE_DISTANCE*4);
 }
-export function directionalWalkPose(key,pose,angle,stride,loaded){
- if(!WALK_KEYS.includes(key)||!loaded.has(key)||!['walkA','walkB'].includes(pose.frame))return null;
- return {texture:'premium-walk-'+key,frame:idleDirection(angle)+'-'+walkPhase(stride),rotation:0};
+export function directionalWalkPose(key,pose,angle,stride,loaded,family){
+ if(!WALK_KEYS.includes(key)||!['walkA','walkB'].includes(pose.frame))return null;
+ const variant=WEAPON_WALK.find(v=>v.actor===key&&v.family===family);
+ const preferred=variant?key+'-'+family:key;
+ const selected=loaded.has(preferred)?preferred:key;
+ if(!loaded.has(selected))return null;
+ return {texture:'premium-walk-'+selected,frame:idleDirection(angle)+'-'+walkPhase(stride),rotation:0};
 }
 export function loadDirectionalWalk(scene,base,loaded){
  for(const {key,url} of directionalWalkTargets(base)){

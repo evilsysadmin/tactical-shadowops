@@ -87,6 +87,17 @@ try{
  assert.ok(await page.locator('#hub-operations-panel').isHidden());
  assert.equal(await page.evaluate(()=>document.activeElement?.id),'hub-open-operations');
  assert.equal(await page.locator('#hideout-scene [data-hideout-target]').count(),6);
+ for(const [width,height] of [[1693,830],[1440,810],[1024,640]]){
+  await page.setViewportSize({width,height});
+  const room=await page.evaluate(()=>{
+   const scene=document.querySelector('#hideout-scene'),r=scene.getBoundingClientRect(),scroll=document.querySelector('.mission-selection-scroll'),nav=document.querySelector('.hideout-direct-access').getBoundingClientRect();
+   return {left:r.left,top:r.top,right:r.right,bottom:r.bottom,navBottom:nav.bottom,scrollHeight:scroll.scrollHeight,clientHeight:scroll.clientHeight,oldBackdrop:getComputedStyle(document.body,'::before').display};
+  });
+  assert.ok(room.left<=1&&room.top<=1&&room.right>=width-1&&room.bottom>=height-1,'hideout fills viewport '+JSON.stringify(room));
+  assert.equal(room.oldBackdrop,'none','no second room behind hideout');
+  assert.ok(room.navBottom<=height&&room.scrollHeight<=room.clientHeight+2,'default home fits without scroll '+JSON.stringify(room));
+ }
+ await page.setViewportSize({width:1280,height:1000});
  const crewPositions=await page.locator('#hideout-scene').evaluate(scene=>{
   const bounds=scene.getBoundingClientRect(),at=name=>{const r=scene.querySelector('[data-hideout-target="hub-'+name+'"]').getBoundingClientRect();return (r.left+r.width/2-bounds.left)/bounds.width;};
   return {echo:at('echo'),vega:at('vega')};

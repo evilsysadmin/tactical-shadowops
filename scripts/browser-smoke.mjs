@@ -272,6 +272,21 @@ try{
  assert.ok(await page.locator('#fit').isVisible());
  assert.equal(await page.locator('#desktop-hud-toggle').getAttribute('aria-pressed'),'true');
  await capture(page,{path:'artifacts/desktop-immersive-hud.png'});
+ // Reconnaissance is read-only and available in either desktop layout.
+ async function checkDesktopKnownMap(){
+  const mapAP=await page.locator('#unit-ap-0').textContent(),mapZoom=await page.locator('#zoom-level').textContent();
+  const mapButton=page.locator('#mobile-known-map'),mapDialog=page.locator('#known-map-dialog');
+  assert.ok(await mapButton.isVisible());
+  assert.ok(await page.evaluate(()=>{const a=document.querySelector('#mobile-known-map').getBoundingClientRect(),b=document.querySelector('#desktop-hud-toggle').getBoundingClientRect();return a.right<=b.left&&a.top>=0&&a.left>=0;}),'desktop plan does not overlap HUD toggle');
+  await mapButton.click();
+  await mapDialog.waitFor({state:'visible'});
+  assert.ok(await mapDialog.locator('canvas').isVisible());
+  await page.keyboard.press('Escape');
+  await mapDialog.waitFor({state:'hidden'});
+  assert.equal(await page.locator('#unit-ap-0').textContent(),mapAP);
+  assert.equal(await page.locator('#zoom-level').textContent(),mapZoom);
+ }
+ await checkDesktopKnownMap();
  // Categorized desktop wheel: use the actual world transform, not the old fitted aspect.
  await page.locator('#fit').click();
  const focusAP=await page.locator('#unit-ap-0').textContent();
@@ -294,6 +309,7 @@ try{
  await page.waitForFunction(boardFits);
  assert.ok(await page.locator('#squad-hud').isVisible());
  assert.equal(await page.locator('#desktop-hud-toggle').getAttribute('aria-pressed'),'false');
+ await checkDesktopKnownMap();
  async function clickWorld(x,y){const b=await canvas.boundingBox();await page.mouse.click(b.x+b.width*x/20,b.y+b.height*y/13);}
  
  assert.equal(await page.locator('body').getAttribute('data-mode'),'turns');
@@ -1216,8 +1232,22 @@ try{
    assert.ok(box&&box.width>0&&box.height>0);
    return [Math.round(box.width),Math.round(box.height)];
   };
+  const workbench=sizingNexo.locator('.nexo-workbench-nav select');
+  assert.equal(await workbench.locator('option').count(),2);
+  assert.equal(await sizingNexo.locator('[data-service-serial]').count(),1);
+  await workbench.selectOption('4');
   const initialArt=await artDimensions(4);
+  await sizingNexo.getByRole('button',{name:'Unidad anterior'}).click();
+  assert.equal(await workbench.inputValue(),'3');
   assert.deepEqual(await artDimensions(3),initialArt);
+  await sizingNexo.getByRole('button',{name:'Unidad siguiente'}).click();
+  assert.equal(await workbench.inputValue(),'4');
+  for(const width of [360,390,430]){
+   await identificationPage.setViewportSize({width,height:844});
+   assert.equal(await sizingNexo.evaluate(e=>e.scrollWidth>e.clientWidth+1),false);
+  }
+  await identificationPage.setViewportSize({width:1280,height:900});
+
   await sizingNexo.getByRole('button',{name:'Cerrar mercado'}).click();
   await identificationPage.locator('#open-stock-selection').click();
   const stock=identificationPage.locator('#stock-list'),first=stock.locator('[data-stock-item="unknown-3"]'),second=stock.locator('[data-stock-item="unknown-4"]');
@@ -1268,9 +1298,12 @@ try{
   assert.equal((await readWallet()).balance,350);
   assert.match(await nexo.locator('.nexo-service-status').textContent(),/Identificado.*Veil-4.*Unidad #4.*71\/100.*25 CR abonados/);
   await nexo.locator('[data-nexo-service="maintain"]').click();
-  assert.match(await pending.textContent(),/71\/100/);
-  assert.deepEqual(await artDimensions(4),initialArt,'maintenance uses the same art dimensions');
+  assert.equal(await workbench.locator('option').count(),2);
   const beforeRepairArt=await artDimensions(3);
+  await workbench.selectOption('4');
+  assert.match(await pending.textContent(),/71\/100/);
+  assert.equal(await pending.locator('meter').getAttribute('value'),'71');
+  assert.deepEqual(await artDimensions(4),initialArt,'maintenance uses the same art dimensions');
   await pending.locator('[data-nexo-action="maintain"]').click();
   const maintained=await readWallet();
   assert.equal(maintained.balance,292);
@@ -1318,7 +1351,6 @@ try{
   assert.ok(await offer.locator('[data-nexo-negotiate]').isVisible());
   assert.ok(await offer.locator('[data-nexo-negotiate]').isDisabled());
   await offer.locator('.nexo-offer-details > summary').click();
-
   await patronPage.locator('[data-nexo-accept="rook-warehouse"]').click();
   await patronPage.waitForURL(u=>u.searchParams.get('sidejob')==='rook-warehouse'&&u.searchParams.get('scenario')==='warehouse-v1');
   await patronPage.locator('#mission-briefing').waitFor({state:'visible',timeout:60000});

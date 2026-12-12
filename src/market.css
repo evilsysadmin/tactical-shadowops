@@ -697,6 +697,28 @@ body[data-deployment=briefing] #predeployment-screen .briefing-actions #deploy-s
 #fixer-market .nexo-conflict-warning{color:#e5b98f;border-left:2px solid #bd8167;padding-left:10px;font-size:.88rem;line-height:1.45}
 #fixer-market [data-withdrawn-job]{--dossier-accent:#a69a87}
 
+/* One physical work surface. Serial selection is separate from the object on it. */
+#fixer-market:is([data-nexo-mode=identify],[data-nexo-mode=maintain]) .nexo-service-list{grid-template-columns:minmax(0,1fr)}
+#fixer-market .nexo-workbench-nav{display:grid;grid-template-columns:minmax(0,1fr) 44px auto 44px;align-items:end;gap:6px;border-bottom:1px solid #85704b;padding:6px 0 12px}
+#fixer-market .nexo-workbench-nav label{display:grid;gap:6px;min-width:0;color:#d4b77d;font:600 .72rem/1.4 monospace;letter-spacing:.08em}
+#fixer-market .nexo-workbench-nav :is(button,select){min-height:44px;min-width:0;border:1px solid #8a7959;border-radius:1px;background:#202a2b;color:#eddfbd}
+#fixer-market .nexo-workbench-nav select{width:100%;text-overflow:ellipsis}
+#fixer-market .nexo-workbench-nav output{align-self:center;white-space:nowrap;font:.78rem monospace;color:#cbb990}
+#fixer-market .nexo-service-item[data-service-serial]{padding:clamp(12px,2vw,24px);border-radius:1px;background:linear-gradient(140deg,#293230,#151f23);gap:10px}
+#fixer-market .nexo-service-item[data-service-serial]>strong{font:600 clamp(1.25rem,2.4vw,1.9rem)/1.2 Georgia,serif;color:#e8d8b8}
+#fixer-market .nexo-workbench-surface{display:grid;place-items:center;min-height:180px;padding:20px 12px;border:1px solid #75674e;box-shadow:inset 0 0 24px #0007;background:repeating-linear-gradient(90deg,#aaa18a09 0 1px,transparent 1px 24px),repeating-linear-gradient(0deg,#aaa18a09 0 1px,transparent 1px 24px),radial-gradient(ellipse at center,#45504b,#222c2d 80%)}
+#fixer-market .nexo-workbench-surface>.weapon-family-art{width:min(420px,100%);box-sizing:border-box;margin:0}
+#fixer-market .nexo-workbench-surface .weapon-art-viewport{aspect-ratio:2/1;min-height:0}
+#fixer-market .nexo-workbench-unknown{color:#c4c0af;font:.8rem monospace;text-align:center;letter-spacing:.1em}
+#fixer-market .nexo-workbench-condition{width:100%;height:14px;accent-color:#c3a36a}
+#fixer-market .nexo-service-item[data-service-serial]>button{max-width:440px;width:100%;align-self:center}
+@media(max-width:480px){
+ #fixer-market .nexo-workbench-nav{grid-template-columns:44px minmax(0,1fr) 44px;align-items:center}
+ #fixer-market .nexo-workbench-nav label{grid-column:1/-1}
+ #fixer-market .nexo-workbench-nav output{text-align:center}
+ #fixer-market .nexo-workbench-surface{min-height:132px;padding:12px 6px}
+}
+
 /* Contract offer: a quoted fee and decision, not a row of equally weighted controls. */
 #fixer-market .nexo-offer-fee{
  display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:6px 16px;

@@ -133,7 +133,7 @@
 
 /* A compact circular wheel, anchored to the held point and clamped to
    the viewport. The map stays visible; the inner button goes back or closes. */
-@media (pointer:coarse) and (max-width:1100px){
+@media (pointer:coarse) and (max-width:1100px), (pointer:fine) and (min-width:1000px){
  body[data-deployment=deployed] #fire-menu.mobile-radial[open]{--radial-size:min(320px,calc(100vw - 12px),calc(100dvh - 12px));inset:auto;margin:0;left:clamp(6px,calc(var(--radial-x,50vw) - var(--radial-size)/2),calc(100vw - var(--radial-size) - 6px));top:clamp(6px,calc(var(--radial-y,50dvh) - var(--radial-size)/2),calc(100dvh - var(--radial-size) - 6px));width:var(--radial-size);height:var(--radial-size);aspect-ratio:1;max-height:none;overflow:visible;padding:0;border-radius:50%;background:radial-gradient(circle,#21383f 0 25%,#15272eea 26% 48%,#395a5b88 49% 50%,#14242deb 51%);touch-action:manipulation}
  body[data-deployment=deployed] #fire-menu.mobile-radial::backdrop{background:#07101625}
  #fire-menu.mobile-radial h3{top:33%;width:41%;font-size:11px;letter-spacing:0;line-height:1.15;overflow-wrap:anywhere}
@@ -387,4 +387,12 @@
  body[data-deployment=deployed] .squad-hud .operative[data-danger=true] .unit-state,body[data-deployment=deployed] .squad-hud .operative[data-unit-condition=down] .unit-state{color:#f2aa8b}
  body[data-deployment=deployed] .squad-hud .unit-reserve{grid-row:7;grid-column:1/-1;font-size:8px}
  body[data-deployment=deployed] .squad-hud .operative-mini.inventory-button{border:0;background:#0d191e88;border-radius:3px}
+}
+
+/* Desktop categorized wheel: slightly more breathing room for mouse labels. */
+@media (pointer:fine) and (min-width:1000px) and (min-height:400px){
+ body[data-deployment=deployed] #fire-menu.mobile-radial[open]{--radial-size:min(352px,calc(100vw - 12px),calc(100dvh - 12px))}
+ #fire-menu.mobile-radial #fire-menu-actions button.context-action{width:84px;height:54px}
+ #fire-menu.mobile-radial .mobile-radial-label{font-size:10px}
+ #fire-menu.mobile-radial p{font-size:10px;white-space:pre-line}
 }

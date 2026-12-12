@@ -18,3 +18,7 @@ Verify R2/CORS and compare real browser captures of idle/walk transitions,
 eight directions, mobile scale and foot sliding. The gait cycle is an initial
 visual calibration, not proof of natural motion; north/south art has less
 pose variation and requires visual review.
+
+## Active weapon walk variants
+
+The VEGA variants are `sprites/walk-v1/vega_walk_pistol_8x4.webp` and `sprites/walk-v1/vega_walk_smg_8x4.webp`. The renderer selects the matching variant only for standing walk with the corresponding active weapon, using the same weapon-family mapping as idle and aim. If the exact sheet is unavailable, fall back to the same actor's generic directional walk, then the legacy art. Never select another authored weapon variant or actor's texture. Distance phase, orientation and movement simulation are unchanged. Other weapon families remain generic until their assets are ready. The R2 health probe includes the additional URL automatically. Visual acceptance (especially foot sliding, north/south variation and idle-to-walk continuity) requires a game capture.

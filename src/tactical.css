@@ -1164,3 +1164,27 @@ body[data-deployment=selection] #hub-hideout-panel{margin:0;padding:0;border:0}
  .hideout-object-label{opacity:1;font-size:10px;padding:3px 4px}
 }
 @media(prefers-reduced-motion:no-preference){.hideout-object-label{transition:opacity .15s ease}}
+
+/* One compact, always-available alternative to the four scene objects. */
+body[data-deployment=selection] #mission-selection .hideout-direct-access{
+ display:flex;flex-wrap:wrap;justify-content:center;gap:4px 12px;margin:6px 0 12px;
+}
+body[data-deployment=selection] #mission-selection .hideout-direct-access button{
+ display:inline-flex;align-items:center;justify-content:center;gap:6px;
+ width:auto;min-width:0;min-height:44px;margin:0;padding:5px 10px;
+ background:transparent;border:0;border-bottom:1px solid #85765175;
+ border-radius:0;color:#e5dfcd;font-size:12px;box-shadow:none;
+}
+body[data-deployment=selection] #mission-selection .hideout-direct-access button:hover{
+ color:#f3d9a1;border-bottom-color:#d5bd85;background:#d5bd850c;
+}
+#mission-selection:has(#hub-operations-panel:not([hidden])) #hub-open-operations{display:none!important}
+#mission-selection:has(#hub-hideout-panel:not([data-comms-state="quiet"])) #hub-open-comms::before{
+ content:"";width:7px;height:7px;flex:none;border-radius:50%;background:#a7e4c3;box-shadow:0 0 8px #8ee4b6;
+}
+@media(max-width:480px){
+ body[data-deployment=selection] #mission-selection .hideout-direct-access{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 6px}
+ body[data-deployment=selection] #mission-selection .hideout-direct-access button{width:100%;padding:5px 3px}
+ #hub-hideout-panel [data-hideout-target="open-contract-board"] .hideout-object-label{left:auto;right:3px;transform:none}
+ #hub-hideout-panel [data-hideout-target="open-stock-selection"] .hideout-object-label{left:3px;transform:none}
+}

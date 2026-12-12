@@ -222,6 +222,38 @@ try{
   }
   if(width===1920)await capture(page,{path:'artifacts/wide-desktop-1920.png'});
  }
+ // Desktop focus mode is opt-in, reversible and retains the end-turn controls.
+ await page.locator('#a0').click();
+ await page.locator('#desktop-hud-toggle').click();
+ await page.waitForFunction(()=>{const g=document.querySelector('#game'),r=g.getBoundingClientRect(),[w,h]=g.dataset.cameraViewport.split(',').map(Number);return document.body.dataset.desktopHud==='hidden'&&r.width>=innerWidth-10&&r.height>=innerHeight-10&&Math.abs(r.width/r.height-w/h)<.02;});
+ assert.ok(await page.locator('#squad-hud').isHidden());
+ assert.ok(await page.locator('#bar .actions').isHidden());
+ assert.ok(await page.locator('#pause').isVisible());
+ assert.ok(await page.locator('#fit').isVisible());
+ assert.equal(await page.locator('#desktop-hud-toggle').getAttribute('aria-pressed'),'true');
+ await capture(page,{path:'artifacts/desktop-immersive-hud.png'});
+ // Categorized desktop wheel: use the actual world transform, not the old fitted aspect.
+ await page.locator('#fit').click();
+ const focusAP=await page.locator('#unit-ap-0').textContent();
+ const focusPoint=await page.evaluate(()=>{const g=document.querySelector('#game'),r=g.querySelector('canvas').getBoundingClientRect(),[w,h]=g.dataset.cameraViewport.split(',').map(Number),[cx,cy]=g.dataset.cameraCenter.split(',').map(Number),z=Number(g.dataset.cameraZoom);return {x:r.left+r.width*(w/2+(4*48-cx)*z)/w,y:r.top+r.height*(h/2+(1.5*48-cy)*z)/h};});
+ await page.mouse.click(focusPoint.x,focusPoint.y,{button:'right'});
+ await page.locator('#fire-menu.mobile-radial[open]').waitFor();
+ await page.locator('#fire-menu [data-context-group="move"]').click();
+ assert.ok(await page.locator('#fire-menu [data-action="move"]').isVisible());
+ assert.equal(await page.locator('#unit-ap-0').textContent(),focusAP);
+ await page.locator('#fire-menu-close').click();
+ assert.ok(await page.locator('#fire-menu [data-context-group="attack"]').isVisible());
+ await page.locator('#fire-menu [data-context-group="attack"]').click();
+ assert.ok(await page.locator('#fire-menu [data-action="smoke"]').isVisible());
+ assert.equal(await page.locator('#unit-ap-0').textContent(),focusAP);
+ await capture(page,{path:'artifacts/desktop-immersive-radial.png'});
+ await page.keyboard.press('Escape');
+ await page.locator('#fire-menu').waitFor({state:'hidden'});
+ await page.locator('#game').focus();
+ await page.keyboard.press('KeyM');
+ await page.waitForFunction(boardFits);
+ assert.ok(await page.locator('#squad-hud').isVisible());
+ assert.equal(await page.locator('#desktop-hud-toggle').getAttribute('aria-pressed'),'false');
  async function clickWorld(x,y){const b=await canvas.boundingBox();await page.mouse.click(b.x+b.width*x/20,b.y+b.height*y/13);}
  
  assert.equal(await page.locator('body').getAttribute('data-mode'),'turns');

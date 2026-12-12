@@ -183,6 +183,19 @@ el('sound-enabled').addEventListener('change',()=>{audioLevels.masterEnabled=el(
 // Desktop uses the immersive battlefield (whole board always on screen, see
 // tactical.css); the stacked header remains for narrow and touch layouts.
 document.body.dataset.layout='wide';
+const desktopHudMedia=matchMedia('(min-width:1000px) and (pointer:fine)');
+const desktopHudToggle=el('desktop-hud-toggle');
+function setDesktopHud(hidden){
+ const active=Boolean(hidden&&desktopHudMedia.matches);
+ document.body.dataset.desktopHud=active?'hidden':'visible';
+ desktopHudToggle.setAttribute('aria-pressed',String(active));
+ desktopHudToggle.querySelector('span').textContent=active?'Mostrar HUD':'Vista inmersiva';
+ desktopHudToggle.title=active?'Mostrar HUD (M)':'Vista inmersiva (M)';
+ desktopHudToggle.setAttribute('aria-label',active?'Mostrar HUD':'Vista inmersiva');
+}
+setDesktopHud(false);
+desktopHudToggle.addEventListener('click',()=>{if(!briefing&&!sessionLocked())setDesktopHud(document.body.dataset.desktopHud!=='hidden');});
+desktopHudMedia.addEventListener('change',()=>{if(!desktopHudMedia.matches)setDesktopHud(false);});
 const focusGame=()=>{if(!briefing)el('game').focus({preventScroll:true});};
 let initialStandby=sim.state.mode==='realtime';
 // The dossier and HUD use the same presentation canvas; tactical sprites are independent.
@@ -351,6 +364,7 @@ function contextActions(index,wx,wy){
 function openContextMenu(wx,wy,clientX,clientY){
  if(briefing||panMode||fireMenu.open||el('operative-dossier').open||sim.state.phase!=='active')return false;
  const a=sim.selection()[0];if(!a)return false;
+ const categorized=touchPhone.matches||(desktopHudMedia.matches&&document.body.dataset.desktopHud==='hidden');
  const index=sim.state.agents.indexOf(a),enemy=enemyAt(wx,wy),weapon=activeWeapon(a.loadout),options=el('fire-menu-options'),actions=el('fire-menu-actions');
  options.replaceChildren();actions.replaceChildren();
  const rescueTarget=rescueAtPoint(sim,wx,wy);
@@ -376,11 +390,11 @@ function openContextMenu(wx,wy,clientX,clientY){
   const movePlan=sim.state.mode==='turns'?sim.previewMove(wx,wy,true):null;
   menuButton(actions,movePlan?.partial?'Avanzar hasta el límite de AP':'Mover aquí',movePlan?(movePlan.ok?movePlan.ap+' AP · '+movePlan.distance.toFixed(1)+' u':movePlan.reason):'Ordenar al operativo seleccionado',!movePlan||movePlan.ok,()=>{const ok=sim.order(wx,wy,false,true);tone(ok?390:125);sync();},{action:'move'});
   if(sim.state.mode==='realtime')menuButton(actions,'Detener al equipo','Cancelar movimiento y fuego automáticos',true,()=>{sim.stop();sync();},{action:'stop'});
-  menuButton(actions,sim.state.agents.every(p=>p.crouch)?'Levantarse':'Agacharse','Cambiar postura del equipo',!touchPhone.matches||!el('quiet').disabled,()=>{const ok=!!sim.toggleCrouch();tone(ok?390:125);sync();},{action:'stance'});
+  menuButton(actions,sim.state.agents.every(p=>p.crouch)?'Levantarse':'Agacharse','Cambiar postura del equipo',!categorized||!el('quiet').disabled,()=>{const ok=!!sim.toggleCrouch();tone(ok?390:125);sync();},{action:'stance'});
  }
  if(ally>=0)menuButton(actions,'Seleccionar '+sim.state.agents[ally].name,'Cambiar el operativo activo',true,()=>{sim.select(ally);sync();},{action:'select'});
- if(touchPhone.matches){
-  // Mobile actions use the same validated simulation methods as desktop.
+ if(categorized){
+  // Both categorized wheels use the same validated simulation methods.
   // Throw at the actual held position, never at an implicitly chosen tile.
   if(ally<0){
    for(const [id,label,actor,preview,perform] of [
@@ -405,9 +419,9 @@ function openContextMenu(wx,wy,clientX,clientY){
  }
  }
  if(!options.children.length&&!actions.children.length)return false;
- clearPreview();el('fire-menu-title').textContent=rescueTarget?'Rescate':touchPhone.matches?'Órdenes tácticas':options.children.length?'Modos de disparo':'Acciones';el('fire-menu-weapon').textContent=rescueTarget?rescueTarget.name+' · '+rescueTarget.hp+'/'+rescueTarget.maxHp+' HP':a.name+' · '+(isUnidentifiedSlot(a.loadout.slots[a.loadout.activeSlot])?equipmentSlotLabel(a.loadout.slots[a.loadout.activeSlot]):weapon.name);
+ clearPreview();el('fire-menu-title').textContent=rescueTarget?'Rescate':categorized?'Órdenes tácticas':options.children.length?'Modos de disparo':'Acciones';el('fire-menu-weapon').textContent=rescueTarget?rescueTarget.name+' · '+rescueTarget.hp+'/'+rescueTarget.maxHp+' HP':a.name+' · '+(isUnidentifiedSlot(a.loadout.slots[a.loadout.activeSlot])?equipmentSlotLabel(a.loadout.slots[a.loadout.activeSlot]):weapon.name);
  fireMenu.showModal();
- if(touchPhone.matches){mountMobileRadial(fireMenu,options,actions,{x:clientX,y:clientY},el('fire-menu-weapon').textContent);return true;}
+ if(categorized){mountMobileRadial(fireMenu,options,actions,{x:clientX,y:clientY},el('fire-menu-weapon').textContent);return true;}
  const rect=fireMenu.getBoundingClientRect(),margin=8,size=rect.width,radius=size*.36,buttons=[...options.children,...actions.children];
  buttons.forEach((button,i)=>{const angle=-Math.PI/2+i*Math.PI*2/buttons.length;button.style.left=(size/2+Math.cos(angle)*radius-22)+'px';button.style.top=(size/2+Math.sin(angle)*radius-22)+'px';});
  fireMenu.style.left=Math.max(margin,Math.min(clientX-size/2,innerWidth-size-margin))+'px';
@@ -1299,6 +1313,9 @@ window.addEventListener('keydown',e=>{
  const target=e.target;
  if(target?.closest?.('select,input,textarea,[contenteditable="true"],summary')||target?.isContentEditable)return;
  if(e.code==='Space'&&target?.closest?.('button'))return;
+ if(e.code==='KeyM'&&!e.shiftKey&&desktopHudMedia.matches&&(target?.id==='game'||target===desktopHudToggle)){
+  e.preventDefault();if(!e.repeat)setDesktopHud(document.body.dataset.desktopHud!=='hidden');return;
+ }
  const dirs={ArrowLeft:[-64,0],ArrowRight:[64,0],ArrowUp:[0,-64],ArrowDown:[0,64]};
  if(dirs[e.code]){e.preventDefault();applyView(cameraModel.pan(view,...dirs[e.code]));return;}
  const commands={Space:toggle,Digit1:()=>select(0),Digit2:()=>select(1),Digit3:()=>select(-1),KeyE:door,KeyF:hackTerminal,KeyT:silentTakedown,KeyV:toggleLure,KeyB:toggleSmoke,KeyH:hold,KeyG:go,KeyX:stop,KeyQ:append,KeyC:quiet,KeyO:overwatch,KeyL:reloadWeapon,KeyR:reloadWeapon,KeyN:newOperation,KeyU:undoAction};
@@ -1341,7 +1358,7 @@ const syncCanvasSize=()=>{
   // still contains the entire map; zoomed rooms can occupy the extra space.
   const tall=touchPhone.matches&&width<height&&width<=600&&matchMedia('(orientation:portrait)').matches;
   const wide=touchPhone.matches&&matchMedia('(min-width:700px) and (max-width:1100px) and (orientation:landscape) and (min-aspect-ratio:19/10) and (max-height:600px)').matches;
-  const panoramicDesktop=document.body.dataset.deployment==='deployed'&&matchMedia('(min-width:1350px) and (min-aspect-ratio:19/10) and (pointer:fine)').matches;
+  const panoramicDesktop=document.body.dataset.deployment==='deployed'&&((desktopHudMedia.matches&&document.body.dataset.desktopHud==='hidden')||matchMedia('(min-width:1350px) and (min-aspect-ratio:19/10) and (pointer:fine)').matches);
   const nextW=wide||panoramicDesktop?Math.max(W,Math.round(H*width/height)):W;
   const nextH=tall||panoramicDesktop?Math.max(H,Math.round(W*height/width)):H;
   if(nextW!==viewportW||nextH!==viewportH){

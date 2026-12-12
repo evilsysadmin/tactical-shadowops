@@ -33,9 +33,9 @@ test('operatives use their independent walk sheets with truthful direction and f
  for(const p of [actorPose(a,0,false),actorPose(a,0,true,true),actorPose({...a,crouch:true},0,true),actorPose({...a,hp:0},0,true)])assert.equal(directionalWalkPose('vega',p,0,a.stride,loaded),null);
 });
 test('canonical rollout and explicit opt-out',()=>{
- assert.deepEqual(directionalWalkTargets(),[...['vega','echo'].map(key=>({key,url:DEFAULT_WALK_SPRITE_BASE+'/'+key+'_walk_8x4.webp'})),{key:'vega-pistol',url:DEFAULT_WALK_SPRITE_BASE+'/vega_walk_pistol_8x4.webp'},{key:'vega-smg',url:DEFAULT_WALK_SPRITE_BASE+'/vega_walk_smg_8x4.webp'},{key:'vega-rifle',url:DEFAULT_WALK_SPRITE_BASE+'/vega_walk_rifle_8x4.webp'},{key:'echo-pistol',url:DEFAULT_WALK_SPRITE_BASE+'/echo_walk_pistol_8x4.webp'}]);
+ assert.deepEqual(directionalWalkTargets(),[...['vega','echo'].map(key=>({key,url:DEFAULT_WALK_SPRITE_BASE+'/'+key+'_walk_8x4.webp'})),{key:'vega-pistol',url:DEFAULT_WALK_SPRITE_BASE+'/vega_walk_pistol_8x4.webp'},{key:'vega-smg',url:DEFAULT_WALK_SPRITE_BASE+'/vega_walk_smg_8x4.webp'},{key:'vega-rifle',url:DEFAULT_WALK_SPRITE_BASE+'/vega_walk_rifle_8x4.webp'},{key:'echo-pistol',url:DEFAULT_WALK_SPRITE_BASE+'/echo_walk_pistol_8x4.webp'},{key:'echo-smg',url:DEFAULT_WALK_SPRITE_BASE+'/echo_walk_smg_8x4.webp'}]);
  assert.deepEqual(directionalWalkTargets('off'),[]);
- assert.deepEqual(directionalWalkTargets('/local/').map(x=>x.url),['/local/vega_walk_8x4.webp','/local/echo_walk_8x4.webp','/local/vega_walk_pistol_8x4.webp','/local/vega_walk_smg_8x4.webp','/local/vega_walk_rifle_8x4.webp','/local/echo_walk_pistol_8x4.webp']);
+ assert.deepEqual(directionalWalkTargets('/local/').map(x=>x.url),['/local/vega_walk_8x4.webp','/local/echo_walk_8x4.webp','/local/vega_walk_pistol_8x4.webp','/local/vega_walk_smg_8x4.webp','/local/vega_walk_rifle_8x4.webp','/local/echo_walk_pistol_8x4.webp','/local/echo_walk_smg_8x4.webp']);
 });
 
 test('VEGA pistol walk preserves all 32 distance-driven frames for both walking states',()=>{
@@ -109,4 +109,24 @@ test('ECHO pistol walk selects all 32 frames without changing gait phase or acto
  assert.equal(directionalWalkPose('echo',pose,0,0,new Set(['vega-pistol']),'pistol'),null);
  assert.equal(directionalWalkPose('vega',pose,0,0,new Set(['echo-pistol']),'pistol'),null);
  for(const frame of ['idle','aim','crouch','crouchAim','down'])assert.equal(directionalWalkPose('echo',{frame},0,0,new Set(['echo-pistol']),'pistol'),null);
+});
+
+test('ECHO SMG walk covers all directions and distance phases with isolated fallback',()=>{
+ const loaded=new Set(['echo','echo-pistol','echo-smg','vega-smg']),pose={frame:'walkA'};
+ for(const frame of ['walkA','walkB'])for(let i=0;i<8;i++)for(let phase=0;phase<4;phase++){
+  assert.deepEqual(directionalWalkPose('echo',{frame},i*Math.PI/4,.125*phase,loaded,'smg'),{texture:'premium-walk-echo-smg',frame:IDLE_DIRECTIONS[i]+'-'+phase,rotation:0});
+ }
+ const loadout=makeLoadout();
+ const select=()=>directionalWalkPose('echo',pose,Math.PI,.375,loaded,weaponPoseClass(activeWeapon(loadout)));
+ assert.deepEqual(select(),{texture:'premium-walk-echo-pistol',frame:'w-3',rotation:0});
+ assert.equal(configureWeapon(loadout,'primary','mp5'),true);
+ assert.deepEqual(select(),{texture:'premium-walk-echo-smg',frame:'w-3',rotation:0});
+ loaded.delete('echo-smg');
+ assert.deepEqual(select(),{texture:'premium-walk-echo',frame:'w-3',rotation:0});
+ loaded.add('echo-smg');
+ assert.equal(switchWeapon(loadout,'secondary'),true);
+ assert.deepEqual(select(),{texture:'premium-walk-echo-pistol',frame:'w-3',rotation:0});
+ assert.equal(directionalWalkPose('echo',pose,0,0,new Set(['vega-smg','echo-pistol']),'smg'),null);
+ assert.equal(directionalWalkPose('vega',pose,0,0,new Set(['echo-smg']),'smg'),null);
+ for(const frame of ['idle','aim','crouch','crouchAim','down'])assert.equal(directionalWalkPose('echo',{frame},0,0,loaded,'smg'),null);
 });

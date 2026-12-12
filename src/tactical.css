@@ -1089,3 +1089,29 @@ body[data-deployment=selection] .hub-services button:focus-visible{outline:2px s
 }
 #report .report-contract-transmission[data-outcome=failure] strong{color:#e1ac96}
 #report .report-contract-transmission p{margin:4px 0;color:#d4d8c9;font-size:.88rem;line-height:1.5}
+
+/* Home is a place; the mission desk is a separate, reversible view. */
+#hub-hideout-panel[hidden],#hub-operations-panel[hidden]{display:none!important}
+body[data-deployment=selection] #hub-hideout-panel{margin:0;padding:0;border:0}
+#hub-hideout-panel .hideout-scene{
+ width:min(100%,calc(52vh * 1672 / 941));max-width:100%;
+ margin:10px auto 12px;
+}
+.hideout-quick-access{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.hideout-quick-access button,#hub-return-hideout{
+ min-height:44px;padding:8px 14px;border:1px solid #9a8b68;
+ background:linear-gradient(110deg,#3b392b,#17282c);color:#e9dfc5;
+}
+#hub-return-hideout{margin:0 0 12px}
+#hub-operations-panel #story-dossier:focus{outline:none}
+.hideout-quick-access button:focus-visible,#hub-return-hideout:focus-visible{outline:2px solid #e8c889;outline-offset:2px}
+@media(max-width:899px){
+ #hub-hideout-panel .hideout-scene{width:100%}
+ .hideout-quick-access button{flex:1 1 130px}
+}
+
+.hub-view-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}
+.hub-view-heading #selection-title{min-width:0}
+.hub-view-heading #hub-return-hideout{margin:0;flex:none;font-size:12px}
+#hub-return-hideout[hidden]{display:none!important}
+@media(max-width:480px){.hub-view-heading{flex-wrap:wrap}.hub-view-heading #hub-return-hideout{padding:5px 8px}}

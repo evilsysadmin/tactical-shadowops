@@ -1,0 +1,44 @@
+
+/* The hideout is the room, not a photograph within the old mission backdrop.
+   Scope all layout changes to HQ home; operations, briefing and field retain their layouts. */
+body[data-deployment=selection]:has(#hub-hideout-panel:not([hidden])){background:#101615}
+body[data-deployment=selection]:has(#hub-hideout-panel:not([hidden]))::before{display:none}
+body[data-deployment=selection]:has(#hub-hideout-panel:not([hidden])) #predeployment-screen{width:100%;max-width:none;margin:0;border:0;border-radius:0;background:transparent;box-shadow:none}
+body[data-deployment=selection]:has(#hub-hideout-panel:not([hidden])) #predeployment-screen::before,body[data-deployment=selection]:has(#hub-hideout-panel:not([hidden])) #predeployment-screen::after{display:none}
+body[data-deployment=selection]:has(#hub-hideout-panel:not([hidden])) .setup-heading{margin:0;padding:0;border:0}
+body[data-deployment=selection]:has(#hub-hideout-panel:not([hidden])) .setup-heading h1,body[data-deployment=selection]:has(#hub-hideout-panel:not([hidden])) .setup-heading p{display:none}
+body[data-deployment=selection]:has(#hub-hideout-panel:not([hidden])) #mission-selection>small,body[data-deployment=selection]:has(#hub-hideout-panel:not([hidden])) #hub-hideout-panel>header{display:none}
+body[data-deployment=selection]:has(#hub-hideout-panel:not([hidden])) #hub-hideout-panel .hideout-scene{width:100%;max-width:none;margin:0;border:0;background:#101615}
+body[data-deployment=selection]:has(#hub-hideout-panel:not([hidden])) #hub-company-status{margin:4px 0 10px;color:#cde0d4}
+body[data-deployment=selection]:has(#hub-hideout-panel:not([hidden])) #hub-utilities>details{margin:0}
+@media(min-width:900px) and (min-height:620px) and (min-aspect-ratio:3/2) and (max-aspect-ratio:12/5){
+ body[data-deployment=selection]:has(#hub-hideout-panel:not([hidden])):has(#hideout-scene:not([hidden])) #predeployment-screen{
+  display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);
+  gap:4px;width:100%;height:100dvh;padding:12px clamp(16px,2.4vw,36px);
+  align-items:stretch;isolation:isolate;
+ }
+ body[data-deployment=selection]:has(#hub-hideout-panel:not([hidden])):has(#hideout-scene:not([hidden])) .setup-heading{grid-column:1;grid-row:1;position:relative;z-index:2;align-self:start;max-width:none}
+ body[data-deployment=selection]:has(#hub-hideout-panel:not([hidden])):has(#hideout-scene:not([hidden])) #mission-selection{grid-column:1;grid-row:2;align-self:stretch;width:100%;max-width:none;min-height:0;margin:0;padding:0;border:0;background:none;display:flex;flex-direction:column;overflow:visible}
+ body[data-deployment=selection]:has(#hub-hideout-panel:not([hidden])):has(#hideout-scene:not([hidden])) .hub-view-heading{position:relative;z-index:2;flex:none;pointer-events:none}
+ body[data-deployment=selection]:has(#hub-hideout-panel:not([hidden])):has(#hideout-scene:not([hidden])) #selection-title{margin:0;font:600 clamp(24px,2.6vw,36px)/1.15 Georgia,serif;color:#f1e4c9;text-shadow:0 2px 9px #000}
+ body[data-deployment=selection]:has(#hub-hideout-panel:not([hidden])):has(#hideout-scene:not([hidden])) .mission-selection-scroll{display:flex;flex:1;flex-direction:column;min-height:0;gap:0;overflow:visible;padding:0;scrollbar-gutter:auto}
+ body[data-deployment=selection]:has(#hub-hideout-panel:not([hidden])):has(#hideout-scene:not([hidden])) #hub-company-status{position:relative;z-index:2;flex:none;width:fit-content;padding:3px 7px;background:#101615b8;border-radius:2px;text-shadow:0 1px 3px #000}
+ body[data-deployment=selection]:has(#hub-hideout-panel:not([hidden])):has(#hideout-scene:not([hidden])) #hub-hideout-panel{display:flex;flex:1;flex-direction:column;min-height:90px;pointer-events:none}
+ body[data-deployment=selection]:has(#hub-hideout-panel:not([hidden])):has(#hideout-scene:not([hidden])) #hub-hideout-panel .hideout-scene{
+  position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);
+  width:max(100vw,calc(100dvh * 1672 / 941));max-width:none;height:auto;aspect-ratio:1672/941;
+  margin:0;border:0;z-index:0;pointer-events:auto;
+ }
+ body[data-deployment=selection]:has(#hub-hideout-panel:not([hidden])):has(#hideout-scene:not([hidden])) #hideout-scene::after{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;background:linear-gradient(180deg,#080d0dcc,transparent 23%,transparent 73%,#080d0de8)}
+ body[data-deployment=selection]:has(#hub-hideout-panel:not([hidden])):has(#hideout-scene:not([hidden])) #hideout-comms-status{position:relative;z-index:2;width:fit-content;max-width:100%;padding:5px 8px;background:#101615dc}
+ body[data-deployment=selection]:has(#hub-hideout-panel:not([hidden])):has(#hideout-scene:not([hidden])) #mission-selection .hideout-direct-access{position:relative;z-index:2;flex:none;margin:0;padding:0 8px;background:#101615c7;gap:0 8px}
+ body[data-deployment=selection]:has(#hub-hideout-panel:not([hidden])):has(#hideout-scene:not([hidden])) #hub-utilities{position:relative;z-index:2;flex:none;display:flex;flex-wrap:wrap;justify-content:center;gap:4px 16px;padding:2px 8px;background:#101615d9}
+ body[data-deployment=selection]:has(#hub-hideout-panel:not([hidden])):has(#hideout-scene:not([hidden])) #hub-utilities>details{padding:3px 0;border:0;font-size:12px;min-width:0}
+ body[data-deployment=selection]:has(#hub-hideout-panel:not([hidden])):has(#hideout-scene:not([hidden])) #hub-utilities>details>summary{min-height:28px;display:list-item;padding:4px 0}
+ body[data-deployment=selection]:has(#hub-hideout-panel:not([hidden])):has(#hideout-scene:not([hidden])) #hub-utilities:has(>details[open]){display:block;max-height:42dvh;overflow:auto;overscroll-behavior:contain}
+ body[data-deployment=selection]:has(#hub-hideout-panel:not([hidden])):has(#hideout-scene:not([hidden])) #setup-mode{position:absolute;z-index:2;top:12px;right:clamp(16px,2.4vw,36px);margin:0}
+}
+@media(max-width:899px){
+ body[data-deployment=selection]:has(#hub-hideout-panel:not([hidden])) #predeployment-screen{padding:12px 8px}
+ body[data-deployment=selection]:has(#hub-hideout-panel:not([hidden])) #hub-hideout-panel .hideout-scene{margin:4px 0 6px}
+}

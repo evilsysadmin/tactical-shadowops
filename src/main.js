@@ -35,7 +35,7 @@ import {deploymentStockStatus} from './equipmentUnits.js';
 import {renderSquadStock} from './squadStockView.js';
 import {createNexoServices} from './nexoServices.js';
 import {jammerDeploymentPlan,tradeJammers,jammerRecoveryEvidence,lootedJammerRecovery} from './gadgetStock.js';
-import {commitHelixChoice,acceptSideJobAdvance,cancelSideJobAdvance,fundedMissionRecoveryStatus,recoverLostFundedMission,tradeJammerStock,identifyEquipmentUnit,maintainEquipmentUnit,readEconomy,buyReconnaissance,beginEconomyRunWithStock,settleEconomyRun,initializeEconomyLicenses,buyEquipmentUnit,sellEquipmentUnit,buyStockLots,sellStockLots} from './economy.js';
+import {commitHelixChoice,acceptSideJobAdvance,cancelSideJobAdvance,lostContractRecoveryStatus,recoverLostContract,tradeJammerStock,identifyEquipmentUnit,maintainEquipmentUnit,readEconomy,buyReconnaissance,beginEconomyRunWithStock,settleEconomyRun,initializeEconomyLicenses,buyEquipmentUnit,sellEquipmentUnit,buyStockLots,sellStockLots} from './economy.js';
 import {createStockView} from './stockView.js';
 import {createAccessoryMarketView} from './accessoryMarketView.js';
 import {readAudioPreferences,writeAudioPreferences,audioChannelEnabled} from './audioPreferences.js';
@@ -125,6 +125,7 @@ const followupId=campaignStage===null?resolveCampaignFollowup(campaignRecord,cam
 const sideSelection=resolveSideJobSelection(campaignParams,scenario.id,SIDE_JOBS),sideJob=sideSelection.job;
 const sideTerms=sideSelection.terms??'standard';
 const sideJobAllowed=wallet=>{
+ if(wallet.mercenary?.active)return false;
  const advance=wallet.mercenaryFinance?.advance;
  if(advance&&(advance.run!==null||sideJob?.id!==advance.id||sideTerms!=='standard'))return false;
  return !sideSelection.requested||!!sideJob&&!!sideJobQuote(wallet,sideJob.id,sideTerms);
@@ -135,8 +136,8 @@ let smokeGfx,sim=createMission('turns'),gfx,overlay,beacon,interior,lastEvent=0,
 // Survive a page reload (Ctrl+R): a deployed mission is saved locally and
 // resumed when the URL still names the same scenario and operation.
 const SAVE_KEY='tactical-shadowops.mission.v1';let abandoning=false,legacyRealtimeBlocked=false,legacyRealtimeArchived=false;
-function writeSave(){const st=deploymentStorage();if(!st||!loadedRoster||legacyRealtimeBlocked)return;try{const advance=readEconomy(st).mercenaryFinance?.advance;
- if(advance?.run!=null&&(abandoning||briefing||sim.state.phase!=='active'||economyRun!==advance.run))return;
+function writeSave(){const st=deploymentStorage();if(!st||!loadedRoster||legacyRealtimeBlocked)return;try{const active=readEconomy(st).mercenary?.active;
+ if(active&&(abandoning||briefing||sim.state.phase!=='active'||economyRun!==active.run))return;
  if(abandoning||briefing||sim.state.phase!=='active'){st.removeItem(SAVE_KEY);return;}st.setItem(SAVE_KEY,JSON.stringify({scenario:scenario.id,code:opCode,extraction,security,difficulty,campaignStage,followupId,...(sideJob?{sideJobId:sideJob.id,...(sideTerms==='negotiated'?{sideJobTerms:sideTerms}:{})}:{}),economyRun,mode:sim.state.mode,sim:sim.snapshot()}));}catch{}}
 {let saved=null,raw=null;try{raw=deploymentStorage()?.getItem(SAVE_KEY);saved=JSON.parse(raw||'null');}catch{}
  if(isLegacyRealtimeSave(saved)){legacyRealtimeArchived=archiveLegacyRealtime(deploymentStorage(),SAVE_KEY,raw);legacyRealtimeBlocked=!legacyRealtimeArchived;saved=null;}
@@ -145,7 +146,7 @@ function writeSave(){const st=deploymentStorage();if(!st||!loadedRoster||legacyR
   difficulty=normalizeDifficulty(saved.difficulty??saved.sim?.state?.difficulty);
   const resumed=createMission();
   if(resumed.restore(saved.sim)){economyRun=Number.isSafeInteger(saved.economyRun)?saved.economyRun:null;sim=resumed;sim.state.difficulty=difficulty;briefing=false;selectingMission=false;lastEvent=sim.state.events.length;lastDoorEvent=sim.state.doorEvents;lastWarningEvent=sim.state.warningEvents;lastShot=sim.state.shotCount;sim.state.message='Misión reanudada.';}
-  else try{if(readEconomy(deploymentStorage()).mercenaryFinance?.advance?.run==null)deploymentStorage()?.removeItem(SAVE_KEY);}catch{}
+  else try{if(!readEconomy(deploymentStorage()).mercenary?.active)deploymentStorage()?.removeItem(SAVE_KEY);}catch{}
  }}
 const W=sim.w*S,H=sim.h*S;
 let viewportW=W,viewportH=H,cameraModel=makeCamera(W,H);
@@ -730,7 +731,7 @@ function refreshMercenaryHub(wallet){
 function launchHubSide(id){
  if(!briefing||!selectingMission||legacyRealtimeBlocked||!sim.canConfigureArmory())return;
  const wallet=readEconomy(deploymentStorage()),job=sideJobOffers(wallet).find(j=>j.id===id);
- if(!job||wallet.mercenaryFinance?.advance||!sideJobQuote(wallet,id))return;
+ if(!job||wallet.mercenary?.active||wallet.mercenaryFinance?.advance||!sideJobQuote(wallet,id))return;
  abandoning=true;writeSave();location.assign(sideJobLaunchUrl(location.href,job));
 }
 function renderEconomyBalance(){
@@ -882,11 +883,11 @@ const nexoServices=createNexoServices(el('fixer-market'),{
  maintain:(serial,condition)=>maintainEquipmentUnit(deploymentStorage(),serial,condition),
  openMain:kind=>{if(briefing&&!readEconomy(deploymentStorage()).mercenaryFinance?.advance){if(kind==='followup')openCampaignFollowup();else openCampaignStage();}},
  chooseHelix:(run,choice,label)=>{if(!briefing||!el('fixer-market').open||!window.confirm(label+'\n¿Confirmar decisión permanente?'))return {accepted:false};return commitHelixChoice(deploymentStorage(),run,choice);},
- getRecovery:()=>fundedMissionRecoveryStatus(deploymentStorage()),
+ getRecovery:()=>lostContractRecoveryStatus(deploymentStorage()),
  grantAdvance:(id,issued)=>{if(!briefing||legacyRealtimeBlocked||!el('fixer-market').open)return {accepted:false};return acceptSideJobAdvance(deploymentStorage(),id,issued);},
  cancelAdvance:()=>{if(!briefing||!el('fixer-market').open)return {accepted:false};if(!window.confirm('¿Cancelar anticipo? Se devolverá el dinero disponible y el resto quedará como deuda.'))return {accepted:false};return cancelSideJobAdvance(deploymentStorage());},
- recoverAdvance:run=>{if(!briefing||legacyRealtimeBlocked||!el('fixer-market').open)return {accepted:false};if(!window.confirm('¿Cerrar la misión perdida como fallida? El anticipo se convierte en deuda y perderás reputación.'))return {accepted:false};return recoverLostFundedMission(deploymentStorage(),run);},
- openSide:(id,terms='standard')=>{if(!briefing||legacyRealtimeBlocked||!el('fixer-market').open)return;const wallet=readEconomy(deploymentStorage()),advance=wallet.mercenaryFinance?.advance;const resuming=advance?.run!=null&&advance.id===id&&wallet.mercenary?.active?.id===id&&wallet.mercenary.active.run===advance.run&&terms==='standard';const job=(resuming?SIDE_JOBS:sideJobOffers(wallet)).find(j=>j.id===id);if(!job||(!resuming&&!sideJobQuote(wallet,id,terms))||advance&&(advance.id!==id||terms!=='standard'))return;abandoning=true;writeSave();location.assign(sideJobLaunchUrl(location.href,job,terms));},
+ recoverAdvance:run=>{if(!briefing||legacyRealtimeBlocked||!el('fixer-market').open)return {accepted:false};const recovery=lostContractRecoveryStatus(deploymentStorage());if(!recovery.available||recovery.run!==run)return {accepted:false};if(!window.confirm('¿Cerrar la misión perdida como fallida? Perderás reputación y no podrás repetir el contrato.'+(recovery.amount?' El anticipo se convierte en deuda.':'')))return {accepted:false};return recoverLostContract(deploymentStorage(),run);},
+ openSide:(id,terms='standard')=>{if(!briefing||legacyRealtimeBlocked||!el('fixer-market').open)return;const wallet=readEconomy(deploymentStorage()),advance=wallet.mercenaryFinance?.advance,active=wallet.mercenary?.active;const resuming=active?.id===id&&(active.terms??'standard')===terms;const job=(resuming?SIDE_JOBS:sideJobOffers(wallet)).find(j=>j.id===id);if(!job||(!resuming&&(active||!sideJobQuote(wallet,id,terms)))||advance&&(advance.id!==id||terms!=='standard'))return;abandoning=true;writeSave();location.assign(sideJobLaunchUrl(location.href,job,terms));},
  onChange:()=>{renderEconomyBalance();sync();}
 });
 let journalSignature='';
@@ -997,9 +998,21 @@ el('open-contract-board').onclick=()=>openMarket('contracts');
   openDossier(index,'stats','hideout');
  };
 
- hideoutArt.addEventListener('load',()=>{if(hideoutArt.naturalWidth)hideoutScene.hidden=false;},{once:true});
- hideoutArt.addEventListener('error',()=>{hideoutScene.hidden=true;},{once:true});
- hideoutArt.src='https://pub-f0be1794299649a098887e77cc80047e.r2.dev/art/hideout/v1/hideout-bg.webp';
+ const hideoutBase='https://pub-f0be1794299649a098887e77cc80047e.r2.dev/art/hideout';
+ const hideoutVariants=[{key:'crew',url:hideoutBase+'/v2/hideout-crew.webp'},{key:'empty',url:hideoutBase+'/v1/hideout-bg.webp'}];
+ let hideoutAttempt=0;
+ function loadHideout(){
+  const variant=hideoutVariants[hideoutAttempt++];
+  if(!variant){hideoutArt.onload=hideoutArt.onerror=null;hideoutScene.hidden=true;hideoutScene.dataset.artVariant='unavailable';return;}
+  hideoutArt.onload=()=>{
+   if(!hideoutArt.naturalWidth){loadHideout();return;}
+   hideoutArt.onload=hideoutArt.onerror=null;
+   hideoutScene.dataset.artVariant=variant.key;hideoutScene.hidden=false;
+  };
+  hideoutArt.onerror=loadHideout;
+  hideoutArt.src=variant.url;
+ }
+ loadHideout();
  for(const hotspot of hideoutScene.querySelectorAll('[data-hideout-target]')){
   hotspot.onclick=()=>{
    if(!briefing||!selectingMission)return;

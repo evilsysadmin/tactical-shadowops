@@ -107,6 +107,7 @@ export function createNexoServices(dialog,{getWallet,allowed,identify,maintain,o
  }
  selectCounter('weapons');
  let mode='trade',signature='',selectedFile=null;
+ const workbenchSelection={identify:null,maintain:null};
  // The folder index and open document are only presentation. Keep every
  // existing authorization, quote and launch handler on its original card.
  function mountContractFiles(){
@@ -274,20 +275,50 @@ export function createNexoServices(dialog,{getWallet,allowed,identify,maintain,o
   if(signature===stamp)return;signature=stamp;
   list.replaceChildren();
   if(!rows.length){const empty=doc.createElement('p');empty.className='nexo-service-empty';empty.textContent=mode==='identify'?'No hay armas pendientes de identificación.':'No hay armas identificadas que necesiten mantenimiento.';list.append(empty);return;}
-  for(const row of rows){
+  const current=rows.findIndex(row=>row.serial===workbenchSelection[mode]);
+  const index=Math.max(0,current),row=rows[index];
+  workbenchSelection[mode]=row.serial;
+  const shelf=doc.createElement('nav');shelf.className='nexo-workbench-nav';shelf.setAttribute('aria-label','Unidades en el banco de trabajo');
+  const label=doc.createElement('label');label.textContent='UNIDAD EN EL BANCO';
+  const picker=doc.createElement('select');picker.setAttribute('aria-label','Elegir unidad');
+  for(const unit of rows){
+   const option=doc.createElement('option');option.value=String(unit.serial);option.textContent='#'+unit.serial+' · '+unit.label;picker.append(option);
+  }
+  picker.value=String(row.serial);
+  const prev=doc.createElement('button'),next=doc.createElement('button'),position=doc.createElement('output');
+  prev.type=next.type='button';prev.textContent='‹';next.textContent='›';
+  prev.setAttribute('aria-label','Unidad anterior');next.setAttribute('aria-label','Unidad siguiente');
+  prev.disabled=index===0;next.disabled=index===rows.length-1;
+  position.textContent=(index+1)+' / '+rows.length;position.setAttribute('aria-live','polite');
+  function choose(serial,focus){
+   if(!rows.some(unit=>unit.serial===serial))return;
+   workbenchSelection[mode]=serial;signature='';refresh();
+   list.querySelector(focus)?.focus();
+  }
+  picker.onchange=()=>choose(Number(picker.value),'.nexo-workbench-nav select');
+  prev.onclick=()=>choose(rows[index-1].serial,'.nexo-workbench-nav button:first-of-type:not(:disabled), .nexo-workbench-nav select');
+  next.onclick=()=>choose(rows[index+1].serial,'.nexo-workbench-nav button:last-of-type:not(:disabled), .nexo-workbench-nav select');
+  label.append(picker);shelf.append(label,prev,position,next);list.append(shelf);
+  {
    const card=doc.createElement('article');card.className='nexo-service-item';card.dataset.serviceSerial=String(row.serial);
    const name=doc.createElement('strong');name.textContent=row.label;
    const serial=doc.createElement('small');serial.textContent='UNIDAD #'+row.serial;
    const info=doc.createElement('p');info.textContent=mode==='identify'?'Características y conservación desconocidas': 'Conservación: '+row.condition+'/100 · '+weaponConditionLabel(row.condition);
    card.append(serial,name);
-   const art=row.artModel?createCatalogWeaponArt(row.artModel,doc):null;if(art)card.append(art);
-   card.append(info);
+   const bench=doc.createElement('div');bench.className='nexo-workbench-surface';
+   const art=row.artModel?createCatalogWeaponArt(row.artModel,doc):null;
+   if(art)bench.append(art);else{const unknown=doc.createElement('span');unknown.className='nexo-workbench-unknown';unknown.textContent='MATERIAL SIN IDENTIFICAR';bench.append(unknown);}
+   card.append(bench,info);
+   if(mode==='maintain'){
+    const condition=doc.createElement('meter');condition.className='nexo-workbench-condition';condition.min=0;condition.max=100;condition.value=row.condition;condition.setAttribute('aria-label','Conservación actual');card.append(condition);
+   }
    const button=doc.createElement('button');button.type='button';button.dataset.nexoAction=mode;button.disabled=!enabled||!row.ok;
    button.textContent=(mode==='identify'?'Identificar':'Restaurar al 100 %')+(row.cost===null?'':' · '+row.cost+' CR');
    button.onclick=()=>{
     if(!allowed()||button.disabled)return;
     const result=mode==='identify'?identify(row.serial,row.cost):maintain(row.serial,row.condition);
     status.textContent=nexoServiceReceipt(result,row.serial,mode);
+    if(result?.accepted)workbenchSelection[mode]=(rows[index+1]??rows[index-1])?.serial??null;
     signature='';refresh();onChange();
    };
    card.append(button);

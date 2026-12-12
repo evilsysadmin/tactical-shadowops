@@ -757,7 +757,7 @@ function renderMissionPayment(report,contract){
  const bound=sideJobSettlement({...report,jammerRecovery:jammerRecoveryEvidence(sim.state),lootedJammers:lootedJammerRecovery(sim.state)},sideJob);
  const result=settleEconomyRun(deploymentStorage(),economyRun,bound.report,contract,bound.context);
  let line=el('report-credits');if(!line){line=document.createElement('p');line.id='report-credits';el('report-best').after(line);}
- line.textContent=result.accepted?'Pago: +'+result.payment.total+' CR'+(result.payment.items.length?' · '+result.payment.items.map(i=>i.label+' '+(i.credits>=0?'+':'')+i.credits).join(' · '):(report.success?' · Sin financiación externa: vende el material recuperado en Nexo':' · Sin pago por operación fallida'))+' · Saldo: '+result.record.balance+' CR':'Pago no registrado · Saldo: '+result.record.balance+' CR';
+ line.textContent=result.accepted?(result.payment.items.length?result.payment.items.map(i=>i.label+' '+(i.credits>=0?'+':'')+i.credits).join(' · '):(report.success?'Sin financiación externa: vende el material recuperado en Nexo':'Sin pago por operación fallida'))+' · Saldo: '+result.record.balance+' CR':'Pago no registrado · Saldo: '+result.record.balance+' CR';
  let gadgetLine=el('report-jammer-recovery');if(!gadgetLine){gadgetLine=document.createElement('p');gadgetLine.id='report-jammer-recovery';line.after(gadgetLine);}
  gadgetLine.hidden=!(result.accepted&&result.recoveredJammers>0);gadgetLine.textContent=gadgetLine.hidden?'':'Inhibidores intactos devueltos al almacén: '+result.recoveredJammers;
  const unmet=unmetContractRequirements(sideJob,report);
@@ -818,7 +818,8 @@ function showReport(){
  if(report.intelSecured)writeBest(intelKey(),1);
  el('report-title').textContent=missionReportTitle(report);
  el('report-advice').textContent=sim.state.extractionExpired?'Ventana de extracción agotada. Reduce desvíos y planifica la ruta de regreso.':missionReportAdvice(report);
- el('report-rank').textContent=report.rank;
+ el('report-rank').textContent=report.success?report.rank:'Sin rango';
+ el('report-rank').dataset.unranked=String(!report.success);
  el('report-score').textContent=report.score+' pts';
  el('report-full-details').open=false;
  el('report-time-metric').textContent=report.seconds+' s';
@@ -848,7 +849,7 @@ function showReport(){
  el('retry-new').hidden=contracted||story||fixedScenario;
  const exit=el('report-missions');
  exit.textContent=contracted?'TERMINAR CONTRATO':story?'Volver a la base':'Elegir otro escenario';
- el('report-settlement-title').textContent=contracted?'Liquidación del contrato':story?'Balance de la misión':'Balance de la operación';
+ el('report-settlement-title').textContent=el('report-salvage-items')&&!el('report-salvage-items').hidden?'Equipo recuperado · Liquidación':contracted?'Liquidación del contrato':story?'Balance de la misión':'Balance de la operación';
  debrief.dataset.tone=!report.success||debrief.dataset.outcome==='failure'?'failure':report.ghost?'ghost':report.clean?'clean':'compromised';
  renderFieldOverview(report);
  debrief.hidden=false;

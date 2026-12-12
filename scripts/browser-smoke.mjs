@@ -1288,6 +1288,57 @@ try{
   assert.equal((await wallet()).settled,settled.settled);
   assert.equal((await wallet()).balance,settled.balance);
  }finally{await patronPage.close();}
+ // Competing offers: cancellation is harmless, deployment is irreversible.
+ const disputedPage=await browser.newPage({viewport:{width:1280,height:900}});
+ try{
+  const key='tactical-shadowops:economy:v1';
+  await disputedPage.addInitScript(key=>{
+   if(sessionStorage.getItem('disputed-smoke-fixture'))return;
+   localStorage.setItem(key,JSON.stringify({version:1,starterWalletRepaired:true,balance:100,issued:0,settled:0,mercenary:{reputation:100}}));
+   sessionStorage.setItem('disputed-smoke-fixture','1');
+  },key);
+  const wallet=()=>disputedPage.evaluate(key=>JSON.parse(localStorage.getItem(key)),key);
+  const open=async()=>{await disputedPage.locator('#mission-selection').waitFor({state:'visible',timeout:60000});await disputedPage.locator('#hub-open-comms').click();};
+  await disputedPage.goto(url,{waitUntil:'domcontentloaded'});
+  await open();
+  const picker=disputedPage.locator('.nexo-file-index select');
+  await picker.selectOption('job:cipher-disputed-file');
+  assert.match(await disputedPage.locator('[data-side-job="cipher-disputed-file"] .nexo-conflict-warning').textContent(),/Mantis/);
+  await picker.selectOption('job:mantis-disputed-file');
+  assert.match(await disputedPage.locator('[data-side-job="mantis-disputed-file"] .nexo-conflict-warning').textContent(),/Cipher/);
+  await disputedPage.locator('[data-nexo-accept="mantis-disputed-file"]').click();
+  await disputedPage.waitForURL(u=>u.searchParams.get('sidejob')==='mantis-disputed-file');
+  await disputedPage.locator('#mission-briefing').waitFor({state:'visible',timeout:60000});
+  assert.match(await disputedPage.locator('#briefing-campaign').textContent(),/renuncias permanentemente/);
+  disputedPage.once('dialog',d=>d.dismiss());
+  await disputedPage.locator('#deploy-squad').click();
+  assert.equal((await wallet()).mercenary.commitments,undefined);
+  assert.ok(await disputedPage.locator('#deploy-squad').isVisible());
+  disputedPage.once('dialog',d=>d.accept());
+  await disputedPage.locator('#deploy-squad').click();
+  await disputedPage.locator('#abort-mission').waitFor({state:'visible'});
+  const committed=await wallet();
+  assert.equal(committed.mercenary.commitments['disputed-file'].id,'mantis-disputed-file');
+  await disputedPage.reload({waitUntil:'domcontentloaded'});
+  await disputedPage.locator('#abort-mission').waitFor({state:'visible',timeout:60000});
+  disputedPage.once('dialog',d=>d.accept());
+  await disputedPage.locator('#abort-mission').click();
+  await disputedPage.locator('#report').waitFor({state:'visible'});
+  await disputedPage.locator('#report-missions').click();
+  await disputedPage.waitForURL(u=>!u.searchParams.has('sidejob'));
+  await open();
+  assert.equal(await disputedPage.locator('[data-side-job="cipher-disputed-file"]').count(),0);
+  await picker.selectOption('withdrawn:cipher-disputed-file');
+  const withdrawn=disputedPage.locator('[data-withdrawn-job="cipher-disputed-file"]');
+  assert.ok(await withdrawn.isVisible());
+  assert.match(await withdrawn.textContent(),/OFERTA RETIRADA/);
+  assert.equal(await withdrawn.locator('button').count(),0);
+  await disputedPage.goto(url+'/?scenario=bank-v1&sidejob=cipher-disputed-file',{waitUntil:'domcontentloaded'});
+  await disputedPage.locator('#mission-briefing').waitFor({state:'visible',timeout:60000});
+  assert.match(await disputedPage.locator('#briefing-campaign').textContent(),/OFERTA RETIRADA/);
+  assert.ok(await disputedPage.locator('#deploy-squad').isHidden());
+  assert.equal((await wallet()).mercenary.commitments['disputed-file'].run,committed.issued);
+ }finally{await disputedPage.close();}
  // Funded contract: paid before deployment; a different URL must not erase the active save.
  const fundedPage=await browser.newPage({viewport:{width:1280,height:900}});
  try{

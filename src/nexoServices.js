@@ -5,7 +5,7 @@ import {fixerServiceGreeting} from './fixerDialogue.js';
 import {contractRequirements} from './mercenaryContractRequirements.js';
 import {helixDossier,HELIX_CHOICES,helixClientRelationship,HELIX_FOLLOWUPS} from './mercenaryNarrative.js';
 import {advanceQuote} from './mercenaryAdvances.js';
-import {sideJobOffers,sideJobQuote,sideJobClosure,closedSideJobFiles,clientConcessionStatus,SIDE_JOBS,sideJobConflict,sideJobConflictWarning} from './mercenarySideJobs.js';
+import {sideJobOffers,sideJobQuote,sideJobClosure,closedSideJobFiles,clientConcessionStatus,SIDE_JOBS,sideJobConflict,sideJobConflictWarning,disputedPatronFallout} from './mercenarySideJobs.js';
 import {mercenaryBoard} from './mercenaryCampaign.js';
 import {readCampaign} from './campaign.js';
 import {gameStorage} from './accountStorage.js';
@@ -146,6 +146,7 @@ export function createNexoServices(dialog,{getWallet,allowed,identify,maintain,o
    sayService(wallet);
    const enabled=allowed(),finance=wallet?.mercenaryFinance,advance=finance?.advance,recovery=advance?.run!=null?getRecovery?.():null;
    const dossier=helixDossier(wallet),relationships=['Mantis','Cipher'].map(client=>({client,relationship:helixClientRelationship(wallet,client)}));
+   const fallout=disputedPatronFallout(wallet);
    const stamp=JSON.stringify([board,offers,enabled,wallet?.mercenary?.reputation??0,wallet?.mercenary?.clients??null,finance,recovery,dossier,relationships,wallet?.mercenary?.closed??null,wallet?.mercenary?.commitments??null]);if(signature===stamp)return;signature=stamp;
    list.replaceChildren();
    const card=doc.createElement('article');card.className='nexo-service-item';card.dataset.nexoDossier='main';
@@ -212,19 +213,19 @@ export function createNexoServices(dialog,{getWallet,allowed,identify,maintain,o
     const fee=doc.createElement('small');fee.textContent=job.pay+' CR · Pago contra entrega · Saqueo permitido'+(contractRequirements(job).length?' · '+contractRequirements(job).join(' · '):'');
     const history=doc.createElement('small');history.dataset.clientHistory=job.client;history.textContent=nexoClientHistoryLabel(wallet,job.client);const relationship=helixClientRelationship(wallet,job.client);
     if(relationship?.conduct)history.textContent=history.textContent.replace('Fiabilidad del cliente sin evaluar',relationship.conduct).replace('Fiabilidad desconocida',relationship.conduct);
-    const button=doc.createElement('button');button.type='button';button.dataset.nexoAccept=job.id;button.textContent='Preparar encargo';button.disabled=!enabled||!openSide||!!advance;button.onclick=()=>{if(allowed()&&openSide&&!getWallet().mercenaryFinance?.advance)openSide(job.id);};const head=doc.createElement('div');head.className='hub-client-header';head.append(createClientPortrait(job.client,doc),source);const memory=clientMemoryVoice(wallet,job.client),voice=doc.createElement('p');voice.className='nexo-client-voice';voice.dataset.clientVoice=memory?.tone??'first';voice.textContent='«'+(relationship?.message??memory?.message??'Lee las condiciones del encargo.')+'»';entry.append(head,title,voice,brief,fee,history);const recent=createClientHistory(wallet,job.client,doc);if(recent)entry.append(recent);const warning=sideJobConflictWarning(job.id);if(warning){const notice=doc.createElement('p');notice.className='nexo-conflict-warning';notice.textContent=warning;entry.append(notice);}entry.append(button);
+    const button=doc.createElement('button');button.type='button';button.dataset.nexoAccept=job.id;button.textContent='Preparar encargo';button.disabled=!enabled||!openSide||!!advance;button.onclick=()=>{if(allowed()&&openSide&&!getWallet().mercenaryFinance?.advance)openSide(job.id);};const head=doc.createElement('div');head.className='hub-client-header';head.append(createClientPortrait(job.client,doc),source);const memory=clientMemoryVoice(wallet,job.client),voice=doc.createElement('p');voice.className='nexo-client-voice';voice.dataset.clientVoice=memory?.tone??'first';voice.textContent='«'+((fallout?.triggered&&fallout.client===job.client?fallout.message:null)??relationship?.message??memory?.message??'Lee las condiciones del encargo.')+'»';entry.append(head,title,voice,brief,fee,history);const recent=createClientHistory(wallet,job.client,doc);if(recent)entry.append(recent);const warning=sideJobConflictWarning(job.id);if(warning){const notice=doc.createElement('p');notice.className='nexo-conflict-warning';notice.textContent=warning;entry.append(notice);}entry.append(button);
     const concessions=clientConcessionStatus(wallet,job.client);
     const quote=sideJobQuote(wallet,job.id,'negotiated');
     const negotiate=doc.createElement('button');negotiate.type='button';negotiate.dataset.nexoNegotiate=job.id;
     negotiate.disabled=!enabled||!openSide||!quote||!!advance;
-    negotiate.textContent=quote?'Exigir '+quote.fee+' CR':concessions.reason==='narrative'?'Negociación rechazada por '+job.client:concessions.reason==='trust'?'Negociación suspendida · recupera su confianza':'Negociación · requiere 2 encargos cumplidos con el cliente';
+    negotiate.textContent=quote?'Exigir '+quote.fee+' CR':concessions.reason==='conflict'?'Negociación retirada · conflicto de intereses':concessions.reason==='narrative'?'Negociación rechazada por '+job.client:concessions.reason==='trust'?'Negociación suspendida · recupera su confianza':'Negociación · requiere 2 encargos cumplidos con el cliente';
     negotiate.onclick=()=>{if(allowed()&&openSide&&!getWallet().mercenaryFinance?.advance&&sideJobQuote(getWallet(),job.id,'negotiated'))openSide(job.id,'negotiated');};
     entry.append(negotiate);
     const fundingQuote=advanceQuote(wallet,job.id);
     if(grantAdvance&&!advance){
      const fund=doc.createElement('button');fund.type='button';fund.dataset.nexoAdvance=job.id;
      fund.disabled=!enabled||!openSide||!fundingQuote;
-     fund.textContent=fundingQuote?'Aceptar con anticipo de '+fundingQuote.amount+' CR':concessions.reason==='narrative'?'Anticipo rechazado por '+job.client:concessions.reason==='trust'?'Anticipo suspendido · recupera su confianza':!concessions.advance?'Anticipo · requiere 1 encargo cumplido con el cliente':'Anticipo no disponible · revisa deuda y operaciones pendientes';
+     fund.textContent=fundingQuote?'Aceptar con anticipo de '+fundingQuote.amount+' CR':concessions.reason==='conflict'?'Anticipo retirado · conflicto de intereses':concessions.reason==='narrative'?'Anticipo rechazado por '+job.client:concessions.reason==='trust'?'Anticipo suspendido · recupera su confianza':!concessions.advance?'Anticipo · requiere 1 encargo cumplido con el cliente':'Anticipo no disponible · revisa deuda y operaciones pendientes';
      fund.onclick=()=>{if(!allowed()||!openSide||!fundingQuote)return;const result=grantAdvance(job.id,wallet.issued);if(result.accepted){openSide(job.id);return;}signature='';refresh();status.textContent='Anticipo no autorizado';};entry.append(fund);
     }
     list.append(entry);
@@ -248,7 +249,7 @@ export function createNexoServices(dialog,{getWallet,allowed,identify,maintain,o
     const tag=doc.createElement('small');tag.textContent='OFERTA RETIRADA · '+job.client.toUpperCase();
     const title=doc.createElement('strong');title.textContent=job.title;
     const note=doc.createElement('p');note.textContent='Elegiste '+conflict.rival.client+' · '+conflict.rival.title+'. Esta oferta incompatible se ha retirado permanentemente. No se contabiliza como contrato fallido.';
-    entry.append(tag,title,note);list.append(entry);
+    entry.append(tag,title,note);if(fallout?.triggered&&fallout.client===job.client){const reply=doc.createElement('p');reply.className='nexo-client-voice';reply.textContent='«'+fallout.message+'»';entry.append(reply);}list.append(entry);
    }
    mountContractFiles();
    return;

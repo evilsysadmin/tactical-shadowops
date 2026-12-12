@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {SIDE_JOBS,sideJobOffers,sideJobQuote,sideJobConflict,sideJobConflictWarning,sideJobClosure,clientHistory} from '../src/mercenarySideJobs.js';
-import {readEconomy,beginEconomyRun,beginEconomyRunWithStock,settleEconomyRun,acceptSideJobAdvance,cancelSideJobAdvance} from '../src/economy.js';
+import {readEconomy,beginEconomyRun,beginEconomyRunWithStock,settleEconomyRun,acceptSideJobAdvance,cancelSideJobAdvance,recoverLostContract} from '../src/economy.js';
 import {sideJobSaveMatches,resolveSideJobSelection} from '../src/mercenaryMissionContext.js';
 import {levelById} from '../src/levels.js';
 const key='tactical-shadowops:economy:v1';
@@ -44,11 +44,12 @@ test('successful deployment commits only once and resume remains valid for eithe
   assert.equal(deploy(s,rival).accepted,false);
  }
 });
-test('failure, unrelated free work and superseding an unclosed run never reopen a competing offer',()=>{
+test('failure, lost-save recovery and later free work never reopen a competing offer',()=>{
  for(const settle of [true,false]){
   const [chosen,rival]=pair,s=storage(),run=deploy(s,chosen);
   assert.equal(run.accepted,true);
   if(settle)assert.equal(settleEconomyRun(s,run.id,{success:false,funding:'salvage'},null,chosen).accepted,true);
+  if(!settle){assert.equal(beginEconomyRun(s),null);assert.equal(recoverLostContract(s,run.id).accepted,true);}
   const free=beginEconomyRun(s);assert.ok(free);
   assert.equal(settleEconomyRun(s,free,{success:true,funding:'salvage'}).accepted,true);
   const w=readEconomy(s);

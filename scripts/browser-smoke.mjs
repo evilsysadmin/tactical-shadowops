@@ -1305,6 +1305,23 @@ try{
   assert.match(await patronPage.locator('#report-context').textContent(),/ROOK/);
   assert.ok(await patronPage.locator('#report-payment-metric').isVisible());
   assert.ok(await patronPage.locator('#report-time-metric').isHidden());
+  assert.equal(await patronPage.locator('#report').getAttribute('data-tone'),'failure');
+  assert.equal(await patronPage.locator('#report-squad li').count(),2);
+  assert.deepEqual(await patronPage.locator('#report-squad li strong').allTextContents(),['Vega','Echo']);
+  assert.deepEqual(await patronPage.locator('#report-squad progress').evaluateAll(nodes=>nodes.map(n=>n.value)),[100,100]);
+  assert.match(await patronPage.locator('#report-objectives').textContent(),/Extracción.*No completada/);
+  assert.equal(await patronPage.locator('#report-objectives li').filter({hasText:'Extracción'}).getAttribute('data-complete'),'false');
+  for(const [width,height] of [[1280,900],[1366,768],[390,844]]){
+   await patronPage.setViewportSize({width,height});
+   const compact=await patronPage.evaluate(()=>{
+    const report=document.querySelector('#report'),body=report.querySelector('.report-body'),exit=document.querySelector('#report-missions');
+    const b=exit.getBoundingClientRect(),h=report.querySelector('.report-heading').getBoundingClientRect();
+    return {exitVisible:b.top>=0&&b.bottom<=innerHeight+1,headingVisible:h.top>=0,overflow:report.scrollWidth>report.clientWidth+1,bodyOverflow:body.scrollHeight>body.clientHeight+1};
+   });
+   assert.ok(compact.exitVisible&&compact.headingVisible&&!compact.overflow,'compact dossier stays usable at '+width+'px');
+   if(width>=1280)assert.equal(compact.bodyOverflow,false,'collapsed ordinary contract report fits at '+width+'px');
+   if(width!==1366)await capture(patronPage,{path:'artifacts/debrief-failure-'+width+'.png'});
+  }
   for(const width of [1280,390]){
    await patronPage.setViewportSize({width,height:width===390?844:900});
    await patronPage.locator('#report-full-details > summary').click();

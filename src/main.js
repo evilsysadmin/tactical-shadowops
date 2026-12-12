@@ -790,7 +790,7 @@ function renderFieldOverview(report){
    const canvas=document.createElement('canvas');canvas.width=source.width;canvas.height=source.height;
    canvas.getContext('2d')?.drawImage(source,0,0);portrait.append(canvas);
   }else portrait.textContent=a.name[0];
-  name.textContent=a.name;status.textContent=operativeState(a,state.mode);
+  name.textContent=a.name;status.textContent=a.hp<=0?'Fuera de combate':a.downed?'Abatido':percent<100?'Herido':'Operativo';
   hp.className='report-hp';hp.textContent=percent+'%';
   bar.max=100;bar.value=percent;bar.setAttribute('aria-label','Salud de '+a.name);
   li.dataset.condition=percent===0?'lost':percent<100?'wounded':'ready';

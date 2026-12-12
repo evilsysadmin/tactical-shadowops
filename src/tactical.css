@@ -1298,8 +1298,6 @@ body[data-deployment=deployed] #report[data-tone=failure]:not([hidden]){--field-
  body[data-deployment=deployed][data-layout][data-desktop-hud=hidden] .ops-shell{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:0;--desktop-rail:0px}
  body[data-deployment=deployed][data-desktop-hud=hidden] .field-frame{grid-column:1;grid-row:1;min-width:0;min-height:0}
  body[data-deployment=deployed][data-desktop-hud=hidden] #game{width:100%;height:100%;aspect-ratio:auto;border-radius:3px;box-shadow:none}
- body[data-deployment=deployed][data-desktop-hud=hidden] .squad-hud,
- body[data-deployment=deployed][data-desktop-hud=hidden] .mission-intel,
  body[data-deployment=deployed][data-desktop-hud=hidden] #bar>.deck-section:not(.command-section),
  body[data-deployment=deployed][data-desktop-hud=hidden] .operation-footer,
  body[data-deployment=deployed][data-desktop-hud=hidden] #controls-help{display:none}
@@ -1308,5 +1306,22 @@ body[data-deployment=deployed] #report[data-tone=failure]:not([hidden]){--field-
  body[data-deployment=deployed][data-desktop-hud=hidden] #bar>.command-section .execute{width:auto}
  body[data-deployment=deployed][data-desktop-hud=hidden] #undo{margin:0}
  body[data-deployment=deployed][data-desktop-hud=hidden] .move-preview{grid-column:1;grid-row:1;margin-bottom:58px}
- body[data-deployment=deployed][data-desktop-hud=hidden] .field-hud{left:50%;top:8px}
+ body[data-deployment=deployed][data-desktop-hud=hidden] .field-hud{left:50%;top:8px;max-width:min(760px,42vw)}
+ /* Keep the original live operative buttons and mission indicators, not a second
+    copy of simulation state. The map stays full-size underneath both overlays. */
+ body[data-deployment=deployed][data-desktop-hud=hidden] .squad-hud{position:absolute;top:8px;left:8px;z-index:8;width:clamp(204px,23vw,238px);padding:0;background:none;border:0;box-shadow:none}
+ body[data-deployment=deployed][data-desktop-hud=hidden] .squad-hud .deck-heading{margin:0 0 3px;padding:0 2px;color:#c4d7d4;text-shadow:0 1px 3px #000;font-size:9px}
+ body[data-deployment=deployed][data-desktop-hud=hidden] .squad-hud .operatives{grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+ body[data-deployment=deployed][data-desktop-hud=hidden] .squad-hud .operative-card{display:block}
+ body[data-deployment=deployed][data-desktop-hud=hidden] .squad-hud .operative-card .operative{min-height:0;padding:5px 6px;background:#102027ed;border-radius:5px}
+ body[data-deployment=deployed][data-desktop-hud=hidden] .squad-hud .operative[aria-pressed=true]{border-color:#82cbb9;box-shadow:inset 0 0 0 1px #82cbb955}
+ body[data-deployment=deployed][data-desktop-hud=hidden] .squad-hud .operative-tools,
+ body[data-deployment=deployed][data-desktop-hud=hidden] .squad-hud .unit-mark,
+ body[data-deployment=deployed][data-desktop-hud=hidden] .squad-hud .unit-pips,
+ body[data-deployment=deployed][data-desktop-hud=hidden] .squad-hud progress{display:none}
+ body[data-deployment=deployed][data-desktop-hud=hidden] .squad-hud .unit-body{grid-template-rows:none;grid-auto-rows:auto;gap:2px 3px}
+ body[data-deployment=deployed][data-desktop-hud=hidden] .squad-hud .unit-ap{grid-row:auto}
+ body[data-deployment=deployed][data-desktop-hud=hidden] .mission-intel{position:absolute;top:8px;right:8px;left:auto;bottom:auto;transform:translateY(42px);z-index:8;width:min(230px,23vw);max-width:none;padding:6px 8px;gap:3px;border:1px solid #58736e88;border-radius:5px;background:#102027ed;box-shadow:none;pointer-events:none}
+ body[data-deployment=deployed][data-desktop-hud=hidden] .mission-intel small,
+ body[data-deployment=deployed][data-desktop-hud=hidden] .mission-intel span{font-size:10px;letter-spacing:0;overflow-wrap:anywhere}
 }

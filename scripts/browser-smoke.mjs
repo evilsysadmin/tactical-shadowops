@@ -238,8 +238,20 @@ try{
  await page.locator('#a0').click();
  await page.locator('#desktop-hud-toggle').click();
  await page.waitForFunction(()=>{const g=document.querySelector('#game'),r=g.getBoundingClientRect(),[w,h]=g.dataset.cameraViewport.split(',').map(Number);return document.body.dataset.desktopHud==='hidden'&&r.width>=innerWidth-10&&r.height>=innerHeight-10&&Math.abs(r.width/r.height-w/h)<.02;});
- assert.ok(await page.locator('#squad-hud').isHidden());
+ // The rail is gone, but compact live squad and mission overlays remain.
+ assert.ok(await page.locator('#squad-hud').isVisible());
+ assert.ok(await page.locator('#mission-objective').isVisible());
+ assert.ok(await page.locator('#unit-health-0').isVisible());
+ assert.ok(await page.locator('#unit-ap-0').isVisible());
+ assert.ok(await page.locator('#unit-ammo-0').isVisible());
+ assert.ok(await page.locator('#dossier-0').isHidden());
  assert.ok(await page.locator('#bar .actions').isHidden());
+ await page.locator('#a1').click();
+ assert.equal(await page.locator('#a1').getAttribute('aria-pressed'),'true');
+ assert.equal(await page.locator('#a0').getAttribute('aria-pressed'),'false');
+ await page.locator('#a0').click();
+ assert.equal(await page.locator('#a0').getAttribute('aria-pressed'),'true');
+ assert.ok(await page.evaluate(()=>{const g=document.querySelector('#game').getBoundingClientRect(),s=document.querySelector('#squad-hud').getBoundingClientRect(),m=document.querySelector('.mission-intel').getBoundingClientRect(),f=document.querySelector('.field-hud').getBoundingClientRect();return s.left>=g.left&&m.right<=g.right&&s.right<=f.left&&m.left>=f.right;}),'immersive overlays remain at the board edges without covering central feedback');
  assert.ok(await page.locator('#pause').isVisible());
  assert.ok(await page.locator('#fit').isVisible());
  assert.equal(await page.locator('#desktop-hud-toggle').getAttribute('aria-pressed'),'true');

@@ -1,3 +1,4 @@
+import {hideoutCommsState} from './hideoutSignal.js';
 import {createClientPortrait} from './clientPortraits.js';
 import {mercenaryBoard} from './mercenaryCampaign.js';
 import {storyDossierCopy,clientDossierCopy,narrativeSignal,createClientHistory,contractOutcomeTransmission} from './mercenaryDossiers.js';
@@ -699,6 +700,10 @@ function refreshMercenaryHub(wallet){
  el('hub-story-transmission').hidden=!transmission;
  if(transmission){el('hub-story-sender').textContent='TRANSMISIÓN PRIVADA · '+transmission.sender.toUpperCase();el('hub-story-subtitle').textContent=transmission.subtitle;el('hub-story-message').textContent='«'+transmission.message+'»';}
  const signal=narrativeSignal(wallet);el('hub-narrative-signal').hidden=!signal;
+ const comms=hideoutCommsState(signal),commsStatus=el('hideout-comms-status');
+ el('hub-hideout-panel').dataset.commsState=comms.state;
+ if(commsStatus.textContent!==comms.label)commsStatus.textContent=comms.label;
+ commsStatus.hidden=!comms.label;
  if(signal){el('hub-signal-status').textContent=signal.status;el('hub-signal-title').textContent=signal.title;el('hub-signal-message').textContent=signal.message;el('hub-signal-action').textContent=signal.action;}
  const chapterStamp=JSON.stringify(campaignRecord.map(row=>!!row.completed));
  if(chapterList.dataset.stamp!==chapterStamp){chapterList.dataset.stamp=chapterStamp;chapterList.replaceChildren(...CAMPAIGN_STAGES.map((stage,i)=>{const item=document.createElement('li'),done=!!campaignRecord[i]?.completed,current=board.kind==='main'&&board.stage===i;item.dataset.state=done?'complete':current?'current':'locked';item.textContent=String(i+1).padStart(2,'0')+' · '+(done||current?stage.name:'Clasificado');if(current)item.setAttribute('aria-current','step');return item;}));}
@@ -1187,9 +1192,9 @@ function premiumActor(p,hostile,fx){
  const pose=actorPose(falling?{...p,hp:1}:p,angle,motion.moving,motion.aiming);
  if(falling&&fx.fall>=.55){pose.frame='down';pose.rotation=(1-fx.fall)*.5;}
  else if(falling)pose.rotation+=fx.fall*.65;
- const family=!falling&&!p.downed&&!hostile&&p.loadout&&['idle','aim'].includes(pose.frame)?weaponPoseClass(activeWeapon(p.loadout)):null;
+ const family=!falling&&!p.downed&&!hostile&&p.loadout&&['idle','aim','walkA','walkB'].includes(pose.frame)?weaponPoseClass(activeWeapon(p.loadout)):null;
  const idle=falling||p.downed?null:directionalIdlePose(key,pose,angle,idleSheets,hostile?p.profile?.id:undefined,family);
- const walk=falling||p.downed?null:directionalWalkPose(key,pose,angle,p.stride,walkSheets);
+ const walk=falling||p.downed?null:directionalWalkPose(key,pose,angle,p.stride,walkSheets,family);
  const aim=falling||p.downed||hostile||!p.loadout||pose.frame!=='aim'?null:directionalAimPose(key,pose,angle,family,aimSheets);
  const directional=aim??walk??idle;
  const texture=directional?.texture??'premium-'+key,frame=directional?.frame??pose.frame;

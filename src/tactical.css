@@ -1130,3 +1130,37 @@ body[data-deployment=selection] #hub-hideout-panel{margin:0;padding:0;border:0}
  #hub-hideout-panel:not([data-comms-state="quiet"]) [data-hideout-target="open-contract-board"]::before{animation:hideout-terminal-breathe 3s ease-in-out infinite}
  @keyframes hideout-terminal-breathe{0%,100%{opacity:.5}50%{opacity:.95}}
 }
+
+/* Click the actual object: large transparent hit regions, small discovery labels. */
+#hub-hideout-panel .hideout-hotspot{
+ width:var(--zone-w);height:var(--zone-h);max-width:none;min-height:44px;
+ padding:0;border:0;border-radius:4px;background:transparent;box-shadow:none;
+ display:grid;place-items:center;cursor:pointer;outline-offset:-3px;
+}
+#hub-hideout-panel .hideout-hotspot:hover,
+#hub-hideout-panel .hideout-hotspot:focus-visible{
+ background:transparent;box-shadow:none;
+}
+#hub-hideout-panel .hideout-hotspot:hover{outline:none}
+#hub-hideout-panel .hideout-hotspot:focus-visible{outline:2px solid #f3d9a1}
+#hub-hideout-panel .hideout-hotspot::before{
+ width:100%;height:100%;background:radial-gradient(ellipse,#f6d58b54,transparent 72%);
+}
+#hub-hideout-panel .hideout-hotspot::after{
+ content:"";position:absolute;left:50%;top:50%;width:7px;height:7px;
+ transform:translate(-50%,-50%);border:1px solid #f0dfb8;border-radius:50%;
+ background:#e2c58a;box-shadow:0 0 0 4px #17222580,0 0 12px #f4c96f77;pointer-events:none;
+}
+.hideout-object-label{
+ position:absolute;left:50%;top:calc(50% + 13px);transform:translateX(-50%);
+ padding:4px 7px;background:#101b20e8;color:#f0dfb8;border:1px solid #d5bd8577;
+ font-size:clamp(10px,1.15vw,13px);line-height:1.15;white-space:nowrap;pointer-events:none;
+ opacity:0;
+}
+#hub-hideout-panel .hideout-hotspot:is(:hover,:focus-visible) .hideout-object-label{opacity:1}
+#hub-hideout-panel:not([data-comms-state="quiet"]) .hideout-hotspot[data-hideout-target="open-contract-board"]::before{background:radial-gradient(ellipse,#7fd9b66b,transparent 72%)}
+#hub-hideout-panel:not([data-comms-state="quiet"]) .hideout-hotspot[data-hideout-target="open-contract-board"]::after{background:#a7e4c3;border-color:#c5ffe1;box-shadow:0 0 12px #8ee4b6}
+@media(hover:none),(pointer:coarse),(max-width:899px){
+ .hideout-object-label{opacity:1;font-size:10px;padding:3px 4px}
+}
+@media(prefers-reduced-motion:no-preference){.hideout-object-label{transition:opacity .15s ease}}

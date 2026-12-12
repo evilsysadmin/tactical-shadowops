@@ -87,6 +87,12 @@ try{
  assert.ok(await page.locator('#hub-operations-panel').isHidden());
  assert.equal(await page.evaluate(()=>document.activeElement?.id),'hub-open-operations');
  assert.equal(await page.locator('#hideout-scene [data-hideout-target]').count(),3);
+ const zones=page.locator('#hideout-scene .hideout-hotspot');
+ assert.ok(await zones.evaluateAll(nodes=>nodes.every(node=>{const r=node.getBoundingClientRect();return r.width>=44&&r.height>=44&&getComputedStyle(node).backgroundColor==='rgba(0, 0, 0, 0)';})),'desktop scene uses generous transparent object hit regions');
+ await zones.first().focus();
+ await page.keyboard.press('Tab');await page.keyboard.press('Shift+Tab');
+ await page.waitForFunction(()=>getComputedStyle(document.querySelector('#hideout-scene .hideout-hotspot .hideout-object-label')).opacity==='1');
+
  for(const width of [360,390,430]){await page.setViewportSize({width,height:844});assert.ok(await page.locator('#hideout-scene').isVisible());assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'hideout fits mobile '+width);}
  await page.setViewportSize({width:1280,height:1000});
  await capture(page,{path:'artifacts/hideout-home.png',fullPage:true});

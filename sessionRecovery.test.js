@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createSessionClient,transientSessionError,sessionRetryDelay,retryInitialSession} from './src/stagingSession.js';
+import {createSessionClient,sessionErrorCode,transientSessionError,sessionRetryDelay,retryInitialSession} from './src/stagingSession.js';
 
 const response=status=>({status,ok:status>=200&&status<300,json:async()=>({token:'test-token'})});
 const clientFor=status=>createSessionClient({request:async()=>response(status)});
@@ -54,4 +54,16 @@ test('initial boot recovers without reload but does not retry explicit denial',a
  calls=0;
  await assert.rejects(retryInitialSession(()=>{calls++;return clientFor(503).read();},{sleep:async()=>{}}),transientSessionError);
  assert.equal(calls,3);
+});
+
+test('diagnostic codes distinguish central denial, exchange failure and transient network loss without response data',async()=>{
+ const denied=createSessionClient({request:async()=>response(401)});
+ await assert.rejects(denied.renew(),error=>sessionErrorCode(error)==='central-http-401'&&!transientSessionError(error));
+ let calls=0;
+ const exchange=createSessionClient({request:async()=>response(++calls===1?200:401)});
+ await assert.rejects(exchange.renew(),error=>sessionErrorCode(error)==='exchange-http-401'&&!transientSessionError(error));
+ await assert.rejects(clientFor(503).read(),error=>sessionErrorCode(error)==='read-http-503'&&transientSessionError(error));
+ await assert.rejects(createSessionClient({request:async()=>{throw new TypeError('secret test value');}}).read(),error=>sessionErrorCode(error)==='read-transport');
+ await assert.rejects(clientFor(200).read(),error=>sessionErrorCode(error)==='read-invalid-receipt');
+ assert.equal(sessionErrorCode(Error('private content')),'session-unclassified');
 });

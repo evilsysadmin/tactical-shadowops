@@ -5,16 +5,17 @@ import './releaseNotice.css';
 import {mountReleaseNotice} from './releaseNotice.js';
 import {mountMobilePresentation} from './mobilePresentation.js';
 import {configureGameStorage} from './accountStorage.js';
-import {createSessionClient,sessionRetryDelay,transientSessionError,retryInitialSession,STAGING_HOST,ISSUER} from './stagingSession.js';
+import {createSessionClient,sessionErrorCode,sessionRetryDelay,transientSessionError,retryInitialSession,STAGING_HOST,ISSUER} from './stagingSession.js';
 import {mayResumeSession,suspendedRetryDelay,configureSessionNavigation} from './sessionSuspension.js';
 
 const sessionEvent=()=>document.dispatchEvent(new Event('tactical-session-state'));
 function local(){try{return window.localStorage;}catch{return null;}}
 let accessBlocked=false,stopReleaseNotice=()=>{};
-function blocked(){
+function blocked(reason='session-unclassified'){
  if(accessBlocked)return;
  accessBlocked=true;
  document.documentElement.dataset.sessionCheck='blocked';
+ document.documentElement.dataset.sessionDiagnostic=reason;
  sessionEvent();
  stopReleaseNotice();
  delete document.documentElement.dataset.tacticalReady;
@@ -30,7 +31,8 @@ function blocked(){
  const note=document.createElement('p');note.textContent='Tu progreso local no se ha borrado. Vuelve a verificar tu cuenta.';
  const retry=document.createElement('button');retry.textContent='Volver a comprobar';retry.onclick=()=>location.reload();
  const login=document.createElement('a');login.href=ISSUER+'/login?app=tactical';login.textContent='Entrar con ShadowOps ID';login.style.color='white';
- panel.append(heading,note,retry,login);document.documentElement.append(panel);
+ const diagnostic=document.createElement('small');diagnostic.textContent='Diagnóstico: '+reason;
+ panel.append(heading,note,diagnostic,retry,login);document.documentElement.append(panel);
 }
 function ready(managed=false){if(accessBlocked)return;document.body.style.visibility='';document.body.inert=false;document.documentElement.dataset.tacticalReady='true';mountMobilePresentation();stopReleaseNotice=mountReleaseNotice(import.meta.env.VITE_SOURCE_SHA,document,window,{managed});}
 async function boot(){
@@ -46,7 +48,7 @@ async function boot(){
  let retryTimer,expiryTimer,failures=0,gameReady=false,panel=null;
  const root=document.documentElement;
  const clearRecovery=()=>{clearTimeout(retryTimer);retryTimer=undefined;failures=0;};
- const stop=()=>{
+ const stop=(reason='session-unclassified')=>{
   if(stopped)return;
   stopped=true;
   clearRecovery();clearTimeout(expiryTimer);
@@ -57,11 +59,11 @@ async function boot(){
   window.removeEventListener('pageshow',onPageShow);
   window.removeEventListener('online',check);
   document.removeEventListener('visibilitychange',check);
-  blocked();
+  blocked(reason);
  };
  const suspend=()=>{
   if(stopped)return false;
-  if(!gameReady){stop();return false;}
+  if(!gameReady){stop('boot-lease-expired');return false;}
   if(panel)return true;
   root.dataset.sessionCheck='suspended';
   document.body.inert=true;
@@ -86,7 +88,7 @@ async function boot(){
   },Math.max(0,session.expiresAt*1000-Date.now()));
  };
  const verified=next=>{
-  if(!mayResumeSession(session,next,now())){stop();return false;}
+  if(!mayResumeSession(session,next,now())){stop(next?.subject!==session.subject?'session-subject-changed':'session-lease-expired');return false;}
   if(!next.cloudSave&&cloud){cloud.stop();cloud=null;}
   session=next;scheduleExpiry();
   return true;
@@ -106,6 +108,7 @@ async function boot(){
    if(stopped||!verified(next))return;
    clearRecovery();
    root.dataset.sessionCheck='verified';
+   delete root.dataset.sessionDiagnostic;
    if(panel){
     panel.remove();panel=null;
     document.body.style.visibility='';document.body.inert=false;
@@ -116,7 +119,8 @@ async function boot(){
    return true;
   }catch(error){
    if(stopped)return;
-   if(!transientSessionError(error)){stop();return;}
+   if(!transientSessionError(error)){stop(sessionErrorCode(error));return;}
+   root.dataset.sessionDiagnostic=sessionErrorCode(error);
    failures++;
    const delay=sessionRetryDelay(error,{confirmed:!panel,expiresAt:session.expiresAt,now:now(),failures});
    if(delay===null){
@@ -152,7 +156,7 @@ async function boot(){
   if(stopped)return;
   await import('./main.js');
   if(!stopped&&session.expiresAt>now()){gameReady=true;ready(true);cloud?.play();}
-  else if(!stopped)stop();
- }catch{stop();}
+  else if(!stopped)stop('boot-lease-expired');
+ }catch{stop('boot-game-initialization');}
 }
-boot().catch(blocked);
+boot().catch(error=>blocked(sessionErrorCode(error)));

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {STARTING_CREDITS,readEconomy,beginEconomyRun,beginEconomyRunWithStock,settleEconomyRun} from '../src/economy.js';
+import {STARTING_CREDITS,readEconomy,beginEconomyRun,beginEconomyRunWithStock,settleEconomyRun,lostContractRecoveryStatus,recoverLostContract,ACTIVE_MISSION_KEY} from '../src/economy.js';
 import {sideJobOffers,sideJobClosure,closedSideJobFiles} from '../src/mercenarySideJobs.js';
 const storage=()=>{const data=new Map();return {getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v)}};
 const rookie={id:'rook-warehouse',scenario:'warehouse-v1'};
@@ -44,11 +44,31 @@ test('success opens better contracts, failure lowers reputation without pay',()=
  assert.equal(sideJobClosure(readEconomy(s),veteran.id).success,false);
  assert.ok(sideJobOffers(readEconomy(s)).length);
 });
-test('free operation supersedes previous run but cannot earn patron payout or reputation',()=>{
- const s=storage(),old=deploy(s,rookie).id,free=beginEconomyRun(s);
- assert.equal(settle(s,old).accepted,false);
- const done=settleEconomyRun(s,free,report);
- assert.equal(done.payment.total,0);assert.equal(done.record.mercenary.reputation,0);
+test('active contract blocks all replacement runs until explicitly settled',()=>{
+ const s=storage(),old=deploy(s,rookie).id;
+ assert.equal(beginEconomyRun(s),null);
+ assert.equal(deploy(s,veteran).accepted,false);
+ assert.equal(readEconomy(s).mercenary.active.run,old);
+ assert.equal(recoverLostContract(s,old).accepted,true);
+ assert.equal(sideJobClosure(readEconomy(s),rookie.id).success,false);
+ assert.equal(deploy(s,rookie).accepted,false);
+ const free=beginEconomyRun(s);assert.ok(free);
+ assert.equal(settleEconomyRun(s,free,report).payment.total,0);
+});
+test('lost ordinary contract requires absent snapshot, exact run and successful storage write',()=>{
+ const s=storage(),run=deploy(s,rookie).id,before=readEconomy(s);
+ assert.deepEqual(lostContractRecoveryStatus(s),{available:true,run,id:rookie.id,amount:0});
+ assert.equal(recoverLostContract(s,run+1).accepted,false);
+ s.setItem(ACTIVE_MISSION_KEY,'{bad');
+ assert.equal(recoverLostContract(s,run).accepted,false);
+ assert.equal(s.getItem(ACTIVE_MISSION_KEY),'{bad');
+ s.setItem(ACTIVE_MISSION_KEY,null);
+ const blocked={...s,setItem(){throw Error('quota')}};
+ assert.equal(recoverLostContract(blocked,run).accepted,false);
+ assert.deepEqual(readEconomy(s),before);
+ assert.equal(recoverLostContract(s,run).accepted,true);
+ assert.equal(readEconomy(s).balance,before.balance);
+ assert.equal(recoverLostContract(s,run).accepted,false);
 });
 test('failed write does not advance reputation or credit a fee',()=>{
  const s=storage(),run=deploy(s,rookie).id;

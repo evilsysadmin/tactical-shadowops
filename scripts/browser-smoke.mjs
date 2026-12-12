@@ -86,7 +86,7 @@ try{
  await page.locator('#hideout-scene').waitFor({state:'visible'});
  assert.ok(await page.locator('#hub-operations-panel').isHidden());
  assert.equal(await page.evaluate(()=>document.activeElement?.id),'hub-open-operations');
- assert.equal(await page.locator('#hideout-scene [data-hideout-target]').count(),3);
+ assert.equal(await page.locator('#hideout-scene [data-hideout-target]').count(),4);
  const zones=page.locator('#hideout-scene .hideout-hotspot');
  assert.ok(await zones.evaluateAll(nodes=>nodes.every(node=>{const r=node.getBoundingClientRect();return r.width>=44&&r.height>=44&&getComputedStyle(node).backgroundColor==='rgba(0, 0, 0, 0)';})),'desktop scene uses generous transparent object hit regions');
  await zones.first().focus();
@@ -96,6 +96,9 @@ try{
  for(const width of [360,390,430]){await page.setViewportSize({width,height:844});assert.ok(await page.locator('#hideout-scene').isVisible());assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'hideout fits mobile '+width);}
  await page.setViewportSize({width:1280,height:1000});
  await capture(page,{path:'artifacts/hideout-home.png',fullPage:true});
+ await page.locator('#hideout-scene [data-hideout-target="open-fixer-selection"]').click();
+ assert.ok(await page.locator('#fixer-market').isVisible());
+ await page.locator('#fixer-market').evaluate(dialog=>dialog.close());
  await page.locator('#hideout-scene [data-hideout-target="open-stock-selection"]').click();
  assert.ok(await page.locator('#squad-stock').isVisible());
  await page.locator('#squad-stock').evaluate(dialog=>dialog.close());
@@ -1344,6 +1347,8 @@ try{
   await rescuePage.goto(url,{waitUntil:'domcontentloaded'});
   await rescuePage.locator('#mission-selection').waitFor({state:'visible',timeout:60000});
   assert.ok(await rescuePage.locator('#hideout-scene').isHidden());
+  assert.ok(await rescuePage.locator('#open-fixer-selection').isVisible());
+  assert.ok(await rescuePage.locator('#open-stock-selection').isVisible());
   await rescuePage.locator('#hub-open-operations').click();
   await rescuePage.locator('[data-hub-side="iris-warehouse-rescue"]').click();
   await rescuePage.waitForURL(u=>u.searchParams.get('sidejob')==='iris-warehouse-rescue');

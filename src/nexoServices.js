@@ -198,7 +198,7 @@ export function createNexoServices(dialog,{getWallet,allowed,identify,maintain,o
     const note=doc.createElement('p');note.textContent='Resuelve este encargo antes de desplegar otra operación. No se puede repetir.';
     file.append(label,note);
     if(recovery?.available&&recoverAdvance){
-     const close=doc.createElement('button');close.type='button';close.dataset.nexoRecoverContract='';close.textContent='Liquidar misión perdida';close.disabled=!enabled;
+     const close=doc.createElement('button');close.type='button';close.dataset.nexoRecoverContract='';close.textContent=recovery.corrupt?'Archivar guardado dañado y liquidar':'Liquidar misión perdida';close.disabled=!enabled;
      close.onclick=()=>{if(!allowed())return;const result=recoverAdvance(recovery.run);signature='';refresh();onChange();status.textContent=result.accepted?'Contrato cerrado sin remuneración':'Recuperación no realizada';};file.append(close);
     }else{
      const resume=doc.createElement('button');resume.type='button';resume.dataset.nexoActiveResume=active.id;resume.textContent='Reanudar expediente';resume.disabled=!enabled||!openSide;resume.onclick=()=>{if(allowed()&&openSide)openSide(active.id,active.terms??'standard');};file.append(resume);
@@ -211,12 +211,12 @@ export function createNexoServices(dialog,{getWallet,allowed,identify,maintain,o
     const label=doc.createElement('strong');label.textContent='Anticipo pendiente · '+advance.amount+' CR';
     const note=doc.createElement('p');note.textContent=advance.run===null?'Debes desplegar el encargo financiado o cancelar el anticipo.':'Operación financiada en curso. Reanuda el expediente o liquida la misión si su guardado ha desaparecido.';
     const resume=doc.createElement('button');resume.type='button';resume.textContent=advance.run===null?'Preparar encargo financiado':'Reanudar expediente';resume.dataset.nexoFundedResume=advance.id;resume.disabled=!enabled||!openSide;resume.onclick=()=>{if(allowed()&&openSide)openSide(advance.id);};
-    funding.append(label,note,resume);
+    funding.append(label,note);if(!recovery?.available)funding.append(resume);
     if(advance.run===null&&cancelAdvance){
      const cancel=doc.createElement('button');cancel.type='button';cancel.dataset.nexoCancelAdvance='';cancel.textContent='Cancelar anticipo';cancel.disabled=!enabled;
      cancel.onclick=()=>{if(!allowed())return;const result=cancelAdvance();signature='';refresh();onChange();status.textContent=result.accepted?'Anticipo cancelado · Deuda: '+(result.record.mercenaryFinance?.debt??0)+' CR':'Cancelación no realizada';};funding.append(cancel);
     }else if(recovery?.available&&recoverAdvance){
-     const close=doc.createElement('button');close.type='button';close.dataset.nexoRecoverAdvance='';close.textContent='Liquidar misión perdida';close.disabled=!enabled;
+     const close=doc.createElement('button');close.type='button';close.dataset.nexoRecoverAdvance='';close.textContent=recovery.corrupt?'Archivar guardado dañado y liquidar':'Liquidar misión perdida';close.disabled=!enabled;
      close.onclick=()=>{if(!allowed())return;const result=recoverAdvance(recovery.run);signature='';refresh();onChange();status.textContent=result.accepted?'Misión liquidada · Deuda: '+(result.record.mercenaryFinance?.debt??0)+' CR':'Recuperación no realizada';};funding.append(close);
     }else if(advance.run!==null){const warning=doc.createElement('small');warning.textContent='El guardado existe o no se puede comprobar. No se eliminará ni se liquidará automáticamente.';funding.append(warning);}
     list.append(funding);

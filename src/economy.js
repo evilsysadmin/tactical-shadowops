@@ -146,6 +146,51 @@ export function recoverLostContract(storage,expectedRun){
  if(!job)return {accepted:false,record,payment:null,reason:'contract'};
  return settleEconomyRun(storage,status.run,{success:false,funding:'salvage'},null,{id:job.id,scenario:job.scenario});
 }
+// Preserve the original bytes before explicitly closing a syntactically
+// damaged snapshot. A parseable save may still be recoverable by a later
+// version; do not infer corruption from a schema we do not recognize.
+export const CORRUPT_CONTRACT_ARCHIVE_PREFIX='tactical-shadowops:corrupt-contract-mission:v1:';
+function malformedSnapshot(raw){
+ if(typeof raw!=='string')return false;
+ try{JSON.parse(raw);return false;}catch{return true;}
+}
+export function corruptContractRecoveryStatus(storage){
+ const status=lostContractRecoveryStatus(storage);
+ if(status.reason!=='save-present')return {available:false,reason:status.reason??'missing'};
+ try{
+  if(!malformedSnapshot(storage.getItem(ACTIVE_MISSION_KEY)))return {available:false,reason:'parseable'};
+  const record=readEconomy(storage),active=record.mercenary?.active;
+  if(!active)return {available:false,reason:'no-active-contract'};
+  return {available:true,corrupt:true,run:active.run,id:active.id,amount:record.mercenaryFinance?.advance?.amount??0};
+ }catch{return {available:false,reason:'storage'};}
+}
+export function recoverCorruptContract(storage,expectedRun){
+ const record=readEconomy(storage),status=corruptContractRecoveryStatus(storage);
+ const reject=reason=>({accepted:false,record,payment:null,reason});
+ if(!status.available||status.run!==expectedRun)return reject(status.available?'stale':status.reason);
+ const job=SIDE_JOBS.find(j=>j.id===status.id);
+ if(!job)return reject('contract');
+ let raw,key;
+ try{
+  raw=storage.getItem(ACTIVE_MISSION_KEY);
+  if(!malformedSnapshot(raw))return reject('snapshot-changed');
+  key=CORRUPT_CONTRACT_ARCHIVE_PREFIX+status.run;
+  const previous=storage.getItem(key);
+  if(previous!=null&&previous!==raw)return reject('archive-conflict');
+  if(previous==null)storage.setItem(key,raw);
+  if(storage.getItem(key)!==raw||storage.getItem(ACTIVE_MISSION_KEY)!==raw)return reject('archive-unverified');
+ }catch{return reject('storage');}
+ // Do not remove the original until the wallet closure commits. A failed
+ // settlement leaves both copies intact and permits an explicit retry.
+ const result=settleEconomyRun(storage,status.run,{success:false,funding:'salvage'},null,{id:job.id,scenario:job.scenario});
+ if(!result.accepted)return result;
+ let cleanupPending=true;
+ try{
+  if(storage.getItem(ACTIVE_MISSION_KEY)===raw)storage.removeItem(ACTIVE_MISSION_KEY);
+  cleanupPending=storage.getItem(ACTIVE_MISSION_KEY)!=null;
+ }catch{}
+ return {...result,archiveKey:key,cleanupPending};
+}
 export function fundedMissionRecoveryStatus(storage){
  const record=readEconomy(storage),advance=record.mercenaryFinance?.advance,active=record.mercenary?.active;
  if(!advance||advance.run===null)return {available:false,reason:'no-funded-run'};

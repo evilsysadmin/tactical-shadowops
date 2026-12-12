@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {SIDE_JOBS,disputedPatronFallout,clientConcessionStatus,sideJobQuote} from '../src/mercenarySideJobs.js';
+import {SIDE_JOBS,disputedPatronFallout,clientConcessionStatus,sideJobQuote,sideJobConflictWarning} from '../src/mercenarySideJobs.js';
 import {readEconomy,beginEconomyRun,beginEconomyRunWithStock,settleEconomyRun} from '../src/economy.js';
 import {advanceQuote} from '../src/mercenaryAdvances.js';
 import {contractOutcomeTransmission,clientDossierCopy} from '../src/mercenaryDossiers.js';
@@ -62,4 +62,20 @@ test('run gaps and unknown commitments cannot fabricate a delayed consequence',(
  raw.mercenary.commitments={'disputed-file':{id:'rook-warehouse',run:1}};
  s.setItem(key,JSON.stringify(raw));
  assert.equal(disputedPatronFallout(readEconomy(s)),null);
+});
+
+test('fallout requires a delivery matching the exact committed operation',()=>{
+ const s=storage(),raw=JSON.parse(s.getItem(key));
+ raw.issued=8;raw.settled=8;
+ raw.mercenary.commitments={'disputed-file':{id:'mantis-disputed-file',run:4}};
+ raw.mercenary.closed={
+  'mantis-disputed-file':{id:'mantis-disputed-file',run:5,success:true,paid:650},
+  'rook-warehouse':{id:'rook-warehouse',run:6,success:true,paid:90},
+  'rook-docks':{id:'rook-docks',run:7,success:true,paid:230}
+ };
+ s.setItem(key,JSON.stringify(raw));
+ assert.equal(disputedPatronFallout(readEconomy(s)),null);
+ for(const id of ['mantis-disputed-file','cipher-disputed-file']){
+  assert.match(sideJobConflictWarning(id),/retirar sus concesiones/);
+ }
 });

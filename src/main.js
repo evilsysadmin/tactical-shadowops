@@ -1000,15 +1000,18 @@ el('open-contract-board').onclick=()=>openMarket('contracts');
  };
 
  const hideoutBase='https://pub-f0be1794299649a098887e77cc80047e.r2.dev/art/hideout';
- const hideoutVariants=[{key:'crew',url:hideoutBase+'/v2/hideout-crew.webp'},{key:'empty',url:hideoutBase+'/v1/hideout-bg.webp'}];
+ const hideoutVariants=[{key:'crew',url:hideoutBase+'/v2/hideout-crew.webp?v=75dec36017be9537'},{key:'empty',url:hideoutBase+'/v1/hideout-bg.webp'}];
+ const hideoutArtStatus=el('hideout-art-status');
  let hideoutAttempt=0;
  function loadHideout(){
   const variant=hideoutVariants[hideoutAttempt++];
-  if(!variant){hideoutArt.onload=hideoutArt.onerror=null;hideoutScene.hidden=true;hideoutScene.dataset.artVariant='unavailable';return;}
+  if(!variant){hideoutArt.onload=hideoutArt.onerror=null;hideoutScene.hidden=true;hideoutScene.dataset.artVariant='unavailable';hideoutArtStatus.textContent='Guarida: arte no disponible. Usa los accesos directos.';hideoutArtStatus.hidden=false;return;}
   hideoutArt.onload=()=>{
    if(!hideoutArt.naturalWidth){loadHideout();return;}
    hideoutArt.onload=hideoutArt.onerror=null;
    hideoutScene.dataset.artVariant=variant.key;hideoutScene.hidden=false;
+   hideoutArtStatus.textContent=variant.key==='empty'?'Guarida: imagen de respaldo (sin operativos).':'';
+   hideoutArtStatus.hidden=variant.key==='crew';
   };
   hideoutArt.onerror=loadHideout;
   hideoutArt.src=variant.url;

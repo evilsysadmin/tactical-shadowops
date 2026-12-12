@@ -1174,9 +1174,9 @@ body[data-deployment=deployed] #report:not([hidden]){
  border:1px solid #aa8c55;border-top:2px solid var(--field-accent);border-radius:8px;
  box-shadow:inset 0 0 0 3px #0e1919,inset 0 0 0 4px #aa8c5540,0 24px 80px #000c,0 0 0 100vmax #071013c4;
 }
-#report[data-tone=ghost],#report[data-tone=clean]{--field-accent:#9dd6b6}
-#report[data-tone=compromised]{--field-accent:#d4b374}
-#report[data-tone=failure]{--field-accent:#cc907b}
+body[data-deployment=deployed] #report[data-tone=ghost]:not([hidden]),body[data-deployment=deployed] #report[data-tone=clean]:not([hidden]){--field-accent:#9dd6b6}
+body[data-deployment=deployed] #report[data-tone=compromised]:not([hidden]){--field-accent:#d4b374}
+body[data-deployment=deployed] #report[data-tone=failure]:not([hidden]){--field-accent:#cc907b}
 #report .report-heading{
  padding:clamp(12px,2vw,24px);gap:16px;border-bottom:1px solid var(--field-line);
  background:linear-gradient(105deg,#283b315c,transparent 72%);

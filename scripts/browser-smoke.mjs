@@ -30,7 +30,7 @@ try{
  const publishedRelease=expectedRelease==='f'.repeat(40)?'e'.repeat(40):'f'.repeat(40);
  if(testRelease)await page.route('**/release.json',route=>route.fulfill({json:{source_sha:publishedRelease}}));
  // Deterministic image fixture: the optional hideout does not depend on live R2.
- await page.route('**/hideout-bg.webp',route=>route.fulfill({status:200,contentType:'image/png',body:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jR1sAAAAASUVORK5CYII=','base64')}));
+ await page.route('**/hideout-crew.webp',route=>route.fulfill({status:200,contentType:'image/png',body:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jR1sAAAAASUVORK5CYII=','base64')}));
  await page.goto(url,{waitUntil:'domcontentloaded'});
  if(testRelease){
   await page.locator('#release-notice').waitFor({state:'visible',timeout:20000});
@@ -43,7 +43,7 @@ try{
   await page.unroute('**/release.json');
  }
  let canvas=page.locator('#game canvas');
- await canvas.waitFor({state:'attached',timeout:20000});await page.waitForFunction(()=>document.querySelector('#game')?.dataset.environment==='static-v8');assert.ok(await page.locator('#mission-selection').isVisible());await page.locator('#hideout-scene').waitFor({state:'visible'});assert.equal(await page.locator('#hub-hideout-panel').getAttribute('data-comms-state'),'quiet');assert.ok(await page.locator('#hideout-comms-status').isHidden());assert.ok(await page.locator('#story-dossier').isHidden());assert.ok(await page.locator('#hub-hideout-panel').isVisible());await page.locator('#hub-open-operations').click();assert.ok(await page.locator('#hub-hideout-panel').isHidden());assert.ok(await page.locator('#story-dossier').isVisible());assert.ok(await page.locator('#hub-contracts').isVisible());assert.ok(await page.locator('[data-hub-side="rook-warehouse"]').isVisible());assert.equal(await page.locator('#free-operations').evaluate(e=>e.open),false);assert.ok(await canvas.isHidden());assert.ok(await page.locator('#deploy-squad').isHidden());
+ await canvas.waitFor({state:'attached',timeout:20000});await page.waitForFunction(()=>document.querySelector('#game')?.dataset.environment==='static-v8');assert.ok(await page.locator('#mission-selection').isVisible());await page.locator('#hideout-scene').waitFor({state:'visible'});assert.equal(await page.locator('#hideout-scene').getAttribute('data-art-variant'),'crew');assert.equal(await page.locator('#hub-hideout-panel').getAttribute('data-comms-state'),'quiet');assert.ok(await page.locator('#hideout-comms-status').isHidden());assert.ok(await page.locator('#story-dossier').isHidden());assert.ok(await page.locator('#hub-hideout-panel').isVisible());await page.locator('#hub-open-operations').click();assert.ok(await page.locator('#hub-hideout-panel').isHidden());assert.ok(await page.locator('#story-dossier').isVisible());assert.ok(await page.locator('#hub-contracts').isVisible());assert.ok(await page.locator('[data-hub-side="rook-warehouse"]').isVisible());assert.equal(await page.locator('#free-operations').evaluate(e=>e.open),false);assert.ok(await canvas.isHidden());assert.ok(await page.locator('#deploy-squad').isHidden());
  async function assertNoTacticalView(){
   assert.ok(await canvas.isHidden());assert.ok(await page.locator('#squad-hud').isHidden());assert.ok(await page.locator('#bar').isHidden());
   assert.equal(await page.locator('.ops-shell').getAttribute('aria-hidden'),'true');assert.ok(await page.locator('.ops-shell').evaluate(e=>e.inert));
@@ -87,6 +87,22 @@ try{
  assert.ok(await page.locator('#hub-operations-panel').isHidden());
  assert.equal(await page.evaluate(()=>document.activeElement?.id),'hub-open-operations');
  assert.equal(await page.locator('#hideout-scene [data-hideout-target]').count(),6);
+ for(const [width,height] of [[1693,830],[1440,810],[1024,640]]){
+  await page.setViewportSize({width,height});
+  const room=await page.evaluate(()=>{
+   const scene=document.querySelector('#hideout-scene'),r=scene.getBoundingClientRect(),scroll=document.querySelector('.mission-selection-scroll'),nav=document.querySelector('.hideout-direct-access').getBoundingClientRect();
+   return {left:r.left,top:r.top,right:r.right,bottom:r.bottom,navBottom:nav.bottom,scrollHeight:scroll.scrollHeight,clientHeight:scroll.clientHeight,oldBackdrop:getComputedStyle(document.body,'::before').display};
+  });
+  assert.ok(room.left<=1&&room.top<=1&&room.right>=width-1&&room.bottom>=height-1,'hideout fills viewport '+JSON.stringify(room));
+  assert.equal(room.oldBackdrop,'none','no second room behind hideout');
+  assert.ok(room.navBottom<=height&&room.scrollHeight<=room.clientHeight+2,'default home fits without scroll '+JSON.stringify(room));
+ }
+ await page.setViewportSize({width:1280,height:1000});
+ const crewPositions=await page.locator('#hideout-scene').evaluate(scene=>{
+  const bounds=scene.getBoundingClientRect(),at=name=>{const r=scene.querySelector('[data-hideout-target="hub-'+name+'"]').getBoundingClientRect();return (r.left+r.width/2-bounds.left)/bounds.width;};
+  return {echo:at('echo'),vega:at('vega')};
+ });
+ assert.ok(crewPositions.echo<.45&&crewPositions.vega>.7,'approved crew arrangement');
  const zones=page.locator('#hideout-scene .hideout-hotspot');
  assert.ok(await zones.evaluateAll(nodes=>nodes.every(node=>{const r=node.getBoundingClientRect();return r.width>=44&&r.height>=44&&getComputedStyle(node).backgroundColor==='rgba(0, 0, 0, 0)';})),'desktop scene uses generous transparent object hit regions');
  await zones.first().focus();
@@ -1257,7 +1273,10 @@ try{
    sessionStorage.setItem('patron-smoke-fixture','1');
   },economyKey);
   const wallet=()=>patronPage.evaluate(key=>JSON.parse(localStorage.getItem(key)),economyKey);
+  await patronPage.route('**/hideout-crew.webp',route=>route.abort());
+  await patronPage.route('**/hideout-bg.webp',route=>route.fulfill({status:200,contentType:'image/png',body:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jR1sAAAAASUVORK5CYII=','base64')}));
   await patronPage.goto(url,{waitUntil:'domcontentloaded'});
+  await patronPage.locator('#hideout-scene[data-art-variant="empty"]').waitFor({state:'visible'});
   await patronPage.locator('#mission-selection').waitFor({state:'visible',timeout:60000});
   await patronPage.locator('#hub-open-comms').click();
   assert.equal(await patronPage.locator('#fixer-market').getAttribute('data-nexo-mode'),'contracts');
@@ -1447,9 +1466,11 @@ try{
    localStorage.setItem(key,JSON.stringify({version:1,starterWalletRepaired:true,balance:100,issued:0,settled:0,mercenary:{reputation:25}}));
    sessionStorage.setItem('rescue-smoke-fixture','1');
   },economyKey);
+  await rescuePage.route('**/hideout-crew.webp',route=>route.abort());
   await rescuePage.route('**/hideout-bg.webp',route=>route.abort());
   await rescuePage.goto(url,{waitUntil:'domcontentloaded'});
   await rescuePage.locator('#mission-selection').waitFor({state:'visible',timeout:60000});
+  await rescuePage.locator('#hideout-scene[data-art-variant="unavailable"]').waitFor({state:'attached'});
   assert.ok(await rescuePage.locator('#hideout-scene').isHidden());
   assert.ok(await rescuePage.locator('#open-fixer-selection').isVisible());
   assert.ok(await rescuePage.locator('#open-stock-selection').isVisible());

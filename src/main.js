@@ -998,9 +998,21 @@ el('open-contract-board').onclick=()=>openMarket('contracts');
   openDossier(index,'stats','hideout');
  };
 
- hideoutArt.addEventListener('load',()=>{if(hideoutArt.naturalWidth)hideoutScene.hidden=false;},{once:true});
- hideoutArt.addEventListener('error',()=>{hideoutScene.hidden=true;},{once:true});
- hideoutArt.src='https://pub-f0be1794299649a098887e77cc80047e.r2.dev/art/hideout/v1/hideout-bg.webp';
+ const hideoutBase='https://pub-f0be1794299649a098887e77cc80047e.r2.dev/art/hideout';
+ const hideoutVariants=[{key:'crew',url:hideoutBase+'/v2/hideout-crew.webp'},{key:'empty',url:hideoutBase+'/v1/hideout-bg.webp'}];
+ let hideoutAttempt=0;
+ function loadHideout(){
+  const variant=hideoutVariants[hideoutAttempt++];
+  if(!variant){hideoutArt.onload=hideoutArt.onerror=null;hideoutScene.hidden=true;hideoutScene.dataset.artVariant='unavailable';return;}
+  hideoutArt.onload=()=>{
+   if(!hideoutArt.naturalWidth){loadHideout();return;}
+   hideoutArt.onload=hideoutArt.onerror=null;
+   hideoutScene.dataset.artVariant=variant.key;hideoutScene.hidden=false;
+  };
+  hideoutArt.onerror=loadHideout;
+  hideoutArt.src=variant.url;
+ }
+ loadHideout();
  for(const hotspot of hideoutScene.querySelectorAll('[data-hideout-target]')){
   hotspot.onclick=()=>{
    if(!briefing||!selectingMission)return;

@@ -4,7 +4,7 @@ import {IDLE_DIRECTIONS,idleDirection} from './directionalIdle.js';
 export const WALK_CYCLE_DISTANCE=.5;
 const WALK_KEYS=Object.freeze(['vega','echo']);
 // Only enable independently authored, reported uploaded weapon variants.
-const WEAPON_WALK=Object.freeze([{actor:'vega',family:'pistol'},{actor:'vega',family:'smg'}]);
+const WEAPON_WALK=Object.freeze([{actor:'vega',family:'pistol'},{actor:'vega',family:'smg'},{actor:'vega',family:'rifle'}]);
 export const DEFAULT_WALK_SPRITE_BASE='https://pub-f0be1794299649a098887e77cc80047e.r2.dev/sprites/walk-v1';
 export function directionalWalkTargets(base=DEFAULT_WALK_SPRITE_BASE){
  if(typeof base!=='string'||!base.trim()||base.trim()==='off')return [];

@@ -33,9 +33,9 @@ test('operatives use their independent walk sheets with truthful direction and f
  for(const p of [actorPose(a,0,false),actorPose(a,0,true,true),actorPose({...a,crouch:true},0,true),actorPose({...a,hp:0},0,true)])assert.equal(directionalWalkPose('vega',p,0,a.stride,loaded),null);
 });
 test('canonical rollout and explicit opt-out',()=>{
- assert.deepEqual(directionalWalkTargets(),[...['vega','echo'].map(key=>({key,url:DEFAULT_WALK_SPRITE_BASE+'/'+key+'_walk_8x4.webp'})),{key:'vega-pistol',url:DEFAULT_WALK_SPRITE_BASE+'/vega_walk_pistol_8x4.webp'},{key:'vega-smg',url:DEFAULT_WALK_SPRITE_BASE+'/vega_walk_smg_8x4.webp'}]);
+ assert.deepEqual(directionalWalkTargets(),[...['vega','echo'].map(key=>({key,url:DEFAULT_WALK_SPRITE_BASE+'/'+key+'_walk_8x4.webp'})),{key:'vega-pistol',url:DEFAULT_WALK_SPRITE_BASE+'/vega_walk_pistol_8x4.webp'},{key:'vega-smg',url:DEFAULT_WALK_SPRITE_BASE+'/vega_walk_smg_8x4.webp'},{key:'vega-rifle',url:DEFAULT_WALK_SPRITE_BASE+'/vega_walk_rifle_8x4.webp'}]);
  assert.deepEqual(directionalWalkTargets('off'),[]);
- assert.deepEqual(directionalWalkTargets('/local/').map(x=>x.url),['/local/vega_walk_8x4.webp','/local/echo_walk_8x4.webp','/local/vega_walk_pistol_8x4.webp','/local/vega_walk_smg_8x4.webp']);
+ assert.deepEqual(directionalWalkTargets('/local/').map(x=>x.url),['/local/vega_walk_8x4.webp','/local/echo_walk_8x4.webp','/local/vega_walk_pistol_8x4.webp','/local/vega_walk_smg_8x4.webp','/local/vega_walk_rifle_8x4.webp']);
 });
 
 test('VEGA pistol walk preserves all 32 distance-driven frames for both walking states',()=>{
@@ -75,4 +75,19 @@ test('VEGA SMG walk covers eight directions and four distance phases independent
  assert.equal(directionalWalkPose('echo',pose,0,0,loaded,'smg').texture,'premium-walk-echo');
  assert.equal(directionalWalkPose('echo',pose,0,0,new Set(['vega-smg']),'smg'),null);
  for(const frame of ['idle','aim','crouch','crouchAim','down'])assert.equal(directionalWalkPose('vega',{frame},0,0,loaded,'smg'),null);
+});
+
+test('VEGA rifle completes three-family directional walk matrix',()=>{
+ const families=['pistol','smg','rifle'],loaded=new Set(['vega','echo',...families.map(f=>'vega-'+f)]);
+ for(const family of families)for(const frame of ['walkA','walkB'])for(let i=0;i<8;i++)for(let phase=0;phase<4;phase++){
+  assert.deepEqual(directionalWalkPose('vega',{frame},i*Math.PI/4,.125*phase,loaded,family),{texture:'premium-walk-vega-'+family,frame:IDLE_DIRECTIONS[i]+'-'+phase,rotation:0});
+ }
+ const pose={frame:'walkA'};
+ assert.equal(weaponPoseClass({category:'rifles'}),'rifle');
+ loaded.delete('vega-rifle');
+ assert.equal(directionalWalkPose('vega',pose,0,.375,loaded,'rifle').texture,'premium-walk-vega');
+ assert.equal(directionalWalkPose('vega',pose,0,0,new Set(['vega-smg','vega-pistol']),'rifle'),null);
+ assert.equal(directionalWalkPose('vega',pose,0,0,new Set(['vega-rifle']),'smg'),null);
+ assert.equal(directionalWalkPose('echo',pose,0,0,new Set(['echo','vega-rifle']),'rifle').texture,'premium-walk-echo');
+ for(const frame of ['idle','aim','crouch','crouchAim','down'])assert.equal(directionalWalkPose('vega',{frame},0,0,new Set(['vega-rifle']),'rifle'),null);
 });

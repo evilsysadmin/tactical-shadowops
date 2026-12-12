@@ -1375,3 +1375,37 @@ body[data-deployment=deployed] #report[data-tone=failure]:not([hidden]){--field-
  #report .report-portrait{width:42px}
  #report .report-field-overview h3,#report .report-settlement h3{padding-block:6px}
 }
+
+/* Field report finish, informed by the actual Chromium captures. */
+#report .report-heading{
+ position:relative;
+ background:repeating-linear-gradient(130deg,#d6bd8b05 0px,#d6bd8b05 1px,transparent 1px,transparent 5px),linear-gradient(110deg,#303e35,#162226 70%);
+}
+#report[data-outcome=failure] .report-heading{
+ background:repeating-linear-gradient(130deg,#d6bd8b05 0px,#d6bd8b05 1px,transparent 1px,transparent 5px),linear-gradient(110deg,#443028,#162226 70%);
+}
+#report .report-heading::before,#report .report-heading::after{
+ content:"";position:absolute;width:18px;height:18px;pointer-events:none;border-color:var(--field-accent);border-style:solid;opacity:.65;
+}
+#report .report-heading::before{top:6px;left:6px;border-width:1px 0 0 1px}
+#report .report-heading::after{top:6px;right:6px;border-width:1px 1px 0 0}
+#report .report-result #report-rank[data-unranked=true]{
+ min-width:0;aspect-ratio:auto;display:block;padding:7px 10px;border:1px solid var(--field-accent);border-radius:2px;
+ font:700 clamp(.65rem,1.3vw,.9rem)/1.2 ui-monospace,monospace;text-transform:uppercase;letter-spacing:.08em;
+ box-shadow:none;text-shadow:none;background:#171c1b;
+}
+#report .report-result #report-rank[data-unranked=true]::after{display:none}
+#report .report-field-overview h3{border-bottom:1px solid var(--field-line);margin-bottom:5px}
+#report .report-squad li{border-left:2px solid #83c1a060}
+#report .report-squad li[data-condition=wounded]{border-left-color:#c5a363}
+#report .report-squad li[data-condition=lost]{border-left-color:#cc907b}
+#report .report-actions #report-missions{background:linear-gradient(104deg,#a78548,#ebcf92 48%,#b28e4b);text-shadow:0 1px #fff3;box-shadow:inset 0 0 0 1px #634e2c70,0 2px 0 #79602f}
+@media(min-width:1000px) and (min-height:800px){
+ #report #report-salvage-items li{grid-template-columns:104px minmax(0,1fr) auto}
+ #report #report-salvage-items .weapon-family-art{width:104px;max-width:104px}
+ #report #report-salvage-items .weapon-art-viewport,#report #report-salvage-items .salvage-unillustrated{width:104px;height:62px}
+}
+@media(max-width:480px){
+ #report .report-result:has(#report-rank[data-unranked=true]){flex-direction:column;align-items:flex-end;gap:4px}
+ #report .report-result #report-rank[data-unranked=true]{padding:5px 6px}
+}

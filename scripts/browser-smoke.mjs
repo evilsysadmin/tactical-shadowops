@@ -1376,6 +1376,9 @@ try{
   assert.ok(await patronPage.locator('#report-payment-metric').isVisible());
   assert.ok(await patronPage.locator('#report-time-metric').isHidden());
   assert.equal(await patronPage.locator('#report').getAttribute('data-tone'),'failure');
+  assert.equal(await patronPage.locator('#report-rank').textContent(),'Sin rango');
+  assert.equal(await patronPage.locator('#report-rank').getAttribute('data-unranked'),'true');
+  assert.doesNotMatch(await patronPage.locator('#report-credits').textContent(),/Pago: \+0 CR/);
   assert.equal(await patronPage.locator('#report-squad li').count(),2);
   assert.deepEqual(await patronPage.locator('#report-squad li strong').allTextContents(),['Vega','Echo']);
   assert.deepEqual(await patronPage.locator('#report-squad progress').evaluateAll(nodes=>nodes.map(n=>n.value)),[100,100]);

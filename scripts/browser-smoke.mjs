@@ -1216,8 +1216,22 @@ try{
    assert.ok(box&&box.width>0&&box.height>0);
    return [Math.round(box.width),Math.round(box.height)];
   };
+  const workbench=sizingNexo.locator('.nexo-workbench-nav select');
+  assert.equal(await workbench.locator('option').count(),2);
+  assert.equal(await sizingNexo.locator('[data-service-serial]').count(),1);
+  await workbench.selectOption('4');
   const initialArt=await artDimensions(4);
+  await sizingNexo.getByRole('button',{name:'Unidad anterior'}).click();
+  assert.equal(await workbench.inputValue(),'3');
   assert.deepEqual(await artDimensions(3),initialArt);
+  await sizingNexo.getByRole('button',{name:'Unidad siguiente'}).click();
+  assert.equal(await workbench.inputValue(),'4');
+  for(const width of [360,390,430]){
+   await identificationPage.setViewportSize({width,height:844});
+   assert.equal(await sizingNexo.evaluate(e=>e.scrollWidth>e.clientWidth+1),false);
+  }
+  await identificationPage.setViewportSize({width:1280,height:900});
+
   await sizingNexo.getByRole('button',{name:'Cerrar mercado'}).click();
   await identificationPage.locator('#open-stock-selection').click();
   const stock=identificationPage.locator('#stock-list'),first=stock.locator('[data-stock-item="unknown-3"]'),second=stock.locator('[data-stock-item="unknown-4"]');
@@ -1268,9 +1282,12 @@ try{
   assert.equal((await readWallet()).balance,350);
   assert.match(await nexo.locator('.nexo-service-status').textContent(),/Identificado.*Veil-4.*Unidad #4.*71\/100.*25 CR abonados/);
   await nexo.locator('[data-nexo-service="maintain"]').click();
-  assert.match(await pending.textContent(),/71\/100/);
-  assert.deepEqual(await artDimensions(4),initialArt,'maintenance uses the same art dimensions');
+  assert.equal(await workbench.locator('option').count(),2);
   const beforeRepairArt=await artDimensions(3);
+  await workbench.selectOption('4');
+  assert.match(await pending.textContent(),/71\/100/);
+  assert.equal(await pending.locator('meter').getAttribute('value'),'71');
+  assert.deepEqual(await artDimensions(4),initialArt,'maintenance uses the same art dimensions');
   await pending.locator('[data-nexo-action="maintain"]').click();
   const maintained=await readWallet();
   assert.equal(maintained.balance,292);

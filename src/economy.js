@@ -58,7 +58,7 @@ export function cancelSideJobAdvance(storage){
  if(!next)return {accepted:false,record};
  return writeEconomy(storage,next)?{accepted:true,record:next}:{accepted:false,record};
 }
-// A new deployment supersedes any previous unfinished one, as with the single active save.
+// Free operations can supersede other free runs, never a bound patron contract.
 export function beginEconomyRun(storage){
  const result=beginEconomyRunWithStock(storage);
  return result.accepted?result.id:null;
@@ -70,6 +70,7 @@ export function beginEconomyRunWithStock(storage,selection={},expectedIssued,cho
  const reject=reason=>({accepted:false,reason,record,id:null});
  if(expectedIssued!==undefined&&expectedIssued!==record.issued)return reject('stale');
  if(record.issued===Number.MAX_SAFE_INTEGER)return reject('overflow');
+ if(record.mercenary?.active)return reject(record.mercenaryFinance?.advance?'advance':'active-contract');
  const patron=bindSideJob(record,sideJob,record.issued+1);
  if(!patron.ok)return reject('contract');
  const finance=bindAdvance(record,sideJob,record.issued+1);
@@ -125,10 +126,26 @@ export function settleEconomyRun(storage,id,report,contract,sideJobContext){
  return writeEconomy(storage,next)?{accepted:true,record:next,payment,wear:worn.changes,recoveredJammers:gadgets.recovered}:{accepted:false,record,payment:null};
 }
 
-// An interrupted funded deployment must not leave the company permanently
-// locked. Explicit recovery is permitted only when its active snapshot is
-// genuinely absent, never when a valid or unreadable save still exists.
+// An interrupted patron deployment must not leave the company permanently
+// locked. Explicit recovery is permitted only when its snapshot is absent.
 export const ACTIVE_MISSION_KEY='tactical-shadowops.mission.v1';
+export function lostContractRecoveryStatus(storage){
+ const record=readEconomy(storage),active=record.mercenary?.active,advance=record.mercenaryFinance?.advance;
+ if(!active)return {available:false,reason:'no-active-contract'};
+ if(active.run!==record.issued||active.run<=record.settled||
+    (advance&&(advance.id!==active.id||advance.run!==active.run)))return {available:false,reason:'inconsistent-run'};
+ try{
+  if(!storage||storage.getItem(ACTIVE_MISSION_KEY)!=null)return {available:false,reason:'save-present'};
+ }catch{return {available:false,reason:'storage'};}
+ return {available:true,run:active.run,id:active.id,amount:advance?.amount??0};
+}
+export function recoverLostContract(storage,expectedRun){
+ const record=readEconomy(storage),status=lostContractRecoveryStatus(storage);
+ if(!status.available||status.run!==expectedRun)return {accepted:false,record,payment:null,reason:status.available?'stale':status.reason};
+ const job=SIDE_JOBS.find(j=>j.id===status.id);
+ if(!job)return {accepted:false,record,payment:null,reason:'contract'};
+ return settleEconomyRun(storage,status.run,{success:false,funding:'salvage'},null,{id:job.id,scenario:job.scenario});
+}
 export function fundedMissionRecoveryStatus(storage){
  const record=readEconomy(storage),advance=record.mercenaryFinance?.advance,active=record.mercenary?.active;
  if(!advance||advance.run===null)return {available:false,reason:'no-funded-run'};

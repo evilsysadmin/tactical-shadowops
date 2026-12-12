@@ -17,8 +17,8 @@ export const SIDE_JOBS=Object.freeze([
  {id:'iris-consulate-archive',scenario:'consulate-v1',client:'Iris',title:'Identidades prestadas',brief:'El testigo extraído ha señalado el archivo del Consulado. Recupera el expediente del Despacho y descarga los datos del ordenador de Archivo sin disparos ni contacto hostil confirmado.',minReputation:23,pay:510,requiresCompletedJob:'iris-warehouse-rescue',requiresClean:true,requiresComputer:Object.freeze({id:'computer-archive',label:'Archivo'})},
  {id:'cipher-lab-audit',scenario:'lab-v1',client:'Cipher',title:'Cadena de custodia',brief:'La documentación bancaria necesita una segunda fuente. Recupera el expediente de Sala limpia, la inteligencia adicional de Biolab y los datos de su ordenador sin disparos ni contacto hostil confirmado.',minReputation:33,pay:590,requiresCompletedJob:'cipher-bank-intel',requiresClean:true,requiresIntel:true,requiresComputer:Object.freeze({id:'computer-biolab',label:'Biolab'})},
  // Both patrons seek the same dossier. Committing to either is irreversible.
- {id:'mantis-disputed-file',scenario:'bank-v1',client:'Mantis',title:'Custodia exclusiva',brief:'Recupera el expediente de Cámara y los registros de Dirección para el cliente corporativo. Mantis exige exclusividad sobre la entrega.',minReputation:40,pay:650,conflictGroup:'disputed-file',requiresComputer:Object.freeze({id:'computer-office',label:'Dirección'})},
- {id:'cipher-disputed-file',scenario:'bank-v1',client:'Cipher',title:'Pruebas independientes',brief:'Recupera el mismo expediente de Cámara y la inteligencia adicional del Archivo. Cipher exige una copia independiente y una extracción limpia.',minReputation:40,pay:480,conflictGroup:'disputed-file',requiresIntel:true,requiresClean:true},
+ {id:'mantis-disputed-file',scenario:'bank-v1',client:'Mantis',title:'Custodia exclusiva',brief:'Recupera el expediente de Cámara y los registros de Dirección para el cliente corporativo. Mantis exige exclusividad sobre la entrega.',minReputation:18,pay:650,conflictGroup:'disputed-file',requiresComputer:Object.freeze({id:'computer-office',label:'Dirección'})},
+ {id:'cipher-disputed-file',scenario:'bank-v1',client:'Cipher',title:'Pruebas independientes',brief:'Recupera el mismo expediente de Cámara y la inteligencia adicional del Archivo. Cipher exige una copia independiente y una extracción limpia.',minReputation:18,pay:480,conflictGroup:'disputed-file',requiresIntel:true,requiresClean:true},
  ...HELIX_FOLLOWUPS
 ].map(Object.freeze));
 const count=n=>Number.isSafeInteger(n)&&n>=0?n:0;
@@ -110,7 +110,21 @@ export function sideJobConflict(record,id){
 }
 export function sideJobConflictWarning(id){
  const conflict=sideJobConflict(null,id);
- return conflict?'Exclusividad: al desplegar, renuncias permanentemente a '+conflict.rival.client+' · '+conflict.rival.title+' ('+conflict.rival.pay+' CR), incluso si fallas.':null;
+ return conflict?'Exclusividad: al desplegar, renuncias permanentemente a '+conflict.rival.client+' · '+conflict.rival.title+' ('+conflict.rival.pay+' CR), incluso si fallas. Si entregas las pruebas, el cliente rival podría retirar sus concesiones cuando se entere.':null;
+}
+// The rival learns of the successful handoff only after two subsequent
+// distinct contracts have settled. Free operations and run-number gaps
+// cannot accelerate this authored consequence; no extra mutable ledger.
+export function disputedPatronFallout(record){
+ const state=normalizeMercenary(record?.mercenary,record?.issued,record?.settled);
+ const choice=state.commitments?.['disputed-file'];
+ const delivered=choice&&state.closed?.[choice.id];
+ if(!delivered?.success||delivered.run!==choice.run)return null;
+ const chosen=jobFor(choice.id),rival=SIDE_JOBS.find(j=>j.conflictGroup===chosen.conflictGroup&&j.id!==chosen.id);
+ const later=[...new Set(Object.values(state.closed??{}).filter(row=>row.run>choice.run).map(row=>row.run))].sort((a,b)=>a-b);
+ const triggered=later.length>=2;
+ return {client:rival.client,chosen:chosen.id,triggered,triggerRun:triggered?later[1]:null,
+  message:triggered?(rival.client==='Mantis'?'He sabido quién recibió el expediente del banco. Los anticipos y las contraofertas se acabaron. Si volvemos a trabajar, será pago contra entrega.':'Me han confirmado que entregasteis el expediente a Mantis. No habrá anticipos ni negociaciones. Si queréis otro contrato, será bajo condiciones estrictas.'):null};
 }
 export function normalizeMercenary(raw,issued,settled){
  const reputation=Math.min(100,count(raw?.reputation));
@@ -135,6 +149,8 @@ export function clientConcessionStatus(record,client){
  const history=clientHistory(record,client),last=closedSideJobFiles(record).find(file=>file.client===client);
  const completed=history?.completed??0,failed=history?.failed??0;
  if(!clientAllowsConcessions(record,client))return {advance:false,negotiated:false,reason:'narrative'};
+ const fallout=disputedPatronFallout(record);
+ if(fallout?.triggered&&fallout.client===client)return {advance:false,negotiated:false,reason:'conflict'};
  if(last?.success===false||failed>completed)return {advance:false,negotiated:false,reason:'trust'};
  return {advance:completed>=1,negotiated:completed>=2,reason:completed>=2?'earned':completed===1?'one-success':'new-client'};
 }

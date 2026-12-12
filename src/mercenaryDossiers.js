@@ -1,4 +1,4 @@
-import {clientHistory,sideJobClosure,SIDE_JOBS,sideJobOffers} from './mercenarySideJobs.js';
+import {clientHistory,sideJobClosure,SIDE_JOBS,sideJobOffers,disputedPatronFallout} from './mercenarySideJobs.js';
 import {contractRequirements} from './mercenaryContractRequirements.js';
 import {clientMemoryVoice} from './clientMemoryVoice.js';
 import {helixDossier,helixClientRelationship,HELIX_FOLLOWUPS} from './mercenaryNarrative.js';
@@ -24,7 +24,8 @@ export function storyDossierCopy(board){
 export function clientDossierCopy(job,wallet){
  if(!job||!Object.hasOwn(clients,job.client))return null;
  const profile=clients[job.client],history=clientHistory(wallet,job.client),relationship=helixClientRelationship(wallet,job.client);
- return {...profile,voice:relationship?.message??clientMemoryVoice(wallet,job.client)?.message??profile.voice,history:history?history.completed+'/'+history.attempts+' encargos completados':'Sin encargos previos registrados',conditions:contractRequirements(job),continuation:!!job.branch};
+ const fallout=disputedPatronFallout(wallet);
+ return {...profile,voice:(fallout?.triggered&&fallout.client===job.client?fallout.message:null)??relationship?.message??clientMemoryVoice(wallet,job.client)?.message??profile.voice,history:history?history.completed+'/'+history.attempts+' encargos completados':'Sin encargos previos registrados',conditions:contractRequirements(job),continuation:!!job.branch};
 }
 export function narrativeSignal(wallet){
  const dossier=helixDossier(wallet);
@@ -62,7 +63,10 @@ export function contractOutcomeTransmission(before,result,id,run){
  if(!closure||closure.run!==run||sideJobClosure(before,id))return null;
  const previous=new Set(sideJobOffers(before).map(job=>job.id));
  const newJobs=sideJobOffers(result.record).filter(job=>!previous.has(job.id));
+ const fallout=disputedPatronFallout(result.record);
+ const newFallout=fallout?.triggered&&fallout.triggerRun===run&&!disputedPatronFallout(before)?.triggered;
+ const baseMessage=newJobs.length?'Nexo tiene nuevos expedientes disponibles: '+newJobs.map(job=>job.client+' · '+job.title).join('; ')+'.':closure.success?'Encargo liquidado. El expediente queda archivado.':'Encargo cerrado sin remuneración contractual. El expediente queda archivado.';
  return {success:closure.success,title:closure.success?'CONTRATO CUMPLIDO':'CONTRATO FALLIDO',
-  message:newJobs.length?'Nexo tiene nuevos expedientes disponibles: '+newJobs.map(job=>job.client+' · '+job.title).join('; ')+'.':closure.success?'Encargo liquidado. El expediente queda archivado.':'Encargo cerrado sin remuneración contractual. El expediente queda archivado.',
+  message:baseMessage+(newFallout?' · TRANSMISIÓN DE '+fallout.client.toUpperCase()+': «'+fallout.message+'»':''),
   newJobs:newJobs.map(job=>job.id)};
 }

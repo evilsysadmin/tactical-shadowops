@@ -1,3 +1,4 @@
+import {hideoutCommsState} from './hideoutSignal.js';
 import {createClientPortrait} from './clientPortraits.js';
 import {mercenaryBoard} from './mercenaryCampaign.js';
 import {storyDossierCopy,clientDossierCopy,narrativeSignal,createClientHistory,contractOutcomeTransmission} from './mercenaryDossiers.js';
@@ -685,6 +686,10 @@ function refreshMercenaryHub(wallet){
  el('hub-story-transmission').hidden=!transmission;
  if(transmission){el('hub-story-sender').textContent='TRANSMISIÓN PRIVADA · '+transmission.sender.toUpperCase();el('hub-story-subtitle').textContent=transmission.subtitle;el('hub-story-message').textContent='«'+transmission.message+'»';}
  const signal=narrativeSignal(wallet);el('hub-narrative-signal').hidden=!signal;
+ const comms=hideoutCommsState(signal),commsStatus=el('hideout-comms-status');
+ el('hub-hideout-panel').dataset.commsState=comms.state;
+ if(commsStatus.textContent!==comms.label)commsStatus.textContent=comms.label;
+ commsStatus.hidden=!comms.label;
  if(signal){el('hub-signal-status').textContent=signal.status;el('hub-signal-title').textContent=signal.title;el('hub-signal-message').textContent=signal.message;el('hub-signal-action').textContent=signal.action;}
  const chapterStamp=JSON.stringify(campaignRecord.map(row=>!!row.completed));
  if(chapterList.dataset.stamp!==chapterStamp){chapterList.dataset.stamp=chapterStamp;chapterList.replaceChildren(...CAMPAIGN_STAGES.map((stage,i)=>{const item=document.createElement('li'),done=!!campaignRecord[i]?.completed,current=board.kind==='main'&&board.stage===i;item.dataset.state=done?'complete':current?'current':'locked';item.textContent=String(i+1).padStart(2,'0')+' · '+(done||current?stage.name:'Clasificado');if(current)item.setAttribute('aria-current','step');return item;}));}

@@ -325,6 +325,16 @@ try{
   await mapDialog.waitFor({state:'hidden'});
   assert.equal(await page.locator('#unit-ap-0').textContent(),mapAP);
   assert.equal(await page.locator('#zoom-level').textContent(),mapZoom);
+  // Only an explicit camera command may change the view; never AP or selection.
+  await mapButton.click();
+  await mapDialog.waitFor({state:'visible'});
+  assert.ok(await mapDialog.locator('#known-map-focus-objective').isVisible());
+  await mapDialog.locator('#known-map-focus-exit').click();
+  await mapDialog.waitFor({state:'hidden'});
+  assert.ok(Number(await page.locator('#game').getAttribute('data-camera-zoom'))>=1.75);
+  assert.equal(await page.locator('#unit-ap-0').textContent(),mapAP);
+  assert.equal(await page.locator('#a0').getAttribute('aria-pressed'),'true');
+  await page.locator('#fit').click();
  }
  await checkDesktopKnownMap();
  // Explicit camera focus changes only the view, never selection or AP.

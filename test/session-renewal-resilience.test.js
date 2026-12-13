@@ -59,3 +59,20 @@ test('failed lock cancels retry',async()=>{
  await assert.rejects(retryUnauthorizedRenewal(client.renew,{onUnauthorized:()=>false,sleep:async()=>assert.fail('retry')}),e=>sessionErrorCode(e)==='central-http-401');
  assert.equal(calls.length,1);
 });
+
+test('expired read receipt requests a new lease without authorizing the old one',async()=>{
+ const diagnostics=[];
+ const calls=[];
+ const responses=[reply(200,{identity:'tactical',subject,expires_at:1000}),reply(200,{token:'fresh'}),receipt()];
+ const client=createSessionClient({now:()=>1000,onExpiredRead:error=>diagnostics.push(sessionErrorCode(error)),request:async(url,init)=>{calls.push({url,method:init.method});return responses.shift();}});
+ assert.equal(await client.read(),null);
+ assert.deepEqual(diagnostics,['read-receipt-expired']);
+ assert.equal((await client.renew()).expiresAt,1120);
+ assert.equal(calls.length,3);
+});
+test('expired renewal and malformed read receipts still fail closed',async()=>{
+ const {client}=fixture([reply(200,{token:'fresh'}),reply(200,{identity:'tactical',subject,expires_at:999}),reply(200,{identity:'wrong',subject,expires_at:999}),reply(200,{identity:'tactical',subject,expires_at:1126})]);
+ await assert.rejects(client.renew(),e=>sessionErrorCode(e)==='exchange-invalid-receipt');
+ await assert.rejects(client.read(),e=>sessionErrorCode(e)==='read-invalid-receipt');
+ await assert.rejects(client.read(),e=>sessionErrorCode(e)==='read-receipt-lifetime');
+});

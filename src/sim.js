@@ -398,7 +398,10 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   const explicit=selection?.consumables!==undefined;
   const partition=bodyLootPartition(objects,selection?.ids??null,current.capacity-current.total-(medkit?1:0)-(jammer?1:0),a.serviceId??a.name,explicit&&!!consumables.any);
   const salvage=selection&&partition.ok?lootEntries(partition.taken):lootEntries(objects);
-  const load=pickupLoad(a,carried,salvage,medkit,jammer);
+  // Capacity rejection has already validated the requested IDs. Preview the
+  // selected load rather than all remaining objects on the body.
+  const overCapacityIds=partition.reason==='capacity'&&Array.isArray(selection?.ids)?new Set(selection.ids):null;
+  const load=pickupLoad(a,carried,overCapacityIds?lootEntries(objects.filter(o=>overCapacityIds.has(o.uid))):salvage,medkit,jammer);
   const failure=selection&&selection.guard!==gi?'stale':!consumables.ok?'invalid-selection':!partition.ok?partition.reason:explicit&&!consumables.any&&!partition.taken.length?'empty':g?.searched&&!consumables.any&&!partition.taken.length?'empty':!load.ok?'capacity':null;
   const why=reason??failure,available=consumables.available;
   return {ok:why===null,reason:why,ap,guard:gi,rounds,keycards,keycard:keycards>0&&state.keycards===0,medkit,jammer,salvage,load,choices:bodyLootChoices(objects),availableConsumables:available,canSelect:reason===null&&(objects.length>0||available.rounds>0||available.keycards>0||available.medkit||available.jammer)};

@@ -94,7 +94,7 @@ import {preloadEnvironmentAtlas} from './environmentAtlas.js';
 import {drawInterior,roomLabels} from './interior.js';
 import {SCENARIOS,scenarioById,BLACK_ENVELOPE_ID} from './scenarios.js';
 import {formatFacilityReference,formatWarehouseReference,formatLabReference,formatDatacenterReference,parseProceduralReference,DEFAULT_FACILITY_VERSION} from './facilityCatalog.js';
-import {drawDoor,refreshBeacon,ambientPulse,drawBodySearchMarker} from './sceneryFx.js';
+import {drawDoor,refreshBeacon,ambientPulse,drawBodySearchMarker,knownObjectiveLabels} from './sceneryFx.js';
 import {drawSecurityHardware} from './securityArt.js';
 import {drawVentHatch,ventEndpointRole} from './ventArt.js';
 import {DEFAULT_SPRITE_BASE,loadPremium,actorPose,actorKey,fitFrame,atlasFrame,applyActorFrame} from './sprites.js';
@@ -258,7 +258,7 @@ loadOperativePortraits();
 const hoverQueue=makeHoverQueue();
 let movePreview=null,destinationCover=null,attackPreview=null,previewStamp='',touchCandidate=null,previewLabel;
 function setFieldCursor(value='default'){const field=el('game');if(field.dataset.cursor!==value)field.dataset.cursor=value;}
-let objectLabel,objectPoint=null;
+let objectLabel,objectPoint=null,objectiveLabels={};
 function clearPreview(){objectPoint=null;objectLabel?.setVisible(false);hoverQueue.clear();setFieldCursor();movePreview=null;destinationCover=null;attackPreview=null;previewStamp='';touchCandidate=null;if(previewLabel)previewLabel.setVisible(false);const node=el('move-preview');node.hidden=true;node.textContent='';}
 function previewAvailable(){return !briefing&&sim.state.mode==='turns'&&sim.state.phase==='active'&&sim.state.turn.stage==='player'&&!panMode;}
 // A searching guard shows a '?' and a dashed line to the spot it is checking
@@ -1331,7 +1331,20 @@ function refreshTerrainFog(){
   if(alpha){terrainFog.fillStyle(0x08131d,alpha);terrainFog.fillRect(x*S,y*S,S,S);}
  }
 }
-function render(){ensureWalkArt(sim.state.agents);refreshTerrainFog();const s=sim.state,observed=new Set(observedGuards(sim));frameShots=combatFx.active(visualTime);gfx.clear();overlay.clear();drawSmoke(smokeGfx,s);const base=gfx;
+function renderObjectiveLabels(){
+ const marks=!briefing&&desktopHudMedia.matches?knownObjectiveLabels(sim):[];
+ for(const [id,node] of Object.entries(objectiveLabels)){
+  const mark=marks.find(p=>p.id===id);
+  if(!mark){node.setVisible(false);continue;}
+  if(node.text!==mark.label)node.setText(mark.label);
+  if(node.style.color!==mark.color)node.setColor(mark.color);
+  const half=node.width/2+3;
+  node.setPosition(Math.max(half,Math.min(W-half,mark.x*S)),mark.y*S<40?mark.y*S+35:mark.y*S-24).setVisible(true);
+ }
+ const stamp=marks.map(p=>p.id).join(',');
+ if(el('game').dataset.knownObjectiveLabels!==stamp)el('game').dataset.knownObjectiveLabels=stamp;
+}
+function render(){ensureWalkArt(sim.state.agents);refreshTerrainFog();renderObjectiveLabels();const s=sim.state,observed=new Set(observedGuards(sim));frameShots=combatFx.active(visualTime);gfx.clear();overlay.clear();drawSmoke(smokeGfx,s);const base=gfx;
  drawVents(gfx,s);
  for(const d of sim.doors.values())drawDoor(gfx,d,sim.cell(d.x,d.y-1)==='#'&&sim.cell(d.x,d.y+1)==='#',S,sim.doorTime);
  refreshBeacon(beacon,sim,S);
@@ -1410,7 +1423,7 @@ window.addEventListener('keydown',e=>{
  const action=commands[e.code];if(!action)return;
  e.preventDefault();if(!e.repeat)action();
 },{capture:true});
-new Phaser.Game({input:{keyboard:false},type:Phaser.AUTO,parent:'game',width:W,height:H,backgroundColor:'#182127',scale:{mode:Phaser.Scale.FIT,autoCenter:Phaser.Scale.CENTER_BOTH},scene:{preload(){preloadEnvironmentAtlas(this,import.meta.env.BASE_URL);},create(){premiumScene=this;camera=this.cameras.main;applyView(cameraModel.fit());this.input.mouse?.disableContextMenu();const environment=bakeEnvironment(this,sim,S);lampEdges=drawLampEdges(this);lampScene=this;lampKey='';el('game').dataset.environmentRender=environment.baked?'texture':'graphics';el('game').dataset.environmentMaterials=environment.materials?'atlas-v1':'fallback';beacon=this.add.graphics().setDepth(-.5);refreshBeacon(beacon,sim,S);interior=this.add.graphics().setDepth(-.75);refreshInterior();for(const label of scenario.rooms)this.add.text(label.x*S,label.y*S,label.text,{fontFamily:'monospace',fontSize:'11px',color:'#a2b1b4'}).setOrigin(.5).setAlpha(.48).setDepth(-.6);el('game').dataset.environment='static-v8';el('game').dataset.fittedFurniture=String(sim.geometry.obstacles.filter(o=>o.kind==='furniture'&&o.frame).length);el('game').dataset.thinWalls=String(sim.geometry.obstacles.filter(o=>o.kind==='partition').length);gfx=this.add.graphics();terrainFog=this.add.graphics().setDepth(1.5);overlay=this.add.graphics().setDepth(4);smokeGfx=this.add.graphics().setDepth(2.5);previewLabel=this.add.text(0,0,'',{fontFamily:'monospace',fontSize:'12px',backgroundColor:'#142027',padding:{x:4,y:2}}).setOrigin(.5,1).setDepth(5).setVisible(false);objectLabel=this.add.text(0,0,'',{fontFamily:'monospace',fontSize:'11px',color:'#d2e9e2',backgroundColor:'#142027',padding:{x:4,y:2}}).setOrigin(.5,1).setDepth(7).setVisible(false);el('game').addEventListener('pointerleave',e=>{if(e.pointerType!=='touch'&&!touchCandidate)clearPreview();});if(spriteBase!=='off'){loadDirectionalIdle(this,import.meta.env.VITE_IDLE_SPRITE_BASE,idleSheets);ensureWalkArt=loadDirectionalWalk(this,import.meta.env.VITE_WALK_SPRITE_BASE,walkSheets,sim.state.agents);loadDirectionalAim(this,import.meta.env.VITE_AIM_SPRITE_BASE,aimSheets);}loadPremium(this,spriteBase,(sheets,done)=>{const hadProps=loadedSheets.has('props');loadedSheets=new Set(sheets);updatePortraits(this,sheets);if(!hadProps&&loadedSheets.has('props'))refreshInterior();el('game').dataset.spriteSheets=String(sheets.size);el('game').dataset.spriteState=done?(sheets.size===4?'premium':sheets.size?'partial':'fallback'):'loading';el('asset-status').textContent=done?(sheets.size===4?'Arte premium':sheets.size?'Arte parcial':'Arte básico'):'Cargando arte…';});labels=['VEGA','ECHO'].map(name=>this.add.text(0,0,name,{fontFamily:'monospace',fontSize:'10px',color:'#e4f1ed',backgroundColor:'#142027',padding:{x:3,y:1}}) .setOrigin(.5,0).setDepth(3));this.input.on('wheel',(p,_objects,_dx,dy)=>{if(!sessionLocked()&&!briefing&&dy)zoomBy(dy<0?.25:-.25,p.x,p.y);});
+new Phaser.Game({input:{keyboard:false},type:Phaser.AUTO,parent:'game',width:W,height:H,backgroundColor:'#182127',scale:{mode:Phaser.Scale.FIT,autoCenter:Phaser.Scale.CENTER_BOTH},scene:{preload(){preloadEnvironmentAtlas(this,import.meta.env.BASE_URL);},create(){premiumScene=this;camera=this.cameras.main;applyView(cameraModel.fit());this.input.mouse?.disableContextMenu();const environment=bakeEnvironment(this,sim,S);lampEdges=drawLampEdges(this);lampScene=this;lampKey='';el('game').dataset.environmentRender=environment.baked?'texture':'graphics';el('game').dataset.environmentMaterials=environment.materials?'atlas-v1':'fallback';beacon=this.add.graphics().setDepth(-.5);refreshBeacon(beacon,sim,S);interior=this.add.graphics().setDepth(-.75);refreshInterior();for(const label of scenario.rooms)this.add.text(label.x*S,label.y*S,label.text,{fontFamily:'monospace',fontSize:'11px',color:'#a2b1b4'}).setOrigin(.5).setAlpha(.48).setDepth(-.6);el('game').dataset.environment='static-v8';el('game').dataset.fittedFurniture=String(sim.geometry.obstacles.filter(o=>o.kind==='furniture'&&o.frame).length);el('game').dataset.thinWalls=String(sim.geometry.obstacles.filter(o=>o.kind==='partition').length);gfx=this.add.graphics();terrainFog=this.add.graphics().setDepth(1.5);overlay=this.add.graphics().setDepth(4);smokeGfx=this.add.graphics().setDepth(2.5);previewLabel=this.add.text(0,0,'',{fontFamily:'monospace',fontSize:'12px',backgroundColor:'#142027',padding:{x:4,y:2}}).setOrigin(.5,1).setDepth(5).setVisible(false);for(const id of ['objective','exit'])objectiveLabels[id]=this.add.text(0,0,'',{fontFamily:'monospace',fontSize:'10px',backgroundColor:'#142027',padding:{x:4,y:2}}).setOrigin(.5,1).setDepth(2.9).setVisible(false);objectLabel=this.add.text(0,0,'',{fontFamily:'monospace',fontSize:'11px',color:'#d2e9e2',backgroundColor:'#142027',padding:{x:4,y:2}}).setOrigin(.5,1).setDepth(7).setVisible(false);el('game').addEventListener('pointerleave',e=>{if(e.pointerType!=='touch'&&!touchCandidate)clearPreview();});if(spriteBase!=='off'){loadDirectionalIdle(this,import.meta.env.VITE_IDLE_SPRITE_BASE,idleSheets);ensureWalkArt=loadDirectionalWalk(this,import.meta.env.VITE_WALK_SPRITE_BASE,walkSheets,sim.state.agents);loadDirectionalAim(this,import.meta.env.VITE_AIM_SPRITE_BASE,aimSheets);}loadPremium(this,spriteBase,(sheets,done)=>{const hadProps=loadedSheets.has('props');loadedSheets=new Set(sheets);updatePortraits(this,sheets);if(!hadProps&&loadedSheets.has('props'))refreshInterior();el('game').dataset.spriteSheets=String(sheets.size);el('game').dataset.spriteState=done?(sheets.size===4?'premium':sheets.size?'partial':'fallback'):'loading';el('asset-status').textContent=done?(sheets.size===4?'Arte premium':sheets.size?'Arte parcial':'Arte básico'):'Cargando arte…';});labels=['VEGA','ECHO'].map(name=>this.add.text(0,0,name,{fontFamily:'monospace',fontSize:'10px',color:'#e4f1ed',backgroundColor:'#142027',padding:{x:3,y:1}}) .setOrigin(.5,0).setDepth(3));this.input.on('wheel',(p,_objects,_dx,dy)=>{if(!sessionLocked()&&!briefing&&dy)zoomBy(dy<0?.25:-.25,p.x,p.y);});
 // Use current CSS canvas bounds for hover; Phaser's cached scale can lag a resize.
 const fieldCanvas=this.game.canvas;
 const isTouch=p=>p.wasTouch||p.event?.pointerType==='touch'||p.event?.type?.startsWith('touch');

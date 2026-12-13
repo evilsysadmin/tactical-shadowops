@@ -878,6 +878,9 @@ try{
   await stockPage.getByRole('button',{name:'Cerrar mercado'}).click();marketArtAvailable=true;
   await stockPage.locator('#open-fixer-selection').click();
   await stockPage.waitForFunction(()=>document.querySelector('#fixer-market').dataset.artState==='ready');
+  assert.equal(await stockPage.locator('#fixer-funds').textContent(),'100 CR');
+  assert.equal(await stockPage.locator('#market-status').textContent(),'');
+  assert.equal(await stockPage.locator('#market-status').evaluate(node=>node.getBoundingClientRect().height),0,'no duplicate balance row before a trade');
   // The actual portrait slot is separate from controls even when the art
   // loader is exercised with a tiny deterministic image fixture.
   for(const width of [360,390,430]){

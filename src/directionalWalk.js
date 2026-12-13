@@ -1,6 +1,5 @@
 import {IDLE_DIRECTIONS,idleDirection} from './directionalIdle.js';
-import {weaponPoseClass} from './directionalAim.js';
-import {weaponDefinition} from './loadout.js';
+import {createDirectionalArtLoader,equippedWeaponArtKeys} from './directionalArtLoading.js';
 // The simulation records cumulative actual travel in tile units. Preserve the
 // legacy half-tile gait cycle, now with four authored poses instead of two.
 export const WALK_CYCLE_DISTANCE=.5;
@@ -30,46 +29,10 @@ export function directionalWalkPose(key,pose,angle,stride,loaded,family){
  if(!loaded.has(selected))return null;
  return {texture:'premium-walk-'+selected,frame:idleDirection(angle)+'-'+walkPhase(stride),rotation:0};
 }
-// Keep the full target catalog for CI. Runtime requests generic fallback
-// plus the families actually equipped in either slot, not the whole catalog.
+// Keep full target enumeration for the R2 health probe.
 export function walkKeysForSquad(agents){
- const keys=new Set(WALK_KEYS);
- for(const actor of agents??[]){
-  const key=actor?.name==='Vega'?'vega':actor?.name==='Echo'?'echo':null;
-  if(!key)continue;
-  for(const slot of ['primary','secondary']){
-   const family=weaponPoseClass(weaponDefinition(actor.loadout?.slots?.[slot]?.weapon));
-   if(WEAPON_WALK.some(v=>v.actor===key&&v.family===family))keys.add(key+'-'+family);
-  }
- }
- return keys;
+ return new Set([...WALK_KEYS,...equippedWeaponArtKeys(agents)]);
 }
 export function loadDirectionalWalk(scene,base,loaded,agents=[],ImageClass=globalThis.Image){
- const targets=new Map(directionalWalkTargets(base).map(t=>[t.key,t.url]));
- const requested=new Set();
- function ensure(squad){
- for(const key of walkKeysForSquad(squad)){
-  const url=targets.get(key);
-  if(!url||requested.has(key)||loaded.has(key))continue;
-  requested.add(key);
-  const image=new ImageClass();let done=false;
-  const finish=ok=>{
-   if(done)return;done=true;clearTimeout(timer);image.onload=image.onerror=null;
-   if(!ok)return;
-   const frames=walkAtlasFrames(image.naturalWidth,image.naturalHeight);
-   if(!frames)return;
-   const textureKey='premium-walk-'+key;
-   try{
-    const texture=scene.textures.addImage(textureKey,image);
-    if(!texture)return;
-    for(const f of frames)if(!texture.add(f.name,0,f.x,f.y,f.w,f.h))throw Error('walk frame registration failed');
-    loaded.add(key);
-   }catch(error){scene.textures.remove(textureKey);console.warn('[directional walk]',key,error);}
-  };
-  const timer=setTimeout(()=>finish(false),8000);
-  image.crossOrigin='anonymous';image.onload=()=>finish(true);image.onerror=()=>finish(false);image.src=url;
- }
- }
- ensure(agents);
- return ensure;
+ return createDirectionalArtLoader(scene,{targets:directionalWalkTargets(base),loaded,prefix:'premium-walk-',framesFor:walkAtlasFrames,keysForSquad:walkKeysForSquad,agents,ImageClass});
 }

@@ -28,3 +28,7 @@ Directional idle, walk and aim now share a fixed cell footprint, without legacy 
 ## Selective walk loading
 
 At scene creation, request the two generic walk fallback sheets and only the authored walk variants matching the current squad's equipped primary/secondary weapon families. Refresh the requested set as equipment changes, including in-mission loot; both slots are preloaded to avoid switching latency. Each target is attempted once per scene, including failed targets; generic/legacy fallback remains available while loading or on failure. Previously loaded textures stay resident for the session (no mid-combat eviction); a new page session starts a fresh request set. The CI target catalog still includes every published atlas. At 1024×2048 RGBA, two pistol-only operatives initially request four rather than eight walk textures (32 rather than 64 MiB of nominal decoded texture data). Actual GPU memory and frame times require device measurement. Idle/aim loading is unchanged.
+
+## Shared directional loading
+
+Idle, walk and aim use the same equipped-family selection and request lifecycle. Keep all six generic idle (including guards) and both generic walk fallbacks; aim retains its legacy fallback. A two-pistol squad requests 14 of 26 directional atlases, nominally 52 MiB instead of 100 MiB (assuming 1024×512 idle/aim and 1024×2048 walk RGBA textures). Full catalog health probes stay unchanged. No eviction, retry storm or simulation change; actual GPU residency and visual transitions still require device verification.

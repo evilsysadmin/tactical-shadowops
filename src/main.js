@@ -1434,12 +1434,18 @@ mobilePressActive=()=>press.active();
 const cancelPress=()=>{press.cancel();if(drag?.touchSwipe)drag=null;};
 // Native touch cancellation is not a tap. Drop the pending explicit target too.
 const cancelFieldTouch=()=>{cancelPress();if(touchOrders.armed){cancelTouchOrders();sync();}};
+// Returning to the game should not use an armed order or confirm an old tap.
+const interruptFieldTouch=()=>{
+ if(!touchPhone.matches){cancelPress();return;}
+ cancelFieldTouch();clearPreview();
+};
+const visibilityChanged=()=>{if(document.hidden)interruptFieldTouch();else cancelPress();};
 const outsidePress=e=>{if(!fieldCanvas.contains(e.target))cancelPress();};
 const multiple=e=>{if(e.touches.length>1)cancelPress();};
 const preventContext=e=>{if(touchPhone.matches)e.preventDefault();};
 fieldCanvas.addEventListener('contextmenu',preventContext);fieldCanvas.addEventListener('touchcancel',cancelFieldTouch,true);
-document.addEventListener('touchstart',multiple,true);document.addEventListener('pointerdown',outsidePress,true);document.addEventListener('visibilitychange',cancelPress);document.addEventListener('tactical-session-state',cancelPress);window.addEventListener('blur',cancelPress);
-this.events.once('shutdown',()=>{cancelPress();fieldCanvas.removeEventListener('contextmenu',preventContext);fieldCanvas.removeEventListener('touchcancel',cancelFieldTouch,true);document.removeEventListener('touchstart',multiple,true);document.removeEventListener('pointerdown',outsidePress,true);document.removeEventListener('visibilitychange',cancelPress);document.removeEventListener('tactical-session-state',cancelPress);window.removeEventListener('blur',cancelPress);});
+document.addEventListener('touchstart',multiple,true);document.addEventListener('pointerdown',outsidePress,true);document.addEventListener('visibilitychange',visibilityChanged);document.addEventListener('tactical-session-state',cancelPress);window.addEventListener('blur',interruptFieldTouch);
+this.events.once('shutdown',()=>{cancelPress();fieldCanvas.removeEventListener('contextmenu',preventContext);fieldCanvas.removeEventListener('touchcancel',cancelFieldTouch,true);document.removeEventListener('touchstart',multiple,true);document.removeEventListener('pointerdown',outsidePress,true);document.removeEventListener('visibilitychange',visibilityChanged);document.removeEventListener('tactical-session-state',cancelPress);window.removeEventListener('blur',interruptFieldTouch);});
 fieldCanvas.addEventListener('pointermove',e=>{
  if(sessionLocked()||briefing||e.pointerType==='touch'||e.buttons||drag)return;
  const point=canvasPoint(fieldCanvas.getBoundingClientRect(),e.clientX,e.clientY,viewportW,viewportH);

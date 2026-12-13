@@ -588,6 +588,9 @@ try{
   assert.ok(await page.locator('#bar .actions').isHidden(),'permanent palette is hidden only on touch');
   await page.locator('#touch-orders').click();
   assert.equal(await page.locator('#touch-orders').getAttribute('aria-pressed'),'true');
+  await page.evaluate(()=>window.dispatchEvent(new Event('blur')));
+  assert.equal(await page.locator('#touch-orders').getAttribute('aria-pressed'),'false','switching away cancels armed orders');
+  await page.locator('#touch-orders').click();
   await canvas.scrollIntoViewIfNeeded();
   const contextBox=await canvas.boundingBox();assert.ok(contextBox);
   {
@@ -635,6 +638,11 @@ try{
   await tap(...worldTap(normalBox,4,1.5));
   await page.waitForFunction(()=>document.querySelector('#move-preview').textContent.includes('Toca de nuevo'),{},{timeout:8000});
   assert.equal(await page.locator('#unit-ap-0').textContent(),'6/6 AP');
+  await page.evaluate(()=>window.dispatchEvent(new Event('blur')));
+  assert.ok(await page.locator('#move-preview').isHidden(),'switching away clears the previous movement preview');
+  await tap(...worldTap(normalBox,4,1.5));
+  await page.waitForFunction(()=>document.querySelector('#move-preview').textContent.includes('Toca de nuevo'),{},{timeout:8000});
+  assert.equal(await page.locator('#unit-ap-0').textContent(),'6/6 AP','first tap after returning only previews');
   // Holding a previously previewed destination must not commit the second tap.
   const [holdX,holdY]=worldTap(normalBox,4,1.5);
   const ammoBeforeHold=await page.locator('#unit-ammo-0').textContent();

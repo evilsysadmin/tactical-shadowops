@@ -1409,3 +1409,11 @@ body[data-deployment=deployed] #report[data-tone=failure]:not([hidden]){--field-
  #report .report-result:has(#report-rank[data-unranked=true]){flex-direction:column;align-items:flex-end;gap:4px}
  #report .report-result #report-rank[data-unranked=true]{padding:5px 6px}
 }
+
+/* Explicit desktop camera focus. Keep the existing mobile camera layout intact. */
+#focus-operative{display:none}
+@media(min-width:1000px) and (pointer:fine){
+ body[data-deployment=deployed] #focus-operative{display:inline-flex;align-items:center;justify-content:center;font-size:17px}
+ body[data-deployment=deployed] #camera-bar{flex-wrap:wrap}
+ body[data-deployment=deployed] #camera-bar button{min-width:30px}
+}

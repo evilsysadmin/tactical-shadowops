@@ -30,3 +30,14 @@ test('wide viewport exposes more horizontal world at the same scale',()=>{
  assert.deepEqual(wide.world(z,0,312),{x:120,y:312});
  assert.deepEqual(wide.world(wide.pan(z,9999,0),1440,312),{x:960,y:312});
 });
+
+test('focus centers a single operative and preserves an existing useful zoom',()=>{
+ const p={x:480,y:312};assert.deepEqual(c.focusPoints(c.fit(),[p]),{...p,zoom:1.75});
+ assert.deepEqual(c.focusPoints(c.zoom(c.fit(),2.25),[p]),{...p,zoom:2.25});
+ assert.deepEqual(c.focusPoints(c.fit(),[]),c.fit());
+});
+test('focus frames a dispersed squad and clamps map edges',()=>{
+ const v=c.focusPoints(c.zoom(c.fit(),2.5),[{x:48,y:48},{x:912,y:576}]);assert.equal(v.zoom,1);assert.deepEqual(v,c.fit());
+ const edge=c.focusPoints(c.fit(),[{x:12,y:12}]);assert.equal(c.world(edge,0,0).x,0);assert.equal(c.world(edge,0,0).y,0);
+ const wide=makeCamera(960,624,1440,624);assert.equal(wide.focusPoints(wide.fit(),[{x:480,y:312}]).zoom,1.75);
+});

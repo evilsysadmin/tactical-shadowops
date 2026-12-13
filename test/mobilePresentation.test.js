@@ -43,6 +43,15 @@ test('unsupported or refused orientation returns manual fallback',async()=>{
  assert.equal(await requestLandscape(doc,{}),'manual');
  assert.equal(doc.fullscreenElement,null);
  assert.equal(await requestLandscape(doc,{lock:async()=>{throw Error('denied');}}),'manual');
- doc.fullscreenElement=null;doc.fullscreenEnabled=false;
+ assert.equal(doc.fullscreenElement,null,'failed lock rolls back only the fullscreen it entered');
+ doc.fullscreenEnabled=false;
  assert.equal(await requestLandscape(doc,{lock:async()=>assert.fail('must not lock without fullscreen')}),'manual');
+});
+
+test('refused rotation preserves fullscreen that was already active',async()=>{
+ const doc=fakeDocument();
+ await doc.documentElement.requestFullscreen();
+ doc.exitFullscreen=async()=>assert.fail('never exit fullscreen the player already entered');
+ assert.equal(await requestLandscape(doc,{lock:async()=>{throw Error('denied');}}),'manual');
+ assert.equal(doc.fullscreenElement,doc.documentElement);
 });

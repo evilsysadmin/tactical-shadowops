@@ -59,3 +59,13 @@ export function loadPremium(scene,base,onChange){
 export function fitFrame(sprite,size){
  const frame=sprite.frame;const scale=size/Math.max(frame.realWidth,frame.realHeight);sprite.setScale(scale);
 }
+
+// Authored directional poses already encode their silhouette and stride.
+// Preserve the same cell footprint across idle/walk/aim. Legacy art keeps
+// its procedural motion and fall effects; neither affects simulation.
+export function applyActorFrame(sprite,{texture,frame,size,directional=false,falling=false,fallProgress=0,motionScale=1}){
+ if(sprite.texture.key!==texture)sprite.setTexture(texture,frame);
+ else if(sprite.frame.name!==frame)sprite.setFrame(frame);
+ const factor=falling?1-.12*Math.sin(Math.PI*fallProgress):directional?1:motionScale;
+ fitFrame(sprite,size*factor);
+}

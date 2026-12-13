@@ -92,10 +92,20 @@ try{
  await capture(page,{path:'artifacts/headquarters-mobile.png',fullPage:true});
  await page.setViewportSize({width:1280,height:1000});
  await capture(page,{path:'artifacts/headquarters-desktop.png',fullPage:true});
- await page.locator('#hub-return-hideout').click();
+ // Escape closes the top modal without navigating its underlying screen.
+ await page.locator('#open-contract-board').click();
+ assert.ok(await page.locator('#fixer-market').isVisible());
+ await page.keyboard.press('Escape');
+ assert.ok(await page.locator('#fixer-market').isHidden());
+ assert.ok(await page.locator('#hub-operations-panel').isVisible());
+ await page.keyboard.press('Escape');
  await page.locator('#hideout-scene').waitFor({state:'visible'});
  assert.ok(await page.locator('#hub-operations-panel').isHidden());
  assert.equal(await page.evaluate(()=>document.activeElement?.id),'hub-open-operations');
+ const hideoutUrl=page.url();
+ await page.keyboard.press('Escape');
+ assert.ok(await page.locator('#hub-hideout-panel').isVisible());
+ assert.equal(page.url(),hideoutUrl,'Escape at the root stays in the game');
  assert.equal(await page.locator('#hideout-scene [data-hideout-target]').count(),6);
  for(const [width,height] of [[1693,830],[1440,810],[1024,640]]){
   await page.setViewportSize({width,height});
@@ -142,7 +152,13 @@ try{
 
 
  await enterBriefing();
- await page.locator('#briefing-back').click();assert.ok(await page.locator('#mission-selection').isVisible());await assertNoTacticalView();await enterBriefing();
+ await page.locator('#briefing-0').click();
+ assert.ok(await page.locator('#operative-dossier').isVisible());
+ await page.keyboard.press('Escape');
+ assert.ok(await page.locator('#operative-dossier').isHidden());
+ assert.ok(await page.locator('#mission-briefing').isVisible());
+ await page.keyboard.press('Escape');
+ assert.ok(await page.locator('#mission-selection').isVisible());await assertNoTacticalView();await enterBriefing();
  await page.keyboard.press('KeyC');await page.keyboard.press('KeyO');assert.equal(await page.locator('#unit-ap-0').textContent(),'6/6 AP');assert.equal(await page.locator('#unit-state-0').textContent(),'Listo');
  // The collapsed briefing must expose both operatives and the deployment CTA without scroll.
  for(const [width,height] of [[1280,720],[1440,800],[1920,1080]]){
@@ -308,6 +324,21 @@ try{
   assert.equal(await page.locator('#zoom-level').textContent(),mapZoom);
  }
  await checkDesktopKnownMap();
+ // Explicit camera focus changes only the view, never selection or AP.
+ async function checkOperativeFocus(){
+  await page.locator('#fit').click();
+  const ap=await page.locator('#unit-ap-0').textContent();
+  await page.locator('#focus-operative').click();
+  assert.ok(Number(await page.locator('#game').getAttribute('data-camera-zoom'))>=1.75);
+  assert.equal(await page.locator('#a0').getAttribute('aria-pressed'),'true');
+  assert.equal(await page.locator('#unit-ap-0').textContent(),ap);
+  await page.locator('#fit').click();
+  await page.locator('#game').focus();
+  await page.keyboard.press('KeyJ');
+  assert.ok(Number(await page.locator('#game').getAttribute('data-camera-zoom'))>=1.75);
+  await page.locator('#fit').click();
+ }
+ await checkOperativeFocus();
  // Categorized desktop wheel: use the actual world transform, not the old fitted aspect.
  await page.locator('#fit').click();
  const focusAP=await page.locator('#unit-ap-0').textContent();
@@ -331,6 +362,7 @@ try{
  assert.ok(await page.locator('#squad-hud').isVisible());
  assert.equal(await page.locator('#desktop-hud-toggle').getAttribute('aria-pressed'),'false');
  await checkDesktopKnownMap();
+ await checkOperativeFocus();
  async function clickWorld(x,y){const b=await canvas.boundingBox();await page.mouse.click(b.x+b.width*x/20,b.y+b.height*y/13);}
  
  assert.equal(await page.locator('body').getAttribute('data-mode'),'turns');

@@ -97,7 +97,7 @@ import {formatFacilityReference,formatWarehouseReference,formatLabReference,form
 import {drawDoor,refreshBeacon,ambientPulse,drawBodySearchMarker} from './sceneryFx.js';
 import {drawSecurityHardware} from './securityArt.js';
 import {drawVentHatch,ventEndpointRole} from './ventArt.js';
-import {DEFAULT_SPRITE_BASE,loadPremium,actorPose,actorKey,fitFrame,atlasFrame} from './sprites.js';
+import {DEFAULT_SPRITE_BASE,loadPremium,actorPose,actorKey,fitFrame,atlasFrame,applyActorFrame} from './sprites.js';
 import {loadDirectionalIdle,directionalIdlePose} from './directionalIdle.js';
 import {loadDirectionalWalk,directionalWalkPose} from './directionalWalk.js';
 import {loadDirectionalAim,directionalAimPose,weaponPoseClass} from './directionalAim.js';
@@ -581,6 +581,13 @@ mobileMapZoom.addEventListener('click',()=>{
 });
 function applyView(next){mobileRoomTransition=null;clearPreview();paintView(next);}
 function paintView(next){view=next;el('game').dataset.cameraCenter=next.x.toFixed(2)+','+next.y.toFixed(2);el('game').dataset.cameraViewport=viewportW+','+viewportH;el('game').dataset.cameraZoom=String(next.zoom);if(camera){camera.setZoom(view.zoom);camera.centerOn(view.x,view.y);}el('zoom-level').textContent=Math.round(view.zoom*100)+'%';el('zoom-in').disabled=view.zoom>=2.5;el('zoom-out').disabled=view.zoom<=1;refreshMobileMapZoom();}
+function focusOperatives(){
+ if(!desktopHudMedia.matches||!camera||briefing||sessionLocked()||sim.state.phase!=='active'||document.querySelector('dialog[open]'))return;
+ const points=sim.selection().filter(a=>a.hp>0).map(a=>({x:a.x*S,y:a.y*S}));
+ if(!points.length)return;
+ applyView(cameraModel.focusPoints(view,points));focusGame();
+}
+el('focus-operative').onclick=focusOperatives;
 function zoomBy(delta,x,y){if(touchPhone.matches)mobileCameraMode='manual';applyView(cameraModel.zoom(view,view.zoom+delta,x,y));}
 function setPan(value){clearPreview();if(value&&touchPhone.matches)mobileCameraMode='manual';panMode=value;drag=null;el('pan').setAttribute('aria-pressed',value);el('game').classList.toggle('panning',value);}
 el('zoom-in').onclick=()=>zoomBy(.25);el('zoom-out').onclick=()=>zoomBy(-.25);el('fit').onclick=()=>{if(touchPhone.matches)mobileCameraMode='overview';applyView(cameraModel.fit());};el('pan').onclick=()=>{setPan(!panMode);sync();};
@@ -1064,6 +1071,7 @@ function sync(){
  updateDossier();
  if(el('fixer-market').open){marketView.refresh();stockView.refresh();accessoryMarketView.refresh();nexoServices.refresh();}
  const s=sim.state,agents=sim.selection(),quiet=agents.every(a=>a.crouch),mixed=agents.some(a=>a.crouch)&&!quiet,active=!briefing&&s.phase==='active';
+ el('focus-operative').disabled=!active||!agents.some(a=>a.hp>0);
  const turns=s.mode==='turns',turnReady=!turns||s.turn.stage==='player';
  const phase=briefing?(selectingMission?'SELECCIÓN':'BRIEFING'):s.phase==='won'?'ÉXITO':s.phase==='failed'?'FALLIDA':turns?'TURNO '+s.turn.round+' · '+(s.turn.stage==='enemy'?'ENEMIGO':turnReady?'ESCUADRA':'ACCIÓN'):s.paused?'PAUSA TÁCTICA':'EN CURSO';
  const status=s.message+' | '+phase+' | '+Math.floor(s.time)+' s | '+detectionStatus(s);
@@ -1264,8 +1272,8 @@ function premiumActor(p,hostile,fx){
  const aim=falling||p.downed||hostile||!p.loadout||pose.frame!=='aim'?null:directionalAimPose(key,pose,angle,family,aimSheets);
  const directional=aim??walk??idle;
  const texture=directional?.texture??'premium-'+key,frame=directional?.frame??pose.frame;
- if(sprite.texture.key!==texture)sprite.setTexture(texture,frame);else sprite.setFrame(frame);
- sprite.setPosition(p.x*S+fx.dx,p.y*S+fx.dy).setRotation(directional?.rotation??pose.rotation).setVisible(true).setAlpha(p.hidden!=null?.38:1);fitFrame(sprite,pose.size*(falling?1-.12*Math.sin(Math.PI*fx.fall):walk?1:motion.scale));
+ applyActorFrame(sprite,{texture,frame,size:pose.size,directional:!!directional,falling,fallProgress:fx.fall,motionScale:motion.scale});
+ sprite.setPosition(p.x*S+fx.dx,p.y*S+fx.dy).setRotation(directional?.rotation??pose.rotation).setVisible(true).setAlpha(p.hidden!=null?.38:1);
  if(fx.hit>0)sprite.setTint(0xffd0b6);else if(p.disguised)sprite.setTint(0xe8b98c);else sprite.clearTint();
  sprite.setDepth(p.hp===0&&!falling?.5:2);
  return true;
@@ -1367,6 +1375,15 @@ function render(){refreshTerrainFog();const s=sim.state,observed=new Set(observe
 // In particular, a focused HTML control must not turn Space into a mode change.
 window.addEventListener('keydown',e=>{
  if(sessionLocked()||reported)return;
+ // Outside the field, Escape follows the visible Back control. Native dialogs
+ // retain their own cancel behavior, so a single press never skips a screen.
+ if(briefing&&e.key==='Escape'){
+  if(e.defaultPrevented||e.isComposing||e.repeat||e.ctrlKey||e.metaKey||e.altKey||e.shiftKey||document.querySelector('dialog[open]'))return;
+  if(e.target?.closest?.('input,textarea,select,[contenteditable="true"]')||e.target?.isContentEditable)return;
+  const back=selectingMission?el('hub-return-hideout'):el('briefing-back');
+  if(!back.hidden&&!back.disabled){e.preventDefault();back.click();}
+  return;
+ }
  if(el('loot-dialog').open||el('known-map-dialog')?.open)return;
  if(e.target?.closest?.('#controls-help'))return;
  if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&!e.altKey&&e.code==='KeyZ'&&!e.target?.closest?.('input,textarea,[contenteditable="true"]')&&camera&&!briefing&&!fireMenu.open){e.preventDefault();if(!e.repeat)undoAction();return;}
@@ -1382,6 +1399,9 @@ window.addEventListener('keydown',e=>{
  if(e.code==='Space'&&target?.closest?.('button'))return;
  if(e.code==='KeyM'&&!e.shiftKey&&desktopHudMedia.matches&&(target?.id==='game'||target===desktopHudToggle)){
   e.preventDefault();if(!e.repeat)toggleDesktopHud();return;
+ }
+ if(e.code==='KeyJ'&&!e.shiftKey&&desktopHudMedia.matches&&(target?.id==='game'||target===el('focus-operative'))){
+  e.preventDefault();if(!e.repeat)focusOperatives();return;
  }
  const dirs={ArrowLeft:[-64,0],ArrowRight:[64,0],ArrowUp:[0,-64],ArrowDown:[0,64]};
  if(dirs[e.code]){e.preventDefault();applyView(cameraModel.pan(view,...dirs[e.code]));return;}

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {fixerGreeting,fixerTradeReply,fixerServiceGreeting} from '../src/fixerDialogue.js';
+import {fixerGreeting,fixerTradeReply,fixerServiceGreeting,fixerWorkshopReply,showFixerReaction,currentFixerReaction,clearFixerReaction} from '../src/fixerDialogue.js';
 test('NEXO greetings use verified wallet tiers with safe fallback',()=>{
  assert.match(fixerGreeting({balance:0}),/Ni un crédito/);
  assert.match(fixerGreeting({balance:100}),/Presupuesto ajustado/);

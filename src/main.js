@@ -865,6 +865,10 @@ function showReport(){
  debrief.hidden=false;
  debrief.querySelector('.report-body').scrollTop=0;
  if(contracted)exit.focus({preventScroll:true});
+ else{
+  // Read the result first rather than leaving keyboard focus on the field.
+  const title=el('report-title');title.tabIndex=-1;title.focus({preventScroll:true});
+ }
 }
 // Distinctions earned this mission; the ones never earned before on this map are marked new.
 function renderMedals(report){
@@ -1362,7 +1366,7 @@ function render(){refreshTerrainFog();const s=sim.state,observed=new Set(observe
 // Keyboard shortcuts belong to the DOM, not the Phaser frame/input queue.
 // In particular, a focused HTML control must not turn Space into a mode change.
 window.addEventListener('keydown',e=>{
- if(sessionLocked())return;
+ if(sessionLocked()||reported)return;
  if(el('loot-dialog').open||el('known-map-dialog')?.open)return;
  if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&!e.altKey&&e.code==='KeyZ'&&!e.target?.closest?.('input,textarea,[contenteditable="true"]')&&camera&&!briefing&&!fireMenu.open){e.preventDefault();if(!e.repeat)undoAction();return;}
  if(e.code==='KeyI'&&!e.defaultPrevented&&!e.isComposing&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.shiftKey&&camera&&!fireMenu.open&&!e.target?.closest?.('input,textarea,select,[contenteditable="true"]')&&!e.target?.isContentEditable){

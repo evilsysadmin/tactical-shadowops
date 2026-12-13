@@ -1253,6 +1253,9 @@ body[data-deployment=deployed] #report[data-tone=failure]:not([hidden]){--field-
 #report #report-salvage-items li{position:relative;display:grid;grid-template-columns:70px minmax(0,1fr) auto;align-items:center;gap:8px;min-width:0;padding:5px 8px;background:linear-gradient(120deg,#263630,#101c1b);border:1px solid #87754f50}
 #report #report-salvage-items li strong{font-size:.8rem;color:var(--field-ink);overflow-wrap:anywhere}
 #report #report-salvage-items .salvage-quantity{font:700 .95rem Georgia,serif;color:var(--field-accent)}
+/* The inventory manifest spans its artwork across a tile. The report uses a row. */
+#report #report-salvage-items>li>.weapon-family-art,
+#report #report-salvage-items>li>.salvage-unillustrated{grid-column:1}
 #report #report-salvage-items .weapon-family-art{width:70px;max-width:70px;margin:0}
 #report #report-salvage-items .weapon-art-viewport{width:70px;height:54px;min-height:0;aspect-ratio:auto}
 #report #report-salvage-items figcaption{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}

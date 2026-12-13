@@ -55,6 +55,10 @@
   margin:6px 0;
  }
 }
+/* The wide tablet frame crops vertically; keep the contact's head in view. */
+@media(min-width:621px) and (max-width:999px){
+ #fixer-market[open][data-art-state=ready] .fixer-terminal::before{background-position:25% 15%}
+}
 @media(max-width:480px){
  #fixer-market .nexo-counter-nav button{padding-inline:4px;font-size:.8rem}
  #fixer-market[open][data-art-state=ready] .market-heading h2{font-size:1.2rem}

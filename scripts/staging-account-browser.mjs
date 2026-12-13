@@ -11,7 +11,7 @@ export async function assertStagingAccountBrowser(browser){
  let subject=a,available=true,first=true,releaseRead,cloudEnabled=false,loads=0,writes=0;
  const running=process.env.GITHUB_SHA,versioned=/^[a-f0-9]{40}$/.test(running||'');
  let published=running,needsRenewal=false,expiredRead=false;const releaseEvents=[];
- let releaseExpiredRenewal=()=>{},expiredRenewalGate;
+ let releaseExpiredRenewal=()=>{},expiredRenewalGate,expiredReadAt;
  const issuer='https://id-staging.shadowops.dpdns.org';
  const gate=new Promise(resolve=>{releaseRead=resolve;});
  const root=resolve('dist');
@@ -26,7 +26,7 @@ export async function assertStagingAccountBrowser(browser){
    if(url.origin!==host){await route.abort();return;}
    if(url.pathname==='/api/tactical/session'){
     releaseEvents.push('session');
-    if(expiredRead&&route.request().method()==='GET'){await route.fulfill({json:{identity:'tactical',subject,expires_at:Math.floor(Date.now()/1000)-1}});return;}
+    if(expiredRead&&route.request().method()==='GET'){await route.fulfill({json:{identity:'tactical',subject,expires_at:expiredReadAt}});return;}
     if(needsRenewal&&route.request().method()==='GET'){await route.fulfill({status:401,json:{error:'expired'}});return;}
     if(route.request().method()==='POST'){assert.equal(route.request().postDataJSON().token,'synthetic-renewal-token');needsRenewal=false;if(expiredRead){await expiredRenewalGate;expiredRead=false;}releaseEvents.push('session-renewed');}
     if(first){first=false;await gate;}
@@ -118,12 +118,18 @@ export async function assertStagingAccountBrowser(browser){
   await page.locator('#game').waitFor({state:'visible'});
   await page.evaluate(()=>{window.__tacticalSessionContinuity='same-document';});
   // A stale 200 receipt is not a valid lease or a permanent logout.
+  // Earlier release tests freeze the browser clock; use the client clock, not the runner clock.
+  await page.clock.setFixedTime(new Date());
+  expiredReadAt=await page.evaluate(()=>Math.floor(Date.now()/1000)-1);
   expiredRead=true;expiredRenewalGate=new Promise(resolve=>{releaseExpiredRenewal=resolve;});releaseEvents.length=0;
   await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
   await page.getByRole('heading',{name:'Reconectando con ShadowOps ID'}).waitFor({state:'visible'});
   assert.equal(await page.locator('body').evaluate(el=>el.inert),true);
   assert.ok(await page.locator('#game').isHidden());
-  assert.equal(await page.locator('html').getAttribute('data-session-last-failure'),'read-receipt-expired');
+  // Expiry can show the panel before the GET completes. Wait for the actual stale receipt.
+  await page.waitForFunction(()=>document.documentElement.dataset.sessionLastFailure==='read-receipt-expired',null,{timeout:5000});
+  assert.equal(await page.locator('body').evaluate(el=>el.inert),true);
+  assert.ok(await page.locator('#game').isHidden());
   releaseExpiredRenewal();
   await page.locator('#game').waitFor({state:'visible',timeout:15000});
   assert.equal(await page.evaluate(()=>window.__tacticalSessionContinuity),'same-document');

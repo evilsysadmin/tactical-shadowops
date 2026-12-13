@@ -342,6 +342,12 @@ try{
   await page.locator('#fit').click();
  }
  await checkOperativeFocus();
+ // Close immersive view reuses the existing operative label, not a new HUD.
+ await page.locator('#focus-operative').click();
+ await page.waitForFunction(()=>{const g=document.querySelector('#game'),ap=document.querySelector('#unit-ap-0').textContent.split('/')[0],hp=document.querySelector('#unit-health-0').textContent;return g.dataset.selectedNameplate?.endsWith(ap+' AP · '+hp);});
+ await capture(page,{path:'artifacts/desktop-immersive-operative-readout.png'});
+ await page.locator('#fit').click();
+ await page.waitForFunction(()=>!document.querySelector('#game').dataset.selectedNameplate?.includes(' AP · '));
  // Categorized desktop wheel: use the actual world transform, not the old fitted aspect.
  await page.locator('#fit').click();
  const focusAP=await page.locator('#unit-ap-0').textContent();

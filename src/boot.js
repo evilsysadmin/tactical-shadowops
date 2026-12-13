@@ -45,7 +45,7 @@ function blocked(reason='session-unclassified'){
 function ready(managed=false){if(accessBlocked)return;document.body.style.visibility='';document.body.inert=false;document.documentElement.dataset.tacticalReady='true';mountMobilePresentation();stopReleaseNotice=mountReleaseNotice(import.meta.env.VITE_SOURCE_SHA,document,window,{managed});}
 async function boot(){
  if(location.hostname!==STAGING_HOST){configureGameStorage(local(),null);await import('./main.js');ready();return;}
- const client=createSessionClient();
+ const client=createSessionClient({onExpiredRead:error=>recordDiagnostic(sessionErrorCode(error))});
  const now=()=>Math.floor(Date.now()/1000);
  let session=await retryInitialSession(async()=>{
   const existing=await client.read();
@@ -112,7 +112,10 @@ async function boot(){
    let next=await client.read();
    if(stopped)return;
    if(next&&!verified(next))return;
-   if(!next&&!suspend())return;
+   if(!next){
+    renewalRequired=true;
+    if(!suspend())return;
+   }
    if(renewalRequired||!next||next.expiresAt-now()<60){
     next=await retryUnauthorizedRenewal(client.renew,{onUnauthorized:error=>{
      recordDiagnostic(sessionErrorCode(error));

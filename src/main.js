@@ -50,6 +50,7 @@ import {makeHoverQueue} from './hoverPreview.js';
 import {makeCombatFx,drawCombatFx,actorCombatFrame} from './combatFx.js';
 import {makeShotAudio} from './combatAudio.js';
 import {makeActorMotion} from './actorMotion.js';
+import {makeDirectionalHeading} from './directionalHeading.js';
 import {makeActionFeedback,drawActionFeedback} from './actionFeedback.js';
 const shotAudio=makeShotAudio(effectsOutput);
 import {makeCueTracker,makeFieldAudio} from './fieldAudio.js';
@@ -108,6 +109,7 @@ const frameClock=makeFrameClock(),combatFx=makeCombatFx();
 document.addEventListener('visibilitychange',()=>frameClock.reset(performance.now()));
 const spriteBase=import.meta.env.VITE_SPRITE_BASE||DEFAULT_SPRITE_BASE;
 const idleSheets=new Set(),walkSheets=new Set(),aimSheets=new Set();
+const directionalHeading=makeDirectionalHeading();
 let ensureWalkArt=()=>{},ensureIdleArt=()=>{},ensureAimArt=()=>{};
 let premiumScene,loadedSheets=new Set(),actorSprites=new Map(),propSprites=new Map(),actorMotion=makeActorMotion(),actionFeedback=makeActionFeedback();
 
@@ -1283,9 +1285,10 @@ function premiumActor(p,hostile,fx){
  if(falling&&fx.fall>=.55){pose.frame='down';pose.rotation=(1-fx.fall)*.5;}
  else if(falling)pose.rotation+=fx.fall*.65;
  const family=!falling&&!p.downed&&!hostile&&p.loadout&&['idle','aim','walkA','walkB'].includes(pose.frame)?weaponPoseClass(activeWeapon(p.loadout)):null;
- const idle=falling||p.downed?null:directionalIdlePose(key,pose,angle,idleSheets,hostile?p.profile?.id:undefined,family);
- const walk=falling||p.downed?null:directionalWalkPose(key,pose,angle,p.stride,walkSheets,family);
- const aim=falling||p.downed||hostile||!p.loadout||pose.frame!=='aim'?null:directionalAimPose(key,pose,angle,family,aimSheets);
+ const artAngle=directionalHeading.sample(p,angle);
+ const idle=falling||p.downed?null:directionalIdlePose(key,pose,artAngle,idleSheets,hostile?p.profile?.id:undefined,family);
+ const walk=falling||p.downed?null:directionalWalkPose(key,pose,artAngle,p.stride,walkSheets,family);
+ const aim=falling||p.downed||hostile||!p.loadout||pose.frame!=='aim'?null:directionalAimPose(key,pose,artAngle,family,aimSheets);
  const directional=aim??walk??idle;
  const texture=directional?.texture??'premium-'+key,frame=directional?.frame??pose.frame;
  applyActorFrame(sprite,{texture,frame,size:pose.size,directional:!!directional,falling,fallProgress:fx.fall,motionScale:motion.scale});

@@ -1368,6 +1368,7 @@ function render(){refreshTerrainFog();const s=sim.state,observed=new Set(observe
 window.addEventListener('keydown',e=>{
  if(sessionLocked()||reported)return;
  if(el('loot-dialog').open||el('known-map-dialog')?.open)return;
+ if(e.target?.closest?.('#controls-help'))return;
  if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&!e.altKey&&e.code==='KeyZ'&&!e.target?.closest?.('input,textarea,[contenteditable="true"]')&&camera&&!briefing&&!fireMenu.open){e.preventDefault();if(!e.repeat)undoAction();return;}
  if(e.code==='KeyI'&&!e.defaultPrevented&&!e.isComposing&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.shiftKey&&camera&&!fireMenu.open&&!e.target?.closest?.('input,textarea,select,[contenteditable="true"]')&&!e.target?.isContentEditable){
   const dialog=el('operative-dossier');

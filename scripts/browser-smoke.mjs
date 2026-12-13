@@ -173,6 +173,17 @@ try{
  await mkdir('artifacts',{recursive:true});
  await page.waitForTimeout(350);await deploy();
  await capture(page,{path:'artifacts/black-envelope-live-'+assetState+'.png'});
+ const fieldHelp=page.locator('#controls-help');
+ await fieldHelp.locator(':scope > summary').click();
+ const guide=fieldHelp.getByRole('region',{name:'Guía de controles'});
+ assert.ok(await guide.isVisible());
+ assert.ok(await guide.evaluate(el=>{
+  const paragraphs=[...el.querySelectorAll('p')].filter(p=>!p.hidden).map(p=>p.getBoundingClientRect());
+  return paragraphs.length>1&&paragraphs.slice(1).every((p,i)=>p.top>=paragraphs[i].bottom);
+ }),'desktop help paragraphs do not overlap');
+ assert.match(await guide.textContent(),/R\/L: recargar/);
+ await fieldHelp.locator(':scope > summary').click();
+ assert.ok(await guide.isHidden());
  // Capture the actual artwork even when public CORS is broken. The route override is test-only.
  const pattern='**/*.webp';
  if(artwork.size===4&&assetState!=='premium'){

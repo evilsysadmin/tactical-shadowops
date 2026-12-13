@@ -14,16 +14,24 @@ export async function toggleFullscreen(doc){
 }
 
 // Screen Orientation lock is usually restricted to fullscreen on Android.
- // Unsupported browsers must retain ordinary manual rotation.
+// Unsupported browsers must retain ordinary manual rotation.
 export async function requestLandscape(doc,orientation){
  if(typeof orientation?.lock!=='function')return 'manual';
+ let enteredFullscreen=false;
  try{
   if(!doc.fullscreenElement){
    if(!fullscreenAvailable(doc))return 'manual';
    await doc.documentElement.requestFullscreen();
+   enteredFullscreen=true;
   }
   await orientation.lock('landscape');return 'locked';
- }catch{return 'manual';}
+ }catch{
+  // A refused rotation should not change the player's fullscreen preference.
+  if(enteredFullscreen&&doc.fullscreenElement===doc.documentElement){
+   try{await doc.exitFullscreen();}catch{}
+  }
+  return 'manual';
+ }
 }
 export function releaseLandscape(orientation){
  try{orientation?.unlock?.();}catch{}

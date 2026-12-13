@@ -1,3 +1,4 @@
+import {actorArtOriginX} from './actorArtAnchor.js';
 // Tactical Shadowops uses its own public R2 bucket. Atlas assets are versioned
 // independently so older deployments can keep using sprites/v1.
 export const DEFAULT_SPRITE_BASE='https://pub-f0be1794299649a098887e77cc80047e.r2.dev/sprites/v3';
@@ -66,6 +67,10 @@ export function fitFrame(sprite,size){
 export function applyActorFrame(sprite,{texture,frame,size,directional=false,falling=false,fallProgress=0,motionScale=1}){
  if(sprite.texture.key!==texture)sprite.setTexture(texture,frame);
  else if(sprite.frame.name!==frame)sprite.setFrame(frame);
+ // The world position remains the simulation center. Compensate only the
+ // measured horizontal art registration, and restore center on fallback.
+ const originX=directional&&!falling?actorArtOriginX(texture,frame):.5;
+ if(sprite.originX!==originX||sprite.originY!==.5)sprite.setOrigin(originX,.5);
  const factor=falling?1-.12*Math.sin(Math.PI*fallProgress):directional?1:motionScale;
  fitFrame(sprite,size*factor);
 }

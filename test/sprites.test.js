@@ -26,9 +26,10 @@ test('all actor poses use the larger visual footprint consistently',()=>{
 
 function recordingActorSprite(){
  const calls=[];
- const sprite={texture:{key:'premium-vega'},frame:{name:'idle',realWidth:418,realHeight:418},calls,
+ const sprite={texture:{key:'premium-vega'},frame:{name:'idle',realWidth:418,realHeight:418},calls,originX:.5,originY:.5,
   setTexture(key,name){calls.push(['texture',key,name]);this.texture={key};this.frame={name,realWidth:key==='premium-vega'?418:256,realHeight:key==='premium-vega'?418:256};},
   setFrame(name){calls.push(['frame',name]);this.frame={...this.frame,name};},
+  setOrigin(x,y){this.originX=x;this.originY=y;calls.push(['origin',x,y]);},
   setScale(scale){this.scale=scale;calls.push(['scale',scale]);}
  };
  return sprite;
@@ -48,7 +49,7 @@ test('actor frame updates only when texture or frame changes, including fallback
  applyActorFrame(sprite,{...base,frame:'e-1'});
  applyActorFrame(sprite,{...base,texture:'premium-walk-vega-smg',frame:'e-1'});
  applyActorFrame(sprite,{...base,texture:'premium-vega',frame:'walkA',directional:false});
- assert.deepEqual(sprite.calls.filter(c=>c[0]!=='scale'),[
+ assert.deepEqual(sprite.calls.filter(c=>c[0]==='texture'||c[0]==='frame'),[
   ['texture','premium-walk-vega-pistol','e-0'],['frame','e-1'],
   ['texture','premium-walk-vega-smg','e-1'],['texture','premium-vega','walkA']
  ]);
@@ -60,4 +61,20 @@ test('legacy procedural scale and fall squash remain available',()=>{
  assert.equal(sprite.scale,56*.97/418);
  applyActorFrame(sprite,{...base,frame:'down',falling:true,fallProgress:.5,motionScale:1.025});
  assert.equal(sprite.scale,56*.88/418);
+});
+
+test('measured origin stays constant through walking phases and resets on legacy or fall',()=>{
+ const sprite=recordingActorSprite(),base={texture:'premium-walk-vega-pistol',size:56,directional:true};
+ for(let phase=0;phase<4;phase++){
+  applyActorFrame(sprite,{...base,frame:'e-'+phase});
+  assert.equal(sprite.originX,.5+5/256);assert.equal(sprite.originY,.5);
+ }
+ assert.equal(sprite.calls.filter(c=>c[0]==='origin').length,1);
+ applyActorFrame(sprite,{...base,texture:'premium-aim-vega-rifle',frame:'e'});
+ assert.equal(sprite.originX,.5+12/256);
+ applyActorFrame(sprite,{...base,texture:'premium-vega',frame:'walkA',directional:false});
+ assert.equal(sprite.originX,.5);
+ applyActorFrame(sprite,{...base,frame:'e-1'});
+ applyActorFrame(sprite,{...base,frame:'e-1',falling:true,fallProgress:.4});
+ assert.equal(sprite.originX,.5);assert.equal(sprite.originY,.5);
 });

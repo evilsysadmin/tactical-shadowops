@@ -187,6 +187,12 @@ export function createLootDialog(dialog,{getSim,commit,focus}){
   if(!session)return;refresh();if(confirm.disabled)return;
   if(commit(session.index,selection()))dialog.close();else refresh();
  };
- dialog.addEventListener('close',()=>{session=null;links.replaceChildren();focus();});
+ dialog.addEventListener('close',()=>{
+  // Native close events are queued. A quick reopen may already own a new
+  // session when the old close event is delivered; do not erase it or steal
+  // focus from the newly opened modal.
+  if(dialog.open)return;
+  session=null;links.replaceChildren();focus();
+ });
  return {open};
 }

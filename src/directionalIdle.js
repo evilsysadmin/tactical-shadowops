@@ -1,3 +1,4 @@
+import {createDirectionalArtLoader,equippedWeaponArtKeys} from './directionalArtLoading.js';
 // Directional idle art has a fixed screen-up body axis. No world rotation of
 // the bitmap: heading is baked into each authored pose. The legacy atlas
 // remains authoritative for every other pose and missing directional assets.
@@ -39,24 +40,9 @@ export function directionalIdlePose(key,pose,angle,loaded,profileId,family){
  if(!loaded.has(selected))return null;
  return {texture:'premium-idle-'+selected,frame:idleDirection(angle),rotation:0};
 }
-export function loadDirectionalIdle(scene,base,loaded){
- for(const {key,url} of directionalIdleTargets(base)){
-  const image=new Image();let done=false;
-  const finish=ok=>{
-   if(done)return;done=true;clearTimeout(timer);image.onload=image.onerror=null;
-   if(!ok)return;
-   const frames=idleAtlasFrames(image.naturalWidth,image.naturalHeight);
-   if(!frames)return;
-   const textureKey='premium-idle-'+key;
-   try{
-    const texture=scene.textures.addImage(textureKey,image);
-    if(!texture)return;
-    for(const f of frames)if(!texture.add(f.name,0,f.x,f.y,f.w,f.h))throw Error('idle frame registration failed');
-    loaded.add(key);
-   }catch(error){scene.textures.remove(textureKey);console.warn('[directional idle]',key,error);}
-  };
-  const timer=setTimeout(()=>finish(false),8000);
-  image.crossOrigin='anonymous';image.onload=()=>finish(true);image.onerror=()=>finish(false);
-  image.src=url;
- }
+export function idleKeysForSquad(agents){
+ return new Set([...KEYS,...equippedWeaponArtKeys(agents)]);
+}
+export function loadDirectionalIdle(scene,base,loaded,agents=[],ImageClass=globalThis.Image){
+ return createDirectionalArtLoader(scene,{targets:directionalIdleTargets(base),loaded,prefix:'premium-idle-',framesFor:idleAtlasFrames,keysForSquad:idleKeysForSquad,agents,ImageClass});
 }

@@ -1367,6 +1367,15 @@ function render(){refreshTerrainFog();const s=sim.state,observed=new Set(observe
 // In particular, a focused HTML control must not turn Space into a mode change.
 window.addEventListener('keydown',e=>{
  if(sessionLocked()||reported)return;
+ // Outside the field, Escape follows the visible Back control. Native dialogs
+ // retain their own cancel behavior, so a single press never skips a screen.
+ if(briefing&&e.key==='Escape'){
+  if(e.defaultPrevented||e.isComposing||e.repeat||e.ctrlKey||e.metaKey||e.altKey||e.shiftKey||document.querySelector('dialog[open]'))return;
+  if(e.target?.closest?.('input,textarea,select,[contenteditable="true"]')||e.target?.isContentEditable)return;
+  const back=selectingMission?el('hub-return-hideout'):el('briefing-back');
+  if(!back.hidden&&!back.disabled){e.preventDefault();back.click();}
+  return;
+ }
  if(el('loot-dialog').open||el('known-map-dialog')?.open)return;
  if(e.target?.closest?.('#controls-help'))return;
  if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&!e.altKey&&e.code==='KeyZ'&&!e.target?.closest?.('input,textarea,[contenteditable="true"]')&&camera&&!briefing&&!fireMenu.open){e.preventDefault();if(!e.repeat)undoAction();return;}

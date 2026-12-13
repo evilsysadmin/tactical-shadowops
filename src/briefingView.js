@@ -151,6 +151,7 @@ export function knownMapContacts(sim){
 export const KNOWN_MAP_COLORS=Object.freeze({
  uncharted:'#0d2430',explored:'#223d45',visible:'#315953',
  ally:'#78e3ba',hostile:'#ff8b79',rescue:'#e8c98a',body:'#c6a69a',
+ objective:'#f0c46c',exit:'#6bd6a0',
 });
 export function drawBriefingMap(canvas,sim,contractRecord={}, {live=false}={}){
  const ctx=canvas.getContext?.('2d');if(!ctx)return false;
@@ -175,7 +176,7 @@ export function drawBriefingMap(canvas,sim,contractRecord={}, {live=false}={}){
  const mark=(p,color,label)=>{const x=p.x*cell,y=p.y*cell;ctx.strokeStyle=color;ctx.lineWidth=2*k;ctx.beginPath();ctx.arc(x,y,cell*.42,0,Math.PI*2);ctx.stroke();ctx.fillStyle=color;ctx.beginPath();ctx.arc(x,y,3*k,0,Math.PI*2);ctx.fill();ctx.font='700 '+Math.round(11*k)+'px ui-monospace,monospace';const below=p.y<2.2;ctx.fillStyle='rgba(6,16,22,.8)';const tw=ctx.measureText(label).width+8,ty=below?y+cell*.8:y-cell*.8;ctx.fillRect(x-tw/2,ty-8*k,tw,16*k);ctx.fillStyle=color;ctx.fillText(label,x,ty);};
  // Small labeled reconnaissance marks sit below the primary objective/exit.
  for(const p of trustedContactMapMarkers(sim,contractRecord))mark(p,'#91d3ff',p.label);
- mark(sim.objective,'#f0c46c',sim.state.rescueOnly?'ÚLTIMA UBICACIÓN':'OBJETIVO');mark(sim.exit,'#6bd6a0','EXTRACCIÓN');
+ mark(sim.objective,KNOWN_MAP_COLORS.objective,sim.state.rescueOnly?'ÚLTIMA UBICACIÓN':'OBJETIVO');mark(sim.exit,KNOWN_MAP_COLORS.exit,'EXTRACCIÓN');
  if(live)for(const p of knownMapContacts(sim)){
   const x=p.x*cell,y=p.y*cell;
   ctx.fillStyle=KNOWN_MAP_COLORS[p.kind]??KNOWN_MAP_COLORS.body;

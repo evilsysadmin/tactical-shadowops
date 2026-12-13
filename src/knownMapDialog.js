@@ -9,6 +9,7 @@ export function mountKnownMap({anchor,getSim,getRecord,canOpen,onOpen=()=>{}},do
  const legend=doc.createElement('ul');legend.className='known-map-legend';legend.setAttribute('aria-label','Leyenda del mapa');
  for(const [key,label,dot] of [
   ['visible','A la vista'],['explored','Explorado'],['uncharted','Sin reconocer'],
+  ['objective','Objetivo',true],['exit','Extracción',true],
   ['ally','Escuadra',true],['hostile','Contacto visible',true],['rescue','Rescate',true],['body','Cuerpo visible',true],
  ]){
   const item=doc.createElement('li'),swatch=doc.createElement('span');
@@ -16,12 +17,14 @@ export function mountKnownMap({anchor,getSim,getRecord,canOpen,onOpen=()=>{}},do
   if(dot)swatch.className='map-contact';
   item.append(swatch,label);legend.append(item);
  }
- const note=doc.createElement('p');note.textContent='En tiempo real, la misión continúa.';
+ const note=doc.createElement('p');
  dialog.append(header,canvas,legend,note);doc.body.append(dialog);
  let timer=null,mission=null;
  function render(){
   if(!dialog.open)return;
   if(!canOpen()||mission!==getSim()){dialog.close();return;}
+  const message=mission.state.mode==='turns'?'Consultar el plano no gasta AP ni acaba el turno.':mission.state.paused?'La misión sigue en pausa.':'La misión sigue en marcha.';
+  if(note.textContent!==message)note.textContent=message;
   drawBriefingMap(canvas,mission,getRecord(),{live:true});
  }
  function cleanup(){if(timer!==null)win.clearInterval(timer);timer=null;mission=null;win.removeEventListener('resize',render);}

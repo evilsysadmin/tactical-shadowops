@@ -287,6 +287,8 @@ try{
   }
   if(width===1920)await capture(page,{path:'artifacts/wide-desktop-1920.png'});
  }
+ // Briefing-known objectives are annotated on the playable desktop map.
+ await page.waitForFunction(()=>document.querySelector('#game').dataset.knownObjectiveLabels==='objective,exit');
  // Desktop focus mode is opt-in, reversible and retains the end-turn controls.
  await page.locator('#a0').click();
  await page.locator('#desktop-hud-toggle').click();
@@ -308,6 +310,7 @@ try{
  assert.ok(await page.locator('#pause').isVisible());
  assert.ok(await page.locator('#fit').isVisible());
  assert.equal(await page.locator('#desktop-hud-toggle').getAttribute('aria-pressed'),'true');
+ assert.equal(await page.locator('#game').getAttribute('data-known-objective-labels'),'objective,exit');
  await capture(page,{path:'artifacts/desktop-immersive-hud.png'});
  // Reconnaissance is read-only and available in either desktop layout.
  async function checkDesktopKnownMap(){
@@ -544,7 +547,8 @@ try{
  await page.locator('#mobile-known-map').click();
  assert.ok(await knownMap.isVisible());assert.ok(await knownMap.locator('canvas').isVisible());
  const mapLegend=knownMap.getByRole('list',{name:'Leyenda del mapa'});
- assert.deepEqual(await mapLegend.getByRole('listitem').allTextContents(),['A la vista','Explorado','Sin reconocer','Escuadra','Contacto visible','Rescate','Cuerpo visible']);
+ assert.deepEqual(await mapLegend.getByRole('listitem').allTextContents(),['A la vista','Explorado','Sin reconocer','Objetivo','Extracción','Escuadra','Contacto visible','Rescate','Cuerpo visible']);
+ assert.equal(await knownMap.locator('p').textContent(),'Consultar el plano no gasta AP ni acaba el turno.');
  assert.ok(await mapLegend.evaluate(list=>{const d=list.closest('dialog');return d.scrollWidth<=d.clientWidth+1;}),'known map legend wraps without horizontal overflow');
  await knownMap.getByRole('button',{name:'Volver'}).click();
  assert.ok(await knownMap.isHidden());
@@ -987,16 +991,33 @@ try{
   assert.ok(await stockPage.evaluate(()=>{const d=document.querySelector('#fixer-market');return d.scrollWidth<=d.clientWidth+1;}),'market art does not introduce horizontal overflow');
   await stockPage.locator('button[data-nexo-counter="stock"]').click();
   assert.ok(await stockPage.locator('#market-stock').isVisible());assert.ok(await stockPage.locator('#market-list').isHidden());assert.ok(await stockPage.locator('#market-accessories').isHidden());assert.equal(await stockPage.locator('#market-stock').getAttribute('open'),'');
+  const supplyPicker=stockPage.locator('#market-stock select[aria-label="Elegir suministro"]');
+  assert.equal(await supplyPicker.locator('option').count(),5);
+  assert.equal(await stockPage.locator('[data-stock-offer]:visible').count(),1);
+  await supplyPicker.selectOption('jammer');
+  assert.ok(await stockPage.locator('#jammer-buy').isVisible());
+  assert.ok(await stockPage.locator('#jammer-sell').isVisible());
+  assert.equal(await stockPage.locator('[data-stock-buy]:visible').count(),0);
+  await stockPage.getByRole('button',{name:'Suministro anterior'}).click();
+  assert.notEqual(await supplyPicker.inputValue(),'jammer');
+  await supplyPicker.selectOption('norinco-surplus');
+  for(const width of [360,390,430]){
+   await stockPage.setViewportSize({width,height:844});
+   assert.equal(await stockPage.locator('#fixer-market').evaluate(e=>e.scrollWidth>e.clientWidth+1),false);
+  }
+  await stockPage.setViewportSize({width:1280,height:900});
   const buy=stockPage.locator('[data-stock-buy="norinco-surplus"]'),sell=stockPage.locator('[data-stock-sell="norinco-surplus"]');
   assert.ok(await sell.isDisabled());
   await buy.click();await buy.click();
   assert.match(await stockPage.locator('#fixer-funds').textContent(),/20 CR/);
   assert.equal(await stockPage.locator('[data-stock-count="norinco-surplus"]').textContent(),'2');
+  assert.equal(await supplyPicker.inputValue(),'norinco-surplus');assert.equal(await stockPage.locator('[data-stock-offer]:visible').count(),1);
   await stockPage.reload({waitUntil:'domcontentloaded'});
   await stockPage.locator('#game canvas').waitFor({state:'attached',timeout:60000});
   await stockPage.locator('#mission-selection').waitFor({state:'visible',timeout:60000});
   await stockPage.locator('#open-fixer-selection').click();
   await stockPage.locator('button[data-nexo-counter="stock"]').click();
+  await supplyPicker.selectOption('norinco-surplus');
   assert.equal(await stockPage.locator('[data-stock-count="norinco-surplus"]').textContent(),'2');
   await sell.click();await sell.click();
   assert.match(await stockPage.locator('#fixer-funds').textContent(),/68 CR/);
@@ -1005,6 +1026,8 @@ try{
   await stockPage.locator('button[data-nexo-counter="accessories"]').click();
   assert.ok(await stockPage.locator('#market-stock').isHidden());assert.ok(await stockPage.locator('#market-list').isHidden());assert.equal(await stockPage.locator('#market-stock').getAttribute('open'),null);assert.ok(await stockPage.locator('#market-accessories').isVisible());
   const accessoryPicker=stockPage.locator('#market-accessories select[aria-label="Elegir accesorio"]');
+  // Opening details queues its toggle event; test the rendered picker, not the empty panel.
+  await accessoryPicker.waitFor({state:'visible'});
   assert.equal(await accessoryPicker.locator('option').count(),3);
   assert.equal(await stockPage.locator('[data-accessory-offer]:visible').count(),1);
   await accessoryPicker.selectOption('optic');

@@ -55,3 +55,24 @@ test('refused rotation preserves fullscreen that was already active',async()=>{
  assert.equal(await requestLandscape(doc,{lock:async()=>{throw Error('denied');}}),'manual');
  assert.equal(doc.fullscreenElement,doc.documentElement);
 });
+
+test('leaving the field while fullscreen opens cancels before any orientation lock',async()=>{
+ const doc=fakeDocument();
+ let active=true;
+ doc.documentElement.requestFullscreen=async()=>{doc.fullscreenElement=doc.documentElement;active=false;};
+ const orientation={lock:async()=>assert.fail('never lock orientation after leaving the field')};
+ assert.equal(await requestLandscape(doc,orientation,{active:()=>active}),'cancelled');
+ assert.equal(doc.fullscreenElement,null);
+});
+
+test('a late orientation lock is released without exiting pre-existing fullscreen',async()=>{
+ const doc=fakeDocument(),calls=[];
+ await doc.documentElement.requestFullscreen();
+ let active=true,finish;
+ const orientation={lock:mode=>new Promise(resolve=>{calls.push(mode);finish=resolve;}),unlock:()=>calls.push('unlock')};
+ const result=requestLandscape(doc,orientation,{active:()=>active});
+ active=false;finish();
+ assert.equal(await result,'cancelled');
+ assert.deepEqual(calls,['landscape','unlock']);
+ assert.equal(doc.fullscreenElement,doc.documentElement);
+});

@@ -161,8 +161,17 @@ export function createLootDialog(dialog,{getSim,commit,focus}){
    name.textContent=title+' ('+max+' disponible'+(max===1?'':'s')+')';label.append(consumableLootIcon(doc,key),name,input);annotate(label,sourceSlots[key]);
    const row=doc.createElement('div'),all=doc.createElement('button');
    row.className='loot-quantity-row';all.type='button';all.textContent='Todo';all.dataset.lootAll=key;
-   all.setAttribute('aria-label',key==='rounds'?'Seleccionar toda la munición de reserva':'Seleccionar todas las tarjetas de acceso');
-   all.addEventListener('click',()=>{input.value=input.max;refresh();});
+   // Let touch players clear a bulk choice without opening the number keyboard.
+   const bulkSelected=()=>Number(input.value)===max;
+   function updateBulkAction(){
+    const clear=bulkSelected();
+    all.textContent=clear?'Quitar':'Todo';
+    const target=key==='rounds'?'toda la munición de reserva':'todas las tarjetas de acceso';
+    all.setAttribute('aria-label',(clear?'Deseleccionar ':'Seleccionar ')+target);
+   }
+   input.addEventListener('input',updateBulkAction);
+   all.addEventListener('click',()=>{input.value=bulkSelected()?'0':input.max;updateBulkAction();refresh();});
+   updateBulkAction();
    row.append(label,all);consumables.append(row);
   }
   if(available.medkit){const label=doc.createElement('label'),input=doc.createElement('input'),name=doc.createElement('span');input.type='checkbox';input.dataset.lootMedkit='';input.addEventListener('change',refresh);name.textContent='Botiquín · 1 u';label.append(input,consumableLootIcon(doc,'medkit'),name);annotate(label,sourceSlots.medkit);consumables.append(label);}

@@ -36,8 +36,18 @@ try{
   await page.locator('#release-notice').waitFor({state:'visible',timeout:20000});
   assert.equal(await page.locator('html').getAttribute('data-source-sha'),expectedRelease,'bundle identifies the exact build SHA');
   assert.match(await page.locator('#release-notice').textContent(),/Nueva versión disponible/);
+  // Field/debrief keeps the receipt pending without drawing a toast over the controls.
+  const announced=page.locator('#release-notice');
+  await announced.evaluate(node=>{
+   const body=node.ownerDocument.body,phase=body.getAttribute('data-deployment');
+   body.dataset.deployment='deployed';
+   const queued=!node.hidden&&getComputedStyle(node).display==='none';
+   if(phase===null)body.removeAttribute('data-deployment');else body.dataset.deployment=phase;
+   if(!queued)throw Error('release notification must be queued in the field');
+  });
+  assert.ok(await announced.isVisible());
   const oldUrl=page.url();
-  await page.locator('#release-notice').getByRole('button',{name:'Más tarde'}).click();
+  await announced.getByRole('button',{name:'Más tarde'}).click();
   assert.ok(await page.locator('#release-notice').isHidden());
   assert.equal(page.url(),oldUrl,'deferring never reloads');
   await page.unroute('**/release.json');

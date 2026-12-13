@@ -1065,6 +1065,11 @@ try{
   assert.ok(await stockPage.evaluate(()=>{const d=document.querySelector('#fixer-market');return d.scrollWidth<=d.clientWidth+1;}),'market art does not introduce horizontal overflow');
   await stockPage.locator('button[data-nexo-counter="stock"]').click();
   assert.ok(await stockPage.locator('#market-stock').isVisible());assert.ok(await stockPage.locator('#market-list').isHidden());assert.ok(await stockPage.locator('#market-accessories').isHidden());assert.equal(await stockPage.locator('#market-stock').getAttribute('open'),'');
+  const sortRow=await stockPage.locator('#market-sort').evaluate(select=>{
+   const label=select.closest('.fixer-control').querySelector('label');
+   return Math.abs(label.getBoundingClientRect().top+label.offsetHeight/2-select.getBoundingClientRect().top-select.offsetHeight/2)<3;
+  });
+  assert.ok(sortRow,'mobile supply sorting fits on one line');
   await captureNexo(stockPage,'supplies-390',roomSource);
   const supplyPicker=stockPage.locator('#market-stock select[aria-label="Elegir suministro"]');
   assert.equal(await supplyPicker.locator('option').count(),5);
@@ -1116,6 +1121,12 @@ try{
   assert.equal(await accessoryPicker.locator('option').count(),3);
   assert.equal(await stockPage.locator('[data-accessory-offer]:visible').count(),1);
   await accessoryPicker.selectOption('optic');
+  const counterGeometry=await stockPage.locator('#market-accessories').evaluate(panel=>{
+   const offer=panel.querySelector('[data-accessory-offer="optic"]'),actions=offer.querySelector('.market-stock-actions'),bounds=panel.getBoundingClientRect(),buttons=actions.getBoundingClientRect();
+   return {filter:getComputedStyle(offer).filter,visible:buttons.top>=bounds.top-1&&buttons.bottom<=bounds.top+panel.clientHeight+1};
+  });
+  assert.equal(counterGeometry.filter,'none','unaffordable accessory retains its original colour');
+  assert.ok(counterGeometry.visible,'accessory trade actions fit the desktop counter without scrolling');
   await captureNexo(stockPage,'accessory-1280',roomSource);
   assert.ok(await stockPage.locator('[data-accessory-offer="optic"]').isVisible());
   await stockPage.getByRole('button',{name:'Accesorio anterior'}).click();

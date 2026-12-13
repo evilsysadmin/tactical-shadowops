@@ -1609,9 +1609,12 @@ try{
     const report=item.closest('#report'),body=item.closest('.report-body');
     const card=item.getBoundingClientRect(),scroll=body.getBoundingClientRect();
     const exit=report.querySelector('#report-missions').getBoundingClientRect();
-    return {readable:card.top>=scroll.top-1&&card.bottom<=scroll.bottom+1,noOverflow:report.scrollWidth<=report.clientWidth+1&&body.scrollWidth<=body.clientWidth+1,exitVisible:exit.top>=0&&exit.bottom<=innerHeight+1};
+    const art=item.querySelector('figure,.salvage-unillustrated').getBoundingClientRect();
+    const name=item.querySelector('strong').getBoundingClientRect(),quantity=item.querySelector('.salvage-quantity').getBoundingClientRect();
+    const aligned=art.right<=name.left&&name.right<=quantity.left&&name.top<art.bottom&&quantity.top<art.bottom;
+    return {aligned,readable:card.top>=scroll.top-1&&card.bottom<=scroll.bottom+1,noOverflow:report.scrollWidth<=report.clientWidth+1&&body.scrollWidth<=body.clientWidth+1,exitVisible:exit.top>=0&&exit.bottom<=innerHeight+1};
    });
-   assert.deepEqual(layout,{readable:true,noOverflow:true,exitVisible:true},'extracted item and exit fit at '+width+'px');
+   assert.deepEqual(layout,{aligned:true,readable:true,noOverflow:true,exitVisible:true},'extracted item and exit fit at '+width+'px');
    if(width===390)await capture(extractionPage,{path:'artifacts/debrief-success-salvage-390.png'});
   }
   await report.locator('#report-missions').click();

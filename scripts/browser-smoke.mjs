@@ -4,8 +4,20 @@ import {spawn} from 'node:child_process';
 import {mkdir} from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import {DEFAULT_SPRITE_BASE,SHEETS,spriteUrl} from '../src/sprites.js';
+import {DEFAULT_MARKET_ART} from '../src/art.js';
 // Screenshots are diagnostic artifacts: a slow CI capture must not fail the smoke.
 async function capture(target,options){try{await target.screenshot({timeout:15000,...options});}catch(error){console.warn('Screenshot skipped:',options.path,String(error.message).split('\n')[0]);}}
+// Explicitly distinguish real room art from deterministic layout fixtures.
+async function captureNexo(page,name,artSource){
+ try{
+  const dialog=page.locator('#fixer-market');
+  if(!artSource){
+   await page.waitForFunction(()=>['ready','fallback'].includes(document.querySelector('#fixer-market')?.dataset.artState),{},{timeout:5000}).catch(()=>{});
+   artSource=(await dialog.getAttribute('data-art-state'))==='ready'?'loaded':'fallback';
+  }
+  await capture(page,{path:'artifacts/nexo-'+name+'-'+artSource+'.png'});
+ }catch(error){console.warn('Nexo visual evidence skipped:',name,String(error.message).split('\n')[0]);}
+}
 const url='http://127.0.0.1:4173';
 const server=spawn(process.execPath,['node_modules/vite/bin/vite.js','preview','--host','127.0.0.1','--port','4173','--strictPort'],{stdio:'inherit'});
 let browser;
@@ -325,6 +337,16 @@ try{
   await mapDialog.waitFor({state:'hidden'});
   assert.equal(await page.locator('#unit-ap-0').textContent(),mapAP);
   assert.equal(await page.locator('#zoom-level').textContent(),mapZoom);
+  // Only an explicit camera command may change the view; never AP or selection.
+  await mapButton.click();
+  await mapDialog.waitFor({state:'visible'});
+  assert.ok(await mapDialog.locator('#known-map-focus-objective').isVisible());
+  await mapDialog.locator('#known-map-focus-exit').click();
+  await mapDialog.waitFor({state:'hidden'});
+  assert.ok(Number(await page.locator('#game').getAttribute('data-camera-zoom'))>=1.75);
+  assert.equal(await page.locator('#unit-ap-0').textContent(),mapAP);
+  assert.equal(await page.locator('#a0').getAttribute('aria-pressed'),'true');
+  await page.locator('#fit').click();
  }
  await checkDesktopKnownMap();
  // Explicit camera focus changes only the view, never selection or AP.
@@ -560,6 +582,18 @@ try{
  assert.ok(await knownMap.isHidden());
  assert.equal(await page.locator('#zoom-level').textContent(),roomZoom,'known plan preserves room camera');
  assert.equal(await page.locator('#unit-ap-0').textContent(),'6/6 AP','known plan spends no AP');
+ const mapRoomCenter=await page.locator('#game').getAttribute('data-camera-center');
+ await page.locator('#mobile-known-map').tap();
+ const planObjective=knownMap.getByRole('button',{name:'Centrar objetivo'});
+ assert.ok((await planObjective.boundingBox()).height>=44,'known objective focus is touch sized');
+ await planObjective.tap();
+ assert.ok(await knownMap.isHidden());
+ assert.notEqual(await page.locator('#game').getAttribute('data-camera-center'),mapRoomCenter,'focus pans the camera only on request');
+ assert.equal(await page.locator('#mobile-map-zoom').textContent(),'Centrar');
+ assert.equal(await page.locator('#unit-ap-0').textContent(),'6/6 AP','objective focus spends no AP');
+ assert.equal(await page.locator('#a0').getAttribute('aria-pressed'),'true');
+ await page.locator('#mobile-map-zoom').tap();
+ assert.equal(await page.locator('#game').getAttribute('data-camera-center'),mapRoomCenter,'recenter restores room tracking after map focus');
  await canvas.scrollIntoViewIfNeeded();
  const swipeBox=await canvas.boundingBox(),centerBefore=await page.locator('#game').getAttribute('data-camera-center');
  assert.ok(swipeBox);
@@ -950,7 +984,17 @@ try{
  try{
   stockPage.on('pageerror',e=>errors.push(e.message));
   let marketArtAvailable=false;
-  await stockPage.route('**/market-bg.webp',route=>marketArtAvailable?route.fulfill({status:200,contentType:'image/png',body:Buffer.from(png,'base64')}):route.abort());
+  // Try the canonical WebP once; never make external art availability a test gate.
+  let roomArt=null;
+  try{
+   const response=await fetch(DEFAULT_MARKET_ART,{signal:AbortSignal.timeout(6000)});
+   if(response.ok&&response.headers.get('content-type')?.startsWith('image/webp')){
+    const data=Buffer.from(await response.arrayBuffer());
+    if(data.length<=8*1024*1024&&data.subarray(0,4).toString()==='RIFF'&&data.subarray(8,12).toString()==='WEBP')roomArt=data;
+   }else await response.body?.cancel();
+  }catch(error){console.warn('Nexo real art unavailable:',error.name);}
+  const roomSource=roomArt?'r2':'fixture';
+  await stockPage.route('**/market-bg.webp',route=>marketArtAvailable?route.fulfill({status:200,contentType:roomArt?'image/webp':'image/png',body:roomArt??Buffer.from(png,'base64')}):route.abort());
   await stockPage.goto(url,{waitUntil:'domcontentloaded'});
   await stockPage.locator('#game canvas').waitFor({state:'attached',timeout:60000});
   await stockPage.locator('#mission-selection').waitFor({state:'visible',timeout:60000});
@@ -963,6 +1007,7 @@ try{
   assert.equal(await stockPage.locator('#fixer-funds').textContent(),'100 CR');
   assert.equal(await stockPage.locator('#market-status').textContent(),'');
   assert.equal(await stockPage.locator('#market-status').evaluate(node=>node.getBoundingClientRect().height),0,'no duplicate balance row before a trade');
+  await captureNexo(stockPage,'weapons-390',roomSource);
   // The actual portrait slot is separate from controls even when the art
   // loader is exercised with a tiny deterministic image fixture.
   for(const width of [360,390,430]){
@@ -987,6 +1032,16 @@ try{
    });
    assert.ok(crop.hiddenSourceTop<76&&crop.copyBelow,'tablet crop retains the top of Nexo’s head at '+width+'px');
   }
+  for(const [width,height] of [[1024,600],[1280,600],[1366,650]]){
+   await stockPage.setViewportSize({width,height});
+   const layout=await stockPage.evaluate(()=>{
+    const dialog=document.querySelector('#fixer-market'),terminal=dialog.querySelector('.fixer-terminal'),copy=terminal.children[1],portrait=getComputedStyle(terminal,'::before');
+    return {image:portrait.backgroundImage,size:portrait.backgroundSize,height:parseFloat(portrait.height),copyBelow:copy.getBoundingClientRect().top-terminal.getBoundingClientRect().top>=parseFloat(portrait.height)-1,overflow:dialog.scrollWidth>dialog.clientWidth+1};
+   });
+   assert.match(layout.image,/url\(/);
+   assert.equal(layout.size,'contain');
+   assert.ok(layout.height>=150&&layout.copyBelow&&!layout.overflow,'Nexo portrait remains separate on short widescreen '+width+'x'+height);
+  }
   await stockPage.setViewportSize({width:390,height:844});
   const filterToggle=stockPage.getByRole('button',{name:'Filtros',exact:true});
   assert.ok(await stockPage.locator('#market-filter').isHidden());
@@ -997,14 +1052,20 @@ try{
   await activeFilters.click();
   assert.ok(await stockPage.locator('#market-filter').isHidden());
   assert.equal(await stockPage.locator('#market-filter').inputValue(),'owned');
-  await activeFilters.click();
-  await stockPage.locator('#market-filter').selectOption('all');
-  await filterToggle.click();
+  await stockPage.locator('[data-market-category="smgs"]').click();
+  assert.match(await stockPage.locator('#market-list').textContent(),/No tienes equipo/);
+  await stockPage.getByRole('button',{name:'Ver catálogo completo'}).click();
+  assert.equal(await stockPage.locator('#market-filter').inputValue(),'all');
+  assert.equal(await stockPage.locator('[data-market-category="smgs"]').getAttribute('aria-pressed'),'true');
+  assert.equal(await filterToggle.getAttribute('aria-expanded'),'false');
+  assert.equal(await stockPage.evaluate(()=>document.activeElement?.getAttribute('aria-label')),'Elegir artículo del expositor');
+  await stockPage.locator('[data-market-category="pistols"]').click();
 
   assert.ok(await stockPage.locator('#fixer-funds').isVisible());
   assert.ok(await stockPage.evaluate(()=>{const d=document.querySelector('#fixer-market');return d.scrollWidth<=d.clientWidth+1;}),'market art does not introduce horizontal overflow');
   await stockPage.locator('button[data-nexo-counter="stock"]').click();
   assert.ok(await stockPage.locator('#market-stock').isVisible());assert.ok(await stockPage.locator('#market-list').isHidden());assert.ok(await stockPage.locator('#market-accessories').isHidden());assert.equal(await stockPage.locator('#market-stock').getAttribute('open'),'');
+  await captureNexo(stockPage,'supplies-390',roomSource);
   const supplyPicker=stockPage.locator('#market-stock select[aria-label="Elegir suministro"]');
   assert.equal(await supplyPicker.locator('option').count(),5);
   assert.equal(await stockPage.locator('[data-stock-offer]:visible').count(),1);
@@ -1055,6 +1116,7 @@ try{
   assert.equal(await accessoryPicker.locator('option').count(),3);
   assert.equal(await stockPage.locator('[data-accessory-offer]:visible').count(),1);
   await accessoryPicker.selectOption('optic');
+  await captureNexo(stockPage,'accessory-1280',roomSource);
   assert.ok(await stockPage.locator('[data-accessory-offer="optic"]').isVisible());
   await stockPage.getByRole('button',{name:'Accesorio anterior'}).click();
   assert.notEqual(await accessoryPicker.inputValue(),'optic');
@@ -1281,6 +1343,11 @@ try{
    });
    assert.ok(g.scrollable&&g.scrolled&&g.listHeight>=30&&g.listBottom<=g.footerTop+1,'loot contents scroll independently '+JSON.stringify(g));
    assert.ok(g.stable&&g.buttonHeight>=44&&g.buttonBottom<=g.dialogBottom+1&&g.dialogBottom<=g.viewport+1,'loot confirmation remains visible '+JSON.stringify(g));
+   await modal.getByRole('button',{name:'Cerrar saqueo'}).tap();
+   await modal.waitFor({state:'hidden'});
+   await phone.locator('#loot-body').evaluate(e=>e.click());
+   await modal.waitFor({state:'visible'});
+   assert.equal(await modal.locator('.loot-dialog-grid').evaluate(list=>list.scrollTop),0,'opening a body starts at the top after scrolling a previous search');
    await modal.getByRole('button',{name:'Seleccionar toda la munición de reserva'}).tap();
    assert.equal(await modal.locator('[data-loot-rounds]').inputValue(),'12');
    await modal.getByRole('button',{name:'Deseleccionar toda la munición de reserva'}).tap();
@@ -1404,6 +1471,7 @@ try{
   assert.equal(await sizingNexo.locator('[data-service-serial]').count(),1);
   await workbench.selectOption('4');
   const initialArt=await artDimensions(4);
+  await captureNexo(identificationPage,'analysis-1280');
   await sizingNexo.getByRole('button',{name:'Unidad anterior'}).click();
   assert.equal(await workbench.inputValue(),'3');
   assert.deepEqual(await artDimensions(3),initialArt);
@@ -1523,6 +1591,7 @@ try{
   assert.equal(await offer.locator('.nexo-offer-fee > strong').textContent(),'90 CR');
   assert.ok(await offer.locator('.nexo-offer-actions [data-nexo-accept]').isVisible());
   assert.equal(await offer.locator('.nexo-offer-details').evaluate(e=>e.open),false);
+  await captureNexo(patronPage,'contract-1280');
   assert.ok(await offer.locator('[data-nexo-negotiate]').isHidden());
   await offer.locator('.nexo-offer-details > summary').click();
   assert.ok(await offer.locator('[data-nexo-negotiate]').isVisible());

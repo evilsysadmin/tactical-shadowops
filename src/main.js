@@ -46,11 +46,13 @@ import {normalizeDifficulty,difficultyRecordSuffix,difficultyLabel,extractionCou
 import {contractOutcome,readContractRecord,writeContractRecord,recordContractOutcome,contractRecordLabel,contractContactDebrief} from './contracts.js';
 import Phaser from 'phaser';
 import {makeFrameClock} from './frameClock.js';
+import {makeFrameDiagnostics} from './frameDiagnostics.js';
 import {makeHoverQueue} from './hoverPreview.js';
 import {makeCombatFx,drawCombatFx,actorCombatFrame} from './combatFx.js';
 import {makeShotAudio} from './combatAudio.js';
 import {makeActorMotion} from './actorMotion.js';
 import {directionalArtMetrics} from './directionalArtMetrics.js';
+import {makeDirectionalHeading} from './directionalHeading.js';
 import {makeActionFeedback,drawActionFeedback} from './actionFeedback.js';
 const shotAudio=makeShotAudio(effectsOutput);
 import {makeCueTracker,makeFieldAudio} from './fieldAudio.js';
@@ -70,7 +72,7 @@ import {createBriefingView} from './briefingView.js';
 import {mountKnownMap} from './knownMapDialog.js';
 import {captureDeployment,restoreFiniteDeployment,readDeployment,writeDeployment,prepareStarterDeployment,applyReservedIdentification} from './deploymentLoadout.js';
 import {operativeState,doorLabel,skillBenefit,operativeSpecialization,detectionStatus} from './hud.js';
-import {missionReport,bestScore,missionReportTitle,missionReportSummary,missionReportAdvice,operativeContributions,intelRecordKey,missionScoreBreakdown,missionRankExplanation} from './report.js';
+import {missionReport,bestScore,missionReportTitle,missionReportSummary,missionReportAdvice,operativeContributions,intelRecordKey,missionScoreBreakdown,missionRankExplanation,reportOperativeCondition} from './report.js';
 import {promotionPreviewLabel} from './promotionPreview.js';
 import {renderAttributeTraining} from './attributeTrainingView.js';
 import {serviceIdentity as attributeServiceIdentity} from './operativeIdentity.js';
@@ -106,9 +108,12 @@ import {loadDirectionalAim,directionalAimPose,weaponPoseClass} from './direction
 const S=48;
 const reducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
 const frameClock=makeFrameClock(),combatFx=makeCombatFx();
-document.addEventListener('visibilitychange',()=>frameClock.reset(performance.now()));
+const frameDiagnostics=makeFrameDiagnostics();
+function publishFrameDiagnostics(value){if(value)el('game').dataset.frameStats=JSON.stringify(value);}
+document.addEventListener('visibilitychange',()=>{frameClock.reset(performance.now());publishFrameDiagnostics(frameDiagnostics.suspend());});
 const spriteBase=import.meta.env.VITE_SPRITE_BASE||DEFAULT_SPRITE_BASE;
 const idleSheets=new Set(),walkSheets=new Set(),aimSheets=new Set();
+const directionalHeading=makeDirectionalHeading();
 let ensureWalkArt=()=>{},ensureIdleArt=()=>{},ensureAimArt=()=>{};
 let premiumScene,loadedSheets=new Set(),actorSprites=new Map(),propSprites=new Map(),actorMotion=makeActorMotion(),actionFeedback=makeActionFeedback();
 
@@ -591,6 +596,14 @@ function focusOperatives(){
  applyView(cameraModel.focusPoints(view,points));focusGame();
 }
 el('focus-operative').onclick=focusOperatives;
+function focusKnownObjective(id){
+ if(!(desktopHudMedia.matches||touchPhone.matches)||!camera||briefing||sessionLocked()||document.querySelector('dialog[open]'))return;
+ const mark=knownObjectiveLabels(sim).find(p=>p.id===id);
+ if(!mark)return;
+ // On touch, suspend room-follow until the player taps Centrar.
+ if(touchPhone.matches){mobileCameraMode='manual';setPan(false);}
+ applyView(cameraModel.focusPoints(view,[{x:mark.x*S,y:mark.y*S}]));focusGame();
+}
 function zoomBy(delta,x,y){if(touchPhone.matches)mobileCameraMode='manual';applyView(cameraModel.zoom(view,view.zoom+delta,x,y));}
 function setPan(value){clearPreview();if(value&&touchPhone.matches)mobileCameraMode='manual';panMode=value;drag=null;el('pan').setAttribute('aria-pressed',value);el('game').classList.toggle('panning',value);}
 el('zoom-in').onclick=()=>zoomBy(.25);el('zoom-out').onclick=()=>zoomBy(-.25);el('fit').onclick=()=>{if(touchPhone.matches)mobileCameraMode='overview';applyView(cameraModel.fit());};el('pan').onclick=()=>{setPan(!panMode);sync();};
@@ -803,17 +816,17 @@ function renderFieldOverview(report){
  const squad=el('report-squad');
  squad.replaceChildren(...state.agents.map((a,i)=>{
   const li=document.createElement('li'),portrait=document.createElement('span'),copy=document.createElement('div'),name=document.createElement('strong'),status=document.createElement('small'),hp=document.createElement('span'),bar=document.createElement('progress');
-  const percent=Math.max(0,Math.min(100,Math.round(a.hp*100/(a.maxHp??100))));
+  const {percent,condition,label}=reportOperativeCondition(a,report.success);
   portrait.className='report-portrait';portrait.setAttribute('aria-hidden','true');
   const source=el('portrait-'+i);
   if(source&&!source.hidden){
    const canvas=document.createElement('canvas');canvas.width=source.width;canvas.height=source.height;
    canvas.getContext('2d')?.drawImage(source,0,0);portrait.append(canvas);
   }else portrait.textContent=a.name[0];
-  name.textContent=a.name;status.textContent=a.hp<=0?'Fuera de combate':a.downed?'Abatido':percent<100?'Herido':'Operativo';
+  name.textContent=a.name;status.textContent=label;
   hp.className='report-hp';hp.textContent=percent+'%';
   bar.max=100;bar.value=percent;bar.setAttribute('aria-label','Salud de '+a.name);
-  li.dataset.condition=percent===0?'lost':percent<100?'wounded':'ready';
+  li.dataset.condition=condition;
   copy.append(name,status,bar);li.append(portrait,copy,hp);return li;
  }));
  const rows=[
@@ -1229,7 +1242,7 @@ function returnToMissionSelection(){
 }
 el('return-missions').onclick=returnToMissionSelection;
 el('report-missions').onclick=returnToMissionSelection;
-mountKnownMap({anchor:el('game').parentElement,getSim:()=>sim,getRecord:()=>contractRecord,canOpen:()=>(touchPhone.matches||desktopHudMedia.matches)&&!sessionLocked()&&!briefing&&sim.state.phase==='active',onOpen:()=>{cancelTouchOrders();clearPreview();}});
+mountKnownMap({anchor:el('game').parentElement,getSim:()=>sim,getRecord:()=>contractRecord,canOpen:()=>(touchPhone.matches||desktopHudMedia.matches)&&!sessionLocked()&&!briefing&&sim.state.phase==='active',onOpen:()=>{cancelTouchOrders();clearPreview();},canFocus:()=>desktopHudMedia.matches||touchPhone.matches,onFocus:focusKnownObjective});
 showOperation();renderEconomyBalance();
 function cone(g){if(g.hp===0)return;drawVisionFan(gfx,sim.geometry,{x:g.x,y:g.y,angle:g.angle,arc:.62,range:4.3,samples:32,scale:S,style:guardVisionStyle(g.mode)});}
 // Sensors sweep with mission time; disabled sensors and compromised terminals turn grey/green.
@@ -1284,9 +1297,10 @@ function premiumActor(p,hostile,fx){
  if(falling&&fx.fall>=.55){pose.frame='down';pose.rotation=(1-fx.fall)*.5;}
  else if(falling)pose.rotation+=fx.fall*.65;
  const family=!falling&&!p.downed&&!hostile&&p.loadout&&['idle','aim','walkA','walkB'].includes(pose.frame)?weaponPoseClass(activeWeapon(p.loadout)):null;
- const idle=falling||p.downed?null:directionalIdlePose(key,pose,angle,idleSheets,hostile?p.profile?.id:undefined,family);
- const walk=falling||p.downed?null:directionalWalkPose(key,pose,angle,p.stride,walkSheets,family);
- const aim=falling||p.downed||hostile||!p.loadout||pose.frame!=='aim'?null:directionalAimPose(key,pose,angle,family,aimSheets);
+ const artAngle=directionalHeading.sample(p,angle);
+ const idle=falling||p.downed?null:directionalIdlePose(key,pose,artAngle,idleSheets,hostile?p.profile?.id:undefined,family);
+ const walk=falling||p.downed?null:directionalWalkPose(key,pose,artAngle,p.stride,walkSheets,family);
+ const aim=falling||p.downed||hostile||!p.loadout||pose.frame!=='aim'?null:directionalAimPose(key,pose,artAngle,family,aimSheets);
  const directional=aim??walk??idle;
  const texture=directional?.texture??'premium-'+key,frame=directional?.frame??pose.frame;
  applyActorFrame(sprite,{texture,frame,size:pose.size,directional:!!directional,falling,fallProgress:fx.fall,motionScale:motion.scale});
@@ -1528,5 +1542,5 @@ function handleTap(p){if(sessionLocked())return;if(sim.state.phase!=='active'||(
  }
  clearPreview();
 }
-const ok=sim.order(x,y,sim.state.mode!=='turns'&&(appendMode||p.event?.shiftKey),true);if(ok&&sim.state.mode==='realtime'&&initialStandby&&sim.state.paused&&sim.selection().some(a=>a.route.length)){initialStandby=false;sim.state.paused=false;}pulses.push({x,y,ok,at:visualTime});tone(ok?390:125);sync();}}sync();},update(_,ms){if(sessionLocked()){frameClock.reset(performance.now());return;}visualTime+=Math.min(ms/1000,.1);pulses=pulses.filter(p=>visualTime-p.at<.45);combatFx.capture(sim.state.shots,visualTime);frameClock.advance(performance.now(),dt=>{if(!briefing)sim.tick(dt);combatFx.capture(sim.state.shots,visualTime);},document.hidden);if((movePreview||attackPreview)&&!previewAvailable())clearPreview();hoverQueue.flush(performance.now(),point=>{hoverField(point.x,point.y,point.alt);inspectFieldObject(point.x,point.y);});if(sim.state.shotCount!==lastShot){lastShot=sim.state.shotCount;shotAudio.consume(sim.state.shots,audio,effectsOn(),shot=>(shot.from.x/sim.w*2-1)*.7,effectsLevel());}// Footsteps, voices, doors and security devices come from actual state changes.
-const tension=sim.state.lockdown?1:sim.state.guards.some(g=>g.hp>0&&(g.mode==='combat'||g.mode==='suspect'))?.72:sim.state.compromised?.24:0;fieldAudio.ambience(audio,effectsOn()&&!briefing&&!document.hidden,sim.state.lockdown?1:tension*.5,effectsLevel());musicAudio.update(audio,musicOn()&&!briefing&&!document.hidden,tension,musicLevel());const cues=cueTracker.collect(sim.state);fieldAudio.play(cues,audio,effectsOn()&&!briefing&&!document.hidden,cue=>(cue.x/sim.w*2-1)*.75,effectsLevel());lastWarningEvent=sim.state.warningEvents;lastDoorEvent=sim.state.doorEvents;if(sim.state.events.length!==lastEvent){lastEvent=sim.state.events.length;tone(sim.state.phase==='failed'?110:sim.state.phase==='won'?800:620);}updateAngles(Math.min(ms/1000,.1));advanceMobileRoomTransition(ms);render();sync();showReport();}}});
+const ok=sim.order(x,y,sim.state.mode!=='turns'&&(appendMode||p.event?.shiftKey),true);if(ok&&sim.state.mode==='realtime'&&initialStandby&&sim.state.paused&&sim.selection().some(a=>a.route.length)){initialStandby=false;sim.state.paused=false;}pulses.push({x,y,ok,at:visualTime});tone(ok?390:125);sync();}}sync();},update(_,ms){const updateStarted=performance.now();if(sessionLocked()){frameClock.reset(updateStarted);publishFrameDiagnostics(frameDiagnostics.suspend());return;}visualTime+=Math.min(ms/1000,.1);pulses=pulses.filter(p=>visualTime-p.at<.45);combatFx.capture(sim.state.shots,visualTime);frameClock.advance(performance.now(),dt=>{if(!briefing)sim.tick(dt);combatFx.capture(sim.state.shots,visualTime);},document.hidden);if((movePreview||attackPreview)&&!previewAvailable())clearPreview();hoverQueue.flush(performance.now(),point=>{hoverField(point.x,point.y,point.alt);inspectFieldObject(point.x,point.y);});if(sim.state.shotCount!==lastShot){lastShot=sim.state.shotCount;shotAudio.consume(sim.state.shots,audio,effectsOn(),shot=>(shot.from.x/sim.w*2-1)*.7,effectsLevel());}// Footsteps, voices, doors and security devices come from actual state changes.
+const tension=sim.state.lockdown?1:sim.state.guards.some(g=>g.hp>0&&(g.mode==='combat'||g.mode==='suspect'))?.72:sim.state.compromised?.24:0;fieldAudio.ambience(audio,effectsOn()&&!briefing&&!document.hidden,sim.state.lockdown?1:tension*.5,effectsLevel());musicAudio.update(audio,musicOn()&&!briefing&&!document.hidden,tension,musicLevel());const cues=cueTracker.collect(sim.state);fieldAudio.play(cues,audio,effectsOn()&&!briefing&&!document.hidden,cue=>(cue.x/sim.w*2-1)*.75,effectsLevel());lastWarningEvent=sim.state.warningEvents;lastDoorEvent=sim.state.doorEvents;if(sim.state.events.length!==lastEvent){lastEvent=sim.state.events.length;tone(sim.state.phase==='failed'?110:sim.state.phase==='won'?800:620);}updateAngles(Math.min(ms/1000,.1));advanceMobileRoomTransition(ms);render();sync();showReport();publishFrameDiagnostics(frameDiagnostics.sample(updateStarted,performance.now()-updateStarted,!document.hidden&&!briefing&&!selectingMission));}}});

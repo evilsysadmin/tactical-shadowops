@@ -86,6 +86,15 @@ export function createArmoryView({getSim,getIndex,onChange,getWallet,buy,sell,ge
    const empty=document.createElement('p');empty.className='briefing-note';
    empty.textContent=filterValue==='owned'?'No tienes equipo de esta categoría.':filterValue==='affordable'?'No hay compras disponibles con tus fondos actuales.':'No hay modelos en esta categoría.';
    list.append(empty);
+   if(market&&filterValue!=='all'&&marketInventory(wallet,category.value).length){
+    const showAll=document.createElement('button');showAll.type='button';showAll.className='nexo-show-all';
+    showAll.textContent='Ver catálogo completo';
+    showAll.onclick=()=>{
+     filter.value='all';filter.dispatchEvent(new Event('change'));
+     list.querySelector('.nexo-showcase-nav select')?.focus();
+    };
+    list.append(showAll);
+   }
   }
   for(const w of inventory){
    const card=document.createElement('article');card.className='armory-item';card.dataset.equipped=String(equipped===w.id);

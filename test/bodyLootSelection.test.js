@@ -135,3 +135,19 @@ test('a jammer cannot bypass full global inventory capacity',()=>{
  assert.equal(sim.previewSearch(0,selection).reason,'capacity');assert.equal(sim.searchBody(0,selection),false);
  assert.equal(a.ap,before);assert.equal(a.jammers,0);assert.equal(g.inventory.jammers,1);
 });
+
+test('overweight preview counts selected pieces only and does not commit them',()=>{
+ const sim=makeSim(MAP,{mode:'turns'}),a=sim.state.agents[0],g=sim.state.guards[0];
+ Object.assign(g,{hp:0,x:a.x+.2,y:a.y,mode:'down',searched:false,inventory:{equipment:[{group:'weapons',id:'sidearm',quantity:8}],rounds:0,keycards:0,medkits:0}});
+ const initial=sim.previewSearch(0),{current,capacity}=initial.load;
+ const ids=initial.choices.slice(0,Math.floor((capacity-current)/4)+1).map(o=>o.uid);
+ assert.ok(ids.length<initial.choices.length);
+ const selection={guard:0,ids,consumables:{rounds:0,keycards:0,medkit:false}},ap=a.ap;
+ const preview=sim.previewSearch(0,selection);
+ assert.equal(preview.reason,'capacity');
+ assert.equal(preview.load.added,4*ids.length);
+ assert.ok(preview.load.current+preview.load.added>preview.load.capacity);
+ assert.equal(sim.searchBody(0,selection),false);
+ assert.equal(a.ap,ap);assert.equal(g.searched,false);
+ assert.equal(sim.previewSearch(0,{...selection,ids:ids.slice(1)}).ok,true);
+});

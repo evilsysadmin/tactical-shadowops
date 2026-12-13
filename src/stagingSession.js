@@ -45,7 +45,7 @@ function validate(value,now,stage){
  return {subject:value.subject,expiresAt:value.expires_at,...(value.cloud_save===true?{cloudSave:true}:{})};
 }
 async function receipt(response,stage){try{return await response.json();}catch{throw diagnosed(Error('Invalid session response'),stage==='read'?'read-receipt-not-json':stage+'-invalid-receipt');}}
-export function createSessionClient({request=(...args)=>fetch(...args),now=()=>Math.floor(Date.now()/1000)}={}){
+export function createSessionClient({request=(...args)=>fetch(...args),now=()=>Math.floor(Date.now()/1000),onExpiredRead=()=>{}}={}){
  const call=async(stage,url,init={})=>{
   try{return await request(url,{cache:'no-store',redirect:'error',signal:AbortSignal.timeout(8000),...init});}
   catch(error){
@@ -57,7 +57,15 @@ export function createSessionClient({request=(...args)=>fetch(...args),now=()=>M
   const response=await call('read',SESSION,{credentials:'same-origin'});
   if(response.status===401)return null;
   if(!response.ok)rejectResponse(response,'Session unavailable','read');
-  return validate(await receipt(response,'read'),now,'read');
+  const data=await receipt(response,'read');
+  try{return validate(data,now,'read');}
+  catch(error){
+   // A valid-shaped but already expired read receipt cannot authorize play.
+   // Treat it like a missing lease and obtain a fresh central token instead.
+   if(sessionErrorCode(error)!=='read-receipt-expired')throw error;
+   onExpiredRead(error);
+   return null;
+  }
  }
  async function renew(){
   const token=await call('central',ISSUER+'/api/identity/token',{method:'POST',credentials:'include',headers:{'Content-Type':'application/json'},body:'{}'});

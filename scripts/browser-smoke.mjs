@@ -1367,13 +1367,22 @@ try{
    await phone.locator('#loot-body').evaluate(e=>e.click());
    await modal.waitFor({state:'visible'});
    assert.equal(await modal.locator('.loot-dialog-grid').evaluate(list=>list.scrollTop),0,'opening a body starts at the top after scrolling a previous search');
+   // Force a native close/reopen within one task. The queued close event
+   // from the previous session must not invalidate the new selection.
+   const reopened=await modal.evaluate(dialog=>new Promise(resolve=>{
+    dialog.addEventListener('close',()=>resolve(dialog.open),{once:true});
+    dialog.close();
+    document.querySelector('#loot-body').click();
+   }));
+   assert.equal(reopened,true,'previous close event is delivered after the new search opens');
    await modal.getByRole('button',{name:'Seleccionar toda la munición de reserva'}).tap();
    assert.equal(await modal.locator('[data-loot-rounds]').inputValue(),'12');
+   assert.ok(await modal.locator('[data-loot-confirm]').isEnabled(),'reopened search remains active after the stale close event: '+await modal.locator('[data-loot-status]').textContent());
    await modal.getByRole('button',{name:'Deseleccionar toda la munición de reserva'}).tap();
    assert.equal(await modal.locator('[data-loot-rounds]').inputValue(),'0');
    assert.ok(await modal.locator('[data-loot-confirm]').isDisabled(),'clearing a bulk selection does not commit loot');
    await modal.locator('[data-loot-choices] input').check();
-   assert.ok(await modal.locator('[data-loot-confirm]').isEnabled());
+   assert.ok(await modal.locator('[data-loot-confirm]').isEnabled(),'equipment selection after reopen: '+await modal.locator('[data-loot-status]').textContent());
    await modal.locator('[data-loot-confirm]').click();
    await modal.waitFor({state:'hidden'});
   }finally{await mobileLoot.close();}
@@ -1770,9 +1779,14 @@ try{
   const settled=await wallet();
   assert.equal(settled.settled,deployed.issued);
   assert.equal(settled.equipmentUnits.accessories.optic,(deployed.equipmentUnits.accessories.optic??0)+1);
-  for(const [width,height] of [[1280,900],[390,844]]){
+  for(const [width,height] of [[1280,900],[390,844],[730,280]]){
    await extractionPage.setViewportSize({width,height});
    await capture(extractionPage,{path:'artifacts/debrief-success-'+width+'.png'});
+   const overview=await report.locator('.report-field-overview').evaluate(node=>{
+    const [squad,objectives]=Array.from(node.children,child=>child.getBoundingClientRect());
+    return {sideBySide:Math.abs(squad.top-objectives.top)<1&&objectives.left>=squad.right,stacked:objectives.top>=squad.bottom};
+   });
+   assert.equal(width===390?overview.stacked:overview.sideBySide,true,'overview fits the orientation at '+width+'px');
    await recovered.scrollIntoViewIfNeeded();
    const layout=await recovered.evaluate(item=>{
     const report=item.closest('#report'),body=item.closest('.report-body');

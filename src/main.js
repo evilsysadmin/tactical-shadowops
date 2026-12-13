@@ -581,6 +581,13 @@ mobileMapZoom.addEventListener('click',()=>{
 });
 function applyView(next){mobileRoomTransition=null;clearPreview();paintView(next);}
 function paintView(next){view=next;el('game').dataset.cameraCenter=next.x.toFixed(2)+','+next.y.toFixed(2);el('game').dataset.cameraViewport=viewportW+','+viewportH;el('game').dataset.cameraZoom=String(next.zoom);if(camera){camera.setZoom(view.zoom);camera.centerOn(view.x,view.y);}el('zoom-level').textContent=Math.round(view.zoom*100)+'%';el('zoom-in').disabled=view.zoom>=2.5;el('zoom-out').disabled=view.zoom<=1;refreshMobileMapZoom();}
+function focusOperatives(){
+ if(!desktopHudMedia.matches||!camera||briefing||sessionLocked()||sim.state.phase!=='active'||document.querySelector('dialog[open]'))return;
+ const points=sim.selection().filter(a=>a.hp>0).map(a=>({x:a.x*S,y:a.y*S}));
+ if(!points.length)return;
+ applyView(cameraModel.focusPoints(view,points));focusGame();
+}
+el('focus-operative').onclick=focusOperatives;
 function zoomBy(delta,x,y){if(touchPhone.matches)mobileCameraMode='manual';applyView(cameraModel.zoom(view,view.zoom+delta,x,y));}
 function setPan(value){clearPreview();if(value&&touchPhone.matches)mobileCameraMode='manual';panMode=value;drag=null;el('pan').setAttribute('aria-pressed',value);el('game').classList.toggle('panning',value);}
 el('zoom-in').onclick=()=>zoomBy(.25);el('zoom-out').onclick=()=>zoomBy(-.25);el('fit').onclick=()=>{if(touchPhone.matches)mobileCameraMode='overview';applyView(cameraModel.fit());};el('pan').onclick=()=>{setPan(!panMode);sync();};
@@ -1064,6 +1071,7 @@ function sync(){
  updateDossier();
  if(el('fixer-market').open){marketView.refresh();stockView.refresh();accessoryMarketView.refresh();nexoServices.refresh();}
  const s=sim.state,agents=sim.selection(),quiet=agents.every(a=>a.crouch),mixed=agents.some(a=>a.crouch)&&!quiet,active=!briefing&&s.phase==='active';
+ el('focus-operative').disabled=!active||!agents.some(a=>a.hp>0);
  const turns=s.mode==='turns',turnReady=!turns||s.turn.stage==='player';
  const phase=briefing?(selectingMission?'SELECCIÓN':'BRIEFING'):s.phase==='won'?'ÉXITO':s.phase==='failed'?'FALLIDA':turns?'TURNO '+s.turn.round+' · '+(s.turn.stage==='enemy'?'ENEMIGO':turnReady?'ESCUADRA':'ACCIÓN'):s.paused?'PAUSA TÁCTICA':'EN CURSO';
  const status=s.message+' | '+phase+' | '+Math.floor(s.time)+' s | '+detectionStatus(s);
@@ -1382,6 +1390,9 @@ window.addEventListener('keydown',e=>{
  if(e.code==='Space'&&target?.closest?.('button'))return;
  if(e.code==='KeyM'&&!e.shiftKey&&desktopHudMedia.matches&&(target?.id==='game'||target===desktopHudToggle)){
   e.preventDefault();if(!e.repeat)toggleDesktopHud();return;
+ }
+ if(e.code==='KeyJ'&&!e.shiftKey&&desktopHudMedia.matches&&(target?.id==='game'||target===el('focus-operative'))){
+  e.preventDefault();if(!e.repeat)focusOperatives();return;
  }
  const dirs={ArrowLeft:[-64,0],ArrowRight:[64,0],ArrowUp:[0,-64],ArrowDown:[0,64]};
  if(dirs[e.code]){e.preventDefault();applyView(cameraModel.pan(view,...dirs[e.code]));return;}

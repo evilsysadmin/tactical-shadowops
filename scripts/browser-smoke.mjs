@@ -308,6 +308,21 @@ try{
   assert.equal(await page.locator('#zoom-level').textContent(),mapZoom);
  }
  await checkDesktopKnownMap();
+ // Explicit camera focus changes only the view, never selection or AP.
+ async function checkOperativeFocus(){
+  await page.locator('#fit').click();
+  const ap=await page.locator('#unit-ap-0').textContent();
+  await page.locator('#focus-operative').click();
+  assert.ok(Number(await page.locator('#game').getAttribute('data-camera-zoom'))>=1.75);
+  assert.equal(await page.locator('#a0').getAttribute('aria-pressed'),'true');
+  assert.equal(await page.locator('#unit-ap-0').textContent(),ap);
+  await page.locator('#fit').click();
+  await page.locator('#game').focus();
+  await page.keyboard.press('KeyJ');
+  assert.ok(Number(await page.locator('#game').getAttribute('data-camera-zoom'))>=1.75);
+  await page.locator('#fit').click();
+ }
+ await checkOperativeFocus();
  // Categorized desktop wheel: use the actual world transform, not the old fitted aspect.
  await page.locator('#fit').click();
  const focusAP=await page.locator('#unit-ap-0').textContent();
@@ -331,6 +346,7 @@ try{
  assert.ok(await page.locator('#squad-hud').isVisible());
  assert.equal(await page.locator('#desktop-hud-toggle').getAttribute('aria-pressed'),'false');
  await checkDesktopKnownMap();
+ await checkOperativeFocus();
  async function clickWorld(x,y){const b=await canvas.boundingBox();await page.mouse.click(b.x+b.width*x/20,b.y+b.height*y/13);}
  
  assert.equal(await page.locator('body').getAttribute('data-mode'),'turns');

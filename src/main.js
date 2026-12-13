@@ -68,7 +68,7 @@ import {createBriefingView} from './briefingView.js';
 import {mountKnownMap} from './knownMapDialog.js';
 import {captureDeployment,restoreFiniteDeployment,readDeployment,writeDeployment,prepareStarterDeployment,applyReservedIdentification} from './deploymentLoadout.js';
 import {operativeState,doorLabel,skillBenefit,operativeSpecialization,detectionStatus} from './hud.js';
-import {missionReport,bestScore,missionReportTitle,missionReportAdvice,operativeContributions,intelRecordKey,missionScoreBreakdown,missionRankExplanation} from './report.js';
+import {missionReport,bestScore,missionReportTitle,missionReportSummary,missionReportAdvice,operativeContributions,intelRecordKey,missionScoreBreakdown,missionRankExplanation} from './report.js';
 import {promotionPreviewLabel} from './promotionPreview.js';
 import {renderAttributeTraining} from './attributeTrainingView.js';
 import {serviceIdentity as attributeServiceIdentity} from './operativeIdentity.js';
@@ -790,7 +790,6 @@ function renderMissionPayment(report,contract){
 // A field dossier: derive every displayed outcome from the completed run.
 function renderFieldOverview(report){
  const state=sim.state;
- el('report-summary').textContent=report.success?'Objetivo asegurado · Extracción completada':report.aborted?'Retirada registrada · Sin avance de campaña':'Objetivo no asegurado';
  const squad=el('report-squad');
  squad.replaceChildren(...state.agents.map((a,i)=>{
   const li=document.createElement('li'),portrait=document.createElement('span'),copy=document.createElement('div'),name=document.createElement('strong'),status=document.createElement('small'),hp=document.createElement('span'),bar=document.createElement('progress');
@@ -854,6 +853,7 @@ function showReport(){
  const debrief=el('report');
  debrief.dataset.context=contracted?'contract':story?'campaign':'free';
  debrief.dataset.outcome=(contracted?(transmission?.success===true):report.success)?'success':'failure';
+ el('report-summary').textContent=missionReportSummary(report,transmission?.success);
  el('report-context').textContent=contracted?sideJob.client.toUpperCase()+' · '+sideJob.title:story?'BLACK LEDGER · INFORME DE CAMPO':'OPERACIÓN LIBRE · INFORME DE CAMPO';
  el('retry').hidden=contracted||story;
  el('retry-new').hidden=contracted||story||fixedScenario;

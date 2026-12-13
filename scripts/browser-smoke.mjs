@@ -1649,6 +1649,9 @@ try{
   await report.waitFor({state:'visible'});
   assert.equal(await report.getAttribute('data-outcome'),'success');
   assert.equal(await extractionPage.evaluate(()=>document.activeElement?.id),'report-title');
+  assert.ok(await extractionPage.locator('#game').evaluate(node=>!!node.closest('[inert]')),'field controls are inert behind the report');
+  await extractionPage.locator('#pause').evaluate(button=>button.focus());
+  assert.equal(await extractionPage.evaluate(()=>document.activeElement?.id),'report-title','covered control cannot steal focus');
   await extractionPage.keyboard.press('Tab');
   assert.ok(await report.evaluate(node=>node.contains(document.activeElement)),'Tab stays in the dossier after its title');
   await extractionPage.keyboard.press('KeyN');
@@ -1689,6 +1692,7 @@ try{
   }
   await report.locator('#report-missions').click();
   await extractionPage.locator('#mission-selection').waitFor({state:'visible'});
+  assert.equal(await extractionPage.locator('#game').evaluate(node=>node.parentElement.inert),false,'leaving debrief restores the field wrapper');
   assert.equal((await wallet()).equipmentUnits.accessories.optic,settled.equipmentUnits.accessories.optic);
  }finally{await extractionPage.close();}
  // Competing offers: cancellation is harmless, deployment is irreversible.

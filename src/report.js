@@ -80,10 +80,19 @@ export function missionReportTitle(report){
  if(report.clean)return 'Extracción limpia';
  return 'Extracción comprometida';
 }
+// A successful extraction and a client's decision are separate outcomes.
+export function missionReportSummary(report,contractOutcome){
+ if(report.success){
+  if(contractOutcome===false)return 'Extracción completada · Contrato incumplido';
+  if(contractOutcome===true)return 'Extracción completada · Contrato cumplido';
+  return 'Objetivo asegurado · Extracción completada';
+ }
+ return report.aborted?'Retirada registrada · Sin avance de campaña':'Objetivo no asegurado';
+}
 // One actionable suggestion based on measured outcomes; never invent a cause.
 export function missionReportAdvice(report){
  if(report.aborted&&!report.success)return 'Retirada registrada · Bajas: '+(report.casualties.join(', ')||'ninguna')+' · Supervivientes: '+(report.survivors.join(', ')||'ninguno')+'. Objetivo no asegurado; sin pago ni avance de campaña.';
- if(!report.success)return 'Revisa el estado de la escuadra y los objetivos antes de repetir.';
+ if(!report.success)return 'Revisa el estado de la escuadra y los objetivos antes de volver a desplegar.';
  if(report.alarm)return 'La alarma general se activó. Revisa los paneles de alarma en la próxima operación.';
  if(report.bodiesFound>0)return 'Se descubrieron cuerpos. Prueba los escondites o una ruta alternativa.';
  if(report.health<200)return 'La escuadra perdió salud. Revisa la cobertura y los botiquines antes de desplegar.';

@@ -582,6 +582,18 @@ try{
  assert.ok(await knownMap.isHidden());
  assert.equal(await page.locator('#zoom-level').textContent(),roomZoom,'known plan preserves room camera');
  assert.equal(await page.locator('#unit-ap-0').textContent(),'6/6 AP','known plan spends no AP');
+ const mapRoomCenter=await page.locator('#game').getAttribute('data-camera-center');
+ await page.locator('#mobile-known-map').tap();
+ const planObjective=knownMap.getByRole('button',{name:'Centrar objetivo'});
+ assert.ok((await planObjective.boundingBox()).height>=44,'known objective focus is touch sized');
+ await planObjective.tap();
+ assert.ok(await knownMap.isHidden());
+ assert.notEqual(await page.locator('#game').getAttribute('data-camera-center'),mapRoomCenter,'focus pans the camera only on request');
+ assert.equal(await page.locator('#mobile-map-zoom').textContent(),'Centrar');
+ assert.equal(await page.locator('#unit-ap-0').textContent(),'6/6 AP','objective focus spends no AP');
+ assert.equal(await page.locator('#a0').getAttribute('aria-pressed'),'true');
+ await page.locator('#mobile-map-zoom').tap();
+ assert.equal(await page.locator('#game').getAttribute('data-camera-center'),mapRoomCenter,'recenter restores room tracking after map focus');
  await canvas.scrollIntoViewIfNeeded();
  const swipeBox=await canvas.boundingBox(),centerBefore=await page.locator('#game').getAttribute('data-camera-center');
  assert.ok(swipeBox);

@@ -1443,6 +1443,66 @@ try{
   assert.equal((await wallet()).settled,settled.settled);
   assert.equal((await wallet()).balance,settled.balance);
  }finally{await patronPage.close();}
+ // Resume just outside extraction and finish through the real canvas and wallet.
+ const extractionPage=await browser.newPage({viewport:{width:1280,height:900}});
+ try{
+  const saveKey='tactical-shadowops.mission.v1',economyKey='tactical-shadowops:economy:v1';
+  const wallet=()=>extractionPage.evaluate(k=>JSON.parse(localStorage.getItem(k)),economyKey);
+  await extractionPage.goto(url,{waitUntil:'domcontentloaded'});
+  const operations=extractionPage.locator('#free-operations');
+  if(!await operations.evaluate(e=>e.open))await operations.locator(':scope > summary').click();
+  await extractionPage.locator('#open-briefing').click();
+  await extractionPage.locator('#deploy-squad').click();
+  await extractionPage.waitForFunction(k=>!!localStorage.getItem(k),saveKey);
+  const deployed=await wallet();
+  const fixture=await extractionPage.evaluate(key=>{
+   const save=JSON.parse(localStorage.getItem(key)),s=save.sim.state;
+   Object.assign(s.agents[0],{x:3.5,y:1.5,ap:s.agents[0].apMax,route:[]});
+   Object.assign(s.agents[1],{x:1.5,y:2.5,route:[]});
+   Object.assign(s,{carrier:0,objectiveSalvageRecovered:true,selected:0});
+   return save;
+  },saveKey);
+  await extractionPage.addInitScript(({key,fixture})=>{
+   if(sessionStorage.getItem('extraction-smoke-fixture'))return;
+   localStorage.setItem(key,JSON.stringify(fixture));
+   sessionStorage.setItem('extraction-smoke-fixture','1');
+  },{key:saveKey,fixture});
+  await extractionPage.reload({waitUntil:'domcontentloaded'});
+  const field=extractionPage.locator('#game canvas'),report=extractionPage.locator('#report');
+  await field.waitFor({state:'visible',timeout:60000});
+  assert.ok(await report.isHidden(),'mission does not settle before the squad reaches extraction');
+  const target=await extractionPage.locator('#game').evaluate(g=>{
+   const r=g.querySelector('canvas').getBoundingClientRect();
+   const [w,h]=g.dataset.cameraViewport.split(',').map(Number),[cx,cy]=g.dataset.cameraCenter.split(',').map(Number),z=Number(g.dataset.cameraZoom);
+   return {x:r.left+r.width*(w/2+(2.5*48-cx)*z)/w,y:r.top+r.height*(h/2+(1.5*48-cy)*z)/h};
+  });
+  await extractionPage.mouse.click(target.x,target.y);
+  await report.waitFor({state:'visible'});
+  assert.equal(await report.getAttribute('data-outcome'),'success');
+  assert.match(await report.locator('#report-summary').textContent(),/Extracción completada/);
+  const recovered=report.locator('#report-salvage-items li');
+  assert.deepEqual(await recovered.locator('strong').allTextContents(),['Óptica táctica']);
+  assert.equal(await recovered.locator('.salvage-quantity').textContent(),'×1');
+  const settled=await wallet();
+  assert.equal(settled.settled,deployed.issued);
+  assert.equal(settled.equipmentUnits.accessories.optic,(deployed.equipmentUnits.accessories.optic??0)+1);
+  for(const [width,height] of [[1280,900],[390,844]]){
+   await extractionPage.setViewportSize({width,height});
+   await capture(extractionPage,{path:'artifacts/debrief-success-'+width+'.png'});
+   await recovered.scrollIntoViewIfNeeded();
+   const layout=await recovered.evaluate(item=>{
+    const report=item.closest('#report'),body=item.closest('.report-body');
+    const card=item.getBoundingClientRect(),scroll=body.getBoundingClientRect();
+    const exit=report.querySelector('#report-missions').getBoundingClientRect();
+    return {readable:card.top>=scroll.top-1&&card.bottom<=scroll.bottom+1,noOverflow:report.scrollWidth<=report.clientWidth+1&&body.scrollWidth<=body.clientWidth+1,exitVisible:exit.top>=0&&exit.bottom<=innerHeight+1};
+   });
+   assert.deepEqual(layout,{readable:true,noOverflow:true,exitVisible:true},'extracted item and exit fit at '+width+'px');
+   if(width===390)await capture(extractionPage,{path:'artifacts/debrief-success-salvage-390.png'});
+  }
+  await report.locator('#report-missions').click();
+  await extractionPage.locator('#mission-selection').waitFor({state:'visible'});
+  assert.equal((await wallet()).equipmentUnits.accessories.optic,settled.equipmentUnits.accessories.optic);
+ }finally{await extractionPage.close();}
  // Competing offers: cancellation is harmless, deployment is irreversible.
  const disputedPage=await browser.newPage({viewport:{width:1280,height:900}});
  try{

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {visibleTerrain,exploredTerrain,rememberTerrain,terrainShade} from '../src/explorationMemory.js';
+import {visibleTerrain,exploredTerrain,rememberTerrain,terrainShade,knownPlanPoint} from '../src/explorationMemory.js';
 import {makeGeometry} from '../src/geometry.js';
 function fixture(){
  const doors=new Map([['2,1',{x:2,y:1,open:false}]]);
@@ -29,4 +29,22 @@ test('legacy saves and malformed memory are normalized; camera and guard moves c
  const first=sim.state.exploredTiles;assert.ok(first.every(n=>Number.isSafeInteger(n)&&n>=0&&n<15));
  sim.state.guards[0].x=4.5;sim.camera={x:4,y:1};
  assert.deepEqual(rememberTerrain(sim),m);assert.equal(sim.state.exploredTiles,first);
+});
+
+test('plan navigation respects explored cells, hidden terrain and letterbox gutters',()=>{
+ const {sim,door}=fixture(),rect={left:10,top:20,width:500,height:500};
+ // Actual 5:3 image is centered vertically: y=120..420, 100 px per tile.
+ assert.deepEqual(knownPlanPoint(sim,rect,160,270),{x:1.5,y:1.5});
+ assert.equal(knownPlanPoint(sim,rect,360,270),null);
+ assert.equal(knownPlanPoint(sim,rect,160,40),null);
+ assert.equal(knownPlanPoint(sim,rect,510,270),null);
+ door.open=true;rememberTerrain(sim);door.open=false;
+ const saved=sim.state.exploredTiles;assert.deepEqual(knownPlanPoint(sim,rect,360,270),{x:3.5,y:1.5});
+ assert.equal(knownPlanPoint(sim,rect,260,170),null);assert.equal(sim.state.exploredTiles,saved);
+});
+test('plan navigation handles horizontal letterbox and bad bounds',()=>{
+ const {sim}=fixture(),rect={left:0,top:0,width:900,height:300};
+ assert.equal(knownPlanPoint(sim,rect,100,150),null);
+ assert.deepEqual(knownPlanPoint(sim,rect,350,150),{x:1.5,y:1.5});
+ assert.equal(knownPlanPoint(sim,{...rect,width:0},350,150),null);
 });

@@ -419,3 +419,5 @@
  #known-map-dialog .known-map-focus button:not([hidden]){min-height:44px}
  #known-map-dialog:has(.known-map-focus:not([hidden])) canvas{max-height:max(72px,calc(94dvh - 186px))}
 }
+
+@media(pointer:fine){#known-map-dialog canvas[data-navigable=true]{cursor:crosshair}}

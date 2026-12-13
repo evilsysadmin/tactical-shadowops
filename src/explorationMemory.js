@@ -31,3 +31,16 @@ export function rememberTerrain(sim){
 export function terrainShade(index,{visible,explored}){
  return visible.has(index)?0:explored.has(index)?.24:.56;
 }
+
+// The plan canvas uses object-fit:contain; ignore letterbox gutters and
+// return only actual explored/visible tile centers. Never mutate memory here.
+export function knownPlanPoint(sim,rect,clientX,clientY){
+ if(!rect||![rect.left,rect.top,rect.width,rect.height,clientX,clientY,sim.w,sim.h].every(Number.isFinite)||rect.width<=0||rect.height<=0||sim.w<=0||sim.h<=0)return null;
+ const scale=Math.min(rect.width/sim.w,rect.height/sim.h);
+ const x=(clientX-rect.left-(rect.width-sim.w*scale)/2)/scale;
+ const y=(clientY-rect.top-(rect.height-sim.h*scale)/2)/scale;
+ if(x<0||y<0||x>=sim.w||y>=sim.h)return null;
+ const tx=Math.floor(x),ty=Math.floor(y),index=ty*sim.w+tx;
+ if(sim.cell(tx,ty)==='#'||(!exploredTerrain(sim).has(index)&&!visibleTerrain(sim).has(index)))return null;
+ return {x:tx+.5,y:ty+.5};
+}

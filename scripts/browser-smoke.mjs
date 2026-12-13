@@ -347,6 +347,25 @@ try{
   assert.equal(await page.locator('#unit-ap-0').textContent(),mapAP);
   assert.equal(await page.locator('#a0').getAttribute('aria-pressed'),'true');
   await page.locator('#fit').click();
+  await mapButton.click();
+  await mapDialog.waitFor({state:'visible'});
+  // Locate the exact visible-terrain color in the rendered plan, not an
+  // assumed mission coordinate or the letterboxed element dimensions.
+  const planPoint=await mapDialog.locator('canvas').evaluate(c=>{
+   const r=c.getBoundingClientRect(),ctx=c.getContext('2d'),image=ctx.getImageData(0,0,c.width,c.height),scale=Math.min(r.width/c.width,r.height/c.height);
+   for(let y=2;y<c.height-2;y+=3)for(let x=2;x<c.width-2;x+=3){
+    const i=(y*c.width+x)*4;
+    if(image.data[i]===49&&image.data[i+1]===89&&image.data[i+2]===83)return {x:r.left+(r.width-c.width*scale)/2+x*scale,y:r.top+(r.height-c.height*scale)/2+y*scale};
+   }
+   return null;
+  });
+  assert.ok(planPoint,'visible terrain is present on the known map');
+  await page.mouse.click(planPoint.x,planPoint.y);
+  await mapDialog.waitFor({state:'hidden'});
+  assert.ok(Number(await page.locator('#game').getAttribute('data-camera-zoom'))>=1.75);
+  assert.equal(await page.locator('#unit-ap-0').textContent(),mapAP);
+  assert.equal(await page.locator('#a0').getAttribute('aria-pressed'),'true');
+  await page.locator('#fit').click();
  }
  await checkDesktopKnownMap();
  // Explicit camera focus changes only the view, never selection or AP.

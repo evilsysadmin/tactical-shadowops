@@ -45,7 +45,7 @@ export function nexoClientHistoryLabel(wallet,client){
   :last?.success===false?' · Último encargo fallido':'';
  return 'Historial: '+row.completed+'/'+row.attempts+' completados'+paid+' · Fiabilidad del cliente sin evaluar';
 }
-const modes=[['trade','Compraventa'],['identify','Identificación'],['maintain','Mantenimiento'],['contracts','Encargos']];
+const modes=[['trade','Mostrador','Compraventa'],['identify','Análisis','Identificación'],['maintain','Taller','Mantenimiento'],['contracts','Encargos','Encargos']];
 const serviceScenes={
  identify:['BANCO DE ANÁLISIS','Sin identificar, el material es una incógnita.'],
  maintain:['TALLER DE NEXO','El desgaste se paga aquí o sobre el terreno.'],
@@ -94,8 +94,10 @@ export function createNexoServices(dialog,{getWallet,allowed,identify,maintain,o
  counterNav.setAttribute('aria-label','Mostradores de Nexo');
  panel.after(counterNav);
  const counterButtons=new Map();
+ let selectedCounter='weapons';
  const counterPanels={accessories:dialog.querySelector('#market-accessories'),stock:dialog.querySelector('#market-stock')};
  function selectCounter(next){
+  selectedCounter=next;
   dialog.dataset.nexoCounter=next;
   for(const [id,button] of counterButtons)button.setAttribute('aria-pressed',String(id===next));
   for(const [id,details] of Object.entries(counterPanels))if(details)details.open=next===id;
@@ -335,7 +337,8 @@ export function createNexoServices(dialog,{getWallet,allowed,identify,maintain,o
  function select(next){
   if(mode!==next)selectedFile=null;
   mode=next;signature='';status.textContent='';dialog.dataset.nexoMode=next;
-  selectCounter('weapons');
+  if(next==='trade')selectCounter(selectedCounter);
+  else for(const details of Object.values(counterPanels))if(details)details.open=false;
   panel.hidden=next==='trade';
   if(tradeDialogue)tradeDialogue.hidden=next!=='trade';
   serviceDialogue.hidden=next==='trade';
@@ -343,7 +346,7 @@ export function createNexoServices(dialog,{getWallet,allowed,identify,maintain,o
   for(const [id,button] of buttons)button.setAttribute('aria-pressed',String(id===next));
   refresh();
  }
- for(const [id,label] of modes){const button=doc.createElement('button');button.type='button';button.dataset.nexoService=id;button.textContent=label;button.onclick=()=>select(id);buttons.set(id,button);nav.append(button);}
+ for(const [id,label,description] of modes){const button=doc.createElement('button');button.type='button';button.dataset.nexoService=id;button.textContent=label;button.setAttribute('aria-label',label===description?label:label+' · '+description);button.title=description;button.onclick=()=>select(id);buttons.set(id,button);nav.append(button);}
  select('trade');
- return {open:(next='trade')=>select(next==='contracts'?'contracts':'trade'),refresh};
+ return {open:(next='trade')=>{selectCounter('weapons');select(next==='contracts'?'contracts':'trade');},refresh};
 }

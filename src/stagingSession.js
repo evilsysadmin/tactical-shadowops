@@ -26,10 +26,13 @@ export async function retryInitialSession(operation,{sleep=ms=>new Promise(resol
  }
 }
 function validate(value,now,stage){
- if(value?.identity!=='tactical'||!validSubject(value.subject)||!Number.isSafeInteger(value.expires_at)||value.expires_at<=now()||value.expires_at>now()+125)throw diagnosed(Error('Invalid Tactical session'),stage+'-invalid-receipt');
+ const invalid=(readCode='read-invalid-receipt')=>diagnosed(Error('Invalid Tactical session'),stage==='read'?readCode:stage+'-invalid-receipt');
+ if(value?.identity!=='tactical'||!validSubject(value.subject)||!Number.isSafeInteger(value.expires_at))throw invalid();
+ if(value.expires_at<=now())throw invalid('read-receipt-expired');
+ if(value.expires_at>now()+125)throw invalid('read-receipt-lifetime');
  return {subject:value.subject,expiresAt:value.expires_at,...(value.cloud_save===true?{cloudSave:true}:{})};
 }
-async function receipt(response,stage){try{return await response.json();}catch{throw diagnosed(Error('Invalid session response'),stage+'-invalid-receipt');}}
+async function receipt(response,stage){try{return await response.json();}catch{throw diagnosed(Error('Invalid session response'),stage==='read'?'read-receipt-not-json':stage+'-invalid-receipt');}}
 export function createSessionClient({request=(...args)=>fetch(...args),now=()=>Math.floor(Date.now()/1000)}={}){
  const call=async(stage,url,init={})=>{
   try{return await request(url,{cache:'no-store',redirect:'error',signal:AbortSignal.timeout(8000),...init});}

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {directionalWalkTargets,DEFAULT_WALK_SPRITE_BASE,walkAtlasFrames,walkPhase,directionalWalkPose} from '../src/directionalWalk.js';
+import {directionalWalkTargets,DEFAULT_WALK_SPRITE_BASE,walkAtlasFrames,walkPhase,directionalWalkPose,walkKeysForSquad,loadDirectionalWalk} from '../src/directionalWalk.js';
 import {actorPose} from '../src/sprites.js';
 import {makeLoadout,configureWeapon,switchWeapon,activeWeapon} from '../src/loadout.js';
 import {weaponPoseClass} from '../src/directionalAim.js';
@@ -146,4 +146,47 @@ test('complete walk matrix preserves exact actor, weapon, heading and distance p
   assert.equal(directionalWalkPose(actor,pose,Math.PI,.375,missing,family),null);
  }
  for(const frame of ['idle','aim','crouch','crouchAim','down'])assert.equal(directionalWalkPose('echo',{frame},0,0,loaded,'rifle'),null);
+});
+
+test('walk preload selects generic and equipped families including inactive slots',()=>{
+ const vega={name:'Vega',loadout:makeLoadout()},echo={name:'Echo',loadout:makeLoadout()};
+ assert.deepEqual([...walkKeysForSquad([vega,echo])],['vega','echo','vega-pistol','echo-pistol']);
+ assert.equal(configureWeapon(vega.loadout,'primary','mp5'),true);
+ assert.deepEqual([...walkKeysForSquad([vega,echo])],['vega','echo','vega-smg','vega-pistol','echo-pistol']);
+ assert.equal(switchWeapon(vega.loadout,'secondary'),true);
+ assert.deepEqual([...walkKeysForSquad([vega,echo])],['vega','echo','vega-smg','vega-pistol','echo-pistol']);
+ assert.deepEqual([...walkKeysForSquad([{name:'Unknown',loadout:vega.loadout},{name:'Echo'}])],['vega','echo']);
+});
+test('selective walk requests are deduplicated across pending, loaded and failed sheets',()=>{
+ const images=[],registered=[],loaded=new Set();
+ class FakeImage{
+  constructor(){images.push(this);this.naturalWidth=1024;this.naturalHeight=2048;}
+  set src(url){this.url=url;}
+ }
+ const scene={textures:{addImage(key){registered.push(key);return {add(){return true;}};},remove(){}}};
+ const vega={name:'Vega',loadout:makeLoadout()},echo={name:'Echo',loadout:makeLoadout()},agents=[vega,echo];
+ const ensure=loadDirectionalWalk(scene,'/local',loaded,agents,FakeImage);
+ try{
+  assert.equal(images.length,4);
+  ensure(agents);assert.equal(images.length,4);
+  for(const image of images.slice())image.onload();
+  assert.equal(registered.length,4);
+  assert.equal(configureWeapon(echo.loadout,'primary','mp5'),true);
+  ensure(agents);ensure(agents);
+  assert.equal(images.length,5);
+  assert.equal(images[4].url,'/local/echo_walk_smg_8x4.webp');
+  const pose={frame:'walkA'};
+  assert.equal(directionalWalkPose('echo',pose,0,.25,loaded,'smg').texture,'premium-walk-echo');
+  images[4].onerror();
+  ensure(agents);assert.equal(images.length,5);
+  assert.equal(directionalWalkPose('echo',pose,0,.25,loaded,'smg').texture,'premium-walk-echo');
+  assert.equal(configureWeapon(vega.loadout,'primary','mp5'),true);
+  ensure(agents);assert.equal(images.length,6);
+  images[5].onload();
+  assert.deepEqual(directionalWalkPose('vega',pose,0,.25,loaded,'smg'),{texture:'premium-walk-vega-smg',frame:'e-2',rotation:0});
+  assert.equal(images.some(i=>i.url.includes('rifle')),false);
+  assert.equal(loaded.has('echo-pistol'),true);
+  const off=loadDirectionalWalk(scene,'off',new Set(),agents,FakeImage);off(agents);
+  assert.equal(images.length,6);
+ }finally{for(const image of images)image.onerror?.();}
 });

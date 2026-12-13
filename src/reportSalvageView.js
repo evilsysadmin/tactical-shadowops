@@ -12,6 +12,7 @@ export function renderReportSalvage(anchor,state,committed){
   anchor.after(list);
  }
  const rows=committed?collectedSalvageRows(state):[];
+ if(rows.length)anchor.textContent='Equipo depositado en el almacén.';
  list.hidden=!rows.length;
  list.replaceChildren(...rows.map(row=>{
   const item=doc.createElement('li');

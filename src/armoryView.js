@@ -79,7 +79,7 @@ export function createArmoryView({getSim,getIndex,onChange,getWallet,buy,sell,ge
   accessoryView?.refresh();
   if(reset)reset.disabled=!allowed||a.loadout.slots.primary.weapon===STARTER_WEAPON.id||!canAssign(wallet,choices,a.name,'primary',STARTER_WEAPON.id);
   if(market){document.getElementById('fixer-funds').textContent=wallet.balance+' CR';if(replyBalance!==wallet.balance){reply='';replyBalance=null;}say(reply||fixerGreeting(wallet));}
-  const reference=market||armoryKnowledge(wallet,equipped).uncertain?null:weaponDefinition(equipped);status.textContent=market?('Fondos: '+wallet.balance+' CR'+(notice?' · '+notice:'')):((allowed?'Asigna equipo que ya tienes en propiedad.':'Operación iniciada: equipamiento en consulta.')+(reference?' Comparación con '+reference.name+'.':equipped?' Comparación no disponible: ejemplar pendiente de análisis.':' Ranura sin arma asignada.'));
+  const reference=market||armoryKnowledge(wallet,equipped).uncertain?null:weaponDefinition(equipped);status.textContent=market?(notice?'Fondos: '+wallet.balance+' CR · '+notice:''):((allowed?'Asigna equipo que ya tienes en propiedad.':'Operación iniciada: equipamiento en consulta.')+(reference?' Comparación con '+reference.name+'.':equipped?' Comparación no disponible: ejemplar pendiente de análisis.':' Ranura sin arma asignada.'));
   list.replaceChildren();
   const inventory=marketInventory(wallet,category.value,filterValue,sort?.value);
   if(!inventory.length){

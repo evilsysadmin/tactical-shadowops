@@ -80,7 +80,7 @@ import {sensorAngle} from './security.js';
 import {drawVisionFan,guardVisionStyle,sensorVisionStyle} from './visionVisual.js';
 import {drawAgentRoute} from './routeVisual.js';
 import {operativeVisual,drawOperativeSelection,fieldOperativeLabel} from './operativeVisual.js';
-import {squadObservesGuard,observedGuards,publicMovePreview} from './guardKnowledge.js';
+import {squadObservesGuard,observedGuards,guardSightAtDestination,publicMovePreview} from './guardKnowledge.js';
 import {rememberTerrain,terrainShade} from './explorationMemory.js';
 import {contextObjectAt} from './contextObject.js';
 import {contextAffordance,drawContextAffordance} from './contextAffordance.js';
@@ -464,7 +464,7 @@ function updatePreview(x,y,force=false){
  const a=sim.selection()[0],observed=observedGuards(sim),stamp=[sim.state.selected,a.x,a.y,a.ap,a.crouch,a.disguised,sim.state.carrier,...observed.map(g=>g.x+','+g.y+','+g.angle),...[...sim.doors.values()].map(d=>d.open),x,y].join('|');
  if(!force&&stamp===previewStamp)return movePreview;
  previewStamp=stamp;movePreview=publicMovePreview(sim.previewMove(x,y,true),sim.state.guards,observed);
- const p=movePreview,node=el('move-preview');destinationCover=p?.ok?sim.previewDestinationProtection(p.destination,observed):null;destinationSight=p?.ok?sim.previewGuardSight(p.destination,observed):null;node.hidden=false;node.dataset.affordable=String(!!p?.ok);
+ const p=movePreview,node=el('move-preview');destinationCover=p?.ok?sim.previewDestinationProtection(p.destination,observed):null;destinationSight=p?.ok?guardSightAtDestination(sim,p.destination,observed):null;node.hidden=false;node.dataset.affordable=String(!!p?.ok);
  const acts=(p?.obstacles||[]).map(o=>o.action+(o.ap?' +'+o.ap+' AP':'')).join(' · ');
  node.textContent=p?.reason==='locked'?'Bloqueada por cerradura electrónica · '+acts+' desde la puerta':p?.reason==='occupied'?'Ruta bloqueada · '+acts:p?.route.length?p.ap+' AP · '+p.distance.toFixed(1)+' u'+(acts?' · '+acts:'')+' · '+(p.ok?(p.available-p.ap)+' AP restantes':p.reason==='stationary'?'Sin desplazamiento':'AP insuficientes'):'Ruta no disponible';if(p?.ok){const mover=sim.selection()[0];node.textContent+=' · '+(mover.crouch?'Silencioso':'Pasos audibles a '+NOISE.step.toString().replace('.',',')+' u');if(sim.lightAt(p.destination.x,p.destination.y)>=.5)node.textContent+=' · Bajo un foco'+(mover.crouch?': agachado se te ve como de pie':'');}
  if(p?.partial)node.textContent+=' · Avance parcial · Destino completo: '+p.requestedAp+' AP · Confirma con otro clic/toque';

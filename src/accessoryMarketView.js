@@ -26,16 +26,28 @@ export function createAccessoryMarketView({anchor,getWallet,getChoices,getSavedC
  const list=document.createElement('div');list.className='market-stock-list';
  panel.append(summary,status,list);anchor.after(panel);
  const sort=document.getElementById('market-sort');
- let signature='';
+ let signature='',selectedId=null;
  function refresh(){
   if(!panel.open)return;
   const wallet=getWallet(),allowed=canTrade(),rows=accessoryMarketRows(wallet,getChoices(),getSavedChoices(),sort?.value),stamp=JSON.stringify([allowed,wallet.balance,rows]);
   if(signature===stamp)return;signature=stamp;
-  const focused=document.activeElement,previous=list.contains(focused)?{id:focused.dataset.accessoryId,kind:focused.dataset.accessoryAction}:null;
+  const focused=document.activeElement,previous=list.contains(focused)&&focused.dataset.accessoryId?{id:focused.dataset.accessoryId,kind:focused.dataset.accessoryAction}:null;
+  const pickerFocused=list.contains(focused)&&focused.matches('select');
   const target=stockFocusTarget(rows,previous,allowed);let focusButton=null;
   list.replaceChildren();
+  if(!rows.length)return;
+  if(!rows.some(row=>row.id===selectedId))selectedId=rows[0].id;
+  const nav=document.createElement('nav');nav.className='nexo-showcase-nav';nav.setAttribute('aria-label','Expositor de accesorios');
+  const picker=document.createElement('select');picker.setAttribute('aria-label','Elegir accesorio');
+  const prev=document.createElement('button'),next=document.createElement('button'),position=document.createElement('output');
+  prev.type=next.type='button';prev.textContent='‹';next.textContent='›';
+  prev.setAttribute('aria-label','Accesorio anterior');next.setAttribute('aria-label','Accesorio siguiente');
+  position.setAttribute('aria-live','polite');
+  for(const row of rows){const option=document.createElement('option');option.value=row.id;option.textContent=row.name;picker.append(option);}
+  nav.append(prev,picker,next,position);list.append(nav);
+  const cards=[];
   for(const row of rows){
-   const card=document.createElement('article');card.className='market-stock-item';card.dataset.marketUnavailable=String(!row.buy&&!row.sell);card.dataset.buyBlocked=row.buyReason??'';
+   const card=document.createElement('article');card.className='market-stock-item';card.dataset.accessoryOffer=row.id;card.dataset.marketUnavailable=String(!row.buy&&!row.sell);card.dataset.buyBlocked=row.buyReason??'';
    const name=document.createElement('strong');name.textContent=row.name;
    const stock=document.createElement('small');stock.textContent=row.owned+' en propiedad · '+row.assigned+' asignadas · '+row.available+' libres';
    const actions=document.createElement('div');actions.className='market-stock-actions';
@@ -51,9 +63,20 @@ export function createAccessoryMarketView({anchor,getWallet,getChoices,getSavedC
     actions.append(b);
    }
    const supply=document.createElement('small');supply.className='market-vendor-stock';supply.textContent=row.vendor?'Nexo: '+row.vendor+' disponibles':'Nexo: agotado';card.append(name);const art=createAccessoryArt(row.id);if(art)card.append(art);card.append(marketPriceLabel(row.id,row.price));const effect=createAccessoryEffectNote(row.id);if(effect)card.append(effect);card.append(supply,stock,actions);
-   list.append(card);
+   cards.push(card);list.append(card);
   }
-  if(previous)(focusButton||panel.closest('dialog')?.querySelector('button[data-nexo-counter=accessories]')||summary).focus({preventScroll:true});
+  function show(id){
+   const index=rows.findIndex(row=>row.id===id);if(index<0)return;
+   selectedId=id;picker.value=id;cards.forEach((card,i)=>{card.hidden=i!==index;});
+   prev.disabled=index===0;next.disabled=index===rows.length-1;
+   position.textContent=(index+1)+' / '+rows.length;
+  }
+  picker.onchange=()=>show(picker.value);
+  prev.onclick=()=>show(rows[rows.findIndex(row=>row.id===selectedId)-1]?.id);
+  next.onclick=()=>show(rows[rows.findIndex(row=>row.id===selectedId)+1]?.id);
+  show(selectedId);
+  if(previous)(focusButton||picker).focus({preventScroll:true});
+  else if(pickerFocused)picker.focus({preventScroll:true});
  }
  sort?.addEventListener('change',refresh);
  panel.addEventListener('toggle',refresh);

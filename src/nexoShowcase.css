@@ -77,3 +77,18 @@
  }
  #fixer-market[data-nexo-counter=weapons] #nexo-weapon-filters[data-filters-open=false]{display:none}
 }
+
+/* Accessories share the single-object counter, not a stock-card wall. */
+#fixer-market #market-accessories .market-stock-list{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+#fixer-market #market-accessories [data-accessory-offer][hidden]{display:none!important}
+#fixer-market #market-accessories [data-accessory-offer]{
+ min-width:0;padding:clamp(12px,2vw,24px);gap:10px;
+ background:linear-gradient(145deg,#293230,#151f23);border-radius:1px;
+}
+#fixer-market #market-accessories [data-accessory-offer]>strong{font:600 clamp(1.2rem,2.4vw,1.8rem)/1.2 Georgia,serif;color:#e8d8b8}
+#fixer-market #market-accessories [data-accessory-offer] .weapon-family-art{
+ width:min(340px,100%);align-self:center;justify-self:center;margin:auto;
+}
+#fixer-market #market-accessories [data-accessory-offer] .weapon-art-viewport{aspect-ratio:3/2;max-height:clamp(120px,24dvh,230px)}
+#fixer-market #market-accessories .market-stock-actions{display:flex;flex-wrap:wrap;gap:8px}
+#fixer-market #market-accessories .market-stock-actions button{flex:1 1 125px;min-width:0;min-height:44px}

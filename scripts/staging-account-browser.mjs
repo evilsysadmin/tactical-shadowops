@@ -10,7 +10,8 @@ export async function assertStagingAccountBrowser(browser){
  const ctx=await browser.newContext({viewport:{width:1280,height:900}});
  let subject=a,available=true,first=true,releaseRead,cloudEnabled=false,loads=0,writes=0;
  const running=process.env.GITHUB_SHA,versioned=/^[a-f0-9]{40}$/.test(running||'');
- let published=running,needsRenewal=false;const releaseEvents=[];
+ let published=running,needsRenewal=false,expiredRead=false;const releaseEvents=[];
+ let releaseExpiredRenewal=()=>{},expiredRenewalGate;
  const issuer='https://id-staging.shadowops.dpdns.org';
  const gate=new Promise(resolve=>{releaseRead=resolve;});
  const root=resolve('dist');
@@ -25,8 +26,9 @@ export async function assertStagingAccountBrowser(browser){
    if(url.origin!==host){await route.abort();return;}
    if(url.pathname==='/api/tactical/session'){
     releaseEvents.push('session');
+    if(expiredRead&&route.request().method()==='GET'){await route.fulfill({json:{identity:'tactical',subject,expires_at:Math.floor(Date.now()/1000)-1}});return;}
     if(needsRenewal&&route.request().method()==='GET'){await route.fulfill({status:401,json:{error:'expired'}});return;}
-    if(route.request().method()==='POST'){assert.equal(route.request().postDataJSON().token,'synthetic-renewal-token');needsRenewal=false;releaseEvents.push('session-renewed');}
+    if(route.request().method()==='POST'){assert.equal(route.request().postDataJSON().token,'synthetic-renewal-token');needsRenewal=false;if(expiredRead){await expiredRenewalGate;expiredRead=false;}releaseEvents.push('session-renewed');}
     if(first){first=false;await gate;}
     await route.fulfill(available?{json:{identity:'tactical',subject,expires_at:Math.floor(Date.now()/1000)+110,...(cloudEnabled?{cloud_save:true}:{})}}:{status:503,json:{error:'unavailable'}});
     return;
@@ -115,6 +117,19 @@ export async function assertStagingAccountBrowser(browser){
   await page.waitForFunction(()=>document.body.dataset.deployment==='deployed');
   await page.locator('#game').waitFor({state:'visible'});
   await page.evaluate(()=>{window.__tacticalSessionContinuity='same-document';});
+  // A stale 200 receipt is not a valid lease or a permanent logout.
+  expiredRead=true;expiredRenewalGate=new Promise(resolve=>{releaseExpiredRenewal=resolve;});releaseEvents.length=0;
+  await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
+  await page.getByRole('heading',{name:'Reconectando con ShadowOps ID'}).waitFor({state:'visible'});
+  assert.equal(await page.locator('body').evaluate(el=>el.inert),true);
+  assert.ok(await page.locator('#game').isHidden());
+  assert.equal(await page.locator('html').getAttribute('data-session-last-failure'),'read-receipt-expired');
+  releaseExpiredRenewal();
+  await page.locator('#game').waitFor({state:'visible',timeout:15000});
+  assert.equal(await page.evaluate(()=>window.__tacticalSessionContinuity),'same-document');
+  assert.equal(await page.locator('html').getAttribute('data-session-check'),'verified');
+  assert.equal(await page.locator('html').getAttribute('data-session-last-failure'),'read-receipt-expired');
+  assert.ok(releaseEvents.includes('central-renew')&&releaseEvents.includes('session-renewed'));
   available=false;
   await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
   await page.waitForFunction(()=>document.documentElement.dataset.sessionCheck==='retrying');
@@ -171,5 +186,5 @@ export async function assertStagingAccountBrowser(browser){
   await page.locator('#mission-selection').waitFor({state:'visible',timeout:30000});
   assert.equal(loads,2);assert.equal(writes,1);
   console.log('Staging synthetic browser account isolation, unavailable-session and cloud opt-in checks passed');
- }finally{releaseRead();await ctx.close();}
+ }finally{releaseRead();releaseExpiredRenewal();await ctx.close();}
 }

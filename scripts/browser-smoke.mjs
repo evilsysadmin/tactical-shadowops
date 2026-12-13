@@ -287,6 +287,8 @@ try{
   }
   if(width===1920)await capture(page,{path:'artifacts/wide-desktop-1920.png'});
  }
+ // Briefing-known objectives are annotated on the playable desktop map.
+ await page.waitForFunction(()=>document.querySelector('#game').dataset.knownObjectiveLabels==='objective,exit');
  // Desktop focus mode is opt-in, reversible and retains the end-turn controls.
  await page.locator('#a0').click();
  await page.locator('#desktop-hud-toggle').click();
@@ -308,6 +310,7 @@ try{
  assert.ok(await page.locator('#pause').isVisible());
  assert.ok(await page.locator('#fit').isVisible());
  assert.equal(await page.locator('#desktop-hud-toggle').getAttribute('aria-pressed'),'true');
+ assert.equal(await page.locator('#game').getAttribute('data-known-objective-labels'),'objective,exit');
  await capture(page,{path:'artifacts/desktop-immersive-hud.png'});
  // Reconnaissance is read-only and available in either desktop layout.
  async function checkDesktopKnownMap(){

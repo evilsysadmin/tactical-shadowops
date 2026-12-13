@@ -107,3 +107,16 @@ export function drawBodySearchMarker(g,guard,S){
   g.lineBetween(x-4*k,y,x-1*k,y+2*k);g.lineBetween(x-1*k,y+2*k,x+4*k,y-3*k);
  }else g.lineBetween(x-3*k,y,x+3*k,y);
 }
+
+// The briefing discloses these fixed coordinates. Never derive labels from
+// hidden actors, unobserved intel, or the informant's current position.
+export function knownObjectiveLabels(sim){
+ const s=sim.state;if(s.phase!=='active')return [];
+ const labels=[];
+ if(s.rescueOnly?!s.rescue?.released:s.carrier===null){
+  labels.push({id:'objective',x:sim.objective.x,y:sim.objective.y,label:s.rescueOnly?'ÚLTIMA UBICACIÓN':'OBJETIVO',color:'#f0c46c'});
+ }
+ const {ready}=extractionVisual(sim);
+ labels.push({id:'exit',x:sim.exit.x,y:sim.exit.y,label:ready?'EXTRACCIÓN LISTA':'EXTRACCIÓN',color:ready?'#a7f1cf':'#f0cd88'});
+ return labels;
+}

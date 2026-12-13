@@ -1001,9 +1001,17 @@ try{
   await stockPage.getByRole('button',{name:'Suministro anterior'}).click();
   assert.notEqual(await supplyPicker.inputValue(),'jammer');
   await supplyPicker.selectOption('norinco-surplus');
+  await stockPage.locator('[data-nexo-service="identify"]').click();
+  assert.ok(await stockPage.locator('#market-stock').isHidden());
+  await stockPage.locator('[data-nexo-service="trade"]').click();
+  assert.ok(await stockPage.locator('#market-stock').isVisible());
+  assert.equal(await supplyPicker.inputValue(),'norinco-surplus');
   for(const width of [360,390,430]){
    await stockPage.setViewportSize({width,height:844});
    assert.equal(await stockPage.locator('#fixer-market').evaluate(e=>e.scrollWidth>e.clientWidth+1),false);
+   const serviceBoxes=await stockPage.locator('.nexo-service-nav button').evaluateAll(buttons=>buttons.map(b=>{const r=b.getBoundingClientRect();return {top:r.top,height:r.height,width:r.width};}));
+   assert.equal(serviceBoxes.length,4);
+   assert.ok(serviceBoxes.every(b=>Math.abs(b.top-serviceBoxes[0].top)<1&&b.height>=44&&b.width>=44),'one row of accessible Nexo destinations');
   }
   await stockPage.setViewportSize({width:1280,height:900});
   const buy=stockPage.locator('[data-stock-buy="norinco-surplus"]'),sell=stockPage.locator('[data-stock-sell="norinco-surplus"]');

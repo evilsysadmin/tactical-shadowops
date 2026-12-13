@@ -27,17 +27,30 @@ export function stockFocusTarget(rows,previous,allowed){
 export function createStockView({getWallet,canTrade,buy,sell,onChange}){
  const panel=document.getElementById('market-stock'),list=document.getElementById('market-stock-list'),total=document.getElementById('market-stock-total'),status=document.getElementById('market-stock-status');
  const sort=document.getElementById('market-sort');
- let signature='';
+ const jammer=document.getElementById('jammer-buy')?.closest('article');
+ if(jammer)jammer.dataset.stockOffer='jammer';
+ let signature='',selectedId=null;
  function refresh(){
   const wallet=getWallet(),allowed=canTrade(),rows=stockRows(wallet,sort?.value),stamp=JSON.stringify([allowed,wallet.balance,rows]);if(stamp===signature)return;signature=stamp;
   const count=rows.reduce((sum,r)=>sum+r.count,0);
   total.textContent='Compra y venta · '+count+(count===1?' lote':' lotes');
-  const focused=document.activeElement,previous=list.contains(focused)?{id:focused.dataset.stockBuy??focused.dataset.stockSell,kind:focused.dataset.stockBuy?'buy':'sell'}:null;
+  const focused=document.activeElement,previous=list.contains(focused)&&(focused.dataset.stockBuy||focused.dataset.stockSell)?{id:focused.dataset.stockBuy??focused.dataset.stockSell,kind:focused.dataset.stockBuy?'buy':'sell'}:null;
+  const pickerFocused=list.contains(focused)&&focused.matches('select');
+  const jammerFocused=jammer?.contains(focused)?focused:null;
   const target=stockFocusTarget(rows,previous,allowed);
   let focusButton=null;
-  list.replaceChildren();
+  const offers=[...rows.map(row=>({id:row.id,label:row.label})),...(jammer?[{id:'jammer',label:'Inhibidor electrónico'}]:[])];
+  if(!offers.some(row=>row.id===selectedId))selectedId=offers[0]?.id??null;
+  const nav=document.createElement('nav');nav.className='nexo-showcase-nav';nav.setAttribute('aria-label','Mostrador de suministros');
+  const picker=document.createElement('select');picker.setAttribute('aria-label','Elegir suministro');
+  const prev=document.createElement('button'),next=document.createElement('button'),position=document.createElement('output');
+  prev.type=next.type='button';prev.textContent='‹';next.textContent='›';
+  prev.setAttribute('aria-label','Suministro anterior');next.setAttribute('aria-label','Suministro siguiente');position.setAttribute('aria-live','polite');
+  for(const row of offers){const option=document.createElement('option');option.value=row.id;option.textContent=row.label;picker.append(option);}
+  nav.append(prev,picker,next,position);list.replaceChildren(nav);
+  const cards=[];
   for(const row of rows){
-   const card=document.createElement('article');card.className='market-stock-item';card.dataset.marketUnavailable=String(!row.buy&&!row.sell);card.dataset.buyBlocked=row.buyReason??'';
+   const card=document.createElement('article');card.className='market-stock-item';card.dataset.stockOffer=row.id;card.dataset.marketUnavailable=String(!row.buy&&!row.sell);card.dataset.buyBlocked=row.buyReason??'';
    const name=document.createElement('strong');name.textContent=row.label;
    const quality=document.createElement('small');quality.textContent=row.quality;
    const quantity=document.createElement('span'),count=document.createElement('b');count.dataset.stockCount=row.id;count.textContent=String(row.count);quantity.append('Existencias: ',count);
@@ -52,9 +65,23 @@ export function createStockView({getWallet,canTrade,buy,sell,onChange}){
     actions.append(b);
    }
    const supply=document.createElement('small');supply.className='market-vendor-stock';supply.textContent=row.vendor?'Nexo: '+row.vendor+' lotes disponibles':'Nexo: agotado';card.append(name,marketPriceLabel(row.id,row.price),supply,quality,quantity,actions);
-   list.append(card);
+   cards.push(card);list.append(card);
   }
-  if(previous){if(focusButton)focusButton.focus({preventScroll:true});else (panel.closest('dialog')?.querySelector('button[data-nexo-counter=stock]')||panel.querySelector('summary'))?.focus({preventScroll:true});}
+  // Move the existing jammer node; never recreate its live controls or handlers.
+  if(jammer){cards.push(jammer);list.append(jammer);}
+  function show(id){
+   const index=offers.findIndex(row=>row.id===id);if(index<0)return;
+   selectedId=id;picker.value=id;cards.forEach((card,i)=>{card.hidden=i!==index;});
+   prev.disabled=index===0;next.disabled=index===offers.length-1;
+   position.textContent=(index+1)+' / '+offers.length;
+  }
+  picker.onchange=()=>show(picker.value);
+  prev.onclick=()=>show(offers[offers.findIndex(row=>row.id===selectedId)-1]?.id);
+  next.onclick=()=>show(offers[offers.findIndex(row=>row.id===selectedId)+1]?.id);
+  show(selectedId);
+  if(previous)(focusButton||picker).focus({preventScroll:true});
+  else if(pickerFocused)picker.focus({preventScroll:true});
+  else if(jammerFocused)(jammerFocused.disabled?picker:jammerFocused).focus({preventScroll:true});
  }
  sort?.addEventListener('change',refresh);
  panel.addEventListener('toggle',()=>{if(panel.open)refresh();});

@@ -62,6 +62,8 @@
 #fixer-market [data-market-unavailable="true"]{filter:grayscale(1);border-color:#555c60}
 #fixer-market [data-market-unavailable="true"] .market-price{color:#f0f0f0}
 #fixer-market #market-status{color:#dacbaa;background:#0b1419dc;padding:4px 8px;margin:4px 0}
+/* Leave the live region mounted, but do not reserve a row until there is news. */
+#fixer-market #market-status:empty{margin:0;padding:0}
 @media(max-width:620px){#fixer-market{width:calc(100vw - 12px);max-height:calc(100dvh - 12px);min-height:0;padding:10px;background-size:auto 410px;background-position:34% top;background-color:#0b1115}#fixer-market[data-art-state="ready"] .fixer-terminal{min-height:240px;grid-template-columns:1fr;grid-template-rows:1fr auto;align-content:end}#fixer-market[data-art-state="ready"] .fixer-terminal>div:nth-child(2){grid-column:1;grid-row:2;justify-self:stretch;max-width:none}#fixer-market[data-art-state="ready"] .fixer-funds{grid-column:1;grid-row:1;justify-self:end;align-self:start;display:grid;gap:2px}#fixer-market #market-list{grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr))}}
 
 /* Physical-looking category selectors, not a third administrative dropdown. */
@@ -553,7 +555,7 @@ body[data-deployment=briefing] #predeployment-screen .briefing-actions #deploy-s
  #fixer-market[open][data-art-state=ready] .fixer-control select{
   min-height:36px;padding:4px 8px;
  }
- #fixer-market[open][data-art-state=ready] #market-status{
+ #fixer-market[open][data-art-state=ready] #market-status:not(:empty){
   margin:2px 0;padding:3px 4px;
  }
  #fixer-market[open][data-art-state=ready] :is(#market-stock,#market-accessories){

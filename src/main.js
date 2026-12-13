@@ -868,15 +868,20 @@ function showReport(){
  el('report-score').textContent=report.score+' pts';
  el('report-full-details').open=false;
  el('report-time-metric').textContent=report.seconds+' s';
- el('report-health-metric').textContent=report.health+'/200';
+ const operativeRows=operativeContributions(sim.state,report);
+ // Report actual HP; the scoring ledger separately uses normalized health.
+ const squadHealth=operativeRows.reduce((total,row)=>total+row.health,0);
+ const squadMaxHealth=operativeRows.reduce((total,row)=>total+row.maxHealth,0);
+ const squadHealthLabel=squadHealth+'/'+squadMaxHealth+' HP';
+ el('report-health-metric').textContent=squadHealthLabel;
  el('report-alert-metric').textContent=report.peak+'%';
  renderMissionScoreBreakdown(report);
- el('report-stats').textContent=(difficultyLabel(difficulty)?difficultyLabel(difficulty)+' · ':'')+report.seconds+' s · Salud del equipo '+report.health+'/200 · Disparos '+report.shots+' · Vigilantes fuera de combate '+report.neutralized+(report.takedowns?' (derribos '+report.takedowns+')':'')+' · Cuerpos descubiertos '+report.bodiesFound+(report.alarm?' · Alarma general':'')+' · Pico de detección '+report.peak+'%'+(report.ghost?' · Fantasma +100':'');
+ el('report-stats').textContent=(difficultyLabel(difficulty)?difficultyLabel(difficulty)+' · ':'')+report.seconds+' s · Salud del equipo '+squadHealthLabel+' · Disparos '+report.shots+' · Vigilantes fuera de combate '+report.neutralized+(report.takedowns?' (derribos '+report.takedowns+')':'')+' · Cuerpos descubiertos '+report.bodiesFound+(report.alarm?' · Alarma general':'')+' · Pico de detección '+report.peak+'%'+(report.ghost?' · Fantasma +100':'');
  el('report-best').textContent='Operación '+sim.operation.label+' · récord '+best+(report.success&&report.score>previous?' · Nuevo récord':'')+' · Mejor global: '+globalBest;
  const intelReport=el('report-intel');intelReport.hidden=!report.intelAvailable;intelReport.textContent=report.intelSecured?'Intel secundaria asegurada · Distinción obtenida':'Intel secundaria no asegurada'+(readBest(intelKey())?' · Distinción previa conservada':'');
  const contract=contractOutcome(sim,report);const transmission=renderMissionPayment(report,contract);const result=recordContractOutcome(contractRecord,contract),contactDebrief=contractContactDebrief(contractRecord,result.record,contract);contractRecord=result.record;writeContractRecord(deploymentStorage(),contractRecord);const contractNode=el('report-contract');contractNode.textContent='Contrato opcional · '+contract.name+' · '+(contract.fulfilled?'Cumplido':'No cumplido')+(result.first?' · Primera vez':'')+(result.collection?' · Nueva distinción: Maestro de contratos':'')+ ' · '+contractRecordLabel(contractRecord,contract.id)+(contactDebrief?' · '+contactDebrief:'');contractNode.dataset.fulfilled=String(contract.fulfilled);
  const contributions=el('report-contributions');
- contributions.replaceChildren(...operativeContributions(sim.state,report).map(o=>{
+ contributions.replaceChildren(...operativeRows.map(o=>{
   const li=document.createElement('li'),name=document.createElement('strong'),detail=document.createElement('span');
   name.textContent=o.name;detail.textContent=o.health+'/'+o.maxHealth+' HP · '+(o.facts.join(' · ')||'Sin otras acciones destacadas registradas');
   li.append(name,detail);return li;

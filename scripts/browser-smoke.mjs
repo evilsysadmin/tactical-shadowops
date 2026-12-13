@@ -906,6 +906,18 @@ try{
    assert.ok(crop.hiddenSourceTop<76&&crop.copyBelow,'tablet crop retains the top of Nexo’s head at '+width+'px');
   }
   await stockPage.setViewportSize({width:390,height:844});
+  const filterToggle=stockPage.getByRole('button',{name:'Filtros',exact:true});
+  assert.ok(await stockPage.locator('#market-filter').isHidden());
+  await filterToggle.click();
+  assert.equal(await filterToggle.getAttribute('aria-expanded'),'true');
+  await stockPage.locator('#market-filter').selectOption('owned');
+  const activeFilters=stockPage.getByRole('button',{name:'Filtros activos',exact:true});
+  await activeFilters.click();
+  assert.ok(await stockPage.locator('#market-filter').isHidden());
+  assert.equal(await stockPage.locator('#market-filter').inputValue(),'owned');
+  await activeFilters.click();
+  await stockPage.locator('#market-filter').selectOption('all');
+  await filterToggle.click();
 
   assert.ok(await stockPage.locator('#fixer-funds').isVisible());
   assert.ok(await stockPage.evaluate(()=>{const d=document.querySelector('#fixer-market');return d.scrollWidth<=d.clientWidth+1;}),'market art does not introduce horizontal overflow');

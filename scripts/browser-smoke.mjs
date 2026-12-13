@@ -129,6 +129,20 @@ try{
  assert.ok(await page.locator('#hub-hideout-panel').isVisible());
  assert.equal(page.url(),hideoutUrl,'Escape at the root stays in the game');
  assert.equal(await page.locator('#hideout-scene [data-hideout-target]').count(),6);
+ const tableHotspot=page.locator('#hideout-scene [data-hideout-target="story-dossier"]');
+ for(const leave of [()=>page.keyboard.press('Escape'),()=>page.locator('#hub-return-hideout').click()]){
+  await tableHotspot.press('Enter');
+  assert.ok(await page.locator('#hub-operations-panel').isVisible());
+  assert.equal(await page.evaluate(()=>document.activeElement?.id),'story-dossier');
+  await leave();
+  assert.ok(await page.locator('#hub-operations-panel').isHidden());
+  assert.ok(await tableHotspot.evaluate(button=>document.activeElement===button),'return focus to the room hotspot that opened the table');
+ }
+ await tableHotspot.press('Enter');
+ await page.locator('#hideout-scene').evaluate(scene=>{scene.hidden=true;});
+ await page.keyboard.press('Escape');
+ assert.equal(await page.evaluate(()=>document.activeElement?.id),'hub-open-operations','unavailable scene falls back to the direct shortcut');
+ await page.locator('#hideout-scene').evaluate(scene=>{scene.hidden=false;});
  for(const [width,height] of [[1693,830],[1440,810],[1024,640]]){
   await page.setViewportSize({width,height});
   const room=await page.evaluate(()=>{

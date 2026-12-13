@@ -1033,19 +1033,27 @@ for(const id of ['open-fixer-market','open-fixer-selection'])el(id).onclick=()=>
 el('open-contract-board').onclick=()=>openMarket('contracts');
  // Optional art never gates access to existing operations or service controls.
  const hideoutArt=el('hideout-art'),hideoutScene=el('hideout-scene');
- const showOperations=(open,focus=true)=>{
+ let operationsOpener=null;
+ const showOperations=(open,opener=null)=>{
   if(!briefing||!selectingMission)return;
+  const shortcut=el('hub-open-operations');
+  if(open)operationsOpener=opener??shortcut;
   el('hub-hideout-panel').hidden=open;
   el('hub-operations-panel').hidden=!open;
   el('hub-return-hideout').hidden=!open;
-  el('hub-open-operations').setAttribute('aria-expanded',String(open));
+  shortcut.setAttribute('aria-expanded',String(open));
   el('selection-title').textContent=open?'Mesa de operaciones':'La guarida';
-  if(focus){
-   const target=el(open?'story-dossier':'hub-open-operations');
-   if(open)target.tabIndex=-1;
+  if(open){
+   const target=el('story-dossier');
+   target.tabIndex=-1;
    target.focus({preventScroll:true});
-   el('mission-selection').querySelector('.mission-selection-scroll').scrollTop=0;
+  }else{
+   operationsOpener?.focus({preventScroll:true});
+   // The scene hotspot may be gone after a resize or an art fallback.
+   if(!operationsOpener||document.activeElement!==operationsOpener)shortcut.focus({preventScroll:true});
+   operationsOpener=null;
   }
+  el('mission-selection').querySelector('.mission-selection-scroll').scrollTop=0;
  };
  el('hub-open-operations').onclick=()=>showOperations(true);
  el('hub-return-hideout').onclick=()=>showOperations(false);
@@ -1075,7 +1083,7 @@ el('open-contract-board').onclick=()=>openMarket('contracts');
    if(!briefing||!selectingMission)return;
    const target=el(hotspot.dataset.hideoutTarget);
    if(target.id==='story-dossier'){
-    showOperations(true);
+    showOperations(true,hotspot);
    }else target.click();
   };
  }

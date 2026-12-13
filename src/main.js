@@ -1277,7 +1277,7 @@ function premiumActor(p,hostile,fx){
  let sprite=actorSprites.get(p);
  if(!sprite){sprite=premiumScene.add.image(0,0,'premium-'+key,'idle').setDepth(2);actorSprites.set(p,sprite);}
  const s=sim.state,active=s.phase==='active'&&!s.paused&&(s.mode!=='turns'||s.turn.stage!=='player');
- const motion=actorMotion.sample(p,visualTime,{active,shooting:fx.shooting,reduced:reducedMotion.matches});
+ const motion=actorMotion.sample(p,visualTime,{active,shooting:fx.shooting,reduced:reducedMotion.matches,travelPending:hostile||(!p.waiting&&!!p.route?.length)});
  const angle=angles.get(p)??p.angle??0,falling=p.hp===0&&fx.fall!==null&&fx.fall<1;
  const pose=actorPose(falling?{...p,hp:1}:p,angle,motion.moving,motion.aiming);
  if(falling&&fx.fall>=.55){pose.frame='down';pose.rotation=(1-fx.fall)*.5;}

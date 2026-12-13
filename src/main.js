@@ -468,7 +468,7 @@ function updatePreview(x,y,force=false){
  const acts=(p?.obstacles||[]).map(o=>o.action+(o.ap?' +'+o.ap+' AP':'')).join(' · ');
  node.textContent=p?.reason==='locked'?'Bloqueada por cerradura electrónica · '+acts+' desde la puerta':p?.reason==='occupied'?'Ruta bloqueada · '+acts:p?.route.length?p.ap+' AP · '+p.distance.toFixed(1)+' u'+(acts?' · '+acts:'')+' · '+(p.ok?(p.available-p.ap)+' AP restantes':p.reason==='stationary'?'Sin desplazamiento':'AP insuficientes'):'Ruta no disponible';if(p?.ok){const mover=sim.selection()[0];node.textContent+=' · '+(mover.crouch?'Silencioso':'Pasos audibles a '+NOISE.step.toString().replace('.',',')+' u');if(sim.lightAt(p.destination.x,p.destination.y)>=.5)node.textContent+=' · Bajo un foco'+(mover.crouch?': agachado se te ve como de pie':'');}
  if(p?.partial)node.textContent+=' · Avance parcial · Destino completo: '+p.requestedAp+' AP · Confirma con otro clic/toque';
- if(destinationSight)node.textContent+=' · Bajo visión actual de '+destinationSight+' vigilante'+(destinationSight===1?'':'s');
+ if(destinationSight)node.textContent+=' · Destino visto ahora por '+destinationSight+' vigilante'+(destinationSight===1?'':'s');
  if(destinationCover){
   const c=destinationCover,parts=[];
   if(c.exposed)parts.push(c.exposed+' sin protección');

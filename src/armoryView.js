@@ -58,7 +58,7 @@ export function createArmoryView({getSim,getIndex,onChange,getWallet,buy,sell,ge
   prev.type=next.type='button';prev.textContent='‹';next.textContent='›';
   prev.setAttribute('aria-label','Artículo anterior');next.setAttribute('aria-label','Artículo siguiente');
   picker.setAttribute('aria-label','Elegir artículo del expositor');position.setAttribute('aria-live','polite');
-  for(const w of inventory){const option=document.createElement('option');option.value=w.id;option.textContent=w.name;picker.append(option);}
+  for(const [i,w] of inventory.entries()){const option=document.createElement('option');option.value=w.id;option.textContent=(i+1)+'/'+inventory.length+' · '+w.name;picker.append(option);}
   function show(i){
    index=Math.max(0,Math.min(inventory.length-1,i));
    selectedMarketId=inventory[index].id;picker.value=selectedMarketId;

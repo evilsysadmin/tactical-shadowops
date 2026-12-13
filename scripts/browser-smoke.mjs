@@ -1731,8 +1731,8 @@ try{
   const deployed=await wallet();
   const fixture=await extractionPage.evaluate(key=>{
    const save=JSON.parse(localStorage.getItem(key)),s=save.sim.state;
-   Object.assign(s.agents[0],{x:3.5,y:1.5,ap:s.agents[0].apMax,route:[]});
-   Object.assign(s.agents[1],{x:1.5,y:2.5,route:[]});
+   Object.assign(s.agents[0],{x:3.5,y:1.5,ap:s.agents[0].apMax,hp:90,maxHp:120,route:[]});
+   Object.assign(s.agents[1],{x:1.5,y:2.5,hp:100,maxHp:100,route:[]});
    Object.assign(s,{carrier:0,objectiveSalvageRecovered:true,selected:0});
    return save;
   },saveKey);
@@ -1800,6 +1800,10 @@ try{
    assert.deepEqual(layout,{aligned:true,readable:true,noOverflow:true,exitVisible:true},'extracted item and exit fit at '+width+'px');
    if(width===390)await capture(extractionPage,{path:'artifacts/debrief-success-salvage-390.png'});
   }
+  await report.locator('#report-full-details > summary').click();
+  assert.equal(await report.locator('#report-health-metric').textContent(),'190/220 HP');
+  assert.match(await report.locator('#report-stats').textContent(),/Salud del equipo 190\/220 HP/);
+  assert.match(await report.locator('#report-score-breakdown').textContent(),/175\/200 de salud normalizada/,'Resistencia does not inflate scoring');
   await report.locator('#report-missions').click();
   await extractionPage.locator('#mission-selection').waitFor({state:'visible'});
   assert.equal(await extractionPage.locator('#game').evaluate(node=>node.parentElement.inert),false,'leaving debrief restores the field wrapper');

@@ -97,7 +97,7 @@ import {formatFacilityReference,formatWarehouseReference,formatLabReference,form
 import {drawDoor,refreshBeacon,ambientPulse,drawBodySearchMarker} from './sceneryFx.js';
 import {drawSecurityHardware} from './securityArt.js';
 import {drawVentHatch,ventEndpointRole} from './ventArt.js';
-import {DEFAULT_SPRITE_BASE,loadPremium,actorPose,actorKey,fitFrame,atlasFrame} from './sprites.js';
+import {DEFAULT_SPRITE_BASE,loadPremium,actorPose,actorKey,fitFrame,atlasFrame,applyActorFrame} from './sprites.js';
 import {loadDirectionalIdle,directionalIdlePose} from './directionalIdle.js';
 import {loadDirectionalWalk,directionalWalkPose} from './directionalWalk.js';
 import {loadDirectionalAim,directionalAimPose,weaponPoseClass} from './directionalAim.js';
@@ -1264,8 +1264,8 @@ function premiumActor(p,hostile,fx){
  const aim=falling||p.downed||hostile||!p.loadout||pose.frame!=='aim'?null:directionalAimPose(key,pose,angle,family,aimSheets);
  const directional=aim??walk??idle;
  const texture=directional?.texture??'premium-'+key,frame=directional?.frame??pose.frame;
- if(sprite.texture.key!==texture)sprite.setTexture(texture,frame);else sprite.setFrame(frame);
- sprite.setPosition(p.x*S+fx.dx,p.y*S+fx.dy).setRotation(directional?.rotation??pose.rotation).setVisible(true).setAlpha(p.hidden!=null?.38:1);fitFrame(sprite,pose.size*(falling?1-.12*Math.sin(Math.PI*fx.fall):walk?1:motion.scale));
+ applyActorFrame(sprite,{texture,frame,size:pose.size,directional:!!directional,falling,fallProgress:fx.fall,motionScale:motion.scale});
+ sprite.setPosition(p.x*S+fx.dx,p.y*S+fx.dy).setRotation(directional?.rotation??pose.rotation).setVisible(true).setAlpha(p.hidden!=null?.38:1);
  if(fx.hit>0)sprite.setTint(0xffd0b6);else if(p.disguised)sprite.setTint(0xe8b98c);else sprite.clearTint();
  sprite.setDepth(p.hp===0&&!falling?.5:2);
  return true;

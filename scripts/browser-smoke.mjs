@@ -548,6 +548,14 @@ try{
   assert.equal(await page.locator('#touch-orders').getAttribute('aria-pressed'),'true');
   await canvas.scrollIntoViewIfNeeded();
   const contextBox=await canvas.boundingBox();assert.ok(contextBox);
+  {
+   const [x,y]=worldTap(contextBox,4,1.5);
+   await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y,id:1}]});
+   await cdp.send('Input.dispatchTouchEvent',{type:'touchCancel',touchPoints:[]});
+   assert.ok(await page.locator('#fire-menu').isHidden(),'cancelling an armed touch never opens orders');
+   assert.equal(await page.locator('#touch-orders').getAttribute('aria-pressed'),'false');
+   await page.locator('#touch-orders').click();
+  }
   await tap(...worldTap(contextBox,4,1.5));
   await page.locator('#fire-menu').waitFor({state:'visible'});
   assert.equal(await page.locator('#touch-orders').getAttribute('aria-pressed'),'false');

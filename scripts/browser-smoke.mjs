@@ -1328,6 +1328,11 @@ try{
   await patronPage.route('**/hideout-bg.webp',route=>route.fulfill({status:200,contentType:'image/png',body:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jR1sAAAAASUVORK5CYII=','base64')}));
   await patronPage.goto(url,{waitUntil:'domcontentloaded'});
   await patronPage.locator('#hideout-scene[data-art-variant="empty"]').waitFor({state:'visible'});
+  assert.equal(await patronPage.locator('#hideout-scene .hideout-operative-station:visible').count(),0);
+  assert.ok(await patronPage.locator('#hub-echo').isVisible());
+  await patronPage.locator('#hub-echo').click();
+  assert.equal(await patronPage.locator('#dossier-name').textContent(),'Echo');
+  await patronPage.getByRole('button',{name:'Cerrar ficha'}).click();
   await patronPage.locator('#mission-selection').waitFor({state:'visible',timeout:60000});
   await patronPage.locator('#hub-open-comms').click();
   assert.equal(await patronPage.locator('#fixer-market').getAttribute('data-nexo-mode'),'contracts');

@@ -1342,6 +1342,15 @@ try{
   assert.equal(await files.inputValue(),'main');
   await files.selectOption('job:rook-warehouse');
   assert.ok(await patronPage.locator('[data-side-job="rook-warehouse"]').isVisible());
+  const offer=patronPage.locator('[data-side-job="rook-warehouse"]');
+  assert.equal(await offer.locator('.nexo-offer-fee > strong').textContent(),'90 CR');
+  assert.ok(await offer.locator('.nexo-offer-actions [data-nexo-accept]').isVisible());
+  assert.equal(await offer.locator('.nexo-offer-details').evaluate(e=>e.open),false);
+  assert.ok(await offer.locator('[data-nexo-negotiate]').isHidden());
+  await offer.locator('.nexo-offer-details > summary').click();
+  assert.ok(await offer.locator('[data-nexo-negotiate]').isVisible());
+  assert.ok(await offer.locator('[data-nexo-negotiate]').isDisabled());
+  await offer.locator('.nexo-offer-details > summary').click();
   await patronPage.locator('[data-nexo-accept="rook-warehouse"]').click();
   await patronPage.waitForURL(u=>u.searchParams.get('sidejob')==='rook-warehouse'&&u.searchParams.get('scenario')==='warehouse-v1');
   await patronPage.locator('#mission-briefing').waitFor({state:'visible',timeout:60000});

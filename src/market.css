@@ -718,3 +718,31 @@ body[data-deployment=briefing] #predeployment-screen .briefing-actions #deploy-s
  #fixer-market .nexo-workbench-nav output{text-align:center}
  #fixer-market .nexo-workbench-surface{min-height:132px;padding:12px 6px}
 }
+
+/* Contract offer: a quoted fee and decision, not a row of equally weighted controls. */
+#fixer-market .nexo-offer-fee{
+ display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:6px 16px;
+ padding:13px 0 10px;margin-top:8px;border-block:1px solid #8a7959;
+}
+#fixer-market .nexo-offer-fee>small{
+ color:#d5be91;letter-spacing:.08em;font:600 .72rem/1.4 monospace;
+}
+#fixer-market .nexo-offer-fee>strong{
+ color:#f0d7a2;font:600 clamp(1.7rem,3vw,2.4rem)/1 Georgia,serif;
+ white-space:nowrap;
+}
+#fixer-market .nexo-offer-conditions{color:#c8cbbc;font-size:.88rem;line-height:1.45}
+#fixer-market .nexo-offer-actions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 4px;align-items:stretch}
+#fixer-market .nexo-offer-actions button{flex:1 1 155px;min-width:0;min-height:44px;white-space:normal}
+#fixer-market .nexo-offer-actions [data-nexo-accept]:not(:disabled){
+ background:#c7a46a;color:#182021;border:1px solid #ebcd95;font-weight:800;
+}
+#fixer-market .nexo-offer-details{margin-top:8px;border:0;border-top:1px dashed #817254;background:transparent;padding:10px 0 0}
+#fixer-market .nexo-offer-details>summary{cursor:pointer;color:#d7c6a4;font-size:.85rem;min-height:36px}
+#fixer-market .nexo-offer-details[open]>:not(summary){margin-top:8px}
+#fixer-market .nexo-offer-details>button{display:block;width:100%;text-align:left;white-space:normal}
+#fixer-market .nexo-offer-details>button:disabled{opacity:.78}
+@media(max-width:480px){
+ #fixer-market .nexo-offer-actions{display:grid;grid-template-columns:minmax(0,1fr)}
+ #fixer-market .nexo-offer-fee{gap:8px}
+}

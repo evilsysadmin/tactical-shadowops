@@ -1017,6 +1017,8 @@ try{
   const buy=stockPage.locator('[data-stock-buy="norinco-surplus"]'),sell=stockPage.locator('[data-stock-sell="norinco-surplus"]');
   assert.ok(await sell.isDisabled());
   await buy.click();await buy.click();
+  assert.equal(await stockPage.locator('#fixer-market').getAttribute('data-nexo-reaction'),'confirmed');
+  assert.match(await stockPage.locator('.fixer-terminal p:visible').textContent(),/compra registrada/);
   assert.match(await stockPage.locator('#fixer-funds').textContent(),/20 CR/);
   assert.equal(await stockPage.locator('[data-stock-count="norinco-surplus"]').textContent(),'2');
   assert.equal(await supplyPicker.inputValue(),'norinco-surplus');assert.equal(await stockPage.locator('[data-stock-offer]:visible').count(),1);
@@ -1053,6 +1055,7 @@ try{
   await stockPage.evaluate(()=>{const key='tactical-shadowops:economy:v1',wallet=JSON.parse(localStorage.getItem(key));localStorage.setItem(key,JSON.stringify({...wallet,balance:600}));});
   await stockPage.locator('button[data-nexo-counter="weapons"]').click();await stockPage.locator('button[data-nexo-counter="accessories"]').click();
   await accessoryBuy.click();await accessoryBuy.click();assert.equal(await stockPage.locator('#fixer-funds').textContent(),'100 CR');
+  assert.match(await stockPage.locator('.fixer-terminal p:visible').textContent(),/Óptica táctica: compra registrada/);
   assert.ok(await accessoryBuy.isDisabled());await accessorySell.click();assert.equal(await stockPage.locator('#fixer-funds').textContent(),'250 CR');
   assert.equal(await accessoryPicker.inputValue(),'optic');assert.equal(await stockPage.locator('[data-accessory-offer]:visible').count(),1);
   await stockPage.reload({waitUntil:'domcontentloaded'});await stockPage.locator('#game canvas').waitFor({state:'attached',timeout:60000});await stockPage.locator('#mission-selection').waitFor({state:'visible',timeout:60000});await stockPage.locator('#open-fixer-selection').click();await stockPage.locator('button[data-nexo-counter="accessories"]').click();
@@ -1444,6 +1447,8 @@ try{
   assert.match(await nexo.locator('[data-service-serial="3"]').textContent(),/23\/100/);
   await nexo.locator('[data-nexo-service="identify"]').click();
   await pending.locator('[data-nexo-action="identify"]').click();
+  assert.equal(await nexo.getAttribute('data-nexo-reaction'),'confirmed');
+  assert.match(await nexo.locator('.fixer-terminal p:visible').textContent(),/Análisis terminado/);
   assert.equal(await pending.count(),0);
   assert.equal((await readWallet()).balance,350);
   assert.match(await nexo.locator('.nexo-service-status').textContent(),/Identificado.*Veil-4.*Unidad #4.*71\/100.*25 CR abonados/);
@@ -1455,6 +1460,7 @@ try{
   assert.equal(await pending.locator('meter').getAttribute('value'),'71');
   assert.deepEqual(await artDimensions(4),initialArt,'maintenance uses the same art dimensions');
   await pending.locator('[data-nexo-action="maintain"]').click();
+  assert.match(await nexo.locator('.fixer-terminal p:visible').textContent(),/Restauración terminada/);
   const maintained=await readWallet();
   assert.equal(maintained.balance,292);
   assert.match(await nexo.locator('.nexo-service-status').textContent(),/Restaurado.*Veil-4.*Unidad #4.*100\/100.*58 CR abonados/);
@@ -1462,6 +1468,8 @@ try{
   assert.deepEqual(await artDimensions(3),beforeRepairArt,'remaining maintenance art never expands');
   assert.equal(await pending.count(),0);
   await nexo.locator('[data-nexo-service="trade"]').click();
+  assert.equal(await nexo.getAttribute('data-nexo-reaction'),null);
+  assert.doesNotMatch(await nexo.locator('.fixer-terminal p:visible').textContent(),/Restauración terminada/);
   assert.ok(await nexo.locator('#market-list').isVisible());
  }finally{await identificationPage.close();}
  // Paid jobs: exercise the production Nexo -> briefing -> deployment -> reload -> abort path.

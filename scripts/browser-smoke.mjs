@@ -1006,6 +1006,8 @@ try{
   await stockPage.locator('button[data-nexo-counter="accessories"]').click();
   assert.ok(await stockPage.locator('#market-stock').isHidden());assert.ok(await stockPage.locator('#market-list').isHidden());assert.equal(await stockPage.locator('#market-stock').getAttribute('open'),null);assert.ok(await stockPage.locator('#market-accessories').isVisible());
   const accessoryPicker=stockPage.locator('#market-accessories select[aria-label="Elegir accesorio"]');
+  // Opening details queues its toggle event; test the rendered picker, not the empty panel.
+  await accessoryPicker.waitFor({state:'visible'});
   assert.equal(await accessoryPicker.locator('option').count(),3);
   assert.equal(await stockPage.locator('[data-accessory-offer]:visible').count(),1);
   await accessoryPicker.selectOption('optic');

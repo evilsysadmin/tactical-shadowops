@@ -1,7 +1,7 @@
 import {createClientHistory} from './mercenaryDossiers.js';
 import {createClientPortrait} from './clientPortraits.js';
 import {clientMemoryVoice} from './clientMemoryVoice.js';
-import {fixerServiceGreeting} from './fixerDialogue.js';
+import {fixerServiceGreeting,fixerGreeting,fixerWorkshopReply,currentFixerReaction,clearFixerReaction,showFixerReaction} from './fixerDialogue.js';
 import {contractRequirements} from './mercenaryContractRequirements.js';
 import {helixDossier,HELIX_CHOICES,helixClientRelationship,HELIX_FOLLOWUPS} from './mercenaryNarrative.js';
 import {advanceQuote} from './mercenaryAdvances.js';
@@ -82,7 +82,7 @@ export function createNexoServices(dialog,{getWallet,allowed,identify,maintain,o
  serviceDialogue.setAttribute('aria-live','polite');
  tradeDialogue?.after(serviceDialogue);
  function sayService(wallet,rows){
-  const line=fixerServiceGreeting(wallet,mode,rows);
+  const line=currentFixerReaction(dialog)||fixerServiceGreeting(wallet,mode,rows);
   if(serviceDialogue.textContent!==line)serviceDialogue.textContent=line;
  }
  const tradeNodes=[...dialog.children].filter(e=>e.matches('.market-category-nav,#market-category,.fixer-toolbar,#market-status,#market-stock,#market-accessories,#market-list,small'));
@@ -97,6 +97,7 @@ export function createNexoServices(dialog,{getWallet,allowed,identify,maintain,o
  let selectedCounter='weapons';
  const counterPanels={accessories:dialog.querySelector('#market-accessories'),stock:dialog.querySelector('#market-stock')};
  function selectCounter(next){
+  if(selectedCounter!==next){clearFixerReaction(dialog);if(dialog.dataset.nexoMode==='trade'&&tradeDialogue)tradeDialogue.textContent=fixerGreeting(getWallet());}
   selectedCounter=next;
   dialog.dataset.nexoCounter=next;
   for(const [id,button] of counterButtons)button.setAttribute('aria-pressed',String(id===next));
@@ -326,6 +327,7 @@ export function createNexoServices(dialog,{getWallet,allowed,identify,maintain,o
     if(!allowed()||button.disabled)return;
     const result=mode==='identify'?identify(row.serial,row.cost):maintain(row.serial,row.condition);
     status.textContent=nexoServiceReceipt(result,row.serial,mode);
+    showFixerReaction(dialog,fixerWorkshopReply(result,mode),result);
     if(result?.accepted)workbenchSelection[mode]=(rows[index+1]??rows[index-1])?.serial??null;
     signature='';refresh();onChange();
    };
@@ -335,18 +337,19 @@ export function createNexoServices(dialog,{getWallet,allowed,identify,maintain,o
   }
  }
  function select(next){
-  if(mode!==next)selectedFile=null;
+  if(mode!==next){selectedFile=null;clearFixerReaction(dialog);}
   mode=next;signature='';status.textContent='';dialog.dataset.nexoMode=next;
   if(next==='trade')selectCounter(selectedCounter);
   else for(const details of Object.values(counterPanels))if(details)details.open=false;
   panel.hidden=next==='trade';
-  if(tradeDialogue)tradeDialogue.hidden=next!=='trade';
+  if(tradeDialogue){tradeDialogue.hidden=next!=='trade';if(next==='trade')tradeDialogue.textContent=currentFixerReaction(dialog)||fixerGreeting(getWallet());}
   serviceDialogue.hidden=next==='trade';
   const sceneCopy=serviceScenes[next];sceneTitle.textContent=sceneCopy?.[0]??'';sceneLine.textContent=sceneCopy?.[1]??'';
   for(const [id,button] of buttons)button.setAttribute('aria-pressed',String(id===next));
   refresh();
  }
  for(const [id,label,description] of modes){const button=doc.createElement('button');button.type='button';button.dataset.nexoService=id;button.textContent=label;button.setAttribute('aria-label',label===description?label:label+' · '+description);button.title=description;button.onclick=()=>select(id);buttons.set(id,button);nav.append(button);}
+ dialog.addEventListener('close',()=>clearFixerReaction(dialog));
  select('trade');
  return {open:(next='trade')=>{selectCounter('weapons');select(next==='contracts'?'contracts':'trade');},refresh};
 }

@@ -63,3 +63,17 @@
  #fixer-market .nexo-counter-nav button{padding-inline:4px;font-size:.8rem}
  #fixer-market[open][data-art-state=ready] .market-heading h2{font-size:1.2rem}
 }
+
+
+/* On phones put optional catalogue filters behind a control in the same row. */
+#fixer-market .nexo-filters-toggle{display:none}
+@media(max-width:620px){
+ #fixer-market[data-nexo-counter=weapons] .market-category-nav button{
+  flex:1 1 0;min-width:0;padding-inline:5px;font-size:.83rem;
+ }
+ #fixer-market[data-nexo-counter=weapons] .nexo-filters-toggle{display:block}
+ #fixer-market[data-nexo-counter=weapons] .nexo-filters-toggle[aria-expanded=true]{
+  border-color:#d9b36f;color:#ffe0a2;
+ }
+ #fixer-market[data-nexo-counter=weapons] #nexo-weapon-filters[data-filters-open=false]{display:none}
+}

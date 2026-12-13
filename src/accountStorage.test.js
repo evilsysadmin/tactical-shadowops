@@ -20,11 +20,13 @@ test('session exchanges an ephemeral audience token, never a caller subject',asy
  assert.deepEqual(await client.renew(),{subject:a,expiresAt:1100});
  assert.equal(calls[0].init.credentials,'include');assert.equal(calls[1].init.credentials,'same-origin');assert.deepEqual(JSON.parse(calls[1].init.body),{token:'synthetic'});
 });
-test('invalid audience or stale session fails closed',async()=>{
- for(const data of [{identity:'football',subject:a,expires_at:1100},{identity:'tactical',subject:a,expires_at:999},{identity:'tactical',subject:'bad',expires_at:1100}]){
+test('invalid audience or subject fails closed; stale lease grants no access',async()=>{
+ for(const data of [{identity:'football',subject:a,expires_at:1100},{identity:'tactical',subject:'bad',expires_at:1100}]){
   const client=createSessionClient({now:()=>1000,request:async()=>Response.json(data)});
   await assert.rejects(client.read());
  }
+ const stale=createSessionClient({now:()=>1000,request:async()=>Response.json({identity:'tactical',subject:a,expires_at:999})});
+ assert.equal(await stale.read(),null);
  const guest=createSessionClient({request:async()=>new Response('',{status:401})});assert.equal(await guest.read(),null);
 });
 

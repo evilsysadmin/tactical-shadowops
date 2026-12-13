@@ -1,4 +1,6 @@
 import {IDLE_DIRECTIONS,idleDirection} from './directionalIdle.js';
+import {weaponPoseClass} from './directionalAim.js';
+import {weaponDefinition} from './loadout.js';
 // The simulation records cumulative actual travel in tile units. Preserve the
 // legacy half-tile gait cycle, now with four authored poses instead of two.
 export const WALK_CYCLE_DISTANCE=.5;
@@ -28,9 +30,29 @@ export function directionalWalkPose(key,pose,angle,stride,loaded,family){
  if(!loaded.has(selected))return null;
  return {texture:'premium-walk-'+selected,frame:idleDirection(angle)+'-'+walkPhase(stride),rotation:0};
 }
-export function loadDirectionalWalk(scene,base,loaded){
- for(const {key,url} of directionalWalkTargets(base)){
-  const image=new Image();let done=false;
+// Keep the full target catalog for CI. Runtime requests generic fallback
+// plus the families actually equipped in either slot, not the whole catalog.
+export function walkKeysForSquad(agents){
+ const keys=new Set(WALK_KEYS);
+ for(const actor of agents??[]){
+  const key=actor?.name==='Vega'?'vega':actor?.name==='Echo'?'echo':null;
+  if(!key)continue;
+  for(const slot of ['primary','secondary']){
+   const family=weaponPoseClass(weaponDefinition(actor.loadout?.slots?.[slot]?.weapon));
+   if(WEAPON_WALK.some(v=>v.actor===key&&v.family===family))keys.add(key+'-'+family);
+  }
+ }
+ return keys;
+}
+export function loadDirectionalWalk(scene,base,loaded,agents=[],ImageClass=globalThis.Image){
+ const targets=new Map(directionalWalkTargets(base).map(t=>[t.key,t.url]));
+ const requested=new Set();
+ function ensure(squad){
+ for(const key of walkKeysForSquad(squad)){
+  const url=targets.get(key);
+  if(!url||requested.has(key)||loaded.has(key))continue;
+  requested.add(key);
+  const image=new ImageClass();let done=false;
   const finish=ok=>{
    if(done)return;done=true;clearTimeout(timer);image.onload=image.onerror=null;
    if(!ok)return;
@@ -47,4 +69,7 @@ export function loadDirectionalWalk(scene,base,loaded){
   const timer=setTimeout(()=>finish(false),8000);
   image.crossOrigin='anonymous';image.onload=()=>finish(true);image.onerror=()=>finish(false);image.src=url;
  }
+ }
+ ensure(agents);
+ return ensure;
 }

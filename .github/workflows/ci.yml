@@ -44,6 +44,8 @@ jobs:
         run: node scripts/check-weapon-art.mjs --informational
       - name: Directional character art R2 health (informational)
         run: node scripts/check-idle-art.mjs
+      - name: Hideout panoramas R2 health (informational)
+        run: node scripts/check-hideout-art.mjs --informational
       - name: Restore Chromium download
         uses: actions/cache@v4
         with:

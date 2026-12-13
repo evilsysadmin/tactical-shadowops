@@ -1138,7 +1138,7 @@ function sync(){
  el('door').disabled=!active||!nearby.length;el('door-label').textContent=label;el('door').title=nearby.length?'Interaccionar con puerta cercana (E)':'Ninguna puerta al alcance';el('door').dataset.tip=nearby.length?label+' puerta · E':'Puerta fuera de alcance';
  el('hold').setAttribute('aria-pressed',holds===agents.length?'true':holds?'mixed':'false');el('hold').disabled=!active;el('go').disabled=!active||!marked.length||ready!==marked.length;
  for(const id of ['quiet','append','stop'])el(id).disabled=!active||!turnReady;el('quiet').disabled=!active||!turnReady||(turns&&agents[0].ap<1);
- el('sync-status').textContent=turns?'Selecciona un operativo':marked.length?'Espera: '+ready+'/'+marked.length+' listos':'Sin puntos de espera';
+ el('sync-status').textContent=turns?(turnReady?a.name+' · '+a.ap+' AP':'Resolviendo…'):marked.length?'Espera: '+ready+'/'+marked.length+' listos':'Sin puntos de espera';
 }
 function select(i){clearPreview();sim.select(i);tone(550);sync();}
 function toggle(){if(briefing)return;clearPreview();initialStandby=false;if(sim.state.phase==='active'){if(sim.state.mode==='turns'){if(sim.endTurn())tone(300);}else{sim.state.paused=!sim.state.paused;tone(300);}sync();}}

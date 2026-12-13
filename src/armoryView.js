@@ -5,7 +5,7 @@ import {createAccessoryAssignmentView} from './accessoryAssignmentView.js';
 import {canAllocateEquipment,normalizeEquipmentUnits} from './equipmentUnits.js';
 import {weaponReference} from './equipmentReferences.js';
 import {marketInventory,marketWeaponStock} from './marketInventory.js';
-import {fixerGreeting,fixerTradeReply} from './fixerDialogue.js';
+import {fixerGreeting,fixerTradeReply,currentFixerReaction,showFixerReaction} from './fixerDialogue.js';
 import {marketPriceLabel} from './marketPriceLabel.js';
 import {armoryKnowledge} from './armoryKnowledge.js';
 const metrics=[['damage','Daño',''],['range','Alcance',' u'],['capacity','Cargador',''],['initialReserve','Reserva','']];
@@ -32,7 +32,7 @@ function statRows(weapon,reference){
 export function createArmoryView({getSim,getIndex,onChange,getWallet,buy,sell,getChoices,mode='equipment'}){
  const market=mode==='market',prefix=market?'market-':'armory-';
  const slot=document.getElementById('armory-slot'),list=document.getElementById(prefix+'list'),status=document.getElementById(prefix+'status');
- const category=document.getElementById(prefix+'category'),filter=market?document.getElementById('market-filter'):null,sort=market?document.getElementById('market-sort'):null,reset=market?null:document.getElementById('armory-reset');let signature='',notice='',reply='',replyBalance=null,selectedMarketId=null;
+ const category=document.getElementById(prefix+'category'),filter=market?document.getElementById('market-filter'):null,sort=market?document.getElementById('market-sort'):null,reset=market?null:document.getElementById('armory-reset');let signature='',notice='',selectedMarketId=null;
  const accessoryView=market?null:createAccessoryAssignmentView({anchor:status,getSim,getIndex,getWallet,getChoices,getKey:()=>slot.value,onChange:()=>{signature='';onChange();refresh();}});
  const dialogue=market?document.querySelector('#fixer-market .fixer-terminal p'):null;
  function say(line){if(dialogue&&dialogue.textContent!==line)dialogue.textContent=line;}
@@ -78,7 +78,7 @@ export function createArmoryView({getSim,getIndex,onChange,getWallet,buy,sell,ge
   const stamp=JSON.stringify([index,key,equipped,fittedSlot?.accessory??null,a?.loadout.slots.primary.weapon,allowed,category.value,filterValue,sort?.value,wallet.balance,wallet.ownedWeapons,wallet.equipmentUnits,wallet.vendorStock,wallet.weaponInstances,choices,notice]);if(stamp===signature)return;signature=stamp;
   accessoryView?.refresh();
   if(reset)reset.disabled=!allowed||a.loadout.slots.primary.weapon===STARTER_WEAPON.id||!canAssign(wallet,choices,a.name,'primary',STARTER_WEAPON.id);
-  if(market){document.getElementById('fixer-funds').textContent=wallet.balance+' CR';if(replyBalance!==wallet.balance){reply='';replyBalance=null;}say(reply||fixerGreeting(wallet));}
+  if(market){document.getElementById('fixer-funds').textContent=wallet.balance+' CR';say(currentFixerReaction(dialogue?.closest('dialog'))||fixerGreeting(wallet));}
   const reference=market||armoryKnowledge(wallet,equipped).uncertain?null:weaponDefinition(equipped);status.textContent=market?(notice?'Fondos: '+wallet.balance+' CR · '+notice:''):((allowed?'Asigna equipo que ya tienes en propiedad.':'Operación iniciada: equipamiento en consulta.')+(reference?' Comparación con '+reference.name+'.':equipped?' Comparación no disponible: ejemplar pendiente de análisis.':' Ranura sin arma asignada.'));
   list.replaceChildren();
   const inventory=marketInventory(wallet,category.value,filterValue,sort?.value);
@@ -109,7 +109,7 @@ export function createArmoryView({getSim,getIndex,onChange,getWallet,buy,sell,ge
     trade.disabled=!allowed||!plan.ok;
     trade.textContent=plan.reason==='starter'?'Equipo básico':kind==='buy'?(plan.reason==='sold-out'?'Agotado':'Comprar'):plan.reason==='equipped'?'En uso · '+plan.refund+' CR':'Vender · '+plan.refund+' CR';
     trade.title=({funds:'Fondos insuficientes','sold-out':'Agotado en el mercado',equipped:'No quedan unidades libres para vender',starter:'Equipo básico no vendible'}[plan.reason]||'');
-    trade.onclick=()=>{if(!getSim().canConfigureArmory())return;const result=kind==='sell'?sell(w.id):buy(w.id);reply=fixerTradeReply(result,kind,w.name);replyBalance=getWallet().balance;say(reply);notice=result.accepted?(kind==='sell'?'Venta registrada: +'+result.refund:'Compra registrada: −'+result.price)+' CR':({storage:'No se pudo guardar la operación',equipped:'No quedan unidades libres',funds:'Fondos insuficientes','not-owned':'Modelo no adquirido'}[result.reason]||'Operación no disponible');signature='';onChange();refresh();};actions.append(trade);
+    trade.onclick=()=>{if(!getSim().canConfigureArmory())return;const result=kind==='sell'?sell(w.id):buy(w.id);showFixerReaction(dialogue?.closest('dialog'),fixerTradeReply(result,kind,w.name),result);notice=result.accepted?(kind==='sell'?'Venta registrada: +'+result.refund:'Compra registrada: −'+result.price)+' CR':({storage:'No se pudo guardar la operación',equipped:'No quedan unidades libres',funds:'Fondos insuficientes','not-owned':'Modelo no adquirido'}[result.reason]||'Operación no disponible');signature='';onChange();refresh();};actions.append(trade);
    };
    if(owned)tradeButton('sell',salePlan,true);
    if(w.id!==STARTER_WEAPON.id)tradeButton('buy',buyPlan,!owned);
@@ -130,7 +130,7 @@ export function createArmoryView({getSim,getIndex,onChange,getWallet,buy,sell,ge
   if(market)mountShowcase(inventory);
  }
  if(reset)reset.onclick=()=>{if(tryEquip(getIndex(),'primary',STARTER_WEAPON.id)){signature='';refresh();onChange();}};
- if(market)document.getElementById('fixer-market').addEventListener('close',()=>{reply='';replyBalance=null;notice='';signature='';});
+ if(market)document.getElementById('fixer-market').addEventListener('close',()=>{notice='';signature='';});
  if(market){
   const marketDialog=document.getElementById('fixer-market');
   const toolbar=marketDialog.querySelector('.fixer-toolbar'),categoryNav=marketDialog.querySelector('.market-category-nav');

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {fixerGreeting,fixerTradeReply,fixerServiceGreeting} from '../src/fixerDialogue.js';
+import {fixerGreeting,fixerTradeReply,fixerServiceGreeting,fixerWorkshopReply,showFixerReaction,currentFixerReaction,clearFixerReaction} from '../src/fixerDialogue.js';
 test('NEXO greetings use verified wallet tiers with safe fallback',()=>{
  assert.match(fixerGreeting({balance:0}),/Ni un crédito/);
  assert.match(fixerGreeting({balance:100}),/Presupuesto ajustado/);
@@ -26,4 +26,26 @@ test('NEXO service greetings reflect only available service information',()=>{
  assert.match(fixerServiceGreeting({balance:0},'contracts'),/Sin créditos/);
  assert.match(fixerServiceGreeting(wallet,'contracts'),/letra pequeña/);
  assert.match(fixerServiceGreeting(null,'identify',[]),/no confirma/);
+});
+
+test('workshop dialogue confirms only committed services',()=>{
+ assert.match(fixerWorkshopReply({accepted:true},'identify'),/Análisis terminado/);
+ assert.match(fixerWorkshopReply({accepted:true},'maintain'),/Restauración terminada/);
+ for(const mode of ['identify','maintain'])for(const reason of ['funds','storage','deployed','stale'])assert.doesNotMatch(fixerWorkshopReply({accepted:false,reason},mode),/Análisis terminado|Restauración terminada/);
+});
+test('local reaction is bound to the open market and cleared explicitly',()=>{
+ const copy={textContent:''},dialog={open:true,dataset:{},querySelector:()=>copy},other={open:true,dataset:{},querySelector:()=>null};
+ showFixerReaction(dialog,'Confirmado',{accepted:true});
+ assert.equal(currentFixerReaction(dialog),'Confirmado');
+ assert.equal(copy.textContent,'Confirmado');
+ assert.equal(dialog.dataset.nexoReaction,'confirmed');
+ assert.equal(currentFixerReaction(other),null);
+ showFixerReaction(dialog,'Error',{accepted:false,reason:'storage'});
+ assert.equal(dialog.dataset.nexoReaction,'refused');
+ assert.equal(copy.textContent,'Error');
+ clearFixerReaction(dialog);
+ assert.equal(currentFixerReaction(dialog),null);
+ assert.equal(dialog.dataset.nexoReaction,undefined);
+ dialog.open=false;showFixerReaction(dialog,'No visible',{accepted:true});
+ assert.equal(currentFixerReaction(dialog),null);
 });

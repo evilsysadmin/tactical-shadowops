@@ -113,3 +113,17 @@
  }
  #fixer-market .nexo-service-nav button::before{display:none}
 }
+
+/* A transaction lights the private terminal, not the vendor's portrait.
+   Keep the effect static, restrained and readable with reduced motion. */
+#fixer-market[data-nexo-reaction=confirmed] .fixer-terminal>div:nth-child(2){
+ border-left-color:#9bbba4;
+ box-shadow:inset 4px 0 16px -12px #9bbba4;
+}
+#fixer-market[data-nexo-reaction=refused] .fixer-terminal>div:nth-child(2){
+ border-left-color:#c49b71;
+ box-shadow:inset 4px 0 16px -12px #c49b71;
+}
+#fixer-market[data-nexo-reaction] .fixer-terminal p:not([hidden]){
+ color:#e7dbc0;
+}

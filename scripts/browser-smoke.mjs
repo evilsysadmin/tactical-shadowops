@@ -799,7 +799,16 @@ try{
  await page.waitForFunction(()=>document.querySelector('#mission-phase').textContent.includes('ESCUADRA')&&document.querySelector('#unit-ap-0').textContent!=='6/6 AP');
  const apBefore=await page.locator('#unit-ap-0').textContent(),phaseBefore=await page.locator('#mission-phase').textContent(),ammoBefore=await page.locator('#unit-ammo-0').textContent();
  await page.evaluate(()=>{const key='tactical-shadowops:deployment:v1',data=JSON.parse(localStorage.getItem(key)||'{"version":1,"choices":{}}');data.choices.Vega={primary:data.choices.Vega?.primary==='p90'?'p226':'p90',secondary:null};localStorage.setItem(key,JSON.stringify(data));});
+ const resumeViewport=page.viewportSize();
+ await page.setViewportSize({width:1280,height:900});
+ const resumeHud=page.locator('#desktop-hud-toggle');
+ await resumeHud.click();
+ await page.waitForFunction(()=>document.querySelector('#desktop-hud-toggle').getAttribute('aria-pressed')==='true');
  await page.reload({waitUntil:'domcontentloaded'});await page.locator('#pause').waitFor({state:'visible',timeout:20000});
+ assert.equal(await resumeHud.getAttribute('aria-pressed'),'true','immersive preference survives a reload in the same tab');
+ await resumeHud.click();
+ assert.equal(await resumeHud.getAttribute('aria-pressed'),'false');
+ await page.setViewportSize(resumeViewport);
  assert.equal(await page.locator('#deploy-squad').isVisible(),false,'resumed without the briefing');
  assert.equal(await page.locator('#unit-ap-0').textContent(),apBefore);assert.equal(await page.locator('#mission-phase').textContent(),phaseBefore);assert.equal(await page.locator('#unit-ammo-0').textContent(),ammoBefore);assert.equal(await page.locator('#game').getAttribute('data-difficulty'),'scarce-resources,timed-extraction');assert.match(await page.locator('#mission-deadline').textContent(),/24 RONDAS/);
  // Reuse the initialized Chromium page and its deterministic fallback artwork.

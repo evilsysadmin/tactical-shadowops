@@ -194,9 +194,19 @@ function setDesktopHud(hidden){
  desktopHudToggle.title=active?'Mostrar HUD (M)':'Vista inmersiva (M)';
  desktopHudToggle.setAttribute('aria-label',active?'Mostrar HUD':'Vista inmersiva');
 }
-setDesktopHud(false);
-desktopHudToggle.addEventListener('click',()=>{if(!briefing&&!sessionLocked())setDesktopHud(document.body.dataset.desktopHud!=='hidden');});
-desktopHudMedia.addEventListener('change',()=>{if(!desktopHudMedia.matches)setDesktopHud(false);});
+// Presentation belongs to the tab, not the save or the account.
+const desktopHudKey='tactical-shadowops.desktop-hud.v1';
+let desktopHudPreferred=false;
+try{desktopHudPreferred=sessionStorage.getItem(desktopHudKey)==='hidden';}catch{}
+function toggleDesktopHud(){
+ if(!desktopHudMedia.matches)return;
+ desktopHudPreferred=document.body.dataset.desktopHud!=='hidden';
+ setDesktopHud(desktopHudPreferred);
+ try{sessionStorage.setItem(desktopHudKey,desktopHudPreferred?'hidden':'visible');}catch{}
+}
+setDesktopHud(desktopHudPreferred);
+desktopHudToggle.addEventListener('click',()=>{if(!briefing&&!sessionLocked())toggleDesktopHud();});
+desktopHudMedia.addEventListener('change',()=>setDesktopHud(desktopHudPreferred));
 const focusGame=()=>{if(!briefing)el('game').focus({preventScroll:true});};
 let initialStandby=sim.state.mode==='realtime';
 // The dossier and HUD use the same presentation canvas; tactical sprites are independent.
@@ -1366,7 +1376,7 @@ window.addEventListener('keydown',e=>{
  if(target?.closest?.('select,input,textarea,[contenteditable="true"],summary')||target?.isContentEditable)return;
  if(e.code==='Space'&&target?.closest?.('button'))return;
  if(e.code==='KeyM'&&!e.shiftKey&&desktopHudMedia.matches&&(target?.id==='game'||target===desktopHudToggle)){
-  e.preventDefault();if(!e.repeat)setDesktopHud(document.body.dataset.desktopHud!=='hidden');return;
+  e.preventDefault();if(!e.repeat)toggleDesktopHud();return;
  }
  const dirs={ArrowLeft:[-64,0],ArrowRight:[64,0],ArrowUp:[0,-64],ArrowDown:[0,64]};
  if(dirs[e.code]){e.preventDefault();applyView(cameraModel.pan(view,...dirs[e.code]));return;}

@@ -1595,6 +1595,16 @@ try{
   await extractionPage.keyboard.press('KeyN');
   assert.ok(await report.isVisible(),'mission hotkeys do not navigate away from the dossier');
   assert.match(await report.locator('#report-summary').textContent(),/Extracción completada/);
+  const exitContrast=await report.locator('#report-missions').evaluate(button=>{
+   const style=getComputedStyle(button);
+   const luminance=rgb=>rgb.match(/\d+/g).slice(0,3).map(Number).map(v=>{
+    const f=v/255;return f<=.04045?f/12.92:((f+.055)/1.055)**2.4;
+   }).reduce((sum,v,i)=>sum+v*[.2126,.7152,.0722][i],0);
+   const ink=luminance(style.color);
+   const stops=style.backgroundImage.match(/rgb\([^)]*\)/g)||[];
+   return stops.length?Math.min(...stops.map(stop=>{const fill=luminance(stop);return (Math.max(ink,fill)+.05)/(Math.min(ink,fill)+.05);})):0;
+  });
+  assert.ok(exitContrast>=4.5,'report exit label contrasts with every gradient stop: '+exitContrast);
   const recovered=report.locator('#report-salvage-items li');
   assert.deepEqual(await recovered.locator('strong').allTextContents(),['Óptica táctica']);
   assert.equal(await recovered.locator('.salvage-quantity').textContent(),'×1');

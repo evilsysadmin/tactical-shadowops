@@ -20,6 +20,11 @@ async function captureNexo(page,name,artSource){
   await page.waitForFunction(()=>['ready','fallback'].includes(document.querySelector('#fixer-market')?.dataset.artState),{},{timeout:5000}).catch(()=>{});
   const ready=(await dialog.getAttribute('data-art-state'))==='ready';
   const source=ready?(artSource??(nexoRoomArt?'r2':'loaded')):'fallback';
+  // Wait only for visible merchandise, not every hidden catalogue image.
+  const merchandise=dialog.locator('.weapon-family-art:visible');
+  await page.waitForFunction(()=>[...document.querySelectorAll('#fixer-market .weapon-family-art[data-art-state="loading"]')].every(e=>e.getClientRects().length===0),{},{timeout:4000}).catch(()=>{});
+  const states=await merchandise.evaluateAll(cards=>cards.map(card=>({state:card.dataset.artState,asset:card.querySelector('img')?.src?.split('/').pop()??null})));
+  console.log('Nexo visual evidence',name,source,JSON.stringify(states));
   await capture(page,{path:'artifacts/nexo-'+name+'-'+source+'.png'});
  }catch(error){console.warn('Nexo visual evidence skipped:',name,String(error.message).split('\n')[0]);}
 }
@@ -1013,6 +1018,11 @@ try{
   assert.equal(await stockPage.locator('#fixer-funds').textContent(),'100 CR');
   assert.equal(await stockPage.locator('#market-status').textContent(),'');
   assert.equal(await stockPage.locator('#market-status').evaluate(node=>node.getBoundingClientRect().height),0,'no duplicate balance row before a trade');
+  const purchaseOrder=await stockPage.locator('#market-list .armory-item:visible').evaluate(card=>{
+   const actions=card.querySelector('.fixer-item-actions'),metrics=card.querySelector('.fixer-item-metrics'),details=card.querySelector('.fixer-item-details');
+   return !!actions&&!!metrics&&!!details&&Boolean(actions.compareDocumentPosition(metrics)&Node.DOCUMENT_POSITION_FOLLOWING)&&Boolean(actions.compareDocumentPosition(details)&Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+  assert.ok(purchaseOrder,'weapon trade comes before statistics in reading and focus order');
   await captureNexo(stockPage,'weapons-390',roomSource);
   // The actual portrait slot is separate from controls even when the art
   // loader is exercised with a tiny deterministic image fixture.

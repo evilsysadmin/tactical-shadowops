@@ -16,6 +16,18 @@ function rejectResponse(response,message,stage){
  const error=response.status===408||response.status===429||response.status>=500&&response.status<=599?new SessionUnavailable(message):Error(message);
  throw diagnosed(error,stage+'-http-'+status);
 }
+// A 401 on renewal is not proof of a transport outage. Permit exactly one
+// fresh token + exchange attempt, never reuse the rejected token or lease.
+// The caller must lock an already running game before allowing this retry.
+export async function retryUnauthorizedRenewal(renew,{onUnauthorized=()=>true,sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms))}={}){
+ try{return await renew();}
+ catch(error){
+  if(!['central-http-401','exchange-http-401'].includes(sessionErrorCode(error)))throw error;
+  if(onUnauthorized(error)===false)throw error;
+  await sleep(1000);
+  return renew();
+ }
+}
 export async function retryInitialSession(operation,{sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms))}={}){
  for(let attempt=0;;attempt++){
   try{return await operation();}

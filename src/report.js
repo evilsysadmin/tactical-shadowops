@@ -80,6 +80,15 @@ export function missionReportTitle(report){
  if(report.clean)return 'Extracción limpia';
  return 'Extracción comprometida';
 }
+// Zero HP may still mean an operative was extracted before bleeding out.
+export function reportOperativeCondition(operative,extracted){
+ const max=operative.maxHp??100;
+ const percent=Math.max(0,Math.min(100,Math.round(operative.hp*100/max)));
+ if(operative.downed)return {percent,condition:'wounded',label:extracted?'Abatido · Extraído':'Abatido'};
+ if(operative.hp<=0)return {percent,condition:'lost',label:'Fuera de combate'};
+ if(operative.hp<max)return {percent,condition:'wounded',label:'Herido'};
+ return {percent,condition:'ready',label:'Operativo'};
+}
 // A successful extraction and a client's decision are separate outcomes.
 export function missionReportSummary(report,contractOutcome){
  if(report.success){

@@ -69,7 +69,7 @@ import {createBriefingView} from './briefingView.js';
 import {mountKnownMap} from './knownMapDialog.js';
 import {captureDeployment,restoreFiniteDeployment,readDeployment,writeDeployment,prepareStarterDeployment,applyReservedIdentification} from './deploymentLoadout.js';
 import {operativeState,doorLabel,skillBenefit,operativeSpecialization,detectionStatus} from './hud.js';
-import {missionReport,bestScore,missionReportTitle,missionReportSummary,missionReportAdvice,operativeContributions,intelRecordKey,missionScoreBreakdown,missionRankExplanation} from './report.js';
+import {missionReport,bestScore,missionReportTitle,missionReportSummary,missionReportAdvice,operativeContributions,intelRecordKey,missionScoreBreakdown,missionRankExplanation,reportOperativeCondition} from './report.js';
 import {promotionPreviewLabel} from './promotionPreview.js';
 import {renderAttributeTraining} from './attributeTrainingView.js';
 import {serviceIdentity as attributeServiceIdentity} from './operativeIdentity.js';
@@ -808,17 +808,17 @@ function renderFieldOverview(report){
  const squad=el('report-squad');
  squad.replaceChildren(...state.agents.map((a,i)=>{
   const li=document.createElement('li'),portrait=document.createElement('span'),copy=document.createElement('div'),name=document.createElement('strong'),status=document.createElement('small'),hp=document.createElement('span'),bar=document.createElement('progress');
-  const percent=Math.max(0,Math.min(100,Math.round(a.hp*100/(a.maxHp??100))));
+  const {percent,condition,label}=reportOperativeCondition(a,report.success);
   portrait.className='report-portrait';portrait.setAttribute('aria-hidden','true');
   const source=el('portrait-'+i);
   if(source&&!source.hidden){
    const canvas=document.createElement('canvas');canvas.width=source.width;canvas.height=source.height;
    canvas.getContext('2d')?.drawImage(source,0,0);portrait.append(canvas);
   }else portrait.textContent=a.name[0];
-  name.textContent=a.name;status.textContent=a.hp<=0?'Fuera de combate':a.downed?'Abatido':percent<100?'Herido':'Operativo';
+  name.textContent=a.name;status.textContent=label;
   hp.className='report-hp';hp.textContent=percent+'%';
   bar.max=100;bar.value=percent;bar.setAttribute('aria-label','Salud de '+a.name);
-  li.dataset.condition=percent===0?'lost':percent<100?'wounded':'ready';
+  li.dataset.condition=condition;
   copy.append(name,status,bar);li.append(portrait,copy,hp);return li;
  }));
  const rows=[

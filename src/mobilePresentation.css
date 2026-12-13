@@ -407,3 +407,10 @@
  body[data-deployment=deployed] #mobile-known-map{position:absolute;top:8px;right:148px;left:auto;z-index:9;display:block;min-height:34px;padding:4px 10px;background:#102027ed;border:1px solid #58736e88;border-radius:5px;font:600 10px/1.2 system-ui;color:#c4d7d4}
  body[data-deployment=deployed] #mobile-known-map:focus-visible{outline:2px solid #82cbb9;outline-offset:2px}
 }
+
+/* Explicit camera navigation from the existing reconnaissance plan. */
+#known-map-dialog .known-map-focus:not([hidden]){display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+#known-map-dialog .known-map-focus button:not([hidden]){flex:1 1 140px;min-height:36px;font-size:12px}
+@media(min-width:1000px) and (pointer:fine){
+ #known-map-dialog:has(.known-map-focus:not([hidden])) canvas{max-height:calc(94dvh - 174px)}
+}

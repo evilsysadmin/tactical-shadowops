@@ -33,3 +33,29 @@ export function fixerServiceGreeting(wallet,mode,rows){
  if(rows.every(row=>row.reason==='funds'))return '«Tengo el equipo y las herramientas. Parece que nos falta un pequeño detalle: los créditos.»';
  return inspecting?'«Déjalo sobre la mesa. Primero, averigüemos qué es. Las suposiciones salen caras.»':'«Vamos a revisar ese material. Sale más barato que descubrir una avería en mitad de un encargo.»';
 }
+
+// Local to the open market. A completed interaction owns the visible line
+// until the player changes destination or closes the market.
+const reactions=new WeakMap();
+export function currentFixerReaction(dialog){return dialog?reactions.get(dialog)??null:null;}
+export function clearFixerReaction(dialog){
+ if(!dialog)return;
+ reactions.delete(dialog);delete dialog.dataset.nexoReaction;
+}
+export function showFixerReaction(dialog,line,result){
+ if(!dialog?.open||typeof line!=='string'||!line)return;
+ const tone=result?.accepted===true?'confirmed':'refused';
+ reactions.set(dialog,line);dialog.dataset.nexoReaction=tone;
+ const copy=dialog.querySelector('.fixer-terminal p:not([hidden])');
+ if(copy&&copy.textContent!==line)copy.textContent=line;
+}
+export function fixerWorkshopReply(result,mode){
+ if(result?.accepted===true){
+  if(mode==='identify')return '«Análisis terminado. Ahora sabes lo que tienes entre manos.»';
+  if(mode==='maintain')return '«Restauración terminada. Prefiero arreglar el material aquí que recogerlo del suelo.»';
+ }
+ if(result?.reason==='funds')return '«Las herramientas están listas. La caja, por lo visto, no.»';
+ if(result?.reason==='storage')return '«No puedo confirmar el registro del servicio. Comprueba el material antes de insistir.»';
+ if(result?.reason==='deployed')return '«Ese material está reservado para una operación.»';
+ return '«No he podido completar el servicio. Revisa el material.»';
+}

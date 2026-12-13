@@ -139,3 +139,45 @@
 #fixer-market[data-nexo-reaction] .fixer-terminal p:not([hidden]){
  color:#e7dbc0;
 }
+
+/* Audit of the R2-backed 1280x900 captures: bring the face away from
+   the counter gradient and keep the accessory transaction in view. */
+@media(min-width:1000px) and (min-height:680px){
+ #fixer-market[open][data-art-state=ready]{
+  background-position:center,center,20% center;
+ }
+ #fixer-market[open][data-art-state=ready] #market-accessories [data-accessory-offer]{
+  padding:12px 18px;gap:6px;
+ }
+ #fixer-market[open][data-art-state=ready] #market-accessories [data-accessory-offer] .weapon-art-viewport{
+  max-height:clamp(100px,17dvh,165px);
+ }
+ #fixer-market[open][data-art-state=ready] #market-accessories .nexo-showcase-nav{padding:3px 0;gap:4px}
+}
+/* An unaffordable accessory is still an object in the shop, not a
+   monochrome disabled card. Only the unavailable actions are disabled. */
+#fixer-market #market-accessories [data-accessory-offer][data-market-unavailable=true]{filter:none}
+#fixer-market #market-accessories [data-accessory-offer][data-market-unavailable=true] .market-price{color:#f1c36d}
+/* Keep sorting available without allocating an entire labelled row. */
+@media(max-width:620px){
+ #fixer-market[data-nexo-mode=trade]:not([data-nexo-counter=weapons]) .fixer-toolbar{
+  padding:2px 0;margin:0;
+ }
+ #fixer-market[data-nexo-mode=trade]:not([data-nexo-counter=weapons]) .fixer-control:has(#market-sort){
+  display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:8px;width:100%;
+ }
+ #fixer-market[data-nexo-mode=trade]:not([data-nexo-counter=weapons]) #market-sort{min-width:0;width:100%;min-height:44px}
+}
+
+/* Phone audit: preserve the entire contact panel and the 44px controls,
+   but remove vertical gaps that push the merchandise below the fold. */
+@media(max-width:620px){
+ #fixer-market[open][data-art-state=ready] .fixer-terminal{margin:4px 0 6px}
+ #fixer-market[open][data-art-state=ready] .fixer-terminal::before{height:clamp(150px,38vw,235px)}
+ #fixer-market[open][data-art-state=ready] .fixer-terminal>div:nth-child(2){padding:6px 10px}
+ #fixer-market[open][data-art-state=ready] .fixer-funds{padding:4px 10px}
+ #fixer-market[open][data-art-state=ready] .nexo-service-nav{margin:3px 0}
+ #fixer-market .nexo-counter-nav{padding:2px 0;gap:4px}
+ #fixer-market .nexo-showcase-nav{padding:3px 0;gap:4px}
+ #fixer-market #market-stock>p.briefing-note{margin:4px 0;line-height:1.35}
+}

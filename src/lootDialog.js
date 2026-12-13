@@ -178,7 +178,10 @@ export function createLootDialog(dialog,{getSim,commit,focus}){
   if(available.medkit){const label=doc.createElement('label'),input=doc.createElement('input'),name=doc.createElement('span');input.type='checkbox';input.dataset.lootMedkit='';input.addEventListener('change',refresh);name.textContent='Botiquín · 1 u';label.append(input,consumableLootIcon(doc,'medkit'),name);annotate(label,sourceSlots.medkit);consumables.append(label);}
   if(available.jammer){const label=doc.createElement('label'),input=doc.createElement('input'),name=doc.createElement('span');input.type='checkbox';input.dataset.lootJammer='';input.addEventListener('change',refresh);name.textContent='Inhibidor electrónico · 1 carga · 1 u';label.append(input,consumableLootIcon(doc,'jammer'),name);annotate(label,sourceSlots.jammer);consumables.append(label);}
   regroup();
-  refresh();dialog.showModal();drawLinks();return true;
+  refresh();dialog.showModal();
+  // Reopening a search must not reuse the previous body's scroll position.
+  dialog.scrollTop=0;section.parentElement.scrollTop=0;
+  drawLinks();return true;
  }
  confirm.onclick=()=>{
   if(!session)return;refresh();if(confirm.disabled)return;

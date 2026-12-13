@@ -748,3 +748,20 @@ body[data-deployment=briefing] #predeployment-screen .briefing-actions #deploy-s
  #fixer-market .nexo-offer-actions{display:grid;grid-template-columns:minmax(0,1fr)}
  #fixer-market .nexo-offer-fee{gap:8px}
 }
+
+/* Logistics: one supply lot or gadget on the counter, sharing the
+   existing live ammunition and jammer trade controls. */
+#fixer-market #market-stock-list{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+#fixer-market #market-stock-list [data-stock-offer][hidden]{display:none!important}
+#fixer-market #market-stock-list [data-stock-offer]{
+ min-width:0;padding:clamp(12px,2vw,24px);gap:12px;border-radius:1px;
+ background:repeating-linear-gradient(0deg,#c7b98e08 0 1px,transparent 1px 28px),linear-gradient(145deg,#293230,#151f23);
+}
+#fixer-market #market-stock-list [data-stock-offer]>strong{
+ color:#e8d8b8;font:600 clamp(1.2rem,2.4vw,1.8rem)/1.25 Georgia,serif;
+ padding-bottom:10px;border-bottom:1px solid #85704b;
+}
+#fixer-market #market-stock-list [data-stock-offer]>span{color:#d8cab0;font-size:1rem}
+#fixer-market #market-stock-list [data-stock-offer]>span>b{font-size:1.35rem;color:#f0d7a2}
+#fixer-market #market-stock-list .market-stock-actions{display:flex;flex-wrap:wrap;gap:8px}
+#fixer-market #market-stock-list .market-stock-actions button{flex:1 1 125px;min-width:0;min-height:44px}

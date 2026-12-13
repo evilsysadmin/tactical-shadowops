@@ -1751,9 +1751,14 @@ try{
   const settled=await wallet();
   assert.equal(settled.settled,deployed.issued);
   assert.equal(settled.equipmentUnits.accessories.optic,(deployed.equipmentUnits.accessories.optic??0)+1);
-  for(const [width,height] of [[1280,900],[390,844]]){
+  for(const [width,height] of [[1280,900],[390,844],[730,280]]){
    await extractionPage.setViewportSize({width,height});
    await capture(extractionPage,{path:'artifacts/debrief-success-'+width+'.png'});
+   const overview=await report.locator('.report-field-overview').evaluate(node=>{
+    const [squad,objectives]=Array.from(node.children,child=>child.getBoundingClientRect());
+    return {sideBySide:Math.abs(squad.top-objectives.top)<1&&objectives.left>=squad.right,stacked:objectives.top>=squad.bottom};
+   });
+   assert.equal(width===390?overview.stacked:overview.sideBySide,true,'overview fits the orientation at '+width+'px');
    await recovered.scrollIntoViewIfNeeded();
    const layout=await recovered.evaluate(item=>{
     const report=item.closest('#report'),body=item.closest('.report-body');

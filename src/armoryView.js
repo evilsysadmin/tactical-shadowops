@@ -132,7 +132,26 @@ export function createArmoryView({getSim,getIndex,onChange,getWallet,buy,sell,ge
  if(reset)reset.onclick=()=>{if(tryEquip(getIndex(),'primary',STARTER_WEAPON.id)){signature='';refresh();onChange();}};
  if(market)document.getElementById('fixer-market').addEventListener('close',()=>{reply='';replyBalance=null;notice='';signature='';});
  if(market){
-  const categoryButtons=[...document.querySelectorAll('#fixer-market [data-market-category]')];
+  const marketDialog=document.getElementById('fixer-market');
+  const toolbar=marketDialog.querySelector('.fixer-toolbar'),categoryNav=marketDialog.querySelector('.market-category-nav');
+  toolbar.id='nexo-weapon-filters';
+  const filtersToggle=document.createElement('button');
+  filtersToggle.type='button';filtersToggle.className='nexo-filters-toggle';
+  filtersToggle.setAttribute('aria-controls',toolbar.id);
+  function showFilters(open){
+   toolbar.dataset.filtersOpen=String(open);
+   filtersToggle.setAttribute('aria-expanded',String(open));
+  }
+  function labelFilters(){
+   const active=filter.value!=='all'||sort.selectedIndex>0;
+   filtersToggle.textContent=active?'Filtros ·':'Filtros';
+   filtersToggle.setAttribute('aria-label',active?'Filtros activos':'Filtros');
+  }
+  filtersToggle.addEventListener('click',()=>showFilters(toolbar.dataset.filtersOpen!=='true'));
+  for(const select of [filter,sort])select.addEventListener('change',labelFilters);
+  marketDialog.addEventListener('close',()=>showFilters(false));
+  categoryNav.append(filtersToggle);showFilters(false);labelFilters();
+  const categoryButtons=[...marketDialog.querySelectorAll('[data-market-category]')];
   const syncCategory=()=>{for(const button of categoryButtons)button.setAttribute('aria-pressed',String(button.dataset.marketCategory===category.value));};
   for(const button of categoryButtons)button.addEventListener('click',()=>{category.value=button.dataset.marketCategory;category.dispatchEvent(new Event('change'));});
   category.addEventListener('change',syncCategory);syncCategory();

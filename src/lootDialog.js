@@ -135,7 +135,8 @@ export function createLootDialog(dialog,{getSim,commit,focus}){
    meter.max=Math.max(1,load.capacity);meter.value=Math.min(meter.max,projected);meter.dataset.overload=String(projected>load.capacity);
   }
   renderMarkers();
-  status.textContent=p?.guard!==session.guard?'El inventario ha cambiado. Cierra y vuelve a abrir.':chosen().length===0&&!selectedConsumables().rounds&&!selectedConsumables().keycards&&!selectedConsumables().medkit&&!selectedConsumables().jammer?'Selecciona al menos un objeto.':p.ok?'Carga al recoger: '+(load.current+load.added)+'/'+load.capacity+' u'+(p.ap?' · '+p.ap+' AP':''):p.reason==='capacity'?'Capacidad insuficiente para la selección.':'Acción no disponible: vuelve a comprobar el inventario.';
+  const excess=load?load.current+load.added-load.capacity:0;
+  status.textContent=p?.guard!==session.guard?'El inventario ha cambiado. Cierra y vuelve a abrir.':empty?'Selecciona al menos un objeto.':p.ok?'Carga al recoger: '+(load.current+load.added)+'/'+load.capacity+' u'+(p.ap?' · '+p.ap+' AP':''):p.reason==='capacity'&&excess>0?'Quita '+excess+' u para poder recoger la selección.':'Acción no disponible: vuelve a comprobar el inventario.';
  }
  function open(index,guard=undefined){
   if(dialog.open)return false;

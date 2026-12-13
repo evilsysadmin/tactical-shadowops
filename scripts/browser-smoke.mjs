@@ -7,15 +7,20 @@ import {DEFAULT_SPRITE_BASE,SHEETS,spriteUrl} from '../src/sprites.js';
 import {DEFAULT_MARKET_ART} from '../src/art.js';
 // Screenshots are diagnostic artifacts: a slow CI capture must not fail the smoke.
 async function capture(target,options){try{await target.screenshot({timeout:15000,...options});}catch(error){console.warn('Screenshot skipped:',options.path,String(error.message).split('\n')[0]);}}
-// Explicitly distinguish real room art from deterministic layout fixtures.
+// Use the same verified room image across all Nexo evidence pages.
+// Keep this independent of gameplay and the explicit outage/fallback test.
+let nexoRoomArt=null;
+async function routeNexoEvidenceArt(page){
+ if(!nexoRoomArt)return;
+ await page.route('**/market-bg.webp',route=>route.fulfill({status:200,contentType:'image/webp',body:nexoRoomArt}));
+}
 async function captureNexo(page,name,artSource){
  try{
   const dialog=page.locator('#fixer-market');
-  if(!artSource){
-   await page.waitForFunction(()=>['ready','fallback'].includes(document.querySelector('#fixer-market')?.dataset.artState),{},{timeout:5000}).catch(()=>{});
-   artSource=(await dialog.getAttribute('data-art-state'))==='ready'?'loaded':'fallback';
-  }
-  await capture(page,{path:'artifacts/nexo-'+name+'-'+artSource+'.png'});
+  await page.waitForFunction(()=>['ready','fallback'].includes(document.querySelector('#fixer-market')?.dataset.artState),{},{timeout:5000}).catch(()=>{});
+  const ready=(await dialog.getAttribute('data-art-state'))==='ready';
+  const source=ready?(artSource??(nexoRoomArt?'r2':'loaded')):'fallback';
+  await capture(page,{path:'artifacts/nexo-'+name+'-'+source+'.png'});
  }catch(error){console.warn('Nexo visual evidence skipped:',name,String(error.message).split('\n')[0]);}
 }
 const url='http://127.0.0.1:4173';
@@ -993,6 +998,7 @@ try{
     if(data.length<=8*1024*1024&&data.subarray(0,4).toString()==='RIFF'&&data.subarray(8,12).toString()==='WEBP')roomArt=data;
    }else await response.body?.cancel();
   }catch(error){console.warn('Nexo real art unavailable:',error.name);}
+  nexoRoomArt=roomArt;
   const roomSource=roomArt?'r2':'fixture';
   await stockPage.route('**/market-bg.webp',route=>marketArtAvailable?route.fulfill({status:200,contentType:roomArt?'image/webp':'image/png',body:roomArt??Buffer.from(png,'base64')}):route.abort());
   await stockPage.goto(url,{waitUntil:'domcontentloaded'});
@@ -1467,6 +1473,7 @@ try{
    localStorage.setItem(key,JSON.stringify({version:1,starterWalletRepaired:true,balance:400,issued:1,settled:1,ownedWeapons:['kyonshang','veil-4'],ownedAccessories:[],equipmentUnits:{weapons:{kyonshang:2,'veil-4':2},accessories:{}},weaponInstances:{version:1,nextSerial:5,items:[{serial:1,model:'kyonshang',condition:100},{serial:2,model:'kyonshang',condition:100},{serial:3,model:'veil-4',condition:23,identified:false},{serial:4,model:'veil-4',condition:71,identified:false}]}}));
    sessionStorage.setItem('identification-smoke-fixture','1');
   },economyKey);
+  await routeNexoEvidenceArt(identificationPage);
   await identificationPage.goto(url,{waitUntil:'domcontentloaded'});
   await identificationPage.locator('#mission-selection').waitFor({state:'visible',timeout:60000});
   await identificationPage.locator('#open-fixer-selection').click();
@@ -1577,6 +1584,7 @@ try{
   const wallet=()=>patronPage.evaluate(key=>JSON.parse(localStorage.getItem(key)),economyKey);
   await patronPage.route('**/hideout-crew.webp',route=>route.abort());
   await patronPage.route('**/hideout-bg.webp',route=>route.fulfill({status:200,contentType:'image/png',body:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jR1sAAAAASUVORK5CYII=','base64')}));
+  await routeNexoEvidenceArt(patronPage);
   await patronPage.goto(url,{waitUntil:'domcontentloaded'});
   await patronPage.locator('#hideout-scene[data-art-variant="empty"]').waitFor({state:'visible'});
   assert.equal(await patronPage.locator('#hideout-scene .hideout-operative-station:visible').count(),0);

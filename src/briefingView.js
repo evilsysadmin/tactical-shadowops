@@ -173,7 +173,17 @@ export function drawBriefingMap(canvas,sim,contractRecord={}, {live=false}={}){
  ctx.fillStyle='#e6c578';for(const d of sim.doors.values())ctx.fillRect(d.x*cell+cell*.3,d.y*cell+cell*.3,cell*.4,cell*.4);
  ctx.font='600 '+Math.round(10*k)+'px ui-monospace,monospace';ctx.textAlign='center';ctx.textBaseline='middle';
  for(const r of (sim.level?.rooms??scenarioById(sim.scenario||'black-envelope').rooms)||[]){ctx.fillStyle='rgba(190,230,225,.5)';ctx.fillText(r.text,r.x*cell,r.y*cell);}
- const mark=(p,color,label)=>{const x=p.x*cell,y=p.y*cell;ctx.strokeStyle=color;ctx.lineWidth=2*k;ctx.beginPath();ctx.arc(x,y,cell*.42,0,Math.PI*2);ctx.stroke();ctx.fillStyle=color;ctx.beginPath();ctx.arc(x,y,3*k,0,Math.PI*2);ctx.fill();ctx.font='700 '+Math.round(11*k)+'px ui-monospace,monospace';const below=p.y<2.2;ctx.fillStyle='rgba(6,16,22,.8)';const tw=ctx.measureText(label).width+8,ty=below?y+cell*.8:y-cell*.8;ctx.fillRect(x-tw/2,ty-8*k,tw,16*k);ctx.fillStyle=color;ctx.fillText(label,x,ty);};
+ const mark=(p,color,label)=>{
+  const x=p.x*cell,y=p.y*cell;
+  ctx.strokeStyle=color;ctx.lineWidth=2*k;ctx.beginPath();ctx.arc(x,y,cell*.42,0,Math.PI*2);ctx.stroke();
+  ctx.fillStyle=color;ctx.beginPath();ctx.arc(x,y,3*k,0,Math.PI*2);ctx.fill();
+  ctx.font='700 '+Math.round(11*k)+'px ui-monospace,monospace';
+  const pad=4*k,halfHeight=8*k,boxWidth=Math.min(W-2*pad,ctx.measureText(label).width+2*pad);
+  const labelX=Math.max(pad+boxWidth/2,Math.min(W-pad-boxWidth/2,x));
+  const labelY=Math.max(pad+halfHeight,Math.min(H-pad-halfHeight,y+(p.y<2.2?cell*.8:-cell*.8)));
+  ctx.fillStyle='rgba(6,16,22,.8)';ctx.fillRect(labelX-boxWidth/2,labelY-halfHeight,boxWidth,2*halfHeight);
+  ctx.fillStyle=color;ctx.fillText(label,labelX,labelY,boxWidth-2*pad);
+ };
  // Small labeled reconnaissance marks sit below the primary objective/exit.
  for(const p of trustedContactMapMarkers(sim,contractRecord))mark(p,'#91d3ff',p.label);
  // The briefing shows the target; the live map follows the squad's dossier.

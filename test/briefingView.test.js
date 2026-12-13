@@ -111,3 +111,20 @@ test('live map follows the dossier carrier, then marks the dropped dossier',()=>
  assert.equal(xOf(labels(true),'OBJETIVO'),7.5*28);
  assert.equal(xOf(labels(true),'EXPEDIENTE'),undefined);
 });
+
+test('live objective label stays on the plan near either edge without moving the pin',()=>{
+ const sim=makeOperation(0,{mode:'turns'}),carrier=sim.state.agents[0];
+ sim.state.carrier=0;
+ for(const x of [.5,sim.w-.5]){
+  carrier.x=x;carrier.y=.5;
+  const calls=[],ctx=new Proxy({},{get(_t,k){if(k==='measureText')return t=>({width:t.length*6});return (...args)=>calls.push([k,...args]);},set(){return true;}});
+  assert.ok(drawBriefingMap({clientWidth:360,getContext:()=>ctx},sim,{}, {live:true}));
+  const index=calls.findIndex(c=>c[0]==='fillText'&&c[1]==='EXPEDIENTE');
+  assert.ok(index>0);
+  const [op,left,top,width,height]=calls[index-1],W=sim.w*28,H=sim.h*28;
+  assert.equal(op,'fillRect');
+  assert.ok(left>=0&&top>=0&&left+width<=W&&top+height<=H);
+  assert.notEqual(calls[index][2],x*28,'label shifts off the edge');
+  assert.ok(calls.some(c=>c[0]==='arc'&&c[1]===x*28&&c[2]===.5*28&&c[3]===28*.42),'pin remains on the operative');
+ }
+});

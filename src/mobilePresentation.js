@@ -15,22 +15,33 @@ export async function toggleFullscreen(doc){
 
 // Screen Orientation lock is usually restricted to fullscreen on Android.
 // Unsupported browsers must retain ordinary manual rotation.
-export async function requestLandscape(doc,orientation){
+export async function requestLandscape(doc,orientation,{active=()=>true}={}){
+ if(!active())return 'cancelled';
  if(typeof orientation?.lock!=='function')return 'manual';
  let enteredFullscreen=false;
+ async function restoreFullscreen(){
+  // Never exit fullscreen the player already entered separately.
+  if(enteredFullscreen&&doc.fullscreenElement===doc.documentElement){
+   try{await doc.exitFullscreen();}catch{}
+  }
+ }
  try{
   if(!doc.fullscreenElement){
    if(!fullscreenAvailable(doc))return 'manual';
    await doc.documentElement.requestFullscreen();
    enteredFullscreen=true;
   }
-  await orientation.lock('landscape');return 'locked';
- }catch{
-  // A refused rotation should not change the player's fullscreen preference.
-  if(enteredFullscreen&&doc.fullscreenElement===doc.documentElement){
-   try{await doc.exitFullscreen();}catch{}
+  if(!active()){await restoreFullscreen();return 'cancelled';}
+  await orientation.lock('landscape');
+  if(!active()||!doc.fullscreenElement){
+   releaseLandscape(orientation);
+   await restoreFullscreen();
+   return 'cancelled';
   }
-  return 'manual';
+  return 'locked';
+ }catch{
+  await restoreFullscreen();
+  return active()?'manual':'cancelled';
  }
 }
 export function releaseLandscape(orientation){
@@ -47,8 +58,9 @@ export function mountMobilePresentation(doc=document,win=window){
  const status=doc.createElement('small');status.id='mobile-fullscreen-status';status.setAttribute('role','status');status.hidden=true;
  panel.append(landscape,button,status);brand.append(panel);
  let pending=false,locked=false;
+ const inField=()=>phone.matches&&doc.body.dataset.deployment==='deployed';
  function refresh(){
-  panel.hidden=!phone.matches||doc.body.dataset.deployment!=='deployed';
+  panel.hidden=!inField();
   button.hidden=!fullscreenAvailable(doc);
   button.disabled=pending;
   landscape.disabled=pending;
@@ -67,9 +79,9 @@ export function mountMobilePresentation(doc=document,win=window){
   status.hidden=true;
   if(locked){releaseLandscape(win.screen?.orientation);locked=false;refresh();return;}
   pending=true;refresh();
-  const result=await requestLandscape(doc,win.screen?.orientation);
-  locked=result==='locked';pending=false;refresh();
-  if(!locked){status.textContent='Activa la rotación automática del móvil y gíralo para jugar en apaisado.';status.hidden=false;}
+  const result=await requestLandscape(doc,win.screen?.orientation,{active:inField});
+  locked=result==='locked';pending=false;reconcile();
+  if(result==='manual'&&inField()&&portrait.matches){status.textContent='Activa la rotación automática del móvil y gíralo para jugar en apaisado.';status.hidden=false;}
  });
  button.addEventListener('click',async()=>{
   if(pending||panel.hidden)return;
@@ -83,7 +95,7 @@ export function mountMobilePresentation(doc=document,win=window){
   }
  });
  function reconcile(){
-  if(locked&&(!phone.matches||doc.body.dataset.deployment!=='deployed'||!doc.fullscreenElement)){releaseLandscape(win.screen?.orientation);locked=false;}
+  if(locked&&(!inField()||!doc.fullscreenElement)){releaseLandscape(win.screen?.orientation);locked=false;}
   refresh();
  }
  phone.addEventListener('change',reconcile);portrait.addEventListener('change',refresh);

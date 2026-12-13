@@ -89,3 +89,25 @@ test('known plan drawing never changes when an unobserved patrol moves',()=>{
  assert.ok(before.some(c=>c[0]==='fillText'&&c[1]==='Vega'));
  sim.sight=originalSight;
 });
+
+test('live map follows the dossier carrier, then marks the dropped dossier',()=>{
+ const sim=makeOperation(0,{mode:'turns'});
+ const original=[sim.objective.x,sim.objective.y];
+ const labels=live=>{
+  const calls=[],ctx=new Proxy({},{get(_t,k){if(k==='measureText')return t=>({width:t.length*6});return (...args)=>calls.push([k,...args]);},set(){return true;}});
+  assert.ok(drawBriefingMap({clientWidth:360,getContext:()=>ctx},sim,{}, {live}));
+  return calls.filter(c=>c[0]==='fillText');
+ };
+ const xOf=(calls,label)=>calls.find(c=>c[1]===label)?.[2];
+ assert.equal(xOf(labels(true),'OBJETIVO'),original[0]*28);
+ sim.state.carrier=0;
+ sim.state.agents[0].x=4.5;
+ assert.equal(xOf(labels(true),'EXPEDIENTE'),4.5*28);
+ assert.equal(xOf(labels(true),'OBJETIVO'),undefined);
+ assert.equal(xOf(labels(false),'OBJETIVO'),original[0]*28);
+ sim.state.agents[0].x=7.5;
+ assert.equal(xOf(labels(true),'EXPEDIENTE'),7.5*28);
+ sim.state.carrier=null;sim.objective.x=7.5;
+ assert.equal(xOf(labels(true),'OBJETIVO'),7.5*28);
+ assert.equal(xOf(labels(true),'EXPEDIENTE'),undefined);
+});

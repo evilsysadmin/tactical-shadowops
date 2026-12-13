@@ -1493,6 +1493,11 @@ try{
   await extractionPage.mouse.click(target.x,target.y);
   await report.waitFor({state:'visible'});
   assert.equal(await report.getAttribute('data-outcome'),'success');
+  assert.equal(await extractionPage.evaluate(()=>document.activeElement?.id),'report-title');
+  await extractionPage.keyboard.press('Tab');
+  assert.ok(await report.evaluate(node=>node.contains(document.activeElement)),'Tab stays in the dossier after its title');
+  await extractionPage.keyboard.press('KeyN');
+  assert.ok(await report.isVisible(),'mission hotkeys do not navigate away from the dossier');
   assert.match(await report.locator('#report-summary').textContent(),/Extracción completada/);
   const recovered=report.locator('#report-salvage-items li');
   assert.deepEqual(await recovered.locator('strong').allTextContents(),['Óptica táctica']);

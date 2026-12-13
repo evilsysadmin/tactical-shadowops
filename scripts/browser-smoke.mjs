@@ -890,6 +890,18 @@ try{
    assert.match(layout.image,/url\(/);
    assert.ok(layout.height>=150&&layout.copyBelow&&layout.fundsBelow&&!layout.overflow,'Nexo portrait remains unobstructed at '+width+'px');
   }
+  for(const width of [820,980]){
+   await stockPage.setViewportSize({width,height:820});
+   const crop=await stockPage.evaluate(()=>{
+    const terminal=document.querySelector('#fixer-market .fixer-terminal');
+    const portrait=getComputedStyle(terminal,'::before');
+    // Nexo's 2:1 asset begins to show his hair at y≈76 in the 864px source.
+    const scale=Math.max(terminal.clientWidth/1728,parseFloat(portrait.height)/864);
+    const hiddenSourceTop=(864*scale-parseFloat(portrait.height))*parseFloat(portrait.backgroundPositionY)/100/scale;
+    return {hiddenSourceTop,copyBelow:terminal.children[1].offsetHeight>0};
+   });
+   assert.ok(crop.hiddenSourceTop<76&&crop.copyBelow,'tablet crop retains the top of Nexo’s head at '+width+'px');
+  }
   await stockPage.setViewportSize({width:390,height:844});
 
   assert.ok(await stockPage.locator('#fixer-funds').isVisible());

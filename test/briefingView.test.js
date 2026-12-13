@@ -128,3 +128,18 @@ test('live objective label stays on the plan near either edge without moving the
   assert.ok(calls.some(c=>c[0]==='arc'&&c[1]===x*28&&c[2]===.5*28&&c[3]===28*.42),'pin remains on the operative');
  }
 });
+
+test('live map marks only the active living operative, never a group or the static briefing',()=>{
+ const sim=makeOperation(0,{mode:'realtime'}),[vega,echo]=sim.state.agents;
+ const rings=(live=true)=>{
+  const calls=[],ctx=new Proxy({},{get(_t,k){if(k==='measureText')return t=>({width:t.length*6});return (...args)=>calls.push([k,...args]);},set(){return true;}});
+  assert.ok(drawBriefingMap({clientWidth:360,getContext:()=>ctx},sim,{}, {live}));
+  return calls.filter(c=>c[0]==='arc'&&c[3]===28*.34).map(([,x,y])=>[x,y]);
+ };
+ const at=p=>[[p.x*28,p.y*28]];
+ assert.deepEqual(rings(),at(vega));
+ sim.select(1);assert.deepEqual(rings(),at(echo));
+ assert.deepEqual(rings(false),[]);
+ echo.hp=0;assert.deepEqual(rings(),[]);
+ sim.select(-1);assert.deepEqual(rings(),[]);
+});

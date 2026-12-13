@@ -142,7 +142,10 @@ export function trustedContactMapMarkers(sim,record){
 // Do not copy full actor records, hidden patrols, or unearned device data.
 export function knownMapContacts(sim){
  const inMap=p=>Number.isFinite(p?.x)&&Number.isFinite(p?.y)&&p.x>=0&&p.x<sim.w&&p.y>=0&&p.y<sim.h;
- const allies=sim.state.agents.filter(inMap).map(p=>({x:p.x,y:p.y,kind:'ally',label:p.name}));
+ const selected=sim.state.agents[sim.state.selected];
+ const allies=sim.state.agents.filter(inMap).map(p=>({
+  x:p.x,y:p.y,kind:'ally',label:p.name,...(p===selected&&p.hp>0?{selected:true}:{}),
+ }));
  const hostiles=observedGuards(sim).filter(inMap).map(p=>({x:p.x,y:p.y,kind:p.hp>0?'hostile':'body'}));
  const rescue=visibleRescue(sim);
  return [...allies,...hostiles,...(rescue&&inMap(rescue)?[{x:rescue.x,y:rescue.y,kind:'rescue',label:rescue.name}]:[])];
@@ -195,6 +198,10 @@ export function drawBriefingMap(canvas,sim,contractRecord={}, {live=false}={}){
   ctx.fillStyle=KNOWN_MAP_COLORS[p.kind]??KNOWN_MAP_COLORS.body;
   ctx.strokeStyle='#0d2430';ctx.lineWidth=2*k;
   ctx.beginPath();ctx.arc(x,y,cell*.21,0,Math.PI*2);ctx.fill();ctx.stroke();
+  if(p.selected){
+   ctx.strokeStyle='#fff4d6';ctx.lineWidth=2*k;
+   ctx.beginPath();ctx.arc(x,y,cell*.34,0,Math.PI*2);ctx.stroke();
+  }
   if(p.kind==='ally'||p.kind==='rescue'){ctx.font='700 '+Math.round(11*k)+'px ui-monospace,monospace';ctx.fillText(p.label,x,y+cell*.42);}
  }
  return true;

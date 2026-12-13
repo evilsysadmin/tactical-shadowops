@@ -43,6 +43,9 @@ body[data-deployment=selection]:has(#hub-hideout-panel:not([hidden])) #hub-utili
  body[data-deployment=selection]:has(#hub-hideout-panel:not([hidden])) #hub-hideout-panel .hideout-scene{margin:4px 0 6px}
 }
 
+/* The empty panorama has no operatives. Their dossiers stay in the direct-access bar. */
+#hub-hideout-panel #hideout-scene[data-art-variant="empty"] .hideout-operative-station{display:none}
+
 /* Focus the visible label, not the invisible hit region around the object. */
 #hub-hideout-panel .hideout-hotspot:focus-visible{outline:none}
 #hub-hideout-panel .hideout-hotspot:focus-visible .hideout-object-label{

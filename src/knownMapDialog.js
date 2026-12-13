@@ -1,4 +1,4 @@
-import {drawBriefingMap} from './briefingView.js';
+import {drawBriefingMap,KNOWN_MAP_COLORS} from './briefingView.js';
 // Read-only intelligence plan, separate from the playable camera overview.
 export function mountKnownMap({anchor,getSim,getRecord,canOpen,onOpen=()=>{}},doc=document,win=window){
  const button=doc.createElement('button');button.id='mobile-known-map';button.type='button';button.textContent='Plano';button.setAttribute('aria-label','Abrir mapa conocido');button.setAttribute('aria-haspopup','dialog');button.setAttribute('aria-controls','known-map-dialog');anchor.append(button);
@@ -6,8 +6,18 @@ export function mountKnownMap({anchor,getSim,getRecord,canOpen,onOpen=()=>{}},do
  const header=doc.createElement('header'),title=doc.createElement('h2');title.id='known-map-title';title.textContent='Mapa conocido';
  const close=doc.createElement('button');close.type='button';close.textContent='Volver';header.append(title,close);
  const canvas=doc.createElement('canvas');canvas.setAttribute('role','img');canvas.setAttribute('aria-label','Plano del briefing con posiciones de la escuadra y contactos observados');
- const note=doc.createElement('p');note.textContent='Zonas: claras a la vista · azul oscuro exploradas · fondo sin reconocer. Puntos: verde escuadra · rojo contacto visible · gris cuerpo visible. En tiempo real, la misión continúa.';
- dialog.append(header,canvas,note);doc.body.append(dialog);
+ const legend=doc.createElement('ul');legend.className='known-map-legend';legend.setAttribute('aria-label','Leyenda del mapa');
+ for(const [key,label,dot] of [
+  ['visible','A la vista'],['explored','Explorado'],['uncharted','Sin reconocer'],
+  ['ally','Escuadra',true],['hostile','Contacto visible',true],['rescue','Rescate',true],['body','Cuerpo visible',true],
+ ]){
+  const item=doc.createElement('li'),swatch=doc.createElement('span');
+  swatch.setAttribute('aria-hidden','true');swatch.style.setProperty('--swatch',KNOWN_MAP_COLORS[key]);
+  if(dot)swatch.className='map-contact';
+  item.append(swatch,label);legend.append(item);
+ }
+ const note=doc.createElement('p');note.textContent='En tiempo real, la misión continúa.';
+ dialog.append(header,canvas,legend,note);doc.body.append(dialog);
  let timer=null,mission=null;
  function render(){
   if(!dialog.open)return;

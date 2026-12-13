@@ -147,15 +147,20 @@ export function knownMapContacts(sim){
  const rescue=visibleRescue(sim);
  return [...allies,...hostiles,...(rescue&&inMap(rescue)?[{x:rescue.x,y:rescue.y,kind:'rescue',label:rescue.name}]:[])];
 }
+// Shared with the live plan's legend so it always reflects the map.
+export const KNOWN_MAP_COLORS=Object.freeze({
+ uncharted:'#0d2430',explored:'#223d45',visible:'#315953',
+ ally:'#78e3ba',hostile:'#ff8b79',rescue:'#e8c98a',body:'#c6a69a',
+});
 export function drawBriefingMap(canvas,sim,contractRecord={}, {live=false}={}){
  const ctx=canvas.getContext?.('2d');if(!ctx)return false;
  const dpr=Math.min(2,globalThis.devicePixelRatio||1),cell=Math.max(28,Math.floor((canvas.clientWidth||0)/sim.w)),W=sim.w*cell,H=sim.h*cell,k=cell/28;
  canvas.width=W*dpr;canvas.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
- ctx.fillStyle='#0d2430';ctx.fillRect(0,0,W,H);
+ ctx.fillStyle=KNOWN_MAP_COLORS.uncharted;ctx.fillRect(0,0,W,H);
  if(live){
   const explored=exploredTerrain(sim),visible=visibleTerrain(sim);
   for(const n of new Set([...explored,...visible])){
-   ctx.fillStyle=visible.has(n)?'#315953':'#223d45';ctx.fillRect(n%sim.w*cell,Math.floor(n/sim.w)*cell,cell,cell);
+   ctx.fillStyle=visible.has(n)?KNOWN_MAP_COLORS.visible:KNOWN_MAP_COLORS.explored;ctx.fillRect(n%sim.w*cell,Math.floor(n/sim.w)*cell,cell,cell);
   }
  }
  ctx.strokeStyle='rgba(120,200,220,.08)';ctx.lineWidth=1;ctx.beginPath();
@@ -173,7 +178,7 @@ export function drawBriefingMap(canvas,sim,contractRecord={}, {live=false}={}){
  mark(sim.objective,'#f0c46c',sim.state.rescueOnly?'ÚLTIMA UBICACIÓN':'OBJETIVO');mark(sim.exit,'#6bd6a0','EXTRACCIÓN');
  if(live)for(const p of knownMapContacts(sim)){
   const x=p.x*cell,y=p.y*cell;
-  ctx.fillStyle=p.kind==='ally'?'#78e3ba':p.kind==='hostile'?'#ff8b79':p.kind==='rescue'?'#e8c98a':'#c6a69a';
+  ctx.fillStyle=KNOWN_MAP_COLORS[p.kind]??KNOWN_MAP_COLORS.body;
   ctx.strokeStyle='#0d2430';ctx.lineWidth=2*k;
   ctx.beginPath();ctx.arc(x,y,cell*.21,0,Math.PI*2);ctx.fill();ctx.stroke();
   if(p.kind==='ally'||p.kind==='rescue'){ctx.font='700 '+Math.round(11*k)+'px ui-monospace,monospace';ctx.fillText(p.label,x,y+cell*.42);}

@@ -1017,9 +1017,14 @@ try{
   await activeFilters.click();
   assert.ok(await stockPage.locator('#market-filter').isHidden());
   assert.equal(await stockPage.locator('#market-filter').inputValue(),'owned');
-  await activeFilters.click();
-  await stockPage.locator('#market-filter').selectOption('all');
-  await filterToggle.click();
+  await stockPage.locator('[data-market-category="smgs"]').click();
+  assert.match(await stockPage.locator('#market-list').textContent(),/No tienes equipo/);
+  await stockPage.getByRole('button',{name:'Ver catálogo completo'}).click();
+  assert.equal(await stockPage.locator('#market-filter').inputValue(),'all');
+  assert.equal(await stockPage.locator('[data-market-category="smgs"]').getAttribute('aria-pressed'),'true');
+  assert.equal(await filterToggle.getAttribute('aria-expanded'),'false');
+  assert.equal(await stockPage.evaluate(()=>document.activeElement?.getAttribute('aria-label')),'Elegir artículo del expositor');
+  await stockPage.locator('[data-market-category="pistols"]').click();
 
   assert.ok(await stockPage.locator('#fixer-funds').isVisible());
   assert.ok(await stockPage.evaluate(()=>{const d=document.querySelector('#fixer-market');return d.scrollWidth<=d.clientWidth+1;}),'market art does not introduce horizontal overflow');

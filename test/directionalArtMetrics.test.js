@@ -35,3 +35,31 @@ test('scene metrics are independent and snapshots cannot mutate stored counters'
  assert.equal(directionalArtMetrics(b).snapshot().requested,0);
  assert.equal(directionalArtMetrics(b).snapshot().budgetBytes,DIRECTIONAL_ART_BUDGET);
 });
+
+test('ready latency is measured independently for overlapping loads and failures',()=>{
+ let time=0;const m=createDirectionalArtMetrics(DIRECTIONAL_ART_BUDGET,()=>time);
+ m.request('walk-a','walk');time=10;m.request('idle-a','idle');
+ time=20;m.request('walk-a','walk');m.request('aim-a','aim');
+ assert.equal(m.snapshot().timing.ready.samples,0);
+ time=40;m.loaded('idle-a',256,128);
+ time=90;m.loaded('walk-a',512,1024);
+ time=100;m.failed('aim-a','timeout');
+ time=200;m.loaded('walk-a',1024,2048);
+ const s=m.snapshot();
+ assert.deepEqual(s.timing.ready,{samples:2,meanMs:60,p95Ms:90,maxMs:90,slowestKey:'walk-a'});
+ assert.deepEqual(s.timing.failed,{samples:1,meanMs:80,p95Ms:80,maxMs:80,slowestKey:'aim-a'});
+ assert.equal(s.timingByKind.idle.ready.meanMs,30);
+ assert.equal(s.timingByKind.aim.ready.samples,0);
+ assert.equal(s.timingByKind.aim.failed.maxMs,80);
+ assert.equal(s.rgbaBytes,512*1024*4+256*128*4);
+});
+test('bad clock readings do not contaminate duration summaries or registration counts',()=>{
+ let time=50;const m=createDirectionalArtMetrics(DIRECTIONAL_ART_BUDGET,()=>time);
+ m.request('a','walk');time=10;m.loaded('a',16,16);
+ time=NaN;m.request('b','idle');time=100;m.failed('b','network');
+ m.request('c','aim');m.loaded('c',16,16);
+ const s=m.snapshot();
+ assert.equal(s.loaded,2);assert.equal(s.failed,1);
+ assert.deepEqual(s.timing.ready,{samples:1,meanMs:0,p95Ms:0,maxMs:0,slowestKey:'c'});
+ assert.equal(s.timing.failed.samples,0);assert.equal(s.timing.failed.meanMs,null);
+});

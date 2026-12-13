@@ -1128,6 +1128,11 @@ try{
    });
    assert.ok(g.scrollable&&g.scrolled&&g.listHeight>=30&&g.listBottom<=g.footerTop+1,'loot contents scroll independently '+JSON.stringify(g));
    assert.ok(g.stable&&g.buttonHeight>=44&&g.buttonBottom<=g.dialogBottom+1&&g.dialogBottom<=g.viewport+1,'loot confirmation remains visible '+JSON.stringify(g));
+   await modal.getByRole('button',{name:'Seleccionar toda la munición de reserva'}).tap();
+   assert.equal(await modal.locator('[data-loot-rounds]').inputValue(),'12');
+   await modal.getByRole('button',{name:'Deseleccionar toda la munición de reserva'}).tap();
+   assert.equal(await modal.locator('[data-loot-rounds]').inputValue(),'0');
+   assert.ok(await modal.locator('[data-loot-confirm]').isDisabled(),'clearing a bulk selection does not commit loot');
    await modal.locator('[data-loot-choices] input').check();
    assert.ok(await modal.locator('[data-loot-confirm]').isEnabled());
    await modal.locator('[data-loot-confirm]').click();

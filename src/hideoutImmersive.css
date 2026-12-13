@@ -42,3 +42,12 @@ body[data-deployment=selection]:has(#hub-hideout-panel:not([hidden])) #hub-utili
  body[data-deployment=selection]:has(#hub-hideout-panel:not([hidden])) #predeployment-screen{padding:12px 8px}
  body[data-deployment=selection]:has(#hub-hideout-panel:not([hidden])) #hub-hideout-panel .hideout-scene{margin:4px 0 6px}
 }
+
+/* Focus the visible label, not the invisible hit region around the object. */
+#hub-hideout-panel .hideout-hotspot:focus-visible{outline:none}
+#hub-hideout-panel .hideout-hotspot:focus-visible .hideout-object-label{
+ outline:2px solid #f3d9a1;outline-offset:3px;
+}
+@media(forced-colors:active){
+ #hub-hideout-panel .hideout-hotspot:focus-visible .hideout-object-label{outline-color:Highlight}
+}

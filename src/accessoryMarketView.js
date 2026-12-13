@@ -1,3 +1,4 @@
+import {fixerTradeReply,showFixerReaction} from './fixerDialogue.js';
 import {createAccessoryArt} from './weaponArt.js';
 import {createAccessoryEffectNote} from './accessoryGameEffects.js';
 import {ACCESSORIES} from './accessoryCatalog.js';
@@ -57,7 +58,7 @@ export function createAccessoryMarketView({anchor,getWallet,getChoices,getSavedC
     if(kind==='buy'&&row.buyReason==='funds')b.title='Fondos insuficientes';
     if(kind==='sell'&&row.sellReason==='equipped')b.title='No quedan unidades libres para vender';
     if(target?.id===row.id&&target.kind===kind)focusButton=b;
-    b.onclick=()=>{if(!canTrade())return;const result=(kind==='buy'?buy:sell)(row.id);
+    b.onclick=()=>{if(!canTrade())return;const result=(kind==='buy'?buy:sell)(row.id);showFixerReaction(panel.closest('dialog'),fixerTradeReply(result,kind,row.name),result);
      status.textContent=result.accepted?(kind==='buy'?'Compra registrada: −'+result.price:'Venta registrada: +'+result.refund)+' CR':({funds:'Fondos insuficientes',equipped:'No quedan unidades libres',storage:'No se pudo guardar la operación'}[result.reason]||'Operación no disponible');
      signature='';onChange();refresh();};
     actions.append(b);

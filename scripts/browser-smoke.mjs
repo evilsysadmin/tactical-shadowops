@@ -1605,6 +1605,7 @@ try{
    return stops.length?Math.min(...stops.map(stop=>{const fill=luminance(stop);return (Math.max(ink,fill)+.05)/(Math.min(ink,fill)+.05);})):0;
   });
   assert.ok(exitContrast>=4.5,'report exit label contrasts with every gradient stop: '+exitContrast);
+  assert.equal(await report.locator('#report-salvage').textContent(),'Equipo depositado en el almacén.');
   const recovered=report.locator('#report-salvage-items li');
   assert.deepEqual(await recovered.locator('strong').allTextContents(),['Óptica táctica']);
   assert.equal(await recovered.locator('.salvage-quantity').textContent(),'×1');

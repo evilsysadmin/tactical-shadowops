@@ -987,6 +987,16 @@ try{
    });
    assert.ok(crop.hiddenSourceTop<76&&crop.copyBelow,'tablet crop retains the top of Nexo’s head at '+width+'px');
   }
+  for(const [width,height] of [[1024,600],[1280,600],[1366,650]]){
+   await stockPage.setViewportSize({width,height});
+   const layout=await stockPage.evaluate(()=>{
+    const dialog=document.querySelector('#fixer-market'),terminal=dialog.querySelector('.fixer-terminal'),copy=terminal.children[1],portrait=getComputedStyle(terminal,'::before');
+    return {image:portrait.backgroundImage,size:portrait.backgroundSize,height:parseFloat(portrait.height),copyBelow:copy.getBoundingClientRect().top-terminal.getBoundingClientRect().top>=parseFloat(portrait.height)-1,overflow:dialog.scrollWidth>dialog.clientWidth+1};
+   });
+   assert.match(layout.image,/url\(/);
+   assert.equal(layout.size,'contain');
+   assert.ok(layout.height>=150&&layout.copyBelow&&!layout.overflow,'Nexo portrait remains separate on short widescreen '+width+'x'+height);
+  }
   await stockPage.setViewportSize({width:390,height:844});
   const filterToggle=stockPage.getByRole('button',{name:'Filtros',exact:true});
   assert.ok(await stockPage.locator('#market-filter').isHidden());

@@ -972,12 +972,26 @@ try{
   assert.equal(await stockPage.locator('[data-stock-count="norinco-surplus"]').textContent(),'0');assert.equal(await stockPage.locator('#market-stock [data-market-price="norinco-surplus"]').textContent(),'Precio 40 CR');assert.doesNotMatch(await stockPage.locator('#market-stock').textContent(),/Te faltan/);
   await stockPage.locator('button[data-nexo-counter="accessories"]').click();
   assert.ok(await stockPage.locator('#market-stock').isHidden());assert.ok(await stockPage.locator('#market-list').isHidden());assert.equal(await stockPage.locator('#market-stock').getAttribute('open'),null);assert.ok(await stockPage.locator('#market-accessories').isVisible());
+  const accessoryPicker=stockPage.locator('#market-accessories select[aria-label="Elegir accesorio"]');
+  assert.equal(await accessoryPicker.locator('option').count(),3);
+  assert.equal(await stockPage.locator('[data-accessory-offer]:visible').count(),1);
+  await accessoryPicker.selectOption('optic');
+  assert.ok(await stockPage.locator('[data-accessory-offer="optic"]').isVisible());
+  await stockPage.getByRole('button',{name:'Accesorio anterior'}).click();
+  assert.notEqual(await accessoryPicker.inputValue(),'optic');
+  await accessoryPicker.selectOption('optic');
+  for(const width of [360,390,430]){
+   await stockPage.setViewportSize({width,height:844});
+   assert.equal(await stockPage.locator('#fixer-market').evaluate(e=>e.scrollWidth>e.clientWidth+1),false);
+  }
+  await stockPage.setViewportSize({width:1280,height:900});
   const accessoryBuy=stockPage.locator('[data-accessory-id="optic"][data-accessory-action="buy"]'),accessorySell=stockPage.locator('[data-accessory-id="optic"][data-accessory-action="sell"]');
   assert.ok(await accessoryBuy.isDisabled());assert.ok(await accessorySell.isDisabled());assert.equal(await stockPage.locator('#market-accessories [data-market-price="optic"]').textContent(),'Precio 250 CR');assert.doesNotMatch(await stockPage.locator('#market-accessories').textContent(),/Te faltan/);
   await stockPage.evaluate(()=>{const key='tactical-shadowops:economy:v1',wallet=JSON.parse(localStorage.getItem(key));localStorage.setItem(key,JSON.stringify({...wallet,balance:600}));});
   await stockPage.locator('button[data-nexo-counter="weapons"]').click();await stockPage.locator('button[data-nexo-counter="accessories"]').click();
   await accessoryBuy.click();await accessoryBuy.click();assert.equal(await stockPage.locator('#fixer-funds').textContent(),'100 CR');
   assert.ok(await accessoryBuy.isDisabled());await accessorySell.click();assert.equal(await stockPage.locator('#fixer-funds').textContent(),'250 CR');
+  assert.equal(await accessoryPicker.inputValue(),'optic');assert.equal(await stockPage.locator('[data-accessory-offer]:visible').count(),1);
   await stockPage.reload({waitUntil:'domcontentloaded'});await stockPage.locator('#game canvas').waitFor({state:'attached',timeout:60000});await stockPage.locator('#mission-selection').waitFor({state:'visible',timeout:60000});await stockPage.locator('#open-fixer-selection').click();await stockPage.locator('button[data-nexo-counter="accessories"]').click();
   assert.match(await stockPage.locator('#market-accessories article').filter({has:accessorySell}).textContent(),/1 en propiedad/);
   await stockPage.getByRole('button',{name:'Cerrar mercado'}).click();if(!await stockPage.locator('#free-operations').evaluate(e=>e.open))await stockPage.locator('#free-operations > summary').click();await stockPage.locator('#open-briefing').click();await stockPage.locator('#briefing-0').click();

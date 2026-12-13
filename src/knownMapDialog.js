@@ -5,7 +5,9 @@ export function mountKnownMap({anchor,getSim,getRecord,canOpen,onOpen=()=>{},can
  const button=doc.createElement('button');button.id='mobile-known-map';button.type='button';button.textContent='Plano';button.setAttribute('aria-label','Abrir mapa conocido');button.setAttribute('aria-haspopup','dialog');button.setAttribute('aria-controls','known-map-dialog');anchor.append(button);
  const dialog=doc.createElement('dialog');dialog.id='known-map-dialog';dialog.setAttribute('aria-labelledby','known-map-title');
  const header=doc.createElement('header'),title=doc.createElement('h2');title.id='known-map-title';title.textContent='Mapa conocido';
- const close=doc.createElement('button');close.type='button';close.textContent='Volver';header.append(title,close);
+ const heading=doc.createElement('div'),selection=doc.createElement('small');selection.hidden=true;
+ heading.append(title,selection);
+ const close=doc.createElement('button');close.type='button';close.textContent='Volver';header.append(heading,close);
  const canvas=doc.createElement('canvas');canvas.setAttribute('role','img');canvas.setAttribute('aria-label','Plano del briefing con posiciones de la escuadra y contactos observados');
  const legend=doc.createElement('ul');legend.className='known-map-legend';legend.setAttribute('aria-label','Leyenda del mapa');
  for(const [key,label,dot] of [
@@ -36,6 +38,10 @@ export function mountKnownMap({anchor,getSim,getRecord,canOpen,onOpen=()=>{},can
   if(!canOpen()||mission!==getSim()){dialog.close();return;}
   const message=mission.state.mode==='turns'?'Consultar el plano no gasta AP ni acaba el turno.':mission.state.paused?'La misión sigue en pausa.':'La misión sigue en marcha.';
   if(note.textContent!==message)note.textContent=message;
+  const agent=mission.state.agents[mission.state.selected];
+  const selectionText=agent?.hp>0?'En control: '+agent.name:'';
+  if(selection.textContent!==selectionText)selection.textContent=selectionText;
+  selection.hidden=!selectionText;
   const targets=canFocus()?knownObjectiveLabels(mission):[];
   actions.hidden=!targets.length;
   for(const [id,control] of focusButtons){

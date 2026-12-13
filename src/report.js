@@ -90,13 +90,13 @@ export function missionReportSummary(report,contractOutcome){
  return report.aborted?'Retirada registrada · Sin avance de campaña':'Objetivo no asegurado';
 }
 // One actionable suggestion based on measured outcomes; never invent a cause.
-export function missionReportAdvice(report){
+export function missionReportAdvice(report,{contracted=false}={}){
  if(report.aborted&&!report.success)return 'Retirada registrada · Bajas: '+(report.casualties.join(', ')||'ninguna')+' · Supervivientes: '+(report.survivors.join(', ')||'ninguno')+'. Objetivo no asegurado; sin pago ni avance de campaña.';
  if(!report.success)return 'Revisa el estado de la escuadra y los objetivos antes de volver a desplegar.';
  if(report.alarm)return 'La alarma general se activó. Revisa los paneles de alarma en la próxima operación.';
  if(report.bodiesFound>0)return 'Se descubrieron cuerpos. Prueba los escondites o una ruta alternativa.';
  if(report.health<200)return 'La escuadra perdió salud. Revisa la cobertura y los botiquines antes de desplegar.';
- if(report.intelAvailable&&!report.intelSecured)return 'La inteligencia secundaria quedó pendiente. Puedes intentar recuperarla en otra operación.';
+ if(report.intelAvailable&&!report.intelSecured)return contracted?'No se recuperó la inteligencia secundaria en este contrato.':'La inteligencia secundaria quedó pendiente. Puedes intentar recuperarla en otra operación.';
  if(report.ghost)return 'Extracción sin alarma ni cuerpos descubiertos: prueba otra operación.';
  if(!report.clean)return 'La extracción no fue limpia. Intenta una ruta con menos exposición en la próxima operación.';
  return 'Extracción completada. Intenta mejorar tu marca sin sacrificar la seguridad de la escuadra.';

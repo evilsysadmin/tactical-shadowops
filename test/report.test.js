@@ -47,6 +47,12 @@ test('debrief advice prioritizes measured alarm, discovered bodies, damage and o
  assert.doesNotMatch(advice({compromised:true}),/alarma general se activó/);
 });
 
+test('missed intel does not suggest another attempt for a one-off contract',()=>{
+ const report=missionReport({...state,intel:{collected:false}});
+ assert.match(missionReportAdvice(report),/Puedes intentar recuperarla/);
+ assert.equal(missionReportAdvice(report,{contracted:true}),'No se recuperó la inteligencia secundaria en este contrato.');
+});
+
 test('individual debrief credits actual carrier, rescuer and recorded actions without ranking the team',()=>{
  const s={...state,carrier:0,agents:[{name:'Vega',hp:80,maxHp:120,carrying:1,record:{revives:1,healing:35,hacks:2,neutralizations:3,takedowns:2}},{name:'Echo',hp:0,downed:true,carriedBy:0,record:{}}]};
  const rows=operativeContributions(s,missionReport(s));

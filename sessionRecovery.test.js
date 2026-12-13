@@ -67,3 +67,17 @@ test('diagnostic codes distinguish central denial, exchange failure and transien
  await assert.rejects(clientFor(200).read(),error=>sessionErrorCode(error)==='read-invalid-receipt');
  assert.equal(sessionErrorCode(Error('private content')),'session-unclassified');
 });
+
+test('session read identifies unreadable and invalid leases without changing rejection policy',async()=>{
+ const base={identity:'tactical',subject:'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',expires_at:120};
+ const read=json=>createSessionClient({now:()=>100,request:async()=>({...response(200),json})}).read();
+ assert.deepEqual(await read(async()=>base),{subject:base.subject,expiresAt:base.expires_at});
+ for(const [json,code] of [
+  [async()=>{throw new SyntaxError('private response body');},'read-receipt-not-json'],
+  [async()=>({...base,expires_at:'120'}),'read-invalid-receipt'],
+  [async()=>({...base,expires_at:100}),'read-receipt-expired'],
+  [async()=>({...base,expires_at:226}),'read-receipt-lifetime'],
+ ]){
+  await assert.rejects(read(json),error=>sessionErrorCode(error)===code&&!transientSessionError(error)&&!error.message.includes('private response body'));
+ }
+});

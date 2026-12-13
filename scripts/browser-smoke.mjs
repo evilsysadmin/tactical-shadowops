@@ -490,6 +490,9 @@ try{
  const knownMap=page.locator('#known-map-dialog'),roomZoom=await page.locator('#zoom-level').textContent();
  await page.locator('#mobile-known-map').click();
  assert.ok(await knownMap.isVisible());assert.ok(await knownMap.locator('canvas').isVisible());
+ const mapLegend=knownMap.getByRole('list',{name:'Leyenda del mapa'});
+ assert.deepEqual(await mapLegend.getByRole('listitem').allTextContents(),['A la vista','Explorado','Sin reconocer','Escuadra','Contacto visible','Rescate','Cuerpo visible']);
+ assert.ok(await mapLegend.evaluate(list=>{const d=list.closest('dialog');return d.scrollWidth<=d.clientWidth+1;}),'known map legend wraps without horizontal overflow');
  await knownMap.getByRole('button',{name:'Volver'}).click();
  assert.ok(await knownMap.isHidden());
  assert.equal(await page.locator('#zoom-level').textContent(),roomZoom,'known plan preserves room camera');

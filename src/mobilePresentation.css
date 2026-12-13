@@ -162,7 +162,11 @@
 #known-map-dialog header{display:flex;align-items:center;justify-content:space-between;gap:8px}
 #known-map-dialog h2{margin:0;font-size:16px}
 #known-map-dialog button{min-height:44px}
-#known-map-dialog canvas{display:block;width:100%;height:auto;max-height:calc(94dvh - 115px);object-fit:contain}
+#known-map-dialog canvas{display:block;width:100%;height:auto;max-height:calc(94dvh - 122px);object-fit:contain}
+#known-map-dialog .known-map-legend{display:flex;flex-wrap:wrap;gap:4px 12px;list-style:none;padding:0;margin:6px 0 0;font:600 11px/1.35 system-ui}
+#known-map-dialog .known-map-legend li{display:flex;align-items:center;gap:4px;white-space:nowrap}
+#known-map-dialog .known-map-legend span{width:12px;height:10px;border:1px solid #91a8a9;background:var(--swatch);border-radius:2px}
+#known-map-dialog .known-map-legend .map-contact{width:9px;height:9px;margin-inline:1.5px;border-radius:50%}
 #known-map-dialog p{font-size:11px;line-height:1.35;margin:6px 0 0;color:#b9c9ce}
 
 /* Only shown when a living squadmate is genuinely outside the room view. */

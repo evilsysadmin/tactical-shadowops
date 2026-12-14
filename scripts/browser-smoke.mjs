@@ -542,7 +542,7 @@ try{
  await page.keyboard.press('Enter');assert.ok(await page.locator('#fire-menu').isVisible());
  await page.locator('#fire-menu-close').click();
  await page.locator('#fire-menu [data-context-group="attack"]').click();
- assert.equal(await page.locator('#fire-menu [data-mode]').count(),3);
+ assert.deepEqual(await page.locator('#fire-menu [data-mode]').evaluateAll(options=>options.map(option=>option.dataset.mode).sort()),['aim','auto','burst','single'],'localized attack adds a fourth option without replacing basic fire');
  assert.ok((await page.locator('[data-mode="burst"]').textContent()).includes('3 AP · 3 balas · 66 daño'));
  assert.ok(await page.locator('[data-mode="aim"]').count()===1,'localized attack is offered separately from basic fire');
  assert.ok(await page.evaluate(()=>{const close=document.querySelector('#fire-menu-close').getBoundingClientRect();return [...document.querySelectorAll('#fire-menu .context-action')].every(b=>{const r=b.getBoundingClientRect();return r.right<=close.left||r.left>=close.right||r.bottom<=close.top||r.top>=close.bottom;});}),'categorized desktop radial close does not overlap any command');
@@ -1521,10 +1521,10 @@ try{
    await modal.getByRole('button',{name:'Deseleccionar toda la munición de reserva'}).tap();
    assert.equal(await modal.locator('[data-loot-rounds]').inputValue(),'0');
    assert.ok(await modal.locator('[data-loot-confirm]').isDisabled(),'clearing a bulk selection does not commit loot');
-   await modal.locator('[data-loot-choices] input').check();
-   assert.ok(await modal.locator('[data-loot-confirm]').isEnabled(),'equipment selection after reopen: '+await modal.locator('[data-loot-status]').textContent());
-   await modal.locator('[data-loot-confirm]').click();
+   assert.ok(await modal.locator('[data-loot-take-all]').isEnabled());
+   await modal.locator('[data-loot-take-all]').tap();
    await modal.waitFor({state:'hidden'});
+   await phone.waitForFunction(key=>{const g=JSON.parse(localStorage.getItem(key))?.sim?.state?.guards?.[0];return g?.searched&&g.inventory.rounds===0&&g.inventory.medkits===0&&g.inventory.keycards===0&&g.recoveredObjects?.length===1;},saveKey);
   }finally{await mobileLoot.close();}
   // Real touch hold over a camera, with stable saved gameplay state.
   const cameraFixture=JSON.parse(JSON.stringify(fixture)),cameraState=cameraFixture.sim.state;
@@ -1959,6 +1959,7 @@ try{
   assert.equal(await missingArt.getAttribute('aria-hidden'),'true','salvage art is decorative beside the item name');
   assert.equal(await missingArt.locator('.weapon-art-placeholder').textContent(),'◇','missing art does not repeat the recovered item name');
   assert.equal(await recovered.locator('.salvage-quantity').textContent(),'×1');
+  assert.match(await report.locator('#report-salvage-value').textContent(),/Reventa orientativa de accesorios: \d+ CR \(no ingresados\)/);
   const settled=await wallet();
   assert.equal(settled.settled,deployed.issued);
   assert.equal(settled.equipmentUnits.accessories.optic,(deployed.equipmentUnits.accessories.optic??0)+1);

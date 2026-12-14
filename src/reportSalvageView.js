@@ -1,4 +1,5 @@
 import {collectedSalvageRows} from './missionSalvage.js';
+import {salvageResalePreview} from './salvageValuation.js';
 import {createCatalogWeaponArt,createAccessoryArt} from './weaponArt.js';
 
 // Only display committed recovered equipment here. The textual report still
@@ -13,6 +14,14 @@ export function renderReportSalvage(anchor,state,committed){
  }
  const rows=committed?collectedSalvageRows(state):[];
  if(rows.length)anchor.textContent='Equipo depositado en el almacén.';
+ let estimate=doc.getElementById('report-salvage-value');
+ if(!estimate){estimate=doc.createElement('p');estimate.id='report-salvage-value';estimate.className='briefing-note';list.after(estimate);}
+ const value=salvageResalePreview(rows);
+ estimate.hidden=!rows.length||value===null;
+ estimate.textContent=estimate.hidden?'':[
+  value.knownUnits?'Reventa orientativa de accesorios: '+value.credits+' CR (no ingresados).':'',
+  value.pendingUnits?value.pendingUnits+' '+(value.pendingUnits===1?'arma pendiente':'armas pendientes')+' de valoración en Nexo.':''
+ ].filter(Boolean).join(' ');
  list.hidden=!rows.length;
  list.replaceChildren(...rows.map(row=>{
   const item=doc.createElement('li');

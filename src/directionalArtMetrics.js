@@ -27,7 +27,7 @@ export function createDirectionalArtMetrics(budgetBytes=DIRECTIONAL_ART_BUDGET,n
   const entries=[...records].map(([key,entry])=>({...entry,key}));
   const timing=items=>({ready:summarizeDurations(items,'loaded'),failed:summarizeDurations(items,'failed')});
   return {...total,byKind,failures,budgetBytes,overBudget:total.rgbaBytes>budgetBytes,
-   timing:timing(entries),timingByKind:Object.fromEntries(groups.map(kind=>[kind,timing(entries.filter(e=>e.kind===kind)))])};
+   timing:timing(entries),timingByKind:Object.fromEntries(groups.map(kind=>[kind,timing(entries.filter(e=>e.kind===kind))]))};
 
  };
  const notify=()=>{const value=snapshot();for(const listener of listeners){try{listener(value);}catch(error){console.warn('[directional metrics]',error);}}};

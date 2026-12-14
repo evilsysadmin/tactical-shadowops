@@ -181,3 +181,65 @@
  #fixer-market .nexo-showcase-nav{padding:3px 0;gap:4px}
  #fixer-market #market-stock>p.briefing-note{margin:4px 0;line-height:1.35}
 }
+
+/* Every counter selector already announces its position. On phones keep the
+   live count for assistive technology without consuming a second row. */
+@media(max-width:620px){
+ #fixer-market :is(#market-list,#market-accessories,#market-stock) .nexo-showcase-nav{position:relative}
+ #fixer-market :is(#market-list,#market-accessories,#market-stock) .nexo-showcase-nav output{
+  position:absolute;width:1px;height:1px;padding:0;overflow:hidden;
+  clip-path:inset(50%);white-space:nowrap;
+ }
+}
+
+/* A counter is merchandise and a price, not a stack of administrative
+   cards. Keep the existing DOM and keyboard order; soften its furniture. */
+#fixer-market :is(#market-list[data-showcase=true]>.armory-item,#market-accessories [data-accessory-offer],#market-stock [data-stock-offer]){
+ border:1px solid #6c6048;border-radius:2px;
+ background:radial-gradient(ellipse at 50% 12%,#34403a55,transparent 58%),linear-gradient(155deg,#202a2b,#10191d 75%);
+}
+#fixer-market #market-list[data-showcase=true] .fixer-item-head{
+ background:none;border:0;padding:2px 0;box-shadow:none;
+}
+#fixer-market #market-list[data-showcase=true] .fixer-item-head strong{
+ font:600 clamp(1.05rem,2.1vw,1.65rem)/1.2 Georgia,serif;color:#e8d8b8;
+}
+#fixer-market #market-list[data-showcase=true] .fixer-item-kind{
+ background:none;border:0;color:#ac9a7c;
+}
+#fixer-market #market-list[data-showcase=true] .fixer-item-ownership{
+ background:none;border:0;color:#b9c5b9;font-size:.68rem;
+}
+#fixer-market :is(#market-list,#market-accessories,#market-stock) .market-price:not([data-basic=true]){
+ display:flex;align-items:baseline;gap:7px;flex-wrap:wrap;
+ font:600 clamp(1.25rem,2.6vw,1.9rem)/1.2 Georgia,serif;color:#f1c36d;
+ border-top:1px solid #76634666;padding-top:8px;
+}
+#fixer-market :is(#market-list,#market-accessories,#market-stock) .market-price small{
+ font:500 .69rem/1.3 system-ui,sans-serif;letter-spacing:.07em;color:#c2b9a2;text-transform:uppercase;
+}
+#fixer-market #market-list[data-showcase=true] .fixer-item-metrics>span{
+ background:none;border:0;border-left:1px solid #75634866;border-radius:0;
+}
+#fixer-market #market-list[data-showcase=true] .fixer-item-metrics>span:first-child{border-left:0}
+#fixer-market :is(#market-accessories,#market-stock) .market-stock-actions button:first-child:not(:disabled){
+ background:#ba913f;border-color:#e4c176;color:#141719;font-weight:700;
+}
+
+/* Workshop and dossier indexes use the same shelf navigation as trade. */
+#fixer-market :is(.nexo-file-index,.nexo-workbench-nav){
+ position:relative;grid-template-columns:44px minmax(0,1fr) 44px auto;
+ align-items:end;gap:6px;
+}
+#fixer-market :is(.nexo-file-index,.nexo-workbench-nav) label{grid-column:auto}
+#fixer-market :is(.nexo-file-index,.nexo-workbench-nav) select{font-size:.88rem}
+@media(max-width:620px){
+ #fixer-market :is(.nexo-file-index,.nexo-workbench-nav){
+  grid-template-columns:44px minmax(0,1fr) 44px;
+  align-items:center;padding:3px 0 6px;gap:4px;
+ }
+ #fixer-market :is(.nexo-file-index,.nexo-workbench-nav) :is(.nexo-index-caption,output){
+  position:absolute;width:1px;height:1px;padding:0;overflow:hidden;
+  clip-path:inset(50%);white-space:nowrap;
+ }
+}

@@ -81,6 +81,7 @@ import {SKILLS} from './skills.js';
 import {renderTrainingMilestones} from './trainingMilestones.js';
 import {sensorAngle} from './security.js';
 import {drawVisionFan,guardVisionStyle,sensorVisionStyle} from './visionVisual.js';
+import {smokeClippedGeometry} from './smokeVision.js';
 import {drawAgentRoute} from './routeVisual.js';
 import {operativeVisual,drawOperativeSelection,fieldOperativeLabel} from './operativeVisual.js';
 import {squadObservesGuard,observedGuards,publicMovePreview} from './guardKnowledge.js';
@@ -226,6 +227,14 @@ function publishOperativePortrait(i,kind){
   const preview=document.createElement('canvas');preview.width=preview.height=112;
   const ctx=preview.getContext('2d');if(ctx){ctx.drawImage(portrait,0,0);preview.dataset.portraitArt=kind;badge.replaceChildren(preview);}
  }
+ const reportPortrait=el('report-portrait-'+i);
+ if(reportPortrait)copyReportPortrait(reportPortrait,portrait);
+}
+function copyReportPortrait(target,source){
+ if(!source||source.hidden)return;
+ const canvas=document.createElement('canvas');canvas.width=source.width;canvas.height=source.height;
+ const ctx=canvas.getContext('2d');
+ if(ctx){ctx.drawImage(source,0,0);target.replaceChildren(canvas);}
 }
 function updatePortraits(scene,sheets){
  for(const [i,key] of ['vega','echo'].entries()){
@@ -266,7 +275,7 @@ const hoverQueue=makeHoverQueue();
 let movePreview=null,destinationCover=null,attackPreview=null,previewStamp='',touchCandidate=null,previewLabel;
 function setFieldCursor(value='default'){const field=el('game');if(field.dataset.cursor!==value)field.dataset.cursor=value;}
 let objectLabel,objectPoint=null,objectiveLabels={};
-function clearPreview(){objectPoint=null;objectLabel?.setVisible(false);hoverQueue.clear();setFieldCursor();movePreview=null;destinationCover=null;attackPreview=null;previewStamp='';touchCandidate=null;if(previewLabel)previewLabel.setVisible(false);const node=el('move-preview');node.hidden=true;node.textContent='';}
+function clearPreview(){objectPoint=null;objectLabel?.setVisible(false);hoverQueue.clear();setFieldCursor();movePreview=null;destinationCover=null;attackPreview=null;previewStamp='';touchCandidate=null;smokeAim=null;if(previewLabel)previewLabel.setVisible(false);const node=el('move-preview');node.hidden=true;node.textContent='';}
 function previewAvailable(){return !briefing&&sim.state.mode==='turns'&&sim.state.phase==='active'&&sim.state.turn.stage==='player'&&!panMode;}
 // A searching guard shows a '?' and a dashed line to the spot it is checking
 // (noise, lure, body or last sighting), so players can read where it is headed.
@@ -600,9 +609,13 @@ function focusKnownObjective(id){
  if(!(desktopHudMedia.matches||touchPhone.matches)||!camera||briefing||sessionLocked()||document.querySelector('dialog[open]'))return;
  const mark=knownObjectiveLabels(sim).find(p=>p.id===id);
  if(!mark)return;
+ focusKnownPoint(mark);
+}
+function focusKnownPoint(point){
+ if(!(desktopHudMedia.matches||touchPhone.matches)||!camera||briefing||sessionLocked()||sim.state.phase!=='active'||document.querySelector('dialog[open]'))return;
  // On touch, suspend room-follow until the player taps Centrar.
  if(touchPhone.matches){mobileCameraMode='manual';setPan(false);}
- applyView(cameraModel.focusPoints(view,[{x:mark.x*S,y:mark.y*S}]));focusGame();
+ applyView(cameraModel.focusPoints(view,[{x:point.x*S,y:point.y*S}]));focusGame();
 }
 function zoomBy(delta,x,y){if(touchPhone.matches)mobileCameraMode='manual';applyView(cameraModel.zoom(view,view.zoom+delta,x,y));}
 function setPan(value){clearPreview();if(value&&touchPhone.matches)mobileCameraMode='manual';panMode=value;drag=null;el('pan').setAttribute('aria-pressed',value);el('game').classList.toggle('panning',value);}
@@ -817,12 +830,8 @@ function renderFieldOverview(report){
  squad.replaceChildren(...state.agents.map((a,i)=>{
   const li=document.createElement('li'),portrait=document.createElement('span'),copy=document.createElement('div'),name=document.createElement('strong'),status=document.createElement('small'),hp=document.createElement('span'),bar=document.createElement('progress');
   const {percent,condition,label}=reportOperativeCondition(a,report.success);
-  portrait.className='report-portrait';portrait.setAttribute('aria-hidden','true');
-  const source=el('portrait-'+i);
-  if(source&&!source.hidden){
-   const canvas=document.createElement('canvas');canvas.width=source.width;canvas.height=source.height;
-   canvas.getContext('2d')?.drawImage(source,0,0);portrait.append(canvas);
-  }else portrait.textContent=a.name[0];
+  portrait.id='report-portrait-'+i;portrait.className='report-portrait';portrait.setAttribute('aria-hidden','true');
+  portrait.textContent=a.name[0];copyReportPortrait(portrait,el('portrait-'+i));
   name.textContent=a.name;status.textContent=label;
   hp.className='report-hp';hp.textContent=percent+'%';
   bar.max=100;bar.value=percent;bar.setAttribute('aria-label','Salud de '+a.name);
@@ -868,15 +877,20 @@ function showReport(){
  el('report-score').textContent=report.score+' pts';
  el('report-full-details').open=false;
  el('report-time-metric').textContent=report.seconds+' s';
- el('report-health-metric').textContent=report.health+'/200';
+ const operativeRows=operativeContributions(sim.state,report);
+ // Report actual HP; the scoring ledger separately uses normalized health.
+ const squadHealth=operativeRows.reduce((total,row)=>total+row.health,0);
+ const squadMaxHealth=operativeRows.reduce((total,row)=>total+row.maxHealth,0);
+ const squadHealthLabel=squadHealth+'/'+squadMaxHealth+' HP';
+ el('report-health-metric').textContent=squadHealthLabel;
  el('report-alert-metric').textContent=report.peak+'%';
  renderMissionScoreBreakdown(report);
- el('report-stats').textContent=(difficultyLabel(difficulty)?difficultyLabel(difficulty)+' · ':'')+report.seconds+' s · Salud del equipo '+report.health+'/200 · Disparos '+report.shots+' · Vigilantes fuera de combate '+report.neutralized+(report.takedowns?' (derribos '+report.takedowns+')':'')+' · Cuerpos descubiertos '+report.bodiesFound+(report.alarm?' · Alarma general':'')+' · Pico de detección '+report.peak+'%'+(report.ghost?' · Fantasma +100':'');
+ el('report-stats').textContent=(difficultyLabel(difficulty)?difficultyLabel(difficulty)+' · ':'')+report.seconds+' s · Salud del equipo '+squadHealthLabel+' · Disparos '+report.shots+' · Vigilantes fuera de combate '+report.neutralized+(report.takedowns?' (derribos '+report.takedowns+')':'')+' · Cuerpos descubiertos '+report.bodiesFound+(report.alarm?' · Alarma general':'')+' · Pico de detección '+report.peak+'%'+(report.ghost?' · Fantasma +100':'');
  el('report-best').textContent='Operación '+sim.operation.label+' · récord '+best+(report.success&&report.score>previous?' · Nuevo récord':'')+' · Mejor global: '+globalBest;
  const intelReport=el('report-intel');intelReport.hidden=!report.intelAvailable;intelReport.textContent=report.intelSecured?'Intel secundaria asegurada · Distinción obtenida':'Intel secundaria no asegurada'+(readBest(intelKey())?' · Distinción previa conservada':'');
  const contract=contractOutcome(sim,report);const transmission=renderMissionPayment(report,contract);const result=recordContractOutcome(contractRecord,contract),contactDebrief=contractContactDebrief(contractRecord,result.record,contract);contractRecord=result.record;writeContractRecord(deploymentStorage(),contractRecord);const contractNode=el('report-contract');contractNode.textContent='Contrato opcional · '+contract.name+' · '+(contract.fulfilled?'Cumplido':'No cumplido')+(result.first?' · Primera vez':'')+(result.collection?' · Nueva distinción: Maestro de contratos':'')+ ' · '+contractRecordLabel(contractRecord,contract.id)+(contactDebrief?' · '+contactDebrief:'');contractNode.dataset.fulfilled=String(contract.fulfilled);
  const contributions=el('report-contributions');
- contributions.replaceChildren(...operativeContributions(sim.state,report).map(o=>{
+ contributions.replaceChildren(...operativeRows.map(o=>{
   const li=document.createElement('li'),name=document.createElement('strong'),detail=document.createElement('span');
   name.textContent=o.name;detail.textContent=o.health+'/'+o.maxHealth+' HP · '+(o.facts.join(' · ')||'Sin otras acciones destacadas registradas');
   li.append(name,detail);return li;
@@ -1028,19 +1042,27 @@ for(const id of ['open-fixer-market','open-fixer-selection'])el(id).onclick=()=>
 el('open-contract-board').onclick=()=>openMarket('contracts');
  // Optional art never gates access to existing operations or service controls.
  const hideoutArt=el('hideout-art'),hideoutScene=el('hideout-scene');
- const showOperations=(open,focus=true)=>{
+ let operationsOpener=null;
+ const showOperations=(open,opener=null)=>{
   if(!briefing||!selectingMission)return;
+  const shortcut=el('hub-open-operations');
+  if(open)operationsOpener=opener??shortcut;
   el('hub-hideout-panel').hidden=open;
   el('hub-operations-panel').hidden=!open;
   el('hub-return-hideout').hidden=!open;
-  el('hub-open-operations').setAttribute('aria-expanded',String(open));
+  shortcut.setAttribute('aria-expanded',String(open));
   el('selection-title').textContent=open?'Mesa de operaciones':'La guarida';
-  if(focus){
-   const target=el(open?'story-dossier':'hub-open-operations');
-   if(open)target.tabIndex=-1;
+  if(open){
+   const target=el('story-dossier');
+   target.tabIndex=-1;
    target.focus({preventScroll:true});
-   el('mission-selection').querySelector('.mission-selection-scroll').scrollTop=0;
+  }else{
+   operationsOpener?.focus({preventScroll:true});
+   // The scene hotspot may be gone after a resize or an art fallback.
+   if(!operationsOpener||document.activeElement!==operationsOpener)shortcut.focus({preventScroll:true});
+   operationsOpener=null;
   }
+  el('mission-selection').querySelector('.mission-selection-scroll').scrollTop=0;
  };
  el('hub-open-operations').onclick=()=>showOperations(true);
  el('hub-return-hideout').onclick=()=>showOperations(false);
@@ -1070,7 +1092,7 @@ el('open-contract-board').onclick=()=>openMarket('contracts');
    if(!briefing||!selectingMission)return;
    const target=el(hotspot.dataset.hideoutTarget);
    if(target.id==='story-dossier'){
-    showOperations(true);
+    showOperations(true,hotspot);
    }else target.click();
   };
  }
@@ -1107,6 +1129,8 @@ function sync(){
  const status=s.message+' | '+phase+' | '+Math.floor(s.time)+' s | '+detectionStatus(s);
  const marked=s.agents.filter(a=>a.waiting||a.holdAt),ready=marked.filter(a=>a.waiting).length,holds=agents.filter(a=>a.waiting||a.holdAt).length;
  const nearby=[...sim.doors.values()].filter(d=>sim.canReachDoor(d.x,d.y)),label=doorLabel(nearby),units=s.agents.map(a=>[a.hp,operativeState(a,s.mode),a.exposure>.05,a.ap,!!a.overwatch,a.loadout.magazine,a.loadout.reserve,a.loadout.weapon,a.loadout.slots[a.loadout.activeSlot].accessory??null]);
+ const currentSight=active&&turns?sim.currentWatch():[],visibleNames=currentSight.flatMap((source,i)=>source.guards+source.cameras?[s.agents[i].name]:[]);
+ const sightWarning=visibleNames.length?'Bajo visión ahora: '+visibleNames.join(' y ')+'. Los vigilantes pueden moverse al acabar el turno.':'';
  const queued=s.agents.some(a=>a.route.length||a.target!==null);
  const closeQuarters=String(lureMode)+String(smokeMode)+s.agents.map(a=>a.lures+'/'+a.smokes).join('')+s.agents.map((a,i)=>sim.previewTakedown(i)?.reason+'/'+sim.previewDrag(i)?.reason+'/'+a.dragging+'/'+sim.previewHide(i)?.reason+'/'+a.hidden).join();
  const radioDue=s.guards.some(g=>g.hp===0&&!g.discovered&&!g.missed)?'RADIO EN '+(s.turn?s.radio.next+(s.radio.next===1?' TURNO':' TURNOS'):Math.ceil(s.radio.next)+' S'):'';
@@ -1116,20 +1140,26 @@ function sync(){
  const lootTip=s.selected===-1?'Selecciona un operativo':lootReady?[lootPlan.canSelect?'Elegir material':'Saquear cuerpo',turns&&lootPlan.ap?lootPlan.ap+' AP':'',lootPlan.rounds?lootPlan.rounds+' unidades':'',lootPlan.keycard?'Tarjeta':'',lootPlan.medkit?'Botiquín':'',lootPlan.choices.map(o=>o.name).join(' · ')].filter(Boolean).join(' · '):active&&lootPlan?.reason==='capacity'?'Carga insuficiente: '+(lootPlan.load.current+lootPlan.load.added)+'/'+lootPlan.load.capacity+' u':active&&lootPlan?.reason==='budget'?'AP insuficientes para saquear':active&&lootPlan?.reason==='phase'?'Espera tu turno':'Acércate a un cuerpo sin registrar';
  if(lootButton.title!==lootTip)lootButton.title=lootButton.dataset.tip=lootTip;
  refreshTouchOrders();followMobileRoom();refreshMobileMapZoom();refreshAllyLocator();
- const snapshot=JSON.stringify([touchPhone.matches,touchOrders.armed,s.keycards,radioDue,closeQuarters,status,s.selected,quiet,mixed,appendMode,s.carrier,marked.length,ready,holds,label,nearby.length,units,s.compromised,s.lockdown,s.mode,s.turn?.stage,s.intel?.collected,s.intel?.room,initialStandby,queued,panMode,s.paused]);if(snapshot===lastStatus)return;lastStatus=snapshot;
+ const snapshot=JSON.stringify([touchPhone.matches,touchOrders.armed,s.keycards,radioDue,closeQuarters,status,s.selected,quiet,mixed,appendMode,s.carrier,marked.length,ready,holds,label,nearby.length,units,currentSight,s.compromised,s.lockdown,s.mode,s.turn?.stage,s.intel?.collected,s.intel?.room,initialStandby,queued,panMode,s.paused]);if(snapshot===lastStatus)return;lastStatus=snapshot;
  el('mission-phase').textContent=phase;el('mission-phase').parentElement.dataset.alert=String(s.compromised||s.phase==='failed');el('mission-objective').textContent=(s.rescueOnly?(s.rescue.hp<=0?'INFORMANTE PERDIDO':s.rescue.extracted?'INFORMANTE EXTRAÍDO':!s.rescue.released?'LOCALIZA AL INFORMANTE · ARCHIVO':s.rescue.leader===null?'INFORMANTE SIN ESCOLTA · '+s.rescue.hp+' HP':'ESCOLTA · '+s.agents[s.rescue.leader].name+' · '+s.rescue.hp+' HP'):(s.carrier===null?'EXPEDIENTE PENDIENTE':'EXPEDIENTE RECUPERADO'))+(sideJob?.requiresBreaker?' · '+(s.security?.breakers?.some(b=>b.id===sideJob.requiresBreaker.id&&b.hacked===true)?'APAGÓN ACTIVO':'APAGÓN PENDIENTE'):'')+(sideJob?.requiresComputer?' · '+(s.security?.computers?.some(c=>c.id===sideJob.requiresComputer.id&&c.hacked===true)?'DATOS DESCARGADOS':'DATOS PENDIENTES'):'');missionIntel.dataset.carrier=String(s.rescueOnly?!!s.rescue?.released&&s.rescue.hp>0&&s.rescue.leader!==null:s.carrier!==null);el('mission-lockdown').hidden=!s.lockdown;el('mission-radio').hidden=!radioDue;el('mission-radio').textContent=radioDue;el('mission-keycard').hidden=!s.keycards;
  const deadline=el('mission-deadline'),countdown=extractionCountdown(s);deadline.hidden=!countdown;deadline.textContent=countdown;
  const intel=el('mission-secondary');intel.dataset.required=String(!!sim.level?.requiresIntel);intel.dataset.collected=String(!!s.intel?.collected);intel.hidden=!s.intel;intel.textContent=s.intel?(s.intel.collected?'INTEL RECUPERADA'+(sim.level?.requiresIntel&&s.carrier===null?' · EXPEDIENTE PENDIENTE':' · EXTRAE'):(sim.level?.requiresIntel?'INTEL OBLIGATORIA · ':'INTEL OPCIONAL · ')+s.intel.room.toUpperCase()):'';
  document.body.dataset.mode=s.mode;document.body.dataset.lockdown=String(!!s.lockdown);el('turn-help').hidden=!turns;
  el('input-hint').textContent=touchPhone.matches&&!briefing&&active?(touchOrders.armed?'Toca un objetivo para abrir sus órdenes.':panMode?'Desactivar desplazamiento para dar órdenes':turns?(turnReady?'Doble toque: confirmar · Pulsación larga: órdenes':'Resolviendo acción…'):'Toca: mover · Pulsación larga: órdenes'):briefing?'Configura el equipo y despliega la escuadra.':!active?'':panMode?'Desplazar vista activo · desactívalo para dar órdenes':turns?(turnReady?'Clic: mover o atacar · clic derecho: órdenes tácticas':'Resolviendo acción…'):s.paused?(initialStandby?'Selecciona un agente y haz clic en el suelo para empezar':queued?'Órdenes preparadas · Espacio para ejecutar':'Pausa manual · prepara órdenes o pulsa Espacio'):'Clic en suelo: mover · Espacio: pausa';
  el('abort-mission').hidden=!active;el('abort-mission').disabled=!active;
- el('pause').title=turns?'Acabar turno (Espacio)':s.paused?'Ejecutar (Espacio)':'Pausa (Espacio)';
+ el('pause').title=turns?(sightWarning?sightWarning+' Acabar turno (Espacio)':'Acabar turno (Espacio)'):s.paused?'Ejecutar (Espacio)':'Pausa (Espacio)';
  {const u=sim.previewUndo(),b=el('undo');b.hidden=!turns||briefing;b.disabled=!u.ok;b.title=u.ok?'Deshacer la última acción (U o Ctrl+Z) · '+u.steps+(u.steps===1?' paso':' pasos'):u.reason==='noticed'?'No se puede deshacer: un vigilante ha notado algo':'Nada que deshacer en este turno';}
- el('pause-label').textContent=turns?(turnReady?'ACABAR TURNO':'Resolviendo…'):s.paused?'Ejecutar':'Pausa';el('pause-icon').textContent=turns?'»':s.paused?'▶':'Ⅱ';el('pause').dataset.running=String(!s.paused);el('pause').disabled=!active||!turnReady;const endTop=el('end-turn-top');endTop.hidden=!turns;endTop.disabled=!active||!turnReady;endTop.title=turnReady?'Acabar turno (Espacio)':'Esperando a que termine la fase en curso';
+ el('pause-label').textContent=turns?(turnReady?(visibleNames.length?'EN VISIÓN · ACABAR':'ACABAR TURNO'):'Resolviendo…'):s.paused?'Ejecutar':'Pausa';el('pause-icon').textContent=turns?'»':s.paused?'▶':'Ⅱ';el('pause').dataset.running=String(!s.paused);el('pause').dataset.watched=String(!!visibleNames.length);el('pause').disabled=!active||!turnReady;const endTop=el('end-turn-top');endTop.hidden=!turns;endTop.disabled=!active||!turnReady;endTop.title=turnReady?(sightWarning||'Acabar turno (Espacio)'):'Esperando a que termine la fase en curso';
  for(const id of ['both','append','hold','go','stop'])el(id).hidden=turns;
  const watch=el('overwatch'),a=agents[0];watch.hidden=!turns;watch.setAttribute('aria-pressed',String(!!a.overwatch));watch.disabled=!turns||!active||!turnReady||a.hp<=0||(!a.overwatch&&(a.ap<AP_COST.overwatch||a.loadout.magazine===0));watch.title=a.overwatch?'Cancelar reserva y recuperar 2 AP':'Reservar 2 AP para un disparo de reacción (O)';watch.dataset.tip=a.overwatch?'Cancelar reserva · O':'Overwatch · O · 2 AP';
  const reloadButton=el('reload-weapon'),plan=sim.previewReload();reloadButton.disabled=!active||!plan?.ok;reloadButton.title=reloadButton.dataset.tip=plan?.ok?(turns?'Recargar · R · '+plan.ap+' AP':'Recargar en pausa · R'):(s.selected===-1?'Selecciona un operativo':({full:'Cargador lleno',reserve:'Sin munición de reserva',budget:'AP insuficientes',pause:'Pausa para recargar'}[plan?.reason]||'Recarga no disponible'));
  for(let n=0;n<units.length;n++){const [hp,state,danger,ap,reserved,magazine,ammoReserve]=units[n];const ammo=el('unit-ammo-'+n),loadout=s.agents[n].loadout,weapon=activeWeapon(loadout);const capacity=isUnidentifiedSlot(loadout.slots[loadout.activeSlot])?'???':weapon.capacity;ammo.textContent=magazine+'/'+capacity+' · '+ammoReserve;ammo.dataset.empty=String(magazine===0);ammo.title=equipmentSlotLabel(loadout.slots[loadout.activeSlot])+' · Cargador: '+magazine+'/'+capacity+' · Reserva: '+ammoReserve;el('unit-ap-'+n).hidden=!turns;const apMax=sim.state.agents[n].apMax;el('unit-ap-'+n).textContent=turns?ap+'/'+apMax+' AP':'';const pips=el('unit-pips-'+n);pips.hidden=!turns;pips.style.gridTemplateColumns='repeat('+apMax+',minmax(0,1fr))';for(let i=0;i<pips.children.length;i++)pips.children[i].hidden=i>=apMax;const reserve=turns&&reserved?AP_COST.overwatch:0;const reserveLabel=el('unit-reserve-'+n);reserveLabel.hidden=!reserve;reserveLabel.textContent=reserve?'+'+reserve+' reserva':'';reserveLabel.title=reserve?reserve+' AP reservados para Overwatch':'';for(let i=0;i<pips.children.length;i++){const pip=pips.children[i];pip.classList.toggle('spent',i>=ap&&i<apMax);pip.classList.toggle('reserved',i>=ap&&i<Math.min(apMax,ap+reserve));}pips.title=turns?ap+' AP disponibles'+(reserve?' · '+reserve+' AP reservados para Overwatch':''):'';el('a'+n).setAttribute('aria-pressed',String(s.selected===n||s.selected===-1));el('a'+n).dataset.danger=String(danger||hp*2<s.agents[n].maxHp);el('a'+n).dataset.unitCondition=hp<=0?'down':danger?'exposed':hp*2<s.agents[n].maxHp?'wounded':reserved?'overwatch':'ready';el('unit-state-'+n).textContent=state;el('a'+n).dataset.routine=String(state==='Listo'&&!danger&&hp===s.agents[n].maxHp);const meter=el('unit-hp-'+n),maxHp=s.agents[n].maxHp;if(meter.max!==maxHp)meter.max=maxHp;meter.value=hp;el('unit-health-'+n).textContent=Math.round(hp*100/maxHp)+'%';}
+ for(let n=0;n<units.length;n++){
+  const source=currentSight[n],watched=!!source&&(source.guards+source.cameras)>0;
+  el('a'+n).dataset.watched=String(watched);
+  el('unit-state-'+n).textContent=watched?'EN VISIÓN':units[n][1];
+  el('a'+n).title=watched?'Bajo visión ahora: '+[source.guards&&source.guards+' vigilante'+(source.guards===1?'':'s'),source.cameras&&source.cameras+' cámara'+(source.cameras===1?'':'s')].filter(Boolean).join(' y '):'';
+ }
  el('both').setAttribute('aria-pressed',String(s.selected===-1));el('quiet').setAttribute('aria-pressed',mixed?'mixed':String(quiet));el('append').setAttribute('aria-pressed',String(appendMode));el('status').textContent=status;el('mobile-field-message').textContent=s.message;el('mobile-field-detection').textContent=detectionStatus(s);
  const hackIndex=(s.selected===-1?s.agents.map((_,i)=>i):[s.selected]).find(i=>sim.previewHack(i)?.ok),hackPlan=hackIndex===undefined?sim.previewHack(s.selected===-1?0:s.selected):sim.previewHack(hackIndex),hackButton=el('hack');hackButton.disabled=!active||hackIndex===undefined;const hackTip=hackIndex!==undefined&&hackPlan.keycard?'Abrir con tarjeta de acceso'+(turns?' · '+hackPlan.ap+' AP':'')+' · F':hackIndex!==undefined?'Hackear '+({terminal:'terminal',computer:'ordenador',lock:'cerradura',alarm:'panel de alarma',breaker:'cuadro eléctrico (apagón)'}[hackPlan.kind])+(turns?' · '+hackPlan.ap+' AP':' · '+hackPlan.seconds.toFixed(1)+' s')+' · F':({busy:'Hackeo en curso',budget:'AP insuficientes: '+hackPlan?.ap+' AP',phase:'Espera a tu fase'}[hackPlan?.reason]||'Ningún sistema técnico al alcance');if(hackButton.dataset.tip!==hackTip){hackButton.dataset.tip=hackTip;hackButton.title=hackTip;}
  const tdIndex=(s.selected===-1?s.agents.map((_,i)=>i):[s.selected]).find(i=>sim.previewTakedown(i)?.ok),tdPlan=tdIndex===undefined?sim.previewTakedown(s.selected===-1?0:s.selected):sim.previewTakedown(tdIndex),tdButton=el('takedown');const hideIndex=(s.selected===-1?s.agents.map((_,i)=>i):[s.selected]).find(i=>sim.previewHide(i)?.ok),hidePlan=hideIndex===undefined?null:sim.previewHide(hideIndex),stash=tdIndex===undefined&&hidePlan?.action==='stash';const dragIndex=tdIndex===undefined&&!stash?(s.selected===-1?s.agents.map((_,i)=>i):[s.selected]).find(i=>sim.previewDrag(i)?.ok):undefined,dragPlan=dragIndex===undefined?null:sim.previewDrag(dragIndex),hideOnly=tdIndex===undefined&&!dragPlan&&hidePlan,tdLabel=stash?'Guardar':dragPlan?(dragPlan.action==='drop'?'Soltar':'Arrastrar'):hideOnly?(hidePlan.action==='exit'?'Salir':'Esconderse'):'Derribo';if(el('takedown-label').textContent!==tdLabel)el('takedown-label').textContent=tdLabel;tdButton.disabled=!active||(tdIndex===undefined&&!dragPlan&&!hidePlan);const hideTip=hidePlan?({stash:'Esconder el cuerpo en el archivador',enter:'Esconderse en el archivador: invisible hasta moverse o actuar',exit:'Salir del escondite'}[hidePlan.action]+(turns&&hidePlan.ap?' · '+hidePlan.ap+' AP':'')+' · T'):'';const tdTip=stash?hideTip:hideOnly?hideTip:dragPlan?(dragPlan.action==='drop'?'Soltar el cuerpo · T':'Arrastrar el cuerpo'+(turns?' · '+dragPlan.ap+' AP':'')+' · T'):tdIndex!==undefined?'Derribo silencioso'+(turns?' · '+tdPlan.ap+' AP':'')+' · Ruido '+tdPlan.noiseRadius.toFixed(2)+' u · T':({aware:'El vigilante te ha visto: no hay derribo',busy:'Hackeo en curso',budget:'AP insuficientes: '+tdPlan?.ap+' AP',phase:'Espera a tu fase'}[tdPlan?.reason]||'Ningún vigilante desprevenido al alcance');if(tdButton.dataset.tip!==tdTip){tdButton.dataset.tip=tdTip;tdButton.title=tdTip;}
@@ -1138,7 +1168,7 @@ function sync(){
  el('door').disabled=!active||!nearby.length;el('door-label').textContent=label;el('door').title=nearby.length?'Interaccionar con puerta cercana (E)':'Ninguna puerta al alcance';el('door').dataset.tip=nearby.length?label+' puerta · E':'Puerta fuera de alcance';
  el('hold').setAttribute('aria-pressed',holds===agents.length?'true':holds?'mixed':'false');el('hold').disabled=!active;el('go').disabled=!active||!marked.length||ready!==marked.length;
  for(const id of ['quiet','append','stop'])el(id).disabled=!active||!turnReady;el('quiet').disabled=!active||!turnReady||(turns&&agents[0].ap<1);
- el('sync-status').textContent=turns?'Selecciona un operativo':marked.length?'Espera: '+ready+'/'+marked.length+' listos':'Sin puntos de espera';
+ el('sync-status').textContent=turns?(turnReady?a.name+' · '+a.ap+' AP':'Resolviendo…'):marked.length?'Espera: '+ready+'/'+marked.length+' listos':'Sin puntos de espera';
 }
 function select(i){clearPreview();sim.select(i);tone(550);sync();}
 function toggle(){if(briefing)return;clearPreview();initialStandby=false;if(sim.state.phase==='active'){if(sim.state.mode==='turns'){if(sim.endTurn())tone(300);}else{sim.state.paused=!sim.state.paused;tone(300);}sync();}}
@@ -1238,13 +1268,16 @@ el('scenario-select').onchange=()=>navigateScenario(el('scenario-select').value)
 function returnToMissionSelection(){
  if(!confirmWithdrawal())return;
  if(sideSelection.requested||campaignStage!==null||followupId){navigateScenario(BLACK_ENVELOPE_ID);return;}
- reset(sim.state.mode,true);writeSave();(el('free-operations').open?el('open-briefing'):el('free-operations').querySelector('summary')).focus();
+ reset(sim.state.mode,true);writeSave();
+ const operations=el('free-operations');
+ operations.open=true;
+ (el(scenario.button)??operations.querySelector('summary')).focus();
 }
 el('return-missions').onclick=returnToMissionSelection;
 el('report-missions').onclick=returnToMissionSelection;
-mountKnownMap({anchor:el('game').parentElement,getSim:()=>sim,getRecord:()=>contractRecord,canOpen:()=>(touchPhone.matches||desktopHudMedia.matches)&&!sessionLocked()&&!briefing&&sim.state.phase==='active',onOpen:()=>{cancelTouchOrders();clearPreview();},canFocus:()=>desktopHudMedia.matches||touchPhone.matches,onFocus:focusKnownObjective});
+mountKnownMap({anchor:el('game').parentElement,getSim:()=>sim,getRecord:()=>contractRecord,canOpen:()=>(touchPhone.matches||desktopHudMedia.matches)&&!sessionLocked()&&!briefing&&sim.state.phase==='active',onOpen:()=>{cancelTouchOrders();clearPreview();},canFocus:()=>desktopHudMedia.matches||touchPhone.matches,onFocus:focusKnownObjective,onFocusPoint:focusKnownPoint});
 showOperation();renderEconomyBalance();
-function cone(g){if(g.hp===0)return;drawVisionFan(gfx,sim.geometry,{x:g.x,y:g.y,angle:g.angle,arc:.62,range:4.3,samples:32,scale:S,style:guardVisionStyle(g.mode)});}
+function cone(g,geometry){if(g.hp===0)return;drawVisionFan(gfx,geometry,{x:g.x,y:g.y,angle:g.angle,arc:.62,range:4.3,samples:32,scale:S,style:guardVisionStyle(g.mode)});}
 // Sensors sweep with mission time; disabled sensors and compromised terminals turn grey/green.
 // Noise bubbles grow from their source and fade; guards inside them investigate.
 const NOISE_COLORS={lure:0x8fd3c4,takedown:0xb8a6e6,step:0xd9e6ee,door:0xe6c578,shot:0xff9a5c,hostile:0xff6b6b};
@@ -1257,11 +1290,11 @@ function drawNoise(s){
   if(style.origin>0){gfx.lineStyle(1.5,color,style.origin);gfx.strokeCircle(x,y,5+grow*5);}
  }
 }
-function drawSecurity(s){
+function drawSecurity(s,geometry){
  for(const sensor of s.security.sensors){
   const x=sensor.x*S,y=sensor.y*S;
   const powered=sim.cameraPowered(sensor);
-  if(powered&&sensor.active&&!(sensor.jamRounds>0))drawVisionFan(gfx,sim.geometry,{x:sensor.x,y:sensor.y,angle:sensorAngle(sensor,s.time),arc:sensor.arc,range:sensor.range,samples:24,scale:S,style:sensorVisionStyle(sensor.alerted)});
+  if(powered&&sensor.active&&!(sensor.jamRounds>0))drawVisionFan(gfx,geometry,{x:sensor.x,y:sensor.y,angle:sensorAngle(sensor,s.time),arc:sensor.arc,range:sensor.range,samples:24,scale:S,style:sensorVisionStyle(sensor.alerted)});
   drawSecurityHardware(gfx,'sensor',powered?sensor:{...sensor,active:false},S);
  }
  for(const t of s.security.terminals){
@@ -1293,7 +1326,7 @@ function premiumActor(p,hostile,fx){
  const s=sim.state,active=s.phase==='active'&&!s.paused&&(s.mode!=='turns'||s.turn.stage!=='player');
  const motion=actorMotion.sample(p,visualTime,{active,shooting:fx.shooting,reduced:reducedMotion.matches,travelPending:hostile||(!p.waiting&&!!p.route?.length)});
  const angle=angles.get(p)??p.angle??0,falling=p.hp===0&&fx.fall!==null&&fx.fall<1;
- const pose=actorPose(falling?{...p,hp:1}:p,angle,motion.moving,motion.aiming);
+ const pose=actorPose(falling?{...p,hp:1}:p,angle,motion.moving,motion.aiming,hostile);
  if(falling&&fx.fall>=.55){pose.frame='down';pose.rotation=(1-fx.fall)*.5;}
  else if(falling)pose.rotation+=fx.fall*.65;
  const family=!falling&&!p.downed&&!hostile&&p.loadout&&['idle','aim','walkA','walkB'].includes(pose.frame)?weaponPoseClass(activeWeapon(p.loadout)):null;
@@ -1374,7 +1407,10 @@ function renderObjectiveLabels(){
  const stamp=marks.map(p=>p.id).join(',');
  if(el('game').dataset.knownObjectiveLabels!==stamp)el('game').dataset.knownObjectiveLabels=stamp;
 }
-function render(){ensureWalkArt(sim.state.agents);ensureIdleArt(sim.state.agents);ensureAimArt(sim.state.agents);refreshTerrainFog();renderObjectiveLabels();const s=sim.state,observed=new Set(observedGuards(sim));frameShots=combatFx.active(visualTime);gfx.clear();overlay.clear();drawSmoke(smokeGfx,s);const base=gfx;
+function render(){ensureWalkArt(sim.state.agents);ensureIdleArt(sim.state.agents);ensureAimArt(sim.state.agents);refreshTerrainFog();renderObjectiveLabels();const s=sim.state,observed=new Set(observedGuards(sim));
+ const sightClouds=smokeMode&&smokeAim?.ok?[...s.smokes,smokeAim]:s.smokes;
+ const sightGeometry=smokeClippedGeometry(sim.geometry,sightClouds);
+ frameShots=combatFx.active(visualTime);gfx.clear();overlay.clear();drawSmoke(smokeGfx,s);const base=gfx;
  drawVents(gfx,s);
  for(const d of sim.doors.values())drawDoor(gfx,d,sim.cell(d.x,d.y-1)==='#'&&sim.cell(d.x,d.y+1)==='#',S,sim.doorTime);
  refreshBeacon(beacon,sim,S);
@@ -1383,19 +1419,13 @@ function render(){ensureWalkArt(sim.state.agents);ensureIdleArt(sim.state.agents
  if(s.intel&&!s.intel.collected){const x=s.intel.x*S,y=s.intel.y*S;gfx.fillStyle(0x79c8d1,.22);gfx.fillCircle(x,y,17);gfx.lineStyle(2,0x91e4ed,.95);gfx.strokeCircle(x,y,12);gfx.lineBetween(x-6,y,x+6,y);gfx.lineBetween(x,y-6,x,y+6);}
  const dossierRendered=premiumProp('dossier','dossier',sim.objective.x*S,sim.objective.y*S,28,!s.rescueOnly&&s.carrier===null);
  if(!s.rescueOnly&&s.carrier===null&&!dossierRendered){gfx.fillStyle(0xecc36b);gfx.fillRect(sim.objective.x*S-11,sim.objective.y*S-8,22,16);gfx.lineStyle(1,0x785a26);gfx.lineBetween(sim.objective.x*S-11,sim.objective.y*S-8,sim.objective.x*S,sim.objective.y*S);}
- for(const g of observed)cone(g);
- drawSecurity(s);
+ for(const g of observed)cone(g,sightGeometry);
+ drawSecurity(s,sightGeometry);
  // Draw the flashlight after the blackout overlay, only for observed guards.
  // Walls and smoke stop the beam just as they stop its detection in sim.
  for(const g of observed){
   const beam=sim.guardFlashlight(g);if(!beam)continue;
-  const geometry={rayDistance(x,y,angle,range){
-   const r=sim.geometry.rayDistance(x,y,angle,range);
-   const p={x,y},end=d=>({x:x+Math.cos(angle)*d,y:y+Math.sin(angle)*d});
-   if(!s.smokes.length||!sim.smokeBlocks(p,end(r)))return r;
-   let lo=0,hi=r;for(let i=0;i<8;i++){const m=(lo+hi)/2;if(sim.smokeBlocks(p,end(m)))hi=m;else lo=m;}return lo;
-  }};
-  drawVisionFan(gfx,geometry,{x:g.x,y:g.y,...beam,samples:24,scale:S,style:{color:0xffe6aa,fill:.17,edge:.32}});
+  drawVisionFan(gfx,sightGeometry,{x:g.x,y:g.y,...beam,samples:24,scale:S,style:{color:0xffe6aa,fill:.17,edge:.32}});
  }
  drawNoise(s);
  const selected=sim.selection();

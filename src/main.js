@@ -226,6 +226,14 @@ function publishOperativePortrait(i,kind){
   const preview=document.createElement('canvas');preview.width=preview.height=112;
   const ctx=preview.getContext('2d');if(ctx){ctx.drawImage(portrait,0,0);preview.dataset.portraitArt=kind;badge.replaceChildren(preview);}
  }
+ const reportPortrait=el('report-portrait-'+i);
+ if(reportPortrait)copyReportPortrait(reportPortrait,portrait);
+}
+function copyReportPortrait(target,source){
+ if(!source||source.hidden)return;
+ const canvas=document.createElement('canvas');canvas.width=source.width;canvas.height=source.height;
+ const ctx=canvas.getContext('2d');
+ if(ctx){ctx.drawImage(source,0,0);target.replaceChildren(canvas);}
 }
 function updatePortraits(scene,sheets){
  for(const [i,key] of ['vega','echo'].entries()){
@@ -821,12 +829,8 @@ function renderFieldOverview(report){
  squad.replaceChildren(...state.agents.map((a,i)=>{
   const li=document.createElement('li'),portrait=document.createElement('span'),copy=document.createElement('div'),name=document.createElement('strong'),status=document.createElement('small'),hp=document.createElement('span'),bar=document.createElement('progress');
   const {percent,condition,label}=reportOperativeCondition(a,report.success);
-  portrait.className='report-portrait';portrait.setAttribute('aria-hidden','true');
-  const source=el('portrait-'+i);
-  if(source&&!source.hidden){
-   const canvas=document.createElement('canvas');canvas.width=source.width;canvas.height=source.height;
-   canvas.getContext('2d')?.drawImage(source,0,0);portrait.append(canvas);
-  }else portrait.textContent=a.name[0];
+  portrait.id='report-portrait-'+i;portrait.className='report-portrait';portrait.setAttribute('aria-hidden','true');
+  portrait.textContent=a.name[0];copyReportPortrait(portrait,el('portrait-'+i));
   name.textContent=a.name;status.textContent=label;
   hp.className='report-hp';hp.textContent=percent+'%';
   bar.max=100;bar.value=percent;bar.setAttribute('aria-label','Salud de '+a.name);

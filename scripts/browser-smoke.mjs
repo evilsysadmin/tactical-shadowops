@@ -544,6 +544,7 @@ try{
  await page.locator('#fire-menu [data-context-group="attack"]').click();
  assert.equal(await page.locator('#fire-menu [data-mode]').count(),3);
  assert.ok((await page.locator('[data-mode="burst"]').textContent()).includes('3 AP · 3 balas · 66 daño'));
+ assert.ok(await page.locator('[data-mode="aim"]').count()===1,'localized attack is offered separately from basic fire');
  assert.ok(await page.evaluate(()=>{const close=document.querySelector('#fire-menu-close').getBoundingClientRect();return [...document.querySelectorAll('#fire-menu .context-action')].every(b=>{const r=b.getBoundingClientRect();return r.right<=close.left||r.left>=close.right||r.bottom<=close.top||r.top>=close.bottom;});}),'categorized desktop radial close does not overlap any command');
  assert.equal(await page.locator('#unit-ap-0').textContent(),wheelAP);
  assert.equal(await page.locator('#unit-ammo-0').textContent(),'12/12 · 36');

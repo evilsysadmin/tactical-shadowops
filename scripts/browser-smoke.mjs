@@ -1830,6 +1830,8 @@ try{
   assert.match(await report.locator('#report-score-breakdown').textContent(),/175\/200 de salud normalizada/,'Resistencia does not inflate scoring');
   await report.locator('#report-missions').click();
   await extractionPage.locator('#mission-selection').waitFor({state:'visible'});
+  assert.ok(await operations.evaluate(node=>node.open),'choosing another scenario opens the scenario list after reload');
+  assert.equal(await extractionPage.evaluate(()=>document.activeElement?.id),'select-black-envelope','return focuses the current scenario in the list');
   assert.equal(await extractionPage.locator('#game').evaluate(node=>node.parentElement.inert),false,'leaving debrief restores the field wrapper');
   assert.equal((await wallet()).equipmentUnits.accessories.optic,settled.equipmentUnits.accessories.optic);
  }finally{await extractionPage.close();}

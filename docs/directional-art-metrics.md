@@ -26,3 +26,7 @@ between CPU and GPU, legacy art, props or environment textures. The
 diagnostics are local only, with no network reporting or account data.
 A new scene has independent metrics. Browser/device validation is required
 before defining a hard memory cap or eviction policy.
+
+## Request-to-ready timing
+
+`timing.ready` and `timing.failed` report completed request durations separately (samples, meanMs, p95Ms, maxMs, slowestKey). `timingByKind` provides the same summaries for idle, walk and aim. Timing starts when the loader records the request, ends after successful frame registration or a terminal failure, and includes browser fetching/decoding, main-thread scheduling and synchronous registration. It is not pure network latency or GPU execution time. Pending requests have no completed duration; failures never contaminate the ready distribution. A duplicate request or terminal event cannot overwrite its original timing. Small samples are not a statistically robust p95; inspect sample counts. No polling, network reporting, retries, or new DOM fields are needed. Invalid clock durations are excluded without changing load outcomes.

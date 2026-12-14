@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {briefingSummary,drawBriefingMap} from '../src/briefingView.js';
+import {briefingSummary,drawBriefingMap,knownMapContacts} from '../src/briefingView.js';
 import {makeOperation} from '../src/operation.js';
 import {makeWarehouse} from '../src/warehouse.js';
 test('briefing describes actual objective and extraction metadata for both scenarios',()=>{for(const sim of [makeOperation(0,{mode:'turns'}),makeOperation(4821,{mode:'turns',extraction:'alternate',security:'reinforced'}),makeWarehouse({mode:'realtime'})]){const r=briefingSummary(sim);assert.ok(r.objective.includes(sim.operation.room));assert.ok(r.extraction.includes(sim.operation.exitRoom));const n=sim.state.guards.length;assert.equal(r.threat.guards.level,n<=3?1:n<=5?2:3);assert.equal(!!r.optional,!!sim.state.intel);if(sim.state.intel)assert.ok(r.optional.includes(sim.state.intel.room));assert.equal(r.kits.length,2);}});
@@ -15,9 +15,9 @@ test('briefing rates the threat without inventorying the building',()=>{
  const quiet=makeOperation(0);quiet.state.security={sensors:[],terminals:[],computers:[],locks:[],alarms:[]};assert.deepEqual([briefingSummary(quiet).threat.security.level,briefingSummary(quiet).security],[0,'']);
 });
 test('briefing shows each operative standing, skills and perks',()=>{
- const be=makeOperation(0,{mode:'turns'});assert.deepEqual(briefingSummary(be).service,['Recluta · 100 HP','Recluta · 100 HP']);assert.deepEqual(briefingSummary(be).perks,[[],[]]);
+ const be=makeOperation(0,{mode:'turns'});assert.deepEqual(briefingSummary(be).service,['Recluta · 100 HP · 100 XP para Agente · Próximo perk: Recarga rápida','Recluta · 100 HP · 100 XP para Agente · Próximo perk: Recarga rápida']);assert.deepEqual(briefingSummary(be).perks,[[],[]]);
  const career={Vega:{xp:260,shots:60,damageTaken:100}};applyCareer(be,career);const r=briefingSummary(be,career);
- assert.equal(r.service[0],'Especialista · 105 HP');assert.equal(r.skills[0].find(k=>k.id==='marksmanship').value,60);assert.equal(r.skills[0].length,5);
+ assert.equal(r.service[0],'Especialista · 105 HP · 240 XP para Veterano · Próximo perk: Iniciativa');assert.equal(r.skills[0].find(k=>k.id==='marksmanship').value,60);assert.equal(r.skills[0].length,5);
  assert.deepEqual(r.perks[0].map(p=>p.name),['Recarga rápida','Ojo de halcón']);
 });
 
@@ -68,4 +68,78 @@ test('briefing recommends actual comparative advantages without breaking ties or
 test('realtime advice reflects faster hacking even below the AP threshold',()=>{
  const s=makeOperation(0,{mode:'realtime'});s.state.agents[1].skills.intelligence=60;
  assert.match(briefingSummary(s).advice,/Echo.*2\.18 s/);
+});
+
+test('live known plan includes allies and currently observed contacts only',()=>{
+ const a={x:2,y:2,name:'Vega',hp:100},b={x:4,y:2,name:'Echo',hp:100},g={x:3,y:2,hp:100,weapon:'hidden-data'},body={x:3,y:3,hp:0},hidden={x:7,y:2,hp:100};
+ const sim={w:20,h:13,state:{agents:[a,b],guards:[g,body,hidden]},sight:(_a,p)=>p!==hidden,smokeBlocks:()=>false};
+ const before=JSON.stringify(sim.state);
+ assert.deepEqual(knownMapContacts(sim),[{x:2,y:2,kind:'ally',label:'Vega'},{x:4,y:2,kind:'ally',label:'Echo'},{x:3,y:2,kind:'hostile'},{x:3,y:3,kind:'body'}]);
+ assert.equal(JSON.stringify(sim.state),before);
+ sim.smokeBlocks=()=>true;assert.equal(knownMapContacts(sim).length,2);
+});
+test('known plan drawing never changes when an unobserved patrol moves',()=>{
+ const sim=makeOperation(0,{mode:'turns'});
+ const originalSight=sim.sight;sim.sight=()=>false;
+ const trace=()=>{const calls=[],ctx=new Proxy({},{get(_t,k){if(k==='measureText')return t=>({width:t.length*6});return (...args)=>calls.push([k,...args]);},set(_t,k,v){calls.push([k,v]);return true;}});
+  assert.ok(drawBriefingMap({clientWidth:360,getContext:()=>ctx},sim,{}, {live:true}));return calls;};
+ const before=trace();
+ for(const g of sim.state.guards){g.x+=.2;g.y+=.1;g.angle+=1;}
+ assert.deepEqual(trace(),before);
+ assert.ok(before.some(c=>c[0]==='fillText'&&c[1]==='Vega'));
+ sim.sight=originalSight;
+});
+
+test('live map follows the dossier carrier, then marks the dropped dossier',()=>{
+ const sim=makeOperation(0,{mode:'turns'});
+ const original=[sim.objective.x,sim.objective.y];
+ const labels=live=>{
+  const calls=[],ctx=new Proxy({},{get(_t,k){if(k==='measureText')return t=>({width:t.length*6});return (...args)=>calls.push([k,...args]);},set(){return true;}});
+  assert.ok(drawBriefingMap({clientWidth:360,getContext:()=>ctx},sim,{}, {live}));
+  return calls.filter(c=>c[0]==='fillText');
+ };
+ const xOf=(calls,label)=>calls.find(c=>c[1]===label)?.[2];
+ assert.equal(xOf(labels(true),'OBJETIVO'),original[0]*28);
+ sim.state.carrier=0;
+ sim.state.agents[0].x=4.5;
+ assert.equal(xOf(labels(true),'EXPEDIENTE'),4.5*28);
+ assert.equal(xOf(labels(true),'OBJETIVO'),undefined);
+ assert.equal(xOf(labels(false),'OBJETIVO'),original[0]*28);
+ sim.state.agents[0].x=7.5;
+ assert.equal(xOf(labels(true),'EXPEDIENTE'),7.5*28);
+ sim.state.carrier=null;sim.objective.x=7.5;
+ assert.equal(xOf(labels(true),'OBJETIVO'),7.5*28);
+ assert.equal(xOf(labels(true),'EXPEDIENTE'),undefined);
+});
+
+test('live objective label stays on the plan near either edge without moving the pin',()=>{
+ const sim=makeOperation(0,{mode:'turns'}),carrier=sim.state.agents[0];
+ sim.state.carrier=0;
+ for(const x of [.5,sim.w-.5]){
+  carrier.x=x;carrier.y=.5;
+  const calls=[],ctx=new Proxy({},{get(_t,k){if(k==='measureText')return t=>({width:t.length*6});return (...args)=>calls.push([k,...args]);},set(){return true;}});
+  assert.ok(drawBriefingMap({clientWidth:360,getContext:()=>ctx},sim,{}, {live:true}));
+  const index=calls.findIndex(c=>c[0]==='fillText'&&c[1]==='EXPEDIENTE');
+  assert.ok(index>0);
+  const [op,left,top,width,height]=calls[index-1],W=sim.w*28,H=sim.h*28;
+  assert.equal(op,'fillRect');
+  assert.ok(left>=0&&top>=0&&left+width<=W&&top+height<=H);
+  assert.notEqual(calls[index][2],x*28,'label shifts off the edge');
+  assert.ok(calls.some(c=>c[0]==='arc'&&c[1]===x*28&&c[2]===.5*28&&c[3]===28*.42),'pin remains on the operative');
+ }
+});
+
+test('live map marks only the active living operative, never a group or the static briefing',()=>{
+ const sim=makeOperation(0,{mode:'realtime'}),[vega,echo]=sim.state.agents;
+ const rings=(live=true)=>{
+  const calls=[],ctx=new Proxy({},{get(_t,k){if(k==='measureText')return t=>({width:t.length*6});return (...args)=>calls.push([k,...args]);},set(){return true;}});
+  assert.ok(drawBriefingMap({clientWidth:360,getContext:()=>ctx},sim,{}, {live}));
+  return calls.filter(c=>c[0]==='arc'&&c[3]===28*.34).map(([,x,y])=>[x,y]);
+ };
+ const at=p=>[[p.x*28,p.y*28]];
+ assert.deepEqual(rings(),at(vega));
+ sim.select(1);assert.deepEqual(rings(),at(echo));
+ assert.deepEqual(rings(false),[]);
+ echo.hp=0;assert.deepEqual(rings(),[]);
+ sim.select(-1);assert.deepEqual(rings(),[]);
 });

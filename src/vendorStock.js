@@ -1,9 +1,10 @@
-import {ARMORY,STARTER_WEAPON} from './loadout.js';
+import {STARTER_WEAPON} from './loadout.js';
+import {NEXO_WEAPON_CATALOG} from './armoryEconomy.js';
 import {ACCESSORIES} from './accessoryCatalog.js';
 import {AMMO_LOTS} from './ammunitionCatalog.js';
 // Fictional shop supply, independent of player inventory. Initial tuning only;
 // no implicit replenishment on reload or mission start.
-const catalogs={weapons:ARMORY.filter(w=>w.id!==STARTER_WEAPON.id),accessories:ACCESSORIES,ammo:AMMO_LOTS};
+const catalogs={weapons:NEXO_WEAPON_CATALOG.filter(w=>w.id!==STARTER_WEAPON.id),accessories:ACCESSORIES,ammo:AMMO_LOTS};
 const initial={weapons:3,accessories:3,ammo:8};
 export function normalizeVendorStock(value){
  const result={};

@@ -1,26 +1,23 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {salvageResaleValue} from '../src/salvageValuation.js';
-import {weaponResalePrice} from '../src/armoryEconomy.js';
+import {salvageResalePreview} from '../src/salvageValuation.js';
 import {accessoryResalePrice} from '../src/accessoryCatalog.js';
-import {beginEconomyRun,settleEconomyRun,readEconomy,sellEquipmentUnit} from '../src/economy.js';
+import {collectedSalvageRows} from '../src/missionSalvage.js';
 
-const loot=[{group:'weapons',id:'sidearm',quantity:2},{group:'accessories',id:'optic',quantity:1}];
-test('valuation follows existing fictional Nexo resale prices without modifying recovered equipment',()=>{
- const before=JSON.stringify(loot);
- assert.equal(salvageResaleValue(loot),2*weaponResalePrice('sidearm')+accessoryResalePrice('optic'));
- assert.equal(JSON.stringify(loot),before);
- assert.equal(salvageResaleValue([]),0);
- for(const invalid of [null,[null],[{group:'weapons',id:'kyonshang',quantity:1}],[{group:'unknown',id:'optic',quantity:1}],[{group:'accessories',id:'optic',quantity:0}],[{group:'accessories',id:'optic',quantity:Number.MAX_SAFE_INTEGER}]])assert.equal(salvageResaleValue(invalid),null);
+test('only public accessory values are counted; weapons remain pending regardless of markings',()=>{
+ const rows=[{group:'accessories',artId:'optic',quantity:2},{group:'weapons',artId:'sidearm',quantity:1},{group:'weapons',artId:null,quantity:2}];
+ const before=JSON.stringify(rows);
+ assert.deepEqual(salvageResalePreview(rows),{credits:2*accessoryResalePrice('optic'),knownUnits:2,pendingUnits:3});
+ assert.equal(JSON.stringify(rows),before);
+ assert.deepEqual(salvageResalePreview([]),{credits:0,knownUnits:0,pendingUnits:0});
+ assert.deepEqual(salvageResalePreview([{group:'weapons',artId:null,quantity:1}]),{credits:0,knownUnits:0,pendingUnits:1});
 });
-test('recovered stock becomes credits only through actual sale of free units',()=>{
- const data=new Map(),storage={getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v)};
- const run=beginEconomyRun(storage),settled=settleEconomyRun(storage,run,{success:true,salvage:loot});
- assert.equal(settled.accepted,true);
- const initial=readEconomy(storage).balance;
- const estimate=salvageResaleValue(loot);
- assert.equal(readEconomy(storage).balance,initial);
- for(const {group,id,quantity} of loot)for(let i=0;i<quantity;i++)assert.equal(sellEquipmentUnit(storage,group,id).accepted,true);
- assert.equal(readEconomy(storage).balance,initial+estimate);
- assert.equal(sellEquipmentUnit(storage,'weapons','sidearm').accepted,false);
+test('objective recovery uses real catalogue price without granting credits',()=>{
+ const state={objectiveSalvageRecovered:true,guards:[]};
+ const before=JSON.stringify(state);
+ assert.deepEqual(salvageResalePreview(collectedSalvageRows(state)),{credits:accessoryResalePrice('optic'),knownUnits:1,pendingUnits:0});
+ assert.equal(JSON.stringify(state),before);
+});
+test('invalid rows and arithmetic overflow cannot generate estimates',()=>{
+ for(const rows of [null,[null],[{group:'unknown',quantity:1}],[{group:'accessories',artId:'missing',quantity:1}],[{group:'accessories',artId:'optic',quantity:Number.MAX_SAFE_INTEGER}],[{group:'weapons',quantity:0}]])assert.equal(salvageResalePreview(rows),null);
 });

@@ -1,0 +1,32 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {maintenanceQuote,planMaintenance} from '../src/equipmentMaintenance.js';
+import {initializeWeaponInstances,wearWeaponInstance} from '../src/weaponInstances.js';
+import {readEconomy,maintainEquipmentUnit,ECONOMY_KEY} from '../src/economy.js';
+const counts={demo:2},ledger=wearWeaponInstance(counts,initializeWeaponInstances(counts).ledger,1,100,30).ledger;
+const wallet={balance:100,issued:1,settled:1,equipmentUnits:{weapons:counts},weaponInstances:ledger};
+test('maintenance quotes one exact unit and rejects stale or unaffordable purchases',()=>{
+ assert.equal(maintenanceQuote(wallet,1).cost,60);
+ assert.equal(maintenanceQuote(wallet,2).reason,'full');
+ assert.equal(maintenanceQuote({...wallet,balance:59},1).reason,'funds');
+ assert.equal(planMaintenance(wallet,1,71).reason,'stale');
+ const result=planMaintenance(wallet,1,70);
+ assert.equal(result.accepted,true);assert.equal(result.record.balance,40);
+ assert.deepEqual(result.record.weaponInstances.items.map(i=>i.condition),[100,100]);
+ assert.equal(wallet.weaponInstances.items[0].condition,70);
+ assert.equal(maintenanceQuote({...wallet,settled:0,weaponDeployment:{run:1,assignments:{Vega:{primary:1}}}},1).reason,'deployed');
+});
+test('maintenance debit and condition share a durable wallet write',()=>{
+ const data=new Map(),storage={getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v)};
+ const initial=readEconomy(storage),serial=initial.weaponInstances.items[0].serial;
+ const worn=wearWeaponInstance(initial.equipmentUnits.weapons,initial.weaponInstances,serial,100,25).ledger;
+ storage.setItem(ECONOMY_KEY,JSON.stringify({version:1,starterWalletRepaired:true,...initial,weaponInstances:worn}));
+ const blocked={getItem:storage.getItem,setItem(){throw Error('quota')}};
+ assert.equal(maintainEquipmentUnit(blocked,serial,75).accepted,false);
+ assert.equal(readEconomy(storage).balance,100);
+ assert.equal(readEconomy(storage).weaponInstances.items[0].condition,75);
+ assert.equal(maintainEquipmentUnit(storage,serial,75).accepted,true);
+ assert.equal(readEconomy(storage).balance,50);
+ assert.equal(readEconomy(storage).weaponInstances.items[0].condition,100);
+ assert.equal(maintainEquipmentUnit(storage,serial,75).accepted,false);
+});

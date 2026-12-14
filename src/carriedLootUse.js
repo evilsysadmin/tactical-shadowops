@@ -1,0 +1,89 @@
+import {accessoryAssignmentPlan,equipmentSlotLabel,isUnidentifiedSlot} from './accessoryLoadout.js';
+import {salvageDefinition,ownedRecoveredEntries,explicitRecoveredObjects} from './missionSalvage.js';
+import {weaponDefinition,fitsWeaponSlot} from './loadout.js';
+
+// Game inventory provenance: the recovered entry remains the only source of
+// ownership, including when fitted to an occupied loadout slot.
+export function carriedAccessorySource(state,agent,id){
+ const owner=agent?.serviceId??agent?.name;
+ if(!owner||!salvageDefinition('accessories',id))return null;
+ const used=Object.values(agent.loadout?.slots??{}).filter(s=>s.lootAccessory?.id===id).map(s=>s.lootAccessory.guard);
+ for(const [index,g] of (state?.guards??[]).entries()){
+  const quantity=ownedRecoveredEntries(g,owner).filter(e=>e.group==='accessories'&&e.id===id&&Number.isSafeInteger(e.quantity)&&e.quantity>0).reduce((n,e)=>n+e.quantity,0);
+  if(quantity>used.filter(i=>i===index).length)return index;
+ }
+ return null;
+}
+export function carriedAccessoryPlan(state,agent,id,key=agent?.loadout?.activeSlot){
+ const reject=reason=>({ok:false,reason});
+ if(state?.phase!=='active'||!agent||agent.hp<=0)return reject('inactive');
+ const slot=['primary','secondary'].includes(key)?agent.loadout?.slots?.[key]:null;
+ if(!slot?.weapon)return reject('empty-slot');
+ if(slot.accessory)return reject('occupied');
+ const guard=carriedAccessorySource(state,agent,id);
+ if(guard===null)return reject('not-owned');
+ const plan=accessoryAssignmentPlan(agent.loadout,key,id,[id]);
+ if(!plan.ok)return plan;
+ // Preserve current game resources. Equipping is not a free reload.
+ return {ok:true,reason:null,key,guard,slot:{...plan.slot,magazine:Math.min(slot.magazine,plan.stats.capacity),reserve:slot.reserve+Math.max(0,slot.magazine-plan.stats.capacity),lootAccessory:{guard,id}}};
+}
+
+/* First field-swap slice: retain the original deployment slot intact (except
+ * the transferred generic game reserve), and never mint loaded rounds. */
+export function carriedWeaponPlan(state,agent,id,key=agent?.loadout?.activeSlot){
+ const reject=reason=>({ok:false,reason});
+ if(state?.phase!=='active'||!agent||agent.hp<=0)return reject('inactive');
+ const slot=['primary','secondary'].includes(key)?agent.loadout?.slots?.[key]:null,weapon=salvageDefinition('weapons',id);
+ if(!slot||!weapon||!fitsWeaponSlot(weapon,key))return reject('slot');
+ if(slot.lootAccessory)return reject('loot-accessory');
+ if(slot.weapon===id)return reject('equipped');
+ const other=agent.loadout.slots[key==='primary'?'secondary':'primary'];
+ if(weapon.category==='pistols'&&weaponDefinition(other?.weapon)?.category==='pistols')return reject('one-pistol');
+ const owner=agent.serviceId??agent.name;
+ if(!owner)return reject('not-owned');
+ const used=Object.values(agent.loadout.slots).map(s=>s.lootWeapon).filter(Boolean);
+ for(const [guard,g] of (state.guards??[]).entries()){
+  const quantity=ownedRecoveredEntries(g,owner).filter(e=>e.group==='weapons'&&e.id===id&&Number.isSafeInteger(e.quantity)&&e.quantity>0).reduce((n,e)=>n+e.quantity,0);
+  const reserved=used.filter(s=>s.guard===guard&&s.id===id).length;
+  if(quantity<=reserved)continue;
+  // Match the same ordered reservation used by the inventory and container
+  // projections. Legacy count-only saves have no marking metadata.
+  const source=explicitRecoveredObjects(g).filter(o=>o.owner===owner&&o.group==='weapons'&&o.id===id)[reserved];
+  const original=slot.lootWeapon?.original??{...slot,reserve:0};
+  const reserve=slot.reserve+(slot.lootWeapon?slot.magazine:0);
+  if(!Number.isSafeInteger(reserve)||reserve<0)return reject('invalid');
+  return {ok:true,reason:null,key,guard,slot:{weapon:id,magazine:0,reserve,...(source?.markingVisibility!==undefined?{markingVisibility:source.markingVisibility}:{}),lootWeapon:{guard,id,original}}};
+ }
+ return reject('not-owned');
+}
+
+// Restore the retained deployment object, not a new catalog item. Recovered
+// equipment remains in its ownership ledger and becomes loose again.
+export function stowedEquipment(agent){
+ return ['primary','secondary'].flatMap(key=>{
+  const slot=agent?.loadout?.slots?.[key],original=slot?.lootWeapon?.original;
+  const def=weaponDefinition(original?.weapon);
+  return def?[{key,id:def.id,name:isUnidentifiedSlot(original)?equipmentSlotLabel(original):def.name,accessory:original.accessory??null,...(isUnidentifiedSlot(original)?{unidentified:true,markingVisibility:original.markingVisibility}:{})}]:original?.weapon===null?[{key,id:null,name:'Ranura originalmente vacía',accessory:null}]:[];
+ });
+}
+export function restoreStowedPlan(state,agent,key){
+ const reject=reason=>({ok:false,reason});
+ if(state?.phase!=='active'||!agent||agent.hp<=0)return reject('inactive');
+ if(!['primary','secondary'].includes(key))return reject('slot');
+ const slot=agent.loadout?.slots?.[key],original=slot?.lootWeapon?.original;
+ if(!original||(original.weapon!==null&&!fitsWeaponSlot(weaponDefinition(original.weapon),key))||original.lootWeapon||original.lootAccessory)return reject('not-owned');
+ const other=agent.loadout.slots[key==='primary'?'secondary':'primary'];
+ if(weaponDefinition(original.weapon)?.category==='pistols'&&weaponDefinition(other?.weapon)?.category==='pistols')return reject('one-pistol');
+ const counts=[original.magazine,original.reserve,slot.magazine,slot.reserve];
+ if(!counts.every(n=>Number.isSafeInteger(n)&&n>=0))return reject('invalid');
+ const reserve=original.reserve+slot.magazine+slot.reserve;
+ if(!Number.isSafeInteger(reserve))return reject('invalid');
+ if(original.weapon===null){
+  const otherKey=key==='primary'?'secondary':'primary';
+  if(!weaponDefinition(other?.weapon))return reject('slot');
+  const otherReserve=other.reserve+reserve;
+  if(!Number.isSafeInteger(otherReserve)||otherReserve<0)return reject('invalid');
+  return {ok:true,reason:null,key,slot:{...original,reserve:0},otherKey,otherSlot:{...other,reserve:otherReserve}};
+ }
+ return {ok:true,reason:null,key,slot:{...original,reserve}};
+}

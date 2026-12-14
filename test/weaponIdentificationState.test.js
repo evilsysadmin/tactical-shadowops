@@ -1,0 +1,24 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {initializeWeaponInstances,reconcileWeaponInstances,applySalvageConditions,isWeaponIdentified,wearWeaponInstance,validateWeaponInstances} from '../src/weaponInstances.js';
+import {planMaintenance} from '../src/equipmentMaintenance.js';
+test('each newly recovered unit is unidentified, existing and newly bought copies remain known',()=>{
+ const before={demo:1},after={demo:3},initial=initializeWeaponInstances(before).ledger;
+ const added=reconcileWeaponInstances(before,after,initial).ledger;
+ assert.ok(added.items.every(isWeaponIdentified));
+ const recovered=applySalvageConditions(after,initial,added,[{model:'demo',condition:24},{model:'demo',condition:61}]).ledger;
+ assert.deepEqual(recovered.items.map(isWeaponIdentified),[true,false,false]);
+ assert.deepEqual(recovered.items.map(i=>i.condition),[100,24,61]);
+ assert.deepEqual(initializeWeaponInstances(after,JSON.parse(JSON.stringify(recovered))).ledger,recovered);
+ const worn=wearWeaponInstance(after,recovered,2,24,4).ledger;
+ assert.equal(isWeaponIdentified(worn.items[1]),false);
+ const wallet={balance:1000,issued:1,settled:1,equipmentUnits:{weapons:after},weaponInstances:worn};
+ const repaired=planMaintenance(wallet,2,20);
+ assert.equal(repaired.accepted,true);
+ assert.equal(isWeaponIdentified(repaired.record.weaponInstances.items[1]),false);
+ assert.equal(repaired.record.weaponInstances.items[1].condition,100);
+ assert.equal(recovered.items[1].condition,24);
+ const more=reconcileWeaponInstances(after,{demo:4},recovered).ledger;
+ assert.deepEqual(more.items.map(isWeaponIdentified),[true,false,false,true]);
+ assert.equal(validateWeaponInstances(after,{...recovered,items:recovered.items.map(i=>({...i,identified:'false'}))}),false);
+});

@@ -1,0 +1,34 @@
+import {normalizeWeaponDeployment} from './weaponInstanceAssignment.js';
+import {validateWeaponInstances} from './weaponInstances.js';
+
+// Abstract RPG balancing only, not a model of real-world durability.
+// Each used item loses a small bounded amount of its condition.
+export function gameWear(uses){
+ if(!Number.isSafeInteger(uses)||uses<0)return null;
+ return Math.min(100,Math.ceil(uses/8));
+}
+export function settleEquipmentWear(counts,ledger,deployment,run,usage){
+ if(usage===undefined||!deployment)return {ok:true,ledger,changes:[]};
+ if(!validateWeaponInstances(counts,ledger)||!usage||typeof usage!=='object'||Array.isArray(usage))return {ok:false,reason:'invalid-usage'};
+ const binding=normalizeWeaponDeployment(deployment,run,ledger);
+ if(!binding)return {ok:false,reason:'invalid-deployment'};
+ const losses=new Map();
+ for(const [name,slots] of Object.entries(usage)){
+  if(!['Vega','Echo'].includes(name)||!slots||typeof slots!=='object'||Array.isArray(slots))return {ok:false,reason:'invalid-usage'};
+  for(const [slot,count] of Object.entries(slots)){
+   if(!['primary','secondary'].includes(slot))return {ok:false,reason:'invalid-usage'};
+   const loss=gameWear(count),serial=binding.assignments[name][slot];
+   if(loss===null||loss>0&&serial===null)return {ok:false,reason:'invalid-usage'};
+   if(loss>0)losses.set(serial,loss);
+  }
+ }
+ const changes=[];
+ const items=ledger.items.map(item=>{
+  if(!losses.has(item.serial))return item;
+  const condition=Math.max(0,item.condition-losses.get(item.serial));
+  if(condition===item.condition)return item;
+  changes.push({serial:item.serial,model:item.model,before:item.condition,after:condition});
+  return {...item,condition};
+ });
+ return {ok:true,ledger:{...ledger,items},changes};
+}

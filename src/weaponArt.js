@@ -10,6 +10,10 @@ const FAMILY_ART=Object.freeze({
 });
 // Alternate illustrations remain family artwork, not photographs of named models.
 const MODEL_FAMILY_VARIANTS=Object.freeze({
+ service:Object.freeze({file:'glock-family-v3-base.webp',label:'Familia Glock',width:425,height:274}),
+ glock17:Object.freeze({file:'glock-family-v3-base.webp',label:'Familia Glock',width:425,height:274}),
+ sidearm:Object.freeze({file:'beretta-family-v3-base.webp',label:'Familia Beretta 92',width:425,height:274}),
+ mp5:Object.freeze({file:'mp5-family-v3-base.webp',label:'Familia MP5',width:425,height:268}),
  kyonshang:Object.freeze({file:'pistol-alt-base.webp',label:'Pistolas',width:420,height:272}),
  mp7:Object.freeze({file:'pdw-base.webp',label:'Subfusiles compactos',width:421,height:272})
 });
@@ -24,8 +28,9 @@ export function weaponArt(id,base=import.meta.env?.VITE_WEAPON_ART_BASE||DEFAULT
 export function equippedWeaponArt(id,accessory=null,base=undefined){
  const art=weaponArt(id,base);
  if(!art||!accessoryDefinition(accessory))return art;
- if(art.family==='pistols'&&accessory==='suppressor')return {...art,width:680,height:216,url:art.url.replace(/[^/]+$/,'pistol.webp')};
- return null;
+ if(art.family==='pistols'&&accessory==='suppressor')return {...art,label:FAMILY_ART[art.family].label,width:680,height:216,url:art.url.replace(/[^/]+$/,'pistol.webp')};
+ const prefix=art.family==='pistols'?'pistol':art.family==='smgs'?'smg':null;
+ return prefix?{...art,label:FAMILY_ART[art.family].label,width:440,height:440,url:art.url.replace(/[^/]+$/,prefix+'-'+accessory+'.webp')}:null;
 }
 // Only the matching selected operative slot can supply fitted art.
 // Catalog art never inherits accessories from owned or assigned weapons.
@@ -48,11 +53,22 @@ export function createWeaponArt(id,doc=globalThis.document,slotLabel='',accessor
   const caption=doc.createElement('figcaption');caption.textContent=(slotLabel?slotLabel+' · ':'')+(attachment?attachment.name:'Arma base · accesorios por separado');
   card.append(viewport,caption);return card;
  }
- const card=doc.createElement('figure');card.className='weapon-family-art';card.dataset.artState='loading';card.dataset.artContext=catalog?'catalog':'equipped';
+ return createArtCard(doc,art,(slotLabel?slotLabel+' · ':'')+(catalog||!attachment?'Arte de familia · de serie':'Arte de familia · '+attachment.name+' equipado'),catalog?'catalog':'equipped');
+}
+export function accessoryArt(id,base=import.meta.env?.VITE_WEAPON_ART_BASE||DEFAULT_WEAPON_ART_BASE){
+ const item=accessoryDefinition(id);
+ return item&&base&&base!=='off'?{label:item.name,width:440,height:440,url:base.replace(/\/+$/,'')+'/accessory-'+item.id+'.webp'}:null;
+}
+export function createAccessoryArt(id,doc=globalThis.document){
+ const art=accessoryArt(id);
+ return art?createArtCard(doc,art,'Arte de accesorio','accessory'):null;
+}
+function createArtCard(doc,art,captionText,context){
+ const card=doc.createElement('figure');card.className='weapon-family-art';card.dataset.artState='loading';card.dataset.artContext=context;
  const viewport=doc.createElement('div');viewport.className='weapon-art-viewport';
  const image=doc.createElement('img');image.alt='';image.decoding='async';image.loading='lazy';image.width=art.width;image.height=art.height;image.hidden=true;
  const fallback=doc.createElement('span');fallback.className='weapon-art-placeholder';fallback.setAttribute('aria-hidden','true');fallback.textContent=art.label;
- const caption=doc.createElement('figcaption');caption.textContent=(slotLabel?slotLabel+' · ':'')+(catalog||!attachment?'Arte de familia · de serie':'Arte de familia · '+attachment.name+' equipado');
+ const caption=doc.createElement('figcaption');caption.textContent=captionText;
  image.addEventListener('load',()=>{card.dataset.artState='ready';image.hidden=false;fallback.hidden=true;},{once:true});
  image.addEventListener('error',()=>{card.dataset.artState='fallback';image.hidden=true;fallback.hidden=false;},{once:true});
  // Reserve the same display area in all states. A hidden image cannot reliably

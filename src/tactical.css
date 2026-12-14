@@ -346,7 +346,7 @@ body[data-deployment=briefing] #setup-mode .mode-menu{margin:0}
 @media(min-width:1000px) and (pointer:fine){
  body[data-deployment=deployed]{overflow:hidden}
  body[data-deployment=deployed] main{max-width:none;padding:0;margin:0}
- body[data-deployment=deployed][data-layout] .ops-shell{max-width:none;width:100%;height:100dvh;margin:0;padding:8px 12px;box-sizing:border-box;display:grid;grid-template-columns:clamp(196px,13vw,232px) minmax(0,1fr);grid-template-rows:auto auto auto minmax(0,1fr) auto auto;gap:8px 12px;position:relative}
+ body[data-deployment=deployed][data-layout] .ops-shell{max-width:none;width:100%;height:100dvh;margin:0;padding:4px;box-sizing:border-box;display:grid;--desktop-rail:clamp(196px,12vw,220px);grid-template-columns:var(--desktop-rail) minmax(0,1fr);grid-template-rows:auto auto auto minmax(0,1fr) auto auto;gap:5px 6px;position:relative}
  body[data-deployment=deployed] .mission-header,body[data-deployment=deployed] #bar{display:contents}
  body[data-deployment=deployed] .mission-brand,body[data-deployment=deployed] .layout-choice,body[data-deployment=deployed] #op-label,body[data-deployment=deployed] .mission-intel .end-turn-top{display:none}
  body[data-deployment=deployed] .field-frame{grid-column:2;grid-row:1 / -1;min-height:0;container-type:size;display:grid;place-items:center}
@@ -364,7 +364,7 @@ body[data-deployment=briefing] #setup-mode .mode-menu{margin:0}
  body[data-deployment=deployed] #bar .actions .action{width:auto;min-width:0;height:40px;padding:0}
  /* Right rail */
  body[data-deployment=deployed] .mission-intel{grid-column:1;grid-row:2;align-self:start;justify-self:stretch;box-sizing:border-box;width:auto;max-width:none;margin:0;position:static;display:grid;justify-items:start;gap:2px;padding:9px 10px 6px;font-size:11px;background:rgba(9,18,24,.72);border:1px solid rgba(143,211,196,.22);border-radius:8px;box-shadow:0 10px 30px rgba(0,0,0,.4);text-align:left;border-bottom-left-radius:0;border-bottom-right-radius:0;border-bottom:0}
- body[data-deployment=deployed] #bar>.command-section{grid-column:1;grid-row:3;align-self:start;margin:-8px 0 0;padding:8px;display:grid;gap:8px;border-left:0;background:rgba(9,18,24,.72);border:1px solid rgba(143,211,196,.22);border-radius:8px;box-shadow:0 10px 30px rgba(0,0,0,.4);border-top-left-radius:0;border-top-right-radius:0;border-top:0}
+ body[data-deployment=deployed] #bar>.command-section{grid-column:1;grid-row:3;align-self:start;margin:-5px 0 0;padding:6px;display:grid;gap:5px;border-left:0;background:rgba(9,18,24,.72);border:1px solid rgba(143,211,196,.22);border-radius:8px;box-shadow:0 10px 30px rgba(0,0,0,.4);border-top-left-radius:0;border-top-right-radius:0;border-top:0}
  body[data-deployment=deployed] #bar>.command-section .execute{width:100%;margin:0}
  body[data-deployment=deployed] #camera-bar{display:flex;justify-content:space-between;gap:4px;margin:0}
  body[data-deployment=deployed] .operation-footer{grid-column:1;grid-row:5;align-self:end;min-width:0;margin:0;display:flex;flex-wrap:wrap;justify-content:flex-start;align-items:center;gap:6px 10px}
@@ -539,7 +539,7 @@ body[data-deployment=selection] .mission-selection-actions #selected-operation{d
  body[data-deployment=deployed] #bar .actions .action::after{display:none}
 }
 @media(min-width:1000px) and (pointer:fine) and (max-height:850px){
- body[data-deployment=deployed][data-layout] .ops-shell{gap:5px 10px;padding:6px 10px}
+ body[data-deployment=deployed][data-layout] .ops-shell{gap:4px 6px;padding:4px}
  body[data-deployment=deployed] .squad-hud{padding:5px}
  body[data-deployment=deployed] .squad-hud .operatives{gap:4px}
  body[data-deployment=deployed] .squad-hud .operative{min-height:54px;padding:3px;gap:4px}
@@ -550,13 +550,20 @@ body[data-deployment=selection] .mission-selection-actions #selected-operation{d
  body[data-deployment=deployed] .operation-footer{padding:0;gap:2px 6px}
  body[data-deployment=deployed] #bar>.deck-section:not(.command-section){padding:5px;gap:3px}
 }
-/* Use the otherwise empty right-hand gutter on panoramic desktop viewports. */
-@media(min-width:1350px) and (min-aspect-ratio:2/1) and (pointer:fine){
- body[data-deployment=deployed][data-layout] .ops-shell{grid-template-columns:clamp(196px,13vw,232px) minmax(0,1fr) clamp(128px,9vw,160px)}
- body[data-deployment=deployed] #bar>.deck-section:not(.command-section){grid-column:3;grid-row:1 / -1;align-self:start;max-height:100%;padding:8px}
- body[data-deployment=deployed] #bar .actions{grid-template-columns:repeat(3,minmax(0,1fr))}
- body[data-deployment=deployed] #bar .deck-section:not(.command-section) .deck-heading{flex-direction:column;align-items:flex-start}
- body[data-deployment=deployed] .field-hud{left:50%}
+/* Panoramic desktop: the battlefield owns the entire available rectangle.
+   main.js expands the logical camera on the long axis to preserve world scale.
+   Keep the order palette in the left rail rather than reserving a right gutter. */
+@media(min-width:1350px) and (min-aspect-ratio:19/10) and (pointer:fine){
+ body[data-deployment=deployed] #game{width:100%;height:100%;aspect-ratio:auto;border-radius:3px;box-shadow:none}
+ body[data-deployment=deployed] #bar .actions{grid-template-columns:repeat(5,minmax(0,1fr));gap:3px}
+ body[data-deployment=deployed] #bar .actions .action{height:34px;min-height:34px}
+ body[data-deployment=deployed] .squad-hud{padding:5px}
+ body[data-deployment=deployed] .squad-hud .operative{min-height:56px;padding:4px;gap:4px}
+ body[data-deployment=deployed] .squad-hud .unit-mark{width:36px;min-height:44px}
+ body[data-deployment=deployed] .mission-intel{padding:6px 8px 4px}
+ body[data-deployment=deployed] #bar>.deck-section:not(.command-section){padding:5px;gap:3px}
+ body[data-deployment=deployed] .operation-footer{padding:0;gap:3px 6px}
+ body[data-deployment=deployed] .field-hud{left:calc((100% + var(--desktop-rail))/2);top:8px}
 }
 
 /* Explicit withdrawal is distinct from sandbox restart and scenario browsing. */
@@ -571,3 +578,861 @@ body[data-deployment=selection] .mission-selection-actions #selected-operation{d
 
 .inventory-consumable .inventory-item-icon .inventory-medkit-art{display:block;width:100%;height:auto;max-height:70px;object-fit:contain;border-radius:3px}
 .inventory-consumable .inventory-item-icon [hidden]{display:none!important}
+
+/* Dossier live equipment: keep the original pictogram until the optional art loads. */
+.inventory-slot .inventory-item-icon .inventory-weapon-art{display:block;width:100%;height:64px;object-fit:contain;grid-row:1;grid-column:1;border-radius:3px}
+.inventory-slot .inventory-item-icon .inventory-weapon-art[hidden]{display:none!important}
+.inventory-slot .inventory-item-icon[data-weapon-art-state=ready] svg{display:none}
+.inventory-slot .inventory-item-icon .inventory-accessory-state{grid-row:2;grid-column:1}
+
+/* Compact actual equipment comparison; only nonzero changes receive emphasis. */
+.inventory-slot-stats{display:grid;gap:3px;margin-top:3px;padding-top:5px;border-top:1px solid #405b61}
+.inventory-slot-stats[hidden]{display:none}
+.inventory-slot-stat{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 6px;font-size:.72rem;line-height:1.35}
+.inventory-slot-stat b{font-variant-numeric:tabular-nums;color:#d4e5e5}
+.inventory-slot-stat b[data-delta=up]{color:#a7dfbd}
+.inventory-slot-stat b[data-delta=down]{color:#efb6a4}
+
+/* Anatomical inventory: reuse the existing functional slot cards; future
+   body zones are explicitly informational until their storage model exists. */
+#operative-dossier[data-panel=inventory]{width:min(820px,calc(100vw - 28px))}
+.anatomical-slots{grid-template-columns:minmax(0,1fr) minmax(150px,1fr) minmax(0,1fr);grid-template-areas:"primary anatomy secondary";align-items:center;gap:12px}
+.anatomical-slots #inventory-primary{grid-area:primary}
+.anatomical-slots #inventory-secondary{grid-area:secondary}
+.inventory-anatomy{grid-area:anatomy;display:grid;justify-items:center;gap:6px;min-width:0;margin:0;text-align:center;padding:6px}
+.inventory-anatomy svg{display:block;width:min(100%,180px);height:auto}
+.inventory-anatomy figcaption{font-size:11px;color:#b8d5c9;letter-spacing:.04em}
+.inventory-anatomy small{font-size:10px;line-height:1.35;color:#a6b9bb}
+@media(max-width:600px){
+ .anatomical-slots{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:"anatomy anatomy" "primary secondary";align-items:stretch;gap:8px}
+ .inventory-anatomy svg{width:min(100%,140px)}
+}
+
+/* Put recovered inventory before the long dossier and equipment sections. */
+#dossier-carried-loot{margin-top:12px;padding:10px;border:1px solid #536e6c;border-radius:6px;background:#17262c}
+#dossier-carried-loot .inventory-consumable{grid-template-columns:minmax(0,1fr) auto;gap:8px}
+#dossier-carried-loot .inventory-slot-info{min-width:0;overflow-wrap:anywhere}
+#dossier-carried-loot .inventory-slot-info strong,#dossier-carried-loot .inventory-slot-info small{display:block}
+
+/* Compact recovered and retained equipment, with stable artwork footprints. */
+#dossier-carried-loot .inventory-consumable{grid-template-columns:58px minmax(0,1fr) auto auto;gap:6px;min-height:44px;margin:6px 0}
+#dossier-carried-loot .inventory-consumable .inventory-slot-info{grid-column:2;min-width:0}
+#dossier-carried-loot .inventory-consumable button{min-width:0;width:auto;justify-self:end}
+.loot-thumbnail{width:58px;height:44px;display:grid;place-items:center;overflow:hidden;border:1px solid #405b61;border-radius:4px;background:#142229}
+.loot-thumbnail .weapon-family-art{width:100%;height:100%;border:0;max-width:none;margin:0}
+.loot-thumbnail .weapon-family-art .weapon-art-viewport{width:100%;height:100%;min-height:0;aspect-ratio:auto}
+.loot-thumbnail .weapon-family-art figcaption{display:none}
+.loot-thumbnail .weapon-art-placeholder{font-size:8px;letter-spacing:0;padding:2px;overflow-wrap:anywhere}
+.loot-thumbnail-fallback{color:#8fd3c4;font-size:20px}
+#operative-dossier[data-panel=inventory]>.dossier-journal{display:none}
+@media(max-width:520px){
+ #dossier-carried-loot .inventory-consumable{grid-template-columns:48px minmax(0,1fr) auto;gap:5px}
+ #dossier-carried-loot .inventory-consumable .loot-thumbnail{width:48px;grid-row:1/3}
+ #dossier-carried-loot .inventory-consumable button{grid-row:2;justify-self:stretch}
+}
+
+/* Compact selective game inventory: real source and carried state, no fake slots. */
+#loot-dialog{width:min(720px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;border:1px solid #6b918d;border-radius:8px;padding:16px;background:#1a2b31;color:#dbe8e6;box-shadow:0 12px 48px #0009}
+#loot-dialog::backdrop{background:#071016bb}
+#loot-dialog header,#loot-dialog footer{display:flex;justify-content:space-between;align-items:center;gap:8px}
+#loot-dialog h2{margin:0;font-size:19px}
+#loot-dialog h3{margin:0 0 8px;color:#a8d1c5;font-size:13px}
+.loot-dialog-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin:12px 0}
+.loot-dialog-grid section{min-width:0;background:#122229;border:1px solid #405b61;border-radius:5px;padding:10px}
+[data-loot-choices]{display:grid;gap:5px}
+[data-loot-choices] label{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:8px;border:1px solid #405b61;border-radius:4px;padding:7px;cursor:pointer;min-height:40px}
+[data-loot-choices] input{accent-color:#8fd3c4}
+[data-loot-choices] label:has(input:checked){border-color:#8fd3c4;background:#203d39}
+[data-loot-consumables],[data-loot-status]{color:#b4ceca;font-size:12px;line-height:1.4}
+#loot-dialog footer button{min-height:40px}
+#loot-dialog [data-loot-confirm]:not(:disabled){background:#275c50;border-color:#8fd3c4}
+@media(max-width:520px){.loot-dialog-grid{grid-template-columns:1fr}#loot-dialog{padding:10px}}
+
+#loot-dialog [data-loot-choices] label{grid-template-columns:auto 58px minmax(0,1fr) auto}
+@media(max-width:520px){#loot-dialog [data-loot-choices] label{grid-template-columns:auto 48px minmax(0,1fr) auto;gap:5px}#loot-dialog .loot-thumbnail{width:48px}}
+
+/* Keep all recovered-item actions in one compact cluster. */
+#dossier-carried-loot .inventory-consumable:has(.loot-row-actions){grid-template-columns:58px minmax(0,1fr) auto}
+#dossier-carried-loot .loot-row-actions{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:4px;max-width:245px}
+#dossier-carried-loot .loot-row-actions button{white-space:nowrap}
+@media(max-width:600px){
+ #dossier-carried-loot .inventory-consumable:has(.loot-row-actions){grid-template-columns:48px minmax(0,1fr);gap:5px}
+ #dossier-carried-loot .loot-row-actions{grid-column:2;max-width:none;justify-content:flex-start}
+}
+
+#dossier-carried-loot .loot-equip-actions{display:flex;flex-wrap:wrap;gap:4px;justify-content:flex-end;align-items:center}#dossier-carried-loot .loot-equip-actions button{white-space:nowrap}#dossier-carried-loot .loot-row-actions{max-width:330px}@media(max-width:600px){#dossier-carried-loot .loot-equip-actions{justify-content:flex-start}}
+
+#inventory-container-organizer{margin-top:8px;display:grid;gap:8px}
+[data-container-overview]{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+[data-container-overview]>div{display:grid;gap:3px;min-width:0;border:1px solid #405b61;border-radius:4px;padding:6px 8px;background:#17282e}
+[data-container-overview] strong{font-size:12px}
+[data-container-overview] small{font-size:10px;overflow-wrap:anywhere}
+[data-container-overview] meter{width:100%;height:8px}
+#inventory-container-organizer details>summary{cursor:pointer;color:#a8d1c5;font-size:12px;padding:5px 0}
+[data-container-items]{display:grid;gap:4px;margin-top:8px}
+[data-container-items] label{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:6px;font-size:12px}
+[data-container-items] select{max-width:100%;min-width:0;background:#17282e;color:#dbe8e6;border:1px solid #405b61;border-radius:4px;padding:6px}
+@media(max-width:520px){[data-container-overview]{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+[data-container-items] [draggable=true]{cursor:grab}
+[data-container-items] [draggable=true]:active{cursor:grabbing}
+[data-container-overview]>[data-drop-ready=true]{border-color:#8fd3c4;background:#254b43;outline:1px solid #8fd3c4}
+
+/* #419: phone-first mission chrome. Keep the logical map ratio and existing
+   DOM/actions intact; rotation is CSS-only, not a deployment or game restart. */
+@media (pointer:coarse) and (max-width:1100px){
+ body[data-deployment=deployed] main{padding:4px max(4px,env(safe-area-inset-right)) 4px max(4px,env(safe-area-inset-left))}
+ body[data-deployment=deployed] .mission-header{gap:4px 6px;padding:2px 0 4px}
+ body[data-deployment=deployed] .mission-brand>small{display:none}
+ body[data-deployment=deployed] .mission-brand h1{font-size:14px;letter-spacing:.5px;overflow-wrap:anywhere}
+ body[data-deployment=deployed] .mission-intel{gap:2px;max-width:100%;font-size:10px}
+ body[data-deployment=deployed] #end-turn-top{display:none!important}
+ body[data-deployment=deployed] .squad-hud{display:block;width:100%;min-width:0}
+ body[data-deployment=deployed] .squad-hud .deck-heading{flex-direction:row;min-height:0;margin:0 0 3px}
+ body[data-deployment=deployed] .squad-hud .deck-heading:has(#both[hidden]){display:none}
+ body[data-deployment=deployed] .squad-hud .operatives{grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+ body[data-deployment=deployed] .operative-card{grid-template-columns:minmax(0,1fr) 44px;gap:2px}
+ body[data-deployment=deployed] .operative-mini{width:44px;height:44px;min-height:44px}
+ body[data-deployment=deployed] .operative-tools{gap:2px}
+ body[data-deployment=deployed] .squad-hud .operative-card .operative{min-height:60px;padding:3px;gap:3px}
+ body[data-deployment=deployed] .squad-hud .operative-card .unit-mark{width:24px;min-height:30px;font-size:16px}
+ body[data-deployment=deployed] .squad-hud .unit-body{gap:1px 2px}
+ body[data-deployment=deployed] .squad-hud .unit-name kbd{display:none}
+ body[data-deployment=deployed] .field-hud{margin:0 0 4px}
+ body[data-deployment=deployed] .field-status #status{font-size:10px;line-height:1.3}
+ body[data-deployment=deployed] .field-status #input-hint{font-size:10px}
+ body[data-deployment=deployed] #bar{gap:4px;padding:4px}
+ body[data-deployment=deployed] #bar .actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px}
+ body[data-deployment=deployed] #bar .action{width:100%;min-width:0;min-height:44px;height:auto;padding:3px 1px;flex-direction:column;gap:1px}
+ body[data-deployment=deployed] #bar .action-name{position:static;width:auto;height:auto;clip-path:none;overflow:visible;white-space:normal;font-size:9px;line-height:1.1;text-align:center;overflow-wrap:anywhere}
+ body[data-deployment=deployed] #bar .action::after{display:none}
+ body[data-deployment=deployed] #bar .command-section{min-width:0;gap:4px}
+ body[data-deployment=deployed] #bar .execute,body[data-deployment=deployed] #undo,body[data-deployment=deployed] #camera-bar button{min-height:44px}
+ body[data-deployment=deployed] #undo{margin:0}
+ body[data-deployment=deployed] #camera-bar button{min-width:44px}
+}
+@media (pointer:coarse) and (max-width:600px) and (orientation:portrait){
+ body[data-deployment=deployed] .tactical-deck{grid-template-columns:minmax(0,1fr)}
+ body[data-deployment=deployed] #bar .command-section{display:flex;flex-wrap:wrap;justify-content:space-between}
+ body[data-deployment=deployed] #bar .command-section #camera-bar{flex:1 0 100%;justify-content:center}
+}
+/* Two independent rails in landscape: map left, commands right.
+   Secondary mission settings/help/report remain reachable below the board. */
+@media (pointer:coarse) and (max-width:1100px) and (orientation:landscape) and (max-height:600px){
+ body[data-deployment=deployed] main{max-width:none;padding:4px max(4px,env(safe-area-inset-right)) 4px max(4px,env(safe-area-inset-left))}
+ body[data-deployment=deployed] .ops-shell{display:grid;grid-template-columns:minmax(0,1fr) clamp(240px,38vw,340px);grid-template-rows:auto minmax(0,1fr) auto auto auto auto;gap:4px;max-width:none;min-width:0;position:relative}
+ body[data-deployment=deployed] .mission-header{grid-column:2;grid-row:1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:3px;padding:0;position:static;min-width:0}
+ body[data-deployment=deployed] .mission-brand{grid-column:1;grid-row:1;text-align:left}
+ body[data-deployment=deployed] .mission-brand>small{display:none}
+ body[data-deployment=deployed] .mission-brand h1{font-size:12px;letter-spacing:.5px}
+ body[data-deployment=deployed] .mission-header .mission-intel{grid-column:2;grid-row:1;min-width:0;max-width:100%;gap:1px}
+ body[data-deployment=deployed] .mission-intel span,body[data-deployment=deployed] .mission-intel small{font-size:9px;letter-spacing:0;overflow-wrap:anywhere}
+ body[data-deployment=deployed] #end-turn-top{display:none!important}
+ body[data-deployment=deployed] .mission-header .squad-hud{grid-column:1/-1;grid-row:2;width:100%;min-width:0;display:block}
+ body[data-deployment=deployed] .squad-hud .deck-heading{flex-direction:row;min-height:0;margin:0 0 2px}
+ body[data-deployment=deployed] .squad-hud .deck-heading:has(#both[hidden]){display:none}
+ body[data-deployment=deployed] .squad-hud .operatives{grid-template-columns:repeat(2,minmax(0,1fr));gap:3px}
+ body[data-deployment=deployed] .operative-card{grid-template-columns:minmax(0,1fr) 44px;gap:2px}
+ body[data-deployment=deployed] .operative-mini{width:44px;height:44px;min-height:44px}
+ body[data-deployment=deployed] .operative-tools{gap:2px}
+ body[data-deployment=deployed] .squad-hud .operative-card .operative{min-height:54px;padding:3px;gap:2px}
+ body[data-deployment=deployed] .squad-hud .operative-card .unit-mark{display:none}
+ body[data-deployment=deployed] .squad-hud .unit-name kbd{display:none}
+ body[data-deployment=deployed] .squad-hud .unit-body{gap:1px 2px}
+ body[data-deployment=deployed] .field-frame{grid-column:1;grid-row:1/3;height:calc(100dvh - 48px);min-height:0;container-type:size;display:grid;place-items:center}
+ body[data-deployment=deployed] #game{width:min(100cqw,calc(100cqh * var(--map-ratio,1.5384615385)));height:auto;aspect-ratio:var(--map-ratio,1.5384615385);border-radius:4px}
+ body[data-deployment=deployed] .field-hud{grid-column:1;grid-row:3;min-width:0;margin:0;align-self:start}
+ body[data-deployment=deployed] .field-status #status{font-size:10px;line-height:1.25}
+ body[data-deployment=deployed] .field-status #input-hint{display:none}
+ body[data-deployment=deployed] #bar{grid-column:2;grid-row:2/4;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto auto;min-height:0;max-height:calc(100dvh - 112px);gap:3px;padding:3px;border:1px solid var(--line);border-radius:4px;align-self:stretch}
+ body[data-deployment=deployed] #bar>.deck-section:not(.command-section){min-height:0;overflow:auto;overscroll-behavior:contain}
+ body[data-deployment=deployed] #bar .actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px}
+ body[data-deployment=deployed] #bar .action{width:100%;min-width:0;min-height:44px;height:auto;flex-direction:column;padding:2px;gap:1px}
+ body[data-deployment=deployed] #bar .action-name{position:static;width:auto;height:auto;clip-path:none;overflow:visible;white-space:normal;font-size:9px;line-height:1.1;text-align:center;overflow-wrap:anywhere}
+ body[data-deployment=deployed] #bar .action::after{display:none}
+ body[data-deployment=deployed] #bar .command-section{grid-column:1;max-width:none;display:flex;flex-wrap:wrap;justify-content:space-between;gap:3px;padding:3px 0 0;border-left:0;border-top:1px solid var(--line)}
+ body[data-deployment=deployed] #bar .execute{flex:1 1 auto;min-height:44px;font-size:10px}
+ body[data-deployment=deployed] #undo{min-height:44px;margin:0;font-size:10px}
+ body[data-deployment=deployed] #undo kbd{display:none}
+ body[data-deployment=deployed] #camera-bar{flex:1 0 100%;justify-content:space-between}
+ body[data-deployment=deployed] #camera-bar button{min-width:44px;min-height:44px}
+ body[data-deployment=deployed] #bar .move-preview{grid-column:1;grid-row:3;min-width:0;max-width:100%;max-height:48px;overflow:auto;overflow-wrap:anywhere;padding:3px 4px;font-size:10px}
+ body[data-deployment=deployed] .operation-footer{grid-column:1/-1;grid-row:4}
+ body[data-deployment=deployed] #controls-help{grid-column:1/-1;grid-row:5}
+ body[data-deployment=deployed] #report{grid-column:1/-1;grid-row:6}
+}
+
+/* Loot picker: show source contents only, with a compact recipient capacity. */
+#loot-dialog{box-sizing:border-box;width:min(520px,calc(100vw - 24px))}
+#loot-dialog [data-loot-carrier]{margin:6px 0;color:#a8d1c5;font-size:12px}
+#loot-dialog [data-loot-status]{margin:6px 0 12px}
+#loot-dialog [data-loot-consumables]:not([hidden]){display:grid;gap:5px;margin-top:5px}
+#loot-dialog [data-loot-consumables] label{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;padding:5px 7px;border:1px solid #405b61;border-radius:4px;box-sizing:border-box}
+#loot-dialog [data-loot-consumables] label span{flex:1;min-width:0;overflow-wrap:break-word}
+#loot-dialog [data-loot-consumables] input[type=number]{width:64px;min-height:36px;font:inherit;box-sizing:border-box}
+#loot-dialog [data-loot-consumables] input[type=checkbox]{accent-color:#8fd3c4}
+@media(pointer:coarse){#loot-dialog header button,#loot-dialog footer button,#loot-dialog [data-loot-consumables] input[type=number]{min-height:44px}}
+
+/* Per-consumable maximum shortcut: independent from the final pickup. */
+#loot-dialog .loot-quantity-row{display:flex;align-items:stretch;gap:5px;min-width:0}
+#loot-dialog .loot-quantity-row label{flex:1;min-width:0}
+#loot-dialog .loot-quantity-row button{flex:none;min-width:44px;min-height:44px;padding:4px 8px;font-size:12px;white-space:nowrap}
+#loot-dialog .loot-quantity-row input[type=number]{flex:none;width:56px}
+
+/* Illustrative compartment hardware: storage capacity stays authoritative. */
+#inventory-container-organizer .field-container-header{display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:4px;align-items:center}
+#inventory-container-organizer .field-compartment-art{display:grid;place-items:center;width:30px;height:30px}
+#inventory-container-organizer .field-compartment-art svg{width:100%;height:100%}
+#inventory-container-organizer .field-container-header strong{overflow-wrap:anywhere;line-height:1.15}
+#inventory-container-organizer .field-container-header small{text-align:right;font-variant-numeric:tabular-nums}
+@media(max-width:420px){#inventory-container-organizer .field-container-header{grid-template-columns:24px minmax(0,1fr);gap:2px 4px}#inventory-container-organizer .field-compartment-art{width:24px;height:24px;grid-row:1/3}#inventory-container-organizer .field-container-header small{grid-column:2;text-align:left}}
+
+.mode-menu #mode-turns{font-size:10px;letter-spacing:.1em;color:#a6cfc3;padding:4px 8px;white-space:nowrap;}
+
+/* Operative service files: portrait-led identity, not generic profile cards.
+   Reuse the loaded portrait canvas and its existing initial fallback. */
+#predeployment-screen .briefing-roster .briefing-operative{
+ --operative-accent:#92cabb;
+ position:relative;min-width:0;
+ border:0;border-left:3px solid var(--operative-accent);
+ border-bottom:1px solid #536762;border-radius:2px;
+ background:repeating-linear-gradient(0deg,#a8b7ab06 0 1px,transparent 1px 5px),
+ linear-gradient(110deg,#243535f5,#142126f5 72%);
+ box-shadow:0 3px 12px #0005;
+}
+#predeployment-screen .briefing-roster #briefing-1{
+ --operative-accent:#a1b7d7;
+ background:repeating-linear-gradient(0deg,#a8b7ab06 0 1px,transparent 1px 5px),
+ linear-gradient(110deg,#2c3849f5,#152126f5 72%);
+}
+#predeployment-screen .briefing-roster .briefing-operative .op-badge{
+ border-radius:2px;border:1px solid var(--operative-accent);
+ background:radial-gradient(ellipse at 50% 35%,#526560,#17262b 78%);
+ color:var(--operative-accent);box-shadow:inset 0 0 10px #0007;
+ overflow:hidden;
+}
+#predeployment-screen .briefing-roster .briefing-operative .op-badge canvas{
+ object-fit:contain;filter:drop-shadow(0 2px 3px #0008);
+}
+#predeployment-screen .briefing-roster .briefing-operative .op-head strong{
+ color:#eee5d3;font-family:Georgia,serif;
+ letter-spacing:.045em;font-size:clamp(1.05rem,1.4vw,1.3rem);
+}
+#predeployment-screen .briefing-roster .briefing-operative .briefing-service{
+ color:#c0cbc7;line-height:1.35;overflow-wrap:anywhere;
+}
+#predeployment-screen .briefing-roster .briefing-operative .op-skills{
+ border-top:1px dashed #64776f80;padding-top:5px;
+}
+#predeployment-screen .briefing-roster .briefing-operative .op-kit{
+ color:#ded4bd;overflow-wrap:anywhere;
+}
+#predeployment-screen .briefing-roster .briefing-operative .op-cta{
+ color:var(--operative-accent);font-weight:600;
+}
+#predeployment-screen .briefing-roster .briefing-operative:hover,
+#predeployment-screen .briefing-roster .briefing-operative:focus-visible{
+ border-left-color:var(--operative-accent);box-shadow:0 4px 14px #0007;
+}
+#predeployment-screen .briefing-roster .briefing-operative:focus-visible{
+ outline:2px solid var(--operative-accent);outline-offset:2px;
+}
+@media(min-width:1181px){
+ #predeployment-screen .briefing-roster .briefing-squad .briefing-operative{
+  grid-template-columns:52px minmax(0,1fr) auto;
+ }
+ #predeployment-screen .briefing-roster .briefing-squad .briefing-operative .op-badge{
+  width:52px;height:52px;
+ }
+}
+@media(prefers-reduced-motion:reduce){
+ #predeployment-screen .briefing-roster .briefing-operative:hover,
+ #predeployment-screen .briefing-roster .briefing-operative:focus-visible{transform:none}
+}
+
+/* Campaign-first mission desk. Preserve the existing atmospheric backdrop. */
+.mercenary-status{font-size:12px;color:#bce0d5;margin:0 0 12px}.mercenary-story,.mercenary-contracts{padding:14px 0;border-top:1px solid #66828a66;margin-bottom:12px}.mercenary-story>small,.mercenary-contracts>small,.hub-job>small{font-size:10px;letter-spacing:.13em;color:#d9bd81}.mercenary-story h3,.mercenary-contracts h3{margin:5px 0 8px;font-size:19px;color:#e8e4d7}.mercenary-story p,.mercenary-contracts p{font-size:13px;line-height:1.45;margin:6px 0 10px;color:#b6cecd}.mercenary-story #campaign-start,#open-contract-board{width:100%;min-height:44px;margin:6px 0}.mercenary-story #campaign-start{border-color:#b99d65;background:linear-gradient(100deg,#50442b,#292d29)}.hub-job{border-left:2px solid #88b9af75;padding:10px 12px;background:#14272dbb;margin:8px 0;display:grid;gap:4px}.hub-job strong{font-size:15px}.hub-job p{margin:2px 0}.hub-job button{justify-self:start;min-height:36px;font-size:12px}.mercenary-contracts #hub-contract-status{font-size:12px}#free-operations{margin:10px 0 14px}#free-operations>.mission-options{margin-top:12px}
+
+/* Headquarters: the primary journey owns the scene, not the sandbox launcher. */
+body[data-deployment=selection] #mission-selection .hub-expeditions{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);gap:clamp(16px,3vw,42px);align-items:start}
+body[data-deployment=selection] #mission-selection .mercenary-story,body[data-deployment=selection] #mission-selection .mercenary-contracts{min-width:0;margin:0;padding:clamp(14px,2vw,26px);border:1px solid #72878255;border-top:2px solid #bba475;background:linear-gradient(125deg,#142328ed,#0d181ecc);box-shadow:0 12px 32px #0003}
+body[data-deployment=selection] #story-title{font-family:Georgia,serif;font-size:clamp(30px,3.8vw,54px);line-height:1.04;margin:10px 0 12px;color:#eee2c9}
+body[data-deployment=selection] #hub-chapter{font-size:11px;letter-spacing:.1em;color:#d9bd81;font-weight:600}
+body[data-deployment=selection] #hub-chapter-progress{display:flex;flex-wrap:wrap;gap:6px;list-style:none;padding:0;margin:12px 0 20px}
+#hub-chapter-progress li{flex:1 1 80px;padding:8px 6px;border-bottom:2px solid #52676c;color:#a6b8ba;font-size:11px;line-height:1.3;overflow-wrap:anywhere}
+#hub-chapter-progress li[data-state=current]{border-color:#d6b77c;color:#f1ddaf}#hub-chapter-progress li[data-state=complete]{border-color:#8fd3c4;color:#a9e3ce}
+body[data-deployment=selection] #hub-story-brief{font-size:clamp(15px,1.4vw,19px);line-height:1.55;color:#dbe5e1;margin:14px 0}
+body[data-deployment=selection] #campaign-status{font-size:12px;color:#a6bbb9}
+body[data-deployment=selection] #campaign-start{min-height:50px;font-weight:700;color:#f3e5c4;margin:16px 0 0;background:linear-gradient(105deg,#695235,#3c3528)}
+body[data-deployment=selection] #hub-contract-title{font-family:Georgia,serif;font-size:clamp(23px,2.4vw,35px);margin:10px 0}
+body[data-deployment=selection] .hub-job{background:#1b3035b8;border-left:2px solid #8cc4b4;padding:12px 14px;margin:10px 0}
+body[data-deployment=selection] .hub-job button{min-height:44px}
+body[data-deployment=selection] #open-contract-board{background:transparent;border-color:#58736f;font-size:13px}
+body[data-deployment=selection] .hub-services{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:16px 0 8px}
+body[data-deployment=selection] .hub-services button{min-width:0;width:100%;margin:0;min-height:44px;white-space:normal}
+body[data-deployment=selection] #free-operations .mission-selection-actions{position:static;box-shadow:none;background:transparent;margin-top:12px}
+body[data-deployment=selection] #free-operations #open-briefing{background:#203b3d;border-color:#597772}
+@media(min-width:900px) and (min-height:620px){
+ body[data-deployment=selection] #predeployment-screen{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;gap:12px;padding:clamp(14px,2.5vh,32px) clamp(24px,5vw,86px);width:min(100%,1600px)}
+ body[data-deployment=selection] .setup-heading{grid-column:1;grid-row:1;max-width:none;display:flex;align-items:baseline;gap:18px;padding:0;margin:0}
+ body[data-deployment=selection] .setup-heading h1{font-size:clamp(22px,2.2vw,36px);margin:0;max-width:none;line-height:1.1}
+ body[data-deployment=selection] .setup-heading p{display:none}
+ body[data-deployment=selection] #mission-selection{grid-column:1;grid-row:2;max-width:none;width:100%;margin:0;padding:0;border:0;background:transparent;overflow:hidden}
+ body[data-deployment=selection] #selection-title{margin:4px 0 10px;font-size:clamp(22px,2.4vw,32px)}
+ body[data-deployment=selection] .mission-selection-scroll{padding:0 6px 12px 0;scrollbar-gutter:stable}
+ body[data-deployment=selection] #hub-company-status{font-size:13px;margin:0 0 14px}
+ body[data-deployment=selection] #setup-mode{grid-column:1;grid-row:3}
+}
+@media(max-width:899px),(max-height:619px){
+ body[data-deployment=selection] #mission-selection .hub-expeditions{grid-template-columns:minmax(0,1fr);gap:14px}
+ body[data-deployment=selection] .setup-heading h1{font-size:clamp(24px,5vw,36px)}
+ body[data-deployment=selection] .setup-heading p{display:none}
+ body[data-deployment=selection] .hub-services{grid-template-columns:minmax(0,1fr)}
+ body[data-deployment=selection] #story-title{font-size:36px}
+}
+
+/* Extraction debrief: a contractor's settlement sheet, not a metrics dashboard.
+   All values and recovery status remain owned by the existing settlement code. */
+#report{
+ border-radius:2px;border-color:#857458;
+ background:repeating-linear-gradient(0deg,#c5b79405 0 1px,transparent 1px 5px),
+ linear-gradient(145deg,#2c3029,#162227 65%);
+}
+#report .report-heading{
+ align-items:center;border-bottom:1px solid #9a8159;
+}
+#report .report-heading h2{
+ font-family:Georgia,serif;color:#eee2ca;line-height:1.2;
+}
+#report .report-result{
+ padding:6px 10px;border:1px solid #a68a58;
+ background:#322d20;transform:rotate(-1deg);
+}
+#report .report-result #report-score{color:#e4d7b6;font-size:clamp(14px,2vw,20px)}
+#report .report-metrics{gap:0}
+#report .report-metrics>div{
+ border:0;border-left:1px solid #586964;border-radius:0;background:transparent;
+}
+#report .report-metrics>div:last-child{
+ border-left:2px solid #b99c64;background:#b99c6410;
+}
+#report .report-settlement{
+ position:relative;margin:12px 0;padding:14px 14px 12px;
+ border-top:2px solid #b69a67;border-bottom:1px dashed #85734f;
+ background:linear-gradient(110deg,#3b3426,#202c2b 82%);
+ overflow-wrap:anywhere;text-align:left;
+}
+#report .report-settlement h3{
+ margin:0 0 8px;font:700 .75rem ui-monospace,monospace;
+ text-transform:uppercase;letter-spacing:.11em;color:#e5c88c;
+}
+#report #report-credits{margin:0;color:#e8e1cb;line-height:1.5}
+#report #report-salvage,#report #report-jammer-recovery{
+ margin:9px 0 0;padding-top:8px;border-top:1px solid #8e81584d;
+ color:#d5d9c8;line-height:1.45;
+}
+#report .report-actions{background:#1b282b}
+#report .report-actions button:focus-visible{outline:2px solid #edcd8c;outline-offset:2px}
+@media(max-width:480px){
+ #report .report-settlement{padding:10px}
+ #report .report-metrics>div{padding:7px 8px}
+ #report .report-result{transform:none}
+ #report .report-actions button{min-height:44px}
+}
+
+/* Classified dossier treatment, without additional network assets. */
+body[data-deployment=selection] #story-dossier{position:relative;background:linear-gradient(125deg,#29332ded,#121f24ef 60%);border-top-color:#c8ab76}
+.dossier-transmission:not([hidden]){display:grid;gap:4px;padding:10px 12px;border-left:2px solid #c8ab76;background:repeating-linear-gradient(0deg,#b2b9a006 0 1px,transparent 1px 5px),#151e20b0}
+.dossier-transmission small,.hub-narrative-signal small{color:#d9bd81;font-size:10px;letter-spacing:.11em}
+.dossier-transmission strong{font-family:Georgia,serif;color:#e8ddc6;font-size:17px}
+body[data-deployment=selection] #hub-story-message{font-size:14px;line-height:1.45;color:#d9e0d8;margin:2px 0}
+.hub-client-header{display:flex;align-items:center;gap:10px}
+.hub-client-header>div{display:grid;gap:3px;min-width:0}
+.hub-client-header small:first-child{color:#e2c48a;letter-spacing:.1em;font-size:11px}
+.hub-client-header small:last-child{font-size:9px;letter-spacing:.09em;color:#a6bcb9}
+.hub-client-mark{display:grid;place-items:center;flex:none;width:38px;height:38px;border:1px solid currentColor;background:#101b20;color:#a4b9ae;font:700 22px Georgia,serif;box-shadow:inset 0 0 10px #0005}
+.hub-job[data-client=mantis] .hub-client-mark{color:#c3a578}
+.hub-job[data-client=iris] .hub-client-mark{color:#b4a1d2}
+.hub-job[data-client=cipher] .hub-client-mark{color:#8fbdce}
+.hub-job-terms{font-size:11px;color:#b1c8bb;line-height:1.4}
+.hub-client-communication{margin-top:3px;color:#adc5c1;font-size:12px}
+.hub-client-communication summary{cursor:pointer;min-height:28px;display:list-item;padding:4px 0}
+.hub-client-communication p{font-style:italic}
+.hub-narrative-signal:not([hidden]){display:grid;gap:6px;border-left:3px solid #d5b67c;padding:12px;background:#42351f80;margin:10px 0}
+.hub-narrative-signal button{min-height:44px;justify-self:start}
+@media(min-width:900px) and (max-height:740px){
+ body[data-deployment=selection] #mission-selection .mercenary-story,body[data-deployment=selection] #mission-selection .mercenary-contracts{padding:12px 16px}
+ body[data-deployment=selection] #story-title{font-size:36px;margin:6px 0}
+ body[data-deployment=selection] #hub-chapter-progress{margin:6px 0 10px}
+ body[data-deployment=selection] #hub-story-brief{margin:8px 0;font-size:15px}
+ body[data-deployment=selection] #campaign-start{margin:6px 0 0;min-height:44px}
+ body[data-deployment=selection] #hub-story-message{font-size:12px;line-height:1.3}
+ .dossier-transmission:not([hidden]){padding:6px 9px;gap:2px}
+ body[data-deployment=selection] .hub-job{padding:8px 10px;margin:6px 0}
+}
+
+/* Shared contact portrait: reserved dimensions avoid layout jumps on load/error. */
+.client-portrait{position:relative;overflow:hidden;isolation:isolate;width:48px;height:48px;border-radius:3px;flex:none}
+.client-portrait img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.client-portrait img[hidden],.client-portrait span[hidden]{display:none!important}
+.client-portrait[data-client=mantis]{color:#c3a578}.client-portrait[data-client=iris]{color:#b4a1d2}.client-portrait[data-client=cipher]{color:#8fbdce}
+@media(min-width:1200px) and (min-height:741px){.client-portrait{width:64px;height:64px}}
+
+
+/* Field debrief: a payout receipt and an obvious exit, not a telemetry wall.
+   Header and footer never scroll with the contents. */
+body[data-deployment=deployed] #report:not([hidden]){
+ position:fixed;inset:auto;left:50%;top:50%;transform:translate(-50%,-50%);
+ z-index:40;width:min(760px,calc(100vw - 28px));max-width:calc(100vw - 28px);
+ max-height:calc(100dvh - 28px);box-sizing:border-box;
+ display:flex;flex-direction:column;overflow:hidden;padding:0;margin:0;
+ background:linear-gradient(145deg,#28312d,#152226 75%);
+ border:1px solid #9b835b;border-top:3px solid #9db8a8;border-radius:3px;
+ box-shadow:0 20px 60px #000b,0 0 0 100vmax #071013a8;
+ text-align:left;
+}
+body[data-deployment=deployed] #report[data-outcome=failure]{border-top-color:#bd8167}
+#report .report-heading{
+ flex:none;gap:12px;padding:clamp(12px,2vw,24px);
+ background:linear-gradient(110deg,#303e35,#162226 70%);
+}
+#report[data-outcome=failure] .report-heading{background:linear-gradient(110deg,#443028,#162226 70%)}
+#report .report-heading-copy{flex:1;min-width:0}
+#report #report-context{
+ display:block;color:#c9b991;font:600 .72rem/1.4 ui-monospace,monospace;
+ letter-spacing:.08em;overflow-wrap:anywhere;margin-bottom:6px;
+}
+#report .report-heading h2{font-size:clamp(1.35rem,3vw,2.1rem);margin:0;color:#f0e5cd}
+#report .report-result{transform:none;background:transparent;border:0;border-left:1px solid #887554;padding:4px 10px}
+#report .report-result #report-rank{font-size:clamp(1.1rem,2.5vw,1.8rem)}
+#report .report-body{
+ flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;
+ padding:clamp(12px,2vw,24px);scrollbar-gutter:stable;
+}
+#report .report-body:focus-visible{outline:2px solid #edcd8c;outline-offset:-2px}
+#report .report-settlement{
+ margin:0 0 12px;border:0;border-left:3px solid #bd9d61;
+ background:linear-gradient(115deg,#3b3729,#1c292a 78%);
+ padding:clamp(12px,2vw,20px);
+}
+#report .report-payment{margin:8px 0 14px;padding:0 0 12px;border-bottom:1px solid #897550}
+#report .report-payment dt{font-size:.72rem;color:#c9cabb;text-transform:uppercase;letter-spacing:.1em}
+#report .report-payment dd{
+ margin:4px 0 0;font:700 clamp(2rem,5vw,3.2rem)/1.1 Georgia,serif;
+ font-variant-numeric:tabular-nums;overflow-wrap:anywhere;
+}
+#report #report-full-details .report-metrics{grid-template-columns:repeat(3,minmax(0,1fr))}
+#report #report-full-details .report-metrics>div:last-child{border-left:1px solid #586964;background:transparent}
+#report .report-actions{
+ position:static;flex:none;justify-content:flex-end;gap:8px;
+ padding:12px clamp(12px,2vw,24px);background:#121e21;
+ border-top:1px solid #887554;
+}
+#report[data-context=contract] #report-missions,#report[data-context=campaign] #report-missions{
+ flex:1;min-height:48px;display:block;padding:10px 16px;
+ background:#d2af69;border:1px solid #f0d093;border-radius:2px;
+ color:#15201f;font-size:clamp(.9rem,2vw,1.05rem);font-weight:800;
+ letter-spacing:.06em;box-shadow:0 2px 0 #846333;
+}
+@media(max-width:480px){
+ body[data-deployment=deployed] #report:not([hidden]){
+  width:calc(100vw - 12px);max-width:calc(100vw - 12px);max-height:calc(100dvh - 12px);
+ }
+ #report .report-heading{gap:6px;padding:12px}
+ #report .report-result{gap:4px;padding:4px 6px}
+ #report .report-body{padding:10px;scrollbar-gutter:auto}
+ #report .report-actions{padding:10px}
+}
+
+/* HQ: the existing services are locations in the hideout, not admin tiles. */
+body[data-deployment=selection] .hub-hideout{
+ margin:18px 0 10px;padding:12px 0 4px;border-top:1px solid #8a795b;
+}
+.hub-hideout>header{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.hub-hideout>header small{font-size:10px;letter-spacing:.13em;color:#d4bd87}
+.hub-hideout>header h3{margin:0;color:#e8dfcb;font:600 1.15rem Georgia,serif}
+body[data-deployment=selection] .hub-services{margin:10px 0 6px}
+body[data-deployment=selection] .hub-services button{
+ display:grid;grid-template-columns:40px minmax(0,1fr) auto;align-items:center;
+ gap:8px;padding:8px 10px;text-align:left;border-radius:2px;
+ border:1px solid #62736b;border-left:3px solid #b39a69;
+ background:repeating-linear-gradient(45deg,#d2cc9c04 0 2px,transparent 2px 6px),linear-gradient(110deg,#34382d,#16252b);
+ min-height:58px;
+}
+body[data-deployment=selection] .hub-services button:focus-visible{outline:2px solid #e8c889;outline-offset:2px}
+.hideout-sign{display:grid;place-items:center;aspect-ratio:1;border:1px solid #ad976a;color:#dfc898;font:700 1rem ui-monospace,monospace;background:#172225}
+.hideout-room{display:grid;gap:3px;min-width:0}
+.hideout-room strong{font-size:.83rem;color:#e5dfcd;overflow-wrap:anywhere}
+.hideout-room small{font-size:.72rem;color:#b9c9bf;overflow-wrap:anywhere}
+.client-recent-work ul{padding-left:17px;margin:6px 0;color:#c6d0cc}
+.client-recent-work li{margin:4px 0;overflow-wrap:anywhere}
+
+/* Keep hotspots anchored to the uncropped scene at every viewport. */
+.hideout-scene{position:relative;isolation:isolate;width:100%;aspect-ratio:1672/941;margin:10px 0 16px;overflow:hidden;border:1px solid #857651;background:#182320;box-sizing:border-box}
+.hideout-scene[hidden]{display:none}
+#hideout-art{display:block;width:100%;height:100%;object-fit:contain}
+.hideout-hotspot{position:absolute;left:var(--x);top:var(--y);transform:translate(-50%,-50%);z-index:1;min-height:44px;max-width:31%;padding:5px 9px;border:1px solid #d5bd85;background:#101b20de;color:#f0dfb8;box-shadow:0 2px 12px #000b;font-size:clamp(10px,1.15vw,14px);white-space:normal;overflow-wrap:anywhere;line-height:1.15}
+.hideout-hotspot:hover,.hideout-hotspot:focus-visible{background:#614d2a;box-shadow:0 0 22px #dfb55d88;outline:2px solid #f3d9a1;outline-offset:2px}
+@media(max-width:480px){.hideout-hotspot{padding:4px;max-width:30%;font-size:10px}}
+@media(prefers-reduced-motion:no-preference){.hideout-hotspot{transition:background .16s,box-shadow .16s}}
+
+/* A short diegetic message, not another statistics panel. */
+#report .report-contract-transmission{
+ margin:14px 0;padding:10px 0 10px 14px;border-left:2px solid #9db8a8;
+}
+#report .report-contract-transmission[data-outcome=failure]{border-left-color:#bd8167}
+#report .report-contract-transmission small{
+ display:block;color:#c9b991;font:.72rem/1.4 ui-monospace,monospace;letter-spacing:.1em;
+}
+#report .report-contract-transmission strong{
+ display:block;margin:4px 0;color:#b9d8c3;font:700 1rem/1.4 Georgia,serif;
+}
+#report .report-contract-transmission[data-outcome=failure] strong{color:#e1ac96}
+#report .report-contract-transmission p{margin:4px 0;color:#d4d8c9;font-size:.88rem;line-height:1.5}
+
+/* Home is a place; the mission desk is a separate, reversible view. */
+#hub-hideout-panel[hidden],#hub-operations-panel[hidden]{display:none!important}
+body[data-deployment=selection] #hub-hideout-panel{margin:0;padding:0;border:0}
+#hub-hideout-panel .hideout-scene{
+ width:min(100%,calc(52vh * 1672 / 941));max-width:100%;
+ margin:10px auto 12px;
+}
+.hideout-quick-access{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.hideout-quick-access button,#hub-return-hideout{
+ min-height:44px;padding:8px 14px;border:1px solid #9a8b68;
+ background:linear-gradient(110deg,#3b392b,#17282c);color:#e9dfc5;
+}
+#hub-return-hideout{margin:0 0 12px}
+#hub-operations-panel #story-dossier:focus{outline:none}
+.hideout-quick-access button:focus-visible,#hub-return-hideout:focus-visible{outline:2px solid #e8c889;outline-offset:2px}
+@media(max-width:899px){
+ #hub-hideout-panel .hideout-scene{width:100%}
+ .hideout-quick-access button{flex:1 1 130px}
+}
+
+.hub-view-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}
+.hub-view-heading #selection-title{min-width:0}
+.hub-view-heading #hub-return-hideout{margin:0;flex:none;font-size:12px}
+#hub-return-hideout[hidden]{display:none!important}
+@media(max-width:480px){.hub-view-heading{flex-wrap:wrap}.hub-view-heading #hub-return-hideout{padding:5px 8px}}
+
+/* Diegetic lighting, anchored to the image instead of the viewport. */
+.hideout-hotspot{isolation:isolate;overflow:visible}
+.hideout-hotspot::before{content:"";position:absolute;z-index:-1;pointer-events:none;left:50%;top:50%;width:clamp(74px,18vw,220px);height:clamp(70px,13vw,160px);transform:translate(-50%,-50%);background:radial-gradient(ellipse,#f6d58b54,transparent 70%);opacity:0}
+.hideout-hotspot:hover::before,.hideout-hotspot:focus-visible::before{opacity:1}
+.hideout-comms-status{font-size:12px;line-height:1.35;color:#e5c789;margin:5px 0 0}
+.hideout-comms-status[hidden]{display:none}
+#hub-hideout-panel:not([data-comms-state="quiet"]) :is([data-hideout-target="open-contract-board"],#hub-open-comms){border-color:#e1c17b;box-shadow:0 0 16px #dbb16b50}
+#hub-hideout-panel:not([data-comms-state="quiet"]) [data-hideout-target="open-contract-board"]::before{opacity:.75;background:radial-gradient(ellipse,#7fd9b66b,transparent 70%)}
+#hub-hideout-panel:not([data-comms-state="quiet"]) #hub-open-comms::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#a7e4c3;box-shadow:0 0 8px #8ee4b6;margin-right:8px;vertical-align:middle}
+@media(prefers-reduced-motion:no-preference){
+ .hideout-hotspot::before{transition:opacity .2s ease}
+ #hub-hideout-panel:not([data-comms-state="quiet"]) [data-hideout-target="open-contract-board"]::before{animation:hideout-terminal-breathe 3s ease-in-out infinite}
+ @keyframes hideout-terminal-breathe{0%,100%{opacity:.5}50%{opacity:.95}}
+}
+
+/* Click the actual object: large transparent hit regions, small discovery labels. */
+#hub-hideout-panel .hideout-hotspot{
+ width:var(--zone-w);height:var(--zone-h);max-width:none;min-height:44px;
+ padding:0;border:0;border-radius:4px;background:transparent;box-shadow:none;
+ display:grid;place-items:center;cursor:pointer;outline-offset:-3px;
+}
+#hub-hideout-panel .hideout-hotspot:hover,
+#hub-hideout-panel .hideout-hotspot:focus-visible{
+ background:transparent;box-shadow:none;
+}
+#hub-hideout-panel .hideout-hotspot:hover{outline:none}
+#hub-hideout-panel .hideout-hotspot:focus-visible{outline:2px solid #f3d9a1}
+#hub-hideout-panel .hideout-hotspot::before{
+ width:100%;height:100%;background:radial-gradient(ellipse,#f6d58b54,transparent 72%);
+}
+#hub-hideout-panel .hideout-hotspot::after{
+ content:"";position:absolute;left:50%;top:50%;width:7px;height:7px;
+ transform:translate(-50%,-50%);border:1px solid #f0dfb8;border-radius:50%;
+ background:#e2c58a;box-shadow:0 0 0 4px #17222580,0 0 12px #f4c96f77;pointer-events:none;
+}
+.hideout-object-label{
+ position:absolute;left:50%;top:calc(50% + 13px);transform:translateX(-50%);
+ padding:4px 7px;background:#101b20e8;color:#f0dfb8;border:1px solid #d5bd8577;
+ font-size:clamp(10px,1.15vw,13px);line-height:1.15;white-space:nowrap;pointer-events:none;
+ opacity:0;
+}
+#hub-hideout-panel .hideout-hotspot:is(:hover,:focus-visible) .hideout-object-label{opacity:1}
+#hub-hideout-panel:not([data-comms-state="quiet"]) .hideout-hotspot[data-hideout-target="open-contract-board"]::before{background:radial-gradient(ellipse,#7fd9b66b,transparent 72%)}
+#hub-hideout-panel:not([data-comms-state="quiet"]) .hideout-hotspot[data-hideout-target="open-contract-board"]::after{background:#a7e4c3;border-color:#c5ffe1;box-shadow:0 0 12px #8ee4b6}
+@media(hover:none),(pointer:coarse),(max-width:899px){
+ .hideout-object-label{opacity:1;font-size:10px;padding:3px 4px}
+}
+@media(prefers-reduced-motion:no-preference){.hideout-object-label{transition:opacity .15s ease}}
+
+/* One compact, always-available alternative to the four scene objects. */
+body[data-deployment=selection] #mission-selection .hideout-direct-access{
+ display:flex;flex-wrap:wrap;justify-content:center;gap:4px 12px;margin:6px 0 12px;
+}
+body[data-deployment=selection] #mission-selection .hideout-direct-access button{
+ display:inline-flex;align-items:center;justify-content:center;gap:6px;
+ width:auto;min-width:0;min-height:44px;margin:0;padding:5px 10px;
+ background:transparent;border:0;border-bottom:1px solid #85765175;
+ border-radius:0;color:#e5dfcd;font-size:12px;box-shadow:none;
+}
+body[data-deployment=selection] #mission-selection .hideout-direct-access button:hover{
+ color:#f3d9a1;border-bottom-color:#d5bd85;background:#d5bd850c;
+}
+#mission-selection:has(#hub-operations-panel:not([hidden])) #hub-open-operations{display:none!important}
+#mission-selection:has(#hub-hideout-panel:not([data-comms-state="quiet"])) #hub-open-comms::before{
+ content:"";width:7px;height:7px;flex:none;border-radius:50%;background:#a7e4c3;box-shadow:0 0 8px #8ee4b6;
+}
+@media(max-width:480px){
+ body[data-deployment=selection] #mission-selection .hideout-direct-access{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 6px}
+ body[data-deployment=selection] #mission-selection .hideout-direct-access button{width:100%;padding:5px 3px}
+ #hub-hideout-panel [data-hideout-target="open-contract-board"] .hideout-object-label{left:auto;right:3px;transform:none}
+ #hub-hideout-panel [data-hideout-target="open-stock-selection"] .hideout-object-label{left:3px;transform:none}
+}
+
+/* Crew stations are in-world access points until dedicated room-perspective
+   character art is available. The dossier uses canonical service records. */
+#hub-hideout-panel .hideout-operative-station .hideout-object-label{
+ opacity:1;color:#d9e8e2;background:#142521d9;border-color:#78998b;
+}
+#hub-hideout-panel .hideout-operative-station::after{background:#a5c9b8;border-color:#c3e3d3;box-shadow:0 0 0 4px #17222580,0 0 10px #9dd5bc77}
+#operative-dossier[data-origin="hideout"] .dossier-field-only{display:none!important}
+
+
+/* Field dossier: approved Black Ledger visual reference, using live game art. */
+body[data-deployment=deployed] #report:not([hidden]){
+ --field-accent:#d4b374;--field-ink:#f0e2c6;--field-line:#8d79504d;
+ width:min(1100px,calc(100vw - 32px));max-width:calc(100vw - 32px);
+ background:radial-gradient(ellipse at 12% 0%,#273b32 0,transparent 58%),linear-gradient(145deg,#172725,#0d191b 85%);
+ border:1px solid #aa8c55;border-top:2px solid var(--field-accent);border-radius:8px;
+ box-shadow:inset 0 0 0 3px #0e1919,inset 0 0 0 4px #aa8c5540,0 24px 80px #000c,0 0 0 100vmax #071013c4;
+}
+body[data-deployment=deployed] #report[data-tone=ghost]:not([hidden]),body[data-deployment=deployed] #report[data-tone=clean]:not([hidden]){--field-accent:#9dd6b6}
+body[data-deployment=deployed] #report[data-tone=compromised]:not([hidden]){--field-accent:#d4b374}
+body[data-deployment=deployed] #report[data-tone=failure]:not([hidden]){--field-accent:#cc907b}
+#report .report-heading{
+ padding:clamp(12px,2vw,24px);gap:16px;border-bottom:1px solid var(--field-line);
+ background:linear-gradient(105deg,#283b315c,transparent 72%);
+}
+#report .report-heading h2{color:var(--field-ink);font:700 clamp(1.5rem,3.2vw,2.7rem)/1.07 Georgia,serif}
+#report .report-summary{margin:6px 0 0;color:#d4c8ae;font-size:clamp(.78rem,1.3vw,.98rem)}
+#report .report-result{gap:12px;padding:2px 8px;border-left:0;align-items:center}
+#report .report-result #report-rank{
+ display:grid;place-items:center;min-width:1.55em;aspect-ratio:1;border:1px solid #c4a16085;border-radius:50%;
+ color:var(--field-accent);font:700 clamp(2.4rem,5.2vw,4.6rem)/1 Georgia,serif;
+ background:radial-gradient(circle,#b7984e22,transparent 68%);text-shadow:0 2px 12px #b58e4740;
+}
+#report .report-result #report-score{font:700 clamp(1rem,2.4vw,1.65rem)/1 Georgia,serif;color:var(--field-ink)}
+#report .report-body{padding:clamp(12px,1.8vw,22px);scrollbar-gutter:auto}
+#report .report-field-overview{display:grid;grid-template-columns:1fr 1.12fr;gap:14px}
+#report .report-field-overview>section{min-width:0;border-top:1px solid var(--field-line)}
+#report .report-field-overview h3,#report .report-settlement h3{
+ color:var(--field-accent);font:700 .77rem/1.4 ui-monospace,monospace;text-transform:uppercase;letter-spacing:.1em;
+ margin:0;padding:9px 0;
+}
+#report .report-squad,#report .report-objectives{list-style:none;padding:0;margin:0;display:grid;gap:5px}
+#report .report-squad li{display:grid;grid-template-columns:52px minmax(0,1fr) auto;align-items:center;gap:10px;padding:5px 8px;background:#0a15165e;border-bottom:1px solid #7f8e7830}
+#report .report-portrait{display:grid;place-items:center;width:52px;aspect-ratio:1;overflow:hidden;border:1px solid #ad935b77;background:#122322;color:var(--field-accent);font:700 1.5rem Georgia,serif}
+#report .report-portrait canvas{display:block;width:100%;height:100%;object-fit:contain}
+#report .report-squad li>div{display:grid;gap:2px;min-width:0}
+#report .report-squad li strong{font:700 1.05rem Georgia,serif;color:var(--field-ink);text-transform:uppercase}
+#report .report-squad li small{color:#bdc6b7;font-size:.73rem}
+#report .report-hp{font:700 1.1rem Georgia,serif;color:var(--field-ink)}
+#report .report-squad progress{appearance:none;width:100%;height:6px;accent-color:#83c1a0;border:0;background:#293b37;border-radius:2px;overflow:hidden}
+#report .report-squad progress::-webkit-progress-bar{background:#293b37}
+#report .report-squad progress::-webkit-progress-value{background:#83c1a0}
+#report .report-squad progress::-moz-progress-bar{background:#83c1a0}
+#report .report-squad li[data-condition=wounded] progress{accent-color:#c5a363}
+#report .report-squad li[data-condition=wounded] progress::-webkit-progress-value{background:#c5a363}
+#report .report-squad li[data-condition=wounded] progress::-moz-progress-bar{background:#c5a363}
+#report .report-squad li[data-condition=lost] .report-hp{color:#cc907b}
+#report .report-objectives li{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:30px;padding:5px 0;border-bottom:1px solid #7f8e7830;color:#dfddce;font-size:.85rem;overflow-wrap:anywhere}
+#report .report-objectives strong{font-size:.72rem;text-align:right;color:#d5b375}
+#report .report-objectives li[data-complete=true] strong{color:#a7d6a8}
+#report .report-settlement{margin:14px 0 0;padding:0;border:0;border-top:1px solid var(--field-line);background:none}
+#report #report-salvage-items:not([hidden]){display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:7px;list-style:none;padding:0;margin:0 0 7px}
+#report #report-salvage-items li{position:relative;display:grid;grid-template-columns:70px minmax(0,1fr) auto;align-items:center;gap:8px;min-width:0;padding:5px 8px;background:linear-gradient(120deg,#263630,#101c1b);border:1px solid #87754f50}
+#report #report-salvage-items li strong{font-size:.8rem;color:var(--field-ink);overflow-wrap:anywhere}
+#report #report-salvage-items .salvage-quantity{font:700 .95rem Georgia,serif;color:var(--field-accent)}
+/* The inventory manifest spans its artwork across a tile. The report uses a row. */
+#report #report-salvage-items>li>.weapon-family-art,
+#report #report-salvage-items>li>.salvage-unillustrated{grid-column:1}
+#report #report-salvage-items .weapon-family-art{width:70px;max-width:70px;margin:0}
+#report #report-salvage-items .weapon-art-viewport{width:70px;height:54px;min-height:0;aspect-ratio:auto}
+#report #report-salvage-items .weapon-art-placeholder{color:#c5c7b5;font-size:1.4rem;letter-spacing:0}
+#report #report-salvage-items figcaption{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#report #report-salvage-items .salvage-unillustrated{display:grid;place-items:center;width:70px;height:54px;color:#c5c7b5;font-size:1.4rem;background:repeating-linear-gradient(45deg,#23332f,#23332f 3px,#293c35 3px,#293c35 5px)}
+#report #report-salvage:has(+ #report-salvage-items:not([hidden])){font-size:.74rem;line-height:1.35;color:#aab8a9;margin:0 0 6px}
+#report .report-finance{display:flex;align-items:center;gap:10px;border-top:1px solid var(--field-line);padding:8px 0 0}
+#report .report-payment{flex:none;margin:0;padding:0 10px 0 0;border:0;border-right:1px solid var(--field-line)}
+#report .report-payment dt{font-size:.62rem}
+#report .report-payment dd{font:700 1rem/1.2 Georgia,serif;margin:2px 0}
+#report #report-credits{font-size:.78rem;line-height:1.4;margin:0;color:#c8c8b7}
+#report #report-advice{font-size:.79rem;margin:8px 0;color:#b9c9b9}
+#report #report-full-details{margin:8px 0 0;padding:0;border:0}
+#report #report-full-details>summary{width:fit-content;max-width:100%;margin:auto;padding:7px 14px;border:1px solid #8e815c80;color:#dccba5;font-size:.79rem;text-align:center}
+#report .report-actions{padding:10px clamp(12px,1.8vw,22px);background:#101b1b;border-top:1px solid var(--field-line)}
+#report[data-context=contract] #report-missions,#report[data-context=campaign] #report-missions{
+ flex:1;min-height:44px;background:linear-gradient(105deg,#b18e50,#e2c588 46%,#c2a062);color:#18211e;
+ border:1px solid #f1d89b;border-radius:3px;box-shadow:inset 0 0 0 1px #8f6d395c,0 2px 0 #79602f;
+ font:700 clamp(1rem,2vw,1.3rem)/1.15 Georgia,serif;letter-spacing:.025em;
+}
+@media(min-width:761px) and (max-height:790px){
+ #report .report-heading{padding:12px 18px}#report .report-body{padding:10px 18px}
+ #report .report-squad li{grid-template-columns:40px minmax(0,1fr) auto;padding:3px 6px}
+ #report .report-portrait{width:40px}#report .report-settlement{margin-top:8px}
+ #report .report-field-overview h3,#report .report-settlement h3{padding:6px 0}
+ #report .report-actions{padding:8px 18px}
+}
+@media(max-width:760px){
+ body[data-deployment=deployed] #report:not([hidden]){width:calc(100vw - 12px);max-width:calc(100vw - 12px);max-height:calc(100dvh - 12px)}
+ #report .report-heading{gap:8px;padding:12px}#report .report-result{gap:6px;padding:0}
+ #report .report-field-overview{grid-template-columns:1fr;gap:10px}
+ #report .report-body{padding:10px}#report .report-finance{align-items:flex-start}
+ #report #report-salvage-items:not([hidden]){grid-template-columns:1fr}
+ #report .report-actions{padding:8px 10px}
+}
+
+/* Short landscape screens can read both sections before scrolling to salvage. */
+@media(orientation:landscape) and (600px <= width <= 760px) and (max-height:480px){
+ #report .report-field-overview{grid-template-columns:minmax(0,1fr) minmax(0,1.12fr)}
+ #report .report-squad li{grid-template-columns:40px minmax(0,1fr) auto;padding:3px 6px}
+ #report .report-portrait{width:40px}
+ #report .report-field-overview h3,#report .report-settlement h3{padding:6px 0}
+ #report .report-settlement{margin-top:8px}
+}
+
+/* Opt-in desktop focus mode. Essential controls stay reachable; no overlay
+   intercepts the battlefield except its actual buttons. */
+#desktop-hud-toggle{display:none}
+@media(min-width:1000px) and (pointer:fine){
+ body[data-deployment=deployed] #desktop-hud-toggle{position:absolute;top:8px;right:8px;z-index:9;display:flex;align-items:center;gap:6px;min-height:34px;padding:4px 8px;background:#102027ed;border:1px solid #58736e88;border-radius:5px;font-size:10px;color:#c4d7d4}
+ #desktop-hud-toggle svg{width:17px;height:17px}
+ body[data-deployment=deployed] #desktop-hud-toggle[aria-pressed=true]{border-color:#82cbb9;color:#b8efdb}
+ body[data-deployment=deployed][data-layout][data-desktop-hud=hidden] .ops-shell{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:0;--desktop-rail:0px}
+ body[data-deployment=deployed][data-desktop-hud=hidden] .field-frame{grid-column:1;grid-row:1;min-width:0;min-height:0}
+ body[data-deployment=deployed][data-desktop-hud=hidden] #game{width:100%;height:100%;aspect-ratio:auto;border-radius:3px;box-shadow:none}
+ body[data-deployment=deployed][data-desktop-hud=hidden] #bar>.deck-section:not(.command-section),
+ body[data-deployment=deployed][data-desktop-hud=hidden] .operation-footer,
+ body[data-deployment=deployed][data-desktop-hud=hidden] #controls-help{display:none}
+ body[data-deployment=deployed][data-desktop-hud=hidden] #bar>.command-section{position:absolute;bottom:8px;left:8px;z-index:9;display:flex;flex-direction:row;align-items:center;gap:6px;margin:0;padding:4px 6px;border:1px solid #58736e88;border-radius:6px;background:#102027ed;box-shadow:none}
+ body[data-deployment=deployed][data-desktop-hud=hidden] #bar>.command-section .deck-heading{display:none}
+ body[data-deployment=deployed][data-desktop-hud=hidden] #bar>.command-section .execute{width:auto}
+ body[data-deployment=deployed][data-desktop-hud=hidden] #undo{margin:0}
+ body[data-deployment=deployed][data-desktop-hud=hidden] .move-preview{grid-column:1;grid-row:1;margin-bottom:58px}
+ body[data-deployment=deployed][data-desktop-hud=hidden] .field-hud{left:50%;top:8px;max-width:min(760px,42vw)}
+ /* Keep the original live operative buttons and mission indicators, not a second
+    copy of simulation state. The map stays full-size underneath both overlays. */
+ body[data-deployment=deployed][data-desktop-hud=hidden] .squad-hud{position:absolute;top:8px;left:8px;z-index:8;width:clamp(204px,23vw,238px);padding:0;background:none;border:0;box-shadow:none}
+ body[data-deployment=deployed][data-desktop-hud=hidden] .squad-hud .deck-heading{margin:0 0 3px;padding:0 2px;color:#c4d7d4;text-shadow:0 1px 3px #000;font-size:9px}
+ body[data-deployment=deployed][data-desktop-hud=hidden] .squad-hud .operatives{grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+ body[data-deployment=deployed][data-desktop-hud=hidden] .squad-hud .operative-card{display:block}
+ body[data-deployment=deployed][data-desktop-hud=hidden] .squad-hud .operative-card .operative{min-height:0;padding:5px 6px;background:#102027ed;border-radius:5px}
+ body[data-deployment=deployed][data-desktop-hud=hidden] .squad-hud .operative[aria-pressed=true]{border-color:#82cbb9;box-shadow:inset 0 0 0 1px #82cbb955}
+ body[data-deployment=deployed][data-desktop-hud=hidden] .squad-hud .operative-tools,
+ body[data-deployment=deployed][data-desktop-hud=hidden] .squad-hud .unit-mark,
+ body[data-deployment=deployed][data-desktop-hud=hidden] .squad-hud .unit-pips,
+ body[data-deployment=deployed][data-desktop-hud=hidden] .squad-hud progress{display:none}
+ body[data-deployment=deployed][data-desktop-hud=hidden] .squad-hud .unit-body{grid-template-rows:none;grid-auto-rows:auto;gap:2px 3px}
+ body[data-deployment=deployed][data-desktop-hud=hidden] .squad-hud .unit-ap{grid-row:auto}
+ body[data-deployment=deployed][data-desktop-hud=hidden] .mission-intel{position:absolute;top:8px;right:8px;left:auto;bottom:auto;transform:translateY(42px);z-index:8;width:min(230px,23vw);max-width:none;padding:6px 8px;gap:3px;border:1px solid #58736e88;border-radius:5px;background:#102027ed;box-shadow:none;pointer-events:none}
+ body[data-deployment=deployed][data-desktop-hud=hidden] .mission-intel small,
+ body[data-deployment=deployed][data-desktop-hud=hidden] .mission-intel span{font-size:10px;letter-spacing:0;overflow-wrap:anywhere}
+}
+
+
+/* Approved v2 panorama: Echo at the weapons cage, Vega in the chair.
+   Geometry is scoped to the successfully loaded variant; v1 retains its layout. */
+#hideout-scene[data-art-variant="crew"] [data-hideout-target="open-fixer-selection"]{--x:11%!important;--y:42%!important;--zone-w:20%!important;--zone-h:38%!important}
+#hideout-scene[data-art-variant="crew"] [data-hideout-target="open-stock-selection"]{--x:10%!important;--y:81%!important;--zone-w:18%!important;--zone-h:30%!important}
+#hideout-scene[data-art-variant="crew"] [data-hideout-target="story-dossier"]{--x:47%!important;--y:65%!important;--zone-w:39%!important;--zone-h:28%!important}
+#hideout-scene[data-art-variant="crew"] [data-hideout-target="open-contract-board"]{--x:92%!important;--y:29%!important;--zone-w:14%!important;--zone-h:25%!important}
+#hideout-scene[data-art-variant="crew"] [data-hideout-target="hub-echo"]{--x:34%!important;--y:34%!important;--zone-w:16%!important;--zone-h:29%!important}
+#hideout-scene[data-art-variant="crew"] [data-hideout-target="hub-vega"]{--x:79%!important;--y:65%!important;--zone-w:22%!important;--zone-h:45%!important}
+#hub-hideout-panel #hideout-scene[data-art-variant="crew"] .hideout-operative-station .hideout-object-label{opacity:0}
+#hub-hideout-panel #hideout-scene[data-art-variant="crew"] .hideout-operative-station:is(:hover,:focus-visible) .hideout-object-label{opacity:1}
+#hideout-scene[data-art-variant="crew"] [data-hideout-target="open-contract-board"] .hideout-object-label{left:auto;right:3px;transform:none}
+@media(hover:none),(pointer:coarse),(max-width:899px){
+ #hub-hideout-panel #hideout-scene[data-art-variant="crew"] .hideout-operative-station .hideout-object-label{opacity:1}
+}
+
+
+/* Field report finish: restrained seal and evidence tags, no extra chrome. */
+#report .report-result #report-rank{
+ position:relative;isolation:isolate;border-color:var(--field-accent);
+ box-shadow:inset 0 0 0 4px #101c1b,inset 0 0 0 5px #b69a6255,0 0 22px #b69a6214;
+}
+#report .report-result #report-rank::after{
+ content:"";position:absolute;inset:8px;border:1px dashed #c9ab6650;border-radius:50%;pointer-events:none;z-index:-1;
+}
+#report .report-heading-copy #report-context{letter-spacing:.14em}
+#report .report-field-overview>section{border-top:1px solid var(--field-line)}
+#report .report-objectives li{padding-inline:6px}
+#report .report-objectives li:nth-child(odd){background:#1527257a}
+#report #report-salvage-items li{border-radius:2px;box-shadow:inset 0 -2px #c5a36313}
+#report #report-salvage-items .salvage-quantity{align-self:start;padding:2px 4px;border:1px solid #aa8c554d;background:#111c1a}
+#report .report-finance{justify-content:flex-start}
+#report .report-actions #report-missions:focus-visible{outline:2px solid #f5dc9a;outline-offset:2px}
+@media(min-width:761px) and (max-height:790px){
+ #report .report-result #report-rank{font-size:clamp(2rem,4vw,3.35rem)}
+ #report .report-heading h2{font-size:clamp(1.45rem,2.7vw,2.2rem)}
+ #report .report-summary{margin-top:4px}
+ #report .report-objectives li{min-height:26px;padding-block:3px}
+ #report #report-full-details>summary{padding-block:5px}
+}
+@media(max-width:480px){
+ #report .report-result #report-rank{font-size:2rem}
+ #report .report-result #report-rank::after{inset:5px}
+ #report .report-result #report-score{font-size:1rem}
+ #report .report-heading h2{font-size:1.35rem}
+ #report .report-squad li{grid-template-columns:42px minmax(0,1fr) auto;gap:7px}
+ #report .report-portrait{width:42px}
+ #report .report-field-overview h3,#report .report-settlement h3{padding-block:6px}
+}
+
+/* Field report finish, informed by the actual Chromium captures. */
+#report .report-heading{
+ position:relative;
+ background:repeating-linear-gradient(130deg,#d6bd8b05 0px,#d6bd8b05 1px,transparent 1px,transparent 5px),linear-gradient(110deg,#303e35,#162226 70%);
+}
+#report[data-outcome=failure] .report-heading{
+ background:repeating-linear-gradient(130deg,#d6bd8b05 0px,#d6bd8b05 1px,transparent 1px,transparent 5px),linear-gradient(110deg,#443028,#162226 70%);
+}
+#report .report-heading::before,#report .report-heading::after{
+ content:"";position:absolute;width:18px;height:18px;pointer-events:none;border-color:var(--field-accent);border-style:solid;opacity:.65;
+}
+#report .report-heading::before{top:6px;left:6px;border-width:1px 0 0 1px}
+#report .report-heading::after{top:6px;right:6px;border-width:1px 1px 0 0}
+#report .report-result #report-rank[data-unranked=true]{
+ min-width:0;aspect-ratio:auto;display:block;padding:7px 10px;border:1px solid var(--field-accent);border-radius:2px;
+ font:700 clamp(.65rem,1.3vw,.9rem)/1.2 ui-monospace,monospace;text-transform:uppercase;letter-spacing:.08em;
+ box-shadow:none;text-shadow:none;background:#171c1b;
+}
+#report .report-result #report-rank[data-unranked=true]::after{display:none}
+#report .report-field-overview h3{border-bottom:1px solid var(--field-line);margin-bottom:5px}
+#report .report-squad li{border-left:2px solid #83c1a060}
+#report .report-squad li[data-condition=wounded]{border-left-color:#c5a363}
+#report .report-squad li[data-condition=lost]{border-left-color:#cc907b}
+#report .report-actions #report-missions{background:linear-gradient(104deg,#a78548,#ebcf92 48%,#b28e4b);color:#17211b;text-shadow:none;box-shadow:inset 0 0 0 1px #634e2c70,0 2px 0 #79602f}
+@media(min-width:1000px) and (min-height:800px){
+ #report #report-salvage-items li{grid-template-columns:104px minmax(0,1fr) auto}
+ #report #report-salvage-items .weapon-family-art{width:104px;max-width:104px}
+ #report #report-salvage-items .weapon-art-viewport,#report #report-salvage-items .salvage-unillustrated{width:104px;height:62px}
+}
+@media(max-width:480px){
+ #report .report-result:has(#report-rank[data-unranked=true]){flex-direction:column;align-items:flex-end;gap:4px}
+ #report .report-result #report-rank[data-unranked=true]{padding:5px 6px}
+}
+
+/* Explicit desktop camera focus. Keep the existing mobile camera layout intact. */
+#focus-operative{display:none}
+@media(min-width:1000px) and (pointer:fine){
+ body[data-deployment=deployed] #focus-operative{display:inline-flex;align-items:center;justify-content:center;font-size:17px}
+ body[data-deployment=deployed] #camera-bar{flex-wrap:wrap}
+ body[data-deployment=deployed] #camera-bar button{min-width:30px}
+}
+
+/* Current sight is a warning, not a forecast of the enemy phase. */
+body[data-mode=turns] .operative[data-watched=true]{border-color:#f0a17e;box-shadow:inset 0 0 0 1px #f0a17e55,0 0 10px #d6664433}
+body[data-mode=turns] .operative[data-watched=true] .unit-state{color:#ffd2b8;font-weight:700}
+body[data-deployment=deployed][data-mode=turns] #bar #pause[data-watched=true]{background:#713e36;border-color:#f0a17e;color:#ffe8dc}
+body[data-deployment=deployed][data-mode=turns] #bar #pause[data-watched=true]:not(:disabled):hover{background:#87473a}

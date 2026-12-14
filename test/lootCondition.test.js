@@ -1,0 +1,33 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {makeSim,MAP} from '../src/sim.js';
+import {missionReport} from '../src/report.js';
+import {readEconomy,beginEconomyRun,settleEconomyRun} from '../src/economy.js';
+import {initializeWeaponInstances,reconcileWeaponInstances,applySalvageConditions} from '../src/weaponInstances.js';
+const storage=()=>{const data=new Map();return {getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v)}};
+test('condition belongs to the actual spawned enemy item and stays hidden in search preview',()=>{
+ const g=makeSim(MAP,{mode:'turns'}),a=g.state.agents[0],enemy=g.state.guards[0];
+ Object.assign(enemy,{x:a.x+.2,y:a.y,hp:0,mode:'down'});
+ const model=enemy.inventory.equipment[0].id,condition=enemy.inventory.weaponConditions[model][0];
+ assert.equal(g.previewSearch(0).salvage[0].condition,undefined);
+ assert.ok(g.searchBody(0));
+ const restored=makeSim(MAP,{mode:'turns'});assert.ok(restored.restore(g.snapshot()));
+ restored.state.phase='won';
+ const report=missionReport(restored.state);
+ assert.deepEqual(report.salvageConditions,[{model,condition}]);
+ const s=storage(),run=beginEconomyRun(s),before=readEconomy(s).weaponInstances;
+ assert.equal(settleEconomyRun(s,run,report).accepted,true);
+ const after=readEconomy(s).weaponInstances;
+ assert.equal(after.items.find(i=>i.model===model).condition,condition);
+ assert.deepEqual(after.items.filter(i=>i.serial<before.nextSerial),before.items);
+ assert.equal(settleEconomyRun(s,run,report).accepted,false);
+});
+test('new salvage preserves old condition and rejects extra or invalid condition records',()=>{
+ const before=initializeWeaponInstances({demo:1}).ledger,counts={demo:3};
+ const after=reconcileWeaponInstances({demo:1},counts,before).ledger;
+ const result=applySalvageConditions(counts,before,after,[{model:'demo',condition:0},{model:'demo',condition:87}]);
+ assert.deepEqual(result.ledger.items.map(i=>i.condition),[100,0,87]);
+ assert.deepEqual(applySalvageConditions(counts,before,after,[]).ledger.items.map(i=>i.condition),[100,60,60]);
+ assert.equal(applySalvageConditions(counts,before,after,[{model:'demo',condition:101}]).ok,false);
+ assert.equal(applySalvageConditions(counts,before,after,Array(3).fill({model:'demo',condition:10})).ok,false);
+});

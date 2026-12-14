@@ -1,17 +1,22 @@
-import {weaponResalePrice} from './armoryEconomy.js';
 import {accessoryResalePrice} from './accessoryCatalog.js';
 
-// Nominal in-game resale value, not credits granted or a promise of availability.
-export function salvageResaleValue(items){
- if(!Array.isArray(items))return null;
- let total=0;
- for(const entry of items){
-  const {group,id,quantity}=entry??{};
-  const price=group==='weapons'?weaponResalePrice(id):group==='accessories'?accessoryResalePrice(id):null;
-  if(!Number.isSafeInteger(price)||price<0||!Number.isSafeInteger(quantity)||quantity<=0)return null;
-  const subtotal=price*quantity;
-  if(!Number.isSafeInteger(subtotal)||!Number.isSafeInteger(total+subtotal))return null;
-  total+=subtotal;
+// Only public report rows are accepted. Recovered weapons are unanalysed,
+// so their hidden identities/prices are never used as an information leak.
+// The current market uses fixed accessory prices, not an appraisal model.
+export function salvageResalePreview(rows){
+ if(!Array.isArray(rows))return null;
+ let credits=0,knownUnits=0,pendingUnits=0;
+ for(const row of rows){
+  const n=row?.quantity;
+  if(!Number.isSafeInteger(n)||n<=0)return null;
+  if(row.group==='weapons'){
+   if(!Number.isSafeInteger(pendingUnits+n))return null;
+   pendingUnits+=n;continue;
+  }
+  if(row.group!=='accessories')return null;
+  const price=accessoryResalePrice(row.artId);
+  if(!Number.isSafeInteger(price)||price<0||!Number.isSafeInteger(price*n)||!Number.isSafeInteger(credits+price*n)||!Number.isSafeInteger(knownUnits+n))return null;
+  credits+=price*n;knownUnits+=n;
  }
- return total;
+ return {credits,knownUnits,pendingUnits};
 }

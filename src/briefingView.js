@@ -1,3 +1,4 @@
+import {promotionPreviewLabel} from './promotionPreview.js';
 import {renderBriefingWeaponArt} from './weaponArt.js';
 import {hasDifficultyModifier} from './difficultyModifiers.js';
 import {difficultyLabel,difficultyDetail,deploymentReserve} from './difficulty.js';
@@ -9,6 +10,9 @@ import {hackAp,hackSeconds} from './security.js';
 import {PERKS} from './perks.js';
 import {scenarioById} from './scenarios.js';
 import {predeploymentArtUrl} from './art.js';
+import {observedGuards} from './guardKnowledge.js';
+import {visibleRescue} from './rescueField.js';
+import {exploredTerrain,visibleTerrain} from './explorationMemory.js';
 // Field intelligence is deliberately coarse: the briefing rates the threat,
 // it does not inventory the building. Exact systems are discovered in play.
 const SKILL_SHORT={resistance:'RES',marksmanship:'PUN',stealth:'SIG',medicine:'MED',intelligence:'INT'};
@@ -52,7 +56,7 @@ export function squadAdvice(s,threat=threatAssessment(s)){
 function serviceLine(a,career){
  const service=operativeCareer(career,a.name),rank=rankFor(service.xp);
  const role=operativeSpecialization(a.skills),rep=operativeReputation(service);
- return rank.name+' · '+a.maxHp+' HP'+(role?' · '+role.name:'')+(rep?' · '+rep.label+' ('+rep.successes+'/'+rep.attempts+' en pie)':'');
+ return rank.name+' · '+a.maxHp+' HP'+(role?' · '+role.name:'')+(rep?' · '+rep.label+' ('+rep.successes+'/'+rep.attempts+' en pie)':'')+' · '+promotionPreviewLabel(service.xp);
 }
 // Trusted handlers disclose exact predeployment inventory counts, never live
 // positions or invented intelligence. No change to simulation or equipment.
@@ -107,7 +111,7 @@ export function briefingRouteLabel(sim){
 }
 export function briefingSummary(sim,career={},contractRecord={}){
  const o=sim.operation,s=sim.state,threat=threatAssessment(s),contract=missionContract(sim),reserved=trustedContactIntel(s,contractRecord,contract.id);
- return {operation:o.label,scenario:sim.scenario||'black-envelope',objective:'Recupera el expediente en '+o.room+'. Hay material recuperable junto al objetivo.',extraction:'Extrae a la escuadra completa desde '+o.exitRoom+'.',intel:(s.mode==='turns'?'Modo por turnos · AP por operativo y ronda':'Tiempo real · pausa táctica disponible')+(difficultyLabel(s.difficulty)?' · '+difficultyLabel(s.difficulty)+': '+difficultyDetail(s.difficulty,s.mode):'')+(briefingRouteLabel(sim)?' · '+briefingRouteLabel(sim):''),optional:s.intel?'Opcional: inteligencia secundaria en '+s.intel.room+' y material adicional.':'',threat,security:[threat.note,reserved].filter(Boolean).join(' '),advice:squadAdvice(s,threat),contract,difficultyName:difficultyLabel(s.difficulty)||'Estándar',contractHistory:contractRecordLabel(contractRecord,contract.id),contacts:contactNetworkSummary(contractRecord,contract.id),
+ return {operation:o.label,scenario:sim.scenario||'black-envelope',objective:s.rescueOnly?'Localiza y libera al informante retenido en '+o.room+'. No hay expediente que recuperar.':'Recupera el expediente en '+o.room+'. Hay material recuperable junto al objetivo.'+(sim.level?.requiresIntel?' La inteligencia de '+s.intel.room+' también es obligatoria.':''),extraction:s.rescueOnly?'Extrae al informante y a ambos operativos con vida desde '+o.exitRoom+'.':'Extrae a la escuadra completa desde '+o.exitRoom+'.',intel:(s.mode==='turns'?'Modo por turnos · AP por operativo y ronda':'Tiempo real · pausa táctica disponible')+(difficultyLabel(s.difficulty)?' · '+difficultyLabel(s.difficulty)+': '+difficultyDetail(s.difficulty,s.mode):'')+(briefingRouteLabel(sim)?' · '+briefingRouteLabel(sim):''),optional:s.intel?(sim.level?.requiresIntel?'Obligatorio: inteligencia secundaria en ':'Opcional: inteligencia secundaria en ')+s.intel.room+' y material adicional.':'',threat,security:[threat.note,reserved].filter(Boolean).join(' '),advice:squadAdvice(s,threat),contract,difficultyName:difficultyLabel(s.difficulty)||'Estándar',contractHistory:contractRecordLabel(contractRecord,contract.id),contacts:contactNetworkSummary(contractRecord,contract.id),
   service:s.agents.map(a=>serviceLine(a,career)),
   skills:s.agents.map(a=>{const progress=skillTrainingProgress(operativeCareer(career,a.name));return SKILLS.map(({id,name})=>({id,name,short:SKILL_SHORT[id],value:a.skills?.[id]??50,progress:progress[id]}));}),
   perks:s.agents.map(a=>PERKS.filter(p=>a.perks?.includes(p.id)).map(p=>({name:p.name,effect:p.effect}))),
@@ -134,11 +138,35 @@ export function trustedContactMapMarkers(sim,record){
   return x>=0&&x<sim.w&&y>=0&&y<sim.h?[{x,y,label}]:[];
  }));
 }
-export function drawBriefingMap(canvas,sim,contractRecord={}){
+// The squad's known static briefing plan plus currently observable contacts.
+// Do not copy full actor records, hidden patrols, or unearned device data.
+export function knownMapContacts(sim){
+ const inMap=p=>Number.isFinite(p?.x)&&Number.isFinite(p?.y)&&p.x>=0&&p.x<sim.w&&p.y>=0&&p.y<sim.h;
+ const selected=sim.state.agents[sim.state.selected];
+ const allies=sim.state.agents.filter(inMap).map(p=>({
+  x:p.x,y:p.y,kind:'ally',label:p.name,...(p===selected&&p.hp>0?{selected:true}:{}),
+ }));
+ const hostiles=observedGuards(sim).filter(inMap).map(p=>({x:p.x,y:p.y,kind:p.hp>0?'hostile':'body'}));
+ const rescue=visibleRescue(sim);
+ return [...allies,...hostiles,...(rescue&&inMap(rescue)?[{x:rescue.x,y:rescue.y,kind:'rescue',label:rescue.name}]:[])];
+}
+// Shared with the live plan's legend so it always reflects the map.
+export const KNOWN_MAP_COLORS=Object.freeze({
+ uncharted:'#0d2430',explored:'#223d45',visible:'#315953',
+ ally:'#78e3ba',hostile:'#ff8b79',rescue:'#e8c98a',body:'#c6a69a',
+ objective:'#f0c46c',exit:'#6bd6a0',
+});
+export function drawBriefingMap(canvas,sim,contractRecord={}, {live=false}={}){
  const ctx=canvas.getContext?.('2d');if(!ctx)return false;
  const dpr=Math.min(2,globalThis.devicePixelRatio||1),cell=Math.max(28,Math.floor((canvas.clientWidth||0)/sim.w)),W=sim.w*cell,H=sim.h*cell,k=cell/28;
  canvas.width=W*dpr;canvas.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
- ctx.fillStyle='#0d2430';ctx.fillRect(0,0,W,H);
+ ctx.fillStyle=KNOWN_MAP_COLORS.uncharted;ctx.fillRect(0,0,W,H);
+ if(live){
+  const explored=exploredTerrain(sim),visible=visibleTerrain(sim);
+  for(const n of new Set([...explored,...visible])){
+   ctx.fillStyle=visible.has(n)?KNOWN_MAP_COLORS.visible:KNOWN_MAP_COLORS.explored;ctx.fillRect(n%sim.w*cell,Math.floor(n/sim.w)*cell,cell,cell);
+  }
+ }
  ctx.strokeStyle='rgba(120,200,220,.08)';ctx.lineWidth=1;ctx.beginPath();
  for(let x=0;x<=sim.w;x++){ctx.moveTo(x*cell+.5,0);ctx.lineTo(x*cell+.5,H);}for(let y=0;y<=sim.h;y++){ctx.moveTo(0,y*cell+.5);ctx.lineTo(W,y*cell+.5);}ctx.stroke();
  for(const o of sim.geometry.obstacles){
@@ -148,10 +176,34 @@ export function drawBriefingMap(canvas,sim,contractRecord={}){
  ctx.fillStyle='#e6c578';for(const d of sim.doors.values())ctx.fillRect(d.x*cell+cell*.3,d.y*cell+cell*.3,cell*.4,cell*.4);
  ctx.font='600 '+Math.round(10*k)+'px ui-monospace,monospace';ctx.textAlign='center';ctx.textBaseline='middle';
  for(const r of (sim.level?.rooms??scenarioById(sim.scenario||'black-envelope').rooms)||[]){ctx.fillStyle='rgba(190,230,225,.5)';ctx.fillText(r.text,r.x*cell,r.y*cell);}
- const mark=(p,color,label)=>{const x=p.x*cell,y=p.y*cell;ctx.strokeStyle=color;ctx.lineWidth=2*k;ctx.beginPath();ctx.arc(x,y,cell*.42,0,Math.PI*2);ctx.stroke();ctx.fillStyle=color;ctx.beginPath();ctx.arc(x,y,3*k,0,Math.PI*2);ctx.fill();ctx.font='700 '+Math.round(11*k)+'px ui-monospace,monospace';const below=p.y<2.2;ctx.fillStyle='rgba(6,16,22,.8)';const tw=ctx.measureText(label).width+8,ty=below?y+cell*.8:y-cell*.8;ctx.fillRect(x-tw/2,ty-8*k,tw,16*k);ctx.fillStyle=color;ctx.fillText(label,x,ty);};
+ const mark=(p,color,label)=>{
+  const x=p.x*cell,y=p.y*cell;
+  ctx.strokeStyle=color;ctx.lineWidth=2*k;ctx.beginPath();ctx.arc(x,y,cell*.42,0,Math.PI*2);ctx.stroke();
+  ctx.fillStyle=color;ctx.beginPath();ctx.arc(x,y,3*k,0,Math.PI*2);ctx.fill();
+  ctx.font='700 '+Math.round(11*k)+'px ui-monospace,monospace';
+  const pad=4*k,halfHeight=8*k,boxWidth=Math.min(W-2*pad,ctx.measureText(label).width+2*pad);
+  const labelX=Math.max(pad+boxWidth/2,Math.min(W-pad-boxWidth/2,x));
+  const labelY=Math.max(pad+halfHeight,Math.min(H-pad-halfHeight,y+(p.y<2.2?cell*.8:-cell*.8)));
+  ctx.fillStyle='rgba(6,16,22,.8)';ctx.fillRect(labelX-boxWidth/2,labelY-halfHeight,boxWidth,2*halfHeight);
+  ctx.fillStyle=color;ctx.fillText(label,labelX,labelY,boxWidth-2*pad);
+ };
  // Small labeled reconnaissance marks sit below the primary objective/exit.
  for(const p of trustedContactMapMarkers(sim,contractRecord))mark(p,'#91d3ff',p.label);
- mark(sim.objective,'#f0c46c','OBJETIVO');mark(sim.exit,'#6bd6a0','EXTRACCIÓN');
+ // The briefing shows the target; the live map follows the squad's dossier.
+ const carrier=live&&!sim.state.rescueOnly?sim.state.agents[sim.state.carrier]:null;
+ mark(carrier??sim.objective,KNOWN_MAP_COLORS.objective,sim.state.rescueOnly?'ÚLTIMA UBICACIÓN':carrier?'EXPEDIENTE':'OBJETIVO');
+ mark(sim.exit,KNOWN_MAP_COLORS.exit,'EXTRACCIÓN');
+ if(live)for(const p of knownMapContacts(sim)){
+  const x=p.x*cell,y=p.y*cell;
+  ctx.fillStyle=KNOWN_MAP_COLORS[p.kind]??KNOWN_MAP_COLORS.body;
+  ctx.strokeStyle='#0d2430';ctx.lineWidth=2*k;
+  ctx.beginPath();ctx.arc(x,y,cell*.21,0,Math.PI*2);ctx.fill();ctx.stroke();
+  if(p.selected){
+   ctx.strokeStyle='#fff4d6';ctx.lineWidth=2*k;
+   ctx.beginPath();ctx.arc(x,y,cell*.34,0,Math.PI*2);ctx.stroke();
+  }
+  if(p.kind==='ally'||p.kind==='rescue'){ctx.font='700 '+Math.round(11*k)+'px ui-monospace,monospace';ctx.fillText(p.label,x,y+cell*.42);}
+ }
  return true;
 }
 function meter(node,{level,max,label}){

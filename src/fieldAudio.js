@@ -61,6 +61,21 @@ export function deviceSamples(sr,kind){
  if(kind==='sensor'){const n=Math.ceil(sr*.22),out=new Float32Array(n);for(let i=0;i<n;i++){const t=i/sr,on=t<.07||(t>.11&&t<.18);out[i]=on?clamp(Math.sin(2*Math.PI*1420*t)*.22*fade(i,n,sr)):0;}return out;}
  if(kind==='siren'){const n=Math.ceil(sr*1.2),out=new Float32Array(n);let ph=0;for(let i=0;i<n;i++){const t=i/sr,f=620+300*(.5+.5*Math.sin(2*Math.PI*1.6*t-Math.PI/2));ph+=2*Math.PI*f/sr;out[i]=clamp((Math.sin(ph)*.6+Math.sin(ph*2)*.15)*.24*Math.min(1,t/.05)*Math.min(1,(1.2-t)/.25));}out[0]=0;return out;}
  if(kind==='silenced'){const n=Math.ceil(sr*.3),out=new Float32Array(n);let ph=0;for(let i=0;i<n;i++){const t=i/sr,f=900-500*(t/.3);ph+=2*Math.PI*f/sr;out[i]=clamp(Math.sin(ph)*.18*fade(i,n,sr));}return out;}
+ // Original stylized game UI foley: a light click followed by a deeper clack.
+ if(kind==='reload'){
+  const n=Math.ceil(sr*.245),out=new Float32Array(n);
+  for(let i=0;i<n;i++){
+   const t=i/sr;
+   let sample=0;
+   for(const [at,gain,freq,decay] of [[.012,.42,2350,150],[.128,.65,780,95],[.158,.23,1850,180]]){
+    const u=t-at;if(u<0||u>.085)continue;
+    const env=Math.min(1,u/.0018)*Math.exp(-u*decay);
+    sample+=gain*env*(noise()*.58+Math.sin(2*Math.PI*freq*u)*.42);
+   }
+   out[i]=clamp(sample*fade(i,n,sr,1,18));
+  }
+  return out;
+ }
  if(kind==='hack'){const notes=[880,1320,1760],step=.055,n=Math.ceil(sr*step*notes.length+sr*.04),out=new Float32Array(n);for(let i=0;i<n;i++){const t=i/sr,k=Math.min(notes.length-1,Math.floor(t/step)),lt=t-k*step;out[i]=clamp(Math.sin(2*Math.PI*notes[k]*t)*Math.exp(-lt*30)*.2*fade(i,n,sr));}return out;}
  throw new Error('dispositivo desconocido: '+kind);
 }
@@ -78,9 +93,10 @@ export function makeCueTracker(){
    const cues=[],primed=doors!==null;
    const prior=(o,now)=>{const old=seen.get(o);seen.set(o,now);return primed?old:undefined;};
    state.agents.forEach(a=>{
-    const len=a.crouch?STEP_LENGTH.quiet:STEP_LENGTH.run,old=prior(a,{step:Math.floor((a.stride||0)/len),hp:a.hp,crouch:a.crouch,downed:!!a.downed});
+    const len=a.crouch?STEP_LENGTH.quiet:STEP_LENGTH.run,old=prior(a,{step:Math.floor((a.stride||0)/len),hp:a.hp,crouch:a.crouch,downed:!!a.downed,reloads:a.record?.reloads??0});
     if(!old)return;
     const step=Math.floor((a.stride||0)/len);if(a.hp>0&&old.crouch===a.crouch&&step>old.step)cues.push({kind:a.crouch?'step-quiet':'step-agent',x:a.x,y:a.y,volume:a.crouch?.25:.4,variant:step%5});
+    if((a.record?.reloads??0)>old.reloads)cues.push({kind:'reload',x:a.x,y:a.y,volume:.65});
     if(a.hp<old.hp)cues.push({kind:'voice-pain',x:a.x,y:a.y,volume:.7,pitch:a.name==='Echo'?1.08:1,variant:voiceVariant++%3});
     if(old.downed&&!a.downed&&a.hp>0)cues.push({kind:'voice-revive',x:a.x,y:a.y,volume:.48,pitch:a.name==='Echo'?1.05:1,variant:voiceVariant++%4});
    });

@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import {ARMORY} from '../src/loadout.js';
 import {weaponPrice,normalizeWeaponLicenses,weaponPurchasePlan,purchaseWeapon,weaponResalePrice,weaponSalePlan,sellWeapon} from '../src/armoryEconomy.js';
 test('every weapon has an explicit fictional price; only the starter models are free',()=>{
- for(const weapon of ARMORY)assert.ok(Number.isSafeInteger(weaponPrice(weapon.id))&&weaponPrice(weapon.id)>=0);
+ for(const weapon of ARMORY.filter(w=>w.id!=='veil-4'))assert.ok(Number.isSafeInteger(weaponPrice(weapon.id))&&weaponPrice(weapon.id)>=0);
+ assert.equal(weaponPrice('veil-4'),null);
  assert.deepEqual(ARMORY.filter(w=>weaponPrice(w.id)===0).map(w=>w.id),['kyonshang']);
  for(const id of [null,undefined,'__proto__','constructor','missing',{}])assert.equal(weaponPrice(id),null);
 });

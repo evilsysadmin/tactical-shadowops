@@ -1,4 +1,5 @@
-import {collectedSalvage} from './missionSalvage.js';
+import {missionEquipmentUse} from './equipmentUse.js';
+import {collectedSalvage,collectedWeaponConditions} from './missionSalvage.js';
 import {difficultyModifiers} from './difficultyModifiers.js';
 // Mission scoring is a pure function, independent from rendering or storage.
 export const GHOST_BONUS=100;
@@ -38,8 +39,14 @@ export function missionReport(state){
  // Stealth and team survival outweigh speed. Failed operations never rank.
  const score=missionScoreBreakdown({success,clean,ghost,health,seconds}).total;
  const rank=!success?"—":clean&&health===200?"S":score>=850?"A":score>=650?"B":"C";
- const salvage=collectedSalvage(state);
- return {...(state.objectiveSalvageRecovered===true?{funding:'salvage'}:{}),...(salvage.length?{salvage}:{}),...(!success&&state.aborted===true?{aborted:true,casualties:state.agents.filter(a=>a.hp<=0).map(a=>a.name),survivors:state.agents.filter(a=>a.hp>0).map(a=>a.name)}:{}),medals:success?missionMedals(state,{ghost,bodiesFound}):[],success,clean,score,rank,seconds,health,shots:state.playerShots,neutralized:state.neutralized,peak:Math.round(state.alert*100),intelAvailable:!!state.intel,takedowns,bodiesFound,alarm,ghost,intelSecured:success&&state.intel?.collected===true};
+ const salvage=collectedSalvage(state),conditions=success?collectedWeaponConditions(state):[],equipmentUse=missionEquipmentUse(state.agents);
+ // A guard may restore the lights before extraction. Record the surviving
+ // simulated outage, not the historical number of interactions.
+ const disabledBreakers=success?(state.security?.breakers??[]).filter(b=>b.hacked===true&&typeof b.id==='string').map(b=>b.id):[];
+ const downloadedComputers=success?(state.security?.computers??[]).filter(c=>c.hacked===true&&typeof c.id==='string').map(c=>c.id):[];
+ const rescue=state.rescue;
+ const rescued=success&&rescue?.extracted===true&&rescue.released===true&&rescue.hp>0?{id:rescue.id,hp:rescue.hp}:null;
+ return {...(rescued?{rescued}:{}),...(downloadedComputers.length?{downloadedComputers:[...new Set(downloadedComputers)]}:{}),...(disabledBreakers.length?{disabledBreakers:[...new Set(disabledBreakers)]}:{}),...(Object.keys(equipmentUse).length?{equipmentUse}:{}),...(state.objectiveSalvageRecovered===true?{funding:'salvage'}:{}),...(salvage.length?{salvage}:{}),...(conditions.length?{salvageConditions:conditions}:{}),...(!success&&state.aborted===true?{aborted:true,casualties:state.agents.filter(a=>a.hp<=0).map(a=>a.name),survivors:state.agents.filter(a=>a.hp>0).map(a=>a.name)}:{}),medals:success?missionMedals(state,{ghost,bodiesFound}):[],success,clean,score,rank,seconds,health,shots:state.playerShots,neutralized:state.neutralized,peak:Math.round(state.alert*100),intelAvailable:!!state.intel,takedowns,bodiesFound,alarm,ghost,intelSecured:success&&state.intel?.collected===true};
 }
 // Distinctions: how the mission was played, not how well it scored. They do
 // not change the score; the report lists them and marks first-time ones.
@@ -73,14 +80,32 @@ export function missionReportTitle(report){
  if(report.clean)return 'Extracción limpia';
  return 'Extracción comprometida';
 }
+// Zero HP may still mean an operative was extracted before bleeding out.
+export function reportOperativeCondition(operative,extracted){
+ const max=operative.maxHp??100;
+ const percent=Math.max(0,Math.min(100,Math.round(operative.hp*100/max)));
+ if(operative.downed)return {percent,condition:'wounded',label:extracted?'Abatido · Extraído':'Abatido'};
+ if(operative.hp<=0)return {percent,condition:'lost',label:'Fuera de combate'};
+ if(operative.hp<max)return {percent,condition:'wounded',label:'Herido'};
+ return {percent,condition:'ready',label:'Operativo'};
+}
+// A successful extraction and a client's decision are separate outcomes.
+export function missionReportSummary(report,contractOutcome){
+ if(report.success){
+  if(contractOutcome===false)return 'Extracción completada · Contrato incumplido';
+  if(contractOutcome===true)return 'Extracción completada · Contrato cumplido';
+  return 'Objetivo asegurado · Extracción completada';
+ }
+ return report.aborted?'Retirada registrada · Sin avance de campaña':'Objetivo no asegurado';
+}
 // One actionable suggestion based on measured outcomes; never invent a cause.
-export function missionReportAdvice(report){
+export function missionReportAdvice(report,{contracted=false}={}){
  if(report.aborted&&!report.success)return 'Retirada registrada · Bajas: '+(report.casualties.join(', ')||'ninguna')+' · Supervivientes: '+(report.survivors.join(', ')||'ninguno')+'. Objetivo no asegurado; sin pago ni avance de campaña.';
- if(!report.success)return 'Revisa el estado de la escuadra y los objetivos antes de repetir.';
+ if(!report.success)return 'Revisa el estado de la escuadra y los objetivos antes de volver a desplegar.';
  if(report.alarm)return 'La alarma general se activó. Revisa los paneles de alarma en la próxima operación.';
  if(report.bodiesFound>0)return 'Se descubrieron cuerpos. Prueba los escondites o una ruta alternativa.';
  if(report.health<200)return 'La escuadra perdió salud. Revisa la cobertura y los botiquines antes de desplegar.';
- if(report.intelAvailable&&!report.intelSecured)return 'La inteligencia secundaria quedó pendiente. Puedes intentar recuperarla en otra operación.';
+ if(report.intelAvailable&&!report.intelSecured)return contracted?'No se recuperó la inteligencia secundaria en este contrato.':'La inteligencia secundaria quedó pendiente. Puedes intentar recuperarla en otra operación.';
  if(report.ghost)return 'Extracción sin alarma ni cuerpos descubiertos: prueba otra operación.';
  if(!report.clean)return 'La extracción no fue limpia. Intenta una ruta con menos exposición en la próxima operación.';
  return 'Extracción completada. Intenta mejorar tu marca sin sacrificar la seguridad de la escuadra.';

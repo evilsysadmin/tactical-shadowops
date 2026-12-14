@@ -20,3 +20,12 @@ export function drawOperativeSelection(gfx,x,y,style,selected){
  gfx.arc(x,y,21,Math.PI*.22,Math.PI*.78,false);
  gfx.strokePath();
 }
+
+// Reuse the actor's existing nameplate. Only an individually selected,
+// living operative gets a compact readout at close desktop immersion zoom.
+export function fieldOperativeLabel(style,agent,{immersive=false,selected=false,zoom=1,turns=false}={}){
+ if(!immersive||!selected||zoom<1.5||agent.downed||!(agent.hp>0)||!(agent.maxHp>0))return style.label;
+ const hp=Math.round(100*agent.hp/agent.maxHp)+'%';
+ const ap=turns&&Number.isFinite(agent.ap)?agent.ap+' AP · ':'';
+ return style.label+' · '+ap+hp;
+}

@@ -1,5 +1,7 @@
 # Tactical ShadowOps — Black Envelope
 
+**Dirección de juego vigente:** Tactical ShadowOps es exclusivamente por turnos. Las referencias al tiempo real que aparecen en el historial técnico siguiente describen funciones antiguas, no un modo disponible. Los guardados activos de ese modo se archivan sin convertirlos; el historial de carrera se conserva.
+
 **Operaciones:** elige Nueva operación (N) para generar un expediente, patrullas y puertas diferentes mediante un código BE-NNNN compartible con `?op=NNNN`. R repite el mismo código; Clásica recupera la misión original. Cambiar de modalidad conserva el código. Los récords son locales, separados por código y modalidad, con un máximo global por modalidad; se conserva el récord clásico anterior.
 
 Prototipo 0.29 de espionaje táctico cenital, independiente del resto de ShadowOps. Prioridad: diversión, control, feedback y rejugabilidad antes de infraestructura.
@@ -15,7 +17,7 @@ Abre la URL de Vite. Node 20+ recomendado. Pruebas de simulación: `npm test`. B
 
 ## Controles
 
-Turnos es el modo inicial. El menú superior permite elegir Turnos o Tiempo real explícitamente; Espacio finaliza el turno o pausa/reanuda según la modalidad, nunca cambia de modo. Reiniciar conserva la modalidad elegida; una nueva carga de página empieza en Turnos.
+El combate es por turnos. Espacio finaliza el turno; reiniciar y recargar conservan este sistema.
 
 Seleccionar agente (clic o 1/2), pulsar suelo para ordenar desplazamiento, Espacio para pausar/reanudar, 3 para seleccionar todo el equipo, C para activar/desactivar sigilo de la selección, Mayús+clic o Q para encadenar destinos, X para cancelar órdenes de la selección, E para abrir/cerrar una puerta próxima (Alt+clic para elegirla), y R para reiniciar. Las puertas cerradas bloquean visión; los agentes y vigilantes esperan brevemente al cruzarlas. El mobiliario bloquea visión y rutas. Recupera el expediente y extrae ambos agentes en la zona verde. Los conos de vigilancia bloqueados por paredes muestran la detección. Al llenar el medidor de exposición se activa el combate; la misión falla si un agente queda fuera de combate. Pulsa un vigilante visible y cercano para ordenar un ataque; las órdenes de movimiento o detener cancelan el ataque. Se puede completar sin combatir.
 
@@ -30,6 +32,8 @@ Phaser + Vite, JavaScript ESM (migración a TypeScript pendiente). Simulación s
 ## Arte / R2
 
 Los cuatro atlas premium WebP están en el bucket público `tactical-shadowops-assets`, en la región UE, bajo `sprites/v3/`. URL base: `https://pub-f0be1794299649a098887e77cc80047e.r2.dev/sprites/v3`. `VITE_SPRITE_BASE` permite cambiar la URL (o `off` para desactivar texturas). Los atlas usan celdas 3×3 con recortes según las dimensiones reales. Los WebP locales viven en `public/sprites/v3/`, excluidos de Git. Para desarrollo offline, ejecuta `VITE_SPRITE_BASE=/sprites/v3 npm run dev`.
+
+La guarida con Echo y Vega usa la clave exacta `art/hideout/v2/hideout-crew.webp` del mismo bucket (sin sufijos de descarga como `(2)`). Tras subirla, ejecuta `node scripts/check-hideout-art.mjs`: distingue la panorámica nueva de la antigua y devuelve error si falta alguna. En CI se informa sin bloquear el despliegue; el cliente sigue usando la panorámica anterior si la nueva falla.
 
 La interfaz compacta prioriza el mapa y deja los controles detallados en una ayuda plegable. El prefijo de R2 ya está confirmado; cada atlas usa una única URL exacta y un límite de 8 s. CI informa del estado HTTP y CORS. El escenario se dibuja una vez en una capa estática, con pavimentos por zonas, grano determinista, sombras, iluminación ambiental y paredes con bordes expuestos; la geometría de colisión no cambia.
 
@@ -65,7 +69,7 @@ En turnos, pasar el cursor sobre un vigilante muestra el coste del ataque, dista
 
 En turnos, la cobertura direccional usa la geometría de obstáculos: visión bloqueada impide el ataque (total); una trayectoria central libre que roza un obstáculo próximo al objetivo, del lado del atacante, reduce el daño al 50% (parcial). Sin cobertura el daño no cambia. Ambos bandos usan la misma regla determinista; la previsualización muestra el tipo y el daño resultante. No se acumulan coberturas y no hay tiradas de precisión todavía. Tiempo real conserva su combate anterior.
 
-La previsualización de movimiento muestra protección frente a los vigilantes vivos en sus posiciones actuales: expuestos, parcialmente protegidos, bloqueados por visión y fuera de alcance. Un anillo exterior indica el peor caso de los enemigos en alcance. No predice sus movimientos ni puertas que puedan abrirse durante la ruta o el turno enemigo. El cálculo se realiza únicamente para el destino previsualizado, no para toda la malla de alcance, y no modifica AP ni reglas de combate.
+La previsualización de movimiento muestra protección frente a los vigilantes vivos en sus posiciones actuales: expuestos, parcialmente protegidos, bloqueados por visión y fuera de alcance. Un anillo exterior indica el peor caso de los enemigos en alcance. «VISTO» avisa si un vigilante observado vería el destino ahora, según postura, iluminación, humo y disfraz. «CÁMARA» avisa de sensores activos y alimentados que ven el destino en su ángulo actual. No predice sus movimientos ni puertas que puedan abrirse durante la ruta o el turno enemigo. El cálculo se realiza únicamente para el destino previsualizado, no para toda la malla de alcance, y no modifica AP ni reglas de combate.
 
 Overwatch (O), exclusivo de turnos, reserva 2 AP individuales para un único disparo automático contra el vigilante vivo más cercano con alcance y visión durante la fase enemiga. Comprueba al inicio y después de los movimientos de los vigilantes, aplica las mismas coberturas y activa alarma. Puede cancelar y recuperar AP durante la fase propia; los AP restantes son utilizables. La reserva caduca al inicio de la siguiente ronda. No hay arco de puntería ni reacción enemiga equivalente todavía. Se marca en tarjeta y escenario; tiempo real no cambia.
 
@@ -190,7 +194,7 @@ Además: `thinWalls` (tabiques finos sobre casillas `#`), `builtins` (muebles em
 
 **Operativo abatido:** a 0 de salud un operativo cae **abatido**, no muerto: suelta el expediente si lo llevaba y se desangra en **3 turnos** (25 s en tiempo real). Su compañero puede **reanimarlo** con el botiquín (clic derecho sobre él, 2 AP): vuelve con 35 de salud base más la bonificación de Medicina del rescatador, hasta la salud máxima del rescatado. La misión falla si se desangra o si caen los dos. Para extraer, los dos tienen que llegar a la salida. También puedes **cargar con él** (clic derecho, 1 AP): te mueves agachado y lento, como al arrastrar un cuerpo, y si lo llevas hasta la salida con el expediente, la extracción cuenta.
 
-**Granada de humo (B):** cada operativo lleva una. Se lanza como el señuelo, a un punto visible a 6 casillas como máximo (2 AP), y crea una nube de 1,6 casillas de radio que dura **3 turnos** (20 s en tiempo real). Ninguna línea de visión la atraviesa: ni la de los vigilantes, ni la de las cámaras, ni la de los disparos apuntados, tampoco los tuyos. Sirve para cruzar un pasillo vigilado o cortar un tiroteo. Ojo: el primer vigilante de patrulla que vea la nube **se acerca a revisarla** (uno por nube); dentro de ella también va ciego.
+**Granada de humo (B):** cada operativo lleva una. Se lanza como el señuelo, a un punto visible a 6 casillas como máximo (2 AP), y crea una nube de 1,6 casillas de radio que dura **3 turnos** (20 s en tiempo real). Al apuntar con el cursor, el círculo marca el área y los conos muestran cómo quedaría cortada la visión antes de gastar AP. Ninguna línea de visión la atraviesa: ni la de los vigilantes, ni la de las cámaras, ni la de los disparos apuntados, tampoco los tuyos. Sirve para cruzar un pasillo vigilado o cortar un tiroteo. Ojo: el primer vigilante de patrulla que vea la nube **se acerca a revisarla** (uno por nube); dentro de ella también va ciego.
 
 **Registrar cuerpos:** con clic derecho sobre un vigilante derribado, *Registrar cuerpo* (1 AP) le quita **12 balas** de reserva y su **tarjeta de acceso**; uno de cada dos vigilantes lleva además un **botiquín** (máximo 3 por operativo). Con tarjeta, las cerraduras electrónicas se abren al instante por 1 AP (F junto a la puerta) en vez de hackearlas; el panel muestra «TARJETA DE ACCESO». Cada cuerpo solo se registra una vez.
 

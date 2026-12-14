@@ -1,0 +1,11 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {makeSim,MAP} from '../src/sim.js';
+import {makeRecoveredObjects,collectedSalvage} from '../src/missionSalvage.js';
+import {carriedLoad} from '../src/carriedLoad.js';
+import {carriedLoot} from '../src/carriedLoot.js';
+const fixture=()=>{const sim=makeSim(MAP,{mode:'turns'}),a=sim.state.agents[0],g=sim.state.guards[0];Object.assign(g,{hp:0,searched:true,salvageRecovered:true,recoveredObjects:makeRecoveredObjects(0,a.serviceId??a.name,[{group:'weapons',id:'sidearm',quantity:1},{group:'weapons',id:'mp5',quantity:1},{group:'accessories',id:'optic',quantity:1}])});return {sim,a};};
+const settle=sim=>{for(let i=0;i<10&&sim.state.turn.stage==='action';i++)sim.tick(.1);};
+test('repeated recovered equipment changes keep the single original and the carried stock',()=>{const {sim,a}=fixture(),original=a.loadout.weapon,load=carriedLoad(a,carriedLoot(sim.state,a)),stock=collectedSalvage(sim.state);assert.ok(sim.useLootWeapon('sidearm',0,'primary'));settle(sim);a.ap=a.apMax;assert.ok(sim.useLootWeapon('mp5',0,'primary'));assert.equal(a.loadout.slots.primary.lootWeapon.original.weapon,original);assert.equal(a.loadout.slots.primary.lootWeapon.original.lootWeapon,undefined);assert.deepEqual(carriedLoad(a,carriedLoot(sim.state,a)),load);assert.deepEqual(collectedSalvage(sim.state),stock);});
+test('explicit destination can equip an inactive compatible slot and preserve the original empty slot',()=>{const {sim,a}=fixture();assert.ok(sim.useLootWeapon('mp5',0,'primary'));settle(sim);a.ap=a.apMax;assert.ok(sim.useLootWeapon('sidearm',0,'secondary'));assert.equal(a.loadout.activeSlot,'primary');assert.equal(a.loadout.slots.secondary.weapon,'sidearm');settle(sim);a.ap=a.apMax;assert.ok(sim.restoreStowed('secondary',0));assert.equal(a.loadout.slots.secondary.weapon,null);assert.equal(collectedSalvage(sim.state).find(o=>o.id==='sidearm').quantity,1);});
+test('explicit equip still respects action budget',()=>{const {sim,a}=fixture();a.ap=0;assert.equal(sim.previewLootWeapon('mp5',0,'primary').reason,'budget');assert.equal(sim.useLootWeapon('mp5',0,'primary'),false);assert.equal(sim.previewLootAccessory('optic',0,'primary').reason,'budget');});

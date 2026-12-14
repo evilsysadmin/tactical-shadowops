@@ -1,0 +1,25 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {weaponDefinition} from '../src/loadout.js';
+import {weaponPrice,NEXO_WEAPON_CATALOG,normalizeWeaponLicenses} from '../src/armoryEconomy.js';
+import {normalizeEquipmentUnits} from '../src/equipmentUnits.js';
+import {equipmentUnitTradePlan} from '../src/equipmentUnitTrade.js';
+import {marketInventory} from '../src/marketInventory.js';
+import {vendorQuantity} from '../src/vendorStock.js';
+import {addExtractedSalvage,salvageDefinition} from '../src/missionSalvage.js';
+import {initializeWeaponInstances} from '../src/weaponInstances.js';
+const id='veil-4';
+test('exclusive fictional weapon is engine-valid and recoverable, not sold by NEXO',()=>{
+ assert.ok(weaponDefinition(id));assert.equal(salvageDefinition('weapons',id),weaponDefinition(id));
+ assert.equal(weaponPrice(id),null);assert.ok(!NEXO_WEAPON_CATALOG.some(w=>w.id===id));
+ const units=addExtractedSalvage(normalizeEquipmentUnits(null),[{group:'weapons',id,quantity:1}]);
+ const wallet={balance:9999,equipmentUnits:units};
+ assert.equal(normalizeEquipmentUnits(wallet).weapons[id],1);
+ assert.ok(normalizeWeaponLicenses([id]).includes(id));
+ assert.equal(vendorQuantity(wallet,'weapons',id),0);
+ assert.equal(equipmentUnitTradePlan(wallet,'weapons',id,'buy').ok,false);
+ assert.equal(equipmentUnitTradePlan(wallet,'weapons',id,'sell').ok,false);
+ assert.ok(!marketInventory(wallet,'smgs').some(w=>w.id===id));
+ assert.ok(marketInventory(wallet,'smgs','owned').some(w=>w.id===id));
+ assert.ok(initializeWeaponInstances(units.weapons).ledger.items.some(w=>w.model===id));
+});

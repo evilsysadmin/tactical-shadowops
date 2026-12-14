@@ -1,16 +1,18 @@
+import {unanalysedWeaponLabel,validMarkingVisibility,visibleWeaponArtModel} from './equipmentMarkings.js';
 import {weaponDefinition,STARTER_WEAPON} from './loadout.js';
 import {accessoryDefinition} from './accessoryCatalog.js';
+import {createEnemyProfile} from './enemyProfiles.js';
 
-// Prototype fictional guard inventory: stable for a given roster position.
-// A search records recovery once; the wallet changes only on extraction.
-const weapons=['sidearm','glock17','sidearm','mp5'];
-const accessories=['optic','extended-mag','suppressor'];
+// Old snapshots had no inventory. Keep their original deterministic loot
+// contract only for that legacy shape, never for a new explicit empty inventory.
 const item=(group,id,quantity=1)=>({group,id,quantity});
-export function guardSalvage(index){
- if(!Number.isSafeInteger(index)||index<0)return [];
- const items=[item('weapons',weapons[index%weapons.length])];
- if(index%3===2)items.push(item('accessories',accessories[Math.floor(index/3)%accessories.length]));
- return items;
+const count=n=>Number.isSafeInteger(n)&&n>=0?n:0;
+export function guardInventory(index,guard){
+ const source=guard&&Object.hasOwn(guard,'inventory')?guard.inventory:createEnemyProfile(index)?.inventory;
+ return {equipment:Array.isArray(source?.equipment)?source.equipment.filter(e=>salvageDefinition(e?.group,e?.id)&&Number.isSafeInteger(e.quantity)&&e.quantity>0).map(e=>({...e})):[],rounds:count(source?.rounds),keycards:count(source?.keycards),medkits:count(source?.medkits),...(guard&&Object.hasOwn(guard,'inventory')&&source?.jammers===1?{jammers:1}:{})};
+}
+export function guardSalvage(index,guard){
+ return guardInventory(index,guard).equipment;
 }
 export function salvageDefinition(group,id){
  if(group==='weapons'&&id!==STARTER_WEAPON.id)return weaponDefinition(id);
@@ -32,7 +34,10 @@ export function collectedSalvage(state){
  };
  for(const [index,guard] of (state?.guards??[]).entries()){
   if(guard.hp!==0||guard.searched!==true||guard.salvageRecovered!==true)continue;
-  for(const entry of guardSalvage(index))collect(entry);
+  // New searches persist the exact transferred equipment; old snapshots
+  // retain their pre-existing legacy recovery. No fallback for explicit inventory.
+  const recovered=Object.hasOwn(guard,'recoveredObjects')?explicitRecoveredObjects(guard).map(({group,id})=>({group,id,quantity:1})):Array.isArray(guard.recoveredEquipment)?guard.recoveredEquipment:guardSalvage(index,guard);
+  for(const entry of recovered)if(salvageDefinition(entry?.group,entry?.id)&&Number.isSafeInteger(entry.quantity)&&entry.quantity>0)collect(entry);
  }
  if(state?.objectiveSalvageRecovered===true)for(const entry of objectiveSalvage('primary'))collect(entry);
  if(state?.intelSalvageRecovered===true&&state.intel?.collected===true)for(const entry of objectiveSalvage('intel'))collect(entry);
@@ -40,6 +45,14 @@ export function collectedSalvage(state){
 }
 export function salvageLabel(items=[]){
  return items.map(({group,id,quantity})=>{const def=salvageDefinition(group,id);return def?def.name+(quantity>1?' ×'+quantity:''):'';}).filter(Boolean).join(' · ');
+}
+// Readable markings are observable; technical characteristics remain unknown.
+export function salvageDisplayName(group,id,markingVisibility){
+ const def=salvageDefinition(group,id);
+ return def?(group==='weapons'?unanalysedWeaponLabel(id,markingVisibility):def.name):'';
+}
+export function salvageDisplayLabel(items=[]){
+ return items.map(({group,id,quantity})=>{const name=salvageDisplayName(group,id);return name?name+(quantity>1?' ×'+quantity:''):'';}).filter(Boolean).join(' · ');
 }
 // Immutable projection. Invalid IDs, counts or overflow cannot grant stock.
 // The caller commits stock, credits and the run ID in the same wallet write.
@@ -54,4 +67,100 @@ export function addExtractedSalvage(units,items=[]){
   next[group][id]=total;
  }
  return next;
+}
+
+// Conditions are not part of the public search preview. Record only the
+// condition of equipment actually transferred from this enemy's inventory.
+export function recoveredWeaponConditions(index,guard){
+ const source=guard&&Object.hasOwn(guard,'inventory')?guard.inventory:createEnemyProfile(index)?.inventory;
+ const result=[];
+ for(const entry of guardSalvage(index,guard)){
+  if(entry.group!=='weapons')continue;
+  const values=source?.weaponConditions?.[entry.id];
+  if(!Array.isArray(values)||values.length!==entry.quantity||!values.every(n=>Number.isSafeInteger(n)&&n>=0&&n<=100))continue;
+  const marks=source?.weaponMarkings?.[entry.id];
+  const valid=Array.isArray(marks)&&marks.length===entry.quantity&&marks.every(validMarkingVisibility);
+  for(const [i,condition] of values.entries())result.push({model:entry.id,condition,...(valid?{markingVisibility:marks[i]}:{})});
+ }
+ return result;
+}
+export function collectedWeaponConditions(state){
+ return (state?.guards??[]).flatMap(g=>{
+  if(g.hp!==0||g.searched!==true||g.salvageRecovered!==true)return [];
+  if(Object.hasOwn(g,'recoveredObjects'))return explicitRecoveredObjects(g).filter(e=>e.group==='weapons'&&e.condition!==undefined).map(e=>({model:e.id,condition:e.condition,...(e.markingVisibility!==undefined?{markingVisibility:e.markingVisibility}:{})}));
+  return Array.isArray(g.recoveredWeaponConditions)?g.recoveredWeaponConditions:[];
+ });
+}
+
+// Individual fictional inventory objects. The new shape is authoritative;
+// old saved missions retain their existing count-based representation.
+export function makeRecoveredObjects(index,owner,entries,conditions=[]){
+ if(!Number.isSafeInteger(index)||index<0||typeof owner!=='string'||!owner||!Array.isArray(entries))return null;
+ const result=[],queues=new Map();
+ for(const entry of conditions){
+  if(!entry||!Number.isSafeInteger(entry.condition)||entry.condition<0||entry.condition>100)continue;
+  const q=queues.get(entry.model)??[];q.push(entry);queues.set(entry.model,q);
+ }
+ for(const entry of entries){
+  if(!salvageDefinition(entry?.group,entry?.id)||!Number.isSafeInteger(entry.quantity)||entry.quantity<1||entry.quantity>1024-result.length)return null;
+  for(let n=0;n<entry.quantity;n++){
+   const source=entry.group==='weapons'?queues.get(entry.id)?.shift():undefined;
+   result.push({uid:'body:'+index+':'+result.length,owner,group:entry.group,id:entry.id,...(source?{condition:source.condition}:{}),...(validMarkingVisibility(source?.markingVisibility)?{markingVisibility:source.markingVisibility}:{})});
+  }
+ }
+ return result;
+}
+export function explicitRecoveredObjects(guard){
+ if(!Array.isArray(guard?.recoveredObjects)||guard.recoveredObjects.length>1024)return [];
+ const ids=new Set(),result=[];
+ for(const item of guard.recoveredObjects){
+  if(!item||typeof item.uid!=='string'||!item.uid||ids.has(item.uid)||typeof item.owner!=='string'||!item.owner||!salvageDefinition(item.group,item.id))return [];
+  if(item.condition!==undefined&&(!Number.isSafeInteger(item.condition)||item.condition<0||item.condition>100))return [];
+  if(item.markingVisibility!==undefined&&(item.group!=='weapons'||!validMarkingVisibility(item.markingVisibility)))return [];
+  ids.add(item.uid);result.push(item);
+ }
+ return result;
+}
+export function ownedRecoveredEntries(guard,owner){
+ if(guard?.hp!==0||guard.searched!==true||guard.salvageRecovered!==true||!owner)return [];
+ if(Object.hasOwn(guard,'recoveredObjects'))return explicitRecoveredObjects(guard).filter(e=>e.owner===owner).map(({group,id})=>({group,id,quantity:1}));
+ return guard.recoveredBy===owner&&Array.isArray(guard.recoveredEquipment)?guard.recoveredEquipment:[];
+}
+
+// Display-only debrief. Group by observable labels, never by hidden model.
+// Keep settlement counts and technical condition records untouched, including
+// on failure where settlement intentionally omits the condition records.
+export function collectedSalvageRows(state){
+ const counts=new Map();
+ const add=(group,id,quantity,markingVisibility)=>{
+  const name=salvageDisplayName(group,id,markingVisibility);
+  if(!name||!Number.isSafeInteger(quantity)||quantity<=0)return;
+  // Do not infer a model from absent, partial or unreadable markings.
+  const artId=group==='accessories'?id:markingVisibility==='full'?visibleWeaponArtModel(id,markingVisibility):null;
+  const previous=counts.get(name);
+  if(previous){previous.quantity+=quantity;if(previous.group!==group||previous.artId!==artId)previous.artId=null;}
+  else counts.set(name,{name,quantity,group,artId});
+ };
+ for(const [index,g] of (state?.guards??[]).entries()){
+  if(g.hp!==0||g.searched!==true||g.salvageRecovered!==true)continue;
+  if(Object.hasOwn(g,'recoveredObjects')){
+   for(const o of explicitRecoveredObjects(g))add(o.group,o.id,1,o.markingVisibility);
+   continue;
+  }
+  const entries=Array.isArray(g.recoveredEquipment)?g.recoveredEquipment:guardSalvage(index,g);
+  for(const e of entries){
+   if(e.group!=='weapons'){add(e.group,e.id,e.quantity);continue;}
+   const records=Array.isArray(g.recoveredWeaponConditions)?g.recoveredWeaponConditions.filter(c=>c?.model===e.id):[];
+   if(!Number.isSafeInteger(e.quantity)||e.quantity<=0)continue;
+   const marked=records.slice(0,e.quantity);
+   for(const c of marked)add(e.group,e.id,1,validMarkingVisibility(c.markingVisibility)?c.markingVisibility:undefined);
+   add(e.group,e.id,e.quantity-marked.length);
+  }
+ }
+ if(state?.objectiveSalvageRecovered===true)for(const e of objectiveSalvage('primary'))add(e.group,e.id,e.quantity);
+ if(state?.intelSalvageRecovered===true&&state.intel?.collected===true)for(const e of objectiveSalvage('intel'))add(e.group,e.id,e.quantity);
+ return [...counts.values()];
+}
+export function collectedSalvageDisplay(state){
+ return collectedSalvageRows(state).map(({name,quantity})=>name+(quantity>1?' ×'+quantity:'')).join(' · ');
 }

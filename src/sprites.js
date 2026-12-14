@@ -1,3 +1,4 @@
+import {actorArtOriginX} from './actorArtAnchor.js';
 // Tactical Shadowops uses its own public R2 bucket. Atlas assets are versioned
 // independently so older deployments can keep using sprites/v1.
 export const DEFAULT_SPRITE_BASE='https://pub-f0be1794299649a098887e77cc80047e.r2.dev/sprites/v3';
@@ -18,13 +19,17 @@ export function atlasFrame(key,name,width,height){
 }
 // Presentation scale only: atlas cells include transparent padding.
 export const ACTOR_DISPLAY_SIZE=56;
-export function actorPose(p,angle,moving,shooting=false){
+export function actorPose(p,angle,moving,shooting=false,hostile=false){
  const step=Math.floor((p.stride||0)*4)%2;
  // Vega's art faces north from behind; Echo and guard art faces south from the
  // front. Convert the world heading to each atlas's authored facing direction.
  const atlasFacing=p.name==='Vega'?-Math.PI/2:Math.PI/2;
  const rotation=angle-atlasFacing;
  if(p.hp===0)return {frame:'down',rotation:0,size:ACTOR_DISPLAY_SIZE};
+ // Guards do not yet have authored directional aim art. Keep a living guard
+ // upright in combat instead of selecting the ambiguous legacy aim cell.
+ // Real shots still drive recoil, tint and tracers independently of pose.
+ if(hostile&&(shooting||p.mode==='combat'||p.target!=null))return {frame:moving&&!shooting?(step?'walkB':'walkA'):'idle',rotation,size:ACTOR_DISPLAY_SIZE};
  if(p.crouch){if(shooting||p.target!=null)return {frame:'crouchAim',rotation,size:ACTOR_DISPLAY_SIZE};if(moving)return {frame:step?'sneakB':'sneakA',rotation,size:ACTOR_DISPLAY_SIZE};return {frame:'crouch',rotation,size:ACTOR_DISPLAY_SIZE};}
  if(shooting||p.mode==='combat'||p.target!=null)return {frame:'aim',rotation,size:ACTOR_DISPLAY_SIZE};
  if(moving)return {frame:step?'walkB':'walkA',rotation,size:ACTOR_DISPLAY_SIZE};
@@ -58,4 +63,18 @@ export function loadPremium(scene,base,onChange){
 }
 export function fitFrame(sprite,size){
  const frame=sprite.frame;const scale=size/Math.max(frame.realWidth,frame.realHeight);sprite.setScale(scale);
+}
+
+// Authored directional poses already encode their silhouette and stride.
+// Preserve the same cell footprint across idle/walk/aim. Legacy art keeps
+// its procedural motion and fall effects; neither affects simulation.
+export function applyActorFrame(sprite,{texture,frame,size,directional=false,falling=false,fallProgress=0,motionScale=1}){
+ if(sprite.texture.key!==texture)sprite.setTexture(texture,frame);
+ else if(sprite.frame.name!==frame)sprite.setFrame(frame);
+ // The world position remains the simulation center. Compensate only the
+ // measured horizontal art registration, and restore center on fallback.
+ const originX=directional&&!falling?actorArtOriginX(texture,frame):.5;
+ if(sprite.originX!==originX||sprite.originY!==.5)sprite.setOrigin(originX,.5);
+ const factor=falling?1-.12*Math.sin(Math.PI*fallProgress):directional?1:motionScale;
+ fitFrame(sprite,size*factor);
 }

@@ -10,13 +10,16 @@ permissions:
   contents: read
 
 concurrency:
-  group: prototype-ci-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  # Superseded PR runs can be cancelled; a main push owns its immutable candidate.
+  # Infra still admits only current exact green main, never an older artifact.
+  group: prototype-ci-${{ github.workflow }}-${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && github.sha || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   validate:
     runs-on: ubuntu-24.04
-    timeout-minutes: 8
+    # Leave room to upload the staging candidate after the full browser suite.
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -33,11 +36,17 @@ jobs:
       - name: Test simulation
         run: npm test
       - name: Build
+        env:
+          VITE_SOURCE_SHA: ${{ github.sha }}
         run: npm run build
       - name: Verify protected staging distribution contract
         run: node scripts/check-staging-dist.mjs
       - name: Public equipment art health (informational)
         run: node scripts/check-weapon-art.mjs --informational
+      - name: Directional character art R2 health (informational)
+        run: node scripts/check-idle-art.mjs
+      - name: Hideout panoramas R2 health (informational)
+        run: node scripts/check-hideout-art.mjs --informational
       - name: Restore Chromium download
         uses: actions/cache@v4
         with:

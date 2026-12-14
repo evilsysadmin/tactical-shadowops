@@ -50,3 +50,23 @@ test('outage or missing acknowledgement never enables more writes',async()=>{
  assert.equal((await session.choose('local')).status,'local_only');
  assert.equal((await session.flush()).status,'local_only');
 });
+
+test('local edits during initial load never silently authorize writes',async()=>{
+ const storage=memory(10);let finish;
+ const transport={load:()=>new Promise(resolve=>{finish=resolve;})};
+ const session=createSaveReconciliation({storage,transport});
+ const pending=session.start();
+ storage.setItem(SAVE_SLOTS.economy,JSON.stringify(snapshot(12).slots.economy));
+ finish({status:'available',revision:2,snapshot:snapshot(10)});
+ assert.equal((await pending).status,'local_changed');
+ assert.equal((await session.flush()).status,'local_changed');
+});
+test('stopped reconciliation ignores late server acknowledgements',async()=>{
+ const storage=memory();let finish;
+ const transport={load:async()=>({status:'empty',revision:0}),save:()=>new Promise(resolve=>{finish=resolve;})};
+ const session=createSaveReconciliation({storage,transport});
+ await session.start();storage.setItem(SAVE_SLOTS.economy,JSON.stringify(snapshot(10).slots.economy));
+ const pending=session.flush();session.stop();finish({status:'saved',revision:1});
+ assert.equal((await pending).status,'stopped');
+ assert.equal((await session.flush()).status,'stopped');
+});

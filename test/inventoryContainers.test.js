@@ -104,6 +104,10 @@ test('using a specific kit consumes its compartment, not the other kit; undo res
  assert.ok(sim.useMedkit(0,second.uid));
  assert.equal(a.loadout.medkits,1);
  assert.equal(kits()[0].container,'backpack');
+ // Undo is intentionally unavailable while the heal action is resolving.
+ assert.equal(sim.previewUndo().reason,'phase');
+ for(let i=0;i<10&&sim.state.turn.stage==='action';i++)sim.tick(.1);
+ assert.notEqual(sim.state.turn.stage,'action');
  assert.ok(sim.undo());
  assert.equal(a.loadout.medkits,2);
  assert.equal(kits().find(i=>i.uid===second.uid).container,'vest');

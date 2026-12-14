@@ -485,7 +485,8 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
  function moveContainerItem(uid,target,index=state.selected){
   const plan=previewContainerMove(uid,target,index);if(!plan.ok)return false;
   if(turnMode)remember();
-  state.guards[plan.guard].recoveredObjects=plan.objects;
+  if(plan.consumableContainers)state.agents[index].consumableContainers=plan.consumableContainers;
+  else state.guards[plan.guard].recoveredObjects=plan.objects;
   return true;
  }
  function previewDiscardLoot(group,id,index=state.selected){

@@ -7,7 +7,7 @@ const drags=new WeakMap();
 const selections=new WeakMap();
 const compartmentArt={backpack:'<path d="M17 9V6q7-5 14 0v3M13 13Q13 8 20 8h8q7 0 7 5l4 26q0 5-5 5H14q-5 0-5-5z" fill="#58634c"/><path d="M13 17h22v11H13zM16 31h16v10H16z" fill="#354334"/><path d="M15 20h18M18 34h12M9 29H5v10h6m28-10h4v10h-6" fill="none"/>',vest:'<path d="M11 5h8l5 8 5-8h8l6 17-5 22H10L5 22z" fill="#59674d"/><path d="M14 17h20v7H14zM12 27h7v13h-7zm9 0h6v13h-6zm8 0h7v13h-7z" fill="#354334"/><path d="M14 30h3m6 0h2m6 0h3"/>',belt:'<path d="M4 17q20-6 40 0v14q-20 6-40 0z" fill="#58634c"/><rect x="18" y="18" width="12" height="12" rx="2" fill="#9da78a"/><rect x="6" y="15" width="9" height="20" rx="2" fill="#344334"/><rect x="33" y="15" width="9" height="20" rx="2" fill="#344334"/>',pockets:'<path d="M11 9h26l4 28-17 8-17-8z" fill="#59674d"/><path d="M11 11h26l-4 13H15z" fill="#788368"/><path d="M14 30v7l10 5 10-5v-7" fill="none"/><circle cx="24" cy="20" r="2" fill="#b2b89e"/>',loose:'<path d="M5 18h38v25H5zM8 9h32l3 9H5z" fill="#59674d"/><path d="M5 25h38M18 19v12h12V19" fill="none"/>'};
 function compartmentIcon(doc,id){const el=doc.createElement('span');el.className='field-compartment-art';el.setAttribute('aria-hidden','true');el.innerHTML='<svg viewBox="0 0 48 48" stroke="#a4af93" stroke-width="1.3" stroke-linejoin="round">'+compartmentArt[id??'loose']+'</svg>';return el;}
-const explanation=reason=>({capacity:'Sin espacio disponible',phase:'Espera tu turno',pause:'Pausa para organizar',busy:'Operativo ocupado',inactive:'Operación no activa','not-owned':'Objeto no disponible'}[reason]||'No disponible');
+const explanation=reason=>({capacity:'Sin espacio disponible',container:'Necesita un compartimento',phase:'Espera tu turno',pause:'Pausa para organizar',busy:'Operativo ocupado',inactive:'Operación no activa','not-owned':'Objeto no disponible'}[reason]||'No disponible');
 // Compact organization view; each loose item is shown once by its actual UID.
 // Keep the overview visible, and the per-object controls behind disclosure.
 export function renderContainerOrganizer(root,state,agent,{preview,move}={}){
@@ -25,7 +25,7 @@ export function renderContainerOrganizer(root,state,agent,{preview,move}={}){
  const status=root.querySelector('[data-grid-selection]');
  if(status)status.textContent=selectedItem?selectedItem.label+' · '+selectedItem.load+' u · Elige un destino':'Toca un objeto y después un contenedor, o arrástralo.';
  const tile=item=>{
-  const button=doc.createElement('button');button.type='button';button.className='field-inventory-item';button.dataset.gridObject=item.uid;
+  const button=doc.createElement('button');button.type='button';button.className='field-inventory-item';button.dataset.gridObject=item.uid;button.dataset.itemGroup=item.group;
   button.setAttribute('aria-label',item.label+' · '+item.load+' u');button.setAttribute('aria-pressed',String(selected===item.uid));button.title=item.label+' · '+item.load+' u';
   button.append(inventoryThumbnail(item.group,item.artId,doc,null,item.group==='weapons'&&!item.artId));
   const size=doc.createElement('small');size.textContent=item.load+' u';button.append(size);
@@ -67,10 +67,10 @@ export function renderContainerOrganizer(root,state,agent,{preview,move}={}){
  };
  overview.replaceChildren(zoneView({id:null,name:'Material sin guardar'},items.filter(i=>i.container===null)),...zones.map(z=>zoneView(z,items.filter(i=>i.container===z.id))));
  list.replaceChildren();
- if(!items.length){const empty=doc.createElement('small');empty.textContent='Sin objetos recuperados sueltos asignables';list.append(empty);return;}
+ if(!items.length){const empty=doc.createElement('small');empty.textContent='Sin objetos sueltos asignables';list.append(empty);return;}
  for(const [index,item] of items.entries()){
   const row=doc.createElement('label'),name=doc.createElement('span'),select=doc.createElement('select');
-  row.dataset.containerItem=item.uid;name.textContent=item.label+' · '+item.load+' u';
+  row.dataset.containerItem=item.uid;row.dataset.itemGroup=item.group;name.textContent=item.label+' · '+item.load+' u';
   name.draggable=plans[index].some(({plan})=>plan?.ok);
   if(name.draggable)name.title='Arrastra a una zona o usa el selector';
   name.ondragstart=e=>{if(!name.draggable){e.preventDefault();return;}drags.set(root,item.uid);e.dataTransfer.setData('text/plain',item.uid);e.dataTransfer.effectAllowed='move';};

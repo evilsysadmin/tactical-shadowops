@@ -1077,6 +1077,12 @@ try{
    return !!actions&&!!metrics&&!!details&&Boolean(actions.compareDocumentPosition(metrics)&Node.DOCUMENT_POSITION_FOLLOWING)&&Boolean(actions.compareDocumentPosition(details)&Node.DOCUMENT_POSITION_FOLLOWING);
   });
   assert.ok(purchaseOrder,'weapon trade comes before statistics in reading and focus order');
+  const counterStyle=await stockPage.locator('#market-list .armory-item:visible').evaluate(card=>{
+   const title=card.querySelector('.fixer-item-head'),metrics=card.querySelector('.fixer-item-metrics>span');
+   return {titleBackground:getComputedStyle(title).backgroundColor,metricBackground:getComputedStyle(metrics).backgroundColor};
+  });
+  assert.equal(counterStyle.titleBackground,'rgba(0, 0, 0, 0)','weapon heading is no longer a nested panel');
+  assert.equal(counterStyle.metricBackground,'rgba(0, 0, 0, 0)','weapon metrics are no longer nested cards');
   assert.match(await stockPage.locator('#market-list .nexo-showcase-nav option:checked').textContent(),/^\d+\/\d+ · /);
   assert.equal(await stockPage.locator('#market-list .nexo-showcase-nav output').evaluate(e=>e.getBoundingClientRect().height),1,'mobile count does not consume another row');
   await captureNexo(stockPage,'weapons-390',roomSource);

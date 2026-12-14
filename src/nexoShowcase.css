@@ -225,3 +225,21 @@
 #fixer-market :is(#market-accessories,#market-stock) .market-stock-actions button:first-child:not(:disabled){
  background:#ba913f;border-color:#e4c176;color:#141719;font-weight:700;
 }
+
+/* Workshop and dossier indexes use the same shelf navigation as trade. */
+#fixer-market :is(.nexo-file-index,.nexo-workbench-nav){
+ position:relative;grid-template-columns:44px minmax(0,1fr) 44px auto;
+ align-items:end;gap:6px;
+}
+#fixer-market :is(.nexo-file-index,.nexo-workbench-nav) label{grid-column:auto}
+#fixer-market :is(.nexo-file-index,.nexo-workbench-nav) select{font-size:.88rem}
+@media(max-width:620px){
+ #fixer-market :is(.nexo-file-index,.nexo-workbench-nav){
+  grid-template-columns:44px minmax(0,1fr) 44px;
+  align-items:center;padding:3px 0 6px;gap:4px;
+ }
+ #fixer-market :is(.nexo-file-index,.nexo-workbench-nav) :is(.nexo-index-caption,output){
+  position:absolute;width:1px;height:1px;padding:0;overflow:hidden;
+  clip-path:inset(50%);white-space:nowrap;
+ }
+}

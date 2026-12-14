@@ -1786,6 +1786,13 @@ try{
    localStorage.setItem(key,JSON.stringify(fixture));
    sessionStorage.setItem('extraction-smoke-fixture','1');
   },{key:saveKey,fixture});
+  // Leave the dedicated portraits pending until the report is on screen.
+  let releasePortraits;
+  const portraitGate=new Promise(resolve=>{releasePortraits=resolve;});
+  await extractionPage.route('**/art/operatives/v1/*-portrait.webp',async route=>{
+   await portraitGate;
+   await route.fulfill({status:200,contentType:'image/png',headers:{'access-control-allow-origin':'*'},body:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jR1sAAAAASUVORK5CYII=','base64')});
+  });
   await extractionPage.reload({waitUntil:'domcontentloaded'});
   const field=extractionPage.locator('#game canvas'),report=extractionPage.locator('#report');
   await field.waitFor({state:'visible',timeout:60000});
@@ -1798,6 +1805,12 @@ try{
   await extractionPage.mouse.click(target.x,target.y);
   await report.waitFor({state:'visible'});
   assert.equal(await report.getAttribute('data-outcome'),'success');
+  releasePortraits();
+  await extractionPage.waitForFunction(()=>['portrait-0','portrait-1'].every(id=>document.getElementById(id).dataset.portraitArt==='illustrated'));
+  assert.ok(await report.locator('.report-portrait').evaluateAll(nodes=>nodes.length===2&&nodes.every((node,i)=>{
+   const copy=node.querySelector('canvas'),source=document.getElementById('portrait-'+i);
+   return copy&&copy.toDataURL()===source.toDataURL();
+  })),'late illustrated portraits reach an already open extraction report');
   assert.equal(await extractionPage.evaluate(()=>document.activeElement?.id),'report-title');
   assert.ok(await extractionPage.locator('#game').evaluate(node=>!!node.closest('[inert]')),'field controls are inert behind the report');
   await extractionPage.locator('#pause').evaluate(button=>button.focus());

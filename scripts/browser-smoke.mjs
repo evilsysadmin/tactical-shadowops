@@ -1605,6 +1605,7 @@ try{
   };
   const workbench=sizingNexo.locator('.nexo-workbench-nav select');
   assert.equal(await workbench.locator('option').count(),2);
+  assert.match(await workbench.locator('option:checked').textContent(),/^\d+\/2 · #/);
   assert.equal(await sizingNexo.locator('[data-service-serial]').count(),1);
   await workbench.selectOption('4');
   const initialArt=await artDimensions(4);
@@ -1617,6 +1618,8 @@ try{
   for(const width of [360,390,430]){
    await identificationPage.setViewportSize({width,height:844});
    assert.equal(await sizingNexo.evaluate(e=>e.scrollWidth>e.clientWidth+1),false);
+   const shelf=await sizingNexo.locator('.nexo-workbench-nav').evaluate(nav=>[...nav.querySelectorAll('button,select')].map(e=>{const r=e.getBoundingClientRect();return {top:r.top,height:r.height};}));
+   assert.ok(shelf.every(e=>Math.abs(e.top-shelf[0].top)<1&&e.height>=44),'workbench navigation uses one touch-friendly row');
   }
   await identificationPage.setViewportSize({width:1280,height:900});
 
@@ -1733,6 +1736,15 @@ try{
   assert.ok(await offer.locator('.nexo-offer-actions [data-nexo-accept]').isVisible());
   assert.equal(await offer.locator('.nexo-offer-details').evaluate(e=>e.open),false);
   await captureNexo(patronPage,'contract-1280');
+  assert.match(await files.locator('option:checked').textContent(),/^\d{2}\/\d{2} · /);
+  for(const width of [360,390,430]){
+   await patronPage.setViewportSize({width,height:844});
+   const geometry=await patronPage.locator('.nexo-file-index').evaluate(nav=>({overflow:nav.scrollWidth>nav.clientWidth+1,controls:[...nav.querySelectorAll('button,select')].map(e=>{const r=e.getBoundingClientRect();return {top:r.top,height:r.height};})}));
+   assert.ok(!geometry.overflow&&geometry.controls.every(e=>Math.abs(e.top-geometry.controls[0].top)<1&&e.height>=44),'contract navigation uses one touch-friendly row');
+   assert.equal(await files.inputValue(),'job:rook-warehouse');
+  }
+  await captureNexo(patronPage,'contract-430');
+  await patronPage.setViewportSize({width:1280,height:900});
   assert.ok(await offer.locator('[data-nexo-negotiate]').isHidden());
   await offer.locator('.nexo-offer-details > summary').click();
   assert.ok(await offer.locator('[data-nexo-negotiate]').isVisible());

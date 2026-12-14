@@ -181,3 +181,13 @@
  #fixer-market .nexo-showcase-nav{padding:3px 0;gap:4px}
  #fixer-market #market-stock>p.briefing-note{margin:4px 0;line-height:1.35}
 }
+
+/* The weapon selector already announces its position. On phones keep the
+   live count for assistive technology without consuming a second row. */
+@media(max-width:620px){
+ #fixer-market #market-list .nexo-showcase-nav{position:relative}
+ #fixer-market #market-list .nexo-showcase-nav output{
+  position:absolute;width:1px;height:1px;padding:0;overflow:hidden;
+  clip-path:inset(50%);white-space:nowrap;
+ }
+}

@@ -1436,3 +1436,7 @@ body[data-mode=turns] .operative[data-watched=true]{border-color:#f0a17e;box-sha
 body[data-mode=turns] .operative[data-watched=true] .unit-state{color:#ffd2b8;font-weight:700}
 body[data-deployment=deployed][data-mode=turns] #bar #pause[data-watched=true]{background:#713e36;border-color:#f0a17e;color:#ffe8dc}
 body[data-deployment=deployed][data-mode=turns] #bar #pause[data-watched=true]:not(:disabled):hover{background:#87473a}
+
+#loot-dialog footer{flex-wrap:wrap}
+#loot-dialog [data-loot-take-all]:not(:disabled){background:#354a39;border-color:#a1b99a}
+@media(max-width:420px){#loot-dialog footer{gap:4px}#loot-dialog footer button{font-size:12px;padding-inline:8px;white-space:nowrap}}

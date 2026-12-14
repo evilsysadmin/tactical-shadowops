@@ -120,7 +120,7 @@ export function createNexoServices(dialog,{getWallet,allowed,identify,maintain,o
   let index=keys.indexOf(selectedFile);
   if(index<0)index=Math.max(0,keys.indexOf('funding'));
   const shelf=doc.createElement('nav');shelf.className='nexo-file-index';shelf.setAttribute('aria-label','Archivo de encargos');
-  const label=doc.createElement('label');label.textContent='ARCHIVO / EXPEDIENTES';
+  const label=doc.createElement('label'),indexCaption=doc.createElement('span');indexCaption.className='nexo-index-caption';indexCaption.textContent='ARCHIVO / EXPEDIENTES';label.append(indexCaption);
   const picker=doc.createElement('select');picker.setAttribute('aria-label','Elegir expediente');
   const prev=doc.createElement('button'),next=doc.createElement('button'),position=doc.createElement('output');
   prev.type=next.type='button';prev.textContent='‹';next.textContent='›';
@@ -128,7 +128,7 @@ export function createNexoServices(dialog,{getWallet,allowed,identify,maintain,o
   position.setAttribute('aria-live','polite');
   for(const [i,file] of files.entries()){
    const option=doc.createElement('option');option.value=keys[i];
-   option.textContent=String(i+1).padStart(2,'0')+' · '+(file.dataset.closedJob?'ARCHIVADO · ':'')+(file.querySelector('strong')?.textContent||'Expediente');picker.append(option);
+   option.textContent=String(i+1).padStart(2,'0')+'/'+String(files.length).padStart(2,'0')+' · '+(file.dataset.closedJob?'ARCHIVADO · ':'')+(file.querySelector('strong')?.textContent||'Expediente');picker.append(option);
   }
   function show(i){
    if(i<0||i>=files.length)return;
@@ -139,7 +139,7 @@ export function createNexoServices(dialog,{getWallet,allowed,identify,maintain,o
   }
   prev.onclick=()=>show(index-1);next.onclick=()=>show(index+1);
   picker.onchange=()=>show(keys.indexOf(picker.value));
-  label.append(picker);shelf.append(label,prev,position,next);list.prepend(shelf);show(index);
+  label.append(picker);shelf.append(prev,label,next,position);list.prepend(shelf);show(index);
  }
  const buttons=new Map();
  function refresh(){
@@ -288,10 +288,10 @@ export function createNexoServices(dialog,{getWallet,allowed,identify,maintain,o
   const index=Math.max(0,current),row=rows[index];
   workbenchSelection[mode]=row.serial;
   const shelf=doc.createElement('nav');shelf.className='nexo-workbench-nav';shelf.setAttribute('aria-label','Unidades en el banco de trabajo');
-  const label=doc.createElement('label');label.textContent='UNIDAD EN EL BANCO';
+  const label=doc.createElement('label'),indexCaption=doc.createElement('span');indexCaption.className='nexo-index-caption';indexCaption.textContent='UNIDAD EN EL BANCO';label.append(indexCaption);
   const picker=doc.createElement('select');picker.setAttribute('aria-label','Elegir unidad');
-  for(const unit of rows){
-   const option=doc.createElement('option');option.value=String(unit.serial);option.textContent='#'+unit.serial+' · '+unit.label;picker.append(option);
+  for(const [i,unit] of rows.entries()){
+   const option=doc.createElement('option');option.value=String(unit.serial);option.textContent=(i+1)+'/'+rows.length+' · #'+unit.serial+' · '+unit.label;picker.append(option);
   }
   picker.value=String(row.serial);
   const prev=doc.createElement('button'),next=doc.createElement('button'),position=doc.createElement('output');
@@ -302,12 +302,12 @@ export function createNexoServices(dialog,{getWallet,allowed,identify,maintain,o
   function choose(serial,focus){
    if(!rows.some(unit=>unit.serial===serial))return;
    workbenchSelection[mode]=serial;signature='';refresh();
-   list.querySelector(focus)?.focus();
+   (list.querySelector(focus)||list.querySelector('.nexo-workbench-nav select'))?.focus({preventScroll:true});
   }
   picker.onchange=()=>choose(Number(picker.value),'.nexo-workbench-nav select');
-  prev.onclick=()=>choose(rows[index-1].serial,'.nexo-workbench-nav button:first-of-type:not(:disabled), .nexo-workbench-nav select');
-  next.onclick=()=>choose(rows[index+1].serial,'.nexo-workbench-nav button:last-of-type:not(:disabled), .nexo-workbench-nav select');
-  label.append(picker);shelf.append(label,prev,position,next);list.append(shelf);
+  prev.onclick=()=>choose(rows[index-1].serial,'.nexo-workbench-nav button:first-of-type:not(:disabled)');
+  next.onclick=()=>choose(rows[index+1].serial,'.nexo-workbench-nav button:last-of-type:not(:disabled)');
+  label.append(picker);shelf.append(prev,label,next,position);list.append(shelf);
   {
    const card=doc.createElement('article');card.className='nexo-service-item';card.dataset.serviceSerial=String(row.serial);
    const name=doc.createElement('strong');name.textContent=row.label;
@@ -325,11 +325,17 @@ export function createNexoServices(dialog,{getWallet,allowed,identify,maintain,o
    button.textContent=(mode==='identify'?'Identificar':'Restaurar al 100 %')+(row.cost===null?'':' · '+row.cost+' CR');
    button.onclick=()=>{
     if(!allowed()||button.disabled)return;
+    const keepFocus=doc.activeElement===button;
     const result=mode==='identify'?identify(row.serial,row.cost):maintain(row.serial,row.condition);
     status.textContent=nexoServiceReceipt(result,row.serial,mode);
     showFixerReaction(dialog,fixerWorkshopReply(result,mode),result);
     if(result?.accepted)workbenchSelection[mode]=(rows[index+1]??rows[index-1])?.serial??null;
     signature='';refresh();onChange();
+    if(keepFocus&&dialog.open){
+     // Don't land on the next paid action when the previous item disappears.
+     const retry=!result?.accepted&&list.querySelector('[data-nexo-action]:not(:disabled)');
+     (retry||list.querySelector('.nexo-workbench-nav select')||buttons.get(mode))?.focus();
+    }
    };
    card.append(button);
    if(row.reason){const note=doc.createElement('small');note.textContent=reasons[row.reason]??'Servicio no disponible';if(row.reason==='funds'&&row.cost!==null)note.textContent+=' · faltan '+Math.max(0,row.cost-wallet.balance)+' CR';card.append(note);}

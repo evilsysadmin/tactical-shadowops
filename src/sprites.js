@@ -19,13 +19,17 @@ export function atlasFrame(key,name,width,height){
 }
 // Presentation scale only: atlas cells include transparent padding.
 export const ACTOR_DISPLAY_SIZE=56;
-export function actorPose(p,angle,moving,shooting=false){
+export function actorPose(p,angle,moving,shooting=false,hostile=false){
  const step=Math.floor((p.stride||0)*4)%2;
  // Vega's art faces north from behind; Echo and guard art faces south from the
  // front. Convert the world heading to each atlas's authored facing direction.
  const atlasFacing=p.name==='Vega'?-Math.PI/2:Math.PI/2;
  const rotation=angle-atlasFacing;
  if(p.hp===0)return {frame:'down',rotation:0,size:ACTOR_DISPLAY_SIZE};
+ // Guards do not yet have authored directional aim art. Keep a living guard
+ // upright in combat instead of selecting the ambiguous legacy aim cell.
+ // Real shots still drive recoil, tint and tracers independently of pose.
+ if(hostile&&(shooting||p.mode==='combat'||p.target!=null))return {frame:moving&&!shooting?(step?'walkB':'walkA'):'idle',rotation,size:ACTOR_DISPLAY_SIZE};
  if(p.crouch){if(shooting||p.target!=null)return {frame:'crouchAim',rotation,size:ACTOR_DISPLAY_SIZE};if(moving)return {frame:step?'sneakB':'sneakA',rotation,size:ACTOR_DISPLAY_SIZE};return {frame:'crouch',rotation,size:ACTOR_DISPLAY_SIZE};}
  if(shooting||p.mode==='combat'||p.target!=null)return {frame:'aim',rotation,size:ACTOR_DISPLAY_SIZE};
  if(moving)return {frame:step?'walkB':'walkA',rotation,size:ACTOR_DISPLAY_SIZE};

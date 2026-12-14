@@ -12,6 +12,38 @@ export const INVENTORY_CONTAINERS=Object.freeze([
 ]);
 const ownerOf=a=>a?.serviceId??a?.name;
 const knownContainer=id=>INVENTORY_CONTAINERS.find(c=>c.id===id);
+// Counts remain authoritative. These are storage slots, not additional
+// inventory. One compartment unit per consumable; global balance unchanged.
+const consumableKinds=[
+ ['medkit','Botiquín',a=>a.loadout?.medkits,['pockets','vest','backpack','belt']],
+ ['jammer','Inhibidor',a=>a.jammers,['belt','pockets','vest','backpack']],
+ ['smoke','Granada de humo',a=>a.smokes,['belt','vest','pockets','backpack']],
+ ['lure','Señuelo',a=>a.lures,['belt','pockets','vest','backpack']]
+];
+const safeCount=n=>Number.isSafeInteger(n)&&n>0?Math.min(n,100):0;
+function addConsumableItems(items,agent){
+ const occupied=Object.fromEntries(INVENTORY_CONTAINERS.map(c=>[c.id,items.reduce((n,i)=>n+(i.container===c.id||i.reservedContainer===c.id?i.load:0),0)]));
+ const pending=[];
+ for(const [id,label,quantity,preferences] of consumableKinds){
+  for(let index=0;index<safeCount(quantity(agent));index++){
+   const uid='consumable:'+id+':'+index;
+   const item={uid,group:'consumables',artId:id,label,load:1,container:null,equipped:false};
+   items.push(item);pending.push({item,preferences});
+  }
+ }
+ const assign=(item,id)=>{
+  const zone=knownContainer(id);
+  if(!zone||occupied[id]+item.load>zone.capacity)return false;
+  item.container=id;occupied[id]+=item.load;return true;
+ };
+ // Existing recovered equipment and explicitly chosen locations come first.
+ for(const {item} of pending)assign(item,agent.consumableContainers?.[item.uid]);
+ for(const {item,preferences} of pending)if(item.container===null){
+  for(const id of preferences)if(assign(item,id))break;
+ }
+ // Legacy or exceptionally full inventories retain visible overflow rather
+ // than hiding, destroying or manufacturing consumables.
+}
 export function containerItems(state,agent){
  const owner=ownerOf(agent),items=[];
  if(!owner)return items;
@@ -31,6 +63,7 @@ export function containerItems(state,agent){
    items.push({uid:o.uid,guard,group:o.group,artId:o.group==='weapons'?visibleWeaponArtModel(o.id,o.markingVisibility):o.id,label:o.group==='weapons'?unanalysedWeaponLabel(o.id,o.markingVisibility):salvageDisplayName(o.group,o.id),load:itemLoad(o.group,o.id),container:n>0?null:knownContainer(o.container)?.id??null,reservedContainer:n>0?knownContainer(o.container)?.id??null:null,equipped:n>0});
   }
  }
+ addConsumableItems(items,agent);
  return items;
 }
 export const looseContainerItems=(state,agent)=>containerItems(state,agent).filter(i=>!i.equipped);
@@ -45,10 +78,16 @@ export function containerMovePlan(state,agent,uid,target){
  const item=containerItems(state,agent).find(i=>i.uid===uid);
  if(!item)return reject('not-owned');
  if(item.equipped)return reject('equipped');
+ if(item.group==='consumables'&&target===null)return reject('container');
  if(item.container===target)return reject('same');
  if(target!==null){
   const c=containerSummary(state,agent).find(c=>c.id===target);
   if(c.used+c.reserved+item.load>c.capacity)return reject('capacity');
+ }
+ if(item.group==='consumables'){
+  const placements=Object.fromEntries(containerItems(state,agent).filter(i=>i.group==='consumables'&&i.container!==null).map(i=>[i.uid,i.container]));
+  placements[uid]=target;
+  return {ok:true,reason:null,consumableContainers:placements};
  }
  const objects=explicitRecoveredObjects(state.guards[item.guard]).map(o=>{
   if(o.uid!==uid)return o;

@@ -398,7 +398,10 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   const explicit=selection?.consumables!==undefined;
   const partition=bodyLootPartition(objects,selection?.ids??null,current.capacity-current.total-(medkit?1:0)-(jammer?1:0),a.serviceId??a.name,explicit&&!!consumables.any);
   const salvage=selection&&partition.ok?lootEntries(partition.taken):lootEntries(objects);
-  const load=pickupLoad(a,carried,salvage,medkit,jammer);
+  // Capacity rejection has already validated the requested IDs. Preview the
+  // selected load rather than all remaining objects on the body.
+  const overCapacityIds=partition.reason==='capacity'&&Array.isArray(selection?.ids)?new Set(selection.ids):null;
+  const load=pickupLoad(a,carried,overCapacityIds?lootEntries(objects.filter(o=>overCapacityIds.has(o.uid))):salvage,medkit,jammer);
   const failure=selection&&selection.guard!==gi?'stale':!consumables.ok?'invalid-selection':!partition.ok?partition.reason:explicit&&!consumables.any&&!partition.taken.length?'empty':g?.searched&&!consumables.any&&!partition.taken.length?'empty':!load.ok?'capacity':null;
   const why=reason??failure,available=consumables.available;
   return {ok:why===null,reason:why,ap,guard:gi,rounds,keycards,keycard:keycards>0&&state.keycards===0,medkit,jammer,salvage,load,choices:bodyLootChoices(objects),availableConsumables:available,canSelect:reason===null&&(objects.length>0||available.rounds>0||available.keycards>0||available.medkit||available.jammer)};
@@ -482,7 +485,8 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
  function moveContainerItem(uid,target,index=state.selected){
   const plan=previewContainerMove(uid,target,index);if(!plan.ok)return false;
   if(turnMode)remember();
-  state.guards[plan.guard].recoveredObjects=plan.objects;
+  if(plan.consumableContainers)state.agents[index].consumableContainers=plan.consumableContainers;
+  else state.guards[plan.guard].recoveredObjects=plan.objects;
   return true;
  }
  function previewDiscardLoot(group,id,index=state.selected){
@@ -768,6 +772,18 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
  }
  function blowCover(a,why){if(!a.disguised)return;a.disguised=false;notify(a.name+': '+why);}
  function sees(g,a){if(g.hp===0||a.hp===0||a.hidden!=null)return false;const d=dist(g,a),ang=Math.atan2(a.y-g.y,a.x-g.x);if(passes(a,d))return false;return d<=detectRange(a,g)&&Math.abs(Math.atan2(Math.sin(ang-g.angle),Math.cos(ang-g.angle)))<.62&&clearSight(g,a);}
+ // Read-only snapshot of current sight lines. This uses the same guard and
+ // camera eligibility as detection, including smoke, disguises and power.
+ function currentWatch(){
+  const watched=state.agents.map(()=>({guards:0,cameras:0}));
+  for(const g of state.guards)for(let i=0;i<state.agents.length;i++)if(sees(g,state.agents[i]))watched[i].guards++;
+  for(const camera of state.security.sensors){
+   if(!cameraPowered(camera))continue;
+   const i=state.agents.findIndex(a=>a.hidden==null&&!passes(a,Infinity)&&sensorSees(camera,a,state.time,clearSight));
+   if(i>=0)watched[i].cameras++;
+  }
+  return watched;
+ }
  // Air vents: an operative at one grate crawls out of the other. Guards never use them.
  const VENT_REACH=.95;
  function previewVent(index=state.selected){
@@ -1144,6 +1160,6 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   notify('Retirada ordenada. Operación abandonada.');
   return true;
  }
- api={abortMission,previewUndo,undo,previewRescue,escortRescue,previewRescueTreatment,treatRescue,previewCarry,carry,previewRevive,revive,previewVent,crawl,previewDisguise,disguise,previewSmoke,throwSmoke,smokeBlocks,previewSearch,searchBody,previewLootAccessory,useLootAccessory,previewLootWeapon,useLootWeapon,previewRestoreStowed,restoreStowed,previewDiscardLoot,discardLoot,previewTransferLoot,transferLoot,previewContainerMove,moveContainerItem,snapshot,restore:snap=>{undoStack=[];return restore(snap);},previewHide,hide,lightAt,cameraPowered,guardFlashlight,detectRange,state,geometry,previewHack,hack,previewCameraShot,shootCamera,previewCameraJam,jamCamera,previewTakedown,takedown,previewLure,throwLure,previewDrag,drag,order,tick,path,sight,sees,objective,exit,cell,w,h,selection,select,toggleCrouch,stop,doorAt,doors,opaque,canReachDoor,interactDoor,doorTime,attack,clearTravel,smoothRoute,hold,release,endTurn,previewMove,reachableSamples,previewAttack,previewDestinationProtection,toggleOverwatch,previewReload,reload,previewEquip,equip,previewMedkit,useMedkit,canConfigureArmory,armoryEquip,armoryAccessory,sealDeployment};
+  api={abortMission,previewUndo,undo,previewRescue,escortRescue,previewRescueTreatment,treatRescue,previewCarry,carry,previewRevive,revive,previewVent,crawl,previewDisguise,disguise,previewSmoke,throwSmoke,smokeBlocks,currentWatch,previewSearch,searchBody,previewLootAccessory,useLootAccessory,previewLootWeapon,useLootWeapon,previewRestoreStowed,restoreStowed,previewDiscardLoot,discardLoot,previewTransferLoot,transferLoot,previewContainerMove,moveContainerItem,snapshot,restore:snap=>{undoStack=[];return restore(snap);},previewHide,hide,lightAt,cameraPowered,guardFlashlight,detectRange,state,geometry,previewHack,hack,previewCameraShot,shootCamera,previewCameraJam,jamCamera,previewTakedown,takedown,previewLure,throwLure,previewDrag,drag,order,tick,path,sight,sees,objective,exit,cell,w,h,selection,select,toggleCrouch,stop,doorAt,doors,opaque,canReachDoor,interactDoor,doorTime,attack,clearTravel,smoothRoute,hold,release,endTurn,previewMove,reachableSamples,previewAttack,previewDestinationProtection,toggleOverwatch,previewReload,reload,previewEquip,equip,previewMedkit,useMedkit,canConfigureArmory,armoryEquip,armoryAccessory,sealDeployment};
  return api;
 }

@@ -1251,7 +1251,10 @@ el('scenario-select').onchange=()=>navigateScenario(el('scenario-select').value)
 function returnToMissionSelection(){
  if(!confirmWithdrawal())return;
  if(sideSelection.requested||campaignStage!==null||followupId){navigateScenario(BLACK_ENVELOPE_ID);return;}
- reset(sim.state.mode,true);writeSave();(el('free-operations').open?el('open-briefing'):el('free-operations').querySelector('summary')).focus();
+ reset(sim.state.mode,true);writeSave();
+ const operations=el('free-operations');
+ operations.open=true;
+ (el(scenario.button)??operations.querySelector('summary')).focus();
 }
 el('return-missions').onclick=returnToMissionSelection;
 el('report-missions').onclick=returnToMissionSelection;

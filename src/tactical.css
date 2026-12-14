@@ -1430,3 +1430,9 @@ body[data-deployment=deployed] #report[data-tone=failure]:not([hidden]){--field-
  body[data-deployment=deployed] #camera-bar{flex-wrap:wrap}
  body[data-deployment=deployed] #camera-bar button{min-width:30px}
 }
+
+/* Current sight is a warning, not a forecast of the enemy phase. */
+body[data-mode=turns] .operative[data-watched=true]{border-color:#f0a17e;box-shadow:inset 0 0 0 1px #f0a17e55,0 0 10px #d6664433}
+body[data-mode=turns] .operative[data-watched=true] .unit-state{color:#ffd2b8;font-weight:700}
+body[data-deployment=deployed][data-mode=turns] #bar #pause[data-watched=true]{background:#713e36;border-color:#f0a17e;color:#ffe8dc}
+body[data-deployment=deployed][data-mode=turns] #bar #pause[data-watched=true]:not(:disabled):hover{background:#87473a}

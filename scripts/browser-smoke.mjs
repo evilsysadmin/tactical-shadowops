@@ -1352,6 +1352,7 @@ try{
   assert.equal(await picker.locator('[data-loot-choices] input').isChecked(),false);
   assert.equal(await picker.locator('.body-loot-receiver meter').count(),1);
   assert.ok(await picker.locator('.body-loot-anatomy svg').isVisible());
+  assert.equal(await picker.locator('[data-anatomy-zone]').count(),0,'enemy silhouette must not clone friendly storage targets');
   assert.equal(await picker.locator('.body-loot-marker.selected').count(),0);
   assert.ok(await picker.locator('[data-loot-confirm]').isDisabled());
   assert.equal(await picker.locator('[data-loot-rounds]').inputValue(),'0');
@@ -1408,7 +1409,7 @@ try{
   assert.equal(await kit.evaluate(e=>e.closest('[data-container-zone]').dataset.containerZone),'pockets');
   // The same selected-item path works on the body map without dragging.
   await kit.click();
-  const bodyPack=lootPage.locator('[data-anatomy-zone="backpack"]');
+  const bodyPack=lootPage.locator('#operative-dossier [data-anatomy-zone="backpack"]');
   assert.equal(await bodyPack.getAttribute('data-drop-allowed'),'true');
   await bodyPack.locator('rect').click();
   assert.equal(await kit.evaluate(e=>e.closest('[data-container-zone]').dataset.containerZone),'backpack');
@@ -1419,7 +1420,7 @@ try{
   await storageItem.locator('[draggable=true]').dragTo(backpack);
   await lootPage.waitForFunction(()=>document.querySelector('[data-container-item][data-item-group="weapons"] select')?.value==='backpack');
   assert.ok((await backpack.textContent()).includes((4+usedBefore)+'/12 u'));
-  const bodyVest=lootPage.locator('[data-anatomy-zone="vest"]');
+  const bodyVest=lootPage.locator('#operative-dossier [data-anatomy-zone="vest"]');
   await storageItem.locator('[draggable=true]').dragTo(bodyVest.locator('rect'));
   await lootPage.waitForFunction(()=>document.querySelector('[data-container-item][data-item-group="weapons"] select')?.value==='vest');
   assert.equal(await bodyVest.locator('[data-anatomy-count]').textContent(),(4+vestBefore)+'/6 u');

@@ -793,8 +793,21 @@ try{
      assert.ok(await page.locator('#unit-ammo-'+n).isVisible(),'actual ammo retained');
      const inventory=await page.locator('#dossier-'+n).boundingBox();assert.ok(inventory.width>=44&&inventory.height>=44,'inventory touch target retained');
      const state=unit.locator('.unit-state');
-     if(await unit.getAttribute('data-routine')==='true')assert.equal(await state.evaluate(e=>getComputedStyle(e).clipPath),'inset(50%)','routine status visually suppressed');
+     if(await unit.getAttribute('data-routine')==='true'&&await unit.getAttribute('data-watched')!=='true')assert.equal(await state.evaluate(e=>getComputedStyle(e).clipPath),'inset(50%)','routine status visually suppressed');
      else assert.equal(await state.evaluate(e=>getComputedStyle(e).clipPath),'none','meaningful status stays visible');
+     const watchedLayout=await unit.evaluate(card=>{
+      const routine=card.getAttribute('data-routine'),watched=card.getAttribute('data-watched');
+      try{
+       card.dataset.routine='true';card.dataset.watched='true';
+       const status=card.querySelector('.unit-state');
+       return {clip:getComputedStyle(status).clipPath,width:status.getBoundingClientRect().width};
+      }finally{
+       for(const [name,value] of [['data-routine',routine],['data-watched',watched]]){
+        if(value===null)card.removeAttribute(name);else card.setAttribute(name,value);
+       }
+      }
+     });
+     assert.ok(watchedLayout.clip==='none'&&watchedLayout.width>1,'sight warning overrides routine clipping in landscape '+JSON.stringify(watchedLayout));
     }
     const squad=await page.locator('#squad-hud').boundingBox();
     const turn=await page.locator('#pause').boundingBox();

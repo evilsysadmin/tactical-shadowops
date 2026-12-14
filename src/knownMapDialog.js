@@ -61,9 +61,11 @@ export function mountKnownMap({anchor,getSim,getRecord,canOpen,onOpen=()=>{},can
  }
  function cleanup(){if(timer!==null)win.clearInterval(timer);timer=null;mission=null;win.removeEventListener('resize',render);}
  close.onclick=()=>dialog.close();
- dialog.addEventListener('close',cleanup);
+ // A queued close event can belong to a previous opening.
+ dialog.addEventListener('close',()=>{if(!dialog.open)cleanup();});
  button.onclick=()=>{
   if(dialog.open||!canOpen())return;
+  cleanup();
   onOpen();mission=getSim();dialog.showModal();render();
   if(dialog.open){timer=win.setInterval(render,500);win.addEventListener('resize',render);}
  };

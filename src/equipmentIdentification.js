@@ -1,7 +1,8 @@
 import {validateWeaponInstances,isWeaponIdentified} from './weaponInstances.js';
 import {deploymentSerials} from './weaponInstanceAssignment.js';
 // Provisional fictional economy tuning; identification does not repair or reroll.
-export const IDENTIFICATION_COST=150;
+// Flat fee deliberately reveals no information about unidentified models.
+export const IDENTIFICATION_COST=25;
 export function identificationQuote(wallet,serial){
  const ledger=wallet?.weaponInstances;
  const reject=reason=>({ok:false,reason,serial,cost:null});

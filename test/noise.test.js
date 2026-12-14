@@ -1,7 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {makeSim,MAP} from '../src/sim.js';
-import {NOISE,MOVE_SPEED,heardAt,NOISE_MUFFLE,NOISE_MUFFLE_FURNITURE} from '../src/noise.js';
+import {NOISE,MOVE_SPEED,heardAt,NOISE_MUFFLE,NOISE_MUFFLE_FURNITURE,shotNoise} from '../src/noise.js';
+import {effectiveAccessoryStats} from '../src/accessoryCatalog.js';
+import {activeWeapon} from '../src/loadout.js';
 // One patrolling guard looking away from the operative.
 function setup(mode='realtime'){
  const s=makeSim(MAP,{mode}),g={...s.state.guards[0],x:6,y:1.5,angle:0,mode:'patrol',route:[],engaged:false,hp:100};
@@ -38,4 +40,24 @@ test('low furniture muffles noise half as much as a wall',()=>{
  const across=(o,dx,dy)=>[{x:o.x+o.w/2-dx,y:o.y+o.h/2-dy},{x:o.x+o.w/2+dx,y:o.y+o.h/2+dy}];
  const [f1,f2]=across(shape,shape.w/2+.2,0);assert.equal(geo.soundPath(f1,f2),'furniture');
  assert.equal(geo.soundPath(f1,f1),'clear');
+});
+
+
+test('loud shots carry across substantially more of the game map while suppressed shots stay local',()=>{
+ const s=makeSim(MAP,{mode:'turns'}),weapon=activeWeapon(s.state.agents[0].loadout);
+ const suppressed=effectiveAccessoryStats(weapon,'suppressor');
+ for(const category of ['pistol','smg']){
+  const radius=shotNoise({weaponCategory:category,hostile:false});
+  assert.ok(radius>=16);assert.ok(radius*suppressed.noiseScale<=4.5);
+  assert.equal(heardAt(radius,7,'wall'),true);
+  assert.equal(heardAt(radius*suppressed.noiseScale,7,'clear'),false);
+  assert.equal(heardAt(radius*suppressed.noiseScale,2,'clear'),true);
+ }
+ assert.equal(shotNoise({hostile:true}),NOISE.hostile);
+});
+test('camera gunfire uses the same loud noise budget as other shots',()=>{
+ const s=makeSim(MAP,{mode:'turns'}),a=s.state.agents[0];
+ s.state.security.sensors=[{id:'noise-test',x:a.x+.5,y:a.y,active:true}];
+ assert.ok(s.shootCamera(0,'noise-test'));
+ assert.equal(s.state.noises.at(-1).radius,NOISE.pistol);
 });

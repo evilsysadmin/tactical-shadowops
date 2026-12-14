@@ -39,11 +39,25 @@ export function furnitureShadowLayers(bounds,S){
  const left=Math.floor(bounds.x)*S,top=Math.floor(bounds.y)*S,right=left+S,bottom=top+S;
  const x=bounds.x*S,y=bounds.y*S,w=bounds.w*S,h=bounds.h*S;
  return [3,2,1].map(n=>{
-  const spread=n*S/48,dx=2*S/48,dy=3*S/48;
+  const spread=n*S/32,dx=2*S/48,dy=3*S/48;
   const l=Math.max(left,x+dx-spread),t=Math.max(top,y+dy-spread);
   const r=Math.min(right,x+w+dx+spread),b=Math.min(bottom,y+h+dy+spread);
-  return {rect:[l,t,r-l,b-t],alpha:n===3?.07:n===2?.11:.19};
+  return {rect:[l,t,r-l,b-t],alpha:n===3?.09:n===2?.14:.24};
  });
+}
+// A raised physical base makes the collision footprint readable even if
+// a premium sprite is fitted tightly inside it. All bevels are internal.
+export function furnitureBaseLayers(bounds,S){
+ const x=bounds.x*S,y=bounds.y*S,w=bounds.w*S,h=bounds.h*S;
+ const edge=Math.min(S*.055,w*.14,h*.14),inner=edge*.45;
+ return [
+  {rect:[x,y,w,h],color:0x172229,alpha:.94},
+  {rect:[x,y,w,edge],color:0xa2b4b6,alpha:.65},
+  {rect:[x,y+edge,edge,h-edge],color:0x7f959b,alpha:.55},
+  {rect:[x+inner,y+inner,w-2*inner,inner],color:0xd0d8d0,alpha:.24},
+  {rect:[x,y+h-edge,w,edge],color:0x091217,alpha:.9},
+  {rect:[x+w-edge,y+edge,edge,h-2*edge],color:0x0b141a,alpha:.8}
+ ];
 }
 // Static fallback materials, using normalized coordinates so details remain
 // readable at different sizes and inside the authored furniture footprint.
@@ -96,10 +110,11 @@ export function drawInterior(g,sim,S,renderProp){
    if(bounds){
     const x=bounds.x*S,y=bounds.y*S,w=bounds.w*S,h=bounds.h*S;
     for(const {rect,alpha} of furnitureShadowLayers(bounds,S)){g.fillStyle(0x0c1418,alpha);g.fillRect(...rect);}
-    // Delineate the same conservative footprint in both premium and fallback art.
-    g.fillStyle(0x27343a,.65);g.fillRect(x,y,w,h);g.lineStyle(1,0x9aa5a5,.35);g.strokeRect(x,y,w,h);
+    // Physical base and directional rim, shared by premium/fallback art.
+    for(const {rect,color,alpha} of furnitureBaseLayers(bounds,S)){g.fillStyle(color,alpha);g.fillRect(...rect);}
     if(renderProp(p,Math.max(w,h),bounds))continue;
-    drawFurnitureFinish(g,p,x,y,w,h);
+    const inset=Math.min(S*.055,w*.14,h*.14);
+    drawFurnitureFinish(g,p,x+inset,y+inset,w-2*inset,h-2*inset);
     continue;
    }
   }

@@ -1,4 +1,5 @@
-import {containerMovePlan} from './inventoryContainers.js';
+import {createRescueTarget,rescueEscortPlan,followRescueTarget,rescueAtExit,validRescueSnapshot,rescueSpeedFactor,rescueTreatmentPlan} from './rescueTarget.js';
+import {containerMovePlan,consumableRemovalPlan} from './inventoryContainers.js';
 import {transferRecoveredPlan} from './carriedLootTransfer.js';
 import {bodyLootObjects,bodyLootChoices,bodyLootPartition,lootEntries,bodyConsumablePlan} from './bodyLootSelection.js';
 import {carriedLoot} from './carriedLoot.js';
@@ -23,7 +24,7 @@ import {reachSamples} from './reach.js';
 import {chooseGuardStep,GUARD_TACTICS} from './guardTactics.js';
 import {attackProtection,protectedDamage,destinationProtection} from './cover.js';
 import {AP_MAX,AP_COST,ENEMY_SECONDS,movementCost} from './turns.js';
-import {makeSecurity,sensorSees,sensorSeesBody,hackAp,hackSeconds,HACK_REACH,SENSOR_GUARD_RADIUS,BLACK_ENVELOPE_SECURITY,LOCKDOWN,HACK_LABELS} from './security.js';
+import {makeSecurity,sensorSees,sensorSeesBody,hackAp,hackSeconds,HACK_REACH,SENSOR_GUARD_RADIUS,BLACK_ENVELOPE_SECURITY,LOCKDOWN,HACK_LABELS,CAMERA_JAM} from './security.js';
 import {CABINET_SEARCH,HIDE_REACH,RADIO,SIGHT,LIT_FULL,LURES_PER_OPERATIVE,LURE_RANGE,SMOKE,BLEED,DISGUISE,TAKEDOWN_RANGE,BODY_SIGHT,BODY_SEARCH,MOVE_SPEED,NOISE,NOISE_STRIDE,NOISE_SEARCH,NOISE_VISIBLE,shotNoise,heardAt} from './noise.js';
 import {apMaxFor,reloadApFor,weaponRange,costsAsCrouched} from './perks.js';
 import {baseSkills,damageFactor,detectionFactor,medkitHealing,reviveHealing,techFactor,takedownNoiseFactor} from './skills.js';
@@ -34,7 +35,7 @@ export const SEARCH_ROUNDS=ENEMY_STARTING_ROUNDS;
 // Every other guard (by roster order) carries a field medkit; an operative
 // carries at most MEDKIT_CAP.
 export const MEDKIT_CAP=3;
-export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===MAP?FURNITURE:[],mode='realtime',vents=map===MAP?BLACK_ENVELOPE.vents:[],security=map===MAP?BLACK_ENVELOPE_SECURITY:null,objectiveTile={x:15,y:2},exitTile={x:1,y:1},patrols=null,openDoors=[],reinforcementStart=null}={}){
+export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===MAP?FURNITURE:[],mode='realtime',vents=map===MAP?BLACK_ENVELOPE.vents:[],security=map===MAP?BLACK_ENVELOPE_SECURITY:null,objectiveTile={x:15,y:2},exitTile={x:1,y:1},patrols=null,openDoors=[],reinforcementStart=null,rescue=null,rescueOnly=false}={}){
  const h=map.length,w=map[0].length;
  const cell=(x,y)=>map[y]?.[x]??"#";
  const key=(x,y)=>x+","+y;
@@ -68,6 +69,27 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
  };
  const {sight,clearTravel}=geometry;
  const navigator=makeNavigator(geometry,w,h);
+ // The escort uses a separate lattice whose cached edges are invalidated
+ // when door states change. It cannot open doors or use vents itself.
+ let escortNavigator=null,escortDoors='',escortRoute=null;
+ function findRescuePath(from,to){
+  const signature=[...doors.values()].map(d=>d.open?'1':'0').join('');
+  if(!escortNavigator||signature!==escortDoors){
+   escortNavigator=makeNavigator({clearTravel:geometry.clearWalk},w,h);
+   escortDoors=signature;escortRoute=null;
+  }
+  if(!escortRoute||dist(escortRoute.goal,to)>.4||
+     escortRoute.leader!==state.rescue.leader||state.time<escortRoute.at||
+     state.time-escortRoute.at>.4){
+   const route=escortNavigator.find(from,to);
+   escortRoute={goal:{x:to.x,y:to.y},leader:state.rescue.leader,at:state.time,points:route?.slice(1)??null};
+  }
+  const points=escortRoute.points;
+  if(!points)return null;
+  while(points.length>1&&(dist(from,points[0])<.001||geometry.clearWalk(from,points[1])))points.shift();
+  if(points.length&&!geometry.clearWalk(from,points[0])){escortRoute=null;return null;}
+  return points;
+ }
  // The legacy planner retains explicit door approaches and guard patrols.
  function smoothRoute(raw,start){
   if(!raw?.length)return raw;
@@ -85,13 +107,16 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   if(out.length>1&&clearTravel(start,out[1]))out[0]={x:start.x,y:start.y};
   return out;
  }
- const agent=(name,x,y)=>({name,serviceId:name,x,y,lures:LURES_PER_OPERATIVE,smokes:SMOKE.perOperative,route:[],exposure:0,crouch:false,waypoints:[],angle:-Math.PI/2,stride:0,hp:100,maxHp:100,cooldown:0,target:null,holdAt:null,waiting:false,loadout:makeLoadout(),skills:baseSkills(),perks:[],apMax:AP_MAX,record:{shots:0,damageDealt:0,damageTaken:0,neutralizations:0,healing:0,reloads:0,doors:0,hacks:0},hack:null});
+ const agent=(name,x,y)=>({name,serviceId:name,x,y,lures:LURES_PER_OPERATIVE,smokes:SMOKE.perOperative,jammers:CAMERA_JAM.perOperative,route:[],exposure:0,crouch:false,waypoints:[],angle:-Math.PI/2,stride:0,hp:100,maxHp:100,cooldown:0,target:null,holdAt:null,waiting:false,loadout:makeLoadout(),skills:baseSkills(),perks:[],apMax:AP_MAX,record:{shots:0,damageDealt:0,damageTaken:0,neutralizations:0,healing:0,reloads:0,doors:0,hacks:0},hack:null});
  const guard=(points)=>({...center(...points[0]),points,index:points.length>1?1:0,angle:0,route:[],stride:0,mode:"patrol",lastSeen:null,searchTime:0,hp:100,cooldown:0,engaged:false});
  const state={agents:[agent("Vega",2.5,1.5),agent("Echo",3.5,2.5)],guards:(patrols||[[[5,4],[8,4],[8,2],[5,2]],[[12,4],[17,4],[17,1],[12,1]],[[3,8],[8,8],[8,11],[3,11]],[[12,8],[17,8],[17,11],[12,11]]]).map((p,i)=>({...guard(p),...createEnemyProfile(i,{role:Number.isSafeInteger(reinforcementStart)&&reinforcementStart>=0&&i>=reinforcementStart?'reinforcement':'baseline'})})),selected:0,paused:true,phase:"active",carrier:null,intel:null,time:0,alert:0,message:"Recupera el expediente y vuelve a la extracción.",events:[],doorEvents:0,warningEvents:0,shots:[],shotCount:0,playerShots:0,neutralized:0,compromised:false};
+ if(rescue){if(mode!=='turns'||!Number.isFinite(rescue.x)||!Number.isFinite(rescue.y)||!geometry.clearTravel(rescue,rescue))throw Error('Invalid rescue location or mode');state.rescue=createRescueTarget(rescue);if(rescueOnly)state.rescueOnly=true;}else if(rescueOnly)throw Error('Rescue objective requires a target');
  state.security=makeSecurity(security);state.noises=[];state.noiseCount=0;state.bodiesFound=0;state.blackouts=0;state.ventCrawls=0;state.disguises=0;state.smokesThrown=0;state.rescues=0;state.keycardOpens=0;state.vents=vents.map(v=>({id:v.id,ends:v.ends.map(e=>({...e}))}));state.smokes=[];state.keycards=0;state.bodiesSearched=0;state.bodiesStashed=0;state.hideSpots=furniture.filter(p=>p.frame==='cabinet').map(p=>({x:p.x+.5,y:p.y+.5,occupant:null,body:null}));state.radio={next:mode==='turns'?RADIO.rounds:RADIO.seconds,misses:0};state.lockdown=false;state.lockdownEvents=0;
  for(const l of state.security.locks){const d=doorAt(l.x,l.y);if(d)d.locked=true;}
  const lockedDoor=(x,y)=>{const d=doorAt(x,y);return !!d&&d.locked&&!d.open;};
  const turnMode=mode==='turns';
+ // Only new tactical specialist inventories contain a real lootable jammer.
+ if(turnMode)for(const g of state.guards)if(g.profile?.id==='specialist')g.inventory.jammers=1;
  state.mode=turnMode?'turns':'realtime';
  state.turn=turnMode?{round:1,stage:'player',remaining:0}:null;
  if(turnMode){state.paused=false;for(const a of state.agents){a.ap=a.apMax;a.overwatch=false;}}
@@ -124,7 +149,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   if(!turnMode||state.turn.stage!=='enemy'||state.phase!=='active')return;
   for(const a of state.agents){
    if(!a.overwatch||a.hp<=0||a.loadout.magazine<=0)continue;
-   const g=state.guards.filter(g=>g.hp>0&&dist(a,g)<=weaponRange(a)&&sight(a,g)).sort((x,y)=>dist(a,x)-dist(a,y))[0];
+   const g=state.guards.filter(g=>g.hp>0&&dist(a,g)<=weaponRange(a)&&clearSight(a,g)).sort((x,y)=>dist(a,x)-dist(a,y))[0];
    if(!g)continue;
    a.overwatch=false;fire(a,g,false,true);notify(a.name+': disparo de reacción.');
   }
@@ -311,24 +336,42 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   for(const d of doors.values()){if(!d.locked)continue;const c=center(d.x,d.y);if(dist(a,c)<=1.55&&Math.abs(tile(a).x-d.x)+Math.abs(tile(a).y-d.y)<=1)out.push({kind:'lock',id:key(d.x,d.y),x:c.x,y:c.y,item:d});}
   return out.sort((p,q)=>dist(a,p)-dist(a,q));
  }
- const findTarget=(a,kind,id)=>hackTargets(a).find(t=>t.kind===kind&&t.id===id)||null;
- function previewHack(index=state.selected){
+ // Cameras are explicitly targeted via Use; never hijack the existing nearest-device shortcut.
+ const findTarget=(a,kind,id)=>{
+  if(kind==='sensor'){
+   const s=state.security.sensors.find(s=>s.id===id&&s.active&&dist(a,s)<=HACK_REACH&&sight(a,s));
+   return s?{kind,id:s.id,x:s.x,y:s.y,item:s}:null;
+  }
+  return hackTargets(a).find(t=>t.kind===kind&&t.id===id)||null;
+ };
+ function previewHack(index=state.selected,requested=null){
   const a=state.agents[index];if(!a||a.hp<=0)return null;
-  const t=hackTargets(a)[0],card=t?.kind==='lock'&&state.keycards>0,ap=turnMode?(card?AP_COST.keycard:hackAp(a.skills)):0,seconds=turnMode||card?0:hackSeconds(a.skills);
+  const t=requested==null?hackTargets(a)[0]:findTarget(a,requested.kind,requested.target),card=t?.kind==='lock'&&state.keycards>0,ap=turnMode?(card?AP_COST.keycard:hackAp(a.skills)):0,seconds=turnMode||card?0:hackSeconds(a.skills);
   const reason=state.phase!=='active'?'inactive':!t?'none':a.hack?'busy':turnMode&&!ready()?'phase':turnMode&&a.ap<ap?'budget':null;
   return {ok:reason===null,reason,ap,seconds,kind:t?.kind??null,target:t?.id??null,terminal:t?.kind==='terminal'?t.id:null,keycard:card};
  }
  function completeHack(a,t){
   a.hack=null;a.record.hacks++;
-  if(t.kind==='terminal'){t.item.hacked=true;for(const s of state.security.sensors)if(t.item.links.includes(s.id))s.active=false;notify(a.name+': terminal comprometido. Sensores desactivados.');}
+  if(t.kind==='terminal'){t.item.hacked=true;for(const s of state.security.sensors)if(t.item.links.includes(s.id)){s.active=false;s.jamRounds=0;}notify(a.name+': terminal comprometido. Sensores desactivados.');}
+  else if(t.kind==='sensor'){t.item.active=false;t.item.alerted=false;t.item.jamRounds=0;notify(a.name+': cámara desactivada.');}
   else if(t.kind==='computer'){t.item.hacked=true;state.security.patrolsRevealed=true;notify(a.name+': datos descargados. Rutas de patrulla reveladas.');}
   else if(t.kind==='alarm'){t.item.hacked=true;if(state.lockdown&&state.security.alarms.every(p=>p.hacked)){state.lockdown=false;state.lockdownEvents++;notify(a.name+': alarma general silenciada.');}else notify(a.name+': panel de alarma desactivado. La alarma no podrá escalar.');}
-  else if(t.kind==='breaker'){t.item.hacked=true;state.blackouts++;const g=state.guards.filter(o=>o.hp>0&&!o.engaged&&o.mode!=='suspect').sort((p,q)=>dist(p,t.item)-dist(q,t.item))[0];if(g){g.mode='investigate';g.searchTime=BODY_SEARCH;g.lastSeen={x:t.item.x,y:t.item.y};g.route=path(g,g.lastSeen)||[];g.checked=null;}notify(a.name+': apagón. '+(g?'Un vigilante va a revisar el cuadro.':''));}
+  else if(t.kind==='breaker'){
+   t.item.hacked=true;state.blackouts++;
+   // Technical incidents prefer an available specialist, then the nearest
+   // ordinary patrol. Existing investigations and reachability still win.
+   const technicalRank=g=>g.profile?.id==='specialist'?0:1;
+   const candidates=state.guards.filter(o=>o.hp>0&&!o.engaged&&o.mode==='patrol').sort((p,q)=>technicalRank(p)-technicalRank(q)||dist(p,t.item)-dist(q,t.item));
+   let g=null,route=null;
+   for(const candidate of candidates){const planned=path(candidate,t.item);if(planned?.length){g=candidate;route=planned;break;}}
+   if(g){g.mode='investigate';g.searchTime=BODY_SEARCH;g.lastSeen={x:t.item.x,y:t.item.y};g.route=route;g.checked=null;}
+   notify(a.name+': apagón. '+(g?(g.profile?.id==='specialist'?'Un especialista va a revisar el cuadro.':'Un vigilante va a revisar el cuadro.'):''));
+  }
   else{t.item.locked=false;state.doorEvents++;notify(a.name+': cerradura electrónica desbloqueada.');}
  }
  // Searching a downed guard: its keycard opens electronic locks without a hack
  // (one AP, instant and silent), and its spare rounds top up the active weapon.
- const bodyHasLoot=g=>g&&!g.stashed&&(!g.searched||Array.isArray(g.remainingLoot)&&g.remainingLoot.length>0||g.inventory?.rounds>0||g.inventory?.keycards>0||g.inventory?.medkits>0);
+ const bodyHasLoot=g=>g&&!g.stashed&&(!g.searched||Array.isArray(g.remainingLoot)&&g.remainingLoot.length>0||g.inventory?.rounds>0||g.inventory?.keycards>0||g.inventory?.medkits>0||g.inventory?.jammers>0);
  function reachableSearchBody(a,g){
   if(!g||g.hp!==0||g.stashed)return false;
   if(a.dragging!=null)return state.guards[a.dragging]===g;
@@ -349,16 +392,19 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   const reason=state.phase!=='active'?'inactive':!g?unavailable:a.hack?'busy':turnMode&&!ready()?'phase':turnMode&&a.ap<ap?'budget':null;
   const gi=g?state.guards.indexOf(g):-1;
   const inventory=gi>=0?guardInventory(gi,g):{rounds:0,keycards:0,medkits:0,equipment:[]};
-  const consumables=bodyConsumablePlan(inventory,a.loadout.medkits<MEDKIT_CAP,selection?.consumables);
-  const medkit=consumables.ok&&consumables.medkit,rounds=consumables.ok?consumables.rounds:0,keycards=consumables.ok?consumables.keycards:0;
+  const consumables=bodyConsumablePlan(inventory,a.loadout.medkits<MEDKIT_CAP,selection?.consumables,turnMode&&!(a.jammers>0));
+  const medkit=consumables.ok&&consumables.medkit,jammer=consumables.ok&&consumables.jammer===true,rounds=consumables.ok?consumables.rounds:0,keycards=consumables.ok?consumables.keycards:0;
   const objects=g?bodyLootObjects(gi,g):[],carried=carriedLoot(state,a),current=carriedLoad(a,carried);
   const explicit=selection?.consumables!==undefined;
-  const partition=bodyLootPartition(objects,selection?.ids??null,current.capacity-current.total-(medkit?1:0),a.serviceId??a.name,explicit&&!!consumables.any);
+  const partition=bodyLootPartition(objects,selection?.ids??null,current.capacity-current.total-(medkit?1:0)-(jammer?1:0),a.serviceId??a.name,explicit&&!!consumables.any);
   const salvage=selection&&partition.ok?lootEntries(partition.taken):lootEntries(objects);
-  const load=pickupLoad(a,carried,salvage,medkit);
+  // Capacity rejection has already validated the requested IDs. Preview the
+  // selected load rather than all remaining objects on the body.
+  const overCapacityIds=partition.reason==='capacity'&&Array.isArray(selection?.ids)?new Set(selection.ids):null;
+  const load=pickupLoad(a,carried,overCapacityIds?lootEntries(objects.filter(o=>overCapacityIds.has(o.uid))):salvage,medkit,jammer);
   const failure=selection&&selection.guard!==gi?'stale':!consumables.ok?'invalid-selection':!partition.ok?partition.reason:explicit&&!consumables.any&&!partition.taken.length?'empty':g?.searched&&!consumables.any&&!partition.taken.length?'empty':!load.ok?'capacity':null;
   const why=reason??failure,available=consumables.available;
-  return {ok:why===null,reason:why,ap,guard:gi,rounds,keycards,keycard:keycards>0&&state.keycards===0,medkit,salvage,load,choices:bodyLootChoices(objects),availableConsumables:available,canSelect:reason===null&&(objects.length>0||available.rounds>0||available.keycards>0||available.medkit)};
+  return {ok:why===null,reason:why,ap,guard:gi,rounds,keycards,keycard:keycards>0&&state.keycards===0,medkit,jammer,salvage,load,choices:bodyLootChoices(objects),availableConsumables:available,canSelect:reason===null&&(objects.length>0||available.rounds>0||available.keycards>0||available.medkit||available.jammer)};
  }
  function previewLootAccessory(id,index=state.selected,key=state.agents[index]?.loadout?.activeSlot){
   const a=state.agents[index],plan=carriedAccessoryPlan(state,a,id,key);
@@ -439,7 +485,8 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
  function moveContainerItem(uid,target,index=state.selected){
   const plan=previewContainerMove(uid,target,index);if(!plan.ok)return false;
   if(turnMode)remember();
-  state.guards[plan.guard].recoveredObjects=plan.objects;
+  if(plan.consumableContainers)state.agents[index].consumableContainers=plan.consumableContainers;
+  else state.guards[plan.guard].recoveredObjects=plan.objects;
   return true;
  }
  function previewDiscardLoot(group,id,index=state.selected){
@@ -462,16 +509,17 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
  function searchBody(index=state.selected,selection=null){
   const plan=previewSearch(index,selection);if(!plan?.ok)return false;
   const a=state.agents[index],g=state.guards[plan.guard],inventory=guardInventory(plan.guard,g),current=carriedLoad(a,carriedLoot(state,a));
-  const partition=bodyLootPartition(bodyLootObjects(plan.guard,g),selection?.ids??null,current.capacity-current.total-(plan.medkit?1:0),a.serviceId??a.name,selection?.consumables!==undefined&&(plan.rounds>0||plan.keycards>0||plan.medkit));
+  const partition=bodyLootPartition(bodyLootObjects(plan.guard,g),selection?.ids??null,current.capacity-current.total-(plan.medkit?1:0)-(plan.jammer?1:0),a.serviceId??a.name,selection?.consumables!==undefined&&(plan.rounds>0||plan.keycards>0||plan.medkit||plan.jammer));
   if(!partition.ok)return false;
   const first=!g.searched;
   if(turnMode&&!spend(a,plan.ap))return false;
   a.route=[];a.waypoints=[];a.target=null;clearHold(a);
   g.searched=true;g.salvageRecovered=true;g.recoveredObjects=[...(g.recoveredObjects??[]),...partition.taken];g.remainingLoot=partition.remaining;
-  g.inventory={equipment:[],rounds:inventory.rounds-plan.rounds,keycards:inventory.keycards-plan.keycards,medkits:inventory.medkits-(plan.medkit?1:0)};
+  g.inventory={equipment:[],rounds:inventory.rounds-plan.rounds,keycards:inventory.keycards-plan.keycards,medkits:inventory.medkits-(plan.medkit?1:0),...(inventory.jammers?{jammers:inventory.jammers-(plan.jammer?1:0)}:{})};
+  if(plan.jammer){a.jammers=1;a.jammerLootSource=plan.guard;g.jammerRecoveredBy=a.serviceId??a.name;}
   if(first)state.bodiesSearched++;state.keycards+=plan.keycards;a.loadout.reserve+=plan.rounds;if(plan.medkit)a.loadout.medkits++;
   const recoveredLabels=partition.taken.map(o=>salvageDisplayName(o.group,o.id,o.markingVisibility)).filter(Boolean).join(' · ');
-  notify(a.name+': cuerpo registrado. '+[plan.keycard&&'Tarjeta de acceso',plan.rounds>0&&plan.rounds+' balas',plan.medkit&&'un botiquín',recoveredLabels&&('Equipo recuperado: '+recoveredLabels+' (pendiente de extracción)')].filter(Boolean).join(', ')+'.');return true;
+  notify(a.name+': cuerpo registrado. '+[plan.keycard&&'Tarjeta de acceso',plan.rounds>0&&plan.rounds+' balas',plan.medkit&&'un botiquín',plan.jammer&&'un inhibidor',recoveredLabels&&('Equipo recuperado: '+recoveredLabels+' (pendiente de extracción)')].filter(Boolean).join(', ')+'.');return true;
  }
  // Silent takedown: an operative right behind or beside an unaware guard knocks
  // it out without a shot. Clean-run friendly, but the scuffle makes a faint noise.
@@ -575,16 +623,21 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   const reason=state.phase!=='active'?'inactive':!(a.lures>0)?'empty':d>LURE_RANGE?'range':blocked?'blocked':a.hack||a.dragging!=null||a.carrying!=null?'busy':turnMode&&!ready()?'phase':turnMode&&a.ap<ap?'budget':null;
   return {ok:reason===null,reason,ap,distance:d,lures:a.lures||0,x,y};
  }
+ function recordConsumableRemoval(a,kind){
+  const plan=consumableRemovalPlan(state,a,kind);
+  if(plan)a.consumableContainers=plan.placements;
+ }
  function throwLure(index,x,y){
   const plan=previewLure(index,x,y);if(!plan?.ok)return false;
   const a=state.agents[index];
   if(turnMode){if(!spend(a,plan.ap))return false;state.turn.stage='action';state.turn.remaining=.3;}
-  a.route=[];a.waypoints=[];a.target=null;clearHold(a);a.angle=Math.atan2(y-a.y,x-a.x);a.lures--;a.record.lures=(a.record.lures||0)+1;
+  a.route=[];a.waypoints=[];a.target=null;clearHold(a);a.angle=Math.atan2(y-a.y,x-a.x);recordConsumableRemoval(a,'lure');a.lures--;a.record.lures=(a.record.lures||0)+1;
   emitNoise({x,y},NOISE.lure,'lure');notify(a.name+': señuelo lanzado.');return true;
  }
- function hack(index=state.selected){
-  const plan=previewHack(index);if(!plan?.ok)return false;
+ function hack(index=state.selected,requested=null){
+  const plan=previewHack(index,requested);if(!plan?.ok)return false;
   const a=state.agents[index],t=findTarget(a,plan.kind,plan.target);
+  if(!t)return false;
   if(plan.keycard){if(turnMode&&!spend(a,plan.ap))return false;t.item.locked=false;state.doorEvents++;state.keycardOpens++;notify(a.name+': tarjeta de acceso. Cerradura abierta.');return true;}
   if(turnMode){if(!spend(a,plan.ap))return false;state.turn.stage='action';state.turn.remaining=.3;completeHack(a,t);return true;}
   a.route=[];a.waypoints=[];a.target=null;clearHold(a);a.hack={kind:t.kind,id:t.id,remaining:plan.seconds,total:plan.seconds};
@@ -604,8 +657,12 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   for(const m of state.guards.filter(g=>g.hp===0&&!g.discovered&&!g.missed)){
    m.missed=true;state.radio.misses++;
    const spot=m.downSpot||{x:m.x,y:m.y};
-   const s=state.guards.filter(o=>o.hp>0&&!o.engaged&&o.mode!=='suspect').sort((p,q)=>dist(p,spot)-dist(q,spot))[0];
-   if(s){s.mode='investigate';s.searchTime=BODY_SEARCH;s.lastSeen={x:spot.x,y:spot.y};s.route=path(s,s.lastSeen)||[];}
+   // Only idle patrols can accept a new report. Preserve active investigations
+   // and do not assign an inaccessible location or overwrite an earlier report.
+   const candidates=state.guards.filter(o=>o.hp>0&&!o.engaged&&o.mode==='patrol').sort((p,q)=>dist(p,spot)-dist(q,spot));
+   let s=null,route=null;
+   for(const candidate of candidates){const planned=path(candidate,spot);if(planned?.length){s=candidate;route=planned;break;}}
+   if(s){s.mode='investigate';s.searchTime=BODY_SEARCH;s.lastSeen={x:spot.x,y:spot.y};s.route=route;}
    notify('Control de radio: un vigilante no responde.'+(s?' Envían a un compañero a su puesto.':''));
   }
  }
@@ -615,10 +672,23 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   for(const g of state.guards){if(g.hp<=0||g.engaged)continue;g.mode='investigate';g.searchTime=LOCKDOWN.search;g.lastSeen={x:a.x,y:a.y};g.route=path(g,g.lastSeen)||[];}
   notify('Alarma general: todos los vigilantes acuden. Desactiva un panel de alarma para silenciarla.');
  }
- // A sensor that spots an operative dispatches the closest patrolling guard once per contact.
+ // A second camera reporting the same contact does not need a second patrol.
+ // Preserve independent incidents and leave unreachable reports unassigned.
+ function dispatchCameraContact(sensor,spot){
+  if(state.guards.some(g=>g.hp>0&&!g.engaged&&g.mode==='investigate'&&g.lastSeen&&dist(g.lastSeen,spot)<=1.5))return 'covered';
+  const candidates=state.guards.filter(g=>g.hp>0&&!g.engaged&&g.mode==='patrol'&&dist(g,sensor)<=SENSOR_GUARD_RADIUS).sort((p,q)=>dist(p,sensor)-dist(q,sensor));
+  for(const g of candidates){
+   const route=path(g,spot);if(!route?.length)continue;
+   g.mode='investigate';g.searchTime=4;g.lastSeen={x:spot.x,y:spot.y};g.route=route;g.checked=null;
+   return 'dispatched';
+  }
+  return 'unassigned';
+ }
+ // A sensor that spots an operative dispatches the closest available patrol once per contact.
  function sensorContacts(){
   const seen=new Set();
   for(const s of state.security.sensors){
+   if(!cameraPowered(s)){s.alerted=false;continue;}
    for(const body of state.guards.filter(g=>sensorSeesBody(s,g,state.time,clearSight))){
     body.discovered=true;state.bodiesFound++;state.warningEvents++;
     notify('Cámara: cuerpo de vigilante descubierto.');
@@ -631,9 +701,8 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
    const a=state.agents.find(a=>a.hidden==null&&!passes(a,Infinity)&&sensorSees(s,a,state.time,clearSight));
    if(!a){s.alerted=false;continue;}
    seen.add(a);if(s.alerted)continue;s.alerted=true;state.warningEvents++;
-   const g=state.guards.filter(g=>g.hp>0&&g.mode==='patrol'&&dist(g,s)<=SENSOR_GUARD_RADIUS).sort((p,q)=>dist(p,s)-dist(q,s))[0];
-   if(g){g.mode='investigate';g.searchTime=4;g.lastSeen={x:a.x,y:a.y};g.route=path(g,g.lastSeen)||[];}
-   notify('Sensor: movimiento detectado'+(g?'. Un vigilante acude.':'.'));
+   const response=dispatchCameraContact(s,a);
+   notify('Sensor: movimiento detectado'+(response==='dispatched'?'. Un vigilante acude.':response==='covered'?'. La zona ya está siendo investigada.':'.'));
   }
   return seen;
  }
@@ -644,7 +713,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   if(!canReachDoor(x,y))return false;
   const door=doorAt(x,y);
   if(door.locked&&!door.open){notify(state.keycards?'Cerradura electrónica: usa la tarjeta de acceso (F).':'Cerradura electrónica: hackéala con Terminal (F).');return false;}
-  if(door.open&&[...state.agents,...state.guards].some(a=>dist(a,center(x,y))<.82)){notify("Puerta ocupada.");return false;}
+  if(door.open&&([...state.agents,...state.guards].some(a=>dist(a,center(x,y))<.82)||(state.rescue&&dist(state.rescue,center(x,y))<.82))){notify("Puerta ocupada.");return false;}
   if(turnMode&&!spend(selectedAgent(),AP_COST.door))return false;
   const operator=selection().filter(a=>dist(a,center(x,y))<=1.55).sort((p,q)=>dist(p,center(x,y))-dist(q,center(x,y)))[0];if(operator)operator.record.doors++;
   door.open=!door.open;door.progress=0;state.doorEvents++;door.openedBy=door.open?'op':null;door.noticed=false;notify(door.open?"Puerta abierta.":"Puerta cerrada.");return true;
@@ -664,8 +733,24 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
  // where a crouched operative is spotted as far as a standing one. The drawn cone
  // (standing range) remains the true maximum.
  let api=null;
- function lightAt(x,y){const level=api?.level??api?.scenario;if(state.security.breakers.some(b=>b.hacked&&b.zones.includes(floorKind(Math.floor(x),Math.floor(y),level))))return 0;return Math.min(1,ambientLight(x,y,level).alpha/LIT_FULL);}
- function detectRange(a){return a.crouch?SIGHT.crouch+(SIGHT.stand-SIGHT.crouch)*lightAt(a.x,a.y):SIGHT.stand;}
+ function zonePowered(x,y){
+  const level=api?.level??api?.scenario,zone=floorKind(Math.floor(x),Math.floor(y),level);
+  return !state.security.breakers.some(b=>b.hacked&&b.zones.includes(zone));
+ }
+ // Power is derived from the circuit, not stored in the camera's permanent
+ // active flag. Reconnecting power cannot undo a hack or physical damage.
+ function cameraPowered(camera){return zonePowered(camera.x,camera.y);}
+ function lightAt(x,y){if(!zonePowered(x,y))return 0;return Math.min(1,ambientLight(x,y,api?.level??api?.scenario).alpha/LIT_FULL);}
+ // A flashlight belongs to a living guard in an unpowered zone. The
+ // narrower beam restores full detection of crouching operatives only for
+ // that guard, never global ambient illumination.
+ function guardFlashlight(g){return g?.hp>0&&!zonePowered(g.x,g.y)?{angle:g.angle,arc:.26,range:SIGHT.stand}:null;}
+ function flashlightSees(g,a){
+  const beam=guardFlashlight(g);if(!beam||dist(g,a)>beam.range)return false;
+  const delta=Math.atan2(a.y-g.y,a.x-g.x)-beam.angle;
+  return Math.abs(Math.atan2(Math.sin(delta),Math.cos(delta)))<=beam.arc&&clearSight(g,a);
+ }
+ function detectRange(a,g){return a.crouch?SIGHT.crouch+(SIGHT.stand-SIGHT.crouch)*(g&&flashlightSees(g,a)?1:lightAt(a.x,a.y)):SIGHT.stand;}
  // A sight line is smoked out when it passes through (or ends inside) a cloud.
  function smokeBlocks(p,q){
   for(const c of state.smokes){const dx=q.x-p.x,dy=q.y-p.y,l2=dx*dx+dy*dy,t=l2?Math.max(0,Math.min(1,((c.x-p.x)*dx+(c.y-p.y)*dy)/l2)):0;if(Math.hypot(p.x+dx*t-c.x,p.y+dy*t-c.y)<c.r)return true;}
@@ -690,14 +775,26 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   notify(a.name+': uniforme puesto. Solo te descubren de cerca.');return true;
  }
  function blowCover(a,why){if(!a.disguised)return;a.disguised=false;notify(a.name+': '+why);}
- function sees(g,a){if(g.hp===0||a.hp===0||a.hidden!=null)return false;const d=dist(g,a),ang=Math.atan2(a.y-g.y,a.x-g.x);if(passes(a,d))return false;return d<=detectRange(a)&&Math.abs(Math.atan2(Math.sin(ang-g.angle),Math.cos(ang-g.angle)))<.62&&clearSight(g,a);}
+ function sees(g,a){if(g.hp===0||a.hp===0||a.hidden!=null)return false;const d=dist(g,a),ang=Math.atan2(a.y-g.y,a.x-g.x);if(passes(a,d))return false;return d<=detectRange(a,g)&&Math.abs(Math.atan2(Math.sin(ang-g.angle),Math.cos(ang-g.angle)))<.62&&clearSight(g,a);}
+ // Read-only snapshot of current sight lines. This uses the same guard and
+ // camera eligibility as detection, including smoke, disguises and power.
+ function currentWatch(){
+  const watched=state.agents.map(()=>({guards:0,cameras:0}));
+  for(const g of state.guards)for(let i=0;i<state.agents.length;i++)if(sees(g,state.agents[i]))watched[i].guards++;
+  for(const camera of state.security.sensors){
+   if(!cameraPowered(camera))continue;
+   const i=state.agents.findIndex(a=>a.hidden==null&&!passes(a,Infinity)&&sensorSees(camera,a,state.time,clearSight));
+   if(i>=0)watched[i].cameras++;
+  }
+  return watched;
+ }
  // Air vents: an operative at one grate crawls out of the other. Guards never use them.
  const VENT_REACH=.95;
  function previewVent(index=state.selected){
   const a=state.agents[index];if(!a||a.hp<=0)return null;
   let found=null;for(const v of state.vents)for(let k=0;k<2;k++){const e=v.ends[k],d=dist(a,e);if(d<=VENT_REACH&&(!found||d<found.d))found={v,k,d};}
   const ap=turnMode?AP_COST.vent:0,exit=found?found.v.ends[1-found.k]:null;
-  const reason=state.phase!=='active'?'inactive':!found?'none':a.hack||a.dragging!=null||a.carrying!=null||a.hidden!=null?'busy':turnMode&&!ready()?'phase':turnMode&&a.ap<ap?'budget':null;
+  const reason=state.phase!=='active'?'inactive':!found?'none':state.rescue?.leader===index||a.hack||a.dragging!=null||a.carrying!=null||a.hidden!=null?'busy':turnMode&&!ready()?'phase':turnMode&&a.ap<ap?'budget':null;
   return {ok:reason===null,reason,ap,vent:found?.v.id??null,entry:found?{...found.v.ends[found.k]}:null,exit:exit?{...exit}:null};
  }
  function crawl(index=state.selected){
@@ -716,7 +813,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   const plan=previewSmoke(index,x,y);if(!plan?.ok)return false;
   const a=state.agents[index];
   if(turnMode){if(!spend(a,plan.ap))return false;state.turn.stage='action';state.turn.remaining=.3;}
-  a.route=[];a.waypoints=[];a.target=null;clearHold(a);a.angle=Math.atan2(y-a.y,x-a.x);a.smokes--;state.smokesThrown++;
+  a.route=[];a.waypoints=[];a.target=null;clearHold(a);a.angle=Math.atan2(y-a.y,x-a.x);recordConsumableRemoval(a,'smoke');a.smokes--;state.smokesThrown++;
   state.smokes.push({x,y,r:SMOKE.radius,left:turnMode?SMOKE.rounds:SMOKE.seconds,total:turnMode?SMOKE.rounds:SMOKE.seconds,born:state.time});
   notify(a.name+': granada de humo.');return true;
  }
@@ -730,7 +827,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
  // bleeds out unless revived in time. Both down, or a bleed-out, fails the mission.
  function downOperative(a){
   unhide(a);a.dragging!=null&&dropBody(a);a.carrying!=null&&dropTeammate(a);a.hack=null;a.overwatch=false;a.disguised=false;a.downed=true;a.bleed=turnMode?BLEED.rounds:BLEED.seconds;
-  const i=state.agents.indexOf(a);if(state.carrier===i){state.carrier=null;objective.x=a.x;objective.y=a.y;}
+  const i=state.agents.indexOf(a);if(state.rescue?.leader===i){state.rescue.leader=null;escortRoute=null;}if(state.carrier===i){state.carrier=null;objective.x=a.x;objective.y=a.y;}
   if(state.agents.every(o=>o.hp<=0)){state.phase="failed";notify("Escuadra fuera de combate. Extracción fallida.");return;}
   notify(a.name+" abatido. Reanímalo con un botiquín antes de que se desangre.");
  }
@@ -744,12 +841,30 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
  function revive(index=state.selected){
   const plan=previewRevive(index);if(!plan?.ok)return false;
   const a=state.agents[index],t=state.agents[plan.target];if(turnMode&&!spend(a,plan.ap))return false;
-  if(t.carriedBy!=null)dropTeammate(state.agents[t.carriedBy]);a.loadout.medkits--;a.record.healing+=plan.hp;a.record.revives=(a.record.revives||0)+1;state.rescues=(state.rescues||0)+1;t.hp=plan.hp;t.downed=false;t.bleed=null;t.exposure=0;
+  if(t.carriedBy!=null)dropTeammate(state.agents[t.carriedBy]);recordConsumableRemoval(a,'medkit');a.loadout.medkits--;a.record.healing+=plan.hp;a.record.revives=(a.record.revives||0)+1;state.rescues=(state.rescues||0)+1;t.hp=plan.hp;t.downed=false;t.bleed=null;t.exposure=0;
   notify(a.name+' reanima a '+t.name+'.');return true;
  }
  // Carry a downed teammate: slow and crouched like dragging a body, but it
  // can bring them into cover or all the way to extraction.
  function dropTeammate(a){const t=state.agents[a.carrying];if(t)t.carriedBy=null;a.carrying=null;}
+ function previewRescue(index=state.selected){
+  return rescueEscortPlan(state.rescue,state.agents,index,{ready:turnMode&&ready(),visible:sight,ap:AP_COST.grab});
+ }
+ function escortRescue(index=state.selected){
+  const plan=previewRescue(index);if(!plan.ok||!spend(state.agents[index],plan.ap))return false;
+  state.rescue.released=true;state.rescue.leader=index;escortRoute=null;
+  notify(state.agents[index].name+': escolta de '+state.rescue.name+' iniciada.');return true;
+ }
+ function previewRescueTreatment(index=state.selected){
+  const a=state.agents[index];
+  return rescueTreatmentPlan(state.rescue,state.agents,index,{ready:turnMode&&ready(),visible:sight,ap:AP_COST.medkit,healing:a?medkitHealing(a.skills):0});
+ }
+ function treatRescue(index=state.selected){
+  const plan=previewRescueTreatment(index);if(!plan.ok||!spend(state.agents[index],plan.ap))return false;
+  recordConsumableRemoval(state.agents[index],'medkit');state.agents[index].loadout.medkits--;state.rescue.hp+=plan.healing;
+  state.turn.stage='action';state.turn.remaining=.3;
+  notify(state.rescue.name+': tratamiento aplicado (+'+plan.healing+' salud).');return true;
+ }
  function previewCarry(index=state.selected){
   const a=state.agents[index];if(!a||a.hp<=0)return null;
   if(a.carrying!=null)return {ok:state.phase==='active',reason:state.phase==='active'?null:'inactive',action:'drop',ap:0,target:a.carrying};
@@ -770,10 +885,12 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   if(a.hp<=0||!t||!t.downed){dropTeammate(a);return;}
   const d=dist(t,a),gap=.45;if(d>gap){t.x=a.x+(t.x-a.x)*gap/d;t.y=a.y+(t.y-a.y)*gap/d;}
  }
- function useMedkit(index=state.selected){
+ function useMedkit(index=state.selected,uid=null){
   const plan=previewMedkit(index);if(!plan?.ok)return false;
-  const a=state.agents[index];if(turnMode&&!spend(a,plan.ap))return false;
-  a.loadout.medkits--;a.hp+=plan.healing;a.record.healing+=plan.healing;
+  const a=state.agents[index],removal=consumableRemovalPlan(state,a,'medkit',uid);
+  if(!removal)return false;
+  if(turnMode&&!spend(a,plan.ap))return false;
+  a.consumableContainers=removal.placements;a.loadout.medkits--;a.hp+=plan.healing;a.record.healing+=plan.healing;
   if(turnMode){state.turn.stage='action';state.turn.remaining=.3;}
   notify(a.name+': botiquín utilizado (+'+plan.healing+' salud).');return true;
  }
@@ -806,9 +923,10 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   // roster must not overwrite the identity of a replacement operative.
   const identities=snap.state.agents.map(serviceIdentity),expected=state.agents.map(serviceIdentity);
   if(identities.some((id,i)=>!id||id!==expected[i])||new Set(identities).size!==identities.length)return false;
+  if((snap.state.rescueOnly===true)!==!!rescueOnly||!validRescueSnapshot(snap.state.rescue,rescue,snap.state.agents)||snap.state.rescue?.extracted===true&&snap.state.phase!=='won')return false;
   const incoming=JSON.parse(JSON.stringify(snap.state));
   incoming.agents.forEach((a,i)=>{a.serviceId=identities[i];});
-  adopt(state,incoming);
+  adopt(state,incoming);escortRoute=null;escortNavigator=null;
   for(const d of snap.doors)Object.assign(doors.get(key(d.x,d.y)),{open:d.open,locked:d.locked,progress:d.progress,openedBy:d.openedBy??null,noticed:!!d.noticed});
   deploymentSealed=!!snap.sealed;opening.clear();
   if(state.mode==='realtime')state.paused=true;
@@ -853,6 +971,44 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   if(turnMode){state.turn.stage='action';state.turn.remaining=.3;}
   notify(a.name+': cargador recargado.');return true;
  }
+ // A stationary security prop uses a single committed shot, not the guard damage/kill path.
+ function previewCameraJam(index,id){
+  const a=state.agents[index],camera=state.security.sensors.find(s=>s.id===id);
+  if(!camera)return null;
+  const ap=CAMERA_JAM.ap,distance=a?dist(a,camera):Infinity;
+  const reason=!camera.active?'disabled':!turnMode?'mode':!ready()?'phase':!a||a.hp<=0?'inactive':a.hack||a.dragging!=null||a.carrying!=null?'busy':camera.jamRounds>0?'jammed':!(a.jammers>0)?'empty':distance>CAMERA_JAM.range?'range':!clearSight(a,camera)?'blocked':a.ap<ap?'budget':null;
+  return {ok:reason===null,reason,target:id,ap,rounds:CAMERA_JAM.rounds,left:a?.jammers||0};
+ }
+ function jamCamera(index,id){
+  const plan=previewCameraJam(index,id);if(!plan?.ok)return false;
+  const a=state.agents[index],camera=state.security.sensors.find(s=>s.id===id);
+  if(!spend(a,plan.ap))return false;
+  recordConsumableRemoval(a,'jammer');a.jammers--;delete a.jammerLootSource;camera.jamRounds=plan.rounds;camera.alerted=false;
+  a.route=[];a.waypoints=[];a.target=null;clearHold(a);
+  state.turn.stage='action';state.turn.remaining=.3;
+  notify(a.name+': cámara inhibida durante '+plan.rounds+' turnos.');return true;
+ }
+ function previewCameraShot(index,id){
+  const a=state.agents[index],camera=state.security.sensors.find(s=>s.id===id);
+  if(!camera)return null;
+  const ap=AP_COST.shot,weapon=a&&activeWeapon(a.loadout),distance=a?dist(a,camera):Infinity;
+  const reason=!camera.active?'disabled':!turnMode?'mode':!ready()?'phase':!a||a.hp<=0||!weapon?'inactive':a.hack?'busy':distance>weaponRange(a)?'range':!clearSight(a,camera)?'blocked':a.loadout.magazine<1?'ammo':a.overwatch&&a.loadout.magazine<=1?'reserved':a.ap<ap?'budget':null;
+  return {ok:reason===null,reason,target:id,ap,rounds:1,distance};
+ }
+ function shootCamera(index,id){
+  const plan=previewCameraShot(index,id);if(!plan?.ok)return false;
+  const a=state.agents[index],camera=state.security.sensors.find(s=>s.id===id),weapon=activeWeapon(a.loadout);
+  if(!spend(a,plan.ap))return false;
+  spendRound(a.loadout);recordEquipmentUse(a,a.loadout.activeSlot);
+  unhide(a);blowCover(a,'disparo: el disfraz ya no sirve.');clearHold(a);a.route=[];a.waypoints=[];a.target=null;
+  a.angle=Math.atan2(camera.y-a.y,camera.x-a.x);a.cooldown=.65;a.record.shots++;
+  camera.active=false;camera.alerted=false;camera.jamRounds=0;camera.destroyed=true;
+  const from={x:a.x,y:a.y},to={x:camera.x,y:camera.y};
+  const shot={id:++state.shotCount,sourceIndex:index,targetIndex:-1,from,to,impact:'surface',actualDamage:0,downed:false,hostile:false,weaponCategory:weapon.category,time:state.time,cover:'none',damage:0,reaction:false};
+  state.shots.push(shot);state.playerShots++;state.compromised=true;
+  emitNoise(from,shotNoise(shot)*(weapon.noiseScale??1),'shot');
+  state.turn.stage='action';state.turn.remaining=.3;notify(a.name+': cámara destruida.');return true;
+ }
  function previewAttack(index,mode='single'){
   if(!turnMode||!ready())return null;
   const a=selectedAgent(),g=state.guards[index];
@@ -875,7 +1031,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
    if(!plan?.ok){notify(plan?.reason==='ammo'?'Munición insuficiente. Recarga el arma.':plan?.reason==='reserved'?'Última bala reservada para Overwatch.':plan?.reason==='budget'?'AP insuficientes: necesitas '+plan.ap+' AP.':'Objetivo fuera de alcance o visión.');return false;}
    const a=selectedAgent();if(!spend(a,plan.ap))return false;const spec=fireMode(a.loadout,mode);for(let i=0;i<plan.rounds&&guard.hp>0;i++)fire(a,guard,false,false,spec);state.turn.stage='action';state.turn.remaining=.3;return true;
   }
-  const eligible=selection().filter(a=>a.hp>0&&a.loadout.magazine>0&&dist(a,guard)<=weaponRange(a)&&sight(a,guard));
+  const eligible=selection().filter(a=>a.hp>0&&a.loadout.magazine>0&&dist(a,guard)<=weaponRange(a)&&clearSight(a,guard));
   if(!eligible.length){notify(selection().every(a=>a.loadout.magazine<=0)?'Cargador vacío. Recarga el arma.':'Objetivo fuera de alcance o visión.');return false;}
   for(const a of eligible){clearHold(a);a.target=index;a.route=[];a.waypoints=[];}
   return true;
@@ -890,13 +1046,14 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   const protection=turnMode?attackProtection(geometry,source,target):{kind:'none',multiplier:1};
   const damage=protectedDamage(baseDamage,protection);
   const before=target.hp??100;target.hp=Math.max(0,before-damage);
-  const actual=before-target.hp;if(hostile){target.record.damageTaken+=actual;}else{source.record.shots++;source.record.damageDealt+=actual;if(before>0&&target.hp===0)source.record.neutralizations++;}
+  const actual=before-target.hp,isCivilian=hostile&&target===state.rescue;if(hostile){if(!isCivilian)target.record.damageTaken+=actual;}else{source.record.shots++;source.record.damageDealt+=actual;if(before>0&&target.hp===0)source.record.neutralizations++;}
   const from={x:source.x,y:source.y},aim={x:target.x,y:target.y};
   const impact=resolveShotImpact(geometry,from,aim,{hit:damage>0,range:Math.hypot(aim.x-from.x,aim.y-from.y)});
-  state.shots.push({id:state.shotCount+1,sourceIndex:(hostile?state.guards:state.agents).indexOf(source),targetIndex:(hostile?state.agents:state.guards).indexOf(target),from,to:impact.point,impact:impact.kind,actualDamage:before-target.hp,downed:before>0&&target.hp===0,hostile,weaponCategory:hostile?null:activeWeapon(source.loadout).category,time:state.time,...(turnMode?{cover:protection.kind,damage,reaction}:{})});
+  state.shots.push({id:state.shotCount+1,sourceIndex:(hostile?state.guards:state.agents).indexOf(source),targetIndex:(hostile?state.agents:state.guards).indexOf(target),...(isCivilian?{targetKind:'rescue'}:{}),from,to:impact.point,impact:impact.kind,actualDamage:before-target.hp,downed:before>0&&target.hp===0,hostile,weaponCategory:hostile?null:activeWeapon(source.loadout).category,time:state.time,...(turnMode?{cover:protection.kind,damage,reaction}:{})});
   state.shotCount++;if(!hostile)state.playerShots++;
   emitNoise(from,shotNoise(state.shots.at(-1))*(hostile?1:activeWeapon(source.loadout).noiseScale??1),hostile?'hostile':'shot',target);
   if(!hostile){state.compromised=true;target.engaged=true;target.mode=target.hp===0?"down":"combat";target.lastSeen={x:source.x,y:source.y};target.route=[];if(target.hp===0){target.discovered=true;state.neutralized++;notify("Vigilante fuera de combate.");}}
+  else if(isCivilian){if(target.hp===0){target.leader=null;escortRoute=null;state.phase='failed';notify('El informante ha muerto. Rescate fallido.');}else if(actual>0)notify(target.name+': herido. Salud '+target.hp+'/100.');}
   else if(target.hp===0){target.route=[];target.waypoints=[];target.target=null;clearHold(target);downOperative(target);}
  }
  function expireExtraction(){if(state.phase==='active'&&extractionRemaining(state)===0){state.phase='failed';state.extractionExpired=true;notify('Ventana de extracción agotada. Operación fallida.');return true;}return false;}
@@ -904,24 +1061,27 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   if(playerPhase){
   progressHacks(dt);
   for(const a of state.agents)if(a.hidden!=null&&(a.route.length||a.hack||a.target!=null||a.hp<=0))unhide(a);
-  for(const a of state.agents){move(a,a.dragging!=null||a.carrying!=null?MOVE_SPEED.drag:a.crouch?MOVE_SPEED.sneak:MOVE_SPEED.run,dt);trailBody(a);trailTeammate(a);const step=Math.floor((a.stride||0)/NOISE_STRIDE);if(step>(a.noiseStep||0)){a.noiseStep=step;if(!a.crouch&&a.hp>0)emitNoise(a,NOISE.step,'step');}while(a.waypoints.length&&(dist(a,a.waypoints[0])<.08||!a.route.some(p=>dist(p,a.waypoints[0])<.001)))a.waypoints.shift();}
-  for(const a of state.agents){if(a.target===null||a.hp===0)continue;if(a.loadout.magazine<=0){a.target=null;notify(a.name+': cargador vacío.');continue;}const g=state.guards[a.target];if(!g||g.hp===0){a.target=null;continue;}if(dist(a,g)<=weaponRange(a)&&sight(a,g)&&a.cooldown===0)fire(a,g,false);}
+  for(const a of state.agents){move(a,a.dragging!=null||a.carrying!=null?MOVE_SPEED.drag:state.rescue?.leader===state.agents.indexOf(a)?MOVE_SPEED.sneak*rescueSpeedFactor(state.rescue):a.crouch?MOVE_SPEED.sneak:MOVE_SPEED.run,dt);trailBody(a);trailTeammate(a);const step=Math.floor((a.stride||0)/NOISE_STRIDE);if(step>(a.noiseStep||0)){a.noiseStep=step;if(!a.crouch&&a.hp>0)emitNoise(a,NOISE.step,'step');}while(a.waypoints.length&&(dist(a,a.waypoints[0])<.08||!a.route.some(p=>dist(p,a.waypoints[0])<.001)))a.waypoints.shift();}
+  if(state.rescue)followRescueTarget(state.rescue,state.agents,MOVE_SPEED.sneak*rescueSpeedFactor(state.rescue)*dt,geometry.clearWalk,findRescuePath);
+  for(const a of state.agents){if(a.target===null||a.hp===0)continue;if(a.loadout.magazine<=0){a.target=null;notify(a.name+': cargador vacío.');continue;}const g=state.guards[a.target];if(!g||g.hp===0){a.target=null;continue;}if(dist(a,g)<=weaponRange(a)&&clearSight(a,g)&&a.cooldown===0)fire(a,g,false);}
   for(const a of state.agents){if(a.target!==null&&state.guards[a.target]?.hp===0)a.target=null;}
   }
   if(enemyPhase)reactOverwatch();
   if(enemyPhase)for(const g of state.guards){
+   // A repair advances only on consecutive enemy updates at the assigned device.
+   const previousRepair=g.breakerRepair;delete g.breakerRepair;
    if(g.hp===0)continue;
    if(g.closeDoor){const d=doors.get(g.closeDoor),c=d&&center(d.x,d.y);
     if(!d||!d.open||g.mode==='combat')g.closeDoor=null;
-    else if(g.mode==='patrol'&&dist(g,c)>.95&&dist(g,c)<=1.8&&![...state.agents,...state.guards].some(o=>o.hp>0&&dist(o,c)<.82)){d.open=false;d.progress=0;d.openedBy=null;d.noticed=false;state.doorEvents++;g.closeDoor=null;notify('Un vigilante cierra la puerta.');}}
+    else if(g.mode==='patrol'&&dist(g,c)>.95&&dist(g,c)<=1.8&&![...state.agents,...state.guards].some(o=>o.hp>0&&dist(o,c)<.82)&&!(state.rescue&&dist(state.rescue,c)<.82)){d.open=false;d.progress=0;d.openedBy=null;d.noticed=false;state.doorEvents++;g.closeDoor=null;notify('Un vigilante cierra la puerta.');}}
    if(turnMode&&g.tacticalStep){
     if(g.route.length){move(g,GUARD_TACTICS.speed,dt);if(g.route.length)continue;}
     g.tacticalStep=null;
    }
-   if(g.engaged){const target=state.agents.filter(a=>a.hp>0&&dist(g,a)<=5&&sight(g,a)).sort((a,b)=>dist(g,a)-dist(g,b))[0];if(target){g.mode="combat";g.route=[];g.lastSeen={x:target.x,y:target.y};
+   if(g.engaged){const candidates=state.rescue?.released&&state.rescue.hp>0?[...state.agents,state.rescue]:state.agents;const target=candidates.filter(a=>a.hp>0&&a.hidden==null&&dist(g,a)<=5&&clearSight(g,a)).sort((a,b)=>dist(g,a)-dist(g,b))[0];if(target){g.mode="combat";g.route=[];g.lastSeen={x:target.x,y:target.y};
     if(turnMode&&g.tacticalRound!==state.turn.round&&g.cooldown===0){
      g.tacticalRound=state.turn.round;
-     const step=chooseGuardStep(geometry,g,target,{range:5,maxStep:Math.min(GUARD_TACTICS.maxStep,Math.max(0,(state.turn.remaining-dt)*GUARD_TACTICS.speed)),occupied:p=>[...state.agents,...state.guards].some(o=>o!==g&&o.hp>0&&dist(o,p)<.6)});
+     const step=chooseGuardStep({...geometry,sight:clearSight},g,target,{range:5,knownThreats:state.agents.filter(a=>sees(g,a)),maxStep:Math.min(GUARD_TACTICS.maxStep,Math.max(0,(state.turn.remaining-dt)*GUARD_TACTICS.speed)),occupied:p=>[...candidates,...state.guards].some(o=>o!==g&&o.hp>0&&dist(o,p)<.6)});
      if(step){g.tacticalStep=step.kind;g.route=[{x:step.x,y:step.y}];move(g,GUARD_TACTICS.speed,dt);continue;}
     }
     g.angle=Math.atan2(target.y-g.y,target.x-g.x);if(g.cooldown===0){fire(g,target,true);if(turnMode)g.cooldown=ENEMY_SECONDS+1;}if(state.phase==="failed")return;continue;}g.engaged=false;g.mode="suspect";}
@@ -936,6 +1096,19 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
    }
    const target=state.agents.filter(a=>sees(g,a)).sort((a,b)=>dist(g,a)-dist(g,b))[0];
    if(body&&!target){g.mode="investigate";g.searchTime=BODY_SEARCH;g.lastSeen={x:body.x,y:body.y};g.route=path(g,g.lastSeen)||[];continue;}
+   // Visible physical camera damage is evidence, unlike a silent hack,
+   // temporary interference or a local loss of power. Do not divert busy guards.
+   if(!body&&!target&&g.mode==='patrol'){
+    for(const camera of state.security.sensors){
+     if(!camera.destroyed||camera.damageNoticed||!inView(g,camera,BODY_SIGHT)||!clearSight(g,camera))continue;
+     const route=path(g,camera);if(!route?.length)continue;
+     camera.damageNoticed=true;state.warningEvents++;
+     g.mode='investigate';g.searchTime=BODY_SEARCH;g.lastSeen={x:camera.x,y:camera.y};g.route=route;g.checked=null;
+     notify('Un vigilante descubre una cámara destruida y va a revisar la zona.');
+     break;
+    }
+    if(g.mode==='investigate')continue;
+   }
    // A patrolling guard that sees a fresh smoke cloud walks over to check it
    // (one guard per cloud); inside the cloud it is as blind as anyone.
    const cloud=!body&&!target&&g.mode==="patrol"?state.smokes.find(c=>!c.noticed&&inView(g,c,SIGHT.stand+c.r)):null;
@@ -955,8 +1128,14 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
     g.route=path(g,g.lastSeen)||[];
    }
    if(g.mode==="investigate"){
-    // A guard that reaches a tripped breaker switches the lights back on.
-    for(const b of state.security.breakers)if(b.hacked&&dist(b,g)<=1.4){b.hacked=false;notify('Un vigilante restablece la luz.');}
+    // Technical work requires a continuous inspection at the assigned breaker.
+    const breaker=state.security.breakers.find(b=>b.hacked&&g.lastSeen&&dist(g.lastSeen,b)<.01&&dist(b,g)<=1.4&&sight(g,b));
+    if(breaker){
+     const duration=g.profile?.id==='specialist'?.8:2;
+     const seconds=(previousRepair?.id===breaker.id?previousRepair.seconds:0)+dt;
+     if(seconds+1e-8<duration){g.breakerRepair={id:breaker.id,seconds};continue;}
+     breaker.hacked=false;notify('Un vigilante restablece la luz.');
+    }
     if(cabinetCheck(g)&&g.mode!=="investigate")continue;
     // Search time is time spent inspecting the location, not travel time.
     if(g.route.length){move(g,1.55,dt);continue;}
@@ -972,13 +1151,13 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   const sensed=enemyPhase?sensorContacts():new Set();
   if(enemyPhase)for(const a of state.agents){const detected=sensed.has(a)||state.guards.some(g=>sees(g,a));a.exposure=Math.max(0,Math.min(1,a.exposure+dt*(detected?(a.crouch?.42:.8)*detectionFactor(a.skills)*alertDifficultyFactor(state.difficulty)*(state.lockdown?LOCKDOWN.detection:1):-.55)));if(a.exposure>=1){state.alert=1;blowCover(a,'disfraz descubierto.');if(!state.compromised){state.compromised=true;notify("Alarma: contacto hostil. Aún puedes completar la misión.");if(state.security.alarms.some(p=>!p.hacked))triggerLockdown(a);}for(const g of state.guards.filter(g=>sees(g,a))){g.engaged=true;g.mode="combat";g.lastSeen={x:a.x,y:a.y};}}}
   state.alert=Math.max(state.alert,...state.agents.map(a=>a.exposure));
-  if(playerPhase&&state.intel&&!state.intel.collected&&state.agents.some(a=>a.hp>0&&dist(a,state.intel)<.48&&clearTravel(a,state.intel))){state.intel.collected=true;state.intelSalvageRecovered=true;notify("Inteligencia secundaria recuperada. Equipo: "+salvageDisplayLabel(objectiveSalvage('intel'))+". Asegúralo con la extracción.");}
-  if(state.carrier===null){const i=state.agents.findIndex(a=>a.hp>0&&dist(a,objective)<.48);if(i>=0){state.carrier=i;const first=state.objectiveSalvageRecovered!==true;state.objectiveSalvageRecovered=true;notify("Expediente recuperado."+(first?" Material del alijo: "+salvageDisplayLabel(objectiveSalvage('primary'))+".":"")+" Extrae a ambos agentes.");}}
-  if(state.carrier!==null&&state.agents.every(a=>dist(a,exit)<1.6)){state.phase="won";notify(state.compromised?"Operación completada bajo alarma.":"Operación completada sin alarma.");}
+  if(playerPhase&&state.intel&&!state.intel.collected&&state.agents.some(a=>a.hp>0&&dist(a,state.intel)<.48&&clearTravel(a,state.intel))){state.intel.collected=true;state.intelSalvageRecovered=true;notify("Inteligencia "+(api?.level?.requiresIntel?"requerida":"secundaria")+" recuperada. Equipo: "+salvageDisplayLabel(objectiveSalvage('intel'))+". Asegúralo con la extracción.");}
+  if(!state.rescueOnly&&state.carrier===null){const i=state.agents.findIndex(a=>a.hp>0&&dist(a,objective)<.48);if(i>=0){state.carrier=i;const first=state.objectiveSalvageRecovered!==true;state.objectiveSalvageRecovered=true;notify("Expediente recuperado."+(first?" Material del alijo: "+salvageDisplayLabel(objectiveSalvage('primary'))+".":"")+(api?.level?.requiresIntel&&!state.intel?.collected?" Recupera también la inteligencia requerida.":" Extrae a ambos agentes."));}}
+  if((state.rescueOnly?state.agents.every(a=>a.hp>0&&!a.downed):state.carrier!==null&&(!api?.level?.requiresIntel||state.intel?.collected===true))&&state.agents.every(a=>dist(a,exit)<1.6)&&rescueAtExit(state.rescue,state.agents,exit)){state.phase="won";if(state.rescue)state.rescue.extracted=true;notify(state.compromised?"Operación completada bajo alarma.":"Operación completada sin alarma.");}
   if(turnMode&&state.phase==='active'){
    state.turn.remaining=Math.max(0,state.turn.remaining-dt);
    if(state.turn.stage==='action'&&!state.agents.some(a=>a.route.length)&&state.turn.remaining<=1e-8)state.turn.stage='player';
-   if(state.turn.stage==='enemy'&&state.turn.remaining<=1e-8){state.turn.stage='player';state.turn.round++;if(expireExtraction())return;for(const g of state.guards){if(g.tacticalStep){g.route=[];g.tacticalStep=null;}}for(const a of state.agents){a.ap=a.apMax;a.overwatch=false;}notify('Turno '+state.turn.round+': AP restaurados.');if(--state.radio.next<=0){state.radio.next=RADIO.rounds;radioCheck();}for(const c of state.smokes)c.left--;state.smokes=state.smokes.filter(c=>c.left>0);for(const a of state.agents)if(a.downed&&state.phase==='active'&&--a.bleed<=0)bleedOut(a);}
+   if(state.turn.stage==='enemy'&&state.turn.remaining<=1e-8){state.turn.stage='player';state.turn.round++;for(const camera of state.security.sensors)if(camera.jamRounds>0)camera.jamRounds--;if(expireExtraction())return;for(const g of state.guards){if(g.tacticalStep){g.route=[];g.tacticalStep=null;}}for(const a of state.agents){a.ap=a.apMax;a.overwatch=false;}notify('Turno '+state.turn.round+': AP restaurados.');if(--state.radio.next<=0){state.radio.next=RADIO.rounds;radioCheck();}for(const c of state.smokes)c.left--;state.smokes=state.smokes.filter(c=>c.left>0);for(const a of state.agents)if(a.downed&&state.phase==='active'&&--a.bleed<=0)bleedOut(a);}
   }
  }
  function abortMission(){
@@ -987,6 +1166,6 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   notify('Retirada ordenada. Operación abandonada.');
   return true;
  }
- api={abortMission,previewUndo,undo,previewCarry,carry,previewRevive,revive,previewVent,crawl,previewDisguise,disguise,previewSmoke,throwSmoke,smokeBlocks,previewSearch,searchBody,previewLootAccessory,useLootAccessory,previewLootWeapon,useLootWeapon,previewRestoreStowed,restoreStowed,previewDiscardLoot,discardLoot,previewTransferLoot,transferLoot,previewContainerMove,moveContainerItem,snapshot,restore:snap=>{undoStack=[];return restore(snap);},previewHide,hide,lightAt,detectRange,state,geometry,previewHack,hack,previewTakedown,takedown,previewLure,throwLure,previewDrag,drag,order,tick,path,sight,sees,objective,exit,cell,w,h,selection,select,toggleCrouch,stop,doorAt,doors,opaque,canReachDoor,interactDoor,doorTime,attack,clearTravel,smoothRoute,hold,release,endTurn,previewMove,reachableSamples,previewAttack,previewDestinationProtection,toggleOverwatch,previewReload,reload,previewEquip,equip,previewMedkit,useMedkit,canConfigureArmory,armoryEquip,armoryAccessory,sealDeployment};
+  api={abortMission,previewUndo,undo,previewRescue,escortRescue,previewRescueTreatment,treatRescue,previewCarry,carry,previewRevive,revive,previewVent,crawl,previewDisguise,disguise,previewSmoke,throwSmoke,smokeBlocks,currentWatch,previewSearch,searchBody,previewLootAccessory,useLootAccessory,previewLootWeapon,useLootWeapon,previewRestoreStowed,restoreStowed,previewDiscardLoot,discardLoot,previewTransferLoot,transferLoot,previewContainerMove,moveContainerItem,snapshot,restore:snap=>{undoStack=[];return restore(snap);},previewHide,hide,lightAt,cameraPowered,guardFlashlight,detectRange,state,geometry,previewHack,hack,previewCameraShot,shootCamera,previewCameraJam,jamCamera,previewTakedown,takedown,previewLure,throwLure,previewDrag,drag,order,tick,path,sight,sees,objective,exit,cell,w,h,selection,select,toggleCrouch,stop,doorAt,doors,opaque,canReachDoor,interactDoor,doorTime,attack,clearTravel,smoothRoute,hold,release,endTurn,previewMove,reachableSamples,previewAttack,previewDestinationProtection,toggleOverwatch,previewReload,reload,previewEquip,equip,previewMedkit,useMedkit,canConfigureArmory,armoryEquip,armoryAccessory,sealDeployment};
  return api;
 }

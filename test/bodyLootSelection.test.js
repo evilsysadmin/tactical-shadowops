@@ -112,3 +112,42 @@ test('debrief displays individual observable markings on success and loss withou
  assert.deepEqual(collectedSalvage(sim.state),[{group:'weapons',id:'sidearm',quantity:2},{group:'weapons',id:'mp5',quantity:1}]);
  for(const phase of ['won','failed']){sim.state.phase=phase;assert.equal(collectedSalvageDisplay(sim.state),label);}
 });
+
+
+test('specialist jammer loot is explicit, finite, usable and survives reload',()=>{
+ const s=makeSim(MAP,{mode:'turns'}),a=s.state.agents[0],g=s.state.guards[2];
+ assert.equal(g.profile.id,'specialist');assert.equal(g.inventory.jammers,1);
+ Object.assign(g,{hp:0,x:a.x+.2,y:a.y,mode:'down'});a.jammers=0;
+ const empty={rounds:0,keycards:0,medkit:false};const p=s.previewSearch(0,{guard:2});assert.equal(p.availableConsumables.jammer,true);
+ assert.equal(s.searchBody(0,{guard:2,ids:[],consumables:empty}),false);
+ assert.ok(s.searchBody(0,{guard:2,ids:[],consumables:{...empty,jammer:true}}));assert.equal(a.jammers,1);assert.equal(a.jammerLootSource,2);assert.equal(g.inventory.jammers,0);assert.equal(g.jammerRecoveredBy,a.serviceId);
+ const fresh=makeSim(MAP,{mode:'turns'});assert.ok(fresh.restore(s.snapshot()));assert.equal(fresh.state.agents[0].jammerLootSource,2);
+ assert.equal(fresh.searchBody(0,{guard:2,ids:[],consumables:{...empty,jammer:true}}),false);
+ const actor=fresh.state.agents[0];fresh.state.security.sensors=[{id:'cam',x:actor.x+.2,y:actor.y,active:true}];assert.ok(fresh.jamCamera(0,'cam'));assert.equal(actor.jammers,0);assert.equal(actor.jammerLootSource,undefined);
+});
+
+
+test('a jammer cannot bypass full global inventory capacity',()=>{
+ const sim=makeSim(MAP,{mode:'turns'}),a=sim.state.agents[0],g=sim.state.guards[2];
+ a.jammers=0;a.loadout.medkits=100;
+ Object.assign(g,{hp:0,x:a.x+.2,y:a.y,mode:'down'});
+ const selection={guard:2,ids:[],consumables:{rounds:0,keycards:0,medkit:false,jammer:true}},before=a.ap;
+ assert.equal(sim.previewSearch(0,selection).reason,'capacity');assert.equal(sim.searchBody(0,selection),false);
+ assert.equal(a.ap,before);assert.equal(a.jammers,0);assert.equal(g.inventory.jammers,1);
+});
+
+test('overweight preview counts selected pieces only and does not commit them',()=>{
+ const sim=makeSim(MAP,{mode:'turns'}),a=sim.state.agents[0],g=sim.state.guards[0];
+ Object.assign(g,{hp:0,x:a.x+.2,y:a.y,mode:'down',searched:false,inventory:{equipment:[{group:'weapons',id:'sidearm',quantity:8}],rounds:0,keycards:0,medkits:0}});
+ const initial=sim.previewSearch(0),{current,capacity}=initial.load;
+ const ids=initial.choices.slice(0,Math.floor((capacity-current)/4)+1).map(o=>o.uid);
+ assert.ok(ids.length<initial.choices.length);
+ const selection={guard:0,ids,consumables:{rounds:0,keycards:0,medkit:false}},ap=a.ap;
+ const preview=sim.previewSearch(0,selection);
+ assert.equal(preview.reason,'capacity');
+ assert.equal(preview.load.added,4*ids.length);
+ assert.ok(preview.load.current+preview.load.added>preview.load.capacity);
+ assert.equal(sim.searchBody(0,selection),false);
+ assert.equal(a.ap,ap);assert.equal(g.searched,false);
+ assert.equal(sim.previewSearch(0,{...selection,ids:ids.slice(1)}).ok,true);
+});

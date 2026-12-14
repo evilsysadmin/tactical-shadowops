@@ -11,3 +11,7 @@ This is fictional game durability, not real equipment data. The current wallet o
 5. NEXO maintenance: show individual condition, quote and explicitly confirm repairs in credits. Charge and restore condition in one atomic transaction. Keep maintenance separate from XP and character injuries.
 
 Acceptance: identical models can have different conditions; legacy saves preserve inventory; changing slots retains wear; a damaged unit cannot become new through reload; invalid stock cannot duplicate items; failed storage writes cannot debit or repair. No real-world reliability claims.
+
+## Identification service
+
+Identification is a flat 25 CR per recovered weapon serial, irrespective of hidden model, value or condition. It reveals the existing characteristics without repairing or rerolling them. Quotes at an obsolete price are rejected; insufficient funds and failed persistence cannot charge or identify a unit.

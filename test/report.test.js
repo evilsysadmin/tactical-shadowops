@@ -1,4 +1,4 @@
-import test from 'node:test';import assert from 'node:assert/strict';import {missionReport,bestScore,missionReportTitle,missionReportAdvice,operativeContributions,intelRecordKey} from '../src/report.js';
+import test from 'node:test';import assert from 'node:assert/strict';import {missionReport,bestScore,missionReportTitle,missionReportSummary,missionReportAdvice,operativeContributions,intelRecordKey,reportOperativeCondition} from '../src/report.js';
 const state={phase:'won',agents:[{hp:100},{hp:100}],time:25,compromised:false,playerShots:0,neutralized:0,alert:.15};
 test('clean extraction ranks above a faster compromised extraction',()=>{const a=missionReport(state),b=missionReport({...state,time:2,compromised:true,playerShots:2});assert.equal(a.rank,'S');assert.ok(a.score>b.score);assert.equal(a.peak,15);assert.equal(b.clean,false);});
 test('damage lowers score and failures cannot improve a record',()=>{const a=missionReport(state),b=missionReport({...state,agents:[{hp:60},{hp:100}]});assert.ok(a.score>b.score);assert.equal(missionReport({...state,phase:'active'}),null);const fail=missionReport({...state,phase:'failed'});assert.equal(fail.score,0);assert.equal(bestScore(900,fail),900);assert.equal(bestScore(NaN,a),a.score);assert.equal(bestScore(a.score+1,a),a.score+1);});
@@ -26,6 +26,15 @@ test('debrief title distinguishes actual general alarm from other compromised ex
  assert.equal(missionReportTitle(found),'Extracción limpia');
  assert.equal(missionReportTitle(missionReport({...state,phase:'failed'})),'Operación fallida');
 });
+test('debrief summary separates contract closure from a successful extraction',()=>{
+ const win=missionReport(state),fail=missionReport({...state,phase:'failed'});
+ assert.equal(missionReportSummary(win,false),'Extracción completada · Contrato incumplido');
+ assert.equal(missionReportSummary(win,true),'Extracción completada · Contrato cumplido');
+ assert.equal(missionReportSummary(win),'Objetivo asegurado · Extracción completada');
+ assert.equal(missionReportSummary(fail,false),'Objetivo no asegurado');
+ assert.match(missionReportSummary({...fail,aborted:true},false),/Retirada registrada/);
+ assert.doesNotMatch(missionReportAdvice(fail),/repetir/);
+});
 test('debrief advice prioritizes measured alarm, discovered bodies, damage and optional intel',()=>{
  const advice=changes=>missionReportAdvice(missionReport({...state,...changes}));
  assert.match(advice({compromised:true,lockdownEvents:1,bodiesFound:1}),/paneles/);
@@ -36,6 +45,12 @@ test('debrief advice prioritizes measured alarm, discovered bodies, damage and o
  assert.match(advice({compromised:true}),/exposición/);
  assert.match(advice({phase:'failed'}),/objetivos/);
  assert.doesNotMatch(advice({compromised:true}),/alarma general se activó/);
+});
+
+test('missed intel does not suggest another attempt for a one-off contract',()=>{
+ const report=missionReport({...state,intel:{collected:false}});
+ assert.match(missionReportAdvice(report),/Puedes intentar recuperarla/);
+ assert.equal(missionReportAdvice(report,{contracted:true}),'No se recuperó la inteligencia secundaria en este contrato.');
 });
 
 test('individual debrief credits actual carrier, rescuer and recorded actions without ranking the team',()=>{
@@ -71,4 +86,13 @@ test('combined difficulty medals reflect completed operations and never alter sc
  const loud=missionReport({...state,difficulty,compromised:true});assert.ok(ids(loud).includes('triple-challenge'));assert.ok(!ids(loud).includes('triple-ghost'));
  assert.deepEqual(missionReport({...state,difficulty,phase:'failed'}).medals,[]);
  assert.equal(missionReport({...state,difficulty,phase:'active'}),null);
+});
+
+test('debrief distinguishes a downed operative at extraction from a permanent casualty',()=>{
+ const downed={hp:0,maxHp:110,downed:true};
+ assert.deepEqual(reportOperativeCondition(downed,true),{percent:0,condition:'wounded',label:'Abatido · Extraído'});
+ assert.deepEqual(reportOperativeCondition(downed,false),{percent:0,condition:'wounded',label:'Abatido'});
+ assert.deepEqual(reportOperativeCondition({...downed,downed:false},false),{percent:0,condition:'lost',label:'Fuera de combate'});
+ assert.deepEqual(reportOperativeCondition({hp:55,maxHp:110},true),{percent:50,condition:'wounded',label:'Herido'});
+ assert.deepEqual(reportOperativeCondition({hp:110,maxHp:110},true),{percent:100,condition:'ready',label:'Operativo'});
 });

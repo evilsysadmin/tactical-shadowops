@@ -9,22 +9,44 @@ const types={'.html':'text/html','.js':'application/javascript','.css':'text/css
 export async function assertStagingAccountBrowser(browser){
  const ctx=await browser.newContext({viewport:{width:1280,height:900}});
  let subject=a,available=true,first=true,releaseRead,cloudEnabled=false,loads=0,writes=0;
+ const running=process.env.GITHUB_SHA,versioned=/^[a-f0-9]{40}$/.test(running||'');
+ let published=running,needsRenewal=false,expiredRead=false;const releaseEvents=[];
+ let releaseExpiredRenewal=()=>{},expiredRenewalGate,expiredReadAt;
+ const issuer='https://id-staging.shadowops.dpdns.org';
  const gate=new Promise(resolve=>{releaseRead=resolve;});
  const root=resolve('dist');
  try{
   await ctx.route('**/*',async route=>{
    const url=new URL(route.request().url());
+   if(url.origin===issuer&&url.pathname==='/api/identity/token'){
+    const headers={'Access-Control-Allow-Origin':host,'Access-Control-Allow-Credentials':'true','Access-Control-Allow-Methods':'POST, OPTIONS','Access-Control-Allow-Headers':'Content-Type'};
+    if(route.request().method()==='OPTIONS'){await route.fulfill({status:204,headers});return;}
+    releaseEvents.push('central-renew');await route.fulfill({headers,json:{token:'synthetic-renewal-token'}});return;
+   }
    if(url.origin!==host){await route.abort();return;}
    if(url.pathname==='/api/tactical/session'){
+    releaseEvents.push('session');
+    if(expiredRead&&route.request().method()==='GET'){await route.fulfill({json:{identity:'tactical',subject,expires_at:expiredReadAt}});return;}
+    if(needsRenewal&&route.request().method()==='GET'){await route.fulfill({status:401,json:{error:'expired'}});return;}
+    if(route.request().method()==='POST'){assert.equal(route.request().postDataJSON().token,'synthetic-renewal-token');needsRenewal=false;if(expiredRead){await expiredRenewalGate;expiredRead=false;}releaseEvents.push('session-renewed');}
     if(first){first=false;await gate;}
     await route.fulfill(available?{json:{identity:'tactical',subject,expires_at:Math.floor(Date.now()/1000)+110,...(cloudEnabled?{cloud_save:true}:{})}}:{status:503,json:{error:'unavailable'}});
     return;
+   }
+   if(url.pathname==='/release.json'){
+    releaseEvents.push('release');if(needsRenewal){await route.fulfill({status:401,json:{error:'expired'}});return;}await route.fulfill(versioned?{json:{source_sha:published}}:{status:404,body:''});return;
    }
    if(url.pathname==='/api/tactical/save'){
     const headers={'Content-Type':'application/json','X-Tactical-Save-Subject':subject};
     if(route.request().method()==='GET'){loads++;await route.fulfill({headers,body:JSON.stringify({status:'empty',revision:0})});}
     else{writes++;await route.fulfill({headers,body:JSON.stringify({status:'saved',revision:1})});}
     return;
+   }
+   // Model the protected document gate as well as the session endpoint:
+   // post-navigation boot recovery alone cannot pass this regression.
+   if(route.request().isNavigationRequest()&&url.searchParams.get('scenario')==='warehouse-v1'){
+    releaseEvents.push('warehouse-document');
+    if(needsRenewal){await route.fulfill({status:401,contentType:'text/html',body:'<h1>Tu cuenta ShadowOps ID</h1>'});return;}
    }
    const path=resolve(root,'.'+(url.pathname==='/'?'/index.html':url.pathname));
    if(!path.startsWith(root+sep)){await route.abort();return;}
@@ -39,6 +61,102 @@ export async function assertStagingAccountBrowser(browser){
   releaseRead();
   await page.locator('#mission-selection').waitFor({state:'visible',timeout:30000});
   assert.equal(await page.locator('html').getAttribute('data-tactical-ready'),'true');
+  if(versioned){
+   await page.waitForFunction(()=>document.documentElement.dataset.releaseCheck==='current');
+   assert.ok(await page.locator('#release-notice').isHidden());
+   published=running==='f'.repeat(40)?'e'.repeat(40):'f'.repeat(40);
+   releaseEvents.length=0;
+   await page.clock.setFixedTime(new Date(Date.now()+16000));
+   await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
+   await page.locator('#release-notice').waitFor({state:'visible',timeout:15000});
+   assert.equal(await page.locator('html').getAttribute('data-published-sha'),published);
+   assert.ok(releaseEvents.indexOf('session')>=0&&releaseEvents.indexOf('session')<releaseEvents.indexOf('release'),'authenticated release check follows session verification');
+   await page.locator('#release-notice').getByRole('button',{name:'Más tarde'}).click();
+   assert.ok(await page.locator('#release-notice').isHidden());
+   // Android may restore a suspended document with pageshow instead of focus.
+   const resumed=running==='d'.repeat(40)?'c'.repeat(40):'d'.repeat(40);
+   published=resumed;needsRenewal=true;releaseEvents.length=0;
+   await page.clock.setFixedTime(new Date(Date.now()+32000));
+   await page.evaluate(()=>window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true})));
+   await page.locator('#release-notice').waitFor({state:'visible',timeout:15000});
+   assert.equal(await page.locator('html').getAttribute('data-published-sha'),resumed);
+   assert.ok(releaseEvents.includes('central-renew')&&releaseEvents.indexOf('session-renewed')>=0&&releaseEvents.indexOf('session-renewed')<releaseEvents.indexOf('release'),'resumed release check follows actual session renewal');
+   await page.locator('#release-notice').getByRole('button',{name:'Más tarde'}).click();
+   published=running;releaseEvents.length=0;
+   await page.clock.setFixedTime(new Date(Date.now()+48000));
+   await page.evaluate(()=>window.dispatchEvent(new Event('online')));
+   await page.waitForFunction(()=>document.documentElement.dataset.releaseCheck==='current');
+   assert.ok(releaseEvents.indexOf('session')>=0&&releaseEvents.indexOf('session')<releaseEvents.indexOf('release'));
+   await page.clock.setFixedTime(new Date());
+  }
+  // A map switch must renew an expired edge cookie before document navigation.
+  // The account-scoped wallet and selected URL must survive the reload.
+  const beforeMap=await page.evaluate(k=>JSON.parse(localStorage.getItem(k)),key(a));
+  assert.equal(await page.locator('#free-operations').evaluate(e=>e.open),false);
+  await page.locator('#free-operations > summary').click();
+  assert.ok(await page.locator('#select-warehouse').isVisible());
+  needsRenewal=true;releaseEvents.length=0;
+  await page.locator('#select-warehouse').click();
+  await page.waitForURL(u=>u.searchParams.get('scenario')==='warehouse-v1');
+  await page.locator('#mission-selection').waitFor({state:'visible',timeout:30000});
+  await page.waitForFunction(()=>document.documentElement.dataset.tacticalReady==='true'&&document.querySelector('#select-warehouse')?.getAttribute('aria-pressed')==='true');
+  assert.equal(await page.locator('#select-warehouse').getAttribute('aria-pressed'),'true');
+  assert.equal(await page.locator('html').getAttribute('data-tactical-ready'),'true');
+  assert.ok(releaseEvents.includes('central-renew')&&releaseEvents.includes('session-renewed'));
+  assert.ok(releaseEvents.indexOf('session-renewed')<releaseEvents.indexOf('warehouse-document'),'renewal precedes protected map document request');
+  assert.equal((await page.evaluate(k=>JSON.parse(localStorage.getItem(k)),key(a))).balance,beforeMap.balance);
+  if(!await page.locator('#free-operations').evaluate(e=>e.open))await page.locator('#free-operations > summary').click();
+  await page.locator('#select-black-envelope').click();
+  await page.waitForURL(u=>!u.searchParams.has('scenario'));
+  await page.waitForFunction(()=>document.documentElement.dataset.tacticalReady==='true'&&document.querySelector('#select-black-envelope')?.getAttribute('aria-pressed')==='true');
+  await page.locator('#mission-selection').waitFor({state:'visible',timeout:30000});
+  // A deploy outage must not destroy the live mission or grant access after expiry.
+  if(!await page.locator('#free-operations').evaluate(e=>e.open))await page.locator('#free-operations > summary').click();
+  await page.locator('#open-briefing').click();
+  await page.locator('#deploy-squad').click();
+  await page.waitForFunction(()=>document.body.dataset.deployment==='deployed');
+  await page.locator('#game').waitFor({state:'visible'});
+  await page.evaluate(()=>{window.__tacticalSessionContinuity='same-document';});
+  // A stale 200 receipt is not a valid lease or a permanent logout.
+  // Earlier release tests freeze the browser clock; use the client clock, not the runner clock.
+  await page.clock.setFixedTime(new Date());
+  expiredReadAt=await page.evaluate(()=>Math.floor(Date.now()/1000)-1);
+  expiredRead=true;expiredRenewalGate=new Promise(resolve=>{releaseExpiredRenewal=resolve;});releaseEvents.length=0;
+  await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
+  await page.getByRole('heading',{name:'Reconectando con ShadowOps ID'}).waitFor({state:'visible'});
+  assert.equal(await page.locator('body').evaluate(el=>el.inert),true);
+  assert.ok(await page.locator('#game').isHidden());
+  // Expiry can show the panel before the GET completes. Wait for the actual stale receipt.
+  await page.waitForFunction(()=>document.documentElement.dataset.sessionLastFailure==='read-receipt-expired',null,{timeout:5000});
+  assert.equal(await page.locator('body').evaluate(el=>el.inert),true);
+  assert.ok(await page.locator('#game').isHidden());
+  releaseExpiredRenewal();
+  await page.locator('#game').waitFor({state:'visible',timeout:15000});
+  assert.equal(await page.evaluate(()=>window.__tacticalSessionContinuity),'same-document');
+  assert.equal(await page.locator('html').getAttribute('data-session-check'),'verified');
+  assert.equal(await page.locator('html').getAttribute('data-session-last-failure'),'read-receipt-expired');
+  assert.ok(releaseEvents.includes('central-renew')&&releaseEvents.includes('session-renewed'));
+  available=false;
+  await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
+  await page.waitForFunction(()=>document.documentElement.dataset.sessionCheck==='retrying');
+  assert.ok(await page.locator('#game').isVisible());
+  const expiry=Number(await page.locator('html').getAttribute('data-session-expires-at'));
+  await page.clock.setFixedTime(new Date(expiry*1000+1000));
+  await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
+  await page.getByRole('heading',{name:'Reconectando con ShadowOps ID'}).waitFor({state:'visible'});
+  assert.equal(await page.locator('body').evaluate(el=>el.inert),true);
+  assert.ok(await page.locator('#game').isHidden());
+  const pausedPhase=await page.locator('#mission-phase').textContent();
+  await page.evaluate(()=>window.dispatchEvent(new KeyboardEvent('keydown',{code:'Space',bubbles:true})));
+  assert.equal(await page.locator('#mission-phase').textContent(),pausedPhase);
+  await page.clock.setFixedTime(new Date());
+  available=true;
+  await page.getByRole('button',{name:'Comprobar ahora'}).click();
+  await page.locator('#game').waitFor({state:'visible',timeout:15000});
+  assert.equal(await page.evaluate(()=>window.__tacticalSessionContinuity),'same-document');
+  assert.equal(await page.locator('html').getAttribute('data-session-check'),'verified');
+  assert.equal(await page.locator('body').evaluate(el=>el.inert),false);
+  assert.equal(await page.locator('#mission-phase').textContent(),pausedPhase);
   const firstWallet=await page.evaluate(key=>JSON.parse(localStorage.getItem(key)),key(a));
   assert.equal(firstWallet.version,1);
   assert.equal(await page.evaluate(key=>localStorage.getItem(key),economy),'legacy-must-not-be-claimed');
@@ -74,5 +192,5 @@ export async function assertStagingAccountBrowser(browser){
   await page.locator('#mission-selection').waitFor({state:'visible',timeout:30000});
   assert.equal(loads,2);assert.equal(writes,1);
   console.log('Staging synthetic browser account isolation, unavailable-session and cloud opt-in checks passed');
- }finally{releaseRead();await ctx.close();}
+ }finally{releaseRead();releaseExpiredRenewal();await ctx.close();}
 }

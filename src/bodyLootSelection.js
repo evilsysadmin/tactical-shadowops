@@ -8,10 +8,24 @@ import {inventoryTransferPlan} from './inventoryTransfer.js';
 export function bodyLootObjects(index,guard){
  if(Object.hasOwn(guard,'remainingLoot'))return Array.isArray(guard.remainingLoot)?guard.remainingLoot:[];
  if(guard.searched)return [];
- return makeRecoveredObjects(index,'source',guardInventory(index,guard).equipment,recoveredWeaponConditions(index,guard))??[];
+ const objects=makeRecoveredObjects(index,'source',guardInventory(index,guard).equipment,recoveredWeaponConditions(index,guard))??[];
+ return objects.map(o=>{
+  const slot=guard.bodySlots?.equipment?.[o.group+':'+o.id];
+  return validBodyLootSlot(slot)?{...o,slot}:o;
+ });
+}
+const bodySlots=new Set(['head','hands','vest','holster','belt','pockets','backpack']);
+const validBodyLootSlot=slot=>bodySlots.has(slot);
+export function bodyLootConsumableSlots(guard,available){
+ const slots={};
+ for(const key of ['rounds','keycards','medkit','jammer']){
+  const slot=guard?.bodySlots?.consumables?.[key];
+  if(available?.[key]&&validBodyLootSlot(slot))slots[key]=slot;
+ }
+ return slots;
 }
 export function bodyLootChoices(objects){
- return objects.map(o=>({uid:o.uid,name:salvageDisplayName(o.group,o.id,o.markingVisibility)||'Objeto sin identificar',load:itemLoad(o.group,o.id),group:o.group,artId:o.group==='accessories'?o.id:o.group==='weapons'?visibleWeaponArtModel(o.id,o.markingVisibility):null}));
+ return objects.map(o=>({uid:o.uid,name:salvageDisplayName(o.group,o.id,o.markingVisibility)||'Objeto sin identificar',load:itemLoad(o.group,o.id),group:o.group,...(validBodyLootSlot(o.slot)?{slot:o.slot}:{}),artId:o.group==='accessories'?o.id:o.group==='weapons'?visibleWeaponArtModel(o.id,o.markingVisibility):null}));
 }
 export function bodyLootPartition(objects,ids,freeLoad,owner,allowEmpty=false){
  const source=objects.map(o=>({id:o.uid,load:itemLoad(o.group,o.id),object:o}));
@@ -29,10 +43,10 @@ export function lootEntries(objects){
 
 // Consumables are chosen separately from recovered equipment identities.
 // Omitted selection retains the legacy engine API; the picker always sends explicit quantities.
-export function bodyConsumablePlan(inventory,canTakeMedkit,selection){
- const available={rounds:inventory.rounds,keycards:inventory.keycards,medkit:inventory.medkits>0&&canTakeMedkit};
+export function bodyConsumablePlan(inventory,canTakeMedkit,selection,canTakeJammer=false){
+ const available={rounds:inventory.rounds,keycards:inventory.keycards,medkit:inventory.medkits>0&&canTakeMedkit,...(inventory.jammers===1&&canTakeJammer?{jammer:true}:{})};
  const explicit=selection!==undefined;
  const take=explicit?selection:{rounds:available.rounds,keycards:available.keycards,medkit:available.medkit};
- if(!take||typeof take!=='object'||Array.isArray(take)||!Number.isSafeInteger(take.rounds)||take.rounds<0||take.rounds>available.rounds||!Number.isSafeInteger(take.keycards)||take.keycards<0||take.keycards>available.keycards||typeof take.medkit!=='boolean'||take.medkit&&!available.medkit)return {ok:false,available};
- return {ok:true,available,rounds:take.rounds,keycards:take.keycards,medkit:take.medkit,any:take.rounds>0||take.keycards>0||take.medkit};
+ if(!take||typeof take!=='object'||Array.isArray(take)||!Number.isSafeInteger(take.rounds)||take.rounds<0||take.rounds>available.rounds||!Number.isSafeInteger(take.keycards)||take.keycards<0||take.keycards>available.keycards||typeof take.medkit!=='boolean'||take.medkit&&!available.medkit||(take.jammer!==undefined&&typeof take.jammer!=='boolean')||take.jammer&&!available.jammer)return {ok:false,available};
+ return {ok:true,available,rounds:take.rounds,keycards:take.keycards,medkit:take.medkit,...(take.jammer===true?{jammer:true}:{}),any:take.rounds>0||take.keycards>0||take.medkit||take.jammer===true};
 }

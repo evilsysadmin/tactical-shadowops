@@ -43,6 +43,36 @@ test('unsupported or refused orientation returns manual fallback',async()=>{
  assert.equal(await requestLandscape(doc,{}),'manual');
  assert.equal(doc.fullscreenElement,null);
  assert.equal(await requestLandscape(doc,{lock:async()=>{throw Error('denied');}}),'manual');
- doc.fullscreenElement=null;doc.fullscreenEnabled=false;
+ assert.equal(doc.fullscreenElement,null,'failed lock rolls back only the fullscreen it entered');
+ doc.fullscreenEnabled=false;
  assert.equal(await requestLandscape(doc,{lock:async()=>assert.fail('must not lock without fullscreen')}),'manual');
+});
+
+test('refused rotation preserves fullscreen that was already active',async()=>{
+ const doc=fakeDocument();
+ await doc.documentElement.requestFullscreen();
+ doc.exitFullscreen=async()=>assert.fail('never exit fullscreen the player already entered');
+ assert.equal(await requestLandscape(doc,{lock:async()=>{throw Error('denied');}}),'manual');
+ assert.equal(doc.fullscreenElement,doc.documentElement);
+});
+
+test('leaving the field while fullscreen opens cancels before any orientation lock',async()=>{
+ const doc=fakeDocument();
+ let active=true;
+ doc.documentElement.requestFullscreen=async()=>{doc.fullscreenElement=doc.documentElement;active=false;};
+ const orientation={lock:async()=>assert.fail('never lock orientation after leaving the field')};
+ assert.equal(await requestLandscape(doc,orientation,{active:()=>active}),'cancelled');
+ assert.equal(doc.fullscreenElement,null);
+});
+
+test('a late orientation lock is released without exiting pre-existing fullscreen',async()=>{
+ const doc=fakeDocument(),calls=[];
+ await doc.documentElement.requestFullscreen();
+ let active=true,finish;
+ const orientation={lock:mode=>new Promise(resolve=>{calls.push(mode);finish=resolve;}),unlock:()=>calls.push('unlock')};
+ const result=requestLandscape(doc,orientation,{active:()=>active});
+ active=false;finish();
+ assert.equal(await result,'cancelled');
+ assert.deepEqual(calls,['landscape','unlock']);
+ assert.equal(doc.fullscreenElement,doc.documentElement);
 });

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {initializeWeaponInstances,reconcileWeaponInstances,applySalvageConditions,validateWeaponInstances,wearWeaponInstance} from '../src/weaponInstances.js';
-import {planIdentification} from '../src/equipmentIdentification.js';
+import {planIdentification,IDENTIFICATION_COST} from '../src/equipmentIdentification.js';
 import {stockDisplayItems} from '../src/squadStockView.js';
 import {visibleWeaponArtModel,unanalysedWeaponLabel} from '../src/equipmentMarkings.js';
 import {weaponDisplaySummary} from '../src/weaponDisplay.js';
@@ -18,7 +18,7 @@ test('individual markings persist independently of condition and paid analysis',
  assert.deepEqual(rows.map(r=>r.artModel),['sidearm',null,null]);assert.ok(rows.every(r=>!Object.hasOwn(r,'condition')));
  const worn=wearWeaponInstance(counts,ledger,3,60,10);assert.ok(worn.ok);assert.equal(worn.ledger.items[2].markingVisibility,'none');
  const wallet={balance:400,issued:1,settled:1,equipmentUnits:{weapons:counts},weaponInstances:worn.ledger};
- const paid=planIdentification(wallet,3,150);assert.ok(paid.accepted);
+ const paid=planIdentification(wallet,3,IDENTIFICATION_COST);assert.ok(paid.accepted);
  assert.deepEqual(paid.record.weaponInstances.items.map(i=>[i.identified,i.markingVisibility,i.condition]),[[false,'full',60],[false,'brand',60],[true,'none',50]]);
  const w=weaponDefinition('sidearm');
  assert.equal(weaponDisplaySummary({weapon:'sidearm',identified:false,markingVisibility:'none'},w).name,'Arma sin identificar');

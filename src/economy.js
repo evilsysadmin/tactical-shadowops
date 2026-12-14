@@ -1,3 +1,7 @@
+import {chooseHelix} from './mercenaryNarrative.js';
+import {normalizeAdvanceFinance,grantAdvance,cancelAdvance,bindAdvance,settleAdvance} from './mercenaryAdvances.js';
+import {SIDE_JOBS,normalizeMercenary,bindSideJob,settleSideJob} from './mercenarySideJobs.js';
+import {normalizeGadgetStock,tradeJammers,reserveJammers,normalizeJammerDeployment,recoverJammers} from './gadgetStock.js';
 import {planIdentification} from './equipmentIdentification.js';
 import {planMaintenance} from './equipmentMaintenance.js';
 import {settleEquipmentWear} from './equipmentWear.js';
@@ -22,9 +26,10 @@ const count=n=>Number.isSafeInteger(n)&&n>=0?n:0;
 export function sanitizeEconomy(value,legacyChoices={}){
  const issued=count(value?.issued),equipmentUnits=normalizeEquipmentUnits(value,legacyChoices);
  const recon=normalizeRecon(value?.recon,issued);
+ const jammerDeployment=normalizeJammerDeployment(value?.jammerDeployment,issued,count(value?.settled));
  const instances=initializeWeaponInstances(equipmentUnits.weapons,value?.weaponInstances);
  const deployment=normalizeWeaponDeployment(value?.weaponDeployment,issued,instances.ok?instances.ledger:null);
- return {...(deployment?{weaponDeployment:deployment}:{}),weaponInstances:instances.ok?instances.ledger:null,...(recon?{recon}:{}),balance:Number.isSafeInteger(value?.balance)&&value.balance>=0?value.balance:STARTING_CREDITS,issued,settled:Math.min(issued,count(value?.settled)),ownedWeapons:normalizeWeaponLicenses(Object.keys(equipmentUnits.weapons)),ownedAccessories:normalizeAccessoryLicenses(Object.keys(equipmentUnits.accessories)),ammoStock:normalizeAmmoStock(value?.ammoStock),vendorStock:normalizeVendorStock(value?.vendorStock),equipmentUnits};
+ return {...(value?.mercenaryFinance?{mercenaryFinance:normalizeAdvanceFinance(value.mercenaryFinance,issued,count(value?.settled))}:{}),...(value?.mercenary?{mercenary:normalizeMercenary(value.mercenary,issued,count(value?.settled))}:{}),...(jammerDeployment?{jammerDeployment}:{}),...(deployment?{weaponDeployment:deployment}:{}),weaponInstances:instances.ok?instances.ledger:null,...(recon?{recon}:{}),balance:Number.isSafeInteger(value?.balance)&&value.balance>=0?value.balance:STARTING_CREDITS,issued,settled:Math.min(issued,count(value?.settled)),ownedWeapons:normalizeWeaponLicenses(Object.keys(equipmentUnits.weapons)),ownedAccessories:normalizeAccessoryLicenses(Object.keys(equipmentUnits.accessories)),gadgetStock:normalizeGadgetStock(value?.gadgetStock),ammoStock:normalizeAmmoStock(value?.ammoStock),vendorStock:normalizeVendorStock(value?.vendorStock),equipmentUnits};
 }
 export function readEconomy(storage){
  const choices=readDeployment(storage);let data=null;
@@ -34,27 +39,58 @@ export function readEconomy(storage){
 function writeEconomy(storage,record){
  try{if(!storage)return false;storage.setItem(ECONOMY_KEY,JSON.stringify({version:1,starterWalletRepaired:true,...sanitizeEconomy(record)}));return true;}catch{return false;}
 }
-// A new deployment supersedes any previous unfinished one, as with the single active save.
+// Dossier choices are committed through the existing account wallet transaction.
+export function commitHelixChoice(storage,expectedRun,choice){
+ const record=readEconomy(storage);
+ const next=chooseHelix(record,expectedRun,choice);
+ if(!next)return {accepted:false,record};
+ return writeEconomy(storage,next)?{accepted:true,record:next}:{accepted:false,record};
+}
+// The grant and its obligation commit together, before preparation purchases.
+export function acceptSideJobAdvance(storage,id,expectedIssued){
+ const record=readEconomy(storage);
+ const next=record.issued===expectedIssued?grantAdvance(record,id):null;
+ if(!next)return {accepted:false,record};
+ return writeEconomy(storage,next)?{accepted:true,record:next}:{accepted:false,record};
+}
+export function cancelSideJobAdvance(storage){
+ const record=readEconomy(storage),next=cancelAdvance(record);
+ if(!next)return {accepted:false,record};
+ return writeEconomy(storage,next)?{accepted:true,record:next}:{accepted:false,record};
+}
+// Free operations can supersede other free runs, never a bound patron contract.
 export function beginEconomyRun(storage){
  const result=beginEconomyRunWithStock(storage);
  return result.accepted?result.id:null;
 }
 // Launch transaction: the new run ID and stock debit share one persistent write.
 // A stale briefing cannot submit the same stock selection again with its old ID.
-export function beginEconomyRunWithStock(storage,selection={},expectedIssued,choices){
+export function beginEconomyRunWithStock(storage,selection={},expectedIssued,choices,jammers=0,jammerAllocation,sideJob){
  const record=readEconomy(storage);
  const reject=reason=>({accepted:false,reason,record,id:null});
  if(expectedIssued!==undefined&&expectedIssued!==record.issued)return reject('stale');
  if(record.issued===Number.MAX_SAFE_INTEGER)return reject('overflow');
+ if(record.mercenary?.active)return reject(record.mercenaryFinance?.advance?'advance':'active-contract');
+ const patron=bindSideJob(record,sideJob,record.issued+1);
+ if(!patron.ok)return reject('contract');
+ const finance=bindAdvance(record,sideJob,record.issued+1);
+ if(!finance.ok)return reject('advance');
  const plan=reserveAmmoLots(record,selection);
  if(!plan.accepted)return reject(plan.reason);
- const next={...plan.record,issued:record.issued+1};
+ const gadgets=reserveJammers(plan.record,jammers);
+ if(!gadgets.accepted)return reject(gadgets.reason);
+ const next={...gadgets.record,issued:record.issued+1,...(record.mercenaryFinance?{mercenaryFinance:finance.finance}:{}),...(sideJob!==undefined||record.mercenary?{mercenary:patron.state}:{})};
+ delete next.jammerDeployment;
+ if(jammerAllocation!==undefined){
+  if(!Array.isArray(jammerAllocation)||jammerAllocation.length!==2||jammerAllocation.some(v=>typeof v!=='boolean')||jammerAllocation.filter(Boolean).length!==jammers)return reject('quantity');
+  if(jammers>0)next.jammerDeployment={run:next.issued,allocation:[...jammerAllocation]};
+ }
  if(choices!==undefined){
   const binding=planWeaponInstanceAssignments(record.equipmentUnits.weapons,record.weaponInstances,choices,record.weaponDeployment?.assignments);
   if(!binding.ok)return reject(binding.reason);
   next.weaponDeployment={run:next.issued,assignments:binding.assignments};
  }else delete next.weaponDeployment;
- return writeEconomy(storage,next)?{accepted:true,id:next.issued,reserved:plan.reserved,record:next}:reject('storage');
+ return writeEconomy(storage,next)?{accepted:true,id:next.issued,reserved:plan.reserved,reservedJammers:gadgets.reserved,record:next}:reject('storage');
 }
 export function missionPayment(report,contract){
  // New cache-enabled operations have no patron or salary. Legacy active
@@ -67,10 +103,14 @@ export function missionPayment(report,contract){
  if(contract?.fulfilled===true)items.push({label:'Contrato cumplido',credits:150});
  return {items,total:items.reduce((sum,item)=>sum+item.credits,0)};
 }
-export function settleEconomyRun(storage,id,report,contract){
+export function settleEconomyRun(storage,id,report,contract,sideJobContext){
  const record=readEconomy(storage);
  if(!Number.isSafeInteger(id)||id<=0||id!==record.issued||id<=record.settled||typeof report?.success!=='boolean')return {accepted:false,record,payment:null};
- const payment=missionPayment(report,contract);
+ const patron=settleSideJob(record,id,report,sideJobContext);
+ if(!patron.ok)return {accepted:false,record,payment:null};
+ const finance=settleAdvance(record,id,patron.payment,patron.contractSuccess??report.success);
+ if(!finance.ok)return {accepted:false,record,payment:null};
+ const payment=finance.payment??missionPayment(report,contract);
  if(record.balance>Number.MAX_SAFE_INTEGER-payment.total)return {accepted:false,record,payment:null};
  const equipmentUnits=report.success?addExtractedSalvage(record.equipmentUnits,report.salvage??[]):record.equipmentUnits;
  if(!equipmentUnits)return {accepted:false,record,payment:null};
@@ -81,8 +121,94 @@ export function settleEconomyRun(storage,id,report,contract){
  if(!recovered.ok)return {accepted:false,record,payment:null};
  const worn=settleEquipmentWear(equipmentUnits.weapons,recovered.ledger,record.weaponDeployment,id,report.equipmentUse);
  if(!worn.ok)return {accepted:false,record,payment:null};
- const next={...record,equipmentUnits,weaponInstances:worn.ledger,balance:record.balance+payment.total,settled:id};
- return writeEconomy(storage,next)?{accepted:true,record:next,payment,wear:worn.changes}:{accepted:false,record,payment:null};
+ const gadgets=recoverJammers(record,id,report);if(!gadgets.ok)return {accepted:false,record,payment:null};
+ const next={...record,gadgetStock:gadgets.stock,equipmentUnits,weaponInstances:worn.ledger,balance:record.balance+payment.total,settled:id,...(record.mercenaryFinance?{mercenaryFinance:finance.finance}:{}),...(record.mercenary?{mercenary:patron.state}:{})};delete next.jammerDeployment;
+ return writeEconomy(storage,next)?{accepted:true,record:next,payment,wear:worn.changes,recoveredJammers:gadgets.recovered}:{accepted:false,record,payment:null};
+}
+
+// An interrupted patron deployment must not leave the company permanently
+// locked. Explicit recovery is permitted only when its snapshot is absent.
+export const ACTIVE_MISSION_KEY='tactical-shadowops.mission.v1';
+export function lostContractRecoveryStatus(storage){
+ const record=readEconomy(storage),active=record.mercenary?.active,advance=record.mercenaryFinance?.advance;
+ if(!active)return {available:false,reason:'no-active-contract'};
+ if(active.run!==record.issued||active.run<=record.settled||
+    (advance&&(advance.id!==active.id||advance.run!==active.run)))return {available:false,reason:'inconsistent-run'};
+ try{
+  if(!storage||storage.getItem(ACTIVE_MISSION_KEY)!=null)return {available:false,reason:'save-present'};
+ }catch{return {available:false,reason:'storage'};}
+ return {available:true,run:active.run,id:active.id,amount:advance?.amount??0};
+}
+export function recoverLostContract(storage,expectedRun){
+ const record=readEconomy(storage),status=lostContractRecoveryStatus(storage);
+ if(!status.available||status.run!==expectedRun)return {accepted:false,record,payment:null,reason:status.available?'stale':status.reason};
+ const job=SIDE_JOBS.find(j=>j.id===status.id);
+ if(!job)return {accepted:false,record,payment:null,reason:'contract'};
+ return settleEconomyRun(storage,status.run,{success:false,funding:'salvage'},null,{id:job.id,scenario:job.scenario});
+}
+// Preserve the original bytes before explicitly closing a syntactically
+// damaged snapshot. A parseable save may still be recoverable by a later
+// version; do not infer corruption from a schema we do not recognize.
+export const CORRUPT_CONTRACT_ARCHIVE_PREFIX='tactical-shadowops:corrupt-contract-mission:v1:';
+function malformedSnapshot(raw){
+ if(typeof raw!=='string')return false;
+ try{JSON.parse(raw);return false;}catch{return true;}
+}
+export function corruptContractRecoveryStatus(storage){
+ const status=lostContractRecoveryStatus(storage);
+ if(status.reason!=='save-present')return {available:false,reason:status.reason??'missing'};
+ try{
+  if(!malformedSnapshot(storage.getItem(ACTIVE_MISSION_KEY)))return {available:false,reason:'parseable'};
+  const record=readEconomy(storage),active=record.mercenary?.active;
+  if(!active)return {available:false,reason:'no-active-contract'};
+  return {available:true,corrupt:true,run:active.run,id:active.id,amount:record.mercenaryFinance?.advance?.amount??0};
+ }catch{return {available:false,reason:'storage'};}
+}
+export function recoverCorruptContract(storage,expectedRun){
+ const record=readEconomy(storage),status=corruptContractRecoveryStatus(storage);
+ const reject=reason=>({accepted:false,record,payment:null,reason});
+ if(!status.available||status.run!==expectedRun)return reject(status.available?'stale':status.reason);
+ const job=SIDE_JOBS.find(j=>j.id===status.id);
+ if(!job)return reject('contract');
+ let raw,key;
+ try{
+  raw=storage.getItem(ACTIVE_MISSION_KEY);
+  if(!malformedSnapshot(raw))return reject('snapshot-changed');
+  key=CORRUPT_CONTRACT_ARCHIVE_PREFIX+status.run;
+  const previous=storage.getItem(key);
+  if(previous!=null&&previous!==raw)return reject('archive-conflict');
+  if(previous==null)storage.setItem(key,raw);
+  if(storage.getItem(key)!==raw||storage.getItem(ACTIVE_MISSION_KEY)!==raw)return reject('archive-unverified');
+ }catch{return reject('storage');}
+ // Do not remove the original until the wallet closure commits. A failed
+ // settlement leaves both copies intact and permits an explicit retry.
+ const result=settleEconomyRun(storage,status.run,{success:false,funding:'salvage'},null,{id:job.id,scenario:job.scenario});
+ if(!result.accepted)return result;
+ let cleanupPending=true;
+ try{
+  if(storage.getItem(ACTIVE_MISSION_KEY)===raw)storage.removeItem(ACTIVE_MISSION_KEY);
+  cleanupPending=storage.getItem(ACTIVE_MISSION_KEY)!=null;
+ }catch{}
+ return {...result,archiveKey:key,cleanupPending};
+}
+export function fundedMissionRecoveryStatus(storage){
+ const record=readEconomy(storage),advance=record.mercenaryFinance?.advance,active=record.mercenary?.active;
+ if(!advance||advance.run===null)return {available:false,reason:'no-funded-run'};
+ if(!active||active.id!==advance.id||active.run!==advance.run||
+    record.issued!==advance.run||record.settled>=advance.run)return {available:false,reason:'inconsistent-run'};
+ try{
+  if(!storage||storage.getItem(ACTIVE_MISSION_KEY)!=null)return {available:false,reason:'save-present'};
+ }catch{return {available:false,reason:'storage'};}
+ return {available:true,run:advance.run,id:advance.id,amount:advance.amount};
+}
+export function recoverLostFundedMission(storage,expectedRun){
+ const record=readEconomy(storage),status=fundedMissionRecoveryStatus(storage);
+ if(!status.available||status.run!==expectedRun)return {accepted:false,record,payment:null,reason:status.available?'stale':status.reason};
+ const job=SIDE_JOBS.find(j=>j.id===status.id);
+ if(!job)return {accepted:false,record,payment:null,reason:'contract'};
+ // No fabricated equipment usage or recovered loot. Failure settlement
+ // closes the original run, applies its reputation loss and retains debt.
+ return settleEconomyRun(storage,status.run,{success:false,funding:'salvage'},null,{id:job.id,scenario:job.scenario});
 }
 
 // All purchases use the same persistent record as mission payouts. A failed
@@ -168,6 +294,13 @@ export function maintainEquipmentUnit(storage,serial,expectedCondition){
 
 export function identifyEquipmentUnit(storage,serial,expectedCost){
  const record=readEconomy(storage),plan=planIdentification(record,serial,expectedCost);
+ if(!plan.accepted)return plan;
+ return writeEconomy(storage,plan.record)?plan:{accepted:false,reason:'storage',record};
+}
+
+// Persistent market transactions for tactical consumables.
+export function tradeJammerStock(storage,quantity=1,selling=false){
+ const record=readEconomy(storage),plan=tradeJammers(record,quantity,selling);
  if(!plan.accepted)return plan;
  return writeEconomy(storage,plan.record)?plan:{accepted:false,reason:'storage',record};
 }

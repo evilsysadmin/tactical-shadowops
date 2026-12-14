@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {carryCapacity,carriedLoad} from '../src/carriedLoad.js';
+import {carryCapacity,carriedLoad,pickupLoad} from '../src/carriedLoad.js';
 import {makeLoadout} from '../src/loadout.js';
 import {readCareer,writeCareer,spendCareerXp,applyCareer} from '../src/career.js';
 import {strengthFromCareer} from '../src/skills.js';
@@ -18,4 +18,12 @@ test('equipping recovered objects does not double count them and original kit re
  agent.loadout.slots.primary={weapon:'sidearm',lootWeapon:{guard:0,id:'sidearm',original},accessory:'optic',lootAccessory:{guard:1,id:'optic'}};
  assert.deepEqual(carriedLoad(agent,loot),before);
  assert.equal(carriedLoad(agent,[{group:'weapons',id:'sidearm',quantity:100}]).overloaded,true);
+});
+
+
+test('a carried jammer consumes one inventory point and frees it when used',()=>{
+ const a={loadout:makeLoadout(),jammers:0};const before=carriedLoad(a).total;
+ assert.equal(pickupLoad(a,[],[],false,true).added,1);
+ a.jammers=1;assert.equal(carriedLoad(a).total,before+1);
+ a.jammers=0;assert.equal(carriedLoad(a).total,before);
 });

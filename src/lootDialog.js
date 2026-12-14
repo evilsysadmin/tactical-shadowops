@@ -1,6 +1,9 @@
 import {inventoryThumbnail} from './inventoryThumbnail.js';
 import {carriedLoot} from './carriedLoot.js';
 import {carriedLoad} from './carriedLoad.js';
+import {bodyLootZone,bodyLootZones,bodyLootGroup} from './bodyLootPresentation.js';
+import {enemyBodyArt,enemyBodyMarker} from './enemyBodyArt.js';
+import {bodyLootConnector,consumableLootIcon} from './bodyLootDetails.js';
 
 // Native modal; no mutable inventory copies. Every selection is revalidated
 // by the current simulation before it can commit.
@@ -8,8 +11,114 @@ export function createLootDialog(dialog,{getSim,commit,focus}){
  const choices=dialog.querySelector('[data-loot-choices]'),carrier=dialog.querySelector('[data-loot-carrier]'),status=dialog.querySelector('[data-loot-status]'),consumables=dialog.querySelector('[data-loot-consumables]'),confirm=dialog.querySelector('[data-loot-confirm]');
  let session=null;
  const doc=dialog.ownerDocument;
- const chosen=()=>[...choices.querySelectorAll('input:checked')].map(e=>e.value);
- const selectedConsumables=()=>({rounds:Number(consumables.querySelector('[data-loot-rounds]')?.value??0),keycards:Number(consumables.querySelector('[data-loot-keycards]')?.value??0),medkit:!!consumables.querySelector('[data-loot-medkit]')?.checked});
+ // Reuse the operative's anatomical artwork, with isolated SVG identifiers.
+ // Only explicitly known enemy slots receive anatomical markers.
+ const section=choices.parentElement;
+ const body=doc.createElement('figure');body.className='body-loot-anatomy';
+ let markerLayer=null,bodySvg=null,schematic=null,portrait=null,activeArt=null;
+ const svgNS='http://www.w3.org/2000/svg';
+ const source=doc.querySelector('#operative-dossier .inventory-anatomy svg');
+ if(source){
+  const svg=source.cloneNode(true);
+  for(const node of svg.querySelectorAll('[id]')){
+   const old=node.id,next='loot-'+old;node.id=next;
+   for(const target of svg.querySelectorAll('*'))for(const attr of [...target.attributes]){
+    const value=attr.value.replaceAll('url(#'+old+')','url(#'+next+')');
+    if(value!==attr.value)target.setAttribute(attr.name,value);
+   }
+  }
+  svg.setAttribute('aria-hidden','true');bodySvg=svg;
+  schematic=doc.createElementNS(svgNS,'g');
+  for(const node of [...svg.children])if(!['defs','title','desc'].includes(node.localName))schematic.append(node);
+  svg.append(schematic);
+  markerLayer=doc.createElementNS(svgNS,'g');svg.append(markerLayer);body.append(svg);
+ }
+ const caption=doc.createElement('figcaption');caption.textContent='Registro corporal';body.append(caption);
+ function showBodyArt(profile){
+  const art=enemyBodyArt(profile);
+  activeArt=null;portrait?.remove();portrait=null;
+  if(schematic)schematic.removeAttribute('visibility');
+  body.dataset.artState='fallback';caption.textContent=art?.name??'Registro corporal';
+  if(!art||!bodySvg)return;
+  const image=doc.createElementNS(svgNS,'image');portrait=image;
+  image.setAttribute('x','22');image.setAttribute('y','0');image.setAttribute('width','136');image.setAttribute('height','300');
+  image.setAttribute('opacity','0');
+  body.dataset.artState='loading';
+  image.addEventListener('load',()=>{
+   if(portrait!==image)return;
+   image.setAttribute('opacity','1');schematic.setAttribute('visibility','hidden');
+   activeArt=art.id;body.dataset.artState='ready';renderMarkers();
+  },{once:true});
+  image.addEventListener('error',()=>{
+   if(portrait!==image)return;
+   image.remove();portrait=null;activeArt=null;body.dataset.artState='fallback';renderMarkers();
+  },{once:true});
+  bodySvg.insertBefore(image,markerLayer);image.setAttribute('href',art.url);
+ }
+ const layout=doc.createElement('div');layout.className='body-loot-layout';
+ const heading=section.querySelector('h3');heading.remove();
+ // Original containers stage the existing controls; regroup moves the nodes,
+ // never clones inputs or their listeners.
+ choices.remove();consumables.remove();
+ const kit=doc.createElement('div');kit.className='body-loot-kit';
+ const supplies=doc.createElement('div');supplies.className='body-loot-supplies';
+ layout.append(kit,body,supplies);section.append(layout);
+ const links=doc.createElementNS(svgNS,'svg');links.classList.add('body-loot-links');links.setAttribute('aria-hidden','true');layout.append(links);
+ function drawLinks(){
+  links.replaceChildren();if(!dialog.open||!markerLayer)return;
+  const bounds=layout.getBoundingClientRect();if(!bounds.width||!bounds.height)return;
+  links.setAttribute('viewBox','0 0 '+bounds.width+' '+bounds.height);
+  for(const marker of markerLayer.querySelectorAll('[data-body-zone]')){
+   const id=marker.dataset.bodyZone,group=layout.querySelector('[data-loot-location="'+id+'"]');if(!group)continue;
+   const d=bodyLootConnector(bounds,marker.getBoundingClientRect(),group.getBoundingClientRect());if(!d)continue;
+   const path=doc.createElementNS(svgNS,'path');path.setAttribute('d',d);path.dataset.bodyLink=id;path.classList.toggle('selected',marker.classList.contains('selected'));links.append(path);
+  }
+ }
+ const observe=typeof ResizeObserver==='function'?new ResizeObserver(drawLinks):null;
+ observe?.observe(layout);
+ function regroup(){
+  kit.replaceChildren();supplies.replaceChildren();
+  const buckets=new Map();
+  const add=(node,kind)=>{
+   const label=kind==='equipment'?node:node.matches('label')?node:node.querySelector('label');
+   const zone=bodyLootGroup(label?.dataset.bodyLootSlot,label?.dataset.lootGroup);
+   if(!buckets.has(zone.id))buckets.set(zone.id,{zone,equipment:[],consumables:[]});
+   buckets.get(zone.id)[kind].push(node);
+   if(label){if(zone.id==='ground'||zone.id==='unknown')delete label.dataset.bodyLootSlot;
+    else label.dataset.bodyLootSlot=zone.id;}
+  };
+  for(const node of [...choices.children])add(node,'equipment');
+  for(const node of [...consumables.children])add(node,'consumables');
+  for(const {zone,equipment,consumables:items} of [...buckets.values()].sort((a,b)=>a.zone.order-b.zone.order)){
+   const group=doc.createElement('div');group.className='body-loot-location';group.dataset.lootLocation=zone.id;
+   const title=doc.createElement('h3');title.textContent=zone.name;group.append(title);
+   for(const [kind,nodes] of [['lootChoices',equipment],['lootConsumables',items]]){
+    if(!nodes.length)continue;
+    const host=doc.createElement('div');host.dataset[kind]='';host.append(...nodes);group.append(host);
+   }
+   (zone.side==='left'?kit:supplies).append(group);
+  }
+  kit.hidden=!kit.children.length;supplies.hidden=!supplies.children.length;
+ }
+ section.classList.add('body-loot-field');
+ dialog.querySelector('h2').textContent='Registrar cuerpo';
+ const receiver=doc.createElement('div');receiver.className='body-loot-receiver';
+ const meter=doc.createElement('meter');meter.min=0;meter.max=1;meter.value=0;meter.setAttribute('aria-label','Carga prevista del operativo');
+ carrier.before(receiver);receiver.append(carrier,meter);
+ function annotate(node,slot){const zone=bodyLootZone(slot);if(zone)node.dataset.bodyLootSlot=zone.id;}
+ function renderMarkers(){
+  if(!markerLayer)return;
+  markerLayer.replaceChildren();
+  const nodes=[...layout.querySelectorAll('[data-body-loot-slot]')];
+  for(const zone of bodyLootZones(nodes.map(n=>n.dataset.bodyLootSlot))){
+   const selected=nodes.filter(n=>n.dataset.bodyLootSlot===zone.id).some(n=>[...n.querySelectorAll('input')].some(i=>i.type==='checkbox'?i.checked:Number(i.value)>0));
+   const ring=doc.createElementNS('http://www.w3.org/2000/svg','circle');ring.dataset.bodyZone=zone.id;const group=layout.querySelector('[data-loot-location="'+zone.id+'"]');if(group)group.dataset.selected=String(selected);const point=enemyBodyMarker(activeArt,zone);ring.setAttribute('cx',point.x);ring.setAttribute('cy',point.y);ring.setAttribute('r','8');ring.setAttribute('class',selected?'body-loot-marker selected':'body-loot-marker');markerLayer.append(ring);
+  }
+  drawLinks();
+ }
+
+ const chosen=()=>[...layout.querySelectorAll('[data-loot-choices] input:checked')].map(e=>e.value);
+ const selectedConsumables=()=>({rounds:Number(layout.querySelector('[data-loot-rounds]')?.value??0),keycards:Number(layout.querySelector('[data-loot-keycards]')?.value??0),medkit:!!layout.querySelector('[data-loot-medkit]')?.checked,...(layout.querySelector('[data-loot-jammer]')?.checked?{jammer:true}:{})});
  const selection=()=>({guard:session.guard,ids:chosen(),consumables:selectedConsumables()});
  function refresh(){
   if(!session)return;
@@ -18,41 +127,86 @@ export function createLootDialog(dialog,{getSim,commit,focus}){
   const valid=p?.guard===session.guard&&p.ok;
   confirm.disabled=!valid;
   const load=p?.load;
-  status.textContent=p?.guard!==session.guard?'El inventario ha cambiado. Cierra y vuelve a abrir.':chosen().length===0&&!selectedConsumables().rounds&&!selectedConsumables().keycards&&!selectedConsumables().medkit?'Selecciona al menos un objeto.':p.ok?'Carga al recoger: '+(load.current+load.added)+'/'+load.capacity+' u'+(p.ap?' · '+p.ap+' AP':''):p.reason==='capacity'?'Capacidad insuficiente para la selección.':'Acción no disponible: vuelve a comprobar el inventario.';
+  const empty=chosen().length===0&&!selectedConsumables().rounds&&!selectedConsumables().keycards&&!selectedConsumables().medkit&&!selectedConsumables().jammer;
+  if(load&&p.guard===session.guard){
+   // Empty/invalid selections can carry the engine's full-source fallback
+   // estimate; do not present that as selected load.
+   const projected=empty||!p.ok&&p.reason!=='capacity'?load.current:load.current+load.added;
+   meter.max=Math.max(1,load.capacity);meter.value=Math.min(meter.max,projected);meter.dataset.overload=String(projected>load.capacity);
+  }
+  renderMarkers();
+  const excess=load?load.current+load.added-load.capacity:0;
+  status.textContent=p?.guard!==session.guard?'El inventario ha cambiado. Cierra y vuelve a abrir.':empty?'Selecciona al menos un objeto.':p.ok?'Carga al recoger: '+(load.current+load.added)+'/'+load.capacity+' u'+(p.ap?' · '+p.ap+' AP':''):p.reason==='capacity'&&excess>0?'Quita '+excess+' u para poder recoger la selección.':'Acción no disponible: vuelve a comprobar el inventario.';
  }
  function open(index,guard=undefined){
   if(dialog.open)return false;
   const sim=getSim(),p=sim.previewSearch(index,guard===undefined?null:{guard}),a=sim.state.agents[index];
   if(!p?.canSelect||!a)return false;
   session={sim,index,guard:p.guard};
+  const enemy=sim.state.guards[p.guard];showBodyArt(enemy?.profile?.id);
+  const sourceSlots=enemy?.bodySlots?.consumables??{};
   choices.replaceChildren(...p.choices.map(o=>{
    const label=doc.createElement('label'),input=doc.createElement('input'),name=doc.createElement('span'),load=doc.createElement('small');
    input.type='checkbox';input.value=o.uid;input.checked=false;input.addEventListener('change',refresh);
-   name.textContent=o.name;load.textContent=o.load+' u';label.append(input,inventoryThumbnail(o.group,o.artId,doc,null,o.group==='weapons'&&!o.artId),name,load);return label;
+   label.dataset.lootGroup=o.group;name.textContent=o.name;load.textContent=o.load+' u';label.append(input,inventoryThumbnail(o.group,o.artId,doc,null,o.group==='weapons'&&!o.artId),name,load);annotate(label,o.slot);return label;
   }));
   const load=carriedLoad(a,carriedLoot(sim.state,a));
   carrier.textContent=a.name+' · Carga actual: '+load.total+'/'+load.capacity+' u';
+  meter.max=Math.max(1,load.capacity);meter.value=Math.min(load.total,meter.max);meter.dataset.overload=String(load.overloaded);
   consumables.replaceChildren();
   const available=p.availableConsumables;
   for(const [key,title,max] of [['rounds','Munición de reserva',available.rounds],['keycards','Tarjeta de acceso',available.keycards]]){
    if(max<=0)continue;
    const label=doc.createElement('label'),input=doc.createElement('input'),name=doc.createElement('span');
    input.type='number';input.min='0';input.max=String(max);input.step='1';input.value='0';input.dataset[key==='rounds'?'lootRounds':'lootKeycards']='';input.addEventListener('input',refresh);
-   name.textContent=title+' ('+max+' disponible'+(max===1?'':'s')+')';label.append(name,input);
-   const row=doc.createElement('div'),all=doc.createElement('button');
-   row.className='loot-quantity-row';all.type='button';all.textContent='Todo';all.dataset.lootAll=key;
-   all.setAttribute('aria-label',key==='rounds'?'Seleccionar toda la munición de reserva':'Seleccionar todas las tarjetas de acceso');
-   all.addEventListener('click',()=>{input.value=input.max;refresh();});
-   row.append(label,all);consumables.append(row);
+   name.textContent=title+' ('+max+' disponible'+(max===1?'':'s')+')';label.append(consumableLootIcon(doc,key),name,input);annotate(label,sourceSlots[key]);
+   const row=doc.createElement('div'),actions=doc.createElement('div'),all=doc.createElement('button');
+   row.className='loot-quantity-row';actions.className='loot-quantity-actions';all.type='button';all.dataset.lootAll=key;
+   function stepButton(step,text,verb){
+    const button=doc.createElement('button');button.type='button';button.textContent=text;button.dataset.lootStep=String(step);
+    button.setAttribute('aria-label',verb+(key==='rounds'?' un cartucho':' una tarjeta'));
+    button.addEventListener('click',()=>setQuantity((Number(input.value)||0)+step));return button;
+   }
+   const less=stepButton(-1,'−','Quitar'),more=stepButton(1,'+','Añadir');
+   // Let touch players clear a bulk choice without opening the number keyboard.
+   const bulkSelected=()=>Number(input.value)===max;
+   function updateBulkAction(){
+    const clear=bulkSelected();
+    all.textContent=clear?'Quitar':'Todo';
+    const target=key==='rounds'?'toda la munición de reserva':'todas las tarjetas de acceso';
+    all.setAttribute('aria-label',(clear?'Deseleccionar ':'Seleccionar ')+target);
+   }
+   function updateQuantityActions(){
+    updateBulkAction();
+    const focused=doc.activeElement,quantity=Number(input.value)||0;
+    less.disabled=quantity<=0;more.disabled=quantity>=max;
+    if(focused===less&&less.disabled)more.focus({preventScroll:true});
+    if(focused===more&&more.disabled)less.focus({preventScroll:true});
+   }
+   function setQuantity(value){input.value=String(Math.max(0,Math.min(max,value)));updateQuantityActions();refresh();}
+   input.addEventListener('input',updateQuantityActions);
+   all.addEventListener('click',()=>setQuantity(bulkSelected()?0:max));
+   updateQuantityActions();
+   actions.append(less,more,all);row.append(label,actions);consumables.append(row);
   }
-  if(available.medkit){const label=doc.createElement('label'),input=doc.createElement('input'),name=doc.createElement('span');input.type='checkbox';input.dataset.lootMedkit='';input.addEventListener('change',refresh);name.textContent='Botiquín · 1 u';label.append(input,name);consumables.append(label);}
-  consumables.hidden=!consumables.children.length;
-  refresh();dialog.showModal();return true;
+  if(available.medkit){const label=doc.createElement('label'),input=doc.createElement('input'),name=doc.createElement('span');input.type='checkbox';input.dataset.lootMedkit='';input.addEventListener('change',refresh);name.textContent='Botiquín · 1 u';label.append(input,consumableLootIcon(doc,'medkit'),name);annotate(label,sourceSlots.medkit);consumables.append(label);}
+  if(available.jammer){const label=doc.createElement('label'),input=doc.createElement('input'),name=doc.createElement('span');input.type='checkbox';input.dataset.lootJammer='';input.addEventListener('change',refresh);name.textContent='Inhibidor electrónico · 1 carga · 1 u';label.append(input,consumableLootIcon(doc,'jammer'),name);annotate(label,sourceSlots.jammer);consumables.append(label);}
+  regroup();
+  refresh();dialog.showModal();
+  // Reopening a search must not reuse the previous body's scroll position.
+  dialog.scrollTop=0;section.parentElement.scrollTop=0;
+  drawLinks();return true;
  }
  confirm.onclick=()=>{
   if(!session)return;refresh();if(confirm.disabled)return;
   if(commit(session.index,selection()))dialog.close();else refresh();
  };
- dialog.addEventListener('close',()=>{session=null;focus();});
+ dialog.addEventListener('close',()=>{
+  // Native close events are queued. A quick reopen may already own a new
+  // session when the old close event is delivered; do not erase it or steal
+  // focus from the newly opened modal.
+  if(dialog.open)return;
+  session=null;links.replaceChildren();focus();
+ });
  return {open};
 }

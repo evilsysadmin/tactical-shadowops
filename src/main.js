@@ -84,7 +84,7 @@ import {drawVisionFan,guardVisionStyle,sensorVisionStyle} from './visionVisual.j
 import {smokeClippedGeometry} from './smokeVision.js';
 import {drawAgentRoute} from './routeVisual.js';
 import {operativeVisual,drawOperativeSelection,fieldOperativeLabel} from './operativeVisual.js';
-import {squadObservesGuard,observedGuards,guardSightAtDestination,publicMovePreview} from './guardKnowledge.js';
+import {squadObservesGuard,observedGuards,guardSightAtDestination,cameraSightAtDestination,publicMovePreview} from './guardKnowledge.js';
 import {rememberTerrain,terrainShade} from './explorationMemory.js';
 import {contextObjectAt} from './contextObject.js';
 import {contextAffordance,drawContextAffordance} from './contextAffordance.js';
@@ -272,10 +272,10 @@ function loadOperativePortraits(){
 }
 loadOperativePortraits();
 const hoverQueue=makeHoverQueue();
-let movePreview=null,destinationCover=null,destinationSight=null,attackPreview=null,previewStamp='',touchCandidate=null,previewLabel;
+let movePreview=null,destinationCover=null,destinationSight=null,destinationCamera=null,attackPreview=null,previewStamp='',touchCandidate=null,previewLabel;
 function setFieldCursor(value='default'){const field=el('game');if(field.dataset.cursor!==value)field.dataset.cursor=value;}
 let objectLabel,objectPoint=null,objectiveLabels={};
-function clearPreview(){objectPoint=null;objectLabel?.setVisible(false);hoverQueue.clear();setFieldCursor();movePreview=null;destinationCover=null;destinationSight=null;attackPreview=null;previewStamp='';touchCandidate=null;smokeAim=null;if(previewLabel)previewLabel.setVisible(false);const node=el('move-preview');node.hidden=true;node.textContent='';}
+function clearPreview(){objectPoint=null;objectLabel?.setVisible(false);hoverQueue.clear();setFieldCursor();movePreview=null;destinationCover=null;destinationSight=null;destinationCamera=null;attackPreview=null;previewStamp='';touchCandidate=null;smokeAim=null;if(previewLabel)previewLabel.setVisible(false);const node=el('move-preview');node.hidden=true;node.textContent='';}
 function previewAvailable(){return !briefing&&sim.state.mode==='turns'&&sim.state.phase==='active'&&sim.state.turn.stage==='player'&&!panMode;}
 // A searching guard shows a '?' and a dashed line to the spot it is checking
 // (noise, lure, body or last sighting), so players can read where it is headed.
@@ -476,14 +476,15 @@ function updatePreview(x,y,force=false){
  if(actor?.kind==='ally'){clearPreview();return null;}
  if(actor?.kind==='enemy')return updateAttackPreview(actor.index);
  if(attackPreview)clearPreview();
- const a=sim.selection()[0],observed=observedGuards(sim),stamp=[sim.state.selected,a.x,a.y,a.ap,a.crouch,a.disguised,a.hidden,a.dragging,a.carrying,!!a.hack,sim.state.carrier,sim.state.time,...observed.map(g=>[g.x,g.y,g.angle,g.hp,g.mode].join(',')),...sim.state.smokes.map(c=>[c.x,c.y,c.r,c.left].join(',')),...sim.state.security.breakers.map(b=>b.hacked),...[...sim.doors.values()].map(d=>d.open),x,y].join('|');
+ const a=sim.selection()[0],observed=observedGuards(sim),stamp=[sim.state.selected,a.x,a.y,a.ap,a.crouch,a.disguised,a.hidden,a.dragging,a.carrying,!!a.hack,sim.state.carrier,sim.state.time,...observed.map(g=>[g.x,g.y,g.angle,g.hp,g.mode].join(',')),...sim.state.smokes.map(c=>[c.x,c.y,c.r,c.left].join(',')),...sim.state.security.breakers.map(b=>b.hacked),...sim.state.security.sensors.map(c=>[c.active,c.jamRounds,sim.cameraPowered(c),sensorAngle(c,sim.state.time)].join(',')),...[...sim.doors.values()].map(d=>d.open),x,y].join('|');
  if(!force&&stamp===previewStamp)return movePreview;
  previewStamp=stamp;movePreview=publicMovePreview(sim.previewMove(x,y,true),sim.state.guards,observed);
- const p=movePreview,node=el('move-preview');destinationCover=p?.ok?sim.previewDestinationProtection(p.destination,observed):null;destinationSight=p?.ok?guardSightAtDestination(sim,p.destination,observed):null;node.hidden=false;node.dataset.affordable=String(!!p?.ok);
+ const p=movePreview,node=el('move-preview');destinationCover=p?.ok?sim.previewDestinationProtection(p.destination,observed):null;destinationSight=p?.ok?guardSightAtDestination(sim,p.destination,observed):null;destinationCamera=p?.ok?cameraSightAtDestination(sim,p.destination):null;node.hidden=false;node.dataset.affordable=String(!!p?.ok);
  const acts=(p?.obstacles||[]).map(o=>o.action+(o.ap?' +'+o.ap+' AP':'')).join(' · ');
  node.textContent=p?.reason==='locked'?'Bloqueada por cerradura electrónica · '+acts+' desde la puerta':p?.reason==='occupied'?'Ruta bloqueada · '+acts:p?.route.length?p.ap+' AP · '+p.distance.toFixed(1)+' u'+(acts?' · '+acts:'')+' · '+(p.ok?(p.available-p.ap)+' AP restantes':p.reason==='stationary'?'Sin desplazamiento':'AP insuficientes'):'Ruta no disponible';if(p?.ok){const mover=sim.selection()[0];node.textContent+=' · '+(mover.crouch?'Silencioso':'Pasos audibles a '+NOISE.step.toString().replace('.',',')+' u');if(sim.lightAt(p.destination.x,p.destination.y)>=.5)node.textContent+=' · Bajo un foco'+(mover.crouch?': agachado se te ve como de pie':'');}
  if(p?.partial)node.textContent+=' · Avance parcial · Destino completo: '+p.requestedAp+' AP · Confirma con otro clic/toque';
  if(destinationSight)node.textContent+=' · Destino visto ahora por '+destinationSight+' vigilante'+(destinationSight===1?'':'s');
+ if(destinationCamera)node.textContent+=' · Destino bajo '+destinationCamera+' cámara'+(destinationCamera===1?'':'s')+' ahora';
  if(destinationCover){
   const c=destinationCover,parts=[];
   if(c.exposed)parts.push(c.exposed+' sin protección');
@@ -517,13 +518,13 @@ function drawMovePreview(){
  const color=p.ok?0x89e5c5:0xff947e;
  overlay.lineStyle(2,color,.88);let previous=sim.selection()[0];
  for(const t of p.route){overlay.lineBetween(previous.x*S,previous.y*S,t.x*S,t.y*S);previous=t;}
- overlay.lineStyle(2,destinationSight?0xf0ac7e:color,.95);overlay.strokeCircle(p.destination.x*S,p.destination.y*S,8);
+ overlay.lineStyle(2,destinationSight||destinationCamera?0xf0ac7e:color,.95);overlay.strokeCircle(p.destination.x*S,p.destination.y*S,8);
  if(p.partial){overlay.lineStyle(1,0xff947e,.75);overlay.strokeCircle(p.requestedDestination.x*S,p.requestedDestination.y*S,9);}
  // Mark every point on the route that needs an action, with its own cost.
  for(const o of p.obstacles||[]){const x=o.x*S,y=o.y*S,c={door:0xe6c578,lock:0xff5d5d,guard:0xff5d5d}[o.kind];overlay.lineStyle(2,c,.95);if(o.kind==='guard'){overlay.lineBetween(x-9,y-9,x+9,y+9);overlay.lineBetween(x-9,y+9,x+9,y-9);}else{overlay.beginPath();overlay.moveTo(x,y-11);overlay.lineTo(x+11,y);overlay.lineTo(x,y+11);overlay.lineTo(x-11,y);overlay.closePath();overlay.strokePath();}}
  obstacleLabels(p.obstacles||[]);
  if(destinationCover){const color={exposed:0xff947e,partial:0x9ab9df,full:0x81d6b9,outside:0x9aa9ac}[destinationCover.status];overlay.lineStyle(2,color,.95);overlay.strokeCircle(p.destination.x*S,p.destination.y*S,12);}
- previewLabel.setText(p.reason==='locked'?'Cerradura':p.reason==='occupied'?'Bloqueada':p.ap+' AP'+(p.partial?' · parcial':'')+(destinationSight?' · VISTO':'')).setColor(destinationSight?'#ffd0ab':p.ok?'#baf5d8':'#ffad98').setPosition(Math.max(24,Math.min(W-24,p.destination.x*S)),Math.max(12,p.destination.y*S-15)).setVisible(true);
+ previewLabel.setText(p.reason==='locked'?'Cerradura':p.reason==='occupied'?'Bloqueada':p.ap+' AP'+(p.partial?' · parcial':'')+(destinationSight?' · VISTO':'')+(destinationCamera?' · CÁMARA':'')).setColor(destinationSight||destinationCamera?'#ffd0ab':p.ok?'#baf5d8':'#ffad98').setPosition(Math.max(24,Math.min(W-24,p.destination.x*S)),Math.max(12,p.destination.y*S-15)).setVisible(true);
 }
 const mobileMapZoom=document.createElement('button');mobileMapZoom.id='mobile-map-zoom';mobileMapZoom.type='button';mobileMapZoom.hidden=true;
 mobileMapZoom.textContent='Vista táctica';mobileMapZoom.setAttribute('aria-pressed','false');

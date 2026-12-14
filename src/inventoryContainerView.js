@@ -20,6 +20,8 @@ export function renderContainerOrganizer(root,state,agent,{preview,move}={}){
  stamps.set(root,stamp);
  drags.delete(root);
  const doc=root.ownerDocument,overview=root.querySelector('[data-container-overview]'),list=root.querySelector('[data-container-items]');
+ // Rebuilding the grid replaces its controls; keep keyboard focus on the same item.
+ const focusTile=(uid,options)=>Array.from(overview.querySelectorAll('[data-grid-object]')).find(el=>el.dataset.gridObject===uid)?.focus(options);
  const repaint=uid=>{selections.set(root,{owner,uid});stamps.delete(root);renderContainerOrganizer(root,state,agent,{preview,move});};
  const selectedItem=items.find(i=>i.uid===selected);
  const status=root.querySelector('[data-grid-selection]');
@@ -29,7 +31,11 @@ export function renderContainerOrganizer(root,state,agent,{preview,move}={}){
   button.setAttribute('aria-label',item.label+' · '+item.load+' u');button.setAttribute('aria-pressed',String(selected===item.uid));button.title=item.label+' · '+item.load+' u';
   button.append(inventoryThumbnail(item.group,item.artId,doc,null,item.group==='weapons'&&!item.artId));
   const size=doc.createElement('small');size.textContent=item.load+' u';button.append(size);
-  button.onclick=()=>repaint(selected===item.uid?null:item.uid);
+  button.onclick=()=>{
+   const focused=doc.activeElement===button;
+   repaint(selected===item.uid?null:item.uid);
+   if(focused)focusTile(item.uid,{preventScroll:true});
+  };
   button.draggable=[null,...zones.map(z=>z.id)].some(t=>preview?.(item.uid,t)?.ok);
   button.ondragstart=e=>{drags.set(root,item.uid);e.dataTransfer.setData('text/plain',item.uid);e.dataTransfer.effectAllowed='move';};
   button.ondragend=()=>{drags.delete(root);for(const box of overview.querySelectorAll('[data-drop-ready]'))delete box.dataset.dropReady;};
@@ -61,7 +67,12 @@ export function renderContainerOrganizer(root,state,agent,{preview,move}={}){
   box.ondragleave=()=>{delete box.dataset.dropReady;};
   box.ondrop=e=>{e.preventDefault();delete box.dataset.dropReady;const uid=canDrop();drags.delete(root);assign(uid);};
   if(selectedItem&&selectedItem.container!==z.id){
-   const plan=preview?.(selected,z.id),button=doc.createElement('button');button.type='button';button.className='field-container-destination';button.disabled=!plan?.ok;button.textContent=plan?.ok?'Guardar aquí':explanation(plan?.reason);button.onclick=()=>assign(selected);box.append(button);
+   const plan=preview?.(selected,z.id),button=doc.createElement('button');button.type='button';button.className='field-container-destination';button.disabled=!plan?.ok;button.textContent=plan?.ok?'Guardar aquí':explanation(plan?.reason);button.onclick=()=>{
+    const focused=doc.activeElement===button;
+    if(assign(selected)&&focused)focusTile(selected);
+   };
+   if(plan?.ok)button.setAttribute('aria-label','Guardar aquí: '+z.name);
+   box.append(button);
   }
   return box;
  };
@@ -81,7 +92,14 @@ export function renderContainerOrganizer(root,state,agent,{preview,move}={}){
    option.value=target??'';option.textContent=(zones.find(z=>z.id===target)?.name??'Sin asignar')+(!current&&!plan?.ok?' · '+explanation(plan?.reason):'');
    option.selected=current;option.disabled=!current&&!plan?.ok;select.append(option);
   }
-  select.onchange=()=>{const target=select.value||null;if(!move?.(item.uid,target))select.value=item.container??'';};
+  select.onchange=()=>{
+   const target=select.value||null,focused=doc.activeElement===select;
+   if(!move?.(item.uid,target)){select.value=item.container??'';return;}
+   if(focused){
+    const replacement=Array.from(list.querySelectorAll('[data-container-item]')).find(el=>el.dataset.containerItem===item.uid)?.querySelector('select:not(:disabled)');
+    if(replacement)replacement.focus({preventScroll:true});else focusTile(item.uid);
+   }
+  };
   row.append(name,select);list.append(row);
  }
 }

@@ -63,7 +63,10 @@ export function createArmoryView({getSim,getIndex,onChange,getWallet,buy,sell,ge
    index=Math.max(0,Math.min(inventory.length-1,i));
    selectedMarketId=inventory[index].id;picker.value=selectedMarketId;
    cards.forEach((card,j)=>{card.hidden=j!==index;});
+   const focused=document.activeElement;
    prev.disabled=index===0;next.disabled=index===inventory.length-1;
+   // A disabled arrow cannot retain keyboard focus at the end of the display.
+   if((focused===prev&&prev.disabled)||(focused===next&&next.disabled))picker.focus({preventScroll:true});
    position.textContent=(index+1)+' / '+inventory.length+' · En el mostrador';
   }
   prev.onclick=()=>show(index-1);next.onclick=()=>show(index+1);

@@ -1,7 +1,8 @@
 import {drawBriefingMap,KNOWN_MAP_COLORS} from './briefingView.js';
 import {knownObjectiveLabels} from './sceneryFx.js';
+import {knownPlanPoint} from './explorationMemory.js';
 // Read-only intelligence plan, separate from the playable camera overview.
-export function mountKnownMap({anchor,getSim,getRecord,canOpen,onOpen=()=>{},canFocus=()=>false,onFocus=()=>{}},doc=document,win=window){
+export function mountKnownMap({anchor,getSim,getRecord,canOpen,onOpen=()=>{},canFocus=()=>false,onFocus=()=>{},onFocusPoint=()=>{}},doc=document,win=window){
  const button=doc.createElement('button');button.id='mobile-known-map';button.type='button';button.textContent='Plano';button.setAttribute('aria-label','Abrir mapa conocido');button.setAttribute('aria-haspopup','dialog');button.setAttribute('aria-controls','known-map-dialog');anchor.append(button);
  const dialog=doc.createElement('dialog');dialog.id='known-map-dialog';dialog.setAttribute('aria-labelledby','known-map-title');
  const header=doc.createElement('header'),title=doc.createElement('h2');title.id='known-map-title';title.textContent='Mapa conocido';
@@ -33,11 +34,19 @@ export function mountKnownMap({anchor,getSim,getRecord,canOpen,onOpen=()=>{},can
  const note=doc.createElement('p');
  dialog.append(header,canvas,legend,actions,note);doc.body.append(dialog);
  let timer=null,mission=null;
+ canvas.addEventListener('click',event=>{
+  if(!dialog.open||!canOpen()||!canFocus()||mission!==getSim())return;
+  const point=knownPlanPoint(mission,canvas.getBoundingClientRect(),event.clientX,event.clientY);
+  if(!point)return;
+  dialog.close();onFocusPoint(point);
+ });
  function render(){
   if(!dialog.open)return;
   if(!canOpen()||mission!==getSim()){dialog.close();return;}
   const message=mission.state.mode==='turns'?'Consultar el plano no gasta AP ni acaba el turno.':mission.state.paused?'La misión sigue en pausa.':'La misión sigue en marcha.';
-  if(note.textContent!==message)note.textContent=message;
+  const hint=canFocus()?' Pulsa una zona reconocida para centrar la cámara.':'';
+  canvas.dataset.navigable=String(canFocus());
+  if(note.textContent!==message+hint)note.textContent=message+hint;
   const agent=mission.state.agents[mission.state.selected];
   const selectionText=agent?.hp>0?'En control: '+agent.name:'';
   if(selection.textContent!==selectionText)selection.textContent=selectionText;

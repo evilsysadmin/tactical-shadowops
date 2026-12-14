@@ -46,7 +46,7 @@ export function renderContainerOrganizer(root,state,agent,{preview,move}={}){
   box.dataset.containerZone=z.id??'loose';box.className='field-container';header.className='field-container-header';grid.className='field-container-grid';
   label.textContent=z.name;detail.textContent=z.id===null?contents.length+' objeto'+(contents.length===1?'':'s'):z.used+'/'+z.capacity+' u'+(z.reserved?' · '+z.reserved+' reservadas':'');
   header.append(compartmentIcon(doc,z.id),label,detail);box.append(header,grid);
-  if(z.id===null){grid.classList.add('field-container-loose');for(const item of contents)grid.append(tile(item));if(!contents.length){const empty=doc.createElement('small');empty.textContent='Vacío';grid.append(empty);}}
+  if(z.id===null){box.dataset.empty=String(contents.length===0);grid.classList.add('field-container-loose');for(const item of contents)grid.append(tile(item));if(!contents.length){const empty=doc.createElement('small');empty.textContent='Vacío';grid.append(empty);}}
   else{
    const layout=containerCells(z,contents);grid.style.setProperty('--container-columns',String(layout.columns));
    for(const cell of layout.cells){
@@ -67,11 +67,11 @@ export function renderContainerOrganizer(root,state,agent,{preview,move}={}){
   box.ondragleave=()=>{delete box.dataset.dropReady;};
   box.ondrop=e=>{e.preventDefault();delete box.dataset.dropReady;const uid=canDrop();drags.delete(root);assign(uid);};
   if(selectedItem&&selectedItem.container!==z.id){
-   const plan=preview?.(selected,z.id),button=doc.createElement('button');button.type='button';button.className='field-container-destination';button.disabled=!plan?.ok;button.textContent=plan?.ok?'Guardar aquí':explanation(plan?.reason);button.onclick=()=>{
+   const plan=preview?.(selected,z.id),button=doc.createElement('button');button.type='button';button.className='field-container-destination';button.disabled=!plan?.ok;button.textContent=plan?.ok?(z.id===null?'Quitar del compartimento':'Guardar aquí'):explanation(plan?.reason);button.onclick=()=>{
     const focused=doc.activeElement===button;
     if(assign(selected)&&focused)focusTile(selected);
    };
-   if(plan?.ok)button.setAttribute('aria-label','Guardar aquí: '+z.name);
+   if(plan?.ok&&z.id!==null)button.setAttribute('aria-label','Guardar aquí: '+z.name);
    box.append(button);
   }
   return box;

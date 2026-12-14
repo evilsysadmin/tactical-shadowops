@@ -1475,6 +1475,12 @@ try{
    await phone.goto(url,{waitUntil:'domcontentloaded'});
    await phone.locator('#game canvas').waitFor({state:'visible',timeout:60000});
    await phone.waitForFunction(()=>matchMedia('(pointer:coarse)').matches&&!document.querySelector('#loot-body').disabled);
+   await phone.locator('#dossier-0').evaluate(button=>button.click());
+   await phone.locator('#dossier-tab-inventory').tap();
+   const phoneOrganizer=phone.locator('#inventory-container-organizer');
+   assert.ok(await phoneOrganizer.locator('[data-container-zone="pockets"]').isVisible(),'pockets remain visible on touch');
+   assert.ok(await phoneOrganizer.locator('[data-container-zone="loose"]').isHidden(),'empty overflow shelf leaves room for compartments on touch');
+   await phone.getByRole('button',{name:'Cerrar ficha'}).tap();
    // Invoke the existing picker directly; actual long-press behavior has
    // independent coverage. This works even when the old palette is hidden.
    await phone.locator('#loot-body').evaluate(e=>e.click());

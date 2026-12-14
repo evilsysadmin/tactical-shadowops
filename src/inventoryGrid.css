@@ -190,3 +190,9 @@
 #report-salvage-items .salvage-quantity{
  color:#e8c889;font:700 .8rem ui-monospace,monospace;white-space:nowrap;
 }
+
+/* Touch-only inventories need no empty overflow shelf unless it is a valid destination.
+   Keep the desktop drop target in place for mouse dragging. */
+@media (hover:none) and (pointer:coarse) and (not (any-pointer:fine)){
+ #inventory-container-organizer [data-container-zone=loose][data-empty=true]:not(:has(.field-container-destination:not(:disabled))){display:none}
+}

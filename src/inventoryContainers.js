@@ -67,6 +67,23 @@ export function containerItems(state,agent){
  return items;
 }
 export const looseContainerItems=(state,agent)=>containerItems(state,agent).filter(i=>!i.equipped);
+// Counts are authoritative. Reindex only the consumed kind, retaining each
+// surviving unit's actual compartment. Drop obsolete placement keys so a
+// subsequently recovered consumable cannot inherit a spent unit's location.
+export function consumableRemovalPlan(state,agent,kind,uid=null){
+ const items=containerItems(state,agent).filter(i=>i.group==='consumables');
+ const matching=items.filter(i=>i.artId===kind);
+ const priority=['pockets','belt','vest','backpack',null];
+ const selected=uid===null?[...matching].sort((a,b)=>priority.indexOf(a.container)-priority.indexOf(b.container))[0]:matching.find(i=>i.uid===uid);
+ if(!selected)return null;
+ const placements={};let index=0;
+ for(const item of items){
+  if(item.uid===selected.uid)continue;
+  const key=item.artId===kind?'consumable:'+kind+':'+index++:item.uid;
+  if(item.container!==null)placements[key]=item.container;
+ }
+ return {uid:selected.uid,placements};
+}
 export function containerSummary(state,agent){
  const items=containerItems(state,agent);
  return INVENTORY_CONTAINERS.map(c=>({...c,used:items.filter(i=>i.container===c.id).reduce((n,i)=>n+i.load,0),reserved:items.filter(i=>i.reservedContainer===c.id).reduce((n,i)=>n+i.load,0)}));

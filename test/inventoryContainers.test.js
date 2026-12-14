@@ -90,3 +90,34 @@ test('existing recovered equipment is never displaced by automatic consumable st
  assert.ok(items.filter(i=>i.group==='consumables').every(i=>i.container!==null));
  assert.ok(containerSummary(sim.state,a).every(z=>z.used+z.reserved<=z.capacity));
 });
+
+test('using a specific kit consumes its compartment, not the other kit; undo restores both',()=>{
+ const sim=makeSim(MAP,{mode:'turns'}),a=sim.state.agents[0];
+ a.loadout.medkits=2;a.hp=50;
+ const kits=()=>containerItems(sim.state,a).filter(i=>i.artId==='medkit');
+ const [first,second]=kits();
+ assert.ok(sim.moveContainerItem(first.uid,'backpack',0));
+ assert.ok(sim.moveContainerItem(second.uid,'vest',0));
+ const before=JSON.stringify(sim.snapshot());
+ assert.equal(sim.useMedkit(0,'consumable:medkit:99'),false);
+ assert.equal(JSON.stringify(sim.snapshot()),before);
+ assert.ok(sim.useMedkit(0,second.uid));
+ assert.equal(a.loadout.medkits,1);
+ assert.equal(kits()[0].container,'backpack');
+ assert.ok(sim.undo());
+ assert.equal(a.loadout.medkits,2);
+ assert.equal(kits().find(i=>i.uid===second.uid).container,'vest');
+ assert.ok(sim.useMedkit(0,first.uid));
+ assert.equal(kits()[0].container,'vest');
+ assert.ok(!Object.hasOwn(a.consumableContainers,second.uid));
+ const fresh=makeSim(MAP,{mode:'turns'});assert.ok(fresh.restore(sim.snapshot()));
+ assert.equal(containerItems(fresh.state,fresh.state.agents[0]).find(i=>i.artId==='medkit').container,'vest');
+});
+test('generic healing uses accessible storage first and leaves other locations unchanged',()=>{
+ const sim=makeSim(MAP,{mode:'turns'}),a=sim.state.agents[0];a.hp=50;a.loadout.medkits=2;
+ assert.ok(sim.moveContainerItem('consumable:medkit:0','backpack',0));
+ assert.ok(sim.useMedkit(0));
+ assert.equal(containerItems(sim.state,a).find(i=>i.artId==='medkit').container,'backpack');
+ a.loadout.medkits++;
+ assert.equal(containerItems(sim.state,a).filter(i=>i.artId==='medkit').find(i=>i.uid==='consumable:medkit:1').container,'pockets');
+});

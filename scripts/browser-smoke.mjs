@@ -645,6 +645,39 @@ try{
  assert.equal(await page.locator('#a0').getAttribute('aria-pressed'),'true');
  await page.locator('#mobile-map-zoom').tap();
  assert.equal(await page.locator('#game').getAttribute('data-camera-center'),mapRoomCenter,'recenter restores room tracking after map focus');
+ // A real tap on the letterboxed landscape plan uses the drawn map, not the canvas box.
+ await page.setViewportSize({width:744,height:360});
+ await page.locator('#mobile-known-map').tap();
+ const mapCanvas=knownMap.locator('canvas');
+ await mapCanvas.waitFor({state:'visible'});
+ const landscapeCenter=await page.locator('#game').getAttribute('data-camera-center');
+ const planTaps=await mapCanvas.evaluate(c=>{
+  const r=c.getBoundingClientRect(),scale=Math.min(r.width/c.width,r.height/c.height);
+  const x0=(r.width-c.width*scale)/2,y0=(r.height-c.height*scale)/2;
+  const pixels=c.getContext('2d').getImageData(0,0,c.width,c.height).data;
+  const point=([red,green,blue])=>{
+   for(let y=2;y<c.height-2;y+=3)for(let x=2;x<c.width-2;x+=3){
+    const i=(y*c.width+x)*4;
+    if(pixels[i]===red&&pixels[i+1]===green&&pixels[i+2]===blue)return {x:x0+x*scale,y:y0+y*scale};
+   }
+   return null;
+  };
+  return {known:point([49,89,83]),unknown:point([13,36,48]),gutter:x0>4?{x:x0/2,y:r.height/2}:null};
+ });
+ assert.ok(planTaps.gutter&&planTaps.unknown&&planTaps.known,'landscape plan contains padding and both fog states');
+ for(const position of [planTaps.gutter,planTaps.unknown]){
+  await mapCanvas.tap({position});
+  assert.ok(await knownMap.isVisible(),'padding and unknown map taps do not focus the camera');
+  assert.equal(await page.locator('#game').getAttribute('data-camera-center'),landscapeCenter);
+ }
+ await mapCanvas.tap({position:planTaps.known});
+ await knownMap.waitFor({state:'hidden'});
+ assert.equal(await page.locator('#mobile-map-zoom').textContent(),'Centrar');
+ assert.equal(await page.locator('#unit-ap-0').textContent(),'6/6 AP');
+ assert.equal(await page.locator('#a0').getAttribute('aria-pressed'),'true');
+ await page.locator('#mobile-map-zoom').tap();
+ assert.equal(await page.locator('#game').getAttribute('data-camera-center'),landscapeCenter);
+ await page.setViewportSize({width:390,height:844});
  await canvas.scrollIntoViewIfNeeded();
  const swipeBox=await canvas.boundingBox(),centerBefore=await page.locator('#game').getAttribute('data-camera-center');
  assert.ok(swipeBox);

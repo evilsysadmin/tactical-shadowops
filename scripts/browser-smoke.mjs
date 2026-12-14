@@ -1145,6 +1145,8 @@ try{
   await captureNexo(stockPage,'supplies-390',roomSource);
   const supplyPicker=stockPage.locator('#market-stock select[aria-label="Elegir suministro"]');
   assert.equal(await supplyPicker.locator('option').count(),5);
+  assert.match(await supplyPicker.locator('option:checked').textContent(),/^\d+\/5 · /);
+  assert.equal(await stockPage.locator('#market-stock .nexo-showcase-nav output').evaluate(e=>e.getBoundingClientRect().height),1,'mobile supply count uses no extra row');
   assert.equal(await stockPage.locator('[data-stock-offer]:visible').count(),1);
   await supplyPicker.selectOption('jammer');
   assert.ok(await stockPage.locator('#jammer-buy').isVisible());
@@ -1172,6 +1174,7 @@ try{
   assert.equal(await stockPage.locator('#fixer-market').getAttribute('data-nexo-reaction'),'confirmed');
   assert.match(await stockPage.locator('.fixer-terminal p:visible').textContent(),/compra registrada/);
   assert.match(await stockPage.locator('#fixer-funds').textContent(),/20 CR/);
+  assert.equal(await sell.evaluate(e=>e===document.activeElement),true,'supply focus moves to enabled sale after funds run out');
   assert.equal(await stockPage.locator('[data-stock-count="norinco-surplus"]').textContent(),'2');
   assert.equal(await supplyPicker.inputValue(),'norinco-surplus');assert.equal(await stockPage.locator('[data-stock-offer]:visible').count(),1);
   await stockPage.reload({waitUntil:'domcontentloaded'});
@@ -1191,6 +1194,7 @@ try{
   // Opening details queues its toggle event; test the rendered picker, not the empty panel.
   await accessoryPicker.waitFor({state:'visible'});
   assert.equal(await accessoryPicker.locator('option').count(),3);
+  assert.match(await accessoryPicker.locator('option:checked').textContent(),/^\d+\/3 · /);
   assert.equal(await stockPage.locator('[data-accessory-offer]:visible').count(),1);
   await accessoryPicker.selectOption('optic');
   const counterGeometry=await stockPage.locator('#market-accessories').evaluate(panel=>{
@@ -1207,6 +1211,7 @@ try{
   for(const width of [360,390,430]){
    await stockPage.setViewportSize({width,height:844});
    assert.equal(await stockPage.locator('#fixer-market').evaluate(e=>e.scrollWidth>e.clientWidth+1),false);
+   assert.equal(await stockPage.locator('#market-accessories .nexo-showcase-nav output').evaluate(e=>e.getBoundingClientRect().height),1,'mobile accessory count uses no extra row');
   }
   await stockPage.setViewportSize({width:1280,height:900});
   const accessoryBuy=stockPage.locator('[data-accessory-id="optic"][data-accessory-action="buy"]'),accessorySell=stockPage.locator('[data-accessory-id="optic"][data-accessory-action="sell"]');
@@ -1215,7 +1220,7 @@ try{
   await stockPage.locator('button[data-nexo-counter="weapons"]').click();await stockPage.locator('button[data-nexo-counter="accessories"]').click();
   await accessoryBuy.click();await accessoryBuy.click();assert.equal(await stockPage.locator('#fixer-funds').textContent(),'100 CR');
   assert.match(await stockPage.locator('.fixer-terminal p:visible').textContent(),/Óptica táctica: compra registrada/);
-  assert.ok(await accessoryBuy.isDisabled());await accessorySell.click();assert.equal(await stockPage.locator('#fixer-funds').textContent(),'250 CR');
+  assert.ok(await accessoryBuy.isDisabled());assert.equal(await accessorySell.evaluate(e=>e===document.activeElement),true,'accessory focus moves to enabled sale after funds run out');await accessorySell.click();assert.equal(await stockPage.locator('#fixer-funds').textContent(),'250 CR');
   assert.equal(await accessoryPicker.inputValue(),'optic');assert.equal(await stockPage.locator('[data-accessory-offer]:visible').count(),1);
   await stockPage.reload({waitUntil:'domcontentloaded'});await stockPage.locator('#game canvas').waitFor({state:'attached',timeout:60000});await stockPage.locator('#mission-selection').waitFor({state:'visible',timeout:60000});await stockPage.locator('#open-fixer-selection').click();await stockPage.locator('button[data-nexo-counter="accessories"]').click();
   assert.match(await stockPage.locator('#market-accessories article').filter({has:accessorySell}).textContent(),/1 en propiedad/);

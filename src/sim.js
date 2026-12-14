@@ -1,5 +1,5 @@
 import {createRescueTarget,rescueEscortPlan,followRescueTarget,rescueAtExit,validRescueSnapshot,rescueSpeedFactor,rescueTreatmentPlan} from './rescueTarget.js';
-import {containerMovePlan} from './inventoryContainers.js';
+import {containerMovePlan,consumableRemovalPlan} from './inventoryContainers.js';
 import {transferRecoveredPlan} from './carriedLootTransfer.js';
 import {bodyLootObjects,bodyLootChoices,bodyLootPartition,lootEntries,bodyConsumablePlan} from './bodyLootSelection.js';
 import {carriedLoot} from './carriedLoot.js';
@@ -623,11 +623,15 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   const reason=state.phase!=='active'?'inactive':!(a.lures>0)?'empty':d>LURE_RANGE?'range':blocked?'blocked':a.hack||a.dragging!=null||a.carrying!=null?'busy':turnMode&&!ready()?'phase':turnMode&&a.ap<ap?'budget':null;
   return {ok:reason===null,reason,ap,distance:d,lures:a.lures||0,x,y};
  }
+ function recordConsumableRemoval(a,kind){
+  const plan=consumableRemovalPlan(state,a,kind);
+  if(plan)a.consumableContainers=plan.placements;
+ }
  function throwLure(index,x,y){
   const plan=previewLure(index,x,y);if(!plan?.ok)return false;
   const a=state.agents[index];
   if(turnMode){if(!spend(a,plan.ap))return false;state.turn.stage='action';state.turn.remaining=.3;}
-  a.route=[];a.waypoints=[];a.target=null;clearHold(a);a.angle=Math.atan2(y-a.y,x-a.x);a.lures--;a.record.lures=(a.record.lures||0)+1;
+  a.route=[];a.waypoints=[];a.target=null;clearHold(a);a.angle=Math.atan2(y-a.y,x-a.x);recordConsumableRemoval(a,'lure');a.lures--;a.record.lures=(a.record.lures||0)+1;
   emitNoise({x,y},NOISE.lure,'lure');notify(a.name+': señuelo lanzado.');return true;
  }
  function hack(index=state.selected,requested=null){
@@ -809,7 +813,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   const plan=previewSmoke(index,x,y);if(!plan?.ok)return false;
   const a=state.agents[index];
   if(turnMode){if(!spend(a,plan.ap))return false;state.turn.stage='action';state.turn.remaining=.3;}
-  a.route=[];a.waypoints=[];a.target=null;clearHold(a);a.angle=Math.atan2(y-a.y,x-a.x);a.smokes--;state.smokesThrown++;
+  a.route=[];a.waypoints=[];a.target=null;clearHold(a);a.angle=Math.atan2(y-a.y,x-a.x);recordConsumableRemoval(a,'smoke');a.smokes--;state.smokesThrown++;
   state.smokes.push({x,y,r:SMOKE.radius,left:turnMode?SMOKE.rounds:SMOKE.seconds,total:turnMode?SMOKE.rounds:SMOKE.seconds,born:state.time});
   notify(a.name+': granada de humo.');return true;
  }
@@ -837,7 +841,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
  function revive(index=state.selected){
   const plan=previewRevive(index);if(!plan?.ok)return false;
   const a=state.agents[index],t=state.agents[plan.target];if(turnMode&&!spend(a,plan.ap))return false;
-  if(t.carriedBy!=null)dropTeammate(state.agents[t.carriedBy]);a.loadout.medkits--;a.record.healing+=plan.hp;a.record.revives=(a.record.revives||0)+1;state.rescues=(state.rescues||0)+1;t.hp=plan.hp;t.downed=false;t.bleed=null;t.exposure=0;
+  if(t.carriedBy!=null)dropTeammate(state.agents[t.carriedBy]);recordConsumableRemoval(a,'medkit');a.loadout.medkits--;a.record.healing+=plan.hp;a.record.revives=(a.record.revives||0)+1;state.rescues=(state.rescues||0)+1;t.hp=plan.hp;t.downed=false;t.bleed=null;t.exposure=0;
   notify(a.name+' reanima a '+t.name+'.');return true;
  }
  // Carry a downed teammate: slow and crouched like dragging a body, but it
@@ -857,7 +861,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
  }
  function treatRescue(index=state.selected){
   const plan=previewRescueTreatment(index);if(!plan.ok||!spend(state.agents[index],plan.ap))return false;
-  state.agents[index].loadout.medkits--;state.rescue.hp+=plan.healing;
+  recordConsumableRemoval(state.agents[index],'medkit');state.agents[index].loadout.medkits--;state.rescue.hp+=plan.healing;
   state.turn.stage='action';state.turn.remaining=.3;
   notify(state.rescue.name+': tratamiento aplicado (+'+plan.healing+' salud).');return true;
  }
@@ -881,10 +885,12 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   if(a.hp<=0||!t||!t.downed){dropTeammate(a);return;}
   const d=dist(t,a),gap=.45;if(d>gap){t.x=a.x+(t.x-a.x)*gap/d;t.y=a.y+(t.y-a.y)*gap/d;}
  }
- function useMedkit(index=state.selected){
+ function useMedkit(index=state.selected,uid=null){
   const plan=previewMedkit(index);if(!plan?.ok)return false;
-  const a=state.agents[index];if(turnMode&&!spend(a,plan.ap))return false;
-  a.loadout.medkits--;a.hp+=plan.healing;a.record.healing+=plan.healing;
+  const a=state.agents[index],removal=consumableRemovalPlan(state,a,'medkit',uid);
+  if(!removal)return false;
+  if(turnMode&&!spend(a,plan.ap))return false;
+  a.consumableContainers=removal.placements;a.loadout.medkits--;a.hp+=plan.healing;a.record.healing+=plan.healing;
   if(turnMode){state.turn.stage='action';state.turn.remaining=.3;}
   notify(a.name+': botiquín utilizado (+'+plan.healing+' salud).');return true;
  }
@@ -977,7 +983,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   const plan=previewCameraJam(index,id);if(!plan?.ok)return false;
   const a=state.agents[index],camera=state.security.sensors.find(s=>s.id===id);
   if(!spend(a,plan.ap))return false;
-  a.jammers--;delete a.jammerLootSource;camera.jamRounds=plan.rounds;camera.alerted=false;
+  recordConsumableRemoval(a,'jammer');a.jammers--;delete a.jammerLootSource;camera.jamRounds=plan.rounds;camera.alerted=false;
   a.route=[];a.waypoints=[];a.target=null;clearHold(a);
   state.turn.stage='action';state.turn.remaining=.3;
   notify(a.name+': cámara inhibida durante '+plan.rounds+' turnos.');return true;

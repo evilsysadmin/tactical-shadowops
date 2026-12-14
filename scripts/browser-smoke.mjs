@@ -1785,6 +1785,7 @@ try{
   assert.ok(await patronPage.locator('#report-time-metric').isHidden());
   assert.equal(await patronPage.locator('#report').getAttribute('data-tone'),'failure');
   assert.equal(await patronPage.locator('#report-rank').textContent(),'Sin rango');
+  assert.ok(await patronPage.locator('#report-medals').isHidden(),'unsuccessful extraction shows no distinction panel');
   assert.equal(await patronPage.locator('#report-rank').getAttribute('data-unranked'),'true');
   assert.doesNotMatch(await patronPage.locator('#report-credits').textContent(),/Pago: \+0 CR/);
   assert.equal(await patronPage.locator('#report-squad li').count(),2);
@@ -1925,6 +1926,11 @@ try{
   for(const [width,height] of [[1280,900],[390,844],[730,280]]){
    await extractionPage.setViewportSize({width,height});
    await capture(extractionPage,{path:'artifacts/debrief-success-'+width+'.png'});
+   assert.equal(await report.locator('#report-full-details').getAttribute('open'),null);
+   const medal=report.locator('#report-medals [data-medal="pacifist"]');
+   assert.ok(await medal.isVisible(),'earned distinction is visible with details closed at '+width+'px');
+   assert.equal(await medal.locator('strong').textContent(),'Sin bajas');
+   assert.equal(await medal.getAttribute('data-new'),'true');
    const overview=await report.locator('.report-field-overview').evaluate(node=>{
     const [squad,objectives]=Array.from(node.children,child=>child.getBoundingClientRect());
     return {sideBySide:Math.abs(squad.top-objectives.top)<1&&objectives.left>=squad.right,stacked:objectives.top>=squad.bottom};

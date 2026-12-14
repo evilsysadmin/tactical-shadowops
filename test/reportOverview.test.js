@@ -10,7 +10,9 @@ test('debrief retains all diagnostic IDs but starts with collapsed diagnostics a
  for(const id of ['report-time-metric','report-health-metric','report-alert-metric']){assert.ok(report.indexOf('id="'+id+'"')>start&&report.indexOf('id="'+id+'"')<end);assert.ok(main.includes("el('"+id+"').textContent"));}
  assert.ok(report.indexOf('id="report-payment-metric"')>0&&report.indexOf('id="report-payment-metric"')<start);
  assert.ok(main.includes("el('report-payment-metric').textContent"));
- for(const id of ['report-stats','report-best','report-intel','report-contract','report-medals','report-contributions','report-career'])assert.ok(report.indexOf('id="'+id+'"')>start&&report.indexOf('id="'+id+'"')<end);
+ const medals=report.indexOf('<ul id="report-medals" aria-label="Distinciones obtenidas" hidden>');
+ assert.ok(medals>report.indexOf('id="report-payment-metric"')&&medals<start,'earned distinctions belong in the summary, hidden until populated');
+ for(const id of ['report-stats','report-best','report-intel','report-contract','report-contributions','report-career'])assert.ok(report.indexOf('id="'+id+'"')>start&&report.indexOf('id="'+id+'"')<end);
  for(const id of ['retry','retry-new','report-missions'])assert.ok(report.indexOf('id="'+id+'"')>end);
  assert.ok(main.includes("el('report-full-details').open=false"));
  assert.ok(main.includes("const anchor=el('report-stats');let panel=el('report-score-breakdown')"));

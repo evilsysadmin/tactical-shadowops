@@ -1758,8 +1758,15 @@ try{
   assert.equal(await files.inputValue(),'main');
   await patronPage.getByRole('button',{name:'Expediente siguiente'}).click();
   assert.equal(await patronPage.locator('[data-nexo-dossier]:visible').count(),1);
-  await patronPage.getByRole('button',{name:'Expediente anterior'}).click();
+  const previousFile=patronPage.getByRole('button',{name:'Expediente anterior'}),nextFile=patronPage.getByRole('button',{name:'Expediente siguiente'});
+  await previousFile.focus();await patronPage.keyboard.press('Enter');
   assert.equal(await files.inputValue(),'main');
+  assert.ok(await files.evaluate(select=>select===document.activeElement),'reaching the first dossier keeps keyboard focus');
+  const fileCount=await files.locator('option').count();
+  await files.selectOption({index:fileCount-2});
+  await nextFile.focus();await patronPage.keyboard.press('Enter');
+  assert.ok(await nextFile.isDisabled(),'reached the last dossier');
+  assert.ok(await files.evaluate(select=>select===document.activeElement),'reaching the last dossier keeps keyboard focus');
   await files.selectOption('job:rook-warehouse');
   assert.ok(await patronPage.locator('[data-side-job="rook-warehouse"]').isVisible());
   const offer=patronPage.locator('[data-side-job="rook-warehouse"]');

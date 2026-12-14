@@ -134,7 +134,9 @@ export function createNexoServices(dialog,{getWallet,allowed,identify,maintain,o
    if(i<0||i>=files.length)return;
    index=i;selectedFile=keys[i];picker.value=selectedFile;
    files.forEach((file,j)=>{file.hidden=i!==j;});
+   const focused=doc.activeElement;
    prev.disabled=i===0;next.disabled=i===files.length-1;
+   if((focused===prev&&prev.disabled)||(focused===next&&next.disabled))picker.focus({preventScroll:true});
    position.textContent=String(i+1).padStart(2,'0')+' / '+String(files.length).padStart(2,'0');
   }
   prev.onclick=()=>show(index-1);next.onclick=()=>show(index+1);

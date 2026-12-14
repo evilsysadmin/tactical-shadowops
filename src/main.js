@@ -81,6 +81,7 @@ import {SKILLS} from './skills.js';
 import {renderTrainingMilestones} from './trainingMilestones.js';
 import {sensorAngle} from './security.js';
 import {drawVisionFan,guardVisionStyle,sensorVisionStyle} from './visionVisual.js';
+import {smokeClippedGeometry} from './smokeVision.js';
 import {drawAgentRoute} from './routeVisual.js';
 import {operativeVisual,drawOperativeSelection,fieldOperativeLabel} from './operativeVisual.js';
 import {squadObservesGuard,observedGuards,publicMovePreview} from './guardKnowledge.js';
@@ -274,7 +275,7 @@ const hoverQueue=makeHoverQueue();
 let movePreview=null,destinationCover=null,attackPreview=null,previewStamp='',touchCandidate=null,previewLabel;
 function setFieldCursor(value='default'){const field=el('game');if(field.dataset.cursor!==value)field.dataset.cursor=value;}
 let objectLabel,objectPoint=null,objectiveLabels={};
-function clearPreview(){objectPoint=null;objectLabel?.setVisible(false);hoverQueue.clear();setFieldCursor();movePreview=null;destinationCover=null;attackPreview=null;previewStamp='';touchCandidate=null;if(previewLabel)previewLabel.setVisible(false);const node=el('move-preview');node.hidden=true;node.textContent='';}
+function clearPreview(){objectPoint=null;objectLabel?.setVisible(false);hoverQueue.clear();setFieldCursor();movePreview=null;destinationCover=null;attackPreview=null;previewStamp='';touchCandidate=null;smokeAim=null;if(previewLabel)previewLabel.setVisible(false);const node=el('move-preview');node.hidden=true;node.textContent='';}
 function previewAvailable(){return !briefing&&sim.state.mode==='turns'&&sim.state.phase==='active'&&sim.state.turn.stage==='player'&&!panMode;}
 // A searching guard shows a '?' and a dashed line to the spot it is checking
 // (noise, lure, body or last sighting), so players can read where it is headed.
@@ -1268,7 +1269,7 @@ el('return-missions').onclick=returnToMissionSelection;
 el('report-missions').onclick=returnToMissionSelection;
 mountKnownMap({anchor:el('game').parentElement,getSim:()=>sim,getRecord:()=>contractRecord,canOpen:()=>(touchPhone.matches||desktopHudMedia.matches)&&!sessionLocked()&&!briefing&&sim.state.phase==='active',onOpen:()=>{cancelTouchOrders();clearPreview();},canFocus:()=>desktopHudMedia.matches||touchPhone.matches,onFocus:focusKnownObjective,onFocusPoint:focusKnownPoint});
 showOperation();renderEconomyBalance();
-function cone(g){if(g.hp===0)return;drawVisionFan(gfx,sim.geometry,{x:g.x,y:g.y,angle:g.angle,arc:.62,range:4.3,samples:32,scale:S,style:guardVisionStyle(g.mode)});}
+function cone(g,geometry){if(g.hp===0)return;drawVisionFan(gfx,geometry,{x:g.x,y:g.y,angle:g.angle,arc:.62,range:4.3,samples:32,scale:S,style:guardVisionStyle(g.mode)});}
 // Sensors sweep with mission time; disabled sensors and compromised terminals turn grey/green.
 // Noise bubbles grow from their source and fade; guards inside them investigate.
 const NOISE_COLORS={lure:0x8fd3c4,takedown:0xb8a6e6,step:0xd9e6ee,door:0xe6c578,shot:0xff9a5c,hostile:0xff6b6b};
@@ -1281,11 +1282,11 @@ function drawNoise(s){
   if(style.origin>0){gfx.lineStyle(1.5,color,style.origin);gfx.strokeCircle(x,y,5+grow*5);}
  }
 }
-function drawSecurity(s){
+function drawSecurity(s,geometry){
  for(const sensor of s.security.sensors){
   const x=sensor.x*S,y=sensor.y*S;
   const powered=sim.cameraPowered(sensor);
-  if(powered&&sensor.active&&!(sensor.jamRounds>0))drawVisionFan(gfx,sim.geometry,{x:sensor.x,y:sensor.y,angle:sensorAngle(sensor,s.time),arc:sensor.arc,range:sensor.range,samples:24,scale:S,style:sensorVisionStyle(sensor.alerted)});
+  if(powered&&sensor.active&&!(sensor.jamRounds>0))drawVisionFan(gfx,geometry,{x:sensor.x,y:sensor.y,angle:sensorAngle(sensor,s.time),arc:sensor.arc,range:sensor.range,samples:24,scale:S,style:sensorVisionStyle(sensor.alerted)});
   drawSecurityHardware(gfx,'sensor',powered?sensor:{...sensor,active:false},S);
  }
  for(const t of s.security.terminals){
@@ -1398,7 +1399,10 @@ function renderObjectiveLabels(){
  const stamp=marks.map(p=>p.id).join(',');
  if(el('game').dataset.knownObjectiveLabels!==stamp)el('game').dataset.knownObjectiveLabels=stamp;
 }
-function render(){ensureWalkArt(sim.state.agents);ensureIdleArt(sim.state.agents);ensureAimArt(sim.state.agents);refreshTerrainFog();renderObjectiveLabels();const s=sim.state,observed=new Set(observedGuards(sim));frameShots=combatFx.active(visualTime);gfx.clear();overlay.clear();drawSmoke(smokeGfx,s);const base=gfx;
+function render(){ensureWalkArt(sim.state.agents);ensureIdleArt(sim.state.agents);ensureAimArt(sim.state.agents);refreshTerrainFog();renderObjectiveLabels();const s=sim.state,observed=new Set(observedGuards(sim));
+ const sightClouds=smokeMode&&smokeAim?.ok?[...s.smokes,smokeAim]:s.smokes;
+ const sightGeometry=smokeClippedGeometry(sim.geometry,sightClouds);
+ frameShots=combatFx.active(visualTime);gfx.clear();overlay.clear();drawSmoke(smokeGfx,s);const base=gfx;
  drawVents(gfx,s);
  for(const d of sim.doors.values())drawDoor(gfx,d,sim.cell(d.x,d.y-1)==='#'&&sim.cell(d.x,d.y+1)==='#',S,sim.doorTime);
  refreshBeacon(beacon,sim,S);
@@ -1407,19 +1411,13 @@ function render(){ensureWalkArt(sim.state.agents);ensureIdleArt(sim.state.agents
  if(s.intel&&!s.intel.collected){const x=s.intel.x*S,y=s.intel.y*S;gfx.fillStyle(0x79c8d1,.22);gfx.fillCircle(x,y,17);gfx.lineStyle(2,0x91e4ed,.95);gfx.strokeCircle(x,y,12);gfx.lineBetween(x-6,y,x+6,y);gfx.lineBetween(x,y-6,x,y+6);}
  const dossierRendered=premiumProp('dossier','dossier',sim.objective.x*S,sim.objective.y*S,28,!s.rescueOnly&&s.carrier===null);
  if(!s.rescueOnly&&s.carrier===null&&!dossierRendered){gfx.fillStyle(0xecc36b);gfx.fillRect(sim.objective.x*S-11,sim.objective.y*S-8,22,16);gfx.lineStyle(1,0x785a26);gfx.lineBetween(sim.objective.x*S-11,sim.objective.y*S-8,sim.objective.x*S,sim.objective.y*S);}
- for(const g of observed)cone(g);
- drawSecurity(s);
+ for(const g of observed)cone(g,sightGeometry);
+ drawSecurity(s,sightGeometry);
  // Draw the flashlight after the blackout overlay, only for observed guards.
  // Walls and smoke stop the beam just as they stop its detection in sim.
  for(const g of observed){
   const beam=sim.guardFlashlight(g);if(!beam)continue;
-  const geometry={rayDistance(x,y,angle,range){
-   const r=sim.geometry.rayDistance(x,y,angle,range);
-   const p={x,y},end=d=>({x:x+Math.cos(angle)*d,y:y+Math.sin(angle)*d});
-   if(!s.smokes.length||!sim.smokeBlocks(p,end(r)))return r;
-   let lo=0,hi=r;for(let i=0;i<8;i++){const m=(lo+hi)/2;if(sim.smokeBlocks(p,end(m)))hi=m;else lo=m;}return lo;
-  }};
-  drawVisionFan(gfx,geometry,{x:g.x,y:g.y,...beam,samples:24,scale:S,style:{color:0xffe6aa,fill:.17,edge:.32}});
+  drawVisionFan(gfx,sightGeometry,{x:g.x,y:g.y,...beam,samples:24,scale:S,style:{color:0xffe6aa,fill:.17,edge:.32}});
  }
  drawNoise(s);
  const selected=sim.selection();

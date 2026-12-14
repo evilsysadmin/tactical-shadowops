@@ -1507,7 +1507,14 @@ try{
     document.querySelector('#loot-body').click();
    }));
    assert.equal(reopened,true,'previous close event is delivered after the new search opens');
+   const addRound=modal.getByRole('button',{name:'Añadir un cartucho'}),removeRound=modal.getByRole('button',{name:'Quitar un cartucho'});
+   assert.ok(await removeRound.isDisabled());
+   assert.ok((await addRound.boundingBox()).height>=44,'quantity controls are touch sized');
+   await addRound.tap();await addRound.tap();await removeRound.tap();
+   assert.equal(await modal.locator('[data-loot-rounds]').inputValue(),'1','partial loot can be selected without a keyboard');
+   assert.ok(await modal.locator('[data-loot-confirm]').isEnabled());
    await modal.getByRole('button',{name:'Seleccionar toda la munición de reserva'}).tap();
+   assert.ok(await addRound.isDisabled(),'quantity cannot exceed the available rounds');
    assert.equal(await modal.locator('[data-loot-rounds]').inputValue(),'12');
    assert.ok(await modal.locator('[data-loot-confirm]').isEnabled(),'reopened search remains active after the stale close event: '+await modal.locator('[data-loot-status]').textContent());
    await modal.getByRole('button',{name:'Deseleccionar toda la munición de reserva'}).tap();

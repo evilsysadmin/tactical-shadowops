@@ -1608,7 +1608,8 @@ try{
   assert.equal(await nexo.locator('[data-service-serial="4"]').count(),0);
   assert.match(await nexo.locator('[data-service-serial="3"]').textContent(),/23\/100/);
   await nexo.locator('[data-nexo-service="identify"]').click();
-  await pending.locator('[data-nexo-action="identify"]').click();
+  await pending.locator('[data-nexo-action="identify"]').press('Enter');
+  assert.equal(await identificationPage.evaluate(()=>document.activeElement?.dataset.nexoService),'identify','finishing the final item returns focus to the service tab');
   assert.equal(await nexo.getAttribute('data-nexo-reaction'),'confirmed');
   assert.match(await nexo.locator('.fixer-terminal p:visible').textContent(),/Análisis terminado/);
   assert.equal(await pending.count(),0);
@@ -1621,7 +1622,9 @@ try{
   assert.match(await pending.textContent(),/71\/100/);
   assert.equal(await pending.locator('meter').getAttribute('value'),'71');
   assert.deepEqual(await artDimensions(4),initialArt,'maintenance uses the same art dimensions');
-  await pending.locator('[data-nexo-action="maintain"]').click();
+  await pending.locator('[data-nexo-action="maintain"]').press('Enter');
+  assert.ok(await workbench.evaluate(node=>document.activeElement===node),'remaining units keep keyboard focus inside the workbench');
+  assert.equal(await workbench.inputValue(),'3');
   assert.match(await nexo.locator('.fixer-terminal p:visible').textContent(),/Restauración terminada/);
   const maintained=await readWallet();
   assert.equal(maintained.balance,292);

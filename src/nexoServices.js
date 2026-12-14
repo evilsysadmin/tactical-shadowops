@@ -325,11 +325,17 @@ export function createNexoServices(dialog,{getWallet,allowed,identify,maintain,o
    button.textContent=(mode==='identify'?'Identificar':'Restaurar al 100 %')+(row.cost===null?'':' · '+row.cost+' CR');
    button.onclick=()=>{
     if(!allowed()||button.disabled)return;
+    const keepFocus=doc.activeElement===button;
     const result=mode==='identify'?identify(row.serial,row.cost):maintain(row.serial,row.condition);
     status.textContent=nexoServiceReceipt(result,row.serial,mode);
     showFixerReaction(dialog,fixerWorkshopReply(result,mode),result);
     if(result?.accepted)workbenchSelection[mode]=(rows[index+1]??rows[index-1])?.serial??null;
     signature='';refresh();onChange();
+    if(keepFocus&&dialog.open){
+     // Don't land on the next paid action when the previous item disappears.
+     const retry=!result?.accepted&&list.querySelector('[data-nexo-action]:not(:disabled)');
+     (retry||list.querySelector('.nexo-workbench-nav select')||buttons.get(mode))?.focus();
+    }
    };
    card.append(button);
    if(row.reason){const note=doc.createElement('small');note.textContent=reasons[row.reason]??'Servicio no disponible';if(row.reason==='funds'&&row.cost!==null)note.textContent+=' · faltan '+Math.max(0,row.cost-wallet.balance)+' CR';card.append(note);}

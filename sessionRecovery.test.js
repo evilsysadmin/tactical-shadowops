@@ -68,14 +68,17 @@ test('diagnostic codes distinguish central denial, exchange failure and transien
  assert.equal(sessionErrorCode(Error('private content')),'session-unclassified');
 });
 
-test('session read identifies unreadable and invalid leases without changing rejection policy',async()=>{
+test('session read rejects invalid leases and reports expired leases as absent',async()=>{
  const base={identity:'tactical',subject:'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',expires_at:120};
  const read=json=>createSessionClient({now:()=>100,request:async()=>({...response(200),json})}).read();
  assert.deepEqual(await read(async()=>base),{subject:base.subject,expiresAt:base.expires_at});
+ const diagnostics=[];
+ const expired=createSessionClient({now:()=>100,onExpiredRead:error=>diagnostics.push(sessionErrorCode(error)),request:async()=>({...response(200),json:async()=>({...base,expires_at:100})})});
+ assert.equal(await expired.read(),null);
+ assert.deepEqual(diagnostics,['read-receipt-expired']);
  for(const [json,code] of [
   [async()=>{throw new SyntaxError('private response body');},'read-receipt-not-json'],
   [async()=>({...base,expires_at:'120'}),'read-invalid-receipt'],
-  [async()=>({...base,expires_at:100}),'read-receipt-expired'],
   [async()=>({...base,expires_at:226}),'read-receipt-lifetime'],
  ]){
   await assert.rejects(read(json),error=>sessionErrorCode(error)===code&&!transientSessionError(error)&&!error.message.includes('private response body'));

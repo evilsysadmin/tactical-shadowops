@@ -44,7 +44,7 @@ export function createAccessoryMarketView({anchor,getWallet,getChoices,getSavedC
   prev.type=next.type='button';prev.textContent='‹';next.textContent='›';
   prev.setAttribute('aria-label','Accesorio anterior');next.setAttribute('aria-label','Accesorio siguiente');
   position.setAttribute('aria-live','polite');
-  for(const row of rows){const option=document.createElement('option');option.value=row.id;option.textContent=row.name;picker.append(option);}
+  for(const [i,row] of rows.entries()){const option=document.createElement('option');option.value=row.id;option.textContent=(i+1)+'/'+rows.length+' · '+row.name;picker.append(option);}
   nav.append(prev,picker,next,position);list.append(nav);
   const cards=[];
   for(const row of rows){
@@ -63,7 +63,7 @@ export function createAccessoryMarketView({anchor,getWallet,getChoices,getSavedC
      signature='';onChange();refresh();};
     actions.append(b);
    }
-   const supply=document.createElement('small');supply.className='market-vendor-stock';supply.textContent=row.vendor?'Nexo: '+row.vendor+' disponibles':'Nexo: agotado';card.append(name);const art=createAccessoryArt(row.id);if(art)card.append(art);card.append(marketPriceLabel(row.id,row.price));const effect=createAccessoryEffectNote(row.id);if(effect)card.append(effect);card.append(supply,stock,actions);
+   const supply=document.createElement('small');supply.className='market-vendor-stock';supply.textContent=row.vendor?'Nexo: '+row.vendor+' disponibles':'Nexo: agotado';card.append(name);const art=createAccessoryArt(row.id);if(art)card.append(art);card.append(marketPriceLabel(row.id,row.price),supply,stock,actions);const effect=createAccessoryEffectNote(row.id);if(effect)card.append(effect);
    cards.push(card);list.append(card);
   }
   function show(id){

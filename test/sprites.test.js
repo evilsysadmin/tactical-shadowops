@@ -78,3 +78,15 @@ test('measured origin stays constant through walking phases and resets on legacy
  applyActorFrame(sprite,{...base,frame:'e-1',falling:true,fallProgress:.4});
  assert.equal(sprite.originX,.5);assert.equal(sprite.originY,.5);
 });
+
+
+test('living guards remain upright after nonlethal hits and while shooting; only zero HP uses down',()=>{
+ for(const hp of [100,75,1])for(const angle of [0,Math.PI/2,Math.PI,-Math.PI/2]){
+  const guard={hp,mode:'combat',stride:0};
+  for(const shooting of [false,true])assert.equal(actorPose(guard,angle,false,shooting,true).frame,'idle');
+  assert.equal(actorPose(guard,angle,true,false,true).frame,'walkA');
+  assert.equal(actorPose({...guard,hp:0},angle,true,true,true).frame,'down');
+ }
+ assert.equal(actorPose({name:'Echo',hp:50,target:0},0,false,true).frame,'aim');
+ assert.equal(actorPose({name:'Vega',hp:50,crouch:true},0,false,true).frame,'crouchAim');
+});

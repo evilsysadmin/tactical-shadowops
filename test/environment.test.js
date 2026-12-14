@@ -1,4 +1,4 @@
-import test from 'node:test';import assert from 'node:assert/strict';import {floorKind,tileNoise,exposedEdges,drawEnvironment,wallFaces,ambientLight,bakeEnvironment,floorContactShadows,surfaceWear,floorLightGrade,wallFinish} from '../src/environment.js';import {MAP,makeSim} from '../src/sim.js';
+import test from 'node:test';import assert from 'node:assert/strict';import {floorKind,tileNoise,exposedEdges,drawEnvironment,wallFaces,ambientLight,bakeEnvironment,floorContactShadows,surfaceWear,floorLightGrade,wallFinish,roomSkirting} from '../src/environment.js';import {MAP,makeSim} from '../src/sim.js';
 test('floor zones and grain are deterministic',()=>{assert.equal(floorKind(4,3),'concrete');assert.equal(floorKind(4,9),'service');assert.equal(floorKind(14,3),'office');assert.equal(floorKind(14,9),'archive');assert.equal(tileNoise(2,3,4),tileNoise(2,3,4));assert.ok(tileNoise(2,3,4)>=0&&tileNoise(2,3,4)<1);assert.notEqual(tileNoise(2,3,4),tileNoise(2,3,5));});
 test('wall edges follow collision map, including adjacent door openings',()=>{const s=makeSim(MAP);assert.equal(exposedEdges(s.cell,10,3).south,true);assert.equal(exposedEdges(s.cell,10,2).south,false);});
 test('static scene renders using graphics primitives without mutating simulation',()=>{const s=makeSim(MAP),before=JSON.stringify(s.state);let calls=0;const g=new Proxy({}, {get:()=> (...args)=>{assert.ok(args.every(Number.isFinite));calls++;}});drawEnvironment(g,s,48);assert.ok(calls>1000);assert.equal(JSON.stringify(s.state),before);});
@@ -69,5 +69,20 @@ test('wall face relief stays within existing collision footprint at every orient
    assert.ok(Number.isInteger(color)&&alpha>0&&alpha<=1);
   }
   assert.notDeepEqual(wallFinish(face,3,7),wallFinish(face,4,7));
+ }
+});
+
+test('room-specific skirting follows solid walls without crossing door openings or partitions',()=>{
+ const cell=(x,y)=>x===2&&y===2?'.':x===2&&y===1?'#':x===3&&y===2?'D':x===2&&y===3?'#':'.';
+ const partition=(x,y)=>x===2&&y===3;
+ for(const S of [24,48,96]){
+  const marks=roomSkirting(cell,2,2,S,'office',partition);
+  assert.equal(marks.length,3);assert.notDeepEqual(marks,roomSkirting(cell,2,2,S,'datacenter',partition));
+  for(const {rect:[x,y,w,h],alpha} of marks){assert.ok(x>=0&&y>=0&&w>0&&h>0&&x+w<=S+1e-8&&y+h<=S+1e-8);assert.ok(y+h<=S*.096);assert.ok(alpha>0&&alpha<=.60);}
+  assert.deepEqual(roomSkirting(cell,3,2,S,'office'),[]);
+  assert.deepEqual(roomSkirting(cell,2,3,S,'office',partition),[]);
+  assert.deepEqual(roomSkirting(()=>'.',2,2,S,'office'),[]);
+  const all=roomSkirting((x,y)=>x===2&&y===2?'.':'#',2,2,S,'cleanroom');assert.equal(all.length,12);
+  for(const {rect:[x,y,w,h]} of all)assert.ok(x>=-1e-8&&y>=-1e-8&&x+w<=S+1e-8&&y+h<=S+1e-8);
  }
 });

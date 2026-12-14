@@ -5,17 +5,25 @@ import './releaseNotice.css';
 import {mountReleaseNotice} from './releaseNotice.js';
 import {mountMobilePresentation} from './mobilePresentation.js';
 import {configureGameStorage} from './accountStorage.js';
-import {createSessionClient,sessionErrorCode,sessionRetryDelay,transientSessionError,retryInitialSession,STAGING_HOST,ISSUER} from './stagingSession.js';
+import {createSessionClient,sessionErrorCode,sessionRetryDelay,transientSessionError,retryInitialSession,retryUnauthorizedRenewal,STAGING_HOST,ISSUER} from './stagingSession.js';
 import {mayResumeSession,suspendedRetryDelay,configureSessionNavigation} from './sessionSuspension.js';
 
 const sessionEvent=()=>document.dispatchEvent(new Event('tactical-session-state'));
 function local(){try{return window.localStorage;}catch{return null;}}
 let accessBlocked=false,stopReleaseNotice=()=>{};
+function recordDiagnostic(reason){
+ const state=document.documentElement.dataset;
+ state.sessionDiagnostic=reason;
+ state.sessionLastFailure=reason;
+ state.sessionLastFailureAt=new Date().toISOString();
+ const detail=document.getElementById('tactical-reconnect-diagnostic');
+ if(detail)detail.textContent='Diagnóstico: '+reason;
+}
 function blocked(reason='session-unclassified'){
  if(accessBlocked)return;
  accessBlocked=true;
  document.documentElement.dataset.sessionCheck='blocked';
- document.documentElement.dataset.sessionDiagnostic=reason;
+ recordDiagnostic(reason);
  sessionEvent();
  stopReleaseNotice();
  delete document.documentElement.dataset.tacticalReady;
@@ -37,15 +45,15 @@ function blocked(reason='session-unclassified'){
 function ready(managed=false){if(accessBlocked)return;document.body.style.visibility='';document.body.inert=false;document.documentElement.dataset.tacticalReady='true';mountMobilePresentation();stopReleaseNotice=mountReleaseNotice(import.meta.env.VITE_SOURCE_SHA,document,window,{managed});}
 async function boot(){
  if(location.hostname!==STAGING_HOST){configureGameStorage(local(),null);await import('./main.js');ready();return;}
- const client=createSessionClient();
+ const client=createSessionClient({onExpiredRead:error=>recordDiagnostic(sessionErrorCode(error))});
  const now=()=>Math.floor(Date.now()/1000);
  let session=await retryInitialSession(async()=>{
   const existing=await client.read();
-  return !existing||existing.expiresAt-now()<45?client.renew():existing;
+  return !existing||existing.expiresAt-now()<45?retryUnauthorizedRenewal(client.renew,{onUnauthorized:error=>{recordDiagnostic(sessionErrorCode(error));}}):existing;
  });
  configureGameStorage(local(),session.subject);
  let inFlight=null,stopped=false,timer,cloud=null,resumeRequested=false;
- let retryTimer,expiryTimer,failures=0,gameReady=false,panel=null;
+ let retryTimer,expiryTimer,failures=0,gameReady=false,panel=null,renewalRequired=false;
  const root=document.documentElement;
  const clearRecovery=()=>{clearTimeout(retryTimer);retryTimer=undefined;failures=0;};
  const stop=(reason='session-unclassified')=>{
@@ -77,7 +85,8 @@ async function boot(){
   const heading=document.createElement('h1');heading.textContent='Reconectando con ShadowOps ID';
   const note=document.createElement('p');note.textContent='Partida en pausa. Volveremos automáticamente cuando se verifique tu cuenta.';
   const retry=document.createElement('button');retry.type='button';retry.textContent='Comprobar ahora';retry.onclick=()=>void check();
-  panel.append(heading,note,retry);root.append(panel);
+  const diagnostic=document.createElement('small');diagnostic.id='tactical-reconnect-diagnostic';diagnostic.textContent=root.dataset.sessionDiagnostic?'Diagnóstico: '+root.dataset.sessionDiagnostic:'';
+  panel.append(heading,note,diagnostic,retry);root.append(panel);
   return true;
  };
  const scheduleExpiry=()=>{
@@ -103,9 +112,19 @@ async function boot(){
    let next=await client.read();
    if(stopped)return;
    if(next&&!verified(next))return;
-   if(!next&&!suspend())return;
-   if(!next||next.expiresAt-now()<60)next=await client.renew();
+   if(!next){
+    renewalRequired=true;
+    if(!suspend())return;
+   }
+   if(renewalRequired||!next||next.expiresAt-now()<60){
+    next=await retryUnauthorizedRenewal(client.renew,{onUnauthorized:error=>{
+     recordDiagnostic(sessionErrorCode(error));
+     renewalRequired=true;
+     return suspend();
+    }});
+   }
    if(stopped||!verified(next))return;
+   renewalRequired=false;
    clearRecovery();
    root.dataset.sessionCheck='verified';
    delete root.dataset.sessionDiagnostic;
@@ -120,7 +139,7 @@ async function boot(){
   }catch(error){
    if(stopped)return;
    if(!transientSessionError(error)){stop(sessionErrorCode(error));return;}
-   root.dataset.sessionDiagnostic=sessionErrorCode(error);
+   recordDiagnostic(sessionErrorCode(error));
    failures++;
    const delay=sessionRetryDelay(error,{confirmed:!panel,expiresAt:session.expiresAt,now:now(),failures});
    if(delay===null){

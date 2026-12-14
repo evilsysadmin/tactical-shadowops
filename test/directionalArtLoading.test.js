@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {makeLoadout,configureWeapon,switchWeapon} from '../src/loadout.js';
 import {equippedWeaponArtKeys} from '../src/directionalArtLoading.js';
+import {directionalArtMetrics} from '../src/directionalArtMetrics.js';
 import {loadDirectionalIdle,directionalIdlePose,directionalIdleTargets} from '../src/directionalIdle.js';
 import {loadDirectionalAim,directionalAimPose,directionalAimTargets} from '../src/directionalAim.js';
 import {loadDirectionalWalk,directionalWalkTargets} from '../src/directionalWalk.js';
@@ -22,8 +23,11 @@ test('all directional loaders share equipped families while full CI catalogs rem
   assert.deepEqual([...equippedWeaponArtKeys(squad)],['vega-pistol','echo-pistol']);
   assert.deepEqual([directionalIdleTargets().length,directionalWalkTargets().length,directionalAimTargets().length],[12,8,6]);
   assert.equal(images.length,14);
+  assert.equal(directionalArtMetrics(scene).snapshot().pending,14);
   ensure();ensure();assert.equal(images.length,14);
   finish();assert.deepEqual(sets.map(s=>s.size),[8,4,2]);
+  const initial=directionalArtMetrics(scene).snapshot();
+  assert.equal(initial.loaded,14);assert.equal(initial.rgbaBytes,52*1024*1024);assert.equal(initial.pending,0);assert.equal(initial.failed,0);
   assert.equal(registered.has('premium-idle-guard_technical'),true);
   assert.equal(configureWeapon(echo.loadout,'primary','mp5'),true);
   ensure();ensure();assert.equal(images.length,17);
@@ -33,6 +37,8 @@ test('all directional loaders share equipped families while full CI catalogs rem
   const aim=images.find(img=>img.url.endsWith('echo_aim_smg_8.webp'));
   aim.onerror();
   finish();ensure();assert.equal(images.length,17);
+  const updated=directionalArtMetrics(scene).snapshot();
+  assert.equal(updated.loaded,16);assert.equal(updated.failed,1);assert.equal(updated.failures.network,1);assert.equal(updated.rgbaBytes,62*1024*1024);
   assert.equal(directionalIdlePose('echo',{frame:'idle'},0,sets[0],undefined,'smg').texture,'premium-idle-echo-smg');
   assert.equal(directionalAimPose('echo',{frame:'aim'},0,'smg',sets[2]),null);
   assert.equal(switchWeapon(echo.loadout,'secondary'),true);
@@ -53,6 +59,9 @@ test('malformed sheets and partial frame registration never enter the loaded set
   images[0].naturalHeight=100;images[0].onload();
   images[1].onload();
   assert.equal(loaded.size,0);
+  const stats=directionalArtMetrics(scene).snapshot();
+  assert.equal(stats.rgbaBytes,0);assert.equal(stats.pending,0);assert.equal(stats.failed,2);
+  assert.equal(stats.failures.dimensions,1);assert.equal(stats.failures.registration,1);
   assert.deepEqual(removed,['premium-aim-echo-pistol']);
   ensure(squad);assert.equal(images.length,2);
  }finally{images.forEach(img=>img.onerror?.());}

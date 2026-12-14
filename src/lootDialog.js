@@ -135,7 +135,8 @@ export function createLootDialog(dialog,{getSim,commit,focus}){
    meter.max=Math.max(1,load.capacity);meter.value=Math.min(meter.max,projected);meter.dataset.overload=String(projected>load.capacity);
   }
   renderMarkers();
-  status.textContent=p?.guard!==session.guard?'El inventario ha cambiado. Cierra y vuelve a abrir.':chosen().length===0&&!selectedConsumables().rounds&&!selectedConsumables().keycards&&!selectedConsumables().medkit&&!selectedConsumables().jammer?'Selecciona al menos un objeto.':p.ok?'Carga al recoger: '+(load.current+load.added)+'/'+load.capacity+' u'+(p.ap?' · '+p.ap+' AP':''):p.reason==='capacity'?'Capacidad insuficiente para la selección.':'Acción no disponible: vuelve a comprobar el inventario.';
+  const excess=load?load.current+load.added-load.capacity:0;
+  status.textContent=p?.guard!==session.guard?'El inventario ha cambiado. Cierra y vuelve a abrir.':empty?'Selecciona al menos un objeto.':p.ok?'Carga al recoger: '+(load.current+load.added)+'/'+load.capacity+' u'+(p.ap?' · '+p.ap+' AP':''):p.reason==='capacity'&&excess>0?'Quita '+excess+' u para poder recoger la selección.':'Acción no disponible: vuelve a comprobar el inventario.';
  }
  function open(index,guard=undefined){
   if(dialog.open)return false;
@@ -177,12 +178,21 @@ export function createLootDialog(dialog,{getSim,commit,focus}){
   if(available.medkit){const label=doc.createElement('label'),input=doc.createElement('input'),name=doc.createElement('span');input.type='checkbox';input.dataset.lootMedkit='';input.addEventListener('change',refresh);name.textContent='Botiquín · 1 u';label.append(input,consumableLootIcon(doc,'medkit'),name);annotate(label,sourceSlots.medkit);consumables.append(label);}
   if(available.jammer){const label=doc.createElement('label'),input=doc.createElement('input'),name=doc.createElement('span');input.type='checkbox';input.dataset.lootJammer='';input.addEventListener('change',refresh);name.textContent='Inhibidor electrónico · 1 carga · 1 u';label.append(input,consumableLootIcon(doc,'jammer'),name);annotate(label,sourceSlots.jammer);consumables.append(label);}
   regroup();
-  refresh();dialog.showModal();drawLinks();return true;
+  refresh();dialog.showModal();
+  // Reopening a search must not reuse the previous body's scroll position.
+  dialog.scrollTop=0;section.parentElement.scrollTop=0;
+  drawLinks();return true;
  }
  confirm.onclick=()=>{
   if(!session)return;refresh();if(confirm.disabled)return;
   if(commit(session.index,selection()))dialog.close();else refresh();
  };
- dialog.addEventListener('close',()=>{session=null;links.replaceChildren();focus();});
+ dialog.addEventListener('close',()=>{
+  // Native close events are queued. A quick reopen may already own a new
+  // session when the old close event is delivered; do not erase it or steal
+  // focus from the newly opened modal.
+  if(dialog.open)return;
+  session=null;links.replaceChildren();focus();
+ });
  return {open};
 }

@@ -47,7 +47,7 @@ export function createStockView({getWallet,canTrade,buy,sell,onChange}){
   const prev=document.createElement('button'),next=document.createElement('button'),position=document.createElement('output');
   prev.type=next.type='button';prev.textContent='‹';next.textContent='›';
   prev.setAttribute('aria-label','Suministro anterior');next.setAttribute('aria-label','Suministro siguiente');position.setAttribute('aria-live','polite');
-  for(const row of offers){const option=document.createElement('option');option.value=row.id;option.textContent=row.label;picker.append(option);}
+  for(const [i,row] of offers.entries()){const option=document.createElement('option');option.value=row.id;option.textContent=(i+1)+'/'+offers.length+' · '+row.label;picker.append(option);}
   nav.append(prev,picker,next,position);list.replaceChildren(nav);
   const cards=[];
   for(const row of rows){

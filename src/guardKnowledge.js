@@ -6,14 +6,13 @@ export function squadObservesGuard(sim,guard){
  return sim.state.agents.some(a=>a.hp>0&&!a.downed&&a.hidden==null&&Math.hypot(a.x-guard.x,a.y-guard.y)<=OBSERVATION_RANGE&&sim.sight(a,guard)&&!sim.smokeBlocks(a,guard));
 }
 export function observedGuards(sim){return sim.state.guards.filter(g=>squadObservesGuard(sim,g));}
-// Test a projected destination against the same detection rule as a real agent.
-// The carrier flag is keyed by agent identity, so preserve its disguise effect
-// explicitly when projecting a copy without changing the simulation state.
+// Test only guards already observed by the squad; this is a snapshot of
+// current sight, not a forecast of the enemy turn.
 export function guardSightAtDestination(sim,destination,knownGuards){
  const state=sim.state;
  if(!state.turn||state.phase!=='active'||state.turn.stage!=='player'||!Number.isFinite(destination?.x)||!Number.isFinite(destination?.y))return null;
  const index=state.selected,agent=state.agents[index];
- if(!agent||agent.hp<=0)return null;
+ if(!agent||agent.hp<=0||agent.downed)return null;
  const projected={...agent,x:destination.x,y:destination.y,hidden:null,disguised:!!agent.disguised&&state.carrier!==index};
  return knownGuards.filter(guard=>sim.sees(guard,projected)).length;
 }

@@ -10,22 +10,22 @@ function compartmentIcon(doc,id){const el=doc.createElement('span');el.className
 const explanation=reason=>({capacity:'Sin espacio disponible',container:'Necesita un compartimento',phase:'Espera tu turno',pause:'Pausa para organizar',busy:'Operativo ocupado',inactive:'Operación no activa','not-owned':'Objeto no disponible'}[reason]||'No disponible');
 // Compact organization view; each loose item is shown once by its actual UID.
 // Keep the overview visible, and the per-object controls behind disclosure.
-export function renderContainerOrganizer(root,state,agent,{preview,move}={}){
+export function renderContainerOrganizer(root,state,agent,{preview,move,previewUse,consume}={}){
  if(!root)return;
  const zones=containerSummary(state,agent),items=looseContainerItems(state,agent);
  const owner=agent?.serviceId??agent?.name,prior=selections.get(root),selected=prior?.owner===owner&&items.some(i=>i.uid===prior.uid)?prior.uid:null;
  const plans=items.map(item=>[null,...zones.map(z=>z.id)].map(target=>({target,plan:target===item.container?{ok:false,reason:'same'}:preview?.(item.uid,target)})));
- const stamp=JSON.stringify([owner,selected,zones,items,plans.map(list=>list.map(({target,plan})=>[target,plan?.ok,plan?.reason]))]);
+ const selectedItem=items.find(i=>i.uid===selected),usePlan=selectedItem?.group==='consumables'&&selectedItem.artId==='medkit'?previewUse?.(selectedItem.uid):null;
+ const stamp=JSON.stringify([owner,selected,zones,items,usePlan,plans.map(list=>list.map(({target,plan})=>[target,plan?.ok,plan?.reason]))]);
  if(stamps.get(root)===stamp)return;
  stamps.set(root,stamp);
  drags.delete(root);
  const doc=root.ownerDocument,overview=root.querySelector('[data-container-overview]'),list=root.querySelector('[data-container-items]');
  // Rebuilding the grid replaces its controls; keep keyboard focus on the same item.
  const focusTile=(uid,options)=>Array.from(overview.querySelectorAll('[data-grid-object]')).find(el=>el.dataset.gridObject===uid)?.focus(options);
- const repaint=uid=>{selections.set(root,{owner,uid});stamps.delete(root);renderContainerOrganizer(root,state,agent,{preview,move});};
- const selectedItem=items.find(i=>i.uid===selected);
+ const repaint=uid=>{selections.set(root,{owner,uid});stamps.delete(root);renderContainerOrganizer(root,state,agent,{preview,move,previewUse,consume});};
  const status=root.querySelector('[data-grid-selection]');
- if(status)status.textContent=selectedItem?selectedItem.label+' · '+selectedItem.load+' u · Elige un destino':'Toca un objeto y después un contenedor, o arrástralo.';
+ if(status)status.textContent=selectedItem?selectedItem.label+' · '+selectedItem.load+' u · '+(usePlan?.ok?'Usa el botiquín o elige un destino':'Elige un destino'):'Toca un objeto y después un contenedor, o arrástralo.';
  const tile=item=>{
   const button=doc.createElement('button');button.type='button';button.className='field-inventory-item';button.dataset.gridObject=item.uid;button.dataset.itemGroup=item.group;
   button.setAttribute('aria-label',item.label+' · '+item.load+' u');button.setAttribute('aria-pressed',String(selected===item.uid));button.title=item.label+' · '+item.load+' u';
@@ -66,6 +66,20 @@ export function renderContainerOrganizer(root,state,agent,{preview,move}={}){
   box.ondragover=e=>{if(!canDrop())return;e.preventDefault();e.dataTransfer.dropEffect='move';box.dataset.dropReady='true';};
   box.ondragleave=()=>{delete box.dataset.dropReady;};
   box.ondrop=e=>{e.preventDefault();delete box.dataset.dropReady;const uid=canDrop();drags.delete(root);assign(uid);};
+  if(selectedItem&&selectedItem.container===z.id&&selectedItem.group==='consumables'&&selectedItem.artId==='medkit'&&previewUse){
+   const button=doc.createElement('button');button.type='button';button.className='field-container-destination';button.dataset.useFieldMedkit=selected;
+   button.disabled=!usePlan?.ok;
+   button.textContent=usePlan?.ok?'Usar botiquín · +'+usePlan.healing+' HP · '+usePlan.ap+' AP':({healthy:'Salud completa',budget:'AP insuficientes',empty:'Sin botiquines',pause:'Pausa para curarte'}[usePlan?.reason]||'Botiquín no disponible');
+   button.onclick=()=>{
+    if(!previewUse(selected)?.ok)return;
+    const before=selections.get(root),focused=doc.activeElement===button;
+    selections.delete(root);
+    if(consume?.(selected)){
+     if(focused)overview.querySelector('[data-grid-object]')?.focus({preventScroll:true});
+    }else if(before)selections.set(root,before);
+   };
+   box.append(button);
+  }
   if(selectedItem&&selectedItem.container!==z.id){
    const plan=preview?.(selected,z.id),button=doc.createElement('button');button.type='button';button.className='field-container-destination';button.disabled=!plan?.ok;button.textContent=plan?.ok?(z.id===null?'Quitar del compartimento':'Guardar aquí'):explanation(plan?.reason);button.onclick=()=>{
     const focused=doc.activeElement===button;

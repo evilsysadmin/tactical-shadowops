@@ -1958,6 +1958,7 @@ try{
   assert.equal(await missingArt.getAttribute('aria-hidden'),'true','salvage art is decorative beside the item name');
   assert.equal(await missingArt.locator('.weapon-art-placeholder').textContent(),'◇','missing art does not repeat the recovered item name');
   assert.equal(await recovered.locator('.salvage-quantity').textContent(),'×1');
+  assert.match(await report.locator('#report-salvage-value').textContent(),/Reventa orientativa de accesorios: \d+ CR \(no ingresados\)/);
   const settled=await wallet();
   assert.equal(settled.settled,deployed.issued);
   assert.equal(settled.equipmentUnits.accessories.optic,(deployed.equipmentUnits.accessories.optic??0)+1);

@@ -160,8 +160,14 @@ export function createLootDialog(dialog,{getSim,commit,focus}){
    const label=doc.createElement('label'),input=doc.createElement('input'),name=doc.createElement('span');
    input.type='number';input.min='0';input.max=String(max);input.step='1';input.value='0';input.dataset[key==='rounds'?'lootRounds':'lootKeycards']='';input.addEventListener('input',refresh);
    name.textContent=title+' ('+max+' disponible'+(max===1?'':'s')+')';label.append(consumableLootIcon(doc,key),name,input);annotate(label,sourceSlots[key]);
-   const row=doc.createElement('div'),all=doc.createElement('button');
-   row.className='loot-quantity-row';all.type='button';all.textContent='Todo';all.dataset.lootAll=key;
+   const row=doc.createElement('div'),actions=doc.createElement('div'),all=doc.createElement('button');
+   row.className='loot-quantity-row';actions.className='loot-quantity-actions';all.type='button';all.dataset.lootAll=key;
+   function stepButton(step,text,verb){
+    const button=doc.createElement('button');button.type='button';button.textContent=text;button.dataset.lootStep=String(step);
+    button.setAttribute('aria-label',verb+(key==='rounds'?' un cartucho':' una tarjeta'));
+    button.addEventListener('click',()=>setQuantity((Number(input.value)||0)+step));return button;
+   }
+   const less=stepButton(-1,'−','Quitar'),more=stepButton(1,'+','Añadir');
    // Let touch players clear a bulk choice without opening the number keyboard.
    const bulkSelected=()=>Number(input.value)===max;
    function updateBulkAction(){
@@ -170,10 +176,18 @@ export function createLootDialog(dialog,{getSim,commit,focus}){
     const target=key==='rounds'?'toda la munición de reserva':'todas las tarjetas de acceso';
     all.setAttribute('aria-label',(clear?'Deseleccionar ':'Seleccionar ')+target);
    }
-   input.addEventListener('input',updateBulkAction);
-   all.addEventListener('click',()=>{input.value=bulkSelected()?'0':input.max;updateBulkAction();refresh();});
-   updateBulkAction();
-   row.append(label,all);consumables.append(row);
+   function updateQuantityActions(){
+    updateBulkAction();
+    const focused=doc.activeElement,quantity=Number(input.value)||0;
+    less.disabled=quantity<=0;more.disabled=quantity>=max;
+    if(focused===less&&less.disabled)more.focus({preventScroll:true});
+    if(focused===more&&more.disabled)less.focus({preventScroll:true});
+   }
+   function setQuantity(value){input.value=String(Math.max(0,Math.min(max,value)));updateQuantityActions();refresh();}
+   input.addEventListener('input',updateQuantityActions);
+   all.addEventListener('click',()=>setQuantity(bulkSelected()?0:max));
+   updateQuantityActions();
+   actions.append(less,more,all);row.append(label,actions);consumables.append(row);
   }
   if(available.medkit){const label=doc.createElement('label'),input=doc.createElement('input'),name=doc.createElement('span');input.type='checkbox';input.dataset.lootMedkit='';input.addEventListener('change',refresh);name.textContent='Botiquín · 1 u';label.append(input,consumableLootIcon(doc,'medkit'),name);annotate(label,sourceSlots.medkit);consumables.append(label);}
   if(available.jammer){const label=doc.createElement('label'),input=doc.createElement('input'),name=doc.createElement('span');input.type='checkbox';input.dataset.lootJammer='';input.addEventListener('change',refresh);name.textContent='Inhibidor electrónico · 1 carga · 1 u';label.append(input,consumableLootIcon(doc,'jammer'),name);annotate(label,sourceSlots.jammer);consumables.append(label);}

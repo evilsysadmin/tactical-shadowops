@@ -107,7 +107,14 @@
 #loot-dialog:has(.body-loot-layout) [data-loot-confirm]:not(:disabled){background:#414b32;border-color:#b9c391;color:#e4e6d7}
 @media(max-width:600px){.body-loot-layout{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"body kit" "supplies supplies";gap:6px}.body-loot-anatomy svg{max-width:115px;max-height:182px}#loot-dialog .body-loot-layout [data-loot-consumables]:not([hidden]){grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:360px){#loot-dialog .body-loot-layout [data-loot-consumables]:not([hidden]){grid-template-columns:1fr}}
-@media(pointer:coarse){#loot-dialog .body-loot-layout .loot-quantity-row button{min-height:44px}}
+#loot-dialog .loot-quantity-actions{display:flex;flex:none;gap:3px;margin-left:auto}
+#loot-dialog .loot-quantity-actions [data-loot-step]{display:none}
+@media(pointer:coarse){
+ #loot-dialog .body-loot-layout .loot-quantity-row{flex-wrap:wrap}
+ #loot-dialog .body-loot-layout .loot-quantity-row label{flex-basis:100%}
+ #loot-dialog .body-loot-layout .loot-quantity-row .loot-quantity-actions button{margin:0;min-height:44px}
+ #loot-dialog .loot-quantity-actions [data-loot-step]{display:inline-grid;place-items:center}
+}
 
 /* Explicit body locations: labels and rings only for real available loot. */
 #loot-dialog .body-loot-marker{fill:#151f19;fill-opacity:.75;stroke:#b9c391;stroke-width:2}

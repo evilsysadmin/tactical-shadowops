@@ -1520,10 +1520,10 @@ try{
    await modal.getByRole('button',{name:'Deseleccionar toda la munición de reserva'}).tap();
    assert.equal(await modal.locator('[data-loot-rounds]').inputValue(),'0');
    assert.ok(await modal.locator('[data-loot-confirm]').isDisabled(),'clearing a bulk selection does not commit loot');
-   await modal.locator('[data-loot-choices] input').check();
-   assert.ok(await modal.locator('[data-loot-confirm]').isEnabled(),'equipment selection after reopen: '+await modal.locator('[data-loot-status]').textContent());
-   await modal.locator('[data-loot-confirm]').click();
+   assert.ok(await modal.locator('[data-loot-take-all]').isEnabled());
+   await modal.locator('[data-loot-take-all]').tap();
    await modal.waitFor({state:'hidden'});
+   await phone.waitForFunction(key=>{const g=JSON.parse(localStorage.getItem(key))?.sim?.state?.guards?.[0];return g?.searched&&g.inventory.rounds===0&&g.inventory.medkits===0&&g.inventory.keycards===0&&g.recoveredObjects?.length===1;},saveKey);
   }finally{await mobileLoot.close();}
   // Real touch hold over a camera, with stable saved gameplay state.
   const cameraFixture=JSON.parse(JSON.stringify(fixture)),cameraState=cameraFixture.sim.state;

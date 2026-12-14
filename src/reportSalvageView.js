@@ -19,10 +19,15 @@ export function renderReportSalvage(anchor,state,committed){
   const label=doc.createElement('strong');label.textContent=row.name;
   const quantity=doc.createElement('span');quantity.className='salvage-quantity';quantity.textContent='×'+row.quantity;
   const art=row.artId?(row.group==='accessories'?createAccessoryArt(row.artId,doc):createCatalogWeaponArt(row.artId,doc)):null;
-  if(art)item.append(art);
-  else{
+  const marker=row.group==='weapons'?'▰':'◇';
+  if(art){
+   // The item name is already present in the row, even if its art is missing.
+   art.setAttribute('aria-hidden','true');
+   art.querySelector('.weapon-art-placeholder').textContent=marker;
+   item.append(art);
+  }else{
    const placeholder=doc.createElement('span');placeholder.className='salvage-unillustrated';
-   placeholder.setAttribute('aria-hidden','true');placeholder.textContent=row.group==='weapons'?'?':'◇';
+   placeholder.setAttribute('aria-hidden','true');placeholder.textContent=marker;
    item.append(placeholder);
   }
   item.append(label,quantity);return item;

@@ -1258,6 +1258,7 @@ body[data-deployment=deployed] #report[data-tone=failure]:not([hidden]){--field-
 #report #report-salvage-items>li>.salvage-unillustrated{grid-column:1}
 #report #report-salvage-items .weapon-family-art{width:70px;max-width:70px;margin:0}
 #report #report-salvage-items .weapon-art-viewport{width:70px;height:54px;min-height:0;aspect-ratio:auto}
+#report #report-salvage-items .weapon-art-placeholder{color:#c5c7b5;font-size:1.4rem;letter-spacing:0}
 #report #report-salvage-items figcaption{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 #report #report-salvage-items .salvage-unillustrated{display:grid;place-items:center;width:70px;height:54px;color:#c5c7b5;font-size:1.4rem;background:repeating-linear-gradient(45deg,#23332f,#23332f 3px,#293c35 3px,#293c35 5px)}
 #report #report-salvage:has(+ #report-salvage-items:not([hidden])){font-size:.74rem;line-height:1.35;color:#aab8a9;margin:0 0 6px}

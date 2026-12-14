@@ -1797,6 +1797,7 @@ try{
   // Leave the dedicated portraits pending until the report is on screen.
   let releasePortraits;
   const portraitGate=new Promise(resolve=>{releasePortraits=resolve;});
+  await extractionPage.route('**/accessory-optic.webp',route=>route.abort());
   await extractionPage.route('**/art/operatives/v1/*-portrait.webp',async route=>{
    await portraitGate;
    await route.fulfill({status:200,contentType:'image/png',headers:{'access-control-allow-origin':'*'},body:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jR1sAAAAASUVORK5CYII=','base64')});
@@ -1841,6 +1842,10 @@ try{
   assert.equal(await report.locator('#report-salvage').textContent(),'Equipo depositado en el almacén.');
   const recovered=report.locator('#report-salvage-items li');
   assert.deepEqual(await recovered.locator('strong').allTextContents(),['Óptica táctica']);
+  const missingArt=recovered.locator('figure[data-art-state="fallback"]');
+  await missingArt.waitFor({state:'visible'});
+  assert.equal(await missingArt.getAttribute('aria-hidden'),'true','salvage art is decorative beside the item name');
+  assert.equal(await missingArt.locator('.weapon-art-placeholder').textContent(),'◇','missing art does not repeat the recovered item name');
   assert.equal(await recovered.locator('.salvage-quantity').textContent(),'×1');
   const settled=await wallet();
   assert.equal(settled.settled,deployed.issued);

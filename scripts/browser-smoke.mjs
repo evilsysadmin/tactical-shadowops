@@ -627,6 +627,14 @@ try{
  assert.equal(await page.locator('#unit-ap-0').textContent(),'6/6 AP','known plan spends no AP');
  const mapRoomCenter=await page.locator('#game').getAttribute('data-camera-center');
  await page.locator('#mobile-known-map').tap();
+ // The native close event is queued. A reopened plan must survive the old
+ // event; its camera actions and redraw belong to the new opening.
+ await knownMap.evaluate(dialog=>new Promise(resolve=>{
+  dialog.addEventListener('close',()=>resolve(),{once:true});
+  dialog.close();
+  document.querySelector('#mobile-known-map').click();
+ }));
+ assert.ok(await knownMap.isVisible(),'rapid reopen leaves the new plan visible');
  const planObjective=knownMap.getByRole('button',{name:'Centrar objetivo'});
  assert.ok((await planObjective.boundingBox()).height>=44,'known objective focus is touch sized');
  await planObjective.tap();

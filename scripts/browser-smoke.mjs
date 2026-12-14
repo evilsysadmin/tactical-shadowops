@@ -1393,6 +1393,18 @@ try{
   const kitTile=organizer.locator('[data-grid-object^="consumable:medkit:"]');
   assert.ok(await kitTile.count()>0,'live medkit has a storage tile');
   assert.equal(await kitTile.first().evaluate(e=>e.closest('[data-container-zone]').dataset.containerZone),'pockets');
+  const kit=kitTile.first(),kitUid=await kit.getAttribute('data-grid-object');
+  await kit.press('Enter');
+  assert.equal(await kit.getAttribute('aria-pressed'),'true');
+  assert.ok(await kit.evaluate(node=>document.activeElement===node),'selecting a tile keeps keyboard focus');
+  const moveKit=organizer.getByRole('button',{name:'Guardar aquí: Mochila'});
+  await moveKit.press('Enter');
+  assert.ok(await backpack.locator('[data-grid-object="'+kitUid+'"]').evaluate(node=>document.activeElement===node),'moving focuses the relocated tile');
+  const kitPicker=organizer.locator('[data-container-item="'+kitUid+'"] select');
+  await kitPicker.focus();
+  await kitPicker.selectOption('pockets');
+  assert.ok(await kitPicker.evaluate(node=>document.activeElement===node),'alternative selector also keeps focus');
+  assert.equal(await kit.evaluate(e=>e.closest('[data-container-zone]').dataset.containerZone),'pockets');
   const usedBefore=await backpack.locator('[data-item-group="consumables"]').count();
   const vestBefore=await organizer.locator('[data-container-zone="vest"] [data-item-group="consumables"]').count();
   assert.equal(await storageItem.count(),1);

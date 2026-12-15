@@ -28,6 +28,23 @@ async function captureNexo(page,name,artSource){
   await capture(page,{path:'artifacts/nexo-'+name+'-'+source+'.png'});
  }catch(error){console.warn('Nexo visual evidence skipped:',name,String(error.message).split('\n')[0]);}
 }
+// Distinguish intentional outage fixtures from failures on the live fetch path.
+const fixtureAborts=new WeakSet();
+let fixtureAbortCount=0;
+function abortArtworkFixture(route){
+ fixtureAborts.add(route.request());
+ fixtureAbortCount++;
+ return route.abort();
+}
+const reportedArtworkFailures=new Set();
+function reportArtworkFailure(request){
+ const url=request.url(),error=request.failure()?.errorText;
+ if(!url.endsWith('.webp')||fixtureAborts.has(request))return;
+ const key=JSON.stringify([url,error]);
+ if(reportedArtworkFailures.has(key))return;
+ reportedArtworkFailures.add(key);
+ console.log('Unexpected WebP request failure:',url,error);
+}
 const url='http://127.0.0.1:4173';
 const server=spawn(process.execPath,['node_modules/vite/bin/vite.js','preview','--host','127.0.0.1','--port','4173','--strictPort'],{stdio:'inherit'});
 let browser;
@@ -37,7 +54,7 @@ try{
  let page=await browser.newPage({viewport:{width:1280,height:1000}});
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  page.on('console',m=>{if(m.type()==='warning'&&m.text().includes('[sprites]'))console.log(m.text());});
- page.on('requestfailed',r=>{if(r.url().endsWith('.webp'))console.log('Sprite request failed:',r.url(),r.failure()?.errorText);});
+ page.on('requestfailed',reportArtworkFailure);
  // Probe the public endpoint independently of browser CORS enforcement.
  const artwork=new Map();
  const probes=Object.keys(SHEETS).map(key=>[DEFAULT_SPRITE_BASE,key]);
@@ -251,7 +268,7 @@ try{
  // Capture the actual artwork even when public CORS is broken. The route override is test-only.
  const pattern='**/*.webp';
  if(artwork.size===4&&assetState!=='premium'){
-  await page.route(pattern,route=>{const data=artwork.get(route.request().url());return data?route.fulfill({status:200,contentType:'image/webp',headers:{'access-control-allow-origin':'*'},body:data}):route.abort();});
+  await page.route(pattern,route=>{const data=artwork.get(route.request().url());return data?route.fulfill({status:200,contentType:'image/webp',headers:{'access-control-allow-origin':'*'},body:data}):abortArtworkFixture(route);});
   await freshReload();
   await page.waitForFunction(()=>document.querySelector('#game')?.dataset.spriteState==='premium',{}, {timeout:15000});
   await page.waitForFunction(()=>Number(document.querySelector('#game')?.dataset.spriteActors)>=2,{}, {timeout:10000});
@@ -616,7 +633,7 @@ try{
  assert.equal(await page.locator('#bar .actions').evaluate(e=>getComputedStyle(e).display),'flex','narrow desktop retains original action palette');
  await capture(page,{path:'artifacts/fixture-mobile.png',fullPage:true});
  await page.unroute(pattern);
- await page.route(pattern,route=>route.abort());
+ await page.route(pattern,abortArtworkFixture);
  // Use a real touch context: temporary CDP emulation can be reset by Playwright
  // screenshot/viewport operations. Preserve the desktop context for later checks.
  const desktopPage=page;
@@ -627,7 +644,7 @@ try{
  const touchContext=await browser.newContext({viewport:{width:390,height:844},hasTouch:true,storageState:touchState});
  page=await touchContext.newPage();canvas=page.locator('#game canvas');
  page.on('pageerror',e=>errors.push(e.message));
- await page.route(pattern,route=>route.abort());
+ await page.route(pattern,abortArtworkFixture);
  await page.addInitScript(()=>{try{localStorage.removeItem('tactical-shadowops.mission.v1');}catch{}});
  await page.goto(desktopUrl,{waitUntil:'domcontentloaded'});
  const cdp=await touchContext.newCDPSession(page);
@@ -1168,7 +1185,7 @@ try{
   }catch(error){console.warn('Nexo real art unavailable:',error.name);}
   nexoRoomArt=roomArt;
   const roomSource=roomArt?'r2':'fixture';
-  await stockPage.route('**/market-bg.webp',route=>marketArtAvailable?route.fulfill({status:200,contentType:roomArt?'image/webp':'image/png',body:roomArt??Buffer.from(png,'base64')}):route.abort());
+  await stockPage.route('**/market-bg.webp',route=>marketArtAvailable?route.fulfill({status:200,contentType:roomArt?'image/webp':'image/png',body:roomArt??Buffer.from(png,'base64')}):abortArtworkFixture(route));
   await stockPage.goto(url,{waitUntil:'domcontentloaded'});
   await stockPage.locator('#game canvas').waitFor({state:'attached',timeout:60000});
   await stockPage.locator('#mission-selection').waitFor({state:'visible',timeout:60000});
@@ -1918,7 +1935,7 @@ try{
    sessionStorage.setItem('patron-smoke-fixture','1');
   },economyKey);
   const wallet=()=>patronPage.evaluate(key=>JSON.parse(localStorage.getItem(key)),economyKey);
-  await patronPage.route('**/hideout-crew.webp',route=>route.abort());
+  await patronPage.route('**/hideout-crew.webp',abortArtworkFixture);
   await patronPage.route('**/hideout-bg.webp',route=>route.fulfill({status:200,contentType:'image/png',body:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jR1sAAAAASUVORK5CYII=','base64')}));
   await routeNexoEvidenceArt(patronPage);
   await patronPage.goto(url,{waitUntil:'domcontentloaded'});
@@ -2089,7 +2106,7 @@ try{
   // Leave the dedicated portraits pending until the report is on screen.
   let releasePortraits;
   const portraitGate=new Promise(resolve=>{releasePortraits=resolve;});
-  await extractionPage.route('**/accessory-optic.webp',route=>route.abort());
+  await extractionPage.route('**/accessory-optic.webp',abortArtworkFixture);
   await extractionPage.route('**/art/operatives/v1/*-portrait.webp',async route=>{
    await portraitGate;
    await route.fulfill({status:200,contentType:'image/png',headers:{'access-control-allow-origin':'*'},body:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jR1sAAAAASUVORK5CYII=','base64')});
@@ -2299,8 +2316,8 @@ try{
    localStorage.setItem(key,JSON.stringify({version:1,starterWalletRepaired:true,balance:100,issued:0,settled:0,mercenary:{reputation:25}}));
    sessionStorage.setItem('rescue-smoke-fixture','1');
   },economyKey);
-  await rescuePage.route('**/hideout-crew.webp',route=>route.abort());
-  await rescuePage.route('**/hideout-bg.webp',route=>route.abort());
+  await rescuePage.route('**/hideout-crew.webp',abortArtworkFixture);
+  await rescuePage.route('**/hideout-bg.webp',abortArtworkFixture);
   await rescuePage.goto(url,{waitUntil:'domcontentloaded'});
   await rescuePage.locator('#mission-selection').waitFor({state:'visible',timeout:60000});
   await rescuePage.locator('#hideout-scene[data-art-variant="unavailable"]').waitFor({state:'attached'});
@@ -2342,7 +2359,7 @@ try{
  // primary action reachable even with expanded intelligence on short screens.
  const docksPage=await browser.newPage({viewport:{width:1280,height:720}});
  try{
-  await docksPage.route('**/*.webp',route=>route.abort());
+  await docksPage.route('**/*.webp',abortArtworkFixture);
   await docksPage.addInitScript(()=>{
    localStorage.setItem('tactical-shadowops:campaign:black-ledger:v1',JSON.stringify({version:1,stages:[{attempts:1,completed:true,evidence:'secured'},{attempts:1,completed:true,evidence:'missed',supplies:{Vega:{rounds:28,medkits:1},Echo:{rounds:28,medkits:2}}},{}]}));
   });
@@ -2389,4 +2406,7 @@ try{
  assert.deepEqual(errors,[]);
  if(assetState!=='premium'){console.warn('::warning::Live R2 artwork unavailable; see HTTP/CORS diagnostics. Deterministic premium and outage tests remain mandatory.');if(process.env.REQUIRE_LIVE_SPRITES==='1')assert.equal(assetState,'premium');}
  console.log('Browser smoke passed: render, canvas selection, camera, pause, restart, mobile layout');
-}finally{await browser?.close();server.kill();}
+}finally{
+ console.log('Intentional WebP fixture aborts:',fixtureAbortCount);
+ await browser?.close();server.kill();
+}

@@ -35,6 +35,15 @@ test('debrief summary separates contract closure from a successful extraction',(
  assert.match(missionReportSummary({...fail,aborted:true},false),/Retirada registrada/);
  assert.doesNotMatch(missionReportAdvice(fail),/repetir/);
 });
+test('debrief names a missed extraction deadline without changing the result',()=>{
+ const expired=missionReport({...state,phase:'failed',extractionExpired:true});
+ assert.equal(missionReportSummary(expired,false),'Se agotó el plazo de extracción');
+ assert.match(missionReportAdvice(expired),/ruta de regreso/);
+ assert.equal(expired.score,0);
+ assert.equal(expired.rank,'—');
+ assert.match(missionReportSummary({...expired,aborted:true}),/Retirada registrada/);
+ assert.equal(missionReport({...state,extractionExpired:true}).extractionExpired,undefined);
+});
 test('debrief advice prioritizes measured alarm, discovered bodies, damage and optional intel',()=>{
  const advice=changes=>missionReportAdvice(missionReport({...state,...changes}));
  assert.match(advice({compromised:true,lockdownEvents:1,bodiesFound:1}),/paneles/);

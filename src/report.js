@@ -46,7 +46,7 @@ export function missionReport(state){
  const downloadedComputers=success?(state.security?.computers??[]).filter(c=>c.hacked===true&&typeof c.id==='string').map(c=>c.id):[];
  const rescue=state.rescue;
  const rescued=success&&rescue?.extracted===true&&rescue.released===true&&rescue.hp>0?{id:rescue.id,hp:rescue.hp}:null;
- return {...(rescued?{rescued}:{}),...(downloadedComputers.length?{downloadedComputers:[...new Set(downloadedComputers)]}:{}),...(disabledBreakers.length?{disabledBreakers:[...new Set(disabledBreakers)]}:{}),...(Object.keys(equipmentUse).length?{equipmentUse}:{}),...(state.objectiveSalvageRecovered===true?{funding:'salvage'}:{}),...(salvage.length?{salvage}:{}),...(conditions.length?{salvageConditions:conditions}:{}),...(!success&&state.aborted===true?{aborted:true,casualties:state.agents.filter(a=>a.hp<=0).map(a=>a.name),survivors:state.agents.filter(a=>a.hp>0).map(a=>a.name)}:{}),medals:success?missionMedals(state,{ghost,bodiesFound}):[],success,clean,score,rank,seconds,health,shots:state.playerShots,neutralized:state.neutralized,peak:Math.round(state.alert*100),intelAvailable:!!state.intel,takedowns,bodiesFound,alarm,ghost,intelSecured:success&&state.intel?.collected===true};
+ return {...(rescued?{rescued}:{}),...(downloadedComputers.length?{downloadedComputers:[...new Set(downloadedComputers)]}:{}),...(disabledBreakers.length?{disabledBreakers:[...new Set(disabledBreakers)]}:{}),...(Object.keys(equipmentUse).length?{equipmentUse}:{}),...(state.objectiveSalvageRecovered===true?{funding:'salvage'}:{}),...(salvage.length?{salvage}:{}),...(!success&&state.extractionExpired===true?{extractionExpired:true}:{}),...(conditions.length?{salvageConditions:conditions}:{}),...(!success&&state.aborted===true?{aborted:true,casualties:state.agents.filter(a=>a.hp<=0).map(a=>a.name),survivors:state.agents.filter(a=>a.hp>0).map(a=>a.name)}:{}),medals:success?missionMedals(state,{ghost,bodiesFound}):[],success,clean,score,rank,seconds,health,shots:state.playerShots,neutralized:state.neutralized,peak:Math.round(state.alert*100),intelAvailable:!!state.intel,takedowns,bodiesFound,alarm,ghost,intelSecured:success&&state.intel?.collected===true};
 }
 // Distinctions: how the mission was played, not how well it scored. They do
 // not change the score; the report lists them and marks first-time ones.
@@ -96,11 +96,14 @@ export function missionReportSummary(report,contractOutcome){
   if(contractOutcome===true)return 'Extracción completada · Contrato cumplido';
   return 'Objetivo asegurado · Extracción completada';
  }
- return report.aborted?'Retirada registrada · Sin avance de campaña':'Objetivo no asegurado';
+ if(report.aborted)return 'Retirada registrada · Sin avance de campaña';
+ if(report.extractionExpired)return 'Se agotó el plazo de extracción';
+ return 'Objetivo no asegurado';
 }
 // One actionable suggestion based on measured outcomes; never invent a cause.
 export function missionReportAdvice(report,{contracted=false}={}){
  if(report.aborted&&!report.success)return 'Retirada registrada · Bajas: '+(report.casualties.join(', ')||'ninguna')+' · Supervivientes: '+(report.survivors.join(', ')||'ninguno')+'. Objetivo no asegurado; sin pago ni avance de campaña.';
+ if(!report.success&&report.extractionExpired)return 'Reduce desvíos y planifica la ruta de regreso antes de recoger el objetivo.';
  if(!report.success)return 'Revisa el estado de la escuadra y los objetivos antes de volver a desplegar.';
  if(report.alarm)return 'La alarma general se activó. Revisa los paneles de alarma en la próxima operación.';
  if(report.bodiesFound>0)return 'Se descubrieron cuerpos. Prueba los escondites o una ruta alternativa.';

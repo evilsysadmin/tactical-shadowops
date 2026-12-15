@@ -1845,6 +1845,7 @@ try{
   await routeNexoEvidenceArt(patronPage);
   await patronPage.goto(url,{waitUntil:'domcontentloaded'});
   await patronPage.locator('#hideout-scene[data-art-variant="empty"]').waitFor({state:'visible'});
+  assert.match(await patronPage.locator('#hideout-art-status:visible').textContent(),/Panorama de reserva/);
   assert.equal(await patronPage.locator('#hideout-scene .hideout-operative-station:visible').count(),0);
   assert.ok(await patronPage.locator('#hub-echo').isVisible());
   await patronPage.locator('#hub-echo').click();
@@ -2209,6 +2210,7 @@ try{
   await rescuePage.goto(url,{waitUntil:'domcontentloaded'});
   await rescuePage.locator('#mission-selection').waitFor({state:'visible',timeout:60000});
   await rescuePage.locator('#hideout-scene[data-art-variant="unavailable"]').waitFor({state:'attached'});
+  assert.match(await rescuePage.locator('#hideout-art-status:visible').textContent(),/Panorama no disponible/);
   assert.ok(await rescuePage.locator('#hideout-scene').isHidden());
   assert.ok(await rescuePage.locator('#open-fixer-selection').isVisible());
   assert.ok(await rescuePage.locator('#open-stock-selection').isVisible());

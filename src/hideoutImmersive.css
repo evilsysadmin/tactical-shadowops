@@ -54,3 +54,6 @@ body[data-deployment=selection]:has(#hub-hideout-panel:not([hidden])) #hub-utili
 @media(forced-colors:active){
  #hub-hideout-panel .hideout-hotspot:focus-visible .hideout-object-label{outline-color:Highlight}
 }
+
+/* Keep the fallback explanation above the desktop panorama, not over a hotspot. */
+#hideout-art-status{position:relative;z-index:2;align-self:start;max-width:100%;margin:0 0 4px;padding:4px 8px;background:#101615dc;color:#e5c789;font-size:12px;line-height:1.35;pointer-events:none}

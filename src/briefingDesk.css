@@ -1,307 +1,215 @@
-/* Operation desk: mission first, reconnaissance hero, people rather than KPIs.
-   Keep the existing DOM, IDs, live canvas, disclosures and deployment actions. */
-#predeployment-screen #mission-briefing {
-  --desk-ink:#eee5d3;
-  --desk-muted:#b1c8c6;
-  --desk-rule:#82765b66;
-  --desk-accent:#d9bd83;
+/* Material-led operations desk. Paper/wood samples are cropped from the
+   approved Muelle 9 concept, not a flattened UI. All content stays live. */
+body[data-deployment=briefing] {
+  --desk-paper:url("data:image/webp;base64,UklGRi4BAABXRUJQVlA4ICIBAADQCACdASpgAGAAPslkqVGnpSQjoOpI8BkJaWtzsA4tEDH/Jxzs3hWREseaqDC4r6nOQf6UrO5bkJnDMES21crW/xhOG3lTvyzBObVtOr0AAP7pttC5ubvaazse3kQjZ33QUZ3VRcwJfKMOX2zV62RbHZrIv/g3QPdmJKQDfhtTAl9PRH6D71XZ1589ZYMc00rf0Ca/lrbazYlZyw2WhRPSajHdE+G/n3l0A+sDfnQfLeigSd4aOanTiLZUWKUsdEATgdOX7dAD+sAFnH864OruMzp4ngPMmr0BfJJIZoy+NH81PD43bOx4hTBfL9HPn2V4e/YN1V9kS+D4hJNv8OcbM96thAfnBQkwYvMxQRr3t+TQW2sfmetVUPjV1chLHIAAAA==");
+  --desk-wood:url("data:image/webp;base64,UklGRswAAABXRUJQVlA4IMAAAADQBgCdASqAAEAAPslkqlIqJS0roQlJoBkJaW0xX0kBOAqAACmvrhhppimivgqUpMOAfO+BAoSZ7bMD8M4zoOAA/vL2KhFYZbOHTCMWJIeMByeFYaHso7NW/bgzDd6B+PWp4q23e8/MUhz56K2Kch1luV1CC/tOZ8f1tc5Q20rork1qll7l8sneRiW7UKK+HvMOLEjUIOVUoxBZtBICurlaG92DIdAZNcLlDgyHEZoPbTDgkjy12rw2VgsswIOtEAA=");
+  --desk-ink:#261e17;
+  --desk-cream:#efe3c9;
+  --desk-brass:#e2bb79;
+  background-color:#211911;
+  background-image:radial-gradient(ellipse at 86% 0%,#d19b493a,transparent 46%),linear-gradient(180deg,#0e121434,#100d0b90),var(--briefing-art,none),var(--desk-wood);
+  background-size:cover,cover,cover,128px 64px;
+  background-position:center;
+}
+body[data-deployment=briefing] #predeployment-screen {
+  background:linear-gradient(105deg,#0c1012b0,#15141345 55%,#0b0e1090);
+  border:1px solid #aa86565e;
+  border-radius:4px;
+  box-shadow:inset 0 0 50px #100b0870,0 16px 54px #0009;
 }
 #predeployment-screen #mission-briefing .briefing-head {
-  align-items:center;
-  gap:5px 14px;
-  padding-bottom:12px;
-  margin-bottom:16px;
-  border-bottom:1px solid var(--desk-rule);
+  gap:4px 12px;
+  margin-bottom:12px;
+  padding-bottom:9px;
+  border-bottom:1px solid #b18b5f80;
+  background:linear-gradient(90deg,#0b1115cc,transparent);
 }
+#predeployment-screen #mission-briefing .briefing-head>small {color:var(--desk-brass);letter-spacing:.16em}
 #predeployment-screen #mission-briefing .briefing-head .briefing-operation {
-  font-size:clamp(28px,3.2vw,42px);
-  line-height:1.04;
-  font-weight:600;
-  color:var(--desk-ink);
-  letter-spacing:0;
+  color:var(--desk-cream);font-family:Georgia,serif;font-size:clamp(28px,2.6vw,42px);line-height:1.04;letter-spacing:0;
 }
-#predeployment-screen #mission-briefing .briefing-head>small {
-  color:var(--desk-accent);
-  letter-spacing:.17em;
-}
-#predeployment-screen #mission-briefing #briefing-campaign:not([hidden]) {
-  flex-basis:100%;
-  max-width:110ch;
-  line-height:1.45;
-}
+#predeployment-screen #mission-briefing #briefing-campaign:not([hidden]) {flex-basis:100%}
 #predeployment-screen #mission-briefing .briefing-head :is(#open-fixer-market,#open-stock-briefing) {
-  min-height:40px;
-  background:transparent;
-  border-color:#74908b66;
-  color:var(--desk-muted);
-  font-weight:500;
+  background:linear-gradient(180deg,#354348,#152026);border:1px solid #8e9b91;box-shadow:inset 0 1px #ffffff18,0 2px 6px #0008;
+  color:#e7e6d9;border-radius:3px;min-height:36px;
 }
-#predeployment-screen #mission-briefing .briefing-head :is(#open-fixer-market,#open-stock-briefing):hover {
-  background:#243c40;
-  border-color:#8fd3c4;
-}
+#predeployment-screen #mission-briefing .briefing-head #open-fixer-market {border-color:#6baf99;color:#c6ebd9}
 #predeployment-screen #mission-briefing .briefing-grid {
-  display:grid;
-  grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);
-  grid-template-areas:"plan mission" "squad squad";
-  grid-template-rows:auto auto;
-  align-content:start;
-  align-items:start;
-  gap:18px clamp(18px,2.1vw,36px);
-  flex:1 0 auto;
+  display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1.05fr);
+  grid-template-areas:"plan mission squad";grid-template-rows:auto;
+  align-content:start;align-items:start;gap:clamp(12px,1.3vw,24px);flex:1 0 auto;
 }
 #predeployment-screen #mission-briefing .briefing-file {display:contents}
+/* Board: actual reconnaissance canvas on a worn, pinned metal frame. */
 #predeployment-screen #mission-briefing .briefing-map {
-  grid-area:plan;
-  width:100%;
-  min-width:0;
-  box-sizing:border-box;
-  display:flex;
-  flex-direction:column;
-  padding:0;
-  background:#0d2430;
-  border:1px solid #799e9780;
-  border-radius:3px;
-  box-shadow:0 12px 30px #0005;
-  overflow:hidden;
+  grid-area:plan;position:relative;display:flex;flex-direction:column;min-width:0;width:100%;box-sizing:border-box;
+  padding:7px;overflow:visible;border:1px solid #9c855f;border-radius:3px;
+  background:linear-gradient(120deg,#5b4a32,#212b2b 25%,#4c4a3e 75%,#30271d);
+  box-shadow:0 6px 2px #100c09,0 12px 24px #0008,inset 0 0 0 2px #e0b77435;
 }
+#predeployment-screen #mission-briefing .briefing-map::before,
+#predeployment-screen #mission-briefing .briefing-map::after {
+  content:"";position:absolute;top:3px;width:10px;height:10px;z-index:1;pointer-events:none;border-radius:50%;
+  background:radial-gradient(circle at 30% 25%,#f4d8a4,#a9763e 36%,#422c19 72%);
+  box-shadow:1px 2px 3px #000b;
+}
+#predeployment-screen #mission-briefing .briefing-map::before {left:4px}
+#predeployment-screen #mission-briefing .briefing-map::after {right:4px}
 #predeployment-screen #mission-briefing .briefing-map canvas {
-  width:100%;
-  height:auto;
-  max-height:clamp(260px,43dvh,520px);
-  object-fit:contain;
-  aspect-ratio:auto;
-  outline:0;
+  display:block;width:100%;height:auto;max-height:47dvh;object-fit:contain;aspect-ratio:auto;
+  background:#0d2430;outline:1px solid #729b95;outline-offset:-1px;
 }
 #predeployment-screen #mission-briefing .briefing-map figcaption {
-  order:-1;
-  padding:10px 12px;
-  font-size:11px;
-  line-height:1.4;
-  color:var(--desk-muted);
-  background:#101f25;
-  border-bottom:1px solid #799e9740;
+  order:-1;min-width:0;padding:9px 8px;line-height:1.4;background:linear-gradient(110deg,#173b43,#0c222a);
+  border-bottom:1px solid #6f9e96;color:#d0dfd6;font-size:10px;
 }
 #predeployment-screen #mission-briefing .briefing-map figcaption>span:first-child {
-  text-transform:uppercase;
-  letter-spacing:.08em;
-  color:var(--desk-accent);
+  text-transform:uppercase;letter-spacing:.09em;color:#d7e5df;font-weight:700;
 }
-#predeployment-screen #mission-briefing .briefing-intel-col {
-  grid-area:mission;
-  min-width:0;
-  padding:0;
-  border:0;
-  position:static;
+/* Layered paper files: real material sample, separate ink, no baked text. */
+#predeployment-screen #mission-briefing .briefing-intel-col,
+#predeployment-screen #mission-briefing .briefing-squad .briefing-operative {
+  position:relative;min-width:0;box-sizing:border-box;
+  color:var(--desk-ink);
+  background-color:#cdb592;
+  background-image:linear-gradient(130deg,#f3e5c76e,#b38e6230 65%,#8d643937),var(--desk-paper);
+  background-size:auto,96px 96px;
+  border:1px solid #92784f;border-radius:2px;
+  box-shadow:inset 0 0 16px #77512c39,2px 3px 0 #af9066,4px 6px 0 #6d5537,0 10px 24px #0008;
 }
-#predeployment-screen #mission-briefing .briefing-grid h3 {
-  color:var(--desk-accent);
-  letter-spacing:.15em;
-  font-size:11px;
-  margin:12px 0 8px;
-  padding:0;
-  border:0;
+#predeployment-screen #mission-briefing .briefing-intel-col {grid-area:mission;padding:11px 12px 12px;}
+#predeployment-screen #mission-briefing .briefing-intel-col::before {
+  content:"CONFIDENCIAL";display:block;width:max-content;max-width:100%;margin:0 0 9px auto;padding:2px 6px;
+  border:2px solid #8d3932;color:#8d3932;font:700 10px ui-monospace,monospace;letter-spacing:.09em;transform:rotate(-3deg);
 }
-#predeployment-screen #mission-briefing .briefing-grid h3:first-child {margin-top:0}
+#predeployment-screen #mission-briefing .briefing-grid h3 {font-size:10px;letter-spacing:.13em;margin:8px 0 5px;padding:0;border:0}
+#predeployment-screen #mission-briefing .briefing-intel-col>h3 {
+  color:#f1d29a;background:linear-gradient(90deg,#252622,#39342a);padding:6px 8px;margin:8px -3px 5px;
+  border-bottom:1px solid #907549;
+}
 #predeployment-screen #mission-briefing .briefing-objectives {gap:0}
 #predeployment-screen #mission-briefing .briefing-objectives li {
-  background:none;
-  padding:8px 0 8px 12px;
-  border-left-width:2px;
-  border-radius:0;
+  background:none;border-radius:0;border-left:3px solid #706d53;padding:7px 8px;border-bottom:1px solid #775b3c55;
 }
-#predeployment-screen #mission-briefing .briefing-objectives li.primary {
-  padding-top:2px;
-  padding-bottom:10px;
-}
+#predeployment-screen #mission-briefing .briefing-objectives li.primary {background:#292c27;border-left-color:#d6aa54;border-bottom:0}
+#predeployment-screen #mission-briefing .briefing-objectives li.extraction {border-left-color:#286b50}
+#predeployment-screen #mission-briefing .briefing-objectives li.optional {border-left-color:#246279}
 #predeployment-screen #mission-briefing #briefing-objective {
-  color:var(--desk-ink);
-  font-family:Georgia,serif;
-  font-size:clamp(19px,1.65vw,27px);
-  line-height:1.2;
-  font-weight:600;
+  color:#fff1d2;font-family:Georgia,serif;font-size:clamp(15px,1.14vw,21px);line-height:1.25;font-weight:700;
 }
-#predeployment-screen #mission-briefing .briefing-objectives li:not(.primary) p {
-  font-size:14px;
-  line-height:1.4;
-}
-#predeployment-screen #mission-briefing .briefing-threat {gap:12px}
-#predeployment-screen #mission-briefing .briefing-threat>div {
-  background:none;
-  border:0;
-  border-top:1px solid var(--desk-rule);
-  border-radius:0;
-  padding:7px 0 3px;
-}
+#predeployment-screen #mission-briefing .briefing-objectives li:not(.primary) p {color:#30261c;font-size:clamp(12px,1vw,15px);line-height:1.32}
+#predeployment-screen #mission-briefing .briefing-threat {gap:1px;background:#282c29;padding:3px 5px}
+#predeployment-screen #mission-briefing .briefing-threat>div {background:none;border:0;border-radius:0;padding:5px 6px}
+#predeployment-screen #mission-briefing .briefing-threat>div+div {border-left:1px solid #a4916755}
+#predeployment-screen #mission-briefing .briefing-threat dt {color:#eee2c9;font-size:11px;line-height:1.3}
 #predeployment-screen #mission-briefing .threat-meter {flex-wrap:wrap}
-#predeployment-screen #mission-briefing .threat-meter span {font-size:13px}
-#predeployment-screen #mission-briefing .briefing-disclosure {
-  background:none;
-  border-color:#799e9744;
+#predeployment-screen #mission-briefing .threat-meter span {color:#fff1d2;font-size:11px;margin-left:2px}
+#predeployment-screen #mission-briefing .threat-meter i {width:12px}
+#predeployment-screen #mission-briefing .briefing-intel-col .briefing-disclosure,
+#predeployment-screen #mission-briefing .briefing-intel-col .dossier-journal {
+  color:#32271a;background:#ede1c12e;border-color:#785d405e;
 }
-#predeployment-screen #mission-briefing .briefing-disclosure>summary {min-height:40px}
+#predeployment-screen #mission-briefing .briefing-intel-col :is(summary,legend,label,small,.briefing-note,.briefing-mode) {color:#30271e}
+#predeployment-screen #mission-briefing .briefing-intel-col summary {min-height:32px}
+#predeployment-screen #mission-briefing .briefing-intel-col #briefing-security {color:#164c60}
 #predeployment-screen #mission-briefing .briefing-contract-card {
-  background:linear-gradient(90deg,#b99a6612,transparent);
-  border:0;
-  border-left:2px solid #a68b56;
-  border-radius:0;
-  padding:8px 12px;
-  margin-top:10px;
+  background:linear-gradient(110deg,#b38a4c26,#ead6a730);
+  border:1px solid #967347;border-radius:1px;margin-top:8px;padding:7px 9px;
 }
-#predeployment-screen #mission-briefing .briefing-contract-card>h3 {font-size:10px}
-#predeployment-screen #mission-briefing .briefing-roster {
-  grid-area:squad;
-  position:static;
-  min-width:0;
-  border-top:1px solid var(--desk-rule);
-  padding-top:12px;
+#predeployment-screen #mission-briefing .briefing-contract-card>h3 {color:#53371b}
+#predeployment-screen #mission-briefing .briefing-contract-card strong {color:#3a2615}
+#predeployment-screen #mission-briefing .briefing-contract-card p {color:#30261c}
+#predeployment-screen #mission-briefing .briefing-roster {grid-area:squad;position:static;min-width:0;width:100%}
+#predeployment-screen #mission-briefing .briefing-roster>h3 {
+  color:#f1d29a;background:linear-gradient(90deg,#3b3226,#171e20);border-bottom:1px solid #b59361;padding:7px 10px;margin:0 0 8px;
 }
-#predeployment-screen #mission-briefing .briefing-squad {
-  display:grid;
-  grid-template-columns:repeat(2,minmax(0,1fr));
-  gap:12px;
-}
+#predeployment-screen #mission-briefing .briefing-squad {display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
 #predeployment-screen #mission-briefing .briefing-squad .briefing-operative {
-  --portrait-size:72px;
-  display:grid;
-  grid-template-columns:var(--portrait-size) minmax(0,1fr) auto;
-  grid-template-rows:auto auto auto auto;
-  align-content:start;
-  align-items:center;
-  gap:5px 12px;
-  padding:12px;
-  min-width:0;
-  background:linear-gradient(105deg,#283b3cde,#14242acc 80%);
-  box-shadow:none;
+  --portrait-size:clamp(48px,4.6vw,82px);display:grid;
+  grid-template-columns:var(--portrait-size) minmax(0,1fr) auto;grid-template-rows:auto auto auto auto auto;
+  align-items:center;align-content:start;gap:4px 8px;padding:9px;white-space:normal;
 }
 #predeployment-screen #mission-briefing .briefing-squad #briefing-1 {
-  background:linear-gradient(105deg,#283747de,#14242acc 80%);
+  background-image:linear-gradient(130deg,#e1dec264,#9d8b7133 65%,#726a5033),var(--desk-paper);
+}
+#predeployment-screen #mission-briefing .briefing-operative::before {
+  content:"";position:absolute;top:-7px;left:8px;width:10px;height:27px;border:2px solid #b5b4a3;border-right-color:#6b6251;
+  border-radius:7px;box-shadow:1px 2px 3px #241b1470;transform:rotate(15deg);pointer-events:none;z-index:1;
 }
 #predeployment-screen #mission-briefing .briefing-operative .op-badge {
-  grid-column:1;
-  grid-row:1/4;
-  width:var(--portrait-size);
-  height:var(--portrait-size);
-  align-self:start;
+  grid-column:1;grid-row:1/3;align-self:start;width:var(--portrait-size);height:var(--portrait-size);border-radius:1px;
+  border:2px solid #e8d7b4;box-shadow:0 2px 5px #342519aa;box-sizing:border-box;
 }
-#predeployment-screen #mission-briefing .briefing-operative .op-head {
-  grid-column:2/-1;
-  grid-row:1;
-}
-#predeployment-screen #mission-briefing .briefing-operative .op-head strong {
-  font-size:clamp(20px,1.7vw,25px);
-  line-height:1.1;
-}
-#predeployment-screen #mission-briefing .briefing-operative .briefing-service {
-  font-size:12px;
-  line-height:1.35;
-}
-#predeployment-screen #mission-briefing .briefing-operative .op-kit {
-  grid-column:2;
-  grid-row:2;
-  padding:0;
-  border:0;
-  font-size:12px;
-  line-height:1.4;
-  overflow-wrap:anywhere;
-}
-#predeployment-screen #mission-briefing .briefing-operative>.briefing-weapon-art {
-  grid-column:3;
-  grid-row:2/4;
-  justify-self:end;
-  align-self:center;
-  flex-wrap:wrap;
-  max-width:118px;
-}
-#predeployment-screen #mission-briefing .briefing-operative .op-perks {
-  grid-column:2;
-  grid-row:3;
-  gap:4px;
-}
+#predeployment-screen #mission-briefing .briefing-operative .op-head {grid-column:2/-1;grid-row:1;gap:2px}
+#predeployment-screen #mission-briefing .briefing-operative .op-head strong {color:#272016;font-size:clamp(19px,1.6vw,26px);line-height:1.05}
+#predeployment-screen #mission-briefing .briefing-operative .briefing-service {color:#362b1e;font-size:11px;line-height:1.25}
+#predeployment-screen #mission-briefing .briefing-operative .op-perks {grid-column:2/-1;grid-row:2;gap:3px}
 #predeployment-screen #mission-briefing .briefing-operative .op-perks span {
-  background:transparent;
-  border:1px solid #d5bd8d66;
-  color:#e4c990;
-  border-radius:3px;
-  padding:2px 6px;
-  font-size:10px;
+  color:#34230e;background:#d6a64e;border:1px solid #936d33;border-radius:3px;padding:1px 5px;font-size:10px;
 }
 #predeployment-screen #mission-briefing .briefing-operative .op-skills {
-  grid-column:1/3;
-  grid-row:4;
-  grid-template-columns:repeat(5,minmax(0,1fr));
-  gap:3px 8px;
-  border:0;
-  padding-top:2px;
+  grid-column:1/-1;grid-row:3;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px 6px;border-top:1px solid #71573555;padding-top:4px;
 }
+#predeployment-screen #mission-briefing .briefing-operative .op-skill,
+#predeployment-screen #mission-briefing .briefing-operative .op-skill b {color:#463520}
 #predeployment-screen #mission-briefing .briefing-operative .op-skill::after {display:none}
+#predeployment-screen #mission-briefing .briefing-operative .op-kit {
+  grid-column:1/3;grid-row:4;color:#33291d;border:0;padding:0;font-size:11px;line-height:1.35;
+}
+#predeployment-screen #mission-briefing .briefing-operative>.briefing-weapon-art {
+  grid-column:3;grid-row:4;justify-self:end;align-self:center;max-width:114px;flex-wrap:wrap;
+}
 #predeployment-screen #mission-briefing .briefing-operative .op-cta {
-  grid-column:3;
-  grid-row:4;
-  justify-self:end;
-  align-self:center;
-  white-space:normal;
-  text-align:right;
-  font-size:11px;
+  grid-column:1/-1;grid-row:5;justify-self:end;color:#214c46;font-weight:700;white-space:normal;
 }
+#predeployment-screen #mission-briefing .briefing-squad .briefing-operative:hover {
+  border-color:#f6d69d;box-shadow:inset 0 0 12px #fff3d436,2px 3px 0 #af9066,4px 6px 0 #6d5537,0 12px 25px #0009;
+}
+#predeployment-screen #mission-briefing .briefing-squad .briefing-operative:focus-visible {outline:3px solid #fcda91;outline-offset:3px}
 #predeployment-screen #mission-briefing .briefing-actions {
-  position:sticky;
-  bottom:0;
-  z-index:3;
-  flex:none;
-  justify-content:space-between;
-  margin-top:12px;
-  padding:10px 0 max(8px,env(safe-area-inset-bottom));
-  border-top:1px solid var(--desk-rule);
-  background:#14242cf7;
-  box-shadow:0 -8px 18px #101e244d;
+  position:sticky;bottom:0;z-index:3;flex:none;justify-content:center;gap:12px;margin-top:10px;
+  padding:8px 0 max(6px,env(safe-area-inset-bottom));border-top:1px solid #b18b5f80;
+  background:linear-gradient(180deg,#151313ee,#211a13),var(--desk-wood);box-shadow:0 -6px 16px #100d0a60;
 }
-#predeployment-screen #mission-briefing #deploy-squad {
-  min-height:48px;
-  min-width:min(320px,100%);
+#predeployment-screen #mission-briefing .briefing-actions #deploy-squad:not(:disabled) {
+  min-height:46px;min-width:min(320px,100%);color:#231a0d;font-weight:900;letter-spacing:.08em;
+  border:1px solid #ffe4a0;border-radius:3px;
+  background:linear-gradient(180deg,#f6d88c 0%,#c89748 48%,#b07b33 51%,#e0b765 100%);
+  box-shadow:inset 0 0 0 2px #775025,inset 0 0 14px #ffe4a060,0 4px 0 #5c3a19,0 6px 16px #e9b35d30;
 }
-#predeployment-screen #mission-briefing #briefing-back {min-height:44px}
-@media(max-width:980px){
+#predeployment-screen #mission-briefing .briefing-actions #deploy-squad:not(:disabled):hover {filter:brightness(1.13)}
+#predeployment-screen #mission-briefing #briefing-back {background:#20272a;border-color:#87745a;color:#efe2c8;min-height:44px}
+@media(min-width:1181px) and (max-height:790px) {
+  #predeployment-screen #mission-briefing .briefing-head {margin-bottom:8px;padding-bottom:7px}
+  #predeployment-screen #mission-briefing .briefing-intel-col {padding:8px}
+  #predeployment-screen #mission-briefing .briefing-intel-col::before {margin-bottom:5px}
+  #predeployment-screen #mission-briefing .briefing-objectives li {padding:5px 6px}
+  #predeployment-screen #mission-briefing .briefing-grid {gap:12px}
+  #predeployment-screen #mission-briefing .briefing-squad .briefing-operative {padding:7px;gap:3px 6px}
+  #predeployment-screen #mission-briefing .briefing-map canvas {max-height:42dvh}
+}
+@media(max-width:1180px) {
   #predeployment-screen #mission-briefing .briefing-grid {
-    grid-template-columns:minmax(0,1fr);
-    grid-template-areas:"plan" "mission" "squad";
-    gap:18px;
+    grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);
+    grid-template-areas:"plan mission" "squad squad";gap:16px;
   }
-  #predeployment-screen #mission-briefing .briefing-map canvas {
-    max-height:none;
-  }
+  #predeployment-screen #mission-briefing .briefing-squad {grid-template-columns:repeat(2,minmax(0,1fr))}
+  #predeployment-screen #mission-briefing .briefing-map canvas {max-height:none}
 }
-@media(max-width:650px){
+@media(max-width:760px) {
   #predeployment-screen #mission-briefing .briefing-head {padding-right:0}
+  #predeployment-screen #mission-briefing .briefing-grid {grid-template-columns:minmax(0,1fr);grid-template-areas:"plan" "mission" "squad"}
   #predeployment-screen #mission-briefing .briefing-squad {grid-template-columns:minmax(0,1fr)}
-  #predeployment-screen #mission-briefing .briefing-squad .briefing-operative {
-    --portrait-size:60px;
-    gap:6px 8px;
-    padding:10px;
-  }
-  #predeployment-screen #mission-briefing .briefing-operative .op-skills {
-    grid-column:1/-1;
-    grid-row:4;
-  }
-  #predeployment-screen #mission-briefing .briefing-operative .op-cta {
-    grid-column:1/-1;
-    grid-row:5;
-  }
-  #predeployment-screen #mission-briefing .briefing-actions {
-    flex-direction:column-reverse;
-    align-items:stretch;
-  }
+  #predeployment-screen #mission-briefing .briefing-squad .briefing-operative {--portrait-size:62px;padding:10px}
+  #predeployment-screen #mission-briefing .briefing-actions {flex-direction:column-reverse;align-items:stretch}
   #predeployment-screen #mission-briefing .briefing-actions>button {width:100%;min-width:0}
 }
-@media(max-width:390px){
-  #predeployment-screen #mission-briefing .briefing-squad .briefing-operative {
-    grid-template-columns:var(--portrait-size) minmax(0,1fr);
-  }
-  #predeployment-screen #mission-briefing .briefing-operative>.briefing-weapon-art {
-    grid-column:2;
-    grid-row:4;
-    justify-self:start;
-  }
-  #predeployment-screen #mission-briefing .briefing-operative .op-skills {grid-row:5}
+@media(max-width:380px) {
+  #predeployment-screen #mission-briefing .briefing-squad .briefing-operative {grid-template-columns:var(--portrait-size) minmax(0,1fr)}
+  #predeployment-screen #mission-briefing .briefing-operative .op-kit {grid-column:1/-1}
+  #predeployment-screen #mission-briefing .briefing-operative>.briefing-weapon-art {grid-column:2;grid-row:5;justify-self:start}
   #predeployment-screen #mission-briefing .briefing-operative .op-cta {grid-row:6}
+}
+@media(prefers-reduced-motion:reduce) {
+  #predeployment-screen #mission-briefing .briefing-operative {transition:none;transform:none}
 }

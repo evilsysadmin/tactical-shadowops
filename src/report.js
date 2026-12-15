@@ -89,6 +89,13 @@ export function reportOperativeCondition(operative,extracted){
  if(operative.hp<max)return {percent,condition:'wounded',label:'Herido'};
  return {percent,condition:'ready',label:'Operativo'};
 }
+// Distinguish reaching the informant from bringing them back alive.
+export function reportRescueStatus(rescue,extracted){
+ if(rescue?.hp===0)return 'Fallecido';
+ if(extracted)return 'Extraído';
+ if(rescue?.released)return 'Liberado · Sin extraer';
+ return 'Sin liberar';
+}
 // A successful extraction and a client's decision are separate outcomes.
 export function missionReportSummary(report,contractOutcome){
  if(report.success){

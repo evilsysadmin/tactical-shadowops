@@ -73,7 +73,7 @@ import {createBriefingView} from './briefingView.js';
 import {mountKnownMap} from './knownMapDialog.js';
 import {captureDeployment,restoreFiniteDeployment,readDeployment,writeDeployment,prepareStarterDeployment,applyReservedIdentification} from './deploymentLoadout.js';
 import {operativeState,doorLabel,skillBenefit,operativeSpecialization,detectionStatus} from './hud.js';
-import {missionReport,bestScore,missionReportTitle,missionReportSummary,missionReportAdvice,operativeContributions,intelRecordKey,missionScoreBreakdown,missionRankExplanation,reportOperativeCondition} from './report.js';
+import {missionReport,bestScore,missionReportTitle,missionReportSummary,missionReportAdvice,operativeContributions,intelRecordKey,missionScoreBreakdown,missionRankExplanation,reportOperativeCondition,reportRescueStatus} from './report.js';
 import {promotionPreviewLabel} from './promotionPreview.js';
 import {renderAttributeTraining} from './attributeTrainingView.js';
 import {serviceIdentity as attributeServiceIdentity} from './operativeIdentity.js';
@@ -883,7 +883,7 @@ function renderFieldOverview(report){
   copy.append(name,status,bar);li.append(portrait,copy,hp);return li;
  }));
  const rows=[
-  [state.rescueOnly?'Informante':'Expediente',report.success?'Asegurado':state.rescueOnly?state.rescue?.released?'Liberado':'No asegurado':state.carrier!==null?'Recuperado en campo':'Pendiente',report.success],
+  [state.rescueOnly?'Informante':'Expediente',state.rescueOnly?reportRescueStatus(state.rescue,report.success):report.success?'Asegurado':state.carrier!==null?'Recuperado en campo':'Pendiente',report.success],
   ...(state.intel?[['Intel · '+state.intel.room,report.intelSecured?'Obtenida':state.intel.collected?'Recuperada en campo':'Pendiente',report.intelSecured]]:[]),
   ['Extracción',report.success?'Confirmada':'No completada',report.success],
   ...(state.keycards?[['Tarjeta de acceso','Recuperada',true]]:[])

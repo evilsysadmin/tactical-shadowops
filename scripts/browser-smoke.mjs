@@ -1551,6 +1551,23 @@ try{
    const phoneOrganizer=phone.locator('#inventory-container-organizer');
    assert.ok(await phoneOrganizer.locator('[data-container-zone="pockets"]').isVisible(),'pockets remain visible on touch');
    assert.ok(await phoneOrganizer.locator('[data-container-zone="loose"]').isHidden(),'empty overflow shelf leaves room for compartments on touch');
+   const phoneKits=phoneOrganizer.locator('[data-grid-object^="consumable:medkit:"]');
+   const kitCount=await phoneKits.count(),phoneKit=phoneKits.first(),phoneKitId=await phoneKit.getAttribute('data-grid-object');
+   const touchAp=await phone.locator('#unit-ap-0').textContent();
+   assert.equal(await phoneKit.evaluate(el=>el.closest('[data-container-zone]').dataset.containerZone),'pockets');
+   await phoneKit.tap();
+   const packHere=phoneOrganizer.getByRole('button',{name:'Guardar aquí: Mochila'});
+   assert.ok((await packHere.boundingBox()).height>=44,'backpack destination is touch sized');
+   await packHere.tap();
+   const sameKit=phoneOrganizer.locator('[data-grid-object="'+phoneKitId+'"]');
+   assert.equal(await sameKit.evaluate(el=>el.closest('[data-container-zone]').dataset.containerZone),'backpack');
+   await sameKit.tap();
+   const pocketsHere=phoneOrganizer.getByRole('button',{name:'Guardar aquí: Bolsillos'});
+   assert.ok((await pocketsHere.boundingBox()).height>=44,'pocket destination is touch sized');
+   await pocketsHere.tap();
+   assert.equal(await sameKit.evaluate(el=>el.closest('[data-container-zone]').dataset.containerZone),'pockets');
+   assert.equal(await phoneKits.count(),kitCount,'touch moves the same medkit without duplicating it');
+   assert.equal(await phone.locator('#unit-ap-0').textContent(),touchAp,'touch storage does not spend AP');
    await phone.getByRole('button',{name:'Cerrar ficha'}).tap();
    // Invoke the existing picker directly; actual long-press behavior has
    // independent coverage. This works even when the old palette is hidden.

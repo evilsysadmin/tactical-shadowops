@@ -2353,6 +2353,14 @@ try{
    });
    assert.ok(layout.reachable,size+' Muelle 9 '+id+' must be fully visible and clickable');
    if(desktop)assert.ok(layout.outerOverflow<=1,size+' desktop briefing must not scroll the entire page');
+   if(size.startsWith('730×280')){
+    const back=await docksPage.locator('#'+(id==='briefing-prepare'?'briefing-back':'briefing-mission-return')).evaluate(button=>{
+     const r=button.getBoundingClientRect(),footer=button.parentElement;
+     const hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);
+     return {height:r.height,reachable:r.top>=0&&r.bottom<=innerHeight&&button.contains(hit),footerHeight:footer.getBoundingClientRect().height};
+    });
+    assert.ok(back.reachable&&back.height>=44&&back.footerHeight<80,size+' both actions must fit in one visible row');
+   }
   };
   for(const [width,height] of [[1280,720],[1728,830],[1280,600],[730,280]]){
    const size=width+'×'+height,desktop=width>=1181;

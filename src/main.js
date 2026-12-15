@@ -915,7 +915,7 @@ function showReport(){
  if(report.success){writeBest(bestKey(),best);writeBest(globalBestKey(),globalBest);}
  if(report.intelSecured)writeBest(intelKey(),1);
  el('report-title').textContent=missionReportTitle(report);
- el('report-advice').textContent=sim.state.extractionExpired?'Ventana de extracción agotada. Reduce desvíos y planifica la ruta de regreso.':missionReportAdvice(report,{contracted:!!sideJob});
+ el('report-advice').textContent=missionReportAdvice(report,{contracted:!!sideJob});
  el('report-rank').textContent=report.success?report.rank:'Sin rango';
  el('report-rank').dataset.unranked=String(!report.success);
  el('report-score').textContent=report.score+' pts';

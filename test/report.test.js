@@ -44,6 +44,17 @@ test('debrief names a missed extraction deadline without changing the result',()
  assert.match(missionReportSummary({...expired,aborted:true}),/Retirada registrada/);
  assert.equal(missionReport({...state,extractionExpired:true}).extractionExpired,undefined);
 });
+test('rescue loss is visible in the debrief summary without changing the outcome',()=>{
+ const loss={...state,phase:'failed',rescueOnly:true,rescue:{hp:0,released:true}};
+ const report=missionReport(loss);
+ assert.equal(missionReportSummary(report,false),'El informante falleció · Rescate fallido');
+ assert.equal(report.score,0);
+ assert.equal(report.rank,'—');
+ assert.match(missionReportAdvice(report,{contracted:true}),/liquidación/);
+ assert.doesNotMatch(missionReportAdvice(report,{contracted:true}),/desplegar/);
+ assert.equal(missionReportSummary(missionReport({...loss,rescue:{hp:25,released:true}})),'Objetivo no asegurado');
+ assert.equal(missionReportSummary(missionReport({...loss,rescueOnly:false})),'Objetivo no asegurado');
+});
 test('debrief advice prioritizes measured alarm, discovered bodies, damage and optional intel',()=>{
  const advice=changes=>missionReportAdvice(missionReport({...state,...changes}));
  assert.match(advice({compromised:true,lockdownEvents:1,bodiesFound:1}),/paneles/);

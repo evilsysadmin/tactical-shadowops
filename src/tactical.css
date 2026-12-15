@@ -1412,7 +1412,7 @@ body[data-deployment=deployed] #report[data-tone=failure]:not([hidden]){--field-
 #report .report-squad li{border-left:2px solid #83c1a060}
 #report .report-squad li[data-condition=wounded]{border-left-color:#c5a363}
 #report .report-squad li[data-condition=lost]{border-left-color:#cc907b}
-#report .report-actions #report-missions{background:linear-gradient(104deg,#a78548,#ebcf92 48%,#b28e4b);color:#17211b;text-shadow:none;box-shadow:inset 0 0 0 1px #634e2c70,0 2px 0 #79602f}
+#report .report-actions #report-campaign-next,#report .report-actions #report-missions{background:linear-gradient(104deg,#a78548,#ebcf92 48%,#b28e4b);color:#17211b;text-shadow:none;box-shadow:inset 0 0 0 1px #634e2c70,0 2px 0 #79602f}
 @media(min-width:1000px) and (min-height:800px){
  #report #report-salvage-items li{grid-template-columns:104px minmax(0,1fr) auto}
  #report #report-salvage-items .weapon-family-art{width:104px;max-width:104px}
@@ -1461,3 +1461,7 @@ body[data-deployment=deployed][data-mode=turns] #bar #pause[data-watched=true]:n
 #aimed-shot-dialog [data-aim-summary]{margin:0;min-height:2.5em;line-height:1.35}
 #aimed-shot-dialog [data-aim-confirm]{min-height:44px;width:100%}
 #aimed-shot-dialog [data-aim-confirm]:not(:disabled){background:#275c50;border-color:#8fd3c4}
+
+/* A completed stage keeps the onward action outside the scrolling report. */
+#report[data-context=campaign] .report-actions #report-campaign-next{flex:2 1 auto;min-height:48px}
+#report[data-context=campaign] .report-actions #report-campaign-next:not([hidden]) ~ #report-missions{flex:1 1 auto;background:#22333a;color:#d4e4e6;border-color:#536969;box-shadow:none}

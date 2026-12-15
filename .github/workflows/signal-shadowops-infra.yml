@@ -41,7 +41,7 @@ jobs:
             exit 1
           fi
           # No checkout: privileged workflow_run executes only this trusted workflow.
-          # Reconcile is a wakeup, not publication; Infra serializes delivery and
+          # Release is a wakeup, not publication or provisioning; Infra serializes delivery and
           # independently verifies current source, exact CI, artifact and live state.
           tmp="$(mktemp -d)"
           trap 'rm -rf -- "$tmp"' EXIT
@@ -57,11 +57,11 @@ jobs:
                 exit 0
               fi
               if GH_TOKEN="$INFRA_ACTIONS_TOKEN" gh workflow run tactical-staging.yml \
-                --repo evilsysadmin/shadowops-infra --ref main -f mode=reconcile >"$tmp/out" 2>"$tmp/err"; then
+                --repo evilsysadmin/shadowops-infra --ref main -f mode=release >"$tmp/out" 2>"$tmp/err"; then
                 cat "$tmp/out"
                 cat "$tmp/err" >&2
                 echo "TACTICAL_STAGING_WAKEUP_REQUESTED source_sha=$SOURCE_SHA"
-                printf 'Staging reconciliation requested for source `%s`. Verify Infra publication separately.\n' "$SOURCE_SHA" >> "$GITHUB_STEP_SUMMARY"
+                printf 'Staging release requested for source `%s`. Verify Infra publication separately.\n' "$SOURCE_SHA" >> "$GITHUB_STEP_SUMMARY"
                 exit 0
               else
                 rc=$?

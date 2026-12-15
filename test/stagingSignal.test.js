@@ -26,7 +26,7 @@ case "$1" in
     ;;
   workflow)
     [[ "$GH_TOKEN" == dispatch ]]
-    [[ "$*" == "workflow run tactical-staging.yml --repo evilsysadmin/shadowops-infra --ref main -f mode=reconcile" ]]
+    [[ "$*" == "workflow run tactical-staging.yml --repo evilsysadmin/shadowops-infra --ref main -f mode=release" ]]
     n=$(cat "$MOCK_DIR/dispatches" 2>/dev/null || echo 0)
     n=$((n+1)); echo "$n" > "$MOCK_DIR/dispatches"
     status=$(sed -n "\${n}p" "$MOCK_DIR/statuses")

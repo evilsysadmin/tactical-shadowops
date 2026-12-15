@@ -1365,6 +1365,7 @@ try{
   assert.equal(await picker.locator('[data-loot-choices] input').isChecked(),false);
   assert.equal(await picker.locator('.body-loot-receiver meter').count(),1);
   assert.ok(await picker.locator('.body-loot-anatomy svg').isVisible());
+  assert.equal(await picker.locator('[data-anatomy-zone]').count(),0,'enemy silhouette must not clone friendly storage targets');
   assert.equal(await picker.locator('.body-loot-marker.selected').count(),0);
   assert.ok(await picker.locator('[data-loot-confirm]').isDisabled());
   assert.equal(await picker.locator('[data-loot-rounds]').inputValue(),'0');
@@ -1419,12 +1420,68 @@ try{
   await kitPicker.selectOption('pockets');
   assert.ok(await kitPicker.evaluate(node=>document.activeElement===node),'alternative selector also keeps focus');
   assert.equal(await kit.evaluate(e=>e.closest('[data-container-zone]').dataset.containerZone),'pockets');
+  // The same selected-item path works on the body map without dragging.
+  await kit.click();
+  const bodyPack=lootPage.locator('#operative-dossier [data-anatomy-zone="backpack"]');
+  assert.equal(await bodyPack.getAttribute('data-drop-allowed'),'true');
+  await bodyPack.locator('rect').click();
+  assert.equal(await kit.evaluate(e=>e.closest('[data-container-zone]').dataset.containerZone),'backpack');
+  await kitPicker.selectOption('pockets');
   const usedBefore=await backpack.locator('[data-item-group="consumables"]').count();
   const vestBefore=await organizer.locator('[data-container-zone="vest"] [data-item-group="consumables"]').count();
   assert.equal(await storageItem.count(),1);
-  await storageItem.locator('[draggable=true]').dragTo(backpack);
+  // Keep the native drag active until the actual destination accepts dragover.
+  // A single jump and immediate release can miss the event in a busy browser.
+  async function dragInventoryTo(target,zone){
+   const source=storageItem.locator('[draggable=true]');
+   await lootPage.evaluate(()=>{
+    const trace=[],controller=new AbortController();
+    const describe=node=>node instanceof Element?{
+     element:node.localName,
+     zone:node.closest('[data-container-zone],[data-anatomy-zone]')?.getAttribute('data-container-zone')??node.closest('[data-anatomy-zone]')?.getAttribute('data-anatomy-zone'),
+     draggable:node.closest('[draggable]')?.getAttribute('draggable')
+    }:null;
+    window.inventoryDragTrace={trace,controller,describe};
+    for(const type of ['mousedown','dragstart','dragenter','dragover','dragleave','drop','dragend']){
+     document.addEventListener(type,event=>{
+      if(trace.length>=40)trace.shift();
+      trace.push([type,event.clientX,event.clientY,describe(event.target),event.defaultPrevented,event.dataTransfer?.dropEffect]);
+     },{signal:controller.signal});
+    }
+   });
+   await source.hover();
+   const origin=await source.boundingBox();
+   assert.ok(origin&&origin.width>=24,'inventory drag handle has room to begin the gesture');
+   await lootPage.mouse.down();
+   try{
+    // Begin the drag on the handle before scrolling or hovering the destination.
+    await lootPage.mouse.move(origin.x+origin.width/2+10,origin.y+origin.height/2,{steps:4});
+    await lootPage.waitForFunction(()=>window.inventoryDragTrace.trace.some(entry=>entry[0]==='dragstart'),{},{timeout:2000});
+    await target.hover({force:true});
+    await target.hover({force:true});
+    await zone.and(lootPage.locator('[data-drop-ready="true"]')).waitFor({state:'visible',timeout:5000});
+   }catch(error){
+    const hits=await target.evaluate(node=>{
+     const {trace,describe}=window.inventoryDragTrace;
+     const r=node.getBoundingClientRect();
+     return {trace,target:describe(node),rect:r.toJSON(),hit:describe(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)),allowed:node.closest('[data-drop-allowed]')?.getAttribute('data-drop-allowed')};
+    });
+    console.error('Inventory drag diagnostics:',JSON.stringify(hits));
+    await capture(lootPage,{path:'artifacts/inventory-drag-failure.png'});
+    throw error;
+   }finally{
+    await lootPage.mouse.up();
+    await lootPage.evaluate(()=>{window.inventoryDragTrace.controller.abort();delete window.inventoryDragTrace;});
+   }
+  }
+  await dragInventoryTo(backpack,backpack);
   await lootPage.waitForFunction(()=>document.querySelector('[data-container-item][data-item-group="weapons"] select')?.value==='backpack');
   assert.ok((await backpack.textContent()).includes((4+usedBefore)+'/12 u'));
+  const bodyVest=lootPage.locator('#operative-dossier [data-anatomy-zone="vest"]');
+  await dragInventoryTo(bodyVest.locator('rect'),bodyVest);
+  await lootPage.waitForFunction(()=>document.querySelector('[data-container-item][data-item-group="weapons"] select')?.value==='vest');
+  assert.equal(await bodyVest.locator('[data-anatomy-count]').textContent(),(4+vestBefore)+'/6 u');
+  await storageItem.locator('select').selectOption('backpack');
   await storageItem.locator('select').selectOption('vest');
   assert.ok((await organizer.locator('[data-container-zone="vest"]').textContent()).includes((4+vestBefore)+'/6 u'));
   assert.ok((await backpack.textContent()).includes(usedBefore+'/12 u'));

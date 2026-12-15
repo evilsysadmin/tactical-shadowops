@@ -21,9 +21,41 @@ export function renderContainerOrganizer(root,state,agent,{preview,move,previewU
  stamps.set(root,stamp);
  drags.delete(root);
  const doc=root.ownerDocument,overview=root.querySelector('[data-container-overview]'),list=root.querySelector('[data-container-items]');
+ const anatomy=Array.from(root.closest('#operative-dossier')?.querySelectorAll('[data-anatomy-zone]')??[]);
+ const targets=()=>[...anatomy,...overview.querySelectorAll('[data-container-zone]')];
+ const targetZone=node=>node.dataset.anatomyZone??(node.dataset.containerZone==='loose'?null:node.dataset.containerZone);
+ const clearTargets=()=>{for(const node of targets()){delete node.dataset.dropReady;delete node.dataset.dropAllowed;}};
+ const beginDrag=(event,uid)=>{
+  if(!event.dataTransfer)return;
+  drags.set(root,uid);event.dataTransfer.setData('text/plain',uid);event.dataTransfer.effectAllowed='move';
+  for(const node of targets())if(preview?.(uid,targetZone(node))?.ok)node.dataset.dropAllowed='true';
+ };
+ const endDrag=()=>{drags.delete(root);clearTargets();};
+ clearTargets();
  // Rebuilding the grid replaces its controls; keep keyboard focus on the same item.
  const focusTile=(uid,options)=>Array.from(overview.querySelectorAll('[data-grid-object]')).find(el=>el.dataset.gridObject===uid)?.focus(options);
  const repaint=uid=>{selections.set(root,{owner,uid});stamps.delete(root);renderContainerOrganizer(root,state,agent,{preview,move,previewUse,consume});};
+ // The silhouette mirrors actual occupancy and delegates to the same live
+ // move validation as the grid. Native grid controls remain the keyboard path.
+ for(const node of anatomy){
+  const zone=zones.find(z=>z.id===node.dataset.anatomyZone);if(!zone)continue;
+  const count=node.querySelector('[data-anatomy-count]');
+  if(count)count.textContent=zone.used+'/'+zone.capacity+' u';
+  const label=zone.name+': '+zone.used+'/'+zone.capacity+' u'+(zone.reserved?' · '+zone.reserved+' reservadas':'');
+  node.setAttribute('aria-label',label);
+  const title=node.querySelector('title')??doc.createElementNS('http://www.w3.org/2000/svg','title');title.textContent=label;if(!title.parentNode)node.append(title);
+  const assign=uid=>{
+   if(!uid||!preview?.(uid,zone.id)?.ok)return false;
+   const before=selections.get(root);selections.delete(root);
+   if(move?.(uid,zone.id))return true;
+   if(before)selections.set(root,before);return false;
+  };
+  if(selected&&preview?.(selected,zone.id)?.ok)node.dataset.dropAllowed='true';
+  node.onclick=()=>assign(selected);
+  node.ondragover=e=>{const uid=drags.get(root);if(!uid||!preview?.(uid,zone.id)?.ok)return;e.preventDefault();e.dataTransfer.dropEffect='move';node.dataset.dropReady='true';};
+  node.ondragleave=()=>{delete node.dataset.dropReady;};
+  node.ondrop=e=>{e.preventDefault();const uid=drags.get(root);endDrag();assign(uid);};
+ }
  const status=root.querySelector('[data-grid-selection]');
  if(status)status.textContent=selectedItem?selectedItem.label+' · '+selectedItem.load+' u · '+(usePlan?.ok?'Usa el botiquín o elige un destino':'Elige un destino'):'Toca un objeto y después un contenedor, o arrástralo.';
  const tile=item=>{
@@ -37,8 +69,8 @@ export function renderContainerOrganizer(root,state,agent,{preview,move,previewU
    if(focused)focusTile(item.uid,{preventScroll:true});
   };
   button.draggable=[null,...zones.map(z=>z.id)].some(t=>preview?.(item.uid,t)?.ok);
-  button.ondragstart=e=>{drags.set(root,item.uid);e.dataTransfer.setData('text/plain',item.uid);e.dataTransfer.effectAllowed='move';};
-  button.ondragend=()=>{drags.delete(root);for(const box of overview.querySelectorAll('[data-drop-ready]'))delete box.dataset.dropReady;};
+  button.ondragstart=e=>beginDrag(e,item.uid);
+  button.ondragend=endDrag;
   return button;
  };
  const zoneView=(z,contents)=>{
@@ -65,7 +97,7 @@ export function renderContainerOrganizer(root,state,agent,{preview,move,previewU
   const canDrop=()=>{const uid=drags.get(root);return uid&&preview?.(uid,z.id)?.ok?uid:null;};
   box.ondragover=e=>{if(!canDrop())return;e.preventDefault();e.dataTransfer.dropEffect='move';box.dataset.dropReady='true';};
   box.ondragleave=()=>{delete box.dataset.dropReady;};
-  box.ondrop=e=>{e.preventDefault();delete box.dataset.dropReady;const uid=canDrop();drags.delete(root);assign(uid);};
+  box.ondrop=e=>{e.preventDefault();delete box.dataset.dropReady;const uid=canDrop();endDrag();assign(uid);};
   if(selectedItem&&selectedItem.container===z.id&&selectedItem.group==='consumables'&&selectedItem.artId==='medkit'&&previewUse){
    const button=doc.createElement('button');button.type='button';button.className='field-container-destination';button.dataset.useFieldMedkit=selected;
    button.disabled=!usePlan?.ok;
@@ -98,8 +130,8 @@ export function renderContainerOrganizer(root,state,agent,{preview,move,previewU
   row.dataset.containerItem=item.uid;row.dataset.itemGroup=item.group;name.textContent=item.label+' · '+item.load+' u';
   name.draggable=plans[index].some(({plan})=>plan?.ok);
   if(name.draggable)name.title='Arrastra a una zona o usa el selector';
-  name.ondragstart=e=>{if(!name.draggable){e.preventDefault();return;}drags.set(root,item.uid);e.dataTransfer.setData('text/plain',item.uid);e.dataTransfer.effectAllowed='move';};
-  name.ondragend=()=>{drags.delete(root);for(const box of overview.querySelectorAll('[data-drop-ready]'))delete box.dataset.dropReady;};
+  name.ondragstart=e=>{if(!name.draggable){e.preventDefault();return;}beginDrag(e,item.uid);};
+  name.ondragend=endDrag;
   select.setAttribute('aria-label','Ubicación de '+item.label);select.disabled=!plans[index].some(({plan})=>plan?.ok);
   for(const {target,plan} of plans[index]){
    const option=doc.createElement('option'),current=target===item.container;

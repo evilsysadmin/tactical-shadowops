@@ -1447,3 +1447,10 @@ body[data-deployment=deployed][data-mode=turns] #bar #pause[data-watched=true]:n
 #aimed-shot-dialog [data-aim-zones]{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 #aimed-shot-dialog [data-aim-zone]{display:grid;gap:4px;text-align:left;min-height:54px;padding:8px;white-space:normal}
 #aimed-shot-dialog small{font-size:11px}
+
+/* The front-facing body map is a second destination surface, never a second inventory. */
+.anatomy-storage-targets rect{fill:#14282de8;stroke:#71968a;stroke-width:1;pointer-events:all}
+.anatomy-storage-targets text{fill:#c5e1d5;pointer-events:none}
+.anatomy-storage-targets [data-drop-allowed=true] rect{stroke:#90dfbd;stroke-width:1.6;fill:#245145;cursor:pointer}
+.anatomy-storage-targets [data-drop-ready=true] rect{fill:#376e58;stroke:#d2ffe3;stroke-width:2}
+#inventory-container-organizer [data-container-zone][data-drop-allowed=true]{border-color:#90dfbd}

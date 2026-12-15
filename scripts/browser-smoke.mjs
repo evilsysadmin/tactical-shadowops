@@ -2241,6 +2241,22 @@ try{
   await fundedPage.reload({waitUntil:'domcontentloaded'});
   await fundedPage.locator('#mission-briefing').waitFor({state:'visible',timeout:60000});
   assert.equal((await wallet()).balance,122);
+  // Cancelling removes the funded dossier itself. Keep keyboard navigation
+  // in the archive and off the next binding financial action.
+  await fundedPage.goto(url,{waitUntil:'domcontentloaded'});
+  await openContracts();
+  const fundedPicker=fundedPage.locator('.nexo-file-index select');
+  await fundedPicker.selectOption('funding');
+  const cancelAdvance=fundedPage.locator('[data-nexo-cancel-advance]');
+  fundedPage.once('dialog',d=>d.accept());
+  await cancelAdvance.press('Enter');
+  assert.match(await fundedPage.locator('.nexo-service-status').textContent(),/Anticipo cancelado/);
+  assert.equal(await fundedPicker.evaluate(e=>e===document.activeElement),true,'focus returns to the archive picker after the funding dossier disappears');
+  assert.equal((await wallet()).balance,100,'cancellation returns the existing advance');
+  await fundedPicker.selectOption('job:rook-warehouse');
+  await fundedPage.locator('[data-nexo-advance="rook-warehouse"]').click();
+  await fundedPage.waitForURL(u=>u.searchParams.get('sidejob')==='rook-warehouse');
+  await fundedPage.locator('#mission-briefing').waitFor({state:'visible',timeout:60000});
   await fundedPage.locator('#deploy-squad').click();
   await fundedPage.locator('#abort-mission').waitFor({state:'visible'});
   await fundedPage.waitForFunction(k=>!!localStorage.getItem(k),saveKey);

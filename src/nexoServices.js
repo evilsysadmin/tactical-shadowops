@@ -154,6 +154,7 @@ export function createNexoServices(dialog,{getWallet,allowed,identify,maintain,o
    const dossier=helixDossier(wallet),relationships=['Mantis','Cipher'].map(client=>({client,relationship:helixClientRelationship(wallet,client)}));
    const fallout=disputedPatronFallout(wallet);
    const stamp=JSON.stringify([board,offers,enabled,wallet?.mercenary?.reputation??0,wallet?.mercenary?.clients??null,finance,active,recovery,dossier,relationships,wallet?.mercenary?.closed??null,wallet?.mercenary?.commitments??null]);if(signature===stamp)return;signature=stamp;
+   const restoreArchiveFocus=dialog.open&&list.contains(doc.activeElement);
    list.replaceChildren();
    const card=doc.createElement('article');card.className='nexo-service-item';card.dataset.nexoDossier='main';
    const tag=doc.createElement('small');tag.textContent='CANAL RESERVADO · BLACK LEDGER';
@@ -279,6 +280,9 @@ export function createNexoServices(dialog,{getWallet,allowed,identify,maintain,o
     entry.append(tag,title,note);if(fallout?.triggered&&fallout.client===job.client){const reply=doc.createElement('p');reply.className='nexo-client-voice';reply.textContent='«'+fallout.message+'»';entry.append(reply);}list.append(entry);
    }
    mountContractFiles();
+   // A refreshed file may remove the action entirely (for example after
+   // cancelling an advance). Resume at the neutral index, not a paid action.
+   if(restoreArchiveFocus)(list.querySelector('.nexo-file-index select')||buttons.get('contracts'))?.focus({preventScroll:true});
    return;
   }
   const wallet=getWallet(),rows=nexoServiceRows(wallet,mode),enabled=allowed(),stamp=JSON.stringify([mode,enabled,wallet.balance,rows]);

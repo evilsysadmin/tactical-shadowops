@@ -1201,6 +1201,21 @@ try{
   assert.match(await supplyPicker.locator('option:checked').textContent(),/^\d+\/5 · /);
   assert.equal(await stockPage.locator('#market-stock .nexo-showcase-nav output').evaluate(e=>e.getBoundingClientRect().height),1,'mobile supply count uses no extra row');
   assert.equal(await stockPage.locator('[data-stock-offer]:visible').count(),1);
+  const supplyPrevious=stockPage.getByRole('button',{name:'Suministro anterior',exact:true});
+  const supplyNext=stockPage.getByRole('button',{name:'Suministro siguiente',exact:true});
+  for(const width of [1280,390]){
+   await stockPage.setViewportSize({width,height:844});
+   const options=await supplyPicker.locator('option').evaluateAll(nodes=>nodes.map(node=>node.value));
+   for(const [arrow,from,to] of [[supplyPrevious,1,0],[supplyNext,options.length-2,options.length-1]]){
+    await supplyPicker.selectOption(options[from]);
+    await arrow.focus();
+    await stockPage.keyboard.press('Enter');
+    assert.equal(await supplyPicker.inputValue(),options[to]);
+    assert.ok(await arrow.isDisabled());
+    assert.equal(await supplyPicker.evaluate(node=>document.activeElement===node),true,'supply picker keeps focus at the end of the carousel at '+width+'px');
+    assert.equal(await stockPage.locator('[data-stock-offer]:visible').count(),1);
+   }
+  }
   await supplyPicker.selectOption('jammer');
   assert.ok(await stockPage.locator('#jammer-buy').isVisible());
   assert.ok(await stockPage.locator('#jammer-sell').isVisible());

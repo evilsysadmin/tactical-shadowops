@@ -73,7 +73,9 @@ export function createStockView({getWallet,canTrade,buy,sell,onChange}){
   function show(id){
    const index=offers.findIndex(row=>row.id===id);if(index<0)return;
    selectedId=id;picker.value=id;cards.forEach((card,i)=>{card.hidden=i!==index;});
+   const focused=document.activeElement;
    prev.disabled=index===0;next.disabled=index===offers.length-1;
+   if((focused===prev&&prev.disabled)||(focused===next&&next.disabled))picker.focus({preventScroll:true});
    position.textContent=(index+1)+' / '+offers.length;
   }
   picker.onchange=()=>show(picker.value);

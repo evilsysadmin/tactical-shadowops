@@ -1430,11 +1430,23 @@ try{
   const usedBefore=await backpack.locator('[data-item-group="consumables"]').count();
   const vestBefore=await organizer.locator('[data-container-zone="vest"] [data-item-group="consumables"]').count();
   assert.equal(await storageItem.count(),1);
-  await storageItem.locator('[draggable=true]').dragTo(backpack);
+  // Keep the native drag active until the actual destination accepts dragover.
+  // A single jump and immediate release can miss the event in a busy browser.
+  async function dragInventoryTo(target,zone){
+   const source=storageItem.locator('[draggable=true]');
+   await source.hover();
+   await lootPage.mouse.down();
+   try{
+    await target.hover({force:true});
+    await target.hover({force:true});
+    await zone.and(lootPage.locator('[data-drop-ready="true"]')).waitFor({state:'visible',timeout:5000});
+   }finally{await lootPage.mouse.up();}
+  }
+  await dragInventoryTo(backpack,backpack);
   await lootPage.waitForFunction(()=>document.querySelector('[data-container-item][data-item-group="weapons"] select')?.value==='backpack');
   assert.ok((await backpack.textContent()).includes((4+usedBefore)+'/12 u'));
   const bodyVest=lootPage.locator('#operative-dossier [data-anatomy-zone="vest"]');
-  await storageItem.locator('[draggable=true]').dragTo(bodyVest.locator('rect'));
+  await dragInventoryTo(bodyVest.locator('rect'),bodyVest);
   await lootPage.waitForFunction(()=>document.querySelector('[data-container-item][data-item-group="weapons"] select')?.value==='vest');
   assert.equal(await bodyVest.locator('[data-anatomy-count]').textContent(),(4+vestBefore)+'/6 u');
   await storageItem.locator('select').selectOption('backpack');

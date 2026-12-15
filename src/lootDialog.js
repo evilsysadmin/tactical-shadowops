@@ -9,6 +9,7 @@ import {bodyLootConnector,consumableLootIcon} from './bodyLootDetails.js';
 // by the current simulation before it can commit.
 export function createLootDialog(dialog,{getSim,commit,focus}){
  const choices=dialog.querySelector('[data-loot-choices]'),carrier=dialog.querySelector('[data-loot-carrier]'),status=dialog.querySelector('[data-loot-status]'),consumables=dialog.querySelector('[data-loot-consumables]'),confirm=dialog.querySelector('[data-loot-confirm]');
+ const takeAll=dialog.querySelector('[data-loot-take-all]');
  let session=null;
  const doc=dialog.ownerDocument;
  // Reuse the operative's anatomical artwork, with isolated SVG identifiers.
@@ -122,12 +123,36 @@ export function createLootDialog(dialog,{getSim,commit,focus}){
  const chosen=()=>[...layout.querySelectorAll('[data-loot-choices] input:checked')].map(e=>e.value);
  const selectedConsumables=()=>({rounds:Number(layout.querySelector('[data-loot-rounds]')?.value??0),keycards:Number(layout.querySelector('[data-loot-keycards]')?.value??0),medkit:!!layout.querySelector('[data-loot-medkit]')?.checked,...(layout.querySelector('[data-loot-jammer]')?.checked?{jammer:true}:{})});
  const selection=()=>({guard:session.guard,ids:chosen(),consumables:selectedConsumables()});
+ const allSelection=()=>({guard:session.guard,ids:[...layout.querySelectorAll('[data-loot-choices] input')].map(e=>e.value),consumables:{
+  rounds:Number(layout.querySelector('[data-loot-rounds]')?.max??0),
+  keycards:Number(layout.querySelector('[data-loot-keycards]')?.max??0),
+  medkit:!!layout.querySelector('[data-loot-medkit]'),
+  ...(layout.querySelector('[data-loot-jammer]')?{jammer:true}:{})
+ }});
+ function fillAll(){
+  for(const input of layout.querySelectorAll('input')){
+   if(input.type==='checkbox')input.checked=true;
+   else if(input.type==='number'){input.value=input.max;input.dispatchEvent(new Event('input',{bubbles:true}));}
+  }
+ }
+ takeAll.onclick=()=>{
+  if(!session)return;
+  const sim=getSim();if(sim!==session.sim)return;
+  const all=allSelection(),p=sim.previewSearch(session.index,all);
+  if(p?.guard!==session.guard)return;
+  if(p.ok){if(commit(session.index,all))dialog.close();else refresh();return;}
+  if(p.reason==='capacity'){fillAll();refresh();return;}
+  refresh();
+ };
  function refresh(){
   if(!session)return;
   const sim=getSim(),a=sim.state.agents[session.index];
   const p=sim===session.sim&&a?sim.previewSearch(session.index,selection()):null;
   const valid=p?.guard===session.guard&&p.ok;
   confirm.disabled=!valid;
+  const bulk=sim===session.sim&&a?sim.previewSearch(session.index,allSelection()):null;
+  takeAll.disabled=bulk?.guard!==session.guard||(!bulk.ok&&bulk.reason!=='capacity');
+  takeAll.title=bulk?.reason==='capacity'?'No cabe todo: seleccionar para ajustar la carga':'Recoger todo el material disponible en una sola acción';
   const load=p?.load;
   const empty=chosen().length===0&&!selectedConsumables().rounds&&!selectedConsumables().keycards&&!selectedConsumables().medkit&&!selectedConsumables().jammer;
   if(load&&p.guard===session.guard){

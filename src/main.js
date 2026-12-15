@@ -16,6 +16,7 @@ import {fieldActorTarget} from './fieldActorTarget.js';
 import {renderTransferControls} from './carriedLootTransferView.js';
 import {createLootDialog} from './lootDialog.js';
 import {weaponDisplaySummary,attackDisplayOutcome,attackBlockLabel,attackMarkerLabel} from './weaponDisplay.js';
+import {AIM_ZONES} from './aimedShot.js';
 import {renderDiscardControls} from './carriedLootDiscard.js';
 import {missionEquipmentUse} from './equipmentUse.js';
 import {reconScope} from './reconnaissance.js';
@@ -320,6 +321,27 @@ function hoverField(x,y,alt=false){
  setFieldCursor(!plan?.ok?'blocked':enemy>=0?'attack':'move');
 }
 const fireMenu=el('fire-menu');
+const aimDialog=document.createElement('dialog');aimDialog.id='aimed-shot-dialog';aimDialog.setAttribute('aria-labelledby','aimed-shot-title');
+aimDialog.innerHTML='<header><h2 id="aimed-shot-title">Disparo localizado</h2><form method="dialog"><button aria-label="Cancelar apuntado">Cerrar</button></form></header><p data-aim-caption></p><div data-aim-zones></div>';
+document.body.append(aimDialog);
+aimDialog.addEventListener('close',focusGame);
+function openAimedShot(enemy){
+ const a=sim.selection()[0],target=sim.state.guards[enemy];
+ if(!a||!target||!squadObservesGuard(sim,target))return;
+ const initialSim=sim,selected=sim.state.selected,unknown=isUnidentifiedSlot(a.loadout.slots[a.loadout.activeSlot]);
+ aimDialog.querySelector('[data-aim-caption]').textContent=a.name+' · Puntería '+a.skills.marksmanship+' · Elige zona del juego';
+ const list=aimDialog.querySelector('[data-aim-zones]');
+ list.replaceChildren(...AIM_ZONES.map(zone=>{
+  const plan=sim.previewAimedAttack(enemy,zone.id),button=document.createElement('button');
+  button.type='button';button.dataset.aimZone=zone.id;button.disabled=!plan?.ok;
+  const title=document.createElement('strong');title.textContent=zone.label;
+  const detail=document.createElement('small');detail.textContent=plan?(unknown?'Acierto y daño desconocidos':plan.hitChance+'% acierto · '+plan.criticalChance+'% crítico si acierta')+' · '+plan.ap+' AP'+(!plan.ok?' · '+attackBlockLabel(plan.reason):''):'No disponible';
+  button.append(title,detail);
+  button.onclick=()=>{if(sim!==initialSim||sim.state.selected!==selected||!squadObservesGuard(sim,target))return;const ok=sim.aimedAttack(enemy,zone.id);if(ok){aimDialog.close();tone(480);sync();}else{button.disabled=true;tone(125);}};
+  return button;
+ }));
+ aimDialog.showModal();
+}
 const touchPhone=window.matchMedia(PHONE_QUERY),touchOrders=createTouchOrderMode();
 const touchOrderButton=document.createElement('button');touchOrderButton.type='button';touchOrderButton.id='touch-orders';touchOrderButton.className='action';touchOrderButton.hidden=true;
 touchOrderButton.innerHTML='<span class="action-icon" aria-hidden="true">◎</span><span class="action-name">Órdenes</span>';touchOrderButton.setAttribute('aria-pressed','false');
@@ -404,6 +426,7 @@ function openContextMenu(wx,wy,clientX,clientY){
   const plan=sim.previewAttack(enemy,mode);if(!plan)continue;
   menuButton(options,FIRE_MODES[mode].label,(isUnidentifiedSlot(a.loadout.slots[a.loadout.activeSlot])?'Acierto desconocido':plan.hitChance+'% acierto')+' · '+plan.ap+' AP · '+plan.rounds+' balas · '+attackDisplayOutcome(plan,isUnidentifiedSlot(a.loadout.slots[a.loadout.activeSlot]))+(!plan.ok?' · '+reasons[plan.reason]:''),plan.ok,()=>{const ok=sim.attack(enemy,mode);tone(ok?480:125);sync();},{mode});
  }
+ if(enemy>=0&&previewAvailable()&&sim.previewAttack(enemy)){const plan=sim.previewAimedAttack(enemy,'torso');if(plan)menuButton(options,'Apuntar','Disparo localizado · '+plan.ap+' AP · 1 bala',plan.ok,()=>openAimedShot(enemy),{mode:'aim'});}
  for(const act of contextActions(index,wx,wy))menuButton(actions,act.label,act.detail,act.ok,act.run,{action:act.id});
  const device=contextDeviceOrder(sim,index,wx,wy),ally=sim.state.agents.findIndex(p=>p.hp>0&&Math.hypot(p.x-wx,p.y-wy)<.4);
  if(device&&enemy<0&&ally<0){
@@ -1461,7 +1484,7 @@ window.addEventListener('keydown',e=>{
   if(!back.hidden&&!back.disabled){e.preventDefault();back.click();}
   return;
  }
- if(el('loot-dialog').open||el('known-map-dialog')?.open)return;
+ if(el('loot-dialog').open||el('known-map-dialog')?.open||aimDialog.open)return;
  if(e.target?.closest?.('#controls-help'))return;
  if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&!e.altKey&&e.code==='KeyZ'&&!e.target?.closest?.('input,textarea,[contenteditable="true"]')&&camera&&!briefing&&!fireMenu.open){e.preventDefault();if(!e.repeat)undoAction();return;}
  if(e.code==='KeyI'&&!e.defaultPrevented&&!e.isComposing&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.shiftKey&&camera&&!fireMenu.open&&!e.target?.closest?.('input,textarea,select,[contenteditable="true"]')&&!e.target?.isContentEditable){

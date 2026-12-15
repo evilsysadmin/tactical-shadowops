@@ -542,13 +542,26 @@ try{
  await page.keyboard.press('Enter');assert.ok(await page.locator('#fire-menu').isVisible());
  await page.locator('#fire-menu-close').click();
  await page.locator('#fire-menu [data-context-group="attack"]').click();
- assert.equal(await page.locator('#fire-menu [data-mode]').count(),3);
+ assert.deepEqual(await page.locator('#fire-menu [data-mode]').evaluateAll(options=>options.map(option=>option.dataset.mode).sort()),['aim','auto','burst','single'],'localized attack adds a fourth option without replacing basic fire');
  assert.ok((await page.locator('[data-mode="burst"]').textContent()).includes('3 AP · 3 balas · 66 daño'));
+ assert.ok(await page.locator('[data-mode="aim"]').count()===1,'localized attack is offered separately from basic fire');
  assert.ok(await page.evaluate(()=>{const close=document.querySelector('#fire-menu-close').getBoundingClientRect();return [...document.querySelectorAll('#fire-menu .context-action')].every(b=>{const r=b.getBoundingClientRect();return r.right<=close.left||r.left>=close.right||r.bottom<=close.top||r.top>=close.bottom;});}),'categorized desktop radial close does not overlap any command');
  assert.equal(await page.locator('#unit-ap-0').textContent(),wheelAP);
  assert.equal(await page.locator('#unit-ammo-0').textContent(),'12/12 · 36');
  await capture(page,{path:'artifacts/desktop-expanded-radial.png'});
  await page.keyboard.press('Escape');assert.ok(await page.locator('#fire-menu').isHidden());
+ {const b=await canvas.boundingBox();await page.mouse.click(b.x+b.width*5.5/20,b.y+b.height*4.5/13,{button:'right'});}
+ await page.locator('#fire-menu [data-context-group="attack"]').click();
+ await page.locator('#fire-menu [data-mode="aim"]').click();
+ const aimPicker=page.getByRole('dialog',{name:'Disparo localizado'});
+ await aimPicker.waitFor({state:'visible'});
+ const aimZones=aimPicker.locator('[data-aim-zone]');
+ assert.equal(await aimZones.count(),4);
+ for(const quote of await aimZones.allTextContents())assert.match(quote,/\d+% acierto · \d+% crítico si acierta · 4 AP/);
+ await aimPicker.getByRole('button',{name:'Cancelar apuntado'}).click();
+ await aimPicker.waitFor({state:'hidden'});
+ assert.equal(await page.locator('#unit-ap-0').textContent(),wheelAP,'cancelling aim spends no AP');
+ assert.equal(await page.locator('#unit-ammo-0').textContent(),'12/12 · 36','cancelling aim spends no ammunition');
  await clickWorld(5.5,4.5);await page.waitForFunction(()=>document.querySelector('#mission-phase').textContent.includes('ESCUADRA')&&document.querySelector('#unit-ap-0').textContent==='2/6 AP');
  await hoverWorld(5.5,4.5);await page.waitForFunction(()=>document.querySelector('#move-preview').textContent.includes('Neutralización'));
  assert.equal(await page.locator('#unit-ammo-0').textContent(),'11/12 · 36');assert.equal(await page.locator('#unit-ammo-1').textContent(),'12/12 · 36');assert.ok(await page.locator('#reload-weapon').isEnabled());
@@ -1533,10 +1546,10 @@ try{
    await modal.getByRole('button',{name:'Deseleccionar toda la munición de reserva'}).tap();
    assert.equal(await modal.locator('[data-loot-rounds]').inputValue(),'0');
    assert.ok(await modal.locator('[data-loot-confirm]').isDisabled(),'clearing a bulk selection does not commit loot');
-   await modal.locator('[data-loot-choices] input').check();
-   assert.ok(await modal.locator('[data-loot-confirm]').isEnabled(),'equipment selection after reopen: '+await modal.locator('[data-loot-status]').textContent());
-   await modal.locator('[data-loot-confirm]').click();
+   assert.ok(await modal.locator('[data-loot-take-all]').isEnabled());
+   await modal.locator('[data-loot-take-all]').tap();
    await modal.waitFor({state:'hidden'});
+   await phone.waitForFunction(key=>{const g=JSON.parse(localStorage.getItem(key))?.sim?.state?.guards?.[0];return g?.searched&&g.inventory.rounds===0&&g.inventory.medkits===0&&g.inventory.keycards===0&&g.recoveredObjects?.length===1;},saveKey);
   }finally{await mobileLoot.close();}
   // Real touch hold over a camera, with stable saved gameplay state.
   const cameraFixture=JSON.parse(JSON.stringify(fixture)),cameraState=cameraFixture.sim.state;
@@ -1771,8 +1784,15 @@ try{
   assert.equal(await files.inputValue(),'main');
   await patronPage.getByRole('button',{name:'Expediente siguiente'}).click();
   assert.equal(await patronPage.locator('[data-nexo-dossier]:visible').count(),1);
-  await patronPage.getByRole('button',{name:'Expediente anterior'}).click();
+  const previousFile=patronPage.getByRole('button',{name:'Expediente anterior'}),nextFile=patronPage.getByRole('button',{name:'Expediente siguiente'});
+  await previousFile.focus();await patronPage.keyboard.press('Enter');
   assert.equal(await files.inputValue(),'main');
+  assert.ok(await files.evaluate(select=>select===document.activeElement),'reaching the first dossier keeps keyboard focus');
+  const fileCount=await files.locator('option').count();
+  await files.selectOption({index:fileCount-2});
+  await nextFile.focus();await patronPage.keyboard.press('Enter');
+  assert.ok(await nextFile.isDisabled(),'reached the last dossier');
+  assert.ok(await files.evaluate(select=>select===document.activeElement),'reaching the last dossier keeps keyboard focus');
   await files.selectOption('job:rook-warehouse');
   assert.ok(await patronPage.locator('[data-side-job="rook-warehouse"]').isVisible());
   const offer=patronPage.locator('[data-side-job="rook-warehouse"]');
@@ -1964,6 +1984,7 @@ try{
   assert.equal(await missingArt.getAttribute('aria-hidden'),'true','salvage art is decorative beside the item name');
   assert.equal(await missingArt.locator('.weapon-art-placeholder').textContent(),'◇','missing art does not repeat the recovered item name');
   assert.equal(await recovered.locator('.salvage-quantity').textContent(),'×1');
+  assert.match(await report.locator('#report-salvage-value').textContent(),/Reventa orientativa de accesorios: \d+ CR \(no ingresados\)/);
   const settled=await wallet();
   assert.equal(settled.settled,deployed.issued);
   assert.equal(settled.equipmentUnits.accessories.optic,(deployed.equipmentUnits.accessories.optic??0)+1);

@@ -1,0 +1,231 @@
+/* Material-led operations desk. Paper/wood samples are cropped from the
+   approved Muelle 9 concept, not a flattened UI. All content stays live. */
+body[data-deployment=briefing] {
+  --desk-paper:url("data:image/webp;base64,UklGRi4BAABXRUJQVlA4ICIBAADQCACdASpgAGAAPslkqVGnpSQjoOpI8BkJaWtzsA4tEDH/Jxzs3hWREseaqDC4r6nOQf6UrO5bkJnDMES21crW/xhOG3lTvyzBObVtOr0AAP7pttC5ubvaazse3kQjZ33QUZ3VRcwJfKMOX2zV62RbHZrIv/g3QPdmJKQDfhtTAl9PRH6D71XZ1589ZYMc00rf0Ca/lrbazYlZyw2WhRPSajHdE+G/n3l0A+sDfnQfLeigSd4aOanTiLZUWKUsdEATgdOX7dAD+sAFnH864OruMzp4ngPMmr0BfJJIZoy+NH81PD43bOx4hTBfL9HPn2V4e/YN1V9kS+D4hJNv8OcbM96thAfnBQkwYvMxQRr3t+TQW2sfmetVUPjV1chLHIAAAA==");
+  --desk-wood:url("data:image/webp;base64,UklGRswAAABXRUJQVlA4IMAAAADQBgCdASqAAEAAPslkqlIqJS0roQlJoBkJaW0xX0kBOAqAACmvrhhppimivgqUpMOAfO+BAoSZ7bMD8M4zoOAA/vL2KhFYZbOHTCMWJIeMByeFYaHso7NW/bgzDd6B+PWp4q23e8/MUhz56K2Kch1luV1CC/tOZ8f1tc5Q20rork1qll7l8sneRiW7UKK+HvMOLEjUIOVUoxBZtBICurlaG92DIdAZNcLlDgyHEZoPbTDgkjy12rw2VgsswIOtEAA=");
+  --desk-ink:#261e17;
+  --desk-cream:#efe3c9;
+  --desk-brass:#e2bb79;
+  background-color:#211911;
+  background-image:radial-gradient(ellipse at 86% 0%,#d19b493a,transparent 46%),linear-gradient(180deg,#0e121434,#100d0b90),var(--briefing-art,none),var(--desk-wood);
+  background-size:cover,cover,cover,128px 64px;
+  background-position:center;
+}
+body[data-deployment=briefing] #predeployment-screen {
+  background:linear-gradient(105deg,#0c1012b0,#15141345 55%,#0b0e1090);
+  border:1px solid #aa86565e;
+  border-radius:4px;
+  box-shadow:inset 0 0 50px #100b0870,0 16px 54px #0009;
+}
+#predeployment-screen #mission-briefing .briefing-head {
+  gap:4px 12px;
+  margin-bottom:12px;
+  padding-bottom:9px;
+  border-bottom:1px solid #b18b5f80;
+  background:linear-gradient(90deg,#0b1115cc,transparent);
+}
+#predeployment-screen #mission-briefing .briefing-head>small {color:var(--desk-brass);letter-spacing:.16em}
+#predeployment-screen #mission-briefing .briefing-head .briefing-operation {
+  color:var(--desk-cream);font-family:Georgia,serif;font-size:clamp(28px,2.6vw,42px);line-height:1.04;letter-spacing:0;
+}
+#predeployment-screen #mission-briefing #briefing-campaign:not([hidden]) {flex-basis:100%}
+#predeployment-screen #mission-briefing .briefing-head :is(#open-fixer-market,#open-stock-briefing) {
+  background:linear-gradient(180deg,#354348,#152026);border:1px solid #8e9b91;box-shadow:inset 0 1px #ffffff18,0 2px 6px #0008;
+  color:#e7e6d9;border-radius:3px;min-height:36px;
+}
+#predeployment-screen #mission-briefing .briefing-head #open-fixer-market {border-color:#6baf99;color:#c6ebd9}
+#predeployment-screen #mission-briefing .briefing-grid {
+  display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1.05fr);
+  grid-template-areas:"plan mission squad";grid-template-rows:auto;
+  align-content:start;align-items:start;gap:clamp(12px,1.3vw,24px);flex:1 0 auto;
+}
+#predeployment-screen #mission-briefing .briefing-file {display:contents}
+/* Board: actual reconnaissance canvas on a worn, pinned metal frame. */
+#predeployment-screen #mission-briefing .briefing-map {
+  grid-area:plan;position:relative;display:flex;flex-direction:column;min-width:0;width:100%;box-sizing:border-box;
+  padding:7px;overflow:visible;border:1px solid #9c855f;border-radius:3px;
+  background:linear-gradient(120deg,#5b4a32,#212b2b 25%,#4c4a3e 75%,#30271d);
+  box-shadow:0 6px 2px #100c09,0 12px 24px #0008,inset 0 0 0 2px #e0b77435;
+}
+#predeployment-screen #mission-briefing .briefing-map::before,
+#predeployment-screen #mission-briefing .briefing-map::after {
+  content:"";position:absolute;top:3px;width:10px;height:10px;z-index:1;pointer-events:none;border-radius:50%;
+  background:radial-gradient(circle at 30% 25%,#f4d8a4,#a9763e 36%,#422c19 72%);
+  box-shadow:1px 2px 3px #000b;
+}
+#predeployment-screen #mission-briefing .briefing-map::before {left:4px}
+#predeployment-screen #mission-briefing .briefing-map::after {right:4px}
+#predeployment-screen #mission-briefing .briefing-map canvas {
+  display:block;width:100%;height:auto;max-height:47dvh;object-fit:contain;aspect-ratio:auto;
+  background:#0d2430;outline:1px solid #729b95;outline-offset:-1px;
+}
+#predeployment-screen #mission-briefing .briefing-map figcaption {
+  order:-1;min-width:0;padding:9px 8px;line-height:1.4;background:linear-gradient(110deg,#173b43,#0c222a);
+  border-bottom:1px solid #6f9e96;color:#d0dfd6;font-size:10px;
+}
+#predeployment-screen #mission-briefing .briefing-map figcaption>span:first-child {
+  text-transform:uppercase;letter-spacing:.09em;color:#d7e5df;font-weight:700;
+}
+/* Layered paper files: real material sample, separate ink, no baked text. */
+#predeployment-screen #mission-briefing .briefing-intel-col,
+#predeployment-screen #mission-briefing .briefing-squad .briefing-operative {
+  position:relative;min-width:0;box-sizing:border-box;
+  color:var(--desk-ink);
+  background-color:#cdb592;
+  background-image:linear-gradient(130deg,#f3e5c76e,#b38e6230 65%,#8d643937),var(--desk-paper);
+  background-size:auto,96px 96px;
+  border:1px solid #92784f;border-radius:2px;
+  box-shadow:inset 0 0 16px #77512c39,2px 3px 0 #af9066,4px 6px 0 #6d5537,0 10px 24px #0008;
+}
+#predeployment-screen #mission-briefing .briefing-intel-col {grid-area:mission;padding:11px 12px 12px;}
+#predeployment-screen #mission-briefing .briefing-intel-col::before {
+  content:"CONFIDENCIAL";display:block;width:max-content;max-width:100%;margin:0 0 9px auto;padding:2px 6px;
+  border:2px solid #8d3932;color:#8d3932;font:700 10px ui-monospace,monospace;letter-spacing:.09em;transform:rotate(-3deg);
+}
+#predeployment-screen #mission-briefing .briefing-grid h3 {font-size:10px;letter-spacing:.13em;margin:8px 0 5px;padding:0;border:0}
+#predeployment-screen #mission-briefing .briefing-intel-col>h3 {
+  color:#f1d29a;background:linear-gradient(90deg,#252622,#39342a);padding:6px 8px;margin:8px -3px 5px;
+  border-bottom:1px solid #907549;
+}
+#predeployment-screen #mission-briefing .briefing-objectives {gap:0}
+#predeployment-screen #mission-briefing .briefing-objectives li {
+  background:none;border-radius:0;border-left:3px solid #706d53;padding:7px 8px;border-bottom:1px solid #775b3c55;
+}
+#predeployment-screen #mission-briefing .briefing-objectives li.primary {background:#292c27;border-left-color:#d6aa54;border-bottom:0}
+#predeployment-screen #mission-briefing .briefing-objectives li.extraction {border-left-color:#286b50}
+#predeployment-screen #mission-briefing .briefing-objectives li.optional {border-left-color:#246279}
+#predeployment-screen #mission-briefing #briefing-objective {
+  color:#fff1d2;font-family:Georgia,serif;font-size:clamp(15px,1.14vw,21px);line-height:1.25;font-weight:700;
+}
+#predeployment-screen #mission-briefing .briefing-objectives li:not(.primary) p {color:#30261c;font-size:clamp(12px,1vw,15px);line-height:1.32}
+#predeployment-screen #mission-briefing .briefing-threat {gap:1px;background:#282c29;padding:3px 5px}
+#predeployment-screen #mission-briefing .briefing-threat>div {background:none;border:0;border-radius:0;padding:5px 6px}
+#predeployment-screen #mission-briefing .briefing-threat>div+div {border-left:1px solid #a4916755}
+#predeployment-screen #mission-briefing .briefing-threat dt {color:#eee2c9;font-size:11px;line-height:1.3}
+#predeployment-screen #mission-briefing .threat-meter {flex-wrap:wrap}
+#predeployment-screen #mission-briefing .threat-meter span {color:#fff1d2;font-size:11px;margin-left:2px}
+#predeployment-screen #mission-briefing .threat-meter i {width:12px}
+#predeployment-screen #mission-briefing .briefing-intel-col .briefing-disclosure,
+#predeployment-screen #mission-briefing .briefing-intel-col .dossier-journal {
+  color:#32271a;background:#ede1c12e;border-color:#785d405e;
+}
+#predeployment-screen #mission-briefing .briefing-intel-col :is(summary,legend,label,small,.briefing-note,.briefing-mode) {color:#30271e}
+#predeployment-screen #mission-briefing .briefing-intel-col summary {min-height:32px}
+#predeployment-screen #mission-briefing .briefing-intel-col #briefing-security {color:#164c60}
+#predeployment-screen #mission-briefing .briefing-contract-card {
+  background:linear-gradient(110deg,#b38a4c26,#ead6a730);
+  border:1px solid #967347;border-radius:1px;margin-top:8px;padding:7px 9px;
+}
+#predeployment-screen #mission-briefing .briefing-contract-card>h3 {color:#53371b}
+#predeployment-screen #mission-briefing .briefing-contract-card strong {color:#3a2615}
+#predeployment-screen #mission-briefing .briefing-contract-card p {color:#30261c}
+#predeployment-screen #mission-briefing .briefing-roster {grid-area:squad;position:static;min-width:0;width:100%}
+#predeployment-screen #mission-briefing .briefing-roster>h3 {
+  color:#f1d29a;background:linear-gradient(90deg,#3b3226,#171e20);border-bottom:1px solid #b59361;padding:7px 10px;margin:0 0 8px;
+}
+#predeployment-screen #mission-briefing .briefing-squad {display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+#predeployment-screen #mission-briefing .briefing-squad .briefing-operative {
+  --portrait-size:clamp(48px,4.6vw,82px);display:grid;
+  grid-template-columns:var(--portrait-size) minmax(0,1fr) auto;grid-template-rows:auto auto auto auto auto;
+  align-items:center;align-content:start;gap:4px 8px;padding:9px;white-space:normal;
+}
+#predeployment-screen #mission-briefing .briefing-squad #briefing-1 {
+  background-image:linear-gradient(130deg,#e1dec264,#9d8b7133 65%,#726a5033),var(--desk-paper);
+}
+#predeployment-screen #mission-briefing .briefing-operative::before {
+  content:"";position:absolute;top:-7px;left:8px;width:10px;height:27px;border:2px solid #b5b4a3;border-right-color:#6b6251;
+  border-radius:7px;box-shadow:1px 2px 3px #241b1470;transform:rotate(15deg);pointer-events:none;z-index:1;
+}
+#predeployment-screen #mission-briefing .briefing-operative .op-badge {
+  grid-column:1;grid-row:1/3;align-self:start;width:var(--portrait-size);height:var(--portrait-size);border-radius:1px;
+  border:2px solid #e8d7b4;box-shadow:0 2px 5px #342519aa;box-sizing:border-box;
+}
+#predeployment-screen #mission-briefing .briefing-operative .op-head {grid-column:2/-1;grid-row:1;gap:2px}
+#predeployment-screen #mission-briefing .briefing-operative .op-head strong {color:#272016;font-size:clamp(19px,1.6vw,26px);line-height:1.05}
+#predeployment-screen #mission-briefing .briefing-operative .briefing-service {color:#362b1e;font-size:11px;line-height:1.25}
+#predeployment-screen #mission-briefing .briefing-operative .op-perks {grid-column:2/-1;grid-row:2;gap:3px}
+#predeployment-screen #mission-briefing .briefing-operative .op-perks span {
+  color:#34230e;background:#d6a64e;border:1px solid #936d33;border-radius:3px;padding:1px 5px;font-size:10px;
+}
+#predeployment-screen #mission-briefing .briefing-operative .op-skills {
+  grid-column:1/-1;grid-row:3;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px 6px;border-top:1px solid #71573555;padding-top:4px;
+}
+#predeployment-screen #mission-briefing .briefing-operative .op-skill,
+#predeployment-screen #mission-briefing .briefing-operative .op-skill b {color:#463520}
+#predeployment-screen #mission-briefing .briefing-operative .op-skill::after {display:none}
+#predeployment-screen #mission-briefing .briefing-operative .op-kit {
+  grid-column:1/3;grid-row:4;color:#33291d;border:0;padding:0;font-size:11px;line-height:1.35;
+}
+#predeployment-screen #mission-briefing .briefing-operative>.briefing-weapon-art {
+  grid-column:3;grid-row:4;justify-self:end;align-self:center;max-width:114px;flex-wrap:wrap;
+}
+#predeployment-screen #mission-briefing .briefing-operative .op-cta {
+  grid-column:1/-1;grid-row:5;justify-self:end;color:#214c46;font-weight:700;white-space:normal;
+}
+#predeployment-screen #mission-briefing .briefing-squad .briefing-operative:hover {
+  border-color:#f6d69d;box-shadow:inset 0 0 12px #fff3d436,2px 3px 0 #af9066,4px 6px 0 #6d5537,0 12px 25px #0009;
+}
+#predeployment-screen #mission-briefing .briefing-squad .briefing-operative:focus-visible {outline:3px solid #fcda91;outline-offset:3px}
+#predeployment-screen #mission-briefing .briefing-actions {
+  position:sticky;bottom:0;z-index:3;flex:none;justify-content:center;gap:12px;margin-top:10px;
+  padding:8px 0 max(6px,env(safe-area-inset-bottom));border-top:1px solid #b18b5f80;
+  background:linear-gradient(180deg,#151313ee,#211a13),var(--desk-wood);box-shadow:0 -6px 16px #100d0a60;
+}
+#predeployment-screen #mission-briefing .briefing-actions #deploy-squad:not(:disabled) {
+  min-height:46px;min-width:min(320px,100%);color:#231a0d;font-weight:900;letter-spacing:.08em;
+  border:1px solid #ffe4a0;border-radius:3px;
+  background:linear-gradient(180deg,#f6d88c 0%,#c89748 48%,#b07b33 51%,#e0b765 100%);
+  box-shadow:inset 0 0 0 2px #775025,inset 0 0 14px #ffe4a060,0 4px 0 #5c3a19,0 6px 16px #e9b35d30;
+}
+#predeployment-screen #mission-briefing .briefing-actions #deploy-squad:not(:disabled):hover {filter:brightness(1.13)}
+#predeployment-screen #mission-briefing #briefing-back {background:#20272a;border-color:#87745a;color:#efe2c8;min-height:44px}
+@media(min-width:1181px) and (max-height:790px) {
+  #predeployment-screen #mission-briefing .briefing-head {margin-bottom:8px;padding-bottom:7px}
+  #predeployment-screen #mission-briefing .briefing-intel-col {padding:8px}
+  #predeployment-screen #mission-briefing .briefing-intel-col::before {margin-bottom:5px}
+  #predeployment-screen #mission-briefing .briefing-objectives li {padding:5px 6px}
+  #predeployment-screen #mission-briefing .briefing-grid {gap:12px}
+  #predeployment-screen #mission-briefing .briefing-squad .briefing-operative {padding:7px;gap:3px 6px}
+  #predeployment-screen #mission-briefing .briefing-map canvas {max-height:42dvh}
+}
+@media(max-width:1180px) {
+  #predeployment-screen #mission-briefing .briefing-grid {
+    grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);
+    grid-template-areas:"plan mission" "squad squad";gap:16px;
+  }
+  #predeployment-screen #mission-briefing .briefing-squad {grid-template-columns:repeat(2,minmax(0,1fr))}
+  #predeployment-screen #mission-briefing .briefing-map canvas {max-height:none}
+}
+@media(max-width:760px) {
+  #predeployment-screen #mission-briefing .briefing-head {padding-right:0}
+  #predeployment-screen #mission-briefing .briefing-grid {grid-template-columns:minmax(0,1fr);grid-template-areas:"plan" "mission" "squad"}
+  #predeployment-screen #mission-briefing .briefing-squad {grid-template-columns:minmax(0,1fr)}
+  #predeployment-screen #mission-briefing .briefing-squad .briefing-operative {--portrait-size:62px;padding:10px}
+  #predeployment-screen #mission-briefing .briefing-actions {flex-direction:column-reverse;align-items:stretch}
+  #predeployment-screen #mission-briefing .briefing-actions>button {width:100%;min-width:0}
+}
+@media(max-width:380px) {
+  #predeployment-screen #mission-briefing .briefing-squad .briefing-operative {grid-template-columns:var(--portrait-size) minmax(0,1fr)}
+  #predeployment-screen #mission-briefing .briefing-operative .op-kit {grid-column:1/-1}
+  #predeployment-screen #mission-briefing .briefing-operative>.briefing-weapon-art {grid-column:2;grid-row:5;justify-self:start}
+  #predeployment-screen #mission-briefing .briefing-operative .op-cta {grid-row:6}
+}
+@media(prefers-reduced-motion:reduce) {
+  #predeployment-screen #mission-briefing .briefing-operative {transition:none;transform:none}
+}
+
+/* Original concept crops, alpha-masked into two small noninteractive props.
+   Wide desks only; the working controls own the available space. */
+@media(min-width:1440px) and (min-height:800px) {
+  #predeployment-screen #mission-briefing .briefing-head {position:relative;padding-right:140px;min-height:80px}
+  #predeployment-screen #mission-briefing .briefing-head::after {
+    content:"";position:absolute;right:13px;top:15px;width:105px;height:81px;pointer-events:none;
+    background:url("data:image/webp;base64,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") center/contain no-repeat;
+    filter:drop-shadow(3px 6px 5px #0009);
+  }
+  #predeployment-screen #mission-briefing .briefing-actions::after {
+    content:"";position:absolute;right:18px;bottom:2px;width:60px;height:58px;pointer-events:none;
+    background:url("data:image/webp;base64,UklGRtIFAABXRUJQVlA4WAoAAAAQAAAASgAARwAAQUxQSAwDAAABX8agbSNJ5/T4k/4hREQevvM6hNyzPMrLIO+JEpQMhglzTSUKp9wbeRYR5HdCQdtGzrV/+58/4gkhov8hsgC4qkoNAHisHUqSG/9W5l5L9SjIsm27bZv3HkBSpKrNZju9t/n/ZAQZQH57T9RFiiRIgkhRBTCAiJgAOC96DsHBnajBUPST24l7WPH1q+hMwCB+/OpBwg6rvr1dla3SDYPk0avHd0MXD1PZx7oVdaMV+dHjV4/uRh4cXxOnYiOkNuhHN/Hje6GHcEryuBDbutEDg+hWDHnkwamRgIhtfTof+sl1CtnyF5wTHY+LdIhn88Lnj+5eenB2OQt7pTxTy3h66YKOihdTcR7VwoIQ9OyKbCvO4wyWoG81XakzSBmMpUZisSzlGTqnBxqrev2rOJniQ5/rBGoz38pTwWDYR61AimxVn6ZzJ0MGmjfzX8VJZNvru6C7EttFoU6gmNND7QCK6VweJ2k84GBgm2+K5qiG+T6aAHL9Y6OO4A13Cczczn4U6rBJyxwwtFv/nDcH4T1BZArU80/z7hAWCQbmZp/eFYcMImlS+/PLutuHo6FCg6Ccfc33sYgITFbr31O+px/WzCholz9C3DUZ5WgWVPOn/g53wgowXK1fTXZ4UbM0DfLQ3xEkIzKOHPqPLtMh2NK7dd23xuhezG1B4a0J2NK7ue5bY3g/5rag6PYEbeHeugrAlsO7EbcBuQGj6PYF2sAJU8+7vgrAhnw05mw4ICsAEbartbQDANTThbBGl81ya8DmZ9ZZo/q9lNZoZrPKGt16vrUGZL/XnQ3Uf+XvXFlAFqoPIPO8sUC2AQ4gF9PCPPljMwAA4Gnsm4aMKv4fjsKBYYh1dQH/d72rkMziVG/YDuVfXXKj0KOyhN04HntGcYfVck/XdK1J6DJRw75smgMaJFsh94FYFZUyhkisSjiUD31SpjhMlt1BgECeYwZxEg0c64cjMgJFKdRx0YCUAYrqrIGjiXNipN+WilIdBwoH40A79ZFEB6fEUTxA3fI3VQ2ndcdppJn6/lrJAwBWUDggoAIAAHAPAJ0BKksASAA+yVynTyekoyImczwA8BkJZWmPqAG/Roco5vaydEV5saCeGRm0BV3vvpQE5A5o58oEN4/dKGFQNUWe9V7IT7VkcSKJG1Yc/RCKknIZqGECIEEALkd+njlzVn2hatbKeddOcxSM2V4ygzhTO6INjEe5s9fq/4xu3/1k0AD++kx+T9h//9XXPk+hkK9yAr6pbW1WogAFCRJQIJQlTDvJfLDWnCXYuVYMPhhOxY44mDCYptwlMl9Kp/eNtvgUDcNeIHEV5h8E6T5dnBKjg+3MlkCm7ytemx3vkMOP24HMyNA7lNed7vV+TuKVLE+NgvZAHph+7gkyAIchBT6dbjhfz2v/H375j+XNvFcDqMMXNm9LhnITq1nnZiAF/V7RP2AdJfjWl3TDu1lkR3q3RNmvedLAIjV3FQcX0SGEyNHnmnmZ+NWBnXBGHTN0kL6pGlJjo3f5kzqqNqqzBjj3grQyspFd8J3VhImbpDh7a25VAjU/uPgpQ1KsgsbwAAUZaMrUUYlPAquUWVIqolonGL9Xi52n3s3634/JCUuhrevrECZ+cRoav4z5gpTcqsHuzGLglbwLwwdp5wGvYEIrp3EFJYgrVoy3oaz7iBs13bmUwvbAdGjfw0v965d7FhR6ZVxULFvcVfE3FfSBOnP/dw9/BX7QmO/LeXZ10/fTyqn0mzfSBRa/lFmswxMF8AkF7yljwbCCghQPssmuamjKMxXHkqYwybXQo/QtyMTnUR12EJ5fGMdJvR3rrIoFcfSPZL8EhNn8MOflTFML0BDiTrZ1a1IhrzM0by8aNfhYdHgV+V77MepwjOJnwgLQaeJn2JhRq4rrRnt5nSEymajSwyPe/vTpkZ27bU8IUDSEI8jQbP7pttS1+8HQAA==") center/contain no-repeat;
+    filter:drop-shadow(2px 4px 3px #0009);
+  }
+}

@@ -322,25 +322,44 @@ function hoverField(x,y,alt=false){
 }
 const fireMenu=el('fire-menu');
 const aimDialog=document.createElement('dialog');aimDialog.id='aimed-shot-dialog';aimDialog.setAttribute('aria-labelledby','aimed-shot-title');
-aimDialog.innerHTML='<header><h2 id="aimed-shot-title">Disparo localizado</h2><form method="dialog"><button aria-label="Cancelar apuntado">Cerrar</button></form></header><p data-aim-caption></p><div data-aim-zones></div>';
+aimDialog.innerHTML='<header><h2 id="aimed-shot-title">Disparo localizado</h2><form method="dialog"><button aria-label="Cancelar apuntado">Cerrar</button></form></header><p data-aim-caption></p><div data-aim-zones role="group" aria-label="Zona de impacto"></div><footer><p data-aim-summary role="status"></p><button type="button" data-aim-confirm disabled>Confirmar disparo</button></footer>';
 document.body.append(aimDialog);
 aimDialog.addEventListener('close',focusGame);
 function openAimedShot(enemy){
  const a=sim.selection()[0],target=sim.state.guards[enemy];
  if(!a||!target||!squadObservesGuard(sim,target))return;
  const initialSim=sim,selected=sim.state.selected,unknown=isUnidentifiedSlot(a.loadout.slots[a.loadout.activeSlot]);
- aimDialog.querySelector('[data-aim-caption]').textContent=a.name+' · Puntería '+a.skills.marksmanship+' · Elige zona del juego';
- const list=aimDialog.querySelector('[data-aim-zones]');
+ const caption=aimDialog.querySelector('[data-aim-caption]'),list=aimDialog.querySelector('[data-aim-zones]'),summary=aimDialog.querySelector('[data-aim-summary]'),confirm=aimDialog.querySelector('[data-aim-confirm]');
+ let selectedZone=null;
+ const validTarget=()=>sim===initialSim&&sim.state.selected===selected&&sim.state.guards[enemy]===target&&squadObservesGuard(sim,target);
+ caption.textContent=a.name+' · Puntería '+a.skills.marksmanship+' · '+a.ap+' AP disponibles';
+ function quote(zone){return validTarget()?sim.previewAimedAttack(enemy,zone):null;}
+ function renderSelection(){
+  const plan=selectedZone?quote(selectedZone):null;
+  for(const button of list.querySelectorAll('[data-aim-zone]'))button.setAttribute('aria-pressed',String(button.dataset.aimZone===selectedZone));
+  confirm.disabled=!plan?.ok;
+  if(!selectedZone){summary.textContent='Elige una zona antes de confirmar.';return;}
+  if(!plan?.ok){summary.textContent='Disparo no disponible · '+attackBlockLabel(plan?.reason);return;}
+  const outcome=unknown?'Daño desconocido':Math.min(plan.hp,plan.normalDamage)+' daño normal · '+Math.min(plan.hp,plan.criticalDamage)+' si es crítico';
+  summary.textContent=plan.label+' · '+outcome+' · '+(plan.available-plan.ap)+' AP restantes · 1 bala';
+ }
  list.replaceChildren(...AIM_ZONES.map(zone=>{
-  const plan=sim.previewAimedAttack(enemy,zone.id),button=document.createElement('button');
-  button.type='button';button.dataset.aimZone=zone.id;button.disabled=!plan?.ok;
+  const plan=quote(zone.id),button=document.createElement('button');
+  button.type='button';button.dataset.aimZone=zone.id;button.disabled=!plan?.ok;button.setAttribute('aria-pressed','false');
   const title=document.createElement('strong');title.textContent=zone.label;
   const detail=document.createElement('small');detail.textContent=plan?(unknown?'Acierto y daño desconocidos':plan.hitChance+'% acierto · '+plan.criticalChance+'% crítico si acierta')+' · '+plan.ap+' AP'+(!plan.ok?' · '+attackBlockLabel(plan.reason):''):'No disponible';
   button.append(title,detail);
-  button.onclick=()=>{if(sim!==initialSim||sim.state.selected!==selected||!squadObservesGuard(sim,target))return;const ok=sim.aimedAttack(enemy,zone.id);if(ok){aimDialog.close();tone(480);sync();}else{button.disabled=true;tone(125);}};
+  button.onclick=()=>{selectedZone=zone.id;renderSelection();};
   return button;
  }));
- aimDialog.showModal();
+ confirm.onclick=()=>{
+  const plan=selectedZone?quote(selectedZone):null;
+  if(!plan?.ok){renderSelection();return;}
+  const ok=sim.aimedAttack(enemy,selectedZone);
+  if(ok){confirm.disabled=true;aimDialog.close();tone(480);sync();}
+  else{renderSelection();tone(125);}
+ };
+ renderSelection();aimDialog.showModal();
 }
 const touchPhone=window.matchMedia(PHONE_QUERY),touchOrders=createTouchOrderMode();
 const touchOrderButton=document.createElement('button');touchOrderButton.type='button';touchOrderButton.id='touch-orders';touchOrderButton.className='action';touchOrderButton.hidden=true;

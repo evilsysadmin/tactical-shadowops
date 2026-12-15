@@ -558,6 +558,18 @@ try{
  const aimZones=aimPicker.locator('[data-aim-zone]');
  assert.equal(await aimZones.count(),4);
  for(const quote of await aimZones.allTextContents())assert.match(quote,/\d+% acierto · \d+% crítico si acierta · 4 AP/);
+ const aimConfirm=aimPicker.locator('[data-aim-confirm]');
+ assert.ok(await aimConfirm.isDisabled(),'aiming cannot fire without a selected zone');
+ await aimPicker.locator('[data-aim-zone="torso"]').click();
+ assert.equal(await aimPicker.locator('[data-aim-zone="torso"]').getAttribute('aria-pressed'),'true');
+ assert.ok(await aimConfirm.isEnabled());
+ assert.match(await aimPicker.locator('[data-aim-summary]').textContent(),/50 daño normal · 75 si es crítico · 0 AP restantes · 1 bala/);
+ await aimPicker.locator('[data-aim-zone="head"]').click();
+ assert.equal(await aimPicker.locator('[data-aim-zone="torso"]').getAttribute('aria-pressed'),'false');
+ assert.equal(await aimPicker.locator('[data-aim-zone="head"]').getAttribute('aria-pressed'),'true');
+ assert.equal(await page.locator('#unit-ap-0').textContent(),wheelAP,'selecting and switching zones does not spend AP');
+ assert.equal(await page.locator('#unit-ammo-0').textContent(),'12/12 · 36');
+ await capture(page,{path:'artifacts/aimed-shot-selection.png'});
  await aimPicker.getByRole('button',{name:'Cancelar apuntado'}).click();
  await aimPicker.waitFor({state:'hidden'});
  assert.equal(await page.locator('#unit-ap-0').textContent(),wheelAP,'cancelling aim spends no AP');

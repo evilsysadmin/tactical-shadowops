@@ -151,8 +151,10 @@ export function createLootDialog(dialog,{getSim,commit,focus}){
   const valid=p?.guard===session.guard&&p.ok;
   confirm.disabled=!valid;
   const bulk=sim===session.sim&&a?sim.previewSearch(session.index,allSelection()):null;
-  takeAll.disabled=bulk?.guard!==session.guard||(!bulk.ok&&bulk.reason!=='capacity');
-  takeAll.title=bulk?.reason==='capacity'?'No cabe todo: seleccionar para ajustar la carga':'Recoger todo el material disponible en una sola acción';
+  const overCapacity=bulk?.guard===session.guard&&bulk.reason==='capacity';
+  takeAll.disabled=bulk?.guard!==session.guard||(!bulk.ok&&!overCapacity);
+  takeAll.textContent=overCapacity?'Marcar todo':'Coger todo';
+  takeAll.title=overCapacity?'No cabe todo: marca el material para ajustar la carga':'Recoger todo el material disponible en una sola acción';
   const load=p?.load;
   const empty=chosen().length===0&&!selectedConsumables().rounds&&!selectedConsumables().keycards&&!selectedConsumables().medkit&&!selectedConsumables().jammer;
   if(load&&p.guard===session.guard){
@@ -163,7 +165,7 @@ export function createLootDialog(dialog,{getSim,commit,focus}){
   }
   renderMarkers();
   const excess=load?load.current+load.added-load.capacity:0;
-  status.textContent=p?.guard!==session.guard?'El inventario ha cambiado. Cierra y vuelve a abrir.':empty?'Selecciona al menos un objeto.':p.ok?'Carga al recoger: '+(load.current+load.added)+'/'+load.capacity+' u'+(p.ap?' · '+p.ap+' AP':''):p.reason==='capacity'&&excess>0?'Quita '+excess+' u para poder recoger la selección.':'Acción no disponible: vuelve a comprobar el inventario.';
+  status.textContent=p?.guard!==session.guard?'El inventario ha cambiado. Cierra y vuelve a abrir.':empty?(overCapacity?'No cabe todo. Selecciona qué llevar.':'Selecciona al menos un objeto.'):p.ok?'Carga al recoger: '+(load.current+load.added)+'/'+load.capacity+' u'+(p.ap?' · '+p.ap+' AP':''):p.reason==='capacity'&&excess>0?'Quita '+excess+' u para poder recoger la selección.':'Acción no disponible: vuelve a comprobar el inventario.';
  }
  function open(index,guard=undefined){
   if(dialog.open)return false;

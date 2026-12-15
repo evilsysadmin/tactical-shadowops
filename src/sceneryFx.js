@@ -86,7 +86,7 @@ export function bodySearchVisual(guard){
  if(!guard||guard.hp!==0||guard.stashed||guard.draggedBy!=null)return null;
  if(!guard.searched)return 'unsearched';
  const i=guard.inventory;
- if((Array.isArray(guard.remainingLoot)&&guard.remainingLoot.length>0)||i&&[i.rounds,i.keycards,i.medkits].some(n=>Number.isFinite(n)&&n>0))return 'remaining';
+ if((Array.isArray(guard.remainingLoot)&&guard.remainingLoot.length>0)||i&&[i.rounds,i.keycards,i.medkits,i.jammers].some(n=>Number.isFinite(n)&&n>0))return 'remaining';
  // Old saves may lack an explicit inventory; do not claim they're empty.
  if(!i||!Array.isArray(guard.remainingLoot))return 'inspected';
  return 'empty';

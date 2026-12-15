@@ -23,6 +23,8 @@ test('body search markers distinguish known remaining loot from empty without le
  assert.equal(bodySearchVisual({...body,inventory:{rounds:100},remainingLoot:[{}]}),'unsearched');
  assert.equal(bodySearchVisual({...body,searched:true,inventory:{rounds:0},remainingLoot:[{}]}),'remaining');
  assert.equal(bodySearchVisual({...body,searched:true,inventory:{rounds:5},remainingLoot:[]}),'remaining');
+ assert.equal(bodySearchVisual({...body,searched:true,inventory:{rounds:0,keycards:0,medkits:0,jammers:1},remainingLoot:[]}),'remaining','a lone jammer is still recoverable');
+ assert.equal(bodySearchVisual({...body,searched:true,inventory:{rounds:0,keycards:0,medkits:0,jammers:0},remainingLoot:[]}),'empty');
  assert.equal(bodySearchVisual({...body,searched:true,inventory:{rounds:0,keycards:0,medkits:0},remainingLoot:[]}),'empty');
  assert.equal(bodySearchVisual({...body,searched:true}),'inspected');
  for(const g of [{...body,hp:1},{...body,stashed:true},{...body,draggedBy:0}])assert.equal(bodySearchVisual(g),null);

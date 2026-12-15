@@ -550,6 +550,18 @@ try{
  assert.equal(await page.locator('#unit-ammo-0').textContent(),'12/12 · 36');
  await capture(page,{path:'artifacts/desktop-expanded-radial.png'});
  await page.keyboard.press('Escape');assert.ok(await page.locator('#fire-menu').isHidden());
+ {const b=await canvas.boundingBox();await page.mouse.click(b.x+b.width*5.5/20,b.y+b.height*4.5/13,{button:'right'});}
+ await page.locator('#fire-menu [data-context-group="attack"]').click();
+ await page.locator('#fire-menu [data-mode="aim"]').click();
+ const aimPicker=page.getByRole('dialog',{name:'Disparo localizado'});
+ await aimPicker.waitFor({state:'visible'});
+ const aimZones=aimPicker.locator('[data-aim-zone]');
+ assert.equal(await aimZones.count(),4);
+ for(const quote of await aimZones.allTextContents())assert.match(quote,/\d+% acierto · \d+% crítico si acierta · 4 AP/);
+ await aimPicker.getByRole('button',{name:'Cancelar apuntado'}).click();
+ await aimPicker.waitFor({state:'hidden'});
+ assert.equal(await page.locator('#unit-ap-0').textContent(),wheelAP,'cancelling aim spends no AP');
+ assert.equal(await page.locator('#unit-ammo-0').textContent(),'12/12 · 36','cancelling aim spends no ammunition');
  await clickWorld(5.5,4.5);await page.waitForFunction(()=>document.querySelector('#mission-phase').textContent.includes('ESCUADRA')&&document.querySelector('#unit-ap-0').textContent==='2/6 AP');
  await hoverWorld(5.5,4.5);await page.waitForFunction(()=>document.querySelector('#move-preview').textContent.includes('Neutralización'));
  assert.equal(await page.locator('#unit-ammo-0').textContent(),'11/12 · 36');assert.equal(await page.locator('#unit-ammo-1').textContent(),'12/12 · 36');assert.ok(await page.locator('#reload-weapon').isEnabled());

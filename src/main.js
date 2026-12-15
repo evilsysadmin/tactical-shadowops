@@ -1099,14 +1099,25 @@ el('open-contract-board').onclick=()=>openMarket('contracts');
 
  const hideoutBase='https://pub-f0be1794299649a098887e77cc80047e.r2.dev/art/hideout';
  const hideoutVariants=[{key:'crew',url:hideoutBase+'/v2/hideout-crew.webp'},{key:'empty',url:hideoutBase+'/v1/hideout-bg.webp'}];
+ const hideoutArtStatus=document.createElement('p');
+ hideoutArtStatus.id='hideout-art-status';
+ hideoutArtStatus.setAttribute('role','status');
+ hideoutArtStatus.hidden=true;
+ hideoutScene.before(hideoutArtStatus);
+ function showHideoutArtStatus(variant){
+  hideoutArtStatus.hidden=variant==='crew';
+  hideoutArtStatus.textContent=variant==='empty'
+   ?'Panorama de reserva. Vega y Echo siguen en los accesos directos.'
+   :variant==='unavailable'?'Panorama no disponible. Usa los accesos directos.':'';
+ }
  let hideoutAttempt=0;
  function loadHideout(){
   const variant=hideoutVariants[hideoutAttempt++];
-  if(!variant){hideoutArt.onload=hideoutArt.onerror=null;hideoutScene.hidden=true;hideoutScene.dataset.artVariant='unavailable';return;}
+  if(!variant){hideoutArt.onload=hideoutArt.onerror=null;hideoutScene.hidden=true;hideoutScene.dataset.artVariant='unavailable';showHideoutArtStatus('unavailable');return;}
   hideoutArt.onload=()=>{
    if(!hideoutArt.naturalWidth){loadHideout();return;}
    hideoutArt.onload=hideoutArt.onerror=null;
-   hideoutScene.dataset.artVariant=variant.key;hideoutScene.hidden=false;
+   hideoutScene.dataset.artVariant=variant.key;hideoutScene.hidden=false;showHideoutArtStatus(variant.key);
   };
   hideoutArt.onerror=loadHideout;
   hideoutArt.src=variant.url;

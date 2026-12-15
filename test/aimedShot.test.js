@@ -35,3 +35,19 @@ test('aimed action uses one round and four AP; preview and invalid selection do 
  assert.equal(sim.state.shots.at(-1).hitZone,expected.zone);
  assert.equal(sim.state.shots.at(-1).critical,expected.critical);
 });
+
+ test('ordinary and localized shot results report actual events without changing damage or AP',()=>{
+ const map=['########','#......#','#......#','#......#','########'];
+ const make=()=>makeSim(map,{mode:'turns',patrols:[[[4,1]]],objectiveTile:{x:6,y:1}});
+ const basic=make(),a=basic.state.agents[0],g=basic.state.guards[0];
+ g.hp=1;assert.ok(basic.attack(0));
+ assert.match(basic.state.message,/Vega · 1 impacto · 1 daño · .+ · Vigilante fuera de combate/);
+ assert.equal(a.ap,4);assert.equal(g.hp,0);
+ const aimed=make(),plan=aimed.previewAimedAttack(0,'torso');
+ let seed=0;while(gameShotRoll(seed,0,0)<plan.hitChance)seed++;
+ aimed.state.combatRollSeed=seed;
+ assert.ok(aimed.aimedAttack(0,'torso'));
+ assert.match(aimed.state.message,/Vega · Disparo localizado fallido/);
+ assert.equal(aimed.state.shots.at(-1).actualDamage,0);
+ assert.equal(aimed.state.agents[0].ap,2);
+});

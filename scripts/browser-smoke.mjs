@@ -1060,6 +1060,44 @@ try{
  await page.locator('#deploy-squad').click();await page.locator('#game canvas').waitFor({state:'visible'});
  await page.reload({waitUntil:'domcontentloaded'});await page.locator('#pause').waitFor({state:'visible',timeout:20000});
  assert.equal(new URL(page.url()).searchParams.get('stage'),'0');assert.equal(await page.locator('#deploy-squad').isVisible(),false);
+ // Start with the dossier carried and the squad one move from the exit.
+ const campaignSaveKey='tactical-shadowops.mission.v1';
+ await page.waitForFunction(key=>!!localStorage.getItem(key),campaignSaveKey);
+ const campaignFixture=await page.evaluate(key=>{
+  const save=JSON.parse(localStorage.getItem(key)),s=save.sim.state;
+  Object.assign(s.agents[0],{x:3.5,y:1.5,ap:s.agents[0].apMax,route:[]});
+  Object.assign(s.agents[1],{x:1.5,y:2.5,route:[]});
+  Object.assign(s,{carrier:0,selected:0});
+  return save;
+ },campaignSaveKey);
+ await page.addInitScript(({key,fixture})=>{
+  if(sessionStorage.getItem('campaign-exit-fixture'))return;
+  localStorage.setItem(key,JSON.stringify(fixture));
+  sessionStorage.setItem('campaign-exit-fixture','1');
+ },{key:campaignSaveKey,fixture:campaignFixture});
+ await page.reload({waitUntil:'domcontentloaded'});
+ await page.locator('#game canvas').waitFor({state:'visible',timeout:60000});
+ const campaignExitPoint=await page.locator('#game').evaluate(g=>{
+  const r=g.querySelector('canvas').getBoundingClientRect();
+  const [w,h]=g.dataset.cameraViewport.split(',').map(Number),[cx,cy]=g.dataset.cameraCenter.split(',').map(Number),z=Number(g.dataset.cameraZoom);
+  return {x:r.left+r.width*(w/2+(2.5*48-cx)*z)/w,y:r.top+r.height*(h/2+(1.5*48-cy)*z)/h};
+ });
+ await page.mouse.click(campaignExitPoint.x,campaignExitPoint.y);
+ const campaignReport=page.locator('#report'),nextStage=campaignReport.locator('#report-campaign-next');
+ await nextStage.waitFor({state:'visible'});
+ assert.match(await campaignReport.locator('#report-campaign').textContent(),/Siguiente: Banco Aurelia/);
+ const campaignViewport=page.viewportSize();
+ await page.setViewportSize({width:730,height:280});
+ assert.ok(await nextStage.evaluate(button=>{
+  const rect=button.getBoundingClientRect(),body=document.querySelector('#report .report-body');
+  return button.closest('footer')&&body.scrollTop===0&&body.scrollHeight>body.clientHeight&&rect.height>=44&&rect.top>=0&&rect.bottom<=innerHeight;
+ }),'campaign continuation stays in view on short screens without scrolling the dossier');
+ assert.ok(await campaignReport.locator('#report-missions').isVisible(),'return to base remains available');
+ await nextStage.click();
+ await page.waitForURL(u=>u.searchParams.get('stage')==='1'&&u.searchParams.get('scenario')==='bank-v1');
+ await page.locator('#mission-briefing').waitFor({state:'visible',timeout:60000});
+ assert.match(await page.locator('#briefing-campaign').textContent(),/Etapa 2\/3/);
+ await page.setViewportSize(campaignViewport);
  await page.goto(url+'/?scenario=facility-v1-42',{waitUntil:'domcontentloaded'});
  await page.waitForFunction(()=>document.querySelector('#game')?.dataset.scenario==='facility-v1-42'&&document.querySelector('#game').dataset.fittedFurniture==='5');
  assert.ok(await page.locator('#select-facility').isVisible());assert.ok(await page.locator('#select-new-facility').isVisible());

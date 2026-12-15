@@ -1450,8 +1450,13 @@ try{
     }
    });
    await source.hover();
+   const origin=await source.boundingBox();
+   assert.ok(origin&&origin.width>=24,'inventory drag handle has room to begin the gesture');
    await lootPage.mouse.down();
    try{
+    // Begin the drag on the handle before scrolling or hovering the destination.
+    await lootPage.mouse.move(origin.x+origin.width/2+10,origin.y+origin.height/2,{steps:4});
+    await lootPage.waitForFunction(()=>window.inventoryDragTrace.trace.some(entry=>entry[0]==='dragstart'),{},{timeout:2000});
     await target.hover({force:true});
     await target.hover({force:true});
     await zone.and(lootPage.locator('[data-drop-ready="true"]')).waitFor({state:'visible',timeout:5000});

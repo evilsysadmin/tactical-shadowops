@@ -19,6 +19,7 @@ import {BLACK_ENVELOPE} from './levels.js';
 import {makeLoadout,reloadPlan,reloadMagazine,spendRound,activeWeapon,switchWeapon,fireMode,weaponDefinition,configureWeapon} from './loadout.js';
 import {resolveShotImpact} from './shotImpact.js';
 import {aimedShotQuote,gameShotRoll,basicHitZone,resolveAimedShot} from './aimedShot.js';
+import {attackOutcomeText} from './attackOutcome.js';
 import {makeNavigator} from './navigation.js';
 import {FURNITURE} from './furniture.js';
 import {reachSamples} from './reach.js';
@@ -1030,7 +1031,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   const quote=aimedShotQuote(zone,{skill:a.skills?.marksmanship,distance:basic.distance,range:weaponRange(a),cover:basic.cover,damage:basic.damage});
   if(!quote)return null;
   const reason=basic.reason|| (a.ap<quote.ap?'budget':null);
-  return {...basic,...quote,ok:reason===null,reason};
+  return {...basic,...quote,hitChance:basic.visible&&basic.inRange?quote.hitChance:0,ok:reason===null,reason};
  }
  function aimedAttack(index,zone){
   const plan=previewAimedAttack(index,zone);
@@ -1040,6 +1041,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   if(!spend(a,plan.ap))return false;
   const outcome=resolveAimedShot(plan,gameShotRoll(state.combatRollSeed,state.shotCount,0),gameShotRoll(state.combatRollSeed,state.shotCount,1));
   fire(a,g,false,false,fireMode(a.loadout,'single'),outcome);
+  notify(attackOutcomeText(a.name,[state.shots.at(-1)]));
   state.turn.stage='action';state.turn.remaining=.3;
   return true;
  }
@@ -1049,7 +1051,11 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   if(turnMode){
    const plan=previewAttack(index,mode);
    if(!plan?.ok){notify(plan?.reason==='ammo'?'Munición insuficiente. Recarga el arma.':plan?.reason==='reserved'?'Última bala reservada para Overwatch.':plan?.reason==='budget'?'AP insuficientes: necesitas '+plan.ap+' AP.':'Objetivo fuera de alcance o visión.');return false;}
-   const a=selectedAgent();if(!spend(a,plan.ap))return false;const spec=fireMode(a.loadout,mode);for(let i=0;i<plan.rounds&&guard.hp>0;i++)fire(a,guard,false,false,spec);state.turn.stage='action';state.turn.remaining=.3;return true;
+   const a=selectedAgent();if(!spend(a,plan.ap))return false;
+   const spec=fireMode(a.loadout,mode),start=state.shots.length;
+   for(let i=0;i<plan.rounds&&guard.hp>0;i++)fire(a,guard,false,false,spec);
+   notify(attackOutcomeText(a.name,state.shots.slice(start)));
+   state.turn.stage='action';state.turn.remaining=.3;return true;
   }
   const eligible=selection().filter(a=>a.hp>0&&a.loadout.magazine>0&&dist(a,guard)<=weaponRange(a)&&clearSight(a,guard));
   if(!eligible.length){notify(selection().every(a=>a.loadout.magazine<=0)?'Cargador vacío. Recarga el arma.':'Objetivo fuera de alcance o visión.');return false;}
@@ -1072,7 +1078,6 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   const impact=resolveShotImpact(geometry,from,aim,{hit:damage>0,range:Math.hypot(aim.x-from.x,aim.y-from.y)});
   state.shots.push({id:state.shotCount+1,sourceIndex:(hostile?state.guards:state.agents).indexOf(source),targetIndex:(hostile?state.agents:state.guards).indexOf(target),...(isCivilian?{targetKind:'rescue'}:{}),from,to:impact.point,impact:impact.kind,actualDamage:before-target.hp,downed:before>0&&target.hp===0,hostile,weaponCategory:hostile?null:activeWeapon(source.loadout).category,time:state.time,...(turnMode?{cover:protection.kind,damage,reaction}:{}) ,...(!hostile&&turnMode?{hitZone,critical:!!aimed?.critical,aimed:!!aimed}: {})});
   state.shotCount++;if(!hostile)state.playerShots++;
-  if(aimed)notify(aimed.hit?(aimed.critical?'Impacto crítico · ':'Impacto localizado · ')+aimed.label+' · '+actual+' daño':'Disparo localizado fallido.');
   emitNoise(from,shotNoise(state.shots.at(-1))*(hostile?1:activeWeapon(source.loadout).noiseScale??1),hostile?'hostile':'shot',target);
   if(!hostile){state.compromised=true;target.engaged=true;target.mode=target.hp===0?"down":"combat";target.lastSeen={x:source.x,y:source.y};target.route=[];if(target.hp===0){target.discovered=true;state.neutralized++;notify("Vigilante fuera de combate.");}}
   else if(isCivilian){if(target.hp===0){target.leader=null;escortRoute=null;state.phase='failed';notify('El informante ha muerto. Rescate fallido.');}else if(actual>0)notify(target.name+': herido. Salud '+target.hp+'/100.');}

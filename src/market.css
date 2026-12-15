@@ -765,3 +765,38 @@ body[data-deployment=briefing] #predeployment-screen .briefing-actions #deploy-s
 #fixer-market #market-stock-list [data-stock-offer]>span>b{font-size:1.35rem;color:#f0d7a2}
 #fixer-market #market-stock-list .market-stock-actions{display:flex;flex-wrap:wrap;gap:8px}
 #fixer-market #market-stock-list .market-stock-actions button{flex:1 1 125px;min-width:0;min-height:44px}
+
+/* Desktop briefing: fit the viewport without sacrificing optional disclosures.
+   The deployment footer stays reachable when extra intelligence is expanded. */
+@media (min-width:1181px) and (min-height:580px){
+ body[data-deployment=briefing] #predeployment-screen{
+  box-sizing:border-box;height:calc(100dvh - 20px);min-height:0;
+  padding:12px 16px;
+ }
+ body[data-deployment=briefing] #setup-mode{top:12px;right:16px}
+ #predeployment-screen .mission-briefing:not([hidden]){
+  min-height:0;overflow-y:auto;overscroll-behavior:contain;
+ }
+ #predeployment-screen .briefing-head{flex:none;padding-bottom:7px;margin-bottom:8px;gap:3px 8px}
+ #predeployment-screen .briefing-grid{
+  flex:1 0 auto;gap:12px;align-content:start;
+ }
+ #predeployment-screen #briefing-jammers{
+  flex:none;padding:5px 0;margin:3px 0;
+ }
+ #predeployment-screen .briefing-actions{
+  flex:none;position:sticky;bottom:0;z-index:3;
+  margin-top:auto;padding:8px 0 4px;background:#15252c;
+ }
+ #predeployment-screen .briefing-grid h3{margin:8px 0 5px}
+ #predeployment-screen .briefing-grid h3:first-child{margin-top:0}
+ #predeployment-screen .briefing-objectives{gap:4px}
+ #predeployment-screen .briefing-objectives li{padding:5px 8px}
+ #predeployment-screen .briefing-threat>div{padding:5px 8px}
+ #predeployment-screen .briefing-disclosure{margin:5px 0}
+ #predeployment-screen .briefing-disclosure>summary{min-height:30px;padding:5px 0}
+ #predeployment-screen .briefing-contract-card{padding:7px 9px;margin-top:6px}
+ #predeployment-screen .briefing-contract-card .briefing-disclosure>summary{min-height:28px;padding:5px 0}
+ #predeployment-screen .briefing-squad{gap:6px}
+ #predeployment-screen .briefing-squad .briefing-operative{padding:8px;gap:4px 7px}
+}

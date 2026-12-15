@@ -1,0 +1,37 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {aimedShotQuote,basicHitZone,resolveAimedShot,gameShotRoll} from '../src/aimedShot.js';
+import {makeSim} from '../src/sim.js';
+const context={skill:50,distance:2,range:5,cover:'none',damage:30};
+test('localized fictional rolls depend on training, game weapon range and distance',()=>{
+ const p=aimedShotQuote('torso',context);
+ assert.equal(p.ap,4);
+ assert.ok(aimedShotQuote('torso',{...context,skill:80}).hitChance>p.hitChance);
+ assert.ok(aimedShotQuote('torso',{...context,range:8}).hitChance>p.hitChance);
+ assert.ok(aimedShotQuote('torso',{...context,distance:4}).hitChance<p.hitChance);
+ assert.ok(aimedShotQuote('torso',{...context,cover:'partial'}).hitChance<p.hitChance);
+ assert.equal(aimedShotQuote('torso',{...context,cover:'full'}).hitChance,0);
+ assert.equal(aimedShotQuote('unknown',context),null);
+ assert.deepEqual([0,75,85,95].map(basicHitZone),['torso','head','arms','legs']);
+ assert.equal(resolveAimedShot(p,0,99).damage,30);
+ assert.equal(resolveAimedShot(p,0,0).damage,45);
+ assert.equal(resolveAimedShot(p,99,0).damage,0);
+ assert.equal(gameShotRoll(123,1,0),gameShotRoll(123,1,0));
+});
+test('aimed action uses one round and four AP; preview and invalid selection do not mutate',()=>{
+ const map=['########','#......#','#......#','#......#','########'];
+ const sim=makeSim(map,{mode:'turns',patrols:[[[4,1]]],objectiveTile:{x:6,y:1}});
+ const a=sim.state.agents[0],g=sim.state.guards[0];g.x=4.5;g.y=1.5;
+ const before=JSON.stringify(sim.snapshot()),p=sim.previewAimedAttack(0,'torso');
+ assert.ok(p.ok);assert.equal(JSON.stringify(sim.snapshot()),before);
+ assert.equal(sim.aimedAttack(0,'unknown'),false);assert.equal(JSON.stringify(sim.snapshot()),before);
+ sim.state.combatRollSeed=123;
+ const expected=resolveAimedShot(p,gameShotRoll(123,0,0),gameShotRoll(123,0,1));
+ const ammo=a.loadout.magazine,ap=a.ap,hp=g.hp;
+ assert.ok(sim.aimedAttack(0,'torso'));
+ assert.equal(a.ap,ap-4);assert.equal(a.loadout.magazine,ammo-1);
+ assert.equal(g.hp,Math.max(0,hp-expected.damage));
+ assert.equal(sim.state.shots.at(-1).aimed,true);
+ assert.equal(sim.state.shots.at(-1).hitZone,expected.zone);
+ assert.equal(sim.state.shots.at(-1).critical,expected.critical);
+});

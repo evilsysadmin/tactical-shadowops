@@ -18,6 +18,7 @@ import {ambientLight,floorKind} from './environment.js';
 import {BLACK_ENVELOPE} from './levels.js';
 import {makeLoadout,reloadPlan,reloadMagazine,spendRound,activeWeapon,switchWeapon,fireMode,weaponDefinition,configureWeapon} from './loadout.js';
 import {resolveShotImpact} from './shotImpact.js';
+import {aimedShotQuote,gameShotRoll,basicHitZone,resolveAimedShot} from './aimedShot.js';
 import {makeNavigator} from './navigation.js';
 import {FURNITURE} from './furniture.js';
 import {reachSamples} from './reach.js';
@@ -1021,7 +1022,26 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   const rounds=perRound>0?Math.min(spec.rounds,Math.ceil(g.hp/perRound)):spec.rounds;
   const reason=!inRange?'range':!visible?'blocked':a.loadout.magazine<rounds?'ammo':a.overwatch&&a.loadout.magazine-rounds<1?'reserved':available<ap?'budget':null;
   const damage=Math.min(g.hp,perRound*rounds),remainingHp=g.hp-damage;
-  return {index,mode,rounds,distance,inRange,visible,available,ap,ok:reason===null,reason,damage,remainingHp,hp:g.hp,neutralizes:remainingHp===0,cover:protection.kind};
+  return {index,mode,rounds,distance,inRange,visible,available,ap,ok:reason===null,reason,hitChance:reason==='range'||reason==='blocked'?0:100,damage,remainingHp,hp:g.hp,neutralizes:remainingHp===0,cover:protection.kind};
+ }
+ function previewAimedAttack(index,zone){
+  const basic=previewAttack(index,'single'),a=selectedAgent();
+  if(!basic||!a)return null;
+  const quote=aimedShotQuote(zone,{skill:a.skills?.marksmanship,distance:basic.distance,range:weaponRange(a),cover:basic.cover,damage:basic.damage});
+  if(!quote)return null;
+  const reason=basic.reason|| (a.ap<quote.ap?'budget':null);
+  return {...basic,...quote,ok:reason===null,reason};
+ }
+ function aimedAttack(index,zone){
+  const plan=previewAimedAttack(index,zone);
+  if(!plan?.ok)return false;
+  const a=selectedAgent(),g=state.guards[index];
+  if(!Number.isSafeInteger(state.combatRollSeed))state.combatRollSeed=Math.floor(Math.random()*4294967296);
+  if(!spend(a,plan.ap))return false;
+  const outcome=resolveAimedShot(plan,gameShotRoll(state.combatRollSeed,state.shotCount,0),gameShotRoll(state.combatRollSeed,state.shotCount,1));
+  fire(a,g,false,false,fireMode(a.loadout,'single'),outcome);
+  state.turn.stage='action';state.turn.remaining=.3;
+  return true;
  }
  function attack(index,mode='single'){
   const guard=state.guards[index];
@@ -1036,7 +1056,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   for(const a of eligible){clearHold(a);a.target=index;a.route=[];a.waypoints=[];}
   return true;
  }
- function fire(source,target,hostile,reaction=false,spec=null){
+ function fire(source,target,hostile,reaction=false,spec=null,aimed=null){
   if(!hostile&&!spendRound(source.loadout))return false;
   if(!hostile)recordEquipmentUse(source,source.loadout.activeSlot);
   if(!hostile)blowCover(source,'disparo: el disfraz ya no sirve.');
@@ -1044,13 +1064,15 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   source.cooldown=hostile?1.05:.65;
   const baseDamage=hostile?enemyGameDamage(source):Math.round(activeWeapon(source.loadout).damage*(spec?.damageScale??1)*damageFactor(source.skills));
   const protection=turnMode?attackProtection(geometry,source,target):{kind:'none',multiplier:1};
-  const damage=protectedDamage(baseDamage,protection);
+  const damage=aimed?Math.min(target.hp,aimed.damage):protectedDamage(baseDamage,protection);
+  const hitZone=!hostile&&turnMode&&damage>0?(aimed?.zone??basicHitZone(gameShotRoll(state.combatRollSeed??0,state.shotCount,2))):null;
   const before=target.hp??100;target.hp=Math.max(0,before-damage);
   const actual=before-target.hp,isCivilian=hostile&&target===state.rescue;if(hostile){if(!isCivilian)target.record.damageTaken+=actual;}else{source.record.shots++;source.record.damageDealt+=actual;if(before>0&&target.hp===0)source.record.neutralizations++;}
   const from={x:source.x,y:source.y},aim={x:target.x,y:target.y};
   const impact=resolveShotImpact(geometry,from,aim,{hit:damage>0,range:Math.hypot(aim.x-from.x,aim.y-from.y)});
-  state.shots.push({id:state.shotCount+1,sourceIndex:(hostile?state.guards:state.agents).indexOf(source),targetIndex:(hostile?state.agents:state.guards).indexOf(target),...(isCivilian?{targetKind:'rescue'}:{}),from,to:impact.point,impact:impact.kind,actualDamage:before-target.hp,downed:before>0&&target.hp===0,hostile,weaponCategory:hostile?null:activeWeapon(source.loadout).category,time:state.time,...(turnMode?{cover:protection.kind,damage,reaction}:{})});
+  state.shots.push({id:state.shotCount+1,sourceIndex:(hostile?state.guards:state.agents).indexOf(source),targetIndex:(hostile?state.agents:state.guards).indexOf(target),...(isCivilian?{targetKind:'rescue'}:{}),from,to:impact.point,impact:impact.kind,actualDamage:before-target.hp,downed:before>0&&target.hp===0,hostile,weaponCategory:hostile?null:activeWeapon(source.loadout).category,time:state.time,...(turnMode?{cover:protection.kind,damage,reaction}:{}) ,...(!hostile&&turnMode?{hitZone,critical:!!aimed?.critical,aimed:!!aimed}: {})});
   state.shotCount++;if(!hostile)state.playerShots++;
+  if(aimed)notify(aimed.hit?(aimed.critical?'Impacto crítico · ':'Impacto localizado · ')+aimed.label+' · '+actual+' daño':'Disparo localizado fallido.');
   emitNoise(from,shotNoise(state.shots.at(-1))*(hostile?1:activeWeapon(source.loadout).noiseScale??1),hostile?'hostile':'shot',target);
   if(!hostile){state.compromised=true;target.engaged=true;target.mode=target.hp===0?"down":"combat";target.lastSeen={x:source.x,y:source.y};target.route=[];if(target.hp===0){target.discovered=true;state.neutralized++;notify("Vigilante fuera de combate.");}}
   else if(isCivilian){if(target.hp===0){target.leader=null;escortRoute=null;state.phase='failed';notify('El informante ha muerto. Rescate fallido.');}else if(actual>0)notify(target.name+': herido. Salud '+target.hp+'/100.');}
@@ -1166,6 +1188,6 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   notify('Retirada ordenada. Operación abandonada.');
   return true;
  }
-  api={abortMission,previewUndo,undo,previewRescue,escortRescue,previewRescueTreatment,treatRescue,previewCarry,carry,previewRevive,revive,previewVent,crawl,previewDisguise,disguise,previewSmoke,throwSmoke,smokeBlocks,currentWatch,previewSearch,searchBody,previewLootAccessory,useLootAccessory,previewLootWeapon,useLootWeapon,previewRestoreStowed,restoreStowed,previewDiscardLoot,discardLoot,previewTransferLoot,transferLoot,previewContainerMove,moveContainerItem,snapshot,restore:snap=>{undoStack=[];return restore(snap);},previewHide,hide,lightAt,cameraPowered,guardFlashlight,detectRange,state,geometry,previewHack,hack,previewCameraShot,shootCamera,previewCameraJam,jamCamera,previewTakedown,takedown,previewLure,throwLure,previewDrag,drag,order,tick,path,sight,sees,objective,exit,cell,w,h,selection,select,toggleCrouch,stop,doorAt,doors,opaque,canReachDoor,interactDoor,doorTime,attack,clearTravel,smoothRoute,hold,release,endTurn,previewMove,reachableSamples,previewAttack,previewDestinationProtection,toggleOverwatch,previewReload,reload,previewEquip,equip,previewMedkit,useMedkit,canConfigureArmory,armoryEquip,armoryAccessory,sealDeployment};
+  api={abortMission,previewUndo,undo,previewRescue,escortRescue,previewRescueTreatment,treatRescue,previewCarry,carry,previewRevive,revive,previewVent,crawl,previewDisguise,disguise,previewSmoke,throwSmoke,smokeBlocks,currentWatch,previewSearch,searchBody,previewLootAccessory,useLootAccessory,previewLootWeapon,useLootWeapon,previewRestoreStowed,restoreStowed,previewDiscardLoot,discardLoot,previewTransferLoot,transferLoot,previewContainerMove,moveContainerItem,snapshot,restore:snap=>{undoStack=[];return restore(snap);},previewHide,hide,lightAt,cameraPowered,guardFlashlight,detectRange,state,geometry,previewHack,hack,previewCameraShot,shootCamera,previewCameraJam,jamCamera,previewTakedown,takedown,previewLure,throwLure,previewDrag,drag,order,tick,path,sight,sees,objective,exit,cell,w,h,selection,select,toggleCrouch,stop,doorAt,doors,opaque,canReachDoor,interactDoor,doorTime,attack,clearTravel,smoothRoute,hold,release,endTurn,previewMove,reachableSamples,previewAttack,previewAimedAttack,aimedAttack,previewDestinationProtection,toggleOverwatch,previewReload,reload,previewEquip,equip,previewMedkit,useMedkit,canConfigureArmory,armoryEquip,armoryAccessory,sealDeployment};
  return api;
 }

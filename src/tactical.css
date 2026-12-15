@@ -1440,3 +1440,10 @@ body[data-deployment=deployed][data-mode=turns] #bar #pause[data-watched=true]:n
 #loot-dialog footer{flex-wrap:wrap}
 #loot-dialog [data-loot-take-all]:not(:disabled){background:#354a39;border-color:#a1b99a}
 @media(max-width:420px){#loot-dialog footer{gap:4px}#loot-dialog footer button{font-size:12px;padding-inline:8px;white-space:nowrap}}
+
+#aimed-shot-dialog{width:min(440px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;padding:14px;color:#dbeae0;background:#122229;border:1px solid #618477;border-radius:8px}
+#aimed-shot-dialog header{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#aimed-shot-dialog h2{font-size:17px;margin:0}#aimed-shot-dialog p{font-size:12px;color:#b5cbc1}
+#aimed-shot-dialog [data-aim-zones]{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#aimed-shot-dialog [data-aim-zone]{display:grid;gap:4px;text-align:left;min-height:54px;padding:8px;white-space:normal}
+#aimed-shot-dialog small{font-size:11px}

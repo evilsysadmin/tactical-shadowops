@@ -1434,13 +1434,40 @@ try{
   // A single jump and immediate release can miss the event in a busy browser.
   async function dragInventoryTo(target,zone){
    const source=storageItem.locator('[draggable=true]');
+   await lootPage.evaluate(()=>{
+    const trace=[],controller=new AbortController();
+    const describe=node=>node instanceof Element?{
+     element:node.localName,
+     zone:node.closest('[data-container-zone],[data-anatomy-zone]')?.getAttribute('data-container-zone')??node.closest('[data-anatomy-zone]')?.getAttribute('data-anatomy-zone'),
+     draggable:node.closest('[draggable]')?.getAttribute('draggable')
+    }:null;
+    window.inventoryDragTrace={trace,controller,describe};
+    for(const type of ['mousedown','dragstart','dragenter','dragover','dragleave','drop','dragend']){
+     document.addEventListener(type,event=>{
+      if(trace.length>=40)trace.shift();
+      trace.push([type,event.clientX,event.clientY,describe(event.target),event.defaultPrevented,event.dataTransfer?.dropEffect]);
+     },{signal:controller.signal});
+    }
+   });
    await source.hover();
    await lootPage.mouse.down();
    try{
     await target.hover({force:true});
     await target.hover({force:true});
     await zone.and(lootPage.locator('[data-drop-ready="true"]')).waitFor({state:'visible',timeout:5000});
-   }finally{await lootPage.mouse.up();}
+   }catch(error){
+    const hits=await target.evaluate(node=>{
+     const {trace,describe}=window.inventoryDragTrace;
+     const r=node.getBoundingClientRect();
+     return {trace,target:describe(node),rect:r.toJSON(),hit:describe(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)),allowed:node.closest('[data-drop-allowed]')?.getAttribute('data-drop-allowed')};
+    });
+    console.error('Inventory drag diagnostics:',JSON.stringify(hits));
+    await capture(lootPage,{path:'artifacts/inventory-drag-failure.png'});
+    throw error;
+   }finally{
+    await lootPage.mouse.up();
+    await lootPage.evaluate(()=>{window.inventoryDragTrace.controller.abort();delete window.inventoryDragTrace;});
+   }
   }
   await dragInventoryTo(backpack,backpack);
   await lootPage.waitForFunction(()=>document.querySelector('[data-container-item][data-item-group="weapons"] select')?.value==='backpack');

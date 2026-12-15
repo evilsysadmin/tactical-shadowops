@@ -113,6 +113,7 @@ export async function assertStagingAccountBrowser(browser){
   // A deploy outage must not destroy the live mission or grant access after expiry.
   if(!await page.locator('#free-operations').evaluate(e=>e.open))await page.locator('#free-operations > summary').click();
   await page.locator('#open-briefing').click();
+  await page.locator('#briefing-prepare').click();
   await page.locator('#deploy-squad').click();
   await page.waitForFunction(()=>document.body.dataset.deployment==='deployed');
   await page.locator('#game').waitFor({state:'visible'});

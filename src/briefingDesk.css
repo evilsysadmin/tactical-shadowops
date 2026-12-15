@@ -229,3 +229,233 @@ body[data-deployment=briefing] #predeployment-screen {
     filter:drop-shadow(2px 4px 3px #0009);
   }
 }
+
+/* Two real preparation views: mission intelligence first; loadout and service
+   records on a separate desk. Closed disclosures never compete for height. */
+#predeployment-screen #mission-briefing[data-preparation-step] {
+  align-items:stretch;
+  gap:0;
+}
+#predeployment-screen #mission-briefing[data-preparation-step] .briefing-head {
+  flex:none;
+  align-items:center;
+  gap:3px 12px;
+  min-height:0;
+  padding-bottom:8px;
+  margin-bottom:12px;
+}
+#predeployment-screen #mission-briefing[data-preparation-step] .briefing-head #briefing-campaign {
+  font-size:clamp(12px,.9vw,14px);
+  line-height:1.35;
+  margin:2px 0;
+}
+#predeployment-screen #mission-briefing[data-preparation-step=equipment] #briefing-campaign[data-campaign=stage],
+#predeployment-screen #mission-briefing[data-preparation-step=equipment] #briefing-nexo-intel,
+#predeployment-screen #mission-briefing[data-preparation-step=mission] :is(.briefing-roster,#briefing-logistics,#briefing-mission-return,#deploy-squad),
+#predeployment-screen #mission-briefing[data-preparation-step=equipment] :is(.briefing-file,#briefing-back,#briefing-prepare) {
+  display:none !important;
+}
+#predeployment-screen #mission-briefing[data-preparation-step=mission] .briefing-grid {
+  grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);
+  grid-template-areas:"plan mission";
+}
+#predeployment-screen #mission-briefing[data-preparation-step=equipment] .briefing-grid {
+  grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);
+  grid-template-areas:"squad logistics";
+}
+#predeployment-screen #mission-briefing[data-preparation-step=equipment] .briefing-squad {
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:14px;
+}
+#predeployment-screen #mission-briefing[data-preparation-step=equipment] .briefing-operative {
+  --portrait-size:clamp(60px,5vw,96px);
+}
+#predeployment-screen #mission-briefing .briefing-logistics {
+  grid-area:logistics;
+  min-width:0;
+  background:linear-gradient(115deg,#273034f2,#141c20ed),var(--desk-wood);
+  color:var(--desk-cream);
+  border:1px solid #9a8159;
+  box-shadow:0 6px 12px #0007,inset 0 1px #ffffff18;
+  padding:12px;
+  border-radius:3px;
+}
+#predeployment-screen #mission-briefing .briefing-logistics>h3 {
+  color:var(--desk-brass);
+  margin:0 0 10px;
+}
+#predeployment-screen #mission-briefing .briefing-logistics-tools {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:8px;
+  margin-bottom:8px;
+}
+#predeployment-screen #mission-briefing .briefing-logistics-tools button {
+  background:linear-gradient(180deg,#405053,#1c292c);
+  color:#e4e6d9;
+  border:1px solid #91a69b;
+  min-height:44px;
+  padding:7px 8px;
+  white-space:normal;
+}
+#predeployment-screen #mission-briefing .briefing-logistics-tools #open-fixer-market {
+  color:#c6ebd9;
+  border-color:#6baf99;
+}
+#predeployment-screen #mission-briefing #briefing-campaign-logistics {
+  line-height:1.4;
+  margin:8px 0;
+}
+#predeployment-screen #mission-briefing #briefing-campaign-supplies:not([hidden]) {
+  display:grid;
+  gap:5px;
+  margin:8px 0;
+}
+#predeployment-screen #mission-briefing .briefing-supply-row {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto auto;
+  align-items:center;
+  gap:8px;
+  padding:8px;
+  background:#101a1e9c;
+  border-left:2px solid #bca376;
+  font-size:12px;
+}
+#predeployment-screen #mission-briefing .briefing-supply-row strong {color:#ebd5af}
+#predeployment-screen #mission-briefing .briefing-supply-row span {color:#d8dfd6}
+#predeployment-screen #mission-briefing #campaign-medkit-choice:not([hidden]) {
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:6px 10px;
+  margin:8px 0;
+}
+#predeployment-screen #mission-briefing .briefing-logistics .dossier-journal {
+  margin:8px 0 0;
+  padding:8px 0 0;
+  border-top:1px solid #a68b5666;
+}
+#predeployment-screen #mission-briefing .briefing-logistics .dossier-journal>summary {
+  color:#ebd5af;
+  min-height:32px;
+  cursor:pointer;
+}
+#predeployment-screen #mission-briefing [data-squad-stats] h4 {
+  font-size:12px;color:#ebd5af;margin:12px 0 5px;
+}
+#predeployment-screen #mission-briefing .briefing-service-metrics {
+  margin:0;
+  display:grid;
+  gap:0;
+}
+#predeployment-screen #mission-briefing .briefing-service-metrics>div {
+  display:flex;
+  align-items:baseline;
+  justify-content:space-between;
+  gap:12px;
+  border-bottom:1px solid #74847b38;
+  padding:4px 0;
+  font-size:12px;
+}
+#predeployment-screen #mission-briefing .briefing-service-metrics dt {color:#bdcbc5}
+#predeployment-screen #mission-briefing .briefing-service-metrics dd {
+  margin:0;
+  color:#f3e7d0;
+  font-weight:700;
+  text-align:right;
+}
+#predeployment-screen #mission-briefing[data-preparation-step] .briefing-actions {
+  width:100%;
+  box-sizing:border-box;
+  align-self:stretch;
+  flex-shrink:0;
+  margin-top:auto;
+  padding:8px 6px max(8px,env(safe-area-inset-bottom));
+}
+#predeployment-screen #mission-briefing :is(#briefing-back,#briefing-mission-return) {
+  flex:0 0 auto;
+  min-height:44px;
+  white-space:nowrap;
+  padding:0 12px;
+  background:#20272a;
+  border-color:#87745a;
+  color:#efe2c8;
+}
+#predeployment-screen #mission-briefing #briefing-prepare {
+  flex:0 1 auto;
+  min-height:46px;
+  min-width:min(320px,100%);
+  padding:0 24px;
+  color:#231a0d;
+  font-weight:900;
+  letter-spacing:.06em;
+  border:1px solid #ffe4a0;
+  border-radius:3px;
+  background:linear-gradient(180deg,#f6d88c 0%,#c89748 48%,#b07b33 51%,#e0b765 100%);
+  box-shadow:inset 0 0 0 2px #775025,inset 0 0 14px #ffe4a060,0 4px 0 #5c3a19;
+}
+#predeployment-screen #mission-briefing #briefing-prepare:hover {filter:brightness(1.13)}
+@media(min-width:1181px) {
+  #predeployment-screen #mission-briefing[data-preparation-step] .briefing-grid {
+    flex:1 0 auto;
+    align-content:start;
+    gap:clamp(12px,1.5vw,26px);
+    padding-bottom:10px;
+  }
+  #predeployment-screen #mission-briefing[data-preparation-step=mission] .briefing-map canvas {
+    max-height:clamp(240px,55dvh,560px);
+  }
+  #predeployment-screen #mission-briefing[data-preparation-step=mission] .briefing-intel-col {
+    padding:9px 12px;
+  }
+  #predeployment-screen #mission-briefing[data-preparation-step=mission] .briefing-intel-col::before {
+    margin-bottom:4px;
+  }
+  #predeployment-screen #mission-briefing[data-preparation-step=mission] .briefing-intel-col>h3 {
+    margin:5px -2px 4px;
+    padding:5px 8px;
+  }
+  #predeployment-screen #mission-briefing[data-preparation-step=mission] .briefing-contract-card {
+    margin-top:6px;
+  }
+  #predeployment-screen #mission-briefing[data-preparation-step=mission] .briefing-contract-card p {
+    margin:3px 0;
+    line-height:1.35;
+  }
+}
+@media(min-width:1181px) and (max-height:790px) {
+  #predeployment-screen #mission-briefing[data-preparation-step=mission] .briefing-map canvas {max-height:48dvh}
+  #predeployment-screen #mission-briefing[data-preparation-step=mission] .briefing-objectives li {padding:5px 8px}
+  #predeployment-screen #mission-briefing[data-preparation-step=mission] .briefing-intel-col {padding:8px}
+}
+@media(max-width:1180px) {
+  #predeployment-screen #mission-briefing[data-preparation-step=mission] .briefing-grid {
+    grid-template-columns:minmax(0,1fr);
+    grid-template-areas:"plan" "mission";
+  }
+  #predeployment-screen #mission-briefing[data-preparation-step=equipment] .briefing-grid {
+    grid-template-columns:minmax(0,1fr);
+    grid-template-areas:"squad" "logistics";
+  }
+}
+@media(max-width:760px) {
+  #predeployment-screen #mission-briefing[data-preparation-step=equipment] .briefing-squad {
+    grid-template-columns:minmax(0,1fr);
+  }
+  #predeployment-screen #mission-briefing[data-preparation-step] .briefing-actions {
+    flex-direction:column-reverse;
+    align-items:stretch;
+  }
+  #predeployment-screen #mission-briefing #briefing-prepare {width:100%;min-width:0}
+}
+@media(max-width:420px) {
+  #predeployment-screen #mission-briefing .briefing-logistics-tools {
+    grid-template-columns:minmax(0,1fr);
+  }
+  #predeployment-screen #mission-briefing .briefing-supply-row {
+    grid-template-columns:minmax(0,1fr) auto;
+  }
+  #predeployment-screen #mission-briefing .briefing-supply-row span:last-child {
+    grid-column:2;
+  }
+}

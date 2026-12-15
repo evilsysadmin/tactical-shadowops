@@ -2325,6 +2325,35 @@ try{
   assert.equal(await rescuePage.locator('#free-operations').evaluate(e=>e.open),false);
   assert.match(await rescuePage.locator('#hub-company-status').textContent(),/Reputación: 23\/100/);
  }finally{await rescuePage.close();}
+ // Regression: the final Black Ledger briefing once pushed Deploy below
+ // a short desktop viewport, even before opening the intelligence section.
+ const docksPage=await browser.newPage({viewport:{width:1280,height:720}});
+ try{
+  await docksPage.route('**/*.webp',route=>route.abort());
+  await docksPage.addInitScript(()=>{
+   localStorage.setItem('tactical-shadowops:campaign:black-ledger:v1',JSON.stringify({version:1,stages:[{attempts:1,completed:true,evidence:'secured'},{attempts:1,completed:true,evidence:'missed'},{}]}));
+  });
+  const assertDockDeployReachable=async(size,desktop)=>{
+   const layout=await docksPage.locator('#deploy-squad').evaluate(button=>{
+    const r=button.getBoundingClientRect(),scroll=document.scrollingElement,hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);
+    return {reachable:!button.disabled&&r.height>=44&&r.top>=0&&r.bottom<=innerHeight&&button.contains(hit),outerOverflow:scroll.scrollHeight-scroll.clientHeight};
+   });
+   assert.ok(layout.reachable,size+' Muelle 9 Deploy must be fully visible and clickable');
+   if(desktop)assert.ok(layout.outerOverflow<=1,size+' desktop briefing must not scroll the entire page');
+  };
+  for(const [width,height] of [[1280,720],[1280,600],[730,280]]){
+   const size=width+'×'+height,desktop=width>=1181;
+   await docksPage.setViewportSize({width,height});
+   await docksPage.goto(url+'/?scenario=docks-v1&campaign=black-ledger&stage=2',{waitUntil:'domcontentloaded'});
+   await docksPage.locator('#mission-briefing').waitFor({state:'visible',timeout:60000});
+   assert.match(await docksPage.locator('#briefing-campaign').textContent(),/Etapa 3\/3/);
+   await assertDockDeployReachable(size,desktop);
+   await docksPage.locator('#briefing-settings-details > summary').click();
+   await assertDockDeployReachable(size+' with intelligence open',desktop);
+  }
+  await docksPage.locator('#deploy-squad').click();
+  await docksPage.locator('#abort-mission').waitFor({state:'visible'});
+ }finally{await docksPage.close();}
  await assertStagingAccountBrowser(browser);
  assert.deepEqual(errors,[]);
  if(assetState!=='premium'){console.warn('::warning::Live R2 artwork unavailable; see HTTP/CORS diagnostics. Deterministic premium and outage tests remain mandatory.');if(process.env.REQUIRE_LIVE_SPRITES==='1')assert.equal(assetState,'premium');}

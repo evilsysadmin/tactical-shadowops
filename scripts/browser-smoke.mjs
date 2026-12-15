@@ -1622,10 +1622,26 @@ try{
    await modal.getByRole('button',{name:'Deseleccionar toda la munición de reserva'}).tap();
    assert.equal(await modal.locator('[data-loot-rounds]').inputValue(),'0');
    assert.ok(await modal.locator('[data-loot-confirm]').isDisabled(),'clearing a bulk selection does not commit loot');
-   assert.ok(await modal.locator('[data-loot-take-all]').isEnabled());
-   await modal.locator('[data-loot-take-all]').tap();
+   await modal.getByRole('button',{name:'Coger todo',exact:true}).tap();
    await modal.waitFor({state:'hidden'});
    await phone.waitForFunction(key=>{const g=JSON.parse(localStorage.getItem(key))?.sim?.state?.guards?.[0];return g?.searched&&g.inventory.rounds===0&&g.inventory.medkits===0&&g.inventory.keycards===0&&g.recoveredObjects?.length===1;},saveKey);
+   const overloaded=structuredClone(fixture);
+   overloaded.sim.state.guards[0].inventory.equipment[0].quantity=8;
+   const loadedPhone=await mobileLoot.newPage();
+   await loadedPhone.addInitScript(({key,save})=>localStorage.setItem(key,JSON.stringify(save)),{key:saveKey,save:overloaded});
+   await loadedPhone.goto(url,{waitUntil:'domcontentloaded'});
+   await loadedPhone.locator('#game canvas').waitFor({state:'visible',timeout:60000});
+   await loadedPhone.waitForFunction(()=>!document.querySelector('#loot-body').disabled);
+   const capacityAp=await loadedPhone.locator('#unit-ap-0').textContent();
+   await loadedPhone.locator('#loot-body').evaluate(e=>e.click());
+   const full=loadedPhone.locator('#loot-dialog');
+   assert.match(await full.locator('[data-loot-status]').textContent(),/No cabe todo/);
+   await full.getByRole('button',{name:'Marcar todo',exact:true}).tap();
+   assert.ok(await full.isVisible());
+   assert.equal(await full.locator('[data-loot-choices] input:checked').count(),8);
+   assert.match(await full.locator('[data-loot-status]').textContent(),/Quita \d+ u/);
+   assert.ok(await full.locator('[data-loot-confirm]').isDisabled());
+   assert.equal(await loadedPhone.locator('#unit-ap-0').textContent(),capacityAp,'marking overload spends no AP');
   }finally{await mobileLoot.close();}
   // Real touch hold over a camera, with stable saved gameplay state.
   const cameraFixture=JSON.parse(JSON.stringify(fixture)),cameraState=cameraFixture.sim.state;

@@ -448,6 +448,23 @@ body[data-deployment=briefing] #predeployment-screen {
   }
   #predeployment-screen #mission-briefing #briefing-prepare {width:100%;min-width:0}
 }
+/* Keep both actions in view without taking two rows from the desk. */
+@media(orientation:landscape) and (min-width:500px) and (max-width:760px) and (max-height:420px) {
+  #predeployment-screen #mission-briefing[data-preparation-step] .briefing-actions {
+    flex-direction:row;
+    align-items:center;
+    gap:8px;
+  }
+  #predeployment-screen #mission-briefing .briefing-actions>button {
+    width:auto;
+  }
+  #predeployment-screen #mission-briefing .briefing-actions :is(#briefing-prepare,#deploy-squad) {
+    flex:1 1 0;
+    width:auto;
+    min-width:0;
+    min-height:46px;
+  }
+}
 @media(max-width:420px) {
   #predeployment-screen #mission-briefing .briefing-logistics-tools {
     grid-template-columns:minmax(0,1fr);

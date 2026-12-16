@@ -82,3 +82,29 @@ test('rack page clamps stale, corrupt and fractional navigation state',()=>{
  assert.deepEqual(rackPage([],5),{index:0,pages:1,total:0,units:[]});
  assert.equal(rackPage(units.slice(0,8),1).index,0);
 });
+
+test('chosen display stays fixed while every other weapon remains in reserve',async()=>{
+ const {splitRackInventory}=await import('../src/rackDisplayPreference.js');
+ const units=Array.from({length:23},(_,i)=>({serial:i+1}));
+ const chosen=[23,17,9,1,2,3,4,5,6];
+ const result=splitRackInventory(units,chosen);
+ assert.deepEqual(result.main.map(u=>u.serial),chosen);
+ assert.equal(result.reserve.length,14);
+ assert.equal(new Set([...result.main,...result.reserve]).size,23);
+ assert.equal(units.length,23);
+ assert.deepEqual(splitRackInventory(units.slice(0,22),chosen).main.map(u=>u.serial),[17,9,1,2,3,4,5,6,7]);
+});
+test('rack display preference uses scoped storage and rejects invalid or failed writes',async()=>{
+ const {RACK_DISPLAY_KEY,readRackPreference,writeRackPreference,splitRackInventory}=await import('../src/rackDisplayPreference.js');
+ const map=new Map(),storage={getItem:k=>map.get(k),setItem:(k,v)=>map.set(k,v)};
+ assert.deepEqual(readRackPreference(storage),[]);
+ assert.equal(writeRackPreference(storage,[1,2]),false);
+ assert.equal(writeRackPreference(storage,[1,2,3,4,5,6,7,8,9]),true);
+ assert.deepEqual(readRackPreference(storage),[1,2,3,4,5,6,7,8,9]);
+ map.set(RACK_DISPLAY_KEY,'not json');assert.deepEqual(readRackPreference(storage),[]);
+ assert.equal(writeRackPreference({setItem(){throw Error('quota');}},[1,2,3,4,5,6,7,8,9]),false);
+ const legacy=Array.from({length:12},()=>({serial:null}));
+ const result=splitRackInventory(legacy,[]);
+ assert.equal(result.main.length,9);assert.equal(result.reserve.length,3);
+ assert.equal(new Set([...result.main,...result.reserve]).size,12);
+});

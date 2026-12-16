@@ -1,3 +1,4 @@
+import {mountDepotArt} from './depotArt.js';
 import {SPECIAL_EDITION} from './nexoSpecialEdition.js';
 import {unanalysedWeaponLabel,visibleWeaponArtModel} from './equipmentMarkings.js';
 import {identificationQuote} from './equipmentIdentification.js';
@@ -100,6 +101,7 @@ const ROOM_LABELS={weapons:'Bastidor de armas',accessories:'Banco de accesorios'
 function renderDepotRoom(container,groups){
  const room=stockNode('nav','depot-room');
  room.setAttribute('aria-label','Estaciones del almacén');
+ mountDepotArt(room);
  const stations=stockNode('div','depot-stations');
  for(const group of groups){
   const button=stockNode('button','depot-station');button.type='button';

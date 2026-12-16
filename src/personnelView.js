@@ -1,3 +1,5 @@
+import {recruitmentContacts,candidateDirectory} from './mercenaryCandidates.js';
+export {recruitmentContacts};
 import {validateRoster} from './operativeRoster.js';
 import {operativeCareer,rankFor} from './career.js';
 // Character copy is attached to a person, never to a reused squad slot.
@@ -5,11 +7,6 @@ const FOUNDERS=Object.freeze({
  Vega:Object.freeze({tag:'Equipo fundador',history:'Cerraba la marcha en convoyes de evacuación. Sigue contando a los suyos antes de dar una salida por segura.'}),
  Echo:Object.freeze({tag:'Equipo fundador',history:'Aprendió a escuchar frecuencias en una radio portuaria. Dejó el puesto cuando le ordenaron ignorar una llamada de auxilio.'})
 });
-export const recruitmentContacts=Object.freeze([
- Object.freeze({id:'marea',alias:'Marea',trade:'Sanitaria de campo',history:'Montó una enfermería en el sótano de un hotel sitiado. Cuando llegaron los camiones, se negó a salir hasta que subió el último herido.',terms:'Antes de aceptar pregunta quién se queda atrás si la extracción sale mal.'}),
- Object.freeze({id:'lince',alias:'Lince',trade:'Explorador',history:'Se crió reparando balizas en la frontera. Había dejado el oficio hasta que empezó a reconocer su propio trabajo en las rutas de contrabando.',terms:'Quiere ver el plano antes de hablar del dinero.'}),
- Object.freeze({id:'bruma',alias:'Bruma',trade:'Técnica de comunicaciones',history:'Mantuvo un repetidor clandestino con baterías de taxi. Ahora acepta encargos para pagar el taller a la gente que la escondió.',terms:'No acepta contratos que dejen a un barrio entero sin comunicaciones.'})
-]);
 export function personnelIdentity(row){
  const founder=Object.hasOwn(FOUNDERS,row.serviceId)?FOUNDERS[row.serviceId]:null;
  return {name:row.slot,tag:founder?.tag??'Relevo de escuadra',history:founder?.history??null};
@@ -41,18 +38,21 @@ export function createPersonnelView(el,read){
   return article;
  };
  const contacts=el('personnel-contacts');
- for(const profile of recruitmentContacts){
+ const renderContacts=roster=>{
+ contacts.replaceChildren();
+ for(const profile of candidateDirectory(roster)){
   const doc=dialog.ownerDocument,file=doc.createElement('details'),label=doc.createElement('summary'),history=doc.createElement('p'),terms=doc.createElement('p');
   file.className='personnel-file personnel-contact';file.dataset.contact=profile.id;
   const name=doc.createElement('strong'),trade=doc.createElement('small');
-  name.textContent=profile.alias;trade.textContent=profile.trade;label.append(name,trade);
+  name.textContent=profile.alias+(profile.name?' · '+profile.name:'');trade.textContent=profile.trade;label.append(name,trade);
   history.textContent=profile.history;terms.className='personnel-origin';terms.textContent=profile.terms;
   file.append(label,history,terms);contacts.append(file);
  }
+ };
  return {open(){
   const {roster,career}=read(),archive=personnelArchive(roster,career);
   const active=el('personnel-active'),fallen=el('personnel-fallen'),status=el('personnel-status');
-  active.replaceChildren();fallen.replaceChildren();contacts.querySelectorAll('details[open]').forEach(file=>{file.open=false;});
+  active.replaceChildren();fallen.replaceChildren();renderContacts(archive?roster:null);
   if(!archive){status.textContent='Registro de personal no disponible. Revisa el guardado.';}
   else{
    status.textContent=archive.active.length+' en servicio · '+archive.fallen.length+' bajas registradas';

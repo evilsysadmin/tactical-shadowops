@@ -732,3 +732,53 @@
  #fixer-market[open][data-art-state=ready]>#market-list[data-catalog=grid],
  #fixer-market :is(#market-stock-list,#market-accessories .market-stock-list)[data-catalog=grid]{padding:4px;}
 }
+
+
+/* The existing native service controls become the four stations of a compact
+   room plan on desktop. No duplicate buttons or new navigation state. */
+@media(min-width:1000px){
+ #fixer-market[open] .nexo-service-nav,
+ #fixer-market[open][data-art-state=ready] .nexo-service-nav{
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  padding:7px;gap:8px;
+  background:
+   linear-gradient(90deg,transparent 48%,#151b18 48% 52%,transparent 52%),
+   linear-gradient(0deg,transparent 46%,#151b18 46% 54%,transparent 54%),
+   repeating-linear-gradient(90deg,#35372e 0 11px,#3e4035 11px 12px);
+  border:1px solid #76684d;border-radius:2px;box-shadow:inset 0 0 14px #0008;
+ }
+ #fixer-market[open] .nexo-service-nav button,
+ #fixer-market[open][data-art-state=ready] .nexo-service-nav button{
+  position:relative;display:grid;grid-template-columns:22px minmax(0,1fr);
+  justify-content:start;align-items:center;text-align:left;gap:4px;
+  min-height:48px;padding:4px 5px;
+  border:1px solid #817151;border-bottom:3px solid #584b35;
+  background:linear-gradient(155deg,#504b37,#2a3028);
+  color:#e4d7b8;white-space:normal;
+ }
+ #fixer-market[open] .nexo-service-nav button::before{
+  content:"";display:block;width:20px;height:20px;margin:0;
+  background-color:#c5b07f;
+  mask:var(--station-symbol) center/contain no-repeat;
+  -webkit-mask:var(--station-symbol) center/contain no-repeat;
+ }
+ #fixer-market[open] .nexo-service-nav [data-nexo-service=trade]{
+  --station-symbol:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='black' d='M2 5h20v5H2zm1 7h18v9h-3v-6H6v6H3z'/%3E%3C/svg%3E");
+ }
+ #fixer-market[open] .nexo-service-nav [data-nexo-service=identify]{
+  --station-symbol:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='3' d='M15 15l6 6M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0Z'/%3E%3C/svg%3E");
+ }
+ #fixer-market[open] .nexo-service-nav [data-nexo-service=maintain]{
+  --station-symbol:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='black' d='M2 7h20v4H2zm2 6h16v3H4zm0 4h3v5H4zm13 0h3v5h-3zM5 2h3v4H5zm10 0h5v4h-5z'/%3E%3C/svg%3E");
+ }
+ #fixer-market[open] .nexo-service-nav [data-nexo-service=contracts]{
+  --station-symbol:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='black' d='M3 3h7l3 3h8v15H3z'/%3E%3Cpath stroke='white' stroke-width='2' d='M7 11h10M7 15h7'/%3E%3C/svg%3E");
+ }
+ #fixer-market[open] .nexo-service-nav button[aria-pressed=true],
+ #fixer-market[open] .nexo-service-nav button:hover{
+  border-color:#c6a76c;background:linear-gradient(155deg,#635336,#34382b);color:#fff0c8;
+ }
+ #fixer-market[open] .nexo-service-nav button:focus-visible{
+  outline:2px solid #ffe0a2;outline-offset:2px;
+ }
+}

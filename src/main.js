@@ -730,7 +730,7 @@ function refreshSquadStats(){
  const campaign=el('campaign-squad-stats'),panel=el('briefing-squad-stats');
  panel.hidden=false;
  renderSquadServiceStats(campaign.querySelector('[data-squad-stats]'),career,sim.state.agents);
- renderSquadServiceStats(panel.querySelector('[data-squad-stats]'),career,sim.state.agents,{dossier:true});
+ renderSquadServiceStats(panel.querySelector('[data-squad-stats]'),career,sim.state.agents,{dossier:true,wallet:readEconomy(deploymentStorage())});
 }
 function refreshCampaign(){
  refreshSquadStats();

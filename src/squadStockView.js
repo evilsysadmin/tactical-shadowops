@@ -1,4 +1,5 @@
 import {mountDepotArt} from './depotArt.js';
+import {rackVisualIdentity,rackPlaqueLabel,mountRackCutout} from './rackWeaponArt.js';
 import {normalizeWeaponDeployment} from './weaponInstanceAssignment.js';
 import {MAIN_RACK_CAPACITY,readRackPreference,writeRackPreference,splitRackInventory} from './rackDisplayPreference.js';
 import {SPECIAL_EDITION} from './nexoSpecialEdition.js';
@@ -7,7 +8,7 @@ import {identificationQuote} from './equipmentIdentification.js';
 import {maintenanceQuote} from './equipmentMaintenance.js';
 import {initializeWeaponInstances,weaponConditionLabel,isWeaponIdentified} from './weaponInstances.js';
 import {createCatalogWeaponArt,createAccessoryArt} from './weaponArt.js';
-import {ARMORY,STARTER_WEAPON,weaponDefinition} from './loadout.js';
+import {ARMORY,STARTER_WEAPON} from './loadout.js';
 import {ACCESSORIES} from './accessoryCatalog.js';
 import {AMMO_LOTS,ammoLotProfile} from './ammunitionCatalog.js';
 import {normalizeGadgetStock} from './gadgetStock.js';
@@ -108,6 +109,8 @@ function stockTile(item,group,wallet,options){
  const record=stockNode('div','depot-record');record.append(stockNode('small','depot-record-detail',item.detail));
  if(item.unknownSerial!==undefined){
   const quote=identificationQuote(wallet,item.unknownSerial);
+  const recovered=wallet?.weaponInstances?.items?.find(unit=>unit.serial===item.unknownSerial)?.salvageRun;
+  if(Number.isSafeInteger(recovered)&&recovered>0)record.append(stockNode('small','depot-serial-assignment','Recuperada · Operación #'+recovered));
   const binding=group.confirmedAssignments?.get(item.unknownSerial);
   if(binding)record.append(stockNode('small','depot-serial-assignment',(binding.deployed?'En operación · ':'Asignada a ')+binding.name+' · '+(binding.slot==='primary'?'principal':'secundaria')));
   record.append(stockAction('Identificar en NEXO','identifySerial',item.unknownSerial,quote,Boolean(options.identify),()=>options.identify?.(item.unknownSerial,quote.cost),'Identificar sin modificar la conservación'));
@@ -116,6 +119,7 @@ function stockTile(item,group,wallet,options){
   for(const unit of item.instances??[]){
    const service=stockNode('div','depot-service');service.dataset.stockSerial=String(unit.serial);
    service.append(stockNode('small','', '#'+unit.serial+' · '+unit.condition+'/100 · '+weaponConditionLabel(unit.condition)+(unit.edition?' · '+SPECIAL_EDITION.name:'')));
+   if(Number.isSafeInteger(unit.salvageRun)&&unit.salvageRun>0)service.append(stockNode('small','depot-serial-assignment','Recuperada · Operación #'+unit.salvageRun));
    const binding=group.confirmedAssignments?.get(unit.serial);
    service.append(stockNode('small','depot-serial-assignment',binding?(binding.deployed?'En operación · ':'Asignada a ')+binding.name+' · '+(binding.slot==='primary'?'principal':'secundaria'):'Asignación individual no confirmada'));
    if(options.maintain&&unit.condition!==100){
@@ -134,10 +138,11 @@ export function rackDisplayUnits(group){
  if(!group)return [];
  return stockDisplayItems(group).flatMap(item=>{
   const artModel=item.unknownSerial!==undefined?item.artModel:item.id;
-  const family=weaponDefinition(artModel)?.category??'unknown';
-  if(item.instances)return item.instances.map(unit=>({itemId:item.id,serial:unit.serial,name:item.name,family,condition:unit.condition}));
-  if(item.unknownSerial!==undefined)return [{itemId:item.id,serial:item.unknownSerial,name:item.name,family,condition:null}];
-  return Array.from({length:item.quantity??0},()=>({itemId:item.id,serial:null,name:item.name,family,condition:null}));
+  const identity=rackVisualIdentity(artModel);
+  const family=identity.family;
+  if(item.instances)return item.instances.map(unit=>({itemId:item.id,serial:unit.serial,name:item.name,family,condition:unit.condition,visibleModel:identity.model}));
+  if(item.unknownSerial!==undefined)return [{itemId:item.id,serial:item.unknownSerial,name:item.name,family,condition:null,visibleModel:identity.model}];
+  return Array.from({length:item.quantity??0},()=>({itemId:item.id,serial:null,name:item.name,family,condition:null,visibleModel:identity.model}));
  });
 }
 const RACK_PAGE_SIZE=9;
@@ -180,11 +185,12 @@ function updateWeaponInspection(container){
  const serialLabel=shelf.querySelector('.depot-inspection-serial');if(serialLabel){serialLabel.hidden=!single||!serial;serialLabel.textContent=serial?'Unidad #'+serial:'';}
 }
 function clearRackSelection(container){
- delete container.dataset.rackSelectedSerial;delete container.dataset.rackSelectedItem;
+ delete container.dataset.rackSelectedSerial;delete container.dataset.rackSelectedItem;delete container.dataset.rackInspectionOrigin;
  for(const button of container.querySelectorAll('.depot-rack-unit'))button.setAttribute('aria-pressed','false');
  for(const detail of container.querySelectorAll('#depot-shelf-weapons details[open]'))detail.open=false;
 }
-function inspectRackUnit(container,unit){
+function inspectRackUnit(container,unit,origin='main'){
+ container.dataset.rackInspectionOrigin=origin;
  selectDepotStation(container,'weapons');
  container.dataset.rackList='false';
  container.dataset.rackSelectedItem=unit.itemId;
@@ -242,14 +248,18 @@ function renderLiveRack(room,container,group,options){
   const name=labelFor(unit);
   button.setAttribute('aria-label','Inspeccionar '+name);button.title=name;
   button.setAttribute('aria-pressed',String(unit.serial!==null&&String(unit.serial)===container.dataset.rackSelectedSerial));
-  const sprite=stockNode('span','depot-rack-sprite');sprite.dataset.family=unit.family;sprite.setAttribute('aria-hidden','true');
+  const identity=rackVisualIdentity(unit.visibleModel);
+  const sprite=stockNode('span','depot-rack-sprite');sprite.dataset.family=identity.family;sprite.dataset.artState='family-fallback';sprite.setAttribute('aria-hidden','true');
+  if(identity.model)sprite.dataset.visibleModel=identity.model;
+  mountRackCutout(sprite,identity);
   const label=stockNode('span','depot-rack-tag',unit.serial!==null?'#'+unit.serial:'—');
   const binding=group?.confirmedAssignments?.get(unit.serial);
   if(binding){const mark=stockNode('span','depot-rack-owner',binding.name==='Vega'?'V':'E');mark.setAttribute('aria-hidden','true');label.append(mark);}
   const mount=stockNode('span','depot-rack-mount');mount.setAttribute('aria-hidden','true');mount.dataset.family=unit.family;
   button.append(mount,sprite,label);
   if(isReserve)button.append(stockNode('span','depot-reserve-unit-name',unit.name));
-  button.onclick=()=>inspectRackUnit(container,unit);return button;
+  else label.prepend(stockNode('span','depot-rack-model-name',rackPlaqueLabel(unit)));
+  button.onclick=()=>inspectRackUnit(container,unit,isReserve?'reserve':'main');return button;
  };
  const drawReserve=()=>{
   const page=rackPage(current.reserve,reservePage);reservePage=page.index;container.dataset.rackReservePage=String(page.index);
@@ -387,12 +397,19 @@ export function renderSquadStock(container,wallet,choices={},options={}){
     const selectedSerial=container.dataset.rackSelectedSerial;
     const selectedItem=container.dataset.rackSelectedItem;
     const rackButtons=[...container.querySelectorAll('.depot-rack-unit')];
-    const target=rackButtons.find(button=>selectedSerial?button.dataset.rackSerial===selectedSerial:button.dataset.rackItem===selectedItem);
+    const target=rackButtons.find(button=>(selectedSerial?button.dataset.rackSerial===selectedSerial:button.dataset.rackItem===selectedItem)&&button.getClientRects().length>0);
+    const fromReserve=container.dataset.rackInspectionOrigin==='reserve';
     clearRackSelection(container);updateWeaponInspection(container);
-    // On touch layouts use the full-size selector, not a tiny panorama target.
+    // Reserve slots are already full-size controls, including on mobile.
+    // If the original unit is no longer visible, return to its section heading.
     const picker=container.querySelector('.depot-rack-picker');
     const mobile=picker&&picker.getClientRects().length>0;
-    (mobile?picker:target??container.querySelector('button[data-depot-station="weapons"]')??toggle).focus({preventScroll:true});
+    const reserveHeading=container.querySelector('.depot-reserve-heading');
+    const reserveTarget=reserveHeading&&reserveHeading.getClientRects().length>0?reserveHeading:null;
+    const destination=target?.classList.contains('depot-reserve-unit')?target
+     :fromReserve&&!target?reserveTarget
+     :mobile?picker:target;
+    (destination??container.querySelector('button[data-depot-station="weapons"]')??toggle).focus({preventScroll:true});
    };
    toolbar.append(serialLabel,toggle,clear);section.append(toolbar);
    section.append(stockNode('p','depot-inspection-prompt','Selecciona un arma del bastidor para inspeccionarla.'));

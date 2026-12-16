@@ -61,7 +61,7 @@ test('live rack represents each physical instance without aggregating copies',()
 });
 test('unknown rack units never disclose hidden condition or hidden model',()=>{
  const group={id:'weapons',items:[{id:'mp5',name:'HK MP5',quantity:1,instances:[{serial:7,model:'mp5',condition:23,identified:false,markingVisibility:'none'}]}]};
- assert.deepEqual(rackDisplayUnits(group),[{itemId:'unknown-7',serial:7,name:'Arma sin identificar',family:'unknown',condition:null}]);
+ assert.deepEqual(rackDisplayUnits(group),[{itemId:'unknown-7',serial:7,name:'Arma sin identificar',family:'unknown',condition:null,visibleModel:null}]);
 });
 test('legacy quantity without a ledger does not invent a serial',()=>{
  assert.deepEqual(rackDisplayUnits({id:'weapons',items:[{id:'mp5',name:'HK MP5',quantity:2,instances:null}]}).map(u=>u.serial),[null,null]);
@@ -133,4 +133,48 @@ test('mobile and physical rack labels share confirmed owner without disclosing u
  assert.equal(rackUnitLabel(unit,{name:'Echo',slot:'primary',deployed:true}),'Arma sin identificar #7 · Echo · En operación');
  assert.equal(rackUnitLabel(unit,undefined),'Arma sin identificar #7');
  assert.equal(rackUnitLabel({name:'HK MP5',serial:null},undefined),'HK MP5');
+});
+
+test('rack art identity is exact for every visible game model and never substitutes another model',async()=>{
+ const {rackVisualIdentity,APPROVED_RACK_ART}=await import('../src/rackWeaponArt.js');
+ const {ARMORY}=await import('../src/loadout.js');
+ const identities=ARMORY.map(model=>rackVisualIdentity(model.id));
+ assert.deepEqual(identities.map(x=>x.model),ARMORY.map(x=>x.id));
+ assert.equal(new Set(identities.map(x=>x.label)).size,ARMORY.length);
+ assert.ok(identities.every(x=>x.art===(APPROVED_RACK_ART[x.model]??null)));
+ assert.deepEqual(rackVisualIdentity(null),{model:null,label:'Sin identificar',family:'unknown',art:null});
+ assert.equal(rackVisualIdentity('invented-model').model,null);
+});
+test('rack visible model comes only from the public identification projection',()=>{
+ const group={id:'weapons',items:[{id:'mp5',name:'HK MP5',quantity:3,instances:[{serial:1,model:'mp5',condition:90},{serial:2,model:'mp5',condition:23,identified:false,markingVisibility:'brand'},{serial:3,model:'mp5',condition:45,identified:false,markingVisibility:'full'}]}]};
+ const units=rackDisplayUnits(group);
+ assert.deepEqual(units.map(u=>[u.serial,u.visibleModel,u.condition]),[[1,'mp5',90],[2,null,null],[3,'mp5',null]]);
+});
+
+test('unanalysed inscriptions are marked as uncertain even on a compact plaque',async()=>{
+ const {rackPlaqueLabel}=await import('../src/rackWeaponArt.js');
+ const group={id:'weapons',items:[{id:'mp5',name:'HK MP5',quantity:4,instances:[
+  {serial:1,model:'mp5',condition:90},
+  {serial:2,model:'mp5',condition:23,identified:false,markingVisibility:'full'},
+  {serial:3,model:'mp5',condition:45,identified:false,markingVisibility:'brand'},
+  {serial:4,model:'mp5',condition:70,identified:false,markingVisibility:'none'}]}]};
+ assert.deepEqual(rackDisplayUnits(group).map(rackPlaqueLabel),['MP5','MP5 ?','H&K ?','Sin identificar']);
+});
+test('rack cutout loading preserves fallback until a valid approved image loads',async()=>{
+ const {mountRackCutout}=await import('../src/rackWeaponArt.js');
+ const makeSprite=()=>{
+  const listeners={};
+  const image={naturalWidth:0,naturalHeight:0,addEventListener:(event,fn)=>{listeners[event]=fn;},remove(){this.removed=true;}};
+  return {sprite:{dataset:{artState:'family-fallback'},ownerDocument:{createElement:()=>image},append(node){this.child=node;}},image,listeners};
+ };
+ const absent=makeSprite();mountRackCutout(absent.sprite,{art:null});
+ assert.equal(absent.sprite.child,undefined);
+ const failure=makeSprite();mountRackCutout(failure.sprite,{art:'/fixture.webp'});
+ assert.equal(failure.image.hidden,true);failure.listeners.error();
+ assert.equal(failure.image.removed,true);assert.equal(failure.sprite.dataset.artState,'family-fallback');
+ const invalid=makeSprite();mountRackCutout(invalid.sprite,{art:'/fixture.webp'});invalid.listeners.load();
+ assert.equal(invalid.image.removed,true);assert.equal(invalid.sprite.dataset.artState,'family-fallback');
+ const success=makeSprite();mountRackCutout(success.sprite,{art:'/fixture.webp'});
+ success.image.naturalWidth=200;success.image.naturalHeight=100;success.listeners.load();
+ assert.equal(success.image.hidden,false);assert.equal(success.sprite.dataset.artState,'model');
 });

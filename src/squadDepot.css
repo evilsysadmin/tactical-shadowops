@@ -151,3 +151,25 @@
 @media(max-width:600px){
  #squad-stock #stock-list .depot-room {aspect-ratio:5/2;}
 }
+
+/* Individual physical stock marks, not another set of inventory cards.
+   The family silhouettes are placeholders until cutout weapon art is available. */
+#squad-stock .depot-live-rack {position:absolute;left:11%;top:26%;width:23%;height:43%;z-index:2;display:grid;grid-template-rows:minmax(0,1fr) auto;gap:2px;pointer-events:none;}
+#squad-stock .depot-rack-slots {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));gap:2%;min-height:0;}
+#squad-stock #stock-list .depot-rack-unit {pointer-events:auto;min-width:0;min-height:0;margin:0;padding:2px;display:grid;grid-template-rows:minmax(0,1fr) auto;place-items:center;gap:0;border:1px solid transparent;border-radius:2px;background:transparent;box-shadow:none;line-height:1;}
+#squad-stock #stock-list .depot-rack-unit:hover,#squad-stock #stock-list .depot-rack-unit:focus-visible {border-color:#e1c380;background:#d7bf8020;outline:1px solid #e1c380;}
+#squad-stock .depot-rack-sprite {display:block;width:94%;height:100%;min-height:0;background:center/contain no-repeat;filter:drop-shadow(1px 3px 2px #000b);}
+#squad-stock .depot-rack-sprite[data-family=pistols] {background-image:url('./rack-pistol.svg');}
+#squad-stock .depot-rack-sprite[data-family=smgs] {background-image:url('./rack-smg.svg');}
+#squad-stock .depot-rack-sprite[data-family=unknown] {background-image:url('./rack-unknown.svg');}
+#squad-stock .depot-rack-tag,#squad-stock .depot-rack-count {color:#f2dfb6;font:600 clamp(8px,.72vw,12px)/1.1 monospace;text-shadow:0 1px 3px #000;background:#141a13ce;padding:2px 4px;border-radius:2px;}
+#squad-stock .depot-rack-count {justify-self:center;white-space:nowrap;}
+#squad-stock .depot-rack-pager {position:absolute;bottom:0;right:0;display:flex;gap:2px;pointer-events:auto;}
+#squad-stock .depot-rack-pager[hidden]{display:none;}
+#squad-stock #stock-list .depot-rack-page {min-height:24px;min-width:25px;padding:0 5px;margin:0;background:#141a13;border:1px solid #b9a36e;color:#f2dfb6;line-height:1;}
+#squad-stock .depot-room[data-depot-art=premium] .depot-live-rack {left:12%;top:29%;width:22%;height:39%;}
+@media(max-width:600px){
+ #squad-stock .depot-live-rack {pointer-events:none;grid-template-rows:minmax(0,1fr);}
+ #squad-stock #stock-list .depot-rack-unit {pointer-events:none;padding:0;}
+ #squad-stock .depot-rack-tag,#squad-stock .depot-rack-count,#squad-stock .depot-rack-pager {display:none;}
+}

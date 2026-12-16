@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {ECONOMY_KEY,readEconomy,beginEconomyRunWithStock,settleEconomyRun} from '../src/economy.js';
+import {ECONOMY_KEY,readEconomy,beginEconomyRunWithStock,settleEconomyRun,recoverLostContract,lostContractRecoveryStatus} from '../src/economy.js';
 const setup=fields=>{
  const map=new Map([[ECONOMY_KEY,JSON.stringify({version:1,starterWalletRepaired:true,balance:100,issued:0,settled:0,...fields})]]);
  const storage={getItem:key=>map.get(key)??null,setItem:(key,value)=>map.set(key,value)};
@@ -45,4 +45,22 @@ test('legacy launch and settlement do not require new personnel data',()=>{
  assert.equal(beginEconomyRunWithStock(storage).accepted,true);
  assert.equal(Object.hasOwn(readEconomy(storage),'personnelDeployment'),false);
  assert.equal(settleEconomyRun(storage,1,{success:false}).accepted,true);
+});
+
+test('explicit lost-contract recovery can close a valid binding without issuing a payout',()=>{
+ const {storage,map}=setup({});
+ const job={id:'rook-warehouse',scenario:'warehouse-v1'};
+ assert.equal(beginEconomyRunWithStock(storage,{},0,undefined,0,undefined,job,undefined,request).accepted,true);
+ assert.equal(settleEconomyRun(storage,1,{success:false,funding:'salvage'},null,job).accepted,false);
+ const valid=map.get(ECONOMY_KEY);
+ const corrupted={...JSON.parse(valid),personnelDeployment:{version:1,run:2,positions:[]}};
+ map.set(ECONOMY_KEY,JSON.stringify(corrupted));
+ assert.equal(lostContractRecoveryStatus(storage).reason,'invalid-personnel');
+ assert.equal(recoverLostContract(storage,1).accepted,false);
+ map.set(ECONOMY_KEY,valid);
+ const outcome=recoverLostContract(storage,1);
+ assert.equal(outcome.accepted,true);
+ assert.equal(outcome.payment.total,0);
+ assert.equal(readEconomy(storage).settled,1);
+ assert.equal(Object.hasOwn(readEconomy(storage),'personnelDeployment'),false);
 });

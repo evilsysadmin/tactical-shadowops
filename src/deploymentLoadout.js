@@ -1,6 +1,6 @@
 import {planWeaponInstanceAssignments} from './weaponInstanceAssignment.js';
 import {isWeaponIdentified,validateWeaponInstances} from './weaponInstances.js';
-import {configureWeapon,weaponDefinition,STARTER_WEAPON} from './loadout.js';
+import {configureWeapon,weaponDefinition,STARTER_WEAPON,ARMORY} from './loadout.js';
 import {configureAccessory} from './accessoryLoadout.js';
 import {accessoryDefinition} from './accessoryCatalog.js';
 import {normalizeEquipmentUnits,canAllocateEquipment} from './equipmentUnits.js';
@@ -49,9 +49,13 @@ export function writeDeployment(storage,sim){
 }
 
 // Reconcile a fresh briefing only. Never invoke this for a resumed active mission.
-// The two starter pistols provide a valid fallback; saved preferences do not mint stock.
+// Old briefings use the two original sidearms. Once sold, fallback uses only
+// actual owned stock and allocates primaries before optional secondaries.
 export function restoreFiniteDeployment(sim,choices,wallet){
  const units=normalizeEquipmentUnits(wallet,choices),ownedAccessories=Object.keys(units.accessories);
+ if(wallet?.starterUnitsSold>0&&Object.values(units.weapons).reduce((sum,n)=>sum+n,0)>=sim.state.agents.length){
+  restoreReleasedStarterDeployment(sim,choices,units,ownedAccessories);
+ }else{
  prepareStarterDeployment(sim);
  const canAssign=(a,group,key,id)=>canAllocateEquipment(units,captureDeployment(sim),group,id,a.name,key);
  for(const a of sim.state.agents){
@@ -63,6 +67,7 @@ export function restoreFiniteDeployment(sim,choices,wallet){
    const id=choice[key+'Accessory'];
    if(a.loadout.slots[key].weapon===choice[key]&&accessoryDefinition(id)&&canAssign(a,'accessories',key+'Accessory',id))configureAccessory(a.loadout,key,id,ownedAccessories);
   }
+ }
  }
  // Restore only explicit preferences that still refer to owned, matching units.
  // Missing/sold units fall back to automatic allocation on a new briefing.
@@ -112,4 +117,30 @@ export function deploymentSerialOptions(sim,wallet,index,key){
   const candidate={...choices,[a.name]:{...choices[a.name],[field]:unit.serial}};
   return {serial:unit.serial,condition:unit.condition,identified:isWeaponIdentified(unit),edition:isWeaponIdentified(unit)?unit.edition:undefined,available:planWeaponInstanceAssignments(wallet.equipmentUnits.weapons,wallet.weaponInstances,candidate,wallet.weaponDeployment?.assignments).ok};
  });
+}
+
+// Allocate from a finite pool; a desired primary is never displaced by a
+// fallback or by an optional secondary belonging to another operative.
+function restoreReleasedStarterDeployment(sim,choices,units,ownedAccessories){
+ const remaining={...units.weapons},agents=sim.state.agents;
+ const empty=()=>({weapon:null,magazine:0,reserve:0});
+ for(const a of agents){a.loadout.slots.primary=empty();a.loadout.slots.secondary=empty();a.loadout.activeSlot='primary';}
+ const assign=(a,key,id)=>{
+  if(!weaponDefinition(id)||!(remaining[id]>0)||!configureWeapon(a.loadout,key,id))return false;
+  remaining[id]--;return true;
+ };
+ for(const a of agents)assign(a,'primary',choices?.[a.name]?.primary);
+ for(const a of agents)if(!a.loadout.slots.primary.weapon){
+  const fallback=[STARTER_WEAPON,...ARMORY].find(w=>remaining[w.id]>0);
+  if(fallback)assign(a,'primary',fallback.id);
+ }
+ for(const a of agents){
+  const choice=choices?.[a.name];
+  assign(a,'secondary',choice?.secondary);
+  const canAssign=(key,id)=>canAllocateEquipment(units,captureDeployment(sim),'accessories',id,a.name,key+'Accessory');
+  for(const key of ['primary','secondary']){
+   const id=choice?.[key+'Accessory'];
+   if(a.loadout.slots[key].weapon===choice?.[key]&&accessoryDefinition(id)&&canAssign(key,id))configureAccessory(a.loadout,key,id,ownedAccessories);
+  }
+ }
 }

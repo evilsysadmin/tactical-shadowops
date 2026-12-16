@@ -149,7 +149,7 @@ test('recon sheet fits wide, tall and narrow canvases without distorting world g
   const p=reconPlanLayout(w,h,W,H);
   assert.equal(p.W,W);assert.equal(p.H,H);
   assert.ok(p.x>=0&&p.y>=0&&p.x+p.mapW<=W+.01&&p.y+p.mapH<=H+.01);
-  assert.equal(p.mapW/w,p.cell);assert.ok(Math.abs(p.mapH/h-p.cell)<1e-8);
+  assert.ok(Math.abs(p.mapW/w-p.cell)<1e-8);assert.ok(Math.abs(p.mapH/h-p.cell)<1e-8);
   assert.ok(p.mapW/(W-p.margin*2)>.98||p.mapH/(H-p.header-p.footer-p.margin*2)>.98,'one axis uses the maximum available space');
  }
 });

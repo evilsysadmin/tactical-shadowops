@@ -379,7 +379,14 @@ function refreshTouchOrders(){
 }
 function cancelTouchOrders(){if(!touchOrders.armed)return;touchOrders.cancel();refreshTouchOrders();lastStatus='';}
 touchOrderButton.addEventListener('click',()=>{if(touchOrderButton.disabled||touchOrderButton.hidden)return;clearPreview();if(touchOrders.armed)touchOrders.cancel();else touchOrders.arm();refreshTouchOrders();lastStatus='';sync();});
-touchPhone.addEventListener('change',()=>{cancelTouchOrders();lastStatus='';sync();});
+function syncControlHelp(){
+ const touch=touchPhone.matches;
+ el('touch-camera-help').hidden=!touch;
+ el('touch-actions-help').hidden=!touch;
+ el('pointer-actions-help').hidden=touch;
+}
+syncControlHelp();
+touchPhone.addEventListener('change',()=>{syncControlHelp();cancelTouchOrders();lastStatus='';sync();});
 document.addEventListener('pointerdown',e=>{if(!touchOrderButton.contains(e.target)&&!el('game').contains(e.target))cancelTouchOrders();},true);
 document.addEventListener('keydown',e=>{if(e.key==='Escape')cancelTouchOrders();});
 // Right-click menu: fire modes on an enemy, plus whatever the selected

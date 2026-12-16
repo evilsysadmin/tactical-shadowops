@@ -197,3 +197,34 @@
  #squad-stock .depot-rack-pager{justify-self:end;}
  #squad-stock .depot-rack-picker{display:block;grid-column:1/-1;width:100%;min-width:0;height:44px;pointer-events:auto;background:#18221a;color:#f0e9d8;border:1px solid #77775e;border-radius:3px;padding:4px 8px;font-size:14px;}
 }
+
+/* The live rack is the illustration; closed weapon records are compact
+   inspection labels, not a second illustrated pegboard. Keep all quantities,
+   condition, focus and native disclosure controls available. */
+@media(min-width:900px) and (min-height:620px){
+ #squad-stock #stock-list [data-stock-group=weapons] .depot-slots {
+  grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr));
+  align-items:start;gap:6px;padding:8px;
+  background:linear-gradient(180deg,#1d241e,#171f19);
+ }
+ #squad-stock [data-stock-group=weapons] .depot-item:not([open]) .depot-item-face {
+  display:grid;grid-template-columns:52px minmax(0,1fr);align-items:stretch;
+  background:#1b241d;border-color:#555c4c;
+ }
+ #squad-stock [data-stock-group=weapons] .depot-item:not([open]) .depot-item-art {
+  height:auto;min-height:44px;background:transparent;
+ }
+ #squad-stock [data-stock-group=weapons] .depot-item:not([open]) .depot-item-art .weapon-family-art,
+ #squad-stock [data-stock-group=weapons] .depot-item:not([open]) .depot-item-art .depot-crate {
+  display:none;
+ }
+ #squad-stock [data-stock-group=weapons] .depot-item:not([open]) .depot-count {
+  position:static;align-self:center;justify-self:center;
+ }
+ #squad-stock [data-stock-group=weapons] .depot-item:not([open]) .depot-item-label {
+  background:transparent;border-bottom:0;padding:7px 18px 7px 4px;
+ }
+ #squad-stock [data-stock-group=weapons] .depot-item:not([open]) .depot-item-face:hover {
+  background:#303a2b;border-color:#ac9867;
+ }
+}

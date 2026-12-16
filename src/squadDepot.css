@@ -49,3 +49,15 @@
 #squad-stock .depot-crate::after {content:'';position:absolute;top:13px;left:40%;width:20%;height:5px;background:#b4a773;border:1px solid #4d5139;}
 #squad-stock .depot-empty .depot-crate {opacity:.45;}
 @media(max-width:600px){#squad-stock #stock-list{grid-template-columns:minmax(0,1fr);gap:10px;}#squad-stock #stock-list .depot-slots{grid-template-columns:repeat(2,minmax(0,1fr));padding:7px;gap:6px;}#squad-stock .depot-shelf-subtitle{display:none;}#squad-stock .depot-item-art{height:74px;}#squad-stock .depot-intro{font-size:.76rem;}}
+
+/* The room itself is the navigation; only the chosen station opens its stock. */
+#squad-stock #stock-list {grid-template-columns:minmax(0,1fr);}
+#squad-stock #stock-list .depot-shelf[hidden]{display:none;}
+#squad-stock #stock-list .depot-room {position:relative;min-width:0;aspect-ratio:5/2;border:1px solid #6c7361;border-radius:3px;overflow:hidden;background:#1a271f url('./depot-room.svg') center/100% 100% no-repeat;box-shadow:inset 0 0 24px #0009;}
+#squad-stock .depot-stations {position:absolute;inset:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:end;padding:0 6% 6%;gap:3%;}
+#squad-stock .depot-station {min-width:0;min-height:44px;width:100%;margin:0;padding:8px 4px;line-height:1.15;white-space:normal;overflow-wrap:anywhere;border:1px solid #8e9173;border-radius:2px;background:#152218eb;color:#e4e0c9;font:600 clamp(.7rem,1.3vw,.95rem) system-ui;box-shadow:0 3px 7px #000a;transition:background .15s,box-shadow .15s;}
+#squad-stock .depot-station:hover,#squad-stock .depot-station:focus-visible {background:#4b5942;box-shadow:0 0 18px #b3c18d55;}
+#squad-stock .depot-station[aria-pressed=true]{color:#fff3c9;border-color:#d7bf80;background:#454b35;box-shadow:0 0 14px #c5b67866;}
+#squad-stock .depot-station[data-depot-station=gadgets]{position:absolute;right:6%;top:8%;width:auto;max-width:31%;}
+@media(max-width:600px){#squad-stock #stock-list .depot-room{aspect-ratio:2/1;}#squad-stock .depot-stations{padding:0 3% 3%;gap:2%;}#squad-stock .depot-station{font-size:.66rem;}}
+@media(prefers-reduced-motion:reduce){#squad-stock .depot-station{transition:none;}}

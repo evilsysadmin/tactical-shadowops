@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 480" width="1200" height="480">
+<defs>
+<linearGradient id="wall" x2="0" y2="1"><stop stop-color="#42483e"/><stop offset="1" stop-color="#202b24"/></linearGradient>
+<linearGradient id="floor" x2="0" y2="1"><stop stop-color="#3d4437"/><stop offset="1" stop-color="#111b16"/></linearGradient>
+<linearGradient id="steel" x2=".8" y2="1"><stop stop-color="#69776b"/><stop offset=".45" stop-color="#434e43"/><stop offset="1" stop-color="#202b23"/></linearGradient>
+<linearGradient id="wood" x2="0" y2="1"><stop stop-color="#8c7c53"/><stop offset="1" stop-color="#403e2b"/></linearGradient>
+<radialGradient id="light"><stop stop-color="#e8d5a0" stop-opacity=".3"/><stop offset="1" stop-color="#e8d5a0" stop-opacity="0"/></radialGradient>
+<radialGradient id="vignette"><stop offset=".48" stop-color="#08120e" stop-opacity="0"/><stop offset="1" stop-color="#08120e" stop-opacity=".78"/></radialGradient>
+<pattern id="brick" width="100" height="54" patternUnits="userSpaceOnUse"><path d="M0 0H100M0 27H100M50 0V27M0 27V54" stroke="#a2a796" stroke-opacity=".13" stroke-width="2" fill="none"/></pattern>
+<pattern id="peg" width="17" height="17" patternUnits="userSpaceOnUse"><circle cx="8" cy="8" r="1.5" fill="#a2a793" opacity=".3"/></pattern>
+<g id="case"><rect width="124" height="48" rx="3" fill="#526047" stroke="#18251c" stroke-width="4"/><path d="M10 0V48M114 0V48M0 12H124" stroke="#8e9571" stroke-width="3"/><path d="M51 12H73V20H51Z" fill="#b3a373" stroke="#313c2b" stroke-width="2"/><path d="M23 33H43M28 37H49" stroke="#a0a784" opacity=".45"/></g>
+<g id="shelf"><path d="M0 0H315L330 11H15Z" fill="#7c8067"/><path d="M15 11H330V22H15Z" fill="#303a30"/><path d="M0 0L15 11V22L0 11Z" fill="#1b271e"/></g>
+</defs>
+<path d="M0 0H1200V347H0Z" fill="url(#wall)"/><path d="M0 0H1200V347H0Z" fill="url(#brick)"/>
+<path d="M0 0L70 45V333L0 401ZM1200 0L1130 45V333L1200 401Z" fill="#17241d"/>
+<path d="M70 333H1130L1200 401V480H0V401Z" fill="url(#floor)"/>
+<g fill="none" stroke="#a4a994" stroke-opacity=".15" stroke-width="2"><path d="M70 333L0 480M240 333L186 480M410 333L385 480M600 333V480M790 333L815 480M960 333L1014 480M1130 333L1200 480M0 380H1200M0 430H1200"/></g>
+<path d="M70 332H1130" stroke="#6b7564" stroke-width="4"/>
+<g fill="none" stroke-linecap="round"><path d="M92 0V42H1100V280" stroke="#111b15" stroke-width="13"/><path d="M92 0V42H1100V280" stroke="#677367" stroke-width="7"/><path d="M580 42V64M920 42V64" stroke="#79806b" stroke-width="4"/></g>
+<g><rect x="454" y="58" width="250" height="20" rx="3" fill="#1a241b" stroke="#6c7966" stroke-width="3"/><rect x="467" y="63" width="224" height="8" rx="3" fill="#e1dfbd"/><ellipse cx="580" cy="186" rx="445" ry="192" fill="url(#light)"/></g>
+<!-- Left: secured equipment rack, intentionally neutral silhouettes; inventory artwork is live. -->
+<g transform="translate(95 89)" stroke="#19241d" stroke-width="4">
+<path d="M0 0H337V263H0Z" fill="url(#steel)"/><rect x="12" y="12" width="313" height="207" fill="#26372d"/><rect x="12" y="12" width="313" height="207" fill="url(#peg)" stroke="none"/>
+<g stroke="#aab19a" stroke-width="3" opacity=".45"><path d="M25 25H312M25 88H312M25 151H312M25 205H312"/></g>
+<g fill="#4a5647" stroke="#131d17" stroke-width="3"><rect x="42" y="37" width="112" height="35" rx="6"/><rect x="174" y="37" width="125" height="35" rx="6"/><rect x="42" y="100" width="245" height="30" rx="4"/><rect x="42" y="163" width="120" height="30" rx="4"/><rect x="179" y="163" width="120" height="30" rx="4"/></g>
+<path d="M8 223H329V252H8Z" fill="#53604c"/><path d="M15 260V289M320 260V289" stroke="#77836d" stroke-width="10"/>
+</g>
+<!-- Centre: bench, drawers and instrument trays. -->
+<g transform="translate(464 118)">
+<rect width="270" height="120" rx="3" fill="#26392d" stroke="#73816e" stroke-width="5"/><rect width="270" height="120" fill="url(#peg)"/>
+<g fill="none" stroke="#a4ac93" stroke-width="6" stroke-linecap="round"><path d="M45 25V83M93 25L76 85M132 28V87M179 23L204 84M232 30V78"/></g>
+<path d="M-14 145L265 135L312 169L-30 184Z" fill="url(#wood)" stroke="#1b281d" stroke-width="5"/><path d="M-30 184H312V198H-30Z" fill="#46452e"/>
+<g fill="#52604c" stroke="#1a291f" stroke-width="4"><rect x="-12" y="198" width="111" height="94"/><rect x="200" y="198" width="97" height="94"/><path d="M0 228H88M0 258H88M210 228H287M210 258H287"/></g><g stroke="#c1bba1" stroke-width="4"><path d="M33 214H62M33 244H62M33 275H62M231 214H260M231 244H260M231 275H260"/></g>
+<path d="M100 198V292M198 198V292" stroke="#596b57" stroke-width="8"/>
+<path d="M32 155L133 152L159 166L54 171Z" fill="#78856b" stroke="#27372b" stroke-width="3"/>
+<path d="M176 150L224 146L247 159L196 164Z" fill="#484c36" stroke="#27372b" stroke-width="3"/>
+</g>
+<!-- Right: marked transport crates and a low supply rack. -->
+<g transform="translate(827 125)"><rect x="-10" y="-25" width="275" height="240" fill="#26352b" stroke="#6b7663" stroke-width="5"/><use href="#shelf" transform="translate(-10 35) scale(.84)"/><use href="#shelf" transform="translate(-10 118) scale(.84)"/><use href="#shelf" transform="translate(-10 203) scale(.84)"/><use href="#case" x="0" y="-12"/><use href="#case" x="130" y="-12"/><use href="#case" x="0" y="70"/><use href="#case" x="130" y="70"/><use href="#case" x="0" y="154"/><use href="#case" x="130" y="154"/></g>
+<g transform="translate(845 363)"><use href="#case" transform="scale(1.3 1.1)"/><use href="#case" transform="translate(173 10) scale(1.1 1)"/></g>
+<rect width="1200" height="480" fill="url(#vignette)"/>
+</svg>

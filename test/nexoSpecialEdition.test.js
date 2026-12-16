@@ -1,0 +1,44 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {nextSpecialOffer,specialOfferPlan,specialWearLoss} from '../src/nexoSpecialEdition.js';
+import {readEconomy,ECONOMY_KEY,buyNexoSpecialEdition,sellEquipmentUnit} from '../src/economy.js';
+import {settleEquipmentWear} from '../src/equipmentWear.js';
+import {validateWeaponInstances} from '../src/weaponInstances.js';
+const trusted={version:1,wins:10,recent:[3,3,3,3,3],legacy:false};
+const report={success:true,clean:true,health:200};
+const offer={model:'glock17',edition:{id:'selecta',sourceRun:10}};
+test('exceptional deliveries require earned maximum confidence, clean success and rare draw',()=>{
+ const draw=(run,salt)=>salt===71?.005:0;
+ assert.deepEqual(nextSpecialOffer({},10,report,trusted,draw),offer);
+ assert.equal(nextSpecialOffer({},10,report,{...trusted,wins:9},draw),null);
+ assert.equal(nextSpecialOffer({},10,{success:false},trusted,draw),null);
+ assert.equal(nextSpecialOffer({},10,report,trusted,()=>.5),null);
+ assert.deepEqual(nextSpecialOffer({nexoSpecialOffer:offer},11,report,trusted,draw),offer);
+ assert.equal(specialOfferPlan({nexoSpecialOffer:offer,nexoReputation:trusted,balance:250},10).price,250);
+ assert.equal(specialOfferPlan({nexoSpecialOffer:offer,nexoReputation:{...trusted,wins:0},balance:10000},10).reason,'reputation');
+});
+test('purchase is atomic, creates one distinct serial, preserves ordinary stock and cannot replay',()=>{
+ const map=new Map(),storage={getItem:k=>map.get(k),setItem:(k,v)=>map.set(k,v)};
+ const base=readEconomy(storage);
+ storage.setItem(ECONOMY_KEY,JSON.stringify({version:1,...base,balance:1000,nexoReputation:trusted,nexoSpecialOffer:offer}));
+ const before=readEconomy(storage);
+ const fail={getItem:storage.getItem,setItem(){throw Error('quota')}};
+ assert.equal(buyNexoSpecialEdition(fail,10).reason,'storage');assert.deepEqual(readEconomy(storage),before);
+ const bought=buyNexoSpecialEdition(storage,10);assert.ok(bought.accepted);
+ const after=readEconomy(storage),unit=after.weaponInstances.items.find(i=>i.serial===bought.serial);
+ assert.deepEqual(unit.edition,offer.edition);assert.equal(after.balance,750);assert.equal(after.nexoSpecialOffer,null);
+ assert.deepEqual(after.vendorStock,before.vendorStock);
+ assert.equal(buyNexoSpecialEdition(storage,10).reason,'stale');
+ assert.equal(sellEquipmentUnit(storage,'weapons','glock17').accepted,false);
+ assert.deepEqual(readEconomy(storage),after);
+});
+test('modifier is per serial, bounded, and used in actual settlement',()=>{
+ const counts={glock17:2},ledger={version:1,nextSerial:3,items:[{serial:1,model:'glock17',condition:100},{serial:2,model:'glock17',condition:100,edition:offer.edition}]};
+ assert.ok(validateWeaponInstances(counts,ledger));
+ assert.equal(specialWearLoss(20,ledger.items[1]),17);
+ assert.equal(specialWearLoss(20,ledger.items[0]),20);
+ assert.equal(specialWearLoss(1,ledger.items[1]),1);
+ const result=settleEquipmentWear(counts,ledger,{run:10,assignments:{Vega:{primary:1},Echo:{primary:2}}},10,{Vega:{primary:160},Echo:{primary:160}});
+ assert.ok(result.ok);assert.deepEqual(result.ledger.items.map(i=>i.condition),[80,83]);
+ assert.equal(validateWeaponInstances(counts,{...ledger,items:ledger.items.map(i=>({...i,edition:offer.edition}))}),false);
+});

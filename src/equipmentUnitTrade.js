@@ -19,10 +19,11 @@ export function equipmentUnitTradePlan(wallet,group,id,action,...choices){
  const refund=group==='weapons'?weaponResalePrice(id):accessoryResalePrice(id);
  const owned=Object.hasOwn(normalizeEquipmentUnits(wallet)[group],id)?normalizeEquipmentUnits(wallet)[group][id]:0;
  const assigned=reserved(group,id,choices),vendor=vendorQuantity(wallet,group,id);
+ const special=group==='weapons'&&Array.isArray(wallet?.weaponInstances?.items)?wallet.weaponInstances.items.filter(i=>i?.model===id&&i.edition).length:0;
  const reason=price===null?'unknown':group==='weapons'&&id===STARTER_WEAPON.id?'starter':
   !Number.isSafeInteger(balance)||balance<0?'invalid-balance':
   action==='buy'?(!vendorAccess(wallet,group,id)?'reputation':vendor===0?'sold-out':owned===Number.MAX_SAFE_INTEGER?'stock':balance<price?'funds':null):
-  !owned?'not-owned':assigned>=owned?'equipped':balance>Number.MAX_SAFE_INTEGER-refund?'overflow':null;
+  !owned?'not-owned':assigned>=owned?'equipped':special>0&&assigned>=owned-special?'rare-unit':balance>Number.MAX_SAFE_INTEGER-refund?'overflow':null;
  return {ok:reason===null,reason,price,refund,balance,owned,assigned,vendor,available:Math.max(0,owned-assigned)};
 }
 // The persistence layer applies the unit delta atomically with the balance.

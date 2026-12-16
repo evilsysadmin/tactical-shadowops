@@ -1362,38 +1362,20 @@ try{
   });
   assert.ok(sortRow,'mobile supply sorting fits on one line');
   await captureNexo(stockPage,'supplies-390',roomSource);
-  const supplyPicker=stockPage.locator('#market-stock select[aria-label="Elegir suministro"]');
-  assert.equal(await supplyPicker.locator('option').count(),5);
-  assert.match(await supplyPicker.locator('option:checked').textContent(),/^\d+\/5 · /);
-  assert.equal(await stockPage.locator('#market-stock .nexo-showcase-nav output').evaluate(e=>e.getBoundingClientRect().height),1,'mobile supply count uses no extra row');
-  assert.equal(await stockPage.locator('[data-stock-offer]:visible').count(),1);
-  const supplyPrevious=stockPage.getByRole('button',{name:'Suministro anterior',exact:true});
-  const supplyNext=stockPage.getByRole('button',{name:'Suministro siguiente',exact:true});
-  for(const width of [1280,390]){
-   await stockPage.setViewportSize({width,height:844});
-   const options=await supplyPicker.locator('option').evaluateAll(nodes=>nodes.map(node=>node.value));
-   for(const [arrow,from,to] of [[supplyPrevious,1,0],[supplyNext,options.length-2,options.length-1]]){
-    await supplyPicker.selectOption(options[from]);
-    await arrow.focus();
-    await stockPage.keyboard.press('Enter');
-    assert.equal(await supplyPicker.inputValue(),options[to]);
-    assert.ok(await arrow.isDisabled());
-    assert.equal(await supplyPicker.evaluate(node=>document.activeElement===node),true,'supply picker keeps focus at the end of the carousel at '+width+'px');
-    assert.equal(await stockPage.locator('[data-stock-offer]:visible').count(),1);
-   }
-  }
-  await supplyPicker.selectOption('jammer');
+  assert.equal(await stockPage.locator('#market-stock .nexo-showcase-nav').count(),0);
+  assert.equal(await stockPage.locator('[data-stock-offer]:visible').count(),5);
   assert.ok(await stockPage.locator('#jammer-buy').isVisible());
   assert.ok(await stockPage.locator('#jammer-sell').isVisible());
-  assert.equal(await stockPage.locator('[data-stock-buy]:visible').count(),0);
-  await stockPage.getByRole('button',{name:'Suministro anterior'}).click();
-  assert.notEqual(await supplyPicker.inputValue(),'jammer');
-  await supplyPicker.selectOption('norinco-surplus');
+  for(const width of [1280,390]){
+   await stockPage.setViewportSize({width,height:844});
+   assert.equal(await stockPage.locator('[data-stock-offer]:visible').count(),5);
+   assert.ok(await stockPage.locator('[data-stock-offer]').evaluateAll(cards=>cards.every(c=>c.scrollWidth<=c.clientWidth+1&&c.querySelector('.nexo-supply-art').getBoundingClientRect().height<=95)));
+  }
   await stockPage.locator('[data-nexo-service="identify"]').click();
   assert.ok(await stockPage.locator('#market-stock').isHidden());
   await stockPage.locator('[data-nexo-service="trade"]').click();
   assert.ok(await stockPage.locator('#market-stock').isVisible());
-  assert.equal(await supplyPicker.inputValue(),'norinco-surplus');
+  assert.equal(await stockPage.locator('[data-stock-offer]:visible').count(),5);
   for(const width of [360,390,430]){
    await stockPage.setViewportSize({width,height:844});
    assert.equal(await stockPage.locator('#fixer-market').evaluate(e=>e.scrollWidth>e.clientWidth+1),false);
@@ -1406,7 +1388,7 @@ try{
   assert.ok(await sell.isDisabled());
   const supplyCounter=await stockPage.locator('[data-stock-offer="norinco-surplus"]').evaluate(card=>{
    const a=card.querySelector('.nexo-supply-art').getBoundingClientRect(),b=card.querySelector('.market-stock-actions').getBoundingClientRect();
-   return a.height>=140&&a.right<=b.left+1&&b.bottom<=card.closest('details').getBoundingClientRect().bottom+1;
+   return a.height>=70&&a.height<=95&&a.bottom<=b.top+1&&b.bottom<=card.closest('details').getBoundingClientRect().bottom+1;
   });
   assert.ok(supplyCounter,'supply art and trade actions share the counter');
   await captureNexo(stockPage,'supplies-1280',roomSource);
@@ -1416,13 +1398,13 @@ try{
   assert.match(await stockPage.locator('#fixer-funds').textContent(),/20 CR/);
   assert.equal(await sell.evaluate(e=>e===document.activeElement),true,'supply focus moves to enabled sale after funds run out');
   assert.equal(await stockPage.locator('[data-stock-count="norinco-surplus"]').textContent(),'2');
-  assert.equal(await supplyPicker.inputValue(),'norinco-surplus');assert.equal(await stockPage.locator('[data-stock-offer]:visible').count(),1);
+  assert.equal(await stockPage.locator('[data-stock-offer]:visible').count(),5);
   await stockPage.reload({waitUntil:'domcontentloaded'});
   await stockPage.locator('#game canvas').waitFor({state:'attached',timeout:60000});
   await stockPage.locator('#mission-selection').waitFor({state:'visible',timeout:60000});
   await stockPage.locator('#open-fixer-selection').click();
   await stockPage.locator('button[data-nexo-counter="stock"]').click();
-  await supplyPicker.selectOption('norinco-surplus');
+  await stockPage.locator('[data-stock-offer="norinco-surplus"]').scrollIntoViewIfNeeded();
   assert.equal(await stockPage.locator('[data-stock-count="norinco-surplus"]').textContent(),'2');
   await sell.click();await sell.click();
   assert.match(await stockPage.locator('#fixer-funds').textContent(),/68 CR/);
@@ -1430,13 +1412,9 @@ try{
   assert.equal(await stockPage.locator('[data-stock-count="norinco-surplus"]').textContent(),'0');assert.equal(await stockPage.locator('#market-stock [data-market-price="norinco-surplus"]').textContent(),'Precio 40 CR');assert.doesNotMatch(await stockPage.locator('#market-stock').textContent(),/Te faltan/);
   await stockPage.locator('button[data-nexo-counter="accessories"]').click();
   assert.ok(await stockPage.locator('#market-stock').isHidden());assert.ok(await stockPage.locator('#market-list').isHidden());assert.equal(await stockPage.locator('#market-stock').getAttribute('open'),null);assert.ok(await stockPage.locator('#market-accessories').isVisible());
-  const accessoryPicker=stockPage.locator('#market-accessories select[aria-label="Elegir accesorio"]');
-  // Opening details queues its toggle event; test the rendered picker, not the empty panel.
-  await accessoryPicker.waitFor({state:'visible'});
-  assert.equal(await accessoryPicker.locator('option').count(),3);
-  assert.match(await accessoryPicker.locator('option:checked').textContent(),/^\d+\/3 · /);
-  assert.equal(await stockPage.locator('[data-accessory-offer]:visible').count(),1);
-  await accessoryPicker.selectOption('optic');
+  await stockPage.locator('[data-accessory-offer="optic"]').waitFor({state:'visible'});
+  assert.equal(await stockPage.locator('#market-accessories .nexo-showcase-nav').count(),0);
+  assert.equal(await stockPage.locator('[data-accessory-offer]:visible').count(),3);
   const counterGeometry=await stockPage.locator('#market-accessories').evaluate(panel=>{
    const offer=panel.querySelector('[data-accessory-offer="optic"]'),actions=offer.querySelector('.market-stock-actions'),bounds=panel.getBoundingClientRect(),buttons=actions.getBoundingClientRect();
    return {filter:getComputedStyle(offer).filter,visible:buttons.top>=bounds.top-1&&buttons.bottom<=bounds.top+panel.clientHeight+1};
@@ -1445,17 +1423,14 @@ try{
   assert.ok(counterGeometry.visible,'accessory trade actions fit the desktop counter without scrolling');
   assert.ok(await stockPage.locator('[data-accessory-offer="optic"]').evaluate(card=>{
    const art=card.querySelector('.weapon-family-art').getBoundingClientRect(),actions=card.querySelector('.market-stock-actions').getBoundingClientRect();
-   return art.height>=120&&art.right<=actions.left+1;
+   return art.height>=70&&art.height<=95&&art.bottom<=actions.top+1;
   }),'accessory art and transaction share the counter');
   await captureNexo(stockPage,'accessory-1280',roomSource);
   assert.ok(await stockPage.locator('[data-accessory-offer="optic"]').isVisible());
-  await stockPage.getByRole('button',{name:'Accesorio anterior'}).click();
-  assert.notEqual(await accessoryPicker.inputValue(),'optic');
-  await accessoryPicker.selectOption('optic');
   for(const width of [360,390,430]){
    await stockPage.setViewportSize({width,height:844});
    assert.equal(await stockPage.locator('#fixer-market').evaluate(e=>e.scrollWidth>e.clientWidth+1),false);
-   assert.equal(await stockPage.locator('#market-accessories .nexo-showcase-nav output').evaluate(e=>e.getBoundingClientRect().height),1,'mobile accessory count uses no extra row');
+   assert.equal(await stockPage.locator('[data-accessory-offer]:visible').count(),3);
   }
   await stockPage.setViewportSize({width:1280,height:900});
   const accessoryBuy=stockPage.locator('[data-accessory-id="optic"][data-accessory-action="buy"]'),accessorySell=stockPage.locator('[data-accessory-id="optic"][data-accessory-action="sell"]');
@@ -1465,7 +1440,7 @@ try{
   await accessoryBuy.click();await accessoryBuy.click();assert.equal(await stockPage.locator('#fixer-funds').textContent(),'100 CR');
   assert.match(await stockPage.locator('.fixer-terminal p:visible').textContent(),/Óptica táctica: compra registrada/);
   assert.ok(await accessoryBuy.isDisabled());assert.equal(await accessorySell.evaluate(e=>e===document.activeElement),true,'accessory focus moves to enabled sale after funds run out');await accessorySell.click();assert.equal(await stockPage.locator('#fixer-funds').textContent(),'250 CR');
-  assert.equal(await accessoryPicker.inputValue(),'optic');assert.equal(await stockPage.locator('[data-accessory-offer]:visible').count(),1);
+  assert.equal(await stockPage.locator('[data-accessory-offer]:visible').count(),3);
   await stockPage.reload({waitUntil:'domcontentloaded'});await stockPage.locator('#game canvas').waitFor({state:'attached',timeout:60000});await stockPage.locator('#mission-selection').waitFor({state:'visible',timeout:60000});await stockPage.locator('#open-fixer-selection').click();await stockPage.locator('button[data-nexo-counter="accessories"]').click();
   assert.match(await stockPage.locator('#market-accessories article').filter({has:accessorySell}).textContent(),/1 en propiedad/);
   await stockPage.getByRole('button',{name:'Cerrar mercado'}).click();if(!await stockPage.locator('#free-operations').evaluate(e=>e.open))await stockPage.locator('#free-operations > summary').click();await stockPage.locator('#open-briefing').click();await prepare(stockPage);await stockPage.locator('#briefing-0').click();

@@ -163,3 +163,25 @@ test('recon canvas uses its actual viewport, not a letterboxed intrinsic size',(
  assert.ok(Math.abs(target[1]-sim.objective.x*p.cell)<1e-8&&Math.abs(target[2]-sim.objective.y*p.cell)<1e-8,'target marker is tied to actual plan coordinates');
  assert.ok(calls.some(c=>c[0]==='fillText'&&c[1].includes('TRAZADO TEÓRICO')));
 });
+
+test('briefing exposes actual carried-over health rather than maximum HP alone',()=>{
+ const sim=makeOperation(0,{mode:'turns'}),[a,b]=sim.state.agents;
+ a.hp=55;
+ assert.match(briefingSummary(sim).service[0],/55\/100 HP · Recuperación incompleta/);
+ assert.doesNotMatch(briefingSummary(sim).service[1],/Recuperación incompleta/);
+ a.hp=a.maxHp;
+ assert.doesNotMatch(briefingSummary(sim).service[0],/Recuperación incompleta/);
+ assert.equal(b.hp,b.maxHp);
+});
+test('replacement briefing career and training follow service identity, not callsign',()=>{
+ const sim=makeOperation(0,{mode:'turns'}),a=sim.state.agents[0];
+ a.serviceId='op-recruit-1';
+ const career={Vega:{xp:900,shots:10000},'op-recruit-1':{xp:100,shots:8}};
+ applyCareer(sim,career);
+ const r=briefingSummary(sim,career);
+ assert.match(r.service[0],/^Agente · /);
+ assert.deepEqual(r.skills[0].find(k=>k.id==='marksmanship').progress,{earned:2,required:6,next:52,maxed:false});
+ const fresh=briefingSummary(sim,{Vega:career.Vega});
+ assert.match(fresh.service[0],/^Recluta · /);
+ assert.equal(fresh.skills[0].find(k=>k.id==='marksmanship').progress.earned,0);
+});

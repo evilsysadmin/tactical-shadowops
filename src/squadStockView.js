@@ -1,4 +1,5 @@
 import {mountDepotArt} from './depotArt.js';
+import {normalizeWeaponDeployment} from './weaponInstanceAssignment.js';
 import {SPECIAL_EDITION} from './nexoSpecialEdition.js';
 import {unanalysedWeaponLabel,visibleWeaponArtModel} from './equipmentMarkings.js';
 import {identificationQuote} from './equipmentIdentification.js';
@@ -25,12 +26,32 @@ function equipmentItems(catalog,units,choices,group,keys){
   return [{id:item.id,name:item.name,detail,quantity:owned,unit:'unidades',assigned,available}];
  });
 }
+// Only persisted serial bindings are evidence of an individual assignment.
+ // A model-level choice alone cannot identify which copy is equipped.
+export function confirmedRackAssignments(wallet,choices,ledger){
+ const owners=new Map();
+ if(!ledger||!wallet?.weaponInstances)return owners;
+ const active=wallet.issued>wallet.settled;
+ const deployment=active?normalizeWeaponDeployment(wallet.weaponDeployment,wallet.issued,ledger):null;
+ if(active&&!deployment)return owners;
+ const bySerial=new Map(ledger.items.map(item=>[item.serial,item]));
+ const duplicates=new Set();
+ for(const name of ['Vega','Echo'])for(const slot of ['primary','secondary']){
+  const serial=active?deployment.assignments[name][slot]:choices?.[name]?.[slot+'Serial'];
+  if(!Number.isSafeInteger(serial)||!bySerial.has(serial))continue;
+  if(!active&&bySerial.get(serial).model!==choices?.[name]?.[slot])continue;
+  if(owners.has(serial))duplicates.add(serial);
+  owners.set(serial,{name,slot,deployed:active});
+ }
+ for(const serial of duplicates)owners.delete(serial);
+ return owners;
+}
 export function squadStock(wallet,choices={}){
  const units=normalizeEquipmentUnits(wallet,choices);
  const ammo=normalizeAmmoStock(wallet?.ammoStock);
  const ledger=initializeWeaponInstances(units.weapons,wallet?.weaponInstances);
  return [
-  {id:'weapons',name:'Armas disponibles',items:equipmentItems(ARMORY,units,choices,'weapons',['primary','secondary']).map(item=>({...item,instances:ledger.ok?ledger.ledger.items.filter(i=>i.model===item.id):null}))},
+  {id:'weapons',name:'Armas disponibles',confirmedAssignments:confirmedRackAssignments(wallet,choices,ledger.ok?ledger.ledger:null),items:equipmentItems(ARMORY,units,choices,'weapons',['primary','secondary']).map(item=>({...item,instances:ledger.ok?ledger.ledger.items.filter(i=>i.model===item.id):null}))},
   {id:'accessories',name:'Accesorios disponibles',items:equipmentItems(ACCESSORIES,units,choices,'accessories',['primaryAccessory','secondaryAccessory'])},
   {id:'ammo',name:'Munición almacenada',items:AMMO_LOTS.filter(l=>ammo[l.id]>0).map(l=>({id:l.id,name:l.label,detail:ammoLotProfile(l.id).qualityName,quantity:ammo[l.id]}))},
   ...(normalizeGadgetStock(wallet?.gadgetStock).jammers>0?[{id:'gadgets',name:'Equipo táctico consumible',items:[{id:'jammer',name:'Inhibidor electrónico',detail:'Una carga · 3 turnos',quantity:normalizeGadgetStock(wallet.gadgetStock).jammers}]}]:[])
@@ -88,6 +109,8 @@ function stockTile(item,group,wallet,options){
   for(const unit of item.instances??[]){
    const service=stockNode('div','depot-service');service.dataset.stockSerial=String(unit.serial);
    service.append(stockNode('small','', '#'+unit.serial+' · '+unit.condition+'/100 · '+weaponConditionLabel(unit.condition)+(unit.edition?' · '+SPECIAL_EDITION.name:'')));
+   const binding=group.confirmedAssignments?.get(unit.serial);
+   service.append(stockNode('small','depot-serial-assignment',binding?(binding.deployed?'En operación · ':'Asignada a ')+binding.name+' · '+(binding.slot==='primary'?'principal':'secundaria'):'Asignación individual no confirmada'));
    if(options.maintain&&unit.condition!==100){
     const quote=maintenanceQuote(wallet,unit.serial);
     service.append(stockAction('Mantenimiento #'+unit.serial,'maintainSerial',unit.serial,quote,true,()=>options.maintain(unit.serial,unit.condition),'Restaurar conservación al 100 %'));
@@ -203,11 +226,13 @@ function renderLiveRack(room,container,group){
   for(const unit of visibleUnits){
    const button=stockNode('button','depot-rack-unit');button.type='button';button.dataset.rackItem=unit.itemId;
    if(unit.serial!==null)button.dataset.rackSerial=String(unit.serial);
-   const name=unit.name+(unit.serial!==null?' #'+unit.serial:'');
+   const binding=group?.confirmedAssignments?.get(unit.serial);
+   const name=unit.name+(unit.serial!==null?' #'+unit.serial:'')+(binding?' · '+binding.name+(binding.deployed?' · En operación':''):'');
    button.setAttribute('aria-label','Inspeccionar '+name);button.title=name;
    button.setAttribute('aria-pressed',String(unit.serial!==null&&String(unit.serial)===container.dataset.rackSelectedSerial));
    const sprite=stockNode('span','depot-rack-sprite');sprite.dataset.family=unit.family;sprite.setAttribute('aria-hidden','true');
    const label=stockNode('span','depot-rack-tag',unit.serial!==null?'#'+unit.serial:'—');
+   if(binding){const mark=stockNode('span','depot-rack-owner',binding.name==='Vega'?'V':'E');mark.setAttribute('aria-hidden','true');label.append(mark);}
    const mount=stockNode('span','depot-rack-mount');mount.setAttribute('aria-hidden','true');
    mount.dataset.family=unit.family;
    button.append(mount,sprite,label);button.onclick=()=>inspectRackUnit(container,unit);slots.append(button);

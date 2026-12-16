@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {rackDisplayUnits,rackPage,stockDisplayItems,squadStock} from '../src/squadStockView.js';
+import {confirmedRackAssignments,rackDisplayUnits,rackPage,stockDisplayItems,squadStock} from '../src/squadStockView.js';
 
 test('shared stock lists owned models exactly once and only positive valid lots',()=>{
  const groups=squadStock({ownedWeapons:['mp5','mp5','unknown'],ownedAccessories:['optic','optic','unknown'],ammoStock:{'magnum-select':3,'norinco-standard':0,'norinco-surplus':-1,unknown:8}});
@@ -81,4 +81,22 @@ test('rack page clamps stale, corrupt and fractional navigation state',()=>{
  assert.equal(rackPage(units,0.8).index,0);
  assert.deepEqual(rackPage([],5),{index:0,pages:1,total:0,units:[]});
  assert.equal(rackPage(units.slice(0,8),1).index,0);
+});
+
+test('rack assignments require actual matching serials, never model-only guesses',()=>{
+ const ledger={version:1,nextSerial:4,items:[{serial:1,model:'mp5',condition:90},{serial:2,model:'mp5',condition:80},{serial:3,model:'kyonshang',condition:100}]};
+ const wallet={weaponInstances:ledger,issued:1,settled:1};
+ assert.equal(confirmedRackAssignments(wallet,{Vega:{primary:'mp5'}},ledger).size,0);
+ assert.deepEqual([...confirmedRackAssignments(wallet,{Vega:{primary:'mp5',primarySerial:2},Echo:{primary:'kyonshang',primarySerial:3}},ledger)],[[2,{name:'Vega',slot:'primary',deployed:false}],[3,{name:'Echo',slot:'primary',deployed:false}]]);
+ assert.equal(confirmedRackAssignments(wallet,{Vega:{primary:'mp5',primarySerial:3}},ledger).size,0);
+ assert.equal(confirmedRackAssignments(wallet,{Vega:{primary:'mp5',primarySerial:2},Echo:{primary:'mp5',primarySerial:2}},ledger).size,0);
+ assert.equal(confirmedRackAssignments({}, {Vega:{primary:'mp5',primarySerial:2}},ledger).size,0);
+});
+test('committed active deployment supersedes mutable choices for rack markers',()=>{
+ const ledger={version:1,nextSerial:3,items:[{serial:1,model:'mp5',condition:90},{serial:2,model:'mp5',condition:80}]};
+ const wallet={weaponInstances:ledger,issued:2,settled:1,weaponDeployment:{run:2,assignments:{Vega:{primary:1},Echo:{primary:2}}}};
+ const choices={Vega:{primary:'mp5',primarySerial:2}};
+ assert.deepEqual(confirmedRackAssignments(wallet,choices,ledger).get(1),{name:'Vega',slot:'primary',deployed:true});
+ assert.deepEqual(confirmedRackAssignments(wallet,choices,ledger).get(2),{name:'Echo',slot:'primary',deployed:true});
+ assert.equal(confirmedRackAssignments({...wallet,weaponDeployment:{...wallet.weaponDeployment,run:1}},choices,ledger).size,0);
 });

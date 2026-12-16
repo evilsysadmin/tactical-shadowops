@@ -233,3 +233,8 @@
 #squad-stock [data-inspection-mode=single] .depot-item-name{font-size:1rem;}
 #squad-stock [data-inspection-mode=single] .depot-record{padding:10px 12px;}
 @media(max-width:600px){#squad-stock #stock-list .depot-list-toggle,#squad-stock #stock-list .depot-inspection-clear{min-height:44px;}#squad-stock [data-inspection-mode=single] .depot-item-face{grid-template-columns:90px minmax(0,1fr);}}
+
+/* Serial-level assignment markers never infer an owner from model counts. */
+#squad-stock .depot-rack-owner{margin-left:3px;padding-left:3px;border-left:1px solid #9a8b67;color:#e5c992;}
+#squad-stock .depot-serial-assignment{display:block;color:#b9c3aa;font-size:.75rem;}
+#squad-stock [data-inspection-mode=single] .depot-record:has([data-stock-serial]) .depot-record-detail{display:none;}

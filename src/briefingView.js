@@ -156,8 +156,109 @@ export const KNOWN_MAP_COLORS=Object.freeze({
  ally:'#78e3ba',hostile:'#ff8b79',rescue:'#e8c98a',body:'#c6a69a',
  objective:'#f0c46c',exit:'#6bd6a0',
 });
+// Fit the actual blueprint into the full available sheet, without stretching
+// world geometry. A separate drawing path keeps the live map contract intact.
+export function reconPlanLayout(w,h,width,height){
+ const W=Math.max(1,Math.round(width||w*28)),H=Math.max(1,Math.round(height||W*h/w+48));
+ const margin=Math.max(6,Math.min(22,W*.035,H*.045)),header=Math.min(30,H*.11),footer=Math.min(25,H*.1);
+ const cell=Math.max(.01,Math.min((W-margin*2)/w,(H-header-footer-margin*2)/h));
+ const mapW=w*cell,mapH=h*cell;
+ return {W,H,cell,mapW,mapH,x:(W-mapW)/2,y:header+margin+(H-header-footer-margin*2-mapH)/2,margin,header,footer};
+}
+function drawReconPlan(canvas,sim,record,ctx){
+ const {W,H,cell,mapW,mapH,x,y,margin,header,footer}=reconPlanLayout(sim.w,sim.h,canvas.clientWidth,canvas.clientHeight);
+ const dpr=Math.min(2,globalThis.devicePixelRatio||1);
+ canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr);
+ ctx.setTransform(canvas.width/W,0,0,canvas.height/H,0,0);ctx.clearRect(0,0,W,H);
+ const ink='#c6d2c2',muted='#859e96',paper='#192c30',gold='#efd193',exit='#8de1ba';
+ const font=(size,bold=false)=>{ctx.font=(bold?'700 ':'500 ')+Math.round(size)+'px ui-monospace,monospace';};
+ const line=(x1,y1,x2,y2)=>{ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();};
+ ctx.fillStyle=paper;ctx.fillRect(0,0,W,H);
+ // Deterministic faint paper grain, no random animation or baked text.
+ ctx.fillStyle='rgba(212,224,193,.045)';
+ for(let i=0;i<Math.min(1800,Math.floor(W*H/180));i++){
+  const a=Math.imul(i+1,2654435761)>>>0,b=Math.imul(i+3,1597334677)>>>0;
+  ctx.fillRect(a%W,b%H,1+(i%3===0?1:0),1);
+ }
+ ctx.strokeStyle='#6b847a';ctx.lineWidth=1;ctx.strokeRect(4.5,4.5,W-9,H-9);
+ const textSize=Math.max(8,Math.min(12,W/50));font(textSize,true);
+ ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillStyle=ink;
+ ctx.fillText('RECON / '+String(sim.scenario||'OPERACIÓN').toUpperCase(),margin,header/2+3,W*.65);
+ ctx.textAlign='right';ctx.fillStyle=muted;ctx.fillText(sim.w+' × '+sim.h+' CUADRÍCULA',W-margin,header/2+3,W*.3);
+ ctx.strokeStyle='#78908780';line(margin,header,W-margin,header);
+ ctx.save();ctx.translate(x,y);
+ ctx.fillStyle='#213b3d';ctx.fillRect(0,0,mapW,mapH);
+ // Sparse major grid and coordinate ticks instead of a uniform dashboard mesh.
+ ctx.strokeStyle='rgba(167,196,177,.13)';ctx.lineWidth=.75;
+ for(let i=0;i<=sim.w;i+=2)line(i*cell,0,i*cell,mapH);
+ for(let i=0;i<=sim.h;i+=2)line(0,i*cell,mapW,i*cell);
+ for(const o of sim.geometry.obstacles){
+  const ox=o.x*cell,oy=o.y*cell,ow=o.w*cell,oh=o.h*cell;
+  if(o.kind==='furniture'){
+   ctx.fillStyle='#84978a25';ctx.fillRect(ox+1,oy+1,Math.max(0,ow-2),Math.max(0,oh-2));
+   ctx.strokeStyle='#9eafa380';ctx.lineWidth=.8;ctx.strokeRect(ox+1,oy+1,Math.max(0,ow-2),Math.max(0,oh-2));continue;
+  }
+  ctx.fillStyle=o.kind==='partition'?'#9cad9d':'#647c74';ctx.fillRect(ox,oy,ow,oh);
+  ctx.strokeStyle='#a7b5a080';ctx.lineWidth=.8;ctx.strokeRect(ox,oy,ow,oh);
+  // Hatching follows the real obstacle bounds.
+  if(ow>5&&oh>5){ctx.save();ctx.beginPath();ctx.rect(ox,oy,ow,oh);ctx.clip();ctx.strokeStyle='#172c3048';
+   for(let p=-oh;p<ow;p+=Math.max(6,cell*.3))line(ox+p,oy,ox+p+oh,oy+oh);
+   ctx.restore();}
+ }
+ ctx.strokeStyle='#abb9a7';ctx.lineWidth=1.2;ctx.strokeRect(.5,.5,mapW-1,mapH-1);
+ for(const d of sim.doors.values()){
+  const dx=d.x*cell,dy=d.y*cell,p=cell*.23;
+  ctx.fillStyle='#243332';ctx.fillRect(dx+p,dy+p,cell-2*p,cell-2*p);
+  ctx.strokeStyle='#e3c88e';ctx.lineWidth=Math.max(1,cell*.07);ctx.strokeRect(dx+p,dy+p,cell-2*p,cell-2*p);
+  line(dx+p,dy+cell/2,dx+cell-p,dy+cell/2);
+ }
+ // Same geometry-only route as briefingRouteEstimate: no guards, locks,
+ // observed contacts or hidden security determine this theoretical line.
+ const route=typeof sim.path==='function'?sim.path(sim.exit,sim.objective):null;
+ if(Array.isArray(route)&&route.length>1){
+  ctx.strokeStyle='#dec58eaa';ctx.lineWidth=Math.max(1.2,cell*.075);ctx.setLineDash([Math.max(3,cell*.24),Math.max(3,cell*.2)]);
+  ctx.beginPath();route.forEach((p,i)=>{if(i===0)ctx.moveTo(p.x*cell,p.y*cell);else ctx.lineTo(p.x*cell,p.y*cell);});ctx.stroke();ctx.setLineDash([]);
+ }
+ const roomSize=Math.max(8,Math.min(16,cell*.39));font(roomSize,true);
+ ctx.textAlign='center';ctx.textBaseline='middle';
+ for(const r of (sim.level?.rooms??scenarioById(sim.scenario||'black-envelope').rooms)||[]){
+  const label=String(r.text),rx=r.x*cell,ry=r.y*cell;
+  ctx.fillStyle='#203536dc';const tw=Math.min(mapW-4,ctx.measureText(label).width+6);
+  ctx.fillRect(Math.max(0,Math.min(mapW-tw,rx-tw/2)),ry-roomSize*.65,tw,roomSize*1.3);
+  ctx.fillStyle=ink;ctx.fillText(label,rx,ry,Math.min(mapW-4,Math.max(roomSize*4,cell*5)));
+ }
+ const mark=(p,color,label)=>{
+  const px=p.x*cell,py=p.y*cell,r=Math.max(4,cell*.36);
+  ctx.lineWidth=Math.max(1.2,cell*.065);ctx.strokeStyle=color;
+  ctx.beginPath();ctx.arc(px,py,r,0,Math.PI*2);ctx.stroke();
+  ctx.fillStyle=color;ctx.beginPath();ctx.arc(px,py,Math.max(1.5,cell*.08),0,Math.PI*2);ctx.fill();
+  const size=Math.max(8,Math.min(15,cell*.44));font(size,true);
+  const pad=4,bw=Math.min(mapW-2,ctx.measureText(label).width+2*pad),bh=size+6;
+  const lx=Math.max(bw/2+1,Math.min(mapW-bw/2-1,px)),ly=Math.max(bh/2+1,Math.min(mapH-bh/2-1,py+(py<mapH*.22?1:-1)*(r+bh*.7)));
+  ctx.strokeStyle=color;ctx.lineWidth=1;line(px,py+(ly>py?r:-r),lx,ly+(ly>py?-bh/2:bh/2));
+  ctx.fillStyle='#14282df2';ctx.fillRect(lx-bw/2,ly-bh/2,bw,bh);
+  ctx.fillStyle=color;ctx.fillText(label,lx,ly,bw-2*pad);
+ };
+ for(const p of trustedContactMapMarkers(sim,record))mark(p,'#a6d9eb',p.label);
+ mark(sim.objective,gold,sim.state.rescueOnly?'ÚLTIMA UBICACIÓN':'OBJETIVO');
+ mark(sim.exit,exit,'EXTRACCIÓN');
+ ctx.restore();
+ // Small drafting marks occupy the sheet margins, not the playable geometry.
+ ctx.strokeStyle='#9db0a480';ctx.lineWidth=1;
+ for(let i=0;i<=sim.w;i+=2){const px=x+i*cell;line(px,y-4,px,y-1);}
+ for(let i=0;i<=sim.h;i+=2){const py=y+i*cell;line(x-4,py,x-1,py);}
+ ctx.strokeStyle='#78908780';line(margin,H-footer,W-margin,H-footer);
+ font(Math.max(7,Math.min(11,W/54)));ctx.textAlign='left';ctx.textBaseline='middle';
+ ctx.fillStyle=muted;
+ const routeLabel=Array.isArray(route)&&route.length>1?'TRAZADO TEÓRICO · '+(route.length-1)+' CASILLAS · PUERTAS TRANSITABLES':'PLANO ESTRUCTURAL · SIN TRAZADO';
+ ctx.fillText(routeLabel,margin,H-footer/2,W-2*margin);
+ if(canvas.dataset){canvas.dataset.planLayout='recon-sheet';canvas.dataset.planCell=String(cell);canvas.dataset.planBounds=[x,y,mapW,mapH].join(',');}
+ return true;
+}
+
 export function drawBriefingMap(canvas,sim,contractRecord={}, {live=false}={}){
  const ctx=canvas.getContext?.('2d');if(!ctx)return false;
+ if(!live)return drawReconPlan(canvas,sim,contractRecord,ctx);
  const dpr=Math.min(2,globalThis.devicePixelRatio||1),cell=Math.max(28,Math.floor((canvas.clientWidth||0)/sim.w)),W=sim.w*cell,H=sim.h*cell,k=cell/28;
  canvas.width=W*dpr;canvas.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
  ctx.fillStyle=KNOWN_MAP_COLORS.uncharted;ctx.fillRect(0,0,W,H);
@@ -241,9 +342,9 @@ function mountPreparationArt(button,candidates){
  attempt(0);
 }
 export function createBriefingView(el){
- let lastPhase=null,lastSummary='',lastSim=null,lastRecord={},mapWidth=0;
+ let lastPhase=null,lastSummary='',lastSim=null,lastRecord={},mapSize='';
  // Redraw the plan whenever its displayed width changes (entering the briefing, resizing).
- const redrawMap=(force=false)=>{const c=el('briefing-map');if(!lastSim||!c||!c.clientWidth)return;if(!force&&c.clientWidth===mapWidth)return;mapWidth=c.clientWidth;drawBriefingMap(c,lastSim,lastRecord);};
+ const redrawMap=(force=false)=>{const c=el('briefing-map');if(!lastSim||!c||!c.clientWidth)return;const size=c.clientWidth+'x'+c.clientHeight;if(!force&&size===mapSize)return;mapSize=size;drawBriefingMap(c,lastSim,lastRecord);};
  globalThis.addEventListener?.('resize',()=>redrawMap());
  const screen=el('mission-briefing');
  const setStep=(step,focus=false)=>{

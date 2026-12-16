@@ -230,6 +230,8 @@ try{
   await page.setViewportSize({width,height});
   await returnToBriefing(page);
   await assertPreparationFits(page,['briefing-map','briefing-contract-short','briefing-contract-details'],'briefing-prepare','mission briefing');
+  await page.waitForFunction(()=>{const c=document.getElementById('briefing-map');return c.dataset.planLayout==='recon-sheet'&&Math.abs(c.width/c.height-c.clientWidth/c.clientHeight)<.015;});
+  assert.ok(await page.locator('#briefing-map').evaluate(c=>{const [x,y,w,h]=c.dataset.planBounds.split(',').map(Number);return x>=0&&y>=0&&x+w<=c.clientWidth+2&&y+h<=c.clientHeight+2;}),'actual plan fits its canvas');
   assert.ok(await page.locator('#briefing-0').isHidden());assert.ok(await page.locator('#deploy-squad').isHidden());
   await prepare(page);
   await assertPreparationFits(page,['briefing-0','briefing-1','briefing-logistics'],'deploy-squad','equipment desk');

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {briefingSummary,drawBriefingMap,knownMapContacts} from '../src/briefingView.js';
+import {briefingSummary,drawBriefingMap,knownMapContacts,reconPlanLayout} from '../src/briefingView.js';
 import {makeOperation} from '../src/operation.js';
 import {makeWarehouse} from '../src/warehouse.js';
 test('briefing describes actual objective and extraction metadata for both scenarios',()=>{for(const sim of [makeOperation(0,{mode:'turns'}),makeOperation(4821,{mode:'turns',extraction:'alternate',security:'reinforced'}),makeWarehouse({mode:'realtime'})]){const r=briefingSummary(sim);assert.ok(r.objective.includes(sim.operation.room));assert.ok(r.extraction.includes(sim.operation.exitRoom));const n=sim.state.guards.length;assert.equal(r.threat.guards.level,n<=3?1:n<=5?2:3);assert.equal(!!r.optional,!!sim.state.intel);if(sim.state.intel)assert.ok(r.optional.includes(sim.state.intel.room));assert.equal(r.kits.length,2);}});
@@ -104,7 +104,7 @@ test('live map follows the dossier carrier, then marks the dropped dossier',()=>
  sim.state.agents[0].x=4.5;
  assert.equal(xOf(labels(true),'EXPEDIENTE'),4.5*28);
  assert.equal(xOf(labels(true),'OBJETIVO'),undefined);
- assert.equal(xOf(labels(false),'OBJETIVO'),original[0]*28);
+ assert.ok(labels(false).some(c=>c[1]==='OBJETIVO'),'static plan retains the original target rather than following the carrier');
  sim.state.agents[0].x=7.5;
  assert.equal(xOf(labels(true),'EXPEDIENTE'),7.5*28);
  sim.state.carrier=null;sim.objective.x=7.5;
@@ -142,4 +142,24 @@ test('live map marks only the active living operative, never a group or the stat
  assert.deepEqual(rings(false),[]);
  echo.hp=0;assert.deepEqual(rings(),[]);
  sim.select(-1);assert.deepEqual(rings(),[]);
+});
+
+test('recon sheet fits wide, tall and narrow canvases without distorting world geometry',()=>{
+ for(const [w,h,W,H] of [[20,13,920,540],[32,23,620,450],[20,13,340,220],[20,13,920,280]]){
+  const p=reconPlanLayout(w,h,W,H);
+  assert.equal(p.W,W);assert.equal(p.H,H);
+  assert.ok(p.x>=0&&p.y>=0&&p.x+p.mapW<=W+.01&&p.y+p.mapH<=H+.01);
+  assert.equal(p.mapW/w,p.cell);assert.ok(Math.abs(p.mapH/h-p.cell)<1e-8);
+  assert.ok(p.mapW/(W-p.margin*2)>.98||p.mapH/(H-p.header-p.footer-p.margin*2)>.98,'one axis uses the maximum available space');
+ }
+});
+test('recon canvas uses its actual viewport, not a letterboxed intrinsic size',()=>{
+ const sim=makeOperation(0),calls=[],ctx=new Proxy({},{get(_t,k){if(k==='measureText')return t=>({width:t.length*6});return (...args)=>calls.push([k,...args]);},set(){return true;}});
+ const canvas={clientWidth:920,clientHeight:540,dataset:{},getContext:()=>ctx};
+ assert.ok(drawBriefingMap(canvas,sim));assert.equal(canvas.width,920);assert.equal(canvas.height,540);
+ assert.equal(canvas.dataset.planLayout,'recon-sheet');
+ const p=reconPlanLayout(sim.w,sim.h,920,540);
+ const target=calls.filter(c=>c[0]==='arc').at(-4);
+ assert.ok(Math.abs(target[1]-sim.objective.x*p.cell)<1e-8&&Math.abs(target[2]-sim.objective.y*p.cell)<1e-8,'target marker is tied to actual plan coordinates');
+ assert.ok(calls.some(c=>c[0]==='fillText'&&c[1].includes('TRAZADO TEÓRICO')));
 });

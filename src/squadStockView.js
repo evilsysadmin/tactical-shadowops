@@ -46,13 +46,74 @@ export function stockDisplayItems(group){
   return [...visible,...unknown.map(unit=>({id:'unknown-'+unit.serial,name:unanalysedWeaponLabel(unit.model,unit.markingVisibility),detail:'Unidad #'+unit.serial+' · Características desconocidas',quantity:1,unit:'unidad',unknownSerial:unit.serial,artModel:visibleWeaponArtModel(unit.model,unit.markingVisibility)}))];
  });
 }
+// A physical depot: compact shelf labels, with individual service records on demand.
+const DEPOT_LABELS={weapons:['01','ARMAMENTO','Bastidores de armas'],accessories:['02','ACCESORIOS','Bandejas de componentes'],ammo:['03','MUNICIÓN','Cajas de reserva'],gadgets:['04','EQUIPO TÁCTICO','Material consumible']};
+function stockNode(tag,className='',text=''){
+ const node=document.createElement(tag);if(className)node.className=className;if(text)node.textContent=text;return node;
+}
+function stockAction(label,datasetKey,serial,quote,enabled,action,defaultTitle){
+ const button=stockNode('button','secondary depot-action',label+(quote.cost!==null?' · '+quote.cost+' CR':''));
+ button.type='button';button.dataset[datasetKey]=String(serial);button.disabled=!enabled||!quote.ok;
+ button.title=({deployed:'Reservado en una operación',funds:'Fondos insuficientes'}[quote.reason]||defaultTitle);
+ button.onclick=action;return button;
+}
+function stockTile(item,group,wallet,options){
+ const row=stockNode('li','depot-slot');row.dataset.stockItem=item.id;
+ const details=stockNode('details','depot-item'),summary=stockNode('summary','depot-item-face');
+ const face=stockNode('div','depot-item-art');
+ const art=group.id==='weapons'?createCatalogWeaponArt(item.unknownSerial===undefined?item.id:item.artModel):group.id==='accessories'?createAccessoryArt(item.id):null;
+ if(art){const caption=art.querySelector('figcaption');if(caption)caption.hidden=true;face.append(art);}
+ else{const crate=stockNode('span','depot-crate');crate.setAttribute('aria-hidden','true');face.append(crate);}
+ if(item.quantity!==undefined){const count=stockNode('strong','depot-count','×'+item.quantity);count.setAttribute('aria-label',item.quantity+' '+(item.unit??'lotes'));face.append(count);}
+ const label=stockNode('div','depot-item-label');label.append(stockNode('strong','depot-item-name',item.name));
+ const line=item.assigned!==undefined?item.available+' libres · '+item.assigned+' asignadas':item.unknownSerial!==undefined?'Sin identificar':item.instances?.length?'Ver unidades':'Ver ficha';
+ label.append(stockNode('small','depot-item-sub',line));
+ if(item.assigned>item.quantity)label.append(stockNode('small','depot-warning','Revisar asignación'));
+ // Never expose unknown condition or collapse mixed serials into a fake average.
+ if(group.id==='weapons'&&item.instances?.length){
+  const conditions=item.instances.map(unit=>unit.condition);
+  const min=Math.min(...conditions),max=Math.max(...conditions);
+  const bar=stockNode('div','depot-condition');bar.setAttribute('aria-hidden','true');
+  const fill=stockNode('span');fill.style.width=min+'%';bar.append(fill);label.append(bar);
+  label.append(stockNode('small','depot-condition-label',min===max?min+'/100':min+'–'+max+'/100'));
+ }
+ summary.append(face,label);details.append(summary);
+ const record=stockNode('div','depot-record');record.append(stockNode('small','depot-record-detail',item.detail));
+ if(item.unknownSerial!==undefined){
+  const quote=identificationQuote(wallet,item.unknownSerial);
+  record.append(stockAction('Identificar en NEXO','identifySerial',item.unknownSerial,quote,Boolean(options.identify),()=>options.identify?.(item.unknownSerial,quote.cost),'Identificar sin modificar la conservación'));
+ }else if(group.id==='weapons'){
+  if(!item.instances)record.append(stockNode('small','','Estado individual no disponible'));
+  for(const unit of item.instances??[]){
+   const service=stockNode('div','depot-service');
+   service.append(stockNode('small','', '#'+unit.serial+' · '+unit.condition+'/100 · '+weaponConditionLabel(unit.condition)+(unit.edition?' · '+SPECIAL_EDITION.name:'')));
+   if(options.maintain&&unit.condition!==100){
+    const quote=maintenanceQuote(wallet,unit.serial);
+    service.append(stockAction('Mantenimiento #'+unit.serial,'maintainSerial',unit.serial,quote,true,()=>options.maintain(unit.serial,unit.condition),'Restaurar conservación al 100 %'));
+   }
+   record.append(service);
+  }
+ }
+ details.append(record);row.append(details);return row;
+}
 export function renderSquadStock(container,wallet,choices={},options={}){
+ const openItems=new Set(Array.from(container.querySelectorAll('.depot-item[open]')).map(node=>node.closest('[data-stock-item]')?.dataset.stockItem));
  container.replaceChildren();
  for(const group of squadStock(wallet,choices)){
-  const section=document.createElement('section');section.className='stock-group';section.dataset.stockGroup=group.id;
-  const title=document.createElement('h3');title.textContent=group.name;section.append(title);
-  if(!group.items.length){const empty=document.createElement('small');empty.textContent='Sin existencias';section.append(empty);}
-  else{const list=document.createElement('ul');for(const item of stockDisplayItems(group)){const row=document.createElement('li');row.dataset.stockItem=item.id;const description=document.createElement('div'),name=document.createElement('strong'),detail=document.createElement('small');name.textContent=item.name;detail.textContent=item.detail;description.append(name,document.createElement('br'),detail);if(item.assigned!==undefined){const allocation=document.createElement('small');allocation.textContent=item.assigned+' asignadas · '+item.available+' libres'+(item.assigned>item.quantity?' · Revisar asignación':'');description.append(document.createElement('br'),allocation);}if(item.unknownSerial!==undefined){const quote=identificationQuote(wallet,item.unknownSerial),button=document.createElement('button');button.type='button';button.className='secondary';button.dataset.identifySerial=String(item.unknownSerial);button.textContent='Identificar en NEXO'+(quote.cost!==null?' · '+quote.cost+' CR':'');button.disabled=!options.identify||!quote.ok;button.title=({deployed:'Reservado en una operación',funds:'Fondos insuficientes'}[quote.reason]||'Identificar sin modificar la conservación');button.onclick=()=>options.identify?.(item.unknownSerial,quote.cost);description.append(document.createElement('br'),button);}else if(group.id==='weapons'){const state=document.createElement('small');state.textContent=item.instances?item.instances.map(i=>'#'+i.serial+' · '+i.condition+'/100 · '+weaponConditionLabel(i.condition)+(i.edition?' · '+SPECIAL_EDITION.name:'' )).join(' | '):'Estado individual no disponible';description.append(document.createElement('br'),state);if(options.maintain&&item.instances){for(const unit of item.instances){if(unit.condition===100)continue;const quote=maintenanceQuote(wallet,unit.serial),button=document.createElement('button');button.type='button';button.className='secondary';button.dataset.maintainSerial=String(unit.serial);button.textContent='Mantenimiento #'+unit.serial+(quote.cost!==null?' · '+quote.cost+' CR':'');button.disabled=!quote.ok;button.title=({deployed:'Reservado en una operación',funds:'Fondos insuficientes'}[quote.reason]||'Restaurar conservación al 100 %');button.onclick=()=>options.maintain(unit.serial,unit.condition);description.append(document.createElement('br'),button);}}}if(group.id==='weapons'||group.id==='accessories'){const art=group.id==='weapons'?createCatalogWeaponArt(item.unknownSerial===undefined?item.id:item.artModel):createAccessoryArt(item.id);if(art)description.append(art);}row.append(description);if(item.quantity!==undefined){const quantity=document.createElement('strong');quantity.textContent=String(item.quantity)+' '+(item.unit??'lotes');row.append(quantity);}list.append(row);}section.append(list);}
+  const [number,heading,subtitle]=DEPOT_LABELS[group.id];
+  const section=stockNode('section','stock-group depot-shelf');section.dataset.stockGroup=group.id;
+  const title=stockNode('h3','depot-shelf-heading');
+  title.append(stockNode('span','depot-index',number),stockNode('span','',heading),stockNode('small','depot-shelf-subtitle',subtitle));section.append(title);
+  if(!group.items.length){const empty=stockNode('div','depot-empty');empty.append(stockNode('span','depot-crate'),stockNode('small','','Sin existencias'));section.append(empty);}
+  else{
+   const list=stockNode('ul','depot-slots');
+   for(const item of stockDisplayItems(group)){
+    const row=stockTile(item,group,wallet,options);
+    if(openItems.has(item.id))row.querySelector('details').open=true;
+    list.append(row);
+   }
+   section.append(list);
+  }
   container.append(section);
  }
 }

@@ -66,7 +66,7 @@ function stockTile(item,group,wallet,options){
  else{const crate=stockNode('span','depot-crate');crate.setAttribute('aria-hidden','true');face.append(crate);}
  if(item.quantity!==undefined){const count=stockNode('strong','depot-count','×'+item.quantity);count.setAttribute('aria-label',item.quantity+' '+(item.unit??'lotes'));face.append(count);}
  const label=stockNode('div','depot-item-label');label.append(stockNode('strong','depot-item-name',item.name));
- const line=item.assigned!==undefined?item.available+' libres · '+item.assigned+' asignadas':item.unknownSerial!==undefined?'Sin identificar':item.instances?.length?'Ver unidades':'Ver ficha';
+ const line=item.assigned!==undefined?item.available+' libres · '+item.assigned+' asignadas':item.unknownSerial!==undefined?'Sin identificar':item.instances?.length?'Ver unidades':group.id==='ammo'||group.id==='gadgets'?item.detail:'Ver ficha';
  label.append(stockNode('small','depot-item-sub',line));
  if(item.assigned>item.quantity)label.append(stockNode('small','depot-warning','Revisar asignación'));
  // Never expose unknown condition or collapse mixed serials into a fake average.
@@ -120,6 +120,9 @@ export function renderSquadStock(container,wallet,choices={},options={}){
  const focused=container.ownerDocument.activeElement;
  const serviceFocus=container.contains(focused)?focused.closest('[data-identify-serial],[data-maintain-serial]'):null;
  const serial=serviceFocus?.dataset.identifySerial??serviceFocus?.dataset.maintainSerial;
+ const inside=container.contains(focused);
+ const inspected=inside?focused.closest('[data-stock-item]')?.dataset.stockItem:null;
+ const stationFocus=inside?focused.closest('[data-depot-station]')?.dataset.depotStation:null;
  const openItems=new Set(Array.from(container.querySelectorAll('.depot-item[open]')).map(node=>node.closest('[data-stock-item]')?.dataset.stockItem));
  const groups=squadStock(wallet,choices);
  const active=groups.some(group=>group.id===container.dataset.depotStation)?container.dataset.depotStation:'weapons';
@@ -146,6 +149,11 @@ export function renderSquadStock(container,wallet,choices={},options={}){
  // Rebuilding a serviced row removes its button from the document. Return
  // focus to the same action if still available, or to the serviced item's
  // record (identification moves an unknown unit into its named model row).
+ if(!serial&&(inspected||stationFocus)){
+  const shelf=[...container.querySelectorAll('.depot-shelf')].find(node=>node.dataset.stockGroup===active);
+  const item=inspected?[...(shelf?.querySelectorAll('[data-stock-item]')??[])].find(node=>node.dataset.stockItem===inspected):null;
+  (item?.querySelector('summary')||container.querySelector('[data-depot-station][aria-pressed="true"]'))?.focus({preventScroll:true});
+ }
  if(serial){
   const actionKey=serviceFocus.hasAttribute('data-identify-serial')?'identify-serial':'maintain-serial';
   const same=container.querySelector('[data-'+actionKey+'="'+serial+'"]:not(:disabled)');

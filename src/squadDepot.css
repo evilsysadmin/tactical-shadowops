@@ -286,24 +286,26 @@
    never move merely because the player browses the reserve. */
 #squad-stock #stock-list .depot-reserve{grid-column:1/-1;margin:0;padding:0;border:1px solid #6a6d55;background:#1a231c;color:#e0ddce;min-width:0;}
 #squad-stock #stock-list .depot-reserve[hidden],#squad-stock #stock-list .depot-reserve[data-station-active=false]{display:none!important;}
-#squad-stock .depot-reserve-heading,#squad-stock .depot-display-editor>summary{cursor:pointer;padding:12px;color:#dfc999;font-size:.88rem;}
+#squad-stock .depot-reserve-heading{cursor:pointer;padding:12px;color:#dfc999;font-size:.88rem;}
 #squad-stock .depot-reserve-body{padding:10px 12px;display:grid;gap:12px;}
 #squad-stock .depot-reserve-slots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;padding:8px;background:radial-gradient(#9da18832 1px,transparent 1.5px) 0 0/12px 12px,#262e24;border:1px solid #5b6351;}
 #squad-stock #stock-list .depot-reserve-unit{min-height:110px;grid-template-rows:64px auto auto;gap:4px;}
 #squad-stock .depot-reserve-unit-name{font-size:.72rem;color:#d9d4c3;overflow-wrap:anywhere;max-width:100%;}
 #squad-stock .depot-reserve-pager{display:flex;align-items:center;justify-content:center;gap:10px;font-size:.8rem;}
-#squad-stock .depot-reserve-pager[hidden],#squad-stock .depot-display-editor[hidden]{display:none;}
-#squad-stock .depot-display-editor{border-top:1px solid #5a6250;}
-#squad-stock .depot-display-editor-body{padding:0 8px 8px;display:flex;flex-wrap:wrap;gap:8px;}
-#squad-stock .depot-display-status,#squad-stock .depot-display-checklist{width:100%;margin:0;}
-#squad-stock .depot-display-checklist{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:4px;max-height:300px;overflow:auto;}
-#squad-stock .depot-display-choice{display:flex;align-items:center;gap:8px;min-height:44px;padding:4px 8px;background:#252e25;font-size:.8rem;cursor:pointer;}
-#squad-stock .depot-display-choice input{width:18px;height:18px;flex-shrink:0;accent-color:#c4aa71;}
-#squad-stock #stock-list .depot-display-save,#squad-stock #stock-list .depot-display-reset{min-height:44px;padding:6px 12px;width:auto;}
+#squad-stock .depot-reserve-pager[hidden]{display:none;}
+#squad-stock .depot-reserve-cell{display:grid;min-width:0;gap:4px;}
+#squad-stock #stock-list .depot-reserve-cell .depot-rack-unit{width:100%;min-width:0;}
+#squad-stock #stock-list .depot-expose,#squad-stock #stock-list .depot-swap-choice,#squad-stock #stock-list .depot-swap-cancel{min-height:44px;padding:6px;min-width:0;white-space:normal;overflow-wrap:anywhere;font-size:.78rem;color:#e5d7b6;background:#252e25;border:1px solid #6a6d55;}
+#squad-stock #stock-list .depot-expose[aria-expanded=true]{border-color:#e4c57e;color:#ffe4a0;}
+#squad-stock .depot-swap-panel{display:grid;gap:8px;padding:10px;border:1px solid #c4aa71;background:#20291f;}
+#squad-stock .depot-swap-panel[hidden],#squad-stock .depot-swap-status:empty{display:none;}
+#squad-stock .depot-swap-title,#squad-stock .depot-swap-status{margin:0;color:#e5d7b6;font-size:.85rem;}
+#squad-stock .depot-swap-choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:5px;}
+#squad-stock .depot-live-rack[data-drag-active=true] .depot-rack-unit{outline:1px dashed #e4c57e;outline-offset:-1px;}
 @media(max-width:600px){
  #squad-stock #stock-list .depot-reserve-unit{min-height:100px;grid-template-rows:44px auto auto;}
  #squad-stock .depot-reserve-unit .depot-rack-tag{display:block;}
- #squad-stock .depot-reserve-heading,#squad-stock .depot-display-editor>summary{min-height:44px;box-sizing:border-box;}
+ #squad-stock .depot-reserve-heading{min-height:44px;box-sizing:border-box;}
 }
 
 /* Serial-level assignment markers never infer an owner from model counts. */

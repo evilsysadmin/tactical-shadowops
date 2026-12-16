@@ -136,9 +136,15 @@ export function missionPayment(report,contract){
  return {items,total:items.reduce((sum,item)=>sum+item.credits,0)};
 }
 export function settleEconomyRun(storage,id,report,contract,sideJobContext,personnelAgents){
+ return settleRun(storage,id,report,contract,sideJobContext,personnelAgents,false);
+}
+function settleRun(storage,id,report,contract,sideJobContext,personnelAgents,recoverMissingSnapshot){
  const record=readEconomy(storage);
  if(!Number.isSafeInteger(id)||id<=0||id!==record.issued||id<=record.settled||typeof report?.success!=='boolean')return {accepted:false,record,payment:null};
- if(Object.hasOwn(record,'personnelDeployment')&&!deploymentSelectionMatchesMission(record.personnelDeployment,id,personnelAgents))
+ // Explicit failure recovery uses the bound wallet snapshot, never fabricated gameplay evidence.
+ if(Object.hasOwn(record,'personnelDeployment')&&!(recoverMissingSnapshot?
+    report.success===false&&record.personnelDeployment?.run===id:
+    deploymentSelectionMatchesMission(record.personnelDeployment,id,personnelAgents)))
   return {accepted:false,record,payment:null};
  const patron=settleSideJob(record,id,report,sideJobContext);
  if(!patron.ok)return {accepted:false,record,payment:null};
@@ -174,6 +180,7 @@ export const ACTIVE_MISSION_KEY='tactical-shadowops.mission.v1';
 export function lostContractRecoveryStatus(storage){
  const record=readEconomy(storage),active=record.mercenary?.active,advance=record.mercenaryFinance?.advance;
  if(!active)return {available:false,reason:'no-active-contract'};
+ if(record.personnelDeployment===null)return {available:false,reason:'invalid-personnel'};
  if(active.run!==record.issued||active.run<=record.settled||
     (advance&&(advance.id!==active.id||advance.run!==active.run)))return {available:false,reason:'inconsistent-run'};
  try{
@@ -186,7 +193,7 @@ export function recoverLostContract(storage,expectedRun){
  if(!status.available||status.run!==expectedRun)return {accepted:false,record,payment:null,reason:status.available?'stale':status.reason};
  const job=SIDE_JOBS.find(j=>j.id===status.id);
  if(!job)return {accepted:false,record,payment:null,reason:'contract'};
- return settleEconomyRun(storage,status.run,{success:false,funding:'salvage'},null,{id:job.id,scenario:job.scenario});
+ return settleRun(storage,status.run,{success:false,funding:'salvage'},null,{id:job.id,scenario:job.scenario},undefined,true);
 }
 // Preserve the original bytes before explicitly closing a syntactically
 // damaged snapshot. A parseable save may still be recoverable by a later
@@ -224,7 +231,7 @@ export function recoverCorruptContract(storage,expectedRun){
  }catch{return reject('storage');}
  // Do not remove the original until the wallet closure commits. A failed
  // settlement leaves both copies intact and permits an explicit retry.
- const result=settleEconomyRun(storage,status.run,{success:false,funding:'salvage'},null,{id:job.id,scenario:job.scenario});
+ const result=settleRun(storage,status.run,{success:false,funding:'salvage'},null,{id:job.id,scenario:job.scenario},undefined,true);
  if(!result.accepted)return result;
  let cleanupPending=true;
  try{
@@ -236,6 +243,7 @@ export function recoverCorruptContract(storage,expectedRun){
 export function fundedMissionRecoveryStatus(storage){
  const record=readEconomy(storage),advance=record.mercenaryFinance?.advance,active=record.mercenary?.active;
  if(!advance||advance.run===null)return {available:false,reason:'no-funded-run'};
+ if(record.personnelDeployment===null)return {available:false,reason:'invalid-personnel'};
  if(!active||active.id!==advance.id||active.run!==advance.run||
     record.issued!==advance.run||record.settled>=advance.run)return {available:false,reason:'inconsistent-run'};
  try{
@@ -250,7 +258,7 @@ export function recoverLostFundedMission(storage,expectedRun){
  if(!job)return {accepted:false,record,payment:null,reason:'contract'};
  // No fabricated equipment usage or recovered loot. Failure settlement
  // closes the original run, applies its reputation loss and retains debt.
- return settleEconomyRun(storage,status.run,{success:false,funding:'salvage'},null,{id:job.id,scenario:job.scenario});
+ return settleRun(storage,status.run,{success:false,funding:'salvage'},null,{id:job.id,scenario:job.scenario},undefined,true);
 }
 
 // All purchases use the same persistent record as mission payouts. A failed

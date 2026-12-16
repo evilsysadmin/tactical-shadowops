@@ -5,7 +5,7 @@ import {identificationQuote} from './equipmentIdentification.js';
 import {maintenanceQuote} from './equipmentMaintenance.js';
 import {initializeWeaponInstances,weaponConditionLabel,isWeaponIdentified} from './weaponInstances.js';
 import {createCatalogWeaponArt,createAccessoryArt} from './weaponArt.js';
-import {ARMORY,STARTER_WEAPON} from './loadout.js';
+import {ARMORY,STARTER_WEAPON,weaponDefinition} from './loadout.js';
 import {ACCESSORIES} from './accessoryCatalog.js';
 import {AMMO_LOTS,ammoLotProfile} from './ammunitionCatalog.js';
 import {normalizeGadgetStock} from './gadgetStock.js';
@@ -98,6 +98,57 @@ function stockTile(item,group,wallet,options){
  details.append(record);row.append(details);return row;
 }
 const ROOM_LABELS={weapons:'Bastidor de armas',accessories:'Banco de accesorios',ammo:'Reserva de munición',gadgets:'Material táctico'};
+// Read-only physical rack. Unknown serials use only information already visible
+// in the stock projection. Missing instance data never produces invented serials.
+export function rackDisplayUnits(group){
+ if(!group)return [];
+ return stockDisplayItems(group).flatMap(item=>{
+  const artModel=item.unknownSerial!==undefined?item.artModel:item.id;
+  const family=weaponDefinition(artModel)?.category??'unknown';
+  if(item.instances)return item.instances.map(unit=>({itemId:item.id,serial:unit.serial,name:item.name,family,condition:unit.condition}));
+  if(item.unknownSerial!==undefined)return [{itemId:item.id,serial:item.unknownSerial,name:item.name,family,condition:null}];
+  return Array.from({length:item.quantity??0},()=>({itemId:item.id,serial:null,name:item.name,family,condition:null}));
+ });
+}
+const RACK_PAGE_SIZE=9;
+function inspectRackUnit(container,unit){
+ selectDepotStation(container,'weapons');
+ const row=[...container.querySelectorAll('[data-stock-item]')].find(node=>node.dataset.stockItem===unit.itemId);
+ const details=row?.querySelector('details');
+ if(!details)return;
+ details.open=true;
+ const record=unit.serial==null?null:row.querySelector('[data-stock-serial="'+unit.serial+'"]');
+ (record??details).scrollIntoView({block:'nearest'});
+ details.querySelector('summary')?.focus({preventScroll:true});
+}
+function renderLiveRack(room,container,group){
+ const units=rackDisplayUnits(group);
+ const rack=stockNode('div','depot-live-rack');rack.setAttribute('role','group');rack.setAttribute('aria-label','Armas de la escuadra en el bastidor');
+ const slots=stockNode('div','depot-rack-slots');
+ const pages=Math.max(1,Math.ceil(units.length/RACK_PAGE_SIZE));
+ let page=Math.max(0,Math.min(pages-1,Number(container.dataset.rackPage)||0));
+ const counter=stockNode('span','depot-rack-count');
+ const pager=stockNode('div','depot-rack-pager');
+ const previous=stockNode('button','depot-rack-page','‹'),next=stockNode('button','depot-rack-page','›');
+ previous.type=next.type='button';previous.setAttribute('aria-label','Bastidor anterior');next.setAttribute('aria-label','Bastidor siguiente');
+ const draw=()=>{
+  container.dataset.rackPage=String(page);
+  slots.replaceChildren();
+  for(const unit of units.slice(page*RACK_PAGE_SIZE,(page+1)*RACK_PAGE_SIZE)){
+   const button=stockNode('button','depot-rack-unit');button.type='button';button.dataset.rackItem=unit.itemId;
+   if(unit.serial!==null)button.dataset.rackSerial=String(unit.serial);
+   const name=unit.name+(unit.serial!==null?' #'+unit.serial:'');
+   button.setAttribute('aria-label','Inspeccionar '+name);button.title=name;
+   const sprite=stockNode('span','depot-rack-sprite');sprite.dataset.family=unit.family;sprite.setAttribute('aria-hidden','true');
+   const label=stockNode('span','depot-rack-tag',unit.serial!==null?'#'+unit.serial:'—');
+   button.append(sprite,label);button.onclick=()=>inspectRackUnit(container,unit);slots.append(button);
+  }
+  counter.textContent=units.length+' armas'+(pages>1?' · '+(page+1)+'/'+pages:'');
+  previous.disabled=page===0;next.disabled=page>=pages-1;pager.hidden=pages===1;
+ };
+ previous.onclick=()=>{if(page>0){page--;draw();}};next.onclick=()=>{if(page<pages-1){page++;draw();}};
+ pager.append(previous,next);rack.append(slots,counter,pager);room.append(rack);draw();
+}
 function renderDepotRoom(container,groups){
  const room=stockNode('nav','depot-room');
  room.setAttribute('aria-label','Estaciones del almacén');
@@ -111,7 +162,9 @@ function renderDepotRoom(container,groups){
   button.onclick=()=>selectDepotStation(container,group.id);
   stations.append(button);
  }
- room.append(stations);container.append(room);
+ room.append(stations);
+ renderLiveRack(room,container,groups.find(group=>group.id==='weapons'));
+ container.append(room);
 }
 function selectDepotStation(container,id){
  container.dataset.depotStation=id;

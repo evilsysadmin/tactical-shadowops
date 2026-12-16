@@ -2323,20 +2323,64 @@ try{
   await rackPageSmoke.locator('.depot-inspection-clear').click();
   assert.ok(await reserveUnit.evaluate(node=>node===document.activeElement),'closing a reserve inspection on mobile returns focus to the reserve unit');
   assert.deepEqual(await serials(rack),original,'reserve inspection leaves the display unchanged');
-  const editor=reserve.locator('.depot-display-editor');
-  await editor.locator('summary').click();
   const promoted=secondReserve.at(-1), demoted=original[0];
-  await editor.locator('[data-display-serial="'+demoted+'"]').uncheck();
-  await editor.locator('[data-display-serial="'+promoted+'"]').check();
-  await editor.getByRole('button',{name:'Guardar exposición'}).click();
+  const expose=reserve.locator('[data-expose-serial="'+promoted+'"]');
+  await expose.click();
+  const swap=reserve.locator('.depot-swap-panel');
+  assert.ok(await swap.isVisible());
+  assert.equal(await swap.locator('[data-replace-serial]').count(),9);
+  await swap.getByRole('button',{name:'Cancelar'}).click();
+  assert.ok(await expose.evaluate(node=>node===document.activeElement));
+  assert.deepEqual(await serials(rack),original);
+  await expose.click();
+  // Simulate a failure only for the display preference, not the game wallet.
+  await rackPageSmoke.evaluate(()=>{
+   const original=Storage.prototype.setItem;
+   window.restoreRackStorage=()=>{Storage.prototype.setItem=original;delete window.restoreRackStorage;};
+   Storage.prototype.setItem=function(key,value){
+    if(String(key).endsWith('tactical-shadowops:depot-display:v1'))throw new DOMException('fixture quota','QuotaExceededError');
+    return original.call(this,key,value);
+   };
+  });
+  try{
+   await swap.locator('[data-replace-serial="'+demoted+'"]').click();
+   assert.deepEqual(await serials(rack),original,'a rejected preference write does not redraw the display');
+   assert.ok(await swap.isVisible());
+   assert.match(await reserve.locator('.depot-swap-status').textContent(),/No se pudo guardar/);
+  }finally{await rackPageSmoke.evaluate(()=>window.restoreRackStorage());}
+  await swap.locator('[data-replace-serial="'+demoted+'"]').click();
+  assert.equal(await swap.isVisible(),false);
+  assert.match(await reserve.locator('.depot-swap-status').textContent(),/expuesta en el bastidor principal/);
   const updated=await serials(rack);
-  assert.equal(updated.length,9);assert.ok(updated.includes(promoted)&&!updated.includes(demoted));
+  assert.deepEqual(updated,[promoted,...original.slice(1)],'swap retains the exact position of the replaced weapon');
   await assertVisualIdentity(rack);
   assert.equal(await rackPageSmoke.locator('#squad-stock').evaluate(node=>node.scrollWidth>node.clientWidth+1),false);
   await capture(rackPageSmoke,{path:'artifacts/squad-depot-curated-mobile-390.png'});
   await rackPageSmoke.reload({waitUntil:'domcontentloaded'});
   await openRack();
   assert.deepEqual(await serials(rack),updated,'the nine chosen serials survive reload');
+  await assertVisualIdentity(rack);
+  await rackPageSmoke.setViewportSize({width:1280,height:900});
+  if(!await reserve.evaluate(node=>node.open))await reserve.locator('.depot-reserve-heading').click();
+  const dragIncoming=(await serials(reserve))[0],dragOutgoing=updated[1];
+  const source=reserve.locator('[data-rack-serial="'+dragIncoming+'"]');
+  const target=rack.locator('[data-rack-serial="'+dragOutgoing+'"]');
+  assert.equal(await source.getAttribute('draggable'),'true');
+  // Exercise native drag handlers with browser DataTransfer. Physical pointer
+  // drag across a scrolling dialog remains a manual staging check.
+  const transfer=await rackPageSmoke.evaluateHandle(()=>new DataTransfer());
+  try{
+   await source.dispatchEvent('dragstart',{dataTransfer:transfer});
+   assert.equal(await rack.getAttribute('data-drag-active'),'true');
+   await target.dispatchEvent('dragover',{dataTransfer:transfer});
+   await target.dispatchEvent('drop',{dataTransfer:transfer});
+  }finally{await transfer.dispose();}
+  const afterDrag=[updated[0],dragIncoming,...updated.slice(2)];
+  assert.deepEqual(await serials(rack),afterDrag);
+  assert.equal(await rack.getAttribute('data-drag-active'),null);
+  await rackPageSmoke.reload({waitUntil:'domcontentloaded'});
+  await openRack();
+  assert.deepEqual(await serials(rack),afterDrag,'desktop drag swap persists on reload');
   await assertVisualIdentity(rack);
   const remaining=await rackPageSmoke.evaluate(key=>JSON.parse(localStorage.getItem(key)),economyKey);
   assert.equal(remaining.balance,400);

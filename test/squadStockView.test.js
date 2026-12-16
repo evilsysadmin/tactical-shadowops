@@ -178,3 +178,20 @@ test('rack cutout loading preserves fallback until a valid approved image loads'
  success.image.naturalWidth=200;success.image.naturalHeight=100;success.listeners.load();
  assert.equal(success.image.hidden,false);assert.equal(success.sprite.dataset.artState,'model');
 });
+
+test('direct rack swap preserves slot order and rejects invalid identities',async()=>{
+ const {planRackSwap,splitRackInventory}=await import('../src/rackDisplayPreference.js');
+ const units=Array.from({length:23},(_,i)=>({serial:i+1}));
+ const preferred=[1,2,3,4,5,6,7,8,9];
+ const next=planRackSwap(units,preferred,23,4);
+ assert.deepEqual(next,[1,2,3,23,5,6,7,8,9]);
+ const after=splitRackInventory(units,next);
+ assert.ok(after.reserve.some(u=>u.serial===4));
+ assert.equal(new Set([...after.main,...after.reserve]).size,23);
+ assert.equal(planRackSwap(units,preferred,2,4),null);
+ assert.equal(planRackSwap(units,preferred,23,22),null);
+ assert.equal(planRackSwap(units,preferred,99,4),null);
+ assert.equal(planRackSwap([...units,{serial:23}],preferred,23,4),null);
+ assert.equal(planRackSwap([...units,{serial:null}],preferred,23,4),null);
+ assert.deepEqual(preferred,[1,2,3,4,5,6,7,8,9]);
+});

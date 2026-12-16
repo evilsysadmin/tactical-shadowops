@@ -1,3 +1,4 @@
+import {ordinaryWeaponValuation,ordinarySaleCandidate} from './nexoValuation.js';
 import {weaponPrice,weaponResalePrice,STARTER_SCRAP_PRICE,starterUnitsSold} from './armoryEconomy.js';
 import {accessoryDefinition,accessoryResalePrice} from './accessoryCatalog.js';
 import {normalizeEquipmentUnits} from './equipmentUnits.js';
@@ -17,7 +18,9 @@ export function equipmentUnitTradePlan(wallet,group,id,action,...choices){
  if(!Object.hasOwn(slots,group)||!['buy','sell'].includes(action))return {ok:false,reason:'unknown',balance};
  const price=group==='weapons'?weaponPrice(id):accessoryDefinition(id)?.price??null;
  const starter=group==='weapons'&&id===STARTER_WEAPON.id;
- const refund=starter?STARTER_SCRAP_PRICE:group==='weapons'?weaponResalePrice(id):accessoryResalePrice(id);
+ const candidate=group==='weapons'&&action==='sell'&&wallet?.weaponInstances?ordinarySaleCandidate(wallet,id,choices):null;
+ const baseRefund=starter?STARTER_SCRAP_PRICE:group==='weapons'?weaponResalePrice(id):accessoryResalePrice(id);
+ const refund=!starter&&candidate?ordinaryWeaponValuation(wallet,candidate)??baseRefund:baseRefund;
  const units=normalizeEquipmentUnits(wallet),weaponCount=Object.values(units.weapons).reduce((sum,n)=>sum+n,0);
  const owned=Object.hasOwn(units[group],id)?units[group][id]:0;
  const assigned=reserved(group,id,choices),vendor=vendorQuantity(wallet,group,id);
@@ -25,13 +28,13 @@ export function equipmentUnitTradePlan(wallet,group,id,action,...choices){
  const reason=price===null?'unknown':starter&&action==='buy'?'starter':
   !Number.isSafeInteger(balance)||balance<0?'invalid-balance':
   action==='buy'?(!vendorAccess(wallet,group,id)?'reputation':vendor===0?'sold-out':owned===Number.MAX_SAFE_INTEGER?'stock':balance<price?'funds':null):
-  !owned?'not-owned':assigned>=owned?'equipped':special>0&&assigned>=owned-special?'rare-unit':group==='weapons'&&(starter||starterUnitsSold(wallet?.starterUnitsSold)>0)&&weaponCount<=2?'minimum-kit':balance>Number.MAX_SAFE_INTEGER-refund?'overflow':null;
- return {ok:reason===null,reason,price,refund,balance,owned,assigned,vendor,available:Math.max(0,owned-assigned)};
+  !owned?'not-owned':assigned>=owned?'equipped':special>0&&assigned>=owned-special?'rare-unit':group==='weapons'&&(starter||starterUnitsSold(wallet?.starterUnitsSold)>0)&&weaponCount<=2?'minimum-kit':group==='weapons'&&wallet?.weaponInstances&&!candidate?'equipped':balance>Number.MAX_SAFE_INTEGER-refund?'overflow':null;
+ return {ok:reason===null,reason,price,refund,balance,owned,assigned,vendor,available:Math.max(0,owned-assigned),...(candidate?{serial:candidate.serial}:{})};
 }
 // The persistence layer applies the unit delta atomically with the balance.
 export function equipmentUnitTrade(wallet,group,id,action,...choices){
  const plan=equipmentUnitTradePlan(wallet,group,id,action,...choices);
  if(!plan.ok)return {accepted:false,reason:plan.reason,record:wallet};
  const delta=action==='buy'?-plan.price:plan.refund;
- return {accepted:true,reason:null,...(action==='buy'?{price:plan.price}:{refund:plan.refund}),record:{...wallet,balance:plan.balance+delta}};
+ return {accepted:true,reason:null,...(action==='buy'?{price:plan.price}:{refund:plan.refund,...(plan.serial?{serial:plan.serial}:{})}),record:{...wallet,balance:plan.balance+delta}};
 }

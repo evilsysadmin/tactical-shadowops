@@ -1,0 +1,37 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {ordinaryWeaponValuation} from '../src/nexoValuation.js';
+import {equipmentUnitTradePlan} from '../src/equipmentUnitTrade.js';
+import {readEconomy,ECONOMY_KEY,sellEquipmentUnit,sellWeaponLicense} from '../src/economy.js';
+const trusted={version:1,wins:10,recent:[3,3,3,3,3],legacy:false};
+const rookie={version:1,wins:0,recent:[],legacy:false};
+const unit={model:'mp5',serial:4,condition:100};
+const wallet=(stock=0,rep=trusted)=>({vendorStock:{weapons:{mp5:stock}},nexoReputation:rep});
+test('fictional resale depends on condition, confidence and actual shelf stock',()=>{
+ assert.equal(ordinaryWeaponValuation(wallet(),unit),390);
+ assert.equal(ordinaryWeaponValuation(wallet(),{...unit,condition:50}),234);
+ assert.equal(ordinaryWeaponValuation(wallet(5),unit),273);
+ assert.equal(ordinaryWeaponValuation(wallet(0,rookie),unit),325);
+ assert.equal(ordinaryWeaponValuation(wallet(),{...unit,edition:{id:'selecta'}}),null);
+ assert.ok(ordinaryWeaponValuation(wallet(100),{...unit,condition:0})>0);
+});
+test('the quoted serial is the removed unit, with no stale or double payout',()=>{
+ const map=new Map(),storage={getItem:k=>map.get(k),setItem:(k,v)=>map.set(k,v)};
+ const base=readEconomy(storage);
+ const weapons={kyonshang:2,mp5:2},ledger={version:1,nextSerial:5,items:[...base.weaponInstances.items,{serial:3,model:'mp5',condition:80},{...unit,condition:50}]};
+ storage.setItem(ECONOMY_KEY,JSON.stringify({version:1,...base,balance:1000,equipmentUnits:{weapons,accessories:{}},weaponInstances:ledger,...wallet()}));
+ const before=readEconomy(storage),choices={Vega:{primary:'mp5',primarySerial:3}};
+ const quote=equipmentUnitTradePlan(before,'weapons','mp5','sell',choices);
+ assert.equal(quote.serial,4);assert.equal(quote.refund,234);
+ assert.equal(sellEquipmentUnit(storage,'weapons','mp5',choices,{serial:4,refund:235}).reason,'stale');
+ assert.deepEqual(readEconomy(storage),before);
+ const broken={getItem:storage.getItem,setItem(){throw Error('quota')}};
+ assert.equal(sellEquipmentUnit(broken,'weapons','mp5',choices,quote).reason,'storage');
+ assert.deepEqual(readEconomy(storage),before);
+ const sold=sellEquipmentUnit(storage,'weapons','mp5',choices,quote);assert.ok(sold.accepted);
+ const after=readEconomy(storage);assert.equal(after.balance,1234);
+ assert.ok(after.weaponInstances.items.some(i=>i.serial===3&&i.condition===80));assert.ok(!after.weaponInstances.items.some(i=>i.serial===4));
+ assert.equal(sellEquipmentUnit(storage,'weapons','mp5',choices,quote).accepted,false);
+ assert.equal(sellWeaponLicense(storage,'mp5',choices).accepted,false);
+ assert.deepEqual(readEconomy(storage),after);
+});

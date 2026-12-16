@@ -334,6 +334,8 @@ try{
  const liveRack=page.locator('.depot-live-rack');
  assert.equal(await liveRack.locator('[data-rack-item="kyonshang"]').count(),2,'two physical starter weapons, not one model tile');
  assert.deepEqual(await liveRack.locator('[data-rack-serial]').evaluateAll(nodes=>nodes.map(node=>node.dataset.rackSerial)),['1','2']);
+ assert.deepEqual(await liveRack.locator('.depot-rack-sprite').evaluateAll(nodes=>nodes.map(node=>node.dataset.visibleModel)),['kyonshang','kyonshang']);
+ assert.deepEqual(await liveRack.locator('.depot-rack-model-name').allTextContents(),['Kyonshang','Kyonshang']);
  const rackCount=page.locator('#stock-list .depot-rack-controls .depot-rack-count');
  assert.equal(await rackCount.textContent(),'2 armas');
  await liveRack.locator('[data-rack-serial="2"]').click();
@@ -2215,8 +2217,8 @@ try{
   const economyKey='tactical-shadowops:economy:v1';
   await rackPageSmoke.addInitScript(key=>{
    if(sessionStorage.getItem('curated-rack-fixture'))return;
-   const items=Array.from({length:23},(_,index)=>({serial:index+1,model:index<2?'kyonshang':'service',condition:100}));
-   localStorage.setItem(key,JSON.stringify({version:1,starterWalletRepaired:true,balance:400,issued:1,settled:1,ownedWeapons:['kyonshang','service'],ownedAccessories:[],equipmentUnits:{weapons:{kyonshang:2,service:21},accessories:{}},weaponInstances:{version:1,nextSerial:24,items}}));
+   const items=Array.from({length:23},(_,index)=>({serial:index+1,model:index<2?'kyonshang':index<11?'service':index<17?'mp5':'p90',condition:100}));
+   localStorage.setItem(key,JSON.stringify({version:1,starterWalletRepaired:true,balance:400,issued:1,settled:1,ownedWeapons:['kyonshang','service','mp5','p90'],ownedAccessories:[],equipmentUnits:{weapons:{kyonshang:2,service:9,mp5:6,p90:6},accessories:{}},weaponInstances:{version:1,nextSerial:24,items}}));
    sessionStorage.setItem('curated-rack-fixture','1');
   },economyKey);
   const openRack=async()=>{
@@ -2238,8 +2240,554 @@ try{
   const secondReserve=await serials(reserve);
   assert.equal(secondReserve.length,5);
   assert.equal(new Set([...original,...firstReserve,...secondReserve]).size,23,'no unit is duplicated or lost');
+  const expectedModel=serial=>serial<=2?'kyonshang':serial<=11?'service':serial<=17?'mp5':'p90';
+  const assertVisualIdentity=async region=>{
+   const identities=await region.locator('[data-rack-serial]').evaluateAll(nodes=>nodes.map(node=>({serial:Number(node.dataset.rackSerial),model:node.querySelector('.depot-rack-sprite').dataset.visibleModel})));
+   assert.ok(identities.every(unit=>unit.model===expectedModel(unit.serial)),'every visible sprite identity matches the real serial model');
+  };
+  await assertVisualIdentity(rack);await assertVisualIdentity(reserve);
+  await reserve.getByRole('button',{name:'Bastidor secundario anterior'}).click();await assertVisualIdentity(reserve);
+  await reserve.getByRole('button',{name:'Bastidor secundario siguiente'}).click();
   assert.deepEqual(await serials(rack),original,'browsing reserve never changes main display');
   await rackPageSmoke.setViewportSize({width:390,height:844});
+  const reserveUnit=reserve.locator('[data-rack-serial="'+secondReserve.at(-1)+'"]');
+  await reserveUnit.click();
+  assert.match(await rackPageSmoke.locator('.depot-inspection-serial').textContent(),new RegExp('#'+secondReserve.at(-1)+'
+  await editor.locator('summary').click();
+  const promoted=secondReserve.at(-1), demoted=original[0];
+  await editor.locator('[data-display-serial="'+demoted+'"]').uncheck();
+  await editor.locator('[data-display-serial="'+promoted+'"]').check();
+  await editor.getByRole('button',{name:'Guardar exposición'}).click();
+  const updated=await serials(rack);
+  assert.equal(updated.length,9);assert.ok(updated.includes(promoted)&&!updated.includes(demoted));
+  await assertVisualIdentity(rack);
+  assert.equal(await rackPageSmoke.locator('#squad-stock').evaluate(node=>node.scrollWidth>node.clientWidth+1),false);
+  await capture(rackPageSmoke,{path:'artifacts/squad-depot-curated-mobile-390.png'});
+  await rackPageSmoke.reload({waitUntil:'domcontentloaded'});
+  await openRack();
+  assert.deepEqual(await serials(rack),updated,'the nine chosen serials survive reload');
+  await assertVisualIdentity(rack);
+  const remaining=await rackPageSmoke.evaluate(key=>JSON.parse(localStorage.getItem(key)),economyKey);
+  assert.equal(remaining.balance,400);
+  assert.equal(remaining.weaponInstances.items.length,23,'changing the display never changes inventory');
+ }finally{await rackPageSmoke.close();}
+
+ // Paid jobs: exercise the production Nexo -> briefing -> deployment -> reload -> abort path.
+ const patronPage=await browser.newPage({viewport:{width:1280,height:900}});
+ try{
+  const economyKey='tactical-shadowops:economy:v1';
+  await patronPage.addInitScript(key=>{
+   if(sessionStorage.getItem('patron-smoke-fixture'))return;
+   localStorage.setItem(key,JSON.stringify({version:1,starterWalletRepaired:true,balance:100,issued:0,settled:0,mercenary:{reputation:3}}));
+   sessionStorage.setItem('patron-smoke-fixture','1');
+  },economyKey);
+  const wallet=()=>patronPage.evaluate(key=>JSON.parse(localStorage.getItem(key)),economyKey);
+  await patronPage.route('**/hideout-crew.webp',abortArtworkFixture);
+  await patronPage.route('**/hideout-bg.webp',route=>route.fulfill({status:200,contentType:'image/png',body:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jR1sAAAAASUVORK5CYII=','base64')}));
+  await routeNexoEvidenceArt(patronPage);
+  await patronPage.goto(url,{waitUntil:'domcontentloaded'});
+  await patronPage.locator('#hideout-scene[data-art-variant="empty"]').waitFor({state:'visible'});
+  assert.match(await patronPage.locator('#hideout-art-status:visible').textContent(),/Panorama de reserva/);
+  assert.equal(await patronPage.locator('#hideout-scene .hideout-operative-station:visible').count(),0);
+  assert.ok(await patronPage.locator('#hub-echo').isVisible());
+  await patronPage.locator('#hub-echo').click();
+  assert.equal(await patronPage.locator('#dossier-name').textContent(),'Echo');
+  await patronPage.getByRole('button',{name:'Cerrar ficha'}).click();
+  await patronPage.locator('#mission-selection').waitFor({state:'visible',timeout:60000});
+  await patronPage.locator('#hub-open-comms').click();
+  assert.equal(await patronPage.locator('#fixer-market').getAttribute('data-nexo-mode'),'contracts');
+  assert.match(await patronPage.locator('[data-side-job="rook-warehouse"]').textContent(),/90 CR/);
+  assert.equal(await patronPage.locator('[data-side-job="rook-docks"]').count(),0);
+  const files=patronPage.locator('.nexo-file-index select');
+  assert.equal(await patronPage.locator('[data-nexo-dossier]:visible').count(),1);
+  assert.equal(await files.inputValue(),'main');
+  await patronPage.getByRole('button',{name:'Expediente siguiente'}).click();
+  assert.equal(await patronPage.locator('[data-nexo-dossier]:visible').count(),1);
+  const previousFile=patronPage.getByRole('button',{name:'Expediente anterior'}),nextFile=patronPage.getByRole('button',{name:'Expediente siguiente'});
+  await previousFile.focus();await patronPage.keyboard.press('Enter');
+  assert.equal(await files.inputValue(),'main');
+  assert.ok(await files.evaluate(select=>select===document.activeElement),'reaching the first dossier keeps keyboard focus');
+  const fileCount=await files.locator('option').count();
+  await files.selectOption({index:fileCount-2});
+  await nextFile.focus();await patronPage.keyboard.press('Enter');
+  assert.ok(await nextFile.isDisabled(),'reached the last dossier');
+  assert.ok(await files.evaluate(select=>select===document.activeElement),'reaching the last dossier keeps keyboard focus');
+  await files.selectOption('job:rook-warehouse');
+  assert.ok(await patronPage.locator('[data-side-job="rook-warehouse"]').isVisible());
+  const offer=patronPage.locator('[data-side-job="rook-warehouse"]');
+  assert.equal(await offer.locator('.nexo-offer-fee > strong').textContent(),'90 CR');
+  assert.ok(await offer.locator('.nexo-offer-actions [data-nexo-accept]').isVisible());
+  assert.equal(await offer.locator('.nexo-offer-details').evaluate(e=>e.open),false);
+  await captureNexo(patronPage,'contract-1280');
+  assert.match(await files.locator('option:checked').textContent(),/^\d{2}\/\d{2} · /);
+  for(const width of [360,390,430]){
+   await patronPage.setViewportSize({width,height:844});
+   const geometry=await patronPage.locator('.nexo-file-index').evaluate(nav=>({overflow:nav.scrollWidth>nav.clientWidth+1,controls:[...nav.querySelectorAll('button,select')].map(e=>{const r=e.getBoundingClientRect();return {top:r.top,height:r.height};})}));
+   assert.ok(!geometry.overflow&&geometry.controls.every(e=>Math.abs(e.top-geometry.controls[0].top)<1&&e.height>=44),'contract navigation uses one touch-friendly row');
+   assert.equal(await files.inputValue(),'job:rook-warehouse');
+  }
+  await captureNexo(patronPage,'contract-430');
+  await patronPage.setViewportSize({width:1280,height:900});
+  assert.ok(await offer.locator('[data-nexo-negotiate]').isHidden());
+  await offer.locator('.nexo-offer-details > summary').click();
+  assert.ok(await offer.locator('[data-nexo-negotiate]').isVisible());
+  assert.ok(await offer.locator('[data-nexo-negotiate]').isDisabled());
+  await offer.locator('.nexo-offer-details > summary').click();
+  await patronPage.locator('[data-nexo-accept="rook-warehouse"]').click();
+  await patronPage.waitForURL(u=>u.searchParams.get('sidejob')==='rook-warehouse'&&u.searchParams.get('scenario')==='warehouse-v1');
+  await patronPage.locator('#mission-briefing').waitFor({state:'visible',timeout:60000});
+  assert.match(await patronPage.locator('#briefing-campaign').textContent(),/Rook.*90 CR/);
+  await prepare(patronPage);await patronPage.locator('#deploy-squad').click();
+  await patronPage.locator('#abort-mission').waitFor({state:'visible'});
+  const deployed=await wallet();
+  assert.equal(deployed.mercenary.active.id,'rook-warehouse');
+  assert.equal(deployed.balance,100);
+  await patronPage.reload({waitUntil:'domcontentloaded'});
+  await patronPage.locator('#abort-mission').waitFor({state:'visible',timeout:60000});
+  assert.equal(await patronPage.locator('body').getAttribute('data-mode'),'turns');
+  assert.equal((await wallet()).mercenary.active.run,deployed.issued);
+  patronPage.once('dialog',d=>d.accept());
+  await patronPage.locator('#abort-mission').click();
+  await patronPage.locator('#report').waitFor({state:'visible'});
+  assert.match(await patronPage.locator('#report-credits').textContent(),/Reputación: 1\/100/);
+  assert.ok(await patronPage.locator('#report-credits').isVisible(),'contract settlement is visible without expanding the full dossier');
+  assert.equal(await patronPage.locator('#report-credits').evaluate(node=>!!node.closest('details')),false);
+  const settled=await wallet();
+  assert.equal(settled.balance,100);
+  assert.equal(settled.settled,deployed.issued);
+  assert.equal(settled.mercenary.reputation,1);
+  assert.equal(settled.mercenary.active,undefined);
+  assert.equal(await patronPage.locator('#report-contract-transmission-title').textContent(),'CONTRATO FALLIDO');
+  assert.match(await patronPage.locator('#report-contract-transmission-message').textContent(),/Manifiesto de carga/);
+  assert.equal(await patronPage.locator('#report').getAttribute('data-outcome'),'failure');
+  assert.equal(await patronPage.locator('#report-missions').textContent(),'TERMINAR CONTRATO');
+  assert.ok(await patronPage.locator('#retry').isHidden());
+  assert.ok(await patronPage.locator('#retry-new').isHidden());
+  assert.match(await patronPage.locator('#report-context').textContent(),/ROOK/);
+  assert.ok(await patronPage.locator('#report-payment-metric').isVisible());
+  assert.ok(await patronPage.locator('#report-time-metric').isHidden());
+  assert.equal(await patronPage.locator('#report').getAttribute('data-tone'),'failure');
+  assert.equal(await patronPage.locator('#report-rank').textContent(),'Sin rango');
+  assert.ok(await patronPage.locator('#report-medals').isHidden(),'unsuccessful extraction shows no distinction panel');
+  assert.equal(await patronPage.locator('#report-rank').getAttribute('data-unranked'),'true');
+  assert.doesNotMatch(await patronPage.locator('#report-credits').textContent(),/Pago: \+0 CR/);
+  assert.equal(await patronPage.locator('#report-squad li').count(),2);
+  assert.deepEqual(await patronPage.locator('#report-squad li strong').allTextContents(),['Vega','Echo']);
+  assert.deepEqual(await patronPage.locator('#report-squad progress').evaluateAll(nodes=>nodes.map(n=>n.value)),[100,100]);
+  assert.match(await patronPage.locator('#report-objectives').textContent(),/Extracción.*No completada/);
+  assert.equal(await patronPage.locator('#report-objectives li').filter({hasText:'Extracción'}).getAttribute('data-complete'),'false');
+  for(const [width,height] of [[1280,900],[1366,768],[390,844]]){
+   await patronPage.setViewportSize({width,height});
+   const compact=await patronPage.evaluate(()=>{
+    const report=document.querySelector('#report'),body=report.querySelector('.report-body'),exit=document.querySelector('#report-missions');
+    const b=exit.getBoundingClientRect(),h=report.querySelector('.report-heading').getBoundingClientRect();
+    return {exitVisible:b.top>=0&&b.bottom<=innerHeight+1,headingVisible:h.top>=0,overflow:report.scrollWidth>report.clientWidth+1,bodyOverflow:body.scrollHeight>body.clientHeight+1};
+   });
+   assert.ok(compact.exitVisible&&compact.headingVisible&&!compact.overflow,'compact dossier stays usable at '+width+'px');
+   if(width>=1280)assert.equal(compact.bodyOverflow,false,'collapsed ordinary contract report fits at '+width+'px');
+   if(width!==1366)await capture(patronPage,{path:'artifacts/debrief-failure-'+width+'.png'});
+  }
+  for(const width of [1280,390]){
+   await patronPage.setViewportSize({width,height:width===390?844:900});
+   await patronPage.locator('#report-full-details > summary').click();
+   const layout=await patronPage.evaluate(()=>{
+    const report=document.querySelector('#report'),body=report.querySelector('.report-body'),exit=document.querySelector('#report-missions');
+    body.scrollTop=body.scrollHeight;
+    const b=exit.getBoundingClientRect(),h=report.querySelector('.report-heading').getBoundingClientRect();
+    return {exitVisible:b.top>=0&&b.bottom<=innerHeight+1,headingVisible:h.top>=0,overflow:report.scrollWidth>report.clientWidth+1};
+   });
+   assert.ok(layout.exitVisible&&layout.headingVisible&&!layout.overflow,'debrief header and contract exit remain visible at '+width+'px');
+   await patronPage.locator('#report-full-details > summary').click();
+  }
+  await patronPage.locator('#report-missions').click();
+  await patronPage.waitForURL(u=>!u.searchParams.has('sidejob'));
+  await patronPage.locator('#mission-selection').waitFor({state:'visible'});
+  const closed=await wallet();
+  assert.equal(closed.balance,settled.balance);
+  assert.equal(closed.settled,settled.settled);
+  assert.equal(closed.mercenary.reputation,settled.mercenary.reputation);
+  assert.equal(await patronPage.locator('[data-hub-side="rook-warehouse"]').count(),0);
+  assert.equal((await wallet()).mercenary.closed['rook-warehouse'].success,false);
+  await patronPage.locator('#hub-open-comms').click();
+  await patronPage.locator('.nexo-file-index select').selectOption('closed:rook-warehouse');
+  const archive=patronPage.locator('[data-closed-job="rook-warehouse"]');
+  assert.ok(await archive.isVisible());
+  assert.match(await archive.textContent(),/CONTRATO FALLIDO/);
+  assert.match(await archive.textContent(),/Sin remuneración contractual/);
+  assert.equal(await archive.locator('button').count(),0);
+  assert.equal(await patronPage.locator('[data-nexo-dossier]:visible').count(),1);
+
+  await patronPage.goto(url+'/?scenario=warehouse-v1&sidejob=rook-warehouse',{waitUntil:'domcontentloaded'});
+  await patronPage.locator('#mission-briefing').waitFor({state:'visible',timeout:60000});
+  assert.match(await patronPage.locator('#briefing-campaign').textContent(),/CONTRATO CERRADO/);
+  await prepare(patronPage);assert.ok(await patronPage.locator('#deploy-squad').isHidden());
+  await returnToBriefing(patronPage);await patronPage.locator('#briefing-back').click();
+  await patronPage.waitForURL(u=>!u.searchParams.has('sidejob'));
+  assert.equal((await wallet()).settled,settled.settled);
+  assert.equal((await wallet()).balance,settled.balance);
+ }finally{await patronPage.close();}
+ // Resume just outside extraction and finish through the real canvas and wallet.
+ const extractionPage=await browser.newPage({viewport:{width:1280,height:900}});
+ try{
+  const saveKey='tactical-shadowops.mission.v1',economyKey='tactical-shadowops:economy:v1';
+  const wallet=()=>extractionPage.evaluate(k=>JSON.parse(localStorage.getItem(k)),economyKey);
+  await extractionPage.goto(url,{waitUntil:'domcontentloaded'});
+  const operations=extractionPage.locator('#free-operations');
+  if(!await operations.evaluate(e=>e.open))await operations.locator(':scope > summary').click();
+  await extractionPage.locator('#open-briefing').click();
+  await prepare(extractionPage);await extractionPage.locator('#deploy-squad').click();
+  await extractionPage.waitForFunction(k=>!!localStorage.getItem(k),saveKey);
+  const deployed=await wallet();
+  const fixture=await extractionPage.evaluate(key=>{
+   const save=JSON.parse(localStorage.getItem(key)),s=save.sim.state;
+   Object.assign(s.agents[0],{x:3.5,y:1.5,ap:s.agents[0].apMax,hp:90,maxHp:120,route:[]});
+   Object.assign(s.agents[1],{x:1.5,y:2.5,hp:100,maxHp:100,route:[]});
+   Object.assign(s,{carrier:0,objectiveSalvageRecovered:true,selected:0});
+   return save;
+  },saveKey);
+  await extractionPage.addInitScript(({key,fixture})=>{
+   if(sessionStorage.getItem('extraction-smoke-fixture'))return;
+   localStorage.setItem(key,JSON.stringify(fixture));
+   sessionStorage.setItem('extraction-smoke-fixture','1');
+  },{key:saveKey,fixture});
+  // Leave the dedicated portraits pending until the report is on screen.
+  let releasePortraits;
+  const portraitGate=new Promise(resolve=>{releasePortraits=resolve;});
+  await extractionPage.route('**/accessory-optic.webp',abortArtworkFixture);
+  await extractionPage.route('**/art/operatives/v1/*-portrait.webp',async route=>{
+   await portraitGate;
+   await route.fulfill({status:200,contentType:'image/png',headers:{'access-control-allow-origin':'*'},body:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jR1sAAAAASUVORK5CYII=','base64')});
+  });
+  await extractionPage.reload({waitUntil:'domcontentloaded'});
+  const field=extractionPage.locator('#game canvas'),report=extractionPage.locator('#report');
+  await field.waitFor({state:'visible',timeout:60000});
+  assert.ok(await report.isHidden(),'mission does not settle before the squad reaches extraction');
+  const target=await extractionPage.locator('#game').evaluate(g=>{
+   const r=g.querySelector('canvas').getBoundingClientRect();
+   const [w,h]=g.dataset.cameraViewport.split(',').map(Number),[cx,cy]=g.dataset.cameraCenter.split(',').map(Number),z=Number(g.dataset.cameraZoom);
+   return {x:r.left+r.width*(w/2+(2.5*48-cx)*z)/w,y:r.top+r.height*(h/2+(1.5*48-cy)*z)/h};
+  });
+  await extractionPage.mouse.click(target.x,target.y);
+  await report.waitFor({state:'visible'});
+  assert.equal(await report.getAttribute('data-outcome'),'success');
+  releasePortraits();
+  await extractionPage.waitForFunction(()=>['portrait-0','portrait-1'].every(id=>document.getElementById(id).dataset.portraitArt==='illustrated'));
+  assert.ok(await report.locator('.report-portrait').evaluateAll(nodes=>nodes.length===2&&nodes.every((node,i)=>{
+   const copy=node.querySelector('canvas'),source=document.getElementById('portrait-'+i);
+   return copy&&copy.toDataURL()===source.toDataURL();
+  })),'late illustrated portraits reach an already open extraction report');
+  assert.equal(await extractionPage.evaluate(()=>document.activeElement?.id),'report-title');
+  assert.ok(await extractionPage.locator('#game').evaluate(node=>!!node.closest('[inert]')),'field controls are inert behind the report');
+  await extractionPage.locator('#pause').evaluate(button=>button.focus());
+  assert.equal(await extractionPage.evaluate(()=>document.activeElement?.id),'report-title','covered control cannot steal focus');
+  await extractionPage.keyboard.press('Tab');
+  assert.ok(await report.evaluate(node=>node.contains(document.activeElement)),'Tab stays in the dossier after its title');
+  await extractionPage.keyboard.press('KeyN');
+  assert.ok(await report.isVisible(),'mission hotkeys do not navigate away from the dossier');
+  assert.match(await report.locator('#report-summary').textContent(),/Extracción completada/);
+  const exitContrast=await report.locator('#report-missions').evaluate(button=>{
+   const style=getComputedStyle(button);
+   const luminance=rgb=>rgb.match(/\d+/g).slice(0,3).map(Number).map(v=>{
+    const f=v/255;return f<=.04045?f/12.92:((f+.055)/1.055)**2.4;
+   }).reduce((sum,v,i)=>sum+v*[.2126,.7152,.0722][i],0);
+   const ink=luminance(style.color);
+   const stops=style.backgroundImage.match(/rgb\([^)]*\)/g)||[];
+   return stops.length?Math.min(...stops.map(stop=>{const fill=luminance(stop);return (Math.max(ink,fill)+.05)/(Math.min(ink,fill)+.05);})):0;
+  });
+  assert.ok(exitContrast>=4.5,'report exit label contrasts with every gradient stop: '+exitContrast);
+  assert.equal(await report.locator('#report-salvage').textContent(),'Equipo depositado en el almacén.');
+  const recovered=report.locator('#report-salvage-items li');
+  assert.deepEqual(await recovered.locator('strong').allTextContents(),['Óptica táctica']);
+  const missingArt=recovered.locator('figure[data-art-state="fallback"]');
+  await missingArt.waitFor({state:'visible'});
+  assert.equal(await missingArt.getAttribute('aria-hidden'),'true','salvage art is decorative beside the item name');
+  assert.equal(await missingArt.locator('.weapon-art-placeholder').textContent(),'◇','missing art does not repeat the recovered item name');
+  assert.equal(await recovered.locator('.salvage-quantity').textContent(),'×1');
+  assert.match(await report.locator('#report-salvage-value').textContent(),/Reventa orientativa de accesorios: \d+ CR \(no ingresados\)/);
+  const settled=await wallet();
+  assert.equal(settled.settled,deployed.issued);
+  assert.equal(settled.equipmentUnits.accessories.optic,(deployed.equipmentUnits.accessories.optic??0)+1);
+  for(const [width,height] of [[1280,900],[390,844],[730,280]]){
+   await extractionPage.setViewportSize({width,height});
+   await capture(extractionPage,{path:'artifacts/debrief-success-'+width+'.png'});
+   assert.equal(await report.locator('#report-full-details').getAttribute('open'),null);
+   const medal=report.locator('#report-medals [data-medal="pacifist"]');
+   assert.ok(await medal.isVisible(),'earned distinction is visible with details closed at '+width+'px');
+   assert.equal(await medal.locator('strong').textContent(),'Sin bajas');
+   assert.equal(await medal.getAttribute('data-new'),'true');
+   const overview=await report.locator('.report-field-overview').evaluate(node=>{
+    const [squad,objectives]=Array.from(node.children,child=>child.getBoundingClientRect());
+    return {sideBySide:Math.abs(squad.top-objectives.top)<1&&objectives.left>=squad.right,stacked:objectives.top>=squad.bottom};
+   });
+   assert.equal(width===390?overview.stacked:overview.sideBySide,true,'overview fits the orientation at '+width+'px');
+   await recovered.scrollIntoViewIfNeeded();
+   const layout=await recovered.evaluate(item=>{
+    const report=item.closest('#report'),body=item.closest('.report-body');
+    const card=item.getBoundingClientRect(),scroll=body.getBoundingClientRect();
+    const exit=report.querySelector('#report-missions').getBoundingClientRect();
+    const art=item.querySelector('figure,.salvage-unillustrated').getBoundingClientRect();
+    const name=item.querySelector('strong').getBoundingClientRect(),quantity=item.querySelector('.salvage-quantity').getBoundingClientRect();
+    const aligned=art.right<=name.left&&name.right<=quantity.left&&name.top<art.bottom&&quantity.top<art.bottom;
+    return {aligned,readable:card.top>=scroll.top-1&&card.bottom<=scroll.bottom+1,noOverflow:report.scrollWidth<=report.clientWidth+1&&body.scrollWidth<=body.clientWidth+1,exitVisible:exit.top>=0&&exit.bottom<=innerHeight+1};
+   });
+   assert.deepEqual(layout,{aligned:true,readable:true,noOverflow:true,exitVisible:true},'extracted item and exit fit at '+width+'px');
+   if(width===390)await capture(extractionPage,{path:'artifacts/debrief-success-salvage-390.png'});
+  }
+  await report.locator('#report-full-details > summary').click();
+  assert.equal(await report.locator('#report-health-metric').textContent(),'190/220 HP');
+  assert.match(await report.locator('#report-stats').textContent(),/Salud del equipo 190\/220 HP/);
+  assert.match(await report.locator('#report-score-breakdown').textContent(),/175\/200 de salud normalizada/,'Resistencia does not inflate scoring');
+  await report.locator('#report-missions').click();
+  await extractionPage.locator('#mission-selection').waitFor({state:'visible'});
+  assert.ok(await operations.evaluate(node=>node.open),'choosing another scenario opens the scenario list after reload');
+  assert.equal(await extractionPage.evaluate(()=>document.activeElement?.id),'select-black-envelope','return focuses the current scenario in the list');
+  assert.equal(await extractionPage.locator('#game').evaluate(node=>node.parentElement.inert),false,'leaving debrief restores the field wrapper');
+  assert.equal((await wallet()).equipmentUnits.accessories.optic,settled.equipmentUnits.accessories.optic);
+ }finally{await extractionPage.close();}
+ // Competing offers: cancellation is harmless, deployment is irreversible.
+ const disputedPage=await browser.newPage({viewport:{width:1280,height:900}});
+ try{
+  const key='tactical-shadowops:economy:v1';
+  await disputedPage.addInitScript(key=>{
+   if(sessionStorage.getItem('disputed-smoke-fixture'))return;
+   localStorage.setItem(key,JSON.stringify({version:1,starterWalletRepaired:true,balance:100,issued:0,settled:0,mercenary:{reputation:100}}));
+   sessionStorage.setItem('disputed-smoke-fixture','1');
+  },key);
+  const wallet=()=>disputedPage.evaluate(key=>JSON.parse(localStorage.getItem(key)),key);
+  const open=async()=>{await disputedPage.locator('#mission-selection').waitFor({state:'visible',timeout:60000});await disputedPage.locator('#hub-open-comms').click();};
+  await disputedPage.goto(url,{waitUntil:'domcontentloaded'});
+  await open();
+  const picker=disputedPage.locator('.nexo-file-index select');
+  await picker.selectOption('job:cipher-disputed-file');
+  assert.match(await disputedPage.locator('[data-side-job="cipher-disputed-file"] .nexo-conflict-warning').textContent(),/Mantis/);
+  await picker.selectOption('job:mantis-disputed-file');
+  assert.match(await disputedPage.locator('[data-side-job="mantis-disputed-file"] .nexo-conflict-warning').textContent(),/Cipher/);
+  await disputedPage.locator('[data-nexo-accept="mantis-disputed-file"]').click();
+  await disputedPage.waitForURL(u=>u.searchParams.get('sidejob')==='mantis-disputed-file');
+  await disputedPage.locator('#mission-briefing').waitFor({state:'visible',timeout:60000});
+  assert.match(await disputedPage.locator('#briefing-campaign').textContent(),/renuncias permanentemente/);
+  disputedPage.once('dialog',d=>d.dismiss());
+  await prepare(disputedPage);await disputedPage.locator('#deploy-squad').click();
+  assert.equal((await wallet()).mercenary.commitments,undefined);
+  assert.ok(await disputedPage.locator('#deploy-squad').isVisible());
+  disputedPage.once('dialog',d=>d.accept());
+  await prepare(disputedPage);await disputedPage.locator('#deploy-squad').click();
+  await disputedPage.locator('#abort-mission').waitFor({state:'visible'});
+  const committed=await wallet();
+  assert.equal(committed.mercenary.commitments['disputed-file'].id,'mantis-disputed-file');
+  await disputedPage.reload({waitUntil:'domcontentloaded'});
+  await disputedPage.locator('#abort-mission').waitFor({state:'visible',timeout:60000});
+  disputedPage.once('dialog',d=>d.accept());
+  await disputedPage.locator('#abort-mission').click();
+  await disputedPage.locator('#report').waitFor({state:'visible'});
+  await disputedPage.locator('#report-missions').click();
+  await disputedPage.waitForURL(u=>!u.searchParams.has('sidejob'));
+  await open();
+  assert.equal(await disputedPage.locator('[data-side-job="cipher-disputed-file"]').count(),0);
+  await picker.selectOption('withdrawn:cipher-disputed-file');
+  const withdrawn=disputedPage.locator('[data-withdrawn-job="cipher-disputed-file"]');
+  assert.ok(await withdrawn.isVisible());
+  assert.match(await withdrawn.textContent(),/OFERTA RETIRADA/);
+  assert.equal(await withdrawn.locator('button').count(),0);
+  await disputedPage.goto(url+'/?scenario=bank-v1&sidejob=cipher-disputed-file',{waitUntil:'domcontentloaded'});
+  await disputedPage.locator('#mission-briefing').waitFor({state:'visible',timeout:60000});
+  assert.match(await disputedPage.locator('#briefing-campaign').textContent(),/OFERTA RETIRADA/);
+  await prepare(disputedPage);assert.ok(await disputedPage.locator('#deploy-squad').isHidden());
+  assert.equal((await wallet()).mercenary.commitments['disputed-file'].run,committed.issued);
+ }finally{await disputedPage.close();}
+ // Funded contract: paid before deployment; a different URL must not erase the active save.
+ const fundedPage=await browser.newPage({viewport:{width:1280,height:900}});
+ try{
+  const economyKey='tactical-shadowops:economy:v1',saveKey='tactical-shadowops.mission.v1';
+  await fundedPage.addInitScript(key=>{
+   if(sessionStorage.getItem('funding-smoke-fixture'))return;
+   localStorage.setItem(key,JSON.stringify({version:1,starterWalletRepaired:true,balance:100,issued:4,settled:4,mercenary:{reputation:12,clients:{Rook:{attempts:4,completed:4,recent:[]}}}}));
+   sessionStorage.setItem('funding-smoke-fixture','1');
+  },economyKey);
+  const wallet=()=>fundedPage.evaluate(key=>JSON.parse(localStorage.getItem(key)),economyKey);
+  const openContracts=async()=>{await fundedPage.locator('#mission-selection').waitFor({state:'visible',timeout:60000});await fundedPage.locator('#open-fixer-selection').click();await fundedPage.locator('[data-nexo-service="contracts"]').click();};
+  await fundedPage.goto(url,{waitUntil:'domcontentloaded'});
+  await openContracts();
+  await fundedPage.locator('.nexo-file-index select').selectOption('job:rook-warehouse');
+  await fundedPage.locator('[data-nexo-advance="rook-warehouse"]').click();
+  await fundedPage.waitForURL(u=>u.searchParams.get('sidejob')==='rook-warehouse');
+  await fundedPage.locator('#mission-briefing').waitFor({state:'visible',timeout:60000});
+  assert.equal((await wallet()).balance,122);
+  assert.match(await fundedPage.locator('#briefing-campaign').textContent(),/Anticipo recibido: 22 CR; pendiente al completar: 68 CR/);
+  await fundedPage.reload({waitUntil:'domcontentloaded'});
+  await fundedPage.locator('#mission-briefing').waitFor({state:'visible',timeout:60000});
+  assert.equal((await wallet()).balance,122);
+  // Cancelling removes the funded dossier itself. Keep keyboard navigation
+  // in the archive and off the next binding financial action.
+  await fundedPage.goto(url,{waitUntil:'domcontentloaded'});
+  await openContracts();
+  const fundedPicker=fundedPage.locator('.nexo-file-index select');
+  await fundedPicker.selectOption('funding');
+  const cancelAdvance=fundedPage.locator('[data-nexo-cancel-advance]');
+  fundedPage.once('dialog',d=>d.accept());
+  await cancelAdvance.press('Enter');
+  assert.match(await fundedPage.locator('.nexo-service-status').textContent(),/Anticipo cancelado/);
+  assert.equal(await fundedPicker.evaluate(e=>e===document.activeElement),true,'focus returns to the archive picker after the funding dossier disappears');
+  assert.equal((await wallet()).balance,100,'cancellation returns the existing advance');
+  await fundedPicker.selectOption('job:rook-warehouse');
+  await fundedPage.locator('[data-nexo-advance="rook-warehouse"]').click();
+  await fundedPage.waitForURL(u=>u.searchParams.get('sidejob')==='rook-warehouse');
+  await fundedPage.locator('#mission-briefing').waitFor({state:'visible',timeout:60000});
+  await prepare(fundedPage);await fundedPage.locator('#deploy-squad').click();
+  await fundedPage.locator('#abort-mission').waitFor({state:'visible'});
+  await fundedPage.waitForFunction(k=>!!localStorage.getItem(k),saveKey);
+  const run=(await wallet()).issued;
+  await fundedPage.goto(url,{waitUntil:'domcontentloaded'});
+  await openContracts();
+  assert.equal((await wallet()).mercenaryFinance.advance.run,run);
+  assert.equal(await fundedPage.evaluate(k=>JSON.parse(localStorage.getItem(k)).economyRun,saveKey),run);
+  assert.equal(await fundedPage.locator('[data-nexo-recover-advance]').count(),0);
+  assert.equal(await fundedPage.locator('.nexo-file-index select').inputValue(),'funding');
+  assert.equal(await fundedPage.locator('[data-nexo-dossier]:visible').count(),1);
+  await fundedPage.locator('[data-nexo-funded-resume="rook-warehouse"]').click();
+  await fundedPage.locator('#abort-mission').waitFor({state:'visible',timeout:60000});
+  fundedPage.once('dialog',d=>d.accept());
+  await fundedPage.locator('#abort-mission').click();
+  await fundedPage.locator('#report').waitFor({state:'visible'});
+  assert.equal((await wallet()).balance,122);
+  assert.equal((await wallet()).mercenaryFinance.debt,22);
+  assert.equal((await wallet()).mercenaryFinance.advance,undefined);
+  assert.equal((await wallet()).settled,run);
+ }finally{await fundedPage.close();}
+ // Paid rescue uses the canonical contract, not the ordinary dossier scenario.
+ const rescuePage=await browser.newPage({viewport:{width:1280,height:900}});
+ try{
+  const economyKey='tactical-shadowops:economy:v1',saveKey='tactical-shadowops.mission.v1';
+  await rescuePage.addInitScript(key=>{
+   if(sessionStorage.getItem('rescue-smoke-fixture'))return;
+   localStorage.setItem(key,JSON.stringify({version:1,starterWalletRepaired:true,balance:100,issued:0,settled:0,mercenary:{reputation:25}}));
+   sessionStorage.setItem('rescue-smoke-fixture','1');
+  },economyKey);
+  await rescuePage.route('**/hideout-crew.webp',abortArtworkFixture);
+  await rescuePage.route('**/hideout-bg.webp',abortArtworkFixture);
+  await rescuePage.goto(url,{waitUntil:'domcontentloaded'});
+  await rescuePage.locator('#mission-selection').waitFor({state:'visible',timeout:60000});
+  await rescuePage.locator('#hideout-scene[data-art-variant="unavailable"]').waitFor({state:'attached'});
+  assert.match(await rescuePage.locator('#hideout-art-status:visible').textContent(),/Panorama no disponible/);
+  assert.ok(await rescuePage.locator('#hideout-scene').isHidden());
+  assert.ok(await rescuePage.locator('#open-fixer-selection').isVisible());
+  assert.ok(await rescuePage.locator('#open-stock-selection').isVisible());
+  await rescuePage.locator('#hub-vega').click();
+  assert.equal(await rescuePage.locator('#dossier-name').textContent(),'Vega');
+  await rescuePage.getByRole('button',{name:'Cerrar ficha'}).click();
+  await rescuePage.locator('#hub-open-operations').click();
+  await rescuePage.locator('[data-hub-side="iris-warehouse-rescue"]').click();
+  await rescuePage.waitForURL(u=>u.searchParams.get('sidejob')==='iris-warehouse-rescue');
+  await rescuePage.locator('#mission-briefing').waitFor({state:'visible',timeout:60000});
+  assert.match(await rescuePage.locator('#briefing-campaign').textContent(),/Un testigo incómodo/);
+  await prepare(rescuePage);await rescuePage.locator('#deploy-squad').click();
+  await rescuePage.locator('#abort-mission').waitFor({state:'visible'});
+  assert.match(await rescuePage.locator('#mission-objective').textContent(),/LOCALIZA AL INFORMANTE/);
+  await rescuePage.waitForFunction(k=>!!localStorage.getItem(k),saveKey);
+  await rescuePage.reload({waitUntil:'domcontentloaded'});
+  await rescuePage.locator('#abort-mission').waitFor({state:'visible',timeout:60000});
+  assert.match(await rescuePage.locator('#mission-objective').textContent(),/LOCALIZA AL INFORMANTE/);
+  rescuePage.once('dialog',d=>d.accept());
+  await rescuePage.locator('#abort-mission').click();
+  await rescuePage.locator('#report').waitFor({state:'visible'});
+  const wallet=await rescuePage.evaluate(k=>JSON.parse(localStorage.getItem(k)),economyKey);
+  assert.equal(wallet.balance,100);
+  assert.equal(wallet.mercenary.reputation,23);
+  assert.equal(wallet.settled,wallet.issued);
+  await rescuePage.locator('#report-missions').click();
+  await rescuePage.waitForURL(u=>!u.searchParams.has('sidejob')&&!u.searchParams.has('scenario'));
+  await rescuePage.locator('#hub-open-operations').click();
+  await rescuePage.locator('#story-dossier').waitFor({state:'visible',timeout:60000});
+  assert.equal(await rescuePage.locator('#free-operations').evaluate(e=>e.open),false);
+  assert.match(await rescuePage.locator('#hub-company-status').textContent(),/Reputación: 23\/100/);
+ }finally{await rescuePage.close();}
+ // Campaign briefing regression: replicate a final-stage logistics preview,
+ // require both collapsed views to fit at normal desktop sizes, and keep each
+ // primary action reachable even with expanded intelligence on short screens.
+ const docksPage=await browser.newPage({viewport:{width:1280,height:720}});
+ try{
+  await docksPage.route('**/*.webp',abortArtworkFixture);
+  await docksPage.addInitScript(()=>{
+   localStorage.setItem('tactical-shadowops:campaign:black-ledger:v1',JSON.stringify({version:1,stages:[{attempts:1,completed:true,evidence:'secured'},{attempts:1,completed:true,evidence:'missed',supplies:{Vega:{rounds:28,medkits:1},Echo:{rounds:28,medkits:2}}},{}]}));
+  });
+  const assertDockActionReachable=async(size,desktop,id)=>{
+   const layout=await docksPage.locator('#'+id).evaluate(button=>{
+    const r=button.getBoundingClientRect(),scroll=document.scrollingElement,hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);
+    return {reachable:!button.disabled&&r.height>=44&&r.top>=0&&r.bottom<=innerHeight&&button.contains(hit),outerOverflow:scroll.scrollHeight-scroll.clientHeight};
+   });
+   assert.ok(layout.reachable,size+' Muelle 9 '+id+' must be fully visible and clickable');
+   if(desktop)assert.ok(layout.outerOverflow<=1,size+' desktop briefing must not scroll the entire page');
+   if(size.startsWith('730×280')){
+    const back=await docksPage.locator('#'+(id==='briefing-prepare'?'briefing-back':'briefing-mission-return')).evaluate(button=>{
+     const r=button.getBoundingClientRect(),footer=button.parentElement;
+     const hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);
+     return {height:r.height,reachable:r.top>=0&&r.bottom<=innerHeight&&button.contains(hit),footerHeight:footer.getBoundingClientRect().height};
+    });
+    assert.ok(back.reachable&&back.height>=44&&back.footerHeight<80,size+' both actions must fit in one visible row');
+   }
+  };
+  for(const [width,height] of [[1280,720],[1728,830],[1280,600],[730,280]]){
+   const size=width+'×'+height,desktop=width>=1181;
+   await docksPage.setViewportSize({width,height});
+   await docksPage.goto(url+'/?scenario=docks-v1&campaign=black-ledger&stage=2',{waitUntil:'domcontentloaded'});
+   await docksPage.locator('#mission-briefing').waitFor({state:'visible',timeout:60000});
+   assert.match(await docksPage.locator('#briefing-campaign').textContent(),/Etapa 3\/3/);
+   assert.doesNotMatch(await docksPage.locator('#briefing-campaign').textContent(),/atención médica|Logística|botiquín/);
+   await assertDockActionReachable(size,desktop,'briefing-prepare');
+   if(desktop&&height>=720)await assertPreparationFits(docksPage,['briefing-map','briefing-contract-short','briefing-contract-details'],'briefing-prepare',size+' campaign mission');
+   await docksPage.locator('#briefing-settings-details > summary').click();
+   await assertDockActionReachable(size+' with intelligence open',desktop,'briefing-prepare');
+   await docksPage.locator('#briefing-settings-details > summary').click();
+   await prepare(docksPage);
+   assert.ok(await docksPage.locator('#briefing-map').isHidden());
+   assert.ok(await docksPage.locator('#briefing-campaign-logistics').isVisible());
+   assert.match(await docksPage.locator('#briefing-step-label').textContent(),/BRIEFING.*PREPARATIVOS/);
+   assert.ok(await docksPage.locator('#briefing-requisition').isVisible());
+   assert.equal(await docksPage.locator('#briefing-requisition .prep-supply-item .loot-thumbnail').count(),2);
+   assert.equal(await docksPage.locator('#briefing-campaign-supplies .briefing-supply-row').count(),2);
+   await assertDockActionReachable(size,desktop,'deploy-squad');
+   if(desktop&&height>=720)await assertPreparationFits(docksPage,['briefing-0','briefing-1','briefing-logistics','briefing-requisition'],'deploy-squad',size+' campaign equipment');
+   if(width===1728){
+    await docksPage.waitForFunction(()=>['open-fixer-market','open-stock-briefing'].every(id=>document.getElementById(id).dataset.prepArt==='fallback'));
+    assert.ok(await docksPage.locator('#open-fixer-market .prep-prop').isVisible());
+    assert.ok(await docksPage.locator('#open-stock-briefing .prep-prop').isVisible());
+    await capture(docksPage,{path:'artifacts/campaign-equipment.png'});
+    await returnToBriefing(docksPage);await capture(docksPage,{path:'artifacts/campaign-briefing.png'});
+    // Deterministic local fixture tests the illustrated controls independently of CDN availability.
+    await docksPage.route('**/market-bg.webp',route=>route.fulfill({contentType:'image/png',body:Buffer.from(png,'base64')}));
+    await docksPage.route('**/hideout-crew.webp',route=>route.fulfill({contentType:'image/png',body:Buffer.from(png,'base64')}));
+    await docksPage.reload({waitUntil:'domcontentloaded'});
+    await docksPage.locator('#mission-briefing').waitFor({state:'visible',timeout:60000});
+    await prepare(docksPage);
+    await docksPage.waitForFunction(()=>['open-fixer-market','open-stock-briefing'].every(id=>document.getElementById(id).dataset.prepArt==='ready'));
+    assert.ok(await docksPage.locator('#open-fixer-market .prep-scene-art').isVisible());
+    assert.ok(await docksPage.locator('#open-stock-briefing .prep-scene-art').isVisible());
+    await assertPreparationFits(docksPage,['briefing-0','briefing-1','briefing-logistics','briefing-requisition'],'deploy-squad','illustrated preparation fit');
+    await docksPage.unroute('**/market-bg.webp');await docksPage.unroute('**/hideout-crew.webp');
+    // Capture live art separately; outage coverage above remains deterministic.
+    await docksPage.unroute('**/*.webp');
+    await docksPage.reload({waitUntil:'domcontentloaded'});
+    await docksPage.locator('#mission-briefing').waitFor({state:'visible',timeout:60000});await prepare(docksPage);
+    await docksPage.waitForFunction(()=>['open-fixer-market','open-stock-briefing'].every(id=>['ready','fallback'].includes(document.getElementById(id).dataset.prepArt)),null,{timeout:10000}).catch(()=>{});
+    await capture(docksPage,{path:'artifacts/campaign-equipment-live-art.png'});
+    await docksPage.route('**/*.webp',route=>route.abort());
+   }
+  }
+  await docksPage.locator('#deploy-squad').click();
+  await docksPage.locator('#abort-mission').waitFor({state:'visible'});
+ }finally{await docksPage.close();}
+ await assertStagingAccountBrowser(browser);
+ assert.deepEqual(errors,[]);
+ if(assetState!=='premium'){console.warn('::warning::Live R2 artwork unavailable; see HTTP/CORS diagnostics. Deterministic premium and outage tests remain mandatory.');if(process.env.REQUIRE_LIVE_SPRITES==='1')assert.equal(assetState,'premium');}
+ console.log('Browser smoke passed: render, canvas selection, camera, pause, restart, mobile layout');
+}finally{
+ console.log('Intentional WebP fixture aborts:',fixtureAbortCount);
+ await browser?.close();server.kill();
+}
+));
+  await rackPageSmoke.locator('.depot-inspection-clear').click();
+  assert.ok(await reserveUnit.evaluate(node=>node===document.activeElement),'closing a reserve inspection on mobile returns focus to the reserve unit');
+  assert.deepEqual(await serials(rack),original,'reserve inspection leaves the display unchanged');
   const editor=reserve.locator('.depot-display-editor');
   await editor.locator('summary').click();
   const promoted=secondReserve.at(-1), demoted=original[0];
@@ -2248,11 +2796,13 @@ try{
   await editor.getByRole('button',{name:'Guardar exposición'}).click();
   const updated=await serials(rack);
   assert.equal(updated.length,9);assert.ok(updated.includes(promoted)&&!updated.includes(demoted));
+  await assertVisualIdentity(rack);
   assert.equal(await rackPageSmoke.locator('#squad-stock').evaluate(node=>node.scrollWidth>node.clientWidth+1),false);
   await capture(rackPageSmoke,{path:'artifacts/squad-depot-curated-mobile-390.png'});
   await rackPageSmoke.reload({waitUntil:'domcontentloaded'});
   await openRack();
   assert.deepEqual(await serials(rack),updated,'the nine chosen serials survive reload');
+  await assertVisualIdentity(rack);
   const remaining=await rackPageSmoke.evaluate(key=>JSON.parse(localStorage.getItem(key)),economyKey);
   assert.equal(remaining.balance,400);
   assert.equal(remaining.weaponInstances.items.length,23,'changing the display never changes inventory');

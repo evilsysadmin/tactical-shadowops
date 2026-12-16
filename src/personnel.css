@@ -16,3 +16,12 @@
 #personnel-fallen .personnel-file{background:repeating-linear-gradient(0deg,#cfc8b3 0,#cfc8b3 25px,#c3bba4 26px);border-left-color:#896448}
 #personnel-fallen .personnel-file small{color:#78513b}
 @media(max-width:600px){#personnel-active,#personnel-fallen{grid-template-columns:minmax(0,1fr)}#personnel-archive>header{padding:10px 12px}.personnel-file{padding:11px 12px}}
+
+.personnel-origin{font-weight:600;color:#4e5944}
+.personnel-contacts-note{margin:0 0 10px;color:#d4c7a6;font-size:13px}
+#personnel-contacts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:start;gap:12px;font-size:13px}
+.personnel-contact{border-left-color:#938364}
+.personnel-contact summary{min-height:44px;cursor:pointer}
+.personnel-contact summary strong{font:700 19px Georgia,serif}
+.personnel-contact summary small{display:block;margin:4px 0 0 16px}
+@media(max-width:600px){#personnel-contacts{grid-template-columns:minmax(0,1fr)}}

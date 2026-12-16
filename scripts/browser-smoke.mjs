@@ -2070,6 +2070,15 @@ try{
   const archive=personnelPage.locator('#personnel-archive');
   assert.match(await archive.locator('#personnel-active [data-service-id="op-vega-2"]').textContent(),/0 XP/);
   assert.match(await archive.locator('#personnel-fallen [data-service-id="Vega"]').textContent(),/900 XP.*Black Envelope/);
+  assert.doesNotMatch(await archive.textContent(),/Generación|op-vega-2/);
+  assert.match(await archive.locator('#personnel-active [data-service-id="op-vega-2"]').textContent(),/Relevo de escuadra/);
+  assert.match(await archive.locator('#personnel-fallen [data-service-id="Vega"]').textContent(),/convoyes de evacuación/);
+  assert.doesNotMatch(await archive.locator('#personnel-active [data-service-id="op-vega-2"]').textContent(),/convoyes de evacuación/);
+  assert.equal(await archive.locator('#personnel-contacts [data-contact]').count(),3);
+  const marea=archive.locator('[data-contact=marea]');
+  await marea.locator('summary').press('Enter');
+  assert.match(await marea.locator('p:visible').first().textContent(),/enfermería/);
+  assert.equal(await archive.locator('#personnel-active [data-service-id]').count(),2);
   for(const [width,height] of [[360,800],[1280,720]]){
    await personnelPage.setViewportSize({width,height});
    assert.ok(await archive.evaluate(d=>d.scrollWidth<=d.clientWidth+1&&d.getBoundingClientRect().right<=innerWidth+1),'personnel archive fits viewport '+width);

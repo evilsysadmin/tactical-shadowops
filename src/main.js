@@ -1549,8 +1549,9 @@ const fieldCanvas=this.game.canvas;
 const isTouch=p=>p.wasTouch||p.event?.pointerType==='touch'||p.event?.type?.startsWith('touch');
 const canHold=()=>!sessionLocked()&&touchPhone.matches&&!briefing&&!panMode&&!lureMode&&!smokeMode&&!touchOrders.armed&&!document.hidden&&!document.querySelector('dialog[open]')&&sim.state.phase==='active'&&(sim.state.mode!=='turns'||sim.state.turn.stage==='player');
 const press=createTouchPress({onHold:target=>{if(!canHold()||target.sim!==sim)return;const r=fieldCanvas.getBoundingClientRect(),world=cameraModel.world(view,target.x,target.y);if(world.x>=0&&world.y>=0&&world.x<W&&world.y<H)openContextMenu(world.x/S,world.y/S,r.left+target.x/viewportW*r.width,r.top+target.y/viewportH*r.height);}});
-mobilePressActive=()=>press.active();
-const cancelPress=()=>{press.cancel();if(drag?.touchSwipe)drag=null;};
+let pinch=null;
+mobilePressActive=()=>press.active()||pinch!==null;
+const cancelPress=()=>{press.cancel();pinch=null;if(drag?.touchSwipe)drag=null;};
 // Native touch cancellation is not a tap. Drop the pending explicit target too.
 const cancelFieldTouch=()=>{cancelPress();if(touchOrders.armed){cancelTouchOrders();sync();}};
 // Returning to the game should not use an armed order or confirm an old tap.
@@ -1560,11 +1561,34 @@ const interruptFieldTouch=()=>{
 };
 const visibilityChanged=()=>{if(document.hidden)interruptFieldTouch();else cancelPress();};
 const outsidePress=e=>{if(!fieldCanvas.contains(e.target))cancelPress();};
-const multiple=e=>{if(e.touches.length>1)cancelFieldTouch();};
+const pinchDistance=(a,b)=>Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);
+const multiple=e=>{
+ if(e.touches.length<2)return;
+ const eligible=canHold();
+ cancelFieldTouch();
+ if(!eligible||e.touches.length!==2)return;
+ const [a,b]=e.touches;
+ if(a.target!==fieldCanvas||b.target!==fieldCanvas)return;
+ const rect=fieldCanvas.getBoundingClientRect();
+ const center=canvasPoint(rect,(a.clientX+b.clientX)/2,(a.clientY+b.clientY)/2,viewportW,viewportH);
+ const distance=pinchDistance(a,b);
+ if(center&&distance>=16)pinch={center,distance,view,sim,viewportW,viewportH,active:false};
+};
+const movePinch=e=>{
+ if(!pinch)return;
+ if(e.touches.length!==2||!canHold()||pinch.sim!==sim||
+    pinch.viewportW!==viewportW||pinch.viewportH!==viewportH){pinch=null;return;}
+ const distance=pinchDistance(...e.touches);
+ if(!pinch.active&&Math.abs(distance-pinch.distance)<8)return;
+ pinch.active=true;
+ mobileCameraMode='manual';
+ applyView(cameraModel.zoom(pinch.view,pinch.view.zoom*distance/pinch.distance,pinch.center.x,pinch.center.y));
+};
+const endPinch=e=>{if(e.touches.length<2)pinch=null;};
 const preventContext=e=>{if(touchPhone.matches)e.preventDefault();};
 fieldCanvas.addEventListener('contextmenu',preventContext);fieldCanvas.addEventListener('touchcancel',cancelFieldTouch,true);
-document.addEventListener('touchstart',multiple,true);document.addEventListener('pointerdown',outsidePress,true);document.addEventListener('visibilitychange',visibilityChanged);document.addEventListener('tactical-session-state',cancelPress);window.addEventListener('blur',interruptFieldTouch);
-this.events.once('shutdown',()=>{cancelPress();fieldCanvas.removeEventListener('contextmenu',preventContext);fieldCanvas.removeEventListener('touchcancel',cancelFieldTouch,true);document.removeEventListener('touchstart',multiple,true);document.removeEventListener('pointerdown',outsidePress,true);document.removeEventListener('visibilitychange',visibilityChanged);document.removeEventListener('tactical-session-state',cancelPress);window.removeEventListener('blur',interruptFieldTouch);});
+document.addEventListener('touchstart',multiple,true);fieldCanvas.addEventListener('touchmove',movePinch,{capture:true,passive:true});document.addEventListener('touchend',endPinch,true);document.addEventListener('pointerdown',outsidePress,true);document.addEventListener('visibilitychange',visibilityChanged);document.addEventListener('tactical-session-state',cancelPress);window.addEventListener('blur',interruptFieldTouch);
+this.events.once('shutdown',()=>{cancelPress();fieldCanvas.removeEventListener('contextmenu',preventContext);fieldCanvas.removeEventListener('touchcancel',cancelFieldTouch,true);document.removeEventListener('touchstart',multiple,true);fieldCanvas.removeEventListener('touchmove',movePinch,true);document.removeEventListener('touchend',endPinch,true);document.removeEventListener('pointerdown',outsidePress,true);document.removeEventListener('visibilitychange',visibilityChanged);document.removeEventListener('tactical-session-state',cancelPress);window.removeEventListener('blur',interruptFieldTouch);});
 fieldCanvas.addEventListener('pointermove',e=>{
  if(sessionLocked()||briefing||e.pointerType==='touch'||e.buttons||drag)return;
  const point=canvasPoint(fieldCanvas.getBoundingClientRect(),e.clientX,e.clientY,viewportW,viewportH);

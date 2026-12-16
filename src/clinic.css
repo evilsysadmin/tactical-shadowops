@@ -15,3 +15,27 @@
 .clinic-file button:disabled{opacity:.55}
 #clinic-status{min-height:1.4em;margin:12px 0 0;color:#e5d7ab;font-size:13px}
 @media(max-width:500px){#clinic-patients{grid-template-columns:1fr}.clinic-desk{padding:12px}#mercenary-clinic>header{padding:12px}.clinic-file{padding:12px}}
+
+/* Local illustrated room: clinical equipment is scenery, not fake controls.
+   The medical desk remains a normal accessible, transactional interface. */
+#mercenary-clinic{width:min(1060px,calc(100vw - 24px));box-sizing:border-box}
+.clinic-room-layout{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);align-items:stretch}
+.clinic-room{position:relative;display:grid;align-content:stretch;min-width:0;margin:0;background:#111b19;overflow:hidden;border-right:1px solid #536459}
+.clinic-room img{display:block;width:100%;height:100%;min-height:290px;max-height:620px;object-fit:cover;object-position:50% 50%}
+.clinic-room figcaption{position:absolute;inset:auto 0 0;padding:14px 12px 10px;background:linear-gradient(transparent,#101917e8);color:#c4caba;font:600 10px/1.5 ui-monospace,monospace;letter-spacing:.07em}
+.clinic-desk{min-width:0;align-content:start;padding:clamp(12px,2vw,24px)}
+#clinic-patients{grid-template-columns:minmax(0,1fr);gap:12px}
+.clinic-file{position:relative;padding:14px 14px 14px 19px;border-left:5px solid #778f72;box-shadow:3px 4px 0 #111c16,inset 0 0 22px #8e80521c}
+.clinic-file[data-condition="recovery"]{border-left-color:#b68750}
+.clinic-file h3{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+.clinic-file .clinic-stamp{font:700 10px/1.4 ui-monospace,monospace;letter-spacing:.05em;color:#416343}
+.clinic-file[data-condition="recovery"] .clinic-stamp{color:#8a562e}
+.clinic-file button:not(:disabled):hover{background:#43614c}
+.clinic-file:focus-visible{outline:2px solid #e8c889;outline-offset:2px}
+@media(max-width:740px){
+ .clinic-room-layout{grid-template-columns:minmax(0,1fr)}
+ .clinic-room{border-right:0;border-bottom:1px solid #536459}
+ .clinic-room img{min-height:0;height:clamp(120px,24dvh,205px);object-position:50% 56%}
+ .clinic-room figcaption{padding:10px 12px 6px;font-size:9px}
+}
+@media(max-width:500px){.clinic-file{padding:10px 12px 10px 15px}.clinic-file h3{margin-bottom:5px}.clinic-file p{margin:4px 0}}

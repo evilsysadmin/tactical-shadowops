@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="600" viewBox="0 0 720 600">
+<defs>
+ <linearGradient id="wall" x2="0" y2="1"><stop stop-color="#293a34"/><stop offset="1" stop-color="#111e1c"/></linearGradient>
+ <linearGradient id="floor" x2="0" y2="1"><stop stop-color="#343c35"/><stop offset="1" stop-color="#101b18"/></linearGradient>
+ <linearGradient id="steel" x2="1" y2=".5"><stop stop-color="#38473f"/><stop offset=".45" stop-color="#87958a"/><stop offset="1" stop-color="#303e36"/></linearGradient>
+ <linearGradient id="pad" x2=".2" y2="1"><stop stop-color="#b1baa4"/><stop offset=".55" stop-color="#728b78"/><stop offset="1" stop-color="#3d5a4d"/></linearGradient>
+ <linearGradient id="desk" x2="0" y2="1"><stop stop-color="#7c7155"/><stop offset="1" stop-color="#35382b"/></linearGradient>
+ <radialGradient id="light"><stop stop-color="#e4d7a2" stop-opacity=".38"/><stop offset="1" stop-color="#e4d7a2" stop-opacity="0"/></radialGradient>
+ <radialGradient id="vignette"><stop offset=".45" stop-color="#07110d" stop-opacity="0"/><stop offset="1" stop-color="#07110d" stop-opacity=".8"/></radialGradient>
+ <pattern id="brick" width="116" height="52" patternUnits="userSpaceOnUse"><path d="M0 0H116M0 26H116M58 0V26M0 26V52" fill="none" stroke="#85958a" stroke-opacity=".09" stroke-width="2"/></pattern>
+ <pattern id="tile" width="58" height="58" patternUnits="userSpaceOnUse"><path d="M0 0H58V58" fill="none" stroke="#9ba898" stroke-opacity=".10"/></pattern>
+</defs>
+<!-- A small improvised clinic, rendered as local vector scenery. -->
+<path fill="url(#wall)" d="M0 0H720V400H0Z"/><path fill="url(#brick)" d="M0 0H720V400H0Z"/>
+<path fill="#14231f" d="M0 0L72 45V401L0 475ZM720 0L659 48V401L720 475Z"/>
+<path fill="url(#floor)" d="M72 395H659L720 475V600H0V475Z"/>
+<g stroke="#69786a" stroke-opacity=".23" fill="none"><path d="M72 395L0 600M170 395L114 600M260 395L226 600M350 395V600M440 395L479 600M530 395L601 600M622 395L720 600M0 450H720M0 493H720M0 549H720"/></g>
+<path d="M72 394H659" stroke="#8a9686" stroke-opacity=".45" stroke-width="5"/>
+<!-- Exposed utilities and task light -->
+<g fill="none" stroke-linecap="round"><path d="M86 10V70Q86 82 100 82H624Q642 82 642 101V325" stroke="#111a17" stroke-width="15"/><path d="M86 10V70Q86 82 100 82H624Q642 82 642 101V325" stroke="#627266" stroke-width="8"/><path d="M122 82V147M585 82V118" stroke="#7b8068" stroke-width="4"/></g>
+<rect x="260" y="46" width="202" height="24" rx="4" fill="#141e1a" stroke="#627269" stroke-width="3"/><rect x="271" y="52" width="180" height="10" rx="4" fill="#d2dfbd"/><ellipse cx="361" cy="210" rx="300" ry="206" fill="url(#light)"/>
+<!-- Medical cabinet with worn glass and supplies -->
+<g stroke="#15231c" stroke-width="4">
+ <rect x="93" y="132" width="157" height="251" rx="3" fill="#495e51"/>
+ <rect x="104" y="143" width="135" height="145" fill="#263d33"/>
+ <g stroke-width="2"><path d="M109 192H233M109 240H233" stroke="#a1ac97"/>
+ <rect x="118" y="162" width="22" height="27" rx="3" fill="#9ea68b"/><rect x="123" y="154" width="12" height="9" fill="#b9c3aa"/>
+ <rect x="152" y="158" width="20" height="32" fill="#bec3a8"/><rect x="178" y="169" width="39" height="20" fill="#817b55"/>
+ <rect x="116" y="211" width="31" height="26" fill="#d0c8a9"/><rect x="151" y="204" width="24" height="33" fill="#718f80"/><rect x="182" y="214" width="41" height="23" fill="#d1d1b3"/>
+ <rect x="119" y="250" width="45" height="33" fill="#88947d"/><rect x="173" y="251" width="44" height="32" fill="#baa57a"/></g>
+ <path d="M104 143H239V288H104Z" fill="#94ba9f" fill-opacity=".09"/><path d="M110 147L189 283M155 145L234 281" stroke="#b3d2c1" stroke-opacity=".15" stroke-width="5"/>
+ <rect x="104" y="299" width="135" height="72" fill="#617264"/><path d="M172 300V371" stroke="#263b30"/><path d="M158 330H165M181 330H188" stroke="#cad0b7" stroke-width="4" stroke-linecap="round"/>
+</g>
+<!-- Articulated examination lamp -->
+<g stroke-linecap="round" stroke-linejoin="round"><path d="M604 372V166L508 108L454 154" fill="none" stroke="#10201a" stroke-width="17"/><path d="M604 372V166L508 108L454 154" fill="none" stroke="url(#steel)" stroke-width="9"/><circle cx="604" cy="166" r="13" fill="#8d9b8a" stroke="#243c32" stroke-width="4"/><circle cx="508" cy="108" r="11" fill="#8d9b8a" stroke="#243c32" stroke-width="4"/><path d="M426 150Q456 122 484 151L492 167H418Z" fill="url(#steel)" stroke="#1c2c24" stroke-width="4"/><ellipse cx="455" cy="167" rx="36" ry="7" fill="#e2dec0"/><path d="M420 168L304 345H590L490 168Z" fill="#c6d6a5" opacity=".08"/></g>
+<!-- Examination cot -->
+<g stroke="#203029" stroke-width="4" stroke-linejoin="round">
+ <path d="M283 357L500 337L601 404L365 438Z" fill="#273b30"/>
+ <path d="M295 368L281 477M370 431L355 526M498 354L515 446M589 405L604 491" fill="none" stroke="url(#steel)" stroke-width="13"/>
+ <path d="M283 462L355 509L600 475M356 504L515 431" fill="none" stroke="#596c5d" stroke-width="7"/>
+ <path d="M272 336Q268 325 279 321L488 304Q502 304 510 310L610 378Q616 390 603 399L368 431Q355 432 345 425L273 355Z" fill="url(#pad)"/>
+ <path d="M273 339L355 410L605 381M355 410V429" fill="none" stroke="#c3ccaf" stroke-opacity=".5" stroke-width="2"/>
+ <path d="M288 328L345 322Q354 322 360 328L403 361Q406 367 396 370L339 378Q329 379 322 372L282 339Q278 333 288 328Z" fill="#c4cdb8" stroke="#748977" stroke-width="2"/>
+ <path d="M385 382L532 364L569 390L416 411Z" fill="#6a8372" stroke="#9dae98" stroke-width="2"/>
+</g>
+<!-- Small instrument trolley -->
+<g stroke="#24352a" stroke-width="4"><path d="M68 414L162 401L218 440L115 459Z" fill="url(#steel)"/><path d="M79 424L72 502M115 459V546M209 445L214 519M160 411L166 482" stroke="#738375" stroke-width="7" fill="none"/><path d="M73 491L115 531L214 507L165 476Z" fill="#4a6050"/><circle cx="73" cy="508" r="9" fill="#18241d"/><circle cx="115" cy="550" r="9" fill="#18241d"/><circle cx="214" cy="523" r="9" fill="#18241d"/><path d="M90 416L125 411L146 426L108 433Z" fill="#c0c6b0"/><path d="M152 416L183 433M146 421L174 439" stroke="#c3cdbf" stroke-width="3" stroke-linecap="round"/></g>
+<!-- Foreground desk edge and clipboard -->
+<path d="M0 543L231 501L720 565V600H0Z" fill="url(#desk)" stroke="#1b2a20" stroke-width="4"/>
+<path d="M0 555L231 513L720 577" fill="none" stroke="#ae9970" stroke-opacity=".35" stroke-width="2"/>
+<path d="M250 529L351 544L311 578L209 563Z" fill="#b0a383" stroke="#3c4232" stroke-width="3"/>
+<path d="M249 535L337 547L307 571L223 560Z" fill="#d6d1b4"/><path d="M257 541L321 550M248 547L312 556M239 553L294 561" stroke="#737b66" stroke-opacity=".7" stroke-width="1.5"/>
+<path d="M276 531L308 536L300 543L269 538Z" fill="#777e69"/>
+<rect width="720" height="600" fill="url(#vignette)"/>
+</svg>

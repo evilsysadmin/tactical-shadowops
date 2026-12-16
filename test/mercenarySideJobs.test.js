@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {STARTING_CREDITS,quoteMercenaryTreatment,treatMercenary,readEconomy,beginEconomyRun,beginEconomyRunWithStock,settleEconomyRun,lostContractRecoveryStatus,recoverLostContract,ACTIVE_MISSION_KEY} from '../src/economy.js';
 import {sideJobOffers,sideJobClosure,closedSideJobFiles} from '../src/mercenarySideJobs.js';
-const storage=()=>{const data=new Map();return {getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v)}};
+const storage=()=>{const data=new Map();return {getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v)}};
 const rookie={id:'rook-warehouse',scenario:'warehouse-v1'};
 const veteran={id:'rook-docks',scenario:'docks-v1'};
 const deploy=(s,job)=>beginEconomyRunWithStock(s,{},undefined,undefined,0,undefined,job);

@@ -10,6 +10,8 @@ export function createClinicView(el,{getPatients,getWallet,quote,treat,onChange}
    sheet.className='clinic-file';sheet.dataset.clinicPatient=id;sheet.tabIndex=-1;
    const name=document.createElement('h3'),health=document.createElement('p'),meter=document.createElement('progress'),note=document.createElement('p');
    name.textContent=patient.name;
+   sheet.dataset.condition=patient.missing>0?'recovery':'ready';
+   const stamp=document.createElement('span');stamp.className='clinic-stamp';stamp.textContent=patient.missing>0?'EN RECUPERACIÓN':'APTO';name.append(stamp);
    health.textContent=patient.hp+'/'+patient.maxHp+' HP';
    meter.max=patient.maxHp;meter.value=patient.hp;meter.setAttribute('aria-label','Salud disponible de '+patient.name);
    note.textContent=offer.ok?'Recuperación completa · +'+offer.missing+' HP':reasons[offer.reason]??'Tratamiento no disponible.';

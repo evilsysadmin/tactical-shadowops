@@ -2215,8 +2215,8 @@ try{
   const economyKey='tactical-shadowops:economy:v1';
   await rackPageSmoke.addInitScript(key=>{
    if(sessionStorage.getItem('curated-rack-fixture'))return;
-   const items=Array.from({length:23},(_,index)=>({serial:index+1,model:'kyonshang',condition:100}));
-   localStorage.setItem(key,JSON.stringify({version:1,starterWalletRepaired:true,balance:400,issued:1,settled:1,ownedWeapons:['kyonshang'],ownedAccessories:[],equipmentUnits:{weapons:{kyonshang:23},accessories:{}},weaponInstances:{version:1,nextSerial:24,items}}));
+   const items=Array.from({length:23},(_,index)=>({serial:index+1,model:index<2?'kyonshang':'service',condition:100}));
+   localStorage.setItem(key,JSON.stringify({version:1,starterWalletRepaired:true,balance:400,issued:1,settled:1,ownedWeapons:['kyonshang','service'],ownedAccessories:[],equipmentUnits:{weapons:{kyonshang:2,service:21},accessories:{}},weaponInstances:{version:1,nextSerial:24,items}}));
    sessionStorage.setItem('curated-rack-fixture','1');
   },economyKey);
   const openRack=async()=>{

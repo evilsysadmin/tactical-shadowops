@@ -1,5 +1,5 @@
 import {sanitizeCampaignWounds} from './campaignMedical.js';
-import {mercenaryTreatmentQuote} from './mercenaryMedical.js';
+import {mercenaryTreatmentQuote,mercenaryMedicalStamp} from './mercenaryMedical.js';
 import {readRoster} from './operativeRoster.js';
 import {readCareer,operativeCareer} from './career.js';
 import {maxHealth,skillsFromTotals} from './skills.js';
@@ -73,10 +73,11 @@ export function beginEconomyRun(storage){
 }
 // Launch transaction: the new run ID and stock debit share one persistent write.
 // A stale briefing cannot submit the same stock selection again with its old ID.
-export function beginEconomyRunWithStock(storage,selection={},expectedIssued,choices,jammers=0,jammerAllocation,sideJob){
+export function beginEconomyRunWithStock(storage,selection={},expectedIssued,choices,jammers=0,jammerAllocation,sideJob,expectedMedical){
  const record=readEconomy(storage);
  const reject=reason=>({accepted:false,reason,record,id:null});
  if(expectedIssued!==undefined&&expectedIssued!==record.issued)return reject('stale');
+ if(sideJob&&expectedMedical!==undefined&&expectedMedical!==mercenaryMedicalStamp(record))return reject('medical-stale');
  if(record.issued===Number.MAX_SAFE_INTEGER)return reject('overflow');
  if(record.mercenary?.active)return reject(record.mercenaryFinance?.advance?'advance':'active-contract');
  const patron=bindSideJob(record,sideJob,record.issued+1);

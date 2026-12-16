@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {STARTING_CREDITS,readEconomy,beginEconomyRun,beginEconomyRunWithStock,settleEconomyRun,lostContractRecoveryStatus,recoverLostContract,ACTIVE_MISSION_KEY} from '../src/economy.js';
+import {STARTING_CREDITS,quoteMercenaryTreatment,treatMercenary,readEconomy,beginEconomyRun,beginEconomyRunWithStock,settleEconomyRun,lostContractRecoveryStatus,recoverLostContract,ACTIVE_MISSION_KEY} from '../src/economy.js';
 import {sideJobOffers,sideJobClosure,closedSideJobFiles} from '../src/mercenarySideJobs.js';
-const storage=()=>{const data=new Map();return {getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v)}};
+const storage=()=>{const data=new Map();return {getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v)}};
 const rookie={id:'rook-warehouse',scenario:'warehouse-v1'};
 const veteran={id:'rook-docks',scenario:'docks-v1'};
 const deploy=(s,job)=>beginEconomyRunWithStock(s,{},undefined,undefined,0,undefined,job);
@@ -137,4 +137,27 @@ test('failed medical write never commits wounds separately from contract payment
  assert.equal(readEconomy(s).mercenaryWounds,undefined);
  assert.ok(settle(s,run.id,rookie,{success:false,funding:'salvage',mercenaryWounds:{Vega:99,Echo:99}}).accepted);
  assert.equal(readEconomy(s).mercenaryWounds,undefined);
+});
+
+import {mercenaryMedicalStamp,mercenaryMedicalMatches,applyMercenaryMedical} from '../src/mercenaryMedical.js';
+test('contract reservation rejects a treatment committed after briefing review without spending resources',()=>{
+ const s=storage(),first=deploy(s,rookie);
+ assert.ok(settle(s,first.id,rookie,{...report,mercenaryWounds:{Vega:60,Echo:15}}).accepted);
+ const reviewed=readEconomy(s),stamp=mercenaryMedicalStamp(reviewed);
+ const agents=[{name:'Vega',maxHp:100,hp:100},{name:'Echo',maxHp:100,hp:100}];
+ applyMercenaryMedical(reviewed,agents);
+ assert.ok(mercenaryMedicalMatches(reviewed,agents));
+ const quote=quoteMercenaryTreatment(s,'Vega');assert.ok(quote.ok);
+ assert.ok(treatMercenary(s,'Vega',quote).accepted);
+ const treated=readEconomy(s);
+ assert.equal(mercenaryMedicalMatches(treated,agents),false);
+ const stale=beginEconomyRunWithStock(s,{},reviewed.issued,undefined,0,undefined,veteran,stamp);
+ assert.equal(stale.reason,'medical-stale');
+ assert.deepEqual(readEconomy(s),treated);
+ applyMercenaryMedical(treated,agents);
+ assert.ok(mercenaryMedicalMatches(treated,agents));
+ assert.ok(beginEconomyRunWithStock(s,{},treated.issued,undefined,0,undefined,veteran,mercenaryMedicalStamp(treated)).accepted);
+});
+test('medical stamp is stable across key ordering',()=>{
+ assert.equal(mercenaryMedicalStamp({mercenaryWounds:{Vega:60,Echo:15}}),mercenaryMedicalStamp({mercenaryWounds:{Echo:15,Vega:60}}));
 });

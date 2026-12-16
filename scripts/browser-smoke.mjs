@@ -774,6 +774,17 @@ try{
    assert.equal(await page.locator('#touch-orders').getAttribute('aria-pressed'),'false');
    await page.locator('#touch-orders').click();
   }
+  {
+   const [x,y]=worldTap(contextBox,4,1.5);
+   const first={x,y,id:1},second={x:x+28,y:y+20,id:2};
+   await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[first]});
+   await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[first,second]});
+   await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+   assert.ok(await page.locator('#fire-menu').isHidden(),'two contacts never confirm the armed order');
+   assert.equal(await page.locator('#touch-orders').getAttribute('aria-pressed'),'false','two contacts disarm the targeting mode');
+   assert.equal(await page.locator('#unit-ap-0').textContent(),'6/6 AP');
+   await page.locator('#touch-orders').click();
+  }
   await tap(...worldTap(contextBox,4,1.5));
   await page.locator('#fire-menu').waitFor({state:'visible'});
   assert.equal(await page.locator('#touch-orders').getAttribute('aria-pressed'),'false');

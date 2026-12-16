@@ -1560,7 +1560,7 @@ const interruptFieldTouch=()=>{
 };
 const visibilityChanged=()=>{if(document.hidden)interruptFieldTouch();else cancelPress();};
 const outsidePress=e=>{if(!fieldCanvas.contains(e.target))cancelPress();};
-const multiple=e=>{if(e.touches.length>1)cancelPress();};
+const multiple=e=>{if(e.touches.length>1)cancelFieldTouch();};
 const preventContext=e=>{if(touchPhone.matches)e.preventDefault();};
 fieldCanvas.addEventListener('contextmenu',preventContext);fieldCanvas.addEventListener('touchcancel',cancelFieldTouch,true);
 document.addEventListener('touchstart',multiple,true);document.addEventListener('pointerdown',outsidePress,true);document.addEventListener('visibilitychange',visibilityChanged);document.addEventListener('tactical-session-state',cancelPress);window.addEventListener('blur',interruptFieldTouch);

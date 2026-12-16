@@ -152,6 +152,23 @@
  #squad-stock #stock-list .depot-room {aspect-ratio:5/2;}
 }
 
+/* Stock labels belong to the furniture, not to the painted containers.
+   Narrow layouts retain the existing station and stock controls. */
+#squad-stock .depot-supply-tags{display:none;}
+@media(min-width:900px){
+ #squad-stock .depot-supply-tags{position:absolute;z-index:2;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:center;gap:6px;pointer-events:none;}
+ #squad-stock .depot-supply-tags[data-supply-group=accessories]{left:42%;top:38%;width:23%;height:17%;}
+ #squad-stock .depot-supply-tags[data-supply-group=ammo]{left:73%;top:42%;width:20%;height:18%;}
+ #squad-stock #stock-list .depot-supply-tag{pointer-events:auto;display:flex;align-items:center;justify-content:space-between;gap:4px;min-width:0;min-height:32px;margin:0;padding:4px 6px;background:#1a211bee;color:#e0ddce;border:1px solid #8e9173;border-radius:2px;box-shadow:0 2px 6px #0008;font:600 clamp(10px,.8vw,13px)/1.2 system-ui;white-space:normal;text-align:left;}
+ #squad-stock .depot-supply-tag span{min-width:0;overflow-wrap:anywhere;}
+ #squad-stock .depot-supply-tag strong{flex:none;color:#f2dfb6;font-family:monospace;}
+ #squad-stock #stock-list .depot-supply-tag:hover,#squad-stock #stock-list .depot-supply-tag:focus-visible{background:#414a34;border-color:#e1c380;outline:1px solid #e1c380;}
+ #squad-stock .depot-supply-empty{grid-column:1/-1;justify-self:center;padding:3px 8px;background:#171e18dd;color:#c2c2ad;font:600 12px monospace;}
+}
+@media(min-width:900px) and (pointer:coarse){
+ #squad-stock #stock-list .depot-supply-tag{min-height:44px;}
+}
+
 /* Individual physical stock marks, not another set of inventory cards.
    The family silhouettes are placeholders until cutout weapon art is available. */
 #squad-stock .depot-live-rack {position:absolute;left:11%;top:26%;width:23%;height:40%;z-index:2;display:grid;grid-template-rows:minmax(0,1fr);gap:2px;pointer-events:none;}

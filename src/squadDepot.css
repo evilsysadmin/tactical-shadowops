@@ -198,6 +198,26 @@
  #squad-stock .depot-rack-picker{display:block;grid-column:1/-1;width:100%;min-width:0;height:44px;pointer-events:auto;background:#18221a;color:#f0e9d8;border:1px solid #77775e;border-radius:3px;padding:4px 8px;font-size:14px;}
 }
 
+/* Rack props are layered against the wall: rear metal pegs, hanging prop,
+   and engraved serial tag. No opaque card or bright outline in normal use. */
+#squad-stock #stock-list .depot-rack-unit {position:relative;isolation:isolate;grid-template-rows:minmax(0,1fr) auto;overflow:visible;}
+#squad-stock .depot-rack-mount {position:absolute;inset:0;pointer-events:none;z-index:-1;}
+#squad-stock .depot-rack-mount::before,#squad-stock .depot-rack-mount::after {content:"";position:absolute;top:31%;width:7%;height:27%;border-radius:1px 1px 3px 3px;background:linear-gradient(90deg,#28251c,#8b8268 45%,#3b382e 80%);box-shadow:2px 3px 4px #000b;border-bottom:1px solid #aa9875;}
+#squad-stock .depot-rack-mount::before {left:27%;}
+#squad-stock .depot-rack-mount::after {right:25%;}
+#squad-stock .depot-rack-mount[data-family=smgs]::before {left:14%;}
+#squad-stock .depot-rack-mount[data-family=smgs]::after {right:13%;}
+#squad-stock .depot-rack-sprite {position:relative;width:96%;filter:drop-shadow(2px 5px 2px #000c) drop-shadow(0 1px 1px #0009);transform:rotate(-1deg);transform-origin:50% 32%;}
+#squad-stock .depot-rack-sprite[data-family=pistols] {width:83%;}
+#squad-stock .depot-rack-unit:nth-child(3n+2) .depot-rack-sprite {transform:rotate(1deg);}
+#squad-stock .depot-rack-unit:nth-child(3n) .depot-rack-sprite {transform:rotate(0deg);}
+#squad-stock .depot-rack-tag {position:relative;min-width:2.4em;text-align:center;padding:2px 5px;color:#e5d4ae;background:linear-gradient(#4c4434,#25241d);border:1px solid #807155;border-radius:1px;box-shadow:1px 2px 2px #0009;text-shadow:0 1px #000;}
+#squad-stock #stock-list .depot-rack-unit:hover,#squad-stock #stock-list .depot-rack-unit[aria-pressed=true] {border-color:transparent;background:transparent;outline:none;}
+#squad-stock #stock-list .depot-rack-unit:hover .depot-rack-sprite,#squad-stock #stock-list .depot-rack-unit[aria-pressed=true] .depot-rack-sprite {filter:brightness(1.15) drop-shadow(2px 5px 2px #000c) drop-shadow(0 0 3px #d5b16a70);}
+#squad-stock .depot-rack-unit[aria-pressed=true] .depot-rack-tag {border-color:#e0c58a;color:#fff0c8;}
+#squad-stock #stock-list .depot-rack-unit:focus-visible {outline:1px solid #e1c380;outline-offset:1px;background:transparent;}
+@media(max-width:600px){#squad-stock .depot-rack-mount::before,#squad-stock .depot-rack-mount::after{box-shadow:1px 1px 1px #0009;}#squad-stock .depot-rack-sprite{filter:drop-shadow(1px 1px 1px #000b);}}
+
 /* The live rack is the illustration; closed weapon records are compact
    inspection labels, not a second illustrated pegboard. Keep all quantities,
    condition, focus and native disclosure controls available. */

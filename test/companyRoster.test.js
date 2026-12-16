@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {initialRoster,planRosterReplacement} from '../src/operativeRoster.js';
 import {operativeCareer} from '../src/career.js';
-import {companyFromLegacyRoster,validateCompanyRoster,companyDeployment,planCompanyDeployment} from '../src/companyRoster.js';
+import {companyFromLegacyRoster,validateCompanyRoster,companyDeployment,planCompanyDeployment,planCompanyAdmission} from '../src/companyRoster.js';
 
 test('legacy migration preserves replacement identities and exact casualty history',()=>{
  const legacy=planRosterReplacement(initialRoster(),['Vega'],'Black Envelope').roster;
@@ -39,4 +39,39 @@ test('invalid deployment and corrupted records cannot duplicate or resurrect ide
  assert.equal(validateCompanyRoster({...company,deployed:[company.deployed[0],{slot:'Echo',serviceId:'Vega'}]}),null);
  assert.equal(validateCompanyRoster({...company,version:3}),null);
  assert.equal(planCompanyDeployment({...company,revision:Number.MAX_SAFE_INTEGER},Number.MAX_SAFE_INTEGER,['op-echo-2','Vega']).reason,'overflow');
+});
+
+const signedWallet={issued:2,settled:2,balance:30,recruitment:{version:1,hired:[{id:'marea',serviceId:'merc-marea',signedAfterRun:1}]}};
+test('admission uses the exact contracted identity and enters reserve without changing gear or balance',()=>{
+ const company=companyFromLegacyRoster(initialRoster()),before=JSON.stringify({company,wallet:signedWallet});
+ const plan=planCompanyAdmission(company,0,signedWallet,'marea');
+ assert.ok(plan.ok);assert.equal(plan.company.revision,1);
+ assert.deepEqual(plan.admitted,{serviceId:'merc-marea',callsign:'Marea',generation:1});
+ assert.deepEqual(companyDeployment(plan.company).reserve,[plan.admitted]);
+ assert.deepEqual(plan.company.deployed,company.deployed);
+ assert.equal(JSON.stringify({company,wallet:signedWallet}),before);
+ assert.equal(planCompanyAdmission(plan.company,1,signedWallet,'marea').reason,'already-member');
+ const deployment=planCompanyDeployment(plan.company,1,['merc-marea','Echo']);
+ assert.ok(deployment.ok);
+ assert.deepEqual(companyDeployment(deployment.company).reserve.map(row=>row.serviceId),['Vega']);
+});
+test('admission fails closed for invalid evidence, active operation, stale revision and fallen identity',()=>{
+ const company=companyFromLegacyRoster(initialRoster());
+ for(const [wallet,id,revision,reason] of [
+  [signedWallet,'marea',1,'stale-revision'],
+  [signedWallet,'lince',0,'not-contracted'],
+  [signedWallet,'constructor',0,'unknown-contact'],
+  [{...signedWallet,settled:1},'marea',0,'deployed'],
+  [{...signedWallet,recruitment:null},'marea',0,'invalid-recruitment'],
+  [{...signedWallet,recruitment:{version:1,hired:[{id:'marea',serviceId:'Vega',signedAfterRun:1}]}},'marea',0,'invalid-recruitment']
+ ])assert.equal(planCompanyAdmission(company,revision,wallet,id).reason,reason);
+ company.fallen.push({serviceId:'merc-marea',callsign:'Marea',generation:1,slot:'Vega',operation:'Helix'});
+ assert.equal(planCompanyAdmission(company,0,signedWallet,'marea').reason,'fallen');
+});
+test('admission respects roster capacity and safe revision limits',()=>{
+ const company=companyFromLegacyRoster(initialRoster());
+ for(let i=0;i<62;i++)company.members.push({serviceId:'reserve-'+i,callsign:'Reserve '+i,generation:1});
+ assert.equal(planCompanyAdmission(company,0,signedWallet,'marea').reason,'capacity');
+ const exhausted={...company,members:company.members.slice(0,2),revision:Number.MAX_SAFE_INTEGER};
+ assert.equal(planCompanyAdmission(exhausted,exhausted.revision,signedWallet,'marea').reason,'overflow');
 });

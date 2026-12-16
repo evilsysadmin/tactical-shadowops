@@ -125,6 +125,14 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
  if(turnMode){state.paused=false;for(const a of state.agents){a.ap=a.apMax;a.overwatch=false;}}
  const ready=()=>state.phase==='active'&&(!turnMode||state.turn.stage==='player');
  const selectedAgent=()=>state.agents[state.selected];
+ // Movement animations may overlap, but other actions still share the normal
+ // player/action/enemy phases. The first move owns the undo checkpoint.
+ const movementWindow=()=>turnMode&&state.phase==='active'&&!state.paused&&(state.turn.stage==='player'||
+  (state.turn.stage==='action'&&state.turn.remaining<=1e-8&&state.agents.some(a=>a.hp>0&&a.route.length)));
+ const canOrderMove=()=>{
+  const a=selectedAgent();
+  return movementWindow()&&!!a&&a.hp>0&&!a.downed&&a.carriedBy==null&&!a.route.length&&!a.hack;
+ };
  function spend(a,cost){if(a.ap<cost){notify('AP insuficientes: necesitas '+cost+' AP.');return false;}if(turnMode&&cost>0&&state.turn.stage==='player')remember();a.ap-=cost;return true;}
  // Turn-mode undo: each AP spend in the player stage saves the state before
  // it. You can step back while no guard has noticed anything since then;
@@ -226,7 +234,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
  }
  // Pure preview and commit share the same planner and cost calculation.
  function previewMove(x,y,allowPartial=false){
-  if(!turnMode||!ready()||!Number.isFinite(x)||!Number.isFinite(y))return null;
+  if(!canOrderMove()||!Number.isFinite(x)||!Number.isFinite(y))return null;
   const a=selectedAgent(),destination=resolveDestination(x,y);
   const route=destination&&planMove(a,destination);
   if(!route?.length){
@@ -289,16 +297,16 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   return false;
  }
  function previewDestinationProtection(destination,knownGuards=state.guards){
-  if(!turnMode||!ready()||!destination||!Number.isFinite(destination.x)||!Number.isFinite(destination.y))return null;
+  if(!canOrderMove()||!destination||!Number.isFinite(destination.x)||!Number.isFinite(destination.y))return null;
   return destinationProtection(geometry,destination,knownGuards,5);
  }
  function* reachableSamples(){
-  if(!turnMode||!ready())return;
+  if(!canOrderMove())return;
   const a=selectedAgent();
   yield* reachSamples({agent:{x:a.x,y:a.y,ap:a.ap,crouch:a.crouch},width:w,height:h,preview:previewMove,clear:p=>clearTravel(p,p),occupied:(x,y)=>[...state.agents,...state.guards.filter(g=>g.hp>0)].some(p=>dist(p,{x,y})<.4)});
  }
  function order(x,y,append=false,allowPartial=false){
-  if(!ready()||!Number.isFinite(x)||!Number.isFinite(y)||(turnMode&&append))return false;
+  if(!(turnMode?canOrderMove():ready())||!Number.isFinite(x)||!Number.isFinite(y)||(turnMode&&append))return false;
   if(turnMode){
    const p=previewMove(x,y,allowPartial),a=selectedAgent();
    if(!p?.ok){if(p?.reason==='budget')notify('AP insuficientes: necesitas '+p.ap+' AP.');else if(p?.reason==='blocked')notify('Ruta no disponible.');else if(p?.reason==='locked')notify('Cerradura electrónica en la ruta: acércate y '+(state.keycards?'usa la tarjeta':'hackéala')+' (F).');else if(p?.reason==='occupied')notify('Un vigilante bloquea la ruta.');else if(p?.reason==='crowded')notify(p.obstacles[0].action+': elige otro punto.');return false;}
@@ -1195,6 +1203,6 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   notify('Retirada ordenada. Operación abandonada.');
   return true;
  }
-  api={abortMission,previewUndo,undo,previewRescue,escortRescue,previewRescueTreatment,treatRescue,previewCarry,carry,previewRevive,revive,previewVent,crawl,previewDisguise,disguise,previewSmoke,throwSmoke,smokeBlocks,currentWatch,previewSearch,searchBody,previewLootAccessory,useLootAccessory,previewLootWeapon,useLootWeapon,previewRestoreStowed,restoreStowed,previewDiscardLoot,discardLoot,previewTransferLoot,transferLoot,previewContainerMove,moveContainerItem,snapshot,restore:snap=>{undoStack=[];return restore(snap);},previewHide,hide,lightAt,cameraPowered,guardFlashlight,detectRange,state,geometry,previewHack,hack,previewCameraShot,shootCamera,previewCameraJam,jamCamera,previewTakedown,takedown,previewLure,throwLure,previewDrag,drag,order,tick,path,sight,sees,objective,exit,cell,w,h,selection,select,toggleCrouch,stop,doorAt,doors,opaque,canReachDoor,interactDoor,doorTime,attack,clearTravel,smoothRoute,hold,release,endTurn,previewMove,reachableSamples,previewAttack,previewAimedAttack,aimedAttack,previewDestinationProtection,toggleOverwatch,previewReload,reload,previewEquip,equip,previewMedkit,useMedkit,canConfigureArmory,armoryEquip,armoryAccessory,sealDeployment};
+  api={abortMission,previewUndo,undo,previewRescue,escortRescue,previewRescueTreatment,treatRescue,previewCarry,carry,previewRevive,revive,previewVent,crawl,previewDisguise,disguise,previewSmoke,throwSmoke,smokeBlocks,currentWatch,previewSearch,searchBody,previewLootAccessory,useLootAccessory,previewLootWeapon,useLootWeapon,previewRestoreStowed,restoreStowed,previewDiscardLoot,discardLoot,previewTransferLoot,transferLoot,previewContainerMove,moveContainerItem,snapshot,restore:snap=>{undoStack=[];return restore(snap);},previewHide,hide,lightAt,cameraPowered,guardFlashlight,detectRange,state,geometry,previewHack,hack,previewCameraShot,shootCamera,previewCameraJam,jamCamera,previewTakedown,takedown,previewLure,throwLure,previewDrag,drag,order,tick,path,sight,sees,objective,exit,cell,w,h,selection,select,toggleCrouch,stop,doorAt,doors,opaque,canReachDoor,interactDoor,doorTime,attack,clearTravel,smoothRoute,hold,release,endTurn,movementWindow,canOrderMove,previewMove,reachableSamples,previewAttack,previewAimedAttack,aimedAttack,previewDestinationProtection,toggleOverwatch,previewReload,reload,previewEquip,equip,previewMedkit,useMedkit,canConfigureArmory,armoryEquip,armoryAccessory,sealDeployment};
  return api;
 }

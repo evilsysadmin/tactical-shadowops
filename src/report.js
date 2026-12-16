@@ -109,10 +109,11 @@ export function missionReportSummary(report,contractOutcome){
  return 'Objetivo no asegurado';
 }
 // One actionable suggestion based on measured outcomes; never invent a cause.
-export function missionReportAdvice(report,{contracted=false}={}){
+export function missionReportAdvice(report,{contracted=false,contractSuccess}={}){
  if(report.aborted&&!report.success)return 'Retirada registrada · Bajas: '+(report.casualties.join(', ')||'ninguna')+' · Supervivientes: '+(report.survivors.join(', ')||'ninguno')+'. Objetivo no asegurado; sin pago ni avance de campaña.';
  if(!report.success&&report.extractionExpired)return 'Reduce desvíos y planifica la ruta de regreso antes de recoger el objetivo.';
  if(!report.success)return contracted?'Consulta la liquidación y vuelve a Encargos.':'Revisa el estado de la escuadra y los objetivos antes de volver a desplegar.';
+ if(contracted&&contractSuccess===false)return 'Consulta qué condición faltó en la liquidación y pulsa Terminar contrato para volver a la base.';
  if(report.alarm)return 'La alarma general se activó. Revisa los paneles de alarma en la próxima operación.';
  if(report.bodiesFound>0)return 'Se descubrieron cuerpos. Prueba los escondites o una ruta alternativa.';
  if(report.health<200)return 'La escuadra perdió salud. Revisa la cobertura y los botiquines antes de desplegar.';

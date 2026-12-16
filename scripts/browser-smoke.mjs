@@ -881,11 +881,20 @@ try{
   assert.equal(await page.locator('#unit-ap-0').textContent(),'6/6 AP');
   await page.evaluate(()=>window.dispatchEvent(new Event('blur')));
   assert.ok(await page.locator('#move-preview').isHidden(),'switching away clears the previous movement preview');
-  await tap(...worldTap(normalBox,4,1.5));
+  // Blur clears the preview and may change the layout. Use the actual canvas
+  // after layout/ResizeObserver have settled rather than old screen coordinates.
+  await canvas.scrollIntoViewIfNeeded();
+  await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+  const returnedBox=await canvas.boundingBox();assert.ok(returnedBox);
+  const returnedPoint=worldTap(returnedBox,4,1.5);
+  const returnedHit=await page.evaluate(([x,y])=>{const node=document.elementFromPoint(x,y);return {canvas:node===document.querySelector('#game canvas'),tag:node?.tagName,id:node?.id,dialogs:[...document.querySelectorAll('dialog[open]')].map(d=>d.id)};},returnedPoint);
+  assert.ok(returnedHit.canvas,'return tap must hit the field: '+JSON.stringify(returnedHit));
+  await tap(...returnedPoint);
   await page.waitForFunction(()=>document.querySelector('#move-preview').textContent.includes('Toca de nuevo'),{},{timeout:8000});
   assert.equal(await page.locator('#unit-ap-0').textContent(),'6/6 AP','first tap after returning only previews');
   // Holding a previously previewed destination must not commit the second tap.
-  const [holdX,holdY]=worldTap(normalBox,4,1.5);
+  const holdBox=await canvas.boundingBox();assert.ok(holdBox);
+  const [holdX,holdY]=worldTap(holdBox,4,1.5);
   const ammoBeforeHold=await page.locator('#unit-ammo-0').textContent();
   await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:holdX,y:holdY,id:1}]});
   await page.locator('#fire-menu').waitFor({state:'visible',timeout:3000});

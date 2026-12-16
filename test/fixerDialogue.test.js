@@ -65,3 +65,15 @@ test('supplier dialogue distinguishes actual confidence and recent failures, not
  assert.match(fixerTradeReply({accepted:false,reason:'reputation'},'buy','Material'),/No es cuestión de créditos/);
  assert.match(fixerTradeReply({accepted:false,reason:'sold-out'},'buy','Material'),/No queda/);
 });
+
+test('Nexo announces an actual accessible unique offer in the right category only',()=>{
+ const wallet={balance:1000,nexoReputation:{version:1,wins:10,recent:[3,3,3,3,3],legacy:false},nexoSpecialOffer:{model:'mp5',edition:{id:'selecta',sourceRun:12}}};
+ assert.match(fixerGreeting(wallet),/HK MP5.*Serie Selecta.*subfusiles.*Un solo ejemplar/);
+ assert.match(fixerGreeting({...wallet,nexoSpecialOffer:{...wallet.nexoSpecialOffer,model:'glock17'}}),/Serie Selecta.*pistolas/);
+ assert.doesNotMatch(fixerGreeting({...wallet,nexoReputation:{...wallet.nexoReputation,recent:[3,0,0,0,0]}}),/Serie Selecta/);
+ assert.doesNotMatch(fixerGreeting({...wallet,nexoSpecialOffer:null}),/Serie Selecta/);
+ assert.doesNotMatch(fixerGreeting({...wallet,nexoSpecialOffer:{model:'missing',edition:{id:'selecta',sourceRun:12}}}),/Serie Selecta/);
+ assert.doesNotMatch(fixerServiceGreeting(wallet,'identify',[]),/Serie Selecta/);
+ assert.match(fixerTradeReply({accepted:false,reason:'rare-unit'},'sell','Equipo'),/tasación individual/);
+ assert.match(fixerTradeReply({accepted:false,reason:'minimum-kit'},'sell','Equipo'),/última dotación/);
+});

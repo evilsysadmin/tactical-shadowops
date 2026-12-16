@@ -31,6 +31,27 @@ function statRows(weapon,reference){
  }
  return list;
 }
+
+// Nexo uses the artwork as the inspection surface. No charts or extra shelf.
+function attachNexoInspection(art,weapon){
+ const toggle=document.createElement('button');toggle.type='button';toggle.className='nexo-stat-toggle';toggle.setAttribute('aria-label','Estadísticas de juego de '+weapon.name);
+ const panel=document.createElement('dl');panel.className='nexo-stat-overlay';panel.id='nexo-stats-'+weapon.id;panel.setAttribute('aria-label','Estadísticas de juego');
+ toggle.setAttribute('aria-controls',panel.id);
+ for(const [key,label,unit] of metrics){
+  const pair=document.createElement('div'),term=document.createElement('dt'),value=document.createElement('dd');
+  term.textContent=label;value.textContent=weapon[key]+unit;pair.append(term,value);panel.append(pair);
+ }
+ let hover=false,keyboard=false,pinned=false,dismissed=false;
+ const update=()=>{const open=pinned||!dismissed&&(hover||keyboard);panel.hidden=!open;toggle.setAttribute('aria-expanded',String(open));};
+ const dismiss=()=>{pinned=false;dismissed=true;update();};
+ art.addEventListener('pointerenter',event=>{if(event.pointerType==='touch')return;hover=true;dismissed=false;update();});
+ art.addEventListener('pointerleave',()=>{hover=false;if(!keyboard)dismissed=false;update();});
+ toggle.addEventListener('focus',()=>{keyboard=toggle.matches(':focus-visible');dismissed=false;update();});
+ toggle.addEventListener('blur',()=>{keyboard=false;pinned=false;update();});
+ toggle.addEventListener('click',()=>{if(pinned){dismiss();return;}pinned=true;dismissed=false;update();});
+ toggle.addEventListener('keydown',event=>{if(event.key!=='Escape'||panel.hidden)return;event.preventDefault();event.stopPropagation();dismiss();});
+ art.append(toggle,panel);update();
+}
 export function createArmoryView({getSim,getIndex,onChange,getWallet,buy,sell,buySpecial,getChoices,getSavedChoices=()=>({}),mode='equipment'}){
  const market=mode==='market',prefix=market?'market-':'armory-';
  const slot=document.getElementById('armory-slot'),list=document.getElementById(prefix+'list'),status=document.getElementById(prefix+'status');
@@ -67,8 +88,7 @@ export function createArmoryView({getSim,getIndex,onChange,getWallet,buy,sell,bu
   const previousTrade=focused&&list.contains(focused)&&(focused.dataset.buyUnit||focused.dataset.sellUnit)
    ?{id:focused.dataset.buyUnit??focused.dataset.sellUnit,kind:focused.dataset.buyUnit?'buy':'sell'}:null;
   const previousCard=focused&&list.contains(focused)?focused.closest('[data-market-weapon]')?.dataset.marketWeapon:null;
-  const previousInspection=Boolean(previousCard&&focused.closest('.fixer-item-details'));
-  const openDetails=market?new Set([...list.querySelectorAll('[data-market-weapon]:has(details[open])')].map(card=>card.dataset.marketWeapon)):new Set();
+  const previousInspection=Boolean(previousCard&&focused.closest('.nexo-stat-toggle'));
   if(market){list.dataset.catalog='grid';delete list.dataset.showcase;}
   list.replaceChildren();
   const inventory=marketInventory(wallet,category.value,filterValue,sort?.value);
@@ -94,7 +114,7 @@ export function createArmoryView({getSim,getIndex,onChange,getWallet,buy,sell,bu
    const identity=masked?{name:knowledge.label,detail:'Análisis técnico pendiente en NEXO'}:armoryIdentity(w),name=document.createElement('strong');name.textContent=identity.name;
    const identityLine=document.createElement('small');identityLine.className='armory-identity';identityLine.textContent=identity.detail;
    const statsLabel=document.createElement('small');statsLabel.textContent='Estadísticas de juego · de serie';
-   const stats=masked?null:statRows(w,reference);
+   const stats=market||masked?null:statRows(w,reference);
    const modes=document.createElement('small');modes.textContent=masked?'Modos sin analizar':w.modes.map(id=>FIRE_MODES[id].label+' ('+FIRE_MODES[id].ap+' AP)').join(' · ');
    const stock=marketWeaponStock(wallet,choices,w.id),owned=stock.owned>0,actions=document.createElement('div');actions.className='fixer-item-actions';
    const buyPlan=equipmentUnitTradePlan(wallet,'weapons',w.id,'buy'),salePlan=equipmentUnitTradePlan(wallet,'weapons',w.id,'sell',savedChoices,choices);
@@ -124,16 +144,12 @@ export function createArmoryView({getSim,getIndex,onChange,getWallet,buy,sell,bu
    for(const [label,value] of [['Daño',w.damage],['Alcance',w.range+' u'],['Cargador',w.capacity]]){
     const metric=document.createElement('span'),caption=document.createElement('small'),number=document.createElement('b');caption.textContent=label;number.textContent=masked?'???':value;metric.append(caption,number);quick.append(metric);
    }
-   const details=document.createElement('details');details.className='fixer-item-details';const summary=document.createElement('summary');summary.textContent=market?'Ver estadísticas':'Comparar estadísticas';if(!masked)details.append(summary,statsLabel,stats,modes);if(market)details.open=openDetails.has(w.id);
+   const details=!market&&!masked?document.createElement('details'):null;if(details){details.className='fixer-item-details';const summary=document.createElement('summary');summary.textContent='Comparar estadísticas';details.append(summary,statsLabel,stats,modes);}
    const stockLine=document.createElement('small');stockLine.className='briefing-note';stockLine.dataset.weaponStock=w.id;stockLine.textContent=stock.owned+' en propiedad · '+stock.assigned+' asignadas · '+stock.available+' libres'+(stock.shortage?' · Revisar asignación':'');
    card.append(head);const art=market?createCatalogWeaponArt(w.id):masked&&!knowledge.artId?null:createWeaponArt(w.id,document,'',armoryArtAccessory(w.id,fittedSlot));if(art){
-    if(market&&!masked){
-     art.title='Inspeccionar '+w.name;
-     art.style.cursor='pointer';
-     art.addEventListener('click',()=>{details.open=!details.open;});
-    }
+    if(market)attachNexoInspection(art,w);
     card.append(art);
-   }if(market){card.append(marketPriceLabel(w.id,buyPlan.price,w.id===STARTER_WEAPON.id));if(w.id!==STARTER_WEAPON.id){const supply=document.createElement('small');supply.className='market-vendor-stock';supply.textContent=buyPlan.reason==='reputation'?'Nexo: acceso reservado':buyPlan.vendor?'Nexo: '+buyPlan.vendor+' disponibles':'Nexo: agotado';card.append(supply);}}if(market){card.append(stockLine,actions);if(!masked)card.append(details);}else{card.append(quick,stockLine);if(!masked)card.append(details);card.append(actions);}list.append(card);
+   }if(market){card.append(marketPriceLabel(w.id,buyPlan.price,w.id===STARTER_WEAPON.id));if(w.id!==STARTER_WEAPON.id){const supply=document.createElement('small');supply.className='market-vendor-stock';supply.textContent=buyPlan.reason==='reputation'?'Nexo: acceso reservado':buyPlan.vendor?'Nexo: '+buyPlan.vendor+' disponibles':'Nexo: agotado';card.append(supply);}}if(market){card.append(stockLine,actions);}else{card.append(quick,stockLine);if(details)card.append(details);card.append(actions);}list.append(card);
   }
   if(specialVisible){
    const offer=special.offer,weapon=weaponDefinition(offer.model),plan=special;
@@ -152,7 +168,7 @@ export function createArmoryView({getSim,getIndex,onChange,getWallet,buy,sell,bu
    const buttons=card?[...card.querySelectorAll('button:not(:disabled)')]:[];
    const same=previousTrade&&buttons.find(b=>b.dataset[previousTrade.kind==='buy'?'buyUnit':'sellUnit']===previousTrade.id);
    const sibling=previousTrade&&buttons.find(b=>b.dataset[previousTrade.kind==='buy'?'sellUnit':'buyUnit']===previousTrade.id);
-   (same||sibling||(previousInspection?card?.querySelector('.fixer-item-details summary'):null)||card||list.querySelector('.nexo-show-all')||cards[0]||document.querySelector('.nexo-filters-toggle'))?.focus({preventScroll:true});
+   (same||sibling||(previousInspection?card?.querySelector('.nexo-stat-toggle'):null)||card||list.querySelector('.nexo-show-all')||cards[0]||document.querySelector('.nexo-filters-toggle'))?.focus({preventScroll:true});
   }
  }
  if(reset)reset.onclick=()=>{if(tryEquip(getIndex(),'primary',STARTER_WEAPON.id)){signature='';refresh();onChange();}};

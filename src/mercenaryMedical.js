@@ -23,3 +23,16 @@ export function mercenaryTreatmentQuote(wallet,id,maxHp){
  const cost=missing*MEDICAL_CREDIT_PER_HP;
  return {ok:Number.isSafeInteger(wallet.balance)&&wallet.balance>=cost,reason:wallet.balance>=cost?null:'funds',id,issued:wallet.issued,deficit,maxHp,hp,missing,cost};
 }
+
+// Canonical ledger stamp for the reservation fence. Ordering of persisted
+// identity keys does not change the medical state.
+export function mercenaryMedicalStamp(wallet){
+ const wounds=sanitizeCampaignWounds(wallet?.mercenaryWounds);
+ return JSON.stringify(Object.keys(wounds).sort().map(id=>[id,wounds[id]]));
+}
+// Compare the health the player actually reviewed, not a previous recovery
+// result. Only the predeployment caller may apply a refreshed preview.
+export function mercenaryMedicalMatches(wallet,agents){
+ const preview=campaignMedicalPreview(agents,wallet?.mercenaryWounds);
+ return preview.length===agents.length&&preview.every(row=>agents.some(a=>campaignServiceIdentity(a)===campaignServiceIdentity(row)&&a.hp===row.hp));
+}

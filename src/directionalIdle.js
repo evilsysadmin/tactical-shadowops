@@ -33,7 +33,10 @@ export function idleAtlasFrames(width,height){
  return IDLE_DIRECTIONS.map((name,i)=>({name,x:i%4*cell,y:Math.floor(i/4)*cell,w:cell,h:cell}));
 }
 export function directionalIdlePose(key,pose,angle,loaded,profileId,family){
- if(!KEYS.includes(key)||pose.frame!=='idle')return null;
+ // Guards do not have matching walk sheets. Keep the equipped/profile
+ // silhouette while walking rather than switch to the generic legacy guard.
+ const guardWalk=key==='guard'&&(pose.frame==='walkA'||pose.frame==='walkB');
+ if(!KEYS.includes(key)||(pose.frame!=='idle'&&!guardWalk))return null;
  const variant=WEAPON_IDLE.find(v=>v.actor===key&&v.family===family);
  const preferred=key==='guard'?guardIdleKey(profileId):variant?key+'-'+family:key;
  const selected=loaded.has(preferred)?preferred:key;

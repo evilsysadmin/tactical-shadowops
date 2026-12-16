@@ -28,3 +28,14 @@ test('failed save never charges or grants intel; facts contain only measured cou
  assert.deepEqual(reconFacts(state,2),['Vigilantes del escenario: 1','Alarmas: 0','Terminales: 1','Conductos: 1']);
  assert.equal(reconScope(['x'.repeat(600)]),null);
 });
+
+test('advanced dossier counts recorded enemy archetypes without positions or invented classifications',()=>{
+ const state={guards:[{profile:{id:'veteran',name:'fake'},x:42,y:17},{profile:{id:'patrol'}},{profile:{id:'veteran'}},{profile:{id:'unknown'}},{}]};
+ const before=JSON.stringify(state);
+ assert.deepEqual(reconFacts(state,0),[]);
+ assert.deepEqual(reconFacts(state,1),['Vigilantes del escenario: 5']);
+ assert.deepEqual(reconFacts(state,2),['Vigilantes del escenario: 5','Patrulla: 1','Veterano: 2','Sin clasificar: 2']);
+ assert.equal(JSON.stringify(state),before);
+ assert.deepEqual(reconFacts({guards:[]},2),['Vigilantes del escenario: 0']);
+ assert.deepEqual(reconFacts({guards:[{}]},2),['Vigilantes del escenario: 1']);
+});

@@ -1,3 +1,4 @@
+import {ENEMY_PROFILES} from './enemyProfiles.js';
 // Fictional game dossier: numeric summaries only, no live positions or simulation changes.
 export const RECON_COST=25;
 export function reconScope(parts){
@@ -18,10 +19,25 @@ export function reconQuote(wallet,key){
  const ok=Number.isSafeInteger(wallet?.balance)&&wallet.balance>=RECON_COST;
  return {ok,reason:ok?null:'funds',tier,cost:RECON_COST,replacing};
 }
+// Count authored fictional archetypes, never infer them from HP, equipment
+// or position. Old encounters without profile metadata stay unclassified.
+export function reconProfileFacts(guards){
+ if(!Array.isArray(guards))return [];
+ const counts=new Map(ENEMY_PROFILES.map(p=>[p.id,0]));
+ let unknown=0;
+ for(const guard of guards){
+  const id=guard?.profile?.id;
+  if(counts.has(id))counts.set(id,counts.get(id)+1);
+  else unknown++;
+ }
+ const facts=ENEMY_PROFILES.filter(p=>counts.get(p.id)>0).map(p=>p.name+': '+counts.get(p.id));
+ if(facts.length&&unknown)facts.push('Sin clasificar: '+unknown);
+ return facts;
+}
 export function reconFacts(state,tier){
  const count=(label,items)=>Array.isArray(items)?label+': '+items.length:null;
  const sec=state?.security||{};
  const basic=[count('Vigilantes del escenario',state?.guards),count('Sensores',sec.sensors),count('Cerraduras electrónicas',sec.locks),count('Alarmas',sec.alarms)];
  const advanced=[count('Terminales',sec.terminals),count('Ordenadores',sec.computers),count('Conductos',state?.vents),count('Cuadros eléctricos',sec.breakers)];
- return (tier===1?basic:tier===2?[...basic,...advanced]:[]).filter(Boolean);
+ return (tier===1?basic:tier===2?[...basic,...advanced,...reconProfileFacts(state?.guards)]:[]).filter(Boolean);
 }

@@ -53,6 +53,13 @@ try{
  for(let i=0;i<60;i++){try{if((await fetch(url)).ok)break;}catch{}if(i===59)throw Error('Preview unavailable');await new Promise(r=>setTimeout(r,250));}
  browser=await chromium.launch({args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
  let page=await browser.newPage({viewport:{width:1280,height:1000}});
+ // These scenario fixtures cover the explicit full-HUD workflow. The first
+ // deployment above the specialized scenarios exercises the actual default.
+ const fullHudPage=async options=>{
+  const subject=await browser.newPage(options);
+  await subject.addInitScript(()=>{if(sessionStorage.getItem('tactical-shadowops.desktop-hud.v1')===null)sessionStorage.setItem('tactical-shadowops.desktop-hud.v1','visible');});
+  return subject;
+ };
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  page.on('console',m=>{if(m.type()==='warning'&&m.text().includes('[sprites]'))console.log(m.text());});
  page.on('requestfailed',reportArtworkFailure);
@@ -257,6 +264,14 @@ try{
  await mkdir('artifacts',{recursive:true});
  await page.waitForTimeout(350);await deploy();
  await capture(page,{path:'artifacts/black-envelope-live-'+assetState+'.png'});
+ const defaultHud=page.locator('#desktop-hud-toggle');
+ assert.equal(await defaultHud.getAttribute('aria-pressed'),'true','a fresh desktop deployment starts immersive');
+ for(const id of ['#unit-health-0','#unit-ap-0','#unit-health-1','#unit-ap-1','#pause','#mobile-known-map'])assert.ok(await page.locator(id).isVisible(),id+' remains available in the default HUD');
+ assert.ok(await page.locator('#unit-ammo-0').isHidden(),'routine ammo is not permanently overlaid');
+ await capture(page,{path:'artifacts/desktop-default-minimal-hud.png'});
+ await defaultHud.click();
+ assert.equal(await defaultHud.getAttribute('aria-pressed'),'false','full HUD remains one click away');
+ assert.equal(await page.evaluate(()=>sessionStorage.getItem('tactical-shadowops.desktop-hud.v1')),'visible');
  const fieldHelp=page.locator('#controls-help');
  await fieldHelp.locator(':scope > summary').click();
  const guide=fieldHelp.getByRole('region',{name:'Guía de controles'});
@@ -391,7 +406,7 @@ try{
  await visitMarket(0,async()=>{assert.equal(await page.locator('#market-list .armory-item').count(),3);assert.equal(await page.locator('#market-list .armory-item:visible').count(),3);assert.equal(await page.locator('#market-list .nexo-showcase-nav').count(),0);assert.equal(await page.locator('[data-market-category="pistols"]').getAttribute('aria-pressed'),'true');assert.ok(await page.locator('.fixer-terminal').isVisible());assert.equal(await page.locator('#fixer-funds').textContent(),'100 CR');assert.equal(await page.locator('#market-list [data-trade]:enabled').count(),0);assert.equal(await page.locator('#market-list [data-market-price="glock17"]').textContent(),'Precio 200 CR');assert.equal(await page.locator('#market-list [data-market-price="service"]').count(),0);assert.equal(await page.locator('#market-list [data-market-price="sidearm"]').textContent(),'Precio 150 CR');assert.doesNotMatch(await page.locator('#market-list').textContent(),/Te faltan/);if(await page.locator('#market-filter').isHidden())await page.locator('.nexo-filters-toggle').click();await page.locator('#market-filter').selectOption('affordable');assert.equal(await page.locator('#market-list .armory-item').count(),0);
  // Fund only this transaction fixture after verifying the genuine starting balance.
  await page.evaluate(()=>{const key='tactical-shadowops:economy:v1',wallet=JSON.parse(localStorage.getItem(key));if(!wallet||wallet.version!==1)throw Error('Missing initialized wallet');const fullNexoFixture={weapons:Object.fromEntries(['service','sidearm','glock17','p226','usp','mp5','uzi','p90','mp7'].map(id=>[id,3])),accessories:{suppressor:3,optic:3,'extended-mag':3},ammo:{'norinco-surplus':8,'norinco-standard':8,'service-standard':8,'magnum-select':8}};localStorage.setItem(key,JSON.stringify({...wallet,balance:1000,vendorStock:fullNexoFixture,nexoReputation:{version:1,wins:0,recent:[],legacy:true}}));});
- await page.locator('#market-filter').selectOption('all');assert.equal(await page.locator('#fixer-funds').textContent(),'1000 CR');await page.locator('#market-filter').selectOption('owned');assert.equal(await page.locator('#market-list .armory-item').count(),1);await page.locator('[data-market-category="smgs"]').click();assert.equal(await page.locator('#market-list .armory-item').count(),0);assert.match(await page.locator('#market-list').textContent(),/No tienes equipo/);await page.locator('#market-filter').selectOption('affordable');assert.equal(await page.locator('#market-list .armory-item').count(),4);await page.locator('[data-market-category="pistols"]').click();assert.equal(await page.locator('#market-list .armory-item').count(),5);await page.locator('#market-filter').selectOption('all');await page.locator('#market-list .armory-item:visible .fixer-item-details summary').first().click();assert.equal(await page.locator('#market-list .fixer-item-details[open]').count(),1);await page.locator('#market-list .armory-item:visible .fixer-item-details summary').first().click();assert.equal(await page.locator('#market-list meter').count(),24);await page.locator('[data-market-category="smgs"]').click();await selectMarketItem('mp5');await page.locator('#market-list [data-trade="mp5"]').click();assert.match(await page.locator('#market-status').textContent(),/350 CR/);assert.equal(await page.evaluate(()=>document.activeElement?.dataset.sellUnit),'mp5','focus moves to the remaining enabled transaction');});
+ await page.locator('#market-filter').selectOption('all');assert.equal(await page.locator('#fixer-funds').textContent(),'1000 CR');await page.locator('#market-filter').selectOption('owned');assert.equal(await page.locator('#market-list .armory-item').count(),1);await page.locator('[data-market-category="smgs"]').click();assert.equal(await page.locator('#market-list .armory-item').count(),0);assert.match(await page.locator('#market-list').textContent(),/No tienes equipo/);await page.locator('#market-filter').selectOption('affordable');assert.equal(await page.locator('#market-list .armory-item').count(),4);await page.locator('[data-market-category="pistols"]').click();assert.equal(await page.locator('#market-list .armory-item').count(),5);await page.locator('#market-filter').selectOption('all');assert.equal(await page.locator('#market-list .nexo-stat-overlay dd').count(),24);assert.equal(await page.locator('#market-list meter').count(),0);await page.locator('[data-market-category="smgs"]').click();await selectMarketItem('mp5');await page.locator('#market-list [data-trade="mp5"]').click();assert.match(await page.locator('#market-status').textContent(),/350 CR/);assert.equal(await page.evaluate(()=>document.activeElement?.dataset.sellUnit),'mp5','focus moves to the remaining enabled transaction');});
  await page.getByRole('button',{name:'Cerrar ficha'}).click();await prepare(page);await page.locator('#open-stock-briefing').click();await page.locator('.depot-list-toggle').click();assert.ok(await page.locator('#stock-list [data-stock-item="mp5"]').isVisible());assert.equal(await page.locator('#stock-list [data-stock-item="mp5"]').count(),1);assert.ok(await page.locator('#operative-dossier').isHidden());await page.getByRole('button',{name:'Cerrar almacén'}).click();await prepare(page);await page.locator('#briefing-0').click();
  await page.locator('#armory-category').selectOption('smgs');await page.locator('#armory-slot').selectOption('secondary');assert.equal(await page.locator('#armory-list [data-weapon]:enabled').count(),0);await page.locator('#armory-slot').selectOption('primary');await page.locator('#armory-list [data-weapon="mp5"]').click();await page.locator('#dossier-tab-inventory').click();assert.equal(await page.locator('#dossier-weapon').textContent(),'HK MP5');assert.ok((await page.locator('#dossier-secondary').textContent()).includes('Kyonshang 2000'));
  await visitMarket(0,async()=>{assert.ok(await page.locator('#market-list [data-trade="mp5"]').isDisabled());assert.ok(await page.locator('#market-list [data-buy-unit="mp5"]').isDisabled());assert.ok(await page.locator('#market-list [data-sell-unit="mp5"]').isDisabled());await page.locator('[data-market-category="pistols"]').click();await selectMarketItem('p226');await page.locator('#market-list [data-trade="p226"]').click();assert.match(await page.locator('#market-status').textContent(),/0 CR/);});
@@ -406,7 +421,9 @@ try{
  assert.ok(await page.locator('#operative-dossier').isHidden());
  await prepare(page);await page.locator('#briefing-1').focus();await page.keyboard.press('Enter');await page.locator('#dossier-tab-inventory').click();
  assert.equal(await page.locator('#dossier-name').textContent(),'Echo');assert.equal(await page.locator('#operative-dossier').getAttribute('data-panel'),'inventory');
- await page.locator('#dossier-tab-armory').click();await page.locator('#armory-category').selectOption('smgs');await page.locator('#armory-slot').selectOption('primary');await page.locator('#armory-list [data-weapon="mp5"]').click();await page.locator('#armory-category').selectOption('pistols');await page.locator('#armory-slot').selectOption('secondary');await visitMarket(1,async()=>{await page.locator('[data-market-category="pistols"]').click();await selectMarketItem('sidearm');await page.locator('#market-list [data-trade="sidearm"]').click();assert.match(await page.locator('#market-status').textContent(),/60 CR/);});await page.locator('#armory-list [data-weapon="sidearm"]').click();await page.locator('#armory-slot').selectOption('primary');await page.getByRole('button',{name:'Cerrar ficha'}).click();await prepare(page);await page.locator('#deploy-squad').click();await page.getByRole('button',{name:'Inventario de Echo'}).click();assert.ok(await page.locator('#dossier-tab-armory').isHidden());await page.locator('#equip-secondary').click();await page.waitForFunction(()=>document.querySelector('#dossier-ap').textContent==='5/6 AP'&&document.querySelector('#equip-primary').disabled===false);assert.equal(await page.locator('#dossier-magazine').textContent(),'8/8');assert.equal(await page.locator('#inventory-secondary').getAttribute('data-active'),'true');assert.equal(await page.locator('#inventory-primary').getAttribute('data-active'),'false');assert.equal(await page.locator('#unit-ammo-1').textContent(),'8/8 · 16');await page.getByRole('button',{name:'Cerrar ficha'}).click();await page.locator('#restart').click();await prepare(page);await page.locator('#briefing-1').click();await page.locator('#dossier-tab-inventory').click();assert.equal(await page.locator('#dossier-weapon').textContent(),'HK MP5');assert.ok((await page.locator('#dossier-secondary').textContent()).includes('Beretta 92'));assert.equal(await page.locator('#dossier-magazine').textContent(),'18/18');await page.getByRole('button',{name:'Cerrar ficha'}).click();await page.reload({waitUntil:'domcontentloaded'});await page.locator('#game canvas').waitFor({state:'attached'});await enterBriefing();await prepare(page);await page.locator('#briefing-1').click();await page.locator('#dossier-tab-inventory').click();assert.equal(await page.locator('#dossier-weapon').textContent(),'HK MP5');assert.ok((await page.locator('#dossier-secondary').textContent()).includes('Beretta 92'));await page.locator('#dossier-tab-armory').click();await page.locator('#armory-reset').click();await page.locator('#dossier-tab-inventory').click();assert.equal(await page.locator('#dossier-weapon').textContent(),'Kyonshang 2000');assert.equal(await page.locator('#dossier-secondary').textContent(),'Sin arma asignada');await visitMarket(1,async()=>{await page.locator('[data-market-category="smgs"]').click();await selectMarketItem('mp5');await page.locator('#market-list [data-trade="mp5"]').click();await page.locator('[data-market-category="pistols"]').click();await selectMarketItem('sidearm');await page.locator('#market-list [data-trade="sidearm"]').click();assert.match(await page.locator('#market-status').textContent(),/540 CR/);await selectMarketItem('service');await page.locator('#market-list [data-trade="service"]').click();assert.match(await page.locator('#market-status').textContent(),/40 CR/);});await page.locator('#armory-category').selectOption('pistols');await page.locator('#armory-list [data-weapon="service"]').click();await page.getByRole('button',{name:'Cerrar ficha'}).click();await prepare(page);await page.locator('#briefing-0').click();assert.equal(await page.locator('#operative-dossier').getAttribute('data-panel'),'armory');await page.locator('#armory-category').selectOption('pistols');await page.locator('#armory-slot').selectOption('primary');assert.ok(await page.locator('#armory-list [data-weapon="service"]').isDisabled());assert.match(await page.locator('#armory-list [data-weapon="service"]').textContent(),/Sin unidades libres/);await page.evaluate(()=>{const key='tactical-shadowops:economy:v1',wallet=JSON.parse(localStorage.getItem(key));localStorage.setItem(key,JSON.stringify({...wallet,balance:wallet.balance+500}));});await visitMarket(0,async()=>{await page.locator('[data-market-category="pistols"]').click();await selectMarketItem('service');await page.locator('#market-list [data-buy-unit="service"]').click();assert.match(await page.locator('#market-status').textContent(),/40 CR/);assert.match(await page.locator('#market-list [data-weapon-stock="service"]').textContent(),/2 en propiedad/);});await page.locator('#armory-list [data-weapon="service"]').click();await page.getByRole('button',{name:'Cerrar ficha'}).click();await prepare(page);await page.locator('#deploy-squad').click();
+ await page.locator('#dossier-tab-armory').click();await page.locator('#armory-category').selectOption('smgs');await page.locator('#armory-slot').selectOption('primary');await page.locator('#armory-list [data-weapon="mp5"]').click();await page.locator('#armory-category').selectOption('pistols');await page.locator('#armory-slot').selectOption('secondary');await visitMarket(1,async()=>{await page.locator('[data-market-category="pistols"]').click();await selectMarketItem('sidearm');await page.locator('#market-list [data-trade="sidearm"]').click();assert.match(await page.locator('#market-status').textContent(),/60 CR/);});await page.locator('#armory-list [data-weapon="sidearm"]').click();await page.locator('#armory-slot').selectOption('primary');await page.getByRole('button',{name:'Cerrar ficha'}).click();await prepare(page);await page.locator('#deploy-squad').click();
+ assert.equal(await page.locator('#desktop-hud-toggle').getAttribute('aria-pressed'),'false','explicit full HUD persists across later deployments');
+ await page.getByRole('button',{name:'Inventario de Echo'}).click();assert.ok(await page.locator('#dossier-tab-armory').isHidden());await page.locator('#equip-secondary').click();await page.waitForFunction(()=>document.querySelector('#dossier-ap').textContent==='5/6 AP'&&document.querySelector('#equip-primary').disabled===false);assert.equal(await page.locator('#dossier-magazine').textContent(),'8/8');assert.equal(await page.locator('#inventory-secondary').getAttribute('data-active'),'true');assert.equal(await page.locator('#inventory-primary').getAttribute('data-active'),'false');assert.equal(await page.locator('#unit-ammo-1').textContent(),'8/8 · 16');await page.getByRole('button',{name:'Cerrar ficha'}).click();await page.locator('#restart').click();await prepare(page);await page.locator('#briefing-1').click();await page.locator('#dossier-tab-inventory').click();assert.equal(await page.locator('#dossier-weapon').textContent(),'HK MP5');assert.ok((await page.locator('#dossier-secondary').textContent()).includes('Beretta 92'));assert.equal(await page.locator('#dossier-magazine').textContent(),'18/18');await page.getByRole('button',{name:'Cerrar ficha'}).click();await page.reload({waitUntil:'domcontentloaded'});await page.locator('#game canvas').waitFor({state:'attached'});await enterBriefing();await prepare(page);await page.locator('#briefing-1').click();await page.locator('#dossier-tab-inventory').click();assert.equal(await page.locator('#dossier-weapon').textContent(),'HK MP5');assert.ok((await page.locator('#dossier-secondary').textContent()).includes('Beretta 92'));await page.locator('#dossier-tab-armory').click();await page.locator('#armory-reset').click();await page.locator('#dossier-tab-inventory').click();assert.equal(await page.locator('#dossier-weapon').textContent(),'Kyonshang 2000');assert.equal(await page.locator('#dossier-secondary').textContent(),'Sin arma asignada');await visitMarket(1,async()=>{await page.locator('[data-market-category="smgs"]').click();await selectMarketItem('mp5');await page.locator('#market-list [data-trade="mp5"]').click();await page.locator('[data-market-category="pistols"]').click();await selectMarketItem('sidearm');await page.locator('#market-list [data-trade="sidearm"]').click();assert.match(await page.locator('#market-status').textContent(),/540 CR/);await selectMarketItem('service');await page.locator('#market-list [data-trade="service"]').click();assert.match(await page.locator('#market-status').textContent(),/40 CR/);});await page.locator('#armory-category').selectOption('pistols');await page.locator('#armory-list [data-weapon="service"]').click();await page.getByRole('button',{name:'Cerrar ficha'}).click();await prepare(page);await page.locator('#briefing-0').click();assert.equal(await page.locator('#operative-dossier').getAttribute('data-panel'),'armory');await page.locator('#armory-category').selectOption('pistols');await page.locator('#armory-slot').selectOption('primary');assert.ok(await page.locator('#armory-list [data-weapon="service"]').isDisabled());assert.match(await page.locator('#armory-list [data-weapon="service"]').textContent(),/Sin unidades libres/);await page.evaluate(()=>{const key='tactical-shadowops:economy:v1',wallet=JSON.parse(localStorage.getItem(key));localStorage.setItem(key,JSON.stringify({...wallet,balance:wallet.balance+500}));});await visitMarket(0,async()=>{await page.locator('[data-market-category="pistols"]').click();await selectMarketItem('service');await page.locator('#market-list [data-buy-unit="service"]').click();assert.match(await page.locator('#market-status').textContent(),/40 CR/);assert.match(await page.locator('#market-list [data-weapon-stock="service"]').textContent(),/2 en propiedad/);});await page.locator('#armory-list [data-weapon="service"]').click();await page.getByRole('button',{name:'Cerrar ficha'}).click();await prepare(page);await page.locator('#deploy-squad').click();
  assert.equal(await page.locator('.operative-card').count(),2);for(const name of ['Vega','Echo']){assert.ok(await page.getByRole('button',{name:'Inventario de '+name}).isVisible());assert.ok(await page.getByRole('button',{name:'Ficha y estadísticas de '+name}).isVisible());}assert.ok(await page.locator('#predeployment-screen').isHidden());
  // Immersive desktop battlefield: overview retains the complete map without scrolling.
  // Panoramic displays expand the logical camera and fill both axes without distortion.
@@ -431,7 +448,7 @@ try{
  }
  // Briefing-known objectives are annotated on the playable desktop map.
  await page.waitForFunction(()=>document.querySelector('#game').dataset.knownObjectiveLabels==='objective,exit');
- // Desktop focus mode is opt-in, reversible and retains the end-turn controls.
+ // Desktop focus mode can be restored after explicitly choosing the full HUD.
  await page.locator('#a0').click();
  await page.locator('#desktop-hud-toggle').click();
  await page.waitForFunction(()=>{const g=document.querySelector('#game'),r=g.getBoundingClientRect(),[w,h]=g.dataset.cameraViewport.split(',').map(Number);return document.body.dataset.desktopHud==='hidden'&&r.width>=innerWidth-10&&r.height>=innerHeight-10&&Math.abs(r.width/r.height-w/h)<.02;});
@@ -440,7 +457,7 @@ try{
  assert.ok(await page.locator('#mission-objective').isVisible());
  assert.ok(await page.locator('#unit-health-0').isVisible());
  assert.ok(await page.locator('#unit-ap-0').isVisible());
- assert.ok(await page.locator('#unit-ammo-0').isVisible());
+ assert.ok(await page.locator('#unit-ammo-0').isHidden());
  assert.ok(await page.locator('#dossier-0').isHidden());
  assert.ok(await page.locator('#bar .actions').isHidden());
  await page.locator('#a1').click();
@@ -1320,7 +1337,7 @@ try{
  // A fresh context isolates stock purchases from the earlier weapon wallet assertions.
  // Release the completed desktop WebGL scene before opening another context.
  await page.close();
- const stockPage=await browser.newPage({viewport:{width:390,height:844}});
+ const stockPage=await fullHudPage({viewport:{width:390,height:844}});
  try{
   stockPage.on('pageerror',e=>errors.push(e.message));
   let marketArtAvailable=false;
@@ -1380,26 +1397,29 @@ try{
   assert.equal(await stockPage.locator('#market-status').textContent(),'');
   assert.equal(await stockPage.locator('#market-status').evaluate(node=>node.getBoundingClientRect().height),0,'no duplicate balance row before a trade');
   const firstOffer=stockPage.locator('#market-list [data-market-weapon]:visible').first();
-  const purchaseOrder=await firstOffer.evaluate(card=>{
-   const actions=card.querySelector('.fixer-item-actions'),details=card.querySelector('.fixer-item-details');
-   return !!actions&&!!details&&!details.open&&Boolean(actions.compareDocumentPosition(details)&Node.DOCUMENT_POSITION_FOLLOWING);
-  });
-  assert.ok(purchaseOrder,'weapon trade precedes the closed inspection dossier in reading and focus order');
-  assert.equal(await stockPage.locator('#market-list .fixer-item-metrics').count(),0,'market does not duplicate technical statistics');
-  const inspection=firstOffer.locator('.fixer-item-details');
-  assert.equal(await inspection.locator('meter').count(),4,'inspection retains all four technical metrics');
-  assert.equal(await inspection.locator('meter:visible').count(),0,'technical metrics are hidden before inspection');
-  await inspection.locator('summary').click();
-  assert.equal(await inspection.locator('meter:visible').count(),4,'technical metrics remain visible on demand');
-  await inspection.locator('summary').click();
-  assert.equal(await inspection.locator('meter:visible').count(),0,'inspection closes again');
-  const offerArt=firstOffer.locator('.weapon-family-art');
+  assert.equal(await stockPage.locator('#market-list .fixer-item-details,#market-list meter,#market-list .fixer-item-metrics').count(),0,'no dashboard stats in Nexo');
+  const offerArt=firstOffer.locator('.weapon-family-art'),inspection=offerArt.locator('.nexo-stat-overlay'),statsToggle=offerArt.locator('.nexo-stat-toggle');
+  assert.equal(await inspection.locator('dd').count(),4,'all four game statistics remain available');
+  assert.ok(await inspection.isHidden());
   const fundsBeforeInspection=await stockPage.locator('#fixer-funds').textContent();
-  await offerArt.click();
-  assert.equal(await inspection.locator('meter:visible').count(),4,'tapping the artwork opens the same dossier');
-  await offerArt.click();
-  assert.equal(await inspection.locator('meter:visible').count(),0,'tapping again closes the dossier');
-  assert.equal(await stockPage.locator('#fixer-funds').textContent(),fundsBeforeInspection,'artwork inspection does not trade');
+  const cardHeight=await firstOffer.evaluate(node=>node.getBoundingClientRect().height);
+  await offerArt.hover();
+  await inspection.waitFor({state:'visible'});
+  assert.equal(await firstOffer.evaluate(node=>node.getBoundingClientRect().height),cardHeight,'hover does not resize a listing');
+  await firstOffer.locator('.fixer-item-head').hover();
+  await inspection.waitFor({state:'hidden'});
+  await statsToggle.click();
+  await inspection.waitFor({state:'visible'});
+  await capture(stockPage,{path:'artifacts/nexo-artwork-stats-390.png'});
+  await statsToggle.press('Escape');
+  await inspection.waitFor({state:'hidden'});
+  assert.ok(await stockPage.locator('#fixer-market').isVisible(),'Escape dismisses the tag without closing Nexo');
+  await firstOffer.locator('.fixer-item-head').hover();
+  await statsToggle.press('Enter');
+  await inspection.waitFor({state:'visible'});
+  await statsToggle.press('Enter');
+  await inspection.waitFor({state:'hidden'});
+  assert.equal(await stockPage.locator('#fixer-funds').textContent(),fundsBeforeInspection,'inspection does not trade');
   const titleBackground=await firstOffer.locator('.fixer-item-head').evaluate(title=>getComputedStyle(title).backgroundColor);
   assert.equal(titleBackground,'rgba(0, 0, 0, 0)','weapon heading is no longer a nested panel');
   assert.equal(await stockPage.locator('#market-list .nexo-showcase-nav').count(),0);
@@ -1661,7 +1681,7 @@ try{
   assert.match(await stockPage.locator('#briefing-stock-audit').textContent(),/Plantilla no disponible/);
  }finally{await stockPage.close();}
  // Exercise a real search from a deterministic saved mission, not just the empty dossier.
- const lootPage=await browser.newPage({viewport:{width:1280,height:800}});
+ const lootPage=await fullHudPage({viewport:{width:1280,height:800}});
  try{
   await lootPage.goto(url,{waitUntil:'domcontentloaded'});
   if(!await lootPage.locator('#free-operations').evaluate(e=>e.open))await lootPage.locator('#free-operations > summary').click();await lootPage.locator('#open-briefing').click();
@@ -2011,7 +2031,7 @@ try{
   }finally{await mobileCamera.close();}
  }finally{await lootPage.close();}
  // Real pointer regression for the open-door attack report (#414).
- const doorwayPage=await browser.newPage({viewport:{width:1280,height:800}});
+ const doorwayPage=await fullHudPage({viewport:{width:1280,height:800}});
  try{
   await doorwayPage.goto(url,{waitUntil:'domcontentloaded'});
   if(!await doorwayPage.locator('#free-operations').evaluate(e=>e.open))await doorwayPage.locator('#free-operations > summary').click();await doorwayPage.locator('#open-briefing').click();
@@ -2323,7 +2343,7 @@ try{
  }finally{await rackPageSmoke.close();}
 
  // Paid jobs: exercise the production Nexo -> briefing -> deployment -> reload -> abort path.
- const patronPage=await browser.newPage({viewport:{width:1280,height:900}});
+ const patronPage=await fullHudPage({viewport:{width:1280,height:900}});
  try{
   const economyKey='tactical-shadowops:economy:v1';
   await patronPage.addInitScript(key=>{
@@ -2477,7 +2497,7 @@ try{
   assert.equal((await wallet()).balance,settled.balance);
  }finally{await patronPage.close();}
  // Resume just outside extraction and finish through the real canvas and wallet.
- const extractionPage=await browser.newPage({viewport:{width:1280,height:900}});
+ const extractionPage=await fullHudPage({viewport:{width:1280,height:900}});
  try{
   const saveKey='tactical-shadowops.mission.v1',economyKey='tactical-shadowops:economy:v1';
   const wallet=()=>extractionPage.evaluate(k=>JSON.parse(localStorage.getItem(k)),economyKey);
@@ -2595,7 +2615,7 @@ try{
   assert.equal((await wallet()).equipmentUnits.accessories.optic,settled.equipmentUnits.accessories.optic);
  }finally{await extractionPage.close();}
  // Competing offers: cancellation is harmless, deployment is irreversible.
- const disputedPage=await browser.newPage({viewport:{width:1280,height:900}});
+ const disputedPage=await fullHudPage({viewport:{width:1280,height:900}});
  try{
   const key='tactical-shadowops:economy:v1';
   await disputedPage.addInitScript(key=>{
@@ -2646,7 +2666,7 @@ try{
   assert.equal((await wallet()).mercenary.commitments['disputed-file'].run,committed.issued);
  }finally{await disputedPage.close();}
  // Funded contract: paid before deployment; a different URL must not erase the active save.
- const fundedPage=await browser.newPage({viewport:{width:1280,height:900}});
+ const fundedPage=await fullHudPage({viewport:{width:1280,height:900}});
  try{
   const economyKey='tactical-shadowops:economy:v1',saveKey='tactical-shadowops.mission.v1';
   await fundedPage.addInitScript(key=>{
@@ -2705,7 +2725,7 @@ try{
   assert.equal((await wallet()).settled,run);
  }finally{await fundedPage.close();}
  // Paid rescue uses the canonical contract, not the ordinary dossier scenario.
- const rescuePage=await browser.newPage({viewport:{width:1280,height:900}});
+ const rescuePage=await fullHudPage({viewport:{width:1280,height:900}});
  try{
   const economyKey='tactical-shadowops:economy:v1',saveKey='tactical-shadowops.mission.v1';
   await rescuePage.addInitScript(key=>{
@@ -2754,7 +2774,7 @@ try{
  // Campaign briefing regression: replicate a final-stage logistics preview,
  // require both collapsed views to fit at normal desktop sizes, and keep each
  // primary action reachable even with expanded intelligence on short screens.
- const docksPage=await browser.newPage({viewport:{width:1280,height:720}});
+ const docksPage=await fullHudPage({viewport:{width:1280,height:720}});
  try{
   await docksPage.route('**/*.webp',abortArtworkFixture);
   await docksPage.addInitScript(()=>{

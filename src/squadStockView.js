@@ -111,6 +111,8 @@ function stockTile(item,group,wallet,options){
   const quote=identificationQuote(wallet,item.unknownSerial);
   const recovered=wallet?.weaponInstances?.items?.find(unit=>unit.serial===item.unknownSerial)?.salvageRun;
   if(Number.isSafeInteger(recovered)&&recovered>0)record.append(stockNode('small','depot-serial-assignment','Recuperada · Operación #'+recovered));
+  const finder=wallet?.weaponInstances?.items?.find(unit=>unit.serial===item.unknownSerial)?.salvageFinder;
+  if(finder)record.append(stockNode('small','depot-serial-assignment','Recuperada por '+finder.name));
   const binding=group.confirmedAssignments?.get(item.unknownSerial);
   if(binding)record.append(stockNode('small','depot-serial-assignment',(binding.deployed?'En operación · ':'Asignada a ')+binding.name+' · '+(binding.slot==='primary'?'principal':'secundaria')));
   record.append(stockAction('Identificar en NEXO','identifySerial',item.unknownSerial,quote,Boolean(options.identify),()=>options.identify?.(item.unknownSerial,quote.cost),'Identificar sin modificar la conservación'));
@@ -120,6 +122,7 @@ function stockTile(item,group,wallet,options){
    const service=stockNode('div','depot-service');service.dataset.stockSerial=String(unit.serial);
    service.append(stockNode('small','', '#'+unit.serial+' · '+unit.condition+'/100 · '+weaponConditionLabel(unit.condition)+(unit.edition?' · '+SPECIAL_EDITION.name:'')));
    if(Number.isSafeInteger(unit.salvageRun)&&unit.salvageRun>0)service.append(stockNode('small','depot-serial-assignment','Recuperada · Operación #'+unit.salvageRun));
+   if(unit.salvageFinder)service.append(stockNode('small','depot-serial-assignment','Recuperada por '+unit.salvageFinder.name));
    const binding=group.confirmedAssignments?.get(unit.serial);
    service.append(stockNode('small','depot-serial-assignment',binding?(binding.deployed?'En operación · ':'Asignada a ')+binding.name+' · '+(binding.slot==='primary'?'principal':'secundaria'):'Asignación individual no confirmada'));
    if(options.maintain&&unit.condition!==100){

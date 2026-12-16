@@ -14,12 +14,13 @@ test('condition belongs to the actual spawned enemy item and stays hidden in sea
  const restored=makeSim(MAP,{mode:'turns'});assert.ok(restored.restore(g.snapshot()));
  restored.state.phase='won';
  const report=missionReport(restored.state);
- assert.deepEqual(report.salvageConditions,[{model,condition}]);
+ assert.deepEqual(report.salvageConditions,[{model,condition,salvageFinder:{id:a.serviceId??a.name,name:a.name}}]);
  const s=storage(),run=beginEconomyRun(s),before=readEconomy(s).weaponInstances;
  assert.equal(settleEconomyRun(s,run,report).accepted,true);
  const after=readEconomy(s).weaponInstances;
  assert.equal(after.items.find(i=>i.model===model).condition,condition);
  assert.equal(after.items.find(i=>i.model===model).salvageRun,run);
+ assert.deepEqual(after.items.find(i=>i.model===model).salvageFinder,{id:a.serviceId??a.name,name:a.name});
  assert.deepEqual(after.items.filter(i=>i.serial<before.nextSerial),before.items);
  assert.equal(settleEconomyRun(s,run,report).accepted,false);
 });
@@ -47,4 +48,17 @@ test('salvage provenance belongs only to newly settled serials and survives wear
  assert.equal(reduced.ledger.items[0].salvageRun,7);
  const worn=wearWeaponInstance(counts,result.ledger,2,60,10);
  assert.equal(worn.ledger.items[1].salvageRun,7);
+});
+
+test('same-model recovered objects retain individual finder, even with missing condition',()=>{
+ const s=storage(),run=beginEconomyRun(s),sim=makeSim(MAP,{mode:'turns'}),[a,b]=sim.state.agents,g=sim.state.guards[0];
+ const finder=a.serviceId??a.name,other=b.serviceId??b.name;
+ Object.assign(g,{hp:0,searched:true,salvageRecovered:true,recoveredObjects:[{uid:'one',owner:other,group:'weapons',id:'sidearm'},{uid:'two',owner:other,finder,group:'weapons',id:'sidearm',condition:79}]});
+ sim.state.phase='won';
+ const report=missionReport(sim.state),result=settleEconomyRun(s,run,report);
+ assert.equal(result.accepted,true);
+ const weapons=readEconomy(s).weaponInstances.items.filter(i=>i.model==='sidearm');
+ assert.equal(weapons.length,2);
+ assert.equal(weapons[0].condition,60);assert.equal(weapons[0].salvageFinder,undefined);
+ assert.equal(weapons[1].condition,79);assert.deepEqual(weapons[1].salvageFinder,{id:finder,name:a.name});
 });

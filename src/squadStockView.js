@@ -219,6 +219,37 @@ function renderLiveRack(room,container,group){
  pager.append(previous,next);rack.append(slots);room.append(rack);
  const controls=stockNode('div','depot-rack-controls');controls.append(counter,pager,picker);room.append(controls);draw();
 }
+// The painted containers are scenery. These inventory tags reflect only
+// owned lots and accessories; one tag per type, with the actual quantity.
+const SUPPLY_TAG_LABELS={'norinco-surplus':'Excedente','norinco-standard':'Norinco servicio','service-standard':'Servicio','magnum-select':'Premium',suppressor:'Silenciador',optic:'Óptica','extended-mag':'Cargador'};
+function renderSupplyTags(room,container,group){
+ if(!group)return;
+ const tags=stockNode('div','depot-supply-tags');tags.dataset.supplyGroup=group.id;
+ tags.setAttribute('role','group');tags.setAttribute('aria-label',ROOM_LABELS[group.id]+' · existencias');
+ if(!group.items.length){
+  tags.append(stockNode('span','depot-supply-empty','Sin existencias'));
+ }
+ for(const item of group.items){
+  const button=stockNode('button','depot-supply-tag');button.type='button';
+  button.dataset.supplyItem=item.id;
+  const quantity=item.quantity+' '+(item.unit??'lotes');
+  button.setAttribute('aria-label','Inspeccionar '+item.name+' · '+quantity);
+  button.title=item.name+' · '+quantity;
+  button.append(stockNode('span','',SUPPLY_TAG_LABELS[item.id]??item.name),stockNode('strong','','×'+item.quantity));
+  button.onclick=()=>{
+   selectDepotStation(container,group.id);
+   const shelf=[...container.querySelectorAll('.depot-shelf')].find(node=>node.dataset.stockGroup===group.id);
+   const row=[...(shelf?.querySelectorAll('[data-stock-item]')??[])].find(node=>node.dataset.stockItem===item.id);
+   const details=row?.querySelector('details');
+   if(!details)return;
+   for(const other of shelf.querySelectorAll('details[open]'))if(other!==details)other.open=false;
+   details.open=true;details.scrollIntoView({block:'nearest'});
+   details.querySelector('summary')?.focus({preventScroll:true});
+  };
+  tags.append(button);
+ }
+ room.append(tags);
+}
 function renderDepotRoom(container,groups){
  const room=stockNode('nav','depot-room');
  room.setAttribute('aria-label','Estaciones del almacén');
@@ -234,6 +265,7 @@ function renderDepotRoom(container,groups){
  }
  room.append(stations);
  renderLiveRack(room,container,groups.find(group=>group.id==='weapons'));
+ for(const id of ['accessories','ammo'])renderSupplyTags(room,container,groups.find(group=>group.id===id));
  container.append(room);
 }
 function selectDepotStation(container,id){

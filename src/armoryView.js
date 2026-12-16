@@ -1,3 +1,4 @@
+import {createWeaponSerialView} from './weaponSerialView.js';
 import {SPECIAL_EDITION,specialOfferPlan,specialOfferAccessible} from './nexoSpecialEdition.js';
 import {armoryArtAccessory,createWeaponArt,createCatalogWeaponArt} from './weaponArt.js';
 import {ARMORY,FIRE_MODES,armoryAssignmentReason,weaponDefinition,STARTER_WEAPON} from './loadout.js';
@@ -35,6 +36,7 @@ export function createArmoryView({getSim,getIndex,onChange,getWallet,buy,sell,bu
  const slot=document.getElementById('armory-slot'),list=document.getElementById(prefix+'list'),status=document.getElementById(prefix+'status');
  const category=document.getElementById(prefix+'category'),filter=market?document.getElementById('market-filter'):null,sort=market?document.getElementById('market-sort'):null,reset=market?null:document.getElementById('armory-reset');let signature='',notice='';
  const accessoryView=market?null:createAccessoryAssignmentView({anchor:status,getSim,getIndex,getWallet,getChoices,getKey:()=>slot.value,onChange:()=>{signature='';onChange();refresh();}});
+ const serialView=market?null:createWeaponSerialView({anchor:status,getSim,getIndex,getWallet,getKey:()=>slot.value,onChange:()=>{signature='';onChange();refresh();}});
  const dialogue=market?document.querySelector('#fixer-market .fixer-terminal p'):null;
  function say(line){if(dialogue&&dialogue.textContent!==line)dialogue.textContent=line;}
  function canAssign(wallet,choices,name,key,id){
@@ -54,6 +56,7 @@ export function createArmoryView({getSim,getIndex,onChange,getWallet,buy,sell,bu
   const fittedSlot=market?null:a.loadout.slots[key];
   const stamp=JSON.stringify([index,key,equipped,fittedSlot?.accessory??null,a?.loadout.slots.primary.weapon,allowed,category.value,filterValue,sort?.value,wallet.balance,wallet.ownedWeapons,wallet.equipmentUnits,wallet.vendorStock,wallet.weaponInstances,wallet.nexoReputation,wallet.nexoSpecialOffer,choices,notice]);if(stamp===signature)return;signature=stamp;
   accessoryView?.refresh();
+  serialView?.refresh();
   if(reset)reset.disabled=!allowed||a.loadout.slots.primary.weapon===STARTER_WEAPON.id||!canAssign(wallet,choices,a.name,'primary',STARTER_WEAPON.id);
   if(market){document.getElementById('fixer-funds').textContent=wallet.balance+' CR';say(currentFixerReaction(dialogue?.closest('dialog'))||fixerGreeting(wallet));}
   const reference=market||armoryKnowledge(wallet,equipped).uncertain?null:weaponDefinition(equipped);status.textContent=market?(notice?'Fondos: '+wallet.balance+' CR · '+notice:''):((allowed?'Asigna equipo que ya tienes en propiedad.':'Operación iniciada: equipamiento en consulta.')+(reference?' Comparación con '+reference.name+'.':equipped?' Comparación no disponible: ejemplar pendiente de análisis.':' Ranura sin arma asignada.'));

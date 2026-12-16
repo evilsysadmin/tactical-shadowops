@@ -1,3 +1,4 @@
+import {normalizeRecruitment,recruitmentQuote} from './mercenaryRecruitment.js';
 import {normalizeSpecialOffer,nextSpecialOffer,specialOfferPlan} from './nexoSpecialEdition.js';
 import {sanitizeCampaignWounds} from './campaignMedical.js';
 import {mercenaryTreatmentQuote,mercenaryMedicalStamp} from './mercenaryMedical.js';
@@ -32,13 +33,14 @@ const LEGACY_STARTING_CREDITS=1000;
 const count=n=>Number.isSafeInteger(n)&&n>=0?n:0;
 export function sanitizeEconomy(value,legacyChoices={}){
  const issued=count(value?.issued),equipmentUnits=normalizeEquipmentUnits(value,legacyChoices);
+ const recruitment=value&&Object.hasOwn(value,'recruitment')?{recruitment:normalizeRecruitment(value.recruitment,issued)}:{};
  const fresh=value==null,nexoReputation=normalizeNexoReputation(value?.nexoReputation,!fresh);
  const recon=normalizeRecon(value?.recon,issued);
  const mercenaryWounds=sanitizeCampaignWounds(value?.mercenaryWounds);
  const jammerDeployment=normalizeJammerDeployment(value?.jammerDeployment,issued,count(value?.settled));
  const instances=initializeWeaponInstances(equipmentUnits.weapons,value?.weaponInstances);
  const deployment=normalizeWeaponDeployment(value?.weaponDeployment,issued,instances.ok?instances.ledger:null);
- return {...(Object.keys(mercenaryWounds).length?{mercenaryWounds}:{}),...(value?.mercenaryFinance?{mercenaryFinance:normalizeAdvanceFinance(value.mercenaryFinance,issued,count(value?.settled))}:{}),...(value?.mercenary?{mercenary:normalizeMercenary(value.mercenary,issued,count(value?.settled))}:{}),...(jammerDeployment?{jammerDeployment}:{}),...(deployment?{weaponDeployment:deployment}:{}),weaponInstances:instances.ok?instances.ledger:null,...(recon?{recon}:{}),balance:Number.isSafeInteger(value?.balance)&&value.balance>=0?value.balance:STARTING_CREDITS,issued,settled:Math.min(issued,count(value?.settled)),ownedWeapons:normalizeWeaponLicenses(Object.keys(equipmentUnits.weapons)).filter(id=>Object.hasOwn(equipmentUnits.weapons,id)),...(starterUnitsSold(value?.starterUnitsSold)?{starterUnitsSold:starterUnitsSold(value.starterUnitsSold)}:{}),ownedAccessories:normalizeAccessoryLicenses(Object.keys(equipmentUnits.accessories)),gadgetStock:normalizeGadgetStock(fresh?{jammers:0,vendorJammers:1}:value?.gadgetStock),ammoStock:normalizeAmmoStock(value?.ammoStock),vendorStock:fresh?initialNexoStock():normalizeVendorStock(value?.vendorStock),nexoReputation,nexoSpecialOffer:normalizeSpecialOffer(value?.nexoSpecialOffer),equipmentUnits};
+ return {...recruitment,...(Object.keys(mercenaryWounds).length?{mercenaryWounds}:{}),...(value?.mercenaryFinance?{mercenaryFinance:normalizeAdvanceFinance(value.mercenaryFinance,issued,count(value?.settled))}:{}),...(value?.mercenary?{mercenary:normalizeMercenary(value.mercenary,issued,count(value?.settled))}:{}),...(jammerDeployment?{jammerDeployment}:{}),...(deployment?{weaponDeployment:deployment}:{}),weaponInstances:instances.ok?instances.ledger:null,...(recon?{recon}:{}),balance:Number.isSafeInteger(value?.balance)&&value.balance>=0?value.balance:STARTING_CREDITS,issued,settled:Math.min(issued,count(value?.settled)),ownedWeapons:normalizeWeaponLicenses(Object.keys(equipmentUnits.weapons)).filter(id=>Object.hasOwn(equipmentUnits.weapons,id)),...(starterUnitsSold(value?.starterUnitsSold)?{starterUnitsSold:starterUnitsSold(value.starterUnitsSold)}:{}),ownedAccessories:normalizeAccessoryLicenses(Object.keys(equipmentUnits.accessories)),gadgetStock:normalizeGadgetStock(fresh?{jammers:0,vendorJammers:1}:value?.gadgetStock),ammoStock:normalizeAmmoStock(value?.ammoStock),vendorStock:fresh?initialNexoStock():normalizeVendorStock(value?.vendorStock),nexoReputation,nexoSpecialOffer:normalizeSpecialOffer(value?.nexoSpecialOffer),equipmentUnits};
 }
 export function readEconomy(storage){
  const choices=readDeployment(storage);let data=null;
@@ -361,4 +363,19 @@ export function buyNexoSpecialEdition(storage,expectedRun){
  const next=sanitizeEconomy({...record,balance:record.balance-plan.price,equipmentUnits:{...record.equipmentUnits,weapons},weaponInstances:ledger,nexoSpecialOffer:null});
  if(!next.weaponInstances)return reject('invalid-ledger');
  return writeEconomy(storage,next)?{accepted:true,price:plan.price,record:next,serial}:reject('storage');
+}
+
+// No UI can charge until deployment can select contracted identities.
+// Record the debit and identity together; a failed write cannot half-hire.
+export function quoteRecruitment(storage,id){
+ return recruitmentQuote(readEconomy(storage),id);
+}
+export function hireRecruit(storage,id,expected){
+ const record=readEconomy(storage),quote=recruitmentQuote(record,id);
+ const reject=reason=>({accepted:false,reason,record});
+ if(!quote.ok)return reject(quote.reason);
+ if(!expected||!['id','serviceId','cost','issued'].every(key=>expected[key]===quote[key]))return reject('stale');
+ const hire={id,serviceId:quote.serviceId,signedAfterRun:record.issued};
+ const next={...record,balance:record.balance-quote.cost,recruitment:{version:1,hired:[...(record.recruitment?.hired??[]),hire]}};
+ return writeEconomy(storage,next)?{accepted:true,record:next,hire}:reject('storage');
 }

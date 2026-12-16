@@ -795,3 +795,28 @@
  object-fit:cover;
  object-position:center;
 }
+
+/* Approved room art replaces only the service navigation surface. The four
+   native controls remain accessible, with the old layout on narrow screens
+   and whenever the asset fails or does not match the scene geometry. */
+#fixer-market .nexo-station-panorama{display:none;}
+@media(min-width:1000px){
+ #fixer-market[open] .nexo-service-nav[data-nexo-station-art=ready]{
+  position:relative;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));
+  aspect-ratio:4/3;min-height:0;gap:0;padding:0;isolation:isolate;overflow:hidden;
+ }
+ #fixer-market .nexo-service-nav[data-nexo-station-art=ready] .nexo-station-panorama:not([hidden]){
+  display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none;z-index:-1;
+ }
+ #fixer-market[open] .nexo-service-nav[data-nexo-station-art=ready] button{
+  display:flex;align-items:flex-end;justify-content:center;min-height:44px;width:100%;height:100%;margin:0;padding:5px 3px;
+  border:1px solid transparent;border-radius:0;box-shadow:none;background:linear-gradient(transparent 62%,#111b17db);
+  color:#f1e4c8;text-shadow:0 1px 3px #000;white-space:normal;text-align:center;
+ }
+ #fixer-market[open] .nexo-service-nav[data-nexo-station-art=ready] button::before{display:none;}
+ #fixer-market[open] .nexo-service-nav[data-nexo-station-art=ready] button[aria-pressed=true],
+ #fixer-market[open] .nexo-service-nav[data-nexo-station-art=ready] button:hover{
+  border-color:#c6a76c;background:radial-gradient(ellipse,#d8bb7133,transparent 70%),linear-gradient(transparent 62%,#111b17e8);
+ }
+ #fixer-market[open] .nexo-service-nav[data-nexo-station-art=ready] button:focus-visible{outline:2px solid #ffe0a2;outline-offset:-3px;}
+}

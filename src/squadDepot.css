@@ -305,3 +305,19 @@
  #squad-stock .depot-reserve-unit .depot-rack-tag{display:block;}
  #squad-stock .depot-reserve-heading,#squad-stock .depot-display-editor>summary{min-height:44px;box-sizing:border-box;}
 }
+
+/* Serial-level assignment markers never infer an owner from model counts. */
+#squad-stock .depot-rack-owner{margin-left:3px;padding-left:3px;border-left:1px solid #9a8b67;color:#e5c992;}
+#squad-stock .depot-serial-assignment{display:block;color:#b9c3aa;font-size:.75rem;}
+#squad-stock [data-inspection-mode=single] .depot-record:has([data-stock-serial]) .depot-record-detail{display:none;}
+
+/* Exact visible model labels distinguish the temporary family props.
+   Keep the compact scene readable, and rely on the full picker on mobile. */
+#squad-stock #stock-list .depot-live-rack .depot-rack-unit{grid-template-rows:minmax(0,1fr) auto;gap:0;}
+#squad-stock .depot-live-rack .depot-rack-tag{display:flex;align-items:center;justify-content:center;max-width:100%;min-width:0;box-sizing:border-box;font-size:clamp(7px,.63vw,10px);white-space:nowrap;gap:3px;padding:2px 3px;}
+#squad-stock .depot-rack-model-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#e5d7b6;font:600 clamp(7px,.63vw,10px)/1.15 system-ui;}
+#squad-stock .depot-live-rack .depot-rack-owner{flex-shrink:0;margin-left:0;}
+#squad-stock .depot-rack-cutout{display:block;width:100%;height:100%;object-fit:contain;pointer-events:none;}
+#squad-stock .depot-rack-cutout[hidden]{display:none;}
+#squad-stock .depot-rack-sprite[data-art-state=model]{background-image:none;}
+@media(max-width:600px){#squad-stock .depot-live-rack .depot-rack-tag{display:none;}#squad-stock #stock-list .depot-live-rack .depot-rack-unit{grid-template-rows:minmax(0,1fr);}}

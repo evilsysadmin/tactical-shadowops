@@ -37,7 +37,7 @@ jobs:
           set -euo pipefail
           [[ "$SOURCE_SHA" =~ ^[a-f0-9]{40}$ ]]
           if [[ -z "$INFRA_ACTIONS_TOKEN" ]]; then
-            echo '::error::SHADOWOPS_INFRA_ACTIONS_TOKEN missing; scheduled Infra reconciliation remains active.'
+            echo '::error::SHADOWOPS_INFRA_ACTIONS_TOKEN missing; rerun signal or request manual Infra release after fixing credential.'
             exit 1
           fi
           # No checkout: privileged workflow_run executes only this trusted workflow.
@@ -72,7 +72,7 @@ jobs:
             cat "$tmp/err" >&2
             if ! transient; then exit "$rc"; fi
             if (( attempt == 5 )); then
-              echo '::error::GITHUB_UPSTREAM_UNAVAILABLE attempts=5; scheduled Infra reconciliation remains active.'
+              echo '::error::GITHUB_UPSTREAM_UNAVAILABLE attempts=5; inspect dispatch result and recover explicitly.'
               exit "$rc"
             fi
             delay=$(( (1 << attempt) + RANDOM % 3 ))

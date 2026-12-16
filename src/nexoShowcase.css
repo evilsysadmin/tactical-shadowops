@@ -503,3 +503,82 @@
  #fixer-market .nexo-service-item[data-service-serial]>button{align-self:end;max-width:none}
  #fixer-market .nexo-service-item[data-service-serial]>small:not(:first-child){grid-column:1/-1}
 }
+
+
+/* Weapon rack: all offers in the active category are visible and comparable.
+   The native trade buttons and full technical details stay on each item. */
+#fixer-market[open]>#market-list[data-catalog=grid],
+#fixer-market[open][data-art-state=ready]>#market-list[data-catalog=grid]{
+ grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));
+ align-content:start;align-items:start;gap:10px;
+}
+#fixer-market #market-list[data-catalog=grid]>.armory-item{
+ display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto;
+ min-width:0;padding:9px 10px;gap:5px;border:1px solid #8b795a;border-radius:2px;
+ background:radial-gradient(ellipse at 30% 18%,#4b493832,transparent 58%),linear-gradient(140deg,#28312e,#172020 75%);
+ box-shadow:0 4px 8px #0005,inset 0 1px #e6d3a315;filter:none;
+}
+#fixer-market #market-list[data-catalog=grid]>.armory-item:focus-visible{
+ outline:2px solid #e8c47e;outline-offset:-2px;
+}
+#fixer-market #market-list[data-catalog=grid]>.armory-item .fixer-item-head{
+ grid-template-columns:minmax(0,1fr) auto;gap:4px;padding:0;border:0;background:none;box-shadow:none;
+}
+#fixer-market #market-list[data-catalog=grid] .fixer-item-kind{display:none}
+#fixer-market #market-list[data-catalog=grid] .fixer-item-head strong{
+ font:600 clamp(1rem,1.3vw,1.28rem)/1.15 Georgia,serif;color:#e8d8b8;
+}
+#fixer-market #market-list[data-catalog=grid] .fixer-item-head .armory-identity{
+ font-size:.62rem;line-height:1.25;color:#aab8ad;
+}
+#fixer-market #market-list[data-catalog=grid] .fixer-item-ownership{
+ background:none;border:0;font-size:.57rem;white-space:normal;color:#c5c6ad;align-self:start;
+}
+#fixer-market #market-list[data-catalog=grid]>.armory-item>.weapon-family-art{
+ position:relative;width:100%;margin:0;min-width:0;background:#252e29;border:1px solid #73664e;box-shadow:inset 0 0 12px #0006;
+}
+#fixer-market #market-list[data-catalog=grid] .weapon-art-viewport{
+ height:94px;min-height:0;max-height:94px;aspect-ratio:auto;
+ background:repeating-linear-gradient(110deg,#b6a58b09 0 1px,transparent 1px 5px),linear-gradient(140deg,#414239,#252d29);
+}
+#fixer-market #market-list[data-catalog=grid] .weapon-art-viewport img{
+ position:absolute;inset:0;width:100%;height:100%;object-fit:contain;max-height:none;background:transparent;
+}
+#fixer-market #market-list[data-catalog=grid] .weapon-family-art figcaption{
+ position:absolute;inset:0 auto auto 0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;padding:0;border:0;
+}
+#fixer-market #market-list[data-catalog=grid] .market-price:not([data-basic=true]){
+ justify-self:start;display:flex;align-items:baseline;gap:5px;
+ padding:4px 8px;background:linear-gradient(125deg,#d9c39b,#b9a17c);
+ border:1px solid #ad8b59;border-radius:2px;color:#382919;
+ font:700 1.15rem/1.2 Georgia,serif;box-shadow:1px 2px 0 #715d3a;
+}
+#fixer-market #market-list[data-catalog=grid] .market-price small{font-size:.65rem;color:#59432b;margin:0}
+#fixer-market #market-list[data-catalog=grid] :is(.market-vendor-stock,[data-weapon-stock]){
+ font-size:.65rem;line-height:1.25;margin:0;color:#c6cbbd;
+}
+#fixer-market #market-list[data-catalog=grid] .fixer-item-actions{display:grid;gap:4px}
+#fixer-market #market-list[data-catalog=grid] .fixer-item-actions button{width:100%;min-height:44px;font-size:.76rem;padding:5px;white-space:normal}
+#fixer-market #market-list[data-catalog=grid] .fixer-item-metrics{gap:4px;border-top:1px dashed #80715266;padding-top:3px}
+#fixer-market #market-list[data-catalog=grid] .fixer-item-metrics>span{padding:2px 4px;background:none;border:0;border-radius:0;gap:0}
+#fixer-market #market-list[data-catalog=grid] .fixer-item-metrics small{font-size:.61rem}
+#fixer-market #market-list[data-catalog=grid] .fixer-item-metrics b{font-size:.81rem}
+#fixer-market #market-list[data-catalog=grid] .fixer-item-details{padding:3px 0;background:none;border:0;border-top:1px solid #78694d66;font-size:.75rem}
+#fixer-market #market-list[data-catalog=grid]>.nexo-show-all,#fixer-market #market-list[data-catalog=grid]>p{grid-column:1/-1}
+@media(min-width:1000px){
+ #fixer-market[open]>#market-list[data-catalog=grid],#fixer-market[open][data-art-state=ready]>#market-list[data-catalog=grid]{
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  /* Keep the scrollport and positioned descendants within the assigned
+     merchandise track, even when the rack has several rows. */
+  position:relative;contain:layout paint;min-block-size:0;
+  grid-template-rows:none;grid-auto-rows:max-content;
+  overflow:auto;box-sizing:border-box;
+ }
+}
+@media(min-width:1500px){
+ #fixer-market[open]>#market-list[data-catalog=grid],#fixer-market[open][data-art-state=ready]>#market-list[data-catalog=grid]{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(max-width:620px){
+ #fixer-market[open]>#market-list[data-catalog=grid]{grid-template-columns:minmax(0,1fr)}
+ #fixer-market #market-list[data-catalog=grid] .weapon-art-viewport{height:80px;max-height:80px}
+}

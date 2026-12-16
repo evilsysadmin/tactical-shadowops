@@ -1444,7 +1444,10 @@ function premiumActor(p,hostile,fx){
  const directional=aim??walk??idle;
  const texture=directional?.texture??'premium-'+key,frame=directional?.frame??pose.frame;
  applyActorFrame(sprite,{texture,frame,size:pose.size,directional:!!directional,falling,fallProgress:fx.fall,motionScale:motion.scale});
- sprite.setPosition(p.x*S+fx.dx,p.y*S+fx.dy).setRotation(directional?.rotation??pose.rotation).setVisible(true).setAlpha(p.hidden!=null?.38:1);
+ // Directional guards reuse their own stance for travel until matching
+ // walk art exists. A subtle stride-synced bob keeps the motion readable.
+ const guardBob=hostile&&idle&&motion.moving&&!falling?(motion.scale-1)*36:0;
+ sprite.setPosition(p.x*S+fx.dx,p.y*S+fx.dy+guardBob).setRotation(directional?.rotation??pose.rotation).setVisible(true).setAlpha(p.hidden!=null?.38:1);
  if(fx.hit>0)sprite.setTint(0xffd0b6);else if(p.disguised)sprite.setTint(0xe8b98c);else sprite.clearTint();
  sprite.setDepth(p.hp===0&&!falling?.5:2);
  return true;

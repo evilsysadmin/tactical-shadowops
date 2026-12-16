@@ -43,7 +43,7 @@ import {renderSquadStock} from './squadStockView.js';
 import {createNexoServices} from './nexoServices.js';
 import {fixerTradeReply,showFixerReaction} from './fixerDialogue.js';
 import {jammerDeploymentPlan,tradeJammers,jammerRecoveryEvidence,lootedJammerRecovery} from './gadgetStock.js';
-import {commitHelixChoice,acceptSideJobAdvance,cancelSideJobAdvance,lostContractRecoveryStatus,recoverLostContract,corruptContractRecoveryStatus,recoverCorruptContract,tradeJammerStock,identifyEquipmentUnit,maintainEquipmentUnit,quoteMercenaryTreatment,treatMercenary,readEconomy,buyReconnaissance,beginEconomyRunWithStock,settleEconomyRun,initializeEconomyLicenses,buyEquipmentUnit,sellEquipmentUnit,buyStockLots,sellStockLots} from './economy.js';
+import {commitHelixChoice,acceptSideJobAdvance,cancelSideJobAdvance,lostContractRecoveryStatus,recoverLostContract,corruptContractRecoveryStatus,recoverCorruptContract,tradeJammerStock,identifyEquipmentUnit,maintainEquipmentUnit,quoteMercenaryTreatment,treatMercenary,readEconomy,buyReconnaissance,beginEconomyRunWithStock,settleEconomyRun,initializeEconomyLicenses,buyEquipmentUnit,buyNexoSpecialEdition,sellEquipmentUnit,buyStockLots,sellStockLots} from './economy.js';
 import {createStockView} from './stockView.js';
 import {createAccessoryMarketView} from './accessoryMarketView.js';
 import {readAudioPreferences,writeAudioPreferences,audioChannelEnabled} from './audioPreferences.js';
@@ -1005,7 +1005,7 @@ function renderCareerGains(report){
 }
 function tone(freq=420){if(!effectsOn())return;try{audio??=new (window.AudioContext||window.webkitAudioContext)();audio.resume().catch(()=>{});const o=audio.createOscillator(),g=audio.createGain();o.frequency.setValueAtTime(freq,audio.currentTime);g.gain.setValueAtTime(.05*effectsLevel(),audio.currentTime);g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+.12);o.connect(g);g.connect(effectsOutput(audio));o.start();o.stop(audio.currentTime+.13);}catch{}}
 let dossierIndex=0;
-const armoryOptions={getSim:()=>sim,getIndex:()=>dossierIndex,getWallet:()=>readEconomy(deploymentStorage()),getChoices:()=>captureDeployment(sim),buy:id=>buyEquipmentUnit(deploymentStorage(),'weapons',id),sell:id=>sellEquipmentUnit(deploymentStorage(),'weapons',id,captureDeployment(sim)),onChange:()=>{writeDeployment(deploymentStorage(),sim);renderEconomyBalance();clearPreview();sync();}};
+const armoryOptions={getSim:()=>sim,getIndex:()=>dossierIndex,getWallet:()=>readEconomy(deploymentStorage()),getChoices:()=>captureDeployment(sim),buy:id=>buyEquipmentUnit(deploymentStorage(),'weapons',id),buySpecial:run=>buyNexoSpecialEdition(deploymentStorage(),run),sell:id=>sellEquipmentUnit(deploymentStorage(),'weapons',id,captureDeployment(sim)),onChange:()=>{writeDeployment(deploymentStorage(),sim);renderEconomyBalance();clearPreview();sync();}};
 const armoryView=createArmoryView(armoryOptions);
 const marketView=createArmoryView({...armoryOptions,mode:'market'});
 const stockView=createStockView({getWallet:armoryOptions.getWallet,canTrade:()=>briefing&&sim.canConfigureArmory(),buy:id=>buyStockLots(deploymentStorage(),id),sell:id=>sellStockLots(deploymentStorage(),id),onChange:()=>{renderEconomyBalance();sync();}});

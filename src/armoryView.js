@@ -1,3 +1,4 @@
+import {SPECIAL_EDITION,specialOfferPlan,specialOfferAccessible} from './nexoSpecialEdition.js';
 import {armoryArtAccessory,createWeaponArt,createCatalogWeaponArt} from './weaponArt.js';
 import {ARMORY,FIRE_MODES,armoryAssignmentReason,weaponDefinition,STARTER_WEAPON} from './loadout.js';
 import {equipmentUnitTradePlan} from './equipmentUnitTrade.js';
@@ -29,7 +30,7 @@ function statRows(weapon,reference){
  }
  return list;
 }
-export function createArmoryView({getSim,getIndex,onChange,getWallet,buy,sell,getChoices,mode='equipment'}){
+export function createArmoryView({getSim,getIndex,onChange,getWallet,buy,sell,buySpecial,getChoices,mode='equipment'}){
  const market=mode==='market',prefix=market?'market-':'armory-';
  const slot=document.getElementById('armory-slot'),list=document.getElementById(prefix+'list'),status=document.getElementById(prefix+'status');
  const category=document.getElementById(prefix+'category'),filter=market?document.getElementById('market-filter'):null,sort=market?document.getElementById('market-sort'):null,reset=market?null:document.getElementById('armory-reset');let signature='',notice='';
@@ -51,7 +52,7 @@ export function createArmoryView({getSim,getIndex,onChange,getWallet,buy,sell,ge
   const allowed=sim.canConfigureArmory(),key=market?null:slot.value,equipped=market?null:a.loadout.slots[key].weapon,filterValue=market?filter.value:'owned';
   const wallet=getWallet(),choices=getChoices();
   const fittedSlot=market?null:a.loadout.slots[key];
-  const stamp=JSON.stringify([index,key,equipped,fittedSlot?.accessory??null,a?.loadout.slots.primary.weapon,allowed,category.value,filterValue,sort?.value,wallet.balance,wallet.ownedWeapons,wallet.equipmentUnits,wallet.vendorStock,wallet.weaponInstances,choices,notice]);if(stamp===signature)return;signature=stamp;
+  const stamp=JSON.stringify([index,key,equipped,fittedSlot?.accessory??null,a?.loadout.slots.primary.weapon,allowed,category.value,filterValue,sort?.value,wallet.balance,wallet.ownedWeapons,wallet.equipmentUnits,wallet.vendorStock,wallet.weaponInstances,wallet.nexoReputation,wallet.nexoSpecialOffer,choices,notice]);if(stamp===signature)return;signature=stamp;
   accessoryView?.refresh();
   if(reset)reset.disabled=!allowed||a.loadout.slots.primary.weapon===STARTER_WEAPON.id||!canAssign(wallet,choices,a.name,'primary',STARTER_WEAPON.id);
   if(market){document.getElementById('fixer-funds').textContent=wallet.balance+' CR';say(currentFixerReaction(dialogue?.closest('dialog'))||fixerGreeting(wallet));}
@@ -67,7 +68,9 @@ export function createArmoryView({getSim,getIndex,onChange,getWallet,buy,sell,ge
   if(market){list.dataset.catalog='grid';delete list.dataset.showcase;}
   list.replaceChildren();
   const inventory=marketInventory(wallet,category.value,filterValue,sort?.value);
-  if(!inventory.length){
+  const special=market&&buySpecial&&specialOfferAccessible(wallet)?specialOfferPlan(wallet,wallet.nexoSpecialOffer.edition.sourceRun):null;
+  const specialVisible=special&&weaponDefinition(special.offer.model)?.category===category.value&&(filterValue==='all'||filterValue==='affordable'&&special.ok);
+  if(!inventory.length&&!specialVisible){
    const empty=document.createElement('p');empty.className='briefing-note';
    empty.textContent=filterValue==='owned'?'No tienes equipo de esta categoría.':filterValue==='affordable'?'No hay compras disponibles con tus fondos actuales.':'Nexo todavía no ofrece material de esta categoría.';
    list.append(empty);
@@ -101,7 +104,7 @@ export function createArmoryView({getSim,getIndex,onChange,getWallet,buy,sell,ge
     if(primary)trade.dataset.trade=w.id;
     if(kind==='buy')trade.dataset.buyUnit=w.id;else trade.dataset.sellUnit=w.id;
     trade.disabled=!allowed||!plan.ok;
-    trade.textContent=plan.reason==='starter'?'Equipo básico':kind==='buy'?(plan.reason==='reputation'?'Reservado':plan.reason==='sold-out'?'Agotado':'Comprar'):plan.reason==='equipped'?'En uso · '+plan.refund+' CR':'Vender · '+plan.refund+' CR';
+    trade.textContent=plan.reason==='starter'?'Equipo básico':kind==='buy'?(plan.reason==='reputation'?'Reservado':plan.reason==='sold-out'?'Agotado':'Comprar'):plan.reason==='rare-unit'?'Ejemplar reservado':plan.reason==='equipped'?'En uso · '+plan.refund+' CR':'Vender · '+plan.refund+' CR';
     trade.title=({reputation:'Nexo exige más confianza para este material',funds:'Fondos insuficientes','sold-out':'Agotado en el mercado',equipped:'No quedan unidades libres para vender',starter:'Equipo básico no vendible'}[plan.reason]||'');
     trade.onclick=()=>{if(!getSim().canConfigureArmory())return;const result=kind==='sell'?sell(w.id):buy(w.id);showFixerReaction(dialogue?.closest('dialog'),fixerTradeReply(result,kind,w.name),result);notice=result.accepted?(kind==='sell'?'Venta registrada: +'+result.refund:'Compra registrada: −'+result.price)+' CR':({storage:'No se pudo guardar la operación',equipped:'No quedan unidades libres',funds:'Fondos insuficientes','not-owned':'Modelo no adquirido'}[result.reason]||'Operación no disponible');signature='';onChange();refresh();};actions.append(trade);
    };
@@ -120,6 +123,18 @@ export function createArmoryView({getSim,getIndex,onChange,getWallet,buy,sell,ge
    const details=document.createElement('details');details.className='fixer-item-details';const summary=document.createElement('summary');summary.textContent=market?'Ver estadísticas':'Comparar estadísticas';if(!masked)details.append(summary,statsLabel,stats,modes);if(market)details.open=openDetails.has(w.id);
    const stockLine=document.createElement('small');stockLine.className='briefing-note';stockLine.dataset.weaponStock=w.id;stockLine.textContent=stock.owned+' en propiedad · '+stock.assigned+' asignadas · '+stock.available+' libres'+(stock.shortage?' · Revisar asignación':'');
    card.append(head);const art=market?createCatalogWeaponArt(w.id):masked&&!knowledge.artId?null:createWeaponArt(w.id,document,'',armoryArtAccessory(w.id,fittedSlot));if(art)card.append(art);if(market){card.append(marketPriceLabel(w.id,buyPlan.price,w.id===STARTER_WEAPON.id));if(w.id!==STARTER_WEAPON.id){const supply=document.createElement('small');supply.className='market-vendor-stock';supply.textContent=buyPlan.reason==='reputation'?'Nexo: acceso reservado':buyPlan.vendor?'Nexo: '+buyPlan.vendor+' disponibles':'Nexo: agotado';card.append(supply);}}if(market){card.append(stockLine,actions,quick);if(!masked)card.append(details);}else{card.append(quick,stockLine);if(!masked)card.append(details);card.append(actions);}list.append(card);
+  }
+  if(specialVisible){
+   const offer=special.offer,weapon=weaponDefinition(offer.model),plan=special;
+   const card=document.createElement('article');card.className='armory-item';card.dataset.specialOffer=String(offer.edition.sourceRun);card.tabIndex=-1;
+   const head=document.createElement('div');head.className='fixer-item-head';const title=document.createElement('strong');title.textContent=weapon.name+' · '+SPECIAL_EDITION.name;head.append(title);card.append(head);
+   const art=createCatalogWeaponArt(weapon.id);if(art)card.append(art);
+   card.append(marketPriceLabel('special-'+offer.edition.sourceRun,plan.price));
+   const note=document.createElement('small');note.className='nexo-special-note';note.textContent='Ejemplar excepcional · desgaste reducido (aprox. 15 %) · una unidad';card.append(note);
+   const actions=document.createElement('div');actions.className='fixer-item-actions';
+   const button=document.createElement('button');button.type='button';button.textContent='Adquirir ejemplar';button.disabled=!allowed||!plan.ok;button.dataset.buySpecial=String(offer.edition.sourceRun);
+   button.onclick=()=>{if(!getSim().canConfigureArmory())return;const result=buySpecial(offer.edition.sourceRun);showFixerReaction(dialogue?.closest('dialog'),fixerTradeReply(result,'buy',weapon.name+' · '+SPECIAL_EDITION.name),result);notice=result.accepted?'Ejemplar #'+result.serial+' incorporado':'Operación no disponible';signature='';onChange();refresh();const next=list.querySelector('[data-market-weapon]')||document.querySelector('.nexo-filters-toggle');next?.focus({preventScroll:true});};
+   actions.append(button);card.append(actions);list.prepend(card);
   }
   if(market&&(previousTrade||previousCard)){
    const cards=[...list.querySelectorAll('[data-market-weapon]')],card=cards.find(c=>c.dataset.marketWeapon===(previousTrade?.id??previousCard));

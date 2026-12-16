@@ -13,8 +13,8 @@ test('the service log shows people rather than generations or internal IDs',()=>
  assert.deepEqual(personnelIdentity(outcome.roster.fallen[0]),original);
 });
 test('recruitment contacts are distinct people and do not enter the active roster',()=>{
- assert.equal(recruitmentContacts.length,3);
- assert.equal(new Set(recruitmentContacts.map(row=>row.id)).size,3);
+ assert.equal(recruitmentContacts.length,6);
+ assert.equal(new Set(recruitmentContacts.map(row=>row.id)).size,6);
  assert.ok(recruitmentContacts.every(row=>row.history&&row.terms&&row.trade));
  assert.deepEqual(initialRoster().active.map(row=>row.serviceId),['Vega','Echo']);
 });

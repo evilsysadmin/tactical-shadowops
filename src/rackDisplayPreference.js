@@ -23,3 +23,12 @@ export function writeRackPreference(storage,serials){
  if(!storage||normalized.length!==MAIN_RACK_CAPACITY)return false;
  try{storage.setItem(RACK_DISPLAY_KEY,JSON.stringify(normalized));return true;}catch{return false;}
 }
+
+ // Replace one displayed serial in its exact position. No changes to stock.
+export function planRackSwap(units,preferred,incoming,outgoing){
+ if(!Array.isArray(units)||!units.every(u=>Number.isSafeInteger(u.serial)&&u.serial>0)||
+  new Set(units.map(u=>u.serial)).size!==units.length)return null;
+ const {main,reserve}=splitRackInventory(units,preferred);
+ if(main.length!==MAIN_RACK_CAPACITY||!reserve.some(u=>u.serial===incoming)||!main.some(u=>u.serial===outgoing))return null;
+ return main.map(u=>u.serial===outgoing?incoming:u.serial);
+}

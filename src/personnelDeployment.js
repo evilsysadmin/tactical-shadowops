@@ -1,24 +1,24 @@
-import {ROSTER_SLOTS,validateRoster} from './operativeRoster.js';
-import {normalizeRecruitment,recruitmentContacts} from './mercenaryRecruitment.js';
+import {ROSTER_SLOTS} from './operativeRoster.js';
+import {companyFromLegacyRoster,validateCompanyRoster,planCompanyDeployment} from './companyRoster.js';
+import {normalizeRecruitment} from './mercenaryRecruitment.js';
 import {serviceIdentity} from './operativeIdentity.js';
 
-// Pure briefing projection. Two tactical positions remain a simulation
-// detail; the personnel occupying them are independent service identities.
-// A contracted person must be explicitly available from the caller's future
-// lifecycle policy. Until that exists the default excludes all recruits.
-export function deploymentCandidates(roster,wallet,availableContractIds=[]){
- const current=validateRoster(roster);
- if(!current||!wallet||!Number.isSafeInteger(wallet.issued)||wallet.issued<0||!Array.isArray(availableContractIds))return null;
+// One membership authority. Legacy rosters project into the v2 contract
+// without writing a migration. A signed contract alone never admits a hire.
+function eligibleCompany(roster,wallet){
+ const company=roster?.version===2?validateCompanyRoster(roster):companyFromLegacyRoster(roster);
+ if(!company||!wallet||!Number.isSafeInteger(wallet.issued)||wallet.issued<0)return null;
  const recruitment=Object.hasOwn(wallet,'recruitment')?normalizeRecruitment(wallet.recruitment,wallet.issued):{version:1,hired:[]};
  if(!recruitment)return null;
- const available=new Set(availableContractIds);
- const excluded=new Set(current.fallen.map(row=>row.serviceId));
- const originals=current.active.map(row=>({serviceId:row.serviceId,alias:row.slot,origin:'roster'}));
- const contracted=recruitment.hired.filter(row=>available.has(row.serviceId)&&!excluded.has(row.serviceId)).map(row=>({
-  serviceId:row.serviceId,alias:recruitmentContacts.find(profile=>profile.id===row.id).alias,origin:'contract'
- }));
- const all=[...originals,...contracted];
- return new Set(all.map(row=>row.serviceId)).size===all.length?all:null;
+ const contracted=new Set(recruitment.hired.map(row=>row.serviceId));
+ // An admitted recruit must still have its real signed contract.
+ if(company.members.some(row=>row.serviceId.startsWith('merc-')&&!contracted.has(row.serviceId)))return null;
+ return {company,contracted};
+}
+export function deploymentCandidates(roster,wallet){
+ const eligible=eligibleCompany(roster,wallet);
+ if(!eligible)return null;
+ return eligible.company.members.map(row=>({serviceId:row.serviceId,alias:row.callsign,origin:eligible.contracted.has(row.serviceId)?'contract':'roster'}));
 }
 export function normalizeDeploymentSelection(value){
  if(value?.version!==1||!Number.isSafeInteger(value.run)||value.run<1||!Array.isArray(value.positions)||value.positions.length!==ROSTER_SLOTS.length)return null;
@@ -32,14 +32,14 @@ export function normalizeDeploymentSelection(value){
 }
 // Plan only before the run is issued. Do not write, charge or equip here.
 // Once issued, resume must use this snapshot rather than current preferences.
-export function planDeploymentSelection(roster,wallet,selectedIds,availableContractIds=[]){
- const candidates=deploymentCandidates(roster,wallet,availableContractIds);
- if(!candidates)return {ok:false,reason:'invalid-personnel'};
+export function planDeploymentSelection(roster,wallet,selectedIds){
+ const eligible=eligibleCompany(roster,wallet);
+ if(!eligible)return {ok:false,reason:'invalid-personnel'};
  if(wallet.issued!==wallet.settled)return {ok:false,reason:'deployed'};
  if(wallet.issued===Number.MAX_SAFE_INTEGER)return {ok:false,reason:'overflow'};
- if(!Array.isArray(selectedIds)||selectedIds.length!==ROSTER_SLOTS.length||new Set(selectedIds).size!==selectedIds.length||
-  !selectedIds.every(id=>candidates.some(row=>row.serviceId===id)))return {ok:false,reason:'invalid-selection'};
- const selection=normalizeDeploymentSelection({version:1,run:wallet.issued+1,positions:ROSTER_SLOTS.map((slot,i)=>({slot,serviceId:selectedIds[i]}))});
+ const planned=planCompanyDeployment(eligible.company,eligible.company.revision,selectedIds);
+ if(!planned.ok)return {ok:false,reason:planned.reason==='overflow'?'overflow':'invalid-selection'};
+ const selection=normalizeDeploymentSelection({version:1,run:wallet.issued+1,positions:planned.company.deployed});
  return {ok:true,selection};
 }
 export function deploymentSelectionMatchesMission(snapshot,run,agents){

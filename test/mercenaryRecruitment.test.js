@@ -43,3 +43,14 @@ test('a failed wallet write preserves the credits, identity and ability to retry
  assert.equal(readEconomy(storage).balance,100);
  assert.ok(hireRecruit(storage,'lince',quote).accepted);
 });
+
+test('expanded catalog uses the existing atomic hiring contract and stable service identities',()=>{
+ const {storage}=setup({balance:300});
+ for(const [id,fee] of [['sable',65],['brick',60],['lumen',70]]){
+  const quote=quoteRecruitment(storage,id);assert.equal(quote.cost,fee);
+  const result=hireRecruit(storage,id,quote);assert.ok(result.accepted);assert.equal(result.hire.serviceId,'merc-'+id);
+  assert.equal(quoteRecruitment(storage,id).reason,'already-hired');
+ }
+ const wallet=readEconomy(storage);assert.equal(wallet.balance,105);
+ assert.deepEqual(wallet.recruitment.hired.map(row=>row.serviceId),['merc-sable','merc-brick','merc-lumen']);
+});

@@ -85,7 +85,7 @@ function stockTile(item,group,wallet,options){
  }else if(group.id==='weapons'){
   if(!item.instances)record.append(stockNode('small','','Estado individual no disponible'));
   for(const unit of item.instances??[]){
-   const service=stockNode('div','depot-service');
+   const service=stockNode('div','depot-service');service.dataset.stockSerial=String(unit.serial);
    service.append(stockNode('small','', '#'+unit.serial+' · '+unit.condition+'/100 · '+weaponConditionLabel(unit.condition)+(unit.edition?' · '+SPECIAL_EDITION.name:'')));
    if(options.maintain&&unit.condition!==100){
     const quote=maintenanceQuote(wallet,unit.serial);
@@ -117,6 +117,9 @@ function selectDepotStation(container,id){
  for(const section of container.querySelectorAll('.depot-shelf'))section.hidden=section.dataset.stockGroup!==id;
 }
 export function renderSquadStock(container,wallet,choices={},options={}){
+ const focused=container.ownerDocument.activeElement;
+ const serviceFocus=container.contains(focused)?focused.closest('[data-identify-serial],[data-maintain-serial]'):null;
+ const serial=serviceFocus?.dataset.identifySerial??serviceFocus?.dataset.maintainSerial;
  const openItems=new Set(Array.from(container.querySelectorAll('.depot-item[open]')).map(node=>node.closest('[data-stock-item]')?.dataset.stockItem));
  const groups=squadStock(wallet,choices);
  const active=groups.some(group=>group.id===container.dataset.depotStation)?container.dataset.depotStation:'weapons';
@@ -140,4 +143,16 @@ export function renderSquadStock(container,wallet,choices={},options={}){
   container.append(section);
  }
  selectDepotStation(container,active);
+ // Rebuilding a serviced row removes its button from the document. Return
+ // focus to the same action if still available, or to the serviced item's
+ // record (identification moves an unknown unit into its named model row).
+ if(serial){
+  const actionKey=serviceFocus.hasAttribute('data-identify-serial')?'identify-serial':'maintain-serial';
+  const same=container.querySelector('[data-'+actionKey+'="'+serial+'"]:not(:disabled)');
+  const record=container.querySelector('[data-stock-serial="'+serial+'"]')?.closest('.depot-item')
+   ??container.querySelector('[data-stock-item="unknown-'+serial+'"] .depot-item');
+  if(same&&!same.closest('[hidden]'))same.focus();
+  else if(record&&!record.closest('[hidden]')){record.open=true;record.querySelector('summary')?.focus();}
+  else container.querySelector('[data-depot-station][aria-pressed="true"]')?.focus();
+ }
 }

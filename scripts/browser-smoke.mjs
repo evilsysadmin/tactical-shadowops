@@ -1320,17 +1320,22 @@ try{
   assert.equal(await stockPage.locator('#fixer-funds').textContent(),'100 CR');
   assert.equal(await stockPage.locator('#market-status').textContent(),'');
   assert.equal(await stockPage.locator('#market-status').evaluate(node=>node.getBoundingClientRect().height),0,'no duplicate balance row before a trade');
-  const purchaseOrder=await stockPage.locator('#market-list .armory-item:visible').first().evaluate(card=>{
-   const actions=card.querySelector('.fixer-item-actions'),metrics=card.querySelector('.fixer-item-metrics'),details=card.querySelector('.fixer-item-details');
-   return !!actions&&!!metrics&&!!details&&Boolean(actions.compareDocumentPosition(metrics)&Node.DOCUMENT_POSITION_FOLLOWING)&&Boolean(actions.compareDocumentPosition(details)&Node.DOCUMENT_POSITION_FOLLOWING);
+  const firstOffer=stockPage.locator('#market-list [data-market-weapon]:visible').first();
+  const purchaseOrder=await firstOffer.evaluate(card=>{
+   const actions=card.querySelector('.fixer-item-actions'),details=card.querySelector('.fixer-item-details');
+   return !!actions&&!!details&&!details.open&&Boolean(actions.compareDocumentPosition(details)&Node.DOCUMENT_POSITION_FOLLOWING);
   });
-  assert.ok(purchaseOrder,'weapon trade comes before statistics in reading and focus order');
-  const counterStyle=await stockPage.locator('#market-list .armory-item:visible').first().evaluate(card=>{
-   const title=card.querySelector('.fixer-item-head'),metrics=card.querySelector('.fixer-item-metrics>span');
-   return {titleBackground:getComputedStyle(title).backgroundColor,metricBackground:getComputedStyle(metrics).backgroundColor};
-  });
-  assert.equal(counterStyle.titleBackground,'rgba(0, 0, 0, 0)','weapon heading is no longer a nested panel');
-  assert.equal(counterStyle.metricBackground,'rgba(0, 0, 0, 0)','weapon metrics are no longer nested cards');
+  assert.ok(purchaseOrder,'weapon trade precedes the closed inspection dossier in reading and focus order');
+  assert.equal(await stockPage.locator('#market-list .fixer-item-metrics').count(),0,'market does not duplicate technical statistics');
+  const inspection=firstOffer.locator('.fixer-item-details');
+  assert.equal(await inspection.locator('meter').count(),4,'inspection retains all four technical metrics');
+  assert.equal(await inspection.locator('meter:visible').count(),0,'technical metrics are hidden before inspection');
+  await inspection.locator('summary').click();
+  assert.equal(await inspection.locator('meter:visible').count(),4,'technical metrics remain visible on demand');
+  await inspection.locator('summary').click();
+  assert.equal(await inspection.locator('meter:visible').count(),0,'inspection closes again');
+  const titleBackground=await firstOffer.locator('.fixer-item-head').evaluate(title=>getComputedStyle(title).backgroundColor);
+  assert.equal(titleBackground,'rgba(0, 0, 0, 0)','weapon heading is no longer a nested panel');
   assert.equal(await stockPage.locator('#market-list .nexo-showcase-nav').count(),0);
   assert.equal(await stockPage.locator('#market-list .armory-item:visible').count(),6,'all pistols are visible in the mobile catalogue');
   await captureNexo(stockPage,'weapons-390',roomSource);

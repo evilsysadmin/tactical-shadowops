@@ -2094,7 +2094,8 @@ try{
   assert.match(await archive.locator('#personnel-active [data-service-id="op-vega-2"]').textContent(),/Relevo de escuadra/);
   assert.match(await archive.locator('#personnel-fallen [data-service-id="Vega"]').textContent(),/convoyes de evacuación/);
   assert.doesNotMatch(await archive.locator('#personnel-active [data-service-id="op-vega-2"]').textContent(),/convoyes de evacuación/);
-  assert.equal(await archive.locator('#personnel-contacts [data-contact]').count(),3);
+  assert.equal(await archive.locator('#personnel-contacts [data-contact]').count(),6);
+  for(const id of ['sable','brick','lumen'])assert.equal(await archive.locator('[data-contact='+id+']').count(),1);
   const marea=archive.locator('[data-contact=marea]');
   await marea.locator('summary').press('Enter');
   assert.match(await marea.locator('p:visible').first().textContent(),/enfermería/);

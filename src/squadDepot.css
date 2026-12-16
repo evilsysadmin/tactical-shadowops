@@ -264,3 +264,27 @@
 #squad-stock [data-inspection-mode=single] .depot-item-name{font-size:1rem;}
 #squad-stock [data-inspection-mode=single] .depot-record{padding:10px 12px;}
 @media(max-width:600px){#squad-stock #stock-list .depot-list-toggle,#squad-stock #stock-list .depot-inspection-clear{min-height:44px;}#squad-stock [data-inspection-mode=single] .depot-item-face{grid-template-columns:90px minmax(0,1fr);}}
+
+/* Additional racks are a separate storage area; the nine exposed weapons
+   never move merely because the player browses the reserve. */
+#squad-stock #stock-list .depot-reserve{grid-column:1/-1;margin:0;padding:0;border:1px solid #6a6d55;background:#1a231c;color:#e0ddce;min-width:0;}
+#squad-stock #stock-list .depot-reserve[hidden],#squad-stock #stock-list .depot-reserve[data-station-active=false]{display:none!important;}
+#squad-stock .depot-reserve-heading,#squad-stock .depot-display-editor>summary{cursor:pointer;padding:12px;color:#dfc999;font-size:.88rem;}
+#squad-stock .depot-reserve-body{padding:10px 12px;display:grid;gap:12px;}
+#squad-stock .depot-reserve-slots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;padding:8px;background:radial-gradient(#9da18832 1px,transparent 1.5px) 0 0/12px 12px,#262e24;border:1px solid #5b6351;}
+#squad-stock #stock-list .depot-reserve-unit{min-height:110px;grid-template-rows:64px auto auto;gap:4px;}
+#squad-stock .depot-reserve-unit-name{font-size:.72rem;color:#d9d4c3;overflow-wrap:anywhere;max-width:100%;}
+#squad-stock .depot-reserve-pager{display:flex;align-items:center;justify-content:center;gap:10px;font-size:.8rem;}
+#squad-stock .depot-reserve-pager[hidden],#squad-stock .depot-display-editor[hidden]{display:none;}
+#squad-stock .depot-display-editor{border-top:1px solid #5a6250;}
+#squad-stock .depot-display-editor-body{padding:0 8px 8px;display:flex;flex-wrap:wrap;gap:8px;}
+#squad-stock .depot-display-status,#squad-stock .depot-display-checklist{width:100%;margin:0;}
+#squad-stock .depot-display-checklist{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:4px;max-height:300px;overflow:auto;}
+#squad-stock .depot-display-choice{display:flex;align-items:center;gap:8px;min-height:44px;padding:4px 8px;background:#252e25;font-size:.8rem;cursor:pointer;}
+#squad-stock .depot-display-choice input{width:18px;height:18px;flex-shrink:0;accent-color:#c4aa71;}
+#squad-stock #stock-list .depot-display-save,#squad-stock #stock-list .depot-display-reset{min-height:44px;padding:6px 12px;width:auto;}
+@media(max-width:600px){
+ #squad-stock #stock-list .depot-reserve-unit{min-height:100px;grid-template-rows:44px auto auto;}
+ #squad-stock .depot-reserve-unit .depot-rack-tag{display:block;}
+ #squad-stock .depot-reserve-heading,#squad-stock .depot-display-editor>summary{min-height:44px;box-sizing:border-box;}
+}

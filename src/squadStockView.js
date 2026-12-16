@@ -1,4 +1,5 @@
 import {mountDepotArt} from './depotArt.js';
+import {MAIN_RACK_CAPACITY,readRackPreference,writeRackPreference,splitRackInventory} from './rackDisplayPreference.js';
 import {SPECIAL_EDITION} from './nexoSpecialEdition.js';
 import {unanalysedWeaponLabel,visibleWeaponArtModel} from './equipmentMarkings.js';
 import {identificationQuote} from './equipmentIdentification.js';
@@ -175,51 +176,105 @@ function inspectRackUnit(container,unit){
  (record??details).scrollIntoView({block:'nearest'});
  details.querySelector('summary')?.focus({preventScroll:true});
 }
-function renderLiveRack(room,container,group){
+function renderLiveRack(room,container,group,options){
  const units=rackDisplayUnits(group);
- const rack=stockNode('div','depot-live-rack');rack.setAttribute('role','group');rack.setAttribute('aria-label','Armas de la escuadra en el bastidor');
+ let preferred=readRackPreference(options.rackStorage);
+ const rack=stockNode('div','depot-live-rack');rack.setAttribute('role','group');rack.setAttribute('aria-label','Armas expuestas en el bastidor principal');
  const slots=stockNode('div','depot-rack-slots');
- const pages=rackPage(units).pages;
  const selectedIndex=units.findIndex(unit=>unit.serial!==null&&String(unit.serial)===container.dataset.rackSelectedSerial);
  if(selectedIndex>=0)container.dataset.rackSelectedItem=units[selectedIndex].itemId;
  else if(container.dataset.rackSelectedSerial){delete container.dataset.rackSelectedSerial;delete container.dataset.rackSelectedItem;}
  else if(!units.some(unit=>unit.itemId===container.dataset.rackSelectedItem))delete container.dataset.rackSelectedItem;
- let page=rackPage(units,container.dataset.rackPage).index;
  const counter=stockNode('span','depot-rack-count');counter.setAttribute('aria-live','polite');
  const picker=stockNode('select','depot-rack-picker');picker.setAttribute('aria-label','Inspeccionar arma del bastidor');
- const pager=stockNode('div','depot-rack-pager');
- const previous=stockNode('button','depot-rack-page','‹'),next=stockNode('button','depot-rack-page','›');
- previous.type=next.type='button';previous.setAttribute('aria-label','Bastidor anterior');next.setAttribute('aria-label','Bastidor siguiente');
- const draw=()=>{
-  container.dataset.rackPage=String(page);
-  slots.replaceChildren();picker.replaceChildren();
-  const placeholder=stockNode('option','','Inspeccionar arma…');placeholder.value='';picker.append(placeholder);
-  const visibleUnits=rackPage(units,page).units;
-  visibleUnits.forEach((unit,index)=>{
-   const option=stockNode('option','',unit.name+(unit.serial!==null?' #'+unit.serial:''));option.value=String(index);picker.append(option);
-  });
-  picker.disabled=!visibleUnits.length;picker.value='';
-  picker.onchange=()=>{if(picker.value!=='')inspectRackUnit(container,visibleUnits[Number(picker.value)]);picker.value='';};
-  for(const unit of visibleUnits){
-   const button=stockNode('button','depot-rack-unit');button.type='button';button.dataset.rackItem=unit.itemId;
-   if(unit.serial!==null)button.dataset.rackSerial=String(unit.serial);
-   const name=unit.name+(unit.serial!==null?' #'+unit.serial:'');
-   button.setAttribute('aria-label','Inspeccionar '+name);button.title=name;
-   button.setAttribute('aria-pressed',String(unit.serial!==null&&String(unit.serial)===container.dataset.rackSelectedSerial));
-   const sprite=stockNode('span','depot-rack-sprite');sprite.dataset.family=unit.family;sprite.setAttribute('aria-hidden','true');
-   const label=stockNode('span','depot-rack-tag',unit.serial!==null?'#'+unit.serial:'—');
-   const mount=stockNode('span','depot-rack-mount');mount.setAttribute('aria-hidden','true');
-   mount.dataset.family=unit.family;
-   button.append(mount,sprite,label);button.onclick=()=>inspectRackUnit(container,unit);slots.append(button);
-  }
-  counter.textContent=units.length+' armas'+(pages>1?' · '+(page+1)+'/'+pages:'');
-  previous.disabled=page===0;next.disabled=page>=pages-1;pager.hidden=pages===1;
+ const reserve=stockNode('details','depot-reserve');reserve.dataset.depotReserve='true';
+ reserve.open=container.dataset.rackReserveOpen==='true';
+ reserve.ontoggle=()=>{container.dataset.rackReserveOpen=String(reserve.open);};
+ const reserveHeading=stockNode('summary','depot-reserve-heading');
+ const reserveBody=stockNode('div','depot-reserve-body');
+ const reserveSlots=stockNode('div','depot-reserve-slots');reserveSlots.setAttribute('role','group');reserveSlots.setAttribute('aria-label','Armas de reserva');
+ const pager=stockNode('div','depot-reserve-pager');
+ const previous=stockNode('button','depot-rack-page','Anterior'),next=stockNode('button','depot-rack-page','Siguiente');
+ previous.type=next.type='button';previous.setAttribute('aria-label','Bastidor secundario anterior');next.setAttribute('aria-label','Bastidor secundario siguiente');
+ const position=stockNode('span','depot-reserve-position');position.setAttribute('aria-live','polite');
+ pager.append(previous,position,next);
+ const editor=stockNode('details','depot-display-editor');
+ const editorHeading=stockNode('summary','','Elegir las nueve armas expuestas');
+ const editorBody=stockNode('div','depot-display-editor-body');
+ editor.append(editorHeading,editorBody);
+ reserveBody.append(reserveSlots,pager,editor);reserve.append(reserveHeading,reserveBody);
+ let reservePage=0;
+ let current=splitRackInventory(units,preferred);
+ reservePage=rackPage(current.reserve,container.dataset.rackReservePage).index;
+ const labelFor=unit=>unit.name+(unit.serial!==null?' #'+unit.serial:'');
+ const weaponButton=(unit,isReserve=false)=>{
+  const button=stockNode('button','depot-rack-unit'+(isReserve?' depot-reserve-unit':''));button.type='button';button.dataset.rackItem=unit.itemId;
+  if(unit.serial!==null)button.dataset.rackSerial=String(unit.serial);
+  const name=labelFor(unit);
+  button.setAttribute('aria-label','Inspeccionar '+name);button.title=name;
+  button.setAttribute('aria-pressed',String(unit.serial!==null&&String(unit.serial)===container.dataset.rackSelectedSerial));
+  const sprite=stockNode('span','depot-rack-sprite');sprite.dataset.family=unit.family;sprite.setAttribute('aria-hidden','true');
+  const label=stockNode('span','depot-rack-tag',unit.serial!==null?'#'+unit.serial:'—');
+  const mount=stockNode('span','depot-rack-mount');mount.setAttribute('aria-hidden','true');mount.dataset.family=unit.family;
+  button.append(mount,sprite,label);
+  if(isReserve)button.append(stockNode('span','depot-reserve-unit-name',unit.name));
+  button.onclick=()=>inspectRackUnit(container,unit);return button;
  };
- previous.onclick=()=>{if(page>0){page--;draw();}};next.onclick=()=>{if(page<pages-1){page++;draw();}};
- pager.append(previous,next);rack.append(slots);room.append(rack);
- const controls=stockNode('div','depot-rack-controls');controls.append(counter,pager,picker);room.append(controls);draw();
+ const drawReserve=()=>{
+  const page=rackPage(current.reserve,reservePage);reservePage=page.index;container.dataset.rackReservePage=String(page.index);
+  reserveSlots.replaceChildren(...page.units.map(unit=>weaponButton(unit,true)));
+  position.textContent='Bastidor secundario '+(page.index+1)+' de '+page.pages;
+  previous.disabled=page.index===0;next.disabled=page.index===page.pages-1;pager.hidden=page.pages===1;
+ };
+ previous.onclick=()=>{reservePage--;drawReserve();};next.onclick=()=>{reservePage++;drawReserve();};
+ const drawEditor=()=>{
+  editorBody.replaceChildren();
+  const valid=units.every(unit=>Number.isSafeInteger(unit.serial));
+  editor.hidden=!valid||units.length<=MAIN_RACK_CAPACITY;
+  if(editor.hidden)return;
+  const chosen=new Set(current.main.map(unit=>unit.serial));
+  const status=stockNode('p','depot-display-status');status.setAttribute('aria-live','polite');
+  const checklist=stockNode('div','depot-display-checklist');
+  const save=stockNode('button','depot-display-save','Guardar exposición');save.type='button';
+  const reset=stockNode('button','depot-display-reset','Descartar cambios');reset.type='button';
+  const checks=units.map(unit=>{
+   const label=stockNode('label','depot-display-choice');
+   const input=stockNode('input');input.type='checkbox';input.checked=chosen.has(unit.serial);input.dataset.displaySerial=String(unit.serial);
+   label.append(input,stockNode('span','',labelFor(unit)));checklist.append(label);
+   input.onchange=()=>{if(input.checked)chosen.add(unit.serial);else chosen.delete(unit.serial);update();};
+   return input;
+  });
+  const update=()=>{
+   status.textContent=chosen.size+' / '+MAIN_RACK_CAPACITY+' armas elegidas';
+   save.disabled=chosen.size!==MAIN_RACK_CAPACITY;
+   for(const input of checks)input.disabled=!input.checked&&chosen.size>=MAIN_RACK_CAPACITY;
+  };
+  reset.onclick=()=>{drawEditor();editorHeading.focus();};
+  save.onclick=()=>{
+   if(chosen.size!==MAIN_RACK_CAPACITY)return;
+   const serials=[...chosen];
+   if(!writeRackPreference(options.rackStorage,serials)){status.textContent='No se pudo guardar la exposición. Tu elección anterior sigue intacta.';return;}
+   preferred=serials;current=splitRackInventory(units,preferred);reservePage=0;draw();
+   editor.open=false;reserveHeading.focus();
+  };
+  editorBody.append(status,checklist,save,reset);update();
+ };
+ const draw=()=>{
+  slots.replaceChildren(...current.main.map(unit=>weaponButton(unit)));
+  picker.replaceChildren();
+  const placeholder=stockNode('option','','Inspeccionar arma…');placeholder.value='';picker.append(placeholder);
+  current.main.forEach((unit,index)=>{const option=stockNode('option','',labelFor(unit));option.value=String(index);picker.append(option);});
+  picker.disabled=!current.main.length;picker.value='';
+  picker.onchange=()=>{if(picker.value!=='')inspectRackUnit(container,current.main[Number(picker.value)]);picker.value='';};
+  counter.textContent=units.length+' armas'+(current.reserve.length?' · '+current.main.length+' expuestas':'');
+  reserve.hidden=!current.reserve.length;reserveHeading.textContent='Bastidores adicionales · '+current.reserve.length+' en reserva';
+  drawReserve();drawEditor();
+ };
+ rack.append(slots);room.append(rack);
+ const controls=stockNode('div','depot-rack-controls');controls.append(counter,picker);room.append(controls);draw();
+ return reserve;
 }
-function renderDepotRoom(container,groups){
+function renderDepotRoom(container,groups,options){
  const room=stockNode('nav','depot-room');
  room.setAttribute('aria-label','Estaciones del almacén');
  mountDepotArt(room);
@@ -233,13 +288,14 @@ function renderDepotRoom(container,groups){
   stations.append(button);
  }
  room.append(stations);
- renderLiveRack(room,container,groups.find(group=>group.id==='weapons'));
- container.append(room);
+ const reserve=renderLiveRack(room,container,groups.find(group=>group.id==='weapons'),options);
+ container.append(room,reserve);
 }
 function selectDepotStation(container,id){
  container.dataset.depotStation=id;
  for(const button of container.querySelectorAll('button[data-depot-station]'))button.setAttribute('aria-pressed',String(button.dataset.depotStation===id));
  for(const section of container.querySelectorAll('.depot-shelf'))section.hidden=section.dataset.stockGroup!==id;
+ const reserve=container.querySelector('[data-depot-reserve]');if(reserve)reserve.dataset.stationActive=String(id==='weapons');
 }
 export function renderSquadStock(container,wallet,choices={},options={}){
  const focused=container.ownerDocument.activeElement;
@@ -252,7 +308,7 @@ export function renderSquadStock(container,wallet,choices={},options={}){
  const groups=squadStock(wallet,choices);
  const active=groups.some(group=>group.id===container.dataset.depotStation)?container.dataset.depotStation:'weapons';
  container.replaceChildren();
- renderDepotRoom(container,groups);
+ renderDepotRoom(container,groups,options);
  for(const group of groups){
   const [number,heading,subtitle]=DEPOT_LABELS[group.id];
   const section=stockNode('section','stock-group depot-shelf');section.dataset.stockGroup=group.id;section.id='depot-shelf-'+group.id;

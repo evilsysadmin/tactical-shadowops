@@ -33,7 +33,9 @@ function supplyArt(doc,id){
  if(id==='jammer'){surface.append(inventoryThumbnail('consumables','jammer',doc));}
  else{
   const crate=doc.createElement('span');crate.className='nexo-ammo-crate';
-  const stencil=doc.createElement('span');stencil.textContent='LOTE / RESERVA';crate.append(stencil);surface.append(crate);
+  const profile=ammoLotProfile(id);
+  const grade={surplus:'EXCEDENTE',standard:'SERVICIO',premium:'PREMIUM'}[profile?.quality]??'RESERVA';
+  const stencil=doc.createElement('span');stencil.textContent=grade;crate.append(stencil);surface.append(crate);
  }
  return surface;
 }
@@ -66,6 +68,7 @@ export function createStockView({getWallet,canTrade,buy,sell,onChange}){
    for(const kind of ['buy','sell']){
     const b=document.createElement('button');b.type='button';b.dataset[kind==='buy'?'stockBuy':'stockSell']=row.id;
     b.textContent=kind==='buy'?supplyBuyLabel(row):'Vender · '+row.refund+' CR';
+    b.setAttribute('aria-label',b.textContent+' · '+row.label);
     b.disabled=!allowed||!row[kind];
     b.title=!allowed?'Comercio no disponible':kind==='buy'&&row.buyReason==='reputation'?'Nexo exige más confianza para este material':kind==='buy'&&row.shortfall!==null?'Fondos insuficientes':kind==='sell'&&row.sellReason==='stock'?'Sin existencias para vender':b.disabled?'Transacción no disponible':'';
     if(target?.id===row.id&&target.kind===kind)focusButton=b;

@@ -290,7 +290,26 @@ try{
  await page.waitForTimeout(350);
  assert.ok(Number(await page.locator('#game').getAttribute('data-visible-guards'))<4,'initial contact does not reveal the whole guard roster');
  // Wide mode is the default; use nearly all horizontal space on real desktop widths.
- await page.locator('#open-stock-selection').click();assert.ok(await page.locator('#squad-stock').isVisible());assert.equal(await page.locator('#stock-list [data-stock-item="kyonshang"]').count(),1);assert.match(await page.locator('#stock-list [data-stock-item="kyonshang"]').textContent(),/2 unidades/);assert.equal(await page.locator('#stock-list [data-stock-item="mp5"]').count(),0);assert.equal(await page.locator('#stock-list button').count(),0);await page.getByRole('button',{name:'Cerrar almacén'}).click();
+ await page.locator('#open-stock-selection').click();assert.ok(await page.locator('#squad-stock').isVisible());assert.equal(await page.locator('#stock-list [data-stock-item="kyonshang"]').count(),1);const starterStock=page.locator('#stock-list [data-stock-item="kyonshang"]');
+ assert.equal(await starterStock.locator('.depot-count').textContent(),'×2');
+ assert.equal(await starterStock.locator('.depot-count').getAttribute('aria-label'),'2 unidades');
+ assert.equal(await starterStock.locator('details').getAttribute('open'),null);
+ assert.ok(await starterStock.locator('.depot-record').isHidden());
+ assert.ok(await starterStock.locator('figcaption').isHidden());
+ await starterStock.locator('summary').click();
+ assert.ok(await starterStock.locator('.depot-record').isVisible());
+ assert.match(await starterStock.locator('.depot-record').textContent(),/#1 · 100\/100 · Operativo/);
+ assert.match(await starterStock.locator('.depot-record').textContent(),/#2 · 100\/100 · Operativo/);
+ await starterStock.locator('summary').click();
+ const stockViewport=page.viewportSize();
+ for(const width of [360,390,430]){
+  await page.setViewportSize({width,height:844});
+  assert.equal(await page.locator('#squad-stock').evaluate(e=>e.scrollWidth>e.clientWidth+1),false,'depot horizontal overflow '+width);
+  assert.ok(await starterStock.locator('summary').isVisible());
+  if(width===390)await capture(page,{path:'artifacts/squad-depot-mobile-390.png'});
+ }
+ if(stockViewport)await page.setViewportSize(stockViewport);
+ await capture(page,{path:'artifacts/squad-depot-desktop.png'});assert.equal(await page.locator('#stock-list [data-stock-item="mp5"]').count(),0);assert.equal(await page.locator('#stock-list button').count(),0);await page.getByRole('button',{name:'Cerrar almacén'}).click();
  await enterBriefing();await prepare(page);assert.ok(await page.locator('#briefing-0').isVisible());assert.ok(await page.locator('#briefing-1').isVisible());assert.ok(await page.locator('#squad-hud').isHidden());for(const i of [0,1]){await page.locator('#briefing-'+i+' .op-badge canvas').waitFor({state:'visible'});await page.waitForFunction(i=>document.querySelector('#briefing-'+i+' .op-badge canvas')?.dataset.portraitArt==='illustrated',i);assert.equal(await page.locator('#portrait-'+i).getAttribute('data-portrait-art'),'illustrated');assert.match(await page.locator('#briefing-kit-'+i).textContent(),/Botiquines: 1/);}
  await prepare(page);await page.locator('#briefing-0').click();await page.locator('#dossier-tab-stats').click();
  assert.ok(await page.locator('#operative-dossier').isVisible());assert.equal(await page.locator('#operative-dossier').getAttribute('data-panel'),'stats');assert.ok(await page.locator('#dossier-character-stats').isVisible());assert.ok(await page.locator('#dossier-magazine').isHidden());
@@ -2002,6 +2021,9 @@ try{
   assert.doesNotMatch(await first.textContent(),/23\/100/);
   assert.equal(await stock.locator('[data-stock-item="veil-4"]').count(),0);
   assert.match(await first.locator('[data-identify-serial="3"]').textContent(),/25 CR/);
+  assert.ok(await first.locator('[data-identify-serial="3"]').isHidden());
+  await first.locator('summary').click();
+  assert.ok(await first.locator('[data-identify-serial="3"]').isVisible());
   await first.locator('[data-identify-serial="3"]').click();
   const known=stock.locator('[data-stock-item="veil-4"]');
   await known.waitFor({state:'visible'});

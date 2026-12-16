@@ -69,7 +69,7 @@ export function createArmoryView({getSim,getIndex,onChange,getWallet,buy,sell,ge
   const inventory=marketInventory(wallet,category.value,filterValue,sort?.value);
   if(!inventory.length){
    const empty=document.createElement('p');empty.className='briefing-note';
-   empty.textContent=filterValue==='owned'?'No tienes equipo de esta categoría.':filterValue==='affordable'?'No hay compras disponibles con tus fondos actuales.':'No hay modelos en esta categoría.';
+   empty.textContent=filterValue==='owned'?'No tienes equipo de esta categoría.':filterValue==='affordable'?'No hay compras disponibles con tus fondos actuales.':'Nexo todavía no ofrece material de esta categoría.';
    list.append(empty);
    if(market&&filterValue!=='all'&&marketInventory(wallet,category.value).length){
     const showAll=document.createElement('button');showAll.type='button';showAll.className='nexo-show-all';
@@ -101,8 +101,8 @@ export function createArmoryView({getSim,getIndex,onChange,getWallet,buy,sell,ge
     if(primary)trade.dataset.trade=w.id;
     if(kind==='buy')trade.dataset.buyUnit=w.id;else trade.dataset.sellUnit=w.id;
     trade.disabled=!allowed||!plan.ok;
-    trade.textContent=plan.reason==='starter'?'Equipo básico':kind==='buy'?(plan.reason==='sold-out'?'Agotado':'Comprar'):plan.reason==='equipped'?'En uso · '+plan.refund+' CR':'Vender · '+plan.refund+' CR';
-    trade.title=({funds:'Fondos insuficientes','sold-out':'Agotado en el mercado',equipped:'No quedan unidades libres para vender',starter:'Equipo básico no vendible'}[plan.reason]||'');
+    trade.textContent=plan.reason==='starter'?'Equipo básico':kind==='buy'?(plan.reason==='reputation'?'Reservado':plan.reason==='sold-out'?'Agotado':'Comprar'):plan.reason==='equipped'?'En uso · '+plan.refund+' CR':'Vender · '+plan.refund+' CR';
+    trade.title=({reputation:'Nexo exige más confianza para este material',funds:'Fondos insuficientes','sold-out':'Agotado en el mercado',equipped:'No quedan unidades libres para vender',starter:'Equipo básico no vendible'}[plan.reason]||'');
     trade.onclick=()=>{if(!getSim().canConfigureArmory())return;const result=kind==='sell'?sell(w.id):buy(w.id);showFixerReaction(dialogue?.closest('dialog'),fixerTradeReply(result,kind,w.name),result);notice=result.accepted?(kind==='sell'?'Venta registrada: +'+result.refund:'Compra registrada: −'+result.price)+' CR':({storage:'No se pudo guardar la operación',equipped:'No quedan unidades libres',funds:'Fondos insuficientes','not-owned':'Modelo no adquirido'}[result.reason]||'Operación no disponible');signature='';onChange();refresh();};actions.append(trade);
    };
    if(owned)tradeButton('sell',salePlan,true);
@@ -119,7 +119,7 @@ export function createArmoryView({getSim,getIndex,onChange,getWallet,buy,sell,ge
    }
    const details=document.createElement('details');details.className='fixer-item-details';const summary=document.createElement('summary');summary.textContent=market?'Ver estadísticas':'Comparar estadísticas';if(!masked)details.append(summary,statsLabel,stats,modes);if(market)details.open=openDetails.has(w.id);
    const stockLine=document.createElement('small');stockLine.className='briefing-note';stockLine.dataset.weaponStock=w.id;stockLine.textContent=stock.owned+' en propiedad · '+stock.assigned+' asignadas · '+stock.available+' libres'+(stock.shortage?' · Revisar asignación':'');
-   card.append(head);const art=market?createCatalogWeaponArt(w.id):masked&&!knowledge.artId?null:createWeaponArt(w.id,document,'',armoryArtAccessory(w.id,fittedSlot));if(art)card.append(art);if(market){card.append(marketPriceLabel(w.id,buyPlan.price,w.id===STARTER_WEAPON.id));if(w.id!==STARTER_WEAPON.id){const supply=document.createElement('small');supply.className='market-vendor-stock';supply.textContent=buyPlan.vendor?'Nexo: '+buyPlan.vendor+' disponibles':'Nexo: agotado';card.append(supply);}}if(market){card.append(stockLine,actions,quick);if(!masked)card.append(details);}else{card.append(quick,stockLine);if(!masked)card.append(details);card.append(actions);}list.append(card);
+   card.append(head);const art=market?createCatalogWeaponArt(w.id):masked&&!knowledge.artId?null:createWeaponArt(w.id,document,'',armoryArtAccessory(w.id,fittedSlot));if(art)card.append(art);if(market){card.append(marketPriceLabel(w.id,buyPlan.price,w.id===STARTER_WEAPON.id));if(w.id!==STARTER_WEAPON.id){const supply=document.createElement('small');supply.className='market-vendor-stock';supply.textContent=buyPlan.reason==='reputation'?'Nexo: acceso reservado':buyPlan.vendor?'Nexo: '+buyPlan.vendor+' disponibles':'Nexo: agotado';card.append(supply);}}if(market){card.append(stockLine,actions,quick);if(!masked)card.append(details);}else{card.append(quick,stockLine);if(!masked)card.append(details);card.append(actions);}list.append(card);
   }
   if(market&&(previousTrade||previousCard)){
    const cards=[...list.querySelectorAll('[data-market-weapon]')],card=cards.find(c=>c.dataset.marketWeapon===(previousTrade?.id??previousCard));

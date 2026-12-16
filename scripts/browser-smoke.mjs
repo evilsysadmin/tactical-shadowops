@@ -597,11 +597,17 @@ try{
  assert.ok(await aimConfirm.isDisabled(),'aiming cannot fire without a selected zone');
  assert.match(await aimPicker.locator('[data-aim-target]').textContent(),/100 HP · 3\.0 u · Sin cobertura/);
  assert.ok(await aimPicker.locator('[data-aim-effect]').isHidden());
+ assert.ok(await aimPicker.locator('[data-aim-outcomes]').isHidden());
  await aimPicker.locator('[data-aim-zone="torso"]').click();
  assert.equal(await aimPicker.locator('[data-aim-zone="torso"]').getAttribute('aria-pressed'),'true');
  assert.ok(await aimConfirm.isEnabled());
  assert.match(await aimPicker.locator('[data-aim-summary]').textContent(),/50 daño normal · 75 si es crítico · 1 AP restantes · 1 bala/);
  assert.match(await aimPicker.locator('[data-aim-effect]').textContent(),/Crítico no letal: desestabiliza durante 1 fase enemiga/);
+ const outcomeText=await aimPicker.locator('[data-aim-outcomes]').textContent();
+ const displayed=outcomeText.match(/(\d+)% fallo · (\d+)% normal · (\d+)% crítico/);
+ assert.ok(displayed);assert.equal(displayed.slice(1).map(Number).reduce((a,b)=>a+b,0),100);
+ const torsoQuote=(await aimPicker.locator('[data-aim-zone="torso"]').textContent()).match(/(\d+)% acierto · (\d+)% crítico si acierta/);
+ assert.ok(torsoQuote);assert.equal(Number(displayed[3]),Math.round(Number(torsoQuote[1])*Number(torsoQuote[2])/100));
  await aimPicker.locator('[data-aim-zone="head"]').click();
  assert.equal(await aimPicker.locator('[data-aim-zone="torso"]').getAttribute('aria-pressed'),'false');
  assert.equal(await aimPicker.locator('[data-aim-zone="head"]').getAttribute('aria-pressed'),'true');
@@ -621,6 +627,21 @@ try{
  await page.locator('#overwatch').click();assert.equal(await page.locator('#unit-ap-0').textContent(),'2/6 AP');assert.equal(await page.locator('#unit-pips-0 i.reserved').count(),0);assert.equal(await page.locator('#unit-reserve-0').isHidden(),true);await page.locator('#overwatch').click();await capture(page,{path:'artifacts/fixture-overwatch.png'});
  await page.locator('#pause').click();await page.waitForFunction(()=>document.querySelector('#mission-phase').textContent.includes('TURNO 2 · ESCUADRA'));assert.equal(await page.locator('#unit-ap-0').textContent(),'6/6 AP');assert.equal(await page.locator('#overwatch').getAttribute('aria-pressed'),'false');
  const beforeReload=await page.locator('#unit-ammo-0').textContent();assert.ok(/^1[01]\/12 · 36$/.test(beforeReload));await page.keyboard.press('KeyR');await page.waitForFunction(()=>document.querySelector('#mission-phase').textContent.includes('ESCUADRA')&&document.querySelector('#unit-ammo-0').textContent.startsWith('12/12'));assert.equal(await page.locator('#unit-ap-0').textContent(),'4/6 AP');assert.equal(await page.locator('#unit-ammo-0').textContent(),'12/12 · '+(36-(12-Number(beforeReload.split('/')[0]))));assert.ok(await page.locator('#reload-weapon').isDisabled());
+ await page.locator('#restart').click();await deploy();await canvas.scrollIntoViewIfNeeded();await clickWorld(2.5,4.5);await page.waitForFunction(()=>document.querySelector('#mission-phase').textContent.includes('ESCUADRA')&&document.querySelector('#unit-ap-0').textContent==='4/6 AP');
+ {const b=await canvas.boundingBox();await page.mouse.click(b.x+b.width*5.5/20,b.y+b.height*4.5/13,{button:'right'});}
+ await page.locator('#fire-menu [data-context-group="attack"]').click();
+ await page.locator('#fire-menu [data-mode="aim"]').click();
+ await aimPicker.waitFor({state:'visible'});
+ assert.ok(await aimConfirm.isDisabled(),'new aim starts without a stale selection');
+ await aimPicker.locator('[data-aim-zone="torso"]').click();
+ await aimConfirm.click();
+ await aimPicker.waitFor({state:'hidden'});
+ await page.waitForFunction(()=>document.querySelector('#mission-phase').textContent.includes('ESCUADRA')&&document.querySelector('#unit-ap-0').textContent==='1/6 AP');
+ assert.equal(await page.locator('#unit-ammo-0').textContent(),'11/12 · 36','confirmed aim spends exactly one round');
+ assert.match(await page.locator('#status').textContent(),/Disparo localizado fallido|1 impacto · \d+ daño · torso/);
+ await page.locator('#dossier-0').click();await page.locator('#dossier-tab-stats').click();
+ assert.equal(await page.locator('#dossier-shots').textContent(),'1');
+ await page.keyboard.press('Escape');
  await page.locator('#restart').click();await deploy();await canvas.scrollIntoViewIfNeeded();await clickWorld(2.5,4.5);await page.waitForFunction(()=>document.querySelector('#mission-phase').textContent.includes('ESCUADRA')&&document.querySelector('#unit-ap-0').textContent==='4/6 AP');
  {const b=await canvas.boundingBox();await page.mouse.click(b.x+b.width*5.5/20,b.y+b.height*4.5/13,{button:'right'});}
  await page.locator('#fire-menu [data-context-group="attack"]').click();await page.locator('#fire-menu-actions [data-mode="burst"]').click();await page.waitForFunction(()=>document.querySelector('#mission-phase').textContent.includes('ESCUADRA')&&document.querySelector('#unit-ap-0').textContent==='1/6 AP');assert.equal(await page.locator('#unit-ammo-0').textContent(),'9/12 · 36');

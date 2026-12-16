@@ -1469,3 +1469,5 @@ body[data-deployment=deployed][data-mode=turns] #bar #pause[data-watched=true]:n
 #aimed-shot-dialog [data-aim-target]{padding:6px 8px;border:1px solid #405b61;border-radius:4px;background:#1a3033;line-height:1.35}
 #aimed-shot-dialog [data-aim-target][data-disrupted=true]{border-color:#d5b66d;color:#f4dca3}
 #aimed-shot-dialog [data-aim-effect]{margin:0;color:#e5c47d;font-size:12px;line-height:1.35}
+
+#aimed-shot-dialog [data-aim-outcomes]{margin:0;color:#c6ddd4;font-size:12px;line-height:1.35;overflow-wrap:anywhere}

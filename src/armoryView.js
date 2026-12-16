@@ -32,7 +32,7 @@ function statRows(weapon,reference){
 export function createArmoryView({getSim,getIndex,onChange,getWallet,buy,sell,getChoices,mode='equipment'}){
  const market=mode==='market',prefix=market?'market-':'armory-';
  const slot=document.getElementById('armory-slot'),list=document.getElementById(prefix+'list'),status=document.getElementById(prefix+'status');
- const category=document.getElementById(prefix+'category'),filter=market?document.getElementById('market-filter'):null,sort=market?document.getElementById('market-sort'):null,reset=market?null:document.getElementById('armory-reset');let signature='',notice='',selectedMarketId=null;
+ const category=document.getElementById(prefix+'category'),filter=market?document.getElementById('market-filter'):null,sort=market?document.getElementById('market-sort'):null,reset=market?null:document.getElementById('armory-reset');let signature='',notice='';
  const accessoryView=market?null:createAccessoryAssignmentView({anchor:status,getSim,getIndex,getWallet,getChoices,getKey:()=>slot.value,onChange:()=>{signature='';onChange();refresh();}});
  const dialogue=market?document.querySelector('#fixer-market .fixer-terminal p'):null;
  function say(line){if(dialogue&&dialogue.textContent!==line)dialogue.textContent=line;}
@@ -46,33 +46,6 @@ export function createArmoryView({getSim,getIndex,onChange,getWallet,buy,sell,ge
   const sim=getSim(),a=sim.state.agents[index];
   return !!a&&sim.canConfigureArmory()&&canAssign(getWallet(),getChoices(),a.name,key,id)&&sim.armoryEquip(index,key,id);
  }
- // Navigation does not recreate transaction handlers or modify the wallet.
- function mountShowcase(inventory){
-  list.dataset.showcase='true';
-  if(!inventory.length)return;
-  const cards=[...list.querySelectorAll('.armory-item')];
-  let index=inventory.findIndex(w=>w.id===selectedMarketId);
-  if(index<0)index=0;
-  const nav=document.createElement('nav');nav.className='nexo-showcase-nav';nav.setAttribute('aria-label','Expositor de equipo');
-  const prev=document.createElement('button'),next=document.createElement('button'),picker=document.createElement('select'),position=document.createElement('output');
-  prev.type=next.type='button';prev.textContent='‹';next.textContent='›';
-  prev.setAttribute('aria-label','Artículo anterior');next.setAttribute('aria-label','Artículo siguiente');
-  picker.setAttribute('aria-label','Elegir artículo del expositor');position.setAttribute('aria-live','polite');
-  for(const [i,w] of inventory.entries()){const option=document.createElement('option');option.value=w.id;option.textContent=(i+1)+'/'+inventory.length+' · '+w.name;picker.append(option);}
-  function show(i){
-   index=Math.max(0,Math.min(inventory.length-1,i));
-   selectedMarketId=inventory[index].id;picker.value=selectedMarketId;
-   cards.forEach((card,j)=>{card.hidden=j!==index;});
-   const focused=document.activeElement;
-   prev.disabled=index===0;next.disabled=index===inventory.length-1;
-   // A disabled arrow cannot retain keyboard focus at the end of the display.
-   if((focused===prev&&prev.disabled)||(focused===next&&next.disabled))picker.focus({preventScroll:true});
-   position.textContent=(index+1)+' / '+inventory.length+' · En el mostrador';
-  }
-  prev.onclick=()=>show(index-1);next.onclick=()=>show(index+1);
-  picker.onchange=()=>show(inventory.findIndex(w=>w.id===picker.value));
-  nav.append(prev,picker,next,position);list.prepend(nav);show(index);
- }
  function refresh(){
   const sim=getSim(),index=market?null:getIndex(),a=market?null:sim.state.agents[index];if(!market&&!a)return;
   const allowed=sim.canConfigureArmory(),key=market?null:slot.value,equipped=market?null:a.loadout.slots[key].weapon,filterValue=market?filter.value:'owned';
@@ -84,12 +57,14 @@ export function createArmoryView({getSim,getIndex,onChange,getWallet,buy,sell,ge
   if(market){document.getElementById('fixer-funds').textContent=wallet.balance+' CR';say(currentFixerReaction(dialogue?.closest('dialog'))||fixerGreeting(wallet));}
   const reference=market||armoryKnowledge(wallet,equipped).uncertain?null:weaponDefinition(equipped);status.textContent=market?(notice?'Fondos: '+wallet.balance+' CR · '+notice:''):((allowed?'Asigna equipo que ya tienes en propiedad.':'Operación iniciada: equipamiento en consulta.')+(reference?' Comparación con '+reference.name+'.':equipped?' Comparación no disponible: ejemplar pendiente de análisis.':' Ranura sin arma asignada.'));
   // A refresh may replace the focused transaction button. Preserve the same
-  // action when possible, its enabled sibling otherwise, or the selector
-  // if the selected offer disappeared under the active filter.
+  // action when possible, its enabled sibling otherwise, or the same card.
+  // If filtering removes the card, move to the visible catalogue controls.
   const focused=market?document.activeElement:null;
   const previousTrade=focused&&list.contains(focused)&&(focused.dataset.buyUnit||focused.dataset.sellUnit)
    ?{id:focused.dataset.buyUnit??focused.dataset.sellUnit,kind:focused.dataset.buyUnit?'buy':'sell'}:null;
-  const previousPicker=focused&&list.contains(focused)&&focused.matches('.nexo-showcase-nav select');
+  const previousCard=focused&&list.contains(focused)?focused.closest('[data-market-weapon]')?.dataset.marketWeapon:null;
+  const openDetails=market?new Set([...list.querySelectorAll('[data-market-weapon]:has(details[open])')].map(card=>card.dataset.marketWeapon)):new Set();
+  if(market){list.dataset.catalog='grid';delete list.dataset.showcase;}
   list.replaceChildren();
   const inventory=marketInventory(wallet,category.value,filterValue,sort?.value);
   if(!inventory.length){
@@ -101,7 +76,7 @@ export function createArmoryView({getSim,getIndex,onChange,getWallet,buy,sell,ge
     showAll.textContent='Ver catálogo completo';
     showAll.onclick=()=>{
      filter.value='all';filter.dispatchEvent(new Event('change'));
-     list.querySelector('.nexo-showcase-nav select')?.focus();
+     (list.querySelector('[data-market-weapon]')||document.querySelector('.nexo-filters-toggle'))?.focus();
     };
     list.append(showAll);
    }
@@ -116,7 +91,7 @@ export function createArmoryView({getSim,getIndex,onChange,getWallet,buy,sell,ge
    const modes=document.createElement('small');modes.textContent=masked?'Modos sin analizar':w.modes.map(id=>FIRE_MODES[id].label+' ('+FIRE_MODES[id].ap+' AP)').join(' · ');
    const stock=marketWeaponStock(wallet,choices,w.id),owned=stock.owned>0,actions=document.createElement('div');actions.className='fixer-item-actions';
    const buyPlan=equipmentUnitTradePlan(wallet,'weapons',w.id,'buy'),salePlan=equipmentUnitTradePlan(wallet,'weapons',w.id,'sell',choices);
-   if(market){card.dataset.marketUnavailable=String(!buyPlan.ok&&!salePlan.ok&&buyPlan.reason!=='starter');card.dataset.buyBlocked=buyPlan.reason??'';}
+   if(market){card.dataset.marketWeapon=w.id;card.tabIndex=-1;card.setAttribute('aria-label',w.name);card.dataset.marketUnavailable=String(!buyPlan.ok&&!salePlan.ok&&buyPlan.reason!=='starter');card.dataset.buyBlocked=buyPlan.reason??'';}
    if(!market){
     const button=document.createElement('button');button.type='button';button.dataset.weapon=w.id;const reason=armoryAssignmentReason(a.loadout,key,w.id);const available=canAssign(wallet,choices,a.name,key,w.id);button.disabled=!allowed||!owned||!available||reason!==null;button.textContent=({equipped:'Asignada',slot:'Solo principal','one-pistol':'Una pistola por operativo'}[reason]||(!owned?'No adquirida':!available?'Sin unidades libres':'Asignar'));
     button.onclick=()=>{if(tryEquip(getIndex(),slot.value,w.id)){notice='';signature='';onChange();refresh();}};actions.append(button);
@@ -142,19 +117,16 @@ export function createArmoryView({getSim,getIndex,onChange,getWallet,buy,sell,ge
    for(const [label,value] of [['Daño',w.damage],['Alcance',w.range+' u'],['Cargador',w.capacity]]){
     const metric=document.createElement('span'),caption=document.createElement('small'),number=document.createElement('b');caption.textContent=label;number.textContent=masked?'???':value;metric.append(caption,number);quick.append(metric);
    }
-   const details=document.createElement('details');details.className='fixer-item-details';const summary=document.createElement('summary');summary.textContent=market?'Ver estadísticas':'Comparar estadísticas';if(!masked)details.append(summary,statsLabel,stats,modes);
+   const details=document.createElement('details');details.className='fixer-item-details';const summary=document.createElement('summary');summary.textContent=market?'Ver estadísticas':'Comparar estadísticas';if(!masked)details.append(summary,statsLabel,stats,modes);if(market)details.open=openDetails.has(w.id);
    const stockLine=document.createElement('small');stockLine.className='briefing-note';stockLine.dataset.weaponStock=w.id;stockLine.textContent=stock.owned+' en propiedad · '+stock.assigned+' asignadas · '+stock.available+' libres'+(stock.shortage?' · Revisar asignación':'');
    card.append(head);const art=market?createCatalogWeaponArt(w.id):masked&&!knowledge.artId?null:createWeaponArt(w.id,document,'',armoryArtAccessory(w.id,fittedSlot));if(art)card.append(art);if(market){card.append(marketPriceLabel(w.id,buyPlan.price,w.id===STARTER_WEAPON.id));if(w.id!==STARTER_WEAPON.id){const supply=document.createElement('small');supply.className='market-vendor-stock';supply.textContent=buyPlan.vendor?'Nexo: '+buyPlan.vendor+' disponibles':'Nexo: agotado';card.append(supply);}}if(market){card.append(stockLine,actions,quick);if(!masked)card.append(details);}else{card.append(quick,stockLine);if(!masked)card.append(details);card.append(actions);}list.append(card);
   }
-  if(market){
-   mountShowcase(inventory);
-   if(previousTrade||previousPicker){
-    const picker=list.querySelector('.nexo-showcase-nav select');
-    const card=list.querySelector('.armory-item:not([hidden])');
-    const same=previousTrade&&card&&[...card.querySelectorAll('button:not(:disabled)')].find(button=>button.dataset[previousTrade.kind==='buy'?'buyUnit':'sellUnit']===previousTrade.id);
-    const sibling=previousTrade&&card&&[...card.querySelectorAll('button:not(:disabled)')].find(button=>button.dataset[previousTrade.kind==='buy'?'sellUnit':'buyUnit']===previousTrade.id);
-    (same||sibling||picker||list.querySelector('.nexo-show-all')||filter)?.focus({preventScroll:true});
-   }
+  if(market&&(previousTrade||previousCard)){
+   const cards=[...list.querySelectorAll('[data-market-weapon]')],card=cards.find(c=>c.dataset.marketWeapon===(previousTrade?.id??previousCard));
+   const buttons=card?[...card.querySelectorAll('button:not(:disabled)')]:[];
+   const same=previousTrade&&buttons.find(b=>b.dataset[previousTrade.kind==='buy'?'buyUnit':'sellUnit']===previousTrade.id);
+   const sibling=previousTrade&&buttons.find(b=>b.dataset[previousTrade.kind==='buy'?'sellUnit':'buyUnit']===previousTrade.id);
+   (same||sibling||card||list.querySelector('.nexo-show-all')||cards[0]||document.querySelector('.nexo-filters-toggle'))?.focus({preventScroll:true});
   }
  }
  if(reset)reset.onclick=()=>{if(tryEquip(getIndex(),'primary',STARTER_WEAPON.id)){signature='';refresh();onChange();}};

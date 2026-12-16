@@ -41,32 +41,23 @@ export function createStockView({getWallet,canTrade,buy,sell,onChange}){
  const sort=document.getElementById('market-sort');
  const jammer=document.getElementById('jammer-buy')?.closest('article');
  if(jammer){
-  jammer.dataset.stockOffer='jammer';
+  jammer.dataset.stockOffer='jammer';jammer.tabIndex=-1;jammer.setAttribute('aria-label','Inhibidor electrónico');
   jammer.querySelector('strong').after(supplyArt(jammer.ownerDocument,'jammer'));
   jammer.querySelector('small').classList.add('market-vendor-stock');
  }
- let signature='',selectedId=null;
+ let signature='';
  function refresh(){
   const wallet=getWallet(),allowed=canTrade(),rows=stockRows(wallet,sort?.value),stamp=JSON.stringify([allowed,wallet.balance,rows]);if(stamp===signature)return;signature=stamp;
   const count=rows.reduce((sum,r)=>sum+r.count,0);
   total.textContent='Compra y venta · '+count+(count===1?' lote':' lotes');
   const focused=document.activeElement,previous=list.contains(focused)&&(focused.dataset.stockBuy||focused.dataset.stockSell)?{id:focused.dataset.stockBuy??focused.dataset.stockSell,kind:focused.dataset.stockBuy?'buy':'sell'}:null;
-  const pickerFocused=list.contains(focused)&&focused.matches('select');
+  const previousCard=list.contains(focused)?focused.closest('[data-stock-offer]')?.dataset.stockOffer:null;
   const jammerFocused=jammer?.contains(focused)?focused:null;
   const target=stockFocusTarget(rows,previous,allowed);
   let focusButton=null;
-  const offers=[...rows.map(row=>({id:row.id,label:row.label})),...(jammer?[{id:'jammer',label:'Inhibidor electrónico'}]:[])];
-  if(!offers.some(row=>row.id===selectedId))selectedId=offers[0]?.id??null;
-  const nav=document.createElement('nav');nav.className='nexo-showcase-nav';nav.setAttribute('aria-label','Mostrador de suministros');
-  const picker=document.createElement('select');picker.setAttribute('aria-label','Elegir suministro');
-  const prev=document.createElement('button'),next=document.createElement('button'),position=document.createElement('output');
-  prev.type=next.type='button';prev.textContent='‹';next.textContent='›';
-  prev.setAttribute('aria-label','Suministro anterior');next.setAttribute('aria-label','Suministro siguiente');position.setAttribute('aria-live','polite');
-  for(const [i,row] of offers.entries()){const option=document.createElement('option');option.value=row.id;option.textContent=(i+1)+'/'+offers.length+' · '+row.label;picker.append(option);}
-  nav.append(prev,picker,next,position);list.replaceChildren(nav);
-  const cards=[];
+  list.dataset.catalog='grid';list.replaceChildren();
   for(const row of rows){
-   const card=document.createElement('article');card.className='market-stock-item';card.dataset.stockOffer=row.id;card.dataset.marketUnavailable=String(!row.buy&&!row.sell);card.dataset.buyBlocked=row.buyReason??'';
+   const card=document.createElement('article');card.className='market-stock-item';card.dataset.stockOffer=row.id;card.tabIndex=-1;card.setAttribute('aria-label',row.label);card.dataset.marketUnavailable=String(!row.buy&&!row.sell);card.dataset.buyBlocked=row.buyReason??'';
    const name=document.createElement('strong');name.textContent=row.label;
    const quality=document.createElement('small');quality.className='nexo-supply-quality';quality.textContent=row.quality;
    const quantity=document.createElement('span'),count=document.createElement('b');count.dataset.stockCount=row.id;count.textContent=String(row.count);quantity.append('Existencias: ',count);
@@ -81,25 +72,17 @@ export function createStockView({getWallet,canTrade,buy,sell,onChange}){
     actions.append(b);
    }
    const supply=document.createElement('small');supply.className='market-vendor-stock';supply.textContent=row.vendor?'Nexo: '+row.vendor+' lotes disponibles':'Nexo: agotado';card.append(name,supplyArt(card.ownerDocument,row.id),marketPriceLabel(row.id,row.price),supply,quality,quantity,actions);
-   cards.push(card);list.append(card);
+   list.append(card);
   }
   // Move the existing jammer node; never recreate its live controls or handlers.
-  if(jammer){cards.push(jammer);list.append(jammer);}
-  function show(id){
-   const index=offers.findIndex(row=>row.id===id);if(index<0)return;
-   selectedId=id;picker.value=id;cards.forEach((card,i)=>{card.hidden=i!==index;});
-   const focused=document.activeElement;
-   prev.disabled=index===0;next.disabled=index===offers.length-1;
-   if((focused===prev&&prev.disabled)||(focused===next&&next.disabled))picker.focus({preventScroll:true});
-   position.textContent=(index+1)+' / '+offers.length;
+  if(jammer)list.append(jammer);
+  if(jammerFocused){
+   const sibling=[...jammer.querySelectorAll('button:not(:disabled)')].find(b=>b!==jammerFocused);
+   (jammerFocused.disabled?(sibling||jammer):jammerFocused).focus({preventScroll:true});
+  }else if(previous||previousCard){
+   const card=[...list.querySelectorAll('[data-stock-offer]')].find(c=>c.dataset.stockOffer===(previous?.id??previousCard));
+   (focusButton||card)?.focus({preventScroll:true});
   }
-  picker.onchange=()=>show(picker.value);
-  prev.onclick=()=>show(offers[offers.findIndex(row=>row.id===selectedId)-1]?.id);
-  next.onclick=()=>show(offers[offers.findIndex(row=>row.id===selectedId)+1]?.id);
-  show(selectedId);
-  if(previous)(focusButton||picker).focus({preventScroll:true});
-  else if(pickerFocused)picker.focus({preventScroll:true});
-  else if(jammerFocused)(jammerFocused.disabled?picker:jammerFocused).focus({preventScroll:true});
  }
  sort?.addEventListener('change',refresh);
  panel.addEventListener('toggle',()=>{if(panel.open)refresh();});

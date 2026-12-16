@@ -1,9 +1,27 @@
+import {normalizeNexoReputation,nexoTrustTier,nexoAccessTier} from './nexoReputation.js';
 // Fictional character dialogue based exclusively on the current game wallet
 // and actual transaction results. No network, randomness or fabricated history.
+// Reputation copy uses only recorded outcomes and the canonical access policy.
+// A good greeting is not a promise of stock or an invented delivery.
+export function fixerReputationGreeting(wallet){
+ if(wallet?.nexoReputation?.version!==1)return null;
+ const state=normalizeNexoReputation(wallet.nexoReputation),tier=nexoTrustTier(state),access=nexoAccessTier(state);
+ if(state.legacy&&state.recent.length<5&&access===3)return '«Mantengo las condiciones comerciales por ahora. Veremos cómo salen los próximos encargos.»';
+ const recent=state.recent,failures=recent.filter(n=>n===0).length;
+ if(failures>=3)return '«'+failures+' operaciones fallidas de las últimas '+recent.length+'. No voy a comprometer mis contactos por una mala racha. Primero recuperad mi confianza.»';
+ if(!recent.length)return '«Todavía no sé cómo trabajáis. De momento, os lleváis lo básico. Los contactos buenos no se regalan.»';
+ if(recent.at(-1)===0)return '«La última operación salió mal. Quiero resultados, no explicaciones. El material reservado tendrá que esperar si esto sigue así.»';
+ if(recent.at(-1)===1)return '«Habéis salido de una operación complicada. Bien. Pero necesito algo más que sobrevivir para abrir ciertas puertas.»';
+ if(tier===3)return '«Con vuestra trayectoria puedo llamar a proveedores más discretos. Mirad qué tengo hoy; lo bueno no siempre llega.»';
+ if(tier===2)return '«Ya sé que puedo contar con vosotros. Consultad el mostrador; puedo mover material más especializado.»';
+ if(tier===1)return '«Empezáis a demostrar que sabéis trabajar. Voy ampliando las opciones, según lo que consiga.»';
+ return '«Un buen resultado es un comienzo, no una garantía. Seguid así y hablaremos de otro material.»';
+}
 export function fixerGreeting(wallet){
  const balance=wallet?.balance;
  if(!Number.isSafeInteger(balance)||balance<0)return '«El terminal no confirma el saldo. Primero las cuentas, luego hablamos.»';
  if(balance===0)return '«Tu tesorería ha alcanzado un nivel de sigilo admirable. Ni un crédito a la vista.»';
+ const reputationLine=fixerReputationGreeting(wallet);if(reputationLine)return reputationLine;
  if(balance<150)return '«Presupuesto ajustado. A estas alturas, hasta el café es una inversión estratégica.»';
  if(balance>=1500)return '«Veo que hay fondos. No confundas poder comprar con necesitar comprar.»';
  return '«Bienvenido. Compara el equipo, prepara la escuadra y conserva algo de margen.»';
@@ -13,6 +31,8 @@ export function fixerTradeReply(result,kind,name){
   if(kind==='sell')return '«'+name+': venta registrada. La depreciación no entiende de sentimentalismos.»';
   if(kind==='buy')return '«'+name+': compra registrada. Ya figura en tu inventario.»';
  }
+ if(result?.reason==='reputation')return '«No es cuestión de créditos. Ese material pasa por contactos que no arriesgo con cualquiera.»';
+ if(result?.reason==='sold-out')return '«No queda en el mostrador. No te prometo una fecha para la próxima entrega.»';
  if(result?.reason==='funds')return '«La contabilidad acaba de neutralizar tu solicitud.»';
  if(result?.reason==='storage')return '«No puedo confirmar el registro. No se ha cerrado la operación.»';
  if(result?.reason==='equipped')return '«Está asignado a la escuadra. Retíralo del equipo primero.»';

@@ -2030,9 +2030,11 @@ try{
   assert.ok(await first.locator('[data-identify-serial="3"]').isHidden());
   await first.locator('summary').click();
   assert.ok(await first.locator('[data-identify-serial="3"]').isVisible());
-  await first.locator('[data-identify-serial="3"]').click();
+  await first.locator('[data-identify-serial="3"]').focus();
+  await identificationPage.keyboard.press('Enter');
   const known=stock.locator('[data-stock-item="veil-4"]');
   await known.waitFor({state:'visible'});
+  assert.ok(await known.locator('summary').evaluate(node=>node===document.activeElement),'identification returns keyboard focus to the named stock record');
   assert.match(await known.textContent(),/Veil-4/);
   assert.match(await known.textContent(),/23\/100/);
   assert.equal(await first.count(),0);

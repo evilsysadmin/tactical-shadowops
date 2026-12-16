@@ -104,8 +104,8 @@ export function createArmoryView({getSim,getIndex,onChange,getWallet,buy,sell,bu
     if(primary)trade.dataset.trade=w.id;
     if(kind==='buy')trade.dataset.buyUnit=w.id;else trade.dataset.sellUnit=w.id;
     trade.disabled=!allowed||!plan.ok;
-    trade.textContent=plan.reason==='starter'?'Equipo básico':kind==='buy'?(plan.reason==='reputation'?'Reservado':plan.reason==='sold-out'?'Agotado':'Comprar'):plan.reason==='rare-unit'?'Ejemplar reservado':plan.reason==='equipped'?'En uso · '+plan.refund+' CR':'Vender · '+plan.refund+' CR';
-    trade.title=({reputation:'Nexo exige más confianza para este material',funds:'Fondos insuficientes','sold-out':'Agotado en el mercado',equipped:'No quedan unidades libres para vender',starter:'Equipo básico no vendible'}[plan.reason]||'');
+    trade.textContent=plan.reason==='starter'?'Equipo básico':kind==='buy'?(plan.reason==='reputation'?'Reservado':plan.reason==='sold-out'?'Agotado':'Comprar'):plan.reason==='rare-unit'?'Ejemplar reservado':plan.reason==='minimum-kit'?'Dotación mínima':plan.reason==='equipped'?'En uso · '+plan.refund+' CR':'Vender · '+plan.refund+' CR';
+    trade.title=({reputation:'Nexo exige más confianza para este material',funds:'Fondos insuficientes','sold-out':'Agotado en el mercado',equipped:'No quedan unidades libres para vender',starter:'Dotación inicial no disponible para compra','minimum-kit':'Conserva al menos un arma por operativo'}[plan.reason]||'');
     trade.onclick=()=>{if(!getSim().canConfigureArmory())return;const result=kind==='sell'?sell(w.id):buy(w.id);showFixerReaction(dialogue?.closest('dialog'),fixerTradeReply(result,kind,w.name),result);notice=result.accepted?(kind==='sell'?'Venta registrada: +'+result.refund:'Compra registrada: −'+result.price)+' CR':({storage:'No se pudo guardar la operación',equipped:'No quedan unidades libres',funds:'Fondos insuficientes','not-owned':'Modelo no adquirido'}[result.reason]||'Operación no disponible');signature='';onChange();refresh();};actions.append(trade);
    };
    if(owned)tradeButton('sell',salePlan,true);

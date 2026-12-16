@@ -33,7 +33,7 @@ test('invalid plans and starter equipment never change credits or inventory',()=
  const s=storage(100),before=readEconomy(s);
  assert.equal(buyEquipmentUnit(s,'weapons','service').reason,'funds');
  assert.equal(buyEquipmentUnit(s,'weapons','kyonshang').reason,'starter');
- assert.equal(sellEquipmentUnit(s,'weapons','kyonshang').reason,'starter');
+ assert.equal(sellEquipmentUnit(s,'weapons','kyonshang').reason,'minimum-kit');
  assert.equal(sellEquipmentUnit(s,'weapons','service').reason,'not-owned');
  assert.equal(buyEquipmentUnit(s,'__proto__','service').reason,'unknown');
  assert.equal(equipmentUnitTradePlan({balance:1},'weapons','missing','buy').reason,'unknown');

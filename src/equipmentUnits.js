@@ -1,5 +1,5 @@
 import {ARMORY,STARTER_WEAPON} from './loadout.js';
-import {STARTER_WEAPON_QUANTITY,normalizeWeaponLicenses} from './armoryEconomy.js';
+import {STARTER_WEAPON_QUANTITY,starterUnitsSold,normalizeWeaponLicenses} from './armoryEconomy.js';
 import {ACCESSORIES} from './accessoryCatalog.js';
 import {normalizeAccessoryLicenses} from './accessoryEconomy.js';
 
@@ -30,7 +30,7 @@ export function normalizeEquipmentUnits(wallet,choices={}){
   const owned=group==='weapons'?legacyWeapons:legacyAccessories;
   for(const item of config.catalog){
    const id=item.id;
-   const quantity=group==='weapons'&&id===STARTER_WEAPON.id?STARTER_WEAPON_QUANTITY:
+   const quantity=group==='weapons'&&id===STARTER_WEAPON.id?STARTER_WEAPON_QUANTITY-starterUnitsSold(wallet?.starterUnitsSold):
     validRecord(explicit)?(Object.hasOwn(explicit,id)&&validCount(explicit[id])?explicit[id]:0):
     owned.includes(id)?Math.max(1,assignedUnits(choices,group,id)):0;
    if(quantity>0)result[group][id]=quantity;

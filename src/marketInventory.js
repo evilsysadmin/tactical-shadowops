@@ -12,7 +12,7 @@ export function marketInventory(wallet,category,filter='all',sort='catalog'){
  const items=catalog.filter(w=>w.category===category).filter(w=>{
   if(filter==='owned')return Object.hasOwn(owned,w.id);
   if(filter==='affordable')return equipmentUnitTradePlan(wallet,'weapons',w.id,'buy').ok;
-  return w.id===STARTER_WEAPON.id||Object.hasOwn(owned,w.id)||vendorAccess(wallet,'weapons',w.id);
+  return Object.hasOwn(owned,w.id)||w.id!==STARTER_WEAPON.id&&vendorAccess(wallet,'weapons',w.id);
  });
  if(sort==='availability')items.sort((a,b)=>vendorQuantity(wallet,'weapons',b.id)-vendorQuantity(wallet,'weapons',a.id));
  if(sort==='price-asc'||sort==='price-desc'){

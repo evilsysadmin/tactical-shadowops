@@ -42,7 +42,7 @@ export function createPersonnelView(el,read){
   const doc=dialog.ownerDocument,file=doc.createElement('details'),label=doc.createElement('summary'),history=doc.createElement('p'),terms=doc.createElement('p');
   file.className='personnel-file personnel-contact';file.dataset.contact=profile.id;
   const name=doc.createElement('strong'),trade=doc.createElement('small');
-  name.textContent=profile.alias;trade.textContent=profile.trade;label.append(name,trade);
+  name.textContent=profile.alias+(profile.name?' · '+profile.name:'');trade.textContent=profile.trade;label.append(name,trade);
   history.textContent=profile.history;terms.className='personnel-origin';terms.textContent=profile.terms;
   file.append(label,history,terms);contacts.append(file);
  }

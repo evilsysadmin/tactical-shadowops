@@ -800,3 +800,16 @@ body[data-deployment=briefing] #predeployment-screen .briefing-actions #deploy-s
  #predeployment-screen .briefing-squad{gap:6px}
  #predeployment-screen .briefing-squad .briefing-operative{padding:8px;gap:4px 7px}
 }
+
+/* Nexo's inventory tag stays on the artwork instead of adding a dashboard row. */
+#fixer-market #market-list .weapon-family-art:has(.nexo-stat-toggle){position:relative;min-height:64px}
+#fixer-market #market-list .nexo-stat-toggle{position:absolute;inset:0;z-index:2;width:100%;height:100%;margin:0;padding:0;min-height:0;border:0;border-radius:inherit;background:transparent;box-shadow:none;cursor:help}
+#fixer-market #market-list .nexo-stat-toggle:hover,#fixer-market #market-list .nexo-stat-toggle:active{background:transparent;box-shadow:none}
+#fixer-market #market-list .nexo-stat-toggle:focus-visible{outline:2px solid #e6c27a;outline-offset:-3px}
+#fixer-market .nexo-stat-overlay{position:absolute;inset:0;z-index:1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:center;gap:4px 8px;box-sizing:border-box;margin:0;padding:6px 8px;background:#141d1bea;color:#efe8d7;pointer-events:none}
+#fixer-market .nexo-stat-overlay[hidden]{display:none}
+#fixer-market .nexo-stat-overlay dt{font-size:clamp(9px,.8vw,11px);color:#cabca0;line-height:1.15;overflow-wrap:anywhere}
+#fixer-market .nexo-stat-overlay dd{margin:0;font:700 clamp(12px,1vw,15px)/1.15 ui-monospace,monospace;color:#ffe0a2}
+@media(pointer:coarse){
+ #fixer-market .nexo-stat-toggle[aria-expanded=false]::after{content:'Ficha';position:absolute;bottom:3px;right:4px;padding:2px 4px;background:#1a221a;color:#f1dbab;border-radius:2px;font:600 10px system-ui}
+}

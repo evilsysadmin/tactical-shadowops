@@ -1333,7 +1333,16 @@ body[data-deployment=deployed] #report[data-tone=failure]:not([hidden]){--field-
  body[data-deployment=deployed][data-desktop-hud=hidden] .squad-hud .unit-pips,
  body[data-deployment=deployed][data-desktop-hud=hidden] .squad-hud progress{display:none}
  body[data-deployment=deployed][data-desktop-hud=hidden] .squad-hud .unit-body{grid-template-rows:none;grid-auto-rows:auto;gap:2px 3px}
- body[data-deployment=deployed][data-desktop-hud=hidden] .squad-hud .unit-ap{grid-row:auto}
+ body[data-deployment=deployed][data-desktop-hud=hidden] .squad-hud .deck-heading,
+ body[data-deployment=deployed][data-desktop-hud=hidden] .squad-hud .operative[data-routine=true]:not([data-watched=true]) .unit-state,
+ body[data-deployment=deployed][data-desktop-hud=hidden] .squad-hud .unit-ammo:not([data-empty=true]){display:none}
+ body[data-deployment=deployed][data-desktop-hud=hidden] .squad-hud .unit-body{grid-template-columns:1fr auto}
+ body[data-deployment=deployed][data-desktop-hud=hidden] .squad-hud .unit-name{grid-column:1/-1;grid-row:1}
+ body[data-deployment=deployed][data-desktop-hud=hidden] .squad-hud .unit-health{grid-column:1;grid-row:2;justify-self:start}
+ body[data-deployment=deployed][data-desktop-hud=hidden] .squad-hud .unit-health::before{content:'HP '}
+ body[data-deployment=deployed][data-desktop-hud=hidden] .squad-hud .unit-ap{grid-column:2;grid-row:2;justify-self:end}
+ body[data-deployment=deployed][data-desktop-hud=hidden] .squad-hud .unit-state{grid-column:1/-1;grid-row:3}
+ body[data-deployment=deployed][data-desktop-hud=hidden] .squad-hud .unit-reserve{grid-column:1/-1;grid-row:auto}
  body[data-deployment=deployed][data-desktop-hud=hidden] .mission-intel{position:absolute;top:8px;right:8px;left:auto;bottom:auto;transform:translateY(42px);z-index:8;width:min(230px,23vw);max-width:none;padding:6px 8px;gap:3px;border:1px solid #58736e88;border-radius:5px;background:#102027ed;box-shadow:none;pointer-events:none}
  body[data-deployment=deployed][data-desktop-hud=hidden] .mission-intel small,
  body[data-deployment=deployed][data-desktop-hud=hidden] .mission-intel span{font-size:10px;letter-spacing:0;overflow-wrap:anywhere}

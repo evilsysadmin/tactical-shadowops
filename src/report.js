@@ -1,6 +1,6 @@
 import {finalizedServiceLosses} from './operativeLossEvidence.js';
 import {missionEquipmentUse} from './equipmentUse.js';
-import {collectedSalvage,collectedWeaponConditions} from './missionSalvage.js';
+import {collectedSalvage,collectedWeaponSettlementRecords} from './missionSalvage.js';
 import {difficultyModifiers} from './difficultyModifiers.js';
 // Mission scoring is a pure function, independent from rendering or storage.
 export const GHOST_BONUS=100;
@@ -40,7 +40,7 @@ export function missionReport(state){
  // Stealth and team survival outweigh speed. Failed operations never rank.
  const score=missionScoreBreakdown({success,clean,ghost,health,seconds}).total;
  const rank=!success?"—":clean&&health===200?"S":score>=850?"A":score>=650?"B":"C";
- const salvage=collectedSalvage(state),conditions=success?collectedWeaponConditions(state):[],equipmentUse=missionEquipmentUse(state.agents);
+ const salvage=collectedSalvage(state),conditions=success?collectedWeaponSettlementRecords(state):[],equipmentUse=missionEquipmentUse(state.agents);
  // A guard may restore the lights before extraction. Record the surviving
  // simulated outage, not the historical number of interactions.
  const disabledBreakers=success?(state.security?.breakers??[]).filter(b=>b.hacked===true&&typeof b.id==='string').map(b=>b.id):[];

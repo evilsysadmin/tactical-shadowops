@@ -313,6 +313,15 @@ try{
   if(width===390)await capture(page,{path:'artifacts/squad-depot-mobile-390.png'});
  }
  if(stockViewport)await page.setViewportSize(stockViewport);
+ const liveRack=page.locator('.depot-live-rack');
+ assert.equal(await liveRack.locator('[data-rack-item="kyonshang"]').count(),2,'two physical starter weapons, not one model tile');
+ assert.deepEqual(await liveRack.locator('[data-rack-serial]').evaluateAll(nodes=>nodes.map(node=>node.dataset.rackSerial)),['1','2']);
+ assert.equal(await liveRack.locator('.depot-rack-count').textContent(),'2 armas');
+ await liveRack.locator('[data-rack-serial="2"]').click();
+ assert.ok(await starterStock.locator('[data-stock-serial="2"]').isVisible(),'rack opens the matching serial record');
+ assert.ok(await starterStock.locator('summary').evaluate(node=>node===document.activeElement),'inspection restores keyboard focus');
+ await starterStock.locator('summary').click();
+ await liveRack.scrollIntoViewIfNeeded();
  await capture(page,{path:'artifacts/squad-depot-desktop.png'});assert.equal(await page.locator('#stock-list [data-stock-item="mp5"]').count(),0);assert.equal(await page.locator('#stock-list .depot-action').count(),0);
  assert.equal(await page.locator('button[data-depot-station="weapons"]').getAttribute('aria-pressed'),'true');
  await page.locator('button[data-depot-station="ammo"]').click();
@@ -322,7 +331,7 @@ try{
  await page.locator('button[data-depot-station="accessories"]').click();
  assert.ok(await page.locator('#depot-shelf-accessories').isVisible());
  assert.ok(await page.locator('#depot-shelf-ammo').isHidden());
- await page.locator('button[data-depot-station="weapons"]').click();
+ await page.locator('button[data-depot-station="weapons"] .depot-station-label').click();
  assert.ok(await starterStock.isVisible());await page.getByRole('button',{name:'Cerrar almacén'}).click();
  await enterBriefing();await prepare(page);assert.ok(await page.locator('#briefing-0').isVisible());assert.ok(await page.locator('#briefing-1').isVisible());assert.ok(await page.locator('#squad-hud').isHidden());for(const i of [0,1]){await page.locator('#briefing-'+i+' .op-badge canvas').waitFor({state:'visible'});await page.waitForFunction(i=>document.querySelector('#briefing-'+i+' .op-badge canvas')?.dataset.portraitArt==='illustrated',i);assert.equal(await page.locator('#portrait-'+i).getAttribute('data-portrait-art'),'illustrated');assert.match(await page.locator('#briefing-kit-'+i).textContent(),/Botiquines: 1/);}
  await prepare(page);await page.locator('#briefing-0').click();await page.locator('#dossier-tab-stats').click();
@@ -2036,7 +2045,9 @@ try{
   assert.equal(await stock.locator('[data-stock-item="veil-4"]').count(),0);
   assert.match(await first.locator('[data-identify-serial="3"]').textContent(),/25 CR/);
   assert.ok(await first.locator('[data-identify-serial="3"]').isHidden());
-  await first.locator('summary').click();
+  assert.equal(await stock.locator('[data-rack-serial="3"]').getAttribute('data-rack-item'),'unknown-3');
+  assert.equal(await stock.locator('[data-rack-serial="4"]').getAttribute('data-rack-item'),'unknown-4');
+  await stock.locator('[data-rack-serial="3"]').click();
   assert.ok(await first.locator('[data-identify-serial="3"]').isVisible());
   await first.locator('[data-identify-serial="3"]').focus();
   await identificationPage.keyboard.press('Enter');
@@ -2046,6 +2057,8 @@ try{
   assert.match(await known.textContent(),/Veil-4/);
   assert.match(await known.textContent(),/23\/100/);
   assert.equal(await first.count(),0);
+  assert.equal(await stock.locator('[data-rack-serial="3"]').getAttribute('data-rack-item'),'veil-4');
+  assert.equal(await stock.locator('[data-rack-serial="4"]').getAttribute('data-rack-item'),'unknown-4');
   assert.ok(await second.isVisible());
   assert.doesNotMatch(await second.textContent(),/71\/100/);
   const readWallet=()=>identificationPage.evaluate(key=>JSON.parse(localStorage.getItem(key)),economyKey);

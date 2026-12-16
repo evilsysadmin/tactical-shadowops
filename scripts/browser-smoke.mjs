@@ -1295,6 +1295,13 @@ try{
    assert.match(layout.image,/url\(/);
    assert.ok(layout.height>=150&&layout.copyBelow&&layout.side&&layout.visibleItem&&!layout.outerOverflow&&!layout.horizontal&&layout.bottom,'Nexo and merchandise fit side by side '+width+'x'+height+' '+JSON.stringify(layout));
    assert.ok(await stockPage.locator('#market-filter').isHidden(),'desktop filters start collapsed');
+   const counter=await stockPage.locator('#market-list .armory-item:visible').evaluate(card=>{
+    const art=card.querySelector('.weapon-family-art'),price=card.querySelector('.market-price'),actions=card.querySelector('.fixer-item-actions'),list=card.parentElement;
+    const a=art.getBoundingClientRect(),p=price.getBoundingClientRect(),b=actions.getBoundingClientRect(),l=list.getBoundingClientRect();
+    return {side:a.right<=p.left+1&&a.right<=b.left+1,artHeight:a.height,actionVisible:b.top<l.bottom&&b.bottom<=l.bottom+1,horizontal:card.scrollWidth>card.clientWidth+1};
+   });
+   assert.ok(counter.side&&counter.artHeight>=125&&!counter.horizontal,'merchandise and price share the workbench '+width+'x'+height+' '+JSON.stringify(counter));
+   if(height>=830)assert.ok(counter.actionVisible,'purchase is visible without scrolling the counter '+width+'x'+height);
    if(width===1728)await captureNexo(stockPage,'counter-1728',roomSource);
   }
   await stockPage.setViewportSize({width:390,height:844});

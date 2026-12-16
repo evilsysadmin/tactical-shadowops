@@ -1,3 +1,4 @@
+import {salvageCarrierSummary} from './salvageCarrierSummary.js';
 import {collectedSalvageRows} from './missionSalvage.js';
 import {salvageResalePreview} from './salvageValuation.js';
 import {createCatalogWeaponArt,createAccessoryArt} from './weaponArt.js';
@@ -22,6 +23,11 @@ export function renderReportSalvage(anchor,state,committed){
   value.knownUnits?'Reventa orientativa de accesorios: '+value.credits+' CR (no ingresados).':'',
   value.pendingUnits?value.pendingUnits+' '+(value.pendingUnits===1?'arma pendiente':'armas pendientes')+' de valoración en Nexo.':''
  ].filter(Boolean).join(' ');
+ let carriers=doc.getElementById('report-salvage-carriers');
+ if(!carriers){carriers=doc.createElement('p');carriers.id='report-salvage-carriers';carriers.className='briefing-note';estimate.after(carriers);}
+ const summary=rows.length?salvageCarrierSummary(state):[];
+ carriers.hidden=!summary.length;
+ carriers.textContent=summary.length?'Botín transportado al finalizar: '+summary.map(({name,quantity})=>name+' · '+quantity).join(' / '):'';
  list.hidden=!rows.length;
  list.replaceChildren(...rows.map(row=>{
   const item=doc.createElement('li');

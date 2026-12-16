@@ -1,3 +1,4 @@
+import {planWeaponInstanceAssignments} from './weaponInstanceAssignment.js';
 import {isWeaponIdentified,validateWeaponInstances} from './weaponInstances.js';
 import {configureWeapon,weaponDefinition,STARTER_WEAPON} from './loadout.js';
 import {configureAccessory} from './accessoryLoadout.js';
@@ -14,6 +15,7 @@ export function captureDeployment(sim){
   const choices={primary:original('primary').weapon,secondary:original('secondary').weapon};
   for(const key of ['primary','secondary']){
    const slot=original(key);
+   if(slot.weapon&&Number.isSafeInteger(slot.preferredSerial)&&slot.preferredSerial>0)choices[key+'Serial']=slot.preferredSerial;
    if(!slot.lootAccessory&&weaponDefinition(slot.weapon)&&accessoryDefinition(slot.accessory))choices[key+'Accessory']=slot.accessory;
   }
   return [a.name,choices];
@@ -62,6 +64,14 @@ export function restoreFiniteDeployment(sim,choices,wallet){
    if(a.loadout.slots[key].weapon===choice[key]&&accessoryDefinition(id)&&canAssign(a,'accessories',key+'Accessory',id))configureAccessory(a.loadout,key,id,ownedAccessories);
   }
  }
+ // Restore only explicit preferences that still refer to owned, matching units.
+ // Missing/sold units fall back to automatic allocation on a new briefing.
+ const ledger=wallet?.weaponInstances,used=new Set();
+ if(validateWeaponInstances(units.weapons,ledger))for(const a of sim.state.agents)for(const key of ['primary','secondary']){
+  const slot=a.loadout.slots[key],serial=choices?.[a.name]?.[key+'Serial'];
+  const unit=ledger.items.find(i=>i.serial===serial&&i.model===slot.weapon);
+  if(unit&&!used.has(serial)){slot.preferredSerial=serial;used.add(serial);}
+ }
  return captureDeployment(sim);
 }
 
@@ -79,4 +89,27 @@ export function applyReservedIdentification(sim,wallet){
  }
  for(const [slot,identified,markingVisibility] of updates){slot.identified=identified;if(markingVisibility===undefined)delete slot.markingVisibility;else slot.markingVisibility=markingVisibility;}
  return true;
+}
+
+// Change a briefing preference without modifying the model or ammunition.
+// The full squad allocation is checked before any mutation.
+export function chooseDeploymentSerial(sim,wallet,index,key,serial){
+ const a=sim?.state?.agents?.[index],slot=a?.loadout?.slots?.[key];
+ if(!['primary','secondary'].includes(key)||!slot?.weapon||!sim.canConfigureArmory())return false;
+ if(serial!==null&&(!Number.isSafeInteger(serial)||serial<1))return false;
+ const choices=captureDeployment(sim),field=key+'Serial';
+ if(serial===null)delete choices[a.name][field];else choices[a.name][field]=serial;
+ const binding=planWeaponInstanceAssignments(wallet?.equipmentUnits?.weapons,wallet?.weaponInstances,choices,wallet?.weaponDeployment?.assignments);
+ if(!binding.ok)return false;
+ if(serial===null)delete slot.preferredSerial;else slot.preferredSerial=serial;
+ return true;
+}
+export function deploymentSerialOptions(sim,wallet,index,key){
+ const a=sim?.state?.agents?.[index],slot=a?.loadout?.slots?.[key];
+ if(!slot?.weapon||!validateWeaponInstances(wallet?.equipmentUnits?.weapons,wallet?.weaponInstances))return [];
+ const choices=captureDeployment(sim),field=key+'Serial';
+ return wallet.weaponInstances.items.filter(unit=>unit.model===slot.weapon).map(unit=>{
+  const candidate={...choices,[a.name]:{...choices[a.name],[field]:unit.serial}};
+  return {serial:unit.serial,condition:unit.condition,identified:isWeaponIdentified(unit),edition:isWeaponIdentified(unit)?unit.edition:undefined,available:planWeaponInstanceAssignments(wallet.equipmentUnits.weapons,wallet.weaponInstances,candidate,wallet.weaponDeployment?.assignments).ok};
+ });
 }

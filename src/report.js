@@ -1,3 +1,4 @@
+import {finalizedServiceLosses} from './operativeLossEvidence.js';
 import {missionEquipmentUse} from './equipmentUse.js';
 import {collectedSalvage,collectedWeaponConditions} from './missionSalvage.js';
 import {difficultyModifiers} from './difficultyModifiers.js';
@@ -44,9 +45,10 @@ export function missionReport(state){
  // simulated outage, not the historical number of interactions.
  const disabledBreakers=success?(state.security?.breakers??[]).filter(b=>b.hacked===true&&typeof b.id==='string').map(b=>b.id):[];
  const downloadedComputers=success?(state.security?.computers??[]).filter(c=>c.hacked===true&&typeof c.id==='string').map(c=>c.id):[];
+ const serviceLosses=finalizedServiceLosses(state);
  const rescue=state.rescue;
  const rescued=success&&rescue?.extracted===true&&rescue.released===true&&rescue.hp>0?{id:rescue.id,hp:rescue.hp}:null;
- return {...(rescued?{rescued}:{}),...(!success&&state.rescueOnly===true&&rescue?.hp===0?{rescueLost:true}:{}),...(downloadedComputers.length?{downloadedComputers:[...new Set(downloadedComputers)]}:{}),...(disabledBreakers.length?{disabledBreakers:[...new Set(disabledBreakers)]}:{}),...(Object.keys(equipmentUse).length?{equipmentUse}:{}),...(state.objectiveSalvageRecovered===true?{funding:'salvage'}:{}),...(salvage.length?{salvage}:{}),...(!success&&state.extractionExpired===true?{extractionExpired:true}:{}),...(conditions.length?{salvageConditions:conditions}:{}),...(!success&&state.aborted===true?{aborted:true,casualties:state.agents.filter(a=>a.hp<=0).map(a=>a.name),survivors:state.agents.filter(a=>a.hp>0).map(a=>a.name)}:{}),medals:success?missionMedals(state,{ghost,bodiesFound}):[],success,clean,score,rank,seconds,health,shots:state.playerShots,neutralized:state.neutralized,peak:Math.round(state.alert*100),intelAvailable:!!state.intel,takedowns,bodiesFound,alarm,ghost,intelSecured:success&&state.intel?.collected===true};
+ return {...(serviceLosses.length?{serviceLosses}:{}),...(rescued?{rescued}:{}),...(!success&&state.rescueOnly===true&&rescue?.hp===0?{rescueLost:true}:{}),...(downloadedComputers.length?{downloadedComputers:[...new Set(downloadedComputers)]}:{}),...(disabledBreakers.length?{disabledBreakers:[...new Set(disabledBreakers)]}:{}),...(Object.keys(equipmentUse).length?{equipmentUse}:{}),...(state.objectiveSalvageRecovered===true?{funding:'salvage'}:{}),...(salvage.length?{salvage}:{}),...(!success&&state.extractionExpired===true?{extractionExpired:true}:{}),...(conditions.length?{salvageConditions:conditions}:{}),...(!success&&state.aborted===true?{aborted:true,casualties:state.agents.filter(a=>a.hp<=0).map(a=>a.name),survivors:state.agents.filter(a=>a.hp>0).map(a=>a.name)}:{}),medals:success?missionMedals(state,{ghost,bodiesFound}):[],success,clean,score,rank,seconds,health,shots:state.playerShots,neutralized:state.neutralized,peak:Math.round(state.alert*100),intelAvailable:!!state.intel,takedowns,bodiesFound,alarm,ghost,intelSecured:success&&state.intel?.collected===true};
 }
 // Distinctions: how the mission was played, not how well it scored. They do
 // not change the score; the report lists them and marks first-time ones.

@@ -669,3 +669,11 @@
  #fixer-market #market-stock [data-stock-offer]>.nexo-supply-art,
  #fixer-market #market-accessories [data-accessory-offer] .weapon-art-viewport{height:80px;max-height:80px}
 }
+
+#fixer-market #market-list[data-catalog=grid]>.armory-item[data-special-offer]{
+ border-color:#c5a263;box-shadow:inset 0 0 0 1px #bc9a5938;
+}
+#fixer-market #market-list[data-catalog=grid] [data-special-offer] .nexo-special-note{color:#dfc58e;font-size:.73rem;line-height:1.3}
+@media(min-width:1000px){
+ #fixer-market #market-list[data-catalog=grid] [data-special-offer] .nexo-special-note{grid-column:2;grid-row:3/5}
+}

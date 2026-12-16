@@ -1,3 +1,4 @@
+import {normalizeSpecialOffer,nextSpecialOffer,specialOfferPlan} from './nexoSpecialEdition.js';
 import {sanitizeCampaignWounds} from './campaignMedical.js';
 import {mercenaryTreatmentQuote,mercenaryMedicalStamp} from './mercenaryMedical.js';
 import {readRoster} from './operativeRoster.js';
@@ -37,7 +38,7 @@ export function sanitizeEconomy(value,legacyChoices={}){
  const jammerDeployment=normalizeJammerDeployment(value?.jammerDeployment,issued,count(value?.settled));
  const instances=initializeWeaponInstances(equipmentUnits.weapons,value?.weaponInstances);
  const deployment=normalizeWeaponDeployment(value?.weaponDeployment,issued,instances.ok?instances.ledger:null);
- return {...(Object.keys(mercenaryWounds).length?{mercenaryWounds}:{}),...(value?.mercenaryFinance?{mercenaryFinance:normalizeAdvanceFinance(value.mercenaryFinance,issued,count(value?.settled))}:{}),...(value?.mercenary?{mercenary:normalizeMercenary(value.mercenary,issued,count(value?.settled))}:{}),...(jammerDeployment?{jammerDeployment}:{}),...(deployment?{weaponDeployment:deployment}:{}),weaponInstances:instances.ok?instances.ledger:null,...(recon?{recon}:{}),balance:Number.isSafeInteger(value?.balance)&&value.balance>=0?value.balance:STARTING_CREDITS,issued,settled:Math.min(issued,count(value?.settled)),ownedWeapons:normalizeWeaponLicenses(Object.keys(equipmentUnits.weapons)),ownedAccessories:normalizeAccessoryLicenses(Object.keys(equipmentUnits.accessories)),gadgetStock:normalizeGadgetStock(fresh?{jammers:0,vendorJammers:1}:value?.gadgetStock),ammoStock:normalizeAmmoStock(value?.ammoStock),vendorStock:fresh?initialNexoStock():normalizeVendorStock(value?.vendorStock),nexoReputation,equipmentUnits};
+ return {...(Object.keys(mercenaryWounds).length?{mercenaryWounds}:{}),...(value?.mercenaryFinance?{mercenaryFinance:normalizeAdvanceFinance(value.mercenaryFinance,issued,count(value?.settled))}:{}),...(value?.mercenary?{mercenary:normalizeMercenary(value.mercenary,issued,count(value?.settled))}:{}),...(jammerDeployment?{jammerDeployment}:{}),...(deployment?{weaponDeployment:deployment}:{}),weaponInstances:instances.ok?instances.ledger:null,...(recon?{recon}:{}),balance:Number.isSafeInteger(value?.balance)&&value.balance>=0?value.balance:STARTING_CREDITS,issued,settled:Math.min(issued,count(value?.settled)),ownedWeapons:normalizeWeaponLicenses(Object.keys(equipmentUnits.weapons)),ownedAccessories:normalizeAccessoryLicenses(Object.keys(equipmentUnits.accessories)),gadgetStock:normalizeGadgetStock(fresh?{jammers:0,vendorJammers:1}:value?.gadgetStock),ammoStock:normalizeAmmoStock(value?.ammoStock),vendorStock:fresh?initialNexoStock():normalizeVendorStock(value?.vendorStock),nexoReputation,nexoSpecialOffer:normalizeSpecialOffer(value?.nexoSpecialOffer),equipmentUnits};
 }
 export function readEconomy(storage){
  const choices=readDeployment(storage);let data=null;
@@ -132,7 +133,7 @@ export function settleEconomyRun(storage,id,report,contract,sideJobContext){
  if(!worn.ok)return {accepted:false,record,payment:null};
  const gadgets=recoverJammers(record,id,report);if(!gadgets.ok)return {accepted:false,record,payment:null};
  const delivery=settleNexoSupply({...record,gadgetStock:gadgets.stock},id,report);
- const next={...record,...delivery,equipmentUnits,weaponInstances:worn.ledger,balance:record.balance+payment.total,settled:id,...(record.mercenaryFinance?{mercenaryFinance:finance.finance}:{}),...(record.mercenary?{mercenary:patron.state}:{})};delete next.jammerDeployment;
+ const next={...record,...delivery,nexoSpecialOffer:nextSpecialOffer(record,id,report,delivery.nexoReputation),equipmentUnits,weaponInstances:worn.ledger,balance:record.balance+payment.total,settled:id,...(record.mercenaryFinance?{mercenaryFinance:finance.finance}:{}),...(record.mercenary?{mercenary:patron.state}:{})};delete next.jammerDeployment;
  // Only a bound contract with a successful extraction supplies new medical evidence.
  // A failed or missing-save settlement must not erase the previous record.
  if(record.mercenary?.active?.run===id&&report.success===true){
@@ -240,7 +241,7 @@ function commitEquipmentTrade(storage,record,result,group,id,delta){
  if(delta>0&&!vendorAccess(record,group,id))return {accepted:false,reason:'reputation',record};
  const vendorStock=changeVendorStock(record.vendorStock,group,id,-delta);
  if(!vendorStock)return {accepted:false,reason:delta>0?'sold-out':'overflow',record};
- const instances=group==='weapons'?reconcileWeaponInstances(record.equipmentUnits.weapons,units,record.weaponInstances,record.issued>record.settled?deploymentSerials(record.weaponDeployment):[]):{ok:true,ledger:record.weaponInstances};
+ const instances=group==='weapons'?reconcileWeaponInstances(record.equipmentUnits.weapons,units,record.weaponInstances,[...(record.issued>record.settled?deploymentSerials(record.weaponDeployment):[]),...(record.weaponInstances?.items??[]).filter(i=>i.edition).map(i=>i.serial)]):{ok:true,ledger:record.weaponInstances};
  if(!instances.ok)return {accepted:false,reason:instances.reason,record};
  const deployment=instances.ledger?pruneWeaponDeployment(record.weaponDeployment,instances.ledger):null;
  const updated=sanitizeEconomy({...result.record,weaponDeployment:deployment,weaponInstances:instances.ledger,vendorStock,equipmentUnits:{...record.equipmentUnits,[group]:units}});
@@ -340,4 +341,22 @@ export function tradeJammerStock(storage,quantity=1,selling=false){
  const record=readEconomy(storage),plan=tradeJammers(record,quantity,selling);
  if(!plan.accepted)return plan;
  return writeEconomy(storage,plan.record)?plan:{accepted:false,reason:'storage',record};
+}
+
+ // Special offers never consume normal shelf stock. One unique unit, exact
+ // quote, one persisted debit; the ordinary model sale cannot dispose of it.
+export function buyNexoSpecialEdition(storage,expectedRun){
+ const record=readEconomy(storage),plan=specialOfferPlan(record,expectedRun);
+ const reject=reason=>({accepted:false,reason,record});
+ if(!plan.ok)return reject(plan.reason);
+ if(record.issued>record.settled)return reject('deployed');
+ const model=plan.offer.model,before=record.equipmentUnits.weapons;
+ const weapons={...before,[model]:(before[model]??0)+1};
+ const result=reconcileWeaponInstances(before,weapons,record.weaponInstances);
+ if(!result.ok)return reject(result.reason);
+ const serial=record.weaponInstances.nextSerial;
+ const ledger={...result.ledger,items:result.ledger.items.map(item=>item.serial===serial?{...item,edition:plan.offer.edition}:item)};
+ const next=sanitizeEconomy({...record,balance:record.balance-plan.price,equipmentUnits:{...record.equipmentUnits,weapons},weaponInstances:ledger,nexoSpecialOffer:null});
+ if(!next.weaponInstances)return reject('invalid-ledger');
+ return writeEconomy(storage,next)?{accepted:true,price:plan.price,record:next,serial}:reject('storage');
 }

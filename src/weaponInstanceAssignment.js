@@ -9,12 +9,23 @@ export function planWeaponInstanceAssignments(counts,ledger,choices={},previous=
  if(!validateWeaponInstances(counts,ledger))return reject('invalid-ledger');
  const bySerial=new Map(ledger.items.map(item=>[item.serial,item]));
  const pool=ledger.items.slice().sort((a,b)=>a.serial-b.serial);
- const requested=names.flatMap(name=>slots.map(slot=>({name,slot,model:owns(choices,name)&&owns(choices[name],slot)?choices[name][slot]:null})));
+ const requested=names.flatMap(name=>slots.map(slot=>({name,slot,model:owns(choices,name)&&owns(choices[name],slot)?choices[name][slot]:null,preferred:owns(choices,name)&&owns(choices[name],slot+'Serial')?choices[name][slot+'Serial']:null})));
  const assignments=Object.fromEntries(names.map(name=>[name,{primary:null,secondary:null}]));
  const used=new Set();
+ // Explicit selections take precedence over old automatic bindings.
+ const explicit=new Set();
+ for(const {name,slot,model,preferred} of requested){
+  if(preferred==null)continue;
+  if(!Number.isSafeInteger(preferred)||preferred<1||model==null)return reject('invalid-assignment');
+  const unit=bySerial.get(preferred);
+  if(!unit)return reject('missing-unit');
+  if(unit.model!==model)return reject('wrong-model');
+  if(used.has(preferred))return reject('duplicate-unit');
+  assignments[name][slot]=preferred;used.add(preferred);explicit.add(preferred);
+ }
  // Reserve existing valid assignments before filling any unbound slot.
  for(const {name,slot,model} of requested){
-  if(model==null)continue;
+  if(model==null||assignments[name][slot]!==null)continue;
   if(typeof model!=='string'||!owns(counts,model))return reject('unknown-model');
   const serial=owns(previous,name)&&owns(previous[name],slot)?previous[name][slot]:null;
   if(serial==null)continue;
@@ -24,6 +35,7 @@ export function planWeaponInstanceAssignments(counts,ledger,choices={},previous=
   // binding is authoritative and must never be silently swapped.
   if(!unit)return reject('missing-unit');
   if(unit.model!==model)continue;
+  if(explicit.has(serial))continue;
   if(used.has(serial))return reject('duplicate-unit');
   assignments[name][slot]=serial;used.add(serial);
  }

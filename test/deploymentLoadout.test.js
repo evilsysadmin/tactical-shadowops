@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {makeSim,MAP} from '../src/sim.js';
-import {captureDeployment,restoreDeployment,restoreFiniteDeployment,readDeployment,writeDeployment,DEPLOYMENT_KEY,applyReservedIdentification} from '../src/deploymentLoadout.js';
+import {captureDeployment,restoreDeployment,restoreFiniteDeployment,readDeployment,writeDeployment,DEPLOYMENT_KEY,applyReservedIdentification,chooseDeploymentSerial,deploymentSerialOptions} from '../src/deploymentLoadout.js';
 test('fresh mission preserves chosen equipment per operative but not combat state',()=>{const old=makeSim(MAP,{mode:'turns'});assert.ok(old.armoryEquip(0,'primary','mp5'));assert.ok(old.armoryEquip(0,'secondary','p226'));assert.ok(old.armoryEquip(1,'primary','usp'));const a=old.state.agents[0];a.hp=34;a.ap=0;a.loadout.magazine=2;a.loadout.medkits=0;a.loadout.activeSlot='secondary';const next=makeSim(MAP,{mode:'realtime'});restoreDeployment(next,captureDeployment(old));const n=next.state.agents[0],b=next.state.agents[1];assert.equal(n.loadout.weapon,'mp5');assert.equal(n.loadout.slots.secondary.weapon,'p226');assert.equal(n.loadout.magazine,18);assert.equal(n.hp,100);assert.equal(n.loadout.medkits,1);assert.equal(b.loadout.weapon,'usp');assert.equal(b.loadout.slots.secondary.weapon,null);});
 test('invalid choices keep valid defaults and cannot assign a duplicate pistol',()=>{const s=makeSim(MAP,{mode:'turns'});restoreDeployment(s,{Vega:{primary:'bad',secondary:'usp'},Echo:{primary:'p226',secondary:'usp'}});assert.equal(s.state.agents[0].loadout.weapon,'service');assert.equal(s.state.agents[1].loadout.weapon,'p226');assert.equal(s.state.agents[1].loadout.slots.secondary.weapon,null);});
 
@@ -39,4 +39,17 @@ test('reserved serial identification stays distinct for two copies of the same m
  assert.deepEqual(captureDeployment(s),choices);assert.equal(JSON.stringify(wallet),before);
  s.sealDeployment();const resumed=makeSim(MAP,{mode:'turns'});assert.equal(resumed.restore(s.snapshot()),true);
  assert.deepEqual(resumed.state.agents.map(a=>a.loadout.slots.primary.identified),[false,true]);assert.deepEqual(resumed.state.agents.map(a=>a.loadout.slots.primary.markingVisibility),['none',undefined]);
+});
+
+test('briefing serial preference survives saved deployment without carrying combat state',()=>{
+ const sim=makeSim(MAP,{mode:'turns'}),wallet={equipmentUnits:{weapons:{kyonshang:2},accessories:{}},weaponInstances:{version:1,nextSerial:3,items:[{serial:1,model:'kyonshang',condition:55},{serial:2,model:'kyonshang',condition:92}]}};
+ restoreFiniteDeployment(sim,{},wallet);
+ assert.equal(chooseDeploymentSerial(sim,wallet,0,'primary',2),true);
+ assert.equal(captureDeployment(sim).Vega.primarySerial,2);
+ assert.equal(chooseDeploymentSerial(sim,wallet,1,'primary',2),false);
+ assert.equal(deploymentSerialOptions(sim,wallet,1,'primary').find(u=>u.serial===2).available,false);
+ const next=makeSim(MAP,{mode:'turns'});
+ assert.equal(restoreFiniteDeployment(next,captureDeployment(sim),wallet).Vega.primarySerial,2);
+ assert.equal(chooseDeploymentSerial(next,wallet,0,'primary',null),true);
+ assert.equal(captureDeployment(next).Vega.primarySerial,undefined);
 });

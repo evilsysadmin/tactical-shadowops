@@ -1,3 +1,4 @@
+import {validSpecialEdition} from './nexoSpecialEdition.js';
 import {validMarkingVisibility} from './equipmentMarkings.js';
 // Fictional game inventory, not specifications of real equipment.
 // One durable identity per owned unit. Never replace a damaged unit with
@@ -17,9 +18,10 @@ function countEntries(counts){
 export function validateWeaponInstances(counts,ledger){
  const entries=countEntries(counts);
  if(!entries||ledger?.version!==1||!Number.isSafeInteger(ledger.nextSerial)||ledger.nextSerial<1||!Array.isArray(ledger.items)||ledger.items.length>MAX_WEAPON_INSTANCES)return false;
- const expected=new Map(entries),seen=new Set();
+ const expected=new Map(entries),seen=new Set(),editions=new Set();
  for(const item of ledger.items){
   if(!item||!Number.isSafeInteger(item.serial)||item.serial<1||item.serial>=ledger.nextSerial||seen.has(item.serial)||!safeCondition(item.condition)||(Object.hasOwn(item,'identified')&&typeof item.identified!=='boolean')||(Object.hasOwn(item,'markingVisibility')&&!validMarkingVisibility(item.markingVisibility))||!expected.has(item.model))return false;
+  if(Object.hasOwn(item,'edition')){if(!validSpecialEdition(item.edition,item.model)||editions.has(item.edition.sourceRun))return false;editions.add(item.edition.sourceRun);}
   seen.add(item.serial);expected.set(item.model,expected.get(item.model)-1);
  }
  return [...expected.values()].every(n=>n===0);

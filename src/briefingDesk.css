@@ -688,3 +688,40 @@ body[data-deployment=briefing] #predeployment-screen {
 @media(max-width:380px) {
   #predeployment-screen #mission-briefing[data-preparation-step=equipment] .briefing-squad .briefing-operative {--portrait-size:76px}
 }
+
+/* Full-sheet recognition plan. The canvas matches its actual display surface
+   instead of letterboxing an intrinsic aspect ratio into a dashboard widget. */
+#predeployment-screen #mission-briefing[data-preparation-step=mission] .briefing-map {
+  align-self:stretch;min-height:0;padding:4px;
+  background:linear-gradient(130deg,#756447,#343e37 30%,#50483a 75%,#30271d);
+  border-color:#a48d62;border-radius:2px;
+}
+#predeployment-screen #mission-briefing[data-preparation-step=mission] .briefing-map figcaption {
+  flex:0 0 auto;padding:7px 10px 6px;gap:6px;
+  color:#d5ddc8;background:#25342e;border-bottom:1px solid #8e9b81;
+  font-size:clamp(10px,.8vw,13px);
+}
+#predeployment-screen #mission-briefing .recon-legend {
+  display:flex;align-items:center;gap:5px 8px;flex-wrap:wrap;
+  font-size:clamp(9px,.73vw,12px);color:#e0e1ce;
+}
+#predeployment-screen #mission-briefing .recon-route-key {
+  width:17px;height:0;border-top:2px dashed #dec58e;display:inline-block;
+}
+#predeployment-screen #mission-briefing[data-preparation-step=mission] .briefing-map canvas {
+  width:100%;height:auto;max-height:none;min-height:0;object-fit:fill;
+  aspect-ratio:var(--map-ratio,1.5384615385);outline:none;background:#192c30;
+}
+@media(min-width:1181px) {
+  #predeployment-screen #mission-briefing[data-preparation-step=mission] .briefing-grid {
+    grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);
+    grid-template-rows:auto;align-content:stretch;align-items:stretch;
+  }
+  #predeployment-screen #mission-briefing[data-preparation-step=mission] .briefing-map {
+    height:auto;align-self:stretch;
+  }
+  #predeployment-screen #mission-briefing[data-preparation-step=mission] .briefing-map canvas {
+    flex:1 1 0;min-height:clamp(150px,30dvh,300px);height:0;aspect-ratio:auto;
+  }
+  #predeployment-screen #mission-briefing[data-preparation-step=mission] .briefing-intel-col {align-self:start}
+}

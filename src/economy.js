@@ -1,4 +1,8 @@
 import {sanitizeCampaignWounds} from './campaignMedical.js';
+import {mercenaryTreatmentQuote} from './mercenaryMedical.js';
+import {readRoster} from './operativeRoster.js';
+import {readCareer,operativeCareer} from './career.js';
+import {maxHealth,skillsFromTotals} from './skills.js';
 import {chooseHelix} from './mercenaryNarrative.js';
 import {normalizeAdvanceFinance,grantAdvance,cancelAdvance,bindAdvance,settleAdvance} from './mercenaryAdvances.js';
 import {SIDE_JOBS,normalizeMercenary,bindSideJob,settleSideJob} from './mercenarySideJobs.js';
@@ -298,6 +302,26 @@ export function maintainEquipmentUnit(storage,serial,expectedCondition){
  const record=readEconomy(storage),plan=planMaintenance(record,serial,expectedCondition);
  if(!plan.accepted)return plan;
  return writeEconomy(storage,plan.record)?plan:{accepted:false,reason:'storage',record};
+}
+
+// Clinic quotes are derived from the current roster, career and wallet.
+// The actual debit and deficit clearance share one wallet write.
+function currentTreatmentQuote(storage,record,id){
+ const roster=readRoster(storage);
+ if(!roster?.active.some(row=>row.serviceId===id))return {ok:false,reason:'inactive-operative'};
+ const service=operativeCareer(readCareer(storage),id);
+ return mercenaryTreatmentQuote(record,id,maxHealth(skillsFromTotals(service)));
+}
+export function quoteMercenaryTreatment(storage,id){
+ return currentTreatmentQuote(storage,readEconomy(storage),id);
+}
+export function treatMercenary(storage,id,expected){
+ const record=readEconomy(storage),quote=currentTreatmentQuote(storage,record,id);
+ const reject=reason=>({accepted:false,reason,record});
+ if(!quote.ok)return reject(quote.reason);
+ if(!expected||!['id','issued','deficit','maxHp','hp','missing','cost'].every(k=>quote[k]===expected[k]))return reject('stale');
+ const next={...record,balance:record.balance-quote.cost,mercenaryWounds:{...record.mercenaryWounds,[id]:0}};
+ return writeEconomy(storage,next)?{accepted:true,record:next,healed:quote.missing,cost:quote.cost}:reject('storage');
 }
 
 export function identifyEquipmentUnit(storage,serial,expectedCost){

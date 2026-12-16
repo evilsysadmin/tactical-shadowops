@@ -1,3 +1,4 @@
+import {LEGACY_SALVAGE_CONDITION,MAX_WEAPON_INSTANCES,validSalvageFinder} from './weaponInstances.js';
 import {unanalysedWeaponLabel,validMarkingVisibility,visibleWeaponArtModel} from './equipmentMarkings.js';
 import {weaponDefinition,STARTER_WEAPON} from './loadout.js';
 import {accessoryDefinition} from './accessoryCatalog.js';
@@ -90,6 +91,39 @@ export function collectedWeaponConditions(state){
   if(Object.hasOwn(g,'recoveredObjects'))return explicitRecoveredObjects(g).filter(e=>e.group==='weapons'&&e.condition!==undefined).map(e=>({model:e.id,condition:e.condition,...(e.markingVisibility!==undefined?{markingVisibility:e.markingVisibility}:{})}));
   return Array.isArray(g.recoveredWeaponConditions)?g.recoveredWeaponConditions:[];
  });
+}
+
+// Settlement records include an explicit placeholder for missing condition,
+// so a later identical model's finder/condition cannot shift to another serial.
+export function collectedWeaponSettlementRecords(state){
+ const records=[];
+ const actors=new Map((state?.agents??[]).map(a=>[a.serviceId??a.name,a.name]));
+ for(const [index,g] of (state?.guards??[]).entries()){
+  if(g.hp!==0||g.searched!==true||g.salvageRecovered!==true)continue;
+  if(Object.hasOwn(g,'recoveredObjects')){
+   for(const e of explicitRecoveredObjects(g)){
+    if(e.group!=='weapons')continue;
+    const finder={id:e.finder,name:actors.get(e.finder)};
+    records.push({model:e.id,condition:e.condition??LEGACY_SALVAGE_CONDITION,...(e.markingVisibility!==undefined?{markingVisibility:e.markingVisibility}:{}),...(validSalvageFinder(finder)?{salvageFinder:finder}:{})});
+   }
+   continue;
+  }
+  const entries=Array.isArray(g.recoveredEquipment)?g.recoveredEquipment:guardSalvage(index,g);
+  const old=Array.isArray(g.recoveredWeaponConditions)?g.recoveredWeaponConditions:[];
+  const queues=new Map();
+  for(const entry of old){const q=queues.get(entry?.model)??[];q.push(entry);queues.set(entry?.model,q);}
+  for(const e of entries){
+   if(e?.group!=='weapons'||!salvageDefinition(e.group,e.id)||!Number.isSafeInteger(e.quantity)||e.quantity<1)continue;
+   if(e.quantity>MAX_WEAPON_INSTANCES-records.length)return collectedWeaponConditions(state);
+   for(let n=0;n<e.quantity;n++){
+    const source=queues.get(e.id)?.shift();
+    records.push(source??{model:e.id,condition:LEGACY_SALVAGE_CONDITION});
+   }
+  }
+  // Retain the old fail-closed behavior for surplus legacy condition records.
+  for(const q of queues.values())for(const entry of q)records.push(entry);
+ }
+ return records.some(r=>r?.salvageFinder)?records:collectedWeaponConditions(state);
 }
 
 // Individual fictional inventory objects. The new shape is authoritative;

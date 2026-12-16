@@ -677,3 +677,58 @@
 @media(min-width:1000px){
  #fixer-market #market-list[data-catalog=grid] [data-special-offer] .nexo-special-note{grid-column:2;grid-row:3/5}
 }
+
+
+/* Continuous trader's counter. Keep the compact catalogue geometry, but
+   set merchandise on one shared work surface instead of boxed product cards. */
+#fixer-market[open]>#market-list[data-catalog=grid],
+#fixer-market[open][data-art-state=ready]>#market-list[data-catalog=grid],
+#fixer-market :is(#market-stock-list,#market-accessories .market-stock-list)[data-catalog=grid]{
+ background:repeating-linear-gradient(105deg,#c7a77908 0 1px,transparent 1px 5px),
+ repeating-linear-gradient(0deg,#0000 0 119px,#846f4b24 120px 121px),
+ linear-gradient(135deg,#3b382e,#292d27 52%,#202822);
+ border:1px solid #78694f;
+ border-bottom:4px solid #65543a;
+ border-radius:2px;
+ padding:8px;
+}
+#fixer-market #market-list[data-catalog=grid]>.armory-item:not([data-special-offer]),
+#fixer-market :is(#market-accessories [data-accessory-offer],#market-stock [data-stock-offer]){
+ border:1px solid transparent;
+ border-bottom-color:#9c85604d;
+ border-radius:0;
+ background:linear-gradient(180deg,#171e1c00,#151d19b0);
+ box-shadow:none;
+}
+#fixer-market #market-list[data-catalog=grid]>.armory-item:not([data-special-offer]):focus-within,
+#fixer-market :is(#market-accessories [data-accessory-offer],#market-stock [data-stock-offer]):focus-within{
+ border-color:#c5a263;
+ background:linear-gradient(180deg,#b79a5520,#151d19c9);
+}
+#fixer-market #market-list[data-catalog=grid]>.armory-item>.weapon-family-art,
+#fixer-market #market-accessories [data-accessory-offer]>.weapon-family-art,
+#fixer-market #market-stock [data-stock-offer]>.nexo-supply-art{
+ border-color:transparent;
+ box-shadow:none;
+ background:transparent;
+}
+#fixer-market #market-list[data-catalog=grid] .weapon-art-viewport,
+#fixer-market #market-accessories [data-accessory-offer] .weapon-art-viewport{
+ background:radial-gradient(ellipse at 50% 70%,#171d17a0,transparent 70%);
+}
+#fixer-market #market-list[data-catalog=grid] .weapon-art-viewport img,
+#fixer-market #market-accessories [data-accessory-offer] .weapon-art-viewport img{
+ filter:drop-shadow(0 5px 3px #0009);
+}
+@media (hover:hover) {
+ #fixer-market #market-list[data-catalog=grid]>.armory-item:not([data-special-offer]):hover,
+ #fixer-market :is(#market-accessories [data-accessory-offer],#market-stock [data-stock-offer]):hover{
+  border-color:#a88e605c;
+  background:linear-gradient(180deg,#b79a5514,#151d19c9);
+ }
+}
+@media(max-width:620px){
+ #fixer-market[open]>#market-list[data-catalog=grid],
+ #fixer-market[open][data-art-state=ready]>#market-list[data-catalog=grid],
+ #fixer-market :is(#market-stock-list,#market-accessories .market-stock-list)[data-catalog=grid]{padding:4px;}
+}

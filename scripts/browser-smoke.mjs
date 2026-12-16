@@ -749,6 +749,27 @@ try{
  await page.locator('#mobile-map-zoom').click();
  assert.equal(await page.locator('#zoom-level').textContent(),'100%','overview is explicit');
  await canvas.scrollIntoViewIfNeeded();
+ {
+  const box=await canvas.boundingBox();assert.ok(box);
+  const x=box.x+box.width/2,y=box.y+box.height/2;
+  const state=()=>page.evaluate(()=>{
+   const {agents,selected,turn}=JSON.parse(localStorage.getItem('tactical-shadowops.mission.v1')).sim.state;
+   return {agents:agents.map(a=>[a.x,a.y,a.ap]),selected,turn};
+  });
+  const before=await state();
+  const fingers=d=>[{x:x-d,y,id:1},{x:x+d,y,id:2}];
+  await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:fingers(35)});
+  await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:fingers(65)});
+  await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+  assert.ok(Number(await page.locator('#game').getAttribute('data-camera-zoom'))>1.5,'pinch enlarges the field');
+  assert.equal(await page.locator('#mobile-map-zoom').textContent(),'Centrar');
+  assert.deepEqual(await state(),before,'pinching changes neither operatives nor AP nor turn');
+  assert.ok(await page.locator('#fire-menu').isHidden());
+  await page.locator('#mobile-map-zoom').click();
+  assert.equal(await page.locator('#mobile-map-zoom').textContent(),'Mapa','recenter restores room view');
+  await page.locator('#mobile-map-zoom').click();
+  assert.equal(await page.locator('#zoom-level').textContent(),'100%','overview unchanged after pinch');
+ }
  const touchBox=await canvas.boundingBox();assert.ok(touchBox);
  // Overview uses a real tall viewport, with the fixed world centered.
  const worldTap=(b,x,y)=>[b.x+b.width*x/20,b.y+b.height/2+b.width*(y-6.5)/20];

@@ -13,3 +13,12 @@ export function aimEffectReadout(plan,{unknown=false,disrupted=false}={}){
  if(disrupted)return 'Ya desestabilizado: el efecto no se acumula.';
  return 'Crítico no letal: desestabiliza durante 1 fase enemiga.';
 }
+
+// Round the three mutually exclusive outcomes together, so displayed totals
+// stay at 100%. This is presentation only, not a second simulation roll.
+export function aimOutcomeBreakdown(plan,{unknown=false}={}){
+ if(unknown||!plan?.ok||!Number.isFinite(plan.hitChance)||!Number.isFinite(plan.criticalChance))return null;
+ const hit=Math.max(0,Math.min(100,plan.hitChance)),conditional=Math.max(0,Math.min(100,plan.criticalChance));
+ const landed=Math.round(hit),critical=Math.min(landed,Math.round(hit*conditional/100));
+ return {miss:100-landed,normal:landed-critical,critical};
+}

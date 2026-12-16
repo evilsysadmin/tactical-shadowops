@@ -19,7 +19,7 @@ import {createLootDialog} from './lootDialog.js';
 import {weaponDisplaySummary,attackDisplayOutcome,attackBlockLabel,attackMarkerLabel} from './weaponDisplay.js';
 import {AIM_ZONES} from './aimedShot.js';
 import {guardDisrupted} from './guardDisruption.js';
-import {aimTargetReadout,aimEffectReadout} from './aimTargetReadout.js';
+import {aimTargetReadout,aimEffectReadout,aimOutcomeBreakdown} from './aimTargetReadout.js';
 import {renderDiscardControls} from './carriedLootDiscard.js';
 import {missionEquipmentUse} from './equipmentUse.js';
 import {reconScope} from './reconnaissance.js';
@@ -325,7 +325,7 @@ function hoverField(x,y,alt=false){
 }
 const fireMenu=el('fire-menu');
 const aimDialog=document.createElement('dialog');aimDialog.id='aimed-shot-dialog';aimDialog.setAttribute('aria-labelledby','aimed-shot-title');
-aimDialog.innerHTML='<header><h2 id="aimed-shot-title">Disparo localizado</h2><form method="dialog"><button aria-label="Cancelar apuntado">Cerrar</button></form></header><p data-aim-caption></p><p data-aim-target role="status"></p><div data-aim-zones role="group" aria-label="Zona de impacto"></div><footer><p data-aim-summary role="status"></p><p data-aim-effect hidden></p><button type="button" data-aim-confirm disabled>Confirmar disparo</button></footer>';
+aimDialog.innerHTML='<header><h2 id="aimed-shot-title">Disparo localizado</h2><form method="dialog"><button aria-label="Cancelar apuntado">Cerrar</button></form></header><p data-aim-caption></p><p data-aim-target role="status"></p><div data-aim-zones role="group" aria-label="Zona de impacto"></div><footer><p data-aim-summary role="status"></p><p data-aim-outcomes hidden></p><p data-aim-effect hidden></p><button type="button" data-aim-confirm disabled>Confirmar disparo</button></footer>';
 document.body.append(aimDialog);
 aimDialog.addEventListener('close',focusGame);
 function openAimedShot(enemy){
@@ -333,7 +333,7 @@ function openAimedShot(enemy){
  if(!a||!target||!squadObservesGuard(sim,target))return;
  const initialSim=sim,selected=sim.state.selected,unknown=isUnidentifiedSlot(a.loadout.slots[a.loadout.activeSlot]);
  const caption=aimDialog.querySelector('[data-aim-caption]'),list=aimDialog.querySelector('[data-aim-zones]'),summary=aimDialog.querySelector('[data-aim-summary]'),confirm=aimDialog.querySelector('[data-aim-confirm]');
- const targetReadout=aimDialog.querySelector('[data-aim-target]'),effect=aimDialog.querySelector('[data-aim-effect]');
+ const targetReadout=aimDialog.querySelector('[data-aim-target]'),effect=aimDialog.querySelector('[data-aim-effect]'),outcomes=aimDialog.querySelector('[data-aim-outcomes]');
  let selectedZone=null;
  const validTarget=()=>sim===initialSim&&sim.state.selected===selected&&sim.state.guards[enemy]===target&&squadObservesGuard(sim,target);
  caption.textContent=a.name+' · '+equipmentSlotLabel(a.loadout.slots[a.loadout.activeSlot])+' · Puntería '+a.skills.marksmanship+' · '+a.ap+' AP disponibles';
@@ -345,6 +345,9 @@ function openAimedShot(enemy){
   targetReadout.dataset.disrupted=String(disrupted);
   effect.textContent=aimEffectReadout(plan,{unknown,disrupted});
   effect.hidden=!effect.textContent;
+  const breakdown=aimOutcomeBreakdown(plan,{unknown});
+  outcomes.hidden=!breakdown;
+  outcomes.textContent=breakdown?'Resultados posibles: '+breakdown.miss+'% fallo · '+breakdown.normal+'% normal · '+breakdown.critical+'% crítico':'';
   for(const button of list.querySelectorAll('[data-aim-zone]'))button.setAttribute('aria-pressed',String(button.dataset.aimZone===selectedZone));
   confirm.disabled=!plan?.ok;
   if(!selectedZone){summary.textContent='Elige una zona antes de confirmar.';return;}

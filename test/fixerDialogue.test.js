@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {fixerGreeting,fixerTradeReply,fixerServiceGreeting,fixerWorkshopReply,showFixerReaction,currentFixerReaction,clearFixerReaction} from '../src/fixerDialogue.js';
+import {fixerReputationGreeting,fixerGreeting,fixerTradeReply,fixerServiceGreeting,fixerWorkshopReply,showFixerReaction,currentFixerReaction,clearFixerReaction} from '../src/fixerDialogue.js';
 test('NEXO greetings use verified wallet tiers with safe fallback',()=>{
  assert.match(fixerGreeting({balance:0}),/Ni un crédito/);
  assert.match(fixerGreeting({balance:100}),/Presupuesto ajustado/);
@@ -48,4 +48,20 @@ test('local reaction is bound to the open market and cleared explicitly',()=>{
  assert.equal(dialog.dataset.nexoReaction,undefined);
  dialog.open=false;showFixerReaction(dialog,'No visible',{accepted:true});
  assert.equal(currentFixerReaction(dialog),null);
+});
+
+test('supplier dialogue distinguishes actual confidence and recent failures, not cash',()=>{
+ const wallet=(wins,recent,legacy=false)=>({balance:10000,nexoReputation:{version:1,wins,recent,legacy}});
+ assert.match(fixerGreeting(wallet(0,[])),/os lleváis lo básico/);
+ assert.match(fixerGreeting(wallet(2,[3,2])),/Empezáis/);
+ assert.match(fixerGreeting(wallet(5,[3,2,2,3,2])),/más especializado/);
+ assert.match(fixerGreeting(wallet(10,[3,2,3,2,3])),/proveedores más discretos/);
+ assert.match(fixerGreeting(wallet(15,[3,2,0,0,0])),/3 operaciones fallidas de las últimas 5/);
+ assert.match(fixerGreeting(wallet(12,[3,3,3,3,0])),/última operación salió mal/);
+ assert.match(fixerGreeting(wallet(10,[3,3,3,3,1])),/operación complicada/);
+ assert.match(fixerGreeting(wallet(0,[],true)),/Mantengo las condiciones/);
+ assert.match(fixerGreeting({...wallet(10,[3,3,3,3,3]),balance:0}),/Ni un crédito/);
+ assert.equal(fixerReputationGreeting({balance:1000}),null);
+ assert.match(fixerTradeReply({accepted:false,reason:'reputation'},'buy','Material'),/No es cuestión de créditos/);
+ assert.match(fixerTradeReply({accepted:false,reason:'sold-out'},'buy','Material'),/No queda/);
 });

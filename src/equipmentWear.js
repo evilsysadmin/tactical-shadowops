@@ -1,3 +1,4 @@
+import {specialWearLoss} from './nexoSpecialEdition.js';
 import {normalizeWeaponDeployment} from './weaponInstanceAssignment.js';
 import {validateWeaponInstances} from './weaponInstances.js';
 
@@ -25,7 +26,7 @@ export function settleEquipmentWear(counts,ledger,deployment,run,usage){
  const changes=[];
  const items=ledger.items.map(item=>{
   if(!losses.has(item.serial))return item;
-  const condition=Math.max(0,item.condition-losses.get(item.serial));
+  const condition=Math.max(0,item.condition-specialWearLoss(losses.get(item.serial),item));
   if(condition===item.condition)return item;
   changes.push({serial:item.serial,model:item.model,before:item.condition,after:condition});
   return {...item,condition};

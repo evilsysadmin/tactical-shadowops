@@ -41,3 +41,16 @@ test('changing model releases the previous serial, leaving other bindings intact
  assert.equal(next.assignments.Vega.primary,1);
  assert.equal(next.assignments.Vega.secondary,null);
 });
+
+test('explicit serial preference overrides historical automatic bindings without duplication',()=>{
+ const ledger=initializeWeaponInstances(counts).ledger;
+ const previous=planWeaponInstanceAssignments(counts,ledger,choices).assignments;
+ const selected={...choices,Vega:{...choices.Vega,primarySerial:4}};
+ const result=planWeaponInstanceAssignments(counts,ledger,selected,previous);
+ assert.equal(result.ok,true);
+ assert.equal(result.assignments.Vega.primary,4);
+ assert.equal(result.assignments.Echo.primary,3);
+ assert.equal(planWeaponInstanceAssignments(counts,ledger,{...selected,Echo:{...choices.Echo,primarySerial:4}},previous).reason,'duplicate-unit');
+ assert.equal(planWeaponInstanceAssignments(counts,ledger,{...choices,Vega:{...choices.Vega,primarySerial:1}},previous).reason,'wrong-model');
+ assert.equal(planWeaponInstanceAssignments(counts,ledger,{...choices,Vega:{...choices.Vega,primarySerial:99}},previous).reason,'missing-unit');
+});

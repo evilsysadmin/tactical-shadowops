@@ -33,7 +33,7 @@ export function bodyLootPartition(objects,ids,freeLoad,owner,allowEmpty=false){
  if(ids===null&&!source.length||allowEmpty&&Array.isArray(ids)&&ids.length===0)return {ok:true,taken:[],remaining:objects.map(o=>({...o}))};
  const plan=inventoryTransferPlan(source,ids??source.map(o=>o.id),Math.max(0,freeLoad));
  if(!plan.ok)return plan;
- return {ok:true,taken:plan.taken.map(({object})=>({...object,owner})),remaining:plan.remaining.map(({object})=>({...object}))};
+ return {ok:true,taken:plan.taken.map(({object})=>({...object,owner,finder:owner})),remaining:plan.remaining.map(({object})=>({...object}))};
 }
 export function lootEntries(objects){
  const totals=new Map();

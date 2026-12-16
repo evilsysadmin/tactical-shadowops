@@ -582,3 +582,32 @@
  #fixer-market[open]>#market-list[data-catalog=grid]{grid-template-columns:minmax(0,1fr)}
  #fixer-market #market-list[data-catalog=grid] .weapon-art-viewport{height:80px;max-height:80px}
 }
+
+
+/* Compact rack labels: put the sales tag beside each miniature, not below
+   a full-width art strip. Keep the 44px transaction targets and all data. */
+@media(min-width:1000px){
+ #fixer-market #market-list[data-catalog=grid]>.armory-item{
+  grid-template-columns:minmax(0, .9fr) minmax(0,1.1fr);
+  grid-template-rows:auto auto auto auto auto auto auto;
+  align-content:start;align-items:start;gap:3px 8px;padding:8px;
+ }
+ #fixer-market #market-list[data-catalog=grid]>.armory-item>.fixer-item-head{grid-column:1/-1;grid-row:1}
+ #fixer-market #market-list[data-catalog=grid]>.armory-item>.weapon-family-art{
+  grid-column:1;grid-row:2/5;align-self:start;
+ }
+ #fixer-market #market-list[data-catalog=grid]>.armory-item>.market-price{
+  grid-column:2;grid-row:2;max-width:100%;margin:0;box-sizing:border-box;
+ }
+ #fixer-market #market-list[data-catalog=grid] .market-price:not([data-basic=true]){
+  padding:4px 6px;font-size:1rem;flex-wrap:wrap;gap:2px 4px;
+ }
+ #fixer-market #market-list[data-catalog=grid]>.armory-item>.market-vendor-stock{grid-column:2;grid-row:3}
+ #fixer-market #market-list[data-catalog=grid]>.armory-item>[data-weapon-stock]{grid-column:2;grid-row:4;overflow-wrap:anywhere}
+ #fixer-market #market-list[data-catalog=grid]>.armory-item>.fixer-item-actions{grid-column:1/-1;grid-row:5}
+ #fixer-market #market-list[data-catalog=grid]>.armory-item>.fixer-item-metrics{grid-column:1/-1;grid-row:6}
+ #fixer-market #market-list[data-catalog=grid]>.armory-item>.fixer-item-details{grid-column:1/-1;grid-row:7}
+ #fixer-market #market-list[data-catalog=grid]>.armory-item:not(:has(>.weapon-family-art))>:is(.market-price,.market-vendor-stock,[data-weapon-stock]){grid-column:1/-1}
+ #fixer-market #market-list[data-catalog=grid] .fixer-item-head>div{gap:1px}
+ #fixer-market #market-list[data-catalog=grid] .fixer-item-details summary{padding:3px 0}
+}

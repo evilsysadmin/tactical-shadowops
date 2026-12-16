@@ -1886,6 +1886,28 @@ try{
   await click();
   await doorwayPage.waitForFunction(({key,loaded})=>{const s=JSON.parse(localStorage.getItem(key))?.sim?.state,a=s?.agents?.[0];return s?.guards?.[0]?.hp<100&&a?.loadout?.slots?.[a.loadout.activeSlot]?.magazine===loaded-1;},{key,loaded});
  }finally{await doorwayPage.close();}
+ // Personnel archive: a fallen veteran must not lend XP to his replacement.
+ const personnelPage=await browser.newPage({viewport:{width:390,height:844}});
+ try{
+  await personnelPage.addInitScript(()=>{
+   localStorage.setItem('tactical-shadowops:roster:v1',JSON.stringify({version:1,revision:1,active:[{slot:'Vega',serviceId:'op-vega-2',generation:2},{slot:'Echo',serviceId:'Echo',generation:1}],fallen:[{slot:'Vega',serviceId:'Vega',generation:1,operation:'Black Envelope'}]}));
+   localStorage.setItem('tactical-shadowops:career:v1',JSON.stringify({version:1,operatives:{Vega:{xp:900,missions:12,successes:10}}}));
+  });
+  await routeNexoEvidenceArt(personnelPage);
+  await personnelPage.goto(url,{waitUntil:'domcontentloaded'});
+  await personnelPage.locator('#mission-selection').waitFor({state:'visible',timeout:60000});
+  await personnelPage.locator('#open-personnel-selection').click();
+  const archive=personnelPage.locator('#personnel-archive');
+  assert.match(await archive.locator('#personnel-active [data-service-id="op-vega-2"]').textContent(),/0 XP/);
+  assert.match(await archive.locator('#personnel-fallen [data-service-id="Vega"]').textContent(),/900 XP.*Black Envelope/);
+  for(const [width,height] of [[360,800],[1280,720]]){
+   await personnelPage.setViewportSize({width,height});
+   assert.ok(await archive.evaluate(d=>d.scrollWidth<=d.clientWidth+1&&d.getBoundingClientRect().right<=innerWidth+1),'personnel archive fits viewport '+width);
+  }
+  await capture(personnelPage,{path:'artifacts/personnel-archive.png',fullPage:true});
+  await archive.getByRole('button',{name:'Cerrar archivo de personal'}).click();
+  assert.ok(await archive.isHidden());
+ }finally{await personnelPage.close();}
  // Clinic transaction through the real hideout dialog and a persisted wound fixture.
  const clinicPage=await browser.newPage({viewport:{width:390,height:844}});
  try{

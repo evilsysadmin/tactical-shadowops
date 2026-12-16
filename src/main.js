@@ -32,6 +32,7 @@ import {renderCarriedLoot} from './carriedLootView.js';
 import {renderInventorySlotStats} from './inventorySlotStats.js';
 import {renderInventoryAccessory,renderInventoryWeaponArt} from './inventoryAccessoryView.js';
 import {readRoster,bindRosterToMission,rosterMatchesMission} from './operativeRoster.js';
+import {createPersonnelView} from './personnelView.js';
 import {captureCampaignWounds,applyMercenaryMedical,mercenaryMedicalMatches,mercenaryMedicalStamp} from './mercenaryMedical.js';
 import {applyPreparationCareer} from './preparationCareer.js';
 import {createClinicView} from './clinicView.js';
@@ -1136,6 +1137,11 @@ el('open-contract-board').onclick=()=>openMarket('contracts');
  el('hub-open-operations').onclick=()=>showOperations(true);
  el('hub-return-hideout').onclick=()=>showOperations(false);
  el('hub-open-comms').onclick=()=>openMarket('contracts');
+ const personnel=createPersonnelView(el,()=>({roster:readRoster(deploymentStorage()),career:readCareer(deploymentStorage())}));
+ el('open-personnel-selection').onclick=()=>{
+  if(!briefing||!selectingMission||document.querySelector('dialog[open]'))return;
+  personnel.open();
+ };
  const clinic=createClinicView(el,{
   getPatients:()=>{
    const roster=readRoster(deploymentStorage()),records=readCareer(deploymentStorage());

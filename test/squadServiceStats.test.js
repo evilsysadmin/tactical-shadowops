@@ -20,3 +20,13 @@ test('squad stats use active roster identity rather than archived callsign caree
  const s=squadServiceStats({Vega:{missions:50,xp:900},Echo:{missions:5,xp:100},'op-new':{missions:1,xp:10}},[{name:'Vega',serviceId:'op-new'},{name:'Echo',serviceId:'Echo'}]);
  assert.equal(s.operatives[0].xp,10);assert.equal(s.operatives[0].rank,'Recluta');assert.equal(s.missions,null);
 });
+
+test('current attributed stock follows service identity, not callsign, and excludes sold units and unknown origins',()=>{
+ const roster=[{name:'Vega',serviceId:'op-new'},{name:'Echo',serviceId:'Echo'}];
+ const items=[{serial:1,model:'sidearm',condition:70,salvageRun:1,salvageFinder:{id:'Vega',name:'Vega'}},{serial:2,model:'sidearm',condition:60,salvageRun:2,salvageFinder:{id:'op-new',name:'Vega'}},{serial:3,model:'sidearm',condition:90,salvageRun:3,salvageFinder:{id:'Echo',name:'Echo'}},{serial:4,model:'sidearm',condition:80,salvageRun:4,salvageFinder:{id:'Echo',name:'Echo'}},{serial:5,model:'sidearm',condition:100}];
+ const wallet=rows=>({equipmentUnits:{weapons:{sidearm:rows.length}},weaponInstances:{version:1,nextSerial:6,items:rows}});
+ assert.deepEqual(squadServiceStats({},roster,wallet(items)).operatives.map(o=>o.recoveredWeaponsInStock),[1,2]);
+ assert.deepEqual(squadServiceStats({},roster,wallet(items.filter(i=>i.serial!==4))).operatives.map(o=>o.recoveredWeaponsInStock),[1,1]);
+ const invalid=wallet(items);invalid.equipmentUnits.weapons.sidearm=6;
+ assert.deepEqual(squadServiceStats({},roster,invalid).operatives.map(o=>o.recoveredWeaponsInStock),[0,0]);
+});

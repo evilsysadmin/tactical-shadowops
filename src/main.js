@@ -214,8 +214,9 @@ function setDesktopHud(hidden){
 }
 // Presentation belongs to the tab, not the save or the account.
 const desktopHudKey='tactical-shadowops.desktop-hud.v1';
-let desktopHudPreferred=false;
-try{desktopHudPreferred=sessionStorage.getItem(desktopHudKey)==='hidden';}catch{}
+// New desktop tabs start map-first; an explicit full-HUD choice still wins.
+let desktopHudPreferred=true;
+try{desktopHudPreferred=sessionStorage.getItem(desktopHudKey)!=='visible';}catch{}
 function toggleDesktopHud(){
  if(!desktopHudMedia.matches)return;
  desktopHudPreferred=document.body.dataset.desktopHud!=='hidden';

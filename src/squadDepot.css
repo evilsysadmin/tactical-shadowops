@@ -61,3 +61,21 @@
 #squad-stock .depot-station[data-depot-station=gadgets]{position:absolute;right:6%;top:8%;width:auto;max-width:31%;}
 @media(max-width:600px){#squad-stock #stock-list .depot-room{aspect-ratio:2/1;}#squad-stock .depot-stations{padding:0 3% 3%;gap:2%;}#squad-stock .depot-station{font-size:.66rem;}}
 @media(prefers-reduced-motion:reduce){#squad-stock .depot-station{transition:none;}}
+
+/* Click the furniture itself on desktop rather than a strip of menu buttons. */
+@media(min-width:601px){
+ #squad-stock .depot-stations{display:block;padding:0;}
+ #squad-stock .depot-station{position:absolute;display:flex;align-items:flex-end;justify-content:center;min-height:44px;padding:0 2% 2%;border:1px solid transparent;background:transparent;box-shadow:none;border-radius:3px;}
+ #squad-stock .depot-station[data-depot-station=weapons]{left:7%;top:18%;width:30%;height:64%;}
+ #squad-stock .depot-station[data-depot-station=accessories]{left:38%;top:23%;width:27%;height:64%;}
+ #squad-stock .depot-station[data-depot-station=ammo]{left:68%;top:21%;width:25%;height:67%;}
+ #squad-stock .depot-station[data-depot-station=gadgets]{left:auto;right:6%;top:4%;width:25%;height:15%;max-width:none;padding:0 1% 1%;}
+ #squad-stock .depot-station-label{display:block;max-width:100%;padding:6px 9px;border:1px solid #939477;border-radius:2px;background:#152218eb;color:#e4e0c9;box-shadow:0 3px 7px #000a;}
+ #squad-stock .depot-station:hover,#squad-stock .depot-station:focus-visible{background:radial-gradient(ellipse,#d2cc8b23,transparent 76%);border-color:#d4cb8577;box-shadow:inset 0 0 18px #b3c18d33;}
+ #squad-stock .depot-station[aria-pressed=true]{background:radial-gradient(ellipse,#e1ca7622,transparent 78%);border-color:#d7bf8088;box-shadow:inset 0 0 16px #c5b67844;}
+ #squad-stock .depot-station[aria-pressed=true] .depot-station-label{border-color:#d7bf80;background:#454b35;color:#fff3c9;}
+ #squad-stock .depot-station:focus-visible{outline:2px solid #f3d9a1;outline-offset:-3px;}
+}
+@media(forced-colors:active){
+ #squad-stock .depot-station:focus-visible{outline:2px solid Highlight;}
+}

@@ -97,12 +97,13 @@ function stockTile(item,group,wallet,options){
  details.append(record);row.append(details);return row;
 }
 const ROOM_LABELS={weapons:'Bastidor de armas',accessories:'Banco de accesorios',ammo:'Reserva de munición',gadgets:'Material táctico'};
-function renderDepotRoom(container,groups,active){
+function renderDepotRoom(container,groups){
  const room=stockNode('nav','depot-room');
  room.setAttribute('aria-label','Estaciones del almacén');
  const stations=stockNode('div','depot-stations');
  for(const group of groups){
-  const button=stockNode('button','depot-station',ROOM_LABELS[group.id]);button.type='button';
+  const button=stockNode('button','depot-station');button.type='button';
+  button.append(stockNode('span','depot-station-label',ROOM_LABELS[group.id]));
   button.dataset.depotStation=group.id;
   button.setAttribute('aria-controls','depot-shelf-'+group.id);
   button.onclick=()=>selectDepotStation(container,group.id);
@@ -120,7 +121,7 @@ export function renderSquadStock(container,wallet,choices={},options={}){
  const groups=squadStock(wallet,choices);
  const active=groups.some(group=>group.id===container.dataset.depotStation)?container.dataset.depotStation:'weapons';
  container.replaceChildren();
- renderDepotRoom(container,groups,active);
+ renderDepotRoom(container,groups);
  for(const group of groups){
   const [number,heading,subtitle]=DEPOT_LABELS[group.id];
   const section=stockNode('section','stock-group depot-shelf');section.dataset.stockGroup=group.id;section.id='depot-shelf-'+group.id;

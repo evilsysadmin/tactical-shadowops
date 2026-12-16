@@ -185,3 +185,15 @@
 @media(min-width:601px) and (pointer:coarse){
  #squad-stock #stock-list .depot-rack-page {min-height:44px;min-width:44px;}
 }
+
+/* Selected serial stays marked in both the room and the existing service record. */
+#squad-stock #stock-list .depot-rack-unit[aria-pressed=true]{border-color:#d7bf80;background:#d7bf8018;}
+#squad-stock .depot-service-selected{border-left:2px solid #d7bf80;padding-left:6px;}
+#squad-stock .depot-rack-picker{display:none;}
+@media(max-width:600px){
+ #squad-stock #stock-list .depot-room{margin-bottom:96px;}
+ #squad-stock .depot-rack-controls{height:96px;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:44px 44px;gap:4px;}
+ #squad-stock .depot-rack-count{justify-self:start;}
+ #squad-stock .depot-rack-pager{justify-self:end;}
+ #squad-stock .depot-rack-picker{display:block;grid-column:1/-1;width:100%;min-width:0;height:44px;pointer-events:auto;background:#18221a;color:#f0e9d8;border:1px solid #77775e;border-radius:3px;padding:4px 8px;font-size:14px;}
+}

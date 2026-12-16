@@ -118,9 +118,17 @@ export function rackPage(units,requested=0){
 }
 function inspectRackUnit(container,unit){
  selectDepotStation(container,'weapons');
+ if(unit.serial!==null)container.dataset.rackSelectedSerial=String(unit.serial);
+ else delete container.dataset.rackSelectedSerial;
+ for(const button of container.querySelectorAll('.depot-rack-unit')){
+  const selected=unit.serial!==null&&button.dataset.rackSerial===String(unit.serial);
+  button.setAttribute('aria-pressed',String(selected));
+ }
+ for(const record of container.querySelectorAll('[data-stock-serial]'))record.classList.toggle('depot-service-selected',unit.serial!==null&&record.dataset.stockSerial===String(unit.serial));
  const row=[...container.querySelectorAll('[data-stock-item]')].find(node=>node.dataset.stockItem===unit.itemId);
  const details=row?.querySelector('details');
  if(!details)return;
+ for(const other of container.querySelectorAll('#depot-shelf-weapons details[open]'))if(other!==details)other.open=false;
  details.open=true;
  const record=unit.serial==null?null:row.querySelector('[data-stock-serial="'+unit.serial+'"]');
  (record??details).scrollIntoView({block:'nearest'});
@@ -131,19 +139,30 @@ function renderLiveRack(room,container,group){
  const rack=stockNode('div','depot-live-rack');rack.setAttribute('role','group');rack.setAttribute('aria-label','Armas de la escuadra en el bastidor');
  const slots=stockNode('div','depot-rack-slots');
  const pages=rackPage(units).pages;
+ const selectedIndex=units.findIndex(unit=>unit.serial!==null&&String(unit.serial)===container.dataset.rackSelectedSerial);
+ if(selectedIndex<0)delete container.dataset.rackSelectedSerial;
  let page=rackPage(units,container.dataset.rackPage).index;
  const counter=stockNode('span','depot-rack-count');counter.setAttribute('aria-live','polite');
+ const picker=stockNode('select','depot-rack-picker');picker.setAttribute('aria-label','Inspeccionar arma del bastidor');
  const pager=stockNode('div','depot-rack-pager');
  const previous=stockNode('button','depot-rack-page','‹'),next=stockNode('button','depot-rack-page','›');
  previous.type=next.type='button';previous.setAttribute('aria-label','Bastidor anterior');next.setAttribute('aria-label','Bastidor siguiente');
  const draw=()=>{
   container.dataset.rackPage=String(page);
-  slots.replaceChildren();
-  for(const unit of rackPage(units,page).units){
+  slots.replaceChildren();picker.replaceChildren();
+  const placeholder=stockNode('option','','Inspeccionar arma…');placeholder.value='';picker.append(placeholder);
+  const visibleUnits=rackPage(units,page).units;
+  visibleUnits.forEach((unit,index)=>{
+   const option=stockNode('option','',unit.name+(unit.serial!==null?' #'+unit.serial:''));option.value=String(index);picker.append(option);
+  });
+  picker.disabled=!visibleUnits.length;picker.value='';
+  picker.onchange=()=>{if(picker.value!=='')inspectRackUnit(container,visibleUnits[Number(picker.value)]);picker.value='';};
+  for(const unit of visibleUnits){
    const button=stockNode('button','depot-rack-unit');button.type='button';button.dataset.rackItem=unit.itemId;
    if(unit.serial!==null)button.dataset.rackSerial=String(unit.serial);
    const name=unit.name+(unit.serial!==null?' #'+unit.serial:'');
    button.setAttribute('aria-label','Inspeccionar '+name);button.title=name;
+   button.setAttribute('aria-pressed',String(unit.serial!==null&&String(unit.serial)===container.dataset.rackSelectedSerial));
    const sprite=stockNode('span','depot-rack-sprite');sprite.dataset.family=unit.family;sprite.setAttribute('aria-hidden','true');
    const label=stockNode('span','depot-rack-tag',unit.serial!==null?'#'+unit.serial:'—');
    button.append(sprite,label);button.onclick=()=>inspectRackUnit(container,unit);slots.append(button);
@@ -153,7 +172,7 @@ function renderLiveRack(room,container,group){
  };
  previous.onclick=()=>{if(page>0){page--;draw();}};next.onclick=()=>{if(page<pages-1){page++;draw();}};
  pager.append(previous,next);rack.append(slots);room.append(rack);
- const controls=stockNode('div','depot-rack-controls');controls.append(counter,pager);room.append(controls);draw();
+ const controls=stockNode('div','depot-rack-controls');controls.append(counter,pager,picker);room.append(controls);draw();
 }
 function renderDepotRoom(container,groups){
  const room=stockNode('nav','depot-room');
@@ -207,6 +226,7 @@ export function renderSquadStock(container,wallet,choices={},options={}){
   container.append(section);
  }
  selectDepotStation(container,active);
+ for(const record of container.querySelectorAll('[data-stock-serial]'))record.classList.toggle('depot-service-selected',record.dataset.stockSerial===container.dataset.rackSelectedSerial);
  // Rebuilding a serviced row removes its button from the document. Return
  // focus to the same action if still available, or to the serviced item's
  // record (identification moves an unknown unit into its named model row).

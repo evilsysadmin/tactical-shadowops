@@ -127,9 +127,7 @@ export function createArmoryView({getSim,getIndex,onChange,getWallet,buy,sell,bu
    const details=document.createElement('details');details.className='fixer-item-details';const summary=document.createElement('summary');summary.textContent=market?'Ver estadísticas':'Comparar estadísticas';if(!masked)details.append(summary,statsLabel,stats,modes);if(market)details.open=openDetails.has(w.id);
    const stockLine=document.createElement('small');stockLine.className='briefing-note';stockLine.dataset.weaponStock=w.id;stockLine.textContent=stock.owned+' en propiedad · '+stock.assigned+' asignadas · '+stock.available+' libres'+(stock.shortage?' · Revisar asignación':'');
    card.append(head);const art=market?createCatalogWeaponArt(w.id):masked&&!knowledge.artId?null:createWeaponArt(w.id,document,'',armoryArtAccessory(w.id,fittedSlot));if(art){
-    if(market){
-     // Pointer shortcut to the same native inspection disclosure. Keyboard
-     // users retain the existing summary; the artwork never triggers a trade.
+    if(market&&!masked){
      art.title='Inspeccionar '+w.name;
      art.style.cursor='pointer';
      art.addEventListener('click',()=>{details.open=!details.open;});

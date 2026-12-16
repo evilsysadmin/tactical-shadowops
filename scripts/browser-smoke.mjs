@@ -5,6 +5,7 @@ import {mkdir} from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import {DEFAULT_SPRITE_BASE,SHEETS,spriteUrl} from '../src/sprites.js';
 import {DEFAULT_MARKET_ART} from '../src/art.js';
+import {DEFAULT_DEPOT_ART_URL} from '../src/depotArt.js';
 // Screenshots are diagnostic artifacts: a slow CI capture must not fail the smoke.
 async function capture(target,options){try{await target.screenshot({timeout:15000,...options});}catch(error){console.warn('Screenshot skipped:',options.path,String(error.message).split('\n')[0]);}}
 // Use the same verified room image across all Nexo evidence pages.
@@ -313,6 +314,18 @@ try{
   if(width===390)await capture(page,{path:'artifacts/squad-depot-mobile-390.png'});
  }
  if(stockViewport)await page.setViewportSize(stockViewport);
+ const liveRack=page.locator('.depot-live-rack');
+ assert.equal(await liveRack.locator('[data-rack-item="kyonshang"]').count(),2,'two physical starter weapons, not one model tile');
+ assert.deepEqual(await liveRack.locator('[data-rack-serial]').evaluateAll(nodes=>nodes.map(node=>node.dataset.rackSerial)),['1','2']);
+ const rackCount=page.locator('#stock-list .depot-rack-controls .depot-rack-count');
+ assert.equal(await rackCount.textContent(),'2 armas');
+ await liveRack.locator('[data-rack-serial="2"]').click();
+ assert.ok(await starterStock.locator('[data-stock-serial="2"]').isVisible(),'rack opens the matching serial record');
+ assert.equal(await liveRack.locator('[data-rack-serial="2"]').getAttribute('aria-pressed'),'true','rack marks the exact inspected serial');
+ assert.equal(await starterStock.locator('[data-stock-serial="2"].depot-service-selected').count(),1,'service record highlights the same serial');
+ assert.ok(await starterStock.locator('summary').evaluate(node=>node===document.activeElement),'inspection restores keyboard focus');
+ await starterStock.locator('summary').click();
+ await liveRack.scrollIntoViewIfNeeded();
  await capture(page,{path:'artifacts/squad-depot-desktop.png'});assert.equal(await page.locator('#stock-list [data-stock-item="mp5"]').count(),0);assert.equal(await page.locator('#stock-list .depot-action').count(),0);
  assert.equal(await page.locator('button[data-depot-station="weapons"]').getAttribute('aria-pressed'),'true');
  await page.locator('button[data-depot-station="ammo"]').click();
@@ -322,7 +335,7 @@ try{
  await page.locator('button[data-depot-station="accessories"]').click();
  assert.ok(await page.locator('#depot-shelf-accessories').isVisible());
  assert.ok(await page.locator('#depot-shelf-ammo').isHidden());
- await page.locator('button[data-depot-station="weapons"]').click();
+ await page.locator('button[data-depot-station="weapons"] .depot-station-label').click();
  assert.ok(await starterStock.isVisible());await page.getByRole('button',{name:'Cerrar almacén'}).click();
  await enterBriefing();await prepare(page);assert.ok(await page.locator('#briefing-0').isVisible());assert.ok(await page.locator('#briefing-1').isVisible());assert.ok(await page.locator('#squad-hud').isHidden());for(const i of [0,1]){await page.locator('#briefing-'+i+' .op-badge canvas').waitFor({state:'visible'});await page.waitForFunction(i=>document.querySelector('#briefing-'+i+' .op-badge canvas')?.dataset.portraitArt==='illustrated',i);assert.equal(await page.locator('#portrait-'+i).getAttribute('data-portrait-art'),'illustrated');assert.match(await page.locator('#briefing-kit-'+i).textContent(),/Botiquines: 1/);}
  await prepare(page);await page.locator('#briefing-0').click();await page.locator('#dossier-tab-stats').click();
@@ -1299,6 +1312,34 @@ try{
   await stockPage.goto(url,{waitUntil:'domcontentloaded'});
   await stockPage.locator('#game canvas').waitFor({state:'attached',timeout:60000});
   await stockPage.locator('#mission-selection').waitFor({state:'visible',timeout:60000});
+  // The earlier desktop smoke uses a square sprite fixture for every WebP.
+  // Exercise the panorama independently; never label a fixture as R2.
+  let depotArtBytes=null;
+  try{
+   const response=await fetch(DEFAULT_DEPOT_ART_URL,{signal:AbortSignal.timeout(6000)});
+   if(response.ok&&response.headers.get('content-type')?.startsWith('image/webp')){
+    const data=Buffer.from(await response.arrayBuffer());
+    if(data.length<=8*1024*1024&&data.subarray(0,4).toString()==='RIFF'&&data.subarray(8,12).toString()==='WEBP')depotArtBytes=data;
+   }else await response.body?.cancel();
+  }catch(error){console.warn('Armory real art unavailable:',error.name);}
+  const depotFixture=depotArtBytes?null:await stockPage.evaluate(()=>{
+   const canvas=document.createElement('canvas');canvas.width=500;canvas.height=200;
+   const ctx=canvas.getContext('2d');ctx.fillStyle='#32454a';ctx.fillRect(0,0,500,200);
+   return canvas.toDataURL('image/png').split(',')[1];
+  });
+  const depotSource=depotArtBytes?'r2':'fixture';
+  await stockPage.route(DEFAULT_DEPOT_ART_URL,route=>route.fulfill({status:200,contentType:depotArtBytes?'image/webp':'image/png',body:depotArtBytes??Buffer.from(depotFixture,'base64')}));
+  await stockPage.setViewportSize({width:1728,height:1000});
+  await stockPage.locator('#open-stock-selection').click();
+  await stockPage.waitForFunction(()=>document.querySelector('.depot-room')?.dataset.depotArt==='premium',{},{timeout:10000});
+  const panorama=stockPage.locator('.depot-room .depot-panorama');
+  assert.ok(await panorama.isVisible(),'loaded panorama is visible');
+  const dimensions=await panorama.evaluate(img=>[img.naturalWidth,img.naturalHeight]);
+  console.log('Armory visual evidence',depotSource,JSON.stringify(dimensions));
+  await capture(stockPage,{path:'artifacts/squad-depot-panorama-'+depotSource+'.png'});
+  await stockPage.getByRole('button',{name:'Cerrar almacén'}).click();
+  await stockPage.unroute(DEFAULT_DEPOT_ART_URL);
+  await stockPage.setViewportSize({width:390,height:844});
   await stockPage.locator('#open-fixer-selection').click();
   await stockPage.waitForFunction(()=>document.querySelector('#fixer-market').dataset.artState==='fallback');
   assert.ok(await stockPage.locator('#fixer-funds').isVisible());
@@ -1311,17 +1352,29 @@ try{
   assert.equal(await stockPage.locator('#fixer-funds').textContent(),'100 CR');
   assert.equal(await stockPage.locator('#market-status').textContent(),'');
   assert.equal(await stockPage.locator('#market-status').evaluate(node=>node.getBoundingClientRect().height),0,'no duplicate balance row before a trade');
-  const purchaseOrder=await stockPage.locator('#market-list .armory-item:visible').first().evaluate(card=>{
-   const actions=card.querySelector('.fixer-item-actions'),metrics=card.querySelector('.fixer-item-metrics'),details=card.querySelector('.fixer-item-details');
-   return !!actions&&!!metrics&&!!details&&Boolean(actions.compareDocumentPosition(metrics)&Node.DOCUMENT_POSITION_FOLLOWING)&&Boolean(actions.compareDocumentPosition(details)&Node.DOCUMENT_POSITION_FOLLOWING);
+  const firstOffer=stockPage.locator('#market-list [data-market-weapon]:visible').first();
+  const purchaseOrder=await firstOffer.evaluate(card=>{
+   const actions=card.querySelector('.fixer-item-actions'),details=card.querySelector('.fixer-item-details');
+   return !!actions&&!!details&&!details.open&&Boolean(actions.compareDocumentPosition(details)&Node.DOCUMENT_POSITION_FOLLOWING);
   });
-  assert.ok(purchaseOrder,'weapon trade comes before statistics in reading and focus order');
-  const counterStyle=await stockPage.locator('#market-list .armory-item:visible').first().evaluate(card=>{
-   const title=card.querySelector('.fixer-item-head'),metrics=card.querySelector('.fixer-item-metrics>span');
-   return {titleBackground:getComputedStyle(title).backgroundColor,metricBackground:getComputedStyle(metrics).backgroundColor};
-  });
-  assert.equal(counterStyle.titleBackground,'rgba(0, 0, 0, 0)','weapon heading is no longer a nested panel');
-  assert.equal(counterStyle.metricBackground,'rgba(0, 0, 0, 0)','weapon metrics are no longer nested cards');
+  assert.ok(purchaseOrder,'weapon trade precedes the closed inspection dossier in reading and focus order');
+  assert.equal(await stockPage.locator('#market-list .fixer-item-metrics').count(),0,'market does not duplicate technical statistics');
+  const inspection=firstOffer.locator('.fixer-item-details');
+  assert.equal(await inspection.locator('meter').count(),4,'inspection retains all four technical metrics');
+  assert.equal(await inspection.locator('meter:visible').count(),0,'technical metrics are hidden before inspection');
+  await inspection.locator('summary').click();
+  assert.equal(await inspection.locator('meter:visible').count(),4,'technical metrics remain visible on demand');
+  await inspection.locator('summary').click();
+  assert.equal(await inspection.locator('meter:visible').count(),0,'inspection closes again');
+  const offerArt=firstOffer.locator('.weapon-family-art');
+  const fundsBeforeInspection=await stockPage.locator('#fixer-funds').textContent();
+  await offerArt.click();
+  assert.equal(await inspection.locator('meter:visible').count(),4,'tapping the artwork opens the same dossier');
+  await offerArt.click();
+  assert.equal(await inspection.locator('meter:visible').count(),0,'tapping again closes the dossier');
+  assert.equal(await stockPage.locator('#fixer-funds').textContent(),fundsBeforeInspection,'artwork inspection does not trade');
+  const titleBackground=await firstOffer.locator('.fixer-item-head').evaluate(title=>getComputedStyle(title).backgroundColor);
+  assert.equal(titleBackground,'rgba(0, 0, 0, 0)','weapon heading is no longer a nested panel');
   assert.equal(await stockPage.locator('#market-list .nexo-showcase-nav').count(),0);
   assert.equal(await stockPage.locator('#market-list .armory-item:visible').count(),6,'all pistols are visible in the mobile catalogue');
   await captureNexo(stockPage,'weapons-390',roomSource);
@@ -2036,7 +2089,9 @@ try{
   assert.equal(await stock.locator('[data-stock-item="veil-4"]').count(),0);
   assert.match(await first.locator('[data-identify-serial="3"]').textContent(),/25 CR/);
   assert.ok(await first.locator('[data-identify-serial="3"]').isHidden());
-  await first.locator('summary').click();
+  assert.equal(await stock.locator('[data-rack-serial="3"]').getAttribute('data-rack-item'),'unknown-3');
+  assert.equal(await stock.locator('[data-rack-serial="4"]').getAttribute('data-rack-item'),'unknown-4');
+  await stock.locator('[data-rack-serial="3"]').click();
   assert.ok(await first.locator('[data-identify-serial="3"]').isVisible());
   await first.locator('[data-identify-serial="3"]').focus();
   await identificationPage.keyboard.press('Enter');
@@ -2046,6 +2101,8 @@ try{
   assert.match(await known.textContent(),/Veil-4/);
   assert.match(await known.textContent(),/23\/100/);
   assert.equal(await first.count(),0);
+  assert.equal(await stock.locator('[data-rack-serial="3"]').getAttribute('data-rack-item'),'veil-4');
+  assert.equal(await stock.locator('[data-rack-serial="4"]').getAttribute('data-rack-item'),'unknown-4');
   assert.ok(await second.isVisible());
   assert.doesNotMatch(await second.textContent(),/71\/100/);
   const readWallet=()=>identificationPage.evaluate(key=>JSON.parse(localStorage.getItem(key)),economyKey);

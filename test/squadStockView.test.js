@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {stockDisplayItems,squadStock} from '../src/squadStockView.js';
+import {rackDisplayUnits,rackPage,stockDisplayItems,squadStock} from '../src/squadStockView.js';
 
 test('shared stock lists owned models exactly once and only positive valid lots',()=>{
  const groups=squadStock({ownedWeapons:['mp5','mp5','unknown'],ownedAccessories:['optic','optic','unknown'],ammoStock:{'magnum-select':3,'norinco-standard':0,'norinco-surplus':-1,unknown:8}});
@@ -53,4 +53,32 @@ test('stock display exposes markings but conceals technical condition independen
  assert.deepEqual(visible[1],{id:'unknown-2',name:'H&K MP5 · Sin analizar',detail:'Unidad #2 · Características desconocidas',quantity:1,unit:'unidad',unknownSerial:2,artModel:'mp5'});
  assert.ok(!Object.hasOwn(visible[1],'instances'));assert.ok(!Object.hasOwn(visible[1],'condition'));assert.ok(!JSON.stringify(visible[1]).includes('23'));
  assert.equal(stockDisplayItems({...group,items:[{...group.items[0],instances:[known,{...unknown,identified:true}]}]}).length,1);
+});
+
+test('live rack represents each physical instance without aggregating copies',()=>{
+ const group={id:'weapons',items:[{id:'mp5',name:'HK MP5',quantity:2,instances:[{serial:3,model:'mp5',condition:97},{serial:4,model:'mp5',condition:88}]}]};
+ assert.deepEqual(rackDisplayUnits(group).map(u=>[u.serial,u.family,u.condition]),[[3,'smgs',97],[4,'smgs',88]]);
+});
+test('unknown rack units never disclose hidden condition or hidden model',()=>{
+ const group={id:'weapons',items:[{id:'mp5',name:'HK MP5',quantity:1,instances:[{serial:7,model:'mp5',condition:23,identified:false,markingVisibility:'none'}]}]};
+ assert.deepEqual(rackDisplayUnits(group),[{itemId:'unknown-7',serial:7,name:'Arma sin identificar',family:'unknown',condition:null}]);
+});
+test('legacy quantity without a ledger does not invent a serial',()=>{
+ assert.deepEqual(rackDisplayUnits({id:'weapons',items:[{id:'mp5',name:'HK MP5',quantity:2,instances:null}]}).map(u=>u.serial),[null,null]);
+});
+
+test('rack pagination visits all serials exactly once with no silent truncation',()=>{
+ const units=Array.from({length:23},(_,index)=>({serial:index+1}));
+ const pages=[0,1,2].map(index=>rackPage(units,index));
+ assert.deepEqual(pages.map(page=>page.units.length),[9,9,5]);
+ assert.deepEqual(pages.flatMap(page=>page.units),units);
+ assert.ok(pages.every(page=>page.pages===3&&page.total===23));
+});
+test('rack page clamps stale, corrupt and fractional navigation state',()=>{
+ const units=Array.from({length:10},(_,serial)=>({serial}));
+ assert.equal(rackPage(units,9).index,1);
+ for(const invalid of [-1,'bad',Infinity,NaN])assert.equal(rackPage(units,invalid).index,0);
+ assert.equal(rackPage(units,0.8).index,0);
+ assert.deepEqual(rackPage([],5),{index:0,pages:1,total:0,units:[]});
+ assert.equal(rackPage(units.slice(0,8),1).index,0);
 });

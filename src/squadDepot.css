@@ -142,3 +142,58 @@
  #squad-stock .depot-station[aria-pressed=true] .depot-station-label {border-color:#d7bf80;background:#232d22;color:#fff3c9;box-shadow:0 0 14px #d9c18155;}
  #squad-stock .depot-station:hover .depot-station-label {color:#fff3c9;border-color:#d7bf80;}
 }
+
+/* Premium art is a decorative layer; controls and local fallback stay functional. */
+#squad-stock .depot-panorama {position:absolute;inset:0;width:100%;height:100%;object-fit:fill;pointer-events:none;}
+#squad-stock .depot-panorama[hidden] {display:none;}
+#squad-stock .depot-stations {z-index:1;}
+/* Keep the composition and furniture geometry unchanged on narrow screens. */
+@media(max-width:600px){
+ #squad-stock #stock-list .depot-room {aspect-ratio:5/2;}
+}
+
+/* Individual physical stock marks, not another set of inventory cards.
+   The family silhouettes are placeholders until cutout weapon art is available. */
+#squad-stock .depot-live-rack {position:absolute;left:11%;top:26%;width:23%;height:40%;z-index:2;display:grid;grid-template-rows:minmax(0,1fr);gap:2px;pointer-events:none;}
+#squad-stock .depot-rack-slots {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));gap:2%;min-height:0;}
+#squad-stock #stock-list .depot-rack-unit {pointer-events:auto;min-width:0;min-height:0;margin:0;padding:2px;display:grid;grid-template-rows:minmax(0,1fr) auto;place-items:center;gap:0;border:1px solid transparent;border-radius:2px;background:transparent;box-shadow:none;line-height:1;}
+#squad-stock #stock-list .depot-rack-unit:hover,#squad-stock #stock-list .depot-rack-unit:focus-visible {border-color:#e1c380;background:#d7bf8020;outline:1px solid #e1c380;}
+#squad-stock .depot-rack-sprite {display:block;width:94%;height:100%;min-height:0;background:center/contain no-repeat;filter:drop-shadow(1px 3px 2px #000b);}
+#squad-stock .depot-rack-sprite[data-family=pistols] {background-image:url('./rack-pistol.svg');}
+#squad-stock .depot-rack-sprite[data-family=smgs] {background-image:url('./rack-smg.svg');}
+#squad-stock .depot-rack-sprite[data-family=unknown] {background-image:url('./rack-unknown.svg');}
+#squad-stock .depot-rack-tag,#squad-stock .depot-rack-count {color:#f2dfb6;font:600 clamp(8px,.72vw,12px)/1.1 monospace;text-shadow:0 1px 3px #000;background:#141a13ce;padding:2px 4px;border-radius:2px;}
+#squad-stock .depot-rack-count {justify-self:center;white-space:nowrap;}
+#squad-stock .depot-rack-pager {position:absolute;bottom:0;right:0;display:flex;gap:2px;pointer-events:auto;}
+#squad-stock .depot-rack-pager[hidden]{display:none;}
+#squad-stock #stock-list .depot-rack-page {min-height:24px;min-width:25px;padding:0 5px;margin:0;background:#141a13;border:1px solid #b9a36e;color:#f2dfb6;line-height:1;}
+#squad-stock .depot-room[data-depot-art=premium] .depot-live-rack {left:12%;top:29%;width:22%;height:39%;}
+/* A separate control rail cannot be obscured by weapons or hotspot labels. */
+#squad-stock .depot-rack-controls {position:absolute;left:11%;top:69%;width:23%;z-index:3;display:flex;align-items:center;justify-content:center;gap:6px;pointer-events:none;}
+#squad-stock .depot-rack-pager {position:static;pointer-events:auto;}
+#squad-stock .depot-rack-count {white-space:nowrap;}
+#squad-stock #stock-list .depot-rack-page {min-height:32px;min-width:32px;}
+@media(max-width:600px){
+ #squad-stock .depot-live-rack {pointer-events:none;grid-template-rows:minmax(0,1fr);}
+ #squad-stock #stock-list .depot-rack-unit {pointer-events:auto;padding:0;}
+ #squad-stock .depot-rack-tag {display:none;}
+ #squad-stock #stock-list .depot-room {margin-bottom:48px;overflow:visible;}
+ #squad-stock .depot-rack-controls {left:0;top:100%;width:100%;height:48px;justify-content:space-between;padding:2px 6px;box-sizing:border-box;}
+ #squad-stock #stock-list .depot-rack-page {min-height:44px;min-width:44px;}
+ #squad-stock .depot-rack-count {font-size:12px;}
+}
+@media(min-width:601px) and (pointer:coarse){
+ #squad-stock #stock-list .depot-rack-page {min-height:44px;min-width:44px;}
+}
+
+/* Selected serial stays marked in both the room and the existing service record. */
+#squad-stock #stock-list .depot-rack-unit[aria-pressed=true]{border-color:#d7bf80;background:#d7bf8018;}
+#squad-stock .depot-service-selected{border-left:2px solid #d7bf80;padding-left:6px;}
+#squad-stock .depot-rack-picker{display:none;}
+@media(max-width:600px){
+ #squad-stock #stock-list .depot-room{margin-bottom:96px;}
+ #squad-stock .depot-rack-controls{height:96px;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:44px 44px;gap:4px;}
+ #squad-stock .depot-rack-count{justify-self:start;}
+ #squad-stock .depot-rack-pager{justify-self:end;}
+ #squad-stock .depot-rack-picker{display:block;grid-column:1/-1;width:100%;min-width:0;height:44px;pointer-events:auto;background:#18221a;color:#f0e9d8;border:1px solid #77775e;border-radius:3px;padding:4px 8px;font-size:14px;}
+}

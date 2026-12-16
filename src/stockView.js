@@ -1,3 +1,4 @@
+import {visibleSupplyRows,supplyBuyLabel,supplyVendorLabel,restoreSupplyFocus} from './marketOfferPresentation.js';
 import {inventoryThumbnail} from './inventoryThumbnail.js';
 import {fixerTradeReply,showFixerReaction} from './fixerDialogue.js';
 import {AMMO_LOTS,ammoLotProfile} from './ammunitionCatalog.js';
@@ -47,7 +48,7 @@ export function createStockView({getWallet,canTrade,buy,sell,onChange}){
  }
  let signature='';
  function refresh(){
-  const wallet=getWallet(),allowed=canTrade(),rows=stockRows(wallet,sort?.value),stamp=JSON.stringify([allowed,wallet.balance,rows]);if(stamp===signature)return;signature=stamp;
+  const wallet=getWallet(),allowed=canTrade(),rows=visibleSupplyRows(stockRows(wallet,sort?.value),'count'),stamp=JSON.stringify([allowed,wallet.balance,rows]);if(stamp===signature)return;signature=stamp;
   const count=rows.reduce((sum,r)=>sum+r.count,0);
   total.textContent='Compra y venta · '+count+(count===1?' lote':' lotes');
   const focused=document.activeElement,previous=list.contains(focused)&&(focused.dataset.stockBuy||focused.dataset.stockSell)?{id:focused.dataset.stockBuy??focused.dataset.stockSell,kind:focused.dataset.stockBuy?'buy':'sell'}:null;
@@ -64,14 +65,14 @@ export function createStockView({getWallet,canTrade,buy,sell,onChange}){
    const actions=document.createElement('div');actions.className='market-stock-actions';
    for(const kind of ['buy','sell']){
     const b=document.createElement('button');b.type='button';b.dataset[kind==='buy'?'stockBuy':'stockSell']=row.id;
-    b.textContent=kind==='buy'?(row.buyReason==='sold-out'?'Agotado':'Comprar'):'Vender · '+row.refund+' CR';
+    b.textContent=kind==='buy'?supplyBuyLabel(row):'Vender · '+row.refund+' CR';
     b.disabled=!allowed||!row[kind];
-    b.title=!allowed?'Comercio no disponible':kind==='buy'&&row.shortfall!==null?'Fondos insuficientes':kind==='sell'&&row.sellReason==='stock'?'Sin existencias para vender':b.disabled?'Transacción no disponible':'';
+    b.title=!allowed?'Comercio no disponible':kind==='buy'&&row.buyReason==='reputation'?'Nexo exige más confianza para este material':kind==='buy'&&row.shortfall!==null?'Fondos insuficientes':kind==='sell'&&row.sellReason==='stock'?'Sin existencias para vender':b.disabled?'Transacción no disponible':'';
     if(target?.id===row.id&&target.kind===kind)focusButton=b;
-    b.onclick=()=>{if(!canTrade())return;const result=(kind==='buy'?buy:sell)(row.id);showFixerReaction(panel.closest('dialog'),fixerTradeReply(result,kind,row.label),result);status.textContent=result.accepted?(kind==='buy'?'Compra registrada: −'+result.price:'Venta registrada: +'+result.refund)+' CR':({funds:'Fondos insuficientes',stock:'Sin existencias',storage:'No se pudo guardar la operación'}[result.reason]||'Operación no disponible');signature='';onChange();refresh();};
+    b.onclick=()=>{if(!canTrade())return;const result=(kind==='buy'?buy:sell)(row.id);showFixerReaction(panel.closest('dialog'),fixerTradeReply(result,kind,row.label),result);status.textContent=result.accepted?(kind==='buy'?'Compra registrada: −'+result.price:'Venta registrada: +'+result.refund)+' CR':({reputation:'Material reservado por Nexo',funds:'Fondos insuficientes',stock:'Sin existencias',storage:'No se pudo guardar la operación'}[result.reason]||'Operación no disponible');signature='';onChange();refresh();};
     actions.append(b);
    }
-   const supply=document.createElement('small');supply.className='market-vendor-stock';supply.textContent=row.vendor?'Nexo: '+row.vendor+' lotes disponibles':'Nexo: agotado';card.append(name,supplyArt(card.ownerDocument,row.id),marketPriceLabel(row.id,row.price),supply,quality,quantity,actions);
+   const supply=document.createElement('small');supply.className='market-vendor-stock';supply.textContent=supplyVendorLabel(row,'lotes disponibles');card.append(name,supplyArt(card.ownerDocument,row.id),marketPriceLabel(row.id,row.price),supply,quality,quantity,actions);
    list.append(card);
   }
   // Move the existing jammer node; never recreate its live controls or handlers.
@@ -81,7 +82,7 @@ export function createStockView({getWallet,canTrade,buy,sell,onChange}){
    (jammerFocused.disabled?(sibling||jammer):jammerFocused).focus({preventScroll:true});
   }else if(previous||previousCard){
    const card=[...list.querySelectorAll('[data-stock-offer]')].find(c=>c.dataset.stockOffer===(previous?.id??previousCard));
-   (focusButton||card)?.focus({preventScroll:true});
+   restoreSupplyFocus(list,card,focusButton,'stock');
   }
  }
  sort?.addEventListener('change',refresh);

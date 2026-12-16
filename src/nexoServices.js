@@ -73,7 +73,11 @@ export function createNexoServices(dialog,{getWallet,allowed,identify,maintain,o
  const scene=doc.createElement('header'),sceneTitle=doc.createElement('h3'),sceneLine=doc.createElement('p');
  scene.className='nexo-scene-heading';scene.append(sceneTitle,sceneLine);
  panel.append(scene,status,list);
- dialog.querySelector('.fixer-terminal').after(nav,panel);
+ // Group the contact and his services into one station. Trade and service
+ // panels remain direct children of the dialog, preserving their contracts.
+ const terminal=dialog.querySelector('.fixer-terminal'),station=doc.createElement('aside');
+ station.className='nexo-contact-station';station.setAttribute('aria-label','Nexo y sus servicios');
+ terminal.before(station);station.append(terminal,nav);station.after(panel);
  // Keep trade receipts isolated from the service dialogue: armory refreshes
  // may update the original paragraph even while another service is open.
  const tradeDialogue=dialog.querySelector('.fixer-terminal p');

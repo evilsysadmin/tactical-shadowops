@@ -782,3 +782,16 @@
   outline:2px solid #ffe0a2;outline-offset:2px;
  }
 }
+
+
+/* The generic pistol art is a 1000 x 242 panorama, unlike the compact
+   family illustrations. Frame its central subject at shelf height instead
+   of fitting the entire decorative panorama into a miniature. Preserve
+   aspect ratio and leave all other assets (including SMGs) untouched. */
+#fixer-market #market-list[data-catalog=grid] .weapon-family-art[data-art-context=catalog] .weapon-art-viewport:has(img[src$="/pistol-base.webp"]){
+ overflow:hidden;
+}
+#fixer-market #market-list[data-catalog=grid] .weapon-family-art[data-art-context=catalog] .weapon-art-viewport img[src$="/pistol-base.webp"]{
+ object-fit:cover;
+ object-position:center;
+}

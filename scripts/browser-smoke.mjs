@@ -257,6 +257,9 @@ try{
  const fieldHelp=page.locator('#controls-help');
  await fieldHelp.locator(':scope > summary').click();
  const guide=fieldHelp.getByRole('region',{name:'Guía de controles'});
+ assert.ok(await guide.locator('#touch-camera-help').isHidden());
+ assert.ok(await guide.locator('#pointer-actions-help').isVisible());
+
  assert.ok(await guide.isVisible());
  assert.ok(await guide.evaluate(el=>{
   const paragraphs=[...el.querySelectorAll('p')].filter(p=>!p.hidden).map(p=>p.getBoundingClientRect());
@@ -652,6 +655,14 @@ try{
  await page.waitForFunction(()=>document.querySelector('#game')?.dataset.spriteState==='fallback',{}, {timeout:15000});
  await assertNoTacticalView();assert.ok(await page.locator('#mobile-presentation').isHidden(),'presentation controls hidden before deployment');await deploy();
  assert.ok(await page.locator('#mobile-presentation').isVisible());
+ const touchHelp=page.locator('#controls-help');
+ await touchHelp.locator(':scope > summary').click();
+ assert.ok(await touchHelp.locator('#touch-camera-help').isVisible());
+ assert.match(await touchHelp.locator('#touch-camera-help').textContent(),/dos dedos.*Centrar.*Plano/);
+ assert.ok(await touchHelp.locator('#touch-actions-help').isVisible());
+ assert.ok(await touchHelp.locator('#pointer-actions-help').isHidden());
+ await touchHelp.locator(':scope > summary').click();
+
  assert.equal(await page.locator('#mobile-rotate-hint').count(),0,'no redundant permanent rotation hint');
  assert.ok(await page.locator('#mobile-landscape').isVisible(),'explicit landscape button in portrait');
  assert.equal(await page.locator('#mobile-fullscreen').isVisible(),await page.evaluate(()=>document.fullscreenEnabled!==false&&typeof document.documentElement.requestFullscreen==='function'&&typeof document.exitFullscreen==='function'));

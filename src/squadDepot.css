@@ -48,4 +48,37 @@
 #squad-stock .depot-crate {display:block;width:52px;height:32px;position:relative;border:2px solid #818063;border-radius:2px;background:linear-gradient(90deg,transparent 18%,#333d2b 18% 24%,transparent 24% 76%,#333d2b 76% 82%,transparent 82%),repeating-linear-gradient(0deg,#5b6547 0 7px,#4a533a 7px 9px);box-shadow:0 4px 5px #0008,inset 0 0 0 2px #3b4432;}
 #squad-stock .depot-crate::after {content:'';position:absolute;top:13px;left:40%;width:20%;height:5px;background:#b4a773;border:1px solid #4d5139;}
 #squad-stock .depot-empty .depot-crate {opacity:.45;}
+/* A shared armament wall, rather than a collection of bordered cards. */
+#squad-stock #stock-list [data-stock-group=weapons] .depot-slots {
+ gap:10px 0;padding:12px 10px;
+ background:radial-gradient(#9ba78b38 1px,transparent 1.6px) 0 0/14px 14px,
+ linear-gradient(90deg,#1c261f,#303b2e 48%,#1c261f);
+}
+#squad-stock #stock-list [data-stock-group=weapons] .depot-slot {
+ border:0;border-radius:0;background:transparent;box-shadow:none;overflow:visible;
+}
+#squad-stock [data-stock-group=weapons] .depot-item-face {
+ border:1px solid transparent;border-radius:2px;
+}
+#squad-stock [data-stock-group=weapons] .depot-item-art {
+ background:linear-gradient(180deg,transparent 0 80%,#737963 80% 82%,#313a2d 82% 91%,#101811 91% 100%);
+ border:0;
+}
+#squad-stock [data-stock-group=weapons] .depot-item-label {
+ background:linear-gradient(180deg,#131b15e8,#1b231ae8);
+ border-bottom:1px solid #53604e;
+}
+#squad-stock [data-stock-group=weapons] .depot-item-face:hover,
+#squad-stock [data-stock-group=weapons] .depot-item[open] .depot-item-face {
+ background:#b9a36e18;border-color:#ac9867;
+}
+#squad-stock [data-stock-group=weapons] .depot-item-face:focus-visible {
+ outline:2px solid #e1c380;outline-offset:-2px;
+}
+#squad-stock [data-stock-group=weapons] .depot-item[open] .depot-record {
+ border:1px solid #ac9867;border-top:0;
+}
+@media (pointer:coarse) {
+ #squad-stock .depot-action {min-height:44px;}
+}
 @media(max-width:600px){#squad-stock #stock-list{grid-template-columns:minmax(0,1fr);gap:10px;}#squad-stock #stock-list .depot-slots{grid-template-columns:repeat(2,minmax(0,1fr));padding:7px;gap:6px;}#squad-stock .depot-shelf-subtitle{display:none;}#squad-stock .depot-item-art{height:74px;}#squad-stock .depot-intro{font-size:.76rem;}}

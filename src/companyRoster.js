@@ -1,3 +1,4 @@
+import {normalizeRecruitment,recruitmentContacts} from './mercenaryRecruitment.js';
 import {ROSTER_SLOTS,validateRoster} from './operativeRoster.js';
 import {serviceIdentity} from './operativeIdentity.js';
 
@@ -59,4 +60,28 @@ export function planCompanyDeployment(value,expectedRevision,serviceIds){
  if(company.revision===Number.MAX_SAFE_INTEGER)return {ok:false,reason:'overflow'};
  const next=validateCompanyRoster({...company,revision:company.revision+1,deployed:ROSTER_SLOTS.map((slot,i)=>({slot,serviceId:serviceIds[i]}))});
  return next?{ok:true,company:next,changed:true}:{ok:false,reason:'invalid-deployment'};
+}
+
+// Admit exactly one signed contact to the company reserve. The caller must
+// commit this plan with the recruitment transaction before making it available
+// for deployment. No payment or persistence occurs here.
+export function planCompanyAdmission(value,expectedRevision,wallet,contactId){
+ const company=validateCompanyRoster(value);
+ if(!company)return {ok:false,reason:'invalid-company'};
+ if(expectedRevision!==company.revision)return {ok:false,reason:'stale-revision'};
+ if(!wallet||!validRevision(wallet.issued)||!validRevision(wallet.settled)||wallet.settled>wallet.issued)return {ok:false,reason:'invalid-recruitment'};
+ if(wallet.issued!==wallet.settled)return {ok:false,reason:'deployed'};
+ const recruitment=Object.hasOwn(wallet,'recruitment')?normalizeRecruitment(wallet.recruitment,wallet.issued):{version:1,hired:[]};
+ if(!recruitment)return {ok:false,reason:'invalid-recruitment'};
+ const profile=recruitmentContacts.find(row=>row.id===contactId);
+ if(!profile)return {ok:false,reason:'unknown-contact'};
+ const contract=recruitment.hired.find(row=>row.id===contactId);
+ if(!contract)return {ok:false,reason:'not-contracted'};
+ if(company.fallen.some(row=>row.serviceId===contract.serviceId))return {ok:false,reason:'fallen'};
+ if(company.members.some(row=>row.serviceId===contract.serviceId))return {ok:false,reason:'already-member'};
+ if(company.members.length>=MAX_MEMBERS)return {ok:false,reason:'capacity'};
+ if(company.revision===Number.MAX_SAFE_INTEGER)return {ok:false,reason:'overflow'};
+ const admitted={serviceId:contract.serviceId,callsign:profile.alias,generation:1};
+ const next=validateCompanyRoster({...company,revision:company.revision+1,members:[...company.members,admitted]});
+ return next?{ok:true,company:next,admitted}:{ok:false,reason:'invalid-company'};
 }

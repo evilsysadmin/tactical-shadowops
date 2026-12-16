@@ -351,3 +351,73 @@
  #fixer-market[open] .nexo-contact-station{gap:5px}
  #fixer-market[open] .fixer-terminal>div:nth-child(2)>small{display:none}
 }
+
+
+/* Merchandise on a work surface, with a price tag and transaction alongside.
+   Native product order, purchase guards and expandable stats stay unchanged. */
+#fixer-market #market-list[data-showcase=true] .nexo-showcase-nav output{
+ font-size:.69rem;color:#a9b5aa;letter-spacing:.04em;
+}
+#fixer-market #market-list[data-showcase=true]>.armory-item{
+ background:radial-gradient(ellipse at 30% 22%,#4b493832,transparent 58%),linear-gradient(140deg,#28312e,#172020 75%);
+ border-color:#8b795a;border-radius:2px;box-shadow:0 6px 14px #0005,inset 0 1px #e6d3a315;
+}
+#fixer-market #market-list[data-showcase=true]>.armory-item>.weapon-family-art{
+ width:100%;max-width:none;min-width:0;margin:0;
+ background:repeating-linear-gradient(110deg,#b6a58b09 0 1px,transparent 1px 5px),linear-gradient(140deg,#424239,#252d29);
+ border:1px solid #827356;box-shadow:inset 0 0 18px #0008,0 3px 6px #0005;
+}
+#fixer-market #market-list[data-showcase=true] .weapon-family-art .weapon-art-viewport{
+ background:radial-gradient(ellipse at 50% 40%,#51504480,transparent 74%),repeating-linear-gradient(0deg,#a898740a 0 1px,transparent 1px 24px),repeating-linear-gradient(90deg,#a898740a 0 1px,transparent 1px 24px);
+}
+#fixer-market #market-list[data-showcase=true] .weapon-art-viewport img{
+ position:absolute;inset:0;max-width:none;max-height:none;width:100%;height:100%;
+ object-fit:contain;object-position:center;background:transparent;
+}
+#fixer-market #market-list[data-showcase=true] .weapon-family-art figcaption{
+ background:#222b27;color:#c1bba8;border-color:#85755466;font-size:.66rem;
+}
+#fixer-market #market-list[data-showcase=true] .market-price:not([data-basic=true]){
+ background:linear-gradient(125deg,#d9c39b,#b9a17c);
+ border:1px solid #ad8b59;border-left:3px solid #886d42;border-radius:2px;
+ padding:8px 11px;color:#382919;box-shadow:2px 3px 0 #715d3a,0 4px 8px #0005;
+}
+#fixer-market #market-list[data-showcase=true] .market-price small{color:#59432b}
+#fixer-market #market-list[data-showcase=true] .fixer-item-actions button{min-height:44px}
+#fixer-market #market-list[data-showcase=true] .fixer-item-actions button:disabled{
+ opacity:.85;color:#b8c0b9;background:#222b28;border-color:#596359;
+}
+#fixer-market #market-list[data-showcase=true] .fixer-item-metrics{
+ border-top:1px dashed #9b875d80;padding-top:5px;
+}
+#fixer-market #market-list[data-showcase=true] .fixer-item-details{
+ background:none;border:0;border-top:1px solid #78694d66;border-radius:0;padding:4px 0;
+}
+@media(min-width:1000px){
+ #fixer-market[open] #market-list[data-showcase=true]>.armory-item{
+  display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);
+  grid-template-rows:auto auto auto auto minmax(44px,1fr) auto auto;
+  align-items:start;gap:6px 16px;padding:12px 14px;
+ }
+ #fixer-market #market-list[data-showcase=true]>.armory-item>.fixer-item-head{grid-column:1/-1;grid-row:1}
+ #fixer-market #market-list[data-showcase=true]>.armory-item>.weapon-family-art{
+  grid-column:1;grid-row:2/6;align-self:stretch;display:flex;flex-direction:column;
+ }
+ #fixer-market[open] #market-list[data-showcase=true] .weapon-family-art .weapon-art-viewport{
+  flex:1 1 auto;min-height:clamp(125px,25dvh,250px);max-height:none;aspect-ratio:auto;
+ }
+ #fixer-market #market-list[data-showcase=true]>.armory-item>.market-price{grid-column:2;grid-row:2;align-self:start;margin:0}
+ #fixer-market #market-list[data-showcase=true]>.armory-item>.market-vendor-stock{grid-column:2;grid-row:3}
+ #fixer-market #market-list[data-showcase=true]>.armory-item>[data-weapon-stock]{grid-column:2;grid-row:4}
+ #fixer-market #market-list[data-showcase=true]>.armory-item>.fixer-item-actions{grid-column:2;grid-row:5;align-self:end}
+ #fixer-market #market-list[data-showcase=true]>.armory-item>.fixer-item-metrics{grid-column:1/-1;grid-row:6}
+ #fixer-market #market-list[data-showcase=true]>.armory-item>.fixer-item-details{grid-column:1/-1;grid-row:7}
+ #fixer-market #market-list[data-showcase=true]>.armory-item:not(:has(>.weapon-family-art))>:is(.market-price,.market-vendor-stock,[data-weapon-stock],.fixer-item-actions){grid-column:1/-1}
+ #fixer-market #market-list[data-showcase=true] .nexo-showcase-nav{grid-template-columns:44px minmax(0,1fr) 44px auto}
+ #fixer-market #market-list[data-showcase=true] .nexo-showcase-nav output{grid-column:auto;text-align:right;white-space:nowrap}
+}
+@media(min-width:1000px) and (max-height:679px){
+ #fixer-market[open] #market-list[data-showcase=true]>.armory-item{padding:8px 10px;gap:4px 12px}
+ #fixer-market[open] #market-list[data-showcase=true] .weapon-family-art .weapon-art-viewport{min-height:130px}
+ #fixer-market #market-list[data-showcase=true] .market-price:not([data-basic=true]){padding:6px 8px}
+}

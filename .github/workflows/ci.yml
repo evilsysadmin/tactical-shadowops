@@ -25,6 +25,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Check browser smoke syntax
+        run: node --check scripts/browser-smoke.mjs
       # Cache downloads only; npm still resolves and installs dependencies.
       - name: Restore npm downloads
         uses: actions/cache@v4

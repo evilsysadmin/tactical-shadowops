@@ -302,6 +302,10 @@ try{
  assert.match(await starterStock.locator('.depot-record').textContent(),/#2 · 100\/100 · Operativo/);
  await starterStock.locator('summary').click();
  const stockViewport=page.viewportSize();
+ if(stockViewport&&stockViewport.width>=900&&stockViewport.height>=620){
+  const roomGeometry=await page.locator('#squad-stock').evaluate(d=>({w:d.getBoundingClientRect().width,h:d.getBoundingClientRect().height,viewportW:innerWidth,viewportH:innerHeight}));
+  assert.ok(roomGeometry.w>=roomGeometry.viewportW-2&&roomGeometry.h>=roomGeometry.viewportH-2,'desktop depot fills the viewport '+JSON.stringify(roomGeometry));
+ }
  for(const width of [360,390,430]){
   await page.setViewportSize({width,height:844});
   assert.equal(await page.locator('#squad-stock').evaluate(e=>e.scrollWidth>e.clientWidth+1),false,'depot horizontal overflow '+width);
@@ -314,6 +318,10 @@ try{
  await page.locator('button[data-depot-station="ammo"]').click();
  assert.ok(await page.locator('#depot-shelf-ammo').isVisible());
  assert.ok(await page.locator('#depot-shelf-weapons').isHidden());
+ await capture(page,{path:'artifacts/squad-depot-ammo-desktop.png'});
+ await page.locator('button[data-depot-station="accessories"]').click();
+ assert.ok(await page.locator('#depot-shelf-accessories').isVisible());
+ assert.ok(await page.locator('#depot-shelf-ammo').isHidden());
  await page.locator('button[data-depot-station="weapons"]').click();
  assert.ok(await starterStock.isVisible());await page.getByRole('button',{name:'Cerrar almacén'}).click();
  await enterBriefing();await prepare(page);assert.ok(await page.locator('#briefing-0').isVisible());assert.ok(await page.locator('#briefing-1').isVisible());assert.ok(await page.locator('#squad-hud').isHidden());for(const i of [0,1]){await page.locator('#briefing-'+i+' .op-badge canvas').waitFor({state:'visible'});await page.waitForFunction(i=>document.querySelector('#briefing-'+i+' .op-badge canvas')?.dataset.portraitArt==='illustrated',i);assert.equal(await page.locator('#portrait-'+i).getAttribute('data-portrait-art'),'illustrated');assert.match(await page.locator('#briefing-kit-'+i).textContent(),/Botiquines: 1/);}

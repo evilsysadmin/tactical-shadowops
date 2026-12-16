@@ -112,3 +112,33 @@
 @media(forced-colors:active){
  #squad-stock .depot-station:focus-visible{outline:2px solid Highlight;}
 }
+
+/* Room-first widescreen presentation: retain native dialog focus and dismissal,
+   but do not display the previous screen around a floating administrative panel. */
+@media(min-width:900px) and (min-height:620px){
+ #squad-stock[open] {
+  position:fixed;inset:0;width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;
+  margin:0;padding:16px clamp(20px,3vw,54px) 24px;border:0;border-radius:0;
+  background:radial-gradient(ellipse at 50% 24%,#333c30,#121a16 72%);
+  box-shadow:none;overflow:auto;overscroll-behavior:contain;
+ }
+ #squad-stock .market-heading,#squad-stock .depot-intro,#squad-stock #stock-list {max-width:1500px;margin-inline:auto;}
+ #squad-stock .market-heading {padding-bottom:8px;margin-bottom:8px;border-bottom:1px solid #77756166;}
+ #squad-stock #stock-title {font-size:clamp(1.7rem,2.4vw,2.2rem);}
+ #squad-stock .depot-intro {margin-bottom:10px;font-size:.78rem;}
+ #squad-stock #stock-list {gap:0;}
+ #squad-stock #stock-list .depot-room {border:0;border-radius:2px 2px 0 0;box-shadow:none;}
+ #squad-stock #stock-list .depot-shelf {border-radius:0 0 3px 3px;border-top:2px solid #7d8069;box-shadow:none;}
+ #squad-stock #stock-list .depot-shelf-heading {background:linear-gradient(180deg,#383e30,#252d24);border-bottom-color:#636956;}
+}
+@media(min-width:601px){
+ /* Light pools and small illuminated labels, not a yellow rectangle over the artwork. */
+ #squad-stock #stock-list .depot-station {appearance:none;border:0!important;box-shadow:none!important;background:transparent!important;}
+ #squad-stock #stock-list .depot-station:hover,#squad-stock #stock-list .depot-station:focus-visible,
+ #squad-stock #stock-list .depot-station[aria-pressed=true] {
+  background:radial-gradient(ellipse at 50% 58%,#e0c77917 0%,#d1bf6510 36%,transparent 72%)!important;
+ }
+ #squad-stock .depot-station-label {border-color:#9c9b7977;background:#111b17ed;color:#d9d7bd;font-size:.82rem;letter-spacing:.015em;}
+ #squad-stock .depot-station[aria-pressed=true] .depot-station-label {border-color:#d7bf80;background:#232d22;color:#fff3c9;box-shadow:0 0 14px #d9c18155;}
+ #squad-stock .depot-station:hover .depot-station-label {color:#fff3c9;border-color:#d7bf80;}
+}

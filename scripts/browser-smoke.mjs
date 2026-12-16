@@ -1900,9 +1900,23 @@ try{
   const vega=clinic.locator('[data-clinic-patient="Vega"]');
   assert.match(await vega.textContent(),/60\/100 HP/);
   assert.match(await clinic.locator('[data-clinic-patient="Echo"]').textContent(),/No necesita tratamiento/);
-  assert.ok(await clinicPage.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'clinic fits mobile viewport');
+  await clinic.locator('.clinic-room img').evaluate(img=>img.decode());
+  for(const [width,height] of [[360,800],[390,844],[430,932],[1024,600],[1280,900]]){
+   await clinicPage.setViewportSize({width,height});
+   const layout=await clinic.evaluate(dialog=>{
+    const room=dialog.querySelector('.clinic-room'),desk=dialog.querySelector('.clinic-desk'),art=room.querySelector('img'),bounds=dialog.getBoundingClientRect(),r=room.getBoundingClientRect(),d=desk.getBoundingClientRect();
+    return {art:art.complete&&art.naturalWidth>0,side:r.right<=d.left+1,stacked:r.bottom<=d.top+1,overflow:dialog.scrollWidth>dialog.clientWidth+1,within:bounds.left>=0&&bounds.right<=innerWidth+1,close:dialog.querySelector('header button').getBoundingClientRect().bottom<=bounds.bottom+1};
+   });
+   assert.ok(layout.art&&layout.within&&!layout.overflow&&layout.close&&(width<=740?layout.stacked:layout.side),'clinic layout '+width+'x'+height+' '+JSON.stringify(layout));
+  }
+  await capture(clinicPage,{path:'artifacts/clinic-desktop.png',fullPage:true});
+  await clinicPage.setViewportSize({width:390,height:844});
+  await capture(clinicPage,{path:'artifacts/clinic-mobile.png',fullPage:true});
+  assert.equal(await vega.getAttribute('data-condition'),'recovery');
+  assert.equal(await clinic.locator('[data-clinic-patient="Echo"]').getAttribute('data-condition'),'ready');
   await vega.locator('[data-clinic-treat]').click();
   assert.match(await vega.textContent(),/100\/100 HP/);
+  assert.equal(await vega.getAttribute('data-condition'),'ready');
   assert.match(await clinic.locator('#clinic-balance').textContent(),/60 CR/);
   assert.equal(await vega.locator('[data-clinic-treat]').count(),0);
   assert.match(await clinic.locator('#clinic-status').textContent(),/40 HP.*40 CR/);

@@ -165,7 +165,9 @@ function renderLiveRack(room,container,group){
    button.setAttribute('aria-pressed',String(unit.serial!==null&&String(unit.serial)===container.dataset.rackSelectedSerial));
    const sprite=stockNode('span','depot-rack-sprite');sprite.dataset.family=unit.family;sprite.setAttribute('aria-hidden','true');
    const label=stockNode('span','depot-rack-tag',unit.serial!==null?'#'+unit.serial:'—');
-   button.append(sprite,label);button.onclick=()=>inspectRackUnit(container,unit);slots.append(button);
+   const mount=stockNode('span','depot-rack-mount');mount.setAttribute('aria-hidden','true');
+   mount.dataset.family=unit.family;
+   button.append(mount,sprite,label);button.onclick=()=>inspectRackUnit(container,unit);slots.append(button);
   }
   counter.textContent=units.length+' armas'+(pages>1?' · '+(page+1)+'/'+pages:'');
   previous.disabled=page===0;next.disabled=page>=pages-1;pager.hidden=pages===1;

@@ -1,0 +1,62 @@
+import {ROSTER_SLOTS,validateRoster} from './operativeRoster.js';
+import {serviceIdentity} from './operativeIdentity.js';
+
+// Proposed v2 contract. No automatic migration or persistent writes until
+// deployment, casualty handling and the personnel UI consume this contract.
+const validRevision=n=>Number.isSafeInteger(n)&&n>=0;
+const validGeneration=n=>Number.isSafeInteger(n)&&n>=1;
+const validId=id=>typeof id==='string'&&serviceIdentity(id)===id;
+const validName=name=>typeof name==='string'&&name.trim()===name&&name.length>0&&name.length<=120;
+const MAX_MEMBERS=64;
+function member(row){
+ if(!row||!validId(row.serviceId)||!validName(row.callsign)||!validGeneration(row.generation))return null;
+ return {serviceId:row.serviceId,callsign:row.callsign,generation:row.generation};
+}
+export function validateCompanyRoster(value){
+ if(value?.version!==2||!validRevision(value.revision)||!Array.isArray(value.members)||value.members.length<ROSTER_SLOTS.length||value.members.length>MAX_MEMBERS||!Array.isArray(value.fallen)||!Array.isArray(value.deployed)||value.deployed.length!==ROSTER_SLOTS.length)return null;
+ const seen=new Set(),members=[],fallen=[],deployed=[];
+ for(const raw of value.members){
+  const row=member(raw);
+  if(!row||seen.has(row.serviceId))return null;
+  seen.add(row.serviceId);members.push(row);
+ }
+ const living=new Set(seen);
+ for(const raw of value.fallen){
+  const row=member(raw);
+  if(!row||seen.has(row.serviceId)||!ROSTER_SLOTS.includes(raw.slot)||!validName(raw.operation))return null;
+  seen.add(row.serviceId);fallen.push({...row,slot:raw.slot,operation:raw.operation});
+ }
+ const assigned=new Set();
+ for(const [i,row] of value.deployed.entries()){
+  if(row?.slot!==ROSTER_SLOTS[i]||!living.has(row.serviceId)||assigned.has(row.serviceId))return null;
+  assigned.add(row.serviceId);deployed.push({slot:row.slot,serviceId:row.serviceId});
+ }
+ return {version:2,revision:value.revision,members,deployed,fallen};
+}
+// Preserve exact legacy service IDs and casualty history. Existing slot
+// names remain the legacy callsigns; no new identities or XP are fabricated.
+export function companyFromLegacyRoster(legacy){
+ const old=validateRoster(legacy);
+ if(!old)return null;
+ return validateCompanyRoster({version:2,revision:old.revision,members:old.active.map(({slot,serviceId,generation})=>({callsign:slot,serviceId,generation})),deployed:old.active.map(({slot,serviceId})=>({slot,serviceId})),fallen:old.fallen.map(({slot,...row})=>({...row,slot,callsign:slot}))});
+}
+export function companyDeployment(value){
+ const company=validateCompanyRoster(value);
+ if(!company)return null;
+ const byId=new Map(company.members.map(row=>[row.serviceId,row]));
+ const deployed=company.deployed.map(row=>({...byId.get(row.serviceId),slot:row.slot}));
+ const active=new Set(deployed.map(row=>row.serviceId));
+ return {deployed,reserve:company.members.filter(row=>!active.has(row.serviceId))};
+}
+// Only choose identities already in the company. Selection is a pure plan;
+// admission, payment and persistence are intentionally not handled here.
+export function planCompanyDeployment(value,expectedRevision,serviceIds){
+ const company=validateCompanyRoster(value);
+ if(!company)return {ok:false,reason:'invalid-company'};
+ if(expectedRevision!==company.revision)return {ok:false,reason:'stale-revision'};
+ if(!Array.isArray(serviceIds)||serviceIds.length!==ROSTER_SLOTS.length||new Set(serviceIds).size!==serviceIds.length||!serviceIds.every(id=>company.members.some(row=>row.serviceId===id)))return {ok:false,reason:'invalid-deployment'};
+ if(serviceIds.every((id,i)=>company.deployed[i].serviceId===id))return {ok:true,company,changed:false};
+ if(company.revision===Number.MAX_SAFE_INTEGER)return {ok:false,reason:'overflow'};
+ const next=validateCompanyRoster({...company,revision:company.revision+1,deployed:ROSTER_SLOTS.map((slot,i)=>({slot,serviceId:serviceIds[i]}))});
+ return next?{ok:true,company:next,changed:true}:{ok:false,reason:'invalid-deployment'};
+}

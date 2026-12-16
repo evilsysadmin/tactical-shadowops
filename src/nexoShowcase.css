@@ -566,7 +566,14 @@
 #fixer-market #market-list[data-catalog=grid] .fixer-item-details{padding:3px 0;background:none;border:0;border-top:1px solid #78694d66;font-size:.75rem}
 #fixer-market #market-list[data-catalog=grid]>.nexo-show-all,#fixer-market #market-list[data-catalog=grid]>p{grid-column:1/-1}
 @media(min-width:1000px){
- #fixer-market[open]>#market-list[data-catalog=grid],#fixer-market[open][data-art-state=ready]>#market-list[data-catalog=grid]{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #fixer-market[open]>#market-list[data-catalog=grid],#fixer-market[open][data-art-state=ready]>#market-list[data-catalog=grid]{
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  /* Keep the scrollport and positioned descendants within the assigned
+     merchandise track, even when the rack has several rows. */
+  position:relative;contain:layout paint;min-block-size:0;
+  grid-template-rows:none;grid-auto-rows:max-content;
+  overflow:auto;box-sizing:border-box;
+ }
 }
 @media(min-width:1500px){
  #fixer-market[open]>#market-list[data-catalog=grid],#fixer-market[open][data-art-state=ready]>#market-list[data-catalog=grid]{grid-template-columns:repeat(3,minmax(0,1fr))}

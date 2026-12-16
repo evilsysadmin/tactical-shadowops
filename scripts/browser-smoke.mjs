@@ -1498,6 +1498,43 @@ try{
    assert.ok(serviceBoxes.every(b=>Math.abs(b.top-serviceBoxes[0].top)<1&&b.height>=44&&b.width>=44),'one row of accessible Nexo destinations');
   }
   await stockPage.setViewportSize({width:1280,height:900});
+  // Exercise the illustrated layout independently of the optional CDN asset.
+  // Loader unit tests cover successful decode and fallback; this synthetic
+  // image checks real CSS, native service controls and mobile compatibility.
+  const stations=stockPage.locator('.nexo-service-nav');
+  await stations.evaluate(async nav=>{
+   const canvas=document.createElement('canvas');canvas.width=400;canvas.height=300;
+   const ctx=canvas.getContext('2d');
+   ['#705638','#445c4c','#625343','#3e5257'].forEach((color,i)=>{ctx.fillStyle=color;ctx.fillRect(i%2*200,Math.floor(i/2)*150,200,150);});
+   const image=document.createElement('img');image.className='nexo-station-panorama';image.dataset.stationFixture='true';image.alt='';image.setAttribute('aria-hidden','true');
+   image.src=canvas.toDataURL('image/png');await image.decode();
+   nav.dataset.previousStationArt=nav.dataset.nexoStationArt??'fallback';
+   nav.prepend(image);nav.dataset.nexoStationArt='ready';
+  });
+  const sceneFixture=stations.locator('[data-station-fixture]');
+  assert.ok(await sceneFixture.isVisible(),'illustrated desktop navigation displays the room');
+  const quadrants=await stations.evaluate(nav=>{
+   const image=nav.querySelector('[data-station-fixture]').getBoundingClientRect();
+   const buttons=[...nav.querySelectorAll('button[data-nexo-service]')].map(b=>{const r=b.getBoundingClientRect();return {id:b.dataset.nexoService,x:r.x,y:r.y,w:r.width,h:r.height};});
+   return {buttons,ratio:image.width/image.height,inside:buttons.every(b=>b.x>=image.x-2&&b.y>=image.y-2&&b.x+b.w<=image.right+2&&b.y+b.h<=image.bottom+2)};
+  });
+  assert.equal(quadrants.buttons.length,4);
+  assert.ok(Math.abs(quadrants.ratio-4/3)<.03&&quadrants.inside,'four native hotspots fit the room');
+  const [tradeZone,identifyZone,maintainZone,contractsZone]=quadrants.buttons;
+  assert.ok(tradeZone.x<identifyZone.x&&tradeZone.y<maintainZone.y&&maintainZone.x<contractsZone.x&&Math.abs(tradeZone.y-identifyZone.y)<2&&Math.abs(maintainZone.y-contractsZone.y)<2,'station order matches the artwork contract');
+  for(const mode of ['identify','maintain','contracts','trade']){
+   const control=stations.locator('[data-nexo-service="'+mode+'"]');
+   if(mode==='maintain'){await control.focus();await control.press('Enter');}else await control.click();
+   assert.equal(await stockPage.locator('#fixer-market').getAttribute('data-nexo-mode'),mode);
+   assert.equal(await control.getAttribute('aria-pressed'),'true');
+   assert.equal(await stations.locator('button[aria-pressed="true"]').count(),1);
+  }
+  assert.ok(await stockPage.locator('#market-stock').isVisible(),'returning to trade restores the selected counter');
+  await stockPage.setViewportSize({width:390,height:844});
+  assert.ok(await sceneFixture.isHidden(),'narrow screens retain the existing service navigation');
+  assert.ok(await stations.locator('button').evaluateAll(nodes=>nodes.every(node=>{const r=node.getBoundingClientRect();return r.width>=44&&r.height>=44;})),'mobile targets remain accessible');
+  await stations.evaluate(nav=>{nav.querySelector('[data-station-fixture]')?.remove();nav.dataset.nexoStationArt=nav.dataset.previousStationArt;delete nav.dataset.previousStationArt;});
+  await stockPage.setViewportSize({width:1280,height:900});
   const buy=stockPage.locator('[data-stock-buy="norinco-surplus"]'),sell=stockPage.locator('[data-stock-sell="norinco-surplus"]');
   assert.ok(await sell.isDisabled());
   const supplyCounter=await stockPage.locator('[data-stock-offer="norinco-surplus"]').evaluate(card=>{

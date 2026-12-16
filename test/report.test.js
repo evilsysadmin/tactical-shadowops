@@ -35,6 +35,12 @@ test('debrief summary separates contract closure from a successful extraction',(
  assert.match(missionReportSummary({...fail,aborted:true},false),/Retirada registrada/);
  assert.doesNotMatch(missionReportAdvice(fail),/repetir/);
 });
+test('contract refusal takes precedence over generic extraction advice',()=>{
+ const win=missionReport({...state,compromised:true});
+ assert.match(missionReportAdvice(win,{contracted:true,contractSuccess:false}),/liquidación.*Terminar contrato/);
+ assert.match(missionReportAdvice(win,{contracted:true,contractSuccess:true}),/exposición/);
+ assert.match(missionReportAdvice(win,{contracted:true}),/exposición/);
+});
 test('debrief names a missed extraction deadline without changing the result',()=>{
  const expired=missionReport({...state,phase:'failed',extractionExpired:true});
  assert.equal(missionReportSummary(expired,false),'Se agotó el plazo de extracción');

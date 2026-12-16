@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {personnelIdentity,recruitmentContacts} from '../src/personnelView.js';
+import {personnelIdentity} from '../src/personnelView.js';
+import {recruitmentContacts} from '../src/mercenaryRecruitment.js';
 import {initialRoster,planRosterReplacement} from '../src/operativeRoster.js';
 test('the service log shows people rather than generations or internal IDs',()=>{
  const first=initialRoster();

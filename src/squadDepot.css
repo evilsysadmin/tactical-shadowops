@@ -142,3 +142,8 @@
  #squad-stock .depot-station[aria-pressed=true] .depot-station-label {border-color:#d7bf80;background:#232d22;color:#fff3c9;box-shadow:0 0 14px #d9c18155;}
  #squad-stock .depot-station:hover .depot-station-label {color:#fff3c9;border-color:#d7bf80;}
 }
+
+/* A successfully loaded panorama replaces the SVG without moving its interaction targets. */
+#squad-stock .depot-panorama {position:absolute;inset:0;width:100%;height:100%;object-fit:fill;pointer-events:none;}
+#squad-stock .depot-panorama[hidden] {display:none;}
+#squad-stock .depot-stations {z-index:1;}

@@ -421,3 +421,85 @@
  #fixer-market[open] #market-list[data-showcase=true] .weapon-family-art .weapon-art-viewport{min-height:130px}
  #fixer-market #market-list[data-showcase=true] .market-price:not([data-basic=true]){padding:6px 8px}
 }
+
+
+/* Same material vocabulary across all of Nexo's counters. Supply boxes are
+   deliberately schematic; accessory illustrations keep their existing art. */
+#fixer-market :is(#market-accessories [data-accessory-offer],#market-stock [data-stock-offer],.nexo-service-item[data-service-serial]){
+ background:radial-gradient(ellipse at 30% 22%,#4b493832,transparent 58%),linear-gradient(140deg,#28312e,#172020 75%);
+ border:1px solid #8b795a;border-radius:2px;box-shadow:0 6px 14px #0005,inset 0 1px #e6d3a315;
+ padding:12px 14px;gap:7px;min-width:0;
+}
+#fixer-market :is(#market-accessories,#market-stock) .market-price:not([data-basic=true]){
+ background:linear-gradient(125deg,#d9c39b,#b9a17c);
+ border:1px solid #ad8b59;border-left:3px solid #886d42;border-radius:2px;
+ padding:8px 11px;color:#382919;box-shadow:2px 3px 0 #715d3a,0 4px 8px #0005;
+}
+#fixer-market :is(#market-accessories,#market-stock) .market-price small{color:#59432b}
+#fixer-market #market-accessories [data-accessory-offer] .market-price:not([data-basic=true]){color:#382919}
+#fixer-market #market-accessories [data-accessory-offer]>.weapon-family-art,
+#fixer-market .nexo-supply-art,#fixer-market .nexo-workbench-surface{
+ width:100%;max-width:none;min-width:0;margin:0;box-sizing:border-box;
+ background:repeating-linear-gradient(110deg,#b6a58b09 0 1px,transparent 1px 5px),linear-gradient(140deg,#424239,#252d29);
+ border:1px solid #827356;box-shadow:inset 0 0 18px #0008,0 3px 6px #0005;
+}
+#fixer-market #market-accessories [data-accessory-offer] .weapon-art-viewport{
+ background:radial-gradient(ellipse at 50% 40%,#51504480,transparent 74%);
+}
+#fixer-market #market-accessories [data-accessory-offer] .weapon-art-viewport img{background:transparent}
+#fixer-market .nexo-supply-art{
+ display:grid;place-items:center;min-height:110px;padding:12px;
+}
+#fixer-market .nexo-ammo-crate{
+ position:relative;display:grid;place-items:center;width:min(180px,80%);height:76px;
+ box-sizing:border-box;border:3px solid #899079;border-radius:4px;
+ background:linear-gradient(180deg,#65705a 0 22%,#384538 23% 30%,#52604a 31% 72%,#303b31 73%);
+ box-shadow:inset 0 0 0 2px #313c2e,0 7px 8px #0006;
+}
+#fixer-market .nexo-ammo-crate::before,#fixer-market .nexo-ammo-crate::after{
+ content:"";position:absolute;top:15px;width:13px;height:20px;border:1px solid #a7986e;background:#81785b;border-radius:2px;
+}
+#fixer-market .nexo-ammo-crate::before{left:10px}
+#fixer-market .nexo-ammo-crate::after{right:10px}
+#fixer-market .nexo-ammo-crate>span{
+ color:#d5d2ac;font:700 .62rem monospace;letter-spacing:.07em;margin-top:24px;
+}
+#fixer-market .nexo-supply-art>.loot-thumbnail{
+ display:grid;place-items:center;width:96px;height:96px;border:0;background:none;box-shadow:none;
+}
+#fixer-market .nexo-supply-art>.loot-thumbnail>svg{width:88px;height:88px}
+#fixer-market .nexo-service-item[data-service-serial]>button:not(:disabled){
+ background:#ba913f;border-color:#e4c176;color:#141719;font-weight:700;
+}
+@media(min-width:1000px){
+ #fixer-market #market-accessories [data-accessory-offer],#fixer-market #market-stock [data-stock-offer]{
+  display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);
+  grid-template-rows:auto auto auto auto auto auto;gap:6px 14px;align-items:start;
+ }
+ #fixer-market :is(#market-accessories [data-accessory-offer],#market-stock [data-stock-offer])>strong{grid-column:1/-1;grid-row:1}
+ #fixer-market #market-accessories [data-accessory-offer]>.weapon-family-art,
+ #fixer-market #market-stock [data-stock-offer]>.nexo-supply-art{
+  grid-column:1;grid-row:2/6;align-self:stretch;display:grid;min-height:140px;
+ }
+ #fixer-market #market-accessories [data-accessory-offer]>.weapon-family-art{grid-template-rows:minmax(120px,1fr) auto}
+ #fixer-market #market-accessories [data-accessory-offer] .weapon-art-viewport{
+  height:100%;min-height:120px;max-height:none;aspect-ratio:auto;
+ }
+ #fixer-market :is(#market-accessories [data-accessory-offer],#market-stock [data-stock-offer])>.market-price{grid-column:2;grid-row:2;margin:0}
+ #fixer-market :is(#market-accessories [data-accessory-offer],#market-stock [data-stock-offer])>.market-vendor-stock{grid-column:2;grid-row:3}
+ #fixer-market #market-accessories [data-accessory-offer]>.nexo-accessory-owned,
+ #fixer-market #market-stock [data-stock-offer]>span{grid-column:2;grid-row:4}
+ #fixer-market :is(#market-accessories [data-accessory-offer],#market-stock [data-stock-offer])>.market-stock-actions{grid-column:2;grid-row:5;align-self:end}
+ #fixer-market #market-accessories [data-accessory-offer]>:not(strong,.weapon-family-art,.market-price,.market-vendor-stock,.nexo-accessory-owned,.market-stock-actions),
+ #fixer-market #market-stock [data-stock-offer]>:not(strong,.nexo-supply-art,.market-price,.market-vendor-stock,span,.market-stock-actions){grid-column:1/-1;grid-row:auto}
+ #fixer-market #market-stock [data-stock-offer=jammer]>.market-vendor-stock{grid-row:2;align-self:start}
+ #fixer-market #market-accessories [data-accessory-offer]:not(:has(>.weapon-family-art))>:is(.market-price,.market-vendor-stock,.nexo-accessory-owned,.market-stock-actions){grid-column:1/-1}
+ #fixer-market :is(#market-stock,#market-accessories) .nexo-showcase-nav{grid-template-columns:44px minmax(0,1fr) 44px auto}
+ #fixer-market :is(#market-stock,#market-accessories) .nexo-showcase-nav output{grid-column:auto;text-align:right;white-space:nowrap}
+ #fixer-market .nexo-service-item[data-service-serial]{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);grid-template-rows:auto auto auto auto auto;align-items:start}
+ #fixer-market .nexo-service-item[data-service-serial]>:is(small:first-child,strong){grid-column:1/-1}
+ #fixer-market .nexo-service-item[data-service-serial]>.nexo-workbench-surface{grid-column:1;grid-row:3/6;align-self:stretch;min-height:180px;padding:12px 8px}
+ #fixer-market .nexo-service-item[data-service-serial]>:is(p,meter,button){grid-column:2}
+ #fixer-market .nexo-service-item[data-service-serial]>button{align-self:end;max-width:none}
+ #fixer-market .nexo-service-item[data-service-serial]>small:not(:first-child){grid-column:1/-1}
+}

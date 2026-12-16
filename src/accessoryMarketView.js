@@ -50,7 +50,7 @@ export function createAccessoryMarketView({anchor,getWallet,getChoices,getSavedC
   for(const row of rows){
    const card=document.createElement('article');card.className='market-stock-item';card.dataset.accessoryOffer=row.id;card.dataset.marketUnavailable=String(!row.buy&&!row.sell);card.dataset.buyBlocked=row.buyReason??'';
    const name=document.createElement('strong');name.textContent=row.name;
-   const stock=document.createElement('small');stock.textContent=row.owned+' en propiedad · '+row.assigned+' asignadas · '+row.available+' libres';
+   const stock=document.createElement('small');stock.className='nexo-accessory-owned';stock.textContent=row.owned+' en propiedad · '+row.assigned+' asignadas · '+row.available+' libres';
    const actions=document.createElement('div');actions.className='market-stock-actions';
    for(const kind of ['buy','sell']){
     const b=document.createElement('button');b.type='button';b.dataset.accessoryId=row.id;b.dataset.accessoryAction=kind;

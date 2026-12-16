@@ -1396,6 +1396,12 @@ try{
   await stockPage.setViewportSize({width:1280,height:900});
   const buy=stockPage.locator('[data-stock-buy="norinco-surplus"]'),sell=stockPage.locator('[data-stock-sell="norinco-surplus"]');
   assert.ok(await sell.isDisabled());
+  const supplyCounter=await stockPage.locator('[data-stock-offer="norinco-surplus"]').evaluate(card=>{
+   const a=card.querySelector('.nexo-supply-art').getBoundingClientRect(),b=card.querySelector('.market-stock-actions').getBoundingClientRect();
+   return a.height>=140&&a.right<=b.left+1&&b.bottom<=card.closest('details').getBoundingClientRect().bottom+1;
+  });
+  assert.ok(supplyCounter,'supply art and trade actions share the counter');
+  await captureNexo(stockPage,'supplies-1280',roomSource);
   await buy.click();await buy.click();
   assert.equal(await stockPage.locator('#fixer-market').getAttribute('data-nexo-reaction'),'confirmed');
   assert.match(await stockPage.locator('.fixer-terminal p:visible').textContent(),/compra registrada/);
@@ -1429,6 +1435,10 @@ try{
   });
   assert.equal(counterGeometry.filter,'none','unaffordable accessory retains its original colour');
   assert.ok(counterGeometry.visible,'accessory trade actions fit the desktop counter without scrolling');
+  assert.ok(await stockPage.locator('[data-accessory-offer="optic"]').evaluate(card=>{
+   const art=card.querySelector('.weapon-family-art').getBoundingClientRect(),actions=card.querySelector('.market-stock-actions').getBoundingClientRect();
+   return art.height>=120&&art.right<=actions.left+1;
+  }),'accessory art and transaction share the counter');
   await captureNexo(stockPage,'accessory-1280',roomSource);
   assert.ok(await stockPage.locator('[data-accessory-offer="optic"]').isVisible());
   await stockPage.getByRole('button',{name:'Accesorio anterior'}).click();

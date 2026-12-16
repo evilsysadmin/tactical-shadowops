@@ -1,11 +1,13 @@
 import {pathToFileURL} from 'node:url';
 import {probeWebp} from './probe-webp.mjs';
+import {DEFAULT_DEPOT_ART_URL} from '../src/depotArt.js';
 
 // Check the canonical object keys, not cache-busted browser URLs.
 const base='https://pub-f0be1794299649a098887e77cc80047e.r2.dev/art/hideout';
 const variants=[
  {key:'crew',url:base+'/v2/hideout-crew.webp'},
- {key:'empty',url:base+'/v1/hideout-bg.webp'}
+ {key:'empty',url:base+'/v1/hideout-bg.webp'},
+ {key:'armory',url:DEFAULT_DEPOT_ART_URL}
 ];
 
 export async function checkHideoutArt(fetcher=globalThis.fetch){

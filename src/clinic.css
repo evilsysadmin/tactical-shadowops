@@ -1,0 +1,17 @@
+#mercenary-clinic{width:min(720px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;border:1px solid #6e8072;border-radius:6px;padding:0;background:#1a2522;color:#e3e3d3;box-shadow:0 12px 50px #000b}
+#mercenary-clinic::backdrop{background:#090e0dd9}
+#mercenary-clinic>header{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px 20px;border-bottom:1px solid #51685b;background:#222e29}
+#mercenary-clinic header small{font-size:10px;letter-spacing:1.5px;color:#b9c9b8}
+#mercenary-clinic h2{margin:4px 0 0;font:600 27px/1.1 Georgia,serif;color:#e9dfc5}
+.clinic-desk{padding:18px;background:repeating-linear-gradient(98deg,#1b2521 0,#1b2521 35px,#202c26 36px,#1b2521 38px)}
+.clinic-intro{margin:0 0 10px;color:#bfccc0;font-size:13px}
+#clinic-balance{margin:0 0 14px;font-weight:700;color:#e1c58f}
+#clinic-patients{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.clinic-file{min-width:0;padding:16px;border:1px solid #b1aa8d;border-radius:2px;background:repeating-linear-gradient(0deg,#e1dcc7 0,#e1dcc7 23px,#d6d3bc 24px);color:#293b32;box-shadow:3px 4px 0 #111c16}
+.clinic-file h3{margin:0 0 10px;border-bottom:1px solid #939d86;padding-bottom:7px;font:700 21px Georgia,serif;color:#26382d}
+.clinic-file p{margin:6px 0;font-size:13px;overflow-wrap:anywhere}
+.clinic-file progress{width:100%;height:9px;accent-color:#537a5b}
+.clinic-file button{width:100%;margin-top:9px;min-height:44px;background:#344d3f;color:#f5efdc;border:1px solid #263a30}
+.clinic-file button:disabled{opacity:.55}
+#clinic-status{min-height:1.4em;margin:12px 0 0;color:#e5d7ab;font-size:13px}
+@media(max-width:500px){#clinic-patients{grid-template-columns:1fr}.clinic-desk{padding:12px}#mercenary-clinic>header{padding:12px}.clinic-file{padding:12px}}

@@ -1900,6 +1900,36 @@ try{
   await click();
   await doorwayPage.waitForFunction(({key,loaded})=>{const s=JSON.parse(localStorage.getItem(key))?.sim?.state,a=s?.agents?.[0];return s?.guards?.[0]?.hp<100&&a?.loadout?.slots?.[a.loadout.activeSlot]?.magazine===loaded-1;},{key,loaded});
  }finally{await doorwayPage.close();}
+ // Clinic transaction through the real hideout dialog and a persisted wound fixture.
+ const clinicPage=await browser.newPage({viewport:{width:390,height:844}});
+ try{
+  const key='tactical-shadowops:economy:v1';
+  await clinicPage.addInitScript(key=>{
+   if(sessionStorage.getItem('clinic-smoke-fixture'))return;
+   localStorage.setItem(key,JSON.stringify({version:1,starterWalletRepaired:true,balance:100,issued:1,settled:1,mercenaryWounds:{Vega:60,Echo:15}}));
+   sessionStorage.setItem('clinic-smoke-fixture','1');
+  },key);
+  await routeNexoEvidenceArt(clinicPage);
+  await clinicPage.goto(url,{waitUntil:'domcontentloaded'});
+  await clinicPage.locator('#mission-selection').waitFor({state:'visible',timeout:60000});
+  await clinicPage.locator('#open-clinic-selection').click();
+  const clinic=clinicPage.locator('#mercenary-clinic');
+  const vega=clinic.locator('[data-clinic-patient="Vega"]');
+  assert.match(await vega.textContent(),/60\/100 HP/);
+  assert.match(await clinic.locator('[data-clinic-patient="Echo"]').textContent(),/No necesita tratamiento/);
+  assert.ok(await clinicPage.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'clinic fits mobile viewport');
+  await vega.locator('[data-clinic-treat]').click();
+  assert.match(await vega.textContent(),/100\/100 HP/);
+  assert.match(await clinic.locator('#clinic-balance').textContent(),/60 CR/);
+  assert.equal(await vega.locator('[data-clinic-treat]').count(),0);
+  assert.match(await clinic.locator('#clinic-status').textContent(),/40 HP.*40 CR/);
+  await clinic.getByRole('button',{name:'Cerrar enfermería'}).click();
+  await clinicPage.reload({waitUntil:'domcontentloaded'});
+  await clinicPage.locator('#mission-selection').waitFor({state:'visible',timeout:60000});
+  await clinicPage.locator('#open-clinic-selection').click();
+  assert.match(await vega.textContent(),/100\/100 HP/);
+  assert.match(await clinic.locator('#clinic-balance').textContent(),/60 CR/);
+ }finally{await clinicPage.close();}
  // NEXO identification through the real stock dialog, with a durable post-extraction fixture.
  const identificationPage=await browser.newPage({viewport:{width:1280,height:900}});
  try{

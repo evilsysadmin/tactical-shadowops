@@ -46,6 +46,10 @@ export function confirmedRackAssignments(wallet,choices,ledger){
  for(const serial of duplicates)owners.delete(serial);
  return owners;
 }
+export function rackUnitLabel(unit,binding){
+ const name=unit.name+(unit.serial!==null?' #'+unit.serial:'');
+ return binding?name+' · '+binding.name+(binding.deployed?' · En operación':''):name;
+}
 export function squadStock(wallet,choices={}){
  const units=normalizeEquipmentUnits(wallet,choices);
  const ammo=normalizeAmmoStock(wallet?.ammoStock);
@@ -103,6 +107,8 @@ function stockTile(item,group,wallet,options){
  const record=stockNode('div','depot-record');record.append(stockNode('small','depot-record-detail',item.detail));
  if(item.unknownSerial!==undefined){
   const quote=identificationQuote(wallet,item.unknownSerial);
+  const binding=group.confirmedAssignments?.get(item.unknownSerial);
+  if(binding)record.append(stockNode('small','depot-serial-assignment',(binding.deployed?'En operación · ':'Asignada a ')+binding.name+' · '+(binding.slot==='primary'?'principal':'secundaria')));
   record.append(stockAction('Identificar en NEXO','identifySerial',item.unknownSerial,quote,Boolean(options.identify),()=>options.identify?.(item.unknownSerial,quote.cost),'Identificar sin modificar la conservación'));
  }else if(group.id==='weapons'){
   if(!item.instances)record.append(stockNode('small','','Estado individual no disponible'));
@@ -219,7 +225,8 @@ function renderLiveRack(room,container,group){
   const placeholder=stockNode('option','','Inspeccionar arma…');placeholder.value='';picker.append(placeholder);
   const visibleUnits=rackPage(units,page).units;
   visibleUnits.forEach((unit,index)=>{
-   const option=stockNode('option','',unit.name+(unit.serial!==null?' #'+unit.serial:''));option.value=String(index);picker.append(option);
+   const binding=group?.confirmedAssignments?.get(unit.serial);
+   const option=stockNode('option','',rackUnitLabel(unit,binding));option.value=String(index);picker.append(option);
   });
   picker.disabled=!visibleUnits.length;picker.value='';
   picker.onchange=()=>{if(picker.value!=='')inspectRackUnit(container,visibleUnits[Number(picker.value)]);picker.value='';};
@@ -227,7 +234,7 @@ function renderLiveRack(room,container,group){
    const button=stockNode('button','depot-rack-unit');button.type='button';button.dataset.rackItem=unit.itemId;
    if(unit.serial!==null)button.dataset.rackSerial=String(unit.serial);
    const binding=group?.confirmedAssignments?.get(unit.serial);
-   const name=unit.name+(unit.serial!==null?' #'+unit.serial:'')+(binding?' · '+binding.name+(binding.deployed?' · En operación':''):'');
+   const name=rackUnitLabel(unit,binding);
    button.setAttribute('aria-label','Inspeccionar '+name);button.title=name;
    button.setAttribute('aria-pressed',String(unit.serial!==null&&String(unit.serial)===container.dataset.rackSelectedSerial));
    const sprite=stockNode('span','depot-rack-sprite');sprite.dataset.family=unit.family;sprite.setAttribute('aria-hidden','true');

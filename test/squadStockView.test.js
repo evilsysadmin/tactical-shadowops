@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {confirmedRackAssignments,rackDisplayUnits,rackPage,stockDisplayItems,squadStock} from '../src/squadStockView.js';
+import {confirmedRackAssignments,rackDisplayUnits,rackPage,rackUnitLabel,stockDisplayItems,squadStock} from '../src/squadStockView.js';
 
 test('shared stock lists owned models exactly once and only positive valid lots',()=>{
  const groups=squadStock({ownedWeapons:['mp5','mp5','unknown'],ownedAccessories:['optic','optic','unknown'],ammoStock:{'magnum-select':3,'norinco-standard':0,'norinco-surplus':-1,unknown:8}});
@@ -99,4 +99,12 @@ test('committed active deployment supersedes mutable choices for rack markers',(
  assert.deepEqual(confirmedRackAssignments(wallet,choices,ledger).get(1),{name:'Vega',slot:'primary',deployed:true});
  assert.deepEqual(confirmedRackAssignments(wallet,choices,ledger).get(2),{name:'Echo',slot:'primary',deployed:true});
  assert.equal(confirmedRackAssignments({...wallet,weaponDeployment:{...wallet.weaponDeployment,run:1}},choices,ledger).size,0);
+});
+
+test('mobile and physical rack labels share confirmed owner without disclosing unknown model or condition',()=>{
+ const group={id:'weapons',items:[{id:'mp5',name:'HK MP5',quantity:1,instances:[{serial:7,model:'mp5',condition:23,identified:false,markingVisibility:'none'}]}]};
+ const unit=rackDisplayUnits(group)[0];
+ assert.equal(rackUnitLabel(unit,{name:'Echo',slot:'primary',deployed:true}),'Arma sin identificar #7 · Echo · En operación');
+ assert.equal(rackUnitLabel(unit,undefined),'Arma sin identificar #7');
+ assert.equal(rackUnitLabel({name:'HK MP5',serial:null},undefined),'HK MP5');
 });

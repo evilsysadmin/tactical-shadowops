@@ -1366,6 +1366,13 @@ try{
   assert.equal(await inspection.locator('meter:visible').count(),4,'technical metrics remain visible on demand');
   await inspection.locator('summary').click();
   assert.equal(await inspection.locator('meter:visible').count(),0,'inspection closes again');
+  const offerArt=firstOffer.locator('.weapon-family-art');
+  const fundsBeforeInspection=await stockPage.locator('#fixer-funds').textContent();
+  await offerArt.click();
+  assert.equal(await inspection.locator('meter:visible').count(),4,'tapping the artwork opens the same dossier');
+  await offerArt.click();
+  assert.equal(await inspection.locator('meter:visible').count(),0,'tapping again closes the dossier');
+  assert.equal(await stockPage.locator('#fixer-funds').textContent(),fundsBeforeInspection,'artwork inspection does not trade');
   const titleBackground=await firstOffer.locator('.fixer-item-head').evaluate(title=>getComputedStyle(title).backgroundColor);
   assert.equal(titleBackground,'rgba(0, 0, 0, 0)','weapon heading is no longer a nested panel');
   assert.equal(await stockPage.locator('#market-list .nexo-showcase-nav').count(),0);

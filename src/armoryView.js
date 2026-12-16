@@ -126,7 +126,14 @@ export function createArmoryView({getSim,getIndex,onChange,getWallet,buy,sell,bu
    }
    const details=document.createElement('details');details.className='fixer-item-details';const summary=document.createElement('summary');summary.textContent=market?'Ver estadísticas':'Comparar estadísticas';if(!masked)details.append(summary,statsLabel,stats,modes);if(market)details.open=openDetails.has(w.id);
    const stockLine=document.createElement('small');stockLine.className='briefing-note';stockLine.dataset.weaponStock=w.id;stockLine.textContent=stock.owned+' en propiedad · '+stock.assigned+' asignadas · '+stock.available+' libres'+(stock.shortage?' · Revisar asignación':'');
-   card.append(head);const art=market?createCatalogWeaponArt(w.id):masked&&!knowledge.artId?null:createWeaponArt(w.id,document,'',armoryArtAccessory(w.id,fittedSlot));if(art)card.append(art);if(market){card.append(marketPriceLabel(w.id,buyPlan.price,w.id===STARTER_WEAPON.id));if(w.id!==STARTER_WEAPON.id){const supply=document.createElement('small');supply.className='market-vendor-stock';supply.textContent=buyPlan.reason==='reputation'?'Nexo: acceso reservado':buyPlan.vendor?'Nexo: '+buyPlan.vendor+' disponibles':'Nexo: agotado';card.append(supply);}}if(market){card.append(stockLine,actions);if(!masked)card.append(details);}else{card.append(quick,stockLine);if(!masked)card.append(details);card.append(actions);}list.append(card);
+   card.append(head);const art=market?createCatalogWeaponArt(w.id):masked&&!knowledge.artId?null:createWeaponArt(w.id,document,'',armoryArtAccessory(w.id,fittedSlot));if(art){
+    if(market&&!masked){
+     art.title='Inspeccionar '+w.name;
+     art.style.cursor='pointer';
+     art.addEventListener('click',()=>{details.open=!details.open;});
+    }
+    card.append(art);
+   }if(market){card.append(marketPriceLabel(w.id,buyPlan.price,w.id===STARTER_WEAPON.id));if(w.id!==STARTER_WEAPON.id){const supply=document.createElement('small');supply.className='market-vendor-stock';supply.textContent=buyPlan.reason==='reputation'?'Nexo: acceso reservado':buyPlan.vendor?'Nexo: '+buyPlan.vendor+' disponibles':'Nexo: agotado';card.append(supply);}}if(market){card.append(stockLine,actions);if(!masked)card.append(details);}else{card.append(quick,stockLine);if(!masked)card.append(details);card.append(actions);}list.append(card);
   }
   if(specialVisible){
    const offer=special.offer,weapon=weaponDefinition(offer.model),plan=special;

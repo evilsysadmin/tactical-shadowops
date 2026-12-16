@@ -31,7 +31,7 @@ function statRows(weapon,reference){
  }
  return list;
 }
-export function createArmoryView({getSim,getIndex,onChange,getWallet,buy,sell,buySpecial,getChoices,mode='equipment'}){
+export function createArmoryView({getSim,getIndex,onChange,getWallet,buy,sell,buySpecial,getChoices,getSavedChoices=()=>({}),mode='equipment'}){
  const market=mode==='market',prefix=market?'market-':'armory-';
  const slot=document.getElementById('armory-slot'),list=document.getElementById(prefix+'list'),status=document.getElementById(prefix+'status');
  const category=document.getElementById(prefix+'category'),filter=market?document.getElementById('market-filter'):null,sort=market?document.getElementById('market-sort'):null,reset=market?null:document.getElementById('armory-reset');let signature='',notice='';
@@ -52,9 +52,9 @@ export function createArmoryView({getSim,getIndex,onChange,getWallet,buy,sell,bu
  function refresh(){
   const sim=getSim(),index=market?null:getIndex(),a=market?null:sim.state.agents[index];if(!market&&!a)return;
   const allowed=sim.canConfigureArmory(),key=market?null:slot.value,equipped=market?null:a.loadout.slots[key].weapon,filterValue=market?filter.value:'owned';
-  const wallet=getWallet(),choices=getChoices();
+  const wallet=getWallet(),choices=getChoices(),savedChoices=market?getSavedChoices():{};
   const fittedSlot=market?null:a.loadout.slots[key];
-  const stamp=JSON.stringify([index,key,equipped,fittedSlot?.accessory??null,a?.loadout.slots.primary.weapon,allowed,category.value,filterValue,sort?.value,wallet.balance,wallet.ownedWeapons,wallet.equipmentUnits,wallet.vendorStock,wallet.weaponInstances,wallet.nexoReputation,wallet.nexoSpecialOffer,choices,notice]);if(stamp===signature)return;signature=stamp;
+  const stamp=JSON.stringify([index,key,equipped,fittedSlot?.accessory??null,a?.loadout.slots.primary.weapon,allowed,category.value,filterValue,sort?.value,wallet.balance,wallet.ownedWeapons,wallet.equipmentUnits,wallet.vendorStock,wallet.weaponInstances,wallet.nexoReputation,wallet.nexoSpecialOffer,choices,savedChoices,notice]);if(stamp===signature)return;signature=stamp;
   accessoryView?.refresh();
   serialView?.refresh();
   if(reset)reset.disabled=!allowed||a.loadout.slots.primary.weapon===STARTER_WEAPON.id||!canAssign(wallet,choices,a.name,'primary',STARTER_WEAPON.id);
@@ -96,7 +96,7 @@ export function createArmoryView({getSim,getIndex,onChange,getWallet,buy,sell,bu
    const stats=masked?null:statRows(w,reference);
    const modes=document.createElement('small');modes.textContent=masked?'Modos sin analizar':w.modes.map(id=>FIRE_MODES[id].label+' ('+FIRE_MODES[id].ap+' AP)').join(' · ');
    const stock=marketWeaponStock(wallet,choices,w.id),owned=stock.owned>0,actions=document.createElement('div');actions.className='fixer-item-actions';
-   const buyPlan=equipmentUnitTradePlan(wallet,'weapons',w.id,'buy'),salePlan=equipmentUnitTradePlan(wallet,'weapons',w.id,'sell',choices);
+   const buyPlan=equipmentUnitTradePlan(wallet,'weapons',w.id,'buy'),salePlan=equipmentUnitTradePlan(wallet,'weapons',w.id,'sell',savedChoices,choices);
    if(market){card.dataset.marketWeapon=w.id;card.tabIndex=-1;card.setAttribute('aria-label',w.name);card.dataset.marketUnavailable=String(!buyPlan.ok&&!salePlan.ok&&buyPlan.reason!=='starter');card.dataset.buyBlocked=buyPlan.reason??'';}
    if(!market){
     const button=document.createElement('button');button.type='button';button.dataset.weapon=w.id;const reason=armoryAssignmentReason(a.loadout,key,w.id);const available=canAssign(wallet,choices,a.name,key,w.id);button.disabled=!allowed||!owned||!available||reason!==null;button.textContent=({equipped:'Asignada',slot:'Solo principal','one-pistol':'Una pistola por operativo'}[reason]||(!owned?'No adquirida':!available?'Sin unidades libres':'Asignar'));
@@ -108,8 +108,8 @@ export function createArmoryView({getSim,getIndex,onChange,getWallet,buy,sell,bu
     if(kind==='buy')trade.dataset.buyUnit=w.id;else trade.dataset.sellUnit=w.id;
     trade.disabled=!allowed||!plan.ok;
     trade.textContent=plan.reason==='starter'?'Equipo básico':kind==='buy'?(plan.reason==='reputation'?'Reservado':plan.reason==='sold-out'?'Agotado':'Comprar'):plan.reason==='rare-unit'?'Ejemplar reservado':plan.reason==='minimum-kit'?'Dotación mínima':plan.reason==='equipped'?'En uso · '+plan.refund+' CR':'Vender · '+plan.refund+' CR';
-    trade.title=({reputation:'Nexo exige más confianza para este material',funds:'Fondos insuficientes','sold-out':'Agotado en el mercado',equipped:'No quedan unidades libres para vender',starter:'Dotación inicial no disponible para compra','minimum-kit':'Conserva al menos un arma por operativo'}[plan.reason]||'');
-    trade.onclick=()=>{if(!getSim().canConfigureArmory())return;const result=kind==='sell'?sell(w.id):buy(w.id);showFixerReaction(dialogue?.closest('dialog'),fixerTradeReply(result,kind,w.name),result);notice=result.accepted?(kind==='sell'?'Venta registrada: +'+result.refund:'Compra registrada: −'+result.price)+' CR':({storage:'No se pudo guardar la operación',equipped:'No quedan unidades libres',funds:'Fondos insuficientes','not-owned':'Modelo no adquirido'}[result.reason]||'Operación no disponible');signature='';onChange();refresh();};actions.append(trade);
+    trade.title=kind==='sell'&&plan.ok&&plan.serial?'Tasación del ejemplar #'+plan.serial:({reputation:'Nexo exige más confianza para este material',funds:'Fondos insuficientes','sold-out':'Agotado en el mercado',equipped:'No quedan unidades libres para vender',starter:'Dotación inicial no disponible para compra','minimum-kit':'Conserva al menos un arma por operativo'}[plan.reason]||'');
+    trade.onclick=()=>{if(!getSim().canConfigureArmory())return;const result=kind==='sell'?sell(w.id,{serial:plan.serial,refund:plan.refund}):buy(w.id);showFixerReaction(dialogue?.closest('dialog'),fixerTradeReply(result,kind,w.name),result);notice=result.accepted?(kind==='sell'?'Venta registrada: +'+result.refund:'Compra registrada: −'+result.price)+' CR':({storage:'No se pudo guardar la operación',equipped:'No quedan unidades libres',funds:'Fondos insuficientes','not-owned':'Modelo no adquirido',stale:'La tasación ha cambiado; revisa el nuevo precio'}[result.reason]||'Operación no disponible');signature='';onChange();refresh();};actions.append(trade);
    };
    if(owned)tradeButton('sell',salePlan,true);
    if(w.id!==STARTER_WEAPON.id)tradeButton('buy',buyPlan,!owned);

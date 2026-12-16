@@ -18,7 +18,7 @@ import {addExtractedSalvage} from './missionSalvage.js';
 import {repairLegacyStarterWallet} from './legacyStarterWallet.js';
 import {normalizeAmmoStock,buyAmmoLots,sellAmmoLots,reserveAmmoLots} from './ammunitionStock.js';
 import {normalizeAccessoryLicenses,purchaseAccessory,sellAccessory} from './accessoryEconomy.js';
-import {normalizeWeaponLicenses,purchaseWeapon,sellWeapon,starterUnitsSold} from './armoryEconomy.js';
+import {normalizeWeaponLicenses,purchaseWeapon,starterUnitsSold} from './armoryEconomy.js';
 import {readDeployment} from './deploymentLoadout.js';
 import {normalizeEquipmentUnits} from './equipmentUnits.js';
 import {equipmentUnitTrade} from './equipmentUnitTrade.js';
@@ -243,7 +243,7 @@ function commitEquipmentTrade(storage,record,result,group,id,delta){
  if(group==='weapons'&&delta<0&&(scrap||starterUnitsSold(record.starterUnitsSold)>0)&&Object.values(units).reduce((sum,n)=>sum+n,0)<2)return {accepted:false,reason:'minimum-kit',record};
  const vendorStock=scrap?record.vendorStock:changeVendorStock(record.vendorStock,group,id,-delta);
  if(!vendorStock)return {accepted:false,reason:delta>0?'sold-out':'overflow',record};
- const instances=group==='weapons'?reconcileWeaponInstances(record.equipmentUnits.weapons,units,record.weaponInstances,[...(record.issued>record.settled?deploymentSerials(record.weaponDeployment):[]),...(record.weaponInstances?.items??[]).filter(i=>i.edition).map(i=>i.serial)]):{ok:true,ledger:record.weaponInstances};
+ const instances=group==='weapons'?reconcileWeaponInstances(record.equipmentUnits.weapons,units,record.weaponInstances,[...(record.issued>record.settled?deploymentSerials(record.weaponDeployment):[]),...(record.weaponInstances?.items??[]).filter(i=>i.edition||delta<0&&result.serial&&i.serial!==result.serial).map(i=>i.serial)]):{ok:true,ledger:record.weaponInstances};
  if(!instances.ok)return {accepted:false,reason:instances.reason,record};
  const deployment=instances.ledger?pruneWeaponDeployment(record.weaponDeployment,instances.ledger):null;
  const updated=sanitizeEconomy({...result.record,...(scrap?{starterUnitsSold:starterUnitsSold(record.starterUnitsSold)+1}:{}),weaponDeployment:deployment,weaponInstances:instances.ledger,vendorStock,equipmentUnits:{...record.equipmentUnits,[group]:units}});
@@ -262,9 +262,7 @@ export function initializeEconomyLicenses(storage){
 // Protect saved assignments and current in-memory choices. Sales are exposed
 // only in predeployment armory; caller supplies live choices for both operatives.
 export function sellWeaponLicense(storage,id,liveChoices={}){
- if(id==='kyonshang')return sellEquipmentUnit(storage,'weapons',id,liveChoices);
- const record=readEconomy(storage),result=sellWeapon(record,id,readDeployment(storage),liveChoices);
- return commitEquipmentTrade(storage,record,result,'weapons',id,-1);
+ return sellEquipmentUnit(storage,'weapons',id,liveChoices);
 }
 
 export function buyAccessoryLicense(storage,id){
@@ -292,8 +290,9 @@ export function buyEquipmentUnit(storage,group,id){
  const record=readEconomy(storage),result=equipmentUnitTrade(record,group,id,'buy');
  return commitEquipmentTrade(storage,record,result,group,id,1);
 }
-export function sellEquipmentUnit(storage,group,id,liveChoices={}){
+export function sellEquipmentUnit(storage,group,id,liveChoices={},expected){
  const record=readEconomy(storage),result=equipmentUnitTrade(record,group,id,'sell',readDeployment(storage),liveChoices);
+ if(result.accepted&&expected&&(result.serial!==expected.serial||result.refund!==expected.refund))return {accepted:false,reason:'stale',record};
  return commitEquipmentTrade(storage,record,result,group,id,-1);
 }
 

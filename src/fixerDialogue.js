@@ -1,3 +1,5 @@
+import {specialOfferAccessible,SPECIAL_EDITION} from './nexoSpecialEdition.js';
+import {weaponDefinition} from './loadout.js';
 import {normalizeNexoReputation,nexoTrustTier,nexoAccessTier} from './nexoReputation.js';
 // Fictional character dialogue based exclusively on the current game wallet
 // and actual transaction results. No network, randomness or fabricated history.
@@ -21,6 +23,10 @@ export function fixerGreeting(wallet){
  const balance=wallet?.balance;
  if(!Number.isSafeInteger(balance)||balance<0)return '«El terminal no confirma el saldo. Primero las cuentas, luego hablamos.»';
  if(balance===0)return '«Tu tesorería ha alcanzado un nivel de sigilo admirable. Ni un crédito a la vista.»';
+ if(specialOfferAccessible(wallet)){
+  const weapon=weaponDefinition(wallet.nexoSpecialOffer.model),counter=weapon?.category==='smgs'?'subfusiles':'pistolas';
+  if(weapon)return '«Tengo un '+weapon.name+' · '+SPECIAL_EDITION.name+' en el mostrador de '+counter+'. Un solo ejemplar. Esto no me llega todos los días.»';
+ }
  const reputationLine=fixerReputationGreeting(wallet);if(reputationLine)return reputationLine;
  if(balance<150)return '«Presupuesto ajustado. A estas alturas, hasta el café es una inversión estratégica.»';
  if(balance>=1500)return '«Veo que hay fondos. No confundas poder comprar con necesitar comprar.»';
@@ -35,6 +41,8 @@ export function fixerTradeReply(result,kind,name){
  if(result?.reason==='sold-out')return '«No queda en el mostrador. No te prometo una fecha para la próxima entrega.»';
  if(result?.reason==='funds')return '«La contabilidad acaba de neutralizar tu solicitud.»';
  if(result?.reason==='storage')return '«No puedo confirmar el registro. No se ha cerrado la operación.»';
+ if(result?.reason==='rare-unit')return '«Ese ejemplar merece una tasación individual. No voy a meterlo en un lote de material corriente.»';
+ if(result?.reason==='minimum-kit')return '«No os voy a comprar la última dotación útil. Necesito clientes que vuelvan de sus encargos.»';
  if(result?.reason==='equipped')return '«Está asignado a la escuadra. Retíralo del equipo primero.»';
  return '«Operación no disponible. Revisa el inventario.»';
 }

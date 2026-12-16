@@ -2443,7 +2443,31 @@ try{
    assert.equal(await docksPage.locator('#briefing-campaign-supplies .briefing-supply-row').count(),2);
    await assertDockActionReachable(size,desktop,'deploy-squad');
    if(desktop&&height>=720)await assertPreparationFits(docksPage,['briefing-0','briefing-1','briefing-logistics','briefing-requisition'],'deploy-squad',size+' campaign equipment');
-   if(width===1728){await capture(docksPage,{path:'artifacts/campaign-equipment.png'});await returnToBriefing(docksPage);await capture(docksPage,{path:'artifacts/campaign-briefing.png'});await prepare(docksPage);}
+   if(width===1728){
+    await docksPage.waitForFunction(()=>['open-fixer-market','open-stock-briefing'].every(id=>document.getElementById(id).dataset.prepArt==='fallback'));
+    assert.ok(await docksPage.locator('#open-fixer-market .prep-prop').isVisible());
+    assert.ok(await docksPage.locator('#open-stock-briefing .prep-prop').isVisible());
+    await capture(docksPage,{path:'artifacts/campaign-equipment.png'});
+    await returnToBriefing(docksPage);await capture(docksPage,{path:'artifacts/campaign-briefing.png'});
+    // Deterministic local fixture tests the illustrated controls independently of CDN availability.
+    await docksPage.route('**/market-bg.webp',route=>route.fulfill({contentType:'image/png',body:Buffer.from(png,'base64')}));
+    await docksPage.route('**/hideout-crew.webp',route=>route.fulfill({contentType:'image/png',body:Buffer.from(png,'base64')}));
+    await docksPage.reload({waitUntil:'domcontentloaded'});
+    await docksPage.locator('#mission-briefing').waitFor({state:'visible',timeout:60000});
+    await prepare(docksPage);
+    await docksPage.waitForFunction(()=>['open-fixer-market','open-stock-briefing'].every(id=>document.getElementById(id).dataset.prepArt==='ready'));
+    assert.ok(await docksPage.locator('#open-fixer-market .prep-scene-art').isVisible());
+    assert.ok(await docksPage.locator('#open-stock-briefing .prep-scene-art').isVisible());
+    await assertPreparationFits(docksPage,['briefing-0','briefing-1','briefing-logistics','briefing-requisition'],'deploy-squad','illustrated preparation fit');
+    await docksPage.unroute('**/market-bg.webp');await docksPage.unroute('**/hideout-crew.webp');
+    // Capture live art separately; outage coverage above remains deterministic.
+    await docksPage.unroute('**/*.webp');
+    await docksPage.reload({waitUntil:'domcontentloaded'});
+    await docksPage.locator('#mission-briefing').waitFor({state:'visible',timeout:60000});await prepare(docksPage);
+    await docksPage.waitForFunction(()=>['open-fixer-market','open-stock-briefing'].every(id=>['ready','fallback'].includes(document.getElementById(id).dataset.prepArt)),null,{timeout:10000}).catch(()=>{});
+    await capture(docksPage,{path:'artifacts/campaign-equipment-live-art.png'});
+    await docksPage.route('**/*.webp',route=>route.abort());
+   }
   }
   await docksPage.locator('#deploy-squad').click();
   await docksPage.locator('#abort-mission').waitFor({state:'visible'});

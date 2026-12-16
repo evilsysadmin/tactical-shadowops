@@ -9,7 +9,7 @@ import {SKILLS,skillTrainingProgress,detectionFactor,reviveHealing,operativeSpec
 import {hackAp,hackSeconds} from './security.js';
 import {PERKS} from './perks.js';
 import {scenarioById} from './scenarios.js';
-import {predeploymentArtUrl} from './art.js';
+import {predeploymentArtUrl,marketArtCandidates} from './art.js';
 import {observedGuards} from './guardKnowledge.js';
 import {visibleRescue} from './rescueField.js';
 import {exploredTerrain,visibleTerrain} from './explorationMemory.js';
@@ -226,6 +226,20 @@ function renderContactNetwork(anchor,contacts){
   row.append(name,info);return row;
  }));
 }
+// Reuse existing scene illustrations. Controls and CSS props survive CDN outages.
+const prepHideoutBase='https://pub-f0be1794299649a098887e77cc80047e.r2.dev/art/hideout';
+function mountPreparationArt(button,candidates){
+ if(button.dataset.prepArt)return;
+ button.dataset.prepArt='loading';
+ const picture=button.ownerDocument.createElement('img');picture.className='prep-scene-art';picture.alt='';picture.setAttribute('aria-hidden','true');picture.decoding='async';picture.hidden=true;button.prepend(picture);
+ const attempt=index=>{
+  if(index>=candidates.length){button.dataset.prepArt='fallback';picture.remove();return;}
+  picture.onload=()=>{picture.onload=picture.onerror=null;picture.hidden=false;button.dataset.prepArt='ready';};
+  picture.onerror=()=>attempt(index+1);
+  picture.src=candidates[index];
+ };
+ attempt(0);
+}
 export function createBriefingView(el){
  let lastPhase=null,lastSummary='',lastSim=null,lastRecord={},mapWidth=0;
  // Redraw the plan whenever its displayed width changes (entering the briefing, resizing).
@@ -238,6 +252,7 @@ export function createBriefingView(el){
   el('briefing-title').textContent=equipment?'Preparación de escuadra':'Briefing de misión';
   screen.scrollTop=0;window.scrollTo(0,0);
   if(!equipment)redrawMap(true);
+  else{mountPreparationArt(el('open-fixer-market'),marketArtCandidates());mountPreparationArt(el('open-stock-briefing'),[prepHideoutBase+'/v2/hideout-crew.webp',prepHideoutBase+'/v1/hideout-bg.webp']);}
   if(focus)el(equipment?'briefing-0':'briefing-prepare').focus({preventScroll:true});
  };
  el('briefing-prepare').onclick=()=>setStep('equipment',true);

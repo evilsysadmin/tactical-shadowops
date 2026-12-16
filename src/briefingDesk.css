@@ -1,7 +1,7 @@
 /* Material-led operations desk. Paper/wood samples are cropped from the
    approved Muelle 9 concept, not a flattened UI. All content stays live. */
 body[data-deployment=briefing] {
-  --desk-paper:url("data:image/webp;base64,UklGRi4BAABXRUJQVlA4ICIBAADQCACdASpgAGAAPslkqVGnpSQjoOpI8BkJaWtzsA4tEDH/Jxzs3hWREseaqDC4r6nOQf6UrO5bkJnDMES21crW/xhOG3lTvyzBObVtOr0AAP7pttC5ubvaazse3kQjZ33QUZ3VRcwJfKMOX2zV62RbHZrIv/g3QPdmJKQDfhtTAl9PRH6D71XZ1589ZYMc00rf0Ca/lrbazYlZyw2WhRPSajHdE+G/n3l0A+sDfnQfLeigSd4aOanTiLZUWKUsdEATgdOX7dAD+sAFnH864OruMzp4ngPMmr0BfJJIZoy+NH81PD43bOx4hTBfL9HPn2V4e/YN1V9kS+D4hJNv8OcbM96thAfnBQkwYvMxQRr3t+TQW2sfmetVUPjV1chLHIAAAA==");
+  --desk-paper:url("data:image/webp;base64,UklGRqQBAABXRUJQVlA4IJgBAACQDgCdASpAAEAAPnk2l0mkoqGhJBgKSJAPCWkAFHhz3Nm4bvjGQHP+SLdOFSSbbrYjmJ/7tJsR0O0UynNbk5Mov5zaHecCwXmYYxxYpMMbEpbgTbukLgV+YjToeO8y4dskHAhrKxvojwPfmjbvKCh6Q1tDgGX9Gr961LFcAAD+7BMzvVvP/zBvd+pORs16/+vWlubhP/1rlatKe4WK/zyTv2gz7TaXZhyLNRJMjVHZGKzF0DtV8F6uQZH1L40wH9SFpY+f+5J1M/DHNHvSh6mlrDCYP1mPii6QZtMAs6wMOMBrJkqjMHhvbGUD1++ric8yaBxQ+q/1f1tkzigy1vDZh5dHP5HbFVUEZ6iXVXTLsW2IYhoG7t20VGZJhIxsZTNQSvxGNrdb7gyfBlyfDGPKfRFXyQroyxzUzkNfKGxFrTH1ezNgqmzcnn6FnBOKuNstNZX8hEK4fRXqKDgi4mffgTlsmgHESAURifDKq3gWgyEFewzkMgHN2BK98zhCoKMsWpNE8LxYggFHQMmUbi0GIiRzQ0tPUAA=");
   --desk-wood:url("data:image/webp;base64,UklGRswAAABXRUJQVlA4IMAAAADQBgCdASqAAEAAPslkqlIqJS0roQlJoBkJaW0xX0kBOAqAACmvrhhppimivgqUpMOAfO+BAoSZ7bMD8M4zoOAA/vL2KhFYZbOHTCMWJIeMByeFYaHso7NW/bgzDd6B+PWp4q23e8/MUhz56K2Kch1luV1CC/tOZ8f1tc5Q20rork1qll7l8sneRiW7UKK+HvMOLEjUIOVUoxBZtBICurlaG92DIdAZNcLlDgyHEZoPbTDgkjy12rw2VgsswIOtEAA=");
   --desk-ink:#261e17;
   --desk-cream:#efe3c9;
@@ -634,4 +634,57 @@ body[data-deployment=briefing] #predeployment-screen {
   #predeployment-screen #mission-briefing #briefing-campaign-supplies:not([hidden]) {grid-template-columns:minmax(0,1fr)}
   #predeployment-screen #mission-briefing .briefing-logistics-tools {grid-template-columns:repeat(2,minmax(0,1fr))}
   #predeployment-screen #mission-briefing .briefing-supply-row .prep-supply-item:last-child {grid-column:auto}
+}
+
+/* Unprinted paper cropped from the approved concept, no repeated lettering. */
+#predeployment-screen #mission-briefing :is(.briefing-intel-col,.briefing-squad .briefing-operative,.briefing-requisition) {
+  background-size:100% 100%,100% 100%;background-repeat:no-repeat;
+  box-shadow:inset 0 0 20px #77512c39,2px 3px 0 #af9066,4px 5px 0 #6d5537,0 8px 18px #0007;
+}
+#predeployment-screen #mission-briefing[data-preparation-step=equipment] .briefing-squad .briefing-operative {
+  --portrait-size:clamp(96px,8vw,136px);gap:5px 10px;
+}
+#predeployment-screen #mission-briefing[data-preparation-step=equipment] .briefing-operative .op-badge {
+  grid-row:1/3;align-self:start;border:3px solid #e8d7b4;
+  box-shadow:1px 3px 5px #342519aa;
+}
+#predeployment-screen #mission-briefing[data-preparation-step=equipment] .briefing-operative .op-badge canvas {
+  width:100%;height:100%;object-fit:contain;
+}
+#predeployment-screen #mission-briefing[data-preparation-step=equipment] .briefing-operative .op-head strong {
+  font-size:clamp(23px,2vw,32px);
+}
+#predeployment-screen #mission-briefing .briefing-logistics-tools button {
+  overflow:hidden;isolation:isolate;min-height:clamp(112px,17vh,158px);
+}
+#predeployment-screen #mission-briefing .prep-scene-art {
+  position:absolute;z-index:-2;inset:0;width:100%;height:100%;object-fit:cover;
+  object-position:18% 28%;pointer-events:none;
+}
+#predeployment-screen #mission-briefing .prep-scene-art[hidden] {display:none}
+#predeployment-screen #mission-briefing #open-fixer-market .prep-scene-art {
+  width:155%;max-width:none;object-position:0 28%;
+}
+#predeployment-screen #mission-briefing #open-stock-briefing .prep-scene-art {
+  inset:auto;width:350%;height:350%;max-width:none;left:0;top:-210%;object-position:0 76%;
+}
+#predeployment-screen #mission-briefing .briefing-logistics-tools button[data-prep-art=ready]::after {
+  content:"";position:absolute;inset:0;z-index:-1;
+  background:linear-gradient(180deg,#121a1b10 20%,#10181948 50%,#101819f2 100%);pointer-events:none;
+}
+#predeployment-screen #mission-briefing .briefing-logistics-tools button[data-prep-art=ready] .prep-prop {display:none}
+#predeployment-screen #mission-briefing .briefing-logistics-tools button[data-prep-art=ready] .prep-object-label {
+  align-items:flex-start;text-align:left;padding:0 5px 1px;text-shadow:0 1px 3px #000,0 0 8px #000;
+}
+#predeployment-screen #mission-briefing .briefing-logistics-tools button[data-prep-art=ready]:hover .prep-scene-art {filter:brightness(1.14)}
+@media(min-width:1181px) and (max-height:790px) {
+  #predeployment-screen #mission-briefing[data-preparation-step=equipment] .briefing-squad .briefing-operative {--portrait-size:100px;gap:4px 8px}
+  #predeployment-screen #mission-briefing .briefing-logistics-tools button {min-height:110px}
+}
+@media(max-width:760px) {
+  #predeployment-screen #mission-briefing[data-preparation-step=equipment] .briefing-squad .briefing-operative {--portrait-size:88px}
+  #predeployment-screen #mission-briefing .briefing-logistics-tools button {min-height:120px}
+}
+@media(max-width:380px) {
+  #predeployment-screen #mission-briefing[data-preparation-step=equipment] .briefing-squad .briefing-operative {--portrait-size:76px}
 }

@@ -1,4 +1,4 @@
-import {campaignMedicalPreview,captureCampaignWounds} from './campaignMedical.js';
+import {campaignMedicalPreview,captureCampaignWounds,campaignDeploymentHp,sanitizeCampaignWounds} from './campaignMedical.js';
 import {campaignServiceIdentity} from './campaignIdentity.js';
 export {captureCampaignWounds};
 // Same bounded recovery as the existing story campaign, but a separate
@@ -8,4 +8,18 @@ export function applyMercenaryMedical(wallet,agents){
  const preview=campaignMedicalPreview(agents,wallet?.mercenaryWounds);
  for(const row of preview){const a=agents.find(a=>campaignServiceIdentity(a)===campaignServiceIdentity(row));if(a)a.hp=row.hp;}
  return preview;
+}
+
+// Fictional credit price. Charge only for recovery still needed after the
+// existing free inter-contract medical allowance, never for healed HP.
+export const MEDICAL_CREDIT_PER_HP=1;
+export function mercenaryTreatmentQuote(wallet,id,maxHp){
+ const reject=reason=>({ok:false,reason});
+ if(!wallet||wallet.issued!==wallet.settled||wallet.mercenary?.active)return reject('active-run');
+ if(campaignServiceIdentity(id)!==id||!Number.isSafeInteger(maxHp)||maxHp<=0)return reject('invalid');
+ const deficit=sanitizeCampaignWounds(wallet.mercenaryWounds)[id];
+ const hp=campaignDeploymentHp(maxHp,deficit),missing=maxHp-hp;
+ if(!missing)return reject('healthy');
+ const cost=missing*MEDICAL_CREDIT_PER_HP;
+ return {ok:Number.isSafeInteger(wallet.balance)&&wallet.balance>=cost,reason:wallet.balance>=cost?null:'funds',id,issued:wallet.issued,deficit,maxHp,hp,missing,cost};
 }

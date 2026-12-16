@@ -15,6 +15,7 @@ import {maintenanceQuote} from './equipmentMaintenance.js';
 import {unanalysedWeaponLabel,visibleWeaponArtModel} from './equipmentMarkings.js';
 import {weaponDefinition} from './loadout.js';
 import {createCatalogWeaponArt} from './weaponArt.js';
+import {mountNexoStationArt} from './nexoStationArt.js';
 
 // Quotes are computed by the same transaction contract as the squad store.
 // Unknown units never expose hidden model or condition via maintenance pricing.
@@ -365,6 +366,7 @@ export function createNexoServices(dialog,{getWallet,allowed,identify,maintain,o
   refresh();
  }
  for(const [id,label,description] of modes){const button=doc.createElement('button');button.type='button';button.dataset.nexoService=id;button.textContent=label;button.setAttribute('aria-label',label===description?label:label+' · '+description);button.title=description;button.onclick=()=>select(id);buttons.set(id,button);nav.append(button);}
+ mountNexoStationArt(nav);
  dialog.addEventListener('close',()=>clearFixerReaction(dialog));
  select('trade');
  return {open:(next='trade')=>{selectCounter('weapons');select(next==='contracts'?'contracts':'trade');},refresh};

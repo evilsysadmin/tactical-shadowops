@@ -349,6 +349,8 @@ try{
  const liveRack=page.locator('.depot-live-rack');
  assert.equal(await liveRack.locator('[data-rack-item="kyonshang"]').count(),2,'two physical starter weapons, not one model tile');
  assert.deepEqual(await liveRack.locator('[data-rack-serial]').evaluateAll(nodes=>nodes.map(node=>node.dataset.rackSerial)),['1','2']);
+ assert.deepEqual(await liveRack.locator('.depot-rack-sprite').evaluateAll(nodes=>nodes.map(node=>node.dataset.visibleModel)),['kyonshang','kyonshang']);
+ assert.deepEqual(await liveRack.locator('.depot-rack-model-name').allTextContents(),['Kyonshang','Kyonshang']);
  const rackCount=page.locator('#stock-list .depot-rack-controls .depot-rack-count');
  assert.equal(await rackCount.textContent(),'2 armas');
  await liveRack.locator('[data-rack-serial="2"]').click();
@@ -1335,7 +1337,7 @@ try{
  // A fresh context isolates stock purchases from the earlier weapon wallet assertions.
  // Release the completed desktop WebGL scene before opening another context.
  await page.close();
- const stockPage=await browser.newPage({viewport:{width:390,height:844}});
+ const stockPage=await fullHudPage({viewport:{width:390,height:844}});
  try{
   stockPage.on('pageerror',e=>errors.push(e.message));
   let marketArtAvailable=false;
@@ -1514,6 +1516,43 @@ try{
    assert.equal(serviceBoxes.length,4);
    assert.ok(serviceBoxes.every(b=>Math.abs(b.top-serviceBoxes[0].top)<1&&b.height>=44&&b.width>=44),'one row of accessible Nexo destinations');
   }
+  await stockPage.setViewportSize({width:1280,height:900});
+  // Exercise the illustrated layout independently of the optional CDN asset.
+  // Loader unit tests cover successful decode and fallback; this synthetic
+  // image checks real CSS, native service controls and mobile compatibility.
+  const stations=stockPage.locator('.nexo-service-nav');
+  await stations.evaluate(async nav=>{
+   const canvas=document.createElement('canvas');canvas.width=400;canvas.height=300;
+   const ctx=canvas.getContext('2d');
+   ['#705638','#445c4c','#625343','#3e5257'].forEach((color,i)=>{ctx.fillStyle=color;ctx.fillRect(i%2*200,Math.floor(i/2)*150,200,150);});
+   const image=document.createElement('img');image.className='nexo-station-panorama';image.dataset.stationFixture='true';image.alt='';image.setAttribute('aria-hidden','true');
+   image.src=canvas.toDataURL('image/png');await image.decode();
+   nav.dataset.previousStationArt=nav.dataset.nexoStationArt??'fallback';
+   nav.prepend(image);nav.dataset.nexoStationArt='ready';
+  });
+  const sceneFixture=stations.locator('[data-station-fixture]');
+  assert.ok(await sceneFixture.isVisible(),'illustrated desktop navigation displays the room');
+  const quadrants=await stations.evaluate(nav=>{
+   const image=nav.querySelector('[data-station-fixture]').getBoundingClientRect();
+   const buttons=[...nav.querySelectorAll('button[data-nexo-service]')].map(b=>{const r=b.getBoundingClientRect();return {id:b.dataset.nexoService,x:r.x,y:r.y,w:r.width,h:r.height};});
+   return {buttons,ratio:image.width/image.height,inside:buttons.every(b=>b.x>=image.x-2&&b.y>=image.y-2&&b.x+b.w<=image.right+2&&b.y+b.h<=image.bottom+2)};
+  });
+  assert.equal(quadrants.buttons.length,4);
+  assert.ok(Math.abs(quadrants.ratio-4/3)<.03&&quadrants.inside,'four native hotspots fit the room');
+  const [tradeZone,identifyZone,maintainZone,contractsZone]=quadrants.buttons;
+  assert.ok(tradeZone.x<identifyZone.x&&tradeZone.y<maintainZone.y&&maintainZone.x<contractsZone.x&&Math.abs(tradeZone.y-identifyZone.y)<2&&Math.abs(maintainZone.y-contractsZone.y)<2,'station order matches the artwork contract');
+  for(const mode of ['identify','maintain','contracts','trade']){
+   const control=stations.locator('[data-nexo-service="'+mode+'"]');
+   if(mode==='maintain'){await control.focus();await control.press('Enter');}else await control.click();
+   assert.equal(await stockPage.locator('#fixer-market').getAttribute('data-nexo-mode'),mode);
+   assert.equal(await control.getAttribute('aria-pressed'),'true');
+   assert.equal(await stations.locator('button[aria-pressed="true"]').count(),1);
+  }
+  assert.ok(await stockPage.locator('#market-stock').isVisible(),'returning to trade restores the selected counter');
+  await stockPage.setViewportSize({width:390,height:844});
+  assert.ok(await sceneFixture.isHidden(),'narrow screens retain the existing service navigation');
+  assert.ok(await stations.locator('button').evaluateAll(nodes=>nodes.every(node=>{const r=node.getBoundingClientRect();return r.width>=44&&r.height>=44;})),'mobile targets remain accessible');
+  await stations.evaluate(nav=>{nav.querySelector('[data-station-fixture]')?.remove();nav.dataset.nexoStationArt=nav.dataset.previousStationArt;delete nav.dataset.previousStationArt;});
   await stockPage.setViewportSize({width:1280,height:900});
   const buy=stockPage.locator('[data-stock-buy="norinco-surplus"]'),sell=stockPage.locator('[data-stock-sell="norinco-surplus"]');
   assert.ok(await sell.isDisabled());
@@ -2232,8 +2271,8 @@ try{
   const economyKey='tactical-shadowops:economy:v1';
   await rackPageSmoke.addInitScript(key=>{
    if(sessionStorage.getItem('curated-rack-fixture'))return;
-   const items=Array.from({length:23},(_,index)=>({serial:index+1,model:index<2?'kyonshang':'service',condition:100}));
-   localStorage.setItem(key,JSON.stringify({version:1,starterWalletRepaired:true,balance:400,issued:1,settled:1,ownedWeapons:['kyonshang','service'],ownedAccessories:[],equipmentUnits:{weapons:{kyonshang:2,service:21},accessories:{}},weaponInstances:{version:1,nextSerial:24,items}}));
+   const items=Array.from({length:23},(_,index)=>({serial:index+1,model:index<2?'kyonshang':index<11?'service':index<17?'mp5':'p90',condition:100}));
+   localStorage.setItem(key,JSON.stringify({version:1,starterWalletRepaired:true,balance:400,issued:1,settled:1,ownedWeapons:['kyonshang','service','mp5','p90'],ownedAccessories:[],equipmentUnits:{weapons:{kyonshang:2,service:9,mp5:6,p90:6},accessories:{}},weaponInstances:{version:1,nextSerial:24,items}}));
    sessionStorage.setItem('curated-rack-fixture','1');
   },economyKey);
   const openRack=async()=>{
@@ -2255,8 +2294,22 @@ try{
   const secondReserve=await serials(reserve);
   assert.equal(secondReserve.length,5);
   assert.equal(new Set([...original,...firstReserve,...secondReserve]).size,23,'no unit is duplicated or lost');
+  const expectedModel=serial=>serial<=2?'kyonshang':serial<=11?'service':serial<=17?'mp5':'p90';
+  const assertVisualIdentity=async region=>{
+   const identities=await region.locator('[data-rack-serial]').evaluateAll(nodes=>nodes.map(node=>({serial:Number(node.dataset.rackSerial),model:node.querySelector('.depot-rack-sprite').dataset.visibleModel})));
+   assert.ok(identities.every(unit=>unit.model===expectedModel(unit.serial)),'every visible sprite identity matches the real serial model');
+  };
+  await assertVisualIdentity(rack);await assertVisualIdentity(reserve);
+  await reserve.getByRole('button',{name:'Bastidor secundario anterior'}).click();await assertVisualIdentity(reserve);
+  await reserve.getByRole('button',{name:'Bastidor secundario siguiente'}).click();
   assert.deepEqual(await serials(rack),original,'browsing reserve never changes main display');
   await rackPageSmoke.setViewportSize({width:390,height:844});
+  const reserveUnit=reserve.locator('[data-rack-serial="'+secondReserve.at(-1)+'"]');
+  await reserveUnit.click();
+  assert.equal(await rackPageSmoke.locator('.depot-inspection-serial').textContent(),'Unidad #'+secondReserve.at(-1));
+  await rackPageSmoke.locator('.depot-inspection-clear').click();
+  assert.ok(await reserveUnit.evaluate(node=>node===document.activeElement),'closing a reserve inspection on mobile returns focus to the reserve unit');
+  assert.deepEqual(await serials(rack),original,'reserve inspection leaves the display unchanged');
   const editor=reserve.locator('.depot-display-editor');
   await editor.locator('summary').click();
   const promoted=secondReserve.at(-1), demoted=original[0];
@@ -2265,11 +2318,13 @@ try{
   await editor.getByRole('button',{name:'Guardar exposición'}).click();
   const updated=await serials(rack);
   assert.equal(updated.length,9);assert.ok(updated.includes(promoted)&&!updated.includes(demoted));
+  await assertVisualIdentity(rack);
   assert.equal(await rackPageSmoke.locator('#squad-stock').evaluate(node=>node.scrollWidth>node.clientWidth+1),false);
   await capture(rackPageSmoke,{path:'artifacts/squad-depot-curated-mobile-390.png'});
   await rackPageSmoke.reload({waitUntil:'domcontentloaded'});
   await openRack();
   assert.deepEqual(await serials(rack),updated,'the nine chosen serials survive reload');
+  await assertVisualIdentity(rack);
   const remaining=await rackPageSmoke.evaluate(key=>JSON.parse(localStorage.getItem(key)),economyKey);
   assert.equal(remaining.balance,400);
   assert.equal(remaining.weaponInstances.items.length,23,'changing the display never changes inventory');

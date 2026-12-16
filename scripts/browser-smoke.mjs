@@ -2437,9 +2437,12 @@ try{
    await prepare(docksPage);
    assert.ok(await docksPage.locator('#briefing-map').isHidden());
    assert.ok(await docksPage.locator('#briefing-campaign-logistics').isVisible());
+   assert.match(await docksPage.locator('#briefing-step-label').textContent(),/BRIEFING.*PREPARATIVOS/);
+   assert.ok(await docksPage.locator('#briefing-requisition').isVisible());
+   assert.equal(await docksPage.locator('#briefing-requisition .prep-supply-item .loot-thumbnail').count(),2);
    assert.equal(await docksPage.locator('#briefing-campaign-supplies .briefing-supply-row').count(),2);
    await assertDockActionReachable(size,desktop,'deploy-squad');
-   if(desktop&&height>=720)await assertPreparationFits(docksPage,['briefing-0','briefing-1','briefing-logistics'],'deploy-squad',size+' campaign equipment');
+   if(desktop&&height>=720)await assertPreparationFits(docksPage,['briefing-0','briefing-1','briefing-logistics','briefing-requisition'],'deploy-squad',size+' campaign equipment');
    if(width===1728){await capture(docksPage,{path:'artifacts/campaign-equipment.png'});await returnToBriefing(docksPage);await capture(docksPage,{path:'artifacts/campaign-briefing.png'});await prepare(docksPage);}
   }
   await docksPage.locator('#deploy-squad').click();

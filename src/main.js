@@ -1,3 +1,4 @@
+import {inventoryThumbnail as prepItemArt} from './inventoryThumbnail.js';
 import {hideoutCommsState} from './hideoutSignal.js';
 import {createClientPortrait} from './clientPortraits.js';
 import {mercenaryBoard} from './mercenaryCampaign.js';
@@ -723,7 +724,7 @@ function refreshCampaign(){
  const note=el('briefing-campaign'),logistics=el('briefing-campaign-logistics');note.hidden=campaignStage===null&&!followupId&&!sideSelection.requested;logistics.hidden=true;logistics.textContent='';note.dataset.campaign='';
  if(sideSelection.requested){const wallet=readEconomy(deploymentStorage()),closed=sideJob&&sideJobClosure(wallet,sideJob.id);if(briefing&&closed){note.textContent='CONTRATO CERRADO · '+sideJob.client+' · '+sideJob.title+' · '+(closed.success?'Cumplido':'Fallido')+'. Este encargo ya fue liquidado y no puede repetirse. Vuelve a encargos.';return;}const conflict=sideJob&&sideJobConflict(wallet,sideJob.id);if(briefing&&conflict?.chosen){note.textContent=conflict.chosen===sideJob.id?'CONTRATO COMPROMETIDO · Este encargo ya fue desplegado y no se puede repetir.':'OFERTA RETIRADA · Has comprometido el expediente con '+conflict.rival.client+'. Esta oferta ya no está disponible.';return;}const quote=sideJob&&sideJobQuote(wallet,sideJob.id,sideTerms);const fee=!briefing&&wallet.mercenary?.active?.run===economyRun?wallet.mercenary.active.fee:quote?.fee;note.textContent=sideJob&&fee!=null?'ENCARGO · '+sideJob.client+' · '+sideJob.title+' · '+fee+' CR contra entrega'+(sideTerms==='negotiated'?' · Tarifa negociada':'')+(wallet.mercenaryFinance?.advance?.id===sideJob.id?' · Anticipo recibido: '+wallet.mercenaryFinance.advance.amount+' CR; pendiente al completar: '+(fee-wallet.mercenaryFinance.advance.amount)+' CR':'')+' · '+sideJob.brief+(briefing&&sideJobConflictWarning(sideJob.id)?' · '+sideJobConflictWarning(sideJob.id):''):'Encargo o condiciones no disponibles para esta operación.';return;}
  if(followupId){const route=campaignFollowup(campaignRecord);note.textContent='BLACK LEDGER · '+route.name+' · '+route.brief;}
- if(campaignStage!==null){const carry=next===campaignStage&&campaignStage>0,health=carry?sim.state.agents.map(a=>a.name+' '+a.hp+'/'+a.maxHp+' HP').join(' · '):'',resupply=carry&&Object.keys(campaignRecord[campaignStage-1].supplies||{}).length>0;note.dataset.campaign=next===campaignStage?'stage':'warning';note.textContent='BLACK LEDGER · Etapa '+(campaignStage+1)+'/3 · '+CAMPAIGN_STAGES[campaignStage].brief+(next!==campaignStage?' · Etapa no puntuable para la campaña':'');logistics.hidden=!health&&!resupply;logistics.textContent=[health?'Tras atención médica: '+health:'',resupply?'Reabastecimiento: +12 munición por operativo y 1 botiquín para el equipo, sujeto a capacidad. Se aplica al desplegar.':''].filter(Boolean).join(' · ');}
+ if(campaignStage!==null){const carry=next===campaignStage&&campaignStage>0,health=carry?sim.state.agents.map(a=>a.name+' '+a.hp+'/'+a.maxHp+' HP').join(' · '):'',resupply=carry&&Object.keys(campaignRecord[campaignStage-1].supplies||{}).length>0;note.dataset.campaign=next===campaignStage?'stage':'warning';note.textContent='BLACK LEDGER · Etapa '+(campaignStage+1)+'/3 · '+CAMPAIGN_STAGES[campaignStage].brief+(next!==campaignStage?' · Etapa no puntuable para la campaña':'');logistics.hidden=!health&&!resupply;const notes=[];if(health)notes.push(['Médico',health]);if(resupply)notes.push(['Reposición','+12 munición por operativo · +1 botiquín de equipo (según capacidad)']);logistics.replaceChildren(...notes.map(([label,value])=>{const line=document.createElement('span'),tag=document.createElement('strong');tag.textContent=label+': ';line.append(tag,value);return line;}));}
 }
 function openCampaignStage(){
  if(readEconomy(deploymentStorage()).mercenaryFinance?.advance||!confirmWithdrawal())return;
@@ -783,7 +784,7 @@ function renderJammerLogistics(wallet){
  el('jammer-buy').disabled=!allowed||!tradeJammers(wallet).accepted;
  el('jammer-sell').disabled=!allowed||!tradeJammers(wallet,1,true).accepted;
  const plan=jammerDeploymentPlan(wallet,sim.state.mode,selection);
- el('jammer-selection-status').textContent=plan.ok?plan.quantity+' seleccionados · Se reservan al desplegar. Los intactos regresan tras una extracción exitosa.':'Existencias insuficientes para la selección.';
+ el('jammer-selection-status').textContent=plan.ok?plan.quantity+' asignados':'Existencias insuficientes para la selección.';
  sim.state.agents.forEach((a,i)=>{if(briefing)a.jammers=turns&&plan.ok&&plan.allocation[i]?1:0;});
  return plan;
 }
@@ -1177,9 +1178,10 @@ const missionDetails=el('mobile-mission-details'),missionIntel=el('mission-phase
 function setMissionDetails(open){missionIntel.dataset.details=String(open);missionDetails.setAttribute('aria-expanded',String(open));}
 missionDetails.addEventListener('click',()=>setMissionDetails(missionDetails.getAttribute('aria-expanded')!=='true'));
 setMissionDetails(false);
+el('briefing-jammers').querySelector('.prep-jammer-art').append(prepItemArt('consumables','jammer'));
 function renderCampaignSupplyPreview(node,rows){
  node.hidden=!rows.length;const signature=JSON.stringify(rows);if(node.dataset.signature===signature)return;node.dataset.signature=signature;
- node.replaceChildren(...rows.map(r=>{const row=document.createElement('div'),name=document.createElement('strong'),ammo=document.createElement('span'),med=document.createElement('span');row.className='briefing-supply-row';name.textContent=r.name;ammo.textContent=r.rounds+' munición';med.textContent=r.medkits+(r.medkits===1?' botiquín':' botiquines');row.append(name,ammo,med);return row;}));
+ node.replaceChildren(...rows.map(r=>{const row=document.createElement('div'),name=document.createElement('strong'),ammo=document.createElement('span'),med=document.createElement('span'),ammoIcon=document.createElement('i');row.className='briefing-supply-row';name.textContent=r.name;ammo.className='prep-supply-item';med.className='prep-supply-item';ammoIcon.className='prep-ammo-art';ammoIcon.setAttribute('aria-hidden','true');ammo.append(ammoIcon,r.rounds+' munición');med.append(prepItemArt('consumables','medkit'),r.medkits+(r.medkits===1?' botiquín':' botiquines'));row.append(name,ammo,med);return row;}));
 }
 function sync(){
  if(briefing&&missionDetails.getAttribute('aria-expanded')==='true')setMissionDetails(false);

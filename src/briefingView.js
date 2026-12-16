@@ -234,7 +234,7 @@ export function createBriefingView(el){
  const screen=el('mission-briefing');
  const setStep=(step,focus=false)=>{
   const equipment=step==='equipment';screen.dataset.preparationStep=equipment?'equipment':'mission';
-  el('briefing-step-label').textContent=equipment?'03 · EQUIPAMIENTO':'02 · BRIEFING DE MISIÓN';
+  el('briefing-step-label').textContent=equipment?'03 · BRIEFING / PREPARATIVOS':'02 · BRIEFING DE MISIÓN';
   el('briefing-title').textContent=equipment?'Preparación de escuadra':'Briefing de misión';
   screen.scrollTop=0;window.scrollTo(0,0);
   if(!equipment)redrawMap(true);

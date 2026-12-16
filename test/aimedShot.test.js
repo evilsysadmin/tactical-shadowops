@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {aimedShotQuote,basicHitZone,resolveAimedShot,gameShotRoll} from '../src/aimedShot.js';
 import {makeSim} from '../src/sim.js';
+import {guardDisrupted} from '../src/guardDisruption.js';
 const context={skill:50,distance:2,range:5,cover:'none',damage:30};
 test('localized fictional rolls depend on training, game weapon range and distance',()=>{
  const p=aimedShotQuote('torso',context);
@@ -50,4 +51,26 @@ test('aimed action uses one round and four AP; preview and invalid selection do 
  assert.match(aimed.state.message,/Vega · Disparo localizado fallido/);
  assert.equal(aimed.state.shots.at(-1).actualDamage,0);
  assert.equal(aimed.state.agents[0].ap,2);
+});
+
+test('critical disruption survives a snapshot and expires at the next player round',()=>{
+ const map=['########','#......#','#......#','#......#','########'];
+ const make=()=>makeSim(map,{mode:'turns',patrols:[[[4,1]]],objectiveTile:{x:6,y:1}});
+ const sim=make(),plan=sim.previewAimedAttack(0,'torso'),g=sim.state.guards[0];
+ let seed=0;while(seed<100000&&!(gameShotRoll(seed,0,0)<plan.hitChance&&gameShotRoll(seed,0,1)<plan.criticalChance))seed++;
+ assert.ok(seed<100000);sim.state.combatRollSeed=seed;
+ assert.ok(sim.aimedAttack(0,'torso'));assert.ok(g.hp>0);
+ assert.equal(guardDisrupted(g,1),true);
+ assert.equal(sim.state.shots.at(-1).disrupted,true);
+ assert.match(sim.state.message,/Desestabilizado/);
+ const restored=make();assert.ok(restored.restore(sim.snapshot()));
+ const rg=restored.state.guards[0];assert.equal(guardDisrupted(rg,1),true);
+ for(let i=0;i<10&&restored.state.turn.stage==='action';i++)restored.tick(.1);
+ assert.ok(restored.endTurn());
+ for(let i=0;i<30&&restored.state.turn.stage==='enemy';i++){
+  restored.tick(.1);
+  assert.ok(!rg.tacticalStep,'temporary state prevents optional tactical repositioning');
+ }
+ assert.equal(restored.state.turn.round,2);assert.equal(guardDisrupted(rg,2),false);
+ assert.equal(Object.hasOwn(rg,'disruptedRound'),false);
 });

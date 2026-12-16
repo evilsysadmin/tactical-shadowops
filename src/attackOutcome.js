@@ -10,5 +10,5 @@ export function attackOutcomeText(name,shots){
  const damage=landed.reduce((n,s)=>n+s.actualDamage,0);
  const zones=[...new Set(landed.map(s=>labels.get(s.hitZone)).filter(Boolean))];
  const critical=landed.filter(s=>s.critical===true).length;
- return [name,landed.length+' impacto'+(landed.length===1?'':'s'),damage+' daño',zones.join(' / '),critical?critical===1?'Crítico':critical+' críticos':'',landed.some(s=>s.downed===true)?'Vigilante fuera de combate':''].filter(Boolean).join(' · ');
+ return [name,landed.length+' impacto'+(landed.length===1?'':'s'),damage+' daño',zones.join(' / '),critical?critical===1?'Crítico':critical+' críticos':'',landed.some(s=>s.disrupted===true)?'Desestabilizado · 1 fase':'',landed.some(s=>s.downed===true)?'Vigilante fuera de combate':''].filter(Boolean).join(' · ');
 }

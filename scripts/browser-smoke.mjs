@@ -317,9 +317,12 @@ try{
  const liveRack=page.locator('.depot-live-rack');
  assert.equal(await liveRack.locator('[data-rack-item="kyonshang"]').count(),2,'two physical starter weapons, not one model tile');
  assert.deepEqual(await liveRack.locator('[data-rack-serial]').evaluateAll(nodes=>nodes.map(node=>node.dataset.rackSerial)),['1','2']);
- assert.equal(await liveRack.locator('.depot-rack-count').textContent(),'2 armas');
+ const rackCount=page.locator('#stock-list .depot-rack-controls .depot-rack-count');
+ assert.equal(await rackCount.textContent(),'2 armas');
  await liveRack.locator('[data-rack-serial="2"]').click();
  assert.ok(await starterStock.locator('[data-stock-serial="2"]').isVisible(),'rack opens the matching serial record');
+ assert.equal(await liveRack.locator('[data-rack-serial="2"]').getAttribute('aria-pressed'),'true','rack marks the exact inspected serial');
+ assert.equal(await starterStock.locator('[data-stock-serial="2"].depot-service-selected').count(),1,'service record highlights the same serial');
  assert.ok(await starterStock.locator('summary').evaluate(node=>node===document.activeElement),'inspection restores keyboard focus');
  await starterStock.locator('summary').click();
  await liveRack.scrollIntoViewIfNeeded();

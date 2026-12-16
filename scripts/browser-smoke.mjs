@@ -1317,10 +1317,11 @@ try{
    const rack=await stockPage.locator('#market-list').evaluate(list=>{
     const cards=[...list.querySelectorAll('[data-market-weapon]')],rect=list.getBoundingClientRect();
     const boxes=cards.map(card=>card.getBoundingClientRect()),sprites=cards.map(card=>card.querySelector('.weapon-art-viewport').getBoundingClientRect().height);
-    return {count:cards.length,columns:boxes.filter(b=>Math.abs(b.top-boxes[0].top)<2).length,compact:sprites.every(h=>h>=60&&h<=100),noOverflow:cards.every(c=>c.scrollWidth<=c.clientWidth+1),firstRowActions:cards.filter((_,i)=>Math.abs(boxes[i].top-boxes[0].top)<2).every(c=>c.querySelector('.fixer-item-actions').getBoundingClientRect().bottom<=rect.bottom+1)};
+    return {count:cards.length,columns:boxes.filter(b=>Math.abs(b.top-boxes[0].top)<2).length,compact:sprites.every(h=>h>=60&&h<=100),noOverflow:cards.every(c=>c.scrollWidth<=c.clientWidth+1),firstRowActions:cards.filter((_,i)=>Math.abs(boxes[i].top-boxes[0].top)<2).every(c=>c.querySelector('.fixer-item-actions').getBoundingClientRect().bottom<=rect.bottom+1),allCardsFit:boxes.every(b=>b.top>=rect.top-1&&b.bottom<=rect.bottom+1),allPricesFit:cards.every(c=>c.querySelector('.market-price').getBoundingClientRect().bottom<=rect.bottom+1)};
    });
    assert.ok(rack.count===6&&rack.columns===(width>=1500?3:2)&&rack.compact&&rack.noOverflow,'compact multi-item weapon rack '+width+'x'+height+' '+JSON.stringify(rack));
    if(height>=830)assert.ok(rack.firstRowActions,'first row trade actions are visible without scrolling');
+   if(width>=1728&&height>=830)assert.ok(rack.allCardsFit&&rack.allPricesFit,'six complete pistol offers fit without scrolling '+width+'x'+height+' '+JSON.stringify(rack));
    if(width===1728)await captureNexo(stockPage,'counter-1728',roomSource);
   }
   await stockPage.setViewportSize({width:390,height:844});

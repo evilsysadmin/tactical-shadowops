@@ -47,11 +47,20 @@ jobs:
         run: node scripts/check-idle-art.mjs
       - name: Hideout panoramas R2 health (informational)
         run: node scripts/check-hideout-art.mjs --informational
+      - name: Resolve installed Playwright version for exact Chromium cache
+        id: playwright
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="$(node -p "require('./node_modules/playwright/package.json').version")"
+          declared="$(node -p "require('./package.json').devDependencies.playwright")"
+          [[ "$version" == "$declared" ]] || { echo '::error::Installed Playwright differs from pinned declaration'; exit 1; }
+          echo "version=$version" >> "$GITHUB_OUTPUT"
       - name: Restore Chromium download
         uses: actions/cache@v4
         with:
           path: ~/.cache/ms-playwright
-          key: tactical-chromium-${{ runner.os }}-${{ runner.arch }}-playwright-1.56.1
+          key: tactical-chromium-${{ runner.os }}-${{ runner.arch }}-playwright-${{ steps.playwright.outputs.version }}
       - name: Install Chromium
         run: npx playwright install chromium
       - name: Browser smoke

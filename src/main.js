@@ -32,6 +32,7 @@ import {renderCarriedLoot} from './carriedLootView.js';
 import {renderInventorySlotStats} from './inventorySlotStats.js';
 import {renderInventoryAccessory,renderInventoryWeaponArt} from './inventoryAccessoryView.js';
 import {readRoster,bindRosterToMission,rosterMatchesMission} from './operativeRoster.js';
+import {captureCampaignWounds,applyMercenaryMedical} from './mercenaryMedical.js';
 import {loadMarketBackdrop} from './art.js';
 import {resetLocalProgress} from './localProgressReset.js';
 import {renderSquadServiceStats} from './squadServiceStats.js';
@@ -143,7 +144,7 @@ const sideJobAllowed=wallet=>{
  if(advance&&(advance.run!==null||sideJob?.id!==advance.id||sideTerms!=='standard'))return false;
  return !sideSelection.requested||!!sideJob&&!!sideJobQuote(wallet,sideJob.id,sideTerms);
 };
-const createMission=()=>{const m=scenario.make({mode:'turns',code:opCode,extraction,security,rescue:sideJob?.rescue});prepareStarterDeployment(m);if(bindRosterToMission(m,loadedRoster)){applyCareer(m,career);applyCampaignMedical(campaignRecord,campaignStage,m.state.agents);}m.state.difficulty=difficulty;return m;};
+const createMission=()=>{const m=scenario.make({mode:'turns',code:opCode,extraction,security,rescue:sideJob?.rescue});prepareStarterDeployment(m);if(bindRosterToMission(m,loadedRoster)){applyCareer(m,career);applyCampaignMedical(campaignRecord,campaignStage,m.state.agents);if(sideJob)applyMercenaryMedical(readEconomy(deploymentStorage()),m.state.agents);}m.state.difficulty=difficulty;return m;};
 let briefing=true,selectingMission=!sideSelection.requested&&campaignStage===null&&!followupId,economyRun=null;
 let smokeGfx,sim=createMission('turns'),gfx,overlay,beacon,interior,lastEvent=0,audio,appendMode=false,lastStatus="",lastDoorEvent=0,lastWarningEvent=0,visualTime=0,pulses=[],labels=[],lastShot=0,reported=false,angles=new WeakMap();
 // Survive a page reload (Ctrl+R): a deployed mission is saved locally and
@@ -864,7 +865,7 @@ function renderEconomyBalance(){
 }
 function renderMissionPayment(report,contract){
  const before=readEconomy(deploymentStorage());
- const bound=sideJobSettlement({...report,jammerRecovery:jammerRecoveryEvidence(sim.state),lootedJammers:lootedJammerRecovery(sim.state)},sideJob);
+ const bound=sideJobSettlement({...report,jammerRecovery:jammerRecoveryEvidence(sim.state),lootedJammers:lootedJammerRecovery(sim.state),...(sideJob?{mercenaryWounds:captureCampaignWounds(sim.state.agents,report)}:{})},sideJob);
  const result=settleEconomyRun(deploymentStorage(),economyRun,bound.report,contract,bound.context);
  let line=el('report-credits');if(!line){line=document.createElement('p');line.id='report-credits';el('report-best').after(line);}
  line.textContent=result.accepted?(result.payment.items.length?result.payment.items.map(i=>i.label+' '+(i.credits>=0?'+':'')+i.credits).join(' · '):(report.success?'Sin financiación externa: vende el material recuperado en Nexo':'Sin pago por operación fallida'))+' · Saldo: '+result.record.balance+' CR':'Pago no registrado · Saldo: '+result.record.balance+' CR';

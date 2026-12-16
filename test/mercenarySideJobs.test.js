@@ -117,3 +117,24 @@ test('closed archive is ordered, read-only and excludes active and free operatio
  assert.equal(closedSideJobFiles(readEconomy(s))[0].paid,0);
  assert.equal(deploy(s,rookie).accepted,false);
 });
+
+test('medical evidence commits with the extracted contract exactly once',()=>{
+ const s=storage(),run=deploy(s,rookie);
+ const wounds={Vega:60,Echo:15};
+ const paid=settle(s,run.id,rookie,{...report,mercenaryWounds:wounds});
+ assert.ok(paid.accepted);
+ assert.deepEqual(readEconomy(s).mercenaryWounds,wounds);
+ assert.equal(settle(s,run.id,rookie,{...report,mercenaryWounds:{Vega:0,Echo:0}}).accepted,false);
+ assert.deepEqual(readEconomy(s).mercenaryWounds,wounds);
+ const free=beginEconomyRun(s);
+ assert.ok(settleEconomyRun(s,free,{success:true,mercenaryWounds:{Vega:0,Echo:0}}).accepted);
+ assert.deepEqual(readEconomy(s).mercenaryWounds,wounds);
+});
+test('failed medical write never commits wounds separately from contract payment',()=>{
+ const s=storage(),run=deploy(s,rookie);
+ const bad={getItem:s.getItem,setItem(){throw Error('quota');}};
+ assert.equal(settle(bad,run.id,rookie,{...report,mercenaryWounds:{Vega:60,Echo:15}}).accepted,false);
+ assert.equal(readEconomy(s).mercenaryWounds,undefined);
+ assert.ok(settle(s,run.id,rookie,{success:false,funding:'salvage',mercenaryWounds:{Vega:99,Echo:99}}).accepted);
+ assert.equal(readEconomy(s).mercenaryWounds,undefined);
+});

@@ -577,6 +577,7 @@ try{
  assert.deepEqual(await page.locator('#fire-menu [data-mode]').evaluateAll(options=>options.map(option=>option.dataset.mode).sort()),['aim','auto','burst','single'],'localized attack adds a fourth option without replacing basic fire');
  assert.ok((await page.locator('[data-mode="burst"]').textContent()).includes('3 AP · 3 balas · 66 daño'));
  assert.ok(await page.locator('[data-mode="aim"]').count()===1,'localized attack is offered separately from basic fire');
+ assert.match(await page.locator('[data-mode="aim"]').textContent(),/3 AP · 1 bala/);
  assert.ok(await page.evaluate(()=>{const close=document.querySelector('#fire-menu-close').getBoundingClientRect();return [...document.querySelectorAll('#fire-menu .context-action')].every(b=>{const r=b.getBoundingClientRect();return r.right<=close.left||r.left>=close.right||r.bottom<=close.top||r.top>=close.bottom;});}),'categorized desktop radial close does not overlap any command');
  assert.equal(await page.locator('#unit-ap-0').textContent(),wheelAP);
  assert.equal(await page.locator('#unit-ammo-0').textContent(),'12/12 · 36');
@@ -589,7 +590,7 @@ try{
  await aimPicker.waitFor({state:'visible'});
  const aimZones=aimPicker.locator('[data-aim-zone]');
  assert.equal(await aimZones.count(),4);
- for(const quote of await aimZones.allTextContents())assert.match(quote,/\d+% acierto · \d+% crítico si acierta · 4 AP/);
+ for(const quote of await aimZones.allTextContents())assert.match(quote,/\d+% acierto · \d+% crítico si acierta · 3 AP/);
  const aimConfirm=aimPicker.locator('[data-aim-confirm]');
  assert.ok(await aimConfirm.isDisabled(),'aiming cannot fire without a selected zone');
  assert.match(await aimPicker.locator('[data-aim-target]').textContent(),/100 HP · 3\.0 u · Sin cobertura/);
@@ -597,7 +598,7 @@ try{
  await aimPicker.locator('[data-aim-zone="torso"]').click();
  assert.equal(await aimPicker.locator('[data-aim-zone="torso"]').getAttribute('aria-pressed'),'true');
  assert.ok(await aimConfirm.isEnabled());
- assert.match(await aimPicker.locator('[data-aim-summary]').textContent(),/50 daño normal · 75 si es crítico · 0 AP restantes · 1 bala/);
+ assert.match(await aimPicker.locator('[data-aim-summary]').textContent(),/50 daño normal · 75 si es crítico · 1 AP restantes · 1 bala/);
  assert.match(await aimPicker.locator('[data-aim-effect]').textContent(),/Crítico no letal: desestabiliza durante 1 fase enemiga/);
  await aimPicker.locator('[data-aim-zone="head"]').click();
  assert.equal(await aimPicker.locator('[data-aim-zone="torso"]').getAttribute('aria-pressed'),'false');

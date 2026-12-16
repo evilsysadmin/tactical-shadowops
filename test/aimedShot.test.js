@@ -6,7 +6,7 @@ import {guardDisrupted} from '../src/guardDisruption.js';
 const context={skill:50,distance:2,range:5,cover:'none',damage:30};
 test('localized fictional rolls depend on training, game weapon range and distance',()=>{
  const p=aimedShotQuote('torso',context);
- assert.equal(p.ap,4);
+ assert.equal(p.ap,3);
  assert.ok(aimedShotQuote('torso',{...context,skill:80}).hitChance>p.hitChance);
  assert.ok(aimedShotQuote('torso',{...context,range:8}).hitChance>p.hitChance);
  assert.ok(aimedShotQuote('torso',{...context,distance:4}).hitChance<p.hitChance);
@@ -19,7 +19,7 @@ test('localized fictional rolls depend on training, game weapon range and distan
  assert.equal(resolveAimedShot(p,99,0).damage,0);
  assert.equal(gameShotRoll(123,1,0),gameShotRoll(123,1,0));
 });
-test('aimed action uses one round and four AP; preview and invalid selection do not mutate',()=>{
+test('aimed action uses one round and three AP; preview and invalid selection do not mutate',()=>{
  const map=['########','#......#','#......#','#......#','########'];
  const sim=makeSim(map,{mode:'turns',patrols:[[[4,1]]],objectiveTile:{x:6,y:1}});
  const a=sim.state.agents[0],g=sim.state.guards[0];g.x=4.5;g.y=1.5;
@@ -30,7 +30,7 @@ test('aimed action uses one round and four AP; preview and invalid selection do 
  const expected=resolveAimedShot(p,gameShotRoll(123,0,0),gameShotRoll(123,0,1));
  const ammo=a.loadout.magazine,ap=a.ap,hp=g.hp;
  assert.ok(sim.aimedAttack(0,'torso'));
- assert.equal(a.ap,ap-4);assert.equal(a.loadout.magazine,ammo-1);
+ assert.equal(a.ap,ap-3);assert.equal(a.loadout.magazine,ammo-1);
  assert.equal(g.hp,Math.max(0,hp-expected.damage));
  assert.equal(sim.state.shots.at(-1).aimed,true);
  assert.equal(sim.state.shots.at(-1).hitZone,expected.zone);
@@ -50,7 +50,7 @@ test('aimed action uses one round and four AP; preview and invalid selection do 
  assert.ok(aimed.aimedAttack(0,'torso'));
  assert.match(aimed.state.message,/Vega · Disparo localizado fallido/);
  assert.equal(aimed.state.shots.at(-1).actualDamage,0);
- assert.equal(aimed.state.agents[0].ap,2);
+ assert.equal(aimed.state.agents[0].ap,3);
 });
 
 test('critical disruption survives a snapshot and expires at the next player round',()=>{
@@ -73,4 +73,19 @@ test('critical disruption survives a snapshot and expires at the next player rou
  }
  assert.equal(restored.state.turn.round,2);assert.equal(guardDisrupted(rg,2),false);
  assert.equal(Object.hasOwn(rg,'disruptedRound'),false);
+});
+
+test('aimed fire costs one additional action point and cannot borrow reserved budget',()=>{
+ const map=['########','#......#','#......#','#......#','########'];
+ const sim=makeSim(map,{mode:'turns',patrols:[[[4,1]]],objectiveTile:{x:6,y:1}});
+ const a=sim.state.agents[0];a.ap=2;
+ assert.equal(sim.previewAttack(0).ap,2);
+ assert.ok(sim.previewAttack(0).ok);
+ assert.equal(sim.previewAimedAttack(0,'torso').ap,3);
+ assert.equal(sim.previewAimedAttack(0,'torso').reason,'budget');
+ const before=JSON.stringify(sim.snapshot());
+ assert.equal(sim.aimedAttack(0,'torso'),false);
+ assert.equal(JSON.stringify(sim.snapshot()),before);
+ a.ap=3;assert.ok(sim.previewAimedAttack(0,'torso').ok);
+ assert.ok(sim.aimedAttack(0,'torso'));assert.equal(a.ap,0);
 });

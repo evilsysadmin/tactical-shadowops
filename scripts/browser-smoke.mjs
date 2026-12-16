@@ -2208,6 +2208,56 @@ try{
   assert.doesNotMatch(await nexo.locator('.fixer-terminal p:visible').textContent(),/Restauración terminada/);
   assert.ok(await nexo.locator('#market-list').isVisible());
  }finally{await identificationPage.close();}
+
+ // A full stock must keep nine chosen serials visible while browsing reserve.
+ const rackPageSmoke=await browser.newPage({viewport:{width:1280,height:900}});
+ try{
+  const economyKey='tactical-shadowops:economy:v1';
+  await rackPageSmoke.addInitScript(key=>{
+   if(sessionStorage.getItem('curated-rack-fixture'))return;
+   const items=Array.from({length:23},(_,index)=>({serial:index+1,model:'kyonshang',condition:100}));
+   localStorage.setItem(key,JSON.stringify({version:1,starterWalletRepaired:true,balance:400,issued:1,settled:1,ownedWeapons:['kyonshang'],ownedAccessories:[],equipmentUnits:{weapons:{kyonshang:23},accessories:{}},weaponInstances:{version:1,nextSerial:24,items}}));
+   sessionStorage.setItem('curated-rack-fixture','1');
+  },economyKey);
+  const openRack=async()=>{
+   await rackPageSmoke.locator('#mission-selection').waitFor({state:'visible',timeout:60000});
+   await rackPageSmoke.locator('#open-stock-selection').click();
+  };
+  await rackPageSmoke.goto(url,{waitUntil:'domcontentloaded'});
+  await openRack();
+  const rack=rackPageSmoke.locator('#stock-list .depot-live-rack');
+  const reserve=rackPageSmoke.locator('#stock-list .depot-reserve');
+  const serials=region=>region.locator('[data-rack-serial]').evaluateAll(nodes=>nodes.map(node=>Number(node.dataset.rackSerial)));
+  const original=await serials(rack);
+  assert.equal(original.length,9,'only nine weapons are displayed on the main rack');
+  await reserve.locator('summary.depot-reserve-heading').click();
+  assert.match(await reserve.locator('.depot-reserve-heading').textContent(),/14 en reserva/);
+  const firstReserve=await serials(reserve);
+  assert.equal(firstReserve.length,9);
+  await reserve.getByRole('button',{name:'Bastidor secundario siguiente'}).click();
+  const secondReserve=await serials(reserve);
+  assert.equal(secondReserve.length,5);
+  assert.equal(new Set([...original,...firstReserve,...secondReserve]).size,23,'no unit is duplicated or lost');
+  assert.deepEqual(await serials(rack),original,'browsing reserve never changes main display');
+  await rackPageSmoke.setViewportSize({width:390,height:844});
+  const editor=reserve.locator('.depot-display-editor');
+  await editor.locator('summary').click();
+  const promoted=secondReserve.at(-1), demoted=original[0];
+  await editor.locator('[data-display-serial="'+demoted+'"]').uncheck();
+  await editor.locator('[data-display-serial="'+promoted+'"]').check();
+  await editor.getByRole('button',{name:'Guardar exposición'}).click();
+  const updated=await serials(rack);
+  assert.equal(updated.length,9);assert.ok(updated.includes(promoted)&&!updated.includes(demoted));
+  assert.equal(await rackPageSmoke.locator('#squad-stock').evaluate(node=>node.scrollWidth>node.clientWidth+1),false);
+  await capture(rackPageSmoke,{path:'artifacts/squad-depot-curated-mobile-390.png'});
+  await rackPageSmoke.reload({waitUntil:'domcontentloaded'});
+  await openRack();
+  assert.deepEqual(await serials(rack),updated,'the nine chosen serials survive reload');
+  const remaining=await rackPageSmoke.evaluate(key=>JSON.parse(localStorage.getItem(key)),economyKey);
+  assert.equal(remaining.balance,400);
+  assert.equal(remaining.weaponInstances.items.length,23,'changing the display never changes inventory');
+ }finally{await rackPageSmoke.close();}
+
  // Paid jobs: exercise the production Nexo -> briefing -> deployment -> reload -> abort path.
  const patronPage=await browser.newPage({viewport:{width:1280,height:900}});
  try{

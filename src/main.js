@@ -33,6 +33,7 @@ import {renderInventorySlotStats} from './inventorySlotStats.js';
 import {renderInventoryAccessory,renderInventoryWeaponArt} from './inventoryAccessoryView.js';
 import {readRoster,bindRosterToMission,rosterMatchesMission} from './operativeRoster.js';
 import {captureCampaignWounds,applyMercenaryMedical} from './mercenaryMedical.js';
+import {createClinicView} from './clinicView.js';
 import {loadMarketBackdrop} from './art.js';
 import {resetLocalProgress} from './localProgressReset.js';
 import {renderSquadServiceStats} from './squadServiceStats.js';
@@ -41,7 +42,7 @@ import {renderSquadStock} from './squadStockView.js';
 import {createNexoServices} from './nexoServices.js';
 import {fixerTradeReply,showFixerReaction} from './fixerDialogue.js';
 import {jammerDeploymentPlan,tradeJammers,jammerRecoveryEvidence,lootedJammerRecovery} from './gadgetStock.js';
-import {commitHelixChoice,acceptSideJobAdvance,cancelSideJobAdvance,lostContractRecoveryStatus,recoverLostContract,corruptContractRecoveryStatus,recoverCorruptContract,tradeJammerStock,identifyEquipmentUnit,maintainEquipmentUnit,readEconomy,buyReconnaissance,beginEconomyRunWithStock,settleEconomyRun,initializeEconomyLicenses,buyEquipmentUnit,sellEquipmentUnit,buyStockLots,sellStockLots} from './economy.js';
+import {commitHelixChoice,acceptSideJobAdvance,cancelSideJobAdvance,lostContractRecoveryStatus,recoverLostContract,corruptContractRecoveryStatus,recoverCorruptContract,tradeJammerStock,identifyEquipmentUnit,maintainEquipmentUnit,quoteMercenaryTreatment,treatMercenary,readEconomy,buyReconnaissance,beginEconomyRunWithStock,settleEconomyRun,initializeEconomyLicenses,buyEquipmentUnit,sellEquipmentUnit,buyStockLots,sellStockLots} from './economy.js';
 import {createStockView} from './stockView.js';
 import {createAccessoryMarketView} from './accessoryMarketView.js';
 import {readAudioPreferences,writeAudioPreferences,audioChannelEnabled} from './audioPreferences.js';
@@ -82,7 +83,7 @@ import {promotionPreviewLabel} from './promotionPreview.js';
 import {renderAttributeTraining} from './attributeTrainingView.js';
 import {serviceIdentity as attributeServiceIdentity} from './operativeIdentity.js';
 import {readCareer,writeCareer,spendCareerXp,applyMission,applyCareer,operativeCareer,rankFor,serviceDecorations,SERVICE_DECORATIONS,difficultyServiceSummary} from './career.js';
-import {SKILLS} from './skills.js';
+import {SKILLS,maxHealth,skillsFromTotals} from './skills.js';
 import {renderTrainingMilestones} from './trainingMilestones.js';
 import {sensorAngle} from './security.js';
 import {drawVisionFan,guardVisionStyle,sensorVisionStyle} from './visionVisual.js';
@@ -1132,6 +1133,21 @@ el('open-contract-board').onclick=()=>openMarket('contracts');
  el('hub-open-operations').onclick=()=>showOperations(true);
  el('hub-return-hideout').onclick=()=>showOperations(false);
  el('hub-open-comms').onclick=()=>openMarket('contracts');
+ const clinic=createClinicView(el,{
+  getPatients:()=>{
+   const roster=readRoster(deploymentStorage()),records=readCareer(deploymentStorage());
+   const agents=(roster?.active??[]).map(row=>({name:row.slot,serviceId:row.serviceId,maxHp:maxHealth(skillsFromTotals(operativeCareer(records,row.serviceId)))}));
+   return applyMercenaryMedical(readEconomy(deploymentStorage()),agents);
+  },
+  getWallet:()=>readEconomy(deploymentStorage()),
+  quote:id=>quoteMercenaryTreatment(deploymentStorage(),id),
+  treat:(id,expected)=>briefing&&selectingMission&&el('mercenary-clinic').open?treatMercenary(deploymentStorage(),id,expected):{accepted:false,reason:'active-run'},
+  onChange:()=>{renderEconomyBalance();sync();}
+ });
+ el('open-clinic-selection').onclick=()=>{
+  if(!briefing||!selectingMission||document.querySelector('dialog[open]'))return;
+  clinic.open();
+ };
  for(const [index,name] of ['vega','echo'].entries())el('hub-'+name).onclick=()=>{
   if(!briefing||!selectingMission||el('operative-dossier').open||el('fixer-market').open||el('squad-stock').open||!sim.state.agents[index])return;
   openDossier(index,'stats','hideout');

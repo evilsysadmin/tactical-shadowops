@@ -881,11 +881,20 @@ try{
   assert.equal(await page.locator('#unit-ap-0').textContent(),'6/6 AP');
   await page.evaluate(()=>window.dispatchEvent(new Event('blur')));
   assert.ok(await page.locator('#move-preview').isHidden(),'switching away clears the previous movement preview');
-  await tap(...worldTap(normalBox,4,1.5));
+  // Blur clears the preview and may change the layout. Use the actual canvas
+  // after layout/ResizeObserver have settled rather than old screen coordinates.
+  await canvas.scrollIntoViewIfNeeded();
+  await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+  const returnedBox=await canvas.boundingBox();assert.ok(returnedBox);
+  const returnedPoint=worldTap(returnedBox,4,1.5);
+  const returnedHit=await page.evaluate(([x,y])=>{const node=document.elementFromPoint(x,y);return {canvas:node===document.querySelector('#game canvas'),tag:node?.tagName,id:node?.id,dialogs:[...document.querySelectorAll('dialog[open]')].map(d=>d.id)};},returnedPoint);
+  assert.ok(returnedHit.canvas,'return tap must hit the field: '+JSON.stringify(returnedHit));
+  await tap(...returnedPoint);
   await page.waitForFunction(()=>document.querySelector('#move-preview').textContent.includes('Toca de nuevo'),{},{timeout:8000});
   assert.equal(await page.locator('#unit-ap-0').textContent(),'6/6 AP','first tap after returning only previews');
   // Holding a previously previewed destination must not commit the second tap.
-  const [holdX,holdY]=worldTap(normalBox,4,1.5);
+  const holdBox=await canvas.boundingBox();assert.ok(holdBox);
+  const [holdX,holdY]=worldTap(holdBox,4,1.5);
   const ammoBeforeHold=await page.locator('#unit-ammo-0').textContent();
   await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:holdX,y:holdY,id:1}]});
   await page.locator('#fire-menu').waitFor({state:'visible',timeout:3000});
@@ -1899,6 +1908,36 @@ try{
   await click();
   await doorwayPage.waitForFunction(({key,loaded})=>{const s=JSON.parse(localStorage.getItem(key))?.sim?.state,a=s?.agents?.[0];return s?.guards?.[0]?.hp<100&&a?.loadout?.slots?.[a.loadout.activeSlot]?.magazine===loaded-1;},{key,loaded});
  }finally{await doorwayPage.close();}
+ // Clinic transaction through the real hideout dialog and a persisted wound fixture.
+ const clinicPage=await browser.newPage({viewport:{width:390,height:844}});
+ try{
+  const key='tactical-shadowops:economy:v1';
+  await clinicPage.addInitScript(key=>{
+   if(sessionStorage.getItem('clinic-smoke-fixture'))return;
+   localStorage.setItem(key,JSON.stringify({version:1,starterWalletRepaired:true,balance:100,issued:1,settled:1,mercenaryWounds:{Vega:60,Echo:15}}));
+   sessionStorage.setItem('clinic-smoke-fixture','1');
+  },key);
+  await routeNexoEvidenceArt(clinicPage);
+  await clinicPage.goto(url,{waitUntil:'domcontentloaded'});
+  await clinicPage.locator('#mission-selection').waitFor({state:'visible',timeout:60000});
+  await clinicPage.locator('#open-clinic-selection').click();
+  const clinic=clinicPage.locator('#mercenary-clinic');
+  const vega=clinic.locator('[data-clinic-patient="Vega"]');
+  assert.match(await vega.textContent(),/60\/100 HP/);
+  assert.match(await clinic.locator('[data-clinic-patient="Echo"]').textContent(),/No necesita tratamiento/);
+  assert.ok(await clinicPage.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'clinic fits mobile viewport');
+  await vega.locator('[data-clinic-treat]').click();
+  assert.match(await vega.textContent(),/100\/100 HP/);
+  assert.match(await clinic.locator('#clinic-balance').textContent(),/60 CR/);
+  assert.equal(await vega.locator('[data-clinic-treat]').count(),0);
+  assert.match(await clinic.locator('#clinic-status').textContent(),/40 HP.*40 CR/);
+  await clinic.getByRole('button',{name:'Cerrar enfermería'}).click();
+  await clinicPage.reload({waitUntil:'domcontentloaded'});
+  await clinicPage.locator('#mission-selection').waitFor({state:'visible',timeout:60000});
+  await clinicPage.locator('#open-clinic-selection').click();
+  assert.match(await vega.textContent(),/100\/100 HP/);
+  assert.match(await clinic.locator('#clinic-balance').textContent(),/60 CR/);
+ }finally{await clinicPage.close();}
  // NEXO identification through the real stock dialog, with a durable post-extraction fixture.
  const identificationPage=await browser.newPage({viewport:{width:1280,height:900}});
  try{

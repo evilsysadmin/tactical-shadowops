@@ -1,0 +1,34 @@
+import {campaignServiceIdentity} from './campaignIdentity.js';
+const reasons={'funds':'Fondos insuficientes.','healthy':'No necesita tratamiento.','active-run':'No disponible durante una operación activa.','inactive-operative':'Operativo fuera de la plantilla.','stale':'El presupuesto ha cambiado. Revisa el expediente.','storage':'No se pudo guardar el tratamiento.'};
+export function createClinicView(el,{getPatients,getWallet,quote,treat,onChange}){
+ const dialog=el('mercenary-clinic'),list=el('clinic-patients'),status=el('clinic-status');
+ function refresh(){
+  el('clinic-balance').textContent='Fondos disponibles · '+getWallet().balance+' CR';
+  const patients=getPatients();
+  list.replaceChildren(...patients.map(patient=>{
+   const id=campaignServiceIdentity(patient),offer=quote(id),sheet=document.createElement('article');
+   sheet.className='clinic-file';sheet.dataset.clinicPatient=id;sheet.tabIndex=-1;
+   const name=document.createElement('h3'),health=document.createElement('p'),meter=document.createElement('progress'),note=document.createElement('p');
+   name.textContent=patient.name;
+   health.textContent=patient.hp+'/'+patient.maxHp+' HP';
+   meter.max=patient.maxHp;meter.value=patient.hp;meter.setAttribute('aria-label','Salud disponible de '+patient.name);
+   note.textContent=offer.ok?'Recuperación completa · +'+offer.missing+' HP':reasons[offer.reason]??'Tratamiento no disponible.';
+   sheet.append(name,health,meter,note);
+   if(offer.ok||offer.reason==='funds'){
+    const button=document.createElement('button');button.type='button';button.dataset.clinicTreat=id;
+    button.textContent='Tratar · '+offer.cost+' CR';button.disabled=!offer.ok;
+    button.onclick=()=>{
+     const result=treat(id,offer);
+     status.textContent=result.accepted?patient.name+' · +'+result.healed+' HP · '+result.cost+' CR abonados.':reasons[result.reason]??'No se pudo completar el tratamiento.';
+     if(result.accepted)onChange();
+     refresh();
+     [...list.children].find(node=>node.dataset.clinicPatient===id)?.focus({preventScroll:true});
+    };
+    sheet.append(button);
+   }
+   return sheet;
+  }));
+  if(!patients.length)list.textContent='Plantilla no disponible. Revisa el guardado antes de tratar a un operativo.';
+ }
+ return {open(){status.textContent='';refresh();dialog.showModal();}};
+}

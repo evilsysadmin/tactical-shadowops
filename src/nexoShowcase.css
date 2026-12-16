@@ -535,7 +535,7 @@
  background:none;border:0;font-size:.57rem;white-space:normal;color:#c5c6ad;align-self:start;
 }
 #fixer-market #market-list[data-catalog=grid]>.armory-item>.weapon-family-art{
- width:100%;margin:0;min-width:0;background:#252e29;border:1px solid #73664e;box-shadow:inset 0 0 12px #0006;
+ position:relative;width:100%;margin:0;min-width:0;background:#252e29;border:1px solid #73664e;box-shadow:inset 0 0 12px #0006;
 }
 #fixer-market #market-list[data-catalog=grid] .weapon-art-viewport{
  height:94px;min-height:0;max-height:94px;aspect-ratio:auto;
@@ -545,7 +545,7 @@
  position:absolute;inset:0;width:100%;height:100%;object-fit:contain;max-height:none;background:transparent;
 }
 #fixer-market #market-list[data-catalog=grid] .weapon-family-art figcaption{
- position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;padding:0;border:0;
+ position:absolute;inset:0 auto auto 0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;padding:0;border:0;
 }
 #fixer-market #market-list[data-catalog=grid] .market-price:not([data-basic=true]){
  justify-self:start;display:flex;align-items:baseline;gap:5px;

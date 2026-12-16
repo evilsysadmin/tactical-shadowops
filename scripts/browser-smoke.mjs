@@ -592,10 +592,13 @@ try{
  for(const quote of await aimZones.allTextContents())assert.match(quote,/\d+% acierto · \d+% crítico si acierta · 4 AP/);
  const aimConfirm=aimPicker.locator('[data-aim-confirm]');
  assert.ok(await aimConfirm.isDisabled(),'aiming cannot fire without a selected zone');
+ assert.match(await aimPicker.locator('[data-aim-target]').textContent(),/100 HP · 3\.0 u · Sin cobertura/);
+ assert.ok(await aimPicker.locator('[data-aim-effect]').isHidden());
  await aimPicker.locator('[data-aim-zone="torso"]').click();
  assert.equal(await aimPicker.locator('[data-aim-zone="torso"]').getAttribute('aria-pressed'),'true');
  assert.ok(await aimConfirm.isEnabled());
  assert.match(await aimPicker.locator('[data-aim-summary]').textContent(),/50 daño normal · 75 si es crítico · 0 AP restantes · 1 bala/);
+ assert.match(await aimPicker.locator('[data-aim-effect]').textContent(),/Crítico no letal: desestabiliza durante 1 fase enemiga/);
  await aimPicker.locator('[data-aim-zone="head"]').click();
  assert.equal(await aimPicker.locator('[data-aim-zone="torso"]').getAttribute('aria-pressed'),'false');
  assert.equal(await aimPicker.locator('[data-aim-zone="head"]').getAttribute('aria-pressed'),'true');

@@ -19,6 +19,7 @@ import {createLootDialog} from './lootDialog.js';
 import {weaponDisplaySummary,attackDisplayOutcome,attackBlockLabel,attackMarkerLabel} from './weaponDisplay.js';
 import {AIM_ZONES} from './aimedShot.js';
 import {guardDisrupted} from './guardDisruption.js';
+import {aimTargetReadout,aimEffectReadout} from './aimTargetReadout.js';
 import {renderDiscardControls} from './carriedLootDiscard.js';
 import {missionEquipmentUse} from './equipmentUse.js';
 import {reconScope} from './reconnaissance.js';
@@ -324,7 +325,7 @@ function hoverField(x,y,alt=false){
 }
 const fireMenu=el('fire-menu');
 const aimDialog=document.createElement('dialog');aimDialog.id='aimed-shot-dialog';aimDialog.setAttribute('aria-labelledby','aimed-shot-title');
-aimDialog.innerHTML='<header><h2 id="aimed-shot-title">Disparo localizado</h2><form method="dialog"><button aria-label="Cancelar apuntado">Cerrar</button></form></header><p data-aim-caption></p><div data-aim-zones role="group" aria-label="Zona de impacto"></div><footer><p data-aim-summary role="status"></p><button type="button" data-aim-confirm disabled>Confirmar disparo</button></footer>';
+aimDialog.innerHTML='<header><h2 id="aimed-shot-title">Disparo localizado</h2><form method="dialog"><button aria-label="Cancelar apuntado">Cerrar</button></form></header><p data-aim-caption></p><p data-aim-target role="status"></p><div data-aim-zones role="group" aria-label="Zona de impacto"></div><footer><p data-aim-summary role="status"></p><p data-aim-effect hidden></p><button type="button" data-aim-confirm disabled>Confirmar disparo</button></footer>';
 document.body.append(aimDialog);
 aimDialog.addEventListener('close',focusGame);
 function openAimedShot(enemy){
@@ -332,18 +333,24 @@ function openAimedShot(enemy){
  if(!a||!target||!squadObservesGuard(sim,target))return;
  const initialSim=sim,selected=sim.state.selected,unknown=isUnidentifiedSlot(a.loadout.slots[a.loadout.activeSlot]);
  const caption=aimDialog.querySelector('[data-aim-caption]'),list=aimDialog.querySelector('[data-aim-zones]'),summary=aimDialog.querySelector('[data-aim-summary]'),confirm=aimDialog.querySelector('[data-aim-confirm]');
+ const targetReadout=aimDialog.querySelector('[data-aim-target]'),effect=aimDialog.querySelector('[data-aim-effect]');
  let selectedZone=null;
  const validTarget=()=>sim===initialSim&&sim.state.selected===selected&&sim.state.guards[enemy]===target&&squadObservesGuard(sim,target);
- caption.textContent=a.name+' · Puntería '+a.skills.marksmanship+' · '+a.ap+' AP disponibles';
+ caption.textContent=a.name+' · '+equipmentSlotLabel(a.loadout.slots[a.loadout.activeSlot])+' · Puntería '+a.skills.marksmanship+' · '+a.ap+' AP disponibles';
  function quote(zone){return validTarget()?sim.previewAimedAttack(enemy,zone):null;}
  function renderSelection(){
   const plan=selectedZone?quote(selectedZone):null;
+  const targetPlan=plan??quote('torso'),disrupted=validTarget()&&guardDisrupted(target,sim.state.turn?.round);
+  targetReadout.textContent=aimTargetReadout(targetPlan,disrupted);
+  targetReadout.dataset.disrupted=String(disrupted);
+  effect.textContent=aimEffectReadout(plan,{unknown,disrupted});
+  effect.hidden=!effect.textContent;
   for(const button of list.querySelectorAll('[data-aim-zone]'))button.setAttribute('aria-pressed',String(button.dataset.aimZone===selectedZone));
   confirm.disabled=!plan?.ok;
   if(!selectedZone){summary.textContent='Elige una zona antes de confirmar.';return;}
   if(!plan?.ok){summary.textContent='Disparo no disponible · '+attackBlockLabel(plan?.reason);return;}
   const outcome=unknown?'Daño desconocido':Math.min(plan.hp,plan.normalDamage)+' daño normal · '+Math.min(plan.hp,plan.criticalDamage)+' si es crítico';
-  summary.textContent=plan.label+' · '+outcome+' · '+(plan.available-plan.ap)+' AP restantes · 1 bala. Crítico no letal: desestabiliza durante 1 fase enemiga.';
+  summary.textContent=plan.label+' · '+outcome+' · '+(plan.available-plan.ap)+' AP restantes · 1 bala';
  }
  list.replaceChildren(...AIM_ZONES.map(zone=>{
   const plan=quote(zone.id),button=document.createElement('button');
@@ -519,6 +526,7 @@ function updateAttackPreview(index){
  const reason=attackBlockLabel(p.reason);
  const cover={none:'Sin cobertura',partial:'Cobertura parcial · −50% daño',full:'Cobertura total'}[p.cover];
  node.textContent=(p.ok?'Ataque':'Ataque no disponible · '+reason)+' · '+p.ap+' AP · '+p.distance.toFixed(1)+' u · '+cover+' · '+(p.ok?(isUnidentifiedSlot(sim.selection()[0]?.loadout?.slots?.[sim.selection()[0]?.loadout?.activeSlot])?'Resultado desconocido':'Impacto '+p.damage+' · Salud '+p.hp+' → '+p.remainingHp+(p.neutralizes?' · Neutralización':''))+' · '+(p.available-p.ap)+' AP restantes':reason);
+ if(guardDisrupted(sim.state.guards[index],sim.state.turn.round))node.textContent+=' · Desestabilizado esta fase';
  return p;
 }
 function updatePreview(x,y,force=false){

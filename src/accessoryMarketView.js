@@ -1,3 +1,4 @@
+import {visibleSupplyRows,supplyBuyLabel,supplyVendorLabel,restoreSupplyFocus} from './marketOfferPresentation.js';
 import {fixerTradeReply,showFixerReaction} from './fixerDialogue.js';
 import {createAccessoryArt} from './weaponArt.js';
 import {createAccessoryEffectNote} from './accessoryGameEffects.js';
@@ -30,14 +31,14 @@ export function createAccessoryMarketView({anchor,getWallet,getChoices,getSavedC
  let signature='';
  function refresh(){
   if(!panel.open)return;
-  const wallet=getWallet(),allowed=canTrade(),rows=accessoryMarketRows(wallet,getChoices(),getSavedChoices(),sort?.value),stamp=JSON.stringify([allowed,wallet.balance,rows]);
+  const wallet=getWallet(),allowed=canTrade(),rows=visibleSupplyRows(accessoryMarketRows(wallet,getChoices(),getSavedChoices(),sort?.value),'owned'),stamp=JSON.stringify([allowed,wallet.balance,rows]);
   if(signature===stamp)return;signature=stamp;
   const focused=document.activeElement,previous=list.contains(focused)&&focused.dataset.accessoryId?{id:focused.dataset.accessoryId,kind:focused.dataset.accessoryAction}:null;
   const previousCard=list.contains(focused)?focused.closest('[data-accessory-offer]')?.dataset.accessoryOffer:null;
   const target=stockFocusTarget(rows,previous,allowed);let focusButton=null;
   list.replaceChildren();
-  if(!rows.length)return;
   list.dataset.catalog='grid';
+  if(!rows.length){const empty=document.createElement('p');empty.className='briefing-note';empty.textContent='Nexo todavía no ofrece accesorios a la compañía.';list.append(empty);}
   for(const row of rows){
    const card=document.createElement('article');card.className='market-stock-item';card.dataset.accessoryOffer=row.id;card.tabIndex=-1;card.setAttribute('aria-label',row.name);card.dataset.marketUnavailable=String(!row.buy&&!row.sell);card.dataset.buyBlocked=row.buyReason??'';
    const name=document.createElement('strong');name.textContent=row.name;
@@ -45,21 +46,22 @@ export function createAccessoryMarketView({anchor,getWallet,getChoices,getSavedC
    const actions=document.createElement('div');actions.className='market-stock-actions';
    for(const kind of ['buy','sell']){
     const b=document.createElement('button');b.type='button';b.dataset.accessoryId=row.id;b.dataset.accessoryAction=kind;
-    b.disabled=!allowed||!row[kind];b.textContent=kind==='buy'?(row.buyReason==='sold-out'?'Agotado':'Comprar'):'Vender · '+row.refund+' CR';
+    b.disabled=!allowed||!row[kind];b.textContent=kind==='buy'?supplyBuyLabel(row):'Vender · '+row.refund+' CR';
+    if(kind==='buy'&&row.buyReason==='reputation')b.title='Nexo exige más confianza para este material';
     if(kind==='buy'&&row.buyReason==='funds')b.title='Fondos insuficientes';
     if(kind==='sell'&&row.sellReason==='equipped')b.title='No quedan unidades libres para vender';
     if(target?.id===row.id&&target.kind===kind)focusButton=b;
     b.onclick=()=>{if(!canTrade())return;const result=(kind==='buy'?buy:sell)(row.id);showFixerReaction(panel.closest('dialog'),fixerTradeReply(result,kind,row.name),result);
-     status.textContent=result.accepted?(kind==='buy'?'Compra registrada: −'+result.price:'Venta registrada: +'+result.refund)+' CR':({funds:'Fondos insuficientes',equipped:'No quedan unidades libres',storage:'No se pudo guardar la operación'}[result.reason]||'Operación no disponible');
+     status.textContent=result.accepted?(kind==='buy'?'Compra registrada: −'+result.price:'Venta registrada: +'+result.refund)+' CR':({reputation:'Material reservado por Nexo',funds:'Fondos insuficientes',equipped:'No quedan unidades libres',storage:'No se pudo guardar la operación'}[result.reason]||'Operación no disponible');
      signature='';onChange();refresh();};
     actions.append(b);
    }
-   const supply=document.createElement('small');supply.className='market-vendor-stock';supply.textContent=row.vendor?'Nexo: '+row.vendor+' disponibles':'Nexo: agotado';card.append(name);const art=createAccessoryArt(row.id);if(art)card.append(art);card.append(marketPriceLabel(row.id,row.price),supply,stock,actions);const effect=createAccessoryEffectNote(row.id);if(effect)card.append(effect);
+   const supply=document.createElement('small');supply.className='market-vendor-stock';supply.textContent=supplyVendorLabel(row);card.append(name);const art=createAccessoryArt(row.id);if(art)card.append(art);card.append(marketPriceLabel(row.id,row.price),supply,stock,actions);const effect=createAccessoryEffectNote(row.id);if(effect)card.append(effect);
    list.append(card);
   }
   if(previous||previousCard){
    const card=[...list.querySelectorAll('[data-accessory-offer]')].find(c=>c.dataset.accessoryOffer===(previous?.id??previousCard));
-   (focusButton||card)?.focus({preventScroll:true});
+   restoreSupplyFocus(list,card,focusButton,'accessories');
   }
  }
  sort?.addEventListener('change',refresh);

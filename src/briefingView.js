@@ -54,9 +54,10 @@ export function squadAdvice(s,threat=threatAssessment(s)){
  return '';
 }
 function serviceLine(a,career){
- const service=operativeCareer(career,a.name),rank=rankFor(service.xp);
+ const service=operativeCareer(career,a),rank=rankFor(service.xp);
  const role=operativeSpecialization(a.skills),rep=operativeReputation(service);
- return rank.name+' · '+a.maxHp+' HP'+(role?' · '+role.name:'')+(rep?' · '+rep.label+' ('+rep.successes+'/'+rep.attempts+' en pie)':'')+' · '+promotionPreviewLabel(service.xp);
+ const health=Number.isFinite(a.hp)&&a.hp<a.maxHp?a.hp+'/'+a.maxHp+' HP · Recuperación incompleta':a.maxHp+' HP';
+ return rank.name+' · '+health+(role?' · '+role.name:'')+(rep?' · '+rep.label+' ('+rep.successes+'/'+rep.attempts+' en pie)':'')+' · '+promotionPreviewLabel(service.xp);
 }
 // Trusted handlers disclose exact predeployment inventory counts, never live
 // positions or invented intelligence. No change to simulation or equipment.
@@ -113,7 +114,7 @@ export function briefingSummary(sim,career={},contractRecord={}){
  const o=sim.operation,s=sim.state,threat=threatAssessment(s),contract=missionContract(sim),reserved=trustedContactIntel(s,contractRecord,contract.id);
  return {operation:o.label,scenario:sim.scenario||'black-envelope',objective:s.rescueOnly?'Localiza y libera al informante retenido en '+o.room+'. No hay expediente que recuperar.':'Recupera el expediente en '+o.room+'. Hay material recuperable junto al objetivo.'+(sim.level?.requiresIntel?' La inteligencia de '+s.intel.room+' también es obligatoria.':''),extraction:s.rescueOnly?'Extrae al informante y a ambos operativos con vida desde '+o.exitRoom+'.':'Extrae a la escuadra completa desde '+o.exitRoom+'.',intel:(s.mode==='turns'?'Modo por turnos · AP por operativo y ronda':'Tiempo real · pausa táctica disponible')+(difficultyLabel(s.difficulty)?' · '+difficultyLabel(s.difficulty)+': '+difficultyDetail(s.difficulty,s.mode):'')+(briefingRouteLabel(sim)?' · '+briefingRouteLabel(sim):''),optional:s.intel?(sim.level?.requiresIntel?'Obligatorio: inteligencia secundaria en ':'Opcional: inteligencia secundaria en ')+s.intel.room+' y material adicional.':'',threat,security:[threat.note,reserved].filter(Boolean).join(' '),advice:squadAdvice(s,threat),contract,difficultyName:difficultyLabel(s.difficulty)||'Estándar',contractHistory:contractRecordLabel(contractRecord,contract.id),contacts:contactNetworkSummary(contractRecord,contract.id),
   service:s.agents.map(a=>serviceLine(a,career)),
-  skills:s.agents.map(a=>{const progress=skillTrainingProgress(operativeCareer(career,a.name));return SKILLS.map(({id,name})=>({id,name,short:SKILL_SHORT[id],value:a.skills?.[id]??50,progress:progress[id]}));}),
+  skills:s.agents.map(a=>{const progress=skillTrainingProgress(operativeCareer(career,a));return SKILLS.map(({id,name})=>({id,name,short:SKILL_SHORT[id],value:a.skills?.[id]??50,progress:progress[id]}));}),
   perks:s.agents.map(a=>PERKS.filter(p=>a.perks?.includes(p.id)).map(p=>({name:p.name,effect:p.effect}))),
   kits:s.agents.map(a=>[equipmentSlotLabel(a.loadout.slots.primary,'Sin principal'),equipmentSlotLabel(a.loadout.slots.secondary,'Sin secundaria')].join(' · ')+' · Botiquines: '+a.loadout.medkits+(hasDifficultyModifier(s.difficulty,'scarce-resources')?' · Reserva al desplegar: '+Object.values(a.loadout.slots).reduce((n,slot)=>n+deploymentReserve(slot.reserve,s.difficulty),0):''))};
 }

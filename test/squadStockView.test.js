@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {confirmedRackAssignments,rackDisplayUnits,rackPage,rackUnitLabel,stockDisplayItems,squadStock} from '../src/squadStockView.js';
+import {confirmedRackAssignments,rackDisplayUnits,rackPage,rackUnitLabel,stationStockPlaque,stockDisplayItems,squadStock} from '../src/squadStockView.js';
 
 test('shared stock lists owned models exactly once and only positive valid lots',()=>{
  const groups=squadStock({ownedWeapons:['mp5','mp5','unknown'],ownedAccessories:['optic','optic','unknown'],ammoStock:{'magnum-select':3,'norinco-standard':0,'norinco-surplus':-1,unknown:8}});
@@ -107,4 +107,13 @@ test('mobile and physical rack labels share confirmed owner without disclosing u
  assert.equal(rackUnitLabel(unit,{name:'Echo',slot:'primary',deployed:true}),'Arma sin identificar #7 · Echo · En operación');
  assert.equal(rackUnitLabel(unit,undefined),'Arma sin identificar #7');
  assert.equal(rackUnitLabel({name:'HK MP5',serial:null},undefined),'HK MP5');
+});
+
+test('station plaques count normalized owned items and ammunition lots, not cartridges',()=>{
+ const groups=squadStock({equipmentUnits:{weapons:{kyonshang:2},accessories:{optic:3,'extended-mag':2}},ammoStock:{'magnum-select':4,'norinco-standard':1,'norinco-surplus':0}});
+ assert.equal(stationStockPlaque(groups[0]),null);
+ assert.deepEqual(stationStockPlaque(groups[1]),{total:5,types:2,label:'5 unidades',detail:'2 tipos'});
+ assert.deepEqual(stationStockPlaque(groups[2]),{total:5,types:2,label:'5 lotes',detail:'2 tipos'});
+ assert.deepEqual(stationStockPlaque({id:'ammo',items:[{quantity:1}]}),{total:1,types:1,label:'1 lote',detail:''});
+ assert.deepEqual(stationStockPlaque({id:'accessories',items:[]}),{total:0,types:0,label:'Sin existencias',detail:''});
 });

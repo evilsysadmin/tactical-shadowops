@@ -251,6 +251,15 @@ function renderLiveRack(room,container,group){
  pager.append(previous,next);rack.append(slots);room.append(rack);
  const controls=stockNode('div','depot-rack-controls');controls.append(counter,pager,picker);room.append(controls);draw();
 }
+// Station inventory plaques use the same normalized stock as the detailed shelf.
+// Ammunition quantities are game lots, not individual cartridges.
+export function stationStockPlaque(group){
+ if(!group||!['accessories','ammo','gadgets'].includes(group.id))return null;
+ const total=group.items.reduce((sum,item)=>sum+item.quantity,0);
+ const types=group.items.length;
+ const unit=group.id==='ammo'?(total===1?'lote':'lotes'):(total===1?'unidad':'unidades');
+ return {total,types,label:total===0?'Sin existencias':total+' '+unit,detail:types>1?types+' tipos':''};
+}
 function renderDepotRoom(container,groups){
  const room=stockNode('nav','depot-room');
  room.setAttribute('aria-label','Estaciones del almacén');
@@ -258,7 +267,15 @@ function renderDepotRoom(container,groups){
  const stations=stockNode('div','depot-stations');
  for(const group of groups){
   const button=stockNode('button','depot-station');button.type='button';
-  button.append(stockNode('span','depot-station-label',ROOM_LABELS[group.id]));
+  const label=stockNode('span','depot-station-label',ROOM_LABELS[group.id]);
+  const plaque=stationStockPlaque(group);
+  if(plaque){
+   const count=stockNode('small','depot-station-stock',plaque.label);
+   count.dataset.stockTotal=String(plaque.total);
+   if(plaque.detail)count.append(stockNode('span','depot-station-types',' · '+plaque.detail));
+   label.append(count);
+  }
+  button.append(label);
   button.dataset.depotStation=group.id;
   button.setAttribute('aria-controls','depot-shelf-'+group.id);
   button.onclick=()=>selectDepotStation(container,group.id);

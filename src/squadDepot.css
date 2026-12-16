@@ -238,3 +238,13 @@
 #squad-stock .depot-rack-owner{margin-left:3px;padding-left:3px;border-left:1px solid #9a8b67;color:#e5c992;}
 #squad-stock .depot-serial-assignment{display:block;color:#b9c3aa;font-size:.75rem;}
 #squad-stock [data-inspection-mode=single] .depot-record:has([data-stock-serial]) .depot-record-detail{display:none;}
+
+/* Inventory stencils live on the existing furniture plaques, not in floating
+   dashboard cards. Keep the whole station a single interactive target. */
+#squad-stock .depot-station-stock{display:block;margin-top:3px;padding-top:3px;border-top:1px solid #93947755;color:#d4c095;font:600 clamp(.62rem,.78vw,.76rem)/1.2 monospace;letter-spacing:0;white-space:normal;}
+#squad-stock .depot-station-stock[data-stock-total="0"]{color:#a6ab9a;}
+#squad-stock .depot-station-types{font-weight:400;color:#b1b5a4;}
+@media(max-width:600px){
+ #squad-stock .depot-station-stock{font-size:.58rem;margin-top:2px;padding-top:2px;}
+ #squad-stock .depot-station-types{display:none;}
+}

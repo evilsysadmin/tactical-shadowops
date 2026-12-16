@@ -1,4 +1,4 @@
-import {recruitmentContacts} from './mercenaryRecruitment.js';
+import {recruitmentContacts,normalizeRecruitment} from './mercenaryRecruitment.js';
 import {validateRoster} from './operativeRoster.js';
 import {operativeCareer,rankFor} from './career.js';
 // Character copy is attached to a person, never to a reused squad slot.
@@ -22,6 +22,15 @@ export function personnelArchive(roster,career){
  };
  return {active:current.active.map(file),fallen:current.fallen.map(file).reverse()};
 }
+// Read-only contact directory: a signed contract is not proof of readiness,
+// assignment or survival. Never derive such lifecycle states from a fee.
+export function personnelContactDirectory(wallet){
+ const issued=wallet?.issued;
+ const valid=Number.isSafeInteger(issued)&&issued>=0;
+ const ledger=valid?(Object.hasOwn(wallet,'recruitment')?normalizeRecruitment(wallet.recruitment,issued):{version:1,hired:[]}):null;
+ const signed=new Set(ledger?.hired.map(row=>row.id)??[]);
+ return recruitmentContacts.map(profile=>({...profile,contractStatus:!ledger?'unknown':signed.has(profile.id)?'signed':'unsigned'}));
+}
 export function createPersonnelView(el,read){
  const dialog=el('personnel-archive');
  const make=(row,fallen)=>{
@@ -38,18 +47,23 @@ export function createPersonnelView(el,read){
   return article;
  };
  const contacts=el('personnel-contacts');
- for(const profile of recruitmentContacts){
+ const renderContacts=wallet=>{
+ contacts.replaceChildren();
+ for(const profile of personnelContactDirectory(wallet)){
   const doc=dialog.ownerDocument,file=doc.createElement('details'),label=doc.createElement('summary'),history=doc.createElement('p'),terms=doc.createElement('p');
   file.className='personnel-file personnel-contact';file.dataset.contact=profile.id;
   const name=doc.createElement('strong'),trade=doc.createElement('small');
   name.textContent=profile.alias+(profile.name?' · '+profile.name:'');trade.textContent=profile.trade;label.append(name,trade);
+  const contract=doc.createElement('small');contract.dataset.contractStatus=profile.contractStatus;
+  contract.textContent=profile.contractStatus==='signed'?'Contrato registrado':profile.contractStatus==='unsigned'?'Firma prevista: '+profile.fee+' CR':'Estado del contrato no disponible';label.append(contract);
   history.textContent=profile.history;terms.className='personnel-origin';terms.textContent=profile.terms;
   file.append(label,history,terms);contacts.append(file);
  }
+ };
  return {open(){
-  const {roster,career}=read(),archive=personnelArchive(roster,career);
+  const {roster,career,wallet}=read(),archive=personnelArchive(roster,career);
   const active=el('personnel-active'),fallen=el('personnel-fallen'),status=el('personnel-status');
-  active.replaceChildren();fallen.replaceChildren();contacts.querySelectorAll('details[open]').forEach(file=>{file.open=false;});
+  active.replaceChildren();fallen.replaceChildren();renderContacts(wallet);
   if(!archive){status.textContent='Registro de personal no disponible. Revisa el guardado.';}
   else{
    status.textContent=archive.active.length+' en servicio · '+archive.fallen.length+' bajas registradas';

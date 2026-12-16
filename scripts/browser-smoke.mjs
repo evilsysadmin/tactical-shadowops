@@ -2097,6 +2097,7 @@ try{
   assert.equal(await archive.locator('#personnel-contacts [data-contact]').count(),6);
   for(const id of ['sable','brick','lumen'])assert.equal(await archive.locator('[data-contact='+id+']').count(),1);
   const marea=archive.locator('[data-contact=marea]');
+  assert.match(await marea.locator('summary').textContent(),/Firma prevista: 70 CR/);
   await marea.locator('summary').press('Enter');
   assert.match(await marea.locator('p:visible').first().textContent(),/enfermería/);
   assert.equal(await archive.locator('#personnel-active [data-service-id]').count(),2);

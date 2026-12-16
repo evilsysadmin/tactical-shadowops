@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {personnelArchive} from '../src/personnelView.js';
+import {personnelArchive,personnelContactDirectory} from '../src/personnelView.js';
 import {initialRoster,planRosterReplacement} from '../src/operativeRoster.js';
 test('archive preserves independent veteran and replacement records',()=>{
  const roster=planRosterReplacement(initialRoster(),['Vega'],'Black Envelope').roster;
@@ -19,4 +19,16 @@ test('archive never fabricates casualties for fresh or invalid records',()=>{
  assert.deepEqual(personnelArchive(initialRoster(),{}).fallen,[]);
  assert.equal(personnelArchive(null,{}),null);
  assert.equal(personnelArchive({...initialRoster(),version:2},{}),null);
+});
+
+test('contact files show canonical fees and distinguish signed contracts from unknown data',()=>{
+ const wallet={issued:2,recruitment:{version:1,hired:[{id:'marea',serviceId:'merc-marea',signedAfterRun:1}]}};
+ const before=JSON.stringify(wallet),rows=personnelContactDirectory(wallet);
+ assert.equal(rows.find(r=>r.id==='marea').contractStatus,'signed');
+ assert.equal(rows.find(r=>r.id==='lince').fee,55);
+ assert.equal(rows.find(r=>r.id==='lince').contractStatus,'unsigned');
+ assert.ok(personnelContactDirectory({issued:0}).every(r=>r.contractStatus==='unsigned'));
+ assert.ok(personnelContactDirectory({...wallet,recruitment:null}).every(r=>r.contractStatus==='unknown'));
+ assert.ok(personnelContactDirectory(undefined).every(r=>r.contractStatus==='unknown'));
+ assert.equal(JSON.stringify(wallet),before);
 });

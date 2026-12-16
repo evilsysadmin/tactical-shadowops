@@ -127,7 +127,7 @@ export function settleEconomyRun(storage,id,report,contract,sideJobContext){
  const changed=Object.keys(equipmentUnits.weapons).some(k=>equipmentUnits.weapons[k]!==record.equipmentUnits.weapons[k]);
  const instances=changed?reconcileWeaponInstances(record.equipmentUnits.weapons,equipmentUnits.weapons,record.weaponInstances):{ok:true,ledger:record.weaponInstances};
  if(!instances.ok)return {accepted:false,record,payment:null};
- const recovered=changed?applySalvageConditions(equipmentUnits.weapons,record.weaponInstances,instances.ledger,report.salvageConditions??[]):instances;
+ const recovered=changed?applySalvageConditions(equipmentUnits.weapons,record.weaponInstances,instances.ledger,report.salvageConditions??[],id):instances;
  if(!recovered.ok)return {accepted:false,record,payment:null};
  const worn=settleEquipmentWear(equipmentUnits.weapons,recovered.ledger,record.weaponDeployment,id,report.equipmentUse);
  if(!worn.ok)return {accepted:false,record,payment:null};

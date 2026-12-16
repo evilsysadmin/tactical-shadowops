@@ -35,7 +35,7 @@ test('canonical R2 rollout requests six generic sheets and published weapon vari
  assert.deepEqual(directionalIdleTargets('/sprites/local/').map(x=>x.key),[...keys,'vega-pistol','vega-smg','vega-rifle','echo-pistol','echo-smg','echo-rifle']);
 });
 
-test('real enemy profiles select matching cosmetic idle art and handle absent sheets independently',()=>{
+test('guard profiles keep one silhouette while standing, walking or stopping',()=>{
  const idle={frame:'idle'},all=new Set(['guard','guard_heavy','guard_technical','guard_elite']);
  for(const [profile,key] of [['patrol','guard'],['security','guard_heavy'],['specialist','guard_technical'],['veteran','guard_elite'],[undefined,'guard'],['unknown','guard'],['__proto__','guard']]){
   assert.equal(guardIdleKey(profile),key);
@@ -44,7 +44,14 @@ test('real enemy profiles select matching cosmetic idle art and handle absent sh
  assert.equal(directionalIdlePose('guard',idle,0,new Set(['guard']),'veteran').texture,'premium-idle-guard');
  assert.equal(directionalIdlePose('guard',idle,0,new Set(['guard_elite']),'patrol'),null);
  assert.equal(directionalIdlePose('guard',idle,0,new Set(),'security'),null);
- for(const frame of ['walkA','walkB','aim','crouch','crouchAim','down'])assert.equal(directionalIdlePose('guard',{frame},0,all,'veteran'),null);
+ for(const frame of ['aim','crouch','crouchAim','down'])assert.equal(directionalIdlePose('guard',{frame},0,all,'veteran'),null);
+ for(const profile of ['patrol','security','specialist','veteran'])for(const available of [all,new Set(['guard']),new Set()])for(let dir=0;dir<8;dir++){
+  const heading=dir*Math.PI/4;
+  const guard={hp:100,mode:'combat',target:0};
+  const standing=directionalIdlePose('guard',actorPose(guard,heading,false,false,true),heading,available,profile);
+  for(const stride of [0,.25])assert.deepEqual(directionalIdlePose('guard',actorPose({...guard,stride},heading,true,false,true),heading,available,profile),standing);
+  assert.deepEqual(directionalIdlePose('guard',actorPose(guard,heading,false,true,true),heading,available,profile),standing);
+ }
  assert.equal(directionalIdlePose('vega',idle,0,all,'veteran'),null);
 });
 

@@ -19,7 +19,7 @@ jobs:
   validate:
     runs-on: ubuntu-24.04
     # Leave room to upload the staging candidate after the full browser suite.
-    timeout-minutes: 12
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

@@ -96,12 +96,35 @@ function stockTile(item,group,wallet,options){
  }
  details.append(record);row.append(details);return row;
 }
+const ROOM_LABELS={weapons:'Bastidor de armas',accessories:'Banco de accesorios',ammo:'Reserva de munición',gadgets:'Material táctico'};
+function renderDepotRoom(container,groups){
+ const room=stockNode('nav','depot-room');
+ room.setAttribute('aria-label','Estaciones del almacén');
+ const stations=stockNode('div','depot-stations');
+ for(const group of groups){
+  const button=stockNode('button','depot-station');button.type='button';
+  button.append(stockNode('span','depot-station-label',ROOM_LABELS[group.id]));
+  button.dataset.depotStation=group.id;
+  button.setAttribute('aria-controls','depot-shelf-'+group.id);
+  button.onclick=()=>selectDepotStation(container,group.id);
+  stations.append(button);
+ }
+ room.append(stations);container.append(room);
+}
+function selectDepotStation(container,id){
+ container.dataset.depotStation=id;
+ for(const button of container.querySelectorAll('button[data-depot-station]'))button.setAttribute('aria-pressed',String(button.dataset.depotStation===id));
+ for(const section of container.querySelectorAll('.depot-shelf'))section.hidden=section.dataset.stockGroup!==id;
+}
 export function renderSquadStock(container,wallet,choices={},options={}){
  const openItems=new Set(Array.from(container.querySelectorAll('.depot-item[open]')).map(node=>node.closest('[data-stock-item]')?.dataset.stockItem));
+ const groups=squadStock(wallet,choices);
+ const active=groups.some(group=>group.id===container.dataset.depotStation)?container.dataset.depotStation:'weapons';
  container.replaceChildren();
- for(const group of squadStock(wallet,choices)){
+ renderDepotRoom(container,groups);
+ for(const group of groups){
   const [number,heading,subtitle]=DEPOT_LABELS[group.id];
-  const section=stockNode('section','stock-group depot-shelf');section.dataset.stockGroup=group.id;
+  const section=stockNode('section','stock-group depot-shelf');section.dataset.stockGroup=group.id;section.id='depot-shelf-'+group.id;
   const title=stockNode('h3','depot-shelf-heading');
   title.append(stockNode('span','depot-index',number),stockNode('span','',heading),stockNode('small','depot-shelf-subtitle',subtitle));section.append(title);
   if(!group.items.length){const empty=stockNode('div','depot-empty');empty.append(stockNode('span','depot-crate'),stockNode('small','','Sin existencias'));section.append(empty);}
@@ -116,4 +139,5 @@ export function renderSquadStock(container,wallet,choices={},options={}){
   }
   container.append(section);
  }
+ selectDepotStation(container,active);
 }

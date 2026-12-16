@@ -5,6 +5,7 @@ import {mkdir} from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import {DEFAULT_SPRITE_BASE,SHEETS,spriteUrl} from '../src/sprites.js';
 import {DEFAULT_MARKET_ART} from '../src/art.js';
+import {DEFAULT_DEPOT_ART_URL} from '../src/depotArt.js';
 // Screenshots are diagnostic artifacts: a slow CI capture must not fail the smoke.
 async function capture(target,options){try{await target.screenshot({timeout:15000,...options});}catch(error){console.warn('Screenshot skipped:',options.path,String(error.message).split('\n')[0]);}}
 // Use the same verified room image across all Nexo evidence pages.
@@ -1308,6 +1309,34 @@ try{
   await stockPage.goto(url,{waitUntil:'domcontentloaded'});
   await stockPage.locator('#game canvas').waitFor({state:'attached',timeout:60000});
   await stockPage.locator('#mission-selection').waitFor({state:'visible',timeout:60000});
+  // The earlier desktop smoke uses a square sprite fixture for every WebP.
+  // Exercise the panorama independently; never label a fixture as R2.
+  let depotArtBytes=null;
+  try{
+   const response=await fetch(DEFAULT_DEPOT_ART_URL,{signal:AbortSignal.timeout(6000)});
+   if(response.ok&&response.headers.get('content-type')?.startsWith('image/webp')){
+    const data=Buffer.from(await response.arrayBuffer());
+    if(data.length<=8*1024*1024&&data.subarray(0,4).toString()==='RIFF'&&data.subarray(8,12).toString()==='WEBP')depotArtBytes=data;
+   }else await response.body?.cancel();
+  }catch(error){console.warn('Armory real art unavailable:',error.name);}
+  const depotFixture=depotArtBytes?null:await stockPage.evaluate(()=>{
+   const canvas=document.createElement('canvas');canvas.width=500;canvas.height=200;
+   const ctx=canvas.getContext('2d');ctx.fillStyle='#32454a';ctx.fillRect(0,0,500,200);
+   return canvas.toDataURL('image/png').split(',')[1];
+  });
+  const depotSource=depotArtBytes?'r2':'fixture';
+  await stockPage.route(DEFAULT_DEPOT_ART_URL,route=>route.fulfill({status:200,contentType:depotArtBytes?'image/webp':'image/png',body:depotArtBytes??Buffer.from(depotFixture,'base64')}));
+  await stockPage.setViewportSize({width:1728,height:1000});
+  await stockPage.locator('#open-stock-selection').click();
+  await stockPage.waitForFunction(()=>document.querySelector('.depot-room')?.dataset.depotArt==='premium',{},{timeout:10000});
+  const panorama=stockPage.locator('.depot-room .depot-panorama');
+  assert.ok(await panorama.isVisible(),'loaded panorama is visible');
+  const dimensions=await panorama.evaluate(img=>[img.naturalWidth,img.naturalHeight]);
+  console.log('Armory visual evidence',depotSource,JSON.stringify(dimensions));
+  await capture(stockPage,{path:'artifacts/squad-depot-panorama-'+depotSource+'.png'});
+  await stockPage.getByRole('button',{name:'Cerrar almacén'}).click();
+  await stockPage.unroute(DEFAULT_DEPOT_ART_URL);
+  await stockPage.setViewportSize({width:390,height:844});
   await stockPage.locator('#open-fixer-selection').click();
   await stockPage.waitForFunction(()=>document.querySelector('#fixer-market').dataset.artState==='fallback');
   assert.ok(await stockPage.locator('#fixer-funds').isVisible());

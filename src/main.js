@@ -897,7 +897,7 @@ function renderFieldOverview(report){
  const squad=el('report-squad');
  squad.replaceChildren(...state.agents.map((a,i)=>{
   const li=document.createElement('li'),portrait=document.createElement('span'),copy=document.createElement('div'),name=document.createElement('strong'),status=document.createElement('small'),hp=document.createElement('span'),bar=document.createElement('progress');
-  const {percent,condition,label}=reportOperativeCondition(a,report.success);
+  const {percent,condition,label}=reportOperativeCondition(a,report.success,{aborted:report.aborted===true});
   portrait.id='report-portrait-'+i;portrait.className='report-portrait';portrait.setAttribute('aria-hidden','true');
   portrait.textContent=a.name[0];copyReportPortrait(portrait,el('portrait-'+i));
   name.textContent=a.name;status.textContent=label;

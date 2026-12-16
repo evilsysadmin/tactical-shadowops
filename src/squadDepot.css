@@ -217,3 +217,19 @@
 #squad-stock .depot-rack-unit[aria-pressed=true] .depot-rack-tag {border-color:#e0c58a;color:#fff0c8;}
 #squad-stock #stock-list .depot-rack-unit:focus-visible {outline:1px solid #e1c380;outline-offset:1px;background:transparent;}
 @media(max-width:600px){#squad-stock .depot-rack-mount::before,#squad-stock .depot-rack-mount::after{box-shadow:1px 1px 1px #0009;}#squad-stock .depot-rack-sprite{filter:drop-shadow(1px 1px 1px #000b);}}
+
+/* Default to the rack, not the duplicate catalog. Existing service actions
+   remain in their original records, with only the inspected serial exposed. */
+#squad-stock #stock-list .depot-shelf [hidden]{display:none!important;}
+#squad-stock .depot-inspection-toolbar{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:8px;padding:8px 12px;}
+#squad-stock .depot-inspection-serial{margin-right:auto;color:#e5d4ae;font:600 .85rem monospace;}
+#squad-stock #stock-list .depot-list-toggle,#squad-stock #stock-list .depot-inspection-clear{width:auto;min-height:36px;margin:0;padding:6px 10px;background:#1a221a;border:1px solid #676e58;color:#e0ddce;font-size:.78rem;}
+#squad-stock .depot-inspection-prompt{margin:0;padding:4px 12px 16px;color:#c0c3b4;font-size:.86rem;}
+#squad-stock #stock-list [data-inspection-mode=single] .depot-slots{display:block;background:transparent;padding:4px 12px 12px;}
+#squad-stock #stock-list [data-inspection-mode=single] .depot-slot{max-width:680px;}
+#squad-stock [data-inspection-mode=single] .depot-item-face{display:grid;grid-template-columns:minmax(85px,140px) minmax(0,1fr);align-items:center;}
+#squad-stock [data-inspection-mode=single] .depot-item-art{height:92px;}
+#squad-stock [data-inspection-mode=single] .depot-count,#squad-stock [data-inspection-mode=single] .depot-condition,#squad-stock [data-inspection-mode=single] .depot-condition-label,#squad-stock [data-inspection-mode=single] .depot-item-sub{display:none;}
+#squad-stock [data-inspection-mode=single] .depot-item-name{font-size:1rem;}
+#squad-stock [data-inspection-mode=single] .depot-record{padding:10px 12px;}
+@media(max-width:600px){#squad-stock #stock-list .depot-list-toggle,#squad-stock #stock-list .depot-inspection-clear{min-height:44px;}#squad-stock [data-inspection-mode=single] .depot-item-face{grid-template-columns:90px minmax(0,1fr);}}

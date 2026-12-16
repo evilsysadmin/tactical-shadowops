@@ -116,8 +116,48 @@ export function rackPage(units,requested=0){
  const index=Math.max(0,Math.min(pages-1,Number.isFinite(Number(requested))?Math.trunc(Number(requested)):0));
  return {index,pages,total:units.length,units:units.slice(index*RACK_PAGE_SIZE,(index+1)*RACK_PAGE_SIZE)};
 }
+// The physical rack is the default inventory; the grouped list is an explicit fallback.
+function updateWeaponInspection(container){
+ const shelf=container.querySelector('#depot-shelf-weapons');
+ if(!shelf)return;
+ const listMode=container.dataset.rackList==='true';
+ const itemId=container.dataset.rackSelectedItem;
+ const serial=container.dataset.rackSelectedSerial;
+ const rows=[...shelf.querySelectorAll('[data-stock-item]')];
+ const selected=rows.find(row=>row.dataset.stockItem===itemId);
+ const single=!listMode&&Boolean(selected);
+ shelf.dataset.inspectionMode=listMode?'list':single?'single':'idle';
+ for(const row of rows){
+  row.hidden=!listMode&&row!==selected;
+  for(const record of row.querySelectorAll('[data-stock-serial]')){
+   record.hidden=single&&Boolean(serial)&&record.dataset.stockSerial!==serial;
+   record.classList.toggle('depot-service-selected',single&&record.dataset.stockSerial===serial);
+  }
+  const details=row.querySelector('details');
+  const summary=details.querySelector('summary');
+  // A single record is an inspection, not another collapsible inventory tile.
+  // Keep the summary focusable for keyboard continuity after service actions.
+  if(single&&row===selected){
+   details.open=true;
+   summary.onclick=event=>event.preventDefault();
+  }else summary.onclick=null;
+ }
+ const list=shelf.querySelector('.depot-slots');if(list)list.hidden=!listMode&&!single;
+ const prompt=shelf.querySelector('.depot-inspection-prompt');if(prompt)prompt.hidden=listMode||single;
+ const toggle=shelf.querySelector('.depot-list-toggle');
+ if(toggle){toggle.textContent=listMode?'Volver al bastidor':'Consultar listado';toggle.setAttribute('aria-pressed',String(listMode));}
+ const clear=shelf.querySelector('.depot-inspection-clear');if(clear)clear.hidden=!single;
+ const serialLabel=shelf.querySelector('.depot-inspection-serial');if(serialLabel){serialLabel.hidden=!single||!serial;serialLabel.textContent=serial?'Unidad #'+serial:'';}
+}
+function clearRackSelection(container){
+ delete container.dataset.rackSelectedSerial;delete container.dataset.rackSelectedItem;
+ for(const button of container.querySelectorAll('.depot-rack-unit'))button.setAttribute('aria-pressed','false');
+ for(const detail of container.querySelectorAll('#depot-shelf-weapons details[open]'))detail.open=false;
+}
 function inspectRackUnit(container,unit){
  selectDepotStation(container,'weapons');
+ container.dataset.rackList='false';
+ container.dataset.rackSelectedItem=unit.itemId;
  if(unit.serial!==null)container.dataset.rackSelectedSerial=String(unit.serial);
  else delete container.dataset.rackSelectedSerial;
  for(const button of container.querySelectorAll('.depot-rack-unit')){
@@ -128,6 +168,7 @@ function inspectRackUnit(container,unit){
  const row=[...container.querySelectorAll('[data-stock-item]')].find(node=>node.dataset.stockItem===unit.itemId);
  const details=row?.querySelector('details');
  if(!details)return;
+ updateWeaponInspection(container);
  for(const other of container.querySelectorAll('#depot-shelf-weapons details[open]'))if(other!==details)other.open=false;
  details.open=true;
  const record=unit.serial==null?null:row.querySelector('[data-stock-serial="'+unit.serial+'"]');
@@ -140,7 +181,9 @@ function renderLiveRack(room,container,group){
  const slots=stockNode('div','depot-rack-slots');
  const pages=rackPage(units).pages;
  const selectedIndex=units.findIndex(unit=>unit.serial!==null&&String(unit.serial)===container.dataset.rackSelectedSerial);
- if(selectedIndex<0)delete container.dataset.rackSelectedSerial;
+ if(selectedIndex>=0)container.dataset.rackSelectedItem=units[selectedIndex].itemId;
+ else if(container.dataset.rackSelectedSerial){delete container.dataset.rackSelectedSerial;delete container.dataset.rackSelectedItem;}
+ else if(!units.some(unit=>unit.itemId===container.dataset.rackSelectedItem))delete container.dataset.rackSelectedItem;
  let page=rackPage(units,container.dataset.rackPage).index;
  const counter=stockNode('span','depot-rack-count');counter.setAttribute('aria-live','polite');
  const picker=stockNode('select','depot-rack-picker');picker.setAttribute('aria-label','Inspeccionar arma del bastidor');
@@ -215,6 +258,26 @@ export function renderSquadStock(container,wallet,choices={},options={}){
   const section=stockNode('section','stock-group depot-shelf');section.dataset.stockGroup=group.id;section.id='depot-shelf-'+group.id;
   const title=stockNode('h3','depot-shelf-heading');
   title.append(stockNode('span','depot-index',number),stockNode('span','',heading),stockNode('small','depot-shelf-subtitle',subtitle));section.append(title);
+  if(group.id==='weapons'&&group.items.length){
+   const toolbar=stockNode('div','depot-inspection-toolbar');
+   const serialLabel=stockNode('strong','depot-inspection-serial');serialLabel.hidden=true;
+   const toggle=stockNode('button','depot-list-toggle','Consultar listado');toggle.type='button';
+   toggle.onclick=()=>{const wasList=container.dataset.rackList==='true';clearRackSelection(container);container.dataset.rackList=String(!wasList);updateWeaponInspection(container);};
+   const clear=stockNode('button','depot-inspection-clear','Cerrar inspección');clear.type='button';clear.hidden=true;
+   clear.onclick=()=>{
+    const selectedSerial=container.dataset.rackSelectedSerial;
+    const selectedItem=container.dataset.rackSelectedItem;
+    const rackButtons=[...container.querySelectorAll('.depot-rack-unit')];
+    const target=rackButtons.find(button=>selectedSerial?button.dataset.rackSerial===selectedSerial:button.dataset.rackItem===selectedItem);
+    clearRackSelection(container);updateWeaponInspection(container);
+    // On touch layouts use the full-size selector, not a tiny panorama target.
+    const picker=container.querySelector('.depot-rack-picker');
+    const mobile=picker&&picker.getClientRects().length>0;
+    (mobile?picker:target??container.querySelector('button[data-depot-station="weapons"]')??toggle).focus({preventScroll:true});
+   };
+   toolbar.append(serialLabel,toggle,clear);section.append(toolbar);
+   section.append(stockNode('p','depot-inspection-prompt','Selecciona un arma del bastidor para inspeccionarla.'));
+  }
   if(!group.items.length){const empty=stockNode('div','depot-empty');empty.append(stockNode('span','depot-crate'),stockNode('small','','Sin existencias'));section.append(empty);}
   else{
    const list=stockNode('ul','depot-slots');
@@ -228,14 +291,16 @@ export function renderSquadStock(container,wallet,choices={},options={}){
   container.append(section);
  }
  selectDepotStation(container,active);
- for(const record of container.querySelectorAll('[data-stock-serial]'))record.classList.toggle('depot-service-selected',record.dataset.stockSerial===container.dataset.rackSelectedSerial);
+ // Identification may move the selected serial to a different model row.
+ // renderLiveRack has reconciled its item ID against the fresh stock.
+ updateWeaponInspection(container);
  // Rebuilding a serviced row removes its button from the document. Return
  // focus to the same action if still available, or to the serviced item's
  // record (identification moves an unknown unit into its named model row).
  if(!serial&&(inspected||stationFocus)){
   const shelf=[...container.querySelectorAll('.depot-shelf')].find(node=>node.dataset.stockGroup===active);
   const item=inspected?[...(shelf?.querySelectorAll('[data-stock-item]')??[])].find(node=>node.dataset.stockItem===inspected):null;
-  (item?.querySelector('summary')||container.querySelector('[data-depot-station][aria-pressed="true"]'))?.focus({preventScroll:true});
+  (item&&!item.closest('[hidden]')?item.querySelector('summary'):container.querySelector('button[data-depot-station][aria-pressed="true"]'))?.focus({preventScroll:true});
  }
  if(serial){
   const actionKey=serviceFocus.hasAttribute('data-identify-serial')?'identify-serial':'maintain-serial';

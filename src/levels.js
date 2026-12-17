@@ -75,7 +75,7 @@ export function parseLevel(raw){
  }
  const zones=raw.zones||[];
  const powerEvent=raw.powerEvent;
- if(powerEvent!=null&&(!Number.isSafeInteger(powerEvent.startRound)||!Number.isSafeInteger(powerEvent.endRound)||powerEvent.startRound<2||powerEvent.endRound<=powerEvent.startRound||typeof powerEvent.label!=='string'||!powerEvent.label.trim()||!Array.isArray(powerEvent.zones)||!powerEvent.zones.length||powerEvent.zones.some(z=>![raw.floor||'service',...zones.map(p=>p.kind)].includes(z))))fail('invalid ambient power event');
+ if(powerEvent!=null&&((powerEvent.trigger==='intel'?(!intel||raw.requiresIntel===true||powerEvent.startRound!=null||powerEvent.endRound!=null||!Number.isSafeInteger(powerEvent.durationRounds)||powerEvent.durationRounds<1||powerEvent.durationRounds>4):(powerEvent.trigger!=null||powerEvent.durationRounds!=null||!Number.isSafeInteger(powerEvent.startRound)||!Number.isSafeInteger(powerEvent.endRound)||powerEvent.startRound<2||powerEvent.endRound<=powerEvent.startRound))||typeof powerEvent.label!=='string'||!powerEvent.label.trim()||!Array.isArray(powerEvent.zones)||!powerEvent.zones.length||powerEvent.zones.some(z=>![raw.floor||'service',...zones.map(p=>p.kind)].includes(z))))fail('invalid ambient power event');
  const vents=(raw.vents||[]).map((v,i)=>{
   const ends=[v.a,v.b];if(typeof v.id!=='string'||!ends.every(e=>Array.isArray(e)&&e.length===2))fail('vent '+i+' needs id, a and b');
   if(!Array.isArray(v.rooms)||v.rooms.length!==2)fail('vent '+v.id+' needs two rooms');
@@ -94,7 +94,7 @@ export function parseLevel(raw){
   operations:ops?{sites:ops.sites||[],extractions:ops.extractions||[],doors:ops.doors||[],reinforcements:ops.reinforcements||[]}:null,
   security:{sensors,terminals:sec.terminals||[],computers:sec.computers||[],alarms:sec.alarms||[],breakers:sec.breakers||[],locks:sec.locks||[]},
   vents,rooms:raw.rooms||[],zones,floor:raw.floor||'service',lights,
-  ...(powerEvent?{powerEvent:{startRound:powerEvent.startRound,endRound:powerEvent.endRound,label:powerEvent.label,zones:[...powerEvent.zones]}}:{}),
+  ...(powerEvent?{powerEvent:{...(powerEvent.trigger==='intel'?{trigger:'intel',durationRounds:powerEvent.durationRounds}:{startRound:powerEvent.startRound,endRound:powerEvent.endRound}),label:powerEvent.label,zones:[...powerEvent.zones]}}:{}),
   interior:{rugs:(interior.rugs||[]).map((r,i)=>({...r,color:colour(r.color,'rug '+i)})),markings:interior.markings||[],details:interior.details||[]}
  });
 }

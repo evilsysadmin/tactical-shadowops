@@ -80,3 +80,15 @@ test('every catalog model has a distinct sprite and retains its canonical family
  }
  assert.equal(weaponAppearancePreview(null,'unknown',7),null);
 });
+
+test('refined rack models preserve distinct silhouettes, accents and deterministic wear',()=>{
+ for(const model of ['glock17','p226','mp5']){
+  const sprite=individualWeaponSprite(model,14,100);
+  assert.match(sprite.svg,/stroke="#777c72"/);
+  assert.match(sprite.svg,/stop-color="#d0cfc3"/);
+  assert.equal(sprite.svg,individualWeaponSprite(model,14,100).svg);
+  assert.notEqual(sprite.svg,individualWeaponSprite(model,7,100).svg);
+  assert.equal(weaponAppearancePreview(model,model==='mp5'?'smgs':'pistols',14,100).overlay,sprite.svg);
+ }
+ assert.equal(new Set(['glock17','p226','mp5'].map(model=>individualWeaponSprite(model,14).svg)).size,3);
+});

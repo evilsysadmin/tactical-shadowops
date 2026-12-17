@@ -20,12 +20,13 @@ const ART=Object.freeze({
   wear:{x:32,y:14,width:43,height:10}
  }),
  glock17:Object.freeze({
-  frame:'M12 11H104L107 14V29H78L66 34 55 36 52 58 28 58 29 53 32 30H12Z',
-  metal:'M12 11H104L107 14V27H12Z',
-  grip:'M34 33L52 36 49 54 31 54Z',
-  guard:'M53 30H77L76 39 70 42H55Z',
-  detail:'M15 14H103M15 25H104M76 14V24M80 14V24M84 14V24M88 14V24M92 14V24',
-  wear:{x:32,y:15,width:40,height:8}
+  frame:'M12 12H105L108 16V26H82L80 32H68L62 36H53L49 56 26 58 27 52 33 31H13L10 27V17Z',
+  metal:'M12 12H105L108 16V25H12L10 22V17Z',
+  grip:'M35 32L52 35 46 53 30 55Z',
+  guard:'M53 32H78L75 40 67 43H54',
+  detail:'M14 15H104M14 23H104M20 17V22M24 17V22M28 17V22M33 17V22M77 26H104M34 30L48 31',
+  accents:'M17 10H25V12H17ZM92 9H99V12H92ZM25 55L49 53 51 58 25 60Z',
+  wear:{x:36,y:16,width:37,height:6}
  }),
  service:Object.freeze({
   frame:'M10 10H99L109 15V28H76L64 32 56 36 51 59H27L31 31H10Z',
@@ -44,20 +45,22 @@ const ART=Object.freeze({
   wear:{x:34,y:14,width:35,height:10}
  }),
  p226:Object.freeze({
-  frame:'M12 15L22 11H102L111 17V27L81 30 66 35 56 37 50 58 26 56 31 33 12 29Z',
-  metal:'M12 15L22 11H102L111 17V27H12Z',
-  grip:'M34 34L53 37 46 54 29 53Z',
-  guard:'M54 31L80 30 75 40 66 44H55Z',
-  detail:'M17 16H105M17 25H108M80 14V24M84 14V24M88 14V24M92 14V24',
-  wear:{x:31,y:15,width:43,height:9}
+  frame:'M13 16L22 12H101L110 17V26L90 29H80L72 33 59 36 51 56 24 57 29 32 13 29Z',
+  metal:'M13 16L22 12H101L110 17V26H13Z',
+  grip:'M33 33Q42 29 54 36L47 53 29 54Z',
+  guard:'M57 32L79 30Q77 43 57 43',
+  detail:'M20 16H105M17 24H107M22 17V23M26 17V23M30 17V23M34 17V23M41 29H54M35 38L46 37M33 49L44 48',
+  accents:'M15 12L19 7 24 9 23 12ZM91 9H98V12H91ZM23 55H51L51 59H23Z',
+  wear:{x:38,y:16,width:37,height:7}
  }),
  mp5:Object.freeze({
-  frame:'M5 18L25 22 39 15H89L98 21H115V27H91L82 34H66L62 49 51 49 48 33H40L33 52 21 50 25 33 5 31Z',
-  metal:'M25 22L39 15H89L98 21H115V27H91L82 34H40L25 29Z',
-  grip:'M28 34L39 34 32 49 23 48Z',
-  guard:'M38 31H54L51 40H38Z',
-  detail:'M39 19H89M41 28H81M72 21H88M72 25H88M7 22L24 25',
-  wear:{x:42,y:19,width:38,height:8}
+  frame:'M5 18L25 22 39 15H86L98 20H115V25H98L89 30 81 33H68L67 41 72 53 60 57 51 43 49 33H42L34 53 21 51 27 32 5 31Z',
+  metal:'M25 22L39 15H86L98 20H115V25H98L89 30 81 33H40L25 29Z',
+  grip:'M29 34L40 34 32 50 23 49Z',
+  guard:'M40 32H52L51 40H38',
+  detail:'M39 18H86M42 29H79M77 20H89M76 24H91M7 22L24 25M7 28H23M55 38L62 47M58 42L65 51',
+  accents:'M37 12H45V15H37ZM84 10H89L93 16H82Z',
+  wear:{x:44,y:19,width:28,height:8}
  }),
  uzi:Object.freeze({
   frame:'M5 25L25 20 31 14H89V19H113V25H89V32H61L56 55H42L40 32H27L5 33Z',
@@ -104,12 +107,13 @@ export function individualWeaponSprite(model,seed,uses=0){
   return '<path d="M'+x.toFixed(2)+' '+y.toFixed(2)+'l'+m.length+' '+m.slant+'" stroke="'+(i<profile.scratches.length?'#a9a89a':'#d0c3aa')+'" stroke-width=".65" opacity=".8"/>';
  }).join('');
  const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 64"><defs>'+
- '<linearGradient id="frame" x1="0" x2="0" y1="0" y2="1"><stop stop-color="#66706b"/><stop offset=".38" stop-color="#323d38"/><stop offset="1" stop-color="#181f1d"/></linearGradient>'+
- '<linearGradient id="metal" x1="0" x2="0" y1="0" y2="1"><stop stop-color="#878b83"/><stop offset=".16" stop-color="#505a56"/><stop offset=".43" stop-color="#292f2e"/><stop offset=".81" stop-color="#414845"/><stop offset="1" stop-color="#1b2220"/></linearGradient>'+
+ '<linearGradient id="frame" x1="0" x2="0" y1="0" y2="1"><stop stop-color="#81817a"/><stop offset=".22" stop-color="#444745"/><stop offset="1" stop-color="#161a19"/></linearGradient>'+
+ '<linearGradient id="metal" x1="0" x2="0" y1="0" y2="1"><stop stop-color="#d0cfc3"/><stop offset=".13" stop-color="#777d79"/><stop offset=".4" stop-color="#353a39"/><stop offset=".78" stop-color="#545b58"/><stop offset="1" stop-color="#1c2321"/></linearGradient>'+
  '<linearGradient id="shade" x2="1" y2="1"><stop stop-color="#c1bba4" stop-opacity=".20"/><stop offset=".5" stop-color="#101714" stop-opacity=".06"/><stop offset="1" stop-color="#0b1210" stop-opacity=".60"/></linearGradient>'+
  '<pattern id="texture" width="2.4" height="2.4" patternUnits="userSpaceOnUse"><path d="M0 0l2.4 2.4M2.4 0L0 2.4" stroke="#111815" opacity=".27" stroke-width=".45"/></pattern>'+
  '<clipPath id="metalMask"><path d="'+a.metal+'"/></clipPath></defs>'+
- '<g stroke-linejoin="round" stroke-linecap="round"><path d="'+a.guard+'" fill="none" stroke="#242c29" stroke-width="4"/><path d="'+a.frame+'" fill="url(#frame)" stroke="#101815" stroke-width="1"/>'+
+ '<g stroke-linejoin="round" stroke-linecap="round"><path d="'+a.guard+'" fill="none" stroke="#151a19" stroke-width="4"/><path d="'+a.frame+'" fill="url(#frame)" stroke="#101815" stroke-width="1"/>'+
+ (a.accents?'<path d="'+a.accents+'" fill="url(#frame)" stroke="#1b211f" stroke-width=".8"/><path d="'+a.guard+'" fill="none" stroke="#777c72" stroke-width=".65" opacity=".8"/>':'')+
  '<path d="'+a.metal+'" fill="url(#metal)" stroke="#202723" stroke-width=".8"/>'+
  '<path d="'+a.grip+'" fill="'+profile.gripColor+'" stroke="#151b17" stroke-width="1"/><path d="'+a.grip+'" fill="url(#shade)"/><path d="'+a.grip+'" fill="url(#texture)"/>'+
  '<path d="'+a.detail+'" fill="none" stroke="#171e1c" stroke-width="1.25"/><path d="'+a.detail+'" fill="none" stroke="#a3a89a" stroke-width=".45" opacity=".4" transform="translate(0 -.65)"/>'+

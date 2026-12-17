@@ -14,24 +14,36 @@ export function personnelIdentity(row){
  const hire=recruitmentContacts.find(profile=>'merc-'+profile.id===row.serviceId);
  return {name:row.callsign??row.slot,tag:founder?.tag??hire?.trade??'Relevo de escuadra',history:founder?.history??hire?.history??null};
 }
+// Resolve the exact partner, including archived people, never the current
+// occupant of their old seat. Unknown identities get an explicit label.
+export function personnelCompanions(service,knownPeople){
+ const people=new Map(knownPeople.map(row=>[row.serviceId,row]));
+ return (service.companions??[]).map(row=>{
+  const person=people.get(row.serviceId),identity=person?personnelIdentity(person):null;
+  return {...row,name:identity?.name??'Compañero no identificado',fallen:person?.fallen===true};
+ });
+}
 // Read-only projection of the canonical roster. Never infer deaths from a
 // journal or transfer service history from a callsign to its replacement.
 export function personnelArchive(roster,career,wallet){
  const current=validateRoster(roster);
  if(!current)return null;
+ let knownPeople=[];
  const file=row=>{
   const service=operativeCareer(career,row);
-  return {...row,rank:rankFor(service.xp).name,xp:service.xp,missions:service.missions,successes:service.successes};
+  return {...row,rank:rankFor(service.xp).name,xp:service.xp,missions:service.missions,successes:service.successes,companions:personnelCompanions(service,knownPeople)};
  };
  const checkpoint=wallet?.companyCheckpoint;
  if(checkpoint?.legacyRevision===current.revision){
   const company=validateCompanyRoster(checkpoint.roster);
   if(company){
    const lineup=companyDeployment(company);
+   knownPeople=[...company.members,...company.fallen.map(row=>({...row,fallen:true}))];
    return {active:[...lineup.deployed.filter(row=>row.serviceId!==null).map(file),...lineup.reserve.map(row=>file({...row,reserve:true}))],
     fallen:company.fallen.map(file).reverse()};
   }
  }
+ knownPeople=[...current.active,...current.fallen.map(row=>({...row,fallen:true}))];
  return {active:current.active.map(file),fallen:current.fallen.map(file).reverse()};
 }
 // Read-only contact directory: a signed contract is not proof of readiness,
@@ -76,6 +88,21 @@ export function createPersonnelView(el,read,actions){
   article.append(stamp,title,origin,career);
   if(identity.history){const history=doc.createElement('p');history.textContent=identity.history;article.append(history);}
   if(fallen){const operation=doc.createElement('p');operation.textContent='Baja registrada en: '+row.operation;article.append(operation);}
+  if(row.companions.length){
+   const details=doc.createElement('details'),summary=doc.createElement('summary'),list=doc.createElement('div');
+   details.className='personnel-companions';summary.textContent='Historial compartido · '+row.companions.length;
+   for(const companion of row.companions){
+    const sheet=doc.createElement('section'),name=doc.createElement('strong'),operations=doc.createElement('p');
+    sheet.dataset.companion=companion.serviceId;
+    name.textContent=companion.name+(companion.fallen?' · Caído':'');
+    operations.textContent=companion.operations+' operaciones compartidas · '+companion.successes+' completadas';
+    sheet.append(name,operations);
+    const facts=[['Reanimaciones realizadas',companion.revived],['Reanimaciones recibidas',companion.revivedBy],['Extracciones de compañero',companion.carriedOut],['Extraído por el compañero',companion.carriedBy]].filter(([,n])=>n>0);
+    for(const [label,n] of facts){const fact=doc.createElement('p');fact.textContent=label+': '+n;sheet.append(fact);}
+    list.append(sheet);
+   }
+   details.append(summary,list);article.append(details);
+  }
   return article;
  };
  const contacts=el('personnel-contacts');

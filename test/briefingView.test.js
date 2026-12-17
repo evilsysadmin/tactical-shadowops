@@ -185,3 +185,37 @@ test('replacement briefing career and training follow service identity, not call
  assert.match(fresh.service[0],/^Recluta · /);
  assert.equal(fresh.skills[0].find(k=>k.id==='marksmanship').progress.earned,0);
 });
+
+import {companionBriefingRemark} from '../src/companionDialogue.js';
+test('briefing uses the actual contracted operative name in tactical advice',()=>{
+ const sim=makeOperation(0,{mode:'turns'}),[a]=sim.state.agents;
+ a.serviceId='merc-marea';sim.state.security={};a.skills.stealth=70;
+ assert.match(briefingSummary(sim).advice,/^Marea para explorar/);
+});
+test('one stable optional line uses reciprocal rescue evidence from the selected pair',()=>{
+ const sim=makeOperation(0,{mode:'turns'}),[a,b]=sim.state.agents;
+ a.serviceId='merc-marea';
+ const career={'merc-marea':{companions:[{serviceId:'Echo',operations:3,successes:2,revivedBy:1,carriedBy:1}]},Echo:{companions:[{serviceId:'merc-marea',operations:3,successes:2,revived:1,carriedOut:1}]}};
+ const line=briefingSummary(sim,career).companionRemark;
+ assert.equal(line.speaker,'Marea');assert.match(line.text,/Gracias por sacarme.*Echo/);
+ assert.deepEqual(companionBriefingRemark([b,a],career),line);
+ assert.equal(companionBriefingRemark([a,b],{'merc-marea':career['merc-marea']}),null);
+ assert.equal(companionBriefingRemark([a,b],{}),null);
+ a.serviceId='Vega';assert.equal(briefingSummary(sim,career).companionRemark,null);
+});
+
+test('each contracted operative has a distinct voice grounded in the same corroborated event',()=>{
+ const ids=['merc-marea','merc-lince','merc-bruma','merc-sable','merc-brick','merc-lumen'];
+ const lines=new Set();
+ for(const id of ids){
+  const pair=[{name:'Vega',serviceId:id},{name:'Echo',serviceId:'Echo'}];
+  const career={[id]:{companions:[{serviceId:'Echo',operations:1,successes:1,revivedBy:1}]},Echo:{companions:[{serviceId:id,operations:1,successes:1,revived:1}]}};
+  const line=companionBriefingRemark(pair,career);
+  assert.equal(line.speakerId,id);assert.equal(line.priority,2);
+  assert.match(line.text,/Echo/);lines.add(line.text);
+  assert.deepEqual(companionBriefingRemark([...pair].reverse(),career),line);
+  pair[0].serviceId='op-vega-2';
+  assert.equal(companionBriefingRemark(pair,career),null);
+ }
+ assert.equal(lines.size,ids.length);
+});

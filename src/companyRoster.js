@@ -14,7 +14,7 @@ function member(row){
  return {serviceId:row.serviceId,callsign:row.callsign,generation:row.generation};
 }
 export function validateCompanyRoster(value){
- if(value?.version!==2||!validRevision(value.revision)||!Array.isArray(value.members)||value.members.length<ROSTER_SLOTS.length||value.members.length>MAX_MEMBERS||!Array.isArray(value.fallen)||!Array.isArray(value.deployed)||value.deployed.length!==ROSTER_SLOTS.length)return null;
+ if(value?.version!==2||!validRevision(value.revision)||!Array.isArray(value.members)||value.members.length>MAX_MEMBERS||!Array.isArray(value.fallen)||!Array.isArray(value.deployed)||value.deployed.length!==ROSTER_SLOTS.length)return null;
  const seen=new Set(),members=[],fallen=[],deployed=[];
  for(const raw of value.members){
   const row=member(raw);
@@ -29,8 +29,12 @@ export function validateCompanyRoster(value){
  }
  const assigned=new Set();
  for(const [i,row] of value.deployed.entries()){
-  if(row?.slot!==ROSTER_SLOTS[i]||!living.has(row.serviceId)||assigned.has(row.serviceId))return null;
-  assigned.add(row.serviceId);deployed.push({slot:row.slot,serviceId:row.serviceId});
+  if(row?.slot!==ROSTER_SLOTS[i])return null;
+  if(row.serviceId!==null){
+   if(!living.has(row.serviceId)||assigned.has(row.serviceId))return null;
+   assigned.add(row.serviceId);
+  }
+  deployed.push({slot:row.slot,serviceId:row.serviceId});
  }
  return {version:2,revision:value.revision,members,deployed,fallen};
 }
@@ -45,7 +49,7 @@ export function companyDeployment(value){
  const company=validateCompanyRoster(value);
  if(!company)return null;
  const byId=new Map(company.members.map(row=>[row.serviceId,row]));
- const deployed=company.deployed.map(row=>({...byId.get(row.serviceId),slot:row.slot}));
+ const deployed=company.deployed.map(row=>row.serviceId===null?{...row}:{...byId.get(row.serviceId),slot:row.slot});
  const active=new Set(deployed.map(row=>row.serviceId));
  return {deployed,reserve:company.members.filter(row=>!active.has(row.serviceId))};
 }
@@ -84,4 +88,24 @@ export function planCompanyAdmission(value,expectedRevision,wallet,contactId){
  const admitted={serviceId:contract.serviceId,callsign:profile.alias,generation:1};
  const next=validateCompanyRoster({...company,revision:company.revision+1,members:[...company.members,admitted]});
  return next?{ok:true,company:next,admitted}:{ok:false,reason:'invalid-company'};
+}
+
+ // Casualties refer to the issued lineup's service IDs, never to the names
+ // of reusable positions. Vacant positions do not inherit equipment or XP.
+export function planCompanyCasualties(value,expectedRevision,serviceIds,operation){
+ const company=validateCompanyRoster(value);
+ if(!company)return {ok:false,reason:'invalid-company'};
+ if(expectedRevision!==company.revision)return {ok:false,reason:'stale-revision'};
+ if(!Array.isArray(serviceIds)||new Set(serviceIds).size!==serviceIds.length)return {ok:false,reason:'invalid-casualties'};
+ if(serviceIds.length===0)return {ok:true,company,changed:false};
+ const deployed=new Map(company.deployed.filter(row=>row.serviceId!==null).map(row=>[row.serviceId,row.slot]));
+ if(!serviceIds.every(id=>deployed.has(id))||!validName(operation))return {ok:false,reason:'invalid-casualties'};
+ if(company.revision===Number.MAX_SAFE_INTEGER)return {ok:false,reason:'overflow'};
+ const casualties=new Set(serviceIds);
+ const fallen=company.members.filter(row=>casualties.has(row.serviceId)).map(row=>({...row,slot:deployed.get(row.serviceId),operation}));
+ const next=validateCompanyRoster({...company,revision:company.revision+1,
+  members:company.members.filter(row=>!casualties.has(row.serviceId)),
+  deployed:company.deployed.map(row=>casualties.has(row.serviceId)?{slot:row.slot,serviceId:null}:row),
+  fallen:[...company.fallen,...fallen]});
+ return next?{ok:true,company:next,changed:true}:{ok:false,reason:'invalid-casualties'};
 }

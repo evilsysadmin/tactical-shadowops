@@ -16,6 +16,7 @@ import {planIdentification} from './equipmentIdentification.js';
 import {planWeaponNickname} from './equipmentNickname.js';
 import {planMaintenance} from './equipmentMaintenance.js';
 import {settleEquipmentWear} from './equipmentWear.js';
+import {recordWeaponService} from './weaponServiceRecord.js';
 import {planWeaponInstanceAssignments,normalizeWeaponDeployment,deploymentSerials,pruneWeaponDeployment} from './weaponInstanceAssignment.js';
 import {initializeWeaponInstances,reconcileWeaponInstances,applySalvageConditions} from './weaponInstances.js';
 import {normalizeRecon,reconQuote} from './reconnaissance.js';
@@ -199,9 +200,10 @@ function settleRun(storage,id,report,contract,sideJobContext,personnelAgents,rec
  if(!recovered.ok)return {accepted:false,record,payment:null};
  const worn=settleEquipmentWear(equipmentUnits.weapons,recovered.ledger,record.weaponDeployment,id,report.equipmentUse);
  if(!worn.ok)return {accepted:false,record,payment:null};
+ const serviced=recoverMissingSnapshot?worn.ledger:recordWeaponService(worn.ledger,record.weaponDeployment,id,report,personnelAgents,record.personnelDeployment);
  const gadgets=recoverJammers(record,id,report);if(!gadgets.ok)return {accepted:false,record,payment:null};
  const delivery=settleNexoSupply({...record,gadgetStock:gadgets.stock},id,report);
- const next={...record,...delivery,nexoSpecialOffer:nextSpecialOffer(record,id,report,delivery.nexoReputation),equipmentUnits,weaponInstances:worn.ledger,balance:record.balance+payment.total,settled:id,...(record.mercenaryFinance?{mercenaryFinance:finance.finance}:{}),...(record.mercenary?{mercenary:patron.state}:{})};delete next.jammerDeployment;
+ const next={...record,...delivery,nexoSpecialOffer:nextSpecialOffer(record,id,report,delivery.nexoReputation),equipmentUnits,weaponInstances:serviced,balance:record.balance+payment.total,settled:id,...(record.mercenaryFinance?{mercenaryFinance:finance.finance}:{}),...(record.mercenary?{mercenary:patron.state}:{})};delete next.jammerDeployment;
  delete next.personnelDeployment;
  if(companyCheckpoint)next.companyCheckpoint=companyCheckpoint;
  // Only a bound contract with a successful extraction supplies new medical evidence.

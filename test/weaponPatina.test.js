@@ -27,3 +27,19 @@ test('only approved family fallback geometry receives the individual overlay',()
  assert.equal(weaponPatinaSvg('unknown',1),null);
  assert.equal(weaponPatinaSvg('pistols',null),null);
 });
+
+import {weaponServicePatina} from '../src/weaponPatina.js';
+test('recorded usage adds stable historical marks without changing the original appearance',()=>{
+ const serial=7,original=weaponPatina(serial);
+ assert.deepEqual(weaponServicePatina(serial,24),[]);
+ const first=weaponServicePatina(serial,25),later=weaponServicePatina(serial,250);
+ assert.equal(first.length,1);assert.equal(later.length,3);
+ assert.deepEqual(later.slice(0,1),first);
+ assert.equal(weaponServicePatina(serial,Number.MAX_SAFE_INTEGER).length,4);
+ assert.deepEqual(weaponPatina(serial),original);
+ assert.equal(weaponPatinaSvg('pistols',serial,0),weaponPatinaSvg('pistols',serial,24));
+ assert.notEqual(weaponPatinaSvg('pistols',serial,25),weaponPatinaSvg('pistols',serial,0));
+ assert.match(weaponPatinaLabel(serial,250),/Pátina de servicio: 3 marcas/);
+ assert.equal(weaponPatinaSvg('unknown',serial,500),null);
+ assert.deepEqual(weaponServicePatina(serial,NaN),[]);
+});

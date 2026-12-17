@@ -67,7 +67,7 @@ test('a malformed map fails with a clear message',()=>{
 });
 
 test('authored secondary intelligence is reachable, independent and collectable',()=>{
- for(const id of ['lab-v1','bank-v1','docks-v1']){
+ for(const id of ['lab-v1','bank-v1','docks-v1','warehouse-v1','consulate-v1','hotel-v1']){
   const level=levelById(id),s=makeLevel(level,makeSim),intel=s.state.intel;
   assert.ok(intel,id);assert.equal(intel.room,level.intel.room);assert.equal(intel.collected,false);
   assert.ok(!s.geometry.blocked(intel.x,intel.y,'navigation'),id);
@@ -83,5 +83,23 @@ test('authored intel must be on plain floor with a named room',()=>{
  const base=raw('lab');
  for(const intel of [{x:0,y:0,room:'Wall'},{x:17,y:2,room:'Dossier'},{x:10,y:9,room:''},{x:10.5,y:9,room:'Biolab'}]){
   assert.throws(()=>parseLevel({...base,intel}),/secondary intel needs a plain floor tile and room/);
+ }
+});
+
+test('new authored optional objectives never gate primary extraction or invalidate legacy empty intel snapshots',()=>{
+ for(const id of ['warehouse-v1','consulate-v1','hotel-v1']){
+  const level=levelById(id),s=makeLevel(level,makeSim);
+  assert.notEqual(level.intel.room,level.objectiveRoom);
+  assert.notEqual(level.requiresIntel,true);
+  const old=s.snapshot();old.state.intel=null;
+  assert.ok(s.restore(old));assert.equal(s.state.intel,null);
+  const fresh=makeLevel(level,makeSim);
+  for(const g of fresh.state.guards){g.hp=0;g.mode='down';g.discovered=true;}
+  fresh.state.paused=false;
+  Object.assign(fresh.state.agents[0],fresh.objective);fresh.tick(.01);
+  assert.equal(fresh.state.carrier,0);
+  fresh.state.agents.forEach(a=>Object.assign(a,fresh.exit));fresh.tick(.01);
+  assert.equal(fresh.state.phase,'won',id);
+  assert.equal(fresh.state.intel.collected,false,id);
  }
 });

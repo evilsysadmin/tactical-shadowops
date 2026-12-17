@@ -2462,10 +2462,14 @@ try{
   await editor.locator('[data-edit-candidate="'+afterDrag[2]+'"]').click();
   const reordered=[afterDrag[2],afterDrag[1],afterDrag[0],...afterDrag.slice(3)];
   assert.deepEqual(await serials(rack),reordered,'slot-first editing can reorder the existing display');
+  // Select an actual reserve serial after the preceding drag and reorder;
+  // the original demoted unit may have returned to the main rack.
+  const reserveReplacement=Array.from({length:23},(_,i)=>i+1).find(serial=>!reordered.includes(serial));
+  assert.ok(Number.isInteger(reserveReplacement));
   await editor.locator('[data-edit-slot="0"]').click();
-  await editor.getByRole('searchbox').fill('#'+demoted);
-  await editor.locator('[data-edit-candidate="'+demoted+'"]').click();
-  const finalOrder=[demoted,...reordered.slice(1)];
+  await editor.getByRole('searchbox').fill('#'+reserveReplacement);
+  await editor.locator('[data-edit-candidate="'+reserveReplacement+'"]').click();
+  const finalOrder=[reserveReplacement,...reordered.slice(1)];
   assert.deepEqual(await serials(rack),finalOrder);
   assert.match(await editor.locator('.depot-edit-status').textContent(),/Cambio guardado/);
   await editor.getByRole('button',{name:'Terminar edición',exact:true}).click();

@@ -2109,6 +2109,34 @@ try{
   await archive.getByRole('button',{name:'Cerrar archivo de personal'}).click();
   assert.ok(await archive.isHidden());
  }finally{await personnelPage.close();}
+ // A signed recruit can swap into the briefing and survive an actual reload.
+ const companyPage=await browser.newPage({viewport:{width:1280,height:800}});
+ try{
+  const key='tactical-shadowops:economy:v1';
+  await companyPage.addInitScript(key=>{
+   if(sessionStorage.getItem('company-smoke-fixture'))return;
+   const roster={version:2,revision:1,members:[{serviceId:'Vega',callsign:'Vega',generation:1},{serviceId:'Echo',callsign:'Echo',generation:1},{serviceId:'merc-marea',callsign:'Marea',generation:1}],deployed:[{slot:'Vega',serviceId:'Vega'},{slot:'Echo',serviceId:'Echo'}],fallen:[]};
+   localStorage.setItem(key,JSON.stringify({version:1,starterWalletRepaired:true,balance:130,issued:0,settled:0,recruitment:{version:1,hired:[{id:'marea',serviceId:'merc-marea',signedAfterRun:0}]},companyCheckpoint:{legacyRevision:0,roster}}));
+   sessionStorage.setItem('company-smoke-fixture','1');
+  },key);
+  await companyPage.goto(url,{waitUntil:'domcontentloaded'});
+  await companyPage.locator('#mission-selection').waitFor({state:'visible',timeout:60000});
+  if(!await companyPage.locator('#free-operations').evaluate(node=>node.open))await companyPage.locator('#free-operations > summary').click();
+  await companyPage.locator('#open-briefing').click();
+  await prepare(companyPage);
+  const seat=companyPage.locator('#company-seat-0');
+  await seat.selectOption('merc-marea');
+  assert.equal(await companyPage.locator('#company-seat-1 option[value="merc-marea"]').isDisabled(),true);
+  assert.equal(await companyPage.evaluate(key=>JSON.parse(localStorage.getItem(key)).issued,key),0);
+  await companyPage.locator('#deploy-squad').click();
+  await companyPage.waitForFunction(()=>JSON.parse(localStorage.getItem('tactical-shadowops.mission.v1')||'null')?.sim.state.agents[0].serviceId==='merc-marea');
+  await companyPage.reload({waitUntil:'domcontentloaded'});
+  await companyPage.locator('#game canvas').waitFor({state:'visible'});
+  assert.equal(await companyPage.locator('#mission-briefing').isHidden(),true);
+  const wallet=await companyPage.evaluate(key=>JSON.parse(localStorage.getItem(key)),key);
+  assert.equal(wallet.balance,130);
+  assert.equal(wallet.personnelDeployment.positions[0].serviceId,'merc-marea');
+ }finally{await companyPage.close();}
  // Clinic transaction through the real hideout dialog and a persisted wound fixture.
  const clinicPage=await browser.newPage({viewport:{width:390,height:844}});
  try{

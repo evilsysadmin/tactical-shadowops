@@ -1,4 +1,5 @@
 import {normalizeRecruitment,recruitmentQuote} from './mercenaryRecruitment.js';
+import {normalizeDeploymentSelection,planDeploymentSelection,deploymentSelectionMatchesMission} from './personnelDeployment.js';
 import {normalizeSpecialOffer,nextSpecialOffer,specialOfferPlan} from './nexoSpecialEdition.js';
 import {sanitizeCampaignWounds} from './campaignMedical.js';
 import {mercenaryTreatmentQuote,mercenaryMedicalStamp} from './mercenaryMedical.js';
@@ -34,13 +35,18 @@ const count=n=>Number.isSafeInteger(n)&&n>=0?n:0;
 export function sanitizeEconomy(value,legacyChoices={}){
  const issued=count(value?.issued),equipmentUnits=normalizeEquipmentUnits(value,legacyChoices);
  const recruitment=value&&Object.hasOwn(value,'recruitment')?{recruitment:normalizeRecruitment(value.recruitment,issued)}:{};
+ // Preserve a malformed active personnel binding as null, never silently
+ // fall back to the original pair. Settled bindings need not be retained.
+ const binding=normalizeDeploymentSelection(value?.personnelDeployment);
+ const personnelDeployment=issued>count(value?.settled)&&value&&Object.hasOwn(value,'personnelDeployment')?
+  {personnelDeployment:binding?.run===issued?binding:null}:{};
  const fresh=value==null,nexoReputation=normalizeNexoReputation(value?.nexoReputation,!fresh);
  const recon=normalizeRecon(value?.recon,issued);
  const mercenaryWounds=sanitizeCampaignWounds(value?.mercenaryWounds);
  const jammerDeployment=normalizeJammerDeployment(value?.jammerDeployment,issued,count(value?.settled));
  const instances=initializeWeaponInstances(equipmentUnits.weapons,value?.weaponInstances);
  const deployment=normalizeWeaponDeployment(value?.weaponDeployment,issued,instances.ok?instances.ledger:null);
- return {...recruitment,...(Object.keys(mercenaryWounds).length?{mercenaryWounds}:{}),...(value?.mercenaryFinance?{mercenaryFinance:normalizeAdvanceFinance(value.mercenaryFinance,issued,count(value?.settled))}:{}),...(value?.mercenary?{mercenary:normalizeMercenary(value.mercenary,issued,count(value?.settled))}:{}),...(jammerDeployment?{jammerDeployment}:{}),...(deployment?{weaponDeployment:deployment}:{}),weaponInstances:instances.ok?instances.ledger:null,...(recon?{recon}:{}),balance:Number.isSafeInteger(value?.balance)&&value.balance>=0?value.balance:STARTING_CREDITS,issued,settled:Math.min(issued,count(value?.settled)),ownedWeapons:normalizeWeaponLicenses(Object.keys(equipmentUnits.weapons)).filter(id=>Object.hasOwn(equipmentUnits.weapons,id)),...(starterUnitsSold(value?.starterUnitsSold)?{starterUnitsSold:starterUnitsSold(value.starterUnitsSold)}:{}),ownedAccessories:normalizeAccessoryLicenses(Object.keys(equipmentUnits.accessories)),gadgetStock:normalizeGadgetStock(fresh?{jammers:0,vendorJammers:1}:value?.gadgetStock),ammoStock:normalizeAmmoStock(value?.ammoStock),vendorStock:fresh?initialNexoStock():normalizeVendorStock(value?.vendorStock),nexoReputation,nexoSpecialOffer:normalizeSpecialOffer(value?.nexoSpecialOffer),equipmentUnits};
+ return {...recruitment,...personnelDeployment,...(Object.keys(mercenaryWounds).length?{mercenaryWounds}:{}),...(value?.mercenaryFinance?{mercenaryFinance:normalizeAdvanceFinance(value.mercenaryFinance,issued,count(value?.settled))}:{}),...(value?.mercenary?{mercenary:normalizeMercenary(value.mercenary,issued,count(value?.settled))}:{}),...(jammerDeployment?{jammerDeployment}:{}),...(deployment?{weaponDeployment:deployment}:{}),weaponInstances:instances.ok?instances.ledger:null,...(recon?{recon}:{}),balance:Number.isSafeInteger(value?.balance)&&value.balance>=0?value.balance:STARTING_CREDITS,issued,settled:Math.min(issued,count(value?.settled)),ownedWeapons:normalizeWeaponLicenses(Object.keys(equipmentUnits.weapons)).filter(id=>Object.hasOwn(equipmentUnits.weapons,id)),...(starterUnitsSold(value?.starterUnitsSold)?{starterUnitsSold:starterUnitsSold(value.starterUnitsSold)}:{}),ownedAccessories:normalizeAccessoryLicenses(Object.keys(equipmentUnits.accessories)),gadgetStock:normalizeGadgetStock(fresh?{jammers:0,vendorJammers:1}:value?.gadgetStock),ammoStock:normalizeAmmoStock(value?.ammoStock),vendorStock:fresh?initialNexoStock():normalizeVendorStock(value?.vendorStock),nexoReputation,nexoSpecialOffer:normalizeSpecialOffer(value?.nexoSpecialOffer),equipmentUnits};
 }
 export function readEconomy(storage){
  const choices=readDeployment(storage);let data=null;
@@ -76,12 +82,25 @@ export function beginEconomyRun(storage){
 }
 // Launch transaction: the new run ID and stock debit share one persistent write.
 // A stale briefing cannot submit the same stock selection again with its old ID.
-export function beginEconomyRunWithStock(storage,selection={},expectedIssued,choices,jammers=0,jammerAllocation,sideJob,expectedMedical){
+export function beginEconomyRunWithStock(storage,selection={},expectedIssued,choices,jammers=0,jammerAllocation,sideJob,expectedMedical,personnelRequest){
  const record=readEconomy(storage);
  const reject=reason=>({accepted:false,reason,record,id:null});
  if(expectedIssued!==undefined&&expectedIssued!==record.issued)return reject('stale');
  if(sideJob&&expectedMedical!==undefined&&expectedMedical!==mercenaryMedicalStamp(record))return reject('medical-stale');
  if(record.issued===Number.MAX_SAFE_INTEGER)return reject('overflow');
+ // Do not supersede a bound personnel mission. Legacy free runs retain
+ // their existing behavior. The request is internal until lifecycle wiring.
+ if(Object.hasOwn(record,'personnelDeployment'))return reject('personnel-active');
+ let personnel=null;
+ if(personnelRequest!==undefined){
+  const roster=readRoster(storage);
+  if(!roster||!personnelRequest||expectedIssued!==record.issued||
+    personnelRequest.rosterRevision!==roster.revision)return reject('personnel-stale');
+  // No contracted identities until a canonical lifecycle policy is wired.
+  const planned=planDeploymentSelection(roster,record,personnelRequest.selectedIds);
+  if(!planned.ok)return reject(planned.reason);
+  personnel=planned.selection;
+ }
  if(record.mercenary?.active)return reject(record.mercenaryFinance?.advance?'advance':'active-contract');
  const patron=bindSideJob(record,sideJob,record.issued+1);
  if(!patron.ok)return reject('contract');
@@ -92,6 +111,7 @@ export function beginEconomyRunWithStock(storage,selection={},expectedIssued,cho
  const gadgets=reserveJammers(plan.record,jammers);
  if(!gadgets.accepted)return reject(gadgets.reason);
  const next={...gadgets.record,issued:record.issued+1,...(record.mercenaryFinance?{mercenaryFinance:finance.finance}:{}),...(sideJob!==undefined||record.mercenary?{mercenary:patron.state}:{})};
+ if(personnel)next.personnelDeployment=personnel;
  delete next.jammerDeployment;
  if(jammerAllocation!==undefined){
   if(!Array.isArray(jammerAllocation)||jammerAllocation.length!==2||jammerAllocation.some(v=>typeof v!=='boolean')||jammerAllocation.filter(Boolean).length!==jammers)return reject('quantity');
@@ -115,9 +135,17 @@ export function missionPayment(report,contract){
  if(contract?.fulfilled===true)items.push({label:'Contrato cumplido',credits:150});
  return {items,total:items.reduce((sum,item)=>sum+item.credits,0)};
 }
-export function settleEconomyRun(storage,id,report,contract,sideJobContext){
+export function settleEconomyRun(storage,id,report,contract,sideJobContext,personnelAgents){
+ return settleRun(storage,id,report,contract,sideJobContext,personnelAgents,false);
+}
+function settleRun(storage,id,report,contract,sideJobContext,personnelAgents,recoverMissingSnapshot){
  const record=readEconomy(storage);
  if(!Number.isSafeInteger(id)||id<=0||id!==record.issued||id<=record.settled||typeof report?.success!=='boolean')return {accepted:false,record,payment:null};
+ // Explicit failure recovery uses the bound wallet snapshot, never fabricated gameplay evidence.
+ if(Object.hasOwn(record,'personnelDeployment')&&!(recoverMissingSnapshot?
+    report.success===false&&record.personnelDeployment?.run===id:
+    deploymentSelectionMatchesMission(record.personnelDeployment,id,personnelAgents)))
+  return {accepted:false,record,payment:null};
  const patron=settleSideJob(record,id,report,sideJobContext);
  if(!patron.ok)return {accepted:false,record,payment:null};
  const finance=settleAdvance(record,id,patron.payment,patron.contractSuccess??report.success);
@@ -136,6 +164,7 @@ export function settleEconomyRun(storage,id,report,contract,sideJobContext){
  const gadgets=recoverJammers(record,id,report);if(!gadgets.ok)return {accepted:false,record,payment:null};
  const delivery=settleNexoSupply({...record,gadgetStock:gadgets.stock},id,report);
  const next={...record,...delivery,nexoSpecialOffer:nextSpecialOffer(record,id,report,delivery.nexoReputation),equipmentUnits,weaponInstances:worn.ledger,balance:record.balance+payment.total,settled:id,...(record.mercenaryFinance?{mercenaryFinance:finance.finance}:{}),...(record.mercenary?{mercenary:patron.state}:{})};delete next.jammerDeployment;
+ delete next.personnelDeployment;
  // Only a bound contract with a successful extraction supplies new medical evidence.
  // A failed or missing-save settlement must not erase the previous record.
  if(record.mercenary?.active?.run===id&&report.success===true){
@@ -151,6 +180,7 @@ export const ACTIVE_MISSION_KEY='tactical-shadowops.mission.v1';
 export function lostContractRecoveryStatus(storage){
  const record=readEconomy(storage),active=record.mercenary?.active,advance=record.mercenaryFinance?.advance;
  if(!active)return {available:false,reason:'no-active-contract'};
+ if(record.personnelDeployment===null)return {available:false,reason:'invalid-personnel'};
  if(active.run!==record.issued||active.run<=record.settled||
     (advance&&(advance.id!==active.id||advance.run!==active.run)))return {available:false,reason:'inconsistent-run'};
  try{
@@ -163,7 +193,7 @@ export function recoverLostContract(storage,expectedRun){
  if(!status.available||status.run!==expectedRun)return {accepted:false,record,payment:null,reason:status.available?'stale':status.reason};
  const job=SIDE_JOBS.find(j=>j.id===status.id);
  if(!job)return {accepted:false,record,payment:null,reason:'contract'};
- return settleEconomyRun(storage,status.run,{success:false,funding:'salvage'},null,{id:job.id,scenario:job.scenario});
+ return settleRun(storage,status.run,{success:false,funding:'salvage'},null,{id:job.id,scenario:job.scenario},undefined,true);
 }
 // Preserve the original bytes before explicitly closing a syntactically
 // damaged snapshot. A parseable save may still be recoverable by a later
@@ -201,7 +231,7 @@ export function recoverCorruptContract(storage,expectedRun){
  }catch{return reject('storage');}
  // Do not remove the original until the wallet closure commits. A failed
  // settlement leaves both copies intact and permits an explicit retry.
- const result=settleEconomyRun(storage,status.run,{success:false,funding:'salvage'},null,{id:job.id,scenario:job.scenario});
+ const result=settleRun(storage,status.run,{success:false,funding:'salvage'},null,{id:job.id,scenario:job.scenario},undefined,true);
  if(!result.accepted)return result;
  let cleanupPending=true;
  try{
@@ -213,6 +243,7 @@ export function recoverCorruptContract(storage,expectedRun){
 export function fundedMissionRecoveryStatus(storage){
  const record=readEconomy(storage),advance=record.mercenaryFinance?.advance,active=record.mercenary?.active;
  if(!advance||advance.run===null)return {available:false,reason:'no-funded-run'};
+ if(record.personnelDeployment===null)return {available:false,reason:'invalid-personnel'};
  if(!active||active.id!==advance.id||active.run!==advance.run||
     record.issued!==advance.run||record.settled>=advance.run)return {available:false,reason:'inconsistent-run'};
  try{
@@ -227,7 +258,7 @@ export function recoverLostFundedMission(storage,expectedRun){
  if(!job)return {accepted:false,record,payment:null,reason:'contract'};
  // No fabricated equipment usage or recovered loot. Failure settlement
  // closes the original run, applies its reputation loss and retains debt.
- return settleEconomyRun(storage,status.run,{success:false,funding:'salvage'},null,{id:job.id,scenario:job.scenario});
+ return settleRun(storage,status.run,{success:false,funding:'salvage'},null,{id:job.id,scenario:job.scenario},undefined,true);
 }
 
 // All purchases use the same persistent record as mission payouts. A failed

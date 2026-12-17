@@ -1,6 +1,7 @@
 import {normalizeWeaponDeployment} from './weaponInstanceAssignment.js';
 import {validateWeaponInstances,isWeaponIdentified} from './weaponInstances.js';
 import {weaponDefinition} from './loadout.js';
+import {visibleWeaponConfiguration} from './weaponConfiguration.js';
 import {weaponAppearancePreview,mountWeaponAppearanceImages} from './weaponPatina.js';
 import {ownedAppearanceSeed,validLootAppearanceSeed} from './lootAppearance.js';
 // Presentation snapshot, taken only on real deployment or verified resume.
@@ -15,7 +16,10 @@ export function captureFieldWeaponIdentities(wallet,run){
  const slots={};
  for(const name of ['Vega','Echo'])for(const key of ['primary','secondary']){
   const unit=bySerial.get(binding.assignments[name][key]);
-  if(isWeaponIdentified(unit))slots[name+':'+key]={serial:unit.serial,model:unit.model,nickname:unit.nickname??'',uses:unit.serviceRecord?.uses??0,...(validLootAppearanceSeed(unit.appearanceSeed)?{appearanceSeed:unit.appearanceSeed}:{})};
+  if(isWeaponIdentified(unit)){
+   const configuration=visibleWeaponConfiguration(unit);
+   slots[name+':'+key]={serial:unit.serial,model:unit.model,nickname:unit.nickname??'',uses:unit.serviceRecord?.uses??0,...(configuration?{configuration}:{}),...(validLootAppearanceSeed(unit.appearanceSeed)?{appearanceSeed:unit.appearanceSeed}:{})};
+  }
  }
  return {run,slots};
 }

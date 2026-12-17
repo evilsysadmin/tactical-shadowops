@@ -11,3 +11,10 @@ export function intelWindowNotice(state){
  const left=intelRoundsRemaining(state);
  return left===0&&state.turn.round===state.intel.expiresAtRound?'Ventana de inteligencia secundaria agotada. El objetivo principal sigue disponible.':left===3?'Inteligencia secundaria: quedan 3 rondas para recuperarla.':'';
 }
+
+// A single explicit game-device reward can extend an open opportunity.
+export function extendIntelWindow(state,deviceId){
+ const intel=state?.intel,left=intelRoundsRemaining(state);
+ if(left===null||left<=0||intel.extensionUsed||!intel.extensionDevice||intel.extensionDevice!==deviceId)return false;
+ intel.expiresAtRound+=3;intel.extensionUsed=true;return true;
+}

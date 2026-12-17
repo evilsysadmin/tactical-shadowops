@@ -1637,13 +1637,17 @@ try{
     const hovered=nav.querySelector('[data-nexo-service="identify"]');
     return [active,hovered].map(button=>{
      const style=getComputedStyle(button);
-     return {pressed:button.getAttribute('aria-pressed'),background:style.backgroundImage,shadow:style.boxShadow};
+     return {pressed:button.getAttribute('aria-pressed'),background:style.backgroundImage,shadow:style.boxShadow,border:style.borderTopColor};
     });
    });
    assert.equal(styles[0].pressed,'true');
    assert.equal(styles[1].pressed,'false');
    assert.notEqual(styles[0].background,styles[1].background,artState+' selection differs from hover');
    assert.notEqual(styles[0].shadow,styles[1].shadow,artState+' selection retains its persistent marker');
+   if(artState==='ready'){
+    assert.equal(styles[0].border,'rgba(0, 0, 0, 0)','selected furniture has no rectangular frame');
+    assert.equal(styles[1].border,'rgba(0, 0, 0, 0)','hover lights the furniture without a rectangular frame');
+   }
   }
   await stations.evaluate(nav=>{nav.dataset.nexoStationArt='ready';});
   await stockPage.setViewportSize({width:390,height:844});
@@ -1658,6 +1662,13 @@ try{
    return a.height>=70&&a.height<=95&&a.bottom<=b.top+1&&b.bottom<=card.closest('details').getBoundingClientRect().bottom+1;
   });
   assert.ok(supplyCounter,'supply art and trade actions share the counter');
+  const shelf=await stockPage.locator('[data-stock-offer="norinco-surplus"]').evaluate(card=>{
+   const title=getComputedStyle(card.querySelector('strong')),actions=card.querySelector('.market-stock-actions');
+   const buttons=[...actions.querySelectorAll('button')].map(button=>button.getBoundingClientRect());
+   return {titleBorder:parseFloat(title.borderBottomWidth),width:actions.clientWidth,buttonWidths:buttons.map(b=>b.width),minHeight:Math.min(...buttons.map(b=>b.height))};
+  });
+  assert.equal(shelf.titleBorder,0,'supply labels no longer divide each item with a form heading');
+  assert.ok(shelf.minHeight>=44&&shelf.buttonWidths.every(w=>w<shelf.width*.65),'compact trade controls retain accessible targets '+JSON.stringify(shelf));
   await captureNexo(stockPage,'supplies-1280',roomSource);
   await buy.click();await buy.click();
   assert.equal(await stockPage.locator('#fixer-market').getAttribute('data-nexo-reaction'),'confirmed');

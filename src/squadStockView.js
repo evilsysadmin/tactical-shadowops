@@ -1,4 +1,5 @@
 import {mountDepotArt} from './depotArt.js';
+import {mountRackMaterials} from './rackMaterials.js';
 import {visibleWeaponConfiguration,weaponConfigurationLabel} from './weaponConfiguration.js';
 import {renderWeaponService,weaponServiceSummary} from './weaponServiceView.js';
 import {ownedAppearanceSeed,validLootAppearanceSeed} from './lootAppearance.js';
@@ -599,6 +600,7 @@ function renderDepotRoom(container,groups,options,wallet){
  }
  room.append(stations);
  const {reserve,editor,controls}=renderLiveRack(room,container,groups.find(group=>group.id==='weapons'),options,wallet);
+ mountRackMaterials(room,reserve);
  for(const id of ['accessories','ammo'])renderSupplyTags(room,container,groups.find(group=>group.id===id));
  const scene=stockNode('div','depot-rack-scene');scene.append(room,controls,editor);
  container.append(scene,reserve);

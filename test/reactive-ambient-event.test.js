@@ -1,0 +1,40 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {activePowerEvent,startPowerEventOnIntel,powerEventNotice} from '../src/ambientEvent.js';
+import {makeLevel,levelById,parseLevel} from '../src/levels.js';
+import {makeSim} from '../src/sim.js';
+const setup=(mode='turns')=>{
+ const s=makeLevel(levelById('hotel-v1'),makeSim,{mode});
+ for(const g of s.state.guards)Object.assign(g,{hp:0,mode:'down',discovered:true,missed:true});
+ s.state.paused=false;
+ return s;
+};
+test('Hotel event starts only upon optional intel pickup and lasts three rounds',()=>{
+ const s=setup();s.state.turn.round=9;
+ const light=s.lightAt(16.5,10);assert.ok(light>0);
+ assert.equal(activePowerEvent(s.state),null);
+ assert.equal(startPowerEventOnIntel(s.state),false);
+ Object.assign(s.state.agents[0],{x:s.state.intel.x,y:s.state.intel.y});
+ s.state.turn.stage='action';s.state.turn.remaining=.3;s.tick(.01);
+ assert.equal(s.state.intel.collected,true);
+ assert.equal(s.state.powerEvent.startRound,9);assert.equal(s.state.powerEvent.endRound,12);
+ assert.ok(activePowerEvent(s.state));assert.equal(s.lightAt(16.5,10),0);
+ assert.match(s.state.events.at(-1).msg,/Avería ambiental/);
+ assert.equal(s.state.blackouts,0);assert.ok(s.state.security.breakers.every(b=>!b.hacked));
+ const restored=setup();assert.ok(restored.restore(s.snapshot()));
+ assert.equal(restored.lightAt(16.5,10),0);
+ restored.state.turn.round=12;assert.equal(activePowerEvent(restored.state),null);
+ assert.equal(restored.lightAt(16.5,10),light);assert.match(powerEventNotice(restored.state),/resuelta/);
+ assert.equal(startPowerEventOnIntel(restored.state),false);
+});
+test('reactive events preserve legacy saves, realtime, and validate authored rules',()=>{
+ const s=setup(),snap=s.snapshot();delete snap.state.powerEvent;
+ assert.ok(s.restore(snap));assert.equal(startPowerEventOnIntel(s.state),false);
+ assert.equal(setup('realtime').state.powerEvent,undefined);
+ const raw=JSON.parse(readFileSync(new URL('../src/maps/hotel.json',import.meta.url)));
+ assert.throws(()=>parseLevel({...raw,intel:null}),/ambient power event/);
+ assert.throws(()=>parseLevel({...raw,powerEvent:{...raw.powerEvent,durationRounds:5}}),/ambient power event/);
+ assert.throws(()=>parseLevel({...raw,powerEvent:{...raw.powerEvent,startRound:3}}),/ambient power event/);
+ assert.throws(()=>parseLevel({...raw,requiresIntel:true}),/ambient power event/);
+});

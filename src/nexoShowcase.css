@@ -443,6 +443,23 @@
  background:repeating-linear-gradient(110deg,#b6a58b09 0 1px,transparent 1px 5px),linear-gradient(140deg,#424239,#252d29);
  border:1px solid #827356;box-shadow:inset 0 0 18px #0008,0 3px 6px #0005;
 }
+/* Different physical work surfaces, without disclosing any hidden unit data.
+   Identification uses a cool illuminated inspection mat; maintenance uses
+   a worn, warm timber bench. Both keep the same existing art viewport. */
+#fixer-market[data-nexo-mode=identify] .nexo-workbench-surface{
+ background:radial-gradient(ellipse at 50% 34%,#9fbab82b,transparent 68%),
+ repeating-linear-gradient(90deg,#adc6bd13 0 1px,transparent 1px 24px),
+ repeating-linear-gradient(0deg,#adc6bd13 0 1px,transparent 1px 24px),
+ linear-gradient(145deg,#344746,#192a2d);
+ border-color:#728b82;box-shadow:inset 0 0 0 3px #16252580,inset 0 0 18px #0007,0 3px 6px #0005;
+}
+#fixer-market[data-nexo-mode=maintain] .nexo-workbench-surface{
+ background:radial-gradient(ellipse at 44% 30%,#e0b37429,transparent 68%),
+ repeating-linear-gradient(0deg,transparent 0 17px,#1c130e40 18px 19px,transparent 20px 34px),
+ repeating-linear-gradient(98deg,#d2b1850b 0 1px,transparent 1px 5px),
+ linear-gradient(135deg,#594632,#302820);
+ border-color:#967951;box-shadow:inset 0 0 0 3px #211a1480,inset 0 0 18px #0007,0 3px 6px #0005;
+}
 #fixer-market #market-accessories [data-accessory-offer] .weapon-art-viewport{
  background:radial-gradient(ellipse at 50% 40%,#51504480,transparent 74%);
 }
@@ -752,6 +769,18 @@
  #fixer-market :is(#market-stock-list,#market-accessories .market-stock-list)[data-catalog=grid]{padding:4px;}
 }
 
+
+/* A physically displayed supply stays in color regardless of the player's
+   funds. Actual transaction availability belongs to the native controls. */
+#fixer-market #market-stock-list [data-stock-offer][data-market-unavailable=true]{
+ filter:none;
+}
+#fixer-market #market-stock-list [data-stock-offer][data-market-unavailable=true] .market-price:not([data-basic=true]){
+ color:#382919;
+}
+#fixer-market #market-stock-list [data-stock-offer] .market-stock-actions button:disabled{
+ opacity:1;color:#a6a8a6;background:#20272b;border-color:#434849;
+}
 
 /* On a roomy desktop, supplies sit on the shared counter rather than in
    full-width transaction forms. Match the stock-list selector explicitly

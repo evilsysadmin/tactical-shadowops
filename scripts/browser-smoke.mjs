@@ -1682,6 +1682,18 @@ try{
   });
   assert.equal(shelf.titleBorder,0,'supply labels no longer divide each item with a form heading');
   assert.ok(shelf.minHeight>=44&&shelf.buttonWidths.every(w=>w<shelf.width*.65),'compact trade controls retain accessible targets '+JSON.stringify(shelf));
+  const unavailableSupply=stockPage.locator('[data-stock-offer="magnum-select"]');
+  assert.equal(await unavailableSupply.getAttribute('data-market-unavailable'),'true');
+  assert.ok(await unavailableSupply.locator('[data-stock-buy]').isDisabled());
+  assert.ok(await unavailableSupply.locator('[data-stock-sell]').isDisabled());
+  const displayedSupply=await unavailableSupply.evaluate(card=>({
+   filter:getComputedStyle(card).filter,
+   priceColor:getComputedStyle(card.querySelector('.market-price')).color,
+   disabledOpacity:getComputedStyle(card.querySelector('[data-stock-buy]')).opacity
+  }));
+  assert.equal(displayedSupply.filter,'none','unaffordable merchandise keeps its original artwork colors');
+  assert.equal(displayedSupply.priceColor,'rgb(56, 41, 25)','price remains legible on its physical tag');
+  assert.equal(displayedSupply.disabledOpacity,'1','disabled controls remain legible without enabling transactions');
   await captureNexo(stockPage,'supplies-1280',roomSource);
   await buy.click();await buy.click();
   assert.equal(await stockPage.locator('#fixer-market').getAttribute('data-nexo-reaction'),'confirmed');
@@ -2371,6 +2383,8 @@ try{
   assert.equal(await sizingNexo.locator('[data-service-serial]').count(),1);
   await workbench.selectOption('4');
   const initialArt=await artDimensions(4);
+  const inspectionSurface=await sizingNexo.locator('.nexo-workbench-surface').evaluate(node=>getComputedStyle(node).backgroundImage);
+  assert.match(inspectionSurface,/repeating-linear-gradient/);
   await captureNexo(identificationPage,'analysis-1280');
   await sizingNexo.getByRole('button',{name:'Unidad anterior'}).click();
   assert.equal(await workbench.inputValue(),'3');
@@ -2440,6 +2454,9 @@ try{
   await nexo.locator('[data-nexo-service="maintain"]').click();
   assert.equal(await nexo.locator('[data-service-serial="4"]').count(),0);
   assert.match(await nexo.locator('[data-service-serial="3"]').textContent(),/23\/100/);
+  const maintenanceSurface=await nexo.locator('.nexo-workbench-surface').evaluate(node=>getComputedStyle(node).backgroundImage);
+  assert.notEqual(maintenanceSurface,inspectionSurface,'inspection and maintenance use distinct physical surfaces');
+  await captureNexo(identificationPage,'maintenance-1280');
   await nexo.locator('[data-nexo-service="identify"]').click();
   await pending.locator('[data-nexo-action="identify"]').press('Enter');
   assert.equal(await identificationPage.evaluate(()=>document.activeElement?.dataset.nexoService),'identify','finishing the final item returns focus to the service tab');

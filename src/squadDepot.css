@@ -414,6 +414,13 @@
 #squad-stock #stock-list .depot-rack-empty{pointer-events:none;visibility:hidden;}
 #squad-stock #stock-list[data-rack-editing=true] .depot-rack-empty{visibility:visible;pointer-events:auto;color:#f4d28a;font-size:clamp(16px,2vw,28px);display:grid;place-items:center;}
 
+
+#squad-stock .depot-individual-art{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none}
+#squad-stock .depot-individual-art[hidden]{display:none}
+#squad-stock .depot-rack-sprite[data-art-state=individual]{background-image:none}
+#squad-stock .depot-rack-sprite[data-art-state=individual] .depot-patina-overlay{display:none}
+
+
 /* Inspect the existing individual record in situ, beside the physical rack. */
 #squad-stock .depot-rack-facts{display:grid;gap:6px;min-width:0;}
 #squad-stock .depot-facts-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:0;}

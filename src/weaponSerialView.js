@@ -2,17 +2,14 @@ import {chooseDeploymentSerial,deploymentSerialOptions,captureDeployment} from '
 import {planWeaponInstanceAssignments} from './weaponInstanceAssignment.js';
 import {SPECIAL_EDITION} from './nexoSpecialEdition.js';
 import {ownedAppearanceSeed} from './lootAppearance.js';
-import {weaponPatinaLabel,weaponPatinaSvg} from './weaponPatina.js';
+import {weaponAppearancePreview,mountWeaponAppearanceImages} from './weaponPatina.js';
 import {weaponDefinition} from './loadout.js';
-const FAMILY_PREVIEW=Object.freeze({pistols:new URL('./rack-pistol.svg',import.meta.url).href,smgs:new URL('./rack-smg.svg',import.meta.url).href});
 // Use only the exact serial and approved fallback geometry. An unanalysed
 // unit must never leak its model or cosmetic details via this preview.
 export function serialAppearancePreview(unit,model){
  if(!unit?.identified)return null;
  const family=weaponDefinition(model)?.category;
- if(!family||!Object.hasOwn(FAMILY_PREVIEW,family))return null;
- const overlay=weaponPatinaSvg(family,ownedAppearanceSeed(unit),unit.serviceUses);
- return overlay?{base:FAMILY_PREVIEW[family],overlay,label:weaponPatinaLabel(ownedAppearanceSeed(unit),unit.serviceUses)}:null;
+ return weaponAppearancePreview(model,family,ownedAppearanceSeed(unit),unit.serviceUses);
 }
 
 // Only reveal characteristics of analysed units.
@@ -48,9 +45,7 @@ export function createWeaponSerialView({anchor,getSim,getIndex,getWallet,getKey,
   select.value=selected===null?'':String(selected);select.disabled=!allowed||!options.length;
   const visual=serialAppearancePreview(actual,slot.weapon);
   preview.replaceChildren();preview.hidden=!visual;
-  if(visual){for(const [src,kind] of [[visual.base,'base'],['data:image/svg+xml;charset=utf-8,'+encodeURIComponent(visual.overlay),'overlay']]){
-   const image=document.createElement('img');image.alt='';image.className='armory-serial-'+kind;image.src=src;preview.append(image);
-  }}
+  if(visual)mountWeaponAppearanceImages(preview,visual,{baseClass:'armory-serial-base',overlayClass:'armory-serial-overlay'});
   const appearance=visual?.label??'';
   note.textContent=(allowed?'El ejemplar elegido conserva su estado y se reserva al desplegar.':'Operación iniciada: selección bloqueada.')+(appearance?' · '+appearance:'');
  }

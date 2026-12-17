@@ -5,6 +5,11 @@ on:
     paths:
       - 'compose.yaml'
       - 'Dockerfile'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'index.html'
+      - 'src/**'
+      - 'public/**'
       - '.dockerignore'
       - 'backend/**'
       - 'infra/**'

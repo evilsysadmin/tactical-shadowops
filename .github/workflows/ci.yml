@@ -23,19 +23,21 @@ jobs:
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
       - name: Check browser smoke syntax
         run: node --check scripts/browser-smoke.mjs
-      # Cache downloads only; npm still resolves and installs dependencies.
+      # Cache downloads only; npm ci consumes the committed dependency graph.
       - name: Restore npm downloads
         uses: actions/cache@v4
         with:
           path: ~/.npm
-          key: tactical-npm-${{ runner.os }}-${{ runner.arch }}-node22-${{ hashFiles('package.json') }}
+          key: tactical-npm-${{ runner.os }}-${{ runner.arch }}-node22-${{ hashFiles('package-lock.json') }}
       - name: Install dependencies
-        run: npm install --no-audit --no-fund
+        run: npm ci --no-audit --no-fund
       - name: Test simulation
         run: npm test
       - name: Build

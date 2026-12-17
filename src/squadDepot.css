@@ -384,3 +384,22 @@
 #squad-stock .depot-rack-sprite[data-art-state=model] .depot-patina-overlay{display:none}
 #squad-stock .depot-individual-preview{width:min(220px,100%);height:104px;justify-self:start;transform:none}
 #squad-stock .depot-record .depot-patina-label{color:#c6b994}
+
+/* The station plaque itself is the edit entry. Keep the mobile inspection
+   picker, but no redundant desktop toolbar when the station can edit. */
+#squad-stock #stock-list .depot-rack-unit .depot-rack-unknown{position:absolute;top:2px;right:2px;z-index:2;display:grid;place-items:center;min-width:16px;height:16px;border:1px solid #c6a66c;border-radius:3px;background:#1a231c;color:#f5d490;font:700 11px/1 monospace;pointer-events:none;}
+#squad-stock .depot-edit-unknown{color:#f5d490;font-weight:700;}
+#squad-stock #stock-list .depot-station[data-depot-station=weapons][aria-expanded=true] .depot-station-label{border-color:#e4c57e;color:#ffe4a0;}
+#squad-stock #stock-list[data-rack-editing=true] .depot-rack-controls[data-station-editor=true]{display:none;}
+@media(min-width:601px){
+ #squad-stock #stock-list .depot-rack-controls[data-station-editor=true]{display:none;}
+}
+@media(min-width:901px){
+ #squad-stock #stock-list .depot-rack-scene:has(.depot-rack-controls[data-station-editor=true]) .depot-inline-editor{bottom:8px;}
+}
+
+/* The weapon-station button must have its own unobstructed hit target:
+   the physical serial buttons above it remain independently inspectable. */
+@media(min-width:601px){
+ #squad-stock #stock-list .depot-station[data-rack-editor-entry=true]{top:69%;height:18%;min-height:44px;padding:0 2%;align-items:center;}
+}

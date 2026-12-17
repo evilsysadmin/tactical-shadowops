@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {personnelArchive,personnelContactDirectory,recruitmentBlockMessage} from '../src/personnelView.js';
+import {personnelArchive,personnelContactDirectory,recruitmentBlockMessage,contactStartingAptitudes} from '../src/personnelView.js';
 import {initialRoster,planRosterReplacement} from '../src/operativeRoster.js';
 test('archive preserves independent veteran and replacement records',()=>{
  const roster=planRosterReplacement(initialRoster(),['Vega'],'Black Envelope').roster;
@@ -43,4 +43,19 @@ test('unavailable recruitment explains the actual transaction reason without cla
  assert.match(recruitmentBlockMessage('capacity'),/capacidad/);
  assert.match(recruitmentBlockMessage(undefined),/no disponible/);
  assert.match(recruitmentBlockMessage('constructor'),/no disponible/);
+});
+
+import {baseSkills,SKILL_BASE} from '../src/skills.js';
+import {recruitmentContacts} from '../src/mercenaryRecruitment.js';
+test('every contact dossier projects the real engine starting aptitudes without inventing training',()=>{
+ for(const profile of recruitmentContacts){
+  const rows=contactStartingAptitudes(profile.id),skills=baseSkills('merc-'+profile.id);
+  assert.equal(rows.length,2);
+  assert.equal(rows.reduce((sum,row)=>sum+row.bonus,0),16);
+  for(const row of rows){assert.equal(row.value,skills[row.id]);assert.equal(row.bonus,row.value-SKILL_BASE);assert.ok(row.effect);}
+ }
+ assert.deepEqual(contactStartingAptitudes('Vega'),[]);
+ assert.deepEqual(contactStartingAptitudes('constructor'),[]);
+ const marea=personnelContactDirectory({issued:0}).find(row=>row.id==='marea');
+ assert.equal(marea.aptitudes[0].name,'Medicina');assert.equal(marea.aptitudes[0].value,62);
 });

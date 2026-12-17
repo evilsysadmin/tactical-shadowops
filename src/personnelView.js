@@ -2,6 +2,7 @@ import {recruitmentContacts,normalizeRecruitment} from './mercenaryRecruitment.j
 import {validateRoster} from './operativeRoster.js';
 import {companyDeployment,validateCompanyRoster} from './companyRoster.js';
 import {operativeCareer,rankFor} from './career.js';
+import {SKILLS,baseSkills,SKILL_BASE} from './skills.js';
 // Character copy is attached to a person, never to a reused squad slot.
 const FOUNDERS=Object.freeze({
  Vega:Object.freeze({tag:'Equipo fundador',history:'Cerraba la marcha en convoyes de evacuación. Sigue contando a los suyos antes de dar una salida por segura.'}),
@@ -35,12 +36,17 @@ export function personnelArchive(roster,career,wallet){
 }
 // Read-only contact directory: a signed contract is not proof of readiness,
 // assignment or survival. Never derive such lifecycle states from a fee.
+export function contactStartingAptitudes(contactId){
+ if(!recruitmentContacts.some(profile=>profile.id===contactId))return [];
+ const levels=baseSkills('merc-'+contactId);
+ return SKILLS.filter(({id})=>levels[id]>SKILL_BASE).map(({id,name,effect})=>({id,name,effect,value:levels[id],bonus:levels[id]-SKILL_BASE})).sort((a,b)=>b.bonus-a.bonus);
+}
 export function personnelContactDirectory(wallet){
  const issued=wallet?.issued;
  const valid=Number.isSafeInteger(issued)&&issued>=0;
  const ledger=valid?(Object.hasOwn(wallet,'recruitment')?normalizeRecruitment(wallet.recruitment,issued):{version:1,hired:[]}):null;
  const signed=new Set(ledger?.hired.map(row=>row.id)??[]);
- return recruitmentContacts.map(profile=>({...profile,contractStatus:!ledger?'unknown':signed.has(profile.id)?'signed':'unsigned'}));
+ return recruitmentContacts.map(profile=>({...profile,aptitudes:contactStartingAptitudes(profile.id),contractStatus:!ledger?'unknown':signed.has(profile.id)?'signed':'unsigned'}));
 }
 // Explain the transaction's actual result without reimplementing eligibility.
 export function recruitmentBlockMessage(reason){
@@ -84,6 +90,18 @@ export function createPersonnelView(el,read,actions){
   contract.textContent=profile.contractStatus==='signed'?'Contrato registrado':profile.contractStatus==='unsigned'?'Firma prevista: '+profile.fee+' CR':'Estado del contrato no disponible';label.append(contract);
   history.textContent=profile.history;terms.className='personnel-origin';terms.textContent=profile.terms;
   file.append(label,history,terms);
+  if(profile.aptitudes.length){
+   const heading=doc.createElement('p'),list=doc.createElement('dl'),note=doc.createElement('p');
+   heading.className='personnel-origin';heading.textContent='Aptitudes de partida';
+   list.className='personnel-aptitudes';list.dataset.contactAptitudes=profile.id;
+   for(const aptitude of profile.aptitudes){
+    const term=doc.createElement('dt'),value=doc.createElement('dd');
+    term.textContent=aptitude.name;value.textContent=aptitude.value+' (+ '+aptitude.bonus+')';value.title=aptitude.effect;
+    list.append(term,value);
+   }
+   note.className='personnel-aptitude-note';note.textContent='Base general: 50. El resto se desarrolla con experiencia y entrenamiento.';
+   file.append(heading,list,note);
+  }
   if(actions&&profile.contractStatus==='unsigned'){
    const quote=actions.quote(profile.id);
    const button=doc.createElement('button');button.type='button';button.className='secondary';

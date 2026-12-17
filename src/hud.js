@@ -1,4 +1,4 @@
-import {maxHealth,damageFactor,detectionFactor,takedownNoiseFactor,medkitHealing,reviveHealing,SKILL_BASE} from './skills.js';
+import {maxHealth,damageFactor,detectionFactor,takedownNoiseFactor,medkitHealing,reviveHealing,reviveAp,SKILL_BASE} from './skills.js';
 import {hackAp,hackSeconds} from './security.js';
 import {NOISE} from './noise.js';
 // Only display states derived from the actual simulation.
@@ -31,7 +31,7 @@ export function skillBenefit(id,skills){
   resistance:()=>maxHealth(skills)+' HP máx.',
   marksmanship:()=>signedPercent(damageFactor(skills))+' daño',
   stealth:()=>signedPercent(detectionFactor(skills))+' velocidad de detección · '+(NOISE.takedown*takedownNoiseFactor(skills)).toFixed(2)+' u ruido de derribo',
-  medicine:()=>medkitHealing(skills)+' HP botiquín · '+reviveHealing(skills)+' HP reanimación (antes del límite de salud)',
+  medicine:()=>medkitHealing(skills)+' HP botiquín · '+reviveHealing(skills)+' HP reanimación (antes del límite de salud)'+(reviveAp(skills)===1?' · Reanimar: 1 AP':''),
   intelligence:()=>hackAp(skills)+' AP o '+hackSeconds(skills).toFixed(2)+' s por hackeo sin tarjeta'
  }[id];
  return typeof detail==='function'?n+' · '+detail():String(n);

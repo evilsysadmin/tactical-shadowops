@@ -2149,12 +2149,16 @@ try{
   assert.equal(wallet.balance,130);
   assert.equal(wallet.personnelDeployment.positions[0].serviceId,'merc-marea');
   const mareaButton=companyPage.getByRole('button',{name:'Seleccionar Marea',exact:true});
+  await companyPage.locator('#initial-0').waitFor({state:'visible'});
+  assert.equal(await companyPage.locator('#initial-0').textContent(),'M');
+  assert.equal(await companyPage.locator('#portrait-0').evaluate(canvas=>canvas.hidden),true);
   await mareaButton.waitFor({state:'visible'});
   await companyPage.locator('#abort-mission').waitFor({state:'visible',timeout:60000});
   companyPage.once('dialog',dialog=>dialog.accept());
   await companyPage.locator('#abort-mission').click();
   await companyPage.locator('#report').waitFor({state:'visible',timeout:60000});
   assert.match(await companyPage.locator('#report-squad').textContent(),/Marea/);
+  assert.equal(await companyPage.locator('#report-portrait-0').textContent(),'M');
   const closed=await companyPage.evaluate(key=>JSON.parse(localStorage.getItem(key)),key);
   assert.equal(closed.settled,1);
   assert.equal(closed.balance,130);

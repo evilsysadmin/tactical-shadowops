@@ -376,3 +376,16 @@
 @media(max-width:900px){
  #squad-stock #stock-list .depot-rack-scene .depot-inline-editor{position:static;}
 }
+
+/* The station plaque itself is the edit entry. Keep the mobile inspection
+   picker, but no redundant desktop toolbar when the station can edit. */
+#squad-stock #stock-list .depot-rack-unit .depot-rack-unknown{position:absolute;top:2px;right:2px;z-index:2;display:grid;place-items:center;min-width:16px;height:16px;border:1px solid #c6a66c;border-radius:3px;background:#1a231c;color:#f5d490;font:700 11px/1 monospace;pointer-events:none;}
+#squad-stock .depot-edit-unknown{color:#f5d490;font-weight:700;}
+#squad-stock #stock-list .depot-station[data-depot-station=weapons][aria-expanded=true] .depot-station-label{border-color:#e4c57e;color:#ffe4a0;}
+#squad-stock #stock-list[data-rack-editing=true] .depot-rack-controls[data-station-editor=true]{display:none;}
+@media(min-width:601px){
+ #squad-stock #stock-list .depot-rack-controls[data-station-editor=true]{display:none;}
+}
+@media(min-width:901px){
+ #squad-stock #stock-list .depot-rack-scene:has(.depot-rack-controls[data-station-editor=true]) .depot-inline-editor{bottom:8px;}
+}

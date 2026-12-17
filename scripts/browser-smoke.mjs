@@ -353,7 +353,8 @@ try{
  assert.deepEqual(await liveRack.locator('.depot-rack-sprite').evaluateAll(nodes=>nodes.map(node=>node.dataset.visibleModel)),['kyonshang','kyonshang']);
  assert.deepEqual(await liveRack.locator('.depot-rack-model-name').allTextContents(),['Kyonshang','Kyonshang']);
  const rackCount=page.locator('#stock-list .depot-rack-controls .depot-rack-count');
- assert.equal(await rackCount.textContent(),'Editar bastidor · 2/9');
+ assert.equal(await rackCount.textContent(),'2 armas');
+ assert.equal(await rackCount.isVisible(),false,'the station plaque replaces the extra desktop editor button');
  await liveRack.locator('[data-rack-serial="2"]').click();
  assert.ok(await starterStock.locator('[data-stock-serial="2"]').isVisible(),'rack opens the matching serial record');
  assert.ok(await starterStock.locator('[data-stock-serial="1"]').isHidden(),'other serials do not duplicate inspection');
@@ -379,6 +380,9 @@ try{
  assert.ok(await page.locator('#depot-shelf-accessories').isVisible());
  assert.ok(await page.locator('#depot-shelf-ammo').isHidden());
  await page.locator('button[data-depot-station="weapons"] .depot-station-label').click();
+ assert.ok(await page.locator('.depot-inline-editor').isVisible(),'clicking the actual station plaque opens editing');
+ await page.locator('.depot-inline-editor').getByRole('button',{name:'Terminar edición',exact:true}).click();
+ assert.ok(await page.locator('button[data-depot-station="weapons"]').evaluate(node=>node===document.activeElement));
  assert.ok(await page.locator('.depot-inspection-prompt').isVisible());await page.getByRole('button',{name:'Cerrar almacén'}).click();
  await enterBriefing();await prepare(page);assert.ok(await page.locator('#briefing-0').isVisible());assert.ok(await page.locator('#briefing-1').isVisible());assert.ok(await page.locator('#squad-hud').isHidden());for(const i of [0,1]){await page.locator('#briefing-'+i+' .op-badge canvas').waitFor({state:'visible'});await page.waitForFunction(i=>document.querySelector('#briefing-'+i+' .op-badge canvas')?.dataset.portraitArt==='illustrated',i);assert.equal(await page.locator('#portrait-'+i).getAttribute('data-portrait-art'),'illustrated');assert.match(await page.locator('#briefing-kit-'+i).textContent(),/Botiquines: 1/);}
  await prepare(page);await page.locator('#briefing-0').click();await page.locator('#dossier-tab-stats').click();
@@ -2358,7 +2362,7 @@ try{
   const economyKey='tactical-shadowops:economy:v1';
   await rackPageSmoke.addInitScript(key=>{
    if(sessionStorage.getItem('curated-rack-fixture'))return;
-   const items=Array.from({length:23},(_,index)=>({serial:index+1,model:index<2?'kyonshang':index<11?'service':index<17?'mp5':'p90',condition:100}));
+   const items=Array.from({length:23},(_,index)=>({serial:index+1,model:index<2?'kyonshang':index<11?'service':index<17?'mp5':'p90',condition:100,...(index===21?{identified:false,markingVisibility:'none'}:index===22?{identified:false,markingVisibility:'full'}:{})}));
    localStorage.setItem(key,JSON.stringify({version:1,starterWalletRepaired:true,balance:400,issued:1,settled:1,ownedWeapons:['kyonshang','service','mp5','p90'],ownedAccessories:[],equipmentUnits:{weapons:{kyonshang:2,service:9,mp5:6,p90:6},accessories:{}},weaponInstances:{version:1,nextSerial:24,items}}));
    sessionStorage.setItem('curated-rack-fixture','1');
   },economyKey);
@@ -2373,7 +2377,7 @@ try{
   const serials=region=>region.locator('[data-rack-serial]').evaluateAll(nodes=>nodes.map(node=>Number(node.dataset.rackSerial)));
   const original=await serials(rack);
   assert.equal(original.length,9,'only nine weapons are displayed on the main rack');
-  const editButton=rackPageSmoke.getByRole('button',{name:'Editar bastidor principal',exact:true});
+  const editButton=rackPageSmoke.getByRole('button',{name:'Bastidor de armas',exact:true});
   const editor=rackPageSmoke.locator('.depot-inline-editor');
   await editButton.click();
   assert.ok(await editor.isVisible());
@@ -2395,7 +2399,7 @@ try{
   const secondReserve=await serials(reserve);
   assert.equal(secondReserve.length,5);
   assert.equal(new Set([...original,...firstReserve,...secondReserve]).size,23,'no unit is duplicated or lost');
-  const expectedModel=serial=>serial<=2?'kyonshang':serial<=11?'service':serial<=17?'mp5':'p90';
+  const expectedModel=serial=>serial===22?undefined:serial<=2?'kyonshang':serial<=11?'service':serial<=17?'mp5':'p90';
   const assertVisualIdentity=async region=>{
    const identities=await region.locator('[data-rack-serial]').evaluateAll(nodes=>nodes.map(node=>({serial:Number(node.dataset.rackSerial),model:node.querySelector('.depot-rack-sprite').dataset.visibleModel})));
    assert.ok(identities.every(unit=>unit.model===expectedModel(unit.serial)),'every visible sprite identity matches the real serial model');
@@ -2489,11 +2493,15 @@ try{
   assert.deepEqual(await serials(rack),reordered,'slot-first editing can reorder the existing display');
   // Select an actual reserve serial after the preceding drag and reorder;
   // the original demoted unit may have returned to the main rack.
-  const reserveReplacement=Array.from({length:23},(_,i)=>i+1).find(serial=>!reordered.includes(serial));
-  assert.ok(Number.isInteger(reserveReplacement));
+  const reserveReplacement=22;
+  assert.ok(!reordered.includes(reserveReplacement),'fully unidentified unit is still in reserve');
   await rack.locator('[data-rack-serial="'+reordered[0]+'"]').click();
   await editor.getByRole('searchbox').fill('#'+reserveReplacement);
-  await editor.locator('[data-edit-candidate="'+reserveReplacement+'"]').click();
+  const unidentified=editor.locator('[data-edit-candidate="'+reserveReplacement+'"]');
+  assert.ok(await unidentified.isEnabled());
+  assert.equal(await unidentified.locator('.depot-edit-unknown').textContent(),' ?');
+  assert.equal(await unidentified.locator('.depot-rack-sprite').getAttribute('data-visible-model'),null);
+  await unidentified.click();
   const finalOrder=[reserveReplacement,...reordered.slice(1)];
   assert.deepEqual(await serials(rack),finalOrder);
   assert.match(await editor.locator('.depot-edit-status').textContent(),/Cambio guardado/);
@@ -2501,6 +2509,9 @@ try{
   await rackPageSmoke.reload({waitUntil:'domcontentloaded'});
   await openRack();
   assert.deepEqual(await serials(rack),finalOrder,'in-place editing persists on reload');
+  const unknownRack=rack.locator('[data-rack-serial="22"]');
+  assert.equal(await unknownRack.locator('.depot-rack-unknown').textContent(),'?');
+  assert.equal(await unknownRack.locator('.depot-rack-sprite').getAttribute('data-visible-model'),null,'displaying a fully unidentified serial must not reveal its model');
   const remaining=await rackPageSmoke.evaluate(key=>JSON.parse(localStorage.getItem(key)),economyKey);
   assert.equal(remaining.balance,400);
   assert.equal(remaining.weaponInstances.items.length,23,'changing the display never changes inventory');

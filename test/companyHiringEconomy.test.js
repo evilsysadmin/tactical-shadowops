@@ -1,0 +1,44 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {ECONOMY_KEY,readEconomy,quoteStoredCompanyHire,signStoredCompanyHire,hireRecruit,quoteRecruitment} from '../src/economy.js';
+import {ROSTER_KEY,initialRoster,planRosterReplacement} from '../src/operativeRoster.js';
+const setup=fields=>{
+ const map=new Map([[ECONOMY_KEY,JSON.stringify({version:1,starterWalletRepaired:true,balance:200,issued:0,settled:0,...fields})]]);
+ const writes=[];
+ return {map,writes,storage:{getItem:key=>map.get(key)??null,setItem:(key,value)=>{writes.push(key);map.set(key,value);}}};
+};
+test('wallet fee, signed contract and reserve member persist in exactly one write',()=>{
+ const {storage,map,writes}=setup({});
+ const quote=quoteStoredCompanyHire(storage,'marea');
+ const signed=signStoredCompanyHire(storage,'marea',quote);
+ assert.equal(signed.accepted,true);
+ assert.deepEqual(writes,[ECONOMY_KEY]);
+ assert.equal(map.has(ROSTER_KEY),false);
+ const wallet=readEconomy(storage);
+ assert.equal(wallet.balance,130);
+ assert.deepEqual(wallet.recruitment.hired.map(row=>row.serviceId),['merc-marea']);
+ assert.deepEqual(wallet.companyCheckpoint.roster.members.map(row=>row.serviceId),['Vega','Echo','merc-marea']);
+ assert.deepEqual(wallet.companyCheckpoint.roster.deployed.map(row=>row.serviceId),['Vega','Echo']);
+ assert.equal(hireRecruit(storage,'lince',quoteRecruitment(storage,'lince')).reason,'company-managed');
+ assert.equal(signStoredCompanyHire(storage,'marea',quote).reason,'already-hired');
+ const lince=quoteStoredCompanyHire(storage,'lince');
+ assert.equal(signStoredCompanyHire(storage,'lince',lince).accepted,true);
+ assert.equal(readEconomy(storage).balance,75);
+ assert.deepEqual(writes,[ECONOMY_KEY,ECONOMY_KEY]);
+});
+test('failed write, changed legacy roster and malformed checkpoint never debit credits',()=>{
+ const {storage,map,writes}=setup({}),raw=map.get(ECONOMY_KEY);
+ const quote=quoteStoredCompanyHire(storage,'lince');
+ assert.equal(signStoredCompanyHire({...storage,setItem(){throw Error('quota');}},'lince',quote).reason,'storage');
+ assert.equal(map.get(ECONOMY_KEY),raw);
+ assert.equal(signStoredCompanyHire(storage,'lince',quote).accepted,true);
+ const next=quoteStoredCompanyHire(storage,'marea');
+ const replacement=planRosterReplacement(initialRoster(),['Vega'],'Black Envelope');
+ assert.ok(replacement.ok);
+ map.set(ROSTER_KEY,JSON.stringify(replacement.roster));
+ assert.equal(signStoredCompanyHire(storage,'marea',next).reason,'roster-changed');
+ const invalid=setup({companyCheckpoint:{legacyRevision:0,roster:{version:2}}});
+ assert.equal(quoteStoredCompanyHire(invalid.storage,'marea').reason,'invalid-company');
+ assert.equal(invalid.writes.length,0);
+ assert.deepEqual(writes,[ECONOMY_KEY]);
+});

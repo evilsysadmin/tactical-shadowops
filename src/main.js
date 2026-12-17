@@ -82,6 +82,7 @@ import {mountKnownMap} from './knownMapDialog.js';
 import {captureDeployment,restoreFiniteDeployment,readDeployment,writeDeployment,prepareStarterDeployment,applyReservedIdentification} from './deploymentLoadout.js';
 import {operativeState,doorLabel,skillBenefit,operativeSpecialization,detectionStatus} from './hud.js';
 import {missionReport,bestScore,missionReportTitle,missionReportSummary,missionReportAdvice,operativeContributions,intelRecordKey,missionScoreBreakdown,missionRankExplanation,reportOperativeCondition,reportRescueStatus} from './report.js';
+import {fieldCompanionRemark} from './fieldCompanionRemark.js';
 import {promotionPreviewLabel} from './promotionPreview.js';
 import {renderAttributeTraining} from './attributeTrainingView.js';
 import {serviceIdentity as attributeServiceIdentity} from './operativeIdentity.js';
@@ -1026,6 +1027,7 @@ function setReportBackground(report,covered){
 function showReport(){
  if(reported||sim.state.phase==='active')return;
  const report=missionReport(sim.state);reported=true;
+ const oldRemark=el('report-companion-remark');if(oldRemark)oldRemark.remove();
  const contract=contractOutcome(sim,report);
  const company=readEconomy(deploymentStorage()).personnelDeployment?.companyRevision!==undefined;
  const committed=settleFieldMission(report,contract);
@@ -1073,6 +1075,12 @@ function showReport(){
  debrief.dataset.outcome=(contracted?(transmission?.success===true):report.success)?'success':'failure';
  el('report-summary').textContent=missionReportSummary(report,transmission?.success);
  el('report-advice').textContent=missionReportAdvice(report,{contracted,contractSuccess:transmission?.success});
+ const remark=fieldCompanionRemark(sim.state,report,committed.result);
+ if(remark){
+  const node=document.createElement('p');node.id='report-companion-remark';node.className=el('report-advice').className;node.dataset.event=remark.event;
+  const speaker=document.createElement('strong');speaker.textContent=remark.speaker+': ';
+  node.append(speaker,document.createTextNode('«'+remark.text+'»'));el('report-advice').after(node);
+ }
  el('report-context').textContent=contracted?sideJob.client.toUpperCase()+' · '+sideJob.title:story?'BLACK LEDGER · INFORME DE CAMPO':'OPERACIÓN LIBRE · INFORME DE CAMPO';
  el('retry').hidden=contracted||story;
  el('retry-new').hidden=contracted||story||fixedScenario;

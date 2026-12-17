@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {personnelArchive,personnelContactDirectory} from '../src/personnelView.js';
+import {personnelArchive,personnelContactDirectory,recruitmentBlockMessage} from '../src/personnelView.js';
 import {initialRoster,planRosterReplacement} from '../src/operativeRoster.js';
 test('archive preserves independent veteran and replacement records',()=>{
  const roster=planRosterReplacement(initialRoster(),['Vega'],'Black Envelope').roster;
@@ -31,4 +31,16 @@ test('contact files show canonical fees and distinguish signed contracts from un
  assert.ok(personnelContactDirectory({...wallet,recruitment:null}).every(r=>r.contractStatus==='unknown'));
  assert.ok(personnelContactDirectory(undefined).every(r=>r.contractStatus==='unknown'));
  assert.equal(JSON.stringify(wallet),before);
+});
+
+test('unavailable recruitment explains the actual transaction reason without claiming admission',()=>{
+ assert.match(recruitmentBlockMessage('funds'),/Créditos insuficientes/);
+ assert.match(recruitmentBlockMessage('deployed'),/misión activa/);
+ assert.match(recruitmentBlockMessage('stale'),/condiciones han cambiado/);
+ assert.match(recruitmentBlockMessage('storage'),/guardar el contrato/);
+ for(const reason of ['invalid-company','invalid-roster','roster-changed','legacy-contracts','invalid-wallet','invalid-recruitment'])assert.match(recruitmentBlockMessage(reason),/verificar la plantilla/);
+ assert.match(recruitmentBlockMessage('fallen'),/baja/);
+ assert.match(recruitmentBlockMessage('capacity'),/capacidad/);
+ assert.match(recruitmentBlockMessage(undefined),/no disponible/);
+ assert.match(recruitmentBlockMessage('constructor'),/no disponible/);
 });

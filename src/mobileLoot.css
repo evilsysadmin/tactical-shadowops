@@ -9,3 +9,5 @@
  #loot-dialog[open]>footer{gap:4px;padding-top:4px;border-top:1px solid #405b61}
  #loot-dialog[open]>header button,#loot-dialog[open]>footer button{min-height:44px}
 }
+
+.loot-patina-preview{position:relative;display:block;aspect-ratio:120/64;min-width:0}.loot-patina-preview img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none}.loot-patina-label{display:block;color:#c6b994;font-size:.68rem;overflow-wrap:anywhere}

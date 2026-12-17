@@ -1,5 +1,6 @@
 import {mountDepotArt} from './depotArt.js';
 import {renderWeaponService} from './weaponServiceView.js';
+import {ownedAppearanceSeed,validLootAppearanceSeed} from './lootAppearance.js';
 import {weaponPatinaLabel,mountWeaponPatina} from './weaponPatina.js';
 import {rackVisualIdentity,rackPlaqueLabel,mountRackCutout} from './rackWeaponArt.js';
 import {normalizeWeaponDeployment} from './weaponInstanceAssignment.js';
@@ -73,7 +74,7 @@ export function stockDisplayItems(group){
   const known=item.instances.filter(isWeaponIdentified),unknown=item.instances.filter(i=>!isWeaponIdentified(i));
   if(!unknown.length)return [item];
   const visible=known.length?[{...item,instances:known,quantity:known.length,assigned:undefined,detail:'Consultar asignaciones en armería'}]:[];
-  return [...visible,...unknown.map(unit=>({id:'unknown-'+unit.serial,name:unanalysedWeaponLabel(unit.model,unit.markingVisibility),detail:'Unidad #'+unit.serial+' · Características desconocidas',quantity:1,unit:'unidad',unknownSerial:unit.serial,artModel:visibleWeaponArtModel(unit.model,unit.markingVisibility)}))];
+  return [...visible,...unknown.map(unit=>({id:'unknown-'+unit.serial,name:unanalysedWeaponLabel(unit.model,unit.markingVisibility),detail:'Unidad #'+unit.serial+' · Características desconocidas',quantity:1,unit:'unidad',unknownSerial:unit.serial,artModel:visibleWeaponArtModel(unit.model,unit.markingVisibility),...(visibleWeaponArtModel(unit.model,unit.markingVisibility)&&validLootAppearanceSeed(unit.appearanceSeed)?{appearanceSeed:unit.appearanceSeed}:{})}))];
  });
 }
 // A physical depot: compact shelf labels, with individual service records on demand.
@@ -125,8 +126,8 @@ function stockTile(item,group,wallet,options){
    service.append(stockNode('small','', '#'+unit.serial+' · '+unit.condition+'/100 · '+weaponConditionLabel(unit.condition)+(unit.edition?' · '+SPECIAL_EDITION.name:'')));
    const identity=rackVisualIdentity(item.id),preview=stockNode('span','depot-rack-sprite depot-individual-preview');
    preview.dataset.family=identity.family;preview.dataset.artState='family-fallback';preview.setAttribute('aria-hidden','true');
-   mountRackCutout(preview,identity);mountWeaponPatina(preview,identity.family,unit.serial,unit.serviceRecord?.uses);
-   service.append(preview,stockNode('small','depot-patina-label',weaponPatinaLabel(unit.serial,unit.serviceRecord?.uses)));
+   mountRackCutout(preview,identity);mountWeaponPatina(preview,identity.family,ownedAppearanceSeed(unit),unit.serviceRecord?.uses);
+   service.append(preview,stockNode('small','depot-patina-label',weaponPatinaLabel(ownedAppearanceSeed(unit),unit.serviceRecord?.uses)));
    if(Number.isSafeInteger(unit.salvageRun)&&unit.salvageRun>0)service.append(stockNode('small','depot-serial-assignment','Recuperada · Operación #'+unit.salvageRun));
    if(unit.salvageFinder)service.append(stockNode('small','depot-serial-assignment','Recuperada por '+unit.salvageFinder.name));
    const binding=group.confirmedAssignments?.get(unit.serial);
@@ -159,8 +160,8 @@ export function rackDisplayUnits(group){
   const artModel=item.unknownSerial!==undefined?item.artModel:item.id;
   const identity=rackVisualIdentity(artModel);
   const family=identity.family;
-  if(item.instances)return item.instances.map(unit=>({itemId:item.id,serial:unit.serial,name:item.name,family,condition:unit.condition,visibleModel:identity.model,...(unit.nickname?{nickname:unit.nickname}:{}),...(unit.serviceRecord?{serviceUses:unit.serviceRecord.uses}:{})}));
-  if(item.unknownSerial!==undefined)return [{itemId:item.id,serial:item.unknownSerial,name:item.name,family,condition:null,visibleModel:identity.model}];
+  if(item.instances)return item.instances.map(unit=>({itemId:item.id,serial:unit.serial,name:item.name,family,condition:unit.condition,visibleModel:identity.model,...(unit.nickname?{nickname:unit.nickname}:{}),...(unit.serviceRecord?{serviceUses:unit.serviceRecord.uses}:{}),...(validLootAppearanceSeed(unit.appearanceSeed)?{appearanceSeed:unit.appearanceSeed}:{})}));
+  if(item.unknownSerial!==undefined)return [{itemId:item.id,serial:item.unknownSerial,name:item.name,family,condition:null,visibleModel:identity.model,...(validLootAppearanceSeed(item.appearanceSeed)?{appearanceSeed:item.appearanceSeed}:{})}];
   return Array.from({length:item.quantity??0},()=>({itemId:item.id,serial:null,name:item.name,family,condition:null,visibleModel:identity.model}));
  });
 }
@@ -298,7 +299,7 @@ function renderLiveRack(room,container,group,options){
   const sprite=stockNode('span','depot-rack-sprite');sprite.dataset.family=identity.family;sprite.dataset.artState='family-fallback';sprite.setAttribute('aria-hidden','true');
   if(identity.model)sprite.dataset.visibleModel=identity.model;
   mountRackCutout(sprite,identity);
-  mountWeaponPatina(sprite,identity.family,unit.serial,unit.serviceUses);
+  mountWeaponPatina(sprite,identity.family,ownedAppearanceSeed(unit),unit.serviceUses);
   const label=stockNode('span','depot-rack-tag',unit.serial!==null?'#'+unit.serial:'—');
   const binding=group?.confirmedAssignments?.get(unit.serial);
   if(binding){const mark=stockNode('span','depot-rack-owner',binding.name==='Vega'?'V':'E');mark.setAttribute('aria-hidden','true');label.append(mark);}
@@ -394,7 +395,7 @@ function renderLiveRack(room,container,group,options){
    sprite.dataset.family=identity.family;sprite.dataset.artState='family-fallback';sprite.setAttribute('aria-hidden','true');
    if(identity.model)sprite.dataset.visibleModel=identity.model;
    mountRackCutout(sprite,identity);
-   mountWeaponPatina(sprite,identity.family,unit.serial,unit.serviceUses);
+   mountWeaponPatina(sprite,identity.family,ownedAppearanceSeed(unit),unit.serviceUses);
    const description=stockNode('span','depot-edit-candidate-copy');
    const name=stockNode('span','',labelFor(unit));
    if(unit.itemId.startsWith('unknown-')){

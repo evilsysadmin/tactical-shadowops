@@ -1,3 +1,4 @@
+import {stampLootAppearance,validLootAppearanceSeed} from './lootAppearance.js';
 import {planWeaponInstanceAssignments} from './weaponInstanceAssignment.js';
 import {isWeaponIdentified,validateWeaponInstances} from './weaponInstances.js';
 import {configureWeapon,weaponDefinition,STARTER_WEAPON,ARMORY} from './loadout.js';
@@ -93,6 +94,7 @@ export function applyReservedIdentification(sim,wallet){
   seen.add(serial);updates.push([slot,isWeaponIdentified(unit),unit.markingVisibility]);
  }
  for(const [slot,identified,markingVisibility] of updates){slot.identified=identified;if(markingVisibility===undefined)delete slot.markingVisibility;else slot.markingVisibility=markingVisibility;}
+ stampLootAppearance(sim.state,wallet.issued);
  return true;
 }
 
@@ -115,7 +117,7 @@ export function deploymentSerialOptions(sim,wallet,index,key){
  const choices=captureDeployment(sim),field=key+'Serial';
  return wallet.weaponInstances.items.filter(unit=>unit.model===slot.weapon).map(unit=>{
   const candidate={...choices,[a.name]:{...choices[a.name],[field]:unit.serial}};
-  return {serial:unit.serial,condition:unit.condition,identified:isWeaponIdentified(unit),edition:isWeaponIdentified(unit)?unit.edition:undefined,...(isWeaponIdentified(unit)&&unit.nickname?{nickname:unit.nickname}:{}),available:planWeaponInstanceAssignments(wallet.equipmentUnits.weapons,wallet.weaponInstances,candidate,wallet.weaponDeployment?.assignments).ok};
+  return {serial:unit.serial,condition:unit.condition,identified:isWeaponIdentified(unit),edition:isWeaponIdentified(unit)?unit.edition:undefined,...(isWeaponIdentified(unit)&&validLootAppearanceSeed(unit.appearanceSeed)?{appearanceSeed:unit.appearanceSeed}:{}),...(isWeaponIdentified(unit)&&unit.serviceRecord?{serviceUses:unit.serviceRecord.uses}:{}),...(isWeaponIdentified(unit)&&unit.nickname?{nickname:unit.nickname}:{}),available:planWeaponInstanceAssignments(wallet.equipmentUnits.weapons,wallet.weaponInstances,candidate,wallet.weaponDeployment?.assignments).ok};
  });
 }
 

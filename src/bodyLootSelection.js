@@ -1,3 +1,4 @@
+import {lootAppearanceSeed,validLootAppearanceSeed} from './lootAppearance.js';
 import {visibleWeaponArtModel} from './equipmentMarkings.js';
 import {guardInventory,recoveredWeaponConditions,makeRecoveredObjects,salvageDefinition,salvageDisplayName} from './missionSalvage.js';
 import {itemLoad} from './carriedLoad.js';
@@ -11,7 +12,8 @@ export function bodyLootObjects(index,guard){
  const objects=makeRecoveredObjects(index,'source',guardInventory(index,guard).equipment,recoveredWeaponConditions(index,guard))??[];
  return objects.map(o=>{
   const slot=guard.bodySlots?.equipment?.[o.group+':'+o.id];
-  return validBodyLootSlot(slot)?{...o,slot}:o;
+  const seed=o.group==='weapons'?lootAppearanceSeed(guard.appearanceScope,o.uid):null;
+  return {...o,...(validBodyLootSlot(slot)?{slot}:{}),...(seed!==null?{appearanceSeed:seed}:{})};
  });
 }
 const bodySlots=new Set(['head','hands','vest','holster','belt','pockets','backpack']);
@@ -25,7 +27,7 @@ export function bodyLootConsumableSlots(guard,available){
  return slots;
 }
 export function bodyLootChoices(objects){
- return objects.map(o=>({uid:o.uid,name:salvageDisplayName(o.group,o.id,o.markingVisibility)||'Objeto sin identificar',load:itemLoad(o.group,o.id),group:o.group,...(validBodyLootSlot(o.slot)?{slot:o.slot}:{}),artId:o.group==='accessories'?o.id:o.group==='weapons'?visibleWeaponArtModel(o.id,o.markingVisibility):null}));
+ return objects.map(o=>{const artId=o.group==='accessories'?o.id:o.group==='weapons'?visibleWeaponArtModel(o.id,o.markingVisibility):null;return {uid:o.uid,name:salvageDisplayName(o.group,o.id,o.markingVisibility)||'Objeto sin identificar',load:itemLoad(o.group,o.id),group:o.group,...(validBodyLootSlot(o.slot)?{slot:o.slot}:{}),artId,...(o.group==='weapons'&&artId&&validLootAppearanceSeed(o.appearanceSeed)?{appearanceSeed:o.appearanceSeed}:{})};});
 }
 export function bodyLootPartition(objects,ids,freeLoad,owner,allowEmpty=false){
  const source=objects.map(o=>({id:o.uid,load:itemLoad(o.group,o.id),object:o}));

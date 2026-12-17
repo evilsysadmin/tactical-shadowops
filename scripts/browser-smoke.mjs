@@ -356,6 +356,9 @@ try{
  assert.equal(await liveRack.locator('[data-rack-item="kyonshang"]').count(),2,'two physical starter weapons, not one model tile');
  assert.deepEqual(await liveRack.locator('[data-rack-serial]').evaluateAll(nodes=>nodes.map(node=>node.dataset.rackSerial)),['1','2']);
  assert.deepEqual(await liveRack.locator('.depot-rack-sprite').evaluateAll(nodes=>nodes.map(node=>node.dataset.visibleModel)),['kyonshang','kyonshang']);
+ await page.waitForFunction(()=>[...document.querySelectorAll('.depot-live-rack .depot-rack-sprite')].every(node=>node.dataset.artState==='individual'));
+ const mountedArt=await liveRack.locator('.depot-rack-sprite').evaluateAll(nodes=>nodes.map(node=>({filter:getComputedStyle(node).filter,background:getComputedStyle(node).backgroundImage,loaded:node.querySelector('.depot-individual-art')?.naturalWidth>0})));
+ assert.ok(mountedArt.every(art=>art.loaded&&art.background==='none'&&art.filter.includes('drop-shadow')),'mounted model art uses its own silhouette and lighting without ghost fallback');
  assert.deepEqual(await liveRack.locator('.depot-rack-model-name').allTextContents(),['Kyonshang','Kyonshang']);
  const rackCount=page.locator('#stock-list .depot-rack-controls .depot-rack-count');
  assert.equal(await rackCount.textContent(),'2 armas');

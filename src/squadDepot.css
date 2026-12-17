@@ -473,3 +473,10 @@
  #squad-stock #stock-list [data-inspection-mode=single] .depot-inspection-serial{grid-column:1/-1;}
  #squad-stock #stock-list [data-inspection-mode=single] .depot-inspection-toolbar button{width:100%;min-width:0;white-space:normal;overflow-wrap:anywhere;min-height:44px;}
 }
+/* Mounted display only: the warm upper edge and tight contact shadow belong
+   to the rack lighting, not the serial's persistent cosmetic appearance. */
+#squad-stock .depot-live-rack .depot-rack-sprite[data-art-state=individual]{width:98%;filter:drop-shadow(0 -1px 0 #e9c58b36) drop-shadow(1px 2px 1px #000b);}
+#squad-stock .depot-live-rack .depot-rack-sprite[data-art-state=individual][data-family=pistols]{width:78%;}
+#squad-stock .depot-live-rack .depot-rack-sprite[data-art-state=individual][data-family=smgs]{width:98%;}
+#squad-stock #stock-list .depot-live-rack .depot-rack-unit:hover .depot-rack-sprite[data-art-state=individual],#squad-stock #stock-list .depot-live-rack .depot-rack-unit[aria-pressed=true] .depot-rack-sprite[data-art-state=individual]{filter:brightness(1.12) drop-shadow(0 -1px 0 #e9c58b66) drop-shadow(1px 2px 1px #000b);}
+@media(max-width:600px){#squad-stock .depot-live-rack .depot-rack-sprite[data-art-state=individual]{filter:drop-shadow(1px 1px 1px #000a);}}

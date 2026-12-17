@@ -2110,7 +2110,7 @@ try{
   assert.ok(await archive.isHidden());
  }finally{await personnelPage.close();}
  // A signed recruit can swap into the briefing and survive an actual reload.
- const companyPage=await browser.newPage({viewport:{width:1280,height:800}});
+ const companyPage=await fullHudPage({viewport:{width:1280,height:800}});
  try{
   const key='tactical-shadowops:economy:v1';
   await companyPage.addInitScript(key=>{
@@ -2150,7 +2150,7 @@ try{
   assert.equal(wallet.personnelDeployment.positions[0].serviceId,'merc-marea');
   const mareaButton=companyPage.getByRole('button',{name:'Seleccionar Marea',exact:true});
   await mareaButton.waitFor({state:'visible'});
-  if(!await companyPage.locator('#abort-mission').isVisible())await companyPage.keyboard.press('m');
+  await companyPage.locator('#abort-mission').waitFor({state:'visible',timeout:60000});
   companyPage.once('dialog',dialog=>dialog.accept());
   await companyPage.locator('#abort-mission').click();
   await companyPage.locator('#report').waitFor({state:'visible',timeout:60000});

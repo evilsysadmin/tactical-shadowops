@@ -4,6 +4,8 @@ import {recruitmentQuote} from './mercenaryRecruitment.js';
 function preview(company,wallet,id){
  const roster=validateCompanyRoster(company);
  if(!roster)return {ok:false,reason:'invalid-company'};
+ if(!wallet||!['issued','settled','balance'].every(key=>Number.isSafeInteger(wallet[key])&&wallet[key]>=0)||wallet.settled>wallet.issued)
+  return {ok:false,reason:'invalid-wallet'};
  const quote=recruitmentQuote(wallet,id);
  if(!quote.ok)return quote;
  const hire={id,serviceId:quote.serviceId,signedAfterRun:quote.issued};

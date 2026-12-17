@@ -9,7 +9,7 @@ import {sideJobOffers,sideJobQuote,sideJobClosure,closedSideJobFiles,clientConce
 import {mercenaryBoard} from './mercenaryCampaign.js';
 import {readCampaign} from './campaign.js';
 import {gameStorage} from './accountStorage.js';
-import {validateWeaponInstances,isWeaponIdentified,weaponConditionLabel} from './weaponInstances.js';
+import {validateWeaponInstances,isWeaponIdentified,weaponConditionLabel,WEAPON_CONDITION_THRESHOLDS} from './weaponInstances.js';
 import {identificationQuote} from './equipmentIdentification.js';
 import {maintenanceQuote} from './equipmentMaintenance.js';
 import {unanalysedWeaponLabel,visibleWeaponArtModel} from './equipmentMarkings.js';
@@ -338,7 +338,12 @@ export function createNexoServices(dialog,{getWallet,allowed,identify,maintain,o
    if(art)bench.append(art);else{const unknown=doc.createElement('span');unknown.className='nexo-workbench-unknown';unknown.textContent='MATERIAL SIN IDENTIFICAR';bench.append(unknown);}
    card.append(bench,info);
    if(mode==='maintain'){
-    const condition=doc.createElement('meter');condition.className='nexo-workbench-condition';condition.min=0;condition.max=100;condition.value=row.condition;condition.setAttribute('aria-label','Conservación actual');card.append(condition);
+    const condition=doc.createElement('meter');condition.className='nexo-workbench-condition';condition.min=0;condition.max=100;
+    // HTML meter treats values below low as critical when optimum is above high.
+    condition.low=WEAPON_CONDITION_THRESHOLDS.critical;
+    // Meter high is inclusive: 79 is the last non-operational integer.
+    condition.high=WEAPON_CONDITION_THRESHOLDS.operational-1;
+    condition.optimum=100;condition.value=row.condition;condition.setAttribute('aria-label','Conservación actual');card.append(condition);
    }
    const button=doc.createElement('button');button.type='button';button.dataset.nexoAction=mode;button.disabled=!enabled||!row.ok;
    button.textContent=(mode==='identify'?'Identificar':'Restaurar al 100 %')+(row.cost===null?'':' · '+row.cost+' CR');

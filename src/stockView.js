@@ -5,6 +5,7 @@ import {AMMO_LOTS,ammoLotProfile} from './ammunitionCatalog.js';
 import {buyAmmoLots,sellAmmoLots,normalizeAmmoStock} from './ammunitionStock.js';
 import {RESALE_PERCENT} from './tradePolicy.js';
 import {marketPriceLabel} from './marketPriceLabel.js';
+import {JAMMER_MARKET} from './gadgetStock.js';
 import {vendorQuantity} from './vendorStock.js';
 import {sortMarketRows} from './marketSort.js';
 
@@ -45,8 +46,10 @@ export function createStockView({getWallet,canTrade,buy,sell,onChange}){
  const jammer=document.getElementById('jammer-buy')?.closest('article');
  if(jammer){
   jammer.dataset.stockOffer='jammer';jammer.tabIndex=-1;jammer.setAttribute('aria-label','Inhibidor electrónico');
-  jammer.querySelector('strong').after(supplyArt(jammer.ownerDocument,'jammer'));
   jammer.querySelector('small').classList.add('market-vendor-stock');
+  jammer.querySelector('strong').after(supplyArt(jammer.ownerDocument,'jammer'),marketPriceLabel('jammer',JAMMER_MARKET.price));
+  const buyButton=jammer.querySelector('#jammer-buy');
+  buyButton.textContent='Comprar';buyButton.setAttribute('aria-label','Comprar · '+JAMMER_MARKET.price+' CR · Inhibidor electrónico');
  }
  let signature='';
  function refresh(){

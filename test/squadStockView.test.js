@@ -212,3 +212,28 @@ test('slot-first placement exchanges displayed or reserve serials, even below ni
  assert.equal(writeRackPreference(storage,[2,2],2),false);
  assert.equal(writeRackPreference(storage,order),false);
 });
+
+test('explicit rack layout keeps empty positions and supports withdrawal, moves, new stock and reload',async()=>{
+ const {readRackLayout,writeRackLayout,rackLayout,planRackLayout,RACK_DISPLAY_KEY}=await import('../src/rackDisplayPreference.js');
+ const units=Array.from({length:10},(_,i)=>({serial:i+1}));
+ const map=new Map(),storage={getItem:k=>map.get(k),setItem:(k,v)=>map.set(k,v)};
+ const removed=planRackLayout(units,[],3,null);
+ assert.deepEqual(removed.slots,[1,2,3,null,5,6,7,8,9]);
+ assert.ok(writeRackLayout(storage,removed));
+ const reloaded=readRackLayout(storage);
+ assert.deepEqual(rackLayout(units,reloaded).slots.map(u=>u?.serial??null),removed.slots);
+ assert.deepEqual(rackLayout(units,reloaded).reserve.map(u=>u.serial),[4,10]);
+ assert.deepEqual(planRackLayout(units,reloaded,3,2).slots,[1,null,3,2,5,6,7,8,9]);
+ assert.deepEqual(planRackLayout(units,reloaded,3,10).slots,[1,2,3,10,5,6,7,8,9]);
+ assert.deepEqual(rackLayout(units.filter(u=>u.serial!==1).concat({serial:11}),reloaded).slots.map(u=>u?.serial??null),[null,2,3,null,5,6,7,8,9]);
+ assert.equal(planRackLayout(units,reloaded,3,null),null);
+ assert.equal(planRackLayout(units,reloaded,0,99),null);
+ assert.equal(writeRackLayout(storage,{version:2,slots:[1,1,null,null,null,null,null,null,null]}),false);
+ assert.equal(writeRackLayout({setItem(){throw Error('quota');}},removed),false);
+ const empty={version:2,slots:Array(9).fill(null)};
+ assert.ok(writeRackLayout(storage,empty));
+ assert.equal(rackLayout(units,readRackLayout(storage)).main.length,0);
+ assert.equal(rackLayout(units,readRackLayout(storage)).reserve.length,10);
+ map.set(RACK_DISPLAY_KEY,JSON.stringify([2,1]));
+ assert.deepEqual(rackLayout(units,readRackLayout(storage)).main.slice(0,2).map(u=>u.serial),[2,1]);
+});

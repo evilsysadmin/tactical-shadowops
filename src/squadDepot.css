@@ -480,3 +480,8 @@
 #squad-stock .depot-live-rack .depot-rack-sprite[data-art-state=individual][data-family=smgs]{width:98%;}
 #squad-stock #stock-list .depot-live-rack .depot-rack-unit:hover .depot-rack-sprite[data-art-state=individual],#squad-stock #stock-list .depot-live-rack .depot-rack-unit[aria-pressed=true] .depot-rack-sprite[data-art-state=individual]{filter:brightness(1.12) drop-shadow(0 -1px 0 #e9c58b66) drop-shadow(1px 2px 1px #000b);}
 @media(max-width:600px){#squad-stock .depot-live-rack .depot-rack-sprite[data-art-state=individual]{filter:drop-shadow(1px 1px 1px #000a);}}
+/* Mounted raster art replaces the SVG only after a successful load. */
+#squad-stock .depot-rack-sprite[data-art-state=model] .depot-individual-art{display:none;}
+#squad-stock .depot-live-rack .depot-rack-sprite[data-art-state=model]{width:98%;filter:drop-shadow(1px 2px 1px #000b);}
+#squad-stock .depot-live-rack .depot-rack-sprite[data-art-state=model][data-family=pistols]{width:82%;}
+#squad-stock #stock-list .depot-live-rack .depot-rack-unit:hover .depot-rack-sprite[data-art-state=model],#squad-stock #stock-list .depot-live-rack .depot-rack-unit[aria-pressed=true] .depot-rack-sprite[data-art-state=model]{filter:brightness(1.12) drop-shadow(1px 2px 1px #000b);}

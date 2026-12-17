@@ -51,7 +51,7 @@ export function mountWeaponPatina(sprite,family,serial,uses=0){
  if(visual?.kind!=='model')return;
  const model=sprite.ownerDocument.createElement('img');model.className='depot-individual-art';model.alt='';model.hidden=true;
  model.setAttribute('aria-hidden','true');
- model.addEventListener('load',()=>{if(!model.naturalWidth||!model.naturalHeight){model.remove();return;}model.hidden=false;sprite.dataset.artState='individual';},{once:true});
+ model.addEventListener('load',()=>{if(!model.naturalWidth||!model.naturalHeight){model.remove();return;}if(sprite.dataset.artState==='model')return;model.hidden=false;sprite.dataset.artState='individual';},{once:true});
  model.addEventListener('error',()=>model.remove(),{once:true});
  sprite.append(model);model.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(visual.overlay);
 }

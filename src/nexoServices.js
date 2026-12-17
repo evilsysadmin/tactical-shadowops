@@ -301,14 +301,21 @@ export function createNexoServices(dialog,{getWallet,allowed,identify,maintain,o
   const wallet=getWallet(),{available,rows,emptyMessage}=nexoWorkbenchView(wallet,mode),enabled=allowed(),stamp=JSON.stringify([mode,enabled,wallet?.balance,available,rows]);
   sayService(wallet,available?rows:undefined);
   if(signature===stamp)return;signature=stamp;
+  const focused=doc.activeElement;
+  const navigationFocus=list.contains(focused)?focused.dataset.workbenchControl:null;
+  const actionFocus=list.contains(focused)&&focused.dataset.nexoAction===mode;
   list.replaceChildren();
-  if(emptyMessage){const empty=doc.createElement('p');empty.className='nexo-service-empty';empty.textContent=emptyMessage;list.append(empty);return;}
+  if(emptyMessage){
+   const empty=doc.createElement('p');empty.className='nexo-service-empty';empty.textContent=emptyMessage;list.append(empty);
+   if(dialog.open&&(navigationFocus||actionFocus))buttons.get(mode)?.focus({preventScroll:true});
+   return;
+  }
   const current=rows.findIndex(row=>row.serial===workbenchSelection[mode]);
   const index=Math.max(0,current),row=rows[index];
   workbenchSelection[mode]=row.serial;
   const shelf=doc.createElement('nav');shelf.className='nexo-workbench-nav';shelf.setAttribute('aria-label','Unidades en el banco de trabajo');
   const label=doc.createElement('label'),indexCaption=doc.createElement('span');indexCaption.className='nexo-index-caption';indexCaption.textContent='UNIDAD EN EL BANCO';label.append(indexCaption);
-  const picker=doc.createElement('select');picker.setAttribute('aria-label','Elegir unidad');
+  const picker=doc.createElement('select');picker.setAttribute('aria-label','Elegir unidad');picker.dataset.workbenchControl='picker';
   for(const [i,unit] of rows.entries()){
    const option=doc.createElement('option');option.value=String(unit.serial);option.textContent=(i+1)+'/'+rows.length+' · #'+unit.serial+' · '+unit.label;picker.append(option);
   }
@@ -316,16 +323,16 @@ export function createNexoServices(dialog,{getWallet,allowed,identify,maintain,o
   const prev=doc.createElement('button'),next=doc.createElement('button'),position=doc.createElement('output');
   prev.type=next.type='button';prev.textContent='‹';next.textContent='›';
   prev.setAttribute('aria-label','Unidad anterior');next.setAttribute('aria-label','Unidad siguiente');
+  prev.dataset.workbenchControl='previous';next.dataset.workbenchControl='next';
   prev.disabled=index===0;next.disabled=index===rows.length-1;
   position.textContent=(index+1)+' / '+rows.length;position.setAttribute('aria-live','polite');
-  function choose(serial,focus){
+  function choose(serial){
    if(!rows.some(unit=>unit.serial===serial))return;
    workbenchSelection[mode]=serial;signature='';refresh();
-   (list.querySelector(focus)||list.querySelector('.nexo-workbench-nav select'))?.focus({preventScroll:true});
   }
-  picker.onchange=()=>choose(Number(picker.value),'.nexo-workbench-nav select');
-  prev.onclick=()=>choose(rows[index-1].serial,'.nexo-workbench-nav button:first-of-type:not(:disabled)');
-  next.onclick=()=>choose(rows[index+1].serial,'.nexo-workbench-nav button:last-of-type:not(:disabled)');
+  picker.onchange=()=>choose(Number(picker.value));
+  prev.onclick=()=>choose(rows[index-1]?.serial);
+  next.onclick=()=>choose(rows[index+1]?.serial);
   label.append(picker);shelf.append(prev,label,next,position);list.append(shelf);
   {
    const card=doc.createElement('article');card.className='nexo-service-item';card.dataset.serviceSerial=String(row.serial);
@@ -364,6 +371,10 @@ export function createNexoServices(dialog,{getWallet,allowed,identify,maintain,o
    card.append(button);
    if(row.reason){const note=doc.createElement('small');note.textContent=reasons[row.reason]??'Servicio no disponible';if(row.reason==='funds'&&row.cost!==null)note.textContent+=' · faltan '+Math.max(0,row.cost-wallet.balance)+' CR';card.append(note);}
    list.append(card);
+  }
+  if(dialog.open&&(navigationFocus||actionFocus)){
+   const control=navigationFocus==='previous'?prev:navigationFocus==='next'?next:picker;
+   (control.disabled?picker:control).focus({preventScroll:true});
   }
  }
  function select(next){

@@ -36,6 +36,37 @@ jobs:
           key: tactical-npm-${{ runner.os }}-${{ runner.arch }}-node22-${{ hashFiles('package.json') }}
       - name: Install dependencies
         run: npm install --no-audit --no-fund
+      # Temporary draft-only bootstrap; remove before merging.
+      - name: Capture actual frontend and local API dependency locks
+        if: github.event_name == 'pull_request'
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm install --prefix backend --package-lock-only --ignore-scripts --no-audit --no-fund
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import assert from 'node:assert/strict';
+          for (const [label, prefix] of [['ROOT', ''], ['BACKEND', 'backend/']]) {
+            const pkg = JSON.parse(fs.readFileSync(prefix + 'package.json', 'utf8'));
+            const lock = JSON.parse(fs.readFileSync(prefix + 'package-lock.json', 'utf8'));
+            assert.equal(lock.lockfileVersion, 3);
+            assert.equal(lock.name, pkg.name);
+            assert.deepEqual(lock.packages[''].dependencies, pkg.dependencies);
+            assert.deepEqual(lock.packages[''].devDependencies, pkg.devDependencies);
+            for (const [name, entry] of Object.entries(lock.packages)) {
+              if (!name) continue;
+              const url = new URL(entry.resolved);
+              assert.equal(url.origin, 'https://registry.npmjs.org');
+              assert.ok(!url.username && !url.password && !url.search && !url.hash);
+              assert.match(entry.integrity, /^sha512-/);
+            }
+            const data = JSON.stringify(lock);
+            const parts = Math.ceil(data.length / 1500);
+            for (let i = 0; i < parts; i++) {
+              console.log('TACTICAL_' + label + '_LOCK_PART=' + (i + 1) + '/' + parts + ' ' + data.slice(i * 1500, (i + 1) * 1500));
+            }
+          }
+          JS
       - name: Test simulation
         run: npm test
       - name: Build

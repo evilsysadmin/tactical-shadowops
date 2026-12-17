@@ -1626,13 +1626,17 @@ try{
     const hovered=nav.querySelector('[data-nexo-service="identify"]');
     return [active,hovered].map(button=>{
      const style=getComputedStyle(button);
-     return {pressed:button.getAttribute('aria-pressed'),background:style.backgroundImage,shadow:style.boxShadow};
+     return {pressed:button.getAttribute('aria-pressed'),background:style.backgroundImage,shadow:style.boxShadow,border:style.borderTopColor};
     });
    });
    assert.equal(styles[0].pressed,'true');
    assert.equal(styles[1].pressed,'false');
    assert.notEqual(styles[0].background,styles[1].background,artState+' selection differs from hover');
    assert.notEqual(styles[0].shadow,styles[1].shadow,artState+' selection retains its persistent marker');
+   if(artState==='ready'){
+    assert.equal(styles[0].border,'rgba(0, 0, 0, 0)','selected furniture has no rectangular frame');
+    assert.equal(styles[1].border,'rgba(0, 0, 0, 0)','hover lights the furniture without a rectangular frame');
+   }
   }
   await stations.evaluate(nav=>{nav.dataset.nexoStationArt='ready';});
   await stockPage.setViewportSize({width:390,height:844});

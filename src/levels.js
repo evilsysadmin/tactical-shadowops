@@ -44,6 +44,7 @@ export function parseLevel(raw){
  if(intel&&(!Number.isInteger(intel.x)||!Number.isInteger(intel.y)||cell(intel.x,intel.y)!=='.'||typeof intel.room!=='string'||!intel.room.trim()))fail('secondary intel needs a plain floor tile and room');
  if(raw.requiresIntel!=null&&typeof raw.requiresIntel!=='boolean')fail('requiresIntel must be boolean');
  if(raw.requiresIntel===true&&!intel)fail('required intelligence needs an intel tile');
+ if(intel?.expiresAtRound!=null&&(!Number.isSafeInteger(intel.expiresAtRound)||intel.expiresAtRound<5||raw.requiresIntel===true))fail('intel deadline requires an optional objective and a valid round');
  const furniture=raw.furniture||[],placed=new Set(furniture.map(p=>p.x+','+p.y));
  for(const p of furniture){if(cell(p.x,p.y)!=='F')fail('furniture at '+p.x+','+p.y+' is not on an F tile');if(!FRAMES.has(p.frame))fail('unknown frame '+p.frame);if(!(p.w>0&&p.w<=1&&p.h>0&&p.h<=1))fail('furniture at '+p.x+','+p.y+' needs 0<w,h<=1');}
  if(placed.size!==furniture.length)fail('two furniture records share a tile');
@@ -81,7 +82,7 @@ export function parseLevel(raw){
  const interior=raw.interior||{};
  return deepFreeze({
   id,name:raw.name,title:raw.title,subtitle:raw.subtitle,button:raw.button,bestKey:raw.bestKey,
-  objectiveRoom:raw.objectiveRoom,exitRoom:raw.exitRoom,intel:intel?{x:intel.x,y:intel.y,room:intel.room}:null,
+  objectiveRoom:raw.objectiveRoom,exitRoom:raw.exitRoom,intel:intel?{x:intel.x,y:intel.y,room:intel.room,...(intel.expiresAtRound!=null?{expiresAtRound:intel.expiresAtRound}:{})}:null,
   ...(raw.requiresIntel===true?{requiresIntel:true}:{}),
   grid:[...grid],w,h,exit:exits[0],objective:dossiers[0],
   furniture:furniture.map(p=>({...p})),thinWalls:thinWalls.map(t=>({...t})),builtins:builtins.map(b=>({...b})),patrols:patrols.map(l=>l.map(p=>[...p])),
@@ -108,7 +109,7 @@ export function makeLevel(level,makeSim,{mode='realtime',rescue=null}={}){
  sim.scenario=level.id;sim.level=level;
  if(rescue)sim.state.message='Localiza al informante, escóltalo y extrae a los tres con vida.';
  else if(level.requiresIntel)sim.state.message='Recupera el expediente y la inteligencia requerida; después extrae a ambos agentes.';
- if(level.intel)sim.state.intel={x:level.intel.x+.5,y:level.intel.y+.5,room:level.intel.room,collected:false};
+ if(level.intel)sim.state.intel={x:level.intel.x+.5,y:level.intel.y+.5,room:level.intel.room,collected:false,...(mode==='turns'&&!rescue&&!level.requiresIntel&&level.intel.expiresAtRound?{expiresAtRound:level.intel.expiresAtRound}:{})};
  sim.operation={code:0,label:level.name,room:level.objectiveRoom,openDoors:0,extraction:'standard',exitRoom:level.exitRoom,security:'standard',guardCount:sim.state.guards.length};
  return sim;
 }

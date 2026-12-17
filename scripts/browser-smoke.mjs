@@ -340,6 +340,11 @@ try{
   assert.equal(await page.locator('#depot-shelf-weapons').getAttribute('data-inspection-mode'),'single');
   assert.ok(await starterStock.locator('[data-stock-serial="2"]').isVisible());
   assert.ok(await starterStock.locator('[data-stock-serial="1"]').isHidden());
+  assert.ok(await starterStock.locator('.depot-item-art').isHidden(),'exact serial inspection does not duplicate its image');
+  assert.ok(await starterStock.locator('[data-stock-serial="2"] .depot-individual-preview').isVisible());
+  const listBox=await page.locator('.depot-list-toggle').boundingBox(),closeBox=await page.locator('.depot-inspection-clear').boundingBox();
+  assert.ok(listBox&&closeBox&&Math.abs(listBox.y-closeBox.y)<2&&listBox.height>=44&&closeBox.height>=44,'compact accessible inspection actions at '+width);
+  assert.equal(await page.locator('#squad-stock').evaluate(e=>e.scrollWidth>e.clientWidth+1),false,'inspection horizontal overflow '+width);
   if(width===390)await capture(page,{path:'artifacts/squad-depot-inspection-mobile-390.png'});
   await page.locator('.depot-inspection-clear').click();
   assert.ok(await starterStock.isHidden());
@@ -358,6 +363,9 @@ try{
  await liveRack.locator('[data-rack-serial="2"]').click();
  assert.ok(await starterStock.locator('[data-stock-serial="2"]').isVisible(),'rack opens the matching serial record');
  assert.ok(await starterStock.locator('[data-stock-serial="1"]').isHidden(),'other serials do not duplicate inspection');
+ assert.ok(await starterStock.locator('.depot-item-art').isHidden(),'individual dossier retains only the selected specimen art');
+ assert.ok(await starterStock.locator('[data-stock-serial="2"] .depot-individual-preview').isVisible());
+ assert.ok((await starterStock.locator('summary').boundingBox()).height<80,'single model heading no longer reserves catalog thumbnail height');
  assert.equal(await page.locator('#depot-shelf-weapons').getAttribute('data-inspection-mode'),'single');
  assert.match(await page.locator('.depot-inspection-serial').textContent(),/#2/);
  const inspection=page.locator('.depot-rack-scene #depot-shelf-weapons');
@@ -1581,6 +1589,26 @@ try{
    assert.equal(await stations.locator('button[aria-pressed="true"]').count(),1);
   }
   assert.ok(await stockPage.locator('#market-stock').isVisible(),'returning to trade restores the selected counter');
+  // A persistent selection must remain distinguishable from hover, with or
+  // without the optional room illustration. Inspect the painted CSS state.
+  for(const artState of ['ready','fallback']){
+   await stations.evaluate((nav,state)=>{nav.dataset.nexoStationArt=state;},artState);
+   const otherStation=stations.locator('[data-nexo-service="identify"]');
+   await otherStation.hover();
+   const styles=await stations.evaluate(nav=>{
+    const active=nav.querySelector('button[aria-pressed="true"]');
+    const hovered=nav.querySelector('[data-nexo-service="identify"]');
+    return [active,hovered].map(button=>{
+     const style=getComputedStyle(button);
+     return {pressed:button.getAttribute('aria-pressed'),background:style.backgroundImage,shadow:style.boxShadow};
+    });
+   });
+   assert.equal(styles[0].pressed,'true');
+   assert.equal(styles[1].pressed,'false');
+   assert.notEqual(styles[0].background,styles[1].background,artState+' selection differs from hover');
+   assert.notEqual(styles[0].shadow,styles[1].shadow,artState+' selection retains its persistent marker');
+  }
+  await stations.evaluate(nav=>{nav.dataset.nexoStationArt='ready';});
   await stockPage.setViewportSize({width:390,height:844});
   assert.ok(await sceneFixture.isHidden(),'narrow screens retain the existing service navigation');
   assert.ok(await stations.locator('button').evaluateAll(nodes=>nodes.every(node=>{const r=node.getBoundingClientRect();return r.width>=44&&r.height>=44;})),'mobile targets remain accessible');
@@ -2359,7 +2387,12 @@ try{
   assert.equal(await pending.count(),0);
   assert.equal((await readWallet()).balance,350);
   assert.match(await nexo.locator('.nexo-service-status').textContent(),/Identificado.*Veil-4.*Unidad #4.*71\/100.*25 CR abonados/);
+  const receipt=await nexo.locator('.nexo-service-status').textContent();
+  await nexo.locator('[data-nexo-service="identify"]').click();
+  assert.equal(await nexo.locator('.nexo-service-status').textContent(),receipt,'reselecting the current service preserves the receipt');
+  assert.equal((await readWallet()).balance,350,'reselecting the current service does not repeat the transaction');
   await nexo.locator('[data-nexo-service="maintain"]').click();
+  assert.equal(await nexo.locator('.nexo-service-status').textContent(),'','switching service clears the previous receipt');
   assert.equal(await workbench.locator('option').count(),2);
   const beforeRepairArt=await artDimensions(3);
   await workbench.selectOption('4');

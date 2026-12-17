@@ -1,6 +1,7 @@
 import {maxHealth,damageFactor,detectionFactor,takedownNoiseFactor,medkitHealing,reviveHealing,reviveAp,SKILL_BASE} from './skills.js';
 import {hackAp,hackSeconds} from './security.js';
 import {NOISE} from './noise.js';
+import {aimedActionAp} from './aimedShot.js';
 import {woundApThreshold} from './woundReadiness.js';
 // Only display states derived from the actual simulation.
 export function operativeState(a,mode){
@@ -30,7 +31,7 @@ export function skillBenefit(id,skills){
  const n=skills?.[id]??SKILL_BASE;
  const detail={
   resistance:()=>maxHealth(skills)+' HP máx.'+(woundApThreshold(skills)===15?' · Heridas: −1 AP desde el 15% de salud':''),
-  marksmanship:()=>signedPercent(damageFactor(skills))+' daño',
+  marksmanship:()=>signedPercent(damageFactor(skills))+' daño'+(aimedActionAp(skills?.marksmanship)===2?' · Apuntar: 2 AP':''),
   stealth:()=>signedPercent(detectionFactor(skills))+' velocidad de detección · '+(NOISE.takedown*takedownNoiseFactor(skills)).toFixed(2)+' u ruido de derribo',
   medicine:()=>medkitHealing(skills)+' HP botiquín · '+reviveHealing(skills)+' HP reanimación (antes del límite de salud)'+(reviveAp(skills)===1?' · Reanimar: 1 AP':''),
   intelligence:()=>hackAp(skills)+' AP o '+hackSeconds(skills).toFixed(2)+' s por hackeo sin tarjeta'

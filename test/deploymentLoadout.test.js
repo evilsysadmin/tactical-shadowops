@@ -53,3 +53,23 @@ test('briefing serial preference survives saved deployment without carrying comb
  assert.equal(chooseDeploymentSerial(next,wallet,0,'primary',null),true);
  assert.equal(captureDeployment(next).Vega.primarySerial,undefined);
 });
+
+test('briefing projects configuration by exact known serial without changing the saved ledger or loadout',()=>{
+ const sim=makeSim(MAP,{mode:'turns'});
+ const custom={version:1,caliber:'light',magazine:'compact'};
+ const wallet={equipmentUnits:{weapons:{kyonshang:3},accessories:{}},weaponInstances:{version:1,nextSerial:4,items:[
+  {serial:1,model:'kyonshang',condition:55,configuration:custom},
+  {serial:2,model:'kyonshang',condition:92},
+  {serial:3,model:'kyonshang',condition:70,identified:false,configuration:{...custom}}
+ ]}};
+ restoreFiniteDeployment(sim,{},wallet);
+ const before=JSON.stringify(wallet),choices=captureDeployment(sim);
+ const options=deploymentSerialOptions(sim,wallet,0,'primary');
+ assert.equal(options.length,3);
+ assert.deepEqual(options.find(u=>u.serial===1).configuration,custom);
+ assert.deepEqual(options.find(u=>u.serial===2).configuration,{version:1,caliber:'factory',magazine:'factory'});
+ assert.equal(Object.hasOwn(options.find(u=>u.serial===3),'configuration'),false);
+ options[0].configuration.magazine='extended';
+ assert.equal(JSON.stringify(wallet),before);
+ assert.deepEqual(captureDeployment(sim),choices);
+});

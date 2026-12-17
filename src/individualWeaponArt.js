@@ -26,6 +26,22 @@ const ART=Object.freeze({
   guard:'M53 30H77L76 39 70 42H55Z',
   detail:'M15 14H103M15 25H104M76 14V24M80 14V24M84 14V24M88 14V24M92 14V24',
   wear:{x:32,y:15,width:40,height:8}
+ }),
+ service:Object.freeze({
+  frame:'M10 10H99L109 15V28H76L64 32 56 36 51 59H27L31 31H10Z',
+  metal:'M10 10H99L109 15V26H10Z',
+  grip:'M34 34L53 37 47 55H30Z',
+  guard:'M54 31H77L74 40 66 44H55Z',
+  detail:'M14 13H101M15 23H105M78 14V23M83 14V23M88 14V23M93 14V23',
+  wear:{x:31,y:13,width:42,height:9}
+ }),
+ usp:Object.freeze({
+  frame:'M13 13L25 10H98L109 15V28L80 30 66 35 56 38 49 58 26 55 31 33 13 29Z',
+  metal:'M13 13L25 10H98L109 15V27H13Z',
+  grip:'M34 35L52 38 46 54 29 52Z',
+  guard:'M55 32L79 31 75 40 67 43H55Z',
+  detail:'M19 14H101M17 25H105M72 14V24M77 14V24M82 14V24M87 14V24M92 14V24',
+  wear:{x:34,y:14,width:35,height:10}
  })
 });
 export const INDIVIDUAL_ART_MODELS=Object.freeze(Object.keys(ART));

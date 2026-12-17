@@ -110,12 +110,12 @@ export function zoneAt(level,x,y){for(const z of level.zones)if(x>=z.x&&x<z.x+z.
 
 // makeSim is passed in to keep this module free of a sim.js import cycle
 // (sim.js reads lighting through environment.js, which reads levels).
-export function makeLevel(level,makeSim,{mode='realtime',rescue=null}={}){
+export function makeLevel(level,makeSim,{mode='realtime',rescue=null,contractRequiresIntel=false}={}){
  const sim=makeSim(level.grid,{mode,rescue,rescueOnly:!!rescue,vents:level.vents,furniture:level.furniture,security:level.security,objectiveTile:level.objective,exitTile:level.exit,patrols:level.patrols.map(l=>l.map(p=>[...p]))});
  sim.scenario=level.id;sim.level=level;
  if(rescue)sim.state.message='Localiza al informante, escóltalo y extrae a los tres con vida.';
  else if(level.requiresIntel)sim.state.message='Recupera el expediente y la inteligencia requerida; después extrae a ambos agentes.';
- if(level.intel)sim.state.intel={x:level.intel.x+.5,y:level.intel.y+.5,room:level.intel.room,collected:false,...(mode==='turns'&&!rescue&&!level.requiresIntel&&level.intel.revealDevice?{revealDevice:level.intel.revealDevice}:{}),...(mode==='turns'&&!rescue&&!level.requiresIntel&&level.intel.roundsAfterPrimary?{roundsAfterPrimary:level.intel.roundsAfterPrimary}:{}),...(mode==='turns'&&!rescue&&!level.requiresIntel&&level.intel.expiresAtRound?{expiresAtRound:level.intel.expiresAtRound,...(level.intel.extensionDevice?{extensionDevice:level.intel.extensionDevice}:{})}:{})};
+ if(level.intel)sim.state.intel={x:level.intel.x+.5,y:level.intel.y+.5,room:level.intel.room,collected:false,...(mode==='turns'&&!rescue&&!level.requiresIntel&&level.intel.revealDevice?{revealDevice:level.intel.revealDevice}:{}),...(mode==='turns'&&!rescue&&!level.requiresIntel&&!contractRequiresIntel&&level.intel.roundsAfterPrimary?{roundsAfterPrimary:level.intel.roundsAfterPrimary}:{}),...(mode==='turns'&&!rescue&&!level.requiresIntel&&!contractRequiresIntel&&level.intel.expiresAtRound?{expiresAtRound:level.intel.expiresAtRound,...(level.intel.extensionDevice?{extensionDevice:level.intel.extensionDevice}:{})}:{})};
  if(mode==='turns'&&!rescue&&level.powerEvent)sim.state.powerEvent={...level.powerEvent,zones:[...level.powerEvent.zones]};
  sim.operation={code:0,label:level.name,room:level.objectiveRoom,openDoors:0,extraction:'standard',exitRoom:level.exitRoom,security:'standard',guardCount:sim.state.guards.length};
  return sim;

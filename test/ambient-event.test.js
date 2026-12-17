@@ -1,0 +1,33 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {activePowerEvent,powerEventNotice} from '../src/ambientEvent.js';
+import {makeLevel,levelById,parseLevel} from '../src/levels.js';
+import {makeSim} from '../src/sim.js';
+const setup=(mode='turns')=>makeLevel(levelById('docks-v1'),makeSim,{mode});
+test('ambient outage is limited to authored rounds and separate from breaker state',()=>{
+ const s=setup(),state=s.state,breaker=state.security.breakers[0],camera=state.security.sensors.find(c=>c.id==='sensor-dock');
+ const before=s.lightAt(3,3);assert.ok(before>0);assert.equal(s.cameraPowered(camera),true);
+ state.turn.round=5;
+ assert.ok(activePowerEvent(state));assert.match(powerEventNotice(state),/Avería ambiental/);
+ assert.equal(s.lightAt(3,3),0);assert.equal(s.cameraPowered(camera),false);
+ assert.ok(s.lightAt(16.5,2)>0);
+ assert.equal(breaker.hacked,false);assert.equal(state.blackouts,0);
+ const restored=setup();assert.ok(restored.restore(s.snapshot()));assert.equal(restored.lightAt(3,3),0);
+ state.turn.round=8;assert.equal(activePowerEvent(state),null);assert.match(powerEventNotice(state),/resuelta/);
+ assert.equal(s.lightAt(3,3),before);assert.equal(s.cameraPowered(camera),true);
+ breaker.hacked=true;assert.equal(s.lightAt(3,3),0);assert.equal(s.cameraPowered(camera),false);
+});
+test('round transitions announce the event once; legacy and realtime missions stay unchanged',()=>{
+ const s=setup();for(const g of s.state.guards)Object.assign(g,{hp:0,mode:'down',discovered:true,missed:true});
+ const round=()=>{assert.ok(s.endTurn());for(let i=0;i<30&&s.state.turn.stage==='enemy'&&s.state.phase==='active';i++)s.tick(.1);assert.equal(s.state.turn.stage,'player');};
+ s.state.turn.round=4;round();assert.equal(s.state.turn.round,5);assert.match(s.state.events.at(-1).msg,/Avería ambiental/);
+ round();assert.equal(s.state.events.filter(e=>e.msg.startsWith('Avería ambiental:')).length,1);
+ s.state.turn.round=7;round();assert.match(s.state.events.at(-1).msg,/resuelta/);
+ const legacy=setup(),snap=legacy.snapshot();delete snap.state.powerEvent;snap.state.turn.round=5;
+ assert.ok(legacy.restore(snap));assert.equal(activePowerEvent(legacy.state),null);
+ assert.equal(activePowerEvent(setup('realtime').state),null);
+ const raw=JSON.parse(readFileSync(new URL('../src/maps/docks.json',import.meta.url)));
+ assert.throws(()=>parseLevel({...raw,powerEvent:{...raw.powerEvent,zones:['invalid']}}),/ambient power event/);
+ assert.throws(()=>parseLevel({...raw,powerEvent:{...raw.powerEvent,endRound:4}}),/ambient power event/);
+});

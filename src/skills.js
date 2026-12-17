@@ -1,4 +1,5 @@
 import {BLEED} from './noise.js';
+import {AP_COST} from './turns.js';
 import {serviceIdentity} from './operativeIdentity.js';
 // Operative skills (0-100). 50 is the neutral baseline: a fresh operative
 // plays exactly like the pre-progression prototype. Effects are deterministic
@@ -38,6 +39,8 @@ export const detectionFactor=skills=>1-(value(skills?.stealth)-SKILL_BASE)/250;
 export const takedownNoiseFactor=skills=>1-Math.max(0,Math.min(SKILL_CAP,value(skills?.stealth))-SKILL_BASE)/100;
 // 30 base healing; +1 for every 5 Medicina above baseline.
 export const medkitHealing=skills=>30+Math.floor((value(skills?.medicine)-SKILL_BASE)/5);
+// Medical training unlocks an abstract game action economy benefit.
+export const reviveAp=skills=>Math.max(1,AP_COST.revive-(value(skills?.medicine)>=65?1:0));
 export const reviveHealing=skills=>BLEED.reviveHp+medkitHealing(skills)-medkitHealing();
 
 // 100 HP at baseline; +1 max HP per Resistencia point above it.

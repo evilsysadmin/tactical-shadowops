@@ -323,3 +323,9 @@
 #squad-stock .depot-rack-cutout[hidden]{display:none;}
 #squad-stock .depot-rack-sprite[data-art-state=model]{background-image:none;}
 @media(max-width:600px){#squad-stock .depot-live-rack .depot-rack-tag{display:none;}#squad-stock #stock-list .depot-live-rack .depot-rack-unit{grid-template-rows:minmax(0,1fr);}}
+
+/* The existing count doubles as a direct entrance to the reserve, rather
+   than adding another toolbar or hiding the exposure action in a menu. */
+#squad-stock #stock-list button.depot-rack-reserve-link{pointer-events:auto;cursor:pointer;min-width:0;max-width:100%;width:auto;min-height:28px;margin:0;padding:4px 6px;border:1px solid #9a8b67;background:#141a13ed;color:#f2dfb6;font:600 clamp(8px,.72vw,12px)/1.2 monospace;white-space:normal;overflow-wrap:anywhere;}
+#squad-stock #stock-list button.depot-rack-reserve-link:hover,#squad-stock #stock-list button.depot-rack-reserve-link:focus-visible{border-color:#e4c57e;color:#ffe4a0;}
+@media(max-width:600px),(pointer:coarse){#squad-stock #stock-list button.depot-rack-reserve-link{min-height:44px;font-size:12px;}}

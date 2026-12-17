@@ -2358,7 +2358,10 @@ try{
   const serials=region=>region.locator('[data-rack-serial]').evaluateAll(nodes=>nodes.map(node=>Number(node.dataset.rackSerial)));
   const original=await serials(rack);
   assert.equal(original.length,9,'only nine weapons are displayed on the main rack');
-  await reserve.locator('summary.depot-reserve-heading').click();
+  const reserveLink=rackPageSmoke.getByRole('button',{name:/Abrir bastidores adicionales: 14 armas en reserva/});
+  await reserveLink.click();
+  assert.equal(await reserve.evaluate(node=>node.open),true);
+  assert.ok(await reserve.locator('.depot-reserve-heading').evaluate(node=>node===document.activeElement));
   assert.match(await reserve.locator('.depot-reserve-heading').textContent(),/14 en reserva/);
   const firstReserve=await serials(reserve);
   assert.equal(firstReserve.length,9);
@@ -2376,6 +2379,10 @@ try{
   await reserve.getByRole('button',{name:'Bastidor secundario siguiente'}).click();
   assert.deepEqual(await serials(rack),original,'browsing reserve never changes main display');
   await rackPageSmoke.setViewportSize({width:390,height:844});
+  await reserve.locator('.depot-reserve-heading').click();
+  await reserveLink.click();
+  assert.equal(await reserve.evaluate(node=>node.open),true);
+  assert.ok(await reserve.locator('.depot-reserve-heading').evaluate(node=>node===document.activeElement));
   const reserveUnit=reserve.locator('[data-rack-serial="'+secondReserve.at(-1)+'"]');
   await reserveUnit.click();
   assert.equal(await rackPageSmoke.locator('.depot-inspection-serial').textContent(),'Unidad #'+secondReserve.at(-1));

@@ -223,7 +223,15 @@ function renderLiveRack(room,container,group,options){
  if(selectedIndex>=0)container.dataset.rackSelectedItem=units[selectedIndex].itemId;
  else if(container.dataset.rackSelectedSerial){delete container.dataset.rackSelectedSerial;delete container.dataset.rackSelectedItem;}
  else if(!units.some(unit=>unit.itemId===container.dataset.rackSelectedItem))delete container.dataset.rackSelectedItem;
- const counter=stockNode('span','depot-rack-count');counter.setAttribute('aria-live','polite');
+ const hasReserve=units.length>MAIN_RACK_CAPACITY;
+ const counter=stockNode(hasReserve?'button':'span','depot-rack-count');
+ if(hasReserve){
+  counter.type='button';counter.classList.add('depot-rack-reserve-link');
+  counter.onclick=()=>{
+   selectDepotStation(container,'weapons');reserve.open=true;
+   reserveHeading.scrollIntoView({block:'nearest'});reserveHeading.focus({preventScroll:true});
+  };
+ }else counter.setAttribute('aria-live','polite');
  const picker=stockNode('select','depot-rack-picker');picker.setAttribute('aria-label','Inspeccionar arma del bastidor');
  const reserve=stockNode('details','depot-reserve');reserve.dataset.depotReserve='true';
  reserve.open=container.dataset.rackReserveOpen==='true';
@@ -334,7 +342,8 @@ function renderLiveRack(room,container,group,options){
   current.main.forEach((unit,index)=>{const option=stockNode('option','',labelFor(unit));option.value=String(index);picker.append(option);});
   picker.disabled=!current.main.length;picker.value='';
   picker.onchange=()=>{if(picker.value!=='')inspectRackUnit(container,current.main[Number(picker.value)]);picker.value='';};
-  counter.textContent=units.length+' armas'+(current.reserve.length?' · '+current.main.length+' expuestas':'');
+  counter.textContent=hasReserve?current.main.length+' expuestas · '+current.reserve.length+' en reserva ↘':units.length+' armas';
+  if(hasReserve)counter.setAttribute('aria-label','Abrir bastidores adicionales: '+current.reserve.length+' armas en reserva, '+current.main.length+' expuestas');
   reserve.hidden=!current.reserve.length;reserveHeading.textContent='Bastidores adicionales · '+current.reserve.length+' en reserva';
   drawReserve();
  };

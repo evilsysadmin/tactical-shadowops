@@ -2386,11 +2386,16 @@ try{
   const inspectionSurface=await sizingNexo.locator('.nexo-workbench-surface').evaluate(node=>getComputedStyle(node).backgroundImage);
   assert.match(inspectionSurface,/repeating-linear-gradient/);
   await captureNexo(identificationPage,'analysis-1280');
-  await sizingNexo.getByRole('button',{name:'Unidad anterior'}).click();
+  const previousUnit=sizingNexo.getByRole('button',{name:'Unidad anterior'}),nextUnit=sizingNexo.getByRole('button',{name:'Unidad siguiente'});
+  await previousUnit.focus();await identificationPage.keyboard.press('Enter');
   assert.equal(await workbench.inputValue(),'3');
+  assert.ok(await previousUnit.isDisabled());
+  assert.ok(await workbench.evaluate(select=>select===document.activeElement),'first workbench unit keeps keyboard focus on picker');
   assert.deepEqual(await artDimensions(3),initialArt);
-  await sizingNexo.getByRole('button',{name:'Unidad siguiente'}).click();
+  await nextUnit.focus();await identificationPage.keyboard.press('Enter');
   assert.equal(await workbench.inputValue(),'4');
+  assert.ok(await nextUnit.isDisabled());
+  assert.ok(await workbench.evaluate(select=>select===document.activeElement),'last workbench unit keeps keyboard focus on picker');
   for(const width of [360,390,430]){
    await identificationPage.setViewportSize({width,height:844});
    assert.equal(await sizingNexo.evaluate(e=>e.scrollWidth>e.clientWidth+1),false);

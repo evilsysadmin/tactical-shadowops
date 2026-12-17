@@ -1581,6 +1581,26 @@ try{
    assert.equal(await stations.locator('button[aria-pressed="true"]').count(),1);
   }
   assert.ok(await stockPage.locator('#market-stock').isVisible(),'returning to trade restores the selected counter');
+  // A persistent selection must remain distinguishable from hover, with or
+  // without the optional room illustration. Inspect the painted CSS state.
+  for(const artState of ['ready','fallback']){
+   await stations.evaluate((nav,state)=>{nav.dataset.nexoStationArt=state;},artState);
+   const otherStation=stations.locator('[data-nexo-service="identify"]');
+   await otherStation.hover();
+   const styles=await stations.evaluate(nav=>{
+    const active=nav.querySelector('button[aria-pressed="true"]');
+    const hovered=nav.querySelector('[data-nexo-service="identify"]');
+    return [active,hovered].map(button=>{
+     const style=getComputedStyle(button);
+     return {pressed:button.getAttribute('aria-pressed'),background:style.backgroundImage,shadow:style.boxShadow};
+    });
+   });
+   assert.equal(styles[0].pressed,'true');
+   assert.equal(styles[1].pressed,'false');
+   assert.notEqual(styles[0].background,styles[1].background,artState+' selection differs from hover');
+   assert.notEqual(styles[0].shadow,styles[1].shadow,artState+' selection retains its persistent marker');
+  }
+  await stations.evaluate(nav=>{nav.dataset.nexoStationArt='ready';});
   await stockPage.setViewportSize({width:390,height:844});
   assert.ok(await sceneFixture.isHidden(),'narrow screens retain the existing service navigation');
   assert.ok(await stations.locator('button').evaluateAll(nodes=>nodes.every(node=>{const r=node.getBoundingClientRect();return r.width>=44&&r.height>=44;})),'mobile targets remain accessible');

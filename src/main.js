@@ -45,7 +45,7 @@ import {renderSquadStock} from './squadStockView.js';
 import {createNexoServices} from './nexoServices.js';
 import {fixerTradeReply,showFixerReaction} from './fixerDialogue.js';
 import {jammerDeploymentPlan,tradeJammers,jammerRecoveryEvidence,lootedJammerRecovery} from './gadgetStock.js';
-import {commitHelixChoice,acceptSideJobAdvance,cancelSideJobAdvance,lostContractRecoveryStatus,recoverLostContract,corruptContractRecoveryStatus,recoverCorruptContract,tradeJammerStock,identifyEquipmentUnit,maintainEquipmentUnit,quoteMercenaryTreatment,treatMercenary,readEconomy,buyReconnaissance,beginEconomyRunWithStock,settleEconomyRun,initializeEconomyLicenses,buyEquipmentUnit,buyNexoSpecialEdition,sellEquipmentUnit,buyStockLots,sellStockLots} from './economy.js';
+import {commitHelixChoice,acceptSideJobAdvance,cancelSideJobAdvance,lostContractRecoveryStatus,recoverLostContract,corruptContractRecoveryStatus,recoverCorruptContract,tradeJammerStock,identifyEquipmentUnit,maintainEquipmentUnit,quoteMercenaryTreatment,treatMercenary,readCompanyBriefing,readEconomy,buyReconnaissance,beginEconomyRunWithStock,settleEconomyRun,initializeEconomyLicenses,buyEquipmentUnit,buyNexoSpecialEdition,sellEquipmentUnit,buyStockLots,sellStockLots} from './economy.js';
 import {createStockView} from './stockView.js';
 import {createAccessoryMarketView} from './accessoryMarketView.js';
 import {readAudioPreferences,writeAudioPreferences,audioChannelEnabled} from './audioPreferences.js';
@@ -857,11 +857,60 @@ function launchHubSide(id){
  if(!job||wallet.mercenary?.active||wallet.mercenaryFinance?.advance||!sideJobQuote(wallet,id))return;
  abandoning=true;writeSave();location.assign(sideJobLaunchUrl(location.href,job));
 }
+let companyBriefingPanel=null,companyChoice=null;
+function companyDeploymentRequest(){
+ const stored=readCompanyBriefing(deploymentStorage());
+ if(stored===null)return null;
+ if(!stored.ok||!companyChoice||stored.revision!==companyChoice.companyRevision)return false;
+ const ids=companyChoice.selectedIds;
+ if(new Set(ids).size!==2||!ids.every(id=>stored.candidates.some(candidate=>candidate.serviceId===id))||
+    !sim.state.agents.every((agent,i)=>attributeServiceIdentity(agent)===ids[i]))return false;
+ return {companyRevision:stored.revision,selectedIds:[...ids]};
+}
+function renderCompanyBriefing(anchor){
+ const stored=readCompanyBriefing(deploymentStorage());
+ if(stored===null){if(companyBriefingPanel)companyBriefingPanel.hidden=true;return;}
+ if(!companyBriefingPanel){
+  const fieldset=document.createElement('fieldset');fieldset.id='company-briefing-lineup';fieldset.className='briefing-note';
+  const legend=document.createElement('legend');legend.textContent='Quién sale a la misión';fieldset.append(legend);
+  for(let i=0;i<2;i++){
+   const label=document.createElement('label'),select=document.createElement('select');
+   select.id='company-seat-'+i;label.htmlFor=select.id;label.append('Plaza '+(i+1)+' ',select);fieldset.append(label);
+   select.onchange=()=>{
+    if(!briefing||!companyChoice)return;
+    companyChoice.selectedIds[i]=select.value||null;renderEconomyBalance();sync();
+   };
+  }
+  const status=document.createElement('p');status.id='company-briefing-status';status.setAttribute('role','status');fieldset.append(status);
+  anchor.after(fieldset);companyBriefingPanel=fieldset;
+ }
+ companyBriefingPanel.hidden=!briefing;
+ if(!briefing)return;
+ companyBriefingPanel.disabled=!stored.ok;
+ if(!stored.ok){companyChoice=null;el('company-briefing-status').textContent='No se puede comprobar la plantilla de la compañía.';return;}
+ if(!companyChoice||companyChoice.companyRevision!==stored.revision)companyChoice={companyRevision:stored.revision,selectedIds:[...stored.selectedIds]};
+ const ids=companyChoice.selectedIds;
+ for(let i=0;i<2;i++){
+  const select=el('company-seat-'+i);
+  select.replaceChildren(new Option('Elige operativo',''),...stored.candidates.map(row=>{
+   const option=new Option(row.alias,row.serviceId);
+   option.disabled=row.serviceId===ids[1-i];
+   return option;
+  }));
+  select.value=ids[i]??'';
+ }
+ const valid=new Set(ids).size===2&&ids.every(id=>stored.candidates.some(row=>row.serviceId===id));
+ el('company-briefing-status').textContent=valid?'Quienes no salgan se quedan en reserva.':'Elige dos operativos distintos.';
+ if(valid&&sim.state.agents.some((agent,i)=>attributeServiceIdentity(agent)!==ids[i])){
+  sim.state.agents.forEach((agent,i)=>{agent.serviceId=ids[i];});refreshPreparationCareer(sim);
+ }
+}
 function renderEconomyBalance(){
  const anchor=el('briefing-operation');let line=el('briefing-credits');
  if(!line){line=document.createElement('p');line.id='briefing-credits';line.className='briefing-note';anchor.after(line);}
  const wallet=readEconomy(deploymentStorage()),finance=wallet.mercenaryFinance,value='Fondos de la escuadra: '+wallet.balance+' CR'+(finance?.debt?' · Deuda: '+finance.debt+' CR':'')+(finance?.advance?' · Anticipo: '+finance.advance.amount+' CR':'');
  if(line.textContent!==value)line.textContent=value;
+ renderCompanyBriefing(line);
  refreshMercenaryHub(wallet);
  renderReconnaissance(line,{wallet,key:currentReconScope(),state:sim.state,allowed:briefing&&deploymentRosterReady(),buy:(key,tier)=>{
   if(!briefing||selectingMission||!deploymentRosterReady()||key!==currentReconScope())return {accepted:false,reason:'stale'};
@@ -1069,9 +1118,9 @@ mountMedkitArt(el('dossier-medkit').closest('.inventory-consumable')?.querySelec
 el('dossier-medkit').onclick=()=>inventoryAction('heal',dossierIndex,()=>sim.useMedkit(dossierIndex));
 el('dossier-reload').onclick=()=>inventoryAction('reload',dossierIndex,()=>sim.reload(dossierIndex));
 const briefingView=createBriefingView(el);
-function deploymentRosterReady(){const current=readRoster(deploymentStorage());return !!loadedRoster&&!!current&&current.revision===loadedRoster.revision&&rosterMatchesMission(sim,current);}
+function deploymentRosterReady(){const choice=companyDeploymentRequest();if(choice!==null)return !!choice;const current=readRoster(deploymentStorage());return !!loadedRoster&&!!current&&current.revision===loadedRoster.revision&&rosterMatchesMission(sim,current);}
 function refreshChangedContractHealth(wallet){applyMercenaryMedical(wallet,sim.state.agents);renderEconomyBalance();sync();window.alert('El estado médico ha cambiado. Revisa la salud de la escuadra y confirma de nuevo el despliegue.');}
-function deploySquad(){if(!briefing||selectingMission||el('mission-briefing').dataset.preparationStep!=='equipment')return;if(legacyRealtimeBlocked){window.alert('No se pudo archivar la misión antigua. No se sobrescribirá.');return;}if(!deploymentRosterReady()||!deploymentStockStatus(readEconomy(deploymentStorage()).equipmentUnits,captureDeployment(sim)).ok){renderEconomyBalance();return;}const wallet=readEconomy(deploymentStorage()),gadgetPlan=jammerDeploymentPlan(wallet,sim.state.mode,jammerSelection());if(!gadgetPlan.ok||!sideJobAllowed(wallet)){renderEconomyBalance();return;}if(sideJob&&!mercenaryMedicalMatches(wallet,sim.state.agents)){refreshChangedContractHealth(wallet);return;}const warning=sideJob&&sideJobConflictWarning(sideJob.id);if(warning&&!window.confirm(warning+' ¿Confirmar despliegue?'))return;const launch=beginEconomyRunWithStock(deploymentStorage(),{},wallet.issued,captureDeployment(sim),gadgetPlan.quantity,gadgetPlan.allocation,sideJob?{id:sideJob.id,scenario:sideJob.scenario,terms:sideTerms}:undefined,sideJob?mercenaryMedicalStamp(wallet):undefined);if(!launch.accepted){if(launch.reason==='medical-stale'){refreshChangedContractHealth(launch.record);return;}window.alert('No se pudo reservar el equipo para la operación. Revisa el almacén y el guardado.');return;}sim.state.agents.forEach((a,i)=>{a.jammers=gadgetPlan.allocation[i]?1:0;});applyReservedIdentification(sim,launch.record);briefing=false;economyRun=launch.id;sim.sealDeployment();applyCampaignStageSupplies(campaignRecord,campaignStage,sim.state.agents,campaignMedkitRecipient);clearPreview();frameClock.reset(performance.now());lastStatus='';sync();writeSave();focusGame();}
+function deploySquad(){if(!briefing||selectingMission||el('mission-briefing').dataset.preparationStep!=='equipment')return;if(legacyRealtimeBlocked){window.alert('No se pudo archivar la misión antigua. No se sobrescribirá.');return;}if(!deploymentRosterReady()||!deploymentStockStatus(readEconomy(deploymentStorage()).equipmentUnits,captureDeployment(sim)).ok){renderEconomyBalance();return;}const wallet=readEconomy(deploymentStorage()),gadgetPlan=jammerDeploymentPlan(wallet,sim.state.mode,jammerSelection());if(!gadgetPlan.ok||!sideJobAllowed(wallet)){renderEconomyBalance();return;}if(sideJob&&!mercenaryMedicalMatches(wallet,sim.state.agents)){refreshChangedContractHealth(wallet);return;}const warning=sideJob&&sideJobConflictWarning(sideJob.id);if(warning&&!window.confirm(warning+' ¿Confirmar despliegue?'))return;const launch=beginEconomyRunWithStock(deploymentStorage(),{},wallet.issued,captureDeployment(sim),gadgetPlan.quantity,gadgetPlan.allocation,sideJob?{id:sideJob.id,scenario:sideJob.scenario,terms:sideTerms}:undefined,sideJob?mercenaryMedicalStamp(wallet):undefined,companyDeploymentRequest()||undefined);if(!launch.accepted){if(launch.reason==='medical-stale'){refreshChangedContractHealth(launch.record);return;}window.alert('No se pudo reservar el equipo para la operación. Revisa el almacén y el guardado.');return;}sim.state.agents.forEach((a,i)=>{a.jammers=gadgetPlan.allocation[i]?1:0;});applyReservedIdentification(sim,launch.record);briefing=false;economyRun=launch.id;sim.sealDeployment();applyCampaignStageSupplies(campaignRecord,campaignStage,sim.state.agents,campaignMedkitRecipient);clearPreview();frameClock.reset(performance.now());lastStatus='';sync();writeSave();focusGame();}
 el('deploy-squad').onclick=deploySquad;
 for(const id of ['jammer-vega','jammer-echo'])el(id).onchange=()=>{if(briefing){renderEconomyBalance();sync();}};
 for(const [id,selling] of [['jammer-buy',false],['jammer-sell',true]])el(id).onclick=()=>{if(!briefing||!sim.canConfigureArmory()||!el('fixer-market').open)return;const result=tradeJammerStock(deploymentStorage(),1,selling);showFixerReaction(el('fixer-market'),fixerTradeReply(result,selling?'sell':'buy','Inhibidor electrónico'),result);el('jammer-market-status').textContent=result.accepted?'Operación registrada.':({funds:'Fondos insuficientes',stock:'Sin existencias', 'sold-out':'Agotado',storage:'No se pudo guardar'}[result.reason]||'Operación no disponible');renderEconomyBalance();sync();};

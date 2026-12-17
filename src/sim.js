@@ -13,7 +13,7 @@ import {createEnemyProfile,ENEMY_STARTING_ROUNDS} from './enemyProfiles.js';
 import {serviceIdentity} from './operativeIdentity.js';
 import {configureAccessory,equipmentSlotLabel} from './accessoryLoadout.js';
 import {alertDifficultyFactor,deploymentReserve,extractionRemaining} from './difficulty.js';
-import {intelAvailable,intelWindowNotice} from './intelWindow.js';
+import {intelAvailable,intelWindowNotice,extendIntelWindow} from './intelWindow.js';
 import {geometryFromMap} from './geometry.js';
 import {ambientLight,floorKind} from './environment.js';
 import {BLACK_ENVELOPE} from './levels.js';
@@ -366,7 +366,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
  }
  function completeHack(a,t){
   a.hack=null;a.record.hacks++;
-  if(t.kind==='terminal'){t.item.hacked=true;for(const s of state.security.sensors)if(t.item.links.includes(s.id)){s.active=false;s.jamRounds=0;}notify(a.name+': terminal comprometido. Sensores desactivados.');}
+  if(t.kind==='terminal'){t.item.hacked=true;for(const s of state.security.sensors)if(t.item.links.includes(s.id)){s.active=false;s.jamRounds=0;}const extended=extendIntelWindow(state,t.id);notify(a.name+': terminal comprometido. Sensores desactivados.'+(extended?' Ventana de inteligencia ampliada 3 rondas.':''));}
   else if(t.kind==='sensor'){t.item.active=false;t.item.alerted=false;t.item.jamRounds=0;notify(a.name+': cámara desactivada.');}
   else if(t.kind==='computer'){t.item.hacked=true;state.security.patrolsRevealed=true;notify(a.name+': datos descargados. Rutas de patrulla reveladas.');}
   else if(t.kind==='alarm'){t.item.hacked=true;if(state.lockdown&&state.security.alarms.every(p=>p.hacked)){state.lockdown=false;state.lockdownEvents++;notify(a.name+': alarma general silenciada.');}else notify(a.name+': panel de alarma desactivado. La alarma no podrá escalar.');}

@@ -329,3 +329,50 @@
 #squad-stock #stock-list button.depot-rack-reserve-link{pointer-events:auto;cursor:pointer;min-width:0;max-width:100%;width:auto;min-height:28px;margin:0;padding:4px 6px;border:1px solid #9a8b67;background:#141a13ed;color:#f2dfb6;font:600 clamp(8px,.72vw,12px)/1.2 monospace;white-space:normal;overflow-wrap:anywhere;}
 #squad-stock #stock-list button.depot-rack-reserve-link:hover,#squad-stock #stock-list button.depot-rack-reserve-link:focus-visible{border-color:#e4c57e;color:#ffe4a0;}
 @media(max-width:600px),(pointer:coarse){#squad-stock #stock-list button.depot-rack-reserve-link{min-height:44px;font-size:12px;}}
+
+/* Edit the real displayed serials in place. The normal shelf and reserve
+   return when editing ends; no second modal or manual save step. */
+#squad-stock #stock-list .depot-inline-editor{grid-column:1/-1;min-width:0;display:grid;gap:12px;padding:12px;background:#1a231c;border:1px solid #9a8b67;color:#e5d7b6;}
+#squad-stock #stock-list .depot-inline-editor[hidden],#squad-stock .depot-edit-choices[hidden],#squad-stock .depot-edit-status:empty{display:none!important;}
+#squad-stock #stock-list[data-rack-editing=true] .depot-reserve,#squad-stock #stock-list[data-rack-editing=true] #depot-shelf-weapons{display:none!important;}
+#squad-stock .depot-edit-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;}
+#squad-stock .depot-edit-head h3,#squad-stock .depot-edit-prompt,#squad-stock .depot-edit-status{margin:0;font-size:.88rem;}
+#squad-stock .depot-edit-slots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;}
+#squad-stock #stock-list .depot-edit-slot,#squad-stock #stock-list .depot-edit-candidate,#squad-stock #stock-list .depot-edit-done{min-height:44px;min-width:0;width:auto;margin:0;padding:8px;background:#252e25;border:1px solid #6a6d55;color:#e5d7b6;white-space:normal;overflow-wrap:anywhere;font-size:.8rem;}
+#squad-stock #stock-list .depot-edit-slot,#squad-stock #stock-list .depot-edit-candidate{display:grid;gap:4px;text-align:left;}
+#squad-stock #stock-list .depot-edit-slot[aria-pressed=true]{border-color:#e4c57e;background:#3b3927;}
+#squad-stock .depot-edit-slot small,#squad-stock .depot-edit-candidate small{color:#b9c3aa;font-size:.72rem;}
+#squad-stock .depot-edit-choices{display:grid;gap:8px;min-width:0;}
+#squad-stock .depot-edit-search{min-height:44px;min-width:0;width:100%;box-sizing:border-box;padding:8px;background:#18221a;color:#f0e9d8;border:1px solid #77775e;font-size:16px;}
+#squad-stock .depot-edit-matches{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:5px;max-height:300px;overflow:auto;}
+
+/* A real in-flow rail beneath the panorama: never cover station hotspots,
+   even on short or narrow viewports or when button text wraps. */
+#squad-stock #stock-list .depot-room{margin-bottom:0;overflow:hidden;}
+#squad-stock #stock-list .depot-rack-controls{position:static;grid-column:1/-1;width:100%;height:auto;min-width:0;display:flex;justify-content:flex-start;align-items:center;padding:6px 12px;box-sizing:border-box;gap:8px;pointer-events:auto;background:#18221a;}
+#squad-stock #stock-list button.depot-rack-reserve-link{min-height:44px;font-size:.8rem;}
+@media(max-width:600px){
+ #squad-stock #stock-list .depot-rack-controls{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto;padding:6px;}
+ #squad-stock #stock-list .depot-rack-picker{width:100%;}
+}
+
+/* The edit panel sits beside the real rack, temporarily occupying the
+   accessories/ammo side of the panorama. Mobile keeps the large slot targets. */
+#squad-stock #stock-list .depot-rack-scene{position:relative;grid-column:1/-1;min-width:0;}
+#squad-stock #stock-list .depot-rack-scene .depot-inline-editor{box-sizing:border-box;}
+#squad-stock #stock-list .depot-edit-candidate{grid-template-columns:52px minmax(0,1fr);align-items:center;}
+#squad-stock .depot-edit-candidate .depot-rack-sprite{width:52px;height:36px;transform:none;}
+#squad-stock .depot-edit-candidate-copy{display:grid;min-width:0;gap:3px;}
+#squad-stock #stock-list .depot-edit-candidate:disabled{opacity:.72;cursor:default;}
+#squad-stock #stock-list[data-rack-editing=true] .depot-live-rack .depot-rack-unit{outline:1px dashed #c3ad79;outline-offset:-1px;}
+#squad-stock #stock-list[data-rack-editing=true] .depot-live-rack .depot-rack-unit[aria-pressed=true]{outline:2px solid #f4d28a;background:#d7bf8033;}
+@media(min-width:901px){
+ #squad-stock #stock-list .depot-rack-scene .depot-inline-editor{position:absolute;z-index:5;left:38%;right:1%;top:8px;bottom:64px;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;gap:8px;overflow:auto;background:#18221af5;box-shadow:0 6px 24px #000b;}
+ #squad-stock #stock-list .depot-rack-scene .depot-edit-slots{display:none;}
+ #squad-stock .depot-rack-scene .depot-edit-choices{grid-template-rows:auto minmax(0,1fr);min-height:0;}
+ #squad-stock .depot-rack-scene .depot-edit-matches{max-height:none;min-height:0;align-content:start;}
+ #squad-stock #stock-list[data-rack-editing=true] .depot-station:not([data-depot-station=weapons]),#squad-stock #stock-list[data-rack-editing=true] .depot-supply-tags{visibility:hidden;}
+}
+@media(max-width:900px){
+ #squad-stock #stock-list .depot-rack-scene .depot-inline-editor{position:static;}
+}

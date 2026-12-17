@@ -195,3 +195,20 @@ test('direct rack swap preserves slot order and rejects invalid identities',asyn
  assert.equal(planRackSwap([...units,{serial:null}],preferred,23,4),null);
  assert.deepEqual(preferred,[1,2,3,4,5,6,7,8,9]);
 });
+
+test('slot-first placement exchanges displayed or reserve serials, even below nine units',async()=>{
+ const {planRackPlacement,writeRackPreference,splitRackInventory}=await import('../src/rackDisplayPreference.js');
+ const units=Array.from({length:12},(_,i)=>({serial:i+1}));
+ const initial=[1,2,3,4,5,6,7,8,9];
+ assert.deepEqual(planRackPlacement(units,initial,0,12),[12,2,3,4,5,6,7,8,9]);
+ assert.deepEqual(planRackPlacement(units,initial,0,3),[3,2,1,4,5,6,7,8,9]);
+ assert.equal(planRackPlacement(units,initial,0,1),null);
+ assert.equal(planRackPlacement(units,initial,9,12),null);
+ assert.equal(planRackPlacement(units,initial,0,99),null);
+ const small=units.slice(0,2),order=planRackPlacement(small,[],0,2);
+ assert.deepEqual(order,[2,1]);assert.deepEqual(splitRackInventory(small,order).main.map(u=>u.serial),order);
+ const map=new Map(),storage={setItem:(k,v)=>map.set(k,v)};
+ assert.equal(writeRackPreference(storage,order,2),true);
+ assert.equal(writeRackPreference(storage,[2,2],2),false);
+ assert.equal(writeRackPreference(storage,order),false);
+});

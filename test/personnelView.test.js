@@ -59,3 +59,14 @@ test('every contact dossier projects the real engine starting aptitudes without 
  const marea=personnelContactDirectory({issued:0}).find(row=>row.id==='marea');
  assert.equal(marea.aptitudes[0].name,'Medicina');assert.equal(marea.aptitudes[0].value,62);
 });
+
+test('shared history resolves fallen individuals rather than their replacement and hides unrecorded history',()=>{
+ const roster=planRosterReplacement(initialRoster(),['Vega'],'Helix').roster;
+ const career={Echo:{companions:[{serviceId:'Vega',operations:4,successes:3,revived:1},{serviceId:'merc-marea',operations:2,successes:1}]}};
+ const archive=personnelArchive(roster,career),echo=archive.active.find(row=>row.serviceId==='Echo');
+ assert.equal(echo.companions[0].name,'Vega');assert.equal(echo.companions[0].fallen,true);
+ assert.equal(echo.companions[0].revived,1);
+ assert.equal(echo.companions[1].name,'Compañero no identificado');
+ assert.deepEqual(archive.active.find(row=>row.serviceId==='op-vega-2').companions,[]);
+ assert.deepEqual(personnelArchive(initialRoster(),{}).active.map(row=>row.companions),[[],[]]);
+});

@@ -34,3 +34,5 @@
 
 .personnel-aptitudes{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;margin:6px 0;font-size:12px;border-top:1px solid #a9a087;padding-top:6px}
 .personnel-aptitudes dt{overflow-wrap:anywhere}.personnel-aptitudes dd{margin:0;font:700 12px/1.5 ui-monospace,monospace;color:#416343;white-space:nowrap}.personnel-file .personnel-aptitude-note{font-size:11px;color:#4e5944}
+
+.personnel-companions{margin-top:10px;border-top:1px solid #a9a087;padding-top:6px}.personnel-companions summary{cursor:pointer;min-height:44px;font-weight:600;display:list-item;padding:8px 0}.personnel-companions section{border-top:1px solid #b7ad94;padding:8px 0;font-size:12px}.personnel-companions section strong{overflow-wrap:anywhere}

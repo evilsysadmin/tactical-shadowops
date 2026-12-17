@@ -39,7 +39,7 @@ test('all contracted identities receive equal aptitude budgets, never legacy sea
  assert.deepEqual(baseSkills({name:'Vega',serviceId:'merc-marea'}),baseSkills('merc-marea'));
 });
 test('aptitudes affect actual mission skills, preserve practice and share the paid training quote',()=>{
- const sim=makeSim(MAP,{mode:'turns'});
+ const sim=makeOperation(0,{mode:'turns'});
  sim.state.agents[0].serviceId='merc-marea';
  const career={'merc-marea':{xp:100,healing:15}};
  applyCareer(sim,career);

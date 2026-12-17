@@ -1,5 +1,6 @@
 import {visibleSupplyRows,supplyBuyLabel,supplyVendorLabel,restoreSupplyFocus} from './marketOfferPresentation.js';
 import {inventoryThumbnail} from './inventoryThumbnail.js';
+import {mountSupplyArt} from './weaponArt.js';
 import {fixerTradeReply,showFixerReaction} from './fixerDialogue.js';
 import {AMMO_LOTS,ammoLotProfile} from './ammunitionCatalog.js';
 import {buyAmmoLots,sellAmmoLots,normalizeAmmoStock} from './ammunitionStock.js';
@@ -31,14 +32,16 @@ export function stockFocusTarget(rows,previous,allowed){
 // Decorative representations of fictional game supplies, not product photos.
 function supplyArt(doc,id){
  const surface=doc.createElement('div');surface.className='nexo-supply-art';surface.setAttribute('aria-hidden','true');
- if(id==='jammer'){surface.append(inventoryThumbnail('consumables','jammer',doc));}
+ let fallback;
+ if(id==='jammer'){fallback=inventoryThumbnail('consumables','jammer',doc);surface.append(fallback);}
  else{
   const crate=doc.createElement('span');crate.className='nexo-ammo-crate';
   const profile=ammoLotProfile(id);
   if(profile)crate.dataset.ammoQuality=profile.quality;
   const grade={surplus:'EXCEDENTE',standard:'SERVICIO',premium:'PREMIUM'}[profile?.quality]??'RESERVA';
-  const stencil=doc.createElement('span');stencil.textContent=grade;crate.append(stencil);surface.append(crate);
+  const stencil=doc.createElement('span');stencil.textContent=grade;crate.append(stencil);surface.append(crate);fallback=crate;
  }
+ mountSupplyArt(surface,id,fallback);
  return surface;
 }
 export function createStockView({getWallet,canTrade,buy,sell,onChange}){

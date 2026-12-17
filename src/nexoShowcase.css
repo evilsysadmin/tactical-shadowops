@@ -456,6 +456,18 @@
  background:linear-gradient(180deg,#65705a 0 22%,#384538 23% 30%,#52604a 31% 72%,#303b31 73%);
  box-shadow:inset 0 0 0 2px #313c2e,0 7px 8px #0006;
 }
+/* Quality-specific fictional supply props retain the existing footprint. */
+#fixer-market .nexo-ammo-crate[data-ammo-quality=surplus]{
+ border-color:#8c785a;border-radius:1px;
+ background:repeating-linear-gradient(90deg,transparent 0 17px,#251b1740 18px 19px),linear-gradient(180deg,#817052 0 22%,#443c2e 23% 30%,#68563e 31% 72%,#44372a 73%);
+ box-shadow:inset 0 0 0 2px #4e412e,0 7px 8px #0006;
+}
+#fixer-market .nexo-ammo-crate[data-ammo-quality=premium]{
+ border-color:#7f898b;border-radius:7px;
+ background:linear-gradient(180deg,#505b60 0 22%,#242d32 23% 30%,#343f44 31% 72%,#242b31 73%);
+ box-shadow:inset 0 0 0 2px #252e32,0 7px 8px #0006;
+}
+#fixer-market .nexo-ammo-crate[data-ammo-quality=premium]>span{color:#e1c98d}
 #fixer-market .nexo-ammo-crate::before,#fixer-market .nexo-ammo-crate::after{
  content:"";position:absolute;top:15px;width:13px;height:20px;border:1px solid #a7986e;background:#81785b;border-radius:2px;
 }
@@ -492,7 +504,7 @@
  #fixer-market :is(#market-accessories [data-accessory-offer],#market-stock [data-stock-offer])>.market-stock-actions{grid-column:2;grid-row:5;align-self:end}
  #fixer-market #market-accessories [data-accessory-offer]>:not(strong,.weapon-family-art,.market-price,.market-vendor-stock,.nexo-accessory-owned,.market-stock-actions),
  #fixer-market #market-stock [data-stock-offer]>:not(strong,.nexo-supply-art,.market-price,.market-vendor-stock,span,.market-stock-actions){grid-column:1/-1;grid-row:auto}
- #fixer-market #market-stock [data-stock-offer=jammer]>.market-vendor-stock{grid-row:2;align-self:start}
+ #fixer-market #market-stock [data-stock-offer=jammer]>.market-vendor-stock{grid-row:3;align-self:start}
  #fixer-market #market-accessories [data-accessory-offer]:not(:has(>.weapon-family-art))>:is(.market-price,.market-vendor-stock,.nexo-accessory-owned,.market-stock-actions){grid-column:1/-1}
  #fixer-market :is(#market-stock,#market-accessories) .nexo-showcase-nav{grid-template-columns:44px minmax(0,1fr) 44px auto}
  #fixer-market :is(#market-stock,#market-accessories) .nexo-showcase-nav output{grid-column:auto;text-align:right;white-space:nowrap}
@@ -659,6 +671,8 @@
  #fixer-market #market-stock [data-stock-offer]>.nexo-supply-art{grid-column:1;grid-row:2/5}
  #fixer-market :is(#market-accessories [data-accessory-offer],#market-stock [data-stock-offer])>.market-stock-actions{grid-column:1/-1;grid-row:5}
  #fixer-market #market-stock [data-stock-offer]>.nexo-supply-quality{grid-column:1/-1;grid-row:6}
+ #fixer-market #market-stock [data-stock-offer=jammer]>#jammer-market-status{grid-column:1/-1;grid-row:7}
+ #fixer-market #market-stock [data-stock-offer=jammer]>#jammer-market-status:empty{display:none}
  #fixer-market[open]>:is(#market-stock,#market-accessories)[open]{position:relative;contain:layout paint;min-block-size:0;box-sizing:border-box;overflow:auto}
 }
 @media(min-width:1500px){
@@ -760,7 +774,7 @@
  #fixer-market #market-stock-list[data-catalog=grid] .market-stock-actions button{
   flex:0 1 auto;width:auto;min-width:min(112px,100%);min-height:44px;padding:5px 12px;
  }
- #fixer-market #market-stock-list[data-catalog=grid] .market-stock-actions button[data-stock-buy]:not(:disabled){
+ #fixer-market #market-stock-list[data-catalog=grid] .market-stock-actions button:is([data-stock-buy],#jammer-buy):not(:disabled){
   background:#302717;border-color:#c49c50;color:#ffe1a0;
  }
 }

@@ -45,9 +45,13 @@ export function chooseGuardStep(geometry,guard,target,{range=5,occupied=()=>fals
    if(occupied(p)||!geometry.clearTravel(guard,p)||distance(p,target)>range||!geometry.sight(p,target))continue;
    const nextOwn=attackProtection(geometry,target,p).multiplier,nextOther=attackProtection(geometry,p,target).multiplier;
    if(nextOwn>own||nextOther<other)continue;
-   if(threats.some(t=>attackProtection(geometry,t.target,p).multiplier>t.protection))continue;
-   const score=2*(own-nextOwn)+(nextOther-other)-radius*.1;
-   if(score>bestScore){bestScore=score;best={...p,kind:nextOwn<own?'cover':'reposition'};}
+   const secondaryGains=threats.map(t=>t.protection-attackProtection(geometry,t.target,p).multiplier);
+   if(secondaryGains.some(gain=>gain<0))continue;
+   // Bounded bonus: extra known contacts may justify a defensive step, but
+   // cannot outvote the primary exchange or reward worsening another contact.
+   const secondaryGain=Math.max(0,...secondaryGains);
+   const score=2*(own-nextOwn)+(nextOther-other)+secondaryGain-radius*.1;
+   if(score>bestScore){bestScore=score;best={...p,kind:nextOwn<own||secondaryGain>0?'cover':'reposition'};}
   }
  }
  return best;

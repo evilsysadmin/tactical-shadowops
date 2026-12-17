@@ -8,6 +8,10 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+# Superseded PR revisions only; main and manual runs remain independent.
+concurrency:
+  group: tactical-mongo-save-ci-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   mongo-integration:
     runs-on: ubuntu-24.04

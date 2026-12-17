@@ -24,7 +24,7 @@ import {applyCriticalDisruption,guardDisrupted,expireGuardDisruption} from './gu
 import {makeNavigator} from './navigation.js';
 import {FURNITURE} from './furniture.js';
 import {reachSamples} from './reach.js';
-import {chooseGuardStep,GUARD_TACTICS} from './guardTactics.js';
+import {chooseGuardStep,chooseGuardTarget,GUARD_TACTICS} from './guardTactics.js';
 import {attackProtection,protectedDamage,destinationProtection} from './cover.js';
 import {AP_MAX,AP_COST,ENEMY_SECONDS,movementCost} from './turns.js';
 import {makeSecurity,sensorSees,sensorSeesBody,hackAp,hackSeconds,HACK_REACH,SENSOR_GUARD_RADIUS,BLACK_ENVELOPE_SECURITY,LOCKDOWN,HACK_LABELS,CAMERA_JAM} from './security.js';
@@ -1115,7 +1115,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
     if(g.route.length){move(g,GUARD_TACTICS.speed,dt);if(g.route.length)continue;}
     g.tacticalStep=null;
    }
-   if(g.engaged){const candidates=state.rescue?.released&&state.rescue.hp>0?[...state.agents,state.rescue]:state.agents;const target=candidates.filter(a=>a.hp>0&&a.hidden==null&&dist(g,a)<=5&&clearSight(g,a)).sort((a,b)=>dist(g,a)-dist(g,b))[0];if(target){g.mode="combat";g.route=[];g.lastSeen={x:target.x,y:target.y};
+   if(g.engaged){const candidates=state.rescue?.released&&state.rescue.hp>0?[...state.agents,state.rescue]:state.agents;const target=chooseGuardTarget({...geometry,sight:clearSight},g,candidates,{range:5,turnBased:turnMode,escort:state.rescue});if(target){g.mode="combat";g.route=[];g.lastSeen={x:target.x,y:target.y};
     if(turnMode&&g.tacticalRound!==state.turn.round&&g.cooldown===0){
      g.tacticalRound=state.turn.round;
      const step=guardDisrupted(g,state.turn.round)?null:chooseGuardStep({...geometry,sight:clearSight},g,target,{range:5,knownThreats:state.agents.filter(a=>sees(g,a)),maxStep:Math.min(GUARD_TACTICS.maxStep,Math.max(0,(state.turn.remaining-dt)*GUARD_TACTICS.speed)),occupied:p=>[...candidates,...state.guards].some(o=>o!==g&&o.hp>0&&dist(o,p)<.6)});

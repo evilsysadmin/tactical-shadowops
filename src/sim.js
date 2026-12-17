@@ -14,6 +14,7 @@ import {serviceIdentity} from './operativeIdentity.js';
 import {configureAccessory,equipmentSlotLabel} from './accessoryLoadout.js';
 import {alertDifficultyFactor,deploymentReserve,extractionRemaining} from './difficulty.js';
 import {intelAvailable,intelWindowNotice,extendIntelWindow} from './intelWindow.js';
+import {activePowerEvent,powerEventNotice} from './ambientEvent.js';
 import {geometryFromMap} from './geometry.js';
 import {ambientLight,floorKind} from './environment.js';
 import {BLACK_ENVELOPE} from './levels.js';
@@ -749,7 +750,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
  let api=null;
  function zonePowered(x,y){
   const level=api?.level??api?.scenario,zone=floorKind(Math.floor(x),Math.floor(y),level);
-  return !state.security.breakers.some(b=>b.hacked&&b.zones.includes(zone));
+  return !activePowerEvent(state)?.zones.includes(zone)&&!state.security.breakers.some(b=>b.hacked&&b.zones.includes(zone));
  }
  // Power is derived from the circuit, not stored in the camera's permanent
  // active flag. Reconnecting power cannot undo a hack or physical damage.
@@ -1198,7 +1199,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   if(turnMode&&state.phase==='active'){
    state.turn.remaining=Math.max(0,state.turn.remaining-dt);
    if(state.turn.stage==='action'&&!state.agents.some(a=>a.route.length)&&state.turn.remaining<=1e-8)state.turn.stage='player';
-   if(state.turn.stage==='enemy'&&state.turn.remaining<=1e-8){state.turn.stage='player';state.turn.round++;for(const camera of state.security.sensors)if(camera.jamRounds>0)camera.jamRounds--;if(expireExtraction())return;for(const g of state.guards){expireGuardDisruption(g,state.turn.round);if(g.tacticalStep){g.route=[];g.tacticalStep=null;}}for(const a of state.agents){a.ap=roundActionPoints(a);a.overwatch=false;}const wounded=state.agents.filter(a=>woundApPenalty(a)).map(a=>a.name);notify('Turno '+state.turn.round+': AP restaurados.'+(wounded.length?' Heridas graves (-1 AP): '+wounded.join(', ')+'.':''));if(--state.radio.next<=0){state.radio.next=RADIO.rounds;radioCheck();}const intelNotice=intelWindowNotice(state);if(intelNotice)notify(intelNotice);for(const c of state.smokes)c.left--;state.smokes=state.smokes.filter(c=>c.left>0);for(const a of state.agents)if(a.downed&&state.phase==='active'&&--a.bleed<=0)bleedOut(a);}
+   if(state.turn.stage==='enemy'&&state.turn.remaining<=1e-8){state.turn.stage='player';state.turn.round++;for(const camera of state.security.sensors)if(camera.jamRounds>0)camera.jamRounds--;if(expireExtraction())return;for(const g of state.guards){expireGuardDisruption(g,state.turn.round);if(g.tacticalStep){g.route=[];g.tacticalStep=null;}}for(const a of state.agents){a.ap=roundActionPoints(a);a.overwatch=false;}const wounded=state.agents.filter(a=>woundApPenalty(a)).map(a=>a.name);notify('Turno '+state.turn.round+': AP restaurados.'+(wounded.length?' Heridas graves (-1 AP): '+wounded.join(', ')+'.':''));if(--state.radio.next<=0){state.radio.next=RADIO.rounds;radioCheck();}const intelNotice=intelWindowNotice(state);if(intelNotice)notify(intelNotice);const powerNotice=powerEventNotice(state);if(powerNotice)notify(powerNotice);for(const c of state.smokes)c.left--;state.smokes=state.smokes.filter(c=>c.left>0);for(const a of state.agents)if(a.downed&&state.phase==='active'&&--a.bleed<=0)bleedOut(a);}
   }
  }
  function abortMission(){

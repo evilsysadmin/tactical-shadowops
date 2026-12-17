@@ -72,6 +72,8 @@ export function parseLevel(raw){
   (ops.reinforcements||[]).forEach((loop,i)=>{for(const [x,y] of loop)tile({x,y},'reinforcement loop '+i+' point');});
  }
  const zones=raw.zones||[];
+ const powerEvent=raw.powerEvent;
+ if(powerEvent!=null&&(!Number.isSafeInteger(powerEvent.startRound)||!Number.isSafeInteger(powerEvent.endRound)||powerEvent.startRound<2||powerEvent.endRound<=powerEvent.startRound||typeof powerEvent.label!=='string'||!powerEvent.label.trim()||!Array.isArray(powerEvent.zones)||!powerEvent.zones.length||powerEvent.zones.some(z=>![raw.floor||'service',...zones.map(p=>p.kind)].includes(z))))fail('invalid ambient power event');
  const vents=(raw.vents||[]).map((v,i)=>{
   const ends=[v.a,v.b];if(typeof v.id!=='string'||!ends.every(e=>Array.isArray(e)&&e.length===2))fail('vent '+i+' needs id, a and b');
   if(!Array.isArray(v.rooms)||v.rooms.length!==2)fail('vent '+v.id+' needs two rooms');
@@ -90,6 +92,7 @@ export function parseLevel(raw){
   operations:ops?{sites:ops.sites||[],extractions:ops.extractions||[],doors:ops.doors||[],reinforcements:ops.reinforcements||[]}:null,
   security:{sensors,terminals:sec.terminals||[],computers:sec.computers||[],alarms:sec.alarms||[],breakers:sec.breakers||[],locks:sec.locks||[]},
   vents,rooms:raw.rooms||[],zones,floor:raw.floor||'service',lights,
+  ...(powerEvent?{powerEvent:{startRound:powerEvent.startRound,endRound:powerEvent.endRound,label:powerEvent.label,zones:[...powerEvent.zones]}}:{}),
   interior:{rugs:(interior.rugs||[]).map((r,i)=>({...r,color:colour(r.color,'rug '+i)})),markings:interior.markings||[],details:interior.details||[]}
  });
 }
@@ -111,6 +114,7 @@ export function makeLevel(level,makeSim,{mode='realtime',rescue=null}={}){
  if(rescue)sim.state.message='Localiza al informante, escóltalo y extrae a los tres con vida.';
  else if(level.requiresIntel)sim.state.message='Recupera el expediente y la inteligencia requerida; después extrae a ambos agentes.';
  if(level.intel)sim.state.intel={x:level.intel.x+.5,y:level.intel.y+.5,room:level.intel.room,collected:false,...(mode==='turns'&&!rescue&&!level.requiresIntel&&level.intel.expiresAtRound?{expiresAtRound:level.intel.expiresAtRound,...(level.intel.extensionDevice?{extensionDevice:level.intel.extensionDevice}:{})}:{})};
+ if(mode==='turns'&&!rescue&&level.powerEvent)sim.state.powerEvent={...level.powerEvent,zones:[...level.powerEvent.zones]};
  sim.operation={code:0,label:level.name,room:level.objectiveRoom,openDoors:0,extraction:'standard',exitRoom:level.exitRoom,security:'standard',guardCount:sim.state.guards.length};
  return sim;
 }

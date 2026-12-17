@@ -6,6 +6,7 @@
  "button": "select-docks",
  "bestKey": "tactical-shadowops.docks.best.v1",
  "intel": {"x":16,"y":6,"room":"Radio"},
+ "powerEvent": {"startRound":5,"endRound":8,"label":"Sector del muelle","zones":["concrete"]},
   "objectiveRoom": "Capitanía",
  "exitRoom": "Muelle",
  "grid": [

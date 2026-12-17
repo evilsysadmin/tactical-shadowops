@@ -27,7 +27,8 @@ test('no appearance when issued binding is missing, corrupt, settled or unidenti
 
 import {renderFieldWeaponIdentity} from '../src/fieldWeaponIdentity.js';
 import {weaponPatinaSvg,weaponPatinaLabel} from '../src/weaponPatina.js';
-test('recovered appearance seed survives field snapshot and drives both cosmetic layers and label',()=>{
+import {individualWeaponSprite} from '../src/individualWeaponArt.js';
+test('recovered appearance seed survives field snapshot and drives model sprite and family fallback',()=>{
  const appearanceSeed=2**32+123456;
  const serviceRecord={deployments:3,successes:2,uses:250,lastRun:3,operators:[]};
  const issued={...wallet,issued:4,settled:3,weaponDeployment:{...wallet.weaponDeployment,run:4},
@@ -37,11 +38,23 @@ test('recovered appearance seed survives field snapshot and drives both cosmetic
  assert.equal(unit.serial,1);assert.equal(unit.appearanceSeed,appearanceSeed);assert.equal(unit.uses,250);
  // Minimal DOM contract: inspect the actual image source and title emitted
  // by the renderer without adding a browser or DOM dependency to node:test.
- const createElement=tag=>({tag,children:[],append(...nodes){this.children.push(...nodes)},setAttribute(){},remove(){}});
- const host=createElement('div'),card={querySelector:()=>host,ownerDocument:{createElement}};
+ const doc={createElement(tag){return {tag,ownerDocument:doc,dataset:{},children:[],listeners:{},
+  append(...nodes){for(const node of nodes){node.parentNode=this;this.children.push(node)}},
+  setAttribute(){},addEventListener(type,fn){this.listeners[type]=fn},
+  remove(){if(this.parentNode){this.parentNode.children=this.parentNode.children.filter(node=>node!==this);this.parentNode=null}}
+ };}};
+ const host=doc.createElement('div'),card={querySelector:()=>host,ownerDocument:doc};
  renderFieldWeaponIdentity(card,unit);
  const node=host.children[0],preview=node.children[1];
  assert.equal(node.title,weaponPatinaLabel(appearanceSeed,250));
+ assert.equal(preview.dataset.appearanceKind,'model');
+ assert.equal(preview.children.length,1);
+ const model=preview.children[0];
+ assert.equal(model.src,individualWeaponSprite('kyonshang',appearanceSeed,250).url);
+ assert.notEqual(model.src,individualWeaponSprite('kyonshang',unit.serial,250).url);
+ // If the combined image fails, the original family art and seed must survive.
+ model.listeners.error();
+ assert.equal(preview.dataset.appearanceKind,'family');
  assert.equal(preview.children.length,2);
  assert.equal(preview.children[1].src,'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(weaponPatinaSvg('pistols',appearanceSeed,250)));
  assert.notEqual(preview.children[1].src,'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(weaponPatinaSvg('pistols',unit.serial,250)));

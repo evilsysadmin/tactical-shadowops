@@ -21,6 +21,7 @@ export function rackPlaqueLabel(unit){
  return marking&&marking!=='Arma sin identificar'?marking+' ?':'Sin identificar';
 }
 export function mountRackCutout(sprite,identity){
+ if(identity.model)sprite.dataset.visibleModel=identity.model;
  if(!identity.art)return;
  const image=sprite.ownerDocument.createElement('img');
  image.alt='';image.className='depot-rack-cutout';image.hidden=true;

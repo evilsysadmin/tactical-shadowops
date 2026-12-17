@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {nexoServiceRows,nexoServiceReceipt} from '../src/nexoServices.js';
+import {nexoServiceRows,nexoServiceReceipt,nexoWorkbenchView} from '../src/nexoServices.js';
 import {planIdentification} from '../src/equipmentIdentification.js';
 import {planMaintenance} from '../src/equipmentMaintenance.js';
 const fixture=()=>({balance:500,issued:1,settled:1,equipmentUnits:{weapons:{sidearm:3}},weaponInstances:{version:1,nextSerial:4,items:[{serial:1,model:'sidearm',condition:24,identified:false,markingVisibility:'none'},{serial:2,model:'sidearm',condition:60,identified:true},{serial:3,model:'sidearm',condition:100,identified:true}]}});
@@ -34,4 +34,27 @@ test('receipt reveals the exact committed unit and condition only after success'
  const identified=planIdentification(pristine,1,quote.cost);
  assert.match(nexoServiceReceipt(identified,1,'identify'),/100\/100/);
  assert.equal(nexoServiceRows(identified.record,'maintain').some(r=>r.serial===1),false);
+});
+
+test('workbench distinguishes an unreadable inventory from genuinely empty or populated services',()=>{
+ const w=fixture();
+ for(const mode of ['identify','maintain']){
+  const broken=nexoWorkbenchView({...w,weaponInstances:null},mode);
+  assert.equal(broken.available,false);
+  assert.deepEqual(broken.rows,[]);
+  assert.match(broken.emptyMessage,/Inventario no disponible/);
+  assert.deepEqual(nexoWorkbenchView(null,mode),broken);
+  const populated=nexoWorkbenchView(w,mode);
+  assert.equal(populated.available,true);
+  assert.equal(populated.rows.length,1);
+  assert.equal(populated.emptyMessage,null);
+ }
+ const clean=fixture();
+ for(const unit of clean.weaponInstances.items){unit.identified=true;unit.condition=100;}
+ for(const mode of ['identify','maintain']){
+  const empty=nexoWorkbenchView(clean,mode);
+  assert.equal(empty.available,true);
+  assert.deepEqual(empty.rows,[]);
+  assert.match(empty.emptyMessage,/^No hay armas/);
+ }
 });

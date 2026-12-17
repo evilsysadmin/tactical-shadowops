@@ -8,12 +8,13 @@ export const AIM_ZONES=Object.freeze([
  {id:'legs',label:'Piernas',chance:-10,critical:16}
 ].map(Object.freeze));
 const clamp=(n,min,max)=>Math.min(max,Math.max(min,n));
+export const aimedActionAp=skill=>Math.max(AP_COST.shot,AP_COST.aimedShot-(Number.isFinite(skill)&&skill>=65?1:0));
 export function aimedShotQuote(id,{skill=50,distance,range,cover,damage}={}){
  const zone=AIM_ZONES.find(z=>z.id===id);
  if(!zone||!Number.isFinite(distance)||distance<0||!Number.isFinite(range)||range<=0||!Number.isFinite(damage)||damage<0)return null;
  const trained=Number.isFinite(skill)?clamp(skill,0,100):50;
  const chance=clamp(Math.round(84+(trained-50)*.5-25*distance/range+zone.chance-(cover==='partial'?12:0)),5,95);
- return {zone:id,label:zone.label,ap:AP_COST.aimedShot,hitChance:cover==='full'||distance>range?0:chance,criticalChance:clamp(Math.round(zone.critical+(trained-50)*.2),0,50),normalDamage:damage,criticalDamage:Math.round(damage*1.5)};
+ return {zone:id,label:zone.label,ap:aimedActionAp(trained),hitChance:cover==='full'||distance>range?0:chance,criticalChance:clamp(Math.round(zone.critical+(trained-50)*.2),0,50),normalDamage:damage,criticalDamage:Math.round(damage*1.5)};
 }
 // A saved seed and shot ordinal make the roll reproducible after restore.
 export function gameShotRoll(seed,ordinal,stream=0){

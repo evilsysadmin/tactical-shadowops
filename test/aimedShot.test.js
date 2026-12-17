@@ -89,3 +89,23 @@ test('aimed fire costs one additional action point and cannot borrow reserved bu
  a.ap=3;assert.ok(sim.previewAimedAttack(0,'torso').ok);
  assert.ok(sim.aimedAttack(0,'torso'));assert.equal(a.ap,0);
 });
+
+test('marksmanship specialization changes only the fictional action cost at the skill threshold',()=>{
+ const ordinary=aimedShotQuote('torso',{...context,skill:64});
+ const trained=aimedShotQuote('torso',{...context,skill:65});
+ assert.equal(ordinary.ap,3);assert.equal(trained.ap,2);
+ assert.equal(ordinary.normalDamage,trained.normalDamage);
+ assert.equal(ordinary.criticalDamage,trained.criticalDamage);
+ assert.equal(aimedShotQuote('torso',{...context,skill:NaN}).ap,3);
+});
+test('trained aimed action uses its quoted AP and one round, with ordinary validation intact',()=>{
+ const map=['########','#......#','#......#','#......#','########'];
+ const s=makeSim(map,{mode:'turns',patrols:[[[4,1]]],objectiveTile:{x:6,y:1}});
+ const a=s.state.agents[0];a.skills.marksmanship=65;a.ap=2;
+ const ammo=a.loadout.magazine;
+ const before=JSON.stringify(s.snapshot()),plan=s.previewAimedAttack(0,'torso');
+ assert.ok(plan.ok);assert.equal(plan.ap,2);assert.equal(JSON.stringify(s.snapshot()),before);
+ s.state.combatRollSeed=123;
+ assert.ok(s.aimedAttack(0,'torso'));assert.equal(a.ap,0);assert.equal(a.loadout.magazine,ammo-1);
+ assert.equal(s.state.playerShots,1);
+});

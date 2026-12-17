@@ -1,0 +1,34 @@
+# Configuración individual de armamento (contrato inicial)
+
+Tactical conserva un ejemplar por número de serie. La configuración opcional
+`{version:1,caliber,magazine}` pertenece a ese ejemplar, no al modelo ni al
+operador. Los registros antiguos sin configuración conservan el perfil de
+serie. El cambio no altera modelo, número de serie, conservación, apodo,
+procedencia, apariencia, historial ni cantidades de inventario.
+
+## Límites de esta entrega
+
+- Calibre y cargador son dos elecciones independientes de balance ficticio.
+  Los tokens ligero/servicio/pesado son categorías del juego, no equivalencias
+  físicas ni afirmaciones de compatibilidad real.
+- No se infiere un calibre real a partir del modelo o de inscripciones.
+- La transacción interna exige identificación, estado fuera de operación,
+  valor anterior exacto y almacenamiento correcto.
+- No se expone en la interfaz ni modifica combate, precio o munición todavía.
+  No se cobrará por una configuración sin efectos.
+
+## Próxima integración
+
+1. Definir variantes de balance propias del juego y disponibilidad de taller.
+2. Capturar configuración del serial en el despliegue comprometido, conservarla
+   al reanudar y aplicar un único perfil de estadísticas en ficha y simulación.
+3. Separar clasificación de munición de su calidad/lote, con migración
+   compatible y reserva/consumo coherentes.
+4. Presupuesto y compra atómicos; rechazo de selecciones obsoletas, historial
+   intacto y reversión segura. Activar UI solo tras validar todo el recorrido.
+5. Arte: reutilizar el renderer individual del PR #867, ampliar modelos
+   revisados y mantener fallback honesto; no revelar modelos no identificados.
+   Las variantes visuales deben corresponder al estado conocido del ejemplar.
+
+Las configuraciones de juego no representan instrucciones de modificación
+de armamento real.

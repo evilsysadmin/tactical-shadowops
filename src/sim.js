@@ -20,11 +20,11 @@ import {makeLoadout,reloadPlan,reloadMagazine,spendRound,activeWeapon,switchWeap
 import {resolveShotImpact} from './shotImpact.js';
 import {aimedShotQuote,gameShotRoll,basicHitZone,resolveAimedShot} from './aimedShot.js';
 import {attackOutcomeText} from './attackOutcome.js';
-import {applyCriticalDisruption,guardDisrupted,expireGuardDisruption} from './guardDisruption.js';
+import {applyGuardDisruption,guardDisrupted,expireGuardDisruption} from './guardDisruption.js';
 import {makeNavigator} from './navigation.js';
 import {FURNITURE} from './furniture.js';
 import {reachSamples} from './reach.js';
-import {chooseGuardStep,GUARD_TACTICS} from './guardTactics.js';
+import {chooseGuardStep,chooseGuardTarget,GUARD_TACTICS} from './guardTactics.js';
 import {guardShaken} from './guardMorale.js';
 import {attackProtection,protectedDamage,destinationProtection} from './cover.js';
 import {AP_MAX,AP_COST,ENEMY_SECONDS,movementCost} from './turns.js';
@@ -163,7 +163,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
    if(!a.overwatch||a.hp<=0||a.loadout.magazine<=0)continue;
    const g=state.guards.filter(g=>g.hp>0&&dist(a,g)<=weaponRange(a)&&clearSight(a,g)).sort((x,y)=>dist(a,x)-dist(a,y))[0];
    if(!g)continue;
-   a.overwatch=false;fire(a,g,false,true);notify(a.name+': disparo de reacción.');
+   a.overwatch=false;fire(a,g,false,true);notify(a.name+': disparo de reacción.'+(guardDisrupted(g,state.turn.round)?' Enemigo desestabilizado esta fase.':''));
   }
  }
  function endTurn(){
@@ -1084,7 +1084,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   const hitZone=!hostile&&turnMode&&damage>0?(aimed?.zone??basicHitZone(gameShotRoll(state.combatRollSeed??0,state.shotCount,2))):null;
   const before=target.hp??100;target.hp=Math.max(0,before-damage);
   const actual=before-target.hp,isCivilian=hostile&&target===state.rescue;if(hostile){if(!isCivilian)target.record.damageTaken+=actual;}else{source.record.shots++;source.record.damageDealt+=actual;if(before>0&&target.hp===0)source.record.neutralizations++;}
-  const disrupted=!hostile&&turnMode&&actual>0&&applyCriticalDisruption(target,state.turn.round,aimed?.critical===true);
+  const disrupted=!hostile&&turnMode&&actual>0&&(reaction||aimed?.critical===true)&&applyGuardDisruption(target,state.turn.round);
   const from={x:source.x,y:source.y},aim={x:target.x,y:target.y};
   const impact=resolveShotImpact(geometry,from,aim,{hit:damage>0,range:Math.hypot(aim.x-from.x,aim.y-from.y)});
   state.shots.push({id:state.shotCount+1,sourceIndex:(hostile?state.guards:state.agents).indexOf(source),targetIndex:(hostile?state.agents:state.guards).indexOf(target),...(isCivilian?{targetKind:'rescue'}:{}),from,to:impact.point,impact:impact.kind,actualDamage:before-target.hp,downed:before>0&&target.hp===0,hostile,weaponCategory:hostile?null:activeWeapon(source.loadout).category,time:state.time,...(turnMode?{cover:protection.kind,damage,reaction}:{}) ,...(!hostile&&turnMode?{hitZone,critical:!!aimed?.critical,aimed:!!aimed,...(disrupted?{disrupted:true}:{})}: {})});
@@ -1116,7 +1116,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
     if(g.route.length){move(g,GUARD_TACTICS.speed,dt);if(g.route.length)continue;}
     g.tacticalStep=null;
    }
-   if(g.engaged){const candidates=state.rescue?.released&&state.rescue.hp>0?[...state.agents,state.rescue]:state.agents;const target=candidates.filter(a=>a.hp>0&&a.hidden==null&&dist(g,a)<=5&&clearSight(g,a)).sort((a,b)=>dist(g,a)-dist(g,b))[0];if(target){g.mode="combat";g.route=[];g.lastSeen={x:target.x,y:target.y};
+   if(g.engaged){const candidates=state.rescue?.released&&state.rescue.hp>0?[...state.agents,state.rescue]:state.agents;const target=chooseGuardTarget({...geometry,sight:clearSight},g,candidates,{range:5,turnBased:turnMode,escort:state.rescue});if(target){g.mode="combat";g.route=[];g.lastSeen={x:target.x,y:target.y};
     if(turnMode&&g.tacticalRound!==state.turn.round&&g.cooldown===0){
      g.tacticalRound=state.turn.round;
      const shaken=guardShaken(g,state.guards,o=>inView(g,o,BODY_SIGHT)&&clearSight(g,o));

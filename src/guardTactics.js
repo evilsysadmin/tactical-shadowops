@@ -12,6 +12,23 @@ export function guardCoverThreshold(guard){
  }
 }
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+
+// Turn-based specialists use the same cover model as combat damage.
+// Preserve the original nearest-target rule for patrols, real time and
+// escort contacts so this change does not rebalance rescue missions.
+export function chooseGuardTarget(geometry,guard,candidates,{range=5,turnBased=false,escort=null}={}){
+ const eligible=candidates.filter(a=>a.hp>0&&a.hidden==null&&distance(guard,a)<=range&&geometry.sight(guard,a))
+  .sort((a,b)=>distance(guard,a)-distance(guard,b));
+ const nearest=eligible[0];
+ if(!nearest||!turnBased||!['specialist','veteran'].includes(guard.profile?.id)||eligible.includes(escort))return nearest;
+ let best=nearest,bestProtection=attackProtection(geometry,guard,nearest).multiplier;
+ for(const candidate of eligible.slice(1)){
+  const protection=attackProtection(geometry,guard,candidate).multiplier;
+  if(protection>bestProtection){best=candidate;bestProtection=protection;}
+ }
+ return best;
+}
+
 export function chooseGuardStep(geometry,guard,target,{range=5,occupied=()=>false,maxStep=GUARD_TACTICS.maxStep,knownThreats=[],shaken=false}={}){
  if(guard.hp<=0||guard.hp>(shaken?100:guardCoverThreshold(guard))||target.hp<=0||distance(guard,target)>range||!geometry.sight(guard,target))return null;
  const own=attackProtection(geometry,target,guard).multiplier,other=attackProtection(geometry,guard,target).multiplier;
@@ -28,9 +45,13 @@ export function chooseGuardStep(geometry,guard,target,{range=5,occupied=()=>fals
    if(occupied(p)||!geometry.clearTravel(guard,p)||distance(p,target)>range||!geometry.sight(p,target))continue;
    const nextOwn=attackProtection(geometry,target,p).multiplier,nextOther=attackProtection(geometry,p,target).multiplier;
    if(nextOwn>own||nextOther<other||(shaken&&nextOwn>=own))continue;
-   if(threats.some(t=>attackProtection(geometry,t.target,p).multiplier>t.protection))continue;
-   const score=2*(own-nextOwn)+(nextOther-other)-radius*.1;
-   if(score>bestScore){bestScore=score;best={...p,kind:nextOwn<own?'cover':'reposition'};}
+   const secondaryGains=threats.map(t=>t.protection-attackProtection(geometry,t.target,p).multiplier);
+   if(secondaryGains.some(gain=>gain<0))continue;
+   // Bounded bonus: extra known contacts may justify a defensive step, but
+   // cannot outvote the primary exchange or reward worsening another contact.
+   const secondaryGain=Math.max(0,...secondaryGains);
+   const score=2*(own-nextOwn)+(nextOther-other)+secondaryGain-radius*.1;
+   if(score>bestScore){bestScore=score;best={...p,kind:nextOwn<own||secondaryGain>0?'cover':'reposition'};}
   }
  }
  return best;

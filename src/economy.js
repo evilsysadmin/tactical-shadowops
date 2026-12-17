@@ -14,6 +14,7 @@ import {SIDE_JOBS,normalizeMercenary,bindSideJob,settleSideJob} from './mercenar
 import {normalizeGadgetStock,tradeJammers,reserveJammers,normalizeJammerDeployment,recoverJammers} from './gadgetStock.js';
 import {planIdentification} from './equipmentIdentification.js';
 import {planWeaponNickname} from './equipmentNickname.js';
+import {planWeaponConfiguration} from './equipmentConfiguration.js';
 import {planMaintenance} from './equipmentMaintenance.js';
 import {settleEquipmentWear} from './equipmentWear.js';
 import {recordWeaponService} from './weaponServiceRecord.js';
@@ -388,6 +389,13 @@ export function buyReconnaissance(storage,key,expectedTier){
 
 export function renameEquipmentUnit(storage,serial,value,expected){
  const record=readEconomy(storage),plan=planWeaponNickname(record,serial,value,expected);
+ if(!plan.accepted||plan.record===record)return plan;
+ return writeEconomy(storage,plan.record)?plan:{accepted:false,reason:'storage',record};
+}
+// Internal contract for future workshop UI. No caller enables the feature
+// before configuration-aware deployment and ammunition are validated.
+export function configureEquipmentUnit(storage,serial,next,expected){
+ const record=readEconomy(storage),plan=planWeaponConfiguration(record,serial,next,expected);
  if(!plan.accepted||plan.record===record)return plan;
  return writeEconomy(storage,plan.record)?plan:{accepted:false,reason:'storage',record};
 }

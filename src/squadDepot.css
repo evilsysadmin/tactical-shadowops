@@ -419,3 +419,23 @@
 #squad-stock .depot-individual-art[hidden]{display:none}
 #squad-stock .depot-rack-sprite[data-art-state=individual]{background-image:none}
 #squad-stock .depot-rack-sprite[data-art-state=individual] .depot-patina-overlay{display:none}
+
+
+/* Inspect the existing individual record in situ, beside the physical rack. */
+#squad-stock .depot-rack-facts{display:grid;gap:6px;min-width:0;}
+#squad-stock .depot-facts-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:0;}
+#squad-stock .depot-facts-cell{padding:5px 7px;border:1px solid #62694f;background:#20291f;min-width:0;}
+#squad-stock .depot-facts-cell dt{color:#c0c6b3;font-size:.68rem;overflow-wrap:anywhere;}
+#squad-stock .depot-facts-cell dd{margin:2px 0 0;color:#ead6a9;font:600 .85rem monospace;overflow-wrap:anywhere;}
+#squad-stock .depot-facts-note{color:#bdc4b1;font-size:.72rem;}
+#squad-stock .depot-edit-facts{flex:1 0 100%;min-width:0;}
+#squad-stock .depot-edit-facts[hidden]{display:none!important;}
+@media(max-width:600px){#squad-stock .depot-facts-grid{grid-template-columns:repeat(2,minmax(0,1fr));}}
+@media(min-width:901px){
+ #squad-stock #stock-list .depot-rack-scene[data-rack-inspecting=true] #depot-shelf-weapons:not([hidden]){
+  position:absolute;z-index:5;left:38%;right:1%;top:8px;bottom:8px;overflow:auto;box-sizing:border-box;background:#18221af5;border:1px solid #9a8b67;box-shadow:0 6px 24px #000b;
+ }
+ #squad-stock #stock-list .depot-rack-scene[data-rack-inspecting=true] #depot-shelf-weapons .depot-slot{max-width:none;}
+ #squad-stock #stock-list[data-depot-station=weapons] .depot-rack-scene[data-rack-inspecting=true] .depot-station:not([data-depot-station=weapons]),
+ #squad-stock #stock-list[data-depot-station=weapons] .depot-rack-scene[data-rack-inspecting=true] .depot-supply-tags{visibility:hidden;}
+}

@@ -70,3 +70,21 @@ test('shared history resolves fallen individuals rather than their replacement a
  assert.deepEqual(archive.active.find(row=>row.serviceId==='op-vega-2').companions,[]);
  assert.deepEqual(personnelArchive(initialRoster(),{}).active.map(row=>row.companions),[[],[]]);
 });
+
+import {companyFromLegacyRoster,planCompanyCasualties} from '../src/companyRoster.js';
+test('archive fails closed for an explicit invalid or stale company checkpoint',()=>{
+ const legacy=initialRoster(),company=companyFromLegacyRoster(legacy);
+ const loss=planCompanyCasualties(company,company.revision,['Vega'],'Helix');
+ assert.ok(loss.ok);
+ const checkpoint={legacyRevision:legacy.revision,roster:loss.company};
+ const wallet={companyCheckpoint:checkpoint};
+ const before=JSON.stringify(wallet);
+ const archive=personnelArchive(legacy,{},wallet);
+ assert.deepEqual(archive.active.map(row=>row.serviceId),['Echo']);
+ assert.deepEqual(archive.fallen.map(row=>row.serviceId),['Vega']);
+ for(const invalid of [null,undefined,{}, {...checkpoint,legacyRevision:legacy.revision+1},{...checkpoint,roster:null},{...checkpoint,roster:company}]){
+  assert.equal(personnelArchive(legacy,{}, {companyCheckpoint:invalid}),null);
+ }
+ assert.deepEqual(personnelArchive(legacy,{},{}).active.map(row=>row.serviceId),['Vega','Echo']);
+ assert.equal(JSON.stringify(wallet),before);
+});

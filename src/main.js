@@ -87,6 +87,7 @@ import {renderAttributeTraining} from './attributeTrainingView.js';
 import {serviceIdentity as attributeServiceIdentity} from './operativeIdentity.js';
 import {campaignServiceIdentity,operativeCallsign} from './campaignIdentity.js';
 import {readCareer,writeCareer,spendCareerXp,applyMission,applyCareer,operativeCareer,rankFor,serviceDecorations,SERVICE_DECORATIONS,difficultyServiceSummary} from './career.js';
+import {companyPairSummary,companyPairLabel} from './companyPairHistory.js';
 import {commitSettledCareer} from './settledCareer.js';
 import {SKILLS,maxHealth,skillsFromTotals} from './skills.js';
 import {renderTrainingMilestones} from './trainingMilestones.js';
@@ -910,12 +911,13 @@ function renderCompanyBriefing(anchor){
    };
   }
   const status=document.createElement('p');status.id='company-briefing-status';status.setAttribute('role','status');fieldset.append(status);
+  const history=document.createElement('p');history.id='company-pair-history';history.hidden=true;fieldset.append(history);
   anchor.after(fieldset);companyBriefingPanel=fieldset;
  }
  companyBriefingPanel.hidden=!briefing;
  if(!briefing)return;
  companyBriefingPanel.disabled=!stored.ok;
- if(!stored.ok){companyChoice=null;el('company-briefing-status').textContent='No se puede comprobar la plantilla de la compañía.';return;}
+ if(!stored.ok){companyChoice=null;el('company-briefing-status').textContent='No se puede comprobar la plantilla de la compañía.';el('company-pair-history').hidden=true;return;}
  if(!companyChoice||companyChoice.companyRevision!==stored.revision)companyChoice={companyRevision:stored.revision,selectedIds:[...stored.selectedIds]};
  const ids=companyChoice.selectedIds;
  for(let i=0;i<2;i++){
@@ -929,6 +931,9 @@ function renderCompanyBriefing(anchor){
  }
  const valid=new Set(ids).size===2&&ids.every(id=>stored.candidates.some(row=>row.serviceId===id));
  el('company-briefing-status').textContent=valid?'Quienes no salgan se quedan en reserva.':'Elige dos operativos distintos.';
+ const history=el('company-pair-history'),historyText=valid?companyPairLabel(companyPairSummary(ids,career)):'';
+ if(history.textContent!==historyText)history.textContent=historyText;
+ history.hidden=!historyText;
  if(valid&&sim.state.agents.some((agent,i)=>attributeServiceIdentity(agent)!==ids[i])){
   sim.state.agents.forEach((agent,i)=>{agent.serviceId=ids[i];});refreshPreparationCareer(sim);
  }

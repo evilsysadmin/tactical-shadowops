@@ -16,6 +16,8 @@ export const SIDE_JOBS=Object.freeze([
  {id:'mantis-bank-ledger',scenario:'bank-v1',client:'Mantis',title:'Cuentas bajo custodia',brief:'El registro de acceso permite localizar una cuenta de custodia. Recupera el expediente de Cámara, la inteligencia adicional del Archivo y los datos del ordenador de Dirección. No se admiten entregas parciales.',minReputation:18,pay:450,requiresCompletedJob:'mantis-helix',requiresIntel:true,requiresComputer:Object.freeze({id:'computer-office',label:'Dirección'})},
  {id:'iris-consulate-archive',scenario:'consulate-v1',client:'Iris',title:'Identidades prestadas',brief:'El testigo extraído ha señalado el archivo del Consulado. Recupera el expediente del Despacho y descarga los datos del ordenador de Archivo sin disparos ni contacto hostil confirmado.',minReputation:23,pay:510,requiresCompletedJob:'iris-warehouse-rescue',requiresClean:true,requiresComputer:Object.freeze({id:'computer-archive',label:'Archivo'})},
  {id:'cipher-lab-audit',scenario:'lab-v1',client:'Cipher',title:'Cadena de custodia',brief:'La documentación bancaria necesita una segunda fuente. Recupera el expediente de Sala limpia, la inteligencia adicional de Biolab y los datos de su ordenador sin disparos ni contacto hostil confirmado.',minReputation:33,pay:590,requiresCompletedJob:'cipher-bank-intel',requiresClean:true,requiresIntel:true,requiresComputer:Object.freeze({id:'computer-biolab',label:'Biolab'})},
+ // A recovered optional objective can unlock another playable contract.
+ {id:'iris-docks-communications',scenario:'docks-v1',client:'Iris',title:'Ecos del Consulado',brief:'La inteligencia de Comunicaciones recuperada en el Consulado señala un registro en Radio de Muelle 9. Recupera el manifiesto y esa segunda prueba sin disparos ni contacto hostil confirmado.',minReputation:25,pay:430,requiresCompletedJob:'iris-consulate',requiresPredecessorIntel:true,requiresIntel:true,requiresClean:true},
  // Both patrons seek the same dossier. Committing to either is irreversible.
  {id:'mantis-disputed-file',scenario:'bank-v1',client:'Mantis',title:'Custodia exclusiva',brief:'Recupera el expediente de Cámara y los registros de Dirección para el cliente corporativo. Mantis exige exclusividad sobre la entrega.',minReputation:18,pay:650,conflictGroup:'disputed-file',requiresComputer:Object.freeze({id:'computer-office',label:'Dirección'})},
  {id:'cipher-disputed-file',scenario:'bank-v1',client:'Cipher',title:'Pruebas independientes',brief:'Recupera el mismo expediente de Cámara y la inteligencia adicional del Archivo. Cipher exige una copia independiente y una extracción limpia.',minReputation:18,pay:480,conflictGroup:'disputed-file',requiresIntel:true,requiresClean:true},
@@ -69,7 +71,7 @@ function normalizeClosed(raw,clients,settled){
      typeof entry.success!=='boolean'||!Number.isSafeInteger(entry.paid)||entry.paid<0||
      (!entry.success&&entry.paid!==0))return;
   if(!closed[job.id]||closed[job.id].run<entry.run)
-   closed[job.id]={id:job.id,run:entry.run,success:entry.success,paid:entry.paid};
+   closed[job.id]={id:job.id,run:entry.run,success:entry.success,paid:entry.paid,...(job.id==='iris-consulate'&&entry.success&&entry.intelSecured===true?{intelSecured:true}:{})};
  };
  for(const job of SIDE_JOBS){
   if(raw&&Object.hasOwn(raw,job.id)&&raw[job.id]?.id===job.id)add(raw[job.id]);
@@ -135,7 +137,7 @@ export function normalizeMercenary(raw,issued,settled){
 }
 export function sideJobOffers(record){
  const state=normalizeMercenary(record?.mercenary,record?.issued,record?.settled);
- const remaining=SIDE_JOBS.filter(j=>!state.closed?.[j.id]&&!(j.conflictGroup&&state.commitments?.[j.conflictGroup])&&helixFollowupAvailable(state.story,j)&&(!j.requiresCompletedJob||state.closed?.[j.requiresCompletedJob]?.success===true));
+ const remaining=SIDE_JOBS.filter(j=>!state.closed?.[j.id]&&!(j.conflictGroup&&state.commitments?.[j.conflictGroup])&&helixFollowupAvailable(state.story,j)&&(!j.requiresCompletedJob||state.closed?.[j.requiresCompletedJob]?.success===true)&&(!j.requiresPredecessorIntel||state.closed?.[j.requiresCompletedJob]?.intelSecured===true));
  const available=remaining.filter(j=>state.reputation>=j.minReputation);
  if(available.length||!remaining.length)return available;
  // No grinding the same job to unlock the next one: when all currently
@@ -186,6 +188,6 @@ export function settleSideJob(record,run,report,context){
  if(!clients)return {ok:false};
  const items=contractSuccess?[{label:'Contrato · '+job.title,credits:fee}]:[];
  const story=discoverMercenaryStory(state,job,run,{...report,success:contractSuccess});
- const closed={...state.closed,[job.id]:{id:job.id,run,success:contractSuccess,paid:contractSuccess?fee:0}};
+ const closed={...state.closed,[job.id]:{id:job.id,run,success:contractSuccess,paid:contractSuccess?fee:0,...(job.id==='iris-consulate'&&contractSuccess&&report.intelSecured===true?{intelSecured:true}:{})}};
  return {ok:true,state:{reputation,clients,closed,...(state.commitments?{commitments:state.commitments}:{}),...(story.helix?{story}:{})},contractSuccess,payment:{items,total:contractSuccess?fee:0}};
 }

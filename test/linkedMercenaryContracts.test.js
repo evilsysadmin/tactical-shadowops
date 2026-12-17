@@ -16,7 +16,7 @@ function evidence(job){
   ...(job.rescue?{rescued:{id:job.rescue.id,hp:80}}:{})};
 }
 test('linked contracts are unique and refer to real different authored maps and devices',()=>{
- assert.equal(linked.length,4);
+ assert.equal(linked.length,5);
  assert.equal(new Set(SIDE_JOBS.map(j=>j.id)).size,SIDE_JOBS.length);
  for(const job of linked){
   const predecessor=SIDE_JOBS.find(j=>j.id===job.requiresCompletedJob);

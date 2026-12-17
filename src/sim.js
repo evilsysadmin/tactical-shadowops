@@ -29,7 +29,7 @@ import {attackProtection,protectedDamage,destinationProtection} from './cover.js
 import {AP_MAX,AP_COST,ENEMY_SECONDS,movementCost} from './turns.js';
 import {makeSecurity,sensorSees,sensorSeesBody,hackAp,hackSeconds,HACK_REACH,SENSOR_GUARD_RADIUS,BLACK_ENVELOPE_SECURITY,LOCKDOWN,HACK_LABELS,CAMERA_JAM} from './security.js';
 import {CABINET_SEARCH,HIDE_REACH,RADIO,SIGHT,LIT_FULL,LURES_PER_OPERATIVE,LURE_RANGE,SMOKE,BLEED,DISGUISE,TAKEDOWN_RANGE,BODY_SIGHT,BODY_SEARCH,MOVE_SPEED,NOISE,NOISE_STRIDE,NOISE_SEARCH,NOISE_VISIBLE,shotNoise,heardAt} from './noise.js';
-import {apMaxFor,reloadApFor,weaponRange,costsAsCrouched} from './perks.js';
+import {apMaxFor,reloadApFor,weaponRange,movementStanceFor} from './perks.js';
 import {baseSkills,damageFactor,detectionFactor,medkitHealing,reviveHealing,techFactor,takedownNoiseFactor} from './skills.js';
 // Black Envelope's grid and partitions live in maps/black-envelope.json.
 export const MAP=BLACK_ENVELOPE.grid;
@@ -244,7 +244,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
    if(lock){const stop=through.findIndex(p=>doorAt(Math.floor(p.x),Math.floor(p.y))===lock);return {ok:false,reason:'locked',available:a.ap,destination,route:through.slice(0,stop+1),distance:0,doors:0,ap:hackAp(a.skills),obstacles:[{kind:'lock',x:lock.x+.5,y:lock.y+.5,ap:hackAp(a.skills),action:'Hackear cerradura (F)'}]};}
    return {ok:false,reason:'blocked',available:a.ap,destination:null,route:[],obstacles:[]};
   }
-  const cost=movementCost(a,route,a.dragging!=null||a.carrying!=null?'drag':costsAsCrouched(a),doorAt);
+  const cost=movementCost(a,route,movementStanceFor(a),doorAt);
   const taken=occupant(destination,a);
   if(taken)return {...cost,available:a.ap,ok:false,reason:'crowded',destination,route,obstacles:[{kind:'unit',x:taken.x,y:taken.y,ap:0,action:'Posición ocupada'+(taken.name?' por '+taken.name:' por un vigilante')}]};
   // Each closed door is an explicit action on the route: it opens on arrival for +1 AP.
@@ -256,7 +256,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   if(!allowPartial||full.reason!=='budget'||a.ap<=0)return full;
   // Follow the original path, preserving its door waypoints. Sample the
   // final affordable segment to within .05 world units, without rounding AP.
-  const stance=a.dragging!=null||a.carrying!=null?'drag':costsAsCrouched(a);
+  const stance=movementStanceFor(a);
   const prefix=[];let previous={x:a.x,y:a.y},best=null;
   for(const end of route){
    const length=dist(previous,end),count=Math.max(1,Math.ceil(length/.05));
@@ -303,7 +303,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
  function* reachableSamples(){
   if(!canOrderMove())return;
   const a=selectedAgent();
-  yield* reachSamples({agent:{x:a.x,y:a.y,ap:a.ap,crouch:a.crouch},width:w,height:h,preview:previewMove,clear:p=>clearTravel(p,p),occupied:(x,y)=>[...state.agents,...state.guards.filter(g=>g.hp>0)].some(p=>dist(p,{x,y})<.4)});
+  yield* reachSamples({agent:{x:a.x,y:a.y,ap:a.ap,crouch:a.crouch},stance:movementStanceFor(a),width:w,height:h,preview:previewMove,clear:p=>clearTravel(p,p),occupied:(x,y)=>[...state.agents,...state.guards.filter(g=>g.hp>0)].some(p=>dist(p,{x,y})<.4)});
  }
  function order(x,y,append=false,allowPartial=false){
   if(!(turnMode?canOrderMove():ready())||!Number.isFinite(x)||!Number.isFinite(y)||(turnMode&&append))return false;

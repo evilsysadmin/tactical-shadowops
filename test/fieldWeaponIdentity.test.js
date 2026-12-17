@@ -59,6 +59,16 @@ test('recovered appearance seed survives field snapshot and drives model sprite 
  assert.equal(preview.children[1].src,'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(weaponPatinaSvg('pistols',appearanceSeed,250)));
  assert.notEqual(preview.children[1].src,'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(weaponPatinaSvg('pistols',unit.serial,250)));
  assert.equal(node.children[0].textContent,'#1 · «La Vieja»');
+ assert.equal(node.children.length,2,'factory identity stays compact');
+ const configured={...unit,configuration:{version:1,caliber:'light',magazine:'compact'}};
+ renderFieldWeaponIdentity(card,configured);
+ assert.equal(host.children.length,1);
+ assert.match(host.children[0].children[2].textContent,/Ligero.*Compacto.*No activo en combate/);
+ const configuredNode=host.children[0];
+ renderFieldWeaponIdentity(card,configured);
+ assert.equal(host.children[0],configuredNode,'unchanged identity does not rebuild');
+ renderFieldWeaponIdentity(card,null);
+ assert.equal(host.children.length,0,'clearing identity also clears configuration');
  assert.equal(fieldWeaponIdentity(snapshot,4,agent('Vega',{weapon:'kyonshang',lootWeapon:{guard:1}}),'primary'),null);
 });
 

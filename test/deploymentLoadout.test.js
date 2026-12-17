@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {makeSim,MAP} from '../src/sim.js';
-import {captureDeployment,restoreDeployment,restoreFiniteDeployment,readDeployment,writeDeployment,DEPLOYMENT_KEY,applyReservedIdentification,chooseDeploymentSerial,deploymentSerialOptions} from '../src/deploymentLoadout.js';
+import {captureDeployment,restoreDeployment,restoreFiniteDeployment,readDeployment,writeDeployment,DEPLOYMENT_KEY,applyReservedIdentification,chooseDeploymentSerial,deploymentSerialOptions,planReservedGameProfiles} from '../src/deploymentLoadout.js';
 test('fresh mission preserves chosen equipment per operative but not combat state',()=>{const old=makeSim(MAP,{mode:'turns'});assert.ok(old.armoryEquip(0,'primary','mp5'));assert.ok(old.armoryEquip(0,'secondary','p226'));assert.ok(old.armoryEquip(1,'primary','usp'));const a=old.state.agents[0];a.hp=34;a.ap=0;a.loadout.magazine=2;a.loadout.medkits=0;a.loadout.activeSlot='secondary';const next=makeSim(MAP,{mode:'realtime'});restoreDeployment(next,captureDeployment(old));const n=next.state.agents[0],b=next.state.agents[1];assert.equal(n.loadout.weapon,'mp5');assert.equal(n.loadout.slots.secondary.weapon,'p226');assert.equal(n.loadout.magazine,18);assert.equal(n.hp,100);assert.equal(n.loadout.medkits,1);assert.equal(b.loadout.weapon,'usp');assert.equal(b.loadout.slots.secondary.weapon,null);});
 test('invalid choices keep valid defaults and cannot assign a duplicate pistol',()=>{const s=makeSim(MAP,{mode:'turns'});restoreDeployment(s,{Vega:{primary:'bad',secondary:'usp'},Echo:{primary:'p226',secondary:'usp'}});assert.equal(s.state.agents[0].loadout.weapon,'service');assert.equal(s.state.agents[1].loadout.weapon,'p226');assert.equal(s.state.agents[1].loadout.slots.secondary.weapon,null);});
 
@@ -72,4 +72,32 @@ test('briefing projects configuration by exact known serial without changing the
  options[0].configuration.magazine='extended';
  assert.equal(JSON.stringify(wallet),before);
  assert.deepEqual(captureDeployment(sim),choices);
+});
+
+test('reserved game profile plan is atomic, serial-specific and does not alter current play',()=>{
+ const sim=makeSim(MAP,{mode:'turns'});
+ const custom={version:1,caliber:'light',magazine:'compact'};
+ const wallet={issued:1,settled:0,equipmentUnits:{weapons:{kyonshang:2},accessories:{}},weaponInstances:{version:1,nextSerial:3,items:[
+  {serial:1,model:'kyonshang',condition:81,configuration:custom},{serial:2,model:'kyonshang',condition:90}
+ ]},weaponDeployment:{run:1,assignments:{Vega:{primary:1},Echo:{primary:2}}}};
+ restoreFiniteDeployment(sim,{},wallet);
+ const before=JSON.stringify(wallet),snapshot=JSON.stringify(sim.snapshot());
+ const plan=planReservedGameProfiles(sim,wallet);
+ assert.equal(plan.ok,true);
+ assert.equal(plan.profiles.Vega.primary.serial,1);
+ assert.deepEqual(plan.profiles.Vega.primary.configuration,custom);
+ assert.equal(plan.profiles.Echo.primary.serial,2);
+ assert.equal(plan.profiles.Echo.primary.configuration.caliber,'factory');
+ assert.equal(plan.profiles.Vega.secondary,null);
+ assert.equal(JSON.stringify(wallet),before);assert.equal(JSON.stringify(sim.snapshot()),snapshot);
+ assert.equal(planReservedGameProfiles(sim,{...wallet,settled:1}).ok,false);
+ assert.equal(planReservedGameProfiles(sim,{...wallet,weaponDeployment:{run:1,assignments:{Vega:{primary:1},Echo:{primary:1}}}}).profiles,null);
+ const slot=sim.state.agents[0].loadout.slots.primary;
+ slot.accessory='extended-mag';
+ assert.deepEqual(planReservedGameProfiles(sim,wallet),{ok:false,reason:'unsupported-profile',profiles:null});
+ delete slot.accessory;
+ const unknown={...wallet,weaponInstances:{...wallet.weaponInstances,items:wallet.weaponInstances.items.map(i=>i.serial===1?{...i,identified:false}:i)}};
+ assert.equal(planReservedGameProfiles(sim,unknown).profiles.Vega.primary,null);
+ sim.sealDeployment();
+ assert.equal(planReservedGameProfiles(sim,wallet).ok,false);
 });

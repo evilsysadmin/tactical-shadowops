@@ -5,6 +5,7 @@
  "subtitle":"Oficinas diplomáticas · Despacho cerrado",
  "button":"select-consulate",
  "bestKey":"tactical-shadowops.consulate.best.v1",
+ "intel": {"x":9,"y":11,"room":"Comunicaciones"},
  "objectiveRoom":"Despacho",
  "exitRoom":"Acceso",
  "grid":[

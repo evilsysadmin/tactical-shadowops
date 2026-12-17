@@ -42,6 +42,21 @@ export function personnelContactDirectory(wallet){
  const signed=new Set(ledger?.hired.map(row=>row.id)??[]);
  return recruitmentContacts.map(profile=>({...profile,contractStatus:!ledger?'unknown':signed.has(profile.id)?'signed':'unsigned'}));
 }
+// Explain the transaction's actual result without reimplementing eligibility.
+export function recruitmentBlockMessage(reason){
+ switch(reason){
+  case 'funds':return 'Créditos insuficientes para la firma.';
+  case 'deployed':return 'Finaliza la misión activa antes de fichar.';
+  case 'already-hired':case 'already-member':return 'Este mercenario ya tiene un contrato o pertenece a la compañía.';
+  case 'fallen':return 'Este mercenario consta como baja.';
+  case 'capacity':return 'La compañía ha alcanzado su capacidad.';
+  case 'stale':return 'Las condiciones han cambiado. Revisa la ficha antes de confirmar.';
+  case 'storage':return 'No se ha podido guardar el contrato.';
+  case 'invalid-roster':case 'invalid-company':case 'invalid-wallet':case 'invalid-recruitment':case 'roster-changed':case 'legacy-contracts':
+   return 'No se puede verificar la plantilla o sus contratos.';
+  default:return 'Contratación no disponible en este momento.';
+ }
+}
 export function createPersonnelView(el,read,actions){
  const dialog=el('personnel-archive');
  const make=(row,fallen)=>{
@@ -76,10 +91,14 @@ export function createPersonnelView(el,read,actions){
    button.onclick=()=>{
     if(!actions.confirm('¿Fichar a '+profile.alias+' por '+quote.cost+' CR? Entrará en reserva.'))return;
     const result=actions.hire(profile.id,quote);
-    render(profile.id,result.accepted?profile.alias+' entra en reserva · Saldo: '+result.record.balance+' CR':'No se ha fichado ni cobrado. Revisa los fondos y el estado de la plantilla.');
+    render(profile.id,result.accepted?profile.alias+' entra en reserva · Saldo: '+result.record.balance+' CR':'No se ha fichado ni cobrado. '+recruitmentBlockMessage(result.reason));
     contacts.querySelector('[data-contact="'+profile.id+'"] summary')?.focus();
    };
    file.append(button);
+   if(!quote.ok){
+    const reason=doc.createElement('p');reason.className='personnel-origin';reason.dataset.hireUnavailable=profile.id;
+    reason.textContent=recruitmentBlockMessage(quote.reason);file.append(reason);
+   }
   }
   file.open=profile.id===openContact;contacts.append(file);
  }

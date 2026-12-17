@@ -1647,6 +1647,13 @@ try{
    return a.height>=70&&a.height<=95&&a.bottom<=b.top+1&&b.bottom<=card.closest('details').getBoundingClientRect().bottom+1;
   });
   assert.ok(supplyCounter,'supply art and trade actions share the counter');
+  const shelf=await stockPage.locator('[data-stock-offer="norinco-surplus"]').evaluate(card=>{
+   const title=getComputedStyle(card.querySelector('strong')),actions=card.querySelector('.market-stock-actions');
+   const buttons=[...actions.querySelectorAll('button')].map(button=>button.getBoundingClientRect());
+   return {titleBorder:parseFloat(title.borderBottomWidth),width:actions.clientWidth,buttonWidths:buttons.map(b=>b.width),minHeight:Math.min(...buttons.map(b=>b.height))};
+  });
+  assert.equal(shelf.titleBorder,0,'supply labels no longer divide each item with a form heading');
+  assert.ok(shelf.minHeight>=44&&shelf.buttonWidths.every(w=>w<shelf.width*.65),'compact trade controls retain accessible targets '+JSON.stringify(shelf));
   await captureNexo(stockPage,'supplies-1280',roomSource);
   await buy.click();await buy.click();
   assert.equal(await stockPage.locator('#fixer-market').getAttribute('data-nexo-reaction'),'confirmed');

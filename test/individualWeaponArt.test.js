@@ -1,8 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {INDIVIDUAL_ART_MODELS,individualWeaponSprite} from '../src/individualWeaponArt.js';
+import {ARMORY} from '../src/loadout.js';
 test('pilot assets are distinct per model and serial, with geometry-specific material masks',()=>{
- assert.deepEqual(INDIVIDUAL_ART_MODELS,['kyonshang','sidearm','glock17','service','usp']);
+ assert.deepEqual([...INDIVIDUAL_ART_MODELS].sort(),ARMORY.map(w=>w.id).sort());
  const sprites=INDIVIDUAL_ART_MODELS.map(model=>individualWeaponSprite(model,1));
  assert.equal(new Set(sprites.map(s=>s.svg)).size,INDIVIDUAL_ART_MODELS.length);
  for(const sprite of sprites){assert.match(sprite.svg,/viewBox="0 0 120 64"/);assert.match(sprite.svg,/clip-path="url\(#metalMask\)"/);assert.match(sprite.label,/Cachas/);}
@@ -25,7 +26,7 @@ test('unified appearance chooses model sprite only with visible pilot model and 
  const exact=weaponAppearancePreview('sidearm','pistols',7,100);
  assert.equal(exact.kind,'model');assert.equal(exact.base,null);
  assert.equal(exact.overlay,individualWeaponSprite('sidearm',7,100).svg);
- const fallback=weaponAppearancePreview('p226','pistols',7,100);
+ const fallback=weaponAppearancePreview(null,'pistols',7,100);
  assert.equal(fallback.kind,'family');assert.match(fallback.base,/rack-pistol\.svg$/);
  assert.equal(fallback.overlay,weaponPatinaSvg('pistols',7,100));
  assert.equal(weaponAppearancePreview(null,'unknown',7),null);
@@ -65,4 +66,17 @@ test('expanded model art retains distinct individual appearance and shared famil
   assert.notEqual(visual.overlay,individualWeaponSprite(model,7,0).svg);
  }
  assert.notEqual(individualWeaponSprite('service',7).svg,individualWeaponSprite('glock17',7).svg);
+});
+
+test('every catalog model has a distinct sprite and retains its canonical family fallback',()=>{
+ for(const model of ARMORY){
+  const visual=weaponAppearancePreview(model.id,model.category,7,100);
+  assert.equal(visual.kind,'model',model.id);
+  assert.equal(visual.overlay,individualWeaponSprite(model.id,7,100).svg);
+  assert.equal(visual.fallback.kind,'family');
+  assert.equal(visual.fallback.overlay,weaponPatinaSvg(model.category,7,100));
+  assert.notEqual(visual.overlay,individualWeaponSprite(model.id,8,100).svg);
+  assert.notEqual(visual.overlay,individualWeaponSprite(model.id,7,0).svg);
+ }
+ assert.equal(weaponAppearancePreview(null,'unknown',7),null);
 });

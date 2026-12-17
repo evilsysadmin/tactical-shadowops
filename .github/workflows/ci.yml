@@ -18,8 +18,9 @@ concurrency:
 jobs:
   validate:
     runs-on: ubuntu-24.04
-    # Leave room to upload the staging candidate after the full browser suite.
-    timeout-minutes: 15
+    # Full browser suite reached its passing footer at the old 15-minute job cap.
+    # Preserve a bounded margin for cold caches, R2 latency and artifact publication.
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

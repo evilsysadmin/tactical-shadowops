@@ -51,3 +51,20 @@ export function deploymentSelectionMatchesMission(snapshot,run,agents){
  return !!selection&&selection.run===run&&Array.isArray(agents)&&agents.length===selection.positions.length&&
   agents.every((agent,i)=>agent?.name===selection.positions[i].slot&&serviceIdentity(agent)===selection.positions[i].serviceId);
 }
+
+export function restoreIssuedPersonnelMission(sim,saved,wallet){
+ if(!Object.hasOwn(wallet,'personnelDeployment')){
+  return saved.personnelBound!==true&&sim.restore(saved.sim);
+ }
+ const snapshot=normalizeDeploymentSelection(wallet.personnelDeployment);
+ if(!snapshot||saved.economyRun!==wallet.issued||wallet.settled>=snapshot.run||
+    !deploymentSelectionMatchesMission(snapshot,saved.economyRun,saved.sim?.state?.agents))return false;
+ const agents=sim.state.agents;
+ if(!Array.isArray(agents)||agents.length!==snapshot.positions.length||
+    !agents.every((agent,i)=>agent?.name===snapshot.positions[i].slot))return false;
+ const previous=agents.map(agent=>agent.serviceId);
+ agents.forEach((agent,i)=>{agent.serviceId=snapshot.positions[i].serviceId;});
+ if(sim.restore(saved.sim))return true;
+ agents.forEach((agent,i)=>{agent.serviceId=previous[i];});
+ return false;
+}

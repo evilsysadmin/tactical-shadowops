@@ -1,0 +1,43 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {intelHidden,intelAvailable} from '../src/intelWindow.js';
+import {makeLevel,levelById,parseLevel} from '../src/levels.js';
+import {makeSim} from '../src/sim.js';
+import {briefingSummary} from '../src/briefingView.js';
+const setup=(mode='turns')=>{
+ const s=makeLevel(levelById('consulate-v1'),makeSim,{mode});
+ for(const g of s.state.guards)Object.assign(g,{hp:0,mode:'down',discovered:true,missed:true});
+ s.state.paused=false;
+ return s;
+};
+const step=s=>{s.state.turn.stage='action';s.state.turn.remaining=.3;s.tick(.01);};
+const pick=(s,p)=>{Object.assign(s.state.agents[0],{x:p.x,y:p.y});step(s);};
+test('optional opportunity cannot be collected before the archive interaction',()=>{
+ const s=setup();assert.ok(intelHidden(s.state));assert.equal(intelAvailable(s.state),false);
+ assert.match(briefingSummary(s).optional,/oportunidad adicional/);
+ pick(s,s.state.intel);assert.equal(s.state.intel.collected,false);
+ const computer=s.state.security.computers.find(c=>c.id==='computer-archive');
+ Object.assign(s.state.agents[0],{x:computer.x-.5,y:computer.y});
+ s.state.turn.stage='player';
+ const request={kind:'computer',target:computer.id};
+ assert.ok(s.previewHack(0,request)?.ok);
+ assert.ok(s.hack(0,request));
+ assert.equal(intelHidden(s.state),false);assert.ok(intelAvailable(s.state));
+ assert.match(s.state.events.at(-1).msg,/Nueva oportunidad/);
+ const restored=setup();assert.ok(restored.restore(s.snapshot()));
+ assert.ok(intelAvailable(restored.state));
+ restored.state.paused=false;pick(restored,restored.state.intel);
+ assert.equal(restored.state.intel.collected,true);
+ assert.equal(restored.state.intelSalvageRecovered,true);
+});
+test('undisclosed intel is optional; legacy and realtime keep original behaviour',()=>{
+ const s=setup();pick(s,s.objective);s.state.agents.forEach(a=>Object.assign(a,s.exit));step(s);
+ assert.equal(s.state.phase,'won');assert.equal(s.state.intel.collected,false);
+ const legacy=setup(),snap=legacy.snapshot();delete snap.state.intel.revealDevice;
+ assert.ok(legacy.restore(snap));assert.ok(intelAvailable(legacy.state));
+ assert.ok(intelAvailable(setup('realtime').state));
+ const raw=JSON.parse(readFileSync(new URL('../src/maps/consulate.json',import.meta.url)));
+ assert.throws(()=>parseLevel({...raw,requiresIntel:true}),/hidden optional intel/);
+ assert.throws(()=>parseLevel({...raw,intel:{...raw.intel,revealDevice:'unknown'}}),/hidden optional intel/);
+});

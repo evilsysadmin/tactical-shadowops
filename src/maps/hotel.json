@@ -6,6 +6,7 @@
  "button":"select-hotel",
  "bestKey":"tactical-shadowops.hotel.best.v1",
  "intel": {"x":17,"y":10,"room":"Seguridad"},
+ "powerEvent": {"trigger":"intel","durationRounds":3,"label":"Sector de seguridad","zones":["datacenter"]},
  "objectiveRoom":"Suite",
  "exitRoom":"Muelle",
  "grid":[

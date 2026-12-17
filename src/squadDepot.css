@@ -441,7 +441,7 @@
 }
 
 /* Compact the single-serial dossier without changing the live record or its
-   service actions. Keep the two art views, but avoid two tall art bands. */
+   service actions. Keep the fallback art compact; exact serials use their own sprite. */
 #squad-stock #stock-list [data-inspection-mode=single] .depot-item-art{height:60px;}
 #squad-stock #stock-list [data-inspection-mode=single] .depot-individual-preview{height:64px;}
 #squad-stock #stock-list [data-inspection-mode=single] .depot-record{gap:5px;padding:7px 10px;}
@@ -462,4 +462,14 @@
  #squad-stock #stock-title{font-size:clamp(1.35rem,5vw,1.65rem);}
  #squad-stock .market-heading small{letter-spacing:.1em;}
  #squad-stock .depot-intro{margin-bottom:8px;line-height:1.3;}
+}
+
+/* Exact serial inspection already contains its own individual sprite.
+   Keep the model heading and its focus target, not a second catalog image. */
+#squad-stock #stock-list [data-inspection-mode=single] .depot-item:has(.depot-service-selected .depot-individual-preview) > .depot-item-face{display:block;}
+#squad-stock #stock-list [data-inspection-mode=single] .depot-item:has(.depot-service-selected .depot-individual-preview) > .depot-item-face .depot-item-art{display:none;}
+@media(max-width:600px){
+ #squad-stock #stock-list [data-inspection-mode=single] .depot-inspection-toolbar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;}
+ #squad-stock #stock-list [data-inspection-mode=single] .depot-inspection-serial{grid-column:1/-1;}
+ #squad-stock #stock-list [data-inspection-mode=single] .depot-inspection-toolbar button{width:100%;min-width:0;white-space:normal;overflow-wrap:anywhere;min-height:44px;}
 }

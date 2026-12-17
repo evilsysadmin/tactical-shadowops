@@ -82,3 +82,18 @@ test('target selection preserves sight, concealment, range, life and escort rule
  assert.equal(chooseGuardTarget(targetGeometry,shooter,[covered,exposed],{...opts,escort:exposed}),covered);
  assert.equal(chooseGuardTarget(targetGeometry,shooter,[{...covered,hp:0}],opts),undefined);
 });
+
+test('veterans recognize critical HP only between equally exposed game contacts',()=>{
+ const open={...targetGeometry,obstacles:[]},opts={turnBased:true};
+ const healthy={...covered},wounded={...exposed,hp:20,maxHp:100};
+ assert.equal(chooseGuardTarget(open,shooter,[healthy,wounded],opts),wounded);
+ assert.equal(chooseGuardTarget(open,{...shooter,profile:{id:'specialist'}},[healthy,wounded],opts),healthy);
+ assert.equal(chooseGuardTarget(open,shooter,[healthy,wounded]),healthy);
+ assert.equal(chooseGuardTarget(open,shooter,[healthy,wounded],{...opts,escort:healthy}),healthy);
+ assert.equal(chooseGuardTarget(open,shooter,[healthy,{...wounded,hp:26}],opts),healthy);
+ const durable={...wounded,hp:30,maxHp:120};
+ assert.equal(chooseGuardTarget(open,shooter,[healthy,durable],opts),durable);
+ assert.equal(chooseGuardTarget(targetGeometry,shooter,[{...covered,hp:10},exposed],opts),exposed);
+ assert.equal(chooseGuardTarget(open,shooter,[healthy,{...wounded,hidden:0}],opts),healthy);
+ assert.equal(chooseGuardTarget(open,shooter,[{...healthy,hp:15},wounded],opts).x,healthy.x);
+});

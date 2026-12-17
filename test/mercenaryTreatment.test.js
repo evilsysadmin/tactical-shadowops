@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {ECONOMY_KEY,readEconomy,quoteMercenaryTreatment,treatMercenary,beginEconomyRun} from '../src/economy.js';
+import {ECONOMY_KEY,readEconomy,quoteMercenaryTreatment,treatMercenary,beginEconomyRun,readMercenaryClinicPatients,quoteStoredCompanyHire,signStoredCompanyHire,beginEconomyRunWithStock,settleEconomyRun} from '../src/economy.js';
 import {applyMercenaryMedical} from '../src/mercenaryMedical.js';
 import {commitRosterReplacement} from '../src/operativeRoster.js';
 const storage=(balance=100)=>{
@@ -33,4 +33,43 @@ test('fallen identities cannot be treated and replacements do not inherit wounds
  assert.equal(treatMercenary(s,'Vega',q).reason,'inactive-operative');
  assert.equal(quoteMercenaryTreatment(s,'op-vega-2').reason,'healthy');
  assert.equal(readEconomy(s).balance,100);
+});
+
+function hiredCompany(){
+ const s=storage(300);
+ assert.ok(signStoredCompanyHire(s,'marea',quoteStoredCompanyHire(s,'marea')).accepted);
+ return s;
+}
+test('clinic serves living company members including reserve and rejects fallen identities',()=>{
+ const s=hiredCompany();
+ const raw=JSON.parse(s.getItem(ECONOMY_KEY));raw.mercenaryWounds['merc-marea']=55;s.setItem(ECONOMY_KEY,JSON.stringify(raw));
+ const patients=readMercenaryClinicPatients(s);
+ assert.deepEqual(patients.map(p=>p.name),['Vega','Echo','Marea']);
+ assert.equal(patients[2].missing,35);
+ const quote=quoteMercenaryTreatment(s,'merc-marea');
+ assert.equal(quote.cost,35);assert.ok(treatMercenary(s,'merc-marea',quote).accepted);
+ assert.equal(quoteMercenaryTreatment(s,'merc-marea').reason,'healthy');
+ const next=JSON.parse(s.getItem(ECONOMY_KEY));
+ const company=next.companyCheckpoint.roster;
+ const fallen=company.members.find(row=>row.serviceId==='merc-marea');
+ company.members=company.members.filter(row=>row!==fallen);company.fallen.push({...fallen,slot:'Vega',operation:'Helix'});
+ company.revision++;next.mercenaryWounds['merc-marea']=55;
+ s.setItem(ECONOMY_KEY,JSON.stringify(next));
+ assert.equal(quoteMercenaryTreatment(s,'merc-marea').reason,'inactive-operative');
+ assert.deepEqual(readMercenaryClinicPatients(s).map(p=>p.name),['Vega','Echo']);
+ next.companyCheckpoint=null;s.setItem(ECONOMY_KEY,JSON.stringify(next));
+ assert.deepEqual(readMercenaryClinicPatients(s),[]);
+ assert.equal(quoteMercenaryTreatment(s,'Vega').reason,'inactive-operative');
+});
+test('successful rotated contract updates deployed medical deficits without healing reserve',()=>{
+ const s=hiredCompany(),job={id:'rook-warehouse',scenario:'warehouse-v1'};
+ const run=beginEconomyRunWithStock(s,{},1,undefined,0,undefined,job,undefined,{companyRevision:1,selectedIds:['merc-marea','Echo']});
+ assert.ok(run.accepted);
+ const agents=[{name:'Vega',serviceId:'merc-marea'},{name:'Echo',serviceId:'Echo'}];
+ const report={success:true,funding:'salvage',operation:'Helix',personnelCasualties:[],mercenaryWounds:{'merc-marea':50,Echo:0}};
+ const paid=settleEconomyRun(s,run.id,report,null,job,agents);
+ assert.ok(paid.accepted);
+ assert.deepEqual(readEconomy(s).mercenaryWounds,{Vega:60,Echo:0,'merc-marea':50});
+ assert.equal(quoteMercenaryTreatment(s,'Vega').cost,40);
+ assert.equal(quoteMercenaryTreatment(s,'merc-marea').cost,30);
 });

@@ -3,7 +3,7 @@ import {planCompanyHire,quoteCompanyHire} from './companyHiring.js';
 import {normalizeRecruitment,recruitmentQuote} from './mercenaryRecruitment.js';
 import {normalizeDeploymentSelection,deploymentCandidates,planDeploymentSelection,deploymentSelectionMatchesMission} from './personnelDeployment.js';
 import {normalizeSpecialOffer,nextSpecialOffer,specialOfferPlan} from './nexoSpecialEdition.js';
-import {sanitizeCampaignWounds} from './campaignMedical.js';
+import {sanitizeCampaignWounds,campaignMedicalPreview} from './campaignMedical.js';
 import {mercenaryTreatmentQuote,mercenaryMedicalStamp} from './mercenaryMedical.js';
 import {readRoster} from './operativeRoster.js';
 import {readCareer,operativeCareer} from './career.js';
@@ -207,7 +207,13 @@ function settleRun(storage,id,report,contract,sideJobContext,personnelAgents,rec
  // A failed or missing-save settlement must not erase the previous record.
  if(record.mercenary?.active?.run===id&&report.success===true){
   const wounds=sanitizeCampaignWounds(report.mercenaryWounds);
-  if(Object.keys(wounds).length===2)next.mercenaryWounds=wounds;
+  if(snapshot?.companyRevision!==undefined){
+   // The issued lineup is the only evidence for updated wounds. Benched
+   // members retain their previous deficit; an unrelated identity cannot be healed.
+   const ids=snapshot.positions.map(row=>row.serviceId);
+   if(Object.keys(wounds).length===ids.length&&ids.every(id=>Object.hasOwn(wounds,id)))
+    next.mercenaryWounds={...record.mercenaryWounds,...wounds};
+  }else if(Object.keys(wounds).length===2)next.mercenaryWounds=wounds;
  }
  return writeEconomy(storage,next)?{accepted:true,record:next,payment,wear:worn.changes,recoveredJammers:gadgets.recovered}:{accepted:false,record,payment:null};
 }
@@ -385,9 +391,20 @@ export function maintainEquipmentUnit(storage,serial,expectedCondition){
 
 // Clinic quotes are derived from the current roster, career and wallet.
 // The actual debit and deficit clearance share one wallet write.
+function clinicMembers(storage,record){
+ if(Object.hasOwn(record,'companyCheckpoint')){
+  const state=companyForSigning(storage,record);
+  return state.ok?state.checkpoint.roster.members.map(row=>({name:row.callsign,serviceId:row.serviceId})):[];
+ }
+ return (readRoster(storage)?.active??[]).map(row=>({name:row.slot,serviceId:row.serviceId}));
+}
+export function readMercenaryClinicPatients(storage){
+ const record=readEconomy(storage),career=readCareer(storage);
+ const patients=clinicMembers(storage,record).map(row=>({...row,maxHp:maxHealth(skillsFromTotals(operativeCareer(career,row.serviceId)))}));
+ return campaignMedicalPreview(patients,record.mercenaryWounds);
+}
 function currentTreatmentQuote(storage,record,id){
- const roster=readRoster(storage);
- if(!roster?.active.some(row=>row.serviceId===id))return {ok:false,reason:'inactive-operative'};
+ if(!clinicMembers(storage,record).some(row=>row.serviceId===id))return {ok:false,reason:'inactive-operative'};
  const service=operativeCareer(readCareer(storage),id);
  return mercenaryTreatmentQuote(record,id,maxHealth(skillsFromTotals(service)));
 }

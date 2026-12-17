@@ -32,7 +32,7 @@ import {makeSecurity,sensorSees,sensorSeesBody,hackAp,hackSeconds,HACK_REACH,SEN
 import {CABINET_SEARCH,HIDE_REACH,RADIO,SIGHT,LIT_FULL,LURES_PER_OPERATIVE,LURE_RANGE,SMOKE,BLEED,DISGUISE,TAKEDOWN_RANGE,BODY_SIGHT,BODY_SEARCH,MOVE_SPEED,NOISE,NOISE_STRIDE,NOISE_SEARCH,NOISE_VISIBLE,shotNoise,heardAt} from './noise.js';
 import {apMaxFor,reloadApFor,weaponRange,movementStanceFor} from './perks.js';
 import {roundActionPoints,woundApPenalty} from './woundReadiness.js';
-import {baseSkills,damageFactor,detectionFactor,medkitHealing,reviveHealing,techFactor,takedownNoiseFactor} from './skills.js';
+import {baseSkills,damageFactor,detectionFactor,medkitHealing,reviveHealing,reviveAp,techFactor,takedownNoiseFactor} from './skills.js';
 // Black Envelope's grid and partitions live in maps/black-envelope.json.
 export const MAP=BLACK_ENVELOPE.grid;
 export const THIN_WALLS=BLACK_ENVELOPE.thinWalls;
@@ -847,7 +847,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
  function bleedOut(a){a.downed=false;a.bleed=null;state.phase="failed";notify(a.name+" se ha desangrado. Extracción fallida.");}
  function previewRevive(index=state.selected){
   const a=state.agents[index];if(!a||a.hp<=0)return null;
-  const t=state.agents.find(o=>o!==a&&o.downed&&dist(o,a)<=BLEED.reach&&sight(o,a)),ap=turnMode?AP_COST.revive:0;
+  const t=state.agents.find(o=>o!==a&&o.downed&&dist(o,a)<=BLEED.reach&&sight(o,a)),ap=turnMode?reviveAp(a.skills):0;
   const reason=state.phase!=='active'?'inactive':!t?'none':a.loadout.medkits<=0?'empty':a.hack||a.dragging!=null?'busy':turnMode&&!ready()?'phase':turnMode&&a.ap<ap?'budget':null;
   return {ok:reason===null,reason,ap,target:t?state.agents.indexOf(t):-1,hp:t?Math.min(t.maxHp??100,reviveHealing(a.skills)):0,bleed:t?.bleed??null};
  }

@@ -32,6 +32,14 @@ export function nexoServiceRows(wallet,mode){
   return {serial:unit.serial,label:weaponDefinition(unit.model)?.name??'Equipo identificado',artModel:unit.model,condition:unit.condition,cost:quote.cost,ok:quote.ok,reason:quote.reason};
  });
 }
+// A failed inventory read is not an empty workbench. Keep that distinction
+// in the view state so a later valid empty ledger also refreshes the panel.
+export function nexoWorkbenchView(wallet,mode){
+ const available=validateWeaponInstances(wallet?.equipmentUnits?.weapons,wallet?.weaponInstances);
+ const rows=available?nexoServiceRows(wallet,mode):[];
+ const emptyMessage=!available?'Inventario no disponible. El material pendiente no se puede comprobar.':rows.length?null:mode==='identify'?'No hay armas pendientes de identificación.':'No hay armas identificadas que necesiten mantenimiento.';
+ return {available,rows,emptyMessage};
+}
 // The wallet provides verified settlement history. Completion measures our
 // performance; it does not establish whether the client is trustworthy.
 export function nexoClientHistoryLabel(wallet,client){
@@ -290,11 +298,11 @@ export function createNexoServices(dialog,{getWallet,allowed,identify,maintain,o
    if(restoreArchiveFocus)(list.querySelector('.nexo-file-index select')||buttons.get('contracts'))?.focus({preventScroll:true});
    return;
   }
-  const wallet=getWallet(),rows=nexoServiceRows(wallet,mode),enabled=allowed(),stamp=JSON.stringify([mode,enabled,wallet.balance,rows]);
-  sayService(wallet,validateWeaponInstances(wallet?.equipmentUnits?.weapons,wallet?.weaponInstances)?rows:undefined);
+  const wallet=getWallet(),{available,rows,emptyMessage}=nexoWorkbenchView(wallet,mode),enabled=allowed(),stamp=JSON.stringify([mode,enabled,wallet?.balance,available,rows]);
+  sayService(wallet,available?rows:undefined);
   if(signature===stamp)return;signature=stamp;
   list.replaceChildren();
-  if(!rows.length){const empty=doc.createElement('p');empty.className='nexo-service-empty';empty.textContent=mode==='identify'?'No hay armas pendientes de identificación.':'No hay armas identificadas que necesiten mantenimiento.';list.append(empty);return;}
+  if(emptyMessage){const empty=doc.createElement('p');empty.className='nexo-service-empty';empty.textContent=emptyMessage;list.append(empty);return;}
   const current=rows.findIndex(row=>row.serial===workbenchSelection[mode]);
   const index=Math.max(0,current),row=rows[index];
   workbenchSelection[mode]=row.serial;

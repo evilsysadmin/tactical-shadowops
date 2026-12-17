@@ -33,15 +33,17 @@ export function personnelArchive(roster,career,wallet){
   const service=operativeCareer(career,row);
   return {...row,rank:rankFor(service.xp).name,xp:service.xp,missions:service.missions,successes:service.successes,companions:personnelCompanions(service,knownPeople)};
  };
- const checkpoint=wallet?.companyCheckpoint;
- if(checkpoint?.legacyRevision===current.revision){
+ // An explicit company checkpoint is authoritative. A corrupt or stale
+ // checkpoint must not resurrect the obsolete two-seat legacy roster.
+ if(Object.hasOwn(wallet??{},'companyCheckpoint')){
+  const checkpoint=wallet.companyCheckpoint;
+  if(!checkpoint||checkpoint.legacyRevision!==current.revision)return null;
   const company=validateCompanyRoster(checkpoint.roster);
-  if(company){
-   const lineup=companyDeployment(company);
-   knownPeople=[...company.members,...company.fallen.map(row=>({...row,fallen:true}))];
-   return {active:[...lineup.deployed.filter(row=>row.serviceId!==null).map(file),...lineup.reserve.map(row=>file({...row,reserve:true}))],
-    fallen:company.fallen.map(file).reverse()};
-  }
+  if(!company||company.revision<=current.revision)return null;
+  const lineup=companyDeployment(company);
+  knownPeople=[...company.members,...company.fallen.map(row=>({...row,fallen:true}))];
+  return {active:[...lineup.deployed.filter(row=>row.serviceId!==null).map(file),...lineup.reserve.map(row=>file({...row,reserve:true}))],
+   fallen:company.fallen.map(file).reverse()};
  }
  knownPeople=[...current.active,...current.fallen.map(row=>({...row,fallen:true}))];
  return {active:current.active.map(file),fallen:current.fallen.map(file).reverse()};

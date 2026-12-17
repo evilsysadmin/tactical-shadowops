@@ -430,8 +430,8 @@ function renderLiveRack(room,container,group,options){
   drawReserve();drawEditor();
  };
  rack.append(slots);room.append(rack);
- const controls=stockNode('div','depot-rack-controls');controls.append(counter,picker);room.append(controls);draw();
- return {reserve,editor};
+ const controls=stockNode('div','depot-rack-controls');controls.append(counter,picker);draw();
+ return {reserve,editor,controls};
 }
 // The painted containers are scenery. These inventory tags reflect only
 // owned lots and accessories; one tag per type, with the actual quantity.
@@ -478,9 +478,9 @@ function renderDepotRoom(container,groups,options){
   stations.append(button);
  }
  room.append(stations);
- const {reserve,editor}=renderLiveRack(room,container,groups.find(group=>group.id==='weapons'),options);
+ const {reserve,editor,controls}=renderLiveRack(room,container,groups.find(group=>group.id==='weapons'),options);
  for(const id of ['accessories','ammo'])renderSupplyTags(room,container,groups.find(group=>group.id===id));
- container.append(room,editor,reserve);
+ container.append(room,controls,editor,reserve);
 }
 function selectDepotStation(container,id){
  if(id!=='weapons'&&container.dataset.rackEditing==='true')container.querySelector('.depot-inline-editor')?.dispatchEvent(new Event('depot-close-editor'));

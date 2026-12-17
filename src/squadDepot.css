@@ -345,3 +345,13 @@
 #squad-stock .depot-edit-choices{display:grid;gap:8px;min-width:0;}
 #squad-stock .depot-edit-search{min-height:44px;min-width:0;width:100%;box-sizing:border-box;padding:8px;background:#18221a;color:#f0e9d8;border:1px solid #77775e;font-size:16px;}
 #squad-stock .depot-edit-matches{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:5px;max-height:300px;overflow:auto;}
+
+/* A real in-flow rail beneath the panorama: never cover station hotspots,
+   even on short or narrow viewports or when button text wraps. */
+#squad-stock #stock-list .depot-room{margin-bottom:0;overflow:hidden;}
+#squad-stock #stock-list .depot-rack-controls{position:static;grid-column:1/-1;width:100%;height:auto;min-width:0;display:flex;justify-content:flex-start;align-items:center;padding:6px 12px;box-sizing:border-box;gap:8px;pointer-events:auto;background:#18221a;}
+#squad-stock #stock-list button.depot-rack-reserve-link{min-height:44px;font-size:.8rem;}
+@media(max-width:600px){
+ #squad-stock #stock-list .depot-rack-controls{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto;padding:6px;}
+ #squad-stock #stock-list .depot-rack-picker{width:100%;}
+}

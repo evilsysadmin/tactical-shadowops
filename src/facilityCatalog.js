@@ -2,18 +2,19 @@ import {makeFacilityLevel} from './proceduralFacility.js';
 import {makeSecuredFacilityLevel} from './proceduralSecurity.js';
 import {makeConnectedFacilityLevel} from './proceduralConnected.js';
 import {makeDualObjectiveFacilityLevel} from './proceduralDualObjective.js';
+import {makeEventFacilityLevel} from './proceduralEvents.js';
 import {makeWarehouseLevel} from './proceduralWarehouse.js';
 import {makeLabLevel} from './proceduralLab.js';
 import {makeDatacenterLevel} from './proceduralDatacenter.js';
 import {makeLevel} from './levels.js';
 import {makeSim} from './sim.js';
 
-export const FACILITY_VERSIONS=Object.freeze([1,2,3,4]);
-export const LATEST_FACILITY_VERSION=4;
+export const FACILITY_VERSIONS=Object.freeze([1,2,3,4,5]);
+export const LATEST_FACILITY_VERSION=5;
 export const DEFAULT_FACILITY_VERSION=2;
 export function facilityReference(id){
  if(typeof id!=='string')return null;
- const match=/^facility-v([1234])-(0|[1-9][0-9]{0,9})$/.exec(id);
+ const match=/^facility-v([12345])-(0|[1-9][0-9]{0,9})$/.exec(id);
  if(!match)return null;
  const seed=Number(match[2]),version=Number(match[1]);
  return seed<=0xffffffff?{id,version,seed}:null;
@@ -33,7 +34,7 @@ export function parseFacilityReference(input,defaultVersion=1){
 export function facilityScenario(id){
  const ref=facilityReference(id);
  if(!ref)return null;
- const level=ref.version===1?makeFacilityLevel(ref.seed):ref.version===2?makeSecuredFacilityLevel(ref.seed):ref.version===3?makeConnectedFacilityLevel(ref.seed):makeDualObjectiveFacilityLevel(ref.seed);
+ const level=ref.version===1?makeFacilityLevel(ref.seed):ref.version===2?makeSecuredFacilityLevel(ref.seed):ref.version===3?makeConnectedFacilityLevel(ref.seed):ref.version===4?makeDualObjectiveFacilityLevel(ref.seed):makeEventFacilityLevel(ref.seed);
  return Object.freeze({...ref,name:level.name,title:level.title,subtitle:level.subtitle,seeded:false,procedural:true,button:level.button,rooms:level.rooms,classicBestKey:level.bestKey,make:({mode})=>makeLevel(level,makeSim,{mode})});
 }
 

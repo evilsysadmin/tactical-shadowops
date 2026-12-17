@@ -1329,6 +1329,17 @@ try{
  if(!await page.locator('#free-operations').evaluate(e=>e.open))await page.locator('#free-operations > summary').click();await page.locator('#open-briefing').click();await prepare(page);await page.locator('#deploy-squad').click();await page.locator('#game canvas').waitFor({state:'visible'});
  await page.reload({waitUntil:'domcontentloaded'});await page.locator('#pause').waitFor({state:'visible',timeout:20000});
  assert.equal(new URL(page.url()).searchParams.get('scenario'),'facility-v2-42');assert.equal(await page.locator('#deploy-squad').isVisible(),false);
+ await page.goto(url+'/?scenario=facility-v5-0',{waitUntil:'domcontentloaded'});
+ await page.waitForFunction(()=>document.querySelector('#game')?.dataset.scenario==='facility-v5-0'&&document.querySelector('#game').dataset.fittedFurniture==='5');
+ assert.equal(await page.locator('#facility-version').inputValue(),'5');assert.equal(await page.locator('#facility-seed').inputValue(),'0');
+ if(!await page.locator('#free-operations').evaluate(e=>e.open))await page.locator('#free-operations > summary').click();
+ await page.locator('.facility-seed-panel summary').click();
+ await page.locator('#facility-version').selectOption('5');
+ await page.locator('#facility-seed').fill('10');
+ await page.locator('#facility-seed-form button[type=submit]').click();
+ await page.waitForURL(u=>u.searchParams.get('scenario')==='facility-v5-10');
+ await page.waitForFunction(()=>document.querySelector('#game')?.dataset.scenario==='facility-v5-10'&&document.querySelector('#game').dataset.fittedFurniture==='5');
+ assert.equal(await page.locator('#facility-version').inputValue(),'5');assert.equal(await page.locator('#facility-seed').inputValue(),'10');
  await page.goto(url+'/?scenario=warehouse-proc-v1-42',{waitUntil:'domcontentloaded'});
  await page.waitForFunction(()=>document.querySelector('#game')?.dataset.scenario==='warehouse-proc-v1-42'&&Number(document.querySelector('#game').dataset.fittedFurniture)>=14);
  assert.equal(await page.locator('#facility-version').inputValue(),'warehouse-v1');assert.equal(await page.locator('#facility-seed').inputValue(),'42');assert.ok(await page.locator('#select-new-warehouse').isVisible());

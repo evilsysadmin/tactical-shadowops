@@ -2115,12 +2115,24 @@ try{
   const key='tactical-shadowops:economy:v1';
   await companyPage.addInitScript(key=>{
    if(sessionStorage.getItem('company-smoke-fixture'))return;
-   const roster={version:2,revision:1,members:[{serviceId:'Vega',callsign:'Vega',generation:1},{serviceId:'Echo',callsign:'Echo',generation:1},{serviceId:'merc-marea',callsign:'Marea',generation:1}],deployed:[{slot:'Vega',serviceId:'Vega'},{slot:'Echo',serviceId:'Echo'}],fallen:[]};
-   localStorage.setItem(key,JSON.stringify({version:1,starterWalletRepaired:true,balance:130,issued:0,settled:0,recruitment:{version:1,hired:[{id:'marea',serviceId:'merc-marea',signedAfterRun:0}]},companyCheckpoint:{legacyRevision:0,roster}}));
+   localStorage.setItem(key,JSON.stringify({version:1,starterWalletRepaired:true,balance:200,issued:0,settled:0}));
    sessionStorage.setItem('company-smoke-fixture','1');
   },key);
   await companyPage.goto(url,{waitUntil:'domcontentloaded'});
   await companyPage.locator('#mission-selection').waitFor({state:'visible',timeout:60000});
+  await companyPage.locator('#open-personnel-selection').click();
+  const archive=companyPage.locator('#personnel-archive');
+  await archive.locator('[data-contact=marea] summary').click();
+  const hire=archive.locator('[data-hire-contact=marea]');
+  companyPage.once('dialog',dialog=>dialog.dismiss());
+  await hire.click();
+  assert.equal(await companyPage.evaluate(key=>JSON.parse(localStorage.getItem(key)).balance,key),200);
+  companyPage.once('dialog',dialog=>dialog.accept());
+  await hire.click();
+  await archive.locator('#personnel-active [data-service-id="merc-marea"]').waitFor({state:'visible'});
+  assert.match(await archive.locator('#personnel-active [data-service-id="merc-marea"]').textContent(),/EN RESERVA/);
+  assert.equal(await hire.count(),0);
+  await archive.getByRole('button',{name:'Cerrar archivo de personal'}).click();
   if(!await companyPage.locator('#free-operations').evaluate(node=>node.open))await companyPage.locator('#free-operations > summary').click();
   await companyPage.locator('#open-briefing').click();
   await prepare(companyPage);

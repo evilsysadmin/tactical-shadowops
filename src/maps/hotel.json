@@ -5,6 +5,7 @@
  "subtitle":"Planta noble · Suite presidencial cerrada",
  "button":"select-hotel",
  "bestKey":"tactical-shadowops.hotel.best.v1",
+ "intel": {"x":17,"y":10,"room":"Seguridad"},
  "objectiveRoom":"Suite",
  "exitRoom":"Muelle",
  "grid":[

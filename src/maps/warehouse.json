@@ -5,6 +5,7 @@
  "subtitle":"Instalaciones industriales · Recuperación de expediente",
  "button":"select-warehouse",
  "bestKey":"tactical-shadowops.warehouse.best.v1",
+ "intel": {"x":10,"y":8,"room":"Almacén"},
  "objectiveRoom":"Archivo",
  "exitRoom":"Acceso",
  "grid":[

@@ -1,6 +1,6 @@
 # Nexo interactive room artwork
 
-Optional desktop contact-column illustration, not a replacement for the existing vendor portrait or merchandise panels. Until an approved image exists, native service navigation remains unchanged.
+Approved v1 desktop contact-column illustration, not a replacement for the existing vendor portrait or merchandise panels. Native service navigation remains the fallback.
 
 ## Art contract
 
@@ -8,7 +8,7 @@ Optional desktop contact-column illustration, not a replacement for the existing
 - Upper left: trade counter and merchant; upper right: inspection bench; lower left: maintenance workbench; lower right: contract files/archivist desk.
 - Keep station objects within their quadrants; place the principal silhouettes above the bottom label strip of each quadrant.
 - Use the established warm, worn industrial Nexo aesthetic. No painted stock counts or promises of availability.
-- Publish approved art to R2 at a versioned key. Set the repository Actions variable `VITE_NEXO_STATION_ART_URL` to its exact public HTTPS URL (Settings → Secrets and variables → Actions → Variables). Prototype CI passes this variable into Vite at build time. An unset or empty variable keeps the existing navigation. Changing the variable requires a new validated build of main and the normal Infra staging promotion; it does not change an already deployed bundle. For local builds, set the same environment variable. No default URL until an asset is approved.
+- Approved v1 asset: `https://pub-f0be1794299649a098887e77cc80047e.r2.dev/art/nexo/v1/nexo-stations-v1.webp`. It is the default when no override is set (including an empty Actions variable). Use `VITE_NEXO_STATION_ART_URL` to supply a different versioned HTTPS asset, or set it to `off` to restore native navigation explicitly. Prototype CI passes this variable into Vite at build time. Changing the variable requires a new validated build of main and the normal Infra staging promotion; it does not change an already deployed bundle. For local builds, use the same environment variable. The binary stays in R2; never commit it to Git.
 
 The existing buttons own mode selection, focus and pressed state. Artwork is decorative and does not intercept clicks. Missing, invalid or failed images retain the existing service navigation. Below 1000 px the existing mobile navigation is retained.
 

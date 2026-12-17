@@ -1682,6 +1682,18 @@ try{
   });
   assert.equal(shelf.titleBorder,0,'supply labels no longer divide each item with a form heading');
   assert.ok(shelf.minHeight>=44&&shelf.buttonWidths.every(w=>w<shelf.width*.65),'compact trade controls retain accessible targets '+JSON.stringify(shelf));
+  const unavailableSupply=stockPage.locator('[data-stock-offer="magnum-select"]');
+  assert.equal(await unavailableSupply.getAttribute('data-market-unavailable'),'true');
+  assert.ok(await unavailableSupply.locator('[data-stock-buy]').isDisabled());
+  assert.ok(await unavailableSupply.locator('[data-stock-sell]').isDisabled());
+  const displayedSupply=await unavailableSupply.evaluate(card=>({
+   filter:getComputedStyle(card).filter,
+   priceColor:getComputedStyle(card.querySelector('.market-price')).color,
+   disabledOpacity:getComputedStyle(card.querySelector('[data-stock-buy]')).opacity
+  }));
+  assert.equal(displayedSupply.filter,'none','unaffordable merchandise keeps its original artwork colors');
+  assert.equal(displayedSupply.priceColor,'rgb(56, 41, 25)','price remains legible on its physical tag');
+  assert.equal(displayedSupply.disabledOpacity,'1','disabled controls remain legible without enabling transactions');
   await captureNexo(stockPage,'supplies-1280',roomSource);
   await buy.click();await buy.click();
   assert.equal(await stockPage.locator('#fixer-market').getAttribute('data-nexo-reaction'),'confirmed');

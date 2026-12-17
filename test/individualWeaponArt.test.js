@@ -2,9 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {INDIVIDUAL_ART_MODELS,individualWeaponSprite} from '../src/individualWeaponArt.js';
 test('pilot assets are distinct per model and serial, with geometry-specific material masks',()=>{
- assert.deepEqual(INDIVIDUAL_ART_MODELS,['kyonshang','sidearm','glock17']);
+ assert.deepEqual(INDIVIDUAL_ART_MODELS,['kyonshang','sidearm','glock17','service','usp']);
  const sprites=INDIVIDUAL_ART_MODELS.map(model=>individualWeaponSprite(model,1));
- assert.equal(new Set(sprites.map(s=>s.svg)).size,3);
+ assert.equal(new Set(sprites.map(s=>s.svg)).size,INDIVIDUAL_ART_MODELS.length);
  for(const sprite of sprites){assert.match(sprite.svg,/viewBox="0 0 120 64"/);assert.match(sprite.svg,/clip-path="url\(#metalMask\)"/);assert.match(sprite.label,/Cachas/);}
  assert.notEqual(individualWeaponSprite('sidearm',1).svg,individualWeaponSprite('sidearm',2).svg);
  assert.equal(individualWeaponSprite('sidearm',1).svg,individualWeaponSprite('sidearm',1).svg);
@@ -52,4 +52,17 @@ test('all non-rack previews mount the same full sprite and degrade to family lay
  children[0].events.error();assert.equal(children.length,2);
  assert.equal(host.dataset.appearanceKind,'family');
  assert.equal(children[0].src,visual.fallback.base);
+});
+
+test('expanded model art retains distinct individual appearance and shared family fallback',()=>{
+ for(const model of ['service','usp']){
+  const visual=weaponAppearancePreview(model,'pistols',7,100);
+  assert.equal(visual.kind,'model');
+  assert.equal(visual.overlay,individualWeaponSprite(model,7,100).svg);
+  assert.equal(visual.fallback.kind,'family');
+  assert.equal(visual.fallback.overlay,weaponPatinaSvg('pistols',7,100));
+  assert.notEqual(visual.overlay,individualWeaponSprite(model,8,100).svg);
+  assert.notEqual(visual.overlay,individualWeaponSprite(model,7,0).svg);
+ }
+ assert.notEqual(individualWeaponSprite('service',7).svg,individualWeaponSprite('glock17',7).svg);
 });

@@ -1,3 +1,5 @@
+import {companyFromLegacyRoster,validateCompanyRoster} from './companyRoster.js';
+import {planCompanyHire,quoteCompanyHire} from './companyHiring.js';
 import {normalizeRecruitment,recruitmentQuote} from './mercenaryRecruitment.js';
 import {normalizeDeploymentSelection,planDeploymentSelection,deploymentSelectionMatchesMission} from './personnelDeployment.js';
 import {normalizeSpecialOffer,nextSpecialOffer,specialOfferPlan} from './nexoSpecialEdition.js';
@@ -32,6 +34,11 @@ export const STARTING_CREDITS=100;
 // Historical pristine-wallet detection must not depend on the new-game grant.
 const LEGACY_STARTING_CREDITS=1000;
 const count=n=>Number.isSafeInteger(n)&&n>=0?n:0;
+function normalizeCompanyCheckpoint(value){
+ if(!value||!Number.isSafeInteger(value.legacyRevision)||value.legacyRevision<0)return null;
+ const roster=validateCompanyRoster(value.roster);
+ return roster&&roster.revision>value.legacyRevision?{legacyRevision:value.legacyRevision,roster}:null;
+}
 export function sanitizeEconomy(value,legacyChoices={}){
  const issued=count(value?.issued),equipmentUnits=normalizeEquipmentUnits(value,legacyChoices);
  const recruitment=value&&Object.hasOwn(value,'recruitment')?{recruitment:normalizeRecruitment(value.recruitment,issued)}:{};
@@ -46,7 +53,9 @@ export function sanitizeEconomy(value,legacyChoices={}){
  const jammerDeployment=normalizeJammerDeployment(value?.jammerDeployment,issued,count(value?.settled));
  const instances=initializeWeaponInstances(equipmentUnits.weapons,value?.weaponInstances);
  const deployment=normalizeWeaponDeployment(value?.weaponDeployment,issued,instances.ok?instances.ledger:null);
- return {...recruitment,...personnelDeployment,...(Object.keys(mercenaryWounds).length?{mercenaryWounds}:{}),...(value?.mercenaryFinance?{mercenaryFinance:normalizeAdvanceFinance(value.mercenaryFinance,issued,count(value?.settled))}:{}),...(value?.mercenary?{mercenary:normalizeMercenary(value.mercenary,issued,count(value?.settled))}:{}),...(jammerDeployment?{jammerDeployment}:{}),...(deployment?{weaponDeployment:deployment}:{}),weaponInstances:instances.ok?instances.ledger:null,...(recon?{recon}:{}),balance:Number.isSafeInteger(value?.balance)&&value.balance>=0?value.balance:STARTING_CREDITS,issued,settled:Math.min(issued,count(value?.settled)),ownedWeapons:normalizeWeaponLicenses(Object.keys(equipmentUnits.weapons)).filter(id=>Object.hasOwn(equipmentUnits.weapons,id)),...(starterUnitsSold(value?.starterUnitsSold)?{starterUnitsSold:starterUnitsSold(value.starterUnitsSold)}:{}),ownedAccessories:normalizeAccessoryLicenses(Object.keys(equipmentUnits.accessories)),gadgetStock:normalizeGadgetStock(fresh?{jammers:0,vendorJammers:1}:value?.gadgetStock),ammoStock:normalizeAmmoStock(value?.ammoStock),vendorStock:fresh?initialNexoStock():normalizeVendorStock(value?.vendorStock),nexoReputation,nexoSpecialOffer:normalizeSpecialOffer(value?.nexoSpecialOffer),equipmentUnits};
+ const companyCheckpoint=value&&Object.hasOwn(value,'companyCheckpoint')?
+  {companyCheckpoint:normalizeCompanyCheckpoint(value.companyCheckpoint)}:{};
+ return {...recruitment,...personnelDeployment,...companyCheckpoint,...(Object.keys(mercenaryWounds).length?{mercenaryWounds}:{}),...(value?.mercenaryFinance?{mercenaryFinance:normalizeAdvanceFinance(value.mercenaryFinance,issued,count(value?.settled))}:{}),...(value?.mercenary?{mercenary:normalizeMercenary(value.mercenary,issued,count(value?.settled))}:{}),...(jammerDeployment?{jammerDeployment}:{}),...(deployment?{weaponDeployment:deployment}:{}),weaponInstances:instances.ok?instances.ledger:null,...(recon?{recon}:{}),balance:Number.isSafeInteger(value?.balance)&&value.balance>=0?value.balance:STARTING_CREDITS,issued,settled:Math.min(issued,count(value?.settled)),ownedWeapons:normalizeWeaponLicenses(Object.keys(equipmentUnits.weapons)).filter(id=>Object.hasOwn(equipmentUnits.weapons,id)),...(starterUnitsSold(value?.starterUnitsSold)?{starterUnitsSold:starterUnitsSold(value.starterUnitsSold)}:{}),ownedAccessories:normalizeAccessoryLicenses(Object.keys(equipmentUnits.accessories)),gadgetStock:normalizeGadgetStock(fresh?{jammers:0,vendorJammers:1}:value?.gadgetStock),ammoStock:normalizeAmmoStock(value?.ammoStock),vendorStock:fresh?initialNexoStock():normalizeVendorStock(value?.vendorStock),nexoReputation,nexoSpecialOffer:normalizeSpecialOffer(value?.nexoSpecialOffer),equipmentUnits};
 }
 export function readEconomy(storage){
  const choices=readDeployment(storage);let data=null;
@@ -404,9 +413,40 @@ export function quoteRecruitment(storage,id){
 export function hireRecruit(storage,id,expected){
  const record=readEconomy(storage),quote=recruitmentQuote(record,id);
  const reject=reason=>({accepted:false,reason,record});
+ if(Object.hasOwn(record,'companyCheckpoint'))return reject('company-managed');
  if(!quote.ok)return reject(quote.reason);
  if(!expected||!['id','serviceId','cost','issued'].every(key=>expected[key]===quote[key]))return reject('stale');
  const hire={id,serviceId:quote.serviceId,signedAfterRun:record.issued};
  const next={...record,balance:record.balance-quote.cost,recruitment:{version:1,hired:[...(record.recruitment?.hired??[]),hire]}};
  return writeEconomy(storage,next)?{accepted:true,record:next,hire}:reject('storage');
+}
+
+ // Not wired to the game. Keep legacy lifecycle writes separate until
+ // the real deployment and casualty paths switch to company identity.
+function companyForSigning(storage,wallet){
+ const legacy=readRoster(storage);
+ if(!legacy)return {ok:false,reason:'invalid-roster'};
+ if(Object.hasOwn(wallet,'companyCheckpoint')){
+  const checkpoint=wallet.companyCheckpoint;
+  if(!checkpoint)return {ok:false,reason:'invalid-company'};
+  if(checkpoint.legacyRevision!==legacy.revision)return {ok:false,reason:'roster-changed'};
+  return {ok:true,checkpoint};
+ }
+ if(wallet.recruitment?.hired?.length)return {ok:false,reason:'legacy-contracts'};
+ const roster=companyFromLegacyRoster(legacy);
+ return roster?{ok:true,checkpoint:{legacyRevision:legacy.revision,roster}}:{ok:false,reason:'invalid-roster'};
+}
+export function quoteStoredCompanyHire(storage,id){
+ const record=readEconomy(storage),state=companyForSigning(storage,record);
+ return state.ok?quoteCompanyHire(state.checkpoint.roster,record,id):state;
+}
+export function signStoredCompanyHire(storage,id,expected){
+ const record=readEconomy(storage),state=companyForSigning(storage,record);
+ const reject=reason=>({accepted:false,reason,record});
+ if(!state.ok)return reject(state.reason);
+ const {legacyRevision,roster}=state.checkpoint;
+ const plan=planCompanyHire(roster,record,id,expected);
+ if(!plan.ok)return reject(plan.reason);
+ const next={...plan.wallet,companyCheckpoint:{legacyRevision,roster:plan.company}};
+ return writeEconomy(storage,next)?{accepted:true,record:next,hire:plan.hire}:reject('storage');
 }

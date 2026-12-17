@@ -1561,6 +1561,21 @@ try{
   // Loader unit tests cover successful decode and fallback; this synthetic
   // image checks real CSS, native service controls and mobile compatibility.
   const stations=stockPage.locator('.nexo-service-nav');
+  // Capture the configured room before inserting the synthetic test image.
+  // Optional external art remains diagnostic, never a deployment gate.
+  const configuredRoom=stations.locator('img.nexo-station-panorama');
+  if(await configuredRoom.count()){
+   try{
+    await configuredRoom.waitFor({state:'visible',timeout:5000});
+    const dimensions=await configuredRoom.evaluate(img=>[img.naturalWidth,img.naturalHeight]);
+    console.log('Nexo configured station visual evidence',JSON.stringify(dimensions));
+    for(const [width,height] of [[1280,900],[1728,830]]){
+     await stockPage.setViewportSize({width,height});
+     await capture(stations,{path:'artifacts/nexo-stations-configured-'+width+'.png'});
+    }
+   }catch(error){console.warn('Nexo configured station evidence unavailable:',String(error.message).split('\n')[0]);}
+   finally{await stockPage.setViewportSize({width:1280,height:900});}
+  }
   await stations.evaluate(async nav=>{
    const canvas=document.createElement('canvas');canvas.width=400;canvas.height=300;
    const ctx=canvas.getContext('2d');
@@ -1568,7 +1583,7 @@ try{
    const image=document.createElement('img');image.className='nexo-station-panorama';image.dataset.stationFixture='true';image.alt='';image.setAttribute('aria-hidden','true');
    image.src=canvas.toDataURL('image/png');await image.decode();
    nav.dataset.previousStationArt=nav.dataset.nexoStationArt??'fallback';
-   nav.prepend(image);nav.dataset.nexoStationArt='ready';
+   nav.append(image);nav.dataset.nexoStationArt='ready';
   });
   const sceneFixture=stations.locator('[data-station-fixture]');
   assert.ok(await sceneFixture.isVisible(),'illustrated desktop navigation displays the room');

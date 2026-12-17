@@ -2383,6 +2383,8 @@ try{
   assert.equal(await sizingNexo.locator('[data-service-serial]').count(),1);
   await workbench.selectOption('4');
   const initialArt=await artDimensions(4);
+  const inspectionSurface=await sizingNexo.locator('.nexo-workbench-surface').evaluate(node=>getComputedStyle(node).backgroundImage);
+  assert.match(inspectionSurface,/repeating-linear-gradient/);
   await captureNexo(identificationPage,'analysis-1280');
   await sizingNexo.getByRole('button',{name:'Unidad anterior'}).click();
   assert.equal(await workbench.inputValue(),'3');
@@ -2452,6 +2454,9 @@ try{
   await nexo.locator('[data-nexo-service="maintain"]').click();
   assert.equal(await nexo.locator('[data-service-serial="4"]').count(),0);
   assert.match(await nexo.locator('[data-service-serial="3"]').textContent(),/23\/100/);
+  const maintenanceSurface=await nexo.locator('.nexo-workbench-surface').evaluate(node=>getComputedStyle(node).backgroundImage);
+  assert.notEqual(maintenanceSurface,inspectionSurface,'inspection and maintenance use distinct physical surfaces');
+  await captureNexo(identificationPage,'maintenance-1280');
   await nexo.locator('[data-nexo-service="identify"]').click();
   await pending.locator('[data-nexo-action="identify"]').press('Enter');
   assert.equal(await identificationPage.evaluate(()=>document.activeElement?.dataset.nexoService),'identify','finishing the final item returns focus to the service tab');

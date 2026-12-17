@@ -284,6 +284,7 @@ try{
   return paragraphs.length>1&&paragraphs.slice(1).every((p,i)=>p.top>=paragraphs[i].bottom);
  }),'desktop help paragraphs do not overlap');
  assert.match(await guide.textContent(),/R\/L: recargar/);
+ assert.match(await guide.locator('#turn-help').textContent(),/puedes seleccionar al otro.*Cada uno gasta sus AP.*destino distinto/);
  await fieldHelp.locator(':scope > summary').click();
  assert.ok(await guide.isHidden());
  // Capture the actual artwork even when public CORS is broken. The route override is test-only.

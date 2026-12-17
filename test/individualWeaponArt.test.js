@@ -1,0 +1,55 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {INDIVIDUAL_ART_MODELS,individualWeaponSprite} from '../src/individualWeaponArt.js';
+test('pilot assets are distinct per model and serial, with geometry-specific material masks',()=>{
+ assert.deepEqual(INDIVIDUAL_ART_MODELS,['kyonshang','sidearm','glock17']);
+ const sprites=INDIVIDUAL_ART_MODELS.map(model=>individualWeaponSprite(model,1));
+ assert.equal(new Set(sprites.map(s=>s.svg)).size,3);
+ for(const sprite of sprites){assert.match(sprite.svg,/viewBox="0 0 120 64"/);assert.match(sprite.svg,/clip-path="url\(#metalMask\)"/);assert.match(sprite.label,/Cachas/);}
+ assert.notEqual(individualWeaponSprite('sidearm',1).svg,individualWeaponSprite('sidearm',2).svg);
+ assert.equal(individualWeaponSprite('sidearm',1).svg,individualWeaponSprite('sidearm',1).svg);
+ assert.equal(individualWeaponSprite('unknown',1),null);
+ assert.equal(individualWeaponSprite('sidearm',null),null);
+});
+test('service marks are cumulative in the same model geometry',()=>{
+ const base=individualWeaponSprite('sidearm',1,0),first=individualWeaponSprite('sidearm',1,25),veteran=individualWeaponSprite('sidearm',1,500);
+ assert.notEqual(base.svg,first.svg);assert.notEqual(first.svg,veteran.svg);
+ assert.match(veteran.label,/Pátina de servicio: 4 marcas/);
+ const marks=s=>s.svg.split('<g clip-path="url(#metalMask)">')[1].split('</g>')[0];
+ assert.ok(marks(veteran).startsWith(marks(first)));
+ assert.ok(marks(first).startsWith(marks(base)));
+});
+
+import {weaponAppearancePreview,mountWeaponPatina,weaponPatinaSvg} from '../src/weaponPatina.js';
+test('unified appearance chooses model sprite only with visible pilot model and valid seed',()=>{
+ const exact=weaponAppearancePreview('sidearm','pistols',7,100);
+ assert.equal(exact.kind,'model');assert.equal(exact.base,null);
+ assert.equal(exact.overlay,individualWeaponSprite('sidearm',7,100).svg);
+ const fallback=weaponAppearancePreview('p226','pistols',7,100);
+ assert.equal(fallback.kind,'family');assert.match(fallback.base,/rack-pistol\.svg$/);
+ assert.equal(fallback.overlay,weaponPatinaSvg('pistols',7,100));
+ assert.equal(weaponAppearancePreview(null,'unknown',7),null);
+ assert.equal(weaponAppearancePreview('sidearm','pistols',null),null);
+});
+test('rack keeps legacy art until individual sprite is loaded; failure leaves fallback',()=>{
+ const create=()=>{const children=[];const sprite={dataset:{visibleModel:'sidearm',artState:'family-fallback'},querySelector:()=>null,append(n){children.push(n)},ownerDocument:{createElement:()=>({events:{},naturalWidth:120,naturalHeight:64,setAttribute(){},addEventListener(k,fn){this.events[k]=fn},remove(){children.splice(children.indexOf(this),1)}})}};return {sprite,children};};
+ const ok=create();mountWeaponPatina(ok.sprite,'pistols',7,100);
+ assert.equal(ok.children.length,2);assert.equal(ok.children[1].hidden,true);
+ assert.equal(ok.sprite.dataset.artState,'family-fallback');ok.children[1].events.load();
+ assert.equal(ok.sprite.dataset.artState,'individual');assert.equal(ok.children[1].hidden,false);
+ const fail=create();mountWeaponPatina(fail.sprite,'pistols',7,100);fail.children[1].events.error();
+ assert.equal(fail.children.length,1);assert.equal(fail.sprite.dataset.artState,'family-fallback');
+});
+
+import {mountWeaponAppearanceImages} from '../src/weaponPatina.js';
+test('all non-rack previews mount the same full sprite and degrade to family layers on failure',()=>{
+ const children=[];
+ const host={dataset:{},append(n){n.parentNode=this;children.push(n)},ownerDocument:{createElement:()=>({events:{},addEventListener(k,fn){this.events[k]=fn},remove(){children.splice(children.indexOf(this),1);this.parentNode=null;}})}};
+ const visual=weaponAppearancePreview('sidearm','pistols',7,100);
+ mountWeaponAppearanceImages(host,visual);
+ assert.equal(children.length,1);assert.equal(host.dataset.appearanceKind,'model');
+ assert.equal(decodeURIComponent(children[0].src.split(',')[1]),visual.overlay);
+ children[0].events.error();assert.equal(children.length,2);
+ assert.equal(host.dataset.appearanceKind,'family');
+ assert.equal(children[0].src,visual.fallback.base);
+});

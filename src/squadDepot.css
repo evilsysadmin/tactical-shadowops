@@ -405,3 +405,8 @@
 }
 
 #squad-stock .depot-weapon-service-history{border-top:1px solid #565c4c;padding:6px 0;min-width:0}#squad-stock .depot-weapon-service-history summary{cursor:pointer;color:#d9c99e;font-size:.8rem;min-height:44px;align-content:center}#squad-stock .depot-weapon-service-history small{display:block;margin:4px 0}
+
+#squad-stock .depot-individual-art{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none}
+#squad-stock .depot-individual-art[hidden]{display:none}
+#squad-stock .depot-rack-sprite[data-art-state=individual]{background-image:none}
+#squad-stock .depot-rack-sprite[data-art-state=individual] .depot-patina-overlay{display:none}

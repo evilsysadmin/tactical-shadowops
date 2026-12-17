@@ -1,8 +1,8 @@
 import {normalizeWeaponDeployment} from './weaponInstanceAssignment.js';
 import {validateWeaponInstances,isWeaponIdentified} from './weaponInstances.js';
 import {weaponDefinition} from './loadout.js';
-import {weaponPatinaSvg,weaponPatinaLabel} from './weaponPatina.js';
-const FAMILY=Object.freeze({pistols:new URL('./rack-pistol.svg',import.meta.url).href,smgs:new URL('./rack-smg.svg',import.meta.url).href});
+import {weaponAppearancePreview,mountWeaponAppearanceImages} from './weaponPatina.js';
+import {ownedAppearanceSeed,validLootAppearanceSeed} from './lootAppearance.js';
 // Presentation snapshot, taken only on real deployment or verified resume.
 // No extra storage reads in the per-frame dossier refresh.
 export function captureFieldWeaponIdentities(wallet,run){
@@ -15,7 +15,7 @@ export function captureFieldWeaponIdentities(wallet,run){
  const slots={};
  for(const name of ['Vega','Echo'])for(const key of ['primary','secondary']){
   const unit=bySerial.get(binding.assignments[name][key]);
-  if(isWeaponIdentified(unit))slots[name+':'+key]={serial:unit.serial,model:unit.model,nickname:unit.nickname??'',uses:unit.serviceRecord?.uses??0,...(Number.isSafeInteger(unit.appearanceSeed)&&unit.appearanceSeed>=2**32&&unit.appearanceSeed<2**33?{appearanceSeed:unit.appearanceSeed}:{})};
+  if(isWeaponIdentified(unit))slots[name+':'+key]={serial:unit.serial,model:unit.model,nickname:unit.nickname??'',uses:unit.serviceRecord?.uses??0,...(validLootAppearanceSeed(unit.appearanceSeed)?{appearanceSeed:unit.appearanceSeed}:{})};
  }
  return {run,slots};
 }
@@ -36,11 +36,11 @@ export function renderFieldWeaponIdentity(card,unit){
  if(!unit){rendered.set(host,{signature,node:null});return;}
  const doc=card.ownerDocument,node=doc.createElement('span');node.className='inventory-individual-identity';
  const label=doc.createElement('span');label.textContent='#'+unit.serial+(unit.nickname?' · «'+unit.nickname+'»':'');node.append(label);
- const family=weaponDefinition(unit.model)?.category,overlay=weaponPatinaSvg(family,unit.appearanceSeed??unit.serial,unit.uses);
- if(overlay&&Object.hasOwn(FAMILY,family)){
+ const visual=weaponAppearancePreview(unit.model,weaponDefinition(unit.model)?.category,ownedAppearanceSeed(unit),unit.uses);
+ if(visual){
   const preview=doc.createElement('span');preview.className='inventory-individual-patina';preview.setAttribute('aria-hidden','true');
-  for(const src of [FAMILY[family],'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(overlay)]){const image=doc.createElement('img');image.alt='';image.src=src;preview.append(image);}
-  node.append(preview);node.title=weaponPatinaLabel(unit.appearanceSeed??unit.serial,unit.uses);
+  mountWeaponAppearanceImages(preview,visual);
+  node.append(preview);node.title=visual.label;
  }
  host.append(node);rendered.set(host,{signature,node});
 }

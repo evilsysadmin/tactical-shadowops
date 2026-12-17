@@ -179,7 +179,7 @@ export function createLootDialog(dialog,{getSim,commit,focus}){
   choices.replaceChildren(...p.choices.map(o=>{
    const label=doc.createElement('label'),input=doc.createElement('input'),name=doc.createElement('span'),load=doc.createElement('small');
    input.type='checkbox';input.value=o.uid;input.checked=false;input.addEventListener('change',refresh);
-   label.dataset.lootGroup=o.group;name.textContent=o.name;const patina=lootPatinaPreview(o,doc);if(patina){const appearance=doc.createElement('small');appearance.className='loot-patina-label';appearance.textContent=weaponPatinaLabel(o.appearanceSeed);name.append(appearance);}load.textContent=o.load+' u';label.append(input,patina??inventoryThumbnail(o.group,o.artId,doc,null,o.group==='weapons'&&!o.artId),name,load);annotate(label,o.slot);return label;
+   label.dataset.lootGroup=o.group;name.textContent=o.name;const patina=lootPatinaPreview(o,doc);if(patina){const appearance=doc.createElement('small');appearance.className='loot-patina-label';appearance.textContent=weaponPatinaLabel(o.appearanceSeed);name.append(appearance,patina);}load.textContent=o.load+' u';label.append(input,inventoryThumbnail(o.group,o.artId,doc,null,o.group==='weapons'&&!o.artId),name,load);annotate(label,o.slot);return label;
   }));
   const load=carriedLoad(a,carriedLoot(sim.state,a));
   carrier.textContent=a.name+' · Carga actual: '+load.total+'/'+load.capacity+' u';

@@ -237,3 +237,16 @@ test('explicit rack layout keeps empty positions and supports withdrawal, moves,
  map.set(RACK_DISPLAY_KEY,JSON.stringify([2,1]));
  assert.deepEqual(rackLayout(units,readRackLayout(storage)).main.slice(0,2).map(u=>u.serial),[2,1]);
 });
+
+test('rack inspection uses exact serial stats and recorded service without exposing unknown weapons',async()=>{
+ const {rackInspectionFacts}=await import('../src/squadStockView.js');
+ const serviceRecord={deployments:2,successes:1,uses:17,lastRun:3,operators:[{serviceId:'merc-marea',deployments:2,uses:17}]};
+ const unit={serial:3,model:'mp5',condition:81,serviceRecord};
+ const facts=rackInspectionFacts(unit,{});
+ assert.equal(facts.condition,81);assert.equal(facts.damage,45);
+ assert.equal(facts.range,6);assert.equal(facts.capacity,18);
+ assert.equal(facts.service.deployments,2);assert.equal(facts.service.uses,17);
+ assert.equal(rackInspectionFacts({...unit,identified:false,markingVisibility:'full'},{}),null);
+ assert.equal(rackInspectionFacts({...unit,serviceRecord:undefined},{}).service,null);
+ assert.equal(rackInspectionFacts(undefined,{}),null);
+});

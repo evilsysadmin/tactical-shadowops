@@ -45,7 +45,7 @@ import {renderSquadStock} from './squadStockView.js';
 import {createNexoServices} from './nexoServices.js';
 import {fixerTradeReply,showFixerReaction} from './fixerDialogue.js';
 import {jammerDeploymentPlan,tradeJammers,jammerRecoveryEvidence,lootedJammerRecovery} from './gadgetStock.js';
-import {commitHelixChoice,acceptSideJobAdvance,cancelSideJobAdvance,lostContractRecoveryStatus,recoverLostContract,corruptContractRecoveryStatus,recoverCorruptContract,tradeJammerStock,identifyEquipmentUnit,maintainEquipmentUnit,quoteMercenaryTreatment,treatMercenary,readCompanyBriefing,readEconomy,buyReconnaissance,beginEconomyRunWithStock,settleEconomyRun,initializeEconomyLicenses,buyEquipmentUnit,buyNexoSpecialEdition,sellEquipmentUnit,buyStockLots,sellStockLots} from './economy.js';
+import {commitHelixChoice,acceptSideJobAdvance,cancelSideJobAdvance,lostContractRecoveryStatus,recoverLostContract,corruptContractRecoveryStatus,recoverCorruptContract,tradeJammerStock,identifyEquipmentUnit,maintainEquipmentUnit,quoteMercenaryTreatment,treatMercenary,quoteStoredCompanyHire,signStoredCompanyHire,readCompanyBriefing,readEconomy,buyReconnaissance,beginEconomyRunWithStock,settleEconomyRun,initializeEconomyLicenses,buyEquipmentUnit,buyNexoSpecialEdition,sellEquipmentUnit,buyStockLots,sellStockLots} from './economy.js';
 import {createStockView} from './stockView.js';
 import {createAccessoryMarketView} from './accessoryMarketView.js';
 import {readAudioPreferences,writeAudioPreferences,audioChannelEnabled} from './audioPreferences.js';
@@ -1209,7 +1209,11 @@ el('open-contract-board').onclick=()=>openMarket('contracts');
  el('hub-open-operations').onclick=()=>showOperations(true);
  el('hub-return-hideout').onclick=()=>showOperations(false);
  el('hub-open-comms').onclick=()=>openMarket('contracts');
- const personnel=createPersonnelView(el,()=>({roster:readRoster(deploymentStorage()),career:readCareer(deploymentStorage()),wallet:readEconomy(deploymentStorage())}));
+ const personnel=createPersonnelView(el,()=>({roster:readRoster(deploymentStorage()),career:readCareer(deploymentStorage()),wallet:readEconomy(deploymentStorage())}),{
+  quote:id=>briefing&&!personnelResumeBlocked?quoteStoredCompanyHire(deploymentStorage(),id):{ok:false},
+  confirm:message=>window.confirm(message),
+  hire:(id,quote)=>briefing&&!personnelResumeBlocked?signStoredCompanyHire(deploymentStorage(),id,quote):{accepted:false}
+ });
  el('open-personnel-selection').onclick=()=>{
   if(!briefing||!selectingMission||document.querySelector('dialog[open]'))return;
   personnel.open();

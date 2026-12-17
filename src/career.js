@@ -1,4 +1,5 @@
 import {operativeCallsign} from './campaignIdentity.js';
+import {normalizeCompanions,recordSharedOperation} from './companionHistory.js';
 import {serviceIdentity} from './operativeIdentity.js';
 import {canonicalDifficulty,difficultyModifiers,modifierLabel} from './difficultyModifiers.js';
 import {SKILLS,skillsFromTotals,maxHealth,strengthFromCareer,attributeTraining,attributeUpgradeQuote} from './skills.js';
@@ -91,6 +92,7 @@ function sanitize(entry){
  out.withdrawals=Math.min(out.missions,Math.max(out.withdrawals,withdrawals.length));
  out.withdrawalCasualties=Math.min(out.withdrawals,Math.max(out.withdrawalCasualties,withdrawals.filter(e=>e.casualty===true).length));
  out.difficultyRecords=cleanDifficultyRecords(entry?.difficultyRecords);
+ const companions=normalizeCompanions(entry?.companions);if(companions.length)out.companions=companions;
  const training=attributeTraining({...entry,xp:out.xp});if(training.spent)out.attributeTraining=training;
  return out;
 }
@@ -129,6 +131,8 @@ export function applyMission(career,state,report,operation){
   // Credit a carried extraction only at successful mission end, never for repeated pickup/drop.
   const carried=Number.isInteger(a.carrying)?state.agents[a.carrying]:null;
   if(report.success&&carried&&carried!==a&&carried.downed&&carried.carriedBy===i)after.carryExtractions++;
+  const companions=recordSharedOperation(before.companions,state,report,i);
+  if(companions.length)after.companions=companions;
   next[id]=after;
   const from=rankFor(before.xp),to=rankFor(after.xp),oldSkills=skillsFromTotals(before,id),newSkills=skillsFromTotals(after,id);
   const improved=SKILLS.filter(({id})=>newSkills[id]>oldSkills[id]).map(({id,name})=>({id,name,from:oldSkills[id],to:newSkills[id]}));

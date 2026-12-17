@@ -1,0 +1,34 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {applyMission,operativeCareer,readCareer,writeCareer} from '../src/career.js';
+import {normalizeCompanions,recordSharedOperation} from '../src/companionHistory.js';
+const state=(id='merc-marea')=>({mode:'turns',agents:[{name:'Vega',serviceId:id,hp:80,record:{revives:2},carrying:1},{name:'Echo',serviceId:'Echo',hp:0,downed:true,bleed:2,carriedBy:0,record:{revives:1}}]});
+test('career records real shared operations and reciprocal rescue facts by identity',()=>{
+ const s=state(),before=JSON.stringify(s);
+ const result=applyMission({},s,{success:true,clean:false},'Helix');
+ const a=operativeCareer(result.career,'merc-marea').companions[0],b=operativeCareer(result.career,'Echo').companions[0];
+ assert.deepEqual(a,{serviceId:'Echo',operations:1,successes:1,revived:2,revivedBy:1,carriedOut:1,carriedBy:0});
+ assert.deepEqual(b,{serviceId:'merc-marea',operations:1,successes:1,revived:1,revivedBy:2,carriedOut:0,carriedBy:1});
+ assert.equal(operativeCareer(result.career,'Vega').companions,undefined);
+ assert.equal(JSON.stringify(s),before);
+ const data=new Map(),storage={getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v)};
+ assert.ok(writeCareer(storage,result.career));
+ const restored=readCareer(storage);
+ assert.deepEqual(restored.Echo.companions,[b]);
+ const rotated=applyMission(restored,state('Vega'),{success:false,aborted:true},'Second').career;
+ assert.equal(rotated.Echo.companions.length,2);
+ assert.equal(rotated.Echo.companions[0].serviceId,'Vega');
+ assert.equal(rotated.Echo.companions[0].carriedBy,0);
+ assert.equal(rotated.Echo.companions[0].successes,0);
+ assert.deepEqual(rotated.Echo.companions[1],b);
+});
+test('legacy totals, invalid identities and ambiguous squads do not fabricate relationships',()=>{
+ assert.equal(operativeCareer({Echo:{revives:99,missions:50}},'Echo').companions,undefined);
+ assert.deepEqual(normalizeCompanions([{serviceId:'constructor',operations:5},{serviceId:'Echo',operations:0}]),[]);
+ const s=state();s.agents.push({name:'Lince',serviceId:'merc-lince',hp:100,record:{}});
+ assert.deepEqual(recordSharedOperation([],s,{success:true},0),[]);
+ const mismatch=state();mismatch.agents[1].carriedBy=null;
+ assert.equal(recordSharedOperation([],mismatch,{success:true},0)[0].carriedOut,0);
+ const dead=state();dead.agents[1].downed=false;dead.agents[1].bleed=null;
+ assert.equal(recordSharedOperation([],dead,{success:true},0)[0].carriedOut,0);
+});

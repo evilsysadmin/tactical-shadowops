@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {ARMORY} from '../src/loadout.js';
-import {weaponArt,equippedWeaponArt,armoryArtAccessory,createWeaponArt,createCatalogWeaponArt,accessoryArt,createAccessoryArt,medkitArtUrl,mountMedkitArt,DEFAULT_WEAPON_ART_BASE} from '../src/weaponArt.js';
+import {weaponArt,equippedWeaponArt,armoryArtAccessory,createWeaponArt,createCatalogWeaponArt,accessoryArt,createAccessoryArt,medkitArtUrl,mountMedkitArt,supplyArtUrl,supplyArtTargets,mountSupplyArt,DEFAULT_WEAPON_ART_BASE} from '../src/weaponArt.js';
 
 test('every implemented weapon uses its honest family illustration',()=>{
  for(const item of ARMORY){
@@ -122,4 +122,26 @@ test('specific base illustrations do not claim model-specific fitted art',()=>{
  assert.notEqual(weaponArt('mp5').url,weaponArt('uzi').url);
  assert.equal(equippedWeaponArt('service','optic').label,'Pistolas');
  assert.equal(equippedWeaponArt('mp5','optic').label,'Subfusiles');
+});
+
+test('supply art reuses actual quality and rejects unknown items',()=>{
+ assert.equal(supplyArtUrl('norinco-surplus','/art/'),'/art/supply-surplus-v1.webp');
+ assert.equal(supplyArtUrl('norinco-standard'),supplyArtUrl('service-standard'));
+ assert.equal(supplyArtUrl('magnum-select'),DEFAULT_WEAPON_ART_BASE+'/supply-premium-v1.webp');
+ assert.equal(supplyArtUrl('jammer'),DEFAULT_WEAPON_ART_BASE+'/supply-jammer-v1.webp');
+ assert.equal(supplyArtUrl('unknown'),null);
+ assert.equal(supplyArtUrl('jammer','off'),null);
+ assert.equal(supplyArtTargets().length,4);
+ assert.deepEqual(supplyArtTargets('off'),[]);
+});
+test('supply illustrations preserve their original prop on failure and use a single image',()=>{
+ const fallback={hidden:false},img={events:{},addEventListener(key,fn){this.events[key]=fn}};
+ const host={ownerDocument:{createElement:()=>img},children:[],querySelector(){return this.children[0]},append(node){this.children.push(node)}};
+ mountSupplyArt(host,'unknown',fallback);
+ assert.equal(host.children.length,0);
+ mountSupplyArt(host,'jammer',fallback);mountSupplyArt(host,'jammer',fallback);
+ assert.equal(host.children.length,1);assert.equal(img.hidden,true);assert.equal(fallback.hidden,false);
+ assert.equal(img.width,440);assert.equal(img.height,440);
+ img.events.load();assert.equal(img.hidden,false);assert.equal(fallback.hidden,true);
+ img.events.error();assert.equal(img.hidden,true);assert.equal(fallback.hidden,false);
 });

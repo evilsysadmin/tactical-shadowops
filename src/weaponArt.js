@@ -1,5 +1,6 @@
 import {accessoryDefinition} from './accessoryCatalog.js';
 import {weaponDefinition} from './loadout.js';
+import {ammoLotProfile,AMMO_LOTS} from './ammunitionCatalog.js';
 
 // These are illustrative family cards, not depictions of individual models.
 // The catalog and simulation remain the authoritative source of game items.
@@ -92,11 +93,28 @@ export function renderBriefingWeaponArt(anchor,slots){
 export function medkitArtUrl(base=import.meta.env?.VITE_WEAPON_ART_BASE||DEFAULT_WEAPON_ART_BASE){
  return base&&base!=='off'?base.replace(/\/+$/,'')+'/medkit.webp':null;
 }
-export function mountMedkitArt(host){
- const url=medkitArtUrl();if(!host||!url||host.querySelector('img'))return;
- const fallback=host.querySelector('svg'),image=host.ownerDocument.createElement('img');
- image.alt='';image.className='inventory-medkit-art';image.hidden=true;
+function mountOptionalPropArt(host,url,className,fallback){
+ if(!host||!url||host.querySelector('img'))return;
+ const image=host.ownerDocument.createElement('img');
+ image.alt='';image.className=className;image.hidden=true;image.decoding='async';
  image.addEventListener('load',()=>{image.hidden=false;if(fallback)fallback.hidden=true;},{once:true});
  image.addEventListener('error',()=>{image.hidden=true;if(fallback)fallback.hidden=false;},{once:true});
  host.append(image);image.src=url;
+ return image;
+}
+export function mountMedkitArt(host){
+ return mountOptionalPropArt(host,medkitArtUrl(),'inventory-medkit-art',host?.querySelector('svg'));
+}
+// Game-only supplies share one illustration per actual catalogue quality.
+export function supplyArtUrl(id,base=import.meta.env?.VITE_WEAPON_ART_BASE||DEFAULT_WEAPON_ART_BASE){
+ const variant=id==='jammer'?'jammer':ammoLotProfile(id)?.quality;
+ return variant&&base&&base!=='off'?base.replace(/\\/+$/,'')+'/supply-'+variant+'-v1.webp':null;
+}
+export function supplyArtTargets(base=DEFAULT_WEAPON_ART_BASE){
+ return [...new Set([...AMMO_LOTS.map(l=>supplyArtUrl(l.id,base)),supplyArtUrl('jammer',base)].filter(Boolean))];
+}
+export function mountSupplyArt(host,id,fallback){
+ const image=mountOptionalPropArt(host,supplyArtUrl(id),'nexo-supply-illustration',fallback);
+ if(image){image.width=440;image.height=440;}
+ return image;
 }

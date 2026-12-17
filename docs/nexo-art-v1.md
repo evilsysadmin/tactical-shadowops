@@ -22,3 +22,6 @@ Mismo prefijo R2, ocho tarjetas WebP de 440 × 440: `pistol-optic.webp`, `pistol
 
 ### Variantes de familia de serie
 `glock-family-v3-base.webp` (G18/G17), `beretta-family-v3-base.webp` y `mp5-family-v3-base.webp` (425 × 274, 425 × 274 y 425 × 268 respectivamente). Las variantes equipadas siguen siendo ilustraciones genéricas de categoría; no se atribuyen al modelo concreto. Las demás imágenes del pack de familias quedan reservadas hasta verificar su correspondencia con los objetos y configuraciones del juego.
+
+## Suministros v1
+Mismo prefijo R2: `supply-surplus-v1.webp`, `supply-standard-v1.webp`, `supply-premium-v1.webp`, `supply-jammer-v1.webp`. Cuatro ilustraciones transparentes de 440 × 440; los lotes de igual calidad comparten imagen. Los props CSS/SVG originales permanecen visibles hasta que carga el WebP y ante error o `VITE_WEAPON_ART_BASE=off`. El probe comprueba los cuatro assets junto con los existentes. No incluir los binarios en Git. Publicar las cuatro imágenes en R2 antes de fusionar la activación.

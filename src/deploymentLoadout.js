@@ -1,7 +1,8 @@
 import {stampLootAppearance,validLootAppearanceSeed} from './lootAppearance.js';
-import {planWeaponInstanceAssignments} from './weaponInstanceAssignment.js';
+import {planWeaponInstanceAssignments,normalizeWeaponDeployment} from './weaponInstanceAssignment.js';
 import {isWeaponIdentified,validateWeaponInstances} from './weaponInstances.js';
 import {visibleWeaponConfiguration} from './weaponConfiguration.js';
+import {configuredWeaponProfile} from './configuredWeaponProfile.js';
 import {configureWeapon,weaponDefinition,STARTER_WEAPON,ARMORY} from './loadout.js';
 import {configureAccessory} from './accessoryLoadout.js';
 import {accessoryDefinition} from './accessoryCatalog.js';
@@ -80,6 +81,35 @@ export function restoreFiniteDeployment(sim,choices,wallet){
   if(unit&&!used.has(serial)){slot.preferredSerial=serial;used.add(serial);}
  }
  return captureDeployment(sim);
+}
+
+// Read-only game profile plan for a fresh, committed deployment. Resolve every
+// occupied slot together before any future activation; never modify a resume.
+export function planReservedGameProfiles(sim,wallet){
+ const reject=reason=>({ok:false,reason,profiles:null});
+ const ledger=wallet?.weaponInstances;
+ if(!sim?.canConfigureArmory?.()||!Number.isSafeInteger(wallet?.issued)||wallet.issued<=wallet.settled||
+    !validateWeaponInstances(wallet.equipmentUnits?.weapons,ledger))return reject('invalid-deployment');
+ const binding=normalizeWeaponDeployment(wallet.weaponDeployment,wallet.issued,ledger);
+ if(!binding)return reject('invalid-binding');
+ const agents=sim.state.agents,bySerial=new Map(ledger.items.map(unit=>[unit.serial,unit]));
+ const profiles={};
+ if(agents.length!==2||!['Vega','Echo'].every(name=>agents.some(agent=>agent.name===name)))return reject('invalid-squad');
+ for(const agent of agents){
+  profiles[agent.name]={};
+  for(const key of ['primary','secondary']){
+   const slot=agent.loadout.slots[key],serial=binding.assignments[agent.name][key];
+   if(!slot.weapon){if(serial!==null)return reject('mismatched-slot');profiles[agent.name][key]=null;continue;}
+   const unit=bySerial.get(serial);
+   if(!unit||unit.model!==slot.weapon||slot.lootWeapon||slot.lootAccessory||
+      (slot.preferredSerial!=null&&slot.preferredSerial!==serial))return reject('mismatched-slot');
+   if(!isWeaponIdentified(unit)){profiles[agent.name][key]=null;continue;}
+   const profile=configuredWeaponProfile(unit,slot.accessory??null);
+   if(!profile)return reject('unsupported-profile');
+   profiles[agent.name][key]=profile;
+  }
+ }
+ return {ok:true,reason:null,profiles};
 }
 
 // Project identification from the exact reserved serial, not from model-wide ownership.

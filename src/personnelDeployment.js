@@ -28,6 +28,10 @@ export function normalizeDeploymentSelection(value){
   if(row?.slot!==slot||!id||seen.has(id))return null;
   seen.add(id);positions.push({slot,serviceId:id});
  }
+ if(Object.hasOwn(value,'companyRevision')){
+  if(!Number.isSafeInteger(value.companyRevision)||value.companyRevision<1)return null;
+  return {version:1,run:value.run,positions,companyRevision:value.companyRevision};
+ }
  return {version:1,run:value.run,positions};
 }
 // Plan only before the run is issued. Do not write, charge or equip here.

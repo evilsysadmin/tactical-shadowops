@@ -1,4 +1,4 @@
-import {companyFromLegacyRoster,validateCompanyRoster} from './companyRoster.js';
+import {companyFromLegacyRoster,validateCompanyRoster,planCompanyDeployment,planCompanyCasualties} from './companyRoster.js';
 import {planCompanyHire,quoteCompanyHire} from './companyHiring.js';
 import {normalizeRecruitment,recruitmentQuote} from './mercenaryRecruitment.js';
 import {normalizeDeploymentSelection,planDeploymentSelection,deploymentSelectionMatchesMission} from './personnelDeployment.js';
@@ -100,15 +100,28 @@ export function beginEconomyRunWithStock(storage,selection={},expectedIssued,cho
  // Do not supersede a bound personnel mission. Legacy free runs retain
  // their existing behavior. The request is internal until lifecycle wiring.
  if(Object.hasOwn(record,'personnelDeployment'))return reject('personnel-active');
- let personnel=null;
+ let personnel=null,companyCheckpoint=null;
  if(personnelRequest!==undefined){
-  const roster=readRoster(storage);
-  if(!roster||!personnelRequest||expectedIssued!==record.issued||
-    personnelRequest.rosterRevision!==roster.revision)return reject('personnel-stale');
-  // No contracted identities until a canonical lifecycle policy is wired.
-  const planned=planDeploymentSelection(roster,record,personnelRequest.selectedIds);
-  if(!planned.ok)return reject(planned.reason);
-  personnel=planned.selection;
+  if(!personnelRequest||expectedIssued!==record.issued)return reject('personnel-stale');
+  if(Object.hasOwn(personnelRequest,'companyRevision')){
+   if(!record.companyCheckpoint)return reject('invalid-company');
+   const state=companyForSigning(storage,record);
+   if(!state.ok)return reject(state.reason);
+   const {legacyRevision,roster}=state.checkpoint;
+   if(personnelRequest.companyRevision!==roster.revision)return reject('personnel-stale');
+   const planned=planDeploymentSelection(roster,record,personnelRequest.selectedIds);
+   if(!planned.ok)return reject(planned.reason);
+   const lineup=planCompanyDeployment(roster,roster.revision,personnelRequest.selectedIds);
+   if(!lineup.ok)return reject(lineup.reason);
+   personnel={...planned.selection,companyRevision:lineup.company.revision};
+   companyCheckpoint={legacyRevision,roster:lineup.company};
+  }else{
+   const roster=readRoster(storage);
+   if(!roster||personnelRequest.rosterRevision!==roster.revision)return reject('personnel-stale');
+   const planned=planDeploymentSelection(roster,record,personnelRequest.selectedIds);
+   if(!planned.ok)return reject(planned.reason);
+   personnel=planned.selection;
+  }
  }
  if(record.mercenary?.active)return reject(record.mercenaryFinance?.advance?'advance':'active-contract');
  const patron=bindSideJob(record,sideJob,record.issued+1);
@@ -121,6 +134,7 @@ export function beginEconomyRunWithStock(storage,selection={},expectedIssued,cho
  if(!gadgets.accepted)return reject(gadgets.reason);
  const next={...gadgets.record,issued:record.issued+1,...(record.mercenaryFinance?{mercenaryFinance:finance.finance}:{}),...(sideJob!==undefined||record.mercenary?{mercenary:patron.state}:{})};
  if(personnel)next.personnelDeployment=personnel;
+ if(companyCheckpoint)next.companyCheckpoint=companyCheckpoint;
  delete next.jammerDeployment;
  if(jammerAllocation!==undefined){
   if(!Array.isArray(jammerAllocation)||jammerAllocation.length!==2||jammerAllocation.some(v=>typeof v!=='boolean')||jammerAllocation.filter(Boolean).length!==jammers)return reject('quantity');
@@ -155,6 +169,20 @@ function settleRun(storage,id,report,contract,sideJobContext,personnelAgents,rec
     report.success===false&&record.personnelDeployment?.run===id:
     deploymentSelectionMatchesMission(record.personnelDeployment,id,personnelAgents)))
   return {accepted:false,record,payment:null};
+ let companyCheckpoint=null;
+ const snapshot=record.personnelDeployment;
+ if(snapshot?.companyRevision!==undefined){
+  const state=companyForSigning(storage,record);
+  const roster=state.ok?state.checkpoint.roster:null;
+  if(!roster||roster.revision!==snapshot.companyRevision||
+     !deploymentSelectionMatchesMission(snapshot,id,roster.deployed.map(row=>({name:row.slot,serviceId:row.serviceId}))))
+   return {accepted:false,reason:'company-binding',record,payment:null};
+  // A lost save closes as a failure, without inferring any deaths.
+  const casualties=recoverMissingSnapshot?[]:report.personnelCasualties;
+  const planned=planCompanyCasualties(roster,snapshot.companyRevision,casualties,report.operation);
+  if(!planned.ok)return {accepted:false,reason:planned.reason,record,payment:null};
+  companyCheckpoint={...state.checkpoint,roster:planned.company};
+ }
  const patron=settleSideJob(record,id,report,sideJobContext);
  if(!patron.ok)return {accepted:false,record,payment:null};
  const finance=settleAdvance(record,id,patron.payment,patron.contractSuccess??report.success);
@@ -174,6 +202,7 @@ function settleRun(storage,id,report,contract,sideJobContext,personnelAgents,rec
  const delivery=settleNexoSupply({...record,gadgetStock:gadgets.stock},id,report);
  const next={...record,...delivery,nexoSpecialOffer:nextSpecialOffer(record,id,report,delivery.nexoReputation),equipmentUnits,weaponInstances:worn.ledger,balance:record.balance+payment.total,settled:id,...(record.mercenaryFinance?{mercenaryFinance:finance.finance}:{}),...(record.mercenary?{mercenary:patron.state}:{})};delete next.jammerDeployment;
  delete next.personnelDeployment;
+ if(companyCheckpoint)next.companyCheckpoint=companyCheckpoint;
  // Only a bound contract with a successful extraction supplies new medical evidence.
  // A failed or missing-save settlement must not erase the previous record.
  if(record.mercenary?.active?.run===id&&report.success===true){

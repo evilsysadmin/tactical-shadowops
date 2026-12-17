@@ -29,6 +29,13 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - name: Verify local base image indexes support AMD64 and ARM64
+        shell: bash
+        run: |
+          set -euo pipefail
+          for image in $(awk '/^FROM / {print $2}' Dockerfile backend/Dockerfile | sort -u); do
+            docker buildx imagetools inspect --raw "$image" | python3 -c 'import json, sys; platforms = {(m.get("platform", {}).get("os"), m.get("platform", {}).get("architecture")) for m in json.load(sys.stdin)["manifests"]}; assert {("linux", "amd64"), ("linux", "arm64")} <= platforms, platforms'
+          done
       - name: Configure local credentials
         run: |
           echo "MONGO_PASSWORD=$(openssl rand -hex 32)" >> "$GITHUB_ENV"

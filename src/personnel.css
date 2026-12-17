@@ -21,6 +21,15 @@
 .personnel-contacts-note{margin:0 0 10px;color:#d4c7a6;font-size:13px}
 #personnel-contacts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:start;gap:12px;font-size:13px}
 .personnel-contact{border-left-color:#938364}
+/* A selected dossier gets the full width; closed files remain compact rows.
+   Keep the same DOM/reading order and native summary keyboard behavior. */
+#personnel-contacts:has(>.personnel-contact[open]){grid-template-columns:minmax(0,1fr);gap:8px}
+#personnel-contacts:has(>.personnel-contact[open])>.personnel-contact:not([open]){padding-block:3px}
+@media(min-width:601px){
+ #personnel-archive #personnel-contacts:has(>.personnel-contact[open])>.personnel-contact>summary{line-height:44px}
+ #personnel-contacts:has(>.personnel-contact[open])>.personnel-contact>summary small{display:inline-block;margin:0 0 0 12px;line-height:1.4;vertical-align:middle}
+ #personnel-contacts>.personnel-contact[open]>summary{border-bottom:1px solid #a9a087;margin-bottom:8px}
+}
 /* Paper dossiers use their own ink palette, not the dark HUD link colors. */
 #personnel-archive .personnel-contact summary{min-height:44px;cursor:pointer;color:#344736}
 #personnel-archive .personnel-contact summary strong{font:700 19px Georgia,serif;color:#28392e}

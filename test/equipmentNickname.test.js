@@ -1,0 +1,33 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readEconomy,renameEquipmentUnit,maintainEquipmentUnit,ECONOMY_KEY} from '../src/economy.js';
+import {planWeaponNickname} from '../src/equipmentNickname.js';
+import {wearWeaponInstance,validateWeaponInstances} from '../src/weaponInstances.js';
+import {rackUnitLabel} from '../src/squadStockView.js';
+import {serialOptionLabel} from '../src/weaponSerialView.js';
+test('rename persists exact serial, preserves balance and condition, allows removing name',()=>{
+ const data=new Map(),storage={getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v)};
+ const initial=readEconomy(storage),serial=initial.weaponInstances.items[0].serial;
+ assert.ok(renameEquipmentUnit(storage,serial,'  La Vieja  ','').accepted);
+ let wallet=readEconomy(storage),unit=wallet.weaponInstances.items.find(i=>i.serial===serial);
+ assert.equal(unit.nickname,'La Vieja');assert.equal(wallet.balance,initial.balance);assert.equal(unit.condition,100);
+ assert.ok(wallet.weaponInstances.items.filter(i=>i.serial!==serial).every(i=>!i.nickname));
+ assert.match(rackUnitLabel({name:'Arma',serial,nickname:unit.nickname}),/La Vieja/);
+ assert.match(serialOptionLabel({...unit,identified:true}),/La Vieja/);
+ const worn=wearWeaponInstance(wallet.equipmentUnits.weapons,wallet.weaponInstances,serial,100,10).ledger;
+ storage.setItem(ECONOMY_KEY,JSON.stringify({version:1,starterWalletRepaired:true,...wallet,weaponInstances:worn}));
+ assert.ok(maintainEquipmentUnit(storage,serial,90).accepted);
+ assert.equal(readEconomy(storage).weaponInstances.items.find(i=>i.serial===serial).nickname,'La Vieja');
+ assert.equal(renameEquipmentUnit(storage,serial,'Otra','').reason,'stale');
+ assert.ok(renameEquipmentUnit(storage,serial,'','La Vieja').accepted);
+ assert.equal(readEconomy(storage).weaponInstances.items.find(i=>i.serial===serial).nickname,undefined);
+});
+test('invalid, unanalysed, active and failed writes cannot change names',()=>{
+ const storage={getItem:()=>null,setItem(){throw Error('quota');}},wallet=readEconomy(storage),serial=wallet.weaponInstances.items[0].serial;
+ for(const value of ['x'.repeat(33),'bad\nname',null])assert.equal(planWeaponNickname(wallet,serial,value).reason,'invalid-name');
+ assert.equal(planWeaponNickname({...wallet,issued:1,settled:0},serial,'Name').reason,'deployed');
+ const ledger={...wallet.weaponInstances,items:wallet.weaponInstances.items.map(i=>i.serial===serial?{...i,identified:false}:i)};
+ assert.equal(planWeaponNickname({...wallet,weaponInstances:ledger},serial,'Name').reason,'unknown-unit');
+ assert.equal(renameEquipmentUnit(storage,serial,'Name','').reason,'storage');
+ assert.equal(validateWeaponInstances(wallet.equipmentUnits.weapons,{...ledger,items:ledger.items.map(i=>i.serial===serial?{...i,nickname:''}:i)}),false);
+});

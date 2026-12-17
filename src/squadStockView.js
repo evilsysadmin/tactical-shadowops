@@ -50,7 +50,7 @@ export function confirmedRackAssignments(wallet,choices,ledger){
  return owners;
 }
 export function rackUnitLabel(unit,binding){
- const name=unit.name+(unit.serial!==null?' #'+unit.serial:'');
+ const name=unit.name+(unit.nickname?' «'+unit.nickname+'»':'')+(unit.serial!==null?' #'+unit.serial:'');
  return binding?name+' · '+binding.name+(binding.deployed?' · En operación':''):name;
 }
 export function squadStock(wallet,choices={}){
@@ -130,6 +130,15 @@ function stockTile(item,group,wallet,options){
    if(unit.salvageFinder)service.append(stockNode('small','depot-serial-assignment','Recuperada por '+unit.salvageFinder.name));
    const binding=group.confirmedAssignments?.get(unit.serial);
    service.append(stockNode('small','depot-serial-assignment',binding?(binding.deployed?'En operación · ':'Asignada a ')+binding.name+' · '+(binding.slot==='primary'?'principal':'secundaria'):'Asignación individual no confirmada'));
+   if(unit.nickname)service.append(stockNode('strong','depot-serial-assignment','«'+unit.nickname+'»'));
+   if(options.rename){
+    const button=stockNode('button','secondary depot-action',unit.nickname?'Cambiar nombre':'Bautizar arma');
+    button.type='button';button.dataset.renameSerial=String(unit.serial);button.disabled=wallet.issued!==wallet.settled;
+    button.onclick=()=>{
+     const value=window.prompt('Nombre del ejemplar #'+unit.serial+' (máximo 32 caracteres; vacío para quitarlo)',unit.nickname??'');
+     if(value!==null)options.rename(unit.serial,value,unit.nickname??'');
+    };service.append(button);
+   }
    if(options.maintain&&unit.condition!==100){
     const quote=maintenanceQuote(wallet,unit.serial);
     service.append(stockAction('Mantenimiento #'+unit.serial,'maintainSerial',unit.serial,quote,true,()=>options.maintain(unit.serial,unit.condition),'Restaurar conservación al 100 %'));
@@ -148,7 +157,7 @@ export function rackDisplayUnits(group){
   const artModel=item.unknownSerial!==undefined?item.artModel:item.id;
   const identity=rackVisualIdentity(artModel);
   const family=identity.family;
-  if(item.instances)return item.instances.map(unit=>({itemId:item.id,serial:unit.serial,name:item.name,family,condition:unit.condition,visibleModel:identity.model}));
+  if(item.instances)return item.instances.map(unit=>({itemId:item.id,serial:unit.serial,name:item.name,family,condition:unit.condition,visibleModel:identity.model,...(unit.nickname?{nickname:unit.nickname}:{})}));
   if(item.unknownSerial!==undefined)return [{itemId:item.id,serial:item.unknownSerial,name:item.name,family,condition:null,visibleModel:identity.model}];
   return Array.from({length:item.quantity??0},()=>({itemId:item.id,serial:null,name:item.name,family,condition:null,visibleModel:identity.model}));
  });

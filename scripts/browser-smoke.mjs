@@ -364,12 +364,14 @@ try{
  assert.ok(await starterStock.locator('summary').evaluate(node=>node===document.activeElement),'inspection restores keyboard focus');
  await starterStock.locator('summary').click();
  assert.ok(await starterStock.locator('[data-stock-serial="2"]').isVisible(),'single inspection cannot collapse into a dead-end tile');
+ const pendingWallet=await page.evaluate(()=>{const w=JSON.parse(localStorage.getItem('tactical-shadowops:economy:v1'));return w.issued!==w.settled;});
+ assert.equal(await starterStock.locator('[data-rename-serial="2"]').isDisabled(),pendingWallet);
  await capture(page,{path:'artifacts/squad-depot-inspection-desktop.png'});
  await page.locator('.depot-inspection-clear').click();
  assert.ok(await starterStock.isHidden());
  assert.ok(await liveRack.locator('[data-rack-serial="2"]').evaluate(node=>node===document.activeElement),'closing inspection returns focus to its physical rack unit');
  await liveRack.scrollIntoViewIfNeeded();
- await capture(page,{path:'artifacts/squad-depot-desktop.png'});assert.equal(await page.locator('#stock-list [data-stock-item="mp5"]').count(),0);assert.equal(await page.locator('#stock-list .depot-action').count(),0);
+ await capture(page,{path:'artifacts/squad-depot-desktop.png'});assert.equal(await page.locator('#stock-list [data-stock-item="mp5"]').count(),0);assert.equal(await page.locator('#stock-list [data-maintain-serial],#stock-list [data-identify-serial]').count(),0);assert.equal(await page.locator('#stock-list [data-rename-serial]').count(),2);
  assert.equal(await page.locator('button[data-depot-station="weapons"]').getAttribute('aria-pressed'),'true');
  await page.locator('button[data-depot-station="ammo"]').click();
  assert.ok(await page.locator('#depot-shelf-ammo').isVisible());
@@ -1382,6 +1384,21 @@ try{
   const dimensions=await panorama.evaluate(img=>[img.naturalWidth,img.naturalHeight]);
   console.log('Armory visual evidence',depotSource,JSON.stringify(dimensions));
   await capture(stockPage,{path:'artifacts/squad-depot-panorama-'+depotSource+'.png'});
+  // This fresh account has no outstanding deployment. Exercise renaming here,
+  // not in the previous reload fixture that intentionally leaves a run issued.
+  const nicknameRack=stockPage.locator('.depot-live-rack');
+  await nicknameRack.locator('[data-rack-serial="2"]').click();
+  const rename=stockPage.locator('[data-rename-serial="2"]');
+  assert.ok(await rename.isEnabled());
+  stockPage.once('dialog',d=>d.accept('La Vieja'));
+  await rename.click();
+  await stockPage.waitForFunction(()=>document.querySelector('[data-stock-serial="2"]')?.textContent.includes('La Vieja'));
+  assert.ok(!(await stockPage.locator('[data-stock-serial="1"]').textContent()).includes('La Vieja'));
+  assert.match(await nicknameRack.locator('[data-rack-serial="2"]').getAttribute('aria-label'),/La Vieja/);
+  stockPage.once('dialog',d=>d.accept(''));
+  await rename.click();
+  await stockPage.waitForFunction(()=>!document.querySelector('[data-stock-serial="2"]')?.textContent.includes('La Vieja'));
+  await stockPage.locator('.depot-inspection-clear').click();
   await stockPage.getByRole('button',{name:'Cerrar almacén'}).click();
   await stockPage.unroute(DEFAULT_DEPOT_ART_URL);
   await stockPage.setViewportSize({width:390,height:844});

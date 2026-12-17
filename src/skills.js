@@ -1,4 +1,5 @@
 import {BLEED} from './noise.js';
+import {serviceIdentity} from './operativeIdentity.js';
 // Operative skills (0-100). 50 is the neutral baseline: a fresh operative
 // plays exactly like the pre-progression prototype. Effects are deterministic
 // multipliers so previews and commits stay identical.
@@ -12,7 +13,22 @@ export const SKILLS=Object.freeze([
 ].map(Object.freeze));
 export const TRAINABLE_ATTRIBUTES=Object.freeze([...SKILLS,Object.freeze({id:'strength',name:'Fuerza',effect:'Capacidad de carga'})]);
 export const strengthFromCareer=entry=>SKILL_BASE+(attributeTraining(entry).bonuses.strength??0);
-export const baseSkills=()=>Object.fromEntries(SKILLS.map(({id})=>[id,SKILL_BASE]));
+// Modest starting aptitudes are authored for individual contracted people,
+// never persisted as earned experience or inferred from reusable seat names.
+// Keep HP and load capacity neutral during the first balancing pass.
+const APTITUDES=Object.freeze({
+ 'merc-marea':Object.freeze({medicine:12,intelligence:4}),
+ 'merc-lince':Object.freeze({stealth:12,marksmanship:4}),
+ 'merc-bruma':Object.freeze({intelligence:12,medicine:4}),
+ 'merc-sable':Object.freeze({intelligence:10,stealth:6}),
+ 'merc-brick':Object.freeze({marksmanship:12,stealth:4}),
+ 'merc-lumen':Object.freeze({medicine:10,stealth:6})
+});
+export function operativeAptitudes(operative){
+ const id=serviceIdentity(operative);
+ return id&&Object.hasOwn(APTITUDES,id)?APTITUDES[id]:{};
+}
+export const baseSkills=operative=>Object.fromEntries(SKILLS.map(({id})=>[id,SKILL_BASE+(operativeAptitudes(operative)[id]??0)]));
 const value=v=>Number.isFinite(v)?Math.max(0,Math.min(100,v)):SKILL_BASE;
 // +12% damage at 80 Puntería.
 export const damageFactor=skills=>1+(value(skills?.marksmanship)-SKILL_BASE)/250;
@@ -49,23 +65,23 @@ export function attributeTraining(entry){
  if(raw.spent<points*15||raw.spent>points*40)return empty;
  return {spent:raw.spent,bonuses};
 }
-export function attributeUpgradeQuote(entry,id){
+export function attributeUpgradeQuote(entry,id,operative){
  if(!TRAINABLE_ATTRIBUTES.some(s=>s.id===id))return {ok:false,reason:'unknown',cost:0};
- const value=id==='strength'?strengthFromCareer(entry):skillsFromTotals(entry)[id],training=attributeTraining(entry);
+ const value=id==='strength'?strengthFromCareer(entry):skillsFromTotals(entry,operative)[id],training=attributeTraining(entry);
  const cost=value<60?15:value<75?25:40;
  if(value>=SKILL_CAP)return {ok:false,reason:'cap',cost:0,value};
  const ok=Number.isSafeInteger(entry?.xp)&&entry.xp-training.spent>=cost;
  return {ok,reason:ok?null:'funds',cost,value};
 }
-export function skillsFromTotals(totals){
- const p=points(totals),out={},bonuses=attributeTraining(totals).bonuses;
- for(const {id} of SKILLS)out[id]=Math.min(SKILL_CAP,SKILL_BASE+Math.floor(p[id]/GROWTH[id].per)+(bonuses[id]??0));
+export function skillsFromTotals(totals,operative){
+ const p=points(totals),out={},bonuses=attributeTraining(totals).bonuses,baseline=baseSkills(operative);
+ for(const {id} of SKILLS)out[id]=Math.min(SKILL_CAP,baseline[id]+Math.floor(p[id]/GROWTH[id].per)+(bonuses[id]??0));
  return out;
 }
 
 // Progress within the next skill point uses the very same growth totals.
-export function skillTrainingProgress(totals){
- const p=points(totals),levels=skillsFromTotals(totals);
+export function skillTrainingProgress(totals,operative){
+ const p=points(totals),levels=skillsFromTotals(totals,operative);
  return Object.fromEntries(SKILLS.map(({id})=>{
   const required=GROWTH[id].per,maxed=levels[id]>=SKILL_CAP;
   return [id,{earned:maxed?required:p[id]%required,required,next:maxed?null:levels[id]+1,maxed}];

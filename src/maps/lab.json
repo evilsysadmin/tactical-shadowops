@@ -5,7 +5,7 @@
  "subtitle":"Centro de datos · Sensores y sala limpia",
  "button":"select-lab",
  "bestKey":"tactical-shadowops.lab.best.v1",
- "intel": {"x":10,"y":9,"room":"Biolab","expiresAtRound":12},
+ "intel": {"x":10,"y":9,"room":"Biolab","expiresAtRound":12,"extensionDevice":"terminal-security"},
   "objectiveRoom":"Sala limpia",
  "exitRoom":"Acceso",
  "grid":[

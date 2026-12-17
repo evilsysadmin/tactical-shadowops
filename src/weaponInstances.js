@@ -1,3 +1,4 @@
+import {validWeaponNickname} from './weaponNickname.js';
 import {validSpecialEdition} from './nexoSpecialEdition.js';
 import {validMarkingVisibility} from './equipmentMarkings.js';
 // Fictional game inventory, not specifications of real equipment.
@@ -22,6 +23,7 @@ export function validateWeaponInstances(counts,ledger){
  const expected=new Map(entries),seen=new Set(),editions=new Set();
  for(const item of ledger.items){
   if(!item||!Number.isSafeInteger(item.serial)||item.serial<1||item.serial>=ledger.nextSerial||seen.has(item.serial)||!safeCondition(item.condition)||(Object.hasOwn(item,'identified')&&typeof item.identified!=='boolean')||(Object.hasOwn(item,'markingVisibility')&&!validMarkingVisibility(item.markingVisibility))||!expected.has(item.model))return false;
+  if(Object.hasOwn(item,'nickname')&&!validWeaponNickname(item.nickname))return false;
   if(Object.hasOwn(item,'salvageFinder')&&!validSalvageFinder(item.salvageFinder))return false;
   if(Object.hasOwn(item,'salvageRun')&&(!Number.isSafeInteger(item.salvageRun)||item.salvageRun<1))return false;
   if(Object.hasOwn(item,'edition')){if(!validSpecialEdition(item.edition,item.model)||editions.has(item.edition.sourceRun))return false;editions.add(item.edition.sourceRun);}

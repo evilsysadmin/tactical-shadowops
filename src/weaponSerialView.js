@@ -5,7 +5,7 @@ import {SPECIAL_EDITION} from './nexoSpecialEdition.js';
 // Only reveal characteristics of analysed units.
 export function serialOptionLabel(unit){
  if(!unit.identified)return 'Unidad #'+unit.serial+' · Pendiente de análisis';
- return 'Unidad #'+unit.serial+' · '+unit.condition+'/100'+(unit.edition?.id===SPECIAL_EDITION.id?' · '+SPECIAL_EDITION.name:'');
+ return 'Unidad #'+unit.serial+(unit.nickname?' «'+unit.nickname+'»':'')+' · '+unit.condition+'/100'+(unit.edition?.id===SPECIAL_EDITION.id?' · '+SPECIAL_EDITION.name:'');
 }
 export function createWeaponSerialView({anchor,getSim,getIndex,getWallet,getKey,onChange}){
  const panel=document.createElement('details');panel.id='armory-serials';panel.className='dossier-journal';panel.hidden=true;

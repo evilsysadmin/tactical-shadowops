@@ -830,3 +830,15 @@
  }
  #fixer-market[open] .nexo-service-nav[data-nexo-station-art=ready] button:focus-visible{outline:2px solid #ffe0a2;outline-offset:-3px;}
 }
+
+/* On roomy desktops the interactive room is the primary destination.
+   Keep the portrait as a compact contact card, with native fallback and
+   short/narrow layouts retaining their original geometry. */
+@media(min-width:1200px) and (min-height:720px){
+ #fixer-market[open]:has(.nexo-service-nav[data-nexo-station-art=ready]){
+  --nexo-side:clamp(320px,30%,460px);
+ }
+ #fixer-market[open][data-art-state=ready]:has(.nexo-service-nav[data-nexo-station-art=ready]) .fixer-terminal::before{
+  height:clamp(150px,22dvh,205px);
+ }
+}

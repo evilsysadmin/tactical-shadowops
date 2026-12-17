@@ -52,6 +52,7 @@ export function parseLevel(raw){
  const patrols=raw.patrols||[];
  patrols.forEach((loop,i)=>{if(!Array.isArray(loop)||!loop.length)fail('patrol '+i+' is empty');for(const [x,y] of loop)if(!walkable(x+.5,y+.5))fail('patrol '+i+' point '+x+','+y+' is not floor');});
  const sec=raw.security||{};
+ if(intel?.extensionDevice!=null&&(!intel.expiresAtRound||typeof intel.extensionDevice!=='string'||!sec.terminals?.some(t=>t.id===intel.extensionDevice)))fail('intel extension needs a deadline and a known terminal');
  const sensors=(sec.sensors||[]).map(s=>{if(!Number.isFinite(s.facing))fail('sensor '+s.id+' needs facing');const {facing,phase,...rest}=s;return {...rest,angle:facing*Math.PI/180,...(phase!=null?{phase:phase*Math.PI/180}:{})};});
  for(const d of [...sensors,...(sec.terminals||[]),...(sec.computers||[]),...(sec.alarms||[]),...(sec.breakers||[])])if(!(d.x>0&&d.x<w&&d.y>0&&d.y<h))fail('device '+d.id+' is outside the map');
  for(const b of sec.breakers||[]){if(!walkable(b.x,b.y))fail('breaker '+b.id+' is not on floor');if(!Array.isArray(b.zones)||!b.zones.length)fail('breaker '+b.id+' needs zones');const kinds=new Set([raw.floor||'service',...(raw.zones||[]).map(z=>z.kind)]);for(const z of b.zones)if(!kinds.has(z))fail('breaker '+b.id+' powers unknown zone '+z);}
@@ -84,7 +85,7 @@ export function parseLevel(raw){
  const interior=raw.interior||{};
  return deepFreeze({
   id,name:raw.name,title:raw.title,subtitle:raw.subtitle,button:raw.button,bestKey:raw.bestKey,
-  objectiveRoom:raw.objectiveRoom,exitRoom:raw.exitRoom,intel:intel?{x:intel.x,y:intel.y,room:intel.room,...(intel.expiresAtRound!=null?{expiresAtRound:intel.expiresAtRound}:{})}:null,
+  objectiveRoom:raw.objectiveRoom,exitRoom:raw.exitRoom,intel:intel?{x:intel.x,y:intel.y,room:intel.room,...(intel.expiresAtRound!=null?{expiresAtRound:intel.expiresAtRound,...(intel.extensionDevice?{extensionDevice:intel.extensionDevice}:{})}:{})}:null,
   ...(raw.requiresIntel===true?{requiresIntel:true}:{}),
   grid:[...grid],w,h,exit:exits[0],objective:dossiers[0],
   furniture:furniture.map(p=>({...p})),thinWalls:thinWalls.map(t=>({...t})),builtins:builtins.map(b=>({...b})),patrols:patrols.map(l=>l.map(p=>[...p])),
@@ -112,7 +113,7 @@ export function makeLevel(level,makeSim,{mode='realtime',rescue=null}={}){
  sim.scenario=level.id;sim.level=level;
  if(rescue)sim.state.message='Localiza al informante, escóltalo y extrae a los tres con vida.';
  else if(level.requiresIntel)sim.state.message='Recupera el expediente y la inteligencia requerida; después extrae a ambos agentes.';
- if(level.intel)sim.state.intel={x:level.intel.x+.5,y:level.intel.y+.5,room:level.intel.room,collected:false,...(mode==='turns'&&!rescue&&!level.requiresIntel&&level.intel.expiresAtRound?{expiresAtRound:level.intel.expiresAtRound}:{})};
+ if(level.intel)sim.state.intel={x:level.intel.x+.5,y:level.intel.y+.5,room:level.intel.room,collected:false,...(mode==='turns'&&!rescue&&!level.requiresIntel&&level.intel.expiresAtRound?{expiresAtRound:level.intel.expiresAtRound,...(level.intel.extensionDevice?{extensionDevice:level.intel.extensionDevice}:{})}:{})};
  if(mode==='turns'&&!rescue&&level.powerEvent)sim.state.powerEvent={...level.powerEvent,zones:[...level.powerEvent.zones]};
  sim.operation={code:0,label:level.name,room:level.objectiveRoom,openDoors:0,extraction:'standard',exitRoom:level.exitRoom,security:'standard',guardCount:sim.state.guards.length};
  return sim;

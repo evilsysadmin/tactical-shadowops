@@ -1,7 +1,7 @@
 import {normalizeWeaponDeployment} from './weaponInstanceAssignment.js';
 import {validateWeaponInstances,isWeaponIdentified} from './weaponInstances.js';
 import {weaponDefinition} from './loadout.js';
-import {visibleWeaponConfiguration} from './weaponConfiguration.js';
+import {visibleWeaponConfiguration,weaponConfigurationLabel,sameWeaponConfiguration,DEFAULT_WEAPON_CONFIGURATION} from './weaponConfiguration.js';
 import {weaponAppearancePreview,mountWeaponAppearanceImages} from './weaponPatina.js';
 import {ownedAppearanceSeed,validLootAppearanceSeed} from './lootAppearance.js';
 // Presentation snapshot, taken only on real deployment or verified resume.
@@ -45,6 +45,12 @@ export function renderFieldWeaponIdentity(card,unit){
   const preview=doc.createElement('span');preview.className='inventory-individual-patina';preview.setAttribute('aria-hidden','true');
   mountWeaponAppearanceImages(preview,visual);
   node.append(preview);node.title=visual.label;
+ }
+ // Keep standard field cards compact; a nonstandard record is visible on
+ // touch screens too, and explicitly does not claim active combat effects.
+ if(unit.configuration&&!sameWeaponConfiguration(unit.configuration,DEFAULT_WEAPON_CONFIGURATION)){
+  const configuration=doc.createElement('small');configuration.className='inventory-individual-configuration';
+  configuration.textContent=weaponConfigurationLabel(unit.configuration);node.append(configuration);
  }
  host.append(node);rendered.set(host,{signature,node});
 }

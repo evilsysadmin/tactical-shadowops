@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {intelAvailable,intelExpired,intelRoundsRemaining,intelWindowNotice} from '../src/intelWindow.js';
+import {intelAvailable,intelExpired,intelRoundsRemaining,intelWindowNotice,extendIntelWindow} from '../src/intelWindow.js';
 import {levelById,makeLevel,parseLevel} from '../src/levels.js';
 import {makeSim} from '../src/sim.js';
 import {readFileSync} from 'node:fs';
@@ -44,4 +44,33 @@ test('collected intel stays collected; legacy snapshots and realtime do not gain
  const raw=JSON.parse(readFileSync(new URL('../src/maps/lab.json',import.meta.url)));
  assert.throws(()=>parseLevel({...raw,requiresIntel:true}),/intel deadline/);
  assert.throws(()=>parseLevel({...raw,intel:{...raw.intel,expiresAtRound:2}}),/intel deadline/);
+});
+
+test('optional extension applies once before expiration and cannot revive an expired or collected objective',()=>{
+ const state={mode:'turns',turn:{round:11},intel:{expiresAtRound:12,extensionDevice:'device',collected:false}};
+ assert.equal(extendIntelWindow(state,'other'),false);
+ assert.equal(extendIntelWindow(state,'device'),true);
+ assert.equal(state.intel.expiresAtRound,15);
+ assert.equal(extendIntelWindow(state,'device'),false);
+ for(const variant of [{expiresAtRound:11},{collected:true},{expiresAtRound:undefined},{extensionDevice:undefined}]){
+  const copy={...state,intel:{expiresAtRound:12,extensionDevice:'device',collected:false,...variant}};
+  assert.equal(extendIntelWindow(copy,'device'),false);
+ }
+});
+test('Helix device completion grants the extension and the saved game preserves it',()=>{
+ const s=setup();s.state.turn.round=11;
+ const terminal=s.state.security.terminals.find(t=>t.id==='terminal-security');
+ const a=s.state.agents[0];Object.assign(a,{x:terminal.x-.5,y:terminal.y});
+ const request={kind:'terminal',target:terminal.id};
+ assert.ok(s.previewHack(0,request)?.ok);
+ assert.ok(s.hack(0,request));assert.equal(s.state.intel.expiresAtRound,15);
+ assert.equal(s.state.intel.extensionUsed,true);
+ assert.match(s.state.message,/ampliada 3 rondas/);
+ const restored=setup();assert.ok(restored.restore(s.snapshot()));
+ assert.equal(restored.state.intel.expiresAtRound,15);
+ assert.equal(extendIntelWindow(restored.state,terminal.id),false);
+ restored.state.turn.round=12;assert.equal(intelAvailable(restored.state),true);
+ restored.state.turn.round=15;assert.equal(intelExpired(restored.state),true);
+ const raw=JSON.parse(readFileSync(new URL('../src/maps/lab.json',import.meta.url)));
+ assert.throws(()=>parseLevel({...raw,intel:{...raw.intel,extensionDevice:'unknown'}}),/intel extension/);
 });

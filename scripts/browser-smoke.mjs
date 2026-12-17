@@ -1596,6 +1596,13 @@ try{
    const buttons=[...nav.querySelectorAll('button[data-nexo-service]')].map(b=>{const r=b.getBoundingClientRect();return {id:b.dataset.nexoService,x:r.x,y:r.y,w:r.width,h:r.height};});
    return {buttons,ratio:image.width/image.height,inside:buttons.every(b=>b.x>=image.x-2&&b.y>=image.y-2&&b.x+b.w<=image.right+2&&b.y+b.h<=image.bottom+2)};
   });
+  const roomPriority=await stations.evaluate(nav=>{
+   const dialog=nav.closest('#fixer-market'),portrait=dialog.querySelector('.fixer-terminal');
+   const room=nav.getBoundingClientRect();
+   const portraitHeight=parseFloat(getComputedStyle(portrait,'::before').height);
+   return {roomHeight:room.height,portraitHeight,roomWidth:room.width,overflow:dialog.scrollWidth>dialog.clientWidth+1};
+  });
+  assert.ok(roomPriority.roomHeight>roomPriority.portraitHeight&&roomPriority.roomWidth>=340&&!roomPriority.overflow,'room takes visual priority over portrait on roomy desktop '+JSON.stringify(roomPriority));
   assert.equal(quadrants.buttons.length,4);
   assert.ok(Math.abs(quadrants.ratio-4/3)<.03&&quadrants.inside,'four native hotspots fit the room');
   const [tradeZone,identifyZone,maintainZone,contractsZone]=quadrants.buttons;

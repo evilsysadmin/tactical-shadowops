@@ -3,9 +3,12 @@
 export function guardDisrupted(guard,round){
  return guard?.hp>0&&Number.isSafeInteger(round)&&round>0&&guard.disruptedRound===round;
 }
-export function applyCriticalDisruption(guard,round,critical){
- if(critical!==true||!(guard?.hp>0)||!Number.isSafeInteger(round)||round<1)return false;
+export function applyGuardDisruption(guard,round){
+ if(!(guard?.hp>0)||!Number.isSafeInteger(round)||round<1)return false;
  guard.disruptedRound=round;return true;
+}
+export function applyCriticalDisruption(guard,round,critical){
+ return critical===true&&applyGuardDisruption(guard,round);
 }
 export function expireGuardDisruption(guard,round){
  if(Object.hasOwn(guard,'disruptedRound')&&!guardDisrupted(guard,round))delete guard.disruptedRound;

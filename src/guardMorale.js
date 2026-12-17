@@ -10,3 +10,10 @@ export function guardShaken(guard,companions,visible){
  }
  return false;
 }
+
+// A single fictional morale reaction per patrol, if no defensive move was chosen.
+export function consumePatrolHesitation(guard,round,{shaken=false,disrupted=false}={}){
+ if(guard?.profile?.id!=='patrol'||!(guard.hp>0)||!shaken||disrupted||guard.moraleHesitationRound!=null||!Number.isSafeInteger(round)||round<1)return false;
+ guard.moraleHesitationRound=round;return true;
+}
+export const patrolHesitating=(guard,round)=>guard?.hp>0&&Number.isSafeInteger(round)&&guard.moraleHesitationRound===round;

@@ -87,6 +87,7 @@ import {renderAttributeTraining} from './attributeTrainingView.js';
 import {serviceIdentity as attributeServiceIdentity} from './operativeIdentity.js';
 import {campaignServiceIdentity,operativeCallsign} from './campaignIdentity.js';
 import {readCareer,writeCareer,spendCareerXp,applyMission,applyCareer,operativeCareer,rankFor,serviceDecorations,SERVICE_DECORATIONS,difficultyServiceSummary} from './career.js';
+import {commitSettledCareer} from './settledCareer.js';
 import {SKILLS,maxHealth,skillsFromTotals} from './skills.js';
 import {renderTrainingMilestones} from './trainingMilestones.js';
 import {sensorAngle} from './security.js';
@@ -960,7 +961,7 @@ function settleFieldMission(report,contract){
  return {before,result};
 }
 function renderMissionPayment(report,contract,committed){
- const {before,result}=committed??settleFieldMission(report,contract);
+ const {before,result}=committed;
  let line=el('report-credits');if(!line){line=document.createElement('p');line.id='report-credits';el('report-best').after(line);}
  line.textContent=result.accepted?(result.payment.items.length?result.payment.items.map(i=>i.label+' '+(i.credits>=0?'+':'')+i.credits).join(' · '):(report.success?'Sin financiación externa: vende el material recuperado en Nexo':'Sin pago por operación fallida'))+' · Saldo: '+result.record.balance+' CR':'Pago no registrado · Saldo: '+result.record.balance+' CR';
  let gadgetLine=el('report-jammer-recovery');if(!gadgetLine){gadgetLine=document.createElement('p');gadgetLine.id='report-jammer-recovery';line.after(gadgetLine);}
@@ -1027,8 +1028,8 @@ function showReport(){
  const report=missionReport(sim.state);reported=true;
  const contract=contractOutcome(sim,report);
  const company=readEconomy(deploymentStorage()).personnelDeployment?.companyRevision!==undefined;
- const committed=company?settleFieldMission(report,contract):null;
- if(committed&&!committed.result.accepted){
+ const committed=settleFieldMission(report,contract);
+ if(company&&!committed.result.accepted){
   el('report-title').textContent='Liquidación de personal pendiente';
   el('report-credits').textContent='No se registraron pago, bajas ni progresión. El guardado original se conserva.';
   const debrief=el('report');debrief.hidden=false;debrief.focus();
@@ -1063,7 +1064,7 @@ function showReport(){
   li.append(name,detail);return li;
  }));
  renderMedals(report);
- renderCareerGains(report);
+ renderCareerGains(report,committed.result);
  renderCampaignOutcome(report);
  const contracted=!!sideJob;
  const story=campaignStage!==null||!!followupId;
@@ -1099,9 +1100,12 @@ function renderMedals(report){
  try{store?.setItem(key,JSON.stringify([...new Set([...owned,...medals.map(m=>m.id)])]));}catch{}
 }
 
-function renderCareerGains(report){
- const out=applyMission(career,sim.state,report,sim.operation.label);career=out.career;writeCareer(deploymentStorage(),career);refreshSquadStats();
- const list=el('report-career');list.replaceChildren(...out.gains.map(g=>{const li=document.createElement('li'),name=document.createElement('strong'),detail=document.createElement('span');name.textContent=g.name+' · '+g.rank+(g.promoted?' ▲ ascenso':'');detail.textContent='+'+g.xp+' XP ('+g.total+' total)'+(g.improved.length?' · '+g.improved.map(s=>s.name+' '+s.from+'→'+s.to).join(', '):'')+(g.unlocked.length?' · Perk: '+g.unlocked.join(', '):'')+(g.decorations.length?' · Condecoración: '+g.decorations.map(d=>d.name).join(', '):'');li.append(name,detail);if(g.promoted)li.dataset.promoted='true';return li;}));
+function renderCareerGains(report,settlement){
+ const list=el('report-career');
+ const out=commitSettledCareer(deploymentStorage(),sim.state,report,sim.operation.label,economyRun,settlement);
+ if(!out.accepted){const li=document.createElement('li');li.textContent=out.reason==='storage'?'No se pudo guardar la progresión de esta operación.':'Progresión no registrada: liquidación no aceptada.';list.replaceChildren(li);return;}
+ career=out.career;refreshSquadStats();
+ list.replaceChildren(...out.gains.map(g=>{const li=document.createElement('li'),name=document.createElement('strong'),detail=document.createElement('span');name.textContent=g.name+' · '+g.rank+(g.promoted?' ▲ ascenso':'');detail.textContent='+'+g.xp+' XP ('+g.total+' total)'+(g.improved.length?' · '+g.improved.map(s=>s.name+' '+s.from+'→'+s.to).join(', '):'')+(g.unlocked.length?' · Perk: '+g.unlocked.join(', '):'')+(g.decorations.length?' · Condecoración: '+g.decorations.map(d=>d.name).join(', '):'');li.append(name,detail);if(g.promoted)li.dataset.promoted='true';return li;}));
 }
 function tone(freq=420){if(!effectsOn())return;try{audio??=new (window.AudioContext||window.webkitAudioContext)();audio.resume().catch(()=>{});const o=audio.createOscillator(),g=audio.createGain();o.frequency.setValueAtTime(freq,audio.currentTime);g.gain.setValueAtTime(.05*effectsLevel(),audio.currentTime);g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+.12);o.connect(g);g.connect(effectsOutput(audio));o.start();o.stop(audio.currentTime+.13);}catch{}}
 let dossierIndex=0;

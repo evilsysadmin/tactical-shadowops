@@ -35,6 +35,7 @@ function supplyArt(doc,id){
  else{
   const crate=doc.createElement('span');crate.className='nexo-ammo-crate';
   const profile=ammoLotProfile(id);
+  if(profile)crate.dataset.ammoQuality=profile.quality;
   const grade={surplus:'EXCEDENTE',standard:'SERVICIO',premium:'PREMIUM'}[profile?.quality]??'RESERVA';
   const stencil=doc.createElement('span');stencil.textContent=grade;crate.append(stencil);surface.append(crate);
  }

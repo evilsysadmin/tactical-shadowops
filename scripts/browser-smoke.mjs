@@ -1667,6 +1667,11 @@ try{
    return a.height>=70&&a.height<=95&&a.bottom<=b.top+1&&b.bottom<=card.closest('details').getBoundingClientRect().bottom+1;
   });
   assert.ok(supplyCounter,'supply art and trade actions share the counter');
+  const crateStyles=await stockPage.locator('#market-stock-list .nexo-ammo-crate').evaluateAll(nodes=>nodes.map(node=>({grade:node.dataset.ammoQuality,background:getComputedStyle(node).backgroundImage,label:node.textContent})));
+  const surplusCrate=crateStyles.find(row=>row.grade==='surplus'),standardCrate=crateStyles.find(row=>row.grade==='standard'),premiumCrate=crateStyles.find(row=>row.grade==='premium');
+  assert.ok(surplusCrate&&standardCrate&&premiumCrate,'all canonical ammunition grades have physical crate representations');
+  assert.equal(new Set([surplusCrate.background,standardCrate.background,premiumCrate.background]).size,3,'crate finishes distinguish ammunition grades');
+  assert.deepEqual([surplusCrate.label,standardCrate.label,premiumCrate.label],['EXCEDENTE','SERVICIO','PREMIUM']);
   const shelf=await stockPage.locator('[data-stock-offer="norinco-surplus"]').evaluate(card=>{
    const title=getComputedStyle(card.querySelector('strong')),actions=card.querySelector('.market-stock-actions');
    const buttons=[...actions.querySelectorAll('button')].map(button=>button.getBoundingClientRect());

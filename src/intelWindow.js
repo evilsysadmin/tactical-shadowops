@@ -20,3 +20,10 @@ export function extendIntelWindow(state,deviceId){
  if(left===null||left<=0||intel.extensionUsed||!intel.extensionDevice||intel.extensionDevice!==deviceId)return false;
  intel.expiresAtRound+=3;intel.extensionUsed=true;return true;
 }
+
+// Start a fictional optional reward clock only on the first primary pickup.
+export function startIntelWindowOnPrimary(state){
+ const intel=state?.intel,round=state?.turn?.round,window=intel?.roundsAfterPrimary;
+ if(state?.mode!=='turns'||!intel||intel.collected||intel.expiresAtRound!=null||!Number.isSafeInteger(round)||round<1||!Number.isSafeInteger(window)||window<4||!Number.isSafeInteger(round+window))return false;
+ intel.expiresAtRound=round+window;return true;
+}

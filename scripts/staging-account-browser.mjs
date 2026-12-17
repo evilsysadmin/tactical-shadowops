@@ -8,7 +8,7 @@ const economy='tactical-shadowops:economy:v1',key=subject=>'tactical-account:'+s
 const types={'.html':'text/html','.js':'application/javascript','.css':'text/css','.webp':'image/webp','.png':'image/png','.wav':'audio/wav','.mp3':'audio/mpeg'};
 export async function assertStagingAccountBrowser(browser){
  const ctx=await browser.newContext({viewport:{width:1280,height:900}});
- let subject=a,available=true,first=true,releaseRead,cloudEnabled=false,loads=0,writes=0;
+ let subject=a,available=true,first=true,releaseRead,cloudEnabled=false,denyRenewal=false,loads=0,writes=0;
  const running=process.env.GITHUB_SHA,versioned=/^[a-f0-9]{40}$/.test(running||'');
  let published=running,needsRenewal=false,expiredRead=false;const releaseEvents=[];
  let releaseExpiredRenewal=()=>{},expiredRenewalGate,expiredReadAt;
@@ -21,7 +21,8 @@ export async function assertStagingAccountBrowser(browser){
    if(url.origin===issuer&&url.pathname==='/api/identity/token'){
     const headers={'Access-Control-Allow-Origin':host,'Access-Control-Allow-Credentials':'true','Access-Control-Allow-Methods':'POST, OPTIONS','Access-Control-Allow-Headers':'Content-Type'};
     if(route.request().method()==='OPTIONS'){await route.fulfill({status:204,headers});return;}
-    releaseEvents.push('central-renew');await route.fulfill({headers,json:{token:'synthetic-renewal-token'}});return;
+    releaseEvents.push('central-renew');
+    await route.fulfill(denyRenewal?{headers,status:401,json:{error:'login-required'}}:{headers,json:{token:'synthetic-renewal-token'}});return;
    }
    if(url.origin!==host){await route.abort();return;}
    if(url.pathname==='/api/tactical/session'){
@@ -124,11 +125,9 @@ export async function assertStagingAccountBrowser(browser){
   expiredReadAt=await page.evaluate(()=>Math.floor(Date.now()/1000)-1);
   expiredRead=true;expiredRenewalGate=new Promise(resolve=>{releaseExpiredRenewal=resolve;});releaseEvents.length=0;
   await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
-  await page.getByRole('heading',{name:'Reconectando con ShadowOps ID'}).waitFor({state:'visible'});
-  assert.equal(await page.locator('body').evaluate(el=>el.inert),true);
-  assert.ok(await page.locator('#game').isHidden());
-  // Expiry can show the panel before the GET completes. Wait for the actual stale receipt.
-  await page.waitForFunction(()=>document.documentElement.dataset.sessionLastFailure==='read-receipt-expired',null,{timeout:5000});
+  await page.waitForFunction(()=>document.documentElement.dataset.sessionCheck==='suspended'&&
+    document.documentElement.dataset.sessionLastFailure==='read-receipt-expired',null,{timeout:5000});
+  assert.equal(await page.getByRole('button',{name:'Comprobar ahora'}).count(),0,'automatic recovery is silent while the lease remains locked');
   assert.equal(await page.locator('body').evaluate(el=>el.inert),true);
   assert.ok(await page.locator('#game').isHidden());
   releaseExpiredRenewal();
@@ -144,7 +143,7 @@ export async function assertStagingAccountBrowser(browser){
   const expiry=Number(await page.locator('html').getAttribute('data-session-expires-at'));
   await page.clock.setFixedTime(new Date(expiry*1000+1000));
   await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
-  await page.getByRole('heading',{name:'Reconectando con ShadowOps ID'}).waitFor({state:'visible'});
+  await page.getByRole('heading',{name:'No se ha podido verificar la sesión'}).waitFor({state:'visible'});
   assert.equal(await page.locator('body').evaluate(el=>el.inert),true);
   assert.ok(await page.locator('#game').isHidden());
   const pausedPhase=await page.locator('#mission-phase').textContent();
@@ -201,6 +200,15 @@ export async function assertStagingAccountBrowser(browser){
   await page.getByRole('button',{name:'Subir partida local'}).click();
   await page.locator('#mission-selection').waitFor({state:'visible',timeout:30000});
   assert.equal(loads,2);assert.equal(writes,1);
+  // A repeated central denial is actionable, not a never-ending background retry.
+  await page.waitForFunction(()=>document.documentElement.dataset.tacticalReady==='true');
+  needsRenewal=true;denyRenewal=true;releaseEvents.length=0;
+  await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
+  await page.getByRole('heading',{name:'Sesión de Tactical no disponible'}).waitFor({state:'visible'});
+  assert.ok(await page.getByRole('link',{name:'Entrar con ShadowOps ID'}).isVisible());
+  assert.equal(await page.locator('html').getAttribute('data-session-last-failure'),'central-http-401');
+  assert.equal(releaseEvents.filter(event=>event==='central-renew').length,2);
+  assert.equal(await page.locator('body').evaluate(el=>el.inert),true);
   console.log('Staging synthetic browser account isolation, unavailable-session and cloud opt-in checks passed');
  }finally{releaseRead();releaseExpiredRenewal();await ctx.close();}
 }

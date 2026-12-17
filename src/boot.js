@@ -53,7 +53,7 @@ async function boot(){
  });
  configureGameStorage(local(),session.subject);
  let inFlight=null,stopped=false,timer,cloud=null,resumeRequested=false;
- let retryTimer,expiryTimer,failures=0,gameReady=false,panel=null,renewalRequired=false;
+ let retryTimer,expiryTimer,failures=0,gameReady=false,panel=null,suspended=false,renewalRequired=false;
  const root=document.documentElement;
  const clearRecovery=()=>{clearTimeout(retryTimer);retryTimer=undefined;failures=0;};
  const stop=(reason='session-unclassified')=>{
@@ -72,22 +72,28 @@ async function boot(){
  const suspend=()=>{
   if(stopped)return false;
   if(!gameReady){stop('boot-lease-expired');return false;}
-  if(panel)return true;
+  if(suspended)return true;
+  // Preserve the lease boundary immediately, without announcing a retry that
+  // may succeed by itself. A failed check can then expose a manual action.
+  suspended=true;
   root.dataset.sessionCheck='suspended';
   document.body.inert=true;
   for(const dialog of document.querySelectorAll('dialog[open]'))dialog.close();
   document.body.style.visibility='hidden';
   cloud?.pause();
   sessionEvent();
+  return true;
+ };
+ const showSuspension=()=>{
+  if(stopped||!suspended||panel)return;
   panel=document.createElement('main');
   panel.setAttribute('role','status');
   panel.style.cssText='position:fixed;inset:0;display:grid;place-content:center;gap:1rem;background:#111b20;color:white;z-index:2147483647;padding:2rem;font:18px system-ui;visibility:visible';
-  const heading=document.createElement('h1');heading.textContent='Reconectando con ShadowOps ID';
-  const note=document.createElement('p');note.textContent='Partida en pausa. Volveremos automáticamente cuando se verifique tu cuenta.';
+  const heading=document.createElement('h1');heading.textContent='No se ha podido verificar la sesión';
+  const note=document.createElement('p');note.textContent='Partida en pausa. Puedes comprobarlo ahora o esperar al siguiente intento.';
   const retry=document.createElement('button');retry.type='button';retry.textContent='Comprobar ahora';retry.onclick=()=>void check();
   const diagnostic=document.createElement('small');diagnostic.id='tactical-reconnect-diagnostic';diagnostic.textContent=root.dataset.sessionDiagnostic?'Diagnóstico: '+root.dataset.sessionDiagnostic:'';
   panel.append(heading,note,diagnostic,retry);root.append(panel);
-  return true;
  };
  const scheduleExpiry=()=>{
   clearTimeout(expiryTimer);
@@ -128,8 +134,8 @@ async function boot(){
    clearRecovery();
    root.dataset.sessionCheck='verified';
    delete root.dataset.sessionDiagnostic;
-   if(panel){
-    panel.remove();panel=null;
+   if(suspended){
+    suspended=false;panel?.remove();panel=null;
     document.body.style.visibility='';document.body.inert=false;
     sessionEvent();cloud?.play();
    }
@@ -141,9 +147,10 @@ async function boot(){
    if(!transientSessionError(error)){stop(sessionErrorCode(error));return;}
    recordDiagnostic(sessionErrorCode(error));
    failures++;
-   const delay=sessionRetryDelay(error,{confirmed:!panel,expiresAt:session.expiresAt,now:now(),failures});
+   const delay=sessionRetryDelay(error,{confirmed:!suspended,expiresAt:session.expiresAt,now:now(),failures});
    if(delay===null){
     if(!suspend())return;
+    showSuspension();
     retryTimer=setTimeout(check,suspendedRetryDelay(failures));
    }else{
     root.dataset.sessionCheck='retrying';

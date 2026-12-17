@@ -2148,6 +2148,19 @@ try{
   const wallet=await companyPage.evaluate(key=>JSON.parse(localStorage.getItem(key)),key);
   assert.equal(wallet.balance,130);
   assert.equal(wallet.personnelDeployment.positions[0].serviceId,'merc-marea');
+  const mareaButton=companyPage.getByRole('button',{name:'Seleccionar Marea',exact:true});
+  await mareaButton.waitFor({state:'visible'});
+  if(!await companyPage.locator('#abort-mission').isVisible())await companyPage.keyboard.press('m');
+  companyPage.once('dialog',dialog=>dialog.accept());
+  await companyPage.locator('#abort-mission').click();
+  await companyPage.locator('#report').waitFor({state:'visible',timeout:60000});
+  assert.match(await companyPage.locator('#report-squad').textContent(),/Marea/);
+  const closed=await companyPage.evaluate(key=>JSON.parse(localStorage.getItem(key)),key);
+  assert.equal(closed.settled,1);
+  assert.equal(closed.balance,130);
+  assert.equal(Object.hasOwn(closed,'personnelDeployment'),false);
+  assert.ok(closed.companyCheckpoint.roster.members.some(row=>row.serviceId==='merc-marea'));
+  assert.equal(closed.companyCheckpoint.roster.fallen.length,0);
  }finally{await companyPage.close();}
  // Clinic transaction through the real hideout dialog and a persisted wound fixture.
  const clinicPage=await browser.newPage({viewport:{width:390,height:844}});

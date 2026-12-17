@@ -753,6 +753,18 @@
 }
 
 
+/* A physically displayed supply stays in color regardless of the player's
+   funds. Actual transaction availability belongs to the native controls. */
+#fixer-market #market-stock-list [data-stock-offer][data-market-unavailable=true]{
+ filter:none;
+}
+#fixer-market #market-stock-list [data-stock-offer][data-market-unavailable=true] .market-price:not([data-basic=true]){
+ color:#382919;
+}
+#fixer-market #market-stock-list [data-stock-offer] .market-stock-actions button:disabled{
+ opacity:1;color:#a6a8a6;background:#20272b;border-color:#434849;
+}
+
 /* On a roomy desktop, supplies sit on the shared counter rather than in
    full-width transaction forms. Match the stock-list selector explicitly
    so the legacy card skin cannot win by specificity. */

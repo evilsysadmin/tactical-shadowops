@@ -32,3 +32,9 @@ test('blocked admission cannot return a wallet debit',()=>{
  assert.equal(quoteCompanyHire(company(),{...funds,balance:10},'marea').reason,'funds');
  assert.equal(funds.balance,100);
 });
+
+test('an absent or malformed wallet cannot produce a quote or debit',()=>{
+ for(const bad of [null,{}, {issued:1,settled:2,balance:100},{issued:0,settled:0,balance:NaN}]){
+  assert.deepEqual(quoteCompanyHire(company(),bad,'marea'),{ok:false,reason:'invalid-wallet'});
+ }
+});

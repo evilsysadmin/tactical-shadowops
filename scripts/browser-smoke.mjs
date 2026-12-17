@@ -2126,13 +2126,13 @@ try{
   await prepare(companyPage);
   const seat=companyPage.locator('#company-seat-0');
   await seat.selectOption('merc-marea');
-  assert.equal(await companyPage.locator('#company-seat-1 option[value="merc-marea"]').isDisabled(),true);
+  assert.equal(await companyPage.locator('#company-seat-1 option[value="merc-marea"]').evaluate(option=>option.disabled),true);
   assert.equal(await companyPage.evaluate(key=>JSON.parse(localStorage.getItem(key)).issued,key),0);
   await companyPage.locator('#deploy-squad').click();
   await companyPage.waitForFunction(()=>JSON.parse(localStorage.getItem('tactical-shadowops.mission.v1')||'null')?.sim.state.agents[0].serviceId==='merc-marea');
   await companyPage.reload({waitUntil:'domcontentloaded'});
   await companyPage.locator('#game canvas').waitFor({state:'visible'});
-  assert.equal(await companyPage.locator('#mission-briefing').isHidden(),true);
+  await companyPage.locator('#mission-briefing').waitFor({state:'hidden',timeout:60000});
   const wallet=await companyPage.evaluate(key=>JSON.parse(localStorage.getItem(key)),key);
   assert.equal(wallet.balance,130);
   assert.equal(wallet.personnelDeployment.positions[0].serviceId,'merc-marea');

@@ -9,14 +9,14 @@ export function renderAttributeTraining(anchor,{service,identity,allowed,buy}){
   details.append(summary,rows,status);cell.append(details);anchor.append(term,cell);
   view={summary,rows,status,identity:null,stamp:null};views.set(anchor,view);
  }
- const training=attributeTraining(service),available=Math.max(0,service.xp-training.spent),skills=skillsFromTotals(service);
+ const training=attributeTraining(service),available=Math.max(0,service.xp-training.spent),skills=skillsFromTotals(service,identity);
  if(view.identity!==identity){view.identity=identity;view.status.textContent='';}
  view.summary.textContent=available+' XP disponibles · '+training.spent+' XP invertidas';
  const stamp=JSON.stringify([identity,allowed,service.xp,training,skills]);
  if(view.stamp===stamp)return;view.stamp=stamp;
  const doc=anchor.ownerDocument;
  view.rows.replaceChildren(...TRAINABLE_ATTRIBUTES.map(({id,name})=>{
-  const row=doc.createElement('div'),button=doc.createElement('button'),quote=attributeUpgradeQuote(service,id);
+  const row=doc.createElement('div'),button=doc.createElement('button'),quote=attributeUpgradeQuote(service,id,identity);
   row.className='inventory-slot-stat';button.type='button';
   button.textContent=name+' '+quote.value+(quote.reason==='cap'?' · Máx.':' · +1 ('+quote.cost+' XP)');
   button.disabled=!allowed||!quote.ok;

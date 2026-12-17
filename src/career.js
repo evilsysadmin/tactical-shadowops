@@ -130,7 +130,7 @@ export function applyMission(career,state,report,operation){
   const carried=Number.isInteger(a.carrying)?state.agents[a.carrying]:null;
   if(report.success&&carried&&carried!==a&&carried.downed&&carried.carriedBy===i)after.carryExtractions++;
   next[id]=after;
-  const from=rankFor(before.xp),to=rankFor(after.xp),oldSkills=skillsFromTotals(before),newSkills=skillsFromTotals(after);
+  const from=rankFor(before.xp),to=rankFor(after.xp),oldSkills=skillsFromTotals(before,id),newSkills=skillsFromTotals(after,id);
   const improved=SKILLS.filter(({id})=>newSkills[id]>oldSkills[id]).map(({id,name})=>({id,name,from:oldSkills[id],to:newSkills[id]}));
   const unlocked=perksForRank(to.index).filter(id=>!perksForRank(from.index).includes(id)).map(id=>perkById(id).name);
   const previous=new Set(serviceDecorations(before).map(d=>d.id));
@@ -155,14 +155,14 @@ export function writeCareer(storage,career){
 }
 export function operativeCareer(career,operative){const id=serviceIdentity(operative);return sanitize(id&&career&&Object.hasOwn(career,id)?career[id]:null);}
 // Apply lifetime skills to a freshly created mission (before any action).
-export function applyCareer(sim,career){for(const a of sim.state.agents){const service=operativeCareer(career,a);a.skills=skillsFromTotals(service);a.strength=strengthFromCareer(service);a.maxHp=maxHealth(a.skills);a.hp=a.maxHp;a.perks=perksForRank(rankFor(service.xp).index);a.apMax=apMaxFor(a);if(sim.state.mode==='turns')a.ap=a.apMax;}}
+export function applyCareer(sim,career){for(const a of sim.state.agents){const service=operativeCareer(career,a);a.skills=skillsFromTotals(service,a);a.strength=strengthFromCareer(service);a.maxHp=maxHealth(a.skills);a.hp=a.maxHp;a.perks=perksForRank(rankFor(service.xp).index);a.apMax=apMaxFor(a);if(sim.state.mode==='turns')a.ap=a.apMax;}}
 
  // Read latest committed record and reject stale quotes. No mutation on failed save.
  export function spendCareerXp(storage,operative,attribute,expected){
   const id=serviceIdentity(operative),career=readCareer(storage);
   const reject=reason=>({accepted:false,reason,career});
   if(!id||!Object.hasOwn(career,id))return reject('unknown');
-  const service=career[id],training=attributeTraining(service),quote=attributeUpgradeQuote(service,attribute);
+  const service=career[id],training=attributeTraining(service),quote=attributeUpgradeQuote(service,attribute,id);
   if(!quote.ok)return reject(quote.reason);
   if(!expected||expected.xp!==service.xp||expected.spent!==training.spent||expected.value!==quote.value)return reject('stale');
   const updated={...service,attributeTraining:{spent:training.spent+quote.cost,bonuses:{...training.bonuses,[attribute]:(training.bonuses[attribute]??0)+1}}};

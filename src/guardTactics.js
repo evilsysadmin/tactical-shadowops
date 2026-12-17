@@ -12,6 +12,23 @@ export function guardCoverThreshold(guard){
  }
 }
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+
+// Turn-based specialists use the same cover model as combat damage.
+// Preserve the original nearest-target rule for patrols, real time and
+// escort contacts so this change does not rebalance rescue missions.
+export function chooseGuardTarget(geometry,guard,candidates,{range=5,turnBased=false,escort=null}={}){
+ const eligible=candidates.filter(a=>a.hp>0&&a.hidden==null&&distance(guard,a)<=range&&geometry.sight(guard,a))
+  .sort((a,b)=>distance(guard,a)-distance(guard,b));
+ const nearest=eligible[0];
+ if(!nearest||!turnBased||!['specialist','veteran'].includes(guard.profile?.id)||eligible.includes(escort))return nearest;
+ let best=nearest,bestProtection=attackProtection(geometry,guard,nearest).multiplier;
+ for(const candidate of eligible.slice(1)){
+  const protection=attackProtection(geometry,guard,candidate).multiplier;
+  if(protection>bestProtection){best=candidate;bestProtection=protection;}
+ }
+ return best;
+}
+
 export function chooseGuardStep(geometry,guard,target,{range=5,occupied=()=>false,maxStep=GUARD_TACTICS.maxStep,knownThreats=[]}={}){
  if(guard.hp<=0||guard.hp>guardCoverThreshold(guard)||target.hp<=0||distance(guard,target)>range||!geometry.sight(guard,target))return null;
  const own=attackProtection(geometry,target,guard).multiplier,other=attackProtection(geometry,guard,target).multiplier;

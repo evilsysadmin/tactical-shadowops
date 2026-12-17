@@ -3,7 +3,7 @@ import {visibleWeaponConfiguration,weaponConfigurationLabel} from './weaponConfi
 import {renderWeaponService,weaponServiceSummary} from './weaponServiceView.js';
 import {ownedAppearanceSeed,validLootAppearanceSeed} from './lootAppearance.js';
 import {weaponPatinaLabel,mountWeaponPatina} from './weaponPatina.js';
-import {rackVisualIdentity,rackPlaqueLabel,mountRackCutout} from './rackWeaponArt.js';
+import {rackVisualIdentity,rackPlaqueLabel,mountRackCutout,mountRackDisplayArt} from './rackWeaponArt.js';
 import {normalizeWeaponDeployment} from './weaponInstanceAssignment.js';
 import {MAIN_RACK_CAPACITY,readRackLayout,writeRackLayout,rackLayout,planRackLayout} from './rackDisplayPreference.js';
 import {SPECIAL_EDITION} from './nexoSpecialEdition.js';
@@ -348,8 +348,7 @@ function renderLiveRack(room,container,group,options,wallet){
   const identity=rackVisualIdentity(unit.visibleModel);
   const sprite=stockNode('span','depot-rack-sprite');sprite.dataset.family=identity.family;sprite.dataset.artState='family-fallback';sprite.setAttribute('aria-hidden','true');
   if(identity.model)sprite.dataset.visibleModel=identity.model;
-  mountRackCutout(sprite,identity);
-  mountWeaponPatina(sprite,identity.family,ownedAppearanceSeed(unit),unit.serviceUses);
+  mountRackDisplayArt(sprite,identity,ownedAppearanceSeed(unit),unit.serviceUses);
   const label=stockNode('span','depot-rack-tag',unit.serial!==null?'#'+unit.serial:'—');
   const binding=group?.confirmedAssignments?.get(unit.serial);
   if(binding){const mark=stockNode('span','depot-rack-owner',binding.name==='Vega'?'V':'E');mark.setAttribute('aria-hidden','true');label.append(mark);}

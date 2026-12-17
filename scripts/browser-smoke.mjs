@@ -2359,7 +2359,12 @@ try{
   assert.equal(await pending.count(),0);
   assert.equal((await readWallet()).balance,350);
   assert.match(await nexo.locator('.nexo-service-status').textContent(),/Identificado.*Veil-4.*Unidad #4.*71\/100.*25 CR abonados/);
+  const receipt=await nexo.locator('.nexo-service-status').textContent();
+  await nexo.locator('[data-nexo-service="identify"]').click();
+  assert.equal(await nexo.locator('.nexo-service-status').textContent(),receipt,'reselecting the current service preserves the receipt');
+  assert.equal((await readWallet()).balance,350,'reselecting the current service does not repeat the transaction');
   await nexo.locator('[data-nexo-service="maintain"]').click();
+  assert.equal(await nexo.locator('.nexo-service-status').textContent(),'','switching service clears the previous receipt');
   assert.equal(await workbench.locator('option').count(),2);
   const beforeRepairArt=await artDimensions(3);
   await workbench.selectOption('4');

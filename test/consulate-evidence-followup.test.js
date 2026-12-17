@@ -28,7 +28,7 @@ test('only clean successful Consulate delivery with secured intel unlocks the on
  assert.equal(sideJobClosure(r,source.id).intelSecured,true);
  assert.ok(available(r));
  const bound=bindSideJob(r,next,2);assert.ok(bound.ok);
- const settled=settleSideJob({...r,issued:2,mercenary:bound.state},2,{success:true,intelSecured:true,funding:'salvage'},next);
+ const settled=settleSideJob({...r,issued:2,mercenary:bound.state},2,{success:true,clean:true,intelSecured:true,funding:'salvage'},next);
  assert.ok(settled.ok);assert.equal(settled.payment.total,430);
  assert.equal(available({...r,issued:2,settled:2,mercenary:settled.state}),false);
 });

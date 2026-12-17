@@ -1,4 +1,5 @@
 import {mountDepotArt} from './depotArt.js';
+import {visibleWeaponConfiguration,GAME_CALIBER_PROFILES,GAME_MAGAZINE_PROFILES} from './weaponConfiguration.js';
 import {renderWeaponService,weaponServiceSummary} from './weaponServiceView.js';
 import {ownedAppearanceSeed,validLootAppearanceSeed} from './lootAppearance.js';
 import {weaponPatinaLabel,mountWeaponPatina} from './weaponPatina.js';
@@ -84,6 +85,16 @@ function stockNode(tag,className='',text=''){
 }
 // Exact known serial only; an inscription is not an identification.
 // Model balance values are fictional game stats, not real-world specifications.
+// Read-only game configuration, separate from the currently active combat stats.
+export function rackConfigurationLabel(unit){
+ if(!isWeaponIdentified(unit)||!weaponDefinition(unit.model))return null;
+ const configuration=visibleWeaponConfiguration(unit);
+ if(!configuration)return 'Configuración no disponible';
+ if(configuration.caliber==='factory'&&configuration.magazine==='factory')return 'Configuración de serie';
+ const profile=GAME_CALIBER_PROFILES.find(p=>p.id===configuration.caliber).label;
+ const magazine=GAME_MAGAZINE_PROFILES.find(p=>p.id===configuration.magazine).label;
+ return 'Perfil de juego: '+profile+' · Cargador: '+magazine+' · No activo en combate';
+}
 export function rackInspectionFacts(unit,wallet){
  if(!unit||!isWeaponIdentified(unit))return null;
  const model=weaponDefinition(unit.model);if(!model)return null;
@@ -99,6 +110,8 @@ function renderRackFacts(unit,wallet){
   const cell=stockNode('div','depot-facts-cell');cell.append(stockNode('dt','',label),stockNode('dd','',String(value)));metrics.append(cell);
  }
  panel.append(metrics,stockNode('small','depot-facts-note','Modos: '+facts.modes.join(' · ')+' · valores del juego'));
+ const configuration=rackConfigurationLabel(unit);
+ if(configuration)panel.append(stockNode('small','depot-facts-note depot-configuration-note',configuration));
  if(facts.service){
   const service=stockNode('dl','depot-facts-grid');
   for(const [label,value] of [['Operaciones',facts.service.deployments],['Extracciones',facts.service.successes],['Usos',facts.service.uses],['Última operación','#'+facts.service.lastRun]]){

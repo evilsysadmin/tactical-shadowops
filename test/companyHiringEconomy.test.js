@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {ECONOMY_KEY,readEconomy,quoteStoredCompanyHire,signStoredCompanyHire,hireRecruit,quoteRecruitment} from '../src/economy.js';
-import {ROSTER_KEY,initialRoster} from '../src/operativeRoster.js';
+import {ROSTER_KEY,initialRoster,planRosterReplacement} from '../src/operativeRoster.js';
 const setup=fields=>{
  const map=new Map([[ECONOMY_KEY,JSON.stringify({version:1,starterWalletRepaired:true,balance:200,issued:0,settled:0,...fields})]]);
  const writes=[];
@@ -33,7 +33,9 @@ test('failed write, changed legacy roster and malformed checkpoint never debit c
  assert.equal(map.get(ECONOMY_KEY),raw);
  assert.equal(signStoredCompanyHire(storage,'lince',quote).accepted,true);
  const next=quoteStoredCompanyHire(storage,'marea');
- map.set(ROSTER_KEY,JSON.stringify({...initialRoster(),revision:1}));
+ const replacement=planRosterReplacement(initialRoster(),['Vega'],'Black Envelope');
+ assert.ok(replacement.ok);
+ map.set(ROSTER_KEY,JSON.stringify(replacement.roster));
  assert.equal(signStoredCompanyHire(storage,'marea',next).reason,'roster-changed');
  const invalid=setup({companyCheckpoint:{legacyRevision:0,roster:{version:2}}});
  assert.equal(quoteStoredCompanyHire(invalid.storage,'marea').reason,'invalid-company');

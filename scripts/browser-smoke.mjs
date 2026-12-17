@@ -2454,6 +2454,8 @@ try{
   await nexo.locator('[data-nexo-service="maintain"]').click();
   assert.equal(await nexo.locator('[data-service-serial="4"]').count(),0);
   assert.match(await nexo.locator('[data-service-serial="3"]').textContent(),/23\/100/);
+  const conditionMeter=await nexo.locator('[data-service-serial="3"] meter').evaluate(node=>({min:node.min,max:node.max,low:node.low,high:node.high,optimum:node.optimum,value:node.value}));
+  assert.deepEqual(conditionMeter,{min:0,max:100,low:25,high:79,optimum:100,value:23},'critical condition uses the native worst-range meter, not a green progress bar');
   const maintenanceSurface=await nexo.locator('.nexo-workbench-surface').evaluate(node=>getComputedStyle(node).backgroundImage);
   assert.notEqual(maintenanceSurface,inspectionSurface,'inspection and maintenance use distinct physical surfaces');
   await captureNexo(identificationPage,'maintenance-1280');

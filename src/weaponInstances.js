@@ -53,12 +53,14 @@ export function wearWeaponInstance(counts,ledger,serial,expectedCondition,loss){
  if(unit.condition!==expectedCondition)return {ok:false,reason:'stale'};
  return {ok:true,ledger:{...ledger,items:ledger.items.map(i=>i.serial===serial?{...i,condition:Math.max(0,i.condition-loss)}:i)}};
 }
+// Shared thresholds for the condition label and native condition meter.
+export const WEAPON_CONDITION_THRESHOLDS=Object.freeze({critical:25,deteriorated:50,operational:80});
 export function weaponConditionLabel(condition){
  if(!safeCondition(condition))return 'Desconocido';
  if(condition===0)return 'Inutilizable';
- if(condition<25)return 'Crítico';
- if(condition<50)return 'Deteriorado';
- if(condition<80)return 'Usado';
+ if(condition<WEAPON_CONDITION_THRESHOLDS.critical)return 'Crítico';
+ if(condition<WEAPON_CONDITION_THRESHOLDS.deteriorated)return 'Deteriorado';
+ if(condition<WEAPON_CONDITION_THRESHOLDS.operational)return 'Usado';
  return 'Operativo';
 }
 

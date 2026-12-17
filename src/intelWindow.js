@@ -6,7 +6,9 @@ export function intelRoundsRemaining(state){
  return Math.max(0,deadline-round);
 }
 export const intelExpired=state=>intelRoundsRemaining(state)===0;
-export const intelAvailable=state=>!!state?.intel&&!state.intel.collected&&!intelExpired(state);
+// Optional intel can be disclosed by a fictional archive interaction.
+export const intelHidden=state=>!!state?.intel?.revealDevice&&state.intel.collected!==true&&!state.security?.computers?.some(c=>c.id===state.intel.revealDevice&&c.hacked===true);
+export const intelAvailable=state=>!!state?.intel&&!state.intel.collected&&!intelExpired(state)&&!intelHidden(state);
 export function intelWindowNotice(state){
  const left=intelRoundsRemaining(state);
  return left===0&&state.turn.round===state.intel.expiresAtRound?'Ventana de inteligencia secundaria agotada. El objetivo principal sigue disponible.':left===3?'Inteligencia secundaria: quedan 3 rondas para recuperarla.':'';

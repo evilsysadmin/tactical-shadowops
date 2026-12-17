@@ -1,7 +1,7 @@
 FROM node:22-bookworm-slim
 WORKDIR /app
-COPY server/package.json ./server/package.json
-RUN npm install --prefix server --omit=dev --ignore-scripts --no-audit --no-fund && npm cache clean --force
+COPY server/package.json server/package-lock.json ./server/
+RUN npm ci --prefix server --omit=dev --ignore-scripts --no-audit --no-fund && npm cache clean --force
 COPY server/index.mjs server/save-api.mjs ./server/
 COPY src/operativeRoster.js src/operativeIdentity.js ./src/
 USER node

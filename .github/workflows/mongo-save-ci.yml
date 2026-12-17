@@ -23,26 +23,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: npm install --prefix server --no-audit --no-fund --ignore-scripts
-      # Temporary draft-only bootstrap: remove this step before integration.
-      - name: Capture registry-generated server lockfile
-        if: github.event_name == 'pull_request'
-        run: |
-          node --input-type=module <<'JS'
-          import fs from 'node:fs';
-          import assert from 'node:assert/strict';
-          const lock = JSON.parse(fs.readFileSync('server/package-lock.json', 'utf8'));
-          assert.equal(lock.lockfileVersion, 3);
-          assert.equal(lock.packages[''].dependencies.mongodb, '6.20.0');
-          for (const [name, entry] of Object.entries(lock.packages)) {
-            if (!name) continue;
-            const url = new URL(entry.resolved);
-            assert.equal(url.origin, 'https://registry.npmjs.org');
-            assert.ok(!url.username && !url.password && !url.search && !url.hash);
-            assert.match(entry.integrity, /^sha512-/);
-          }
-          console.log('TACTICAL_SERVER_LOCKFILE=' + JSON.stringify(lock));
-          JS
+      - run: npm ci --prefix server --no-audit --no-fund --ignore-scripts
       - name: Start disposable loopback Mongo replica set
         shell: bash
         run: |

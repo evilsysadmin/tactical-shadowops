@@ -1,6 +1,7 @@
 import {chooseDeploymentSerial,deploymentSerialOptions,captureDeployment} from './deploymentLoadout.js';
 import {planWeaponInstanceAssignments} from './weaponInstanceAssignment.js';
 import {SPECIAL_EDITION} from './nexoSpecialEdition.js';
+import {weaponPatinaLabel} from './weaponPatina.js';
 
 // Only reveal characteristics of analysed units.
 export function serialOptionLabel(unit){
@@ -32,7 +33,8 @@ export function createWeaponSerialView({anchor,getSim,getIndex,getWallet,getKey,
    const option=document.createElement('option');option.value=String(unit.serial);option.disabled=!unit.available;option.textContent=serialOptionLabel(unit)+(unit.available?'':' · No disponible');select.append(option);
   }
   select.value=selected===null?'':String(selected);select.disabled=!allowed||!options.length;
-  note.textContent=allowed?'El ejemplar elegido conserva su estado y se reserva al desplegar.':'Operación iniciada: selección bloqueada.';
+  const appearance=actual?.identified?weaponPatinaLabel(actual.serial):'';
+  note.textContent=(allowed?'El ejemplar elegido conserva su estado y se reserva al desplegar.':'Operación iniciada: selección bloqueada.')+(appearance?' · '+appearance:'');
  }
  select.addEventListener('change',()=>{
   const value=select.value,serial=value===''?null:Number(value);

@@ -376,3 +376,8 @@
 @media(max-width:900px){
  #squad-stock #stock-list .depot-rack-scene .depot-inline-editor{position:static;}
 }
+
+#squad-stock .depot-patina-overlay{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none}
+#squad-stock .depot-rack-sprite[data-art-state=model] .depot-patina-overlay{display:none}
+#squad-stock .depot-individual-preview{width:min(220px,100%);height:104px;justify-self:start;transform:none}
+#squad-stock .depot-record .depot-patina-label{color:#c6b994}

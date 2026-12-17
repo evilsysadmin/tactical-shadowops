@@ -1539,6 +1539,11 @@ try{
   assert.equal(await stockPage.locator('[data-stock-offer]:visible').count(),5);
   assert.ok(await stockPage.locator('#jammer-buy').isVisible());
   assert.ok(await stockPage.locator('#jammer-sell').isVisible());
+  const jammerOffer=stockPage.locator('[data-stock-offer="jammer"]');
+  assert.match(await jammerOffer.locator('[data-market-price="jammer"]').textContent(),/60 CR/);
+  assert.equal(await jammerOffer.locator('#jammer-buy').textContent(),'Comprar');
+  assert.match(await jammerOffer.locator('#jammer-buy').getAttribute('aria-label'),/60 CR/);
+  assert.doesNotMatch(await jammerOffer.locator('.market-vendor-stock').textContent(),/CR/);
   for(const width of [1280,390]){
    await stockPage.setViewportSize({width,height:844});
    assert.equal(await stockPage.locator('[data-stock-offer]:visible').count(),5);

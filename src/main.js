@@ -32,6 +32,7 @@ import {renderCarriedLoot} from './carriedLootView.js';
 import {renderInventorySlotStats} from './inventorySlotStats.js';
 import {renderInventoryAccessory,renderInventoryWeaponArt} from './inventoryAccessoryView.js';
 import {readRoster,bindRosterToMission,rosterMatchesMission} from './operativeRoster.js';
+import {deploymentSelectionMatchesMission,restoreIssuedPersonnelMission} from './personnelDeployment.js';
 import {createPersonnelView} from './personnelView.js';
 import {captureCampaignWounds,applyMercenaryMedical,mercenaryMedicalMatches,mercenaryMedicalStamp} from './mercenaryMedical.js';
 import {applyPreparationCareer} from './preparationCareer.js';
@@ -153,18 +154,22 @@ let briefing=true,selectingMission=!sideSelection.requested&&campaignStage===nul
 let smokeGfx,sim=createMission('turns'),gfx,overlay,beacon,interior,lastEvent=0,audio,appendMode=false,lastStatus="",lastDoorEvent=0,lastWarningEvent=0,visualTime=0,pulses=[],labels=[],lastShot=0,reported=false,angles=new WeakMap();
 // Survive a page reload (Ctrl+R): a deployed mission is saved locally and
 // resumed when the URL still names the same scenario and operation.
-const SAVE_KEY='tactical-shadowops.mission.v1';let abandoning=false,legacyRealtimeBlocked=false,legacyRealtimeArchived=false;
-function writeSave(){const st=deploymentStorage();if(!st||!loadedRoster||legacyRealtimeBlocked)return;try{const active=readEconomy(st).mercenary?.active;
+const SAVE_KEY='tactical-shadowops.mission.v1';let abandoning=false,legacyRealtimeBlocked=false,legacyRealtimeArchived=false,personnelResumeBlocked=false;
+function writeSave(){const st=deploymentStorage();if(!st||!loadedRoster||legacyRealtimeBlocked||personnelResumeBlocked)return;try{const wallet=readEconomy(st),active=wallet.mercenary?.active;
+ const bound=Object.hasOwn(wallet,'personnelDeployment');
+ if(bound&&(abandoning||briefing||sim.state.phase!=='active'||!deploymentSelectionMatchesMission(wallet.personnelDeployment,economyRun,sim.state.agents)))return;
  if(active&&(abandoning||briefing||sim.state.phase!=='active'||economyRun!==active.run))return;
- if(abandoning||briefing||sim.state.phase!=='active'){st.removeItem(SAVE_KEY);return;}st.setItem(SAVE_KEY,JSON.stringify({scenario:scenario.id,code:opCode,extraction,security,difficulty,campaignStage,followupId,...(sideJob?{sideJobId:sideJob.id,...(sideTerms==='negotiated'?{sideJobTerms:sideTerms}:{})}:{}),economyRun,mode:sim.state.mode,sim:sim.snapshot()}));}catch{}}
+ if(abandoning||briefing||sim.state.phase!=='active'){st.removeItem(SAVE_KEY);return;}st.setItem(SAVE_KEY,JSON.stringify({scenario:scenario.id,code:opCode,extraction,security,difficulty,campaignStage,followupId,...(sideJob?{sideJobId:sideJob.id,...(sideTerms==='negotiated'?{sideJobTerms:sideTerms}:{})}:{}),economyRun,...(bound?{personnelBound:true}:{}),mode:sim.state.mode,sim:sim.snapshot()}));}catch{}}
 {let saved=null,raw=null;try{raw=deploymentStorage()?.getItem(SAVE_KEY);saved=JSON.parse(raw||'null');}catch{}
  if(isLegacyRealtimeSave(saved)){legacyRealtimeArchived=archiveLegacyRealtime(deploymentStorage(),SAVE_KEY,raw);legacyRealtimeBlocked=!legacyRealtimeArchived;saved=null;}
+ const wallet=readEconomy(deploymentStorage());
+ personnelResumeBlocked=saved?.personnelBound===true||Object.hasOwn(wallet,'personnelDeployment');
  if(loadedRoster&&saved&&saved.scenario===scenario.id&&saved.code===opCode&&(saved.campaignStage??null)===campaignStage&&(saved.followupId??null)===followupId&&sideJobSaveMatches(saved,sideSelection,readEconomy(deploymentStorage()))){
   extraction=saved.extraction==='alternate'?'alternate':'standard';security=saved.security==='reinforced'?'reinforced':'standard';
   difficulty=normalizeDifficulty(saved.difficulty??saved.sim?.state?.difficulty);
   const resumed=createMission();
-  if(resumed.restore(saved.sim)){economyRun=Number.isSafeInteger(saved.economyRun)?saved.economyRun:null;sim=resumed;sim.state.difficulty=difficulty;briefing=false;selectingMission=false;lastEvent=sim.state.events.length;lastDoorEvent=sim.state.doorEvents;lastWarningEvent=sim.state.warningEvents;lastShot=sim.state.shotCount;sim.state.message='Misión reanudada.';}
-  else try{if(!readEconomy(deploymentStorage()).mercenary?.active)deploymentStorage()?.removeItem(SAVE_KEY);}catch{}
+  if(restoreIssuedPersonnelMission(resumed,saved,wallet)){personnelResumeBlocked=false;economyRun=Number.isSafeInteger(saved.economyRun)?saved.economyRun:null;sim=resumed;sim.state.difficulty=difficulty;briefing=false;selectingMission=false;lastEvent=sim.state.events.length;lastDoorEvent=sim.state.doorEvents;lastWarningEvent=sim.state.warningEvents;lastShot=sim.state.shotCount;sim.state.message='Misión reanudada.';}
+  else try{if(!personnelResumeBlocked&&!wallet.mercenary?.active)deploymentStorage()?.removeItem(SAVE_KEY);}catch{}
  }}
 const W=sim.w*S,H=sim.h*S;
 let viewportW=W,viewportH=H,cameraModel=makeCamera(W,H);

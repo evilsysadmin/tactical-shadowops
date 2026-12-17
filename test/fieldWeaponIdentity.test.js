@@ -24,3 +24,27 @@ test('no appearance when issued binding is missing, corrupt, settled or unidenti
  const masked={...wallet,weaponInstances:{...wallet.weaponInstances,items:wallet.weaponInstances.items.map(i=>i.serial===1?{...i,identified:false}:i)}};
  assert.equal(fieldWeaponIdentity(captureFieldWeaponIdentities(masked,1),1,agent('Vega',{weapon:'kyonshang'}),'primary'),null);
 });
+
+import {renderFieldWeaponIdentity} from '../src/fieldWeaponIdentity.js';
+import {weaponPatinaSvg,weaponPatinaLabel} from '../src/weaponPatina.js';
+test('recovered appearance seed survives field snapshot and drives both cosmetic layers and label',()=>{
+ const appearanceSeed=2**32+123456;
+ const serviceRecord={deployments:3,successes:2,uses:250,lastRun:3,operators:[]};
+ const issued={...wallet,issued:4,settled:3,weaponDeployment:{...wallet.weaponDeployment,run:4},
+  weaponInstances:{...wallet.weaponInstances,items:wallet.weaponInstances.items.map(i=>i.serial===1?{...i,appearanceSeed,serviceRecord}:i)}};
+ const snapshot=captureFieldWeaponIdentities(issued,4);
+ const unit=fieldWeaponIdentity(snapshot,4,agent('Vega',{weapon:'kyonshang'}),'primary');
+ assert.equal(unit.serial,1);assert.equal(unit.appearanceSeed,appearanceSeed);assert.equal(unit.uses,250);
+ // Minimal DOM contract: inspect the actual image source and title emitted
+ // by the renderer without adding a browser or DOM dependency to node:test.
+ const createElement=tag=>({tag,children:[],append(...nodes){this.children.push(...nodes)},setAttribute(){},remove(){}});
+ const host=createElement('div'),card={querySelector:()=>host,ownerDocument:{createElement}};
+ renderFieldWeaponIdentity(card,unit);
+ const node=host.children[0],preview=node.children[1];
+ assert.equal(node.title,weaponPatinaLabel(appearanceSeed,250));
+ assert.equal(preview.children.length,2);
+ assert.equal(preview.children[1].src,'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(weaponPatinaSvg('pistols',appearanceSeed,250)));
+ assert.notEqual(preview.children[1].src,'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(weaponPatinaSvg('pistols',unit.serial,250)));
+ assert.equal(node.children[0].textContent,'#1 · «La Vieja»');
+ assert.equal(fieldWeaponIdentity(snapshot,4,agent('Vega',{weapon:'kyonshang',lootWeapon:{guard:1}}),'primary'),null);
+});

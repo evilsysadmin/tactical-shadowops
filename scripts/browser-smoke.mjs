@@ -2111,62 +2111,76 @@ try{
   assert.ok(await archive.isHidden());
  }finally{await personnelPage.close();}
  // A signed recruit can swap into the briefing and survive an actual reload.
- const companyPage=await fullHudPage({viewport:{width:1280,height:800}});
- try{
-  const key='tactical-shadowops:economy:v1';
-  await companyPage.addInitScript(key=>{
-   if(sessionStorage.getItem('company-smoke-fixture'))return;
-   localStorage.setItem(key,JSON.stringify({version:1,starterWalletRepaired:true,balance:200,issued:0,settled:0}));
-   sessionStorage.setItem('company-smoke-fixture','1');
-  },key);
-  await companyPage.goto(url,{waitUntil:'domcontentloaded'});
-  await companyPage.locator('#mission-selection').waitFor({state:'visible',timeout:60000});
-  await companyPage.locator('#open-personnel-selection').click();
-  const archive=companyPage.locator('#personnel-archive');
-  await archive.locator('[data-contact=marea] summary').click();
-  const hire=archive.locator('[data-hire-contact=marea]');
-  companyPage.once('dialog',dialog=>dialog.dismiss());
-  await hire.click();
-  assert.equal(await companyPage.evaluate(key=>JSON.parse(localStorage.getItem(key)).balance,key),200);
-  companyPage.once('dialog',dialog=>dialog.accept());
-  await hire.click();
-  await archive.locator('#personnel-active [data-service-id="merc-marea"]').waitFor({state:'visible'});
-  assert.match(await archive.locator('#personnel-active [data-service-id="merc-marea"]').textContent(),/EN RESERVA/);
-  assert.equal(await hire.count(),0);
-  await archive.getByRole('button',{name:'Cerrar archivo de personal'}).click();
-  if(!await companyPage.locator('#free-operations').evaluate(node=>node.open))await companyPage.locator('#free-operations > summary').click();
-  await companyPage.locator('#open-briefing').click();
-  await prepare(companyPage);
-  const seat=companyPage.locator('#company-seat-0');
-  await seat.selectOption('merc-marea');
-  assert.equal(await companyPage.locator('#company-seat-1 option[value="merc-marea"]').evaluate(option=>option.disabled),true);
-  assert.equal(await companyPage.evaluate(key=>JSON.parse(localStorage.getItem(key)).issued,key),0);
-  await companyPage.locator('#deploy-squad').click();
-  await companyPage.waitForFunction(()=>JSON.parse(localStorage.getItem('tactical-shadowops.mission.v1')||'null')?.sim.state.agents[0].serviceId==='merc-marea');
-  await companyPage.reload({waitUntil:'domcontentloaded'});
-  await companyPage.locator('#game canvas').waitFor({state:'visible'});
-  await companyPage.locator('#mission-briefing').waitFor({state:'hidden',timeout:60000});
-  const wallet=await companyPage.evaluate(key=>JSON.parse(localStorage.getItem(key)),key);
-  assert.equal(wallet.balance,130);
-  assert.equal(wallet.personnelDeployment.positions[0].serviceId,'merc-marea');
-  const mareaButton=companyPage.getByRole('button',{name:'Seleccionar Marea',exact:true});
-  await companyPage.locator('#initial-0').waitFor({state:'visible'});
-  assert.equal(await companyPage.locator('#initial-0').textContent(),'M');
-  assert.equal(await companyPage.locator('#portrait-0').evaluate(canvas=>canvas.hidden),true);
-  await mareaButton.waitFor({state:'visible'});
-  await companyPage.locator('#abort-mission').waitFor({state:'visible',timeout:60000});
-  companyPage.once('dialog',dialog=>dialog.accept());
-  await companyPage.locator('#abort-mission').click();
-  await companyPage.locator('#report').waitFor({state:'visible',timeout:60000});
-  assert.match(await companyPage.locator('#report-squad').textContent(),/Marea/);
-  assert.equal(await companyPage.locator('#report-portrait-0').textContent(),'M');
-  const closed=await companyPage.evaluate(key=>JSON.parse(localStorage.getItem(key)),key);
-  assert.equal(closed.settled,1);
-  assert.equal(closed.balance,130);
-  assert.equal(Object.hasOwn(closed,'personnelDeployment'),false);
-  assert.ok(closed.companyCheckpoint.roster.members.some(row=>row.serviceId==='merc-marea'));
-  assert.equal(closed.companyCheckpoint.roster.fallen.length,0);
- }finally{await companyPage.close();}
+ for(const touch of [false,true]){
+  const companyPage=await fullHudPage({viewport:touch?{width:390,height:844}:{width:1280,height:800},hasTouch:touch});
+  const activate=locator=>touch?locator.tap():locator.click();
+  try{
+   const key='tactical-shadowops:economy:v1';
+   await companyPage.addInitScript(key=>{
+    if(sessionStorage.getItem('company-smoke-fixture'))return;
+    localStorage.setItem(key,JSON.stringify({version:1,starterWalletRepaired:true,balance:200,issued:0,settled:0}));
+    sessionStorage.setItem('company-smoke-fixture','1');
+   },key);
+   await companyPage.goto(url,{waitUntil:'domcontentloaded'});
+   await companyPage.locator('#mission-selection').waitFor({state:'visible',timeout:60000});
+   await activate(companyPage.locator('#open-personnel-selection'));
+   const archive=companyPage.locator('#personnel-archive');
+   await activate(archive.locator('[data-contact=marea] summary'));
+   const hire=archive.locator('[data-hire-contact=marea]');
+   companyPage.once('dialog',dialog=>dialog.dismiss());
+   await activate(hire);
+   assert.equal(await companyPage.evaluate(key=>JSON.parse(localStorage.getItem(key)).balance,key),200);
+   companyPage.once('dialog',dialog=>dialog.accept());
+   await activate(hire);
+   await archive.locator('#personnel-active [data-service-id="merc-marea"]').waitFor({state:'visible'});
+   assert.match(await archive.locator('#personnel-active [data-service-id="merc-marea"]').textContent(),/EN RESERVA/);
+   assert.equal(await hire.count(),0);
+   await activate(archive.getByRole('button',{name:'Cerrar archivo de personal'}));
+   if(!await companyPage.locator('#free-operations').evaluate(node=>node.open))await activate(companyPage.locator('#free-operations > summary'));
+   await activate(companyPage.locator('#open-briefing'));
+   const prepareButton=companyPage.locator('#briefing-prepare');
+   if(await prepareButton.isVisible())await activate(prepareButton);
+   const seat=companyPage.locator('#company-seat-0');
+   await seat.selectOption('merc-marea');
+   assert.equal(await companyPage.locator('#company-seat-1 option[value="merc-marea"]').evaluate(option=>option.disabled),true);
+   assert.equal(await companyPage.evaluate(key=>JSON.parse(localStorage.getItem(key)).issued,key),0);
+   await activate(companyPage.locator('#deploy-squad'));
+   await companyPage.waitForFunction(()=>JSON.parse(localStorage.getItem('tactical-shadowops.mission.v1')||'null')?.sim.state.agents[0].serviceId==='merc-marea');
+   await companyPage.reload({waitUntil:'domcontentloaded'});
+   await companyPage.locator('#game canvas').waitFor({state:'visible'});
+   await companyPage.locator('#mission-briefing').waitFor({state:'hidden',timeout:60000});
+   const wallet=await companyPage.evaluate(key=>JSON.parse(localStorage.getItem(key)),key);
+   assert.equal(wallet.balance,130);
+   assert.equal(wallet.personnelDeployment.positions[0].serviceId,'merc-marea');
+   const mareaButton=companyPage.getByRole('button',{name:'Seleccionar Marea',exact:true});
+   await companyPage.locator('#initial-0').waitFor({state:'visible'});
+   assert.equal(await companyPage.locator('#initial-0').textContent(),'M');
+   assert.equal(await companyPage.locator('#portrait-0').evaluate(canvas=>canvas.hidden),true);
+   await mareaButton.waitFor({state:'visible'});
+   if(touch){
+    assert.ok(await companyPage.evaluate(()=>matchMedia('(pointer:coarse)').matches));
+    const inventory=companyPage.getByRole('button',{name:'Inventario de Marea',exact:true});
+    await activate(inventory);
+    const dossier=companyPage.locator('#operative-dossier');
+    await dossier.waitFor({state:'visible'});
+    assert.equal(await dossier.locator('#dossier-name').textContent(),'Marea');
+    assert.equal(await dossier.locator('#dossier-initial').textContent(),'M');
+    continue;
+   }
+   await companyPage.locator('#abort-mission').waitFor({state:'visible',timeout:60000});
+   companyPage.once('dialog',dialog=>dialog.accept());
+   await companyPage.locator('#abort-mission').click();
+   await companyPage.locator('#report').waitFor({state:'visible',timeout:60000});
+   assert.match(await companyPage.locator('#report-squad').textContent(),/Marea/);
+   assert.equal(await companyPage.locator('#report-portrait-0').textContent(),'M');
+   const closed=await companyPage.evaluate(key=>JSON.parse(localStorage.getItem(key)),key);
+   assert.equal(closed.settled,1);
+   assert.equal(closed.balance,130);
+   assert.equal(Object.hasOwn(closed,'personnelDeployment'),false);
+   assert.ok(closed.companyCheckpoint.roster.members.some(row=>row.serviceId==='merc-marea'));
+   assert.equal(closed.companyCheckpoint.roster.fallen.length,0);
+  }finally{await companyPage.close();}
+ }
  // Clinic transaction through the real hideout dialog and a persisted wound fixture.
  const clinicPage=await browser.newPage({viewport:{width:390,height:844}});
  try{

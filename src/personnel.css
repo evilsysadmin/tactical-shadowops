@@ -21,8 +21,14 @@
 .personnel-contacts-note{margin:0 0 10px;color:#d4c7a6;font-size:13px}
 #personnel-contacts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:start;gap:12px;font-size:13px}
 .personnel-contact{border-left-color:#938364}
-.personnel-contact summary{min-height:44px;cursor:pointer}
-.personnel-contact summary strong{font:700 19px Georgia,serif}
+/* Paper dossiers use their own ink palette, not the dark HUD link colors. */
+#personnel-archive .personnel-contact summary{min-height:44px;cursor:pointer;color:#344736}
+#personnel-archive .personnel-contact summary strong{font:700 19px Georgia,serif;color:#28392e}
+#personnel-archive .personnel-contact summary:focus-visible{outline:2px solid #536a45;outline-offset:3px}
+#personnel-archive .personnel-contact button.secondary{background:#344736;color:#f5efdc;border:1px solid #344736}
+#personnel-archive .personnel-contact button.secondary:not(:disabled):hover{background:#465b42;color:#fff9e8}
+#personnel-archive .personnel-contact button.secondary:focus-visible{outline:2px solid #344736;outline-offset:3px}
+#personnel-archive .personnel-contact button.secondary:disabled{background:#c9c2aa;color:#4e5944;border-color:#938b72;opacity:1;cursor:not-allowed}
 .personnel-contact summary small{display:block;margin:4px 0 0 16px}
 @media(max-width:600px){#personnel-contacts{grid-template-columns:minmax(0,1fr)}}
 

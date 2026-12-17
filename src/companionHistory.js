@@ -19,7 +19,7 @@ export function normalizeCompanions(value){
 }
 function extractedBy(agents,index){
  const a=agents[index],other=agents[1-index];
- return a.hp>0&&a.carrying===1-index&&other.hp>0&&other.downed===true&&other.carriedBy===index;
+ return a.hp>0&&a.carrying===1-index&&other.downed===true&&other.carriedBy===index;
 }
 export function recordSharedOperation(previous,state,report,index){
  const agents=state?.agents;

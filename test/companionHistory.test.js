@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {applyMission,operativeCareer,readCareer,writeCareer} from '../src/career.js';
 import {normalizeCompanions,recordSharedOperation} from '../src/companionHistory.js';
-const state=(id='merc-marea')=>({mode:'turns',agents:[{name:'Vega',serviceId:id,hp:80,record:{revives:2},carrying:1},{name:'Echo',serviceId:'Echo',hp:15,downed:true,carriedBy:0,record:{revives:1}}]});
+const state=(id='merc-marea')=>({mode:'turns',agents:[{name:'Vega',serviceId:id,hp:80,record:{revives:2},carrying:1},{name:'Echo',serviceId:'Echo',hp:0,downed:true,bleed:2,carriedBy:0,record:{revives:1}}]});
 test('career records real shared operations and reciprocal rescue facts by identity',()=>{
  const s=state(),before=JSON.stringify(s);
  const result=applyMission({},s,{success:true,clean:false},'Helix');
@@ -29,6 +29,6 @@ test('legacy totals, invalid identities and ambiguous squads do not fabricate re
  assert.deepEqual(recordSharedOperation([],s,{success:true},0),[]);
  const mismatch=state();mismatch.agents[1].carriedBy=null;
  assert.equal(recordSharedOperation([],mismatch,{success:true},0)[0].carriedOut,0);
- const dead=state();dead.agents[1].hp=0;
+ const dead=state();dead.agents[1].downed=false;dead.agents[1].bleed=null;
  assert.equal(recordSharedOperation([],dead,{success:true},0)[0].carriedOut,0);
 });

@@ -4,7 +4,8 @@ import {SPECIAL_EDITION} from './nexoSpecialEdition.js';
 import {ownedAppearanceSeed} from './lootAppearance.js';
 import {weaponAppearancePreview,mountWeaponAppearanceImages} from './weaponPatina.js';
 import {weaponDefinition} from './loadout.js';
-import {weaponConfigurationLabel} from './weaponConfiguration.js';
+import {weaponConfigurationLabel,sameWeaponConfiguration,DEFAULT_WEAPON_CONFIGURATION,validWeaponConfiguration} from './weaponConfiguration.js';
+import {configuredWeaponProfile} from './configuredWeaponProfile.js';
 // Use only the exact serial and approved fallback geometry. An unanalysed
 // unit must never leak its model or cosmetic details via this preview.
 export function serialAppearancePreview(unit,model){
@@ -20,6 +21,20 @@ export function serialOptionLabel(unit){
 }
 export function serialConfigurationLabel(unit){
  return unit?.identified===true?weaponConfigurationLabel(unit.configuration):null;
+}
+// Pure RPG preview: compare the recorded profile with current factory balance
+// and the same selected accessory. Never present these numbers as active stats.
+export function serialGameProfilePreview(unit,model,accessory=null){
+ if(unit?.identified!==true||!validWeaponConfiguration(unit.configuration)||
+    sameWeaponConfiguration(unit.configuration,DEFAULT_WEAPON_CONFIGURATION))return null;
+ const baseline=configuredWeaponProfile({serial:unit.serial,model},accessory);
+ if(!baseline)return null;
+ const recorded=configuredWeaponProfile({...unit,model},accessory);
+ if(!recorded)return 'Vista previa no disponible con el accesorio seleccionado.';
+ const fields=[['Daño de juego','damage'],['Capacidad','capacity'],['Reserva inicial','initialReserve']];
+ const changes=fields.filter(([,key])=>baseline.stats[key]!==recorded.stats[key])
+  .map(([label,key])=>label+' '+baseline.stats[key]+' → '+recorded.stats[key]);
+ return 'Vista previa de balance (no activa): '+(changes.length?changes.join(' · '):'Sin cambios en estos valores.');
 }
 export function createWeaponSerialView({anchor,getSim,getIndex,getWallet,getKey,onChange}){
  const panel=document.createElement('details');panel.id='armory-serials';panel.className='dossier-journal';panel.hidden=true;
@@ -37,7 +52,7 @@ export function createWeaponSerialView({anchor,getSim,getIndex,getWallet,getKey,
   const show=!!slot?.weapon&&options.length>0;
   panel.hidden=!show;
   if(!show){panel.open=false;signature='';return;}
-  const stamp=JSON.stringify([agent?.name,key,slot.weapon,options,selected,allowed,automatic]);
+  const stamp=JSON.stringify([agent?.name,key,slot.weapon,slot.accessory??null,options,selected,allowed,automatic]);
   if(signature===stamp)return;signature=stamp;
   const actual=options.find(u=>u.serial===(selected??automatic));
   summary.textContent='Ejemplar · '+(actual?serialOptionLabel(actual):'Asignación automática');
@@ -52,7 +67,8 @@ export function createWeaponSerialView({anchor,getSim,getIndex,getWallet,getKey,
   if(visual)mountWeaponAppearanceImages(preview,visual,{baseClass:'armory-serial-base',overlayClass:'armory-serial-overlay'});
   const appearance=visual?.label??'';
   const configuration=serialConfigurationLabel(actual);
-  note.textContent=(allowed?'El ejemplar elegido conserva su estado y se reserva al desplegar.':'Operación iniciada: selección bloqueada.')+(appearance?' · '+appearance:'')+(configuration?' · '+configuration:'');
+  const projected=serialGameProfilePreview(actual,slot.weapon,slot.accessory??null);
+  note.textContent=(allowed?'El ejemplar elegido conserva su estado y se reserva al desplegar.':'Operación iniciada: selección bloqueada.')+(appearance?' · '+appearance:'')+(configuration?' · '+configuration:'')+(projected?' · '+projected:'');
  }
  select.addEventListener('change',()=>{
   const value=select.value,serial=value===''?null:Number(value);

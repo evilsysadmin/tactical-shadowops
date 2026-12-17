@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {serialOptionLabel,serialAppearancePreview,serialConfigurationLabel} from '../src/weaponSerialView.js';
+import {serialOptionLabel,serialAppearancePreview,serialConfigurationLabel,serialGameProfilePreview} from '../src/weaponSerialView.js';
 test('serial selector displays condition and special edition only when identified',()=>{
  const unit={serial:52,condition:92,edition:{id:'selecta',sourceRun:12}};
  assert.equal(serialOptionLabel({...unit,identified:true}),'Unidad #52 · 92/100 · Serie Selecta');
@@ -41,4 +41,16 @@ test('briefing and rack share recorded game configuration wording and conceal un
  }
  assert.equal(serialConfigurationLabel(undefined),null);
  assert.equal(serialConfigurationLabel({identified:true}),'Configuración no disponible');
+});
+
+test('briefing game balance preview compares the exact known serial with the same accessory',()=>{
+ const unit={serial:3,identified:true,configuration:{version:1,caliber:'light',magazine:'compact'}};
+ assert.match(serialGameProfilePreview(unit,'mp5'),/Vista previa de balance \(no activa\):/);
+ assert.match(serialGameProfilePreview(unit,'mp5'),/Daño de juego.*Capacidad.*Reserva inicial/);
+ assert.notEqual(serialGameProfilePreview(unit,'mp5','optic'),serialGameProfilePreview(unit,'mp5'));
+ assert.equal(serialGameProfilePreview(unit,'mp5','extended-mag'),'Vista previa no disponible con el accesorio seleccionado.');
+ assert.equal(serialGameProfilePreview({...unit,identified:false},'mp5'),null);
+ assert.equal(serialGameProfilePreview({...unit,configuration:{version:99}},'mp5'),null);
+ assert.equal(serialGameProfilePreview({...unit,configuration:{version:1,caliber:'factory',magazine:'factory'}},'mp5'),null);
+ assert.equal(serialGameProfilePreview(unit,'missing'),null);
 });

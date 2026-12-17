@@ -26,7 +26,7 @@ test('skill dossier shows effective baseline and trained benefits from real rule
  assert.match(skillBenefit('intelligence',base),/3 AP o 2\.40 s/);
  const vet={resistance:80,marksmanship:80,stealth:80,medicine:80,intelligence:80};
  assert.equal(skillBenefit('resistance',vet),'80 · 130 HP máx.');
- assert.equal(skillBenefit('marksmanship',vet),'80 · +12% daño');
+ assert.equal(skillBenefit('marksmanship',vet),'80 · +12% daño · Apuntar: 2 AP');
  assert.match(skillBenefit('stealth',vet),/-12%.*1\.12 u/);
  assert.match(skillBenefit('medicine',vet),/36 HP botiquín · 41 HP reanimación/);
  assert.match(skillBenefit('intelligence',vet),/1 AP o 1\.85 s/);

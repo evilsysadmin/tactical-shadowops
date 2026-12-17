@@ -480,3 +480,9 @@
 #squad-stock .depot-live-rack .depot-rack-sprite[data-art-state=individual][data-family=smgs]{width:98%;}
 #squad-stock #stock-list .depot-live-rack .depot-rack-unit:hover .depot-rack-sprite[data-art-state=individual],#squad-stock #stock-list .depot-live-rack .depot-rack-unit[aria-pressed=true] .depot-rack-sprite[data-art-state=individual]{filter:brightness(1.12) drop-shadow(0 -1px 0 #e9c58b66) drop-shadow(1px 2px 1px #000b);}
 @media(max-width:600px){#squad-stock .depot-live-rack .depot-rack-sprite[data-art-state=individual]{filter:drop-shadow(1px 1px 1px #000a);}}
+/* Authored surfaces remain independent from the panorama and serial artwork. */
+#squad-stock [data-rack-materials=ready] .depot-rack-mount::before,#squad-stock [data-rack-materials=ready] .depot-rack-mount::after{width:12%;height:42%;top:19%;background:var(--rack-material-hook) center/contain no-repeat;border:0;border-radius:0;box-shadow:none;filter:drop-shadow(1px 2px 1px #0009);}
+#squad-stock [data-rack-materials=ready] .depot-rack-tag{background:var(--rack-material-plaque) center/100% 100% no-repeat;border-color:transparent;box-shadow:none;padding-inline:7px;}
+#squad-stock [data-rack-materials=ready] .depot-rack-unit[aria-pressed=true] .depot-rack-tag{outline:1px solid #e0c58a;outline-offset:1px;}
+#squad-stock #stock-list .depot-reserve[data-rack-materials=ready] .depot-reserve-slots{background:linear-gradient(#12170e38,#10160d66),var(--rack-material-pegboard) center/auto 256px repeat;}
+#squad-stock #stock-list .depot-reserve[data-rack-materials=ready] .depot-reserve-heading{background:linear-gradient(#10160d44,#10160d88),var(--rack-material-steel) center/cover no-repeat;}

@@ -61,3 +61,22 @@ test('recovered appearance seed survives field snapshot and drives model sprite 
  assert.equal(node.children[0].textContent,'#1 · «La Vieja»');
  assert.equal(fieldWeaponIdentity(snapshot,4,agent('Vega',{weapon:'kyonshang',lootWeapon:{guard:1}}),'primary'),null);
 });
+
+test('field identity captures independent recorded configuration per known reserved serial',()=>{
+ const custom={version:1,caliber:'light',magazine:'compact'};
+ const issued={...wallet,weaponInstances:{...wallet.weaponInstances,items:wallet.weaponInstances.items.map(i=>i.serial===1?{...i,configuration:custom}:i)}};
+ const snapshot=captureFieldWeaponIdentities(issued,1);
+ const first=fieldWeaponIdentity(snapshot,1,agent('Vega',{weapon:'kyonshang'}),'primary');
+ const second=fieldWeaponIdentity(snapshot,1,agent('Echo',{weapon:'kyonshang'}),'primary');
+ assert.deepEqual(first.configuration,custom);
+ assert.deepEqual(second.configuration,{version:1,caliber:'factory',magazine:'factory'});
+ assert.notEqual(first.configuration,custom);
+ const before=JSON.stringify(issued);
+ first.configuration.magazine='extended';
+ assert.equal(JSON.stringify(issued),before);
+ const resumed=captureFieldWeaponIdentities(issued,1);
+ assert.deepEqual(fieldWeaponIdentity(resumed,1,agent('Vega',{weapon:'kyonshang'}),'primary').configuration,custom);
+ assert.equal(fieldWeaponIdentity(resumed,1,agent('Vega',{weapon:'kyonshang',lootWeapon:{guard:1}}),'primary'),null);
+ const unknown={...issued,weaponInstances:{...issued.weaponInstances,items:issued.weaponInstances.items.map(i=>i.serial===1?{...i,identified:false}:i)}};
+ assert.equal(fieldWeaponIdentity(captureFieldWeaponIdentities(unknown,1),1,agent('Vega',{weapon:'kyonshang'}),'primary'),null);
+});

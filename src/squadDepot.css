@@ -406,6 +406,15 @@
 
 #squad-stock .depot-weapon-service-history{border-top:1px solid #565c4c;padding:6px 0;min-width:0}#squad-stock .depot-weapon-service-history summary{cursor:pointer;color:#d9c99e;font-size:.8rem;min-height:44px;align-content:center}#squad-stock .depot-weapon-service-history small{display:block;margin:4px 0}
 
+#squad-stock .depot-edit-actions{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;}
+#squad-stock #stock-list .depot-edit-remove[hidden]{display:none!important;}
+#squad-stock #stock-list .depot-edit-remove{border-color:#b08b65;color:#f1ce9b;}
+#squad-stock #stock-list .depot-edit-candidate{cursor:pointer;}
+#squad-stock #stock-list .depot-edit-candidate[aria-pressed=true]{border-color:#f4d28a;background:#3b3927;outline:1px solid #f4d28a;}
+#squad-stock #stock-list .depot-rack-empty{pointer-events:none;visibility:hidden;}
+#squad-stock #stock-list[data-rack-editing=true] .depot-rack-empty{visibility:visible;pointer-events:auto;color:#f4d28a;font-size:clamp(16px,2vw,28px);display:grid;place-items:center;}
+
+
 #squad-stock .depot-individual-art{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none}
 #squad-stock .depot-individual-art[hidden]{display:none}
 #squad-stock .depot-rack-sprite[data-art-state=individual]{background-image:none}

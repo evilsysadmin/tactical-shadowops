@@ -1,14 +1,17 @@
 // Lightweight fictional RPG morale: only currently perceived casualties count.
-// No accumulated hidden meter, random panic, or new saved state.
+// Cohesion is derived from current observations, never a hidden morale meter.
 export function guardShaken(guard,companions,visible){
  if(!(guard?.hp>0))return false;
  const required=guard.profile?.id==='patrol'?1:guard.profile?.id==='security'?2:Infinity;
  if(!Number.isFinite(required))return false;
- let count=0;
+ let losses=0,supported=false;
  for(const other of new Set(companions)){
-  if(other!==guard&&other.hp===0&&!other.stashed&&visible(other)&&++count>=required)return true;
+  if(other===guard||other.stashed||!visible(other))continue;
+  if(other.hp===0)losses++;
+  else if(other.hp>0&&other.profile?.id==='veteran')supported=true;
  }
- return false;
+ // A visible veteran provides one bounded morale buffer, never immunity.
+ return losses>=required+Number(supported);
 }
 
 // A single fictional morale reaction per patrol, if no defensive move was chosen.

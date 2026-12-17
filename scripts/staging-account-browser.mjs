@@ -152,7 +152,16 @@ export async function assertStagingAccountBrowser(browser){
   assert.equal(await page.locator('#mission-phase').textContent(),pausedPhase);
   await page.clock.setFixedTime(new Date());
   available=true;
-  await page.getByRole('button',{name:'Comprobar ahora'}).click();
+  // Automatic retry may restore the session while Playwright is trying to
+  // click the manual retry button. Both are legitimate recovery paths.
+  // Never swallow other errors or accept a recovery without the assertions below.
+  const retry=page.getByRole('button',{name:'Comprobar ahora'});
+  if(await retry.isVisible()){
+   try{await retry.click({timeout:3000});}
+   catch(error){if(error.name!=='TimeoutError')throw error;
+    await page.waitForFunction(()=>document.documentElement.dataset.sessionCheck==='verified'&&!document.body.inert,null,{timeout:15000});
+   }
+  }
   await page.locator('#game').waitFor({state:'visible',timeout:15000});
   assert.equal(await page.evaluate(()=>window.__tacticalSessionContinuity),'same-document');
   assert.equal(await page.locator('html').getAttribute('data-session-check'),'verified');

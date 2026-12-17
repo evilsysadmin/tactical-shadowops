@@ -203,3 +203,7 @@
 @media (hover:none) and (pointer:coarse) and (not (any-pointer:fine)){
  #inventory-container-organizer [data-container-zone=loose][data-empty=true]:not(:has(.field-container-destination:not(:disabled))){display:none}
 }
+
+#armory-serials .armory-serial-preview{position:relative;display:block;width:min(210px,100%);aspect-ratio:120/64;margin:4px auto;filter:drop-shadow(1px 3px 2px #0009)}
+#armory-serials .armory-serial-preview[hidden]{display:none}
+#armory-serials .armory-serial-preview img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none}

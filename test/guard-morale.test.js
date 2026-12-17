@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {guardShaken} from '../src/guardMorale.js';
+import {guardShaken,consumePatrolHesitation,patrolHesitating} from '../src/guardMorale.js';
 import {chooseGuardStep} from '../src/guardTactics.js';
 import {attackProtection} from '../src/cover.js';
 const guard=id=>({x:4,y:0,hp:100,profile:{id}});
@@ -26,4 +26,18 @@ test('shaken patrol considers real defensive cover even when healthy, never bypa
  assert.equal(chooseGuardStep(geometry,g,target,{shaken:true,occupied:()=>true}),null);
  assert.equal(chooseGuardStep(geometry,g,target,{shaken:true,maxStep:.5}),null);
  assert.equal(chooseGuardStep({...geometry,obstacles:[]},g,target,{shaken:true}),null);
+});
+
+test('patrol morale hesitation is bounded to one visible game reaction and persists in a snapshot',()=>{
+ const g=guard('patrol');
+ assert.equal(consumePatrolHesitation(g,3),false);
+ assert.equal(consumePatrolHesitation(g,3,{shaken:true,disrupted:true}),false);
+ assert.equal(consumePatrolHesitation(g,0,{shaken:true}),false);
+ assert.equal(consumePatrolHesitation(g,3,{shaken:true}),true);
+ assert.equal(patrolHesitating(g,3),true);
+ assert.equal(patrolHesitating(g,4),false);
+ const restored=JSON.parse(JSON.stringify(g));
+ assert.equal(consumePatrolHesitation(restored,4,{shaken:true}),false);
+ for(const id of ['security','specialist','veteran','unknown'])assert.equal(consumePatrolHesitation(guard(id),3,{shaken:true}),false);
+ assert.equal(patrolHesitating({...g,hp:0},3),false);
 });

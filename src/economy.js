@@ -1,7 +1,7 @@
 import {companyFromLegacyRoster,validateCompanyRoster,planCompanyDeployment,planCompanyCasualties} from './companyRoster.js';
 import {planCompanyHire,quoteCompanyHire} from './companyHiring.js';
 import {normalizeRecruitment,recruitmentQuote} from './mercenaryRecruitment.js';
-import {normalizeDeploymentSelection,planDeploymentSelection,deploymentSelectionMatchesMission} from './personnelDeployment.js';
+import {normalizeDeploymentSelection,deploymentCandidates,planDeploymentSelection,deploymentSelectionMatchesMission} from './personnelDeployment.js';
 import {normalizeSpecialOffer,nextSpecialOffer,specialOfferPlan} from './nexoSpecialEdition.js';
 import {sanitizeCampaignWounds} from './campaignMedical.js';
 import {mercenaryTreatmentQuote,mercenaryMedicalStamp} from './mercenaryMedical.js';
@@ -478,4 +478,14 @@ export function signStoredCompanyHire(storage,id,expected){
  if(!plan.ok)return reject(plan.reason);
  const next={...plan.wallet,companyCheckpoint:{legacyRevision,roster:plan.company}};
  return writeEconomy(storage,next)?{accepted:true,record:next,hire:plan.hire}:reject('storage');
+}
+
+ // Existing signed rosters only; reading the briefing never migrates or charges.
+export function readCompanyBriefing(storage){
+ const wallet=readEconomy(storage);
+ if(!Object.hasOwn(wallet,'companyCheckpoint'))return null;
+ const state=companyForSigning(storage,wallet);
+ if(!state.ok)return state;
+ const roster=state.checkpoint.roster,candidates=deploymentCandidates(roster,wallet);
+ return candidates?{ok:true,revision:roster.revision,selectedIds:roster.deployed.map(row=>row.serviceId),candidates}:{ok:false,reason:'invalid-personnel'};
 }

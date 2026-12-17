@@ -4,6 +4,7 @@ import {SPECIAL_EDITION} from './nexoSpecialEdition.js';
 import {ownedAppearanceSeed} from './lootAppearance.js';
 import {weaponAppearancePreview,mountWeaponAppearanceImages} from './weaponPatina.js';
 import {weaponDefinition} from './loadout.js';
+import {weaponConfigurationLabel} from './weaponConfiguration.js';
 // Use only the exact serial and approved fallback geometry. An unanalysed
 // unit must never leak its model or cosmetic details via this preview.
 export function serialAppearancePreview(unit,model){
@@ -16,6 +17,9 @@ export function serialAppearancePreview(unit,model){
 export function serialOptionLabel(unit){
  if(!unit.identified)return 'Unidad #'+unit.serial+' · Pendiente de análisis';
  return 'Unidad #'+unit.serial+(unit.nickname?' «'+unit.nickname+'»':'')+' · '+unit.condition+'/100'+(unit.edition?.id===SPECIAL_EDITION.id?' · '+SPECIAL_EDITION.name:'');
+}
+export function serialConfigurationLabel(unit){
+ return unit?.identified===true?weaponConfigurationLabel(unit.configuration):null;
 }
 export function createWeaponSerialView({anchor,getSim,getIndex,getWallet,getKey,onChange}){
  const panel=document.createElement('details');panel.id='armory-serials';panel.className='dossier-journal';panel.hidden=true;
@@ -47,7 +51,8 @@ export function createWeaponSerialView({anchor,getSim,getIndex,getWallet,getKey,
   preview.replaceChildren();preview.hidden=!visual;
   if(visual)mountWeaponAppearanceImages(preview,visual,{baseClass:'armory-serial-base',overlayClass:'armory-serial-overlay'});
   const appearance=visual?.label??'';
-  note.textContent=(allowed?'El ejemplar elegido conserva su estado y se reserva al desplegar.':'Operación iniciada: selección bloqueada.')+(appearance?' · '+appearance:'');
+  const configuration=serialConfigurationLabel(actual);
+  note.textContent=(allowed?'El ejemplar elegido conserva su estado y se reserva al desplegar.':'Operación iniciada: selección bloqueada.')+(appearance?' · '+appearance:'')+(configuration?' · '+configuration:'');
  }
  select.addEventListener('change',()=>{
   const value=select.value,serial=value===''?null:Number(value);

@@ -1,3 +1,4 @@
+import {operativeCallsign} from './campaignIdentity.js';
 import {serviceIdentity} from './operativeIdentity.js';
 import {canonicalDifficulty,difficultyModifiers,modifierLabel} from './difficultyModifiers.js';
 import {SKILLS,skillsFromTotals,maxHealth,strengthFromCareer,attributeTraining,attributeUpgradeQuote} from './skills.js';
@@ -137,7 +138,7 @@ export function applyMission(career,state,report,operation){
   if(typeof operation==='string'&&operation.trim()){
    after.journal=cleanJournal([{operation,mode:state.mode,mission:after.missions,success:report.success,clean:report.clean,xp:xp.total,rank:to.name,promoted:to.index>from.index,decorations:decorations.map(d=>d.id),standingExtraction:report.success&&a.hp>0&&!a.downed,difficulty,...(!report.success&&report.aborted===true?{aborted:true,casualty:a.hp<=0}:{})},...before.journal]);
   }
-  gains.push({name:a.name,xp:xp.total,items:xp.items,total:after.xp,rank:to.name,promoted:to.index>from.index,skills:newSkills,improved,unlocked,decorations});
+  gains.push({name:operativeCallsign(a),xp:xp.total,items:xp.items,total:after.xp,rank:to.name,promoted:to.index>from.index,skills:newSkills,improved,unlocked,decorations});
  });
  return {career:next,gains};
 }

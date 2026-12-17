@@ -1,3 +1,4 @@
+import {operativeCallsign} from './campaignIdentity.js';
 import {finalizedServiceLosses} from './operativeLossEvidence.js';
 import {missionEquipmentUse} from './equipmentUse.js';
 import {collectedSalvage,collectedWeaponSettlementRecords} from './missionSalvage.js';
@@ -134,7 +135,7 @@ export function operativeContributions(state,report){
  return state.agents.map((a,i)=>{
   const r=a.record||{},facts=[];
   const carried=Number.isInteger(a.carrying)?state.agents[a.carrying]:null;
-  if(report.success&&carried&&carried!==a&&carried.downed&&carried.carriedBy===i)facts.push('Extrajo a '+carried.name+' a cuestas');
+  if(report.success&&carried&&carried!==a&&carried.downed&&carried.carriedBy===i)facts.push('Extrajo a '+operativeCallsign(carried)+' a cuestas');
   if(report.success&&state.carrier===i)facts.push('Extrajo el expediente');
   const revives=count(r.revives),takedowns=count(r.takedowns),neutralizations=count(r.neutralizations),hacks=count(r.hacks),healing=count(r.healing);
   if(revives)facts.push(quantity(revives,'reanimación','reanimaciones'));
@@ -142,7 +143,7 @@ export function operativeContributions(state,report){
   else if(takedowns)facts.push(quantity(takedowns,'derribo silencioso','derribos silenciosos'));
   if(hacks)facts.push(quantity(hacks,'hackeo','hackeos'));
   if(healing)facts.push(healing+' HP recuperados mediante sus acciones');
-  return {name:a.name,facts,health:Math.max(0,a.hp),maxHealth:a.maxHp??100};
+  return {name:operativeCallsign(a),facts,health:Math.max(0,a.hp),maxHealth:a.maxHp??100};
  });
 }
 

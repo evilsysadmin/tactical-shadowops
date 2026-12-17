@@ -255,7 +255,7 @@ function renderLiveRack(room,container,group,options){
  const editSlots=stockNode('div','depot-edit-slots');editSlots.setAttribute('role','group');editSlots.setAttribute('aria-label','Posiciones del bastidor');
  const editPrompt=stockNode('p','depot-edit-prompt','Elige la posición que quieres modificar.');
  const editStatus=stockNode('p','depot-edit-status');editStatus.setAttribute('role','status');
- const editChoices=stockNode('div','depot-edit-choices');editChoices.hidden=true;
+ const editChoices=stockNode('div','depot-edit-choices');
  const search=stockNode('input','depot-edit-search');search.type='search';search.placeholder='Buscar arma o número de serie…';search.setAttribute('aria-label','Buscar arma para exponer');
  const matches=stockNode('div','depot-edit-matches');matches.setAttribute('role','group');matches.setAttribute('aria-label','Armas disponibles para la posición');
  editChoices.append(search,matches);editor.append(editHead,editPrompt,editSlots,editChoices,editStatus);
@@ -357,12 +357,19 @@ function renderLiveRack(room,container,group,options){
  const drawCandidates=()=>{
   const query=search.value.trim().toLocaleLowerCase('es');
   const displayed=current.main[editSlot];
-  const candidates=displayed?[...current.reserve,...current.main.filter(u=>u!==displayed)]:[];
+  const candidates=[...current.reserve,...current.main.filter(u=>u!==displayed)];
   const filtered=candidates.filter(u=>labelFor(u).toLocaleLowerCase('es').includes(query));
   matches.replaceChildren(...filtered.map(unit=>{
    const other=current.main.indexOf(unit);
    const button=stockNode('button','depot-edit-candidate');button.type='button';button.dataset.editCandidate=String(unit.serial);
-   button.append(stockNode('span','',labelFor(unit)),stockNode('small','',other>=0?'Intercambiar con posición '+(other+1):'En reserva'));
+   button.disabled=!displayed;
+   const sprite=stockNode('span','depot-rack-sprite');const identity=rackVisualIdentity(unit.visibleModel);
+   sprite.dataset.family=identity.family;sprite.dataset.artState='family-fallback';sprite.setAttribute('aria-hidden','true');
+   if(identity.model)sprite.dataset.visibleModel=identity.model;
+   mountRackCutout(sprite,identity);
+   const description=stockNode('span','depot-edit-candidate-copy');
+   description.append(stockNode('span','',labelFor(unit)),stockNode('small','',other>=0?'Intercambiar con posición '+(other+1):'En reserva'));
+   button.append(sprite,description);
    button.onclick=()=>placeUnit(unit.serial);return button;
   }));
   if(!filtered.length)matches.append(stockNode('p','','No hay armas que coincidan.'));
@@ -376,15 +383,15 @@ function renderLiveRack(room,container,group,options){
    button.onclick=()=>chooseSlot(index);return button;
   }));
   const selected=current.main[editSlot];
-  editPrompt.textContent=selected?'Posición '+(editSlot+1)+' · sustituir '+labelFor(selected):'Elige la posición que quieres modificar.';
-  editChoices.hidden=!selected;
-  if(selected)drawCandidates();
+  editPrompt.textContent=selected?'Posición '+(editSlot+1)+' · sustituir '+labelFor(selected):'Elige una posición del bastidor para colocar un arma.';
+  drawCandidates();
  };
  const chooseSlot=index=>{
   if(!editing||!current.main[index])return;
   editSlot=index;search.value='';editStatus.textContent='';drawEditor();
   for(const [i,button] of [...slots.children].entries())button.setAttribute('aria-pressed',String(i===index));
-  editChoices.scrollIntoView({block:'nearest'});search.focus({preventScroll:true});
+  if(!editSlots.getClientRects().length)search.focus({preventScroll:true});
+  else{editChoices.scrollIntoView({block:'nearest'});matches.querySelector('button:not(:disabled)')?.focus({preventScroll:true});}
  };
  const placeUnit=incoming=>{
   if(!editing||editSlot===null)return;
@@ -398,13 +405,18 @@ function renderLiveRack(room,container,group,options){
   clearRackSelection(container);updateWeaponInspection(container);
   editSlot=null;search.value='';draw();
   editStatus.textContent='Posición '+(position+1)+' actualizada. Cambio guardado.';
-  editSlots.querySelector('[data-edit-slot="'+position+'"]')?.focus({preventScroll:true});
+  const target=editSlots.getClientRects().length?editSlots.querySelector('[data-edit-slot="'+position+'"]'):slots.children[position];
+  target?.focus({preventScroll:true});
  };
  const startEdit=()=>{
   if(!canEdit)return;
   closeSwap(false);clearRackSelection(container);updateWeaponInspection(container);
   editing=true;editSlot=null;search.value='';editStatus.textContent='';editor.hidden=false;container.dataset.rackEditing='true';
-  draw();editor.scrollIntoView({block:'nearest'});editSlots.firstElementChild?.focus({preventScroll:true});
+  draw();
+  const target=editSlots.getClientRects().length?editSlots.firstElementChild:slots.firstElementChild;
+  target?.focus({preventScroll:true});
+  if(editSlots.getClientRects().length)editor.scrollIntoView({block:'nearest'});
+  else room.scrollIntoView({block:'nearest'});
  };
  const finishEdit=(restoreFocus=true)=>{
   if(!editing)return;
@@ -413,7 +425,8 @@ function renderLiveRack(room,container,group,options){
  };
  done.onclick=()=>finishEdit();
  search.oninput=drawCandidates;
- editor.onkeydown=event=>{if(event.key==='Escape'){event.preventDefault();event.stopPropagation();finishEdit();}};
+ const escapeEdit=event=>{if(editing&&event.key==='Escape'){event.preventDefault();event.stopPropagation();finishEdit();}};
+ editor.onkeydown=escapeEdit;rack.onkeydown=escapeEdit;counter.onkeydown=escapeEdit;picker.onkeydown=escapeEdit;
  editor.addEventListener('depot-close-editor',()=>finishEdit(false));
  const draw=()=>{
   slots.replaceChildren(...current.main.map(unit=>weaponButton(unit)));
@@ -480,7 +493,8 @@ function renderDepotRoom(container,groups,options){
  room.append(stations);
  const {reserve,editor,controls}=renderLiveRack(room,container,groups.find(group=>group.id==='weapons'),options);
  for(const id of ['accessories','ammo'])renderSupplyTags(room,container,groups.find(group=>group.id===id));
- container.append(room,controls,editor,reserve);
+ const scene=stockNode('div','depot-rack-scene');scene.append(room,controls,editor);
+ container.append(scene,reserve);
 }
 function selectDepotStation(container,id){
  if(id!=='weapons'&&container.dataset.rackEditing==='true')container.querySelector('.depot-inline-editor')?.dispatchEvent(new Event('depot-close-editor'));

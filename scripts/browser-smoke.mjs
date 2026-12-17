@@ -2363,6 +2363,13 @@ try{
   await editButton.click();
   assert.ok(await editor.isVisible());
   assert.equal(await editor.locator('[data-edit-slot]').count(),9);
+  assert.equal(await editor.locator('[data-edit-candidate]').count(),23,'inventory is visible as soon as editing opens');
+  assert.equal(await editor.locator('[data-edit-candidate]:enabled').count(),0,'select a position before changing display');
+  const rackBox=await rack.boundingBox(),panelBox=await editor.boundingBox();
+  assert.ok(panelBox.x>=rackBox.x+rackBox.width&&panelBox.y<rackBox.y+rackBox.height&&panelBox.y+panelBox.height>rackBox.y,'desktop editor stays beside the actual rack');
+  assert.ok(await rack.locator('[data-rack-serial]').first().isVisible());
+  assert.equal(await reserve.isVisible(),false);
+  await capture(rackPageSmoke,{path:'artifacts/squad-depot-side-editor-desktop.png'});
   await editor.getByRole('button',{name:'Terminar edición',exact:true}).click();
   assert.equal(await editor.isVisible(),false);
   await reserve.locator('.depot-reserve-heading').click();
@@ -2387,6 +2394,9 @@ try{
   assert.ok(await editor.isVisible());
   await editor.locator('[data-edit-slot="0"]').click();
   assert.equal(await editor.locator('[data-edit-candidate]').count(),22);
+  assert.equal(await editor.locator('[data-edit-candidate]:enabled').count(),22);
+  assert.equal(await rackPageSmoke.locator('#squad-stock').evaluate(node=>node.scrollWidth>node.clientWidth+1),false);
+  await capture(rackPageSmoke,{path:'artifacts/squad-depot-side-editor-mobile.png'});
   await editor.getByRole('searchbox').fill('#23');
   assert.equal(await editor.locator('[data-edit-candidate]').count(),1);
   await editor.getByRole('button',{name:'Terminar edición',exact:true}).click();
@@ -2466,7 +2476,7 @@ try{
   // the original demoted unit may have returned to the main rack.
   const reserveReplacement=Array.from({length:23},(_,i)=>i+1).find(serial=>!reordered.includes(serial));
   assert.ok(Number.isInteger(reserveReplacement));
-  await editor.locator('[data-edit-slot="0"]').click();
+  await rack.locator('[data-rack-serial="'+reordered[0]+'"]').click();
   await editor.getByRole('searchbox').fill('#'+reserveReplacement);
   await editor.locator('[data-edit-candidate="'+reserveReplacement+'"]').click();
   const finalOrder=[reserveReplacement,...reordered.slice(1)];

@@ -2110,7 +2110,7 @@ try{
   assert.ok(await archive.isHidden());
  }finally{await personnelPage.close();}
  // A signed recruit can swap into the briefing and survive an actual reload.
- const companyPage=await browser.newPage({viewport:{width:1280,height:800}});
+ const companyPage=await fullHudPage({viewport:{width:1280,height:800}});
  try{
   const key='tactical-shadowops:economy:v1';
   await companyPage.addInitScript(key=>{
@@ -2148,6 +2148,19 @@ try{
   const wallet=await companyPage.evaluate(key=>JSON.parse(localStorage.getItem(key)),key);
   assert.equal(wallet.balance,130);
   assert.equal(wallet.personnelDeployment.positions[0].serviceId,'merc-marea');
+  const mareaButton=companyPage.getByRole('button',{name:'Seleccionar Marea',exact:true});
+  await mareaButton.waitFor({state:'visible'});
+  await companyPage.locator('#abort-mission').waitFor({state:'visible',timeout:60000});
+  companyPage.once('dialog',dialog=>dialog.accept());
+  await companyPage.locator('#abort-mission').click();
+  await companyPage.locator('#report').waitFor({state:'visible',timeout:60000});
+  assert.match(await companyPage.locator('#report-squad').textContent(),/Marea/);
+  const closed=await companyPage.evaluate(key=>JSON.parse(localStorage.getItem(key)),key);
+  assert.equal(closed.settled,1);
+  assert.equal(closed.balance,130);
+  assert.equal(Object.hasOwn(closed,'personnelDeployment'),false);
+  assert.ok(closed.companyCheckpoint.roster.members.some(row=>row.serviceId==='merc-marea'));
+  assert.equal(closed.companyCheckpoint.roster.fallen.length,0);
  }finally{await companyPage.close();}
  // Clinic transaction through the real hideout dialog and a persisted wound fixture.
  const clinicPage=await browser.newPage({viewport:{width:390,height:844}});

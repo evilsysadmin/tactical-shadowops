@@ -92,3 +92,13 @@ test('refined rack models preserve distinct silhouettes, accents and determinist
  }
  assert.equal(new Set(['glock17','p226','mp5'].map(model=>individualWeaponSprite(model,14).svg)).size,3);
 });
+
+test('all pistol sprites use refined contrast accents without changing cosmetic identity',()=>{
+ for(const model of ARMORY.filter(w=>w.category==='pistols')){
+  const base=individualWeaponSprite(model.id,14),veteran=individualWeaponSprite(model.id,14,500);
+  assert.match(base.svg,/stroke="#777c72"/,model.id);
+  assert.equal(weaponAppearancePreview(model.id,'pistols',14).overlay,base.svg);
+  assert.notEqual(base.svg,veteran.svg);
+  assert.match(veteran.label,/Pátina de servicio: 4 marcas/);
+ }
+});

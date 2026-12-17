@@ -32,3 +32,7 @@ procedencia, apariencia, historial ni cantidades de inventario.
 
 Las configuraciones de juego no representan instrucciones de modificación
 de armamento real.
+
+## Proyección de balance (segunda entrega)
+
+`configuredWeaponProfile` es la función pura para futuras vistas y despliegues. Mantiene el comportamiento anterior con configuración de serie, devuelve una clasificación de munición de juego y conserva la suma de carga y reserva. El cargador y el perfil de calibre no se pisan entre sí. Un cargador personalizado no se acumula con el antiguo accesorio de cargador ampliado. No se muestran estadísticas de ejemplares sin identificar. Los perfiles son provisionales y todavía no habilitan cambios en partidas ni compras.

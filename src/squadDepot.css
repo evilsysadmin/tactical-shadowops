@@ -335,6 +335,8 @@
 #squad-stock #stock-list .depot-inline-editor{grid-column:1/-1;min-width:0;display:grid;gap:12px;padding:12px;background:#1a231c;border:1px solid #9a8b67;color:#e5d7b6;}
 #squad-stock #stock-list .depot-inline-editor[hidden],#squad-stock .depot-edit-choices[hidden],#squad-stock .depot-edit-status:empty{display:none!important;}
 #squad-stock #stock-list[data-rack-editing=true] .depot-reserve,#squad-stock #stock-list[data-rack-editing=true] #depot-shelf-weapons{display:none!important;}
+/* The editor owns its close button and slot controls until editing ends. */
+#squad-stock #stock-list[data-rack-editing=true] .depot-rack-controls{display:none;}
 #squad-stock .depot-edit-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;}
 #squad-stock .depot-edit-head h3,#squad-stock .depot-edit-prompt,#squad-stock .depot-edit-status{margin:0;font-size:.88rem;}
 #squad-stock .depot-edit-slots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;}
@@ -360,9 +362,10 @@
    accessories/ammo side of the panorama. Mobile keeps the large slot targets. */
 #squad-stock #stock-list .depot-rack-scene{position:relative;grid-column:1/-1;min-width:0;}
 #squad-stock #stock-list .depot-rack-scene .depot-inline-editor{box-sizing:border-box;}
-#squad-stock #stock-list .depot-edit-candidate{grid-template-columns:52px minmax(0,1fr);align-items:center;}
+#squad-stock #stock-list .depot-edit-candidate{grid-template-columns:52px minmax(0,1fr);align-items:center;height:auto;min-height:60px;line-height:1.3;}
 #squad-stock .depot-edit-candidate .depot-rack-sprite{width:52px;height:36px;transform:none;}
-#squad-stock .depot-edit-candidate-copy{display:grid;min-width:0;gap:3px;}
+#squad-stock .depot-edit-candidate-copy{display:grid;min-width:0;gap:3px;align-content:center;overflow-wrap:anywhere;}
+#squad-stock .depot-edit-candidate-copy small{line-height:1.3;}
 #squad-stock #stock-list .depot-edit-candidate:disabled{opacity:.72;cursor:default;}
 #squad-stock #stock-list[data-rack-editing=true] .depot-live-rack .depot-rack-unit{outline:1px dashed #c3ad79;outline-offset:-1px;}
 #squad-stock #stock-list[data-rack-editing=true] .depot-live-rack .depot-rack-unit[aria-pressed=true]{outline:2px solid #f4d28a;background:#d7bf8033;}
@@ -370,12 +373,17 @@
  #squad-stock #stock-list .depot-rack-scene .depot-inline-editor{position:absolute;z-index:5;left:38%;right:1%;top:8px;bottom:64px;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;gap:8px;overflow:auto;background:#18221af5;box-shadow:0 6px 24px #000b;}
  #squad-stock #stock-list .depot-rack-scene .depot-edit-slots{display:none;}
  #squad-stock .depot-rack-scene .depot-edit-choices{grid-template-rows:auto minmax(0,1fr);min-height:0;}
- #squad-stock .depot-rack-scene .depot-edit-matches{max-height:none;min-height:0;align-content:start;}
+ #squad-stock .depot-rack-scene .depot-edit-matches{max-height:none;min-height:0;align-content:start;grid-auto-rows:max-content;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));}
  #squad-stock #stock-list[data-rack-editing=true] .depot-station:not([data-depot-station=weapons]),#squad-stock #stock-list[data-rack-editing=true] .depot-supply-tags{visibility:hidden;}
 }
 @media(max-width:900px){
  #squad-stock #stock-list .depot-rack-scene .depot-inline-editor{position:static;}
 }
+
+#squad-stock .depot-patina-overlay{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none}
+#squad-stock .depot-rack-sprite[data-art-state=model] .depot-patina-overlay{display:none}
+#squad-stock .depot-individual-preview{width:min(220px,100%);height:104px;justify-self:start;transform:none}
+#squad-stock .depot-record .depot-patina-label{color:#c6b994}
 
 /* The station plaque itself is the edit entry. Keep the mobile inspection
    picker, but no redundant desktop toolbar when the station can edit. */
@@ -388,4 +396,10 @@
 }
 @media(min-width:901px){
  #squad-stock #stock-list .depot-rack-scene:has(.depot-rack-controls[data-station-editor=true]) .depot-inline-editor{bottom:8px;}
+}
+
+/* The weapon-station button must have its own unobstructed hit target:
+   the physical serial buttons above it remain independently inspectable. */
+@media(min-width:601px){
+ #squad-stock #stock-list .depot-station[data-rack-editor-entry=true]{top:69%;height:18%;min-height:44px;padding:0 2%;align-items:center;}
 }

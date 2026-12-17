@@ -2381,6 +2381,7 @@ try{
   const editor=rackPageSmoke.locator('.depot-inline-editor');
   await editButton.click();
   assert.ok(await editor.isVisible());
+  assert.equal(await editButton.getAttribute('aria-expanded'),'true');
   assert.equal(await editor.locator('[data-edit-slot]').count(),9);
   assert.equal(await editor.locator('[data-edit-candidate]').count(),23,'inventory is visible as soon as editing opens');
   assert.equal(await editor.locator('[data-edit-candidate]:enabled').count(),0,'select a position before changing display');

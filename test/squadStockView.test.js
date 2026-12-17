@@ -250,3 +250,16 @@ test('rack inspection uses exact serial stats and recorded service without expos
  assert.equal(rackInspectionFacts({...unit,serviceRecord:undefined},{}).service,null);
  assert.equal(rackInspectionFacts(undefined,{}),null);
 });
+
+test('serial dossier describes recorded configuration without claiming combat activation',async()=>{
+ const {rackConfigurationLabel,rackInspectionFacts}=await import('../src/squadStockView.js');
+ const unit={serial:3,model:'mp5',condition:81};
+ assert.equal(rackConfigurationLabel(unit),'Configuración de serie');
+ const configured={...unit,configuration:{version:1,caliber:'light',magazine:'compact'}};
+ assert.match(rackConfigurationLabel(configured),/Ligero.*Compacto.*No activo en combate/);
+ assert.equal(rackConfigurationLabel({...configured,identified:false}),null);
+ assert.equal(rackConfigurationLabel({...configured,model:'unknown'}),null);
+ assert.equal(rackConfigurationLabel({...configured,configuration:{version:99}}),'Configuración no disponible');
+ assert.deepEqual(rackInspectionFacts(configured,{}),rackInspectionFacts(unit,{}));
+ assert.equal(rackConfigurationLabel({...unit,configuration:{version:1,caliber:'factory',magazine:'factory'}}),'Configuración de serie');
+});

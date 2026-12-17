@@ -46,3 +46,43 @@ export function planRackPlacement(units,preferred,slot,incoming){
  serials[slot]=incoming;
  return serials;
 }
+
+// Explicit layouts keep nine physical positions, including deliberately empty
+// ones. Legacy arrays retain their historical automatic-fill behavior.
+function validSlots(slots){
+ if(!Array.isArray(slots)||slots.length!==MAIN_RACK_CAPACITY)return false;
+ const ids=slots.filter(n=>n!==null);
+ return ids.every(n=>Number.isSafeInteger(n)&&n>0)&&new Set(ids).size===ids.length;
+}
+export function readRackLayout(storage){
+ try{
+  const value=JSON.parse(storage?.getItem(RACK_DISPLAY_KEY)??'[]');
+  return value?.version===2&&validSlots(value.slots)?value:normalizeRackPreference(value);
+ }catch{return [];}
+}
+export function rackLayout(units,preferred=[]){
+ const legacy=splitRackInventory(units,preferred);
+ const valid=units.every(u=>Number.isSafeInteger(u.serial)&&u.serial>0)&&new Set(units.map(u=>u.serial)).size===units.length;
+ if(!valid||preferred?.version!==2||!validSlots(preferred.slots)){
+  return {...legacy,slots:Array.from({length:MAIN_RACK_CAPACITY},(_,i)=>legacy.main[i]??null)};
+ }
+ const bySerial=new Map(units.map(u=>[u.serial,u]));
+ const slots=preferred.slots.map(serial=>bySerial.get(serial)??null);
+ const main=slots.filter(Boolean),selected=new Set(main);
+ return {slots,main,reserve:units.filter(u=>!selected.has(u))};
+}
+export function planRackLayout(units,preferred,slot,incoming){
+ if(!Array.isArray(units)||!units.every(u=>Number.isSafeInteger(u.serial)&&u.serial>0)||
+  new Set(units.map(u=>u.serial)).size!==units.length||!Number.isInteger(slot)||slot<0||slot>=MAIN_RACK_CAPACITY||
+  (incoming!==null&&!units.some(u=>u.serial===incoming)))return null;
+ const slots=rackLayout(units,preferred).slots.map(u=>u?.serial??null);
+ if(slots[slot]===incoming)return null;
+ const source=incoming===null?-1:slots.indexOf(incoming);
+ if(source>=0)slots[source]=slots[slot];
+ slots[slot]=incoming;
+ return {version:2,slots};
+}
+export function writeRackLayout(storage,layout){
+ if(!storage||layout?.version!==2||!validSlots(layout.slots))return false;
+ try{storage.setItem(RACK_DISPLAY_KEY,JSON.stringify(layout));return true;}catch{return false;}
+}

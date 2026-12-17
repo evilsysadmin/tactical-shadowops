@@ -25,3 +25,6 @@
 .personnel-contact summary strong{font:700 19px Georgia,serif}
 .personnel-contact summary small{display:block;margin:4px 0 0 16px}
 @media(max-width:600px){#personnel-contacts{grid-template-columns:minmax(0,1fr)}}
+
+.personnel-aptitudes{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;margin:6px 0;font-size:12px;border-top:1px solid #a9a087;padding-top:6px}
+.personnel-aptitudes dt{overflow-wrap:anywhere}.personnel-aptitudes dd{margin:0;font:700 12px/1.5 ui-monospace,monospace;color:#416343;white-space:nowrap}.personnel-file .personnel-aptitude-note{font-size:11px;color:#4e5944}

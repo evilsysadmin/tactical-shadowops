@@ -2101,6 +2101,7 @@ try{
   assert.match(await marea.locator('summary').textContent(),/Firma prevista: 70 CR/);
   await marea.locator('summary').press('Enter');
   assert.match(await marea.locator('p:visible').first().textContent(),/enfermería/);
+  assert.match(await marea.locator('[data-contact-aptitudes=marea]').textContent(),/Medicina62.*Inteligencia54/);
   assert.equal(await archive.locator('#personnel-active [data-service-id]').count(),2);
   for(const [width,height] of [[360,800],[1280,720]]){
    await personnelPage.setViewportSize({width,height});

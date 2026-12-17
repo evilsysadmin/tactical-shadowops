@@ -1,0 +1,18 @@
+version: 2
+updates:
+  # Version updates only; existing security settings remain unchanged.
+  - package-ecosystem: docker
+    directories:
+      - "/"
+      - "/backend"
+      - "/server"
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 2
+    groups:
+      base-images:
+        patterns: ["*"]
+        group-by: dependency-name
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]

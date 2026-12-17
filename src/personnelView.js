@@ -1,5 +1,6 @@
 import {recruitmentContacts,normalizeRecruitment} from './mercenaryRecruitment.js';
 import {validateRoster} from './operativeRoster.js';
+import {companyDeployment,validateCompanyRoster} from './companyRoster.js';
 import {operativeCareer,rankFor} from './career.js';
 // Character copy is attached to a person, never to a reused squad slot.
 const FOUNDERS=Object.freeze({
@@ -9,17 +10,27 @@ const FOUNDERS=Object.freeze({
 
 export function personnelIdentity(row){
  const founder=Object.hasOwn(FOUNDERS,row.serviceId)?FOUNDERS[row.serviceId]:null;
- return {name:row.slot,tag:founder?.tag??'Relevo de escuadra',history:founder?.history??null};
+ const hire=recruitmentContacts.find(profile=>'merc-'+profile.id===row.serviceId);
+ return {name:row.callsign??row.slot,tag:founder?.tag??hire?.trade??'Relevo de escuadra',history:founder?.history??hire?.history??null};
 }
 // Read-only projection of the canonical roster. Never infer deaths from a
 // journal or transfer service history from a callsign to its replacement.
-export function personnelArchive(roster,career){
+export function personnelArchive(roster,career,wallet){
  const current=validateRoster(roster);
  if(!current)return null;
  const file=row=>{
   const service=operativeCareer(career,row);
   return {...row,rank:rankFor(service.xp).name,xp:service.xp,missions:service.missions,successes:service.successes};
  };
+ const checkpoint=wallet?.companyCheckpoint;
+ if(checkpoint?.legacyRevision===current.revision){
+  const company=validateCompanyRoster(checkpoint.roster);
+  if(company){
+   const lineup=companyDeployment(company);
+   return {active:[...lineup.deployed.filter(row=>row.serviceId!==null).map(file),...lineup.reserve.map(row=>file({...row,reserve:true}))],
+    fallen:company.fallen.map(file).reverse()};
+  }
+ }
  return {active:current.active.map(file),fallen:current.fallen.map(file).reverse()};
 }
 // Read-only contact directory: a signed contract is not proof of readiness,
@@ -31,14 +42,14 @@ export function personnelContactDirectory(wallet){
  const signed=new Set(ledger?.hired.map(row=>row.id)??[]);
  return recruitmentContacts.map(profile=>({...profile,contractStatus:!ledger?'unknown':signed.has(profile.id)?'signed':'unsigned'}));
 }
-export function createPersonnelView(el,read){
+export function createPersonnelView(el,read,actions){
  const dialog=el('personnel-archive');
  const make=(row,fallen)=>{
   const doc=dialog.ownerDocument,article=doc.createElement('article');
   article.className='personnel-file';article.dataset.serviceId=row.serviceId;
   const title=doc.createElement('h4'),stamp=doc.createElement('small'),career=doc.createElement('p'),origin=doc.createElement('p');
   const identity=personnelIdentity(row);title.textContent=identity.name;
-  stamp.textContent=fallen?'CAÍDO':'EN SERVICIO';
+  stamp.textContent=fallen?'CAÍDO':row.reserve?'EN RESERVA':'EN SERVICIO';
   career.textContent=row.rank+' · '+row.xp+' XP · '+row.successes+'/'+row.missions+' operaciones completadas';
   origin.className='personnel-origin';origin.textContent=identity.tag;
   article.append(stamp,title,origin,career);
@@ -47,7 +58,7 @@ export function createPersonnelView(el,read){
   return article;
  };
  const contacts=el('personnel-contacts');
- const renderContacts=wallet=>{
+ const renderContacts=(wallet,openContact)=>{
  contacts.replaceChildren();
  for(const profile of personnelContactDirectory(wallet)){
   const doc=dialog.ownerDocument,file=doc.createElement('details'),label=doc.createElement('summary'),history=doc.createElement('p'),terms=doc.createElement('p');
@@ -57,20 +68,34 @@ export function createPersonnelView(el,read){
   const contract=doc.createElement('small');contract.dataset.contractStatus=profile.contractStatus;
   contract.textContent=profile.contractStatus==='signed'?'Contrato registrado':profile.contractStatus==='unsigned'?'Firma prevista: '+profile.fee+' CR':'Estado del contrato no disponible';label.append(contract);
   history.textContent=profile.history;terms.className='personnel-origin';terms.textContent=profile.terms;
-  file.append(label,history,terms);contacts.append(file);
+  file.append(label,history,terms);
+  if(actions&&profile.contractStatus==='unsigned'){
+   const quote=actions.quote(profile.id);
+   const button=doc.createElement('button');button.type='button';button.className='secondary';
+   button.dataset.hireContact=profile.id;button.textContent='Fichar · '+profile.fee+' CR';button.disabled=!quote.ok;
+   button.onclick=()=>{
+    if(!actions.confirm('¿Fichar a '+profile.alias+' por '+quote.cost+' CR? Entrará en reserva.'))return;
+    const result=actions.hire(profile.id,quote);
+    render(profile.id,result.accepted?profile.alias+' entra en reserva · Saldo: '+result.record.balance+' CR':'No se ha fichado ni cobrado. Revisa los fondos y el estado de la plantilla.');
+    contacts.querySelector('[data-contact="'+profile.id+'"] summary')?.focus();
+   };
+   file.append(button);
+  }
+  file.open=profile.id===openContact;contacts.append(file);
  }
  };
- return {open(){
-  const {roster,career,wallet}=read(),archive=personnelArchive(roster,career);
+ function render(openContact,message){
+  const {roster,career,wallet}=read(),archive=personnelArchive(roster,career,wallet);
   const active=el('personnel-active'),fallen=el('personnel-fallen'),status=el('personnel-status');
-  active.replaceChildren();fallen.replaceChildren();renderContacts(wallet);
+  active.replaceChildren();fallen.replaceChildren();renderContacts(wallet,openContact);
   if(!archive){status.textContent='Registro de personal no disponible. Revisa el guardado.';}
   else{
-   status.textContent=archive.active.length+' en servicio · '+archive.fallen.length+' bajas registradas';
+   const reserves=archive.active.filter(row=>row.reserve).length;
+   status.textContent=(message?message+' · ':'')+(archive.active.length-reserves)+' en servicio · '+reserves+' en reserva · '+archive.fallen.length+' bajas registradas';
    active.append(...archive.active.map(row=>make(row,false)));
    if(archive.fallen.length)fallen.append(...archive.fallen.map(row=>make(row,true)));
    else fallen.textContent='No hay bajas registradas.';
   }
-  dialog.showModal();
- }};
+ }
+ return {open(){render();dialog.showModal();}};
 }

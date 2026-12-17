@@ -21,10 +21,13 @@ export function chooseGuardTarget(geometry,guard,candidates,{range=5,turnBased=f
   .sort((a,b)=>distance(guard,a)-distance(guard,b));
  const nearest=eligible[0];
  if(!nearest||!turnBased||!['specialist','veteran'].includes(guard.profile?.id)||eligible.includes(escort))return nearest;
+ // Veterans distinguish critical in-game HP only as a tie-break between equally exposed contacts.
+ const critical=a=>a.hp<=.25*(Number.isFinite(a.maxHp)&&a.maxHp>0?a.maxHp:100);
+ const veteran=guard.profile?.id==='veteran';
  let best=nearest,bestProtection=attackProtection(geometry,guard,nearest).multiplier;
  for(const candidate of eligible.slice(1)){
   const protection=attackProtection(geometry,guard,candidate).multiplier;
-  if(protection>bestProtection){best=candidate;bestProtection=protection;}
+  if(protection>bestProtection||(veteran&&protection>0&&protection===bestProtection&&critical(candidate)&&!critical(best))){best=candidate;bestProtection=protection;}
  }
  return best;
 }

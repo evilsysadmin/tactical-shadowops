@@ -29,8 +29,8 @@ export function chooseGuardTarget(geometry,guard,candidates,{range=5,turnBased=f
  return best;
 }
 
-export function chooseGuardStep(geometry,guard,target,{range=5,occupied=()=>false,maxStep=GUARD_TACTICS.maxStep,knownThreats=[]}={}){
- if(guard.hp<=0||guard.hp>guardCoverThreshold(guard)||target.hp<=0||distance(guard,target)>range||!geometry.sight(guard,target))return null;
+export function chooseGuardStep(geometry,guard,target,{range=5,occupied=()=>false,maxStep=GUARD_TACTICS.maxStep,knownThreats=[],shaken=false}={}){
+ if(guard.hp<=0||guard.hp>(shaken?100:guardCoverThreshold(guard))||target.hp<=0||distance(guard,target)>range||!geometry.sight(guard,target))return null;
  const own=attackProtection(geometry,target,guard).multiplier,other=attackProtection(geometry,guard,target).multiplier;
  // Experienced profiles account for additional contacts they can currently see.
  // Never inspect hidden, fallen or out-of-range operatives.
@@ -44,7 +44,7 @@ export function chooseGuardStep(geometry,guard,target,{range=5,occupied=()=>fals
    const angle=i*Math.PI/4,p={x:guard.x+radius*Math.cos(angle),y:guard.y+radius*Math.sin(angle)};
    if(occupied(p)||!geometry.clearTravel(guard,p)||distance(p,target)>range||!geometry.sight(p,target))continue;
    const nextOwn=attackProtection(geometry,target,p).multiplier,nextOther=attackProtection(geometry,p,target).multiplier;
-   if(nextOwn>own||nextOther<other)continue;
+   if(nextOwn>own||nextOther<other||(shaken&&nextOwn>=own))continue;
    const secondaryGains=threats.map(t=>t.protection-attackProtection(geometry,t.target,p).multiplier);
    if(secondaryGains.some(gain=>gain<0))continue;
    // Bounded bonus: extra known contacts may justify a defensive step, but

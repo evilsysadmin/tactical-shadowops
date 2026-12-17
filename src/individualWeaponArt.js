@@ -4,27 +4,27 @@ import {weaponPatina,weaponServicePatina,weaponPatinaLabel} from './weaponPatina
 // against the same viewBox as its base. No external assets or runtime fetch.
 const ART=Object.freeze({
  kyonshang:Object.freeze({
-  frame:'M15 14L103 14 107 19 107 28 72 30 63 36 52 36 47 56 26 54 31 30 15 27Z',
-  metal:'M15 14H103L107 19V28L16 27Z',
+  frame:'M16 14L97 14 103 20 103 28 70 30 63 35 52 36 47 56 26 54 31 30 16 27Z',
+  metal:'M16 14H97L103 20V28L16 27Z',
   grip:'M32 31L51 34 44 53 28 52Z',
   guard:'M53 30L76 30 70 40 56 40Z',
-  detail:'M20 17H100M18 25H103M82 17V24M86 17V24M90 17V24M94 17V24M35 10H41M96 10H101',
+  detail:'M20 17H96M18 25H100M79 17V24M83 17V24M87 17V24M91 17V24',
   wear:{x:36,y:17,width:38,height:7}
  }),
  sidearm:Object.freeze({
-  frame:'M15 12L103 12 108 16 108 27 73 30 64 34 53 35 46 58 26 56 31 30 15 26Z',
-  metal:'M15 12H103L108 16V26L16 25Z',
-  grip:'M33 31Q43 30 51 35L44 54 28 53Z',
+  frame:'M13 16Q17 12 27 12H101L110 17V26L76 30 66 35 54 35 49 58 25 56 29 32 19 30 13 25Z',
+  metal:'M15 16Q17 12 27 12H101L110 17V26L16 25Z',
+  grip:'M33 33Q43 30 51 35L45 54 28 53Z',
   guard:'M53 30L76 29Q73 42 57 42L53 39Z',
-  detail:'M17 15H104M26 19H68M19 24H105M82 15V24M86 15V24M90 15V24M94 15V24M24 9H32M97 9H103',
+  detail:'M23 15H103M28 19H71M19 24H105M82 15V24M86 15V24M90 15V24M94 15V24',
   wear:{x:32,y:14,width:43,height:10}
  }),
  glock17:Object.freeze({
-  frame:'M12 12H105L108 17V28H76L64 34 53 35 47 58 25 55 30 29H12Z',
-  metal:'M12 12H105L108 17V27H12Z',
-  grip:'M31 31L51 34 44 54 28 52Z',
+  frame:'M12 11H104L107 14V29H78L66 34 55 36 52 58 28 58 29 53 32 30H12Z',
+  metal:'M12 11H104L107 14V27H12Z',
+  grip:'M34 33L52 36 49 54 31 54Z',
   guard:'M53 30H77L76 39 70 42H55Z',
-  detail:'M15 15H104M15 26H104M78 15V24M82 15V24M86 15V24M90 15V24M94 15V24M23 9H29M97 9H103',
+  detail:'M15 14H103M15 25H104M76 14V24M80 14V24M84 14V24M88 14V24M92 14V24',
   wear:{x:32,y:15,width:40,height:8}
  })
 });
@@ -49,7 +49,6 @@ export function individualWeaponSprite(model,seed,uses=0){
  '<path d="'+a.metal+'" fill="url(#metal)" stroke="#202723" stroke-width=".8"/>'+
  '<path d="'+a.grip+'" fill="'+profile.gripColor+'" stroke="#151b17" stroke-width="1"/><path d="'+a.grip+'" fill="url(#shade)"/><path d="'+a.grip+'" fill="url(#texture)"/>'+
  '<path d="'+a.detail+'" fill="none" stroke="#171e1c" stroke-width="1.25"/><path d="'+a.detail+'" fill="none" stroke="#a3a89a" stroke-width=".45" opacity=".4" transform="translate(0 -.65)"/>'+
- '<path d="M35 35l10 3M32 49l10 3" stroke="#a4a493" opacity=".24" stroke-width=".7"/>'+
  '<g clip-path="url(#metalMask)">'+scratches+'</g></g></svg>';
  return {model,svg,url:'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg),label:weaponPatinaLabel(seed,uses)};
 }

@@ -403,3 +403,5 @@
 @media(min-width:601px){
  #squad-stock #stock-list .depot-station[data-rack-editor-entry=true]{top:69%;height:18%;min-height:44px;padding:0 2%;align-items:center;}
 }
+
+#squad-stock .depot-weapon-service-history{border-top:1px solid #565c4c;padding:6px 0;min-width:0}#squad-stock .depot-weapon-service-history summary{cursor:pointer;color:#d9c99e;font-size:.8rem;min-height:44px;align-content:center}#squad-stock .depot-weapon-service-history small{display:block;margin:4px 0}

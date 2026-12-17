@@ -1,6 +1,7 @@
 import {validWeaponNickname} from './weaponNickname.js';
 import {validSpecialEdition} from './nexoSpecialEdition.js';
 import {validMarkingVisibility} from './equipmentMarkings.js';
+import {validWeaponServiceRecord} from './weaponServiceValidation.js';
 // Fictional game inventory, not specifications of real equipment.
 // One durable identity per owned unit. Never replace a damaged unit with
 // a fresh instance merely because a saved count or slot changes.
@@ -25,6 +26,7 @@ export function validateWeaponInstances(counts,ledger){
   if(!item||!Number.isSafeInteger(item.serial)||item.serial<1||item.serial>=ledger.nextSerial||seen.has(item.serial)||!safeCondition(item.condition)||(Object.hasOwn(item,'identified')&&typeof item.identified!=='boolean')||(Object.hasOwn(item,'markingVisibility')&&!validMarkingVisibility(item.markingVisibility))||!expected.has(item.model))return false;
   if(Object.hasOwn(item,'nickname')&&!validWeaponNickname(item.nickname))return false;
   if(Object.hasOwn(item,'salvageFinder')&&!validSalvageFinder(item.salvageFinder))return false;
+  if(Object.hasOwn(item,'serviceRecord')&&!validWeaponServiceRecord(item.serviceRecord))return false;
   if(Object.hasOwn(item,'salvageRun')&&(!Number.isSafeInteger(item.salvageRun)||item.salvageRun<1))return false;
   if(Object.hasOwn(item,'edition')){if(!validSpecialEdition(item.edition,item.model)||editions.has(item.edition.sourceRun))return false;editions.add(item.edition.sourceRun);}
   seen.add(item.serial);expected.set(item.model,expected.get(item.model)-1);

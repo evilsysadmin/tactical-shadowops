@@ -2727,6 +2727,13 @@ try{
   assert.equal(await offer.locator('.nexo-offer-fee > strong').textContent(),'90 CR');
   assert.ok(await offer.locator('.nexo-offer-actions [data-nexo-accept]').isVisible());
   assert.equal(await offer.locator('.nexo-offer-details').evaluate(e=>e.open),false);
+  const archiveDesk=await offer.evaluate(file=>{
+   const desk=file.closest('.nexo-service-list'),style=getComputedStyle(desk);
+   const bounds=desk.getBoundingClientRect(),folder=file.getBoundingClientRect();
+   return {background:style.backgroundImage,deskWidth:desk.clientWidth,scrollWidth:desk.scrollWidth,inside:folder.left>=bounds.left&&folder.right<=bounds.right+1};
+  });
+  assert.match(archiveDesk.background,/repeating-linear-gradient/,'contract folder rests on the illustrated desk surface');
+  assert.ok(archiveDesk.inside&&archiveDesk.scrollWidth<=archiveDesk.deskWidth+1,'archive desk retains horizontal containment');
   await captureNexo(patronPage,'contract-1280');
   assert.match(await files.locator('option:checked').textContent(),/^\d{2}\/\d{2} · /);
   for(const width of [360,390,430]){

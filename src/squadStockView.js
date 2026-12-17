@@ -1,5 +1,5 @@
 import {mountDepotArt} from './depotArt.js';
-import {visibleWeaponConfiguration,GAME_CALIBER_PROFILES,GAME_MAGAZINE_PROFILES} from './weaponConfiguration.js';
+import {visibleWeaponConfiguration,weaponConfigurationLabel} from './weaponConfiguration.js';
 import {renderWeaponService,weaponServiceSummary} from './weaponServiceView.js';
 import {ownedAppearanceSeed,validLootAppearanceSeed} from './lootAppearance.js';
 import {weaponPatinaLabel,mountWeaponPatina} from './weaponPatina.js';
@@ -88,12 +88,7 @@ function stockNode(tag,className='',text=''){
 // Read-only game configuration, separate from the currently active combat stats.
 export function rackConfigurationLabel(unit){
  if(!isWeaponIdentified(unit)||!weaponDefinition(unit.model))return null;
- const configuration=visibleWeaponConfiguration(unit);
- if(!configuration)return 'Configuración no disponible';
- if(configuration.caliber==='factory'&&configuration.magazine==='factory')return 'Configuración de serie';
- const profile=GAME_CALIBER_PROFILES.find(p=>p.id===configuration.caliber).label;
- const magazine=GAME_MAGAZINE_PROFILES.find(p=>p.id===configuration.magazine).label;
- return 'Perfil de juego: '+profile+' · Cargador: '+magazine+' · No activo en combate';
+ return weaponConfigurationLabel(visibleWeaponConfiguration(unit));
 }
 export function rackInspectionFacts(unit,wallet){
  if(!unit||!isWeaponIdentified(unit))return null;

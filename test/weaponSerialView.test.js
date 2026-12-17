@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {serialOptionLabel,serialAppearancePreview} from '../src/weaponSerialView.js';
+import {serialOptionLabel,serialAppearancePreview,serialConfigurationLabel} from '../src/weaponSerialView.js';
 test('serial selector displays condition and special edition only when identified',()=>{
  const unit={serial:52,condition:92,edition:{id:'selecta',sourceRun:12}};
  assert.equal(serialOptionLabel({...unit,identified:true}),'Unidad #52 · 92/100 · Serie Selecta');
@@ -30,4 +30,15 @@ test('recovered appearance and historical marks match the source across serial r
  assert.equal(serialAppearancePreview({...unit,serial:99},'kyonshang').overlay,preview.overlay);
  assert.match(preview.label,/Pátina de servicio: 3 marcas/);
  assert.equal(serialAppearancePreview({...unit,identified:false},'kyonshang'),null);
+});
+
+import {rackConfigurationLabel} from '../src/squadStockView.js';
+test('briefing and rack share recorded game configuration wording and conceal unknown units',()=>{
+ for(const configuration of [{version:1,caliber:'factory',magazine:'factory'},{version:1,caliber:'light',magazine:'compact'},{version:99}]){
+  const unit={serial:3,model:'mp5',identified:true,configuration};
+  assert.equal(serialConfigurationLabel(unit),rackConfigurationLabel(unit));
+  assert.equal(serialConfigurationLabel({...unit,identified:false}),null);
+ }
+ assert.equal(serialConfigurationLabel(undefined),null);
+ assert.equal(serialConfigurationLabel({identified:true}),'Configuración no disponible');
 });

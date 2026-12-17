@@ -29,3 +29,12 @@ export function visibleWeaponConfiguration(unit){
 export function sameWeaponConfiguration(a,b){
  return validWeaponConfiguration(a)&&validWeaponConfiguration(b)&&a.caliber===b.caliber&&a.magazine===b.magazine;
 }
+
+// Shared read-only UI wording. Callers must gate unidentified units before formatting.
+export function weaponConfigurationLabel(configuration){
+ if(!validWeaponConfiguration(configuration))return 'Configuración no disponible';
+ if(configuration.caliber==='factory'&&configuration.magazine==='factory')return 'Configuración de serie';
+ const profile=GAME_CALIBER_PROFILES.find(p=>p.id===configuration.caliber).label;
+ const magazine=GAME_MAGAZINE_PROFILES.find(p=>p.id===configuration.magazine).label;
+ return 'Perfil de juego: '+profile+' · Cargador: '+magazine+' · No activo en combate';
+}

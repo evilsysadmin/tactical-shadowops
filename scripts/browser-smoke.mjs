@@ -1577,6 +1577,10 @@ try{
    finally{await stockPage.setViewportSize({width:1280,height:900});}
   }
   await stations.evaluate(async nav=>{
+   // A slow or failed real image must not change the synthetic layout later.
+   // Keep successfully loaded art for subsequent evidence; detach pending art.
+   const configured=nav.querySelector('img.nexo-station-panorama');
+   if(configured?.hidden){configured.remove();nav.dataset.nexoStationArt='fallback';}
    const canvas=document.createElement('canvas');canvas.width=400;canvas.height=300;
    const ctx=canvas.getContext('2d');
    ['#705638','#445c4c','#625343','#3e5257'].forEach((color,i)=>{ctx.fillStyle=color;ctx.fillRect(i%2*200,Math.floor(i/2)*150,200,150);});

@@ -12,12 +12,18 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+# Superseded PR revisions only; main and manual runs remain independent.
+concurrency:
+  group: tactical-compose-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   compose-smoke:
     runs-on: ubuntu-24.04
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - name: Configure local credentials
         run: |
           echo "MONGO_PASSWORD=$(openssl rand -hex 32)" >> "$GITHUB_ENV"

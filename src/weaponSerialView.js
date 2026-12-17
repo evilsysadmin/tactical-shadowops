@@ -1,6 +1,7 @@
 import {chooseDeploymentSerial,deploymentSerialOptions,captureDeployment} from './deploymentLoadout.js';
 import {planWeaponInstanceAssignments} from './weaponInstanceAssignment.js';
 import {SPECIAL_EDITION} from './nexoSpecialEdition.js';
+import {ownedAppearanceSeed} from './lootAppearance.js';
 import {weaponPatinaLabel,weaponPatinaSvg} from './weaponPatina.js';
 import {weaponDefinition} from './loadout.js';
 const FAMILY_PREVIEW=Object.freeze({pistols:new URL('./rack-pistol.svg',import.meta.url).href,smgs:new URL('./rack-smg.svg',import.meta.url).href});
@@ -10,8 +11,8 @@ export function serialAppearancePreview(unit,model){
  if(!unit?.identified)return null;
  const family=weaponDefinition(model)?.category;
  if(!family||!Object.hasOwn(FAMILY_PREVIEW,family))return null;
- const overlay=weaponPatinaSvg(family,unit.serial,unit.serviceUses);
- return overlay?{base:FAMILY_PREVIEW[family],overlay,label:weaponPatinaLabel(unit.serial,unit.serviceUses)}:null;
+ const overlay=weaponPatinaSvg(family,ownedAppearanceSeed(unit),unit.serviceUses);
+ return overlay?{base:FAMILY_PREVIEW[family],overlay,label:weaponPatinaLabel(ownedAppearanceSeed(unit),unit.serviceUses)}:null;
 }
 
 // Only reveal characteristics of analysed units.

@@ -1742,6 +1742,8 @@ try{
   assert.equal(await picker.locator('[data-loot-choices] input').count(),1);
   assert.match(await picker.locator('[data-loot-choices]').textContent(),/Beretta 92 · Sin analizar/);
   assert.equal(await picker.locator('[data-loot-choices] .weapon-family-art').count(),1);
+  assert.equal(await picker.locator('[data-loot-choices] .loot-patina-preview').count(),1,'individual cosmetic preview complements rather than replaces family art');
+  assert.match(await picker.locator('[data-loot-choices] .loot-patina-label').textContent(),/Cachas.*marca/);
   assert.equal(await picker.locator('[data-loot-choices] .loot-thumbnail-fallback').count(),0);
   assert.equal(await picker.locator('[data-loot-choices] input').isChecked(),false);
   assert.equal(await picker.locator('.body-loot-receiver meter').count(),1);

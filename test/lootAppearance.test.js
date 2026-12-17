@@ -1,0 +1,38 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {makeSim,MAP} from '../src/sim.js';
+import {stampLootAppearance,lootAppearanceSeed,ownedAppearanceSeed} from '../src/lootAppearance.js';
+import {weaponPatina} from '../src/weaponPatina.js';
+import {collectedWeaponSettlementRecords} from '../src/missionSalvage.js';
+import {initializeWeaponInstances,reconcileWeaponInstances,applySalvageConditions,wearWeaponInstance} from '../src/weaponInstances.js';
+test('appearance survives preview, selective recovery, snapshot and new owned serial',()=>{
+ const sim=makeSim(MAP,{mode:'turns'}),a=sim.state.agents[0],g=sim.state.guards[0];
+ Object.assign(g,{hp:0,x:a.x+.2,y:a.y,mode:'down',inventory:{equipment:[{group:'weapons',id:'sidearm',quantity:2}],weaponConditions:{sidearm:[22,79]},rounds:0,keycards:0,medkits:0}});
+ stampLootAppearance(sim.state,9);
+ const choices=sim.previewSearch(0).choices;
+ assert.equal(choices.length,2);assert.notEqual(choices[0].appearanceSeed,choices[1].appearanceSeed);
+ assert.equal(choices[0].appearanceSeed,lootAppearanceSeed(9,choices[0].uid));
+ assert.notEqual(choices[0].appearanceSeed,lootAppearanceSeed(10,choices[0].uid));
+ assert.deepEqual(sim.previewSearch(0).choices,choices);
+ assert.ok(sim.searchBody(0,{guard:0,ids:[choices[1].uid]}));
+ const resumed=makeSim(MAP,{mode:'turns'});assert.ok(resumed.restore(sim.snapshot()));
+ assert.deepEqual(resumed.previewSearch(0).choices,[choices[0]]);
+ assert.ok(resumed.searchBody(0,{guard:0,ids:[choices[0].uid]}));
+ const rows=collectedWeaponSettlementRecords(resumed.state);
+ assert.deepEqual(rows.map(r=>r.appearanceSeed),[choices[1].appearanceSeed,choices[0].appearanceSeed]);
+ const before=initializeWeaponInstances({}).ledger,counts={sidearm:2},after=reconcileWeaponInstances({},counts,before).ledger;
+ const result=applySalvageConditions(counts,before,after,rows,9);assert.ok(result.ok);
+ const unit=result.ledger.items[0];
+ assert.equal(unit.appearanceSeed,choices[1].appearanceSeed);
+ assert.deepEqual(weaponPatina(ownedAppearanceSeed(unit)),weaponPatina(choices[1].appearanceSeed));
+ const worn=wearWeaponInstance(counts,result.ledger,unit.serial,79,10);assert.ok(worn.ok);
+ assert.equal(ownedAppearanceSeed(worn.ledger.items[0]),unit.appearanceSeed);
+ assert.equal(applySalvageConditions(counts,before,after,[{...rows[0],appearanceSeed:1}],9).ok,false);
+});
+test('unknown markings do not reveal a hidden model or appearance seed in public preview',()=>{
+ const sim=makeSim(MAP,{mode:'turns'}),a=sim.state.agents[0],g=sim.state.guards[0];
+ Object.assign(g,{hp:0,x:a.x+.2,y:a.y,mode:'down',inventory:{equipment:[{group:'weapons',id:'sidearm',quantity:1}],weaponConditions:{sidearm:[60]},weaponMarkings:{sidearm:['none']},rounds:0,keycards:0,medkits:0}});
+ stampLootAppearance(sim.state,9);const choice=sim.previewSearch(0).choices[0];assert.equal(choice.artId,null);assert.equal(choice.appearanceSeed,undefined);
+ assert.ok(sim.searchBody(0,{guard:0,ids:[choice.uid]}));
+ assert.equal(collectedWeaponSettlementRecords(sim.state)[0].appearanceSeed,lootAppearanceSeed(9,choice.uid));
+});

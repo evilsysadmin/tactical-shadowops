@@ -1,3 +1,4 @@
+import {validLootAppearanceSeed} from './lootAppearance.js';
 import {LEGACY_SALVAGE_CONDITION,MAX_WEAPON_INSTANCES,validSalvageFinder} from './weaponInstances.js';
 import {unanalysedWeaponLabel,validMarkingVisibility,visibleWeaponArtModel} from './equipmentMarkings.js';
 import {weaponDefinition,STARTER_WEAPON} from './loadout.js';
@@ -104,7 +105,7 @@ export function collectedWeaponSettlementRecords(state){
    for(const e of explicitRecoveredObjects(g)){
     if(e.group!=='weapons')continue;
     const finder={id:e.finder,name:actors.get(e.finder)};
-    records.push({model:e.id,condition:e.condition??LEGACY_SALVAGE_CONDITION,...(e.markingVisibility!==undefined?{markingVisibility:e.markingVisibility}:{}),...(validSalvageFinder(finder)?{salvageFinder:finder}:{})});
+    records.push({model:e.id,condition:e.condition??LEGACY_SALVAGE_CONDITION,...(e.markingVisibility!==undefined?{markingVisibility:e.markingVisibility}:{}),...(validSalvageFinder(finder)?{salvageFinder:finder}:{}),...(validLootAppearanceSeed(e.appearanceSeed)?{appearanceSeed:e.appearanceSeed}:{})});
    }
    continue;
   }
@@ -123,7 +124,7 @@ export function collectedWeaponSettlementRecords(state){
   // Retain the old fail-closed behavior for surplus legacy condition records.
   for(const q of queues.values())for(const entry of q)records.push(entry);
  }
- return records.some(r=>r?.salvageFinder)?records:collectedWeaponConditions(state);
+ return records.some(r=>r?.salvageFinder||validLootAppearanceSeed(r?.appearanceSeed))?records:collectedWeaponConditions(state);
 }
 
 // Individual fictional inventory objects. The new shape is authoritative;
@@ -150,6 +151,7 @@ export function explicitRecoveredObjects(guard){
  for(const item of guard.recoveredObjects){
   if(!item||typeof item.uid!=='string'||!item.uid||ids.has(item.uid)||typeof item.owner!=='string'||!item.owner||!salvageDefinition(item.group,item.id))return [];
   if(item.condition!==undefined&&(!Number.isSafeInteger(item.condition)||item.condition<0||item.condition>100))return [];
+  if(item.appearanceSeed!==undefined&&(item.group!=='weapons'||!validLootAppearanceSeed(item.appearanceSeed)))return [];
   if(item.markingVisibility!==undefined&&(item.group!=='weapons'||!validMarkingVisibility(item.markingVisibility)))return [];
   ids.add(item.uid);result.push(item);
  }

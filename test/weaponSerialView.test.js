@@ -18,3 +18,15 @@ test('serial inspection uses the same family overlay and hides unknown appearanc
  assert.equal(serialAppearancePreview({serial:1,identified:true},'invented'),null);
  assert.equal(serialAppearancePreview({serial:null,identified:true},'kyonshang'),null);
 });
+
+import {lootAppearanceSeed} from '../src/lootAppearance.js';
+import {weaponPatinaSvg} from '../src/weaponPatina.js';
+test('recovered appearance and historical marks match the source across serial reassignment',()=>{
+ const appearanceSeed=lootAppearanceSeed(9,'body:0:1');
+ const unit={serial:37,identified:true,appearanceSeed,serviceUses:250};
+ const preview=serialAppearancePreview(unit,'kyonshang');
+ assert.equal(preview.overlay,weaponPatinaSvg('pistols',appearanceSeed,250));
+ assert.equal(serialAppearancePreview({...unit,serial:99},'kyonshang').overlay,preview.overlay);
+ assert.match(preview.label,/Pátina de servicio: 3 marcas/);
+ assert.equal(serialAppearancePreview({...unit,identified:false},'kyonshang'),null);
+});

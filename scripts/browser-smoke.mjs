@@ -340,6 +340,11 @@ try{
   assert.equal(await page.locator('#depot-shelf-weapons').getAttribute('data-inspection-mode'),'single');
   assert.ok(await starterStock.locator('[data-stock-serial="2"]').isVisible());
   assert.ok(await starterStock.locator('[data-stock-serial="1"]').isHidden());
+  assert.ok(await starterStock.locator('.depot-item-art').isHidden(),'exact serial inspection does not duplicate its image');
+  assert.ok(await starterStock.locator('[data-stock-serial="2"] .depot-individual-preview').isVisible());
+  const listBox=await page.locator('.depot-list-toggle').boundingBox(),closeBox=await page.locator('.depot-inspection-clear').boundingBox();
+  assert.ok(listBox&&closeBox&&Math.abs(listBox.y-closeBox.y)<2&&listBox.height>=44&&closeBox.height>=44,'compact accessible inspection actions at '+width);
+  assert.equal(await page.locator('#squad-stock').evaluate(e=>e.scrollWidth>e.clientWidth+1),false,'inspection horizontal overflow '+width);
   if(width===390)await capture(page,{path:'artifacts/squad-depot-inspection-mobile-390.png'});
   await page.locator('.depot-inspection-clear').click();
   assert.ok(await starterStock.isHidden());
@@ -358,6 +363,9 @@ try{
  await liveRack.locator('[data-rack-serial="2"]').click();
  assert.ok(await starterStock.locator('[data-stock-serial="2"]').isVisible(),'rack opens the matching serial record');
  assert.ok(await starterStock.locator('[data-stock-serial="1"]').isHidden(),'other serials do not duplicate inspection');
+ assert.ok(await starterStock.locator('.depot-item-art').isHidden(),'individual dossier retains only the selected specimen art');
+ assert.ok(await starterStock.locator('[data-stock-serial="2"] .depot-individual-preview').isVisible());
+ assert.ok((await starterStock.locator('summary').boundingBox()).height<80,'single model heading no longer reserves catalog thumbnail height');
  assert.equal(await page.locator('#depot-shelf-weapons').getAttribute('data-inspection-mode'),'single');
  assert.match(await page.locator('.depot-inspection-serial').textContent(),/#2/);
  const inspection=page.locator('.depot-rack-scene #depot-shelf-weapons');

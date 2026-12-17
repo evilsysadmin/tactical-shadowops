@@ -439,3 +439,13 @@
  #squad-stock #stock-list[data-depot-station=weapons] .depot-rack-scene[data-rack-inspecting=true] .depot-station:not([data-depot-station=weapons]),
  #squad-stock #stock-list[data-depot-station=weapons] .depot-rack-scene[data-rack-inspecting=true] .depot-supply-tags{visibility:hidden;}
 }
+
+/* Exact serial inspection already contains its own individual sprite.
+   Keep the model heading and its focus target, not a second catalog image. */
+#squad-stock #stock-list [data-inspection-mode=single] .depot-item:has(.depot-service-selected .depot-individual-preview) > .depot-item-face{display:block;}
+#squad-stock #stock-list [data-inspection-mode=single] .depot-item:has(.depot-service-selected .depot-individual-preview) > .depot-item-face .depot-item-art{display:none;}
+@media(max-width:600px){
+ #squad-stock #stock-list [data-inspection-mode=single] .depot-inspection-toolbar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;}
+ #squad-stock #stock-list [data-inspection-mode=single] .depot-inspection-serial{grid-column:1/-1;}
+ #squad-stock #stock-list [data-inspection-mode=single] .depot-inspection-toolbar button{width:100%;min-width:0;white-space:normal;overflow-wrap:anywhere;min-height:44px;}
+}

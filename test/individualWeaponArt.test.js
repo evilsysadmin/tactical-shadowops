@@ -102,3 +102,34 @@ test('all pistol sprites use refined contrast accents without changing cosmetic 
   assert.match(veteran.label,/Pátina de servicio: 4 marcas/);
  }
 });
+
+import {RACK_DISPLAY_ART,rackVisualIdentity,mountRackDisplayArt} from '../src/rackWeaponArt.js';
+test('authored rack art is model-specific and never changes the dossier renderer',()=>{
+ assert.deepEqual(Object.keys(RACK_DISPLAY_ART),['glock17','p226','mp5']);
+ for(const id of Object.keys(RACK_DISPLAY_ART)){
+  const identity=rackVisualIdentity(id);
+  assert.equal(identity.art,null);
+  assert.ok(RACK_DISPLAY_ART[id].endsWith('/'+id+'-rack-v1.webp'));
+  assert.equal(weaponAppearancePreview(id,identity.family,7).overlay,individualWeaponSprite(id,7).svg);
+ }
+});
+test('physical rack keeps its SVG on failure and authored art wins either load order',()=>{
+ const fixture=()=>{
+  const children=[];
+  const sprite={dataset:{artState:'family-fallback'},append(n){children.push(n)},querySelector:()=>null,
+   ownerDocument:{createElement(){return {events:{},naturalWidth:480,naturalHeight:256,setAttribute(){},addEventListener(k,fn){this.events[k]=fn},remove(){children.splice(children.indexOf(this),1)}}}}};
+  return {sprite,children};
+ };
+ for(const order of ['svg-first','raster-first','error','invalid-size']){
+  const {sprite,children}=fixture();mountRackDisplayArt(sprite,rackVisualIdentity('glock17'),7,100);
+  assert.equal(children.length,3);const [,svg,raster]=children;
+  assert.equal(raster.hidden,true);assert.equal(raster.src,RACK_DISPLAY_ART.glock17);
+  if(order==='svg-first'){svg.events.load();assert.equal(sprite.dataset.artState,'individual');raster.events.load();}
+  if(order==='raster-first'){raster.events.load();svg.events.load();}
+  if(order==='error'){raster.events.error();svg.events.load();}
+  if(order==='invalid-size'){raster.naturalWidth=1;raster.events.load();svg.events.load();}
+  assert.equal(sprite.dataset.artState,['error','invalid-size'].includes(order)?'individual':'model');
+ }
+ const unknown=fixture();mountRackDisplayArt(unknown.sprite,rackVisualIdentity(null),7);assert.equal(unknown.children.length,0);
+ const missing=fixture();mountRackDisplayArt(missing.sprite,rackVisualIdentity('kyonshang'),7);assert.equal(missing.children.length,2);
+});

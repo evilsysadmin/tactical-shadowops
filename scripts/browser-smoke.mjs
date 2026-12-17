@@ -360,6 +360,13 @@ try{
  assert.ok(await starterStock.locator('[data-stock-serial="1"]').isHidden(),'other serials do not duplicate inspection');
  assert.equal(await page.locator('#depot-shelf-weapons').getAttribute('data-inspection-mode'),'single');
  assert.match(await page.locator('.depot-inspection-serial').textContent(),/#2/);
+ const inspection=page.locator('.depot-rack-scene #depot-shelf-weapons');
+ assert.ok(await inspection.isVisible(),'main serial inspection stays inside the rack scene');
+ assert.match(await starterStock.locator('[data-stock-serial="2"] .depot-rack-facts').textContent(),/Conservación.*Daño.*Alcance.*Capacidad/);
+ if((await page.viewportSize()).width>=901){
+  const ib=await inspection.boundingBox(),rb=await liveRack.boundingBox();
+  assert.ok(ib.x>=rb.x+rb.width&&ib.y<rb.y+rb.height,'inspection is right of rack, not below');
+ }
  assert.equal(await liveRack.locator('[data-rack-serial="2"]').getAttribute('aria-pressed'),'true','rack marks the exact inspected serial');
  assert.equal(await starterStock.locator('[data-stock-serial="2"].depot-service-selected').count(),1,'service record highlights the same serial');
  assert.ok(await starterStock.locator('summary').evaluate(node=>node===document.activeElement),'inspection restores keyboard focus');
@@ -2508,6 +2515,7 @@ try{
   await assertVisualIdentity(rack);
   await editButton.click();
   await rack.locator('[data-rack-serial="'+afterDrag[0]+'"]').click();
+  assert.match(await editor.locator('.depot-edit-facts').textContent(),/Conservación.*Daño.*Alcance.*Capacidad/);
   await editor.locator('[data-edit-candidate="'+afterDrag[2]+'"]').click();
   const reordered=[afterDrag[2],afterDrag[1],afterDrag[0],...afterDrag.slice(3)];
   assert.deepEqual(await serials(rack),reordered,'slot-first editing can reorder the existing display');
@@ -2547,6 +2555,8 @@ try{
   await rackPageSmoke.reload({waitUntil:'domcontentloaded'});await openRack();await editButton.click();
   assert.equal(await rack.locator('[data-rack-slot="1"].depot-rack-empty').count(),1,'empty slot survives reload');
   await editor.locator('[data-edit-candidate="22"]').click();
+  assert.match(await editor.locator('.depot-edit-facts').textContent(),/Sin identificar/);
+  assert.equal(await editor.locator('.depot-edit-facts .depot-facts-cell').count(),0,'no secret stats leak in edit mode');
   await rack.locator('[data-rack-slot="1"]').click();
   assert.deepEqual(await serials(rack),exchanged,'unidentified weapon can be placed into a vacant slot');
   await editor.getByRole('button',{name:'Terminar edición',exact:true}).click();

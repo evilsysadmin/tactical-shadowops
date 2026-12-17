@@ -1,5 +1,5 @@
 import {mountDepotArt} from './depotArt.js';
-import {renderWeaponService} from './weaponServiceView.js';
+import {renderWeaponService,weaponServiceSummary} from './weaponServiceView.js';
 import {ownedAppearanceSeed,validLootAppearanceSeed} from './lootAppearance.js';
 import {weaponPatinaLabel,mountWeaponPatina} from './weaponPatina.js';
 import {rackVisualIdentity,rackPlaqueLabel,mountRackCutout} from './rackWeaponArt.js';
@@ -11,7 +11,7 @@ import {identificationQuote} from './equipmentIdentification.js';
 import {maintenanceQuote} from './equipmentMaintenance.js';
 import {initializeWeaponInstances,weaponConditionLabel,isWeaponIdentified} from './weaponInstances.js';
 import {createCatalogWeaponArt,createAccessoryArt} from './weaponArt.js';
-import {ARMORY,STARTER_WEAPON} from './loadout.js';
+import {ARMORY,STARTER_WEAPON,weaponDefinition,FIRE_MODES} from './loadout.js';
 import {ACCESSORIES} from './accessoryCatalog.js';
 import {AMMO_LOTS,ammoLotProfile} from './ammunitionCatalog.js';
 import {normalizeGadgetStock} from './gadgetStock.js';
@@ -82,6 +82,32 @@ const DEPOT_LABELS={weapons:['01','ARMAMENTO','Bastidores de armas'],accessories
 function stockNode(tag,className='',text=''){
  const node=document.createElement(tag);if(className)node.className=className;if(text)node.textContent=text;return node;
 }
+// Exact known serial only; an inscription is not an identification.
+// Model balance values are fictional game stats, not real-world specifications.
+export function rackInspectionFacts(unit,wallet){
+ if(!unit||!isWeaponIdentified(unit))return null;
+ const model=weaponDefinition(unit.model);if(!model)return null;
+ return {condition:unit.condition,damage:model.damage,range:model.range,capacity:model.capacity,
+  modes:model.modes.map(id=>FIRE_MODES[id]?.label??id),service:weaponServiceSummary(unit,wallet)};
+}
+function renderRackFacts(unit,wallet){
+ const facts=rackInspectionFacts(unit,wallet);
+ const panel=stockNode('div','depot-rack-facts');
+ if(!facts){panel.append(stockNode('small','depot-facts-note','Sin identificar · estadísticas e historial no disponibles.'));return panel;}
+ const metrics=stockNode('dl','depot-facts-grid');
+ for(const [label,value] of [['Conservación',facts.condition+'/100'],['Daño',facts.damage],['Alcance',facts.range+' cas.'],['Capacidad',facts.capacity]]){
+  const cell=stockNode('div','depot-facts-cell');cell.append(stockNode('dt','',label),stockNode('dd','',String(value)));metrics.append(cell);
+ }
+ panel.append(metrics,stockNode('small','depot-facts-note','Modos: '+facts.modes.join(' · ')+' · valores del juego'));
+ if(facts.service){
+  const service=stockNode('dl','depot-facts-grid');
+  for(const [label,value] of [['Operaciones',facts.service.deployments],['Extracciones',facts.service.successes],['Usos',facts.service.uses],['Última operación','#'+facts.service.lastRun]]){
+   const cell=stockNode('div','depot-facts-cell');cell.append(stockNode('dt','',label),stockNode('dd','',String(value)));service.append(cell);
+  }
+  panel.append(service);
+ }else panel.append(stockNode('small','depot-facts-note','Sin historial de servicio registrado.'));
+ return panel;
+}
 function stockAction(label,datasetKey,serial,quote,enabled,action,defaultTitle){
  const button=stockNode('button','secondary depot-action',label+(quote.cost!==null?' · '+quote.cost+' CR':''));
  button.type='button';button.dataset[datasetKey]=String(serial);button.disabled=!enabled||!quote.ok;
@@ -145,6 +171,7 @@ function stockTile(item,group,wallet,options){
     const quote=maintenanceQuote(wallet,unit.serial);
     service.append(stockAction('Mantenimiento #'+unit.serial,'maintainSerial',unit.serial,quote,true,()=>options.maintain(unit.serial,unit.condition),'Restaurar conservación al 100 %'));
    }
+   service.append(renderRackFacts(unit,wallet));
    const history=renderWeaponService(service.ownerDocument,unit,wallet);if(history)service.append(history);
    record.append(service);
   }
@@ -182,6 +209,15 @@ function updateWeaponInspection(container){
  const selected=rows.find(row=>row.dataset.stockItem===itemId);
  const single=!listMode&&Boolean(selected);
  shelf.dataset.inspectionMode=listMode?'list':single?'single':'idle';
+ // Move the existing live record (not a clone) so all service actions,
+ // exact serial selection and focus restoration keep a single source of truth.
+ const scene=container.querySelector('.depot-rack-scene');
+ const side=single&&container.dataset.rackInspectionOrigin==='main';
+ if(scene){
+  scene.dataset.rackInspecting=String(side);
+  if(side&&shelf.parentElement!==scene)scene.append(shelf);
+  else if(!side&&shelf.parentElement===scene)(container.querySelector('.depot-reserve')??scene).after(shelf);
+ }
  for(const row of rows){
   row.hidden=!listMode&&row!==selected;
   for(const record of row.querySelectorAll('[data-stock-serial]')){
@@ -228,10 +264,11 @@ function inspectRackUnit(container,unit,origin='main'){
  for(const other of container.querySelectorAll('#depot-shelf-weapons details[open]'))if(other!==details)other.open=false;
  details.open=true;
  const record=unit.serial==null?null:row.querySelector('[data-stock-serial="'+unit.serial+'"]');
- (record??details).scrollIntoView({block:'nearest'});
- details.querySelector('summary')?.focus({preventScroll:true});
+ const heading=details.querySelector('summary');
+ (origin==='main'?heading:record??details)?.scrollIntoView({block:'nearest'});
+ heading?.focus({preventScroll:true});
 }
-function renderLiveRack(room,container,group,options){
+function renderLiveRack(room,container,group,options,wallet){
  const units=rackDisplayUnits(group);
  let preferred=readRackLayout(options.rackStorage);
  const rack=stockNode('div','depot-live-rack');rack.setAttribute('role','group');rack.setAttribute('aria-label','Armas expuestas en el bastidor principal');
@@ -279,8 +316,10 @@ function renderLiveRack(room,container,group,options){
  const editSlots=stockNode('div','depot-edit-slots');editSlots.setAttribute('role','group');editSlots.setAttribute('aria-label','Posiciones del bastidor');
  const editPrompt=stockNode('p','depot-edit-prompt','Elige un arma o una posición.');
  const editActions=stockNode('div','depot-edit-actions');
+ const editFacts=stockNode('div','depot-edit-facts');editFacts.hidden=true;
+ const sourceBySerial=new Map((group?.items??[]).flatMap(item=>(item.instances??[]).map(unit=>[unit.serial,unit])));
  const remove=stockNode('button','depot-edit-done depot-edit-remove','Retirar a reserva');remove.type='button';remove.hidden=true;
- editActions.append(editPrompt,remove);
+ editActions.append(editPrompt,remove,editFacts);
  const editStatus=stockNode('p','depot-edit-status');editStatus.setAttribute('role','status');
  const editChoices=stockNode('div','depot-edit-choices');
  const search=stockNode('input','depot-edit-search');search.type='search';search.placeholder='Buscar arma o número de serie…';search.setAttribute('aria-label','Buscar arma para exponer');
@@ -430,6 +469,10 @@ function renderLiveRack(room,container,group,options){
   const selected=editSlot===null?null:current.slots[editSlot];
   const incoming=units.find(u=>u.serial===selectedSerial);
   remove.hidden=!selected;
+  const inspected=selected??incoming;
+  editFacts.hidden=!inspected;
+  editFacts.replaceChildren();
+  if(inspected)editFacts.append(renderRackFacts(sourceBySerial.get(inspected.serial),wallet));
   editPrompt.textContent=editSlot!==null?'Posición '+(editSlot+1)+' · '+(selected?labelFor(selected)+' · elige otra arma o retírala':'Hueco libre · elige un arma'):incoming?'Seleccionada: '+labelFor(incoming)+' · pulsa un hueco o arma del bastidor.':'Elige un arma de la lista o pulsa una posición del bastidor.';
   drawCandidates();
  };
@@ -533,7 +576,7 @@ function renderSupplyTags(room,container,group){
  }
  room.append(tags);
 }
-function renderDepotRoom(container,groups,options){
+function renderDepotRoom(container,groups,options,wallet){
  const room=stockNode('nav','depot-room');
  room.setAttribute('aria-label','Estaciones del almacén');
  mountDepotArt(room);
@@ -547,7 +590,7 @@ function renderDepotRoom(container,groups,options){
   stations.append(button);
  }
  room.append(stations);
- const {reserve,editor,controls}=renderLiveRack(room,container,groups.find(group=>group.id==='weapons'),options);
+ const {reserve,editor,controls}=renderLiveRack(room,container,groups.find(group=>group.id==='weapons'),options,wallet);
  for(const id of ['accessories','ammo'])renderSupplyTags(room,container,groups.find(group=>group.id===id));
  const scene=stockNode('div','depot-rack-scene');scene.append(room,controls,editor);
  container.append(scene,reserve);
@@ -571,7 +614,7 @@ export function renderSquadStock(container,wallet,choices={},options={}){
  const active=groups.some(group=>group.id===container.dataset.depotStation)?container.dataset.depotStation:'weapons';
  delete container.dataset.rackEditing;
  container.replaceChildren();
- renderDepotRoom(container,groups,options);
+ renderDepotRoom(container,groups,options,wallet);
  for(const group of groups){
   const [number,heading,subtitle]=DEPOT_LABELS[group.id];
   const section=stockNode('section','stock-group depot-shelf');section.dataset.stockGroup=group.id;section.id='depot-shelf-'+group.id;

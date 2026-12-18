@@ -123,6 +123,7 @@ export function missionReportAdvice(report,{contracted=false,contractSuccess}={}
  if(report.health<200)return 'La escuadra no volvió con toda su salud. Revisa las heridas y los botiquines antes de volver a desplegar.';
  if(report.intelAvailable&&!report.intelSecured)return contracted?'No se recuperó la inteligencia secundaria en este contrato.':'La inteligencia secundaria quedó pendiente. Puedes intentar recuperarla en otra operación.';
  if(report.ghost)return 'Extracción sin alarma ni cuerpos descubiertos: prueba otra operación.';
+ if(!report.clean&&report.shots>0)return 'Los disparos impidieron una extracción limpia. Para conseguirla, evita disparar y entrar en contacto hostil confirmado.';
  if(!report.clean)return 'La extracción no fue limpia. Intenta una ruta con menos exposición en la próxima operación.';
  return 'Extracción completada. Intenta mejorar tu marca sin sacrificar la seguridad de la escuadra.';
 }

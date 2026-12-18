@@ -6,9 +6,10 @@ export function guardShaken(guard,companions,visible){
  if(!Number.isFinite(required))return false;
  let losses=0,supported=false;
  for(const other of new Set(companions)){
-  if(other===guard||other.stashed||!visible(other))continue;
-  if(other.hp===0)losses++;
-  else if(other.hp>0&&other.profile?.id==='veteran')supported=true;
+  if(other===guard||other.stashed)continue;
+  if(other.hp===0){
+   if(visible(other))losses++;
+  }else if(!supported&&other.hp>0&&other.profile?.id==='veteran'&&visible(other))supported=true;
  }
  // A visible veteran provides one bounded morale buffer, never immunity.
  return losses>=required+Number(supported);

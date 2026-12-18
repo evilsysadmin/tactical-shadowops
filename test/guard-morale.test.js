@@ -57,3 +57,12 @@ test('visible veteran cohesion buffers one casualty without granting morale immu
  assert.equal(guardShaken(patrol,[fallen,fallen,veteran],visible),false);
  assert.equal(guardShaken(patrol,[veteran],visible),false);
 });
+
+test('morale only checks visibility for casualties and relevant veteran support',()=>{
+ const patrol=guard('patrol'),hiddenVeteran=guard('veteran'),visibleVeteran=guard('veteran');
+ const irrelevant=[guard('security'),guard('specialist'),guard('veteran')];
+ const observed=[];
+ const visible=other=>{observed.push(other);return other!==hiddenVeteran;};
+ assert.equal(guardShaken(patrol,[patrol,irrelevant[0],fallen,hiddenVeteran,visibleVeteran,...irrelevant.slice(1),fallen],visible),false);
+ assert.deepEqual(observed,[fallen,hiddenVeteran,visibleVeteran]);
+});

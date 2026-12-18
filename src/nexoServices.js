@@ -388,6 +388,9 @@ export function createNexoServices(dialog,{getWallet,allowed,identify,maintain,o
   const sceneCopy=serviceScenes[next];sceneTitle.textContent=sceneCopy?.[0]??'';sceneLine.textContent=sceneCopy?.[1]??'';
   for(const [id,button] of buttons)button.setAttribute('aria-pressed',String(id===next));
   refresh();
+  // Service stations share a scrollport. Start a newly entered station at
+  // its heading, without moving the viewport during ordinary data refreshes.
+  if(next!=='trade')panel.scrollTop=0;
  }
  for(const [id,label,description] of modes){const button=doc.createElement('button');button.type='button';button.dataset.nexoService=id;button.textContent=label;button.setAttribute('aria-label',label===description?label:label+' · '+description);button.title=description;button.onclick=()=>{if(mode!==id)select(id);};buttons.set(id,button);nav.append(button);}
  mountNexoStationArt(nav);

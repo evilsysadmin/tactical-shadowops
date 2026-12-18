@@ -1263,6 +1263,8 @@ body[data-deployment=deployed] #report[data-tone=failure]:not([hidden]){--field-
 #report #report-salvage-items .salvage-unillustrated{display:grid;place-items:center;width:70px;height:54px;color:#c5c7b5;font-size:1.4rem;background:repeating-linear-gradient(45deg,#23332f,#23332f 3px,#293c35 3px,#293c35 5px)}
 #report #report-salvage:has(+ #report-salvage-items:not([hidden])){font-size:.74rem;line-height:1.35;color:#aab8a9;margin:0 0 6px}
 #report .report-finance{display:flex;align-items:center;gap:10px;border-top:1px solid var(--field-line);padding:8px 0 0}
+#report #report-resume-save{min-height:44px;max-width:100%;margin-top:8px;white-space:normal}
+#report #report-resume-save:focus-visible{outline:2px solid #edcd8c;outline-offset:2px}
 #report .report-payment{flex:none;margin:0;padding:0 10px 0 0;border:0;border-right:1px solid var(--field-line)}
 #report .report-payment dt{font-size:.62rem}
 #report .report-payment dd{font:700 1rem/1.2 Georgia,serif;margin:2px 0}

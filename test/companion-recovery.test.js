@@ -28,7 +28,10 @@ test('revive preview does not spend the one-shot recovery; commit does and save 
  a.ap=0;assert.equal(s.revive(0),false);assert.equal(s.state.companionRecovery.used,false);
  a.ap=6;assert.equal(s.revive(0),true);assert.equal(b.hp,normal+5);assert.equal(a.loadout.medkits,1);
  assert.equal(s.state.companionRecovery.used,true);
- const restored=makeSim(MAP,{mode:'turns'});assert.ok(restored.restore(s.snapshot()));
+ const saved=s.snapshot(),restored=makeSim(MAP,{mode:'turns'});
+ assert.equal(restored.restore(saved),false,'a different lineup cannot overwrite the deployed identities');
+ [restored.state.agents[0].serviceId,restored.state.agents[1].serviceId]=[a.serviceId,b.serviceId];
+ assert.ok(restored.restore(saved));
  assert.equal(restored.state.companionRecovery.used,true);
  Object.assign(b,{hp:0,downed:true,bleed:BLEED.rounds});
  assert.equal(s.previewRevive(0).hp,normal);

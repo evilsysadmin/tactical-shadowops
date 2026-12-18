@@ -1045,7 +1045,13 @@ function showReport(){
  if(company&&!committed.result.accepted){
   el('report-title').textContent='Liquidación de personal pendiente';
   el('report-credits').textContent='No se registraron pago, bajas ni progresión. El guardado original se conserva.';
-  const debrief=el('report');debrief.hidden=false;debrief.focus();
+  const debrief=el('report'),title=el('report-title');
+  debrief.dataset.settlementPending='true';
+  debrief.querySelector('.report-actions').inert=true;
+  debrief.hidden=false;
+  setReportBackground(debrief,true);
+  debrief.querySelector('.report-body').scrollTop=0;
+  title.tabIndex=-1;title.focus({preventScroll:true});
   return;
  }
  const previous=readBest(bestKey()),globalPrevious=Math.max(sim.operation.extraction==='standard'&&sim.operation.security==='standard'?readBest(classicBestKey()):0,readBest(globalBestKey()));
@@ -1082,6 +1088,8 @@ function showReport(){
  const contracted=!!sideJob;
  const story=campaignStage!==null||!!followupId;
  const debrief=el('report');
+ delete debrief.dataset.settlementPending;
+ debrief.querySelector('.report-actions').inert=false;
  debrief.dataset.context=contracted?'contract':story?'campaign':'free';
  debrief.dataset.outcome=(contracted?(transmission?.success===true):report.success)?'success':'failure';
  el('report-summary').textContent=missionReportSummary(report,transmission?.success);
@@ -1182,7 +1190,7 @@ function confirmWithdrawal(){
  if(!sim.abortMission())return false;
  clearPreview();lastStatus='';sync();showReport();writeSave();return true;
 }
-el('abort-mission').onclick=()=>{if(!briefing&&sim.state.phase==='active'&&confirmWithdrawal())el('report-missions').focus();};
+el('abort-mission').onclick=()=>{if(!briefing&&sim.state.phase==='active'&&confirmWithdrawal()&&el('report').dataset.settlementPending!=='true')el('report-missions').focus();};
 for(const prefix of ['campaign','report-campaign'])for(const id of ['cipher','iris'])el(prefix+'-handoff-'+id).onclick=()=>commitCampaignHandoff(id);
 el('campaign-start').onclick=openCampaignStage;
 el('campaign-medkit-recipient').onchange=()=>{if(!briefing)return;campaignMedkitRecipient=el('campaign-medkit-recipient').value;sync();};

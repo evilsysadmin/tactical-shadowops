@@ -1,3 +1,4 @@
+import {companionRecoveryBonus} from './companionRecovery.js';
 import {createRescueTarget,rescueEscortPlan,followRescueTarget,rescueAtExit,validRescueSnapshot,rescueSpeedFactor,rescueTreatmentPlan} from './rescueTarget.js';
 import {containerMovePlan,consumableRemovalPlan} from './inventoryContainers.js';
 import {transferRecoveredPlan} from './carriedLootTransfer.js';
@@ -851,13 +852,16 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   const a=state.agents[index];if(!a||a.hp<=0)return null;
   const t=state.agents.find(o=>o!==a&&o.downed&&dist(o,a)<=BLEED.reach&&sight(o,a)),ap=turnMode?reviveAp(a.skills):0;
   const reason=state.phase!=='active'?'inactive':!t?'none':a.loadout.medkits<=0?'empty':a.hack||a.dragging!=null?'busy':turnMode&&!ready()?'phase':turnMode&&a.ap<ap?'budget':null;
-  return {ok:reason===null,reason,ap,target:t?state.agents.indexOf(t):-1,hp:t?Math.min(t.maxHp??100,reviveHealing(a.skills)):0,bleed:t?.bleed??null};
+  const base=t?Math.min(t.maxHp??100,reviveHealing(a.skills)):0;
+  const bonus=t?Math.max(0,Math.min(companionRecoveryBonus(state,a,t),(t.maxHp??100)-base)):0;
+  return {ok:reason===null,reason,ap,target:t?state.agents.indexOf(t):-1,hp:base+bonus,bleed:t?.bleed??null,...(bonus?{companionBonus:bonus}:{})};
  }
  function revive(index=state.selected){
   const plan=previewRevive(index);if(!plan?.ok)return false;
   const a=state.agents[index],t=state.agents[plan.target];if(turnMode&&!spend(a,plan.ap))return false;
   if(t.carriedBy!=null)dropTeammate(state.agents[t.carriedBy]);recordConsumableRemoval(a,'medkit');a.loadout.medkits--;a.record.healing+=plan.hp;a.record.revives=(a.record.revives||0)+1;state.rescues=(state.rescues||0)+1;t.hp=plan.hp;t.downed=false;t.bleed=null;t.exposure=0;
-  notify(a.name+' reanima a '+t.name+'.');return true;
+  if(plan.companionBonus)state.companionRecovery.used=true;
+  notify(a.name+' reanima a '+t.name+'.'+(plan.companionBonus?' Cohesión de pareja: +'+plan.companionBonus+' HP.':''));return true;
  }
  // Carry a downed teammate: slow and crouched like dragging a body, but it
  // can bring them into cover or all the way to extraction.

@@ -2320,6 +2320,15 @@ try{
     assert.ok(await report.locator('#report-missions').evaluate(node=>!!node.closest('[inert]')));
     assert.deepEqual(await companyPage.evaluate(key=>[localStorage.getItem(key),localStorage.getItem('tactical-shadowops.mission.v1')],key),preserved);
     const resume=report.getByRole('button',{name:'Volver a la última partida guardada'});
+    for(const [width,height] of [[390,844],[730,280]]){
+     await companyPage.setViewportSize({width,height});
+     await resume.scrollIntoViewIfNeeded();
+     const fits=await resume.evaluate(button=>{
+      const target=button.getBoundingClientRect(),body=button.closest('.report-body').getBoundingClientRect();
+      return target.height>=44&&target.left>=body.left-1&&target.right<=body.right+1&&target.top>=body.top-1&&target.bottom<=body.bottom+1;
+     });
+     assert.ok(fits,'recovery target remains reachable at '+width+'×'+height);
+    }
     await Promise.all([companyPage.waitForEvent('domcontentloaded'),resume.press('Enter')]);
     await companyPage.locator('#game canvas').waitFor({state:'visible'});
     await companyPage.getByRole('button',{name:'Seleccionar Marea',exact:true}).waitFor({state:'visible'});

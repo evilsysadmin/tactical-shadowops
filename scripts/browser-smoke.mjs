@@ -2243,7 +2243,7 @@ try{
   assert.ok(await archive.isHidden());
  }finally{await personnelPage.close();}
  // A signed recruit can swap into the briefing and survive an actual reload.
- for(const touch of [false,true]){
+ for(const {touch,denySettlement} of [{touch:false},{touch:true},{touch:false,denySettlement:true}]){
   const companyPage=await fullHudPage({viewport:touch?{width:390,height:844}:{width:1280,height:800},hasTouch:touch});
   const activate=locator=>touch?locator.tap():locator.click();
   try{
@@ -2299,10 +2299,28 @@ try{
     assert.equal(await dossier.locator('#dossier-initial').textContent(),'M');
     continue;
    }
+   const preserved=denySettlement?await companyPage.evaluate(key=>{
+    const snapshot=[localStorage.getItem(key),localStorage.getItem('tactical-shadowops.mission.v1')];
+    const nativeSetItem=Storage.prototype.setItem;
+    Storage.prototype.setItem=function(name,value){
+     if(this===localStorage&&name===key)throw new DOMException('Synthetic write failure','QuotaExceededError');
+     return nativeSetItem.call(this,name,value);
+    };
+    return snapshot;
+   },key):null;
    await companyPage.locator('#abort-mission').waitFor({state:'visible',timeout:60000});
    companyPage.once('dialog',dialog=>dialog.accept());
    await companyPage.locator('#abort-mission').click();
-   await companyPage.locator('#report').waitFor({state:'visible',timeout:60000});
+   const report=companyPage.locator('#report');
+   await report.waitFor({state:'visible',timeout:60000});
+   if(denySettlement){
+    assert.match(await report.locator('#report-title').textContent(),/Liquidación de personal pendiente/);
+    assert.equal(await companyPage.evaluate(()=>document.activeElement?.id),'report-title');
+    assert.ok(await companyPage.locator('#game').evaluate(node=>!!node.closest('[inert]')));
+    assert.ok(await report.locator('#report-missions').evaluate(node=>!!node.closest('[inert]')));
+    assert.deepEqual(await companyPage.evaluate(key=>[localStorage.getItem(key),localStorage.getItem('tactical-shadowops.mission.v1')],key),preserved);
+    continue;
+   }
    assert.match(await companyPage.locator('#report-squad').textContent(),/Marea/);
    assert.equal(await companyPage.locator('#report-portrait-0').textContent(),'M');
    const closed=await companyPage.evaluate(key=>JSON.parse(localStorage.getItem(key)),key);

@@ -1,1 +1,68 @@
-aW1wb3J0IHRlc3QgZnJvbSAnbm9kZTp0ZXN0JzsKaW1wb3J0IGFzc2VydCBmcm9tICdub2RlOmFzc2VydC9zdHJpY3QnOwppbXBvcnQge2d1YXJkU2hha2VuLGNvbnN1bWVQYXRyb2xIZXNpdGF0aW9uLHBhdHJvbEhlc2l0YXRpbmd9IGZyb20gJy4uL3NyYy9ndWFyZE1vcmFsZS5qcyc7CmltcG9ydCB7Y2hvb3NlR3VhcmRTdGVwfSBmcm9tICcuLi9zcmMvZ3VhcmRUYWN0aWNzLmpzJzsKaW1wb3J0IHthdHRhY2tQcm90ZWN0aW9ufSBmcm9tICcuLi9zcmMvY292ZXIuanMnOwpjb25zdCBndWFyZD1pZD0+KHt4OjQseTowLGhwOjEwMCxwcm9maWxlOntpZH19KTsKY29uc3QgdGFyZ2V0PXt4OjAseTowLGhwOjEwMH07CmNvbnN0IGZhbGxlbj17eDozLHk6MCxocDowfSxzZWNvbmQ9e3g6Mix5OjAsaHA6MH07CmNvbnN0IGdlb21ldHJ5PXtvYnN0YWNsZXM6W3t4OjMuNSx5Oi42NSx3Oi4yLGg6LjJ9XSxzaWdodDooKT0+dHJ1ZSxjbGVhclRyYXZlbDooKT0+dHJ1ZX07CnRlc3QoJ29ubHkgb2JzZXJ2ZWQgdW5zdGFzaGVkIGRpc3RpbmN0IGNhc3VhbHRpZXMgYWZmZWN0IHN1c2NlcHRpYmxlIHByb2ZpbGVzJywoKT0+ewogY29uc3QgcGF0cm9sPWd1YXJkKCdwYXRyb2wnKSxzZWN1cml0eT1ndWFyZCgnc2VjdXJpdHknKSx2aXNpYmxlPSgpPT50cnVlOwogYXNzZXJ0LmVxdWFsKGd1YXJkU2hha2VuKHBhdHJvbCxbZmFsbGVuXSx2aXNpYmxlKSx0cnVlKTsKIGFzc2VydC5lcXVhbChndWFyZFNoYWtlbihwYXRyb2wsW2ZhbGxlbl0sKCk9PmZhbHNlKSxmYWxzZSk7CiBhc3NlcnQuZXF1YWwoZ3VhcmRTaGFrZW4ocGF0cm9sLFt7Li4uZmFsbGVuLHN0YXNoZWQ6dHJ1ZX0sey4uLmZhbGxlbixocDoxfV0sdmlzaWJsZSksZmFsc2UpOwogYXNzZXJ0LmVxdWFsKGd1YXJkU2hha2VuKHNlY3VyaXR5LFtmYWxsZW4sZmFsbGVuXSx2aXNpYmxlKSxmYWxzZSk7CiBhc3NlcnQuZXF1YWwoZ3VhcmRTaGFrZW4oc2VjdXJpdHksW2ZhbGxlbixzZWNvbmRdLHZpc2libGUpLHRydWUpOwogZm9yKGNvbnN0IGlkIG9mIFsndmV0ZXJhbicsJ3NwZWNpYWxpc3QnLCd1bmtub3duJ10pYXNzZXJ0LmVxdWFsKGd1YXJkU2hha2VuKGd1YXJkKGlkKSxbZmFsbGVuLHNlY29uZF0sdmlzaWJsZSksZmFsc2UpOwp9KTsKdGVzdCgnc2hha2VuIHBhdHJvbCBjb25zaWRlcnMgcmVhbCBkZWZlbnNpdmUgY292ZXIgZXZlbiB3aGVuIGhlYWx0aHksIG5ldmVyIGJ5cGFzc2VzIG1vdmVtZW50IGNvbnN0cmFpbnRzJywoKT0+ewogY29uc3QgZz1ndWFyZCgncGF0cm9sJyk7CiBhc3NlcnQuZXF1YWwoY2hvb3NlR3VhcmRTdGVwKGdlb21ldHJ5LGcsdGFyZ2V0KSxudWxsKTsKIGNvbnN0IHN0ZXA9Y2hvb3NlR3VhcmRTdGVwKGdlb21ldHJ5LGcsdGFyZ2V0LHtzaGFrZW46dHJ1ZX0pOwogYXNzZXJ0Lm9rKHN0ZXApOwogYXNzZXJ0LmVxdWFsKHN0ZXAua2luZCwnY292ZXInKTsKIGFzc2VydC5vayhhdHRhY2tQcm90ZWN0aW9uKGdlb21ldHJ5LHRhcmdldCxzdGVwKS5tdWx0aXBsaWVyPGF0dGFja1Byb3RlY3Rpb24oZ2VvbWV0cnksdGFyZ2V0LGcpLm11bHRpcGxpZXIpOwogYXNzZXJ0LmVxdWFsKGNob29zZUd1YXJkU3RlcChnZW9tZXRyeSxnLHRhcmdldCx7c2hha2VuOnRydWUsb2NjdXBpZWQ6KCk9PnRydWV9KSxudWxsKTsKIGFzc2VydC5lcXVhbChjaG9vc2VHdWFyZFN0ZXAoZ2VvbWV0cnksZyx0YXJnZXQse3NoYWtlbjp0cnVlLG1heFN0ZXA6LjV9KSxudWxsKTsKIGFzc2VydC5lcXVhbChjaG9vc2VHdWFyZFN0ZXAoey4uLmdlb21ldHJ5LG9ic3RhY2xlczpbXX0sZyx0YXJnZXQse3NoYWtlbjp0cnVlfSksbnVsbCk7Cn0pOwoKdGVzdCgncGF0cm9sIG1vcmFsZSBoZXNpdGF0aW9uIGlzIGJvdW5kZWQgdG8gb25lIHZpc2libGUgZ2FtZSByZWFjdGlvbiBhbmQgcGVyc2lzdHMgaW4gYSBzbmFwc2hvdCcsKCk9PnsKIGNvbnN0IGc9Z3VhcmQoJ3BhdHJvbCcpOwogYXNzZXJ0LmVxdWFsKGNvbnN1bWVQYXRyb2xIZXNpdGF0aW9uKGcsMyksZmFsc2UpOwogYXNzZXJ0LmVxdWFsKGNvbnN1bWVQYXRyb2xIZXNpdGF0aW9uKGcsMyx7c2hha2VuOnRydWUsZGlzcnVwdGVkOnRydWV9KSxmYWxzZSk7CiBhc3NlcnQuZXF1YWwoY29uc3VtZVBhdHJvbEhlc2l0YXRpb24oZywwLHtzaGFrZW46dHJ1ZX0pLGZhbHNlKTsKIGFzc2VydC5lcXVhbChjb25zdW1lUGF0cm9sSGVzaXRhdGlvbihnLDMse3NoYWtlbjp0cnVlfSksdHJ1ZSk7CiBhc3NlcnQuZXF1YWwocGF0cm9sSGVzaXRhdGluZyhnLDMpLHRydWUpOwogYXNzZXJ0LmVxdWFsKHBhdHJvbEhlc2l0YXRpbmcoZyw0KSxmYWxzZSk7CiBjb25zdCByZXN0b3JlZD1KU09OLnBhcnNlKEpTT04uc3RyaW5naWZ5KGcpKTsKIGFzc2VydC5lcXVhbChjb25zdW1lUGF0cm9sSGVzaXRhdGlvbihyZXN0b3JlZCw0LHtzaGFrZW46dHJ1ZX0pLGZhbHNlKTsKIGZvcihjb25zdCBpZCBvZiBbJ3NlY3VyaXR5Jywnc3BlY2lhbGlzdCcsJ3ZldGVyYW4nLCd1bmtub3duJ10pYXNzZXJ0LmVxdWFsKGNvbnN1bWVQYXRyb2xIZXNpdGF0aW9uKGd1YXJkKGlkKSwzLHtzaGFrZW46dHJ1ZX0pLGZhbHNlKTsKIGFzc2VydC5lcXVhbChwYXRyb2xIZXNpdGF0aW5nKHsuLi5nLGhwOjB9LDMpLGZhbHNlKTsKfSk7Cgp0ZXN0KCd2aXNpYmxlIHZldGVyYW4gY29oZXNpb24gYnVmZmVycyBvbmUgY2FzdWFsdHkgd2l0aG91dCBncmFudGluZyBtb3JhbGUgaW1tdW5pdHknLCgpPT57CiBjb25zdCBwYXRyb2w9Z3VhcmQoJ3BhdHJvbCcpLHNlY3VyaXR5PWd1YXJkKCdzZWN1cml0eScpLHZldGVyYW49Z3VhcmQoJ3ZldGVyYW4nKTsKIGNvbnN0IHRoaXJkPXt4OjEseTowLGhwOjB9LHZpc2libGU9KCk9PnRydWU7CiBhc3NlcnQuZXF1YWwoZ3VhcmRTaGFrZW4ocGF0cm9sLFtmYWxsZW4sdmV0ZXJhbl0sdmlzaWJsZSksZmFsc2UpOwogYXNzZXJ0LmVxdWFsKGd1YXJkU2hha2VuKHBhdHJvbCxbZmFsbGVuLHNlY29uZCx2ZXRlcmFuXSx2aXNpYmxlKSx0cnVlKTsKIGFzc2VydC5lcXVhbChndWFyZFNoYWtlbihzZWN1cml0eSxbZmFsbGVuLHNlY29uZCx2ZXRlcmFuXSx2aXNpYmxlKSxmYWxzZSk7CiBhc3NlcnQuZXF1YWwoZ3VhcmRTaGFrZW4oc2VjdXJpdHksW2ZhbGxlbixzZWNvbmQsdGhpcmQsdmV0ZXJhbl0sdmlzaWJsZSksdHJ1ZSk7CiBhc3NlcnQuZXF1YWwoZ3VhcmRTaGFrZW4ocGF0cm9sLFtmYWxsZW4sdmV0ZXJhbl0sbz0+byE9PXZldGVyYW4pLHRydWUpOwogYXNzZXJ0LmVxdWFsKGd1YXJkU2hha2VuKHBhdHJvbCxbZmFsbGVuLHsuLi52ZXRlcmFuLHN0YXNoZWQ6dHJ1ZX1dLHZpc2libGUpLHRydWUpOwogYXNzZXJ0LmVxdWFsKGd1YXJkU2hha2VuKHBhdHJvbCxbZmFsbGVuLHsuLi52ZXRlcmFuLGhwOjB9XSx2aXNpYmxlKSx0cnVlKTsKIGFzc2VydC5lcXVhbChndWFyZFNoYWtlbihwYXRyb2wsW2ZhbGxlbixndWFyZCgnc3BlY2lhbGlzdCcpXSx2aXNpYmxlKSx0cnVlKTsKIGFzc2VydC5lcXVhbChndWFyZFNoYWtlbihwYXRyb2wsW2ZhbGxlbixzZWNvbmQsdmV0ZXJhbixndWFyZCgndmV0ZXJhbicpXSx2aXNpYmxlKSx0cnVlKTsKIGFzc2VydC5lcXVhbChndWFyZFNoYWtlbihwYXRyb2wsW2ZhbGxlbixmYWxsZW4sdmV0ZXJhbl0sdmlzaWJsZSksZmFsc2UpOwogYXNzZXJ0LmVxdWFsKGd1YXJkU2hha2VuKHBhdHJvbCxbdmV0ZXJhbl0sdmlzaWJsZSksZmFsc2UpOwp9KTsKCnRlc3QoJ21vcmFsZSBvbmx5IGNoZWNrcyB2aXNpYmlsaXR5IGZvciBjYXN1YWx0aWVzIGFuZCByZWxldmFudCB2ZXRlcmFuIHN1cHBvcnQnLCgpPT57CiBjb25zdCBwYXRyb2w9Z3VhcmQoJ3BhdHJvbCcpLGhpZGRlblZldGVyYW49Z3VhcmQoJ3ZldGVyYW4nKSx2aXNpYmxlVmV0ZXJhbj1ndWFyZCgndmV0ZXJhbicpOwogY29uc3QgaXJyZWxldmFudD1bZ3VhcmQoJ3NlY3VyaXR5JyksZ3VhcmQoJ3NwZWNpYWxpc3QnKSxndWFyZCgndmV0ZXJhbicpXTsKIGNvbnN0IG9ic2VydmVkPVtdOwogY29uc3QgdmlzaWJsZT1vdGhlcj0+e29ic2VydmVkLnB1c2gob3RoZXIpO3JldHVybiBvdGhlciE9PWhpZGRlblZldGVyYW47fTsKIGFzc2VydC5lcXVhbChndWFyZFNoYWtlbihwYXRyb2wsW3BhdHJvbCxpcnJlbGV2YW50WzBdLGZhbGxlbixoaWRkZW5WZXRlcmFuLHZpc2libGVWZXRlcmFuLC4uLmlycmVsZXZhbnQuc2xpY2UoMSksZmFsbGVuXSx2aXNpYmxlKSxmYWxzZSk7CiBhc3NlcnQuZGVlcEVxdWFsKG9ic2VydmVkLFtmYWxsZW4saGlkZGVuVmV0ZXJhbix2aXNpYmxlVmV0ZXJhbl0pOwp9KTsK
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {guardShaken,consumePatrolHesitation,patrolHesitating} from '../src/guardMorale.js';
+import {chooseGuardStep} from '../src/guardTactics.js';
+import {attackProtection} from '../src/cover.js';
+const guard=id=>({x:4,y:0,hp:100,profile:{id}});
+const target={x:0,y:0,hp:100};
+const fallen={x:3,y:0,hp:0},second={x:2,y:0,hp:0};
+const geometry={obstacles:[{x:3.5,y:.65,w:.2,h:.2}],sight:()=>true,clearTravel:()=>true};
+test('only observed unstashed distinct casualties affect susceptible profiles',()=>{
+ const patrol=guard('patrol'),security=guard('security'),visible=()=>true;
+ assert.equal(guardShaken(patrol,[fallen],visible),true);
+ assert.equal(guardShaken(patrol,[fallen],()=>false),false);
+ assert.equal(guardShaken(patrol,[{...fallen,stashed:true},{...fallen,hp:1}],visible),false);
+ assert.equal(guardShaken(security,[fallen,fallen],visible),false);
+ assert.equal(guardShaken(security,[fallen,second],visible),true);
+ for(const id of ['veteran','specialist','unknown'])assert.equal(guardShaken(guard(id),[fallen,second],visible),false);
+});
+test('shaken patrol considers real defensive cover even when healthy, never bypasses movement constraints',()=>{
+ const g=guard('patrol');
+ assert.equal(chooseGuardStep(geometry,g,target),null);
+ const step=chooseGuardStep(geometry,g,target,{shaken:true});
+ assert.ok(step);
+ assert.equal(step.kind,'cover');
+ assert.ok(attackProtection(geometry,target,step).multiplier<attackProtection(geometry,target,g).multiplier);
+ assert.equal(chooseGuardStep(geometry,g,target,{shaken:true,occupied:()=>true}),null);
+ assert.equal(chooseGuardStep(geometry,g,target,{shaken:true,maxStep:.5}),null);
+ assert.equal(chooseGuardStep({...geometry,obstacles:[]},g,target,{shaken:true}),null);
+});
+
+test('patrol morale hesitation is bounded to one visible game reaction and persists in a snapshot',()=>{
+ const g=guard('patrol');
+ assert.equal(consumePatrolHesitation(g,3),false);
+ assert.equal(consumePatrolHesitation(g,3,{shaken:true,disrupted:true}),false);
+ assert.equal(consumePatrolHesitation(g,0,{shaken:true}),false);
+ assert.equal(consumePatrolHesitation(g,3,{shaken:true}),true);
+ assert.equal(patrolHesitating(g,3),true);
+ assert.equal(patrolHesitating(g,4),false);
+ const restored=JSON.parse(JSON.stringify(g));
+ assert.equal(consumePatrolHesitation(restored,4,{shaken:true}),false);
+ for(const id of ['security','specialist','veteran','unknown'])assert.equal(consumePatrolHesitation(guard(id),3,{shaken:true}),false);
+ assert.equal(patrolHesitating({...g,hp:0},3),false);
+});
+
+test('visible veteran cohesion buffers one casualty without granting morale immunity',()=>{
+ const patrol=guard('patrol'),security=guard('security'),veteran=guard('veteran');
+ const third={x:1,y:0,hp:0},visible=()=>true;
+ assert.equal(guardShaken(patrol,[fallen,veteran],visible),false);
+ assert.equal(guardShaken(patrol,[fallen,second,veteran],visible),true);
+ assert.equal(guardShaken(security,[fallen,second,veteran],visible),false);
+ assert.equal(guardShaken(security,[fallen,second,third,veteran],visible),true);
+ assert.equal(guardShaken(patrol,[fallen,veteran],o=>o!==veteran),true);
+ assert.equal(guardShaken(patrol,[fallen,{...veteran,stashed:true}],visible),true);
+ assert.equal(guardShaken(patrol,[fallen,{...veteran,hp:0}],visible),true);
+ assert.equal(guardShaken(patrol,[fallen,guard('specialist')],visible),true);
+ assert.equal(guardShaken(patrol,[fallen,second,veteran,guard('veteran')],visible),true);
+ assert.equal(guardShaken(patrol,[fallen,fallen,veteran],visible),false);
+ assert.equal(guardShaken(patrol,[veteran],visible),false);
+});
+
+test('morale only checks visibility for casualties and relevant veteran support',()=>{
+ const patrol=guard('patrol'),hiddenVeteran=guard('veteran'),visibleVeteran=guard('veteran');
+ const irrelevant=[guard('security'),guard('specialist'),guard('veteran')];
+ const observed=[];
+ const visible=other=>{observed.push(other);return other!==hiddenVeteran;};
+ assert.equal(guardShaken(patrol,[patrol,irrelevant[0],fallen,hiddenVeteran,visibleVeteran,...irrelevant.slice(1),fallen],visible),false);
+ assert.deepEqual(observed,[fallen,hiddenVeteran,visibleVeteran]);
+});

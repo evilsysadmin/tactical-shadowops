@@ -277,6 +277,7 @@ try{
  const guide=fieldHelp.getByRole('region',{name:'Guía de controles'});
  assert.ok(await guide.locator('#touch-camera-help').isHidden());
  assert.ok(await guide.locator('#pointer-actions-help').isVisible());
+ assert.match(await guide.locator('#actions-help').textContent(),/el material depende del vigilante; recogerlo cuesta 1 AP/);
 
  assert.ok(await guide.isVisible());
  assert.ok(await guide.evaluate(el=>{

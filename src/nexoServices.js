@@ -378,7 +378,7 @@ export function createNexoServices(dialog,{getWallet,allowed,identify,maintain,o
   }
  }
  function select(next){
-  if(mode!==next){selectedFile=null;clearFixerReaction(dialog);}
+  if(mode!==next)clearFixerReaction(dialog);
   mode=next;signature='';status.textContent='';dialog.dataset.nexoMode=next;
   if(next==='trade')selectCounter(selectedCounter);
   else for(const details of Object.values(counterPanels))if(details)details.open=false;
@@ -393,5 +393,7 @@ export function createNexoServices(dialog,{getWallet,allowed,identify,maintain,o
  mountNexoStationArt(nav);
  dialog.addEventListener('close',()=>clearFixerReaction(dialog));
  select('trade');
- return {open:(next='trade')=>{selectCounter('weapons');select(next==='contracts'?'contracts':'trade');},refresh};
+ // A fresh visit uses the normal default; switching stations within a visit
+ // preserves the last dossier key. Missing keys retain the funding/main fallback.
+ return {open:(next='trade')=>{selectedFile=null;selectCounter('weapons');select(next==='contracts'?'contracts':'trade');},refresh};
 }

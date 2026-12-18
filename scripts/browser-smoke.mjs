@@ -2768,6 +2768,13 @@ try{
   });
   assert.match(archiveDesk.background,/repeating-linear-gradient/,'contract folder rests on the illustrated desk surface');
   assert.ok(archiveDesk.inside&&archiveDesk.scrollWidth<=archiveDesk.deskWidth+1,'archive desk retains horizontal containment');
+  await patronPage.locator('#fixer-market [data-nexo-service="identify"]').click();
+  assert.ok(await files.isHidden(),'contract index hidden in inspection station');
+  await patronPage.locator('#fixer-market [data-nexo-service="contracts"]').click();
+  assert.equal(await files.inputValue(),'job:rook-warehouse','station switch preserves the selected contract');
+  assert.equal(await patronPage.locator('[data-nexo-dossier]:visible').count(),1);
+  assert.ok(await offer.isVisible());
+  assert.equal(await offer.locator('.nexo-offer-fee > strong').textContent(),'90 CR');
   await captureNexo(patronPage,'contract-1280');
   assert.match(await files.locator('option:checked').textContent(),/^\d{2}\/\d{2} · /);
   for(const width of [360,390,430]){

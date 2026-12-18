@@ -41,3 +41,19 @@ test('patrol morale hesitation is bounded to one visible game reaction and persi
  for(const id of ['security','specialist','veteran','unknown'])assert.equal(consumePatrolHesitation(guard(id),3,{shaken:true}),false);
  assert.equal(patrolHesitating({...g,hp:0},3),false);
 });
+
+test('visible veteran cohesion buffers one casualty without granting morale immunity',()=>{
+ const patrol=guard('patrol'),security=guard('security'),veteran=guard('veteran');
+ const third={x:1,y:0,hp:0},visible=()=>true;
+ assert.equal(guardShaken(patrol,[fallen,veteran],visible),false);
+ assert.equal(guardShaken(patrol,[fallen,second,veteran],visible),true);
+ assert.equal(guardShaken(security,[fallen,second,veteran],visible),false);
+ assert.equal(guardShaken(security,[fallen,second,third,veteran],visible),true);
+ assert.equal(guardShaken(patrol,[fallen,veteran],o=>o!==veteran),true);
+ assert.equal(guardShaken(patrol,[fallen,{...veteran,stashed:true}],visible),true);
+ assert.equal(guardShaken(patrol,[fallen,{...veteran,hp:0}],visible),true);
+ assert.equal(guardShaken(patrol,[fallen,guard('specialist')],visible),true);
+ assert.equal(guardShaken(patrol,[fallen,second,veteran,guard('veteran')],visible),true);
+ assert.equal(guardShaken(patrol,[fallen,fallen,veteran],visible),false);
+ assert.equal(guardShaken(patrol,[veteran],visible),false);
+});

@@ -490,7 +490,7 @@ function contextActions(index,wx,wy){
  const vent=contextVentOrder(sim,index,wx,wy);
  if(vent)out.push({...vent,run:commit(vent.run)});
  const rv=sim.previewRevive(index),fallen=s.agents.findIndex(o=>o.downed&&near(o,.6));
- if(rv&&fallen>=0){const mine=rv.target===fallen;out.push({id:'revive',label:'Reanimar a '+s.agents[fallen].name,detail:detail(mine?rv:out_of_reach(rv),'Botiquín · vuelve con '+rv.hp+' de salud'),ok:rv.ok&&mine,run:commit(()=>sim.revive(index))});}
+ if(rv&&fallen>=0){const mine=rv.target===fallen;out.push({id:'revive',label:'Reanimar a '+s.agents[fallen].name,detail:detail(mine?rv:out_of_reach(rv),'Botiquín · vuelve con '+rv.hp+' de salud'+(rv.companionBonus?' · cohesión +'+rv.companionBonus+' HP':'')),ok:rv.ok&&mine,run:commit(()=>sim.revive(index))});}
  const cp=sim.previewCarry(index);
  if(cp?.action==='drop')out.push({id:'set-down',label:'Soltar a '+s.agents[cp.target].name,detail:detail(cp,'Lo deja aquí'),ok:cp.ok,run:commit(()=>sim.carry(index))});
  else if(cp&&fallen>=0){const mine=cp.target===fallen;out.push({id:'carry',label:'Cargar con '+s.agents[fallen].name,detail:detail(mine?cp:out_of_reach(cp),'Agachado y más lento'),ok:cp.ok&&mine,run:commit(()=>sim.carry(index))});}

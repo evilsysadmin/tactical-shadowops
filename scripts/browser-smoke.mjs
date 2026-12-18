@@ -2518,7 +2518,19 @@ try{
   const maintenanceSurface=await nexo.locator('.nexo-workbench-surface').evaluate(node=>getComputedStyle(node).backgroundImage);
   assert.notEqual(maintenanceSurface,inspectionSurface,'inspection and maintenance use distinct physical surfaces');
   await captureNexo(identificationPage,'maintenance-1280');
+  const serviceScrollport=nexo.locator('.nexo-service-panel');
+  // Constrain the real shared scrollport to reproduce a short work area
+  // deterministically, without depending on optional artwork or font metrics.
+  const scrolled=await serviceScrollport.evaluate(panel=>{
+   panel.style.maxHeight='150px';panel.style.overflowY='auto';panel.scrollTop=panel.scrollHeight;
+   return panel.scrollTop;
+  });
+  assert.ok(scrolled>0,'maintenance scrollport can actually scroll');
+  await nexo.locator('[data-nexo-service="maintain"]').click();
+  assert.equal(await serviceScrollport.evaluate(panel=>panel.scrollTop),scrolled,'reselecting active station does not jump to the heading');
   await nexo.locator('[data-nexo-service="identify"]').click();
+  assert.equal(await serviceScrollport.evaluate(panel=>panel.scrollTop),0,'new station opens at its heading');
+  await serviceScrollport.evaluate(panel=>{panel.style.removeProperty('max-height');panel.style.removeProperty('overflow-y');});
   await pending.locator('[data-nexo-action="identify"]').press('Enter');
   assert.equal(await identificationPage.evaluate(()=>document.activeElement?.dataset.nexoService),'identify','finishing the final item returns focus to the service tab');
   assert.equal(await nexo.getAttribute('data-nexo-reaction'),'confirmed');

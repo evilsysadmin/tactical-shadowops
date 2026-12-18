@@ -65,7 +65,9 @@ test('debrief advice prioritizes measured alarm, discovered bodies, damage and o
  const advice=changes=>missionReportAdvice(missionReport({...state,...changes}));
  assert.match(advice({compromised:true,lockdownEvents:1,bodiesFound:1}),/paneles/);
  assert.match(advice({bodiesFound:1}),/cuerpos/);
- assert.match(advice({agents:[{hp:70},{hp:100}]}),/salud/);
+ const healthAdvice=advice({agents:[{hp:70},{hp:100}]});
+ assert.match(healthAdvice,/no volvió con toda su salud.*heridas.*botiquines/);
+ assert.doesNotMatch(healthAdvice,/perdió salud|cobertura/);
  assert.match(advice({intel:{collected:false}}),/inteligencia secundaria/);
  assert.match(advice({}),/sin alarma/);
  assert.match(advice({compromised:true}),/exposición/);

@@ -120,7 +120,7 @@ export function missionReportAdvice(report,{contracted=false,contractSuccess}={}
  if(contracted&&contractSuccess===false)return 'Consulta qué condición faltó en la liquidación y pulsa Terminar contrato para volver a la base.';
  if(report.alarm)return 'La alarma general se activó. Revisa los paneles de alarma en la próxima operación.';
  if(report.bodiesFound>0)return 'Se descubrieron cuerpos. Prueba los escondites o una ruta alternativa.';
- if(report.health<200)return 'La escuadra perdió salud. Revisa la cobertura y los botiquines antes de desplegar.';
+ if(report.health<200)return 'La escuadra no volvió con toda su salud. Revisa las heridas y los botiquines antes de volver a desplegar.';
  if(report.intelAvailable&&!report.intelSecured)return contracted?'No se recuperó la inteligencia secundaria en este contrato.':'La inteligencia secundaria quedó pendiente. Puedes intentar recuperarla en otra operación.';
  if(report.ghost)return 'Extracción sin alarma ni cuerpos descubiertos: prueba otra operación.';
  if(!report.clean)return 'La extracción no fue limpia. Intenta una ruta con menos exposición en la próxima operación.';

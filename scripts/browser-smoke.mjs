@@ -2319,8 +2319,17 @@ try{
     assert.ok(await companyPage.locator('#game').evaluate(node=>!!node.closest('[inert]')));
     assert.ok(await report.locator('#report-missions').evaluate(node=>!!node.closest('[inert]')));
     assert.deepEqual(await companyPage.evaluate(key=>[localStorage.getItem(key),localStorage.getItem('tactical-shadowops.mission.v1')],key),preserved);
+    const resume=report.getByRole('button',{name:'Volver a la última partida guardada'});
+    await Promise.all([companyPage.waitForEvent('domcontentloaded'),resume.press('Enter')]);
+    await companyPage.locator('#game canvas').waitFor({state:'visible'});
+    await companyPage.getByRole('button',{name:'Seleccionar Marea',exact:true}).waitFor({state:'visible'});
+    assert.ok(await report.isHidden());
+    const resumed=await companyPage.evaluate(key=>JSON.parse(localStorage.getItem(key)),key);
+    const savedWallet=JSON.parse(preserved[0]);
+    for(const field of ['balance','issued','settled','personnelDeployment'])assert.deepEqual(resumed[field],savedWallet[field],'reopening preserves '+field);
     continue;
    }
+   assert.ok(await report.locator('#report-resume-save').isHidden());
    assert.match(await companyPage.locator('#report-squad').textContent(),/Marea/);
    assert.equal(await companyPage.locator('#report-portrait-0').textContent(),'M');
    const closed=await companyPage.evaluate(key=>JSON.parse(localStorage.getItem(key)),key);

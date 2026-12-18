@@ -1722,6 +1722,24 @@ try{
   assert.match(await stockPage.locator('#fixer-funds').textContent(),/68 CR/);
   assert.ok(await sell.isDisabled());
   assert.equal(await stockPage.locator('[data-stock-count="norinco-surplus"]').textContent(),'0');assert.equal(await stockPage.locator('#market-stock [data-market-price="norinco-surplus"]').textContent(),'Precio 40 CR');assert.doesNotMatch(await stockPage.locator('#market-stock').textContent(),/Te faltan/);
+  // A receipt belongs to this visit, not to the next opening of the market.
+  const jammerBuy=stockPage.locator('#jammer-buy'),jammerSell=stockPage.locator('#jammer-sell');
+  const jammerReceipt=stockPage.locator('#jammer-market-status'),stockReceipt=stockPage.locator('#market-stock-status');
+  await jammerBuy.click();
+  assert.match(await jammerReceipt.textContent(),/Operación registrada/);
+  assert.equal(await stockPage.locator('#jammer-market-owned').textContent(),'1');
+  assert.match(await stockPage.locator('#fixer-funds').textContent(),/8 CR/);
+  assert.match(await stockReceipt.textContent(),/Venta registrada/);
+  await stockPage.getByRole('button',{name:'Cerrar mercado'}).click();
+  await stockPage.locator('#open-fixer-selection').click();
+  await stockPage.locator('button[data-nexo-counter="stock"]').click();
+  assert.equal(await jammerReceipt.textContent(),'','old jammer receipt is cleared on a new visit');
+  assert.equal(await stockReceipt.textContent(),'','old ammunition receipt is cleared on a new visit');
+  assert.equal(await stockPage.locator('#jammer-market-owned').textContent(),'1','closing the market does not undo the purchase');
+  assert.match(await stockPage.locator('#fixer-funds').textContent(),/8 CR/);
+  await jammerSell.click();
+  assert.match(await stockPage.locator('#fixer-funds').textContent(),/44 CR/);
+  assert.equal(await stockPage.locator('#jammer-market-owned').textContent(),'0');
   await stockPage.locator('button[data-nexo-counter="accessories"]').click();
   assert.ok(await stockPage.locator('#market-stock').isHidden());assert.ok(await stockPage.locator('#market-list').isHidden());assert.equal(await stockPage.locator('#market-stock').getAttribute('open'),null);assert.ok(await stockPage.locator('#market-accessories').isVisible());
   await stockPage.locator('[data-accessory-offer="optic"]').waitFor({state:'visible'});

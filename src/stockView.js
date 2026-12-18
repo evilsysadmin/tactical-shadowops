@@ -97,6 +97,10 @@ export function createStockView({getWallet,canTrade,buy,sell,onChange}){
  }
  sort?.addEventListener('change',refresh);
  panel.addEventListener('toggle',()=>{if(panel.open)refresh();});
- document.getElementById('fixer-market').addEventListener('close',()=>{status.textContent='';});
+ panel.closest('dialog').addEventListener('close',()=>{
+  status.textContent='';
+  const jammerStatus=jammer?.querySelector('#jammer-market-status');
+  if(jammerStatus)jammerStatus.textContent='';
+ });
  return {refresh};
 }

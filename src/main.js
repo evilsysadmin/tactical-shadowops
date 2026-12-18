@@ -1047,6 +1047,7 @@ function showReport(){
   el('report-credits').textContent='No se registraron pago, bajas ni progresión. El guardado original se conserva.';
   const debrief=el('report'),title=el('report-title');
   debrief.dataset.settlementPending='true';
+  el('report-resume-save').hidden=false;
   debrief.querySelector('.report-actions').inert=true;
   debrief.hidden=false;
   setReportBackground(debrief,true);
@@ -1089,6 +1090,7 @@ function showReport(){
  const story=campaignStage!==null||!!followupId;
  const debrief=el('report');
  delete debrief.dataset.settlementPending;
+ el('report-resume-save').hidden=true;
  debrief.querySelector('.report-actions').inert=false;
  debrief.dataset.context=contracted?'contract':story?'campaign':'free';
  debrief.dataset.outcome=(contracted?(transmission?.success===true):report.success)?'success':'failure';
@@ -1518,6 +1520,7 @@ function returnToMissionSelection(){
 }
 el('return-missions').onclick=returnToMissionSelection;
 el('report-missions').onclick=returnToMissionSelection;
+el('report-resume-save').onclick=()=>{const report=el('report');if(!report.hidden&&report.dataset.settlementPending==='true')location.reload();};
 mountKnownMap({anchor:el('game').parentElement,getSim:()=>sim,getRecord:()=>contractRecord,canOpen:()=>(touchPhone.matches||desktopHudMedia.matches)&&!sessionLocked()&&!briefing&&sim.state.phase==='active',onOpen:()=>{cancelTouchOrders();clearPreview();},canFocus:()=>desktopHudMedia.matches||touchPhone.matches,onFocus:focusKnownObjective,onFocusPoint:focusKnownPoint});
 showOperation();renderEconomyBalance();
 function cone(g,geometry){if(g.hp===0)return;drawVisionFan(gfx,geometry,{x:g.x,y:g.y,angle:g.angle,arc:.62,range:4.3,samples:32,scale:S,style:guardVisionStyle(g.mode)});}

@@ -71,6 +71,8 @@ test('debrief advice prioritizes measured alarm, discovered bodies, damage and o
  assert.match(advice({intel:{collected:false}}),/inteligencia secundaria/);
  assert.match(advice({}),/sin alarma/);
  assert.match(advice({compromised:true}),/exposición/);
+ assert.match(advice({playerShots:1}),/Los disparos impidieron una extracción limpia/);
+ assert.match(advice({playerShots:1,lockdownEvents:1}),/paneles/);
  assert.match(advice({phase:'failed'}),/objetivos/);
  assert.doesNotMatch(advice({compromised:true}),/alarma general se activó/);
 });

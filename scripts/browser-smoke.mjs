@@ -3007,6 +3007,7 @@ try{
    await extractionPage.setViewportSize({width,height});
    await capture(extractionPage,{path:'artifacts/debrief-success-'+width+'.png'});
    assert.equal(await report.locator('#report-full-details').getAttribute('open'),null);
+   assert.match(await report.locator('#report-advice').textContent(),/no volvió con toda su salud/);
    const medal=report.locator('#report-medals [data-medal="pacifist"]');
    assert.ok(await medal.isVisible(),'earned distinction is visible with details closed at '+width+'px');
    assert.equal(await medal.locator('strong').textContent(),'Sin bajas');

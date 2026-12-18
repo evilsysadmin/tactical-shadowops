@@ -36,3 +36,19 @@ test('revive preview does not spend the one-shot recovery; commit does and save 
  Object.assign(b,{hp:0,downed:true,bleed:BLEED.rounds});
  assert.equal(s.previewRevive(0).hp,normal);
 });
+
+test('briefing shows only the current prepared pair and its unused gameplay benefit',async()=>{
+ const {briefingCompanionRecovery}=await import('../src/briefingView.js');
+ const s=makeSim(MAP,{mode:'turns'}),[a,b]=s.state.agents;
+ a.serviceId='A';b.serviceId='B';
+ assert.equal(briefingCompanionRecovery(s.state),'');
+ prepareCompanionRecovery(s.state,history);
+ assert.match(briefingCompanionRecovery(s.state),/\+5 HP/);
+ s.state.companionRecovery.used=true;
+ assert.equal(briefingCompanionRecovery(s.state),'');
+ prepareCompanionRecovery(s.state,history);
+ b.serviceId='B-replacement';
+ assert.equal(briefingCompanionRecovery(s.state),'');
+ prepareCompanionRecovery(s.state,history);
+ assert.equal(briefingCompanionRecovery(s.state),'');
+});

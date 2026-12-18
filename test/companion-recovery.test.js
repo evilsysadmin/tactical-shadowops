@@ -1,0 +1,35 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {companionRecoveryPair,prepareCompanionRecovery,companionRecoveryBonus} from '../src/companionRecovery.js';
+import {makeSim,MAP} from '../src/sim.js';
+import {BLEED} from '../src/noise.js';
+import {reviveHealing} from '../src/skills.js';
+const agents=[{serviceId:'A'},{serviceId:'B'}];
+const row=(serviceId,other={})=>({serviceId,operations:4,successes:3,...other});
+const history={A:{companions:[row('B',{revived:1})]},B:{companions:[row('A',{revivedBy:1})]}};
+test('cohesion requires mutual identity-bound history and a corroborated rescue',()=>{
+ assert.deepEqual(companionRecoveryPair(agents,history),{ids:['A','B'],used:false});
+ assert.equal(companionRecoveryPair(agents,{A:history.A}),null);
+ assert.equal(companionRecoveryPair(agents,{...history,B:{companions:[row('A')]}}),null);
+ assert.equal(companionRecoveryPair(agents,{...history,B:{companions:[row('A',{revivedBy:1,successes:2})]}}),null);
+ assert.equal(companionRecoveryPair([agents[0],{serviceId:'B-replacement',name:'B'}],history),null);
+ assert.equal(companionRecoveryPair([agents[0],agents[0]],history),null);
+ const state={mode:'realtime',agents};prepareCompanionRecovery(state,history);assert.equal(companionRecoveryBonus(state,...agents),0);
+});
+test('revive preview does not spend the one-shot recovery; commit does and save preserves it',()=>{
+ const s=makeSim(MAP,{mode:'turns'}),[a,b]=s.state.agents;
+ a.serviceId='A';b.serviceId='B';prepareCompanionRecovery(s.state,history);s.sealDeployment();
+ Object.assign(a,{x:2.5,y:4.5,ap:6});a.loadout.medkits=2;
+ Object.assign(b,{x:3.3,y:4.5,hp:0,downed:true,bleed:BLEED.rounds});
+ const normal=reviveHealing(a.skills);
+ assert.equal(s.previewRevive(0).hp,normal+5);
+ assert.equal(s.previewRevive(0).companionBonus,5);
+ assert.equal(s.state.companionRecovery.used,false);
+ a.ap=0;assert.equal(s.revive(0),false);assert.equal(s.state.companionRecovery.used,false);
+ a.ap=6;assert.equal(s.revive(0),true);assert.equal(b.hp,normal+5);assert.equal(a.loadout.medkits,1);
+ assert.equal(s.state.companionRecovery.used,true);
+ const restored=makeSim(MAP,{mode:'turns'});assert.ok(restored.restore(s.snapshot()));
+ assert.equal(restored.state.companionRecovery.used,true);
+ Object.assign(b,{hp:0,downed:true,bleed:BLEED.rounds});
+ assert.equal(s.previewRevive(0).hp,normal);
+});

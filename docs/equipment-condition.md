@@ -14,4 +14,4 @@ Acceptance: identical models can have different conditions; legacy saves preserv
 
 ## Identification service
 
-Identification is a flat 25 CR per recovered weapon serial, irrespective of hidden model, value or condition. It reveals the existing characteristics without repairing or rerolling them. Quotes at an obsolete price are rejected; insufficient funds and failed persistence cannot charge or identify a unit.
+Identification is a flat 25 CR per recovered weapon serial, irrespective of hidden model, value or condition. The one exception is unmarked street hierro, which is recognisable on sight and appraised for 10 CR; that lower fee reveals nothing beyond the visible «Hierro» label. Maintenance costs 2 CR per restored point, 1 CR for hierro. It reveals the existing characteristics without repairing or rerolling them. Quotes at an obsolete price are rejected; insufficient funds and failed persistence cannot charge or identify a unit.

@@ -155,3 +155,14 @@ test('reconnaissance classifies street rivals by name',()=>{
  const guards=[0,1,2,3].map(i=>createEnemyProfile(i,{tier:'street'}));
  assert.deepEqual(reconProfileFacts(guards),['Matón: 2','Soldado de banda: 1','Lugarteniente: 1']);
 });
+
+test('NEXO appraises and patches up hierro for less, without revealing more than its label',async()=>{
+ const {identificationQuote,IDENTIFICATION_COST,STREET_IDENTIFICATION_COST}=await import('../src/equipmentIdentification.js');
+ const {maintenanceQuote}=await import('../src/equipmentMaintenance.js');
+ const wallet={balance:500,issued:0,settled:0,equipmentUnits:{weapons:{'torque-38':1,mp5:1}},weaponInstances:{version:1,nextSerial:3,items:[{serial:1,model:'torque-38',condition:30,identified:false},{serial:2,model:'mp5',condition:30,identified:false}]}};
+ assert.equal(identificationQuote(wallet,1).cost,STREET_IDENTIFICATION_COST);
+ assert.equal(identificationQuote(wallet,2).cost,IDENTIFICATION_COST);
+ assert.ok(STREET_IDENTIFICATION_COST<IDENTIFICATION_COST);
+ assert.equal(maintenanceQuote(wallet,1).cost,70);
+ assert.equal(maintenanceQuote(wallet,2).cost,140);
+});

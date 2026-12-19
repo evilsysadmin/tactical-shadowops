@@ -1,8 +1,13 @@
 import {validateWeaponInstances,isWeaponIdentified} from './weaponInstances.js';
 import {deploymentSerials} from './weaponInstanceAssignment.js';
+import {isStreetWeapon} from './loadout.js';
 // Provisional fictional economy tuning; identification does not repair or reroll.
 // Flat fee deliberately reveals no information about unidentified models.
 export const IDENTIFICATION_COST=25;
+// Unmarked street hierro is recognisable on sight («Hierro · Sin analizar»);
+// its cheaper appraisal reveals nothing that label does not already show.
+export const STREET_IDENTIFICATION_COST=10;
+export const identificationCost=unit=>isStreetWeapon(unit?.model)?STREET_IDENTIFICATION_COST:IDENTIFICATION_COST;
 export function identificationQuote(wallet,serial){
  const ledger=wallet?.weaponInstances;
  const reject=reason=>({ok:false,reason,serial,cost:null});
@@ -12,7 +17,8 @@ export function identificationQuote(wallet,serial){
  if(isWeaponIdentified(unit))return reject('identified');
  if(wallet.issued>wallet.settled&&deploymentSerials(wallet.weaponDeployment).includes(serial))return reject('deployed');
  if(!Number.isSafeInteger(wallet.balance)||wallet.balance<0)return reject('invalid-balance');
- return {ok:wallet.balance>=IDENTIFICATION_COST,reason:wallet.balance<IDENTIFICATION_COST?'funds':null,serial,cost:IDENTIFICATION_COST};
+ const cost=identificationCost(unit);
+ return {ok:wallet.balance>=cost,reason:wallet.balance<cost?'funds':null,serial,cost};
 }
 export function planIdentification(wallet,serial,expectedCost){
  const quote=identificationQuote(wallet,serial);

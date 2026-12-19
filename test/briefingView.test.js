@@ -249,7 +249,10 @@ test('live map separates adjacent allied names when the opposite side is free',(
   get(_target,key){if(key==='measureText')return text=>({width:text.length*6});return (...args)=>calls.push([key,...args]);},
   set(_target,key,value){calls.push([key,value]);return true;}
  });
- assert.ok(drawBriefingMap({clientWidth:360,getContext:()=>ctx},sim,{}, {live:true}));
+ // Keep landmarks away so this fixture only exercises contact-to-contact overlap.
+ const far={x:sim.w-.5,y:sim.h-.5};
+ const map=new Proxy(sim,{get:(target,key)=>key==='exit'||key==='objective'?far:Reflect.get(target,key)});
+ assert.ok(drawBriefingMap({clientWidth:360,getContext:()=>ctx},map,{}, {live:true}));
  const boxes=['Vanguardia','Retaguardia'].map(name=>{
   const idx=calls.findIndex(c=>c[0]==='fillText'&&c[1]===name);
   assert.ok(idx>1);

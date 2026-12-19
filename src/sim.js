@@ -6,6 +6,7 @@ import {bodyLootObjects,bodyLootChoices,bodyLootPartition,lootEntries,bodyConsum
 import {carriedLoot} from './carriedLoot.js';
 import {pickupLoad,carriedLoad} from './carriedLoad.js';
 import {enemyGameDamage} from './enemyGameDamage.js';
+import {crewWording} from './crewWording.js';
 import {discardLootPlan} from './carriedLootDiscard.js';
 import {carriedAccessoryPlan,carriedWeaponPlan,restoreStowedPlan} from './carriedLootUse.js';
 import {recordEquipmentUse} from './equipmentUse.js';
@@ -177,7 +178,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   notify('Fase enemiga.');return true;
  }
  const objective=center(objectiveTile.x,objectiveTile.y),exit=center(exitTile.x,exitTile.y);
- function notify(msg){state.message=msg;state.events.push({time:state.time,msg});}
+ function notify(text){const msg=crewWording(text,state.guards);state.message=msg;state.events.push({time:state.time,msg});}
  const selection=()=>state.selected===-1?state.agents:[state.agents[state.selected]];
  function select(i){if((i===-1&&!turnMode)||state.agents[i])state.selected=i;}
  function toggleCrouch(){if(turnMode&&(!ready()||!spend(selectedAgent(),AP_COST.stance)))return false;const agents=selection(),next=!agents.every(a=>a.crouch);for(const a of agents)a.crouch=next;return next;}
@@ -251,12 +252,12 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   }
   const cost=movementCost(a,route,movementStanceFor(a),doorAt);
   const taken=occupant(destination,a);
-  if(taken)return {...cost,available:a.ap,ok:false,reason:'crowded',destination,route,obstacles:[{kind:'unit',x:taken.x,y:taken.y,ap:0,action:'Posición ocupada'+(taken.name?' por '+taken.name:' por un vigilante')}]};
+  if(taken)return {...cost,available:a.ap,ok:false,reason:'crowded',destination,route,obstacles:[{kind:'unit',x:taken.x,y:taken.y,ap:0,action:'Posición ocupada'+(taken.name?' por '+taken.name:crewWording(' por un vigilante',state.guards))}]};
   // Each closed door is an explicit action on the route: it opens on arrival for +1 AP.
   const obstacles=[...new Set(route.map(p=>doorAt(Math.floor(p.x),Math.floor(p.y))).filter(d=>d&&!d.open))].map(d=>({kind:'door',x:d.x+.5,y:d.y+.5,ap:AP_COST.door,action:'Abrir puerta'}));
   // Guards do not move during the squad phase: a route through one is not walkable.
   const guard=state.guards.find(g=>g.hp>0&&dist(a,g)>=.42&&routeTouches(a,route,g,.42));
-  if(guard)return {...cost,available:a.ap,ok:false,reason:'occupied',destination,route,obstacles:[...obstacles,{kind:'guard',x:guard.x,y:guard.y,ap:0,action:'Vigilante en la ruta'}]};
+  if(guard)return {...cost,available:a.ap,ok:false,reason:'occupied',destination,route,obstacles:[...obstacles,{kind:'guard',x:guard.x,y:guard.y,ap:0,action:crewWording('Vigilante en la ruta',state.guards)}]};
   const full={...cost,available:a.ap,ok:cost.ap>0&&cost.ap<=a.ap,reason:!cost.ap?'stationary':cost.ap>a.ap?'budget':null,destination,route,obstacles};
   if(!allowPartial||full.reason!=='budget'||a.ap<=0)return full;
   // Follow the original path, preserving its door waypoints. Sample the

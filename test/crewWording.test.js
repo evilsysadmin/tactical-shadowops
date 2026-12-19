@@ -22,3 +22,9 @@ test('the simulation names the crew in its field messages',()=>{
  assert.equal(s.order(8.5,1.5),false);assert.match(s.state.message,/pandillero bloquea/);
  assert.match(s.state.events.at(-1).msg,/pandillero bloquea/);
 });
+
+test('reconnaissance counts pandilleros on a street site',async()=>{
+ const {reconFacts}=await import('../src/reconnaissance.js');
+ assert.deepEqual(reconFacts({guards:street},1),['Pandilleros del escenario: 2']);
+ assert.deepEqual(reconFacts({guards:pro},1),['Vigilantes del escenario: 1']);
+});

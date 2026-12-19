@@ -1234,6 +1234,15 @@ try{
  await assertNoTacticalView();
  assert.equal(await page.locator('#select-warehouse').getAttribute('aria-pressed'),'true');
  assert.equal(await page.evaluate(()=>localStorage.getItem('tactical-shadowops.mission.v1')),null);
+ // A squad without renown cannot pick a corporate site for a free operation.
+ assert.equal(await page.locator('#select-lab').isDisabled(),true,'corporate sites wait for street reputation');
+ assert.match(await page.locator('#select-lab').getAttribute('title'),/reputación \d+\/15/);
+ const economyKey='tactical-shadowops:economy:v1';
+ // From here on the squad has its street reputation, as later corporate steps need.
+ await page.evaluate(key=>{const wallet=JSON.parse(localStorage.getItem(key));wallet.mercenary={...(wallet.mercenary??{}),reputation:Math.max(15,wallet.mercenary?.reputation??0)};localStorage.setItem(key,JSON.stringify(wallet));},economyKey);
+ await freshReload();await page.locator('#mission-selection').waitFor({state:'visible',timeout:30000});
+ if(!await page.locator('#free-operations').evaluate(e=>e.open))await page.locator('#free-operations > summary').click();
+ assert.equal(await page.locator('#select-lab').isDisabled(),false,'street reputation opens corporate sites');
  await page.locator('#select-lab').click();await page.waitForURL(u=>u.searchParams.get('scenario')==='lab-v1');
  await page.waitForFunction(()=>document.querySelector('#game')?.dataset.scenario==='lab-v1'&&document.querySelector('#game').dataset.fittedFurniture==='19');
  if(!await page.locator('#free-operations').evaluate(e=>e.open))await page.locator('#free-operations > summary').click();await page.locator('#select-warehouse').click();await page.waitForURL(u=>u.searchParams.get('scenario')==='warehouse-v1');

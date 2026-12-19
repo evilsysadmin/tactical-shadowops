@@ -1222,18 +1222,24 @@ for(const s of selectableScenarios)el(s.button).onclick=()=>{if(s.id!==scenario.
 // `var` on purpose: renderEconomyBalance may run before the selector is built.
 var scenarioLockTargets;
 scenarioLockTargets=selectableScenarios;
+// Buttons that open a new procedural corporate site, keyed by a sample id of that family.
+var proceduralLockTargets;
+function lockScenarioButton(button,lock){
+ button.disabled=!!lock;button.dataset.locked=String(!!lock);button.title=lock?freeOperationLockLabel(lock):'';
+ let note=button.querySelector('.scenario-lock');
+ if(lock&&!note){note=document.createElement('small');note.className='scenario-lock';button.append(note);}
+ if(note){note.hidden=!lock;note.textContent=lock?'Requiere reputación '+lock.required:'';}
+}
 function renderScenarioLocks(wallet){
  if(!scenarioLockTargets)return;
  const reputation=wallet?.mercenary?.reputation??0,select=el('scenario-select');
  for(const s of scenarioLockTargets){
   const button=el(s.button),lock=s.id===scenario.id?null:freeOperationLock(s.id,reputation);
   if(!button)continue;
-  button.disabled=!!lock;button.dataset.locked=String(!!lock);button.title=lock?freeOperationLockLabel(lock):'';
-  let note=button.querySelector('.scenario-lock');
-  if(lock&&!note){note=document.createElement('small');note.className='scenario-lock';button.append(note);}
-  if(note){note.hidden=!lock;note.textContent=lock?'Requiere reputación '+lock.required:'';}
+  lockScenarioButton(button,lock);
   const option=[...select.options].find(o=>o.value===s.id);if(option)option.disabled=!!lock;
  }
+ for(const [button,sample] of proceduralLockTargets??[])lockScenarioButton(button,freeOperationLock(sample,reputation));
 }
 renderScenarioLocks(readEconomy(deploymentStorage()));
 const randomFacility=document.createElement('button');randomFacility.type='button';randomFacility.id='select-new-facility';
@@ -1251,6 +1257,7 @@ randomLab.onclick=()=>{let seed=Math.floor(Math.random()*0x100000000);if(seed===
 const randomDatacenter=document.createElement('button');randomDatacenter.type='button';randomDatacenter.id='select-new-datacenter';
 const dcTitle=document.createElement('strong'),dcSub=document.createElement('small');dcTitle.textContent='Nuevo centro de datos procedural';dcSub.textContent='Dos salas de servidores · Pasillos redundantes · Seguridad electrónica';randomDatacenter.append(dcTitle,dcSub);document.querySelector('.mission-options')?.append(randomDatacenter);
 randomDatacenter.onclick=()=>{let seed=Math.floor(Math.random()*0x100000000);if(seed===scenario.seed)seed=(seed+1)>>>0;navigateScenario(formatDatacenterReference(seed));};
+proceduralLockTargets=[[randomLab,formatLabReference(0)],[randomDatacenter,formatDatacenterReference(0)]];renderScenarioLocks(readEconomy(deploymentStorage()));
 const facilityInput=el('facility-seed'),facilityStatus=el('facility-seed-status');
 const facilityVersion=el('facility-version');
 facilityVersion.value=scenario.family==='datacenter'?'datacenter-v1':scenario.family==='lab'?'lab-v1':scenario.family==='warehouse'?'warehouse-v1':String(scenario.procedural?scenario.version:DEFAULT_FACILITY_VERSION);
@@ -1262,6 +1269,8 @@ el('facility-seed-form').onsubmit=e=>{
  facilityInput.removeAttribute('aria-invalid');
  const next=reference.id;
  if(next===scenario.id){facilityStatus.textContent='Esta instalación ya está seleccionada.';return;}
+ const siteLock=freeOperationLock(next,readEconomy(deploymentStorage()).mercenary?.reputation??0);
+ if(siteLock){facilityStatus.textContent=freeOperationLockLabel(siteLock);return;}
  navigateScenario(next);
 };
 facilityInput.oninput=facilityVersion.onchange=()=>{facilityInput.removeAttribute('aria-invalid');facilityStatus.textContent='';};
@@ -1530,7 +1539,9 @@ async function navigateScenario(next){
    if(selectingMission)el('selected-operation').textContent='No se ha podido verificar la sesión. Inténtalo de nuevo.';
    return;
   }
-  if(sim!==origin||briefing!==wasBriefing||freeOperationLock(next,readEconomy(deploymentStorage()).mercenary?.reputation??0)||!confirmWithdrawal()){select.value=scenario.id;return;}
+  const siteLock=freeOperationLock(next,readEconomy(deploymentStorage()).mercenary?.reputation??0);
+  if(siteLock&&selectingMission)el('selected-operation').textContent=freeOperationLockLabel(siteLock);
+  if(sim!==origin||briefing!==wasBriefing||siteLock||!confirmWithdrawal()){select.value=scenario.id;return;}
   const url=new URL(location.href);
   for(const k of ['op','ex','sec','campaign','stage','followup','sidejob','sidejob_terms'])url.searchParams.delete(k);
   if(next!==BLACK_ENVELOPE_ID)url.searchParams.set('scenario',next);else url.searchParams.delete('scenario');

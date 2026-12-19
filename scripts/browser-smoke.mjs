@@ -1237,6 +1237,8 @@ try{
  // A squad without renown cannot pick a corporate site for a free operation.
  assert.equal(await page.locator('#select-lab').isDisabled(),true,'corporate sites wait for street reputation');
  assert.match(await page.locator('#select-lab').getAttribute('title'),/reputación \d+\/15/);
+ for(const id of ['#select-new-lab','#select-new-datacenter'])assert.equal(await page.locator(id).isDisabled(),true,id+' waits for street reputation');
+ assert.equal(await page.locator('#select-new-warehouse').isDisabled(),false,'underworld sites stay open');
  const economyKey='tactical-shadowops:economy:v1';
  // From here on the squad has its street reputation, as later corporate steps need.
  await page.evaluate(key=>{const wallet=JSON.parse(localStorage.getItem(key));wallet.mercenary={...(wallet.mercenary??{}),reputation:Math.max(15,wallet.mercenary?.reputation??0)};localStorage.setItem(key,JSON.stringify(wallet));},economyKey);

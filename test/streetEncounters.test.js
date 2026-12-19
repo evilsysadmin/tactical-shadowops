@@ -174,3 +174,11 @@ test('the briefing names an underworld crew without inventorying it',async()=>{
  const professional=threatAssessment(makeOperation(4821,{mode:'turns'}).state);
  assert.equal(professional.opposition,undefined);assert.ok(!professional.note.includes('bajos fondos'));
 });
+
+test('street rivals bark like a gang; professionals keep their lines',async()=>{
+ const {barkFor,BARKS,STREET_BARKS}=await import('../src/barks.js');
+ for(const id of ['thug','gang-soldier','lieutenant'])assert.ok(STREET_BARKS.combat.includes(barkFor('patrol','combat',1,id)));
+ assert.ok(BARKS.combat.includes(barkFor('patrol','combat',1,'patrol')));
+ assert.ok(BARKS.combat.includes(barkFor('patrol','combat',1)));
+ assert.equal(barkFor('patrol','patrol',1,'thug'),null);
+});

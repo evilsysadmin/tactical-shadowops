@@ -16,7 +16,8 @@ test('legacy reputation does not invent a client relationship',()=>{
  assert.equal(clientHistory(readEconomy(s),'unknown'),null);
 });
 test('settled successes and failures have separate client records and actual payment',()=>{
- const s=storage();
+ // Established standing, so Mantis is offered without first clearing the street work.
+ const s=storage();s.setItem('tactical-shadowops:economy:v1',JSON.stringify({version:1,starterWalletRepaired:true,balance:100,issued:0,settled:0,mercenary:{reputation:15}}));
  play(s,rook);play(s,docks,false);
  assert.equal(sideJobOffers(readEconomy(s)).some(j=>j.id===mantis.id),true);
  play(s,mantis);

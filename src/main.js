@@ -5,7 +5,7 @@ import {woundApPenalty} from './woundReadiness.js';
 import {inventoryThumbnail as prepItemArt} from './inventoryThumbnail.js';
 import {hideoutCommsState} from './hideoutSignal.js';
 import {createClientPortrait} from './clientPortraits.js';
-import {mercenaryBoard} from './mercenaryCampaign.js';
+import {mercenaryBoard,campaignLocked,campaignLockedBrief} from './mercenaryCampaign.js';
 import {storyDossierCopy,clientDossierCopy,narrativeSignal,createClientHistory,contractOutcomeTransmission} from './mercenaryDossiers.js';
 import {visibleRescue,rescueAtPoint,rescueFieldOrders,drawRescueTarget} from './rescueField.js';
 import {unmetContractRequirements} from './mercenaryContractRequirements.js';
@@ -124,6 +124,7 @@ import {DEFAULT_SPRITE_BASE,loadPremium,actorPose,actorKey,fitFrame,atlasFrame,a
 import {loadDirectionalIdle,directionalIdlePose} from './directionalIdle.js';
 import {loadDirectionalWalk,directionalWalkPose} from './directionalWalk.js';
 import {loadDirectionalAim,directionalAimPose,weaponPoseClass} from './directionalAim.js';
+import {encounterTier,encounterSeed} from './encounterTier.js';
 const S=48;
 const reducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
 const frameClock=makeFrameClock(),combatFx=makeCombatFx();
@@ -158,7 +159,9 @@ const sideJobAllowed=wallet=>{
  return !sideSelection.requested||!!sideJob&&!!sideJobQuote(wallet,sideJob.id,sideTerms);
 };
 const refreshPreparationCareer=m=>applyPreparationCareer(m,career,{campaignRecord,campaignStage,mercenaryWallet:sideJob?readEconomy(deploymentStorage()):null});
-const createMission=()=>{const m=scenario.make({mode:'turns',code:opCode,extraction,security,rescue:sideJob?.rescue,contractRequiresIntel:sideJob?.requiresIntel===true});prepareStarterDeployment(m);if(bindRosterToMission(m,loadedRoster)){refreshPreparationCareer(m);}m.state.difficulty=difficulty;return m;};
+// Reputation is read when the mission is built; a saved snapshot keeps its own guards.
+const missionEncounter=()=>{let wallet=null;try{wallet=readEconomy(deploymentStorage());}catch{}return {encounterTier:encounterTier({campaignStage,followup:followupId,sideJob,reputation:wallet?.mercenary?.reputation??0}),encounterSeed:encounterSeed(scenario.id,opCode,wallet?.issued??0)};};
+const createMission=()=>{const m=scenario.make({mode:'turns',code:opCode,extraction,security,rescue:sideJob?.rescue,contractRequiresIntel:sideJob?.requiresIntel===true,...missionEncounter()});prepareStarterDeployment(m);if(bindRosterToMission(m,loadedRoster)){refreshPreparationCareer(m);}m.state.difficulty=difficulty;return m;};
 let briefing=true,selectingMission=!sideSelection.requested&&campaignStage===null&&!followupId,economyRun=null;
 let fieldWeaponIdentities=null;
 let smokeGfx,sim=createMission('turns'),gfx,overlay,beacon,interior,lastEvent=0,audio,appendMode=false,lastStatus="",lastDoorEvent=0,lastWarningEvent=0,visualTime=0,pulses=[],labels=[],lastShot=0,reported=false,angles=new WeakMap();
@@ -790,7 +793,7 @@ function refreshCampaign(){
 function openCampaignStage(){
  if(readEconomy(deploymentStorage()).mercenaryFinance?.advance||!confirmWithdrawal())return;
  campaignRecord=readCampaign(deploymentStorage());const next=nextCampaignStage(campaignRecord);
- if(next===null){refreshCampaign();return;}
+ if(next===null||campaignLocked(campaignRecord,readEconomy(deploymentStorage()))){refreshCampaign();return;}
  if(!writeCampaign(deploymentStorage(),campaignRecord)){window.alert('No se puede guardar el progreso de campaña en este navegador.');return;}
  const url=new URL(location.href);for(const k of ['op','ex','sec','followup','sidejob','sidejob_terms'])url.searchParams.delete(k);
  url.searchParams.set('scenario',CAMPAIGN_STAGES[next].scenario);url.searchParams.set('campaign',CAMPAIGN_ID);url.searchParams.set('stage',String(next));
@@ -867,8 +870,8 @@ function refreshMercenaryHub(wallet){
  if(signal){el('hub-signal-status').textContent=signal.status;el('hub-signal-title').textContent=signal.title;el('hub-signal-message').textContent=signal.message;el('hub-signal-action').textContent=signal.action;}
  const chapterStamp=JSON.stringify(campaignRecord.map(row=>!!row.completed));
  if(chapterList.dataset.stamp!==chapterStamp){chapterList.dataset.stamp=chapterStamp;chapterList.replaceChildren(...CAMPAIGN_STAGES.map((stage,i)=>{const item=document.createElement('li'),done=!!campaignRecord[i]?.completed,current=board.kind==='main'&&board.stage===i;item.dataset.state=done?'complete':current?'current':'locked';item.textContent=String(i+1).padStart(2,'0')+' · '+(done||current?stage.name:'Clasificado');if(current)item.setAttribute('aria-current','step');return item;}));}
- el('hub-story-brief').textContent=board.brief|| (board.kind==='decision'?'Decide a quién entregar las pruebas recuperadas.':'Expediente principal cerrado.');
- el('campaign-start').disabled=board.kind!=='main'||!!advance;
+ el('hub-story-brief').textContent=board.locked?campaignLockedBrief(board.locked):board.brief|| (board.kind==='decision'?'Decide a quién entregar las pruebas recuperadas.':'Expediente principal cerrado.');
+ el('campaign-start').disabled=board.kind!=='main'||!!board.locked||!!advance;
  const followup=el('campaign-followup');if(followup)followup.disabled=!!advance;
  const list=el('hub-contract-list'),stamp=JSON.stringify([offers.map(j=>j.id),rep,advance??null,wallet.mercenary?.clients??null,wallet.mercenary?.story??null]);
  if(list.dataset.stamp===stamp)return;list.dataset.stamp=stamp;
@@ -1450,7 +1453,7 @@ function drawVents(g,s){
 const barkModes=new WeakMap(),barks=[];let barkCount=0;
 function updateBarks(s,observed){
  if(!premiumScene)return;
- s.guards.forEach((g,i)=>{const prev=barkModes.get(g);barkModes.set(g,g.mode);const line=barkFor(prev,g.mode,i*7+barkCount);if(!line||!observed.has(g))return;
+ s.guards.forEach((g,i)=>{const prev=barkModes.get(g);barkModes.set(g,g.mode);const line=barkFor(prev,g.mode,i*7+barkCount,g.profile?.id);if(!line||!observed.has(g))return;
   barkCount++;for(const b of barks)if(b.guard===g)b.until=Math.min(b.until,visualTime);
   const text=premiumScene.add.text(0,0,line,{fontFamily:'monospace',fontSize:'11px',color:g.mode==='combat'?'#ffd2c8':'#fff1d0',backgroundColor:'#101a20e0',padding:{x:4,y:2}}).setOrigin(.5,1).setDepth(6);
   barks.push({guard:g,text,until:visualTime+BARK_SECONDS});});

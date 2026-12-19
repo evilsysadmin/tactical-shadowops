@@ -1,5 +1,5 @@
 import {RESALE_PERCENT} from './tradePolicy.js';
-import {ARMORY,weaponDefinition,STARTER_WEAPON} from './loadout.js';
+import {ARMORY,weaponDefinition,STARTER_WEAPON,isStreetWeapon} from './loadout.js';
 // Fictional in-game prices. A purchase unlocks a weapon model for the squad,
 // not a physical copy, and never modifies a deployed operative's ammunition.
 export const WEAPON_PRICES=Object.freeze({
@@ -13,6 +13,12 @@ export const starterUnitsSold=value=>Number.isSafeInteger(value)&&value>=0&&valu
 const starter=Object.freeze([STARTER_WEAPON.id]);
 export function weaponPrice(id){
  return weaponDefinition(id)&&Object.hasOwn(WEAPON_PRICES,id)?WEAPON_PRICES[id]:null;
+}
+// "Hierro": street salvage. NEXO never stocks or sells it; it only buys units
+// back as scrap, valued from this fictional reference like any other unit.
+export const STREET_WEAPON_VALUES=Object.freeze({'cobre-9':90,'torque-38':110,'rata-9':180});
+export function weaponReferenceValue(id){
+ return weaponPrice(id)??(isStreetWeapon(id)&&Object.hasOwn(STREET_WEAPON_VALUES,id)?STREET_WEAPON_VALUES[id]:null);
 }
 // The engine armory is not the merchant's assortment. Only explicitly priced
 // models appear in NEXO's catalog; owned equipment can exist independently.
@@ -44,7 +50,7 @@ export function purchaseWeapon(wallet,id){
 // Resale of fictional squad model licenses: fixed depreciation, no price arbitrage.
 export {RESALE_PERCENT} from './tradePolicy.js';
 export function weaponResalePrice(id){
- const price=weaponPrice(id);
+ const price=weaponReferenceValue(id);
  return price===null||starter.includes(id)?null:Math.floor(price*RESALE_PERCENT/100);
 }
 export function weaponSalePlan(wallet,id,...choiceSets){

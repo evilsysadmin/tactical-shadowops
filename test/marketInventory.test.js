@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {marketInventory,marketCreditShortfall,marketWeaponStock} from '../src/marketInventory.js';
-import {ARMORY} from '../src/loadout.js';
+import {ARMORY,STREET_WEAPON_IDS} from '../src/loadout.js';
 import {weaponPrice,NEXO_WEAPON_CATALOG,WEAPON_PRICES} from '../src/armoryEconomy.js';
 import {normalizeVendorStock} from '../src/vendorStock.js';
 const ids=items=>items.map(w=>w.id);
@@ -11,7 +11,7 @@ test('market filters preserve category and distinguish owned from affordable ite
  assert.deepEqual(marketInventory(wallet,'smgs','owned'),[]);
  assert.equal(marketInventory(wallet,'smgs','affordable').length,4);
  assert.equal(marketInventory(wallet,'pistols','affordable').length,5);
- assert.deepEqual(marketInventory(wallet,'pistols'),ARMORY.filter(w=>w.category==='pistols'));
+ assert.deepEqual(marketInventory(wallet,'pistols'),ARMORY.filter(w=>w.category==='pistols'&&!STREET_WEAPON_IDS.includes(w.id)));
  assert.deepEqual(marketInventory(wallet,'invalid'),[]);
 });
 test('affordability follows live wallet without modifying its state',()=>{

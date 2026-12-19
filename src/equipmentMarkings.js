@@ -1,3 +1,4 @@
+import {isStreetWeapon} from './loadout.js';
 // Authored visible markings in the fictional game world, not a technical inspection.
 // A readable inscription is evidence of what is printed, not proof of authenticity,
 // exact variant, mechanical condition or performance. Missing metadata stays unknown.
@@ -8,6 +9,7 @@ const markings=Object.freeze({
  'veil-4':'VEIL-4'
 });
 const brands=Object.freeze({service:'GLOCK',sidearm:'Beretta',kyonshang:'Kyonshang',glock17:'GLOCK',p226:'SIG SAUER',usp:'H&K',mp5:'H&K',p90:'FN',mp7:'H&K'});
+// Street "hierro" carries no readable markings; its battered look is observable.
 export const validMarkingVisibility=value=>['full','brand','none'].includes(value);
 export function visibleWeaponMarking(id,visibility='full'){
  if(typeof id!=='string'||!Object.hasOwn(markings,id))return null;
@@ -20,5 +22,5 @@ export function visibleWeaponArtModel(id,visibility='full'){
 }
 export function unanalysedWeaponLabel(id,visibility='full'){
  const marking=visibleWeaponMarking(id,visibility);
- return marking?marking+' · Sin analizar':'Arma sin identificar';
+ return marking?marking+' · Sin analizar':isStreetWeapon(id)?'Hierro · Sin analizar':'Arma sin identificar';
 }

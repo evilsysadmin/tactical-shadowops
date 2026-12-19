@@ -6,7 +6,7 @@ import {contractRequirements} from './mercenaryContractRequirements.js';
 import {helixDossier,HELIX_CHOICES,helixClientRelationship,HELIX_FOLLOWUPS} from './mercenaryNarrative.js';
 import {advanceQuote} from './mercenaryAdvances.js';
 import {sideJobOffers,sideJobQuote,sideJobClosure,closedSideJobFiles,clientConcessionStatus,SIDE_JOBS,sideJobConflict,sideJobConflictWarning,disputedPatronFallout} from './mercenarySideJobs.js';
-import {mercenaryBoard} from './mercenaryCampaign.js';
+import {mercenaryBoard,campaignLockedBrief} from './mercenaryCampaign.js';
 import {readCampaign} from './campaign.js';
 import {gameStorage} from './accountStorage.js';
 import {validateWeaponInstances,isWeaponIdentified,weaponConditionLabel,WEAPON_CONDITION_THRESHOLDS} from './weaponInstances.js';
@@ -176,15 +176,15 @@ export function createNexoServices(dialog,{getWallet,allowed,identify,maintain,o
    const note=doc.createElement('small');
    if(!board){name.textContent='Canal no disponible';brief.textContent='No se ha podido consultar el expediente.';}
    else if(board.kind==='main'||board.kind==='followup'){
-    name.textContent=board.title;brief.textContent=board.brief;
-    note.textContent=(board.kind==='main'?'Trama principal · ':'Seguimiento · ')+'Despliegue desde Operaciones';
+    name.textContent=board.title;brief.textContent=board.locked?campaignLockedBrief(board.locked):board.brief;
+    note.textContent=(board.kind==='main'?'Trama principal · ':'Seguimiento · ')+(board.locked?'Requiere reputación '+board.locked.required:'Despliegue desde Operaciones');
    }else{
     name.textContent=board.kind==='decision'?'Decisión pendiente':'Expediente cerrado';
     brief.textContent=board.kind==='decision'?'Elige el destino de las pruebas desde la campaña.':'No hay más encargos de la trama disponibles.';
    }
    status.textContent=board?.balance!=null?'Fondos disponibles · '+board.balance+' CR · Reputación '+(wallet?.mercenary?.reputation??0)+'/100'+(finance?.debt?' · Deuda: '+finance.debt+' CR':''):'';
    card.append(tag,name,brief,note);
-   if(board&&(board.kind==='main'||board.kind==='followup')&&openMain){const button=doc.createElement('button');button.type='button';button.textContent='Abrir expediente';button.dataset.nexoMain='';button.disabled=!enabled||!!advance||!!active;button.onclick=()=>{if(allowed()&&!getWallet().mercenaryFinance?.advance&&!getWallet().mercenary?.active)openMain(board.kind);};card.append(button);}
+   if(board&&(board.kind==='main'||board.kind==='followup')&&openMain){const button=doc.createElement('button');button.type='button';button.textContent='Abrir expediente';button.dataset.nexoMain='';button.disabled=!enabled||!!advance||!!active||!!board.locked;button.onclick=()=>{if(allowed()&&!board.locked&&!getWallet().mercenaryFinance?.advance&&!getWallet().mercenary?.active)openMain(board.kind);};card.append(button);}
    list.append(card);
    if(dossier){
     const file=doc.createElement('article');file.className='nexo-service-item';file.dataset.helixDossier='';file.dataset.nexoDossier='intelligence';

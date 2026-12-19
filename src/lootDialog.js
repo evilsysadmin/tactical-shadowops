@@ -5,6 +5,7 @@ import {carriedLoot} from './carriedLoot.js';
 import {carriedLoad} from './carriedLoad.js';
 import {bodyLootZone,bodyLootZones,bodyLootGroup} from './bodyLootPresentation.js';
 import {enemyBodyArt,enemyBodyMarker} from './enemyBodyArt.js';
+import {STREET_ENEMY_PROFILES} from './enemyProfiles.js';
 import {bodyLootConnector,consumableLootIcon} from './bodyLootDetails.js';
 
 // Native modal; no mutable inventory copies. Every selection is revalidated
@@ -43,7 +44,7 @@ export function createLootDialog(dialog,{getSim,commit,focus}){
   const art=enemyBodyArt(profile);
   activeArt=null;portrait?.remove();portrait=null;
   if(schematic)schematic.removeAttribute('visibility');
-  body.dataset.artState='fallback';caption.textContent=art?.name??'Registro corporal';
+  body.dataset.artState='fallback';caption.textContent=art?.name??STREET_ENEMY_PROFILES.find(p=>p.id===profile)?.name??'Registro corporal';
   if(!art||!bodySvg)return;
   const image=doc.createElementNS(svgNS,'image');portrait=image;
   image.setAttribute('x','22');image.setAttribute('y','0');image.setAttribute('width','136');image.setAttribute('height','300');

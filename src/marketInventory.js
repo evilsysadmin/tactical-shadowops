@@ -1,14 +1,15 @@
-import {ARMORY} from './loadout.js';
+import {ARMORY,isStreetWeapon} from './loadout.js';
 import {normalizeEquipmentUnits,equipmentAvailability} from './equipmentUnits.js';
 import {equipmentUnitTradePlan} from './equipmentUnitTrade.js';
-import {weaponPrice,NEXO_WEAPON_CATALOG} from './armoryEconomy.js';
+import {weaponReferenceValue,NEXO_WEAPON_CATALOG} from './armoryEconomy.js';
 import {vendorQuantity,vendorAccess} from './vendorStock.js';
 import {STARTER_WEAPON} from './loadout.js';
 
 // Read-only view of the fictional squad inventory. Keep catalog order stable.
 export function marketInventory(wallet,category,filter='all',sort='catalog'){
  const owned=normalizeEquipmentUnits(wallet).weapons;
- const catalog=filter==='owned'?ARMORY:NEXO_WEAPON_CATALOG;
+ // Owned street hierro stays listed so it can be sold back as scrap.
+ const catalog=filter==='owned'?ARMORY:ARMORY.filter(w=>NEXO_WEAPON_CATALOG.includes(w)||isStreetWeapon(w.id)&&Object.hasOwn(owned,w.id));
  const items=catalog.filter(w=>w.category===category).filter(w=>{
   if(filter==='owned')return Object.hasOwn(owned,w.id);
   if(filter==='affordable')return equipmentUnitTradePlan(wallet,'weapons',w.id,'buy').ok;
@@ -17,7 +18,7 @@ export function marketInventory(wallet,category,filter='all',sort='catalog'){
  if(sort==='availability')items.sort((a,b)=>vendorQuantity(wallet,'weapons',b.id)-vendorQuantity(wallet,'weapons',a.id));
  if(sort==='price-asc'||sort==='price-desc'){
   const direction=sort==='price-asc'?1:-1;
-  items.sort((a,b)=>direction*(weaponPrice(a.id)-weaponPrice(b.id)));
+  items.sort((a,b)=>direction*(weaponReferenceValue(a.id)-weaponReferenceValue(b.id)));
  }
  return items;
 }

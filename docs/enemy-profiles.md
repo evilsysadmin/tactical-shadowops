@@ -3,3 +3,15 @@
 Initial catalog: patrol (1), security (2), specialist (3), veteran (4). Encounter level is a profile classification; the player remains XP-based without levels. Spawned enemies own independent inventories. Body search transfers the equipment that was present, plus available consumables under the existing carrying rules; legacy saves retain the original inventory contract. Recovered equipment is recorded once for extraction, not minted from an enemy rank on search.
 
 The first slice intentionally keeps the existing enemy simulation balance: attributes are profile metadata, not yet active modifiers, and enemy ammunition expenditure is not simulated. Follow-up slices will connect stats and actual equipment to the game engine, then add hidden condition, in-mission equipment selection, and partial loot transfer. No real-world equipment specifications or behavior are represented.
+
+## Encounter tiers
+
+A squad without reputation is hired against the underworld, not professional security. `encounterTier` (src/encounterTier.js) chooses the tier when the mission is built:
+
+- The Black Ledger campaign and its follow-up: **professional** (the original encounter, unchanged).
+- Paid side work: its own `tier`. Rook's warehouse, docks and audit jobs are **street**.
+- An operation without a contract: **street** below 15 reputation, then professional.
+
+Street rivals cycle matón, soldado de banda, matón, lugarteniente per guard slot; reinforcements are soldiers with a Rata-9. They carry no accessories, few rounds (4/6/8), and only the lieutenant has a medkit and a keycard (operatives can still hack locks). Matones break like a patrol after one seen casualty, soldiers after two, and a visible lieutenant steadies the gang like a veteran.
+
+Loot is usually **hierro**: fictional street models (Cobre 9, Torque .38, Rata-9) with no markings, shown as «Hierro · Sin analizar» until identified. Hierro condition is 8–44 on matones and 20–64 on soldiers, so «Usado» at best. The lieutenant's professional sidearm (Glock 17 or Beretta 92, 80–92) is the reward for taking him down. NEXO never stocks or sells hierro; it buys units back as scrap through the normal condition-based valuation, without restocking its shelf. A saved snapshot keeps its guards, so existing missions are unaffected.

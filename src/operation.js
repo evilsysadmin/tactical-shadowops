@@ -98,8 +98,8 @@ function reinforcement(sim,plan,intel,exit){
  }
  return null;
 }
-export function makeOperation(code=CLASSIC,{mode='realtime',extraction='standard',security='standard'}={}){
- const plan=operationPlan(code),options={mode,objectiveTile:plan.objective,patrols:plan.patrols,openDoors:plan.openDoors};
+export function makeOperation(code=CLASSIC,{mode='realtime',extraction='standard',security='standard',encounterTier='professional'}={}){
+ const plan=operationPlan(code),options={mode,encounterTier,objectiveTile:plan.objective,patrols:plan.patrols,openDoors:plan.openDoors};
  let sim=makeSim(MAP,options);
  const intel=secondaryIntel(sim,plan);
  const site=code!==CLASSIC&&extraction==='alternate'?alternateExit(sim,code,intel):null;

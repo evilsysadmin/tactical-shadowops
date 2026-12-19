@@ -31,6 +31,7 @@ import {normalizeEquipmentUnits} from './equipmentUnits.js';
 import {equipmentUnitTrade} from './equipmentUnitTrade.js';
 import {normalizeVendorStock,changeVendorStock,initialNexoStock,vendorAccess,settleNexoSupply} from './vendorStock.js';
 import {normalizeNexoReputation} from './nexoReputation.js';
+import {isStreetWeapon} from './loadout.js';
 // Fictional squad credits. Separate from score, XP and campaign records.
 export const ECONOMY_KEY='tactical-shadowops:economy:v1';
 export const STARTING_CREDITS=100;
@@ -322,7 +323,8 @@ function commitEquipmentTrade(storage,record,result,group,id,delta){
  if(delta>0&&!vendorAccess(record,group,id))return {accepted:false,reason:'reputation',record};
  const scrap=group==='weapons'&&id==='kyonshang'&&delta===-1;
  if(group==='weapons'&&delta<0&&(scrap||starterUnitsSold(record.starterUnitsSold)>0)&&Object.values(units).reduce((sum,n)=>sum+n,0)<2)return {accepted:false,reason:'minimum-kit',record};
- const vendorStock=scrap?record.vendorStock:changeVendorStock(record.vendorStock,group,id,-delta);
+ // Scrap never reaches NEXO's shelf: neither surplus starters nor street hierro.
+ const vendorStock=scrap||group==='weapons'&&isStreetWeapon(id)&&delta===-1?record.vendorStock:changeVendorStock(record.vendorStock,group,id,-delta);
  if(!vendorStock)return {accepted:false,reason:delta>0?'sold-out':'overflow',record};
  const instances=group==='weapons'?reconcileWeaponInstances(record.equipmentUnits.weapons,units,record.weaponInstances,[...(record.issued>record.settled?deploymentSerials(record.weaponDeployment):[]),...(record.weaponInstances?.items??[]).filter(i=>i.edition||delta<0&&result.serial&&i.serial!==result.serial).map(i=>i.serial)]):{ok:true,ledger:record.weaponInstances};
  if(!instances.ok)return {accepted:false,reason:instances.reason,record};

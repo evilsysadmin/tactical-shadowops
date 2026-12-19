@@ -97,6 +97,34 @@ const ART=Object.freeze({
   guard:'M67 33H84L78 43H67Z',
   detail:'M54 13H87L101 18M48 29H94M88 20L96 23M13 24L24 18M24 31L35 34',
   wear:{x:51,y:16,width:36,height:10}
+ }),
+ // Street hierro: crude, blocky silhouettes without markings.
+ 'cobre-9':Object.freeze({
+  frame:'M20 16H92L96 20V28L66 30 60 34 50 35 45 54 28 52 32 30 20 28Z',
+  metal:'M20 16H92L96 20V27L20 27Z',
+  grip:'M34 31L49 33 43 51 30 50Z',
+  guard:'M50 30L70 30 65 39 53 39Z',
+  detail:'M24 19H90M22 24H94M80 19V24M84 19V24M33 38L44 40',
+  accents:'M22 14H28V16H22ZM29 51L44 52 45 56 28 55Z',
+  wear:{x:38,y:18,width:34,height:6}
+ }),
+ 'torque-38':Object.freeze({
+  frame:'M18 18H44V14H66V18H110V25H66V30H58L52 34 47 56 30 54 36 34 28 30 18 28Z',
+  metal:'M44 14H66V18H110V25H66V30H44Z',
+  grip:'M37 33L51 34 45 53 32 52Z',
+  guard:'M52 29L66 29 62 38 54 38Z',
+  detail:'M48 17V28M54 15V29M60 17V28M68 21H108M20 22H42',
+  accents:'M18 14L26 13 28 18 18 18Z',
+  wear:{x:68,y:19,width:36,height:5}
+ }),
+ 'rata-9':Object.freeze({
+  frame:'M6 20H34V16H96V20H112V24H96V30H50L44 48H32L38 30H6Z',
+  metal:'M34 16H96V20H112V24H96V30H34Z',
+  grip:'M38 31H50L44 47H34Z',
+  guard:'M50 30H60L58 38H50Z',
+  detail:'M38 20H92M38 26H92M78 21V25M84 21V25M8 22H24M8 28H24',
+  accents:'M62 30H70L69 54H61Z',
+  wear:{x:40,y:19,width:36,height:8}
  })
 });
 export const INDIVIDUAL_ART_MODELS=Object.freeze(Object.keys(ART));

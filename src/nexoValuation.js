@@ -1,4 +1,4 @@
-import {weaponPrice,weaponResalePrice} from './armoryEconomy.js';
+import {weaponReferenceValue,weaponResalePrice} from './armoryEconomy.js';
 import {normalizeVendorStock} from './vendorStock.js';
 import {nexoAccessTier} from './nexoReputation.js';
 import {validateWeaponInstances} from './weaponInstances.js';
@@ -12,7 +12,7 @@ export function ordinaryWeaponValuation(wallet,unit){
  const shelf=normalizeVendorStock(wallet?.vendorStock).weapons[unit.model]??0;
  const demand=Math.max(40,100-Math.max(0,shelf-3)*15);
  const conservation=20+unit.condition*.8;
- return Math.max(1,Math.floor(weaponPrice(unit.model)*trust*demand*conservation/1000000+1e-9));
+ return Math.max(1,Math.floor(weaponReferenceValue(unit.model)*trust*demand*conservation/1000000+1e-9));
 }
 // Select the same ordinary serial for quote and settlement. Explicit and
 // valid automatic assignments in either saved or live briefing are protected.

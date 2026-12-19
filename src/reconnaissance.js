@@ -1,4 +1,5 @@
-import {ENEMY_PROFILES} from './enemyProfiles.js';
+import {ENEMY_PROFILES,STREET_ENEMY_PROFILES} from './enemyProfiles.js';
+const PROFILES=[...ENEMY_PROFILES,...STREET_ENEMY_PROFILES];
 // Fictional game dossier: numeric summaries only, no live positions or simulation changes.
 export const RECON_COST=25;
 export function reconScope(parts){
@@ -23,14 +24,14 @@ export function reconQuote(wallet,key){
 // or position. Old encounters without profile metadata stay unclassified.
 export function reconProfileFacts(guards){
  if(!Array.isArray(guards))return [];
- const counts=new Map(ENEMY_PROFILES.map(p=>[p.id,0]));
+ const counts=new Map(PROFILES.map(p=>[p.id,0]));
  let unknown=0;
  for(const guard of guards){
   const id=guard?.profile?.id;
   if(counts.has(id))counts.set(id,counts.get(id)+1);
   else unknown++;
  }
- const facts=ENEMY_PROFILES.filter(p=>counts.get(p.id)>0).map(p=>p.name+': '+counts.get(p.id));
+ const facts=PROFILES.filter(p=>counts.get(p.id)>0).map(p=>p.name+': '+counts.get(p.id));
  if(facts.length&&unknown)facts.push('Sin clasificar: '+unknown);
  return facts;
 }

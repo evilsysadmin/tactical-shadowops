@@ -21,7 +21,14 @@ export const ARMORY=Object.freeze([STANDARD_WEAPON,SECONDARY_WEAPON,STARTER_WEAP
  smg('p90','FN P90',24,48,35,5.5),
  smg('mp7','HK MP7',16,32,43,5),
  // Fictional enemy-exclusive model; no vendor price or real-world counterpart.
- smg('veil-4','Veil-4',16,24,45,5)]);
+ smg('veil-4','Veil-4',16,24,45,5),
+ // "Hierro": fictional street-tier models carried by underworld rivals.
+ // No vendor price, no markings and no real-world counterpart.
+ pistol('cobre-9','Cobre 9',6,6,24,2.5),
+ pistol('torque-38','Torque .38',5,10,32,3),
+ smg('rata-9','Rata-9',14,14,28,3.5,['single','auto'])]);
+export const STREET_WEAPON_IDS=Object.freeze(['cobre-9','torque-38','rata-9']);
+export const isStreetWeapon=id=>STREET_WEAPON_IDS.includes(id);
 const definitions=Object.freeze(Object.fromEntries(ARMORY.map(w=>[w.id,w])));
 export function armoryAssignmentReason(loadout,key,id){
  const weapon=weaponDefinition(id);

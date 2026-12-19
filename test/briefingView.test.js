@@ -219,3 +219,24 @@ test('each contracted operative has a distinct voice grounded in the same corrob
  }
  assert.equal(lines.size,ids.length);
 });
+
+test('live map keeps ally names legible near opposite map edges',()=>{
+ const sim=makeOperation(0,{mode:'turns'}),calls=[];
+ Object.assign(sim.state.agents[0],{x:.05,y:.05});
+ Object.assign(sim.state.agents[1],{x:sim.w-.05,y:sim.h-.05});
+ const ctx=new Proxy({},{
+  get(_target,key){if(key==='measureText')return text=>({width:text.length*6});return (...args)=>calls.push([key,...args]);},
+  set(_target,key,value){calls.push([key,value]);return true;}
+ });
+ const canvas={clientWidth:360,getContext:()=>ctx};
+ assert.ok(drawBriefingMap(canvas,sim,{}, {live:true}));
+ const W=sim.w*28,H=sim.h*28;
+ for(const [i,name] of ['Vega','Echo'].entries()){
+  const idx=calls.findIndex(c=>c[0]==='fillText'&&c[1]===name);
+  assert.ok(idx>1);
+  const [op,left,top,width,height]=calls[idx-2];
+  assert.equal(op,'fillRect');
+  assert.ok(left>=0&&top>=0&&left+width<=W&&top+height<=H);
+  assert.ok(i===0?top>=sim.state.agents[i].y*28:top+height<=sim.state.agents[i].y*28);
+ }
+});

@@ -145,3 +145,14 @@ test('supply illustrations preserve their original prop on failure and use a sin
  img.events.load();assert.equal(img.hidden,false);assert.equal(fallback.hidden,true);
  img.events.error();assert.equal(img.hidden,true);assert.equal(fallback.hidden,false);
 });
+test('medkit art hides an SVG fallback through its attribute, not a missing property',()=>{
+ // SVGElement has no `hidden` property: only the attribute takes effect.
+ const attributes=new Set(),svg={localName:'svg',toggleAttribute(name,on){on?attributes.add(name):attributes.delete(name);}};
+ let image;
+ const host={ownerDocument:{createElement:()=>(image={events:{},addEventListener(key,fn){this.events[key]=fn;}})},querySelector:s=>s==='svg'?svg:null,append(){}};
+ mountMedkitArt(host);
+ image.events.load();
+ assert.ok(attributes.has('hidden'),'loaded art hides the outline icon');
+ image.events.error?.();
+ assert.ok(!attributes.has('hidden'),'failed art brings the outline icon back');
+});

@@ -305,6 +305,7 @@ export function drawBriefingMap(canvas,sim,contractRecord={}, {live=false}={}){
  const carrier=live&&!sim.state.rescueOnly?sim.state.agents[sim.state.carrier]:null;
  mark(carrier??sim.objective,KNOWN_MAP_COLORS.objective,sim.state.rescueOnly?'ÚLTIMA UBICACIÓN':carrier?'EXPEDIENTE':'OBJETIVO');
  mark(sim.exit,KNOWN_MAP_COLORS.exit,'EXTRACCIÓN');
+ const contactLabels=[];
  if(live)for(const p of knownMapContacts(sim)){
   const x=p.x*cell,y=p.y*cell;
   ctx.fillStyle=KNOWN_MAP_COLORS[p.kind]??KNOWN_MAP_COLORS.body;
@@ -320,8 +321,15 @@ export function drawBriefingMap(canvas,sim,contractRecord={}, {live=false}={}){
    const width=Math.min(W-2*pad,ctx.measureText(p.label).width+2*pad);
    const cx=Math.max(pad+width/2,Math.min(W-pad-width/2,x));
    const offset=cell*.34+halfHeight+2*k;
-   const cy=Math.max(pad+halfHeight,Math.min(H-pad-halfHeight,y+(y+offset+halfHeight>H?-offset:offset)));
-   ctx.fillStyle='rgba(6,16,22,.86)';ctx.fillRect(cx-width/2,cy-halfHeight,width,2*halfHeight);
+   const below=y+offset+halfHeight<=H;
+   const clampY=center=>Math.max(pad+halfHeight,Math.min(H-pad-halfHeight,center));
+   const left=cx-width/2,right=cx+width/2;
+   const overlaps=center=>contactLabels.some(box=>left<box.right&&right>box.left&&center-halfHeight<box.bottom&&center+halfHeight>box.top);
+   const preferred=clampY(y+(below?offset:-offset));
+   const alternate=clampY(y+(below?-offset:offset));
+   const cy=overlaps(preferred)&&!overlaps(alternate)?alternate:preferred;
+   contactLabels.push({left,right,top:cy-halfHeight,bottom:cy+halfHeight});
+   ctx.fillStyle='rgba(6,16,22,.86)';ctx.fillRect(left,cy-halfHeight,width,2*halfHeight);
    ctx.fillStyle=KNOWN_MAP_COLORS[p.kind];ctx.fillText(p.label,cx,cy,width-2*pad);
   }
  }

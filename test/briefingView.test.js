@@ -240,3 +240,23 @@ test('live map keeps ally names legible near opposite map edges',()=>{
   assert.ok(i===0?top>=sim.state.agents[i].y*28:top+height<=sim.state.agents[i].y*28);
  }
 });
+
+test('live map separates adjacent allied names when the opposite side is free',()=>{
+ const sim=makeOperation(0,{mode:'turns'}),calls=[];
+ Object.assign(sim.state.agents[0],{x:.5,y:2.5,name:'Vanguardia'});
+ Object.assign(sim.state.agents[1],{x:1.5,y:2.5,name:'Retaguardia'});
+ const ctx=new Proxy({},{
+  get(_target,key){if(key==='measureText')return text=>({width:text.length*6});return (...args)=>calls.push([key,...args]);},
+  set(_target,key,value){calls.push([key,value]);return true;}
+ });
+ assert.ok(drawBriefingMap({clientWidth:360,getContext:()=>ctx},sim,{}, {live:true}));
+ const boxes=['Vanguardia','Retaguardia'].map(name=>{
+  const idx=calls.findIndex(c=>c[0]==='fillText'&&c[1]===name);
+  assert.ok(idx>1);
+  const [op,left,top,width,height]=calls[idx-2];
+  assert.equal(op,'fillRect');
+  return {left,top,right:left+width,bottom:top+height};
+ });
+ assert.ok(boxes[0].left<boxes[1].right&&boxes[0].right>boxes[1].left,'fixture requires horizontal overlap');
+ assert.ok(boxes[0].top>=boxes[1].bottom,'the second name flips above its marker');
+});

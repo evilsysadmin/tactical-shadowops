@@ -166,3 +166,11 @@ test('NEXO appraises and patches up hierro for less, without revealing more than
  assert.equal(maintenanceQuote(wallet,1).cost,70);
  assert.equal(maintenanceQuote(wallet,2).cost,140);
 });
+
+test('the briefing names an underworld crew without inventorying it',async()=>{
+ const {threatAssessment,STREET_OPPOSITION_NOTE}=await import('../src/briefingView.js');
+ const street=threatAssessment(makeOperation(4821,{mode:'turns',encounterTier:'street'}).state);
+ assert.equal(street.opposition,'street');assert.ok(street.note.startsWith(STREET_OPPOSITION_NOTE));
+ const professional=threatAssessment(makeOperation(4821,{mode:'turns'}).state);
+ assert.equal(professional.opposition,undefined);assert.ok(!professional.note.includes('bajos fondos'));
+});

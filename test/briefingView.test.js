@@ -249,7 +249,10 @@ test('live map separates adjacent allied names when the opposite side is free',(
   get(_target,key){if(key==='measureText')return text=>({width:text.length*6});return (...args)=>calls.push([key,...args]);},
   set(_target,key,value){calls.push([key,value]);return true;}
  });
- assert.ok(drawBriefingMap({clientWidth:360,getContext:()=>ctx},sim,{}, {live:true}));
+ // Keep landmarks away so this fixture only exercises contact-to-contact overlap.
+ const far={x:sim.w-.5,y:sim.h-.5};
+ const map=new Proxy(sim,{get:(target,key)=>key==='exit'||key==='objective'?far:Reflect.get(target,key)});
+ assert.ok(drawBriefingMap({clientWidth:360,getContext:()=>ctx},map,{}, {live:true}));
  const boxes=['Vanguardia','Retaguardia'].map(name=>{
   const idx=calls.findIndex(c=>c[0]==='fillText'&&c[1]===name);
   assert.ok(idx>1);
@@ -259,4 +262,25 @@ test('live map separates adjacent allied names when the opposite side is free',(
  });
  assert.ok(boxes[0].left<boxes[1].right&&boxes[0].right>boxes[1].left,'fixture requires horizontal overlap');
  assert.ok(boxes[0].top>=boxes[1].bottom,'the second name flips above its marker');
+});
+
+test('live map keeps the extraction label readable when an operative approaches it',()=>{
+ const sim=makeOperation(0,{mode:'turns'}),calls=[];
+ Object.assign(sim.state.agents[0],{x:2.5,y:3});
+ Object.assign(sim.state.agents[1],{x:6.5,y:3});
+ const map=new Proxy(sim,{get:(target,key)=>key==='exit'?{x:2.5,y:4.5}:Reflect.get(target,key)});
+ const ctx=new Proxy({},{
+  get(_target,key){if(key==='measureText')return text=>({width:text.length*6});return (...args)=>calls.push([key,...args]);},
+  set(_target,key,value){calls.push([key,value]);return true;}
+ });
+ assert.ok(drawBriefingMap({getContext:()=>ctx},map,{}, {live:true}));
+ const boxes=['EXTRACCIÓN','Vega'].map(name=>{
+  const idx=calls.findIndex(c=>c[0]==='fillText'&&c[1]===name);
+  assert.ok(idx>1);
+  const [op,left,top,width,height]=calls[idx-2];
+  assert.equal(op,'fillRect');
+  return {left,top,right:left+width,bottom:top+height};
+ });
+ assert.ok(boxes[0].left<boxes[1].right&&boxes[0].right>boxes[1].left,'fixture requires horizontal overlap');
+ assert.ok(boxes[1].bottom<=boxes[0].top,'the operative name stays clear of the extraction label');
 });

@@ -288,6 +288,7 @@ export function drawBriefingMap(canvas,sim,contractRecord={}, {live=false}={}){
  ctx.fillStyle='#e6c578';for(const d of sim.doors.values())ctx.fillRect(d.x*cell+cell*.3,d.y*cell+cell*.3,cell*.4,cell*.4);
  ctx.font='600 '+Math.round(10*k)+'px ui-monospace,monospace';ctx.textAlign='center';ctx.textBaseline='middle';
  for(const r of (sim.level?.rooms??scenarioById(sim.scenario||'black-envelope').rooms)||[]){ctx.fillStyle='rgba(190,230,225,.5)';ctx.fillText(r.text,r.x*cell,r.y*cell);}
+ const contactLabels=[];
  const mark=(p,color,label)=>{
   const x=p.x*cell,y=p.y*cell;
   ctx.strokeStyle=color;ctx.lineWidth=2*k;ctx.beginPath();ctx.arc(x,y,cell*.42,0,Math.PI*2);ctx.stroke();
@@ -296,6 +297,7 @@ export function drawBriefingMap(canvas,sim,contractRecord={}, {live=false}={}){
   const pad=4*k,halfHeight=8*k,boxWidth=Math.min(W-2*pad,ctx.measureText(label).width+2*pad);
   const labelX=Math.max(pad+boxWidth/2,Math.min(W-pad-boxWidth/2,x));
   const labelY=Math.max(pad+halfHeight,Math.min(H-pad-halfHeight,y+(p.y<2.2?cell*.8:-cell*.8)));
+  contactLabels.push({left:labelX-boxWidth/2,right:labelX+boxWidth/2,top:labelY-halfHeight,bottom:labelY+halfHeight});
   ctx.fillStyle='rgba(6,16,22,.8)';ctx.fillRect(labelX-boxWidth/2,labelY-halfHeight,boxWidth,2*halfHeight);
   ctx.fillStyle=color;ctx.fillText(label,labelX,labelY,boxWidth-2*pad);
  };
@@ -305,7 +307,6 @@ export function drawBriefingMap(canvas,sim,contractRecord={}, {live=false}={}){
  const carrier=live&&!sim.state.rescueOnly?sim.state.agents[sim.state.carrier]:null;
  mark(carrier??sim.objective,KNOWN_MAP_COLORS.objective,sim.state.rescueOnly?'ÚLTIMA UBICACIÓN':carrier?'EXPEDIENTE':'OBJETIVO');
  mark(sim.exit,KNOWN_MAP_COLORS.exit,'EXTRACCIÓN');
- const contactLabels=[];
  if(live)for(const p of knownMapContacts(sim)){
   const x=p.x*cell,y=p.y*cell;
   ctx.fillStyle=KNOWN_MAP_COLORS[p.kind]??KNOWN_MAP_COLORS.body;

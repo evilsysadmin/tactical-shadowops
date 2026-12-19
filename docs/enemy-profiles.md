@@ -9,7 +9,7 @@ The first slice intentionally keeps the existing enemy simulation balance: attri
 A squad without reputation is hired against the underworld, not professional security. `encounterTier` (src/encounterTier.js) chooses the tier when the mission is built:
 
 - The Black Ledger campaign and its follow-up: **professional** (the original encounter, unchanged).
-- Paid side work: its own `tier`. Rook's warehouse, docks and audit jobs are **street**.
+- Paid side work: its own `tier`. Rook's six jobs are **street**: the original warehouse, docks and audit chain, then «Cobro atrasado», «Mercancía caliente» and «Quién da el aviso» (reputation 13–14), so a squad clears about five underworld contracts before the first professional one (Helix, 15).
 - An operation without a contract: **street** below 15 reputation, then professional.
 
 Street rivals cycle matón, soldado de banda, matón, lugarteniente per guard slot; reinforcements are soldiers with a Rata-9. They carry no accessories, few rounds (4/6/8), and only the lieutenant has a medkit and a keycard (operatives can still hack locks). Matones break like a patrol after one seen casualty, soldiers after two, and a visible lieutenant steadies the gang like a veteran.

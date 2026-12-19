@@ -170,6 +170,10 @@ export function createLootDialog(dialog,{getSim,commit,focus}){
   const excess=load?load.current+load.added-load.capacity:0;
   status.textContent=p?.guard!==session.guard?'El inventario ha cambiado. Cierra y vuelve a abrir.':empty?(overCapacity?'No cabe todo. Selecciona qué llevar.':'Selecciona al menos un objeto.'):p.ok?'Carga al recoger: '+(load.current+load.added)+'/'+load.capacity+' u'+(p.ap?' · '+p.ap+' AP':''):p.reason==='capacity'&&excess>0?'Quita '+excess+' u para poder recoger la selección.':'Acción no disponible: vuelve a comprobar el inventario.';
  }
+ function lootName(host,title,detail){
+  host.className='body-loot-consumable-name';
+  const strong=doc.createElement('strong'),small=doc.createElement('small');strong.textContent=title;small.textContent=detail;host.replaceChildren(strong,small);
+ }
  function open(index,guard=undefined){
   if(dialog.open)return false;
   const sim=getSim(),p=sim.previewSearch(index,guard===undefined?null:{guard}),a=sim.state.agents[index];
@@ -180,7 +184,7 @@ export function createLootDialog(dialog,{getSim,commit,focus}){
   choices.replaceChildren(...p.choices.map(o=>{
    const label=doc.createElement('label'),input=doc.createElement('input'),name=doc.createElement('span'),load=doc.createElement('small');
    input.type='checkbox';input.value=o.uid;input.checked=false;input.addEventListener('change',refresh);
-   label.dataset.lootGroup=o.group;name.textContent=o.name;const patina=lootPatinaPreview(o,doc);if(patina){const appearance=doc.createElement('small');appearance.className='loot-patina-label';appearance.textContent=weaponPatinaLabel(o.appearanceSeed);name.append(appearance,patina);}load.textContent=o.load+' u';label.append(input,inventoryThumbnail(o.group,o.artId,doc,null,o.group==='weapons'&&!o.artId),name,load);annotate(label,o.slot);return label;
+   label.dataset.lootGroup=o.group;name.textContent=o.name;const patina=lootPatinaPreview(o,doc);if(patina){const appearance=doc.createElement('small');appearance.className='loot-patina-label';appearance.textContent=weaponPatinaLabel(o.appearanceSeed);name.append(appearance,patina);}load.textContent=o.load+' u';load.title='Carga: '+o.load+' u';label.append(input,inventoryThumbnail(o.group,o.artId,doc,null,o.group==='weapons'&&!o.artId),name,load);annotate(label,o.slot);return label;
   }));
   const load=carriedLoad(a,carriedLoot(sim.state,a));
   carrier.textContent=a.name+' · Carga actual: '+load.total+'/'+load.capacity+' u';
@@ -191,7 +195,7 @@ export function createLootDialog(dialog,{getSim,commit,focus}){
    if(max<=0)continue;
    const label=doc.createElement('label'),input=doc.createElement('input'),name=doc.createElement('span');
    input.type='number';input.min='0';input.max=String(max);input.step='1';input.value='0';input.dataset[key==='rounds'?'lootRounds':'lootKeycards']='';input.addEventListener('input',refresh);
-   name.textContent=title+' ('+max+' disponible'+(max===1?'':'s')+')';label.append(consumableLootIcon(doc,key),name,input);annotate(label,sourceSlots[key]);
+   lootName(name,title,max+' disponible'+(max===1?'':'s'));label.append(consumableLootIcon(doc,key),name,input);annotate(label,sourceSlots[key]);
    const row=doc.createElement('div'),actions=doc.createElement('div'),all=doc.createElement('button');
    row.className='loot-quantity-row';actions.className='loot-quantity-actions';all.type='button';all.dataset.lootAll=key;
    function stepButton(step,text,verb){
@@ -221,8 +225,8 @@ export function createLootDialog(dialog,{getSim,commit,focus}){
    updateQuantityActions();
    actions.append(less,more,all);row.append(label,actions);consumables.append(row);
   }
-  if(available.medkit){const label=doc.createElement('label'),input=doc.createElement('input'),name=doc.createElement('span');input.type='checkbox';input.dataset.lootMedkit='';input.addEventListener('change',refresh);name.textContent='Botiquín · 1 u';label.append(input,consumableLootIcon(doc,'medkit'),name);annotate(label,sourceSlots.medkit);consumables.append(label);}
-  if(available.jammer){const label=doc.createElement('label'),input=doc.createElement('input'),name=doc.createElement('span');input.type='checkbox';input.dataset.lootJammer='';input.addEventListener('change',refresh);name.textContent='Inhibidor electrónico · 1 carga · 1 u';label.append(input,consumableLootIcon(doc,'jammer'),name);annotate(label,sourceSlots.jammer);consumables.append(label);}
+  if(available.medkit){const label=doc.createElement('label'),input=doc.createElement('input'),name=doc.createElement('span');input.type='checkbox';input.dataset.lootMedkit='';input.addEventListener('change',refresh);lootName(name,'Botiquín','1 u');label.append(input,consumableLootIcon(doc,'medkit'),name);annotate(label,sourceSlots.medkit);consumables.append(label);}
+  if(available.jammer){const label=doc.createElement('label'),input=doc.createElement('input'),name=doc.createElement('span');input.type='checkbox';input.dataset.lootJammer='';input.addEventListener('change',refresh);lootName(name,'Inhibidor electrónico','1 carga · 1 u');label.append(input,consumableLootIcon(doc,'jammer'),name);annotate(label,sourceSlots.jammer);consumables.append(label);}
   regroup();
   refresh();dialog.showModal();
   // Reopening a search must not reuse the previous body's scroll position.

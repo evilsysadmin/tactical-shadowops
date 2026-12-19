@@ -93,12 +93,14 @@ export function renderBriefingWeaponArt(anchor,slots){
 export function medkitArtUrl(base=import.meta.env?.VITE_WEAPON_ART_BASE||DEFAULT_WEAPON_ART_BASE){
  return base&&base!=='off'?base.replace(/\/+$/,'')+'/medkit.webp':null;
 }
+// SVGElement has no `hidden` property; set the attribute so CSS can hide it.
+function setHidden(node,hidden){node.hidden=hidden;node.toggleAttribute?.('hidden',hidden);}
 function mountOptionalPropArt(host,url,className,fallback){
  if(!host||!url||host.querySelector('img'))return;
  const image=host.ownerDocument.createElement('img');
  image.alt='';image.className=className;image.hidden=true;image.decoding='async';
- image.addEventListener('load',()=>{image.hidden=false;if(fallback)fallback.hidden=true;},{once:true});
- image.addEventListener('error',()=>{image.hidden=true;if(fallback)fallback.hidden=false;},{once:true});
+ image.addEventListener('load',()=>{image.hidden=false;if(fallback)setHidden(fallback,true);},{once:true});
+ image.addEventListener('error',()=>{image.hidden=true;if(fallback)setHidden(fallback,false);},{once:true});
  host.append(image);image.src=url;
  return image;
 }

@@ -314,7 +314,16 @@ export function drawBriefingMap(canvas,sim,contractRecord={}, {live=false}={}){
    ctx.strokeStyle='#fff4d6';ctx.lineWidth=2*k;
    ctx.beginPath();ctx.arc(x,y,cell*.34,0,Math.PI*2);ctx.stroke();
   }
-  if(p.kind==='ally'||p.kind==='rescue'){ctx.font='700 '+Math.round(11*k)+'px ui-monospace,monospace';ctx.fillText(p.label,x,y+cell*.42);}
+  if(p.kind==='ally'||p.kind==='rescue'){
+   const size=Math.round(11*k),pad=3*k,halfHeight=size/2+2*k;
+   ctx.font='700 '+size+'px ui-monospace,monospace';
+   const width=Math.min(W-2*pad,ctx.measureText(p.label).width+2*pad);
+   const cx=Math.max(pad+width/2,Math.min(W-pad-width/2,x));
+   const offset=cell*.34+halfHeight+2*k;
+   const cy=Math.max(pad+halfHeight,Math.min(H-pad-halfHeight,y+(y+offset+halfHeight>H?-offset:offset)));
+   ctx.fillStyle='rgba(6,16,22,.86)';ctx.fillRect(cx-width/2,cy-halfHeight,width,2*halfHeight);
+   ctx.fillStyle=KNOWN_MAP_COLORS[p.kind];ctx.fillText(p.label,cx,cy,width-2*pad);
+  }
  }
  return true;
 }

@@ -5,7 +5,7 @@ import {woundApPenalty} from './woundReadiness.js';
 import {inventoryThumbnail as prepItemArt} from './inventoryThumbnail.js';
 import {hideoutCommsState} from './hideoutSignal.js';
 import {createClientPortrait} from './clientPortraits.js';
-import {mercenaryBoard} from './mercenaryCampaign.js';
+import {mercenaryBoard,campaignLocked,campaignLockedBrief} from './mercenaryCampaign.js';
 import {storyDossierCopy,clientDossierCopy,narrativeSignal,createClientHistory,contractOutcomeTransmission} from './mercenaryDossiers.js';
 import {visibleRescue,rescueAtPoint,rescueFieldOrders,drawRescueTarget} from './rescueField.js';
 import {unmetContractRequirements} from './mercenaryContractRequirements.js';
@@ -793,7 +793,7 @@ function refreshCampaign(){
 function openCampaignStage(){
  if(readEconomy(deploymentStorage()).mercenaryFinance?.advance||!confirmWithdrawal())return;
  campaignRecord=readCampaign(deploymentStorage());const next=nextCampaignStage(campaignRecord);
- if(next===null){refreshCampaign();return;}
+ if(next===null||campaignLocked(campaignRecord,readEconomy(deploymentStorage()))){refreshCampaign();return;}
  if(!writeCampaign(deploymentStorage(),campaignRecord)){window.alert('No se puede guardar el progreso de campaña en este navegador.');return;}
  const url=new URL(location.href);for(const k of ['op','ex','sec','followup','sidejob','sidejob_terms'])url.searchParams.delete(k);
  url.searchParams.set('scenario',CAMPAIGN_STAGES[next].scenario);url.searchParams.set('campaign',CAMPAIGN_ID);url.searchParams.set('stage',String(next));
@@ -870,8 +870,8 @@ function refreshMercenaryHub(wallet){
  if(signal){el('hub-signal-status').textContent=signal.status;el('hub-signal-title').textContent=signal.title;el('hub-signal-message').textContent=signal.message;el('hub-signal-action').textContent=signal.action;}
  const chapterStamp=JSON.stringify(campaignRecord.map(row=>!!row.completed));
  if(chapterList.dataset.stamp!==chapterStamp){chapterList.dataset.stamp=chapterStamp;chapterList.replaceChildren(...CAMPAIGN_STAGES.map((stage,i)=>{const item=document.createElement('li'),done=!!campaignRecord[i]?.completed,current=board.kind==='main'&&board.stage===i;item.dataset.state=done?'complete':current?'current':'locked';item.textContent=String(i+1).padStart(2,'0')+' · '+(done||current?stage.name:'Clasificado');if(current)item.setAttribute('aria-current','step');return item;}));}
- el('hub-story-brief').textContent=board.brief|| (board.kind==='decision'?'Decide a quién entregar las pruebas recuperadas.':'Expediente principal cerrado.');
- el('campaign-start').disabled=board.kind!=='main'||!!advance;
+ el('hub-story-brief').textContent=board.locked?campaignLockedBrief(board.locked):board.brief|| (board.kind==='decision'?'Decide a quién entregar las pruebas recuperadas.':'Expediente principal cerrado.');
+ el('campaign-start').disabled=board.kind!=='main'||!!board.locked||!!advance;
  const followup=el('campaign-followup');if(followup)followup.disabled=!!advance;
  const list=el('hub-contract-list'),stamp=JSON.stringify([offers.map(j=>j.id),rep,advance??null,wallet.mercenary?.clients??null,wallet.mercenary?.story??null]);
  if(list.dataset.stamp===stamp)return;list.dataset.stamp=stamp;

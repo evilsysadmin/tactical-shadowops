@@ -1274,6 +1274,8 @@ try{
  assert.equal(await page.locator('#unit-ap-0').textContent(),apBefore);assert.equal(await page.locator('#mission-phase').textContent(),phaseBefore);assert.equal(await page.locator('#unit-ammo-0').textContent(),ammoBefore);assert.equal(await page.locator('#game').getAttribute('data-difficulty'),'scarce-resources,timed-extraction');assert.match(await page.locator('#mission-deadline').textContent(),/24 RONDAS/);
  // Reuse the initialized Chromium page and its deterministic fallback artwork.
  // Explicitly discard the ordinary mission before starting the campaign.
+ // Black Ledger does not hire nobodies: give the squad its street reputation first.
+ await page.evaluate(()=>{const key='tactical-shadowops:economy:v1',wallet=JSON.parse(localStorage.getItem(key)||'null')??{version:1,starterWalletRepaired:true,balance:100,issued:0,settled:0};wallet.mercenary={...(wallet.mercenary??{}),reputation:Math.max(15,wallet.mercenary?.reputation??0)};localStorage.setItem(key,JSON.stringify(wallet));});
  await freshReload();await page.locator('#mission-selection').waitFor({state:'visible',timeout:30000});
  await page.locator('#hub-open-operations').click();
  await page.locator('#campaign-start').click();

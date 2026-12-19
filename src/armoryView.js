@@ -14,7 +14,10 @@ const metrics=[['damage','Daño',''],['range','Alcance',' u'],['capacity','Carga
 export function armoryComparison(weapon,reference){
  return metrics.map(([key,label,unit])=>({key,label,unit,value:weapon[key],delta:reference?weapon[key]-reference[key]:null,max:Math.max(...ARMORY.map(w=>w[key]))}));
 }
+// Fictional street hierro has no documentary reference by design.
+const STREET_IDENTITY=Object.freeze({'cobre-9':'Pistola barata','torque-38':'Revólver gastado','rata-9':'Subfusil artesanal'});
 export function armoryIdentity(weapon){
+ if(Object.hasOwn(STREET_IDENTITY,weapon?.id??''))return {name:weapon.name,detail:'Hierro · '+STREET_IDENTITY[weapon.id]+' · Fabricación callejera sin marcas'};
  const ref=weaponReference(weapon?.id);
  if(!ref)return {name:weapon?.name||'Sin modelo',detail:'Referencia documental pendiente'};
  return {name:weapon.name,detail:[ref.manufacturer,ref.model,ref.kind,ref.scope==='familia'?'Familia de modelos':'Modelo identificado'].join(' · ')};

@@ -35,7 +35,7 @@ export function facilityScenario(id){
  const ref=facilityReference(id);
  if(!ref)return null;
  const level=ref.version===1?makeFacilityLevel(ref.seed):ref.version===2?makeSecuredFacilityLevel(ref.seed):ref.version===3?makeConnectedFacilityLevel(ref.seed):ref.version===4?makeDualObjectiveFacilityLevel(ref.seed):makeEventFacilityLevel(ref.seed);
- return Object.freeze({...ref,name:level.name,title:level.title,subtitle:level.subtitle,seeded:false,procedural:true,button:level.button,rooms:level.rooms,classicBestKey:level.bestKey,make:({mode,encounterTier})=>makeLevel(level,makeSim,{mode,encounterTier})});
+ return Object.freeze({...ref,name:level.name,title:level.title,subtitle:level.subtitle,seeded:false,procedural:true,button:level.button,rooms:level.rooms,classicBestKey:level.bestKey,make:({mode,encounterTier,encounterSeed})=>makeLevel(level,makeSim,{mode,encounterTier,encounterSeed})});
 }
 
 // Warehouse typology has a separate identity namespace; facility versions remain unchanged.
@@ -87,5 +87,5 @@ export function proceduralScenario(id){
  const ref=warehouseReference(id)||labReference(id)||datacenterReference(id);
  if(!ref)return facilityScenario(id);
  const level=ref.family==='datacenter'?makeDatacenterLevel(ref.seed):ref.family==='lab'?makeLabLevel(ref.seed):makeWarehouseLevel(ref.seed);
- return Object.freeze({...ref,name:level.name,title:level.title,subtitle:level.subtitle,seeded:false,procedural:true,button:level.button,rooms:level.rooms,classicBestKey:level.bestKey,make:({mode,encounterTier})=>makeLevel(level,makeSim,{mode,encounterTier})});
+ return Object.freeze({...ref,name:level.name,title:level.title,subtitle:level.subtitle,seeded:false,procedural:true,button:level.button,rooms:level.rooms,classicBestKey:level.bestKey,make:({mode,encounterTier,encounterSeed})=>makeLevel(level,makeSim,{mode,encounterTier,encounterSeed})});
 }

@@ -33,30 +33,48 @@ export const STREET_CONDITION=Object.freeze({
  'gang-soldier':Object.freeze({min:20,max:64}),
  lieutenant:Object.freeze({min:80,max:92})
 });
-export function streetEquipmentCondition(index,profileId){
+// A lieutenant without the prize still carries the best hierro of the crew.
+export const STREET_LIEUTENANT_HIERRO=Object.freeze({min:40,max:64});
+// A lieutenant carries the prize in `hits` out of every `draws` mission draws.
+export const STREET_PRIZE_CHANCE=Object.freeze({hits:2,draws:5});
+// Stable integer draw per mission seed, guard slot and purpose: no reroll on
+// reload, preview or retry of the same deployment.
+export function streetDraw(seed,index,salt){
+ let n=(Math.imul((seed>>>0)^0x9e3779b9,0x85ebca6b)^Math.imul(index+1,0xc2b2ae35)^Math.imul(salt+1,0x27d4eb2f))>>>0;
+ n=Math.imul(n^(n>>>16),0x7feb352d);n=Math.imul(n^(n>>>15),0x846ca68b);
+ return (n^(n>>>16))>>>0;
+}
+const inBand=(band,draw)=>band.min+draw%(band.max-band.min+1);
+export function streetEquipmentCondition(index,profileId,seed=0){
  const band=Object.hasOwn(STREET_CONDITION,profileId)?STREET_CONDITION[profileId]:null;
- if(!Number.isSafeInteger(index)||index<0||!band)return null;
- return band.min+((Math.imul(index+1,37)>>>0)%(band.max-band.min+1));
+ if(!Number.isSafeInteger(index)||index<0||!band||!Number.isSafeInteger(seed))return null;
+ return inBand(band,streetDraw(seed,index,0));
+}
+export function streetLieutenantArmed(index,seed=0){
+ return Number.isSafeInteger(index)&&index>=0&&Number.isSafeInteger(seed)&&streetDraw(seed,index,1)%STREET_PRIZE_CHANCE.draws<STREET_PRIZE_CHANCE.hits;
 }
 // Fixed pattern per guard slot: thug, soldier, thug, lieutenant.
 const streetCycle=['thug','gang-soldier','thug','lieutenant'];
-const streetLoadouts=Object.freeze({
- thug:i=>i%4===0?'cobre-9':'torque-38',
- 'gang-soldier':i=>i%8===1?'rata-9':'torque-38',
- lieutenant:i=>i%8===3?'glock17':'sidearm'
-});
-function createStreetProfile(index,reinforced){
+function streetLoadout(id,index,seed){
+ const draw=streetDraw(seed,index,2);
+ if(id==='thug')return draw%2?'torque-38':'cobre-9';
+ if(id==='gang-soldier')return draw%3===0?'rata-9':'torque-38';
+ if(streetLieutenantArmed(index,seed))return draw%2?'glock17':'sidearm';
+ return draw%2?'rata-9':'torque-38';
+}
+function createStreetProfile(index,reinforced,seed){
  const id=reinforced?'gang-soldier':streetCycle[index%streetCycle.length];
  const template=streetArchetypes.find(p=>p.id===id);
  // Reinforcements arrive with the crude SMG, never the professional Veil-4.
- const model=reinforced?'rata-9':streetLoadouts[id](index);
+ const model=reinforced?'rata-9':streetLoadout(id,index,seed);
  const lieutenant=id==='lieutenant';
+ const condition=lieutenant&&!streetLieutenantArmed(index,seed)?inBand(STREET_LIEUTENANT_HIERRO,streetDraw(seed,index,0)):streetEquipmentCondition(index,id,seed);
  const bodySlots={equipment:{['weapons:'+model]:model==='rata-9'?'hands':'holster'},consumables:{rounds:'vest',keycards:'pockets',medkit:'belt'}};
- return {bodySlots,profile:{...template,attributes:{...template.attributes}},inventory:{equipment:[{group:'weapons',id:model,quantity:1}],weaponConditions:{[model]:[streetEquipmentCondition(index,id)]},rounds:lieutenant?8:id==='thug'?4:6,keycards:lieutenant?1:0,medkits:lieutenant?1:0}};
+ return {bodySlots,profile:{...template,attributes:{...template.attributes}},inventory:{equipment:[{group:'weapons',id:model,quantity:1}],weaponConditions:{[model]:[condition]},rounds:lieutenant?8:id==='thug'?4:6,keycards:lieutenant?1:0,medkits:lieutenant?1:0}};
 }
-export function createEnemyProfile(index,{role='baseline',tier='professional'}={}){
- if(!Number.isSafeInteger(index)||index<0||!validEncounterTier(tier))return null;
- if(tier==='street')return createStreetProfile(index,role==='reinforcement');
+export function createEnemyProfile(index,{role='baseline',tier='professional',seed=0}={}){
+ if(!Number.isSafeInteger(index)||index<0||!validEncounterTier(tier)||!Number.isSafeInteger(seed))return null;
+ if(tier==='street')return createStreetProfile(index,role==='reinforcement',seed);
  // A real reinforcement assignment overrides the baseline patrol cycle.
  // Existing authored/legacy encounters retain their exact prior inventory.
  const reinforced=role==='reinforcement';

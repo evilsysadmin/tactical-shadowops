@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createEnemyProfile,STREET_ENEMY_PROFILES,STREET_CONDITION,streetEquipmentCondition} from '../src/enemyProfiles.js';
-import {encounterTier,STREET_REPUTATION_LIMIT} from '../src/encounterTier.js';
+import {createEnemyProfile,STREET_ENEMY_PROFILES,STREET_CONDITION,STREET_LIEUTENANT_HIERRO,STREET_PRIZE_CHANCE,streetEquipmentCondition,streetLieutenantArmed} from '../src/enemyProfiles.js';
+import {encounterTier,encounterSeed,STREET_REPUTATION_LIMIT} from '../src/encounterTier.js';
 import {STREET_WEAPON_IDS,weaponDefinition} from '../src/loadout.js';
 import {makeSim,MAP} from '../src/sim.js';
 import {makeOperation} from '../src/operation.js';
@@ -28,30 +28,46 @@ test('a nobody faces street rivals; the campaign and senior work stay profession
  assert.equal(encounterTier({followup:'cipher'}),'professional');
  assert.equal(encounterTier({sideJob:{tier:'street'},reputation:90}),'street');
  assert.equal(encounterTier({sideJob:{}}),'professional');
+ assert.equal(encounterSeed('warehouse-v1',0,3),encounterSeed('warehouse-v1',0,3));
+ assert.notEqual(encounterSeed('warehouse-v1',0,3),encounterSeed('warehouse-v1',0,4));
+ assert.notEqual(encounterSeed('warehouse-v1',0,3),encounterSeed('docks-v1',0,3));
+ assert.ok(Number.isSafeInteger(encounterSeed(undefined,null,-1)));
  assert.deepEqual(SIDE_JOBS.filter(j=>j.tier==='street').map(j=>j.id),['rook-warehouse','rook-docks','rook-warehouse-audit']);
 });
 
-test('street rivals carry hierro in poor condition; only the lieutenant carries a decent piece',()=>{
- const ids=STREET_ENEMY_PROFILES.map(p=>p.id);
- for(let i=0;i<40;i++){
-  const p=createEnemyProfile(i,{tier:'street'});
-  assert.deepEqual(p,createEnemyProfile(i,{tier:'street'}));
+test('street rivals carry hierro in poor condition; only an armed lieutenant carries a decent piece',()=>{
+ const ids=STREET_ENEMY_PROFILES.map(p=>p.id);let armed=0,lieutenants=0;
+ for(let seed=0;seed<60;seed++)for(let i=0;i<8;i++){
+  const p=createEnemyProfile(i,{tier:'street',seed});
+  assert.deepEqual(p,createEnemyProfile(i,{tier:'street',seed}));
   assert.ok(ids.includes(p.profile.id));
   assert.equal(p.inventory.equipment.length,1,'no accessories');
-  const condition=conditionOf(p),band=STREET_CONDITION[p.profile.id];
-  assert.equal(condition,streetEquipmentCondition(i,p.profile.id));
-  assert.ok(condition>=band.min&&condition<=band.max);
+  const condition=conditionOf(p);
   if(p.profile.id==='lieutenant'){
-   assert.ok(['glock17','sidearm'].includes(modelOf(p)));assert.ok(condition>=80);
+   lieutenants++;
    assert.equal(p.inventory.medkits,1);assert.equal(p.inventory.keycards,1);
+   if(streetLieutenantArmed(i,seed)){
+    armed++;assert.ok(['glock17','sidearm'].includes(modelOf(p)));
+    assert.equal(condition,streetEquipmentCondition(i,'lieutenant',seed));assert.ok(condition>=80);
+   }else{
+    assert.ok(STREET_WEAPON_IDS.includes(modelOf(p)));
+    assert.ok(condition>=STREET_LIEUTENANT_HIERRO.min&&condition<=STREET_LIEUTENANT_HIERRO.max&&condition<80);
+   }
   }else{
+   const band=STREET_CONDITION[p.profile.id];
+   assert.equal(condition,streetEquipmentCondition(i,p.profile.id,seed));
+   assert.ok(condition>=band.min&&condition<=band.max);
    assert.ok(STREET_WEAPON_IDS.includes(modelOf(p)));assert.ok(condition<80,'hierro is at best used');
    assert.equal(p.inventory.medkits,0);assert.equal(p.inventory.keycards,0);
    assert.ok(p.inventory.rounds<12);
   }
   assert.equal(p.bodySlots.consumables.jammer,undefined);
  }
+ // The prize is a reward, not a certainty: roughly hits/draws of lieutenants.
+ const expected=lieutenants*STREET_PRIZE_CHANCE.hits/STREET_PRIZE_CHANCE.draws;
+ assert.ok(armed>expected*.6&&armed<expected*1.4,armed+' of '+lieutenants);
  assert.deepEqual([0,1,2,3].map(i=>createEnemyProfile(i,{tier:'street'}).profile.id),['thug','gang-soldier','thug','lieutenant']);
+ assert.equal(createEnemyProfile(0,{tier:'street',seed:1.5}),null);
  const reinforcement=createEnemyProfile(4,{tier:'street',role:'reinforcement'});
  assert.equal(reinforcement.profile.id,'gang-soldier');assert.equal(modelOf(reinforcement),'rata-9');
  assert.equal(createEnemyProfile(0,{tier:'unknown'}),null);
@@ -61,6 +77,14 @@ test('the professional tier is the unchanged original encounter',()=>{
  for(let i=0;i<12;i++)assert.deepEqual(createEnemyProfile(i,{tier:'professional'}),createEnemyProfile(i));
  const plain=makeOperation(4821,{mode:'turns',security:'reinforced'}),explicit=makeOperation(4821,{mode:'turns',security:'reinforced',encounterTier:'professional'});
  assert.deepEqual(explicit.state.guards.map(g=>g.inventory),plain.state.guards.map(g=>g.inventory));
+});
+
+test('a new deployment varies the crew; the same seed rebuilds the same crew',()=>{
+ const crew=seed=>makeOperation(4821,{mode:'turns',encounterTier:'street',encounterSeed:seed}).state.guards.map(g=>g.inventory);
+ assert.deepEqual(crew(7),crew(7));
+ assert.ok([8,9,10,11,12].some(seed=>JSON.stringify(crew(seed))!==JSON.stringify(crew(7))));
+ const level=seed=>scenarioById('warehouse-v1').make({mode:'turns',encounterTier:'street',encounterSeed:seed}).state.guards.map(g=>g.inventory);
+ assert.deepEqual(level(3),level(3));
 });
 
 test('every mission factory honours the street tier and a restored snapshot keeps it',()=>{
@@ -78,9 +102,10 @@ test('every mission factory honours the street tier and a restored snapshot keep
 
 test('searched street bodies yield hierro with its real hidden condition',()=>{
  const sim=makeSim(MAP,{mode:'turns',encounterTier:'street'}),a=sim.state.agents[0],g=sim.state.guards[0];
- const condition=conditionOf(g);
+ const condition=conditionOf(g),model=modelOf(g);
+ assert.ok(STREET_WEAPON_IDS.includes(model));
  Object.assign(g,{x:a.x+.2,y:a.y,hp:0,mode:'down'});
- assert.deepEqual(recoveredWeaponConditions(0,g),[{model:'cobre-9',condition}]);
+ assert.deepEqual(recoveredWeaponConditions(0,g),[{model,condition}]);
  assert.ok(sim.searchBody(0));
 });
 

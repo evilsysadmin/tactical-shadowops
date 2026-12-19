@@ -8,6 +8,9 @@ export function guardCoverThreshold(guard){
   case 'security':return 60;
   case 'specialist':return 75;
   case 'veteran':return 85;
+  // Street crews: matones fight in the open; a lieutenant guards his life (and his gear).
+  case 'gang-soldier':return 55;
+  case 'lieutenant':return 70;
   default:return GUARD_TACTICS.healthThreshold;
  }
 }
@@ -20,7 +23,7 @@ export function chooseGuardTarget(geometry,guard,candidates,{range=5,turnBased=f
  const eligible=candidates.filter(a=>a.hp>0&&a.hidden==null&&distance(guard,a)<=range&&geometry.sight(guard,a))
   .sort((a,b)=>distance(guard,a)-distance(guard,b));
  const nearest=eligible[0];
- if(!nearest||!turnBased||!['specialist','veteran'].includes(guard.profile?.id)||eligible.includes(escort))return nearest;
+ if(!nearest||!turnBased||!['specialist','veteran','lieutenant'].includes(guard.profile?.id)||eligible.includes(escort))return nearest;
  // Veterans distinguish critical in-game HP only as a tie-break between equally exposed contacts.
  const critical=a=>a.hp<=.25*(Number.isFinite(a.maxHp)&&a.maxHp>0?a.maxHp:100);
  const veteran=guard.profile?.id==='veteran';

@@ -32,6 +32,8 @@ export function canvasMaterialGraphics(ctx,image){
   lineStyle(width,color,alpha=1){lineWidth=width;line=hex(color);lineAlpha=alpha;},
   strokeRect(x,y,w,h){ctx.strokeStyle=line;ctx.globalAlpha=lineAlpha;ctx.lineWidth=lineWidth;ctx.strokeRect(x,y,w,h);},
   lineBetween(x,y,u,v){ctx.strokeStyle=line;ctx.globalAlpha=lineAlpha;ctx.lineWidth=lineWidth;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(u,v);ctx.stroke();},
+  // Same contract as Phaser Graphics.fillEllipse: centre plus full width and height.
+  fillEllipse(x,y,w,h){ctx.fillStyle=fill;ctx.globalAlpha=fillAlpha;ctx.beginPath();ctx.ellipse(x,y,w/2,h/2,0,0,Math.PI*2);ctx.fill();},
   material(index,x,y,w,h,alpha=1,part){
    const src=atlasRect(index,part);if(!src)return false;
    ctx.globalAlpha=alpha;ctx.drawImage(image,...src,x,y,w,h);return true;

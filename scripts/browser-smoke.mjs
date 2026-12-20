@@ -912,11 +912,15 @@ try{
  await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:sx,y:sy,id:1}]});
  await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:sx-swipeBox.width*.25,y:sy,id:1}]});
  await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+ // The camera follows the drag on the next frame, so wait for it instead of
+ // reading it in the same tick as the touch events.
+ await page.waitForFunction(before=>document.querySelector('#game')?.dataset.cameraCenter!==before,centerBefore,{timeout:5000}).catch(()=>{});
  assert.notEqual(await page.locator('#game').getAttribute('data-camera-center'),centerBefore,'swipe moves the camera');
  assert.equal(await page.locator('#unit-ap-0').textContent(),'6/6 AP','swipe spends no AP');
  assert.ok(await page.locator('#fire-menu').isHidden(),'swipe never opens the radial');
  assert.equal(await page.locator('#mobile-map-zoom').textContent(),'Centrar');
  await page.locator('#mobile-map-zoom').click();
+ await page.waitForFunction(before=>document.querySelector('#game')?.dataset.cameraCenter===before,centerBefore,{timeout:5000}).catch(()=>{});
  assert.equal(await page.locator('#game').getAttribute('data-camera-center'),centerBefore,'recenter restores room tracking');
  await page.locator('#mobile-map-zoom').click();
  assert.equal(await page.locator('#zoom-level').textContent(),'100%','overview is explicit');
@@ -1056,6 +1060,9 @@ try{
   for(const [width,height] of [[800,360],[844,390],[932,430],[390,844]]){
    await page.setViewportSize({width,height});
    await page.waitForTimeout(250);
+   // The landscape button follows an orientation media-query event, which can
+   // land after the fixed pause on a busy runner: wait for it to settle.
+   await page.waitForFunction(portrait=>{const b=document.getElementById('mobile-landscape');if(!b)return false;const r=b.getBoundingClientRect(),shown=r.width>0&&r.height>0&&getComputedStyle(b).visibility!=='hidden';return shown===portrait;},width<height,{timeout:5000}).catch(()=>{});
    const layout=await page.evaluate(()=>{
     const rect=id=>document.getElementById(id).getBoundingClientRect();
     const board=rect('game'),bar=rect('bar'),end=rect('pause'),camera=rect('camera-bar');

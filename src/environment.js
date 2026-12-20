@@ -106,10 +106,12 @@ export function ambientLight(x,y,scenario){
 }
 // Cinematic grading is applied only to the baked artwork. Keep ambientLight
 // unchanged: it is also a simulation input. No decorative light sources.
+// Unlit floor falls into shadow so the authored lamps read as pools of light.
+export const UNLIT_SHADE=.3;
 export function floorLightGrade(light){
  const a=Math.max(0,Math.min(1,Number.isFinite(light?.alpha)?light.alpha:0));
  const strength=Math.min(1,a/.34);
- return {shade:.075*(1-strength),glow:Math.min(.48,a*1.28),color:light?.color??0};
+ return {shade:UNLIT_SHADE*(1-strength),glow:Math.min(.48,a*1.28),color:light?.color??0};
 }
 export function bakeEnvironment(scene,sim,S){
  const premium=bakeMaterialEnvironment(scene,sim,S,drawEnvironment);if(premium)return premium;

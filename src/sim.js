@@ -272,7 +272,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
     if(price.ap>a.ap)return best||full;
     if(price.ap>0&&price.distance>.01&&!doorAt(Math.floor(p.x),Math.floor(p.y))&&clearTravel(p,p)&&!occupant(p,a)){
      const doors=new Set(candidate.map(q=>doorAt(Math.floor(q.x),Math.floor(q.y))).filter(d=>d&&!d.open));
-     best={...price,available:a.ap,ok:true,reason:null,partial:true,requestedDestination:destination,requestedAp:cost.ap,destination:p,route:candidate,obstacles:obstacles.filter(o=>doors.has(doorAt(Math.floor(o.x),Math.floor(o.y))))};
+     best={...price,available:a.ap,ok:true,reason:null,partial:true,requestedDestination:destination,requestedRoute:route,requestedAp:cost.ap,destination:p,route:candidate,obstacles:obstacles.filter(o=>doors.has(doorAt(Math.floor(o.x),Math.floor(o.y))))};
     }
    }
    prefix.push(end);previous=end;

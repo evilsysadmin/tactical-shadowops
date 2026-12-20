@@ -63,6 +63,7 @@ import {makeFrameClock} from './frameClock.js';
 import {makeFrameDiagnostics} from './frameDiagnostics.js';
 import {makeHoverQueue} from './hoverPreview.js';
 import {makeCombatFx,drawCombatFx,actorCombatFrame,squadHitSeverity} from './combatFx.js';
+import {routeRemainder,dashSegments} from './movePreviewVisual.js';
 import {makeShotAudio} from './combatAudio.js';
 import {makeActorMotion} from './actorMotion.js';
 import {directionalArtMetrics} from './directionalArtMetrics.js';
@@ -660,6 +661,8 @@ function drawMovePreview(){
  if(attackPreview){obstacleLabels([]);const p=attackPreview,a=sim.selection()[0],g=sim.state.guards[p.index],color=p.ok?(p.cover==='partial'?0x9ab9df:0xf1bf7c):0xff947e;overlay.lineStyle(2,color,.86);if(p.ok)overlay.lineBetween(a.x*S,a.y*S,g.x*S,g.y*S);overlay.strokeCircle(g.x*S,g.y*S,14);previewLabel.setText(attackMarkerLabel(p,isUnidentifiedSlot(a?.loadout?.slots?.[a?.loadout?.activeSlot]))).setColor(p.ok?'#f5d4a4':'#ffad98').setPosition(Math.max(44,Math.min(W-44,g.x*S)),Math.max(12,g.y*S-19)).setVisible(true);return;}
  const p=movePreview;if(!p.route.length){previewLabel.setVisible(false);obstacleLabels([]);return;}
  const color=p.ok?0x89e5c5:0xff947e;
+ // Beyond this turn's AP: the rest of the requested route, dashed and dim.
+ if(p.partial){overlay.lineStyle(2,0xff947e,.5);for(const [x1,y1,x2,y2] of dashSegments(routeRemainder(p).map(q=>({x:q.x*S,y:q.y*S})),7,6))overlay.lineBetween(x1,y1,x2,y2);}
  overlay.lineStyle(2,color,.88);let previous=sim.selection()[0];
  for(const t of p.route){overlay.lineBetween(previous.x*S,previous.y*S,t.x*S,t.y*S);previous=t;}
  overlay.lineStyle(2,destinationSight||destinationCamera?0xf0ac7e:color,.95);overlay.strokeCircle(p.destination.x*S,p.destination.y*S,8);

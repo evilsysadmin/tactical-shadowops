@@ -35,5 +35,5 @@ export function publicMovePreview(plan,guards,observed){
  const visible=new Set(observed);
  const hiddenObstacle=plan.obstacles?.some(o=>['unit','guard'].includes(o.kind)&&guards.some(g=>!visible.has(g)&&Math.hypot(g.x-o.x,g.y-o.y)<.01));
  if(!hiddenObstacle)return plan;
- return {...plan,ok:false,reason:'blocked',route:[],obstacles:[]};
+ return {...plan,ok:false,reason:'blocked',route:[],...(plan.requestedRoute?{requestedRoute:[]}:{}),obstacles:[]};
 }

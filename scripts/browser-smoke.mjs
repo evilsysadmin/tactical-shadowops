@@ -2123,7 +2123,12 @@ try{
    const addRound=modal.getByRole('button',{name:'Añadir un cartucho'}),removeRound=modal.getByRole('button',{name:'Quitar un cartucho'});
    assert.ok(await removeRound.isDisabled());
    assert.ok((await addRound.boundingBox()).height>=44,'quantity controls are touch sized');
-   await addRound.tap();await addRound.tap();await removeRound.tap();
+   await modal.locator('[data-loot-rounds]').fill('1.5');
+   assert.ok(await modal.locator('[data-loot-confirm]').isDisabled(),'a fraction cannot be collected');
+   await addRound.tap();
+   assert.equal(await modal.locator('[data-loot-rounds]').inputValue(),'2','touch plus recovers to the next whole amount');
+   await modal.locator('[data-loot-rounds]').fill('1.5');
+   await removeRound.tap();
    assert.equal(await modal.locator('[data-loot-rounds]').inputValue(),'1','partial loot can be selected without a keyboard');
    assert.ok(await modal.locator('[data-loot-confirm]').isEnabled());
    await modal.getByRole('button',{name:'Seleccionar toda la munición de reserva'}).tap();

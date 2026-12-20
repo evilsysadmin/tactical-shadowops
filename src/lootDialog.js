@@ -202,7 +202,11 @@ export function createLootDialog(dialog,{getSim,commit,focus}){
    function stepButton(step,text,verb){
     const button=doc.createElement('button');button.type='button';button.textContent=text;button.dataset.lootStep=String(step);
     button.setAttribute('aria-label',verb+(key==='rounds'?' un cartucho':' una tarjeta'));
-    button.addEventListener('click',()=>setQuantity((Number(input.value)||0)+step));return button;
+    button.addEventListener('click',()=>{
+     const value=Number(input.value)||0;
+     // From a decimal, move to the next whole amount in the selected direction.
+     setQuantity(Number.isInteger(value)?value+step:step>0?Math.ceil(value):Math.floor(value));
+    });return button;
    }
    const less=stepButton(-1,'−','Quitar'),more=stepButton(1,'+','Añadir');
    // Let touch players clear a bulk choice without opening the number keyboard.

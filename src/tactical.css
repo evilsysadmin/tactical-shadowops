@@ -1515,3 +1515,6 @@ svg[hidden]{display:none}
 #report .report-actions #retry-new:hover{border-color:#8fb3ab;color:#eef5f2}
 /* An active alert stands out in the status line on every layout. */
 #status .status-alert{color:#f0a493;font-weight:700;letter-spacing:.3px}
+/* The report title takes focus from code (tabindex -1) so screen readers announce
+   the outcome; it is not a control, so it needs no keyboard focus ring. */
+#report #report-title:focus{outline:none}

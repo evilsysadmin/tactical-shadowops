@@ -60,6 +60,12 @@ try{
   await subject.addInitScript(()=>{if(sessionStorage.getItem('tactical-shadowops.desktop-hud.v1')===null)sessionStorage.setItem('tactical-shadowops.desktop-hud.v1','visible');});
   return subject;
  };
+ await page.addInitScript(()=>{
+  const NativeAudioContext=window.AudioContext;
+  window.AudioContext=class extends NativeAudioContext{
+   constructor(...args){super(...args);window.smokeGameAudio=this;}
+  };
+ });
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  page.on('console',m=>{if(m.type()==='warning'&&m.text().includes('[sprites]'))console.log(m.text());});
  page.on('requestfailed',reportArtworkFailure);
@@ -110,6 +116,20 @@ try{
  // A reload that starts over: drop the mission the page saves on the way out
  // (a plain reload resumes it; see the Ctrl+R check at the end).
  async function freshReload(){await page.evaluate(()=>{const drop=()=>{try{localStorage.removeItem('tactical-shadowops.mission.v1');}catch{}};addEventListener('pagehide',drop);document.addEventListener('visibilitychange',drop);addEventListener('unload',drop);});await page.reload({waitUntil:'domcontentloaded'});}
+ // The preceding real click unlocks Web Audio. Change the volume without
+ // dispatching an extra key or pointer gesture that could hide a stuck context.
+ const gameAudioState=state=>page.waitForFunction(expected=>window.smokeGameAudio?.state===expected,state,{timeout:5000});
+ const setVolume=async(id,value)=>page.locator('#'+id+'-volume').evaluate((slider,n)=>{
+  slider.value=String(n);
+  slider.dispatchEvent(new Event('input',{bubbles:true}));
+ },value);
+ await gameAudioState('running');
+ await setVolume('music',0);
+ await setVolume('effects',0);
+ await gameAudioState('suspended');
+ await setVolume('effects',100);
+ await gameAudioState('running');
+ await setVolume('music',40);
  async function enterBriefing(){if(!await page.locator('#free-operations').evaluate(e=>e.open))await page.locator('#free-operations > summary').click();await page.locator('#open-briefing').click();assert.ok(await page.locator('#mission-briefing').isVisible());await assertNoTacticalView();}
  async function prepare(target){if(await target.locator('#briefing-prepare').isVisible())await target.locator('#briefing-prepare').click();}
  async function returnToBriefing(target){if(await target.locator('#briefing-mission-return').isVisible())await target.locator('#briefing-mission-return').click();}

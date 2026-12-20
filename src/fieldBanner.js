@@ -12,7 +12,9 @@ export function bannerEvent(prev,next,{title='',objective=''}={}){
  if(next.mode!=='turns'||prev.mode!=='turns')return null;
  if(next.stage===prev.stage&&next.round===prev.round)return null;
  if(next.stage==='enemy')return {kind:'turn',tone:'hostile',kicker:'Turno '+next.round,title:'Enemigo',detail:'Ellos mueven'};
- if(next.stage==='player'&&(prev.stage!=='player'||next.round!==prev.round))return {kind:'turn',tone:'squad',kicker:'Turno '+next.round,title:'Escuadra',detail:'Tu movimiento'};
+ // Only coming back from the enemy is a hand-over; the squad's own
+ // resolution (player → action → player) is not.
+ if(next.stage==='player'&&prev.stage==='enemy')return {kind:'turn',tone:'squad',kicker:'Turno '+next.round,title:'Escuadra',detail:'Tu movimiento'};
  return null;
 }
 export const BANNER_DURATION=Object.freeze({intro:3200,turn:1500});

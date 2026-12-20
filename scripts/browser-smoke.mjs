@@ -1060,6 +1060,9 @@ try{
   for(const [width,height] of [[800,360],[844,390],[932,430],[390,844]]){
    await page.setViewportSize({width,height});
    await page.waitForTimeout(250);
+   // The landscape button follows an orientation media-query event, which can
+   // land after the fixed pause on a busy runner: wait for it to settle.
+   await page.waitForFunction(portrait=>{const b=document.getElementById('mobile-landscape');if(!b)return false;const r=b.getBoundingClientRect(),shown=r.width>0&&r.height>0&&getComputedStyle(b).visibility!=='hidden';return shown===portrait;},width<height,{timeout:5000}).catch(()=>{});
    const layout=await page.evaluate(()=>{
     const rect=id=>document.getElementById(id).getBoundingClientRect();
     const board=rect('game'),bar=rect('bar'),end=rect('pause'),camera=rect('camera-bar');

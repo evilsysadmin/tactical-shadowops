@@ -1536,4 +1536,5 @@ svg[hidden]{display:none}
 #move-preview .readout-noise{color:#cbbd94}
 #move-preview .readout-safe{color:#9fb8b2}
 #move-preview .readout-hint{color:#8ba09d;font-style:italic}
-#move-preview [class^=readout-]:not(.readout-sep){white-space:nowrap}
+/* Keep short values together; let longer warnings wrap within narrow HUDs. */
+#move-preview :is(.readout-cost,.readout-distance,.readout-remaining,.readout-quiet){white-space:nowrap}

@@ -1081,6 +1081,16 @@ try{
    assert.equal(await page.locator('#mobile-landscape').isVisible(),width<height,'landscape affordance follows orientation');
    assert.ok(layout.scroll<=width+1&&layout.endRight<=width+1&&layout.endWidth>0&&layout.topHidden,'mobile controls fit '+JSON.stringify(layout));
    if(width>height){
+    assert.ok(await page.locator('#move-preview').evaluate(host=>{
+     const wasHidden=host.hidden,children=[...host.childNodes];
+     const warning=document.createElement('span');
+     warning.className='readout-danger';
+     warning.textContent='Amenazas observadas: 1 en visión, 1 bajo cobertura parcial, 1 fuera de alcance';
+     try{
+      host.hidden=false;host.replaceChildren(warning);
+      return host.clientWidth>0&&host.scrollWidth<=host.clientWidth+1&&getComputedStyle(warning).whiteSpace==='normal';
+     }finally{host.replaceChildren(...children);host.hidden=wasHidden;}
+    }),'long movement warnings wrap without horizontal scrolling');
     const field=await page.locator('.field-frame').boundingBox();
     assert.ok(field.width>=width-20,'floating HUD uses the full field width '+JSON.stringify(field));
     assert.ok(layout.board.width>=width-20&&layout.barLeft>width*.65,'native wide battlefield with edge controls '+JSON.stringify(layout));

@@ -630,8 +630,10 @@ body[data-deployment=briefing] #predeployment-screen {
   display:inline-block;width:14px;height:11px;margin:0 4px 0 2px;vertical-align:baseline;
   background:#b99a65;border:1px solid #6d542f;border-radius:1px;box-shadow:0 -3px 0 -1px #b99a65;
 }
+/* Solid, so dossier text scrolling underneath never shows through the buttons;
+   the soft shadow above hints that the desk continues below. */
 #predeployment-screen #mission-briefing[data-preparation-step=equipment] .briefing-actions {
-  background:linear-gradient(180deg,#151313d9,#211a13e8);border-top:1px solid #b18b5f55;box-shadow:none;
+  background:linear-gradient(180deg,#151313fa,#211a13);border-top:1px solid #b18b5f55;box-shadow:0 -10px 14px -6px #0b0907c4;
 }
 @media(min-width:1181px) and (max-height:790px) {
   #predeployment-screen #mission-briefing .briefing-requisition {margin-top:10px;padding:6px 9px 8px}

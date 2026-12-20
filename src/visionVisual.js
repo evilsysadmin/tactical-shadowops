@@ -11,18 +11,24 @@ const sensorAlert=Object.freeze({color:0xff6b6b,fill:.22,edge:.85});
 export const guardVisionStyle=mode=>Object.hasOwn(guards,mode)?guards[mode]:patrol;
 export const sensorVisionStyle=alerted=>alerted?sensorAlert:sensor;
 
-// Keep the wall-clipped footprint readable over textured floors.
-// Reuse the sampled path for the stroke: no second set of raycasts.
+// Inner bands, as fractions of the range: sight is densest near the eyes and
+// fades toward its limit.
+export const VISION_BANDS=Object.freeze([.38,.7]);
+// Keep the wall-clipped footprint readable over textured floors. Every band
+// reuses the one set of sampled rays: no extra raycasts.
 export function drawVisionFan(gfx,geometry,{x,y,angle,arc,range,samples,scale,style}){
- gfx.fillStyle(style.color,style.fill);
+ const rays=[];
+ for(let i=0;i<=samples;i++){const a=angle-arc+2*arc*i/samples;rays.push([a,geometry.rayDistance(x,y,a,range)]);}
+ const fan=limit=>{
+  gfx.beginPath();gfx.moveTo(x*scale,y*scale);
+  for(const [a,r] of rays){const d=Math.min(r,limit);gfx.lineTo((x+Math.cos(a)*d)*scale,(y+Math.sin(a)*d)*scale);}
+  gfx.closePath();
+ };
+ gfx.fillStyle(style.color,style.fill*.55);
+ for(const band of VISION_BANDS){fan(range*band);gfx.fillPath();}
+ gfx.fillStyle(style.color,style.fill*.7);
  gfx.lineStyle(1.5,style.color,style.edge);
- gfx.beginPath();
- gfx.moveTo(x*scale,y*scale);
- for(let i=0;i<=samples;i++){
-  const a=angle-arc+2*arc*i/samples,r=geometry.rayDistance(x,y,a,range);
-  gfx.lineTo((x+Math.cos(a)*r)*scale,(y+Math.sin(a)*r)*scale);
- }
- gfx.closePath();
+ fan(range);
  gfx.fillPath();
  gfx.strokePath();
 }

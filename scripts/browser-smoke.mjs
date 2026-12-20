@@ -1053,7 +1053,13 @@ try{
   await tap(...worldTap(tapBox,4,1.5));
   await page.waitForFunction(()=>document.querySelector('#move-preview').textContent.includes('Toca de nuevo'),{},{timeout:8000});
   assert.equal(await page.locator('#reach-panel').count(),0);assert.ok(await page.evaluate(()=>[...document.querySelectorAll('#bar button, #squad-hud button, #end-turn-top')].filter(b=>!b.closest('[hidden]')&&b.getClientRects().length>0).every(b=>{const r=b.getBoundingClientRect();return r.width>0&&r.left>=0&&r.right<=innerWidth})));
-  await tap(...worldTap(normalBox,4,1.5));
+  // The dialog has opened and closed since normalBox was measured. Confirm
+  // the same world point against the current canvas, not the old layout.
+  const confirmBox=await canvas.boundingBox();assert.ok(confirmBox);
+  const confirmPoint=worldTap(confirmBox,4,1.5);
+  const confirmHit=await page.evaluate(([x,y])=>document.elementFromPoint(x,y)===document.querySelector('#game canvas'),confirmPoint);
+  assert.ok(confirmHit,'second tap must hit the field');
+  await tap(...confirmPoint);
   await page.waitForFunction(()=>document.querySelector('#mission-phase').textContent.includes('ESCUADRA')&&document.querySelector('#unit-ap-0').textContent!=='6/6 AP',{},{timeout:10000});
   // Rotating the same running touch scene must keep mission/AP and aspect ratio.
   const beforeRotation=await page.locator('#unit-ap-0').textContent();

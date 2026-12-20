@@ -42,3 +42,18 @@ test('warehouse deployment is protected and terminal disables the camera',()=>{
  const t=sim.state.security.terminals[0],a=sim.state.agents[0];a.x=t.x;a.y=t.y;
  assert.equal(sim.previewHack(0)?.target,t.id);assert.ok(sim.hack(0));assert.equal(sim.state.security.sensors[0].active,false);
 });
+
+test('rack islands get painted storage bays that stay around their racks',async()=>{
+ const {warehouseBlueprint,makeWarehouseLevel}=await import('../src/proceduralWarehouse.js');
+ const {storageBayPaint}=await import('../src/interior.js');
+ const blueprint=warehouseBlueprint(42),level=makeWarehouseLevel(42);
+ const crates=blueprint.furniture.filter(p=>p.frame==='crate');
+ assert.equal(level.interior.bays.length*3,crates.length,'one bay per three-crate island');
+ for(const bay of level.interior.bays){
+  for(let dy=0;dy<bay.h;dy++)assert.ok(crates.some(p=>p.x===bay.x&&p.y===bay.y+dy),'every bay tile holds a rack');
+  const S=48,pad=S*.16;
+  for(const {rect:[x,y,w,h]} of storageBayPaint(bay,S)){
+   assert.ok(x>=bay.x*S-pad-1e-9&&y>=bay.y*S-pad-1e-9&&x+w<=(bay.x+bay.w)*S+pad+1e-9&&y+h<=(bay.y+bay.h)*S+pad+1e-9);
+  }
+ }
+});

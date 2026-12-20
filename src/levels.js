@@ -95,7 +95,7 @@ export function parseLevel(raw){
   security:{sensors,terminals:sec.terminals||[],computers:sec.computers||[],alarms:sec.alarms||[],breakers:sec.breakers||[],locks:sec.locks||[]},
   vents,rooms:raw.rooms||[],zones,floor:raw.floor||'service',lights,
   ...(powerEvent?{powerEvent:{...(powerEvent.trigger==='intel'?{trigger:'intel',durationRounds:powerEvent.durationRounds}:{startRound:powerEvent.startRound,endRound:powerEvent.endRound}),label:powerEvent.label,zones:[...powerEvent.zones]}}:{}),
-  interior:{rugs:(interior.rugs||[]).map((r,i)=>({...r,color:colour(r.color,'rug '+i)})),markings:interior.markings||[],details:interior.details||[]}
+  interior:{rugs:(interior.rugs||[]).map((r,i)=>({...r,color:colour(r.color,'rug '+i)})),markings:interior.markings||[],bays:(interior.bays||[]).filter(b=>[b.x,b.y,b.w,b.h].every(Number.isFinite)&&b.w>0&&b.h>0).map(b=>({x:b.x,y:b.y,w:b.w,h:b.h})),details:interior.details||[]}
  });
 }
 

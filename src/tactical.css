@@ -1518,3 +1518,12 @@ svg[hidden]{display:none}
 /* The report title takes focus from code (tabindex -1) so screen readers announce
    the outcome; it is not a control, so it needs no keyboard focus ring. */
 #report #report-title:focus{outline:none}
+/* Score breakdown as a ledger: concept left, points right, reason beneath. */
+#report-score-breakdown ul{list-style:none;margin:8px 0 0;padding:0;border:1px solid #3c5559;border-radius:3px;background:#0e1a1c}
+#report-score-breakdown li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:1px 14px;padding:7px 12px;border-top:1px solid #2b3f42}
+#report-score-breakdown li:first-child{border-top:0}
+#report-score-breakdown .score-label{color:#e4ece8;font-weight:600}
+#report-score-breakdown .score-points{grid-row:1 / span 2;grid-column:2;align-self:center;font:700 14px ui-monospace,monospace;font-variant-numeric:tabular-nums;color:#e6c578;text-align:right;white-space:nowrap}
+#report-score-breakdown .score-points[data-sign=minus]{color:#e59a88}
+#report-score-breakdown .score-points[data-sign=zero]{color:#7f9592}
+#report-score-breakdown .score-detail{grid-column:1;color:#9fb5b1;font-size:12px}

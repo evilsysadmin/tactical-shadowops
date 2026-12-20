@@ -87,6 +87,7 @@ import {createBriefingView} from './briefingView.js';
 import {mountKnownMap} from './knownMapDialog.js';
 import {captureDeployment,restoreFiniteDeployment,readDeployment,writeDeployment,prepareStarterDeployment,applyReservedIdentification} from './deploymentLoadout.js';
 import {operativeState,doorLabel,skillBenefit,operativeSpecialization,detectionStatus,statusSegments,renderStatusSegments} from './hud.js';
+import {readoutSegments,renderReadout} from './moveReadout.js';
 import {missionReport,bestScore,missionReportTitle,missionReportSummary,missionReportAdvice,operativeContributions,intelRecordKey,missionScoreBreakdown,missionRankExplanation,reportOperativeCondition,reportRescueStatus} from './report.js';
 import {fieldCompanionRemark} from './fieldCompanionRemark.js';
 import {promotionPreviewLabel} from './promotionPreview.js';
@@ -638,6 +639,7 @@ function updatePreview(x,y,force=false){
   if(c.outside)parts.push(c.outside+' fuera de alcance');
   node.textContent+=' · Amenazas observadas: '+(parts.join(', ')||'ninguna');
  }
+ renderReadout(node,readoutSegments(node.textContent));
  return p;
 }
 let obstacleTexts=[];

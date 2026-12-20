@@ -1527,3 +1527,13 @@ svg[hidden]{display:none}
 #report-score-breakdown .score-points[data-sign=minus]{color:#e59a88}
 #report-score-breakdown .score-points[data-sign=zero]{color:#7f9592}
 #report-score-breakdown .score-detail{grid-column:1;color:#9fb5b1;font-size:12px}
+/* Move readout: cost and budget first, danger in warm red, routine hints dim. */
+#move-preview .readout-sep{color:#5f7472}
+#move-preview .readout-cost{color:#eef8f3;font-weight:700}
+#move-preview .readout-remaining{color:#9fe0c6;font-weight:600}
+#move-preview :is(.readout-bad,.readout-danger){color:#ffad98;font-weight:600}
+#move-preview .readout-partial{color:#e6c578}
+#move-preview .readout-noise{color:#cbbd94}
+#move-preview .readout-safe{color:#9fb8b2}
+#move-preview .readout-hint{color:#8ba09d;font-style:italic}
+#move-preview [class^=readout-]:not(.readout-sep){white-space:nowrap}

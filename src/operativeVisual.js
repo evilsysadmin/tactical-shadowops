@@ -31,10 +31,15 @@ export function drawOperativeSelection(gfx,x,y,style,selected,glow=.5){
 // The nameplate hangs below its operative unless another unit stands right
 // there, in which case it moves above so it never covers a teammate or guard.
 export const NAMEPLATE_OFFSET=29;
-export function nameplatePlacement(x,y,others=[]){
- const blocks=dy=>others.some(o=>Math.abs(o.x-x)<30&&o.y-y>dy[0]&&o.y-y<dy[1]);
- if(blocks([6,58])&&!blocks([-58,-6]))return {y:y-NAMEPLATE_OFFSET,originY:1};
- return {y:y+NAMEPLATE_OFFSET,originY:0};
+// Sizes are the plate's real on-map size: the wide immersive plate
+// («VEGA · 6 AP · 100%») reaches much further than a bare name.
+export const UNIT_EXTENT={top:26,bottom:18,side:14};
+export function nameplatePlacement(x,y,others=[],{width=60,height=14}={}){
+ const reach=width/2+UNIT_EXTENT.side;
+ const covers=(top,bottom)=>others.some(o=>Math.abs(o.x-x)<reach&&o.y-UNIT_EXTENT.top<bottom&&o.y+UNIT_EXTENT.bottom>top);
+ const below=y+NAMEPLATE_OFFSET,above=y-NAMEPLATE_OFFSET;
+ if(covers(below,below+height)&&!covers(above-height,above))return {y:above,originY:1};
+ return {y:below,originY:0};
 }
 // Reuse the actor's existing nameplate. Only an individually selected,
 // living operative gets a compact readout at close desktop immersion zoom.

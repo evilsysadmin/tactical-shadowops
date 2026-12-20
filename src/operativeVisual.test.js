@@ -33,3 +33,11 @@ test('nameplates move above an operative when a unit stands just below',async()=
  assert.deepEqual(nameplatePlacement(100,100,[{x:180,y:140}]),{y:100+NAMEPLATE_OFFSET,originY:0},'a unit off to the side does not matter');
  assert.deepEqual(nameplatePlacement(100,100,[{x:100,y:140},{x:100,y:60}]),{y:100+NAMEPLATE_OFFSET,originY:0},'boxed in: keep the usual place');
 });
+
+test('a wide nameplate steps aside for a unit further off to the side',async()=>{
+ const {nameplatePlacement,NAMEPLATE_OFFSET}=await import('./operativeVisual.js');
+ const teammate=[{x:156,y:156}];
+ assert.equal(nameplatePlacement(100,100,teammate).originY,0,'a bare name clears a teammate 56 px away');
+ assert.deepEqual(nameplatePlacement(100,100,teammate,{width:142,height:24}),{y:100-NAMEPLATE_OFFSET,originY:1},'the wide immersive plate would cover them');
+ assert.equal(nameplatePlacement(100,100,[{x:260,y:156}],{width:142,height:24}).originY,0,'beyond the plate width it stays below');
+});

@@ -100,6 +100,7 @@ import {renderTrainingMilestones} from './trainingMilestones.js';
 import {sensorAngle} from './security.js';
 import {drawVisionFan,guardVisionStyle,sensorVisionStyle} from './visionVisual.js';
 import {applyFieldAtmosphere} from './fieldAtmosphere.js';
+import {createFieldBanner,bannerState,bannerEvent} from './fieldBanner.js';
 import {smokeClippedGeometry} from './smokeVision.js';
 import {drawAgentRoute} from './routeVisual.js';
 import {operativeVisual,drawOperativeSelection,fieldOperativeLabel,NAMEPLATE_STYLE} from './operativeVisual.js';
@@ -279,6 +280,15 @@ function founderPortrait(agent){
  const index=['Vega','Echo'].indexOf(campaignServiceIdentity(agent));
  const source=founderPortraits[index];
  return source?.dataset.portraitArt?source:null;
+}
+// Captions over the field when a mission is deployed and when turns change hands.
+let fieldBanner=null,bannerPrevious=null;
+function announceField(){
+ fieldBanner??=createFieldBanner(el('game'));
+ const s=sim.state,next=bannerState({briefing,phase:s.phase,mode:s.mode,round:s.turn?.round,stage:s.turn?.stage});
+ const event=bannerEvent(bannerPrevious,next,{title:scenario.title,objective:s.message});
+ bannerPrevious=next;
+ fieldBanner.show(event);
 }
 function syncFieldPortraits(){
  for(const [seat,agent] of sim.state.agents.entries()){
@@ -1406,6 +1416,7 @@ function sync(){
  const s=sim.state,agents=sim.selection(),quiet=agents.every(a=>a.crouch),mixed=agents.some(a=>a.crouch)&&!quiet,active=!briefing&&s.phase==='active';
  el('focus-operative').disabled=!active||!agents.some(a=>a.hp>0);
  const turns=s.mode==='turns',turnReady=!turns||s.turn.stage==='player';
+ announceField();
  const phase=briefing?(selectingMission?'SELECCIÓN':'BRIEFING'):s.phase==='won'?'ÉXITO':s.phase==='failed'?'FALLIDA':turns?'TURNO '+s.turn.round+' · '+(s.turn.stage==='enemy'?'ENEMIGO':turnReady?'ESCUADRA':'ACCIÓN'):s.paused?'PAUSA TÁCTICA':'EN CURSO';
  const status=s.message+' | '+phase+' | '+Math.floor(s.time)+' s | '+detectionStatus(s);
  const marked=s.agents.filter(a=>a.waiting||a.holdAt),ready=marked.filter(a=>a.waiting).length,holds=agents.filter(a=>a.waiting||a.holdAt).length;

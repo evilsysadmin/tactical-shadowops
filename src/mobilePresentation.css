@@ -243,6 +243,8 @@
  body[data-deployment=deployed] .ops-shell .mission-header{display:contents}
  body[data-deployment=deployed] .mission-header .mission-brand{grid-column:1;grid-row:1;align-self:start;justify-self:stretch;z-index:4;margin:54px 0 0;flex-direction:column;align-items:flex-start;gap:3px;pointer-events:none}
  body[data-deployment=deployed] .mission-brand h1{font-size:10px;line-height:1.15;color:#aabfbe;text-shadow:0 1px 5px #000}
+ /* The codename sits on the map: give it the same backing as the turn block. */
+ body[data-deployment=deployed] .mission-brand h1{width:fit-content;max-width:100%;padding:3px 6px;background:linear-gradient(90deg,#0d181de8,#0d181d99);border-radius:3px;letter-spacing:1px}
  body[data-deployment=deployed] #mobile-presentation:not([hidden]){pointer-events:auto}
  body[data-deployment=deployed] .mission-header .mission-intel{grid-column:1;grid-row:1;align-self:start;justify-self:stretch;z-index:4;margin:120px 0 0;padding:4px;gap:3px;background:linear-gradient(90deg,#0d181de8,#0d181d99);border-radius:4px;pointer-events:none}
  body[data-deployment=deployed] .mission-intel span,body[data-deployment=deployed] .mission-intel small{font-size:9px;line-height:1.2;letter-spacing:0}

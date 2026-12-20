@@ -1513,3 +1513,5 @@ svg[hidden]{display:none}
 #report .report-actions :is(#report-missions,#report-campaign-next){font-size:15px;font-weight:700;letter-spacing:.3px;padding-inline:16px}
 #report .report-actions #retry-new{font-size:14px;border:1px solid #5d7470;background:transparent;color:#cfdcd7;padding-inline:12px}
 #report .report-actions #retry-new:hover{border-color:#8fb3ab;color:#eef5f2}
+/* An active alert stands out in the status line on every layout. */
+#status .status-alert{color:#f0a493;font-weight:700;letter-spacing:.3px}

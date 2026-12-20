@@ -53,8 +53,29 @@ export function operativeSpecialization(skills){
 }
 
 // Exposure is live; state.alert is the historical maximum for the debrief.
-export function detectionStatus(state){
+export function detectionParts(state){
  const current=Math.round(100*Math.max(0,...(state.agents||[]).filter(a=>a.hp>0&&!a.downed).map(a=>Math.min(1,Math.max(0,Number(a.exposure)||0)))));
  const alert=state.lockdown?'ALARMA GENERAL':(state.guards||[]).some(g=>g.hp>0&&['combat','suspect','investigate'].includes(g.mode))?'ALERTA ACTIVA':state.compromised?'CONTACTO REGISTRADO':'';
- return 'Detección '+current+'%'+(alert?' | '+alert:'');
+ return {detection:'Detección '+current+'%',alert};
+}
+export function detectionStatus(state){
+ const {detection,alert}=detectionParts(state);
+ return detection+(alert?' | '+alert:'');
+}
+
+// The field status line as tagged pieces. Joined with ' | ' it reads exactly
+// as the old plain line; each layout can then show only what it has room for.
+export function statusSegments({message,phase,seconds,state}){
+ const {detection,alert}=detectionParts(state);
+ return [['message',message],['phase',phase],['time',seconds+' s'],['detection',detection],...(alert?[['alert',alert]]:[])];
+}
+export function renderStatusSegments(host,segments){
+ const text=segments.map(([,t])=>t).join(' | ');
+ if(host.textContent===text)return;
+ const doc=host.ownerDocument;host.replaceChildren();
+ segments.forEach(([kind,t],i)=>{
+  if(i){const sep=doc.createElement('span');sep.className='status-sep';sep.setAttribute('aria-hidden','true');sep.textContent=' | ';host.append(sep);}
+  const part=doc.createElement('span');part.className='status-'+kind;part.textContent=t;host.append(part);
+ });
+ host.dataset.alert=segments.find(([k])=>k==='alert')?.[1]?'on':'off';
 }

@@ -6,6 +6,11 @@ export const FIELD_ATMOSPHERE=Object.freeze({
  saturation:-.08,
  brightness:.97
 });
+// Room names read as stencils painted on the floor: the interface face, bold
+// and widely spaced, light enough to find on the shaded floor without
+// competing with the units above them.
+export const ROOM_LABEL_STYLE=Object.freeze({fontFamily:'"Noto Sans","Segoe UI",system-ui,sans-serif',fontStyle:'bold',fontSize:'12px',letterSpacing:3,color:'#cdd8d2'});
+export const ROOM_LABEL_ALPHA=.58;
 // WebGL cameras expose postFX; the Canvas renderer has none and keeps the plain look.
 export function applyFieldAtmosphere(camera,settings=FIELD_ATMOSPHERE){
  const fx=camera?.postFX;

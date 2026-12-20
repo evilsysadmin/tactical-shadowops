@@ -57,3 +57,17 @@ body[data-deployment=selection]:has(#hub-hideout-panel:not([hidden])) #hub-utili
 
 /* Keep the fallback explanation above the desktop panorama, not over a hotspot. */
 #hideout-art-status{position:relative;z-index:2;align-self:start;max-width:100%;margin:0 0 4px;padding:4px 8px;background:#101615dc;color:#e5c789;font-size:12px;line-height:1.35;pointer-events:none}
+
+/* Desktop labels stay hidden until hover, so each object dot sends out a slow,
+   staggered ping that says "this can be opened" without cluttering the room.
+   Touch layouts show the labels outright and reduced motion keeps dots still. */
+@media(hover:hover) and (pointer:fine) and (min-width:900px) and (prefers-reduced-motion:no-preference){
+ #hub-hideout-panel .hideout-hotspot::after{animation:hideout-dot-ping 4.2s ease-out infinite}
+ #hub-hideout-panel .hideout-hotspot:nth-child(3n+2)::after{animation-delay:1.4s}
+ #hub-hideout-panel .hideout-hotspot:nth-child(3n+3)::after{animation-delay:2.8s}
+ #hub-hideout-panel .hideout-hotspot:is(:hover,:focus-visible)::after{animation:none}
+ @keyframes hideout-dot-ping{
+  0%{outline:1.5px solid #f0dfb8a6;outline-offset:3px}
+  55%,100%{outline:1.5px solid #f0dfb800;outline-offset:15px}
+ }
+}

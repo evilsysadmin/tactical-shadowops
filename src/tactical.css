@@ -1508,3 +1508,8 @@ svg[hidden]{display:none}
 #game::before{content:'';position:absolute;inset:0;z-index:3;pointer-events:none;border-radius:inherit;opacity:0;box-shadow:inset 0 0 90px rgba(214,48,40,.75),inset 0 0 0 2px rgba(239,85,85,.55)}
 #game.squad-hit::before{animation:squad-hit .65s ease-out both}
 @keyframes squad-hit{0%{opacity:var(--hit,.7)}100%{opacity:0}}
+/* Report actions: the gold primary reads as large as the others, and the
+   plain secondary looks like a button rather than loose text. */
+#report .report-actions :is(#report-missions,#report-campaign-next){font-size:15px;font-weight:700;letter-spacing:.3px;padding-inline:16px}
+#report .report-actions #retry-new{font-size:14px;border:1px solid #5d7470;background:transparent;color:#cfdcd7;padding-inline:12px}
+#report .report-actions #retry-new:hover{border-color:#8fb3ab;color:#eef5f2}

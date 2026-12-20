@@ -151,7 +151,8 @@ export function createLootDialog(dialog,{getSim,commit,focus}){
   if(!session)return;
   const sim=getSim(),a=sim.state.agents[session.index];
   const p=sim===session.sim&&a?sim.previewSearch(session.index,selection()):null;
-  const valid=p?.guard===session.guard&&p.ok;
+  const invalidQuantity=[['rounds','la munición'],['keycards','las tarjetas']].map(([key,name])=>[layout.querySelector('[data-loot-'+key+']'),name]).find(([input])=>input&&(input.validity?.valid===false||!Number.isSafeInteger(Number(input.value))));
+  const valid=!invalidQuantity&&p?.guard===session.guard&&p.ok;
   confirm.disabled=!valid;
   const bulk=sim===session.sim&&a?sim.previewSearch(session.index,allSelection()):null;
   const overCapacity=bulk?.guard===session.guard&&bulk.reason==='capacity';
@@ -168,7 +169,7 @@ export function createLootDialog(dialog,{getSim,commit,focus}){
   }
   renderMarkers();
   const excess=load?load.current+load.added-load.capacity:0;
-  status.textContent=p?.guard!==session.guard?'El inventario ha cambiado. Cierra y vuelve a abrir.':empty?(overCapacity?'No cabe todo. Selecciona qué llevar.':'Selecciona al menos un objeto.'):p.ok?'Carga al recoger: '+(load.current+load.added)+'/'+load.capacity+' u'+(p.ap?' · '+p.ap+' AP':''):p.reason==='capacity'&&excess>0?'Quita '+excess+' u para poder recoger la selección.':'Acción no disponible: vuelve a comprobar el inventario.';
+  status.textContent=sim===session.sim&&a&&invalidQuantity?'Elige una cantidad entera entre 0 y '+invalidQuantity[0].max+' para '+invalidQuantity[1]+'.':p?.guard!==session.guard?'El inventario ha cambiado. Cierra y vuelve a abrir.':empty?(overCapacity?'No cabe todo. Selecciona qué llevar.':'Selecciona al menos un objeto.'):p.ok?'Carga al recoger: '+(load.current+load.added)+'/'+load.capacity+' u'+(p.ap?' · '+p.ap+' AP':''):p.reason==='capacity'&&excess>0?'Quita '+excess+' u para poder recoger la selección.':'Acción no disponible: vuelve a comprobar el inventario.';
  }
  function lootName(host,title,detail){
   host.className='body-loot-consumable-name';

@@ -2020,7 +2020,10 @@ try{
   assert.equal(await picker.locator('[data-loot-choices] input').count(),0);
   assert.match((await picker.locator('[data-loot-consumables]').allTextContents()).join(' '),/12 disponibles/);
   const rounds=picker.locator('[data-loot-rounds]');
+  await rounds.fill('1.5');assert.ok(await picker.locator('[data-loot-confirm]').isDisabled());
+  assert.match(await picker.locator('[data-loot-status]').textContent(),/cantidad entera entre 0 y 12 para la munición/);
   await rounds.fill('13');assert.ok(await picker.locator('[data-loot-confirm]').isDisabled());
+  assert.match(await picker.locator('[data-loot-status]').textContent(),/cantidad entera entre 0 y 12 para la munición/);
   await picker.locator('[data-loot-all="rounds"]').click();
   assert.equal(await rounds.inputValue(),'12');
   assert.ok(await picker.locator('[data-loot-confirm]').isEnabled());

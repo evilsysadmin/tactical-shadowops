@@ -12,10 +12,17 @@ export function operativeVisual(index,selected,agent){
   ringWidth:active?2:1
  };
 }
-export function drawOperativeSelection(gfx,x,y,style,selected){
- // Small identity arc for teammates; a complete, brighter ring for selection.
+// Field nameplates use the interface face over a translucent plate.
+export const NAMEPLATE_STYLE=Object.freeze({fontFamily:'"Noto Sans","Segoe UI",system-ui,sans-serif',fontStyle:'bold',fontSize:'10px',letterSpacing:1,color:'#e4f1ed',backgroundColor:'rgba(9,17,22,.78)',padding:{x:5,y:2}});
+export function drawOperativeSelection(gfx,x,y,style,selected,glow=.5){
+ // Small identity arc for teammates; a complete, brighter ring for selection,
+ // over a soft halo that breathes with `glow` (0..1, fixed for reduced motion).
+ if(selected){
+  gfx.lineStyle(7,style.ringColor,.08+.1*glow);gfx.strokeCircle(x,y,21);
+  gfx.lineStyle(style.ringWidth,style.ringColor,style.ringAlpha);gfx.strokeCircle(x,y,21);
+  return;
+ }
  gfx.lineStyle(style.ringWidth,style.ringColor,style.ringAlpha);
- if(selected){gfx.strokeCircle(x,y,21);return;}
  gfx.beginPath();
  gfx.arc(x,y,21,Math.PI*.22,Math.PI*.78,false);
  gfx.strokePath();

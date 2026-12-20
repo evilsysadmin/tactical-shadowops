@@ -70,6 +70,41 @@ export function surfaceWear(kind,x,y,S){
  }
  return marks;
 }
+// Large-scale floor variation, so a big room is not one even sheet of tiles:
+// a soft multi-tile shade (bilinear over 4-tile blocks, never a visible
+// block edge), the odd oil or water stain on hard floors and hairline cracks
+// in concrete. Paint only: deterministic per tile, no collision or sight.
+export const FLOOR_MACRO={block:4,shade:.07,stainChance:.11,crackChance:.07};
+const HARD_FLOORS=new Set(['concrete','service']);
+export function floorMacro(kind,x,y,S){
+ const marks=[];
+ const block=FLOOR_MACRO.block,bx=Math.floor(x/block),by=Math.floor(y/block);
+ const fx=(x%block+.5)/block,fy=(y%block+.5)/block,corner=(i,j)=>tileNoise(bx+i,by+j,311);
+ const field=corner(0,0)*(1-fx)*(1-fy)+corner(1,0)*fx*(1-fy)+corner(0,1)*(1-fx)*fy+corner(1,1)*fx*fy;
+ const shade=(field-.5)*2*FLOOR_MACRO.shade;
+ if(Math.abs(shade)>.004)marks.push({type:'rect',rect:[0,0,S,S],color:shade<0?0x070c0f:0xb4c2bd,alpha:Math.abs(shade)*(shade<0?1:.55)});
+ const n=i=>tileNoise(x,y,i+420);
+ if(HARD_FLOORS.has(kind)&&n(0)<FLOOR_MACRO.stainChance){
+  const cx=(.3+n(1)*.4)*S,cy=(.3+n(2)*.4)*S,w=(.45+n(3)*.45)*S,h=w*(.45+n(4)*.35),oil=n(5)<.6;
+  const color=oil?0x080b0c:0x1b2a2f;
+  marks.push({type:'ellipse',at:[cx,cy,w,h],color,alpha:oil?.10:.08});
+  marks.push({type:'ellipse',at:[cx+w*.06,cy-h*.04,w*.62,h*.6],color,alpha:oil?.09:.06});
+ }
+ if(kind==='concrete'&&n(6)<FLOOR_MACRO.crackChance){
+  const pts=[[n(7)*.3,.15+n(8)*.7]];
+  for(let i=1;i<4;i++){const [px,py]=pts[i-1];pts.push([Math.min(1,px+.22+n(8+i)*.14),Math.max(.05,Math.min(.95,py+(n(12+i)-.5)*.34))]);}
+  marks.push({type:'path',points:pts.map(([u,v])=>[u*S,v*S]),color:0x070d10,alpha:.42,width:1});
+  marks.push({type:'path',points:pts.map(([u,v])=>[u*S,v*S+1]),color:0xa9b8b2,alpha:.07,width:1});
+ }
+ return marks;
+}
+function paintFloorMacro(g,marks,bx,by){
+ for(const m of marks){
+  if(m.type==='rect'){g.fillStyle(m.color,m.alpha);g.fillRect(bx+m.rect[0],by+m.rect[1],m.rect[2],m.rect[3]);}
+  else if(m.type==='ellipse'){g.fillStyle(m.color,m.alpha);g.fillEllipse(bx+m.at[0],by+m.at[1],m.at[2],m.at[3]);}
+  else if(m.type==='path'){g.lineStyle(m.width,m.color,m.alpha);for(let i=1;i<m.points.length;i++)g.lineBetween(bx+m.points[i-1][0],by+m.points[i-1][1],bx+m.points[i][0],by+m.points[i][1]);}
+ }
+}
 // Architectural floor trim belongs to the existing room material. It is
 // painted only against solid walls (never along doors or thin partitions).
 // Low contrast and inset from the wall so it reads as a skirting board,
@@ -146,6 +181,7 @@ export function drawEnvironment(g,sim,S,{materials=false}={}){
   }
   g.fillStyle(detail,tileNoise(x,y)*.08);g.fillRect(bx,by,S,S);
   for(const {rect:[u,v,mw,mh],color,alpha} of surfaceWear(kind,x,y,S)){g.fillStyle(color,alpha);g.fillRect(bx+u,by+v,mw,mh);}
+  if(cell(x,y)==='.')paintFloorMacro(g,floorMacro(kind,x,y,S),bx,by);
   if(!materials){
   if(kind==='datacenter'){
    // Raised access floor: square panels with perforated vents.

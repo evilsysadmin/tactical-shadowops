@@ -19,6 +19,7 @@ test('turn hand-over captions name the side that moves',()=>{
  const squad=bannerEvent(field({stage:'enemy'}),field({round:2,stage:'player'}),names);
  assert.deepEqual([squad.tone,squad.kicker,squad.title],['squad','Turno 2','Escuadra']);
  assert.equal(bannerEvent(field(),field({stage:'action'}),names),null,'resolving the squad orders is not a hand-over');
+ assert.equal(bannerEvent(field({stage:'action'}),field(),names),null,'finishing a move does not announce the squad again');
 });
 test('realtime and finished missions get no turn captions',()=>{
  assert.equal(bannerEvent(field({mode:'realtime'}),field({mode:'realtime',stage:'enemy'}),names),null);

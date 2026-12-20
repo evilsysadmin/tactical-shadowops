@@ -25,3 +25,11 @@ test('complete ring distinguishes selection from a small teammate identity arc',
  drawOperativeSelection(gfx,10,20,operativeVisual(1,false,agent),false);
  assert.deepEqual(calls.map(c=>c[0]),['lineStyle','beginPath','arc','strokePath']);
 });
+
+test('nameplates move above an operative when a unit stands just below',async()=>{
+ const {nameplatePlacement,NAMEPLATE_OFFSET}=await import('./operativeVisual.js');
+ assert.deepEqual(nameplatePlacement(100,100,[]),{y:100+NAMEPLATE_OFFSET,originY:0});
+ assert.deepEqual(nameplatePlacement(100,100,[{x:110,y:140}]),{y:100-NAMEPLATE_OFFSET,originY:1},'teammate below');
+ assert.deepEqual(nameplatePlacement(100,100,[{x:180,y:140}]),{y:100+NAMEPLATE_OFFSET,originY:0},'a unit off to the side does not matter');
+ assert.deepEqual(nameplatePlacement(100,100,[{x:100,y:140},{x:100,y:60}]),{y:100+NAMEPLATE_OFFSET,originY:0},'boxed in: keep the usual place');
+});

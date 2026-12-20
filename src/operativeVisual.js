@@ -28,6 +28,14 @@ export function drawOperativeSelection(gfx,x,y,style,selected,glow=.5){
  gfx.strokePath();
 }
 
+// The nameplate hangs below its operative unless another unit stands right
+// there, in which case it moves above so it never covers a teammate or guard.
+export const NAMEPLATE_OFFSET=29;
+export function nameplatePlacement(x,y,others=[]){
+ const blocks=dy=>others.some(o=>Math.abs(o.x-x)<30&&o.y-y>dy[0]&&o.y-y<dy[1]);
+ if(blocks([6,58])&&!blocks([-58,-6]))return {y:y-NAMEPLATE_OFFSET,originY:1};
+ return {y:y+NAMEPLATE_OFFSET,originY:0};
+}
 // Reuse the actor's existing nameplate. Only an individually selected,
 // living operative gets a compact readout at close desktop immersion zoom.
 export function fieldOperativeLabel(style,agent,{immersive=false,selected=false,zoom=1,turns=false}={}){

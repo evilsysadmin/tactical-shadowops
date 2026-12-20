@@ -32,7 +32,7 @@ export function drawFloorDetail(g,p,S){
 export function interiorPlan(cell,scenario){
  const level=resolveLevel(scenario);
  const props=[...level.furniture.filter(p=>cell(p.x,p.y)==='F').map(p=>({...p,mounted:false})),...level.builtins.filter(p=>Array.from({length:p.span||1},(_,n)=>cell(p.x+n,p.y)).every(c=>c==='#')).map(p=>({...p,mounted:true}))];
- return {props,rugs:level.interior.rugs,markings:level.interior.markings,details:level.interior.details.filter(p=>cell(p.x,p.y)==='.')};
+ return {props,rugs:level.interior.rugs,markings:level.interior.markings,bays:level.interior.bays??[],details:level.interior.details.filter(p=>cell(p.x,p.y)==='.')};
 }
 // Visual-only contact penumbra; keep it within the furniture's own tile.
 export function furnitureShadowLayers(bounds,S){
@@ -87,8 +87,20 @@ function drawFurnitureFinish(g,p,x,y,w,h){
   g.fillStyle(color,alpha);g.fillRect(x+u*w,y+v*h,mw*w,mh*h);
  }
 }
+// Painted storage bay around a rack island: a yellow outline just outside the
+// racks with hatched ends. Paint only; it changes no movement or sight.
+const BAY_PAINT=0xd2b04c;
+export function storageBayPaint(bay,S){
+ const pad=S*.16,line=Math.max(1.5,S*.04),x=bay.x*S-pad,y=bay.y*S-pad,w=bay.w*S+2*pad,h=bay.h*S+2*pad,marks=[];
+ const add=(rect,alpha)=>marks.push({rect,color:BAY_PAINT,alpha});
+ add([x,y,w,line],.36);add([x,y+h-line,w,line],.36);add([x,y,line,h],.36);add([x+w-line,y,line,h],.36);
+ // Hatched end bands: short slanted dashes in the padding above and below.
+ const step=Math.max(5,S*.18);
+ for(const top of [y+line,y+h-pad])for(let u=x+line+step*.3;u<x+w-line-step*.5;u+=step)add([u,top+pad*.2,step*.45,Math.max(1,pad*.45)],.2);
+ return marks;
+}
 export function drawInterior(g,sim,S,renderProp){
- const {props,rugs,markings,details}=interiorPlan(sim.cell,sim.level??sim.scenario);
+ const {props,rugs,markings,bays,details}=interiorPlan(sim.cell,sim.level??sim.scenario);
  // Flat rugs and painted lanes have no effect on movement or visibility.
  for(const rug of rugs)for(let y=rug.y;y<rug.y+rug.h;y++)for(let x=rug.x;x<rug.x+rug.w;x++){
   if(!['.','F','D'].includes(sim.cell(x,y)))continue;
@@ -102,6 +114,7 @@ export function drawInterior(g,sim,S,renderProp){
   g.fillStyle(0xb4ad87,.30);g.fillRect(bx+7,by+S*.76,S-14,2);
   if(x===lane.x||x===lane.x+lane.w-1){g.fillRect(bx+7,by+S*.76-5,2,7);}
  }
+ for(const bay of bays)for(const mark of storageBayPaint(bay,S)){g.fillStyle(mark.color,mark.alpha);g.fillRect(...mark.rect);}
  for(const detail of details)drawFloorDetail(g,detail,S);
  for(const p of props){
   const bx=p.x*S,by=p.y*S,span=p.span||1,width=span*S;

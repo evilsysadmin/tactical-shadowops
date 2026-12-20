@@ -19,9 +19,10 @@ export function warehouseBlueprint(seed){
  const furniture=[];
  const place=(x,y,frame)=>{if(grid[y][x]!=='.')throw new Error('Invalid warehouse furniture');grid[y][x]='F';furniture.push({x,y,frame,w:.8,h:.75});};
  // Three islands of storage racks; keep wide cross-aisles and perimeter clear.
+ const bays=[];
  for(let x=9;x<=east-4;x+=4){
   const shift=int(0,1);
-  for(const start of [4+shift,10+shift])for(let dy=0;dy<3;dy++)place(x,start+dy,'crate');
+  for(const start of [4+shift,10+shift]){for(let dy=0;dy<3;dy++)place(x,start+dy,'crate');bays.push({x,y:start,w:1,h:3});}
  }
  place(east+1,2,'desk');place(east+1,split+1,'cabinet');
  grid[1][1]='E';
@@ -45,7 +46,7 @@ export function warehouseBlueprint(seed){
   rooms:[{x:3.5,y:1.35,text:'01 / ACCESO'},{x:(east+1)/2,y:8.5,text:'02 / ALMACÉN'},{x:east+4,y:1.35,text:'03 / CONTROL'},{x:east+4,y:split+1.35,text:'04 / ARCHIVO'}],
   lights:[{x:4,y:2.5,color:'#d9c3a1',radius:3,strength:.3,zone:'concrete'},{x:east-2,y:8.5,color:'#b3d5c7',radius:5,strength:.3,zone:'service'},{x:east+4,y:4,color:'#ffdb9e',radius:3.5,strength:.3,zone:'office'},{x:east+4,y:h-4,color:'#a8bcd9',radius:3.5,strength:.3,zone:'archive'}],
   security:{sensors:[{id:'sensor-archive',x:w-2.5,y:split+1.5,facing:135,sweep:.4,period:6,range:4,arc:.48}],terminals:[{id:'terminal-control',x:east+2.5,y:2.5,room:'Control',links:['sensor-archive']}],locks:[[east,archiveDoor]]},
-  interior:{markings:[{x:8,y:8,w:east-8,h:1},{x:8,y:h-2,w:east-8,h:1}]}
+  interior:{markings:[{x:8,y:8,w:east-8,h:1},{x:8,y:h-2,w:east-8,h:1}],bays}
  };
 }
 export const makeWarehouseLevel=seed=>parseLevel(warehouseBlueprint(seed));

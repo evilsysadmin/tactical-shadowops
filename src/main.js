@@ -211,10 +211,10 @@ function silenceWhenMuted(){if(!musicOn()&&!effectsOn()&&audio?.state==='running
 el('sound-enabled').checked=audioLevels.masterEnabled;
 for(const kind of ['music','effects']){
  const slider=el(kind+'-volume'),output=el(kind+'-volume-output'),mute=el(kind+'-muted');slider.value=String(audioLevels[kind]);output.value=audioLevels[kind]+'%';mute.checked=audioLevels[kind+'Muted'];
- slider.addEventListener('input',()=>{audioLevels[kind]=Number(slider.value);output.value=audioLevels[kind]+'%';saveAudioPreferences();});
+ slider.addEventListener('input',()=>{const wasSilent=!musicOn()&&!effectsOn();audioLevels[kind]=Number(slider.value);output.value=audioLevels[kind]+'%';saveAudioPreferences();if(wasSilent)unlockSound(true);});
  mute.addEventListener('change',()=>{audioLevels[kind+'Muted']=mute.checked;saveAudioPreferences();unlockSound();});
 }
-function unlockSound(){if(sessionLocked())return;if(!musicOn()&&!effectsOn())return;try{audio??=new (window.AudioContext||window.webkitAudioContext)();if(audio.state!=='running')audio.resume().catch(()=>{});if(effectsOn()){shotAudio.preload(audio);fieldAudio.preload(audio);}}catch{}}
+function unlockSound(forceResume=false){if(sessionLocked())return;if(!musicOn()&&!effectsOn())return;try{audio??=new (window.AudioContext||window.webkitAudioContext)();if(forceResume===true||audio.state!=='running')audio.resume().catch(()=>{});if(effectsOn()){shotAudio.preload(audio);fieldAudio.preload(audio);}}catch{}}
 let resumeSessionAudio=false;
 document.addEventListener('tactical-session-state',()=>{
  frameClock.reset(performance.now());

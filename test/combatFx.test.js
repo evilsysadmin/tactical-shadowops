@@ -48,3 +48,14 @@ test('shot tracer stays readable after impact without jumping or overshooting',(
  assert.equal(segments.length,2);
  for(const [x1,y1,x2,y2] of segments){assert.ok(x1>=48&&x1<x2);assert.equal(x2,192);assert.equal(y1,48);assert.equal(y2,48);}
 });
+test('only hostile shots that really hurt the squad drive hit feedback',async()=>{
+ const {squadHitSeverity,makeCombatFx}=await import('../src/combatFx.js');
+ assert.equal(squadHitSeverity([]),0);
+ assert.equal(squadHitSeverity([{hostile:false,targetIndex:0,actualDamage:30}]),0,'our own shots do not shake our camera');
+ assert.equal(squadHitSeverity([{hostile:true,targetIndex:0,actualDamage:0}]),0,'a miss or absorbed shot is not a hit');
+ const light=squadHitSeverity([{hostile:true,targetIndex:1,actualDamage:10}]),heavy=squadHitSeverity([{hostile:true,targetIndex:0,actualDamage:40},{hostile:true,targetIndex:1,actualDamage:40}]);
+ assert.ok(light>0&&light<heavy&&heavy<=1);
+ const fx=makeCombatFx(),shot={id:1,hostile:true,targetIndex:0,actualDamage:20,from:{x:0,y:0},to:{x:1,y:0}};
+ assert.equal(fx.capture([shot],0).length,1);
+ assert.equal(fx.capture([shot],.1).length,0,'a shot is fresh only once');
+});

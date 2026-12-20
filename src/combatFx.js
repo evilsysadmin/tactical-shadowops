@@ -4,14 +4,24 @@ export function makeCombatFx(){
  let events=[],last=0;
  return {
   reset(){events=[];last=0;},
+  // Returns the shots first seen in this call.
   capture(shots,now){
-   for(const shot of shots){if(!Number.isInteger(shot.id)||shot.id<=last)continue;events.push({...shot,born:now});last=shot.id;}
+   const fresh=[];
+   for(const shot of shots){if(!Number.isInteger(shot.id)||shot.id<=last)continue;const event={...shot,born:now};events.push(event);fresh.push(event);last=shot.id;}
    if(events.length>MAX_EVENTS)events=events.slice(-MAX_EVENTS);
+   return fresh;
   },
   active(now){events=events.filter(e=>now-e.born<LIFE);return events;}
  };
 }
 const lerp=(a,b,t)=>a+(b-a)*t;
+// How hard the squad was just hit, 0..1, from newly captured shots. Only
+// hostile shots that really damaged an operative count.
+export function squadHitSeverity(fresh,maxHp=100){
+ let damage=0;
+ for(const shot of fresh??[])if(shot.hostile&&Number.isInteger(shot.targetIndex)&&shot.actualDamage>0)damage+=shot.actualDamage;
+ return damage>0?Math.min(1,.35+damage/Math.max(1,maxHp)):0;
+}
 export function shotFrame(shot,now,reduced=false){
  const age=Math.max(0,now-shot.born),progress=Math.min(1,age/FLIGHT);
  // A luminous path after arrival stays aligned with the actual impact.

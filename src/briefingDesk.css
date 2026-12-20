@@ -152,7 +152,18 @@ body[data-deployment=briefing] #predeployment-screen {
 }
 #predeployment-screen #mission-briefing .briefing-operative .op-skill,
 #predeployment-screen #mission-briefing .briefing-operative .op-skill b {color:#463520}
-#predeployment-screen #mission-briefing .briefing-operative .op-skill::after {display:none}
+/* Each label and its value form one inked cell with a thin bar, so «RES 50»
+   never reads as «50 PUN» on the paper card. */
+#predeployment-screen #mission-briefing .briefing-operative .op-skill {
+  padding:2px 5px 3px;background:#5a42200f;border:1px solid #7157353d;border-radius:2px;gap:1px 4px;
+}
+#predeployment-screen #mission-briefing .briefing-operative .op-skill b {font-weight:700}
+#predeployment-screen #mission-briefing .briefing-operative .op-skill::after {
+  height:2px;background:linear-gradient(90deg,#6b4f2acc calc(var(--v)*1%),#71573529 0);
+}
+#predeployment-screen #mission-briefing .briefing-operative .op-skill[data-trained=true]::after {
+  background:linear-gradient(90deg,#a3701f calc(var(--v)*1%),#71573529 0);
+}
 #predeployment-screen #mission-briefing .briefing-operative .op-kit {
   grid-column:1/3;grid-row:4;color:#33291d;border:0;padding:0;font-size:11px;line-height:1.35;
 }

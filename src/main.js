@@ -859,8 +859,11 @@ function renderMissionScoreBreakdown(report){
  const title=document.createElement('summary');title.textContent='Desglose de puntuación · '+breakdown.total+' pts';
  const list=document.createElement('ul');list.setAttribute('aria-label','Componentes de puntuación');
  for(const row of breakdown.rows){
-  const li=document.createElement('li'),value=document.createElement('strong'),reason=document.createElement('span');
-  value.textContent=row.label+' · '+(row.points>0?'+':'')+row.points+' pts';reason.textContent=' — '+row.detail;li.append(value,reason);list.append(li);
+  // A ledger row: the concept, its points aligned right and the reason beneath.
+  const li=document.createElement('li'),value=document.createElement('strong'),points=document.createElement('b'),reason=document.createElement('span');
+  value.className='score-label';value.textContent=row.label;
+  points.className='score-points';points.dataset.sign=row.points>0?'plus':row.points<0?'minus':'zero';points.textContent=(row.points>0?'+':'')+row.points+' pts';
+  reason.className='score-detail';reason.textContent=row.detail;li.append(value,points,reason);list.append(li);
  }
  const rank=document.createElement('p');rank.textContent=missionRankExplanation(report);
  const note=document.createElement('p');note.textContent='Los contratos, la inteligencia secundaria y las condecoraciones se registran aparte: no añaden puntos a esta fórmula.';

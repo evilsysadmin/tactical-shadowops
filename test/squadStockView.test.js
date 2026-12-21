@@ -59,9 +59,9 @@ test('live rack represents each physical instance without aggregating copies',()
  const group={id:'weapons',items:[{id:'mp5',name:'HK MP5',quantity:2,instances:[{serial:3,model:'mp5',condition:97},{serial:4,model:'mp5',condition:88}]}]};
  assert.deepEqual(rackDisplayUnits(group).map(u=>[u.serial,u.family,u.condition]),[[3,'smgs',97],[4,'smgs',88]]);
 });
-test('unknown rack units never disclose hidden condition or hidden model',()=>{
+test('unanalysed rack units show their model but never their condition',()=>{
  const group={id:'weapons',items:[{id:'mp5',name:'HK MP5',quantity:1,instances:[{serial:7,model:'mp5',condition:23,identified:false,markingVisibility:'none'}]}]};
- assert.deepEqual(rackDisplayUnits(group),[{itemId:'unknown-7',serial:7,name:'Arma sin identificar',family:'unknown',condition:null,visibleModel:null}]);
+ assert.deepEqual(rackDisplayUnits(group),[{itemId:'unknown-7',serial:7,name:'H&K MP5 · Sin analizar',family:'smgs',condition:null,visibleModel:'mp5'}]);
 });
 test('legacy quantity without a ledger does not invent a serial',()=>{
  assert.deepEqual(rackDisplayUnits({id:'weapons',items:[{id:'mp5',name:'HK MP5',quantity:2,instances:null}]}).map(u=>u.serial),[null,null]);
@@ -127,11 +127,11 @@ test('committed active deployment supersedes mutable choices for rack markers',(
  assert.equal(confirmedRackAssignments({...wallet,weaponDeployment:{...wallet.weaponDeployment,run:1}},choices,ledger).size,0);
 });
 
-test('mobile and physical rack labels share confirmed owner without disclosing unknown model or condition',()=>{
+test('mobile and physical rack labels share confirmed owner without disclosing unknown condition',()=>{
  const group={id:'weapons',items:[{id:'mp5',name:'HK MP5',quantity:1,instances:[{serial:7,model:'mp5',condition:23,identified:false,markingVisibility:'none'}]}]};
  const unit=rackDisplayUnits(group)[0];
- assert.equal(rackUnitLabel(unit,{name:'Echo',slot:'primary',deployed:true}),'Arma sin identificar #7 · Echo · En operación');
- assert.equal(rackUnitLabel(unit,undefined),'Arma sin identificar #7');
+ assert.equal(rackUnitLabel(unit,{name:'Echo',slot:'primary',deployed:true}),'H&K MP5 · Sin analizar #7 · Echo · En operación');
+ assert.equal(rackUnitLabel(unit,undefined),'H&K MP5 · Sin analizar #7');
  assert.equal(rackUnitLabel({name:'HK MP5',serial:null},undefined),'HK MP5');
 });
 
@@ -148,7 +148,7 @@ test('rack art identity is exact for every visible game model and never substitu
 test('rack visible model comes only from the public identification projection',()=>{
  const group={id:'weapons',items:[{id:'mp5',name:'HK MP5',quantity:3,instances:[{serial:1,model:'mp5',condition:90},{serial:2,model:'mp5',condition:23,identified:false,markingVisibility:'brand'},{serial:3,model:'mp5',condition:45,identified:false,markingVisibility:'full'}]}]};
  const units=rackDisplayUnits(group);
- assert.deepEqual(units.map(u=>[u.serial,u.visibleModel,u.condition]),[[1,'mp5',90],[2,null,null],[3,'mp5',null]]);
+ assert.deepEqual(units.map(u=>[u.serial,u.visibleModel,u.condition]),[[1,'mp5',90],[2,'mp5',null],[3,'mp5',null]]);
 });
 
 test('unanalysed inscriptions are marked as uncertain even on a compact plaque',async()=>{
@@ -158,7 +158,7 @@ test('unanalysed inscriptions are marked as uncertain even on a compact plaque',
   {serial:2,model:'mp5',condition:23,identified:false,markingVisibility:'full'},
   {serial:3,model:'mp5',condition:45,identified:false,markingVisibility:'brand'},
   {serial:4,model:'mp5',condition:70,identified:false,markingVisibility:'none'}]}]};
- assert.deepEqual(rackDisplayUnits(group).map(rackPlaqueLabel),['MP5','MP5 ?','H&K ?','Sin identificar']);
+ assert.deepEqual(rackDisplayUnits(group).map(rackPlaqueLabel),['MP5','MP5 ?','MP5 ?','MP5 ?']);
 });
 test('rack cutout loading preserves fallback until a valid approved image loads',async()=>{
  const {mountRackCutout}=await import('../src/rackWeaponArt.js');

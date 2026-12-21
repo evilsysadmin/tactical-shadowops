@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {collectedSalvageRows,collectedSalvageDisplay} from '../src/missionSalvage.js';
 const stateWith=(items)=>({guards:[{hp:0,searched:true,salvageRecovered:true,recoveredObjects:items.map((item,i)=>({uid:'test:'+i,owner:'vega',...item}))}]});
 
-test('extraction art reveals only explicitly readable weapon models',()=>{
+test('extraction rows show each recovered model with its art',()=>{
  const state=stateWith([
   {group:'weapons',id:'mp5',markingVisibility:'full'},
   {group:'weapons',id:'mp5',markingVisibility:'none'},
@@ -12,10 +12,7 @@ test('extraction art reveals only explicitly readable weapon models',()=>{
   {group:'weapons',id:'mp7'}
  ]);
  const rows=collectedSalvageRows(state);
- assert.equal(rows.find(r=>r.artId==='mp5').quantity,1);
- assert.deepEqual(rows.find(r=>r.name==='Arma sin identificar'),{name:'Arma sin identificar',quantity:2,group:'weapons',artId:null});
- assert.equal(rows.find(r=>r.name.includes('Modelo desconocido')).artId,null);
- assert.equal(rows.find(r=>r.name.includes('MP7')).artId,null);
+ assert.deepEqual(rows,[{name:'H&K MP5 · Sin analizar',quantity:3,group:'weapons',artId:'mp5'},{name:'GLOCK G17 · Sin analizar',quantity:1,group:'weapons',artId:'glock17'},{name:'H&K MP7 · Sin analizar',quantity:1,group:'weapons',artId:'mp7'}]);
  assert.equal(collectedSalvageDisplay(state),rows.map(r=>r.name+(r.quantity>1?' ×'+r.quantity:'')).join(' · '));
 });
 

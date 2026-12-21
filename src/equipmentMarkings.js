@@ -1,4 +1,4 @@
-import {isStreetWeapon} from './loadout.js';
+import {weaponDefinition} from './loadout.js';
 // Authored visible markings in the fictional game world, not a technical inspection.
 // A readable inscription is evidence of what is printed, not proof of authenticity,
 // exact variant, mechanical condition or performance. Missing metadata stays unknown.
@@ -11,16 +11,17 @@ const markings=Object.freeze({
 const brands=Object.freeze({service:'GLOCK',sidearm:'Beretta',kyonshang:'Kyonshang',glock17:'GLOCK',p226:'SIG SAUER',usp:'H&K',mp5:'H&K',p90:'FN',mp7:'H&K'});
 // Street "hierro" carries no readable markings; its battered look is observable.
 export const validMarkingVisibility=value=>['full','brand','none'].includes(value);
+// Make and model are plain to see on any weapon you hold, street iron
+// included. What stays unknown until NEXO's analysis is its condition and
+// its parts. Visibility levels are kept in saves but no longer hide the model.
 export function visibleWeaponMarking(id,visibility='full'){
- if(typeof id!=='string'||!Object.hasOwn(markings,id))return null;
- if(visibility==='full')return markings[id];
- if(visibility==='brand'&&Object.hasOwn(brands,id))return brands[id]+' · Modelo desconocido';
- return null;
+ if(typeof id!=='string')return null;
+ return Object.hasOwn(markings,id)?markings[id]:weaponDefinition(id)?.name??null;
 }
 export function visibleWeaponArtModel(id,visibility='full'){
- return visibility==='full'&&visibleWeaponMarking(id)?id:null;
+ return visibleWeaponMarking(id,visibility)?id:null;
 }
 export function unanalysedWeaponLabel(id,visibility='full'){
  const marking=visibleWeaponMarking(id,visibility);
- return marking?marking+' · Sin analizar':isStreetWeapon(id)?'Hierro · Sin analizar':'Arma sin identificar';
+ return marking?marking+' · Sin analizar':'Arma sin identificar';
 }

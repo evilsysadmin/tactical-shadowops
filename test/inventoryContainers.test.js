@@ -53,12 +53,12 @@ test('container labels respect individual marks while aggregate inventory uses l
  const {sim,a,g}=fixture(),[one,two]=g.recoveredObjects;
  one.markingVisibility='brand';two.markingVisibility='none';
  const items=containerItems(sim.state,a);
- assert.equal(items.find(i=>i.uid===one.uid).label,'Beretta · Modelo desconocido · Sin analizar');
- assert.equal(items.find(i=>i.uid===two.uid).label,'Arma sin identificar');
+ assert.equal(items.find(i=>i.uid===one.uid).label,'Beretta 92 · Sin analizar');
+ assert.equal(items.find(i=>i.uid===two.uid).label,'Beretta 92 · Sin analizar');
  assert.equal(looseCarriedLoot(sim.state,a).find(o=>o.id==='sidearm').markingVisibility,'none');
  assert.ok(sim.moveContainerItem(two.uid,'backpack',0));
  const fresh=makeSim(MAP,{mode:'turns'});assert.ok(fresh.restore(sim.snapshot()));
- assert.equal(containerItems(fresh.state,fresh.state.agents[0]).find(i=>i.uid===two.uid).label,'Arma sin identificar');
+ assert.equal(containerItems(fresh.state,fresh.state.agents[0]).find(i=>i.uid===two.uid).label,'Beretta 92 · Sin analizar');
  assert.equal(carriedLoad(a,carriedLoot(sim.state,a)).recovered,9);
 });
 

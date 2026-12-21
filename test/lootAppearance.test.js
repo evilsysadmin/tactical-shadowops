@@ -29,10 +29,10 @@ test('appearance survives preview, selective recovery, snapshot and new owned se
  assert.equal(ownedAppearanceSeed(worn.ledger.items[0]),unit.appearanceSeed);
  assert.equal(applySalvageConditions(counts,before,after,[{...rows[0],appearanceSeed:1}],9).ok,false);
 });
-test('unknown markings do not reveal a hidden model or appearance seed in public preview',()=>{
+test('unanalysed loot shows its model and its own visible wear in public preview',()=>{
  const sim=makeSim(MAP,{mode:'turns'}),a=sim.state.agents[0],g=sim.state.guards[0];
  Object.assign(g,{hp:0,x:a.x+.2,y:a.y,mode:'down',inventory:{equipment:[{group:'weapons',id:'sidearm',quantity:1}],weaponConditions:{sidearm:[60]},weaponMarkings:{sidearm:['none']},rounds:0,keycards:0,medkits:0}});
- stampLootAppearance(sim.state,9);const choice=sim.previewSearch(0).choices[0];assert.equal(choice.artId,null);assert.equal(choice.appearanceSeed,undefined);
+ stampLootAppearance(sim.state,9);const choice=sim.previewSearch(0).choices[0];assert.equal(choice.artId,'sidearm');assert.equal(choice.appearanceSeed,lootAppearanceSeed(9,choice.uid),'visible iron shows its own wear');
  assert.ok(sim.searchBody(0,{guard:0,ids:[choice.uid]}));
  assert.equal(collectedWeaponSettlementRecords(sim.state)[0].appearanceSeed,lootAppearanceSeed(9,choice.uid));
 });

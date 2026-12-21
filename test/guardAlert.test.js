@@ -1,0 +1,90 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {makeSim,MAP} from '../src/sim.js';
+import {guardFireRange,mustHalt,alertedByNoise} from '../src/guardAlert.js';
+import {ENEMY_DEFAULT_RANGE} from '../src/enemyGameDamage.js';
+import {weaponDefinition} from '../src/loadout.js';
+const armed=id=>({inventory:{equipment:[{group:'weapons',id,quantity:1}]}});
+
+// One guard faces one operative in the open; every other actor is out of play.
+function standoff(){
+ const s=makeSim(MAP,{mode:'turns'}),g=s.state.guards[0],a=s.state.agents[0],b=s.state.agents[1];
+ for(const o of s.state.guards.slice(1))Object.assign(o,{hp:0,mode:'down',discovered:true,stashed:true});
+ a.x=g.x+1.5;a.y=g.y;g.angle=0;g.points=[{x:g.x,y:g.y}];g.index=0;
+ Object.assign(b,{x:2.5,y:8.5}); // lower-left room, behind a closed door
+ return {s,g,a};
+}
+function enemyPhase(s){assert.ok(s.endTurn());for(let i=0;i<40&&s.state.turn.stage==='enemy'&&s.state.phase==='active';i++)s.tick(.1);}
+
+test('rules of engagement: the weapon sets the range; alerted guards never give the halt',()=>{
+ assert.equal(guardFireRange({}),ENEMY_DEFAULT_RANGE);
+ assert.equal(guardFireRange(armed('mp5')),weaponDefinition('mp5').range);
+ assert.equal(guardFireRange(armed('cobre-9')),weaponDefinition('cobre-9').range);
+ assert.equal(guardFireRange({...armed('mp5'),alerted:true}),guardFireRange(armed('mp5')),'alert changes when they shoot, not how far');
+ assert.equal(mustHalt({}),true);
+ assert.equal(mustHalt({halted:true}),false);
+ assert.equal(mustHalt({alerted:true}),false);
+ assert.ok(alertedByNoise('shot')&&alertedByNoise('hostile'));
+ assert.ok(!alertedByNoise('lure')&&!alertedByNoise('takedown'));
+});
+
+test('a calm guard that spots an operative gives the halt and holds fire for one enemy turn',()=>{
+ const {s,g,a}=standoff();
+ a.exposure=.99;
+ enemyPhase(s);
+ assert.equal(g.engaged,true);
+ assert.equal(g.halted,true);
+ assert.equal(a.hp,100,'no shot on the turn of the halt');
+ assert.match(s.state.events.map(e=>e.msg).join('\n'),/¡Alto!/);
+ enemyPhase(s);
+ assert.ok(a.hp<100,'fires on the next enemy turn while the operative stays in sight');
+ assert.equal(s.state.events.filter(e=>/¡Alto!/.test(e.msg)).length,1,'the halt is given once');
+});
+
+test('a guard alerted by gunfire opens fire as soon as it sees an operative',()=>{
+ const {s,g,a}=standoff();
+ g.alerted=true;
+ enemyPhase(s);
+ assert.equal(g.engaged,true);
+ assert.ok(!g.halted);
+ assert.ok(a.hp<100,'no halt and no detection wait');
+ assert.doesNotMatch(s.state.events.map(e=>e.msg).join('\n'),/¡Alto!/);
+});
+
+test('the carried weapon decides how far a guard can shoot',()=>{
+ for(const [id,distance,hits] of [['mp5',5.8,true],['cobre-9',3.5,false]]){
+  const {s,g,a}=standoff();
+  // Clear corridor along row 4 from x=1.5 to the door at x=10.
+  Object.assign(g,{...armed(id),x:1.5,y:4.5,angle:0,points:[{x:1.5,y:4.5}],alerted:true,engaged:true,mode:'combat',halted:true,moraleHesitationRound:0});
+  a.x=g.x+distance;a.y=g.y;a.exposure=1;s.state.compromised=true;g.lastSeen={x:a.x,y:a.y};
+  enemyPhase(s);
+  if(hits)assert.ok(a.hp<100,id+' reaches '+distance+' tiles');
+  else assert.equal(a.hp,100,id+' cannot reach '+distance+' tiles');
+ }
+});
+
+function revive(o,x,y){Object.assign(o,{hp:100,mode:'patrol',stashed:false,discovered:false,engaged:false,x,y,points:[{x,y}],index:0,route:[]});}
+test('a gunshot alerts the guards that hear it; a silent takedown does not',()=>{
+ {
+  const {s,g,a}=standoff(),other=s.state.guards[1];revive(other,g.x+2,g.y+2);other.angle=Math.PI;
+  assert.ok(s.attack(0),'operative fires at the guard');
+  for(let i=0;i<10;i++)s.tick(.1);
+  assert.equal(other.alerted,true);
+ }
+ {
+  const {s,g,a}=standoff(),other=s.state.guards[1];revive(other,g.x+2,g.y+2);other.angle=Math.PI;
+  g.angle=0;a.x=g.x-.7;a.y=g.y;
+  assert.ok(s.takedown(0),'silent takedown from behind');
+  for(let i=0;i<10;i++)s.tick(.1);
+  assert.ok(!other.alerted);
+  assert.ok(!g.shotDown);
+ }
+});
+
+test('seeing a comrade shot down alerts a guard',()=>{
+ const {s,g}=standoff();
+ const body=s.state.guards[1];Object.assign(body,{hp:0,mode:'down',stashed:false,discovered:true,shotDown:true,x:g.x+1.2,y:g.y});
+ g.angle=0;
+ enemyPhase(s);
+ assert.equal(g.alerted,true);
+});

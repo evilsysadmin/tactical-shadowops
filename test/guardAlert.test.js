@@ -57,9 +57,9 @@ test('the carried weapon decides how far a guard can shoot',()=>{
   // Clear corridor along row 4 from x=1.5 to the door at x=10.
   Object.assign(g,{...armed(id),x:1.5,y:4.5,angle:0,points:[{x:1.5,y:4.5}],alerted:true,engaged:true,mode:'combat',halted:true,moraleHesitationRound:0});
   a.x=g.x+distance;a.y=g.y;a.exposure=1;s.state.compromised=true;g.lastSeen={x:a.x,y:a.y};
-  enemyPhase(s);
-  if(hits)assert.ok(a.hp<100,id+' reaches '+distance+' tiles');
-  else assert.equal(a.hp,100,id+' cannot reach '+distance+' tiles');
+  const x0=g.x;enemyPhase(s);
+  if(hits){assert.ok(a.hp<100,id+' reaches '+distance+' tiles');assert.equal(g.x,x0,'fires from where it stands');}
+  else assert.ok(g.x>x0+.5,id+' cannot reach '+distance+' tiles: it has to close in first');
  }
 });
 
@@ -105,4 +105,20 @@ test('when one guard opens fire, every comrade that sees it joins in without the
   assert.ok(!o.halted,'no halt once a comrade has opened fire');
  }
  assert.ok(100-a.hp>enemyGameDamage(g),'more than the first guard hits the operative: '+(100-a.hp));
+});
+
+test('a guard whose weapon cannot reach keeps its halt, closes in, and shoots once in range',()=>{
+ const s=makeSim(MAP,{mode:'turns'}),[a,b]=s.state.agents,[g,...rest]=s.state.guards;
+ for(const o of rest)Object.assign(o,{hp:0,mode:'down',discovered:true,stashed:true});
+ Object.assign(b,{x:2.5,y:8.5});Object.assign(a,{x:3.5,y:2.5,exposure:.99});
+ Object.assign(g,armed('torque-38'),{x:7.5,y:2.5,angle:Math.PI,route:[],points:[[7,2]],index:0,moraleHesitationRound:0});
+ const start=Math.hypot(g.x-a.x,g.y-a.y);
+ assert.ok(start>guardFireRange(g),'operative starts beyond the revolver');
+ enemyPhase(s);
+ assert.equal(g.engaged,true);assert.equal(g.haltWarning,true,'the halt stays on while it closes in');
+ assert.equal(a.hp,100);
+ assert.ok(Math.hypot(g.x-a.x,g.y-a.y)<start,'walks toward the operative');
+ enemyPhase(s);
+ assert.ok(a.hp<100,'fires once it has the operative in range');
+ assert.equal(g.haltWarning,false);
 });

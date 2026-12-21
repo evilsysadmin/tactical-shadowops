@@ -2711,7 +2711,7 @@ try{
   const secondReserve=await serials(reserve);
   assert.equal(secondReserve.length,5);
   assert.equal(new Set([...original,...firstReserve,...secondReserve]).size,23,'no unit is duplicated or lost');
-  const expectedModel=serial=>serial===22?undefined:serial<=2?'kyonshang':serial<=11?'service':serial<=17?'mp5':'p90';
+  const expectedModel=serial=>serial<=2?'kyonshang':serial<=11?'service':serial<=17?'mp5':'p90';
   const assertVisualIdentity=async region=>{
    const identities=await region.locator('[data-rack-serial]').evaluateAll(nodes=>nodes.map(node=>({serial:Number(node.dataset.rackSerial),model:node.querySelector('.depot-rack-sprite').dataset.visibleModel})));
    assert.ok(identities.every(unit=>unit.model===expectedModel(unit.serial)),'every visible sprite identity matches the real serial model');
@@ -2818,7 +2818,7 @@ try{
   const unidentified=editor.locator('[data-edit-candidate="'+reserveReplacement+'"]');
   assert.ok(await unidentified.isEnabled());
   assert.equal(await unidentified.locator('.depot-edit-unknown').textContent(),' ?');
-  assert.equal(await unidentified.locator('.depot-rack-sprite').getAttribute('data-visible-model'),null);
+  assert.equal(await unidentified.locator('.depot-rack-sprite').getAttribute('data-visible-model'),'p90','an unanalysed unit still shows what model it is');
   await unidentified.click();
   const finalOrder=[reserveReplacement,...reordered.slice(1)];
   assert.deepEqual(await serials(rack),finalOrder);
@@ -2829,7 +2829,7 @@ try{
   assert.deepEqual(await serials(rack),finalOrder,'in-place editing persists on reload');
   const unknownRack=rack.locator('[data-rack-serial="22"]');
   assert.equal(await unknownRack.locator('.depot-rack-unknown').textContent(),'?');
-  assert.equal(await unknownRack.locator('.depot-rack-sprite').getAttribute('data-visible-model'),null,'displaying a fully unidentified serial must not reveal its model');
+  assert.equal(await unknownRack.locator('.depot-rack-sprite').getAttribute('data-visible-model'),'p90','an unanalysed serial shows its model; only its state stays unknown');
   await editButton.click();
   const candidateFirst=editor.locator('[data-edit-candidate="'+finalOrder[1]+'"]');
   await candidateFirst.click();

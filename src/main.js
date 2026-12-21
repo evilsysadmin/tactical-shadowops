@@ -137,6 +137,7 @@ import {loadDirectionalAim,directionalAimPose,weaponPoseClass} from './direction
 import {encounterTier,encounterSeed} from './encounterTier.js';
 import {crewWording} from './crewWording.js';
 import {freeOperationLock,freeOperationLockLabel} from './scenarioAccess.js';
+import {takeLaunchParams,launchUrl,rememberLaunch,goToUrl} from './launchParams.js';
 // Interface copy names the crew actually deployed against (see crewWording).
 function crew(text){return crewWording(text,sim?.state?.guards);}
 const S=48;
@@ -151,18 +152,19 @@ const directionalHeading=makeDirectionalHeading();
 let ensureWalkArt=()=>{},ensureIdleArt=()=>{},ensureAimArt=()=>{};
 let premiumScene,loadedSheets=new Set(),actorSprites=new Map(),propSprites=new Map(),actorMotion=makeActorMotion(),actionFeedback=makeActionFeedback();
 
-const scenario=scenarioById(new URLSearchParams(location.search).get('scenario')),fixedScenario=!scenario.seeded;
-let opCode=fixedScenario?CLASSIC:parseOperationCode(new URLSearchParams(location.search).get('op'))??CLASSIC;
-let extraction=opCode!==CLASSIC&&new URLSearchParams(location.search).get('ex')==='alt'?'alternate':'standard';
-let security=opCode!==CLASSIC&&new URLSearchParams(location.search).get('sec')==='high'?'reinforced':'standard';
-let difficulty=normalizeDifficulty(new URLSearchParams(location.search).get('difficulty'));
+const launchParams=takeLaunchParams();
+const scenario=scenarioById(launchParams.get('scenario')),fixedScenario=!scenario.seeded;
+let opCode=fixedScenario?CLASSIC:parseOperationCode(launchParams.get('op'))??CLASSIC;
+let extraction=opCode!==CLASSIC&&launchParams.get('ex')==='alt'?'alternate':'standard';
+let security=opCode!==CLASSIC&&launchParams.get('sec')==='high'?'reinforced':'standard';
+let difficulty=normalizeDifficulty(launchParams.get('difficulty'));
 const deploymentStorage=()=>gameStorage();
 // Local service records for now; career.js keeps storage behind read/write so a remote backend can replace it.
 const withdrawalRecovery=recoverWithdrawalTransaction(deploymentStorage());
 let career=readCareer(deploymentStorage());
 const loadedRoster=withdrawalRecovery.ok?readRoster(deploymentStorage()):null;
 let contractRecord=readContractRecord(deploymentStorage());
-const campaignParams=new URLSearchParams(location.search),campaignStage=resolveCampaignStage(campaignParams.get('campaign'),campaignParams.get('stage'),scenario.id);
+const campaignParams=launchParams,campaignStage=resolveCampaignStage(campaignParams.get('campaign'),campaignParams.get('stage'),scenario.id);
 let campaignRecord=readCampaign(deploymentStorage()),campaignMedkitRecipient='auto';
 const followupId=campaignStage===null?resolveCampaignFollowup(campaignRecord,campaignParams.get('followup'),scenario.id):null;
 const sideSelection=resolveSideJobSelection(campaignParams,scenario.id,SIDE_JOBS),sideJob=sideSelection.job;
@@ -828,9 +830,9 @@ function openCampaignFollowup(){
  if(readEconomy(deploymentStorage()).mercenaryFinance?.advance||!confirmWithdrawal())return;
  campaignRecord=readCampaign(deploymentStorage());const route=campaignFollowup(campaignRecord);
  if(!route||route.completed){refreshCampaign();return;}
- const url=new URL(location.href);for(const k of ['op','ex','sec','campaign','stage','sidejob','sidejob_terms'])url.searchParams.delete(k);
+ const url=launchUrl(launchParams);for(const k of ['op','ex','sec','campaign','stage','sidejob','sidejob_terms'])url.searchParams.delete(k);
  url.searchParams.set('scenario',route.scenario);url.searchParams.set('followup',route.recipient);
- abandoning=true;writeSave();location.assign(url.href);
+ abandoning=true;writeSave();void goToUrl(url.href);
 }
 function commitCampaignHandoff(recipient){
  const current=readCampaign(deploymentStorage()),choice=chooseCampaignHandoff(current,recipient);
@@ -862,9 +864,9 @@ function openCampaignStage(){
  campaignRecord=readCampaign(deploymentStorage());const next=nextCampaignStage(campaignRecord);
  if(next===null||campaignLocked(campaignRecord,readEconomy(deploymentStorage()))){refreshCampaign();return;}
  if(!writeCampaign(deploymentStorage(),campaignRecord)){window.alert('No se puede guardar el progreso de campaña en este navegador.');return;}
- const url=new URL(location.href);for(const k of ['op','ex','sec','followup','sidejob','sidejob_terms'])url.searchParams.delete(k);
+ const url=launchUrl(launchParams);for(const k of ['op','ex','sec','followup','sidejob','sidejob_terms'])url.searchParams.delete(k);
  url.searchParams.set('scenario',CAMPAIGN_STAGES[next].scenario);url.searchParams.set('campaign',CAMPAIGN_ID);url.searchParams.set('stage',String(next));
- abandoning=true;writeSave();location.assign(url.href);
+ abandoning=true;writeSave();void goToUrl(url.href);
 }
 function renderCampaignOutcome(report){
  const node=el('report-campaign'),button=el('report-campaign-next');node.hidden=campaignStage===null&&!followupId;button.hidden=true;
@@ -964,7 +966,7 @@ function launchHubSide(id){
  if(!briefing||!selectingMission||legacyRealtimeBlocked||!sim.canConfigureArmory())return;
  const wallet=readEconomy(deploymentStorage()),job=sideJobOffers(wallet).find(j=>j.id===id);
  if(!job||wallet.mercenary?.active||wallet.mercenaryFinance?.advance||!sideJobQuote(wallet,id))return;
- abandoning=true;writeSave();location.assign(sideJobLaunchUrl(location.href,job));
+ abandoning=true;writeSave();void goToUrl(sideJobLaunchUrl(launchUrl(launchParams).href,job));
 }
 let companyBriefingPanel=null,companyChoice=null;
 function companyDeploymentRequest(){
@@ -1227,7 +1229,7 @@ const nexoServices=createNexoServices(el('fixer-market'),{
  grantAdvance:(id,issued)=>{if(!briefing||legacyRealtimeBlocked||!el('fixer-market').open)return {accepted:false};return acceptSideJobAdvance(deploymentStorage(),id,issued);},
  cancelAdvance:()=>{if(!briefing||!el('fixer-market').open)return {accepted:false};if(!window.confirm('¿Cancelar anticipo? Se devolverá el dinero disponible y el resto quedará como deuda.'))return {accepted:false};return cancelSideJobAdvance(deploymentStorage());},
  recoverAdvance:run=>{if(!briefing||legacyRealtimeBlocked||!el('fixer-market').open)return {accepted:false};const storage=deploymentStorage(),lost=lostContractRecoveryStatus(storage),recovery=lost.reason==='save-present'?corruptContractRecoveryStatus(storage):lost;if(!recovery.available||recovery.run!==run)return {accepted:false};if(!window.confirm((recovery.corrupt?'¿Archivar el guardado dañado y cerrar la misión como fallida? Se conservará una copia del archivo original.':'¿Cerrar la misión perdida como fallida?')+' Perderás reputación y no podrás repetir el contrato.'+(recovery.amount?' El anticipo se convierte en deuda.':'')))return {accepted:false};return recovery.corrupt?recoverCorruptContract(storage,run):recoverLostContract(storage,run);},
- openSide:(id,terms='standard')=>{if(!briefing||legacyRealtimeBlocked||!el('fixer-market').open)return;const wallet=readEconomy(deploymentStorage()),advance=wallet.mercenaryFinance?.advance,active=wallet.mercenary?.active;const resuming=active?.id===id&&(active.terms??'standard')===terms;const job=(resuming?SIDE_JOBS:sideJobOffers(wallet)).find(j=>j.id===id);if(!job||(!resuming&&(active||!sideJobQuote(wallet,id,terms)))||advance&&(advance.id!==id||terms!=='standard'))return;abandoning=true;writeSave();location.assign(sideJobLaunchUrl(location.href,job,terms));},
+ openSide:(id,terms='standard')=>{if(!briefing||legacyRealtimeBlocked||!el('fixer-market').open)return;const wallet=readEconomy(deploymentStorage()),advance=wallet.mercenaryFinance?.advance,active=wallet.mercenary?.active;const resuming=active?.id===id&&(active.terms??'standard')===terms;const job=(resuming?SIDE_JOBS:sideJobOffers(wallet)).find(j=>j.id===id);if(!job||(!resuming&&(active||!sideJobQuote(wallet,id,terms)))||advance&&(advance.id!==id||terms!=='standard'))return;abandoning=true;writeSave();void goToUrl(sideJobLaunchUrl(launchUrl(launchParams).href,job,terms));},
  onChange:()=>{renderEconomyBalance();sync();}
 });
 let journalSignature='';
@@ -1270,7 +1272,7 @@ for(const prefix of ['campaign','report-campaign'])for(const id of ['cipher','ir
 el('campaign-start').onclick=openCampaignStage;
 el('campaign-medkit-recipient').onchange=()=>{if(!briefing)return;campaignMedkitRecipient=el('campaign-medkit-recipient').value;sync();};
 el('report-campaign-next').onclick=openCampaignStage;
-el('campaign-exit').onclick=()=>{if(!confirmWithdrawal())return;const url=new URL(location.href);url.searchParams.delete('campaign');url.searchParams.delete('stage');url.searchParams.delete('followup');abandoning=true;writeSave();location.assign(url.href);};
+el('campaign-exit').onclick=()=>{if(!confirmWithdrawal())return;const url=launchUrl(launchParams);url.searchParams.delete('campaign');url.searchParams.delete('stage');url.searchParams.delete('followup');abandoning=true;writeSave();void goToUrl(url.href);};
 el('open-briefing').onclick=()=>{if(!briefing)return;renderEconomyBalance();selectingMission=false;lastStatus='';sync();el('briefing-prepare').focus();};
 el('briefing-back').onclick=()=>{if(sideSelection.requested||campaignStage!==null||followupId){navigateScenario(BLACK_ENVELOPE_ID);return;}selectingMission=true;lastStatus='';sync();(el('free-operations').open?el('open-briefing'):el('free-operations').querySelector('summary')).focus();};
 // Map files need no HTML: any registered scenario without a selector button or
@@ -1578,7 +1580,7 @@ function undoAction(){clearPreview();const ok=sim.undo();tone(ok?340:125);if(ok)
 function silentTakedown(){clearPreview();const s=sim.state,pool=s.selected===-1?s.agents.map((_,i)=>i):[s.selected],index=pool.find(i=>sim.previewTakedown(i)?.ok),dragger=index===undefined?pool.find(i=>sim.previewDrag(i)?.ok):undefined;const hider=pool.find(i=>sim.previewHide(i)?.ok),stash=index===undefined&&hider!==undefined&&sim.previewHide(hider).action==='stash';const ok=index!==undefined?sim.takedown(index):stash?sim.hide(hider):dragger!==undefined?sim.drag(dragger):hider!==undefined&&sim.hide(hider);tone(ok?300:125);sync();}
 function hackTerminal(){clearPreview();const s=sim.state,index=(s.selected===-1?s.agents.map((_,i)=>i):[s.selected]).find(i=>sim.previewHack(i)?.ok);const ok=index!==undefined&&sim.hack(index);tone(ok?520:125);sync();}
 function door(){clearPreview();const agents=sim.selection();const near=[...sim.doors.values()].sort((a,b)=>Math.min(...agents.map(p=>Math.hypot(p.x-a.x-.5,p.y-a.y-.5)))-Math.min(...agents.map(p=>Math.hypot(p.x-b.x-.5,p.y-b.y-.5))));const ok=near.some(d=>sim.interactDoor(d.x,d.y));tone(ok?340:125);sync();}
-function showOperation(){refreshCampaign();const o=sim.operation;el('game').dataset.scenario=scenario.id;el('scenario-select').value=scenario.id;el('scenario-name').textContent=scenario.title;el('new-op').disabled=fixedScenario;el('retry-new').hidden=fixedScenario;el('op-form').hidden=fixedScenario;extraction=o.extraction;security=o.security;el('security-select').disabled=o.code===CLASSIC;el('security-select').value=security;el('game').dataset.security=security;for(const modifier of DIFFICULTY_MODIFIERS)el('difficulty-'+modifier.id).checked=hasDifficultyModifier(difficulty,modifier.id);el('game').dataset.difficulty=difficulty;el('game').dataset.guardCount=String(o.guardCount);el('op-security').textContent='Vigilancia: '+o.guardCount+' guardias'+(security==='reinforced'?' · Reforzada':'');el('op-label').textContent=sideJob?.rescue?'Rescate · '+sideJob.title:'Operación '+o.label;el('game').dataset.operation=String(o.code);el('game').dataset.extraction=o.extraction;el('game').dataset.exit=sim.exit.x+','+sim.exit.y;el('classic-op').disabled=o.code===CLASSIC;el('extraction-select').disabled=o.code===CLASSIC;el('extraction-select').value=extraction;el('mission-exit').textContent='EXTRACCIÓN · '+o.exitRoom.toUpperCase();if(beacon)refreshBeacon(beacon,sim,S);try{const url=new URL(location.href);if(o.code===CLASSIC)url.searchParams.delete('op');else url.searchParams.set('op',String(o.code));if(extraction==='alternate')url.searchParams.set('ex','alt');else url.searchParams.delete('ex');if(security==='reinforced')url.searchParams.set('sec','high');else url.searchParams.delete('sec');if(difficulty!=='standard')url.searchParams.set('difficulty',difficulty);else url.searchParams.delete('difficulty');history.replaceState(history.state,'',url);}catch{}}
+function showOperation(){refreshCampaign();const o=sim.operation;el('game').dataset.scenario=scenario.id;el('scenario-select').value=scenario.id;el('scenario-name').textContent=scenario.title;el('new-op').disabled=fixedScenario;el('retry-new').hidden=fixedScenario;el('op-form').hidden=fixedScenario;extraction=o.extraction;security=o.security;el('security-select').disabled=o.code===CLASSIC;el('security-select').value=security;el('game').dataset.security=security;for(const modifier of DIFFICULTY_MODIFIERS)el('difficulty-'+modifier.id).checked=hasDifficultyModifier(difficulty,modifier.id);el('game').dataset.difficulty=difficulty;el('game').dataset.guardCount=String(o.guardCount);el('op-security').textContent='Vigilancia: '+o.guardCount+' guardias'+(security==='reinforced'?' · Reforzada':'');el('op-label').textContent=sideJob?.rescue?'Rescate · '+sideJob.title:'Operación '+o.label;el('game').dataset.operation=String(o.code);el('game').dataset.extraction=o.extraction;el('game').dataset.exit=sim.exit.x+','+sim.exit.y;el('classic-op').disabled=o.code===CLASSIC;el('extraction-select').disabled=o.code===CLASSIC;el('extraction-select').value=extraction;el('mission-exit').textContent='EXTRACCIÓN · '+o.exitRoom.toUpperCase();if(beacon)refreshBeacon(beacon,sim,S);try{const url=launchUrl(launchParams);if(o.code===CLASSIC)url.searchParams.delete('op');else url.searchParams.set('op',String(o.code));if(extraction==='alternate')url.searchParams.set('ex','alt');else url.searchParams.delete('ex');if(security==='reinforced')url.searchParams.set('sec','high');else url.searchParams.delete('sec');if(difficulty!=='standard')url.searchParams.set('difficulty',difficulty);else url.searchParams.delete('difficulty');for(const key of [...launchParams.keys()])launchParams.delete(key);for(const [key,value] of url.searchParams)launchParams.append(key,value);rememberLaunch(launchParams);}catch{}}
 function changeOperation(code,nextExtraction=code===CLASSIC?'standard':extraction,nextSecurity=code===CLASSIC?'standard':security){if(fixedScenario)return false;if(code===opCode&&nextExtraction===extraction&&nextSecurity===security)return true;if(!confirmWithdrawal())return false;opCode=code;extraction=nextExtraction;security=nextSecurity;reset();return true;}
 function newOperation(){if(fixedScenario)return;const next=randomOperationCode();changeOperation(next===opCode?1000+(next-1000+1)%9000:next);}
 function reset(mode=sim.state.mode,toSelection=false){if(!briefing&&sim.state.phase==='active'&&readEconomy(deploymentStorage()).personnelDeployment?.companyRevision!==undefined){confirmWithdrawal();return;}if(sideJob&&!briefing){if(sim.state.phase==='active'){confirmWithdrawal();return;}returnToMissionSelection();return;}if(!briefing&&sim.state.phase==='active'&&economyRun!==null){const bound=sideJobSettlement({success:false,equipmentUse:missionEquipmentUse(sim.state.agents)},sideJob);const release=settleEconomyRun(deploymentStorage(),economyRun,bound.report,null,bound.context,sim.state.agents);if(!release.accepted&&release.record.issued===economyRun&&release.record.settled<economyRun){window.alert('No se pudo liberar el equipo de la operación.');return;}economyRun=null;}if(toSelection===true)selectingMission=true;else if(!briefing)selectingMission=false;briefing=true;clearPreview();if(typeof mode!=='string')mode=sim.state.mode;for(const sprite of actorSprites.values())sprite.destroy();actorSprites.clear();actorMotion=makeActorMotion();actionFeedback=makeActionFeedback();const deployment=captureDeployment(sim);sim=createMission();el('jammer-vega').checked=false;el('jammer-echo').checked=false;const wallet=readEconomy(deploymentStorage());restoreFiniteDeployment(sim,deployment,wallet);writeDeployment(deploymentStorage(),sim);frameClock.reset(performance.now());initialStandby=sim.state.mode==='realtime';showOperation();setPan(false);applyView(cameraModel.fit());reported=false;angles=new WeakMap();el("report").hidden=true;setReportBackground(el("report"),false);lastEvent=0;lastDoorEvent=0;lastWarningEvent=0;lastShot=0;shotAudio.reset();cueTracker.reset();combatFx.reset();frameShots=[];lastStatus="";appendMode=false;pulses=[];renderEconomyBalance();sync();}
@@ -1608,10 +1610,10 @@ async function navigateScenario(next){
   const siteLock=freeOperationLock(next,readEconomy(deploymentStorage()).mercenary?.reputation??0);
   if(siteLock&&selectingMission)el('selected-operation').textContent=freeOperationLockLabel(siteLock);
   if(sim!==origin||briefing!==wasBriefing||siteLock||!confirmWithdrawal()){select.value=scenario.id;return;}
-  const url=new URL(location.href);
+  const url=launchUrl(launchParams);
   for(const k of ['op','ex','sec','campaign','stage','followup','sidejob','sidejob_terms'])url.searchParams.delete(k);
   if(next!==BLACK_ENVELOPE_ID)url.searchParams.set('scenario',next);else url.searchParams.delete('scenario');
-  abandoning=true;writeSave();location.assign(url.href);
+  abandoning=true;writeSave();void goToUrl(url.href);
  }finally{scenarioNavigationPending=false;}
 }
 el('scenario-select').onchange=()=>navigateScenario(el('scenario-select').value);

@@ -1883,7 +1883,7 @@ try{
   const replacementCareer=await stockPage.evaluate(()=>JSON.parse(localStorage.getItem('tactical-shadowops:career:v1')).operatives);
   assert.equal(replacementCareer.Vega.xp,900);assert.equal(replacementCareer['op-vega-2'].missions,1);
   // Simulate interruption after the durable withdrawal intent, before career and roster writes.
-  await stockPage.locator('#retry').click();await stockPage.locator('#deploy-squad').click();
+  await stockPage.locator('#retry').click();await stockPage.locator('#mission-briefing').waitFor({state:'visible'});await prepare(stockPage);await stockPage.locator('#deploy-squad').click();
   await stockPage.waitForFunction(()=>!!localStorage.getItem('tactical-shadowops.mission.v1'));
   await stockPage.evaluate(()=>{
    const career=localStorage.getItem('tactical-shadowops:career:v1'),roster=localStorage.getItem('tactical-shadowops:roster:v1');

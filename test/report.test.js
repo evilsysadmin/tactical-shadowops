@@ -1,4 +1,4 @@
-import test from 'node:test';import assert from 'node:assert/strict';import {missionReport,bestScore,missionReportTitle,missionReportSummary,missionReportAdvice,operativeContributions,intelRecordKey,reportOperativeCondition,reportRescueStatus} from '../src/report.js';
+import test from 'node:test';import assert from 'node:assert/strict';import {missionReport,missionScoreBreakdown,bestScore,missionReportTitle,missionReportSummary,missionReportAdvice,operativeContributions,intelRecordKey,reportOperativeCondition,reportRescueStatus} from '../src/report.js';
 const state={phase:'won',agents:[{hp:100},{hp:100}],time:25,compromised:false,playerShots:0,neutralized:0,alert:.15};
 test('clean extraction ranks above a faster compromised extraction',()=>{const a=missionReport(state),b=missionReport({...state,time:2,compromised:true,playerShots:2});assert.equal(a.rank,'S');assert.ok(a.score>b.score);assert.equal(a.peak,15);assert.equal(b.clean,false);});
 test('damage lowers score and failures cannot improve a record',()=>{const a=missionReport(state),b=missionReport({...state,agents:[{hp:60},{hp:100}]});assert.ok(a.score>b.score);assert.equal(missionReport({...state,phase:'active'}),null);const fail=missionReport({...state,phase:'failed'});assert.equal(fail.score,0);assert.equal(bestScore(900,fail),900);assert.equal(bestScore(NaN,a),a.score);assert.equal(bestScore(a.score+1,a),a.score+1);});
@@ -134,4 +134,16 @@ test('rescue debrief distinguishes a lost, stranded, unreleased, and extracted i
  assert.equal(reportRescueStatus({hp:70,released:true},false),'Liberado · Sin extraer');
  assert.equal(reportRescueStatus({hp:100,released:false},false),'Sin liberar');
  assert.equal(reportRescueStatus({hp:70,released:true},true),'Extraído');
+});
+
+test('the extraction ledger reports contact and shots independently without changing points',()=>{
+ const detail=changes=>{
+  const report=missionReport({...state,...changes});
+  const ledger=missionScoreBreakdown(report);
+  assert.equal(ledger.total,report.score);
+  return ledger.rows.find(row=>row.label==='Extracción limpia').detail;
+ };
+ assert.equal(detail({compromised:true,playerShots:2}),'No concedida: contacto hostil confirmado y 2 disparos.');
+ assert.equal(detail({compromised:true}),'No concedida: contacto hostil confirmado.');
+ assert.equal(detail({playerShots:1}),'No concedida: 1 disparo.');
 });

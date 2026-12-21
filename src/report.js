@@ -6,11 +6,12 @@ import {difficultyModifiers} from './difficultyModifiers.js';
 // Mission scoring is a pure function, independent from rendering or storage.
 export const GHOST_BONUS=100;
 // The displayed ledger and actual score share one calculation.
-export function missionScoreBreakdown({success,clean,ghost,health,seconds,shots=0,bodiesFound=0,alarm=false}){
+export function missionScoreBreakdown({success,clean,ghost,health,seconds,shots=0,bodiesFound=0,alarm=false,compromised=shots===0}){
  if(!success)return {rows:[{label:'Operación fallida',points:0,detail:'Sin extracción completada: no se conceden puntos ni rango.'}],total:0};
+ const reasons=[compromised?'contacto hostil confirmado':'',shots>0?shots+(shots===1?' disparo':' disparos'):''].filter(Boolean);
  const rows=[
   {label:'Extracción completada',points:500,detail:'Objetivo principal y extracción.'},
-  {label:'Extracción limpia',points:clean?350:0,detail:clean?'Sin contacto hostil confirmado ni disparos.':shots>0?'No concedida: '+shots+' disparo(s).':'No concedida: contacto hostil confirmado.'},
+  {label:'Extracción limpia',points:clean?350:0,detail:clean?'Sin contacto hostil confirmado ni disparos.':reasons.length?'No concedida: '+reasons.join(' y ')+'.':'No concedida.'},
   {label:'Fantasma',points:ghost?GHOST_BONUS:0,detail:ghost?'Extracción limpia, sin cuerpos descubiertos ni alarma.':!clean?'Requiere extracción limpia.':[bodiesFound>0?bodiesFound+' cuerpo(s) descubierto(s)':'',alarm?'Alarma general activada':''].filter(Boolean).join(' · ')||'No concedida.'},
   {label:'Salud de la escuadra',points:Math.round(health*1.5),detail:health+'/200 de salud normalizada × 1,5; máximo 300.'},
   {label:'Tiempo empleado',points:-Math.min(150,seconds),detail:seconds+' s · −1 punto/s, penalización máxima de 150.'}
@@ -49,7 +50,7 @@ export function missionReport(state){
  const serviceLosses=finalizedServiceLosses(state);
  const rescue=state.rescue;
  const rescued=success&&rescue?.extracted===true&&rescue.released===true&&rescue.hp>0?{id:rescue.id,hp:rescue.hp}:null;
- return {...(serviceLosses.length?{serviceLosses}:{}),...(rescued?{rescued}:{}),...(!success&&state.rescueOnly===true&&rescue?.hp===0?{rescueLost:true}:{}),...(downloadedComputers.length?{downloadedComputers:[...new Set(downloadedComputers)]}:{}),...(disabledBreakers.length?{disabledBreakers:[...new Set(disabledBreakers)]}:{}),...(Object.keys(equipmentUse).length?{equipmentUse}:{}),...(state.objectiveSalvageRecovered===true?{funding:'salvage'}:{}),...(salvage.length?{salvage}:{}),...(!success&&state.extractionExpired===true?{extractionExpired:true}:{}),...(conditions.length?{salvageConditions:conditions}:{}),...(!success&&state.aborted===true?{aborted:true,casualties:state.agents.filter(a=>a.hp<=0).map(a=>a.name),survivors:state.agents.filter(a=>a.hp>0).map(a=>a.name)}:{}),medals:success?missionMedals(state,{ghost,bodiesFound}):[],success,clean,score,rank,seconds,health,shots:state.playerShots,neutralized:state.neutralized,peak:Math.round(state.alert*100),intelAvailable:!!state.intel,takedowns,bodiesFound,alarm,ghost,intelSecured:success&&state.intel?.collected===true};
+ return {...(serviceLosses.length?{serviceLosses}:{}),...(rescued?{rescued}:{}),...(!success&&state.rescueOnly===true&&rescue?.hp===0?{rescueLost:true}:{}),...(downloadedComputers.length?{downloadedComputers:[...new Set(downloadedComputers)]}:{}),...(disabledBreakers.length?{disabledBreakers:[...new Set(disabledBreakers)]}:{}),...(Object.keys(equipmentUse).length?{equipmentUse}:{}),...(state.objectiveSalvageRecovered===true?{funding:'salvage'}:{}),...(salvage.length?{salvage}:{}),...(!success&&state.extractionExpired===true?{extractionExpired:true}:{}),...(conditions.length?{salvageConditions:conditions}:{}),...(!success&&state.aborted===true?{aborted:true,casualties:state.agents.filter(a=>a.hp<=0).map(a=>a.name),survivors:state.agents.filter(a=>a.hp>0).map(a=>a.name)}:{}),medals:success?missionMedals(state,{ghost,bodiesFound}):[],success,clean,score,rank,seconds,health,compromised:!!state.compromised,shots:state.playerShots,neutralized:state.neutralized,peak:Math.round(state.alert*100),intelAvailable:!!state.intel,takedowns,bodiesFound,alarm,ghost,intelSecured:success&&state.intel?.collected===true};
 }
 // Distinctions: how the mission was played, not how well it scored. They do
 // not change the score; the report lists them and marks first-time ones.

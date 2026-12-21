@@ -4,13 +4,21 @@ const reference=(manufacturer,model,kind,scope,source)=>Object.freeze({manufactu
 export const WEAPON_REFERENCES=Object.freeze({
  service:reference('GLOCK','G18','Pistola','modelo','https://eu.glock.com/en/products/pistols/g18'),
  sidearm:reference('Beretta','Serie 92','Pistola','familia','https://www.beretta.com/es-es/armas/por-familia-de-arma/90-series'),
+ kyonshang:reference('Raven Arms','MP-25','Pistola','modelo','https://www.routledge.com/rsc/downloads/Cartridges_and_Firearm_Identification_-_Chapter_1.pdf'),
  glock17:reference('GLOCK','G17','Pistola','familia','https://eu.glock.com/en/Explore-GLOCK/GLOCK-masterpieces'),
  p226:reference('SIG SAUER','P226','Pistola','familia','https://www.sigsauer.com/media/sigsauer/resources/SOF_PistolRifle_Section.pdf'),
  usp:reference('Heckler & Koch','USP','Pistola','familia','https://www.heckler-koch.com/en/Products/Hunting%20and%20Sport/Pistols/USP'),
  mp5:reference('Heckler & Koch','MP5','Subfusil','familia','https://www.heckler-koch.com/en/Products/Military%2520and%2520Law%2520Enforcement/Submachine%2520guns/MP5'),
+ 'veil-4':reference('Heckler & Koch','MP5K','Subfusil','modelo','https://www.heckler-koch.com/en/Products/Military%2520and%2520Law%2520Enforcement/Submachine%2520guns/MP5'),
  uzi:reference('IMI / IWI','UZI','Subfusil','familia','https://iwi.net/uzi-submachine-gun/'),
  p90:reference('FN Herstal','FN P90','Arma de defensa personal','familia','https://fnherstal.com/en/defence/portable-weapons/fn-p90/'),
- mp7:reference('Heckler & Koch','MP7','Arma de defensa personal','familia','https://www.heckler-koch.com/en/Products/Military%20and%20Law%20Enforcement/Submachine%20guns/MP7')
+ mp7:reference('Heckler & Koch','MP7','Arma de defensa personal','familia','https://www.heckler-koch.com/en/Products/Military%20and%20Law%20Enforcement/Submachine%20guns/MP7'),
+ // Street iron: decades-old cheap guns. The game uses the model's identity, never its specifications.
+ 'cobre-9':reference('Jennings Firearms','J-22','Pistola','modelo','https://en.wikipedia.org/wiki/Jennings_Firearms'),
+ 'torque-38':reference('Amadeo Rossi','Revólveres .38 Special','Revólver','familia','https://en.wikipedia.org/wiki/Amadeo_Rossi'),
+ 'rata-9':reference('Česká zbrojovka','Škorpion vz. 61','Subfusil','modelo','https://en.wikipedia.org/wiki/%C5%A0korpion_vz._61'),
+ 'star-bm':reference('Star Bonifacio Echeverría','BM','Pistola','modelo','https://en.wikipedia.org/wiki/Star_Bonifacio_Echeverria'),
+ 'beretta-81':reference('Beretta','Serie 81 (Cheetah)','Pistola','familia','https://en.wikipedia.org/wiki/Beretta_Cheetah')
 });
 export function weaponReference(id){return typeof id==='string'&&Object.hasOwn(WEAPON_REFERENCES,id)?WEAPON_REFERENCES[id]:null;}
 // Named real-world art references for future catalog entries, not universal

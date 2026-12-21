@@ -3,16 +3,32 @@ import {accessoryDefinition,effectiveAccessoryStats} from './accessoryCatalog.js
 // Game-only loadout state. Each operative owns independent ammunition.
 // Recognizable model names; ALL numerical values and capabilities below are
 // fictional game balancing, not real-world specifications.
-const profile=(category,id,name,capacity,initialReserve,damage,range,modes)=>Object.freeze({id,name,category,capacity,initialReserve,damage,range,modes:Object.freeze(modes)});
+// Chosen chamberings for the in-game variants; saved weapon IDs stay stable.
+const caliberByWeapon=Object.freeze({service:'9 × 19 mm',sidearm:'9 × 19 mm',kyonshang:'.25 ACP',glock17:'9 × 19 mm',p226:'9 × 19 mm',usp:'9 × 19 mm',mp5:'9 × 19 mm',uzi:'9 × 19 mm',p90:'5,7 × 28 mm',mp7:'4,6 × 30 mm','veil-4':'9 × 19 mm',
+ 'cobre-9':'.22 LR','torque-38':'.38 Special','rata-9':'.32 ACP','star-bm':'9 × 19 mm','beretta-81':'.32 ACP'});
+// Game balance, not ballistics: caliber and weapon profile both affect play.
+export const CALIBER_BALANCE=Object.freeze({
+ '.22 LR':Object.freeze({damage:.75,range:.85}),
+ '.25 ACP':Object.freeze({damage:.85,range:.85}),
+ '.32 ACP':Object.freeze({damage:.8,range:.85}),
+ '.38 Special':Object.freeze({damage:1.1,range:.9}),
+ '9 × 19 mm':Object.freeze({damage:1,range:1}),
+ '5,7 × 28 mm':Object.freeze({damage:.9,range:1.1}),
+ '4,6 × 30 mm':Object.freeze({damage:.9,range:1.1})
+});
+const profile=(category,id,name,capacity,initialReserve,damage,range,modes)=>{
+ const caliber=caliberByWeapon[id],balance=CALIBER_BALANCE[caliber];
+ return Object.freeze({id,name,category,caliber,capacity,initialReserve,damage:Math.round(damage*balance.damage),range:Math.round(range*balance.range*100)/100,modes:Object.freeze(modes)});
+};
 const pistol=(id,name,capacity,initialReserve,damage,range,modes=['single'])=>profile('pistols',id,name,capacity,initialReserve,damage,range,modes);
 const smg=(id,name,capacity,initialReserve,damage,range,modes=['single','burst','auto'])=>profile('smgs',id,name,capacity,initialReserve,damage,range,modes);
 export const WEAPON_CATEGORIES=Object.freeze([{id:'pistols',label:'Pistolas'},{id:'smgs',label:'Subfusiles'}].map(Object.freeze));
 export function fitsWeaponSlot(weapon,key){return !!weapon&&(['primary','secondary'].includes(key))&&(key==='primary'||weapon.category==='pistols');}
 export const STANDARD_WEAPON=pistol('service','Glock 18',12,36,50,5,['single','burst','auto']);
 export const SECONDARY_WEAPON=pistol('sidearm','Beretta 92',8,16,30,3.5);
-// Fictional entry-tier model; the legacy engine baseline retains its stable service ID.
+// Stable legacy ID keeps existing saves compatible; stats are game balance.
 // New squads receive two fictional magazine-equivalents: loaded + one reserve.
-export const STARTER_WEAPON=pistol('kyonshang','Kyonshang 2000',7,7,26,3);
+export const STARTER_WEAPON=pistol('kyonshang','Raven Arms MP-25',7,7,26,3);
 export const ARMORY=Object.freeze([STANDARD_WEAPON,SECONDARY_WEAPON,STARTER_WEAPON,
  pistol('glock17','Glock 17',10,30,42,4.5),
  pistol('p226','SIG Sauer P226',8,24,48,4.5),
@@ -21,14 +37,17 @@ export const ARMORY=Object.freeze([STANDARD_WEAPON,SECONDARY_WEAPON,STARTER_WEAP
  smg('uzi','Uzi',20,40,39,4.5),
  smg('p90','FN P90',24,48,35,5.5),
  smg('mp7','HK MP7',16,32,43,5),
- // Fictional enemy-exclusive model; no vendor price or real-world counterpart.
- smg('veil-4','Veil-4',16,24,45,5),
- // "Hierro": fictional street-tier models carried by underworld rivals.
- // No vendor price, no markings and no real-world counterpart.
- pistol('cobre-9','Cobre 9',6,6,24,2.5),
- pistol('torque-38','Torque .38',5,10,32,3),
- smg('rata-9','Rata-9',14,14,28,3.5,['single','auto'])]);
-export const STREET_WEAPON_IDS=Object.freeze(['cobre-9','torque-38','rata-9']);
+ // Legacy ID preserved for recovered weapons and existing saves.
+ smg('veil-4','HK MP5K',16,24,45,5),
+ // "Hierro": cheap street guns decades old, carried by underworld rivals and
+ // always worn. Legacy IDs stay stable for saves. Base values before the
+ // caliber modifier; the results keep the street balance.
+ pistol('cobre-9','Jennings J-22',6,6,32,2.94),
+ pistol('torque-38','Rossi 68',5,10,29,3.33),
+ smg('rata-9','Škorpion vz. 61',10,20,35,4.12,['single','auto']),
+ pistol('star-bm','Star BM',8,8,30,3),
+ pistol('beretta-81','Beretta 81',12,12,30,3.5)]);
+export const STREET_WEAPON_IDS=Object.freeze(['cobre-9','torque-38','rata-9','star-bm','beretta-81']);
 export const isStreetWeapon=id=>STREET_WEAPON_IDS.includes(id);
 const definitions=Object.freeze(Object.fromEntries(ARMORY.map(w=>[w.id,w])));
 export function armoryAssignmentReason(loadout,key,id){

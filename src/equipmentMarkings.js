@@ -3,13 +3,14 @@ import {weaponDefinition} from './loadout.js';
 // A readable inscription is evidence of what is printed, not proof of authenticity,
 // exact variant, mechanical condition or performance. Missing metadata stays unknown.
 const markings=Object.freeze({
- service:'GLOCK G18',sidearm:'Beretta 92',kyonshang:'Kyonshang 2000',
+ service:'GLOCK G18',sidearm:'Beretta 92',kyonshang:'Raven Arms MP-25',
  glock17:'GLOCK G17',p226:'SIG SAUER P226',usp:'H&K USP',
  mp5:'H&K MP5',uzi:'UZI',p90:'FN P90',mp7:'H&K MP7',
- 'veil-4':'VEIL-4'
+ 'veil-4':'H&K MP5K'
+ // Street iron reads as its catalogue name (see visibleWeaponMarking).
 });
-const brands=Object.freeze({service:'GLOCK',sidearm:'Beretta',kyonshang:'Kyonshang',glock17:'GLOCK',p226:'SIG SAUER',usp:'H&K',mp5:'H&K',p90:'FN',mp7:'H&K'});
-// Street "hierro" carries no readable markings; its battered look is observable.
+const brands=Object.freeze({service:'GLOCK',sidearm:'Beretta',kyonshang:'Raven Arms',glock17:'GLOCK',p226:'SIG SAUER',usp:'H&K',mp5:'H&K',p90:'FN',mp7:'H&K','veil-4':'H&K',
+ 'cobre-9':'Jennings','torque-38':'Rossi','rata-9':'CZ','star-bm':'Star','beretta-81':'Beretta'});
 export const validMarkingVisibility=value=>['full','brand','none'].includes(value);
 // Make and model are plain to see on any weapon you hold, street iron
 // included. What stays unknown until NEXO's analysis is its condition and

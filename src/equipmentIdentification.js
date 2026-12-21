@@ -4,7 +4,7 @@ import {isStreetWeapon} from './loadout.js';
 // Provisional fictional economy tuning; identification does not repair or reroll.
 // Flat fee deliberately reveals no information about unidentified models.
 export const IDENTIFICATION_COST=25;
-// Street hierro shows its make and model on sight («Cobre 9 · Sin analizar»);
+// Street hierro shows its make and model on sight («Jennings J-22 · Sin analizar»);
 // its cheaper appraisal reveals nothing that label does not already show.
 export const STREET_IDENTIFICATION_COST=10;
 export const identificationCost=unit=>isStreetWeapon(unit?.model)?STREET_IDENTIFICATION_COST:IDENTIFICATION_COST;

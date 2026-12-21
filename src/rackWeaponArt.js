@@ -2,7 +2,7 @@ import {weaponDefinition} from './loadout.js';
 import {mountWeaponPatina} from './weaponPatina.js';
 // Compact labels are model-specific. These are game catalog names, not an
 // assessment of a real weapon. No hidden model is inferred from a serial.
-const SHORT=Object.freeze({service:'Glock 18',sidearm:'Beretta 92',kyonshang:'Kyonshang',glock17:'Glock 17',p226:'P226',usp:'USP',mp5:'MP5',uzi:'Uzi',p90:'P90',mp7:'MP7','veil-4':'Veil-4','cobre-9':'Cobre 9','torque-38':'Torque .38','rata-9':'Rata-9'});
+const SHORT=Object.freeze({service:'Glock 18',sidearm:'Beretta 92',kyonshang:'Raven MP-25',glock17:'Glock 17',p226:'P226',usp:'USP',mp5:'MP5',uzi:'Uzi',p90:'P90',mp7:'MP7','veil-4':'MP5K','cobre-9':'J-22','torque-38':'Rossi 68','rata-9':'Škorpion','star-bm':'Star BM','beretta-81':'Beretta 81'});
 // Add only individually reviewed transparent runtime assets here. Existing
 // catalog family cards are deliberately not accepted as model cutouts.
 export const APPROVED_RACK_ART=Object.freeze({});

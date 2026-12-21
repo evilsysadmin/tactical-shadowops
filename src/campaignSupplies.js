@@ -1,19 +1,37 @@
 import {campaignServiceIdentity} from './campaignIdentity.js';
 import {deploymentReserve} from './difficulty.js';
-// Fictional campaign economy: remaining rounds are a shared abstract ammo
-// quantity per operative, independent of weapon selection. No real-world calibers.
+import {weaponDefinition,CALIBER_BALANCE} from './loadout.js';
+// Old campaign records without caliber data retain their legacy allocation.
 export const CAMPAIGN_RESUPPLY=Object.freeze({rounds:12,teamMedkits:1,maxMedkits:2});
 const NAMES=['Vega','Echo'];
 const count=n=>Number.isSafeInteger(n)&&n>=0?n:null;
 const safe=n=>count(n)??0;
 export function sanitizeCampaignSupplies(value){
  const result={};
- for(const [id,row] of Object.entries(value??{})){if(campaignServiceIdentity(id)!==id)continue;const rounds=count(row?.rounds),medkits=count(row?.medkits);if(rounds!==null&&medkits!==null)result[id]={rounds,medkits:Math.min(medkits,CAMPAIGN_RESUPPLY.maxMedkits)};}
+ for(const [id,row] of Object.entries(value??{})){
+  if(campaignServiceIdentity(id)!==id)continue;
+  const rounds=count(row?.rounds),medkits=count(row?.medkits);if(rounds===null||medkits===null)continue;
+  const typed=row?.roundsByCaliber;
+  const valid=typed&&typeof typed==='object'&&!Array.isArray(typed)&&Object.entries(typed).every(([k,n])=>Object.hasOwn(CALIBER_BALANCE,k)&&count(n)!==null);
+  result[id]={rounds,medkits:Math.min(medkits,CAMPAIGN_RESUPPLY.maxMedkits),...(valid?{roundsByCaliber:{...typed}}:{})};
+ }
  return result;
 }
 export function captureCampaignSupplies(agents,report){
  if(report?.success!==true||!Array.isArray(agents))return {};
- return sanitizeCampaignSupplies(Object.fromEntries(agents.filter(a=>campaignServiceIdentity(a)&&a.loadout?.slots).map(a=>[campaignServiceIdentity(a),{rounds:Object.values(a.loadout.slots).reduce((n,s)=>n+safe(s.magazine)+safe(s.reserve),0),medkits:safe(a.loadout.medkits)}])));
+ return sanitizeCampaignSupplies(Object.fromEntries(agents.filter(a=>campaignServiceIdentity(a)&&a.loadout?.slots).map(a=>{
+  const roundsByCaliber={};
+  let unknown=0;
+  const add=(caliber,rounds)=>{if(caliber)roundsByCaliber[caliber]=(roundsByCaliber[caliber]??0)+rounds;else unknown+=rounds;};
+  for(const s of Object.values(a.loadout.slots)){
+   add(weaponDefinition(s.weapon)?.caliber,safe(s.magazine)+safe(s.reserve));
+   const original=s.lootWeapon?.original;
+   if(original)add(weaponDefinition(original.weapon)?.caliber,safe(original.magazine)+safe(original.reserve));
+   const stored=s.lootWeapon?.ammoByCaliber??s.caliberReserves??{};
+   for(const [caliber,n] of Object.entries(stored))if(Object.hasOwn(CALIBER_BALANCE,caliber))add(caliber,safe(n));
+  }
+  return [campaignServiceIdentity(a),{rounds:unknown+Object.values(roundsByCaliber).reduce((a,b)=>a+b,0),...(unknown?{}:{roundsByCaliber}),medkits:safe(a.loadout.medkits)}];
+ })));
 }
 // Apply only once after ordinary deployment modifiers have capped the new loadout.
 // Allocate magazines first, then reserves; extra ammo beyond loadout capacity is not banked.
@@ -22,7 +40,13 @@ export function applyCampaignSupplies(agents,supplies,medkitRecipient='auto'){
  for(const a of eligible){
   const row=stored[campaignServiceIdentity(a)];let remaining=Math.min(Number.MAX_SAFE_INTEGER,row.rounds+CAMPAIGN_RESUPPLY.rounds);
   const slots=['primary','secondary'].map(key=>a.loadout.slots[key]).filter(Boolean);
-  for(const field of ['magazine','reserve'])for(const slot of slots){const allocated=Math.min(safe(slot[field]),remaining);slot[field]=allocated;remaining-=allocated;}
+  if(row.roundsByCaliber){
+   const balances={...row.roundsByCaliber};
+   // The campaign issues one small resupply for the primary weapon.
+   const caliber=weaponDefinition(a.loadout.slots.primary?.weapon)?.caliber;
+   if(caliber)balances[caliber]=Math.min(Number.MAX_SAFE_INTEGER,(balances[caliber]??0)+CAMPAIGN_RESUPPLY.rounds);
+   for(const field of ['magazine','reserve'])for(const slot of slots){const caliber=weaponDefinition(slot.weapon)?.caliber,allocated=Math.min(safe(slot[field]),balances[caliber]??0);slot[field]=allocated;if(caliber)balances[caliber]-=allocated;}
+  }else for(const field of ['magazine','reserve'])for(const slot of slots){const allocated=Math.min(safe(slot[field]),remaining);slot[field]=allocated;remaining-=allocated;}
   a.loadout.medkits=row.medkits;
  }
  // One team kit, assigned to the operative with fewer kits; wounded first on ties.

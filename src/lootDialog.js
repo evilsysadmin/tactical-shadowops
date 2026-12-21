@@ -192,7 +192,8 @@ export function createLootDialog(dialog,{getSim,commit,focus}){
   meter.max=Math.max(1,load.capacity);meter.value=Math.min(load.total,meter.max);meter.dataset.overload=String(load.overloaded);
   consumables.replaceChildren();
   const available=p.availableConsumables;
-  for(const [key,title,max] of [['rounds','Munición de reserva',available.rounds],['keycards','Tarjeta de acceso',available.keycards]]){
+  if(p.incompatibleRounds){const note=doc.createElement('small');note.textContent=p.incompatibleRounds+' cartuchos '+p.roundsCaliber+' · incompatibles con el arma activa';consumables.append(note);}
+  for(const [key,title,max] of [['rounds','Munición de reserva'+(p.roundsCaliber?' · '+p.roundsCaliber:''),available.rounds],['keycards','Tarjeta de acceso',available.keycards]]){
    if(max<=0)continue;
    const label=doc.createElement('label'),input=doc.createElement('input'),name=doc.createElement('span');
    input.type='number';input.min='0';input.max=String(max);input.step='1';input.value='0';input.dataset[key==='rounds'?'lootRounds':'lootKeycards']='';input.addEventListener('input',refresh);

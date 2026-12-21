@@ -22,7 +22,10 @@
 .clinic-room-layout{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);align-items:stretch}
 .clinic-room{position:relative;display:grid;align-content:stretch;min-width:0;margin:0;background:#111b19;overflow:hidden;border-right:1px solid #536459}
 .clinic-room img{display:block;width:100%;height:100%;min-height:290px;max-height:620px;object-fit:cover;object-position:50% 50%}
-.clinic-room figcaption{position:absolute;inset:auto 0 0;padding:14px 12px 10px;background:linear-gradient(transparent,#101917e8);color:#c4caba;font:600 10px/1.5 ui-monospace,monospace;letter-spacing:.07em}
+.clinic-room[data-photo=ready]{background:var(--clinic-photo) var(--clinic-photo-position)/var(--clinic-photo-size) no-repeat #111b19}
+.clinic-room[data-photo=ready] img{opacity:0}
+.clinic-room[data-photo=ready]::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 55% 45%,transparent 55%,#0b1210b0),linear-gradient(90deg,transparent 80%,#0f1815c0)}
+.clinic-room figcaption{z-index:1;position:absolute;inset:auto 0 0;padding:14px 12px 10px;background:linear-gradient(transparent,#101917e8);color:#c4caba;font:600 10px/1.5 ui-monospace,monospace;letter-spacing:.07em}
 .clinic-desk{min-width:0;align-content:start;padding:clamp(12px,2vw,24px)}
 #clinic-patients{grid-template-columns:minmax(0,1fr);gap:12px}
 .clinic-file{position:relative;padding:14px 14px 14px 19px;border-left:5px solid #778f72;box-shadow:3px 4px 0 #111c16,inset 0 0 22px #8e80521c}

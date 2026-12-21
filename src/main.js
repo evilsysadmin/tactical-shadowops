@@ -77,6 +77,7 @@ const musicAudio=makeMusicAudio();
 const cueTracker=makeCueTracker(),fieldAudio=makeFieldAudio(effectsOutput);
 import {CLASSIC,makeOperation,parseOperationCode,randomOperationCode} from './operation.js';
 import {AP_COST} from './turns.js';
+import {showClinicPhoto} from './clinicPhoto.js';
 import {mountHideoutDock,paintDockAvatar} from './hideoutDock.js';
 import {barkFor,BARK_SECONDS} from './barks.js';
 import {guardThreatState,dashedArcs} from './guardThreatVisual.js';
@@ -1411,6 +1412,7 @@ el('open-contract-board').onclick=()=>openMarket('contracts');
    if(!hideoutArt.naturalWidth){loadHideout();return;}
    hideoutArt.onload=hideoutArt.onerror=null;
    hideoutScene.dataset.artVariant=variant.key;hideoutScene.hidden=false;showHideoutArtStatus(variant.key);
+   if(variant.key==='crew')showClinicPhoto(document.querySelector('#mercenary-clinic .clinic-room'),variant.url);
   };
   hideoutArt.onerror=loadHideout;
   hideoutArt.src=variant.url;

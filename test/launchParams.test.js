@@ -19,8 +19,8 @@ test('an old link with a query string is honoured and the address bar is cleaned
  assert.equal(p.hist.state.launch,'shadowops=central&scenario=docks-v1&sidejob=rook-docks');
  assert.equal(p.doc.documentElement.dataset.launch,p.hist.state.launch);
 });
-test('the gate handoff cookie is read once and cleared',()=>{
- const p=page({cookie:'a=b; '+FORM_COOKIE+'='+b64('scenario=lab-v1&campaign=black-ledger&stage=0')});
+test('the gate handoff cookie is read once, cleared, and wins over the local copy',()=>{
+ const p=page({cookie:'a=b; '+FORM_COOKIE+'='+b64('scenario=lab-v1&campaign=black-ledger&stage=0'),pending:{at:Date.now(),query:'scenario=other'}});
  const params=takeLaunchParams({loc:p.loc,hist:p.hist,doc:p.doc,store:p.store});
  assert.equal(params.get('campaign'),'black-ledger');
  assert.match(p.cookies[0],/^__Host-shadowops_form=; .*Max-Age=0/);
@@ -46,7 +46,7 @@ test('without the gate a fresh pending handoff is used once; a stale one is igno
 test('navigation posts the form to the gate and falls back to sessionStorage without it',async()=>{
  const gate=page(),posts=[];
  const viaGate=await navigateWithParams(new URLSearchParams('scenario=docks-v1'),{loc:gate.loc,store:gate.store,request:async(path,init)=>{posts.push([path,init]);return {type:'opaqueredirect',status:0};}});
- assert.equal(viaGate,'form');assert.deepEqual(gate.assigned,['/']);assert.equal(gate.map.has(PENDING_KEY),false);
+ assert.equal(viaGate,'form');assert.deepEqual(gate.assigned,['/']);assert.equal(gate.map.has(PENDING_KEY),true,'a local copy survives a 303 without cookie');
  assert.equal(posts[0][0],'/');assert.equal(posts[0][1].method,'POST');assert.equal(posts[0][1].body,'scenario=docks-v1');
  assert.equal(posts[0][1].headers['Content-Type'],'application/x-www-form-urlencoded');assert.equal(posts[0][1].redirect,'manual');
  for(const request of [async()=>({type:'basic',status:405}),async()=>{throw Error('offline');}]){

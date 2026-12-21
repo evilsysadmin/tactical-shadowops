@@ -6,6 +6,15 @@ const host='https://staging.tactical.shadowops.dpdns.org';
 const a='12345678-1234-4234-8234-123456789abc',b='12345678-1234-4234-9234-123456789abc';
 const economy='tactical-shadowops:economy:v1',key=subject=>'tactical-account:'+subject+':'+economy;
 const types={'.html':'text/html','.js':'application/javascript','.css':'text/css','.webp':'image/webp','.png':'image/png','.wav':'audio/wav','.mp3':'audio/mpeg'};
+async function waitForLaunch(page,predicate,timeout=30000){
+ const end=Date.now()+timeout;
+ for(;;){
+  const value=await page.evaluate(()=>document.documentElement.dataset.launch).catch(()=>undefined);
+  if(value!==undefined&&predicate(new URLSearchParams(value)))return;
+  if(Date.now()>end)throw new Error('navigation state never matched: '+value+' url='+page.url()+' ready='+(await page.evaluate(()=>document.documentElement.dataset.tacticalReady+'/'+document.documentElement.dataset.sessionCheck).catch(()=>'?')));
+  await page.waitForTimeout(100);
+ }
+}
 export async function assertStagingAccountBrowser(browser){
  const ctx=await browser.newContext({viewport:{width:1280,height:900}});
  let subject=a,available=true,first=true,releaseRead,cloudEnabled=false,denyRenewal=false,loads=0,writes=0;
@@ -43,9 +52,17 @@ export async function assertStagingAccountBrowser(browser){
     else{writes++;await route.fulfill({headers,body:JSON.stringify({status:'saved',revision:1})});}
     return;
    }
+   // Model the gate's form POST navigation (shadowops-infra#1165): 303 back
+   // to the clean path with a one-shot handoff cookie; none when signed out.
+   if(url.pathname==='/'&&route.request().method()==='POST'){
+    releaseEvents.push('form-post');
+    assert.equal(route.request().headers()['content-type'],'application/x-www-form-urlencoded');
+    const handoff=needsRenewal?{}:{'Set-Cookie':'__Host-shadowops_form='+Buffer.from(route.request().postData()??'').toString('base64url')+'; Path=/; Secure; SameSite=Strict; Max-Age=30'};
+    await route.fulfill({status:303,headers:{Location:'/','Cache-Control':'no-store',...handoff}});return;
+   }
    // Model the protected document gate as well as the session endpoint:
    // post-navigation boot recovery alone cannot pass this regression.
-   if(route.request().isNavigationRequest()&&url.searchParams.get('scenario')==='warehouse-v1'){
+   if(route.request().isNavigationRequest()&&url.pathname==='/'&&releaseEvents.includes('form-post')){
     releaseEvents.push('warehouse-document');
     if(needsRenewal){await route.fulfill({status:401,contentType:'text/html',body:'<h1>Tu cuenta ShadowOps ID</h1>'});return;}
    }
@@ -98,7 +115,8 @@ export async function assertStagingAccountBrowser(browser){
   assert.ok(await page.locator('#select-warehouse').isVisible());
   needsRenewal=true;releaseEvents.length=0;
   await page.locator('#select-warehouse').click();
-  await page.waitForURL(u=>u.searchParams.get('scenario')==='warehouse-v1');
+  await waitForLaunch(page,params=>params.get('scenario')==='warehouse-v1');
+  assert.equal(new URL(page.url()).search,'','the address bar stays clean');
   await page.locator('#mission-selection').waitFor({state:'visible',timeout:30000});
   await page.waitForFunction(()=>document.documentElement.dataset.tacticalReady==='true'&&document.querySelector('#select-warehouse')?.getAttribute('aria-pressed')==='true');
   assert.equal(await page.locator('#select-warehouse').getAttribute('aria-pressed'),'true');
@@ -108,7 +126,7 @@ export async function assertStagingAccountBrowser(browser){
   assert.equal((await page.evaluate(k=>JSON.parse(localStorage.getItem(k)),key(a))).balance,beforeMap.balance);
   if(!await page.locator('#free-operations').evaluate(e=>e.open))await page.locator('#free-operations > summary').click();
   await page.locator('#select-black-envelope').click();
-  await page.waitForURL(u=>!u.searchParams.has('scenario'));
+  await waitForLaunch(page,params=>!params.has('scenario'));
   await page.waitForFunction(()=>document.documentElement.dataset.tacticalReady==='true'&&document.querySelector('#select-black-envelope')?.getAttribute('aria-pressed')==='true');
   await page.locator('#mission-selection').waitFor({state:'visible',timeout:30000});
   // A deploy outage must not destroy the live mission or grant access after expiry.

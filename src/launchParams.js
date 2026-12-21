@@ -42,13 +42,15 @@ export function takeLaunchParams({loc=globalThis.location,hist=globalThis.histor
 // Move to the same page with new navigation state, without a query string.
 export async function navigateWithParams(params,{loc=globalThis.location,store=globalThis.sessionStorage,request=globalThis.fetch,now=Date.now()}={}){
  const query=new URLSearchParams(params).toString(),path=loc.pathname;
+ // Always leave the local copy too: a gate that answers 303 without its
+ // cookie (signed out mid-way) must not lose the player's choice.
+ try{store?.setItem(PENDING_KEY,JSON.stringify({at:now,query}));}catch{}
  let handed=false;
  try{
   const response=await request(path,{method:'POST',credentials:'same-origin',cache:'no-store',redirect:'manual',
    headers:{'Content-Type':'application/x-www-form-urlencoded'},body:query,signal:AbortSignal.timeout(5000)});
   handed=response?.type==='opaqueredirect'||response?.status===303;
  }catch{}
- if(!handed){try{store?.setItem(PENDING_KEY,JSON.stringify({at:now,query}));}catch{}}
  loc.assign(path);
  return handed?'form':'session';
 }

@@ -1,3 +1,4 @@
+import {weaponTrait,validWeaponTraits} from './weaponTraits.js';
 import {normalizeWeaponDeployment} from './weaponInstanceAssignment.js';
 import {validateWeaponInstances,isWeaponIdentified} from './weaponInstances.js';
 import {weaponDefinition} from './loadout.js';
@@ -18,7 +19,7 @@ export function captureFieldWeaponIdentities(wallet,run){
   const unit=bySerial.get(binding.assignments[name][key]);
   if(isWeaponIdentified(unit)){
    const configuration=visibleWeaponConfiguration(unit);
-   slots[name+':'+key]={serial:unit.serial,model:unit.model,nickname:unit.nickname??'',uses:unit.serviceRecord?.uses??0,...(configuration?{configuration}:{}),...(validLootAppearanceSeed(unit.appearanceSeed)?{appearanceSeed:unit.appearanceSeed}:{})};
+   slots[name+':'+key]={serial:unit.serial,model:unit.model,nickname:unit.nickname??'',uses:unit.serviceRecord?.uses??0,...(validWeaponTraits(unit.traits??[])&&unit.traits?.length?{traits:[...unit.traits]}:{}),...(configuration?{configuration}:{}),...(validLootAppearanceSeed(unit.appearanceSeed)?{appearanceSeed:unit.appearanceSeed}:{})};
   }
  }
  return {run,slots};
@@ -51,6 +52,13 @@ export function renderFieldWeaponIdentity(card,unit){
  if(unit.configuration&&!sameWeaponConfiguration(unit.configuration,DEFAULT_WEAPON_CONFIGURATION)){
   const configuration=doc.createElement('small');configuration.className='inventory-individual-configuration';
   configuration.textContent=weaponConfigurationLabel(unit.configuration);node.append(configuration);
+ }
+ // The unit's quirks are live in combat: say so, briefly.
+ const traits=(unit.traits??[]).map(weaponTrait).filter(Boolean);
+ if(traits.length){
+  const list=doc.createElement('small');list.className='inventory-individual-traits';
+  for(const trait of traits){const chip=doc.createElement('span');chip.dataset.good=String(trait.good);chip.textContent=trait.effect;chip.title=trait.label;list.append(chip);}
+  node.append(list);
  }
  host.append(node);rendered.set(host,{signature,node});
 }

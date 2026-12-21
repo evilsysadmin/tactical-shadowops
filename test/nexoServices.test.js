@@ -66,3 +66,13 @@ test('the Nexo dialog heading names the station on screen',()=>{
  assert.equal(stationTitle('maintain'),'Taller de mantenimiento');
  assert.equal(stationTitle('unknown'),'Mercado de equipo');
 });
+
+test('identifying a unit also reveals its parts',()=>{
+ const w=fixture(),quote=nexoServiceRows(w,'identify')[0];
+ w.weaponInstances.items=w.weaponInstances.items.map(i=>i.serial===1?{...i,traits:['heavy-trigger']}:i);
+ const done=planIdentification(w,1,quote.cost);
+ assert.match(nexoServiceReceipt(done,1,'identify'),/Piezas: Gatillo duro \(−1 daño\)/);
+ const clean=fixture(),plain=planIdentification(clean,1,quote.cost);
+ assert.match(nexoServiceReceipt(plain,1,'identify'),/Todo de serie/);
+ assert.doesNotMatch(nexoServiceReceipt(planMaintenance(done.record,1,done.record.weaponInstances.items.find(i=>i.serial===1).condition),1,'maintain'),/Piezas/);
+});

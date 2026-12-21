@@ -108,6 +108,8 @@ try{
  assert.equal(await page.locator('#main-menu [data-menu-action="new-game"]').count(),0);
  await page.locator('#main-menu [data-menu-action="continue"]').click();
  assert.equal(await page.locator('#main-menu').count(),0,'continuing removes the title screen');
+ // The rest of this page's reloads exercise the game, not the title screen.
+ await page.evaluate(()=>sessionStorage.setItem('tactical-shadowops.main-menu.v1','seen'));
  if(testRelease){
   await page.locator('#release-notice').waitFor({state:'visible',timeout:20000});
   assert.equal(await page.locator('html').getAttribute('data-source-sha'),expectedRelease,'bundle identifies the exact build SHA');

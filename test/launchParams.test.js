@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {takeLaunchParams,navigateWithParams,readFormCookie,rememberLaunch,launchUrl,FORM_COOKIE,PENDING_KEY} from '../src/launchParams.js';
+import {takeLaunchParams,launchSource,navigateWithParams,readFormCookie,rememberLaunch,launchUrl,FORM_COOKIE,PENDING_KEY} from '../src/launchParams.js';
 const b64=s=>Buffer.from(s).toString('base64url');
 function page({search='',cookie='',state=null,pending=null}={}){
  const store=new Map(pending?[[PENDING_KEY,JSON.stringify(pending)]]:[]);
@@ -60,4 +60,13 @@ test('in-place updates and URL building never write a query to the bar',()=>{
  rememberLaunch(new URLSearchParams('scenario=a&op=4821'),{hist:p.hist,doc:p.doc});
  assert.equal(p.hist.state.launch,'scenario=a&op=4821');assert.deepEqual(p.replaced,[undefined]);
  assert.equal(launchUrl(new URLSearchParams('scenario=a'),p.loc).href,'https://staging.tactical.test/?scenario=a');
+});
+
+test('the launch source tells a reload apart from back/forward and in-game navigation',()=>{
+ const source=(opts,type='navigate')=>{const p=page(opts);takeLaunchParams({loc:p.loc,hist:p.hist,doc:p.doc,store:p.store,type});return launchSource();};
+ assert.equal(source({state:{launch:'scenario=bank-v1'}},'reload'),'reload');
+ assert.equal(source({state:{launch:'scenario=bank-v1'}},'back_forward'),'history');
+ assert.equal(source({search:'?scenario=bank-v1'}),'url');
+ assert.equal(source({pending:{query:'scenario=bank-v1',at:Date.now()}}),'session');
+ assert.equal(source({}),'fresh');
 });

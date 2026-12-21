@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {mainMenuSummary,shouldShowMainMenu,markMainMenuSeen,freshStartPending,MENU_SEEN_KEY,FRESH_START_KEY,FRESH_START_TTL} from '../src/mainMenu.js';
+import {mainMenuSummary,shouldShowMainMenu,markMainMenuSeen,skipMainMenuOnce,freshStartPending,MENU_SEEN_KEY,FRESH_START_KEY,FRESH_START_TTL} from '../src/mainMenu.js';
 import {ECONOMY_KEY} from '../src/economy.js';
 const store=(entries={})=>{const m=new Map(Object.entries(entries));return {getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,String(v)),removeItem:k=>m.delete(k),map:m};};
 test('a brand-new squad has no progress; a played one summarises funds, renown and operations',()=>{
@@ -13,12 +13,18 @@ test('a mission in progress is named with its turn',()=>{
  assert.deepEqual(mainMenuSummary(s,{scenarioTitle:id=>id==='docks-v1'?'Muelle':null}).mission,{title:'Muelle',round:4});
  assert.equal(mainMenuSummary(store({'tactical-shadowops.mission.v1':'{broken'})).mission,null);
 });
-test('the menu shows once per tab and only on a fresh visit',()=>{
+test('opening or reloading shows the title screen; in-game navigation does not',()=>{
  const session=store();
  for(const source of ['url','form','session','history'])assert.equal(shouldShowMainMenu(source,session),false,source);
  assert.equal(shouldShowMainMenu('fresh',session),true);
+ assert.equal(shouldShowMainMenu('reload',session),true,'F5 is starting the game again');
+ assert.equal(shouldShowMainMenu('reload',session),true,'continuing once does not hide it for the tab');
+ skipMainMenuOnce(session);
+ assert.equal(shouldShowMainMenu('reload',session),false,'a programmatic reload skips it once');
+ assert.equal(shouldShowMainMenu('reload',session),true);
  markMainMenuSeen(session);assert.equal(session.map.get(MENU_SEEN_KEY),'seen');
- assert.equal(shouldShowMainMenu('fresh',session),false);
+ assert.equal(shouldShowMainMenu('fresh',session),false,'automation can suppress it');
+ skipMainMenuOnce(session);assert.equal(session.map.get(MENU_SEEN_KEY),'seen');
  assert.equal(shouldShowMainMenu('fresh',{getItem(){throw Error('blocked');}}),true,'storage failure still offers the menu');
 });
 test('a fresh-start mark is honoured only while recent',()=>{

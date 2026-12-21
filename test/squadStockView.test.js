@@ -1,4 +1,5 @@
 import test from 'node:test';
+import {weaponDefinition} from '../src/loadout.js';
 import assert from 'node:assert/strict';
 import {confirmedRackAssignments,rackDisplayUnits,rackPage,rackUnitLabel,stockDisplayItems,squadStock} from '../src/squadStockView.js';
 
@@ -50,7 +51,7 @@ test('stock display exposes markings but conceals technical condition independen
  const group={id:'weapons',items:[{id:'mp5',name:'HK MP5',quantity:2,assigned:1,available:1,detail:'Asignado a Vega',instances:[known,unknown]}]};
  const visible=stockDisplayItems(group);assert.equal(visible.length,2);
  assert.deepEqual(visible[0].instances,[known]);assert.equal(visible[0].quantity,1);
- assert.deepEqual(visible[1],{id:'unknown-2',name:'H&K MP5 · Sin analizar',detail:'Unidad #2 · Características desconocidas',quantity:1,unit:'unidad',unknownSerial:2,artModel:'mp5'});
+ assert.deepEqual(visible[1],{id:'unknown-2',name:'H&K MP5 · Sin analizar',detail:'Unidad #2 · Estado y piezas sin analizar',quantity:1,unit:'unidad',unknownSerial:2,artModel:'mp5'});
  assert.ok(!Object.hasOwn(visible[1],'instances'));assert.ok(!Object.hasOwn(visible[1],'condition'));assert.ok(!JSON.stringify(visible[1]).includes('23'));
  assert.equal(stockDisplayItems({...group,items:[{...group.items[0],instances:[known,{...unknown,identified:true}]}]}).length,1);
 });
@@ -262,4 +263,14 @@ test('serial dossier describes recorded configuration without claiming combat ac
  assert.equal(rackConfigurationLabel({...configured,configuration:{version:99}}),'Configuración no disponible');
  assert.deepEqual(rackInspectionFacts(configured,{}),rackInspectionFacts(unit,{}));
  assert.equal(rackConfigurationLabel({...unit,configuration:{version:1,caliber:'factory',magazine:'factory'}}),'Configuración de serie');
+});
+
+import {rackCatalogueFacts} from '../src/squadStockView.js';
+test('an unanalysed unit shows its catalogue values but never its condition or parts',()=>{
+ const unknown={serial:9,model:'mp5',condition:23,identified:false,traits:['heavy-trigger']};
+ const facts=rackCatalogueFacts(unknown);
+ assert.equal(facts.damage,weaponDefinition('mp5').damage,'catalogue damage, not the trait-adjusted one');
+ assert.ok(!('condition' in facts)&&!('traits' in facts));
+ assert.equal(rackCatalogueFacts({serial:1,model:'mp5',condition:90}),null,'analysed units use the full facts');
+ assert.equal(rackCatalogueFacts({serial:2,model:'invented',identified:false}),null);
 });

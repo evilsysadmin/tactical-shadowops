@@ -64,7 +64,7 @@ const modes=[['trade','Mostrador','Compraventa'],['identify','Análisis','Identi
 export const STATION_TITLES=Object.freeze({trade:'Mercado de equipo',identify:'Análisis de material',maintain:'Taller de mantenimiento',contracts:'Encargos y expedientes'});
 export function stationTitle(mode){return STATION_TITLES[mode]??STATION_TITLES.trade;}
 const serviceScenes={
- identify:['BANCO DE ANÁLISIS','Sin identificar, el material es una incógnita.'],
+ identify:['BANCO DE ANÁLISIS','Sabes qué arma es; su estado y sus piezas, no.'],
  maintain:['TALLER DE NEXO','El desgaste se paga aquí o sobre el terreno.'],
  contracts:['BLACK LEDGER','Expedientes, clientes y condiciones de cada encargo.']
 };

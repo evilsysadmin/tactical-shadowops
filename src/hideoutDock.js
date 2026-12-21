@@ -7,10 +7,12 @@ export function mountHideoutDock(dock,scene){
  const spot=button=>scene.querySelector('.hideout-hotspot[data-hideout-target="'+dockSceneTarget(button?.id)+'"]');
  const light=(button,on)=>{const target=spot(button);if(!target)return;if(on)target.dataset.dockHover='';else delete target.dataset.dockHover;};
  for(const button of dock.querySelectorAll('button')){
-  button.addEventListener('pointerenter',()=>light(button,true));
-  button.addEventListener('pointerleave',()=>light(button,false));
-  button.addEventListener('focus',()=>light(button,true));
-  button.addEventListener('blur',()=>light(button,false));
+  let hovered=false,focused=false;
+  const sync=()=>light(button,hovered||focused);
+  button.addEventListener('pointerenter',()=>{hovered=true;sync();});
+  button.addEventListener('pointerleave',()=>{hovered=false;sync();});
+  button.addEventListener('focus',()=>{focused=true;sync();});
+  button.addEventListener('blur',()=>{focused=false;sync();});
  }
 }
 // Copy a founder's portrait into its dock avatar.

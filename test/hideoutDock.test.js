@@ -23,3 +23,15 @@ test('a founder portrait is copied into its dock avatar',()=>{
  assert.deepEqual(calls,['clear',5]);assert.equal(holder.dataset.art,'ready');
  assert.equal(paintDockAvatar(null,{}),false);
 });
+
+test('leaving with the pointer does not clear a focused highlight, or vice versa',()=>{
+ const handlers={},button={id:'hub-open-comms',addEventListener:(type,fn)=>{handlers[type]=fn;}};
+ const spot={dataset:{}};
+ mountHideoutDock({querySelectorAll:()=>[button]},{querySelector:()=>spot});
+ handlers.focus();handlers.pointerenter();handlers.pointerleave();
+ assert.ok('dockHover' in spot.dataset);
+ handlers.blur();assert.ok(!('dockHover' in spot.dataset));
+ handlers.pointerenter();handlers.focus();handlers.blur();
+ assert.ok('dockHover' in spot.dataset);
+ handlers.pointerleave();assert.ok(!('dockHover' in spot.dataset));
+});

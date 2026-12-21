@@ -1538,3 +1538,5 @@ svg[hidden]{display:none}
 #move-preview .readout-hint{color:#8ba09d;font-style:italic}
 /* Keep short values together; let longer warnings wrap within narrow HUDs. */
 #move-preview :is(.readout-cost,.readout-distance,.readout-remaining,.readout-quiet){white-space:nowrap}
+/* Stock counts wrap between counts, never inside one. */
+.stock-count{white-space:nowrap}

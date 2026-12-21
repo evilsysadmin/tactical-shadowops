@@ -73,6 +73,9 @@ export function squadStock(wallet,choices={}){
   ...(normalizeGadgetStock(wallet?.gadgetStock).jammers>0?[{id:'gadgets',name:'Equipo táctico consumible',items:[{id:'jammer',name:'Inhibidor electrónico',detail:'Una carga · 3 turnos',quantity:normalizeGadgetStock(wallet.gadgetStock).jammers}]}]:[])
  ];
 }
+// Plaque hint for an identified unit that is not all factory: any improvement
+// reads as tuned, otherwise faulty. The parts sheet has the detail.
+export function rackQuality(traits){const list=(traits??[]).map(weaponTrait).filter(Boolean);return !list.length?null:list.some(t=>t.good)?'tuned':'faulty';}
 // Display-only projection: separate unknown units from known model groups.
 export function stockDisplayItems(group){
  if(group.id!=='weapons')return group.items;
@@ -222,7 +225,7 @@ export function rackDisplayUnits(group){
   const artModel=item.unknownSerial!==undefined?item.artModel:item.id;
   const identity=rackVisualIdentity(artModel);
   const family=identity.family;
-  if(item.instances)return item.instances.map(unit=>({itemId:item.id,serial:unit.serial,name:item.name,family,condition:unit.condition,visibleModel:identity.model,...(unit.nickname?{nickname:unit.nickname}:{}),...(unit.tag?{tag:unit.tag}:{}),...(unit.serviceRecord?{serviceUses:unit.serviceRecord.uses}:{}),...(validLootAppearanceSeed(unit.appearanceSeed)?{appearanceSeed:unit.appearanceSeed}:{})}));
+  if(item.instances)return item.instances.map(unit=>({itemId:item.id,serial:unit.serial,name:item.name,family,condition:unit.condition,visibleModel:identity.model,...(unit.nickname?{nickname:unit.nickname}:{}),...(unit.tag?{tag:unit.tag}:{}),...(isWeaponIdentified(unit)&&unit.traits?.length?{quality:rackQuality(unit.traits)}:{}),...(unit.serviceRecord?{serviceUses:unit.serviceRecord.uses}:{}),...(validLootAppearanceSeed(unit.appearanceSeed)?{appearanceSeed:unit.appearanceSeed}:{})}));
   if(item.unknownSerial!==undefined)return [{itemId:item.id,serial:item.unknownSerial,name:item.name,family,condition:null,visibleModel:identity.model,...(item.unknownTag?{tag:item.unknownTag}:{}),...(validLootAppearanceSeed(item.appearanceSeed)?{appearanceSeed:item.appearanceSeed}:{})}];
   return Array.from({length:item.quantity??0},()=>({itemId:item.id,serial:null,name:item.name,family,condition:null,visibleModel:identity.model}));
  });
@@ -386,6 +389,7 @@ function renderLiveRack(room,container,group,options,wallet){
   }
   if(isReserve)button.append(stockNode('span','depot-reserve-unit-name',unit.name));
   else label.prepend(stockNode('span','depot-rack-model-name',unit.nickname?'«'+unit.nickname+'»':rackPlaqueLabel(unit)));
+  if(unit.quality){const q=stockNode('span','depot-rack-quality',unit.quality==='tuned'?'▲':'▼');q.dataset.quality=unit.quality;q.title=unit.quality==='tuned'?'Piezas mejoradas':'Piezas con defectos';label.append(q);}
   if(unit.tag){button.dataset.tag=unit.tag;const chip=weaponTag(unit.tag);if(chip)button.style.setProperty('--tag',chip.color);}
   button.onclick=()=>{
    if(editing&&!isReserve){chooseSlot(current.slots.indexOf(unit));return;}

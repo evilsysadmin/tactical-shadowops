@@ -18,7 +18,7 @@ test('traits and swapped grips show on their parts',()=>{
  assert.equal(by.trigger.state,'Muelle y gatillo cambiados');assert.equal(by.trigger.good,true);
  assert.equal(by.barrel.good,false);assert.match(by.barrel.effect,/alcance/);
  assert.equal(by.grip.state,'Cambiadas · oliva');assert.equal(by.grip.good,null);
- assert.equal(by.slide.state,'De serie');
+ assert.equal(by.action.state,'De serie');
  assert.equal(sheet.summary,'3 piezas no originales');
 });
 test('submachine guns list a bolt and a grip instead of slide and grips',()=>{

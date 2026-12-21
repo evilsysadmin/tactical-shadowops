@@ -7,6 +7,7 @@ import {WEAPON_TRAITS,MAX_WEAPON_TRAITS,validWeaponTraits} from './weaponTraits.
 export const WEAPON_UPGRADES=Object.freeze([
  Object.freeze({id:'trigger-job',label:'Cambiar muelle y gatillo',part:'trigger',result:'tuned-trigger',cost:90,streetCost:60}),
  Object.freeze({id:'barrel-fit',label:'Ajustar cañón',part:'barrel',result:'fitted-barrel',cost:110,streetCost:70}),
+ Object.freeze({id:'action-fit',label:'Ajustar corredera o cerrojo',part:'action',result:'fitted-action',cost:60,streetCost:40}),
  Object.freeze({id:'magazine-swap',label:'Cambiar cargador',part:'magazine',result:null,cost:40,streetCost:25})
 ]);
 export function weaponUpgrade(id){return WEAPON_UPGRADES.find(u=>u.id===id)??null;}

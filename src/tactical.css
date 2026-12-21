@@ -1357,6 +1357,7 @@ body[data-deployment=deployed] #report[data-tone=failure]:not([hidden]){--field-
 #hideout-scene[data-art-variant="crew"] [data-hideout-target="open-stock-selection"]{--x:10%!important;--y:81%!important;--zone-w:18%!important;--zone-h:30%!important}
 #hideout-scene[data-art-variant="crew"] [data-hideout-target="story-dossier"]{--x:47%!important;--y:65%!important;--zone-w:39%!important;--zone-h:28%!important}
 #hideout-scene[data-art-variant="crew"] [data-hideout-target="open-contract-board"]{--x:92%!important;--y:29%!important;--zone-w:14%!important;--zone-h:25%!important}
+#hideout-scene[data-art-variant="crew"] [data-hideout-target="open-clinic-selection"]{--x:60%!important;--y:35%!important;--zone-w:14%!important;--zone-h:18%!important}
 #hideout-scene[data-art-variant="crew"] [data-hideout-target="hub-echo"]{--x:34%!important;--y:34%!important;--zone-w:16%!important;--zone-h:29%!important}
 #hideout-scene[data-art-variant="crew"] [data-hideout-target="hub-vega"]{--x:79%!important;--y:65%!important;--zone-w:22%!important;--zone-h:45%!important}
 #hub-hideout-panel #hideout-scene[data-art-variant="crew"] .hideout-operative-station .hideout-object-label{opacity:0}

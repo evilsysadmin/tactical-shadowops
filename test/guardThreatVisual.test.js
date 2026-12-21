@@ -23,3 +23,9 @@ test('a guard giving the halt says it instead of a firing line',()=>{
  assert.ok(BARKS.combat.includes(barkFor('patrol','combat',0,null)));
  assert.ok(BARKS.halt.every(line=>/Alto/.test(line)));
 });
+
+import {guardReachLabel} from '../src/guardThreatVisual.js';
+test('the reach ring names the visible weapon and its reach',()=>{
+ assert.equal(guardReachLabel({inventory:{equipment:[{group:'weapons',id:'torque-38',quantity:1}]}}),'Torque .38 · 3 cas.');
+ assert.equal(guardReachLabel({}),'');
+});

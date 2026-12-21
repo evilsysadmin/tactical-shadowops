@@ -55,6 +55,9 @@ export function nexoClientHistoryLabel(wallet,client){
  return 'Historial: '+row.completed+'/'+row.attempts+' completados'+paid+' · Fiabilidad del cliente sin evaluar';
 }
 const modes=[['trade','Mostrador','Compraventa'],['identify','Análisis','Identificación'],['maintain','Taller','Mantenimiento'],['contracts','Encargos','Encargos']];
+// The dialog heading names the station on screen, not always the counter.
+export const STATION_TITLES=Object.freeze({trade:'Mercado de equipo',identify:'Análisis de material',maintain:'Taller de mantenimiento',contracts:'Encargos y expedientes'});
+export function stationTitle(mode){return STATION_TITLES[mode]??STATION_TITLES.trade;}
 const serviceScenes={
  identify:['BANCO DE ANÁLISIS','Sin identificar, el material es una incógnita.'],
  maintain:['TALLER DE NEXO','El desgaste se paga aquí o sobre el terreno.'],
@@ -389,6 +392,7 @@ export function createNexoServices(dialog,{getWallet,allowed,identify,maintain,o
   panel.hidden=next==='trade';
   if(tradeDialogue){tradeDialogue.hidden=next!=='trade';if(next==='trade')tradeDialogue.textContent=currentFixerReaction(dialog)||fixerGreeting(getWallet());}
   serviceDialogue.hidden=next==='trade';
+  const heading=doc.getElementById('market-title');if(heading&&dialog.contains(heading))heading.textContent=stationTitle(next);
   const sceneCopy=serviceScenes[next];sceneTitle.textContent=sceneCopy?.[0]??'';sceneLine.textContent=sceneCopy?.[1]??'';
   for(const [id,button] of buttons)button.setAttribute('aria-pressed',String(id===next));
   refresh();

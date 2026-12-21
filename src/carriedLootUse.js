@@ -1,3 +1,7 @@
+import {rollSalvageTraits} from './weaponTraits.js';
+import {validLootAppearanceSeed} from './lootAppearance.js';
+// A picked-up weapon fights with the quirks it will have once recovered.
+const lootTraits=source=>{if(!validLootAppearanceSeed(source?.appearanceSeed)||!Number.isSafeInteger(source?.condition))return {};const traits=rollSalvageTraits(source.appearanceSeed,source.condition);return traits.length?{traits}:{};};
 import {accessoryAssignmentPlan,equipmentSlotLabel,isUnidentifiedSlot} from './accessoryLoadout.js';
 import {salvageDefinition,ownedRecoveredEntries,explicitRecoveredObjects} from './missionSalvage.js';
 import {weaponDefinition,fitsWeaponSlot} from './loadout.js';
@@ -52,7 +56,7 @@ export function carriedWeaponPlan(state,agent,id,key=agent?.loadout?.activeSlot)
   const original=slot.lootWeapon?.original??{...slot,reserve:0};
   const reserve=slot.reserve+(slot.lootWeapon?slot.magazine:0);
   if(!Number.isSafeInteger(reserve)||reserve<0)return reject('invalid');
-  return {ok:true,reason:null,key,guard,slot:{weapon:id,magazine:0,reserve,...(source?.markingVisibility!==undefined?{markingVisibility:source.markingVisibility}:{}),lootWeapon:{guard,id,original}}};
+  return {ok:true,reason:null,key,guard,slot:{weapon:id,magazine:0,reserve,...(source?.markingVisibility!==undefined?{markingVisibility:source.markingVisibility}:{}),lootWeapon:{guard,id,original,...lootTraits(source)}}};
  }
  return reject('not-owned');
 }

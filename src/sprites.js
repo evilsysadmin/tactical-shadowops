@@ -10,6 +10,22 @@ export const ACTOR_FRAMES={idle:[45,35,250,260],walkA:[350,35,250,260],walkB:[66
 export const ACTOR_CELLS={idle:0,walkA:1,walkB:2,crouch:3,crouchAim:4,sneakA:5,sneakB:6,aim:7,down:8};
 export const PROP_FRAMES={largeDesk:[900,60,348,275],desk:[650,75,225,240],cabinet:[90,345,170,300],crate:[340,390,265,225],dossier:[665,380,225,240],lowCabinet:[950,660,270,270],server:[360,640,225,300]};
 export const PROP_CELLS={largeDesk:0,desk:1,cabinet:2,crate:3,dossier:4,lowCabinet:5,server:6};
+// Visible content of each prop in the v3 sheet (1536×1024), measured from its
+// alpha. Cells carry wide transparent margins (a crate fills 49 % × 70 % of
+// its cell), so registering whole cells drew every piece smaller than the
+// footprint it blocks. Frames are cut to the content plus a small margin.
+export const PROP_CONTENT_SHEET=[1536,1024];
+export const PROP_CONTENT={largeDesk:[81,18,388,320],desk:[634,92,275,235],cabinet:[1190,16,146,322],crate:[143,402,250,240],dossier:[630,394,280,263],lowCabinet:[1109,416,314,212],server:[175,704,187,298]};
+export const PROP_CONTENT_MARGIN=.02;
+export function propContentFrame(name,width,height){
+ const cell=atlasFrame('props',name,width,height),content=PROP_CONTENT[name];
+ if(!cell||!content)return cell;
+ const sx=width/PROP_CONTENT_SHEET[0],sy=height/PROP_CONTENT_SHEET[1];
+ const pad=Math.round(Math.min(cell[2],cell[3])*PROP_CONTENT_MARGIN);
+ const x=Math.max(cell[0],Math.floor(content[0]*sx)-pad),y=Math.max(cell[1],Math.floor(content[1]*sy)-pad);
+ const right=Math.min(cell[0]+cell[2],Math.ceil((content[0]+content[2])*sx)+pad),bottom=Math.min(cell[1]+cell[3],Math.ceil((content[1]+content[3])*sy)+pad);
+ return [x,y,right-x,bottom-y];
+}
 export function atlasFrame(key,name,width,height){
  const index=(key==='props'?PROP_CELLS:ACTOR_CELLS)[name];
  if(index===undefined)return null;
@@ -41,7 +57,7 @@ export function registerSheet(scene,key,image){
  const texture=scene.textures.addImage('premium-'+key,image);
  if(!texture)return false;
  for(const name of Object.keys(key==='props'?PROP_CELLS:ACTOR_CELLS)){
-  const [x,y,w,h]=atlasFrame(key,name,image.naturalWidth,image.naturalHeight);
+  const [x,y,w,h]=key==='props'?propContentFrame(name,image.naturalWidth,image.naturalHeight):atlasFrame(key,name,image.naturalWidth,image.naturalHeight);
   texture.add(name,0,x,y,w,h);
  }
  return true;

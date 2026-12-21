@@ -1065,7 +1065,21 @@ try{
   const confirmHit=await page.evaluate(([x,y])=>document.elementFromPoint(x,y)===document.querySelector('#game canvas'),confirmPoint);
   assert.ok(confirmHit,'second tap must hit the field');
   await tap(...confirmPoint);
-  await page.waitForFunction(()=>document.querySelector('#mission-phase').textContent.includes('ESCUADRA')&&document.querySelector('#unit-ap-0').textContent!=='6/6 AP',{},{timeout:10000});
+  try{
+   await page.waitForFunction(()=>document.querySelector('#mission-phase').textContent.includes('ESCUADRA')&&document.querySelector('#unit-ap-0').textContent!=='6/6 AP',{},{timeout:10000});
+  }catch(error){
+   // Capture only visible game state; never retry the tap or soften the assertion.
+   const observed=await page.evaluate(([x,y])=>{
+    const preview=document.querySelector('#move-preview'),field=document.querySelector('#game canvas');
+    const hits=document.elementFromPoint(x,y),rect=field?.getBoundingClientRect();
+    return {phase:document.querySelector('#mission-phase')?.textContent,
+     ap:document.querySelector('#unit-ap-0')?.textContent,preview:preview?.textContent,previewHidden:preview?.hidden,
+     fieldAtPoint:hits===field,fieldRect:rect&&{x:rect.x,y:rect.y,width:rect.width,height:rect.height},
+     dialogs:[...document.querySelectorAll('dialog[open]')].map(node=>node.id)};
+   },confirmPoint).catch(()=>null);
+   console.error('Mobile move confirmation timeout:',JSON.stringify({confirmPoint,observed}));
+   throw error;
+  }
   // Rotating the same running touch scene must keep mission/AP and aspect ratio.
   const beforeRotation=await page.locator('#unit-ap-0').textContent();
   for(const [width,height] of [[800,360],[844,390],[932,430],[390,844]]){

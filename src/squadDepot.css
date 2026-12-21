@@ -493,3 +493,26 @@
 #squad-stock #stock-list .depot-live-rack .depot-rack-unit:hover .depot-rack-sprite[data-art-state=model],#squad-stock #stock-list .depot-live-rack .depot-rack-unit[aria-pressed=true] .depot-rack-sprite[data-art-state=model]{filter:brightness(1.12) drop-shadow(1px 2px 1px #000b);}
 #squad-stock .depot-individual-preview[data-art-state=model]{filter:drop-shadow(1px 3px 2px #000c);}
 #squad-stock #stock-list [data-inspection-mode=single] .depot-individual-preview[data-art-state=model]{height:104px;width:min(260px,100%);}
+
+/* Player marks: an alias on the plaque and a colour strip, to tell identical
+   units apart at a glance (weaponTag.js, weaponMarkEditor.js). */
+#squad-stock .depot-rack-unit[data-tag] .depot-rack-tag {border-left:4px solid var(--tag);padding-left:6px;}
+#squad-stock .depot-rack-unit[data-tag] .depot-rack-tag::after {content:"";position:absolute;right:-3px;top:-3px;width:7px;height:7px;border-radius:50%;background:var(--tag);box-shadow:0 0 0 1px #0009,0 0 6px var(--tag);}
+#squad-stock .depot-unit-mark[data-tag=red]{--tag:#d0574a}
+#squad-stock .depot-unit-mark[data-tag=amber]{--tag:#e2a93b}
+#squad-stock .depot-unit-mark[data-tag=green]{--tag:#5fb07a}
+#squad-stock .depot-unit-mark[data-tag=blue]{--tag:#5b8fd6}
+#squad-stock .depot-unit-mark[data-tag=violet]{--tag:#a274d0}
+#squad-stock .depot-unit-mark[data-tag]{display:inline-flex;align-items:center;gap:6px}
+#squad-stock .depot-unit-mark[data-tag]::before{content:"";width:10px;height:10px;border-radius:2px;background:var(--tag);box-shadow:0 0 0 1px #0008}
+#squad-stock .depot-mark{display:grid;gap:6px;margin-top:4px}
+#squad-stock .depot-mark-editor{display:grid;gap:8px;padding:9px 10px;border:1px solid #807155aa;border-radius:3px;background:linear-gradient(180deg,#232822,#191d19)}
+#squad-stock .depot-mark-editor[hidden]{display:none}
+#squad-stock .depot-mark-field{display:grid;gap:3px;font-size:11px;letter-spacing:.05em;color:#c9b88f}
+#squad-stock .depot-mark-field input{min-height:34px;padding:5px 8px;border:1px solid #6f6550;border-radius:2px;background:#0f1310;color:#f0e4c6;font:inherit;font-size:13px;letter-spacing:0}
+#squad-stock .depot-mark-field input:focus-visible{outline:2px solid #e0c58a;outline-offset:1px}
+#squad-stock .depot-mark-swatches{display:flex;flex-wrap:wrap;gap:6px}
+#squad-stock .depot-mark-swatch{width:30px;height:30px;min-height:30px;padding:0;border-radius:50%;border:2px solid #0d100e;background:var(--tag,repeating-linear-gradient(45deg,#3a3d36 0 4px,#24271f 4px 8px));box-shadow:0 0 0 1px #807155;cursor:pointer}
+#squad-stock .depot-mark-swatch[aria-checked=true]{box-shadow:0 0 0 2px #f0dcae,0 0 10px var(--tag,#f0dcae88)}
+#squad-stock .depot-mark-swatch:focus-visible{outline:2px solid #e0c58a;outline-offset:2px}
+#squad-stock .depot-mark-actions{display:flex;gap:6px;flex-wrap:wrap}

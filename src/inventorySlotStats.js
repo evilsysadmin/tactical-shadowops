@@ -1,3 +1,4 @@
+import {applyWeaponTraits} from './weaponTraits.js';
 import {weaponDefinition} from './loadout.js';
 import {accessorySlotStats,isUnidentifiedSlot} from './accessoryLoadout.js';
 
@@ -5,7 +6,8 @@ import {accessorySlotStats,isUnidentifiedSlot} from './accessoryLoadout.js';
 // Compare each equipped slot with its own unconfigured catalog entry.
 export function inventorySlotStats(slot){
  if(isUnidentifiedSlot(slot))return [];
- const base=weaponDefinition(slot?.weapon),actual=accessorySlotStats(slot);
+ // Accessory and the deployed unit's own traits, as activeWeapon applies them.
+ const base=weaponDefinition(slot?.weapon),fitted=accessorySlotStats(slot),actual=fitted&&!slot.lootWeapon?applyWeaponTraits(fitted,slot.traits):fitted;
  if(!base||!actual)return [];
  return [['Daño base','damage',''],['Alcance base','range',' u'],['Capacidad','capacity','']].map(([label,key,unit])=>{
   const value=Number(actual[key].toFixed(2)),delta=Number((actual[key]-base[key]).toFixed(2));

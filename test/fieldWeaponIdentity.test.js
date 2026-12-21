@@ -90,3 +90,18 @@ test('field identity captures independent recorded configuration per known reser
  const unknown={...issued,weaponInstances:{...issued.weaponInstances,items:issued.weaponInstances.items.map(i=>i.serial===1?{...i,identified:false}:i)}};
  assert.equal(fieldWeaponIdentity(captureFieldWeaponIdentities(unknown,1),1,agent('Vega',{weapon:'kyonshang'}),'primary'),null);
 });
+
+test('the deployed copy carries its traits into the field card snapshot',()=>{
+ const traited={...wallet,weaponInstances:{...wallet.weaponInstances,items:wallet.weaponInstances.items.map(i=>i.serial===1?{...i,traits:['tuned-trigger']}:i)}};
+ const snapshot=captureFieldWeaponIdentities(traited,1);
+ assert.deepEqual(fieldWeaponIdentity(snapshot,1,agent('Vega',{weapon:'kyonshang'}),'primary').traits,['tuned-trigger']);
+ assert.equal(fieldWeaponIdentity(snapshot,1,agent('Echo',{weapon:'kyonshang'}),'primary').traits,undefined);
+});
+
+import {inventorySlotStats} from '../src/inventorySlotStats.js';
+test('field slot stats include the unit traits',()=>{
+ const rows=Object.fromEntries(inventorySlotStats({weapon:'kyonshang',magazine:7,reserve:0,traits:['tuned-trigger','worn-barrel']}).map(r=>[r.label,r]));
+ assert.equal(rows['Daño base'].delta,1);assert.equal(rows['Alcance base'].delta,-.5);
+ const loot=Object.fromEntries(inventorySlotStats({weapon:'kyonshang',magazine:0,reserve:0,traits:['tuned-trigger'],lootWeapon:{guard:0,id:'kyonshang',original:{}},identified:true}).map(r=>[r.label,r]));
+ assert.ok(!loot['Daño base']||loot['Daño base'].delta===0);
+});

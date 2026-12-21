@@ -1,3 +1,4 @@
+import {weaponTrait} from './weaponTraits.js';
 import {createClientHistory} from './mercenaryDossiers.js';
 import {createClientPortrait} from './clientPortraits.js';
 import {clientMemoryVoice} from './clientMemoryVoice.js';
@@ -74,7 +75,9 @@ export function nexoServiceReceipt(result,serial,mode){
  if(!isWeaponIdentified(unit))return fallback;
  const label=weaponDefinition(unit.model)?.name??'Equipo identificado';
  const action=mode==='identify'?'Identificado':'Restaurado';
- return action+' · '+label+' · Unidad #'+serial+' · '+unit.condition+'/100 ('+weaponConditionLabel(unit.condition)+') · '+result.cost+' CR abonados';
+ const traits=mode==='identify'?(unit.traits??[]).map(weaponTrait).filter(Boolean):[];
+ const found=mode!=='identify'?'':traits.length?' · Piezas: '+traits.map(t=>t.label+' ('+t.effect+')').join(', '):' · Todo de serie';
+ return action+' · '+label+' · Unidad #'+serial+' · '+unit.condition+'/100 ('+weaponConditionLabel(unit.condition)+')'+found+' · '+result.cost+' CR abonados';
 }
 export function createNexoServices(dialog,{getWallet,allowed,identify,maintain,onChange,openMain,openSide,getRecovery,grantAdvance,cancelAdvance,recoverAdvance,chooseHelix}){
  const doc=dialog.ownerDocument,nav=doc.createElement('nav'),panel=doc.createElement('div'),status=doc.createElement('p'),list=doc.createElement('div');

@@ -64,6 +64,12 @@ try{
  for(let i=0;i<60;i++){try{if((await fetch(url)).ok)break;}catch{}if(i===59)throw Error('Preview unavailable');await new Promise(r=>setTimeout(r,250));}
  browser=await chromium.launch({args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
  let page=await browser.newPage({viewport:{width:1280,height:1000}});
+ // Only this first page meets the title screen; every other page and
+ // context opens straight into the game, as a returning player in a tab.
+ const skipMainMenu=()=>{if(sessionStorage.getItem('tactical-shadowops.main-menu.v1')===null)sessionStorage.setItem('tactical-shadowops.main-menu.v1','seen');};
+ const nativeNewPage=browser.newPage.bind(browser),nativeNewContext=browser.newContext.bind(browser);
+ browser.newPage=async(...args)=>{const next=await nativeNewPage(...args);await next.addInitScript(skipMainMenu);return next;};
+ browser.newContext=async(...args)=>{const next=await nativeNewContext(...args);await next.addInitScript(skipMainMenu);return next;};
  // These scenario fixtures cover the explicit full-HUD workflow. The first
  // deployment above the specialized scenarios exercises the actual default.
  const fullHudPage=async options=>{
@@ -96,6 +102,12 @@ try{
  // Deterministic image fixture: the optional hideout does not depend on live R2.
  await page.route('**/hideout-crew.webp',route=>route.fulfill({status:200,contentType:'image/png',body:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jR1sAAAAASUVORK5CYII=','base64')}));
  await page.goto(url,{waitUntil:'domcontentloaded'});
+ // A fresh visit opens on the title screen; a brand-new squad has nothing to wipe.
+ await page.locator('#main-menu').waitFor({state:'visible',timeout:60000});
+ assert.match(await page.locator('#main-menu').textContent(),/Escuadra nueva/);
+ assert.equal(await page.locator('#main-menu [data-menu-action="new-game"]').count(),0);
+ await page.locator('#main-menu [data-menu-action="continue"]').click();
+ assert.equal(await page.locator('#main-menu').count(),0,'continuing removes the title screen');
  if(testRelease){
   await page.locator('#release-notice').waitFor({state:'visible',timeout:20000});
   assert.equal(await page.locator('html').getAttribute('data-source-sha'),expectedRelease,'bundle identifies the exact build SHA');

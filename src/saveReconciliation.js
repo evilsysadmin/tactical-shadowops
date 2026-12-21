@@ -49,7 +49,9 @@ export function createSaveReconciliation({storage,transport}){
    if(!restored.ok){phase=restored.reason;return {status:phase};}
    baseline=remote.snapshot;phase='ready';return {status:phase,revision};
   }
-  if(choice!=='local'||phase==='restore_remote')return {status:phase};
+  // 'replace' is the player's explicit new game: their fresh local save
+  // supersedes the account copy, even when the local side is empty.
+  if(!(choice==='replace'||choice==='local'&&phase!=='restore_remote'))return {status:phase};
   busy=true;
   try{
    const ack=await transport.save(revision,initial.snapshot);

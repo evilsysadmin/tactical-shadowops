@@ -70,3 +70,15 @@ test('stopped reconciliation ignores late server acknowledgements',async()=>{
  assert.equal((await pending).status,'stopped');
  assert.equal((await session.flush()).status,'stopped');
 });
+
+test('a new game replaces the account copy only on the explicit replace choice',async()=>{
+ const saves=[];
+ const transport={load:async()=>({status:'available',revision:2,snapshot:snapshot(20)}),save:async(revision,s)=>{saves.push([revision,s]);return {status:'saved',revision:revision+1};}};
+ const session=createSaveReconciliation({storage:memory(),transport});
+ assert.equal((await session.start()).status,'restore_remote');
+ assert.equal((await session.choose('local')).status,'restore_remote','an empty local save never silently overwrites the account');
+ assert.deepEqual(saves,[]);
+ assert.deepEqual(await session.choose('replace'),{status:'saved',revision:3});
+ assert.deepEqual(saves,[[2,blank]]);
+ assert.equal(session.status(),'ready');
+});

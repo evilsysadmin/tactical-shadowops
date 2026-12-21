@@ -1,3 +1,4 @@
+import {freshStartPending,FRESH_START_KEY} from './mainMenu.js';
 import {gameStorage} from './accountStorage.js';
 import {validSaveSnapshot} from './saveSnapshot.js';
 import {createCloudSaveClient} from './cloudSaveClient.js';
@@ -43,8 +44,11 @@ export function createCloudSaveBoot(subject,{storage=gameStorage(),transport=cre
   });
  }
  async function start(){
+  const fresh=freshStartPending(storage);
+  try{storage.removeItem(FRESH_START_KEY);}catch{}
   const initial=await sync.start();
   if(stopped)return;
+  if(fresh&&['choose_upload','choose_version','restore_remote'].includes(initial.status)){await sync.choose('replace');return;}
   if(Object.hasOwn(copy,initial.status)){
    const choice=await ask(initial.status);
    if(stopped)return;

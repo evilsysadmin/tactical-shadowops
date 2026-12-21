@@ -2805,7 +2805,7 @@ try{
   assert.match(await editor.locator('.depot-edit-facts').textContent(),/Conservación.*Daño.*Alcance.*Capacidad/);
   await rack.locator('[data-rack-serial="'+afterDrag[0]+'"]').click();
   assert.equal(afterDrag[0],23,'promoted fixture unit is recognizable but unanalysed');
-  assert.match(await editor.locator('.depot-edit-facts').textContent(),/Sin identificar.*estadísticas e historial no disponibles/);
+  assert.match(await editor.locator('.depot-edit-facts').textContent(),/Conservación\?.*Sin analizar.*valores de catálogo/);
   await editor.locator('[data-edit-candidate="'+afterDrag[2]+'"]').click();
   const reordered=[afterDrag[2],afterDrag[1],afterDrag[0],...afterDrag.slice(3)];
   assert.deepEqual(await serials(rack),reordered,'slot-first editing can reorder the existing display');
@@ -2845,8 +2845,8 @@ try{
   await rackPageSmoke.reload({waitUntil:'domcontentloaded'});await openRack();await editButton.click();
   assert.equal(await rack.locator('[data-rack-slot="1"].depot-rack-empty').count(),1,'empty slot survives reload');
   await editor.locator('[data-edit-candidate="22"]').click();
-  assert.match(await editor.locator('.depot-edit-facts').textContent(),/Sin identificar/);
-  assert.equal(await editor.locator('.depot-edit-facts .depot-facts-cell').count(),0,'no secret stats leak in edit mode');
+  assert.match(await editor.locator('.depot-edit-facts').textContent(),/Conservación\?/);
+  assert.doesNotMatch(await editor.locator('.depot-edit-facts').textContent(),/\d+\/100|Operaciones/,'condition and service history stay hidden in edit mode');
   await rack.locator('[data-rack-slot="1"]').click();
   assert.deepEqual(await serials(rack),exchanged,'unidentified weapon can be placed into a vacant slot');
   await editor.getByRole('button',{name:'Terminar edición',exact:true}).click();

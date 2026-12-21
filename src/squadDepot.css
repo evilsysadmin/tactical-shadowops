@@ -516,3 +516,14 @@
 #squad-stock .depot-mark-swatch[aria-checked=true]{box-shadow:0 0 0 2px #f0dcae,0 0 10px var(--tag,#f0dcae88)}
 #squad-stock .depot-mark-swatch:focus-visible{outline:2px solid #e0c58a;outline-offset:2px}
 #squad-stock .depot-mark-actions{display:flex;gap:6px;flex-wrap:wrap}
+
+/* Per-unit traits and NEXO workshop jobs (weaponTraits.js, weaponUpgrades.js). */
+#squad-stock .depot-facts-cell dd[data-shift=up]{color:#9fdcae}
+#squad-stock .depot-facts-cell dd[data-shift=down]{color:#e59a8a}
+#squad-stock .depot-traits{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0 0;padding:0;list-style:none}
+#squad-stock .depot-trait{padding:3px 8px;border:1px solid #6f6550;border-radius:2px;background:#1a1e1a;color:#d8cba8;font-size:11.5px}
+#squad-stock .depot-trait[data-good=true]{border-color:#5f9f72;color:#bfe8c8;background:#16241b}
+#squad-stock .depot-trait[data-good=false]{border-color:#a5604f;color:#f0c0b3;background:#2a1a17}
+#squad-stock .depot-upgrades{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:6px;padding-top:6px;border-top:1px dashed #6f655088}
+#squad-stock .depot-upgrades-title{flex-basis:100%;font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:#c9b88f}
+#squad-stock .depot-upgrades .depot-action{width:auto}

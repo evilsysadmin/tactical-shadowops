@@ -1,3 +1,4 @@
+import {weaponTrait} from './weaponTraits.js';
 import {chooseDeploymentSerial,deploymentSerialOptions,captureDeployment} from './deploymentLoadout.js';
 import {planWeaponInstanceAssignments} from './weaponInstanceAssignment.js';
 import {SPECIAL_EDITION} from './nexoSpecialEdition.js';
@@ -17,7 +18,7 @@ export function serialAppearancePreview(unit,model){
 // Only reveal characteristics of analysed units.
 export function serialOptionLabel(unit){
  if(!unit.identified)return 'Unidad #'+unit.serial+' · Pendiente de análisis';
- return 'Unidad #'+unit.serial+(unit.nickname?' «'+unit.nickname+'»':'')+' · '+unit.condition+'/100'+(unit.edition?.id===SPECIAL_EDITION.id?' · '+SPECIAL_EDITION.name:'');
+ return 'Unidad #'+unit.serial+(unit.nickname?' «'+unit.nickname+'»':'')+' · '+unit.condition+'/100'+(unit.edition?.id===SPECIAL_EDITION.id?' · '+SPECIAL_EDITION.name:'')+(Array.isArray(unit.traits)?unit.traits.map(weaponTrait).filter(Boolean).map(t=>' · '+t.effect).join(''):'');
 }
 export function serialConfigurationLabel(unit){
  return unit?.identified===true?weaponConfigurationLabel(unit.configuration):null;

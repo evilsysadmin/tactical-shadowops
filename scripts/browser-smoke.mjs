@@ -175,7 +175,7 @@ try{
  await page.keyboard.press('Escape');
  assert.ok(await page.locator('#hub-hideout-panel').isVisible());
  assert.equal(page.url(),hideoutUrl,'Escape at the root stays in the game');
- assert.equal(await page.locator('#hideout-scene [data-hideout-target]').count(),6);
+ assert.equal(await page.locator('#hideout-scene [data-hideout-target]').count(),7);
  const tableHotspot=page.locator('#hideout-scene [data-hideout-target="story-dossier"]');
  for(const leave of [()=>page.keyboard.press('Escape'),()=>page.locator('#hub-return-hideout').click()]){
   await tableHotspot.press('Enter');
@@ -230,6 +230,9 @@ try{
  await page.locator('#hideout-scene [data-hideout-target="open-stock-selection"]').click();
  assert.ok(await page.locator('#squad-stock').isVisible());
  await page.locator('#squad-stock').evaluate(dialog=>dialog.close());
+ await page.locator('#hideout-scene [data-hideout-target="open-clinic-selection"]').click();
+ assert.ok(await page.locator('#mercenary-clinic').isVisible());
+ await page.locator('#mercenary-clinic').evaluate(dialog=>dialog.close());
  await page.locator('#hideout-scene [data-hideout-target="story-dossier"]').click();
  assert.equal(await page.evaluate(()=>document.activeElement?.id),'story-dossier');
 

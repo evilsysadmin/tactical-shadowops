@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {nexoServiceRows,nexoServiceReceipt,nexoWorkbenchView} from '../src/nexoServices.js';
+import {nexoServiceRows,nexoServiceReceipt,nexoWorkbenchView,stationTitle} from '../src/nexoServices.js';
 import {planIdentification} from '../src/equipmentIdentification.js';
 import {planMaintenance} from '../src/equipmentMaintenance.js';
 const fixture=()=>({balance:500,issued:1,settled:1,equipmentUnits:{weapons:{sidearm:3}},weaponInstances:{version:1,nextSerial:4,items:[{serial:1,model:'sidearm',condition:24,identified:false,markingVisibility:'none'},{serial:2,model:'sidearm',condition:60,identified:true},{serial:3,model:'sidearm',condition:100,identified:true}]}});
@@ -57,4 +57,12 @@ test('workbench distinguishes an unreadable inventory from genuinely empty or po
   assert.deepEqual(empty.rows,[]);
   assert.match(empty.emptyMessage,/^No hay armas/);
  }
+});
+
+test('the Nexo dialog heading names the station on screen',()=>{
+ assert.equal(stationTitle('trade'),'Mercado de equipo');
+ assert.equal(stationTitle('contracts'),'Encargos y expedientes');
+ assert.equal(stationTitle('identify'),'Análisis de material');
+ assert.equal(stationTitle('maintain'),'Taller de mantenimiento');
+ assert.equal(stationTitle('unknown'),'Mercado de equipo');
 });

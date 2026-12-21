@@ -109,13 +109,12 @@ test('searched street bodies yield hierro with its real hidden condition',()=>{
  assert.ok(sim.searchBody(0));
 });
 
-test('unidentified hierro reads as hierro, never as a hidden model',()=>{
+test('unanalysed hierro shows its make and model; only its condition is unknown',()=>{
  for(const id of STREET_WEAPON_IDS){
-  assert.equal(unanalysedWeaponLabel(id),'Hierro · Sin analizar');
-  assert.equal(unanalysedWeaponLabel(id,'none'),'Hierro · Sin analizar');
-  assert.ok(weaponDefinition(id));
+  assert.equal(unanalysedWeaponLabel(id),weaponDefinition(id).name+' · Sin analizar');
+  assert.equal(unanalysedWeaponLabel(id,'none'),weaponDefinition(id).name+' · Sin analizar');
  }
- assert.equal(unanalysedWeaponLabel('veil-4','none'),'Arma sin identificar');
+ assert.equal(unanalysedWeaponLabel('invented','none'),'Arma sin identificar');
 });
 
 test('NEXO never sells hierro but buys it back as scrap valued by condition',()=>{

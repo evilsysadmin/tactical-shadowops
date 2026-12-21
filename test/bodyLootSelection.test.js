@@ -92,8 +92,8 @@ test('authored individual markings follow the selected recovered object into set
  const sim=makeSim(MAP,{mode:'turns'}),a=sim.state.agents[0],g=sim.state.guards[0];
  Object.assign(g,{hp:0,x:a.x+.2,y:a.y,mode:'down',inventory:{equipment:[{group:'weapons',id:'sidearm',quantity:2}],weaponConditions:{sidearm:[22,79]},weaponMarkings:{sidearm:['brand','none']},rounds:0,keycards:0,medkits:0}});
  const [partial,obscured]=sim.previewSearch(0).choices;
- assert.equal(partial.name,'Beretta · Modelo desconocido · Sin analizar');assert.equal(partial.artId,null);
- assert.equal(obscured.name,'Arma sin identificar');assert.equal(obscured.artId,null);assert.equal(obscured.condition,undefined);
+ assert.equal(partial.name,'Beretta 92 · Sin analizar');assert.equal(partial.artId,'sidearm');
+ assert.equal(obscured.name,'Beretta 92 · Sin analizar');assert.equal(obscured.artId,'sidearm');assert.equal(obscured.condition,undefined);
  assert.ok(sim.searchBody(0,{guard:0,ids:[obscured.uid]}));
  assert.deepEqual(collectedWeaponConditions(sim.state),[{model:'sidearm',condition:79,markingVisibility:'none'}]);
  const resumed=makeSim(MAP,{mode:'turns'});assert.ok(resumed.restore(sim.snapshot()));
@@ -107,8 +107,8 @@ test('debrief displays individual observable markings on success and loss withou
  Object.assign(g,{hp:0,x:a.x+.2,y:a.y,mode:'down',inventory:{equipment:[{group:'weapons',id:'sidearm',quantity:2},{group:'weapons',id:'mp5',quantity:1}],weaponConditions:{sidearm:[22,79],mp5:[38]},weaponMarkings:{sidearm:['brand','none'],mp5:['none']},rounds:0,keycards:0,medkits:0}});
  assert.ok(sim.searchBody(0));
  const before=JSON.stringify(sim.state),label=collectedSalvageDisplay(sim.state);
- assert.equal(label,'Beretta · Modelo desconocido · Sin analizar · Arma sin identificar ×2');
- assert.doesNotMatch(label,/92|MP5|79/);assert.equal(JSON.stringify(sim.state),before);
+ assert.equal(label,'Beretta 92 · Sin analizar ×2 · H&K MP5 · Sin analizar');
+ assert.doesNotMatch(label,/79|22|38/,'condition stays hidden');assert.equal(JSON.stringify(sim.state),before);
  assert.deepEqual(collectedSalvage(sim.state),[{group:'weapons',id:'sidearm',quantity:2},{group:'weapons',id:'mp5',quantity:1}]);
  for(const phase of ['won','failed']){sim.state.phase=phase;assert.equal(collectedSalvageDisplay(sim.state),label);}
 });

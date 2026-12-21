@@ -172,7 +172,7 @@ export function collectedSalvageRows(state){
   const name=salvageDisplayName(group,id,markingVisibility);
   if(!name||!Number.isSafeInteger(quantity)||quantity<=0)return;
   // Do not infer a model from absent, partial or unreadable markings.
-  const artId=group==='accessories'?id:markingVisibility==='full'?visibleWeaponArtModel(id,markingVisibility):null;
+  const artId=group==='accessories'?id:visibleWeaponArtModel(id,markingVisibility);
   const previous=counts.get(name);
   if(previous){previous.quantity+=quantity;if(previous.group!==group||previous.artId!==artId)previous.artId=null;}
   else counts.set(name,{name,quantity,group,artId});

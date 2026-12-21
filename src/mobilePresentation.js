@@ -57,7 +57,7 @@ export function mountMobilePresentation(doc=document,win=window){
  const landscape=doc.createElement('button');landscape.id='mobile-landscape';landscape.type='button';landscape.textContent='Apaisado';landscape.setAttribute('aria-pressed','false');
  const status=doc.createElement('small');status.id='mobile-fullscreen-status';status.setAttribute('role','status');status.hidden=true;
  panel.append(landscape,button,status);brand.append(panel);
- let pending=false,locked=false;
+ let pending=false,locked=false,notice=null;
  const inField=()=>phone.matches&&doc.body.dataset.deployment==='deployed';
  function refresh(){
   panel.hidden=!inField();
@@ -72,24 +72,27 @@ export function mountMobilePresentation(doc=document,win=window){
   button.textContent=full?'↙':'⛶';
   button.setAttribute('aria-label',full?'Salir de pantalla completa':'Pantalla completa');button.title=full?'Salir de pantalla completa':'Pantalla completa';
   button.setAttribute('aria-pressed',String(full));
-  if(!portrait.matches)status.hidden=true;
+  if(panel.hidden||(!portrait.matches&&notice==='rotation')){
+   notice=null;status.hidden=true;
+  }
  }
  landscape.addEventListener('click',async()=>{
   if(pending||panel.hidden)return;
-  status.hidden=true;
+  notice=null;status.hidden=true;
   if(locked){releaseLandscape(win.screen?.orientation);locked=false;refresh();return;}
   pending=true;refresh();
   const result=await requestLandscape(doc,win.screen?.orientation,{active:inField});
   locked=result==='locked';pending=false;reconcile();
-  if(result==='manual'&&inField()&&portrait.matches){status.textContent='Activa la rotación automática del móvil y gíralo para jugar en apaisado.';status.hidden=false;}
+  if(result==='manual'&&inField()&&portrait.matches){notice='rotation';status.textContent='Activa la rotación automática del móvil y gíralo para jugar en apaisado.';status.hidden=false;}
  });
  button.addEventListener('click',async()=>{
   if(pending||panel.hidden)return;
-  pending=true;status.hidden=true;refresh();
+  pending=true;notice=null;status.hidden=true;refresh();
   if(doc.fullscreenElement&&locked){releaseLandscape(win.screen?.orientation);locked=false;}
   const result=await toggleFullscreen(doc);
   pending=false;refresh();
-  if(result==='denied'||result==='unsupported'){
+  if(inField()&&(result==='denied'||result==='unsupported')){
+   notice='fullscreen';
    status.textContent=portrait.matches?'Pantalla completa no disponible. Puedes girar el móvil.':'Pantalla completa no disponible en este navegador.';
    status.hidden=false;
   }

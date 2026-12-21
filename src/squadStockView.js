@@ -200,7 +200,8 @@ function stockTile(item,group,wallet,options){
     for(const job of WEAPON_UPGRADES){
      const quote=upgradeQuote(wallet,unit.serial,job.id);
      if(quote.reason==='done'||(job.result===null&&!(unit.traits??[]).some(t=>weaponTrait(t)?.part===job.part)))continue;
-     const button=stockAction(job.label,'upgradeSerial',unit.serial,quote,true,()=>options.upgrade(unit.serial,job.id,unit.traits??[]),job.result?weaponTrait(job.result).effect:'Quita el cargador flojo');
+     const jobLabel=job.id==='action-fit'?(weaponDefinition(unit.model)?.category==='smgs'?'Ajustar cerrojo':'Ajustar corredera'):job.label;
+     const button=stockAction(jobLabel,'upgradeSerial',unit.serial,quote,true,()=>options.upgrade(unit.serial,job.id,unit.traits??[]),job.result?weaponTrait(job.result).effect:'Quita el cargador flojo');
      button.dataset.upgradeJob=job.id;if(quote.reason==='full')button.title='Máximo dos modificaciones por arma';jobs.append(button);
     }
     if(jobs.children.length>1)workshop=jobs;

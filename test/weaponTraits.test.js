@@ -15,7 +15,7 @@ test('traits: one per part, two at most, small effects',()=>{
  assert.ok(!validWeaponTraits(['tuned-trigger','heavy-trigger']),'one trait per part');
  assert.ok(!validWeaponTraits(['heavy-trigger','worn-barrel','loose-magazine']),'two at most');
  assert.ok(!validWeaponTraits(['nope']));
- assert.deepEqual(traitEffects(['tuned-trigger','fitted-barrel']),{damage:1,range:.5,capacity:0});
+ assert.deepEqual(traitEffects(['tuned-trigger','fitted-barrel']),{damage:1,range:.5,capacity:0,noise:1});
  for(const t of Object.values(WEAPON_TRAITS))assert.ok(Math.abs(t.damage??0)<=1&&Math.abs(t.range??0)<=.5&&Math.abs(t.capacity??0)<=1);
  const base=weaponDefinition('kyonshang'),tuned=applyWeaponTraits(base,['tuned-trigger','loose-magazine']);
  assert.equal(tuned.damage,base.damage+1);assert.equal(tuned.capacity,base.capacity-1);assert.equal(tuned.range,base.range);
@@ -78,4 +78,26 @@ test('a slot with traits changes activeWeapon; a picked-up weapon does not inher
 test('the briefing serial picker names each unit traits',()=>{
  assert.match(serialOptionLabel({serial:4,identified:true,condition:70,traits:['tuned-trigger']}),/\+1 daño/);
  assert.doesNotMatch(serialOptionLabel({serial:4,identified:false,traits:['heavy-trigger']}),/daño/);
+});
+
+import {traitLabel} from '../src/weaponTraits.js';
+import {weaponPartsSheet} from '../src/weaponPartsSheet.js';
+test('slide and bolt quirks change how loud the weapon is',()=>{
+ const base=weaponDefinition('kyonshang');
+ assert.equal(applyWeaponTraits(base,['loose-action']).noiseScale,1.2);
+ assert.equal(applyWeaponTraits(base,['fitted-action']).noiseScale,.85);
+ assert.equal(applyWeaponTraits({...base,noiseScale:.5},['fitted-action']).noiseScale,.425,'stacks with a suppressor');
+ assert.ok(!validWeaponTraits(['fitted-action','loose-action']));
+ assert.equal(traitLabel(WEAPON_TRAITS['loose-action'],'pistols'),'Corredera con holgura');
+ assert.equal(traitLabel(WEAPON_TRAITS['loose-action'],'smgs'),'Cerrojo con holgura');
+ const smg=weaponPartsSheet({serial:1,model:'mp5',condition:50,traits:['loose-action']});
+ assert.equal(smg.rows.find(r=>r.part==='action').state,'Cerrojo con holgura');
+ let loose=0;for(let s=1;s<=600;s++)if(rollSalvageTraits(s,35).includes('loose-action'))loose++;
+ assert.ok(loose>20,'worn iron sometimes rattles: '+loose);
+});
+test('the workshop can fit a slide',()=>{
+ const wallet=readEconomy({getItem:()=>null,setItem(){}}),serial=wallet.weaponInstances.items[0].serial;
+ const w={...wallet,balance:300};
+ const quote=upgradeQuote(w,serial,'action-fit');
+ assert.ok(quote.ok,quote.reason);assert.deepEqual(quote.traits,['fitted-action']);
 });

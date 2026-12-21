@@ -15,6 +15,7 @@ import {identificationQuote} from './equipmentIdentification.js';
 import {maintenanceQuote} from './equipmentMaintenance.js';
 import {unanalysedWeaponLabel,visibleWeaponArtModel} from './equipmentMarkings.js';
 import {weaponDefinition} from './loadout.js';
+import {weaponPartsSheet} from './weaponPartsSheet.js';
 import {createCatalogWeaponArt} from './weaponArt.js';
 import {mountNexoStationArt} from './nexoStationArt.js';
 
@@ -30,7 +31,10 @@ export function nexoServiceRows(wallet,mode){
    return {serial:unit.serial,label:unanalysedWeaponLabel(unit.model,unit.markingVisibility),artModel:visibleWeaponArtModel(unit.model,unit.markingVisibility),cost:quote.cost,ok:quote.ok,reason:quote.reason};
   }
   const quote=maintenanceQuote(wallet,unit.serial);
-  return {serial:unit.serial,label:weaponDefinition(unit.model)?.name??'Equipo identificado',artModel:unit.model,condition:unit.condition,cost:quote.cost,ok:quote.ok,reason:quote.reason};
+  const sheet=weaponPartsSheet(unit);
+  // Restoring condition keeps the parts; list the ones that change how it shoots.
+  const parts=(sheet?.rows??[]).filter(r=>!r.stock&&r.good!==null).map(r=>({label:r.state,effect:r.effect,good:r.good}));
+  return {serial:unit.serial,label:weaponDefinition(unit.model)?.name??'Equipo identificado',artModel:unit.model,condition:unit.condition,cost:quote.cost,ok:quote.ok,reason:quote.reason,parts};
  });
 }
 // A failed inventory read is not an empty workbench. Keep that distinction
@@ -361,6 +365,11 @@ export function createNexoServices(dialog,{getWallet,allowed,identify,maintain,o
     // Meter high is inclusive: 79 is the last non-operational integer.
     condition.high=WEAPON_CONDITION_THRESHOLDS.operational-1;
     condition.optimum=100;condition.value=row.condition;condition.setAttribute('aria-label','Conservación actual');card.append(condition);
+    const parts=doc.createElement('p');parts.className='nexo-workbench-parts';
+    if(row.parts?.length)for(const part of row.parts){const chip=doc.createElement('span');chip.textContent=part.label+' · '+part.effect;chip.dataset.good=String(part.good);parts.append(chip);}
+    else parts.textContent='Mecánica de serie';
+    parts.title='Restaurar no cambia las piezas. Mejoras: Almacén › ficha del arma';
+    card.append(parts);
    }
    const button=doc.createElement('button');button.type='button';button.dataset.nexoAction=mode;button.disabled=!enabled||!row.ok;
    button.textContent=(mode==='identify'?'Identificar':'Restaurar al 100 %')+(row.cost===null?'':' · '+row.cost+' CR');

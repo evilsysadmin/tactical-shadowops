@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {makeSim,MAP} from '../src/sim.js';
 import {guardFireRange,mustHalt,alertedByNoise} from '../src/guardAlert.js';
-import {ENEMY_DEFAULT_RANGE} from '../src/enemyGameDamage.js';
+import {ENEMY_DEFAULT_RANGE,enemyGameDamage} from '../src/enemyGameDamage.js';
 import {weaponDefinition} from '../src/loadout.js';
 const armed=id=>({inventory:{equipment:[{group:'weapons',id,quantity:1}]}});
 
@@ -87,4 +87,22 @@ test('seeing a comrade shot down alerts a guard',()=>{
  g.angle=0;
  enemyPhase(s);
  assert.equal(g.alerted,true);
+});
+
+test('when one guard opens fire, every comrade that sees it joins in without the halt',()=>{
+ const {s,g,a}=standoff();
+ // Shooter in the corridor of row 4; the agent stands in front of it.
+ Object.assign(g,{x:4.5,y:4.5,angle:0,points:[{x:4.5,y:4.5}],engaged:true,mode:'combat',halted:true,lastSeen:{x:6.5,y:4.5},moraleHesitationRound:0});
+ a.x=6.5;a.y=4.5;a.exposure=1;s.state.compromised=true;
+ // Two comrades behind the shooter, facing it, and not looking at the agent yet.
+ const others=[s.state.guards[1],s.state.guards[2]].filter(Boolean);
+ assert.ok(others.length>=2,'map provides two more guards');
+ [[1.5,4.5],[2.5,5.5]].forEach(([x,y],i)=>{const o=others[i];revive(o,x,y);o.angle=Math.atan2(g.y-o.y,g.x-o.x);o.moraleHesitationRound=0;});
+ enemyPhase(s);
+ for(const o of others){
+  assert.equal(o.engaged,true,'comrade joins the firefight');
+  assert.equal(o.alerted,true);
+  assert.ok(!o.halted,'no halt once a comrade has opened fire');
+ }
+ assert.ok(100-a.hp>enemyGameDamage(g),'more than the first guard hits the operative: '+(100-a.hp));
 });

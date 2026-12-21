@@ -1082,11 +1082,22 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   for(const a of eligible){clearHold(a);a.target=index;a.route=[];a.waypoints=[];}
   return true;
  }
+ // A guard that sees a comrade open fire joins in at once, without the
+ // halt: it turns to the comrade's target and engages it.
+ function joinFirefight(shooter,target){
+  for(const o of state.guards){
+   if(o===shooter||o.hp<=0||!inView(o,shooter,SIGHT.stand))continue;
+   o.alerted=true;o.haltWarning=false;
+   if(o.engaged)continue;
+   o.engaged=true;o.mode='combat';o.route=[];o.lastSeen={x:target.x,y:target.y};o.angle=Math.atan2(target.y-o.y,target.x-o.x);
+  }
+ }
  function fire(source,target,hostile,reaction=false,spec=null,aimed=null){
   if(!hostile&&!spendRound(source.loadout))return false;
   if(!hostile)recordEquipmentUse(source,source.loadout.activeSlot);
   if(!hostile)blowCover(source,'disparo: el disfraz ya no sirve.');
   source.angle=Math.atan2(target.y-source.y,target.x-source.x);
+  if(hostile){source.haltWarning=false;joinFirefight(source,target);}
   source.cooldown=hostile?1.05:.65;
   const baseDamage=hostile?enemyGameDamage(source):Math.round(activeWeapon(source.loadout).damage*(spec?.damageScale??1)*damageFactor(source.skills));
   const protection=turnMode?attackProtection(geometry,source,target):{kind:'none',multiplier:1};
@@ -1134,7 +1145,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
      if(step){g.tacticalStep=step.kind;g.route=[{x:step.x,y:step.y}];move(g,GUARD_TACTICS.speed,dt);continue;}
      if(consumePatrolHesitation(g,state.turn.round,{shaken,disrupted:guardDisrupted(g,state.turn.round)})){g.cooldown=ENEMY_SECONDS+1;continue;}
     }
-    g.angle=Math.atan2(target.y-g.y,target.x-g.x);if(g.cooldown===0){fire(g,target,true);if(turnMode)g.cooldown=ENEMY_SECONDS+1;}if(state.phase==="failed")return;continue;}g.engaged=false;g.mode="suspect";}
+    g.angle=Math.atan2(target.y-g.y,target.x-g.x);if(g.cooldown===0){fire(g,target,true);if(turnMode)g.cooldown=ENEMY_SECONDS+1;}if(state.phase==="failed")return;continue;}g.engaged=false;g.haltWarning=false;g.mode="suspect";}
    // A guard that spots a downed colleague registers it even if it also sees an
    // operative (e.g. one dragging the body); with a live alarm panel it raises the
    // general alarm. Without an operative in view it then searches the spot.
@@ -1200,7 +1211,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   for(const door of doors.values()){if(!door.open){const op=opening.get(door);door.progress=op?Math.min(doorTime,door.progress+dt*op.rate):0;if(door.progress>=doorTime){door.open=true;door.progress=0;state.doorEvents++;door.openedBy=op.agent?'op':'guard';door.noticed=false;if(op.agent){op.agent.record.doors++;emitNoise({x:door.x+.5,y:door.y+.5},NOISE.door,'door');}}}}
   if(enemyPhase)reactOverwatch();
   const sensed=enemyPhase?sensorContacts():new Set();
-  if(enemyPhase)for(const a of state.agents){const detected=sensed.has(a)||state.guards.some(g=>sees(g,a));if(a.hp>0&&a.hidden==null&&state.guards.some(g=>g.hp>0&&g.alerted&&sees(g,a)))a.exposure=1;a.exposure=Math.max(0,Math.min(1,a.exposure+dt*(detected?(a.crouch?.42:.8)*detectionFactor(a.skills)*alertDifficultyFactor(state.difficulty)*(state.lockdown?LOCKDOWN.detection:1):-.55)));if(a.exposure>=1){state.alert=1;blowCover(a,'disfraz descubierto.');if(!state.compromised){state.compromised=true;notify("Alarma: contacto hostil. Aún puedes completar la misión.");if(state.security.alarms.some(p=>!p.hacked))triggerLockdown(a);}for(const g of state.guards.filter(g=>sees(g,a))){if(!g.engaged&&mustHalt(g)){g.halted=true;g.cooldown=Math.max(g.cooldown||0,ENEMY_SECONDS+1);notify(HALT_NOTICE);}g.engaged=true;g.mode="combat";g.lastSeen={x:a.x,y:a.y};}}}
+  if(enemyPhase)for(const a of state.agents){const detected=sensed.has(a)||state.guards.some(g=>sees(g,a));if(a.hp>0&&a.hidden==null&&state.guards.some(g=>g.hp>0&&g.alerted&&sees(g,a)))a.exposure=1;a.exposure=Math.max(0,Math.min(1,a.exposure+dt*(detected?(a.crouch?.42:.8)*detectionFactor(a.skills)*alertDifficultyFactor(state.difficulty)*(state.lockdown?LOCKDOWN.detection:1):-.55)));if(a.exposure>=1){state.alert=1;blowCover(a,'disfraz descubierto.');if(!state.compromised){state.compromised=true;notify("Alarma: contacto hostil. Aún puedes completar la misión.");if(state.security.alarms.some(p=>!p.hacked))triggerLockdown(a);}for(const g of state.guards.filter(g=>sees(g,a))){if(!g.engaged&&mustHalt(g)){g.halted=true;g.haltWarning=true;g.cooldown=Math.max(g.cooldown||0,ENEMY_SECONDS+1);notify(HALT_NOTICE);}g.engaged=true;g.mode="combat";g.lastSeen={x:a.x,y:a.y};}}}
   state.alert=Math.max(state.alert,...state.agents.map(a=>a.exposure));
   if(playerPhase&&intelAvailable(state)&&state.agents.some(a=>a.hp>0&&dist(a,state.intel)<.48&&clearTravel(a,state.intel))){state.intel.collected=true;state.intelSalvageRecovered=true;const triggeredPower=startPowerEventOnIntel(state);notify("Inteligencia "+(api?.level?.requiresIntel?"requerida":"secundaria")+" recuperada. Equipo: "+salvageDisplayLabel(objectiveSalvage('intel'))+". Asegúralo con la extracción."+(triggeredPower?" "+powerEventNotice(state):""));}
   if(!state.rescueOnly&&state.carrier===null){const i=state.agents.findIndex(a=>a.hp>0&&dist(a,objective)<.48);if(i>=0){state.carrier=i;const first=state.objectiveSalvageRecovered!==true;state.objectiveSalvageRecovered=true;const reactiveWindow=first&&startIntelWindowOnPrimary(state);notify("Expediente recuperado."+(first?" Material del alijo: "+salvageDisplayLabel(objectiveSalvage('primary'))+".":"")+(api?.level?.requiresIntel&&!state.intel?.collected?" Recupera también la inteligencia requerida.":" Extrae a ambos agentes.")+(reactiveWindow?" Ventana de inteligencia secundaria: "+state.intel.roundsAfterPrimary+" rondas.":""));}}

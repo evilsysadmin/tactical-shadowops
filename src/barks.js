@@ -4,6 +4,7 @@ export const BARKS=Object.freeze({
  suspect:['¿Eh?','¿Quién anda ahí?','He visto algo…','¿Hay alguien?'],
  investigate:['¿Qué ha sido eso?','Voy a echar un vistazo.','Reviso la zona.','Algo no cuadra.'],
  combat:['¡Contacto!','¡Alto ahí!','¡Intrusos!','¡Fuego!'],
+ halt:['¡Alto! ¡Quieto ahí!','¡Alto! ¡Manos arriba!','¡Alto! ¡Ni un paso más!','¡Alto! ¡Seguridad!'],
  calm:['Nada. Falsa alarma.','Habrá sido el viento.','Todo despejado.','Vuelvo a la ronda.']
 });
 // Underworld crews talk like a gang, not a security detail.
@@ -11,13 +12,15 @@ export const STREET_BARKS=Object.freeze({
  suspect:['¿Eh? ¿Quién va?','¿Hay alguien ahí?','Me ha parecido oír algo…','Como sea un gato…'],
  investigate:['¿Qué ha sido eso?','Voy a ver qué pasa.','Esto me da mala espina.','Como sea la pasma…'],
  combat:['¡Nos han encontrado!','¡A por ellos!','¡Dispara, dispara!','¡Que no salgan de aquí!'],
+ halt:['¡Eh, tú! ¡Quieto!','¡Alto ahí, colega!','¡Ni te muevas!','¡Quieto o te frío!'],
  calm:['Nada, serán ratas.','Estoy viendo fantasmas.','Bah, aquí no hay nadie.','Vuelvo a lo mío.']
 });
 const STREET_PROFILES=Object.freeze(['thug','gang-soldier','lieutenant']);
 export const BARK_SECONDS=2.2;
-export function barkFor(prev,mode,seed=0,profileId=null){
+// A guard giving the halt says so instead of a firing line.
+export function barkFor(prev,mode,seed=0,profileId=null,{halt=false}={}){
  if(prev===mode||mode==='down'||prev==null)return null;
- const kind=mode==='combat'?'combat':mode==='suspect'?(prev==='combat'?null:'suspect'):mode==='investigate'?(prev==='patrol'?'investigate':null):mode==='patrol'&&(prev==='investigate'||prev==='suspect')?'calm':null;
+ const kind=mode==='combat'?(halt?'halt':'combat'):mode==='suspect'?(prev==='combat'?null:'suspect'):mode==='investigate'?(prev==='patrol'?'investigate':null):mode==='patrol'&&(prev==='investigate'||prev==='suspect')?'calm':null;
  if(!kind)return null;
  const lines=(STREET_PROFILES.includes(profileId)?STREET_BARKS:BARKS)[kind];return lines[Math.abs(Math.floor(seed))%lines.length];
 }

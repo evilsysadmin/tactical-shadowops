@@ -78,6 +78,8 @@ const cueTracker=makeCueTracker(),fieldAudio=makeFieldAudio(effectsOutput);
 import {CLASSIC,makeOperation,parseOperationCode,randomOperationCode} from './operation.js';
 import {AP_COST} from './turns.js';
 import {barkFor,BARK_SECONDS} from './barks.js';
+import {guardThreatState,dashedArcs} from './guardThreatVisual.js';
+import {enemyEffectiveRange} from './enemyGameDamage.js';
 import {PERKS} from './perks.js';
 import {NOISE,NOISE_VISIBLE,SMOKE,BLEED} from './noise.js';
 import {noiseVisual} from './noiseVisual.js';
@@ -364,6 +366,27 @@ let objectLabel,objectPoint=null,objectiveLabels={};
 function clearPreview(){objectPoint=null;objectLabel?.setVisible(false);hoverQueue.clear();setFieldCursor();movePreview=null;destinationCover=null;destinationSight=null;destinationCamera=null;attackPreview=null;previewStamp='';touchCandidate=null;smokeAim=null;if(previewLabel)previewLabel.setVisible(false);const node=el('move-preview');node.hidden=true;node.textContent='';}
 function previewAvailable(){return !briefing&&sim.state.mode==='turns'&&sim.state.phase==='active'&&sim.state.turn.stage==='player'&&!panMode;}
 function movePreviewAvailable(){return !briefing&&!panMode&&sim.canOrderMove();}
+// Halt: an amber ring and a stop sign over the guard while it holds fire;
+// it shoots on its next enemy turn. Alerted: a small red warning triangle
+// beside the head; that guard fires as soon as it sees an operative.
+function drawGuardThreat(gfx,g){
+ const threat=guardThreatState(g),x=g.x*S,y=g.y*S;if(!threat)return;
+ if(threat==='halt'){
+  gfx.lineStyle(2,0xffc46b,.95);gfx.strokeCircle(x,y,20);
+  const cy=y-31,r=7,pts=Array.from({length:8},(_,i)=>{const a=Math.PI/8+i*Math.PI/4;return {x:x+r*Math.cos(a),y:cy+r*Math.sin(a)};});
+  gfx.fillStyle(0xffc46b,.95);gfx.fillPoints(pts,true);gfx.lineStyle(1,0x2a1a08,.9);gfx.strokePoints(pts,true,true);
+  gfx.fillStyle(0x2a1a08,.95);gfx.fillRect(x-4,cy-1,8,2);
+  return;
+ }
+ const tx=x+15,ty=y-24;gfx.fillStyle(0xff6f5a,.95);gfx.fillTriangle(tx,ty-6,tx-5.5,ty+4,tx+5.5,ty+4);
+ gfx.fillStyle(0x1a0c08,.95);gfx.fillRect(tx-.8,ty-2.5,1.6,3.6);gfx.fillRect(tx-.8,ty+2,1.6,1.3);
+}
+// A hovered guard shows how far its weapon reaches.
+function drawGuardReach(gfx,g){
+ const r=enemyEffectiveRange(g)*S,x=g.x*S,y=g.y*S;
+ gfx.lineStyle(1.5,0xff7a5c,.55);
+ for(const [a,b] of dashedArcs(r)){gfx.beginPath();gfx.arc(x,y,r,a,b,false);gfx.strokePath();}
+}
 // A searching guard shows a '?' and a dashed line to the spot it is checking
 // (noise, lure, body or last sighting), so players can read where it is headed.
 function drawInvestigation(gfx,g,x,y){
@@ -662,7 +685,7 @@ function renderFieldObject(){
 function drawMovePreview(){
  if(!(attackPreview?previewAvailable():movePreviewAvailable())||(!movePreview&&!attackPreview)){if(previewLabel)previewLabel.setVisible(false);obstacleLabels([]);return;}
  if(attackPreview&&!squadObservesGuard(sim,sim.state.guards[attackPreview.index])){clearPreview();obstacleLabels([]);return;}
- if(attackPreview){obstacleLabels([]);const p=attackPreview,a=sim.selection()[0],g=sim.state.guards[p.index],color=p.ok?(p.cover==='partial'?0x9ab9df:0xf1bf7c):0xff947e;overlay.lineStyle(2,color,.86);if(p.ok)overlay.lineBetween(a.x*S,a.y*S,g.x*S,g.y*S);overlay.strokeCircle(g.x*S,g.y*S,14);previewLabel.setText(attackMarkerLabel(p,isUnidentifiedSlot(a?.loadout?.slots?.[a?.loadout?.activeSlot]))).setColor(p.ok?'#f5d4a4':'#ffad98').setPosition(Math.max(44,Math.min(W-44,g.x*S)),Math.max(12,g.y*S-19)).setVisible(true);return;}
+ if(attackPreview){obstacleLabels([]);const p=attackPreview,a=sim.selection()[0],g=sim.state.guards[p.index],color=p.ok?(p.cover==='partial'?0x9ab9df:0xf1bf7c):0xff947e;overlay.lineStyle(2,color,.86);if(p.ok)overlay.lineBetween(a.x*S,a.y*S,g.x*S,g.y*S);overlay.strokeCircle(g.x*S,g.y*S,14);drawGuardReach(overlay,g);previewLabel.setText(attackMarkerLabel(p,isUnidentifiedSlot(a?.loadout?.slots?.[a?.loadout?.activeSlot]))).setColor(p.ok?'#f5d4a4':'#ffad98').setPosition(Math.max(44,Math.min(W-44,g.x*S)),Math.max(12,g.y*S-19)).setVisible(true);return;}
  const p=movePreview;if(!p.route.length){previewLabel.setVisible(false);obstacleLabels([]);return;}
  const color=p.ok?0x89e5c5:0xff947e;
  // Beyond this turn's AP: the rest of the requested route, dashed and dim.
@@ -1521,9 +1544,9 @@ function drawVents(g,s){
 const barkModes=new WeakMap(),barks=[];let barkCount=0;
 function updateBarks(s,observed){
  if(!premiumScene)return;
- s.guards.forEach((g,i)=>{const prev=barkModes.get(g);barkModes.set(g,g.mode);const line=barkFor(prev,g.mode,i*7+barkCount,g.profile?.id);if(!line||!observed.has(g))return;
+ s.guards.forEach((g,i)=>{const prev=barkModes.get(g);barkModes.set(g,g.mode);const line=barkFor(prev,g.mode,i*7+barkCount,g.profile?.id,{halt:!!g.haltWarning});if(!line||!observed.has(g))return;
   barkCount++;for(const b of barks)if(b.guard===g)b.until=Math.min(b.until,visualTime);
-  const text=premiumScene.add.text(0,0,line,{fontFamily:'monospace',fontSize:'11px',color:g.mode==='combat'?'#ffd2c8':'#fff1d0',backgroundColor:'#101a20e0',padding:{x:4,y:2}}).setOrigin(.5,1).setDepth(6);
+  const text=premiumScene.add.text(0,0,line,{fontFamily:'monospace',fontSize:'11px',color:g.haltWarning?'#ffe0a3':g.mode==='combat'?'#ffd2c8':'#fff1d0',backgroundColor:'#101a20e0',padding:{x:4,y:2}}).setOrigin(.5,1).setDepth(6);
   barks.push({guard:g,text,until:visualTime+BARK_SECONDS});});
  for(let i=barks.length-1;i>=0;i--){const b=barks[i],left=b.until-visualTime;
   if(left<=0||!s.guards.includes(b.guard)||b.guard.hp===0||!observed.has(b.guard)){b.text.destroy();barks.splice(i,1);continue;}
@@ -1683,7 +1706,7 @@ function actor(p,color,hostile=false){
  const x=p.x*S+fx.dx,y=p.y*S+fx.dy,angle=angles.get(p)??p.angle??0,cs=Math.cos(angle),sn=Math.sin(angle);
  if(!hostile)drawActionFeedback(overlay,x,y,actionFeedback.sample(p,visualTime,reducedMotion.matches));
  if(!hostile&&p.downed)drawBleed(x,y,p.bleed/(sim.state.mode==='turns'?BLEED.rounds:BLEED.seconds));
- if(premiumActor(p,hostile,fx)){gfx.fillStyle(0x080e13,.45);gfx.fillEllipse(x+2,y+4,30,22);const layer=gfx;gfx=overlay;if(hostile&&p.hp>0){if(p.mode==='suspect'||p.mode==='combat'){gfx.lineStyle(2,0xff9475);gfx.strokeCircle(x,y,20);gfx.fillStyle(0xff9475);gfx.fillRect(x-2,y-32,4,9);gfx.fillCircle(x,y-20,2);}else if(p.mode==='investigate'){gfx.lineStyle(1,0xe7c06a,.8);gfx.strokeCircle(x,y,19);drawInvestigation(gfx,p,x,y);}}else if(hostile&&p.discovered){gfx.lineStyle(2,0xef5555,.75);gfx.strokeCircle(x,y,17);}gfx=layer;return;}
+ if(premiumActor(p,hostile,fx)){gfx.fillStyle(0x080e13,.45);gfx.fillEllipse(x+2,y+4,30,22);const layer=gfx;gfx=overlay;if(hostile&&p.hp>0){if((p.mode==='suspect'||p.mode==='combat')&&!p.haltWarning){gfx.lineStyle(2,0xff9475);gfx.strokeCircle(x,y,20);gfx.fillStyle(0xff9475);gfx.fillRect(x-2,y-32,4,9);gfx.fillCircle(x,y-20,2);}else if(p.mode==='investigate'){gfx.lineStyle(1,0xe7c06a,.8);gfx.strokeCircle(x,y,19);drawInvestigation(gfx,p,x,y);}}else if(hostile&&p.discovered){gfx.lineStyle(2,0xef5555,.75);gfx.strokeCircle(x,y,17);}gfx=layer;return;}
  if(p.hp===0&&(fx.fall===null||fx.fall>=.55)){gfx.fillStyle(0x111b21,.75);gfx.fillEllipse(x,y,29,15);gfx.lineStyle(2,0x74838b,.7);gfx.lineBetween(x-8,y-5,x+8,y+5);gfx.lineBetween(x-8,y+5,x+8,y-5);return;}
  const at=(f,l)=>({x:x+f*cs-l*sn,y:y+f*sn+l*cs});
  const line=(f,l,f2,l2,width,c)=>{const a=at(f,l),b=at(f2,l2);gfx.lineStyle(width,c);gfx.lineBetween(a.x,a.y,b.x,b.y);};
@@ -1754,7 +1777,7 @@ function render(){ensureWalkArt(sim.state.agents);ensureIdleArt(sim.state.agents
  const selected=sim.selection();
  for(const a of s.agents)if(!selected.includes(a))drawAgentRoute(gfx,a,false,S);
  for(const a of selected)drawAgentRoute(gfx,a,true,S);
- for(const g of s.guards){if(!observed.has(g)){actorSprites.get(g)?.setVisible(false);continue;}actor(g,g.mode==="suspect"||g.mode==="combat"?0xce7659:0x925a50,true);gfx=overlay;drawBodySearchMarker(gfx,g,S);if(g.hp>0&&g.tacticalStep){gfx.lineStyle(2,0x9ab9df,.85);gfx.strokeCircle(g.x*S,g.y*S,20);}if(s.mode==='turns'&&patrolHesitating(g,s.turn.round)){gfx.lineStyle(2,0xe5c47d,.95);gfx.strokeCircle(g.x*S,g.y*S,23);gfx.lineBetween(g.x*S,g.y*S-29,g.x*S,g.y*S-24);}if(s.mode==='turns'&&guardDisrupted(g,s.turn.round)){gfx.lineStyle(2,0xe5c47d,.95);gfx.lineBetween(g.x*S-8,g.y*S+23,g.x*S+8,g.y*S+23);}if(g.hp>0&&g.hp<100){gfx.fillStyle(0x131b20);gfx.fillRect(g.x*S-12,g.y*S+18,24,3);gfx.fillStyle(0xdb8b6b);gfx.fillRect(g.x*S-12,g.y*S+18,24*g.hp/100,3);}gfx=base;}
+ for(const g of s.guards){if(!observed.has(g)){actorSprites.get(g)?.setVisible(false);continue;}actor(g,g.mode==="suspect"||g.mode==="combat"?0xce7659:0x925a50,true);gfx=overlay;drawBodySearchMarker(gfx,g,S);drawGuardThreat(gfx,g);if(g.hp>0&&g.tacticalStep){gfx.lineStyle(2,0x9ab9df,.85);gfx.strokeCircle(g.x*S,g.y*S,20);}if(s.mode==='turns'&&patrolHesitating(g,s.turn.round)){gfx.lineStyle(2,0xe5c47d,.95);gfx.strokeCircle(g.x*S,g.y*S,23);gfx.lineBetween(g.x*S,g.y*S-29,g.x*S,g.y*S-24);}if(s.mode==='turns'&&guardDisrupted(g,s.turn.round)){gfx.lineStyle(2,0xe5c47d,.95);gfx.lineBetween(g.x*S-8,g.y*S+23,g.x*S+8,g.y*S+23);}if(g.hp>0&&g.hp<100){gfx.fillStyle(0x131b20);gfx.fillRect(g.x*S-12,g.y*S+18,24,3);gfx.fillStyle(0xdb8b6b);gfx.fillRect(g.x*S-12,g.y*S+18,24*g.hp/100,3);}gfx=base;}
  if(s.selected===-1&&el('game').dataset.selectedNameplate)el('game').dataset.selectedNameplate='';
  s.agents.forEach((a,i)=>{const x=a.x*S,y=a.y*S;actor(a,i===0?0x68c7bb:0x6498c7);gfx=overlay;const isSelected=s.selected===-1||i===s.selected,style=operativeVisual(i,isSelected,a);const nameplate=fieldOperativeLabel(style,a,{immersive:!briefing&&s.phase==='active'&&desktopHudMedia.matches&&document.body.dataset.desktopHud==='hidden',selected:s.selected===i,zoom:view.zoom,turns:s.mode==='turns'});labels[i]?.setText(nameplate).setColor(style.textColor).setAlpha(style.alpha);const plate=nameplatePlacement(x,y,[...s.agents.filter(o=>o!==a&&o.hp>0),...s.guards.filter(g=>g.hp>0&&observed.has(g))].map(o=>({x:o.x*S,y:o.y*S})),{width:labels[i]?.displayWidth||60,height:labels[i]?.displayHeight||14,cell:S,solid:(cx,cy)=>sim.cell(cx,cy)==='#'});labels[i]?.setOrigin(.5,plate.originY).setPosition(x,plate.y);if(s.selected===i&&el('game').dataset.selectedNameplate!==nameplate)el('game').dataset.selectedNameplate=nameplate;if(a.overwatch){gfx.lineStyle(2,0xe6c578,.9);gfx.strokeCircle(x,y,22);gfx.lineBetween(x-5,y-29,x+5,y-29);}if(a.waiting){gfx.lineStyle(2,0xf2cb76);gfx.strokeCircle(x,y,22);gfx.lineBetween(x-4,y-28,x-4,y-21);gfx.lineBetween(x+4,y-28,x+4,y-21);}if(a.hp>0&&!a.downed)drawOperativeSelection(gfx,x,y,style,isSelected,ambientPulse(visualTime,reducedMotion.matches));if(s.carrier===i){gfx.fillStyle(0xf2cc70);gfx.fillRect(x+8,y-13,9,8);}if(a.hp<a.maxHp){gfx.fillStyle(0x10191f);gfx.fillRect(x-15,y+17,30,4);gfx.fillStyle(0x6bc6a4);gfx.fillRect(x-15,y+17,30*a.hp/a.maxHp,4);}if(a.exposure>0){gfx.fillStyle(0x171b20);gfx.fillRect(x-17,y-24,34,5);gfx.fillStyle(0xf3ab52);gfx.fillRect(x-17,y-24,34*a.exposure,5);}gfx=base;});
  gfx=overlay;

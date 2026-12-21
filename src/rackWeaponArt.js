@@ -1,10 +1,14 @@
 import {weaponDefinition} from './loadout.js';
+import {mountWeaponPatina} from './weaponPatina.js';
 // Compact labels are model-specific. These are game catalog names, not an
 // assessment of a real weapon. No hidden model is inferred from a serial.
 const SHORT=Object.freeze({service:'Glock 18',sidearm:'Beretta 92',kyonshang:'Kyonshang',glock17:'Glock 17',p226:'P226',usp:'USP',mp5:'MP5',uzi:'Uzi',p90:'P90',mp7:'MP7','veil-4':'Veil-4','cobre-9':'Cobre 9','torque-38':'Torque .38','rata-9':'Rata-9'});
 // Add only individually reviewed transparent runtime assets here. Existing
 // catalog family cards are deliberately not accepted as model cutouts.
 export const APPROVED_RACK_ART=Object.freeze({});
+// Art specifically authored for the mounted display, never the dossier.
+const RACK_ART_ROOT='https://pub-f0be1794299649a098887e77cc80047e.r2.dev/art/armory/rack-sprites/v1/';
+export const RACK_DISPLAY_ART=Object.freeze(Object.fromEntries(['glock17','p226','mp5'].map(id=>[id,RACK_ART_ROOT+id+'-rack-v1.webp'])));
 export function rackVisualIdentity(visibleModel){
  const model=weaponDefinition(visibleModel);
  if(!model)return {model:null,label:'Sin identificar',family:'unknown',art:null};
@@ -26,9 +30,18 @@ export function mountRackCutout(sprite,identity){
  const image=sprite.ownerDocument.createElement('img');
  image.alt='';image.className='depot-rack-cutout';image.hidden=true;
  image.addEventListener('load',()=>{
-  if(!image.naturalWidth||!image.naturalHeight){image.remove();return;}
+  if(!image.naturalWidth||!image.naturalHeight||(identity.artRatio&&Math.abs(image.naturalWidth/image.naturalHeight-identity.artRatio)>.025)){image.remove();return;}
   image.hidden=false;sprite.dataset.artState='model';
  },{once:true});
  image.addEventListener('error',()=>{image.remove();},{once:true});
  sprite.append(image);image.src=identity.art;
+}
+
+// Start the existing individual SVG first: failed, absent or slow remote art
+// never leaves a blank slot. Only physical rack buttons call this function.
+export function mountRackDisplayArt(sprite,identity,seed,uses=0){
+ if(identity.model)sprite.dataset.visibleModel=identity.model;
+ mountWeaponPatina(sprite,identity.family,seed,uses);
+ const art=Object.hasOwn(RACK_DISPLAY_ART,identity.model)?RACK_DISPLAY_ART[identity.model]:null;
+ if(art)mountRackCutout(sprite,{...identity,art,artRatio:480/256});
 }

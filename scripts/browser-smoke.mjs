@@ -2872,7 +2872,10 @@ try{
   assert.equal(await patronPage.locator('[data-side-job="rook-docks"]').count(),0);
   const files=patronPage.locator('.nexo-file-index select');
   assert.equal(await patronPage.locator('[data-nexo-dossier]:visible').count(),1);
-  assert.equal(await files.inputValue(),'main');
+  // Helix needs reputation 15: the archive opens on the contract that can be taken.
+  assert.equal(await files.inputValue(),'job:rook-warehouse');
+  assert.ok(await patronPage.locator('[data-side-job="rook-warehouse"]').isVisible());
+  await files.selectOption('main');
   await patronPage.getByRole('button',{name:'Expediente siguiente'}).click();
   assert.equal(await patronPage.locator('[data-nexo-dossier]:visible').count(),1);
   const previousFile=patronPage.getByRole('button',{name:'Expediente anterior'}),nextFile=patronPage.getByRole('button',{name:'Expediente siguiente'});

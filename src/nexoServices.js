@@ -131,7 +131,11 @@ export function createNexoServices(dialog,{getWallet,allowed,identify,maintain,o
   if(!files.length)return;
   const keys=files.map(file=>file.dataset.closedJob?'closed:'+file.dataset.closedJob:file.dataset.sideJob?'job:'+file.dataset.sideJob:file.dataset.nexoDossier);
   let index=keys.indexOf(selectedFile);
-  if(index<0)index=Math.max(0,keys.indexOf('funding'));
+  // A fresh visit opens on what can be acted on: the advance file first,
+  // then the first open dossier, not a plot that reputation still locks.
+  if(index<0)index=keys.indexOf('funding');
+  if(index<0)index=files.findIndex(file=>!file.dataset.locked&&!file.dataset.closedJob);
+  if(index<0)index=0;
   const shelf=doc.createElement('nav');shelf.className='nexo-file-index';shelf.setAttribute('aria-label','Archivo de encargos');
   const label=doc.createElement('label'),indexCaption=doc.createElement('span');indexCaption.className='nexo-index-caption';indexCaption.textContent='ARCHIVO / EXPEDIENTES';label.append(indexCaption);
   const picker=doc.createElement('select');picker.setAttribute('aria-label','Elegir expediente');
@@ -176,7 +180,7 @@ export function createNexoServices(dialog,{getWallet,allowed,identify,maintain,o
    const note=doc.createElement('small');
    if(!board){name.textContent='Canal no disponible';brief.textContent='No se ha podido consultar el expediente.';}
    else if(board.kind==='main'||board.kind==='followup'){
-    name.textContent=board.title;brief.textContent=board.locked?campaignLockedBrief(board.locked):board.brief;
+    name.textContent=board.title;brief.textContent=board.locked?campaignLockedBrief(board.locked):board.brief;if(board.locked)card.dataset.locked='reputation';
     note.textContent=(board.kind==='main'?'Trama principal · ':'Seguimiento · ')+(board.locked?'Requiere reputación '+board.locked.required:'Despliegue desde Operaciones');
    }else{
     name.textContent=board.kind==='decision'?'Decisión pendiente':'Expediente cerrado';

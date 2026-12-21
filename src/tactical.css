@@ -1165,26 +1165,60 @@ body[data-deployment=selection] #hub-hideout-panel{margin:0;padding:0;border:0}
 }
 @media(prefers-reduced-motion:no-preference){.hideout-object-label{transition:opacity .15s ease}}
 
-/* One compact, always-available alternative to the four scene objects. */
-body[data-deployment=selection] #mission-selection .hideout-direct-access{
- display:flex;flex-wrap:wrap;justify-content:center;gap:4px 12px;margin:6px 0 12px;
+/* The hideout dock: every room of the scene, plus the two founders, as one
+   instrument panel. Icon, name and a quiet hint; the room lights up in the
+   scene while its entry is pointed at (hideoutDock.js). */
+body[data-deployment=selection] #mission-selection .hideout-dock{
+ display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:4px 10px;margin:6px 0 12px;
 }
-body[data-deployment=selection] #mission-selection .hideout-direct-access button{
- display:inline-flex;align-items:center;justify-content:center;gap:6px;
- width:auto;min-width:0;min-height:44px;margin:0;padding:5px 10px;
- background:transparent;border:0;border-bottom:1px solid #85765175;
- border-radius:0;color:#e5dfcd;font-size:12px;box-shadow:none;
+body[data-deployment=selection] #mission-selection .hideout-dock .dock-rooms,body[data-deployment=selection] #mission-selection .hideout-dock .dock-crew{display:flex;flex-wrap:wrap;justify-content:center;gap:2px}
+body[data-deployment=selection] #mission-selection .hideout-dock .dock-crew{padding-left:10px;border-left:1px solid #d5bd8538}
+body[data-deployment=selection] #mission-selection .hideout-dock button{
+ position:relative;display:inline-flex;align-items:center;gap:9px;
+ width:auto;min-width:0;min-height:48px;margin:0;padding:6px 12px 6px 10px;
+ background:transparent;border:0;border-radius:3px;box-shadow:none;
+ color:#e5dfcd;text-align:left;white-space:nowrap;cursor:pointer;
 }
-body[data-deployment=selection] #mission-selection .hideout-direct-access button:hover{
- color:#f3d9a1;border-bottom-color:#d5bd85;background:#d5bd850c;
+body[data-deployment=selection] #mission-selection .hideout-dock button::after{
+ content:"";position:absolute;left:12px;right:12px;bottom:2px;height:2px;border-radius:1px;
+ background:linear-gradient(90deg,transparent,#e2c58a,transparent);opacity:0;transform:scaleX(.4);
 }
+body[data-deployment=selection] #mission-selection .hideout-dock button:is(:hover,:focus-visible){background:linear-gradient(180deg,#d5bd8510,#d5bd8524)}
+body[data-deployment=selection] #mission-selection .hideout-dock button:is(:hover,:focus-visible)::after{opacity:1;transform:none}
+body[data-deployment=selection] #mission-selection .hideout-dock button:focus-visible{outline:2px solid #f3d9a1;outline-offset:1px}
+body[data-deployment=selection] #mission-selection .hideout-dock .dock-icon{flex:none;width:22px;height:22px;fill:none;stroke:#c7ad75;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+body[data-deployment=selection] #mission-selection .hideout-dock button:is(:hover,:focus-visible) .dock-icon{stroke:#f6dba3;filter:drop-shadow(0 0 5px #f4c96f88)}
+body[data-deployment=selection] #mission-selection .hideout-dock .dock-text{display:grid;gap:1px;line-height:1.15}
+body[data-deployment=selection] #mission-selection .hideout-dock .dock-text strong{font-size:13px;font-weight:600;letter-spacing:.015em;color:#ecdfc4}
+body[data-deployment=selection] #mission-selection .hideout-dock .dock-text small{font-size:10.5px;letter-spacing:.03em;color:#8f9e97}
+body[data-deployment=selection] #mission-selection .hideout-dock button:is(:hover,:focus-visible) .dock-text strong{color:#fff2d6}
+body[data-deployment=selection] #mission-selection .hideout-dock button:is(:hover,:focus-visible) .dock-text small{color:#c4b48e}
+body[data-deployment=selection] #mission-selection .hideout-dock .dock-avatar{
+ position:relative;flex:none;width:34px;height:34px;border-radius:50%;overflow:hidden;
+ border:1px solid #d5bd8599;background:radial-gradient(circle at 50% 35%,#2a3a3a,#121a1b);
+ box-shadow:0 0 0 2px #0d1312,0 2px 8px #000a;
+}
+body[data-deployment=selection] #mission-selection .hideout-dock .dock-avatar canvas{display:block;width:100%;height:100%;opacity:0}
+body[data-deployment=selection] #mission-selection .hideout-dock .dock-avatar[data-art=ready] canvas{opacity:1}
+body[data-deployment=selection] #mission-selection .hideout-dock .dock-avatar:not([data-art=ready])::before{content:attr(data-initial);position:absolute;inset:0;display:grid;place-items:center;font:600 14px Georgia,serif;color:#e2c58a}
+body[data-deployment=selection] #mission-selection .hideout-dock button:is(:hover,:focus-visible) .dock-avatar{border-color:#f3d9a1;box-shadow:0 0 0 2px #0d1312,0 0 12px #f4c96f66}
+@media(prefers-reduced-motion:no-preference){
+ body[data-deployment=selection] #mission-selection .hideout-dock button,body[data-deployment=selection] #mission-selection .hideout-dock button::after,body[data-deployment=selection] #mission-selection .hideout-dock .dock-icon{transition:background .16s,opacity .16s,transform .2s ease,stroke .16s,filter .16s}
+}
+@media(max-width:1279px){body[data-deployment=selection] #mission-selection .hideout-dock .dock-crew .dock-text{display:none}body[data-deployment=selection] #mission-selection .hideout-dock .dock-crew button{padding:6px}}
+@media(max-width:1099px){body[data-deployment=selection] #mission-selection .hideout-dock .dock-rooms .dock-text small{display:none}}
+/* The scene answers the dock: the object glows and names itself. */
+#hub-hideout-panel .hideout-hotspot[data-dock-hover]::before{opacity:1}
+#hub-hideout-panel .hideout-hotspot[data-dock-hover] .hideout-object-label{opacity:1}
 #mission-selection:has(#hub-operations-panel:not([hidden])) #hub-open-operations{display:none!important}
 #mission-selection:has(#hub-hideout-panel:not([data-comms-state="quiet"])) #hub-open-comms::before{
- content:"";width:7px;height:7px;flex:none;border-radius:50%;background:#a7e4c3;box-shadow:0 0 8px #8ee4b6;
+ content:"";position:absolute;left:27px;top:9px;width:7px;height:7px;border-radius:50%;background:#a7e4c3;box-shadow:0 0 0 2px #101615,0 0 8px #8ee4b6;
 }
 @media(max-width:480px){
- body[data-deployment=selection] #mission-selection .hideout-direct-access{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 6px}
- body[data-deployment=selection] #mission-selection .hideout-direct-access button{width:100%;padding:5px 3px}
+ body[data-deployment=selection] #mission-selection .hideout-dock .dock-rooms{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}
+ body[data-deployment=selection] #mission-selection .hideout-dock .dock-crew{border-left:0;padding-left:0}
+ body[data-deployment=selection] #mission-selection .hideout-dock button{width:100%;padding:5px 6px}
+ body[data-deployment=selection] #mission-selection .hideout-dock .dock-text small{display:none}
  #hub-hideout-panel [data-hideout-target="open-contract-board"] .hideout-object-label{left:auto;right:3px;transform:none}
  #hub-hideout-panel [data-hideout-target="open-stock-selection"] .hideout-object-label{left:3px;transform:none}
 }

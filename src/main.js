@@ -77,6 +77,7 @@ const musicAudio=makeMusicAudio();
 const cueTracker=makeCueTracker(),fieldAudio=makeFieldAudio(effectsOutput);
 import {CLASSIC,makeOperation,parseOperationCode,randomOperationCode} from './operation.js';
 import {AP_COST} from './turns.js';
+import {mountHideoutDock,paintDockAvatar} from './hideoutDock.js';
 import {barkFor,BARK_SECONDS} from './barks.js';
 import {PERKS} from './perks.js';
 import {NOISE,NOISE_VISIBLE,SMOKE,BLEED} from './noise.js';
@@ -270,6 +271,7 @@ function publishOperativePortrait(i,kind){
  const portrait=founderPortraits[i];
  portrait.dataset.portraitArt=kind;
  syncFieldPortraits();
+ paintDockAvatar(el(['hub-vega','hub-echo'][i]),portrait);
  const badge=el('briefing-'+i).querySelector('.op-badge');
  if(badge){
   const preview=document.createElement('canvas');preview.width=preview.height=112;
@@ -1359,6 +1361,7 @@ el('open-contract-board').onclick=()=>openMarket('contracts');
   if(!briefing||!selectingMission||document.querySelector('dialog[open]'))return;
   clinic.open();
  };
+ mountHideoutDock(document.querySelector('.hideout-dock'),el('hideout-scene'));
  for(const [index,name] of ['vega','echo'].entries())el('hub-'+name).onclick=()=>{
   if(!briefing||!selectingMission||el('operative-dossier').open||el('fixer-market').open||el('squad-stock').open||!sim.state.agents[index])return;
   openDossier(index,'stats','hideout');

@@ -76,3 +76,11 @@ test('identifying a unit also reveals its parts',()=>{
  assert.match(nexoServiceReceipt(plain,1,'identify'),/Todo de serie/);
  assert.doesNotMatch(nexoServiceReceipt(planMaintenance(done.record,1,done.record.weaponInstances.items.find(i=>i.serial===1).condition),1,'maintain'),/Piezas/);
 });
+
+test('the workshop bench lists the parts that change how a weapon shoots',()=>{
+ const w=fixture();
+ assert.deepEqual(nexoServiceRows(w,'maintain')[0].parts,[]);
+ w.weaponInstances.items[1].traits=['heavy-trigger','fitted-barrel'];
+ assert.deepEqual(nexoServiceRows(w,'maintain')[0].parts,[{label:'Gatillo duro',effect:'−1 daño',good:false},{label:'Cañón ajustado',effect:'+0,5 alcance',good:true}]);
+ assert.equal(nexoServiceRows(w,'identify')[0].parts,undefined,'unknown units reveal nothing');
+});

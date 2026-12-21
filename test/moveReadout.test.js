@@ -16,3 +16,7 @@ test('each piece of the readout gets its role',()=>{
  assert.deepEqual(readoutSegments('4 AP · 3.0 u · 2 AP restantes · Silencioso · Amenazas observadas: 1 sin protección').map(([k])=>k),['cost','distance','remaining','quiet','danger']);
  assert.deepEqual(readoutSegments('6 AP · 9.0 u · AP insuficientes').map(([k])=>k),['cost','distance','bad']);
 });
+
+test('tap and click confirmation prompts are routine hints',()=>{
+ for(const prefix of ['Toca','Haz clic'])assert.deepEqual(readoutSegments('2 AP · '+prefix+' de nuevo para confirmar').map(([kind])=>kind),['cost','hint']);
+});

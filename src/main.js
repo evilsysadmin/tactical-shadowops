@@ -1913,7 +1913,7 @@ function handleTap(p){if(sessionLocked())return;if(sim.state.phase!=='active'||(
  if(touch||plan?.partial){
   if(!plan?.ok){touchCandidate=null;return;}
   const stamp=[sim.state.selected,plan.available,plan.ap,!!plan.partial].join('|');
-  if(!previous||previous.enemy!==undefined||previous.stamp!==stamp||Math.hypot(previous.x-x,previous.y-y)>.24){touchCandidate={x,y,stamp};el('move-preview').textContent+=' · '+(touch?'Toca':'Haz clic')+' de nuevo para confirmar';return;}
+  if(!previous||previous.enemy!==undefined||previous.stamp!==stamp||Math.hypot(previous.x-x,previous.y-y)>.24){touchCandidate={x,y,stamp};const readout=el('move-preview');renderReadout(readout,readoutSegments(readout.textContent+' · '+(touch?'Toca':'Haz clic')+' de nuevo para confirmar'));return;}
   x=previous.x;y=previous.y;
  }
  clearPreview();

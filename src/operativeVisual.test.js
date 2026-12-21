@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {operativeVisual,drawOperativeSelection} from './operativeVisual.js';
+import {operativeVisual,drawOperativeSelection,nameplatePlacement,plateWallShare,NAMEPLATE_WALL_LIMIT} from './operativeVisual.js';
 const agent={name:'Vega',hp:100};
 test('active operatives have distinct accent colors and stronger selection cues',()=>{
  const a=operativeVisual(0,true,agent),b=operativeVisual(1,true,{...agent,name:'Echo'}),idle=operativeVisual(0,false,agent);
@@ -40,4 +40,26 @@ test('a wide nameplate steps aside for a unit further off to the side',async()=>
  assert.equal(nameplatePlacement(100,100,teammate).originY,0,'a bare name clears a teammate 56 px away');
  assert.deepEqual(nameplatePlacement(100,100,teammate,{width:142,height:24}),{y:100-NAMEPLATE_OFFSET,originY:1},'the wide immersive plate would cover them');
  assert.equal(nameplatePlacement(100,100,[{x:260,y:156}],{width:142,height:24}).originY,0,'beyond the plate width it stays below');
+});
+
+test('a nameplate climbs above when furniture fills the space below',()=>{
+ const S=32,wall=new Set(['2,3']),solid=(cx,cy)=>wall.has(cx+','+cy);
+ // Operative in cell (2,2): the plate below (y=80+29) lands on wall cell (2,3).
+ assert.ok(plateWallShare(80,109,60,14,solid,S)>NAMEPLATE_WALL_LIMIT);
+ assert.deepEqual(nameplatePlacement(80,80,[],{width:60,height:14,solid,cell:S}),{y:51,originY:1});
+ // Open floor below keeps the default.
+ assert.deepEqual(nameplatePlacement(80,40,[],{width:60,height:14,solid,cell:S}),{y:69,originY:0});
+ // Without map data nothing changes.
+ assert.deepEqual(nameplatePlacement(80,80,[],{width:60,height:14}),{y:109,originY:0});
+});
+test('walls never push a nameplate onto a unit, and a worse spot above is refused',()=>{
+ const S=32,solid=(cx,cy)=>cy===3||cy===1;
+ assert.deepEqual(nameplatePlacement(80,80,[{x:80,y:40}],{width:60,height:14,solid,cell:S}),{y:109,originY:0});
+ assert.deepEqual(nameplatePlacement(80,80,[],{width:60,height:14,solid,cell:S}),{y:109,originY:0});
+});
+test('wall share is the covered fraction of the plate',()=>{
+ const all=()=>true,none=()=>false;
+ assert.equal(plateWallShare(50,10,40,10,all,16),1);
+ assert.equal(plateWallShare(50,10,40,10,none,16),0);
+ assert.equal(plateWallShare(32,0,32,16,(cx)=>cx===2,16),.5);
 });

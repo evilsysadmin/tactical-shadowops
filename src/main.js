@@ -137,7 +137,8 @@ import {loadDirectionalAim,directionalAimPose,weaponPoseClass} from './direction
 import {encounterTier,encounterSeed} from './encounterTier.js';
 import {crewWording} from './crewWording.js';
 import {freeOperationLock,freeOperationLockLabel} from './scenarioAccess.js';
-import {takeLaunchParams,launchUrl,rememberLaunch,goToUrl} from './launchParams.js';
+import {takeLaunchParams,launchUrl,rememberLaunch,goToUrl,navigateWithParams,launchSource} from './launchParams.js';
+import {mountMainMenu,mainMenuSummary,shouldShowMainMenu,markMainMenuSeen,FRESH_START_KEY,MAIN_MENU_ART} from './mainMenu.js';
 // Interface copy names the crew actually deployed against (see crewWording).
 function crew(text){return crewWording(text,sim?.state?.guards);}
 const S=48;
@@ -1439,15 +1440,34 @@ el('free-operations').open=campaignStage===null&&!followupId&&!sideSelection.req
 function refreshMaintenanceStock(){renderSquadStock(el('stock-list'),readEconomy(deploymentStorage()),captureDeployment(sim),{rackStorage:deploymentStorage(),upgrade:(serial,id,expectedTraits)=>{if(!briefing||!el('squad-stock').open)return;const result=upgradeEquipmentUnit(deploymentStorage(),serial,id,expectedTraits);if(!result.accepted)window.alert(result.reason==='funds'?'Fondos insuficientes para el trabajo de taller.':'No se pudo hacer el trabajo de taller.');refreshMaintenanceStock();renderEconomyBalance();sync();},mark:(serial,next,expected)=>{if(!briefing||!el('squad-stock').open)return;const storage=deploymentStorage();const named=next.nickname.trim()===expected.nickname||renameEquipmentUnit(storage,serial,next.nickname,expected.nickname).accepted;const tagged=next.tag===expected.tag||tagEquipmentUnit(storage,serial,next.tag,expected.tag).accepted;if(!named||!tagged)window.alert('No se pudo guardar el alias o la marca. Comprueba el ejemplar y el texto.');refreshMaintenanceStock();renderEconomyBalance();sync();},identify:(serial,cost)=>{if(!briefing||!el('squad-stock').open)return;const result=identifyEquipmentUnit(deploymentStorage(),serial,cost);if(!result.accepted)window.alert('No se pudo identificar el arma. Comprueba los fondos y el estado del equipo.');refreshMaintenanceStock();renderEconomyBalance();sync();},maintain:(serial,condition)=>{if(!briefing||!el('squad-stock').open)return;const result=maintainEquipmentUnit(deploymentStorage(),serial,condition);if(!result.accepted)window.alert('No se pudo completar el mantenimiento. Comprueba los fondos y el estado del equipo.');refreshMaintenanceStock();renderEconomyBalance();sync();}});}
 function openStock(){const dialog=el('squad-stock');if(!briefing||dialog.open||el('operative-dossier').open||el('fixer-market').open)return;clearPreview();refreshMaintenanceStock();dialog.showModal();}
 for(const id of ['open-stock-selection','open-stock-briefing'])el(id).onclick=openStock;
+// New game: wipe this squad's progress (keeping audio preferences), mark the
+// fresh start so an account copy is replaced rather than offered back, and
+// land in the hideout with the starter squad.
+function startNewGame(){
+ const storage=deploymentStorage(),previous=abandoning;
+ abandoning=true;
+ const result=resetLocalProgress(storage);
+ if(!result.ok){abandoning=previous;return result;}
+ try{storage.setItem(FRESH_START_KEY,JSON.stringify({at:Date.now()}));}catch{}
+ markMainMenuSeen(sessionStorage);
+ void navigateWithParams(new URLSearchParams());
+ return result;
+}
 el('reset-local-progress').onclick=()=>{
  if(!briefing||!selectingMission)return;
- if(!window.confirm('¿Empezar desde cero? Se eliminará todo el progreso local de Tactical ShadowOps de este navegador. No se puede deshacer.'))return;
- const result=resetLocalProgress(deploymentStorage());
- if(!result.ok){el('reset-progress-status').textContent=result.restored?'No se pudo borrar el progreso; se conservaron los datos.':'No se pudo completar el borrado. Revisa los permisos de almacenamiento del navegador.';return;}
- abandoning=true;
- const url=new URL(location.href);url.search='';url.hash='';
- location.replace(url.href);
+ if(!window.confirm('¿Empezar desde cero? Se eliminará todo el progreso de esta escuadra. No se puede deshacer.'))return;
+ const result=startNewGame();
+ if(!result.ok)el('reset-progress-status').textContent=result.restored?'No se pudo borrar el progreso; se conservaron los datos.':'No se pudo completar el borrado. Revisa los permisos de almacenamiento del navegador.';
 };
+// The cloud boot has already consumed a fresh-start mark; drop any leftover.
+try{deploymentStorage().removeItem(FRESH_START_KEY);}catch{}
+// After the rest of the start-up, so a pending debrief or a blocked legacy
+// save keeps priority over the title screen.
+if(shouldShowMainMenu(launchSource(),sessionStorage))setTimeout(()=>{
+ if(!el('report').hidden||legacyRealtimeBlocked||document.querySelector('dialog[open]'))return;
+ mountMainMenu(document,{summary:mainMenuSummary(deploymentStorage(),{scenarioTitle:id=>scenarioById(id)?.title}),art:MAIN_MENU_ART,
+  onContinue:()=>markMainMenuSeen(sessionStorage),onNewGame:startNewGame});
+},0);
 const missionDetails=el('mobile-mission-details'),missionIntel=el('mission-phase').parentElement;
 function setMissionDetails(open){missionIntel.dataset.details=String(open);missionDetails.setAttribute('aria-expanded',String(open));}
 missionDetails.addEventListener('click',()=>setMissionDetails(missionDetails.getAttribute('aria-expanded')!=='true'));

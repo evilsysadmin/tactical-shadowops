@@ -1,0 +1,85 @@
+import {readEconomy} from './economy.js';
+// Title screen shown when the player opens Tactical from scratch: continue
+// the current squad, or wipe it and start a new game. In-game navigation,
+// reloads and back/forward go straight to the game.
+export const MENU_SEEN_KEY='tactical-shadowops.main-menu.v1';
+export const FRESH_START_KEY='tactical-shadowops.fresh-start.v1';
+export const FRESH_START_TTL=600000;
+export const MAIN_MENU_ART='https://pub-f0be1794299649a098887e77cc80047e.r2.dev/art/hideout/v2/hideout-crew.webp';
+const MISSION_KEY='tactical-shadowops.mission.v1';
+
+export function mainMenuSummary(storage,{scenarioTitle=id=>id}={}){
+ let wallet=null,mission=null;
+ try{wallet=readEconomy(storage);}catch{}
+ try{
+  const save=JSON.parse(storage?.getItem(MISSION_KEY));
+  if(typeof save?.scenario==='string'&&save.sim?.state)mission={title:scenarioTitle(save.scenario)||'Operación en curso',round:Number.isSafeInteger(save.sim.state.turn?.round)?save.sim.state.turn.round:null};
+ }catch{}
+ const operations=Number.isSafeInteger(wallet?.settled)?wallet.settled:0;
+ return {hasProgress:operations>0||mission!==null,operations,balance:Number.isFinite(wallet?.balance)?wallet.balance:null,
+  reputation:Number.isFinite(wallet?.mercenary?.reputation)?wallet.mercenary.reputation:0,mission};
+}
+// Show once per tab, only on a fresh visit (nothing handed over by the URL,
+// the gate, sessionStorage or this history entry).
+export function shouldShowMainMenu(source,session){
+ if(source!=='fresh')return false;
+ try{return session?.getItem(MENU_SEEN_KEY)!=='seen';}catch{return true;}
+}
+export function markMainMenuSeen(session){try{session?.setItem(MENU_SEEN_KEY,'seen');}catch{}}
+export function freshStartPending(storage,now=Date.now()){
+ try{const value=JSON.parse(storage?.getItem(FRESH_START_KEY));return Number.isFinite(value?.at)&&now-value.at>=0&&now-value.at<FRESH_START_TTL;}catch{return false;}
+}
+
+const node=(doc,tag,className,text)=>{const n=doc.createElement(tag);if(className)n.className=className;if(text!==undefined)n.textContent=text;return n;};
+const credits=n=>n.toLocaleString('es-ES')+' CR';
+
+export function mountMainMenu(doc,{summary,onContinue,onNewGame,art}){
+ const dialog=node(doc,'dialog','main-menu');dialog.id='main-menu';dialog.setAttribute('aria-labelledby','main-menu-title');
+ if(art)dialog.style.setProperty('--menu-art',`url("${art}")`);
+ const shell=node(doc,'div','main-menu-shell');
+ const brand=node(doc,'header','main-menu-brand');
+ const kicker=node(doc,'small','main-menu-kicker','SHADOWOPS · OPERACIONES TÁCTICAS');
+ const title=node(doc,'h1','main-menu-title','Tactical');title.id='main-menu-title';
+ brand.append(kicker,title,node(doc,'p','main-menu-tagline','Dos operativos, un piso franco y trabajos de baja estofa. El renombre se gana encargo a encargo.'));
+
+ const card=node(doc,'section','main-menu-save');card.setAttribute('aria-label','Partida actual');
+ if(summary.hasProgress){
+  card.append(node(doc,'h2','','Partida actual'));
+  const facts=node(doc,'dl','main-menu-facts');
+  for(const [label,value] of [['Fondos',summary.balance===null?'—':credits(summary.balance)],['Renombre',String(summary.reputation)],['Operaciones',String(summary.operations)]]){
+   const cell=node(doc,'div');cell.append(node(doc,'dt','',label),node(doc,'dd','',value));facts.append(cell);
+  }
+  card.append(facts);
+  if(summary.mission)card.append(node(doc,'p','main-menu-mission','Misión en curso · '+summary.mission.title+(summary.mission.round?' · turno '+summary.mission.round:'')));
+ }else card.append(node(doc,'h2','','Escuadra nueva'),node(doc,'p','main-menu-note','Vega y Echo esperan en el piso franco con la dotación inicial.'));
+
+ const actions=node(doc,'nav','main-menu-actions');actions.setAttribute('aria-label','Menú principal');
+ const primary=node(doc,'button','main-menu-primary',summary.mission?'Continuar misión':summary.hasProgress?'Continuar':'Empezar');
+ primary.type='button';primary.dataset.menuAction='continue';
+ const fresh=node(doc,'button','main-menu-secondary','Nueva partida');fresh.type='button';fresh.dataset.menuAction='new-game';
+ actions.append(primary);if(summary.hasProgress)actions.append(fresh);
+
+ const confirm=node(doc,'section','main-menu-confirm');confirm.hidden=true;confirm.setAttribute('role','alertdialog');confirm.setAttribute('aria-labelledby','main-menu-confirm-title');
+ const confirmTitle=node(doc,'h2','','¿Empezar una partida nueva?');confirmTitle.id='main-menu-confirm-title';
+ const wipe=node(doc,'button','main-menu-danger','Borrar y empezar de cero');wipe.type='button';wipe.dataset.menuAction='confirm-new-game';
+ const back=node(doc,'button','main-menu-secondary','Volver');back.type='button';back.dataset.menuAction='cancel-new-game';
+ const status=node(doc,'p','main-menu-status');status.setAttribute('role','status');
+ const confirmActions=node(doc,'div','main-menu-confirm-actions');confirmActions.append(wipe,back);
+ confirm.append(confirmTitle,node(doc,'p','','Se borran los fondos, el arsenal, el personal, la campaña y los récords de esta escuadra'+(summary.mission?', y se abandona la misión en curso':'')+'. Si guardas la partida en tu cuenta, también se sustituye allí. No se puede deshacer.'),confirmActions,status);
+
+ shell.append(brand,card,actions,confirm);dialog.append(shell);doc.body.append(dialog);
+ const close=()=>{if(dialog.open)dialog.close();dialog.remove();};
+ primary.onclick=()=>{close();onContinue?.();};
+ fresh.onclick=()=>{actions.hidden=true;card.hidden=true;confirm.hidden=false;back.focus();};
+ back.onclick=()=>{confirm.hidden=true;actions.hidden=false;card.hidden=false;status.textContent='';fresh.focus();};
+ wipe.onclick=()=>{
+  wipe.disabled=back.disabled=true;
+  const result=onNewGame?.();
+  if(result&&result.ok===false){wipe.disabled=back.disabled=false;status.textContent=result.restored?'No se pudo borrar la partida; se conservaron los datos.':'No se pudo completar el borrado. Revisa los permisos de almacenamiento del navegador.';}
+  else status.textContent='Preparando una escuadra nueva…';
+ };
+ // Escape is "continue", never an accidental wipe.
+ dialog.addEventListener('cancel',event=>{event.preventDefault();if(!confirm.hidden){back.click();return;}primary.click();});
+ dialog.showModal();primary.focus();
+ return {dialog,close};
+}

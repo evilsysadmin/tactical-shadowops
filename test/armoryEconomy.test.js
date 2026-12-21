@@ -16,24 +16,24 @@ test('migration grants existing assigned models only once and ignores unknown mo
  assert.deepEqual(normalizeWeaponLicenses(['mp5','mp5','unknown','__proto__']),['kyonshang','mp5']);
 });
 test('purchase is immutable, affordable, idempotent and preserves unrelated wallet fields',()=>{
- const wallet={balance:1000,issued:2,settled:1,ownedWeapons:['service','sidearm','kyonshang']};
+ const wallet={balance:3000,issued:2,settled:1,ownedWeapons:['service','sidearm','kyonshang']};
  const first=purchaseWeapon(wallet,'mp5');assert.equal(first.accepted,true);
- assert.equal(first.record.balance,350);assert.equal(wallet.balance,1000);assert.equal(first.record.issued,2);
+ assert.equal(first.record.balance,1050);assert.equal(wallet.balance,3000);assert.equal(first.record.issued,2);
  assert.deepEqual(first.record.ownedWeapons,['service','sidearm','kyonshang','mp5']);
  for(const [id,reason] of [['mp5','owned'],['p90','funds'],['missing','unknown']]){
   const rejected=purchaseWeapon(first.record,id);assert.equal(rejected.accepted,false);assert.equal(rejected.reason,reason);assert.equal(rejected.record,first.record);
  }
  assert.equal(weaponPurchasePlan({balance:-1},'mp5').reason,'invalid-balance');
- assert.equal(purchaseWeapon({balance:650},'mp5').record.balance,0);
+ assert.equal(purchaseWeapon({balance:1950},'mp5').record.balance,0);
 });
 
 test('resale refunds 60 percent and removes a shared license without creating credits',()=>{
- const initial={balance:1000,issued:2,settled:1,ownedWeapons:['service','sidearm','kyonshang']};
+ const initial={balance:3000,issued:2,settled:1,ownedWeapons:['service','sidearm','kyonshang']};
  const bought=purchaseWeapon(initial,'mp5').record;
- assert.equal(weaponResalePrice('mp5'),390);
- const sale=sellWeapon(bought,'mp5');assert.equal(sale.accepted,true);assert.equal(sale.refund,390);
- assert.equal(sale.record.balance,740);assert.equal(sale.record.issued,2);assert.equal(sale.record.settled,1);
- assert.deepEqual(sale.record.ownedWeapons,initial.ownedWeapons);assert.equal(bought.balance,350);
+ assert.equal(weaponResalePrice('mp5'),1170);
+ const sale=sellWeapon(bought,'mp5');assert.equal(sale.accepted,true);assert.equal(sale.refund,1170);
+ assert.equal(sale.record.balance,2220);assert.equal(sale.record.issued,2);assert.equal(sale.record.settled,1);
+ assert.deepEqual(sale.record.ownedWeapons,initial.ownedWeapons);assert.equal(bought.balance,1050);
  assert.equal(sellWeapon(sale.record,'mp5').reason,'not-owned');
  assert.equal(sellWeapon(bought,'kyonshang').reason,'starter');
  assert.equal(weaponSalePlan(bought,'missing').reason,'unknown');

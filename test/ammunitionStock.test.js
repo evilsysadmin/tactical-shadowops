@@ -33,6 +33,8 @@ test('stock transactions survive reload and mission rewards with the existing wa
  assert.ok(buyAccessoryLicense(s,'optic').accepted);
  const run=beginEconomyRun(s);assert.ok(settleEconomyRun(s,run,{success:true}).accepted);
  assert.equal(readEconomy(s).ammoStock[id],2);
+ // NEXO's shelf rotated after the operation; restock this lot to test persistence.
+ s.setItem(ECONOMY_KEY,JSON.stringify({...JSON.parse(s.getItem(ECONOMY_KEY)),vendorStock:{ammo:{[id]:4}}}));
  const before=readEconomy(s).balance;
  const bad={getItem:s.getItem,setItem(){throw Error('quota');}};
  assert.equal(sellStockLots(bad,id).reason,'storage');assert.equal(buyStockLots(bad,id).reason,'storage');

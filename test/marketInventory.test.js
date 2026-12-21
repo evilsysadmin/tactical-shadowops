@@ -6,7 +6,7 @@ import {weaponPrice,NEXO_WEAPON_CATALOG,WEAPON_PRICES} from '../src/armoryEconom
 import {normalizeVendorStock} from '../src/vendorStock.js';
 const ids=items=>items.map(w=>w.id);
 test('market filters preserve category and distinguish owned from affordable items',()=>{
- const wallet={balance:1000,ownedWeapons:['kyonshang']};
+ const wallet={balance:3000,ownedWeapons:['kyonshang']};
  assert.deepEqual(ids(marketInventory(wallet,'pistols','owned')),['kyonshang']);
  assert.deepEqual(marketInventory(wallet,'smgs','owned'),[]);
  assert.equal(marketInventory(wallet,'smgs','affordable').length,4);
@@ -15,7 +15,7 @@ test('market filters preserve category and distinguish owned from affordable ite
  assert.deepEqual(marketInventory(wallet,'invalid'),[]);
 });
 test('affordability follows live wallet without modifying its state',()=>{
- const wallet={balance:200,ownedWeapons:['kyonshang','glock17']},before=JSON.stringify(wallet);
+ const wallet={balance:600,ownedWeapons:['kyonshang','glock17']},before=JSON.stringify(wallet);
  assert.deepEqual(ids(marketInventory(wallet,'pistols','affordable')),['sidearm','glock17']);
  assert.deepEqual(marketInventory({...wallet,balance:0},'pistols','affordable'),[]);
  assert.deepEqual(marketInventory({...wallet,balance:NaN},'pistols','affordable'),[]);
@@ -39,19 +39,19 @@ test('market stock uses finite counts and never inflates inconsistent assignment
 });
 
 test('affordable includes another copy of an owned model and excludes starter equipment',()=>{
- const wallet={balance:500,ownedWeapons:['kyonshang','service'],equipmentUnits:{weapons:{service:1}}};
+ const wallet={balance:1500,ownedWeapons:['kyonshang','service'],equipmentUnits:{weapons:{service:1}}};
  const result=ids(marketInventory(wallet,'pistols','affordable'));
  assert.ok(result.includes('service'));assert.ok(!result.includes('kyonshang'));
 });
 
 test('price ordering uses the same game price catalog and preserves filters',()=>{
- const wallet={balance:350,ownedWeapons:['kyonshang','glock17']},before=JSON.stringify(wallet);
+ const wallet={balance:1050,ownedWeapons:['kyonshang','glock17']},before=JSON.stringify(wallet);
  const prices=items=>items.map(w=>weaponPrice(w.id));
  const ascending=prices(marketInventory(wallet,'pistols','all','price-asc'));
  assert.deepEqual(ascending,[...ascending].sort((a,b)=>a-b));
  assert.deepEqual(prices(marketInventory(wallet,'pistols','all','price-desc')),[...ascending].reverse());
- assert.deepEqual(prices(marketInventory(wallet,'pistols','affordable','price-asc')),[150,200,350]);
- assert.deepEqual(prices(marketInventory(wallet,'pistols','owned','price-desc')),[200,0]);
+ assert.deepEqual(prices(marketInventory(wallet,'pistols','affordable','price-asc')),[450,600,1050]);
+ assert.deepEqual(prices(marketInventory(wallet,'pistols','owned','price-desc')),[600,0]);
  assert.deepEqual(marketInventory(wallet,'pistols','all','unknown'),marketInventory(wallet,'pistols'));
  assert.equal(JSON.stringify(wallet),before);
 });

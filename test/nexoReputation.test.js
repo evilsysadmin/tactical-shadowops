@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {newNexoReputation,recordNexoOutcome,nexoTrustTier,nexoAccessTier,nexoDeliveryDraw} from '../src/nexoReputation.js';
-import {initialNexoStock,vendorQuantity,settleNexoSupply} from '../src/vendorStock.js';
+import {newNexoReputation,recordNexoOutcome,nexoTrustTier,nexoAccessTier,nexoDeliveryDraw,nexoItemTier} from '../src/nexoReputation.js';
+import {initialNexoStock,vendorQuantity,settleNexoSupply,rotateNexoShelf} from '../src/vendorStock.js';
 import {readEconomy,beginEconomyRun,settleEconomyRun,buyEquipmentUnit,buyStockLots,ECONOMY_KEY} from '../src/economy.js';
 import {marketInventory} from '../src/marketInventory.js';
 const storage=()=>{const m=new Map();return {getItem:k=>m.get(k),setItem:(k,v)=>m.set(k,v)}};
@@ -12,9 +12,11 @@ test('new companies have a small assortment and no access to reserved merchandis
  const s=storage(),wallet=readEconomy(s);
  assert.equal(nexoTrustTier(wallet.nexoReputation),0);
  assert.equal(wallet.gadgetStock.vendorJammers,1);
- assert.equal(vendorQuantity(wallet,'weapons','glock17'),1);
+ // A nobody: one old Beretta on the shelf, no Glock, nothing reserved.
+ assert.equal(vendorQuantity(wallet,'weapons','sidearm'),1);
+ assert.equal(vendorQuantity(wallet,'weapons','glock17'),0);
  assert.equal(vendorQuantity(wallet,'weapons','p90'),0);
- assert.equal(marketInventory(wallet,'pistols').length,3);
+ assert.deepEqual(marketInventory(wallet,'pistols').map(w=>w.id),['sidearm','kyonshang']);
  assert.deepEqual(marketInventory(wallet,'smgs'),[]);
  s.setItem(ECONOMY_KEY,JSON.stringify({version:1,...wallet,balance:10000}));
  assert.equal(buyEquipmentUnit(s,'weapons','p90').reason,'reputation');
@@ -29,19 +31,34 @@ test('trust requires recent reliability as well as cumulative successful extract
  assert.ok(nexoTrustTier(advance(rookie,{success:true,alarm:true},15))<=1);
  assert.equal(nexoTrustTier(advance(advance(trusted,bad,5),good,5)),3);
 });
-test('shipments are deterministic, scarce, never above trust, and failures never restock',()=>{
- const wallet={nexoReputation:newNexoReputation(),vendorStock:initialNexoStock(),gadgetStock:{jammers:0,vendorJammers:1}};
+test('every operation brings a different shelf, deterministic per run and never above trust',()=>{
+ let wallet={nexoReputation:newNexoReputation(),vendorStock:initialNexoStock(),gadgetStock:{jammers:0,vendorJammers:1}};
  const first=settleNexoSupply(wallet,1,good);
- assert.deepEqual(first,settleNexoSupply(wallet,1,good));
- assert.equal(first.vendorStock.weapons.p90,0);
- assert.equal(first.vendorStock.ammo['magnum-select'],0);
+ assert.deepEqual(first,settleNexoSupply(wallet,1,good),'reopening or retrying never redraws');
+ assert.notDeepEqual(first.vendorStock,wallet.vendorStock);
  const fail=settleNexoSupply(first,2,bad);
- assert.deepEqual(fail.vendorStock,first.vendorStock);
- assert.deepEqual(fail.gadgetStock,first.gadgetStock);
+ assert.notDeepEqual(fail.vendorStock,first.vendorStock,'a failed job also finds a new shelf');
+ assert.deepEqual(fail.gadgetStock,first.gadgetStock,'failures bring no jammer');
  assert.ok(new Set(Array.from({length:20},(_,i)=>nexoDeliveryDraw(i+1))).size>10);
- const second=settleNexoSupply(first,2,good);
- assert.equal(nexoTrustTier(second.nexoReputation),1);
- assert.ok(['service','p226','uzi'].some(id=>second.vendorStock.weapons[id]>0)||second.vendorStock.accessories.optic>0||second.vendorStock.ammo['norinco-standard']>0);
+ const shelves=new Set();
+ for(let run=1;run<=60;run++){
+  const next=settleNexoSupply(wallet,run,run%4?good:bad),tier=nexoTrustTier(next.nexoReputation);
+  assert.notDeepEqual(next.vendorStock,wallet.vendorStock,'never the same stock twice in a row');
+  for(const [group,items] of Object.entries(next.vendorStock))for(const [id,n] of Object.entries(items))if(n>0)assert.ok(nexoItemTier(group,id)<=tier,group+':'+id+' above trust '+tier);
+  shelves.add(JSON.stringify(next.vendorStock));wallet={...wallet,...next};
+ }
+ assert.ok(shelves.size>40,'shelves vary');
+});
+test('a nobody never sees a Glock or an SMG; top kit is rare even for the best clients',()=>{
+ let glocksOrSmgs=0,top=0,shelves=0;
+ for(let run=1;run<=300;run++){
+  const nobody=rotateNexoShelf(initialNexoStock(),0,run);
+  glocksOrSmgs+=['glock17','service','p226','usp','uzi','mp5','mp7','p90'].reduce((n,id)=>n+nobody.weapons[id],0);
+  const best=rotateNexoShelf(initialNexoStock(),3,run);
+  top+=['mp5','mp7','p90'].filter(id=>best.weapons[id]>0).length;shelves++;
+ }
+ assert.equal(glocksOrSmgs,0);
+ assert.ok(top>0&&top<shelves,'top kit appears, but not on every shelf');
 });
 test('failed persistence and repeated settlement never award another shipment or reputation',()=>{
  const s=storage(),run=beginEconomyRun(s),before=readEconomy(s);
@@ -54,7 +71,7 @@ test('failed persistence and repeated settlement never award another shipment or
  assert.equal(settleEconomyRun(s,run,good).accepted,false);
  assert.deepEqual(readEconomy(s),after);
 });
-test('legacy stock is preserved and trust loss restricts access without deleting owned equipment or shelf stock',()=>{
+test('legacy shelf survives until the next operation; trust loss never deletes owned equipment',()=>{
  const s=storage();s.setItem(ECONOMY_KEY,JSON.stringify({version:1,balance:10000,vendorStock:{weapons:{p90:2}},equipmentUnits:{weapons:{p90:1}}}));
  const before=readEconomy(s);
  assert.equal(nexoAccessTier(before.nexoReputation),3);
@@ -62,7 +79,7 @@ test('legacy stock is preserved and trust loss restricts access without deleting
  for(let i=0;i<5;i++){const run=beginEconomyRun(s);assert.ok(settleEconomyRun(s,run,bad).accepted);}
  const after=readEconomy(s);
  assert.equal(nexoAccessTier(after.nexoReputation),0);
- assert.equal(after.vendorStock.weapons.p90,2);
+ assert.equal(after.vendorStock.weapons.p90,0,'the old shelf was sold elsewhere; a distrusted crew gets no P90');
  assert.equal(after.equipmentUnits.weapons.p90,1);
  assert.equal(vendorQuantity(after,'weapons','p90'),0);
  assert.ok(marketInventory(after,'smgs').some(w=>w.id==='p90'),'owned reserved material remains visible for resale');

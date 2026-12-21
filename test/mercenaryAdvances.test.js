@@ -22,7 +22,7 @@ test('advance requires trust earned with the client and no stale or duplicate gr
 test('grant survives reload and equipment purchase; successful contract never pays twice',()=>{
  const s=qualified(),before=readEconomy(s);
  assert.equal(grant(s).accepted,true);
- const purchase=buyWeaponLicense(s,'glock17');
+ const purchase=buyWeaponLicense(s,'sidearm');
  assert.equal(purchase.accepted,true);
  assert.equal(readEconomy(s).mercenaryFinance.advance.amount,22);
  const funded=readEconomy(s).balance,run=deploy(s);assert.equal(run.accepted,true);

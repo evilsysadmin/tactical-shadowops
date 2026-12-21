@@ -138,7 +138,7 @@ import {encounterTier,encounterSeed} from './encounterTier.js';
 import {crewWording} from './crewWording.js';
 import {freeOperationLock,freeOperationLockLabel} from './scenarioAccess.js';
 import {takeLaunchParams,launchUrl,rememberLaunch,goToUrl,navigateWithParams,launchSource} from './launchParams.js';
-import {mountMainMenu,mainMenuSummary,shouldShowMainMenu,markMainMenuSeen,FRESH_START_KEY,MAIN_MENU_ART} from './mainMenu.js';
+import {mountMainMenu,mainMenuSummary,shouldShowMainMenu,skipMainMenuOnce,FRESH_START_KEY,MAIN_MENU_ART} from './mainMenu.js';
 // Interface copy names the crew actually deployed against (see crewWording).
 function crew(text){return crewWording(text,sim?.state?.guards);}
 const S=48;
@@ -1449,7 +1449,6 @@ function startNewGame(){
  const result=resetLocalProgress(storage);
  if(!result.ok){abandoning=previous;return result;}
  try{storage.setItem(FRESH_START_KEY,JSON.stringify({at:Date.now()}));}catch{}
- markMainMenuSeen(sessionStorage);
  void navigateWithParams(new URLSearchParams());
  return result;
 }
@@ -1463,10 +1462,13 @@ el('reset-local-progress').onclick=()=>{
 try{deploymentStorage().removeItem(FRESH_START_KEY);}catch{}
 // After the rest of the start-up, so a pending debrief or a blocked legacy
 // save keeps priority over the title screen.
+// F5 in the middle of a deployment never leaves the operation: the title
+// screen on reload belongs to the hideout only.
 if(shouldShowMainMenu(launchSource(),sessionStorage))setTimeout(()=>{
  if(!el('report').hidden||legacyRealtimeBlocked||document.querySelector('dialog[open]'))return;
+ if(launchSource()==='reload'&&!briefing)return;
  mountMainMenu(document,{summary:mainMenuSummary(deploymentStorage(),{scenarioTitle:id=>scenarioById(id)?.title}),art:MAIN_MENU_ART,
-  onContinue:()=>markMainMenuSeen(sessionStorage),onNewGame:startNewGame});
+  onNewGame:startNewGame});
 },0);
 const missionDetails=el('mobile-mission-details'),missionIntel=el('mission-phase').parentElement;
 function setMissionDetails(open){missionIntel.dataset.details=String(open);missionDetails.setAttribute('aria-expanded',String(open));}
@@ -1647,7 +1649,7 @@ function returnToMissionSelection(){
 }
 el('return-missions').onclick=returnToMissionSelection;
 el('report-missions').onclick=returnToMissionSelection;
-el('report-resume-save').onclick=()=>{const report=el('report');if(!report.hidden&&report.dataset.settlementPending==='true')location.reload();};
+el('report-resume-save').onclick=()=>{const report=el('report');if(!report.hidden&&report.dataset.settlementPending==='true'){skipMainMenuOnce(sessionStorage);location.reload();}};
 mountKnownMap({anchor:el('game').parentElement,getSim:()=>sim,getRecord:()=>contractRecord,canOpen:()=>(touchPhone.matches||desktopHudMedia.matches)&&!sessionLocked()&&!briefing&&sim.state.phase==='active',onOpen:()=>{cancelTouchOrders();clearPreview();},canFocus:()=>desktopHudMedia.matches||touchPhone.matches,onFocus:focusKnownObjective,onFocusPoint:focusKnownPoint});
 showOperation();renderEconomyBalance();
 function cone(g,geometry){if(g.hp===0)return;drawVisionFan(gfx,geometry,{x:g.x,y:g.y,angle:g.angle,arc:.62,range:4.3,samples:32,scale:S,style:guardVisionStyle(g.mode)});}

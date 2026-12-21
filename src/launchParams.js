@@ -6,7 +6,8 @@
 export const FORM_COOKIE='__Host-shadowops_form';
 export const PENDING_KEY='tactical-shadowops.launch.pending.v1';
 let lastSource='fresh';
-// Where the current state came from: url, form (gate), session, history or fresh.
+// Where the current state came from: url, form (gate), session, reload,
+// history (back/forward) or fresh.
 export const launchSource=()=>lastSource;
 const PENDING_TTL=60000,MAX_QUERY=2048;
 const fromBase64url=value=>{
@@ -37,7 +38,7 @@ export function takeLaunchParams({loc=globalThis.location,hist=globalThis.histor
  const fromPending=readPending(store,now);
  const remembered=(type==='reload'||type==='back_forward')&&typeof hist?.state?.launch==='string'?hist.state.launch:null;
  const chosen=(fromUrl??fromCookie??fromPending??remembered??'').slice(0,MAX_QUERY);
- lastSource=fromUrl!==null?'url':fromCookie!==null?'form':fromPending!==null?'session':remembered!==null?'history':'fresh';
+ lastSource=fromUrl!==null?'url':fromCookie!==null?'form':fromPending!==null?'session':remembered!==null?(type==='reload'?'reload':'history'):'fresh';
  const params=new URLSearchParams(chosen);
  try{hist?.replaceState({...(hist.state&&typeof hist.state==='object'?hist.state:{}),launch:params.toString()},'',loc.pathname+(loc.hash??''));}catch{}
  if(doc?.documentElement)doc.documentElement.dataset.launch=params.toString();

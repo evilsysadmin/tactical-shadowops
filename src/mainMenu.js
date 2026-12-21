@@ -19,12 +19,19 @@ export function mainMenuSummary(storage,{scenarioTitle=id=>id}={}){
  return {hasProgress:operations>0||mission!==null,operations,balance:Number.isFinite(wallet?.balance)?wallet.balance:null,
   reputation:Number.isFinite(wallet?.mercenary?.reputation)?wallet.mercenary.reputation:0,mission};
 }
-// Show once per tab, only on a fresh visit (nothing handed over by the URL,
-// the gate, sessionStorage or this history entry).
+// Opening or reloading Tactical is starting the game: show the title screen.
+// In-game navigation (URL, gate form, sessionStorage handoff) and
+// back/forward go straight on. MENU_SEEN_KEY='seen' suppresses it for the
+// tab (automation); 'once' suppresses only the next load (programmatic reloads).
 export function shouldShowMainMenu(source,session){
- if(source!=='fresh')return false;
- try{return session?.getItem(MENU_SEEN_KEY)!=='seen';}catch{return true;}
+ if(source!=='fresh'&&source!=='reload')return false;
+ try{
+  const mark=session?.getItem(MENU_SEEN_KEY);
+  if(mark==='once')session.removeItem(MENU_SEEN_KEY);
+  return mark!=='seen'&&mark!=='once';
+ }catch{return true;}
 }
+export function skipMainMenuOnce(session){try{if(session?.getItem(MENU_SEEN_KEY)!=='seen')session?.setItem(MENU_SEEN_KEY,'once');}catch{}}
 export function markMainMenuSeen(session){try{session?.setItem(MENU_SEEN_KEY,'seen');}catch{}}
 export function freshStartPending(storage,now=Date.now()){
  try{const value=JSON.parse(storage?.getItem(FRESH_START_KEY));return Number.isFinite(value?.at)&&now-value.at>=0&&now-value.at<FRESH_START_TTL;}catch{return false;}

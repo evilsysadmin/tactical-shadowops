@@ -8,6 +8,7 @@ import {canAllocateEquipment,normalizeEquipmentUnits} from './equipmentUnits.js'
 import {weaponReference} from './equipmentReferences.js';
 import {marketInventory,marketWeaponStock,marketCreditShortfall} from './marketInventory.js';
 import {shortfallLabel} from './marketOfferPresentation.js';
+import {renderStockCounts} from './stockCountsView.js';
 import {fixerGreeting,fixerTradeReply,currentFixerReaction,showFixerReaction} from './fixerDialogue.js';
 import {marketPriceLabel} from './marketPriceLabel.js';
 import {armoryKnowledge} from './armoryKnowledge.js';
@@ -149,7 +150,7 @@ export function createArmoryView({getSim,getIndex,onChange,getWallet,buy,sell,bu
     const metric=document.createElement('span'),caption=document.createElement('small'),number=document.createElement('b');caption.textContent=label;number.textContent=masked?'???':value;metric.append(caption,number);quick.append(metric);
    }
    const details=!market&&!masked?document.createElement('details'):null;if(details){details.className='fixer-item-details';const summary=document.createElement('summary');summary.textContent='Comparar estadísticas';details.append(summary,statsLabel,stats,modes);}
-   const stockLine=document.createElement('small');stockLine.className='briefing-note';stockLine.dataset.weaponStock=w.id;stockLine.textContent=stock.owned+' en propiedad · '+stock.assigned+' asignadas · '+stock.available+' libres'+(stock.shortage?' · Revisar asignación':'');
+   const stockLine=document.createElement('small');stockLine.className='briefing-note';stockLine.dataset.weaponStock=w.id;renderStockCounts(stockLine,[stock.owned+' en propiedad',stock.assigned+' asignadas',stock.available+' libres',...(stock.shortage?['Revisar asignación']:[])]);
    card.append(head);const art=market?createCatalogWeaponArt(w.id):masked&&!knowledge.artId?null:createWeaponArt(w.id,document,'',armoryArtAccessory(w.id,fittedSlot));if(art){
     if(market)attachNexoInspection(art,w);
     card.append(art);

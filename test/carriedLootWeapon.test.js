@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {makeSim,MAP} from '../src/sim.js';
-import {carriedWeaponPlan} from '../src/carriedLootUse.js';
+import {carriedWeaponPlan,restoreStowedPlan} from '../src/carriedLootUse.js';
+import {configureWeapon} from '../src/loadout.js';
 import {collectedSalvage} from '../src/missionSalvage.js';
 import {captureDeployment} from '../src/deploymentLoadout.js';
 import {recordEquipmentUse,equipmentUse} from '../src/equipmentUse.js';
@@ -27,4 +28,16 @@ test('field weapon swap preserves ownership, ammo and deployment identity',()=>{
  for(let i=0;i<10&&sim.state.turn.stage==='action';i++)sim.tick(.1);
  assert.equal(sim.state.turn.stage,'player');
  assert.ok(sim.undo());assert.deepEqual(a.loadout.slots.primary,original);
+});
+test('switching calibers preserves separate reserves across a field swap and restore',()=>{
+ const sim=makeSim(MAP,{mode:'turns'}),a=sim.state.agents[0],g=sim.state.guards[0];
+ assert.ok(configureWeapon(a.loadout,'primary','kyonshang'));
+ Object.assign(g,{hp:0,searched:true,salvageRecovered:true,recoveredBy:a.serviceId,recoveredEquipment:[{group:'weapons',id:'sidearm',quantity:1}]});
+ const before=a.loadout.slots.primary.reserve,swap=carriedWeaponPlan(sim.state,a,'sidearm','primary');
+ assert.ok(swap.ok);assert.equal(swap.slot.reserve,0);assert.equal(swap.slot.lootWeapon.ammoByCaliber['.25 ACP'],before);
+ a.loadout.slots.primary={...swap.slot,magazine:2,reserve:3};
+ const loaded=makeSim(MAP,{mode:'turns'});assert.ok(loaded.restore(sim.snapshot()));
+ assert.deepEqual(loaded.state.agents[0].loadout.slots.primary.lootWeapon.ammoByCaliber,{'.25 ACP':before});
+ const restore=restoreStowedPlan(sim.state,a,'primary');
+ assert.ok(restore.ok);assert.equal(restore.slot.reserve,before);assert.equal(restore.slot.caliberReserves['9 × 19 mm'],5);
 });

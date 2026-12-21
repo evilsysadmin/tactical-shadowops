@@ -62,7 +62,7 @@ test('campaign supply carryover is bounded by fresh loadout, independent of weap
  first.state.phase='won';
  for(const a of first.state.agents){a.loadout.slots.primary.magazine=2;a.loadout.slots.primary.reserve=3;a.loadout.medkits=0;}
  let record=recordCampaignOutcome(null,0,'lab-v1',missionReport(first.state),first.state.agents).record;
- assert.deepEqual(record[0].supplies,{Vega:{rounds:5,medkits:0},Echo:{rounds:5,medkits:0}});
+ assert.deepEqual(record[0].supplies,{Vega:{rounds:5,roundsByCaliber:{'9 × 19 mm':5},medkits:0},Echo:{rounds:5,roundsByCaliber:{'9 × 19 mm':5},medkits:0}});
  const deploy=()=>{const s=SCENARIOS.find(x=>x.id==='bank-v1').make({mode:'turns'});assert.ok(s.armoryEquip(0,'primary','p90'));s.state.difficulty='scarce-resources';s.sealDeployment();return s;};
  const a=deploy();assert.deepEqual(applyCampaignStageSupplies(record,null,a.state.agents),[]);
  const firstLoad=applyCampaignStageSupplies(record,1,a.state.agents);assert.deepEqual(firstLoad.map(x=>x.rounds),[17,17]);assert.equal(firstLoad.reduce((n,x)=>n+x.medkits,0),1);

@@ -98,7 +98,7 @@ const ART=Object.freeze({
   detail:'M54 13H87L101 18M48 29H94M88 20L96 23M13 24L24 18M24 31L35 34',
   wear:{x:51,y:16,width:36,height:10}
  }),
- // Street hierro: crude, blocky silhouettes without markings.
+ // Street hierro: cheap, decades-old guns.
  'cobre-9':Object.freeze({
   frame:'M20 16H92L96 20V28L66 30 60 34 50 35 45 54 28 52 32 30 20 28Z',
   metal:'M20 16H92L96 20V27L20 27Z',
@@ -125,6 +125,26 @@ const ART=Object.freeze({
   detail:'M38 20H92M38 26H92M78 21V25M84 21V25M8 22H24M8 28H24',
   accents:'M62 30H70L69 54H61Z',
   wear:{x:40,y:19,width:36,height:8}
+ }),
+ // Star BM: slim 1970s Spanish 9 mm with an exposed hammer spur.
+ 'star-bm':Object.freeze({
+  frame:'M14 15H98L101 18V27H74L70 31H62L57 35H52L47 56 30 55 34 33 24 31 14 28Z',
+  metal:'M14 15H98L101 18V26H14Z',
+  grip:'M35 33L51 35 46 53 32 53Z',
+  guard:'M57 31H72L69 40 60 41 57 38Z',
+  detail:'M18 18H96M16 24H99M22 17V23M25 17V23M28 17V23M90 18V24M36 37L47 39M34 46L45 48',
+  accents:'M11 12L18 11 19 15 12 15ZM92 12H97V15H92ZM30 53L48 54 47 58 29 57Z',
+  wear:{x:40,y:17,width:36,height:7}
+ }),
+ // Beretta 81: compact, rounded 1970s .32 with a round trigger guard.
+ 'beretta-81':Object.freeze({
+  frame:'M16 17Q19 13 28 13H92Q100 13 102 19V27H72L66 32H57L52 34 48 54 31 53 34 32 22 30 16 27Z',
+  metal:'M17 17Q19 13 28 13H92Q100 13 102 19V26H17Z',
+  grip:'M36 32Q45 30 52 34L47 52 33 51Z',
+  guard:'M56 30Q74 28 72 38Q68 44 58 42Z',
+  detail:'M21 16H96M19 23H100M76 16V22M80 16V22M84 16V22M38 36L49 36M36 44L47 45',
+  accents:'M22 11H28V13H22ZM90 11H95V13H90ZM31 51L49 52 48 56 30 55Z',
+  wear:{x:34,y:16,width:40,height:8}
  })
 });
 export const INDIVIDUAL_ART_MODELS=Object.freeze(Object.keys(ART));

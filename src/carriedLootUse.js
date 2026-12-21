@@ -4,7 +4,20 @@ import {validLootAppearanceSeed} from './lootAppearance.js';
 const lootTraits=source=>{if(!validLootAppearanceSeed(source?.appearanceSeed)||!Number.isSafeInteger(source?.condition))return {};const traits=rollSalvageTraits(source.appearanceSeed,source.condition);return traits.length?{traits}:{};};
 import {accessoryAssignmentPlan,equipmentSlotLabel,isUnidentifiedSlot} from './accessoryLoadout.js';
 import {salvageDefinition,ownedRecoveredEntries,explicitRecoveredObjects} from './missionSalvage.js';
-import {weaponDefinition,fitsWeaponSlot} from './loadout.js';
+import {weaponDefinition,fitsWeaponSlot,CALIBER_BALANCE} from './loadout.js';
+
+const ammoPool=value=>{
+ if(value===undefined)return {};
+ if(!value||typeof value!=='object'||Array.isArray(value))return null;
+ const pool={};
+ for(const [key,n] of Object.entries(value)){if(!Object.hasOwn(CALIBER_BALANCE,key)||!Number.isSafeInteger(n)||n<0)return null;if(n)pool[key]=n;}
+ return pool;
+};
+const deposit=(pool,caliber,n)=>{
+ if(n===0)return true;
+ if(!caliber||!Number.isSafeInteger(n)||n<0||!Number.isSafeInteger((pool[caliber]??0)+n))return false;
+ pool[caliber]=(pool[caliber]??0)+n;return true;
+};
 
 // Game inventory provenance: the recovered entry remains the only source of
 // ownership, including when fitted to an occupied loadout slot.
@@ -54,9 +67,11 @@ export function carriedWeaponPlan(state,agent,id,key=agent?.loadout?.activeSlot)
   // projections. Legacy count-only saves have no marking metadata.
   const source=explicitRecoveredObjects(g).filter(o=>o.owner===owner&&o.group==='weapons'&&o.id===id)[reserved];
   const original=slot.lootWeapon?.original??{...slot,reserve:0};
-  const reserve=slot.reserve+(slot.lootWeapon?slot.magazine:0);
-  if(!Number.isSafeInteger(reserve)||reserve<0)return reject('invalid');
-  return {ok:true,reason:null,key,guard,slot:{weapon:id,magazine:0,reserve,...(source?.markingVisibility!==undefined?{markingVisibility:source.markingVisibility}:{}),lootWeapon:{guard,id,original,...lootTraits(source)}}};
+  const pool=ammoPool(slot.lootWeapon?.ammoByCaliber??slot.caliberReserves);if(!pool)return reject('invalid');
+  const currentCaliber=weaponDefinition(slot.weapon)?.caliber;
+  if(!deposit(pool,currentCaliber,slot.reserve+(slot.lootWeapon?slot.magazine:0)))return reject('invalid');
+  const reserve=pool[weapon.caliber]??0;delete pool[weapon.caliber];
+  return {ok:true,reason:null,key,guard,slot:{weapon:id,magazine:0,reserve,...(source?.markingVisibility!==undefined?{markingVisibility:source.markingVisibility}:{}),lootWeapon:{guard,id,original,ammoByCaliber:pool,...lootTraits(source)}}};
  }
  return reject('not-owned');
 }
@@ -80,14 +95,18 @@ export function restoreStowedPlan(state,agent,key){
  if(weaponDefinition(original.weapon)?.category==='pistols'&&weaponDefinition(other?.weapon)?.category==='pistols')return reject('one-pistol');
  const counts=[original.magazine,original.reserve,slot.magazine,slot.reserve];
  if(!counts.every(n=>Number.isSafeInteger(n)&&n>=0))return reject('invalid');
- const reserve=original.reserve+slot.magazine+slot.reserve;
+ const pool=ammoPool(slot.lootWeapon?.ammoByCaliber);if(!pool)return reject('invalid');
+ if(!deposit(pool,weaponDefinition(slot.weapon)?.caliber,slot.magazine+slot.reserve))return reject('invalid');
+ const targetCaliber=weaponDefinition(original.weapon)?.caliber;
+ const reserve=original.reserve+(pool[targetCaliber]??0);if(targetCaliber)delete pool[targetCaliber];
  if(!Number.isSafeInteger(reserve))return reject('invalid');
  if(original.weapon===null){
   const otherKey=key==='primary'?'secondary':'primary';
   if(!weaponDefinition(other?.weapon))return reject('slot');
-  const otherReserve=other.reserve+reserve;
+  const otherCaliber=weaponDefinition(other.weapon)?.caliber;
+  const otherReserve=other.reserve+reserve+(pool[otherCaliber]??0);delete pool[otherCaliber];
   if(!Number.isSafeInteger(otherReserve)||otherReserve<0)return reject('invalid');
-  return {ok:true,reason:null,key,slot:{...original,reserve:0},otherKey,otherSlot:{...other,reserve:otherReserve}};
+  return {ok:true,reason:null,key,slot:{...original,reserve:0,...(Object.keys(pool).length?{caliberReserves:pool}:{})},otherKey,otherSlot:{...other,reserve:otherReserve}};
  }
- return {ok:true,reason:null,key,slot:{...original,reserve}};
+ return {ok:true,reason:null,key,slot:{...original,reserve,caliberReserves:pool}};
 }

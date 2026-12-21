@@ -16,7 +16,7 @@ export function weaponPrice(id){
 }
 // "Hierro": street salvage. NEXO never stocks or sells it; it only buys units
 // back as scrap, valued from this fictional reference like any other unit.
-export const STREET_WEAPON_VALUES=Object.freeze({'cobre-9':90,'torque-38':110,'rata-9':180});
+export const STREET_WEAPON_VALUES=Object.freeze({'cobre-9':90,'torque-38':110,'rata-9':180,'star-bm':130,'beretta-81':120});
 export function weaponReferenceValue(id){
  return weaponPrice(id)??(isStreetWeapon(id)&&Object.hasOwn(STREET_WEAPON_VALUES,id)?STREET_WEAPON_VALUES[id]:null);
 }

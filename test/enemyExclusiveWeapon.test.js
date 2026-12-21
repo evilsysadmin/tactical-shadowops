@@ -9,7 +9,7 @@ import {vendorQuantity} from '../src/vendorStock.js';
 import {addExtractedSalvage,salvageDefinition} from '../src/missionSalvage.js';
 import {initializeWeaponInstances} from '../src/weaponInstances.js';
 const id='veil-4';
-test('exclusive fictional weapon is engine-valid and recoverable, not sold by NEXO',()=>{
+test('exclusive weapon is engine-valid and recoverable, not sold by NEXO',()=>{
  assert.ok(weaponDefinition(id));assert.equal(salvageDefinition('weapons',id),weaponDefinition(id));
  assert.equal(weaponPrice(id),null);assert.ok(!NEXO_WEAPON_CATALOG.some(w=>w.id===id));
  const units=addExtractedSalvage(normalizeEquipmentUnits(null),[{group:'weapons',id,quantity:1}]);

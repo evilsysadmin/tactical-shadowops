@@ -17,3 +17,10 @@ test('campaign supply carryover is isolated by operative service identity',()=>{
  assert.deepEqual(applyCampaignSupplies([recruit],own),preview);
  assert.deepEqual(sanitizeCampaignSupplies({other:{rounds:5,medkits:1}}),{});
 });
+test('typed campaign ammunition stays in its own caliber after changing weapons',()=>{
+ const a=makeSim(MAP).state.agents[0];
+ const stored={[a.serviceId]:{rounds:9,medkits:0,roundsByCaliber:{'.25 ACP':9}}};
+ applyCampaignSupplies([a],stored);
+ // The equipped 9 mm weapon receives only the campaign's new 9 mm issue.
+ assert.equal(a.loadout.slots.primary.magazine+a.loadout.slots.primary.reserve,12);
+});

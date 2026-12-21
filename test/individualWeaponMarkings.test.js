@@ -24,5 +24,5 @@ test('individual markings persist independently of condition and paid analysis',
  assert.equal(weaponDisplaySummary({weapon:'sidearm',identified:false,markingVisibility:'none'},w).name,'Beretta 92 · Sin analizar');
  assert.equal(weaponDisplaySummary({weapon:'sidearm',identified:true,markingVisibility:'none'},w).name,w.name);
  assert.equal(visibleWeaponArtModel('sidearm','brand'),'sidearm');
- assert.equal(unanalysedWeaponLabel('veil-4','brand'),'VEIL-4 · Sin analizar');
+ assert.equal(unanalysedWeaponLabel('veil-4','brand'),'H&K MP5K · Sin analizar');
 });

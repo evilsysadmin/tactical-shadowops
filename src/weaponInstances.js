@@ -1,5 +1,6 @@
 import {validLootAppearanceSeed} from './lootAppearance.js';
 import {validWeaponNickname} from './weaponNickname.js';
+import {validWeaponTag} from './weaponTag.js';
 import {validWeaponConfiguration} from './weaponConfiguration.js';
 import {validSpecialEdition} from './nexoSpecialEdition.js';
 import {validMarkingVisibility} from './equipmentMarkings.js';
@@ -28,6 +29,7 @@ export function validateWeaponInstances(counts,ledger){
   if(!item||!Number.isSafeInteger(item.serial)||item.serial<1||item.serial>=ledger.nextSerial||seen.has(item.serial)||!safeCondition(item.condition)||(Object.hasOwn(item,'identified')&&typeof item.identified!=='boolean')||(Object.hasOwn(item,'markingVisibility')&&!validMarkingVisibility(item.markingVisibility))||!expected.has(item.model))return false;
   if(Object.hasOwn(item,'appearanceSeed')&&!validLootAppearanceSeed(item.appearanceSeed))return false;
   if(Object.hasOwn(item,'nickname')&&!validWeaponNickname(item.nickname))return false;
+  if(Object.hasOwn(item,'tag')&&!validWeaponTag(item.tag))return false;
   if(Object.hasOwn(item,'configuration')&&!validWeaponConfiguration(item.configuration))return false;
   if(Object.hasOwn(item,'salvageFinder')&&!validSalvageFinder(item.salvageFinder))return false;
   if(Object.hasOwn(item,'serviceRecord')&&!validWeaponServiceRecord(item.serviceRecord))return false;

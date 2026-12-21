@@ -13,7 +13,7 @@ import {normalizeAdvanceFinance,grantAdvance,cancelAdvance,bindAdvance,settleAdv
 import {SIDE_JOBS,normalizeMercenary,bindSideJob,settleSideJob} from './mercenarySideJobs.js';
 import {normalizeGadgetStock,tradeJammers,reserveJammers,normalizeJammerDeployment,recoverJammers} from './gadgetStock.js';
 import {planIdentification} from './equipmentIdentification.js';
-import {planWeaponNickname} from './equipmentNickname.js';
+import {planWeaponNickname,planWeaponTag} from './equipmentNickname.js';
 import {planWeaponConfiguration} from './equipmentConfiguration.js';
 import {planMaintenance} from './equipmentMaintenance.js';
 import {settleEquipmentWear} from './equipmentWear.js';
@@ -391,6 +391,11 @@ export function buyReconnaissance(storage,key,expectedTier){
 
 export function renameEquipmentUnit(storage,serial,value,expected){
  const record=readEconomy(storage),plan=planWeaponNickname(record,serial,value,expected);
+ if(!plan.accepted||plan.record===record)return plan;
+ return writeEconomy(storage,plan.record)?plan:{accepted:false,reason:'storage',record};
+}
+export function tagEquipmentUnit(storage,serial,tag,expected){
+ const record=readEconomy(storage),plan=planWeaponTag(record,serial,tag,expected);
  if(!plan.accepted||plan.record===record)return plan;
  return writeEconomy(storage,plan.record)?plan:{accepted:false,reason:'storage',record};
 }

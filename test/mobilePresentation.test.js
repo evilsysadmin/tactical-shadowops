@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {fullscreenAvailable,toggleFullscreen,requestLandscape,releaseLandscape,PHONE_QUERY} from '../src/mobilePresentation.js';
+import {fullscreenAvailable,toggleFullscreen,requestLandscape,releaseLandscape,PHONE_QUERY,mountMobilePresentation} from '../src/mobilePresentation.js';
 
 function fakeDocument(){
  const doc={fullscreenEnabled:true,fullscreenElement:null,documentElement:{}};
@@ -75,4 +75,28 @@ test('a late orientation lock is released without exiting pre-existing fullscree
  assert.equal(await result,'cancelled');
  assert.deepEqual(calls,['landscape','unlock']);
  assert.equal(doc.fullscreenElement,doc.documentElement);
+});
+
+test('mobile notices clear when leaving the field without hiding fullscreen errors in landscape',async()=>{
+ const node=()=>({children:[],events:{},append(...children){this.children.push(...children);},
+  addEventListener(type,fn){this.events[type]=fn;},setAttribute(){}});
+ const doc=fakeDocument(),brand=node(),phone=node(),portrait=node();
+ phone.matches=true;portrait.matches=false;
+ doc.body={dataset:{deployment:'deployed'}};
+ doc.querySelector=()=>brand;doc.createElement=node;doc.addEventListener=()=>{};
+ doc.documentElement.requestFullscreen=async()=>{throw Error('denied');};
+ let refreshDeployment;
+ const win={matchMedia:q=>q===PHONE_QUERY?phone:portrait,MutationObserver:class{
+  constructor(fn){refreshDeployment=fn;} observe(){}
+ }};
+ mountMobilePresentation(doc,win);
+ const [,fullscreen,status]=brand.children[0].children;
+ await fullscreen.events.click();
+ assert.equal(status.hidden,false);
+ portrait.events.change();
+ assert.equal(status.hidden,false,'landscape refresh preserves the fullscreen error');
+ portrait.matches=true;
+ doc.body.dataset.deployment='selection';refreshDeployment();
+ doc.body.dataset.deployment='deployed';refreshDeployment();
+ assert.equal(status.hidden,true,'a new deployment does not inherit the old error');
 });

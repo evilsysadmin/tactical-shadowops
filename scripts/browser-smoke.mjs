@@ -1549,7 +1549,7 @@ try{
   assert.ok(await stockPage.locator('#fixer-funds').isVisible());
   await stockPage.getByRole('button',{name:'Cerrar mercado'}).click();
   // Layout and trade fixture deliberately exercises the full legacy assortment.
-  await stockPage.evaluate(()=>{const key='tactical-shadowops:economy:v1',wallet=JSON.parse(localStorage.getItem(key));const fullNexoFixture={weapons:Object.fromEntries(['service','sidearm','glock17','p226','usp','mp5','uzi','p90','mp7'].map(id=>[id,3])),accessories:{suppressor:3,optic:3,'extended-mag':3},ammo:{'norinco-surplus':8,'norinco-standard':8,'service-standard':8,'magnum-select':8}};localStorage.setItem(key,JSON.stringify({...wallet,vendorStock:fullNexoFixture,gadgetStock:{jammers:0,vendorJammers:6},nexoReputation:{version:1,wins:0,recent:[],legacy:true}}));});
+  await stockPage.evaluate(()=>{const key='tactical-shadowops:economy:v1',wallet=JSON.parse(localStorage.getItem(key));const fullNexoFixture={weapons:Object.fromEntries(['service','sidearm','glock17','p226','usp','mp5','uzi','p90','mp7'].map(id=>[id,3])),accessories:{suppressor:3,optic:3,'extended-mag':3},ammo:{'norinco-surplus':8,'norinco-standard':8,'service-standard':8,'magnum-select':0}};localStorage.setItem(key,JSON.stringify({...wallet,vendorStock:fullNexoFixture,gadgetStock:{jammers:0,vendorJammers:6},nexoReputation:{version:1,wins:0,recent:[],legacy:true}}));});
   marketArtAvailable=true;
   await stockPage.locator('#open-fixer-selection').click();
   await stockPage.waitForFunction(()=>document.querySelector('#fixer-market').dataset.artState==='ready');
@@ -1772,7 +1772,8 @@ try{
   assert.ok(await stations.locator('button').evaluateAll(nodes=>nodes.every(node=>{const r=node.getBoundingClientRect();return r.width>=44&&r.height>=44;})),'mobile targets remain accessible');
   await stations.evaluate(nav=>{nav.querySelector('[data-station-fixture]')?.remove();nav.dataset.nexoStationArt=nav.dataset.previousStationArt;delete nav.dataset.previousStationArt;});
   await stockPage.setViewportSize({width:1280,height:900});
-  const buy=stockPage.locator('[data-stock-buy="norinco-surplus"]'),sell=stockPage.locator('[data-stock-sell="norinco-surplus"]');
+  // Trade flow on the service lot (40 CR): two purchases exhaust the 100 CR, as the focus checks expect.
+  const buy=stockPage.locator('[data-stock-buy="service-standard"]'),sell=stockPage.locator('[data-stock-sell="service-standard"]');
   assert.ok(await sell.isDisabled());
   const supplyCounter=await stockPage.locator('[data-stock-offer="norinco-surplus"]').evaluate(card=>{
    const a=card.querySelector('.nexo-supply-art').getBoundingClientRect(),b=card.querySelector('.market-stock-actions').getBoundingClientRect();
@@ -1791,6 +1792,7 @@ try{
   });
   assert.equal(shelf.titleBorder,0,'supply labels no longer divide each item with a form heading');
   assert.ok(shelf.minHeight>=44&&shelf.buttonWidths.every(w=>w<shelf.width*.65),'compact trade controls retain accessible targets '+JSON.stringify(shelf));
+  // Ammunition is affordable now; the premium lot is shown unavailable because NEXO has none today.
   const unavailableSupply=stockPage.locator('[data-stock-offer="magnum-select"]');
   assert.equal(await unavailableSupply.getAttribute('data-market-unavailable'),'true');
   assert.ok(await unavailableSupply.locator('[data-stock-buy]').isDisabled());
@@ -1807,37 +1809,37 @@ try{
   await buy.click();await buy.click();
   assert.equal(await stockPage.locator('#fixer-market').getAttribute('data-nexo-reaction'),'confirmed');
   assert.match(await stockPage.locator('.fixer-terminal p:visible').textContent(),/compra registrada/);
-  assert.match(await stockPage.locator('#fixer-funds').textContent(),/60 CR/);
+  assert.match(await stockPage.locator('#fixer-funds').textContent(),/20 CR/);
   assert.equal(await sell.evaluate(e=>e===document.activeElement),true,'supply focus moves to enabled sale after funds run out');
-  assert.equal(await stockPage.locator('[data-stock-count="norinco-surplus"]').textContent(),'2');
+  assert.equal(await stockPage.locator('[data-stock-count="service-standard"]').textContent(),'2');
   assert.equal(await stockPage.locator('[data-stock-offer]:visible').count(),5);
   await stockPage.reload({waitUntil:'domcontentloaded'});
   await stockPage.locator('#game canvas').waitFor({state:'attached',timeout:60000});
   await stockPage.locator('#mission-selection').waitFor({state:'visible',timeout:60000});
   await stockPage.locator('#open-stock-selection').click();
-  const liveAmmo=stockPage.locator('[data-supply-group="ammo"] [data-supply-item="norinco-surplus"]');
+  const liveAmmo=stockPage.locator('[data-supply-group="ammo"] [data-supply-item="service-standard"]');
   assert.match(await liveAmmo.textContent(),/×2/,'purchased lots persist on the physical shelf');
   await liveAmmo.click();
-  const ammoRecord=stockPage.locator('#depot-shelf-ammo [data-stock-item="norinco-surplus"] details');
+  const ammoRecord=stockPage.locator('#depot-shelf-ammo [data-stock-item="service-standard"] details');
   assert.equal(await ammoRecord.getAttribute('open'),'');
   assert.ok(await ammoRecord.locator('summary').evaluate(node=>node===document.activeElement));
   assert.ok(await stockPage.locator('#depot-shelf-weapons').isHidden());
   await stockPage.getByRole('button',{name:'Cerrar almacén'}).click();
   await stockPage.locator('#open-fixer-selection').click();
   await stockPage.locator('button[data-nexo-counter="stock"]').click();
-  await stockPage.locator('[data-stock-offer="norinco-surplus"]').scrollIntoViewIfNeeded();
-  assert.equal(await stockPage.locator('[data-stock-count="norinco-surplus"]').textContent(),'2');
+  await stockPage.locator('[data-stock-offer="service-standard"]').scrollIntoViewIfNeeded();
+  assert.equal(await stockPage.locator('[data-stock-count="service-standard"]').textContent(),'2');
   await sell.click();await sell.click();
-  assert.match(await stockPage.locator('#fixer-funds').textContent(),/84 CR/);
+  assert.match(await stockPage.locator('#fixer-funds').textContent(),/68 CR/);
   assert.ok(await sell.isDisabled());
-  assert.equal(await stockPage.locator('[data-stock-count="norinco-surplus"]').textContent(),'0');assert.equal(await stockPage.locator('#market-stock [data-market-price="norinco-surplus"]').textContent(),'Precio 20 CR');assert.doesNotMatch(await stockPage.locator('#market-stock').textContent(),/Te faltan/);
+  assert.equal(await stockPage.locator('[data-stock-count="service-standard"]').textContent(),'0');assert.equal(await stockPage.locator('#market-stock [data-market-price="service-standard"]').textContent(),'Precio 40 CR');assert.doesNotMatch(await stockPage.locator('#market-stock').textContent(),/Te faltan/);
   // A receipt belongs to this visit, not to the next opening of the market.
   const jammerBuy=stockPage.locator('#jammer-buy'),jammerSell=stockPage.locator('#jammer-sell');
   const jammerReceipt=stockPage.locator('#jammer-market-status'),stockReceipt=stockPage.locator('#market-stock-status');
   await jammerBuy.click();
   assert.match(await jammerReceipt.textContent(),/Operación registrada/);
   assert.equal(await stockPage.locator('#jammer-market-owned').textContent(),'1');
-  assert.match(await stockPage.locator('#fixer-funds').textContent(),/24 CR/);
+  assert.match(await stockPage.locator('#fixer-funds').textContent(),/8 CR/);
   assert.match(await stockReceipt.textContent(),/Venta registrada/);
   await stockPage.getByRole('button',{name:'Cerrar mercado'}).click();
   await stockPage.locator('#open-fixer-selection').click();
@@ -1845,9 +1847,9 @@ try{
   assert.equal(await jammerReceipt.textContent(),'','old jammer receipt is cleared on a new visit');
   assert.equal(await stockReceipt.textContent(),'','old ammunition receipt is cleared on a new visit');
   assert.equal(await stockPage.locator('#jammer-market-owned').textContent(),'1','closing the market does not undo the purchase');
-  assert.match(await stockPage.locator('#fixer-funds').textContent(),/24 CR/);
+  assert.match(await stockPage.locator('#fixer-funds').textContent(),/8 CR/);
   await jammerSell.click();
-  assert.match(await stockPage.locator('#fixer-funds').textContent(),/60 CR/);
+  assert.match(await stockPage.locator('#fixer-funds').textContent(),/44 CR/);
   assert.equal(await stockPage.locator('#jammer-market-owned').textContent(),'0');
   await stockPage.locator('button[data-nexo-counter="accessories"]').click();
   assert.ok(await stockPage.locator('#market-stock').isHidden());assert.ok(await stockPage.locator('#market-list').isHidden());assert.equal(await stockPage.locator('#market-stock').getAttribute('open'),null);assert.ok(await stockPage.locator('#market-accessories').isVisible());
@@ -1884,7 +1886,7 @@ try{
   assert.match(await stockPage.locator('#market-accessories article').filter({has:accessorySell}).textContent(),/1 en propiedad/);
   await stockPage.getByRole('button',{name:'Cerrar mercado'}).click();
   await stockPage.locator('#open-stock-selection').click();
-  assert.equal(await stockPage.locator('[data-supply-item="norinco-surplus"]').count(),0,'sold-out owned lots leave the physical shelf');
+  assert.equal(await stockPage.locator('[data-supply-item="service-standard"]').count(),0,'sold-out owned lots leave the physical shelf');
   const liveOptic=stockPage.locator('[data-supply-group="accessories"] [data-supply-item="optic"]');
   assert.match(await liveOptic.textContent(),/×1/,'only the retained accessory appears');
   await liveOptic.click();

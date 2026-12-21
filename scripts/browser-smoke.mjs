@@ -1018,6 +1018,8 @@ try{
   const normalBox=await canvas.boundingBox();assert.ok(normalBox);
   await tap(...worldTap(normalBox,4,1.5));
   await page.waitForFunction(()=>document.querySelector('#move-preview').textContent.includes('Toca de nuevo'),{},{timeout:8000});
+  assert.match(await page.locator('#move-preview .readout-cost').textContent(),/^\d+ AP$/);
+  assert.equal(await page.locator('#move-preview .readout-hint').textContent(),'Toca de nuevo para confirmar');
   assert.equal(await page.locator('#unit-ap-0').textContent(),'6/6 AP');
   await page.evaluate(()=>window.dispatchEvent(new Event('blur')));
   assert.ok(await page.locator('#move-preview').isHidden(),'switching away clears the previous movement preview');

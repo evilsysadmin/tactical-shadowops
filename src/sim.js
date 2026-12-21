@@ -1092,6 +1092,16 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
    o.engaged=true;o.mode='combat';o.route=[];o.lastSeen={x:target.x,y:target.y};o.angle=Math.atan2(target.y-o.y,target.x-o.x);
   }
  }
+ // An engaged guard that sees an operative out of its weapon's reach walks
+ // toward it until it has a shot; the route stops at the first tile in range.
+ function closingTarget(g,candidates){
+  return candidates.filter(a=>a.hp>0&&a.hidden==null&&sees(g,a)&&clearSight(g,a)).sort((x,y)=>dist(g,x)-dist(g,y))[0]??null;
+ }
+ function closingRoute(g,target){
+  const route=path(g,{x:target.x,y:target.y})||[],range=guardFireRange(g)-.2;
+  const stop=route.findIndex(p=>dist(p,target)<=range&&clearSight(p,target));
+  return stop<0?route.slice(0,-1):route.slice(0,stop+1);
+ }
  function fire(source,target,hostile,reaction=false,spec=null,aimed=null){
   if(!hostile&&!spendRound(source.loadout))return false;
   if(!hostile)recordEquipmentUse(source,source.loadout.activeSlot);
@@ -1145,7 +1155,10 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
      if(step){g.tacticalStep=step.kind;g.route=[{x:step.x,y:step.y}];move(g,GUARD_TACTICS.speed,dt);continue;}
      if(consumePatrolHesitation(g,state.turn.round,{shaken,disrupted:guardDisrupted(g,state.turn.round)})){g.cooldown=ENEMY_SECONDS+1;continue;}
     }
-    g.angle=Math.atan2(target.y-g.y,target.x-g.x);if(g.cooldown===0){fire(g,target,true);if(turnMode)g.cooldown=ENEMY_SECONDS+1;}if(state.phase==="failed")return;continue;}g.engaged=false;g.haltWarning=false;g.mode="suspect";}
+    g.angle=Math.atan2(target.y-g.y,target.x-g.x);if(g.cooldown===0){fire(g,target,true);if(turnMode)g.cooldown=ENEMY_SECONDS+1;}if(state.phase==="failed")return;continue;}
+    // In sight but beyond its weapon: close in rather than let go.
+    const far=closingTarget(g,candidates);if(far){g.mode="combat";g.lastSeen={x:far.x,y:far.y};g.angle=Math.atan2(far.y-g.y,far.x-g.x);if(!g.route.length)g.route=closingRoute(g,far);move(g,GUARD_TACTICS.speed,dt);continue;}
+    g.engaged=false;g.haltWarning=false;g.mode="suspect";}
    // A guard that spots a downed colleague registers it even if it also sees an
    // operative (e.g. one dragging the body); with a live alarm panel it raises the
    // general alarm. Without an operative in view it then searches the spot.

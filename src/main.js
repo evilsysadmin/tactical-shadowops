@@ -36,6 +36,7 @@ import {renderCarriedLoot} from './carriedLootView.js';
 import {renderInventorySlotStats} from './inventorySlotStats.js';
 import {renderInventoryAccessory,renderInventoryWeaponArt} from './inventoryAccessoryView.js';
 import {captureFieldWeaponIdentities,fieldWeaponIdentity,renderFieldWeaponIdentity} from './fieldWeaponIdentity.js';
+import {recoverWithdrawalTransaction,hasPendingWithdrawal} from './withdrawalTransaction.js';
 import {readRoster,bindRosterToMission,rosterMatchesMission} from './operativeRoster.js';
 import {deploymentSelectionMatchesMission,restoreIssuedPersonnelMission} from './personnelDeployment.js';
 import {createPersonnelView} from './personnelView.js';
@@ -152,8 +153,9 @@ let security=opCode!==CLASSIC&&new URLSearchParams(location.search).get('sec')==
 let difficulty=normalizeDifficulty(new URLSearchParams(location.search).get('difficulty'));
 const deploymentStorage=()=>gameStorage();
 // Local service records for now; career.js keeps storage behind read/write so a remote backend can replace it.
+const withdrawalRecovery=recoverWithdrawalTransaction(deploymentStorage());
 let career=readCareer(deploymentStorage());
-const loadedRoster=readRoster(deploymentStorage());
+const loadedRoster=withdrawalRecovery.ok?readRoster(deploymentStorage()):null;
 let contractRecord=readContractRecord(deploymentStorage());
 const campaignParams=new URLSearchParams(location.search),campaignStage=resolveCampaignStage(campaignParams.get('campaign'),campaignParams.get('stage'),scenario.id);
 let campaignRecord=readCampaign(deploymentStorage()),campaignMedkitRecipient='auto';
@@ -179,7 +181,7 @@ let smokeGfx,sim=createMission('turns'),gfx,overlay,beacon,interior,lastEvent=0,
 // Survive a page reload (Ctrl+R): a deployed mission is saved locally and
 // resumed when the URL still names the same scenario and operation.
 const SAVE_KEY='tactical-shadowops.mission.v1';let abandoning=false,legacyRealtimeBlocked=false,legacyRealtimeArchived=false,personnelResumeBlocked=false;
-function writeSave(){const st=deploymentStorage();if(!st||!loadedRoster||legacyRealtimeBlocked||personnelResumeBlocked)return;try{const wallet=readEconomy(st),active=wallet.mercenary?.active;
+function writeSave(){const st=deploymentStorage();if(!st||!loadedRoster||legacyRealtimeBlocked||personnelResumeBlocked||hasPendingWithdrawal(st))return;try{const wallet=readEconomy(st),active=wallet.mercenary?.active;
  const bound=Object.hasOwn(wallet,'personnelDeployment');
  if(bound&&(abandoning||briefing||sim.state.phase!=='active'||!deploymentSelectionMatchesMission(wallet.personnelDeployment,economyRun,sim.state.agents)))return;
  if(active&&(abandoning||briefing||sim.state.phase!=='active'||economyRun!==active.run))return;
@@ -999,7 +1001,7 @@ function renderEconomyBalance(){
  }});
  let audit=el('briefing-stock-audit');
  if(!audit){audit=document.createElement('p');audit.id='briefing-stock-audit';audit.className='briefing-note';audit.setAttribute('role','status');line.after(audit);}
- const rosterReady=deploymentRosterReady(),status=rosterReady?deploymentStockStatus(wallet.equipmentUnits,captureDeployment(sim)):{ok:false,message:'Plantilla no disponible o modificada. Recarga para comprobar su estado antes de desplegar.'};
+ const rosterReady=deploymentRosterReady(),status=rosterReady?deploymentStockStatus(wallet.equipmentUnits,captureDeployment(sim)):{ok:false,message:!withdrawalRecovery.ok||hasPendingWithdrawal(deploymentStorage())?'Retirada pendiente de recuperación. Recarga para comprobar los datos antes de desplegar.':'Plantilla no disponible o modificada. Recarga para comprobar su estado antes de desplegar.'};
  audit.hidden=!briefing||status.ok;
  const message=briefing?status.message:'';
  if(audit.textContent!==message)audit.textContent=message;
@@ -1219,7 +1221,7 @@ mountMedkitArt(el('dossier-medkit').closest('.inventory-consumable')?.querySelec
 el('dossier-medkit').onclick=()=>inventoryAction('heal',dossierIndex,()=>sim.useMedkit(dossierIndex));
 el('dossier-reload').onclick=()=>inventoryAction('reload',dossierIndex,()=>sim.reload(dossierIndex));
 const briefingView=createBriefingView(el);
-function deploymentRosterReady(){const choice=companyDeploymentRequest();if(choice!==null)return !!choice;const current=readRoster(deploymentStorage());return !!loadedRoster&&!!current&&current.revision===loadedRoster.revision&&rosterMatchesMission(sim,current);}
+function deploymentRosterReady(){const storage=deploymentStorage();if(!withdrawalRecovery.ok||hasPendingWithdrawal(storage))return false;const choice=companyDeploymentRequest();if(choice!==null)return !!choice;const current=readRoster(storage);return !!loadedRoster&&!!current&&current.revision===loadedRoster.revision&&rosterMatchesMission(sim,current);}
 function refreshChangedContractHealth(wallet){applyMercenaryMedical(wallet,sim.state.agents);renderEconomyBalance();sync();window.alert('El estado médico ha cambiado. Revisa la salud de la escuadra y confirma de nuevo el despliegue.');}
 function deploySquad(){if(!briefing||selectingMission||el('mission-briefing').dataset.preparationStep!=='equipment')return;if(legacyRealtimeBlocked){window.alert('No se pudo archivar la misión antigua. No se sobrescribirá.');return;}if(!deploymentRosterReady()||!deploymentStockStatus(readEconomy(deploymentStorage()).equipmentUnits,captureDeployment(sim)).ok){renderEconomyBalance();return;}const wallet=readEconomy(deploymentStorage()),gadgetPlan=jammerDeploymentPlan(wallet,sim.state.mode,jammerSelection());if(!gadgetPlan.ok||!sideJobAllowed(wallet)||currentScenarioLock(wallet)){renderEconomyBalance();return;}if(sideJob&&!mercenaryMedicalMatches(wallet,sim.state.agents)){refreshChangedContractHealth(wallet);return;}const warning=sideJob&&sideJobConflictWarning(sideJob.id);if(warning&&!window.confirm(warning+' ¿Confirmar despliegue?'))return;const launch=beginEconomyRunWithStock(deploymentStorage(),{},wallet.issued,captureDeployment(sim),gadgetPlan.quantity,gadgetPlan.allocation,sideJob?{id:sideJob.id,scenario:sideJob.scenario,terms:sideTerms}:undefined,sideJob?mercenaryMedicalStamp(wallet):undefined,companyDeploymentRequest()||undefined);if(!launch.accepted){if(launch.reason==='medical-stale'){refreshChangedContractHealth(launch.record);return;}window.alert('No se pudo reservar el equipo para la operación. Revisa el almacén y el guardado.');return;}sim.state.agents.forEach((a,i)=>{a.jammers=gadgetPlan.allocation[i]?1:0;});applyReservedIdentification(sim,launch.record);briefing=false;economyRun=launch.id;fieldWeaponIdentities=captureFieldWeaponIdentities(launch.record,economyRun);sim.sealDeployment();applyCampaignStageSupplies(campaignRecord,campaignStage,sim.state.agents,campaignMedkitRecipient);clearPreview();frameClock.reset(performance.now());lastStatus='';sync();writeSave();focusGame();}
 el('deploy-squad').onclick=deploySquad;

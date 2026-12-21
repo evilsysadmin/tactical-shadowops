@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {makeSim,MAP} from '../src/sim.js';
 import {CAREER_KEY,readCareer,writeCareer} from '../src/career.js';
 import {ROSTER_KEY,readRoster} from '../src/operativeRoster.js';
-import {WITHDRAWAL_PENDING_KEY,prepareWithdrawalTransaction,recoverWithdrawalTransaction} from '../src/withdrawalTransaction.js';
+import {WITHDRAWAL_PENDING_KEY,prepareWithdrawalTransaction,recoverWithdrawalTransaction,hasPendingWithdrawal} from '../src/withdrawalTransaction.js';
 function memory(){
  const map=new Map();let blocked=null;
  return {getItem:k=>map.get(k)??null,setItem(k,v){if(blocked===k)throw Error('quota');map.set(k,v);},removeItem(k){if(blocked===k)throw Error('blocked');map.delete(k);},block:k=>blocked=k};
@@ -52,4 +52,12 @@ test('no casualty or ordinary defeat never creates a pending loss transaction',(
  state.agents[0].hp=0;state.aborted=false;
  assert.equal(prepareWithdrawalTransaction(storage,state,'Helix',0).reason,'invalid-withdrawal');
  assert.equal(storage.getItem(WITHDRAWAL_PENDING_KEY),null);
+});
+
+test('pending guard fails closed on malformed or unreadable storage',()=>{
+ const {storage,state}=fixture();assert.equal(hasPendingWithdrawal(storage),false);
+ assert.ok(prepareWithdrawalTransaction(storage,state,'Helix',0).ok);assert.equal(hasPendingWithdrawal(storage),true);
+ assert.ok(recoverWithdrawalTransaction(storage).ok);assert.equal(hasPendingWithdrawal(storage),false);
+ storage.setItem(WITHDRAWAL_PENDING_KEY,'{broken');assert.equal(hasPendingWithdrawal(storage),true);
+ assert.equal(hasPendingWithdrawal(null),true);assert.equal(hasPendingWithdrawal({getItem(){throw Error('blocked');}}),true);
 });

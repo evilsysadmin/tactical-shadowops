@@ -3,8 +3,8 @@ import {mountRackMaterials} from './rackMaterials.js';
 import {visibleWeaponConfiguration,weaponConfigurationLabel} from './weaponConfiguration.js';
 import {renderWeaponService,weaponServiceSummary} from './weaponServiceView.js';
 import {ownedAppearanceSeed,validLootAppearanceSeed} from './lootAppearance.js';
-import {weaponPatinaLabel,mountWeaponPatina} from './weaponPatina.js';
-import {rackVisualIdentity,rackPlaqueLabel,mountRackCutout,mountRackDisplayArt} from './rackWeaponArt.js';
+import {weaponPatinaLabel} from './weaponPatina.js';
+import {rackVisualIdentity,rackPlaqueLabel,mountRackDisplayArt} from './rackWeaponArt.js';
 import {normalizeWeaponDeployment} from './weaponInstanceAssignment.js';
 import {MAIN_RACK_CAPACITY,readRackLayout,writeRackLayout,rackLayout,planRackLayout} from './rackDisplayPreference.js';
 import {SPECIAL_EDITION} from './nexoSpecialEdition.js';
@@ -161,7 +161,8 @@ function stockTile(item,group,wallet,options){
    service.append(stockNode('small','', '#'+unit.serial+' · '+unit.condition+'/100 · '+weaponConditionLabel(unit.condition)+(unit.edition?' · '+SPECIAL_EDITION.name:'')));
    const identity=rackVisualIdentity(item.id),preview=stockNode('span','depot-rack-sprite depot-individual-preview');
    preview.dataset.family=identity.family;preview.dataset.artState='family-fallback';preview.setAttribute('aria-hidden','true');
-   mountRackCutout(preview,identity);mountWeaponPatina(preview,identity.family,ownedAppearanceSeed(unit),unit.serviceRecord?.uses);
+   // Same authored sprite as the unit on the rack; the individual SVG stays as fallback.
+   mountRackDisplayArt(preview,identity,ownedAppearanceSeed(unit),unit.serviceRecord?.uses);
    service.append(preview,stockNode('small','depot-patina-label',weaponPatinaLabel(ownedAppearanceSeed(unit),unit.serviceRecord?.uses)));
    if(Number.isSafeInteger(unit.salvageRun)&&unit.salvageRun>0)service.append(stockNode('small','depot-serial-assignment','Recuperada · Operación #'+unit.salvageRun));
    if(unit.salvageFinder)service.append(stockNode('small','depot-serial-assignment','Recuperada por '+unit.salvageFinder.name));
@@ -449,8 +450,7 @@ function renderLiveRack(room,container,group,options,wallet){
    const sprite=stockNode('span','depot-rack-sprite');const identity=rackVisualIdentity(unit.visibleModel);
    sprite.dataset.family=identity.family;sprite.dataset.artState='family-fallback';sprite.setAttribute('aria-hidden','true');
    if(identity.model)sprite.dataset.visibleModel=identity.model;
-   mountRackCutout(sprite,identity);
-   mountWeaponPatina(sprite,identity.family,ownedAppearanceSeed(unit),unit.serviceUses);
+   mountRackDisplayArt(sprite,identity,ownedAppearanceSeed(unit),unit.serviceUses);
    const description=stockNode('span','depot-edit-candidate-copy');
    const name=stockNode('span','',labelFor(unit));
    if(unit.itemId.startsWith('unknown-')){

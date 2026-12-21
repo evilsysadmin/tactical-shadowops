@@ -6,7 +6,8 @@ const SHORT=Object.freeze({service:'Glock 18',sidearm:'Beretta 92',kyonshang:'Ky
 // Add only individually reviewed transparent runtime assets here. Existing
 // catalog family cards are deliberately not accepted as model cutouts.
 export const APPROVED_RACK_ART=Object.freeze({});
-// Art specifically authored for the mounted display, never the dossier.
+// Art authored for the stock room: the mounted rack and the unit inspection.
+// The operative dossier keeps its own renderer.
 const RACK_ART_ROOT='https://pub-f0be1794299649a098887e77cc80047e.r2.dev/art/armory/rack-sprites/v1/';
 export const RACK_DISPLAY_ART=Object.freeze(Object.fromEntries(['glock17','p226','mp5'].map(id=>[id,RACK_ART_ROOT+id+'-rack-v1.webp'])));
 export function rackVisualIdentity(visibleModel){
@@ -38,7 +39,7 @@ export function mountRackCutout(sprite,identity){
 }
 
 // Start the existing individual SVG first: failed, absent or slow remote art
-// never leaves a blank slot. Only physical rack buttons call this function.
+// never leaves a blank slot. Used by the physical rack and the stock inspection.
 export function mountRackDisplayArt(sprite,identity,seed,uses=0){
  if(identity.model)sprite.dataset.visibleModel=identity.model;
  mountWeaponPatina(sprite,identity.family,seed,uses);

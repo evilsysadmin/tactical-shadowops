@@ -491,3 +491,5 @@
 #squad-stock .depot-live-rack .depot-rack-sprite[data-art-state=model]{width:98%;filter:drop-shadow(1px 2px 1px #000b);}
 #squad-stock .depot-live-rack .depot-rack-sprite[data-art-state=model][data-family=pistols]{width:82%;}
 #squad-stock #stock-list .depot-live-rack .depot-rack-unit:hover .depot-rack-sprite[data-art-state=model],#squad-stock #stock-list .depot-live-rack .depot-rack-unit[aria-pressed=true] .depot-rack-sprite[data-art-state=model]{filter:brightness(1.12) drop-shadow(1px 2px 1px #000b);}
+#squad-stock .depot-individual-preview[data-art-state=model]{filter:drop-shadow(1px 3px 2px #000c);}
+#squad-stock #stock-list [data-inspection-mode=single] .depot-individual-preview[data-art-state=model]{height:104px;width:min(260px,100%);}

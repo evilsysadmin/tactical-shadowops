@@ -6,6 +6,7 @@ import {ownedAppearanceSeed,validLootAppearanceSeed} from './lootAppearance.js';
 import {weaponPatinaLabel} from './weaponPatina.js';
 import {applyWeaponTraits,weaponTrait} from './weaponTraits.js';
 import {WEAPON_UPGRADES,upgradeQuote} from './weaponUpgrades.js';
+import {weaponPartsSheet} from './weaponPartsSheet.js';
 import {weaponMarkEditor} from './weaponMarkEditor.js';
 import {weaponTag} from './weaponTag.js';
 import {rackVisualIdentity,rackPlaqueLabel,mountRackDisplayArt} from './rackWeaponArt.js';
@@ -113,9 +114,14 @@ function renderRackFacts(unit,wallet){
   if(key&&facts.deltas[key])dd.dataset.shift=facts.deltas[key]>0?'up':'down';
   cell.append(stockNode('dt','',label),dd);metrics.append(cell);
  }
- const quirks=stockNode('ul','depot-traits');quirks.setAttribute('aria-label','Rasgos de la unidad');
- if(!facts.traits.length)quirks.append(stockNode('li','depot-trait','Acabado de serie · sin rasgos'));
- for(const trait of facts.traits){const li=stockNode('li','depot-trait',trait.label+' · '+trait.effect);li.dataset.trait=trait.id;li.dataset.good=String(trait.good);quirks.append(li);}
+ const sheet=weaponPartsSheet(unit),quirks=stockNode('section','depot-parts');quirks.setAttribute('aria-label','Piezas de la unidad');
+ if(sheet){
+  const head=stockNode('header','depot-parts-head');head.append(stockNode('strong','','Piezas'),stockNode('span','depot-parts-summary',sheet.summary));if(sheet.allStock)head.dataset.stock='true';
+  const list=stockNode('dl','depot-parts-list');
+  for(const row of sheet.rows){const item=stockNode('div','depot-part');item.dataset.part=row.part;if(!row.stock)item.dataset.good=row.good===null?'cosmetic':String(row.good);
+   item.append(stockNode('dt','',row.label),stockNode('dd','',row.state+(row.effect&&row.effect!=='Estético'?' · '+row.effect:'')));list.append(item);}
+  quirks.append(head,list);
+ }
  panel.append(metrics,quirks);
  panel.append(stockNode('small','depot-facts-note','Modos: '+facts.modes.join(' · ')+' · valores del juego'));
  const configuration=rackConfigurationLabel(unit);
@@ -188,6 +194,7 @@ function stockTile(item,group,wallet,options){
     const quote=maintenanceQuote(wallet,unit.serial);
     service.append(stockAction('Mantenimiento #'+unit.serial,'maintainSerial',unit.serial,quote,true,()=>options.maintain(unit.serial,unit.condition),'Restaurar conservación al 100 %'));
    }
+   let workshop=null;
    if(options.upgrade&&isWeaponIdentified(unit)){
     const jobs=stockNode('div','depot-upgrades');jobs.append(stockNode('small','depot-upgrades-title','Taller de NEXO'));
     for(const job of WEAPON_UPGRADES){
@@ -196,9 +203,10 @@ function stockTile(item,group,wallet,options){
      const button=stockAction(job.label,'upgradeSerial',unit.serial,quote,true,()=>options.upgrade(unit.serial,job.id,unit.traits??[]),job.result?weaponTrait(job.result).effect:'Quita el cargador flojo');
      button.dataset.upgradeJob=job.id;if(quote.reason==='full')button.title='Máximo dos modificaciones por arma';jobs.append(button);
     }
-    if(jobs.children.length>1)service.append(jobs);
+    if(jobs.children.length>1)workshop=jobs;
    }
    service.append(renderRackFacts(unit,wallet));
+   if(workshop)service.append(workshop);
    const history=renderWeaponService(service.ownerDocument,unit,wallet);if(history)service.append(history);
    record.append(service);
   }

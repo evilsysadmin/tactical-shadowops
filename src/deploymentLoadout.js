@@ -149,7 +149,7 @@ export function deploymentSerialOptions(sim,wallet,index,key){
  return wallet.weaponInstances.items.filter(unit=>unit.model===slot.weapon).map(unit=>{
   const candidate={...choices,[a.name]:{...choices[a.name],[field]:unit.serial}};
   const configuration=visibleWeaponConfiguration(unit);
-  return {serial:unit.serial,condition:unit.condition,identified:isWeaponIdentified(unit),...(configuration?{configuration}:{}),edition:isWeaponIdentified(unit)?unit.edition:undefined,...(isWeaponIdentified(unit)&&validLootAppearanceSeed(unit.appearanceSeed)?{appearanceSeed:unit.appearanceSeed}:{}),...(isWeaponIdentified(unit)&&unit.serviceRecord?{serviceUses:unit.serviceRecord.uses}:{}),...(isWeaponIdentified(unit)&&unit.nickname?{nickname:unit.nickname}:{}),available:planWeaponInstanceAssignments(wallet.equipmentUnits.weapons,wallet.weaponInstances,candidate,wallet.weaponDeployment?.assignments).ok};
+  return {serial:unit.serial,condition:unit.condition,identified:isWeaponIdentified(unit),...(configuration?{configuration}:{}),edition:isWeaponIdentified(unit)?unit.edition:undefined,...(isWeaponIdentified(unit)&&unit.traits?.length?{traits:[...unit.traits]}:{}),...(isWeaponIdentified(unit)&&validLootAppearanceSeed(unit.appearanceSeed)?{appearanceSeed:unit.appearanceSeed}:{}),...(isWeaponIdentified(unit)&&unit.serviceRecord?{serviceUses:unit.serviceRecord.uses}:{}),...(isWeaponIdentified(unit)&&unit.nickname?{nickname:unit.nickname}:{}),available:planWeaponInstanceAssignments(wallet.equipmentUnits.weapons,wallet.weaponInstances,candidate,wallet.weaponDeployment?.assignments).ok};
  });
 }
 

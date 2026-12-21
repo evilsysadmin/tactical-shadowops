@@ -1,6 +1,7 @@
 import {validLootAppearanceSeed} from './lootAppearance.js';
 import {validWeaponNickname} from './weaponNickname.js';
 import {validWeaponTag} from './weaponTag.js';
+import {validWeaponTraits,rollSalvageTraits} from './weaponTraits.js';
 import {validWeaponConfiguration} from './weaponConfiguration.js';
 import {validSpecialEdition} from './nexoSpecialEdition.js';
 import {validMarkingVisibility} from './equipmentMarkings.js';
@@ -30,6 +31,7 @@ export function validateWeaponInstances(counts,ledger){
   if(Object.hasOwn(item,'appearanceSeed')&&!validLootAppearanceSeed(item.appearanceSeed))return false;
   if(Object.hasOwn(item,'nickname')&&!validWeaponNickname(item.nickname))return false;
   if(Object.hasOwn(item,'tag')&&!validWeaponTag(item.tag))return false;
+  if(Object.hasOwn(item,'traits')&&(!validWeaponTraits(item.traits)||!item.traits.length))return false;
   if(Object.hasOwn(item,'configuration')&&!validWeaponConfiguration(item.configuration))return false;
   if(Object.hasOwn(item,'salvageFinder')&&!validSalvageFinder(item.salvageFinder))return false;
   if(Object.hasOwn(item,'serviceRecord')&&!validWeaponServiceRecord(item.serviceRecord))return false;
@@ -101,10 +103,15 @@ export function applySalvageConditions(counts,before,after,conditions=[],sourceR
   if(!entry||!safeCondition(entry.condition)||(Object.hasOwn(entry,'appearanceSeed')&&!validLootAppearanceSeed(entry.appearanceSeed))||(Object.hasOwn(entry,'salvageFinder')&&!validSalvageFinder(entry.salvageFinder))||(Object.hasOwn(entry,'markingVisibility')&&!validMarkingVisibility(entry.markingVisibility))||!newItems.some(i=>i.model===entry.model))return {ok:false,reason:'invalid-condition'};
   const queue=queues.get(entry.model)??[];queue.push(entry);queues.set(entry.model,queue);
  }
- const items=after.items.map(i=>{if(i.serial<before.nextSerial)return i;const source=queues.get(i.model)?.shift();return {...i,identified:false,condition:source?.condition??LEGACY_SALVAGE_CONDITION,...(sourceRun!==undefined?{salvageRun:sourceRun}:{}),...(source?.salvageFinder?{salvageFinder:{id:source.salvageFinder.id,name:source.salvageFinder.name}}:{}),...(source?.markingVisibility!==undefined?{markingVisibility:source.markingVisibility}:{}),...(validLootAppearanceSeed(source?.appearanceSeed)?{appearanceSeed:source.appearanceSeed}:{})};});
+ const items=after.items.map(i=>{if(i.serial<before.nextSerial)return i;const source=queues.get(i.model)?.shift();return {...i,identified:false,condition:source?.condition??LEGACY_SALVAGE_CONDITION,...(sourceRun!==undefined?{salvageRun:sourceRun}:{}),...(source?.salvageFinder?{salvageFinder:{id:source.salvageFinder.id,name:source.salvageFinder.name}}:{}),...(source?.markingVisibility!==undefined?{markingVisibility:source.markingVisibility}:{}),...(validLootAppearanceSeed(source?.appearanceSeed)?{appearanceSeed:source.appearanceSeed}:{}),...salvageTraits(source,i)};});
  if([...queues.values()].some(q=>q.length))return {ok:false,reason:'invalid-condition'};
  return {ok:true,ledger:{...after,items}};
 }
 
+// Recovered iron rolls its quirks once, from its own look and wear.
+function salvageTraits(source,item){
+ const traits=rollSalvageTraits(validLootAppearanceSeed(source?.appearanceSeed)?source.appearanceSeed:item.serial,source?.condition??LEGACY_SALVAGE_CONDITION);
+ return traits.length?{traits}:{};
+}
 // Older issued or previously owned units retain their known identity.
 export const isWeaponIdentified=unit=>!!unit&&unit.identified!==false;

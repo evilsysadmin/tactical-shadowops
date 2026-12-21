@@ -4,6 +4,8 @@ import {visibleWeaponConfiguration,weaponConfigurationLabel} from './weaponConfi
 import {renderWeaponService,weaponServiceSummary} from './weaponServiceView.js';
 import {ownedAppearanceSeed,validLootAppearanceSeed} from './lootAppearance.js';
 import {weaponPatinaLabel} from './weaponPatina.js';
+import {applyWeaponTraits,weaponTrait} from './weaponTraits.js';
+import {WEAPON_UPGRADES,upgradeQuote} from './weaponUpgrades.js';
 import {weaponMarkEditor} from './weaponMarkEditor.js';
 import {weaponTag} from './weaponTag.js';
 import {rackVisualIdentity,rackPlaqueLabel,mountRackDisplayArt} from './rackWeaponArt.js';
@@ -95,8 +97,9 @@ export function rackConfigurationLabel(unit){
 }
 export function rackInspectionFacts(unit,wallet){
  if(!unit||!isWeaponIdentified(unit))return null;
- const model=weaponDefinition(unit.model);if(!model)return null;
- return {condition:unit.condition,damage:model.damage,range:model.range,capacity:model.capacity,
+ const base=weaponDefinition(unit.model);if(!base)return null;
+ const model=applyWeaponTraits(base,unit.traits??[]),delta=k=>+(model[k]-base[k]).toFixed(2);
+ return {condition:unit.condition,damage:model.damage,range:model.range,capacity:model.capacity,deltas:{damage:delta('damage'),range:delta('range'),capacity:delta('capacity')},traits:(unit.traits??[]).map(weaponTrait).filter(Boolean),
   modes:model.modes.map(id=>FIRE_MODES[id]?.label??id),service:weaponServiceSummary(unit,wallet)};
 }
 function renderRackFacts(unit,wallet){
@@ -104,10 +107,17 @@ function renderRackFacts(unit,wallet){
  const panel=stockNode('div','depot-rack-facts');
  if(!facts){panel.append(stockNode('small','depot-facts-note','Sin identificar · estadísticas e historial no disponibles.'));return panel;}
  const metrics=stockNode('dl','depot-facts-grid');
- for(const [label,value] of [['Conservación',facts.condition+'/100'],['Daño',facts.damage],['Alcance',facts.range+' cas.'],['Capacidad',facts.capacity]]){
-  const cell=stockNode('div','depot-facts-cell');cell.append(stockNode('dt','',label),stockNode('dd','',String(value)));metrics.append(cell);
+ const shift=(n,unit='')=>n?' ('+(n>0?'+':'−')+String(Math.abs(n)).replace('.',',')+unit+')':'';
+ for(const [label,value,key] of [['Conservación',facts.condition+'/100'],['Daño',facts.damage+shift(facts.deltas.damage),'damage'],['Alcance',String(facts.range).replace('.',',')+' cas.'+shift(facts.deltas.range),'range'],['Capacidad',facts.capacity+shift(facts.deltas.capacity),'capacity']]){
+  const cell=stockNode('div','depot-facts-cell');const dd=stockNode('dd','',String(value));
+  if(key&&facts.deltas[key])dd.dataset.shift=facts.deltas[key]>0?'up':'down';
+  cell.append(stockNode('dt','',label),dd);metrics.append(cell);
  }
- panel.append(metrics,stockNode('small','depot-facts-note','Modos: '+facts.modes.join(' · ')+' · valores del juego'));
+ const quirks=stockNode('ul','depot-traits');quirks.setAttribute('aria-label','Rasgos de la unidad');
+ if(!facts.traits.length)quirks.append(stockNode('li','depot-trait','Acabado de serie · sin rasgos'));
+ for(const trait of facts.traits){const li=stockNode('li','depot-trait',trait.label+' · '+trait.effect);li.dataset.trait=trait.id;li.dataset.good=String(trait.good);quirks.append(li);}
+ panel.append(metrics,quirks);
+ panel.append(stockNode('small','depot-facts-note','Modos: '+facts.modes.join(' · ')+' · valores del juego'));
  const configuration=rackConfigurationLabel(unit);
  if(configuration)panel.append(stockNode('small','depot-facts-note depot-configuration-note',configuration));
  if(facts.service){
@@ -177,6 +187,16 @@ function stockTile(item,group,wallet,options){
    if(options.maintain&&unit.condition!==100){
     const quote=maintenanceQuote(wallet,unit.serial);
     service.append(stockAction('Mantenimiento #'+unit.serial,'maintainSerial',unit.serial,quote,true,()=>options.maintain(unit.serial,unit.condition),'Restaurar conservación al 100 %'));
+   }
+   if(options.upgrade&&isWeaponIdentified(unit)){
+    const jobs=stockNode('div','depot-upgrades');jobs.append(stockNode('small','depot-upgrades-title','Taller de NEXO'));
+    for(const job of WEAPON_UPGRADES){
+     const quote=upgradeQuote(wallet,unit.serial,job.id);
+     if(quote.reason==='done'||(job.result===null&&!(unit.traits??[]).some(t=>weaponTrait(t)?.part===job.part)))continue;
+     const button=stockAction(job.label,'upgradeSerial',unit.serial,quote,true,()=>options.upgrade(unit.serial,job.id,unit.traits??[]),job.result?weaponTrait(job.result).effect:'Quita el cargador flojo');
+     button.dataset.upgradeJob=job.id;if(quote.reason==='full')button.title='Máximo dos modificaciones por arma';jobs.append(button);
+    }
+    if(jobs.children.length>1)service.append(jobs);
    }
    service.append(renderRackFacts(unit,wallet));
    const history=renderWeaponService(service.ownerDocument,unit,wallet);if(history)service.append(history);

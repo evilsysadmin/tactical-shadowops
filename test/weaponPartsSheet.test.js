@@ -26,3 +26,10 @@ test('submachine guns list a bolt and a grip instead of slide and grips',()=>{
  assert.deepEqual(sheet.rows.map(r=>r.label),['Gatillo y muelle','Cerrojo','Cañón','Empuñadura','Cargador']);
  assert.equal(weaponPartsSheet({serial:1,model:'nope'}),null);
 });
+
+import {rackQuality,rackDisplayUnits} from '../src/squadStockView.js';
+test('rack plaques hint tuned or faulty units without revealing unknown ones',()=>{
+ assert.equal(rackQuality([]),null);
+ assert.equal(rackQuality(['heavy-trigger']),'faulty');
+ assert.equal(rackQuality(['heavy-trigger','fitted-barrel']),'tuned');
+});

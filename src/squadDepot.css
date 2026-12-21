@@ -540,3 +540,6 @@
 #squad-stock .depot-part[data-good=true]{border-left-color:#5fb07a}#squad-stock .depot-part[data-good=true] dd{color:#bfe8c8}
 #squad-stock .depot-part[data-good=false]{border-left-color:#c26a57}#squad-stock .depot-part[data-good=false] dd{color:#f0c0b3}
 #squad-stock .depot-part[data-good=cosmetic]{border-left-color:#8f8267}#squad-stock .depot-part[data-good=cosmetic] dd{color:#e3d6b4}
+#squad-stock .depot-rack-quality{margin-left:3px;font-size:.8em;line-height:1}
+#squad-stock .depot-rack-quality[data-quality=tuned]{color:#8fe0a5;text-shadow:0 0 4px #5fb07a}
+#squad-stock .depot-rack-quality[data-quality=faulty]{color:#f09a86;text-shadow:0 0 4px #b85a47}

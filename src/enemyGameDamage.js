@@ -1,3 +1,4 @@
+import {traitEffects} from './weaponTraits.js';
 import {weaponDefinition} from './loadout.js';
 // Abstract RPG balance: preserve the baseline patrol's previous 20 HP hit.
 // Only actual carried models influence damage, never the guard's array index.
@@ -11,7 +12,8 @@ export function enemyWeaponModel(guard){
 }
 export function enemyGameDamage(guard){
  const model=enemyWeaponModel(guard);
- return model?Math.max(1,Math.round(model.damage*2/3)):20;
+ // The weapon's own quirks (gatillo duro, muelle cambiado) shift it by ±1.
+ return model?Math.max(1,Math.round(model.damage*2/3)+traitEffects(guard.weaponTraits??[]).damage):20;
 }
 // Effective range comes from the same carried model: a street revolver has
 // to close in, a submachine gun reaches further. Unarmed or legacy guards
@@ -19,5 +21,5 @@ export function enemyGameDamage(guard){
 export const ENEMY_DEFAULT_RANGE=5;
 export function enemyEffectiveRange(guard){
  const range=enemyWeaponModel(guard)?.range;
- return Number.isFinite(range)&&range>0?range:ENEMY_DEFAULT_RANGE;
+ return Number.isFinite(range)&&range>0?Math.max(.5,range+traitEffects(guard.weaponTraits??[]).range):ENEMY_DEFAULT_RANGE;
 }

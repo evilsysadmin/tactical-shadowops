@@ -1,3 +1,4 @@
+import {stampEnemyWeaponTraits} from './enemyWeaponTraits.js';
 import {stampLootAppearance,validLootAppearanceSeed} from './lootAppearance.js';
 import {planWeaponInstanceAssignments,normalizeWeaponDeployment} from './weaponInstanceAssignment.js';
 import {isWeaponIdentified,validateWeaponInstances} from './weaponInstances.js';
@@ -125,7 +126,7 @@ export function applyReservedIdentification(sim,wallet){
   seen.add(serial);updates.push([slot,isWeaponIdentified(unit),unit.markingVisibility]);
  }
  for(const [slot,identified,markingVisibility] of updates){slot.identified=identified;if(markingVisibility===undefined)delete slot.markingVisibility;else slot.markingVisibility=markingVisibility;}
- stampLootAppearance(sim.state,wallet.issued);
+ stampLootAppearance(sim.state,wallet.issued);stampEnemyWeaponTraits(sim.state);
  return true;
 }
 

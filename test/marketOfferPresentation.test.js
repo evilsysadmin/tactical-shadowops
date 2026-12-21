@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {visibleSupplyRows,supplyBuyLabel,supplyVendorLabel,restoreSupplyFocus} from '../src/marketOfferPresentation.js';
+import {visibleSupplyRows,supplyBuyLabel,supplyVendorLabel,restoreSupplyFocus,shortfallLabel} from '../src/marketOfferPresentation.js';
+import {marketCreditShortfall} from '../src/marketInventory.js';
+import {equipmentUnitTradePlan} from '../src/equipmentUnitTrade.js';
 test('reserved offers are absent unless the company owns material to resell',()=>{
  const rows=[{id:'basic',buyReason:null,owned:0},{id:'empty',buyReason:'sold-out',owned:0},{id:'reserved',buyReason:'reputation',owned:0},{id:'owned',buyReason:'reputation',owned:1}];
  assert.deepEqual(visibleSupplyRows(rows,'owned').map(r=>r.id),['basic','empty','owned']);
@@ -26,4 +28,17 @@ test('focus falls back after selling the last visible reserved unit',()=>{
  restoreSupplyFocus({...list,querySelector:()=>null},null,null,'stock');
  assert.deepEqual(events.map(x=>x[0]),['button','card','next','counter']);
  assert.ok(events.every(x=>x[1].preventScroll));
+});
+test('an unaffordable offer names the missing credits on its button',()=>{
+ assert.equal(supplyBuyLabel({buyReason:'funds',shortfall:50,vendor:1}),'Faltan 50 CR');
+ assert.equal(supplyBuyLabel({buyReason:'funds',shortfall:null,vendor:1}),'Comprar');
+ assert.equal(supplyBuyLabel({buyReason:'reputation',shortfall:50}),'Reservado');
+ assert.equal(shortfallLabel(1),'Faltan 1 CR');
+});
+test('weapon shortfall comes from the same plan that blocks the purchase',()=>{
+ const poor=equipmentUnitTradePlan({balance:100},'weapons','glock17','buy');
+ assert.equal(poor.reason,'funds');
+ assert.equal(shortfallLabel(marketCreditShortfall(poor)),'Faltan '+(poor.price-100)+' CR');
+ const rich=equipmentUnitTradePlan({balance:100000},'weapons','glock17','buy');
+ assert.equal(marketCreditShortfall(rich),null);
 });

@@ -27,6 +27,10 @@ export function createReleaseMonitor({running,read=readPublishedRelease,onUpdate
  }
  return {check,dismiss(){dismissed=latest;onUpdate(null);},stop(){stopped=true;}};
 }
+// A modal dialog (the title screen, loot, the map…) sits in the top layer and
+// makes the rest of the page inert: the notice must live inside the topmost one.
+const isModal=d=>{try{return d.matches(':modal');}catch{return d.open;}};
+export function noticeHost(doc){const open=[...doc.querySelectorAll('dialog[open]')].filter(isModal);return open.at(-1)??doc.body;}
 export function mountReleaseNotice(running,doc=document,win=window,{managed=false}={}){
  if(!validReleaseSha(running)){doc.documentElement.dataset.releaseCheck='unversioned';return Object.assign(()=>{},{check:()=>{}});}
  doc.documentElement.dataset.sourceSha=running;
@@ -35,7 +39,11 @@ export function mountReleaseNotice(running,doc=document,win=window,{managed=fals
  heading.textContent='Nueva versión disponible';detail.setAttribute('role','status');message.append(heading,detail);
  const update=doc.createElement('button');update.type='button';update.textContent='Actualizar';
  const later=doc.createElement('button');later.type='button';later.textContent='Más tarde';
- notice.append(message,update,later);doc.body.append(notice);
+ notice.append(message,update,later);
+ const place=()=>{const host=noticeHost(doc);if(notice.parentNode!==host)host.append(notice);};place();
+ // Dialogs open and close all the time; follow the topmost modal one.
+ const observer=typeof MutationObserver==='function'?new MutationObserver(place):null;
+ observer?.observe(doc.body,{subtree:true,childList:true,attributes:true,attributeFilter:['open']});
  const monitor=createReleaseMonitor({running,visible:()=>!doc.hidden,onStatus:(status,sha)=>{
   doc.documentElement.dataset.releaseCheck=status;
   if(sha)doc.documentElement.dataset.publishedSha=sha;
@@ -55,6 +63,6 @@ export function mountReleaseNotice(running,doc=document,win=window,{managed=fals
  let timer;
  if(!managed){win.addEventListener('focus',check);doc.addEventListener('visibilitychange',check);timer=win.setInterval(check,RELEASE_CHECK_INTERVAL);}
  check();
- const stop=()=>{monitor.stop();delete doc.documentElement.dataset.releaseCheck;delete doc.documentElement.dataset.publishedSha;win.clearInterval(timer);win.removeEventListener('focus',check);doc.removeEventListener('visibilitychange',check);notice.remove();};
+ const stop=()=>{observer?.disconnect();monitor.stop();delete doc.documentElement.dataset.releaseCheck;delete doc.documentElement.dataset.publishedSha;win.clearInterval(timer);win.removeEventListener('focus',check);doc.removeEventListener('visibilitychange',check);notice.remove();};
  return Object.assign(stop,{check:options=>monitor.check(options)});
 }

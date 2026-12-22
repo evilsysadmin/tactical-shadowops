@@ -39,3 +39,11 @@ test('authenticated heartbeat retries unavailable receipts without polling succe
  time+=30000;sha=c;await m.check();assert.equal(calls,3);assert.equal(observed.at(-1),c);
  time+=RELEASE_CHECK_INTERVAL;await m.check({periodic:true});assert.equal(calls,4);
 });
+test('the notice lives in the topmost modal dialog, else in the page',async()=>{
+ const {noticeHost}=await import('../src/releaseNotice.js');
+ const dialog=(id,modal)=>({id,matches:q=>q===':modal'&&modal});
+ const doc=list=>({body:{id:'body'},querySelectorAll:()=>list});
+ assert.equal(noticeHost(doc([])).id,'body');
+ assert.equal(noticeHost(doc([dialog('menu',true),dialog('loot',true)])).id,'loot');
+ assert.equal(noticeHost(doc([dialog('menu',true),dialog('panel',false)])).id,'menu','a non-modal dialog leaves the page usable');
+});

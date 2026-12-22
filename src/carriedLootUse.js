@@ -5,6 +5,8 @@ const lootTraits=source=>{if(!validLootAppearanceSeed(source?.appearanceSeed)||!
 import {accessoryAssignmentPlan,equipmentSlotLabel,isUnidentifiedSlot} from './accessoryLoadout.js';
 import {salvageDefinition,ownedRecoveredEntries,explicitRecoveredObjects} from './missionSalvage.js';
 import {weaponDefinition,fitsWeaponSlot,CALIBER_BALANCE} from './loadout.js';
+import {tracksRounds} from './ammoJam.js';
+import {qualityPool,slotGivenRounds,depositQualities,takeQualities,mergeGrades} from './roundPool.js';
 
 const ammoPool=value=>{
  if(value===undefined)return {};
@@ -42,7 +44,10 @@ export function carriedAccessoryPlan(state,agent,id,key=agent?.loadout?.activeSl
  const plan=accessoryAssignmentPlan(agent.loadout,key,id,[id]);
  if(!plan.ok)return plan;
  // Preserve current game resources. Equipping is not a free reload.
- return {ok:true,reason:null,key,guard,slot:{...plan.slot,magazine:Math.min(slot.magazine,plan.stats.capacity),reserve:slot.reserve+Math.max(0,slot.magazine-plan.stats.capacity),lootAccessory:{guard,id}}};
+ const magazine=Math.min(slot.magazine,plan.stats.capacity),reserve=slot.reserve+Math.max(0,slot.magazine-plan.stats.capacity);
+ // Rounds that no longer fit go to the reserve with their quality.
+ const rounds=tracksRounds(slot)?(()=>{const kept=slot.magazineRounds.slice(0,magazine),moved={};for(const q of slot.magazineRounds.slice(magazine,slot.magazine))moved[q]=(moved[q]??0)+1;return {magazineRounds:kept,reserveRounds:mergeGrades(slotGivenRounds(slot),moved)};})():{};
+ return {ok:true,reason:null,key,guard,slot:{...plan.slot,magazine,reserve,...rounds,lootAccessory:{guard,id}}};
 }
 
 /* First field-swap slice: retain the original deployment slot intact (except
@@ -70,8 +75,12 @@ export function carriedWeaponPlan(state,agent,id,key=agent?.loadout?.activeSlot)
   const pool=ammoPool(slot.lootWeapon?.ammoByCaliber??slot.caliberReserves);if(!pool)return reject('invalid');
   const currentCaliber=weaponDefinition(slot.weapon)?.caliber;
   if(!deposit(pool,currentCaliber,slot.reserve+(slot.lootWeapon?slot.magazine:0)))return reject('invalid');
+  // Set-aside rounds keep their quality, so premium rounds do not turn to junk.
+  const grades=qualityPool(slot.lootWeapon?.roundQualities??slot.caliberReserveQualities);
+  depositQualities(grades,currentCaliber,slotGivenRounds(slot,{magazine:!!slot.lootWeapon}));
   const reserve=pool[weapon.caliber]??0;delete pool[weapon.caliber];
-  return {ok:true,reason:null,key,guard,slot:{weapon:id,magazine:0,reserve,...(source?.markingVisibility!==undefined?{markingVisibility:source.markingVisibility}:{}),lootWeapon:{guard,id,original,ammoByCaliber:pool,...lootTraits(source)}}};
+  const taken=takeQualities(grades,weapon.caliber,reserve),tracked=tracksRounds(slot)||tracksRounds(original);
+  return {ok:true,reason:null,key,guard,slot:{weapon:id,magazine:0,reserve,...(tracked?{magazineRounds:[],reserveRounds:taken}:{}),...(source?.markingVisibility!==undefined?{markingVisibility:source.markingVisibility}:{}),lootWeapon:{guard,id,original:tracksRounds(original)?{...original,reserveRounds:{}}:original,ammoByCaliber:pool,roundQualities:grades,...lootTraits(source)}}};
  }
  return reject('not-owned');
 }
@@ -97,16 +106,23 @@ export function restoreStowedPlan(state,agent,key){
  if(!counts.every(n=>Number.isSafeInteger(n)&&n>=0))return reject('invalid');
  const pool=ammoPool(slot.lootWeapon?.ammoByCaliber);if(!pool)return reject('invalid');
  if(!deposit(pool,weaponDefinition(slot.weapon)?.caliber,slot.magazine+slot.reserve))return reject('invalid');
+ const grades=qualityPool(slot.lootWeapon?.roundQualities);
+ depositQualities(grades,weaponDefinition(slot.weapon)?.caliber,slotGivenRounds(slot,{magazine:true}));
  const targetCaliber=weaponDefinition(original.weapon)?.caliber;
- const reserve=original.reserve+(pool[targetCaliber]??0);if(targetCaliber)delete pool[targetCaliber];
+ const returned=pool[targetCaliber]??0,reserve=original.reserve+returned;if(targetCaliber)delete pool[targetCaliber];
+ const back=takeQualities(grades,targetCaliber,returned);
+ // A slot whose rounds are on record gets them back with their quality.
+ const withRounds=(target,extra,total)=>tracksRounds(target)?{...target,reserve:total,reserveRounds:mergeGrades(slotGivenRounds(target),extra)}:{...target,reserve:total};
+ const leftover=()=>Object.keys(pool).length?{caliberReserves:pool,...(Object.keys(grades).length?{caliberReserveQualities:grades}:{})}:{};
  if(!Number.isSafeInteger(reserve))return reject('invalid');
  if(original.weapon===null){
   const otherKey=key==='primary'?'secondary':'primary';
   if(!weaponDefinition(other?.weapon))return reject('slot');
   const otherCaliber=weaponDefinition(other.weapon)?.caliber;
-  const otherReserve=other.reserve+reserve+(pool[otherCaliber]??0);delete pool[otherCaliber];
+  const fromPool=pool[otherCaliber]??0,otherReserve=other.reserve+reserve+fromPool;delete pool[otherCaliber];
   if(!Number.isSafeInteger(otherReserve)||otherReserve<0)return reject('invalid');
-  return {ok:true,reason:null,key,slot:{...original,reserve:0,...(Object.keys(pool).length?{caliberReserves:pool}:{})},otherKey,otherSlot:{...other,reserve:otherReserve}};
+  const extra=mergeGrades(back,takeQualities(grades,otherCaliber,fromPool));
+  return {ok:true,reason:null,key,slot:{...original,reserve:0,...leftover()},otherKey,otherSlot:withRounds(other,extra,otherReserve)};
  }
- return {ok:true,reason:null,key,slot:{...original,reserve,caliberReserves:pool}};
+ return {ok:true,reason:null,key,slot:{...withRounds(original,back,reserve),caliberReserves:pool,...(Object.keys(grades).length?{caliberReserveQualities:grades}:{})}};
 }

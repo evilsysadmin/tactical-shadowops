@@ -60,7 +60,11 @@ function streetLoadout(id,index,seed){
  const draw=streetDraw(seed,index,2);
  // Thugs carry whatever cheap old pistol they found; soldiers a revolver,
  // an old Spanish 9 mm or the crew's Škorpion.
- if(id==='thug')return ['cobre-9','torque-38','beretta-81','cobre-9'][draw%4];
+ if(id==='thug'){
+  // An occasional recovered 92 FS already has the compatible .22 kit.
+  if(streetDraw(seed,index,3)%20===0)return 'beretta-92fs-22';
+  return ['cobre-9','torque-38','beretta-81','cobre-9'][draw%4];
+ }
  if(id==='gang-soldier')return ['rata-9','torque-38','star-bm'][draw%3];
  if(streetLieutenantArmed(index,seed))return draw%2?'glock17':'sidearm';
  return ['rata-9','star-bm','torque-38'][draw%3];

@@ -20,6 +20,8 @@ export function weaponPrice(id){
 // back as scrap, valued from this fictional reference like any other unit.
 export const STREET_WEAPON_VALUES=Object.freeze({'cobre-9':90,'torque-38':110,'rata-9':180,'star-bm':130,'beretta-81':120});
 export function weaponReferenceValue(id){
+ if(id==='beretta-92fs-22')return WEAPON_PRICES.sidearm;
+ if(id==='glock17-22')return WEAPON_PRICES.glock17;
  return weaponPrice(id)??(isStreetWeapon(id)&&Object.hasOwn(STREET_WEAPON_VALUES,id)?STREET_WEAPON_VALUES[id]:null);
 }
 // The engine armory is not the merchant's assortment. Only explicitly priced

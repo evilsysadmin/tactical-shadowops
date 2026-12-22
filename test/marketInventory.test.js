@@ -11,7 +11,7 @@ test('market filters preserve category and distinguish owned from affordable ite
  assert.deepEqual(marketInventory(wallet,'smgs','owned'),[]);
  assert.equal(marketInventory(wallet,'smgs','affordable').length,4);
  assert.equal(marketInventory(wallet,'pistols','affordable').length,5);
- assert.deepEqual(marketInventory(wallet,'pistols'),ARMORY.filter(w=>w.category==='pistols'&&!STREET_WEAPON_IDS.includes(w.id)));
+ assert.deepEqual(marketInventory(wallet,'pistols'),NEXO_WEAPON_CATALOG.filter(w=>w.category==='pistols'));
  assert.deepEqual(marketInventory(wallet,'invalid'),[]);
 });
 test('affordability follows live wallet without modifying its state',()=>{

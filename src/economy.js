@@ -30,6 +30,7 @@ import {normalizeWeaponLicenses,purchaseWeapon,starterUnitsSold} from './armoryE
 import {readDeployment} from './deploymentLoadout.js';
 import {normalizeEquipmentUnits} from './equipmentUnits.js';
 import {equipmentUnitTrade} from './equipmentUnitTrade.js';
+import {planCaliberConversion} from './weaponCaliberConversion.js';
 import {normalizeVendorStock,changeVendorStock,initialNexoStock,vendorAccess,settleNexoSupply} from './vendorStock.js';
 import {normalizeNexoReputation} from './nexoReputation.js';
 import {isStreetWeapon} from './loadout.js';
@@ -336,7 +337,7 @@ function commitEquipmentTrade(storage,record,result,group,id,delta){
  const scrap=group==='weapons'&&id==='kyonshang'&&delta===-1;
  if(group==='weapons'&&delta<0&&(scrap||starterUnitsSold(record.starterUnitsSold)>0)&&Object.values(units).reduce((sum,n)=>sum+n,0)<2)return {accepted:false,reason:'minimum-kit',record};
  // Scrap never reaches NEXO's shelf: neither surplus starters nor street hierro.
- const vendorStock=scrap||group==='weapons'&&isStreetWeapon(id)&&delta===-1?record.vendorStock:changeVendorStock(record.vendorStock,group,id,-delta);
+ const vendorStock=scrap||group==='weapons'&&(isStreetWeapon(id)||['beretta-92fs-22','glock17-22'].includes(id))&&delta===-1?record.vendorStock:changeVendorStock(record.vendorStock,group,id,-delta);
  if(!vendorStock)return {accepted:false,reason:delta>0?'sold-out':'overflow',record};
  const instances=group==='weapons'?reconcileWeaponInstances(record.equipmentUnits.weapons,units,record.weaponInstances,[...(record.issued>record.settled?deploymentSerials(record.weaponDeployment):[]),...(record.weaponInstances?.items??[]).filter(i=>i.edition||delta<0&&result.serial&&i.serial!==result.serial).map(i=>i.serial)]):{ok:true,ledger:record.weaponInstances};
  if(!instances.ok)return {accepted:false,reason:instances.reason,record};
@@ -408,6 +409,11 @@ export function renameEquipmentUnit(storage,serial,value,expected){
 }
 export function upgradeEquipmentUnit(storage,serial,id,expectedTraits){
  const record=readEconomy(storage),plan=planWeaponUpgrade(record,serial,id,expectedTraits);
+ if(!plan.accepted)return plan;
+ return writeEconomy(storage,plan.record)?plan:{accepted:false,reason:'storage',record};
+}
+export function convertEquipmentCaliber(storage,serial,expectedModel,liveChoices={}){
+ const record=readEconomy(storage),plan=planCaliberConversion(record,serial,expectedModel,[readDeployment(storage),liveChoices]);
  if(!plan.accepted)return plan;
  return writeEconomy(storage,plan.record)?plan:{accepted:false,reason:'storage',record};
 }

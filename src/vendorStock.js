@@ -1,8 +1,8 @@
 import {nexoCanOffer,nexoItemTier,nexoTrustTier,recordNexoOutcome,nexoDeliveryDraw} from './nexoReputation.js';
-import {STARTER_WEAPON} from './loadout.js';
+import {STARTER_WEAPON,weaponDefinition} from './loadout.js';
 import {NEXO_WEAPON_CATALOG} from './armoryEconomy.js';
 import {ACCESSORIES} from './accessoryCatalog.js';
-import {AMMO_LOTS} from './ammunitionCatalog.js';
+import {AMMO_LOTS,LEGACY_AMMO_LOTS,ammoLotId,ammoLotProfile} from './ammunitionCatalog.js';
 // Fictional shop supply, independent of player inventory. It changes only
 // when an operation settles (rotateNexoShelf). Legacy default is retained
 // for migrations; new careers use initialNexoStock.
@@ -11,7 +11,12 @@ const initial={weapons:3,accessories:3,ammo:8};
 export function normalizeVendorStock(value){
  const result={};
  for(const [group,items] of Object.entries(catalogs)){
-  const source=value?.[group],explicit=source&&typeof source==='object'&&!Array.isArray(source);
+  let source=value?.[group];const explicit=source&&typeof source==='object'&&!Array.isArray(source);
+  // Caliber-less lots from older saves stay on the shelf as boxes of 9 mm.
+  if(explicit&&group==='ammo'&&Object.keys(LEGACY_AMMO_LOTS).some(id=>Object.hasOwn(source,id))){
+   source={...source};
+   for(const [legacy,quality] of Object.entries(LEGACY_AMMO_LOTS))if(Object.hasOwn(source,legacy)){const id=ammoLotId('9 × 19 mm',quality),n=source[legacy];if(Number.isSafeInteger(n)&&n>0)source[id]=(Number.isSafeInteger(source[id])?source[id]:0)+n;}
+  }
   result[group]={};
   for(const item of items){const n=explicit?(Object.hasOwn(source,item.id)?source[item.id]:0):initial[group];
    result[group][item.id]=Number.isSafeInteger(n)&&n>=0?n:0;
@@ -19,8 +24,13 @@ export function normalizeVendorStock(value){
  }
  return result;
 }
-// A new crew is nobody to NEXO: one old Beretta, a magazine and surplus rounds.
-export function initialNexoStock(){return normalizeVendorStock({weapons:{sidearm:1},accessories:{'extended-mag':1},ammo:{'norinco-surplus':2}});}
+// A new crew is nobody to NEXO: one old Beretta, a magazine and junk rounds
+// for the crew's Ravens and for the Beretta.
+export function initialNexoStock(){return normalizeVendorStock({weapons:{sidearm:1},accessories:{'extended-mag':1},ammo:{[ammoLotId(STARTER_WEAPON.caliber,'surplus')]:2,[ammoLotId('9 × 19 mm','surplus')]:1}});}
+// Calibers the crew can actually fire: NEXO stocks rounds people will buy.
+export function ownedCalibers(wallet){
+ return [...new Set(Object.entries(wallet?.equipmentUnits?.weapons??{}).filter(([,n])=>Number.isSafeInteger(n)&&n>0).map(([id])=>weaponDefinition(id)?.caliber).filter(Boolean))];
+}
 export function vendorAccess(wallet,group,id){return nexoCanOffer(wallet?.nexoReputation,group,id);}
 export function vendorQuantity(wallet,group,id){
  if(!Object.hasOwn(catalogs,group)||!catalogs[group].some(item=>item.id===id))return 0;
@@ -44,13 +54,17 @@ export const NEXO_SHELF=Object.freeze({
  ammo:Object.freeze([[1,2],[1,2],[2,3],[2,3]])
 });
 const span=([min,max],draw)=>min+Math.floor(draw*(max-min+1));
-function drawShelf(tier,run,salt){
+function drawShelf(tier,run,salt,calibers=[]){
  const shelf={};let k=0;
  const draw=()=>nexoDeliveryDraw(run,salt*64+k++);
  for(const [group,items] of Object.entries(catalogs)){
   shelf[group]={};
   // Items one tier below the current one are common; the top tier is reserved: half weight.
-  const pool=items.filter(item=>nexoItemTier(group,item.id)<=tier).map(item=>({id:item.id,weight:nexoItemTier(group,item.id)===3?.5:1}));
+  // Rounds come in the calibers the crew fires or the guns on today's shelf;
+  // an odd caliber turns up only now and then.
+  const relevant=new Set([...calibers,...Object.keys(shelf.weapons??{}).map(id=>weaponDefinition(id)?.caliber)]);
+  const relevance=item=>group!=='ammo'||relevant.has(ammoLotProfile(item.id).caliber)?1:.05;
+  const pool=items.filter(item=>nexoItemTier(group,item.id)<=tier).map(item=>({id:item.id,weight:(nexoItemTier(group,item.id)===3?.5:1)*relevance(item)}));
   for(let n=span(NEXO_SHELF[group][tier],draw());n>0&&pool.length;n--){
    let pick=draw()*pool.reduce((a,b)=>a+b.weight,0),index=0;
    while(index<pool.length-1&&(pick-=pool[index].weight)>=0)index++;
@@ -60,17 +74,17 @@ function drawShelf(tier,run,salt){
  }
  return normalizeVendorStock(shelf);
 }
-export function rotateNexoShelf(previous,tier,run){
+export function rotateNexoShelf(previous,tier,run,calibers=[]){
  const before=JSON.stringify(normalizeVendorStock(previous));
- for(let salt=0;salt<8;salt++){const shelf=drawShelf(tier,run,salt);if(JSON.stringify(shelf)!==before)return shelf;}
+ for(let salt=0;salt<8;salt++){const shelf=drawShelf(tier,run,salt,calibers);if(JSON.stringify(shelf)!==before)return shelf;}
  // A tiny shelf can repeat by chance: then this time NEXO has nothing to sell.
  const empty=normalizeVendorStock({});
- return JSON.stringify(empty)!==before?empty:drawShelf(tier,run,9);
+ return JSON.stringify(empty)!==before?empty:drawShelf(tier,run,9,calibers);
 }
 export function settleNexoSupply(wallet,run,report){
  const before=nexoTrustTier(wallet.nexoReputation),nexoReputation=recordNexoOutcome(wallet.nexoReputation,report);
  const tier=nexoTrustTier(nexoReputation),gadgetStock={...wallet.gadgetStock};
- const vendorStock=rotateNexoShelf(wallet.vendorStock,tier,run);
+ const vendorStock=rotateNexoShelf(wallet.vendorStock,tier,run,ownedCalibers(wallet));
  if(report.success===true&&Number.isSafeInteger(gadgetStock.vendorJammers)&&gadgetStock.vendorJammers<1+tier&&(tier>before||nexoDeliveryDraw(run,1)<.4))gadgetStock.vendorJammers++;
  return {nexoReputation,vendorStock,gadgetStock};
 }

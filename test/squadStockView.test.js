@@ -4,11 +4,12 @@ import assert from 'node:assert/strict';
 import {confirmedRackAssignments,rackDisplayUnits,rackPage,rackUnitLabel,stockDisplayItems,squadStock} from '../src/squadStockView.js';
 
 test('shared stock lists owned models exactly once and only positive valid lots',()=>{
- const groups=squadStock({ownedWeapons:['mp5','mp5','unknown'],ownedAccessories:['optic','optic','unknown'],ammoStock:{'magnum-select':3,'norinco-standard':0,'norinco-surplus':-1,unknown:8}});
+ const groups=squadStock({ownedWeapons:['mp5','mp5','unknown'],ownedAccessories:['optic','optic','unknown'],ammoStock:{'9mm-premium':3,'9mm-standard':0,'25acp-surplus':-1,unknown:8}});
  assert.deepEqual(groups.map(g=>g.id),['weapons','accessories','ammo']);
  assert.deepEqual(groups[0].items.map(i=>i.id).sort(),['kyonshang','mp5']);
  assert.deepEqual(groups[1].items.map(i=>i.id),['optic']);
- assert.deepEqual(groups[2].items.map(i=>[i.id,i.quantity]),[['magnum-select',3]]);
+ assert.deepEqual(groups[2].items.map(i=>[i.id,i.quantity,i.unit]),[['9mm-premium',3,'cartuchos']]);
+ assert.equal(groups[2].items[0].name,'9 × 19 mm · Premium');
  assert.equal(groups[0].items.find(i=>i.id==='kyonshang').quantity,2);
  assert.equal(groups[0].items.find(i=>i.id==='mp5').quantity,1);
 });
@@ -20,7 +21,7 @@ test('fresh and legacy wallets expose exactly two basic starter pistols',()=>{
 });
 
 test('stock assignment labels reflect actual deployment choices without duplicating models',()=>{
- const wallet={ownedWeapons:['mp5','usp'],ownedAccessories:['optic','extended-mag'],ammoStock:{'magnum-select':2}};
+ const wallet={ownedWeapons:['mp5','usp'],ownedAccessories:['optic','extended-mag'],ammoStock:{'9mm-premium':2}};
  const choices={Vega:{primary:'mp5',secondary:'usp',primaryAccessory:'optic'},Echo:{primary:'mp5',primaryAccessory:'optic'},Unknown:{primary:'kyonshang'}};
  const groups=squadStock(wallet,choices);
  assert.equal(groups[0].items.find(i=>i.id==='mp5').detail,'Asignado a Vega y Echo');

@@ -15,12 +15,12 @@ test('vendor stock is finite, persists zero, and sales replenish exactly one uni
 test('accessory and consumable purchases share finite vendor inventory and atomic writes',()=>{
  const s=storage();assert.ok(buyEquipmentUnit(s,'accessories','optic').accepted);
  assert.equal(vendorQuantity(readEconomy(s),'accessories','optic'),2);
- assert.ok(buyStockLots(s,'service-standard',8).accepted);
- assert.equal(buyStockLots(s,'service-standard').reason,'sold-out');
- assert.ok(sellStockLots(s,'service-standard',2).accepted);
- assert.equal(vendorQuantity(readEconomy(s),'ammo','service-standard'),2);
+ assert.ok(buyStockLots(s,'9mm-standard',8).accepted);
+ assert.equal(buyStockLots(s,'9mm-standard').reason,'sold-out');
+ assert.ok(sellStockLots(s,'9mm-standard',2).accepted);
+ assert.equal(vendorQuantity(readEconomy(s),'ammo','9mm-standard'),2);
  const before=readEconomy(s),bad={getItem:s.getItem,setItem(){throw Error('quota');}};
- assert.equal(buyStockLots(bad,'service-standard').reason,'storage');assert.deepEqual(readEconomy(s),before);
+ assert.equal(buyStockLots(bad,'9mm-standard').reason,'storage');assert.deepEqual(readEconomy(s),before);
 });
 test('availability sorting and explicit stock never silently replenish sold-out items',()=>{
  const wallet={balance:1000,vendorStock:normalizeVendorStock({weapons:{service:0,sidearm:2,glock17:1}})};

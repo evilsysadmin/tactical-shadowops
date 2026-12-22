@@ -1,3 +1,4 @@
+import {AMMO_LOTS} from './ammunitionCatalog.js';
 // Fictional supplier confidence. Company-wide, not individual operative XP.
 export const NEXO_TRUST_LABELS=Object.freeze(['Desconocidos','Clientes fiables','Contacto de confianza','Acceso reservado']);
 const count=n=>Number.isSafeInteger(n)&&n>=0?n:0;
@@ -37,7 +38,8 @@ const itemTiers=Object.freeze({
  // SMGs a proven client, and the best kit is kept for NEXO's top clients.
  weapons:Object.freeze({sidearm:0,glock17:1,p226:1,service:2,usp:2,uzi:2,mp5:3,mp7:3,p90:3}),
  accessories:Object.freeze({'extended-mag':0,optic:1,suppressor:2}),
- ammo:Object.freeze({'norinco-surplus':0,'service-standard':0,'norinco-standard':1,'magnum-select':3})
+ // Junk rounds for anyone; reliable service rounds need trust; premium for top clients.
+ ammo:Object.freeze(Object.fromEntries(AMMO_LOTS.map(l=>[l.id,{surplus:0,standard:1,premium:3}[l.quality]])))
 });
 export function nexoItemTier(group,id){
  const items=Object.hasOwn(itemTiers,group)?itemTiers[group]:null;

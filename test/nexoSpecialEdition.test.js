@@ -14,7 +14,7 @@ test('exceptional deliveries require earned maximum confidence, clean success an
  assert.equal(nextSpecialOffer({},10,{success:false},trusted,draw),null);
  assert.equal(nextSpecialOffer({},10,report,trusted,()=>.5),null);
  assert.deepEqual(nextSpecialOffer({nexoSpecialOffer:offer},11,report,trusted,draw),offer);
- assert.equal(specialOfferPlan({nexoSpecialOffer:offer,nexoReputation:trusted,balance:250},10).price,250);
+ assert.equal(specialOfferPlan({nexoSpecialOffer:offer,nexoReputation:trusted,balance:750},10).price,750);
  assert.equal(specialOfferPlan({nexoSpecialOffer:offer,nexoReputation:{...trusted,wins:0},balance:10000},10).reason,'reputation');
 });
 test('purchase is atomic, creates one distinct serial, preserves ordinary stock and cannot replay',()=>{
@@ -26,7 +26,7 @@ test('purchase is atomic, creates one distinct serial, preserves ordinary stock 
  assert.equal(buyNexoSpecialEdition(fail,10).reason,'storage');assert.deepEqual(readEconomy(storage),before);
  const bought=buyNexoSpecialEdition(storage,10);assert.ok(bought.accepted);
  const after=readEconomy(storage),unit=after.weaponInstances.items.find(i=>i.serial===bought.serial);
- assert.deepEqual(unit.edition,offer.edition);assert.equal(after.balance,750);assert.equal(after.nexoSpecialOffer,null);
+ assert.deepEqual(unit.edition,offer.edition);assert.equal(after.balance,250);assert.equal(after.nexoSpecialOffer,null);
  assert.deepEqual(after.vendorStock,before.vendorStock);
  assert.equal(buyNexoSpecialEdition(storage,10).reason,'stale');
  assert.equal(sellEquipmentUnit(storage,'weapons','glock17').accepted,false);

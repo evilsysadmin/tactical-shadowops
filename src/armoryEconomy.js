@@ -3,7 +3,9 @@ import {ARMORY,weaponDefinition,STARTER_WEAPON,isStreetWeapon} from './loadout.j
 // Fictional in-game prices. A purchase unlocks a weapon model for the squad,
 // not a physical copy, and never modifies a deployed operative's ammunition.
 export const WEAPON_PRICES=Object.freeze({
- service:500,sidearm:150,kyonshang:0,glock17:200,p226:350,usp:450,mp5:650,uzi:500,p90:850,mp7:750
+ // NEXO is expensive on purpose: a crew is funded by what it loots and must
+ // save for anything good. Resale of looted units follows these values.
+ service:1500,sidearm:450,kyonshang:0,glock17:600,p226:1050,usp:1350,mp5:1950,uzi:1500,p90:2550,mp7:2250
 });
 // Two initial sidearms. Nexo accepts surplus starter units as scrap; they
 // are never a free purchasable market item.

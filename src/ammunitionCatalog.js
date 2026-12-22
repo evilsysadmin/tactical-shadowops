@@ -4,9 +4,10 @@
 // to the lot, not to the brand, and does not change the base weapon profile.
 const tier=(id,name,price,incidentChance)=>Object.freeze({id,name,price,incidentChance});
 export const AMMO_QUALITIES=Object.freeze([
- tier('surplus','Excedente deteriorado',40,.18),
- tier('standard','Servicio',80,.04),
- tier('premium','Selección premium',140,.005)
+ // Ammunition is what NEXO is for: affordable, unlike its hardware.
+ tier('surplus','Excedente deteriorado',20,.18),
+ tier('standard','Servicio',40,.04),
+ tier('premium','Selección premium',70,.005)
 ]);
 const qualities=Object.freeze(Object.fromEntries(AMMO_QUALITIES.map(q=>[q.id,q])));
 const lot=(id,label,quality,fictionalLabel=false)=>Object.freeze({id,label,quality,fictionalLabel,fictionalBalance:true});

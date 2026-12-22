@@ -3,12 +3,12 @@ import assert from 'node:assert/strict';
 import {ECONOMY_KEY,readEconomy,buyEquipmentUnit,sellEquipmentUnit} from '../src/economy.js';
 import {DEPLOYMENT_KEY} from '../src/deploymentLoadout.js';
 import {equipmentUnitTradePlan} from '../src/equipmentUnitTrade.js';
-const storage=(balance=2000)=>{const m=new Map([[ECONOMY_KEY,JSON.stringify({version:1,balance,ownedWeapons:['kyonshang']})]]);return {getItem:k=>m.get(k),setItem:(k,v)=>m.set(k,v)};};
+const storage=(balance=6000)=>{const m=new Map([[ECONOMY_KEY,JSON.stringify({version:1,balance,ownedWeapons:['kyonshang']})]]);return {getItem:k=>m.get(k),setItem:(k,v)=>m.set(k,v)};};
 test('repeat purchases debit exactly one unit each and survive the historical starting balance',()=>{
  const s=storage();
  assert.ok(buyEquipmentUnit(s,'weapons','service').accepted);
  assert.ok(buyEquipmentUnit(s,'weapons','service').accepted);
- assert.equal(readEconomy(s).balance,1000);
+ assert.equal(readEconomy(s).balance,3000);
  assert.equal(readEconomy(s).equipmentUnits.weapons.service,2);
  assert.ok(readEconomy(s).ownedWeapons.includes('service'));
 });
@@ -19,7 +19,7 @@ test('sale releases one free unit and protects saved and live assignments',()=>{
  assert.ok(sellEquipmentUnit(s,'weapons','service',{Vega:{primary:'service'}}).accepted);
  assert.equal(readEconomy(s).equipmentUnits.weapons.service,1);
  assert.equal(sellEquipmentUnit(s,'weapons','service').reason,'equipped');
- assert.equal(readEconomy(s).balance,1300);
+ assert.equal(readEconomy(s).balance,3900);
 });
 test('accessory units use the same persistent transaction and failed writes are atomic',()=>{
  const s=storage();buyEquipmentUnit(s,'accessories','optic');buyEquipmentUnit(s,'accessories','optic');

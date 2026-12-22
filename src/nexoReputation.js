@@ -33,7 +33,9 @@ export function nexoAccessTier(value){
  return state.legacy&&state.recent.length<5?3:nexoTrustTier(state);
 }
 const itemTiers=Object.freeze({
- weapons:Object.freeze({sidearm:0,glock17:0,service:1,p226:1,uzi:1,usp:2,mp5:2,mp7:3,p90:3}),
+ // A nobody gets an old Beretta at best. Modern pistols need trust,
+ // SMGs a proven client, and the best kit is kept for NEXO's top clients.
+ weapons:Object.freeze({sidearm:0,glock17:1,p226:1,service:2,usp:2,uzi:2,mp5:3,mp7:3,p90:3}),
  accessories:Object.freeze({'extended-mag':0,optic:1,suppressor:2}),
  ammo:Object.freeze({'norinco-surplus':0,'service-standard':0,'norinco-standard':1,'magnum-select':3})
 });

@@ -18,10 +18,10 @@ test('fresh and default-only legacy saves have only the basic pistol model',()=>
  }
 });
 test('a legitimate Glock or Beretta purchase is never removed after reload',()=>{
- const s=storage();seed(s,{balance:1000,ownedWeapons:['kyonshang']});
+ const s=storage();seed(s,{balance:3000,ownedWeapons:['kyonshang']});
  assert.ok(buyWeaponLicense(s,'service').accepted);
  assert.ok(buyWeaponLicense(s,'sidearm').accepted);
- assert.equal(readEconomy(s).balance,350);
+ assert.equal(readEconomy(s).balance,1050);
  assert.deepEqual(readEconomy(s).ownedWeapons,['service','sidearm','kyonshang']);
 });
 test('progressed and non-default legacy inventories are preserved',()=>{

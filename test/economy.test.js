@@ -29,11 +29,12 @@ test('failed writes cannot grant an unpersisted payment',()=>{
  s.setItem(ECONOMY_KEY,'{broken');assert.equal(readEconomy(s).balance,STARTING_CREDITS);
 });
 
-test('new squads must earn their first upgraded pistol while existing balances survive',()=>{
+test('a new squad cannot buy its way to a modern pistol: NEXO offers no Glock to a nobody',()=>{
  const s=storage();assert.equal(STARTING_CREDITS,100);assert.equal(readEconomy(s).balance,100);
  assert.deepEqual(readEconomy(s).equipmentUnits.weapons,{kyonshang:2});
  for(const id of ['service','sidearm','glock17','p226','usp','mp5','uzi','p90','mp7'])assert.equal(buyWeaponLicense(s,id).reason,'funds');
  const run=beginEconomyRun(s);assert.equal(settleEconomyRun(s,run,{success:true}).record.balance,400);
- assert.ok(buyWeaponLicense(s,'glock17').accepted);
+ assert.equal(readEconomy(s).vendorStock.weapons.glock17,0,'after one job the crew is still nobody to NEXO');
+ assert.notEqual(buyWeaponLicense(s,'glock17').accepted,true);
  const old=storage();old.setItem(ECONOMY_KEY,JSON.stringify({version:1,balance:1000,ownedWeapons:['kyonshang']}));assert.equal(readEconomy(old).balance,1000);
 });

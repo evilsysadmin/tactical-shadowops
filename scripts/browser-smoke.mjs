@@ -64,9 +64,11 @@ try{
  for(let i=0;i<60;i++){try{if((await fetch(url)).ok)break;}catch{}if(i===59)throw Error('Preview unavailable');await new Promise(r=>setTimeout(r,250));}
  browser=await chromium.launch({args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
  let page=await browser.newPage({viewport:{width:1280,height:1000}});
+ // Automation never meets random jams: the smoke checks flows, not luck.
+ await page.addInitScript(()=>sessionStorage.setItem('tactical-shadowops.reliable-ammo.v1','1'));
  // Only this first page meets the title screen; every other page and
  // context opens straight into the game, as a returning player in a tab.
- const skipMainMenu=()=>{if(sessionStorage.getItem('tactical-shadowops.main-menu.v1')===null)sessionStorage.setItem('tactical-shadowops.main-menu.v1','seen');};
+ const skipMainMenu=()=>{sessionStorage.setItem('tactical-shadowops.reliable-ammo.v1','1');if(sessionStorage.getItem('tactical-shadowops.main-menu.v1')===null)sessionStorage.setItem('tactical-shadowops.main-menu.v1','seen');};
  const nativeNewPage=browser.newPage.bind(browser),nativeNewContext=browser.newContext.bind(browser);
  browser.newPage=async(...args)=>{const next=await nativeNewPage(...args);await next.addInitScript(skipMainMenu);return next;};
  browser.newContext=async(...args)=>{const next=await nativeNewContext(...args);await next.addInitScript(skipMainMenu);return next;};

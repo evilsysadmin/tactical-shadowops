@@ -72,17 +72,17 @@ export const sellAmmoLots=(wallet,id,quantity=1)=>trade(wallet,id,quantity,true)
 // Plan which rounds each weapon takes, best quality first, in the order of
 // the needs given. Pure: nothing is reserved until reserveAmmoLots.
 export function planRoundDraw(value,needs){
- const stock=normalizeAmmoStock(value),selection={},allocated=[];
+ const stock=normalizeAmmoStock(value),selection={},allocated=[],mixes=[];
  for(const need of Array.isArray(needs)?needs:[]){
-  let want=validCount(need?.rounds)?need.rounds:0,got=0;
+  let want=validCount(need?.rounds)?need.rounds:0,got=0;const mix={};
   for(const q of QUALITY_ORDER){
    const id=ammoLotId(need?.caliber,q);if(!id||want===0)break;
    const take=Math.min(want,stock[id]??0);
-   if(take>0){stock[id]-=take;selection[id]=(selection[id]??0)+take;want-=take;got+=take;}
+   if(take>0){stock[id]-=take;selection[id]=(selection[id]??0)+take;want-=take;got+=take;mix[q]=take;}
   }
-  allocated.push(got);
+  allocated.push(got);mixes.push(mix);
  }
- return {selection:ordered(selection),allocated};
+ return {selection:ordered(selection),allocated,mixes};
 }
 // Reserve rounds as a single transaction. Invalid selections never
 // partially debit the warehouse, and no credits are created or consumed.

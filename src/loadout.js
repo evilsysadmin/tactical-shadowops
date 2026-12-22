@@ -88,10 +88,12 @@ export function makeLoadout(){
  };
 }
 export function switchWeapon(loadout,next){if(!['primary','secondary'].includes(next)||next===loadout.activeSlot||!weaponDefinition(loadout.slots[next].weapon))return false;loadout.activeSlot=next;return true;}
+// Reloading also clears a jammed weapon, even with a full magazine or no reserve.
 export function reloadPlan(loadout){
  const missing=activeWeapon(loadout).capacity-loadout.magazine;
- const rounds=Math.max(0,Math.min(missing,loadout.reserve));
- return {ok:rounds>0,rounds,reason:missing<=0?'full':loadout.reserve<=0?'reserve':null};
+ const rounds=Math.max(0,Math.min(missing,loadout.reserve)),jammed=loadout.slots?.[loadout.activeSlot]?.jammed===true;
+ return {ok:rounds>0||jammed,rounds,jammed,reason:jammed?null:missing<=0?'full':loadout.reserve<=0?'reserve':null};
 }
-export function reloadMagazine(loadout){const plan=reloadPlan(loadout);if(!plan.ok)return false;loadout.magazine+=plan.rounds;loadout.reserve-=plan.rounds;return true;}
+export function reloadMagazine(loadout){const plan=reloadPlan(loadout);if(!plan.ok)return false;loadout.magazine+=plan.rounds;loadout.reserve-=plan.rounds;if(plan.jammed)delete loadout.slots[loadout.activeSlot].jammed;return true;}
+export const weaponJammed=loadout=>loadout?.slots?.[loadout.activeSlot]?.jammed===true;
 export function spendRound(loadout){if(loadout.magazine<=0)return false;loadout.magazine--;return true;}

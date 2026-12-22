@@ -1,6 +1,7 @@
 import {weaponDefinition} from './loadout.js';
 import {deploymentReserve} from './difficulty.js';
 import {agentRoundsByCaliber} from './campaignSupplies.js';
+import {slotAmmoMix} from './ammoJam.js';
 // Operatives deploy with the rounds the warehouse holds, not a free full load.
 const SLOTS=['primary','secondary'];
 const safe=n=>Number.isSafeInteger(n)&&n>=0?n:0;
@@ -19,12 +20,14 @@ export function deploymentRoundNeeds(agents,difficulty){
  return needs;
 }
 // Load what was drawn: the magazine first, then the reserve.
-export function applyDeploymentRounds(agents,needs,allocated){
+// Each weapon remembers the quality of what it was loaded with: bad rounds jam.
+export function applyDeploymentRounds(agents,needs,allocated,mixes=[]){
  needs.forEach((need,i)=>{
   const slot=agents?.[need.index]?.loadout?.slots?.[need.key];
   if(!slot||slot.weapon!==need.weapon)return;
   const got=Math.min(safe(allocated?.[i]),need.rounds);
   slot.magazine=Math.min(need.magazine,safe(slot.magazine),got);slot.reserve=Math.min(got-slot.magazine,safe(slot.reserve));
+  if(mixes[i])slot.ammoMix=slotAmmoMix(mixes[i]);
  });
 }
 // Shortfall per caliber, for the briefing: what is missing to deploy full.

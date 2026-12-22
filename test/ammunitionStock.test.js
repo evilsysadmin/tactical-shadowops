@@ -73,7 +73,8 @@ test('weapons draw the best rounds first, in order, and never more than the ware
  const plan=planRoundDraw(stock,[{caliber:'9 × 19 mm',rounds:24},{caliber:'.25 ACP',rounds:14},{caliber:'9 × 19 mm',rounds:24},{caliber:'.38 Special',rounds:10}]);
  assert.deepEqual(plan.allocated,[24,5,16,0]);
  assert.deepEqual(plan.selection,{[ammoLotId('.25 ACP','surplus')]:5,[nine('surplus')]:30,[nine('standard')]:10});
- assert.deepEqual(planRoundDraw(stock,null),{selection:{},allocated:[]});
+ assert.deepEqual(plan.mixes,[{standard:10,surplus:14},{surplus:5},{surplus:16},{}],'each weapon knows the quality of what it carries');
+ assert.deepEqual(planRoundDraw(stock,null),{selection:{},allocated:[],mixes:[]});
  assert.deepEqual(planRoundDraw({},[{caliber:'bogus',rounds:3},{caliber:'9 × 19 mm',rounds:-1}]).allocated,[0,0]);
 });
 test('rounds carried home return as the best of what was drawn; extra pickups as junk',()=>{

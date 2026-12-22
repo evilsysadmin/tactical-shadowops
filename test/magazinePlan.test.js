@@ -33,3 +33,16 @@ test('a load that no longer fits keeps what still does',()=>{
  assert.deepEqual(clampLoad({magazine:['premium','premium','premium','standard'],reserve:{surplus:9,premium:1}},{premium:2,standard:1,surplus:3},{magazine:3,reserve:2}),{magazine:['premium','premium','standard'],reserve:{surplus:2}});
  assert.deepEqual(clampLoad(null,{surplus:3},{magazine:2,reserve:2}),{magazine:[],reserve:{}});
 });
+test('a whole magazine of one kind, from the magazine, the warehouse, then the reserve',async()=>{
+ const {magazineOf,wholeMagazineCount}=await import('../src/magazinePlan.js');
+ const n=need(0,'.25 ACP',7,7),load={magazine:['premium','standard','surplus'],reserve:{subsonic:3,surplus:4}};
+ assert.deepEqual(magazineOf(load,'standard',{standard:9},n),{magazine:Array(7).fill('standard'),reserve:{subsonic:3,surplus:4}});
+ assert.deepEqual(magazineOf(load,'subsonic',{subsonic:2},n),{magazine:Array(5).fill('subsonic'),reserve:{surplus:4}},'short of stock: as many as there are');
+ assert.equal(wholeMagazineCount(load,'premium',{premium:0}),1);
+ assert.equal(magazineOf(load,'bogus',{},n),load);
+ // The plan hands displaced rounds back: the other weapon can take them.
+ const stock={'25acp-premium':1,'25acp-standard':10},needs=[n,need(1,'.25 ACP',7,0)];
+ const first=planLoads(stock,needs);const whole=magazineOf(first.loads[0],'standard',freeForLoad(stock,needs,first.loads,0),n);
+ const plan=planLoads(stock,needs,[whole,null]);
+ assert.deepEqual(plan.loads[0].magazine,Array(7).fill('standard'));assert.equal(plan.loads[1].magazine[0],'premium');
+});

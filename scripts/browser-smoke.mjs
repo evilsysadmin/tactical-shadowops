@@ -325,6 +325,7 @@ try{
  assert.equal(await vegaJunk.count(),7,'the Raven loads seven junk rounds');
  await vegaLoader.locator('[data-loader-action="0:pop"]').click();assert.equal(await vegaJunk.count(),6,'taking the top round off');
  await vegaLoader.locator('[data-loader-action="0:push-surplus"]').click();assert.equal(await vegaJunk.count(),7,'pressing one back on top');
+ assert.equal(await vegaLoader.locator('[data-loader-action="0:whole-surplus"]').getAttribute('aria-pressed'),'true','a magazine all of one kind shows as such');
  assert.match(await page.locator('#briefing-rounds').textContent(),/\.25 ACP 28\/28/);
  await page.waitForTimeout(350);await deploy();
  // In the field, each squad card names the round that fires next.

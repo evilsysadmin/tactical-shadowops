@@ -60,6 +60,19 @@ export function fillMagazine(load,free,need){
  for(const q of BEST_FIRST)while(magazine.length<safe(need?.magazine)&&left[q]>0){magazine.push(q);left[q]--;}
  return {magazine,reserve:{...load.reserve}};
 }
+// A whole magazine of one kind: rounds of that kind already in the magazine,
+// then the warehouse, then the weapon's own reserve. Other rounds go back.
+export function wholeMagazineCount(load,q,free){
+ return load.magazine.filter(x=>x===q).length+safe(free?.[q])+safe(load.reserve?.[q]);
+}
+export function magazineOf(load,q,free,need){
+ if(!BEST_FIRST.includes(q))return load;
+ const n=Math.min(safe(need?.magazine),wholeMagazineCount(load,q,free));
+ const fromReserve=Math.max(0,n-load.magazine.filter(x=>x===q).length-safe(free?.[q]));
+ const reserve={...load.reserve};
+ if(fromReserve){reserve[q]-=fromReserve;if(!reserve[q])delete reserve[q];}
+ return {magazine:Array(n).fill(q),reserve};
+}
 export function changeReserve(load,q,delta,free,need){
  const reserve={...load.reserve},total=BEST_FIRST.reduce((n,id)=>n+safe(reserve[id]),0);
  if(!BEST_FIRST.includes(q))return load;

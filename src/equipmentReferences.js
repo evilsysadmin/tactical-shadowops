@@ -3,9 +3,11 @@
 const reference=(manufacturer,model,kind,scope,source)=>Object.freeze({manufacturer,model,kind,scope,source});
 export const WEAPON_REFERENCES=Object.freeze({
  service:reference('GLOCK','G18','Pistola','modelo','https://eu.glock.com/en/products/pistols/g18'),
- sidearm:reference('Beretta','Serie 92','Pistola','familia','https://www.beretta.com/es-es/armas/por-familia-de-arma/90-series'),
+ sidearm:reference('Beretta','92 FS','Pistola','modelo','https://www.beretta.com/content/dam/beretta-usa/user-manuals/90-Series-operators-manual-rev-0003.pdf'),
+ 'beretta-92fs-22':reference('Beretta','92 FS · .22 LR','Pistola','modelo','https://www.beretta.com/content/dam/beretta-usa/user-manuals/90-Series-operators-manual-rev-0003.pdf'),
  kyonshang:reference('Raven Arms','MP-25','Pistola','modelo','https://www.routledge.com/rsc/downloads/Cartridges_and_Firearm_Identification_-_Chapter_1.pdf'),
- glock17:reference('GLOCK','G17','Pistola','familia','https://eu.glock.com/en/Explore-GLOCK/GLOCK-masterpieces'),
+ glock17:reference('GLOCK','G17 Gen5','Pistola','modelo','https://us.glock.com/en/products/law-enforcement/pistols/g17-gen5'),
+ 'glock17-22':reference('GLOCK','G17 Gen5 · .22 LR','Pistola','modelo','https://www.advantagearms.com/mm5/merchant.mvc?Screen=CTGY&Category_Code=FitTable'),
  p226:reference('SIG SAUER','P226','Pistola','familia','https://www.sigsauer.com/media/sigsauer/resources/SOF_PistolRifle_Section.pdf'),
  usp:reference('Heckler & Koch','USP','Pistola','familia','https://www.heckler-koch.com/en/Products/Hunting%20and%20Sport/Pistols/USP'),
  mp5:reference('Heckler & Koch','MP5','Subfusil','familia','https://www.heckler-koch.com/en/Products/Military%2520and%2520Law%2520Enforcement/Submachine%2520guns/MP5'),

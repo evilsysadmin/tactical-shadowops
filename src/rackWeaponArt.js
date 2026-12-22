@@ -2,7 +2,7 @@ import {weaponDefinition} from './loadout.js';
 import {mountWeaponPatina} from './weaponPatina.js';
 // Compact labels are model-specific. These are game catalog names, not an
 // assessment of a real weapon. No hidden model is inferred from a serial.
-const SHORT=Object.freeze({service:'Glock 18',sidearm:'Beretta 92',kyonshang:'Raven MP-25',glock17:'Glock 17',p226:'P226',usp:'USP',mp5:'MP5',uzi:'Uzi',p90:'P90',mp7:'MP7','veil-4':'MP5K','cobre-9':'J-22','torque-38':'Rossi 68','rata-9':'Škorpion','star-bm':'Star BM','beretta-81':'Beretta 81'});
+const SHORT=Object.freeze({service:'Glock 18',sidearm:'Beretta 92','beretta-92fs-22':'Beretta 92 .22',kyonshang:'Raven MP-25',glock17:'Glock 17',p226:'P226',usp:'USP',mp5:'MP5',uzi:'Uzi',p90:'P90',mp7:'MP7','veil-4':'MP5K','cobre-9':'J-22','torque-38':'Rossi 68','rata-9':'Škorpion','star-bm':'Star BM','beretta-81':'Beretta 81'});
 // Add only individually reviewed transparent runtime assets here. Existing
 // catalog family cards are deliberately not accepted as model cutouts.
 export const APPROVED_RACK_ART=Object.freeze({});
@@ -13,8 +13,12 @@ export const RACK_DISPLAY_ART=Object.freeze(Object.fromEntries(['glock17','p226'
 const TRANSPARENT_RACK_ART=Object.freeze({
  kyonshang:'raven-mp25.png',
  'rata-9':'skorpion-vz-61.png',
- 'star-bm':'star-bm.png'
+ 'star-bm':'star-bm.png',
+ 'torque-38':'rossi-model-68.png',
+ 'cobre-9':'jennings-j-22.png',
+ 'beretta-81':'beretta-81-cheetah.png'
 });
+const COMFY_RACK_MODELS=new Set(['torque-38','cobre-9','beretta-81']);
 export function rackVisualIdentity(visibleModel){
  const model=weaponDefinition(visibleModel);
  if(!model)return {model:null,label:'Sin identificar',family:'unknown',art:null};
@@ -50,5 +54,5 @@ export function mountRackDisplayArt(sprite,identity,seed,uses=0){
  mountWeaponPatina(sprite,identity.family,seed,uses);
  const cutout=Object.hasOwn(TRANSPARENT_RACK_ART,identity.model)?TRANSPARENT_RACK_ART[identity.model]:null;
  const art=cutout?RACK_ART_ROOT+cutout:Object.hasOwn(RACK_DISPLAY_ART,identity.model)?RACK_DISPLAY_ART[identity.model]:null;
- if(art)mountRackCutout(sprite,{...identity,art,artRatio:cutout?1495/1052:480/256});
+ if(art)mountRackCutout(sprite,{...identity,art,artRatio:cutout?(COMFY_RACK_MODELS.has(identity.model)?1216/856:1495/1052):480/256});
 }

@@ -147,11 +147,12 @@ const ART=Object.freeze({
   wear:{x:34,y:16,width:40,height:8}
  })
 });
-export const INDIVIDUAL_ART_MODELS=Object.freeze(Object.keys(ART));
+export const INDIVIDUAL_ART_MODELS=Object.freeze([...Object.keys(ART),'beretta-92fs-22','glock17-22']);
 export function individualWeaponSprite(model,seed,uses=0){
- if(!Object.hasOwn(ART,model))return null;
+ const artModel=model==='beretta-92fs-22'?'sidearm':model==='glock17-22'?'glock17':model;
+ if(!Object.hasOwn(ART,artModel))return null;
  const profile=weaponPatina(seed);if(!profile)return null;
- const a=ART[model],w=a.wear;
+ const a=ART[artModel],w=a.wear;
  const marks=[...profile.scratches,...weaponServicePatina(seed,uses)];
  // Clip all scratches to the metal and tint only the dedicated grip path.
  const scratches=marks.map((m,i)=>{

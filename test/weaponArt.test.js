@@ -6,7 +6,9 @@ import {weaponArt,equippedWeaponArt,armoryArtAccessory,createWeaponArt,createCat
 test('every implemented weapon uses its honest family illustration',()=>{
  const modelFiles={
   glock17:'/art/weapons/supplied/glock17.png',
+  'glock17-22':'/art/weapons/supplied/glock17.png',
   sidearm:'/art/weapons/supplied/beretta92.png',
+  'beretta-92fs-22':'/art/weapons/supplied/beretta92.png',
   kyonshang:'/art/weapons/generated/raven-mp25-img2img-6.png',
   'cobre-9':'models/jennings-j-22.webp',
   'torque-38':'models/rossi-model-68.webp',
@@ -94,6 +96,8 @@ test('only the matching operative slot supplies fitted art, never market ownersh
 test('catalog always uses dedicated base variants, even after a load failure',()=>{
  const make=()=>({children:[],events:{},dataset:{},append(...nodes){this.children.push(...nodes)},setAttribute(){},addEventListener(key,fn){this.events[key]=fn}});
  const doc={createElement:make};
+ assert.match(createCatalogWeaponArt('beretta-92fs-22',doc).children[1].textContent,/conversión no representada/);
+ assert.match(createCatalogWeaponArt('glock17-22',doc).children[1].textContent,/conversión no representada/);
  for(const item of ARMORY){
   const card=createCatalogWeaponArt(item.id,doc);
   assert.equal(card.dataset.artContext,'catalog');

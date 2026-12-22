@@ -6,7 +6,7 @@ import {accessoryDefinition,effectiveAccessoryStats} from './accessoryCatalog.js
 // fictional game balancing, not real-world specifications.
 // Chosen chamberings for the in-game variants; saved weapon IDs stay stable.
 const caliberByWeapon=Object.freeze({service:'9 × 19 mm',sidearm:'9 × 19 mm',kyonshang:'.25 ACP',glock17:'9 × 19 mm',p226:'9 × 19 mm',usp:'9 × 19 mm',mp5:'9 × 19 mm',uzi:'9 × 19 mm',p90:'5,7 × 28 mm',mp7:'4,6 × 30 mm','veil-4':'9 × 19 mm',
- 'cobre-9':'.22 LR','torque-38':'.38 Special','rata-9':'.32 ACP','star-bm':'9 × 19 mm','beretta-81':'.32 ACP'});
+ 'cobre-9':'.22 LR','torque-38':'.38 Special','rata-9':'.32 ACP','star-bm':'9 × 19 mm','beretta-81':'.32 ACP','beretta-92fs-22':'.22 LR','glock17-22':'.22 LR'});
 // Game balance, not ballistics: caliber and weapon profile both affect play.
 export const CALIBER_BALANCE=Object.freeze({
  '.22 LR':Object.freeze({damage:.75,range:.85}),
@@ -26,6 +26,7 @@ const smg=(id,name,capacity,initialReserve,damage,range,modes=['single','burst',
 export const WEAPON_CATEGORIES=Object.freeze([{id:'pistols',label:'Pistolas'},{id:'smgs',label:'Subfusiles'}].map(Object.freeze));
 export function fitsWeaponSlot(weapon,key){return !!weapon&&(['primary','secondary'].includes(key))&&(key==='primary'||weapon.category==='pistols');}
 export const STANDARD_WEAPON=pistol('service','Glock 18',12,36,50,5,['single','burst','auto']);
+// The game's existing 92 slot represents the 92 FS with slide-mounted safety.
 export const SECONDARY_WEAPON=pistol('sidearm','Beretta 92',8,16,30,3.5);
 // Stable legacy ID keeps existing saves compatible; stats are game balance.
 // New squads receive two fictional magazine-equivalents: loaded + one reserve.
@@ -47,7 +48,10 @@ export const ARMORY=Object.freeze([STANDARD_WEAPON,SECONDARY_WEAPON,STARTER_WEAP
  pistol('torque-38','Rossi 68',5,10,29,3.33),
  smg('rata-9','Škorpion vz. 61',10,20,35,4.12,['single','auto']),
  pistol('star-bm','Star BM',8,8,30,3),
- pistol('beretta-81','Beretta 81',12,12,30,3.5)]);
+ pistol('beretta-81','Beretta 81',12,12,30,3.5),
+ // The converted game variant remains the same serial in the inventory.
+ pistol('beretta-92fs-22','Beretta 92 FS · .22 LR',10,10,26,3.5),
+ pistol('glock17-22','Glock 17 Gen5 · .22 LR',10,20,30,4.5)]);
 export const STREET_WEAPON_IDS=Object.freeze(['cobre-9','torque-38','rata-9','star-bm','beretta-81']);
 export const isStreetWeapon=id=>STREET_WEAPON_IDS.includes(id);
 const definitions=Object.freeze(Object.fromEntries(ARMORY.map(w=>[w.id,w])));

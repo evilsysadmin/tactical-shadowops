@@ -5,7 +5,10 @@ import {ARMORY} from '../src/loadout.js';
 test('pilot assets are distinct per model and serial, with geometry-specific material masks',()=>{
  assert.deepEqual([...INDIVIDUAL_ART_MODELS].sort(),ARMORY.map(w=>w.id).sort());
  const sprites=INDIVIDUAL_ART_MODELS.map(model=>individualWeaponSprite(model,1));
- assert.equal(new Set(sprites.map(s=>s.svg)).size,INDIVIDUAL_ART_MODELS.length);
+ // The converted configurations retain their base model's silhouette.
+ assert.equal(new Set(sprites.map(s=>s.svg)).size,INDIVIDUAL_ART_MODELS.length-2);
+ assert.equal(individualWeaponSprite('sidearm',1).svg,individualWeaponSprite('beretta-92fs-22',1).svg);
+ assert.equal(individualWeaponSprite('glock17',1).svg,individualWeaponSprite('glock17-22',1).svg);
  for(const sprite of sprites){assert.match(sprite.svg,/viewBox="0 0 120 64"/);assert.match(sprite.svg,/clip-path="url\(#metalMask\)"/);assert.match(sprite.label,/Cachas/);}
  assert.notEqual(individualWeaponSprite('sidearm',1).svg,individualWeaponSprite('sidearm',2).svg);
  assert.equal(individualWeaponSprite('sidearm',1).svg,individualWeaponSprite('sidearm',1).svg);
@@ -131,10 +134,15 @@ test('physical rack keeps its SVG on failure and authored art wins either load o
   assert.equal(sprite.dataset.artState,['error','invalid-size'].includes(order)?'individual':'model');
  }
  const unknown=fixture();mountRackDisplayArt(unknown.sprite,rackVisualIdentity(null),7);assert.equal(unknown.children.length,0);
- const missing=fixture();mountRackDisplayArt(missing.sprite,rackVisualIdentity('torque-38'),7);assert.equal(missing.children.length,2);
+ const missing=fixture();mountRackDisplayArt(missing.sprite,rackVisualIdentity('uzi'),7);assert.equal(missing.children.length,2);
  for(const [id,file] of [['kyonshang','raven-mp25.png'],['rata-9','skorpion-vz-61.png'],['star-bm','star-bm.png']]){
   const {sprite,children}=fixture();mountRackDisplayArt(sprite,rackVisualIdentity(id),7);
   assert.equal(children.length,3);const image=children[2];assert.ok(image.src.endsWith('/'+file));
   image.naturalWidth=1495;image.naturalHeight=1052;image.events.load();assert.equal(sprite.dataset.artState,'model');
+ }
+ for(const [id,file] of [['torque-38','rossi-model-68.png'],['cobre-9','jennings-j-22.png'],['beretta-81','beretta-81-cheetah.png']]){
+  const {sprite,children}=fixture();mountRackDisplayArt(sprite,rackVisualIdentity(id),7);
+  const image=children[2];assert.ok(image.src.endsWith('/'+file));
+  image.naturalWidth=1216;image.naturalHeight=856;image.events.load();assert.equal(sprite.dataset.artState,'model');
  }
 });

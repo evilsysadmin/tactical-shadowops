@@ -17,19 +17,26 @@ export function sanitizeCampaignSupplies(value){
  }
  return result;
 }
+// Every round an operative carries, by caliber: loaded, in reserve, and in
+// the pools of a weapon picked up in the field.
+export function agentRoundsByCaliber(a){
+ const roundsByCaliber={};
+ let unknown=0;
+ const add=(caliber,rounds)=>{if(caliber)roundsByCaliber[caliber]=(roundsByCaliber[caliber]??0)+rounds;else unknown+=rounds;};
+ for(const s of Object.values(a?.loadout?.slots??{})){
+  if(!s)continue;
+  add(weaponDefinition(s.weapon)?.caliber,safe(s.magazine)+safe(s.reserve));
+  const original=s.lootWeapon?.original;
+  if(original)add(weaponDefinition(original.weapon)?.caliber,safe(original.magazine)+safe(original.reserve));
+  const stored=s.lootWeapon?.ammoByCaliber??s.caliberReserves??{};
+  for(const [caliber,n] of Object.entries(stored))if(Object.hasOwn(CALIBER_BALANCE,caliber))add(caliber,safe(n));
+ }
+ return {roundsByCaliber,unknown};
+}
 export function captureCampaignSupplies(agents,report){
  if(report?.success!==true||!Array.isArray(agents))return {};
  return sanitizeCampaignSupplies(Object.fromEntries(agents.filter(a=>campaignServiceIdentity(a)&&a.loadout?.slots).map(a=>{
-  const roundsByCaliber={};
-  let unknown=0;
-  const add=(caliber,rounds)=>{if(caliber)roundsByCaliber[caliber]=(roundsByCaliber[caliber]??0)+rounds;else unknown+=rounds;};
-  for(const s of Object.values(a.loadout.slots)){
-   add(weaponDefinition(s.weapon)?.caliber,safe(s.magazine)+safe(s.reserve));
-   const original=s.lootWeapon?.original;
-   if(original)add(weaponDefinition(original.weapon)?.caliber,safe(original.magazine)+safe(original.reserve));
-   const stored=s.lootWeapon?.ammoByCaliber??s.caliberReserves??{};
-   for(const [caliber,n] of Object.entries(stored))if(Object.hasOwn(CALIBER_BALANCE,caliber))add(caliber,safe(n));
-  }
+  const {roundsByCaliber,unknown}=agentRoundsByCaliber(a);
   return [campaignServiceIdentity(a),{rounds:unknown+Object.values(roundsByCaliber).reduce((a,b)=>a+b,0),...(unknown?{}:{roundsByCaliber}),medkits:safe(a.loadout.medkits)}];
  })));
 }

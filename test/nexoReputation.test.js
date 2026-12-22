@@ -20,7 +20,7 @@ test('new companies have a small assortment and no access to reserved merchandis
  assert.deepEqual(marketInventory(wallet,'smgs'),[]);
  s.setItem(ECONOMY_KEY,JSON.stringify({version:1,...wallet,balance:10000}));
  assert.equal(buyEquipmentUnit(s,'weapons','p90').reason,'reputation');
- assert.equal(buyStockLots(s,'magnum-select').reason,'reputation');
+ assert.equal(buyStockLots(s,'9mm-premium').reason,'reputation');assert.equal(buyStockLots(s,'9mm-standard').reason,'reputation');
 });
 test('trust requires recent reliability as well as cumulative successful extractions',()=>{
  const rookie=newNexoReputation(),trusted=advance(rookie,good,10);

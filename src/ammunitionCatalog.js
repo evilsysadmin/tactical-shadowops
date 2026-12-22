@@ -1,32 +1,38 @@
-// Game-only ammunition lots. Brand/line labels provide narrative flavor.
-// Prices and incident probabilities are invented gameplay values, NOT real
-// manufacturer performance or ammunition specifications. Quality belongs
-// to the lot, not to the brand, and does not change the base weapon profile.
-const tier=(id,name,price,incidentChance)=>Object.freeze({id,name,price,incidentChance});
+// Game-only ammunition. A lot is a box of rounds of one caliber and one
+// quality. Prices and incident probabilities are invented gameplay values,
+// NOT real manufacturer performance or ammunition specifications. Quality
+// belongs to the lot and does not change the base weapon profile.
+const tier=(id,name,short,price,incidentChance)=>Object.freeze({id,name,short,price,incidentChance});
 export const AMMO_QUALITIES=Object.freeze([
  // Ammunition is what NEXO is for: affordable, unlike its hardware.
- tier('surplus','Excedente deteriorado',20,.18),
- tier('standard','Servicio',40,.04),
- tier('premium','Selección premium',70,.005)
+ tier('surplus','Excedente deteriorado','Excedente',20,.18),
+ tier('standard','Servicio','Servicio',40,.04),
+ tier('premium','Selección premium','Premium',70,.005)
 ]);
+// Rounds in one box: the unit NEXO trades. The warehouse counts rounds.
+export const AMMO_BOX_ROUNDS=20;
+export const AMMO_CALIBERS=Object.freeze({
+ '.22 LR':'22lr','.25 ACP':'25acp','.32 ACP':'32acp','.38 Special':'38spl',
+ '9 × 19 mm':'9mm','5,7 × 28 mm':'57x28','4,6 × 30 mm':'46x30'
+});
 const qualities=Object.freeze(Object.fromEntries(AMMO_QUALITIES.map(q=>[q.id,q])));
-const lot=(id,label,quality,fictionalLabel=false)=>Object.freeze({id,label,quality,fictionalLabel,fictionalBalance:true});
-export const AMMO_LOTS=Object.freeze([
- lot('norinco-surplus','Norinco · lote de excedentes ficticio','surplus'),
- lot('norinco-standard','Norinco · lote de servicio ficticio','standard'),
- lot('service-standard','Servicio · lote estándar','standard',true),
- lot('magnum-select','Magnum Select · línea premium ficticia','premium',true)
-]);
+export const ammoLotId=(caliber,quality)=>Object.hasOwn(AMMO_CALIBERS,caliber)&&Object.hasOwn(qualities,quality)?AMMO_CALIBERS[caliber]+'-'+quality:null;
+export const AMMO_LOTS=Object.freeze(Object.keys(AMMO_CALIBERS).flatMap(caliber=>AMMO_QUALITIES.map(q=>Object.freeze({
+ id:ammoLotId(caliber,q.id),label:caliber+' · '+q.short,caliber,quality:q.id,fictionalBalance:true
+}))));
+// Older saves traded caliber-less lots; they become boxes of 9 mm.
+export const LEGACY_AMMO_LOTS=Object.freeze({'norinco-surplus':'surplus','norinco-standard':'standard','service-standard':'standard','magnum-select':'premium'});
 const lots=Object.freeze(Object.fromEntries(AMMO_LOTS.map(l=>[l.id,l])));
 export function ammoQuality(id){return typeof id==='string'&&Object.hasOwn(qualities,id)?qualities[id]:null;}
 export function ammoLot(id){return typeof id==='string'&&Object.hasOwn(lots,id)?lots[id]:null;}
 export function ammoLotProfile(id){
  const l=ammoLot(id);if(!l)return null;
  const q=ammoQuality(l.quality);
- return {...l,qualityName:q.name,price:q.price,incidentChance:q.incidentChance};
+ return {...l,qualityName:q.name,price:q.price,incidentChance:q.incidentChance,rounds:AMMO_BOX_ROUNDS};
 }
-// Pure deterministic game roll for future action resolution. Caller supplies
-// the game RNG draw; previews need never consume it.
+// Best first: the order rounds are drawn from the warehouse and returned to it.
+export const QUALITY_ORDER=Object.freeze(['premium','standard','surplus']);
+// Pure deterministic game roll. Caller supplies the game RNG draw.
 export function ammoIncident(id,draw){
  const p=ammoLotProfile(id);
  if(!p||typeof draw!=='number'||!Number.isFinite(draw)||draw<0||draw>=1)return null;

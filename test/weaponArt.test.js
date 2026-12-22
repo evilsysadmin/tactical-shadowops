@@ -125,9 +125,10 @@ test('specific base illustrations do not claim model-specific fitted art',()=>{
 });
 
 test('supply art reuses actual quality and rejects unknown items',()=>{
- assert.equal(supplyArtUrl('norinco-surplus','/art/'),'/art/supply-surplus-v1.webp');
- assert.equal(supplyArtUrl('norinco-standard'),supplyArtUrl('service-standard'));
- assert.equal(supplyArtUrl('magnum-select'),DEFAULT_WEAPON_ART_BASE+'/supply-premium-v1.webp');
+ assert.equal(supplyArtUrl('9mm-surplus','/art/'),'/art/supply-surplus-v1.webp');
+ assert.equal(supplyArtUrl('25acp-standard'),supplyArtUrl('9mm-standard'));
+ assert.equal(supplyArtUrl('57x28-premium'),DEFAULT_WEAPON_ART_BASE+'/supply-premium-v1.webp');
+ assert.equal(supplyArtUrl('norinco-surplus'),null);
  assert.equal(supplyArtUrl('jammer'),DEFAULT_WEAPON_ART_BASE+'/supply-jammer-v1.webp');
  assert.equal(supplyArtUrl('unknown'),null);
  assert.equal(supplyArtUrl('jammer','off'),null);

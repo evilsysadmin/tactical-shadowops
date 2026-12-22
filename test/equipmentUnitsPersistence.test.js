@@ -18,7 +18,7 @@ test('migration freezes legacy assigned copies and does not inflate explicit cou
 });
 test('legacy transactions, consumable purchases and payouts preserve the same persistent unit ledger',()=>{
  const s=storage();s.setItem(ECONOMY_KEY,JSON.stringify({version:1,balance:3000,ownedWeapons:['kyonshang']}));assert.ok(buyWeaponLicense(s,'mp5').accepted);assert.ok(buyAccessoryLicense(s,'optic').accepted);
- assert.ok(buyStockLots(s,'norinco-surplus').accepted);
+ assert.ok(buyStockLots(s,'9mm-surplus').accepted);
  const id=beginEconomyRun(s);assert.ok(settleEconomyRun(s,id,{success:true}).accepted);
  assert.deepEqual(readEconomy(s).equipmentUnits,{weapons:{kyonshang:2,mp5:1},accessories:{optic:1}});
  assert.ok(sellWeaponLicense(s,'mp5').accepted);assert.ok(sellAccessoryLicense(s,'optic').accepted);

@@ -2,7 +2,7 @@ import {visibleSupplyRows,supplyBuyLabel,supplyVendorLabel,restoreSupplyFocus} f
 import {inventoryThumbnail} from './inventoryThumbnail.js';
 import {mountSupplyArt} from './weaponArt.js';
 import {fixerTradeReply,showFixerReaction} from './fixerDialogue.js';
-import {AMMO_LOTS,ammoLotProfile} from './ammunitionCatalog.js';
+import {AMMO_LOTS,AMMO_BOX_ROUNDS,ammoLotProfile} from './ammunitionCatalog.js';
 import {buyAmmoLots,sellAmmoLots,normalizeAmmoStock} from './ammunitionStock.js';
 import {RESALE_PERCENT} from './tradePolicy.js';
 import {marketPriceLabel} from './marketPriceLabel.js';
@@ -15,7 +15,7 @@ export function stockRows(wallet,sort='catalog'){
  return sortMarketRows(AMMO_LOTS.map(l=>{
   const profile=ammoLotProfile(l.id);
   const purchase=buyAmmoLots(wallet,l.id),sale=sellAmmoLots(wallet,l.id);
-  return {id:l.id,label:l.label,quality:profile.qualityName,price:profile.price,refund:Math.floor(profile.price*RESALE_PERCENT/100),count:stock[l.id]??0,vendor:vendorQuantity(wallet,'ammo',l.id),
+  return {id:l.id,label:l.label,caliber:l.caliber,quality:profile.qualityName,price:profile.price,refund:Math.floor(profile.price*RESALE_PERCENT/100),count:stock[l.id]??0,vendor:vendorQuantity(wallet,'ammo',l.id),
    buy:purchase.accepted,sell:sale.accepted,shortfall:purchase.reason==='funds'?profile.price-wallet.balance:null,buyReason:purchase.reason??null,sellReason:sale.reason??null};
  }),sort);
 }
@@ -57,9 +57,9 @@ export function createStockView({getWallet,canTrade,buy,sell,onChange}){
  }
  let signature='';
  function refresh(){
-  const wallet=getWallet(),allowed=canTrade(),rows=visibleSupplyRows(stockRows(wallet,sort?.value),'count'),stamp=JSON.stringify([allowed,wallet.balance,rows]);if(stamp===signature)return;signature=stamp;
+  const wallet=getWallet(),allowed=canTrade(),rows=visibleSupplyRows(stockRows(wallet,sort?.value),'count').filter(r=>r.vendor>0||r.count>0),stamp=JSON.stringify([allowed,wallet.balance,rows]);if(stamp===signature)return;signature=stamp;
   const count=rows.reduce((sum,r)=>sum+r.count,0);
-  total.textContent='Compra y venta · '+count+(count===1?' lote':' lotes');
+  total.textContent='Compra y venta · '+count+(count===1?' cartucho':' cartuchos');
   const focused=document.activeElement,previous=list.contains(focused)&&(focused.dataset.stockBuy||focused.dataset.stockSell)?{id:focused.dataset.stockBuy??focused.dataset.stockSell,kind:focused.dataset.stockBuy?'buy':'sell'}:null;
   const previousCard=list.contains(focused)?focused.closest('[data-stock-offer]')?.dataset.stockOffer:null;
   const jammerFocused=jammer?.contains(focused)?focused:null;
@@ -69,20 +69,20 @@ export function createStockView({getWallet,canTrade,buy,sell,onChange}){
   for(const row of rows){
    const card=document.createElement('article');card.className='market-stock-item';card.dataset.stockOffer=row.id;card.tabIndex=-1;card.setAttribute('aria-label',row.label);card.dataset.marketUnavailable=String(!row.buy&&!row.sell);card.dataset.buyBlocked=row.buyReason??'';
    const name=document.createElement('strong');name.textContent=row.label;
-   const quality=document.createElement('small');quality.className='nexo-supply-quality';quality.textContent=row.quality;
-   const quantity=document.createElement('span'),count=document.createElement('b');count.dataset.stockCount=row.id;count.textContent=String(row.count);quantity.append('Existencias: ',count);
+   const quality=document.createElement('small');quality.className='nexo-supply-quality';quality.textContent=row.quality+' · caja de '+AMMO_BOX_ROUNDS;
+   const quantity=document.createElement('span'),count=document.createElement('b');count.dataset.stockCount=row.id;count.textContent=String(row.count);quantity.append('Existencias: ',count,' cartuchos');
    const actions=document.createElement('div');actions.className='market-stock-actions';
    for(const kind of ['buy','sell']){
     const b=document.createElement('button');b.type='button';b.dataset[kind==='buy'?'stockBuy':'stockSell']=row.id;
-    b.textContent=kind==='buy'?supplyBuyLabel(row):'Vender · '+row.refund+' CR';
+    b.textContent=kind==='buy'?supplyBuyLabel(row):'Vender caja · '+row.refund+' CR';
     b.setAttribute('aria-label',b.textContent+' · '+row.label);
     b.disabled=!allowed||!row[kind];
-    b.title=!allowed?'Comercio no disponible':kind==='buy'&&row.buyReason==='reputation'?'Nexo exige más confianza para este material':kind==='buy'&&row.shortfall!==null?'Fondos insuficientes':kind==='sell'&&row.sellReason==='stock'?'Sin existencias para vender':b.disabled?'Transacción no disponible':'';
+    b.title=!allowed?'Comercio no disponible':kind==='buy'&&row.buyReason==='reputation'?'Nexo exige más confianza para este material':kind==='buy'&&row.shortfall!==null?'Fondos insuficientes':kind==='sell'&&row.sellReason==='stock'?'Nexo compra cajas completas de '+AMMO_BOX_ROUNDS:b.disabled?'Transacción no disponible':'';
     if(target?.id===row.id&&target.kind===kind)focusButton=b;
     b.onclick=()=>{if(!canTrade())return;const result=(kind==='buy'?buy:sell)(row.id);showFixerReaction(panel.closest('dialog'),fixerTradeReply(result,kind,row.label),result);status.textContent=result.accepted?(kind==='buy'?'Compra registrada: −'+result.price:'Venta registrada: +'+result.refund)+' CR':({reputation:'Material reservado por Nexo',funds:'Fondos insuficientes',stock:'Sin existencias',storage:'No se pudo guardar la operación'}[result.reason]||'Operación no disponible');signature='';onChange();refresh();};
     actions.append(b);
    }
-   const supply=document.createElement('small');supply.className='market-vendor-stock';supply.textContent=supplyVendorLabel(row,'lotes disponibles');card.append(name,supplyArt(card.ownerDocument,row.id),marketPriceLabel(row.id,row.price),supply,quality,quantity,actions);
+   const supply=document.createElement('small');supply.className='market-vendor-stock';supply.textContent=supplyVendorLabel(row,row.vendor===1?'caja disponible':'cajas disponibles');card.append(name,supplyArt(card.ownerDocument,row.id),marketPriceLabel(row.id,row.price),supply,quality,quantity,actions);
    list.append(card);
   }
   // Move the existing jammer node; never recreate its live controls or handlers.

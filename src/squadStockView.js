@@ -69,7 +69,7 @@ export function squadStock(wallet,choices={}){
  return [
   {id:'weapons',name:'Armas disponibles',confirmedAssignments:confirmedRackAssignments(wallet,choices,ledger.ok?ledger.ledger:null),items:equipmentItems(ARMORY,units,choices,'weapons',['primary','secondary']).map(item=>({...item,instances:ledger.ok?ledger.ledger.items.filter(i=>i.model===item.id):null}))},
   {id:'accessories',name:'Accesorios disponibles',items:equipmentItems(ACCESSORIES,units,choices,'accessories',['primaryAccessory','secondaryAccessory'])},
-  {id:'ammo',name:'Munición almacenada',items:AMMO_LOTS.filter(l=>ammo[l.id]>0).map(l=>({id:l.id,name:l.label,detail:ammoLotProfile(l.id).qualityName,quantity:ammo[l.id]}))},
+  {id:'ammo',name:'Munición almacenada',items:AMMO_LOTS.filter(l=>ammo[l.id]>0).map(l=>({id:l.id,name:l.label,detail:ammoLotProfile(l.id).qualityName+' · '+ammo[l.id]+' cartuchos',quantity:ammo[l.id],unit:'cartuchos'}))},
   ...(normalizeGadgetStock(wallet?.gadgetStock).jammers>0?[{id:'gadgets',name:'Equipo táctico consumible',items:[{id:'jammer',name:'Inhibidor electrónico',detail:'Una carga · 3 turnos',quantity:normalizeGadgetStock(wallet.gadgetStock).jammers}]}]:[])
  ];
 }
@@ -608,7 +608,7 @@ function renderLiveRack(room,container,group,options,wallet){
 }
 // The painted containers are scenery. These inventory tags reflect only
 // owned lots and accessories; one tag per type, with the actual quantity.
-const SUPPLY_TAG_LABELS={'norinco-surplus':'Excedente','norinco-standard':'Norinco servicio','service-standard':'Servicio','magnum-select':'Premium',suppressor:'Silenciador',optic:'Óptica','extended-mag':'Cargador'};
+const SUPPLY_TAG_LABELS={suppressor:'Silenciador',optic:'Óptica','extended-mag':'Cargador'};
 function renderSupplyTags(room,container,group){
  if(!group)return;
  const tags=stockNode('div','depot-supply-tags');tags.dataset.supplyGroup=group.id;

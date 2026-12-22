@@ -38,8 +38,9 @@ const itemTiers=Object.freeze({
  // SMGs a proven client, and the best kit is kept for NEXO's top clients.
  weapons:Object.freeze({sidearm:0,glock17:1,p226:1,service:2,usp:2,uzi:2,mp5:3,mp7:3,p90:3}),
  accessories:Object.freeze({'extended-mag':0,optic:1,suppressor:2}),
- // Junk rounds for anyone; reliable service rounds need trust; premium for top clients.
- ammo:Object.freeze(Object.fromEntries(AMMO_LOTS.map(l=>[l.id,{surplus:0,standard:1,premium:3}[l.quality]])))
+ // Junk rounds for anyone; reliable service rounds need trust; expanding and
+ // subsonic rounds a trusted contact; premium for top clients.
+ ammo:Object.freeze(Object.fromEntries(AMMO_LOTS.map(l=>[l.id,{surplus:0,standard:1,hollow:2,subsonic:2,premium:3}[l.quality]])))
 });
 export function nexoItemTier(group,id){
  const items=Object.hasOwn(itemTiers,group)?itemTiers[group]:null;

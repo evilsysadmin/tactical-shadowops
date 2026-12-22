@@ -1,4 +1,4 @@
-import {ammoQuality} from './ammunitionCatalog.js';
+import {ammoQuality,QUALITY_ORDER} from './ammunitionCatalog.js';
 import {gameShotRoll} from './aimedShot.js';
 // Every round a warehouse-loaded weapon carries has a quality. The magazine
 // is ordered (slot.magazineRounds, index 0 fires next); the reserve is a
@@ -6,7 +6,9 @@ import {gameShotRoll} from './aimedShot.js';
 // authoritative: rounds without a record (picked up in the field) are junk.
 // Weapons without a record (older saves, campaign carry-over, guns taken in
 // the field) never jam.
-export const BEST_FIRST=Object.freeze(['premium','standard','surplus']);
+export const BEST_FIRST=QUALITY_ORDER;
+// The round about to be fired, without firing it: previews use its effect.
+export const topRoundQuality=slot=>tracksRounds(slot)&&safe(slot.magazine)>0?(slot.magazineRounds.find(known)??'surplus'):null;
 const safe=n=>Number.isSafeInteger(n)&&n>=0?n:0;
 const known=q=>BEST_FIRST.includes(q);
 export const tracksRounds=slot=>Array.isArray(slot?.magazineRounds);

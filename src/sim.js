@@ -21,7 +21,8 @@ import {geometryFromMap} from './geometry.js';
 import {ambientLight,floorKind} from './environment.js';
 import {BLACK_ENVELOPE} from './levels.js';
 import {makeLoadout,reloadPlan,reloadMagazine,spendRound,activeWeapon,switchWeapon,fireMode,weaponDefinition,configureWeapon,weaponJammed} from './loadout.js';
-import {consumeRoundQuality,jamOccurs} from './ammoJam.js';
+import {consumeRoundQuality,jamOccurs,topRoundQuality} from './ammoJam.js';
+import {roundEffect} from './ammunitionCatalog.js';
 import {resolveShotImpact} from './shotImpact.js';
 import {aimedShotQuote,gameShotRoll,basicHitZone,resolveAimedShot} from './aimedShot.js';
 import {attackOutcomeText} from './attackOutcome.js';
@@ -1039,7 +1040,9 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   if(!g||g.hp<=0||a.hp<=0)return null;
   const spec=fireMode(a.loadout,mode);if(!spec)return null;
   const distance=dist(a,g),inRange=distance<=weaponRange(a),protection=attackProtection(geometry,a,g),visible=protection.kind!=='full'&&!smokeBlocks(a,g),available=a.ap,ap=spec.ap;
-  const baseDamage=Math.round(activeWeapon(a.loadout).damage*spec.damageScale*damageFactor(a.skills)),perRound=protectedDamage(baseDamage,protection);
+  // The round on top of the magazine decides the shot: expanding rounds hit harder.
+  const round=roundEffect(topRoundQuality(a.loadout.slots?.[a.loadout.activeSlot]));
+  const baseDamage=Math.round(activeWeapon(a.loadout).damage*round.damage*spec.damageScale*damageFactor(a.skills)),perRound=protectedDamage(baseDamage,protection);
   // Stop a committed volley once its target is neutralized; preview exactly
   // the rounds that will actually be consumed. Reserve one for Overwatch.
   const rounds=perRound>0?Math.min(spec.rounds,Math.ceil(g.hp/perRound)):spec.rounds;
@@ -1110,27 +1113,28 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   const shots=state.shots.slice(start),jam=weaponJammed(a.loadout)?a.name+': ¡arma encasquillada! Recarga para despejarla.':'';
   notify(shots.length?attackOutcomeText(a.name,shots)+(jam?' '+jam:''):jam||attackOutcomeText(a.name,shots));
  }
- function chamberJams(source){
+ function chamberRound(source){
   const slot=source.loadout.slots?.[source.loadout.activeSlot];
   // The top round leaves the magazine either way; only turn-based play rolls for jams.
   const quality=consumeRoundQuality(slot);
-  if(!turnMode||!quality||state.reliableAmmo===true)return false;
+  if(!turnMode||!quality||state.reliableAmmo===true)return {quality,jammed:false};
   if(!Number.isSafeInteger(state.combatRollSeed))state.combatRollSeed=Math.floor(Math.random()*4294967296);
   const ordinal=Number.isSafeInteger(state.roundsChambered)?state.roundsChambered:0;state.roundsChambered=ordinal+1;
-  if(!jamOccurs(quality,state.combatRollSeed,ordinal))return false;
+  if(!jamOccurs(quality,state.combatRollSeed,ordinal))return {quality,jammed:false};
   spendRound(source.loadout);slot.jammed=true;state.jams=(state.jams??0)+1;
-  return true;
+  return {quality,jammed:true};
  }
  function fire(source,target,hostile,reaction=false,spec=null,aimed=null){
   if(!hostile&&(weaponJammed(source.loadout)||source.loadout.magazine<=0))return false;
-  if(!hostile&&chamberJams(source)){if(reaction)notify(source.name+': ¡arma encasquillada! Recarga para despejarla.');return false;}
+  const chambered=hostile?null:chamberRound(source),round=roundEffect(chambered?.quality);
+  if(chambered?.jammed){if(reaction)notify(source.name+': ¡arma encasquillada! Recarga para despejarla.');return false;}
   if(!hostile&&!spendRound(source.loadout))return false;
   if(!hostile)recordEquipmentUse(source,source.loadout.activeSlot);
   if(!hostile)blowCover(source,'disparo: el disfraz ya no sirve.');
   source.angle=Math.atan2(target.y-source.y,target.x-source.x);
   if(hostile){source.haltWarning=false;joinFirefight(source,target);}
   source.cooldown=hostile?1.05:.65;
-  const baseDamage=hostile?enemyGameDamage(source):Math.round(activeWeapon(source.loadout).damage*(spec?.damageScale??1)*damageFactor(source.skills));
+  const baseDamage=hostile?enemyGameDamage(source):Math.round(activeWeapon(source.loadout).damage*round.damage*(spec?.damageScale??1)*damageFactor(source.skills));
   const protection=turnMode?attackProtection(geometry,source,target):{kind:'none',multiplier:1};
   const damage=aimed?Math.min(target.hp,aimed.damage):protectedDamage(baseDamage,protection);
   const hitZone=!hostile&&turnMode&&damage>0?(aimed?.zone??basicHitZone(gameShotRoll(state.combatRollSeed??0,state.shotCount,2))):null;
@@ -1141,7 +1145,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   const impact=resolveShotImpact(geometry,from,aim,{hit:damage>0,range:Math.hypot(aim.x-from.x,aim.y-from.y)});
   state.shots.push({id:state.shotCount+1,sourceIndex:(hostile?state.guards:state.agents).indexOf(source),targetIndex:(hostile?state.agents:state.guards).indexOf(target),...(isCivilian?{targetKind:'rescue'}:{}),from,to:impact.point,impact:impact.kind,actualDamage:before-target.hp,downed:before>0&&target.hp===0,hostile,weaponCategory:hostile?null:activeWeapon(source.loadout).category,time:state.time,...(turnMode?{cover:protection.kind,damage,reaction}:{}) ,...(!hostile&&turnMode?{hitZone,critical:!!aimed?.critical,aimed:!!aimed,...(disrupted?{disrupted:true}:{})}: {})});
   state.shotCount++;if(!hostile)state.playerShots++;
-  emitNoise(from,shotNoise(state.shots.at(-1))*(hostile?1:activeWeapon(source.loadout).noiseScale??1),hostile?'hostile':'shot',target);
+  emitNoise(from,shotNoise(state.shots.at(-1))*(hostile?1:(activeWeapon(source.loadout).noiseScale??1)*round.noise),hostile?'hostile':'shot',target);
   if(!hostile){state.compromised=true;target.engaged=true;target.mode=target.hp===0?"down":"combat";target.lastSeen={x:source.x,y:source.y};target.route=[];if(target.hp===0){target.discovered=true;target.shotDown=true;state.neutralized++;notify("Vigilante fuera de combate.");}}
   else if(isCivilian){if(target.hp===0){target.leader=null;escortRoute=null;state.phase='failed';notify('El informante ha muerto. Rescate fallido.');}else if(actual>0)notify(target.name+': herido. Salud '+target.hp+'/100.');}
   else if(target.hp===0){target.route=[];target.waypoints=[];target.target=null;clearHold(target);downOperative(target);}

@@ -5,7 +5,7 @@ import {planLoads,freeForLoad,pushRound,popRound,clearMagazine,fillMagazine,chan
 // Briefing: load each weapon round by round, as in Black Protocol. The
 // magazine reads left to right in firing order; each quality button presses
 // one more round on top.
-const SHORT={surplus:'Excedente',standard:'Servicio',premium:'Premium'};
+const SHORT=Object.fromEntries(BEST_FIRST.map(q=>[q,ammoQuality(q).short]));
 const node=(doc,tag,className,text)=>{const n=doc.createElement(tag);if(className)n.className=className;if(text!==undefined)n.textContent=text;return n;};
 function button(doc,label,onClick,disabled,extra={}){
  const b=node(doc,'button','',label);b.type='button';b.disabled=disabled;b.onclick=onClick;
@@ -40,7 +40,8 @@ export function renderMagazineLoaders(host,{needs,stock,chosen,names,enabled,onC
    const press=node(doc,'div','magazine-actions');
    for(const q of BEST_FIRST){
     if(!free[q]&&!load.magazine.includes(q)&&!load.reserve[q])continue;
-    press.append(button(doc,'+ '+SHORT[q]+' · '+free[q],()=>change(pushRound(load,q)),!enabled||!free[q]||load.magazine.length>=need.magazine,{loaderAction:id+'push-'+q,quality:q}));
+    const push=button(doc,'+ '+SHORT[q]+' · '+free[q],()=>change(pushRound(load,q)),!enabled||!free[q]||load.magazine.length>=need.magazine,{loaderAction:id+'push-'+q,quality:q});
+    push.title=ammoQuality(q).name+': '+ammoQuality(q).note;press.append(push);
    }
    press.append(button(doc,'Quitar',()=>change(popRound(load)),!enabled||!load.magazine.length,{loaderAction:id+'pop'}),
     button(doc,'Vaciar',()=>change(clearMagazine(load)),!enabled||!load.magazine.length,{loaderAction:id+'clear'}),

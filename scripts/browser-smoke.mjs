@@ -959,9 +959,10 @@ try{
  const swipeBox=await canvas.boundingBox(),centerBefore=await page.locator('#game').getAttribute('data-camera-center');
  assert.ok(swipeBox);
  const sx=swipeBox.x+swipeBox.width*.65,sy=swipeBox.y+swipeBox.height*.52;
- await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:sx,y:sy,id:1}]});
- await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:sx-swipeBox.width*.25,y:sy,id:1}]});
- await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+ // One burst, so a loaded runner cannot turn the swipe into a hold.
+ await Promise.all([cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:sx,y:sy,id:1}]}),
+  cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:sx-swipeBox.width*.25,y:sy,id:1}]}),
+  cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]})]);
  // The camera follows the drag on the next frame, so wait for it instead of
  // reading it in the same tick as the touch events.
  await page.waitForFunction(before=>document.querySelector('#game')?.dataset.cameraCenter!==before,centerBefore,{timeout:5000}).catch(()=>{});
@@ -1003,7 +1004,10 @@ try{
  assert.ok(touchBox.height>touchBox.width,'portrait camera is genuinely tall');
  try{
   assert.ok(await page.evaluate(()=>navigator.maxTouchPoints>0&&matchMedia('(pointer:coarse)').matches),'touch capability before dispatch');
-  async function tap(x=tx,y=ty){await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y,id:1}]});await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});}
+  // Send press and release together: awaiting the press first let a loaded CI
+  // runner leave more than HOLD_MS between them, which the game rightly reads
+  // as a hold and answers with the context menu (the #1004 timeouts).
+  async function tap(x=tx,y=ty){await Promise.all([cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y,id:1}]}),cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]})]);}
   assert.ok(await page.locator('#touch-orders').isVisible());
   assert.ok(await page.locator('#bar .actions').isHidden(),'permanent palette is hidden only on touch');
   await page.locator('#touch-orders').click();
@@ -1015,8 +1019,7 @@ try{
   const contextBox=await canvas.boundingBox();assert.ok(contextBox);
   {
    const [x,y]=worldTap(contextBox,4,1.5);
-   await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y,id:1}]});
-   await cdp.send('Input.dispatchTouchEvent',{type:'touchCancel',touchPoints:[]});
+   await Promise.all([cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y,id:1}]}),cdp.send('Input.dispatchTouchEvent',{type:'touchCancel',touchPoints:[]})]);
    assert.ok(await page.locator('#fire-menu').isHidden(),'cancelling an armed touch never opens orders');
    assert.equal(await page.locator('#touch-orders').getAttribute('aria-pressed'),'false');
    await page.locator('#touch-orders').click();

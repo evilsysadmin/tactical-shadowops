@@ -1,3 +1,4 @@
+import {qualityPool,takeQualities} from './roundPool.js';
 import {weaponDefinition,CALIBER_BALANCE} from './loadout.js';
 import {deploymentReserve} from './difficulty.js';
 import {reconcileSlotRounds,slotRoundsByQuality} from './ammoJam.js';
@@ -54,7 +55,9 @@ export function carriedRoundsEvidence(agents){
    add(weaponDefinition(s.weapon)?.caliber,slotRoundsByQuality(s));
    const original=s.lootWeapon?.original;
    if(original)add(weaponDefinition(original.weapon)?.caliber,slotRoundsByQuality(original));
-   for(const [caliber,n] of Object.entries(s.lootWeapon?.ammoByCaliber??s.caliberReserves??{}))add(caliber,{surplus:safe(n)});
+   // Set-aside rounds bring their recorded quality; anything unrecorded is junk.
+   const grades=qualityPool(s.lootWeapon?.roundQualities??s.caliberReserveQualities);
+   for(const [caliber,n] of Object.entries(s.lootWeapon?.ammoByCaliber??s.caliberReserves??{}))add(caliber,takeQualities({[caliber]:grades[caliber]??{}},caliber,safe(n)));
   }
  }
  return out;

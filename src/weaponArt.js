@@ -88,6 +88,7 @@ export function createAccessoryArt(id,doc=globalThis.document){
 }
 function createArtCard(doc,art,captionText,context){
  const card=doc.createElement('figure');card.className='weapon-family-art';card.dataset.artState='loading';card.dataset.artContext=context;
+ if(art.modelIllustration)card.dataset.modelIllustration='true';
  const viewport=doc.createElement('div');viewport.className='weapon-art-viewport';
  const image=doc.createElement('img');image.alt='';image.decoding='async';image.loading='lazy';image.width=art.width;image.height=art.height;image.hidden=true;
  const fallback=doc.createElement('span');fallback.className='weapon-art-placeholder';fallback.setAttribute('aria-hidden','true');fallback.textContent=art.label;

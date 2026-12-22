@@ -10,6 +10,11 @@ export const APPROVED_RACK_ART=Object.freeze({});
 // The operative dossier keeps its own renderer.
 const RACK_ART_ROOT='https://pub-f0be1794299649a098887e77cc80047e.r2.dev/art/armory/rack-sprites/v1/';
 export const RACK_DISPLAY_ART=Object.freeze(Object.fromEntries(['glock17','p226','mp5'].map(id=>[id,RACK_ART_ROOT+id+'-rack-v1.webp'])));
+const TRANSPARENT_RACK_ART=Object.freeze({
+ kyonshang:'raven-mp25.png',
+ 'rata-9':'skorpion-vz-61.png',
+ 'star-bm':'star-bm.png'
+});
 export function rackVisualIdentity(visibleModel){
  const model=weaponDefinition(visibleModel);
  if(!model)return {model:null,label:'Sin identificar',family:'unknown',art:null};
@@ -43,6 +48,7 @@ export function mountRackCutout(sprite,identity){
 export function mountRackDisplayArt(sprite,identity,seed,uses=0){
  if(identity.model)sprite.dataset.visibleModel=identity.model;
  mountWeaponPatina(sprite,identity.family,seed,uses);
- const art=Object.hasOwn(RACK_DISPLAY_ART,identity.model)?RACK_DISPLAY_ART[identity.model]:null;
- if(art)mountRackCutout(sprite,{...identity,art,artRatio:480/256});
+ const cutout=Object.hasOwn(TRANSPARENT_RACK_ART,identity.model)?TRANSPARENT_RACK_ART[identity.model]:null;
+ const art=cutout?RACK_ART_ROOT+cutout:Object.hasOwn(RACK_DISPLAY_ART,identity.model)?RACK_DISPLAY_ART[identity.model]:null;
+ if(art)mountRackCutout(sprite,{...identity,art,artRatio:cutout?1495/1052:480/256});
 }

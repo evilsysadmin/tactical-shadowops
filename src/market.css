@@ -88,6 +88,8 @@
 /* Premium equipment display: same footprint before, during and after load. */
 .weapon-family-art .weapon-art-viewport{position:relative;display:grid;place-items:center;aspect-ratio:3/1;min-width:0;background:radial-gradient(ellipse at 50% 40%,#293239,#11171d 72%);overflow:hidden}
 .weapon-family-art .weapon-art-viewport img{width:100%;height:100%;max-height:none;object-fit:contain;position:absolute;inset:0}
+.weapon-family-art[data-model-illustration=true] .weapon-art-viewport{background:#626b5b;isolation:isolate}
+.weapon-family-art[data-model-illustration=true] .weapon-art-viewport img{background:transparent;mix-blend-mode:multiply;filter:brightness(1.2)}
 .weapon-family-art [hidden]{display:none!important}
 .weapon-art-placeholder{color:#a7b3b9;font-size:.72rem;letter-spacing:.11em;text-transform:uppercase;text-align:center;padding:4px}
 .weapon-family-art figcaption{border-top:1px solid #303c43;line-height:1.4;background:#141d23}

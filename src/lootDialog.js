@@ -1,3 +1,4 @@
+import {ammoQuality} from './ammunitionCatalog.js';
 import {lootPatinaPreview} from './lootPatinaPreview.js';
 import {weaponPatinaLabel} from './weaponPatina.js';
 import {inventoryThumbnail} from './inventoryThumbnail.js';
@@ -193,7 +194,7 @@ export function createLootDialog(dialog,{getSim,commit,focus}){
   consumables.replaceChildren();
   const available=p.availableConsumables;
   if(p.incompatibleRounds){const note=doc.createElement('small');note.textContent=p.incompatibleRounds+' cartuchos '+p.roundsCaliber+' · incompatibles con el arma activa';consumables.append(note);}
-  for(const [key,title,max] of [['rounds','Munición de reserva'+(p.roundsCaliber?' · '+p.roundsCaliber:''),available.rounds],['keycards','Tarjeta de acceso',available.keycards]]){
+  for(const [key,title,max] of [['rounds','Munición de reserva'+(p.roundsCaliber?' · '+p.roundsCaliber:'')+(ammoQuality(p.roundsQuality)?' · '+ammoQuality(p.roundsQuality).short:''),available.rounds],['keycards','Tarjeta de acceso',available.keycards]]){
    if(max<=0)continue;
    const label=doc.createElement('label'),input=doc.createElement('input'),name=doc.createElement('span');
    input.type='number';input.min='0';input.max=String(max);input.step='1';input.value='0';input.dataset[key==='rounds'?'lootRounds':'lootKeycards']='';input.addEventListener('input',refresh);

@@ -65,6 +65,9 @@ function streetLoadout(id,index,seed){
  if(streetLieutenantArmed(index,seed))return draw%2?'glock17':'sidearm';
  return ['rata-9','star-bm','torque-38'][draw%3];
 }
+// What their rounds are worth: street crews load junk, only a lieutenant
+// buys clean service rounds; corporate security issues service rounds, and
+// its reinforcements premium.
 function createStreetProfile(index,reinforced,seed){
  const id=reinforced?'gang-soldier':streetCycle[index%streetCycle.length];
  const template=streetArchetypes.find(p=>p.id===id);
@@ -73,7 +76,7 @@ function createStreetProfile(index,reinforced,seed){
  const lieutenant=id==='lieutenant';
  const condition=lieutenant&&!streetLieutenantArmed(index,seed)?inBand(STREET_LIEUTENANT_HIERRO,streetDraw(seed,index,0)):streetEquipmentCondition(index,id,seed);
  const bodySlots={equipment:{['weapons:'+model]:model==='rata-9'?'hands':'holster'},consumables:{rounds:'vest',keycards:'pockets',medkit:'belt'}};
- return {bodySlots,profile:{...template,attributes:{...template.attributes}},inventory:{equipment:[{group:'weapons',id:model,quantity:1}],weaponConditions:{[model]:[condition]},rounds:lieutenant?8:id==='thug'?4:6,roundsCaliber:weaponDefinition(model).caliber,keycards:lieutenant?1:0,medkits:lieutenant?1:0}};
+ return {bodySlots,profile:{...template,attributes:{...template.attributes}},inventory:{equipment:[{group:'weapons',id:model,quantity:1}],weaponConditions:{[model]:[condition]},rounds:lieutenant?8:id==='thug'?4:6,roundsCaliber:weaponDefinition(model).caliber,roundsQuality:lieutenant?'standard':'surplus',keycards:lieutenant?1:0,medkits:lieutenant?1:0}};
 }
 export function createEnemyProfile(index,{role='baseline',tier='professional',seed=0}={}){
  if(!Number.isSafeInteger(index)||index<0||!validEncounterTier(tier)||!Number.isSafeInteger(seed))return null;
@@ -88,5 +91,5 @@ export function createEnemyProfile(index,{role='baseline',tier='professional',se
  // Actual encounter loadout locations, independent of recovered stock counts.
  // Keep on the guard even when its inventory counters are rewritten after search.
  const bodySlots={equipment:Object.fromEntries(equipment.map(e=>[e.group+':'+e.id,e.group==='accessories'?'vest':(model==='mp5'||reinforced?'hands':'holster')])),consumables:{rounds:'vest',keycards:'pockets',medkit:'belt',...(template.id==='specialist'?{jammer:'belt'}:{})}};
- return {bodySlots,profile:{...template,attributes:{...template.attributes}},inventory:{equipment,weaponConditions:{[model]:[enemyEquipmentCondition(index)]},rounds:ENEMY_STARTING_ROUNDS,roundsCaliber:weaponDefinition(model).caliber,keycards:1,medkits:index%2===0?1:0}};
+ return {bodySlots,profile:{...template,attributes:{...template.attributes}},inventory:{equipment,weaponConditions:{[model]:[enemyEquipmentCondition(index)]},rounds:ENEMY_STARTING_ROUNDS,roundsCaliber:weaponDefinition(model).caliber,roundsQuality:reinforced?'premium':'standard',keycards:1,medkits:index%2===0?1:0}};
 }

@@ -131,5 +131,10 @@ test('physical rack keeps its SVG on failure and authored art wins either load o
   assert.equal(sprite.dataset.artState,['error','invalid-size'].includes(order)?'individual':'model');
  }
  const unknown=fixture();mountRackDisplayArt(unknown.sprite,rackVisualIdentity(null),7);assert.equal(unknown.children.length,0);
- const missing=fixture();mountRackDisplayArt(missing.sprite,rackVisualIdentity('kyonshang'),7);assert.equal(missing.children.length,2);
+ const missing=fixture();mountRackDisplayArt(missing.sprite,rackVisualIdentity('torque-38'),7);assert.equal(missing.children.length,2);
+ for(const [id,file] of [['kyonshang','raven-mp25.png'],['rata-9','skorpion-vz-61.png'],['star-bm','star-bm.png']]){
+  const {sprite,children}=fixture();mountRackDisplayArt(sprite,rackVisualIdentity(id),7);
+  assert.equal(children.length,3);const image=children[2];assert.ok(image.src.endsWith('/'+file));
+  image.naturalWidth=1495;image.naturalHeight=1052;image.events.load();assert.equal(sprite.dataset.artState,'model');
+ }
 });

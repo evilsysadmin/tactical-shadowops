@@ -3,13 +3,14 @@
 // values, NOT real manufacturer performance or ammunition specifications.
 // Each kind of round scales the weapon's damage, reach and report (noise)
 // for the shot it fires.
-const tier=(id,name,short,price,incidentChance,effect={},note='')=>Object.freeze({id,name,short,price,incidentChance,damage:effect.damage??1,range:effect.range??1,noise:effect.noise??1,note});
+// suppressedNoise: the report through a suppressor, when it differs from noise.
+const tier=(id,name,short,price,incidentChance,effect={},note='')=>Object.freeze({id,name,short,price,incidentChance,damage:effect.damage??1,range:effect.range??1,noise:effect.noise??1,suppressedNoise:effect.suppressedNoise??effect.noise??1,note});
 export const AMMO_QUALITIES=Object.freeze([
  // Ammunition is what NEXO is for: affordable, unlike its hardware.
  tier('surplus','Excedente deteriorado','Excedente',20,.18,{},'Barata y sucia: se encasquilla a menudo.'),
  tier('standard','Servicio','Servicio',40,.04,{},'Bala de fábrica limpia. Rara vez falla.'),
  tier('hollow','Punta hueca expansiva','Expansiva',55,.06,{damage:1.4,range:.85},'Se expande al impactar: mucho más daño, menos alcance.'),
- tier('subsonic','Subsónica','Subsónica',60,.03,{damage:.85,range:.85,noise:.6},'Por debajo de la barrera del sonido: el disparo se oye mucho menos.'),
+ tier('subsonic','Subsónica','Subsónica',60,.03,{damage:.85,range:.85,noise:.6,suppressedNoise:.3},'Por debajo de la barrera del sonido: el disparo se oye mucho menos, y con silenciador casi nada.'),
  tier('premium','Selección premium','Premium',70,.005,{damage:1.1,range:1.15},'Revisada cartucho a cartucho: casi nunca falla y llega más lejos.')
 ]);
 // Rounds in one box: the unit NEXO trades. The warehouse counts rounds.
@@ -37,7 +38,8 @@ export function ammoLotProfile(id){
 // reliable rounds first, special rounds when those run out, junk last.
 export const QUALITY_ORDER=Object.freeze(['premium','standard','hollow','subsonic','surplus']);
 // The effect of one round on the shot it fires.
-export const roundEffect=quality=>{const q=ammoQuality(quality);return {damage:q?.damage??1,range:q?.range??1,noise:q?.noise??1};};
+// A suppressor already muffles any round a lot; a subsonic round through it is barely audible.
+export const roundEffect=(quality,{suppressed=false}={})=>{const q=ammoQuality(quality);return {damage:q?.damage??1,range:q?.range??1,noise:(suppressed?q?.suppressedNoise:q?.noise)??1};};
 // Pure deterministic game roll. Caller supplies the game RNG draw.
 export function ammoIncident(id,draw){
  const p=ammoLotProfile(id);

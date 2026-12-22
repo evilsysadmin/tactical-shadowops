@@ -1024,14 +1024,14 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   const plan=previewCameraShot(index,id);if(!plan?.ok)return false;
   const a=state.agents[index],camera=state.security.sensors.find(s=>s.id===id),weapon=activeWeapon(a.loadout);
   if(!spend(a,plan.ap))return false;
-  consumeRoundQuality(a.loadout.slots?.[a.loadout.activeSlot]);spendRound(a.loadout);recordEquipmentUse(a,a.loadout.activeSlot);
+  const round=roundEffect(consumeRoundQuality(a.loadout.slots?.[a.loadout.activeSlot]),{suppressed:weapon.accessory==='suppressor'});spendRound(a.loadout);recordEquipmentUse(a,a.loadout.activeSlot);
   unhide(a);blowCover(a,'disparo: el disfraz ya no sirve.');clearHold(a);a.route=[];a.waypoints=[];a.target=null;
   a.angle=Math.atan2(camera.y-a.y,camera.x-a.x);a.cooldown=.65;a.record.shots++;
   camera.active=false;camera.alerted=false;camera.jamRounds=0;camera.destroyed=true;
   const from={x:a.x,y:a.y},to={x:camera.x,y:camera.y};
   const shot={id:++state.shotCount,sourceIndex:index,targetIndex:-1,from,to,impact:'surface',actualDamage:0,downed:false,hostile:false,weaponCategory:weapon.category,time:state.time,cover:'none',damage:0,reaction:false};
   state.shots.push(shot);state.playerShots++;state.compromised=true;
-  emitNoise(from,shotNoise(shot)*(weapon.noiseScale??1),'shot');
+  emitNoise(from,shotNoise(shot)*(weapon.noiseScale??1)*round.noise,'shot');
   state.turn.stage='action';state.turn.remaining=.3;notify(a.name+': cámara destruida.');return true;
  }
  function previewAttack(index,mode='single'){
@@ -1126,7 +1126,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
  }
  function fire(source,target,hostile,reaction=false,spec=null,aimed=null){
   if(!hostile&&(weaponJammed(source.loadout)||source.loadout.magazine<=0))return false;
-  const chambered=hostile?null:chamberRound(source),round=roundEffect(chambered?.quality);
+  const chambered=hostile?null:chamberRound(source),round=roundEffect(chambered?.quality,{suppressed:!hostile&&activeWeapon(source.loadout).accessory==='suppressor'});
   if(chambered?.jammed){if(reaction)notify(source.name+': ¡arma encasquillada! Recarga para despejarla.');return false;}
   if(!hostile&&!spendRound(source.loadout))return false;
   if(!hostile)recordEquipmentUse(source,source.loadout.activeSlot);

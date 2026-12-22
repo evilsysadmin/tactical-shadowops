@@ -31,3 +31,14 @@ test('the top round decides: a mixed magazine changes as it empties',()=>{
  for(let i=0;i<20&&s.state.turn.stage!=='player';i++)s.tick(.1);
  assert.ok(s.previewAttack(0).damage<first,'after the expanding round, service rounds follow');
 });
+test('a suppressor muffles any round; with subsonic rounds the shot is barely audible',()=>{
+ const report=(quality,suppressor)=>{
+  const {s,a}=loaded(quality);if(suppressor)a.loadout.slots[a.loadout.activeSlot].accessory='suppressor';
+  assert.ok(s.attack(0));return s.state.noises.filter(n=>n.kind==='shot').at(-1).radius;
+ };
+ const open=report('standard',false),muffled=report('standard',true),quiet=report('subsonic',false),silent=report('subsonic',true);
+ assert.ok(Math.abs(muffled-open*.25)<1e-9,'the suppressor alone: a quarter of the report');
+ assert.ok(Math.abs(quiet-open*.6)<1e-9);
+ assert.ok(Math.abs(silent-open*.25*.3)<1e-9,'subsonic through a suppressor: '+silent);
+ assert.ok(silent<2.6,'quieter than a footstep');
+});

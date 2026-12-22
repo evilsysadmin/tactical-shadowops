@@ -1023,7 +1023,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   const plan=previewCameraShot(index,id);if(!plan?.ok)return false;
   const a=state.agents[index],camera=state.security.sensors.find(s=>s.id===id),weapon=activeWeapon(a.loadout);
   if(!spend(a,plan.ap))return false;
-  spendRound(a.loadout);recordEquipmentUse(a,a.loadout.activeSlot);
+  consumeRoundQuality(a.loadout.slots?.[a.loadout.activeSlot]);spendRound(a.loadout);recordEquipmentUse(a,a.loadout.activeSlot);
   unhide(a);blowCover(a,'disparo: el disfraz ya no sirve.');clearHold(a);a.route=[];a.waypoints=[];a.target=null;
   a.angle=Math.atan2(camera.y-a.y,camera.x-a.x);a.cooldown=.65;a.record.shots++;
   camera.active=false;camera.alerted=false;camera.jamRounds=0;camera.destroyed=true;
@@ -1112,11 +1112,12 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
  }
  function chamberJams(source){
   const slot=source.loadout.slots?.[source.loadout.activeSlot];
-  if(!turnMode||!slot?.ammoMix)return false;
+  // The top round leaves the magazine either way; only turn-based play rolls for jams.
   const quality=consumeRoundQuality(slot);
+  if(!turnMode||!quality||state.reliableAmmo===true)return false;
   if(!Number.isSafeInteger(state.combatRollSeed))state.combatRollSeed=Math.floor(Math.random()*4294967296);
   const ordinal=Number.isSafeInteger(state.roundsChambered)?state.roundsChambered:0;state.roundsChambered=ordinal+1;
-  if(!quality||!jamOccurs(quality,state.combatRollSeed,ordinal))return false;
+  if(!jamOccurs(quality,state.combatRollSeed,ordinal))return false;
   spendRound(source.loadout);slot.jammed=true;state.jams=(state.jams??0)+1;
   return true;
  }

@@ -1,7 +1,6 @@
-import {weaponDefinition} from './loadout.js';
+import {weaponDefinition,CALIBER_BALANCE} from './loadout.js';
 import {deploymentReserve} from './difficulty.js';
-import {agentRoundsByCaliber} from './campaignSupplies.js';
-import {slotAmmoMix} from './ammoJam.js';
+import {reconcileSlotRounds,slotRoundsByQuality} from './ammoJam.js';
 // Operatives deploy with the rounds the warehouse holds, not a free full load.
 const SLOTS=['primary','secondary'];
 const safe=n=>Number.isSafeInteger(n)&&n>=0?n:0;
@@ -19,15 +18,19 @@ export function deploymentRoundNeeds(agents,difficulty){
  });
  return needs;
 }
-// Load what was drawn: the magazine first, then the reserve.
-// Each weapon remembers the quality of what it was loaded with: bad rounds jam.
-export function applyDeploymentRounds(agents,needs,allocated,mixes=[]){
+// Load each weapon exactly as planned in the briefing: the magazine in its
+// order, the reserve by quality. Each round remembers its quality: bad
+// rounds jam.
+export function applyDeploymentRounds(agents,needs,loads){
  needs.forEach((need,i)=>{
-  const slot=agents?.[need.index]?.loadout?.slots?.[need.key];
-  if(!slot||slot.weapon!==need.weapon)return;
-  const got=Math.min(safe(allocated?.[i]),need.rounds);
-  slot.magazine=Math.min(need.magazine,safe(slot.magazine),got);slot.reserve=Math.min(got-slot.magazine,safe(slot.reserve));
-  if(mixes[i])slot.ammoMix=slotAmmoMix(mixes[i]);
+  const slot=agents?.[need.index]?.loadout?.slots?.[need.key],load=loads?.[i];
+  if(!slot||slot.weapon!==need.weapon||!load)return;
+  const magazine=Array.isArray(load.magazine)?load.magazine:[];
+  const reserve=Object.values(load.reserve??{}).reduce((n,v)=>n+safe(v),0);
+  slot.magazine=Math.min(need.magazine,safe(slot.magazine),magazine.length);
+  slot.reserve=Math.min(need.reserve,safe(slot.reserve),reserve);
+  slot.magazineRounds=magazine.slice(0,slot.magazine);slot.reserveRounds={...load.reserve};
+  reconcileSlotRounds(slot);
  });
 }
 // Shortfall per caliber, for the briefing: what is missing to deploy full.
@@ -36,12 +39,23 @@ export function deploymentRoundSummary(needs,allocated){
  needs.forEach((need,i)=>{const row=rows[need.caliber]??={caliber:need.caliber,needed:0,loaded:0};row.needed+=need.rounds;row.loaded+=Math.min(safe(allocated?.[i]),need.rounds);});
  return Object.values(rows);
 }
-// Rounds standing operatives carry home. A fallen operative's rounds are lost.
+// Rounds standing operatives carry home, by caliber and quality. A fallen
+// operative's rounds are lost; rounds without a record are junk.
 export function carriedRoundsEvidence(agents){
  const out={};
+ const add=(caliber,byQuality)=>{
+  if(!Object.hasOwn(CALIBER_BALANCE,caliber??''))return;
+  for(const [q,n] of Object.entries(byQuality))if(n>0){const row=out[caliber]??={};row[q]=(row[q]??0)+n;}
+ };
  for(const a of Array.isArray(agents)?agents:[]){
   if(!(a?.hp>0)||a.downed)continue;
-  for(const [caliber,n] of Object.entries(agentRoundsByCaliber(a).roundsByCaliber))if(n>0)out[caliber]=(out[caliber]??0)+n;
+  for(const s of Object.values(a.loadout?.slots??{})){
+   if(!s)continue;
+   add(weaponDefinition(s.weapon)?.caliber,slotRoundsByQuality(s));
+   const original=s.lootWeapon?.original;
+   if(original)add(weaponDefinition(original.weapon)?.caliber,slotRoundsByQuality(original));
+   for(const [caliber,n] of Object.entries(s.lootWeapon?.ammoByCaliber??s.caliberReserves??{}))add(caliber,{surplus:safe(n)});
+  }
  }
  return out;
 }

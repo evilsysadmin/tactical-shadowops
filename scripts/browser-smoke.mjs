@@ -312,6 +312,13 @@ try{
  const assetState=await page.locator('#game').getAttribute('data-sprite-state');
  console.log('Live R2 sprite status:',assetState,await page.locator('#game').getAttribute('data-sprite-sheets'));
  await mkdir('artifacts',{recursive:true});
+ // The briefing loads each weapon round by round: the Ravens take the crew's junk rounds.
+ await prepare(page);
+ const vegaLoader=page.locator('[data-loader-agent="0"]'),vegaJunk=vegaLoader.locator('.magazine-pip[data-quality="surplus"]');
+ assert.equal(await vegaJunk.count(),7,'the Raven loads seven junk rounds');
+ await vegaLoader.locator('[data-loader-action="0:pop"]').click();assert.equal(await vegaJunk.count(),6,'taking the top round off');
+ await vegaLoader.locator('[data-loader-action="0:push-surplus"]').click();assert.equal(await vegaJunk.count(),7,'pressing one back on top');
+ assert.match(await page.locator('#briefing-rounds').textContent(),/\.25 ACP 28\/28/);
  await page.waitForTimeout(350);await deploy();
  await capture(page,{path:'artifacts/black-envelope-live-'+assetState+'.png'});
  const defaultHud=page.locator('#desktop-hud-toggle');

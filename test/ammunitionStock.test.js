@@ -73,8 +73,7 @@ test('weapons draw the best rounds first, in order, and never more than the ware
  const plan=planRoundDraw(stock,[{caliber:'9 × 19 mm',rounds:24},{caliber:'.25 ACP',rounds:14},{caliber:'9 × 19 mm',rounds:24},{caliber:'.38 Special',rounds:10}]);
  assert.deepEqual(plan.allocated,[24,5,16,0]);
  assert.deepEqual(plan.selection,{[ammoLotId('.25 ACP','surplus')]:5,[nine('surplus')]:30,[nine('standard')]:10});
- assert.deepEqual(plan.mixes,[{standard:10,surplus:14},{surplus:5},{surplus:16},{}],'each weapon knows the quality of what it carries');
- assert.deepEqual(planRoundDraw(stock,null),{selection:{},allocated:[],mixes:[]});
+ assert.deepEqual(planRoundDraw(stock,null),{selection:{},allocated:[]});
  assert.deepEqual(planRoundDraw({},[{caliber:'bogus',rounds:3},{caliber:'9 × 19 mm',rounds:-1}]).allocated,[0,0]);
 });
 test('rounds carried home return as the best of what was drawn; extra pickups as junk',()=>{
@@ -84,6 +83,12 @@ test('rounds carried home return as the best of what was drawn; extra pickups as
  assert.deepEqual(back.stock,{[ammoLotId('.38 Special','surplus')]:6,[nine('surplus')]:7,[nine('standard')]:3,[nine('premium')]:5});
  assert.deepEqual(returnCarriedRounds({[id]:1},drawn,undefined),{ok:true,stock:{[id]:1},returned:0});
  assert.equal(returnCarriedRounds({[id]:Number.MAX_SAFE_INTEGER},{},{'9 × 19 mm':1}).ok,false);
+});
+test('rounds counted by quality come back exactly, never better than they went out',()=>{
+ const drawn={[nine('premium')]:2,[nine('surplus')]:10};
+ const back=returnCarriedRounds({},drawn,{'9 × 19 mm':{premium:5,surplus:3,standard:1},'.25 ACP':{surplus:4}});
+ assert.deepEqual(back.stock,{[ammoLotId('.25 ACP','surplus')]:4,[nine('surplus')]:7,[nine('premium')]:2});assert.equal(back.returned,13);
+ assert.equal(returnCarriedRounds({},drawn,{'9 × 19 mm':'many'}).returned,0);
 });
 test('run issuance draws rounds atomically, and settlement returns what came home',()=>{
  const s=storage();s.setItem(ECONOMY_KEY,JSON.stringify({version:1,balance:500,ammoWarehouse:1,ammoStock:{[id]:30}}));

@@ -1,3 +1,4 @@
+import {reloadSlotRounds} from './ammoJam.js';
 import {applyWeaponTraits} from './weaponTraits.js';
 import {accessoryDefinition,effectiveAccessoryStats} from './accessoryCatalog.js';
 // Game-only loadout state. Each operative owns independent ammunition.
@@ -94,6 +95,6 @@ export function reloadPlan(loadout){
  const rounds=Math.max(0,Math.min(missing,loadout.reserve)),jammed=loadout.slots?.[loadout.activeSlot]?.jammed===true;
  return {ok:rounds>0||jammed,rounds,jammed,reason:jammed?null:missing<=0?'full':loadout.reserve<=0?'reserve':null};
 }
-export function reloadMagazine(loadout){const plan=reloadPlan(loadout);if(!plan.ok)return false;loadout.magazine+=plan.rounds;loadout.reserve-=plan.rounds;if(plan.jammed)delete loadout.slots[loadout.activeSlot].jammed;return true;}
+export function reloadMagazine(loadout){const plan=reloadPlan(loadout);if(!plan.ok)return false;reloadSlotRounds(loadout.slots?.[loadout.activeSlot],plan.rounds);loadout.magazine+=plan.rounds;loadout.reserve-=plan.rounds;if(plan.jammed)delete loadout.slots[loadout.activeSlot].jammed;return true;}
 export const weaponJammed=loadout=>loadout?.slots?.[loadout.activeSlot]?.jammed===true;
 export function spendRound(loadout){if(loadout.magazine<=0)return false;loadout.magazine--;return true;}

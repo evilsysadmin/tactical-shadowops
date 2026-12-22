@@ -1,7 +1,7 @@
 import {ammoQuality} from './ammunitionCatalog.js';
 import {weaponDefinition} from './loadout.js';
 import {BEST_FIRST} from './ammoJam.js';
-import {planLoads,freeForLoad,pushRound,popRound,clearMagazine,fillMagazine,changeReserve,loadRounds} from './magazinePlan.js';
+import {planLoads,freeForLoad,pushRound,popRound,clearMagazine,fillMagazine,changeReserve,loadRounds,magazineOf,wholeMagazineCount} from './magazinePlan.js';
 // Briefing: load each weapon round by round, as in Black Protocol. The
 // magazine reads left to right in firing order; each quality button presses
 // one more round on top.
@@ -37,6 +37,16 @@ export function renderMagazineLoaders(host,{needs,stock,chosen,names,enabled,onC
     if(q){pip.dataset.quality=q;pip.title=(k===0?'Siguiente · ':'')+ammoQuality(q).name;}else pip.dataset.quality='empty';
     pips.append(pip);
    }
+   // One press loads the whole magazine with one kind of round, if there are enough.
+   const whole=node(doc,'div','magazine-whole');whole.append(node(doc,'span','magazine-whole-label','Cargador entero'));
+   for(const q of BEST_FIRST){
+    const have=wholeMagazineCount(load,q,free);if(!have)continue;
+    const done=load.magazine.length===Math.min(need.magazine,have)&&load.magazine.every(x=>x===q);
+    const b=button(doc,SHORT[q]+(have<need.magazine?' · '+have+'/'+need.magazine:''),()=>change(magazineOf(load,q,free,need)),!enabled||done,{loaderAction:id+'whole-'+q,quality:q});
+    b.title='Cargador entero de '+ammoQuality(q).name.toLowerCase()+(have<need.magazine?' (solo hay '+have+')':'')+'. '+ammoQuality(q).note;
+    if(done)b.setAttribute('aria-pressed','true');
+    whole.append(b);
+   }
    const press=node(doc,'div','magazine-actions');
    for(const q of BEST_FIRST){
     if(!free[q]&&!load.magazine.includes(q)&&!load.reserve[q])continue;
@@ -60,7 +70,7 @@ export function renderMagazineLoaders(host,{needs,stock,chosen,names,enabled,onC
     reserve.append(group);
    }
    if(!loadRounds(load))weapon.dataset.empty='true';
-   weapon.append(title,pips,press,reserve);
+   weapon.append(title,pips,whole,press,reserve);
    panel.append(weapon);
   });
   host.append(panel);

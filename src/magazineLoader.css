@@ -36,3 +36,5 @@
 .unit-ammo[data-round-name]:not([data-round-name=""])::after{content:attr(data-round-name);margin-left:5px;padding-left:4px;border-left:5px solid var(--grade,#b07a52);font-size:8px;letter-spacing:.04em;color:var(--grade,#b07a52)}
 .unit-ammo[data-round="surplus"]{--grade:#b07a52}.unit-ammo[data-round="standard"]{--grade:#c9a25a}.unit-ammo[data-round="premium"]{--grade:#9fb8c6}
 .unit-ammo[data-round="hollow"]{--grade:#d0644a}.unit-ammo[data-round="subsonic"]{--grade:#6fae96}
+.magazine-remembered{display:inline-block;margin-left:4px;padding:1px 6px;border:1px solid #6f8f7f;border-radius:2px;font:600 10px/1.4 ui-monospace,monospace;letter-spacing:.06em;text-transform:uppercase;color:#a9d3bd}
+.magazine-loader .magazine-title [data-loader-action$=":forget"]{min-height:22px;padding:1px 6px;font-size:11px;margin-left:2px}

@@ -1,3 +1,4 @@
+import {ammoQuality} from './ammunitionCatalog.js';
 import {validLootAppearanceSeed} from './lootAppearance.js';
 import {LEGACY_SALVAGE_CONDITION,MAX_WEAPON_INSTANCES,validSalvageFinder} from './weaponInstances.js';
 import {unanalysedWeaponLabel,validMarkingVisibility,visibleWeaponArtModel} from './equipmentMarkings.js';
@@ -11,7 +12,7 @@ const item=(group,id,quantity=1)=>({group,id,quantity});
 const count=n=>Number.isSafeInteger(n)&&n>=0?n:0;
 export function guardInventory(index,guard){
  const source=guard&&Object.hasOwn(guard,'inventory')?guard.inventory:createEnemyProfile(index)?.inventory;
- return {equipment:Array.isArray(source?.equipment)?source.equipment.filter(e=>salvageDefinition(e?.group,e?.id)&&Number.isSafeInteger(e.quantity)&&e.quantity>0).map(e=>({...e})):[],rounds:count(source?.rounds),...(typeof source?.roundsCaliber==='string'?{roundsCaliber:source.roundsCaliber}:{}),keycards:count(source?.keycards),medkits:count(source?.medkits),...(guard&&Object.hasOwn(guard,'inventory')&&source?.jammers===1?{jammers:1}:{})};
+ return {equipment:Array.isArray(source?.equipment)?source.equipment.filter(e=>salvageDefinition(e?.group,e?.id)&&Number.isSafeInteger(e.quantity)&&e.quantity>0).map(e=>({...e})):[],rounds:count(source?.rounds),...(typeof source?.roundsCaliber==='string'?{roundsCaliber:source.roundsCaliber}:{}),...(ammoQuality(source?.roundsQuality)?{roundsQuality:source.roundsQuality}:{}),keycards:count(source?.keycards),medkits:count(source?.medkits),...(guard&&Object.hasOwn(guard,'inventory')&&source?.jammers===1?{jammers:1}:{})};
 }
 export function guardSalvage(index,guard){
  return guardInventory(index,guard).equipment;

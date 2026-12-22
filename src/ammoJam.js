@@ -26,6 +26,14 @@ export function reconcileSlotRounds(slot){
  return slot;
 }
 // The quality of the round about to be fired, removed from the record.
+// Rounds taken from a body join the reserve with the quality they had; unknown is junk.
+// Call before raising the reserve count.
+export function addLootedRounds(slot,quality,n){
+ if(!tracksRounds(slot)||!Number.isSafeInteger(n)||n<=0)return;
+ reconcileSlotRounds(slot);
+ const q=known(quality)?quality:'surplus';
+ slot.reserveRounds={...slot.reserveRounds,[q]:(slot.reserveRounds?.[q]??0)+n};
+}
 export function consumeRoundQuality(slot){
  if(!tracksRounds(slot)||safe(slot.magazine)===0)return null;
  reconcileSlotRounds(slot);

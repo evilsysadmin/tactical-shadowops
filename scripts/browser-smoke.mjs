@@ -327,6 +327,10 @@ try{
  await vegaLoader.locator('[data-loader-action="0:push-surplus"]').click();assert.equal(await vegaJunk.count(),7,'pressing one back on top');
  assert.match(await page.locator('#briefing-rounds').textContent(),/\.25 ACP 28\/28/);
  await page.waitForTimeout(350);await deploy();
+ // In the field, each squad card names the round that fires next.
+ await page.waitForFunction(()=>document.getElementById('unit-ammo-0')?.dataset.round==='surplus',null,{timeout:10000});
+ assert.equal(await page.locator('#unit-ammo-0 .unit-round-name').textContent(),'EXC');
+ assert.match(await page.locator('#unit-ammo-0').getAttribute('title'),/Siguiente: Excedente/);
  await capture(page,{path:'artifacts/black-envelope-live-'+assetState+'.png'});
  const defaultHud=page.locator('#desktop-hud-toggle');
  assert.equal(await defaultHud.getAttribute('aria-pressed'),'true','a fresh desktop deployment starts immersive');

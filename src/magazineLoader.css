@@ -27,3 +27,9 @@
 .magazine-reserve-grade{display:inline-flex;align-items:center;gap:3px}
 .magazine-reserve-grade b{font-size:12px;font-weight:600;padding:0 4px;border-bottom:2px solid var(--grade)}
 .magazine-reserve-grade button{min-width:30px;padding:3px 0}
+
+/* Field HUD: the round that fires next, after the ammunition count. */
+.unit-ammo .unit-round{display:inline-block;width:5px;height:9px;margin-left:5px;vertical-align:-1px;border-radius:2px 2px 1px 1px;background:var(--grade,#8a5a3a);box-shadow:0 0 0 1px #0008}
+.unit-ammo .unit-round-name{margin-left:3px;font:700 8px ui-monospace,monospace;letter-spacing:.04em;color:var(--grade)}
+:is(.unit-round,.unit-round-name)[data-quality="surplus"]{--grade:#b07a52}:is(.unit-round,.unit-round-name)[data-quality="standard"]{--grade:#c9a25a}:is(.unit-round,.unit-round-name)[data-quality="premium"]{--grade:#9fb8c6}
+:is(.unit-round,.unit-round-name)[data-quality="hollow"]{--grade:#d0644a}:is(.unit-round,.unit-round-name)[data-quality="subsonic"]{--grade:#6fae96}

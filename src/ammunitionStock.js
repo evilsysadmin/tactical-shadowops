@@ -98,20 +98,35 @@ export function reserveAmmoLots(wallet,selection={}){
  }
  return {accepted:true,reserved,record:{...wallet,ammoStock:ordered(stock)}};
 }
-// Rounds carried home go back to the warehouse. Operatives burn their worst
-// rounds first, so what comes back is the best of what was drawn; anything
-// beyond that was picked up in the field: unknown, junk quality.
+// Rounds carried home go back to the warehouse. Evidence is per caliber,
+// either by quality ({surplus:n,...}, from weapons that kept a record of
+// their rounds) or a bare count (older missions: the best of what was drawn
+// comes back). A quality never comes back in larger numbers than it went
+// out; anything beyond that was picked up in the field: junk.
 export function returnCarriedRounds(value,drawn,carried){
  const stock=normalizeAmmoStock(value),pool=normalizeAmmoStock(drawn);let returned=0;
  if(!carried||typeof carried!=='object'||Array.isArray(carried))return {ok:true,stock:ordered(stock),returned};
- for(const [caliber,n] of Object.entries(carried)){
-  if(!Object.hasOwn(AMMO_CALIBERS,caliber)||!validCount(n))continue;
-  let left=n;
-  for(const q of QUALITY_ORDER){
-   const id=ammoLotId(caliber,q),take=Math.min(left,pool[id]??0);
-   if(take>0){if(!add(stock,id,take))return {ok:false};pool[id]-=take;left-=take;returned+=take;}
+ const put=(id,n)=>{if(!add(stock,id,n))return false;returned+=n;return true;};
+ for(const [caliber,row] of Object.entries(carried)){
+  if(!Object.hasOwn(AMMO_CALIBERS,caliber))continue;
+  const byQuality=validCount(row)?null:row&&typeof row==='object'&&!Array.isArray(row)?row:undefined;
+  if(byQuality===undefined)continue;
+  let junk=0;
+  if(byQuality){
+   for(const q of QUALITY_ORDER){
+    const n=validCount(byQuality[q])?byQuality[q]:0,id=ammoLotId(caliber,q),take=Math.min(n,pool[id]??0);
+    if(take>0){if(!put(id,take))return {ok:false};pool[id]-=take;}
+    junk+=n-take;
+   }
+  }else{
+   let left=row;
+   for(const q of QUALITY_ORDER){
+    const id=ammoLotId(caliber,q),take=Math.min(left,pool[id]??0);
+    if(take>0){if(!put(id,take))return {ok:false};pool[id]-=take;left-=take;}
+   }
+   junk=left;
   }
-  if(left>0){if(!add(stock,ammoLotId(caliber,'surplus'),left))return {ok:false};returned+=left;}
+  if(junk>0&&!put(ammoLotId(caliber,'surplus'),junk))return {ok:false};
  }
  return {ok:true,stock:ordered(stock),returned};
 }

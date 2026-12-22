@@ -1,7 +1,7 @@
 import {AP_COST} from './turns.js';
 
 import {pickContextDevice} from './contextTarget.js';
-const shotReasons={disabled:'Ya fuera de servicio',mode:'Solo por turnos',phase:'Espera tu turno',inactive:'Operativo no disponible',busy:'Operativo ocupado',range:'Fuera de alcance',blocked:'Sin línea de visión',ammo:'Cargador vacío',reserved:'Bala reservada para Overwatch',budget:'AP insuficientes'};
+const shotReasons={jammed:'Arma encasquillada · Recarga',disabled:'Ya fuera de servicio',mode:'Solo por turnos',phase:'Espera tu turno',inactive:'Operativo no disponible',busy:'Operativo ocupado',range:'Fuera de alcance',blocked:'Sin línea de visión',ammo:'Cargador vacío',reserved:'Bala reservada para Overwatch',budget:'AP insuficientes'};
 function cameraShot(sim,index,item){
  if(typeof sim.previewCameraShot!=='function')return null;
  const plan=sim.previewCameraShot(index,item.id);

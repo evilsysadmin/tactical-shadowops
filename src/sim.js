@@ -20,7 +20,8 @@ import {activePowerEvent,powerEventNotice,startPowerEventOnIntel} from './ambien
 import {geometryFromMap} from './geometry.js';
 import {ambientLight,floorKind} from './environment.js';
 import {BLACK_ENVELOPE} from './levels.js';
-import {makeLoadout,reloadPlan,reloadMagazine,spendRound,activeWeapon,switchWeapon,fireMode,weaponDefinition,configureWeapon} from './loadout.js';
+import {makeLoadout,reloadPlan,reloadMagazine,spendRound,activeWeapon,switchWeapon,fireMode,weaponDefinition,configureWeapon,weaponJammed} from './loadout.js';
+import {consumeRoundQuality,jamOccurs} from './ammoJam.js';
 import {resolveShotImpact} from './shotImpact.js';
 import {aimedShotQuote,gameShotRoll,basicHitZone,resolveAimedShot} from './aimedShot.js';
 import {attackOutcomeText} from './attackOutcome.js';
@@ -992,7 +993,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   const a=state.agents[index];if(turnMode&&!spend(a,plan.ap))return false;
   reloadMagazine(a.loadout);a.target=null;a.record.reloads++;
   if(turnMode){state.turn.stage='action';state.turn.remaining=.3;}
-  notify(a.name+': cargador recargado.');return true;
+  notify(a.name+(plan.jammed?': arma despejada'+(plan.rounds?' y recargada.':'.'):': cargador recargado.'));return true;
  }
  // A stationary security prop uses a single committed shot, not the guard damage/kill path.
  function previewCameraJam(index,id){
@@ -1015,14 +1016,14 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   const a=state.agents[index],camera=state.security.sensors.find(s=>s.id===id);
   if(!camera)return null;
   const ap=AP_COST.shot,weapon=a&&activeWeapon(a.loadout),distance=a?dist(a,camera):Infinity;
-  const reason=!camera.active?'disabled':!turnMode?'mode':!ready()?'phase':!a||a.hp<=0||!weapon?'inactive':a.hack?'busy':distance>weaponRange(a)?'range':!clearSight(a,camera)?'blocked':a.loadout.magazine<1?'ammo':a.overwatch&&a.loadout.magazine<=1?'reserved':a.ap<ap?'budget':null;
+  const reason=!camera.active?'disabled':!turnMode?'mode':!ready()?'phase':!a||a.hp<=0||!weapon?'inactive':a.hack?'busy':weaponJammed(a.loadout)?'jammed':distance>weaponRange(a)?'range':!clearSight(a,camera)?'blocked':a.loadout.magazine<1?'ammo':a.overwatch&&a.loadout.magazine<=1?'reserved':a.ap<ap?'budget':null;
   return {ok:reason===null,reason,target:id,ap,rounds:1,distance};
  }
  function shootCamera(index,id){
   const plan=previewCameraShot(index,id);if(!plan?.ok)return false;
   const a=state.agents[index],camera=state.security.sensors.find(s=>s.id===id),weapon=activeWeapon(a.loadout);
   if(!spend(a,plan.ap))return false;
-  spendRound(a.loadout);recordEquipmentUse(a,a.loadout.activeSlot);
+  consumeRoundQuality(a.loadout.slots?.[a.loadout.activeSlot]);spendRound(a.loadout);recordEquipmentUse(a,a.loadout.activeSlot);
   unhide(a);blowCover(a,'disparo: el disfraz ya no sirve.');clearHold(a);a.route=[];a.waypoints=[];a.target=null;
   a.angle=Math.atan2(camera.y-a.y,camera.x-a.x);a.cooldown=.65;a.record.shots++;
   camera.active=false;camera.alerted=false;camera.jamRounds=0;camera.destroyed=true;
@@ -1042,7 +1043,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   // Stop a committed volley once its target is neutralized; preview exactly
   // the rounds that will actually be consumed. Reserve one for Overwatch.
   const rounds=perRound>0?Math.min(spec.rounds,Math.ceil(g.hp/perRound)):spec.rounds;
-  const reason=!inRange?'range':!visible?'blocked':a.loadout.magazine<rounds?'ammo':a.overwatch&&a.loadout.magazine-rounds<1?'reserved':available<ap?'budget':null;
+  const reason=weaponJammed(a.loadout)?'jammed':!inRange?'range':!visible?'blocked':a.loadout.magazine<rounds?'ammo':a.overwatch&&a.loadout.magazine-rounds<1?'reserved':available<ap?'budget':null;
   const damage=Math.min(g.hp,perRound*rounds),remainingHp=g.hp-damage;
   return {index,mode,rounds,distance,inRange,visible,available,ap,ok:reason===null,reason,hitChance:reason==='range'||reason==='blocked'?0:100,damage,remainingHp,hp:g.hp,neutralizes:remainingHp===0,cover:protection.kind};
  }
@@ -1061,8 +1062,9 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   if(!Number.isSafeInteger(state.combatRollSeed))state.combatRollSeed=Math.floor(Math.random()*4294967296);
   if(!spend(a,plan.ap))return false;
   const outcome=resolveAimedShot(plan,gameShotRoll(state.combatRollSeed,state.shotCount,0),gameShotRoll(state.combatRollSeed,state.shotCount,1));
+  const start=state.shots.length;
   fire(a,g,false,false,fireMode(a.loadout,'single'),outcome);
-  notify(attackOutcomeText(a.name,[state.shots.at(-1)]));
+  notifyShots(a,start);
   state.turn.stage='action';state.turn.remaining=.3;
   return true;
  }
@@ -1071,11 +1073,11 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   if(!ready()||!guard||guard.hp===0||(!turnMode&&mode!=='single'))return false;
   if(turnMode){
    const plan=previewAttack(index,mode);
-   if(!plan?.ok){notify(plan?.reason==='ammo'?'Munición insuficiente. Recarga el arma.':plan?.reason==='reserved'?'Última bala reservada para Overwatch.':plan?.reason==='budget'?'AP insuficientes: necesitas '+plan.ap+' AP.':'Objetivo fuera de alcance o visión.');return false;}
+   if(!plan?.ok){notify(plan?.reason==='jammed'?'Arma encasquillada. Recarga para despejarla.':plan?.reason==='ammo'?'Munición insuficiente. Recarga el arma.':plan?.reason==='reserved'?'Última bala reservada para Overwatch.':plan?.reason==='budget'?'AP insuficientes: necesitas '+plan.ap+' AP.':'Objetivo fuera de alcance o visión.');return false;}
    const a=selectedAgent();if(!spend(a,plan.ap))return false;
    const spec=fireMode(a.loadout,mode),start=state.shots.length;
-   for(let i=0;i<plan.rounds&&guard.hp>0;i++)fire(a,guard,false,false,spec);
-   notify(attackOutcomeText(a.name,state.shots.slice(start)));
+   for(let i=0;i<plan.rounds&&guard.hp>0&&!weaponJammed(a.loadout);i++)fire(a,guard,false,false,spec);
+   notifyShots(a,start);
    state.turn.stage='action';state.turn.remaining=.3;return true;
   }
   const eligible=selection().filter(a=>a.hp>0&&a.loadout.magazine>0&&dist(a,guard)<=weaponRange(a)&&clearSight(a,guard));
@@ -1103,7 +1105,25 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   const stop=route.findIndex(p=>dist(p,target)<=range&&clearSight(p,target));
   return stop<0?route.slice(0,-1):route.slice(0,stop+1);
  }
+ // A jam wastes the round and leaves no shot; only a reload clears it.
+ function notifyShots(a,start){
+  const shots=state.shots.slice(start),jam=weaponJammed(a.loadout)?a.name+': ¡arma encasquillada! Recarga para despejarla.':'';
+  notify(shots.length?attackOutcomeText(a.name,shots)+(jam?' '+jam:''):jam||attackOutcomeText(a.name,shots));
+ }
+ function chamberJams(source){
+  const slot=source.loadout.slots?.[source.loadout.activeSlot];
+  // The top round leaves the magazine either way; only turn-based play rolls for jams.
+  const quality=consumeRoundQuality(slot);
+  if(!turnMode||!quality||state.reliableAmmo===true)return false;
+  if(!Number.isSafeInteger(state.combatRollSeed))state.combatRollSeed=Math.floor(Math.random()*4294967296);
+  const ordinal=Number.isSafeInteger(state.roundsChambered)?state.roundsChambered:0;state.roundsChambered=ordinal+1;
+  if(!jamOccurs(quality,state.combatRollSeed,ordinal))return false;
+  spendRound(source.loadout);slot.jammed=true;state.jams=(state.jams??0)+1;
+  return true;
+ }
  function fire(source,target,hostile,reaction=false,spec=null,aimed=null){
+  if(!hostile&&(weaponJammed(source.loadout)||source.loadout.magazine<=0))return false;
+  if(!hostile&&chamberJams(source)){if(reaction)notify(source.name+': ¡arma encasquillada! Recarga para despejarla.');return false;}
   if(!hostile&&!spendRound(source.loadout))return false;
   if(!hostile)recordEquipmentUse(source,source.loadout.activeSlot);
   if(!hostile)blowCover(source,'disparo: el disfraz ya no sirve.');

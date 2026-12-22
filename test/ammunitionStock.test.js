@@ -84,6 +84,12 @@ test('rounds carried home return as the best of what was drawn; extra pickups as
  assert.deepEqual(returnCarriedRounds({[id]:1},drawn,undefined),{ok:true,stock:{[id]:1},returned:0});
  assert.equal(returnCarriedRounds({[id]:Number.MAX_SAFE_INTEGER},{},{'9 × 19 mm':1}).ok,false);
 });
+test('rounds counted by quality come back exactly, never better than they went out',()=>{
+ const drawn={[nine('premium')]:2,[nine('surplus')]:10};
+ const back=returnCarriedRounds({},drawn,{'9 × 19 mm':{premium:5,surplus:3,standard:1},'.25 ACP':{surplus:4}});
+ assert.deepEqual(back.stock,{[ammoLotId('.25 ACP','surplus')]:4,[nine('surplus')]:7,[nine('premium')]:2});assert.equal(back.returned,13);
+ assert.equal(returnCarriedRounds({},drawn,{'9 × 19 mm':'many'}).returned,0);
+});
 test('run issuance draws rounds atomically, and settlement returns what came home',()=>{
  const s=storage();s.setItem(ECONOMY_KEY,JSON.stringify({version:1,balance:500,ammoWarehouse:1,ammoStock:{[id]:30}}));
  const before=readEconomy(s);const bad={getItem:s.getItem,setItem(){throw Error('quota');}};

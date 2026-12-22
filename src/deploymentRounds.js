@@ -14,7 +14,7 @@ export function deploymentRoundNeeds(agents,difficulty){
    const slot=a?.loadout?.slots?.[key],caliber=weaponDefinition(slot?.weapon)?.caliber;
    if(!caliber)continue;
    const magazine=safe(slot.magazine),reserve=deploymentReserve(safe(slot.reserve),difficulty);
-   needs.push({index,name:a.name,key,weapon:slot.weapon,caliber,magazine,reserve,rounds:magazine+reserve});
+   needs.push({index,name:a.name,owner:a.serviceId??a.name??null,key,weapon:slot.weapon,caliber,magazine,reserve,rounds:magazine+reserve});
   }
  });
  return needs;

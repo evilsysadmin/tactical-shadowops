@@ -12,9 +12,9 @@ function button(doc,label,onClick,disabled,extra={}){
  for(const [k,v] of Object.entries(extra))b.dataset[k]=v;
  return b;
 }
-export function renderMagazineLoaders(host,{needs,stock,chosen,names,enabled,onChange}){
- const doc=host.ownerDocument,{loads}=planLoads(stock,needs,chosen);
- const stamp=JSON.stringify([needs,loads,stock,enabled]);
+export function renderMagazineLoaders(host,{needs,stock,chosen,patterns=[],names,enabled,onChange,onForget=()=>{}}){
+ const doc=host.ownerDocument,{loads}=planLoads(stock,needs,chosen,patterns);
+ const stamp=JSON.stringify([needs,loads,stock,enabled,patterns.map(Boolean)]);
  if(host.dataset.stamp===stamp)return;
  const focused=host.contains(doc.activeElement)?doc.activeElement.dataset.loaderAction:null;
  host.dataset.stamp=stamp;host.replaceChildren();
@@ -31,6 +31,12 @@ export function renderMagazineLoaders(host,{needs,stock,chosen,names,enabled,onC
    const weapon=node(doc,'div','magazine-weapon');weapon.dataset.loaderWeapon=need.key;
    const title=node(doc,'p','magazine-title');
    title.append(node(doc,'strong','',weaponDefinition(need.weapon)?.name??need.weapon),' · '+need.caliber);
+   // A remembered preference: say so, and let the player go back to the best rounds.
+   if(patterns[i]){
+    const tag=node(doc,'span','magazine-remembered','Carga recordada');tag.title='Se repite la última carga que elegiste para esta arma; si falta algún tipo, se completa con lo mejor que haya.';
+    const forget=button(doc,'Olvidar',()=>onForget(i),!enabled,{loaderAction:id+'forget'});forget.title='Volver a cargar lo mejor disponible';
+    title.append(' ',tag,' ',forget);
+   }
    const pips=node(doc,'ol','magazine-pips');pips.setAttribute('aria-label','Cargador: '+load.magazine.length+' de '+need.magazine+(load.magazine.length?' · siguiente: '+SHORT[load.magazine[0]]:''));
    for(let k=0;k<need.magazine;k++){
     const pip=node(doc,'li','magazine-pip');const q=load.magazine[k];

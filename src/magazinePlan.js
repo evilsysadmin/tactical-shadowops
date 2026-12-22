@@ -3,8 +3,11 @@ import {normalizeAmmoStock} from './ammunitionStock.js';
 import {BEST_FIRST} from './ammoJam.js';
 // What each weapon takes from the warehouse, chosen in the briefing, as in
 // Black Protocol: an ordered magazine (index 0 fires first) and a reserve
-// counted by quality. Untouched weapons load the best rounds available.
+// counted by quality. Untouched weapons load the best reliable rounds available.
 const safe=n=>Number.isSafeInteger(n)&&n>=0?n:0;
+// What a weapon nobody chose for takes: reliable rounds, then junk; special
+// rounds were bought for a purpose and are left for the weapons given them.
+export const DEFAULT_ORDER=Object.freeze(['premium','standard','surplus',...BEST_FIRST.filter(q=>!['premium','standard','surplus'].includes(q))]);
 const count=load=>safe(load?.magazine?.length)+BEST_FIRST.reduce((n,q)=>n+safe(load?.reserve?.[q]),0);
 const used=(load,q)=>(load?.magazine??[]).filter(r=>r===q).length+safe(load?.reserve?.[q]);
 export const emptyLoad=()=>({magazine:[],reserve:{}});
@@ -17,7 +20,7 @@ export function caliberAvailability(stock,caliber){
 // The best rounds available: the magazine first, best on top, then the reserve.
 export function defaultLoad(available,need){
  const pool=[];
- for(const q of BEST_FIRST)for(let i=0;i<safe(available?.[q])&&pool.length<safe(need?.magazine)+safe(need?.reserve);i++)pool.push(q);
+ for(const q of DEFAULT_ORDER)for(let i=0;i<safe(available?.[q])&&pool.length<safe(need?.magazine)+safe(need?.reserve);i++)pool.push(q);
  const magazine=pool.slice(0,safe(need?.magazine)),reserve={};
  for(const q of pool.slice(magazine.length))reserve[q]=(reserve[q]??0)+1;
  return {magazine,reserve};
@@ -33,15 +36,33 @@ export function clampLoad(load,available,need){
  for(const q of BEST_FIRST){const n=Math.min(safe(load?.reserve?.[q]),left[q],room);if(n){reserve[q]=n;left[q]-=n;room-=n;}}
  return {magazine,reserve};
 }
-// Every weapon's load, in roster order, and what the warehouse must hand out.
-export function planLoads(stock,needs,chosen=[]){
- const remaining=normalizeAmmoStock(stock),selection={},loads=[];
- (Array.isArray(needs)?needs:[]).forEach((need,i)=>{
-  const available=caliberAvailability(remaining,need.caliber);
-  const load=chosen?.[i]?clampLoad(chosen[i],available,need):defaultLoad(available,need);
+// A remembered preference applied to today's stock: each round as wished
+// where there is one, otherwise the best left, so the weapon still goes full.
+export function patternLoad(pattern,available,need){
+ const left=Object.fromEntries(BEST_FIRST.map(q=>[q,safe(available?.[q])])),magazine=[],reserve={};
+ const best=()=>DEFAULT_ORDER.find(q=>left[q]>0);
+ const wish=Array.isArray(pattern?.magazine)?pattern.magazine:[];
+ for(let k=0;k<safe(need?.magazine);k++){
+  const q=BEST_FIRST.includes(wish[k])&&left[wish[k]]>0?wish[k]:best();
+  if(!q)break;magazine.push(q);left[q]--;
+ }
+ let room=safe(need?.reserve);
+ for(const q of BEST_FIRST){const n=Math.min(safe(pattern?.reserve?.[q]),left[q],room);if(n){reserve[q]=n;left[q]-=n;room-=n;}}
+ for(const q of DEFAULT_ORDER){const n=Math.min(left[q],room);if(n){reserve[q]=(reserve[q]??0)+n;left[q]-=n;room-=n;}}
+ return {magazine,reserve};
+}
+// Every weapon's load and what the warehouse must hand out. Weapons loaded
+// by hand take their rounds first, then remembered preferences, then the rest.
+export function planLoads(stock,needs,chosen=[],patterns=[]){
+ const remaining=normalizeAmmoStock(stock),selection={},list=Array.isArray(needs)?needs:[],loads=Array(list.length);
+ const rank=i=>chosen?.[i]?0:patterns?.[i]?1:2;
+ const order=list.map((_,i)=>i).sort((x,y)=>rank(x)-rank(y)||x-y);
+ for(const i of order){
+  const need=list[i],available=caliberAvailability(remaining,need.caliber);
+  const load=chosen?.[i]?clampLoad(chosen[i],available,need):patterns?.[i]?patternLoad(patterns[i],available,need):defaultLoad(available,need);
   for(const q of BEST_FIRST){const n=used(load,q),id=ammoLotId(need.caliber,q);if(n&&id){remaining[id]-=n;selection[id]=(selection[id]??0)+n;}}
-  loads.push(load);
- });
+  loads[i]=load;
+ }
  return {loads,selection,allocated:loads.map(count)};
 }
 // Rounds of each quality this weapon could still take, given the others' loads.
@@ -57,7 +78,7 @@ export const popRound=load=>({magazine:load.magazine.slice(1),reserve:{...load.r
 export const clearMagazine=load=>({magazine:[],reserve:{...load.reserve}});
 export function fillMagazine(load,free,need){
  const magazine=[...load.magazine],left={...free};
- for(const q of BEST_FIRST)while(magazine.length<safe(need?.magazine)&&left[q]>0){magazine.push(q);left[q]--;}
+ for(const q of DEFAULT_ORDER)while(magazine.length<safe(need?.magazine)&&left[q]>0){magazine.push(q);left[q]--;}
  return {magazine,reserve:{...load.reserve}};
 }
 // A whole magazine of one kind: rounds of that kind already in the magazine,

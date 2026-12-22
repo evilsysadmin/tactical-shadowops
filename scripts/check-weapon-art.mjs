@@ -6,7 +6,8 @@ import {ARMORY} from '../src/loadout.js';
 import {weaponArt,equippedWeaponArt,accessoryArt,medkitArtUrl,supplyArtTargets,DEFAULT_WEAPON_ART_BASE} from '../src/weaponArt.js';
 
 export function weaponArtTargets(base=DEFAULT_WEAPON_ART_BASE){
- return [...new Set([...ARMORY.flatMap(w=>[weaponArt(w.id,base)?.url,...ACCESSORIES.map(a=>equippedWeaponArt(w.id,a.id,base)?.url)]),...ACCESSORIES.map(a=>accessoryArt(a.id,base)?.url),medkitArtUrl(base),...supplyArtTargets(base)].filter(Boolean))];
+ const remoteUrl=art=>art?.modelIllustration&&!art?.remoteModelIllustration?null:art?.url;
+ return [...new Set([...ARMORY.flatMap(w=>[remoteUrl(weaponArt(w.id,base)),...ACCESSORIES.map(a=>remoteUrl(equippedWeaponArt(w.id,a.id,base)))]),...ACCESSORIES.map(a=>accessoryArt(a.id,base)?.url),medkitArtUrl(base),...supplyArtTargets(base)].filter(Boolean))];
 }
 
 export async function checkWeaponArt({base=DEFAULT_WEAPON_ART_BASE,fetcher=globalThis.fetch}={}){

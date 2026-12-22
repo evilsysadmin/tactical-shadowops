@@ -18,20 +18,41 @@ const MODEL_FAMILY_VARIANTS=Object.freeze({
  kyonshang:Object.freeze({file:'pistol-alt-base.webp',label:'Pistolas',width:420,height:272}),
  mp7:Object.freeze({file:'pdw-base.webp',label:'Subfusiles compactos',width:421,height:272})
 });
+// User-supplied illustrations are bundled with the game and depict the base
+// model only. Accessories stay described separately in the inventory views.
+const LOCAL_MODEL_ART=Object.freeze({
+ glock17:Object.freeze({path:'supplied/glock17.png',label:'Glock 17',width:1216,height:832}),
+ sidearm:Object.freeze({path:'supplied/beretta92.png',label:'Beretta 92',width:1216,height:832}),
+ kyonshang:Object.freeze({path:'generated/raven-mp25-img2img-6.png',label:'Raven Arms MP-25',width:1216,height:856})
+});
+const R2_MODEL_ART=Object.freeze({
+ 'cobre-9':Object.freeze({file:'models/jennings-j-22.webp',label:'Jennings J-22'}),
+ 'torque-38':Object.freeze({file:'models/rossi-model-68.webp',label:'Rossi Model 68'}),
+ 'rata-9':Object.freeze({file:'models/skorpion-vz-61.webp',label:'Škorpion vz. 61'}),
+ 'star-bm':Object.freeze({file:'models/star-bm.webp',label:'Star BM'}),
+ 'beretta-81':Object.freeze({file:'models/beretta-81-cheetah.webp',label:'Beretta 81 Cheetah'})
+});
 export function weaponArt(id,base=import.meta.env?.VITE_WEAPON_ART_BASE||DEFAULT_WEAPON_ART_BASE){
  const family=weaponDefinition(id)?.category;
+ if(!base||base==='off')return null;
+ const model=Object.hasOwn(R2_MODEL_ART,id)?R2_MODEL_ART[id]:null;
+ if(family&&model)return {family,label:model.label,width:1216,height:856,url:base.replace(/\/+$/,'')+'/'+model.file,modelIllustration:true,remoteModelIllustration:true};
+ const local=Object.hasOwn(LOCAL_MODEL_ART,id)?LOCAL_MODEL_ART[id]:null;
+ if(family&&local)return {family,label:local.label,width:local.width,height:local.height,url:(import.meta.env?.BASE_URL||'/')+'art/weapons/'+local.path,modelIllustration:true};
  const asset=family&&Object.hasOwn(FAMILY_ART,family)?(Object.hasOwn(MODEL_FAMILY_VARIANTS,id)?MODEL_FAMILY_VARIANTS[id]:FAMILY_ART[family]):null;
- if(!asset||!base||base==='off')return null;
+ if(!asset)return null;
  return {family,label:asset.label,width:asset.width,height:asset.height,url:base.replace(/\/+$/,'')+'/'+asset.file};
 }
-// Catalog images are always unconfigured. Fitted variants must be explicit;
-// never substitute an image with additional or different accessories.
+// Model illustrations show the base weapon in every context. Accessories are
+// described in text, rather than suggesting they are depicted in the image.
 export function equippedWeaponArt(id,accessory=null,base=undefined){
  const art=weaponArt(id,base);
  if(!art||!accessoryDefinition(accessory))return art;
- if(art.family==='pistols'&&accessory==='suppressor')return {...art,label:FAMILY_ART[art.family].label,width:680,height:216,url:art.url.replace(/[^/]+$/,'pistol.webp')};
+ if(art.modelIllustration)return art;
+ const artBase=(base??(import.meta.env?.VITE_WEAPON_ART_BASE||DEFAULT_WEAPON_ART_BASE)).replace(/\/+$/,'');
+ if(art.family==='pistols'&&accessory==='suppressor')return {...art,modelIllustration:false,label:FAMILY_ART[art.family].label,width:680,height:216,url:artBase+'/pistol.webp'};
  const prefix=art.family==='pistols'?'pistol':art.family==='smgs'?'smg':null;
- return prefix?{...art,label:FAMILY_ART[art.family].label,width:440,height:440,url:art.url.replace(/[^/]+$/,prefix+'-'+accessory+'.webp')}:null;
+ return prefix?{...art,modelIllustration:false,label:FAMILY_ART[art.family].label,width:440,height:440,url:artBase+'/'+prefix+'-'+accessory+'.webp'}:null;
 }
 // Only the matching selected operative slot can supply fitted art.
 // Catalog art never inherits accessories from owned or assigned weapons.
@@ -54,7 +75,8 @@ export function createWeaponArt(id,doc=globalThis.document,slotLabel='',accessor
   const caption=doc.createElement('figcaption');caption.textContent=(slotLabel?slotLabel+' · ':'')+(attachment?attachment.name:'Arma base · accesorios por separado');
   card.append(viewport,caption);return card;
  }
- return createArtCard(doc,art,(slotLabel?slotLabel+' · ':'')+(catalog||!attachment?'Arte de familia · de serie':'Arte de familia · '+attachment.name+' equipado'),catalog?'catalog':'equipped');
+ const description=art.modelIllustration?(attachment&&!catalog?'Arma de serie · '+attachment.name+' equipado por separado':'Ilustración de modelo · de serie'):(catalog||!attachment?'Arte de familia · de serie':'Arte de familia · '+attachment.name+' equipado');
+ return createArtCard(doc,art,(slotLabel?slotLabel+' · ':'')+description,catalog?'catalog':'equipped');
 }
 export function accessoryArt(id,base=import.meta.env?.VITE_WEAPON_ART_BASE||DEFAULT_WEAPON_ART_BASE){
  const item=accessoryDefinition(id);

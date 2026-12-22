@@ -38,7 +38,7 @@ function supplyArt(doc,id){
   const crate=doc.createElement('span');crate.className='nexo-ammo-crate';
   const profile=ammoLotProfile(id);
   if(profile)crate.dataset.ammoQuality=profile.quality;
-  const grade={surplus:'EXCEDENTE',standard:'SERVICIO',premium:'PREMIUM'}[profile?.quality]??'RESERVA';
+  const grade={surplus:'EXCEDENTE',standard:'SERVICIO',hollow:'EXPANSIVA',subsonic:'SUBSÓNICA',premium:'PREMIUM'}[profile?.quality]??'RESERVA';
   const stencil=doc.createElement('span');stencil.textContent=grade;crate.append(stencil);surface.append(crate);fallback=crate;
  }
  mountSupplyArt(surface,id,fallback);
@@ -69,7 +69,7 @@ export function createStockView({getWallet,canTrade,buy,sell,onChange}){
   for(const row of rows){
    const card=document.createElement('article');card.className='market-stock-item';card.dataset.stockOffer=row.id;card.tabIndex=-1;card.setAttribute('aria-label',row.label);card.dataset.marketUnavailable=String(!row.buy&&!row.sell);card.dataset.buyBlocked=row.buyReason??'';
    const name=document.createElement('strong');name.textContent=row.label;
-   const quality=document.createElement('small');quality.className='nexo-supply-quality';quality.textContent=row.quality+' · caja de '+AMMO_BOX_ROUNDS;
+   const quality=document.createElement('small');quality.className='nexo-supply-quality';quality.textContent=row.quality+' · caja de '+AMMO_BOX_ROUNDS;quality.title=ammoLotProfile(row.id)?.note??'';
    const quantity=document.createElement('span'),count=document.createElement('b');count.dataset.stockCount=row.id;count.textContent=String(row.count);quantity.append('Existencias: ',count,' cartuchos');
    const actions=document.createElement('div');actions.className='market-stock-actions';
    for(const kind of ['buy','sell']){

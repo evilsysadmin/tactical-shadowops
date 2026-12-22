@@ -131,7 +131,8 @@ export function mountMedkitArt(host){
 }
 // Game-only supplies share one illustration per actual catalogue quality.
 export function supplyArtUrl(id,base=import.meta.env?.VITE_WEAPON_ART_BASE||DEFAULT_WEAPON_ART_BASE){
- const variant=id==='jammer'?'jammer':ammoLotProfile(id)?.quality;
+ // Special rounds share the service crate art until they have their own.
+ const quality=ammoLotProfile(id)?.quality,variant=id==='jammer'?'jammer':quality==='hollow'||quality==='subsonic'?'standard':quality;
  return variant&&base&&base!=='off'?base.replace(/\/+$/,'')+'/supply-'+variant+'-v1.webp':null;
 }
 export function supplyArtTargets(base=DEFAULT_WEAPON_ART_BASE){

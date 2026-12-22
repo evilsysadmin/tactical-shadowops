@@ -35,6 +35,6 @@ test('consumable cards explain missing credits and stock without guessing invali
 
 test('consumable market honors shared price and vendor availability ordering',()=>{
  const wallet={balance:100,ammoStock:{'9mm-premium':9},vendorStock:{ammo:{'9mm-surplus':1,'9mm-premium':4,'9mm-standard':2}}},before=JSON.stringify(wallet);
- const desc=stockRows(wallet,'price-desc').filter(r=>r.caliber==='9 × 19 mm');assert.deepEqual(desc.map(r=>r.price),[70,40,20]);
+ const desc=stockRows(wallet,'price-desc').filter(r=>r.caliber==='9 × 19 mm');assert.deepEqual(desc.map(r=>r.price),[70,60,55,40,20]);
  const available=stockRows(wallet,'availability');assert.deepEqual(available.slice(0,4).map(r=>r.vendor),[4,2,1,0]);assert.equal(available[0].id,'9mm-premium');assert.equal(JSON.stringify(wallet),before);
 });

@@ -1,13 +1,16 @@
 // Game-only ammunition. A lot is a box of rounds of one caliber and one
-// quality. Prices and incident probabilities are invented gameplay values,
-// NOT real manufacturer performance or ammunition specifications. Quality
-// belongs to the lot and does not change the base weapon profile.
-const tier=(id,name,short,price,incidentChance)=>Object.freeze({id,name,short,price,incidentChance});
+// kind. Prices, incident probabilities and effects are invented gameplay
+// values, NOT real manufacturer performance or ammunition specifications.
+// Each kind of round scales the weapon's damage, reach and report (noise)
+// for the shot it fires.
+const tier=(id,name,short,price,incidentChance,effect={},note='')=>Object.freeze({id,name,short,price,incidentChance,damage:effect.damage??1,range:effect.range??1,noise:effect.noise??1,note});
 export const AMMO_QUALITIES=Object.freeze([
  // Ammunition is what NEXO is for: affordable, unlike its hardware.
- tier('surplus','Excedente deteriorado','Excedente',20,.18),
- tier('standard','Servicio','Servicio',40,.04),
- tier('premium','Selección premium','Premium',70,.005)
+ tier('surplus','Excedente deteriorado','Excedente',20,.18,{},'Barata y sucia: se encasquilla a menudo.'),
+ tier('standard','Servicio','Servicio',40,.04,{},'Bala de fábrica limpia. Rara vez falla.'),
+ tier('hollow','Punta hueca expansiva','Expansiva',55,.06,{damage:1.4,range:.85},'Se expande al impactar: mucho más daño, menos alcance.'),
+ tier('subsonic','Subsónica','Subsónica',60,.03,{damage:.85,range:.85,noise:.6},'Por debajo de la barrera del sonido: el disparo se oye mucho menos.'),
+ tier('premium','Selección premium','Premium',70,.005,{damage:1.1,range:1.15},'Revisada cartucho a cartucho: casi nunca falla y llega más lejos.')
 ]);
 // Rounds in one box: the unit NEXO trades. The warehouse counts rounds.
 export const AMMO_BOX_ROUNDS=20;
@@ -28,10 +31,13 @@ export function ammoLot(id){return typeof id==='string'&&Object.hasOwn(lots,id)?
 export function ammoLotProfile(id){
  const l=ammoLot(id);if(!l)return null;
  const q=ammoQuality(l.quality);
- return {...l,qualityName:q.name,price:q.price,incidentChance:q.incidentChance,rounds:AMMO_BOX_ROUNDS};
+ return {...l,qualityName:q.name,note:q.note,price:q.price,incidentChance:q.incidentChance,damage:q.damage,range:q.range,noise:q.noise,rounds:AMMO_BOX_ROUNDS};
 }
-// Best first: the order rounds are drawn from the warehouse and returned to it.
-export const QUALITY_ORDER=Object.freeze(['premium','standard','surplus']);
+// The order untouched weapons load in, and rounds are drawn and returned:
+// reliable rounds first, special rounds when those run out, junk last.
+export const QUALITY_ORDER=Object.freeze(['premium','standard','hollow','subsonic','surplus']);
+// The effect of one round on the shot it fires.
+export const roundEffect=quality=>{const q=ammoQuality(quality);return {damage:q?.damage??1,range:q?.range??1,noise:q?.noise??1};};
 // Pure deterministic game roll. Caller supplies the game RNG draw.
 export function ammoIncident(id,draw){
  const p=ammoLotProfile(id);

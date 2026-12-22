@@ -4,10 +4,21 @@ import {ARMORY} from '../src/loadout.js';
 import {weaponArt,equippedWeaponArt,armoryArtAccessory,createWeaponArt,createCatalogWeaponArt,accessoryArt,createAccessoryArt,medkitArtUrl,mountMedkitArt,supplyArtUrl,supplyArtTargets,mountSupplyArt,DEFAULT_WEAPON_ART_BASE} from '../src/weaponArt.js';
 
 test('every implemented weapon uses its honest family illustration',()=>{
+ const modelFiles={
+  glock17:'/art/weapons/supplied/glock17.png',
+  sidearm:'/art/weapons/supplied/beretta92.png',
+  kyonshang:'/art/weapons/generated/raven-mp25-img2img-6.png',
+  'cobre-9':'models/jennings-j-22.webp',
+  'torque-38':'models/rossi-model-68.webp',
+  'rata-9':'models/skorpion-vz-61.webp',
+  'star-bm':'models/star-bm.webp',
+  'beretta-81':'models/beretta-81-cheetah.webp'
+ };
  for(const item of ARMORY){
   const art=weaponArt(item.id);
   assert.equal(art.family,item.category);
-  assert.equal(art.url,DEFAULT_WEAPON_ART_BASE+'/'+(['service','glock17'].includes(item.id)?'glock-family-v3-base.webp':item.id==='sidearm'?'beretta-family-v3-base.webp':item.id==='mp5'?'mp5-family-v3-base.webp':item.id==='kyonshang'?'pistol-alt-base.webp':item.id==='mp7'?'pdw-base.webp':item.category==='pistols'?'pistol-base.webp':'smg-base.webp'));
+  const file=modelFiles[item.id]??(['service'].includes(item.id)?'glock-family-v3-base.webp':item.id==='mp5'?'mp5-family-v3-base.webp':item.id==='mp7'?'pdw-base.webp':item.category==='pistols'?'pistol-base.webp':'smg-base.webp');
+  assert.equal(art.url,file.startsWith('/')?file:DEFAULT_WEAPON_ART_BASE+'/'+file);
  }
  assert.equal(weaponArt('not-a-weapon'),null);
  assert.equal(weaponArt(null),null);
@@ -42,6 +53,7 @@ test('base catalog never advertises an attached accessory; fitted art is exact',
   const prefix=item.category==='pistols'?'pistol':'smg';
   for(const id of ['optic','extended-mag','suppressor']){
    const art=equippedWeaponArt(item.id,id);
+   if(weaponArt(item.id).modelIllustration){assert.equal(art.url,weaponArt(item.id).url);assert.equal(art.width,weaponArt(item.id).width);assert.equal(art.height,weaponArt(item.id).height);continue;}
    const legacy=prefix==='pistol'&&id==='suppressor';
    assert.equal(art.url,DEFAULT_WEAPON_ART_BASE+'/'+(legacy?'pistol.webp':prefix+'-'+id+'.webp'));
    assert.equal(art.width,legacy?680:440);
@@ -89,7 +101,8 @@ test('catalog always uses dedicated base variants, even after a load failure',()
   const [viewport,caption]=card.children,[image,fallback]=viewport.children;
   assert.equal(image.src,weaponArt(item.id).url);
   assert.match(caption.textContent,/de serie/);
-  assert.match(image.src,/-base\.webp$/);
+  if(weaponArt(item.id).modelIllustration)assert.equal(image.src,weaponArt(item.id).url);
+  else assert.match(image.src,/-base\.webp$/);
   assert.doesNotMatch(caption.textContent,/equipado/);
   image.events.load();
   assert.equal(card.dataset.artState,'ready');
@@ -117,8 +130,11 @@ test('medkit art is optional and its existing icon survives load failures',()=>{
 });
 
 test('specific base illustrations do not claim model-specific fitted art',()=>{
- assert.equal(weaponArt('service').url,weaponArt('glock17').url);
+ assert.notEqual(weaponArt('service').url,weaponArt('glock17').url);
+ assert.equal(weaponArt('sidearm').url,'/art/weapons/supplied/beretta92.png');
  assert.notEqual(weaponArt('service').url,weaponArt('sidearm').url);
+ assert.equal(equippedWeaponArt('glock17','optic').url,weaponArt('glock17').url);
+ assert.equal(equippedWeaponArt('cobre-9','optic').url,weaponArt('cobre-9').url);
  assert.notEqual(weaponArt('mp5').url,weaponArt('uzi').url);
  assert.equal(equippedWeaponArt('service','optic').label,'Pistolas');
  assert.equal(equippedWeaponArt('mp5','optic').label,'Subfusiles');

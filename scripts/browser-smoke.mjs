@@ -329,7 +329,7 @@ try{
  await page.waitForTimeout(350);await deploy();
  // In the field, each squad card names the round that fires next.
  await page.waitForFunction(()=>document.getElementById('unit-ammo-0')?.dataset.round==='surplus',null,{timeout:10000});
- assert.equal(await page.locator('#unit-ammo-0 .unit-round-name').textContent(),'EXC');
+ assert.equal(await page.locator('#unit-ammo-0').getAttribute('data-round-name'),'EXC');assert.doesNotMatch(await page.locator('#unit-ammo-0').textContent(),/EXC/,'the count text stays plain');
  assert.match(await page.locator('#unit-ammo-0').getAttribute('title'),/Siguiente: Excedente/);
  await capture(page,{path:'artifacts/black-envelope-live-'+assetState+'.png'});
  const defaultHud=page.locator('#desktop-hud-toggle');

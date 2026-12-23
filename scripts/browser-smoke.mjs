@@ -1961,6 +1961,9 @@ try{
   await stockPage.locator('#abort-mission').click();
   await stockPage.locator('#report').waitFor({state:'visible'});
   assert.equal(await stockPage.locator('#report-title').textContent(),'Misión abandonada');
+  assert.equal(await stockPage.evaluate(()=>document.activeElement?.id),'report-title','withdrawal reads the result before a return action');
+  await stockPage.keyboard.press('Enter');
+  assert.ok(await stockPage.locator('#report').isVisible(),'a repeated confirmation must not dismiss the report');
   assert.match(await stockPage.locator('#report-advice').textContent(),/Bajas: ninguna.*Supervivientes: Vega, Echo/);
   assert.equal(await stockPage.locator('#report-payment-metric').textContent(),'+0 CR');
   assert.ok(await stockPage.locator('#abort-mission').isHidden());
@@ -3048,6 +3051,12 @@ try{
   assert.match(await patronPage.locator('#report-contract-transmission-message').textContent(),/Manifiesto de carga/);
   assert.equal(await patronPage.locator('#report').getAttribute('data-outcome'),'failure');
   assert.equal(await patronPage.locator('#report-missions').textContent(),'TERMINAR CONTRATO');
+  assert.equal(await patronPage.evaluate(()=>document.activeElement?.id),'report-title','contract settlement starts on its result, not its exit');
+  await patronPage.keyboard.press('Enter');
+  assert.ok(await patronPage.locator('#report').isVisible(),'repeated Enter cannot skip the contract settlement');
+  assert.deepEqual(await wallet(),settled,'the report interaction cannot settle twice');
+  await patronPage.keyboard.press('Tab');
+  assert.ok(await patronPage.locator('#report').evaluate(node=>node.contains(document.activeElement)),'keyboard focus remains in the contract report');
   assert.ok(await patronPage.locator('#retry').isHidden());
   assert.ok(await patronPage.locator('#retry-new').isHidden());
   assert.match(await patronPage.locator('#report-context').textContent(),/ROOK/);

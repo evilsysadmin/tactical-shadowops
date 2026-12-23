@@ -19,7 +19,6 @@ export const RACK_DISPLAY_ART=Object.freeze({
 });
 const TRANSPARENT_RACK_ART=Object.freeze({
  kyonshang:'raven-mp25.png',
- 'rata-9':'skorpion-vz-61.png',
  'star-bm':'star-bm.png',
  'torque-38':'rossi-model-68.png',
  'cobre-9':'jennings-j-22.png',
@@ -60,6 +59,7 @@ export function mountRackDisplayArt(sprite,identity,seed,uses=0){
  if(identity.model)sprite.dataset.visibleModel=identity.model;
  mountWeaponPatina(sprite,identity.family,seed,uses);
  const cutout=Object.hasOwn(TRANSPARENT_RACK_ART,identity.model)?TRANSPARENT_RACK_ART[identity.model]:null;
- const art=cutout?RACK_ART_ROOT+cutout:Object.hasOwn(RACK_DISPLAY_ART,identity.model)?RACK_DISPLAY_ART[identity.model]:null;
- if(art)mountRackCutout(sprite,{...identity,art,artRatio:cutout?(COMFY_RACK_MODELS.has(identity.model)?1216/856:1495/1052):480/256});
+ const skorpion=identity.model==='rata-9';
+ const art=skorpion?'https://pub-f0be1794299649a098887e77cc80047e.r2.dev/art/nexo/v1/models/skorpion-card-right-v2.png':cutout?RACK_ART_ROOT+cutout:Object.hasOwn(RACK_DISPLAY_ART,identity.model)?RACK_DISPLAY_ART[identity.model]:null;
+ if(art)mountRackCutout(sprite,{...identity,art,artRatio:skorpion?1216/856:cutout?(COMFY_RACK_MODELS.has(identity.model)?1216/856:1495/1052):480/256});
 }

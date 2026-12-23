@@ -203,6 +203,8 @@ function stockTile(item,group,wallet,options){
  summary.append(face,label);details.append(summary);
  const record=stockNode('div','depot-record');record.append(stockNode('small','depot-record-detail',item.detail));
  if(item.unknownSerial!==undefined){
+  details.dataset.unanalysed='true';
+  face.classList.add('depot-unanalysed-preview');
   const recovered=wallet?.weaponInstances?.items?.find(unit=>unit.serial===item.unknownSerial)?.salvageRun;
   if(Number.isSafeInteger(recovered)&&recovered>0)record.append(stockNode('small','depot-serial-assignment','Recuperada · Operación #'+recovered));
   const finder=wallet?.weaponInstances?.items?.find(unit=>unit.serial===item.unknownSerial)?.salvageFinder;
@@ -290,6 +292,11 @@ function updateWeaponInspection(container){
   }
   const details=row.querySelector('details');
   const summary=details.querySelector('summary');
+  const preview=details.dataset.unanalysed==='true'?details.querySelector('.depot-unanalysed-preview'):null;
+  if(preview){
+   if(single&&row===selected)details.querySelector('.depot-record').prepend(preview);
+   else summary.prepend(preview);
+  }
   // A single record is an inspection, not another collapsible inventory tile.
   // Keep the summary focusable for keyboard continuity after service actions.
   if(single&&row===selected){

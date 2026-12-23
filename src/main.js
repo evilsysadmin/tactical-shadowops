@@ -1233,11 +1233,9 @@ function showReport(){
  debrief.hidden=false;
  setReportBackground(debrief,true);
  debrief.querySelector('.report-body').scrollTop=0;
- if(contracted)exit.focus({preventScroll:true});
- else{
-  // Read the result first rather than leaving keyboard focus on the field.
-  const title=el('report-title');title.tabIndex=-1;title.focus({preventScroll:true});
- }
+ // Announce the result before the next action. A repeated Enter after
+ // confirming withdrawal must not immediately dismiss the settlement.
+ const title=el('report-title');title.tabIndex=-1;title.focus({preventScroll:true});
 }
 // Distinctions earned this mission; the ones never earned before on this map are marked new.
 function renderMedals(report){
@@ -1312,7 +1310,7 @@ function confirmWithdrawal(){
  if(!sim.abortMission())return false;
  clearPreview();lastStatus='';sync();showReport();writeSave();return true;
 }
-el('abort-mission').onclick=()=>{if(!briefing&&sim.state.phase==='active'&&confirmWithdrawal()&&el('report').dataset.settlementPending!=='true')el('report-missions').focus();};
+el('abort-mission').onclick=()=>{if(!briefing&&sim.state.phase==='active')confirmWithdrawal();};
 for(const prefix of ['campaign','report-campaign'])for(const id of ['cipher','iris'])el(prefix+'-handoff-'+id).onclick=()=>commitCampaignHandoff(id);
 el('campaign-start').onclick=openCampaignStage;
 el('campaign-medkit-recipient').onchange=()=>{if(!briefing)return;campaignMedkitRecipient=el('campaign-medkit-recipient').value;sync();};

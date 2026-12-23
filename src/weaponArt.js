@@ -30,7 +30,7 @@ const LOCAL_MODEL_ART=Object.freeze({
 const R2_MODEL_ART=Object.freeze({
  'cobre-9':Object.freeze({file:'models/jennings-j-22.webp',label:'Jennings J-22'}),
  'torque-38':Object.freeze({file:'models/rossi-model-68.webp',label:'Rossi Model 68'}),
- 'rata-9':Object.freeze({file:'models/skorpion-vz-61.webp',label:'Škorpion vz. 61'}),
+ 'rata-9':Object.freeze({file:'models/skorpion-card-right-v2.png',label:'Škorpion vz. 61'}),
  'star-bm':Object.freeze({file:'models/star-bm.webp',label:'Star BM'}),
  'beretta-81':Object.freeze({file:'models/beretta-81-cheetah.webp',label:'Beretta 81 Cheetah'})
 });

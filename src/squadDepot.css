@@ -370,7 +370,8 @@
 #squad-stock #stock-list[data-rack-editing=true] .depot-live-rack .depot-rack-unit{outline:1px dashed #c3ad79;outline-offset:-1px;}
 #squad-stock #stock-list[data-rack-editing=true] .depot-live-rack .depot-rack-unit[aria-pressed=true]{outline:2px solid #f4d28a;background:#d7bf8033;}
 @media(min-width:901px){
- #squad-stock #stock-list .depot-rack-scene .depot-inline-editor{position:absolute;z-index:5;left:38%;right:1%;top:8px;bottom:64px;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;gap:8px;overflow:auto;background:#18221af5;box-shadow:0 6px 24px #000b;}
+ /* Keep room for the search box and one candidate; the editor scrolls with tall facts. */
+ #squad-stock #stock-list .depot-rack-scene .depot-inline-editor{position:absolute;z-index:5;left:38%;right:1%;top:8px;bottom:64px;display:grid;grid-template-rows:auto auto minmax(116px,1fr) auto;gap:8px;overflow:auto;background:#18221af5;box-shadow:0 6px 24px #000b;}
  #squad-stock #stock-list .depot-rack-scene .depot-edit-slots{display:none;}
  #squad-stock .depot-rack-scene .depot-edit-choices{grid-template-rows:auto minmax(0,1fr);min-height:0;}
  #squad-stock .depot-rack-scene .depot-edit-matches{max-height:none;min-height:0;align-content:start;grid-auto-rows:max-content;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));}

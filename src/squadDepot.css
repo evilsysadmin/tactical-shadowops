@@ -455,8 +455,8 @@
 #squad-stock #stock-list [data-inspection-mode=single] .depot-service{gap:4px;}
 #squad-stock #stock-list [data-inspection-mode=single] .depot-facts-cell{padding:8px 10px;}
 @media(min-width:1100px){
- #squad-stock #stock-list [data-inspection-mode=single] .depot-service:has(> .depot-action + .depot-action){grid-template-columns:repeat(2,minmax(0,1fr));}
- #squad-stock #stock-list [data-inspection-mode=single] .depot-service:has(> .depot-action + .depot-action)>:not(.depot-action){grid-column:1/-1;}
+ #squad-stock #stock-list [data-inspection-mode=single] .depot-service:not(.depot-service-selected):has(> .depot-action + .depot-action){grid-template-columns:repeat(2,minmax(0,1fr));}
+ #squad-stock #stock-list [data-inspection-mode=single] .depot-service:not(.depot-service-selected):has(> .depot-action + .depot-action)>:not(.depot-action){grid-column:1/-1;}
 }
 @media(min-width:901px) and (max-height:619px){
  /* A shallow panorama cannot hold the full dossier; keep it in document flow. */

@@ -135,10 +135,15 @@ test('physical rack keeps its SVG on failure and authored art wins either load o
  }
  const unknown=fixture();mountRackDisplayArt(unknown.sprite,rackVisualIdentity(null),7);assert.equal(unknown.children.length,0);
  const missing=fixture();mountRackDisplayArt(missing.sprite,rackVisualIdentity('p90'),7);assert.equal(missing.children.length,2);
- for(const [id,file] of [['kyonshang','raven-mp25.png'],['rata-9','skorpion-vz-61.png'],['star-bm','star-bm.png']]){
+ for(const [id,file] of [['kyonshang','raven-mp25.png'],['star-bm','star-bm.png']]){
   const {sprite,children}=fixture();mountRackDisplayArt(sprite,rackVisualIdentity(id),7);
   assert.equal(children.length,3);const image=children[2];assert.ok(image.src.endsWith('/'+file));
   image.naturalWidth=1495;image.naturalHeight=1052;image.events.load();assert.equal(sprite.dataset.artState,'model');
+ }
+ {
+  const {sprite,children}=fixture();mountRackDisplayArt(sprite,rackVisualIdentity('rata-9'),7);
+  const image=children[2];assert.ok(image.src.endsWith('/art/nexo/v1/models/skorpion-card-right-v2.png'));
+  image.naturalWidth=1216;image.naturalHeight=856;image.events.load();assert.equal(sprite.dataset.artState,'model');
  }
  for(const [id,file] of [['torque-38','rossi-model-68.png'],['cobre-9','jennings-j-22.png'],['beretta-81','beretta-81-cheetah.png']]){
   const {sprite,children}=fixture();mountRackDisplayArt(sprite,rackVisualIdentity(id),7);

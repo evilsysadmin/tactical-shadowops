@@ -108,13 +108,12 @@ export function rackInspectionFacts(unit,wallet){
  return {condition:unit.condition,caliber:model.caliber,damage:model.damage,range:model.range,capacity:model.capacity,deltas:{damage:delta('damage'),range:delta('range'),capacity:delta('capacity')},traits:(unit.traits??[]).map(weaponTrait).filter(Boolean),
   modes:model.modes.map(id=>FIRE_MODES[id]?.label??id),service:weaponServiceSummary(unit,wallet)};
 }
-// An unanalysed unit is still a recognisable model: its catalogue values are
-// public. Only its condition, its parts and its service history wait for
-// NEXO's analysis.
+// An unanalysed unit may show recognisable catalogue facts, but its damage,
+// condition, parts and service history wait for NEXO's analysis.
 export function rackCatalogueFacts(unit){
  if(!unit||isWeaponIdentified(unit))return null;
  const model=weaponDefinition(unit.model);if(!model)return null;
- return {caliber:model.caliber,damage:model.damage,range:model.range,capacity:model.capacity,modes:model.modes.map(id=>FIRE_MODES[id]?.label??id)};
+ return {caliber:model.caliber,range:model.range,capacity:model.capacity,modes:model.modes.map(id=>FIRE_MODES[id]?.label??id)};
 }
 function renderPerformanceHeading(label,caliber){
  const heading=stockNode('h4','depot-facts-heading depot-performance-heading');
@@ -140,14 +139,14 @@ function renderRackFacts(unit,wallet){
   const catalogue=rackCatalogueFacts(unit);
   if(!catalogue){panel.append(stockNode('small','depot-facts-note','Sin identificar · estadísticas e historial no disponibles.'));return panel;}
   const metrics=stockNode('dl','depot-facts-grid');metrics.dataset.catalogue='true';
-  for(const [label,value,unknown] of [['Conservación','?',true],['Daño',catalogue.damage],['Alcance',String(catalogue.range).replace('.',',')+' cas.'],['Capacidad',catalogue.capacity]]){
+  for(const [label,value,unknown] of [['Conservación','?',true],['Daño','?',true],['Alcance',String(catalogue.range).replace('.',',')+' cas.'],['Capacidad',catalogue.capacity]]){
    const cell=stockNode('div','depot-facts-cell');const dd=stockNode('dd','',String(value));if(unknown)dd.dataset.unknown='true';
    cell.append(stockNode('dt','',label),dd);metrics.append(cell);
   }
   const parts=stockNode('section','depot-parts');parts.setAttribute('aria-label','Piezas de la unidad');
   const head=stockNode('header','depot-parts-head');head.dataset.unknown='true';head.append(stockNode('strong','','Piezas'),stockNode('span','depot-parts-summary','Sin analizar'));parts.append(head);
   panel.append(renderPerformanceHeading('Rendimiento · catálogo',catalogue.caliber),metrics);const reference=renderReferenceFacts(unit);if(reference)panel.append(reference);
-  panel.append(parts,stockNode('small','depot-facts-note','Modos: '+catalogue.modes.join(' · ')+' · valores de catálogo'),stockNode('small','depot-facts-note','Sin analizar · conservación, piezas e historial se conocen al analizarla en el NEXO.'));
+  panel.append(parts,stockNode('small','depot-facts-note','Modos: '+catalogue.modes.join(' · ')+' · valores de catálogo'),stockNode('small','depot-facts-note','Sin analizar · daño, conservación, piezas e historial se conocen al analizarla en el NEXO.'));
   return panel;
  }
  const metrics=stockNode('dl','depot-facts-grid');

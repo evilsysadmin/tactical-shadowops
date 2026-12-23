@@ -269,12 +269,12 @@ test('serial dossier describes recorded configuration without claiming combat ac
 });
 
 import {rackCatalogueFacts} from '../src/squadStockView.js';
-test('an unanalysed unit shows its catalogue values but never its condition or parts',()=>{
+test('an unanalysed unit shows its catalogue values but never its damage, condition or parts',()=>{
  const unknown={serial:9,model:'mp5',condition:23,identified:false,traits:['heavy-trigger']};
  const facts=rackCatalogueFacts(unknown);
  assert.equal(facts.caliber,'9 × 19 mm');
- assert.equal(facts.damage,weaponDefinition('mp5').damage,'catalogue damage, not the trait-adjusted one');
- assert.ok(!('condition' in facts)&&!('traits' in facts));
+ assert.ok(!('damage' in facts)&&!('condition' in facts)&&!('traits' in facts));
+ assert.equal(facts.range,weaponDefinition('mp5').range);
  assert.equal(rackCatalogueFacts({serial:1,model:'mp5',condition:90}),null,'analysed units use the full facts');
  assert.equal(rackCatalogueFacts({serial:2,model:'invented',identified:false}),null);
 });

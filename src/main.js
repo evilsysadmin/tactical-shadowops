@@ -1,4 +1,3 @@
-error: could not lock config file /home/sysadmin/.gitconfig: Read-only file system
 import {patrolHesitating} from './guardMorale.js';
 import {activePowerEvent} from './ambientEvent.js';
 import {intelAvailable,intelExpired,intelRoundsRemaining,intelHidden} from './intelWindow.js';

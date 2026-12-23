@@ -1,4 +1,3 @@
-error: could not lock config file /home/sysadmin/.gitconfig: Read-only file system
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {recommendedSideJob, sideJobOffers} from '../src/mercenarySideJobs.js';

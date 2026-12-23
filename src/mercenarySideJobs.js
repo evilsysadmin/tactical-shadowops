@@ -1,4 +1,3 @@
-error: could not lock config file /home/sysadmin/.gitconfig: Read-only file system
 import {contractFulfilled} from './mercenaryContractRequirements.js';
 import {normalizeMercenaryStory,discoverMercenaryStory,HELIX_FOLLOWUPS,helixFollowupAvailable,clientAllowsConcessions} from './mercenaryNarrative.js';
 // Paid side contracts bind to the existing economy run, never a second wallet.

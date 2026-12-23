@@ -118,7 +118,7 @@ export function rackCatalogueFacts(unit){
 }
 function renderReferenceFacts(unit){
  const facts=weaponReferenceDetails(unit?.model);if(!facts)return null;
- const section=stockNode('section','depot-rack-facts');
+ const section=stockNode('section','depot-reference-facts');
  section.setAttribute('aria-label','Datos de referencia del arma');
  const grid=stockNode('dl','depot-facts-grid');
  for(const [label,value] of [['Calibre',facts.caliber],['Longitud',facts.length],['Peso',facts.weight],['Fabricación',facts.manufactured]]){

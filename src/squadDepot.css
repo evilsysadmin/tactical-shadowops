@@ -322,6 +322,10 @@
 #squad-stock .depot-rack-cutout{display:block;width:100%;height:100%;object-fit:contain;pointer-events:none;}
 #squad-stock .depot-rack-cutout[hidden]{display:none;}
 #squad-stock .depot-rack-sprite[data-art-state=model]{background-image:none;}
+/* The Raven MP-25 is much shorter than the full-size pistols; its source
+   cutout also fills more of its frame. Scale the artwork, not the hit area. */
+#squad-stock .depot-rack-sprite[data-visible-model=kyonshang] :is(.depot-rack-cutout,.depot-individual-art),
+#squad-stock .depot-item-art[data-visible-model=kyonshang] .weapon-art-viewport img{transform:scale(.62);}
 @media(max-width:600px){#squad-stock .depot-live-rack .depot-rack-tag{display:none;}#squad-stock #stock-list .depot-live-rack .depot-rack-unit{grid-template-rows:minmax(0,1fr);}}
 
 /* The existing count doubles as a direct entrance to the reserve, rather
@@ -431,6 +435,8 @@
 #squad-stock .depot-facts-note{color:#bdc4b1;font-size:.72rem;}
 #squad-stock .depot-reference-facts{display:grid;gap:6px;min-width:0;margin-top:8px;}
 #squad-stock .depot-facts-heading{margin:8px 0 1px;color:#d2be8b;font:700 .72rem/1.2 monospace;letter-spacing:.08em;text-transform:uppercase;}
+#squad-stock .depot-performance-heading{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;}
+#squad-stock .depot-caliber{color:#f1dfb8;font-size:.8rem;letter-spacing:normal;text-transform:none;}
 #squad-stock .depot-facts-grid{gap:6px;}
 #squad-stock .depot-facts-cell{padding:9px 10px;border-color:#485744;border-radius:3px;background:linear-gradient(145deg,#273426,#1a251c);}
 #squad-stock .depot-facts-cell dt{font-size:.72rem;color:#bac5b1;}

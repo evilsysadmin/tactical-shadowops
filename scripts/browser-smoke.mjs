@@ -1602,6 +1602,10 @@ try{
   assert.equal(await stockPage.locator('#market-list .fixer-item-details,#market-list meter,#market-list .fixer-item-metrics').count(),0,'no dashboard stats in Nexo');
   const offerArt=firstOffer.locator('.weapon-family-art'),inspection=offerArt.locator('.nexo-stat-overlay'),statsToggle=offerArt.locator('.nexo-stat-toggle');
   assert.equal(await inspection.locator('dd').count(),4,'all four game statistics remain available');
+  // The earlier viewport resize can leave the pointer over the newly opened offer.
+  // Establish the genuinely non-hovered state before testing the hover transition.
+  await firstOffer.locator('.fixer-item-head').hover();
+  await inspection.waitFor({state:'hidden'});
   assert.ok(await inspection.isHidden());
   const fundsBeforeInspection=await stockPage.locator('#fixer-funds').textContent();
   const cardHeight=await firstOffer.evaluate(node=>node.getBoundingClientRect().height);

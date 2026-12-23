@@ -14,11 +14,21 @@ function reserved(group,id,choices){
  return count;
 }
 export function equipmentUnitTradePlan(wallet,group,id,action,...choices){
+ return tradePlan(wallet,group,id,action,choices,null);
+}
+// Same quote and protections, for one exact serial chosen by the player.
+export function weaponUnitSalePlan(wallet,serial,...choices){
+ const unit=wallet?.weaponInstances?.items?.find(i=>i.serial===serial);
+ if(!unit)return {ok:false,reason:'not-owned',balance:wallet?.balance};
+ if(unit.edition)return {ok:false,reason:'rare-unit',balance:wallet.balance};
+ return tradePlan(wallet,'weapons',unit.model,'sell',choices,serial);
+}
+function tradePlan(wallet,group,id,action,choices,serial){
  const balance=wallet?.balance;
  if(!Object.hasOwn(slots,group)||!['buy','sell'].includes(action))return {ok:false,reason:'unknown',balance};
  const price=group==='weapons'?weaponPrice(id):accessoryDefinition(id)?.price??null;
  const starter=group==='weapons'&&id===STARTER_WEAPON.id;
- const candidate=group==='weapons'&&action==='sell'&&wallet?.weaponInstances?ordinarySaleCandidate(wallet,id,choices):null;
+ const candidate=group==='weapons'&&action==='sell'&&wallet?.weaponInstances?ordinarySaleCandidate(wallet,id,choices,serial):null;
  const baseRefund=starter?STARTER_SCRAP_PRICE:group==='weapons'?weaponResalePrice(id):accessoryResalePrice(id);
  const refund=!starter&&candidate?ordinaryWeaponValuation(wallet,candidate)??baseRefund:baseRefund;
  const units=normalizeEquipmentUnits(wallet),weaponCount=Object.values(units.weapons).reduce((sum,n)=>sum+n,0);

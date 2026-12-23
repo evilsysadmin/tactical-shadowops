@@ -384,14 +384,14 @@ try{
  assert.ok(await starterStock.isVisible());
  assert.equal(await starterStock.locator('.depot-count').textContent(),'×2');
  assert.equal(await starterStock.locator('.depot-count').getAttribute('aria-label'),'2 unidades');
- assert.equal(await starterStock.locator('details').getAttribute('open'),null);
+ assert.equal(await starterStock.locator('details.depot-item').getAttribute('open'),null);
  assert.ok(await starterStock.locator('.depot-record').isHidden());
  assert.ok(await starterStock.locator('figcaption').isHidden());
- await starterStock.locator('summary').click();
+ await starterStock.locator('summary.depot-item-face').click();
  assert.ok(await starterStock.locator('.depot-record').isVisible());
  assert.match(await starterStock.locator('.depot-record').textContent(),/#1 · 100\/100 · Operativo/);
  assert.match(await starterStock.locator('.depot-record').textContent(),/#2 · 100\/100 · Operativo/);
- await starterStock.locator('summary').click();
+ await starterStock.locator('summary.depot-item-face').click();
  await page.locator('.depot-list-toggle').click();
  const stockViewport=page.viewportSize();
  if(stockViewport&&stockViewport.width>=900&&stockViewport.height>=620){
@@ -438,7 +438,7 @@ try{
  assert.ok(await starterStock.locator('[data-stock-serial="1"]').isHidden(),'other serials do not duplicate inspection');
  assert.ok(await starterStock.locator('.depot-item-art').isHidden(),'individual dossier retains only the selected specimen art');
  assert.ok(await starterStock.locator('[data-stock-serial="2"] .depot-individual-preview').isVisible());
- assert.ok((await starterStock.locator('summary').boundingBox()).height<80,'single model heading no longer reserves catalog thumbnail height');
+ assert.ok((await starterStock.locator('summary.depot-item-face').boundingBox()).height<80,'single model heading no longer reserves catalog thumbnail height');
  assert.equal(await page.locator('#depot-shelf-weapons').getAttribute('data-inspection-mode'),'single');
  assert.match(await page.locator('.depot-inspection-serial').textContent(),/#2/);
  const inspection=page.locator('.depot-rack-scene #depot-shelf-weapons');
@@ -450,8 +450,8 @@ try{
  }
  assert.equal(await liveRack.locator('[data-rack-serial="2"]').getAttribute('aria-pressed'),'true','rack marks the exact inspected serial');
  assert.equal(await starterStock.locator('[data-stock-serial="2"].depot-service-selected').count(),1,'service record highlights the same serial');
- assert.ok(await starterStock.locator('summary').evaluate(node=>node===document.activeElement),'inspection restores keyboard focus');
- await starterStock.locator('summary').click();
+ assert.ok(await starterStock.locator('summary.depot-item-face').evaluate(node=>node===document.activeElement),'inspection restores keyboard focus');
+ await starterStock.locator('summary.depot-item-face').click();
  assert.ok(await starterStock.locator('[data-stock-serial="2"]').isVisible(),'single inspection cannot collapse into a dead-end tile');
  const pendingWallet=await page.evaluate(()=>{const w=JSON.parse(localStorage.getItem('tactical-shadowops:economy:v1'));return w.issued!==w.settled;});
  assert.equal(await starterStock.locator('[data-rename-serial="2"]').isDisabled(),pendingWallet);
@@ -1546,6 +1546,23 @@ try{
   // This fresh account has no outstanding deployment. Exercise renaming here,
   // not in the previous reload fixture that intentionally leaves a run issued.
   const nicknameRack=stockPage.locator('.depot-live-rack');
+  // Ammunition at a glance, linked to the weapons that fire it.
+  const ammoChip=stockPage.locator('.ammo-glance-chip[data-caliber=".25 ACP"]');
+  assert.match(await ammoChip.textContent(),/40/);
+  await ammoChip.hover();
+  assert.ok(await stockPage.locator('.ammo-glance-cell:hover .ammo-glance-detail').isVisible());
+  assert.equal(await nicknameRack.locator('[data-caliber-lit]').count(),2,'both Ravens light up with their caliber');
+  await capture(stockPage,{path:'artifacts/squad-depot-ammo-glance.png'});
+  // Right click acts on the exact weapon under the pointer.
+  await nicknameRack.locator('[data-rack-serial="2"]').click({button:'right'});
+  const rackMenu=stockPage.locator('.rack-menu');
+  assert.ok(await rackMenu.isVisible());assert.match(await rackMenu.textContent(),/#2/);
+  for(const id of ['inspect','mark','maintain','identify','sell'])assert.equal(await rackMenu.locator('[data-menu-action="'+id+'"]').count(),1,'menu offers '+id);
+  const menuBox=await rackMenu.boundingBox();assert.ok(menuBox.x>=0&&menuBox.y>=0&&menuBox.x+menuBox.width<=1728&&menuBox.y+menuBox.height<=1000,'menu stays on screen');
+  await capture(stockPage,{path:'artifacts/squad-depot-context-menu.png'});
+  await stockPage.keyboard.press('Escape');
+  assert.equal(await rackMenu.count(),0);assert.ok(await stockPage.locator('#squad-stock').isVisible(),'Escape closes only the menu');
+  assert.ok(await nicknameRack.locator('[data-rack-serial="2"]').evaluate(node=>node===document.activeElement));
   await nicknameRack.locator('[data-rack-serial="2"]').click();
   const rename=stockPage.locator('[data-rename-serial="2"]');
   assert.ok(await rename.isEnabled());
@@ -2645,7 +2662,7 @@ try{
   await identificationPage.keyboard.press('Enter');
   const known=stock.locator('[data-stock-item="veil-4"]');
   await known.waitFor({state:'visible'});
-  assert.ok(await known.locator('summary').evaluate(node=>node===document.activeElement),'identification returns keyboard focus to the named stock record');
+  assert.ok(await known.locator('summary.depot-item-face').evaluate(node=>node===document.activeElement),'identification returns keyboard focus to the named stock record');
   assert.match(await known.textContent(),/HK MP5K/);
   assert.match(await known.textContent(),/23\/100/);
   assert.equal(await first.count(),0);

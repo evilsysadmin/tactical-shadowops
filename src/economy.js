@@ -29,7 +29,7 @@ import {normalizeAccessoryLicenses,purchaseAccessory,sellAccessory} from './acce
 import {normalizeWeaponLicenses,purchaseWeapon,starterUnitsSold} from './armoryEconomy.js';
 import {readDeployment} from './deploymentLoadout.js';
 import {normalizeEquipmentUnits} from './equipmentUnits.js';
-import {equipmentUnitTrade} from './equipmentUnitTrade.js';
+import {equipmentUnitTrade,weaponUnitSalePlan} from './equipmentUnitTrade.js';
 import {planCaliberConversion} from './weaponCaliberConversion.js';
 import {normalizeVendorStock,changeVendorStock,initialNexoStock,vendorAccess,settleNexoSupply} from './vendorStock.js';
 import {normalizeNexoReputation} from './nexoReputation.js';
@@ -390,6 +390,15 @@ export function sellEquipmentUnit(storage,group,id,liveChoices={},expected){
  const record=readEconomy(storage),result=equipmentUnitTrade(record,group,id,'sell',readDeployment(storage),liveChoices);
  if(result.accepted&&expected&&(result.serial!==expected.serial||result.refund!==expected.refund))return {accepted:false,reason:'stale',record};
  return commitEquipmentTrade(storage,record,result,group,id,-1);
+}
+
+// Sell the exact unit the player picked on the rack, never a sibling copy.
+export function sellWeaponUnit(storage,serial,expectedRefund,liveChoices={}){
+ const record=readEconomy(storage),plan=weaponUnitSalePlan(record,serial,readDeployment(storage),liveChoices);
+ if(!plan.ok)return {accepted:false,reason:plan.reason,record};
+ if(plan.serial!==serial||plan.refund!==expectedRefund)return {accepted:false,reason:'stale',record};
+ const model=record.weaponInstances.items.find(i=>i.serial===serial).model;
+ return commitEquipmentTrade(storage,record,{accepted:true,reason:null,refund:plan.refund,serial,record:{...record,balance:plan.balance+plan.refund}},'weapons',model,-1);
 }
 
 // The credit debit and dossier entitlement share one durable wallet write.

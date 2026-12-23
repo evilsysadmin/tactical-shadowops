@@ -125,7 +125,7 @@ function renderReferenceFacts(unit){
   const cell=stockNode('div','depot-facts-cell');cell.append(stockNode('dt','',label),stockNode('dd','',value));grid.append(cell);
  }
  const detail=facts.variant?'Referencia: '+facts.variant+(facts.introduced?' · introducida en '+facts.introduced:'')+'. Medidas aproximadas; pueden variar.':'Medidas y fecha de este ejemplar sin datos.';
- section.append(grid,stockNode('small','depot-facts-note',detail));return section;
+ section.append(stockNode('h4','depot-facts-heading','Ficha técnica'),grid,stockNode('small','depot-facts-note',detail));return section;
 }
 function renderRackFacts(unit,wallet){
  const facts=rackInspectionFacts(unit,wallet);
@@ -140,7 +140,7 @@ function renderRackFacts(unit,wallet){
   }
   const parts=stockNode('section','depot-parts');parts.setAttribute('aria-label','Piezas de la unidad');
   const head=stockNode('header','depot-parts-head');head.dataset.unknown='true';head.append(stockNode('strong','','Piezas'),stockNode('span','depot-parts-summary','Sin analizar'));parts.append(head);
-  panel.append(metrics);const reference=renderReferenceFacts(unit);if(reference)panel.append(reference);
+  panel.append(stockNode('h4','depot-facts-heading','Rendimiento · catálogo'),metrics);const reference=renderReferenceFacts(unit);if(reference)panel.append(reference);
   panel.append(parts,stockNode('small','depot-facts-note','Modos: '+catalogue.modes.join(' · ')+' · valores de catálogo'),stockNode('small','depot-facts-note','Sin analizar · conservación, piezas e historial se conocen al analizarla en el NEXO.'));
   return panel;
  }
@@ -159,7 +159,7 @@ function renderRackFacts(unit,wallet){
    item.append(stockNode('dt','',row.label),stockNode('dd','',row.state+(row.effect&&row.effect!=='Estético'?' · '+row.effect:'')));list.append(item);}
   quirks.append(head,list);
  }
- panel.append(metrics);const reference=renderReferenceFacts(unit);if(reference)panel.append(reference);panel.append(quirks);
+ panel.append(stockNode('h4','depot-facts-heading','Rendimiento'),metrics);const reference=renderReferenceFacts(unit);if(reference)panel.append(reference);panel.append(quirks);
  panel.append(stockNode('small','depot-facts-note','Modos: '+facts.modes.join(' · ')+' · valores del juego'));
  const configuration=rackConfigurationLabel(unit);
  if(configuration)panel.append(stockNode('small','depot-facts-note depot-configuration-note',configuration));
@@ -209,9 +209,9 @@ function stockTile(item,group,wallet,options){
   const binding=group.confirmedAssignments?.get(item.unknownSerial);
   if(binding)record.append(stockNode('small','depot-serial-assignment',(binding.deployed?'En operación · ':'Asignada a ')+binding.name+' · '+(binding.slot==='primary'?'principal':'secundaria')));
   const unknownTag=wallet?.weaponInstances?.items?.find(unit=>unit.serial===item.unknownSerial)?.tag??'';
-  if(options.mark)record.append(weaponMarkEditor(record.ownerDocument,{serial:item.unknownSerial,tag:unknownTag,allowName:false,disabled:wallet.issued!==wallet.settled,onSave:next=>options.mark(item.unknownSerial,next,{nickname:'',tag:unknownTag})}));
   const unknownUnit=wallet?.weaponInstances?.items?.find(unit=>unit.serial===item.unknownSerial);
   if(unknownUnit)record.append(renderRackFacts(unknownUnit,wallet));
+  if(options.mark)record.append(weaponMarkEditor(record.ownerDocument,{serial:item.unknownSerial,tag:unknownTag,allowName:false,disabled:wallet.issued!==wallet.settled,onSave:next=>options.mark(item.unknownSerial,next,{nickname:'',tag:unknownTag})}));
   record.append(stockAction('Identificar en NEXO','identifySerial',item.unknownSerial,quote,Boolean(options.identify),()=>options.identify?.(item.unknownSerial,quote.cost),'Identificar sin modificar la conservación'));
  }else if(group.id==='weapons'){
   if(!item.instances)record.append(stockNode('small','','Estado individual no disponible'));
@@ -222,7 +222,7 @@ function stockTile(item,group,wallet,options){
    preview.dataset.family=identity.family;preview.dataset.artState='family-fallback';preview.setAttribute('aria-hidden','true');
    // Same authored sprite as the unit on the rack; the individual SVG stays as fallback.
    mountRackDisplayArt(preview,identity,ownedAppearanceSeed(unit),unit.serviceRecord?.uses);
-   service.append(preview,stockNode('small','depot-patina-label',weaponPatinaLabel(ownedAppearanceSeed(unit),unit.serviceRecord?.uses)));
+   service.append(preview,renderRackFacts(unit,wallet),stockNode('small','depot-patina-label',weaponPatinaLabel(ownedAppearanceSeed(unit),unit.serviceRecord?.uses)));
    if(Number.isSafeInteger(unit.salvageRun)&&unit.salvageRun>0)service.append(stockNode('small','depot-serial-assignment','Recuperada · Operación #'+unit.salvageRun));
    if(unit.salvageFinder)service.append(stockNode('small','depot-serial-assignment','Recuperada por '+unit.salvageFinder.name));
    const binding=group.confirmedAssignments?.get(unit.serial);
@@ -250,7 +250,6 @@ function stockTile(item,group,wallet,options){
     const label=['sidearm','glock17'].includes(unit.model)?'Convertir a .22 LR':'Restaurar a 9 × 19 mm';
     service.append(stockAction(label,'convertCaliberSerial',unit.serial,quote,true,()=>options.convertCaliber(unit.serial,unit.model),'Taller NEXO · conversión compatible con este modelo'));
    }
-   service.append(renderRackFacts(unit,wallet));
    if(workshop)service.append(workshop);
    const history=renderWeaponService(service.ownerDocument,unit,wallet);if(history)service.append(history);
    record.append(service);

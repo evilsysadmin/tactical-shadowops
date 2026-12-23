@@ -150,12 +150,12 @@ export function sideJobOffers(record){
  const nextTier=Math.min(...remaining.map(j=>j.minReputation));
  return remaining.filter(j=>j.minReputation===nextTier);
 }
-// The one-shot catalog must permit concessions through distinct completed
-// jobs, without requiring repeated payments or an unrelated reputation grind.
 // Prefer the earliest available tier, leaving exclusive choices until needed.
 export function recommendedSideJob(record){
  return [...sideJobOffers(record)].sort((a,b)=>Number(!!a.conflictGroup)-Number(!!b.conflictGroup)||a.minReputation-b.minReputation)[0]??null;
 }
+// The one-shot catalog must permit concessions through distinct completed
+// jobs, without requiring repeated payments or an unrelated reputation grind.
 export function clientConcessionStatus(record,client){
  const history=clientHistory(record,client),last=closedSideJobFiles(record).find(file=>file.client===client);
  const completed=history?.completed??0,failed=history?.failed??0;

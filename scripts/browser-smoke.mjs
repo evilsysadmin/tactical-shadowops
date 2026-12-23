@@ -1546,6 +1546,23 @@ try{
   // This fresh account has no outstanding deployment. Exercise renaming here,
   // not in the previous reload fixture that intentionally leaves a run issued.
   const nicknameRack=stockPage.locator('.depot-live-rack');
+  // Ammunition at a glance, linked to the weapons that fire it.
+  const ammoChip=stockPage.locator('.ammo-glance-chip[data-caliber=".25 ACP"]');
+  assert.match(await ammoChip.textContent(),/40/);
+  await ammoChip.hover();
+  assert.ok(await stockPage.locator('.ammo-glance-cell:hover .ammo-glance-detail').isVisible());
+  assert.equal(await nicknameRack.locator('[data-caliber-lit]').count(),2,'both Ravens light up with their caliber');
+  await capture(stockPage,{path:'artifacts/squad-depot-ammo-glance.png'});
+  // Right click acts on the exact weapon under the pointer.
+  await nicknameRack.locator('[data-rack-serial="2"]').click({button:'right'});
+  const rackMenu=stockPage.locator('.rack-menu');
+  assert.ok(await rackMenu.isVisible());assert.match(await rackMenu.textContent(),/#2/);
+  for(const id of ['inspect','mark','maintain','identify','sell'])assert.equal(await rackMenu.locator('[data-menu-action="'+id+'"]').count(),1,'menu offers '+id);
+  const menuBox=await rackMenu.boundingBox();assert.ok(menuBox.x>=0&&menuBox.y>=0&&menuBox.x+menuBox.width<=1728&&menuBox.y+menuBox.height<=1000,'menu stays on screen');
+  await capture(stockPage,{path:'artifacts/squad-depot-context-menu.png'});
+  await stockPage.keyboard.press('Escape');
+  assert.equal(await rackMenu.count(),0);assert.ok(await stockPage.locator('#squad-stock').isVisible(),'Escape closes only the menu');
+  assert.ok(await nicknameRack.locator('[data-rack-serial="2"]').evaluate(node=>node===document.activeElement));
   await nicknameRack.locator('[data-rack-serial="2"]').click();
   const rename=stockPage.locator('[data-rename-serial="2"]');
   assert.ok(await rename.isEnabled());

@@ -72,7 +72,9 @@ export function mountMainMenu(doc,{summary,onContinue,onNewGame,art}){
  const back=node(doc,'button','main-menu-secondary','Volver');back.type='button';back.dataset.menuAction='cancel-new-game';
  const status=node(doc,'p','main-menu-status');status.setAttribute('role','status');
  const confirmActions=node(doc,'div','main-menu-confirm-actions');confirmActions.append(wipe,back);
- confirm.append(confirmTitle,node(doc,'p','','Se borran los fondos, el arsenal, el personal, la campaña y los récords de esta escuadra'+(summary.mission?', y se abandona la misión en curso':'')+'. Si guardas la partida en tu cuenta, también se sustituye allí. No se puede deshacer.'),confirmActions,status);
+ const warning=node(doc,'p','','Se borran los fondos, el arsenal, el personal, la campaña y los récords de esta escuadra'+(summary.mission?', y se abandona la misión en curso':'')+'. Si guardas la partida en tu cuenta, también se sustituye allí. No se puede deshacer.');warning.id='main-menu-confirm-warning';
+ confirm.setAttribute('aria-describedby',warning.id);
+ confirm.append(confirmTitle,warning,confirmActions,status);
 
  shell.append(brand,card,actions,confirm);dialog.append(shell);doc.body.append(dialog);
  const close=()=>{if(dialog.open)dialog.close();dialog.remove();};

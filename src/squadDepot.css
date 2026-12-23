@@ -429,6 +429,12 @@
 #squad-stock .depot-facts-cell dt{color:#c0c6b3;font-size:.68rem;overflow-wrap:anywhere;}
 #squad-stock .depot-facts-cell dd{margin:2px 0 0;color:#ead6a9;font:600 .85rem monospace;overflow-wrap:anywhere;}
 #squad-stock .depot-facts-note{color:#bdc4b1;font-size:.72rem;}
+#squad-stock .depot-reference-facts{display:grid;gap:6px;min-width:0;margin-top:8px;}
+#squad-stock .depot-facts-heading{margin:8px 0 1px;color:#d2be8b;font:700 .72rem/1.2 monospace;letter-spacing:.08em;text-transform:uppercase;}
+#squad-stock .depot-facts-grid{gap:6px;}
+#squad-stock .depot-facts-cell{padding:9px 10px;border-color:#485744;border-radius:3px;background:linear-gradient(145deg,#273426,#1a251c);}
+#squad-stock .depot-facts-cell dt{font-size:.72rem;color:#bac5b1;}
+#squad-stock .depot-facts-cell dd{font-size:1rem;color:#f1dfb8;}
 #squad-stock .depot-edit-facts{flex:1 0 100%;min-width:0;}
 #squad-stock .depot-edit-facts[hidden]{display:none!important;}
 @media(max-width:600px){#squad-stock .depot-facts-grid{grid-template-columns:repeat(2,minmax(0,1fr));}}
@@ -447,10 +453,10 @@
 #squad-stock #stock-list [data-inspection-mode=single] .depot-individual-preview{height:64px;}
 #squad-stock #stock-list [data-inspection-mode=single] .depot-record{gap:5px;padding:7px 10px;}
 #squad-stock #stock-list [data-inspection-mode=single] .depot-service{gap:4px;}
-#squad-stock #stock-list [data-inspection-mode=single] .depot-facts-cell{padding:4px 5px;}
+#squad-stock #stock-list [data-inspection-mode=single] .depot-facts-cell{padding:8px 10px;}
 @media(min-width:1100px){
- #squad-stock #stock-list [data-inspection-mode=single] .depot-service:has(> .depot-action + .depot-action){grid-template-columns:repeat(2,minmax(0,1fr));}
- #squad-stock #stock-list [data-inspection-mode=single] .depot-service:has(> .depot-action + .depot-action)>:not(.depot-action){grid-column:1/-1;}
+ #squad-stock #stock-list [data-inspection-mode=single] .depot-service:not(.depot-service-selected):has(> .depot-action + .depot-action){grid-template-columns:repeat(2,minmax(0,1fr));}
+ #squad-stock #stock-list [data-inspection-mode=single] .depot-service:not(.depot-service-selected):has(> .depot-action + .depot-action)>:not(.depot-action){grid-column:1/-1;}
 }
 @media(min-width:901px) and (max-height:619px){
  /* A shallow panorama cannot hold the full dossier; keep it in document flow. */
@@ -545,3 +551,39 @@
 #squad-stock .depot-rack-quality{margin-left:3px;font-size:.8em;line-height:1}
 #squad-stock .depot-rack-quality[data-quality=tuned]{color:#8fe0a5;text-shadow:0 0 4px #5fb07a}
 #squad-stock .depot-rack-quality[data-quality=faulty]{color:#f09a86;text-shadow:0 0 4px #b85a47}
+
+/* Click-open inspection card: preserve the live serial record and all its
+   controls, but let the selected unit and its primary game metrics lead. */
+@media(min-width:901px) and (min-height:620px){
+ #squad-stock #stock-list .depot-rack-scene[data-rack-inspecting=true] #depot-shelf-weapons:not([hidden]){
+  left:auto;right:1%;top:8px;bottom:auto;width:min(61%,580px);
+  max-height:calc(100% - 16px);border-radius:8px;overscroll-behavior:contain;
+  box-shadow:0 12px 36px #000b,0 0 0 1px #b6a47622;
+ }
+}
+#squad-stock #stock-list [data-inspection-mode=single] .depot-service-selected:has(> .depot-individual-preview){
+ display:grid;grid-template-columns:minmax(0, .85fr) minmax(0, 1.15fr);
+ align-items:start;gap:6px 10px;border-left:0;padding-left:0;
+}
+#squad-stock #stock-list [data-inspection-mode=single] .depot-service-selected:has(> .depot-individual-preview)>*{grid-column:1/-1;min-width:0;}
+#squad-stock #stock-list [data-inspection-mode=single] .depot-service-selected>.depot-individual-preview{
+ grid-column:1;grid-row:2/span 2;align-self:stretch;justify-self:stretch;
+ width:100%;height:auto;min-height:104px;max-height:160px;
+ border:1px solid #53604b;border-radius:4px;background-color:#101810;
+}
+#squad-stock #stock-list [data-inspection-mode=single] .depot-service-selected>.depot-rack-facts{display:contents;}
+#squad-stock #stock-list [data-inspection-mode=single] .depot-service-selected>.depot-rack-facts>*{grid-column:1/-1;min-width:0;}
+#squad-stock #stock-list [data-inspection-mode=single] .depot-service-selected>.depot-rack-facts>.depot-facts-heading:first-child{
+ grid-column:2;grid-row:2;margin:0;
+}
+#squad-stock #stock-list [data-inspection-mode=single] .depot-service-selected>.depot-rack-facts>.depot-facts-grid:first-of-type{
+ grid-column:2;grid-row:3;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;
+}
+#squad-stock #stock-list [data-inspection-mode=single] .depot-service-selected .depot-facts-cell{padding:5px 7px;}
+#squad-stock #stock-list [data-inspection-mode=single] .depot-service-selected .depot-facts-cell dd{font-size:.85rem;}
+#squad-stock #stock-list [data-inspection-mode=single] .depot-service-selected>.depot-rack-facts .depot-parts-list{grid-template-columns:minmax(0,1fr);}
+#squad-stock #stock-list [data-inspection-mode=single] .depot-service-selected>.depot-rack-facts .depot-reference-facts{margin-top:0;}
+@media(max-width:360px){
+ #squad-stock #stock-list [data-inspection-mode=single] .depot-service-selected:has(> .depot-individual-preview){gap:5px;}
+ #squad-stock #stock-list [data-inspection-mode=single] .depot-service-selected .depot-facts-cell{padding:4px;}
+}

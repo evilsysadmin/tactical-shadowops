@@ -9,7 +9,14 @@ export const APPROVED_RACK_ART=Object.freeze({});
 // Art authored for the stock room: the mounted rack and the unit inspection.
 // The operative dossier keeps its own renderer.
 const RACK_ART_ROOT='https://pub-f0be1794299649a098887e77cc80047e.r2.dev/art/armory/rack-sprites/v1/';
-export const RACK_DISPLAY_ART=Object.freeze(Object.fromEntries(['glock17','p226','mp5'].map(id=>[id,RACK_ART_ROOT+id+'-rack-v1.webp'])));
+// Bundled cutouts ship with the game, in the same 480 x 256 frame as the remote ones.
+const LOCAL_RACK_ART=(import.meta.env?.BASE_URL||'/')+'art/weapons/rack/';
+export const RACK_DISPLAY_ART=Object.freeze({
+ ...Object.fromEntries(['glock17','p226','mp5'].map(id=>[id,RACK_ART_ROOT+id+'-rack-v1.webp'])),
+ uzi:LOCAL_RACK_ART+'uzi-rack-v1.webp',
+ sidearm:LOCAL_RACK_ART+'beretta92-rack-v1.webp',
+ 'beretta-92fs-22':LOCAL_RACK_ART+'beretta92-rack-v1.webp'
+});
 const TRANSPARENT_RACK_ART=Object.freeze({
  kyonshang:'raven-mp25.png',
  'rata-9':'skorpion-vz-61.png',

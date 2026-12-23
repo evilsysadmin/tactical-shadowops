@@ -1,0 +1,16 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {RACK_DISPLAY_ART} from '../src/rackWeaponArt.js';
+import {weaponDefinition} from '../src/loadout.js';
+test('bundled rack cutouts exist, are transparent WebP and fill the shared 480 x 256 frame',()=>{
+ const local=Object.entries(RACK_DISPLAY_ART).filter(([,url])=>url.startsWith('/art/'));
+ assert.deepEqual(local.map(([id])=>id).sort(),['beretta-92fs-22','sidearm','uzi']);
+ for(const [id,url] of local){
+  assert.ok(weaponDefinition(id),id);
+  const file=readFileSync(new URL('../public'+url,import.meta.url));
+  assert.equal(file.toString('latin1',8,16),'WEBPVP8X');
+  assert.ok(file[20]&0x10,'alpha channel');
+  assert.deepEqual([file.readUIntLE(24,3)+1,file.readUIntLE(27,3)+1],[480,256]);
+ }
+});

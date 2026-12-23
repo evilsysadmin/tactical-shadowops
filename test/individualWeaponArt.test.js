@@ -108,11 +108,11 @@ test('all pistol sprites use refined contrast accents without changing cosmetic 
 
 import {RACK_DISPLAY_ART,rackVisualIdentity,mountRackDisplayArt} from '../src/rackWeaponArt.js';
 test('authored rack art is model-specific and never changes the dossier renderer',()=>{
- assert.deepEqual(Object.keys(RACK_DISPLAY_ART),['glock17','p226','mp5']);
+ assert.deepEqual(Object.keys(RACK_DISPLAY_ART),['glock17','p226','mp5','uzi','sidearm','beretta-92fs-22']);
  for(const id of Object.keys(RACK_DISPLAY_ART)){
   const identity=rackVisualIdentity(id);
   assert.equal(identity.art,null);
-  assert.ok(RACK_DISPLAY_ART[id].endsWith('/'+id+'-rack-v1.webp'));
+  assert.ok(RACK_DISPLAY_ART[id].endsWith('/'+({sidearm:'beretta92','beretta-92fs-22':'beretta92'}[id]??id)+'-rack-v1.webp'));
   assert.equal(weaponAppearancePreview(id,identity.family,7).overlay,individualWeaponSprite(id,7).svg);
  }
 });
@@ -134,7 +134,7 @@ test('physical rack keeps its SVG on failure and authored art wins either load o
   assert.equal(sprite.dataset.artState,['error','invalid-size'].includes(order)?'individual':'model');
  }
  const unknown=fixture();mountRackDisplayArt(unknown.sprite,rackVisualIdentity(null),7);assert.equal(unknown.children.length,0);
- const missing=fixture();mountRackDisplayArt(missing.sprite,rackVisualIdentity('uzi'),7);assert.equal(missing.children.length,2);
+ const missing=fixture();mountRackDisplayArt(missing.sprite,rackVisualIdentity('p90'),7);assert.equal(missing.children.length,2);
  for(const [id,file] of [['kyonshang','raven-mp25.png'],['rata-9','skorpion-vz-61.png'],['star-bm','star-bm.png']]){
   const {sprite,children}=fixture();mountRackDisplayArt(sprite,rackVisualIdentity(id),7);
   assert.equal(children.length,3);const image=children[2];assert.ok(image.src.endsWith('/'+file));

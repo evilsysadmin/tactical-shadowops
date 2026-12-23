@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {mainMenuSummary,shouldShowMainMenu,markMainMenuSeen,skipMainMenuOnce,freshStartPending,MENU_SEEN_KEY,FRESH_START_KEY,FRESH_START_TTL} from '../src/mainMenu.js';
+import {mountMainMenu,mainMenuSummary,shouldShowMainMenu,markMainMenuSeen,skipMainMenuOnce,freshStartPending,MENU_SEEN_KEY,FRESH_START_KEY,FRESH_START_TTL} from '../src/mainMenu.js';
 import {ECONOMY_KEY} from '../src/economy.js';
 const store=(entries={})=>{const m=new Map(Object.entries(entries));return {getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,String(v)),removeItem:k=>m.delete(k),map:m};};
 test('a brand-new squad has no progress; a played one summarises funds, renown and operations',()=>{
@@ -46,4 +46,22 @@ test('after a new game the cloud boot replaces the account copy without asking, 
  assert.deepEqual(saves,[[5,{version:1,slots:{}}]]);
  assert.equal(local.map.has(FRESH_START_KEY),false);
  boot.stop();
+});
+
+test('the new-game confirmation announces the account-save consequence and focuses Cancel',()=>{
+ let active=null;
+ const make=tag=>({tag,children:[],dataset:{},attrs:{},hidden:false,
+  append(...children){this.children.push(...children);},
+  setAttribute(name,value){this.attrs[name]=value;},
+  addEventListener(){},showModal(){},focus(){active=this;}
+ });
+ const doc={createElement:make,body:make('body')};
+ const {dialog}=mountMainMenu(doc,{summary:{hasProgress:true,balance:100,reputation:0,operations:1}});
+ const [, ,actions,confirm]=dialog.children[0].children;
+ actions.children[1].onclick();
+ assert.equal(confirm.hidden,false);
+ assert.equal(active.dataset.menuAction,'cancel-new-game');
+ const describedBy=confirm.attrs['aria-describedby'];
+ const warning=describedBy&&confirm.children.find(child=>child.id===describedBy);
+ assert.match(warning?.textContent??'',/tu cuenta.*se sustituye/);
 });

@@ -27,7 +27,9 @@ Mismo prefijo R2, ocho tarjetas WebP de 440 × 440: `pistol-optic.webp`, `pistol
 Mismo prefijo R2: `supply-surplus-v1.webp`, `supply-standard-v1.webp`, `supply-premium-v1.webp`, `supply-jammer-v1.webp`. Cuatro ilustraciones transparentes de 440 × 440; los lotes de igual calidad comparten imagen. Los props CSS/SVG originales permanecen visibles hasta que carga el WebP y ante error o `VITE_WEAPON_ART_BASE=off`. El probe comprueba los cuatro assets junto con los existentes. No incluir los binarios en Git. Publicar las cuatro imágenes en R2 antes de fusionar la activación.
 
 ## Ilustraciones de modelos identificados
-Las imágenes de Glock 17, Beretta 92 y Raven Arms MP-25 se incluyen localmente y aparecen en las vistas del inventario, armería y briefing. Los modelos Jennings J-22, Rossi Model 68, Škorpion vz. 61, Star BM y Beretta 81 Cheetah apuntan a sprites WebP 1216 × 856 en `models/` dentro del prefijo R2 de arriba. El resolver común conserva la ilustración del arma de serie y describe los accesorios por separado.
+Las imágenes de Glock 17 y Beretta 92 se incluyen localmente y aparecen en las vistas del inventario, armería y briefing. Los modelos Jennings J-22, Rossi Model 68, Škorpion vz. 61, Star BM y Beretta 81 Cheetah apuntan a sprites WebP 1216 × 856 en `models/` dentro del prefijo R2 de arriba. El resolver común conserva la ilustración del arma de serie y describe los accesorios por separado.
+
+Las fichas de P226, Raven MP-25 y Uzi apuntan a `models/p226.png`, `models/raven-mp25.png` y `models/uzi.png` respectivamente. El usuario confirmó su subida a R2; la disponibilidad pública y la revisión visual siguen pendientes de comprobación. El expositor del armero conserva su propio arte.
 
 - `models/jennings-j-22.webp`
 - `models/rossi-model-68.webp`

@@ -25,9 +25,11 @@ const LOCAL_MODEL_ART=Object.freeze({
  'glock17-22':Object.freeze({path:'supplied/glock17.png',label:'Glock 17 Gen5',width:1216,height:832,baseOnly:true}),
  sidearm:Object.freeze({path:'supplied/beretta92.png',label:'Beretta 92',width:1216,height:832}),
  'beretta-92fs-22':Object.freeze({path:'supplied/beretta92.png',label:'Beretta 92 FS',width:1216,height:832,baseOnly:true}),
- kyonshang:Object.freeze({path:'generated/raven-mp25-img2img-6.png',label:'Raven Arms MP-25',width:1216,height:856})
 });
 const R2_MODEL_ART=Object.freeze({
+ p226:Object.freeze({file:'models/p226.png',label:'SIG Sauer P226',width:1536,height:1024}),
+ kyonshang:Object.freeze({file:'models/raven-mp25.png',label:'Raven Arms MP-25',width:1536,height:1024}),
+ uzi:Object.freeze({file:'models/uzi.png',label:'Uzi',width:1774,height:887}),
  'cobre-9':Object.freeze({file:'models/jennings-j-22.webp',label:'Jennings J-22'}),
  'torque-38':Object.freeze({file:'models/rossi-model-68.webp',label:'Rossi Model 68'}),
  'rata-9':Object.freeze({file:'models/skorpion-vz-61.webp',label:'Škorpion vz. 61'}),
@@ -38,7 +40,7 @@ export function weaponArt(id,base=import.meta.env?.VITE_WEAPON_ART_BASE||DEFAULT
  const family=weaponDefinition(id)?.category;
  if(!base||base==='off')return null;
  const model=Object.hasOwn(R2_MODEL_ART,id)?R2_MODEL_ART[id]:null;
- if(family&&model)return {family,label:model.label,width:1216,height:856,url:base.replace(/\/+$/,'')+'/'+model.file,modelIllustration:true,remoteModelIllustration:true};
+ if(family&&model)return {family,label:model.label,width:model.width??1216,height:model.height??856,url:base.replace(/\/+$/,'')+'/'+model.file,modelIllustration:true,remoteModelIllustration:true};
  const local=Object.hasOwn(LOCAL_MODEL_ART,id)?LOCAL_MODEL_ART[id]:null;
  if(family&&local)return {family,label:local.label,width:local.width,height:local.height,url:(import.meta.env?.BASE_URL||'/')+'art/weapons/'+local.path,modelIllustration:true,...(local.baseOnly?{baseOnly:true}:{})};
  const asset=family&&Object.hasOwn(FAMILY_ART,family)?(Object.hasOwn(MODEL_FAMILY_VARIANTS,id)?MODEL_FAMILY_VARIANTS[id]:FAMILY_ART[family]):null;

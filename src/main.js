@@ -1,3 +1,4 @@
+error: could not lock config file /home/sysadmin/.gitconfig: Read-only file system
 import {patrolHesitating} from './guardMorale.js';
 import {activePowerEvent} from './ambientEvent.js';
 import {intelAvailable,intelExpired,intelRoundsRemaining,intelHidden} from './intelWindow.js';
@@ -9,7 +10,7 @@ import {mercenaryBoard,campaignLocked,campaignLockedBrief} from './mercenaryCamp
 import {storyDossierCopy,clientDossierCopy,narrativeSignal,createClientHistory,contractOutcomeTransmission} from './mercenaryDossiers.js';
 import {visibleRescue,rescueAtPoint,rescueFieldOrders,drawRescueTarget} from './rescueField.js';
 import {unmetContractRequirements} from './mercenaryContractRequirements.js';
-import {SIDE_JOBS,sideJobOffers,sideJobQuote,sideJobClosure,sideJobConflict,sideJobConflictWarning} from './mercenarySideJobs.js';
+import {SIDE_JOBS,sideJobOffers,recommendedSideJob,sideJobQuote,sideJobClosure,sideJobConflict,sideJobConflictWarning} from './mercenarySideJobs.js';
 import {resolveSideJobSelection,sideJobLaunchUrl,sideJobSaveMatches,sideJobSettlement} from './mercenaryMissionContext.js';
 import {isLegacyRealtimeSave,archiveLegacyRealtime} from './legacyRealtimeSave.js';
 import {sessionLocked,verifySessionNavigation} from './sessionSuspension.js';
@@ -936,6 +937,9 @@ function refreshMercenaryHub(wallet){
  const board=mercenaryBoard(campaignRecord,wallet),offers=sideJobOffers(wallet),rep=wallet.mercenary?.reputation??0,advance=wallet.mercenaryFinance?.advance;
  const status='Fondos: '+wallet.balance+' CR · Reputación: '+rep+'/100'+(wallet.mercenaryFinance?.debt?' · Deuda: '+wallet.mercenaryFinance.debt+' CR':'');
  el('hub-company-status').textContent=status;
+ const recommendation=recommendedSideJob(wallet),recommendationText=el('hideout-recommendation-text');
+ recommendationText.textContent=advance?'Hay un anticipo pendiente. Consulta los encargos para continuar.':recommendation?recommendation.client+' · '+recommendation.title+' · '+recommendation.pay+' CR. '+recommendation.brief:'No quedan encargos disponibles por ahora.';
+ el('hideout-recommendation-action').hidden=!recommendation&&!advance;
  const chapter=el('hub-chapter'),chapterList=el('hub-chapter-progress');
  const label=board.kind==='main'?'CAPÍTULO '+String(board.stage+1).padStart(2,'0')+' / '+String(CAMPAIGN_STAGES.length).padStart(2,'0')+' · '+board.title:board.kind==='followup'?'EPÍLOGO · '+board.title:board.kind==='decision'?'DECISIÓN PENDIENTE':'EXPEDIENTE CERRADO';
  chapter.textContent=label;
@@ -1413,6 +1417,7 @@ el('open-contract-board').onclick=()=>openMarket('contracts');
  el('hub-open-operations').onclick=()=>showOperations(true);
  el('hub-return-hideout').onclick=()=>showOperations(false);
  el('hub-open-comms').onclick=()=>openMarket('contracts');
+ el('hideout-recommendation-action').onclick=()=>openMarket('contracts');
  const personnel=createPersonnelView(el,()=>({roster:readRoster(deploymentStorage()),career:readCareer(deploymentStorage()),wallet:readEconomy(deploymentStorage())}),{
   quote:id=>briefing&&!personnelResumeBlocked?quoteStoredCompanyHire(deploymentStorage(),id):{ok:false},
   confirm:message=>window.confirm(message),

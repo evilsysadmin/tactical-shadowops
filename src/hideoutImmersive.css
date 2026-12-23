@@ -1,3 +1,4 @@
+error: could not lock config file /home/sysadmin/.gitconfig: Read-only file system
 
 /* The hideout is the room, not a photograph within the old mission backdrop.
    Scope all layout changes to HQ home; operations, briefing and field retain their layouts. */
@@ -77,3 +78,8 @@ body[data-deployment=selection]:has(#hub-hideout-panel:not([hidden])) #hub-utili
   55%,100%{outline:1.5px solid #f0dfb800;outline-offset:15px}
  }
 }
+
+.hideout-recommendation{position:relative;z-index:2;align-self:flex-start;max-width:min(440px,100%);margin:8px 0;padding:10px 12px;border-left:2px solid #c5aa70;background:#101b1be8;color:#e8dfcb;pointer-events:auto}
+.hideout-recommendation small{color:#d9bd81;font-size:10px;letter-spacing:.1em}
+.hideout-recommendation p{margin:5px 0;font-size:12px;line-height:1.4}
+.hideout-recommendation button{min-height:32px;font-size:12px}

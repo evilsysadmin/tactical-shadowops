@@ -57,16 +57,33 @@ function reportArtworkFailure(request){
  reportedArtworkFailures.add(key);
  console.log('Unexpected WebP request failure:',url,error);
 }
+const selectedShard=process.env.TACTICAL_BROWSER_SHARD??'all';
+const shards=['field','stock','scenarios'];
+if(selectedShard!=='all'&&!shards.includes(selectedShard))throw Error('Unknown TACTICAL_BROWSER_SHARD: '+selectedShard);
+const runShard=name=>selectedShard==='all'||selectedShard===name;
+const shardStarted=Date.now();
+let nexoArtChecked=false;
+async function ensureNexoRoomArt(){
+ if(nexoArtChecked)return nexoRoomArt;
+ nexoArtChecked=true;
+ try{
+  const response=await fetch(DEFAULT_MARKET_ART,{signal:AbortSignal.timeout(6000)});
+  if(response.ok&&response.headers.get('content-type')?.startsWith('image/webp')){
+   const data=Buffer.from(await response.arrayBuffer());
+   if(data.length<=8*1024*1024&&data.subarray(0,4).toString()==='RIFF'&&data.subarray(8,12).toString()==='WEBP')nexoRoomArt=data;
+  }else await response.body?.cancel();
+ }catch(error){console.warn('Nexo real art unavailable:',error.name);}
+ return nexoRoomArt;
+}
 const url='http://127.0.0.1:4173';
 const server=spawn(process.execPath,['node_modules/vite/bin/vite.js','preview','--host','127.0.0.1','--port','4173','--strictPort'],{stdio:'inherit'});
 let browser;
 try{
  for(let i=0;i<60;i++){try{if((await fetch(url)).ok)break;}catch{}if(i===59)throw Error('Preview unavailable');await new Promise(r=>setTimeout(r,250));}
  browser=await chromium.launch({args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
- let page=await browser.newPage({viewport:{width:1280,height:1000}});
- // Automation never meets random jams: the smoke checks flows, not luck.
- // Documents without storage (opaque origins) simply skip it.
- await page.addInitScript(()=>{try{sessionStorage.setItem('tactical-shadowops.reliable-ammo.v1','1');}catch{}});
+ // browser.newPage internally calls newContext. Create the real first-visit
+ // page BEFORE patching either one with the returning-player init script.
+ const firstVisitPage=runShard('field')?await browser.newPage({viewport:{width:1280,height:1000}}):null;
  // Only this first page meets the title screen; every other page and
  // context opens straight into the game, as a returning player in a tab.
  const skipMainMenu=()=>{try{sessionStorage.setItem('tactical-shadowops.reliable-ammo.v1','1');}catch{}if(sessionStorage.getItem('tactical-shadowops.main-menu.v1')===null)sessionStorage.setItem('tactical-shadowops.main-menu.v1','seen');};
@@ -80,13 +97,35 @@ try{
   await subject.addInitScript(()=>{if(sessionStorage.getItem('tactical-shadowops.desktop-hud.v1')===null)sessionStorage.setItem('tactical-shadowops.desktop-hud.v1','visible');});
   return subject;
  };
+ const errors=[];
+ await mkdir('artifacts',{recursive:true});
+ // The common deterministic fixture does not depend on a gameplay page.
+ const fixturePage=await nativeNewPage();
+ let png;
+ try{
+ png=await fixturePage.evaluate(()=>{const c=document.createElement('canvas');c.width=c.height=1254;const ctx=c.getContext('2d');for(let i=0;i<16;i++){ctx.fillStyle=i%2?'#519caa':'#ce9362';ctx.fillRect((i%4)*313+80,Math.floor(i/4)*313+85,140,140);}return c.toDataURL('image/png').split(',')[1];});
+ }finally{await fixturePage.close();}
+ async function prepare(target){if(await target.locator('#briefing-prepare').isVisible())await target.locator('#briefing-prepare').click();}
+ async function returnToBriefing(target){if(await target.locator('#briefing-mission-return').isVisible())await target.locator('#briefing-mission-return').click();}
+ async function assertPreparationFits(target,ids,cta,description){
+  const fit=await target.evaluate(({ids,cta})=>{
+   const rect=id=>document.getElementById(id).getBoundingClientRect(),screen=document.getElementById('mission-briefing'),footer=rect(cta),actions=screen.querySelector('.briefing-actions').getBoundingClientRect();
+   return {outerOverflow:document.scrollingElement.scrollHeight-document.scrollingElement.clientHeight,innerOverflow:screen.scrollHeight-screen.clientHeight,height:innerHeight,width:innerWidth,footer:footer.bottom,ctaTop:actions.top,contentBottom:Math.max(...ids.map(id=>rect(id).bottom))};
+  },{ids,cta});
+  assert.ok(fit.outerOverflow<=2&&fit.innerOverflow<=2&&fit.footer<=fit.height+1&&fit.contentBottom<=fit.ctaTop+1,description+' fits '+JSON.stringify(fit));
+ }
+ if(runShard('field')){
+  let page=firstVisitPage;
+ // Automation never meets random jams: the smoke checks flows, not luck.
+ // Documents without storage (opaque origins) simply skip it.
+ await page.addInitScript(()=>{try{sessionStorage.setItem('tactical-shadowops.reliable-ammo.v1','1');}catch{}});
  await page.addInitScript(()=>{
   const NativeAudioContext=window.AudioContext;
   window.AudioContext=class extends NativeAudioContext{
    constructor(...args){super(...args);window.smokeGameAudio=this;}
   };
  });
- const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ page.on('pageerror',e=>errors.push(e.message));
  page.on('console',m=>{if(m.type()==='warning'&&m.text().includes('[sprites]'))console.log(m.text());});
  page.on('requestfailed',reportArtworkFailure);
  // Probe the public endpoint independently of browser CORS enforcement.
@@ -165,8 +204,6 @@ try{
  await gameAudioState('running');
  await setVolume('music',40);
  async function enterBriefing(){if(!await page.locator('#free-operations').evaluate(e=>e.open))await page.locator('#free-operations > summary').click();await page.locator('#open-briefing').click();assert.ok(await page.locator('#mission-briefing').isVisible());await assertNoTacticalView();}
- async function prepare(target){if(await target.locator('#briefing-prepare').isVisible())await target.locator('#briefing-prepare').click();}
- async function returnToBriefing(target){if(await target.locator('#briefing-mission-return').isVisible())await target.locator('#briefing-mission-return').click();}
  async function deploy(){if(await page.locator('#mission-selection').isVisible())await enterBriefing();await prepare(page);if(await page.locator('#deploy-squad').isVisible()){await prepare(page);await page.locator('#deploy-squad').click();await canvas.waitFor({state:'visible'});assert.equal(await page.locator('.ops-shell').getAttribute('aria-hidden'),'false');assert.equal(await page.locator('.ops-shell').evaluate(e=>e.inert),false);}}
  await assertNoTacticalView();
  // The narrative and first paid contract are the primary visible actions.
@@ -284,13 +321,6 @@ try{
  await page.keyboard.press('KeyC');await page.keyboard.press('KeyO');assert.equal(await page.locator('#unit-ap-0').textContent(),'6/6 AP');assert.equal(await page.locator('#unit-state-0').textContent(),'Listo');
  // Each collapsed preparation view fits the desktop, including the complete
  // mission dossier (not just the map) and the equipment/logistics desk.
- async function assertPreparationFits(target,ids,cta,description){
-  const fit=await target.evaluate(({ids,cta})=>{
-   const rect=id=>document.getElementById(id).getBoundingClientRect(),screen=document.getElementById('mission-briefing'),footer=rect(cta),actions=screen.querySelector('.briefing-actions').getBoundingClientRect();
-   return {outerOverflow:document.scrollingElement.scrollHeight-document.scrollingElement.clientHeight,innerOverflow:screen.scrollHeight-screen.clientHeight,height:innerHeight,width:innerWidth,footer:footer.bottom,ctaTop:actions.top,contentBottom:Math.max(...ids.map(id=>rect(id).bottom))};
-  },{ids,cta});
-  assert.ok(fit.outerOverflow<=2&&fit.innerOverflow<=2&&fit.footer<=fit.height+1&&fit.contentBottom<=fit.ctaTop+1,description+' fits '+JSON.stringify(fit));
- }
  for(const [width,height] of [[1280,720],[1440,800],[1728,830],[1920,1080]]){
   await page.setViewportSize({width,height});
   await returnToBriefing(page);
@@ -369,7 +399,6 @@ try{
  }
  // Test texture loading/rendering independently of external network and CORS.
  // A synthetic PNG is deliberately used only as a fixture, never as game art.
- const png=await page.evaluate(()=>{const c=document.createElement('canvas');c.width=c.height=1254;const ctx=c.getContext('2d');for(let i=0;i<16;i++){ctx.fillStyle=i%2?'#519caa':'#ce9362';ctx.fillRect((i%4)*313+80,Math.floor(i/4)*313+85,140,140);}return c.toDataURL('image/png').split(',')[1];});
  await page.route(pattern,route=>route.fulfill({status:200,contentType:'image/png',headers:{'access-control-allow-origin':'*'},body:Buffer.from(png,'base64')}));
  await freshReload();
  await page.waitForFunction(()=>document.querySelector('#game')?.dataset.spriteState==='premium',{}, {timeout:15000});
@@ -1499,20 +1528,15 @@ try{
  // A fresh context isolates stock purchases from the earlier weapon wallet assertions.
  // Release the completed desktop WebGL scene before opening another context.
  await page.close();
+  if(assetState!=='premium'){console.warn('::warning::Live R2 artwork unavailable; see HTTP/CORS diagnostics. Deterministic premium and outage tests remain mandatory.');if(process.env.REQUIRE_LIVE_SPRITES==='1')assert.equal(assetState,'premium');}
+  console.log('TACTICAL_BROWSER_SHARD_PASSED field');
+ }
+ if(runShard('stock')){
  const stockPage=await fullHudPage({viewport:{width:390,height:844}});
  try{
   stockPage.on('pageerror',e=>errors.push(e.message));
   let marketArtAvailable=false;
-  // Try the canonical WebP once; never make external art availability a test gate.
-  let roomArt=null;
-  try{
-   const response=await fetch(DEFAULT_MARKET_ART,{signal:AbortSignal.timeout(6000)});
-   if(response.ok&&response.headers.get('content-type')?.startsWith('image/webp')){
-    const data=Buffer.from(await response.arrayBuffer());
-    if(data.length<=8*1024*1024&&data.subarray(0,4).toString()==='RIFF'&&data.subarray(8,12).toString()==='WEBP')roomArt=data;
-   }else await response.body?.cancel();
-  }catch(error){console.warn('Nexo real art unavailable:',error.name);}
-  nexoRoomArt=roomArt;
+   const roomArt=await ensureNexoRoomArt();
   const roomSource=roomArt?'r2':'fixture';
   await stockPage.route('**/market-bg.webp',route=>marketArtAvailable?route.fulfill({status:200,contentType:roomArt?'image/webp':'image/png',body:roomArt??Buffer.from(png,'base64')}):abortArtworkFixture(route));
   await stockPage.goto(url,{waitUntil:'domcontentloaded'});
@@ -2011,6 +2035,10 @@ try{
   if(!await stockPage.locator('#free-operations').evaluate(e=>e.open))await stockPage.locator('#free-operations > summary').click();await stockPage.locator('#open-briefing').click();await prepare(stockPage);assert.ok(await stockPage.locator('#deploy-squad').isDisabled());
   assert.match(await stockPage.locator('#briefing-stock-audit').textContent(),/Plantilla no disponible/);
  }finally{await stockPage.close();}
+  console.log('TACTICAL_BROWSER_SHARD_PASSED stock');
+ }
+ if(runShard('scenarios')){
+  await ensureNexoRoomArt();
  // Exercise a real search from a deterministic saved mission, not just the empty dossier.
  const lootPage=await fullHudPage({viewport:{width:1280,height:800}});
  try{
@@ -3474,9 +3502,11 @@ try{
   await docksPage.locator('#abort-mission').waitFor({state:'visible'});
  }finally{await docksPage.close();}
  await assertStagingAccountBrowser(browser);
+  console.log('TACTICAL_BROWSER_SHARD_PASSED scenarios');
+ }
  assert.deepEqual(errors,[]);
- if(assetState!=='premium'){console.warn('::warning::Live R2 artwork unavailable; see HTTP/CORS diagnostics. Deterministic premium and outage tests remain mandatory.');if(process.env.REQUIRE_LIVE_SPRITES==='1')assert.equal(assetState,'premium');}
- console.log('Browser smoke passed: render, canvas selection, camera, pause, restart, mobile layout');
+ if(selectedShard==='all')console.log('Browser smoke passed: render, canvas selection, camera, pause, restart, mobile layout');
+ console.log('TACTICAL_BROWSER_SMOKE_COMPLETE shard='+selectedShard+' elapsed_seconds='+Math.round((Date.now()-shardStarted)/1000));
 }finally{
  console.log('Intentional WebP fixture aborts:',fixtureAbortCount);
  await browser?.close();server.kill();

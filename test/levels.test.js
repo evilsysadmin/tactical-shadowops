@@ -6,7 +6,7 @@ import {makeSim} from '../src/sim.js';
 import {SCENARIOS} from '../src/scenarios.js';
 const raw=name=>JSON.parse(readFileSync(new URL('../src/maps/'+name+'.json',import.meta.url)));
 test('every map file parses into a playable scenario',()=>{
- assert.deepEqual(LEVELS.map(l=>l.id),['black-envelope','warehouse-v1','lab-v1','consulate-v1','hotel-v1','bank-v1','docks-v1','warehouse-expanded-v1','biker-club-v1','mall-v1','barracks-v1','villa-v1']);
+ assert.deepEqual(LEVELS.map(l=>l.id),['black-envelope','warehouse-v1','lab-v1','consulate-v1','hotel-v1','bank-v1','docks-v1','warehouse-expanded-v1','biker-club-v1','mall-v1','barracks-v1','villa-v1','desert-town-v1','mountain-fort-v1','sahel-mine-v1']);
  for(const level of LEVELS){
   const sim=makeLevel(level,makeSim);
   assert.equal(sim.scenario,level.id);assert.equal(sim.level,level);

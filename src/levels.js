@@ -24,6 +24,9 @@ import consulate from './maps/consulate.json' with {type:'json'};
 import hotel from './maps/hotel.json' with {type:'json'};
 import bank from './maps/bank.json' with {type:'json'};
 import docks from './maps/docks.json' with {type:'json'};
+import desertTown from './maps/desert-town.json' with {type:'json'};
+import mountainFort from './maps/mountain-fort.json' with {type:'json'};
+import sahelMine from './maps/sahel-mine.json' with {type:'json'};
 
 const LEGEND=new Set(['#','.','+','F','E','D']);
 const FRAMES=new Set(['largeDesk','desk','cabinet','crate','dossier','lowCabinet','server']);
@@ -47,6 +50,7 @@ export function parseLevel(raw){
  const walkable=(x,y)=>['.','+','E','D'].includes(cell(Math.floor(x),Math.floor(y)));
  const intel=raw.intel??null;
  if(intel&&(!Number.isInteger(intel.x)||!Number.isInteger(intel.y)||cell(intel.x,intel.y)!=='.'||typeof intel.room!=='string'||!intel.room.trim()))fail('secondary intel needs a plain floor tile and room');
+ if(raw.combatZone!=null&&typeof raw.combatZone!=='boolean')fail('combatZone must be boolean');
  if(raw.requiresIntel!=null&&typeof raw.requiresIntel!=='boolean')fail('requiresIntel must be boolean');
  if(raw.requiresIntel===true&&!intel)fail('required intelligence needs an intel tile');
  if(intel?.expiresAtRound!=null&&(!Number.isSafeInteger(intel.expiresAtRound)||intel.expiresAtRound<5||raw.requiresIntel===true))fail('intel deadline requires an optional objective and a valid round');
@@ -93,7 +97,7 @@ export function parseLevel(raw){
  return deepFreeze({
   id,name:raw.name,title:raw.title,subtitle:raw.subtitle,button:raw.button,bestKey:raw.bestKey,
   objectiveRoom:raw.objectiveRoom,exitRoom:raw.exitRoom,intel:intel?{x:intel.x,y:intel.y,room:intel.room,...(intel.revealDevice?{revealDevice:intel.revealDevice}:{}),...(intel.roundsAfterPrimary!=null?{roundsAfterPrimary:intel.roundsAfterPrimary}:{}),...(intel.expiresAtRound!=null?{expiresAtRound:intel.expiresAtRound,...(intel.extensionDevice?{extensionDevice:intel.extensionDevice}:{})}:{})}:null,
-  ...(raw.requiresIntel===true?{requiresIntel:true}:{}),
+  ...(raw.requiresIntel===true?{requiresIntel:true}:{}),...(raw.combatZone===true?{combatZone:true}:{}),
   grid:[...grid],w,h,exit:exits[0],objective:dossiers[0],
   furniture:furniture.map(p=>({...p})),thinWalls:thinWalls.map(t=>({...t})),builtins:builtins.map(b=>({...b})),patrols:patrols.map(l=>l.map(p=>[...p])),
   operations:ops?{sites:ops.sites||[],extractions:ops.extractions||[],doors:ops.doors||[],reinforcements:ops.reinforcements||[]}:null,
@@ -104,7 +108,7 @@ export function parseLevel(raw){
  });
 }
 
-export const LEVELS=Object.freeze([parseLevel(blackEnvelope),parseLevel(warehouse),parseLevel(lab),parseLevel(consulate),parseLevel(hotel),parseLevel(bank),parseLevel(docks),parseLevel(warehouseExpanded),parseLevel(bikerClub),parseLevel(mall),parseLevel(barracks),parseLevel(villa)]);
+export const LEVELS=Object.freeze([parseLevel(blackEnvelope),parseLevel(warehouse),parseLevel(lab),parseLevel(consulate),parseLevel(hotel),parseLevel(bank),parseLevel(docks),parseLevel(warehouseExpanded),parseLevel(bikerClub),parseLevel(mall),parseLevel(barracks),parseLevel(villa),parseLevel(desertTown),parseLevel(mountainFort),parseLevel(sahelMine)]);
 // Black Envelope is the default for callers that pass no scenario id.
 export const BLACK_ENVELOPE=LEVELS[0];
 export const levelById=id=>LEVELS.find(l=>l.id===id)||null;
@@ -116,9 +120,10 @@ export function zoneAt(level,x,y){for(const z of level.zones)if(x>=z.x&&x<z.x+z.
 // makeSim is passed in to keep this module free of a sim.js import cycle
 // (sim.js reads lighting through environment.js, which reads levels).
 export function makeLevel(level,makeSim,{mode='realtime',rescue=null,contractRequiresIntel=false,encounterTier='professional',encounterSeed=0,civilians=[]}={}){
- const sim=makeSim(level.grid,{mode,civilians,rescue,encounterTier,encounterSeed,rescueOnly:!!rescue,vents:level.vents,furniture:level.furniture,security:level.security,objectiveTile:level.objective,exitTile:level.exit,patrols:level.patrols.map(l=>l.map(p=>[...p]))});
+ const sim=makeSim(level.grid,{mode,civilians,rescue,encounterTier,encounterSeed,rescueOnly:!!rescue,eliminateAll:level.combatZone===true&&mode==='turns'&&!rescue,vents:level.vents,furniture:level.furniture,security:level.security,objectiveTile:level.objective,exitTile:level.exit,patrols:level.patrols.map(l=>l.map(p=>[...p]))});
  sim.scenario=level.id;sim.level=level;
  if(rescue)sim.state.message='Localiza al informante, escóltalo y extrae a los tres con vida.';
+ else if(sim.state.eliminateAll)sim.state.message='Zona de combate: acabad con los '+sim.state.guards.length+' rivales y volved al punto de recogida.';
  else if(level.requiresIntel)sim.state.message='Recupera el expediente y la inteligencia requerida; después extrae a ambos agentes.';
  if(level.intel)sim.state.intel={x:level.intel.x+.5,y:level.intel.y+.5,room:level.intel.room,collected:false,...(mode==='turns'&&!rescue&&!level.requiresIntel&&level.intel.revealDevice?{revealDevice:level.intel.revealDevice}:{}),...(mode==='turns'&&!rescue&&!level.requiresIntel&&!contractRequiresIntel&&level.intel.roundsAfterPrimary?{roundsAfterPrimary:level.intel.roundsAfterPrimary}:{}),...(mode==='turns'&&!rescue&&!level.requiresIntel&&!contractRequiresIntel&&level.intel.expiresAtRound?{expiresAtRound:level.intel.expiresAtRound,...(level.intel.extensionDevice?{extensionDevice:level.intel.extensionDevice}:{})}:{})};
  // The evidence walks: it is on a bystander, not on a desk.

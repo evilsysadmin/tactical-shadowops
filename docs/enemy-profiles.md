@@ -44,3 +44,5 @@ Each seeded rival also rolls a rank in `src/enemyRanks.js`: rookie, veteran or e
 - Clients only offer rough contracts (`brute: true`), which also require rivals downed, and say why they called.
 - After every third settled operation, or when no rough work is left, one ordinary contract appears as a second choice. Completing it cleanly wipes the two oldest loud entries.
 - Helix follow-ups, a funded contract and the campaign stay available, so fame never blocks the story.
+
+Combat zones add the `warband` crew (Miliciano, Fanático, Señor de la guerra): see `docs/combat-zones-and-market.md`.

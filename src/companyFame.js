@@ -16,6 +16,8 @@ export function normalizeConduct(raw){
 export const isBrute=list=>loud(normalizeConduct(list))>=BRUTE_AT;
 // A clean delivery on borrowed trust also wipes the two oldest noisy entries.
 export function recordConduct(list,report,{redeemed=false}={}){
+ // Sent to a war as enforcers: making noise there is the job, not a habit.
+ if(report?.combatZone===true)return normalizeConduct(list);
  const next=[missionConduct(report),...normalizeConduct(list)];
  if(redeemed)for(let i=0;i<2;i++){const at=next.lastIndexOf('loud');if(at>=0)next.splice(at,1);}
  return normalizeConduct(next);
@@ -37,7 +39,7 @@ const LINES=Object.freeze({
 // Two offers from one client side by side should not say the same thing.
 const siblings=job=>job.line??0;
 export function fameNote(record,job){
- if(!job||!isBrute(record?.mercenary?.conduct)||job.branch)return null;
+ if(!job||!isBrute(record?.mercenary?.conduct)||job.branch||job.combat)return null;
  const kind=job.brute?'loud':'redemption',lines=LINES[kind][job.client];
  return lines?{kind,text:lines[((Number.isSafeInteger(record.settled)?record.settled:0)+siblings(job))%lines.length],...(kind==='redemption'?{hint:'Si lo cumplís limpio, vuestra fama mejora.'}:{})}:null;
 }

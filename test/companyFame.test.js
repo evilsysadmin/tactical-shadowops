@@ -17,23 +17,23 @@ test('a tidy company has no record, three noisy jobs of five make a brute, and i
 });
 test('rough contracts are hidden from everyone else and are all a brute gets',()=>{
  const normal=sideJobOffers({issued:3,settled:3,mercenary:{reputation:100}});assert.ok(normal.length&&normal.every(j=>!j.brute));
- const offers=sideJobOffers(brute(3));assert.ok(offers.length&&offers.every(j=>j.brute));
- for(const j of offers)assert.equal(fameNote(brute(3),j).kind,'loud');
+ const offers=sideJobOffers(brute(3));assert.ok(offers.length&&offers.every(j=>j.brute||j.combat));
+ for(const j of offers.filter(j=>j.brute))assert.equal(fameNote(brute(3),j).kind,'loud');
  for(let n=0;n<6;n++){const rook=SIDE_JOBS.filter(j=>j.brute&&j.client==='Rook').map(j=>fameNote(brute(n),j).text);assert.equal(new Set(rook).size,rook.length);}
  assert.equal(fameNote({settled:3,mercenary:{reputation:100}},normal[0]),null);
 });
 test('every third operation offers exactly one way back, with its own note',()=>{
- assert.equal(redemptionDue(5),true);const record=brute(5),calm=sideJobOffers(record).filter(j=>!j.brute);
+ assert.equal(redemptionDue(5),true);const record=brute(5),calm=sideJobOffers(record).filter(j=>!j.brute&&!j.combat);
  assert.equal(calm.length,1);assert.equal(fameNote(record,calm[0]).kind,'redemption');
 });
 test('running out of rough work never leaves a brute without offers',()=>{
- const closed=Object.fromEntries(SIDE_JOBS.filter(j=>j.brute).map((j,i)=>[j.id,{id:j.id,run:i+1,success:true,paid:1}]));
+ const closed=Object.fromEntries(SIDE_JOBS.filter(j=>j.brute||j.combat).map((j,i)=>[j.id,{id:j.id,run:i+1,success:true,paid:1}]));
  const offers=sideJobOffers(brute(6,16,{closed}));assert.equal(offers.length,1);assert.ok(!offers[0].brute);
 });
 const play=(record,id,report)=>{const job=SIDE_JOBS.find(j=>j.id===id),run=record.issued+1,bound=bindSideJob(record,{id,scenario:job.scenario},run);assert.ok(bound.ok);
  return settleSideJob({...record,issued:run,mercenary:bound.state},run,report,{id,scenario:job.scenario});};
 test('a clean redemption changes the reputation; a noisy one does not',()=>{
- const record=brute(5),id=sideJobOffers(record).find(j=>!j.brute).id;
+ const record=brute(5),id=sideJobOffers(record).find(j=>!j.brute&&!j.combat).id;
  const good=play(record,id,CLEAN);assert.ok(good.ok);assert.equal(isBrute(good.state.conduct),false);
  assert.equal(isBrute(play(record,id,LOUD).state.conduct),true);
 });

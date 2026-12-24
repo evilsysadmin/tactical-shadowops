@@ -4,7 +4,7 @@ import {fixerReputationGreeting,fixerGreeting,fixerTradeReply,fixerServiceGreeti
 test('NEXO greetings use verified wallet tiers with safe fallback',()=>{
  assert.match(fixerGreeting({balance:0}),/Ni un crédito/);
  assert.match(fixerGreeting({balance:100}),/Presupuesto ajustado/);
- assert.match(fixerGreeting({balance:1000}),/Bienvenido/);
+ assert.match(fixerGreeting({balance:1000}),/kilómetros/);
  assert.match(fixerGreeting({balance:1500}),/hay fondos/);
  for(const w of [null,{}, {balance:-1},{balance:'100'}])assert.match(fixerGreeting(w),/no confirma/);
 });

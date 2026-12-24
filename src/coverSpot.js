@@ -1,0 +1,32 @@
+// "Take cover behind this": pick the best side of a piece of furniture.
+// Only threats the caller already observes may influence the choice.
+import {destinationProtection} from './cover.js';
+const BEHIND=Object.freeze({desk:'tras la mesa',largeDesk:'tras la mesa',crate:'tras la caja',cabinet:'tras el archivador',lowCabinet:'tras el mueble',server:'tras el servidor'});
+export const coverPhrase=frame=>Object.hasOwn(BEHIND,frame)?BEHIND[frame]:'aquí';
+// options: standable spots around the object, {x,y,ap}; ap 0 is where one is.
+export function bestCoverSpot(geometry,threats,options){
+ let best=null;
+ for(const o of options){
+  const c=destinationProtection(geometry,o,threats,Infinity),guarded=c.partial+c.full;
+  if(threats.length&&!guarded)continue;
+  const row={...o,exposed:c.exposed,cover:!threats.length?'unknown':c.exposed?'some':c.partial?'partial':'full'};
+  if(!best||row.exposed<best.exposed||row.exposed===best.exposed&&(c.full>best.full||c.full===best.full&&row.ap<best.ap))best={...row,full:c.full};
+ }
+ return best;
+}
+const GRADE=Object.freeze({full:'total',partial:'parcial',some:'a medias'});
+export function coverLabel(plan){
+ if(!plan)return '';
+ if(plan.reason==='already')return 'Ya estás a cubierto';
+ if(plan.reason==='no-cover')return 'No te cubre';
+ if(plan.reason==='far')return 'Cobertura fuera de alcance';
+ return 'Cubrirse '+coverPhrase(plan.frame)+(GRADE[plan.cover]?' · '+GRADE[plan.cover]:'')+' · '+plan.ap+' AP';
+}
+// A small shield where the operative will end: whole, or half for partial.
+export function drawCoverShield(g,x,y,cover){
+ const color={full:0x81d6b9,partial:0x9ab9df,some:0xf0ac7e,unknown:0xd2e9e2}[cover]??0xd2e9e2;
+ const shape=[[-7,-8],[0,-10],[7,-8],[7,1],[0,10],[-7,1]].map(([dx,dy])=>({x:x+dx,y:y+dy}));
+ g.fillStyle(0x101a20,.8);g.fillPoints(shape,true);
+ g.fillStyle(color,.85);g.fillPoints(cover==='full'?shape:[shape[0],shape[1],shape[4],shape[5]],true);
+ g.lineStyle(2,color,1);g.strokePoints(shape,true,true);
+}

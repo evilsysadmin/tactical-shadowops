@@ -55,3 +55,8 @@ Record the authored artistic brief **before** requesting generation. Record the 
 - Method: local SDXL base, image to image over the recoloured guard sheet, denoise 0.6; background removed and cells placed locally.
 - Outcome: generated and integrated. Site guard, bodyguard, soldier, biker, office worker and dock worker reviewed in game; hotel staff, housekeeper and secretary reviewed only as sheets. Denoise 0.68 discarded for the women: rear views turned to face the camera.
 - Known limitations: a single standing pose; walking and falling reuse it.
+
+## Combat zone fighters and market contacts
+
+- `public/art/enemies/{militia,zealot,warlord}_idle_8.webp`: SDXL base 1.0 on a local ComfyUI, image to image from the recoloured guard sheet, denoise 0.6, seed 7, 36 steps, CFG 7.
+- `public/art/brokers/{chata,bastian,grillo,sable}.webp`: SDXL base 1.0 text to image, seed 11, 32 steps, CFG 6.5, resized to 384 px. Fictional people.

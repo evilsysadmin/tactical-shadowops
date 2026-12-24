@@ -1,3 +1,4 @@
+import {weaponConditionLabel} from './weaponInstances.js';
 import {createWeaponSerialView} from './weaponSerialView.js';
 import {SPECIAL_EDITION,specialOfferPlan,specialOfferAccessible} from './nexoSpecialEdition.js';
 import {armoryArtAccessory,createWeaponArt,createCatalogWeaponArt} from './weaponArt.js';
@@ -154,7 +155,7 @@ export function createArmoryView({getSim,getIndex,onChange,getWallet,buy,sell,bu
    card.append(head);const art=market?createCatalogWeaponArt(w.id):masked&&!knowledge.artId?null:createWeaponArt(w.id,document,'',armoryArtAccessory(w.id,fittedSlot));if(art){
     if(market)attachNexoInspection(art,w);
     card.append(art);
-   }if(market){card.append(marketPriceLabel(w.id,buyPlan.price,w.id===STARTER_WEAPON.id));if(w.id!==STARTER_WEAPON.id){const supply=document.createElement('small');supply.className='market-vendor-stock';supply.textContent=buyPlan.reason==='reputation'?'Nexo: acceso reservado':buyPlan.vendor?'Nexo: '+buyPlan.vendor+' disponibles':'Nexo: agotado';card.append(supply);}}if(market){card.append(stockLine,actions);}else{card.append(quick,stockLine);if(details)card.append(details);card.append(actions);}list.append(card);
+   }if(market){card.append(marketPriceLabel(w.id,buyPlan.price,w.id===STARTER_WEAPON.id));if(w.id!==STARTER_WEAPON.id){const supply=document.createElement('small');supply.className='market-vendor-stock';supply.textContent=buyPlan.reason==='reputation'?'Nexo: acceso reservado':buyPlan.vendor?'Nexo: '+buyPlan.vendor+' disponibles'+(Number.isSafeInteger(buyPlan.condition)?' · '+weaponConditionLabel(buyPlan.condition)+' '+buyPlan.condition+' %':''):'Nexo: agotado';card.append(supply);}}if(market){card.append(stockLine,actions);}else{card.append(quick,stockLine);if(details)card.append(details);card.append(actions);}list.append(card);
   }
   if(specialVisible){
    const offer=special.offer,weapon=weaponDefinition(offer.model),plan=special;

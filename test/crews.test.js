@@ -14,7 +14,7 @@ test('every crew post is a known profile with a real weapon, stable for one seed
  for(const [tier,pattern] of Object.entries(CREWS))for(const role of ['baseline','reinforcement'])for(let i=0;i<8;i++)for(const seed of [0,7,4821]){
   const e=createEnemyProfile(i,{tier,seed,role}),{id}=e.inventory.equipment[0];
   assert.ok(ids.includes(e.profile.id));
-  if(role==='baseline')assert.equal(e.profile.id,pattern[i%4]);
+  if(role==='baseline')assert.equal(e.profile.id,pattern[i%pattern.length]);
   assert.ok(weaponDefinition(id));assert.equal(e.inventory.roundsCaliber,weaponDefinition(id).caliber);
   assert.ok(Number.isInteger(e.inventory.weaponConditions[id][0]));
   assert.deepEqual(createEnemyProfile(i,{tier,seed,role}),e);
@@ -28,7 +28,7 @@ test('sites bring their own people; the campaign and the lab keep the elite deta
   assert.equal(encounterTier({scenario,campaignStage:0,reputation:rep}),'professional');
   assert.equal(encounterTier({scenario,followup:'cipher',reputation:rep}),'professional');
  }
- assert.deepEqual(SIDE_JOBS.filter(j=>j.crew).map(j=>[j.id,encounterTier({sideJob:j})]),[['rook-docks-debt','bikers'],['rook-docks-radio','bikers'],['rook-club-papers','bikers'],['rook-brute-club','bikers'],['rook-brute-docks','bikers']]);
+ assert.deepEqual(SIDE_JOBS.filter(j=>j.crew).map(j=>[j.id,encounterTier({sideJob:j})]),[['rook-docks-debt','bikers'],['rook-docks-radio','bikers'],['rook-club-papers','bikers'],['rook-brute-club','bikers'],['rook-brute-docks','bikers'],['mantis-war-town','warband'],['mantis-war-fort','warband'],['mantis-war-mine','warband']]);
  assert.equal(encounterTier({sideJob:SIDE_JOBS.find(j=>j.id==='cipher-bank-intel')}),'private');
 });
 test('crews deploy on their maps and survive a save; the briefing names them',()=>{

@@ -47,7 +47,7 @@ export function directionalIdlePose(key,pose,angle,loaded,profileId,family){
 // bodyguards and soldiers each have their own clothes. These sheets ship with the game (public/art/enemies)
 // and are requested only when a crew member is on the map.
 const CREW_ART=Object.freeze({thug:'street_thug','gang-soldier':'street_soldier',lieutenant:'street_lieutenant',
- 'private-guard':'private_guard',bodyguard:'bodyguard',soldier:'soldier',biker:'biker',
+ 'private-guard':'private_guard',bodyguard:'bodyguard',soldier:'soldier',biker:'biker',militia:'militia',zealot:'zealot',warlord:'warlord',
  'hotel-staff':'hotel_staff','office-worker':'office_worker','dock-worker':'dock_worker',housekeeper:'housekeeper',secretary:'secretary'});
 export const crewArtKey=profileId=>typeof profileId==='string'&&Object.hasOwn(CREW_ART,profileId)?CREW_ART[profileId]:null;
 export function crewIdleTargets(root=(import.meta.env?.BASE_URL||'/')+'art/enemies'){

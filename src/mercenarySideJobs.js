@@ -38,6 +38,11 @@ export const SIDE_JOBS=Object.freeze([
  {id:'rook-brute-docks',scenario:'docks-v1',client:'Rook',title:'Muelle cerrado',brief:'Quiero que el muelle deje de funcionar una temporada. Recupera el manifiesto de Capitanía y haz ruido.',minReputation:10,pay:330,tier:'street',crew:'bikers',brute:true,line:2,requiresNeutralized:3},
  {id:'mantis-brute-mall',scenario:'mall-v1',client:'Mantis',title:'Cierre por reforma',brief:'Recupera el expediente de Joyería. El cliente prefiere que parezca un asalto torpe y ruidoso.',minReputation:15,pay:480,brute:true,line:0,requiresNeutralized:3},
  {id:'mantis-brute-barracks',scenario:'barracks-v1',client:'Mantis',title:'Demostración de fuerza',brief:'Recupera el expediente de Mando. La guarnición debe recordar la visita.',minReputation:20,pay:640,brute:true,line:1,requiresNeutralized:4},
+ // Combat zones: sent openly as enforcers. Loud by definition, so they never
+ // count against the company's name.
+ {id:'mantis-war-town',scenario:'desert-town-v1',client:'Mantis',title:'Norte de Irak',brief:'Una milicia ha tomado un pueblo del norte de Irak y vive de los peajes. No hay nada que robar ni nadie a quien engañar: id y acabad con todos.',minReputation:16,pay:420,crew:'warband',combat:true},
+ {id:'mantis-war-fort',scenario:'mountain-fort-v1',client:'Mantis',title:'El fortín',brief:'Un señor de la guerra controla un paso en las montañas de Afganistán. El convoy sale mañana. El fortín tiene que estar vacío hoy.',minReputation:22,pay:600,crew:'warband',combat:true},
+ {id:'mantis-war-mine',scenario:'sahel-mine-v1',client:'Mantis',title:'A tres días de todo',brief:'Una banda armada se ha quedado con una mina en mitad del Sahel. Nadie va a ir a ayudaros. Tampoco a ellos. No dejéis a ninguno en pie.',minReputation:30,pay:820,crew:'warband',combat:true},
  ...HELIX_FOLLOWUPS
 ].map(Object.freeze));
 const count=n=>Number.isSafeInteger(n)&&n>=0?n:0;
@@ -160,8 +165,8 @@ export function sideJobOffers(record){
  // Typecast: a brute is called for rough work. Now and then, or when there is
  // none left, one ordinary contract turns up as a chance to be seen otherwise.
  if(brute){
-  const affordable=j=>state.reputation>=j.minReputation,rough=remaining.filter(j=>j.brute&&affordable(j));
-  const calm=remaining.filter(j=>!j.brute&&!j.branch&&!j.conflictGroup).sort((a,b)=>a.minReputation-b.minReputation)[0];
+  const affordable=j=>state.reputation>=j.minReputation,rough=remaining.filter(j=>(j.brute||j.combat)&&affordable(j));
+  const calm=remaining.filter(j=>!j.brute&&!j.combat&&!j.branch&&!j.conflictGroup).sort((a,b)=>a.minReputation-b.minReputation)[0];
   const chance=calm&&(redemptionDue(record.settled)||!rough.length)?calm.id:null;
   const typecast=remaining.filter(j=>rough.includes(j)||j.branch||j.id===chance||j.id===funded);
   if(typecast.length)return typecast;

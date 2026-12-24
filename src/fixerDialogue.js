@@ -30,7 +30,7 @@ export function fixerGreeting(wallet){
  const reputationLine=fixerReputationGreeting(wallet);if(reputationLine)return reputationLine;
  if(balance<150)return '«Presupuesto ajustado. A estas alturas, hasta el café es una inversión estratégica.»';
  if(balance>=1500)return '«Veo que hay fondos. No confundas poder comprar con necesitar comprar.»';
- return '«Bienvenido. Compara el equipo, prepara la escuadra y conserva algo de margen.»';
+ return '«Género de los setenta y los ochenta. Más kilómetros que un utilitario del 72, pero arranca. Casi siempre.»';
 }
 export function fixerTradeReply(result,kind,name){
  if(result?.accepted===true){

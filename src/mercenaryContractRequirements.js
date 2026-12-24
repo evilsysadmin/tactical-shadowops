@@ -3,6 +3,7 @@
 export function contractRequirements(job){
  const labels=[];
  if(job?.rescue)labels.push('Extraer con vida al informante y a ambos operativos');
+ if(job?.combat)labels.push('Zona de combate: acabar con todos los rivales');
  if(job?.requiresComputer)labels.push('Descargar los datos de '+job.requiresComputer.label);
  if(job?.requiresBreaker)labels.push('Mantener el apagón de '+job.requiresBreaker.label+' hasta la extracción');
  if(job?.requiresNeutralized)labels.push('Dejar fuera de combate a '+job.requiresNeutralized+' rivales');

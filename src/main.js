@@ -1571,7 +1571,7 @@ function sync(){
  const turns=s.mode==='turns',turnReady=!turns||s.turn.stage==='player';
  announceField();
  const phase=briefing?(selectingMission?'SELECCIÓN':'BRIEFING'):s.phase==='won'?'ÉXITO':s.phase==='failed'?'FALLIDA':turns?'TURNO '+s.turn.round+' · '+(s.turn.stage==='enemy'?'ENEMIGO':turnReady?'ESCUADRA':'ACCIÓN'):s.paused?'PAUSA TÁCTICA':'EN CURSO';
- const status=statusSegments({message:s.message,phase,seconds:Math.floor(s.time),state:s});
+ const status=statusSegments({message:s.message,phase:phase+(raidCountdown(s)&&!briefing&&s.phase==='active'?' · '+raidCountdown(s):''),seconds:Math.floor(s.time),state:s});
  const marked=s.agents.filter(a=>a.waiting||a.holdAt),ready=marked.filter(a=>a.waiting).length,holds=agents.filter(a=>a.waiting||a.holdAt).length;
  const nearby=[...sim.doors.values()].filter(d=>sim.canReachDoor(d.x,d.y)),label=doorLabel(nearby),units=s.agents.map(a=>[a.hp,operativeState(a,s.mode),a.exposure>.05,a.ap,!!a.overwatch,a.loadout.magazine,a.loadout.reserve,a.loadout.weapon,a.loadout.slots[a.loadout.activeSlot].accessory??null,nextRound(a.loadout.slots[a.loadout.activeSlot])?.quality??null,a.loadout.slots[a.loadout.activeSlot].magazineRounds?.length??null]);
  const currentSight=active&&turns?sim.currentWatch():[],visibleNames=currentSight.flatMap((source,i)=>source.guards+source.cameras?[s.agents[i].name]:[]);

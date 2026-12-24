@@ -2473,9 +2473,14 @@ try{
   assert.match(await marea.locator('p:visible').first().textContent(),/enfermería/);
   assert.match(await marea.locator('[data-contact-aptitudes=marea]').textContent(),/Medicina62.*Inteligencia54/);
   assert.equal(await archive.locator('#personnel-active [data-service-id]').count(),2);
-  for(const [width,height] of [[360,800],[1280,720]]){
+  assert.equal(await archive.locator('#personnel-reserve [data-service-id]').count(),0);
+  assert.match(await archive.locator('#personnel-reserve').textContent(),/Todavía no tienes operativos en reserva/);
+  for(const [width,height] of [[360,800],[730,280],[1280,720]]){
    await personnelPage.setViewportSize({width,height});
    assert.ok(await archive.evaluate(d=>d.scrollWidth<=d.clientWidth+1&&d.getBoundingClientRect().right<=innerWidth+1),'personnel archive fits viewport '+width);
+   await archive.evaluate(d=>d.scrollTop=d.scrollHeight);
+   const close=archive.getByRole('button',{name:'Cerrar archivo de personal'});
+   assert.ok(await close.evaluate(button=>{const r=button.getBoundingClientRect(),d=button.closest('dialog').getBoundingClientRect();return r.top>=d.top&&r.bottom<=d.bottom&&button.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));}),'close stays reachable after scrolling at '+width+'×'+height);
   }
   await capture(personnelPage,{path:'artifacts/personnel-archive.png',fullPage:true});
   await archive.getByRole('button',{name:'Cerrar archivo de personal'}).click();
@@ -2503,8 +2508,11 @@ try{
    assert.equal(await companyPage.evaluate(key=>JSON.parse(localStorage.getItem(key)).balance,key),200);
    companyPage.once('dialog',dialog=>dialog.accept());
    await activate(hire);
-   await archive.locator('#personnel-active [data-service-id="merc-marea"]').waitFor({state:'visible'});
-   assert.match(await archive.locator('#personnel-active [data-service-id="merc-marea"]').textContent(),/EN RESERVA/);
+   await archive.locator('#personnel-reserve [data-service-id="merc-marea"]').waitFor({state:'visible'});
+   assert.match(await archive.locator('#personnel-reserve [data-service-id="merc-marea"]').textContent(),/EN RESERVA/);
+   assert.equal(await archive.locator('#personnel-active [data-service-id="merc-marea"]').count(),0);
+   assert.equal(await archive.locator('#personnel-active [data-service-id]').count(),2);
+   assert.match(await archive.locator('#personnel-status').textContent(),/2 en servicio · 1 en reserva/);
    assert.equal(await hire.count(),0);
    await activate(archive.getByRole('button',{name:'Cerrar archivo de personal'}));
    if(!await companyPage.locator('#free-operations').evaluate(node=>node.open))await activate(companyPage.locator('#free-operations > summary'));

@@ -15,6 +15,10 @@
 import blackEnvelope from './maps/black-envelope.json' with {type:'json'};
 import warehouse from './maps/warehouse.json' with {type:'json'};
 import warehouseExpanded from './maps/warehouse-expanded.json' with {type:'json'};
+import bikerClub from './maps/biker-club.json' with {type:'json'};
+import barracks from './maps/barracks.json' with {type:'json'};
+import villa from './maps/villa.json' with {type:'json'};
+import mall from './maps/mall.json' with {type:'json'};
 import lab from './maps/lab.json' with {type:'json'};
 import consulate from './maps/consulate.json' with {type:'json'};
 import hotel from './maps/hotel.json' with {type:'json'};
@@ -100,7 +104,7 @@ export function parseLevel(raw){
  });
 }
 
-export const LEVELS=Object.freeze([parseLevel(blackEnvelope),parseLevel(warehouse),parseLevel(lab),parseLevel(consulate),parseLevel(hotel),parseLevel(bank),parseLevel(docks),parseLevel(warehouseExpanded)]);
+export const LEVELS=Object.freeze([parseLevel(blackEnvelope),parseLevel(warehouse),parseLevel(lab),parseLevel(consulate),parseLevel(hotel),parseLevel(bank),parseLevel(docks),parseLevel(warehouseExpanded),parseLevel(bikerClub),parseLevel(mall),parseLevel(barracks),parseLevel(villa)]);
 // Black Envelope is the default for callers that pass no scenario id.
 export const BLACK_ENVELOPE=LEVELS[0];
 export const levelById=id=>LEVELS.find(l=>l.id===id)||null;
@@ -111,12 +115,14 @@ export function zoneAt(level,x,y){for(const z of level.zones)if(x>=z.x&&x<z.x+z.
 
 // makeSim is passed in to keep this module free of a sim.js import cycle
 // (sim.js reads lighting through environment.js, which reads levels).
-export function makeLevel(level,makeSim,{mode='realtime',rescue=null,contractRequiresIntel=false,encounterTier='professional',encounterSeed=0}={}){
- const sim=makeSim(level.grid,{mode,rescue,encounterTier,encounterSeed,rescueOnly:!!rescue,vents:level.vents,furniture:level.furniture,security:level.security,objectiveTile:level.objective,exitTile:level.exit,patrols:level.patrols.map(l=>l.map(p=>[...p]))});
+export function makeLevel(level,makeSim,{mode='realtime',rescue=null,contractRequiresIntel=false,encounterTier='professional',encounterSeed=0,civilians=[]}={}){
+ const sim=makeSim(level.grid,{mode,civilians,rescue,encounterTier,encounterSeed,rescueOnly:!!rescue,vents:level.vents,furniture:level.furniture,security:level.security,objectiveTile:level.objective,exitTile:level.exit,patrols:level.patrols.map(l=>l.map(p=>[...p]))});
  sim.scenario=level.id;sim.level=level;
  if(rescue)sim.state.message='Localiza al informante, escóltalo y extrae a los tres con vida.';
  else if(level.requiresIntel)sim.state.message='Recupera el expediente y la inteligencia requerida; después extrae a ambos agentes.';
  if(level.intel)sim.state.intel={x:level.intel.x+.5,y:level.intel.y+.5,room:level.intel.room,collected:false,...(mode==='turns'&&!rescue&&!level.requiresIntel&&level.intel.revealDevice?{revealDevice:level.intel.revealDevice}:{}),...(mode==='turns'&&!rescue&&!level.requiresIntel&&!contractRequiresIntel&&level.intel.roundsAfterPrimary?{roundsAfterPrimary:level.intel.roundsAfterPrimary}:{}),...(mode==='turns'&&!rescue&&!level.requiresIntel&&!contractRequiresIntel&&level.intel.expiresAtRound?{expiresAtRound:level.intel.expiresAtRound,...(level.intel.extensionDevice?{extensionDevice:level.intel.extensionDevice}:{})}:{})};
+ // The evidence walks: it is on a bystander, not on a desk.
+ if(sim.state.intel&&sim.state.civilians?.some(c=>c.item==='intel'))sim.state.intel.carried=true;
  if(mode==='turns'&&!rescue&&level.powerEvent)sim.state.powerEvent={...level.powerEvent,zones:[...level.powerEvent.zones]};
  sim.operation={code:0,label:level.name,room:level.objectiveRoom,openDoors:0,extraction:'standard',exitRoom:level.exitRoom,security:'standard',guardCount:sim.state.guards.length};
  return sim;

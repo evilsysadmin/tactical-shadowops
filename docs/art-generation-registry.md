@@ -46,3 +46,12 @@ Record the authored artistic brief **before** requesting generation. Record the 
 - Creative brief (recorded before the next request): Four decorative 2D inventory sprites for Tactical ShadowOps, one per named game model, consistent side-view, stylized aged-metal finish, soft warm highlights, transparent 2×2 atlas, no text or environment. Runtime crops intended at 480×256.
 - Prior attempts: rejected by image generation with a generic illicit/illegal activities notice. No specific rejection code or moderation stage established. Actual generator prompt unavailable.
 - Final request in this session: generation did not start; no image returned. No additional moderation verdict or rejection code established. Stop for this session; no new assets claimed.
+
+## 2026-12-24 — Rival and civilian field sprites v1
+
+- Context: top-down field actors; eight-direction idle sheets, 1024×512, 4×2 cells of 256.
+- Assets: `public/art/enemies/{street_thug,street_soldier,street_lieutenant,private_guard,bodyguard,soldier,biker,hotel_staff,office_worker,dock_worker,housekeeper,secretary}_idle_8.webp`, bundled with the game rather than hosted on R2.
+- Creative brief: keep the current guard's poses and camera; replace the tactical uniform with everyday clothes for street rivals (sweater, jacket, jeans) and the matching outfit for site guards, bodyguards, soldiers, bikers and civilians. Civilians carry nothing in their hands.
+- Method: local SDXL base, image to image over the recoloured guard sheet, denoise 0.6; background removed and cells placed locally.
+- Outcome: generated and integrated. Site guard, bodyguard, soldier, biker, office worker and dock worker reviewed in game; hotel staff, housekeeper and secretary reviewed only as sheets. Denoise 0.68 discarded for the women: rear views turned to face the camera.
+- Known limitations: a single standing pose; walking and falling reuse it.

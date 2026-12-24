@@ -1,3 +1,4 @@
+import {extraNerve} from './enemyRanks.js';
 // Lightweight fictional RPG morale: only currently perceived casualties count.
 // Cohesion is derived from current observations, never a hidden morale meter.
 export function guardShaken(guard,companions,visible){
@@ -13,7 +14,7 @@ export function guardShaken(guard,companions,visible){
   }else if(!supported&&other.hp>0&&['veteran','lieutenant','bodyguard'].includes(other.profile?.id)&&visible(other))supported=true;
  }
  // A visible veteran or gang lieutenant provides one bounded buffer, never immunity.
- return losses>=required+Number(supported);
+ return losses>=required+Number(supported)+extraNerve(guard);
 }
 
 // A single fictional morale reaction per patrol, if no defensive move was chosen.

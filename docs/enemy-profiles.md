@@ -19,3 +19,20 @@ Loot is usually **hierro**: fictional street models (Cobre 9, Torque .38, Rata-9
 Balance reference (four guards, average over seeds, NEXO valuation with no shelf stock): a street crew yields about 130 CR of salvage for a new squad and 160 CR at full NEXO trust, with the lieutenant's prize in about 41 % of missions; the professional encounter yields about 630–725 CR. Street contract fees (90–300 CR) make up the difference; tune these together.
 
 Street crews also bark like a gang (`STREET_BARKS`), and the body search names their profile, although they still use the generic guard artwork.
+
+## Crews and individual ranks
+
+Sites bring their own people (`SITE_CREWS` in `src/encounterTier.js`): site guards, bodyguards, soldiers and bikers. Elite tactical units stay in the campaign and the laboratory.
+
+Each seeded rival also rolls a rank in `src/enemyRanks.js`: rookie, veteran or elite, weighted by profile level, plus up to four points either way per ability, so two people of one rank differ. The roll is stable for an encounter seed. Seed 0 (fixtures) leaves everyone average.
+
+| Ability | Effect |
+| --- | --- |
+| marksmanship | hit chance of hostile shots |
+| reflexes | how fast the detection meter fills |
+| mobility | patrol, search and combat speed |
+| nerve | health at which cover is sought; elite rivals endure one more loss |
+
+## Civilians
+
+`src/civilians.js` defines unarmed bystanders for the hotel, bank, consulate, docks, villa and mall, in turn missions outside the campaign. They are never a target. On seeing an operative (unless hidden or disguised), a body or another subdued civilian, or on hearing a shot, one freezes for a full squad turn, then runs to the nearest live alarm panel or guard. They can be subdued unharmed and searched: access card, pen drive (patrol routes) or, with `intelCarrier` on a contract, the evidence the client wants. Civilians cannot die, so that evidence can always be recovered.

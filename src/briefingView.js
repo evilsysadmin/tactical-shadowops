@@ -16,6 +16,7 @@ import {scenarioById} from './scenarios.js';
 import {predeploymentArtUrl,marketArtCandidates} from './art.js';
 import {observedGuards} from './guardKnowledge.js';
 import {visibleRescue} from './rescueField.js';
+import {CIVILIAN_NOTE} from './civilians.js';
 import {STREET_ENEMY_PROFILES,CREW_ENEMY_PROFILES} from './enemyProfiles.js';
 import {exploredTerrain,visibleTerrain} from './explorationMemory.js';
 // Field intelligence is deliberately coarse: the briefing rates the threat,
@@ -44,6 +45,7 @@ export function threatAssessment(s){
  const crew=crewNotes(s.guards),street=!crew.length&&s.guards.some(g=>STREET_ENEMY_PROFILES.some(p=>p.id===g.profile?.id));
  if(street)notes.push(STREET_OPPOSITION_NOTE);
  notes.push(...crew);
+ if(s.civilians?.length)notes.push(CIVILIAN_NOTE);
  if(electronic)notes.push('Se esperan sistemas electrónicos; Terminal (F) permite manipularlos.');
  if(sec.alarms?.length)notes.push('Alarma centralizada: una detección puede movilizar todo el edificio.');
  return {...(street?{opposition:'street'}:{}),guards:{level:guard,max:3,label:GUARD_LEVELS[guard-1]},security:{level:electronic,max:3,label:SECURITY_LEVELS[electronic]},note:notes.join(' ')};

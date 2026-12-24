@@ -3,7 +3,7 @@ import {STREET_REPUTATION_LIMIT} from './encounterTier.js';
 // a consulate. Free operations on these authored corporate sites wait for the
 // same reputation as professional work; contracts and the campaign that send
 // the squad there carry their own gates.
-export const CORPORATE_SCENARIOS=Object.freeze(['lab-v1','bank-v1','hotel-v1','consulate-v1']);
+export const CORPORATE_SCENARIOS=Object.freeze(['lab-v1','bank-v1','hotel-v1','consulate-v1','mall-v1','barracks-v1','villa-v1']);
 // Procedural laboratories and data centres are corporate sites too.
 const PROCEDURAL_CORPORATE=/^(?:lab|datacenter)-proc-v\d+-\d+$/;
 export const isCorporateScenario=id=>CORPORATE_SCENARIOS.includes(id)||typeof id==='string'&&PROCEDURAL_CORPORATE.test(id);

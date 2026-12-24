@@ -12,10 +12,13 @@ export function encounterSeed(scenario,code,issued){
 }
 // Outside the authored campaign, each named site has its own people. The lab
 // keeps the elite detail; a side job may name a specific crew.
-const SITE_CREWS=Object.freeze({'bank-v1':'bank','hotel-v1':'hotel','consulate-v1':'consulate','docks-v1':'garrison'});
+const SITE_CREWS=Object.freeze({'bank-v1':'private','mall-v1':'private','barracks-v1':'garrison','villa-v1':'hotel','warehouse-expanded-v1':'private','biker-club-v1':'bikers','hotel-v1':'hotel','consulate-v1':'consulate','docks-v1':'garrison'});
 const siteCrew=scenario=>typeof scenario==='string'&&Object.hasOwn(SITE_CREWS,scenario)?SITE_CREWS[scenario]:'professional';
+// Neither place depends on the squad's name: these people are always there.
+const RESIDENT_SITES=Object.freeze(['mall-v1','biker-club-v1','barracks-v1','villa-v1']);
 export function encounterTier({campaignStage=null,followup=null,sideJob=null,reputation=0,scenario=null}={}){
  if(campaignStage!==null||followup)return 'professional';
  if(sideJob)return sideJob.crew??(sideJob.tier==='street'?'street':siteCrew(sideJob.scenario));
+ if(RESIDENT_SITES.includes(scenario))return siteCrew(scenario);
  return Number.isSafeInteger(reputation)&&reputation>=STREET_REPUTATION_LIMIT?siteCrew(scenario):'street';
 }

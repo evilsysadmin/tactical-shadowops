@@ -26,6 +26,11 @@ export const SIDE_JOBS=Object.freeze([
  // Both patrons seek the same dossier. Committing to either is irreversible.
  {id:'mantis-disputed-file',scenario:'bank-v1',client:'Mantis',title:'Custodia exclusiva',brief:'Recupera el expediente de Cámara y los registros de Dirección para el cliente corporativo. Mantis exige exclusividad sobre la entrega.',minReputation:18,pay:650,conflictGroup:'disputed-file',requiresComputer:Object.freeze({id:'computer-office',label:'Dirección'})},
  {id:'cipher-disputed-file',scenario:'bank-v1',client:'Cipher',title:'Pruebas independientes',brief:'Recupera el mismo expediente de Cámara y la inteligencia adicional del Archivo. Cipher exige una copia independiente y una extracción limpia.',minReputation:18,pay:480,conflictGroup:'disputed-file',requiresIntel:true,requiresClean:true},
+ {id:'rook-club-papers',scenario:'biker-club-v1',client:'Rook',title:'Visita al club',brief:'Los moteros guardan en el despacho del club unos papeles que no son suyos. No hay cámaras, pero va todo el mundo armado.',minReputation:12,pay:250,tier:'street',crew:'bikers'},
+ // The evidence is on a bystander: find, subdue and search, never harm.
+ {id:'cipher-mall-courier',scenario:'mall-v1',client:'Cipher',title:'El contable de la galería',brief:'Recupera el expediente de Joyería. La segunda prueba la lleva encima un oficinista que hace horas extra en las oficinas: redúcelo sin herirlo y regístralo antes de que dé la alarma.',minReputation:20,pay:420,requiresIntel:true,intelCarrier:true},
+ {id:'iris-villa-letters',scenario:'villa-v1',client:'Iris',title:'Cartas sin remite',brief:'El dueño del chalé guarda en su despacho cartas que comprometen a otra persona. Recupera el expediente sin disparos ni contacto hostil confirmado. El servicio no tiene culpa de nada.',minReputation:22,pay:430,requiresClean:true},
+ {id:'mantis-barracks-roster',scenario:'barracks-v1',client:'Mantis',title:'Lista de guardias',brief:'Recupera el expediente de Mando y descarga los datos de su ordenador. La guarnición está bien armada y se cubre entre sí.',minReputation:28,pay:520,requiresComputer:Object.freeze({id:'computer-command',label:'Mando'})},
  ...HELIX_FOLLOWUPS
 ].map(Object.freeze));
 const count=n=>Number.isSafeInteger(n)&&n>=0?n:0;

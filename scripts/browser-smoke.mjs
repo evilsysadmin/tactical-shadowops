@@ -77,8 +77,8 @@ async function ensureNexoRoomArt(){
  }catch(error){console.warn('Nexo real art unavailable:',error.name);}
  return nexoRoomArt;
 }
-const url='http://127.0.0.1:4173';
-const server=spawn(process.execPath,['node_modules/vite/bin/vite.js','preview','--host','127.0.0.1','--port','4173','--strictPort'],{stdio:'inherit'});
+const url='http://127.0.0.1:'+(process.env.TACTICAL_BROWSER_PORT??'4173');
+const server=spawn(process.execPath,['node_modules/vite/bin/vite.js','preview','--host','127.0.0.1','--port',process.env.TACTICAL_BROWSER_PORT??'4173','--strictPort'],{stdio:'inherit'});
 let browser;
 try{
  for(let i=0;i<60;i++){try{if((await fetch(url)).ok)break;}catch{}if(i===59)throw Error('Preview unavailable');await new Promise(r=>setTimeout(r,250));}
@@ -778,7 +778,7 @@ try{
  async function hoverWorld(x,y){const box=await canvas.boundingBox();await page.mouse.move(box.x+box.width*x/20,box.y+box.height*y/13);}
  await hoverWorld(5.5,4.5);await page.waitForFunction(()=>!document.querySelector('#move-preview').hidden&&document.querySelector('#move-preview').textContent.length>0);const initialGuardPreview=await page.locator('#move-preview').textContent();if(initialGuardPreview.startsWith('Ataque'))assert.match(initialGuardPreview,/Visión bloqueada/);else assert.doesNotMatch(initialGuardPreview,/Vigilante en la ruta|Salud 100/);assert.equal(await page.locator('#unit-ap-0').textContent(),'6/6 AP');
  await clickWorld(2.5,4.5);await page.waitForFunction(()=>document.querySelector('#mission-phase').textContent.includes('ESCUADRA')&&document.querySelector('#unit-ap-0').textContent==='4/6 AP');
- await hoverWorld(5.5,4.5);await page.waitForFunction(()=>{const n=document.querySelector('#move-preview');return !n.hidden&&n.textContent.includes('Salud 100 → 50')&&n.textContent.includes('Sin cobertura');});assert.equal(await page.locator('#unit-ap-0').textContent(),'4/6 AP');await capture(page,{path:'artifacts/fixture-attack-preview.png'});
+ await hoverWorld(5.5,4.5);await page.waitForFunction(()=>{const n=document.querySelector('#move-preview');return !n.hidden&&n.textContent.includes('% acierto · Hasta 50 daño si acierta')&&n.textContent.includes('Sin cobertura');});assert.equal(await page.locator('#unit-ap-0').textContent(),'4/6 AP');await capture(page,{path:'artifacts/fixture-attack-preview.png'});
  {const b=await canvas.boundingBox();await page.mouse.click(b.x+b.width*5.5/20,b.y+b.height*4.5/13,{button:'right'});}
  await page.locator('#fire-menu.mobile-radial[open]').waitFor();
  assert.equal(await page.locator('#desktop-hud-toggle').getAttribute('aria-pressed'),'false');
@@ -1652,7 +1652,7 @@ try{
   const firstOffer=stockPage.locator('#market-list [data-market-weapon]:visible').first();
   assert.equal(await stockPage.locator('#market-list .fixer-item-details,#market-list meter,#market-list .fixer-item-metrics').count(),0,'no dashboard stats in Nexo');
   const offerArt=firstOffer.locator('.weapon-family-art'),inspection=offerArt.locator('.nexo-stat-overlay'),statsToggle=offerArt.locator('.nexo-stat-toggle');
-  assert.equal(await inspection.locator('dd').count(),4,'all four game statistics remain available');
+  assert.equal(await inspection.locator('dd').count(),5,'all five game statistics remain available');
   // The earlier viewport resize can leave the pointer over the newly opened offer.
   // Establish the genuinely non-hovered state before testing the hover transition.
   await firstOffer.locator('.fixer-item-head').hover();

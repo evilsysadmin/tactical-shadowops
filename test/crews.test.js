@@ -22,17 +22,17 @@ test('every crew post is a known profile with a real weapon, stable for one seed
 });
 test('sites bring their own people; the campaign and the lab keep the elite detail',()=>{
  const rep=STREET_REPUTATION_LIMIT;
- for(const [scenario,crew] of [['bank-v1','bank'],['hotel-v1','hotel'],['consulate-v1','consulate'],['docks-v1','garrison'],['lab-v1','professional'],['black-envelope','professional'],['__proto__','professional']]){
+ for(const [scenario,crew] of [['bank-v1','private'],['hotel-v1','hotel'],['consulate-v1','consulate'],['docks-v1','garrison'],['lab-v1','professional'],['black-envelope','professional'],['__proto__','professional']]){
   assert.equal(encounterTier({scenario,reputation:rep}),crew);
   assert.equal(encounterTier({scenario,reputation:rep-1}),'street');
   assert.equal(encounterTier({scenario,campaignStage:0,reputation:rep}),'professional');
   assert.equal(encounterTier({scenario,followup:'cipher',reputation:rep}),'professional');
  }
- assert.deepEqual(SIDE_JOBS.filter(j=>j.crew).map(j=>[j.id,encounterTier({sideJob:j})]),[['rook-docks-debt','bikers'],['rook-docks-radio','bikers']]);
- assert.equal(encounterTier({sideJob:SIDE_JOBS.find(j=>j.id==='cipher-bank-intel')}),'bank');
+ assert.deepEqual(SIDE_JOBS.filter(j=>j.crew).map(j=>[j.id,encounterTier({sideJob:j})]),[['rook-docks-debt','bikers'],['rook-docks-radio','bikers'],['rook-club-papers','bikers']]);
+ assert.equal(encounterTier({sideJob:SIDE_JOBS.find(j=>j.id==='cipher-bank-intel')}),'private');
 });
 test('crews deploy on their maps and survive a save; the briefing names them',()=>{
- for(const [id,encounter,expected] of [['bank-v1','bank',/seguridad privada/],['consulate-v1','consulate',/soldados/],['docks-v1','bikers',/moteros/]]){
+ for(const [id,encounter,expected] of [['bank-v1','private',/seguridad privada/],['consulate-v1','consulate',/soldados/],['docks-v1','bikers',/moteros/]]){
   const make=()=>scenarioById(id).make({mode:'turns',encounterTier:encounter,encounterSeed:5}),sim=make(),other=make();
   assert.ok(sim.state.guards.every((g,i)=>g.profile.id===CREWS[encounter][i%4]));
   assert.ok(other.restore(sim.snapshot()));assert.deepEqual(other.state.guards.map(g=>g.profile),sim.state.guards.map(g=>g.profile));

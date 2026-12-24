@@ -1,4 +1,5 @@
 import {weaponDefinition} from './loadout.js';
+import {rollRank} from './enemyRanks.js';
 // Fictional RPG archetypes. Level describes the encounter profile, not
 // a player XP level. These attributes are metadata until wired to the engine.
 const archetypes=Object.freeze([
@@ -30,7 +31,7 @@ export const isUnderworld=id=>UNDERWORLD.includes(id);
 // Repeating post pattern per site. Ids outside CREW_ENEMY_PROFILES come from
 // the elite or street rosters with their usual equipment.
 export const CREWS=Object.freeze({
- bank:Object.freeze(['private-guard','private-guard','bodyguard','private-guard']),
+ private:Object.freeze(['private-guard','private-guard','bodyguard','private-guard']),
  hotel:Object.freeze(['bodyguard','private-guard','bodyguard','private-guard']),
  consulate:Object.freeze(['bodyguard','soldier','bodyguard','soldier']),
  garrison:Object.freeze(['soldier','soldier','specialist','soldier']),
@@ -109,14 +110,19 @@ function createCrewProfile(crew,index,reinforced,seed){
  if(id==='lieutenant')return createStreetProfile(index,false,seed,id);
  const template=CREW_ENEMY_PROFILES.find(p=>p.id===id);
  // The elite roster keeps its own loadout for that post.
- if(!template)return createEnemyProfile(archetypes.findIndex(p=>p.id===id));
+ if(!template)return buildEnemyProfile(archetypes.findIndex(p=>p.id===id));
  const models=CREW_WEAPONS[id],model=models[streetDraw(seed,index,2)%models.length];
  const long=weaponDefinition(model).category==='smgs',outlaw=isUnderworld(id);
  const condition=outlaw?inBand(STREET_CONDITION['gang-soldier'],streetDraw(seed,index,0)):enemyEquipmentCondition(index);
  const bodySlots={equipment:{['weapons:'+model]:long?'hands':'holster'},consumables:{rounds:'vest',keycards:'pockets',medkit:'belt'}};
  return {bodySlots,profile:{...template,attributes:{...template.attributes}},inventory:{equipment:[{group:'weapons',id:model,quantity:1}],weaponConditions:{[model]:[condition]},rounds:id==='soldier'?ENEMY_STARTING_ROUNDS:id==='bodyguard'?10:6,roundsCaliber:weaponDefinition(model).caliber,roundsQuality:outlaw?'surplus':id==='bodyguard'?'premium':'standard',keycards:outlaw?0:1,medkits:id==='soldier'&&index%2===1?1:0}};
 }
-export function createEnemyProfile(index,{role='baseline',tier='professional',seed=0}={}){
+// A seeded encounter also decides how good each individual is.
+export function createEnemyProfile(index,options={}){
+ const made=buildEnemyProfile(index,options),seed=options.seed??0;
+ return made&&seed?{...made,...rollRank(made.profile,salt=>streetDraw(seed,index,20+salt))}:made;
+}
+function buildEnemyProfile(index,{role='baseline',tier='professional',seed=0}={}){
  if(!Number.isSafeInteger(index)||index<0||!validEncounterTier(tier)||!Number.isSafeInteger(seed))return null;
  if(Object.hasOwn(CREWS,tier))return createCrewProfile(tier,index,role==='reinforcement',seed);
  if(tier==='street')return createStreetProfile(index,role==='reinforcement',seed);

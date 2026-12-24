@@ -2,18 +2,7 @@ name: Local Compose
 on:
   pull_request:
     branches: [main]
-    paths:
-      - 'compose.yaml'
-      - 'Dockerfile'
-      - 'package.json'
-      - 'package-lock.json'
-      - 'index.html'
-      - 'src/**'
-      - 'public/**'
-      - '.dockerignore'
-      - 'backend/**'
-      - 'infra/**'
-      - '.github/workflows/compose.yml'
+    # Required by the main ruleset, including CI-only and documentation PRs.
   workflow_dispatch:
 permissions:
   contents: read

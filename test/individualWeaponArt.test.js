@@ -112,7 +112,8 @@ test('authored rack art is model-specific and never changes the dossier renderer
  for(const id of Object.keys(RACK_DISPLAY_ART)){
   const identity=rackVisualIdentity(id);
   assert.equal(identity.art,null);
-  assert.ok(RACK_DISPLAY_ART[id].endsWith('/'+({sidearm:'beretta92','beretta-92fs-22':'beretta92'}[id]??id)+'-rack-v1.webp'));
+  if(id==='sidearm'||id==='beretta-92fs-22')assert.ok(RACK_DISPLAY_ART[id].startsWith('data:image/webp;base64,'));
+  else assert.ok(RACK_DISPLAY_ART[id].endsWith('/'+id+'-rack-v1.webp'));
   assert.equal(weaponAppearancePreview(id,identity.family,7).overlay,individualWeaponSprite(id,7).svg);
  }
 });

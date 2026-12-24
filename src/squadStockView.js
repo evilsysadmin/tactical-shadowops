@@ -121,6 +121,9 @@ function renderPerformanceHeading(label,caliber){
  if(caliber)heading.append(stockNode('span','depot-caliber','Calibre · '+caliber));
  return heading;
 }
+function renderFireModes(modes){
+ return stockNode('p','depot-fire-modes','Modos de disparo · '+modes.join(' · '));
+}
 function renderReferenceFacts(unit){
  const facts=weaponReferenceDetails(unit?.model);if(!facts)return null;
  const section=stockNode('section','depot-reference-facts');
@@ -145,8 +148,8 @@ function renderRackFacts(unit,wallet){
   }
   const parts=stockNode('section','depot-parts');parts.setAttribute('aria-label','Piezas de la unidad');
   const head=stockNode('header','depot-parts-head');head.dataset.unknown='true';head.append(stockNode('strong','','Piezas'),stockNode('span','depot-parts-summary','Sin analizar'));parts.append(head);
-  panel.append(renderPerformanceHeading('Rendimiento · catálogo',catalogue.caliber),metrics);const reference=renderReferenceFacts(unit);if(reference)panel.append(reference);
-  panel.append(parts,stockNode('small','depot-facts-note','Modos: '+catalogue.modes.join(' · ')+' · valores de catálogo'),stockNode('small','depot-facts-note','Sin analizar · daño, conservación, piezas e historial se conocen al analizarla en el NEXO.'));
+  panel.append(renderPerformanceHeading('Rendimiento · catálogo',catalogue.caliber),metrics,renderFireModes(catalogue.modes));const reference=renderReferenceFacts(unit);if(reference)panel.append(reference);
+  panel.append(parts,stockNode('small','depot-facts-note','Alcance y capacidad · valores de catálogo'),stockNode('small','depot-facts-note','Sin analizar · daño, conservación, piezas e historial se conocen al analizarla en el NEXO.'));
   return panel;
  }
  const metrics=stockNode('dl','depot-facts-grid');
@@ -164,10 +167,9 @@ function renderRackFacts(unit,wallet){
    item.append(stockNode('dt','',row.label),stockNode('dd','',row.state+(row.effect&&row.effect!=='Estético'?' · '+row.effect:'')));list.append(item);}
   quirks.append(head,list);
  }
- panel.append(renderPerformanceHeading('Rendimiento',facts.caliber),metrics,quirks);
+ panel.append(renderPerformanceHeading('Rendimiento',facts.caliber),metrics,renderFireModes(facts.modes),quirks);
  const more=stockNode('details','depot-more');more.append(stockNode('summary','','Ficha técnica e historial'));
  const reference=renderReferenceFacts(unit);if(reference)more.append(reference);
- more.append(stockNode('small','depot-facts-note','Modos: '+facts.modes.join(' · ')+' · valores del juego'));
  const configuration=rackConfigurationLabel(unit);
  if(configuration)more.append(stockNode('small','depot-facts-note depot-configuration-note',configuration));
  if(facts.service){

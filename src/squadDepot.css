@@ -437,6 +437,7 @@
 #squad-stock .depot-facts-heading{margin:8px 0 1px;color:#d2be8b;font:700 .72rem/1.2 monospace;letter-spacing:.08em;text-transform:uppercase;}
 #squad-stock .depot-performance-heading{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;}
 #squad-stock .depot-caliber{color:#f1dfb8;font-size:.8rem;letter-spacing:normal;text-transform:none;}
+#squad-stock .depot-fire-modes{margin:4px 0;color:#d9d3bb;font-size:.8rem;line-height:1.35;}
 #squad-stock .depot-facts-grid{gap:6px;}
 #squad-stock .depot-facts-cell{padding:9px 10px;border-color:#485744;border-radius:3px;background:linear-gradient(145deg,#273426,#1a251c);}
 #squad-stock .depot-facts-cell dt{font-size:.72rem;color:#bac5b1;}

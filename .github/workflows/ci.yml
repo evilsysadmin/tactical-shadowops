@@ -16,11 +16,11 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  validate:
+  prepare:
     runs-on: ubuntu-24.04
-    # Full browser suite reached its passing footer at the old 15-minute job cap.
-    # Preserve a bounded margin for cold caches, R2 latency and artifact publication.
-    timeout-minutes: 25
+    timeout-minutes: 10
+    outputs:
+      dist-digest: ${{ steps.dist.outputs.digest }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -53,6 +53,57 @@ jobs:
         run: node scripts/check-idle-art.mjs
       - name: Hideout panoramas R2 health (informational)
         run: node scripts/check-hideout-art.mjs --informational
+      - name: Fingerprint the immutable browser distribution
+        id: dist
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f dist/index.html
+          digest="$(find dist -type f -print0 | sort -z | xargs -0 sha256sum | sha256sum | cut -d' ' -f1)"
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
+      - name: Retain the single build for all browser shards
+        uses: actions/upload-artifact@v4
+        with:
+          name: tactical-browser-dist-${{ github.sha }}
+          path: dist/
+          if-no-files-found: error
+          retention-days: 1
+
+  browser:
+    needs: prepare
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [field, stock, scenarios]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Restore npm downloads
+        uses: actions/cache@v4
+        with:
+          path: ~/.npm
+          key: tactical-npm-${{ runner.os }}-${{ runner.arch }}-node22-${{ hashFiles('package-lock.json') }}
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Download exact build
+        uses: actions/download-artifact@v4
+        with:
+          name: tactical-browser-dist-${{ github.sha }}
+          path: dist/
+      - name: Verify the identical build before browser smoke
+        env:
+          EXPECTED_DIST: ${{ needs.prepare.outputs.dist-digest }}
+        run: |
+          set -euo pipefail
+          test -f dist/index.html
+          actual="$(find dist -type f -print0 | sort -z | xargs -0 sha256sum | sha256sum | cut -d' ' -f1)"
+          [[ "$EXPECTED_DIST" =~ ^[0-9a-f]{64}$ && "$actual" == "$EXPECTED_DIST" ]]
       - name: Resolve installed Playwright version for exact Chromium cache
         id: playwright
         shell: bash
@@ -70,14 +121,46 @@ jobs:
       - name: Install Chromium
         run: npx playwright install chromium
       - name: Browser smoke
+        env:
+          TACTICAL_BROWSER_SHARD: ${{ matrix.shard }}
         run: npm run test:browser
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: browser-screenshots
+          name: browser-screenshots-${{ matrix.shard }}
           path: artifacts/*.png
           if-no-files-found: ignore
           retention-days: 3
+
+  # Preserve the unique source admission job and immutable candidate artifact.
+  # Explicitly fail the required check if a prerequisite failed/cancelled.
+  # A skipped required check can otherwise be treated as successful by GitHub.
+  validate:
+    needs: [prepare, browser]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Require preparation and every browser shard to pass
+        env:
+          PREPARE_RESULT: ${{ needs.prepare.result }}
+          BROWSER_RESULT: ${{ needs.browser.result }}
+        run: |
+          set -euo pipefail
+          [[ "$PREPARE_RESULT" == success && "$BROWSER_RESULT" == success ]]
+      - name: Download exact tested distribution
+        uses: actions/download-artifact@v4
+        with:
+          name: tactical-browser-dist-${{ github.sha }}
+          path: dist/
+      - name: Verify all shards tested this immutable distribution
+        env:
+          EXPECTED_DIST: ${{ needs.prepare.outputs.dist-digest }}
+        run: |
+          set -euo pipefail
+          test -f dist/index.html
+          actual="$(find dist -type f -print0 | sort -z | xargs -0 sha256sum | sha256sum | cut -d' ' -f1)"
+          [[ "$EXPECTED_DIST" =~ ^[0-9a-f]{64}$ && "$actual" == "$EXPECTED_DIST" ]]
       # Publication belongs to Infra; this is only an immutable source candidate.
       - name: Record source revision
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'

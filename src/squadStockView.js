@@ -105,16 +105,21 @@ export function rackInspectionFacts(unit,wallet){
  if(!unit||!isWeaponIdentified(unit))return null;
  const base=weaponDefinition(unit.model);if(!base)return null;
  const model=applyWeaponTraits(base,unit.traits??[]),delta=k=>+(model[k]-base[k]).toFixed(2);
- return {condition:unit.condition,damage:model.damage,range:model.range,capacity:model.capacity,deltas:{damage:delta('damage'),range:delta('range'),capacity:delta('capacity')},traits:(unit.traits??[]).map(weaponTrait).filter(Boolean),
+ return {condition:unit.condition,caliber:model.caliber,damage:model.damage,range:model.range,capacity:model.capacity,deltas:{damage:delta('damage'),range:delta('range'),capacity:delta('capacity')},traits:(unit.traits??[]).map(weaponTrait).filter(Boolean),
   modes:model.modes.map(id=>FIRE_MODES[id]?.label??id),service:weaponServiceSummary(unit,wallet)};
 }
-// An unanalysed unit is still a recognisable model: its catalogue values are
-// public. Only its condition, its parts and its service history wait for
-// NEXO's analysis.
+// An unanalysed unit may show recognisable catalogue facts, but its damage,
+// condition, parts and service history wait for NEXO's analysis.
 export function rackCatalogueFacts(unit){
  if(!unit||isWeaponIdentified(unit))return null;
  const model=weaponDefinition(unit.model);if(!model)return null;
- return {damage:model.damage,range:model.range,capacity:model.capacity,modes:model.modes.map(id=>FIRE_MODES[id]?.label??id)};
+ return {caliber:model.caliber,range:model.range,capacity:model.capacity,modes:model.modes.map(id=>FIRE_MODES[id]?.label??id)};
+}
+function renderPerformanceHeading(label,caliber){
+ const heading=stockNode('h4','depot-facts-heading depot-performance-heading');
+ heading.append(stockNode('span','',label));
+ if(caliber)heading.append(stockNode('span','depot-caliber','Calibre · '+caliber));
+ return heading;
 }
 function renderReferenceFacts(unit){
  const facts=weaponReferenceDetails(unit?.model);if(!facts)return null;
@@ -134,14 +139,14 @@ function renderRackFacts(unit,wallet){
   const catalogue=rackCatalogueFacts(unit);
   if(!catalogue){panel.append(stockNode('small','depot-facts-note','Sin identificar · estadísticas e historial no disponibles.'));return panel;}
   const metrics=stockNode('dl','depot-facts-grid');metrics.dataset.catalogue='true';
-  for(const [label,value,unknown] of [['Conservación','?',true],['Daño',catalogue.damage],['Alcance',String(catalogue.range).replace('.',',')+' cas.'],['Capacidad',catalogue.capacity]]){
+  for(const [label,value,unknown] of [['Conservación','?',true],['Daño','?',true],['Alcance',String(catalogue.range).replace('.',',')+' cas.'],['Capacidad',catalogue.capacity]]){
    const cell=stockNode('div','depot-facts-cell');const dd=stockNode('dd','',String(value));if(unknown)dd.dataset.unknown='true';
    cell.append(stockNode('dt','',label),dd);metrics.append(cell);
   }
   const parts=stockNode('section','depot-parts');parts.setAttribute('aria-label','Piezas de la unidad');
   const head=stockNode('header','depot-parts-head');head.dataset.unknown='true';head.append(stockNode('strong','','Piezas'),stockNode('span','depot-parts-summary','Sin analizar'));parts.append(head);
-  panel.append(stockNode('h4','depot-facts-heading','Rendimiento · catálogo'),metrics);const reference=renderReferenceFacts(unit);if(reference)panel.append(reference);
-  panel.append(parts,stockNode('small','depot-facts-note','Modos: '+catalogue.modes.join(' · ')+' · valores de catálogo'),stockNode('small','depot-facts-note','Sin analizar · conservación, piezas e historial se conocen al analizarla en el NEXO.'));
+  panel.append(renderPerformanceHeading('Rendimiento · catálogo',catalogue.caliber),metrics);const reference=renderReferenceFacts(unit);if(reference)panel.append(reference);
+  panel.append(parts,stockNode('small','depot-facts-note','Modos: '+catalogue.modes.join(' · ')+' · valores de catálogo'),stockNode('small','depot-facts-note','Sin analizar · daño, conservación, piezas e historial se conocen al analizarla en el NEXO.'));
   return panel;
  }
  const metrics=stockNode('dl','depot-facts-grid');
@@ -159,7 +164,7 @@ function renderRackFacts(unit,wallet){
    item.append(stockNode('dt','',row.label),stockNode('dd','',row.state+(row.effect&&row.effect!=='Estético'?' · '+row.effect:'')));list.append(item);}
   quirks.append(head,list);
  }
- panel.append(stockNode('h4','depot-facts-heading','Rendimiento'),metrics,quirks);
+ panel.append(renderPerformanceHeading('Rendimiento',facts.caliber),metrics,quirks);
  const more=stockNode('details','depot-more');more.append(stockNode('summary','','Ficha técnica e historial'));
  const reference=renderReferenceFacts(unit);if(reference)more.append(reference);
  more.append(stockNode('small','depot-facts-note','Modos: '+facts.modes.join(' · ')+' · valores del juego'));
@@ -184,6 +189,10 @@ function stockTile(item,group,wallet,options){
  const row=stockNode('li','depot-slot');row.dataset.stockItem=item.id;
  const details=stockNode('details','depot-item'),summary=stockNode('summary','depot-item-face');
  const face=stockNode('div','depot-item-art');
+ if(group.id==='weapons'){
+  const visibleModel=item.unknownSerial===undefined?item.id:item.artModel;
+  if(visibleModel)face.dataset.visibleModel=visibleModel;
+ }
  const art=group.id==='weapons'?createCatalogWeaponArt(item.unknownSerial===undefined?item.id:item.artModel):group.id==='accessories'?createAccessoryArt(item.id):null;
  if(art){const caption=art.querySelector('figcaption');if(caption)caption.hidden=true;face.append(art);}
  else{const crate=stockNode('span','depot-crate');crate.setAttribute('aria-hidden','true');face.append(crate);}
@@ -203,6 +212,8 @@ function stockTile(item,group,wallet,options){
  summary.append(face,label);details.append(summary);
  const record=stockNode('div','depot-record');record.append(stockNode('small','depot-record-detail',item.detail));
  if(item.unknownSerial!==undefined){
+  details.dataset.unanalysed='true';
+  face.classList.add('depot-unanalysed-preview');
   const recovered=wallet?.weaponInstances?.items?.find(unit=>unit.serial===item.unknownSerial)?.salvageRun;
   if(Number.isSafeInteger(recovered)&&recovered>0)record.append(stockNode('small','depot-serial-assignment','Recuperada · Operación #'+recovered));
   const finder=wallet?.weaponInstances?.items?.find(unit=>unit.serial===item.unknownSerial)?.salvageFinder;
@@ -290,6 +301,11 @@ function updateWeaponInspection(container){
   }
   const details=row.querySelector('details');
   const summary=details.querySelector('summary');
+  const preview=details.dataset.unanalysed==='true'?details.querySelector('.depot-unanalysed-preview'):null;
+  if(preview){
+   if(single&&row===selected)details.querySelector('.depot-record').prepend(preview);
+   else summary.prepend(preview);
+  }
   // A single record is an inspection, not another collapsible inventory tile.
   // Keep the summary focusable for keyboard continuity after service actions.
   if(single&&row===selected){

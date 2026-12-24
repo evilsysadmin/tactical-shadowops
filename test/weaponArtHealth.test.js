@@ -6,12 +6,12 @@ const valid=Buffer.from('RIFF0000WEBPVP8 ');
 const response=(body,type='image/webp',status=200)=>new Response(body,{status,headers:{'content-type':type}});
 test('probes every used base, fitted and accessory asset once',async()=>{
  const base='https://example.test/art';
- const webps=['glock-family-v3-base','mp5-family-v3-base','pistol-base','pistol','smg-base','pdw-base','medkit','pistol-optic','pistol-extended-mag','smg-suppressor','smg-optic','smg-extended-mag','accessory-suppressor','accessory-optic','accessory-extended-mag','supply-surplus-v1','supply-standard-v1','supply-premium-v1','supply-jammer-v1','models/jennings-j-22','models/rossi-model-68','models/skorpion-vz-61','models/star-bm','models/beretta-81-cheetah'].map(name=>base+'/'+name+'.webp');
- const pngs=['p226','raven-mp25','uzi'].map(name=>base+'/models/'+name+'.png');
+ const webps=['glock-family-v3-base','mp5-family-v3-base','pistol-base','pistol','smg-base','pdw-base','medkit','pistol-optic','pistol-extended-mag','smg-suppressor','smg-optic','smg-extended-mag','accessory-suppressor','accessory-optic','accessory-extended-mag','supply-surplus-v1','supply-standard-v1','supply-premium-v1','supply-jammer-v1','models/jennings-j-22','models/rossi-model-68','models/star-bm','models/beretta-81-cheetah'].map(name=>base+'/'+name+'.webp');
+ const pngs=['skorpion-card-right-v2','p226','raven-mp25','uzi'].map(name=>base+'/models/'+name+'.png');
  assert.deepEqual(new Set(weaponArtTargets(base)),new Set([...webps,...pngs]));
  const calls=[];
  const results=await checkWeaponArt({base,fetcher:async url=>{calls.push(url);return url.endsWith('.png')?response(Buffer.from([137,80,78,71,13,10,26,10]),'image/png'):response(valid);}});
- assert.equal(calls.length,27);
+ assert.equal(calls.length,webps.length+pngs.length);
  assert.ok(results.every(r=>r.ok));
 });
 test('distinguishes HTTP, wrong type, broken body and network failures',async()=>{

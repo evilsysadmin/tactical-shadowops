@@ -14,7 +14,7 @@ test('every implemented weapon uses its honest family illustration',()=>{
   uzi:'models/uzi.png',
   'cobre-9':'models/jennings-j-22.webp',
   'torque-38':'models/rossi-model-68.webp',
-  'rata-9':'models/skorpion-vz-61.webp',
+  'rata-9':'models/skorpion-card-right-v2.png',
   'star-bm':'models/star-bm.webp',
   'beretta-81':'models/beretta-81-cheetah.webp'
  };

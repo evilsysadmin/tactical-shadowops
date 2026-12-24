@@ -24,7 +24,7 @@ const LOCAL_MODEL_ART=Object.freeze({
  glock17:Object.freeze({path:'supplied/glock17.png',label:'Glock 17',width:1216,height:832}),
  'glock17-22':Object.freeze({path:'supplied/glock17.png',label:'Glock 17 Gen5',width:1216,height:832,baseOnly:true}),
  sidearm:Object.freeze({path:'supplied/beretta92.png',label:'Beretta 92',width:1216,height:832}),
- 'beretta-92fs-22':Object.freeze({path:'supplied/beretta92.png',label:'Beretta 92 FS',width:1216,height:832,baseOnly:true}),
+ 'beretta-92fs-22':Object.freeze({path:'supplied/beretta92.png',label:'Beretta 92 FS',width:1216,height:832,baseOnly:true})
 });
 const R2_MODEL_ART=Object.freeze({
  p226:Object.freeze({file:'models/p226.png',label:'SIG Sauer P226',width:1536,height:1024}),
@@ -32,7 +32,7 @@ const R2_MODEL_ART=Object.freeze({
  uzi:Object.freeze({file:'models/uzi.png',label:'Uzi',width:1774,height:887}),
  'cobre-9':Object.freeze({file:'models/jennings-j-22.webp',label:'Jennings J-22'}),
  'torque-38':Object.freeze({file:'models/rossi-model-68.webp',label:'Rossi Model 68'}),
- 'rata-9':Object.freeze({file:'models/skorpion-vz-61.webp',label:'Škorpion vz. 61'}),
+ 'rata-9':Object.freeze({file:'models/skorpion-card-right-v2.png',label:'Škorpion vz. 61'}),
  'star-bm':Object.freeze({file:'models/star-bm.webp',label:'Star BM'}),
  'beretta-81':Object.freeze({file:'models/beretta-81-cheetah.webp',label:'Beretta 81 Cheetah'})
 });

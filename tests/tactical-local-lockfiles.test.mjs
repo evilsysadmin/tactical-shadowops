@@ -35,16 +35,17 @@ test('frontend and local API dependency graphs use committed registry locks', ()
   }
 });
 
-test('CI uses the lock and Compose covers every frontend Docker input', () => {
+test('CI uses the lock and required Compose runs on every PR', () => {
   const flow = read('.github/workflows/ci.yml');
   assert.ok(flow.includes("hashFiles('package-lock.json')"));
   assert.ok(flow.includes('run: npm ci --no-audit --no-fund'));
   assert.ok(flow.includes('persist-credentials: false'));
   assert.doesNotMatch(flow, /LOCK_PART=|run: npm install /);
   const compose = read('.github/workflows/compose.yml');
-  for (const input of ['package.json', 'package-lock.json', 'index.html', 'src/**', 'public/**', 'backend/**', 'infra/**', 'Dockerfile', '.dockerignore']) {
-    assert.ok(compose.includes("- '" + input + "'"), input);
-  }
+  // Main's required compose-smoke context must never be missing due to path filters.
+  assert.match(compose, /on:\n  pull_request:\n    branches: \[main\]/);
+  assert.doesNotMatch(compose, /^\s+(?:paths|paths-ignore|branches-ignore):/m);
+  assert.match(compose, /^  compose-smoke:\n/m);
   assert.ok(read('backend/Dockerfile').includes('RUN npm ci --omit=dev'));
   assert.ok(read('backend/Dockerfile').includes('USER node'));
 });

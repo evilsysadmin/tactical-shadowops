@@ -1,5 +1,6 @@
 import {weaponDefinition} from './loadout.js';
 import {mountWeaponPatina} from './weaponPatina.js';
+import {BERETTA_RACK_ART} from './berettaRackArt.js';
 // Compact labels are model-specific. These are game catalog names, not an
 // assessment of a real weapon. No hidden model is inferred from a serial.
 const SHORT=Object.freeze({service:'Glock 18',sidearm:'Beretta 92','beretta-92fs-22':'Beretta 92 .22',kyonshang:'Raven MP-25',glock17:'Glock 17',p226:'P226',usp:'USP',mp5:'MP5',uzi:'Uzi',p90:'P90',mp7:'MP7','veil-4':'MP5K','cobre-9':'J-22','torque-38':'Rossi 68','rata-9':'Škorpion','star-bm':'Star BM','beretta-81':'Beretta 81'});
@@ -14,8 +15,8 @@ const LOCAL_RACK_ART=(import.meta.env?.BASE_URL||'/')+'art/weapons/rack/';
 export const RACK_DISPLAY_ART=Object.freeze({
  ...Object.fromEntries(['glock17','p226','mp5'].map(id=>[id,RACK_ART_ROOT+id+'-rack-v1.webp'])),
  uzi:LOCAL_RACK_ART+'uzi-rack-v1.webp',
- sidearm:LOCAL_RACK_ART+'beretta92-rack-v1.webp',
- 'beretta-92fs-22':LOCAL_RACK_ART+'beretta92-rack-v1.webp'
+ sidearm:BERETTA_RACK_ART,
+ 'beretta-92fs-22':BERETTA_RACK_ART
 });
 const TRANSPARENT_RACK_ART=Object.freeze({
  kyonshang:'raven-mp25.png',

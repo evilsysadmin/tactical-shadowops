@@ -1623,7 +1623,18 @@ try{
   await stockPage.waitForFunction(()=>!document.querySelector('[data-stock-serial="2"]')?.textContent.includes('La Vieja'));
   assert.equal(await nicknameRack.locator('[data-rack-serial="2"]').getAttribute('data-tag'),null);
   await stockPage.locator('.depot-inspection-clear').click();
-  await stockPage.getByRole('button',{name:'Cerrar almacén'}).click();
+  // The depot remains escapable even after scrolling its contents in a short viewport.
+  const depotViewport=stockPage.viewportSize(),depotClose=stockPage.getByRole('button',{name:'Cerrar almacén'});
+  for(const size of [{width:730,height:280},{width:360,height:280}]){
+   await stockPage.setViewportSize(size);
+   assert.ok(await depotClose.evaluate(button=>{
+    const dialog=button.closest('dialog');dialog.scrollTop=dialog.scrollHeight;
+    const r=button.getBoundingClientRect(),bounds=dialog.getBoundingClientRect();
+    return dialog.scrollTop>0&&dialog.scrollWidth<=dialog.clientWidth&&r.top>=bounds.top&&r.bottom<=bounds.bottom&&button.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+   }),'depot close stays a visible hit target after scrolling a short viewport');
+  }
+  await depotClose.click();assert.ok(await stockPage.locator('#squad-stock').isHidden());
+  await stockPage.setViewportSize(depotViewport);
   await stockPage.unroute(DEFAULT_DEPOT_ART_URL);
   await stockPage.setViewportSize({width:390,height:844});
   await stockPage.locator('#open-fixer-selection').click();

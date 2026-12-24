@@ -8,6 +8,10 @@ import {accessoryAssignmentPlan} from '../src/accessoryLoadout.js';
 import {guardDisrupted} from '../src/guardDisruption.js';
 import {weaponPoseClass} from '../src/directionalArtLoading.js';
 import {makeSim,MAP} from '../src/sim.js';
+import {NEXO_WEAPON_CATALOG} from '../src/armoryEconomy.js';
+import {nexoItemTier} from '../src/nexoReputation.js';
+import {BROKERS} from '../src/brokers.js';
+import {createEnemyProfile} from '../src/enemyProfiles.js';
 
 test('shotguns are two-handed, loud and short on shells',()=>{
  for(const id of ['zabala-12','r870']){const w=weaponDefinition(id);assert.ok(isScatter(w));assert.equal(fitsWeaponSlot(w,'secondary'),false);assert.ok(w.capacity<=5);assert.deepEqual([...w.modes],['single']);assert.equal(weaponPoseClass(w),'rifle');}
@@ -38,4 +42,10 @@ test('a suppressor does not fit a shotgun',()=>{
  assert.equal(accessoryAssignmentPlan(loadout('r870'),'primary','suppressor',['suppressor']).reason,'unfit');
  assert.ok(accessoryAssignmentPlan(loadout('r870'),'primary','extended-mag',['extended-mag']).ok);
  assert.ok(accessoryAssignmentPlan(loadout('mp5'),'primary','suppressor',['suppressor']).ok);
+});
+test('both shotguns can actually be found: on a shelf or on a biker',()=>{
+ for(const w of NEXO_WEAPON_CATALOG)if(w.id!=='kyonshang')assert.ok(Number.isFinite(nexoItemTier('weapons',w.id)),w.id+' has a trust tier');
+ const sold=new Set(BROKERS.flatMap(b=>b.weapons));assert.ok(sold.has('r870')&&sold.has('zabala-12'));
+ const carried=new Set();for(let seed=1;seed<40;seed++)carried.add(createEnemyProfile(0,{tier:'bikers',seed}).inventory.equipment[0].id);
+ assert.ok(carried.has('zabala-12'));
 });

@@ -81,6 +81,9 @@ let browser;
 try{
  for(let i=0;i<60;i++){try{if((await fetch(url)).ok)break;}catch{}if(i===59)throw Error('Preview unavailable');await new Promise(r=>setTimeout(r,250));}
  browser=await chromium.launch({args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+ // browser.newPage internally calls newContext. Create the real first-visit
+ // page BEFORE patching either one with the returning-player init script.
+ const firstVisitPage=runShard('field')?await browser.newPage({viewport:{width:1280,height:1000}}):null;
  // Only this first page meets the title screen; every other page and
  // context opens straight into the game, as a returning player in a tab.
  const skipMainMenu=()=>{try{sessionStorage.setItem('tactical-shadowops.reliable-ammo.v1','1');}catch{}if(sessionStorage.getItem('tactical-shadowops.main-menu.v1')===null)sessionStorage.setItem('tactical-shadowops.main-menu.v1','seen');};
@@ -112,7 +115,7 @@ try{
   assert.ok(fit.outerOverflow<=2&&fit.innerOverflow<=2&&fit.footer<=fit.height+1&&fit.contentBottom<=fit.ctaTop+1,description+' fits '+JSON.stringify(fit));
  }
  if(runShard('field')){
-  let page=await nativeNewPage({viewport:{width:1280,height:1000}});
+  let page=firstVisitPage;
  // Automation never meets random jams: the smoke checks flows, not luck.
  // Documents without storage (opaque origins) simply skip it.
  await page.addInitScript(()=>{try{sessionStorage.setItem('tactical-shadowops.reliable-ammo.v1','1');}catch{}});

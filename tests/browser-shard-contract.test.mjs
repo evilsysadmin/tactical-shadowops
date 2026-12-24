@@ -13,6 +13,8 @@ test('fixed exhaustive shard selection and all local default',()=>{
  }
  assert.match(ci,/shard: \[field, stock, scenarios\]/);
  assert.match(src,/selectedShard==='all'\|\|selectedShard===name/);
+ assert.ok(src.indexOf("const firstVisitPage=")<src.indexOf("browser.newContext=async"),
+  'the fresh title-screen page must be created before returning-player hooks');
 });
 test('single build and all-shard success + digest gate before immutable candidate upload',()=>{
  assert.equal(ci.split('run: npm run build').length,2);

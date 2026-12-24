@@ -1,4 +1,5 @@
 import {assertStagingAccountBrowser} from './staging-account-browser.mjs';
+import {createBrowserEvidence} from './browser-evidence.mjs';
 import {chromium} from 'playwright';
 import {spawn} from 'node:child_process';
 import {mkdir} from 'node:fs/promises';
@@ -17,8 +18,9 @@ async function waitForLaunch(target,predicate,timeout=60000){
   await target.waitForTimeout(100);
  }
 }
-// Screenshots are diagnostic artifacts: a slow CI capture must not fail the smoke.
-async function capture(target,options){try{await target.screenshot({timeout:15000,...options});}catch(error){console.warn('Screenshot skipped:',options.path,String(error.message).split('\n')[0]);}}
+// Screenshots are diagnostic, not validation. Full evidence remains the PR/local default.
+const evidence=createBrowserEvidence(process.env.TACTICAL_BROWSER_EVIDENCE);
+const capture=evidence.capture;
 // Use the same verified room image across all Nexo evidence pages.
 // Keep this independent of gameplay and the explicit outage/fallback test.
 let nexoRoomArt=null;
@@ -1289,7 +1291,7 @@ try{
   await page.setViewportSize({width:844,height:390});
   await cdp.send('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:1});
   await capture(page,{path:'artifacts/touch-landscape.png'});
- }catch(error){console.log('Touch diagnostics',await page.evaluate(()=>({phase:document.querySelector('#mission-phase')?.textContent,preview:document.querySelector('#move-preview')?.textContent,ap:document.querySelector('#unit-ap-0')?.textContent,touchPoints:navigator.maxTouchPoints,hit:document.elementFromPoint(0,0)?.tagName})));await capture(page,{path:'artifacts/touch-failure.png',fullPage:true});throw error;}finally{await cdp.detach();await touchContext.close();page=desktopPage;canvas=page.locator('#game canvas');}
+ }catch(error){console.log('Touch diagnostics',await page.evaluate(()=>({phase:document.querySelector('#mission-phase')?.textContent,preview:document.querySelector('#move-preview')?.textContent,ap:document.querySelector('#unit-ap-0')?.textContent,touchPoints:navigator.maxTouchPoints,hit:document.elementFromPoint(0,0)?.tagName})));await capture(page,{path:'artifacts/touch-failure.png',fullPage:true},true);throw error;}finally{await cdp.detach();await touchContext.close();page=desktopPage;canvas=page.locator('#game canvas');}
  await page.goto(desktopUrl,{waitUntil:'domcontentloaded'});
  await canvas.waitFor({state:'attached'});
  await page.waitForFunction(()=>document.querySelector('#game')?.dataset.spriteState==='fallback',{}, {timeout:15000});
@@ -2187,7 +2189,7 @@ try{
      return {trace,target:describe(node),rect:r.toJSON(),hit:describe(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)),allowed:node.closest('[data-drop-allowed]')?.getAttribute('data-drop-allowed')};
     });
     console.error('Inventory drag diagnostics:',JSON.stringify(hits));
-    await capture(lootPage,{path:'artifacts/inventory-drag-failure.png'});
+    await capture(lootPage,{path:'artifacts/inventory-drag-failure.png'},true);
     throw error;
    }finally{
     await lootPage.mouse.up();
@@ -3509,5 +3511,6 @@ try{
  console.log('TACTICAL_BROWSER_SMOKE_COMPLETE shard='+selectedShard+' elapsed_seconds='+Math.round((Date.now()-shardStarted)/1000));
 }finally{
  console.log('Intentional WebP fixture aborts:',fixtureAbortCount);
+ evidence.report();
  await browser?.close();server.kill();
 }

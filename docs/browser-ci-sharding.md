@@ -34,3 +34,17 @@ one; more runner setup/minutes but roughly the longest shard rather than the
 sum. Measure exact successful comparable runs before making a claim about
 speedup. No extra asset downloads or cache changes beyond isolated contexts
 needed by the independent shards.
+
+## Screenshot cost
+
+A local Chromium 141 field profile on b949146 (R2 browser fallback path) ran
+all assertions in 234 s; 32 optional success captures took 33.4 s. A second
+run without success captures passed the same field shard in 196 s (-16%).
+These are same-host observations, not a hosted Actions guarantee.
+
+PRs, manual workflows and local runs retain full screenshots by default.
+Main pushes keep every simulation/browser assertion, diagnostic captures and
+Nexo readiness checks, but skip routine success screenshots. The separate
+`TACTICAL_BROWSER_EVIDENCE` summary reports actual capture time/counts for
+comparison. Set `TACTICAL_BROWSER_EVIDENCE=full` or `failures` locally to
+choose the evidence mode; it never changes the tested shard or distribution.

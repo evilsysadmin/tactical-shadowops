@@ -152,7 +152,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
  // it. You can step back while no guard has noticed anything since then;
  // the history clears when the enemy phase starts.
  const UNDO_LIMIT=8;let undoStack=[];
- const awareness=()=>JSON.stringify([state.compromised,!!state.lockdown,state.guards.map(g=>[g.mode,g.hp,!!g.engaged,!!g.discovered])]);
+ const awareness=()=>JSON.stringify([state.compromised,!!state.lockdown,state.guards.map(g=>[g.mode,g.hp,!!g.engaged,!!g.discovered]),state.civilians?.map(c=>[c.mode,!!c.searched])]);
  function remember(){undoStack.push({snap:snapshot(),seen:awareness()});if(undoStack.length>UNDO_LIMIT)undoStack.shift();}
  function previewUndo(){
   const last=undoStack.at(-1),reason=!turnMode?'mode':!last?'none':!ready()?'phase':awareness()!==last.seen?'noticed':null;
@@ -1240,7 +1240,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
    if(g.hp===0)continue;
    if(g.closeDoor){const d=doors.get(g.closeDoor),c=d&&center(d.x,d.y);
     if(!d||!d.open||g.mode==='combat')g.closeDoor=null;
-    else if(g.mode==='patrol'&&dist(g,c)>.95&&dist(g,c)<=1.8&&![...state.agents,...state.guards].some(o=>o.hp>0&&dist(o,c)<.82)&&!(state.rescue&&dist(state.rescue,c)<.82)){d.open=false;d.progress=0;d.openedBy=null;d.noticed=false;state.doorEvents++;g.closeDoor=null;notify('Un vigilante cierra la puerta.');}}
+    else if(g.mode==='patrol'&&dist(g,c)>.95&&dist(g,c)<=1.8&&![...state.agents,...state.guards,...(state.civilians??[])].some(o=>o.hp>0&&dist(o,c)<.82)&&!(state.rescue&&dist(state.rescue,c)<.82)){d.open=false;d.progress=0;d.openedBy=null;d.noticed=false;state.doorEvents++;g.closeDoor=null;notify('Un vigilante cierra la puerta.');}}
    if(turnMode&&g.tacticalStep){
     if(g.route.length){move(g,(GUARD_TACTICS.speed)*paceFactor(g),dt);if(g.route.length)continue;}
     g.tacticalStep=null;

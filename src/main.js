@@ -87,7 +87,7 @@ import {AP_COST} from './turns.js';
 import {showClinicPhoto} from './clinicPhoto.js';
 import {mountHideoutDock,paintDockAvatar} from './hideoutDock.js';
 import {stampDeploymentTraits} from './deploymentTraits.js';
-import {barkFor,BARK_SECONDS} from './barks.js';
+import {barkFor,BARK_SECONDS,civilianBark} from './barks.js';
 import {guardThreatState,dashedArcs,guardReachLabel} from './guardThreatVisual.js';
 import {enemyEffectiveRange} from './enemyGameDamage.js';
 import {PERKS} from './perks.js';
@@ -1640,8 +1640,11 @@ function updateBarks(s,observed){
   barkCount++;for(const b of barks)if(b.guard===g)b.until=Math.min(b.until,visualTime);
   const text=premiumScene.add.text(0,0,line,{fontFamily:'monospace',fontSize:'11px',color:g.haltWarning?'#ffe0a3':g.mode==='combat'?'#ffd2c8':'#fff1d0',backgroundColor:'#101a20e0',padding:{x:4,y:2}}).setOrigin(.5,1).setDepth(6);
   barks.push({guard:g,text,until:visualTime+BARK_SECONDS});});
+ (s.civilians??[]).forEach((c,i)=>{const prev=barkModes.get(c);barkModes.set(c,c.mode);const line=civilianBark(prev,c.mode,i*3+barkCount);if(!line||!squadObservesGuard(sim,c))return;
+  barkCount++;for(const b of barks)if(b.guard===c)b.until=Math.min(b.until,visualTime);
+  barks.push({guard:c,civilian:true,text:premiumScene.add.text(0,0,line,{fontFamily:'monospace',fontSize:'11px',color:'#ffe0a3',backgroundColor:'#101a20e0',padding:{x:4,y:2}}).setOrigin(.5,1).setDepth(6),until:visualTime+BARK_SECONDS});});
  for(let i=barks.length-1;i>=0;i--){const b=barks[i],left=b.until-visualTime;
-  if(left<=0||!s.guards.includes(b.guard)||b.guard.hp===0||!observed.has(b.guard)){b.text.destroy();barks.splice(i,1);continue;}
+  if(left<=0||(b.civilian?!s.civilians?.includes(b.guard)||b.guard.mode==='subdued'||!squadObservesGuard(sim,b.guard):!s.guards.includes(b.guard)||b.guard.hp===0||!observed.has(b.guard))){b.text.destroy();barks.splice(i,1);continue;}
   b.text.setPosition(b.guard.x*S,b.guard.y*S-S*.62).setAlpha(Math.min(1,left/.5));}
 }
 function drawSmoke(g,s){

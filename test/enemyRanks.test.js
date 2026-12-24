@@ -22,3 +22,7 @@ test('top-level rivals are never rookies and the dossier counts ranks',()=>{
 test('a rival is labelled by kind and rank, or just kind without a seed',()=>{
  assert.equal(rivalLabel({profile:{name:'Motero'},rank:'rookie'}),'Motero · Novato');assert.equal(rivalLabel({profile:{name:'Motero'}}),'Motero');assert.equal(rivalLabel(undefined),'');
 });
+test('the tactical detail has far fewer rookies than a street gang',()=>{
+ const rookies=tier=>Array.from({length:120},(_,n)=>make((n+1)*7919,tier)).flat().filter(g=>g.rank==='rookie').length;
+ assert.ok(rookies('professional')*2<rookies('street'));
+});

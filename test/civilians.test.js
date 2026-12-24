@@ -60,3 +60,12 @@ test('a contract can put its evidence on a civilian, who can always still be sea
  c.mode='informed';assert.ok(sim.subdue());for(let i=0;i<40;i++)sim.tick(.05);assert.equal(sim.state.intel.collected,false);
  assert.ok(sim.frisk());assert.equal(sim.state.intel.collected,true);assert.ok(a);
 });
+test('what a bystander saw or carried cannot be taken back',()=>{
+ const sim=make();place(sim,7.6,3.5);assert.ok(sim.subdue());for(let i=0;i<40;i++)sim.tick(.05);
+ assert.equal(sim.previewUndo().ok,false);assert.equal(sim.undo(),false);assert.equal(sim.state.civilians[0].mode,'subdued');
+});
+test('bystanders speak only when their mood changes, and a calm building earns a medal',async()=>{
+ const {civilianBark,CIVILIAN_BARKS}=await import('../src/barks.js'),{MEDALS}=await import('../src/report.js');
+ assert.ok(CIVILIAN_BARKS.scared.includes(civilianBark('calm','scared',2)));assert.equal(civilianBark('scared','scared'),null);assert.equal(civilianBark(undefined,'scared'),null);assert.equal(civilianBark('fleeing','subdued'),null);
+ const medal=MEDALS.find(m=>m.id==='unnoticed');assert.ok(medal.test({civilians:[{mode:'calm'}]}));assert.ok(!medal.test({civilians:[{mode:'subdued'}]}));assert.ok(!medal.test({}));
+});

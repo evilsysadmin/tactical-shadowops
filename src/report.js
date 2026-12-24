@@ -62,6 +62,7 @@ export const MEDALS=Object.freeze([
  {id:'ghost-intel',name:'Operación quirúrgica',detail:'Recuperaste la inteligencia secundaria en una extracción fantasma',test:(s,r)=>r.ghost&&s.intel?.collected===true},
  {id:'pacifist',name:'Sin bajas',detail:'Nadie fuera de combate y ni un disparo',test:s=>s.neutralized===0&&s.playerShots===0},
  {id:'no-trace',name:'Sin rastro',detail:'Todos los derribados guardados en archivadores y ninguno descubierto',test:(s,r)=>s.neutralized>0&&(s.bodiesStashed||0)>=s.neutralized&&r.bodiesFound===0},
+ {id:'unnoticed',name:'Como si nada',detail:'Había civiles y ninguno llegó a asustarse',test:s=>s.civilians?.length>0&&s.civilians.every(c=>c.mode==='calm')},
  {id:'infiltrator',name:'Infiltrado',detail:'Un operativo se puso el uniforme enemigo',test:s=>(s.disguises||0)>0},
  {id:'crawler',name:'Ratón de conductos',detail:'Cruzaste por un conducto de ventilación',test:s=>(s.ventCrawls||0)>0},
  {id:'blackout',name:'A oscuras',detail:'Provocaste un apagón',test:s=>(s.blackouts||0)>0},

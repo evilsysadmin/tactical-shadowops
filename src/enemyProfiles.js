@@ -117,10 +117,11 @@ function createCrewProfile(crew,index,reinforced,seed){
  const bodySlots={equipment:{['weapons:'+model]:long?'hands':'holster'},consumables:{rounds:'vest',keycards:'pockets',medkit:'belt'}};
  return {bodySlots,profile:{...template,attributes:{...template.attributes}},inventory:{equipment:[{group:'weapons',id:model,quantity:1}],weaponConditions:{[model]:[condition]},rounds:id==='soldier'?ENEMY_STARTING_ROUNDS:id==='bodyguard'?10:6,roundsCaliber:weaponDefinition(model).caliber,roundsQuality:outlaw?'surplus':id==='bodyguard'?'premium':'standard',keycards:outlaw?0:1,medkits:id==='soldier'&&index%2===1?1:0}};
 }
-// A seeded encounter also decides how good each individual is.
+// A seeded encounter also decides how good each individual is. The tactical
+// detail is picked people: few of them are new to the job.
 export function createEnemyProfile(index,options={}){
  const made=buildEnemyProfile(index,options),seed=options.seed??0;
- return made&&seed?{...made,...rollRank(made.profile,salt=>streetDraw(seed,index,20+salt))}:made;
+ return made&&seed?{...made,...rollRank((options.tier??'professional')==='professional'?{...made.profile,level:Math.max(3,made.profile.level)}:made.profile,salt=>streetDraw(seed,index,20+salt))}:made;
 }
 function buildEnemyProfile(index,{role='baseline',tier='professional',seed=0}={}){
  if(!Number.isSafeInteger(index)||index<0||!validEncounterTier(tier)||!Number.isSafeInteger(seed))return null;

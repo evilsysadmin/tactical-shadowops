@@ -15,6 +15,15 @@ export const STREET_BARKS=Object.freeze({
  halt:['¡Eh, tú! ¡Quieto!','¡Alto ahí, colega!','¡Ni te muevas!','¡Quieto o te frío!'],
  calm:['Nada, serán ratas.','Estoy viendo fantasmas.','Bah, aquí no hay nadie.','Vuelvo a lo mío.']
 });
+// Bystanders are never a threat, and sound like it.
+export const CIVILIAN_BARKS=Object.freeze({
+ scared:['¡Ay, madre!','¿Quiénes sois?','¡No me hagáis nada!','Yo no he visto nada…'],
+ fleeing:['¡Socorro!','¡Seguridad!','¡Ayuda, están dentro!','¡Que alguien llame!']
+});
+export function civilianBark(prev,mode,seed=0){
+ const lines=prev!=null&&prev!==mode&&Object.hasOwn(CIVILIAN_BARKS,mode)?CIVILIAN_BARKS[mode]:null;
+ return lines?lines[Math.abs(Math.floor(seed))%lines.length]:null;
+}
 import {isUnderworld} from './enemyProfiles.js';
 export const BARK_SECONDS=2.2;
 // A guard giving the halt says so instead of a firing line.

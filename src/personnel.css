@@ -1,6 +1,6 @@
 #personnel-archive{width:min(880px,calc(100vw - 24px));max-height:calc(100dvh - 24px);box-sizing:border-box;overflow:auto;padding:0;border:1px solid #82795e;border-radius:4px;background:#222823;color:#e5dfcb;box-shadow:0 12px 50px #000b}
 #personnel-archive::backdrop{background:#090e0dd9}
-#personnel-archive>header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 18px;border-bottom:1px solid #756c53;background:#35392c}
+#personnel-archive>header{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 18px;border-bottom:1px solid #756c53;background:#35392c}
 #personnel-archive header small{font:600 10px/1.5 ui-monospace,monospace;letter-spacing:.08em;color:#d4c7a6}
 #personnel-archive h2{margin:4px 0;font:600 25px/1.1 Georgia,serif;color:#e9dfc5}
 #personnel-archive button{min-height:44px}
@@ -8,14 +8,14 @@
 .personnel-desk>section{margin-top:16px}
 .personnel-desk h3{margin:0 0 10px;padding-bottom:7px;border-bottom:1px solid #776e56;font:600 19px Georgia,serif;color:#e4d7b6}
 #personnel-status{margin:0;color:#d8c99e;font-size:13px}
-#personnel-active,#personnel-fallen{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;font-size:13px}
+#personnel-active,#personnel-reserve,#personnel-fallen{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;font-size:13px}
 .personnel-file{min-width:0;padding:14px 16px;border:1px solid #aca487;border-left:5px solid #617b60;background:repeating-linear-gradient(0deg,#ded7bf 0,#ded7bf 25px,#cec7ae 26px);color:#293a2d;box-shadow:3px 4px 0 #111b15}
 .personnel-file h4{margin:5px 0 10px;font:700 19px Georgia,serif;color:#28392e}
 .personnel-file p{margin:5px 0;overflow-wrap:anywhere}
 .personnel-file small{font:700 10px/1.4 ui-monospace,monospace;color:#416343}
 #personnel-fallen .personnel-file{background:repeating-linear-gradient(0deg,#cfc8b3 0,#cfc8b3 25px,#c3bba4 26px);border-left-color:#896448}
 #personnel-fallen .personnel-file small{color:#78513b}
-@media(max-width:600px){#personnel-active,#personnel-fallen{grid-template-columns:minmax(0,1fr)}#personnel-archive>header{padding:10px 12px}.personnel-file{padding:11px 12px}}
+@media(max-width:600px){#personnel-active,#personnel-reserve,#personnel-fallen{grid-template-columns:minmax(0,1fr)}#personnel-archive>header{padding:10px 12px}.personnel-file{padding:11px 12px}}
 
 .personnel-origin{font-weight:600;color:#4e5944}
 .personnel-contacts-note{margin:0 0 10px;color:#d4c7a6;font-size:13px}
@@ -45,3 +45,6 @@
 .personnel-aptitudes dt{overflow-wrap:anywhere}.personnel-aptitudes dd{margin:0;font:700 12px/1.5 ui-monospace,monospace;color:#416343;white-space:nowrap}.personnel-file .personnel-aptitude-note{font-size:11px;color:#4e5944}
 
 .personnel-companions{margin-top:10px;border-top:1px solid #a9a087;padding-top:6px}.personnel-companions summary{cursor:pointer;min-height:44px;font-weight:600;display:list-item;padding:8px 0}.personnel-companions section{border-top:1px solid #b7ad94;padding:8px 0;font-size:12px}.personnel-companions section strong{overflow-wrap:anywhere}
+
+.personnel-reserve-file{border-left-color:#938364}.personnel-reserve-file small{color:#675836}
+.personnel-empty{grid-column:1/-1;margin:0;color:#d4c7a6;font-size:13px}

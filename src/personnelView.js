@@ -82,6 +82,7 @@ export function createPersonnelView(el,read,actions){
  const make=(row,fallen)=>{
   const doc=dialog.ownerDocument,article=doc.createElement('article');
   article.className='personnel-file';article.dataset.serviceId=row.serviceId;
+  if(row.reserve)article.classList.add('personnel-reserve-file');
   const title=doc.createElement('h4'),stamp=doc.createElement('small'),career=doc.createElement('p'),origin=doc.createElement('p');
   const identity=personnelIdentity(row);title.textContent=identity.name;
   stamp.textContent=fallen?'CAÍDO':row.reserve?'EN RESERVA':'EN SERVICIO';
@@ -153,15 +154,21 @@ export function createPersonnelView(el,read,actions){
  };
  function render(openContact,message){
   const {roster,career,wallet}=read(),archive=personnelArchive(roster,career,wallet);
-  const active=el('personnel-active'),fallen=el('personnel-fallen'),status=el('personnel-status');
-  active.replaceChildren();fallen.replaceChildren();renderContacts(wallet,openContact);
+  const active=el('personnel-active'),reserve=el('personnel-reserve'),fallen=el('personnel-fallen'),status=el('personnel-status');
+  active.replaceChildren();reserve.replaceChildren();fallen.replaceChildren();renderContacts(wallet,openContact);
   if(!archive){status.textContent='Registro de personal no disponible. Revisa el guardado.';}
   else{
-   const reserves=archive.active.filter(row=>row.reserve).length;
-   status.textContent=(message?message+' · ':'')+(archive.active.length-reserves)+' en servicio · '+reserves+' en reserva · '+archive.fallen.length+' bajas registradas';
-   active.append(...archive.active.map(row=>make(row,false)));
-   if(archive.fallen.length)fallen.append(...archive.fallen.map(row=>make(row,true)));
-   else fallen.textContent='No hay bajas registradas.';
+   const deployed=archive.active.filter(row=>!row.reserve),reserves=archive.active.filter(row=>row.reserve);
+   status.textContent=(message?message+' · ':'')+deployed.length+' en servicio · '+reserves.length+' en reserva · '+archive.fallen.length+' bajas registradas';
+   const renderGroup=(container,rows,empty,isFallen=false)=>{
+    if(rows.length)container.append(...rows.map(row=>make(row,isFallen)));
+    else{
+     const note=dialog.ownerDocument.createElement('p');note.className='personnel-empty';note.textContent=empty;container.append(note);
+    }
+   };
+   renderGroup(active,deployed,'No hay operativos en servicio.');
+   renderGroup(reserve,reserves,'Todavía no tienes operativos en reserva.');
+   renderGroup(fallen,archive.fallen,'No hay bajas registradas.',true);
   }
  }
  return {open(){render();dialog.showModal();}};

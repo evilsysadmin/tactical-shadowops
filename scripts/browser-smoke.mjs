@@ -933,6 +933,20 @@ try{
  assert.ok(await knownMap.isHidden());
  assert.equal(await page.locator('#zoom-level').textContent(),roomZoom,'known plan preserves room camera');
  assert.equal(await page.locator('#unit-ap-0').textContent(),'6/6 AP','known plan spends no AP');
+ // Small split-screen / browser-chrome constrained viewport: even with the
+ // wrapped legend scrolled to the bottom, return must remain a real hit target.
+ await page.setViewportSize({width:360,height:280});
+ await page.locator('#mobile-known-map').tap();
+ await knownMap.evaluate(dialog=>{dialog.scrollTop=dialog.scrollHeight;});
+ const back=knownMap.getByRole('button',{name:'Volver'});
+ assert.ok(await back.evaluate(button=>{
+  const r=button.getBoundingClientRect(),d=button.closest('dialog').getBoundingClientRect();
+  return r.top>=d.top&&r.bottom<=d.bottom&&button.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+ }),'known map return remains reachable after scrolling in a short viewport');
+ await back.tap();
+ assert.ok(await knownMap.isHidden());
+ assert.equal(await page.locator('#unit-ap-0').textContent(),'6/6 AP','closing short plan spends no AP');
+ await page.setViewportSize({width:390,height:844});
  const mapRoomCenter=await page.locator('#game').getAttribute('data-camera-center');
  await page.locator('#mobile-known-map').tap();
  // The native close event is queued. A reopened plan must survive the old

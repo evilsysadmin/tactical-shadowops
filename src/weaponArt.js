@@ -27,6 +27,10 @@ const LOCAL_MODEL_ART=Object.freeze({
  'beretta-92fs-22':Object.freeze({path:'supplied/beretta92.png',label:'Beretta 92 FS',width:1216,height:832,baseOnly:true}),
  kyonshang:Object.freeze({path:'generated/raven-mp25-img2img-6.png',label:'Raven Arms MP-25',width:1216,height:856}),
  'zabala-12':Object.freeze({path:'generated/zabala-12.webp',label:'Zabala recortada',width:1216,height:832}),
+ usp:Object.freeze({path:'generated/usp.webp',label:'HK USP',width:1216,height:832}),
+ p90:Object.freeze({path:'generated/p90.webp',label:'FN P90',width:1216,height:832}),
+ mp7:Object.freeze({path:'generated/mp7.webp',label:'HK MP7',width:1216,height:832}),
+ 'veil-4':Object.freeze({path:'generated/veil-4.webp',label:'HK MP5K',width:1216,height:832}),
  r870:Object.freeze({path:'generated/r870.webp',label:'Remington 870',width:1216,height:832})
 });
 const R2_MODEL_ART=Object.freeze({

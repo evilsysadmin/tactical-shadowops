@@ -46,3 +46,14 @@ Each seeded rival also rolls a rank in `src/enemyRanks.js`: rookie, veteran or e
 - Helix follow-ups, a funded contract and the campaign stay available, so fame never blocks the story.
 
 Combat zones add the `warband` crew (Miliciano, Fanático, Señor de la guerra): see `docs/combat-zones-and-market.md`.
+
+## Giving up
+
+In turns, right-click a rival within 4 tiles and choose «¡Al suelo!» (2 AP, needs a loaded gun and a clear view). The menu shows the odds. Site guards and thugs yield most easily; bodyguards, lieutenants, warlords, zealots and the elite detail never do. Being hurt, alone, a novice, facing a shotgun or two guns raises the odds. One attempt per rival: a refusal starts the fight. A rival who yields counts as a silent takedown, so it never makes the company look brutal.
+
+## Habits under fire
+
+- Bikers, fanatics and anyone with a shotgun charge: up to 1.7 tiles per enemy phase, then they shoot. They stop charging at 35 HP or less.
+- On sites with site guards the general alarm no longer rings by itself when a guard confirms the squad (a camera still sets it off). One guard at a time runs for the nearest live panel; the game announces it, marks the panel, draws a line from the runner while they are in sight and counts the turns left in the top bar. Stop him, or disable the panel first.
+- Bodyguards answer gunfire by going to the objective while it is still in place.
+- Turn mode only.

@@ -1,13 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {crewGuardPose,crewArtKey,crewIdleTargets,idleKeysForSquad,loadDirectionalIdle} from '../src/directionalIdle.js';
+import {crewGuardPose,crewArtKey,crewArtKeys,crewLook,crewIdleTargets,idleKeysForSquad,loadDirectionalIdle} from '../src/directionalIdle.js';
 import {STREET_ENEMY_PROFILES,CREW_ENEMY_PROFILES,ENEMY_PROFILES} from '../src/enemyProfiles.js';
 
 test('every profile outside the elite detail has its own bundled 4x2 sheet; professionals keep the uniform',()=>{
  const urls=new Map(crewIdleTargets('art/enemies').map(t=>[t.key,t.url]));
- for(const {id} of [...STREET_ENEMY_PROFILES,...CREW_ENEMY_PROFILES]){
-  const file=readFileSync(new URL('../public/'+urls.get(crewArtKey(id)),import.meta.url));
+ for(const {id} of [...STREET_ENEMY_PROFILES,...CREW_ENEMY_PROFILES])for(const key of crewArtKeys(id)){
+  const file=readFileSync(new URL('../public/'+urls.get(key),import.meta.url));
   assert.equal(file.toString('latin1',8,12),'WEBP',id);
   assert.equal(file.toString('latin1',12,16),'VP8X',id+' keeps transparency');
   assert.deepEqual([file.readUIntLE(24,3)+1,file.readUIntLE(27,3)+1],[1024,512],id);
@@ -29,4 +29,12 @@ test('street sheets load only with a crew on the map and respect the opt-out',()
  const images=[];class FakeImage{constructor(){images.push(this);}set src(url){this.url=url;}}
  loadDirectionalIdle({textures:{}},'off',new Set(),[{profile:{id:'thug'}}],FakeImage);
  assert.equal(images.length,0);
+});
+test('colleagues get different looks, always the same ones, and fall back to the first',()=>{
+ const crew=['thug','biker','thug','thug','thug'].map(id=>({profile:{id}})),keys=crewArtKeys('thug'),all=new Set(keys);
+ assert.deepEqual(crew.map(g=>crewLook(crew,g)),[0,0,1,2,3]);
+ const worn=look=>crewGuardPose('thug',0,all,{look}).texture;
+ assert.equal(new Set([0,1,2].map(worn)).size,3);assert.equal(worn(3),worn(0));
+ assert.equal(crewGuardPose('thug',0,new Set([keys[0]]),{look:1}).texture,'premium-idle-'+keys[0]);
+ assert.equal(crewLook(crew,{profile:{id:'thug'}}),0);assert.deepEqual(crewArtKeys('patrol'),[]);
 });

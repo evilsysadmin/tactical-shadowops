@@ -15,6 +15,7 @@ const LOCAL_RACK_ART=(import.meta.env?.BASE_URL||'/')+'art/weapons/rack/';
 export const RACK_DISPLAY_ART=Object.freeze({
  ...Object.fromEntries(['glock17','p226','mp5'].map(id=>[id,RACK_ART_ROOT+id+'-rack-v1.webp'])),
  uzi:LOCAL_RACK_ART+'uzi-rack-v1.webp',
+ ...Object.fromEntries(['usp','p90','mp7','veil-4'].map(id=>[id,LOCAL_RACK_ART+id+'-rack-v1.webp'])),
  r870:LOCAL_RACK_ART+'r870-rack-v1.webp',
  'zabala-12':LOCAL_RACK_ART+'zabala-12-rack-v1.webp',
  sidearm:BERETTA_RACK_ART,

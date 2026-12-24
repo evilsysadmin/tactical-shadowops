@@ -178,6 +178,20 @@ export function sideJobOffers(record){
  const nextTier=Math.min(...remaining.map(j=>j.minReputation));
  return remaining.filter(j=>j.minReputation===nextTier);
 }
+// The three contracts pinned up in the hideout. Continuations and a brute's way
+// back always show; then work that opens further work. The last place rotates
+// after every operation, so standalone jobs are not buried by the catalogue.
+const opensMore=job=>SIDE_JOBS.some(j=>j.requiresCompletedJob===job.id);
+export function featuredSideJobs(record){
+ const brute=isBrute(record?.mercenary?.conduct),rank=j=>j.branch?3:brute&&!j.brute&&!j.combat?2:opensMore(j)?1:0;
+ const sorted=[...sideJobOffers(record)].sort((a,b)=>rank(b)-rank(a)||b.minReputation-a.minReputation);
+ const pinned=sorted.slice(0,2),rest=sorted.slice(2);
+ if(rest.length&&rank(rest[0])<2){
+  const others=rest.filter(j=>!rank(j)).slice(0,4),settled=Number.isSafeInteger(record?.settled)&&record.settled>0?record.settled:0;
+  if(others.length)return [...pinned,others[settled%others.length]];
+ }
+ return sorted.slice(0,3);
+}
 // Prefer the earliest available tier, leaving exclusive choices until needed.
 export function recommendedSideJob(record){
  return [...sideJobOffers(record)].sort((a,b)=>Number(!!a.conflictGroup)-Number(!!b.conflictGroup)||a.minReputation-b.minReputation)[0]??null;

@@ -9,7 +9,7 @@ import {mercenaryBoard,campaignLocked,campaignLockedBrief} from './mercenaryCamp
 import {storyDossierCopy,clientDossierCopy,narrativeSignal,createClientHistory,contractOutcomeTransmission} from './mercenaryDossiers.js';
 import {visibleRescue,rescueAtPoint,rescueFieldOrders,drawRescueTarget} from './rescueField.js';
 import {unmetContractRequirements} from './mercenaryContractRequirements.js';
-import {SIDE_JOBS,sideJobOffers,recommendedSideJob,sideJobQuote,sideJobClosure,sideJobConflict,sideJobConflictWarning} from './mercenarySideJobs.js';
+import {SIDE_JOBS,sideJobOffers,featuredSideJobs,recommendedSideJob,sideJobQuote,sideJobClosure,sideJobConflict,sideJobConflictWarning} from './mercenarySideJobs.js';
 import {resolveSideJobSelection,sideJobLaunchUrl,sideJobSaveMatches,sideJobSettlement} from './mercenaryMissionContext.js';
 import {isLegacyRealtimeSave,archiveLegacyRealtime} from './legacyRealtimeSave.js';
 import {sessionLocked,verifySessionNavigation} from './sessionSuspension.js';
@@ -149,7 +149,7 @@ import {createBrokerMarket} from './brokerMarketView.js';
 import {newBrokers} from './brokers.js';
 import './brokerMarket.css';
 import {coverMeLabel,guardPinned} from './coverMe.js';
-import {fameElement,fameNote,isBrute} from './companyFame.js';
+import {fameElement,isBrute} from './companyFame.js';
 import {crewWording} from './crewWording.js';
 import {freeOperationLock,freeOperationLockLabel} from './scenarioAccess.js';
 import {takeLaunchParams,launchUrl,rememberLaunch,goToUrl,navigateWithParams,launchSource} from './launchParams.js';
@@ -991,10 +991,10 @@ function refreshMercenaryHub(wallet){
  el('hub-story-brief').textContent=board.locked?campaignLockedBrief(board.locked):board.brief|| (board.kind==='decision'?'Decide a quién entregar las pruebas recuperadas.':'Expediente principal cerrado.');
  el('campaign-start').disabled=board.kind!=='main'||!!board.locked||!!advance;
  const followup=el('campaign-followup');if(followup)followup.disabled=!!advance;
- const list=el('hub-contract-list'),stamp=JSON.stringify([offers.map(j=>j.id),rep,advance??null,wallet.mercenary?.clients??null,wallet.mercenary?.story??null]);
+ const list=el('hub-contract-list'),stamp=JSON.stringify([offers.map(j=>j.id),wallet.settled,rep,advance??null,wallet.mercenary?.clients??null,wallet.mercenary?.story??null]);
  if(list.dataset.stamp===stamp)return;list.dataset.stamp=stamp;
  el('hub-contract-status').textContent=offers.length+' disponibles · Cada encargo se cierra una sola vez. La reputación amplía las ofertas; si no quedan encargos accesibles se abre el siguiente nivel disponible.'+(advance?' · Anticipo pendiente: consulta los contratos.':'');
- list.replaceChildren(...[...offers].sort((a,b)=>Number(!!b.branch)-Number(!!a.branch)||Number(fameNote(wallet,b)?.kind==='redemption')-Number(fameNote(wallet,a)?.kind==='redemption')||b.minReputation-a.minReputation).slice(0,3).map(job=>{
+ list.replaceChildren(...featuredSideJobs(wallet).map(job=>{
   const entry=document.createElement('article');entry.className='hub-job';entry.dataset.client=job.client.toLowerCase();
   const copy=clientDossierCopy(job,wallet),head=document.createElement('div');head.className='hub-client-header';
   const mark=createClientPortrait(job.client);

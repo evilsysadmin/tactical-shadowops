@@ -3389,8 +3389,29 @@ try{
   const openContracts=async()=>{await fundedPage.locator('#mission-selection').waitFor({state:'visible',timeout:60000});await fundedPage.locator('#open-fixer-selection').click();await fundedPage.locator('[data-nexo-service="contracts"]').click();};
   await fundedPage.goto(url,{waitUntil:'domcontentloaded'});
   await openContracts();
-  await fundedPage.locator('.nexo-file-index select').selectOption('job:rook-warehouse');
-  await fundedPage.locator('[data-nexo-advance="rook-warehouse"]').click();
+  const reviewPicker=fundedPage.locator('.nexo-file-index select');
+  await reviewPicker.selectOption('job:rook-warehouse');
+  const advanceOffer=fundedPage.locator('[data-nexo-advance="rook-warehouse"]');
+  const advanceReview=fundedPage.locator('[data-nexo-advance-review="rook-warehouse"]');
+  await advanceOffer.click();
+  assert.match(await advanceReview.textContent(),/22 CR ahora.*68 CR al completar.*deuda.*22 CR/);
+  assert.equal((await wallet()).balance,100,'review does not grant an advance');
+  assert.equal((await wallet()).mercenaryFinance?.advance,undefined);
+  const reviewCancel=advanceReview.locator('[data-nexo-advance-back]');
+  assert.equal(await reviewCancel.evaluate(button=>button===document.activeElement),true,'cancel holds the initial review focus');
+  await reviewCancel.click();assert.ok(await advanceReview.isHidden());
+  await advanceOffer.click();await reviewPicker.selectOption('main');await reviewPicker.selectOption('job:rook-warehouse');
+  assert.ok(await advanceReview.isHidden(),'switching dossiers discards the unsigned offer');
+  assert.equal((await wallet()).balance,100);
+  await advanceOffer.click();
+  // Simulate a concurrent run change immediately before the signature.
+  await fundedPage.evaluate(key=>{
+   const w=JSON.parse(localStorage.getItem(key));localStorage.setItem(key,JSON.stringify({...w,issued:w.issued+1,settled:w.settled+1}));
+   document.querySelector('[data-nexo-advance-sign="rook-warehouse"]').click();
+  },economyKey);
+  assert.match(await fundedPage.locator('.nexo-service-status').textContent(),/condiciones del anticipo han cambiado/);
+  assert.equal((await wallet()).balance,100);assert.equal((await wallet()).mercenaryFinance?.advance,undefined);
+  await advanceOffer.click();await advanceReview.locator('[data-nexo-advance-sign]').click();
   await waitForLaunch(fundedPage,u=>u.searchParams.get('sidejob')==='rook-warehouse');
   await fundedPage.locator('#mission-briefing').waitFor({state:'visible',timeout:60000});
   assert.equal((await wallet()).balance,122);
@@ -3412,6 +3433,7 @@ try{
   assert.equal((await wallet()).balance,100,'cancellation returns the existing advance');
   await fundedPicker.selectOption('job:rook-warehouse');
   await fundedPage.locator('[data-nexo-advance="rook-warehouse"]').click();
+  await fundedPage.locator('[data-nexo-advance-sign="rook-warehouse"]').click();
   await waitForLaunch(fundedPage,u=>u.searchParams.get('sidejob')==='rook-warehouse');
   await fundedPage.locator('#mission-briefing').waitFor({state:'visible',timeout:60000});
   await prepare(fundedPage);await fundedPage.locator('#deploy-squad').click();

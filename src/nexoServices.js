@@ -133,6 +133,7 @@ export function createNexoServices(dialog,{getWallet,allowed,identify,maintain,o
  }
  selectCounter('weapons');
  let mode='trade',signature='',selectedFile=null;
+ const advanceReviewReset=new WeakMap();
  const workbenchSelection={identify:null,maintain:null};
  // The folder index and open document are only presentation. Keep every
  // existing authorization, quote and launch handler on its original card.
@@ -160,7 +161,7 @@ export function createNexoServices(dialog,{getWallet,allowed,identify,maintain,o
   function show(i){
    if(i<0||i>=files.length)return;
    index=i;selectedFile=keys[i];picker.value=selectedFile;
-   files.forEach((file,j)=>{file.hidden=i!==j;});
+   files.forEach((file,j)=>{file.hidden=i!==j;if(file.hidden)advanceReviewReset.get(file)?.();});
    const focused=doc.activeElement;
    prev.disabled=i===0;next.disabled=i===files.length-1;
    if((focused===prev&&prev.disabled)||(focused===next&&next.disabled))picker.focus({preventScroll:true});
@@ -280,8 +281,41 @@ export function createNexoServices(dialog,{getWallet,allowed,identify,maintain,o
     if(grantAdvance&&!advance){
      const fund=doc.createElement('button');fund.type='button';fund.dataset.nexoAdvance=job.id;
      fund.disabled=!enabled||!openSide||!fundingQuote||!!active;
-     fund.textContent=fundingQuote?'Aceptar con anticipo de '+fundingQuote.amount+' CR':concessions.reason==='conflict'?'Anticipo retirado · conflicto de intereses':concessions.reason==='narrative'?'Anticipo rechazado por '+job.client:concessions.reason==='trust'?'Anticipo suspendido · recupera su confianza':!concessions.advance?'Anticipo · requiere 1 encargo cumplido con el cliente':'Anticipo no disponible · revisa deuda y operaciones pendientes';
-     fund.onclick=()=>{if(!allowed()||!openSide||!fundingQuote)return;const result=grantAdvance(job.id,wallet.issued);if(result.accepted){openSide(job.id);return;}signature='';refresh();status.textContent='Anticipo no autorizado';};(fund.disabled?details:actions).append(fund);
+     fund.textContent=fundingQuote?'Revisar anticipo · '+fundingQuote.amount+' CR':concessions.reason==='conflict'?'Anticipo retirado · conflicto de intereses':concessions.reason==='narrative'?'Anticipo rechazado por '+job.client:concessions.reason==='trust'?'Anticipo suspendido · recupera su confianza':!concessions.advance?'Anticipo · requiere 1 encargo cumplido con el cliente':'Anticipo no disponible · revisa deuda y operaciones pendientes';
+     (fund.disabled?details:actions).append(fund);
+     if(!fund.disabled){
+      // A paid advance is a binding obligation, unlike opening a briefing.
+      const review=doc.createElement('section'),heading=doc.createElement('strong'),risk=doc.createElement('p'),controls=doc.createElement('div');
+      review.className='nexo-advance-review';review.dataset.nexoAdvanceReview=job.id;review.id='nexo-advance-review-'+job.id;review.hidden=true;
+      heading.id=review.id+'-heading';heading.textContent='Firma del anticipo';review.setAttribute('role','group');review.setAttribute('aria-labelledby',heading.id);
+      controls.className='nexo-advance-review-actions';
+      const back=doc.createElement('button'),sign=doc.createElement('button');back.type=sign.type='button';
+      back.dataset.nexoAdvanceBack=job.id;back.textContent='Cancelar';sign.dataset.nexoAdvanceSign=job.id;sign.textContent='Firmar · '+fundingQuote.amount+' CR';
+      controls.append(back,sign);review.append(heading,risk,controls);actions.append(review);
+      fund.setAttribute('aria-controls',review.id);fund.setAttribute('aria-expanded','false');
+      let pending=false;
+      const reset=(focus=false)=>{pending=false;review.hidden=true;fund.hidden=false;fund.setAttribute('aria-expanded','false');if(focus&&dialog.open&&!entry.hidden)fund.focus();};
+      advanceReviewReset.set(entry,reset);back.onclick=()=>reset(true);
+      const currentQuote=()=>{
+       const current=getWallet(),quote=advanceQuote(current,job.id);
+       return current.issued===wallet.issued&&!current.mercenary?.active&&quote?.amount===fundingQuote.amount&&quote?.fee===fundingQuote.fee;
+      };
+      const refuse=()=>{reset();signature='';refresh();status.textContent='Las condiciones del anticipo han cambiado. No se ha firmado.';};
+      fund.onclick=()=>{
+       if(!dialog.open||entry.hidden||pending||!allowed()||!openSide)return;
+       if(!currentQuote()){refuse();return;}
+       pending=true;review.hidden=false;fund.hidden=true;fund.setAttribute('aria-expanded','true');
+       risk.textContent=fundingQuote.amount+' CR ahora · '+(fundingQuote.fee-fundingQuote.amount)+' CR al completar. Si el encargo falla, el anticipo pasa a deuda: '+fundingQuote.amount+' CR.';
+       back.focus();
+      };
+      sign.onclick=()=>{
+       if(!dialog.open||entry.hidden||review.hidden||!pending||!allowed()||!openSide)return;
+       if(!currentQuote()){refuse();return;}
+       reset();const result=grantAdvance(job.id,wallet.issued);
+       if(result.accepted){openSide(job.id);return;}
+       signature='';refresh();status.textContent='Anticipo no autorizado';
+      };
+     }
     }
     entry.append(actions,details);list.append(entry);
    }

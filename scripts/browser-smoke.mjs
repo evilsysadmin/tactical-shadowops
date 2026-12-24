@@ -2556,6 +2556,23 @@ try{
    assert.match(await archive.locator('#personnel-status').textContent(),/2 en servicio · 1 en reserva/);
    assert.equal(await hire.count(),0);
    await activate(archive.getByRole('button',{name:'Cerrar archivo de personal'}));
+   if(touch){
+    // Reload the actual pre-mission company via its title screen. The
+    // automation's returning-tab marker normally skips this one screen.
+    const before=await companyPage.evaluate(key=>localStorage.getItem(key),key);
+    await companyPage.evaluate(()=>sessionStorage.setItem('tactical-shadowops.main-menu.v1','show'));
+    await companyPage.reload({waitUntil:'domcontentloaded'});
+    const title=companyPage.locator('#main-menu');
+    await title.waitFor({state:'visible',timeout:60000});
+    assert.match(await title.locator('.main-menu-save').textContent(),/Partida actual.*130 CR.*Operaciones0/);
+    assert.equal(await title.locator('[data-menu-action=continue]').textContent(),'Continuar');
+    await activate(title.locator('[data-menu-action=new-game]'));
+    assert.ok(await title.locator('.main-menu-confirm').isVisible());
+    await activate(title.locator('[data-menu-action=cancel-new-game]'));
+    await activate(title.locator('[data-menu-action=continue]'));
+    assert.equal(await companyPage.evaluate(key=>localStorage.getItem(key),key),before,'title review and cancel preserve the hired company');
+    await companyPage.evaluate(()=>sessionStorage.setItem('tactical-shadowops.main-menu.v1','seen'));
+   }
    if(!await companyPage.locator('#free-operations').evaluate(node=>node.open))await activate(companyPage.locator('#free-operations > summary'));
    await activate(companyPage.locator('#open-briefing'));
    const prepareButton=companyPage.locator('#briefing-prepare');

@@ -1,12 +1,30 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {mountMainMenu,mainMenuSummary,shouldShowMainMenu,markMainMenuSeen,skipMainMenuOnce,freshStartPending,MENU_SEEN_KEY,FRESH_START_KEY,FRESH_START_TTL} from '../src/mainMenu.js';
-import {ECONOMY_KEY} from '../src/economy.js';
+import {ECONOMY_KEY,STARTING_CREDITS,quoteStoredCompanyHire,signStoredCompanyHire} from '../src/economy.js';
 const store=(entries={})=>{const m=new Map(Object.entries(entries));return {getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,String(v)),removeItem:k=>m.delete(k),map:m};};
 test('a brand-new squad has no progress; a played one summarises funds, renown and operations',()=>{
  assert.equal(mainMenuSummary(store()).hasProgress,false);
  const played=mainMenuSummary(store({[ECONOMY_KEY]:JSON.stringify({version:1,starterWalletRepaired:true,balance:1840,issued:6,settled:6,mercenary:{reputation:12}})}));
  assert.equal(played.hasProgress,true);assert.equal(played.balance,1840);assert.equal(played.operations,6);assert.equal(played.mission,null);
+});
+test('a pre-mission hire is saved progress even when funds return to the opening balance',()=>{
+ for(const funds of [STARTING_CREDITS,STARTING_CREDITS+70]){
+  const s=funds===STARTING_CREDITS?store():store({[ECONOMY_KEY]:JSON.stringify({version:1,starterWalletRepaired:true,balance:funds})});
+  const signed=signStoredCompanyHire(s,'marea',quoteStoredCompanyHire(s,'marea'));
+  assert.equal(signed.accepted,true);
+  const before=s.map.get(ECONOMY_KEY),summary=mainMenuSummary(s);
+  assert.equal(summary.hasProgress,true);
+  assert.equal(summary.operations,0);
+  assert.equal(summary.balance,funds-70);
+  assert.equal(s.map.get(ECONOMY_KEY),before,'summary is read-only');
+ }
+});
+test('prepared funds or an issued but unsettled operation also count; pristine wallet does not',()=>{
+ const s=fields=>store({[ECONOMY_KEY]:JSON.stringify({version:1,starterWalletRepaired:true,balance:STARTING_CREDITS,...fields})});
+ assert.equal(mainMenuSummary(s({})).hasProgress,false);
+ assert.equal(mainMenuSummary(s({balance:STARTING_CREDITS+22})).hasProgress,true);
+ assert.equal(mainMenuSummary(s({issued:1,settled:0})).hasProgress,true);
 });
 test('a mission in progress is named with its turn',()=>{
  const s=store({'tactical-shadowops.mission.v1':JSON.stringify({scenario:'docks-v1',sim:{state:{turn:{round:4}}}})});

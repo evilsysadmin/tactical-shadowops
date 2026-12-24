@@ -32,7 +32,7 @@ test('a nobody faces street rivals; the campaign and senior work stay profession
  assert.notEqual(encounterSeed('warehouse-v1',0,3),encounterSeed('warehouse-v1',0,4));
  assert.notEqual(encounterSeed('warehouse-v1',0,3),encounterSeed('docks-v1',0,3));
  assert.ok(Number.isSafeInteger(encounterSeed(undefined,null,-1)));
- assert.deepEqual(SIDE_JOBS.filter(j=>j.tier==='street').map(j=>j.id),['rook-warehouse','rook-docks','rook-warehouse-audit','rook-docks-debt','rook-warehouse-stash','rook-docks-radio','rook-club-papers','rook-brute-warehouse','rook-brute-club','rook-brute-docks']);
+ assert.deepEqual(SIDE_JOBS.filter(j=>j.tier==='street').map(j=>j.id),['rook-warehouse','rook-docks','rook-warehouse-audit','rook-docks-debt','rook-warehouse-stash','rook-docks-radio','rook-club-papers','rook-den-strongbox','rook-brute-warehouse','rook-brute-club','rook-brute-docks']);
 });
 
 test('street rivals carry hierro in poor condition; only an armed lieutenant carries a decent piece',()=>{

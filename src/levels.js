@@ -62,7 +62,7 @@ export function parseLevel(raw){
  const patrols=raw.patrols||[];
  patrols.forEach((loop,i)=>{if(!Array.isArray(loop)||!loop.length)fail('patrol '+i+' is empty');for(const [x,y] of loop)if(!walkable(x+.5,y+.5))fail('patrol '+i+' point '+x+','+y+' is not floor');});
  const raid=raw.raid??null;
- if(raid&&(!Number.isSafeInteger(raid.rounds)||raid.rounds<2||!Number.isSafeInteger(raid.gang)||raid.gang<1||raid.gang>=patrols.length||!Array.isArray(raid.gate)||cell(...raid.gate)!=='+'||typeof raid.room!=='string'))fail('raid needs rounds, a gang smaller than the patrols, a gate door and a room');
+ if(raid&&(!Number.isSafeInteger(raid.rounds)||raid.rounds<2||!Number.isSafeInteger(raid.afterGrab)||raid.afterGrab<2||!Number.isSafeInteger(raid.gang)||raid.gang<1||raid.gang>=patrols.length||!Array.isArray(raid.gate)||cell(...raid.gate)!=='+'||typeof raid.room!=='string'))fail('raid needs rounds, a gang smaller than the patrols, a gate door and a room');
  const sec=raw.security||{};
  if(intel?.revealDevice!=null&&(typeof intel.revealDevice!=='string'||!sec.computers?.some(c=>c.id===intel.revealDevice)||raw.requiresIntel===true||intel.expiresAtRound!=null||intel.roundsAfterPrimary!=null||intel.extensionDevice!=null))fail('hidden optional intel needs a known computer and no deadline');
  if(intel?.roundsAfterPrimary!=null&&(!Number.isSafeInteger(intel.roundsAfterPrimary)||intel.roundsAfterPrimary<4||intel.expiresAtRound!=null||intel.extensionDevice!=null||raw.requiresIntel===true))fail('reactive intel window needs a separate optional objective and valid duration');
@@ -100,7 +100,7 @@ export function parseLevel(raw){
  return deepFreeze({
   id,name:raw.name,title:raw.title,subtitle:raw.subtitle,button:raw.button,bestKey:raw.bestKey,
   objectiveRoom:raw.objectiveRoom,exitRoom:raw.exitRoom,intel:intel?{x:intel.x,y:intel.y,room:intel.room,...(intel.revealDevice?{revealDevice:intel.revealDevice}:{}),...(intel.roundsAfterPrimary!=null?{roundsAfterPrimary:intel.roundsAfterPrimary}:{}),...(intel.expiresAtRound!=null?{expiresAtRound:intel.expiresAtRound,...(intel.extensionDevice?{extensionDevice:intel.extensionDevice}:{})}:{})}:null,
-  ...(raw.requiresIntel===true?{requiresIntel:true}:{}),...(raw.combatZone===true?{combatZone:true}:{}),...(raid?{raid:{rounds:raid.rounds,gang:raid.gang,gate:[...raid.gate],room:raid.room}}:{}),
+  ...(raw.requiresIntel===true?{requiresIntel:true}:{}),...(raw.combatZone===true?{combatZone:true}:{}),...(raid?{raid:{rounds:raid.rounds,afterGrab:raid.afterGrab,gang:raid.gang,gate:[...raid.gate],room:raid.room}}:{}),
   grid:[...grid],w,h,exit:exits[0],objective:dossiers[0],
   furniture:furniture.map(p=>({...p})),thinWalls:thinWalls.map(t=>({...t})),builtins:builtins.map(b=>({...b})),patrols:patrols.map(l=>l.map(p=>[...p])),
   operations:ops?{sites:ops.sites||[],extractions:ops.extractions||[],doors:ops.doors||[],reinforcements:ops.reinforcements||[]}:null,

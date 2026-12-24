@@ -103,7 +103,8 @@
   ]
  ],
  "raid": {
-  "rounds": 4,
+  "rounds": 7,
+  "afterGrab": 5,
   "gang": 3,
   "gate": [
    4,

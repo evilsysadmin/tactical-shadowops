@@ -15,14 +15,14 @@ test('half the gang waits in the street and ignores the noise inside',()=>{
 });
 test('taking the strongbox starts a visible clock and the gate opens on time',()=>{
  const s=make();calm(s);Object.assign(s.state.agents[0],{x:s.objective.x,y:s.objective.y});
- pass(s);assert.equal(s.state.carrier,0);const first=s.state.raid.left;assert.ok(first>=3);assert.match(raidCountdown(s.state),/^REFUERZOS · \d TURNOS$/);
+ pass(s);assert.equal(s.state.carrier,0);const first=s.state.raid.left;assert.ok(first>=s.level.raid.afterGrab-1&&first<=s.level.raid.afterGrab);assert.match(raidCountdown(s.state),/^REFUERZOS · \d TURNOS$/);
  let rounds=0;while(raidWaiting(s.state)&&rounds<8){pass(s);rounds++;}
  assert.equal(rounds,first);assert.ok(gate(s).open);assert.equal(raidCountdown(s.state),'');
  const raiders=s.state.guards.filter(g=>g.raider);assert.equal(raiders.length,3);assert.ok(!s.state.guards.some(g=>g.outside));
  const before=raiders.map(g=>[g.x,g.y]);pass(s);assert.ok(raiders.some((g,i)=>Math.hypot(g.x-before[i][0],g.y-before[i][1])>.5),'they come in');
 });
 test('being discovered calls them too, and opening the gate yourself lets them in',()=>{
- const s=make();calm(s);s.state.compromised=true;pass(s);assert.ok(s.state.raid.left>0);
+ const s=make();calm(s);s.state.compromised=true;pass(s);assert.ok(s.state.raid.left>s.level.raid.afterGrab);
  const t=make();calm(t);Object.assign(gate(t),{open:true,locked:false});pass(t);assert.equal(t.state.raid.arrived,true);
 });
 test('leaving before they arrive wins, and a save keeps the clock',()=>{

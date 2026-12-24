@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {makeLoadout,reloadPlan,reloadMagazine,spendRound,STANDARD_WEAPON} from '../src/loadout.js';
+import {makeLoadout,reloadPlan,reloadMagazine,spendRound,STANDARD_WEAPON,FIRE_MODES} from '../src/loadout.js';
 import {makeSim,MAP} from '../src/sim.js';
 function positioned(mode='turns'){const s=makeSim(MAP,{mode});s.state.agents[0].x=2.5;s.state.agents[0].y=4.5;return s;}
 function paired(mode='turns'){const s=positioned(mode);assert.ok(s.armoryEquip(0,'primary','mp5'));assert.ok(s.armoryEquip(0,'secondary','sidearm'));return s;}
@@ -47,24 +47,24 @@ test('medkits respect budget, death, mission phase and realtime pause',()=>{
  const r=positioned('realtime'),b=r.state.agents[1];b.hp=30;r.state.paused=false;assert.equal(r.previewMedkit(1).reason,'pause');assert.equal(r.useMedkit(1),false);r.state.paused=true;assert.ok(r.useMedkit(1));assert.equal(b.hp,60);assert.equal(b.loadout.medkits,0);assert.equal(r.state.agents[0].loadout.medkits,1);
 });
 
-test('turn fire modes preview and commit exact rounds, damage and AP',()=>{
- for(const [mode,rounds,damage,ap] of [['single',1,50,2],['burst',3,66,3],['auto',5,75,4]]){
-  const s=positioned(),a=s.state.agents[0],g=s.state.guards[0];const before=JSON.stringify(s.state);
-  const plan=s.previewAttack(0,mode);assert.equal(plan.ok,true);assert.equal(plan.rounds,rounds);assert.equal(plan.damage,damage);assert.equal(plan.ap,ap);assert.equal(JSON.stringify(s.state),before);
-  assert.ok(s.attack(0,mode));assert.equal(a.loadout.magazine,12-rounds);assert.equal(a.ap,6-ap);assert.equal(g.hp,100-damage);assert.equal(s.state.shots.length,rounds);assert.equal(s.state.shotCount,rounds);assert.equal(s.state.playerShots,rounds);
+test('turn fire modes preview maximum rounds and commit ammunition and AP',()=>{
+ for(const [mode,rounds,ap] of [['single',1,2],['burst',3,3],['auto',5,4]]){
+  const s=positioned(),a=s.state.agents[0],g=s.state.guards[0];s.state.combatRollSeed=11848;g.hp=1000;const before=JSON.stringify(s.state);
+  const plan=s.previewAttack(0,mode);assert.ok(plan.ok);assert.equal(plan.rounds,rounds);assert.equal(plan.damage,Math.round(50*FIRE_MODES[mode].damageScale)*rounds);assert.equal(plan.ap,ap);assert.equal(JSON.stringify(s.state),before);
+  assert.ok(s.attack(0,mode));assert.equal(a.loadout.magazine,12-rounds);assert.equal(a.ap,6-ap);assert.equal(g.hp,1000-plan.damage);assert.equal(s.state.shots.length,rounds);assert.equal(s.state.playerShots,rounds);
  }
 });
 test('volleys stop on neutralization, reject insufficient ammo and preserve overwatch',()=>{
- const s=positioned(),a=s.state.agents[0],g=s.state.guards[0];a.loadout.magazine=2;
+ const s=positioned(),a=s.state.agents[0],g=s.state.guards[0];s.state.combatRollSeed=11848;a.loadout.magazine=2;
  assert.equal(s.previewAttack(0,'burst').reason,'ammo');assert.equal(s.attack(0,'burst'),false);assert.equal(a.ap,6);
- g.hp=40;assert.equal(s.previewAttack(0,'burst').rounds,2);assert.ok(s.toggleOverwatch());assert.equal(s.previewAttack(0,'burst').reason,'reserved');assert.equal(s.attack(0,'burst'),false);assert.ok(s.toggleOverwatch());assert.ok(s.attack(0,'burst'));assert.equal(g.hp,0);assert.equal(s.state.neutralized,1);assert.equal(s.state.shots.length,2);assert.equal(a.loadout.magazine,0);
+ g.hp=40;a.loadout.magazine=3;assert.equal(s.previewAttack(0,'burst').rounds,3);assert.ok(s.toggleOverwatch());assert.equal(s.previewAttack(0,'burst').reason,'reserved');assert.equal(s.attack(0,'burst'),false);assert.ok(s.toggleOverwatch());assert.ok(s.attack(0,'burst'));assert.equal(g.hp,0);assert.equal(s.state.neutralized,1);assert.equal(s.state.shots.length,2);assert.equal(a.loadout.magazine,1);
 });
 test('unsupported modes never spend resources',()=>{
  const s=paired();assert.equal(s.previewAttack(0,'invalid'),null);assert.equal(s.attack(0,'invalid'),false);assert.ok(s.equip('secondary'));for(let i=0;i<4;i++)s.tick(.1);assert.equal(s.previewAttack(0,'auto'),null);assert.equal(s.attack(0,'burst'),false);assert.equal(s.state.agents[0].loadout.magazine,8);
  const r=paired('realtime');assert.ok(r.armoryEquip(0,'primary','rata-9'));assert.equal(r.attack(0,'burst'),false);assert.equal(r.state.agents[0].target,null);
 });
 test('deployed Skorpion supports individual and automatic fire in both modes',()=>{
- const turn=paired();assert.ok(turn.armoryEquip(0,'primary','rata-9'));
+ const turn=paired();turn.state.combatRollSeed=11848;turn.state.guards[0].hp=1000;assert.ok(turn.armoryEquip(0,'primary','rata-9'));
  assert.ok(turn.previewAttack(0,'single'));assert.ok(turn.previewAttack(0,'auto'));assert.equal(turn.previewAttack(0,'burst'),null);
  const before=turn.state.agents[0].loadout.magazine,plan=turn.previewAttack(0,'auto');
  assert.ok(turn.attack(0,'auto'));assert.equal(turn.state.agents[0].loadout.magazine,before-plan.rounds);

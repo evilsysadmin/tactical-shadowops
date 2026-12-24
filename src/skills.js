@@ -7,7 +7,7 @@ import {serviceIdentity} from './operativeIdentity.js';
 export const SKILL_BASE=50,SKILL_CAP=85;
 export const SKILLS=Object.freeze([
  {id:'resistance',name:'Resistencia',effect:'Salud máxima'},
- {id:'marksmanship',name:'Puntería',effect:'Daño de tus disparos'},
+ {id:'marksmanship',name:'Puntería',effect:'Probabilidad de impacto'},
  {id:'stealth',name:'Sigilo',effect:'Velocidad de detección y ruido de derribos'},
  {id:'medicine',name:'Medicina',effect:'Salud recuperada con botiquín y al reanimar'},
  {id:'intelligence',name:'Inteligencia',effect:'Puertas y terminales: más rápido y menos AP'}
@@ -31,8 +31,6 @@ export function operativeAptitudes(operative){
 }
 export const baseSkills=operative=>Object.fromEntries(SKILLS.map(({id})=>[id,SKILL_BASE+(operativeAptitudes(operative)[id]??0)]));
 const value=v=>Number.isFinite(v)?Math.max(0,Math.min(100,v)):SKILL_BASE;
-// +12% damage at 80 Puntería.
-export const damageFactor=skills=>1+(value(skills?.marksmanship)-SKILL_BASE)/250;
 // Detection builds 12% slower at 80 Sigilo.
 export const detectionFactor=skills=>1-(value(skills?.stealth)-SKILL_BASE)/250;
 // Trained stealth reduces the noise of close-quarters takedowns; recruits retain baseline.

@@ -7,6 +7,8 @@ import {accessoryDefinition,effectiveAccessoryStats} from './accessoryCatalog.js
 // Chosen chamberings for the in-game variants; saved weapon IDs stay stable.
 const caliberByWeapon=Object.freeze({service:'9 × 19 mm',sidearm:'9 × 19 mm',kyonshang:'.25 ACP',glock17:'9 × 19 mm',p226:'9 × 19 mm',usp:'9 × 19 mm',mp5:'9 × 19 mm',uzi:'9 × 19 mm',p90:'5,7 × 28 mm',mp7:'4,6 × 30 mm','veil-4':'9 × 19 mm',
  'cobre-9':'.22 LR','torque-38':'.38 Special','rata-9':'.32 ACP','star-bm':'9 × 19 mm','beretta-81':'.32 ACP','beretta-92fs-22':'.22 LR','glock17-22':'.22 LR'});
+// Provisional gameplay estimates, not measured manufacturer specifications.
+const handlingByWeapon=Object.freeze({service:60,sidearm:62,kyonshang:48,glock17:65,p226:62,usp:58,mp5:70,uzi:52,p90:68,mp7:70,'veil-4':55,'cobre-9':45,'torque-38':55,'rata-9':50,'star-bm':56,'beretta-81':58,'beretta-92fs-22':62,'glock17-22':65});
 // Game balance, not ballistics: caliber and weapon profile both affect play.
 export const CALIBER_BALANCE=Object.freeze({
  '.22 LR':Object.freeze({damage:.75,range:.85}),
@@ -19,7 +21,7 @@ export const CALIBER_BALANCE=Object.freeze({
 });
 const profile=(category,id,name,capacity,initialReserve,damage,range,modes)=>{
  const caliber=caliberByWeapon[id],balance=CALIBER_BALANCE[caliber];
- return Object.freeze({id,name,category,caliber,capacity,initialReserve,damage:Math.round(damage*balance.damage),range:Math.round(range*balance.range*100)/100,modes:Object.freeze(modes)});
+ return Object.freeze({id,name,category,caliber,handling:handlingByWeapon[id]??50,capacity,initialReserve,damage:Math.round(damage*balance.damage),range:Math.round(range*balance.range*100)/100,modes:Object.freeze(modes)});
 };
 const pistol=(id,name,capacity,initialReserve,damage,range,modes=['single'])=>profile('pistols',id,name,capacity,initialReserve,damage,range,modes);
 const smg=(id,name,capacity,initialReserve,damage,range,modes=['single','burst','auto'])=>profile('smgs',id,name,capacity,initialReserve,damage,range,modes);

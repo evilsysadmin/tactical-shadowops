@@ -42,7 +42,7 @@ test('treatment requires proximity, AP, supplies and a living released civilian'
  assert.equal(rescueTreatmentPlan(fake,[leader],0,{...options,visible:()=>false}).ok,false);
 });
 test('an engaged guard can injure the released civilian without touching operative records',()=>{
- const game=sim([[[4,1]]]),target=game.state.rescue,g=game.state.guards[0];
+ const game=sim([[[4,1]]]),target=game.state.rescue,g=game.state.guards[0];game.state.combatRollSeed=11848;
  assert.equal(game.escortRescue(0),true);
  game.state.agents[1].x=2.5;game.state.agents[1].y=3.5;
  assert.equal(game.endTurn(),true);g.engaged=true;g.tacticalRound=game.state.turn.round;
@@ -53,7 +53,7 @@ test('an engaged guard can injure the released civilian without touching operati
  assert.equal(game.state.agents[1].record.damageTaken,0);
 });
 test('a lethal hit fails the rescue without downing a roster operative',()=>{
- const game=sim([[[4,1]]]),target=game.state.rescue,g=game.state.guards[0];
+ const game=sim([[[4,1]]]),target=game.state.rescue,g=game.state.guards[0];game.state.combatRollSeed=11848;
  assert.equal(game.escortRescue(0),true);target.hp=1;
  game.state.agents[1].x=2.5;game.state.agents[1].y=3.5;
  game.endTurn();g.engaged=true;g.tacticalRound=game.state.turn.round;

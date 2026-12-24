@@ -5,7 +5,7 @@ import {BLEED} from '../src/noise.js';
 const toPlayer=s=>{for(let i=0;i<400&&s.state.turn.stage!=='player';i++)s.tick(.05);};
 function shot(s,a){a.hp=0;s.state.agents.indexOf(a);}
 function downed(mode='turns'){
- const s=makeSim(MAP,{mode});s.sealDeployment();const [a,b]=s.state.agents;
+ const s=makeSim(MAP,{mode});s.state.combatRollSeed=11848;s.sealDeployment();const [a,b]=s.state.agents;
  for(const g of s.state.guards){g.hp=0;g.mode='down';g.discovered=true;g.missed=true;}
  a.x=2.5;a.y=4.5;b.x=3.3;b.y=4.5;
  // Down Echo the way hostile fire does.

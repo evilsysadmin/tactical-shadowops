@@ -12,7 +12,7 @@ test('hostile game damage follows the carried model, preserving the legacy basel
  assert.equal(enemyGameDamage(guard('invalid')),20);
 });
 test('simulation uses the same carried weapon for damage and body search',()=>{
- const sim=makeSim(MAP),a=sim.state.agents[0],g=sim.state.guards[0];
+ const sim=makeSim(MAP),a=sim.state.agents[0],g=sim.state.guards[0];sim.state.combatRollSeed=11848;
  Object.assign(g,{x:3.2,y:1.5,engaged:true,inventory:{equipment:[{group:'weapons',id:'mp5',quantity:1}],rounds:2,keycards:0,medkits:0}});
  sim.state.guards=[g];sim.state.paused=false;
  const before=a.hp;sim.tick(.1);

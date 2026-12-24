@@ -12,7 +12,7 @@ import {renderStockCounts} from './stockCountsView.js';
 import {fixerGreeting,fixerTradeReply,currentFixerReaction,showFixerReaction} from './fixerDialogue.js';
 import {marketPriceLabel} from './marketPriceLabel.js';
 import {armoryKnowledge} from './armoryKnowledge.js';
-const metrics=[['damage','Daño',''],['range','Alcance',' u'],['capacity','Cargador',''],['initialReserve','Reserva','']];
+const metrics=[['damage','Daño',''],['range','Alcance óptimo',' u'],['handling','Manejo','/100'],['capacity','Cargador',''],['initialReserve','Reserva','']];
 export function armoryComparison(weapon,reference){
  return metrics.map(([key,label,unit])=>({key,label,unit,value:weapon[key],delta:reference?weapon[key]-reference[key]:null,max:Math.max(...ARMORY.map(w=>w[key]))}));
 }

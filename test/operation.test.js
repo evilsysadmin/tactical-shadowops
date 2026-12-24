@@ -65,6 +65,8 @@ test('operations keep the chosen mode and never spawn the dossier inside furnitu
 test('classic operation preserves complete initial combat state in both modes',()=>{
  for(const mode of ['realtime','turns']){
   const original=makeSim(MAP,{mode}),classic=makeOperation(CLASSIC,{mode});
+  // Every deployment draws its own combat rolls; everything else must match.
+  assert.ok(Number.isSafeInteger(classic.state.combatRollSeed));classic.state.combatRollSeed=original.state.combatRollSeed;
   assert.deepEqual(classic.state,original.state);
   assert.deepEqual([...classic.doors],[...original.doors]);
  }

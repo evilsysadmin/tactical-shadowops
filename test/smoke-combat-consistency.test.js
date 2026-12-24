@@ -5,7 +5,7 @@ import {makeSim} from '../src/sim.js';
 function setup(mode){
  const map=Array.from({length:10},(_,y)=>y===0||y===9?'############':'#..........#');
  const sim=makeSim(map,{mode,objectiveTile:{x:10,y:8},patrols:[[[4,1],[4,2]]]});
- const [a,b]=sim.state.agents,[g]=sim.state.guards;
+ const [a,b]=sim.state.agents,[g]=sim.state.guards;sim.state.combatRollSeed=11848;
  Object.assign(a,{x:2.5,y:1.5});
  Object.assign(b,{x:9.5,y:7.5});
  Object.assign(g,{x:4.5,y:1.5,angle:Math.PI});

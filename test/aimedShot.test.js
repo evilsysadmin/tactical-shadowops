@@ -3,13 +3,13 @@ import assert from 'node:assert/strict';
 import {aimedShotQuote,basicHitZone,resolveAimedShot,gameShotRoll} from '../src/aimedShot.js';
 import {makeSim} from '../src/sim.js';
 import {guardDisrupted} from '../src/guardDisruption.js';
-const context={skill:50,distance:2,range:5,cover:'none',damage:30};
+const context={skill:50,distance:4,range:5,cover:'none',damage:30};
 test('localized fictional rolls depend on training, game weapon range and distance',()=>{
  const p=aimedShotQuote('torso',context);
  assert.equal(p.ap,3);
  assert.ok(aimedShotQuote('torso',{...context,skill:80}).hitChance>p.hitChance);
- assert.ok(aimedShotQuote('torso',{...context,range:8}).hitChance>p.hitChance);
- assert.ok(aimedShotQuote('torso',{...context,distance:4}).hitChance<p.hitChance);
+ assert.ok(aimedShotQuote('torso',{...context,distance:6,range:8}).hitChance>aimedShotQuote('torso',{...context,distance:6,range:5}).hitChance);
+ assert.ok(aimedShotQuote('torso',{...context,distance:7}).hitChance<p.hitChance);
  assert.ok(aimedShotQuote('torso',{...context,cover:'partial'}).hitChance<p.hitChance);
  assert.equal(aimedShotQuote('torso',{...context,cover:'full'}).hitChance,0);
  assert.equal(aimedShotQuote('unknown',context),null);
@@ -40,7 +40,7 @@ test('aimed action uses one round and three AP; preview and invalid selection do
  test('ordinary and localized shot results report actual events without changing damage or AP',()=>{
  const map=['########','#......#','#......#','#......#','########'];
  const make=()=>makeSim(map,{mode:'turns',patrols:[[[4,1]]],objectiveTile:{x:6,y:1}});
- const basic=make(),a=basic.state.agents[0],g=basic.state.guards[0];
+ const basic=make(),a=basic.state.agents[0],g=basic.state.guards[0];basic.state.combatRollSeed=11848;
  g.hp=1;assert.ok(basic.attack(0));
  assert.match(basic.state.message,/Vega · 1 impacto · 1 daño · .+ · Vigilante fuera de combate/);
  assert.equal(a.ap,4);assert.equal(g.hp,0);

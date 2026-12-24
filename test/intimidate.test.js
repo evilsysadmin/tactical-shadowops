@@ -13,7 +13,7 @@ test('the odds follow who it is, how hurt and how alone',()=>{
  assert.ok(p(guard('thug','veteran',30))>p(guard('thug')));assert.ok(p(guard('thug'),{companions:0})>p(guard('thug')));
  assert.ok(p(guard('thug'),{armed:2})>p(guard('thug')));assert.ok(p(guard('thug'),{weapon:weaponDefinition('r870')})>p(guard('thug')));
  for(const id of ['zealot','warlord','lieutenant','bodyguard','veteran']){assert.ok(!givesUp(guard(id)));assert.equal(p(guard(id)),0);}
- assert.equal(givesUp(null),false);assert.ok(p(guard('private-guard','rookie',5),{armed:2,companions:0,shaken:true})<=90);
+ assert.equal(givesUp(null),false);assert.ok(p(guard('private-guard','rookie',5),{armed:2,companions:0,shaken:true})<=80);
 });
 test('a rival who gives up is out of the fight without a shot, and can be searched',()=>{
  const d=attempt(true);assert.ok(d);assert.equal(d.a.ap,d.a.apMax-INTIMIDATE.ap);assert.equal(d.s.state.playerShots,0);

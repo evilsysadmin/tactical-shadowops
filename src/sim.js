@@ -39,6 +39,7 @@ import {bestCoverSpot} from './coverSpot.js';
 import {COVER_ME,guardPinned} from './coverMe.js';
 import {reflexFactor,paceFactor} from './enemyRanks.js';
 import {CIVILIAN,CIVILIAN_ITEMS,createCivilians,validCivilians,stepCivilians,scareCivilian} from './civilians.js';
+import {INTIMIDATE,givesUp,intimidateChance} from './intimidate.js';
 import {createRaid,callRaid,advanceRaid,raidWaiting} from './raid.js';
 import {shotProfile,knocksDown} from './shotModel.js';
 import {AP_MAX,AP_COST,ENEMY_SECONDS,movementCost} from './turns.js';
@@ -157,7 +158,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
  // it. You can step back while no guard has noticed anything since then;
  // the history clears when the enemy phase starts.
  const UNDO_LIMIT=8;let undoStack=[];
- const awareness=()=>JSON.stringify([state.compromised,state.shotCount,!!state.lockdown,state.guards.map(g=>[g.mode,g.hp,!!g.engaged,!!g.discovered]),state.civilians?.map(c=>[c.mode,!!c.searched])]);
+ const awareness=()=>JSON.stringify([state.compromised,state.shotCount,!!state.lockdown,state.guards.map(g=>[g.mode,g.hp,!!g.defiant,!!g.engaged,!!g.discovered]),state.civilians?.map(c=>[c.mode,!!c.searched])]);
  function remember(){undoStack.push({snap:snapshot(),seen:awareness()});if(undoStack.length>UNDO_LIMIT)undoStack.shift();}
  function previewUndo(){
   const last=undoStack.at(-1),reason=!turnMode?'mode':!last?'none':!ready()?'phase':awareness()!==last.seen?'noticed':null;
@@ -681,6 +682,32 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   unhide(a);g.hp=0;g.mode='down';g.route=[];g.engaged=false;g.lastSeen=null;g.downSpot={x:g.x,y:g.y};
   state.neutralized++;a.record.neutralizations++;a.record.takedowns=(a.record.takedowns||0)+1;
   emitNoise(a,plan.noiseRadius,'takedown',g);notify(a.name+': vigilante neutralizado en silencio.');return true;
+ }
+ // One demand per rival, in sight and close. Refusing means a fight.
+ function previewIntimidate(target,index=state.selected){
+  const a=state.agents[index],g=state.guards[target];if(!turnMode||!a||a.hp<=0||!g||g.hp<=0||state.phase!=='active')return null;
+  const others=state.guards.filter(o=>o!==g&&o.hp>0&&!o.outside&&dist(o,g)<=SIGHT.stand&&clearSight(o,g)).length;
+  const covering=p=>p.hp>0&&p.hidden==null&&dist(p,g)<=INTIMIDATE.range&&clearSight(p,g)&&p.loadout.magazine>0&&!weaponJammed(p.loadout);
+  const chance=intimidateChance({guard:g,weapon:activeWeapon(a.loadout),armed:state.agents.filter(covering).length,companions:others,combatZone:state.eliminateAll===true,shaken:guardShaken(g,state.guards,o=>dist(g,o)<=BODY_SIGHT&&clearSight(g,o))});
+  const reason=!givesUp(g)?'never':g.defiant?'defiant':dist(a,g)>INTIMIDATE.range?'range':!clearSight(a,g)?'blocked':a.loadout.magazine<=0||weaponJammed(a.loadout)?'ammo':a.hack||a.dragging!=null||a.carrying!=null?'busy':!ready()?'phase':a.ap<INTIMIDATE.ap?'budget':null;
+  return {ok:reason===null,reason,ap:INTIMIDATE.ap,chance,guard:target};
+ }
+ function intimidate(target,index=state.selected){
+  const plan=previewIntimidate(target,index);if(!plan?.ok)return false;
+  const a=state.agents[index],g=state.guards[target];if(!spend(a,plan.ap))return false;
+  if(!Number.isSafeInteger(state.combatRollSeed))state.combatRollSeed=Math.floor(Math.random()*4294967296);
+  state.demands=(state.demands||0)+1;a.angle=Math.atan2(g.y-a.y,g.x-a.x);unhide(a);blowCover(a,'has dado la cara.');
+  state.turn.stage='action';state.turn.remaining=.3;
+  const yields=gameShotRoll(state.combatRollSeed,state.shotCount*31+state.demands,5)<plan.chance;
+  if(yields){
+   g.hp=0;g.mode='down';g.surrendered=true;g.route=[];g.engaged=false;g.lastSeen=null;g.downSpot={x:g.x,y:g.y};
+   state.neutralized++;state.surrenders=(state.surrenders||0)+1;a.record.neutralizations++;a.record.takedowns=(a.record.takedowns||0)+1;
+   notify(a.name+': «¡Al suelo!». '+(g.profile?.name??'El rival')+' suelta el arma y se rinde.');
+  }else{
+   g.defiant=true;g.alerted=true;g.engaged=true;g.mode='combat';g.route=[];g.lastSeen={x:a.x,y:a.y};g.angle=Math.atan2(a.y-g.y,a.x-g.x);state.compromised=true;
+   notify(a.name+': «¡Al suelo!». '+(g.profile?.name??'El rival')+' se niega y levanta el arma.');
+  }
+  emitNoise(a,INTIMIDATE.noise,'shout',g);return true;
  }
  // Drag a downed guard: grab it from beside it (1 AP in turns), crouch and move
  // slowly while the body trails behind; drop it anywhere. Bodies stay discoverable
@@ -1446,6 +1473,6 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   notify('Retirada ordenada. Operación abandonada.');
   return true;
  }
-  api={abortMission,previewUndo,undo,previewRescue,escortRescue,previewRescueTreatment,treatRescue,previewCarry,carry,previewRevive,revive,previewVent,crawl,previewDisguise,disguise,previewSmoke,throwSmoke,smokeBlocks,currentWatch,previewSearch,searchBody,previewLootAccessory,useLootAccessory,previewLootWeapon,useLootWeapon,previewRestoreStowed,restoreStowed,previewDiscardLoot,discardLoot,previewTransferLoot,transferLoot,previewContainerMove,moveContainerItem,snapshot,restore:snap=>{undoStack=[];return restore(snap);},previewHide,hide,lightAt,cameraPowered,guardFlashlight,detectRange,state,geometry,previewHack,hack,previewCameraShot,shootCamera,previewCameraJam,jamCamera,previewTakedown,takedown,previewLure,throwLure,previewDrag,drag,order,tick,path,sight,sees,objective,exit,cell,w,h,selection,select,toggleCrouch,stop,doorAt,doors,opaque,canReachDoor,interactDoor,doorTime,attack,clearTravel,smoothRoute,hold,release,endTurn,movementWindow,canOrderMove,previewMove,reachableSamples,previewFindCover,findCover,previewCoverAt,previewCoverMe,coverMe,previewSubdue,subdue,previewFrisk,frisk,previewAttack,previewAimedAttack,aimedAttack,previewDestinationProtection,toggleOverwatch,previewReload,reload,previewEquip,equip,previewMedkit,useMedkit,canConfigureArmory,armoryEquip,armoryAccessory,sealDeployment};
+  api={previewIntimidate,intimidate,abortMission,previewUndo,undo,previewRescue,escortRescue,previewRescueTreatment,treatRescue,previewCarry,carry,previewRevive,revive,previewVent,crawl,previewDisguise,disguise,previewSmoke,throwSmoke,smokeBlocks,currentWatch,previewSearch,searchBody,previewLootAccessory,useLootAccessory,previewLootWeapon,useLootWeapon,previewRestoreStowed,restoreStowed,previewDiscardLoot,discardLoot,previewTransferLoot,transferLoot,previewContainerMove,moveContainerItem,snapshot,restore:snap=>{undoStack=[];return restore(snap);},previewHide,hide,lightAt,cameraPowered,guardFlashlight,detectRange,state,geometry,previewHack,hack,previewCameraShot,shootCamera,previewCameraJam,jamCamera,previewTakedown,takedown,previewLure,throwLure,previewDrag,drag,order,tick,path,sight,sees,objective,exit,cell,w,h,selection,select,toggleCrouch,stop,doorAt,doors,opaque,canReachDoor,interactDoor,doorTime,attack,clearTravel,smoothRoute,hold,release,endTurn,movementWindow,canOrderMove,previewMove,reachableSamples,previewFindCover,findCover,previewCoverAt,previewCoverMe,coverMe,previewSubdue,subdue,previewFrisk,frisk,previewAttack,previewAimedAttack,aimedAttack,previewDestinationProtection,toggleOverwatch,previewReload,reload,previewEquip,equip,previewMedkit,useMedkit,canConfigureArmory,armoryEquip,armoryAccessory,sealDeployment};
  return api;
 }

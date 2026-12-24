@@ -65,6 +65,7 @@ const roundNote=a=>{const r=nextRound(a?.loadout?.slots?.[a?.loadout?.activeSlot
 import {CAMPAIGN_ID,CAMPAIGN_STAGES,nextCampaignStage,resolveCampaignStage,recordCampaignOutcome,readCampaign,writeCampaign,applyCampaignMedical,campaignEvidenceLabel,applyCampaignStageSupplies,previewCampaignStageSupplies,campaignHandoff,chooseCampaignHandoff,campaignStageMedkitCandidates,campaignFollowup,resolveCampaignFollowup,recordCampaignFollowup} from './campaign.js';
 import {DIFFICULTY_MODIFIERS,hasDifficultyModifier,toggleDifficultyModifier} from './difficultyModifiers.js';
 import {raidCountdown} from './raid.js';
+import {intimidateLabel} from './intimidate.js';
 import {normalizeDifficulty,difficultyRecordSuffix,difficultyLabel,extractionCountdown} from './difficulty.js';
 import {contractOutcome,readContractRecord,writeContractRecord,recordContractOutcome,contractRecordLabel,contractContactDebrief} from './contracts.js';
 import Phaser from 'phaser';
@@ -616,6 +617,8 @@ function openContextMenu(wx,wy,clientX,clientY){
   menuButton(options,FIRE_MODES[mode].label,detail,true,()=>{const ok=sim.attack(enemy,mode);tone(ok?480:125);sync();},{mode});
  }
  if(enemy>=0&&previewAvailable()&&sim.previewAttack(enemy)){const plan=sim.previewAimedAttack(enemy,'torso');if(plan)menuButton(options,'Apuntar','Disparo localizado · '+plan.ap+' AP · 1 bala',plan.ok,()=>openAimedShot(enemy),{mode:'aim'});}
+ const demand=enemy>=0&&previewAvailable()&&observedGuards(sim).includes(sim.state.guards[enemy])?sim.previewIntimidate(enemy,index):null;
+ if(demand)menuButton(options,'¡Al suelo!',intimidateLabel(demand),demand.ok,()=>{const ok=sim.intimidate(enemy,index);tone(ok?480:125);sync();},{mode:'intimidate'});
  for(const act of contextActions(index,wx,wy))menuButton(actions,act.label,act.detail,act.ok,act.run,{action:act.id});
  const device=contextDeviceOrder(sim,index,wx,wy),ally=sim.state.agents.findIndex(p=>p.hp>0&&Math.hypot(p.x-wx,p.y-wy)<.4);
  if(device&&enemy<0&&ally<0){
@@ -1171,6 +1174,7 @@ function renderFieldOverview(report){
   state.eliminateAll?['Zona',report.success?'Despejada':'Quedan '+state.guards.filter(g=>g.hp>0).length+' rivales',report.success]:[state.rescueOnly?'Informante':'Expediente',state.rescueOnly?reportRescueStatus(state.rescue,report.success):report.success?'Asegurado':state.carrier!==null?'Recuperado en campo':'Pendiente',report.success],
   ...(state.intel&&!intelHidden(state)?[['Intel · '+state.intel.room,report.intelSecured?'Obtenida':state.intel.collected?'Recuperada en campo':intelExpired(state)?'Caducada':'Pendiente',report.intelSecured]]:[]),
   ['Extracción',report.success?'Confirmada':'No completada',report.success],
+  ...(state.surrenders?[['Se rindieron',state.surrenders+(state.surrenders===1?' rival':' rivales'),true]]:[]),
   ...(state.keycards?[['Tarjeta de acceso','Recuperada',true]]:[])
  ];
  el('report-objectives').replaceChildren(...rows.map(([label,value,ok])=>{
@@ -1804,6 +1808,7 @@ function premiumActor(p,hostile,fx){
  const guardBob=hostile&&idle&&motion.moving&&!falling?(motion.scale-1)*36:0;
  sprite.setPosition(p.x*S+fx.dx,p.y*S+fx.dy+guardBob).setRotation(directional?.rotation??pose.rotation).setVisible(true).setAlpha(p.hidden!=null?.38:1);
  if(fx.hit>0)sprite.setTint(0xffd0b6);else if(p.disguised)sprite.setTint(0xe8b98c);else sprite.clearTint();
+ if(p.surrendered&&!p.stashed){gfx.lineStyle(2,0xf2efe2,.85);gfx.strokeCircle(p.x*S,p.y*S,20);}
  sprite.setDepth(p.hp===0&&!falling?.5:2);
  return true;
 }

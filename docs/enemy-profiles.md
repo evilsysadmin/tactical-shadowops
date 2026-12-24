@@ -46,3 +46,7 @@ Each seeded rival also rolls a rank in `src/enemyRanks.js`: rookie, veteran or e
 - Helix follow-ups, a funded contract and the campaign stay available, so fame never blocks the story.
 
 Combat zones add the `warband` crew (Miliciano, Fanático, Señor de la guerra): see `docs/combat-zones-and-market.md`.
+
+## Giving up
+
+In turns, right-click a rival within 4 tiles and choose «¡Al suelo!» (2 AP, needs a loaded gun and a clear view). The menu shows the odds. Site guards and thugs yield most easily; bodyguards, lieutenants, warlords, zealots and the elite detail never do. Being hurt, alone, a novice, facing a shotgun or two guns raises the odds. One attempt per rival: a refusal starts the fight. A rival who yields counts as a silent takedown, so it never makes the company look brutal.

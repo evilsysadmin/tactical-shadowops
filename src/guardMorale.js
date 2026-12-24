@@ -3,14 +3,14 @@
 export function guardShaken(guard,companions,visible){
  if(!(guard?.hp>0))return false;
  // Street thugs break as easily as a patrol; a lieutenant never does.
- const id=guard.profile?.id,required=id==='patrol'||id==='thug'?1:id==='security'||id==='gang-soldier'?2:Infinity;
+ const id=guard.profile?.id,required=['patrol','thug','private-guard'].includes(id)?1:['security','gang-soldier','biker','soldier'].includes(id)?2:Infinity;
  if(!Number.isFinite(required))return false;
  let losses=0,supported=false;
  for(const other of new Set(companions)){
   if(other===guard||other.stashed)continue;
   if(other.hp===0){
    if(visible(other))losses++;
-  }else if(!supported&&other.hp>0&&['veteran','lieutenant'].includes(other.profile?.id)&&visible(other))supported=true;
+  }else if(!supported&&other.hp>0&&['veteran','lieutenant','bodyguard'].includes(other.profile?.id)&&visible(other))supported=true;
  }
  // A visible veteran or gang lieutenant provides one bounded buffer, never immunity.
  return losses>=required+Number(supported);
@@ -18,7 +18,7 @@ export function guardShaken(guard,companions,visible){
 
 // A single fictional morale reaction per patrol, if no defensive move was chosen.
 export function consumePatrolHesitation(guard,round,{shaken=false,disrupted=false}={}){
- if(!['patrol','thug'].includes(guard?.profile?.id)||!(guard.hp>0)||!shaken||disrupted||guard.moraleHesitationRound!=null||!Number.isSafeInteger(round)||round<1)return false;
+ if(!['patrol','thug','private-guard'].includes(guard?.profile?.id)||!(guard.hp>0)||!shaken||disrupted||guard.moraleHesitationRound!=null||!Number.isSafeInteger(round)||round<1)return false;
  guard.moraleHesitationRound=round;return true;
 }
 export const patrolHesitating=(guard,round)=>guard?.hp>0&&Number.isSafeInteger(round)&&guard.moraleHesitationRound===round;

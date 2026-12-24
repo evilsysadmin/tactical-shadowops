@@ -1,6 +1,6 @@
-import {ENEMY_PROFILES,STREET_ENEMY_PROFILES} from './enemyProfiles.js';
+import {ALL_ENEMY_PROFILES} from './enemyProfiles.js';
 import {crewWording} from './crewWording.js';
-const PROFILES=[...ENEMY_PROFILES,...STREET_ENEMY_PROFILES];
+const PROFILES=ALL_ENEMY_PROFILES;
 // Fictional game dossier: numeric summaries only, no live positions or simulation changes.
 export const RECON_COST=25;
 export function reconScope(parts){

@@ -11,6 +11,9 @@ export function guardCoverThreshold(guard){
   // Street crews: matones fight in the open; a lieutenant guards his life (and his gear).
   case 'gang-soldier':return 55;
   case 'lieutenant':return 70;
+  // Close protection and troops are drilled; bikers and site guards are not.
+  case 'bodyguard':return 70;
+  case 'soldier':return 65;
   default:return GUARD_TACTICS.healthThreshold;
  }
 }

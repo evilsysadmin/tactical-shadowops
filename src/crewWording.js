@@ -1,8 +1,8 @@
 // Field messages name who the squad is actually fighting. Street encounters
 // say "pandillero" where a professional site says "vigilante"; mechanics and
 // professional wording are untouched.
-const STREET_PROFILES=Object.freeze(['thug','gang-soldier','lieutenant']);
-export const streetCrew=guards=>Array.isArray(guards)&&guards.some(g=>STREET_PROFILES.includes(g?.profile?.id));
+import {isUnderworld} from './enemyProfiles.js';
+export const streetCrew=guards=>Array.isArray(guards)&&guards.some(g=>isUnderworld(g?.profile?.id));
 // A gang has no radio room: whole phrases that only make sense for security.
 const STREET_PHRASES=Object.freeze([
  ['Control de radio: un vigilante no responde.','La banda llama a uno de los suyos y no contesta.'],

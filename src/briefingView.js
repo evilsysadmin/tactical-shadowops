@@ -16,7 +16,7 @@ import {scenarioById} from './scenarios.js';
 import {predeploymentArtUrl,marketArtCandidates} from './art.js';
 import {observedGuards} from './guardKnowledge.js';
 import {visibleRescue} from './rescueField.js';
-import {STREET_ENEMY_PROFILES} from './enemyProfiles.js';
+import {STREET_ENEMY_PROFILES,CREW_ENEMY_PROFILES} from './enemyProfiles.js';
 import {exploredTerrain,visibleTerrain} from './explorationMemory.js';
 // Field intelligence is deliberately coarse: the briefing rates the threat,
 // it does not inventory the building. Exact systems are discovered in play.
@@ -24,14 +24,26 @@ const SKILL_SHORT={resistance:'RES',marksmanship:'PUN',stealth:'SIG',medicine:'M
 const GUARD_LEVELS=['Baja','Moderada','Alta'];
 const SECURITY_LEVELS=['Sin indicios','Básica','Reforzada','Avanzada'];
 export const STREET_OPPOSITION_NOTE='Oposición: banda de los bajos fondos, con pocos recursos y equipo en mal estado. Lo habitual es recuperar hierro; un lugarteniente puede llevar algo mejor. Los matones se desmoronan si ven caer a uno de los suyos.';
+// Named by the site, so the squad knows what kind of people to expect.
+const CREW_NOTES=Object.freeze({
+ biker:'Oposición: club de moteros. Aguantan más que un matón y pelean a pecho descubierto, con hierro viejo.',
+ soldier:'Oposición: soldados. Disciplinados, buscan cobertura y pueden llevar subfusil.',
+ bodyguard:'Oposición: escoltas armados. Pocos nervios, buena puntería y mejores pistolas.',
+ 'private-guard':'Oposición: seguridad privada. Armas modestas; se vienen abajo si ven caer a un compañero.'
+});
+export function crewNotes(guards){
+ const present=new Set((guards??[]).map(g=>g?.profile?.id));
+ return CREW_ENEMY_PROFILES.filter(p=>present.has(p.id)).map(p=>CREW_NOTES[p.id]);
+}
 export function threatAssessment(s){
  const guards=s.guards.length,sec=s.security||{};
  const guard=guards<=3?1:guards<=5?2:3;
  const electronic=[sec.sensors?.length,sec.locks?.length,sec.alarms?.length].filter(Boolean).length;
  const notes=[];
  // The client says who the squad is hired against, never what each rival carries.
- const street=s.guards.some(g=>STREET_ENEMY_PROFILES.some(p=>p.id===g.profile?.id));
+ const crew=crewNotes(s.guards),street=!crew.length&&s.guards.some(g=>STREET_ENEMY_PROFILES.some(p=>p.id===g.profile?.id));
  if(street)notes.push(STREET_OPPOSITION_NOTE);
+ notes.push(...crew);
  if(electronic)notes.push('Se esperan sistemas electrónicos; Terminal (F) permite manipularlos.');
  if(sec.alarms?.length)notes.push('Alarma centralizada: una detección puede movilizar todo el edificio.');
  return {...(street?{opposition:'street'}:{}),guards:{level:guard,max:3,label:GUARD_LEVELS[guard-1]},security:{level:electronic,max:3,label:SECURITY_LEVELS[electronic]},note:notes.join(' ')};

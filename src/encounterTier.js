@@ -10,8 +10,12 @@ export function encounterSeed(scenario,code,issued){
  for(const char of String(scenario)+':'+(Number.isSafeInteger(code)?code:0)+':'+(Number.isSafeInteger(issued)&&issued>=0?issued:0))hash=(Math.imul(hash,31)+char.charCodeAt(0))>>>0;
  return hash;
 }
-export function encounterTier({campaignStage=null,followup=null,sideJob=null,reputation=0}={}){
+// Outside the authored campaign, each named site has its own people. The lab
+// keeps the elite detail; a side job may name a specific crew.
+const SITE_CREWS=Object.freeze({'bank-v1':'bank','hotel-v1':'hotel','consulate-v1':'consulate','docks-v1':'garrison'});
+const siteCrew=scenario=>typeof scenario==='string'&&Object.hasOwn(SITE_CREWS,scenario)?SITE_CREWS[scenario]:'professional';
+export function encounterTier({campaignStage=null,followup=null,sideJob=null,reputation=0,scenario=null}={}){
  if(campaignStage!==null||followup)return 'professional';
- if(sideJob)return sideJob.tier==='street'?'street':'professional';
- return Number.isSafeInteger(reputation)&&reputation>=STREET_REPUTATION_LIMIT?'professional':'street';
+ if(sideJob)return sideJob.crew??(sideJob.tier==='street'?'street':siteCrew(sideJob.scenario));
+ return Number.isSafeInteger(reputation)&&reputation>=STREET_REPUTATION_LIMIT?siteCrew(scenario):'street';
 }

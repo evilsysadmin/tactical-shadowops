@@ -1246,6 +1246,14 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
  // halt: it turns to the comrade's target and engages it.
  // Once a combat zone is loud it pushes back: every round the two nearest idle
  // rivals advance on the squad. It also spares combing the map for the last man.
+ const RUN_PACE=1.5;
+ // Who is on the way to a panel, where it is and how many enemy phases are left.
+ function alarmRunner(){
+  const g=turnMode?state.guards.find(o=>o.hp>0&&o.alarmRun):null,panel=g&&state.security.alarms.find(p=>p.id===g.alarmRun);
+  if(!panel||panel.hacked||state.lockdown)return null;
+  const spot=center(Math.floor(panel.x),Math.floor(panel.y));let at=g,length=0;for(const p of path(g,spot)??[]){length+=dist(at,p);at=p;}
+  return {guard:g,panel,turns:Math.max(1,Math.ceil((length-.45)/(ENEMY_SECONDS*GUARD_TACTICS.speed*RUN_PACE*paceFactor(g))))};
+ }
  // A site guard runs to the nearest live panel instead of shooting it out.
  function runForAlarm(g,dt){
   if(!g.alarmRun){
@@ -1262,7 +1270,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   if(guardDisrupted(g,state.turn.round))return true;
   g.mode='combat';if(!g.route.length)g.route=path(g,spot)||[];
   if(!g.route.length){delete g.alarmRun;return false;}
-  move(g,GUARD_TACTICS.speed*paceFactor(g)*1.5,dt);return true;
+  move(g,GUARD_TACTICS.speed*paceFactor(g)*RUN_PACE,dt);return true;
  }
  // The gang from the street: gate open, straight for the squad.
  function openRaid(){
@@ -1497,6 +1505,6 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   notify('Retirada ordenada. Operación abandonada.');
   return true;
  }
-  api={previewIntimidate,intimidate,abortMission,previewUndo,undo,previewRescue,escortRescue,previewRescueTreatment,treatRescue,previewCarry,carry,previewRevive,revive,previewVent,crawl,previewDisguise,disguise,previewSmoke,throwSmoke,smokeBlocks,currentWatch,previewSearch,searchBody,previewLootAccessory,useLootAccessory,previewLootWeapon,useLootWeapon,previewRestoreStowed,restoreStowed,previewDiscardLoot,discardLoot,previewTransferLoot,transferLoot,previewContainerMove,moveContainerItem,snapshot,restore:snap=>{undoStack=[];return restore(snap);},previewHide,hide,lightAt,cameraPowered,guardFlashlight,detectRange,state,geometry,previewHack,hack,previewCameraShot,shootCamera,previewCameraJam,jamCamera,previewTakedown,takedown,previewLure,throwLure,previewDrag,drag,order,tick,path,sight,sees,objective,exit,cell,w,h,selection,select,toggleCrouch,stop,doorAt,doors,opaque,canReachDoor,interactDoor,doorTime,attack,clearTravel,smoothRoute,hold,release,endTurn,movementWindow,canOrderMove,previewMove,reachableSamples,previewFindCover,findCover,previewCoverAt,previewCoverMe,coverMe,previewSubdue,subdue,previewFrisk,frisk,previewAttack,previewAimedAttack,aimedAttack,previewDestinationProtection,toggleOverwatch,previewReload,reload,previewEquip,equip,previewMedkit,useMedkit,canConfigureArmory,armoryEquip,armoryAccessory,sealDeployment};
+  api={alarmRunner,previewIntimidate,intimidate,abortMission,previewUndo,undo,previewRescue,escortRescue,previewRescueTreatment,treatRescue,previewCarry,carry,previewRevive,revive,previewVent,crawl,previewDisguise,disguise,previewSmoke,throwSmoke,smokeBlocks,currentWatch,previewSearch,searchBody,previewLootAccessory,useLootAccessory,previewLootWeapon,useLootWeapon,previewRestoreStowed,restoreStowed,previewDiscardLoot,discardLoot,previewTransferLoot,transferLoot,previewContainerMove,moveContainerItem,snapshot,restore:snap=>{undoStack=[];return restore(snap);},previewHide,hide,lightAt,cameraPowered,guardFlashlight,detectRange,state,geometry,previewHack,hack,previewCameraShot,shootCamera,previewCameraJam,jamCamera,previewTakedown,takedown,previewLure,throwLure,previewDrag,drag,order,tick,path,sight,sees,objective,exit,cell,w,h,selection,select,toggleCrouch,stop,doorAt,doors,opaque,canReachDoor,interactDoor,doorTime,attack,clearTravel,smoothRoute,hold,release,endTurn,movementWindow,canOrderMove,previewMove,reachableSamples,previewFindCover,findCover,previewCoverAt,previewCoverMe,coverMe,previewSubdue,subdue,previewFrisk,frisk,previewAttack,previewAimedAttack,aimedAttack,previewDestinationProtection,toggleOverwatch,previewReload,reload,previewEquip,equip,previewMedkit,useMedkit,canConfigureArmory,armoryEquip,armoryAccessory,sealDeployment};
  return api;
 }

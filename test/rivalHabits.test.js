@@ -24,8 +24,8 @@ test('a charging biker gains ground on the squad during its phase',()=>{
 test('one site guard runs for the panel and rings it unless stopped',()=>{
  const start=()=>{const s=make('mall-v1','private'),i=0;only(s,i);const g=s.state.guards[i],p=s.state.security.alarms[0],a=s.state.agents[0];
   g.profile={...g.profile,id:'private-guard',name:'Vigilante'};Object.assign(g,{x:19.5,y:Math.floor(p.y)+.5,engaged:true,alerted:true,mode:'combat',lastSeen:{x:17.5,y:5.5}});Object.assign(a,{x:17.5,y:Math.floor(p.y)+.5,hp:100});s.state.compromised=true;return {s,g,p};};
- const {s,g,p}=start();const far=Math.hypot(g.x-p.x,g.y-p.y);pass(s);assert.equal(g.alarmRun,p.id);assert.ok(Math.hypot(g.x-p.x,g.y-p.y)<far);assert.equal(s.state.lockdown,false);
- for(let i=0;i<10&&!s.state.lockdown&&s.state.phase==='active';i++)pass(s);assert.equal(s.state.lockdown,true);
+ const {s,g,p}=start();const far=Math.hypot(g.x-p.x,g.y-p.y);pass(s);assert.equal(g.alarmRun,p.id);const eta=s.alarmRunner();assert.equal(eta.guard,g);assert.ok(eta.turns>=1);assert.ok(Math.hypot(g.x-p.x,g.y-p.y)<far);assert.equal(s.state.lockdown,false);
+ let took=0;for(;took<10&&!s.state.lockdown&&s.state.phase==='active';took++)pass(s);assert.equal(s.state.lockdown,true);assert.equal(took,eta.turns,'the countdown is honest');assert.equal(s.alarmRunner(),null);
  const t=start();pass(t.s);Object.assign(t.g,{hp:0,discovered:true,missed:true});for(let i=0;i<4;i++)pass(t.s);assert.equal(t.s.state.lockdown,false,'stopped in time');
  const h=start();pass(h.s);h.p.hacked=true;h.s.state.security.alarms[0].hacked=true;pass(h.s);assert.ok(!h.g.alarmRun);
 });

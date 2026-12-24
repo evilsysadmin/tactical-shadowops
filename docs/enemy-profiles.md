@@ -54,6 +54,6 @@ In turns, right-click a rival within 4 tiles and choose «¡Al suelo!» (2 AP, n
 ## Habits under fire
 
 - Bikers, fanatics and anyone with a shotgun charge: up to 1.7 tiles per enemy phase, then they shoot. They stop charging at 35 HP or less.
-- On sites with site guards the general alarm no longer rings by itself when a guard confirms the squad (a camera still sets it off). One guard at a time runs for the nearest live panel; the game announces it. Stop him, or disable the panel first.
+- On sites with site guards the general alarm no longer rings by itself when a guard confirms the squad (a camera still sets it off). One guard at a time runs for the nearest live panel; the game announces it, marks the panel, draws a line from the runner while they are in sight and counts the turns left in the top bar. Stop him, or disable the panel first.
 - Bodyguards answer gunfire by going to the objective while it is still in place.
 - Turn mode only.

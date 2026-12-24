@@ -140,7 +140,7 @@ import {drawDoor,refreshBeacon,ambientPulse,drawBodySearchMarker,knownObjectiveL
 import {drawSecurityHardware} from './securityArt.js';
 import {drawVentHatch,ventEndpointRole} from './ventArt.js';
 import {DEFAULT_SPRITE_BASE,loadPremium,actorPose,actorKey,fitFrame,atlasFrame,applyActorFrame} from './sprites.js';
-import {loadDirectionalIdle,directionalIdlePose,crewGuardPose} from './directionalIdle.js';
+import {loadDirectionalIdle,directionalIdlePose,crewGuardPose,crewLook} from './directionalIdle.js';
 import {loadDirectionalWalk,directionalWalkPose} from './directionalWalk.js';
 import {loadDirectionalAim,directionalAimPose,weaponPoseClass} from './directionalAim.js';
 import {encounterTier,encounterSeed} from './encounterTier.js';
@@ -1803,7 +1803,7 @@ function premiumActor(p,hostile,fx){
  else if(falling)pose.rotation+=fx.fall*.65;
  const family=!falling&&!p.downed&&!hostile&&p.loadout&&['idle','aim','walkA','walkB'].includes(pose.frame)?weaponPoseClass(activeWeapon(p.loadout)):null;
  const artAngle=directionalHeading.sample(p,angle);
- const crewArt=hostile?crewGuardPose(p.profile?.id,artAngle,idleSheets,{down:p.hp===0||p.mode==='subdued',fall:falling?fx.fall:null}):null;
+ const crewArt=hostile?crewGuardPose(p.profile?.id,artAngle,idleSheets,{down:p.hp===0||p.mode==='subdued',fall:falling?fx.fall:null,look:crewLook(sim.state.guards,p)}):null;
  const idle=crewArt??(falling||p.downed?null:directionalIdlePose(key,pose,artAngle,idleSheets,hostile?p.profile?.id:undefined,family));
  const walk=falling||p.downed?null:directionalWalkPose(key,pose,artAngle,p.stride,walkSheets,family);
  const aim=falling||p.downed||hostile||!p.loadout||pose.frame!=='aim'?null:directionalAimPose(key,pose,artAngle,family,aimSheets);

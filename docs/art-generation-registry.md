@@ -66,3 +66,8 @@ Record the authored artistic brief **before** requesting generation. Record the 
 - `public/art/weapons/generated/r870.webp`: SDXL base 1.0 on a local ComfyUI, text to image, seed 27, 30 steps, CFG 6.5; one of the two guns in the result, background removed.
 - `public/art/weapons/generated/zabala-12.webp`: same model, image to image over a hand-drawn block sketch, denoise 0.55, seed 5, 34 steps, CFG 6.5. Text to image kept producing flintlocks.
 - `public/art/weapons/rack/{r870,zabala-12}-rack-v1.webp`: the same cutouts in the 480 x 256 rack frame. Reviewed in the stock room and at Nexo.
+
+## 2026-12-25 — Second looks for rivals and four more weapons
+
+- `public/art/enemies/{street_thug_b,street_thug_c,street_soldier_b,biker_b,private_guard_b,bodyguard_b,soldier_b,militia_b,militia_c}_idle_8.webp`: SDXL base 1.0 on a local ComfyUI, image to image from the recoloured guard sheet, denoise 0.6, seed 7, 36 steps, CFG 7. Seed 21 discarded: poses aim at the camera. A blond bodyguard was discarded for resembling a public figure. In `street_soldier_b` a bright object in the hand was darkened locally.
+- `public/art/weapons/generated/{usp,p90,mp7,veil-4}.webp` and their `rack/*-rack-v1.webp`: same model, image to image over hand-drawn block sketches, 34 steps, CFG 6.5; USP denoise 0.58 seed 19, the others 0.66 seed 33. Text to image did not produce recognisable models. Background and drop shadow removed locally.

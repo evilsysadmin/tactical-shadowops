@@ -5,7 +5,7 @@ import {RACK_DISPLAY_ART} from '../src/rackWeaponArt.js';
 import {weaponDefinition} from '../src/loadout.js';
 test('bundled rack cutouts exist, are transparent WebP and fill the shared 480 x 256 frame',()=>{
  const local=Object.entries(RACK_DISPLAY_ART).filter(([,url])=>url.startsWith('/art/'));
- assert.deepEqual(local.map(([id])=>id).sort(),['uzi']);
+ assert.deepEqual(local.map(([id])=>id).sort(),['r870','uzi','zabala-12']);
  for(const [id,url] of local){
   assert.ok(weaponDefinition(id),id);
   const file=readFileSync(new URL('../public'+url,import.meta.url));

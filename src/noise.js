@@ -3,7 +3,7 @@
 // Crouched movement is silent; running footsteps are a short bubble.
 // Game balance: loud gunfire is a major map-wide disturbance, not a local footstep.
 export const MOVE_SPEED=Object.freeze({drag:.6,run:2.65,sneak:.95});
-export const NOISE=Object.freeze({lure:4.5,takedown:1.6,step:2.6,door:2.2,pistol:16,smg:18,hostile:16});
+export const NOISE=Object.freeze({lure:4.5,takedown:1.6,step:2.6,door:2.2,pistol:16,smg:18,shotgun:22,hostile:16});
 // A takedown must be made from within this distance of the guard.
 export const TAKEDOWN_RANGE=1.15;
 // Guard sight ranges and the light level (ambient alpha) that counts as a full lamp.
@@ -22,7 +22,7 @@ export const SMOKE=Object.freeze({perOperative:1,range:6,radius:1.6,rounds:3,sec
 // Guards notice a downed colleague within this range of their vision cone and search the spot.
 export const BODY_SIGHT=4.3,BODY_SEARCH=6;
 export const NOISE_STRIDE=.7,NOISE_MUFFLE=.55,NOISE_SEARCH=3.5,NOISE_VISIBLE=1.1;
-export const shotNoise=shot=>shot.hostile?NOISE.hostile:shot.weaponCategory==='smg'?NOISE.smg:NOISE.pistol;
+export const shotNoise=shot=>shot.hostile?NOISE.hostile:shot.weaponCategory==='smgs'?NOISE.smg:shot.weaponCategory==='shotguns'?NOISE.shotgun:NOISE.pistol;
 // Effective reach toward a listener: walls and closed doors cut it.
 // Low furniture muffles half as much as a wall.
 export const NOISE_MUFFLE_FURNITURE=1-(1-NOISE_MUFFLE)/2;

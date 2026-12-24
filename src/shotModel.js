@@ -4,13 +4,17 @@ const clamp=(value,min,max)=>Math.min(max,Math.max(min,value));
 export const COVER_HIT_PENALTY=35,AIM_BONUS=8;
 // Rounds after the first in one volley drift; an easier weapon drifts less.
 export const recoilPenalty=(handling,round)=>round*(100-handling)*.1;
-export function shotProfile({distance,optimal,handling=50,skill=50,cover='none',crouched=false,aimed=false,round=0,modifier=0}){
+// Shotguns: the spread forgives aim up close and wastes itself further out.
+// A hit from inside this distance knocks the target off balance.
+export const SCATTER=Object.freeze({hit:10,falloff:.24,knockdown:2.2});
+export const knocksDown=(scatter,distance)=>scatter===true&&Number.isFinite(distance)&&distance<=SCATTER.knockdown;
+export function shotProfile({distance,optimal,handling=50,skill=50,cover='none',crouched=false,aimed=false,round=0,modifier=0,scatter=false}){
  if(!Number.isFinite(distance)||distance<0||!Number.isFinite(optimal)||optimal<=0)return null;
  const h=Number.isFinite(handling)?clamp(handling,0,100):50;
  const s=Number.isFinite(skill)?clamp(skill,0,100):50;
  const beyond=Math.max(0,distance-optimal);
- const hitChance=cover==='full'?0:clamp(Math.round(90+(h-50)*.2+(s-50)*.4-distance*1.6-beyond*5-(cover==='partial'?COVER_HIT_PENALTY:0)+(crouched?3:0)+(aimed?AIM_BONUS:0)-recoilPenalty(h,round)+modifier),5,95);
+ const hitChance=cover==='full'?0:clamp(Math.round(90+(h-50)*.2+(s-50)*.4-distance*1.6-beyond*5-(cover==='partial'?COVER_HIT_PENALTY:0)+(crouched?3:0)+(aimed?AIM_BONUS:0)-recoilPenalty(h,round)+(scatter&&!beyond?SCATTER.hit:0)+modifier),5,95);
  // Provisional game rule requested by the player; not a physical claim.
- const damageMultiplier=clamp(1-beyond*.1,.3,1);
+ const damageMultiplier=clamp(1-beyond*(scatter?SCATTER.falloff:.1),scatter?.1:.3,1);
  return {hitChance,damageMultiplier};
 }

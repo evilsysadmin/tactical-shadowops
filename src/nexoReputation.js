@@ -36,7 +36,7 @@ export function nexoAccessTier(value){
 const itemTiers=Object.freeze({
  // A nobody gets an old Beretta at best. Modern pistols need trust,
  // SMGs a proven client, and the best kit is kept for NEXO's top clients.
- weapons:Object.freeze({sidearm:0,glock17:1,p226:1,service:2,usp:2,uzi:2,mp5:3,mp7:3,p90:3}),
+ weapons:Object.freeze({sidearm:0,glock17:1,p226:1,r870:1,service:2,usp:2,uzi:2,mp5:3,mp7:3,p90:3}),
  accessories:Object.freeze({'extended-mag':0,optic:1,suppressor:2}),
  // Junk rounds for anyone; reliable service rounds need trust; expanding and
  // subsonic rounds a trusted contact; premium for top clients.

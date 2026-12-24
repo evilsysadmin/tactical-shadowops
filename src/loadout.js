@@ -6,9 +6,9 @@ import {accessoryDefinition,effectiveAccessoryStats} from './accessoryCatalog.js
 // fictional game balancing, not real-world specifications.
 // Chosen chamberings for the in-game variants; saved weapon IDs stay stable.
 const caliberByWeapon=Object.freeze({service:'9 × 19 mm',sidearm:'9 × 19 mm',kyonshang:'.25 ACP',glock17:'9 × 19 mm',p226:'9 × 19 mm',usp:'9 × 19 mm',mp5:'9 × 19 mm',uzi:'9 × 19 mm',p90:'5,7 × 28 mm',mp7:'4,6 × 30 mm','veil-4':'9 × 19 mm',
- 'cobre-9':'.22 LR','torque-38':'.38 Special','rata-9':'.32 ACP','star-bm':'9 × 19 mm','beretta-81':'.32 ACP','beretta-92fs-22':'.22 LR','glock17-22':'.22 LR'});
+ 'cobre-9':'.22 LR','torque-38':'.38 Special','rata-9':'.32 ACP','star-bm':'9 × 19 mm','beretta-81':'.32 ACP','beretta-92fs-22':'.22 LR','glock17-22':'.22 LR','zabala-12':'Cal. 12',r870:'Cal. 12'});
 // Provisional gameplay estimates, not measured manufacturer specifications.
-const handlingByWeapon=Object.freeze({service:60,sidearm:62,kyonshang:48,glock17:65,p226:62,usp:58,mp5:70,uzi:52,p90:68,mp7:70,'veil-4':55,'cobre-9':45,'torque-38':55,'rata-9':50,'star-bm':56,'beretta-81':58,'beretta-92fs-22':62,'glock17-22':65});
+const handlingByWeapon=Object.freeze({service:60,sidearm:62,kyonshang:48,glock17:65,p226:62,usp:58,mp5:70,uzi:52,p90:68,mp7:70,'veil-4':55,'cobre-9':45,'torque-38':55,'rata-9':50,'star-bm':56,'beretta-81':58,'beretta-92fs-22':62,'glock17-22':65,'zabala-12':42,r870:56});
 // Game balance, not ballistics: caliber and weapon profile both affect play.
 export const CALIBER_BALANCE=Object.freeze({
  '.22 LR':Object.freeze({damage:.75,range:.85}),
@@ -17,7 +17,8 @@ export const CALIBER_BALANCE=Object.freeze({
  '.38 Special':Object.freeze({damage:1.1,range:.9}),
  '9 × 19 mm':Object.freeze({damage:1,range:1}),
  '5,7 × 28 mm':Object.freeze({damage:.9,range:1.1}),
- '4,6 × 30 mm':Object.freeze({damage:.9,range:1.1})
+ '4,6 × 30 mm':Object.freeze({damage:.9,range:1.1}),
+ 'Cal. 12':Object.freeze({damage:1,range:1})
 });
 const profile=(category,id,name,capacity,initialReserve,damage,range,modes)=>{
  const caliber=caliberByWeapon[id],balance=CALIBER_BALANCE[caliber];
@@ -25,7 +26,9 @@ const profile=(category,id,name,capacity,initialReserve,damage,range,modes)=>{
 };
 const pistol=(id,name,capacity,initialReserve,damage,range,modes=['single'])=>profile('pistols',id,name,capacity,initialReserve,damage,range,modes);
 const smg=(id,name,capacity,initialReserve,damage,range,modes=['single','burst','auto'])=>profile('smgs',id,name,capacity,initialReserve,damage,range,modes);
-export const WEAPON_CATEGORIES=Object.freeze([{id:'pistols',label:'Pistolas'},{id:'smgs',label:'Subfusiles'}].map(Object.freeze));
+const shotgun=(id,name,capacity,initialReserve,damage,range)=>profile('shotguns',id,name,capacity,initialReserve,damage,range,['single']);
+export const isScatter=weapon=>weapon?.category==='shotguns';
+export const WEAPON_CATEGORIES=Object.freeze([{id:'pistols',label:'Pistolas'},{id:'smgs',label:'Subfusiles'},{id:'shotguns',label:'Escopetas'}].map(Object.freeze));
 export function fitsWeaponSlot(weapon,key){return !!weapon&&(['primary','secondary'].includes(key))&&(key==='primary'||weapon.category==='pistols');}
 export const STANDARD_WEAPON=pistol('service','Glock 18',12,36,50,5,['single','burst','auto']);
 // The game's existing 92 slot represents the 92 FS with slide-mounted safety.
@@ -53,8 +56,11 @@ export const ARMORY=Object.freeze([STANDARD_WEAPON,SECONDARY_WEAPON,STARTER_WEAP
  pistol('beretta-81','Beretta 81',12,12,30,3.5),
  // The converted game variant remains the same serial in the inventory.
  pistol('beretta-92fs-22','Beretta 92 FS · .22 LR',10,10,26,3.5),
- pistol('glock17-22','Glock 17 Gen5 · .22 LR',10,20,30,4.5)]);
-export const STREET_WEAPON_IDS=Object.freeze(['cobre-9','torque-38','rata-9','star-bm','beretta-81']);
+ pistol('glock17-22','Glock 17 Gen5 · .22 LR',10,20,30,4.5),
+ // Shotguns: devastating at arm's length, nearly useless across a room.
+ shotgun('zabala-12','Zabala recortada',2,6,64,2.2),
+ shotgun('r870','Remington 870',5,10,72,3)]);
+export const STREET_WEAPON_IDS=Object.freeze(['cobre-9','torque-38','rata-9','star-bm','beretta-81','zabala-12']);
 export const isStreetWeapon=id=>STREET_WEAPON_IDS.includes(id);
 const definitions=Object.freeze(Object.fromEntries(ARMORY.map(w=>[w.id,w])));
 export function armoryAssignmentReason(loadout,key,id){

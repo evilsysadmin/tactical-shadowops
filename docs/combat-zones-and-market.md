@@ -33,3 +33,9 @@ Pointing at furniture offers the best tile behind it ("Cubrirse tras la mesa").
 Shelves and prices derive from the last settled operation, so reopening the window changes nothing. The wallet only records what was already taken (`brokerVisits`). A test checks that no weapon can be bought from a contact and resold to anyone at a profit.
 
 Nexo's guns are sold in the state shown on the counter (36–68 %) at a matching price (`nexoUsedUnit`).
+
+## The bikers' den
+
+`biker-den-v1` (contract `rook-den-strongbox`, reputation 14). Three of the eight bikers wait in the street behind a locked gate next to the exit. Being discovered gives the squad 7 rounds; taking the box unseen gives 5. The clock is always in the status bar. Opening the gate, or hurting one of them, brings them in at once.
+
+Balance: a crude bot that shoots its way in and never takes cover or heals won 10 of 20 with 7 rounds, 5 of 20 with 6 and none with 4.

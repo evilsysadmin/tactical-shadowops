@@ -32,7 +32,7 @@ test('a nobody faces street rivals; the campaign and senior work stay profession
  assert.notEqual(encounterSeed('warehouse-v1',0,3),encounterSeed('warehouse-v1',0,4));
  assert.notEqual(encounterSeed('warehouse-v1',0,3),encounterSeed('docks-v1',0,3));
  assert.ok(Number.isSafeInteger(encounterSeed(undefined,null,-1)));
- assert.deepEqual(SIDE_JOBS.filter(j=>j.tier==='street').map(j=>j.id),['rook-warehouse','rook-docks','rook-warehouse-audit','rook-docks-debt','rook-warehouse-stash','rook-docks-radio','rook-club-papers','rook-brute-warehouse','rook-brute-club','rook-brute-docks']);
+ assert.deepEqual(SIDE_JOBS.filter(j=>j.tier==='street').map(j=>j.id),['rook-warehouse','rook-docks','rook-warehouse-audit','rook-docks-debt','rook-warehouse-stash','rook-docks-radio','rook-club-papers','rook-den-strongbox','rook-brute-warehouse','rook-brute-club','rook-brute-docks']);
 });
 
 test('street rivals carry hierro in poor condition; only an armed lieutenant carries a decent piece',()=>{
@@ -184,7 +184,7 @@ test('street rivals bark like a gang; professionals keep their lines',async()=>{
 
 test('street iron: real old guns with odd calibers, each rival carries rounds for its own gun',()=>{
  assert.deepEqual(STREET_WEAPON_IDS.map(id=>[weaponDefinition(id).name,weaponDefinition(id).caliber]),[
-  ['Jennings J-22','.22 LR'],['Rossi 68','.38 Special'],['Škorpion vz. 61','.32 ACP'],['Star BM','9 × 19 mm'],['Beretta 81','.32 ACP']]);
+  ['Jennings J-22','.22 LR'],['Rossi 68','.38 Special'],['Škorpion vz. 61','.32 ACP'],['Star BM','9 × 19 mm'],['Beretta 81','.32 ACP'],['Zabala recortada','Cal. 12']]);
  // The caliber modifier keeps the established street balance.
  assert.deepEqual(['cobre-9','torque-38','rata-9'].map(id=>[weaponDefinition(id).damage,weaponDefinition(id).range]),[[24,2.5],[32,3],[28,3.5]]);
  const seen=new Set();
@@ -192,6 +192,8 @@ test('street iron: real old guns with odd calibers, each rival carries rounds fo
   const inv=createEnemyProfile(index,{tier:'street',seed}).inventory,model=inv.equipment[0].id;
   seen.add(model);assert.equal(inv.roundsCaliber,weaponDefinition(model).caliber);
  }
+ // The sawn-off belongs to the biker clubs.
+ for(let seed=0;seed<40;seed++)seen.add(createEnemyProfile(0,{tier:'bikers',seed}).inventory.equipment[0].id);
  for(const id of STREET_WEAPON_IDS)assert.ok(seen.has(id),id+' shows up among rivals');
  assert.ok(seen.has('beretta-92fs-22'),'the converted .22 variant can be recovered');
 });

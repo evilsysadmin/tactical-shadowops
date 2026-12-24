@@ -42,7 +42,7 @@ export const CREWS=Object.freeze({
  bikers:Object.freeze(['biker','biker','lieutenant','biker']),
  warband:Object.freeze(['warlord','militia','zealot','militia','militia','zealot','militia','militia'])
 });
-const CREW_WEAPONS=Object.freeze({'private-guard':['torque-38','sidearm','beretta-81'],bodyguard:['p226','usp','glock17'],soldier:['mp5','glock17','uzi'],biker:['torque-38','rata-9','star-bm'],militia:['uzi','star-bm','mp5'],zealot:['uzi','rata-9','uzi'],warlord:['mp5','service']});
+const CREW_WEAPONS=Object.freeze({'private-guard':['torque-38','sidearm','beretta-81'],bodyguard:['p226','usp','glock17'],soldier:['mp5','glock17','uzi'],biker:['torque-38','rata-9','zabala-12'],militia:['uzi','star-bm','mp5'],zealot:['uzi','rata-9','uzi'],warlord:['mp5','service']});
 const IRREGULARS=Object.freeze(['militia','zealot']);
 // Who the squad is hired against. Professional is the original encounter.
 export const ENCOUNTER_TIERS=Object.freeze(['street','professional',...Object.keys(CREWS)]);
@@ -120,7 +120,7 @@ function createCrewProfile(crew,index,reinforced,seed){
  // The elite roster keeps its own loadout for that post.
  if(!template)return buildEnemyProfile(archetypes.findIndex(p=>p.id===id));
  const models=CREW_WEAPONS[id],model=models[streetDraw(seed,index,2)%models.length];
- const long=weaponDefinition(model).category==='smgs',outlaw=isUnderworld(id)||IRREGULARS.includes(id);
+ const long=weaponDefinition(model).category!=='pistols',outlaw=isUnderworld(id)||IRREGULARS.includes(id);
  const condition=id==='warlord'?inBand(STREET_CONDITION.lieutenant,streetDraw(seed,index,0)):outlaw?inBand(STREET_CONDITION['gang-soldier'],streetDraw(seed,index,0)):enemyEquipmentCondition(index);
  const bodySlots={equipment:{['weapons:'+model]:long?'hands':'holster'},consumables:{rounds:'vest',keycards:'pockets',medkit:'belt'}};
  return {bodySlots,profile:{...template,attributes:{...template.attributes}},inventory:{equipment:[{group:'weapons',id:model,quantity:1}],weaponConditions:{[model]:[condition]},rounds:id==='soldier'||id==='warlord'?ENEMY_STARTING_ROUNDS:outlaw&&!isUnderworld(id)?8:id==='bodyguard'?10:6,roundsCaliber:weaponDefinition(model).caliber,roundsQuality:outlaw?'surplus':id==='bodyguard'?'premium':'standard',keycards:outlaw?0:1,medkits:id==='warlord'||id==='soldier'&&index%2===1||id==='militia'&&index%4===3?1:0}};

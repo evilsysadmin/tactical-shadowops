@@ -1,6 +1,6 @@
-#mercenary-clinic{width:min(720px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;border:1px solid #6e8072;border-radius:6px;padding:0;background:#1a2522;color:#e3e3d3;box-shadow:0 12px 50px #000b}
+#mercenary-clinic{width:min(720px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;scroll-padding-top:84px;border:1px solid #6e8072;border-radius:6px;padding:0;background:#1a2522;color:#e3e3d3;box-shadow:0 12px 50px #000b}
 #mercenary-clinic::backdrop{background:#090e0dd9}
-#mercenary-clinic>header{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px 20px;border-bottom:1px solid #51685b;background:#222e29}
+#mercenary-clinic>header{position:sticky;top:0;z-index:3;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px 20px;border-bottom:1px solid #51685b;background:#222e29}
 #mercenary-clinic header small{font-size:10px;letter-spacing:1.5px;color:#b9c9b8}
 #mercenary-clinic h2{margin:4px 0 0;font:600 27px/1.1 Georgia,serif;color:#e9dfc5}
 .clinic-desk{padding:18px;background:repeating-linear-gradient(98deg,#1b2521 0,#1b2521 35px,#202c26 36px,#1b2521 38px)}
@@ -42,3 +42,6 @@
  .clinic-room figcaption{padding:10px 12px 6px;font-size:9px}
 }
 @media(max-width:500px){.clinic-file{padding:10px 12px 10px 15px}.clinic-file h3{margin-bottom:5px}.clinic-file p{margin:4px 0}}
+
+/* Keep the exit available above long patient lists, even in landscape. */
+@media(max-height:400px){#mercenary-clinic{scroll-padding-top:64px}#mercenary-clinic>header{padding:7px 12px;gap:8px}#mercenary-clinic h2{font-size:21px}}

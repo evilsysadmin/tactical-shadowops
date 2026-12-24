@@ -59,9 +59,22 @@ test('volleys stop on neutralization, reject insufficient ammo and preserve over
  assert.equal(s.previewAttack(0,'burst').reason,'ammo');assert.equal(s.attack(0,'burst'),false);assert.equal(a.ap,6);
  g.hp=40;assert.equal(s.previewAttack(0,'burst').rounds,2);assert.ok(s.toggleOverwatch());assert.equal(s.previewAttack(0,'burst').reason,'reserved');assert.equal(s.attack(0,'burst'),false);assert.ok(s.toggleOverwatch());assert.ok(s.attack(0,'burst'));assert.equal(g.hp,0);assert.equal(s.state.neutralized,1);assert.equal(s.state.shots.length,2);assert.equal(a.loadout.magazine,0);
 });
-test('unsupported modes never spend resources and realtime stays single order',()=>{
+test('unsupported modes never spend resources',()=>{
  const s=paired();assert.equal(s.previewAttack(0,'invalid'),null);assert.equal(s.attack(0,'invalid'),false);assert.ok(s.equip('secondary'));for(let i=0;i<4;i++)s.tick(.1);assert.equal(s.previewAttack(0,'auto'),null);assert.equal(s.attack(0,'burst'),false);assert.equal(s.state.agents[0].loadout.magazine,8);
- const r=positioned('realtime');assert.equal(r.attack(0,'burst'),false);assert.equal(r.state.agents[0].target,null);
+ const r=paired('realtime');assert.ok(r.armoryEquip(0,'primary','rata-9'));assert.equal(r.attack(0,'burst'),false);assert.equal(r.state.agents[0].target,null);
+});
+test('deployed Skorpion supports individual and automatic fire in both modes',()=>{
+ const turn=paired();assert.ok(turn.armoryEquip(0,'primary','rata-9'));
+ assert.ok(turn.previewAttack(0,'single'));assert.ok(turn.previewAttack(0,'auto'));assert.equal(turn.previewAttack(0,'burst'),null);
+ const before=turn.state.agents[0].loadout.magazine,plan=turn.previewAttack(0,'auto');
+ assert.ok(turn.attack(0,'auto'));assert.equal(turn.state.agents[0].loadout.magazine,before-plan.rounds);
+ for(const [mode,expected] of [['single',1],['auto',2]]){
+  const sim=paired('realtime'),agent=sim.state.agents[0];assert.ok(sim.armoryEquip(0,'primary','rata-9'));
+  sim.state.guards[0].hp=1000;sim.state.paused=false;assert.ok(sim.attack(0,mode));
+  for(let i=0;i<8;i++)sim.tick(.1);
+  assert.equal(agent.record.shots,expected);assert.equal(agent.loadout.magazine,10-expected);
+  if(mode==='single')assert.equal(agent.target,null);else assert.equal(agent.target,0);
+ }
 });
 
 test('default secondary is empty and cannot consume AP or become active',()=>{const s=positioned(),a=s.state.agents[0];assert.equal(a.loadout.slots.secondary.weapon,null);assert.equal(s.previewEquip('secondary').reason,'empty');assert.equal(s.equip('secondary'),false);assert.equal(a.ap,6);assert.equal(a.loadout.activeSlot,'primary');});

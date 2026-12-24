@@ -247,6 +247,7 @@ test('rack inspection uses exact serial stats and recorded service without expos
  const facts=rackInspectionFacts(unit,{});
  assert.equal(facts.caliber,'9 × 19 mm');
  assert.equal(rackInspectionFacts({...unit,model:'beretta-92fs-22'},{}).caliber,'.22 LR');
+ assert.deepEqual(rackInspectionFacts({...unit,model:'rata-9'},{}).modes,['Individual','Automático']);
  assert.equal(facts.condition,81);assert.equal(facts.damage,45);
  assert.equal(facts.range,6);assert.equal(facts.capacity,18);
  assert.equal(facts.service.deployments,2);assert.equal(facts.service.uses,17);
@@ -273,6 +274,7 @@ test('an unanalysed unit shows its catalogue values but never its damage, condit
  const unknown={serial:9,model:'mp5',condition:23,identified:false,traits:['heavy-trigger']};
  const facts=rackCatalogueFacts(unknown);
  assert.equal(facts.caliber,'9 × 19 mm');
+ assert.deepEqual(rackCatalogueFacts({...unknown,model:'rata-9'}).modes,['Individual','Automático']);
  assert.ok(!('damage' in facts)&&!('condition' in facts)&&!('traits' in facts));
  assert.equal(facts.range,weaponDefinition('mp5').range);
  assert.equal(rackCatalogueFacts({serial:1,model:'mp5',condition:90}),null,'analysed units use the full facts');

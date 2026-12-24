@@ -1417,7 +1417,6 @@ el('open-contract-board').onclick=()=>openMarket('contracts');
  el('hideout-recommendation-action').onclick=()=>openMarket('contracts');
  const personnel=createPersonnelView(el,()=>({roster:readRoster(deploymentStorage()),career:readCareer(deploymentStorage()),wallet:readEconomy(deploymentStorage())}),{
   quote:id=>briefing&&!personnelResumeBlocked?quoteStoredCompanyHire(deploymentStorage(),id):{ok:false},
-  confirm:message=>window.confirm(message),
   hire:(id,quote)=>briefing&&!personnelResumeBlocked?signStoredCompanyHire(deploymentStorage(),id,quote):{accepted:false}
  });
  el('open-personnel-selection').onclick=()=>{

@@ -137,13 +137,46 @@ export function createPersonnelView(el,read,actions){
    const quote=actions.quote(profile.id);
    const button=doc.createElement('button');button.type='button';button.className='secondary';
    button.dataset.hireContact=profile.id;button.textContent='Fichar · '+profile.fee+' CR';button.disabled=!quote.ok;
+   // Keep the offer within its dossier, and sign only the exact quote shown.
+   // Opening or cancelling never changes the wallet or roster.
+   const panel=doc.createElement('section'),title=doc.createElement('strong'),terms=doc.createElement('p'),controls=doc.createElement('div');
+   panel.className='personnel-hire-confirm';panel.id='personnel-hire-confirm-'+profile.id;panel.hidden=true;
+   panel.setAttribute('role','group');title.id=panel.id+'-title';panel.setAttribute('aria-labelledby',title.id);
+   title.textContent='Firma con '+profile.alias;controls.className='personnel-hire-actions';
+   const cancel=doc.createElement('button'),sign=doc.createElement('button');
+   cancel.type=sign.type='button';cancel.className='secondary personnel-hire-cancel';sign.className='secondary';
+   cancel.textContent='Cancelar';cancel.dataset.cancelHire=profile.id;sign.dataset.confirmHire=profile.id;
+   controls.append(cancel,sign);panel.append(title,terms,controls);
+   button.setAttribute('aria-controls',panel.id);button.setAttribute('aria-expanded','false');
+   let pending=null;
+   const discard=(focus=false)=>{
+    pending=null;panel.hidden=true;button.hidden=false;button.setAttribute('aria-expanded','false');
+    if(focus&&dialog.open&&file.open)button.focus();
+   };
+   file.addEventListener('toggle',()=>{if(!file.open)discard();});
+   cancel.onclick=()=>discard(true);
    button.onclick=()=>{
-    if(!actions.confirm('¿Fichar a '+profile.alias+' por '+quote.cost+' CR? Entrará en reserva.'))return;
-    const result=actions.hire(profile.id,quote);
+    if(!dialog.open||!file.open||pending)return;
+    const current=actions.quote(profile.id);
+    if(!current.ok){
+     render(profile.id,'No se ha fichado ni cobrado. '+recruitmentBlockMessage(current.reason));
+     contacts.querySelector('[data-contact="'+profile.id+'"] summary')?.focus();
+     return;
+    }
+    pending=current;
+    terms.textContent='Entrará en reserva. Saldo tras la firma: '+(current.balance-current.cost)+' CR.';
+    sign.textContent='Firmar · '+current.cost+' CR';
+    panel.hidden=false;button.hidden=true;button.setAttribute('aria-expanded','true');
+    cancel.focus();
+   };
+   sign.onclick=()=>{
+    if(!dialog.open||!file.open||panel.hidden||!pending)return;
+    const expected=pending;discard();
+    const result=actions.hire(profile.id,expected);
     render(profile.id,result.accepted?profile.alias+' entra en reserva · Saldo: '+result.record.balance+' CR':'No se ha fichado ni cobrado. '+recruitmentBlockMessage(result.reason));
     contacts.querySelector('[data-contact="'+profile.id+'"] summary')?.focus();
    };
-   file.append(button);
+   file.append(button,panel);
    if(!quote.ok){
     const reason=doc.createElement('p');reason.className='personnel-origin';reason.dataset.hireUnavailable=profile.id;
     reason.textContent=recruitmentBlockMessage(quote.reason);file.append(reason);

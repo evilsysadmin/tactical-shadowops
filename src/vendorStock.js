@@ -56,6 +56,9 @@ export const NEXO_SHELF=Object.freeze({
 // Nexo deals in third-rate goods. Something decent turns up now and then; for
 // more than that a crew needs better contacts (brokers.js).
 const NEXO_TIER_WEIGHT=Object.freeze([1,.7,.2,.07]);
+// What a used gun costs next to a new one. Deliberately above anything a buyer
+// pays, so buying worn, repairing and reselling never becomes a business.
+export const usedPriceShare=condition=>.5+condition*.005;
 // Seventies and eighties iron, with the miles to show for it. Anything newer
 // comes from somebody else.
 const TOO_MODERN=new Set(['service','usp','mp7','p90']);
@@ -63,7 +66,7 @@ const TOO_MODERN=new Set(['service','usp','mp7','p90']);
 export function nexoUsedUnit(wallet,id){
  const index=NEXO_WEAPON_CATALOG.findIndex(w=>w.id===id);if(index<0)return null;
  const settled=Number.isSafeInteger(wallet?.settled)&&wallet.settled>=0?wallet.settled:0,condition=36+Math.floor(nexoDeliveryDraw(settled+1,900+index)*33);
- return {condition,price:Math.ceil(weaponPrice(id)*(20+condition*.8)*1.1/100)};
+ return {condition,price:Math.ceil(weaponPrice(id)*usedPriceShare(condition))};
 }
 const span=([min,max],draw)=>min+Math.floor(draw*(max-min+1));
 function drawShelf(tier,run,salt,calibers=[]){

@@ -5,7 +5,7 @@ import {ammoLotId,ammoLotProfile,AMMO_BOX_ROUNDS} from './ammunitionCatalog.js';
 import {mergeAmmoStock} from './ammunitionStock.js';
 import {weaponUnitSalePlan} from './equipmentUnitTrade.js';
 import {isWeaponIdentified,reconcileWeaponInstances} from './weaponInstances.js';
-import {ownedCalibers} from './vendorStock.js';
+import {ownedCalibers,usedPriceShare} from './vendorStock.js';
 import {nexoDeliveryDraw} from './nexoReputation.js';
 import {isBrute} from './companyFame.js';
 import {SIDE_JOBS} from './mercenarySideJobs.js';
@@ -25,7 +25,7 @@ export const BROKERS=Object.freeze([
  {id:'bastian',name:'Bastian',trade:'Armero de precisión',patron:'Iris',known:w=>wins(w,'Iris')>1,how:'Cumple dos encargos de Iris',
   greet:'«Cada pieza está revisada por mí. Lávese las manos antes de tocar nada.»',quirk:'Pistolas impecables y caras. No compra nada por debajo del 80 %. A los brutos les cobra un 20 % más.',
   weapons:['glock17','p226','usp','service'],condition:[94,100],shelf:[1,2],ammo:['standard','premium'],boxes:[1,1],markup:1.15,ammoMarkup:1.1,
-  adjust:w=>brute(w)?1.2:1,pays:1.2,buys:u=>weaponDefinition(u.model)?.category==='pistols'&&!isStreetWeapon(u.model)&&u.condition>=80,refuses:'«¿Me trae esto? Límpielo, repárelo y quizá hablemos.»'},
+  adjust:w=>brute(w)?1.2:1,pays:1.1,buys:u=>weaponDefinition(u.model)?.category==='pistols'&&!isStreetWeapon(u.model)&&u.condition>=80,refuses:'«¿Me trae esto? Límpielo, repárelo y quizá hablemos.»'},
  {id:'grillo',name:'Grillo',trade:'Material silencioso',patron:'Cipher',known:w=>wins(w,'Cipher')>1,how:'Cumple dos encargos de Cipher',
   greet:'«Habla bajo. No, más bajo.»',quirk:'Silenciadores, visores y munición que no se oye. No compra armas. A quien arma mucho ruido le cobra un 25 % más.',
   weapons:[],condition:[100,100],shelf:[0,0],accessories:['suppressor','optic','extended-mag'],ammo:['subsonic','hollow'],boxes:[2,2],markup:1.05,ammoMarkup:1,
@@ -33,7 +33,7 @@ export const BROKERS=Object.freeze([
  {id:'sable',name:'Comandante Sable',trade:'Excedente militar',patron:'Mantis',known:w=>combatWins(w)>1,how:'Despeja dos zonas de combate',
   greet:'«He leído el parte. Buen trabajo ahí fuera. Mire las cajas.»',quirk:'Subfusiles con kilómetros y munición a granel. Descuento del 5 % por cada zona de combate despejada. Solo compra subfusiles.',
   weapons:['uzi','mp5','mp7','p90'],condition:[62,88],shelf:[1,2],ammo:['standard','hollow'],boxes:[3,5],markup:1.05,ammoMarkup:.8,
-  adjust:w=>1-.05*Math.min(3,combatWins(w)),pays:1.25,buys:u=>weaponDefinition(u.model)?.category==='smgs'&&!isStreetWeapon(u.model),refuses:'«¿Una pistolita? Aquí se viene a por herramientas.»'}
+  adjust:w=>1-.05*Math.min(3,combatWins(w)),pays:1.1,buys:u=>weaponDefinition(u.model)?.category==='smgs'&&!isStreetWeapon(u.model),refuses:'«¿Una pistolita? Aquí se viene a por herramientas.»'}
 ].map(Object.freeze));
 export const brokerById=id=>BROKERS.find(b=>b.id===id)??null;
 export const brokerKnown=(wallet,id)=>brokerById(id)?.known(wallet)===true;
@@ -45,8 +45,7 @@ export function normalizeBrokerVisits(raw,settled){
  return taken.length?{settled,taken}:null;
 }
 const between=([min,max],draw)=>min+Math.floor(draw*(max-min+1));
-// Worn guns are worth less, on the same curve the buyers use.
-const worth=(model,condition)=>weaponReferenceValue(model)*(20+condition*.8)/100;
+const worth=(model,condition)=>weaponReferenceValue(model)*usedPriceShare(condition);
 export function brokerOffers(wallet,id){
  const broker=brokerById(id);if(!broker||!broker.known(wallet))return [];
  const settled=settledOf(wallet),salt=200+BROKERS.indexOf(broker)*40;let k=0;

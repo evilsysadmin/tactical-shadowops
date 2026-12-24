@@ -673,3 +673,14 @@
  #squad-stock .depot-rack-scene[data-rack-inspecting=true] .ammo-glance{right:calc(min(61%,580px) + 2%);}
 }
 @media(max-width:600px){#squad-stock #stock-list [data-inspection-mode=single] .depot-inspection-actions{grid-column:1/-1;}}
+
+/* Keep the depot exit available while browsing a long shelf. */
+#squad-stock{scroll-padding-top:88px}
+#squad-stock .market-heading{
+ position:sticky;top:0;z-index:6;background:#222923;
+}
+@media(max-height:400px){
+ #squad-stock{scroll-padding-top:64px}
+ #squad-stock .market-heading{padding-bottom:6px;margin-bottom:6px;gap:6px;align-items:center}
+ #squad-stock #stock-title{font-size:clamp(1.25rem,3vw,1.65rem)}
+}

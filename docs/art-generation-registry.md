@@ -60,3 +60,9 @@ Record the authored artistic brief **before** requesting generation. Record the 
 
 - `public/art/enemies/{militia,zealot,warlord}_idle_8.webp`: SDXL base 1.0 on a local ComfyUI, image to image from the recoloured guard sheet, denoise 0.6, seed 7, 36 steps, CFG 7.
 - `public/art/brokers/{chata,bastian,grillo,sable}.webp`: SDXL base 1.0 text to image, seed 11, 32 steps, CFG 6.5, resized to 384 px. Fictional people.
+
+## Shotguns
+
+- `public/art/weapons/generated/r870.webp`: SDXL base 1.0 on a local ComfyUI, text to image, seed 27, 30 steps, CFG 6.5; one of the two guns in the result, background removed.
+- `public/art/weapons/generated/zabala-12.webp`: same model, image to image over a hand-drawn block sketch, denoise 0.55, seed 5, 34 steps, CFG 6.5. Text to image kept producing flintlocks.
+- `public/art/weapons/rack/{r870,zabala-12}-rack-v1.webp`: the same cutouts in the 480 x 256 rack frame. Reviewed in the stock room and at Nexo.

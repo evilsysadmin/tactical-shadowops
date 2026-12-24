@@ -19,5 +19,5 @@ export function attackBlockLabel(reason){
  return ({range:'Fuera de alcance',blocked:'Visión bloqueada',budget:'AP insuficientes',jammed:'Encasquillada · Recarga',ammo:'Cargador vacío · Recarga',reserved:'Bala reservada · Overwatch'})[reason]??'Ataque no disponible';
 }
 export function attackMarkerLabel(plan,unknown=false){
- return plan.ok?plan.ap+' AP · '+(unknown?'???':plan.hitChance+'%')+(plan.cover==='partial'?' C':''):attackBlockLabel(plan.reason);
+ return plan.ok?plan.ap+' AP · '+(unknown?'???':plan.hitChance+'%')+(plan.cover==='partial'?' C':'')+(plan.knockdown&&!unknown?' · TUMBA':''):attackBlockLabel(plan.reason);
 }

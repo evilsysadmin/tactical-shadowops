@@ -22,3 +22,10 @@
 .broker-row img{max-width:84px;max-height:48px;object-fit:contain}
 .broker-status{min-height:1.4em;margin:12px 0 0;color:#f0a58f}.broker-status[data-ok="true"]{color:#a5dcc0}
 @media(max-width:720px){.broker-tabs{grid-template-columns:1fr 1fr}.broker-columns{grid-template-columns:1fr}.broker-face{width:88px;height:88px}}
+/* Narrow screens: one slim row of names that scrolls sideways under the title. */
+@media(max-width:1100px){
+ #fixer-market .market-heading{flex-wrap:wrap}
+ #fixer-market .market-heading .broker-tabs{order:3;flex:1 0 100%;min-width:0;max-width:100%;margin:0;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
+ #fixer-market .market-heading .broker-tab{flex:0 0 auto;padding:6px 10px;white-space:nowrap}
+ #fixer-market .market-heading .broker-tab small{display:none}
+}

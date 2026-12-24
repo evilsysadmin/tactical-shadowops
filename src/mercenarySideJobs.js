@@ -1,4 +1,5 @@
 import {contractFulfilled} from './mercenaryContractRequirements.js';
+import {isBrute,normalizeConduct,recordConduct,redemptionDue} from './companyFame.js';
 import {normalizeMercenaryStory,discoverMercenaryStory,HELIX_FOLLOWUPS,helixFollowupAvailable,clientAllowsConcessions} from './mercenaryNarrative.js';
 // Paid side contracts bind to the existing economy run, never a second wallet.
 // Early rates are deliberately modest; free operations remain salvage-funded.
@@ -31,6 +32,12 @@ export const SIDE_JOBS=Object.freeze([
  {id:'cipher-mall-courier',scenario:'mall-v1',client:'Cipher',title:'El contable de la galería',brief:'Recupera el expediente de Joyería. La segunda prueba la lleva encima un oficinista que hace horas extra en las oficinas: redúcelo sin herirlo y regístralo antes de que dé la alarma.',minReputation:20,pay:420,requiresIntel:true,intelCarrier:true},
  {id:'iris-villa-letters',scenario:'villa-v1',client:'Iris',title:'Cartas sin remite',brief:'El dueño del chalé guarda en su despacho cartas que comprometen a otra persona. Recupera el expediente sin disparos ni contacto hostil confirmado. El servicio no tiene culpa de nada.',minReputation:22,pay:430,requiresClean:true},
  {id:'mantis-barracks-roster',scenario:'barracks-v1',client:'Mantis',title:'Lista de guardias',brief:'Recupera el expediente de Mando y descarga los datos de su ordenador. La guarnición está bien armada y se cubre entre sí.',minReputation:28,pay:520,requiresComputer:Object.freeze({id:'computer-command',label:'Mando'})},
+ // brute: only offered to a company known for making a mess (companyFame.js).
+ {id:'rook-brute-warehouse',scenario:'warehouse-v1',client:'Rook',title:'Que se note',brief:'Una banda se ha instalado en mi almacén. Recupera el expediente del Archivo y deja claro que no fue buena idea.',minReputation:0,pay:220,tier:'street',brute:true,line:0,requiresNeutralized:3},
+ {id:'rook-brute-club',scenario:'biker-club-v1',client:'Rook',title:'Última ronda',brief:'Los moteros se ríen de mis avisos. Entra por la puerta, llévate los papeles del despacho y que dejen de reírse.',minReputation:6,pay:290,tier:'street',crew:'bikers',brute:true,line:1,requiresNeutralized:3},
+ {id:'rook-brute-docks',scenario:'docks-v1',client:'Rook',title:'Muelle cerrado',brief:'Quiero que el muelle deje de funcionar una temporada. Recupera el manifiesto de Capitanía y haz ruido.',minReputation:10,pay:330,tier:'street',crew:'bikers',brute:true,line:2,requiresNeutralized:3},
+ {id:'mantis-brute-mall',scenario:'mall-v1',client:'Mantis',title:'Cierre por reforma',brief:'Recupera el expediente de Joyería. El cliente prefiere que parezca un asalto torpe y ruidoso.',minReputation:15,pay:480,brute:true,line:0,requiresNeutralized:3},
+ {id:'mantis-brute-barracks',scenario:'barracks-v1',client:'Mantis',title:'Demostración de fuerza',brief:'Recupera el expediente de Mando. La guarnición debe recordar la visita.',minReputation:20,pay:640,brute:true,line:1,requiresNeutralized:4},
  ...HELIX_FOLLOWUPS
 ].map(Object.freeze));
 const count=n=>Number.isSafeInteger(n)&&n>=0?n:0;
@@ -143,11 +150,22 @@ export function normalizeMercenary(raw,issued,settled){
  const active=raw?.active,job=jobFor(active?.id);
  const clients=normalizeClients(raw?.clients,settled),story=normalizeMercenaryStory(raw?.story,settled),closed=normalizeClosed(raw?.closed,clients,settled);
  const commitments=normalizeCommitments(raw?.commitments,issued);
- return {reputation,...(Object.keys(commitments).length?{commitments}:{}),...(story.helix?{story}:{}),...(Object.keys(clients).length?{clients}:{}),...(Object.keys(closed).length?{closed}:{}), ...(job&&active.run===issued&&issued>settled?{active:{id:job.id,run:issued,...(Number.isSafeInteger(active.fee)&&active.fee>0?{fee:active.fee}:{}),...(active.terms==='negotiated'?{terms:'negotiated'}:{})}}:{})};
+ const conduct=normalizeConduct(raw?.conduct);
+ return {reputation,...(conduct.length?{conduct}:{}),...(Object.keys(commitments).length?{commitments}:{}),...(story.helix?{story}:{}),...(Object.keys(clients).length?{clients}:{}),...(Object.keys(closed).length?{closed}:{}), ...(job&&active.run===issued&&issued>settled?{active:{id:job.id,run:issued,...(Number.isSafeInteger(active.fee)&&active.fee>0?{fee:active.fee}:{}),...(active.terms==='negotiated'?{terms:'negotiated'}:{})}}:{})};
 }
 export function sideJobOffers(record){
  const state=normalizeMercenary(record?.mercenary,record?.issued,record?.settled);
- const remaining=SIDE_JOBS.filter(j=>!state.closed?.[j.id]&&!(j.conflictGroup&&state.commitments?.[j.conflictGroup])&&helixFollowupAvailable(state.story,j)&&(!j.requiresCompletedJob||state.closed?.[j.requiresCompletedJob]?.success===true)&&(!j.requiresPredecessorIntel||state.closed?.[j.requiresCompletedJob]?.intelSecured===true));
+ const brute=isBrute(state.conduct),funded=record?.mercenaryFinance?.advance?.id;
+ const remaining=SIDE_JOBS.filter(j=>(brute||!j.brute||j.id===funded)&&!state.closed?.[j.id]&&!(j.conflictGroup&&state.commitments?.[j.conflictGroup])&&helixFollowupAvailable(state.story,j)&&(!j.requiresCompletedJob||state.closed?.[j.requiresCompletedJob]?.success===true)&&(!j.requiresPredecessorIntel||state.closed?.[j.requiresCompletedJob]?.intelSecured===true));
+ // Typecast: a brute is called for rough work. Now and then, or when there is
+ // none left, one ordinary contract turns up as a chance to be seen otherwise.
+ if(brute){
+  const affordable=j=>state.reputation>=j.minReputation,rough=remaining.filter(j=>j.brute&&affordable(j));
+  const calm=remaining.filter(j=>!j.brute&&!j.branch&&!j.conflictGroup).sort((a,b)=>a.minReputation-b.minReputation)[0];
+  const chance=calm&&(redemptionDue(record.settled)||!rough.length)?calm.id:null;
+  const typecast=remaining.filter(j=>rough.includes(j)||j.branch||j.id===chance||j.id===funded);
+  if(typecast.length)return typecast;
+ }
  const available=remaining.filter(j=>state.reputation>=j.minReputation);
  if(available.length||!remaining.length)return available;
  // No grinding the same job to unlock the next one: when all currently
@@ -190,18 +208,23 @@ export function bindSideJob(record,request,run){
 }
 export function settleSideJob(record,run,report,context){
  const state=normalizeMercenary(record.mercenary,record.issued,record.settled);
- if(!state.active)return {ok:true,state,payment:null};
+ if(!state.active){
+  // Free operations and the campaign are talked about just the same.
+  const {conduct:before,...rest}=state,conduct=recordConduct(before,report);
+  return {ok:true,state:conduct.length?{...rest,conduct}:rest,payment:null,...(conduct.length||before?{talked:true}:{})};
+ }
  const job=jobFor(state.active.id);
  if(state.active.run!==run||context?.id!==job.id||context?.scenario!==job.scenario||
     report.funding!=='salvage'||typeof report.success!=='boolean')return {ok:false};
  if(!helixFollowupAvailable(state.story,job))return {ok:false};
  const contractSuccess=contractFulfilled(job,report);
  const reputation=Math.max(0,Math.min(100,state.reputation+(contractSuccess?3:-2)));
+ const conduct=recordConduct(state.conduct,report,{redeemed:contractSuccess&&report.clean===true&&!job.brute&&isBrute(state.conduct)});
  const fee=state.active.fee??job.pay;
  const clients=recordClient(state,job,run,contractSuccess,fee);
  if(!clients)return {ok:false};
  const items=contractSuccess?[{label:'Contrato · '+job.title,credits:fee}]:[];
  const story=discoverMercenaryStory(state,job,run,{...report,success:contractSuccess});
  const closed={...state.closed,[job.id]:{id:job.id,run,success:contractSuccess,paid:contractSuccess?fee:0,...(job.id==='iris-consulate'&&contractSuccess&&report.intelSecured===true?{intelSecured:true}:{})}};
- return {ok:true,state:{reputation,clients,closed,...(state.commitments?{commitments:state.commitments}:{}),...(story.helix?{story}:{})},contractSuccess,payment:{items,total:contractSuccess?fee:0}};
+ return {ok:true,state:{reputation,...(conduct.length?{conduct}:{}),clients,closed,...(state.commitments?{commitments:state.commitments}:{}),...(story.helix?{story}:{})},contractSuccess,payment:{items,total:contractSuccess?fee:0}};
 }

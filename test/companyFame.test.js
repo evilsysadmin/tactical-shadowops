@@ -1,0 +1,49 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {missionConduct,normalizeConduct,recordConduct,isBrute,redemptionDue,fameNote} from '../src/companyFame.js';
+import {SIDE_JOBS,sideJobOffers,bindSideJob,settleSideJob,normalizeMercenary} from '../src/mercenarySideJobs.js';
+import {unmetContractRequirements} from '../src/mercenaryContractRequirements.js';
+const LOUD={success:true,clean:false,shots:14,neutralized:4,takedowns:0,funding:'salvage'},CLEAN={success:true,clean:true,shots:0,neutralized:0,takedowns:0,funding:'salvage'};
+const brute=(settled,reputation=16,extra={})=>({issued:settled,settled,mercenary:{reputation,conduct:['loud','loud','loud'],...extra}});
+test('noise is judged by shots and people hurt, never by silent takedowns',()=>{
+ assert.equal(missionConduct(LOUD),'loud');assert.equal(missionConduct(CLEAN),'quiet');
+ assert.equal(missionConduct({clean:false,shots:2,neutralized:4,takedowns:4}),'plain');assert.equal(missionConduct(undefined),'plain');
+});
+test('a tidy company has no record, three noisy jobs of five make a brute, and it wears off',()=>{
+ assert.deepEqual(recordConduct([],CLEAN),[]);let c=[];
+ for(let i=0;i<2;i++)c=recordConduct(c,LOUD);assert.equal(isBrute(c),false);c=recordConduct(c,LOUD);assert.equal(isBrute(c),true);
+ for(let i=0;i<5;i++)c=recordConduct(c,CLEAN);assert.deepEqual(c,[]);
+ assert.deepEqual(normalizeConduct(['loud','x',null,'quiet']),['loud','quiet']);assert.deepEqual(normalizeConduct('loud'),[]);
+});
+test('rough contracts are hidden from everyone else and are all a brute gets',()=>{
+ const normal=sideJobOffers({issued:3,settled:3,mercenary:{reputation:100}});assert.ok(normal.length&&normal.every(j=>!j.brute));
+ const offers=sideJobOffers(brute(3));assert.ok(offers.length&&offers.every(j=>j.brute));
+ for(const j of offers)assert.equal(fameNote(brute(3),j).kind,'loud');
+ for(let n=0;n<6;n++){const rook=SIDE_JOBS.filter(j=>j.brute&&j.client==='Rook').map(j=>fameNote(brute(n),j).text);assert.equal(new Set(rook).size,rook.length);}
+ assert.equal(fameNote({settled:3,mercenary:{reputation:100}},normal[0]),null);
+});
+test('every third operation offers exactly one way back, with its own note',()=>{
+ assert.equal(redemptionDue(5),true);const record=brute(5),calm=sideJobOffers(record).filter(j=>!j.brute);
+ assert.equal(calm.length,1);assert.equal(fameNote(record,calm[0]).kind,'redemption');
+});
+test('running out of rough work never leaves a brute without offers',()=>{
+ const closed=Object.fromEntries(SIDE_JOBS.filter(j=>j.brute).map((j,i)=>[j.id,{id:j.id,run:i+1,success:true,paid:1}]));
+ const offers=sideJobOffers(brute(6,16,{closed}));assert.equal(offers.length,1);assert.ok(!offers[0].brute);
+});
+const play=(record,id,report)=>{const job=SIDE_JOBS.find(j=>j.id===id),run=record.issued+1,bound=bindSideJob(record,{id,scenario:job.scenario},run);assert.ok(bound.ok);
+ return settleSideJob({...record,issued:run,mercenary:bound.state},run,report,{id,scenario:job.scenario});};
+test('a clean redemption changes the reputation; a noisy one does not',()=>{
+ const record=brute(5),id=sideJobOffers(record).find(j=>!j.brute).id;
+ const good=play(record,id,CLEAN);assert.ok(good.ok);assert.equal(isBrute(good.state.conduct),false);
+ assert.equal(isBrute(play(record,id,LOUD).state.conduct),true);
+});
+test('free operations count too, and the record survives a save',()=>{
+ let record={issued:0,settled:0};
+ for(let i=1;i<=3;i++){const r=settleSideJob({...record,issued:i},i,LOUD);assert.equal(r.talked,true);record={issued:i,settled:i,mercenary:r.state};}
+ assert.equal(isBrute(normalizeMercenary(JSON.parse(JSON.stringify(record.mercenary)),3,3).conduct),true);
+ assert.equal(settleSideJob({issued:1,settled:0},1,CLEAN).talked,undefined);
+});
+test('a rough contract needs its rivals down as well as the dossier',()=>{
+ const job=SIDE_JOBS.find(j=>j.id==='rook-brute-club');
+ assert.equal(unmetContractRequirements(job,{success:true,neutralized:2}).length,1);assert.equal(unmetContractRequirements(job,LOUD).length,0);
+});

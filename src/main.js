@@ -144,6 +144,7 @@ import {loadDirectionalAim,directionalAimPose,weaponPoseClass} from './direction
 import {encounterTier,encounterSeed} from './encounterTier.js';
 import {siteCivilians} from './civilians.js';
 import {rivalLabel} from './enemyRanks.js';
+import {fameElement,fameNote,isBrute} from './companyFame.js';
 import {crewWording} from './crewWording.js';
 import {freeOperationLock,freeOperationLockLabel} from './scenarioAccess.js';
 import {takeLaunchParams,launchUrl,rememberLaunch,goToUrl,navigateWithParams,launchSource} from './launchParams.js';
@@ -950,7 +951,7 @@ function renderJammerLogistics(wallet){
 }
 function refreshMercenaryHub(wallet){
  const board=mercenaryBoard(campaignRecord,wallet),offers=sideJobOffers(wallet),rep=wallet.mercenary?.reputation??0,advance=wallet.mercenaryFinance?.advance;
- const status='Fondos: '+wallet.balance+' CR · Reputación: '+rep+'/100'+(wallet.mercenaryFinance?.debt?' · Deuda: '+wallet.mercenaryFinance.debt+' CR':'');
+ const status='Fondos: '+wallet.balance+' CR · Reputación: '+rep+'/100'+(wallet.mercenaryFinance?.debt?' · Deuda: '+wallet.mercenaryFinance.debt+' CR':'')+(isBrute(wallet.mercenary?.conduct)?' · Fama: unos brutos':'');
  el('hub-company-status').textContent=status;
  const recommendation=recommendedSideJob(wallet),recommendationText=el('hideout-recommendation-text');
  recommendationText.textContent=advance?'Hay un anticipo pendiente. Consulta los encargos para continuar.':recommendation?recommendation.client+' · '+recommendation.title+' · '+recommendation.pay+' CR. '+recommendation.brief:'No quedan encargos disponibles por ahora.';
@@ -975,7 +976,7 @@ function refreshMercenaryHub(wallet){
  const list=el('hub-contract-list'),stamp=JSON.stringify([offers.map(j=>j.id),rep,advance??null,wallet.mercenary?.clients??null,wallet.mercenary?.story??null]);
  if(list.dataset.stamp===stamp)return;list.dataset.stamp=stamp;
  el('hub-contract-status').textContent=offers.length+' disponibles · Cada encargo se cierra una sola vez. La reputación amplía las ofertas; si no quedan encargos accesibles se abre el siguiente nivel disponible.'+(advance?' · Anticipo pendiente: consulta los contratos.':'');
- list.replaceChildren(...[...offers].sort((a,b)=>Number(!!b.branch)-Number(!!a.branch)||b.minReputation-a.minReputation).slice(0,3).map(job=>{
+ list.replaceChildren(...[...offers].sort((a,b)=>Number(!!b.branch)-Number(!!a.branch)||Number(fameNote(wallet,b)?.kind==='redemption')-Number(fameNote(wallet,a)?.kind==='redemption')||b.minReputation-a.minReputation).slice(0,3).map(job=>{
   const entry=document.createElement('article');entry.className='hub-job';entry.dataset.client=job.client.toLowerCase();
   const copy=clientDossierCopy(job,wallet),head=document.createElement('div');head.className='hub-client-header';
   const mark=createClientPortrait(job.client);
@@ -986,7 +987,7 @@ function refreshMercenaryHub(wallet){
   const conditions=document.createElement('small');conditions.className='hub-job-terms';conditions.textContent=['Pago contra entrega','Saqueo permitido',...(copy?.conditions??[])].join(' · ');
   const button=document.createElement('button');button.type='button';button.dataset.hubSide=job.id;button.textContent='Preparar encargo';button.disabled=!!advance;button.onclick=()=>launchHubSide(job.id);
   const communication=document.createElement('details');communication.className='hub-client-communication';const summary=document.createElement('summary');summary.textContent='Mensaje del cliente';const voice=document.createElement('p');voice.textContent=copy?'«'+copy.voice+'»':'';const history=document.createElement('small');history.textContent=copy?.history??'';communication.append(summary,voice,history);
-  entry.append(head,title,brief,conditions,button,communication);const recent=createClientHistory(wallet,job.client,document);if(recent)entry.append(recent);return entry;
+  const fame=fameElement(wallet,job,document);entry.append(head,title,...(fame?[fame]:[]),brief,conditions,button,communication);const recent=createClientHistory(wallet,job.client,document);if(recent)entry.append(recent);return entry;
  }));
 }
 function launchHubSide(id){

@@ -218,7 +218,7 @@ function settleRun(storage,id,report,contract,sideJobContext,personnelAgents,rec
  const drawn=record.roundDeployment?.run===id?record.roundDeployment.drawn:{};
  const rounds=recoverMissingSnapshot?{ok:true,stock:record.ammoStock,returned:0}:returnCarriedRounds(record.ammoStock,drawn,report.roundsCarried);
  if(!rounds.ok)return {accepted:false,record,payment:null};
- const next={...record,...delivery,nexoSpecialOffer:nextSpecialOffer(record,id,report,delivery.nexoReputation),equipmentUnits,weaponInstances:serviced,balance:record.balance+payment.total,settled:id,...(record.mercenaryFinance?{mercenaryFinance:finance.finance}:{}),...(record.mercenary?{mercenary:patron.state}:{}),ammoStock:rounds.stock};delete next.jammerDeployment;delete next.roundDeployment;
+ const next={...record,...delivery,nexoSpecialOffer:nextSpecialOffer(record,id,report,delivery.nexoReputation),equipmentUnits,weaponInstances:serviced,balance:record.balance+payment.total,settled:id,...(record.mercenaryFinance?{mercenaryFinance:finance.finance}:{}),...(record.mercenary||patron.talked?{mercenary:patron.state}:{}),ammoStock:rounds.stock};delete next.jammerDeployment;delete next.roundDeployment;
  delete next.personnelDeployment;
  if(companyCheckpoint)next.companyCheckpoint=companyCheckpoint;
  // Only a bound contract with a successful extraction supplies new medical evidence.

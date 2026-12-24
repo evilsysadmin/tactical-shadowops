@@ -5,6 +5,7 @@ export function contractRequirements(job){
  if(job?.rescue)labels.push('Extraer con vida al informante y a ambos operativos');
  if(job?.requiresComputer)labels.push('Descargar los datos de '+job.requiresComputer.label);
  if(job?.requiresBreaker)labels.push('Mantener el apagón de '+job.requiresBreaker.label+' hasta la extracción');
+ if(job?.requiresNeutralized)labels.push('Dejar fuera de combate a '+job.requiresNeutralized+' rivales');
  if(job?.requiresIntel)labels.push('Inteligencia adicional obligatoria');
  if(job?.requiresClean)labels.push('Extracción limpia: sin disparos ni contacto hostil confirmado');
  return labels;
@@ -14,6 +15,7 @@ export function unmetContractRequirements(job,report){
  if(job?.rescue&&(report?.rescued?.id!==job.rescue.id||!Number.isFinite(report?.rescued?.hp)||report.rescued.hp<=0||report.rescued.hp>100))missing.push('el informante no fue extraído con vida');
  if(job?.requiresComputer&&(!Array.isArray(report?.downloadedComputers)||!report.downloadedComputers.includes(job.requiresComputer.id)))missing.push('faltan los datos de '+job.requiresComputer.label);
  if(job?.requiresBreaker&&(!Array.isArray(report?.disabledBreakers)||!report.disabledBreakers.includes(job.requiresBreaker.id)))missing.push('el apagón de '+job.requiresBreaker.label+' no seguía activo al extraer');
+ if(job?.requiresNeutralized&&!(report?.neutralized>=job.requiresNeutralized))missing.push('menos de '+job.requiresNeutralized+' rivales fuera de combate');
  if(job?.requiresIntel&&report?.intelSecured!==true)missing.push('falta la inteligencia requerida');
  if(job?.requiresClean&&report?.clean!==true)missing.push('no se mantuvo la discreción exigida');
  return missing;

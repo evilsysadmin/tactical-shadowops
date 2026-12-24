@@ -36,3 +36,11 @@ Each seeded rival also rolls a rank in `src/enemyRanks.js`: rookie, veteran or e
 ## Civilians
 
 `src/civilians.js` defines unarmed bystanders for the hotel, bank, consulate, docks, villa and mall, in turn missions outside the campaign. They are never a target. On seeing an operative (unless hidden or disguised), a body or another subdued civilian, or on hearing a shot, one freezes for a full squad turn, then runs to the nearest live alarm panel or guard. They can be subdued unharmed and searched: access card, pen drive (patrol routes) or, with `intelCarrier` on a contract, the evidence the client wants. Civilians cannot die, so that evidence can always be recovered.
+
+## Company fame
+
+`src/companyFame.js` remembers how the last five settled operations went, campaign and free ones included. Loud means not clean, with eight or more shots or three or more rivals downed without a takedown. Three loud entries make the squad known as brutes:
+
+- Clients only offer rough contracts (`brute: true`), which also require rivals downed, and say why they called.
+- After every third settled operation, or when no rough work is left, one ordinary contract appears as a second choice. Completing it cleanly wipes the two oldest loud entries.
+- Helix follow-ups, a funded contract and the campaign stay available, so fame never blocks the story.

@@ -1,0 +1,47 @@
+// How the trade talks about the company. Only noisy work starts a record:
+// clients remember the last few operations, not every one ever run.
+export const FAME_WINDOW=5,BRUTE_AT=3;
+const CONDUCT=new Set(['loud','plain','quiet']);
+export function missionConduct(report){
+ if(report?.clean===true)return 'quiet';
+ const n=v=>Number.isFinite(v)&&v>0?v:0;
+ return n(report?.shots)>=8||n(report?.neutralized)-n(report?.takedowns)>=3?'loud':'plain';
+}
+const loud=list=>list.filter(c=>c==='loud').length;
+// Newest first. Once nothing noisy is left in memory, the record disappears.
+export function normalizeConduct(raw){
+ const list=Array.isArray(raw)?raw.filter(c=>CONDUCT.has(c)).slice(0,FAME_WINDOW):[];
+ return loud(list)?list:[];
+}
+export const isBrute=list=>loud(normalizeConduct(list))>=BRUTE_AT;
+// A clean delivery on borrowed trust also wipes the two oldest noisy entries.
+export function recordConduct(list,report,{redeemed=false}={}){
+ const next=[missionConduct(report),...normalizeConduct(list)];
+ if(redeemed)for(let i=0;i<2;i++){const at=next.lastIndexOf('loud');if(at>=0)next.splice(at,1);}
+ return normalizeConduct(next);
+}
+// Every third settled operation somebody quieter happens to be busy.
+export const redemptionDue=settled=>Number.isSafeInteger(settled)&&settled%3===2;
+const LINES=Object.freeze({
+ loud:{
+  Rook:['Como sois unos bestias, necesito vuestros servicios. Para esto no me sirve nadie con modales.','Me han contado cómo dejáis los sitios. Perfecto: este quiero que lo dejéis así.','Podría llamar a alguien discreto. Pero hoy no quiero discreción, os quiero a vosotros.'],
+  Mantis:['Vuestra falta de sutileza está documentada. En esta ocasión es un requisito.','El informe os describe como “desproporcionados”. Es justo el perfil que buscamos.']
+ },
+ redemption:{
+  Rook:['No erais mi primera opción, que sois unos brutos. Pero el que sabía hacerlo está ocupado.','El fino está de viaje, así que os toca. No me rompáis nada.'],
+  Mantis:['No figurabais en la lista inicial. El candidato adecuado no está disponible. Procurad no confirmar el informe.','Contratación excepcional por falta de alternativas. Se valorará la discreción.'],
+  Iris:['Seré sincera: no sois mi primera opción. Quien debía hacerlo está ocupado. Demostrad que me equivoco.','Me han desaconsejado llamaros. No tengo a nadie más. Entrad y salid sin ruido.'],
+  Cipher:['Los datos dicen que sois unos brutos. Mi contacto habitual no responde. Dadme un dato distinto.','Segunda opción, por descarte. Una extracción limpia corregiría vuestro historial.']
+ }
+});
+// Two offers from one client side by side should not say the same thing.
+const siblings=job=>job.line??0;
+export function fameNote(record,job){
+ if(!job||!isBrute(record?.mercenary?.conduct)||job.branch)return null;
+ const kind=job.brute?'loud':'redemption',lines=LINES[kind][job.client];
+ return lines?{kind,text:lines[((Number.isSafeInteger(record.settled)?record.settled:0)+siblings(job))%lines.length],...(kind==='redemption'?{hint:'Si lo cumplís limpio, vuestra fama mejora.'}:{})}:null;
+}
+export function fameElement(record,job,doc){
+ const note=fameNote(record,job);if(!note)return null;
+ const p=doc.createElement('p');p.className='contract-fame';p.dataset.fame=note.kind;p.textContent='«'+note.text+'»'+(note.hint?' '+note.hint:'');return p;
+}

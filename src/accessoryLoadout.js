@@ -1,5 +1,5 @@
 import {unanalysedWeaponLabel} from './equipmentMarkings.js';
-import {weaponDefinition} from './loadout.js';
+import {weaponDefinition,isScatter} from './loadout.js';
 import {accessoryDefinition,effectiveAccessoryStats} from './accessoryCatalog.js';
 
 // Fictional gameplay state; one optional accessory per occupied weapon slot.
@@ -12,7 +12,7 @@ export function accessoryAssignmentPlan(loadout,key,id,owned,{allowed=true}={}){
  const slot=['primary','secondary'].includes(key)?loadout?.slots?.[key]:null;
  const weapon=weaponDefinition(slot?.weapon);
  const next=id===null?null:accessoryDefinition(id);
- const reason=!allowed?'sealed':!weapon?'empty-slot':id!==null&&!next?'unknown':next&&!owned?.includes(next.id)?'not-owned':(slot.accessory??null)===id?'unchanged':null;
+ const reason=!allowed?'sealed':!weapon?'empty-slot':id!==null&&!next?'unknown':next&&!owned?.includes(next.id)?'not-owned':id==='suppressor'&&isScatter(weapon)?'unfit':(slot.accessory??null)===id?'unchanged':null;
  if(reason!==null)return {ok:false,reason};
  if(!Number.isSafeInteger(slot.magazine)||slot.magazine<0||!Number.isSafeInteger(slot.reserve)||slot.reserve<0||!Number.isSafeInteger(slot.magazine+slot.reserve))return {ok:false,reason:'invalid-ammo'};
  const stats=effectiveAccessoryStats(weapon,id);

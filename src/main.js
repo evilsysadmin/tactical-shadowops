@@ -680,7 +680,7 @@ function updateAttackPreview(index){
  const node=el('move-preview');node.hidden=false;node.dataset.affordable=String(p.ok);
  const reason=attackBlockLabel(p.reason);
  const cover={none:'Sin cobertura',partial:'Cobertura parcial · menor probabilidad de impacto',full:'Cobertura total'}[p.cover];
- node.textContent=(p.ok?'Ataque':'Ataque no disponible · '+reason)+' · '+p.ap+' AP · '+p.distance.toFixed(1)+' u · '+cover+' · '+(p.ok?(isUnidentifiedSlot(sim.selection()[0]?.loadout?.slots?.[sim.selection()[0]?.loadout?.activeSlot])?'Resultado desconocido':p.hitChance+'% acierto · Hasta '+p.damage+' daño si acierta'+roundNote(sim.selection()[0]))+' · '+(p.available-p.ap)+' AP restantes':reason)+(rivalLabel(sim.state.guards[attackPreview?.index])?' · '+rivalLabel(sim.state.guards[attackPreview.index]):'');
+ node.textContent=(p.ok?'Ataque':'Ataque no disponible · '+reason)+' · '+p.ap+' AP · '+p.distance.toFixed(1)+' u · '+cover+' · '+(p.ok?(isUnidentifiedSlot(sim.selection()[0]?.loadout?.slots?.[sim.selection()[0]?.loadout?.activeSlot])?'Resultado desconocido':p.hitChance+'% acierto · Hasta '+p.damage+' daño si acierta'+(p.knockdown?' · A quemarropa: lo tumba':'')+roundNote(sim.selection()[0]))+' · '+(p.available-p.ap)+' AP restantes':reason)+(rivalLabel(sim.state.guards[attackPreview?.index])?' · '+rivalLabel(sim.state.guards[attackPreview.index]):'');
  if(guardPinned(sim.state.guards[index],sim.state.turn.round))node.textContent+=' · Clavado: dispara mucho peor esta fase';
  else if(guardDisrupted(sim.state.guards[index],sim.state.turn.round))node.textContent+=' · Desestabilizado esta fase';
  return p;

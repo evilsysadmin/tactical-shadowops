@@ -46,7 +46,7 @@ test('low furniture muffles noise half as much as a wall',()=>{
 test('loud shots carry across substantially more of the game map while suppressed shots stay local',()=>{
  const s=makeSim(MAP,{mode:'turns'}),weapon=activeWeapon(s.state.agents[0].loadout);
  const suppressed=effectiveAccessoryStats(weapon,'suppressor');
- for(const category of ['pistol','smg']){
+ for(const category of ['pistols','smgs']){
   const radius=shotNoise({weaponCategory:category,hostile:false});
   assert.ok(radius>=16);assert.ok(radius*suppressed.noiseScale<=4.5);
   assert.equal(heardAt(radius,7,'wall'),true);

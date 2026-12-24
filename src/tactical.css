@@ -111,7 +111,7 @@ body[data-mode=turns] .actions{grid-template-columns:repeat(3,minmax(0,1fr))}#ov
 .inventory-item-icon{display:grid;place-items:center;min-height:46px;border:1px solid #4a6066;border-radius:4px;background:radial-gradient(ellipse,#344a50,#1a282e);color:#adcbca}
 .inventory-item-icon svg{width:40px;height:40px}
 .inventory-slot .inventory-item-icon svg{display:none}
-.inventory-slot[data-category=pistols] .slot-pistol,.inventory-slot[data-category=smgs] .slot-long,.inventory-slot[data-empty=true] .slot-empty{display:block}
+.inventory-slot[data-category=pistols] .slot-pistol,.inventory-slot:is([data-category=smgs],[data-category=shotguns]) .slot-long,.inventory-slot[data-empty=true] .slot-empty{display:block}
 .inventory-slot[data-empty=true] .inventory-item-icon{color:#61757b;border-style:dashed}
 .inventory-slot-info{display:grid;gap:3px;min-width:0}
 .inventory-slot-info strong{font-size:13px;overflow-wrap:anywhere}

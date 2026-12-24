@@ -5,7 +5,7 @@ import {transferRecoveredPlan} from './carriedLootTransfer.js';
 import {bodyLootObjects,bodyLootChoices,bodyLootPartition,lootEntries,bodyConsumablePlan} from './bodyLootSelection.js';
 import {carriedLoot} from './carriedLoot.js';
 import {pickupLoad,carriedLoad} from './carriedLoad.js';
-import {enemyGameDamage} from './enemyGameDamage.js';
+import {enemyWeaponModel,enemyGameDamage} from './enemyGameDamage.js';
 import {crewWording} from './crewWording.js';
 import {discardLootPlan} from './carriedLootDiscard.js';
 import {carriedAccessoryPlan,carriedWeaponPlan,restoreStowedPlan} from './carriedLootUse.js';
@@ -20,7 +20,7 @@ import {activePowerEvent,powerEventNotice,startPowerEventOnIntel} from './ambien
 import {geometryFromMap} from './geometry.js';
 import {ambientLight,floorKind} from './environment.js';
 import {BLACK_ENVELOPE} from './levels.js';
-import {makeLoadout,reloadPlan,reloadMagazine,spendRound,activeWeapon,switchWeapon,fireMode,FIRE_MODES,weaponDefinition,configureWeapon,weaponJammed} from './loadout.js';
+import {isScatter,makeLoadout,reloadPlan,reloadMagazine,spendRound,activeWeapon,switchWeapon,fireMode,FIRE_MODES,weaponDefinition,configureWeapon,weaponJammed} from './loadout.js';
 import {consumeRoundQuality,jamOccurs,topRoundQuality,addLootedRounds} from './ammoJam.js';
 import {roundEffect} from './ammunitionCatalog.js';
 import {resolveShotImpact} from './shotImpact.js';
@@ -39,7 +39,7 @@ import {bestCoverSpot} from './coverSpot.js';
 import {COVER_ME,guardPinned} from './coverMe.js';
 import {reflexFactor,paceFactor} from './enemyRanks.js';
 import {CIVILIAN,CIVILIAN_ITEMS,createCivilians,validCivilians,stepCivilians,scareCivilian} from './civilians.js';
-import {shotProfile} from './shotModel.js';
+import {shotProfile,knocksDown} from './shotModel.js';
 import {AP_MAX,AP_COST,ENEMY_SECONDS,movementCost} from './turns.js';
 import {makeSecurity,sensorSees,sensorSeesBody,hackAp,hackSeconds,HACK_REACH,SENSOR_GUARD_RADIUS,BLACK_ENVELOPE_SECURITY,LOCKDOWN,HACK_LABELS,CAMERA_JAM} from './security.js';
 import {CABINET_SEARCH,HIDE_REACH,RADIO,SIGHT,LIT_FULL,LURES_PER_OPERATIVE,LURE_RANGE,SMOKE,BLEED,DISGUISE,TAKEDOWN_RANGE,BODY_SIGHT,BODY_SEARCH,MOVE_SPEED,NOISE,NOISE_STRIDE,NOISE_SEARCH,NOISE_VISIBLE,shotNoise,heardAt} from './noise.js';
@@ -1163,18 +1163,18 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   if(!g||g.hp<=0||a.hp<=0)return null;
   const spec=fireMode(a.loadout,mode);if(!spec)return null;
   const distance=dist(a,g),optimal=weaponRange(a),protection=attackProtection(geometry,a,g),visible=protection.kind!=='full'&&!smokeBlocks(a,g),available=a.ap,ap=spec.ap;
-  const chanceOf=round=>shotProfile({distance,optimal,handling:activeWeapon(a.loadout).handling,skill:a.skills?.marksmanship,cover:protection.kind,crouched:a.crouch,round}),profile=chanceOf(0);
+  const chanceOf=round=>shotProfile({distance,optimal,handling:activeWeapon(a.loadout).handling,skill:a.skills?.marksmanship,cover:protection.kind,crouched:a.crouch,round,scatter:isScatter(activeWeapon(a.loadout))}),profile=chanceOf(0);
   // The round on top of the magazine decides the shot: expanding rounds hit harder.
   const round=roundEffect(topRoundQuality(a.loadout.slots?.[a.loadout.activeSlot]));
   const perRound=Math.round(activeWeapon(a.loadout).damage*round.damage*spec.damageScale*profile.damageMultiplier),rounds=spec.rounds;
   const reason=weaponJammed(a.loadout)?'jammed':!visible?'blocked':a.loadout.magazine<rounds?'ammo':a.overwatch&&a.loadout.magazine-rounds<1?'reserved':available<ap?'budget':null;
   const damage=Math.min(g.hp,perRound*rounds);
-  return {index,mode,rounds,distance,optimal,inRange:true,visible,available,ap,ok:reason===null,reason,hitChance:visible?profile.hitChance:0,lastHitChance:visible?chanceOf(rounds-1).hitChance:0,damage,remainingHp:null,hp:g.hp,neutralizes:false,cover:protection.kind};
+  return {index,mode,rounds,distance,optimal,inRange:true,visible,available,ap,ok:reason===null,reason,hitChance:visible?profile.hitChance:0,lastHitChance:visible?chanceOf(rounds-1).hitChance:0,damage,remainingHp:null,hp:g.hp,neutralizes:false,cover:protection.kind,...(visible&&knocksDown(isScatter(activeWeapon(a.loadout)),distance)?{knockdown:true}:{})};
  }
  function previewAimedAttack(index,zone){
   const basic=previewAttack(index,'single'),a=selectedAgent();
   if(!basic||!a)return null;
-  const quote=aimedShotQuote(zone,{skill:a.skills?.marksmanship,handling:activeWeapon(a.loadout).handling,crouched:a.crouch,distance:basic.distance,range:weaponRange(a),cover:basic.cover,damage:basic.damage});
+  const quote=aimedShotQuote(zone,{skill:a.skills?.marksmanship,handling:activeWeapon(a.loadout).handling,crouched:a.crouch,distance:basic.distance,range:weaponRange(a),cover:basic.cover,damage:basic.damage,scatter:isScatter(activeWeapon(a.loadout))});
   if(!quote)return null;
   const reason=basic.reason|| (a.ap<quote.ap?'budget':null);
   return {...basic,...quote,hitChance:basic.visible&&basic.inRange?quote.hitChance:0,ok:reason===null,reason};
@@ -1270,7 +1270,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   source.cooldown=hostile?1.05:.65;
   const weapon=hostile?null:activeWeapon(source.loadout),distance=dist(source,target);
   const protection=attackProtection(geometry,source,target);
-  const profile=shotProfile({distance,optimal:hostile?guardFireRange(source):weaponRange(source),handling:weapon?.handling,skill:(source.skills??source.ability)?.marksmanship,cover:protection.kind,crouched:source.crouch,round:volleyRound,modifier:hostile&&turnMode&&guardPinned(source,state.turn.round)?-COVER_ME.hitPenalty:0});
+  const profile=shotProfile({distance,optimal:hostile?guardFireRange(source):weaponRange(source),handling:weapon?.handling,skill:(source.skills??source.ability)?.marksmanship,cover:protection.kind,crouched:source.crouch,round:volleyRound,scatter:isScatter(hostile?enemyWeaponModel(source):weapon),modifier:hostile&&turnMode&&guardPinned(source,state.turn.round)?-COVER_ME.hitPenalty:0});
   const baseDamage=Math.round((hostile?enemyGameDamage(source):weapon.damage*round.damage*(spec?.damageScale??1))*profile.damageMultiplier);
   if(!Number.isSafeInteger(state.combatRollSeed))state.combatRollSeed=Math.floor(Math.random()*4294967296);
   const hit=aimed?aimed.hit:gameShotRoll(state.combatRollSeed,state.shotCount,3)<profile.hitChance;
@@ -1278,7 +1278,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   const hitZone=!hostile&&turnMode&&damage>0?(aimed?.zone??basicHitZone(gameShotRoll(state.combatRollSeed??0,state.shotCount,2))):null;
   const before=target.hp??100;target.hp=Math.max(0,before-damage);
   const actual=before-target.hp,isCivilian=hostile&&target===state.rescue;if(hostile){if(!isCivilian)target.record.damageTaken+=actual;}else{source.record.shots++;source.record.damageDealt+=actual;if(before>0&&target.hp===0)source.record.neutralizations++;}
-  const disrupted=!hostile&&turnMode&&actual>0&&(reaction||aimed?.critical===true)&&applyGuardDisruption(target,state.turn.round);
+  const disrupted=!hostile&&turnMode&&actual>0&&(reaction||aimed?.critical===true||knocksDown(isScatter(weapon),distance))&&applyGuardDisruption(target,state.turn.round);
   const from={x:source.x,y:source.y},distanceToTarget=dist(source,target);
   // A missed shot follows a different ray, rather than passing through the
   // target's centre and merely pretending not to cause damage.

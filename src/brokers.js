@@ -20,7 +20,7 @@ const brute=wallet=>isBrute(wallet?.mercenary?.conduct);
 export const BROKERS=Object.freeze([
  {id:'chata',name:'La Chata',trade:'Chatarrería',patron:'Rook',known:w=>wins(w,'Rook')>0,how:'Cumple un encargo de Rook',
   greet:'«Aquí no se pregunta de dónde viene. Y tampoco se devuelve.»',quirk:'Vende hierro usado y lo compra mejor que nadie. No toca armas finas: «eso quema». Si vais pelados, rebaja un 10 %.',
-  weapons:['cobre-9','torque-38','star-bm','beretta-81','rata-9'],condition:[38,72],shelf:[2,3],ammo:['surplus'],boxes:[1,2],markup:1.1,ammoMarkup:.85,
+  weapons:['cobre-9','torque-38','star-bm','beretta-81','rata-9','zabala-12'],condition:[38,72],shelf:[2,3],ammo:['surplus'],boxes:[1,2],markup:1.1,ammoMarkup:.85,
   adjust:w=>w.balance<150?.9:1,pays:1.3,buys:u=>isStreetWeapon(u.model),refuses:'«Eso es demasiado bueno. Quema. Llévatelo.»'},
  {id:'bastian',name:'Bastian',trade:'Armero de precisión',patron:'Iris',known:w=>wins(w,'Iris')>1,how:'Cumple dos encargos de Iris',
   greet:'«Cada pieza está revisada por mí. Lávese las manos antes de tocar nada.»',quirk:'Pistolas impecables y caras. No compra nada por debajo del 80 %. A los brutos les cobra un 20 % más.',
@@ -31,9 +31,9 @@ export const BROKERS=Object.freeze([
   weapons:[],condition:[100,100],shelf:[0,0],accessories:['suppressor','optic','extended-mag'],ammo:['subsonic','hollow'],boxes:[2,2],markup:1.05,ammoMarkup:1,
   adjust:w=>brute(w)?1.25:1,pays:0,buys:()=>false,refuses:'«No quiero armas. Tintinean.»'},
  {id:'sable',name:'Comandante Sable',trade:'Excedente militar',patron:'Mantis',known:w=>combatWins(w)>1,how:'Despeja dos zonas de combate',
-  greet:'«He leído el parte. Buen trabajo ahí fuera. Mire las cajas.»',quirk:'Subfusiles con kilómetros y munición a granel. Descuento del 5 % por cada zona de combate despejada. Solo compra subfusiles.',
-  weapons:['uzi','mp5','mp7','p90'],condition:[62,88],shelf:[1,2],ammo:['standard','hollow'],boxes:[3,5],markup:1.05,ammoMarkup:.8,
-  adjust:w=>1-.05*Math.min(3,combatWins(w)),pays:1.1,buys:u=>weaponDefinition(u.model)?.category==='smgs'&&!isStreetWeapon(u.model),refuses:'«¿Una pistolita? Aquí se viene a por herramientas.»'}
+  greet:'«He leído el parte. Buen trabajo ahí fuera. Mire las cajas.»',quirk:'Subfusiles y escopetas con kilómetros, y munición a granel. Descuento del 5 % por cada zona de combate despejada. No compra pistolas.',
+  weapons:['uzi','mp5','mp7','p90','r870'],condition:[62,88],shelf:[1,2],ammo:['standard','hollow'],boxes:[3,5],markup:1.05,ammoMarkup:.8,
+  adjust:w=>1-.05*Math.min(3,combatWins(w)),pays:1.1,buys:u=>weaponDefinition(u.model)?.category!=='pistols'&&!isStreetWeapon(u.model),refuses:'«¿Una pistolita? Aquí se viene a por herramientas.»'}
 ].map(Object.freeze));
 export const brokerById=id=>BROKERS.find(b=>b.id===id)??null;
 export const brokerKnown=(wallet,id)=>brokerById(id)?.known(wallet)===true;

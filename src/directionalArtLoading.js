@@ -6,6 +6,8 @@ export function weaponPoseClass(weapon){
  switch(weapon?.category){
   case 'pistols':return 'pistol';
   case 'smgs':return 'smg';
+  // Two-handed long guns share the shoulder pose.
+  case 'shotguns':
   case 'rifles':return 'rifle';
   default:return null;
  }

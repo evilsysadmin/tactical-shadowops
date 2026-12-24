@@ -9,6 +9,8 @@ test('every implemented weapon uses its honest family illustration',()=>{
   'glock17-22':'/art/weapons/supplied/glock17.png',
   sidearm:'/art/weapons/supplied/beretta92.png',
   'beretta-92fs-22':'/art/weapons/supplied/beretta92.png',
+  'zabala-12':'/art/weapons/generated/zabala-12.webp',
+  r870:'/art/weapons/generated/r870.webp',
   kyonshang:'/art/weapons/generated/raven-mp25-img2img-6.png',
   'cobre-9':'models/jennings-j-22.webp',
   'torque-38':'models/rossi-model-68.webp',

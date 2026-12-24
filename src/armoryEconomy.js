@@ -5,7 +5,7 @@ import {ARMORY,weaponDefinition,STARTER_WEAPON,isStreetWeapon} from './loadout.j
 export const WEAPON_PRICES=Object.freeze({
  // NEXO is expensive on purpose: a crew is funded by what it loots and must
  // save for anything good. Resale of looted units follows these values.
- service:1500,sidearm:450,kyonshang:0,glock17:600,p226:1050,usp:1350,mp5:1950,uzi:1500,p90:2550,mp7:2250
+ service:1500,sidearm:450,kyonshang:0,glock17:600,p226:1050,usp:1350,mp5:1950,uzi:1500,p90:2550,mp7:2250,r870:1250
 });
 // Two initial sidearms. Nexo accepts surplus starter units as scrap; they
 // are never a free purchasable market item.
@@ -18,7 +18,7 @@ export function weaponPrice(id){
 }
 // "Hierro": street salvage. NEXO never stocks or sells it; it only buys units
 // back as scrap, valued from this fictional reference like any other unit.
-export const STREET_WEAPON_VALUES=Object.freeze({'cobre-9':90,'torque-38':110,'rata-9':180,'star-bm':130,'beretta-81':120});
+export const STREET_WEAPON_VALUES=Object.freeze({'cobre-9':90,'torque-38':110,'rata-9':180,'star-bm':130,'beretta-81':120,'zabala-12':170});
 export function weaponReferenceValue(id){
  if(id==='beretta-92fs-22')return WEAPON_PRICES.sidearm;
  if(id==='glock17-22')return WEAPON_PRICES.glock17;

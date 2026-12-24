@@ -20,7 +20,9 @@ export const WEAPON_REFERENCES=Object.freeze({
  'torque-38':reference('Amadeo Rossi','Revólveres .38 Special','Revólver','familia','https://en.wikipedia.org/wiki/Amadeo_Rossi'),
  'rata-9':reference('Česká zbrojovka','Škorpion vz. 61','Subfusil','modelo','https://en.wikipedia.org/wiki/%C5%A0korpion_vz._61'),
  'star-bm':reference('Star Bonifacio Echeverría','BM','Pistola','modelo','https://en.wikipedia.org/wiki/Star_Bonifacio_Echeverria'),
- 'beretta-81':reference('Beretta','Serie 81 (Cheetah)','Pistola','familia','https://en.wikipedia.org/wiki/Beretta_Cheetah')
+ 'beretta-81':reference('Beretta','Serie 81 (Cheetah)','Pistola','familia','https://en.wikipedia.org/wiki/Beretta_Cheetah'),
+ 'zabala-12':reference('Zabala Hermanos','Paralela recortada','Escopeta','familia','https://en.wikipedia.org/wiki/Double-barreled_shotgun'),
+ r870:reference('Remington Arms','870','Escopeta de corredera','familia','https://en.wikipedia.org/wiki/Remington_Model_870')
 });
 export function weaponReference(id){return typeof id==='string'&&Object.hasOwn(WEAPON_REFERENCES,id)?WEAPON_REFERENCES[id]:null;}
 // Named real-world art references for future catalog entries, not universal

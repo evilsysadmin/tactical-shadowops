@@ -25,7 +25,9 @@ const LOCAL_MODEL_ART=Object.freeze({
  'glock17-22':Object.freeze({path:'supplied/glock17.png',label:'Glock 17 Gen5',width:1216,height:832,baseOnly:true}),
  sidearm:Object.freeze({path:'supplied/beretta92.png',label:'Beretta 92',width:1216,height:832}),
  'beretta-92fs-22':Object.freeze({path:'supplied/beretta92.png',label:'Beretta 92 FS',width:1216,height:832,baseOnly:true}),
- kyonshang:Object.freeze({path:'generated/raven-mp25-img2img-6.png',label:'Raven Arms MP-25',width:1216,height:856})
+ kyonshang:Object.freeze({path:'generated/raven-mp25-img2img-6.png',label:'Raven Arms MP-25',width:1216,height:856}),
+ 'zabala-12':Object.freeze({path:'generated/zabala-12.webp',label:'Zabala recortada',width:1216,height:832}),
+ r870:Object.freeze({path:'generated/r870.webp',label:'Remington 870',width:1216,height:832})
 });
 const R2_MODEL_ART=Object.freeze({
  'cobre-9':Object.freeze({file:'models/jennings-j-22.webp',label:'Jennings J-22'}),
@@ -68,7 +70,7 @@ export function createWeaponArt(id,doc=globalThis.document,slotLabel='',accessor
  const weapon=weaponDefinition(id);if(!weapon)return null;
  const catalog=context==='catalog';
  const art=catalog?weaponArt(id):equippedWeaponArt(id,accessory);
- const family=weapon.category==='pistols'?'Pistolas':'Subfusiles';
+ const family=({pistols:'Pistolas',smgs:'Subfusiles',shotguns:'Escopetas'})[weapon.category];
  const attachment=accessoryDefinition(accessory);
  if(!art){
   const card=doc.createElement('figure');card.className='weapon-family-art';card.dataset.artState='unillustrated';

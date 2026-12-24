@@ -819,3 +819,11 @@ body[data-deployment=briefing] #predeployment-screen .briefing-actions #deploy-s
 @media(pointer:coarse){
  #fixer-market .nexo-stat-toggle[aria-expanded=false]::after{content:'Ficha';position:absolute;bottom:3px;right:4px;padding:2px 4px;background:#1a221a;color:#f1dbab;border-radius:2px;font:600 10px system-ui}
 }
+
+/* Review a binding advance in its dossier, without a native popup. */
+#fixer-market .nexo-advance-review{flex:1 1 100%;min-width:0;padding:12px;border:1px solid #93805c;background:#182724;color:#e8dfcb}
+#fixer-market .nexo-advance-review[hidden],#fixer-market .nexo-offer-actions [hidden]{display:none!important}
+#fixer-market .nexo-advance-review>strong{color:#ebc986;font:700 1rem Georgia,serif}
+#fixer-market .nexo-advance-review p{margin:8px 0;line-height:1.45}
+#fixer-market .nexo-advance-review-actions{display:flex;flex-wrap:wrap;gap:8px}
+#fixer-market .nexo-advance-review-actions [data-nexo-advance-sign]{background:#c7a46a;color:#182021;border:1px solid #ebcd95}

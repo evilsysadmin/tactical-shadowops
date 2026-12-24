@@ -1285,6 +1285,20 @@ try{
   assert.ok(await page.locator('#bar').evaluate(e=>getComputedStyle(e).overflowY==='auto'),'short viewport has scrollable console');
   await page.locator('#touch-orders').scrollIntoViewIfNeeded();
   assert.ok(await page.locator('#touch-orders').evaluate(e=>{const r=e.getBoundingClientRect(),b=document.querySelector('#bar').getBoundingClientRect();return r.height>=44&&r.top>=b.top-1&&r.bottom<=b.bottom+1;}),'short console orders reachable');
+  // Small split-screen / browser-chrome constrained viewport: even with the
+  // wrapped legend scrolled to the bottom, return must remain a real hit target.
+  // Run after camera-position assertions so the resize cannot perturb their baseline.
+  await page.setViewportSize({width:360,height:280});await page.waitForTimeout(250);
+  await page.locator('#mobile-known-map').tap();
+  await knownMap.evaluate(dialog=>{dialog.scrollTop=dialog.scrollHeight;});
+  const back=knownMap.getByRole('button',{name:'Volver'});
+  assert.ok(await back.evaluate(button=>{
+   const r=button.getBoundingClientRect(),d=button.closest('dialog').getBoundingClientRect();
+   return r.top>=d.top&&r.bottom<=d.bottom&&button.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+  }),'known map return remains reachable after scrolling in a short viewport');
+  await back.tap();
+  assert.ok(await knownMap.isHidden());
+  assert.equal(await page.locator('#unit-ap-0').textContent(),beforeRotation,'closing short plan spends no AP');
   await page.setViewportSize({width:390,height:844});await page.waitForTimeout(250);
   console.log('Touch confirmation, rotation, tactical zoom and short landscape passed');
   await capture(page,{path:'artifacts/touch-ap-confirmed.png'});

@@ -159,7 +159,9 @@
  body[data-deployment=deployed] #mobile-known-map{position:absolute;z-index:3;top:5px;left:5px;display:block;min-width:44px;min-height:44px;padding:4px 8px;font:600 10px/1.2 system-ui;background:#182a32ed;color:#d4ede5;border:1px solid #769e95;border-radius:4px}
 }
 #known-map-dialog{width:min(94vw,800px);max-width:94vw;max-height:94dvh;padding:10px;overflow:auto;background:#122831;color:#e2eceb;border:1px solid #527d82}
-#known-map-dialog header{display:flex;align-items:center;justify-content:space-between;gap:8px}
+/* Keep the return control reachable even when the legend wraps in a short
+   viewport. The map and legend still scroll together; no camera change. */
+#known-map-dialog header{position:sticky;top:0;z-index:1;background:#122831;display:flex;align-items:center;justify-content:space-between;gap:8px}
 #known-map-dialog h2{margin:0;font-size:16px}
 #known-map-dialog button{min-height:44px}
 #known-map-dialog canvas{display:block;width:100%;height:auto;max-height:calc(94dvh - 122px);object-fit:contain}

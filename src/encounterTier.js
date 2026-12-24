@@ -10,8 +10,15 @@ export function encounterSeed(scenario,code,issued){
  for(const char of String(scenario)+':'+(Number.isSafeInteger(code)?code:0)+':'+(Number.isSafeInteger(issued)&&issued>=0?issued:0))hash=(Math.imul(hash,31)+char.charCodeAt(0))>>>0;
  return hash;
 }
-export function encounterTier({campaignStage=null,followup=null,sideJob=null,reputation=0}={}){
+// Outside the authored campaign, each named site has its own people. The lab
+// keeps the elite detail; a side job may name a specific crew.
+const SITE_CREWS=Object.freeze({'bank-v1':'private','mall-v1':'private','barracks-v1':'garrison','villa-v1':'hotel','warehouse-expanded-v1':'private','biker-club-v1':'bikers','hotel-v1':'hotel','consulate-v1':'consulate','docks-v1':'garrison','desert-town-v1':'warband','mountain-fort-v1':'warband','sahel-mine-v1':'warband'});
+const siteCrew=scenario=>typeof scenario==='string'&&Object.hasOwn(SITE_CREWS,scenario)?SITE_CREWS[scenario]:'professional';
+// Neither place depends on the squad's name: these people are always there.
+const RESIDENT_SITES=Object.freeze(['mall-v1','biker-club-v1','barracks-v1','villa-v1','desert-town-v1','mountain-fort-v1','sahel-mine-v1']);
+export function encounterTier({campaignStage=null,followup=null,sideJob=null,reputation=0,scenario=null}={}){
  if(campaignStage!==null||followup)return 'professional';
- if(sideJob)return sideJob.tier==='street'?'street':'professional';
- return Number.isSafeInteger(reputation)&&reputation>=STREET_REPUTATION_LIMIT?'professional':'street';
+ if(sideJob)return sideJob.crew??(sideJob.tier==='street'?'street':siteCrew(sideJob.scenario));
+ if(RESIDENT_SITES.includes(scenario))return siteCrew(scenario);
+ return Number.isSafeInteger(reputation)&&reputation>=STREET_REPUTATION_LIMIT?siteCrew(scenario):'street';
 }

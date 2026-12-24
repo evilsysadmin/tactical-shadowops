@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {STARTING_CREDITS,quoteMercenaryTreatment,treatMercenary,readEconomy,beginEconomyRun,beginEconomyRunWithStock,settleEconomyRun,lostContractRecoveryStatus,recoverLostContract,ACTIVE_MISSION_KEY} from '../src/economy.js';
-import {sideJobOffers,sideJobClosure,closedSideJobFiles} from '../src/mercenarySideJobs.js';
+import {sideJobOffers,featuredSideJobs,sideJobClosure,closedSideJobFiles} from '../src/mercenarySideJobs.js';
 const storage=()=>{const data=new Map();return {getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v)}};
 const rookie={id:'rook-warehouse',scenario:'warehouse-v1'};
 const veteran={id:'rook-docks',scenario:'docks-v1'};
@@ -160,4 +160,11 @@ test('contract reservation rejects a treatment committed after briefing review w
 });
 test('medical stamp is stable across key ordering',()=>{
  assert.equal(mercenaryMedicalStamp({mercenaryWounds:{Vega:60,Echo:15}}),mercenaryMedicalStamp({mercenaryWounds:{Echo:15,Vega:60}}));
+});
+test('the hideout pins story openers and rotates the last place',()=>{
+ const at=(settled,extra={})=>featuredSideJobs({issued:settled,settled,mercenary:{reputation:25,...extra}}).map(j=>j.id);
+ assert.deepEqual(at(0).slice(0,2),['iris-consulate','iris-warehouse-rescue']);assert.equal(new Set(at(0)).size,3);
+ const last=new Set([0,1,2,3].map(n=>at(n)[2]));assert.equal(last.size,4);assert.ok([...last].some(id=>id.startsWith('mantis-war-')));
+ const brute=featuredSideJobs({issued:5,settled:5,mercenary:{reputation:25,conduct:['loud','loud','loud']}});assert.ok(!brute[0].brute&&!brute[0].combat,'the way back comes first');assert.equal(brute.length,3);
+ assert.deepEqual(featuredSideJobs({issued:0,settled:0}).map(j=>j.id),['rook-warehouse']);
 });

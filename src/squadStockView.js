@@ -105,7 +105,7 @@ export function rackInspectionFacts(unit,wallet){
  if(!unit||!isWeaponIdentified(unit))return null;
  const base=weaponDefinition(unit.model);if(!base)return null;
  const model=applyWeaponTraits(base,unit.traits??[]),delta=k=>+(model[k]-base[k]).toFixed(2);
- return {condition:unit.condition,caliber:model.caliber,damage:model.damage,range:model.range,capacity:model.capacity,deltas:{damage:delta('damage'),range:delta('range'),capacity:delta('capacity')},traits:(unit.traits??[]).map(weaponTrait).filter(Boolean),
+ return {condition:unit.condition,caliber:model.caliber,handling:model.handling,damage:model.damage,range:model.range,capacity:model.capacity,deltas:{damage:delta('damage'),range:delta('range'),capacity:delta('capacity')},traits:(unit.traits??[]).map(weaponTrait).filter(Boolean),
   modes:model.modes.map(id=>FIRE_MODES[id]?.label??id),service:weaponServiceSummary(unit,wallet)};
 }
 // An unanalysed unit may show recognisable catalogue facts, but its damage,
@@ -142,7 +142,7 @@ function renderRackFacts(unit,wallet){
   const catalogue=rackCatalogueFacts(unit);
   if(!catalogue){panel.append(stockNode('small','depot-facts-note','Sin identificar · estadísticas e historial no disponibles.'));return panel;}
   const metrics=stockNode('dl','depot-facts-grid');metrics.dataset.catalogue='true';
-  for(const [label,value,unknown] of [['Conservación','?',true],['Daño','?',true],['Alcance',String(catalogue.range).replace('.',',')+' cas.'],['Capacidad',catalogue.capacity]]){
+  for(const [label,value,unknown] of [['Conservación','?',true],['Daño','?',true],['Alcance óptimo',String(catalogue.range).replace('.',',')+' cas.'],['Capacidad',catalogue.capacity]]){
    const cell=stockNode('div','depot-facts-cell');const dd=stockNode('dd','',String(value));if(unknown)dd.dataset.unknown='true';
    cell.append(stockNode('dt','',label),dd);metrics.append(cell);
   }
@@ -154,7 +154,7 @@ function renderRackFacts(unit,wallet){
  }
  const metrics=stockNode('dl','depot-facts-grid');
  const shift=(n,unit='')=>n?' ('+(n>0?'+':'−')+String(Math.abs(n)).replace('.',',')+unit+')':'';
- for(const [label,value,key] of [['Conservación',facts.condition+'/100'],['Daño',facts.damage+shift(facts.deltas.damage),'damage'],['Alcance',String(facts.range).replace('.',',')+' cas.'+shift(facts.deltas.range),'range'],['Capacidad',facts.capacity+shift(facts.deltas.capacity),'capacity']]){
+ for(const [label,value,key] of [['Conservación',facts.condition+'/100'],['Daño',facts.damage+shift(facts.deltas.damage),'damage'],['Alcance óptimo',String(facts.range).replace('.',',')+' cas.'+shift(facts.deltas.range),'range'],['Capacidad',facts.capacity+shift(facts.deltas.capacity),'capacity'],['Manejo',facts.handling+'/100']]){
   const cell=stockNode('div','depot-facts-cell');const dd=stockNode('dd','',String(value));
   if(key&&facts.deltas[key])dd.dataset.shift=facts.deltas[key]>0?'up':'down';
   cell.append(stockNode('dt','',label),dd);metrics.append(cell);

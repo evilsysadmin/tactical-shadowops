@@ -8,7 +8,7 @@ const armed=id=>({inventory:{equipment:[{group:'weapons',id,quantity:1}]}});
 
 // One guard faces one operative in the open; every other actor is out of play.
 function standoff(){
- const s=makeSim(MAP,{mode:'turns'}),g=s.state.guards[0],a=s.state.agents[0],b=s.state.agents[1];
+ const s=makeSim(MAP,{mode:'turns'}),g=s.state.guards[0],a=s.state.agents[0],b=s.state.agents[1];s.state.combatRollSeed=11848;
  for(const o of s.state.guards.slice(1))Object.assign(o,{hp:0,mode:'down',discovered:true,stashed:true});
  a.x=g.x+1.5;a.y=g.y;g.angle=0;g.points=[{x:g.x,y:g.y}];g.index=0;
  Object.assign(b,{x:2.5,y:8.5}); // lower-left room, behind a closed door
@@ -108,7 +108,7 @@ test('when one guard opens fire, every comrade that sees it joins in without the
 });
 
 test('a guard whose weapon cannot reach keeps its halt, closes in, and shoots once in range',()=>{
- const s=makeSim(MAP,{mode:'turns'}),[a,b]=s.state.agents,[g,...rest]=s.state.guards;
+ const s=makeSim(MAP,{mode:'turns'}),[a,b]=s.state.agents,[g,...rest]=s.state.guards;s.state.combatRollSeed=11848;
  for(const o of rest)Object.assign(o,{hp:0,mode:'down',discovered:true,stashed:true});
  Object.assign(b,{x:2.5,y:8.5});Object.assign(a,{x:3.5,y:2.5,exposure:.99});
  Object.assign(g,armed('torque-38'),{x:7.5,y:2.5,angle:Math.PI,route:[],points:[[7,2]],index:0,moraleHesitationRound:0});

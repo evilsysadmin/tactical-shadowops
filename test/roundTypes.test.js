@@ -7,7 +7,7 @@ const loaded=(quality)=>{
  const s=makeSim(MAP,{mode:'turns'}),a=s.state.agents[0],g=s.state.guards[0];
  Object.assign(a,{x:2.5,y:4.5});Object.assign(g,{x:5.5,y:4.5,hp:1000});
  const slot=a.loadout.slots[a.loadout.activeSlot];slot.magazineRounds=Array(slot.magazine).fill(quality);slot.reserveRounds={};
- s.state.reliableAmmo=true;
+ s.state.reliableAmmo=true;s.state.combatRollSeed=11848;
  return {s,a,g};
 };
 test('expanding rounds hit harder and reach less; the shot matches its preview',()=>{

@@ -1,4 +1,5 @@
 import {weaponDefinition} from './loadout.js';
+import {rollRank} from './enemyRanks.js';
 // Fictional RPG archetypes. Level describes the encounter profile, not
 // a player XP level. These attributes are metadata until wired to the engine.
 const archetypes=Object.freeze([
@@ -15,8 +16,36 @@ const streetArchetypes=Object.freeze([
  {id:'lieutenant',name:'Lugarteniente',level:2,attributes:{resistance:55,marksmanship:55,stealth:50,medicine:45,intelligence:50}}
 ].map(p=>Object.freeze({...p,attributes:Object.freeze(p.attributes)})));
 export const STREET_ENEMY_PROFILES=streetArchetypes;
+// Rivals tied to a place rather than to the elite detail: site security, close
+// protection, garrison troops and a dockside biker club. Game balance only.
+export const CREW_ENEMY_PROFILES=Object.freeze([
+ {id:'private-guard',name:'Vigilante de seguridad',level:1,attributes:{resistance:48,marksmanship:42,stealth:40,medicine:45,intelligence:45}},
+ {id:'bodyguard',name:'Escolta',level:3,attributes:{resistance:55,marksmanship:62,stealth:50,medicine:55,intelligence:55}},
+ {id:'soldier',name:'Soldado',level:3,attributes:{resistance:60,marksmanship:58,stealth:50,medicine:50,intelligence:48}},
+ {id:'biker',name:'Motero',level:2,attributes:{resistance:58,marksmanship:44,stealth:35,medicine:35,intelligence:38}},
+ // Combat zones: an irregular force, numerous and badly equipped, and its boss.
+ {id:'militia',name:'Miliciano',level:1,attributes:{resistance:48,marksmanship:42,stealth:42,medicine:35,intelligence:38}},
+ {id:'zealot',name:'Fanático',level:2,attributes:{resistance:56,marksmanship:38,stealth:35,medicine:30,intelligence:35}},
+ {id:'warlord',name:'Señor de la guerra',level:3,attributes:{resistance:64,marksmanship:56,stealth:40,medicine:45,intelligence:52}}
+].map(p=>Object.freeze({...p,attributes:Object.freeze(p.attributes)})));
+export const ALL_ENEMY_PROFILES=Object.freeze([...archetypes,...streetArchetypes,...CREW_ENEMY_PROFILES]);
+// Underworld people talk, are described and are searched as a gang.
+const UNDERWORLD=Object.freeze([...streetArchetypes.map(p=>p.id),'biker']);
+export const isUnderworld=id=>UNDERWORLD.includes(id);
+// Repeating post pattern per site. Ids outside CREW_ENEMY_PROFILES come from
+// the elite or street rosters with their usual equipment.
+export const CREWS=Object.freeze({
+ private:Object.freeze(['private-guard','private-guard','bodyguard','private-guard']),
+ hotel:Object.freeze(['bodyguard','private-guard','bodyguard','private-guard']),
+ consulate:Object.freeze(['bodyguard','soldier','bodyguard','soldier']),
+ garrison:Object.freeze(['soldier','soldier','specialist','soldier']),
+ bikers:Object.freeze(['biker','biker','lieutenant','biker']),
+ warband:Object.freeze(['warlord','militia','zealot','militia','militia','zealot','militia','militia'])
+});
+const CREW_WEAPONS=Object.freeze({'private-guard':['torque-38','sidearm','beretta-81'],bodyguard:['p226','usp','glock17'],soldier:['mp5','glock17','uzi'],biker:['torque-38','rata-9','star-bm'],militia:['uzi','star-bm','mp5'],zealot:['uzi','rata-9','uzi'],warlord:['mp5','service']});
+const IRREGULARS=Object.freeze(['militia','zealot']);
 // Who the squad is hired against. Professional is the original encounter.
-export const ENCOUNTER_TIERS=Object.freeze(['street','professional']);
+export const ENCOUNTER_TIERS=Object.freeze(['street','professional',...Object.keys(CREWS)]);
 export const validEncounterTier=tier=>ENCOUNTER_TIERS.includes(tier);
 export const ENEMY_STARTING_ROUNDS=12;
 const weapons=['sidearm','glock17','sidearm','mp5'];
@@ -72,8 +101,8 @@ function streetLoadout(id,index,seed){
 // What their rounds are worth: street crews load junk, only a lieutenant
 // buys clean service rounds; corporate security issues service rounds, and
 // its reinforcements premium.
-function createStreetProfile(index,reinforced,seed){
- const id=reinforced?'gang-soldier':streetCycle[index%streetCycle.length];
+function createStreetProfile(index,reinforced,seed,role=null){
+ const id=role??(reinforced?'gang-soldier':streetCycle[index%streetCycle.length]);
  const template=streetArchetypes.find(p=>p.id===id);
  // Reinforcements arrive with the crude SMG, never the professional MP5K.
  const model=reinforced?'rata-9':streetLoadout(id,index,seed);
@@ -82,8 +111,29 @@ function createStreetProfile(index,reinforced,seed){
  const bodySlots={equipment:{['weapons:'+model]:model==='rata-9'?'hands':'holster'},consumables:{rounds:'vest',keycards:'pockets',medkit:'belt'}};
  return {bodySlots,profile:{...template,attributes:{...template.attributes}},inventory:{equipment:[{group:'weapons',id:model,quantity:1}],weaponConditions:{[model]:[condition]},rounds:lieutenant?8:id==='thug'?4:6,roundsCaliber:weaponDefinition(model).caliber,roundsQuality:lieutenant?'standard':'surplus',keycards:lieutenant?1:0,medkits:lieutenant?1:0}};
 }
-export function createEnemyProfile(index,{role='baseline',tier='professional',seed=0}={}){
+function createCrewProfile(crew,index,reinforced,seed){
+ const pattern=CREWS[crew],post=reinforced?pattern[1]:pattern[index%pattern.length];
+ // A large warband repeats its pattern, but it only has one boss.
+ const id=post==='warlord'&&index>0?'militia':post;
+ if(id==='lieutenant')return createStreetProfile(index,false,seed,id);
+ const template=CREW_ENEMY_PROFILES.find(p=>p.id===id);
+ // The elite roster keeps its own loadout for that post.
+ if(!template)return buildEnemyProfile(archetypes.findIndex(p=>p.id===id));
+ const models=CREW_WEAPONS[id],model=models[streetDraw(seed,index,2)%models.length];
+ const long=weaponDefinition(model).category==='smgs',outlaw=isUnderworld(id)||IRREGULARS.includes(id);
+ const condition=id==='warlord'?inBand(STREET_CONDITION.lieutenant,streetDraw(seed,index,0)):outlaw?inBand(STREET_CONDITION['gang-soldier'],streetDraw(seed,index,0)):enemyEquipmentCondition(index);
+ const bodySlots={equipment:{['weapons:'+model]:long?'hands':'holster'},consumables:{rounds:'vest',keycards:'pockets',medkit:'belt'}};
+ return {bodySlots,profile:{...template,attributes:{...template.attributes}},inventory:{equipment:[{group:'weapons',id:model,quantity:1}],weaponConditions:{[model]:[condition]},rounds:id==='soldier'||id==='warlord'?ENEMY_STARTING_ROUNDS:outlaw&&!isUnderworld(id)?8:id==='bodyguard'?10:6,roundsCaliber:weaponDefinition(model).caliber,roundsQuality:outlaw?'surplus':id==='bodyguard'?'premium':'standard',keycards:outlaw?0:1,medkits:id==='warlord'||id==='soldier'&&index%2===1||id==='militia'&&index%4===3?1:0}};
+}
+// A seeded encounter also decides how good each individual is. The tactical
+// detail is picked people: few of them are new to the job.
+export function createEnemyProfile(index,options={}){
+ const made=buildEnemyProfile(index,options),seed=options.seed??0;
+ return made&&seed?{...made,...rollRank((options.tier??'professional')==='professional'?{...made.profile,level:Math.max(3,made.profile.level)}:made.profile,salt=>streetDraw(seed,index,20+salt))}:made;
+}
+function buildEnemyProfile(index,{role='baseline',tier='professional',seed=0}={}){
  if(!Number.isSafeInteger(index)||index<0||!validEncounterTier(tier)||!Number.isSafeInteger(seed))return null;
+ if(Object.hasOwn(CREWS,tier))return createCrewProfile(tier,index,role==='reinforcement',seed);
  if(tier==='street')return createStreetProfile(index,role==='reinforcement',seed);
  // A real reinforcement assignment overrides the baseline patrol cycle.
  // Existing authored/legacy encounters retain their exact prior inventory.

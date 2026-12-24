@@ -827,3 +827,6 @@ body[data-deployment=briefing] #predeployment-screen .briefing-actions #deploy-s
 #fixer-market .nexo-advance-review p{margin:8px 0;line-height:1.45}
 #fixer-market .nexo-advance-review-actions{display:flex;flex-wrap:wrap;gap:8px}
 #fixer-market .nexo-advance-review-actions [data-nexo-advance-sign]{background:#c7a46a;color:#182021;border:1px solid #ebcd95}
+
+#fixer-market .contract-fame{margin:4px 0;padding:4px 8px;border-left:2px solid #c98d4e;color:#e6cfa8;font-size:.88rem;line-height:1.4;font-style:italic}
+#fixer-market .contract-fame[data-fame="redemption"]{border-color:#7fb8a4;color:#c4ddd2}

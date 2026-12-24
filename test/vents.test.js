@@ -3,8 +3,9 @@ import assert from 'node:assert/strict';
 import {makeSim,MAP} from '../src/sim.js';
 import {parseLevel,LEVELS} from '../src/levels.js';
 import blackEnvelope from '../src/maps/black-envelope.json' with {type:'json'};
+// Combat zones are open ground: nobody crawls in, the job is a gunfight.
 test('every map has an air vent between two floor tiles',()=>{
- for(const l of LEVELS){assert.ok(l.vents.length>=1,l.id);for(const v of l.vents)for(const e of v.ends)assert.equal(l.grid[Math.floor(e.y)][Math.floor(e.x)],'.',l.id+' '+v.id);}
+ for(const l of LEVELS.filter(l=>!l.combatZone)){assert.ok(l.vents.length>=1,l.id);for(const v of l.vents)for(const e of v.ends)assert.equal(l.grid[Math.floor(e.y)][Math.floor(e.x)],'.',l.id+' '+v.id);}
 });
 test('crawling through moves the operative to the other grate for 2 AP',()=>{
  const s=makeSim(MAP,{mode:'turns'});s.sealDeployment();const a=s.state.agents[0],[from,to]=s.state.vents[0].ends;

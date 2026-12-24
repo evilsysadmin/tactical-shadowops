@@ -1,0 +1,16 @@
+// Gameplay estimates, not measured firearm accuracy or terminal ballistics.
+// A world unit is not yet a calibrated metre; tune only against playtests.
+const clamp=(value,min,max)=>Math.min(max,Math.max(min,value));
+export const COVER_HIT_PENALTY=35,AIM_BONUS=8;
+// Rounds after the first in one volley drift; an easier weapon drifts less.
+export const recoilPenalty=(handling,round)=>round*(100-handling)*.1;
+export function shotProfile({distance,optimal,handling=50,skill=50,cover='none',crouched=false,aimed=false,round=0,modifier=0}){
+ if(!Number.isFinite(distance)||distance<0||!Number.isFinite(optimal)||optimal<=0)return null;
+ const h=Number.isFinite(handling)?clamp(handling,0,100):50;
+ const s=Number.isFinite(skill)?clamp(skill,0,100):50;
+ const beyond=Math.max(0,distance-optimal);
+ const hitChance=cover==='full'?0:clamp(Math.round(90+(h-50)*.2+(s-50)*.4-distance*1.6-beyond*5-(cover==='partial'?COVER_HIT_PENALTY:0)+(crouched?3:0)+(aimed?AIM_BONUS:0)-recoilPenalty(h,round)+modifier),5,95);
+ // Provisional game rule requested by the player; not a physical claim.
+ const damageMultiplier=clamp(1-beyond*.1,.3,1);
+ return {hitChance,damageMultiplier};
+}

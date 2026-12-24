@@ -43,9 +43,28 @@ export function directionalIdlePose(key,pose,angle,loaded,profileId,family){
  if(!loaded.has(selected))return null;
  return {texture:'premium-idle-'+selected,frame:idleDirection(angle),rotation:0};
 }
-export function idleKeysForSquad(agents){
- return new Set([...KEYS,...equippedWeaponArtKeys(agents)]);
+// Only the elite detail wears the combat uniform: gangs, bikers, site guards,
+// bodyguards and soldiers each have their own clothes. These sheets ship with the game (public/art/enemies)
+// and are requested only when a crew member is on the map.
+const CREW_ART=Object.freeze({thug:'street_thug','gang-soldier':'street_soldier',lieutenant:'street_lieutenant',
+ 'private-guard':'private_guard',bodyguard:'bodyguard',soldier:'soldier',biker:'biker',militia:'militia',zealot:'zealot',warlord:'warlord',
+ 'hotel-staff':'hotel_staff','office-worker':'office_worker','dock-worker':'dock_worker',housekeeper:'housekeeper',secretary:'secretary'});
+export const crewArtKey=profileId=>typeof profileId==='string'&&Object.hasOwn(CREW_ART,profileId)?CREW_ART[profileId]:null;
+export function crewIdleTargets(root=(import.meta.env?.BASE_URL||'/')+'art/enemies'){
+ return Object.values(CREW_ART).map(key=>({key,url:root+'/'+key+'_idle_8.webp'}));
+}
+// The legacy atlas only draws a uniformed guard, so one authored stance also
+// covers walking, falling and lying on the floor. `fall` runs from 0 to 1.
+export function crewGuardPose(profileId,angle,loaded,{down=false,fall=null}={}){
+ const key=crewArtKey(profileId);
+ if(!key||!loaded.has(key))return null;
+ const lying=fall!==null&&fall<1?Math.max(0,fall):down?1:0;
+ return {texture:'premium-idle-'+key,frame:idleDirection(angle),rotation:lying*Math.PI/2};
+}
+export function idleKeysForSquad(actors){
+ return new Set([...KEYS,...equippedWeaponArtKeys(actors),...(actors??[]).map(a=>crewArtKey(a?.profile?.id)).filter(Boolean)]);
 }
 export function loadDirectionalIdle(scene,base,loaded,agents=[],ImageClass=globalThis.Image){
- return createDirectionalArtLoader(scene,{targets:directionalIdleTargets(base),loaded,prefix:'premium-idle-',framesFor:idleAtlasFrames,keysForSquad:idleKeysForSquad,agents,ImageClass});
+ const targets=directionalIdleTargets(base);
+ return createDirectionalArtLoader(scene,{targets:targets.length?[...targets,...crewIdleTargets()]:[],loaded,prefix:'premium-idle-',framesFor:idleAtlasFrames,keysForSquad:idleKeysForSquad,agents,ImageClass});
 }

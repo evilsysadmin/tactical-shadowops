@@ -1,0 +1,457 @@
+{
+ "id": "villa-v1",
+ "name": "Chalé privado",
+ "title": "CHALÉ PRIVADO",
+ "subtitle": "Salón abierto, servicio y escoltas",
+ "button": "select-villa",
+ "bestKey": "tactical-shadowops.villa.best.v1",
+ "intel": {
+  "x": 17,
+  "y": 1,
+  "room": "Biblioteca"
+ },
+ "objectiveRoom": "Despacho",
+ "exitRoom": "Jardín",
+ "patrols": [
+  [
+   [
+    8,
+    5
+   ],
+   [
+    18,
+    5
+   ],
+   [
+    18,
+    9
+   ],
+   [
+    8,
+    9
+   ]
+  ],
+  [
+   [
+    12,
+    1
+   ],
+   [
+    12,
+    3
+   ],
+   [
+    8,
+    3
+   ],
+   [
+    8,
+    1
+   ]
+  ],
+  [
+   [
+    14,
+    1
+   ],
+   [
+    18,
+    1
+   ],
+   [
+    18,
+    3
+   ],
+   [
+    14,
+    3
+   ]
+  ],
+  [
+   [
+    8,
+    11
+   ],
+   [
+    12,
+    11
+   ],
+   [
+    12,
+    13
+   ],
+   [
+    8,
+    13
+   ]
+  ],
+  [
+   [
+    1,
+    9
+   ],
+   [
+    6,
+    9
+   ]
+  ]
+ ],
+ "vents": [
+  {
+   "id": "vent-villa",
+   "a": [
+    1,
+    13
+   ],
+   "b": [
+    18,
+    11
+   ],
+   "rooms": [
+    "Garaje",
+    "Despacho"
+   ]
+  }
+ ],
+ "security": {
+  "sensors": [
+   {
+    "id": "sensor-salon",
+    "x": 18.6,
+    "y": 7.5,
+    "facing": 180,
+    "sweep": 0.4,
+    "period": 6,
+    "range": 5,
+    "arc": 0.34
+   }
+  ],
+  "terminals": [
+   {
+    "id": "terminal-villa",
+    "x": 12.5,
+    "y": 11.4,
+    "room": "Vestidor",
+    "links": [
+     "sensor-salon"
+    ]
+   }
+  ],
+  "computers": [
+   {
+    "id": "computer-library",
+    "x": 14.5,
+    "y": 1.4,
+    "room": "Biblioteca"
+   }
+  ],
+  "alarms": [
+   {
+    "id": "alarm-salon",
+    "x": 18.6,
+    "y": 5.5,
+    "room": "Salón"
+   }
+  ],
+  "breakers": [
+   {
+    "id": "breaker-villa",
+    "x": 1.5,
+    "y": 11.4,
+    "room": "Garaje",
+    "zones": [
+     "office"
+    ]
+   }
+  ],
+  "locks": [
+   [
+    16,
+    10
+   ]
+  ]
+ },
+ "rooms": [
+  {
+   "x": 3.5,
+   "y": 4.45,
+   "text": "01 / JARDÍN"
+  },
+  {
+   "x": 10.4,
+   "y": 3.45,
+   "text": "02 / COCINA"
+  },
+  {
+   "x": 16.4,
+   "y": 3.45,
+   "text": "03 / BIBLIOTECA"
+  },
+  {
+   "x": 13,
+   "y": 7.4,
+   "text": "04 / SALÓN"
+  },
+  {
+   "x": 3.5,
+   "y": 11.5,
+   "text": "05 / GARAJE"
+  },
+  {
+   "x": 10.4,
+   "y": 11.5,
+   "text": "06 / VESTIDOR"
+  },
+  {
+   "x": 16.4,
+   "y": 11.5,
+   "text": "07 / DESPACHO"
+  }
+ ],
+ "zones": [
+  {
+   "kind": "concrete",
+   "x": 0,
+   "y": 0,
+   "w": 8,
+   "h": 15
+  },
+  {
+   "kind": "office",
+   "x": 7,
+   "y": 4,
+   "w": 13,
+   "h": 7
+  },
+  {
+   "kind": "archive",
+   "x": 13,
+   "y": 0,
+   "w": 7,
+   "h": 5
+  },
+  {
+   "kind": "archive",
+   "x": 13,
+   "y": 10,
+   "w": 7,
+   "h": 5
+  }
+ ],
+ "floor": "service",
+ "lights": [
+  {
+   "x": 3,
+   "y": 3,
+   "color": "#8fb0c9",
+   "radius": 3,
+   "strength": 0.24,
+   "zone": "concrete"
+  },
+  {
+   "x": 3,
+   "y": 8,
+   "color": "#8fb0c9",
+   "radius": 2.6,
+   "strength": 0.22,
+   "zone": "concrete"
+  },
+  {
+   "x": 10.5,
+   "y": 2,
+   "color": "#ffe2b6",
+   "radius": 2.8,
+   "strength": 0.3,
+   "zone": "service"
+  },
+  {
+   "x": 16.5,
+   "y": 2,
+   "color": "#ffc27a",
+   "radius": 2.8,
+   "strength": 0.34,
+   "zone": "archive"
+  },
+  {
+   "x": 10,
+   "y": 7,
+   "color": "#ffd49a",
+   "radius": 3.4,
+   "strength": 0.36,
+   "zone": "office"
+  },
+  {
+   "x": 16,
+   "y": 7,
+   "color": "#ffd49a",
+   "radius": 3.4,
+   "strength": 0.36,
+   "zone": "office"
+  },
+  {
+   "x": 3.5,
+   "y": 12,
+   "color": "#d9c3a1",
+   "radius": 2.6,
+   "strength": 0.3,
+   "zone": "concrete"
+  },
+  {
+   "x": 10.5,
+   "y": 12,
+   "color": "#e8b7d9",
+   "radius": 2.6,
+   "strength": 0.24,
+   "zone": "service"
+  },
+  {
+   "x": 16.5,
+   "y": 12,
+   "color": "#ffcf8f",
+   "radius": 2.8,
+   "strength": 0.38,
+   "zone": "archive"
+  }
+ ],
+ "interior": {
+  "rugs": [
+   {
+    "x": 9,
+    "y": 6,
+    "w": 9,
+    "h": 3,
+    "color": "#5a3340"
+   },
+   {
+    "x": 15,
+    "y": 11,
+    "w": 3,
+    "h": 2,
+    "color": "#4a3a24"
+   }
+  ],
+  "markings": [],
+  "details": [
+   {
+    "x": 4,
+    "y": 12,
+    "kind": "loadingBay"
+   },
+   {
+    "x": 1,
+    "y": 5,
+    "kind": "grille"
+   }
+  ]
+ },
+ "grid": [
+  "####################",
+  "#E.....#.....#.....#",
+  "#......+..F..+..F..#",
+  "#..F...#.....#.....#",
+  "#......###+#####+###",
+  "#......#...........#",
+  "#..F...+..F.....F..#",
+  "#......#...........#",
+  "#......#..F.....F..#",
+  "#......#...........#",
+  "##+#######+#####+###",
+  "#......#.....#.....#",
+  "#.F..F.+..F..+..D..#",
+  "#......#.....#F...F#",
+  "####################"
+ ],
+ "furniture": [
+  {
+   "x": 10,
+   "y": 2,
+   "frame": "desk",
+   "w": 0.86,
+   "h": 0.7
+  },
+  {
+   "x": 16,
+   "y": 2,
+   "frame": "desk",
+   "w": 0.86,
+   "h": 0.7
+  },
+  {
+   "x": 3,
+   "y": 3,
+   "frame": "crate",
+   "w": 0.8,
+   "h": 0.75
+  },
+  {
+   "x": 3,
+   "y": 6,
+   "frame": "crate",
+   "w": 0.8,
+   "h": 0.75
+  },
+  {
+   "x": 10,
+   "y": 6,
+   "frame": "lowCabinet",
+   "w": 0.8,
+   "h": 0.8
+  },
+  {
+   "x": 16,
+   "y": 6,
+   "frame": "lowCabinet",
+   "w": 0.8,
+   "h": 0.8
+  },
+  {
+   "x": 10,
+   "y": 8,
+   "frame": "lowCabinet",
+   "w": 0.8,
+   "h": 0.8
+  },
+  {
+   "x": 16,
+   "y": 8,
+   "frame": "lowCabinet",
+   "w": 0.8,
+   "h": 0.8
+  },
+  {
+   "x": 2,
+   "y": 12,
+   "frame": "crate",
+   "w": 0.8,
+   "h": 0.75
+  },
+  {
+   "x": 5,
+   "y": 12,
+   "frame": "crate",
+   "w": 0.8,
+   "h": 0.75
+  },
+  {
+   "x": 10,
+   "y": 12,
+   "frame": "desk",
+   "w": 0.86,
+   "h": 0.7
+  },
+  {
+   "x": 14,
+   "y": 13,
+   "frame": "cabinet",
+   "w": 0.48,
+   "h": 0.82
+  },
+  {
+   "x": 18,
+   "y": 13,
+   "frame": "cabinet",
+   "w": 0.48,
+   "h": 0.82
+  }
+ ]
+}

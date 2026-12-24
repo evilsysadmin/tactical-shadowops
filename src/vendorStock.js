@@ -1,6 +1,6 @@
 import {nexoCanOffer,nexoItemTier,nexoTrustTier,recordNexoOutcome,nexoDeliveryDraw} from './nexoReputation.js';
 import {STARTER_WEAPON,weaponDefinition} from './loadout.js';
-import {NEXO_WEAPON_CATALOG} from './armoryEconomy.js';
+import {NEXO_WEAPON_CATALOG,weaponPrice} from './armoryEconomy.js';
 import {ACCESSORIES} from './accessoryCatalog.js';
 import {AMMO_LOTS,LEGACY_AMMO_LOTS,ammoLotId,ammoLotProfile} from './ammunitionCatalog.js';
 // Fictional shop supply, independent of player inventory. It changes only
@@ -53,6 +53,21 @@ export const NEXO_SHELF=Object.freeze({
  accessories:Object.freeze([[0,1],[1,1],[1,2],[1,2]]),
  ammo:Object.freeze([[1,2],[1,2],[2,3],[2,3]])
 });
+// Nexo deals in third-rate goods. Something decent turns up now and then; for
+// more than that a crew needs better contacts (brokers.js).
+const NEXO_TIER_WEIGHT=Object.freeze([1,.7,.2,.07]);
+// What a used gun costs next to a new one. Deliberately above anything a buyer
+// pays, so buying worn, repairing and reselling never becomes a business.
+export const usedPriceShare=condition=>.5+condition*.005;
+// Seventies and eighties iron, with the miles to show for it. Anything newer
+// comes from somebody else.
+const TOO_MODERN=new Set(['service','usp','mp7','p90']);
+// Each model on today's counter has one state and a price to match it.
+export function nexoUsedUnit(wallet,id){
+ const index=NEXO_WEAPON_CATALOG.findIndex(w=>w.id===id);if(index<0)return null;
+ const settled=Number.isSafeInteger(wallet?.settled)&&wallet.settled>=0?wallet.settled:0,condition=36+Math.floor(nexoDeliveryDraw(settled+1,900+index)*33);
+ return {condition,price:Math.ceil(weaponPrice(id)*usedPriceShare(condition))};
+}
 const span=([min,max],draw)=>min+Math.floor(draw*(max-min+1));
 function drawShelf(tier,run,salt,calibers=[]){
  const shelf={};let k=0;
@@ -64,7 +79,7 @@ function drawShelf(tier,run,salt,calibers=[]){
   // an odd caliber turns up only now and then.
   const relevant=new Set([...calibers,...Object.keys(shelf.weapons??{}).map(id=>weaponDefinition(id)?.caliber)]);
   const relevance=item=>group!=='ammo'||relevant.has(ammoLotProfile(item.id).caliber)?1:.05;
-  const pool=items.filter(item=>nexoItemTier(group,item.id)<=tier).map(item=>({id:item.id,weight:(nexoItemTier(group,item.id)===3?.5:1)*relevance(item)}));
+  const pool=items.filter(item=>nexoItemTier(group,item.id)<=tier&&!TOO_MODERN.has(item.id)).map(item=>({id:item.id,weight:NEXO_TIER_WEIGHT[group==='ammo'?0:nexoItemTier(group,item.id)]*relevance(item)*(group==='ammo'&&nexoItemTier(group,item.id)===3?.5:1)}));
   for(let n=span(NEXO_SHELF[group][tier],draw());n>0&&pool.length;n--){
    let pick=draw()*pool.reduce((a,b)=>a+b.weight,0),index=0;
    while(index<pool.length-1&&(pick-=pool[index].weight)>=0)index++;

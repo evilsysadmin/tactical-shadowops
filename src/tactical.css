@@ -1575,3 +1575,6 @@ svg[hidden]{display:none}
 #move-preview :is(.readout-cost,.readout-distance,.readout-remaining,.readout-quiet){white-space:nowrap}
 /* Stock counts wrap between counts, never inside one. */
 .stock-count{white-space:nowrap}
+
+.contract-fame{margin:4px 0;padding:4px 8px;border-left:2px solid #c98d4e;color:#e6cfa8;font-size:12px;line-height:1.4;font-style:italic}
+.contract-fame[data-fame="redemption"]{border-color:#7fb8a4;color:#c4ddd2}

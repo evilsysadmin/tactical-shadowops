@@ -18,8 +18,9 @@ export function marketInventory(wallet,category,filter='all',sort='catalog'){
  });
  if(sort==='availability')items.sort((a,b)=>vendorQuantity(wallet,'weapons',b.id)-vendorQuantity(wallet,'weapons',a.id));
  if(sort==='price-asc'||sort==='price-desc'){
-  const direction=sort==='price-asc'?1:-1;
-  items.sort((a,b)=>direction*(weaponReferenceValue(a.id)-weaponReferenceValue(b.id)));
+  // Order by the figure on the tag: today's used price, or the reference value.
+  const direction=sort==='price-asc'?1:-1,shown=id=>equipmentUnitTradePlan(wallet,'weapons',id,'buy').price??weaponReferenceValue(id);
+  items.sort((a,b)=>direction*(shown(a.id)-shown(b.id)));
  }
  return items;
 }

@@ -9,7 +9,7 @@ import {mercenaryBoard,campaignLocked,campaignLockedBrief} from './mercenaryCamp
 import {storyDossierCopy,clientDossierCopy,narrativeSignal,createClientHistory,contractOutcomeTransmission} from './mercenaryDossiers.js';
 import {visibleRescue,rescueAtPoint,rescueFieldOrders,drawRescueTarget} from './rescueField.js';
 import {unmetContractRequirements} from './mercenaryContractRequirements.js';
-import {SIDE_JOBS,sideJobOffers,recommendedSideJob,sideJobQuote,sideJobClosure,sideJobConflict,sideJobConflictWarning} from './mercenarySideJobs.js';
+import {SIDE_JOBS,sideJobOffers,featuredSideJobs,recommendedSideJob,sideJobQuote,sideJobClosure,sideJobConflict,sideJobConflictWarning} from './mercenarySideJobs.js';
 import {resolveSideJobSelection,sideJobLaunchUrl,sideJobSaveMatches,sideJobSettlement} from './mercenaryMissionContext.js';
 import {isLegacyRealtimeSave,archiveLegacyRealtime} from './legacyRealtimeSave.js';
 import {sessionLocked,verifySessionNavigation} from './sessionSuspension.js';
@@ -20,7 +20,7 @@ import {renderContainerOrganizer} from './inventoryContainerView.js';
 import {fieldActorTarget} from './fieldActorTarget.js';
 import {renderTransferControls} from './carriedLootTransferView.js';
 import {createLootDialog} from './lootDialog.js';
-import {weaponDisplaySummary,attackDisplayOutcome,attackBlockLabel,attackMarkerLabel} from './weaponDisplay.js';
+import {weaponDisplaySummary,attackChanceLabel,attackDisplayOutcome,attackBlockLabel,attackMarkerLabel} from './weaponDisplay.js';
 import {AIM_ZONES} from './aimedShot.js';
 import {guardDisrupted} from './guardDisruption.js';
 import {aimTargetReadout,aimEffectReadout,aimOutcomeBreakdown} from './aimTargetReadout.js';
@@ -51,7 +51,7 @@ import {renderSquadStock} from './squadStockView.js';
 import {createNexoServices} from './nexoServices.js';
 import {fixerTradeReply,showFixerReaction} from './fixerDialogue.js';
 import {jammerDeploymentPlan,tradeJammers,jammerRecoveryEvidence,lootedJammerRecovery} from './gadgetStock.js';
-import {commitHelixChoice,acceptSideJobAdvance,cancelSideJobAdvance,lostContractRecoveryStatus,recoverLostContract,corruptContractRecoveryStatus,recoverCorruptContract,tradeJammerStock,identifyEquipmentUnit,maintainEquipmentUnit,renameEquipmentUnit,tagEquipmentUnit,upgradeEquipmentUnit,convertEquipmentCaliber,quoteMercenaryTreatment,treatMercenary,readMercenaryClinicPatients,quoteStoredCompanyHire,signStoredCompanyHire,readCompanyBriefing,readEconomy,buyReconnaissance,beginEconomyRunWithStock,settleEconomyRun,initializeEconomyLicenses,buyEquipmentUnit,buyNexoSpecialEdition,sellEquipmentUnit,sellWeaponUnit,buyStockLots,sellStockLots} from './economy.js';
+import {commitHelixChoice,acceptSideJobAdvance,cancelSideJobAdvance,lostContractRecoveryStatus,recoverLostContract,corruptContractRecoveryStatus,recoverCorruptContract,tradeJammerStock,identifyEquipmentUnit,maintainEquipmentUnit,renameEquipmentUnit,tagEquipmentUnit,upgradeEquipmentUnit,convertEquipmentCaliber,quoteMercenaryTreatment,treatMercenary,readMercenaryClinicPatients,quoteStoredCompanyHire,signStoredCompanyHire,readCompanyBriefing,readEconomy,buyReconnaissance,beginEconomyRunWithStock,settleEconomyRun,initializeEconomyLicenses,buyEquipmentUnit,buyNexoSpecialEdition,tradeWithBroker,sellEquipmentUnit,sellWeaponUnit,buyStockLots,sellStockLots} from './economy.js';
 import {createStockView} from './stockView.js';
 import {createAccessoryMarketView} from './accessoryMarketView.js';
 import {readAudioPreferences,writeAudioPreferences,audioChannelEnabled} from './audioPreferences.js';
@@ -87,7 +87,7 @@ import {AP_COST} from './turns.js';
 import {showClinicPhoto} from './clinicPhoto.js';
 import {mountHideoutDock,paintDockAvatar} from './hideoutDock.js';
 import {stampDeploymentTraits} from './deploymentTraits.js';
-import {barkFor,BARK_SECONDS} from './barks.js';
+import {barkFor,BARK_SECONDS,civilianBark} from './barks.js';
 import {guardThreatState,dashedArcs,guardReachLabel} from './guardThreatVisual.js';
 import {enemyEffectiveRange} from './enemyGameDamage.js';
 import {PERKS} from './perks.js';
@@ -138,10 +138,18 @@ import {drawDoor,refreshBeacon,ambientPulse,drawBodySearchMarker,knownObjectiveL
 import {drawSecurityHardware} from './securityArt.js';
 import {drawVentHatch,ventEndpointRole} from './ventArt.js';
 import {DEFAULT_SPRITE_BASE,loadPremium,actorPose,actorKey,fitFrame,atlasFrame,applyActorFrame} from './sprites.js';
-import {loadDirectionalIdle,directionalIdlePose} from './directionalIdle.js';
+import {loadDirectionalIdle,directionalIdlePose,crewGuardPose} from './directionalIdle.js';
 import {loadDirectionalWalk,directionalWalkPose} from './directionalWalk.js';
 import {loadDirectionalAim,directionalAimPose,weaponPoseClass} from './directionalAim.js';
 import {encounterTier,encounterSeed} from './encounterTier.js';
+import {siteCivilians} from './civilians.js';
+import {rivalLabel} from './enemyRanks.js';
+import {coverLabel,drawCoverShield} from './coverSpot.js';
+import {createBrokerMarket} from './brokerMarketView.js';
+import {newBrokers} from './brokers.js';
+import './brokerMarket.css';
+import {coverMeLabel,guardPinned} from './coverMe.js';
+import {fameElement,isBrute} from './companyFame.js';
 import {crewWording} from './crewWording.js';
 import {freeOperationLock,freeOperationLockLabel} from './scenarioAccess.js';
 import {takeLaunchParams,launchUrl,rememberLaunch,goToUrl,navigateWithParams,launchSource} from './launchParams.js';
@@ -188,7 +196,7 @@ const sideJobAllowed=wallet=>{
 };
 const refreshPreparationCareer=m=>applyPreparationCareer(m,career,{campaignRecord,campaignStage,mercenaryWallet:sideJob?readEconomy(deploymentStorage()):null});
 // Reputation is read when the mission is built; a saved snapshot keeps its own guards.
-const missionEncounter=()=>{let wallet=null;try{wallet=readEconomy(deploymentStorage());}catch{}return {encounterTier:encounterTier({campaignStage,followup:followupId,sideJob,reputation:wallet?.mercenary?.reputation??0}),encounterSeed:encounterSeed(scenario.id,opCode,wallet?.issued??0)};};
+const missionEncounter=()=>{let wallet=null;try{wallet=readEconomy(deploymentStorage());}catch{}return {encounterTier:encounterTier({scenario:scenario.id,campaignStage,followup:followupId,sideJob,reputation:wallet?.mercenary?.reputation??0}),encounterSeed:encounterSeed(scenario.id,opCode,wallet?.issued??0),civilians:campaignStage===null&&!followupId?siteCivilians(scenario.id,{carrier:sideJob?.intelCarrier===true}):[]};};
 const createMission=()=>{const m=scenario.make({mode:'turns',code:opCode,extraction,security,rescue:sideJob?.rescue,contractRequiresIntel:sideJob?.requiresIntel===true,...missionEncounter()});prepareStarterDeployment(m);if(bindRosterToMission(m,loadedRoster)){refreshPreparationCareer(m);}m.state.difficulty=difficulty;return m;};
 let briefing=true,selectingMission=!sideSelection.requested&&campaignStage===null&&!followupId,economyRun=null;
 let fieldWeaponIdentities=null;
@@ -376,8 +384,9 @@ loadOperativePortraits();
 const hoverQueue=makeHoverQueue();
 let movePreview=null,destinationCover=null,destinationSight=null,destinationCamera=null,attackPreview=null,previewStamp='',touchCandidate=null,previewLabel;
 function setFieldCursor(value='default'){const field=el('game');if(field.dataset.cursor!==value)field.dataset.cursor=value;}
+let coverHover=null,coverMeMode=false,coverMePlan=null;
 let objectLabel,objectPoint=null,objectiveLabels={};
-function clearPreview(){objectPoint=null;objectLabel?.setVisible(false);hoverQueue.clear();setFieldCursor();movePreview=null;destinationCover=null;destinationSight=null;destinationCamera=null;attackPreview=null;previewStamp='';touchCandidate=null;smokeAim=null;if(previewLabel)previewLabel.setVisible(false);const node=el('move-preview');node.hidden=true;node.textContent='';}
+function clearPreview(){coverHover=null;coverMePlan=null;objectPoint=null;objectLabel?.setVisible(false);hoverQueue.clear();setFieldCursor();movePreview=null;destinationCover=null;destinationSight=null;destinationCamera=null;attackPreview=null;previewStamp='';touchCandidate=null;smokeAim=null;if(previewLabel)previewLabel.setVisible(false);const node=el('move-preview');node.hidden=true;node.textContent='';}
 function previewAvailable(){return !briefing&&sim.state.mode==='turns'&&sim.state.phase==='active'&&sim.state.turn.stage==='player'&&!panMode;}
 function movePreviewAvailable(){return !briefing&&!panMode&&sim.canOrderMove();}
 // Halt: an amber ring and a stop sign over the guard while it holds fire;
@@ -445,7 +454,9 @@ function hoverField(x,y,alt=false){
  if(actor?.kind==='ally'){clearPreview();setFieldCursor('select');return;}
  const enemy=actor?.kind==='enemy'?actor.index:-1;
  if(!(enemy>=0?previewAvailable():movePreviewAvailable())){setFieldCursor();return;}
- const plan=updatePreview(x,y);
+ const cover=enemy>=0?null:sim.previewCoverAt(x,y,observedGuards(sim)),plan=cover?.ok?updatePreview(cover.x,cover.y):updatePreview(x,y);
+ coverHover=cover;coverMePlan=coverMeMode&&enemy<0?sim.previewCoverMe(cover?.ok?cover.x:x,cover?.ok?cover.y:y,observedGuards(sim)):null;
+ if(coverMePlan){el('move-preview').textContent=coverMeLabel(coverMePlan,sim.state.agents);setFieldCursor(coverMePlan.ok?'move':'blocked');return;}
  setFieldCursor(!plan?.ok?'blocked':enemy>=0?'attack':'move');
 }
 const fireMenu=el('fire-menu');
@@ -532,7 +543,7 @@ const ACTION_REASONS={empty:'Sin botiquín',already:'Ya vas disfrazado',none:'Fu
 function menuButton(parent,label,detail,ok,run,data={}){
  const button=document.createElement('button');button.type='button';button.className='context-action';button.setAttribute('aria-disabled',String(!ok));Object.assign(button.dataset,data);button.dataset.label=label;button.dataset.detail=detail;button.title=label+' · '+detail;button.setAttribute('aria-label',label+'. '+detail);
  const icon=document.createElementNS('http://www.w3.org/2000/svg','svg');icon.setAttribute('viewBox','0 0 24 24');icon.setAttribute('aria-hidden','true');
- const kind=data.mode?'fire':({'rescue-escort':'person','rescue-treatment':'interact',door:'door','hack-device':'interact',takedown:'stealth',drop:'move',drag:'move',carry:'move','set-down':'move',search:'search',disguise:'stealth',reload:'reload',vent:'move',stash:'stealth',enter:'stealth',exit:'move'}[data.action]||(/abrir|cerrar|puerta/i.test(label)?'door':/hack/i.test(label)?'hack':/seleccionar/i.test(label)?'person':/disparar|atacar/i.test(label)?'fire':/agacharse|levantarse/i.test(label)?'stance':/detener/i.test(label)?'stop':/mover/i.test(label)?'move':'interact'));
+ const kind=data.mode?'fire':({'rescue-escort':'person','rescue-treatment':'interact',door:'door','hack-device':'interact',takedown:'stealth',subdue:'stealth',frisk:'search',drop:'move',drag:'move',carry:'move','set-down':'move',search:'search',disguise:'stealth',reload:'reload',vent:'move',stash:'stealth',enter:'stealth',exit:'move'}[data.action]||(/abrir|cerrar|puerta/i.test(label)?'door':/hack/i.test(label)?'hack':/seleccionar/i.test(label)?'person':/disparar|atacar/i.test(label)?'fire':/agacharse|levantarse/i.test(label)?'stance':/detener/i.test(label)?'stop':/mover/i.test(label)?'move':'interact'));
  const paths={fire:'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 1v4m0 14v4M1 12h4m14 0h4"/>',move:'<path d="M12 3v18M3 12h18M12 3l-3 3m3-3 3 3M21 12l-3-3m3 3-3 3M12 21l-3-3m3 3 3-3M3 12l3-3m-3 3 3 3"/>',stance:'<circle cx="12" cy="5" r="2"/><path d="m9 10 3-2 3 2-2 4h-4zm0 4-3 6m7-6 4 6M3 21h18"/>',stop:'<rect x="5" y="5" width="14" height="14" rx="2"/>',door:'<path d="M5 21V4l13-2v19M5 21h15M10 12h.01"/>',hack:'<rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8m-4-4v4m-5-9 3-3 2 2 3-4"/>',stealth:'<path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z"/><circle cx="12" cy="12" r="2.5"/><path d="m4 4 16 16"/>',person:'<circle cx="12" cy="7" r="3"/><path d="M5 21v-2a7 7 0 0 1 14 0v2z"/>',search:'<circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5M8 10h5m-2.5-2.5v5"/>',reload:'<path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.5 9a7 7 0 0 1 12-2L20 12M4 12l2.5 5a7 7 0 0 0 12-2"/>',interact:'<path d="M12 3v18M3 12h18"/>'};icon.innerHTML=paths[kind]||paths.interact;
  const text=document.createElement('span');text.className='context-action-label';text.textContent=label+' · '+detail;button.append(icon,text);
  const hint=el('fire-menu-weapon');button.addEventListener('mouseenter',()=>{hint.textContent=label+'\n'+detail;});button.addEventListener('focus',()=>{hint.textContent=label+'\n'+detail;});
@@ -542,9 +553,19 @@ function contextActions(index,wx,wy){
  const s=sim.state,turns=s.mode==='turns',out=[],near=(p,r)=>Math.hypot(p.x-wx,p.y-wy)<r,enemy=enemyAt(wx,wy);
  const detail=(plan,text)=>[text,turns&&plan.ap?plan.ap+' AP':'',plan.ok?'':ACTION_REASONS[plan.reason]||'No disponible'].filter(Boolean).join(' · ');
  const commit=fn=>()=>{clearPreview();const ok=fn();tone(ok?300:125);sync();};
+ const coverPlan=sim.previewFindCover(observedGuards(sim));
+ if(coverPlan){
+  const label=coverPlan.ok?(coverPlan.cover==='full'?'Cobertura total':'Cobertura parcial')+(turns?' · '+coverPlan.cost+' AP':''):'Sin cobertura mejor frente a amenazas visibles';
+  out.push({id:'find-cover',label:'Buscar cobertura',detail:label,ok:coverPlan.ok,run:commit(()=>sim.findCover(observedGuards(sim)))});
+ }
  const out_of_reach=plan=>({...plan,ok:false,reason:'none'});
  const td=sim.previewTakedown(index);
  if(enemy>=0&&td){const mine=td.guard===enemy;out.push({id:'takedown',label:'Derribo silencioso',detail:detail(mine?td:out_of_reach(td),'Ruido '+td.noiseRadius.toFixed(2)+' u'),ok:td.ok&&mine,run:commit(()=>sim.takedown(index))});}
+ const bystander=(s.civilians??[]).findIndex(c=>near(c,.6)&&squadObservesGuard(sim,c));
+ if(bystander>=0){
+  const c=s.civilians[bystander],held=c.mode==='subdued',plan=held?sim.previewFrisk(index):sim.previewSubdue(index);
+  if(plan&&!(held&&c.searched)){const mine=plan.civilian===bystander;out.push({id:held?'frisk':'subdue',label:held?'Registrar civil':'Reducir civil',detail:detail(mine?plan:out_of_reach(plan),held?c.profile.name:c.profile.name+' · sin herirlo'),ok:plan.ok&&mine,run:commit(()=>held?sim.frisk(index):sim.subdue(index))});}
+ }
  const dragPlan=sim.previewDrag(index),hidePlan=sim.previewHide(index);
  const bodies=s.guards.map((g,i)=>({g,i})).filter(({g})=>g.hp===0&&!g.stashed&&g.draggedBy==null&&squadObservesGuard(sim,g)&&near(g,.5)).sort((p,q)=>Math.hypot(p.g.x-wx,p.g.y-wy)-Math.hypot(q.g.x-wx,q.g.y-wy));
  const body=bodies[0]?.i??-1;
@@ -587,7 +608,7 @@ function openContextMenu(wx,wy,clientX,clientY){
  const reasons={range:'Fuera de alcance',blocked:'Visión bloqueada',budget:'AP insuficientes',ammo:'Munición insuficiente',reserved:'Munición reservada para Overwatch'};
  if(enemy>=0&&previewAvailable()&&sim.previewAttack(enemy))for(const mode of weapon.modes){
   const plan=sim.previewAttack(enemy,mode);if(!plan)continue;
-  menuButton(options,FIRE_MODES[mode].label,(isUnidentifiedSlot(a.loadout.slots[a.loadout.activeSlot])?'Acierto desconocido':plan.hitChance+'% acierto')+' · '+plan.ap+' AP · '+plan.rounds+' balas · '+attackDisplayOutcome(plan,isUnidentifiedSlot(a.loadout.slots[a.loadout.activeSlot]))+(!plan.ok?' · '+reasons[plan.reason]:''),plan.ok,()=>{const ok=sim.attack(enemy,mode);tone(ok?480:125);sync();},{mode});
+  menuButton(options,FIRE_MODES[mode].label,(isUnidentifiedSlot(a.loadout.slots[a.loadout.activeSlot])?'Acierto desconocido':attackChanceLabel(plan))+' · '+plan.ap+' AP · '+plan.rounds+' balas · '+attackDisplayOutcome(plan,isUnidentifiedSlot(a.loadout.slots[a.loadout.activeSlot]))+(!plan.ok?' · '+reasons[plan.reason]:''),plan.ok,()=>{const ok=sim.attack(enemy,mode);tone(ok?480:125);sync();},{mode});
  }
  if(enemy>=0&&sim.state.mode==='realtime')for(const mode of weapon.modes){
   const detail=mode==='single'?'Un disparo':mode==='burst'?'Hasta 3 disparos':'Fuego continuo';
@@ -607,6 +628,8 @@ function openContextMenu(wx,wy,clientX,clientY){
   menuButton(actions,'Disparar aquí',firePlan?.ok?firePlan.distance.toFixed(1)+' u · '+firePlan.ap+' AP · 1 bala':fireReason,!!firePlan?.ok,()=>{const ok=sim.fireAt(wx,wy);tone(ok?480:125);sync();},{action:'suppress'});}
   const movePlan=sim.state.mode==='turns'?sim.previewMove(wx,wy,true):null;
   menuButton(actions,movePlan?.partial?'Avanzar hasta el límite de AP':'Mover aquí',movePlan?(movePlan.ok?movePlan.ap+' AP · '+movePlan.distance.toFixed(1)+' u':movePlan.reason):'Ordenar al operativo seleccionado',(sim.state.mode!=='turns'||!!movePlan?.ok),()=>{const ok=sim.order(wx,wy,false,true);tone(ok?390:125);sync();},{action:'move'});
+  const pairSpot=sim.previewCoverAt(wx,wy,observedGuards(sim)),px=pairSpot?.ok?pairSpot.x:wx,py=pairSpot?.ok?pairSpot.y:wy,pair=observedGuards(sim).some(g=>g.hp>0)?sim.previewCoverMe(px,py,observedGuards(sim)):null;
+  if(pair)menuButton(actions,'Cúbreme hasta aquí',coverMeLabel(pair,sim.state.agents).replace(/^Cúbreme(:| ·) /,''),pair.ok,()=>{const ok=sim.coverMe(px,py,observedGuards(sim));tone(ok?480:125);sync();},{action:'cover-me'});
   if(sim.state.mode==='realtime')menuButton(actions,'Detener al equipo','Cancelar movimiento y fuego automáticos',true,()=>{sim.stop();sync();},{action:'stop'});
   menuButton(actions,sim.state.agents.every(p=>p.crouch)?'Levantarse':'Agacharse','Cambiar postura del equipo',!categorized||!el('quiet').disabled,()=>{const ok=!!sim.toggleCrouch();tone(ok?390:125);sync();},{action:'stance'});
  }
@@ -656,9 +679,10 @@ function updateAttackPreview(index){
  attackPreview=p;
  const node=el('move-preview');node.hidden=false;node.dataset.affordable=String(p.ok);
  const reason=attackBlockLabel(p.reason);
- const cover={none:'Sin cobertura',partial:'Cobertura parcial · −50% daño',full:'Cobertura total'}[p.cover];
- node.textContent=(p.ok?'Ataque':'Ataque no disponible · '+reason)+' · '+p.ap+' AP · '+p.distance.toFixed(1)+' u · '+cover+' · '+(p.ok?(isUnidentifiedSlot(sim.selection()[0]?.loadout?.slots?.[sim.selection()[0]?.loadout?.activeSlot])?'Resultado desconocido':'Impacto '+p.damage+roundNote(sim.selection()[0])+' · Salud '+p.hp+' → '+p.remainingHp+(p.neutralizes?' · Neutralización':''))+' · '+(p.available-p.ap)+' AP restantes':reason);
- if(guardDisrupted(sim.state.guards[index],sim.state.turn.round))node.textContent+=' · Desestabilizado esta fase';
+ const cover={none:'Sin cobertura',partial:'Cobertura parcial · menor probabilidad de impacto',full:'Cobertura total'}[p.cover];
+ node.textContent=(p.ok?'Ataque':'Ataque no disponible · '+reason)+' · '+p.ap+' AP · '+p.distance.toFixed(1)+' u · '+cover+' · '+(p.ok?(isUnidentifiedSlot(sim.selection()[0]?.loadout?.slots?.[sim.selection()[0]?.loadout?.activeSlot])?'Resultado desconocido':p.hitChance+'% acierto · Hasta '+p.damage+' daño si acierta'+roundNote(sim.selection()[0]))+' · '+(p.available-p.ap)+' AP restantes':reason)+(rivalLabel(sim.state.guards[attackPreview?.index])?' · '+rivalLabel(sim.state.guards[attackPreview.index]):'');
+ if(guardPinned(sim.state.guards[index],sim.state.turn.round))node.textContent+=' · Clavado: dispara mucho peor esta fase';
+ else if(guardDisrupted(sim.state.guards[index],sim.state.turn.round))node.textContent+=' · Desestabilizado esta fase';
  return p;
 }
 function updatePreview(x,y,force=false){
@@ -702,7 +726,13 @@ function renderFieldObject(){
  drawContextAffordance(overlay,canAct?target:{...target,color:0xa2b4b9},S);
  objectLabel.setText(target.label+(canAct?' · '+target.command:'')).setColor(canAct?'#baf5d8':'#d2e9e2').setPosition(Math.max(150,Math.min(W-150,target.x*S)),Math.max(16,target.y*S-36)).setVisible(true);
 }
+function drawCoverMe(){
+ const p=coverMePlan;if(!p?.ok)return;
+ const from=sim.state.agents[p.partner];
+ for(const i of p.pinned){const g=sim.state.guards[i];overlay.lineStyle(2,0xffb45e,.85);for(const [x1,y1,x2,y2] of dashSegments([{x:from.x*S,y:from.y*S},{x:g.x*S,y:g.y*S}],9,6))overlay.lineBetween(x1,y1,x2,y2);overlay.strokeCircle(g.x*S,g.y*S,18);}
+}
 function drawMovePreview(){
+ drawCoverMe();
  reachLabel?.setVisible(false);
  if(!(attackPreview?previewAvailable():movePreviewAvailable())||(!movePreview&&!attackPreview)){if(previewLabel)previewLabel.setVisible(false);obstacleLabels([]);return;}
  if(attackPreview&&!squadObservesGuard(sim,sim.state.guards[attackPreview.index])){clearPreview();obstacleLabels([]);return;}
@@ -719,7 +749,8 @@ function drawMovePreview(){
  for(const o of p.obstacles||[]){const x=o.x*S,y=o.y*S,c={door:0xe6c578,lock:0xff5d5d,guard:0xff5d5d}[o.kind];overlay.lineStyle(2,c,.95);if(o.kind==='guard'){overlay.lineBetween(x-9,y-9,x+9,y+9);overlay.lineBetween(x-9,y+9,x+9,y-9);}else{overlay.beginPath();overlay.moveTo(x,y-11);overlay.lineTo(x+11,y);overlay.lineTo(x,y+11);overlay.lineTo(x-11,y);overlay.closePath();overlay.strokePath();}}
  obstacleLabels(p.obstacles||[]);
  if(destinationCover){const color={exposed:0xff947e,partial:0x9ab9df,full:0x81d6b9,outside:0x9aa9ac}[destinationCover.status];overlay.lineStyle(2,color,.95);overlay.strokeCircle(p.destination.x*S,p.destination.y*S,12);}
- previewLabel.setText(p.reason==='locked'?'Cerradura':p.reason==='occupied'?'Bloqueada':p.ap+' AP'+(p.partial?' · parcial':'')+(destinationSight?' · VISTO':'')+(destinationCamera?' · CÁMARA':'')).setColor(destinationSight||destinationCamera?'#ffd0ab':p.ok?'#baf5d8':'#ffad98').setPosition(Math.max(24,Math.min(W-24,p.destination.x*S)),Math.max(12,p.destination.y*S-15)).setVisible(true);
+ if(coverHover){const o=coverHover.object;overlay.lineStyle(2,coverHover.ok?0x81d6b9:0x9aa9ac,.8);overlay.strokeRect((o.x-.46)*S,(o.y-.46)*S,S*.92,S*.92);if(coverHover.ok)drawCoverShield(overlay,p.destination.x*S,p.destination.y*S,coverHover.cover);}
+ previewLabel.setText(coverHover&&(coverHover.ok||p.reason!=='locked')?coverLabel(coverHover)+(destinationSight?' · VISTO':'')+(destinationCamera?' · CÁMARA':''):p.reason==='locked'?'Cerradura':p.reason==='occupied'?'Bloqueada':p.ap+' AP'+(p.partial?' · parcial':'')+(destinationSight?' · VISTO':'')+(destinationCamera?' · CÁMARA':'')).setColor(destinationSight||destinationCamera?'#ffd0ab':p.ok?'#baf5d8':'#ffad98').setPosition(Math.max(24,Math.min(W-24,p.destination.x*S)),Math.max(12,p.destination.y*S-15)).setVisible(true);
 }
 const mobileMapZoom=document.createElement('button');mobileMapZoom.id='mobile-map-zoom';mobileMapZoom.type='button';mobileMapZoom.hidden=true;
 mobileMapZoom.textContent='Vista táctica';mobileMapZoom.setAttribute('aria-pressed','false');
@@ -938,7 +969,7 @@ function renderJammerLogistics(wallet){
 }
 function refreshMercenaryHub(wallet){
  const board=mercenaryBoard(campaignRecord,wallet),offers=sideJobOffers(wallet),rep=wallet.mercenary?.reputation??0,advance=wallet.mercenaryFinance?.advance;
- const status='Fondos: '+wallet.balance+' CR · Reputación: '+rep+'/100'+(wallet.mercenaryFinance?.debt?' · Deuda: '+wallet.mercenaryFinance.debt+' CR':'');
+ const status='Fondos: '+wallet.balance+' CR · Reputación: '+rep+'/100'+(wallet.mercenaryFinance?.debt?' · Deuda: '+wallet.mercenaryFinance.debt+' CR':'')+(isBrute(wallet.mercenary?.conduct)?' · Fama: unos brutos':'');
  el('hub-company-status').textContent=status;
  const recommendation=recommendedSideJob(wallet),recommendationText=el('hideout-recommendation-text');
  recommendationText.textContent=advance?'Hay un anticipo pendiente. Consulta los encargos para continuar.':recommendation?recommendation.client+' · '+recommendation.title+' · '+recommendation.pay+' CR. '+recommendation.brief:'No quedan encargos disponibles por ahora.';
@@ -960,10 +991,10 @@ function refreshMercenaryHub(wallet){
  el('hub-story-brief').textContent=board.locked?campaignLockedBrief(board.locked):board.brief|| (board.kind==='decision'?'Decide a quién entregar las pruebas recuperadas.':'Expediente principal cerrado.');
  el('campaign-start').disabled=board.kind!=='main'||!!board.locked||!!advance;
  const followup=el('campaign-followup');if(followup)followup.disabled=!!advance;
- const list=el('hub-contract-list'),stamp=JSON.stringify([offers.map(j=>j.id),rep,advance??null,wallet.mercenary?.clients??null,wallet.mercenary?.story??null]);
+ const list=el('hub-contract-list'),stamp=JSON.stringify([offers.map(j=>j.id),wallet.settled,rep,advance??null,wallet.mercenary?.clients??null,wallet.mercenary?.story??null]);
  if(list.dataset.stamp===stamp)return;list.dataset.stamp=stamp;
  el('hub-contract-status').textContent=offers.length+' disponibles · Cada encargo se cierra una sola vez. La reputación amplía las ofertas; si no quedan encargos accesibles se abre el siguiente nivel disponible.'+(advance?' · Anticipo pendiente: consulta los contratos.':'');
- list.replaceChildren(...[...offers].sort((a,b)=>Number(!!b.branch)-Number(!!a.branch)||b.minReputation-a.minReputation).slice(0,3).map(job=>{
+ list.replaceChildren(...featuredSideJobs(wallet).map(job=>{
   const entry=document.createElement('article');entry.className='hub-job';entry.dataset.client=job.client.toLowerCase();
   const copy=clientDossierCopy(job,wallet),head=document.createElement('div');head.className='hub-client-header';
   const mark=createClientPortrait(job.client);
@@ -974,7 +1005,7 @@ function refreshMercenaryHub(wallet){
   const conditions=document.createElement('small');conditions.className='hub-job-terms';conditions.textContent=['Pago contra entrega','Saqueo permitido',...(copy?.conditions??[])].join(' · ');
   const button=document.createElement('button');button.type='button';button.dataset.hubSide=job.id;button.textContent='Preparar encargo';button.disabled=!!advance;button.onclick=()=>launchHubSide(job.id);
   const communication=document.createElement('details');communication.className='hub-client-communication';const summary=document.createElement('summary');summary.textContent='Mensaje del cliente';const voice=document.createElement('p');voice.textContent=copy?'«'+copy.voice+'»':'';const history=document.createElement('small');history.textContent=copy?.history??'';communication.append(summary,voice,history);
-  entry.append(head,title,brief,conditions,button,communication);const recent=createClientHistory(wallet,job.client,document);if(recent)entry.append(recent);return entry;
+  const fame=fameElement(wallet,job,document);entry.append(head,title,...(fame?[fame]:[]),brief,conditions,button,communication);const recent=createClientHistory(wallet,job.client,document);if(recent)entry.append(recent);return entry;
  }));
 }
 function launchHubSide(id){
@@ -1111,11 +1142,12 @@ function renderMissionPayment(report,contract,committed){
  loot.textContent=loot.hidden?'':(report.success?(result.accepted?'Equipo recuperado en almacén: ':'Recuperación no registrada: '):'Equipo perdido sin extracción: ')+collectedSalvageDisplay(sim.state);
  renderReportSalvage(loot,sim.state,report.success&&result.accepted);
  const transmission=contractOutcomeTransmission(before,result,sideJob?.id,economyRun);
+ const met=result.accepted?newBrokers(before,result.record):[];
  const node=el('report-contract-transmission');
  node.hidden=!transmission;
  node.dataset.outcome=transmission?(transmission.success?'success':'failure'):'';
  el('report-contract-transmission-title').textContent=transmission?.title??'';
- el('report-contract-transmission-message').textContent=transmission?.message??'';
+ el('report-contract-transmission-message').textContent=(transmission?.message??'')+met.map(b=>' · CONTACTO NUEVO: '+b.patron+' os presenta a '+b.name+' ('+b.trade.toLowerCase()+'). Está en el Mercado.').join('');
  renderEconomyBalance();
  return transmission;
 }
@@ -1135,7 +1167,7 @@ function renderFieldOverview(report){
   copy.append(name,status,bar);li.append(portrait,copy,hp);return li;
  }));
  const rows=[
-  [state.rescueOnly?'Informante':'Expediente',state.rescueOnly?reportRescueStatus(state.rescue,report.success):report.success?'Asegurado':state.carrier!==null?'Recuperado en campo':'Pendiente',report.success],
+  state.eliminateAll?['Zona',report.success?'Despejada':'Quedan '+state.guards.filter(g=>g.hp>0).length+' rivales',report.success]:[state.rescueOnly?'Informante':'Expediente',state.rescueOnly?reportRescueStatus(state.rescue,report.success):report.success?'Asegurado':state.carrier!==null?'Recuperado en campo':'Pendiente',report.success],
   ...(state.intel&&!intelHidden(state)?[['Intel · '+state.intel.room,report.intelSecured?'Obtenida':state.intel.collected?'Recuperada en campo':intelExpired(state)?'Caducada':'Pendiente',report.intelSecured]]:[]),
   ['Extracción',report.success?'Confirmada':'No completada',report.success],
   ...(state.keycards?[['Tarjeta de acceso','Recuperada',true]]:[])
@@ -1302,7 +1334,7 @@ el('dossier-reload').onclick=()=>inventoryAction('reload',dossierIndex,()=>sim.r
 const briefingView=createBriefingView(el);
 function deploymentRosterReady(){const storage=deploymentStorage();if(!withdrawalRecovery.ok||hasPendingWithdrawal(storage))return false;const choice=companyDeploymentRequest();if(choice!==null)return !!choice;const current=readRoster(storage);return !!loadedRoster&&!!current&&current.revision===loadedRoster.revision&&rosterMatchesMission(sim,current);}
 function refreshChangedContractHealth(wallet){applyMercenaryMedical(wallet,sim.state.agents);renderEconomyBalance();sync();window.alert('El estado médico ha cambiado. Revisa la salud de la escuadra y confirma de nuevo el despliegue.');}
-function deploySquad(){if(!briefing||selectingMission||el('mission-briefing').dataset.preparationStep!=='equipment')return;if(legacyRealtimeBlocked){window.alert('No se pudo archivar la misión antigua. No se sobrescribirá.');return;}if(!deploymentRosterReady()||!deploymentStockStatus(readEconomy(deploymentStorage()).equipmentUnits,captureDeployment(sim)).ok){renderEconomyBalance();return;}const wallet=readEconomy(deploymentStorage()),gadgetPlan=jammerDeploymentPlan(wallet,sim.state.mode,jammerSelection());if(!gadgetPlan.ok||!sideJobAllowed(wallet)||currentScenarioLock(wallet)){renderEconomyBalance();return;}if(sideJob&&!mercenaryMedicalMatches(wallet,sim.state.agents)){refreshChangedContractHealth(wallet);return;}const warning=sideJob&&sideJobConflictWarning(sideJob.id);if(warning&&!window.confirm(warning+' ¿Confirmar despliegue?'))return;const roundNeeds=drawsWarehouseRounds()?deploymentRoundNeeds(sim.state.agents,sim.state.difficulty):[],roundPlan=planLoads(wallet.ammoStock,roundNeeds,chosenLoads(roundNeeds),rememberedLoads(roundNeeds));chosenMagazineLoads.clear();const launch=beginEconomyRunWithStock(deploymentStorage(),roundPlan.selection,wallet.issued,captureDeployment(sim),gadgetPlan.quantity,gadgetPlan.allocation,sideJob?{id:sideJob.id,scenario:sideJob.scenario,terms:sideTerms}:undefined,sideJob?mercenaryMedicalStamp(wallet):undefined,companyDeploymentRequest()||undefined);if(!launch.accepted){if(launch.reason==='medical-stale'){refreshChangedContractHealth(launch.record);return;}window.alert('No se pudo reservar el equipo para la operación. Revisa el almacén y el guardado.');return;}sim.state.agents.forEach((a,i)=>{a.jammers=gadgetPlan.allocation[i]?1:0;});applyReservedIdentification(sim,launch.record);briefing=false;economyRun=launch.id;fieldWeaponIdentities=captureFieldWeaponIdentities(launch.record,economyRun);stampDeploymentTraits(sim,launch.record,economyRun);sim.sealDeployment();applyDeploymentRounds(sim.state.agents,roundNeeds,roundPlan.loads);if(reliableAmmoForAutomation())sim.state.reliableAmmo=true;applyCampaignStageSupplies(campaignRecord,campaignStage,sim.state.agents,campaignMedkitRecipient);clearPreview();frameClock.reset(performance.now());lastStatus='';sync();writeSave();focusGame();}
+function deploySquad(){if(!briefing||selectingMission||el('mission-briefing').dataset.preparationStep!=='equipment')return;if(legacyRealtimeBlocked){window.alert('No se pudo archivar la misión antigua. No se sobrescribirá.');return;}if(!deploymentRosterReady()||!deploymentStockStatus(readEconomy(deploymentStorage()).equipmentUnits,captureDeployment(sim)).ok){renderEconomyBalance();return;}const wallet=readEconomy(deploymentStorage()),gadgetPlan=jammerDeploymentPlan(wallet,sim.state.mode,jammerSelection());if(!gadgetPlan.ok||!sideJobAllowed(wallet)||currentScenarioLock(wallet)){renderEconomyBalance();return;}if(sideJob&&!mercenaryMedicalMatches(wallet,sim.state.agents)){refreshChangedContractHealth(wallet);return;}const warning=sideJob&&sideJobConflictWarning(sideJob.id);if(warning&&!window.confirm(warning+' ¿Confirmar despliegue?'))return;const roundNeeds=drawsWarehouseRounds()?deploymentRoundNeeds(sim.state.agents,sim.state.difficulty):[],roundPlan=planLoads(wallet.ammoStock,roundNeeds,chosenLoads(roundNeeds),rememberedLoads(roundNeeds));chosenMagazineLoads.clear();const launch=beginEconomyRunWithStock(deploymentStorage(),roundPlan.selection,wallet.issued,captureDeployment(sim),gadgetPlan.quantity,gadgetPlan.allocation,sideJob?{id:sideJob.id,scenario:sideJob.scenario,terms:sideTerms}:undefined,sideJob?mercenaryMedicalStamp(wallet):undefined,companyDeploymentRequest()||undefined);if(!launch.accepted){if(launch.reason==='medical-stale'){refreshChangedContractHealth(launch.record);return;}window.alert('No se pudo reservar el equipo para la operación. Revisa el almacén y el guardado.');return;}sim.state.agents.forEach((a,i)=>{a.jammers=gadgetPlan.allocation[i]?1:0;});applyReservedIdentification(sim,launch.record);briefing=false;economyRun=launch.id;fieldWeaponIdentities=captureFieldWeaponIdentities(launch.record,economyRun);stampDeploymentTraits(sim,launch.record,economyRun);sim.sealDeployment();applyDeploymentRounds(sim.state.agents,roundNeeds,roundPlan.loads);if(reliableAmmoForAutomation()){sim.state.reliableAmmo=true;sim.state.combatRollSeed=11848;}applyCampaignStageSupplies(campaignRecord,campaignStage,sim.state.agents,campaignMedkitRecipient);clearPreview();frameClock.reset(performance.now());lastStatus='';sync();writeSave();focusGame();}
 el('deploy-squad').onclick=deploySquad;
 for(const id of ['jammer-vega','jammer-echo'])el(id).onchange=()=>{if(briefing){renderEconomyBalance();sync();}};
 for(const [id,selling] of [['jammer-buy',false],['jammer-sell',true]])el(id).onclick=()=>{if(!briefing||!sim.canConfigureArmory()||!el('fixer-market').open)return;const result=tradeJammerStock(deploymentStorage(),1,selling);showFixerReaction(el('fixer-market'),fixerTradeReply(result,selling?'sell':'buy','Inhibidor electrónico'),result);el('jammer-market-status').textContent=result.accepted?'Operación registrada.':({funds:'Fondos insuficientes',stock:'Sin existencias', 'sold-out':'Agotado',storage:'No se pudo guardar'}[result.reason]||'Operación no disponible');renderEconomyBalance();sync();};
@@ -1388,7 +1420,8 @@ el('facility-seed-form').onsubmit=e=>{
 facilityInput.oninput=facilityVersion.onchange=()=>{facilityInput.removeAttribute('aria-invalid');facilityStatus.textContent='';};
 
 for(const i of [0,1])el('briefing-'+i).onclick=()=>openDossier(i,'armory');
-function openMarket(mode='trade'){const market=el('fixer-market');if(!briefing||market.open||el('operative-dossier').open||el('squad-stock').open)return;clearPreview();loadMarketBackdrop(market);marketView.refresh();stockView.refresh();accessoryMarketView.refresh();renderEconomyBalance();market.showModal();nexoServices.open(mode);}
+function openMarket(mode='trade'){const market=el('fixer-market');if(!briefing||market.open||el('operative-dossier').open||el('squad-stock').open)return;clearPreview();loadMarketBackdrop(market);marketView.refresh();stockView.refresh();accessoryMarketView.refresh();renderEconomyBalance();market.showModal();nexoServices.open(mode);brokerMarket.refresh();}
+const brokerMarket=createBrokerMarket({nexo:el('fixer-market'),getWallet:armoryOptions.getWallet,getChoices:armoryOptions.getChoices,trade:(action,broker,id,expected)=>briefing&&sim.canConfigureArmory()?tradeWithBroker(deploymentStorage(),action,broker,id,expected,captureDeployment(sim)):{accepted:false,reason:'deployed'},onChange:()=>{writeDeployment(deploymentStorage(),sim);renderEconomyBalance();sync();},openNexo:()=>openMarket()});
 for(const id of ['open-fixer-market','open-fixer-selection'])el(id).onclick=()=>openMarket();
 el('open-contract-board').onclick=()=>openMarket('contracts');
  // Optional art never gates access to existing operations or service controls.
@@ -1551,11 +1584,11 @@ function sync(){
  const lootTip=s.selected===-1?'Selecciona un operativo':lootReady?[lootPlan.canSelect?'Elegir material':'Saquear cuerpo',turns&&lootPlan.ap?lootPlan.ap+' AP':'',lootPlan.rounds?lootPlan.rounds+' unidades':'',lootPlan.keycard?'Tarjeta':'',lootPlan.medkit?'Botiquín':'',lootPlan.choices.map(o=>o.name).join(' · ')].filter(Boolean).join(' · '):active&&lootPlan?.reason==='capacity'?'Carga insuficiente: '+(lootPlan.load.current+lootPlan.load.added)+'/'+lootPlan.load.capacity+' u':active&&lootPlan?.reason==='budget'?'AP insuficientes para saquear':active&&lootPlan?.reason==='phase'?'Espera tu turno':'Acércate a un cuerpo sin registrar';
  if(lootButton.title!==lootTip)lootButton.title=lootButton.dataset.tip=lootTip;
  refreshTouchOrders();followMobileRoom();refreshMobileMapZoom();refreshAllyLocator();
- const snapshot=JSON.stringify([touchPhone.matches,touchOrders.armed,s.keycards,radioDue,closeQuarters,status,s.selected,quiet,mixed,appendMode,s.carrier,marked.length,ready,holds,label,nearby.length,units,currentSight,s.compromised,s.lockdown,s.mode,s.turn?.stage,s.agents.map(operativeCallsign),s.intel?.collected,s.intel?.room,intelHidden(s),intelRoundsRemaining(s),activePowerEvent(s)?.label,initialStandby,queued,panMode,s.paused]);if(snapshot===lastStatus)return;lastStatus=snapshot;
+ const snapshot=JSON.stringify([touchPhone.matches,touchOrders.armed,s.keycards,radioDue,closeQuarters,status,s.selected,quiet,mixed,appendMode,s.carrier,s.eliminateAll?s.guards.filter(g=>g.hp>0).length:'',marked.length,ready,holds,label,nearby.length,units,currentSight,s.compromised,s.lockdown,s.mode,s.turn?.stage,s.agents.map(operativeCallsign),s.intel?.collected,s.intel?.room,intelHidden(s),intelRoundsRemaining(s),activePowerEvent(s)?.label,initialStandby,queued,panMode,s.paused]);if(snapshot===lastStatus)return;lastStatus=snapshot;
  syncFieldPortraits();
- el('mission-phase').textContent=phase;el('mission-phase').parentElement.dataset.alert=String(s.compromised||s.phase==='failed');el('mission-objective').textContent=(s.rescueOnly?(s.rescue.hp<=0?'INFORMANTE PERDIDO':s.rescue.extracted?'INFORMANTE EXTRAÍDO':!s.rescue.released?'LOCALIZA AL INFORMANTE · ARCHIVO':s.rescue.leader===null?'INFORMANTE SIN ESCOLTA · '+s.rescue.hp+' HP':'ESCOLTA · '+s.agents[s.rescue.leader].name+' · '+s.rescue.hp+' HP'):(s.carrier===null?'EXPEDIENTE PENDIENTE':'EXPEDIENTE RECUPERADO'))+(sideJob?.requiresBreaker?' · '+(s.security?.breakers?.some(b=>b.id===sideJob.requiresBreaker.id&&b.hacked===true)?'APAGÓN ACTIVO':'APAGÓN PENDIENTE'):'')+(sideJob?.requiresComputer?' · '+(s.security?.computers?.some(c=>c.id===sideJob.requiresComputer.id&&c.hacked===true)?'DATOS DESCARGADOS':'DATOS PENDIENTES'):'')+(activePowerEvent(s)?' · AVERÍA ELÉCTRICA':'');missionIntel.dataset.carrier=String(s.rescueOnly?!!s.rescue?.released&&s.rescue.hp>0&&s.rescue.leader!==null:s.carrier!==null);el('mission-lockdown').hidden=!s.lockdown;el('mission-radio').hidden=!radioDue;el('mission-radio').textContent=radioDue;el('mission-keycard').hidden=!s.keycards;
+ el('mission-phase').textContent=phase;el('mission-phase').parentElement.dataset.alert=String(s.compromised||s.phase==='failed');el('mission-objective').textContent=(s.eliminateAll?(s.guards.every(g=>g.hp<=0)?'ZONA DESPEJADA · VOLVED':'ZONA DE COMBATE · QUEDAN '+s.guards.filter(g=>g.hp>0).length):s.rescueOnly?(s.rescue.hp<=0?'INFORMANTE PERDIDO':s.rescue.extracted?'INFORMANTE EXTRAÍDO':!s.rescue.released?'LOCALIZA AL INFORMANTE · ARCHIVO':s.rescue.leader===null?'INFORMANTE SIN ESCOLTA · '+s.rescue.hp+' HP':'ESCOLTA · '+s.agents[s.rescue.leader].name+' · '+s.rescue.hp+' HP'):(s.carrier===null?'EXPEDIENTE PENDIENTE':'EXPEDIENTE RECUPERADO'))+(sideJob?.requiresBreaker?' · '+(s.security?.breakers?.some(b=>b.id===sideJob.requiresBreaker.id&&b.hacked===true)?'APAGÓN ACTIVO':'APAGÓN PENDIENTE'):'')+(sideJob?.requiresComputer?' · '+(s.security?.computers?.some(c=>c.id===sideJob.requiresComputer.id&&c.hacked===true)?'DATOS DESCARGADOS':'DATOS PENDIENTES'):'')+(activePowerEvent(s)?' · AVERÍA ELÉCTRICA':'');missionIntel.dataset.carrier=String(s.rescueOnly?!!s.rescue?.released&&s.rescue.hp>0&&s.rescue.leader!==null:s.carrier!==null);el('mission-lockdown').hidden=!s.lockdown;el('mission-radio').hidden=!radioDue;el('mission-radio').textContent=radioDue;el('mission-keycard').hidden=!s.keycards;
  const deadline=el('mission-deadline'),countdown=extractionCountdown(s);deadline.hidden=!countdown;deadline.textContent=countdown;
- const intel=el('mission-secondary');intel.dataset.required=String(!!sim.level?.requiresIntel);intel.dataset.collected=String(!!s.intel?.collected);intel.hidden=!s.intel||intelHidden(s);intel.textContent=s.intel?(s.intel.collected?'INTEL RECUPERADA'+(sim.level?.requiresIntel&&s.carrier===null?' · EXPEDIENTE PENDIENTE':' · EXTRAE'):intelExpired(s)?'INTEL OPCIONAL · CADUCADA':(sim.level?.requiresIntel?'INTEL OBLIGATORIA · ':'INTEL OPCIONAL · ')+s.intel.room.toUpperCase()+(intelRoundsRemaining(s)!=null?' · '+intelRoundsRemaining(s)+' RONDAS':'')):'';
+ const intel=el('mission-secondary');intel.dataset.required=String(!!sim.level?.requiresIntel);intel.dataset.collected=String(!!s.intel?.collected);intel.hidden=!s.intel||intelHidden(s);intel.textContent=s.intel?(s.intel.collected?'INTEL RECUPERADA'+(sim.level?.requiresIntel&&s.carrier===null?' · EXPEDIENTE PENDIENTE':' · EXTRAE'):intelExpired(s)?'INTEL OPCIONAL · CADUCADA':(sim.level?.requiresIntel?'INTEL OBLIGATORIA · ':'INTEL OPCIONAL · ')+(s.intel.carried?'LA LLEVA UN CIVIL':s.intel.room.toUpperCase())+(intelRoundsRemaining(s)!=null?' · '+intelRoundsRemaining(s)+' RONDAS':'')):'';
  document.body.dataset.mode=s.mode;document.body.dataset.lockdown=String(!!s.lockdown);el('turn-help').hidden=!turns;
  el('input-hint').textContent=touchPhone.matches&&!briefing&&active?(touchOrders.armed?'Toca un objetivo para abrir sus órdenes.':panMode?'Desactivar desplazamiento para dar órdenes':turns?(turnReady?'Doble toque: confirmar · Pulsación larga: órdenes':'Resolviendo acción…'):'Toca: mover · Pulsación larga: órdenes'):briefing?'Configura el equipo y despliega la escuadra.':!active?'':panMode?'Desplazar vista activo · desactívalo para dar órdenes':turns?(turnReady?'Clic: mover o atacar · clic derecho: órdenes tácticas':'Resolviendo acción…'):s.paused?(initialStandby?'Selecciona un agente y haz clic en el suelo para empezar':queued?'Órdenes preparadas · Espacio para ejecutar':'Pausa manual · prepara órdenes o pulsa Espacio'):'Clic en suelo: mover · Espacio: pausa';
  el('abort-mission').hidden=!active;el('abort-mission').disabled=!active;
@@ -1582,7 +1615,7 @@ function sync(){
  const hackIndex=(s.selected===-1?s.agents.map((_,i)=>i):[s.selected]).find(i=>sim.previewHack(i)?.ok),hackPlan=hackIndex===undefined?sim.previewHack(s.selected===-1?0:s.selected):sim.previewHack(hackIndex),hackButton=el('hack');hackButton.disabled=!active||hackIndex===undefined;const hackTip=hackIndex!==undefined&&hackPlan.keycard?'Abrir con tarjeta de acceso'+(turns?' · '+hackPlan.ap+' AP':'')+' · F':hackIndex!==undefined?'Hackear '+({terminal:'terminal',computer:'ordenador',lock:'cerradura',alarm:'panel de alarma',breaker:'cuadro eléctrico (apagón)'}[hackPlan.kind])+(turns?' · '+hackPlan.ap+' AP':' · '+hackPlan.seconds.toFixed(1)+' s')+' · F':({busy:'Hackeo en curso',budget:'AP insuficientes: '+hackPlan?.ap+' AP',phase:'Espera a tu fase'}[hackPlan?.reason]||'Ningún sistema técnico al alcance');if(hackButton.dataset.tip!==hackTip){hackButton.dataset.tip=hackTip;hackButton.title=hackTip;}
  const tdIndex=(s.selected===-1?s.agents.map((_,i)=>i):[s.selected]).find(i=>sim.previewTakedown(i)?.ok),tdPlan=tdIndex===undefined?sim.previewTakedown(s.selected===-1?0:s.selected):sim.previewTakedown(tdIndex),tdButton=el('takedown');const hideIndex=(s.selected===-1?s.agents.map((_,i)=>i):[s.selected]).find(i=>sim.previewHide(i)?.ok),hidePlan=hideIndex===undefined?null:sim.previewHide(hideIndex),stash=tdIndex===undefined&&hidePlan?.action==='stash';const dragIndex=tdIndex===undefined&&!stash?(s.selected===-1?s.agents.map((_,i)=>i):[s.selected]).find(i=>sim.previewDrag(i)?.ok):undefined,dragPlan=dragIndex===undefined?null:sim.previewDrag(dragIndex),hideOnly=tdIndex===undefined&&!dragPlan&&hidePlan,tdLabel=stash?'Guardar':dragPlan?(dragPlan.action==='drop'?'Soltar':'Arrastrar'):hideOnly?(hidePlan.action==='exit'?'Salir':'Esconderse'):'Derribo';if(el('takedown-label').textContent!==tdLabel)el('takedown-label').textContent=tdLabel;tdButton.disabled=!active||(tdIndex===undefined&&!dragPlan&&!hidePlan);const hideTip=hidePlan?({stash:'Esconder el cuerpo en el archivador',enter:'Esconderse en el archivador: invisible hasta moverse o actuar',exit:'Salir del escondite'}[hidePlan.action]+(turns&&hidePlan.ap?' · '+hidePlan.ap+' AP':'')+' · T'):'';const tdTip=stash?hideTip:hideOnly?hideTip:dragPlan?(dragPlan.action==='drop'?'Soltar el cuerpo · T':'Arrastrar el cuerpo'+(turns?' · '+dragPlan.ap+' AP':'')+' · T'):tdIndex!==undefined?'Derribo silencioso'+(turns?' · '+tdPlan.ap+' AP':'')+' · Ruido '+tdPlan.noiseRadius.toFixed(2)+' u · T':({aware:crew('El vigilante te ha visto: no hay derribo'),busy:'Hackeo en curso',budget:'AP insuficientes: '+tdPlan?.ap+' AP',phase:'Espera a tu fase'}[tdPlan?.reason]||crew('Ningún vigilante desprevenido al alcance'));if(tdButton.dataset.tip!==tdTip){tdButton.dataset.tip=tdTip;tdButton.title=tdTip;}
  const lureA=s.agents[lureAgent()],lureLeft=lureA?.hp>0?lureA.lures:0;if(lureMode&&(!active||!lureLeft))lureMode=false;const lureButton=el('lure');lureButton.disabled=!active||!lureLeft;lureButton.setAttribute('aria-pressed',String(lureMode));const lureTip=lureLeft?'Señuelo: lanza un ruido a un punto visible · quedan '+lureLeft+' · V':'Sin señuelos';if(lureButton.dataset.tip!==lureTip){lureButton.dataset.tip=lureTip;lureButton.title=lureTip;}
- const smokeA=s.agents[smokeAgent()],smokeLeft=smokeA?.hp>0?smokeA.smokes:0;if(smokeMode&&(!active||!smokeLeft))smokeMode=false;const smokeButton=el('smoke');smokeButton.disabled=!active||!smokeLeft;smokeButton.setAttribute('aria-pressed',String(smokeMode));const smokeTip=smokeLeft?'Humo: una nube que corta la visión '+SMOKE.rounds+' turnos'+(turns?' · '+AP_COST.smoke+' AP':'')+' · B':'Sin granadas de humo';if(smokeButton.dataset.tip!==smokeTip){smokeButton.dataset.tip=smokeTip;smokeButton.title=smokeTip;}
+ const smokeA=s.agents[smokeAgent()],smokeLeft=smokeA?.hp>0?smokeA.smokes:0;if(smokeMode&&(!active||!smokeLeft))smokeMode=false;const pairButton=el('cover-me');if(coverMeMode&&(!active||!turns))coverMeMode=false;pairButton.hidden=!turns;pairButton.disabled=!active;pairButton.setAttribute('aria-pressed',String(coverMeMode));const smokeButton=el('smoke');smokeButton.disabled=!active||!smokeLeft;smokeButton.setAttribute('aria-pressed',String(smokeMode));const smokeTip=smokeLeft?'Humo: una nube que corta la visión '+SMOKE.rounds+' turnos'+(turns?' · '+AP_COST.smoke+' AP':'')+' · B':'Sin granadas de humo';if(smokeButton.dataset.tip!==smokeTip){smokeButton.dataset.tip=smokeTip;smokeButton.title=smokeTip;}
  el('door').disabled=!active||!nearby.length;el('door-label').textContent=label;el('door').title=nearby.length?'Interaccionar con puerta cercana (E)':'Ninguna puerta al alcance';el('door').dataset.tip=nearby.length?label+' puerta · E':'Puerta fuera de alcance';
  el('hold').setAttribute('aria-pressed',holds===agents.length?'true':holds?'mixed':'false');el('hold').disabled=!active;el('go').disabled=!active||!marked.length||ready!==marked.length;
  for(const id of ['quiet','append','stop'])el(id).disabled=!active||!turnReady;el('quiet').disabled=!active||!turnReady||(turns&&agents[0].ap<1);
@@ -1602,10 +1635,12 @@ function hold(){tone(sim.hold()?280:125);sync();}
 function go(){tone(sim.release()?660:125);sync();}
 let lureMode=false;
 function lureAgent(){const s=sim.state;return s.selected===-1?s.agents.findIndex(a=>a.hp>0&&a.lures>0):s.selected;}
-function toggleLure(){const i=lureAgent(),a=sim.state.agents[i];lureMode=!lureMode&&!!a&&a.hp>0&&a.lures>0&&sim.state.phase==='active';if(lureMode)smokeMode=false;clearPreview();tone(lureMode?420:200);sync();}
+function toggleLure(){const i=lureAgent(),a=sim.state.agents[i];lureMode=!lureMode&&!!a&&a.hp>0&&a.lures>0&&sim.state.phase==='active';if(lureMode)smokeMode=coverMeMode=false;clearPreview();tone(lureMode?420:200);sync();}
 let smokeMode=false,smokeAim=null;
+function toggleCoverMe(){coverMeMode=!coverMeMode&&sim.state.mode==='turns'&&sim.state.phase==='active'&&!briefing;if(coverMeMode)lureMode=smokeMode=false;clearPreview();if(coverMeMode)sim.state.message='Cúbreme: señala adónde corre '+(sim.selection()[0]?.name??'el operativo')+'.';tone(coverMeMode?420:200);sync();}
+{const b=document.createElement('button');b.id='cover-me';b.type='button';b.className='action';b.hidden=true;b.setAttribute('aria-pressed','false');b.title=b.dataset.tip='Cúbreme: uno corre y el otro dispara para cubrirle · K';b.innerHTML='<span class="action-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="2"/><path d="M6 8v5l-3 5m3-5 4 5M6 10l4 1"/><path d="M13 7h8m-8 5h5m-5 5h8"/></svg></span><span class="action-name">Cúbreme</span><kbd aria-hidden="true">K</kbd>';b.onclick=()=>{toggleCoverMe();focusGame();};el('overwatch').after(b);}
 function smokeAgent(){const s=sim.state;return s.selected===-1?s.agents.findIndex(a=>a.hp>0&&a.smokes>0):s.selected;}
-function toggleSmoke(){const a=sim.state.agents[smokeAgent()];smokeMode=!smokeMode&&!!a&&a.hp>0&&a.smokes>0&&sim.state.phase==='active';if(smokeMode)lureMode=false;smokeAim=null;clearPreview();tone(smokeMode?420:200);sync();}
+function toggleSmoke(){const a=sim.state.agents[smokeAgent()];smokeMode=!smokeMode&&!!a&&a.hp>0&&a.smokes>0&&sim.state.phase==='active';if(smokeMode)lureMode=coverMeMode=false;smokeAim=null;clearPreview();tone(smokeMode?420:200);sync();}
 function smokeHover(x,y){const plan=sim.previewSmoke(smokeAgent(),x,y),node=el('move-preview');smokeAim={x,y,ok:!!plan?.ok,r:SMOKE.radius};node.hidden=false;node.dataset.affordable=String(!!plan?.ok);
  node.textContent=plan?.ok?'Granada de humo'+(plan.ap?' · '+plan.ap+' AP':'')+' · corta la visión · clic para lanzar':({range:'Humo: fuera de alcance (máx. '+SMOKE.range+' casillas)',blocked:'Humo: sin línea de visión',empty:'Sin granadas de humo',budget:'Humo: AP insuficientes',phase:'Espera a tu fase',busy:'Operativo ocupado'}[plan?.reason]||'Humo no disponible');
  setFieldCursor(plan?.ok?'interact':'blocked');}
@@ -1627,8 +1662,11 @@ function updateBarks(s,observed){
   barkCount++;for(const b of barks)if(b.guard===g)b.until=Math.min(b.until,visualTime);
   const text=premiumScene.add.text(0,0,line,{fontFamily:'monospace',fontSize:'11px',color:g.haltWarning?'#ffe0a3':g.mode==='combat'?'#ffd2c8':'#fff1d0',backgroundColor:'#101a20e0',padding:{x:4,y:2}}).setOrigin(.5,1).setDepth(6);
   barks.push({guard:g,text,until:visualTime+BARK_SECONDS});});
+ (s.civilians??[]).forEach((c,i)=>{const prev=barkModes.get(c);barkModes.set(c,c.mode);const line=civilianBark(prev,c.mode,i*3+barkCount);if(!line||!squadObservesGuard(sim,c))return;
+  barkCount++;for(const b of barks)if(b.guard===c)b.until=Math.min(b.until,visualTime);
+  barks.push({guard:c,civilian:true,text:premiumScene.add.text(0,0,line,{fontFamily:'monospace',fontSize:'11px',color:'#ffe0a3',backgroundColor:'#101a20e0',padding:{x:4,y:2}}).setOrigin(.5,1).setDepth(6),until:visualTime+BARK_SECONDS});});
  for(let i=barks.length-1;i>=0;i--){const b=barks[i],left=b.until-visualTime;
-  if(left<=0||!s.guards.includes(b.guard)||b.guard.hp===0||!observed.has(b.guard)){b.text.destroy();barks.splice(i,1);continue;}
+  if(left<=0||(b.civilian?!s.civilians?.includes(b.guard)||b.guard.mode==='subdued'||!squadObservesGuard(sim,b.guard):!s.guards.includes(b.guard)||b.guard.hp===0||!observed.has(b.guard))){b.text.destroy();barks.splice(i,1);continue;}
   b.text.setPosition(b.guard.x*S,b.guard.y*S-S*.62).setAlpha(Math.min(1,left/.5));}
 }
 function drawSmoke(g,s){
@@ -1753,7 +1791,8 @@ function premiumActor(p,hostile,fx){
  else if(falling)pose.rotation+=fx.fall*.65;
  const family=!falling&&!p.downed&&!hostile&&p.loadout&&['idle','aim','walkA','walkB'].includes(pose.frame)?weaponPoseClass(activeWeapon(p.loadout)):null;
  const artAngle=directionalHeading.sample(p,angle);
- const idle=falling||p.downed?null:directionalIdlePose(key,pose,artAngle,idleSheets,hostile?p.profile?.id:undefined,family);
+ const crewArt=hostile?crewGuardPose(p.profile?.id,artAngle,idleSheets,{down:p.hp===0||p.mode==='subdued',fall:falling?fx.fall:null}):null;
+ const idle=crewArt??(falling||p.downed?null:directionalIdlePose(key,pose,artAngle,idleSheets,hostile?p.profile?.id:undefined,family));
  const walk=falling||p.downed?null:directionalWalkPose(key,pose,artAngle,p.stride,walkSheets,family);
  const aim=falling||p.downed||hostile||!p.loadout||pose.frame!=='aim'?null:directionalAimPose(key,pose,artAngle,family,aimSheets);
  const directional=aim??walk??idle;
@@ -1802,7 +1841,7 @@ function actor(p,color,hostile=false){
  if(hostile&&(p.mode==="suspect"||p.mode==="combat")){gfx.lineStyle(2,0xff9475);gfx.strokeCircle(x,y,20);gfx.fillStyle(0xff9475);gfx.fillRect(x-2,y-32,4,9);gfx.fillCircle(x,y-20,2);}
  if(hostile&&p.mode==="investigate"){gfx.lineStyle(1,0xe7c06a,.8);gfx.strokeCircle(x,y,19);}
 }
-function updateAngles(dt){if(sim.state.paused||sim.state.phase!=="active")return;for(const p of [...sim.state.agents,...sim.state.guards]){const goal=p.angle||0,old=angles.get(p)??goal;const delta=Math.atan2(Math.sin(goal-old),Math.cos(goal-old));angles.set(p,old+delta*Math.min(1,dt*16));}}
+function updateAngles(dt){if(sim.state.paused||sim.state.phase!=="active")return;for(const p of [...sim.state.agents,...sim.state.guards,...(sim.state.civilians??[])]){const goal=p.angle||0,old=angles.get(p)??goal;const delta=Math.atan2(Math.sin(goal-old),Math.cos(goal-old));angles.set(p,old+delta*Math.min(1,dt*16));}}
 let terrainFog,terrainSim=null,terrainAt=-Infinity,terrainMemory=null,terrainPaint='';
 function refreshTerrainFog(){
  if(!terrainFog)return;
@@ -1832,7 +1871,7 @@ function renderObjectiveLabels(){
  const stamp=marks.map(p=>p.id).join(',');
  if(el('game').dataset.knownObjectiveLabels!==stamp)el('game').dataset.knownObjectiveLabels=stamp;
 }
-function render(){ensureWalkArt(sim.state.agents);ensureIdleArt(sim.state.agents);ensureAimArt(sim.state.agents);refreshTerrainFog();renderObjectiveLabels();const s=sim.state,observed=new Set(observedGuards(sim));
+function render(){ensureWalkArt(sim.state.agents);ensureIdleArt([...sim.state.agents,...sim.state.guards,...(sim.state.civilians??[])]);ensureAimArt(sim.state.agents);refreshTerrainFog();renderObjectiveLabels();const s=sim.state,observed=new Set(observedGuards(sim));
  const sightClouds=smokeMode&&smokeAim?.ok?[...s.smokes,smokeAim]:s.smokes;
  const sightGeometry=smokeClippedGeometry(sim.geometry,sightClouds);
  frameShots=combatFx.active(visualTime);gfx.clear();overlay.clear();drawSmoke(smokeGfx,s);const base=gfx;
@@ -1857,6 +1896,14 @@ function render(){ensureWalkArt(sim.state.agents);ensureIdleArt(sim.state.agents
  for(const a of s.agents)if(!selected.includes(a))drawAgentRoute(gfx,a,false,S);
  for(const a of selected)drawAgentRoute(gfx,a,true,S);
  for(const g of s.guards){if(!observed.has(g)){actorSprites.get(g)?.setVisible(false);continue;}actor(g,g.mode==="suspect"||g.mode==="combat"?0xce7659:0x925a50,true);gfx=overlay;drawBodySearchMarker(gfx,g,S);drawGuardThreat(gfx,g);if(g.hp>0&&g.tacticalStep){gfx.lineStyle(2,0x9ab9df,.85);gfx.strokeCircle(g.x*S,g.y*S,20);}if(s.mode==='turns'&&patrolHesitating(g,s.turn.round)){gfx.lineStyle(2,0xe5c47d,.95);gfx.strokeCircle(g.x*S,g.y*S,23);gfx.lineBetween(g.x*S,g.y*S-29,g.x*S,g.y*S-24);}if(s.mode==='turns'&&guardDisrupted(g,s.turn.round)){gfx.lineStyle(2,0xe5c47d,.95);gfx.lineBetween(g.x*S-8,g.y*S+23,g.x*S+8,g.y*S+23);}if(g.hp>0&&g.hp<100){gfx.fillStyle(0x131b20);gfx.fillRect(g.x*S-12,g.y*S+18,24,3);gfx.fillStyle(0xdb8b6b);gfx.fillRect(g.x*S-12,g.y*S+18,24*g.hp/100,3);}gfx=base;}
+ for(const c of s.civilians??[]){
+  if(!squadObservesGuard(sim,c)){actorSprites.get(c)?.setVisible(false);continue;}
+  actor(c,0xb9c4a8,true);gfx=overlay;
+  // Green ring: harmless. Amber with a mark: about to run for help.
+  const afraid=c.mode==='scared'||c.mode==='fleeing',x=c.x*S,y=c.y*S;
+  gfx.lineStyle(2,afraid?0xffc45e:0x9fd6a0,c.mode==='subdued'?.35:.8);gfx.strokeCircle(x,y,19);
+  if(afraid){gfx.fillStyle(0xffc45e);gfx.fillRect(x-2,y-34,4,9);gfx.fillCircle(x,y-22,2);}
+ }
  if(s.selected===-1&&el('game').dataset.selectedNameplate)el('game').dataset.selectedNameplate='';
  s.agents.forEach((a,i)=>{const x=a.x*S,y=a.y*S;actor(a,i===0?0x68c7bb:0x6498c7);gfx=overlay;const isSelected=s.selected===-1||i===s.selected,style=operativeVisual(i,isSelected,a);const nameplate=fieldOperativeLabel(style,a,{immersive:!briefing&&s.phase==='active'&&desktopHudMedia.matches&&document.body.dataset.desktopHud==='hidden',selected:s.selected===i,zoom:view.zoom,turns:s.mode==='turns'});labels[i]?.setText(nameplate).setColor(style.textColor).setAlpha(style.alpha);const plate=nameplatePlacement(x,y,[...s.agents.filter(o=>o!==a&&o.hp>0),...s.guards.filter(g=>g.hp>0&&observed.has(g))].map(o=>({x:o.x*S,y:o.y*S})),{width:labels[i]?.displayWidth||60,height:labels[i]?.displayHeight||14,cell:S,solid:(cx,cy)=>sim.cell(cx,cy)==='#'});labels[i]?.setOrigin(.5,plate.originY).setPosition(x,plate.y);if(s.selected===i&&el('game').dataset.selectedNameplate!==nameplate)el('game').dataset.selectedNameplate=nameplate;if(a.overwatch){gfx.lineStyle(2,0xe6c578,.9);gfx.strokeCircle(x,y,22);gfx.lineBetween(x-5,y-29,x+5,y-29);}if(a.waiting){gfx.lineStyle(2,0xf2cb76);gfx.strokeCircle(x,y,22);gfx.lineBetween(x-4,y-28,x-4,y-21);gfx.lineBetween(x+4,y-28,x+4,y-21);}if(a.hp>0&&!a.downed)drawOperativeSelection(gfx,x,y,style,isSelected,ambientPulse(visualTime,reducedMotion.matches));if(s.carrier===i){gfx.fillStyle(0xf2cc70);gfx.fillRect(x+8,y-13,9,8);}if(a.hp<a.maxHp){gfx.fillStyle(0x10191f);gfx.fillRect(x-15,y+17,30,4);gfx.fillStyle(0x6bc6a4);gfx.fillRect(x-15,y+17,30*a.hp/a.maxHp,4);}if(a.exposure>0){gfx.fillStyle(0x171b20);gfx.fillRect(x-17,y-24,34,5);gfx.fillStyle(0xf3ab52);gfx.fillRect(x-17,y-24,34*a.exposure,5);}gfx=base;});
  gfx=overlay;
@@ -1905,12 +1952,12 @@ window.addEventListener('keydown',e=>{
  }
  const dirs={ArrowLeft:[-64,0],ArrowRight:[64,0],ArrowUp:[0,-64],ArrowDown:[0,64]};
  if(dirs[e.code]){e.preventDefault();applyView(cameraModel.pan(view,...dirs[e.code]));return;}
- const commands={Space:toggle,Digit1:()=>select(0),Digit2:()=>select(1),Digit3:()=>select(-1),KeyE:door,KeyF:hackTerminal,KeyT:silentTakedown,KeyV:toggleLure,KeyB:toggleSmoke,KeyH:hold,KeyG:go,KeyX:stop,KeyQ:append,KeyC:quiet,KeyO:overwatch,KeyL:reloadWeapon,KeyR:reloadWeapon,KeyN:newOperation,KeyU:undoAction};
+ const commands={Space:toggle,Digit1:()=>select(0),Digit2:()=>select(1),Digit3:()=>select(-1),KeyE:door,KeyF:hackTerminal,KeyT:silentTakedown,KeyV:toggleLure,KeyB:toggleSmoke,KeyK:toggleCoverMe,KeyH:hold,KeyG:go,KeyX:stop,KeyQ:append,KeyC:quiet,KeyO:overwatch,KeyL:reloadWeapon,KeyR:reloadWeapon,KeyN:newOperation,KeyU:undoAction};
  const action=commands[e.code];if(!action)return;
  e.preventDefault();if(!e.repeat)action();
 },{capture:true});
 // The game plays its own Web Audio; Phaser's unused context would keep the output open.
-new Phaser.Game({input:{keyboard:false},audio:{noAudio:true},type:Phaser.AUTO,parent:'game',width:W,height:H,backgroundColor:'#182127',scale:{mode:Phaser.Scale.FIT,autoCenter:Phaser.Scale.CENTER_BOTH},scene:{preload(){preloadEnvironmentAtlas(this,import.meta.env.BASE_URL);},create(){premiumScene=this;camera=this.cameras.main;el('game').dataset.atmosphere=applyFieldAtmosphere(camera);applyView(cameraModel.fit());this.input.mouse?.disableContextMenu();const environment=bakeEnvironment(this,sim,S);lampEdges=drawLampEdges(this);lampScene=this;lampKey='';el('game').dataset.environmentRender=environment.baked?'texture':'graphics';el('game').dataset.environmentMaterials=environment.materials?'atlas-v1':'fallback';beacon=this.add.graphics().setDepth(-.5);refreshBeacon(beacon,sim,S);interior=this.add.graphics().setDepth(-.75);refreshInterior();for(const label of scenario.rooms)this.add.text(label.x*S,label.y*S,label.text,ROOM_LABEL_STYLE).setOrigin(.5).setAlpha(ROOM_LABEL_ALPHA).setDepth(-.6);el('game').dataset.environment='static-v8';el('game').dataset.fittedFurniture=String(sim.geometry.obstacles.filter(o=>o.kind==='furniture'&&o.frame).length);el('game').dataset.thinWalls=String(sim.geometry.obstacles.filter(o=>o.kind==='partition').length);gfx=this.add.graphics();terrainFog=this.add.graphics().setDepth(1.5);overlay=this.add.graphics().setDepth(4);smokeGfx=this.add.graphics().setDepth(2.5);previewLabel=this.add.text(0,0,'',{fontFamily:'monospace',fontSize:'12px',backgroundColor:'#142027',padding:{x:4,y:2}}).setOrigin(.5,1).setDepth(5).setVisible(false);reachLabel=this.add.text(0,0,'',{fontFamily:'monospace',fontSize:'11px',color:'#ffb39e',backgroundColor:'#142027d0',padding:{x:4,y:1}}).setOrigin(.5,0).setDepth(5).setVisible(false);for(const id of ['objective','exit'])objectiveLabels[id]=this.add.text(0,0,'',{fontFamily:'monospace',fontSize:'10px',backgroundColor:'#142027',padding:{x:4,y:2}}).setOrigin(.5,1).setDepth(2.9).setVisible(false);objectLabel=this.add.text(0,0,'',{fontFamily:'monospace',fontSize:'11px',color:'#d2e9e2',backgroundColor:'#142027',padding:{x:4,y:2}}).setOrigin(.5,1).setDepth(7).setVisible(false);el('game').addEventListener('pointerleave',e=>{if(e.pointerType!=='touch'&&!touchCandidate)clearPreview();});const unsubscribeArtMetrics=directionalArtMetrics(this).subscribe(stats=>{el('game').dataset.directionalArtStats=JSON.stringify(stats);});this.events.once('shutdown',unsubscribeArtMetrics);if(spriteBase!=='off'){ensureIdleArt=loadDirectionalIdle(this,import.meta.env.VITE_IDLE_SPRITE_BASE,idleSheets,sim.state.agents);ensureWalkArt=loadDirectionalWalk(this,import.meta.env.VITE_WALK_SPRITE_BASE,walkSheets,sim.state.agents);ensureAimArt=loadDirectionalAim(this,import.meta.env.VITE_AIM_SPRITE_BASE,aimSheets,sim.state.agents);}loadPremium(this,spriteBase,(sheets,done)=>{const hadProps=loadedSheets.has('props');loadedSheets=new Set(sheets);updatePortraits(this,sheets);if(!hadProps&&loadedSheets.has('props'))refreshInterior();el('game').dataset.spriteSheets=String(sheets.size);el('game').dataset.spriteState=done?(sheets.size===4?'premium':sheets.size?'partial':'fallback'):'loading';el('asset-status').textContent=done?(sheets.size===4?'Arte premium':sheets.size?'Arte parcial':'Arte básico'):'Cargando arte…';});labels=['VEGA','ECHO'].map(name=>this.add.text(0,0,name,NAMEPLATE_STYLE) .setOrigin(.5,0).setDepth(3));this.input.on('wheel',(p,_objects,_dx,dy)=>{if(!sessionLocked()&&!briefing&&dy)zoomBy(dy<0?.25:-.25,p.x,p.y);});
+new Phaser.Game({input:{keyboard:false},audio:{noAudio:true},type:Phaser.AUTO,parent:'game',width:W,height:H,backgroundColor:'#182127',scale:{mode:Phaser.Scale.FIT,autoCenter:Phaser.Scale.CENTER_BOTH},scene:{preload(){preloadEnvironmentAtlas(this,import.meta.env.BASE_URL);},create(){premiumScene=this;camera=this.cameras.main;el('game').dataset.atmosphere=applyFieldAtmosphere(camera);applyView(cameraModel.fit());this.input.mouse?.disableContextMenu();const environment=bakeEnvironment(this,sim,S);lampEdges=drawLampEdges(this);lampScene=this;lampKey='';el('game').dataset.environmentRender=environment.baked?'texture':'graphics';el('game').dataset.environmentMaterials=environment.materials?'atlas-v1':'fallback';beacon=this.add.graphics().setDepth(-.5);refreshBeacon(beacon,sim,S);interior=this.add.graphics().setDepth(-.75);refreshInterior();for(const label of scenario.rooms)this.add.text(label.x*S,label.y*S,label.text,ROOM_LABEL_STYLE).setOrigin(.5).setAlpha(ROOM_LABEL_ALPHA).setDepth(-.6);el('game').dataset.environment='static-v8';el('game').dataset.fittedFurniture=String(sim.geometry.obstacles.filter(o=>o.kind==='furniture'&&o.frame).length);el('game').dataset.thinWalls=String(sim.geometry.obstacles.filter(o=>o.kind==='partition').length);gfx=this.add.graphics();terrainFog=this.add.graphics().setDepth(1.5);overlay=this.add.graphics().setDepth(4);smokeGfx=this.add.graphics().setDepth(2.5);previewLabel=this.add.text(0,0,'',{fontFamily:'monospace',fontSize:'12px',backgroundColor:'#142027',padding:{x:4,y:2}}).setOrigin(.5,1).setDepth(5).setVisible(false);reachLabel=this.add.text(0,0,'',{fontFamily:'monospace',fontSize:'11px',color:'#ffb39e',backgroundColor:'#142027d0',padding:{x:4,y:1}}).setOrigin(.5,0).setDepth(5).setVisible(false);for(const id of ['objective','exit'])objectiveLabels[id]=this.add.text(0,0,'',{fontFamily:'monospace',fontSize:'10px',backgroundColor:'#142027',padding:{x:4,y:2}}).setOrigin(.5,1).setDepth(2.9).setVisible(false);objectLabel=this.add.text(0,0,'',{fontFamily:'monospace',fontSize:'11px',color:'#d2e9e2',backgroundColor:'#142027',padding:{x:4,y:2}}).setOrigin(.5,1).setDepth(7).setVisible(false);el('game').addEventListener('pointerleave',e=>{if(e.pointerType!=='touch'&&!touchCandidate)clearPreview();});const unsubscribeArtMetrics=directionalArtMetrics(this).subscribe(stats=>{el('game').dataset.directionalArtStats=JSON.stringify(stats);});this.events.once('shutdown',unsubscribeArtMetrics);if(spriteBase!=='off'){ensureIdleArt=loadDirectionalIdle(this,import.meta.env.VITE_IDLE_SPRITE_BASE,idleSheets,[...sim.state.agents,...sim.state.guards,...(sim.state.civilians??[])]);ensureWalkArt=loadDirectionalWalk(this,import.meta.env.VITE_WALK_SPRITE_BASE,walkSheets,sim.state.agents);ensureAimArt=loadDirectionalAim(this,import.meta.env.VITE_AIM_SPRITE_BASE,aimSheets,sim.state.agents);}loadPremium(this,spriteBase,(sheets,done)=>{const hadProps=loadedSheets.has('props');loadedSheets=new Set(sheets);updatePortraits(this,sheets);if(!hadProps&&loadedSheets.has('props'))refreshInterior();el('game').dataset.spriteSheets=String(sheets.size);el('game').dataset.spriteState=done?(sheets.size===4?'premium':sheets.size?'partial':'fallback'):'loading';el('asset-status').textContent=done?(sheets.size===4?'Arte premium':sheets.size?'Arte parcial':'Arte básico'):'Cargando arte…';});labels=['VEGA','ECHO'].map(name=>this.add.text(0,0,name,NAMEPLATE_STYLE) .setOrigin(.5,0).setDepth(3));this.input.on('wheel',(p,_objects,_dx,dy)=>{if(!sessionLocked()&&!briefing&&dy)zoomBy(dy<0?.25:-.25,p.x,p.y);});
 // Use current CSS canvas bounds for hover; Phaser's cached scale can lag a resize.
 const fieldCanvas=this.game.canvas;
 const isTouch=p=>p.wasTouch||p.event?.pointerType==='touch'||p.event?.type?.startsWith('touch');
@@ -2013,7 +2060,14 @@ function handleTap(p){if(sessionLocked())return;if(sim.state.phase!=='active'||(
  clearPreview();const ok=sim.attack(enemy);pulses.push({x,y,ok,at:visualTime});tone(ok?480:125);sync();return;}if(sim.state.mode==='turns'){
  if(!movePreviewAvailable())return;
  const touch=p.wasTouch||p.event?.pointerType==='touch'||p.event?.type==='touchstart';
- const previous=touchCandidate,plan=updatePreview(x,y,true);
+ // Clicking furniture takes cover behind it instead of walking into it.
+ const cover=sim.previewCoverAt(x,y,observedGuards(sim));if(cover?.reason==='already'){clearPreview();return;}if(cover?.ok){x=cover.x;y=cover.y;}
+ if(coverMeMode){
+  const pair=sim.previewCoverMe(x,y,observedGuards(sim)),again=touchCandidate,tapped=p.wasTouch||p.event?.pointerType==='touch'||p.event?.type==='touchstart';
+  if(tapped&&pair?.ok&&!(again?.pair&&Math.hypot(again.x-x,again.y-y)<=.24)){updatePreview(x,y,true);coverMePlan=pair;touchCandidate={pair:true,x,y};el('move-preview').textContent=coverMeLabel(pair,sim.state.agents)+' · Toca de nuevo para confirmar';return;}
+  clearPreview();const done=sim.coverMe(x,y,observedGuards(sim));if(!done&&pair)sim.state.message=coverMeLabel(pair,sim.state.agents);pulses.push({x,y,ok:done,at:visualTime});tone(done?480:125);sync();return;
+ }
+ const previous=touchCandidate,plan=updatePreview(x,y,true);coverHover=cover;
  if(touch||plan?.partial){
   if(!plan?.ok){touchCandidate=null;return;}
   const stamp=[sim.state.selected,plan.available,plan.ap,!!plan.partial].join('|');

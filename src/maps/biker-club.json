@@ -1,0 +1,400 @@
+{
+ "id": "biker-club-v1",
+ "name": "Club de moteros",
+ "title": "CLUB DE MOTEROS",
+ "subtitle": "Bar, taller y pocas cámaras · Mucha gente armada",
+ "button": "select-biker-club",
+ "bestKey": "tactical-shadowops.biker-club.best.v1",
+ "intel": {
+  "x": 8,
+  "y": 11,
+  "room": "Almacén"
+ },
+ "objectiveRoom": "Despacho",
+ "exitRoom": "Patio",
+ "patrols": [
+  [
+   [
+    7,
+    1
+   ],
+   [
+    14,
+    1
+   ],
+   [
+    14,
+    3
+   ],
+   [
+    7,
+    3
+   ]
+  ],
+  [
+   [
+    2,
+    6
+   ],
+   [
+    17,
+    6
+   ]
+  ],
+  [
+   [
+    1,
+    9
+   ],
+   [
+    5,
+    9
+   ],
+   [
+    5,
+    11
+   ],
+   [
+    1,
+    11
+   ]
+  ],
+  [
+   [
+    14,
+    9
+   ],
+   [
+    18,
+    9
+   ]
+  ],
+  [
+   [
+    12,
+    11
+   ],
+   [
+    12,
+    9
+   ]
+  ]
+ ],
+ "vents": [
+  {
+   "id": "vent-club",
+   "a": [
+    7,
+    9
+   ],
+   "b": [
+    17,
+    4
+   ],
+   "rooms": [
+    "Almacén",
+    "Despacho"
+   ]
+  }
+ ],
+ "security": {
+  "sensors": [],
+  "terminals": [],
+  "computers": [
+   {
+    "id": "computer-club",
+    "x": 16.5,
+    "y": 1.4,
+    "room": "Despacho"
+   }
+  ],
+  "alarms": [],
+  "breakers": [
+   {
+    "id": "breaker-club",
+    "x": 1.5,
+    "y": 11.4,
+    "room": "Taller",
+    "zones": [
+     "office"
+    ]
+   }
+  ],
+  "locks": [
+   [
+    18,
+    5
+   ]
+  ]
+ },
+ "rooms": [
+  {
+   "x": 3,
+   "y": 3.45,
+   "text": "01 / PATIO"
+  },
+  {
+   "x": 10.5,
+   "y": 1.2,
+   "text": "02 / BAR"
+  },
+  {
+   "x": 17.4,
+   "y": 1.2,
+   "text": "03 / DESPACHO"
+  },
+  {
+   "x": 10,
+   "y": 6.4,
+   "text": "04 / PASILLO"
+  },
+  {
+   "x": 3,
+   "y": 11.5,
+   "text": "05 / TALLER"
+  },
+  {
+   "x": 10.5,
+   "y": 11.5,
+   "text": "06 / ALMACÉN"
+  },
+  {
+   "x": 16,
+   "y": 11.5,
+   "text": "07 / LITERAS"
+  }
+ ],
+ "zones": [
+  {
+   "kind": "concrete",
+   "x": 0,
+   "y": 0,
+   "w": 7,
+   "h": 6
+  },
+  {
+   "kind": "office",
+   "x": 6,
+   "y": 0,
+   "w": 10,
+   "h": 6
+  },
+  {
+   "kind": "archive",
+   "x": 15,
+   "y": 0,
+   "w": 5,
+   "h": 6
+  }
+ ],
+ "floor": "service",
+ "lights": [
+  {
+   "x": 3,
+   "y": 2,
+   "color": "#d9c3a1",
+   "radius": 3,
+   "strength": 0.3,
+   "zone": "concrete"
+  },
+  {
+   "x": 9,
+   "y": 2.5,
+   "color": "#ff9d6b",
+   "radius": 3.2,
+   "strength": 0.36,
+   "zone": "office"
+  },
+  {
+   "x": 13,
+   "y": 3,
+   "color": "#ffb27a",
+   "radius": 3,
+   "strength": 0.34,
+   "zone": "office"
+  },
+  {
+   "x": 17.5,
+   "y": 2,
+   "color": "#ffcf8f",
+   "radius": 2.6,
+   "strength": 0.34,
+   "zone": "archive"
+  },
+  {
+   "x": 10,
+   "y": 6.5,
+   "color": "#c9a27a",
+   "radius": 3,
+   "strength": 0.3,
+   "zone": "service"
+  },
+  {
+   "x": 3,
+   "y": 10,
+   "color": "#b7c9d4",
+   "radius": 2.8,
+   "strength": 0.3,
+   "zone": "service"
+  },
+  {
+   "x": 16,
+   "y": 10,
+   "color": "#d9a27a",
+   "radius": 2.6,
+   "strength": 0.3,
+   "zone": "service"
+  }
+ ],
+ "interior": {
+  "rugs": [
+   {
+    "x": 8,
+    "y": 1,
+    "w": 6,
+    "h": 4,
+    "color": "#4a2320"
+   }
+  ],
+  "markings": [],
+  "details": [
+   {
+    "x": 1,
+    "y": 2,
+    "kind": "loadingBay"
+   },
+   {
+    "x": 1,
+    "y": 1,
+    "kind": "hazard"
+   },
+   {
+    "x": 4,
+    "y": 9,
+    "kind": "grille"
+   }
+  ]
+ },
+ "grid": [
+  "####################",
+  "#E....#........#...#",
+  "#.....+..F..F..+.D.#",
+  "#.F...#........#...#",
+  "#.....#..F..F..#F..#",
+  "###+###........###+#",
+  "#..................#",
+  "#F....F......F.....#",
+  "####+####+#####+####",
+  "#.....#......#.....#",
+  "#.F.F.#.FF...+..F..#",
+  "#.....#......#....F#",
+  "####################"
+ ],
+ "furniture": [
+  {
+   "x": 9,
+   "y": 2,
+   "frame": "desk",
+   "w": 0.86,
+   "h": 0.7
+  },
+  {
+   "x": 12,
+   "y": 2,
+   "frame": "desk",
+   "w": 0.86,
+   "h": 0.7
+  },
+  {
+   "x": 2,
+   "y": 3,
+   "frame": "crate",
+   "w": 0.8,
+   "h": 0.75
+  },
+  {
+   "x": 9,
+   "y": 4,
+   "frame": "desk",
+   "w": 0.86,
+   "h": 0.7
+  },
+  {
+   "x": 12,
+   "y": 4,
+   "frame": "desk",
+   "w": 0.86,
+   "h": 0.7
+  },
+  {
+   "x": 16,
+   "y": 4,
+   "frame": "cabinet",
+   "w": 0.48,
+   "h": 0.82
+  },
+  {
+   "x": 1,
+   "y": 7,
+   "frame": "cabinet",
+   "w": 0.48,
+   "h": 0.82
+  },
+  {
+   "x": 6,
+   "y": 7,
+   "frame": "lowCabinet",
+   "w": 0.8,
+   "h": 0.8
+  },
+  {
+   "x": 13,
+   "y": 7,
+   "frame": "lowCabinet",
+   "w": 0.8,
+   "h": 0.8
+  },
+  {
+   "x": 2,
+   "y": 10,
+   "frame": "crate",
+   "w": 0.8,
+   "h": 0.75
+  },
+  {
+   "x": 4,
+   "y": 10,
+   "frame": "crate",
+   "w": 0.8,
+   "h": 0.75
+  },
+  {
+   "x": 8,
+   "y": 10,
+   "frame": "crate",
+   "w": 0.8,
+   "h": 0.75
+  },
+  {
+   "x": 9,
+   "y": 10,
+   "frame": "crate",
+   "w": 0.8,
+   "h": 0.75
+  },
+  {
+   "x": 16,
+   "y": 10,
+   "frame": "crate",
+   "w": 0.8,
+   "h": 0.75
+  },
+  {
+   "x": 18,
+   "y": 11,
+   "frame": "cabinet",
+   "w": 0.48,
+   "h": 0.82
+  }
+ ]
+}

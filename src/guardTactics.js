@@ -1,9 +1,11 @@
 import {attackProtection} from './cover.js';
+import {coverShift} from './enemyRanks.js';
 // Deterministic local repositioning: trained enemies seek better cover earlier.
 // A move must still improve the cover exchange without sacrificing a shot.
 export const GUARD_TACTICS=Object.freeze({healthThreshold:50,speed:1.15,maxStep:1});
 // Unknown/legacy profiles retain the original wounded-only behaviour.
-export function guardCoverThreshold(guard){
+export function guardCoverThreshold(guard){return Math.max(0,Math.min(100,baseCoverThreshold(guard)+coverShift(guard)));}
+function baseCoverThreshold(guard){
  switch(guard?.profile?.id){
   case 'security':return 60;
   case 'specialist':return 75;
@@ -11,6 +13,12 @@ export function guardCoverThreshold(guard){
   // Street crews: matones fight in the open; a lieutenant guards his life (and his gear).
   case 'gang-soldier':return 55;
   case 'lieutenant':return 70;
+  // Close protection and troops are drilled; bikers and site guards are not.
+  case 'bodyguard':return 70;
+  case 'soldier':return 65;
+  // A zealot never bothers with cover; the boss lets others take the risks.
+  case 'zealot':return 0;
+  case 'warlord':return 75;
   default:return GUARD_TACTICS.healthThreshold;
  }
 }

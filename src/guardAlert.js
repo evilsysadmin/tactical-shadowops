@@ -10,3 +10,5 @@ export function guardFireRange(guard){return enemyEffectiveRange(guard);}
 // Whether a newly engaging guard must first give the halt.
 export function mustHalt(guard){return !guard?.alerted&&!guard?.halted;}
 export const HALT_NOTICE='Vigilante: «¡Alto!». Te ha visto: tienes un turno antes de que abra fuego.';
+// Nobody challenges a stranger politely in a war zone; the grace turn is the same.
+export const COMBAT_HALT_NOTICE='«¡Intrusos!». Os han visto: tenéis un turno antes de que abran fuego.';

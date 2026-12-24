@@ -2367,6 +2367,8 @@ try{
    await phone.waitForFunction(key=>{const g=JSON.parse(localStorage.getItem(key))?.sim?.state?.guards?.[0];return g?.searched&&g.inventory.rounds===0&&g.inventory.medkits===0&&g.inventory.keycards===0&&g.recoveredObjects?.length===1;},saveKey);
    const overloaded=structuredClone(fixture);
    overloaded.sim.state.guards[0].inventory.equipment[0].quantity=8;
+   // The first tab autosaves over this fixture every two seconds while open.
+   await phone.close();
    const loadedPhone=await mobileLoot.newPage();
    await loadedPhone.addInitScript(({key,save})=>localStorage.setItem(key,JSON.stringify(save)),{key:saveKey,save:overloaded});
    await loadedPhone.goto(url,{waitUntil:'domcontentloaded'});

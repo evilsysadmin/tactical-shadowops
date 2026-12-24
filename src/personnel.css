@@ -48,3 +48,11 @@
 
 .personnel-reserve-file{border-left-color:#938364}.personnel-reserve-file small{color:#675836}
 .personnel-empty{grid-column:1/-1;margin:0;color:#d4c7a6;font-size:13px}
+
+.personnel-hire-confirm:not([hidden]){display:grid;gap:6px;margin-top:8px;padding:12px;border:1px solid #938b72;background:#e9e2ca}
+.personnel-hire-confirm strong{font:700 17px Georgia,serif;color:#28392e}
+.personnel-hire-confirm p{margin:0;color:#455442}
+.personnel-hire-actions{display:flex;flex-wrap:wrap;gap:8px}
+.personnel-hire-actions button{flex:1 1 124px}
+#personnel-archive .personnel-hire-cancel.secondary{background:#e9e2ca;color:#344736}
+#personnel-archive .personnel-hire-cancel.secondary:not(:disabled):hover{background:#d7cfb6;color:#28392e}

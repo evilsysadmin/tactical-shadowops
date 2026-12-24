@@ -2517,11 +2517,27 @@ try{
    const archive=companyPage.locator('#personnel-archive');
    await activate(archive.locator('[data-contact=marea] summary'));
    const hire=archive.locator('[data-hire-contact=marea]');
-   companyPage.once('dialog',dialog=>dialog.dismiss());
+   const offer=archive.locator('#personnel-hire-confirm-marea'),cancel=offer.locator('[data-cancel-hire=marea]'),sign=offer.locator('[data-confirm-hire=marea]');
    await activate(hire);
+   assert.ok(await offer.isVisible());
+   assert.match(await offer.textContent(),/Saldo tras la firma: 130 CR/);
+   assert.equal(await companyPage.evaluate(key=>JSON.parse(localStorage.getItem(key)).balance,key),200,'reviewing offer does not debit');
+   await activate(cancel);
+   assert.ok(await offer.isHidden());
    assert.equal(await companyPage.evaluate(key=>JSON.parse(localStorage.getItem(key)).balance,key),200);
-   companyPage.once('dialog',dialog=>dialog.accept());
    await activate(hire);
+   if(!touch&&!denySettlement){
+    // Concurrent wallet change cannot silently sign a different quote.
+    await companyPage.evaluate(key=>{const wallet=JSON.parse(localStorage.getItem(key));localStorage.setItem(key,JSON.stringify({...wallet,balance:201}));},key);
+    await activate(sign);
+    assert.match(await archive.locator('#personnel-status').textContent(),/No se ha fichado ni cobrado.*condiciones han cambiado/);
+    assert.equal(await companyPage.evaluate(key=>JSON.parse(localStorage.getItem(key)).balance,key),201);
+    assert.equal(await archive.locator('#personnel-reserve [data-service-id="merc-marea"]').count(),0);
+    await companyPage.evaluate(key=>{const wallet=JSON.parse(localStorage.getItem(key));localStorage.setItem(key,JSON.stringify({...wallet,balance:200}));},key);
+    await activate(hire);
+    assert.match(await offer.textContent(),/Saldo tras la firma: 130 CR/);
+   }
+   await activate(sign);
    await archive.locator('#personnel-reserve [data-service-id="merc-marea"]').waitFor({state:'visible'});
    assert.match(await archive.locator('#personnel-reserve [data-service-id="merc-marea"]').textContent(),/EN RESERVA/);
    assert.equal(await archive.locator('#personnel-active [data-service-id="merc-marea"]').count(),0);

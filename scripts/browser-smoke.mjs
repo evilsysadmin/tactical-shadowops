@@ -2655,6 +2655,17 @@ try{
   await capture(clinicPage,{path:'artifacts/clinic-desktop.png',fullPage:true});
   await clinicPage.setViewportSize({width:390,height:844});
   await capture(clinicPage,{path:'artifacts/clinic-mobile.png',fullPage:true});
+  // A short viewport can scroll the clinic beyond its original heading.
+  for(const [width,height] of [[730,280],[360,280]]){
+   await clinicPage.setViewportSize({width,height});
+   const reach=await clinic.evaluate(dialog=>{
+    dialog.scrollTop=dialog.scrollHeight;
+    const button=dialog.querySelector('header button'),rect=button.getBoundingClientRect(),bounds=dialog.getBoundingClientRect();
+    return {scrolled:dialog.scrollTop>0,reachable:rect.top>=bounds.top&&rect.bottom<=bounds.bottom&&button.contains(document.elementFromPoint(rect.x+rect.width/2,rect.y+rect.height/2)),overflow:dialog.scrollWidth>dialog.clientWidth+1};
+   });
+   assert.ok(reach.scrolled&&reach.reachable&&!reach.overflow,'clinic close reachable after scroll '+width+'×'+height+' '+JSON.stringify(reach));
+  }
+  await clinicPage.setViewportSize({width:730,height:280});
   assert.equal(await vega.getAttribute('data-condition'),'recovery');
   assert.equal(await clinic.locator('[data-clinic-patient="Echo"]').getAttribute('data-condition'),'ready');
   await vega.locator('[data-clinic-treat]').click();
@@ -2663,7 +2674,12 @@ try{
   assert.match(await clinic.locator('#clinic-balance').textContent(),/60 CR/);
   assert.equal(await vega.locator('[data-clinic-treat]').count(),0);
   assert.match(await clinic.locator('#clinic-status').textContent(),/40 HP.*40 CR/);
+  assert.ok(await clinic.getByRole('button',{name:'Cerrar enfermería'}).evaluate(button=>{
+   const rect=button.getBoundingClientRect();
+   return button.contains(document.elementFromPoint(rect.x+rect.width/2,rect.y+rect.height/2));
+  }),'clinic remains closable in landscape after treatment');
   await clinic.getByRole('button',{name:'Cerrar enfermería'}).click();
+  await clinicPage.setViewportSize({width:390,height:844});
   await clinicPage.reload({waitUntil:'domcontentloaded'});
   await clinicPage.locator('#mission-selection').waitFor({state:'visible',timeout:60000});
   await clinicPage.locator('#open-clinic-selection').click();

@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {makeSim,MAP} from '../src/sim.js';
 import {initiativeOrder,guardActs} from '../src/initiative.js';
+import {stripEntries} from '../src/initiativeStrip.js';
 import {speedFromCareer,attributeUpgradeQuote} from '../src/skills.js';
 const op=(speed,extra={})=>({hp:100,speed,...extra}),foe=(mobility,extra={})=>({hp:100,mode:'combat',ability:{mobility},...extra});
 const shape=o=>o?.map(b=>(b.side==='squad'?'S':'G')+b.members.join('')+(b.env?'*':''));
@@ -14,9 +15,13 @@ test('a rival between two operatives splits them; neighbours share a block',()=>
  assert.deepEqual(shape(initiativeOrder([op(40),op(70)],[foe(55)])),['S1','G0','S0','G*']);
  assert.deepEqual(shape(initiativeOrder([op(70),op(40,{hp:0,downed:true})],[foe(55)])),['S0','G0*']);
 });
-test('a newcomer never opens the round it joins, a known one does',()=>{
- assert.deepEqual(shape(initiativeOrder([op(50),op(50)],[foe(80)])),['S01','G*']);
- assert.deepEqual(shape(initiativeOrder([op(50),op(50)],[foe(80)],[0])),['G0','S01','G*']);
+test('a rival quicker than both closes the round instead of acting twice',()=>{
+ assert.deepEqual(shape(initiativeOrder([op(50),op(50)],[foe(80),foe(30)])),['S01','G10*']);
+ // Whatever the speeds, a round gives every fighter exactly one moment.
+ for(let n=0;n<200;n++){
+  const r=k=>(n*37+k*53)%90,o=initiativeOrder([op(r(1)),op(r(2))],[foe(r(3)),foe(r(4)),foe(r(5))]);
+  assert.equal(o[0].side,'squad');assert.deepEqual(o.flatMap(b=>b.members.map(m=>b.side+m)).sort(),['guards0','guards1','guards2','squad0','squad1']);assert.ok(o.every((b,i)=>!i||b.side!==o[i-1].side));
+ }
 });
 // Two fighters far from each other's sight: only the order matters here.
 function battle(speeds,mobility){
@@ -25,7 +30,7 @@ function battle(speeds,mobility){
  s.state.agents.forEach((a,i)=>{a.speed=speeds[i];});s.state.compromised=true;s.select(0);s.state.paused=false;return {s,g,t:s.state.turn};
 }
 const until=(s,done)=>{for(let i=0;i<400&&!done();i++)s.tick(.05);assert.ok(done());};
-const keep=(s,g)=>{g.engaged=true;g.mode='combat';};
+const keep=(s,g)=>{g.alerted=true;g.engaged=true;g.mode='combat';g.lastSeen={x:g.x+3,y:g.y};};
 test('in combat each operative acts at their own moment with their own AP',()=>{
  const {s,g,t}=battle([70,40],55);assert.ok(s.endTurn());keep(s,g);
  for(let i=0;i<200&&t.round===1;i++){s.tick(.05);keep(s,g);}
@@ -43,6 +48,12 @@ test('when the fight dies down the usual turn returns with everyone ready',()=>{
  assert.equal(t.order,undefined);assert.ok(s.state.agents.every(a=>a.ap===a.apMax));assert.deepEqual(s.initiative(),[]);
 });
 test('speed is trained like any other attribute',()=>{
- assert.equal(speedFromCareer({},'Vega'),50);assert.equal(speedFromCareer({xp:100,attributeTraining:{spent:30,bonuses:{speed:2}}},'Vega'),52);
- assert.ok(speedFromCareer({},'merc-lince')>50);assert.equal(attributeUpgradeQuote({xp:100},'speed','Vega').value,50);
+ assert.equal(speedFromCareer({},'Vega'),54);assert.equal(speedFromCareer({xp:100,attributeTraining:{spent:30,bonuses:{speed:2}}},'Vega'),56);
+ assert.ok(speedFromCareer({},'merc-lince')>50);assert.equal(attributeUpgradeQuote({xp:100},'speed','Vega').value,54);
+});
+test('the strip shows the squad and only the rivals in sight',()=>{
+ const agents=[{hp:100,name:'Vega',speed:60},{hp:0,name:'Echo'}],seen={hp:100,profile:{id:'thug',name:'Matón'},ability:{mobility:41}},hidden={hp:100,profile:{id:'thug',name:'Matón'}};
+ const line=[{side:'squad',index:0,state:'now'},{side:'guards',index:0,state:'next'},{side:'guards',index:1,state:'next'},{side:'squad',index:1,state:'next'}];
+ const rows=stripEntries(line,{agents,guards:[seen,hidden]},new Set([seen]));
+ assert.deepEqual(rows.map(r=>[r.name,r.speed,r.art]),[['Vega',60,null],['Matón',41,'/art/enemies/street_thug_idle_8.webp']]);
 });

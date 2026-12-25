@@ -3,22 +3,24 @@
 export const SPEED_BASE=50;
 export const operativeSpeed=a=>Number.isFinite(a?.speed)?a.speed:SPEED_BASE;
 export const guardSpeed=g=>Number.isFinite(g?.ability?.mobility)?g.ability.mobility:SPEED_BASE;
-export const fighting=g=>g?.hp>0&&!g.outside&&(g.engaged===true||g.mode==='combat');
+// A rival who heard the shooting and is hunting the squad is still in the fight.
+export const fighting=g=>g?.hp>0&&!g.outside&&(g.engaged===true||g.mode==='combat'||g.alerted===true&&g.mode==='investigate');
 const able=a=>a?.hp>0&&!a.downed;
 // Blocks for one round, or null when nobody is fighting. Neighbours of one side
 // share a block, so two operatives in a row still play together. The closing
 // block (`env`) also runs everyone who is not in the fight, cameras included.
-// `known` are the rivals already in last round's order: a newcomer has just
-// acted at the end of that round, so it never opens this one.
-export function initiativeOrder(agents,guards,known=[]){
+// Rounds follow each other without a pause, so the order is a wheel: it opens
+// with the quickest operative, and rivals quicker still close the round, just
+// before that operative's next moment. Nobody acts twice in a row.
+export function initiativeOrder(agents,guards){
  const rivals=(guards??[]).map((g,index)=>({side:'guards',index,speed:guardSpeed(g),on:fighting(g)})).filter(r=>r.on);
  const squad=(agents??[]).map((a,index)=>({side:'squad',index,speed:operativeSpeed(a),on:able(a)})).filter(r=>r.on);
  if(!rivals.length||!squad.length)return null;
  // Ties go to the squad, then to the usual order.
  const line=[...squad,...rivals].sort((p,q)=>q.speed-p.speed||(p.side===q.side?p.index-q.index:p.side==='squad'?-1:1));
- const first=line.findIndex(e=>e.side==='squad'),kept=line.filter((e,i)=>i>first||e.side==='squad'||known.includes(e.index));
+ const first=line.findIndex(e=>e.side==='squad'),wheel=[...line.slice(first),...line.slice(0,first)];
  const blocks=[];
- for(const {side,index} of kept){const last=blocks.at(-1);if(last?.side===side)last.members.push(index);else blocks.push({side,members:[index]});}
+ for(const {side,index} of wheel){const last=blocks.at(-1);if(last?.side===side)last.members.push(index);else blocks.push({side,members:[index]});}
  if(blocks.at(-1).side==='guards')blocks.at(-1).env=true;else blocks.push({side:'guards',members:[],env:true});
  return blocks;
 }

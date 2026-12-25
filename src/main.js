@@ -99,6 +99,7 @@ import {activeWeapon,FIRE_MODES} from './loadout.js';
 import {accessorySlotStats,equipmentSlotLabel,isUnidentifiedSlot} from './accessoryLoadout.js';
 import {createArmoryView} from './armoryView.js';
 import {confirmUnarmed} from './unarmedDialog.js';
+import {createInitiativeStrip,stripEntries} from './initiativeStrip.js';
 import {createBriefingView} from './briefingView.js';
 import {mountKnownMap} from './knownMapDialog.js';
 import {captureDeployment,restoreFiniteDeployment,readDeployment,writeDeployment,prepareStarterDeployment,applyReservedIdentification} from './deploymentLoadout.js';
@@ -320,13 +321,19 @@ function feelSquadHits(fresh){
  const field=el('game');field.classList.remove('squad-hit');void field.offsetWidth;field.style.setProperty('--hit',String(.45+.55*k));field.classList.add('squad-hit');
 }
 // Captions over the field when a mission is deployed and when turns change hands.
-let fieldBanner=null,bannerPrevious=null;
+let fieldBanner=null,bannerPrevious=null,initiativeStrip=null;
+// In combat order, the operatives whose moment it is; null in the usual turn.
+function turnOwners(s){const b=s.turn?.order?.[s.turn.slot];return b?.side==='squad'?b.members.map(i=>operativeCallsign(s.agents[i])).join(' y '):null;}
+function syncInitiative(){
+ initiativeStrip??=createInitiativeStrip(el('game').parentElement,i=>{const c=el('portrait-'+i);return c&&!c.hidden?c:null;});
+ initiativeStrip.update(briefing||sim.state.phase!=='active'?[]:stripEntries(sim.initiative(),sim.state,new Set(observedGuards(sim)),import.meta.env.VITE_IDLE_SPRITE_BASE));
+}
 function announceField(){
  fieldBanner??=createFieldBanner(el('game'));
- const s=sim.state,next=bannerState({briefing,phase:s.phase,mode:s.mode,round:s.turn?.round,stage:s.turn?.stage});
+ const s=sim.state,next=bannerState({briefing,phase:s.phase,mode:s.mode,round:s.turn?.round,stage:s.turn?.stage,who:turnOwners(s)});
  const event=bannerEvent(bannerPrevious,next,{title:scenario.title,objective:s.message});
  bannerPrevious=next;
- fieldBanner.show(event);
+ fieldBanner.show(event);syncInitiative();
 }
 function syncFieldPortraits(){
  for(const [seat,agent] of sim.state.agents.entries()){
@@ -690,8 +697,8 @@ function updateAttackPreview(index){
  const cover={none:'Sin cobertura',partial:'Cobertura parcial · menor probabilidad de impacto',full:'Cobertura total'}[p.cover];
  node.textContent=(p.ok?'Ataque':'Ataque no disponible · '+reason)+' · '+p.ap+' AP · '+p.distance.toFixed(1)+' u · '+cover+' · '+(p.ok?(isUnidentifiedSlot(sim.selection()[0]?.loadout?.slots?.[sim.selection()[0]?.loadout?.activeSlot])?'Resultado desconocido':p.hitChance+'% acierto · Hasta '+p.damage+' daño si acierta'+(p.knockdown?' · A quemarropa: lo tumba':'')+roundNote(sim.selection()[0]))+' · '+(p.available-p.ap)+' AP restantes':reason)+(rivalLabel(sim.state.guards[attackPreview?.index])?' · '+rivalLabel(sim.state.guards[attackPreview.index]):'');
  if(p.strikeAp)node.textContent+=' · T: derribo silencioso '+p.strikeAp+' AP';
- if(guardPinned(sim.state.guards[index],sim.state.turn.round))node.textContent+=' · Clavado: dispara mucho peor esta fase';
- else if(guardDisrupted(sim.state.guards[index],sim.state.turn.round))node.textContent+=' · Desestabilizado esta fase';
+ if(guardPinned(sim.state.guards[index],sim.state.turn.round)||guardPinned(sim.state.guards[index],sim.state.turn.round+1))node.textContent+=' · Clavado: dispara mucho peor esta fase';
+ else if(guardDisrupted(sim.state.guards[index],sim.state.turn.round)||guardDisrupted(sim.state.guards[index],sim.state.turn.round+1))node.textContent+=' · Desestabilizado esta fase';
  return p;
 }
 function updatePreview(x,y,force=false){
@@ -1586,7 +1593,7 @@ function sync(){
  el('focus-operative').disabled=!active||!agents.some(a=>a.hp>0);
  const turns=s.mode==='turns',turnReady=!turns||s.turn.stage==='player';
  announceField();
- const phase=briefing?(selectingMission?'SELECCIÓN':'BRIEFING'):s.phase==='won'?'ÉXITO':s.phase==='failed'?'FALLIDA':turns?'TURNO '+s.turn.round+' · '+(s.turn.stage==='enemy'?'ENEMIGO':turnReady?'ESCUADRA':'ACCIÓN'):s.paused?'PAUSA TÁCTICA':'EN CURSO';
+ const phase=briefing?(selectingMission?'SELECCIÓN':'BRIEFING'):s.phase==='won'?'ÉXITO':s.phase==='failed'?'FALLIDA':turns?'TURNO '+s.turn.round+' · '+(s.turn.stage==='enemy'?'ENEMIGO':turnReady?(turnOwners(s)?.toUpperCase()??'ESCUADRA'):'ACCIÓN'):s.paused?'PAUSA TÁCTICA':'EN CURSO';
  const status=statusSegments({message:s.message,phase:[phase,...(!briefing&&s.phase==='active'?[raidCountdown(s),alarmCountdown()]:[])].filter(Boolean).join(' · '),seconds:Math.floor(s.time),state:s});
  const marked=s.agents.filter(a=>a.waiting||a.holdAt),ready=marked.filter(a=>a.waiting).length,holds=agents.filter(a=>a.waiting||a.holdAt).length;
  const nearby=[...sim.doors.values()].filter(d=>sim.canReachDoor(d.x,d.y)),label=doorLabel(nearby),units=s.agents.map(a=>[a.hp,operativeState(a,s.mode),a.exposure>.05,a.ap,!!a.overwatch,a.loadout.magazine,a.loadout.reserve,a.loadout.weapon,a.loadout.slots[a.loadout.activeSlot].accessory??null,nextRound(a.loadout.slots[a.loadout.activeSlot])?.quality??null,a.loadout.slots[a.loadout.activeSlot].magazineRounds?.length??null]);

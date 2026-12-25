@@ -13,8 +13,9 @@ export const SKILLS=Object.freeze([
  {id:'intelligence',name:'Inteligencia',effect:'Puertas y terminales: más rápido y menos AP'}
 ].map(Object.freeze));
 export const TRAINABLE_ATTRIBUTES=Object.freeze([...SKILLS,Object.freeze({id:'strength',name:'Fuerza',effect:'Capacidad de carga'}),Object.freeze({id:'speed',name:'Velocidad',effect:'Orden de actuación en combate'})]);
-// Natural pace of some contracted people; everyone else starts level.
-const SPEED_APTITUDES=Object.freeze({'merc-lince':8,'merc-sable':4});
+// Natural pace of some contracted people; everyone else starts level. The founding pair differ a little,
+// so a quick rival can come between them from the first fights.
+const SPEED_APTITUDES=Object.freeze({Vega:4,Echo:-2,'merc-lince':8,'merc-sable':4});
 export const speedFromCareer=(entry,operative)=>Math.min(SKILL_CAP,SKILL_BASE+(SPEED_APTITUDES[serviceIdentity(operative)]??0)+(attributeTraining(entry).bonuses.speed??0));
 export const strengthFromCareer=entry=>SKILL_BASE+(attributeTraining(entry).bonuses.strength??0);
 // Modest starting aptitudes are authored for individual contracted people,

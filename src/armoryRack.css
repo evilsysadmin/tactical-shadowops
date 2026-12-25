@@ -1,0 +1,66 @@
+/* Choosing a weapon for an operative: the same room as the stock, weapons on
+   felt under a lamp and the ammunition the warehouse really holds for each. */
+#operative-dossier[data-panel=armory]{background:linear-gradient(#211d17f2,#14130ff7),url('/art/briefing-bg.webp') center/cover;border-color:#8a7550;color:#e8dfc9;width:min(1180px,calc(100vw - 28px));}
+#operative-dossier[data-panel=armory] :is(#dossier-armory h3,.dossier-head h2){color:#f3e2b8;}
+#operative-dossier[data-panel=armory] :is(.briefing-note,#armory-status,label,.dossier-head p){color:#c9bea4;}
+#operative-dossier[data-panel=armory] :is(select,#armory-reset){background:#2a251c;border-color:#7d6b49;color:#f0e3c4;}
+#operative-dossier[data-panel=armory] .dossier-tabs button{background:#2a251c;border-color:#6c5c3f;color:#dccfae;}
+#operative-dossier[data-panel=armory] .dossier-tabs button[aria-pressed=true]{background:#5a4726;border-color:#d9b566;color:#fff0c8;}
+#operative-dossier[data-panel=armory] #dossier-armory .dossier-journal{display:block;border-color:#6c5c3f;}
+#operative-dossier[data-panel=armory] #dossier-armory .dossier-journal[hidden]{display:none;}
+#operative-dossier[data-panel=armory] #dossier-armory .dossier-journal>summary{color:#e6cf98;}
+#operative-dossier[data-panel=armory] #armory-list{grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:14px;}
+#operative-dossier[data-panel=armory] #armory-list .armory-item{display:flex;flex-direction:column;gap:8px;padding:0 0 12px;background:#2b2519;border:1px solid #6f5d3d;border-radius:4px;box-shadow:0 5px 14px #0008;overflow:hidden;}
+#operative-dossier[data-panel=armory] #armory-list .armory-item>:not(.armory-stage){margin-inline:12px;}
+#operative-dossier[data-panel=armory] #armory-list .armory-item[data-equipped=true]{border-color:#e4c06f;box-shadow:0 0 0 1px #e4c06f,0 5px 16px #000a;}
+#operative-dossier .armory-stage{order:-1;height:136px;display:grid;place-items:center;border-bottom:1px solid #6f5d3d;background:radial-gradient(ellipse 60% 85% at 50% 30%,#d9a65a4d,transparent 75%),radial-gradient(circle,#0006 1.2px,transparent 1.6px) 0 0/14px 14px,#3a3020;}
+#operative-dossier .armory-stage .depot-rack-sprite{position:relative;display:block;width:min(200px,74%);height:112px;filter:brightness(1.25) drop-shadow(0 6px 4px #000b);transform:none;background:center/contain no-repeat;}
+#operative-dossier .armory-stage .depot-rack-sprite[data-family=pistols]{background-image:url('./rack-pistol.svg');}
+#operative-dossier .armory-stage .depot-rack-sprite[data-family=smgs]{background-image:url('./rack-smg.svg');}
+#operative-dossier .armory-stage .depot-rack-sprite[data-family=shotguns]{background-image:url('./rack-shotgun.svg');}
+#operative-dossier .armory-stage .depot-rack-sprite[data-family=unknown]{background-image:url('./rack-unknown.svg');}
+#operative-dossier .armory-stage .depot-rack-sprite:is([data-art-state=model],[data-art-state=individual]){background-image:none;}
+#operative-dossier .armory-stage :is(.depot-rack-cutout,.depot-individual-art){position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:contain;pointer-events:none;}
+#operative-dossier .armory-stage :is(.depot-rack-cutout,.depot-individual-art)[hidden],#operative-dossier .armory-stage [data-art-state=model] .depot-individual-art,#operative-dossier .armory-stage .depot-patina-overlay{display:none;}
+#operative-dossier .armory-stage [data-visible-model=kyonshang] :is(.depot-rack-cutout,.depot-individual-art){transform:scale(.78);}
+#operative-dossier .armory-item .fixer-item-kind{display:none;}
+#operative-dossier .armory-item .fixer-item-head{grid-template-columns:minmax(0,1fr) auto;align-items:start;}
+#operative-dossier .armory-item .fixer-item-head strong{color:#fbeecb;font-size:17px;}
+#operative-dossier .armory-item .fixer-item-head .armory-identity{color:#b9ad92;}
+#operative-dossier .armory-item .fixer-item-ownership{grid-column:2;grid-row:1;display:none;}
+#operative-dossier .armory-item[data-equipped=true] .fixer-item-ownership{display:block;padding:3px 7px;border-radius:2px;background:#e4c06f;color:#261d0c!important;font-weight:700;}
+#operative-dossier .armory-ammo{display:grid;grid-template-columns:44px auto minmax(0,1fr);align-items:center;gap:9px;margin-block:0;padding:6px 9px;border-left:3px solid #9fb878;background:#1a1710;color:#e8dfc9;font-size:12px;line-height:1.3;}
+#operative-dossier .armory-ammo i{height:30px;background:url('/art/depot/ammo-can.webp') center/contain no-repeat;filter:brightness(1.25);}
+#operative-dossier .armory-ammo b{font:700 22px/1 ui-monospace,monospace;color:#f6e7bd;}
+#operative-dossier .armory-ammo small{display:block;color:#b9ad92;font-size:11px;}
+#operative-dossier .armory-ammo[data-state=low]{border-color:#e8a64c;}
+#operative-dossier .armory-ammo[data-state=low] :is(b,small){color:#f3bb6a;}
+#operative-dossier .armory-ammo[data-state=empty]{border-color:#e2654c;background:#321811;}
+#operative-dossier .armory-ammo[data-state=empty] i{filter:grayscale(1) brightness(.6);}
+#operative-dossier .armory-ammo[data-state=empty] :is(b,small){color:#ff9c84;}
+#operative-dossier .armory-ammo[data-state=unknown]{display:block;border-color:#8c8574;}
+#operative-dossier .armory-item .fixer-item-metrics{gap:0;}
+#operative-dossier .armory-item .fixer-item-metrics>span{grid-template-columns:auto 1fr;column-gap:6px;padding:2px 8px;background:none;border-radius:0;border-left:1px solid #6f5d3d;}
+#operative-dossier .armory-item .fixer-item-metrics>span:first-child{border-left:0;padding-left:0;}
+#operative-dossier .armory-item .fixer-item-metrics small{grid-column:1/-1;color:#b9ad92;}
+#operative-dossier .armory-item .fixer-item-metrics b{color:#fbeecb;white-space:nowrap;}
+#operative-dossier .armory-item .fixer-item-metrics em{align-self:end;font:700 12px/1.5 ui-monospace,monospace;}
+#operative-dossier .armory-item em[data-direction=up]{color:#a9d284;}
+#operative-dossier .armory-item em[data-direction=down]{color:#f0967e;}
+#operative-dossier .armory-item .briefing-note{margin-block:0;font-size:11px;}
+#operative-dossier .armory-item .fixer-item-details summary{color:#d8c08a;font-size:12px;cursor:pointer;}
+#operative-dossier .armory-item .fixer-item-actions{margin-top:auto;}
+#operative-dossier .armory-item .fixer-item-actions button{width:100%;border:1px solid #d3ab5b;border-radius:3px;background:#a87f35;color:#1b1408;font-weight:700;}
+#operative-dossier .armory-item .fixer-item-actions button:is(:hover,:focus-visible):not(:disabled){background:#d9b158;}
+#operative-dossier .armory-item .fixer-item-actions button:disabled{background:none;border-color:#6f5d3d;color:#a89a7c;opacity:1;}
+#operative-dossier[data-panel=armory] .fixer-toolbar{background:#1a1710;border-color:#6f5d3d;padding:10px;}
+#briefing-rounds[data-dry=true]{padding:8px 10px;border-left:3px solid #e2654c;background:#3a1a12;color:#ffb39f;font-weight:600;}
+#unarmed-dialog{width:min(430px,calc(100vw - 28px));padding:20px 22px;border:1px solid #b5563f;border-radius:5px;background:#231a13;color:#e8dfc9;text-align:center;box-shadow:0 18px 60px #000c;}
+#unarmed-dialog::backdrop{background:#070504b8;}
+#unarmed-dialog i{display:block;height:72px;margin-bottom:10px;background:url('/art/depot/ammo-can.webp') center/contain no-repeat;filter:grayscale(1) brightness(.75);}
+#unarmed-dialog h2{margin:0 0 8px;color:#ffb39f;font-size:20px;}
+#unarmed-dialog p{margin:0 0 16px;font-size:14px;line-height:1.5;}
+#unarmed-dialog div{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+#unarmed-dialog button{min-height:44px;border:1px solid #8a7550;border-radius:3px;background:#2f281c;color:#f0e3c4;}
+#unarmed-dialog [data-unarmed=back]{background:#a87f35;border-color:#d3ab5b;color:#1b1408;font-weight:700;}
+#unarmed-dialog button:is(:hover,:focus-visible){outline:2px solid #f3d9a1;outline-offset:1px;}

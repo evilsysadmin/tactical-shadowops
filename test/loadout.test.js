@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {makeLoadout,reloadPlan,reloadMagazine,spendRound,STANDARD_WEAPON,FIRE_MODES} from '../src/loadout.js';
+import {makeLoadout,reloadPlan,reloadMagazine,spendRound,STANDARD_WEAPON,ARMORY,FIRE_MODES} from '../src/loadout.js';
 import {makeSim,MAP} from '../src/sim.js';
 function positioned(mode='turns'){const s=makeSim(MAP,{mode});s.state.agents[0].x=2.5;s.state.agents[0].y=4.5;return s;}
 function paired(mode='turns'){const s=positioned(mode);assert.ok(s.armoryEquip(0,'primary','mp5'));assert.ok(s.armoryEquip(0,'secondary','sidearm'));return s;}
@@ -78,3 +78,8 @@ test('deployed Skorpion supports individual and automatic fire in both modes',()
 });
 
 test('default secondary is empty and cannot consume AP or become active',()=>{const s=positioned(),a=s.state.agents[0];assert.equal(a.loadout.slots.secondary.weapon,null);assert.equal(s.previewEquip('secondary').reason,'empty');assert.equal(s.equip('secondary'),false);assert.equal(a.ap,6);assert.equal(a.loadout.activeSlot,'primary');});
+test('smaller handgun rounds always hurt less than bigger ones',()=>{
+ const by=c=>ARMORY.filter(w=>w.category==='pistols'&&w.caliber===c).map(w=>w.damage),steps=['.22 LR','.25 ACP','.32 ACP','9 × 19 mm'].map(by);
+ for(let i=1;i<steps.length;i++)assert.ok(Math.max(...steps[i-1])<Math.min(...steps[i]),JSON.stringify(steps));
+ assert.ok(Math.min(...by('.38 Special'))>Math.max(...by('.32 ACP')));
+});

@@ -1,0 +1,13 @@
+.initiative-strip{position:absolute;z-index:6;top:46px;left:50%;transform:translateX(-50%);display:flex;gap:5px;margin:0;padding:4px 7px;list-style:none;max-width:calc(100% - 24px);overflow:hidden;background:#0d1519d9;border:1px solid #4d6263;border-radius:4px;pointer-events:none}
+.initiative-strip[hidden]{display:none}
+.initiative-strip li{display:grid;justify-items:center;gap:2px;width:54px;pointer-events:auto;transition:opacity .2s}
+.initiative-face{display:grid;place-items:center;width:38px;height:38px;border:2px solid #72c9b8;border-radius:3px;overflow:hidden;background:#1b2a2e;color:#dff3ee;font:700 17px/1 system-ui,sans-serif}
+.initiative-face canvas{width:100%;height:100%}
+.initiative-strip li[data-side=guards] .initiative-face{border-color:#d3694f;background-color:#2d1a16;color:#ffd6ca}
+/* Head and shoulders of the south-facing drawing (third of the top row). */
+.initiative-face[data-art=true]{background-repeat:no-repeat;background-size:400px 200px;background-position:-231px -14px}
+.initiative-strip small{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:600 9px/1.2 system-ui,sans-serif;color:#c3d3d0}
+.initiative-strip li[data-state=done]{opacity:.38}
+.initiative-strip li[data-state=now] .initiative-face{box-shadow:0 0 0 2px #f4d58a,0 0 12px #f4d58a80}
+.initiative-strip li[data-state=now] small{color:#f8e2a8}
+@media(max-width:600px){.initiative-strip{top:4px;padding:3px}.initiative-strip li{width:36px}.initiative-face{width:28px;height:28px}.initiative-strip small{display:none}}

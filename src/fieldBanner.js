@@ -2,8 +2,8 @@
 // mission is deployed and when the turn changes hands. Never blocks input.
 
 // Field state that matters to captions, taken from the live mission.
-export function bannerState({briefing,phase,mode,round,stage}){
- return {deployed:!briefing&&phase==='active',mode,round,stage};
+export function bannerState({briefing,phase,mode,round,stage,who=null}){
+ return {deployed:!briefing&&phase==='active',mode,round,stage,who};
 }
 // Which caption, if any, a change from `prev` to `next` deserves.
 export function bannerEvent(prev,next,{title='',objective=''}={}){
@@ -14,7 +14,7 @@ export function bannerEvent(prev,next,{title='',objective=''}={}){
  if(next.stage==='enemy')return {kind:'turn',tone:'hostile',kicker:'Turno '+next.round,title:'Enemigo',detail:'Ellos mueven'};
  // Only coming back from the enemy is a hand-over; the squad's own
  // resolution (player → action → player) is not.
- if(next.stage==='player'&&prev.stage==='enemy')return {kind:'turn',tone:'squad',kicker:'Turno '+next.round,title:'Escuadra',detail:'Tu movimiento'};
+ if(next.stage==='player'&&prev.stage==='enemy')return {kind:'turn',tone:'squad',kicker:'Turno '+next.round,title:next.who??'Escuadra',detail:'Tu movimiento'};
  return null;
 }
 export const BANNER_DURATION=Object.freeze({intro:3200,turn:1500});

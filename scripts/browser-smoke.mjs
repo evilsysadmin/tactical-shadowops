@@ -2638,9 +2638,9 @@ try{
     assert.equal(await companyPage.evaluate(()=>document.activeElement?.id),'report-title');
     assert.ok(await companyPage.locator('#game').evaluate(node=>!!node.closest('[inert]')));
     assert.ok(await report.locator('#report-missions').evaluate(node=>!!node.closest('[inert]')));
-    // Resuming may autosave its own status line between the snapshot and the
-    // abort. Everything else in the mission, and the whole economy, must match.
-    const settled=([economy,mission])=>{const saved=JSON.parse(mission);delete saved.sim.state.message;return [economy,saved];};
+    // Resuming may autosave its own status line, and the tiles its first frame
+    // paints as seen, between the snapshot and the abort. Everything else in the mission, and the whole economy, must match.
+    const settled=([economy,mission])=>{const saved=JSON.parse(mission);delete saved.sim.state.message;delete saved.sim.state.exploredTiles;return [economy,saved];};
     assert.deepEqual(settled(await companyPage.evaluate(key=>[localStorage.getItem(key),localStorage.getItem('tactical-shadowops.mission.v1')],key)),settled(preserved));
     const resume=report.getByRole('button',{name:'Volver a la última partida guardada'});
     for(const [width,height] of [[390,844],[730,280]]){

@@ -1,3 +1,4 @@
+import {benchFit} from './benchFit.js';
 import {weaponDefinition} from './loadout.js';
 import {normalizeAmmoStock} from './ammunitionStock.js';
 import {ammoLotProfile} from './ammunitionCatalog.js';
@@ -30,6 +31,8 @@ export function renderDepotBench(container,units,{wallet,label,inspect,actions})
   const sprite=node('span','depot-rack-sprite depot-bench-weapon');sprite.setAttribute('aria-hidden','true');sprite.dataset.family=identity.family;sprite.dataset.artState='family-fallback';
   if(identity.model)sprite.dataset.visibleModel=identity.model;
   mountRackDisplayArt(sprite,identity,ownedAppearanceSeed(unit),unit.serviceUses);
+  const fit=benchFit(identity.model);
+  if(fit)sprite.style.setProperty('--bench-fit','translate('+(fit.x*100).toFixed(2)+'%,'+(fit.y*100).toFixed(2)+'%) scale('+fit.scale.toFixed(3)+')');
   const card=node('div','depot-bench-card'),bar=node('span','depot-bench-bar'),fill=node('i');
   bar.setAttribute('aria-hidden','true');fill.style.width=(facts.condition??0)+'%';bar.append(fill);
   bar.dataset.level=facts.condition===null?'unknown':facts.condition<50?'bad':facts.condition<80?'worn':'good';

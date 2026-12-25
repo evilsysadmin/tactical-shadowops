@@ -669,6 +669,7 @@ function renderLiveRack(room,container,group,options,wallet){
 }
 // The painted containers are scenery. These inventory tags reflect only
 // owned lots and accessories; one tag per type, with the actual quantity.
+const SUPPLY_ART=Object.freeze({suppressor:'suppressor',optic:'optic','extended-mag':'magazine'});
 const SUPPLY_TAG_LABELS={suppressor:'Silenciador',optic:'Óptica','extended-mag':'Cargador'};
 function openSupplyItem(container,groupId,itemId){
  selectDepotStation(container,groupId);
@@ -693,7 +694,10 @@ function renderSupplyTags(room,container,group){
   const quantity=item.quantity+' '+(item.unit??'lotes');
   button.setAttribute('aria-label','Inspeccionar '+item.name+' · '+quantity);
   button.title=item.name+' · '+quantity;
-  const picture=stockNode('i','depot-supply-picture');picture.dataset.supplyArt=item.id;picture.setAttribute('aria-hidden','true');
+  // A drawing that fails to load leaves the name in its place, never a bare number.
+  const picture=stockNode('img','depot-supply-picture');picture.alt='';picture.decoding='async';
+  picture.addEventListener('error',()=>{button.dataset.artMissing='true';},{once:true});
+  if(Object.hasOwn(SUPPLY_ART,item.id))picture.src='/art/depot/'+SUPPLY_ART[item.id]+'.webp';else button.dataset.artMissing='true';
   button.append(picture,stockNode('span','',SUPPLY_TAG_LABELS[item.id]??item.name),stockNode('strong','','×'+item.quantity));
   button.onclick=()=>openSupplyItem(container,group.id,item.id);
   tags.append(button);

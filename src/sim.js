@@ -38,6 +38,7 @@ import {chooseCover} from './findCover.js';
 import {bestCoverSpot} from './coverSpot.js';
 import {COVER_ME,guardPinned} from './coverMe.js';
 import {reflexFactor,paceFactor} from './enemyRanks.js';
+import {initiativeOrder,initiativeLine,guardActs,guardSlot,fighting} from './initiative.js';
 import {CIVILIAN,CIVILIAN_ITEMS,createCivilians,validCivilians,stepCivilians,scareCivilian} from './civilians.js';
 import {INTIMIDATE,givesUp,intimidateChance} from './intimidate.js';
 import {charges,chargeRoute,alarmRun,guardsObjective} from './rivalHabits.js';
@@ -186,8 +187,30 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
    a.overwatch=false;fire(a,g,false,true);notify(a.name+': disparo de reacción.'+(guardDisrupted(g,state.turn.round)?' Enemigo desestabilizado esta fase.':''));
   }
  }
+ // Hand the turn to the next block of the combat order that can still act.
+ function beginBlock(slot){
+  const {order}=state.turn;undoStack=[];
+  for(;slot<order.length;slot++){
+   const b=order[slot];
+   if(b.side==='squad'){
+    const able=b.members.filter(i=>state.agents[i].hp>0&&!state.agents[i].downed);if(!able.length)continue;
+    state.turn.slot=slot;state.turn.stage='player';state.turn.remaining=0;
+    for(const i of able){const a=state.agents[i];a.ap=roundActionPoints(a);a.overwatch=false;}
+    if(!able.includes(state.selected))state.selected=able[0];
+    notify('Turno de '+able.map(i=>state.agents[i].name).join(' y ')+'.');return true;
+   }
+   if(!b.env&&!b.members.some(i=>state.guards[i].hp>0))continue;
+   state.turn.slot=slot;state.turn.stage='enemy';state.turn.remaining=ENEMY_SECONDS;
+   state.guards.forEach((g,i)=>{if(guardActs(state.turn,i)){g.cooldown=0;g.tacticalStep=null;}});
+   notify('Fase enemiga.');return true;
+  }
+  return false;
+ }
+ // A rival who has already acted this round carries the effect into the next.
+ const effectRound=g=>state.turn.round+(state.turn.order&&guardSlot(state.turn.order,state.guards.indexOf(g))<state.turn.slot?1:0);
  function endTurn(){
   if(!turnMode||!ready())return false;
+  if(state.turn.order){for(const i of state.turn.order[state.turn.slot].members)state.agents[i].ap=0;return beginBlock(state.turn.slot+1);}
   undoStack=[];state.turn.stage='enemy';state.turn.remaining=ENEMY_SECONDS;
   for(const g of state.guards){g.cooldown=0;g.tacticalStep=null;}
   notify('Fase enemiga.');return true;
@@ -384,7 +407,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
    state.shots.push(shot);state.playerShots++;loudest=Math.max(loudest,shotNoise(shot)*(weapon.noiseScale??1)*round.noise);
   }
   state.compromised=true;emitNoise(from,loudest,'shot');
-  for(const i of plan.pinned){const o=state.guards[i];o.pinnedRound=state.turn.round;applyGuardDisruption(o,state.turn.round);o.engaged=true;o.mode='combat';o.route=[];o.lastSeen={...from};}
+  for(const i of plan.pinned){const o=state.guards[i];o.pinnedRound=effectRound(o);applyGuardDisruption(o,effectRound(o));o.engaged=true;o.mode='combat';o.route=[];o.lastSeen={...from};}
   a.target=null;clearHold(a);a.route=route;a.waypoints=[plan.destination];
   state.turn.stage='action';state.turn.remaining=.3;state.selected=plan.partner;
   notify(p.name+' cubre a '+a.name+'. '+(plan.pinned.length>1?plan.pinned.length+' rivales clavados':'Rival clavado')+' en su posición.');return true;
@@ -1397,7 +1420,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   const hitZone=!hostile&&turnMode&&damage>0?(aimed?.zone??basicHitZone(gameShotRoll(state.combatRollSeed??0,state.shotCount,2))):null;
   const before=target.hp??100;target.hp=Math.max(0,before-damage);
   const actual=before-target.hp,isCivilian=hostile&&target===state.rescue;if(hostile){if(!isCivilian)target.record.damageTaken+=actual;}else{source.record.shots++;source.record.damageDealt+=actual;if(before>0&&target.hp===0)source.record.neutralizations++;}
-  const disrupted=!hostile&&turnMode&&actual>0&&(reaction||aimed?.critical===true||knocksDown(isScatter(weapon),distance))&&applyGuardDisruption(target,state.turn.round);
+  const disrupted=!hostile&&turnMode&&actual>0&&(reaction||aimed?.critical===true||knocksDown(isScatter(weapon),distance))&&applyGuardDisruption(target,effectRound(target));
   const from={x:source.x,y:source.y},distanceToTarget=dist(source,target);
   // A missed shot follows a different ray, rather than passing through the
   // target's centre and merely pretending not to cause damage.
@@ -1412,7 +1435,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   else if(target.hp===0){target.route=[];target.waypoints=[];target.target=null;clearHold(target);downOperative(target);}
  }
  function expireExtraction(){if(state.phase==='active'&&extractionRemaining(state)===0){state.phase='failed';state.extractionExpired=true;notify('Ventana de extracción agotada. Operación fallida.');return true;}return false;}
- function tick(dt){if(state.paused||state.phase!=="active"||(turnMode&&state.turn.stage==="player"))return;dt=Math.max(0,Math.min(dt,.1));state.time+=dt;if(!turnMode&&expireExtraction())return;if(!turnMode){for(const a of state.agents)if(a.downed&&state.phase==='active'&&(a.bleed-=dt)<=0)bleedOut(a);if(state.smokes.length){for(const c of state.smokes)c.left-=dt;state.smokes=state.smokes.filter(c=>c.left>0);}state.radio.next-=dt;if(state.radio.next<=0){state.radio.next+=RADIO.seconds;radioCheck();}}opening.clear();state.shots=state.shots.filter(s=>state.time-s.time<.28);state.noises=state.noises.filter(n=>state.time-n.time<NOISE_VISIBLE);const playerPhase=!turnMode||state.turn.stage==="action",enemyPhase=!turnMode||state.turn.stage==="enemy";for(const p of [...state.agents,...state.guards])p.cooldown=Math.max(0,(p.cooldown||0)-dt);
+ function tick(dt){if(state.paused||state.phase!=="active"||(turnMode&&state.turn.stage==="player"))return;dt=Math.max(0,Math.min(dt,.1));state.time+=dt;if(!turnMode&&expireExtraction())return;if(!turnMode){for(const a of state.agents)if(a.downed&&state.phase==='active'&&(a.bleed-=dt)<=0)bleedOut(a);if(state.smokes.length){for(const c of state.smokes)c.left-=dt;state.smokes=state.smokes.filter(c=>c.left>0);}state.radio.next-=dt;if(state.radio.next<=0){state.radio.next+=RADIO.seconds;radioCheck();}}opening.clear();state.shots=state.shots.filter(s=>state.time-s.time<.28);state.noises=state.noises.filter(n=>state.time-n.time<NOISE_VISIBLE);const playerPhase=!turnMode||state.turn.stage==="action",enemyPhase=!turnMode||state.turn.stage==="enemy",upkeep=enemyPhase&&(!turnMode||!state.turn.order||!!state.turn.order[state.turn.slot]?.env);for(const p of [...state.agents,...state.guards])p.cooldown=Math.max(0,(p.cooldown||0)-dt);
   if(playerPhase){
   progressHacks(dt);
   for(const a of state.agents)if(a.hidden!=null&&(a.route.length||a.hack||a.target!=null||a.hp<=0))unhide(a);
@@ -1422,7 +1445,8 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   for(const a of state.agents){if(a.target!==null&&state.guards[a.target]?.hp===0)a.target=null;}
   }
   if(enemyPhase)reactOverwatch();
-  if(enemyPhase)for(const g of state.guards){
+  if(enemyPhase)for(const [guardIndex,g] of state.guards.entries()){
+   if(turnMode&&!guardActs(state.turn,guardIndex))continue;
    // A repair advances only on consecutive enemy updates at the assigned device.
    const previousRepair=g.breakerRepair;delete g.breakerRepair;
    if(g.hp===0)continue;
@@ -1516,14 +1540,14 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
    if(!g.route.length){g.route=path(g,center(...g.points[g.index]))||[];g.index=(g.index+1)%g.points.length;}
    move(g,(state.lockdown?LOCKDOWN.patrolSpeed:1.15)*paceFactor(g),dt);
   }
-   if(enemyPhase&&turnMode&&state.civilians)stepCivilians(state,dt,{move,path,center,dist,notify,
+   if(upkeep&&turnMode&&state.civilians)stepCivilians(state,dt,{move,path,center,dist,notify,
    watches:(c,p)=>clearSight(c,p),threatFor:civilianThreat,
    raiseAlarm:c=>{notify(c.profile.name+' pulsa la alarma.');if(!state.lockdown)triggerLockdown(c.threat);},
    warnGuard:(g,c)=>{g.alerted=true;state.warningEvents++;if(!g.engaged){g.mode='investigate';g.searchTime=BODY_SEARCH;g.lastSeen={...c.threat};g.route=path(g,g.lastSeen)||[];}notify(c.profile.name+' avisa a un vigilante, que va a mirar.');}});
  for(const door of doors.values()){if(!door.open){const op=opening.get(door);door.progress=op?Math.min(doorTime,door.progress+dt*op.rate):0;if(door.progress>=doorTime){door.open=true;door.progress=0;state.doorEvents++;door.openedBy=op.agent?'op':'guard';door.noticed=false;if(op.agent){op.agent.record.doors++;emitNoise({x:door.x+.5,y:door.y+.5},NOISE.door,'door');}}}}
   if(enemyPhase)reactOverwatch();
-  const sensed=enemyPhase?sensorContacts():new Set();
-  if(enemyPhase)for(const a of state.agents){const detected=sensed.has(a)||state.guards.some(g=>sees(g,a));if(a.hp>0&&a.hidden==null&&state.guards.some(g=>g.hp>0&&g.alerted&&sees(g,a)))a.exposure=1;a.exposure=Math.max(0,Math.min(1,a.exposure+dt*(detected?(a.crouch?.42:.8)*Math.max(...state.guards.filter(g=>sees(g,a)).map(reflexFactor),sensed.has(a)?1:0)*detectionFactor(a.skills)*alertDifficultyFactor(state.difficulty)*(state.lockdown?LOCKDOWN.detection:1):-.55)));if(a.exposure>=1){state.alert=1;blowCover(a,'disfraz descubierto.');const openWar=state.eliminateAll===true&&state.compromised;if(!state.compromised){state.compromised=true;notify("Alarma: contacto hostil. Aún puedes completar la misión.");if(state.security.alarms.some(p=>!p.hacked)&&(sensed.has(a)||!turnMode||!state.guards.some(g=>g.profile?.id==='private-guard')))triggerLockdown(a);}for(const g of state.guards.filter(g=>sees(g,a))){if(!g.engaged&&!openWar&&mustHalt(g)){g.halted=true;g.haltWarning=true;g.cooldown=Math.max(g.cooldown||0,ENEMY_SECONDS+1);notify(state.eliminateAll?COMBAT_HALT_NOTICE:HALT_NOTICE);}g.engaged=true;g.mode="combat";g.lastSeen={x:a.x,y:a.y};}}}
+  const sensed=upkeep?sensorContacts():new Set();
+  if(upkeep)for(const a of state.agents){const detected=sensed.has(a)||state.guards.some(g=>sees(g,a));if(a.hp>0&&a.hidden==null&&state.guards.some(g=>g.hp>0&&g.alerted&&sees(g,a)))a.exposure=1;a.exposure=Math.max(0,Math.min(1,a.exposure+dt*(detected?(a.crouch?.42:.8)*Math.max(...state.guards.filter(g=>sees(g,a)).map(reflexFactor),sensed.has(a)?1:0)*detectionFactor(a.skills)*alertDifficultyFactor(state.difficulty)*(state.lockdown?LOCKDOWN.detection:1):-.55)));if(a.exposure>=1){state.alert=1;blowCover(a,'disfraz descubierto.');const openWar=state.eliminateAll===true&&state.compromised;if(!state.compromised){state.compromised=true;notify("Alarma: contacto hostil. Aún puedes completar la misión.");if(state.security.alarms.some(p=>!p.hacked)&&(sensed.has(a)||!turnMode||!state.guards.some(g=>g.profile?.id==='private-guard')))triggerLockdown(a);}for(const g of state.guards.filter(g=>sees(g,a))){if(!g.engaged&&!openWar&&mustHalt(g)){g.halted=true;g.haltWarning=true;g.cooldown=Math.max(g.cooldown||0,ENEMY_SECONDS+1);notify(state.eliminateAll?COMBAT_HALT_NOTICE:HALT_NOTICE);}g.engaged=true;g.mode="combat";g.lastSeen={x:a.x,y:a.y};}}}
   state.alert=Math.max(state.alert,...state.agents.map(a=>a.exposure));
   if(playerPhase&&intelAvailable(state)&&state.agents.some(a=>a.hp>0&&dist(a,state.intel)<.48&&clearTravel(a,state.intel))){state.intel.collected=true;state.intelSalvageRecovered=true;const triggeredPower=startPowerEventOnIntel(state);notify("Inteligencia "+(api?.level?.requiresIntel?"requerida":"secundaria")+" recuperada. Equipo: "+salvageDisplayLabel(objectiveSalvage('intel'))+". Asegúralo con la extracción."+(triggeredPower?" "+powerEventNotice(state):""));}
   if(!state.rescueOnly&&state.carrier===null){const i=state.agents.findIndex(a=>a.hp>0&&dist(a,objective)<.48);if(i>=0){state.carrier=i;const first=state.objectiveSalvageRecovered!==true;state.objectiveSalvageRecovered=true;const reactiveWindow=first&&startIntelWindowOnPrimary(state);notify((state.eliminateAll?"Alijo de la banda recuperado.":"Expediente recuperado.")+(first?" Material del alijo: "+salvageDisplayLabel(objectiveSalvage('primary'))+".":"")+(api?.level?.requiresIntel&&!state.intel?.collected?" Recupera también la inteligencia requerida.":state.eliminateAll?"":" Extrae a ambos agentes.")+(reactiveWindow?" Ventana de inteligencia secundaria: "+state.intel.roundsAfterPrimary+" rondas.":""));}}
@@ -1533,7 +1557,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   if(turnMode&&state.phase==='active'){
    state.turn.remaining=Math.max(0,state.turn.remaining-dt);
    if(state.turn.stage==='action'&&!state.agents.some(a=>a.route.length)&&state.turn.remaining<=1e-8){state.turn.stage='player';resolveStrikes();}
-   if(state.turn.stage==='enemy'&&state.turn.remaining<=1e-8){state.turn.stage='player';state.turn.round++;pressSquad();raidRound();for(const camera of state.security.sensors)if(camera.jamRounds>0)camera.jamRounds--;if(expireExtraction())return;for(const g of state.guards){expireGuardDisruption(g,state.turn.round);if(g.tacticalStep){g.route=[];g.tacticalStep=null;}}for(const a of state.agents){a.ap=roundActionPoints(a);a.overwatch=false;}const wounded=state.agents.filter(a=>woundApPenalty(a)).map(a=>a.name);notify('Turno '+state.turn.round+': AP restaurados.'+(wounded.length?' Heridas graves (-1 AP): '+wounded.join(', ')+'.':''));if(--state.radio.next<=0){state.radio.next=RADIO.rounds;radioCheck();}const intelNotice=intelWindowNotice(state);if(intelNotice)notify(intelNotice);const powerNotice=powerEventNotice(state);if(powerNotice)notify(powerNotice);for(const c of state.smokes)c.left--;state.smokes=state.smokes.filter(c=>c.left>0);for(const a of state.agents)if(a.downed&&state.phase==='active'&&--a.bleed<=0)bleedOut(a);}
+   if(state.turn.stage==='enemy'&&state.turn.remaining<=1e-8&&!(state.turn.order&&beginBlock(state.turn.slot+1))){state.turn.stage='player';state.turn.round++;pressSquad();raidRound();for(const camera of state.security.sensors)if(camera.jamRounds>0)camera.jamRounds--;if(expireExtraction())return;for(const g of state.guards){expireGuardDisruption(g,state.turn.round);if(g.tacticalStep){g.route=[];g.tacticalStep=null;}}const order=initiativeOrder(state.agents,state.guards,state.turn.known??[]);state.turn.known=state.guards.flatMap((g,i)=>fighting(g)?[i]:[]);if(order){state.turn.order=order;state.turn.slot=0;for(const a of state.agents)a.ap=0;}else{delete state.turn.order;delete state.turn.slot;delete state.turn.known;for(const a of state.agents){a.ap=roundActionPoints(a);a.overwatch=false;}}const wounded=state.agents.filter(a=>woundApPenalty(a)).map(a=>a.name);notify('Turno '+state.turn.round+(order?': se actúa por velocidad.':': AP restaurados.')+(wounded.length?' Heridas graves (-1 AP): '+wounded.join(', ')+'.':''));if(--state.radio.next<=0){state.radio.next=RADIO.rounds;radioCheck();}const intelNotice=intelWindowNotice(state);if(intelNotice)notify(intelNotice);const powerNotice=powerEventNotice(state);if(powerNotice)notify(powerNotice);for(const c of state.smokes)c.left--;state.smokes=state.smokes.filter(c=>c.left>0);for(const a of state.agents)if(a.downed&&state.phase==='active'&&--a.bleed<=0)bleedOut(a);if(order&&state.phase==='active')beginBlock(0);}
   }
  }
  function abortMission(){
@@ -1542,6 +1566,6 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   notify('Retirada ordenada. Operación abandonada.');
   return true;
  }
-  api={previewStrike,strike,alarmRunner,previewIntimidate,intimidate,abortMission,previewUndo,undo,previewRescue,escortRescue,previewRescueTreatment,treatRescue,previewCarry,carry,previewRevive,revive,previewVent,crawl,previewDisguise,disguise,previewSmoke,throwSmoke,smokeBlocks,currentWatch,previewSearch,searchBody,previewLootAccessory,useLootAccessory,previewLootWeapon,useLootWeapon,previewRestoreStowed,restoreStowed,previewDiscardLoot,discardLoot,previewTransferLoot,transferLoot,previewContainerMove,moveContainerItem,snapshot,restore:snap=>{undoStack=[];return restore(snap);},previewHide,hide,lightAt,cameraPowered,guardFlashlight,detectRange,state,geometry,previewHack,hack,previewCameraShot,shootCamera,previewCameraJam,jamCamera,previewTakedown,takedown,previewLure,throwLure,previewDrag,drag,order,tick,path,sight,sees,objective,exit,cell,w,h,selection,select,toggleCrouch,stop,doorAt,doors,opaque,canReachDoor,interactDoor,doorTime,attack,clearTravel,smoothRoute,hold,release,endTurn,movementWindow,canOrderMove,previewMove,reachableSamples,previewFindCover,findCover,previewCoverAt,previewCoverMe,coverMe,previewSubdue,subdue,previewFrisk,frisk,previewAttack,previewAimedAttack,aimedAttack,previewDestinationProtection,toggleOverwatch,previewReload,reload,previewEquip,equip,previewMedkit,useMedkit,canConfigureArmory,armoryEquip,armoryAccessory,sealDeployment};
+  api={initiative:()=>initiativeLine(state.turn),previewStrike,strike,alarmRunner,previewIntimidate,intimidate,abortMission,previewUndo,undo,previewRescue,escortRescue,previewRescueTreatment,treatRescue,previewCarry,carry,previewRevive,revive,previewVent,crawl,previewDisguise,disguise,previewSmoke,throwSmoke,smokeBlocks,currentWatch,previewSearch,searchBody,previewLootAccessory,useLootAccessory,previewLootWeapon,useLootWeapon,previewRestoreStowed,restoreStowed,previewDiscardLoot,discardLoot,previewTransferLoot,transferLoot,previewContainerMove,moveContainerItem,snapshot,restore:snap=>{undoStack=[];return restore(snap);},previewHide,hide,lightAt,cameraPowered,guardFlashlight,detectRange,state,geometry,previewHack,hack,previewCameraShot,shootCamera,previewCameraJam,jamCamera,previewTakedown,takedown,previewLure,throwLure,previewDrag,drag,order,tick,path,sight,sees,objective,exit,cell,w,h,selection,select,toggleCrouch,stop,doorAt,doors,opaque,canReachDoor,interactDoor,doorTime,attack,clearTravel,smoothRoute,hold,release,endTurn,movementWindow,canOrderMove,previewMove,reachableSamples,previewFindCover,findCover,previewCoverAt,previewCoverMe,coverMe,previewSubdue,subdue,previewFrisk,frisk,previewAttack,previewAimedAttack,aimedAttack,previewDestinationProtection,toggleOverwatch,previewReload,reload,previewEquip,equip,previewMedkit,useMedkit,canConfigureArmory,armoryEquip,armoryAccessory,sealDeployment};
  return api;
 }

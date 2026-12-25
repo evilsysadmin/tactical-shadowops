@@ -25,5 +25,5 @@ test('crates grow with the rounds and every drawing ships with the game',()=>{
  assert.ok(files.length>=2);files.push(...['suppressor','optic','magazine'].map(n=>'/art/depot/'+n+'.webp'));for(const file of files)assert.ok(existsSync(new URL('../public'+file,import.meta.url)),file);
 });
 test('the room lettering ships with its fonts and licences',()=>{
- for(const name of ['saira-stencil-one','permanent-marker'])for(const end of ['.woff2','-LICENSE.txt'])assert.ok(existsSync(new URL('../public/fonts/'+name+end,import.meta.url)),name+end);
+ for(const name of ['saira-stencil-one','permanent-marker'])for(const end of ['.woff2','-LICENSE.txt'])assert.ok(existsSync(new URL('../src/fonts/'+name+end,import.meta.url)),name+end);
 });

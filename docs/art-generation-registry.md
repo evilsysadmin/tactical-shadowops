@@ -80,4 +80,4 @@ Record the authored artistic brief **before** requesting generation. Record the 
 
 - `public/art/depot/{ammo-can,ammo-box,optic,magazine}.webp`: SDXL base 1.0 on a local ComfyUI, image to image over hand-drawn block sketches, 32 steps, CFG 6.5, seed 5 (`magazine` seed 19), denoise 0.55 to 0.6. Background removed locally. `suppressor.webp` is drawn by script. Reviewed in the stock room.
 
-- Stock room lettering: Saira Stencil One (OFL 1.1) and Permanent Marker (Apache 2.0), Latin subsets, with their licences in `public/fonts/`.
+- Stock room lettering: Saira Stencil One (OFL 1.1) and Permanent Marker (Apache 2.0), Latin subsets, with their licences in `src/fonts/`.

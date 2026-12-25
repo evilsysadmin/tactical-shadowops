@@ -7,7 +7,7 @@
  #squad-stock .depot-bench:not([hidden]){display:block;position:absolute;z-index:2;left:0;top:0;width:100%;height:0;pointer-events:none;}
  #squad-stock .depot-bench-mat{position:absolute;left:47cqw;top:23.5cqw;width:15cqw;height:1.2cqw;background:linear-gradient(#2c3a2e,#1a251d);clip-path:polygon(5% 0,95% 0,100% 100%,0 100%);box-shadow:0 2px 6px #000a;}
  #squad-stock .depot-bench .depot-bench-weapon{position:absolute;left:47.6cqw;top:17.3cqw;width:13.6cqw;height:7.25cqw;transform:none;filter:brightness(1.2) drop-shadow(0 .4cqw .3cqw #000c);}
- #squad-stock .depot-bench-card{position:absolute;left:48.2cqw;top:25.4cqw;width:13.8cqw;min-width:172px;box-sizing:border-box;display:grid;gap:3px;padding:7px 9px;border:1px solid #8d815f;border-radius:3px;background:#141b15ee;box-shadow:0 4px 12px #000a;color:#e6dfc9;font-size:.74rem;line-height:1.25;pointer-events:auto;}
+ #squad-stock .depot-bench-card{position:absolute;left:48.2cqw;top:25.4cqw;width:13.8cqw;min-width:196px;box-sizing:border-box;display:grid;gap:3px;padding:7px 9px;border:1px solid #8d815f;border-radius:3px;background:#141b15ee;box-shadow:0 4px 12px #000a;color:#e6dfc9;font-size:.74rem;line-height:1.25;pointer-events:auto;}
  #squad-stock .depot-bench-card strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#fff0c8;font-size:.84rem;}
  #squad-stock .depot-bench-card small{color:#bdb9a2;}
  #squad-stock .depot-bench-ammo[data-dry=true]{color:#f28d78!important;}
@@ -54,4 +54,8 @@
  #squad-stock #stock-list .ammo-glance-chip:focus-visible{outline:2px solid #f3d9a1;outline-offset:1px;}
  #squad-stock .ammo-glance-detail{left:auto;right:0;bottom:auto;top:calc(100% + 6px);}
  #squad-stock .depot-rack-scene[data-rack-inspecting=true] .ammo-glance{right:auto;}
+}
+/* On a small room the bench card covers the plaque: show it only on demand. */
+@media(min-width:900px) and (max-width:1300px){
+ #squad-stock .depot-station[data-depot-station=accessories]:not(:hover,:focus-visible,[aria-pressed=true]) .depot-station-label{opacity:0;}
 }

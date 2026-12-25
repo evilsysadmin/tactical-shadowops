@@ -71,3 +71,11 @@ Record the authored artistic brief **before** requesting generation. Record the 
 
 - `public/art/enemies/{street_thug_b,street_thug_c,street_soldier_b,biker_b,private_guard_b,bodyguard_b,soldier_b,militia_b,militia_c}_idle_8.webp`: SDXL base 1.0 on a local ComfyUI, image to image from the recoloured guard sheet, denoise 0.6, seed 7, 36 steps, CFG 7. Seed 21 discarded: poses aim at the camera. A blond bodyguard was discarded for resembling a public figure. In `street_soldier_b` a bright object in the hand was darkened locally.
 - `public/art/weapons/generated/{usp,p90,mp7,veil-4}.webp` and their `rack/*-rack-v1.webp`: same model, image to image over hand-drawn block sketches, 34 steps, CFG 6.5; USP denoise 0.58 seed 19, the others 0.66 seed 33. Text to image did not produce recognisable models. Background and drop shadow removed and midtones lifted locally.
+
+## 2026-12-25 — Fallen poses
+
+- `public/art/enemies/*_down.webp` (24, 256 x 256): SDXL base 1.0 on a local ComfyUI, image to image over the original guard's lying pose recoloured per outfit, denoise 0.68, seed 11, 34 steps, CFG 7; `bodyguard_b` denoise 0.6, seed 7. Cut out locally, with the floor framed by the arms turned into shadow. One drawing per look, mirrored in game. Site guards and bodyguard reviewed in a mission, the rest as sheets.
+
+## 2026-12-25 — Stock room supplies
+
+- `public/art/depot/{ammo-can,ammo-box,optic,magazine}.webp`: SDXL base 1.0 on a local ComfyUI, image to image over hand-drawn block sketches, 32 steps, CFG 6.5, seed 5 (`magazine` seed 19), denoise 0.55 to 0.6. Background removed locally. `suppressor.webp` is drawn by script. Reviewed in the stock room.

@@ -1813,7 +1813,7 @@ function premiumActor(p,hostile,fx){
  // Directional guards reuse their own stance for travel until matching
  // walk art exists. A subtle stride-synced bob keeps the motion readable.
  const guardBob=hostile&&idle&&motion.moving&&!falling?(motion.scale-1)*36:0;
- sprite.setPosition(p.x*S+fx.dx,p.y*S+fx.dy+guardBob).setRotation(directional?.rotation??pose.rotation).setVisible(true).setAlpha(p.hidden!=null?.38:1);
+ sprite.setPosition(p.x*S+fx.dx,p.y*S+fx.dy+guardBob).setRotation(directional?.rotation??pose.rotation).setFlipX(!!directional?.flip).setVisible(true).setAlpha(p.hidden!=null?.38:1);
  if(fx.hit>0)sprite.setTint(0xffd0b6);else if(p.disguised)sprite.setTint(0xe8b98c);else sprite.clearTint();
  if(p.surrendered&&!p.stashed){gfx.lineStyle(2,0xf2efe2,.85);gfx.strokeCircle(p.x*S,p.y*S,20);}
  sprite.setDepth(p.hp===0&&!falling?.5:2);

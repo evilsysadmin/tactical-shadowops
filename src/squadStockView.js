@@ -16,6 +16,7 @@ import {SPECIAL_EDITION} from './nexoSpecialEdition.js';
 import {unanalysedWeaponLabel,visibleWeaponArtModel} from './equipmentMarkings.js';
 import {weaponServiceActions,weaponSaleAction} from './weaponServiceActions.js';
 import {weaponUnitSalePlan} from './equipmentUnitTrade.js';
+import {renderDepotBench} from './depotBench.js';
 import {ammoGlance,renderAmmoGlance,linkCalibers} from './ammoGlance.js';
 import {openRackMenu,closeRackMenu} from './rackUnitMenu.js';
 import {initializeWeaponInstances,weaponConditionLabel,isWeaponIdentified} from './weaponInstances.js';
@@ -692,7 +693,8 @@ function renderSupplyTags(room,container,group){
   const quantity=item.quantity+' '+(item.unit??'lotes');
   button.setAttribute('aria-label','Inspeccionar '+item.name+' · '+quantity);
   button.title=item.name+' · '+quantity;
-  button.append(stockNode('span','',SUPPLY_TAG_LABELS[item.id]??item.name),stockNode('strong','','×'+item.quantity));
+  const picture=stockNode('i','depot-supply-picture');picture.dataset.supplyArt=item.id;picture.setAttribute('aria-hidden','true');
+  button.append(picture,stockNode('span','',SUPPLY_TAG_LABELS[item.id]??item.name),stockNode('strong','','×'+item.quantity));
   button.onclick=()=>openSupplyItem(container,group.id,item.id);
   tags.append(button);
  }
@@ -714,11 +716,16 @@ function renderDepotRoom(container,groups,options,wallet){
  room.append(stations);
  const {reserve,editor,controls}=renderLiveRack(room,container,groups.find(group=>group.id==='weapons'),options,wallet);
  mountRackMaterials(room,reserve);
- for(const id of ['accessories','ammo'])renderSupplyTags(room,container,groups.find(group=>group.id===id));
+ // Ammunition stands on its shelf as crates; accessories hang from the pegboard.
+ renderSupplyTags(room,container,groups.find(group=>group.id==='accessories'));
  const notice=stockNode('p','depot-rack-notice');notice.setAttribute('role','status');
  const scene=stockNode('div','depot-rack-scene');
  const glance=renderAmmoGlance(ammoGlance(wallet?.ammoStock,rackDisplayUnits(groups.find(group=>group.id==='weapons'))),id=>openSupplyItem(container,'ammo',id));
- scene.append(room,notice,glance,controls,editor);linkCalibers(scene);
+ const armory=groups.find(group=>group.id==='weapons'),binding=unit=>armory?.confirmedAssignments?.get(unit.serial);
+ const {bench,follow}=renderDepotBench(container,rackDisplayUnits(armory),{wallet,label:unit=>rackUnitLabel(unit,binding(unit)),
+  inspect:unit=>inspectRackUnit(container,unit),actions:(unit,anchor,event)=>showUnitMenu(container,unit,binding(unit),anchor,event,'main',wallet,options)});
+ scene.addEventListener('pointerover',follow);scene.addEventListener('focusin',follow);
+ scene.append(room,notice,bench,glance,controls,editor);linkCalibers(scene);
  container.append(scene,reserve);
 }
 function selectDepotStation(container,id){

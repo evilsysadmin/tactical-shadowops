@@ -1,0 +1,51 @@
+import {weaponDefinition} from './loadout.js';
+import {normalizeAmmoStock} from './ammunitionStock.js';
+import {ammoLotProfile} from './ammunitionCatalog.js';
+import {isWeaponIdentified,weaponConditionLabel} from './weaponInstances.js';
+import {rackVisualIdentity,mountRackDisplayArt} from './rackWeaponArt.js';
+import {ownedAppearanceSeed} from './lootAppearance.js';
+// The workbench shows one weapon at a readable size: the one being pointed at,
+// or the one that most needs work. An unanalysed unit never reveals its state.
+export function benchUnit(units,instances=[],preferred=null){
+ const own=units.filter(unit=>unit.serial!==null&&unit.serial!==undefined);
+ const chosen=own.find(unit=>String(unit.serial)===String(preferred));if(chosen)return chosen;
+ const condition=unit=>{const source=instances.find(item=>item.serial===unit.serial);return source&&isWeaponIdentified(source)?source.condition:100;};
+ return own.reduce((worst,unit)=>!worst||condition(unit)<condition(worst)?unit:worst,null);
+}
+export function benchSummary(unit,instances=[],stock={}){
+ const source=instances.find(item=>item.serial===unit.serial),known=!!source&&isWeaponIdentified(source);
+ const caliber=weaponDefinition(unit.visibleModel)?.caliber??null;
+ const rounds=caliber?Object.entries(normalizeAmmoStock(stock)).reduce((sum,[id,count])=>sum+(ammoLotProfile(id).caliber===caliber?count:0),0):null;
+ return {condition:known?source.condition:null,state:known?source.condition+'/100 · '+weaponConditionLabel(source.condition):'Sin analizar',
+  ammo:caliber?caliber+' · '+(rounds?rounds+' cartuchos':'sin munición'):null,dry:rounds===0};
+}
+const node=(tag,cls='',text='')=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text)n.textContent=text;return n;};
+export function renderDepotBench(container,units,{wallet,label,inspect,actions}){
+ const bench=node('div','depot-bench');bench.setAttribute('role','group');bench.setAttribute('aria-label','Mesa de trabajo');
+ const instances=wallet?.weaponInstances?.items??[];
+ const draw=unit=>{
+  if(!unit){bench.hidden=true;return;}
+  container.dataset.benchSerial=String(unit.serial);bench.dataset.benchSerial=String(unit.serial);
+  const identity=rackVisualIdentity(unit.visibleModel),facts=benchSummary(unit,instances,wallet?.ammoStock);
+  const sprite=node('span','depot-rack-sprite depot-bench-weapon');sprite.setAttribute('aria-hidden','true');sprite.dataset.family=identity.family;sprite.dataset.artState='family-fallback';
+  if(identity.model)sprite.dataset.visibleModel=identity.model;
+  mountRackDisplayArt(sprite,identity,ownedAppearanceSeed(unit),unit.serviceUses);
+  const card=node('div','depot-bench-card'),bar=node('span','depot-bench-bar'),fill=node('i');
+  bar.setAttribute('aria-hidden','true');fill.style.width=(facts.condition??0)+'%';bar.append(fill);
+  bar.dataset.level=facts.condition===null?'unknown':facts.condition<50?'bad':facts.condition<80?'worn':'good';
+  const ammo=node('small','depot-bench-ammo',facts.ammo??'Calibre por confirmar');if(facts.dry)ammo.dataset.dry='true';
+  const row=node('div','depot-bench-actions'),look=node('button','','Inspeccionar'),more=node('button','','Taller y venta');
+  look.type=more.type='button';look.setAttribute('aria-label','Inspeccionar en la mesa '+label(unit));look.onclick=()=>inspect(unit);
+  more.setAttribute('aria-haspopup','menu');more.setAttribute('aria-label','Taller y venta de '+label(unit));more.onclick=event=>actions(unit,more,event);
+  row.append(look,more);card.append(node('strong','',label(unit)),bar,node('small','',facts.state),ammo,row);
+  bench.replaceChildren(node('span','depot-bench-mat'),sprite,card);
+ };
+ draw(benchUnit(units,instances,container.dataset.benchSerial??null));
+ // Pointing at a rack weapon lays it on the bench; it stays there afterwards.
+ const follow=event=>{
+  const serial=event.target.closest?.('.depot-live-rack .depot-rack-unit[data-rack-serial]')?.dataset.rackSerial;
+  if(!serial||serial===bench.dataset.benchSerial||container.dataset.rackEditing==='true')return;
+  draw(units.find(unit=>String(unit.serial)===serial)??null);
+ };
+ return {bench,follow};
+}

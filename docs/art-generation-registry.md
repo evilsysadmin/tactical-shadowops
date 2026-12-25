@@ -75,3 +75,7 @@ Record the authored artistic brief **before** requesting generation. Record the 
 ## 2026-12-25 — Fallen poses
 
 - `public/art/enemies/*_down.webp` (24, 256 x 256): SDXL base 1.0 on a local ComfyUI, image to image over the original guard's lying pose recoloured per outfit, denoise 0.68, seed 11, 34 steps, CFG 7; `bodyguard_b` denoise 0.6, seed 7. Cut out locally, with the floor framed by the arms turned into shadow. One drawing per look, mirrored in game. Site guards and bodyguard reviewed in a mission, the rest as sheets.
+
+## 2026-12-25 — Stock room supplies
+
+- `public/art/depot/{ammo-can,ammo-box,optic,magazine}.webp`: SDXL base 1.0 on a local ComfyUI, image to image over hand-drawn block sketches, 32 steps, CFG 6.5, seed 5 (`magazine` seed 19), denoise 0.55 to 0.6. Background removed locally. `suppressor.webp` is drawn by script. Reviewed in the stock room.

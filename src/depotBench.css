@@ -1,0 +1,57 @@
+/* The stock room as a place: a weapon on the bench, accessories on the
+   pegboard and ammunition in crates. Units are the scene's width (cqw), whose
+   painted room is always 100 x 40. Narrow screens keep the plain controls. */
+#squad-stock .depot-bench,#squad-stock .ammo-crates,#squad-stock .depot-supply-picture{display:none;}
+@media(min-width:900px){
+ #squad-stock #stock-list .depot-rack-scene{container-type:inline-size;}
+ #squad-stock .depot-bench:not([hidden]){display:block;position:absolute;z-index:2;left:0;top:0;width:100%;height:0;pointer-events:none;}
+ #squad-stock .depot-bench-mat{position:absolute;left:47cqw;top:23.5cqw;width:15cqw;height:1.2cqw;background:linear-gradient(#2c3a2e,#1a251d);clip-path:polygon(5% 0,95% 0,100% 100%,0 100%);box-shadow:0 2px 6px #000a;}
+ #squad-stock .depot-bench .depot-bench-weapon{position:absolute;left:47.6cqw;top:17.3cqw;width:13.6cqw;height:7.25cqw;transform:none;filter:brightness(1.2) drop-shadow(0 .4cqw .3cqw #000c);}
+ #squad-stock .depot-bench-card{position:absolute;left:48.2cqw;top:25.4cqw;width:13.8cqw;min-width:172px;box-sizing:border-box;display:grid;gap:3px;padding:7px 9px;border:1px solid #8d815f;border-radius:3px;background:#141b15ee;box-shadow:0 4px 12px #000a;color:#e6dfc9;font-size:.74rem;line-height:1.25;pointer-events:auto;}
+ #squad-stock .depot-bench-card strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#fff0c8;font-size:.84rem;}
+ #squad-stock .depot-bench-card small{color:#bdb9a2;}
+ #squad-stock .depot-bench-ammo[data-dry=true]{color:#f28d78!important;}
+ #squad-stock .depot-bench-bar{height:4px;background:#0b100c;}
+ #squad-stock .depot-bench-bar i{display:block;height:100%;background:#8fbf7d;}
+ #squad-stock .depot-bench-bar[data-level=worn] i{background:#e0a852;}
+ #squad-stock .depot-bench-bar[data-level=bad] i{background:#d8674f;}
+ #squad-stock .depot-bench-actions{display:flex;gap:5px;margin-top:3px;}
+ #squad-stock #stock-list .depot-bench-actions button{flex:1 1 auto;width:auto;min-width:0;min-height:30px;margin:0;padding:4px 5px;border:1px solid #9a8b67;border-radius:2px;background:#2b3426;color:#f3e6c4;font-size:.72rem;white-space:nowrap;}
+ #squad-stock #stock-list .depot-bench-actions button:is(:hover,:focus-visible){background:#4b5337;border-color:#e4c57e;outline:none;}
+ #squad-stock #stock-list[data-rack-editing=true] .depot-bench{display:none;}
+ #squad-stock .depot-rack-scene[data-rack-inspecting=true] .depot-bench-card{display:none;}
+
+ /* The plaque goes below the bench card. */
+ #squad-stock .depot-station[data-depot-station=accessories]{height:69%;}
+ #squad-stock .depot-supply-tags[data-supply-group=accessories]{left:53.2%;top:31%;width:13.4%;height:12%;grid-template-columns:repeat(3,minmax(0,1fr));gap:3%;align-content:stretch;}
+ #squad-stock #stock-list .depot-supply-tag{position:relative;display:block;min-height:0;height:100%;padding:0;border:0;background:none;box-shadow:none;}
+ #squad-stock #stock-list .depot-supply-tag:is(:hover,:focus-visible){background:radial-gradient(ellipse,#e6cd8455,transparent 72%);outline:none;}
+ #squad-stock .depot-supply-picture{display:block;position:absolute;inset:0;background:center/contain no-repeat;filter:brightness(1.3) drop-shadow(1px 3px 2px #000c);}
+ #squad-stock .depot-supply-picture[data-supply-art=optic]{background-image:url('/art/depot/optic.webp');}
+ #squad-stock .depot-supply-picture[data-supply-art=suppressor]{background-image:url('/art/depot/suppressor.webp');}
+ #squad-stock .depot-supply-picture[data-supply-art=extended-mag]{background-image:url('/art/depot/magazine.webp');}
+ #squad-stock .depot-supply-tag span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;}
+ #squad-stock .depot-supply-tag strong{position:absolute;right:0;bottom:0;padding:1px 4px;border-radius:2px;background:#e8dcb9;color:#2a2316;font:700 .7rem/1.2 monospace;box-shadow:0 1px 3px #000a;}
+
+ #squad-stock .ammo-glance{z-index:2;left:73cqw;right:auto;top:10.1cqw;bottom:auto!important;width:21cqw;height:11.2cqw;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:4.7cqw 5.7cqw;gap:.8cqw .4cqw;padding:0;background:linear-gradient(#0000 51%,#0d0f0be0 60%,#0d0f0bc0 99%,#0000 99%);}
+ #squad-stock .ammo-glance-cell{grid-row:2;min-width:0;}
+ #squad-stock .ammo-glance-cell:nth-child(n+5){grid-row:1;}
+ #squad-stock .ammo-glance-cell:nth-child(n+9){display:none;}
+ #squad-stock #stock-list .ammo-glance-chip,#squad-stock #stock-list .ammo-glance-chip:is(:hover,:focus-visible,[data-caliber-lit]){position:absolute;inset:0;display:block;width:100%;min-width:0;min-height:0;padding:0;border:0;background:none;box-shadow:none;}
+ #squad-stock .ammo-glance-bar{display:none;}
+ #squad-stock .ammo-crates{display:block;position:absolute;inset:0;}
+ #squad-stock .ammo-crates i{position:absolute;left:0;bottom:0;width:100%;aspect-ratio:220/134;background:url('/art/depot/ammo-can.webp') center bottom/100% 100% no-repeat;filter:brightness(1.2) drop-shadow(0 2px 2px #000b);z-index:3;}
+ #squad-stock .ammo-crates i[data-quality=surplus]{background-image:url('/art/depot/ammo-box.webp');filter:brightness(.92) drop-shadow(0 2px 2px #000b);}
+ #squad-stock .ammo-crates i:nth-child(2){bottom:26%;left:4%;width:92%;z-index:2;}
+ #squad-stock .ammo-crates i:nth-child(3){bottom:48%;left:8%;width:84%;z-index:1;}
+ #squad-stock .ammo-glance-name,#squad-stock .ammo-glance-chip strong{position:absolute;z-index:4;left:50%;transform:translateX(-50%);box-sizing:border-box;width:82%;text-align:center;white-space:nowrap;background:#e8dcb9;color:#2a2316;line-height:1.15;}
+ #squad-stock .ammo-glance-name{bottom:1.42cqw;padding:1px 0 0;font:700 clamp(8px,.72cqw,13px)/1.15 monospace;border-radius:2px 2px 0 0;}
+ #squad-stock .ammo-glance-chip strong{bottom:.3cqw;height:1.16cqw;font:800 clamp(10px,.98cqw,17px)/1.1 monospace;border-radius:0 0 2px 2px;}
+ #squad-stock .ammo-glance-chip[data-state=unused] :is(.ammo-glance-name,strong){background:#b8b096;}
+ #squad-stock .ammo-glance-chip[data-state=low] :is(.ammo-glance-name,strong){background:#eeb45f;color:#2a1a08;}
+ #squad-stock .ammo-glance-chip[data-state=empty] :is(.ammo-glance-name,strong){background:#c9553f;color:#fff3e6;}
+ #squad-stock .ammo-glance-chip:is(:hover,:focus-visible,[data-caliber-lit]) .ammo-crates i{filter:brightness(1.35) drop-shadow(0 0 4px #f0d48c);}
+ #squad-stock #stock-list .ammo-glance-chip:focus-visible{outline:2px solid #f3d9a1;outline-offset:1px;}
+ #squad-stock .ammo-glance-detail{left:auto;right:0;bottom:auto;top:calc(100% + 6px);}
+ #squad-stock .depot-rack-scene[data-rack-inspecting=true] .ammo-glance{right:auto;}
+}

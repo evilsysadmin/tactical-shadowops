@@ -93,7 +93,7 @@ test('camera shot consumes one round and AP, makes noise, but does not award a g
 test('camera shot rejects range, wall, no ammo and reserved round',()=>{
  const s=makeSim(['########','#...#..#','#...#..#','########'],{mode:'turns',patrols:[]}),a=s.state.agents[0],c={id:'cam',x:5.5,y:1.5,active:true};s.state.security.sensors=[c];
  assert.equal(s.previewCameraShot(0,c.id).reason,'blocked');c.x=20;assert.equal(s.previewCameraShot(0,c.id).reason,'range');
- c.x=3.5;a.loadout.magazine=0;assert.equal(s.previewCameraShot(0,c.id).reason,'ammo');a.loadout.magazine=1;a.overwatch=true;assert.equal(s.previewCameraShot(0,c.id).reason,'reserved');assert.equal(s.shootCamera(0,c.id),false);assert.equal(c.active,true);
+ c.x=3.5;a.loadout.magazine=0;assert.equal(s.previewCameraShot(0,c.id).reason,'ammo');a.loadout.reserve=0;assert.equal(s.previewCameraShot(0,c.id).reason,'dry');c.x=30;assert.equal(s.previewCameraShot(0,c.id).reason,'dry','no rounds is said before distance');c.x=3.5;a.loadout.magazine=1;a.overwatch=true;assert.equal(s.previewCameraShot(0,c.id).reason,'reserved');assert.equal(s.shootCamera(0,c.id),false);assert.equal(c.active,true);
 });
 
 

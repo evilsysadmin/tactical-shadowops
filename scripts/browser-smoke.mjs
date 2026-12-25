@@ -2059,6 +2059,8 @@ try{
   if(!await stockPage.locator('#free-operations').evaluate(e=>e.open))await stockPage.locator('#free-operations > summary').click();await stockPage.locator('#open-briefing').click();await prepare(stockPage);await stockPage.locator('#briefing-0').click();await stockPage.locator('#dossier-tab-stats').click();
   assert.equal(await stockPage.locator('#dossier-rank').textContent(),'Recluta');
   await stockPage.getByRole('button',{name:'Cerrar ficha'}).click();await prepare(stockPage);await stockPage.locator('#deploy-squad').click();
+  // This crew lost its rounds with the last squad: leaving unarmed is a deliberate choice.
+  assert.match(await stockPage.locator('#unarmed-dialog').textContent(),/sin una sola bala/);assert.equal(await stockPage.evaluate(()=>localStorage.getItem('tactical-shadowops.mission.v1')),null);await stockPage.locator('[data-unarmed="deploy"]').click();
   await stockPage.waitForFunction(()=>!!localStorage.getItem('tactical-shadowops.mission.v1'));
   await stockPage.evaluate(()=>localStorage.setItem('tactical-shadowops:withdrawal-pending:v1','{broken'));
   await stockPage.reload({waitUntil:'domcontentloaded'});await stockPage.locator('#mission-selection').waitFor({state:'visible',timeout:60000});

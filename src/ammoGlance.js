@@ -36,7 +36,7 @@ export function renderAmmoGlance(rows,openLot){
   chip.type='button';chip.dataset.caliber=row.caliber;chip.dataset.state=row.state;
   detail.id='ammo-glance-'+index;detail.setAttribute('role','tooltip');chip.setAttribute('aria-describedby',detail.id);
   chip.setAttribute('aria-label',row.caliber+': '+row.rounds+' cartuchos'+(STATES[row.state]?' · '+STATES[row.state]:''));
-  if(row.lots.length)chip.dataset.supplyItem=row.lots[0].id;
+  if(row.lots.length){chip.dataset.supplyItem=row.lots[0].id;chip.dataset.front=row.lots[0].quality;}
   const crates=node('span','ammo-crates');crates.setAttribute('aria-hidden','true');
   for(let i=0;i<crateCount(row.rounds);i++){const crate=node('i');crate.dataset.quality=row.lots[i%row.lots.length].quality;crates.append(crate);}
   const bar=node('span','ammo-glance-bar');bar.setAttribute('aria-hidden','true');

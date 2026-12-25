@@ -1,3 +1,5 @@
+@font-face{font-family:'Depot Stencil';src:url('/fonts/saira-stencil-one.woff2') format('woff2');font-display:swap;}
+@font-face{font-family:'Depot Marker';src:url('/fonts/permanent-marker.woff2') format('woff2');font-display:swap;}
 /* The stock room as a place: a weapon on the bench, accessories on the
    pegboard and ammunition in crates. Units are the scene's width (cqw), whose
    painted room is always 100 x 40. Narrow screens keep the plain controls. */
@@ -44,16 +46,50 @@
  #squad-stock .ammo-crates i[data-quality=surplus]{background-image:url('/art/depot/ammo-box.webp');filter:brightness(.92) drop-shadow(0 2px 2px #000b);}
  #squad-stock .ammo-crates i:nth-child(2){bottom:26%;left:4%;width:92%;z-index:2;}
  #squad-stock .ammo-crates i:nth-child(3){bottom:48%;left:8%;width:84%;z-index:1;}
- #squad-stock .ammo-glance-name,#squad-stock .ammo-glance-chip strong{position:absolute;z-index:4;left:50%;transform:translateX(-50%);box-sizing:border-box;width:82%;text-align:center;white-space:nowrap;background:#e8dcb9;color:#2a2316;line-height:1.15;}
- #squad-stock .ammo-glance-name{bottom:1.42cqw;padding:1px 0 0;font:700 clamp(8px,.72cqw,13px)/1.15 monospace;border-radius:2px 2px 0 0;}
- #squad-stock .ammo-glance-chip strong{bottom:.3cqw;height:1.16cqw;font:800 clamp(10px,.98cqw,17px)/1.1 monospace;border-radius:0 0 2px 2px;}
- #squad-stock .ammo-glance-chip[data-state=unused] :is(.ammo-glance-name,strong){background:#b8b096;}
- #squad-stock .ammo-glance-chip[data-state=low] :is(.ammo-glance-name,strong){background:#eeb45f;color:#2a1a08;}
- #squad-stock .ammo-glance-chip[data-state=empty] :is(.ammo-glance-name,strong){background:#c9553f;color:#fff3e6;}
+ /* Caliber stencilled on the front crate, count in marker on a strip of tape. */
+ #squad-stock .ammo-glance-name,#squad-stock .ammo-glance-chip strong{position:absolute;z-index:4;left:0;width:100%;box-sizing:border-box;text-align:center;white-space:nowrap;}
+ #squad-stock .ammo-glance-name{bottom:1.36cqw;color:#e6dcbb;font:400 clamp(8px,.9cqw,16px)/1.05 'Depot Stencil',Impact,sans-serif;letter-spacing:.02em;opacity:.88;-webkit-mask:repeating-linear-gradient(117deg,#000 0 5px,#000a 6px 7px,#000 8px 13px);mask:repeating-linear-gradient(117deg,#000 0 5px,#000a 6px 7px,#000 8px 13px);}
+ #squad-stock .ammo-glance-chip[data-front=surplus] .ammo-glance-name{color:#2c1b0c;}
+ #squad-stock .ammo-glance-chip strong{left:23%;bottom:.24cqw;width:54%;padding:.08cqw 0 0;background:linear-gradient(100deg,#d8caa0,#cdbd8f 45%,#dccfa8);color:#231c14;font:400 clamp(9px,1cqw,18px)/1.08 'Depot Marker','Comic Sans MS',cursive;transform:rotate(-2.5deg);clip-path:polygon(0 8%,2% 30%,0 55%,3% 78%,1% 100%,98% 96%,100% 70%,97% 45%,100% 20%,98% 0);}
+ #squad-stock .ammo-glance-cell:nth-child(even) .ammo-glance-chip strong{transform:rotate(2deg);}
+ #squad-stock .ammo-glance-chip[data-state=low] strong{color:#a32414;}
+ /* Nothing left: a bare gap and the tape someone stuck on the shelf edge. */
+ #squad-stock .ammo-glance-chip[data-state=empty]::before{content:'';position:absolute;left:8%;right:8%;bottom:.1cqw;height:1.5cqw;background:radial-gradient(ellipse at 50% 100%,#000b,transparent 70%);}
+ #squad-stock .ammo-glance-chip[data-state=empty] .ammo-glance-name{bottom:1.3cqw;color:#a99f84;opacity:.75;}
+ #squad-stock .ammo-glance-chip[data-state=empty] strong{left:14%;width:72%;font-size:0;}
+ #squad-stock .ammo-glance-chip[data-state=empty] strong::after{content:'vacío';color:#a32414;font-size:clamp(9px,.92cqw,16px);line-height:1.15;}
  #squad-stock .ammo-glance-chip:is(:hover,:focus-visible,[data-caliber-lit]) .ammo-crates i{filter:brightness(1.35) drop-shadow(0 0 4px #f0d48c);}
  #squad-stock #stock-list .ammo-glance-chip:focus-visible{outline:2px solid #f3d9a1;outline-offset:1px;}
  #squad-stock .ammo-glance-detail{left:auto;right:0;bottom:auto;top:calc(100% + 6px);}
  #squad-stock .depot-rack-scene[data-rack-inspecting=true] .ammo-glance{right:auto;}
+}
+/* Room signs: stamped plates held by two screws. */
+@media(min-width:900px){
+ #squad-stock #stock-list .depot-station .depot-station-label{padding:.42cqw 1.5cqw .36cqw;border:1px solid #1a140b;border-radius:3px;color:#241a0c;font:400 clamp(11px,1.02cqw,18px)/1.1 'Depot Stencil',Impact,sans-serif;letter-spacing:.05em;text-transform:uppercase;text-shadow:0 1px 0 #f3dfab80;background:radial-gradient(circle at .62cqw 50%,#2a2010 0 .15cqw,#e6cd90 .17cqw .24cqw,transparent .26cqw),radial-gradient(circle at calc(100% - .62cqw) 50%,#2a2010 0 .15cqw,#e6cd90 .17cqw .24cqw,transparent .26cqw),linear-gradient(172deg,#a98d56,#8a6f3d 55%,#6d552c);box-shadow:inset 0 1px 0 #dcc48a,inset 0 -1px 0 #3f3018,0 3px 6px #000b;opacity:.9;}
+ #squad-stock #stock-list .depot-station:is(:hover,:focus-visible,[aria-pressed=true]) .depot-station-label{background:radial-gradient(circle at .62cqw 50%,#2a2010 0 .15cqw,#fff0c0 .17cqw .24cqw,transparent .26cqw),radial-gradient(circle at calc(100% - .62cqw) 50%,#2a2010 0 .15cqw,#fff0c0 .17cqw .24cqw,transparent .26cqw),linear-gradient(172deg,#d6b775,#b08f52 55%,#8c7040);color:#1d1408;opacity:1;}
+ #squad-stock .depot-supply-tag strong{padding:1px 6px;border-radius:0;background:#d5c79c;color:#231c14;font:400 clamp(10px,.86cqw,15px)/1.15 'Depot Marker','Comic Sans MS',cursive;letter-spacing:.12em;transform:rotate(-4deg);}
+}
+/* The job card on the bench and the rack's labels are paper, not panels. */
+@media(min-width:900px){
+ #squad-stock .depot-bench-card{border:0;border-radius:1px;background:repeating-linear-gradient(#0000 0 17px,#8a764a2b 17px 18px),linear-gradient(168deg,#e2d4a9,#cdbb88);color:#33291a;transform:rotate(-1deg);box-shadow:0 1px 0 #f5ebc8 inset,0 5px 12px #000b;}
+ #squad-stock .depot-bench-card::before{content:'';position:absolute;left:50%;top:-7px;width:46px;height:14px;transform:translateX(-50%) rotate(1.5deg);background:#b9ab7dcc;box-shadow:0 1px 2px #0005;}
+ #squad-stock .depot-bench-card strong{color:#241a0c;font:400 .98rem/1.2 'Depot Marker','Comic Sans MS',cursive;}
+ #squad-stock .depot-bench-card small{color:#4d4029;}
+ #squad-stock .depot-bench-ammo[data-dry=true]{color:#a32414!important;font-weight:700;}
+ #squad-stock .depot-bench-bar{background:#8a764a66;}
+ #squad-stock .depot-bench-bar i{background:#5d7d3e;}
+ #squad-stock .depot-bench-bar[data-level=worn] i{background:#b9761f;}
+ #squad-stock .depot-bench-bar[data-level=bad] i{background:#a32414;}
+ #squad-stock #stock-list .depot-bench-actions button{border-color:#4a3c22;background:#3c3220;color:#f3e6c4;}
+ #squad-stock #stock-list .depot-live-rack .depot-rack-tag{border:0;border-radius:1px;background:linear-gradient(170deg,#ddcfa3,#c6b482);color:#2a2012;text-shadow:none;box-shadow:0 1px 3px #000a;}
+ #squad-stock #stock-list .depot-live-rack .depot-rack-tag *{color:inherit;text-shadow:none;}
+}
+@media(min-width:900px){
+ #squad-stock .ammo-glance .ammo-glance-detail{border:0;border-radius:1px;background:repeating-linear-gradient(#0000 0 19px,#8a764a26 19px 20px),linear-gradient(168deg,#e2d4a9,#cdbb88);color:#33291a;box-shadow:0 6px 16px #000c;}
+ #squad-stock .ammo-glance-detail :is(span,b,p){color:#33291a;}
+ #squad-stock .ammo-glance-detail small{color:#5a4b30;}
+ #squad-stock .ammo-glance-detail .ammo-glance-title{color:#241a0c;font:400 1rem/1.2 'Depot Marker','Comic Sans MS',cursive;}
+ #squad-stock .ammo-glance-detail .ammo-glance-alert{color:#a32414;font-weight:700;}
 }
 /* On a small room the bench card covers the plaque: show it only on demand. */
 @media(min-width:900px) and (max-width:1300px){

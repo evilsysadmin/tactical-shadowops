@@ -1924,7 +1924,7 @@ try{
   await stockPage.locator('#mission-selection').waitFor({state:'visible',timeout:60000});
   await stockPage.locator('#open-stock-selection').click();
   const liveAmmo=stockPage.locator('[data-supply-group="ammo"] [data-supply-item="9mm-standard"]');
-  assert.match(await liveAmmo.textContent(),/40/,'purchased lots persist on the physical shelf');
+  assert.equal(await liveAmmo.locator('xpath=..').locator('.ammo-glance-lot[data-quality="standard"] b').textContent(),'40','purchased lots persist on the physical shelf');
   await liveAmmo.click();
   const ammoRecord=stockPage.locator('#depot-shelf-ammo [data-stock-item="9mm-standard"] details');
   assert.equal(await ammoRecord.getAttribute('open'),'');

@@ -1,7 +1,8 @@
 import {BROKERS,brokerById,brokerOffers,brokerSaleRows} from './brokers.js';
+import {armorGear} from './squadArmor.js';
 import {weaponConditionLabel} from './weaponInstances.js';
 import {createCatalogWeaponArt} from './weaponArt.js';
-const REPLIES=Object.freeze({funds:'No os llega.','sold-out':'Eso ya no está.',stale:'El precio ha cambiado. Míralo otra vez.',deployed:'Volved cuando terminéis la operación en curso.','minimum-kit':'No os compro la última arma.',refused:'Eso no lo compro.',storage:'No se ha podido guardar. No se ha cerrado el trato.'});
+const REPLIES=Object.freeze({funds:'No os llega.','sold-out':'Eso ya no está.',stale:'El precio ha cambiado. Míralo otra vez.',deployed:'Volved cuando terminéis la operación en curso.','minimum-kit':'No os compro la última arma.',refused:'Eso no lo compro.','armor-full':'No os cabe otro chaleco en el almacén.',storage:'No se ha podido guardar. No se ha cerrado el trato.'});
 const root=()=>(import.meta.env?.BASE_URL||'/')+'art/brokers/';
 // The other contacts of the market. Nexo keeps its own counter; the tab strip
 // is the same in both windows, so the crew just walks from one to the other.
@@ -41,7 +42,7 @@ export function createBrokerMarket({nexo,getWallet,getChoices,trade,onChange,ope
   const sells=make('section'),offers=brokerOffers(wallet,current),list=make('ul','broker-list');sells.append(make('h4','','Hoy vende'),list);
   // Identical boxes read as one line with a count; each click takes one.
   const lines=[];for(const o of offers){const same=o.kind==='ammo'&&lines.find(l=>l.offer.lot===o.lot);if(same)same.left++;else lines.push({offer:o,left:1});}
-  for(const {offer:o,left} of lines)list.append(row(o.label,o.kind==='weapon'?weaponConditionLabel(o.condition)+' · '+o.condition+' %':o.kind==='ammo'?(left===1?'Queda 1 caja':'Quedan '+left+' cajas'):'Accesorio',o.price,'Comprar',()=>deal('buy',o.id,o.price,o.label),{model:o.model,disabled:wallet.balance<o.price}));
+  for(const {offer:o,left} of lines)list.append(row(o.label,o.kind==='weapon'?weaponConditionLabel(o.condition)+' · '+o.condition+' %':o.kind==='armor'?'Al '+o.condition+' % · '+armorGear(o.armor).note:o.kind==='ammo'?(left===1?'Queda 1 caja':'Quedan '+left+' cajas'):'Accesorio',o.price,'Comprar',()=>deal('buy',o.id,o.price,o.label),{model:o.model,disabled:wallet.balance<o.price}));
   if(!lines.length)list.append(make('li','broker-empty','Hoy no le queda nada. Trae género nuevo después de cada operación.'));
   const buys=make('section'),mine=brokerSaleRows(wallet,current,getChoices()),sale=make('ul','broker-list');buys.append(make('h4','','Te compra'),sale);
   for(const r of mine)sale.append(row(r.label,weaponConditionLabel(r.condition)+' · '+r.condition+' % · Nexo daría '+r.nexo+' CR',r.refund,'Vender',()=>deal('sell',r.serial,r.refund,r.label),{model:r.model}));

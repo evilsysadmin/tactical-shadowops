@@ -11,7 +11,7 @@ export const armorFor=profileId=>typeof profileId==='string'&&Object.hasOwn(WORN
 // Guards without the field (older saves, fixtures) wear nothing.
 export const armorOf=guard=>typeof guard?.armor==='string'&&Object.hasOwn(ARMORS,guard.armor)?ARMORS[guard.armor]:null;
 const CALIBER=Object.freeze({'.22 LR':0,'.25 ACP':0,'.32 ACP':1,'.38 Special':1,'9 × 19 mm':2,'Cal. 12':2,'5,7 × 28 mm':4,'4,6 × 30 mm':4});
-const ROUND=Object.freeze({hollow:-2,piercing:2,premium:1});
+const ROUND=Object.freeze({surplus:-1,hollow:-2,piercing:2,premium:1});
 export const penetration=(caliber,quality)=>Math.max(0,(CALIBER[caliber]??0)+(ROUND[quality]??0));
 // Share of the damage that gets through to the torso.
 const THROUGH=Object.freeze([1,.8,.65,.45]);

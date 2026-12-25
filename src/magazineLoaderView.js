@@ -1,7 +1,14 @@
 import {ammoQuality} from './ammunitionCatalog.js';
 import {weaponDefinition} from './loadout.js';
 import {BEST_FIRST} from './ammoJam.js';
+import {rackVisualIdentity,mountRackDisplayArt} from './rackWeaponArt.js';
 import {planLoads,freeForLoad,pushRound,popRound,clearMagazine,fillMagazine,changeReserve,loadRounds,magazineOf,wholeMagazineCount} from './magazinePlan.js';
+// The weapon on its felt, so each tray reads at a glance.
+function trayPicture(doc,id){
+ const identity=rackVisualIdentity(id),stage=node(doc,'span','magazine-stage'),sprite=node(doc,'span','depot-rack-sprite');
+ stage.setAttribute('aria-hidden','true');sprite.dataset.family=identity.family;sprite.dataset.artState='family-fallback';
+ mountRackDisplayArt(sprite,identity,null,0);stage.append(sprite);return stage;
+}
 // Briefing: load each weapon round by round, as in Black Protocol. The
 // magazine reads left to right in firing order; each quality button presses
 // one more round on top.
@@ -76,7 +83,7 @@ export function renderMagazineLoaders(host,{needs,stock,chosen,patterns=[],names
     reserve.append(group);
    }
    if(!loadRounds(load))weapon.dataset.empty='true';
-   weapon.append(title,pips,whole,press,reserve);
+   weapon.append(trayPicture(doc,need.weapon),title,pips,whole,press,reserve);
    panel.append(weapon);
   });
   host.append(panel);

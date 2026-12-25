@@ -32,7 +32,7 @@ export const BROKERS=Object.freeze([
   adjust:w=>brute(w)?1.25:1,pays:0,buys:()=>false,refuses:'«No quiero armas. Tintinean.»'},
  {id:'sable',name:'Comandante Sable',trade:'Excedente militar',patron:'Mantis',known:w=>combatWins(w)>1,how:'Despeja dos zonas de combate',
   greet:'«He leído el parte. Buen trabajo ahí fuera. Mire las cajas.»',quirk:'Subfusiles y escopetas con kilómetros, y munición a granel. Descuento del 5 % por cada zona de combate despejada. No compra pistolas.',
-  weapons:['uzi','mp5','mp7','p90','r870'],condition:[62,88],shelf:[1,2],ammo:['standard','hollow'],boxes:[3,5],markup:1.05,ammoMarkup:.8,
+  weapons:['uzi','mp5','mp7','p90','r870'],condition:[62,88],shelf:[1,2],ammo:['standard','piercing'],boxes:[3,5],markup:1.05,ammoMarkup:.8,
   adjust:w=>1-.05*Math.min(3,combatWins(w)),pays:1.1,buys:u=>weaponDefinition(u.model)?.category!=='pistols'&&!isStreetWeapon(u.model),refuses:'«¿Una pistolita? Aquí se viene a por herramientas.»'}
 ].map(Object.freeze));
 export const brokerById=id=>BROKERS.find(b=>b.id===id)??null;

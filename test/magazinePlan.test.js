@@ -16,7 +16,7 @@ test('a chosen magazine keeps its order; the other weapon loads from what is lef
  assert.deepEqual(load.magazine,['premium','surplus','surplus'],'the last round pressed fires first');
  const plan=planLoads(stock,needs,[load,null]);
  assert.deepEqual(plan.loads[1],{magazine:['premium','standard','standard','standard','surplus','surplus','surplus'],reserve:{surplus:5}});
- assert.deepEqual(freeForLoad(stock,needs,plan.loads,0),{premium:0,standard:0,hollow:0,subsonic:0,surplus:0});
+ assert.deepEqual(freeForLoad(stock,needs,plan.loads,0),{premium:0,standard:0,hollow:0,subsonic:0,piercing:0,surplus:0});
  assert.deepEqual(popRound(load).magazine,['surplus','surplus']);
  assert.deepEqual(fillMagazine({magazine:['premium'],reserve:{}},{premium:0,standard:1,surplus:9},needs[0]).magazine,['premium','standard','surplus','surplus','surplus','surplus','surplus']);
 });

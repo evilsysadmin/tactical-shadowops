@@ -17,6 +17,7 @@
 .magazine-pip[data-quality="premium"],.magazine-actions [data-quality="premium"],.magazine-whole [data-quality="premium"],.magazine-reserve-grade[data-quality="premium"] b{--grade:#9fb8c6}
 .magazine-pip[data-quality="hollow"],.magazine-actions [data-quality="hollow"],.magazine-whole [data-quality="hollow"],.magazine-reserve-grade[data-quality="hollow"] b{--grade:#c4563c}
 .magazine-pip[data-quality="subsonic"],.magazine-actions [data-quality="subsonic"],.magazine-whole [data-quality="subsonic"],.magazine-reserve-grade[data-quality="subsonic"] b{--grade:#5f9480}
+.magazine-pip[data-quality="piercing"],.magazine-actions [data-quality="piercing"],.magazine-whole [data-quality="piercing"],.magazine-reserve-grade[data-quality="piercing"] b{--grade:#8f7fb8}
 .magazine-pip:not([data-quality="empty"]){background:var(--grade)}
 .magazine-whole,.magazine-actions,.magazine-reserve{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
 .magazine-loader button{min-height:30px;padding:3px 8px;font-size:12px;border-radius:3px;border:1px solid #56625d;background:#243033;color:#e8e0cc;cursor:pointer}

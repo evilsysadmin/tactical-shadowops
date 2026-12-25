@@ -1,4 +1,5 @@
 import {weaponDefinition} from './loadout.js';
+import {armorFor} from './armor.js';
 import {rollRank} from './enemyRanks.js';
 // Fictional RPG archetypes. Level describes the encounter profile, not
 // a player XP level. These attributes are metadata until wired to the engine.
@@ -129,7 +130,7 @@ function createCrewProfile(crew,index,reinforced,seed){
 // detail is picked people: few of them are new to the job.
 export function createEnemyProfile(index,options={}){
  const made=buildEnemyProfile(index,options),seed=options.seed??0;
- return made&&seed?{...made,...rollRank((options.tier??'professional')==='professional'?{...made.profile,level:Math.max(3,made.profile.level)}:made.profile,salt=>streetDraw(seed,index,20+salt))}:made;
+ return made&&seed?{...made,...(armorFor(made.profile.id)?{armor:armorFor(made.profile.id)}:{}),...rollRank((options.tier??'professional')==='professional'?{...made.profile,level:Math.max(3,made.profile.level)}:made.profile,salt=>streetDraw(seed,index,20+salt))}:made;
 }
 function buildEnemyProfile(index,{role='baseline',tier='professional',seed=0}={}){
  if(!Number.isSafeInteger(index)||index<0||!validEncounterTier(tier)||!Number.isSafeInteger(seed))return null;

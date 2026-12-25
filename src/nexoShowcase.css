@@ -493,6 +493,7 @@
 /* Special rounds: a coloured band over the service crate. */
 #fixer-market .nexo-ammo-crate[data-ammo-quality=hollow]{box-shadow:inset 0 -10px 0 #a2452f,inset 0 0 0 2px #313c2e,0 7px 8px #0006}
 #fixer-market .nexo-ammo-crate[data-ammo-quality=subsonic]{box-shadow:inset 0 -10px 0 #3f7563,inset 0 0 0 2px #313c2e,0 7px 8px #0006}
+#fixer-market .nexo-ammo-crate[data-ammo-quality=piercing]{box-shadow:inset 0 -10px 0 #6d7f93,inset 0 0 0 2px #313c2e,0 7px 8px #0006}
 #fixer-market .nexo-ammo-crate::before,#fixer-market .nexo-ammo-crate::after{
  content:"";position:absolute;top:15px;width:13px;height:20px;border:1px solid #a7986e;background:#81785b;border-radius:2px;
 }

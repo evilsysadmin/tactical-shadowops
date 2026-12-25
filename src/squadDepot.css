@@ -643,6 +643,7 @@
 #squad-stock .ammo-glance [data-quality=standard]{--round:#cfae62;}
 #squad-stock .ammo-glance [data-quality=hollow]{--round:#d8705a;}
 #squad-stock .ammo-glance [data-quality=subsonic]{--round:#73a9c4;}
+#squad-stock .ammo-glance [data-quality=piercing]{--round:#b9a6e0;}
 #squad-stock .ammo-glance [data-quality=premium]{--round:#8fd09c;}
 #squad-stock .ammo-glance-bar i{background:var(--round);}
 #squad-stock #stock-list .ammo-glance-chip[data-state=unused]{border-style:dashed;color:#a5a896;}

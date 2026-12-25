@@ -1,3 +1,4 @@
+import {armorOf} from './armor.js';
 import {enemyWeaponModel,enemyEffectiveRange} from './enemyGameDamage.js';
 // What an observed guard's marker says about its threat to the squad.
 // 'halt': it has given the halt and holds fire until its next enemy turn.
@@ -20,5 +21,5 @@ export function dashedArcs(radius,dash=7,gap=6){
 // far it reaches, in tiles.
 export function guardReachLabel(guard){
  const model=enemyWeaponModel(guard);if(!model)return '';
- return model.name+' · '+String(+enemyEffectiveRange(guard).toFixed(1)).replace('.',',')+' cas.';
+ return model.name+' · '+String(+enemyEffectiveRange(guard).toFixed(1)).replace('.',',')+' cas.'+(armorOf(guard)?' · '+armorOf(guard).name:'');
 }

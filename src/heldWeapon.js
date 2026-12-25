@@ -1,0 +1,53 @@
+import {enemyWeaponModel} from './enemyGameDamage.js';
+import {createDirectionalArtLoader} from './directionalArtLoading.js';
+// The weapon in a rival's hands, drawn over their figure. Presentation only.
+// One sheet (scripts/build-held-weapons.py): equal cells, grip on one point.
+export const HELD_CELL=Object.freeze({w:104,h:60,gripX:30,gripY:24,columns:5});
+const ORDER=['glock17','p226','sidearm','usp','kyonshang','star-bm','torque-38','cobre-9','beretta-81','rata-9','mp5','p90','mp7','veil-4','uzi','r870','zabala-12'];
+const SAME=Object.freeze({'glock17-22':'glock17','beretta-92fs-22':'sidearm',service:'glock17'});
+export function heldFrame(id){
+ const name=Object.hasOwn(SAME,id)?SAME[id]:id;
+ return ORDER.includes(name)?name:null;
+}
+export function heldFrames(width,height){
+ if(width!==HELD_CELL.w*HELD_CELL.columns||height!==HELD_CELL.h*Math.ceil(ORDER.length/HELD_CELL.columns))return null;
+ return ORDER.map((name,i)=>({name,x:i%HELD_CELL.columns*HELD_CELL.w,y:Math.floor(i/HELD_CELL.columns)*HELD_CELL.h,w:HELD_CELL.w,h:HELD_CELL.h}));
+}
+const roused=g=>g.alerted===true||g.engaged===true||g.haltWarning===true||g.mode==='combat'||g.mode==='suspect';
+// Long guns are carried in the hands; a pistol leaves its holster only once
+// its owner is roused, so a drawn pistol is itself a warning.
+export function heldWeapon(guard){
+ if(!(guard?.hp>0)||guard.surrendered||guard.mode==='subdued'||guard.mode==='down')return null;
+ const model=enemyWeaponModel(guard),frame=model&&heldFrame(model.id);
+ if(!frame)return null;
+ const raised=roused(guard);
+ return raised||model.category!=='pistols'?{frame,raised}:null;
+}
+// Where it goes for a figure of `size` facing `angle`. The field is seen from
+// above at a slant, so pointing up or down the screen foreshortens the weapon.
+export function heldPose(angle,size,raised){
+ const c=Math.cos(angle),s=Math.sin(angle),vx=c*(raised?1:.8),vy=s*.62+(raised?0:.5);
+ const flip=c<-1e-6,scale=size/256*1.15;
+ return {x:c*size*.09-s*size*.045,y:size*(-.05+s*.03+(raised?0:.03)),rotation:Math.atan2(vy,vx),flip,
+  scaleX:scale*Math.max(.55,Math.min(1,Math.hypot(vx,vy))),scaleY:scale,behind:s<-.35,
+  originX:HELD_CELL.gripX/HELD_CELL.w,originY:flip?1-HELD_CELL.gripY/HELD_CELL.h:HELD_CELL.gripY/HELD_CELL.h};
+}
+export function createHeldWeapons(){
+ const sprites=new Map(),loaded=new Set();let scene=null;
+ return {
+  load(target,root=(import.meta.env?.BASE_URL||'/')+'art/enemies'){
+   scene=target;createDirectionalArtLoader(scene,{targets:[{key:'weapons',url:root+'/held-weapons.webp'}],loaded,prefix:'premium-held-',framesFor:heldFrames,keysForSquad:()=>['weapons']});
+  },
+  // Called once per frame before the figures: whoever is not drawn stays hidden.
+  begin(){for(const sprite of sprites.values())sprite.setVisible(false);},
+  draw(guard,{x,y,angle,size,tint=null}){
+   const held=heldWeapon(guard);if(!held||!scene||!loaded.has('weapons'))return;
+   let sprite=sprites.get(guard);
+   if(!sprite){sprite=scene.add.image(0,0,'premium-held-weapons',held.frame);sprites.set(guard,sprite);}
+   const p=heldPose(angle,size,held.raised);
+   sprite.setFrame(held.frame).setOrigin(p.originX,p.originY).setFlipY(p.flip).setPosition(x+p.x,y+p.y).setRotation(p.rotation).setScale(p.scaleX,p.scaleY).setDepth(p.behind?1.99:2.01).setVisible(true);
+   if(tint!==null)sprite.setTint(tint);else sprite.clearTint();
+  },
+  clear(){for(const sprite of sprites.values())sprite.destroy();sprites.clear();}
+ };
+}

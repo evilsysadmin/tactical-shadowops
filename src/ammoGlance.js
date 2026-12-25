@@ -1,6 +1,7 @@
 import {AMMO_CALIBERS,ammoLotProfile} from './ammunitionCatalog.js';
 import {normalizeAmmoStock} from './ammunitionStock.js';
 import {weaponDefinition} from './loadout.js';
+import {openCaliberGuide} from './caliberGuide.js';
 
 // Warehouse rounds per caliber, next to the weapons on hand that fire it.
 // Only publicly visible models count: an unmarked unknown never reveals its caliber.
@@ -54,7 +55,8 @@ export function renderAmmoGlance(rows,openLot){
    for(const w of row.weapons){const line=node('div');line.append(node('span','',w.name+(w.count>1?' ×'+w.count:'')),node('small','',w.magazines+(w.magazines===1?' cargador':' cargadores')));list.append(line);}
    detail.append(list);
   }
-  cell.append(chip,detail);strip.append(cell);
+  const help=node('button','caliber-help','?');help.type='button';help.title='Qué es el '+row.caliber;help.setAttribute('aria-label','Qué es el calibre '+row.caliber);help.onclick=()=>openCaliberGuide(row.caliber);
+  cell.append(chip,help,detail);strip.append(cell);
  }
  return strip;
 }

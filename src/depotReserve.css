@@ -1,0 +1,50 @@
+/* What does not fit on the rack lies in an open crate at the foot of the room;
+   the full count is an inventory sheet, not a grid of panels. */
+#squad-stock .depot-sheet-sprite{display:none;}
+@media(min-width:900px){
+ #squad-stock #stock-list .depot-reserve,#squad-stock #stock-list .depot-reserve[data-rack-materials=ready]{position:relative;margin-top:-34px;z-index:3;padding:0;border:0;background:none;}
+ #squad-stock #stock-list .depot-reserve .depot-reserve-heading,#squad-stock #stock-list .depot-reserve[data-rack-materials=ready] .depot-reserve-heading{position:relative;z-index:2;display:block;width:max-content;margin:0 auto -20px;padding:7px 26px;border:1px solid #1a140b;border-radius:3px;background:linear-gradient(172deg,#c9a962,#8c7040);color:#241a0c;font:400 1.05rem/1.1 'Depot Stencil',Impact,sans-serif;letter-spacing:.05em;box-shadow:0 3px 8px #000b;list-style:none;}
+ #squad-stock .depot-reserve-heading::-webkit-details-marker{display:none;}
+ #squad-stock .depot-reserve-heading::after{content:' · abrir';opacity:.7;}#squad-stock .depot-reserve[open] .depot-reserve-heading::after{content:' · cerrar';}
+ #squad-stock #stock-list .depot-reserve .depot-reserve-heading:is(:hover,:focus-visible){filter:brightness(1.15);outline:2px solid #f3d9a1;}
+ #squad-stock .depot-reserve-body{border:58px solid;border-image:url('/art/depot/open-crate.webp') 95 fill / 58px stretch;padding:14px 10px 10px;filter:drop-shadow(0 10px 14px #000c);}
+ #squad-stock #stock-list .depot-reserve .depot-reserve-slots,#squad-stock #stock-list .depot-reserve[data-rack-materials=ready] .depot-reserve-slots{grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:16px 20px;padding:0;border:0;background:none;}
+ #squad-stock .depot-reserve-cell{position:relative;}
+ #squad-stock #stock-list .depot-reserve-cell .depot-reserve-unit{display:grid;grid-template-rows:104px auto;grid-template-columns:auto auto;justify-content:center;column-gap:6px;min-height:0;padding:0;border:0;background:none;box-shadow:none;}
+ #squad-stock .depot-reserve-unit .depot-rack-mount{display:none;}
+ #squad-stock #stock-list .depot-reserve-unit .depot-rack-sprite{grid-column:1/-1;position:relative;inset:auto;width:172px;height:100px;margin:auto;transform:rotate(-4deg);filter:brightness(1.35) drop-shadow(0 7px 5px #000e);}
+ #squad-stock .depot-reserve-cell:nth-child(even) .depot-reserve-unit .depot-rack-sprite{transform:rotate(3deg);}
+ #squad-stock #stock-list .depot-reserve-unit:is(:hover,:focus-visible,[aria-pressed=true]) .depot-rack-sprite{filter:brightness(1.55) drop-shadow(0 0 7px #f0d48caa);}
+ #squad-stock #stock-list .depot-reserve-unit :is(.depot-rack-tag,.depot-reserve-unit-name){position:static;display:block;width:auto;max-width:none;transform:none;margin:0;padding:3px 7px;border:0;background:linear-gradient(100deg,#d8caa0,#cdbd8f);color:#231c14;font:400 .86rem/1.15 'Depot Marker','Comic Sans MS',cursive;box-shadow:0 2px 4px #000b;}
+ #squad-stock #stock-list .depot-reserve-unit .depot-reserve-unit-name{grid-row:2;grid-column:1;}#squad-stock #stock-list .depot-reserve-unit .depot-rack-tag{grid-row:2;grid-column:2;}
+ #squad-stock #stock-list .depot-reserve-cell .depot-expose{justify-self:center;width:auto;min-height:30px;padding:3px 12px;border:1px solid #7d6b49;background:#1c160dcc;color:#e9d6a8;}
+ #squad-stock #stock-list .depot-reserve-cell .depot-expose:is(:hover,:focus-visible){background:#5a4726;color:#fff0c8;}
+
+ /* The sheet: ruled paper with the weapon drawn beside its line. */
+ #squad-stock #stock-list .depot-shelf .depot-shelf-heading{border:0;background:none;padding:14px 26px 0;}
+ #squad-stock #stock-list #depot-shelf-weapons .depot-shelf-heading,#squad-stock #stock-list .depot-shelf-heading .depot-index,#squad-stock #stock-list .depot-shelf-heading .depot-shelf-subtitle{display:none;}
+ #squad-stock #stock-list .depot-shelf:not([data-inspection-mode=single]){border:0;background:none;}
+ #squad-stock #stock-list .depot-shelf[data-inspection-mode=list],#squad-stock #stock-list .depot-shelf:not(#depot-shelf-weapons){width:min(1240px,calc(100% - 40px));justify-self:center;margin:14px auto;border:0;border-radius:2px;background:linear-gradient(168deg,#e6dab3,#cdba86);box-shadow:0 10px 26px #000c,inset 0 0 50px #8a6a3040;}
+ #squad-stock #stock-list .depot-shelf:not(#depot-shelf-weapons) .depot-shelf-heading{color:#2b2010;font:400 1.4rem/1.1 'Depot Stencil',Impact,sans-serif;}
+ #squad-stock #stock-list #depot-shelf-weapons[data-inspection-mode=list]::before{content:'Hoja de inventario';position:absolute;padding:14px 26px;color:#2b2010;font:400 1.4rem/1.1 'Depot Stencil',Impact,sans-serif;letter-spacing:.04em;}
+ #squad-stock #stock-list #depot-shelf-weapons[data-inspection-mode=idle] .depot-inspection-toolbar{justify-content:center;}
+ #squad-stock #stock-list .depot-shelf:not([data-inspection-mode=single]) .depot-list-toggle{border:0;border-radius:1px;background:linear-gradient(100deg,#d8caa0,#c9b887);color:#231c14;padding:7px 16px;font:400 .95rem/1.2 'Depot Marker','Comic Sans MS',cursive;box-shadow:0 2px 5px #000a;}
+ #squad-stock #stock-list .depot-shelf:not([data-inspection-mode=single]) .depot-slots{grid-template-columns:repeat(auto-fill,minmax(min(100%,350px),1fr));gap:0 28px;padding:12px 26px 22px;background:none;}
+ #squad-stock #stock-list .depot-shelf:not([data-inspection-mode=single]) .depot-slot{border:0;border-bottom:1px solid #9a8450;border-radius:0;background:none;box-shadow:none;}
+ #squad-stock #stock-list .depot-shelf:not([data-inspection-mode=single]) .depot-item:not([open]) .depot-item-face{display:grid;grid-template-columns:116px minmax(0,1fr);align-items:center;background:none;border:0;}
+ #squad-stock #stock-list .depot-shelf:not([data-inspection-mode=single]) .depot-item:not([open]) .depot-item-face:hover{background:#fff6;}
+ #squad-stock #stock-list .depot-shelf:not([data-inspection-mode=single]) .depot-item:not([open]) .depot-item-art{height:78px;min-height:0;background:none;border:0;overflow:visible;}
+ #squad-stock #stock-list #depot-shelf-weapons[data-inspection-mode=list] .depot-item:not([open]) .depot-sheet-sprite{display:block;position:relative;inset:auto;width:100px;height:62px;margin:auto;transform:none;filter:drop-shadow(0 3px 2px #0007);}
+ #squad-stock #stock-list #depot-shelf-weapons .depot-inspection-prompt{text-align:center;}
+ #squad-stock #stock-list .depot-shelf:not([data-inspection-mode=single]) .depot-item:not([open]) .depot-count{position:absolute;right:0;bottom:4px;top:auto;border:0;background:none;color:#8c2a16;font:400 1.15rem/1 'Depot Marker','Comic Sans MS',cursive;}
+ #squad-stock #stock-list .depot-shelf:not([data-inspection-mode=single]) .depot-item:not([open]) .depot-item-label{background:none;}
+ #squad-stock #stock-list .depot-shelf:not([data-inspection-mode=single]) .depot-item:not([open]) .depot-item-name{color:#2b2010;font-size:1rem;}
+ #squad-stock #stock-list .depot-shelf:not([data-inspection-mode=single]) .depot-item:not([open]) :is(.depot-item-sub,.depot-condition-label){color:#5a4b30;font-size:.78rem;}
+ #squad-stock #stock-list .depot-shelf:not([data-inspection-mode=single]) .depot-item:not([open]) .depot-item-label::after{color:#6a5531;}
+ #squad-stock #stock-list .depot-shelf:not([data-inspection-mode=single]) .depot-item:not([open]) .depot-condition{background:#00000026;}
+ #squad-stock #stock-list .depot-shelf:not([data-inspection-mode=single]) .depot-item:not([open]) .depot-condition span{background:#5f7f3d;}
+ #squad-stock #stock-list .depot-shelf:not([data-inspection-mode=single]) .depot-item[open]{margin:8px 0;background:#1a211c;}
+
+ /* The big crates still open the ammunition sheet; they need no sign. */
+ #squad-stock #stock-list .depot-station[data-depot-station=ammo] .depot-station-label{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);}
+}

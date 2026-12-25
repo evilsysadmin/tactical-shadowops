@@ -2923,7 +2923,7 @@ try{
   await capture(rackPageSmoke,{path:'artifacts/squad-depot-side-editor-desktop.png'});
   await editor.getByRole('button',{name:'Terminar edición',exact:true}).click();
   assert.equal(await editor.isVisible(),false);
-  await reserve.locator('.depot-reserve-heading').click();
+  assert.ok(await reserve.evaluate(node=>node.open),'the crate of spare weapons stands open');
   assert.match(await reserve.locator('.depot-reserve-heading').textContent(),/14 en reserva/);
   const firstReserve=await serials(reserve);
   assert.equal(firstReserve.length,9);

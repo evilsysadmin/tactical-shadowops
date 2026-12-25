@@ -1,0 +1,33 @@
+/* A field manual page: ink and drawings on paper. */
+.caliber-guide{width:min(860px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;box-sizing:border-box;padding:20px 26px;border:0;border-radius:2px;color:#33291a;background:linear-gradient(168deg,#eadfba,#d3c08c);box-shadow:0 14px 50px #000d,inset 0 0 60px #8a6a3044;}
+.caliber-guide::backdrop{background:#080a07c4;}
+.caliber-guide :is(h2,h3,p,dl,dd,ul){margin:0;color:inherit;}
+.caliber-guide-head{display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:2px solid #6a5531;padding-bottom:8px;}
+.caliber-guide-head h2{font:400 1.6rem/1.1 'Depot Stencil',Impact,sans-serif;color:#2b2010;}
+.caliber-guide button{width:auto;margin:0;min-height:40px;color:#2b2010;background:#00000010;border:1px solid #86703f;border-radius:2px;}
+.caliber-guide button:hover{background:#fff5;}.caliber-guide button:focus-visible{outline:2px solid #5b3c0c;outline-offset:2px;}
+.caliber-guide .caliber-guide-close{padding:6px 14px;}
+.caliber-guide-intro{padding:10px 0;line-height:1.45;}
+.caliber-tabs{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px;}
+.caliber-guide .caliber-tab{display:grid;grid-template-rows:72px auto;place-items:center;padding:6px 4px;font:700 .74rem/1.2 system-ui;}
+.caliber-tab{overflow:hidden;}.caliber-tab img{max-width:none;margin:-300px;transform:rotate(-90deg) scale(.115);}
+.caliber-guide .caliber-tab[aria-pressed=true]{background:#fff8dfb0;border-color:#4a3410;box-shadow:inset 0 -4px #a3741f;}
+.caliber-sheet{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px 24px;padding:16px 0 12px;align-content:start;}
+.caliber-art{grid-column:1;grid-row:1/5;display:grid;place-items:center;min-height:230px;background:radial-gradient(#0000,#8a6a3030),repeating-linear-gradient(0deg,#0000 0 19px,#7a5f3022 19px 20px),repeating-linear-gradient(90deg,#0000 0 19px,#7a5f3022 19px 20px);border:1px solid #a08a55;}
+.caliber-art img{width:auto;max-width:92%;height:auto;zoom:.62;filter:drop-shadow(0 10px 8px #0006);}
+.caliber-sheet>:not(.caliber-art){grid-column:2;}
+.caliber-sheet h3{font:400 1.7rem/1 'Depot Stencil',Impact,sans-serif;color:#2b2010;}
+.caliber-guide .caliber-nick{font:400 1.1rem/1.2 'Depot Marker','Comic Sans MS',cursive;color:#8c2a16;}
+.caliber-facts{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;padding-top:8px;}
+.caliber-facts dt{color:#6a5531;}.caliber-facts dd{font-weight:600;}
+.caliber-kinds{border-top:1px solid #86703f;padding-top:8px;}.caliber-kinds summary{cursor:pointer;font-weight:600;color:#33291a;}
+.caliber-kinds ul{padding:8px 0 0 18px;display:grid;gap:4px;}
+@media(max-width:700px){.caliber-tabs{grid-template-columns:repeat(4,minmax(0,1fr));}.caliber-sheet{grid-template-columns:minmax(0,1fr);}.caliber-sheet>:not(.caliber-art),.caliber-art{grid-column:1;grid-row:auto;}.caliber-art{min-height:150px;}}
+/* The question mark on each tray. */
+#squad-stock #stock-list .caliber-help{width:28px;min-width:0;height:28px;min-height:0;margin:0;padding:0;border:1px solid #1a140b;border-radius:50%;background:linear-gradient(172deg,#d6b775,#8c7040);color:#1d1408;font:700 .85rem/1 system-ui;box-shadow:0 1px 3px #000a;cursor:help;}
+#squad-stock #stock-list .caliber-help:is(:hover,:focus-visible){background:#fff0c0;}
+@media(min-width:900px){
+ #squad-stock #stock-list .ammo-glance-cell .caliber-help{position:absolute;z-index:6;right:-.1cqw;top:auto;bottom:3.3cqw;width:max(16px,1.15cqw);height:max(16px,1.15cqw);font-size:max(10px,.78cqw);opacity:.82;}
+ #squad-stock #stock-list .ammo-glance-cell .caliber-help::after{content:'';position:absolute;inset:-5px;}
+ #squad-stock #stock-list .ammo-glance-cell .caliber-help:is(:hover,:focus-visible){opacity:1;}
+}

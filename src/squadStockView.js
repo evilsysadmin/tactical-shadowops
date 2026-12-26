@@ -448,6 +448,13 @@ function renderLiveRack(room,container,group,options,wallet){
  const crateClose=stockNode('button','depot-crate-close','Cerrar');crateClose.type='button';crateClose.onclick=shutCrate;
  reserve.onkeydown=event=>{if(event.key==='Escape'&&reserve.open){event.preventDefault();event.stopPropagation();shutCrate();}};
  // Over the room, a click anywhere outside the crate puts it back.
+ // Escape goes back one step: out of the inspection first, then the crate, then the room.
+ if(!container.escapeGuard&&container.ownerDocument?.addEventListener){container.escapeGuard=true;container.ownerDocument.addEventListener('keydown',event=>{
+  if(event.key!=='Escape'||event.defaultPrevented||event.isComposing)return;
+  const doc=container.ownerDocument,clear=container.querySelector('.depot-inspection-clear');
+  if(!clear||clear.hidden||!clear.getClientRects().length||doc.querySelector('.rack-menu,dialog[open]:not(#squad-stock),[popover]:popover-open'))return;
+  event.preventDefault();event.stopPropagation();clear.click();
+ },true);}
  if(!container.crateGuard){container.crateGuard=true;(container.closest?.('dialog')??container).addEventListener('click',event=>{
   const open=openBox(container);
   if(!open||open.contains(event.target)||event.target.closest('[role=menu],dialog:not(#squad-stock)')||getComputedStyle(open.querySelector('.depot-reserve-body')??open).position!=='fixed')return;

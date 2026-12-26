@@ -12,7 +12,8 @@ export const SKILLS=Object.freeze([
  {id:'medicine',name:'Medicina',effect:'Salud recuperada con botiquín y al reanimar'},
  {id:'intelligence',name:'Inteligencia',effect:'Puertas y terminales: más rápido y menos AP'}
 ].map(Object.freeze));
-export const TRAINABLE_ATTRIBUTES=Object.freeze([...SKILLS,Object.freeze({id:'strength',name:'Fuerza',effect:'Capacidad de carga y daño a golpes'}),Object.freeze({id:'speed',name:'Velocidad',effect:'Orden de actuación en combate'}),Object.freeze({id:'melee',name:'Cuerpo a cuerpo',effect:'Probabilidad de derribo y de golpear'})]);
+export const TRAINABLE_ATTRIBUTES=Object.freeze([...SKILLS,Object.freeze({id:'strength',name:'Fuerza',effect:'Capacidad de carga y daño a golpes'}),Object.freeze({id:'speed',name:'Velocidad',effect:'Orden de actuación en combate'}),Object.freeze({id:'melee',name:'Cuerpo a cuerpo',effect:'Probabilidad de derribo y de golpear'}),Object.freeze({id:'gunsmith',name:'Armero',effect:'Reparar armas en vuestro banco'})]);
+export const gunsmithFromCareer=entry=>Math.min(SKILL_CAP,SKILL_BASE+(attributeTraining(entry).bonuses.gunsmith??0));
 // Close quarters: some people had it before signing; the rest learn a point every three takedowns.
 const MELEE_APTITUDES=Object.freeze({Echo:6,'merc-brick':10,'merc-sable':4});
 export const meleeFromCareer=(entry,operative)=>Math.min(SKILL_CAP,SKILL_BASE+(MELEE_APTITUDES[serviceIdentity(operative)]??0)+Math.floor((Number.isSafeInteger(entry?.takedowns)&&entry.takedowns>0?entry.takedowns:0)/3)+(attributeTraining(entry).bonuses.melee??0));
@@ -75,7 +76,7 @@ export function attributeTraining(entry){
 }
 export function attributeUpgradeQuote(entry,id,operative){
  if(!TRAINABLE_ATTRIBUTES.some(s=>s.id===id))return {ok:false,reason:'unknown',cost:0};
- const value=id==='strength'?strengthFromCareer(entry):id==='speed'?speedFromCareer(entry,operative):id==='melee'?meleeFromCareer(entry,operative):skillsFromTotals(entry,operative)[id],training=attributeTraining(entry);
+ const value=id==='strength'?strengthFromCareer(entry):id==='speed'?speedFromCareer(entry,operative):id==='melee'?meleeFromCareer(entry,operative):id==='gunsmith'?gunsmithFromCareer(entry):skillsFromTotals(entry,operative)[id],training=attributeTraining(entry);
  const cost=value<60?15:value<75?25:40;
  if(value>=SKILL_CAP)return {ok:false,reason:'cap',cost:0,value};
  const ok=Number.isSafeInteger(entry?.xp)&&entry.xp-training.spent>=cost;

@@ -39,7 +39,8 @@ test('services carry the exact serial and expected state, and explain refusals',
  const calls=[],options={maintain:(...a)=>calls.push(a)},wallet=readEconomy(setup()),unit=wallet.weaponInstances.items.find(i=>i.serial===4);
  weaponServiceActions(unit,wallet,options).maintain.run();assert.deepEqual(calls,[[4,50]]);
  const poor=weaponServiceActions(unit,{...wallet,balance:0},options).maintain;
- assert.equal(poor.enabled,false);assert.equal(poor.reason,'Fondos insuficientes');
+ assert.equal(poor.enabled,true,'the bench window shows every price');assert.equal(poor.cost,null);
+ assert.equal(weaponServiceActions({...unit,condition:80},{...wallet,weaponInstances:{...wallet.weaponInstances,items:wallet.weaponInstances.items.map(i=>i.serial===4?{...i,condition:80}:i)}},options).maintain,null,'nobody they know improves it');
 });
 test('menu flips near edges and never leaves the viewport',()=>{
  const view={width:1000,height:800},size={width:300,height:400};

@@ -80,7 +80,8 @@ export function showFixerReaction(dialog,line,result){
 export function fixerWorkshopReply(result,mode){
  if(result?.accepted===true){
   if(mode==='identify')return '«Análisis terminado. Ahora sabes lo que tienes entre manos.»';
-  if(mode==='maintain')return '«Restauración terminada. Prefiero arreglar el material aquí que recogerlo del suelo.»';
+  if(mode==='maintain'&&result?.botched)return '«Se ha partido una pieza. Pasa. La factura es la misma.»';
+ if(mode==='maintain')return '«Restauración terminada. Prefiero arreglar el material aquí que recogerlo del suelo.»';
  }
  if(result?.reason==='funds')return '«Las herramientas están listas. La caja, por lo visto, no.»';
  if(result?.reason==='storage')return '«No puedo confirmar el registro del servicio. Comprueba el material antes de insistir.»';

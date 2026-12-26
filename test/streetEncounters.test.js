@@ -163,8 +163,7 @@ test('NEXO appraises and patches up hierro for less, without revealing more than
  assert.equal(identificationQuote(wallet,1).cost,STREET_IDENTIFICATION_COST);
  assert.equal(identificationQuote(wallet,2).cost,IDENTIFICATION_COST);
  assert.ok(STREET_IDENTIFICATION_COST<IDENTIFICATION_COST);
- assert.equal(maintenanceQuote(wallet,1).cost,70);
- assert.equal(maintenanceQuote(wallet,2).cost,140);
+ assert.equal(maintenanceQuote(wallet,1).cost,47);assert.ok(maintenanceQuote(wallet,2).cost>maintenanceQuote(wallet,1).cost*10);
 });
 
 test('the briefing names an underworld crew without inventorying it',async()=>{

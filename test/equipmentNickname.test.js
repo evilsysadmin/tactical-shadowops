@@ -14,9 +14,9 @@ test('rename persists exact serial, preserves balance and condition, allows remo
  assert.ok(wallet.weaponInstances.items.filter(i=>i.serial!==serial).every(i=>!i.nickname));
  assert.match(rackUnitLabel({name:'Arma',serial,nickname:unit.nickname}),/La Vieja/);
  assert.match(serialOptionLabel({...unit,identified:true}),/La Vieja/);
- const worn=wearWeaponInstance(wallet.equipmentUnits.weapons,wallet.weaponInstances,serial,100,10).ledger;
+ const worn=wearWeaponInstance(wallet.equipmentUnits.weapons,wallet.weaponInstances,serial,100,70).ledger;
  storage.setItem(ECONOMY_KEY,JSON.stringify({version:1,starterWalletRepaired:true,...wallet,weaponInstances:worn}));
- assert.ok(maintainEquipmentUnit(storage,serial,90).accepted);
+ assert.ok(maintainEquipmentUnit(storage,serial,30).accepted);
  assert.equal(readEconomy(storage).weaponInstances.items.find(i=>i.serial===serial).nickname,'La Vieja');
  assert.equal(renameEquipmentUnit(storage,serial,'Otra','').reason,'stale');
  assert.ok(renameEquipmentUnit(storage,serial,'','La Vieja').accepted);

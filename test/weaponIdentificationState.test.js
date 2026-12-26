@@ -16,7 +16,7 @@ test('each newly recovered unit is unidentified, existing and newly bought copie
  const repaired=planMaintenance(wallet,2,20);
  assert.equal(repaired.accepted,true);
  assert.equal(isWeaponIdentified(repaired.record.weaponInstances.items[1]),false);
- assert.equal(repaired.record.weaponInstances.items[1].condition,100);
+ assert.equal(repaired.record.weaponInstances.items[1].condition,80);
  assert.equal(recovered.items[1].condition,24);
  const more=reconcileWeaponInstances(after,{demo:4},recovered).ledger;
  assert.deepEqual(more.items.map(isWeaponIdentified),[true,false,false,true]);

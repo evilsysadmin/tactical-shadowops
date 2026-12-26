@@ -10,6 +10,7 @@ import {sanitizeCampaignWounds,campaignMedicalPreview} from './campaignMedical.j
 import {mercenaryTreatmentQuote,mercenaryMedicalStamp} from './mercenaryMedical.js';
 import {readRoster} from './operativeRoster.js';
 import {readCareer,operativeCareer} from './career.js';
+import {gunsmithFromCareer} from './skills.js';
 import {maxHealth,skillsFromTotals} from './skills.js';
 import {chooseHelix} from './mercenaryNarrative.js';
 import {normalizeAdvanceFinance,grantAdvance,cancelAdvance,bindAdvance,settleAdvance} from './mercenaryAdvances.js';
@@ -474,8 +475,15 @@ export function changeArmor(storage,action,id,value){
  if(!result.accepted)return result;
  return writeEconomy(storage,result.record)?result:{accepted:false,reason:'storage',record};
 }
-export function maintainEquipmentUnit(storage,serial,expectedCondition){
- const record=readEconomy(storage),plan=planMaintenance(record,serial,expectedCondition);
+// The best hand of the current pair works the bench.
+export function crewGunsmith(storage){
+ const career=readCareer(storage),active=readRoster(storage)?.active??[];
+ return Math.max(50,...active.map(o=>gunsmithFromCareer(operativeCareer(career,o))));
+}
+export const repairShopKnown=(record,shop)=>['crew','nexo'].includes(shop)||!!BROKERS.find(b=>b.id===shop)?.known(record);
+export function maintainEquipmentUnit(storage,serial,expectedCondition,options={}){
+ const record=readEconomy(storage);if(!repairShopKnown(record,options.shop??'nexo'))return {accepted:false,reason:'unknown-shop',record};
+ const plan=planMaintenance(record,serial,expectedCondition,{...options,gunsmith:crewGunsmith(storage)});
  if(!plan.accepted)return plan;
  return writeEconomy(storage,plan.record)?plan:{accepted:false,reason:'storage',record};
 }

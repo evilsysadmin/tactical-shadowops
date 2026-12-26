@@ -80,3 +80,17 @@
 .armor-buttons button{min-height:32px;margin:0;padding:4px 10px;border:1px solid #9a8b67;border-radius:2px;background:#4a3b21;color:#fbeac2;width:auto;}
 .armor-buttons button:is(:hover,:focus-visible){background:#6a552e;border-color:#f0d491;}
 .armor-rail[hidden]{display:none;}.armor-status{margin:0;color:#c9bea4;}.armor-status:empty{display:none;}
+
+/* Choosing who repairs a gun: a work order with one line per bench. */
+#repair-dialog{width:min(620px,calc(100vw - 28px));box-sizing:border-box;padding:20px 24px;border:0;border-radius:2px;color:#33291a;background:linear-gradient(170deg,#e8ddb8,#cfbd8b);box-shadow:0 22px 70px #000d;overflow:auto}
+#repair-dialog::backdrop{background:#070504b8}
+#repair-dialog header{display:flex;align-items:center;gap:14px;border-bottom:2px solid #7a5a2c}
+#repair-dialog h2{flex:1;margin:0 0 6px;color:#2b2010;font:400 1.5rem/1.1 'Depot Stencil',Impact,sans-serif}
+#repair-dialog .repair-purse{color:#7a2815;font:700 1.3rem/1 Georgia,serif;white-space:nowrap}
+#repair-dialog button{min-height:36px;padding:6px 14px;border:0;border-radius:2px;background:#4a3417;color:#ffe9b8;cursor:pointer}#repair-dialog button:hover:enabled{background:#6b4c22}#repair-dialog button:disabled{background:#8d7d57;color:#f3ead0;cursor:default}
+#repair-dialog button:focus-visible,#repair-dialog input:focus-visible{outline:3px solid #7a2815;outline-offset:2px}
+#repair-dialog p{margin:10px 0 0;color:#33291a}
+.repair-aim{display:flex;align-items:center;gap:10px;margin:10px 0}.repair-aim[hidden]{display:none}.repair-aim b{min-width:4.2ch;color:#8c2a16;font:400 1.5rem/1 'Depot Marker','Comic Sans MS',cursive}.repair-aim input{flex:1;accent-color:#8c2a16}
+.repair-benches{display:grid;gap:8px}.repair-bench{display:flex;align-items:center;gap:12px;padding:8px 0;border-top:1px dashed #8a7140}
+.repair-bench img{width:46px;height:46px;border-radius:50%;object-fit:cover}.repair-bench>div{display:grid;flex:1;gap:1px}.repair-bench strong{color:#2b2010}.repair-bench small{font-style:italic;color:#5a4b30}.repair-odds{font-size:.9rem;color:#33291a}.repair-bench button{min-width:112px}
+#repair-dialog .repair-status{min-height:1.4em;font-weight:700;color:#8c2a16}#repair-dialog .repair-status[data-ok=true]{color:#2f5a35}

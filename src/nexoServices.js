@@ -12,7 +12,7 @@ import {readCampaign} from './campaign.js';
 import {gameStorage} from './accountStorage.js';
 import {validateWeaponInstances,isWeaponIdentified,weaponConditionLabel,WEAPON_CONDITION_THRESHOLDS} from './weaponInstances.js';
 import {identificationQuote} from './equipmentIdentification.js';
-import {maintenanceQuote} from './equipmentMaintenance.js';
+import {maintenanceQuote,repairShop} from './equipmentMaintenance.js';
 import {unanalysedWeaponLabel,visibleWeaponArtModel} from './equipmentMarkings.js';
 import {weaponDefinition} from './loadout.js';
 import {weaponPartsSheet} from './weaponPartsSheet.js';
@@ -27,7 +27,7 @@ export function nexoServiceRows(wallet,mode){
  const ledger=wallet?.weaponInstances;
  if(!validateWeaponInstances(wallet?.equipmentUnits?.weapons,ledger))return [];
  if(mode!=='identify'&&mode!=='maintain')return [];
- return ledger.items.filter(unit=>mode==='identify'?!isWeaponIdentified(unit):isWeaponIdentified(unit)&&unit.condition<100).map(unit=>{
+ return ledger.items.filter(unit=>mode==='identify'?!isWeaponIdentified(unit):isWeaponIdentified(unit)&&unit.condition<repairShop('nexo').cap).map(unit=>{
   if(mode==='identify'){
    const quote=identificationQuote(wallet,unit.serial);
    return {serial:unit.serial,label:unanalysedWeaponLabel(unit.model,unit.markingVisibility),artModel:visibleWeaponArtModel(unit.model,unit.markingVisibility),cost:quote.cost,ok:quote.ok,reason:quote.reason};
@@ -36,7 +36,7 @@ export function nexoServiceRows(wallet,mode){
   const sheet=weaponPartsSheet(unit);
   // Restoring condition keeps the parts; list the ones that change how it shoots.
   const parts=(sheet?.rows??[]).filter(r=>!r.stock&&r.good!==null).map(r=>({label:r.state,effect:r.effect,good:r.good}));
-  return {serial:unit.serial,label:weaponDefinition(unit.model)?.name??'Equipo identificado',artModel:unit.model,condition:unit.condition,cost:quote.cost,ok:quote.ok,reason:quote.reason,parts};
+  return {serial:unit.serial,label:weaponDefinition(unit.model)?.name??'Equipo identificado',artModel:unit.model,condition:unit.condition,to:quote.to??repairShop('nexo').cap,risk:repairShop('nexo').risk,cost:quote.cost,ok:quote.ok,reason:quote.reason,parts};
  });
 }
 // A failed inventory read is not an empty workbench. Keep that distinction
@@ -44,7 +44,7 @@ export function nexoServiceRows(wallet,mode){
 export function nexoWorkbenchView(wallet,mode){
  const available=validateWeaponInstances(wallet?.equipmentUnits?.weapons,wallet?.weaponInstances);
  const rows=available?nexoServiceRows(wallet,mode):[];
- const emptyMessage=!available?'Inventario no disponible. El material pendiente no se puede comprobar.':rows.length?null:mode==='identify'?'No hay armas pendientes de identificación.':'No hay armas identificadas que necesiten mantenimiento.';
+ const emptyMessage=!available?'Inventario no disponible. El material pendiente no se puede comprobar.':rows.length?null:mode==='identify'?'No hay armas pendientes de identificación.':'Nada que Nexo pueda mejorar: de aquí no salen mejor del '+repairShop('nexo').cap+' %.';
  return {available,rows,emptyMessage};
 }
 // The wallet provides verified settlement history. Completion measures our
@@ -80,7 +80,7 @@ export function nexoServiceReceipt(result,serial,mode){
  const unit=ledger.items.find(i=>i.serial===serial);
  if(!isWeaponIdentified(unit))return fallback;
  const label=weaponDefinition(unit.model)?.name??'Equipo identificado';
- const action=mode==='identify'?'Identificado':'Restaurado';
+ const action=mode==='identify'?'Identificado':result.botched?'Estropeado':'Reparado';
  const traits=mode==='identify'?(unit.traits??[]).map(weaponTrait).filter(Boolean):[];
  const found=mode!=='identify'?'':traits.length?' · Piezas: '+traits.map(t=>t.label+' ('+t.effect+')').join(', '):' · Todo de serie';
  return action+' · '+label+' · Unidad #'+serial+' · '+unit.condition+'/100 ('+weaponConditionLabel(unit.condition)+')'+found+' · '+result.cost+' CR abonados';
@@ -385,7 +385,7 @@ export function createNexoServices(dialog,{getWallet,allowed,identify,maintain,o
     card.append(parts);
    }
    const button=doc.createElement('button');button.type='button';button.dataset.nexoAction=mode;button.disabled=!enabled||!row.ok;
-   button.textContent=(mode==='identify'?'Identificar':'Restaurar al 100 %')+(row.cost===null?'':' · '+row.cost+' CR');
+   button.textContent=(mode==='identify'?'Identificar':'Reparar al '+row.to+' %')+(row.cost===null?'':' · '+row.cost+' CR');
    button.onclick=()=>{
     if(!allowed()||button.disabled)return;
     const keepFocus=doc.activeElement===button;
@@ -400,7 +400,7 @@ export function createNexoServices(dialog,{getWallet,allowed,identify,maintain,o
      (retry||list.querySelector('.nexo-workbench-nav select')||buttons.get(mode))?.focus();
     }
    };
-   card.append(button);
+   card.append(button);if(mode==='maintain'){const risk=doc.createElement('small');risk.textContent=row.risk+' % de que la estropeen';card.append(risk);}
    if(row.reason){const note=doc.createElement('small');note.textContent=reasons[row.reason]??'Servicio no disponible';if(row.reason==='funds'&&row.cost!==null)note.textContent+=' · faltan '+Math.max(0,row.cost-wallet.balance)+' CR';card.append(note);}
    list.append(card);
   }

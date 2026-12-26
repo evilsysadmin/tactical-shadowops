@@ -29,7 +29,7 @@ test('receipt reveals the exact committed unit and condition only after success'
  assert.match(receipt,/Identificado.*Unidad #1.*24\/100.*25 CR abonados/);
  assert.equal(nexoServiceReceipt({accepted:true,cost:25,record:w},1,'identify'),'Servicio completado · 25 CR');
  const repair=planMaintenance(done.record,1,24);
- assert.match(nexoServiceReceipt(repair,1,'maintain'),/Restaurado.*Unidad #1.*100\/100.*152 CR abonados/);
+ assert.match(nexoServiceReceipt(repair,1,'maintain'),/Reparado.*Unidad #1.*80\/100.*206 CR abonados/);
  const pristine=fixture();pristine.weaponInstances.items[0].condition=100;
  const identified=planIdentification(pristine,1,quote.cost);
  assert.match(nexoServiceReceipt(identified,1,'identify'),/100\/100/);
@@ -55,7 +55,7 @@ test('workbench distinguishes an unreadable inventory from genuinely empty or po
   const empty=nexoWorkbenchView(clean,mode);
   assert.equal(empty.available,true);
   assert.deepEqual(empty.rows,[]);
-  assert.match(empty.emptyMessage,/^No hay armas/);
+  assert.match(empty.emptyMessage,/^(No hay armas|Nada que Nexo)/);
  }
 });
 

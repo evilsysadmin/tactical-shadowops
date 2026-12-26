@@ -18,7 +18,9 @@ export function weaponServiceActions(unit,wallet,options={}){
  const {serial}=unit;
  const analysis=isWeaponIdentified(unit)?null:identificationQuote(wallet,serial);
  if(analysis)return {identify:service('identify','Identificar en NEXO','identifySerial',serial,analysis,'Identificar sin modificar la conservación','analizada',options.identify&&(()=>options.identify(serial,analysis.cost))),maintain:null,convert:null,upgrades:[]};
- const maintain=options.maintain&&unit.condition!==100?service('maintain','Mantenimiento #'+serial,'maintainSerial',serial,maintenanceQuote(wallet,serial),'Restaurar conservación al 100 %','revisada: conservación al 100 %',()=>options.maintain(serial,unit.condition)):null;
+ // Prices depend on who does it, so the button only opens the choice of bench.
+ const benches=(options.repairShops??['crew','nexo']).map(shop=>maintenanceQuote(wallet,serial,{shop})),bench=benches.find(q=>q.reason!=='cap');
+ const maintain=options.maintain&&bench?service('maintain','Reparar #'+serial,'maintainSerial',serial,{ok:bench.ok||bench.reason==='funds',reason:bench.reason,cost:null},'Elegir quién la repara y hasta dónde','',()=>options.maintain(serial,unit.condition)):null;
  const traits=unit.traits??[],upgrades=[];
  if(options.upgrade)for(const job of WEAPON_UPGRADES){
   const quote=upgradeQuote(wallet,serial,job.id);

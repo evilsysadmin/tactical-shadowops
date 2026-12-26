@@ -2960,9 +2960,9 @@ try{
   assert.equal(await workbench.inputValue(),'3');
   assert.match(await nexo.locator('.fixer-terminal p:visible').textContent(),/Restauración terminada/);
   const maintained=await readWallet();
-  assert.equal(maintained.balance,292);
-  assert.match(await nexo.locator('.nexo-service-status').textContent(),/Restaurado.*HK MP5K.*Unidad #4.*100\/100.*58 CR abonados/);
-  assert.equal(maintained.weaponInstances.items.find(i=>i.serial===4).condition,100);
+  assert.equal(maintained.balance,242);
+  assert.match(await nexo.locator('.nexo-service-status').textContent(),/Reparado.*HK MP5K.*Unidad #4.*80\/100.*108 CR abonados/);
+  assert.equal(maintained.weaponInstances.items.find(i=>i.serial===4).condition,80,'Nexo never leaves a gun like new');
   assert.deepEqual(await artDimensions(3),beforeRepairArt,'remaining maintenance art never expands');
   assert.equal(await pending.count(),0);
   await nexo.locator('[data-nexo-service="trade"]').click();

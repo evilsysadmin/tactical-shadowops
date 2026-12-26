@@ -135,6 +135,7 @@ import {mountMobileRadial} from './mobileRadial.js';
 import {makeCamera,canvasPoint} from './camera.js';
 import {tacticalRoomBounds,beginRoomTransition,stepRoomTransition} from './roomCamera.js';
 import {combatRoomFrame,makeCombatCamera} from './combatCamera.js';
+import {combatShadeBands,stepShadeOpacity} from './combatShade.js';
 import {offscreenAlly} from './offscreenAlly.js';
 import {bakeEnvironment,floorKind} from './environment.js';
 import {preloadEnvironmentAtlas} from './environmentAtlas.js';
@@ -858,11 +859,36 @@ function advanceMobileRoomTransition(ms){
 }
 const desktopCombatCamera=makeCombatCamera();
 let desktopCameraSim=null;
+let combatShadeGfx,combatShadeKey='',combatShadeOpacity=0;
+function clearCombatShade(){
+ combatShadeKey='';combatShadeOpacity=0;
+ combatShadeGfx?.clear();
+ if(el('game').dataset.combatShade!=='false')el('game').dataset.combatShade='false';
+}
+function advanceCombatShade(bounds,ms){
+ if(!combatShadeGfx)return;
+ if(bounds){
+  const key=JSON.stringify(bounds);
+  if(key!==combatShadeKey){
+   combatShadeGfx.clear();combatShadeKey=key;
+   for(const band of combatShadeBands(bounds,sim.w,sim.h)){
+    combatShadeGfx.fillStyle(0x08131d,band.alpha);
+    combatShadeGfx.fillRect(band.x*S,band.y*S,band.w*S,band.h*S);
+   }
+  }
+ }
+ const active=desktopCombatCamera.focused()&&!!combatShadeKey;
+ combatShadeOpacity=stepShadeOpacity(combatShadeOpacity,active,ms,reducedMotion.matches);
+ combatShadeGfx.setAlpha(combatShadeOpacity);
+ if(!active&&combatShadeOpacity===0&&combatShadeKey)clearCombatShade();
+ const value=String(combatShadeOpacity>0);
+ if(el('game').dataset.combatShade!==value)el('game').dataset.combatShade=value;
+}
 function advanceDesktopCombatCamera(ms){
  if(touchPhone.matches||briefing||!camera||sim.state.phase!=='active'||sessionLocked()){
-  desktopCombatCamera.reset();desktopCameraSim=null;el('game').dataset.combatCameraMoving='false';return;
+  desktopCombatCamera.reset();desktopCameraSim=null;clearCombatShade();el('game').dataset.combatCameraMoving='false';return;
  }
- if(desktopCameraSim!==sim){desktopCombatCamera.reset();desktopCameraSim=sim;}
+ if(desktopCameraSim!==sim){desktopCombatCamera.reset();desktopCameraSim=sim;clearCombatShade();}
  if(roomCameraLocked())return;
  const contacts=sim.state.guards.filter(g=>g.hp>0&&(g.engaged||g.mode==='combat')&&squadObservesGuard(sim,g));
  const bounds=combatRoomFrame(sim.cell,sim.w,sim.h,sim.selection(),contacts);
@@ -870,6 +896,7 @@ function advanceDesktopCombatCamera(ms){
  const next=desktopCombatCamera.step({view,target,ms,reduced:reducedMotion.matches});
  if(next){clearPreview();paintView(cameraModel.bound(next));}
  el('game').dataset.combatCameraMoving=String(desktopCombatCamera.moving());
+ advanceCombatShade(desktopCombatCamera.focused()?bounds:null,ms);
 }
 function followMobileRoom(){
  if(!touchPhone.matches||briefing||!camera||sim.state.phase!=='active')return;
@@ -884,7 +911,7 @@ mobileMapZoom.addEventListener('click',()=>{
  else{mobileCameraMode='room';roomFocus(true);}
  lastStatus='';sync();
 });
-function applyView(next){mobileRoomTransition=null;if(!touchPhone.matches){desktopCombatCamera.manual();el('game').dataset.combatCameraMoving='false';}clearPreview();paintView(next);}
+function applyView(next){mobileRoomTransition=null;if(!touchPhone.matches){desktopCombatCamera.manual();clearCombatShade();el('game').dataset.combatCameraMoving='false';}clearPreview();paintView(next);}
 function paintView(next){view=next;el('game').dataset.cameraCenter=next.x.toFixed(2)+','+next.y.toFixed(2);el('game').dataset.cameraViewport=viewportW+','+viewportH;el('game').dataset.cameraZoom=String(next.zoom);if(camera){camera.setZoom(view.zoom);camera.centerOn(view.x,view.y);}el('zoom-level').textContent=Math.round(view.zoom*100)+'%';el('zoom-in').disabled=view.zoom>=2.5;el('zoom-out').disabled=view.zoom<=1;refreshMobileMapZoom();}
 function focusOperatives(){
  if(!desktopHudMedia.matches||!camera||briefing||sessionLocked()||sim.state.phase!=='active'||document.querySelector('dialog[open]'))return;
@@ -906,7 +933,7 @@ function focusKnownPoint(point){
  applyView(cameraModel.focusPoints(view,[{x:point.x*S,y:point.y*S}]));focusGame();
 }
 function zoomBy(delta,x,y){if(touchPhone.matches)mobileCameraMode='manual';applyView(cameraModel.zoom(view,view.zoom+delta,x,y));}
-function setPan(value){clearPreview();if(value&&touchPhone.matches)mobileCameraMode='manual';if(value&&!touchPhone.matches)desktopCombatCamera.manual();panMode=value;drag=null;el('pan').setAttribute('aria-pressed',value);el('game').classList.toggle('panning',value);}
+function setPan(value){clearPreview();if(value&&touchPhone.matches)mobileCameraMode='manual';if(value&&!touchPhone.matches){desktopCombatCamera.manual();clearCombatShade();}panMode=value;drag=null;el('pan').setAttribute('aria-pressed',value);el('game').classList.toggle('panning',value);}
 el('zoom-in').onclick=()=>zoomBy(.25);el('zoom-out').onclick=()=>zoomBy(-.25);el('fit').onclick=()=>{if(touchPhone.matches)mobileCameraMode='overview';applyView(cameraModel.fit());};el('pan').onclick=()=>{setPan(!panMode);sync();};
 const modeSuffix=()=> (sim.state.mode==='turns'?'.turns':'')+difficultyRecordSuffix(sim.state.difficulty);
 const scoreSuffix=()=>modeSuffix()+(sim.operation.extraction==='alternate'?'.alt':'')+(sim.operation.security==='reinforced'?'.high':'');
@@ -2035,7 +2062,7 @@ window.addEventListener('keydown',e=>{
  e.preventDefault();if(!e.repeat)action();
 },{capture:true});
 // The game plays its own Web Audio; Phaser's unused context would keep the output open.
-new Phaser.Game({input:{keyboard:false},audio:{noAudio:true},type:Phaser.AUTO,parent:'game',width:W,height:H,backgroundColor:'#182127',scale:{mode:Phaser.Scale.FIT,autoCenter:Phaser.Scale.CENTER_BOTH},scene:{preload(){preloadEnvironmentAtlas(this,import.meta.env.BASE_URL);},create(){premiumScene=this;camera=this.cameras.main;el('game').dataset.atmosphere=applyFieldAtmosphere(camera);applyView(cameraModel.fit());this.input.mouse?.disableContextMenu();const environment=bakeEnvironment(this,sim,S);lampEdges=drawLampEdges(this);lampScene=this;lampKey='';el('game').dataset.environmentRender=environment.baked?'texture':'graphics';el('game').dataset.environmentMaterials=environment.materials?'atlas-v1':'fallback';beacon=this.add.graphics().setDepth(-.5);refreshBeacon(beacon,sim,S);interior=this.add.graphics().setDepth(-.75);refreshInterior();for(const label of scenario.rooms)this.add.text(label.x*S,label.y*S,label.text,ROOM_LABEL_STYLE).setOrigin(.5).setAlpha(ROOM_LABEL_ALPHA).setDepth(-.6);el('game').dataset.environment='static-v8';el('game').dataset.fittedFurniture=String(sim.geometry.obstacles.filter(o=>o.kind==='furniture'&&o.frame).length);el('game').dataset.thinWalls=String(sim.geometry.obstacles.filter(o=>o.kind==='partition').length);gfx=this.add.graphics();terrainFog=this.add.graphics().setDepth(1.5);overlay=this.add.graphics().setDepth(4);smokeGfx=this.add.graphics().setDepth(2.5);previewLabel=this.add.text(0,0,'',{fontFamily:'monospace',fontSize:'12px',backgroundColor:'#142027',padding:{x:4,y:2}}).setOrigin(.5,1).setDepth(5).setVisible(false);reachLabel=this.add.text(0,0,'',{fontFamily:'monospace',fontSize:'11px',color:'#ffb39e',backgroundColor:'#142027d0',padding:{x:4,y:1}}).setOrigin(.5,0).setDepth(5).setVisible(false);for(const id of ['objective','exit'])objectiveLabels[id]=this.add.text(0,0,'',{fontFamily:'monospace',fontSize:'10px',backgroundColor:'#142027',padding:{x:4,y:2}}).setOrigin(.5,1).setDepth(2.9).setVisible(false);objectLabel=this.add.text(0,0,'',{fontFamily:'monospace',fontSize:'11px',color:'#d2e9e2',backgroundColor:'#142027',padding:{x:4,y:2}}).setOrigin(.5,1).setDepth(7).setVisible(false);el('game').addEventListener('pointerleave',e=>{if(e.pointerType!=='touch'&&!touchCandidate)clearPreview();});const unsubscribeArtMetrics=directionalArtMetrics(this).subscribe(stats=>{el('game').dataset.directionalArtStats=JSON.stringify(stats);});this.events.once('shutdown',unsubscribeArtMetrics);if(spriteBase!=='off'){ensureIdleArt=loadDirectionalIdle(this,import.meta.env.VITE_IDLE_SPRITE_BASE,idleSheets,[...sim.state.agents,...sim.state.guards,...(sim.state.civilians??[])]);heldWeapons.load(this);ensureWalkArt=loadDirectionalWalk(this,import.meta.env.VITE_WALK_SPRITE_BASE,walkSheets,sim.state.agents);ensureAimArt=loadDirectionalAim(this,import.meta.env.VITE_AIM_SPRITE_BASE,aimSheets,sim.state.agents);}loadPremium(this,spriteBase,(sheets,done)=>{const hadProps=loadedSheets.has('props');loadedSheets=new Set(sheets);updatePortraits(this,sheets);if(!hadProps&&loadedSheets.has('props'))refreshInterior();el('game').dataset.spriteSheets=String(sheets.size);el('game').dataset.spriteState=done?(sheets.size===4?'premium':sheets.size?'partial':'fallback'):'loading';el('asset-status').textContent=done?(sheets.size===4?'Arte premium':sheets.size?'Arte parcial':'Arte básico'):'Cargando arte…';});labels=['VEGA','ECHO'].map(name=>this.add.text(0,0,name,NAMEPLATE_STYLE) .setOrigin(.5,0).setDepth(3));this.input.on('wheel',(p,_objects,_dx,dy)=>{if(!sessionLocked()&&!briefing&&dy)zoomBy(dy<0?.25:-.25,p.x,p.y);});
+new Phaser.Game({input:{keyboard:false},audio:{noAudio:true},type:Phaser.AUTO,parent:'game',width:W,height:H,backgroundColor:'#182127',scale:{mode:Phaser.Scale.FIT,autoCenter:Phaser.Scale.CENTER_BOTH},scene:{preload(){preloadEnvironmentAtlas(this,import.meta.env.BASE_URL);},create(){premiumScene=this;camera=this.cameras.main;el('game').dataset.atmosphere=applyFieldAtmosphere(camera);applyView(cameraModel.fit());this.input.mouse?.disableContextMenu();const environment=bakeEnvironment(this,sim,S);lampEdges=drawLampEdges(this);lampScene=this;lampKey='';el('game').dataset.environmentRender=environment.baked?'texture':'graphics';el('game').dataset.environmentMaterials=environment.materials?'atlas-v1':'fallback';beacon=this.add.graphics().setDepth(-.5);refreshBeacon(beacon,sim,S);interior=this.add.graphics().setDepth(-.75);refreshInterior();for(const label of scenario.rooms)this.add.text(label.x*S,label.y*S,label.text,ROOM_LABEL_STYLE).setOrigin(.5).setAlpha(ROOM_LABEL_ALPHA).setDepth(-.6);el('game').dataset.environment='static-v8';el('game').dataset.fittedFurniture=String(sim.geometry.obstacles.filter(o=>o.kind==='furniture'&&o.frame).length);el('game').dataset.thinWalls=String(sim.geometry.obstacles.filter(o=>o.kind==='partition').length);gfx=this.add.graphics();terrainFog=this.add.graphics().setDepth(1.5);combatShadeGfx=this.add.graphics().setDepth(1.6);overlay=this.add.graphics().setDepth(4);smokeGfx=this.add.graphics().setDepth(2.5);previewLabel=this.add.text(0,0,'',{fontFamily:'monospace',fontSize:'12px',backgroundColor:'#142027',padding:{x:4,y:2}}).setOrigin(.5,1).setDepth(5).setVisible(false);reachLabel=this.add.text(0,0,'',{fontFamily:'monospace',fontSize:'11px',color:'#ffb39e',backgroundColor:'#142027d0',padding:{x:4,y:1}}).setOrigin(.5,0).setDepth(5).setVisible(false);for(const id of ['objective','exit'])objectiveLabels[id]=this.add.text(0,0,'',{fontFamily:'monospace',fontSize:'10px',backgroundColor:'#142027',padding:{x:4,y:2}}).setOrigin(.5,1).setDepth(2.9).setVisible(false);objectLabel=this.add.text(0,0,'',{fontFamily:'monospace',fontSize:'11px',color:'#d2e9e2',backgroundColor:'#142027',padding:{x:4,y:2}}).setOrigin(.5,1).setDepth(7).setVisible(false);el('game').addEventListener('pointerleave',e=>{if(e.pointerType!=='touch'&&!touchCandidate)clearPreview();});const unsubscribeArtMetrics=directionalArtMetrics(this).subscribe(stats=>{el('game').dataset.directionalArtStats=JSON.stringify(stats);});this.events.once('shutdown',unsubscribeArtMetrics);if(spriteBase!=='off'){ensureIdleArt=loadDirectionalIdle(this,import.meta.env.VITE_IDLE_SPRITE_BASE,idleSheets,[...sim.state.agents,...sim.state.guards,...(sim.state.civilians??[])]);heldWeapons.load(this);ensureWalkArt=loadDirectionalWalk(this,import.meta.env.VITE_WALK_SPRITE_BASE,walkSheets,sim.state.agents);ensureAimArt=loadDirectionalAim(this,import.meta.env.VITE_AIM_SPRITE_BASE,aimSheets,sim.state.agents);}loadPremium(this,spriteBase,(sheets,done)=>{const hadProps=loadedSheets.has('props');loadedSheets=new Set(sheets);updatePortraits(this,sheets);if(!hadProps&&loadedSheets.has('props'))refreshInterior();el('game').dataset.spriteSheets=String(sheets.size);el('game').dataset.spriteState=done?(sheets.size===4?'premium':sheets.size?'partial':'fallback'):'loading';el('asset-status').textContent=done?(sheets.size===4?'Arte premium':sheets.size?'Arte parcial':'Arte básico'):'Cargando arte…';});labels=['VEGA','ECHO'].map(name=>this.add.text(0,0,name,NAMEPLATE_STYLE) .setOrigin(.5,0).setDepth(3));this.input.on('wheel',(p,_objects,_dx,dy)=>{if(!sessionLocked()&&!briefing&&dy)zoomBy(dy<0?.25:-.25,p.x,p.y);});
 // Use current CSS canvas bounds for hover; Phaser's cached scale can lag a resize.
 const fieldCanvas=this.game.canvas;
 const isTouch=p=>p.wasTouch||p.event?.pointerType==='touch'||p.event?.type?.startsWith('touch');

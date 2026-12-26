@@ -866,6 +866,7 @@ try{
  assert.equal(await page.locator('#unit-ammo-0').textContent(),'12/12 · 36','cancelling aim spends no ammunition');
  await clickWorld(5.5,4.5);await page.waitForFunction(()=>document.querySelector('#mission-phase').textContent.includes('ESCUADRA')&&document.querySelector('#unit-ap-0').textContent==='2/6 AP');
  await page.waitForFunction(()=>Number(document.querySelector('#game').dataset.cameraZoom)>1&&document.querySelector('#game').dataset.combatCameraMoving!=='true');
+ await page.waitForFunction(()=>document.querySelector('#game').dataset.combatShade==='true');
  await capture(page,{path:'artifacts/fixture-combat-camera.png'});
  await hoverWorld(5.5,4.5);await page.waitForFunction(()=>document.querySelector('#move-preview').textContent.includes('% acierto · Hasta 50 daño si acierta'));
  assert.equal(await page.locator('#unit-ammo-0').textContent(),'11/12 · 36');assert.equal(await page.locator('#unit-ammo-1').textContent(),'12/12 · 36');assert.ok(await page.locator('#reload-weapon').isEnabled());

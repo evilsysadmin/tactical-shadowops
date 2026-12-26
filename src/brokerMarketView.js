@@ -1,8 +1,11 @@
-import {BROKERS,brokerById,brokerOffers,brokerSaleRows} from './brokers.js';
+import {tieOf,trustLevel,TRUST_LEVELS,MAX_TRUST} from './brokerTies.js';
+import {BROKERS,brokerOrder,brokerById,brokerOffers,brokerSaleRows} from './brokers.js';
 import {armorGear} from './squadArmor.js';
 import {weaponConditionLabel} from './weaponInstances.js';
-import {createCatalogWeaponArt} from './weaponArt.js';
-const REPLIES=Object.freeze({funds:'No os llega.','sold-out':'Eso ya no está.',stale:'El precio ha cambiado. Míralo otra vez.',deployed:'Volved cuando terminéis la operación en curso.','minimum-kit':'No os compro la última arma.',refused:'Eso no lo compro.','armor-full':'No os cabe otro chaleco en el almacén.',storage:'No se ha podido guardar. No se ha cerrado el trato.'});
+import {rackVisualIdentity,mountRackDisplayArt} from './rackWeaponArt.js';
+import {pictureWithRetry} from './artRetry.js';
+const SUPPLY_ART=Object.freeze({suppressor:'suppressor',optic:'optic','extended-mag':'magazine'});
+const REPLIES=Object.freeze({funds:'No os llega.','sold-out':'Eso ya no está.',stale:'El precio ha cambiado. Míralo otra vez.',deployed:'Volved cuando terminéis la operación en curso.','minimum-kit':'No os compro la última arma.',refused:'Eso no lo compro.','armor-full':'No os cabe otro chaleco en el almacén.','no-order':'Ese encargo ya no está en pie.',storage:'No se ha podido guardar. No se ha cerrado el trato.'});
 const root=()=>(import.meta.env?.BASE_URL||'/')+'art/brokers/';
 // The other contacts of the market. Nexo keeps its own counter; the tab strip
 // is the same in both windows, so the crew just walks from one to the other.
@@ -27,25 +30,52 @@ export function createBrokerMarket({nexo,getWallet,getChoices,trade,onChange,ope
   if(!brokerById(id)?.known(getWallet()))return;current=id;if(nexo.open)nexo.close();render();if(!dialog.open)dialog.showModal();}
  function deal(action,id,expected,label){
   const result=trade(action,current,id,expected);
-  status.dataset.ok=String(result.accepted);status.textContent=result.accepted?(action==='buy'?'Comprado: ':'Vendido: ')+label+' · '+expected+' CR':REPLIES[result.reason]??'No hay trato.';
+  status.dataset.ok=String(result.accepted);status.textContent=result.accepted?action==='promise'?'Trato hecho: '+label+'.':(result.order?'Encargo cumplido: ':action==='buy'?'Comprado: ':'Vendido: ')+label+(action==='promise'?'':' · '+expected+' CR'):REPLIES[result.reason]??'No hay trato.';
   if(result.accepted)onChange();render();
  }
- function row(label,detail,price,action,run,{model,disabled=false}={}){
-  const li=make('li','broker-row'),copy=make('div'),b=button(action+' · '+price+' CR',run);b.disabled=disabled;b.setAttribute('aria-label',action+' '+label+' por '+price+' créditos');
-  copy.append(make('strong','',label),make('small','',detail));const art=model?createCatalogWeaponArt(model,doc):null;if(art)li.append(art);li.append(copy,b);return li;
+ // Pieces lie on the counter with a paper price tag.
+ function pieceArt({model,accessory,armor,lot}){
+  if(model){
+   const identity=rackVisualIdentity(model),art=make('span','broker-weapon');art.dataset.family=identity.family;art.setAttribute('aria-hidden','true');
+   mountRackDisplayArt(art,identity,undefined,0);return art;
+  }
+  const url=accessory&&SUPPLY_ART[accessory]?'/art/depot/'+SUPPLY_ART[accessory]+'.webp':armor?'/art/gear/'+armor+'.webp':lot?'/art/depot/'+(lot.endsWith('-surplus')?'ammo-box':'ammo-can')+'.webp':null;
+  if(!url)return null;const img=make('img');img.alt='';return pictureWithRetry(img,url,()=>img.remove());
+ }
+ function row(label,detail,price,action,run,{art={},disabled=false,note=''}={}){
+  const li=make('li','broker-row'),copy=make('div'),b=button('',run);b.disabled=disabled;b.setAttribute('aria-label',action+' '+label+' por '+price+' créditos');
+  b.append(make('span','',action),make('strong','',price+' CR'));
+  copy.append(make('strong','',label),make('small','',detail));if(note)copy.append(make('em','broker-note',note));
+  const stage=make('div','broker-piece'),piece=pieceArt(art);if(piece)stage.append(piece);if(art.armor)li.title=armorGear(art.armor).note;li.append(stage,copy,b);return li;
+ }
+ // The order hangs on the counter as a handwritten note.
+ function orderNote(wallet,broker){
+  const order=brokerOrder(wallet,current);if(!order)return null;
+  const note=make('aside','broker-order'),runs=order.left===1?'1 operación':order.left+' operaciones',ready=order.promised&&brokerSaleRows(wallet,current,getChoices()).some(r=>r.order);
+  note.append(make('h4','',order.promised?'Le debéis una':'Busca algo'),make('p','broker-plea',order.plea),make('p','broker-want',order.label+' al '+order.min+' % o más'),make('p','','Paga hasta '+order.upTo+' CR.'+(order.promised?' Os quedan '+runs+'.':' Desde que aceptéis, '+runs+' para traerla.')));
+  if(order.promised)note.append(make('p','broker-ready',ready?'La tenéis. Entregádsela en «Te compra».':'Todavía no tenéis ninguna libre que le sirva.'));
+  else{const take=button('Dar la palabra',()=>deal('promise',null,null,order.label));take.disabled=wallet.issued>wallet.settled;note.append(make('p','broker-small','Si no cumplís, se acordará.'),take);}
+  return note;
  }
  function render(){
   const wallet=getWallet(),broker=brokerById(current);tabs(strip,current);if(!broker)return;
+  const tie=tieOf(wallet,current),level=trustLevel(tie.trust);
   const face=make('img','broker-face');face.alt='';face.width=face.height=384;face.src=root()+broker.id+'.webp';face.onerror=()=>face.remove();
   const intro=make('section','broker-intro'),talk=make('div'),title=make('h3','',broker.name+' · '+broker.trade);title.id='broker-title';
-  talk.append(title,make('p','broker-greet',broker.greet),make('p','broker-quirk',broker.quirk),make('p','broker-funds','Fondos: '+wallet.balance+' CR'));intro.append(face,talk);
+  talk.append(title,make('p','broker-greet',tie.missed?broker.late:level>1?broker.warm:broker.greet),make('p','broker-quirk',broker.quirk),make('p','broker-funds','Fondos: '+wallet.balance+' CR'));intro.append(face,talk);
+  const trust=make('div','broker-trust'),beads=make('span','broker-beads'),tier=TRUST_LEVELS[level];beads.setAttribute('aria-hidden','true');
+  for(let n=0;n<MAX_TRUST;n++){const bead=make('i');bead.dataset.on=String(n<tie.trust);beads.append(bead);}
+  trust.append(make('strong','',tier.name),beads,make('small','',tier.factor<1?Math.round((1-tier.factor)*100)+' % menos y género apartado':'Haced tratos para ganaros su confianza'));talk.append(trust);
+  const note=orderNote(wallet,broker);if(note)intro.append(note);intro.dataset.order=String(!!note);
   const sells=make('section'),offers=brokerOffers(wallet,current),list=make('ul','broker-list');sells.append(make('h4','','Hoy vende'),list);
   // Identical boxes read as one line with a count; each click takes one.
   const lines=[];for(const o of offers){const same=o.kind==='ammo'&&lines.find(l=>l.offer.lot===o.lot);if(same)same.left++;else lines.push({offer:o,left:1});}
-  for(const {offer:o,left} of lines)list.append(row(o.label,o.kind==='weapon'?weaponConditionLabel(o.condition)+' · '+o.condition+' %':o.kind==='armor'?'Al '+o.condition+' % · '+armorGear(o.armor).note:o.kind==='ammo'?(left===1?'Queda 1 caja':'Quedan '+left+' cajas'):'Accesorio',o.price,'Comprar',()=>deal('buy',o.id,o.price,o.label),{model:o.model,disabled:wallet.balance<o.price}));
+  // What was put aside and the bargain go in front.
+  lines.sort((a,b)=>Number(!!(b.offer.aside||b.offer.bargain))-Number(!!(a.offer.aside||a.offer.bargain)));
+  for(const {offer:o,left} of lines)list.append(row(o.label,o.kind==='weapon'?weaponConditionLabel(o.condition)+' · '+o.condition+' %':o.kind==='armor'?'Al '+o.condition+' %':o.kind==='ammo'?(left===1?'Queda 1 caja':'Quedan '+left+' cajas'):'Accesorio',o.price,'Comprar',()=>deal('buy',o.id,o.price,o.label),{art:{model:o.model,accessory:o.item,armor:o.armor,lot:o.lot},disabled:wallet.balance<o.price,note:o.bargain?'Chollo · '+o.bargain:o.aside?'Apartado para vosotros':''}));
   if(!lines.length)list.append(make('li','broker-empty','Hoy no le queda nada. Trae género nuevo después de cada operación.'));
   const buys=make('section'),mine=brokerSaleRows(wallet,current,getChoices()),sale=make('ul','broker-list');buys.append(make('h4','','Te compra'),sale);
-  for(const r of mine)sale.append(row(r.label,weaponConditionLabel(r.condition)+' · '+r.condition+' % · Nexo daría '+r.nexo+' CR',r.refund,'Vender',()=>deal('sell',r.serial,r.refund,r.label),{model:r.model}));
+  for(const r of mine)sale.append(row(r.label,weaponConditionLabel(r.condition)+' · '+r.condition+' % · Nexo daría '+r.nexo+' CR',r.refund,r.order?'Entregar':'Vender',()=>deal('sell',r.serial,r.refund,r.label),{art:{model:r.model},note:r.order?'Es la que busca':''}));
   if(!mine.length)sale.append(make('li','broker-empty',broker.pays?'Nada tuyo le interesa ahora mismo.':broker.refuses));
   const columns=make('div','broker-columns');columns.append(sells,buys);body.replaceChildren(intro,columns);
  }

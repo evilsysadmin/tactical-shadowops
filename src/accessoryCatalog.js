@@ -17,3 +17,15 @@ export function effectiveAccessoryStats(weapon,id=null){
  return {...weapon,damage:Math.max(1,Math.round(weapon.damage*(a?.damageScale??1))),range:weapon.range*(a?.rangeScale??1),capacity,
   initialReserve:weapon.initialReserve+weapon.capacity-capacity,noiseScale:a?.noiseScale??1,reloadApBonus:a?.reloadApBonus??0,accessory:a?.id??null};
 }
+// What an accessory does, in the player's words and straight from its numbers.
+export const ACCESSORY_NOTES=Object.freeze({
+ suppressor:'Para que solo se entere quien lo recibe.',
+ optic:'Un punto rojo donde va a ir la bala, aunque esté lejos.',
+ 'extended-mag':'Más tiempo disparando. También más hierro que encajar al recargar.'
+});
+export function accessoryEffects(id){
+ const a=accessoryDefinition(id);if(!a)return [];
+ const share=(label,scale,better)=>scale===1?null:{text:label+' '+(scale>1?'+':'−')+Math.round(Math.abs(scale-1)*100)+' %',good:scale>1===better};
+ return [share('Ruido',a.noiseScale,false),share('Alcance',a.rangeScale,true),share('Cartuchos',a.capacityScale,true),share('Daño',a.damageScale,true),
+  a.reloadApBonus?{text:'Recargar +'+a.reloadApBonus+' AP',good:false}:null].filter(Boolean);
+}

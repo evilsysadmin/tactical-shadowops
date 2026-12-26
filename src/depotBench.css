@@ -92,3 +92,11 @@
  #squad-stock .ammo-glance-detail .ammo-glance-title{color:#241a0c;font:400 1rem/1.2 'Depot Marker','Comic Sans MS',cursive;}
  #squad-stock .ammo-glance-detail .ammo-glance-alert{color:#a32414;font-weight:700;}
 }
+@media(min-width:900px){
+ #squad-stock #stock-list .depot-live-rack .depot-rack-unit[data-on-bench] .depot-rack-tag{outline:2px solid #e9b44c;outline-offset:1px;}
+ #squad-stock #stock-list .depot-live-rack .depot-rack-unit[data-on-bench] .depot-rack-sprite{opacity:.42;}
+ #squad-stock #stock-list[data-rack-editing=true] .depot-live-rack .depot-rack-unit[data-on-bench] .depot-rack-sprite{opacity:1;}
+ #squad-stock .depot-bench[data-laid=true]>:is(.depot-bench-weapon,.depot-bench-card){animation:bench-lay .2s ease-out;}
+}
+@keyframes bench-lay{from{opacity:0;translate:0 -1.2cqw;}}
+@media(prefers-reduced-motion:reduce){#squad-stock .depot-bench[data-laid=true]>*{animation:none!important;}}

@@ -57,7 +57,7 @@ export function renderContainerOrganizer(root,state,agent,{preview,move,previewU
   node.ondrop=e=>{e.preventDefault();const uid=drags.get(root);endDrag();assign(uid);};
  }
  const status=root.querySelector('[data-grid-selection]');
- if(status)status.textContent=selectedItem?selectedItem.label+' · '+selectedItem.load+' u · '+(usePlan?.ok?'Usa el botiquín o elige un destino':'Elige un destino'):'Toca un objeto y después un contenedor, o arrástralo.';
+ if(status)status.textContent=selectedItem?selectedItem.label+' · '+selectedItem.load+' u · '+(usePlan?.ok?'Usa el botiquín o elige un destino':'Elige un destino'):'';
  const tile=item=>{
   const button=doc.createElement('button');button.type='button';button.className='field-inventory-item';button.dataset.gridObject=item.uid;button.dataset.itemGroup=item.group;
   button.setAttribute('aria-label',item.label+' · '+item.load+' u');button.setAttribute('aria-pressed',String(selected===item.uid));button.title=item.label+' · '+item.load+' u';

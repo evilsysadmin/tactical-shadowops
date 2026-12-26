@@ -156,10 +156,12 @@ import {coverLabel,drawCoverShield} from './coverSpot.js';
 import {createBrokerMarket} from './brokerMarketView.js';
 import {newBrokers} from './brokers.js';
 import './brokerMarket.css';
+import {mountFieldGuide,mountQuietHelp} from './quietHelp.js';
+import './quietHelp.css';
 import {guardRoomArt,guardFonts} from './artRetry.js';
 import stencilFont from './fonts/saira-stencil-one.woff2?url';
 import markerFont from './fonts/permanent-marker.woff2?url';
-guardRoomArt();guardFonts({'Depot Stencil':stencilFont,'Depot Marker':markerFont});
+guardRoomArt();mountQuietHelp();mountFieldGuide();guardFonts({'Depot Stencil':stencilFont,'Depot Marker':markerFont});
 import {coverMeLabel,guardPinned} from './coverMe.js';
 import {fameElement,isBrute} from './companyFame.js';
 import {crewWording} from './crewWording.js';
@@ -1642,7 +1644,7 @@ function sync(){
  const deadline=el('mission-deadline'),countdown=[extractionCountdown(s),raidCountdown(s)].filter(Boolean).join(' · ');deadline.hidden=!countdown;deadline.textContent=countdown;
  const intel=el('mission-secondary');intel.dataset.required=String(!!sim.level?.requiresIntel);intel.dataset.collected=String(!!s.intel?.collected);intel.hidden=!s.intel||intelHidden(s);intel.textContent=s.intel?(s.intel.collected?'INTEL RECUPERADA'+(sim.level?.requiresIntel&&s.carrier===null?' · EXPEDIENTE PENDIENTE':' · EXTRAE'):intelExpired(s)?'INTEL OPCIONAL · CADUCADA':(sim.level?.requiresIntel?'INTEL OBLIGATORIA · ':'INTEL OPCIONAL · ')+(s.intel.carried?'LA LLEVA UN CIVIL':s.intel.room.toUpperCase())+(intelRoundsRemaining(s)!=null?' · '+intelRoundsRemaining(s)+' RONDAS':'')):'';
  document.body.dataset.mode=s.mode;document.body.dataset.lockdown=String(!!s.lockdown);el('turn-help').hidden=!turns;
- el('input-hint').textContent=touchPhone.matches&&!briefing&&active?(touchOrders.armed?'Toca un objetivo para abrir sus órdenes.':panMode?'Desactivar desplazamiento para dar órdenes':turns?(turnReady?'Doble toque: confirmar · Pulsación larga: órdenes':'Resolviendo acción…'):'Toca: mover · Pulsación larga: órdenes'):briefing?'Configura el equipo y despliega la escuadra.':!active?'':panMode?'Desplazar vista activo · desactívalo para dar órdenes':turns?(turnReady?'Clic: mover o atacar · clic derecho: órdenes tácticas':'Resolviendo acción…'):s.paused?(initialStandby?'Selecciona un agente y haz clic en el suelo para empezar':queued?'Órdenes preparadas · Espacio para ejecutar':'Pausa manual · prepara órdenes o pulsa Espacio'):'Clic en suelo: mover · Espacio: pausa';
+ el('input-hint').textContent=touchPhone.matches&&!briefing&&active?(touchOrders.armed?'Toca un objetivo para abrir sus órdenes.':panMode?'Desactivar desplazamiento para dar órdenes':turns?(turnReady?'Doble toque: confirmar · Pulsación larga: órdenes':'Resolviendo acción…'):'Toca: mover · Pulsación larga: órdenes'):briefing||!active?'':panMode?'Desplazar vista activo · desactívalo para dar órdenes':turns?(turnReady?'':'Resolviendo acción…'):s.paused?(initialStandby?'':queued?'Órdenes preparadas':'Pausa'):'';
  el('abort-mission').hidden=!active;el('abort-mission').disabled=!active;
  el('pause').title=turns?(sightWarning?sightWarning+' Acabar turno (Espacio)':'Acabar turno (Espacio)'):s.paused?'Ejecutar (Espacio)':'Pausa (Espacio)';
  {const u=sim.previewUndo(),b=el('undo');b.hidden=!turns||briefing;b.disabled=!u.ok;b.title=u.ok?'Deshacer la última acción (U o Ctrl+Z) · '+u.steps+(u.steps===1?' paso':' pasos'):u.reason==='noticed'?crew('No se puede deshacer: un vigilante ha notado algo'):'Nada que deshacer en este turno';}

@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {BROKERS,brokerKnown,brokerOffers,brokerSaleRows,buyFromBroker,sellToBroker,newBrokers} from '../src/brokers.js';
+import {settleTies} from '../src/brokerTies.js';
+import {BROKERS,brokerOrder,brokerKnown,brokerOffers,brokerSaleRows,buyFromBroker,sellToBroker,newBrokers} from '../src/brokers.js';
 import {sanitizeEconomy,readEconomy,tradeWithBroker,ECONOMY_KEY} from '../src/economy.js';
 import {weaponUnitSalePlan,equipmentUnitTradePlan} from '../src/equipmentUnitTrade.js';
 import {maintenanceQuote} from '../src/equipmentMaintenance.js';
@@ -54,5 +55,37 @@ test('buying worn, repairing and reselling is never a business, wherever it was 
   for(const d of deals){const having=condition=>({...w,balance:20000,equipmentUnits:{...w.equipmentUnits,weapons:{...w.equipmentUnits.weapons,[d.model]:(w.equipmentUnits.weapons[d.model]??0)+1}},weaponInstances:{...w.weaponInstances,nextSerial:serial+1,items:[...w.weaponInstances.items,{serial,model:d.model,condition}]}});
    const full=having(100),best=Math.max(weaponUnitSalePlan(full,serial).refund,...BROKERS.flatMap(b=>brokerSaleRows(full,b.id)).filter(r=>r.serial===serial).map(r=>r.refund));
    assert.ok(d.price+maintenanceQuote(having(d.condition),serial).cost>best,d.model+' '+d.condition);}
+ }
+});
+const withTie=(settled,id,tie,extra={})=>({...wallet(settled,extra),brokerTies:{[id]:tie}});
+test('trust: one point per operation however much is bought, better prices and a piece put aside',()=>{
+ let w=wallet(9);const first=brokerOffers(w,'sable').filter(o=>o.kind==='ammo');
+ for(const o of first.slice(0,2)){const r=buyFromBroker(w,'sable',o.id,o.price);assert.ok(r.accepted,r.reason);w=r.record;}
+ assert.equal(w.brokerTies.sable.trust,1);assert.deepEqual(sanitizeEconomy(w).brokerTies,w.brokerTies);
+ for(const b of BROKERS){const cold=brokerOffers(wallet(9),b.id),warm=brokerOffers(withTie(9,b.id,{trust:8}),b.id);
+  for(const o of cold){const same=warm.find(x=>x.id===o.id);assert.ok(same&&same.price<=o.price);assert.ok(!o.aside);}
+  if(b.weapons.length)assert.equal(warm.filter(o=>o.aside).length,1);}
+ assert.equal(sanitizeEconomy({...wallet(9),brokerTies:{nobody:{trust:5},chata:{trust:99,order:{model:3}},bastian:'x'}}).brokerTies,undefined);
+});
+test('bargains turn up now and then, cheaper than the usual price',()=>{
+ for(const b of BROKERS){let seen=0;for(let s=9;s<69;s++){const o=brokerOffers(wallet(s),b.id).find(x=>x.bargain);if(o){seen++;const bought=buyFromBroker(wallet(s),b.id,o.id,o.price);assert.ok(bought.accepted,bought.reason);assert.ok(!brokerOffers(bought.record,b.id).some(x=>x.id===o.id));}}assert.ok(seen>6&&seen<35,b.id+' '+seen);}
+});
+test('an order is a promise: accepted once, paid well when delivered, remembered when missed',()=>{
+ const storage=memory(wallet(9)),order=brokerOrder(readEconomy(storage),'bastian');assert.ok(order&&!order.promised);assert.equal(brokerOrder(wallet(9),'grillo'),null);
+ assert.ok(tradeWithBroker(storage,'promise','bastian').accepted);let w=readEconomy(storage);
+ assert.equal(tradeWithBroker(storage,'promise','bastian').reason,'no-order');assert.deepEqual(brokerOrder(w,'bastian'),{...brokerOrder(w,'bastian'),model:order.model,min:order.min,promised:true,left:4});
+ const give=condition=>{const serial=w.weaponInstances.nextSerial,model=order.model;return sanitizeEconomy({...w,equipmentUnits:{...w.equipmentUnits,weapons:{...w.equipmentUnits.weapons,[model]:(w.equipmentUnits.weapons[model]??0)+1}},weaponInstances:{...w.weaponInstances,nextSerial:serial+1,items:[...w.weaponInstances.items,{...w.weaponInstances.items[0],serial,model,condition}]}});};
+ const poor=give(Math.max(1,order.min-1)),good=give(100),serial=w.weaponInstances.nextSerial;
+ assert.ok(!brokerSaleRows(poor,'bastian').some(r=>r.serial===serial&&r.order));
+ const row=brokerSaleRows(good,'bastian').find(r=>r.serial===serial);assert.ok(row?.order,'row');assert.ok(row.refund>row.nexo*1.2,row.refund+' / '+row.nexo);assert.equal(row.refund,order.upTo);
+ const done=sellToBroker(good,'bastian',serial,row.refund);assert.ok(done.accepted&&done.order);assert.deepEqual(done.record.brokerTies.bastian,{trust:3,last:9,round:done.record.brokerTies.bastian.round});
+ assert.equal(brokerOrder(done.record,'bastian'),null,'no second note until the next round');
+ assert.deepEqual(settleTies({bastian:{trust:3,order:{model:'usp',min:80,due:13}}},12).bastian.order.due,13);
+ assert.deepEqual(settleTies({bastian:{trust:3,order:{model:'usp',min:80,due:13}}},13),{bastian:{trust:1,missed:true}});
+});
+test('no contact pays more for an order than the piece costs on any contact’s shelf',()=>{
+ for(let s=9;s<45;s++)for(const b of BROKERS)for(const o of brokerOffers(withTie(s,b.id,{trust:10}),b.id).filter(x=>x.kind==='weapon'))for(const c of BROKERS.filter(x=>x.wants?.[0].includes(o.model))){
+  const w=withTie(s,c.id,{trust:0,order:{model:o.model,min:1,due:s+4}}),serial=w.weaponInstances.nextSerial,unit=buyFromBroker({...w,brokerTies:{...w.brokerTies,[b.id]:{...w.brokerTies[b.id],trust:10}},balance:20000},b.id,o.id,o.price);
+  if(!unit.accepted)continue;const row=brokerSaleRows(unit.record,c.id).find(r=>r.serial===serial);if(row?.order)assert.ok(row.refund<=o.price,c.id+' '+o.model+' '+row.refund+'>'+o.price);
  }
 });

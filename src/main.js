@@ -778,6 +778,9 @@ function renderFieldObject(){
 function alarmCountdown(){const run=sim.alarmRunner();return run?'ALARMA · '+run.turns+(run.turns===1?' TURNO':' TURNOS'):'';}
 // The panel is always marked; the runner only while somebody can see them.
 function drawAlarmRun(observed){
+ // A rookie running for help: only while somebody can see them.
+ const scared=sim.runner();
+ if(scared&&observed.has(scared.guard)){const g=scared.guard;gfx.lineStyle(2,0xffd36b,.9);gfx.strokeCircle(g.x*S,g.y*S,20);const line=[g,...g.route].map(p=>({x:p.x*S,y:p.y*S}));for(let i=1;i<line.length;i++)for(const [x1,y1,x2,y2] of dashSegments([line[i-1],line[i]],7,6))gfx.lineBetween(x1,y1,x2,y2);}
  const run=sim.alarmRunner();if(!run)return;
  const p={x:run.panel.x*S,y:run.panel.y*S};gfx.lineStyle(3,0xff5a4d,.95);gfx.strokeCircle(p.x,p.y,20);
  if(observed.has(run.guard)){gfx.lineStyle(2,0xff5a4d,.8);for(const [x1,y1,x2,y2] of dashSegments([{x:run.guard.x*S,y:run.guard.y*S},p],9,6))gfx.lineBetween(x1,y1,x2,y2);}

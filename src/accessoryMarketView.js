@@ -41,7 +41,7 @@ export function createAccessoryMarketView({anchor,getWallet,getChoices,getSavedC
   list.dataset.catalog='grid';
   if(!rows.length){const empty=document.createElement('p');empty.className='briefing-note';empty.textContent=selling?'No tienes accesorios que vender.':'Hoy no hay accesorios a la venta.';list.append(empty);}
   for(const row of rows){
-   const card=document.createElement('article');card.className='market-stock-item';card.dataset.accessoryOffer=row.id;card.tabIndex=-1;card.setAttribute('aria-label',row.name);card.dataset.marketUnavailable=String(!row.buy&&!row.sell);card.dataset.buyBlocked=row.buyReason??'';
+   const card=document.createElement('article');card.className='market-stock-item';card.dataset.accessoryOffer=row.id;card.tabIndex=-1;card.setAttribute('aria-label',row.name);card.dataset.marketUnavailable=String(!row.sell&&(selling||!row.buy));card.dataset.buyBlocked=row.buyReason??'';
    const name=document.createElement('strong');name.textContent=row.name;
    const stock=document.createElement('small');stock.className='nexo-accessory-owned';renderStockCounts(stock,[row.owned+' en propiedad',row.assigned+' asignadas',row.available+' libres']);
    const actions=document.createElement('div');actions.className='market-stock-actions';

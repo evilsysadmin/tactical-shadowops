@@ -67,7 +67,7 @@ export function createStockView({getWallet,canTrade,buy,sell,onChange}){
   let focusButton=null;
   list.dataset.catalog='grid';list.replaceChildren();
   for(const row of rows){
-   const card=document.createElement('article');card.className='market-stock-item';card.dataset.stockOffer=row.id;card.tabIndex=-1;card.setAttribute('aria-label',row.label);card.dataset.marketUnavailable=String(!row.buy&&!row.sell);card.dataset.buyBlocked=row.buyReason??'';
+   const card=document.createElement('article');card.className='market-stock-item';card.dataset.stockOffer=row.id;card.tabIndex=-1;card.setAttribute('aria-label',row.label);card.dataset.marketUnavailable=String(!row.sell&&(selling||!row.buy));card.dataset.buyBlocked=row.buyReason??'';
    const name=document.createElement('strong');name.textContent=row.label;
    const quality=document.createElement('small');quality.className='nexo-supply-quality';quality.textContent=row.quality+' · caja de '+AMMO_BOX_ROUNDS;quality.title=ammoLotProfile(row.id)?.note??'';
    const quantity=document.createElement('span'),count=document.createElement('b');count.dataset.stockCount=row.id;count.textContent=String(row.count);quantity.append('Existencias: ',count,' cartuchos');

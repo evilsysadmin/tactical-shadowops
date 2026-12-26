@@ -24,9 +24,9 @@ export function normalizeVendorStock(value){
  }
  return result;
 }
-// A new crew is nobody to NEXO: one old Beretta, a magazine and junk rounds
-// for the crew's Ravens and for the Beretta.
-export function initialNexoStock(){return normalizeVendorStock({weapons:{sidearm:1},accessories:{'extended-mag':1},ammo:{[ammoLotId(STARTER_WEAPON.caliber,'surplus')]:2,[ammoLotId('9 × 19 mm','surplus')]:1}});}
+// A new crew is nobody to NEXO: a magazine and junk rounds for the crew's
+// Ravens and for the .32 iron it will pick up on the street.
+export function initialNexoStock(){return normalizeVendorStock({weapons:{},accessories:{'extended-mag':1},ammo:{[ammoLotId(STARTER_WEAPON.caliber,'surplus')]:2,[ammoLotId('.32 ACP','surplus')]:1}});}
 // Calibers the crew can actually fire: NEXO stocks rounds people will buy.
 export function ownedCalibers(wallet){
  return [...new Set(Object.entries(wallet?.equipmentUnits?.weapons??{}).filter(([,n])=>Number.isSafeInteger(n)&&n>0).map(([id])=>weaponDefinition(id)?.caliber).filter(Boolean))];

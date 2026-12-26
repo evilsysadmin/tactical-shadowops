@@ -43,7 +43,7 @@ export const CREWS=Object.freeze({
  bikers:Object.freeze(['biker','biker','lieutenant','biker']),
  warband:Object.freeze(['warlord','militia','zealot','militia','militia','zealot','militia','militia'])
 });
-const CREW_WEAPONS=Object.freeze({'private-guard':['torque-38','sidearm','beretta-81'],bodyguard:['p226','usp','glock17'],soldier:['mp5','glock17','uzi'],biker:['torque-38','rata-9','zabala-12'],militia:['uzi','star-bm','ak47'],zealot:['uzi','rata-9','uzi'],warlord:['ak47','service']});
+const CREW_WEAPONS=Object.freeze({'private-guard':['torque-38','beretta-81','torque-38'],bodyguard:['p226','usp','glock17'],soldier:['mp5','glock17','uzi'],biker:['torque-38','rata-9','zabala-12'],militia:['uzi','star-bm','ak47'],zealot:['uzi','rata-9','uzi'],warlord:['ak47','service']});
 const IRREGULARS=Object.freeze(['militia','zealot']);
 // Who the squad is hired against. Professional is the original encounter.
 export const ENCOUNTER_TIERS=Object.freeze(['street','professional',...Object.keys(CREWS)]);
@@ -58,7 +58,7 @@ export function enemyEquipmentCondition(index){
  return 18+((Math.imul(index+1,37)>>>0)%78);
 }
 // Street condition bands. Hierro is at best "Usado"; only a lieutenant's
-// professional sidearm arrives "Operativo", as the reward for taking him down.
+// cared-for pistol arrives "Operativo", as the reward for taking him down.
 export const STREET_CONDITION=Object.freeze({
  thug:Object.freeze({min:8,max:44}),
  'gang-soldier':Object.freeze({min:20,max:64}),
@@ -89,15 +89,14 @@ const streetCycle=['thug','gang-soldier','thug','lieutenant'];
 function streetLoadout(id,index,seed){
  const draw=streetDraw(seed,index,2);
  // Thugs carry whatever cheap old pistol they found; soldiers a revolver,
- // an old Spanish 9 mm or the crew's Škorpion.
+ // an old .32 or the crew's Škorpion. Nobody here can afford 9 × 19 mm; the
+ // lieutenant's prize is a well kept Beretta 81.
  if(id==='thug'){
-  // An occasional recovered 92 FS already has the compatible .22 kit.
-  if(streetDraw(seed,index,3)%20===0)return 'beretta-92fs-22';
   return ['cobre-9','torque-38','beretta-81','cobre-9'][draw%4];
  }
- if(id==='gang-soldier')return ['rata-9','torque-38','star-bm'][draw%3];
- if(streetLieutenantArmed(index,seed))return draw%2?'glock17':'sidearm';
- return ['rata-9','star-bm','torque-38'][draw%3];
+ if(id==='gang-soldier')return ['rata-9','torque-38','beretta-81'][draw%3];
+ if(streetLieutenantArmed(index,seed))return 'beretta-81';
+ return ['rata-9','cobre-9','torque-38'][draw%3];
 }
 // What their rounds are worth: street crews load junk, only a lieutenant
 // buys clean service rounds; corporate security issues service rounds, and

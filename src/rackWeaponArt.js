@@ -1,18 +1,28 @@
 import {weaponDefinition} from './loadout.js';
 import {mountWeaponPatina} from './weaponPatina.js';
+import {BERETTA_RACK_ART} from './berettaRackArt.js';
 // Compact labels are model-specific. These are game catalog names, not an
 // assessment of a real weapon. No hidden model is inferred from a serial.
-const SHORT=Object.freeze({service:'Glock 18',sidearm:'Beretta 92','beretta-92fs-22':'Beretta 92 .22',kyonshang:'Raven MP-25',glock17:'Glock 17',p226:'P226',usp:'USP',mp5:'MP5',uzi:'Uzi',p90:'P90',mp7:'MP7','veil-4':'MP5K','cobre-9':'J-22','torque-38':'Rossi 68','rata-9':'Škorpion','star-bm':'Star BM','beretta-81':'Beretta 81'});
+const SHORT=Object.freeze({service:'Glock 18',sidearm:'Beretta 92','beretta-92fs-22':'Beretta 92 .22',kyonshang:'Raven MP-25',glock17:'Glock 17',p226:'P226',usp:'USP',mp5:'MP5',uzi:'Uzi',p90:'P90',mp7:'MP7','veil-4':'MP5K','cobre-9':'J-22','torque-38':'Rossi 68','rata-9':'Škorpion','zabala-12':'Zabala',r870:'Rem. 870','star-bm':'Star BM','beretta-81':'Beretta 81'});
 // Add only individually reviewed transparent runtime assets here. Existing
 // catalog family cards are deliberately not accepted as model cutouts.
 export const APPROVED_RACK_ART=Object.freeze({});
 // Art authored for the stock room: the mounted rack and the unit inspection.
 // The operative dossier keeps its own renderer.
 const RACK_ART_ROOT='https://pub-f0be1794299649a098887e77cc80047e.r2.dev/art/armory/rack-sprites/v1/';
-export const RACK_DISPLAY_ART=Object.freeze(Object.fromEntries(['glock17','p226','mp5'].map(id=>[id,RACK_ART_ROOT+id+'-rack-v1.webp'])));
+// Bundled cutouts ship with the game, in the same 480 x 256 frame as the remote ones.
+const LOCAL_RACK_ART=(import.meta.env?.BASE_URL||'/')+'art/weapons/rack/';
+export const RACK_DISPLAY_ART=Object.freeze({
+ ...Object.fromEntries(['glock17','p226','mp5'].map(id=>[id,RACK_ART_ROOT+id+'-rack-v1.webp'])),
+ uzi:LOCAL_RACK_ART+'uzi-rack-v1.webp',
+ ...Object.fromEntries(['usp','p90','mp7','veil-4'].map(id=>[id,LOCAL_RACK_ART+id+'-rack-v1.webp'])),
+ r870:LOCAL_RACK_ART+'r870-rack-v1.webp',
+ 'zabala-12':LOCAL_RACK_ART+'zabala-12-rack-v1.webp',
+ sidearm:BERETTA_RACK_ART,
+ 'beretta-92fs-22':BERETTA_RACK_ART
+});
 const TRANSPARENT_RACK_ART=Object.freeze({
  kyonshang:'raven-mp25.png',
- 'rata-9':'skorpion-vz-61.png',
  'star-bm':'star-bm.png',
  'torque-38':'rossi-model-68.png',
  'cobre-9':'jennings-j-22.png',
@@ -53,6 +63,7 @@ export function mountRackDisplayArt(sprite,identity,seed,uses=0){
  if(identity.model)sprite.dataset.visibleModel=identity.model;
  mountWeaponPatina(sprite,identity.family,seed,uses);
  const cutout=Object.hasOwn(TRANSPARENT_RACK_ART,identity.model)?TRANSPARENT_RACK_ART[identity.model]:null;
- const art=cutout?RACK_ART_ROOT+cutout:Object.hasOwn(RACK_DISPLAY_ART,identity.model)?RACK_DISPLAY_ART[identity.model]:null;
- if(art)mountRackCutout(sprite,{...identity,art,artRatio:cutout?(COMFY_RACK_MODELS.has(identity.model)?1216/856:1495/1052):480/256});
+ const skorpion=identity.model==='rata-9';
+ const art=skorpion?'https://pub-f0be1794299649a098887e77cc80047e.r2.dev/art/nexo/v1/models/skorpion-card-right-v2.png':cutout?RACK_ART_ROOT+cutout:Object.hasOwn(RACK_DISPLAY_ART,identity.model)?RACK_DISPLAY_ART[identity.model]:null;
+ if(art)mountRackCutout(sprite,{...identity,art,artRatio:skorpion?1216/856:cutout?(COMFY_RACK_MODELS.has(identity.model)?1216/856:1495/1052):480/256});
 }

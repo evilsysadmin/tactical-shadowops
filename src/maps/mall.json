@@ -1,0 +1,538 @@
+{
+ "id": "mall-v1",
+ "name": "Centro comercial",
+ "title": "CENTRO COMERCIAL",
+ "subtitle": "De noche · Galería larga, tiendas y seguridad privada",
+ "button": "select-mall",
+ "bestKey": "tactical-shadowops.mall.best.v1",
+ "intel": {
+  "x": 18,
+  "y": 13,
+  "room": "Oficinas"
+ },
+ "objectiveRoom": "Joyería",
+ "exitRoom": "Muelle de carga",
+ "patrols": [
+  [
+   [
+    7,
+    5
+   ],
+   [
+    23,
+    5
+   ],
+   [
+    23,
+    9
+   ],
+   [
+    7,
+    9
+   ]
+  ],
+  [
+   [
+    23,
+    7
+   ],
+   [
+    7,
+    7
+   ]
+  ],
+  [
+   [
+    6,
+    11
+   ],
+   [
+    12,
+    11
+   ],
+   [
+    12,
+    13
+   ],
+   [
+    6,
+    13
+   ]
+  ],
+  [
+   [
+    21,
+    11
+   ],
+   [
+    24,
+    11
+   ],
+   [
+    24,
+    13
+   ],
+   [
+    21,
+    13
+   ]
+  ],
+  [
+   [
+    11,
+    1
+   ],
+   [
+    14,
+    1
+   ]
+  ]
+ ],
+ "vents": [
+  {
+   "id": "vent-mall",
+   "a": [
+    1,
+    13
+   ],
+   "b": [
+    24,
+    1
+   ],
+   "rooms": [
+    "Mantenimiento",
+    "Joyería"
+   ]
+  }
+ ],
+ "security": {
+  "sensors": [
+   {
+    "id": "sensor-gallery",
+    "x": 24.6,
+    "y": 7.5,
+    "facing": 180,
+    "sweep": 0.45,
+    "period": 6.5,
+    "range": 5,
+    "arc": 0.34
+   }
+  ],
+  "terminals": [
+   {
+    "id": "terminal-security",
+    "x": 21.4,
+    "y": 12.5,
+    "room": "Seguridad",
+    "links": [
+     "sensor-gallery"
+    ]
+   }
+  ],
+  "computers": [
+   {
+    "id": "computer-office",
+    "x": 14.5,
+    "y": 13.4,
+    "room": "Oficinas"
+   }
+  ],
+  "alarms": [
+   {
+    "id": "alarm-gallery",
+    "x": 24.6,
+    "y": 5.5,
+    "room": "Galería"
+   }
+  ],
+  "breakers": [
+   {
+    "id": "breaker-mall",
+    "x": 1.5,
+    "y": 10.5,
+    "room": "Mantenimiento",
+    "zones": [
+     "office"
+    ]
+   }
+  ],
+  "locks": [
+   [
+    23,
+    4
+   ]
+  ]
+ },
+ "rooms": [
+  {
+   "x": 2.5,
+   "y": 7.4,
+   "text": "01 / MUELLE DE CARGA"
+  },
+  {
+   "x": 8,
+   "y": 1.2,
+   "text": "02 / MODA"
+  },
+  {
+   "x": 13,
+   "y": 3.45,
+   "text": "03 / ELECTRÓNICA"
+  },
+  {
+   "x": 18,
+   "y": 1.2,
+   "text": "04 / JUGUETES"
+  },
+  {
+   "x": 23,
+   "y": 3.45,
+   "text": "05 / JOYERÍA"
+  },
+  {
+   "x": 15,
+   "y": 7.4,
+   "text": "06 / GALERÍA"
+  },
+  {
+   "x": 2.6,
+   "y": 11.45,
+   "text": "07 / MANTENIMIENTO"
+  },
+  {
+   "x": 9.5,
+   "y": 13.5,
+   "text": "08 / ALMACÉN"
+  },
+  {
+   "x": 16.5,
+   "y": 11.45,
+   "text": "09 / OFICINAS"
+  },
+  {
+   "x": 22.6,
+   "y": 13.5,
+   "text": "10 / SEGURIDAD"
+  }
+ ],
+ "zones": [
+  {
+   "kind": "concrete",
+   "x": 0,
+   "y": 0,
+   "w": 5,
+   "h": 14
+  },
+  {
+   "kind": "office",
+   "x": 5,
+   "y": 4,
+   "w": 21,
+   "h": 6
+  },
+  {
+   "kind": "archive",
+   "x": 20,
+   "y": 0,
+   "w": 6,
+   "h": 5
+  },
+  {
+   "kind": "datacenter",
+   "x": 20,
+   "y": 10,
+   "w": 6,
+   "h": 5
+  }
+ ],
+ "floor": "service",
+ "lights": [
+  {
+   "x": 2.5,
+   "y": 3,
+   "color": "#d9c3a1",
+   "radius": 3,
+   "strength": 0.3,
+   "zone": "concrete"
+  },
+  {
+   "x": 2.5,
+   "y": 12,
+   "color": "#b7c9d4",
+   "radius": 2.6,
+   "strength": 0.3,
+   "zone": "concrete"
+  },
+  {
+   "x": 8,
+   "y": 7,
+   "color": "#b7c9ff",
+   "radius": 3.4,
+   "strength": 0.3,
+   "zone": "office"
+  },
+  {
+   "x": 15,
+   "y": 7,
+   "color": "#b7c9ff",
+   "radius": 3.4,
+   "strength": 0.32,
+   "zone": "office"
+  },
+  {
+   "x": 22,
+   "y": 7,
+   "color": "#b7c9ff",
+   "radius": 3.2,
+   "strength": 0.3,
+   "zone": "office"
+  },
+  {
+   "x": 23,
+   "y": 2,
+   "color": "#ffe2a6",
+   "radius": 2.8,
+   "strength": 0.4,
+   "zone": "archive"
+  },
+  {
+   "x": 8,
+   "y": 2,
+   "color": "#e8b7d9",
+   "radius": 2.4,
+   "strength": 0.24,
+   "zone": "service"
+  },
+  {
+   "x": 13,
+   "y": 2,
+   "color": "#8fc7ff",
+   "radius": 2.4,
+   "strength": 0.28,
+   "zone": "service"
+  },
+  {
+   "x": 18,
+   "y": 2,
+   "color": "#ffd49a",
+   "radius": 2.4,
+   "strength": 0.24,
+   "zone": "service"
+  },
+  {
+   "x": 22.5,
+   "y": 12,
+   "color": "#7fb6e8",
+   "radius": 2.6,
+   "strength": 0.3,
+   "zone": "datacenter"
+  },
+  {
+   "x": 16.5,
+   "y": 12,
+   "color": "#e8d9b7",
+   "radius": 2.8,
+   "strength": 0.3,
+   "zone": "service"
+  },
+  {
+   "x": 9.5,
+   "y": 12,
+   "color": "#d9c3a1",
+   "radius": 2.8,
+   "strength": 0.24,
+   "zone": "service"
+  }
+ ],
+ "interior": {
+  "rugs": [
+   {
+    "x": 6,
+    "y": 6,
+    "w": 18,
+    "h": 3,
+    "color": "#3a4756"
+   },
+   {
+    "x": 21,
+    "y": 1,
+    "w": 4,
+    "h": 3,
+    "color": "#5b4a2c"
+   }
+  ],
+  "markings": [],
+  "details": [
+   {
+    "x": 1,
+    "y": 2,
+    "kind": "loadingBay"
+   },
+   {
+    "x": 3,
+    "y": 2,
+    "kind": "loadingBay"
+   },
+   {
+    "x": 1,
+    "y": 1,
+    "kind": "hazard"
+   },
+   {
+    "x": 21,
+    "y": 13,
+    "kind": "cable"
+   },
+   {
+    "x": 11,
+    "y": 13,
+    "kind": "grille"
+   }
+  ]
+ },
+ "grid": [
+  "##########################",
+  "#E...#....#....#....#....#",
+  "#....#.FF.#.FF.#.FF.#..D.#",
+  "#....#....#....#....#....#",
+  "#....###+####+####+####+##",
+  "#....+...................#",
+  "#....#..F....F....F......#",
+  "#....#...................#",
+  "#....#..F....F....F......#",
+  "##+###...................#",
+  "#....####+######+####+####",
+  "#....+.......#......#....#",
+  "#.F..#..FF...#.FF...#..F.#",
+  "#....#.......#......#....#",
+  "##########################"
+ ],
+ "furniture": [
+  {
+   "x": 7,
+   "y": 2,
+   "frame": "crate",
+   "w": 0.8,
+   "h": 0.75
+  },
+  {
+   "x": 8,
+   "y": 2,
+   "frame": "crate",
+   "w": 0.8,
+   "h": 0.75
+  },
+  {
+   "x": 12,
+   "y": 2,
+   "frame": "crate",
+   "w": 0.8,
+   "h": 0.75
+  },
+  {
+   "x": 13,
+   "y": 2,
+   "frame": "crate",
+   "w": 0.8,
+   "h": 0.75
+  },
+  {
+   "x": 17,
+   "y": 2,
+   "frame": "crate",
+   "w": 0.8,
+   "h": 0.75
+  },
+  {
+   "x": 18,
+   "y": 2,
+   "frame": "crate",
+   "w": 0.8,
+   "h": 0.75
+  },
+  {
+   "x": 8,
+   "y": 6,
+   "frame": "lowCabinet",
+   "w": 0.8,
+   "h": 0.8
+  },
+  {
+   "x": 13,
+   "y": 6,
+   "frame": "lowCabinet",
+   "w": 0.8,
+   "h": 0.8
+  },
+  {
+   "x": 18,
+   "y": 6,
+   "frame": "lowCabinet",
+   "w": 0.8,
+   "h": 0.8
+  },
+  {
+   "x": 8,
+   "y": 8,
+   "frame": "lowCabinet",
+   "w": 0.8,
+   "h": 0.8
+  },
+  {
+   "x": 13,
+   "y": 8,
+   "frame": "lowCabinet",
+   "w": 0.8,
+   "h": 0.8
+  },
+  {
+   "x": 18,
+   "y": 8,
+   "frame": "lowCabinet",
+   "w": 0.8,
+   "h": 0.8
+  },
+  {
+   "x": 2,
+   "y": 12,
+   "frame": "cabinet",
+   "w": 0.48,
+   "h": 0.82
+  },
+  {
+   "x": 8,
+   "y": 12,
+   "frame": "crate",
+   "w": 0.8,
+   "h": 0.75
+  },
+  {
+   "x": 9,
+   "y": 12,
+   "frame": "crate",
+   "w": 0.8,
+   "h": 0.75
+  },
+  {
+   "x": 15,
+   "y": 12,
+   "frame": "desk",
+   "w": 0.86,
+   "h": 0.7
+  },
+  {
+   "x": 16,
+   "y": 12,
+   "frame": "desk",
+   "w": 0.86,
+   "h": 0.7
+  },
+  {
+   "x": 23,
+   "y": 12,
+   "frame": "cabinet",
+   "w": 0.48,
+   "h": 0.82
+  }
+ ]
+}

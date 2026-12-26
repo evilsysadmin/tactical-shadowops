@@ -8,7 +8,8 @@ import {ownedAppearanceSeed} from './lootAppearance.js';
 // with no effect). Fictional game inventory, not gunsmithing information.
 const PARTS=Object.freeze({
  pistols:[['trigger','Gatillo y muelle'],['action','Corredera'],['barrel','Cañón'],['grip','Cachas'],['magazine','Cargador']],
- smgs:[['trigger','Gatillo y muelle'],['action','Cerrojo'],['barrel','Cañón'],['grip','Empuñadura'],['magazine','Cargador']]
+ smgs:[['trigger','Gatillo y muelle'],['action','Cerrojo'],['barrel','Cañón'],['grip','Empuñadura'],['magazine','Cargador']],
+ shotguns:[['trigger','Gatillo y muelle'],['action','Báscula y cierre'],['barrel','Cañón'],['grip','Culata'],['magazine','Recámara']]
 });
 const FACTORY_GRIP='graphite';
 export function weaponPartsSheet(unit){

@@ -19,3 +19,41 @@ Loot is usually **hierro**: fictional street models (Cobre 9, Torque .38, Rata-9
 Balance reference (four guards, average over seeds, NEXO valuation with no shelf stock): a street crew yields about 130 CR of salvage for a new squad and 160 CR at full NEXO trust, with the lieutenant's prize in about 41 % of missions; the professional encounter yields about 630–725 CR. Street contract fees (90–300 CR) make up the difference; tune these together.
 
 Street crews also bark like a gang (`STREET_BARKS`), and the body search names their profile, although they still use the generic guard artwork.
+
+## Crews and individual ranks
+
+Sites bring their own people (`SITE_CREWS` in `src/encounterTier.js`): site guards, bodyguards, soldiers and bikers. Elite tactical units stay in the campaign and the laboratory.
+
+Each seeded rival also rolls a rank in `src/enemyRanks.js`: rookie, veteran or elite, weighted by profile level, plus up to four points either way per ability, so two people of one rank differ. The roll is stable for an encounter seed. Seed 0 (fixtures) leaves everyone average.
+
+| Ability | Effect |
+| --- | --- |
+| marksmanship | hit chance of hostile shots |
+| reflexes | how fast the detection meter fills |
+| mobility | patrol, search and combat speed |
+| nerve | health at which cover is sought; elite rivals endure one more loss |
+
+## Civilians
+
+`src/civilians.js` defines unarmed bystanders for the hotel, bank, consulate, docks, villa and mall, in turn missions outside the campaign. They are never a target. On seeing an operative (unless hidden or disguised), a body or another subdued civilian, or on hearing a shot, one freezes for a full squad turn, then runs to the nearest live alarm panel or guard. They can be subdued unharmed and searched: access card, pen drive (patrol routes) or, with `intelCarrier` on a contract, the evidence the client wants. Civilians cannot die, so that evidence can always be recovered.
+
+## Company fame
+
+`src/companyFame.js` remembers how the last five settled operations went, campaign and free ones included. Loud means not clean, with eight or more shots or three or more rivals downed without a takedown. Three loud entries make the squad known as brutes:
+
+- Clients only offer rough contracts (`brute: true`), which also require rivals downed, and say why they called.
+- After every third settled operation, or when no rough work is left, one ordinary contract appears as a second choice. Completing it cleanly wipes the two oldest loud entries.
+- Helix follow-ups, a funded contract and the campaign stay available, so fame never blocks the story.
+
+Combat zones add the `warband` crew (Miliciano, Fanático, Señor de la guerra): see `docs/combat-zones-and-market.md`.
+
+## Giving up
+
+In turns, right-click a rival within 4 tiles and choose «¡Al suelo!» (2 AP, needs a loaded gun and a clear view). The menu shows the odds. Site guards and thugs yield most easily; bodyguards, lieutenants, warlords, zealots and the elite detail never do. Being hurt, alone, a novice, facing a shotgun or two guns raises the odds. One attempt per rival: a refusal starts the fight. A rival who yields counts as a silent takedown, so it never makes the company look brutal.
+
+## Habits under fire
+
+- Bikers, fanatics and anyone with a shotgun charge: up to 1.7 tiles per enemy phase, then they shoot. They stop charging at 35 HP or less.
+- On sites with site guards the general alarm no longer rings by itself when a guard confirms the squad (a camera still sets it off). One guard at a time runs for the nearest live panel; the game announces it, marks the panel, draws a line from the runner while they are in sight and counts the turns left in the top bar. Stop him, or disable the panel first.
+- Bodyguards answer gunfire by going to the objective while it is still in place.
+- Turn mode only.

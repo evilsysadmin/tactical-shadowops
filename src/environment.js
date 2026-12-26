@@ -50,7 +50,7 @@ export function floorContactShadows(cell,x,y,S){
  }
  return out;
 }
-const palettes={concrete:[0x354249,0x6a7778],service:[0x343b3c,0x68736b],office:[0x49483f,0x89765a],archive:[0x353e46,0x6b7b85],datacenter:[0x26323b,0x48616f],cleanroom:[0x56605f,0x8b9897]};
+const palettes={concrete:[0x354249,0x6a7778],service:[0x343b3c,0x68736b],office:[0x49483f,0x89765a],archive:[0x353e46,0x6b7b85],datacenter:[0x26323b,0x48616f],cleanroom:[0x56605f,0x8b9897],sand:[0x8c7449,0xc9a86c]};
 // Art-only wear, generated deterministically once during the existing texture bake.
 // Low contrast and strictly inside the tile: no new objects or navigational cues.
 export function surfaceWear(kind,x,y,S){
@@ -64,6 +64,9 @@ export function surfaceWear(kind,x,y,S){
   if(kind==='service'&&n(18)>.55){add(.19,.28,.52,.025,0x1d2528,.16);add(.19,.32,.52,.025,0x1d2528,.10);}
  }else if(kind==='office'){
   for(let i=0;i<3;i++)add(.06+n(i*3)*.40,.08+n(i*3+1)*.78,.13+n(i*3+2)*.28,.012,0xc0ad8e,.10);
+ }else if(kind==='sand'){
+  for(let i=0;i<4;i++)add(.02+n(i*3)*.5,.08+n(i*3+1)*.84,.18+n(i*3+2)*.3,.014,i%2?0xe0c58c:0x5f4b2b,.13);
+  for(let i=0;i<5;i++)add(.05+n(20+i*2)*.88,.05+n(21+i*2)*.88,.022,.018,i%2?0x4f402a:0xd8c092,.3);
  }else if(kind==='datacenter'||kind==='cleanroom'){
   const color=kind==='datacenter'?0x93abb3:0xd9e1d9;
   add(.06,.06,.025,.025,color,.25);add(.915,.915,.025,.025,color,.22);
@@ -129,9 +132,12 @@ export function roomSkirting(cell,x,y,S,kind,hasPartition=()=>false){
 }
 // Room-local illumination. Also read by the simulation: under a lamp, crouching
 // no longer shortens how far guards see an operative (see sim.detectRange).
+export const DAYLIGHT=.06;
 export function ambientLight(x,y,scenario){
  let alpha=0,color=0;
  const level=resolveLevel(scenario),zone=zoneAt(level,Math.floor(x),Math.floor(y));
+ // Open ground is in daylight: even, no lamps, and crouching still helps some.
+ if(zone==='sand')return {alpha:DAYLIGHT,color:0xffdca0,day:true};
  for(const light of level.lights){
   if(light.zone!==zone)continue;
   const d=Math.hypot(x-light.x,y-light.y),a=Math.max(0,1-d/light.radius)**2*light.strength;
@@ -144,6 +150,7 @@ export function ambientLight(x,y,scenario){
 // Unlit floor falls into shadow so the authored lamps read as pools of light.
 export const UNLIT_SHADE=.3;
 export function floorLightGrade(light){
+ if(light?.day)return {shade:0,glow:.1,color:light.color};
  const a=Math.max(0,Math.min(1,Number.isFinite(light?.alpha)?light.alpha:0));
  const strength=Math.min(1,a/.34);
  return {shade:UNLIT_SHADE*(1-strength),glow:Math.min(.48,a*1.28),color:light?.color??0};
@@ -192,7 +199,7 @@ export function drawEnvironment(g,sim,S,{materials=false}={}){
   }else if(kind==='office'){
    g.lineStyle(1,0x181d20,.14);
    for(let i=0;i<4;i++){const py=by+i*S/4;g.lineBetween(bx,py,bx+S,py);const joint=(x%2===(i+y)%2)?.35:.83;g.lineBetween(bx+S*joint,py,bx+S*joint,py+S/4);}
-  }else{
+  }else if(kind!=='sand'){
    g.lineStyle(1,0x0d161b,.28);if(x%2===0)g.lineBetween(bx,by,bx,by+S);if(y%2===0)g.lineBetween(bx,by,bx+S,by);
    g.lineStyle(1,0x9ba9a4,.09);if(x%2===0)g.lineBetween(bx+1,by,bx+1,by+S);if(y%2===0)g.lineBetween(bx,by+1,bx+S,by+1);
   }
@@ -219,8 +226,10 @@ export function drawEnvironment(g,sim,S,{materials=false}={}){
   for(const face of wallFaces(e,S)){
    for(const {rect:[fx,fy,fw,fh],color,alpha} of wallFinish(face,x,y)){g.fillStyle(color,alpha);g.fillRect(bx+fx,by+fy,fw,fh);}
    if(materials){const [fx,fy,fw,fh]=face.rect,horizontal=fw>=fh;const nx=x+(horizontal?0:fx>0?1:-1),ny=y+(horizontal?fy>0?1:-1:0);g.material(wallMaterial(floorKind(nx,ny,scenario)),bx+fx,by+fy,fw,fh,.55,horizontal?[0,.65,1,.34]:[.30,0,.34,1]);}
-   const [hx,hy,hw,hh]=face.highlight;
-   g.fillStyle(0x899a9d,.55);g.fillRect(bx+hx,by+hy,hw,hh);
+   const [hx,hy,hw,hh]=face.highlight,sideways=face.rect[2]>=face.rect[3],adobe=floorKind(x+(sideways?0:face.rect[0]>0?1:-1),y+(sideways?face.rect[1]>0?1:-1:0),scenario)==='sand';
+   // Sun-dried brick on every wall that faces open ground.
+   if(adobe){const [fx,fy,fw,fh]=face.rect;g.fillStyle(0xa37c4a,.6);g.fillRect(bx+fx,by+fy,fw,fh);}
+   g.fillStyle(adobe?0xe2c48e:0x899a9d,.55);g.fillRect(bx+hx,by+hy,hw,hh);
   }
  }
 }

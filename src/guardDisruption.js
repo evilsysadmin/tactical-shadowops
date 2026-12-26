@@ -11,5 +11,6 @@ export function applyCriticalDisruption(guard,round,critical){
  return critical===true&&applyGuardDisruption(guard,round);
 }
 export function expireGuardDisruption(guard,round){
+ if(Object.hasOwn(guard,'pinnedRound')&&guard.pinnedRound!==round)delete guard.pinnedRound;
  if(Object.hasOwn(guard,'disruptedRound')&&!guardDisrupted(guard,round))delete guard.disruptedRound;
 }

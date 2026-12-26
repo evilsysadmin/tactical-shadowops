@@ -12,6 +12,8 @@ export function atlasRect(index,part=[0,0,1,1]){
 }
 export function floorMaterial(kind,x,y,door=false){
  if(door)return MATERIALS.threshold;
+ // Open ground is painted: the atlas only has indoor floors.
+ if(kind==='sand')return null;
  if(kind==='datacenter'&&(x+y)%3===0)return MATERIALS.grille;
  return ['concrete','office','archive','datacenter','cleanroom','service'].includes(kind)?MATERIALS[kind]:MATERIALS.concrete;
 }

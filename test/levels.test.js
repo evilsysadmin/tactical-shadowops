@@ -6,7 +6,7 @@ import {makeSim} from '../src/sim.js';
 import {SCENARIOS} from '../src/scenarios.js';
 const raw=name=>JSON.parse(readFileSync(new URL('../src/maps/'+name+'.json',import.meta.url)));
 test('every map file parses into a playable scenario',()=>{
- assert.deepEqual(LEVELS.map(l=>l.id),['black-envelope','warehouse-v1','lab-v1','consulate-v1','hotel-v1','bank-v1','docks-v1']);
+ assert.deepEqual(LEVELS.map(l=>l.id),['black-envelope','warehouse-v1','lab-v1','consulate-v1','hotel-v1','bank-v1','docks-v1','warehouse-expanded-v1','biker-club-v1','biker-den-v1','mall-v1','barracks-v1','villa-v1','desert-town-v1','mountain-fort-v1','sahel-mine-v1']);
  for(const level of LEVELS){
   const sim=makeLevel(level,makeSim);
   assert.equal(sim.scenario,level.id);assert.equal(sim.level,level);
@@ -102,4 +102,13 @@ test('new authored optional objectives never gate primary extraction or invalida
   assert.equal(fresh.state.phase,'won',id);
   assert.equal(fresh.state.intel.collected,false,id);
  }
+});
+
+test('expanded warehouse adds connected flanking space without changing the original map',()=>{
+ const original=levelById('warehouse-v1'),expanded=levelById('warehouse-expanded-v1');
+ assert.deepEqual([original.w,original.h],[20,13]);assert.deepEqual([expanded.w,expanded.h],[26,17]);
+ assert.equal(expanded.grid[6][19],'+');assert.equal(expanded.grid[12][10],'+');
+ const sim=makeLevel(expanded,makeSim,{mode:'turns'});
+ assert.ok(sim.path({x:2.5,y:1.5},{x:22.5,y:6.5}));
+ assert.ok(sim.path({x:2.5,y:1.5},{x:10.5,y:14.5}));
 });

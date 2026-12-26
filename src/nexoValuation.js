@@ -16,7 +16,8 @@ export function ordinaryWeaponValuation(wallet,unit){
 }
 // Select the same ordinary serial for quote and settlement. Explicit and
 // valid automatic assignments in either saved or live briefing are protected.
-export function ordinarySaleCandidate(wallet,model,choiceSets=[]){
+// A requested serial is returned only if it is itself free to sell.
+export function ordinarySaleCandidate(wallet,model,choiceSets=[],serial=null){
  const counts=wallet?.equipmentUnits?.weapons,ledger=wallet?.weaponInstances;
  if(!validateWeaponInstances(counts,ledger))return null;
  const protectedSerials=new Set(wallet.issued>wallet.settled?deploymentSerials(wallet.weaponDeployment):[]);
@@ -28,5 +29,5 @@ export function ordinarySaleCandidate(wallet,model,choiceSets=[]){
   const plan=planWeaponInstanceAssignments(counts,ledger,choices,wallet.weaponDeployment?.assignments);
   if(plan.ok)for(const serial of deploymentSerials({assignments:plan.assignments}))protectedSerials.add(serial);
  }
- return ledger.items.filter(u=>u.model===model&&!u.edition&&!protectedSerials.has(u.serial)).sort((a,b)=>b.serial-a.serial)[0]??null;
+ return ledger.items.filter(u=>u.model===model&&!u.edition&&!protectedSerials.has(u.serial)&&(serial===null||u.serial===serial)).sort((a,b)=>b.serial-a.serial)[0]??null;
 }

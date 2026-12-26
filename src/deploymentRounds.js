@@ -40,6 +40,12 @@ export function deploymentRoundSummary(needs,allocated){
  needs.forEach((need,i)=>{const row=rows[need.caliber]??={caliber:need.caliber,needed:0,loaded:0};row.needed+=need.rounds;row.loaded+=Math.min(safe(allocated?.[i]),need.rounds);});
  return Object.values(rows);
 }
+// Operatives whose every weapon would leave the base without a single round.
+export function unarmedOperatives(needs,allocated){
+ const rounds=new Map();
+ needs.forEach((need,i)=>rounds.set(need.name,(rounds.get(need.name)??0)+safe(allocated?.[i])));
+ return [...rounds].filter(([,n])=>!n).map(([name])=>name);
+}
 // Rounds standing operatives carry home, by caliber and quality. A fallen
 // operative's rounds are lost; rounds without a record are junk.
 export function carriedRoundsEvidence(agents){

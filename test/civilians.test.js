@@ -1,0 +1,71 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {makeSim} from '../src/sim.js';
+import {LEVELS,makeLevel,levelById} from '../src/levels.js';
+import {siteCivilians} from '../src/civilians.js';
+import {crewArtKey} from '../src/directionalIdle.js';
+const ROOM=['################','#E.............#','#..............#','#..............#','#..............#','#.............D#','################'];
+const make=(list=[{role:'office-worker',points:[[8,3]],item:'keycard'}],alarms=[])=>{
+ const sim=makeSim(ROOM,{mode:'turns',thinWalls:[],furniture:[],vents:[],objectiveTile:{x:14,y:5},exitTile:{x:1,y:1},patrols:[[[14,1]]],security:{sensors:[],terminals:[],computers:[],alarms,breakers:[],locks:[]},civilians:list});
+ sim.state.guards[0].angle=0;return sim;
+};
+const enemyTurn=sim=>{const round=sim.state.turn.round;assert.ok(sim.endTurn()!==false);for(let i=0;i<400&&sim.state.turn.round===round&&sim.state.phase==='active';i++)sim.tick(.05);};
+const place=(sim,x,y)=>{const a=sim.state.agents[0];a.x=x;a.y=y;sim.state.agents[1].x=1.5;sim.state.agents[1].y=5.5;sim.state.selected=0;return a;};
+const panel=[{id:'p',x:12.5,y:3.5,room:'x'}];
+test('only turn missions that ask for bystanders have them',()=>{
+ assert.equal(make([]).state.civilians,undefined);assert.equal(make().state.civilians.length,1);
+ assert.deepEqual(siteCivilians('lab-v1'),[]);assert.deepEqual(siteCivilians('__proto__'),[]);
+});
+test('a bystander who sees the squad gives it one full turn, then runs to the alarm',()=>{
+ const sim=make(undefined,panel),c=sim.state.civilians[0];place(sim,6.5,3.5);c.angle=Math.PI;
+ enemyTurn(sim);assert.equal(c.mode,'scared');assert.equal(sim.state.lockdown,false);
+ for(let i=0;i<5&&c.mode!=='informed';i++)enemyTurn(sim);
+ assert.equal(c.mode,'informed');assert.equal(sim.state.lockdown,true);
+});
+test('subduing a frightened bystander is harmless, stops the alarm and allows a search',()=>{
+ const sim=make(undefined,panel),c=sim.state.civilians[0];place(sim,7.6,3.5);c.angle=Math.PI;
+ enemyTurn(sim);assert.equal(c.mode,'scared');
+ assert.equal(sim.previewFrisk().ok,false);assert.equal(sim.subdue(),true);assert.equal(c.mode,'subdued');assert.equal(c.hp,100);
+ for(let i=0;i<40;i++)sim.tick(.05);
+ const cards=sim.state.keycards;assert.equal(sim.frisk(),true);assert.equal(sim.state.keycards,cards+1);assert.equal(sim.frisk(),false);
+ for(let i=0;i<4;i++)enemyTurn(sim);assert.equal(sim.state.lockdown,false);
+});
+test('a pendrive reveals the patrol routes',()=>{
+ const sim=make([{role:'office-worker',points:[[8,3]],item:'pendrive'}]);place(sim,7.6,3.5);
+ assert.ok(sim.subdue());for(let i=0;i<40;i++)sim.tick(.05);assert.ok(sim.frisk());assert.equal(sim.state.security.patrolsRevealed,true);
+});
+test('civilians survive a save, and a save from before them still loads',()=>{
+ const sim=make();place(sim,7.6,3.5);assert.ok(sim.subdue());for(let i=0;i<40;i++)sim.tick(.05);
+ const snap=JSON.parse(JSON.stringify(sim.snapshot())),copy=make();assert.equal(copy.restore(snap),true);assert.equal(copy.state.civilians[0].mode,'subdued');
+ const old=structuredClone(snap);delete old.state.civilians;const later=make();assert.equal(later.restore(old),true);assert.deepEqual(later.state.civilians,[]);
+ const bad=structuredClone(snap);bad.state.civilians[0].mode='flying';assert.equal(make().restore(bad),false);
+});
+test('every authored bystander stands on reachable floor and never on a guard',()=>{
+ let seen=0;
+ for(const level of LEVELS){
+  const list=siteCivilians(level.id);if(!list.length)continue;seen++;
+  const sim=makeLevel(level,makeSim,{mode:'turns',civilians:list});
+  for(const c of sim.state.civilians){
+   assert.ok(crewArtKey(c.profile.id),c.profile.id+' has its own art');
+   for(const p of c.points){const at={x:p[0]+.5,y:p[1]+.5};assert.equal(sim.cell(p[0],p[1]),'.',level.id+' '+p);assert.ok(sim.path(sim.exit,at),level.id+' reachable '+p);}
+   assert.ok(sim.state.guards.every(g=>Math.hypot(g.x-c.x,g.y-c.y)>=.6),level.id+' overlaps a guard');
+  }
+ }
+ assert.equal(seen,6);assert.ok(levelById('mall-v1').w>20);
+});
+test('a contract can put its evidence on a civilian, who can always still be searched',()=>{
+ const list=siteCivilians('mall-v1',{carrier:true});assert.equal(list[0].item,'intel');assert.equal(siteCivilians('mall-v1')[0].item,'pendrive');
+ const sim=makeLevel(levelById('mall-v1'),makeSim,{mode:'turns',civilians:list}),c=sim.state.civilians[0];
+ assert.equal(sim.state.intel.carried,true);const a=place(sim,c.x+.8,c.y);
+ c.mode='informed';assert.ok(sim.subdue());for(let i=0;i<40;i++)sim.tick(.05);assert.equal(sim.state.intel.collected,false);
+ assert.ok(sim.frisk());assert.equal(sim.state.intel.collected,true);assert.ok(a);
+});
+test('what a bystander saw or carried cannot be taken back',()=>{
+ const sim=make();place(sim,7.6,3.5);assert.ok(sim.subdue());for(let i=0;i<40;i++)sim.tick(.05);
+ assert.equal(sim.previewUndo().ok,false);assert.equal(sim.undo(),false);assert.equal(sim.state.civilians[0].mode,'subdued');
+});
+test('bystanders speak only when their mood changes, and a calm building earns a medal',async()=>{
+ const {civilianBark,CIVILIAN_BARKS}=await import('../src/barks.js'),{MEDALS}=await import('../src/report.js');
+ assert.ok(CIVILIAN_BARKS.scared.includes(civilianBark('calm','scared',2)));assert.equal(civilianBark('scared','scared'),null);assert.equal(civilianBark(undefined,'scared'),null);assert.equal(civilianBark('fleeing','subdued'),null);
+ const medal=MEDALS.find(m=>m.id==='unnoticed');assert.ok(medal.test({civilians:[{mode:'calm'}]}));assert.ok(!medal.test({civilians:[{mode:'subdued'}]}));assert.ok(!medal.test({}));
+});

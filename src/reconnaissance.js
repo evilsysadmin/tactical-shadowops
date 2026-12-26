@@ -1,6 +1,7 @@
-import {ENEMY_PROFILES,STREET_ENEMY_PROFILES} from './enemyProfiles.js';
+import {rankFacts} from './enemyRanks.js';
+import {ALL_ENEMY_PROFILES} from './enemyProfiles.js';
 import {crewWording} from './crewWording.js';
-const PROFILES=[...ENEMY_PROFILES,...STREET_ENEMY_PROFILES];
+const PROFILES=ALL_ENEMY_PROFILES;
 // Fictional game dossier: numeric summaries only, no live positions or simulation changes.
 export const RECON_COST=25;
 export function reconScope(parts){
@@ -41,5 +42,5 @@ export function reconFacts(state,tier){
  const sec=state?.security||{};
  const basic=[count(crewWording('Vigilantes del escenario',state?.guards),state?.guards),count('Sensores',sec.sensors),count('Cerraduras electrónicas',sec.locks),count('Alarmas',sec.alarms)];
  const advanced=[count('Terminales',sec.terminals),count('Ordenadores',sec.computers),count('Conductos',state?.vents),count('Cuadros eléctricos',sec.breakers)];
- return (tier===1?basic:tier===2?[...basic,...advanced,...reconProfileFacts(state?.guards)]:[]).filter(Boolean);
+ return (tier===1?basic:tier===2?[...basic,...advanced,...reconProfileFacts(state?.guards),...rankFacts(state?.guards),...(state?.civilians?.length?['Civiles: '+state.civilians.length]:[])]:[]).filter(Boolean);
 }

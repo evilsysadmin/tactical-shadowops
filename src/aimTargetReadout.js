@@ -2,7 +2,7 @@
 const covers={none:'Sin cobertura',partial:'Cobertura parcial',full:'Cobertura total'};
 export function aimTargetReadout(plan,disrupted=false){
  if(!plan)return 'Objetivo no disponible';
- return [plan.hp+' HP',Number.isFinite(plan.distance)?plan.distance.toFixed(1)+' u':'',covers[plan.cover],disrupted?'Desestabilizado esta fase':''].filter(Boolean).join(' · ');
+ return [plan.hp+' HP',Number.isFinite(plan.distance)?plan.distance.toFixed(1)+' u':'',covers[plan.cover],plan.armor?plan.armor+' en el torso':'',disrupted?'Desestabilizado esta fase':''].filter(Boolean).join(' · ');
 }
 export function aimEffectReadout(plan,{unknown=false,disrupted=false}={}){
  if(!plan?.ok)return '';

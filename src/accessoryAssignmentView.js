@@ -31,7 +31,7 @@ export function createAccessoryAssignmentView({anchor,getSim,getIndex,getWallet,
   for(const item of rows){
    const plan=finiteAccessoryPlan(a,key,item.id,wallet,choices,allowed);
    const button=document.createElement('button');button.type='button';button.dataset.assignAccessory=item.id??'none';
-   const suffix=({stock:'Sin unidades libres',unchanged:item.id===null?'Sin accesorio':'Asignado','empty-slot':'Ranura vacía',sealed:'Operación iniciada'}[plan.reason]||'');
+   const suffix=({stock:'Sin unidades libres',unchanged:item.id===null?'Sin accesorio':'Asignado','empty-slot':'Ranura vacía',unfit:'No encaja en una escopeta',sealed:'Operación iniciada'}[plan.reason]||'');
    button.textContent=item.name+(suffix?' · '+suffix:'');button.disabled=!plan.ok;
    button.onclick=()=>{
     const live=getSim(),index=getIndex(),agent=live.state.agents[index],k=getKey(),w=getWallet(),c=getChoices();

@@ -41,7 +41,7 @@ export function drawDoor(g,door,vertical,S,doorTime){
 export function ambientPulse(time,reduced=false){return reduced?.5:.5+.5*Math.sin(time*2.1);}
 // Objective readiness, not a promise that both operatives are already in range.
 export function extractionVisual(sim){
- const ready=sim.state.rescueOnly?sim.state.rescue?.released===true&&sim.state.rescue.hp>0&&sim.state.rescue.leader!==null:sim.state.carrier!==null&&(!sim.level?.requiresIntel||sim.state.intel?.collected===true);
+ const ready=sim.state.eliminateAll?sim.state.guards.every(g=>g.hp<=0):sim.state.rescueOnly?sim.state.rescue?.released===true&&sim.state.rescue.hp>0&&sim.state.rescue.leader!==null:sim.state.carrier!==null&&(!sim.level?.requiresIntel||sim.state.intel?.collected===true);
  return ready?{ready,color:0x70dcb0,edge:0xa7f1cf}:{ready,color:0xb39c68,edge:0xf0cd88};
 }
 export function drawBeacon(g,sim,S,time,reduced=false){
@@ -114,7 +114,7 @@ export function knownObjectiveLabels(sim){
  const s=sim.state;if(s.phase!=='active')return [];
  const labels=[];
  if(s.rescueOnly?!s.rescue?.released:s.carrier===null){
-  labels.push({id:'objective',x:sim.objective.x,y:sim.objective.y,label:s.rescueOnly?'ÚLTIMA UBICACIÓN':'OBJETIVO',color:'#f0c46c'});
+  labels.push({id:'objective',x:sim.objective.x,y:sim.objective.y,label:s.eliminateAll?'ALIJO':s.rescueOnly?'ÚLTIMA UBICACIÓN':'OBJETIVO',color:'#f0c46c'});
  }
  const {ready}=extractionVisual(sim);
  labels.push({id:'exit',x:sim.exit.x,y:sim.exit.y,label:ready?'EXTRACCIÓN LISTA':'EXTRACCIÓN',color:ready?'#a7f1cf':'#f0cd88'});

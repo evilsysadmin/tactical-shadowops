@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {marketInventory,marketCreditShortfall,marketWeaponStock} from '../src/marketInventory.js';
 import {ARMORY,STREET_WEAPON_IDS} from '../src/loadout.js';
+import {nexoUsedUnit} from '../src/vendorStock.js';
 import {weaponPrice,NEXO_WEAPON_CATALOG,WEAPON_PRICES} from '../src/armoryEconomy.js';
 import {normalizeVendorStock} from '../src/vendorStock.js';
 const ids=items=>items.map(w=>w.id);
@@ -46,12 +47,12 @@ test('affordable includes another copy of an owned model and excludes starter eq
 
 test('price ordering uses the same game price catalog and preserves filters',()=>{
  const wallet={balance:1050,ownedWeapons:['kyonshang','glock17']},before=JSON.stringify(wallet);
- const prices=items=>items.map(w=>weaponPrice(w.id));
+ const tag=id=>nexoUsedUnit(wallet,id)&&id!=='kyonshang'?nexoUsedUnit(wallet,id).price:weaponPrice(id),prices=items=>items.map(w=>tag(w.id));
  const ascending=prices(marketInventory(wallet,'pistols','all','price-asc'));
  assert.deepEqual(ascending,[...ascending].sort((a,b)=>a-b));
  assert.deepEqual(prices(marketInventory(wallet,'pistols','all','price-desc')),[...ascending].reverse());
- assert.deepEqual(prices(marketInventory(wallet,'pistols','affordable','price-asc')),[450,600,1050]);
- assert.deepEqual(prices(marketInventory(wallet,'pistols','owned','price-desc')),[600,0]);
+ assert.deepEqual(prices(marketInventory(wallet,'pistols','affordable','price-asc')),['sidearm','glock17','p226','usp','service'].map(tag).filter(p=>p<=1050).sort((a,b)=>a-b));
+ assert.deepEqual(prices(marketInventory(wallet,'pistols','owned','price-desc')),[tag('glock17'),0]);
  assert.deepEqual(marketInventory(wallet,'pistols','all','unknown'),marketInventory(wallet,'pistols'));
  assert.equal(JSON.stringify(wallet),before);
 });

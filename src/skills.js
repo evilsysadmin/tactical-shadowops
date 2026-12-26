@@ -7,12 +7,16 @@ import {serviceIdentity} from './operativeIdentity.js';
 export const SKILL_BASE=50,SKILL_CAP=85;
 export const SKILLS=Object.freeze([
  {id:'resistance',name:'Resistencia',effect:'Salud máxima'},
- {id:'marksmanship',name:'Puntería',effect:'Daño de tus disparos'},
+ {id:'marksmanship',name:'Puntería',effect:'Probabilidad de impacto'},
  {id:'stealth',name:'Sigilo',effect:'Velocidad de detección y ruido de derribos'},
  {id:'medicine',name:'Medicina',effect:'Salud recuperada con botiquín y al reanimar'},
  {id:'intelligence',name:'Inteligencia',effect:'Puertas y terminales: más rápido y menos AP'}
 ].map(Object.freeze));
-export const TRAINABLE_ATTRIBUTES=Object.freeze([...SKILLS,Object.freeze({id:'strength',name:'Fuerza',effect:'Capacidad de carga'})]);
+export const TRAINABLE_ATTRIBUTES=Object.freeze([...SKILLS,Object.freeze({id:'strength',name:'Fuerza',effect:'Capacidad de carga'}),Object.freeze({id:'speed',name:'Velocidad',effect:'Orden de actuación en combate'})]);
+// Natural pace of some contracted people; everyone else starts level. The founding pair differ a little,
+// so a quick rival can come between them from the first fights.
+const SPEED_APTITUDES=Object.freeze({Vega:4,Echo:-2,'merc-lince':8,'merc-sable':4});
+export const speedFromCareer=(entry,operative)=>Math.min(SKILL_CAP,SKILL_BASE+(SPEED_APTITUDES[serviceIdentity(operative)]??0)+(attributeTraining(entry).bonuses.speed??0));
 export const strengthFromCareer=entry=>SKILL_BASE+(attributeTraining(entry).bonuses.strength??0);
 // Modest starting aptitudes are authored for individual contracted people,
 // never persisted as earned experience or inferred from reusable seat names.
@@ -31,8 +35,6 @@ export function operativeAptitudes(operative){
 }
 export const baseSkills=operative=>Object.fromEntries(SKILLS.map(({id})=>[id,SKILL_BASE+(operativeAptitudes(operative)[id]??0)]));
 const value=v=>Number.isFinite(v)?Math.max(0,Math.min(100,v)):SKILL_BASE;
-// +12% damage at 80 Puntería.
-export const damageFactor=skills=>1+(value(skills?.marksmanship)-SKILL_BASE)/250;
 // Detection builds 12% slower at 80 Sigilo.
 export const detectionFactor=skills=>1-(value(skills?.stealth)-SKILL_BASE)/250;
 // Trained stealth reduces the noise of close-quarters takedowns; recruits retain baseline.
@@ -70,7 +72,7 @@ export function attributeTraining(entry){
 }
 export function attributeUpgradeQuote(entry,id,operative){
  if(!TRAINABLE_ATTRIBUTES.some(s=>s.id===id))return {ok:false,reason:'unknown',cost:0};
- const value=id==='strength'?strengthFromCareer(entry):skillsFromTotals(entry,operative)[id],training=attributeTraining(entry);
+ const value=id==='strength'?strengthFromCareer(entry):id==='speed'?speedFromCareer(entry,operative):skillsFromTotals(entry,operative)[id],training=attributeTraining(entry);
  const cost=value<60?15:value<75?25:40;
  if(value>=SKILL_CAP)return {ok:false,reason:'cap',cost:0,value};
  const ok=Number.isSafeInteger(entry?.xp)&&entry.xp-training.spent>=cost;

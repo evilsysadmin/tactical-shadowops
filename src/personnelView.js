@@ -82,6 +82,7 @@ export function createPersonnelView(el,read,actions){
  const make=(row,fallen)=>{
   const doc=dialog.ownerDocument,article=doc.createElement('article');
   article.className='personnel-file';article.dataset.serviceId=row.serviceId;
+  if(row.reserve)article.classList.add('personnel-reserve-file');
   const title=doc.createElement('h4'),stamp=doc.createElement('small'),career=doc.createElement('p'),origin=doc.createElement('p');
   const identity=personnelIdentity(row);title.textContent=identity.name;
   stamp.textContent=fallen?'CAÍDO':row.reserve?'EN RESERVA':'EN SERVICIO';
@@ -136,13 +137,46 @@ export function createPersonnelView(el,read,actions){
    const quote=actions.quote(profile.id);
    const button=doc.createElement('button');button.type='button';button.className='secondary';
    button.dataset.hireContact=profile.id;button.textContent='Fichar · '+profile.fee+' CR';button.disabled=!quote.ok;
+   // Keep the offer within its dossier, and sign only the exact quote shown.
+   // Opening or cancelling never changes the wallet or roster.
+   const panel=doc.createElement('section'),title=doc.createElement('strong'),terms=doc.createElement('p'),controls=doc.createElement('div');
+   panel.className='personnel-hire-confirm';panel.id='personnel-hire-confirm-'+profile.id;panel.hidden=true;
+   panel.setAttribute('role','group');title.id=panel.id+'-title';panel.setAttribute('aria-labelledby',title.id);
+   title.textContent='Firma con '+profile.alias;controls.className='personnel-hire-actions';
+   const cancel=doc.createElement('button'),sign=doc.createElement('button');
+   cancel.type=sign.type='button';cancel.className='secondary personnel-hire-cancel';sign.className='secondary';
+   cancel.textContent='Cancelar';cancel.dataset.cancelHire=profile.id;sign.dataset.confirmHire=profile.id;
+   controls.append(cancel,sign);panel.append(title,terms,controls);
+   button.setAttribute('aria-controls',panel.id);button.setAttribute('aria-expanded','false');
+   let pending=null;
+   const discard=(focus=false)=>{
+    pending=null;panel.hidden=true;button.hidden=false;button.setAttribute('aria-expanded','false');
+    if(focus&&dialog.open&&file.open)button.focus();
+   };
+   file.addEventListener('toggle',()=>{if(!file.open)discard();});
+   cancel.onclick=()=>discard(true);
    button.onclick=()=>{
-    if(!actions.confirm('¿Fichar a '+profile.alias+' por '+quote.cost+' CR? Entrará en reserva.'))return;
-    const result=actions.hire(profile.id,quote);
+    if(!dialog.open||!file.open||pending)return;
+    const current=actions.quote(profile.id);
+    if(!current.ok){
+     render(profile.id,'No se ha fichado ni cobrado. '+recruitmentBlockMessage(current.reason));
+     contacts.querySelector('[data-contact="'+profile.id+'"] summary')?.focus();
+     return;
+    }
+    pending=current;
+    terms.textContent='Entrará en reserva. Saldo tras la firma: '+(current.balance-current.cost)+' CR.';
+    sign.textContent='Firmar · '+current.cost+' CR';
+    panel.hidden=false;button.hidden=true;button.setAttribute('aria-expanded','true');
+    cancel.focus();
+   };
+   sign.onclick=()=>{
+    if(!dialog.open||!file.open||panel.hidden||!pending)return;
+    const expected=pending;discard();
+    const result=actions.hire(profile.id,expected);
     render(profile.id,result.accepted?profile.alias+' entra en reserva · Saldo: '+result.record.balance+' CR':'No se ha fichado ni cobrado. '+recruitmentBlockMessage(result.reason));
     contacts.querySelector('[data-contact="'+profile.id+'"] summary')?.focus();
    };
-   file.append(button);
+   file.append(button,panel);
    if(!quote.ok){
     const reason=doc.createElement('p');reason.className='personnel-origin';reason.dataset.hireUnavailable=profile.id;
     reason.textContent=recruitmentBlockMessage(quote.reason);file.append(reason);
@@ -153,15 +187,21 @@ export function createPersonnelView(el,read,actions){
  };
  function render(openContact,message){
   const {roster,career,wallet}=read(),archive=personnelArchive(roster,career,wallet);
-  const active=el('personnel-active'),fallen=el('personnel-fallen'),status=el('personnel-status');
-  active.replaceChildren();fallen.replaceChildren();renderContacts(wallet,openContact);
+  const active=el('personnel-active'),reserve=el('personnel-reserve'),fallen=el('personnel-fallen'),status=el('personnel-status');
+  active.replaceChildren();reserve.replaceChildren();fallen.replaceChildren();renderContacts(wallet,openContact);
   if(!archive){status.textContent='Registro de personal no disponible. Revisa el guardado.';}
   else{
-   const reserves=archive.active.filter(row=>row.reserve).length;
-   status.textContent=(message?message+' · ':'')+(archive.active.length-reserves)+' en servicio · '+reserves+' en reserva · '+archive.fallen.length+' bajas registradas';
-   active.append(...archive.active.map(row=>make(row,false)));
-   if(archive.fallen.length)fallen.append(...archive.fallen.map(row=>make(row,true)));
-   else fallen.textContent='No hay bajas registradas.';
+   const deployed=archive.active.filter(row=>!row.reserve),reserves=archive.active.filter(row=>row.reserve);
+   status.textContent=(message?message+' · ':'')+deployed.length+' en servicio · '+reserves.length+' en reserva · '+archive.fallen.length+' bajas registradas';
+   const renderGroup=(container,rows,empty,isFallen=false)=>{
+    if(rows.length)container.append(...rows.map(row=>make(row,isFallen)));
+    else{
+     const note=dialog.ownerDocument.createElement('p');note.className='personnel-empty';note.textContent=empty;container.append(note);
+    }
+   };
+   renderGroup(active,deployed,'No hay operativos en servicio.');
+   renderGroup(reserve,reserves,'Todavía no tienes operativos en reserva.');
+   renderGroup(fallen,archive.fallen,'No hay bajas registradas.',true);
   }
  }
  return {open(){render();dialog.showModal();}};

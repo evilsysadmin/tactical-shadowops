@@ -15,7 +15,7 @@ test('equipped game accessory uses the same stats in preview, committed action a
  assert.equal(s.armoryAccessory(0,'primary',null,[]).reason,'sealed');
 });
 test('fictional optic changes effective profile while baseline stays intact',()=>{
- const s=makeSim(MAP,{mode:'turns'}),a=s.state.agents[0],base=weaponDefinition(a.loadout.weapon);
+ const s=makeSim(MAP,{mode:'turns'}),a=s.state.agents[0],base=weaponDefinition(a.loadout.weapon);s.state.combatRollSeed=11848;
  assert.ok(s.armoryAccessory(0,'primary','optic',['optic']).ok);
  assert.deepEqual(activeWeapon(a.loadout),effectiveAccessoryStats(base,'optic'));
  a.x=2.5;a.y=4.5;

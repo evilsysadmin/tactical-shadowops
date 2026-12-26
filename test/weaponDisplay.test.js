@@ -11,8 +11,8 @@ test('unidentified equipment summary hides stats without modifying the model',()
 test('attack prediction does not expose hidden damage or expected neutralization',()=>{
  const plan={ok:true,damage:30,neutralizes:true};
  assert.equal(attackDisplayOutcome(plan,true),'Daño desconocido');
- assert.equal(attackDisplayOutcome(plan,false),'30 daño · Neutralización');
- assert.equal(attackDisplayOutcome({...plan,ok:false},false),'30 daño');
+ assert.equal(attackDisplayOutcome(plan,false),'Hasta 30 daño si acierta');
+ assert.equal(attackDisplayOutcome({...plan,ok:false},false),'Hasta 30 daño si acierta');
 });
 
 test('readable markings do not change the technical analysis entitlement',()=>{

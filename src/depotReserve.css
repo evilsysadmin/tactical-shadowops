@@ -62,3 +62,26 @@
  #squad-stock #stock-list .depot-reserve-cell .depot-expose{opacity:0;transition:opacity .12s;}
  #squad-stock #stock-list .depot-reserve-cell:is(:hover,:focus-within) .depot-expose,#squad-stock #stock-list .depot-expose[aria-expanded=true]{opacity:1;}
 }
+/* The whole room in one look: a single-line header, and the painted scene as
+   large as the window allows without scrolling. */
+@media(min-width:900px) and (min-height:620px){
+ #squad-stock[open]{--room:min(100vw - 40px,2400px,(100dvh - 84px)*2.5);padding:0 12px 16px;}
+ #squad-stock #stock-list .depot-rack-scene{margin-top:max(0px,(100dvh - 84px - var(--room)*.4)*.4);}
+ #squad-stock .market-heading,#squad-stock .depot-intro,#squad-stock #stock-list{max-width:var(--room);}
+ #squad-stock .market-heading{align-items:center;height:56px;box-sizing:border-box;margin-bottom:8px;padding:0;border-bottom:0;background:#171f19;box-shadow:0 1px #77756166;}
+ #squad-stock .market-heading small{display:none;}
+ #squad-stock #stock-title{margin:0;font:400 1.5rem/1 'Depot Stencil',Impact,sans-serif;letter-spacing:.03em;color:#e6cf98;white-space:nowrap;}
+ #squad-stock #stock-title{width:330px;}
+ #squad-stock .market-heading form{margin:0;}
+ #squad-stock .market-heading form button{min-height:38px;margin:0;padding:6px 18px;border:0;border-radius:1px;background:linear-gradient(100deg,#d8caa0,#c9b887);color:#231c14;font:400 1rem/1.2 'Depot Marker','Comic Sans MS',cursive;}
+ #squad-stock .market-heading form button:is(:hover,:focus-visible){background:#f0e2b6;outline:2px solid #f3d9a1;outline-offset:2px;}
+ #squad-stock .depot-intro{position:relative;z-index:7;box-sizing:border-box;height:56px;margin-block:-64px 8px;padding:0 130px 0 342px;display:flex;align-items:center;font-size:.86rem;line-height:1.25;pointer-events:none;}
+ /* Both plaques stand on the floor of the room, side by side. */
+ #squad-stock #stock-list .depot-reserve,#squad-stock #stock-list .depot-reserve[data-rack-materials=ready]{height:0;margin:0;}
+ #squad-stock #stock-list .depot-reserve .depot-reserve-heading,#squad-stock #stock-list .depot-reserve[data-rack-materials=ready] .depot-reserve-heading{position:absolute;right:calc(50% + 8px);bottom:12px;margin:0;}
+ #squad-stock #stock-list #depot-shelf-weapons[data-inspection-mode=idle]{position:relative;z-index:3;height:0;overflow:visible;}
+ #squad-stock #stock-list #depot-shelf-weapons[data-inspection-mode=idle] .depot-inspection-prompt{display:none;}
+ #squad-stock #stock-list #depot-shelf-weapons[data-inspection-mode=idle] .depot-inspection-toolbar{position:absolute;left:calc(50% + 8px);bottom:12px;padding:0;}
+ #squad-stock #stock-list .depot-reserve[hidden]~#depot-shelf-weapons[data-inspection-mode=idle] .depot-inspection-toolbar{left:50%;transform:translateX(-50%);}
+ #squad-stock .depot-reserve[open] .depot-reserve-body{inset:68px 0 16px;max-height:calc(100dvh - 84px);}
+}

@@ -1,28 +1,36 @@
+import {readPlayerNotes,newPlayerNotes} from './playerReleaseNotes.js';
+import {PLAYER_RELEASE_JOURNAL} from './playerReleaseJournal.js';
 // Compare the running bundle to the published release, not to repository main.
 export const RELEASE_CHECK_INTERVAL=120000;
 export const RELEASE_FOCUS_COOLDOWN=15000;
 export function validReleaseSha(value){return typeof value==='string'&&/^[a-f0-9]{40}$/.test(value);}
-export async function readPublishedRelease(request=fetch){
+export async function readPublishedReleaseDetails(request=fetch,running){
  try{
   const response=await request('./release.json',{cache:'no-store',credentials:'same-origin',redirect:'error',signal:AbortSignal.timeout(8000)});
   if(!response.ok)return null;
   const receipt=await response.json();
-  return validReleaseSha(receipt?.source_sha)?receipt.source_sha:null;
+  if(!validReleaseSha(receipt?.source_sha))return null;
+  const sha=receipt.source_sha;
+  const notes=sha===running?[]:await readPlayerNotes(receipt,request);
+  return {sha,notes};
  }catch{return null;}
 }
-export function createReleaseMonitor({running,read=readPublishedRelease,onUpdate=()=>{},onStatus=()=>{},visible=()=>true,now=()=>Date.now()}){
+export async function readPublishedRelease(request=fetch){return (await readPublishedReleaseDetails(request))?.sha??null;}
+export function createReleaseMonitor({running,read=()=>readPublishedReleaseDetails(fetch,running),onUpdate=()=>{},onStatus=()=>{},visible=()=>true,now=()=>Date.now()}){
  let pending=false,stopped=false,last=-Infinity,lastSuccess=-Infinity,dismissed=null,latest=null;
  async function check({periodic=false}={}){
   if(stopped||pending||!validReleaseSha(running)||!visible()||now()-last<RELEASE_FOCUS_COOLDOWN||periodic&&now()-lastSuccess<RELEASE_CHECK_INTERVAL)return;
   pending=true;last=now();onStatus('checking');
   try{
-   const sha=await read();
+   const result=await read();
+   const sha=typeof result==='string'?result:result?.sha;
+   const notes=typeof result==='object'&&Array.isArray(result?.notes)?result.notes:[];
    if(stopped)return;
    if(!validReleaseSha(sha)){onStatus('unavailable');return;}
    onStatus(sha===running?'current':'newer',sha);
    lastSuccess=now();
    latest=sha===running?null:sha;
-   onUpdate(latest&&latest!==dismissed?latest:null);
+   onUpdate(latest&&latest!==dismissed?latest:null,notes);
   }catch{if(!stopped)onStatus('unavailable');}finally{pending=false;}
  }
  return {check,dismiss(){dismissed=latest;onUpdate(null);},stop(){stopped=true;}};
@@ -36,7 +44,24 @@ export function mountReleaseNotice(running,doc=document,win=window,{managed=fals
  doc.documentElement.dataset.sourceSha=running;
  const notice=doc.createElement('aside');notice.id='release-notice';notice.hidden=true;notice.setAttribute('aria-label','Actualización de Tactical ShadowOps');
  const message=doc.createElement('div'),heading=doc.createElement('strong'),detail=doc.createElement('small');
- heading.textContent='Nueva versión disponible';detail.setAttribute('role','status');message.append(heading,detail);
+ heading.textContent='Nueva versión disponible';detail.setAttribute('role','status');
+ const changes=doc.createElement('div');changes.className='release-changes';changes.hidden=true;
+ const label=doc.createElement('span');label.className='release-changes-label';label.textContent='Qué hay de nuevo';
+ const preview=doc.createElement('ul'),more=doc.createElement('details'),summary=doc.createElement('summary'),rest=doc.createElement('ul');
+ summary.textContent='Más novedades';more.append(summary,rest);changes.append(label,preview,more);
+ message.append(heading,changes,detail);
+ let renderedSha=null;
+ function renderChanges(sha,notes=[]){
+  const fresh=newPlayerNotes(notes,PLAYER_RELEASE_JOURNAL);
+  changes.hidden=!fresh.length;
+  if(renderedSha!==sha){more.open=false;renderedSha=sha;}
+  const rows=list=>list.map(row=>{const li=doc.createElement('li');li.textContent=row.text;li.dataset.kind=row.kind;return li;});
+  preview.replaceChildren(...rows(fresh.slice(0,3)));
+  rest.replaceChildren(...rows(fresh.slice(3)));
+  more.hidden=fresh.length<=3;
+  summary.textContent='Más novedades ('+Math.max(0,fresh.length-3)+')';
+ }
+
  const update=doc.createElement('button');update.type='button';update.textContent='Actualizar';
  const later=doc.createElement('button');later.type='button';later.textContent='Más tarde';
  notice.append(message,update,later);
@@ -47,9 +72,9 @@ export function mountReleaseNotice(running,doc=document,win=window,{managed=fals
  const monitor=createReleaseMonitor({running,visible:()=>!doc.hidden,onStatus:(status,sha)=>{
   doc.documentElement.dataset.releaseCheck=status;
   if(sha)doc.documentElement.dataset.publishedSha=sha;
- },onUpdate:sha=>{
+ },onUpdate:(sha,notes)=>{
   notice.hidden=!sha;
-  if(sha)detail.textContent=running.slice(0,7)+' → '+sha.slice(0,7)+' · Recarga cuando te convenga.';
+  if(sha){renderChanges(sha,notes);detail.textContent=running.slice(0,7)+' → '+sha.slice(0,7)+' · Recarga cuando te convenga.';}
  }});
  update.addEventListener('click',()=>{
   if(notice.hidden)return;

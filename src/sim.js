@@ -39,7 +39,7 @@ import {attackProtection,destinationProtection} from './cover.js';
 import {chooseCover} from './findCover.js';
 import {bestCoverSpot,shelterAt} from './coverSpot.js';
 import {COVER_ME,guardPinned} from './coverMe.js';
-import {MELEE,meleeOdds,resolveMelee} from './melee.js';
+import {MELEE,BRAWL,meleeOdds,resolveMelee,brawlOdds,resolveBrawl} from './melee.js';
 import {reflexFactor,paceFactor} from './enemyRanks.js';
 import {initiativeOrder,initiativeLine,guardActs,guardSlot} from './initiative.js';
 import {CIVILIAN,CIVILIAN_ITEMS,createCivilians,validCivilians,stepCivilians,scareCivilian} from './civilians.js';
@@ -766,9 +766,46 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   const a=selectedAgent();if(!order(plan.spot.x,plan.spot.y))return false;
   a.strike=target;return true;
  }
+ // The rival already knows: close in if needed and hit it. Null while it can
+ // still be taken down, so the two orders never compete.
+ function previewBrawl(target){
+  const a=selectedAgent(),g=state.guards[target];
+  if(!turnMode||!a||a.hp<=0||!g||g.hp<=0||g.outside||state.phase!=='active')return null;
+  if(!(g.engaged||g.mode==='combat'||g.mode==='suspect'||sees(g,a)))return null;
+  const base={ap:BRAWL.ap,moveAp:0,guard:target,spot:null,...brawlOdds(a,g,!!armorOf(g))},fail=(reason,extra={})=>({...base,ok:false,reason,...extra});
+  if(a.hack||a.dragging!=null||a.carrying!=null)return fail('busy');
+  if(!ready()||!canOrderMove())return fail('phase');
+  if(dist(a,g)<=TAKEDOWN_RANGE&&sight(g,a))return a.ap<BRAWL.ap?fail('budget'):{...base,ok:true,reason:null};
+  let best=null,price=Infinity;
+  for(let i=0;i<8;i++){
+   const angle=i*Math.PI/4,p={x:g.x+Math.cos(angle)*.85,y:g.y+Math.sin(angle)*.85};if(!clearTravel(p,p)||!sight(g,p))continue;
+   const plan=previewMove(p.x,p.y);if(!plan||!plan.ok&&plan.reason!=='budget')continue;
+   const ap=plan.ap+BRAWL.ap;price=Math.min(price,ap);if(plan.ok&&ap<=a.ap&&(!best||ap<best.ap))best={...base,ok:true,reason:null,ap,moveAp:plan.ap,spot:p};
+  }
+  return best??(Number.isFinite(price)?fail('budget',{ap:price}):fail('blocked'));
+ }
+ function brawl(target){
+  const plan=previewBrawl(target);if(!plan?.ok)return false;
+  const a=selectedAgent(),g=state.guards[target];
+  if(plan.spot){if(!order(plan.spot.x,plan.spot.y))return false;a.brawl=target;return true;}
+  if(!spend(a,BRAWL.ap))return false;
+  state.turn.stage='action';state.turn.remaining=.3;a.route=[];a.waypoints=[];a.target=null;clearHold(a);a.angle=Math.atan2(g.y-a.y,g.x-a.x);unhide(a);blowCover(a,'has dado la cara.');
+  if(!Number.isSafeInteger(state.combatRollSeed))state.combatRollSeed=Math.floor(Math.random()*4294967296);
+  state.scuffles=(state.scuffles||0)+1;
+  const {hit,damage}=resolveBrawl(plan,state.combatRollSeed,state.shotCount*31+state.scuffles),name=g.profile?.name??'El rival',before=g.hp;
+  g.hp=Math.max(0,g.hp-damage);a.record.damageDealt+=before-g.hp;emitNoise(a,MELEE.scuffle,'takedown',g);
+  if(g.hp===0){g.mode='down';g.route=[];g.engaged=false;g.lastSeen=null;g.downSpot={x:g.x,y:g.y};delete g.fleeing;state.neutralized++;a.record.neutralizations++;notify(a.name+': '+name+' cae a golpes.');return true;}
+  g.alerted=true;g.engaged=true;g.mode='combat';g.route=[];g.lastSeen={x:a.x,y:a.y};g.angle=Math.atan2(a.y-g.y,a.x-g.x);state.compromised=true;
+  notify(a.name+(hit?': golpe a '+name+' · −'+damage+' de salud.':': '+name+' esquiva el golpe.'));return true;
+ }
  // The walk is over: strike, unless something changed on the way.
  function resolveStrikes(){
   for(const a of state.agents){
+   if(Number.isInteger(a.brawl)&&!a.route.length&&ready()){
+    const target=a.brawl,keep=state.selected;delete a.brawl;state.selected=state.agents.indexOf(a);
+    const plan=previewBrawl(target);if(!plan?.ok||plan.spot||!brawl(target))notify(a.name+': no ha llegado a golpear.');
+    state.selected=keep;continue;
+   }
    if(!Number.isInteger(a.strike)||a.route.length||!ready())continue;
    const target=a.strike,index=state.agents.indexOf(a);delete a.strike;
    if(previewTakedown(index)?.guard!==target||!takedown(index))notify(a.name+': derribo cancelado, el rival ya no está desprevenido.');
@@ -1673,6 +1710,6 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   notify('Retirada ordenada. Operación abandonada.');
   return true;
  }
-  api={runner:()=>{const g=turnMode?state.guards.find(o=>o.hp>0&&Number.isInteger(o.fleeing)):null;return g?{guard:g,to:state.guards[g.fleeing]}:null;},initiative:()=>initiativeLine(state.turn),previewStrike,strike,alarmRunner,previewIntimidate,intimidate,abortMission,previewUndo,undo,previewRescue,escortRescue,previewRescueTreatment,treatRescue,previewCarry,carry,previewRevive,revive,previewVent,crawl,previewDisguise,disguise,previewSmoke,throwSmoke,smokeBlocks,currentWatch,previewSearch,searchBody,previewLootAccessory,useLootAccessory,previewLootWeapon,useLootWeapon,previewRestoreStowed,restoreStowed,previewDiscardLoot,discardLoot,previewTransferLoot,transferLoot,previewContainerMove,moveContainerItem,snapshot,restore:snap=>{undoStack=[];return restore(snap);},previewHide,hide,lightAt,cameraPowered,guardFlashlight,detectRange,state,geometry,previewHack,hack,previewCameraShot,shootCamera,previewCameraJam,jamCamera,previewTakedown,takedown,previewLure,throwLure,previewDrag,drag,order,tick,path,sight,sees,objective,exit,cell,w,h,selection,select,toggleCrouch,stop,doorAt,doors,opaque,canReachDoor,interactDoor,doorTime,attack,clearTravel,smoothRoute,hold,release,endTurn,movementWindow,canOrderMove,previewMove,reachableSamples,previewFindCover,findCover,previewCoverAt,previewCoverMe,coverMe,previewSubdue,subdue,previewFrisk,frisk,previewAttack,previewAimedAttack,aimedAttack,previewDestinationProtection,toggleOverwatch,previewReload,reload,previewEquip,equip,previewMedkit,useMedkit,canConfigureArmory,armoryEquip,armoryAccessory,sealDeployment};
+  api={runner:()=>{const g=turnMode?state.guards.find(o=>o.hp>0&&Number.isInteger(o.fleeing)):null;return g?{guard:g,to:state.guards[g.fleeing]}:null;},initiative:()=>initiativeLine(state.turn),previewStrike,strike,previewBrawl,brawl,alarmRunner,previewIntimidate,intimidate,abortMission,previewUndo,undo,previewRescue,escortRescue,previewRescueTreatment,treatRescue,previewCarry,carry,previewRevive,revive,previewVent,crawl,previewDisguise,disguise,previewSmoke,throwSmoke,smokeBlocks,currentWatch,previewSearch,searchBody,previewLootAccessory,useLootAccessory,previewLootWeapon,useLootWeapon,previewRestoreStowed,restoreStowed,previewDiscardLoot,discardLoot,previewTransferLoot,transferLoot,previewContainerMove,moveContainerItem,snapshot,restore:snap=>{undoStack=[];return restore(snap);},previewHide,hide,lightAt,cameraPowered,guardFlashlight,detectRange,state,geometry,previewHack,hack,previewCameraShot,shootCamera,previewCameraJam,jamCamera,previewTakedown,takedown,previewLure,throwLure,previewDrag,drag,order,tick,path,sight,sees,objective,exit,cell,w,h,selection,select,toggleCrouch,stop,doorAt,doors,opaque,canReachDoor,interactDoor,doorTime,attack,clearTravel,smoothRoute,hold,release,endTurn,movementWindow,canOrderMove,previewMove,reachableSamples,previewFindCover,findCover,previewCoverAt,previewCoverMe,coverMe,previewSubdue,subdue,previewFrisk,frisk,previewAttack,previewAimedAttack,aimedAttack,previewDestinationProtection,toggleOverwatch,previewReload,reload,previewEquip,equip,previewMedkit,useMedkit,canConfigureArmory,armoryEquip,armoryAccessory,sealDeployment};
  return api;
 }

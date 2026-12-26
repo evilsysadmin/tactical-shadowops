@@ -418,7 +418,8 @@ try{
  assert.ok(Number(await page.locator('#game').getAttribute('data-visible-guards'))<4,'initial contact does not reveal the whole guard roster');
  // Wide mode is the default; use nearly all horizontal space on real desktop widths.
  await page.locator('#open-stock-selection').click();assert.ok(await page.locator('#squad-stock').isVisible());assert.equal(await page.locator('#stock-list [data-stock-item="kyonshang"]').count(),1);const starterStock=page.locator('#stock-list [data-stock-item="kyonshang"]');
- assert.ok(await page.locator('.depot-inspection-prompt').isVisible(),'rack is the default inventory, not duplicate tiles');
+ assert.equal(await page.locator('#depot-shelf-weapons').getAttribute('data-inspection-mode'),'idle','rack is the default inventory, not duplicate tiles');
+ if((page.viewportSize()?.width??0)>=900)assert.ok(await page.locator('#squad-stock').evaluate(node=>node.scrollHeight<=node.clientHeight+1),'the whole store room fits the window');
  assert.ok(await starterStock.isHidden());
  await page.locator('.depot-list-toggle').click();
  assert.ok(await starterStock.isVisible());
@@ -514,7 +515,7 @@ try{
  assert.ok(await page.locator('.depot-inline-editor').isVisible(),'clicking the actual station plaque opens editing');
  await page.locator('.depot-inline-editor').getByRole('button',{name:'Terminar edición',exact:true}).click();
  assert.ok(await page.locator('button[data-depot-station="weapons"]').evaluate(node=>node===document.activeElement));
- assert.ok(await page.locator('.depot-inspection-prompt').isVisible());await page.getByRole('button',{name:'Cerrar almacén'}).click();
+ assert.equal(await page.locator('#depot-shelf-weapons').getAttribute('data-inspection-mode'),'idle');await page.getByRole('button',{name:'Cerrar almacén'}).click();
  await enterBriefing();await prepare(page);assert.ok(await page.locator('#briefing-0').isVisible());assert.ok(await page.locator('#briefing-1').isVisible());assert.ok(await page.locator('#squad-hud').isHidden());for(const i of [0,1]){await page.locator('#briefing-'+i+' .op-badge canvas').waitFor({state:'visible'});await page.waitForFunction(i=>document.querySelector('#briefing-'+i+' .op-badge canvas')?.dataset.portraitArt==='illustrated',i);assert.equal(await page.locator('#portrait-'+i).getAttribute('data-portrait-art'),'illustrated');assert.match(await page.locator('#briefing-kit-'+i).textContent(),/Botiquines: 1/);}
  await prepare(page);await page.locator('#briefing-0').click();await page.locator('#dossier-tab-stats').click();
  assert.ok(await page.locator('#operative-dossier').isVisible());assert.equal(await page.locator('#operative-dossier').getAttribute('data-panel'),'stats');assert.ok(await page.locator('#dossier-character-stats').isVisible());assert.ok(await page.locator('#dossier-magazine').isHidden());

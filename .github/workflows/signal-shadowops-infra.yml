@@ -6,7 +6,7 @@ on:
     branches: [main]
 
 # No checkout or execution of triggering source. Infra independently admits
-# the exact current green main push and immutable artifact.
+# the exact green main push, lineage and immutable artifact.
 permissions:
   contents: read
 
@@ -23,8 +23,7 @@ jobs:
       github.event.workflow_run.path == '.github/workflows/ci.yml' &&
       github.event.workflow_run.event == 'push' &&
       github.event.workflow_run.head_branch == 'main' &&
-      github.event.workflow_run.conclusion == 'success' &&
-      github.event.workflow_run.head_sha == github.sha
+      github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
@@ -42,22 +41,31 @@ jobs:
           fi
           # No checkout: privileged workflow_run executes only this trusted workflow.
           # Release is a wakeup, not publication or provisioning; Infra serializes delivery and
-          # independently verifies current source, exact CI, artifact and live state.
+          # independently verifies source ancestry, exact CI, artifact and live state.
           tmp="$(mktemp -d)"
           trap 'rm -rf -- "$tmp"' EXIT
           transient() {
             grep -Eq '^gh: .*\(HTTP (429|502|503|504)\)[[:space:]]*$' "$tmp/err"
           }
           for attempt in 1 2 3 4 5; do
-            # Recheck source on EVERY attempt; never retry an obsolete signal.
+            # Recheck source lineage on EVERY attempt, including a retry.
             if current="$(GH_TOKEN="$SOURCE_READ_TOKEN" gh api repos/evilsysadmin/tactical-shadowops/commits/main --jq .sha 2>"$tmp/err")"; then
               [[ "$current" =~ ^[a-f0-9]{40}$ ]]
               if [[ "$current" != "$SOURCE_SHA" ]]; then
-                echo "TACTICAL_STAGING_SIGNAL_SUPERSEDED source=$SOURCE_SHA"
-                exit 0
+                if ancestor="$(GH_TOKEN="$SOURCE_READ_TOKEN" gh api "repos/evilsysadmin/tactical-shadowops/compare/$SOURCE_SHA...$current?per_page=1" --jq ".status == \"ahead\" and .ahead_by > 0 and .behind_by == 0 and .base_commit.sha == \"$SOURCE_SHA\" and .merge_base_commit.sha == \"$SOURCE_SHA\"" 2>"$tmp/err")"; then
+                  [[ "$ancestor" == true ]] || { echo 'TACTICAL_STAGING_SOURCE_LINEAGE_REJECTED' >&2; exit 1; }
+                else
+                  rc=$?
+                  cat "$tmp/err" >&2
+                  if ! transient || (( attempt == 5 )); then exit "$rc"; fi
+                  delay=$(( (1 << attempt) + RANDOM % 3 ))
+                  echo "GITHUB_UPSTREAM_RETRY attempt=$attempt delay_seconds=$delay" >&2
+                  sleep "$delay"
+                  continue
+                fi
               fi
               if GH_TOKEN="$INFRA_ACTIONS_TOKEN" gh workflow run tactical-staging.yml \
-                --repo evilsysadmin/shadowops-infra --ref main -f mode=release >"$tmp/out" 2>"$tmp/err"; then
+                --repo evilsysadmin/shadowops-infra --ref main -f mode=release -f "source_sha=$SOURCE_SHA" >"$tmp/out" 2>"$tmp/err"; then
                 cat "$tmp/out"
                 cat "$tmp/err" >&2
                 echo "TACTICAL_STAGING_WAKEUP_REQUESTED source_sha=$SOURCE_SHA"

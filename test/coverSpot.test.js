@@ -23,3 +23,11 @@ test('open floor is not cover and an unaffordable object says so',()=>{
  const sim=make();assert.equal(sim.previewCoverAt(7.5,2.5,[]),null);assert.equal(sim.previewCoverAt(NaN,1,[]),null);
  sim.state.agents[0].ap=1;sim.state.agents[0].x=1.5;assert.equal(sim.previewCoverAt(5.5,3.5,sim.state.guards).reason,'far');
 });
+test('walls and corners are cover too, by pointing at them or at the floor beside them',()=>{
+ // A pillar at (6,3): solid wall in the open.
+ const PILLAR=ROOM.map((r,y)=>y===3?'#.....#....#':r),s=makeSim(PILLAR,{mode:'turns',thinWalls:[],vents:[],furniture:[],objectiveTile:{x:10,y:5},exitTile:{x:1,y:1},patrols:[[[9,3]]]});
+ Object.assign(s.state.agents[0],{x:3.5,y:1.5});Object.assign(s.state.agents[1],{x:1.5,y:5.5});Object.assign(s.state.guards[0],{x:9.5,y:3.5,angle:0});s.state.selected=0;
+ const wall=s.previewCoverAt(6.5,3.5,s.state.guards);assert.equal(wall.ok,true);assert.equal(wall.x,5.5);assert.match(coverLabel(wall),/^Cubrirse tras la pared · total/);
+ const floor=s.previewCoverAt(5.5,3.5,s.state.guards);assert.equal(floor.ok,true);assert.deepEqual([floor.x,floor.y],[5.5,3.5]);assert.deepEqual(floor.object,{x:6.5,y:3.5,wall:true});
+ assert.equal(s.previewCoverAt(7.5,3.5,s.state.guards),null,'the exposed side is just floor');assert.equal(s.previewCoverAt(6.5,3.5,[]),null,'without a rival in view a wall is just a wall');
+});

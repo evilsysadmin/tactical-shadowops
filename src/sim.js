@@ -37,7 +37,7 @@ import {guardShaken,consumePatrolHesitation} from './guardMorale.js';
 import {alertedByNoise,guardFireRange,mustHalt,HALT_NOTICE,COMBAT_HALT_NOTICE} from './guardAlert.js';
 import {attackProtection,destinationProtection} from './cover.js';
 import {chooseCover} from './findCover.js';
-import {bestCoverSpot} from './coverSpot.js';
+import {bestCoverSpot,shelterAt} from './coverSpot.js';
 import {COVER_ME,guardPinned} from './coverMe.js';
 import {reflexFactor,paceFactor} from './enemyRanks.js';
 import {initiativeOrder,initiativeLine,guardActs,guardSlot} from './initiative.js';
@@ -416,20 +416,33 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   state.turn.stage='action';state.turn.remaining=.3;state.selected=plan.partner;
   notify(p.name+' cubre a '+a.name+'. '+(plan.pinned.length>1?plan.pinned.length+' rivales clavados':'Rival clavado')+' en su posición.');return true;
  }
- // Pointing at furniture means "get behind that". Null when it is not furniture.
+ // Pointing at something solid means "get behind that": furniture, a wall or a
+ // corner. Floor right beside them counts when it hides from everyone in view.
+ // Null when there is nothing to hide behind.
  function previewCoverAt(x,y,knownGuards=[]){
   if(!turnMode||!canOrderMove()||!Number.isFinite(x)||!Number.isFinite(y))return null;
-  const tx=Math.floor(x),ty=Math.floor(y);if(cell(tx,ty)!=='F')return null;
-  const a=selectedAgent(),frame=furniture.find(f=>f.x===tx&&f.y===ty)?.frame??null,object={x:tx+.5,y:ty+.5};
-  const threats=knownGuards.filter(g=>state.guards.includes(g)&&g.hp>0),options=[];let far=false;
-  if(dist(a,object)<=1.05)options.push({x:a.x,y:a.y,ap:0});
-  for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){
-   const p={x:object.x+dx,y:object.y+dy};if(cell(tx+dx,ty+dy)==='#'||!clearTravel(p,p))continue;
+  const tx=Math.floor(x),ty=Math.floor(y),kind=cell(tx,ty),a=selectedAgent(),threats=knownGuards.filter(g=>state.guards.includes(g)&&g.hp>0);
+  const frameAt=o=>furniture.find(f=>f.x===Math.floor(o.x)&&f.y===Math.floor(o.y))?.frame??(cell(Math.floor(o.x),Math.floor(o.y))==='F'?null:'wall');
+  if(kind!=='F'&&kind!=='#'){
+   if(!threats.length||doorAt(tx,ty))return null;
+   const p=resolveDestination(x,y);if(!p)return null;
+   const object=shelterAt(geometry,p);if(!object||destinationProtection(geometry,p,threats,Infinity).exposed)return null;
+   const plan=previewMove(p.x,p.y);if(!plan?.ok)return null;
+   const best=bestCoverSpot(geometry,threats,[{...p,ap:plan.ap}]);
+   return best?{ok:true,reason:null,...best,frame:object.wall?'wall':frameAt(object),object}:null;
+  }
+  if(kind==='#'&&!threats.length)return null;
+  const object={x:tx+.5,y:ty+.5},frame=kind==='#'?'wall':frameAt(object),options=[];let far=false;
+  if(dist(a,object)<=1.45)options.push({x:a.x,y:a.y,ap:0});
+  for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]){
+   const p={x:object.x+dx,y:object.y+dy};if(cell(tx+dx,ty+dy)==='#'||doorAt(tx+dx,ty+dy)||!clearTravel(p,p))continue;
+   // A corner spot is no use when the thing itself is not what protects.
+   if(dx&&dy&&!threats.length)continue;
    const plan=previewMove(p.x,p.y);
    if(plan?.ok&&dist(plan.destination,p)<.05)options.push({...p,ap:plan.ap});else if(plan?.reason==='budget')far=true;
   }
   const best=bestCoverSpot(geometry,threats,options);
-  if(!best)return {ok:false,reason:far?'far':'no-cover',frame,object};
+  if(!best)return kind==='#'?null:{ok:false,reason:far?'far':'no-cover',frame,object};
   return best.ap?{ok:true,reason:null,...best,frame,object}:{...best,ok:false,reason:'already',frame,object};
  }
  function findCover(knownGuards=[]){

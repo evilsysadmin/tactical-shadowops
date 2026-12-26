@@ -1,7 +1,17 @@
 // "Take cover behind this": pick the best side of a piece of furniture.
 // Only threats the caller already observes may influence the choice.
-import {destinationProtection} from './cover.js';
-const BEHIND=Object.freeze({desk:'tras la mesa',largeDesk:'tras la mesa',crate:'tras la caja',cabinet:'tras el archivador',lowCabinet:'tras el mueble',server:'tras el servidor'});
+import {COVER,destinationProtection} from './cover.js';
+const BEHIND=Object.freeze({desk:'tras la mesa',largeDesk:'tras la mesa',crate:'tras la caja',cabinet:'tras el archivador',lowCabinet:'tras el mueble',server:'tras el servidor',wall:'tras la pared'});
+// What a person standing at p could press against: the nearest solid thing.
+export function shelterAt(geometry,p){
+ let best=null,near=COVER.proximity;
+ for(const o of geometry.obstacles){
+  if(o.vision===false)continue;
+  const x=Math.max(o.x,Math.min(o.x+o.w,p.x)),y=Math.max(o.y,Math.min(o.y+o.h,p.y)),d=Math.hypot(x-p.x,y-p.y);
+  if(d<near){near=d;best={x:Math.min(Math.floor(x),Math.ceil(o.x+o.w)-1)+.5,y:Math.min(Math.floor(y),Math.ceil(o.y+o.h)-1)+.5,wall:o.kind!=='furniture'};}
+ }
+ return best;
+}
 export const coverPhrase=frame=>Object.hasOwn(BEHIND,frame)?BEHIND[frame]:'aquí';
 // options: standable spots around the object, {x,y,ap}; ap 0 is where one is.
 export function bestCoverSpot(geometry,threats,options){

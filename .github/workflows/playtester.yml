@@ -1,0 +1,36 @@
+name: Tactical playtester
+on:
+  schedule:
+    - cron: '17 4 * * *'
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'scripts/playtest*.mjs'
+      - 'test/playtester.test.js'
+      - '.github/workflows/playtester.yml'
+permissions:
+  contents: read
+concurrency:
+  group: tactical-playtester-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  playtest:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Run seeded game sessions
+        run: node scripts/playtest-run.mjs
+      - name: Retain playtest report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tactical-playtest-${{ github.sha }}
+          path: artifacts/playtest.json
+          retention-days: 30
+          if-no-files-found: warn

@@ -13,5 +13,4 @@ export const PLAYER_RELEASE_JOURNAL=Object.freeze([
  {id:'nexo-catalog-shelf-refresh',kind:'new',text:'El Nexo amplía el catálogo de equipamiento y reorganiza las estanterías.'},
  {id:'inspection-bench-presentation',kind:'improvement',text:'El banco de consulta tiene una presentación visual más clara.'},
  {id:'inspection-back-navigation',kind:'fix',text:'Escape vuelve de la inspección al almacén sin cerrar toda la estancia.'},
- {id:'radio-station-scenario',kind:'new',text:'Nueva misión en la estación de radio, con un objetivo distinto.'},
 ]);

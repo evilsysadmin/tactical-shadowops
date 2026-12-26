@@ -1,3 +1,4 @@
+import {normalizeArmor,wearArmor,repairArmor,settleArmor,storeRecoveredArmor} from './squadArmor.js';
 import {normalizeBrokerVisits,buyFromBroker,sellToBroker} from './brokers.js';
 import {companyFromLegacyRoster,validateCompanyRoster,planCompanyDeployment,planCompanyCasualties} from './companyRoster.js';
 import {planCompanyHire,quoteCompanyHire} from './companyHiring.js';
@@ -68,7 +69,8 @@ export function sanitizeEconomy(value,legacyChoices={}){
  const companyCheckpoint=value&&Object.hasOwn(value,'companyCheckpoint')?
   {companyCheckpoint:normalizeCompanyCheckpoint(value.companyCheckpoint)}:{};
  const brokerVisits=normalizeBrokerVisits(value?.brokerVisits,Math.min(issued,count(value?.settled)));
- return {...(brokerVisits?{brokerVisits}:{}),...recruitment,...personnelDeployment,...companyCheckpoint,...(Object.keys(mercenaryWounds).length?{mercenaryWounds}:{}),...(value?.mercenaryFinance?{mercenaryFinance:normalizeAdvanceFinance(value.mercenaryFinance,issued,count(value?.settled))}:{}),...(value?.mercenary?{mercenary:normalizeMercenary(value.mercenary,issued,count(value?.settled))}:{}),...(jammerDeployment?{jammerDeployment}:{}),...roundDeployment,...(deployment?{weaponDeployment:deployment}:{}),weaponInstances:instances.ok?instances.ledger:null,...(recon?{recon}:{}),balance:Number.isSafeInteger(value?.balance)&&value.balance>=0?value.balance:STARTING_CREDITS,issued,settled:Math.min(issued,count(value?.settled)),ownedWeapons:normalizeWeaponLicenses(Object.keys(equipmentUnits.weapons)).filter(id=>Object.hasOwn(equipmentUnits.weapons,id)),...(starterUnitsSold(value?.starterUnitsSold)?{starterUnitsSold:starterUnitsSold(value.starterUnitsSold)}:{}),ownedAccessories:normalizeAccessoryLicenses(Object.keys(equipmentUnits.accessories)),gadgetStock:normalizeGadgetStock(fresh?{jammers:0,vendorJammers:1}:value?.gadgetStock),ammoWarehouse:1,ammoStock,vendorStock:fresh?initialNexoStock():normalizeVendorStock(value?.vendorStock),nexoReputation,nexoSpecialOffer:normalizeSpecialOffer(value?.nexoSpecialOffer),equipmentUnits};
+ const armor=normalizeArmor(value?.armor);
+ return {...(armor.items.length?{armor}:{}),...(brokerVisits?{brokerVisits}:{}),...recruitment,...personnelDeployment,...companyCheckpoint,...(Object.keys(mercenaryWounds).length?{mercenaryWounds}:{}),...(value?.mercenaryFinance?{mercenaryFinance:normalizeAdvanceFinance(value.mercenaryFinance,issued,count(value?.settled))}:{}),...(value?.mercenary?{mercenary:normalizeMercenary(value.mercenary,issued,count(value?.settled))}:{}),...(jammerDeployment?{jammerDeployment}:{}),...roundDeployment,...(deployment?{weaponDeployment:deployment}:{}),weaponInstances:instances.ok?instances.ledger:null,...(recon?{recon}:{}),balance:Number.isSafeInteger(value?.balance)&&value.balance>=0?value.balance:STARTING_CREDITS,issued,settled:Math.min(issued,count(value?.settled)),ownedWeapons:normalizeWeaponLicenses(Object.keys(equipmentUnits.weapons)).filter(id=>Object.hasOwn(equipmentUnits.weapons,id)),...(starterUnitsSold(value?.starterUnitsSold)?{starterUnitsSold:starterUnitsSold(value.starterUnitsSold)}:{}),ownedAccessories:normalizeAccessoryLicenses(Object.keys(equipmentUnits.accessories)),gadgetStock:normalizeGadgetStock(fresh?{jammers:0,vendorJammers:1}:value?.gadgetStock),ammoWarehouse:1,ammoStock,vendorStock:fresh?initialNexoStock():normalizeVendorStock(value?.vendorStock),nexoReputation,nexoSpecialOffer:normalizeSpecialOffer(value?.nexoSpecialOffer),equipmentUnits};
 }
 export function readEconomy(storage){
  const choices=readDeployment(storage);let data=null;
@@ -222,6 +224,7 @@ function settleRun(storage,id,report,contract,sideJobContext,personnelAgents,rec
  if(!rounds.ok)return {accepted:false,record,payment:null};
  const next={...record,...delivery,nexoSpecialOffer:nextSpecialOffer(record,id,report,delivery.nexoReputation),equipmentUnits,weaponInstances:serviced,balance:record.balance+payment.total,settled:id,...(record.mercenaryFinance?{mercenaryFinance:finance.finance}:{}),...(record.mercenary||patron.talked?{mercenary:patron.state}:{}),ammoStock:rounds.stock};delete next.jammerDeployment;delete next.roundDeployment;
  delete next.personnelDeployment;
+ next.armor=storeRecoveredArmor(settleArmor(record.armor,recoverMissingSnapshot?[]:personnelAgents),report.success?report.recoveredArmor:[]);
  if(companyCheckpoint)next.companyCheckpoint=companyCheckpoint;
  // Only a bound contract with a successful extraction supplies new medical evidence.
  // A failed or missing-save settlement must not erase the previous record.
@@ -441,6 +444,14 @@ export function configureEquipmentUnit(storage,serial,next,expected){
  const record=readEconomy(storage),plan=planWeaponConfiguration(record,serial,next,expected);
  if(!plan.accepted||plan.record===record)return plan;
  return writeEconomy(storage,plan.record)?plan:{accepted:false,reason:'storage',record};
+}
+// Who wears which vest, and patching one up. Never during an operation.
+export function changeArmor(storage,action,id,value){
+ const record=readEconomy(storage);if(record.issued>record.settled)return {accepted:false,reason:'deployed',record};
+ const worn=action==='wear'?wearArmor(record.armor,id,value):null;
+ const result=action==='repair'?repairArmor(record,id,value):worn?{accepted:true,record:{...record,armor:worn}}:{accepted:false,reason:'missing',record};
+ if(!result.accepted)return result;
+ return writeEconomy(storage,result.record)?result:{accepted:false,reason:'storage',record};
 }
 export function maintainEquipmentUnit(storage,serial,expectedCondition){
  const record=readEconomy(storage),plan=planMaintenance(record,serial,expectedCondition);

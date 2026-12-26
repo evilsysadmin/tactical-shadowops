@@ -3,6 +3,8 @@ import {nexoUsedUnit} from '../src/vendorStock.js';
 import {createBrowserEvidence} from './browser-evidence.mjs';
 import {chromium} from 'playwright';
 import {spawn} from 'node:child_process';
+import {createHash} from 'node:crypto';
+import {PLAYER_RELEASE_JOURNAL} from '../src/playerReleaseJournal.js';
 import {mkdir} from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import {DEFAULT_SPRITE_BASE,SHEETS,spriteUrl} from '../src/sprites.js';
@@ -151,7 +153,20 @@ try{
  const expectedRelease=process.env.GITHUB_SHA;
  const testRelease=/^[a-f0-9]{40}$/.test(expectedRelease||'');
  const publishedRelease=expectedRelease==='f'.repeat(40)?'e'.repeat(40):'f'.repeat(40);
- if(testRelease)await page.route('**/release.json',route=>route.fulfill({json:{source_sha:publishedRelease}}));
+ if(testRelease){
+  const notes={schema:1,source_sha:publishedRelease,entries:[
+   {id:'smoke-first-note',kind:'new',text:'Novedad de prueba para la escuadra.'},
+   {id:'smoke-second-note',kind:'fix',text:'Corrección de prueba para la escuadra.'},
+   {id:'smoke-third-note',kind:'improvement',text:'Mejora de prueba para la escuadra.'},
+   {id:'smoke-fourth-note',kind:'fix',text:'Detalle adicional de prueba.'},
+   PLAYER_RELEASE_JOURNAL[0]
+  ]};
+  const body=JSON.stringify(notes);
+  await page.route('**/release-notes.json',route=>route.fulfill({contentType:'application/json',body}));
+  await page.route('**/release.json',route=>route.fulfill({json:{source_sha:publishedRelease,files:{
+   'release-notes.json':{bytes:Buffer.byteLength(body),sha256:createHash('sha256').update(body).digest('hex')}
+  }}}));
+ }
  // Deterministic image fixture: the optional hideout does not depend on live R2.
  await page.route('**/hideout-crew.webp',route=>route.fulfill({status:200,contentType:'image/png',body:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jR1sAAAAASUVORK5CYII=','base64')}));
  await page.goto(url,{waitUntil:'domcontentloaded'});
@@ -163,6 +178,21 @@ try{
   // The title screen is a modal dialog: a new release must still show above it, and be usable.
   await page.locator('#main-menu #release-notice').waitFor({state:'visible',timeout:20000});
   assert.ok(await page.locator('#release-notice').evaluate(n=>{const r=n.getBoundingClientRect();return n.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));}),'the release notice is on top of the title screen');
+  const updateNotice=page.locator('#release-notice');
+  await updateNotice.getByText('Novedad de prueba para la escuadra.',{exact:true}).waitFor();
+  assert.equal(await updateNotice.locator('.release-changes > ul li').count(),3);
+  assert.equal(await updateNotice.getByText(PLAYER_RELEASE_JOURNAL[0].text,{exact:true}).count(),0,'do not repeat a change already in the current build');
+  assert.ok(await updateNotice.getByText('Más novedades (1)',{exact:true}).isVisible());
+  await updateNotice.getByText('Más novedades (1)',{exact:true}).click();
+  assert.ok(await updateNotice.getByText('Detalle adicional de prueba.',{exact:true}).isVisible());
+  await updateNotice.getByText('Más novedades (1)',{exact:true}).click();
+  await page.setViewportSize({width:360,height:800});
+  assert.ok(await updateNotice.evaluate(n=>{const r=n.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth&&r.top>=0&&r.bottom<=innerHeight;}),'release notes fit a mobile viewport');
+  const refreshButton=updateNotice.getByRole('button',{name:'Actualizar'});
+  await refreshButton.scrollIntoViewIfNeeded();
+  assert.ok(await refreshButton.evaluate(n=>{const r=n.getBoundingClientRect();return n.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));}),'update button remains reachable on mobile');
+  await page.setViewportSize({width:1280,height:1000});
+
  }
  await page.locator('#main-menu [data-menu-action="continue"]').click();
  assert.equal(await page.locator('#main-menu').count(),0,'continuing removes the title screen');
@@ -188,6 +218,7 @@ try{
   assert.ok(await page.locator('#release-notice').isHidden());
   assert.equal(page.url(),oldUrl,'deferring never reloads');
   await page.unroute('**/release.json');
+  await page.unroute('**/release-notes.json');
  }
  let canvas=page.locator('#game canvas');
  await canvas.waitFor({state:'attached',timeout:20000});await page.waitForFunction(()=>document.querySelector('#game')?.dataset.environment==='static-v8');assert.ok(await page.locator('#mission-selection').isVisible());await page.locator('#hideout-scene').waitFor({state:'visible'});assert.equal(await page.locator('#hideout-scene').getAttribute('data-art-variant'),'crew');assert.equal(await page.locator('#hub-hideout-panel').getAttribute('data-comms-state'),'quiet');assert.ok(await page.locator('#hideout-comms-status').isHidden());assert.ok(await page.locator('#story-dossier').isHidden());assert.ok(await page.locator('#hub-hideout-panel').isVisible());await page.locator('#hub-open-operations').click();assert.ok(await page.locator('#hub-hideout-panel').isHidden());assert.ok(await page.locator('#story-dossier').isVisible());assert.ok(await page.locator('#hub-contracts').isVisible());assert.ok(await page.locator('[data-hub-side="rook-warehouse"]').isVisible());assert.equal(await page.locator('#free-operations').evaluate(e=>e.open),false);assert.ok(await canvas.isHidden());assert.ok(await page.locator('#deploy-squad').isHidden());

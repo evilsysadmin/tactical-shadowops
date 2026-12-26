@@ -2,6 +2,7 @@
 // Reuse the ID only for the same change; never copy raw commit messages.
 export const PLAYER_RELEASE_JOURNAL=Object.freeze([
  {id:'rifles-equip-and-sell',kind:'fix',text:'El AK-47 y el SCAR-L ya se pueden asignar a un operativo y vender: faltaba la sección de fusiles. Y se ven el daño en el banco y tus fondos al comprar.'},
+ {id:'rival-character',kind:'new',text:'Los rivales tienen carácter: los novatos se rinden o corren a por ayuda y los veteranos buscan tu costado.'},
  {id:'real-cartridges-magazine',kind:'improvement',text:'El cargador enseña cada cartucho con su forma y tamaño: un .25 ACP ya no parece un 7,62.'},
  {id:'contracts-fit-window',kind:'improvement',text:'Encargos y expedientes caben enteros en ventanas bajas, con el botón a la vista.'},
  {id:'black-market-buy-sell',kind:'improvement',text:'El mercado negro separa comprar y vender, y solo enseña lo que hay hoy a la venta.'},
@@ -12,5 +13,4 @@ export const PLAYER_RELEASE_JOURNAL=Object.freeze([
  {id:'inspection-bench-presentation',kind:'improvement',text:'El banco de consulta tiene una presentación visual más clara.'},
  {id:'inspection-back-navigation',kind:'fix',text:'Escape vuelve de la inspección al almacén sin cerrar toda la estancia.'},
  {id:'radio-station-scenario',kind:'new',text:'Nueva misión en la estación de radio, con un objetivo distinto.'},
- {id:'room-focus-peripheral-shade',kind:'improvement',text:'El encuadre automático de la sala suaviza el fondo para destacar la partida.'},
 ]);

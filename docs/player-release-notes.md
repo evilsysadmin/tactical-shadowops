@@ -17,3 +17,18 @@ la sesión y los puntos seguros del juego se comportan igual.
 
 No publiques antes de que Infra admita el archivo opcional (contrato
 `docs/player-release-notes.md` del repositorio de infraestructura).
+
+## Decisión obligatoria en PR
+
+Prototype CI comprueba el diff exacto de cada PR contra su base. Si cambia
+`src/`, `public/` o `index.html`, incluye un ID nuevo en el journal.
+Cuando el cambio sea realmente interno (por ejemplo un refactor sin efecto
+en pantalla), declara una única línea en el cuerpo de la PR:
+
+`Player notes: none - Explicación concreta de por qué el jugador no lo nota.`
+
+La excepción es revisable, no se deduce automáticamente del nombre del fichero.
+Añádela antes de abrir la PR o en la siguiente actualización de su rama.
+Los cambios solo de tests, documentación o CI no necesitan decisión.
+No se añaden notas retroactivas como si fueran nuevas en una versión que
+ya contiene la mejora; el texto debe acompañar el cambio visible.

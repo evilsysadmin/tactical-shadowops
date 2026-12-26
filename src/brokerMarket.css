@@ -59,7 +59,7 @@
 .broker-list>.broker-empty{grid-column:1/-1;align-self:center;text-align:center;color:#d9cba6}
 @media(max-width:720px){.broker-columns{grid-template-columns:minmax(0,1fr)}.broker-list{grid-template-columns:repeat(auto-fill,minmax(130px,1fr));min-height:0}}
 /* The purse stays in sight while the goods scroll under it. */
-#broker-market .broker-head{position:sticky;top:0;z-index:3;gap:16px;margin:calc(-1*clamp(12px,2vw,26px)) calc(-1*clamp(12px,2vw,26px)) 0;padding:12px clamp(12px,2vw,26px);background:#10191d;border-bottom:1px solid #665848}
+#broker-market .broker-head{position:sticky;top:calc(-1*clamp(12px,2vw,26px));z-index:3;gap:16px;margin:calc(-1*clamp(12px,2vw,26px)) calc(-1*clamp(12px,2vw,26px)) 0;padding:12px clamp(12px,2vw,26px);background:#10191d;border-bottom:1px solid #665848}
 .broker-purse{display:flex;align-items:baseline;gap:10px;margin:0 0 0 auto;padding:4px 14px;border:1px solid #9a8151;border-radius:2px;background:linear-gradient(120deg,#66533655,#1a2424 68%)}
 .broker-purse small{font-size:.7rem;letter-spacing:.1em;text-transform:uppercase;color:#d4bf96}
 .broker-purse strong{font:700 1.7rem/1.2 Georgia,serif;color:#f1c36d;white-space:nowrap}

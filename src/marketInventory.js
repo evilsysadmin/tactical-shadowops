@@ -1,4 +1,4 @@
-import {ARMORY,isStreetWeapon} from './loadout.js';
+import {ARMORY} from './loadout.js';
 import {normalizeEquipmentUnits,equipmentAvailability} from './equipmentUnits.js';
 import {equipmentUnitTradePlan} from './equipmentUnitTrade.js';
 import {weaponReferenceValue,NEXO_WEAPON_CATALOG} from './armoryEconomy.js';
@@ -8,13 +8,12 @@ import {STARTER_WEAPON} from './loadout.js';
 // Read-only view of the fictional squad inventory. Keep catalog order stable.
 export function marketInventory(wallet,category,filter='all',sort='catalog'){
  const owned=normalizeEquipmentUnits(wallet).weapons;
- // Owned street hierro stays listed so it can be sold back as scrap.
- const catalog=filter==='owned'?ARMORY:ARMORY.filter(w=>NEXO_WEAPON_CATALOG.includes(w)||isStreetWeapon(w.id)&&Object.hasOwn(owned,w.id));
+ const catalog=filter==='owned'?ARMORY:NEXO_WEAPON_CATALOG;
  const items=catalog.filter(w=>w.category===category).filter(w=>{
   if(filter==='owned')return Object.hasOwn(owned,w.id);
   if(filter==='affordable')return equipmentUnitTradePlan(wallet,'weapons',w.id,'buy').ok;
-  // What you see is what NEXO has today, plus your own units to sell.
-  return Object.hasOwn(owned,w.id)||w.id!==STARTER_WEAPON.id&&vendorQuantity(wallet,'weapons',w.id)>0;
+  // For sale is what the counter holds today; your own units live in «Vender».
+  return w.id!==STARTER_WEAPON.id&&vendorQuantity(wallet,'weapons',w.id)>0;
  });
  if(sort==='availability')items.sort((a,b)=>vendorQuantity(wallet,'weapons',b.id)-vendorQuantity(wallet,'weapons',a.id));
  if(sort==='price-asc'||sort==='price-desc'){

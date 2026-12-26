@@ -8,3 +8,9 @@ test('the ammo panel says in words what the weapon goes in with',()=>{
  assert.equal(say({magazine:7}).tone,'low');assert.deepEqual(say({magazine:7,reserve:7,free:1}),{tone:'ready',text:'7 de repuesto para recargar · 1 bala más en el almacén'});
  assert.match(say({magazine:0,reserve:3}).text,/tendrá que recargar/);
 });
+
+test('every caliber has its own cartridge size for the magazine picture',async()=>{
+ const {CARTRIDGE_SIZE,CALIBER_NOTES}=await import('../src/caliberGuide.js');
+ assert.deepEqual(Object.keys(CARTRIDGE_SIZE).sort(),Object.keys(CALIBER_NOTES).sort());
+ assert.ok(CARTRIDGE_SIZE['7,62 × 39 mm'][0]>2*CARTRIDGE_SIZE['.25 ACP'][0]);
+});

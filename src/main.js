@@ -1187,7 +1187,7 @@ function renderEconomyBalance(){
  const message=briefing?status.message:'';
  if(audit.textContent!==message)audit.textContent=message;
  renderBriefingRounds(wallet,audit);
- const gadgetPlan=renderJammerLogistics(wallet);const deploy=el('deploy-squad');const contractReady=sideJobAllowed(wallet),closed=briefing&&sideJob&&(sideJobClosure(wallet,sideJob.id)||sideJobConflict(wallet,sideJob.id)?.chosen);deploy.hidden=!!closed;el('briefing-back').textContent=closed?'Volver a encargos':'Volver a misiones';const siteLock=currentScenarioLock(wallet);renderScenarioLocks(wallet);deploy.disabled=briefing&&(legacyRealtimeBlocked||!status.ok||!gadgetPlan.ok||!contractReady||!!siteLock);deploy.title=briefing?(siteLock?freeOperationLockLabel(siteLock):!contractReady?'Encargo no disponible o anticipo pendiente: consulta Nexo':!status.ok?status.message:!gadgetPlan.ok?'Revisa las existencias de inhibidores':''):'';
+ const gadgetPlan=renderJammerLogistics(wallet);const deploy=el('deploy-squad');const contractReady=sideJobAllowed(wallet),closed=briefing&&sideJob&&(sideJobClosure(wallet,sideJob.id)||sideJobConflict(wallet,sideJob.id)?.chosen);deploy.hidden=!!closed;el('briefing-back').textContent=closed?'Volver a encargos':'Volver a misiones';const siteLock=currentScenarioLock(wallet);renderScenarioLocks(wallet);deploy.disabled=briefing&&(legacyRealtimeBlocked||!status.ok||!gadgetPlan.ok||!contractReady||!!siteLock);deploy.title=briefing?(siteLock?freeOperationLockLabel(siteLock):!contractReady?'Encargo no disponible o anticipo pendiente: consulta tus encargos':!status.ok?status.message:!gadgetPlan.ok?'Revisa las existencias de inhibidores':''):'';
 }
 // Loads chosen in this briefing, per weapon. Touching one magazine fixes all
 // current loads, so freeing good rounds never shifts them to another weapon.
@@ -1208,7 +1208,7 @@ function renderBriefingRounds(wallet,anchor){
  const needs=briefing&&drawsWarehouseRounds()?deploymentRoundNeeds(sim.state.agents,sim.state.difficulty):[];
  renderMagazineLoaderPanel(wallet,needs);
  const allocated=planLoads(wallet.ammoStock,needs,chosenLoads(needs),rememberedLoads(needs)).allocated,rows=deploymentRoundSummary(needs,allocated),dry=unarmedOperatives(needs,allocated),short=rows.some(row=>row.loaded<row.needed);
- const text=(dry.length?'⚠ '+dry.join(' y ')+(dry.length>1?' salen':' sale')+' sin una sola bala. ':'')+(rows.length?'Munición del almacén: '+rows.map(row=>row.caliber+' '+row.loaded+'/'+row.needed).join(' · ')+(short?'. Saldrán con munición incompleta: consigue más en Nexo o en el terreno.':''):'');
+ const text=(dry.length?'⚠ '+dry.join(' y ')+(dry.length>1?' salen':' sale')+' sin una sola bala. ':'')+(rows.length?'Munición del almacén: '+rows.map(row=>row.caliber+' '+row.loaded+'/'+row.needed).join(' · ')+(short?'. Saldrán con munición incompleta: consigue más en el mercado negro o en el terreno.':''):'');
  line.hidden=!text;line.dataset.short=String(short);line.dataset.dry=String(dry.length>0);
  if(line.textContent!==text)line.textContent=text;
 }
@@ -1231,7 +1231,7 @@ function settleFieldMission(report,contract){
 function renderMissionPayment(report,contract,committed){
  const {before,result}=committed;
  let line=el('report-credits');if(!line){line=document.createElement('p');line.id='report-credits';el('report-best').after(line);}
- line.textContent=result.accepted?(result.payment.items.length?result.payment.items.map(i=>i.label+' '+(i.credits>=0?'+':'')+i.credits).join(' · '):(report.success?'Sin financiación externa: vende el material recuperado en Nexo':'Sin pago por operación fallida'))+' · Saldo: '+result.record.balance+' CR':'Pago no registrado · Saldo: '+result.record.balance+' CR';
+ line.textContent=result.accepted?(result.payment.items.length?result.payment.items.map(i=>i.label+' '+(i.credits>=0?'+':'')+i.credits).join(' · '):(report.success?'Sin financiación externa: vende el material recuperado en el mercado negro':'Sin pago por operación fallida'))+' · Saldo: '+result.record.balance+' CR':'Pago no registrado · Saldo: '+result.record.balance+' CR';
  let gadgetLine=el('report-jammer-recovery');if(!gadgetLine){gadgetLine=document.createElement('p');gadgetLine.id='report-jammer-recovery';line.after(gadgetLine);}
  gadgetLine.hidden=!(result.accepted&&result.recoveredJammers>0);gadgetLine.textContent=gadgetLine.hidden?'':'Inhibidores intactos devueltos al almacén: '+result.recoveredJammers;
  let roundsLine=el('report-rounds-returned');if(!roundsLine){roundsLine=document.createElement('p');roundsLine.id='report-rounds-returned';gadgetLine.after(roundsLine);}
@@ -1247,7 +1247,7 @@ function renderMissionPayment(report,contract,committed){
  if(vests.length)roundsLine.hidden=false;
  loot.textContent=loot.hidden?'':(report.success?(result.accepted?'Equipo recuperado en almacén: ':'Recuperación no registrada: '):'Equipo perdido sin extracción: ')+collectedSalvageDisplay(sim.state);
  const kept=report.success&&result.accepted?sim.state.guards.filter(g=>heistStatus(g)==='taken'):[];
- if(kept.length)line.textContent+=' · '+kept.map(g=>'Encargo de '+brokerById(g.heist.broker).name+': tenéis la '+weaponDefinition(g.heist.model).name+'. Entregádsela en el Mercado').join(' · ');
+ if(kept.length)line.textContent+=' · '+kept.map(g=>'Encargo de '+brokerById(g.heist.broker).name+': tenéis la '+weaponDefinition(g.heist.model).name+'. Entregádsela en el mercado negro').join(' · ');
  renderReportSalvage(loot,sim.state,report.success&&result.accepted);
  const transmission=contractOutcomeTransmission(before,result,sideJob?.id,economyRun);
  const met=result.accepted?newBrokers(before,result.record):[];
@@ -1255,7 +1255,7 @@ function renderMissionPayment(report,contract,committed){
  node.hidden=!transmission;
  node.dataset.outcome=transmission?(transmission.success?'success':'failure'):'';
  el('report-contract-transmission-title').textContent=transmission?.title??'';
- el('report-contract-transmission-message').textContent=(transmission?.message??'')+met.map(b=>' · CONTACTO NUEVO: '+b.patron+' os presenta a '+b.name+' ('+b.trade.toLowerCase()+'). Está en el Mercado.').join('');
+ el('report-contract-transmission-message').textContent=(transmission?.message??'')+met.map(b=>' · CONTACTO NUEVO: '+b.patron+' os presenta a '+b.name+' ('+b.trade.toLowerCase()+'). Está en el mercado negro.').join('');
  renderEconomyBalance();
  return transmission;
 }

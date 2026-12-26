@@ -131,7 +131,8 @@ test('NEXO never sells hierro but buys it back as scrap valued by condition',()=
  assert.equal(equipmentUnitTradePlan(before,'weapons','torque-38','buy').reason,'unknown');
  const quote=equipmentUnitTradePlan(before,'weapons','torque-38','sell',{});
  assert.equal(quote.ok,true);assert.equal(quote.serial,3);
- assert.deepEqual(marketInventory(before,'pistols').filter(w=>STREET_WEAPON_IDS.includes(w.id)).map(w=>w.id),['torque-38']);
+ assert.deepEqual(marketInventory(before,'pistols').filter(w=>STREET_WEAPON_IDS.includes(w.id)),[],'street iron is never on his shelf');
+ assert.deepEqual(marketInventory(before,'pistols','owned').filter(w=>STREET_WEAPON_IDS.includes(w.id)).map(w=>w.id),['torque-38']);
  const sold=sellEquipmentUnit(storage,'weapons','torque-38',{},quote);
  assert.equal(sold.accepted,true,sold.reason);
  const after=readEconomy(storage);

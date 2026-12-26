@@ -16,7 +16,7 @@ test('new companies have a small assortment and no access to reserved merchandis
  assert.equal(vendorQuantity(wallet,'weapons','sidearm'),1);
  assert.equal(vendorQuantity(wallet,'weapons','glock17'),0);
  assert.equal(vendorQuantity(wallet,'weapons','p90'),0);
- assert.deepEqual(marketInventory(wallet,'pistols').map(w=>w.id),['sidearm','kyonshang']);
+ assert.deepEqual(marketInventory(wallet,'pistols').map(w=>w.id),['sidearm']);
  assert.deepEqual(marketInventory(wallet,'smgs'),[]);
  s.setItem(ECONOMY_KEY,JSON.stringify({version:1,...wallet,balance:10000}));
  assert.equal(buyEquipmentUnit(s,'weapons','p90').reason,'reputation');
@@ -82,5 +82,5 @@ test('legacy shelf survives until the next operation; trust loss never deletes o
  assert.equal(after.vendorStock.weapons.p90,0,'the old shelf was sold elsewhere; a distrusted crew gets no P90');
  assert.equal(after.equipmentUnits.weapons.p90,1);
  assert.equal(vendorQuantity(after,'weapons','p90'),0);
- assert.ok(marketInventory(after,'smgs').some(w=>w.id==='p90'),'owned reserved material remains visible for resale');
+ assert.ok(marketInventory(after,'smgs','owned').some(w=>w.id==='p90'),'owned reserved material can still be sold');
 });

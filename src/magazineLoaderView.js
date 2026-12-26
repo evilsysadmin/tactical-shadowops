@@ -1,6 +1,7 @@
 import {ammoQuality} from './ammunitionCatalog.js';
 import {weaponDefinition} from './loadout.js';
 import {BEST_FIRST} from './ammoJam.js';
+import {CARTRIDGE_SIZE,caliberImage} from './caliberGuide.js';
 import {rackVisualIdentity,mountRackDisplayArt} from './rackWeaponArt.js';
 import {planLoads,freeForLoad,pushRound,popRound,clearMagazine,fillMagazine,changeReserve,loadRounds,magazineOf,wholeMagazineCount} from './magazinePlan.js';
 // The weapon on its felt, so each tray reads at a glance.
@@ -59,8 +60,11 @@ export function renderMagazineLoaders(host,{needs,stock,chosen,patterns=[],names
    const count=node(doc,'p','magazine-count');count.append(node(doc,'b','',String(load.magazine.length)),' / '+need.magazine+' en el cargador');
    const state=loadStatus({magazine:load.magazine.length,capacity:need.magazine,reserve:total,free:spare,caliber:need.caliber}),status=node(doc,'p','magazine-status',state.text);status.dataset.tone=state.tone;
    const pips=node(doc,'ol','magazine-pips');pips.setAttribute('aria-label','Cargador: '+load.magazine.length+' de '+need.magazine+(load.magazine.length?' · siguiente: '+SHORT[load.magazine[0]]:''));
+   const size=Object.hasOwn(CARTRIDGE_SIZE,need.caliber)?CARTRIDGE_SIZE[need.caliber]:null;
+   if(size){pips.dataset.cartridge='true';pips.style.setProperty('--length',size[0]);pips.style.setProperty('--width',size[1]);}
    for(let k=0;k<need.magazine;k++){
     const pip=node(doc,'li','magazine-pip');const q=load.magazine[k];
+    if(q&&size){const round=node(doc,'img');round.alt='';round.src=(import.meta.env?.BASE_URL||'/').replace(/\/$/,'')+caliberImage(need.caliber);round.onerror=()=>{delete pips.dataset.cartridge;};pip.append(round);}
     if(q){pip.dataset.quality=q;pip.title=(k===0?'Siguiente · ':'')+ammoQuality(q).name;}else pip.dataset.quality='empty';
     pips.append(pip);
    }

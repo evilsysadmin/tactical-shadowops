@@ -60,11 +60,11 @@ test('workbench distinguishes an unreadable inventory from genuinely empty or po
 });
 
 test('the Nexo dialog heading names the station on screen',()=>{
- assert.equal(stationTitle('trade'),'Mercado de equipo');
+ assert.equal(stationTitle('trade'),'Mercado negro');
  assert.equal(stationTitle('contracts'),'Encargos y expedientes');
  assert.equal(stationTitle('identify'),'Análisis de material');
  assert.equal(stationTitle('maintain'),'Taller de mantenimiento');
- assert.equal(stationTitle('unknown'),'Mercado de equipo');
+ assert.equal(stationTitle('unknown'),'Mercado negro');
 });
 
 test('identifying a unit also reveals its parts',()=>{

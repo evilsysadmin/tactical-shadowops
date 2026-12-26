@@ -12,7 +12,9 @@ test('market filters preserve category and distinguish owned from affordable ite
  assert.deepEqual(marketInventory(wallet,'smgs','owned'),[]);
  assert.equal(marketInventory(wallet,'smgs','affordable').length,4);
  assert.equal(marketInventory(wallet,'pistols','affordable').length,5);
- assert.deepEqual(marketInventory(wallet,'pistols'),NEXO_WEAPON_CATALOG.filter(w=>w.category==='pistols'));
+ assert.deepEqual(marketInventory(wallet,'pistols'),NEXO_WEAPON_CATALOG.filter(w=>w.category==='pistols'&&w.id!=='kyonshang'),'only what is for sale');
+ assert.deepEqual(ids(marketInventory({...wallet,ownedWeapons:['kyonshang','torque-38']},'pistols')),ids(marketInventory(wallet,'pistols')),'owned iron he does not sell is not on the shelf');
+ assert.ok(ids(marketInventory({...wallet,ownedWeapons:['kyonshang','torque-38']},'pistols','owned')).includes('torque-38'),'but it can be sold to him');
  assert.deepEqual(marketInventory(wallet,'invalid'),[]);
 });
 test('affordability follows live wallet without modifying its state',()=>{
@@ -63,5 +65,5 @@ test('NEXO assortment and vendor stock are explicitly priced, not the whole engi
  assert.notEqual(NEXO_WEAPON_CATALOG,ARMORY);
  assert.ok(Object.isFrozen(NEXO_WEAPON_CATALOG));
  assert.deepEqual(Object.keys(normalizeVendorStock(null).weapons),expected.filter(w=>w.id!=='kyonshang').map(w=>w.id));
- for(const category of ['pistols','smgs'])assert.deepEqual(marketInventory(null,category),expected.filter(w=>w.category===category));
+ for(const category of ['pistols','smgs'])assert.deepEqual(marketInventory(null,category),expected.filter(w=>w.category===category&&w.id!=='kyonshang'));
 });

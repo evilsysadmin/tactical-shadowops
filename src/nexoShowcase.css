@@ -930,3 +930,16 @@
  }
 }
 
+
+/* Buy or sell: one switch at the end of the counters, for all three of them. */
+#fixer-market .market-side{display:flex;margin-left:auto;border:1px solid #a98b52;border-radius:4px;overflow:hidden}
+#fixer-market[open] .nexo-counter-nav .market-side button{margin:0;border:0;border-radius:0;min-width:92px;background:#17130c;color:#d9c79c}
+#fixer-market[open] .nexo-counter-nav .market-side button[aria-pressed=true]{background:#d7ac58;color:#1c150a;font-weight:700}
+#fixer-market .market-price[hidden],#fixer-market .fixer-item-ownership:empty{display:none}
+@media(max-width:620px){#fixer-market[open] .nexo-counter-nav .market-side button{min-width:0;padding-inline:8px}}
+#fixer-market [data-stock-offer=jammer][hidden],#fixer-market [data-stock-offer=jammer] [hidden]{display:none!important}
+/* Short desktop windows: the portrait gives way so the whole room stays in view. */
+@media(min-width:1200px) and (min-height:680px) and (max-height:860px){
+ #fixer-market[open][data-art-state=ready]:has(.nexo-service-nav[data-nexo-station-art=ready]) .fixer-terminal::before{height:clamp(76px,calc(100dvh - 300px - .75*clamp(320px,28.2vw,460px)),22dvh)}
+ #fixer-market[open] .fixer-terminal>div:nth-child(2)>small{display:none}
+}

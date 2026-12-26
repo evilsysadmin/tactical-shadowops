@@ -17,7 +17,7 @@ export function createBrokerMarket({nexo,getWallet,getChoices,trade,onChange,ope
  const close=button('Volver',()=>dialog.close());close.setAttribute('aria-label','Cerrar mercado');
  const strip=make('nav','broker-tabs'),nexoStrip=make('nav','broker-tabs'),body=make('div','broker-body'),status=make('p','broker-status');status.setAttribute('role','status');
  for(const s of [strip,nexoStrip])s.setAttribute('aria-label','Contactos del mercado');
- const head=make('header','broker-head');head.append(make('h2','','Mercado'),close);
+ const head=make('header','broker-head');head.append(make('h2','','Mercado negro'),close);
  dialog.append(head,strip,body,status);doc.body.append(dialog);nexo.querySelector('.market-heading form').before(nexoStrip);
  let current=null;
  function tabs(target,active){

@@ -11,7 +11,7 @@ export const attemptUrl=(url,n)=>n?url+(url.includes('?')?'&':'?')+'retry='+n:ur
 const loadImage=url=>new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>resolve(url);img.onerror=()=>reject(new Error('image'));img.src=url;});
 // Stylesheets read these pictures through a variable, so a later attempt can
 // take the place of the one that failed.
-export const ROOM_ART=Object.freeze({'--art-crate':'/art/depot/open-crate.webp','--art-ammo-can':'/art/depot/ammo-can.webp','--art-ammo-box':'/art/depot/ammo-box.webp'});
+export const ROOM_ART=Object.freeze({'--art-crate':'/art/depot/open-crate.webp','--art-counter':'/art/depot/counter.webp','--art-ammo-can':'/art/depot/ammo-can.webp','--art-ammo-box':'/art/depot/ammo-box.webp'});
 export function guardRoomArt(root=document.documentElement){
  for(const [name,url] of Object.entries(ROOM_ART))retrying(async n=>{const good=await loadImage(attemptUrl(url,n));if(n)root.style.setProperty(name,'url("'+good+'")');}).catch(()=>{});
 }

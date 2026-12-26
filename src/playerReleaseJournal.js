@@ -1,6 +1,7 @@
 // Curated newest-first journal. Add a stable ID for each player-facing PR.
 // Reuse the ID only for the same change; never copy raw commit messages.
 export const PLAYER_RELEASE_JOURNAL=Object.freeze([
+ {id:'cover-everywhere',kind:'fix',text:'Cubrirse sale en todo lo que protege: paredes, esquinas, tabiques y muebles, también apuntando al suelo de al lado.'},
  {id:'contacts-one-screen',kind:'improvement',text:'El mostrador de cada contacto cabe entero en pantalla. Si tiene mucho género, pasas página.'},
  {id:'sold-weapons-resale',kind:'new',text:'Las armas que vendes salen al mostrador de quien te las compró, tal como estaban y más caras. Al principio ya no hay 9 × 19: solo calibres pobres.'},
  {id:'shady-broker-word',kind:'new',text:'Pincha un arma de un contacto y te cuenta lo que sabe. Lo que compres a La Chata llega sin analizar.'},
@@ -12,5 +13,4 @@ export const PLAYER_RELEASE_JOURNAL=Object.freeze([
  {id:'wounded-crew-armory',kind:'fix',text:'Con alguien herido ya puedes cambiar de arma, comerciar y aceptar encargos antes de desplegar.'},
  {id:'squad-ammo-plain-words',kind:'improvement',text:'Al preparar la escuadra se ve el arma en cada ficha y cuánta munición lleva de verdad.'},
  {id:'fewer-how-to-tips',kind:'improvement',text:'Menos textos de instrucciones en la armería, el inventario y los contactos.'},
- {id:'nexo-catalog-shelf-refresh',kind:'new',text:'El Nexo amplía el catálogo de equipamiento y reorganiza las estanterías.'},
 ]);

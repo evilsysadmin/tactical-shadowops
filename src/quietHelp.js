@@ -4,6 +4,7 @@ let count=0;
 export const HELP_NOTES=Object.freeze([
  ['#squad-stock .depot-intro','#stock-title','Cómo usar el almacén'],
  ['#dossier-armory > h3 + .briefing-note','#dossier-armory > h3','Cómo preparar la carga'],
+ ['.field-inventory-help','.field-inventory-title','Cómo organizar el equipo'],
  ['.clinic-intro','#clinic-title','Cómo funciona la enfermería'],
  ['.personnel-contacts-note','#personnel-contacts-title','Cómo funcionan los fichajes'],
  ['#campaign-squad-stats > .briefing-note',null,'Qué recogen las estadísticas'],
@@ -28,4 +29,16 @@ export function tuckNote(note,after,label){
 }
 export function mountQuietHelp(doc=document){
  for(const [selector,anchor,label] of HELP_NOTES){const note=doc.querySelector(selector);if(note)tuckNote(note,anchor?doc.querySelector(anchor):null,label);}
+}
+// In the field, with the panels folded away, the controls guide opens from a
+// dot on the command bar. With the panels out its own heading is there.
+export function mountFieldGuide(doc=document){
+ const guide=doc.getElementById('controls-help'),bar=doc.querySelector('#bar>.command-section');if(!guide||!bar)return null;
+ const dot=doc.createElement('button');dot.type='button';dot.id='field-guide-dot';dot.className='help-dot';dot.textContent='?';dot.title='Controles';dot.setAttribute('aria-label','Controles y ayuda táctica');dot.setAttribute('aria-expanded','false');dot.setAttribute('aria-controls','controls-help');
+ const show=open=>{guide.open=open;doc.body.toggleAttribute('data-field-guide',open);dot.setAttribute('aria-expanded',String(open));};
+ const isOpen=()=>doc.body.hasAttribute('data-field-guide');
+ dot.onclick=()=>show(!isOpen());
+ doc.addEventListener('pointerdown',event=>{if(isOpen()&&!guide.contains(event.target)&&event.target!==dot)show(false);},true);
+ doc.addEventListener('keydown',event=>{if(event.key==='Escape'&&isOpen()){event.preventDefault();event.stopPropagation();show(false);dot.focus();}},true);
+ bar.append(dot);return dot;
 }

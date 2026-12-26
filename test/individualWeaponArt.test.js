@@ -108,7 +108,7 @@ test('all pistol sprites use refined contrast accents without changing cosmetic 
 
 import {RACK_DISPLAY_ART,rackVisualIdentity,mountRackDisplayArt} from '../src/rackWeaponArt.js';
 test('authored rack art is model-specific and never changes the dossier renderer',()=>{
- assert.deepEqual(Object.keys(RACK_DISPLAY_ART),['glock17','p226','mp5','uzi','usp','p90','mp7','veil-4','ak47','scar-l','r870','zabala-12','sidearm','beretta-92fs-22']);
+ assert.deepEqual(Object.keys(RACK_DISPLAY_ART),['glock17','p226','mp5','uzi','usp','p90','mp7','veil-4','ak47','scar-l','five-seven','r870','zabala-12','sidearm','beretta-92fs-22']);
  for(const id of Object.keys(RACK_DISPLAY_ART)){
   const identity=rackVisualIdentity(id);
   assert.equal(identity.art,null);

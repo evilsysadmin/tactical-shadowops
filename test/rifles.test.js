@@ -30,3 +30,8 @@ test('Nexo has none: army surplus and war zones do',()=>{
  const carried=new Set();for(let seed=1;seed<20;seed++)for(let i=0;i<8;i++)carried.add(createEnemyProfile(i,{tier:'warband',seed}).inventory.equipment.find(e=>e.group==='weapons')?.id);
  assert.ok(carried.has('ak47')&&!carried.has('scar-l'));
 });
+test('the Five-seveN is the P90 round in a holster: it goes through plates and hits lightly',()=>{
+ const five=weaponDefinition('five-seven');assert.equal(five.caliber,weaponDefinition('p90').caliber);assert.ok(fitsWeaponSlot(five,'secondary'));
+ assert.equal(armorFactor(ARMORS.plates,five.caliber,'standard'),1);assert.ok(five.damage<weaponDefinition('p226').damage&&five.capacity>weaponDefinition('p226').capacity);
+ assert.equal(weaponPrice('five-seven'),null);assert.deepEqual(BROKERS.filter(b=>b.weapons.includes('five-seven')).map(b=>b.id),['bastian']);
+});

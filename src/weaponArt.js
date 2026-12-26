@@ -32,6 +32,7 @@ const LOCAL_MODEL_ART=Object.freeze({
  mp7:Object.freeze({path:'generated/mp7.webp',label:'HK MP7',width:1216,height:832}),
  'veil-4':Object.freeze({path:'generated/veil-4.webp',label:'HK MP5K',width:1216,height:832}),
  r870:Object.freeze({path:'generated/r870.webp',label:'Remington 870',width:1216,height:832}),
+ 'five-seven':Object.freeze({path:'generated/five-seven.webp',label:'FN Five-seveN',width:1216,height:832}),
  ak47:Object.freeze({path:'generated/ak47.webp',label:'AK-47',width:1216,height:832}),
  'scar-l':Object.freeze({path:'generated/scar-l.webp',label:'FN SCAR-L',width:1216,height:832})
 });

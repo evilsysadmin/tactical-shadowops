@@ -23,6 +23,7 @@ export const WEAPON_EDGES=Object.freeze({
  'zabala-12':[1.875,0.017,0.981,0.191,0.809],
  'ak47':[1.875,0.017,0.983,0.222,0.778],
  'scar-l':[1.875,0.017,0.983,0.154,0.846],
+ 'five-seven':[1.875,0.092,0.908,0.031,0.969],
 });
 // The bench box, and the length each kind of weapon takes of its width.
 const BOX=1.876,LENGTH=Object.freeze({pistols:.58,smgs:.72,shotguns:.94,rifles:.96}),TALLEST=.84,REST=.93;

@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {existsSync,readFileSync} from 'node:fs';
+import {applyWeaponTraits} from '../src/weaponTraits.js';
+import {weaponDefinition} from '../src/loadout.js';
 import {benchUnit,benchSummary} from '../src/depotBench.js';
 import {crateCount} from '../src/ammoGlance.js';
 import {initializeWeaponInstances} from '../src/weaponInstances.js';
@@ -16,8 +18,9 @@ test('its card shows condition and matching rounds, and hides what is unanalysed
  const mp5=units[ledger.findIndex(i=>i.model==='mp5')],card=benchSummary(mp5,ledger,{'9mm-standard':30,'9mm-surplus':12,'25acp-standard':5});
  assert.equal(card.condition,ledger.find(i=>i.model==='mp5').condition);assert.match(card.ammo,/42 cartuchos/);assert.equal(card.dry,false);
  assert.equal(benchSummary(mp5,ledger,{}).dry,true);
+ assert.equal(card.damage,applyWeaponTraits(weaponDefinition('mp5'),ledger.find(i=>i.model==='mp5').traits??[]).damage);
  const unknown=benchSummary({serial:77,visibleModel:null},ledger,{'9mm-standard':30});
- assert.deepEqual(unknown,{condition:null,state:'Sin analizar',ammo:null,dry:false});
+ assert.deepEqual(unknown,{damage:null,condition:null,state:'Sin analizar',ammo:null,dry:false});
 });
 test('crates grow with the rounds and every drawing ships with the game',()=>{
  assert.deepEqual([0,1,59,60,149,150,999].map(crateCount),[0,1,1,2,2,3,3]);

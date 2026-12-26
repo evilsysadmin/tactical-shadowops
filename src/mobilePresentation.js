@@ -52,6 +52,9 @@ export function mountMobilePresentation(doc=document,win=window){
  const brand=doc.querySelector('.mission-brand');
  if(!brand)return;
  const phone=win.matchMedia(PHONE_QUERY),portrait=win.matchMedia(PORTRAIT_QUERY);
+ // Reuse the actual withdrawal button and its existing settlement handler.
+ const withdrawal=doc.getElementById?.('abort-mission'),field=doc.querySelector('.field-frame');
+ const withdrawalHome=withdrawal?.parentElement,withdrawalNext=withdrawal?.nextSibling;
  const panel=doc.createElement('div');panel.id='mobile-presentation';panel.hidden=true;
  const button=doc.createElement('button');button.id='mobile-fullscreen';button.type='button';
  const landscape=doc.createElement('button');landscape.id='mobile-landscape';landscape.type='button';landscape.textContent='Apaisado';landscape.setAttribute('aria-pressed','false');
@@ -61,6 +64,10 @@ export function mountMobilePresentation(doc=document,win=window){
  const inField=()=>phone.matches&&doc.body.dataset.deployment==='deployed';
  function refresh(){
   panel.hidden=!inField();
+  if(withdrawal&&field&&withdrawalHome){
+   if(inField()&&withdrawal.parentElement!==field)field.append(withdrawal);
+   else if(!inField()&&withdrawal.parentElement!==withdrawalHome)withdrawalHome.insertBefore(withdrawal,withdrawalNext);
+  }
   button.hidden=!fullscreenAvailable(doc);
   button.disabled=pending;
   landscape.disabled=pending;

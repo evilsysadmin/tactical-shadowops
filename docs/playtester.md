@@ -18,3 +18,5 @@ Next steps: compare like-for-like policy/seed cohorts over releases, expand obje
 ## Paired regression reports
 
 Run `node scripts/playtest-compare.mjs baseline.json current.json` to compare identical scenario/seed cohorts and policy/limits. Schema 2 records source SHA and budgets. Lost wins and new wins are observations, not proof of balance regressions; engine errors remain failures of the runner. Older schema 1 reports are intentionally incomparable.
+
+Nightly and manual main runs now retrieve the latest successful scheduled/manual main report using read-only Actions permissions, compare matched cohorts, publish a job summary and retain comparison JSON alongside the current report. Missing or expired baselines start a new history; incompatible cohorts are reported without balance claims. PR runs never become historical baselines.

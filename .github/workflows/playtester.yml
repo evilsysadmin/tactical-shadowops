@@ -11,6 +11,7 @@ on:
       - '.github/workflows/playtester.yml'
 permissions:
   contents: read
+  actions: read
 concurrency:
   group: tactical-playtester-${{ github.ref }}
   cancel-in-progress: true
@@ -27,11 +28,34 @@ jobs:
           node-version: '22'
       - name: Run seeded game sessions
         run: node scripts/playtest-run.mjs
+      - name: Compare previous successful main report
+        if: success() && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          run="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/playtester.yml/runs?branch=main&status=success&per_page=30" --jq ".workflow_runs | map(select(.id != $GITHUB_RUN_ID and (.event == \"schedule\" or .event == \"workflow_dispatch\") and .head_branch == \"main\")) | .[0].id // empty")"
+          if [[ -z "$run" ]]; then
+            echo "No previous successful main run; establishing baseline." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          artifact="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/artifacts" --jq '.artifacts | map(select(.expired == false and (.name | startswith("tactical-playtest-")))) | .[0].name // empty')"
+          if [[ -z "$artifact" ]]; then
+            echo "Previous report unavailable; establishing baseline." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          baseline="$(mktemp -d)"
+          gh run download "$run" --repo "$GITHUB_REPOSITORY" --name "$artifact" --dir "$baseline"
+          node scripts/playtest-compare.mjs "$baseline/playtest.json" artifacts/playtest.json artifacts/playtest-comparison.json
+          node scripts/playtest-summary.mjs artifacts/playtest-comparison.json >> "$GITHUB_STEP_SUMMARY"
       - name: Retain playtest report
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: tactical-playtest-${{ github.sha }}
-          path: artifacts/playtest.json
+          path: |
+            artifacts/playtest.json
+            artifacts/playtest-comparison.json
           retention-days: 30
           if-no-files-found: warn

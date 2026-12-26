@@ -3,11 +3,10 @@
 #squad-stock .depot-sheet-sprite{display:none;}
 @media(min-width:900px){
  #squad-stock #stock-list .depot-reserve,#squad-stock #stock-list .depot-reserve[data-rack-materials=ready]{position:relative;margin-top:-34px;z-index:3;padding:0;border:0;background:none;}
- #squad-stock #stock-list .depot-reserve .depot-reserve-heading,#squad-stock #stock-list .depot-reserve[data-rack-materials=ready] .depot-reserve-heading{position:relative;z-index:2;display:block;width:max-content;margin:0 auto -20px;padding:7px 26px;border:1px solid #1a140b;border-radius:3px;background:linear-gradient(172deg,#c9a962,#8c7040);color:#241a0c;font:400 1.05rem/1.1 'Depot Stencil',Impact,sans-serif;letter-spacing:.05em;box-shadow:0 3px 8px #000b;list-style:none;}
+ #squad-stock #stock-list .depot-reserve .depot-reserve-heading,#squad-stock #stock-list .depot-reserve[data-rack-materials=ready] .depot-reserve-heading{position:relative;z-index:2;display:block;width:max-content;margin:0 auto;padding:7px 26px;border:1px solid #1a140b;border-radius:3px;background:linear-gradient(172deg,#c9a962,#8c7040);color:#241a0c;font:400 1.05rem/1.1 'Depot Stencil',Impact,sans-serif;letter-spacing:.05em;box-shadow:0 3px 8px #000b;list-style:none;}
  #squad-stock .depot-reserve-heading::-webkit-details-marker{display:none;}
- #squad-stock .depot-reserve-heading::after{content:' · abrir';opacity:.7;}#squad-stock .depot-reserve[open] .depot-reserve-heading::after{content:' · cerrar';}
  #squad-stock #stock-list .depot-reserve .depot-reserve-heading:is(:hover,:focus-visible){filter:brightness(1.15);outline:2px solid #f3d9a1;}
- #squad-stock .depot-reserve-body{border:58px solid;border-image:url('/art/depot/open-crate.webp') 95 fill / 58px stretch;padding:14px 10px 10px;filter:drop-shadow(0 10px 14px #000c);}
+ #squad-stock .depot-reserve-body{border:58px solid #5b4326;border-image:var(--art-crate,url('/art/depot/open-crate.webp')) 95 fill / 58px stretch;padding:14px 10px 10px;background:#17130d padding-box;}
  #squad-stock #stock-list .depot-reserve .depot-reserve-slots,#squad-stock #stock-list .depot-reserve[data-rack-materials=ready] .depot-reserve-slots{grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:16px 20px;padding:0;border:0;background:none;}
  #squad-stock .depot-reserve-cell{position:relative;}
  #squad-stock #stock-list .depot-reserve-cell .depot-reserve-unit{display:grid;grid-template-rows:104px auto;grid-template-columns:auto auto;justify-content:center;column-gap:6px;min-height:0;padding:0;border:0;background:none;box-shadow:none;}
@@ -19,6 +18,14 @@
  #squad-stock #stock-list .depot-reserve-unit .depot-reserve-unit-name{grid-row:2;grid-column:1;}#squad-stock #stock-list .depot-reserve-unit .depot-rack-tag{grid-row:2;grid-column:2;}
  #squad-stock #stock-list .depot-reserve-cell .depot-expose{justify-self:center;width:auto;min-height:30px;padding:3px 12px;border:1px solid #7d6b49;background:#1c160dcc;color:#e9d6a8;}
  #squad-stock #stock-list .depot-reserve-cell .depot-expose:is(:hover,:focus-visible){background:#5a4726;color:#fff0c8;}
+
+ /* Opened, the crate comes up over the room like a lid lifted in front of you. */
+ #squad-stock .depot-reserve[open] .depot-reserve-body{position:fixed;z-index:40;inset:112px 0 20px;margin:auto;width:min(1240px,calc(100vw - 80px));height:max-content;max-height:calc(100dvh - 132px);box-sizing:border-box;overflow:auto;box-shadow:0 0 0 100vmax #050705c4,0 20px 60px #000;animation:crate-up .18s ease-out;}
+ #squad-stock #stock-list .depot-reserve .depot-crate-close{display:block;justify-self:end;width:auto;min-height:34px;margin:0;padding:5px 16px;border:0;border-radius:1px;background:linear-gradient(100deg,#d8caa0,#c9b887);color:#231c14;font:400 .95rem/1.2 'Depot Marker','Comic Sans MS',cursive;box-shadow:0 2px 5px #000a;}
+ #squad-stock #stock-list .depot-reserve-body>#depot-shelf-weapons{width:auto;margin:0;border:0;background:none;}
+ #squad-stock .depot-reserve-body:has(>#depot-shelf-weapons:not([hidden])) :is(.depot-reserve-slots,.depot-reserve-pager){display:none;}
+ #squad-stock #stock-list .depot-reserve-body>#depot-shelf-weapons .depot-slot{max-width:820px;margin:0 auto;}
+ #squad-stock #stock-list .depot-reserve-body>#depot-shelf-weapons .depot-list-toggle{display:none;}
 
  /* The sheet: ruled paper with the weapon drawn beside its line. */
  #squad-stock #stock-list .depot-shelf .depot-shelf-heading{border:0;background:none;padding:14px 26px 0;}
@@ -47,4 +54,11 @@
 
  /* The big crates still open the ammunition sheet; they need no sign. */
  #squad-stock #stock-list .depot-station[data-depot-station=ammo] .depot-station-label{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);}
+}
+@keyframes crate-up{from{transform:translateY(24px);opacity:0;}}
+@media(prefers-reduced-motion:reduce){#squad-stock .depot-reserve[open] .depot-reserve-body{animation:none!important;}}
+@media(max-width:899px){#squad-stock .depot-crate-close{display:none!important;}}
+@media(min-width:900px) and (hover:hover){
+ #squad-stock #stock-list .depot-reserve-cell .depot-expose{opacity:0;transition:opacity .12s;}
+ #squad-stock #stock-list .depot-reserve-cell:is(:hover,:focus-within) .depot-expose,#squad-stock #stock-list .depot-expose[aria-expanded=true]{opacity:1;}
 }

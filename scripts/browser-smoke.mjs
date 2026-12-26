@@ -1069,10 +1069,10 @@ try{
  assert.ok(touchBox.height>touchBox.width,'portrait camera is genuinely tall');
  try{
   assert.ok(await page.evaluate(()=>navigator.maxTouchPoints>0&&matchMedia('(pointer:coarse)').matches),'touch capability before dispatch');
-  // Send press and release together: awaiting the press first let a loaded CI
-  // runner leave more than HOLD_MS between them, which the game rightly reads
-  // as a hold and answers with the context menu (the #1004 timeouts).
-  async function tap(x=tx,y=ty){await Promise.all([cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y,id:1}]}),cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]})]);}
+  // One browser-owned native touch gesture keeps a short tap separate from
+  // the genuine long hold below. Even concurrent dispatchTouchEvent calls
+  // can be processed separately on a loaded runner (#1004, #1024).
+  async function tap(x=tx,y=ty){await cdp.send('Input.synthesizeTapGesture',{x,y,duration:50,tapCount:1,gestureSourceType:'touch'});}
   assert.ok(await page.locator('#touch-orders').isVisible());
   assert.ok(await page.locator('#bar .actions').isHidden(),'permanent palette is hidden only on touch');
   await page.locator('#touch-orders').click();

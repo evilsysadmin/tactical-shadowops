@@ -17,7 +17,7 @@ export function createBrokerMarket({nexo,getWallet,getChoices,trade,onChange,ope
  const close=button('Volver',()=>dialog.close());close.setAttribute('aria-label','Cerrar mercado');
  const strip=make('nav','broker-tabs'),nexoStrip=make('nav','broker-tabs'),body=make('div','broker-body'),status=make('p','broker-status');status.setAttribute('role','status');
  for(const s of [strip,nexoStrip])s.setAttribute('aria-label','Contactos del mercado');
- const head=make('header','broker-head');head.append(make('h2','','Mercado negro'),close);
+ const head=make('header','broker-head');const purse=make('p','broker-purse'),cash=make('strong');purse.append(make('small','','Fondos'),cash);purse.setAttribute('role','status');head.append(make('h2','','Mercado negro'),purse,close);
  dialog.append(head,strip,body,status);doc.body.append(dialog);nexo.querySelector('.market-heading form').before(nexoStrip);
  let current=null;
  function tabs(target,active){
@@ -67,7 +67,7 @@ export function createBrokerMarket({nexo,getWallet,getChoices,trade,onChange,ope
   const tie=tieOf(wallet,current),level=trustLevel(tie.trust);
   const face=make('img','broker-face');face.alt='';face.width=face.height=384;face.src=root()+broker.id+'.webp';face.onerror=()=>face.remove();
   const intro=make('section','broker-intro'),talk=make('div'),title=make('h3','',broker.name+' · '+broker.trade);title.id='broker-title';
-  talk.append(title,make('p','broker-greet',tie.missed?broker.late:level>1?broker.warm:broker.greet),make('p','broker-quirk',broker.quirk),make('p','broker-funds','Fondos: '+wallet.balance+' CR'));intro.append(face,talk);
+  talk.append(title,make('p','broker-greet',tie.missed?broker.late:level>1?broker.warm:broker.greet),make('p','broker-quirk',broker.quirk));cash.textContent=wallet.balance+' CR';intro.append(face,talk);
   const trust=make('div','broker-trust'),beads=make('span','broker-beads'),tier=TRUST_LEVELS[level];beads.setAttribute('aria-hidden','true');
   for(let n=0;n<MAX_TRUST;n++){const bead=make('i');bead.dataset.on=String(n<tie.trust);beads.append(bead);}
   trust.append(make('strong','',tier.name),beads,make('small','',tier.factor<1?Math.round((1-tier.factor)*100)+' % menos y género apartado':'Haced tratos para ganaros su confianza'));talk.append(trust);

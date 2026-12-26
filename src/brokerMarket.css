@@ -10,7 +10,7 @@
 .broker-row button:not(:disabled){background:#302717;border-color:#c49c50}.broker-row button:disabled{color:#8d8a82;cursor:default}
 .broker-intro{display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px;align-items:center;margin-bottom:14px}
 .broker-face{width:168px;height:168px;border:1px solid #685942;border-radius:4px;object-fit:cover}
-.broker-intro h3{margin:0 0 6px;color:#e9ba62}.broker-intro p{margin:4px 0;line-height:1.45}.broker-greet{font-size:1.1rem}.broker-quirk{color:#b9c4c2}.broker-funds{color:#f1c36d;font-weight:700}
+.broker-intro h3{margin:0 0 6px;color:#e9ba62}.broker-intro p{margin:4px 0;line-height:1.45}.broker-greet{font-size:1.1rem}.broker-quirk{color:#b9c4c2}
 .broker-columns{display:grid;grid-template-columns:1fr 1fr;gap:18px}.broker-columns h4{margin:0 0 6px;color:#dfc899}
 .broker-list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 .broker-row{display:flex;align-items:center;gap:12px;padding:10px 12px;border:1px solid #514b40;border-radius:3px;background:#101a20}
@@ -58,3 +58,8 @@
 .broker-row button:disabled{opacity:.55;color:#2b2010}
 .broker-list>.broker-empty{grid-column:1/-1;align-self:center;text-align:center;color:#d9cba6}
 @media(max-width:720px){.broker-columns{grid-template-columns:minmax(0,1fr)}.broker-list{grid-template-columns:repeat(auto-fill,minmax(130px,1fr));min-height:0}}
+/* The purse stays in sight while the goods scroll under it. */
+#broker-market .broker-head{position:sticky;top:0;z-index:3;gap:16px;margin:calc(-1*clamp(12px,2vw,26px)) calc(-1*clamp(12px,2vw,26px)) 0;padding:12px clamp(12px,2vw,26px);background:#10191d;border-bottom:1px solid #665848}
+.broker-purse{display:flex;align-items:baseline;gap:10px;margin:0 0 0 auto;padding:4px 14px;border:1px solid #9a8151;border-radius:2px;background:linear-gradient(120deg,#66533655,#1a2424 68%)}
+.broker-purse small{font-size:.7rem;letter-spacing:.1em;text-transform:uppercase;color:#d4bf96}
+.broker-purse strong{font:700 1.7rem/1.2 Georgia,serif;color:#f1c36d;white-space:nowrap}

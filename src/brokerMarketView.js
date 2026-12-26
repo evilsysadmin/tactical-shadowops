@@ -1,8 +1,9 @@
 import {tieOf,trustLevel,TRUST_LEVELS,MAX_TRUST} from './brokerTies.js';
-import {BROKERS,brokerOrder,brokerById,brokerOffers,brokerSaleRows} from './brokers.js';
+import {BROKERS,brokerOrder,brokerById,brokerWord,brokerOffers,brokerSaleRows} from './brokers.js';
 import {openHeists} from './heist.js';
 import {armorGear} from './squadArmor.js';
 import {weaponConditionLabel} from './weaponInstances.js';
+import {weaponDefinition} from './loadout.js';
 import {rackVisualIdentity,mountRackDisplayArt} from './rackWeaponArt.js';
 import {pictureWithRetry} from './artRetry.js';
 const SUPPLY_ART=Object.freeze({suppressor:'suppressor',optic:'optic','extended-mag':'magazine'});
@@ -19,7 +20,7 @@ export function createBrokerMarket({nexo,getWallet,getChoices,trade,onChange,ope
  for(const s of [strip,nexoStrip])s.setAttribute('aria-label','Contactos del mercado');
  const head=make('header','broker-head');const purse=make('p','broker-purse'),cash=make('strong');purse.append(make('small','','Fondos'),cash);purse.setAttribute('role','status');head.append(make('h2','','Mercado negro'),purse,close);
  dialog.append(head,strip,body,status);doc.body.append(dialog);nexo.querySelector('.market-heading form').before(nexoStrip);
- let current=null;
+ let asked=null,current=null;
  function tabs(target,active){
   const wallet=getWallet();
   target.replaceChildren(...[{id:'nexo',name:'Nexo',trade:'Género de tercera',known:()=>true},...BROKERS].map(b=>{
@@ -28,7 +29,7 @@ export function createBrokerMarket({nexo,getWallet,getChoices,trade,onChange,ope
   }));
  }
  function go(id){status.textContent='';if(id==='nexo'){if(dialog.open)dialog.close();if(!nexo.open)openNexo();return;}
-  if(!brokerById(id)?.known(getWallet()))return;current=id;if(nexo.open)nexo.close();render();if(!dialog.open)dialog.showModal();}
+  if(!brokerById(id)?.known(getWallet()))return;current=id;asked=null;if(nexo.open)nexo.close();render();if(!dialog.open)dialog.showModal();}
  function deal(action,id,expected,label){
   const result=trade(action,current,id,expected);
   status.dataset.ok=String(result.accepted);status.textContent=result.accepted?action==='promise'?'Trato hecho: '+label+'.':(result.order?'Encargo cumplido: ':action==='buy'?'Comprado: ':'Vendido: ')+label+(action==='promise'?'':' · '+expected+' CR'):REPLIES[result.reason]??'No hay trato.';
@@ -43,11 +44,18 @@ export function createBrokerMarket({nexo,getWallet,getChoices,trade,onChange,ope
   const url=accessory&&SUPPLY_ART[accessory]?'/art/depot/'+SUPPLY_ART[accessory]+'.webp':armor?'/art/gear/'+armor+'.webp':lot?'/art/depot/'+(lot.endsWith('-surplus')?'ammo-box':'ammo-can')+'.webp':null;
   if(!url)return null;const img=make('img');img.alt='';return pictureWithRetry(img,url,()=>img.remove());
  }
- function row(label,detail,price,action,run,{art={},disabled=false,note=''}={}){
+ function row(label,detail,price,action,run,{art={},disabled=false,note='',word=null,id=null}={}){
   const li=make('li','broker-row'),copy=make('div'),b=button('',run);b.disabled=disabled;b.setAttribute('aria-label',action+' '+label+' por '+price+' créditos');
   b.append(make('span','',action),make('strong','',price+' CR'));
   copy.append(make('strong','',label),make('small','',detail));if(note)copy.append(make('em','broker-note',note));
-  const stage=make('div','broker-piece'),piece=pieceArt(art);if(piece)stage.append(piece);if(art.armor)li.title=armorGear(art.armor).note;li.append(stage,copy,b);return li;
+  const stage=make('div','broker-piece'),piece=pieceArt(art);
+  if(word){
+   // Ask about the piece by picking it up: one answer at a time.
+   const ask=button('',()=>{asked=asked===id?null:id;render();[...body.querySelectorAll('.broker-ask')].find(n=>n.dataset.offer===id)?.focus({preventScroll:true});});
+   ask.className='broker-ask';ask.dataset.offer=id;ask.setAttribute('aria-label','Preguntar por '+label);ask.setAttribute('aria-expanded',String(asked===id));if(piece)ask.append(piece);stage.append(ask);
+   if(asked===id){const says=make('div','broker-says'),hit=make('p','broker-hit');hit.append(make('small','','Daño'),make('b','',String(word.damage)));says.append(hit,make('p','broker-state',word.state),make('small','',word.facts));copy.append(says);}
+  }else if(piece)stage.append(piece);
+  if(art.armor)li.title=armorGear(art.armor).note;li.append(stage,copy,b);return li;
  }
  // The order hangs on the counter as a handwritten note.
  function orderNote(wallet,broker){
@@ -77,10 +85,10 @@ export function createBrokerMarket({nexo,getWallet,getChoices,trade,onChange,ope
   const lines=[];for(const o of offers){const same=o.kind==='ammo'&&lines.find(l=>l.offer.lot===o.lot);if(same)same.left++;else lines.push({offer:o,left:1});}
   // What was put aside and the bargain go in front.
   lines.sort((a,b)=>Number(!!(b.offer.aside||b.offer.bargain))-Number(!!(a.offer.aside||a.offer.bargain)));
-  for(const {offer:o,left} of lines)list.append(row(o.label,o.kind==='weapon'?weaponConditionLabel(o.condition)+' · '+o.condition+' %':o.kind==='armor'?'Al '+o.condition+' %':o.kind==='ammo'?(left===1?'Queda 1 caja':'Quedan '+left+' cajas'):'Accesorio',o.price,'Comprar',()=>deal('buy',o.id,o.price,o.label),{art:{model:o.model,accessory:o.item,armor:o.armor,lot:o.lot},disabled:wallet.balance<o.price,note:o.bargain?'Chollo · '+o.bargain:o.aside?'Apartado para vosotros':''}));
+  for(const {offer:o,left} of lines)list.append(row(o.label,o.kind==='weapon'?weaponDefinition(o.model).caliber:o.kind==='armor'?(o.condition<50?'Muy tocado':o.condition<80?'Usado':'Como nuevo'):o.kind==='ammo'?(left===1?'Queda 1 caja':'Quedan '+left+' cajas'):'Accesorio',o.price,'Comprar',()=>deal('buy',o.id,o.price,o.label),{art:{model:o.model,accessory:o.item,armor:o.armor,lot:o.lot},word:o.kind==='weapon'?brokerWord(broker,o):null,id:o.id,disabled:wallet.balance<o.price,note:o.bargain?'Chollo · '+o.bargain:o.aside?'Apartado para vosotros':''}));
   if(!lines.length)list.append(make('li','broker-empty','Hoy no le queda nada.'));
   const buys=make('section'),mine=brokerSaleRows(wallet,current,getChoices()),sale=make('ul','broker-list');buys.append(make('h4','','Te compra'),sale);
-  for(const r of mine)sale.append(row(r.label,weaponConditionLabel(r.condition)+' · '+r.condition+' % · Nexo daría '+r.nexo+' CR',r.refund,r.order?'Entregar':'Vender',()=>deal('sell',r.serial,r.refund,r.label),{art:{model:r.model},note:r.order?'Es la que busca':''}));
+  for(const r of mine)sale.append(row(r.label,weaponConditionLabel(r.condition)+' · Nexo daría '+r.nexo+' CR',r.refund,r.order?'Entregar':'Vender',()=>deal('sell',r.serial,r.refund,r.label),{art:{model:r.model},note:r.order?'Es la que busca':''}));
   if(!mine.length)sale.append(make('li','broker-empty',broker.pays?'Nada tuyo le interesa ahora mismo.':broker.refuses));
   const columns=make('div','broker-columns');columns.append(sells,buys);body.replaceChildren(intro,columns);
  }

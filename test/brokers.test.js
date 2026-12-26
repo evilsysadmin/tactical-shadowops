@@ -1,8 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {settleTies} from '../src/brokerTies.js';
-import {BROKERS,brokerOrder,brokerKnown,brokerOffers,brokerSaleRows,buyFromBroker,sellToBroker,newBrokers,promiseToBroker} from '../src/brokers.js';
-import {sanitizeEconomy,readEconomy,tradeWithBroker,ECONOMY_KEY} from '../src/economy.js';
+import {STREET_IDENTIFICATION_COST} from '../src/equipmentIdentification.js';
+import {brokerWord,BROKERS,brokerOrder,brokerKnown,brokerOffers,brokerSaleRows,buyFromBroker,sellToBroker,newBrokers,promiseToBroker} from '../src/brokers.js';
+import {identifyEquipmentUnit,sanitizeEconomy,readEconomy,tradeWithBroker,ECONOMY_KEY} from '../src/economy.js';
 import {weaponUnitSalePlan,equipmentUnitTradePlan} from '../src/equipmentUnitTrade.js';
 import {maintenanceQuote} from '../src/equipmentMaintenance.js';
 import {NEXO_WEAPON_CATALOG} from '../src/armoryEconomy.js';
@@ -38,9 +39,10 @@ test('a deal is one saved write: money, unit with its condition, and the offer i
  const bought=tradeWithBroker(storage,'buy','chata',offer.id,offer.price);assert.ok(bought.accepted,bought.reason);
  const after=readEconomy(storage);assert.equal(after.balance,before.balance-offer.price);assert.equal(after.weaponInstances.items.at(-1).condition,offer.condition);
  assert.ok(!brokerOffers(after,'chata').some(o=>o.id===offer.id));assert.equal(tradeWithBroker(storage,'buy','chata',offer.id,offer.price).reason,'sold-out');
- const row=brokerSaleRows(after,'chata').find(r=>r.model===offer.model);assert.ok(row.refund>row.nexo);
+ const read=identifyEquipmentUnit(storage,after.weaponInstances.items.at(-1).serial,STREET_IDENTIFICATION_COST);assert.ok(read.accepted,read.reason);
+ const known=readEconomy(storage),row=brokerSaleRows(known,'chata').find(r=>r.model===offer.model);assert.ok(row.refund>row.nexo);
  assert.equal(tradeWithBroker(storage,'sell','chata',row.serial,row.refund+1).reason,'stale');
- const sold=tradeWithBroker(storage,'sell','chata',row.serial,row.refund);assert.ok(sold.accepted);assert.equal(readEconomy(storage).balance,after.balance+row.refund);
+ const sold=tradeWithBroker(storage,'sell','chata',row.serial,row.refund);assert.ok(sold.accepted);assert.equal(readEconomy(storage).balance,known.balance+row.refund);
  const ammo=brokerOffers(after,'sable').find(o=>o.kind==='ammo');assert.ok(tradeWithBroker(storage,'buy','sable',ammo.id,ammo.price).accepted);assert.equal(readEconomy(storage).ammoStock[ammo.lot],(after.ammoStock[ammo.lot]??0)+20);
 });
 test('no deals while deployed and no buying on credit',()=>{
@@ -98,4 +100,15 @@ test('whoever asked for a piece takes it unanalysed; without the order it has to
 });
 test('a promise comes with a tip about a place',()=>{
  for(const id of ['chata','bastian','sable']){let s=9;while(!brokerOrder(wallet(s),id))s++;const made=promiseToBroker(wallet(s),id);assert.ok(made.accepted);assert.match(made.record.brokerTies[id].order.site,/-v1$/);assert.equal(sanitizeEconomy(made.record).brokerTies[id].order.site,made.record.brokerTies[id].order.site);}
+});
+
+test('a shady contact gives a figure and an opinion, and sells the piece unanalysed',()=>{
+ const w=wallet(),chata=BROKERS.find(b=>b.id==='chata'),offer=brokerOffers(w,'chata').find(o=>o.kind==='weapon');
+ const word=brokerWord(chata,offer);assert.ok(word.damage>0);assert.doesNotMatch(word.state+word.facts,/\d/,'never a percentage');
+ const bought=buyFromBroker(w,'chata',offer.id,offer.price),unit=bought.record.weaponInstances.items.at(-1);
+ assert.equal(unit.identified,false);assert.equal(unit.condition,offer.condition);
+ assert.equal(sanitizeEconomy(bought.record).weaponInstances.items.at(-1).identified,false,'the save keeps it');
+ assert.ok(!brokerSaleRows(bought.record,'chata',{}).some(r=>r.serial===unit.serial),'nobody buys back a mystery');
+ const fine=brokerOffers(w,'bastian').find(o=>o.kind==='weapon');
+ assert.notEqual(buyFromBroker(w,'bastian',fine.id,fine.price).record.weaponInstances.items.at(-1).identified,false,'the gunsmith vouches for his');
 });

@@ -505,7 +505,8 @@ try{
  const pendingWallet=await page.evaluate(()=>{const w=JSON.parse(localStorage.getItem('tactical-shadowops:economy:v1'));return w.issued!==w.settled;});
  assert.equal(await starterStock.locator('[data-rename-serial="2"]').isDisabled(),pendingWallet);
  await capture(page,{path:'artifacts/squad-depot-inspection-desktop.png'});
- await page.locator('.depot-inspection-clear').click();
+ await page.keyboard.press('Escape');
+ assert.ok(await page.locator('#squad-stock').isVisible(),'Escape leaves the inspection, not the store room');
  assert.ok(await starterStock.isHidden());
  assert.ok(await liveRack.locator('[data-rack-serial="2"]').evaluate(node=>node===document.activeElement),'closing inspection returns focus to its physical rack unit');
  await liveRack.scrollIntoViewIfNeeded();

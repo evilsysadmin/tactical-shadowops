@@ -847,7 +847,7 @@ const desktopCombatCamera=makeCombatCamera();
 let desktopCameraSim=null;
 function advanceDesktopCombatCamera(ms){
  if(touchPhone.matches||briefing||!camera||sim.state.phase!=='active'||sessionLocked()){
-  desktopCombatCamera.reset();desktopCameraSim=null;return;
+  desktopCombatCamera.reset();desktopCameraSim=null;el('game').dataset.combatCameraMoving='false';return;
  }
  if(desktopCameraSim!==sim){desktopCombatCamera.reset();desktopCameraSim=sim;}
  if(roomCameraLocked())return;
@@ -856,6 +856,7 @@ function advanceDesktopCombatCamera(ms){
  const target=bounds?cameraModel.fitBounds(Object.fromEntries(Object.entries(bounds).map(([k,v])=>[k,v*S]))):null;
  const next=desktopCombatCamera.step({view,target,ms,reduced:reducedMotion.matches});
  if(next){clearPreview();paintView(cameraModel.bound(next));}
+ el('game').dataset.combatCameraMoving=String(desktopCombatCamera.moving());
 }
 function followMobileRoom(){
  if(!touchPhone.matches||briefing||!camera||sim.state.phase!=='active')return;
@@ -870,7 +871,7 @@ mobileMapZoom.addEventListener('click',()=>{
  else{mobileCameraMode='room';roomFocus(true);}
  lastStatus='';sync();
 });
-function applyView(next){mobileRoomTransition=null;if(!touchPhone.matches)desktopCombatCamera.manual();clearPreview();paintView(next);}
+function applyView(next){mobileRoomTransition=null;if(!touchPhone.matches){desktopCombatCamera.manual();el('game').dataset.combatCameraMoving='false';}clearPreview();paintView(next);}
 function paintView(next){view=next;el('game').dataset.cameraCenter=next.x.toFixed(2)+','+next.y.toFixed(2);el('game').dataset.cameraViewport=viewportW+','+viewportH;el('game').dataset.cameraZoom=String(next.zoom);if(camera){camera.setZoom(view.zoom);camera.centerOn(view.x,view.y);}el('zoom-level').textContent=Math.round(view.zoom*100)+'%';el('zoom-in').disabled=view.zoom>=2.5;el('zoom-out').disabled=view.zoom<=1;refreshMobileMapZoom();}
 function focusOperatives(){
  if(!desktopHudMedia.matches||!camera||briefing||sessionLocked()||sim.state.phase!=='active'||document.querySelector('dialog[open]'))return;

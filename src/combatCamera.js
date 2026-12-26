@@ -47,5 +47,5 @@ export function makeCombatCamera(){
   transition=next.transition;
   return next.view;
  }
- return {step,reset,manual(){if(saved||manual){manual=true;saved=null;quiet=0;}key='';transition=null;}};
+ return {step,reset,moving:()=>!!transition,manual(){if(saved||manual){manual=true;saved=null;quiet=0;}key='';transition=null;}};
 }

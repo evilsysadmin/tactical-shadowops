@@ -25,9 +25,13 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+          fetch-depth: 2
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Require a player-notes decision
+        if: github.event_name == 'pull_request'
+        run: node scripts/check-player-notes-decision.mjs
       - name: Check browser smoke syntax
         run: node --check scripts/browser-smoke.mjs
       # Cache downloads only; npm ci consumes the committed dependency graph.

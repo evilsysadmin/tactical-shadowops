@@ -134,6 +134,7 @@ import {contextVentOrder} from './contextVentOrder.js';
 import {mountMobileRadial} from './mobileRadial.js';
 import {makeCamera,canvasPoint} from './camera.js';
 import {tacticalRoomBounds,beginRoomTransition,stepRoomTransition} from './roomCamera.js';
+import {combatRoomFrame,makeCombatCamera} from './combatCamera.js';
 import {offscreenAlly} from './offscreenAlly.js';
 import {bakeEnvironment,floorKind} from './environment.js';
 import {preloadEnvironmentAtlas} from './environmentAtlas.js';
@@ -155,10 +156,12 @@ import {coverLabel,drawCoverShield} from './coverSpot.js';
 import {createBrokerMarket} from './brokerMarketView.js';
 import {newBrokers} from './brokers.js';
 import './brokerMarket.css';
+import {mountFieldGuide,mountQuietHelp} from './quietHelp.js';
+import './quietHelp.css';
 import {guardRoomArt,guardFonts} from './artRetry.js';
 import stencilFont from './fonts/saira-stencil-one.woff2?url';
 import markerFont from './fonts/permanent-marker.woff2?url';
-guardRoomArt();guardFonts({'Depot Stencil':stencilFont,'Depot Marker':markerFont});
+guardRoomArt();mountQuietHelp();mountFieldGuide();guardFonts({'Depot Stencil':stencilFont,'Depot Marker':markerFont});
 import {coverMeLabel,guardPinned} from './coverMe.js';
 import {fameElement,isBrute} from './companyFame.js';
 import {crewWording} from './crewWording.js';
@@ -842,6 +845,21 @@ function advanceMobileRoomTransition(ms){
  if(!step)return;
  mobileRoomTransition=step.transition;paintView(step.view);
 }
+const desktopCombatCamera=makeCombatCamera();
+let desktopCameraSim=null;
+function advanceDesktopCombatCamera(ms){
+ if(touchPhone.matches||briefing||!camera||sim.state.phase!=='active'||sessionLocked()){
+  desktopCombatCamera.reset();desktopCameraSim=null;el('game').dataset.combatCameraMoving='false';return;
+ }
+ if(desktopCameraSim!==sim){desktopCombatCamera.reset();desktopCameraSim=sim;}
+ if(roomCameraLocked())return;
+ const contacts=sim.state.guards.filter(g=>g.hp>0&&(g.engaged||g.mode==='combat')&&squadObservesGuard(sim,g));
+ const bounds=combatRoomFrame(sim.cell,sim.w,sim.h,sim.selection(),contacts);
+ const target=bounds?cameraModel.fitBounds(Object.fromEntries(Object.entries(bounds).map(([k,v])=>[k,v*S]))):null;
+ const next=desktopCombatCamera.step({view,target,ms,reduced:reducedMotion.matches});
+ if(next){clearPreview();paintView(cameraModel.bound(next));}
+ el('game').dataset.combatCameraMoving=String(desktopCombatCamera.moving());
+}
 function followMobileRoom(){
  if(!touchPhone.matches||briefing||!camera||sim.state.phase!=='active')return;
  if(mobileCameraSim!==sim){mobileCameraSim=sim;mobileCameraMode='room';mobileRoomTile='';mobileRoomKey='';}
@@ -855,7 +873,7 @@ mobileMapZoom.addEventListener('click',()=>{
  else{mobileCameraMode='room';roomFocus(true);}
  lastStatus='';sync();
 });
-function applyView(next){mobileRoomTransition=null;clearPreview();paintView(next);}
+function applyView(next){mobileRoomTransition=null;if(!touchPhone.matches){desktopCombatCamera.manual();el('game').dataset.combatCameraMoving='false';}clearPreview();paintView(next);}
 function paintView(next){view=next;el('game').dataset.cameraCenter=next.x.toFixed(2)+','+next.y.toFixed(2);el('game').dataset.cameraViewport=viewportW+','+viewportH;el('game').dataset.cameraZoom=String(next.zoom);if(camera){camera.setZoom(view.zoom);camera.centerOn(view.x,view.y);}el('zoom-level').textContent=Math.round(view.zoom*100)+'%';el('zoom-in').disabled=view.zoom>=2.5;el('zoom-out').disabled=view.zoom<=1;refreshMobileMapZoom();}
 function focusOperatives(){
  if(!desktopHudMedia.matches||!camera||briefing||sessionLocked()||sim.state.phase!=='active'||document.querySelector('dialog[open]'))return;
@@ -877,7 +895,7 @@ function focusKnownPoint(point){
  applyView(cameraModel.focusPoints(view,[{x:point.x*S,y:point.y*S}]));focusGame();
 }
 function zoomBy(delta,x,y){if(touchPhone.matches)mobileCameraMode='manual';applyView(cameraModel.zoom(view,view.zoom+delta,x,y));}
-function setPan(value){clearPreview();if(value&&touchPhone.matches)mobileCameraMode='manual';panMode=value;drag=null;el('pan').setAttribute('aria-pressed',value);el('game').classList.toggle('panning',value);}
+function setPan(value){clearPreview();if(value&&touchPhone.matches)mobileCameraMode='manual';if(value&&!touchPhone.matches)desktopCombatCamera.manual();panMode=value;drag=null;el('pan').setAttribute('aria-pressed',value);el('game').classList.toggle('panning',value);}
 el('zoom-in').onclick=()=>zoomBy(.25);el('zoom-out').onclick=()=>zoomBy(-.25);el('fit').onclick=()=>{if(touchPhone.matches)mobileCameraMode='overview';applyView(cameraModel.fit());};el('pan').onclick=()=>{setPan(!panMode);sync();};
 const modeSuffix=()=> (sim.state.mode==='turns'?'.turns':'')+difficultyRecordSuffix(sim.state.difficulty);
 const scoreSuffix=()=>modeSuffix()+(sim.operation.extraction==='alternate'?'.alt':'')+(sim.operation.security==='reinforced'?'.high':'');
@@ -1626,7 +1644,7 @@ function sync(){
  const deadline=el('mission-deadline'),countdown=[extractionCountdown(s),raidCountdown(s)].filter(Boolean).join(' · ');deadline.hidden=!countdown;deadline.textContent=countdown;
  const intel=el('mission-secondary');intel.dataset.required=String(!!sim.level?.requiresIntel);intel.dataset.collected=String(!!s.intel?.collected);intel.hidden=!s.intel||intelHidden(s);intel.textContent=s.intel?(s.intel.collected?'INTEL RECUPERADA'+(sim.level?.requiresIntel&&s.carrier===null?' · EXPEDIENTE PENDIENTE':' · EXTRAE'):intelExpired(s)?'INTEL OPCIONAL · CADUCADA':(sim.level?.requiresIntel?'INTEL OBLIGATORIA · ':'INTEL OPCIONAL · ')+(s.intel.carried?'LA LLEVA UN CIVIL':s.intel.room.toUpperCase())+(intelRoundsRemaining(s)!=null?' · '+intelRoundsRemaining(s)+' RONDAS':'')):'';
  document.body.dataset.mode=s.mode;document.body.dataset.lockdown=String(!!s.lockdown);el('turn-help').hidden=!turns;
- el('input-hint').textContent=touchPhone.matches&&!briefing&&active?(touchOrders.armed?'Toca un objetivo para abrir sus órdenes.':panMode?'Desactivar desplazamiento para dar órdenes':turns?(turnReady?'Doble toque: confirmar · Pulsación larga: órdenes':'Resolviendo acción…'):'Toca: mover · Pulsación larga: órdenes'):briefing?'Configura el equipo y despliega la escuadra.':!active?'':panMode?'Desplazar vista activo · desactívalo para dar órdenes':turns?(turnReady?'Clic: mover o atacar · clic derecho: órdenes tácticas':'Resolviendo acción…'):s.paused?(initialStandby?'Selecciona un agente y haz clic en el suelo para empezar':queued?'Órdenes preparadas · Espacio para ejecutar':'Pausa manual · prepara órdenes o pulsa Espacio'):'Clic en suelo: mover · Espacio: pausa';
+ el('input-hint').textContent=touchPhone.matches&&!briefing&&active?(touchOrders.armed?'Toca un objetivo para abrir sus órdenes.':panMode?'Desactivar desplazamiento para dar órdenes':turns?(turnReady?'Doble toque: confirmar · Pulsación larga: órdenes':'Resolviendo acción…'):'Toca: mover · Pulsación larga: órdenes'):briefing||!active?'':panMode?'Desplazar vista activo · desactívalo para dar órdenes':turns?(turnReady?'':'Resolviendo acción…'):s.paused?(initialStandby?'':queued?'Órdenes preparadas':'Pausa'):'';
  el('abort-mission').hidden=!active;el('abort-mission').disabled=!active;
  el('pause').title=turns?(sightWarning?sightWarning+' Acabar turno (Espacio)':'Acabar turno (Espacio)'):s.paused?'Ejecutar (Espacio)':'Pausa (Espacio)';
  {const u=sim.previewUndo(),b=el('undo');b.hidden=!turns||briefing;b.disabled=!u.ok;b.title=u.ok?'Deshacer la última acción (U o Ctrl+Z) · '+u.steps+(u.steps===1?' paso':' pasos'):u.reason==='noticed'?crew('No se puede deshacer: un vigilante ha notado algo'):'Nada que deshacer en este turno';}
@@ -2073,8 +2091,8 @@ const syncCanvasSize=()=>{
    mobileRoomTransition=null;
    this.scale.setGameSize(viewportW,viewportH);
    camera.setSize(viewportW,viewportH);
-   if(mobileCameraMode==='room'&&!briefing)roomFocus(true);
-   else applyView(cameraModel.bound(view));
+   if(touchPhone.matches&&mobileCameraMode==='room'&&!briefing)roomFocus(true);
+   else{clearPreview();paintView(cameraModel.bound(view));}
   }
   this.scale.setParentSize(width,height);
  }
@@ -2117,4 +2135,4 @@ function handleTap(p){if(sessionLocked())return;if(sim.state.phase!=='active'||(
  clearPreview();
 }
 const ok=sim.order(x,y,sim.state.mode!=='turns'&&(appendMode||p.event?.shiftKey),true);if(ok&&sim.state.mode==='realtime'&&initialStandby&&sim.state.paused&&sim.selection().some(a=>a.route.length)){initialStandby=false;sim.state.paused=false;}pulses.push({x,y,ok,at:visualTime});tone(ok?390:125);sync();}}sync();},update(_,ms){const updateStarted=performance.now();if(sessionLocked()){frameClock.reset(updateStarted);publishFrameDiagnostics(frameDiagnostics.suspend());return;}visualTime+=Math.min(ms/1000,.1);pulses=pulses.filter(p=>visualTime-p.at<.45);feelSquadHits(combatFx.capture(sim.state.shots,visualTime));frameClock.advance(performance.now(),dt=>{if(!briefing)sim.tick(dt);feelSquadHits(combatFx.capture(sim.state.shots,visualTime));},document.hidden);if((movePreview&&!movePreviewAvailable())||(attackPreview&&!previewAvailable()))clearPreview();hoverQueue.flush(performance.now(),point=>{hoverField(point.x,point.y,point.alt);inspectFieldObject(point.x,point.y);});if(sim.state.shotCount!==lastShot){lastShot=sim.state.shotCount;shotAudio.consume(sim.state.shots,audio,effectsOn(),shot=>(shot.from.x/sim.w*2-1)*.7,effectsLevel());}// Footsteps, voices, doors and security devices come from actual state changes.
-const tension=sim.state.lockdown?1:sim.state.guards.some(g=>g.hp>0&&(g.mode==='combat'||g.mode==='suspect'))?.72:sim.state.compromised?.24:0;fieldAudio.ambience(audio,effectsOn()&&!briefing&&!document.hidden,sim.state.lockdown?1:tension*.5,effectsLevel());musicAudio.update(audio,musicOn()&&!briefing&&!document.hidden,tension,musicLevel());const cues=cueTracker.collect(sim.state);fieldAudio.play(cues,audio,effectsOn()&&!briefing&&!document.hidden,cue=>(cue.x/sim.w*2-1)*.75,effectsLevel());lastWarningEvent=sim.state.warningEvents;lastDoorEvent=sim.state.doorEvents;if(sim.state.events.length!==lastEvent){lastEvent=sim.state.events.length;tone(sim.state.phase==='failed'?110:sim.state.phase==='won'?800:620);}updateAngles(Math.min(ms/1000,.1));advanceMobileRoomTransition(ms);render();sync();showReport();publishFrameDiagnostics(frameDiagnostics.sample(updateStarted,performance.now()-updateStarted,!document.hidden&&!briefing&&!selectingMission));}}});
+const tension=sim.state.lockdown?1:sim.state.guards.some(g=>g.hp>0&&(g.mode==='combat'||g.mode==='suspect'))?.72:sim.state.compromised?.24:0;fieldAudio.ambience(audio,effectsOn()&&!briefing&&!document.hidden,sim.state.lockdown?1:tension*.5,effectsLevel());musicAudio.update(audio,musicOn()&&!briefing&&!document.hidden,tension,musicLevel());const cues=cueTracker.collect(sim.state);fieldAudio.play(cues,audio,effectsOn()&&!briefing&&!document.hidden,cue=>(cue.x/sim.w*2-1)*.75,effectsLevel());lastWarningEvent=sim.state.warningEvents;lastDoorEvent=sim.state.doorEvents;if(sim.state.events.length!==lastEvent){lastEvent=sim.state.events.length;tone(sim.state.phase==='failed'?110:sim.state.phase==='won'?800:620);}updateAngles(Math.min(ms/1000,.1));advanceMobileRoomTransition(ms);advanceDesktopCombatCamera(ms);render();sync();showReport();publishFrameDiagnostics(frameDiagnostics.sample(updateStarted,performance.now()-updateStarted,!document.hidden&&!briefing&&!selectingMission));}}});

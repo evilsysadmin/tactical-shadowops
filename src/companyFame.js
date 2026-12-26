@@ -17,7 +17,7 @@ export const isBrute=list=>loud(normalizeConduct(list))>=BRUTE_AT;
 // A clean delivery on borrowed trust also wipes the two oldest noisy entries.
 export function recordConduct(list,report,{redeemed=false}={}){
  // Sent to a war as enforcers: making noise there is the job, not a habit.
- if(report?.combatZone===true)return normalizeConduct(list);
+ if(report?.combatZone===true||report?.siege===true)return normalizeConduct(list);
  const next=[missionConduct(report),...normalizeConduct(list)];
  if(redeemed)for(let i=0;i<2;i++){const at=next.lastIndexOf('loud');if(at>=0)next.splice(at,1);}
  return normalizeConduct(next);

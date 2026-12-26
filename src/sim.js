@@ -1179,7 +1179,8 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
  function canConfigureArmory(){
   return !deploymentSealed&&ready()&&state.time===0&&state.events.length===0&&state.shotCount===0&&state.carrier===null&&
    (turnMode?state.turn.round===1&&state.agents.every(a=>a.ap===a.apMax):state.paused)&&
-   state.agents.every(a=>a.hp===a.maxHp&&!a.route.length&&!a.waypoints.length&&a.target===null&&!a.overwatch&&!a.holdAt&&!a.waiting);
+   // Old wounds come from earlier jobs: they never mean this one has started.
+   state.agents.every(a=>a.hp>0&&!a.route.length&&!a.waypoints.length&&a.target===null&&!a.overwatch&&!a.holdAt&&!a.waiting);
  }
  function armoryEquip(index,key,id){
   const a=state.agents[index];if(!a||!canConfigureArmory()||!weaponDefinition(id)||!configureWeapon(a.loadout,key,id))return false;

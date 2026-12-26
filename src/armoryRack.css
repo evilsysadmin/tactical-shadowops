@@ -79,4 +79,4 @@
 .armor-buttons{display:flex;flex-wrap:wrap;gap:6px;margin-top:2px;}
 .armor-buttons button{min-height:32px;margin:0;padding:4px 10px;border:1px solid #9a8b67;border-radius:2px;background:#4a3b21;color:#fbeac2;width:auto;}
 .armor-buttons button:is(:hover,:focus-visible){background:#6a552e;border-color:#f0d491;}
-.armor-empty,.armor-status{margin:0;color:#c9bea4;}.armor-status:empty{display:none;}
+.armor-rail[hidden]{display:none;}.armor-status{margin:0;color:#c9bea4;}.armor-status:empty{display:none;}

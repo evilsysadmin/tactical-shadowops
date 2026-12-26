@@ -398,6 +398,8 @@ try{
  await prepare(page);
  const vegaLoader=page.locator('[data-loader-agent="0"]'),vegaJunk=vegaLoader.locator('.magazine-pip[data-quality="surplus"]');
  assert.equal(await vegaJunk.count(),7,'the Raven loads seven junk rounds');
+ assert.match(await vegaLoader.locator('.magazine-status').textContent(),/de repuesto para recargar/);assert.ok(await vegaLoader.locator('[data-loader-action="0:pop"]').isHidden(),'loading by hand is tucked away');
+ await vegaLoader.locator('.magazine-tune > summary').click();
  await vegaLoader.locator('[data-loader-action="0:pop"]').click();assert.equal(await vegaJunk.count(),6,'taking the top round off');
  await vegaLoader.locator('[data-loader-action="0:push-surplus"]').click();assert.equal(await vegaJunk.count(),7,'pressing one back on top');
  assert.equal(await vegaLoader.locator('[data-loader-action="0:whole-surplus"]').getAttribute('aria-pressed'),'true','a magazine all of one kind shows as such');

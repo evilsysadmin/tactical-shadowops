@@ -42,7 +42,7 @@ body[data-deployment=selection]:has(#hub-hideout-panel:not([hidden])) #hub-utili
  body[data-deployment=selection]:has(#hub-hideout-panel:not([hidden])):has(#hideout-scene:not([hidden])) #hub-utilities>details{padding:3px 0;border:0;font-size:12px;min-width:0}
  body[data-deployment=selection]:has(#hub-hideout-panel:not([hidden])):has(#hideout-scene:not([hidden])) #hub-utilities>details>summary{min-height:28px;display:list-item;padding:4px 0}
  body[data-deployment=selection]:has(#hub-hideout-panel:not([hidden])):has(#hideout-scene:not([hidden])) #hub-utilities:has(>details[open]){display:block;max-height:42dvh;overflow:auto;overscroll-behavior:contain}
- body[data-deployment=selection]:has(#hub-hideout-panel:not([hidden])):has(#hideout-scene:not([hidden])) #setup-mode{position:absolute;z-index:2;top:12px;right:clamp(16px,2.4vw,36px);margin:0}
+
 }
 @media(max-width:899px){
  body[data-deployment=selection]:has(#hub-hideout-panel:not([hidden])) #predeployment-screen{padding:12px 8px}

@@ -122,7 +122,7 @@ export function createPersonnelView(el,read,actions){
   history.textContent=profile.history;terms.className='personnel-origin';terms.textContent=profile.terms;
   file.append(label,history,terms);
   if(profile.aptitudes.length){
-   const heading=doc.createElement('p'),list=doc.createElement('dl'),note=doc.createElement('p');
+   const heading=doc.createElement('p'),list=doc.createElement('dl');
    heading.className='personnel-origin';heading.textContent='Aptitudes de partida';
    list.className='personnel-aptitudes';list.dataset.contactAptitudes=profile.id;
    for(const aptitude of profile.aptitudes){
@@ -130,8 +130,7 @@ export function createPersonnelView(el,read,actions){
     term.textContent=aptitude.name;value.textContent=aptitude.value+' (+ '+aptitude.bonus+')';value.title=aptitude.effect;
     list.append(term,value);
    }
-   note.className='personnel-aptitude-note';note.textContent='Base general: 50. El resto se desarrolla con experiencia y entrenamiento.';
-   file.append(heading,list,note);
+   file.append(heading,list);
   }
   if(actions&&profile.contractStatus==='unsigned'){
    const quote=actions.quote(profile.id);

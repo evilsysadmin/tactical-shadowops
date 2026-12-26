@@ -111,17 +111,6 @@ function createArtCard(doc,art,captionText,context){
  image.loading='eager';viewport.append(image,fallback);card.append(viewport,caption);image.src=art.url;
  return card;
 }
-const briefingRows=new WeakMap();
-export function renderBriefingWeaponArt(anchor,slots){
- const items=['primary','secondary'].map(key=>[slots?.[key]?.weapon??null,slots?.[key]?.accessory??null]);
- const signature=JSON.stringify(items),previous=briefingRows.get(anchor);
- if(previous?.signature===signature)return;
- previous?.row.remove();
- const doc=anchor.ownerDocument,row=doc.createElement('div');row.className='briefing-weapon-art';
- for(const [i,[id,accessory]] of items.entries()){const card=createWeaponArt(id,doc,i===0?'Principal':'Secundaria',accessory);if(card)row.append(card);}
- anchor.after(row);briefingRows.set(anchor,{signature,row});
-}
-
 // The medkit already exists in the simulation. Keep the original SVG until
 // the optional illustration is successfully loaded, and on CDN failure.
 export function medkitArtUrl(base=import.meta.env?.VITE_WEAPON_ART_BASE||DEFAULT_WEAPON_ART_BASE){

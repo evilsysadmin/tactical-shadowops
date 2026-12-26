@@ -1,6 +1,6 @@
 import {intelHidden} from './intelWindow.js';
 import {promotionPreviewLabel} from './promotionPreview.js';
-import {renderBriefingWeaponArt} from './weaponArt.js';
+import {renderBriefingWeaponArt} from './magazineLoaderView.js';
 import {hasDifficultyModifier} from './difficultyModifiers.js';
 import {difficultyLabel,difficultyDetail,deploymentReserve} from './difficulty.js';
 import {missionContract,contractRecordLabel,contractContact,contractTrustProgress,contractAdvancedIntel} from './contracts.js';

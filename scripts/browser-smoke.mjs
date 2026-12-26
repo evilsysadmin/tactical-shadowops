@@ -699,7 +699,17 @@ try{
  assert.equal(await page.locator('#desktop-hud-toggle').getAttribute('aria-pressed'),'false');
  await checkDesktopKnownMap();
  await checkOperativeFocus();
- async function clickWorld(x,y){const b=await canvas.boundingBox();await page.mouse.click(b.x+b.width*x/20,b.y+b.height*y/13);}
+ // A world click must use the live camera, not the original overview.
+ async function worldScreen(x,y){
+  await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+  await page.waitForFunction(()=>document.querySelector('#game').dataset.combatCameraMoving!=='true');
+  return page.evaluate(({x,y})=>{
+   const game=document.querySelector('#game'),r=game.querySelector('canvas').getBoundingClientRect();
+   const [w,h]=game.dataset.cameraViewport.split(',').map(Number),[cx,cy]=game.dataset.cameraCenter.split(',').map(Number),z=Number(game.dataset.cameraZoom);
+   return {x:r.left+r.width*(w/2+(x*48-cx)*z)/w,y:r.top+r.height*(h/2+(y*48-cy)*z)/h};
+  },{x,y});
+ }
+ async function clickWorld(x,y,options){const p=await worldScreen(x,y);await page.mouse.click(p.x,p.y,options);}
  
  assert.equal(await page.locator('body').getAttribute('data-mode'),'turns');
  assert.equal(await page.locator('#mode-realtime').count(),0);
@@ -787,11 +797,11 @@ try{
  assert.equal(await page.locator('#unit-ap-0').textContent(),'6/6 AP');
  await page.locator('#restart').click();await deploy();
  await canvas.scrollIntoViewIfNeeded();
- async function hoverWorld(x,y){const box=await canvas.boundingBox();await page.mouse.move(box.x+box.width*x/20,box.y+box.height*y/13);}
+ async function hoverWorld(x,y){const p=await worldScreen(x,y);await page.mouse.move(p.x,p.y);}
  await hoverWorld(5.5,4.5);await page.waitForFunction(()=>!document.querySelector('#move-preview').hidden&&document.querySelector('#move-preview').textContent.length>0);const initialGuardPreview=await page.locator('#move-preview').textContent();if(initialGuardPreview.startsWith('Ataque'))assert.match(initialGuardPreview,/Visión bloqueada/);else assert.doesNotMatch(initialGuardPreview,/Vigilante en la ruta|Salud 100/);assert.equal(await page.locator('#unit-ap-0').textContent(),'6/6 AP');
  await clickWorld(2.5,4.5);await page.waitForFunction(()=>document.querySelector('#mission-phase').textContent.includes('ESCUADRA')&&document.querySelector('#unit-ap-0').textContent==='4/6 AP');
  await hoverWorld(5.5,4.5);await page.waitForFunction(()=>{const n=document.querySelector('#move-preview');return !n.hidden&&n.textContent.includes('% acierto · Hasta 50 daño si acierta')&&n.textContent.includes('Sin cobertura');});assert.equal(await page.locator('#unit-ap-0').textContent(),'4/6 AP');await capture(page,{path:'artifacts/fixture-attack-preview.png'});
- {const b=await canvas.boundingBox();await page.mouse.click(b.x+b.width*5.5/20,b.y+b.height*4.5/13,{button:'right'});}
+ await clickWorld(5.5,4.5,{button:'right'});
  await page.locator('#fire-menu.mobile-radial[open]').waitFor();
  assert.equal(await page.locator('#desktop-hud-toggle').getAttribute('aria-pressed'),'false');
  const wheelAP=await page.locator('#unit-ap-0').textContent();
@@ -812,7 +822,7 @@ try{
  assert.equal(await page.locator('#unit-ammo-0').textContent(),'12/12 · 36');
  await capture(page,{path:'artifacts/desktop-expanded-radial.png'});
  await page.keyboard.press('Escape');assert.ok(await page.locator('#fire-menu').isHidden());
- {const b=await canvas.boundingBox();await page.mouse.click(b.x+b.width*5.5/20,b.y+b.height*4.5/13,{button:'right'});}
+ await clickWorld(5.5,4.5,{button:'right'});
  await page.locator('#fire-menu [data-context-group="attack"]').click();
  await page.locator('#fire-menu [data-mode="aim"]').click();
  const aimPicker=page.getByRole('dialog',{name:'Disparo localizado'});
@@ -846,6 +856,8 @@ try{
  assert.equal(await page.locator('#unit-ap-0').textContent(),wheelAP,'cancelling aim spends no AP');
  assert.equal(await page.locator('#unit-ammo-0').textContent(),'12/12 · 36','cancelling aim spends no ammunition');
  await clickWorld(5.5,4.5);await page.waitForFunction(()=>document.querySelector('#mission-phase').textContent.includes('ESCUADRA')&&document.querySelector('#unit-ap-0').textContent==='2/6 AP');
+ await page.waitForFunction(()=>Number(document.querySelector('#game').dataset.cameraZoom)>1&&document.querySelector('#game').dataset.combatCameraMoving!=='true');
+ await capture(page,{path:'artifacts/fixture-combat-camera.png'});
  await hoverWorld(5.5,4.5);await page.waitForFunction(()=>document.querySelector('#move-preview').textContent.includes('% acierto · Hasta 50 daño si acierta'));
  assert.equal(await page.locator('#unit-ammo-0').textContent(),'11/12 · 36');assert.equal(await page.locator('#unit-ammo-1').textContent(),'12/12 · 36');assert.ok(await page.locator('#reload-weapon').isEnabled());
  assert.ok(await page.locator('#loot-body').isVisible());assert.ok(await page.locator('#loot-body').isDisabled());await page.keyboard.press('KeyI');assert.equal(await page.locator('#operative-dossier').getAttribute('data-panel'),'inventory');assert.match(await page.locator('#dossier-carried-loot').textContent(),/Sin material recuperado/);assert.ok(await page.locator('.inventory-anatomy svg').isVisible());assert.ok(await page.locator('.field-equipment-layout #inventory-container-organizer').isVisible());assert.ok(await page.locator('.field-worn-equipment #inventory-primary').isVisible());assert.ok(await page.locator('#inventory-primary').isVisible());assert.ok(await page.locator('#inventory-secondary').isVisible());await page.keyboard.press('KeyI');assert.ok(await page.locator('#operative-dossier').isHidden());
@@ -855,7 +867,7 @@ try{
  await page.locator('#pause').click();await page.waitForFunction(()=>document.querySelector('#mission-phase').textContent.includes('TURNO 2 · ESCUADRA'));assert.equal(await page.locator('#unit-ap-0').textContent(),'6/6 AP');assert.equal(await page.locator('#overwatch').getAttribute('aria-pressed'),'false');
  const beforeReload=await page.locator('#unit-ammo-0').textContent();assert.ok(/^1[01]\/12 · 36$/.test(beforeReload));await page.keyboard.press('KeyR');await page.waitForFunction(()=>document.querySelector('#mission-phase').textContent.includes('ESCUADRA')&&document.querySelector('#unit-ammo-0').textContent.startsWith('12/12'));assert.equal(await page.locator('#unit-ap-0').textContent(),'4/6 AP');assert.equal(await page.locator('#unit-ammo-0').textContent(),'12/12 · '+(36-(12-Number(beforeReload.split('/')[0]))));assert.ok(await page.locator('#reload-weapon').isDisabled());
  await page.locator('#restart').click();await deploy();await canvas.scrollIntoViewIfNeeded();await clickWorld(2.5,4.5);await page.waitForFunction(()=>document.querySelector('#mission-phase').textContent.includes('ESCUADRA')&&document.querySelector('#unit-ap-0').textContent==='4/6 AP');
- {const b=await canvas.boundingBox();await page.mouse.click(b.x+b.width*5.5/20,b.y+b.height*4.5/13,{button:'right'});}
+ await clickWorld(5.5,4.5,{button:'right'});
  await page.locator('#fire-menu [data-context-group="attack"]').click();
  await page.locator('#fire-menu [data-mode="aim"]').click();
  await aimPicker.waitFor({state:'visible'});
@@ -870,13 +882,13 @@ try{
  assert.equal(await page.locator('#dossier-shots').textContent(),'1');
  await page.keyboard.press('Escape');
  await page.locator('#restart').click();await deploy();await canvas.scrollIntoViewIfNeeded();await clickWorld(2.5,4.5);await page.waitForFunction(()=>document.querySelector('#mission-phase').textContent.includes('ESCUADRA')&&document.querySelector('#unit-ap-0').textContent==='4/6 AP');
- {const b=await canvas.boundingBox();await page.mouse.click(b.x+b.width*5.5/20,b.y+b.height*4.5/13,{button:'right'});}
+ await clickWorld(5.5,4.5,{button:'right'});
  await page.locator('#fire-menu [data-context-group="attack"]').click();await page.locator('#fire-menu-actions [data-mode="burst"]').click();await page.waitForFunction(()=>document.querySelector('#mission-phase').textContent.includes('ESCUADRA')&&document.querySelector('#unit-ap-0').textContent==='1/6 AP');assert.equal(await page.locator('#unit-ammo-0').textContent(),'9/12 · 36');
  // Right-click on empty floor opens the wheel too.
- {const b=await canvas.boundingBox();await page.mouse.click(b.x+b.width*6.5/20,b.y+b.height*4.5/13,{button:'right'});}
+ await clickWorld(6.5,4.5,{button:'right'});
  await page.locator('#fire-menu').waitFor({state:'visible'});await page.locator('#fire-menu [data-context-group="move"]').click();assert.ok(await page.locator('#fire-menu-actions [data-action="move"]').isVisible());await page.keyboard.press('Escape');assert.ok(await page.locator('#fire-menu').isHidden());
  // Right-click away from enemies: an actions-only menu (reload here, short on AP).
- {const b=await canvas.boundingBox();await page.mouse.click(b.x+b.width*2.5/20,b.y+b.height*4.5/13,{button:'right'});}
+ await clickWorld(2.5,4.5,{button:'right'});
  await page.locator('#fire-menu').waitFor({state:'visible'});await page.locator('#fire-menu [data-context-group="operative"]').click();assert.equal(await page.locator('#fire-menu-title').textContent(),'Operativo');assert.equal(await page.locator('#fire-menu [data-mode]').count(),0);
  {const r=page.locator('#fire-menu-actions [data-action="reload"]');assert.ok(await r.isDisabled());assert.ok((await r.textContent()).includes('AP insuficientes'));}await page.keyboard.press('Escape');assert.ok(await page.locator('#fire-menu').isHidden());
  await page.locator('#restart').click();await deploy();await page.waitForFunction(()=>document.body.dataset.mode==='turns'&&document.querySelector('#mission-phase').textContent.includes('TURNO 1'));

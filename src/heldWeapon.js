@@ -3,7 +3,7 @@ import {createDirectionalArtLoader} from './directionalArtLoading.js';
 // The weapon in a rival's hands, drawn over their figure. Presentation only.
 // One sheet (scripts/build-held-weapons.py): equal cells, grip on one point.
 export const HELD_CELL=Object.freeze({w:104,h:60,gripX:30,gripY:24,columns:5});
-const ORDER=['glock17','p226','sidearm','usp','kyonshang','star-bm','torque-38','cobre-9','beretta-81','rata-9','mp5','p90','mp7','veil-4','uzi','r870','zabala-12'];
+const ORDER=['glock17','p226','sidearm','usp','kyonshang','star-bm','torque-38','cobre-9','beretta-81','rata-9','mp5','p90','mp7','veil-4','uzi','r870','zabala-12','ak47','scar-l','five-seven'];
 const SAME=Object.freeze({'glock17-22':'glock17','beretta-92fs-22':'sidearm',service:'glock17'});
 export function heldFrame(id){
  const name=Object.hasOwn(SAME,id)?SAME[id]:id;

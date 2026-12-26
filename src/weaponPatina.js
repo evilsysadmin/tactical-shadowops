@@ -1,13 +1,13 @@
 import {weaponPatina,weaponServicePatina,weaponPatinaLabel} from './weaponPatinaProfile.js';
 import {individualWeaponSprite} from './individualWeaponArt.js';
 export {weaponPatina,weaponServicePatina,weaponPatinaLabel} from './weaponPatinaProfile.js';
-const FAMILY_BASE=Object.freeze({pistols:new URL('./rack-pistol.svg',import.meta.url).href,smgs:new URL('./rack-smg.svg',import.meta.url).href,shotguns:new URL('./rack-shotgun.svg',import.meta.url).href});
+const FAMILY_BASE=Object.freeze({pistols:new URL('./rack-pistol.svg',import.meta.url).href,smgs:new URL('./rack-smg.svg',import.meta.url).href,shotguns:new URL('./rack-shotgun.svg',import.meta.url).href,rifles:new URL('./rack-rifle.svg',import.meta.url).href});
 // Overlay is authored against the exact existing family fallback viewBox.
 // Never use guessed coordinates on model cutouts or unidentified silhouettes.
 export function weaponPatinaSvg(family,serial,uses=0){
  const p=weaponPatina(serial);
  if(!p||!Object.hasOwn(FAMILY_BASE,family))return null;
- const grips=family==='pistols'?['M32 29L52 33 44 55 27 53Z']:family==='smgs'?['M24 30L38 32 33 48H21Z']:['M30 24L20 27 3 34 4 48 24 39 34 35Z'];
+ const grips=family==='pistols'?['M32 29L52 33 44 55 27 53Z']:family==='smgs'?['M24 30L38 32 33 48H21Z']:family==='rifles'?['M33 25L3 27 4 41 33 33Z']:['M30 24L20 27 3 34 4 48 24 39 34 35Z'];
  const start=family==='pistols'?39:40,top=family==='pistols'?15:family==='smgs'?12:23;
  const scars=weaponServicePatina(serial,uses);
  const historical=scars.map(s=>'<path d="M'+(start+s.x)+' '+(top+s.y)+'l'+s.length+' '+s.slant+'" stroke="#d5c9ad" stroke-width=".65" opacity=".68"/>').join('');

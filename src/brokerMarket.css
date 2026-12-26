@@ -47,7 +47,7 @@
 .broker-row>.broker-piece{flex:none;max-width:none;max-height:none;width:100%;height:88px;display:grid;place-items:center;overflow:visible}
 .broker-piece img{max-width:86%;max-height:84px;filter:drop-shadow(0 7px 5px #000d)}
 .broker-weapon{position:relative;display:block;width:128px;height:84px;background:center/contain no-repeat;filter:brightness(1.35) drop-shadow(0 7px 5px #000d);transform:rotate(-4deg)}
-.broker-weapon[data-family=pistols]{background-image:url('./rack-pistol.svg')}.broker-weapon[data-family=smgs]{background-image:url('./rack-smg.svg')}.broker-weapon[data-family=shotguns]{background-image:url('./rack-shotgun.svg')}
+.broker-weapon[data-family=pistols]{background-image:url('./rack-pistol.svg')}.broker-weapon[data-family=smgs]{background-image:url('./rack-smg.svg')}.broker-weapon[data-family=rifles]{background-image:url('./rack-rifle.svg')}.broker-weapon[data-family=shotguns]{background-image:url('./rack-shotgun.svg')}
 .broker-weapon:is([data-art-state=model],[data-art-state=individual]){background-image:none}
 .broker-row>div:not(.broker-piece){justify-items:center;flex:1 1 auto;width:100%}
 .broker-row strong{color:#f4e8cd;line-height:1.2}.broker-row small{color:#cbbf9f;line-height:1.3;text-shadow:0 1px 2px #000}.broker-note{justify-self:center;text-shadow:0 1px 2px #000}

@@ -39,7 +39,11 @@
  #squad-stock .ammo-glance{z-index:2;left:73cqw;right:auto;top:10.1cqw;bottom:auto!important;width:21cqw;height:11.2cqw;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:4.7cqw 5.7cqw;gap:.8cqw .4cqw;padding:0;background:linear-gradient(#0000 51%,#0d0f0be0 60%,#0d0f0bc0 99%,#0000 99%);}
  #squad-stock .ammo-glance-cell{grid-row:2;min-width:0;}
  #squad-stock .ammo-glance-cell:nth-child(n+5){grid-row:1;}
- #squad-stock .ammo-glance-cell:nth-child(n+9){display:none;}
+ /* More than eight calibers: five to a shelf. */
+ #squad-stock .ammo-glance:has(.ammo-glance-cell:nth-child(9)){grid-template-columns:repeat(5,minmax(0,1fr));}
+ #squad-stock .ammo-glance:has(.ammo-glance-cell:nth-child(9)) .ammo-glance-cell:nth-child(5){grid-row:2;}
+ #squad-stock .ammo-glance-cell:nth-child(n+11){display:none;}
+ #squad-stock #stock-list .ammo-glance:has(.ammo-glance-cell:nth-child(9)) .ammo-glance-name{font-size:max(8px,.68cqw);letter-spacing:-.02em;}
  #squad-stock #stock-list .ammo-glance-chip,#squad-stock #stock-list .ammo-glance-chip:is(:hover,:focus-visible,[data-caliber-lit]){position:absolute;inset:0;display:block;width:100%;min-width:0;min-height:0;padding:0;border:0;background:none;box-shadow:none;}
  #squad-stock .ammo-glance-bar{display:none;}
  #squad-stock .ammo-crates{display:block;position:absolute;inset:0;}

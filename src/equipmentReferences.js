@@ -22,7 +22,10 @@ export const WEAPON_REFERENCES=Object.freeze({
  'star-bm':reference('Star Bonifacio Echeverría','BM','Pistola','modelo','https://en.wikipedia.org/wiki/Star_Bonifacio_Echeverria'),
  'beretta-81':reference('Beretta','Serie 81 (Cheetah)','Pistola','familia','https://en.wikipedia.org/wiki/Beretta_Cheetah'),
  'zabala-12':reference('Zabala Hermanos','Paralela recortada','Escopeta','familia','https://en.wikipedia.org/wiki/Double-barreled_shotgun'),
- r870:reference('Remington Arms','870','Escopeta de corredera','familia','https://en.wikipedia.org/wiki/Remington_Model_870')
+ r870:reference('Remington Arms','870','Escopeta de corredera','familia','https://en.wikipedia.org/wiki/Remington_Model_870'),
+ ak47:reference('Kaláshnikov','AK-47 / AKM','Fusil de asalto','familia','https://en.wikipedia.org/wiki/AK-47'),
+ 'five-seven':reference('FN Herstal','FN Five-seveN','Pistola','modelo','https://en.wikipedia.org/wiki/FN_Five-seven'),
+ 'scar-l':reference('FN Herstal','FN SCAR-L','Fusil de asalto','familia','https://en.wikipedia.org/wiki/FN_SCAR')
 });
 export function weaponReference(id){return typeof id==='string'&&Object.hasOwn(WEAPON_REFERENCES,id)?WEAPON_REFERENCES[id]:null;}
 // Named real-world art references for future catalog entries, not universal

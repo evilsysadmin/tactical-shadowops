@@ -39,6 +39,7 @@ import {attackProtection,destinationProtection} from './cover.js';
 import {chooseCover} from './findCover.js';
 import {bestCoverSpot,shelterAt} from './coverSpot.js';
 import {COVER_ME,guardPinned} from './coverMe.js';
+import {MELEE,meleeOdds,resolveMelee} from './melee.js';
 import {reflexFactor,paceFactor} from './enemyRanks.js';
 import {initiativeOrder,initiativeLine,guardActs,guardSlot} from './initiative.js';
 import {CIVILIAN,CIVILIAN_ITEMS,createCivilians,validCivilians,stepCivilians,scareCivilian} from './civilians.js';
@@ -715,15 +716,25 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   const a=state.agents[index];if(!a||a.hp<=0)return null;
   const g=takedownTarget(a),ap=turnMode?AP_COST.takedown:0,aware=!!g&&(g.engaged||g.mode==='combat'||g.mode==='suspect'||sees(g,a));
   const reason=state.phase!=='active'?'inactive':!g?'none':aware?'aware':a.hack||a.dragging!=null||a.carrying!=null?'busy':turnMode&&!ready()?'phase':turnMode&&a.ap<ap?'budget':null;
-  return {ok:reason===null,reason,ap,guard:g?state.guards.indexOf(g):-1,noiseRadius:NOISE.takedown*takedownNoiseFactor(a.skills)};
+  return {ok:reason===null,reason,ap,guard:g?state.guards.indexOf(g):-1,...(g?meleeOdds(a,g):{}),noiseRadius:NOISE.takedown*takedownNoiseFactor(a.skills)};
  }
  function takedown(index=state.selected){
   const plan=previewTakedown(index);if(!plan?.ok)return false;
   const a=state.agents[index],g=state.guards[plan.guard];
   if(turnMode){if(!spend(a,plan.ap))return false;state.turn.stage='action';state.turn.remaining=.3;}
   a.route=[];a.waypoints=[];a.target=null;clearHold(a);a.angle=Math.atan2(g.y-a.y,g.x-a.x);
-  unhide(a);g.hp=0;g.mode='down';g.route=[];g.engaged=false;g.lastSeen=null;g.downSpot={x:g.x,y:g.y};
+  unhide(a);
+  if(!Number.isSafeInteger(state.combatRollSeed))state.combatRollSeed=Math.floor(Math.random()*4294967296);
+  state.scuffles=(state.scuffles||0)+1;
+  const {result,blow}=plan.chance>=100?{result:'clean',blow:0}:resolveMelee(plan.chance,state.combatRollSeed,state.shotCount*31+state.scuffles);
+  if(result==='fail'){
+   const taken=Math.min(blow,Math.max(0,a.hp-1));a.hp-=taken;a.record.damageTaken+=taken;blowCover(a,'has dado la cara.');
+   g.alerted=true;g.engaged=true;g.mode='combat';g.route=[];g.lastSeen={x:a.x,y:a.y};g.angle=Math.atan2(a.y-g.y,a.x-g.x);state.compromised=true;
+   emitNoise(a,MELEE.scuffle,'takedown',g);notify(a.name+': derribo fallido. '+(g.profile?.name??'El rival')+' se revuelve: −'+taken+' de salud y ya te ha visto.');return true;
+  }
+  g.hp=0;g.mode='down';g.route=[];g.engaged=false;g.lastSeen=null;g.downSpot={x:g.x,y:g.y};
   state.neutralized++;a.record.neutralizations++;a.record.takedowns=(a.record.takedowns||0)+1;
+  if(result==='scuffle'){emitNoise(a,MELEE.scuffle,'takedown',g);notify(a.name+': '+(g.profile?.name??'el rival')+' cae, pero ha habido forcejeo y ruido.');return true;}
   emitNoise(a,plan.noiseRadius,'takedown',g);notify(a.name+': vigilante neutralizado en silencio.');return true;
  }
  // Takedown on a rival further away: walk to a spot beside it, then strike. The
@@ -745,7 +756,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
    if(sees(g,probe)){seen=true;continue;}
    const plan=previewMove(p.x,p.y);if(!plan||!plan.ok&&plan.reason!=='budget')continue;
    const total=plan.ap+AP_COST.takedown;price=Math.min(price,total);
-   if(plan.ok&&total<=a.ap&&(!best||total<best.ap))best={ok:true,reason:null,ap:total,moveAp:plan.ap,guard:target,spot:p,noiseRadius:NOISE.takedown*takedownNoiseFactor(a.skills)};
+   if(plan.ok&&total<=a.ap&&(!best||total<best.ap))best={ok:true,reason:null,ap:total,moveAp:plan.ap,guard:target,spot:p,...meleeOdds(a,g,p),noiseRadius:NOISE.takedown*takedownNoiseFactor(a.skills)};
   }
   return best??(Number.isFinite(price)?fail('budget',{ap:price}):fail(seen?'watched':'blocked'));
  }

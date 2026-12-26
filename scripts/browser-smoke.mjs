@@ -1317,6 +1317,8 @@ try{
     const turn=await page.locator('#pause').boundingBox();
     assert.ok(squad.y+squad.height<=turn.y+2,'squad instruments do not overlap turn controls');
    }else{assert.equal(layout.orderHeight,0,'portrait uses context instead of permanent palette');assert.ok(await page.locator('#mobile-mission-details').isHidden());assert.ok(await page.locator('#mission-exit').isVisible(),'portrait retains mission details');}
+   const withdraw=page.locator('#abort-mission');
+   assert.ok(await withdraw.evaluate(button=>{const r=button.getBoundingClientRect();return button.parentElement.matches('.field-frame')&&r.width>=44&&r.height>=44&&r.left>=0&&r.right<=innerWidth+1&&r.top>=0&&r.bottom<=innerHeight+1&&button.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));}),'withdrawal is a visible touch target without opening settings');
    assert.equal(await page.locator('#unit-ap-0').textContent(),beforeRotation,'rotation preserves AP');
    assert.match(await page.locator('#mission-phase').textContent(),/TURNO 1/);
   }
@@ -1385,6 +1387,16 @@ try{
   await page.setViewportSize({width:844,height:390});
   await cdp.send('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:1});
   await capture(page,{path:'artifacts/touch-landscape.png'});
+  const withdraw=page.locator('#abort-mission');
+  let withdrawalPrompt='';
+  page.once('dialog',async d=>{withdrawalPrompt=d.message();await d.dismiss();});
+  await withdraw.tap();
+  assert.match(withdrawalPrompt,/Abandonar misión/);
+  assert.ok(await withdraw.isVisible(),'cancelled withdrawal leaves mission active');
+  assert.equal(await page.locator('#unit-ap-0').textContent(),beforeRotation,'cancelled withdrawal preserves AP');
+  page.once('dialog',d=>d.accept());await withdraw.tap();
+  await page.locator('#report').waitFor({state:'visible'});
+  assert.ok(await withdraw.isHidden(),'settled withdrawal removes the action');
  }catch(error){console.log('Touch diagnostics',await page.evaluate(()=>({phase:document.querySelector('#mission-phase')?.textContent,preview:document.querySelector('#move-preview')?.textContent,ap:document.querySelector('#unit-ap-0')?.textContent,touchPoints:navigator.maxTouchPoints,hit:document.elementFromPoint(0,0)?.tagName})));await capture(page,{path:'artifacts/touch-failure.png',fullPage:true},true);throw error;}finally{await cdp.detach();await touchContext.close();page=desktopPage;canvas=page.locator('#game canvas');}
  await page.goto(desktopUrl,{waitUntil:'domcontentloaded'});
  await canvas.waitFor({state:'attached'});

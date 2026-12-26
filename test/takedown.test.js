@@ -32,3 +32,32 @@ test('takedowns also work in real time without spending AP',()=>{
  const ap=a.ap;assert.ok(s.takedown(0));assert.equal(g.hp,0);assert.equal(a.ap,ap);
  for(let i=0;i<40;i++)s.tick(.05);assert.equal(g.hp,0);assert.equal(g.mode,'down');
 });
+const settle=s=>{for(let i=0;i<200&&s.state.turn.stage!=='player';i++)s.tick(.05);};
+test('a rival further away can be reached and taken down in one order',()=>{
+ const {s,g,a}=setup('turns',{ax:3.5});const plan=s.previewStrike(0);
+ assert.equal(plan.ok,true);assert.ok(plan.moveAp>0);assert.equal(plan.ap,plan.moveAp+AP_COST.takedown);
+ assert.equal(s.previewTakedown(0).reason,'none');assert.ok(s.strike(0));assert.equal(g.hp,100,'it walks first');
+ settle(s);assert.equal(g.hp,0);assert.equal(a.ap,a.apMax-plan.ap);assert.equal(a.record.takedowns,1);assert.equal('strike' in a,false);
+ assert.equal(s.state.compromised,false);assert.equal(s.state.playerShots,0);
+});
+test('the price matches walking and striking by hand',()=>{
+ const one=setup('turns',{ax:3.5}),two=setup('turns',{ax:3.5}),plan=one.s.previewStrike(0);
+ assert.ok(two.s.order(plan.spot.x,plan.spot.y));settle(two.s);assert.ok(two.s.takedown(0));
+ one.s.strike(0);settle(one.s);assert.equal(one.a.ap,two.a.ap);assert.equal(two.g.hp,0);
+});
+test('the approach never ends in view, and says why it is not possible',()=>{
+ const facing=setup('turns',{ax:3.5,angle:Math.PI}),plan=facing.s.previewStrike(0);
+ assert.ok(plan.ok);assert.ok(facing.s.strike(0));settle(facing.s);assert.equal(facing.g.hp,0,'it ends outside the cone');
+ const poor=setup('turns',{ax:3.5});poor.a.ap=AP_COST.takedown;assert.equal(poor.s.previewStrike(0).reason,'budget');assert.equal(poor.s.strike(0),false);assert.equal(poor.a.ap,AP_COST.takedown);
+ const alert=setup('turns',{ax:3.5});alert.g.mode='combat';alert.g.engaged=true;assert.equal(alert.s.previewStrike(0).reason,'aware');
+ const near=setup();assert.equal(near.s.previewStrike(0).moveAp,0);assert.ok(near.s.strike(0));assert.equal(near.g.hp,0);
+ assert.equal(setup('realtime').s.previewStrike(0),null);
+});
+test('it is cancelled without spending the takedown if the rival reacts on the way',()=>{
+ const {s,g,a}=setup('turns',{ax:3.5}),plan=s.previewStrike(0);s.strike(0);s.tick(.05);g.mode='combat';g.engaged=true;settle(s);
+ assert.equal(g.hp,100);assert.equal(a.ap,a.apMax-plan.moveAp);assert.match(s.state.message,/derribo cancelado/);
+});
+test('a mission saved during the walk still ends in the takedown',()=>{
+ const {s,g}=setup('turns',{ax:3.5});s.strike(0);s.tick(.05);const saved=JSON.parse(JSON.stringify(s.snapshot()));
+ settle(s);assert.equal(g.hp,0);assert.ok(s.restore(saved));settle(s);assert.equal(s.state.guards[0].hp,0);
+});

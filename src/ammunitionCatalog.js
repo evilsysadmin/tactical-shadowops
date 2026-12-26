@@ -9,7 +9,8 @@ export const AMMO_QUALITIES=Object.freeze([
  // Ammunition is what NEXO is for: affordable, unlike its hardware.
  tier('surplus','Excedente deteriorado','Excedente',20,.18,{},'Barata y sucia: se encasquilla a menudo.'),
  tier('standard','Servicio','Servicio',40,.04,{},'Bala de fábrica limpia. Rara vez falla.'),
- tier('hollow','Punta hueca expansiva','Expansiva',55,.06,{damage:1.4,range:.85},'Se expande al impactar: mucho más daño, menos alcance.'),
+ tier('hollow','Punta hueca expansiva','Expansiva',55,.06,{damage:1.4,range:.85},'Se expande al impactar: mucho más daño, menos alcance. Los blindajes la frenan.'),
+ tier('piercing','Núcleo perforante','Perforante',75,.03,{damage:.85},'Atraviesa chalecos y placas. Contra quien no lleva blindaje hace menos daño.'),
  tier('subsonic','Subsónica','Subsónica',60,.03,{damage:.85,range:.85,noise:.6,suppressedNoise:.3},'Por debajo de la barrera del sonido: el disparo se oye mucho menos, y con silenciador casi nada.'),
  tier('premium','Selección premium','Premium',70,.005,{damage:1.1,range:1.15},'Revisada cartucho a cartucho: casi nunca falla y llega más lejos.')
 ]);
@@ -17,7 +18,7 @@ export const AMMO_QUALITIES=Object.freeze([
 export const AMMO_BOX_ROUNDS=20;
 export const AMMO_CALIBERS=Object.freeze({
  '.22 LR':'22lr','.25 ACP':'25acp','.32 ACP':'32acp','.38 Special':'38spl',
- '9 × 19 mm':'9mm','5,7 × 28 mm':'57x28','4,6 × 30 mm':'46x30'
+ '9 × 19 mm':'9mm','5,7 × 28 mm':'57x28','4,6 × 30 mm':'46x30','Cal. 12':'12ga'
 });
 const qualities=Object.freeze(Object.fromEntries(AMMO_QUALITIES.map(q=>[q.id,q])));
 export const ammoLotId=(caliber,quality)=>Object.hasOwn(AMMO_CALIBERS,caliber)&&Object.hasOwn(qualities,quality)?AMMO_CALIBERS[caliber]+'-'+quality:null;
@@ -36,7 +37,7 @@ export function ammoLotProfile(id){
 }
 // The order untouched weapons load in, and rounds are drawn and returned:
 // reliable rounds first, special rounds when those run out, junk last.
-export const QUALITY_ORDER=Object.freeze(['premium','standard','hollow','subsonic','surplus']);
+export const QUALITY_ORDER=Object.freeze(['premium','standard','hollow','subsonic','piercing','surplus']);
 // The effect of one round on the shot it fires.
 // A suppressor already muffles any round a lot; a subsonic round through it is barely audible.
 export const roundEffect=(quality,{suppressed=false}={})=>{const q=ammoQuality(quality);return {damage:q?.damage??1,range:q?.range??1,noise:(suppressed?q?.suppressedNoise:q?.noise)??1};};

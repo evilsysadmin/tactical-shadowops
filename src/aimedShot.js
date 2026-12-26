@@ -1,4 +1,5 @@
 import {AP_COST} from './turns.js';
+import {shotProfile} from './shotModel.js';
 // Fictional tabletop-style game probabilities. No real-world ballistics,
 // anatomy or weapon accuracy data; all values are abstract balance knobs.
 export const AIM_ZONES=Object.freeze([
@@ -9,12 +10,12 @@ export const AIM_ZONES=Object.freeze([
 ].map(Object.freeze));
 const clamp=(n,min,max)=>Math.min(max,Math.max(min,n));
 export const aimedActionAp=skill=>Math.max(AP_COST.shot,AP_COST.aimedShot-(Number.isFinite(skill)&&skill>=65?1:0));
-export function aimedShotQuote(id,{skill=50,distance,range,cover,damage}={}){
+export function aimedShotQuote(id,{skill=50,handling=50,crouched=false,distance,range,cover,damage,scatter=false}={}){
  const zone=AIM_ZONES.find(z=>z.id===id);
  if(!zone||!Number.isFinite(distance)||distance<0||!Number.isFinite(range)||range<=0||!Number.isFinite(damage)||damage<0)return null;
  const trained=Number.isFinite(skill)?clamp(skill,0,100):50;
- const chance=clamp(Math.round(84+(trained-50)*.5-25*distance/range+zone.chance-(cover==='partial'?12:0)),5,95);
- return {zone:id,label:zone.label,ap:aimedActionAp(trained),hitChance:cover==='full'||distance>range?0:chance,criticalChance:clamp(Math.round(zone.critical+(trained-50)*.2),0,50),normalDamage:damage,criticalDamage:Math.round(damage*1.5)};
+ const chance=shotProfile({distance,optimal:range,handling,skill:trained,cover,crouched,aimed:true,modifier:zone.chance,scatter}).hitChance;
+ return {zone:id,label:zone.label,ap:aimedActionAp(trained),hitChance:cover==='full'?0:chance,criticalChance:clamp(Math.round(zone.critical+(trained-50)*.2),0,50),normalDamage:damage,criticalDamage:Math.round(damage*1.5)};
 }
 // A saved seed and shot ordinal make the roll reproducible after restore.
 export function gameShotRoll(seed,ordinal,stream=0){

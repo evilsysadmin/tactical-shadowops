@@ -46,3 +46,40 @@ Record the authored artistic brief **before** requesting generation. Record the 
 - Creative brief (recorded before the next request): Four decorative 2D inventory sprites for Tactical ShadowOps, one per named game model, consistent side-view, stylized aged-metal finish, soft warm highlights, transparent 2×2 atlas, no text or environment. Runtime crops intended at 480×256.
 - Prior attempts: rejected by image generation with a generic illicit/illegal activities notice. No specific rejection code or moderation stage established. Actual generator prompt unavailable.
 - Final request in this session: generation did not start; no image returned. No additional moderation verdict or rejection code established. Stop for this session; no new assets claimed.
+
+## 2026-12-24 — Rival and civilian field sprites v1
+
+- Context: top-down field actors; eight-direction idle sheets, 1024×512, 4×2 cells of 256.
+- Assets: `public/art/enemies/{street_thug,street_soldier,street_lieutenant,private_guard,bodyguard,soldier,biker,hotel_staff,office_worker,dock_worker,housekeeper,secretary}_idle_8.webp`, bundled with the game rather than hosted on R2.
+- Creative brief: keep the current guard's poses and camera; replace the tactical uniform with everyday clothes for street rivals (sweater, jacket, jeans) and the matching outfit for site guards, bodyguards, soldiers, bikers and civilians. Civilians carry nothing in their hands.
+- Method: local SDXL base, image to image over the recoloured guard sheet, denoise 0.6; background removed and cells placed locally.
+- Outcome: generated and integrated. Site guard, bodyguard, soldier, biker, office worker and dock worker reviewed in game; hotel staff, housekeeper and secretary reviewed only as sheets. Denoise 0.68 discarded for the women: rear views turned to face the camera.
+- Known limitations: a single standing pose; walking and falling reuse it.
+
+## Combat zone fighters and market contacts
+
+- `public/art/enemies/{militia,zealot,warlord}_idle_8.webp`: SDXL base 1.0 on a local ComfyUI, image to image from the recoloured guard sheet, denoise 0.6, seed 7, 36 steps, CFG 7.
+- `public/art/brokers/{chata,bastian,grillo,sable}.webp`: SDXL base 1.0 text to image, seed 11, 32 steps, CFG 6.5, resized to 384 px. Fictional people.
+
+## Shotguns
+
+- `public/art/weapons/generated/r870.webp`: SDXL base 1.0 on a local ComfyUI, text to image, seed 27, 30 steps, CFG 6.5; one of the two guns in the result, background removed.
+- `public/art/weapons/generated/zabala-12.webp`: same model, image to image over a hand-drawn block sketch, denoise 0.55, seed 5, 34 steps, CFG 6.5. Text to image kept producing flintlocks.
+- `public/art/weapons/rack/{r870,zabala-12}-rack-v1.webp`: the same cutouts in the 480 x 256 rack frame. Reviewed in the stock room and at Nexo.
+
+## 2026-12-25 — Second looks for rivals and four more weapons
+
+- `public/art/enemies/{street_thug_b,street_thug_c,street_soldier_b,biker_b,private_guard_b,bodyguard_b,soldier_b,militia_b,militia_c}_idle_8.webp`: SDXL base 1.0 on a local ComfyUI, image to image from the recoloured guard sheet, denoise 0.6, seed 7, 36 steps, CFG 7. Seed 21 discarded: poses aim at the camera. A blond bodyguard was discarded for resembling a public figure. In `street_soldier_b` a bright object in the hand was darkened locally.
+- `public/art/weapons/generated/{usp,p90,mp7,veil-4}.webp` and their `rack/*-rack-v1.webp`: same model, image to image over hand-drawn block sketches, 34 steps, CFG 6.5; USP denoise 0.58 seed 19, the others 0.66 seed 33. Text to image did not produce recognisable models. Background and drop shadow removed and midtones lifted locally.
+
+## 2026-12-25 — Fallen poses
+
+- `public/art/enemies/*_down.webp` (24, 256 x 256): SDXL base 1.0 on a local ComfyUI, image to image over the original guard's lying pose recoloured per outfit, denoise 0.68, seed 11, 34 steps, CFG 7; `bodyguard_b` denoise 0.6, seed 7. Cut out locally, with the floor framed by the arms turned into shadow. One drawing per look, mirrored in game. Site guards and bodyguard reviewed in a mission, the rest as sheets.
+
+## 2026-12-25 — Stock room supplies
+
+- `public/art/depot/{ammo-can,ammo-box,optic,magazine}.webp`: SDXL base 1.0 on a local ComfyUI, image to image over hand-drawn block sketches, 32 steps, CFG 6.5, seed 5 (`magazine` seed 19), denoise 0.55 to 0.6. Background removed locally. `suppressor.webp` is drawn by script. Reviewed in the stock room.
+
+- Stock room lettering: Saira Stencil One (OFL 1.1) and Permanent Marker (Apache 2.0), Latin subsets, with their licences in `src/fonts/`.
+
+- `public/art/enemies/held-weapons.webp`: weapons in rivals' hands, one sheet of 17 built from the existing rack cutouts by `scripts/build-held-weapons.py`. No new generation.

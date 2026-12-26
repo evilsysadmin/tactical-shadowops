@@ -4,7 +4,7 @@ import {ARMORY,activeWeapon,configureWeapon,makeLoadout,switchWeapon} from '../s
 import {actorPose} from '../src/sprites.js';
 import {weaponPoseClass,directionalAimTargets,directionalAimPose,DEFAULT_AIM_SPRITE_BASE} from '../src/directionalAim.js';
 test('every current armory weapon maps to its catalog family, not fire mode',()=>{
- for(const weapon of ARMORY)assert.equal(weaponPoseClass(weapon),weapon.category==='pistols'?'pistol':'smg');
+ for(const weapon of ARMORY)assert.equal(weaponPoseClass(weapon),({pistols:'pistol',smgs:'smg',shotguns:'rifle'})[weapon.category]);
  assert.equal(weaponPoseClass({category:'rifles'}),'rifle');
  assert.equal(weaponPoseClass({category:'unknown'}),null);
  assert.equal(weaponPoseClass(null),null);

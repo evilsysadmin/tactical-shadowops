@@ -1,6 +1,7 @@
 import {AMMO_CALIBERS,ammoLotProfile} from './ammunitionCatalog.js';
 import {normalizeAmmoStock} from './ammunitionStock.js';
 import {weaponDefinition} from './loadout.js';
+import {openCaliberGuide} from './caliberGuide.js';
 
 // Warehouse rounds per caliber, next to the weapons on hand that fire it.
 // Only publicly visible models count: an unmarked unknown never reveals its caliber.
@@ -26,17 +27,22 @@ export function ammoGlance(stock,units=[]){
  return [...rows.values()].sort((a,b)=>rank(a)-rank(b));
 }
 const node=(tag,cls='',text='')=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text)n.textContent=text;return n;};
+// One to three crates per caliber: a glance at the shelf, not an exact count.
+export const crateCount=rounds=>rounds<=0?0:rounds<60?1:rounds<150?2:3;
 const STATES={empty:'Sin munición para tus armas',low:'No llega a un cargador por arma',unused:'Ninguna arma tuya la usa'};
 export function renderAmmoGlance(rows,openLot){
- const strip=node('div','ammo-glance');strip.setAttribute('role','group');strip.setAttribute('aria-label','Munición por calibre');
+ const strip=node('div','ammo-glance');strip.dataset.supplyGroup='ammo';strip.setAttribute('role','group');strip.setAttribute('aria-label','Munición por calibre');
  for(const [index,row] of rows.entries()){
   const cell=node('div','ammo-glance-cell'),chip=node('button','ammo-glance-chip'),detail=node('div','ammo-glance-detail');
   chip.type='button';chip.dataset.caliber=row.caliber;chip.dataset.state=row.state;
   detail.id='ammo-glance-'+index;detail.setAttribute('role','tooltip');chip.setAttribute('aria-describedby',detail.id);
   chip.setAttribute('aria-label',row.caliber+': '+row.rounds+' cartuchos'+(STATES[row.state]?' · '+STATES[row.state]:''));
+  if(row.lots.length){chip.dataset.supplyItem=row.lots[0].id;chip.dataset.front=row.lots[0].quality;}
+  const crates=node('span','ammo-crates');crates.setAttribute('aria-hidden','true');
+  for(let i=0;i<crateCount(row.rounds);i++){const crate=node('i');crate.dataset.quality=row.lots[i%row.lots.length].quality;crates.append(crate);}
   const bar=node('span','ammo-glance-bar');bar.setAttribute('aria-hidden','true');
   for(const lot of row.lots){const part=node('i');part.dataset.quality=lot.quality;part.style.flexGrow=String(lot.rounds);bar.append(part);}
-  chip.append(node('span','',row.caliber),node('strong','',String(row.rounds)),bar);
+  chip.append(crates,node('span','ammo-glance-name',row.caliber.replace(/ × /g,'×').replace(' mm','').replace('Special','Spl')),node('strong','',String(row.rounds)),bar);
   chip.onclick=()=>openLot(row.lots[0]?.id??null);
   detail.append(node('strong','ammo-glance-title',row.caliber+' · '+row.rounds+' cartuchos'));
   if(STATES[row.state]){const alert=node('p','ammo-glance-alert',STATES[row.state]);alert.dataset.state=row.state;detail.append(alert);}
@@ -49,7 +55,8 @@ export function renderAmmoGlance(rows,openLot){
    for(const w of row.weapons){const line=node('div');line.append(node('span','',w.name+(w.count>1?' ×'+w.count:'')),node('small','',w.magazines+(w.magazines===1?' cargador':' cargadores')));list.append(line);}
    detail.append(list);
   }
-  cell.append(chip,detail);strip.append(cell);
+  const help=node('button','caliber-help','?');help.type='button';help.title='Qué es el '+row.caliber;help.setAttribute('aria-label','Qué es el calibre '+row.caliber);help.onclick=()=>openCaliberGuide(row.caliber);
+  cell.append(chip,help,detail);strip.append(cell);
  }
  return strip;
 }

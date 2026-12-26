@@ -19,7 +19,7 @@ test('clean extraction credits success, stealth and only the actual carrier',()=
  assert.equal(missionExperience(g.state,5,report),null);
 });
 test('failed operation credits deployment and real neutralizations, never success',()=>{
- const s=makeSim(MAP,{mode:'turns'});s.state.agents[0].x=2.5;s.state.agents[0].y=4.5;s.state.guards[0].hp=40;
+ const s=makeSim(MAP,{mode:'turns'});s.state.combatRollSeed=11848;s.state.agents[0].x=2.5;s.state.agents[0].y=4.5;s.state.guards[0].hp=40;
  assert.ok(s.attack(0,'burst'));assert.equal(s.state.agents[0].record.neutralizations,1);
  s.state.agents[1].hp=0;s.state.phase='lost';
  const report=missionReport(s.state),{career,gains}=applyMission({},s.state,report);
@@ -43,21 +43,21 @@ test('career storage is versioned, sanitized and fails safely',()=>{
  assert.deepEqual(readCareer(st).Vega,{...operativeCareer({},'Vega'),clean:2});
  assert.equal(writeCareer({setItem(){throw new Error('quota');}},career),false);assert.deepEqual(readCareer(null),{});
 });
-import {skillsFromTotals,damageFactor,detectionFactor,medkitHealing,SKILL_CAP} from '../src/skills.js';
+import {skillsFromTotals,detectionFactor,medkitHealing,SKILL_CAP} from '../src/skills.js';
 test('skills grow with actual use, are capped and neutral for recruits',()=>{
  assert.deepEqual(skillsFromTotals({}),{resistance:50,marksmanship:50,stealth:50,medicine:50,intelligence:50});
  assert.deepEqual(skillsFromTotals({shots:12,neutralizations:2,clean:1,successes:1,healing:30,damageTaken:35,doors:7}),{resistance:52,marksmanship:53,stealth:52,medicine:52,intelligence:52});
  assert.equal(skillsFromTotals({shots:1e6}).marksmanship,SKILL_CAP);
- assert.equal(damageFactor({marksmanship:50}),1);assert.equal(detectionFactor({stealth:50}),1);assert.equal(medkitHealing({medicine:50}),30);
- assert.ok(damageFactor({marksmanship:80})>1);assert.ok(detectionFactor({stealth:80})<1);assert.equal(medkitHealing({medicine:80}),36);
+ assert.equal(detectionFactor({stealth:50}),1);assert.equal(medkitHealing({medicine:50}),30);
+ assert.ok(detectionFactor({stealth:80})<1);assert.equal(medkitHealing({medicine:80}),36);
 });
 test('veteran skills change preview and commit identically, recruits match baseline',()=>{
- const setup=career=>{const s=makeSim(MAP,{mode:'turns'});applyCareer(s,career);s.state.agents[0].x=2.5;s.state.agents[0].y=4.5;return s;};
+ const setup=career=>{const s=makeSim(MAP,{mode:'turns'});s.state.combatRollSeed=11848;applyCareer(s,career);s.state.agents[0].x=2.5;s.state.agents[0].y=4.5;return s;};
  const rookie=setup({}),vet=setup({Vega:{shots:180}});
  assert.equal(vet.state.agents[0].skills.marksmanship,80);assert.equal(vet.state.agents[1].skills.marksmanship,50);
- const base=rookie.previewAttack(0),pre=vet.previewAttack(0);assert.ok(pre.damage>base.damage||JSON.stringify(pre)!==JSON.stringify(base));
+ const base=rookie.previewAttack(0),pre=vet.previewAttack(0);assert.ok(pre.hitChance>base.hitChance);assert.equal(pre.damage,base.damage);
  const hp=vet.state.guards[0].hp;assert.ok(vet.attack(0));assert.equal(hp-vet.state.guards[0].hp,vet.state.agents[0].record.damageDealt);
- assert.equal(vet.state.agents[0].record.damageDealt,Math.round(50*damageFactor({marksmanship:80})));
+ assert.equal(vet.state.agents[0].record.damageDealt,50);
  const medic=setup({Vega:{healing:450}});medic.state.agents[0].hp=40;assert.equal(medic.previewMedkit(0).healing,30+Math.floor((Math.min(SKILL_CAP,80)-50)/5));
 });
 test('mission gains report improved skills',()=>{
@@ -90,7 +90,7 @@ test('each rank unlocks one deterministic perk applied to preview and commit',()
  assert.equal(rookie.previewReload(0).ap,2);assert.equal(elite.previewReload(0).ap,1);
  // Ojo de halcón: +1 u range on attack previews.
  for(const s of [rookie,elite]){const a=s.state.agents[0],g=s.state.guards[0];a.loadout.magazine=a.loadout.magazine||12;Object.assign(a,{x:g.x-5.5,y:g.y});s.state.guards=[g];}
- assert.equal(rookie.previewAttack(0)?.reason,'range');assert.notEqual(elite.previewAttack(0)?.reason,'range');
+ assert.equal(elite.previewAttack(0)?.optimal,rookie.previewAttack(0)?.optimal+1);
  // Fantasma: crouched routes cost like standing ones.
  const ghost=s=>{s.state.guards=[];const a=s.state.agents[0];a.x=2.5;a.y=1.5;a.crouch=true;return s.previewMove(5.5,1.5).ap;};
  assert.ok(ghost(setup(0))>ghost(setup(900)));
@@ -120,7 +120,7 @@ test('revival preview and medicine XP credit are bounded by the recipient max HP
 
 test('trained stealth makes takedown noise smaller without altering the recruit baseline',()=>{
  for(const [career,radius,heard] of [[{},1.6,true],[{Vega:{clean:15}},1.12,false]]){
-  const s=makeSim(MAP,{mode:'turns'});applyCareer(s,career);
+  const s=makeSim(MAP,{mode:'turns'});s.state.combatRollSeed=11848;applyCareer(s,career);
   const a=s.state.agents[0];Object.assign(a,{x:2.5,y:1.5});
   const [target,witness]=s.state.guards;
   Object.assign(target,{x:3.5,y:1.5,angle:0,mode:'patrol',engaged:false});

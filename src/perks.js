@@ -6,7 +6,7 @@ import {activeWeapon} from './loadout.js';
 import {AP_MAX,AP_COST,stealthMovementStance} from './turns.js';
 export const PERKS=Object.freeze([
  {id:'quick-reload',rank:1,name:'Recarga rápida',effect:'Recargar cuesta 1 AP'},
- {id:'hawk-eye',rank:2,name:'Ojo de halcón',effect:'+1 u de alcance con cualquier arma'},
+ {id:'hawk-eye',rank:2,name:'Ojo de halcón',effect:'+1 u de alcance óptimo con cualquier arma'},
  {id:'initiative',rank:3,name:'Iniciativa',effect:'7 AP por ronda'},
  {id:'ghost',rank:4,name:'Fantasma',effect:'Moverse agachado cuesta lo mismo que correr'}
 ].map(Object.freeze));

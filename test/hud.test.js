@@ -20,13 +20,13 @@ test('downed countdown uses the active mode and distinguishes being carried',()=
 test('skill dossier shows effective baseline and trained benefits from real rule functions',()=>{
  const base=makeSim(MAP).state.agents[0].skills;
  assert.equal(skillBenefit('resistance',base),'50 · 100 HP máx.');
- assert.equal(skillBenefit('marksmanship',base),'50 · 0% daño');
+ assert.equal(skillBenefit('marksmanship',base),'50 · +0 puntos de acierto');
  assert.match(skillBenefit('stealth',base),/0%.*1\.60 u/);
  assert.match(skillBenefit('medicine',base),/30 HP botiquín · 35 HP reanimación/);
  assert.match(skillBenefit('intelligence',base),/3 AP o 2\.40 s/);
  const vet={resistance:80,marksmanship:80,stealth:80,medicine:80,intelligence:80};
  assert.equal(skillBenefit('resistance',vet),'80 · 130 HP máx. · Heridas: −1 AP desde el 15% de salud');
- assert.equal(skillBenefit('marksmanship',vet),'80 · +12% daño · Apuntar: 2 AP');
+ assert.equal(skillBenefit('marksmanship',vet),'80 · +12 puntos de acierto · Apuntar: 2 AP');
  assert.match(skillBenefit('stealth',vet),/-12%.*1\.12 u/);
  assert.match(skillBenefit('medicine',vet),/36 HP botiquín · 41 HP reanimación/);
  assert.match(skillBenefit('intelligence',vet),/1 AP o 1\.85 s/);

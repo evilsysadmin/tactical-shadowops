@@ -9,6 +9,12 @@ test('every implemented weapon uses its honest family illustration',()=>{
   'glock17-22':'/art/weapons/supplied/glock17.png',
   sidearm:'/art/weapons/supplied/beretta92.png',
   'beretta-92fs-22':'/art/weapons/supplied/beretta92.png',
+  'zabala-12':'/art/weapons/generated/zabala-12.webp',
+  r870:'/art/weapons/generated/r870.webp',
+  usp:'/art/weapons/generated/usp.webp',
+  p90:'/art/weapons/generated/p90.webp',
+  mp7:'/art/weapons/generated/mp7.webp',
+  'veil-4':'/art/weapons/generated/veil-4.webp',
   kyonshang:'/art/weapons/generated/raven-mp25-img2img-6.png',
   'cobre-9':'models/jennings-j-22.webp',
   'torque-38':'models/rossi-model-68.webp',
@@ -19,7 +25,7 @@ test('every implemented weapon uses its honest family illustration',()=>{
  for(const item of ARMORY){
   const art=weaponArt(item.id);
   assert.equal(art.family,item.category);
-  const file=modelFiles[item.id]??(['service'].includes(item.id)?'glock-family-v3-base.webp':item.id==='mp5'?'mp5-family-v3-base.webp':item.id==='mp7'?'pdw-base.webp':item.category==='pistols'?'pistol-base.webp':'smg-base.webp');
+  const file=modelFiles[item.id]??(['service'].includes(item.id)?'glock-family-v3-base.webp':item.id==='mp5'?'mp5-family-v3-base.webp':item.category==='pistols'?'pistol-base.webp':'smg-base.webp');
   assert.equal(art.url,file.startsWith('/')?file:DEFAULT_WEAPON_ART_BASE+'/'+file);
  }
  assert.equal(weaponArt('not-a-weapon'),null);

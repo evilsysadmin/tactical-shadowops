@@ -1,0 +1,66 @@
+// Bystanders: never hostile, never a target. One that sees the squad, a body
+// or a shot freezes for a turn and then runs for help. Opt-in per mission.
+export const CIVILIAN=Object.freeze({sight:4,bodySight:3.5,stroll:.7,flee:1.9,reach:1.1});
+const NAMES=Object.freeze({'hotel-staff':'Recepcionista','office-worker':'Oficinista','dock-worker':'Estibador',housekeeper:'Empleada de limpieza',secretary:'Administrativa'});
+export const CIVILIAN_ITEMS=Object.freeze({keycard:'Tarjeta de acceso',pendrive:'Pendrive con los turnos de vigilancia',intel:'La prueba que pide el cliente'});
+export const CIVILIAN_NOTE='Hay civiles en el edificio. No son objetivos: si os ven, correrán a dar la alarma. Podéis evitarlos o reducirlos sin matarlos, y algunos llevan tarjetas o datos útiles.';
+const SITES=Object.freeze({
+ 'hotel-v1':[{role:'hotel-staff',points:[[8,3],[11,3]],item:'keycard'},{role:'housekeeper',points:[[8,9],[12,9]]}],
+ 'bank-v1':[{role:'office-worker',points:[[8,1],[8,3]],item:'keycard'},{role:'secretary',points:[[2,9],[6,9]],item:'pendrive'}],
+ 'consulate-v1':[{role:'office-worker',points:[[9,1],[9,3]],item:'keycard'},{role:'secretary',points:[[8,10],[11,10]],item:'pendrive'}],
+ 'docks-v1':[{role:'dock-worker',points:[[8,2],[11,2]]},{role:'dock-worker',points:[[7,9],[7,11]],item:'keycard'}],
+ 'villa-v1':[{role:'housekeeper',points:[[10,1],[10,3]],item:'keycard'},{role:'hotel-staff',points:[[2,11],[6,11]]}],
+ 'mall-v1':[{role:'office-worker',points:[[14,11],[19,11]],item:'pendrive'},{role:'dock-worker',points:[[7,13],[11,13]],item:'keycard'}]
+});
+// With a carrier, the first bystander holds the contract's evidence instead.
+export function siteCivilians(scenario,{carrier=false}={}){
+ const list=typeof scenario==='string'&&Object.hasOwn(SITES,scenario)?SITES[scenario]:[];
+ return carrier?list.map((c,i)=>i?c:{...c,item:'intel'}):list;
+}
+export function createCivilians(list){
+ return list.map((c,i)=>{
+  if(!Object.hasOwn(NAMES,c.role)||!c.points?.length||(c.item&&!Object.hasOwn(CIVILIAN_ITEMS,c.item)))throw Error('Invalid civilian '+i);
+  return {id:'civilian-'+i,profile:{id:c.role,name:NAMES[c.role]},x:c.points[0][0]+.5,y:c.points[0][1]+.5,points:c.points.map(p=>[...p]),index:c.points.length>1?1:0,angle:Math.PI/2,route:[],stride:0,hp:100,mode:'calm',item:c.item??null,searched:false,discovered:false,threat:null,scaredRound:null};
+ });
+}
+const MODES=new Set(['calm','scared','fleeing','informed','subdued']);
+export function validCivilians(list,expected){
+ return Array.isArray(list)&&list.length===expected.length&&list.every((c,i)=>c?.id===expected[i].id&&c.profile?.id===expected[i].profile.id&&MODES.has(c.mode)&&Number.isFinite(c.x)&&Number.isFinite(c.y)&&Array.isArray(c.route)&&Array.isArray(c.points));
+}
+// One enemy-phase step for everyone. The simulation supplies the senses.
+export function stepCivilians(state,dt,{watches,threatFor,move,path,center,dist,notify,raiseAlarm,warnGuard}){
+ for(const c of state.civilians){
+  if(c.mode==='subdued'||c.mode==='informed')continue;
+  if(c.mode==='calm'){
+   const threat=c.threat??threatFor(c);
+   if(threat){scareCivilian(c,threat,state,notify);continue;}
+   if(!c.route.length){c.route=path(c,center(...c.points[c.index]))||[];c.index=(c.index+1)%c.points.length;}
+   move(c,CIVILIAN.stroll,dt);continue;
+  }
+  // The squad always gets one full turn to react before anybody runs.
+  if(c.mode==='scared'){
+   if(state.turn.round<=c.scaredRound)continue;
+   c.mode='fleeing';c.route=[];notify(c.profile.name+': corre a pedir ayuda.');
+  }
+  const panels=state.security.alarms.filter(p=>!p.hacked).map(p=>({at:p,panel:true})),guards=state.guards.filter(g=>g.hp>0).map(g=>({at:g,guard:g}));
+  const near=list=>list.sort((a,b)=>dist(c,a.at)-dist(c,b.at));
+  const met=near([...(state.lockdown?[]:panels),...guards]).find(t=>dist(c,t.at)<=CIVILIAN.reach&&watches(c,t.at));
+  if(met){
+   c.mode='informed';c.route=[];
+   if(met.panel)raiseAlarm(c);else warnGuard(met.guard,c);
+   continue;
+  }
+  if(!c.route.length)for(const t of [...near(state.lockdown?[]:panels),...near(guards)]){
+   const route=path(c,center(Math.floor(t.at.x),Math.floor(t.at.y)));
+   if(route?.length){c.route=route;break;}
+  }
+  // Nobody left to tell: hide in place.
+  if(!c.route.length){c.mode='informed';continue;}
+  move(c,CIVILIAN.flee,dt);
+ }
+}
+export function scareCivilian(c,threat,state,notify){
+ if(c.mode!=='calm')return false;
+ c.mode='scared';c.route=[];c.threat={x:threat.x,y:threat.y};c.scaredRound=state.turn.round;c.angle=Math.atan2(threat.y-c.y,threat.x-c.x);
+ notify(c.profile.name+': se ha asustado. Tienes un turno antes de que corra a dar la alarma.');return true;
+}

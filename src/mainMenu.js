@@ -1,4 +1,4 @@
-import {readEconomy} from './economy.js';
+import {readEconomy,STARTING_CREDITS} from './economy.js';
 // Title screen shown when the player opens Tactical from scratch: continue
 // the current squad, or wipe it and start a new game. In-game navigation,
 // reloads and back/forward go straight to the game.
@@ -16,7 +16,11 @@ export function mainMenuSummary(storage,{scenarioTitle=id=>id}={}){
   if(typeof save?.scenario==='string'&&save.sim?.state)mission={title:scenarioTitle(save.scenario)||'Operación en curso',round:Number.isSafeInteger(save.sim.state.turn?.round)?save.sim.state.turn.round:null};
  }catch{}
  const operations=Number.isSafeInteger(wallet?.settled)?wallet.settled:0;
- return {hasProgress:operations>0||mission!==null,operations,balance:Number.isFinite(wallet?.balance)?wallet.balance:null,
+ // Preparing the company can commit funds or personnel before its first
+ // deployment. Reopening must not call that saved company a new squad.
+ const prepared=wallet!==null&&(wallet.balance!==STARTING_CREDITS||wallet.issued>0||
+  (wallet.recruitment?.hired?.length??0)>0);
+ return {hasProgress:operations>0||mission!==null||prepared,operations,balance:Number.isFinite(wallet?.balance)?wallet.balance:null,
   reputation:Number.isFinite(wallet?.mercenary?.reputation)?wallet.mercenary.reputation:0,mission};
 }
 // Opening or reloading Tactical is starting the game: show the title screen.

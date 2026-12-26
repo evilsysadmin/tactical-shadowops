@@ -17,6 +17,7 @@
 .magazine-pip[data-quality="premium"],.magazine-actions [data-quality="premium"],.magazine-whole [data-quality="premium"],.magazine-reserve-grade[data-quality="premium"] b{--grade:#9fb8c6}
 .magazine-pip[data-quality="hollow"],.magazine-actions [data-quality="hollow"],.magazine-whole [data-quality="hollow"],.magazine-reserve-grade[data-quality="hollow"] b{--grade:#c4563c}
 .magazine-pip[data-quality="subsonic"],.magazine-actions [data-quality="subsonic"],.magazine-whole [data-quality="subsonic"],.magazine-reserve-grade[data-quality="subsonic"] b{--grade:#5f9480}
+.magazine-pip[data-quality="piercing"],.magazine-actions [data-quality="piercing"],.magazine-whole [data-quality="piercing"],.magazine-reserve-grade[data-quality="piercing"] b{--grade:#8f7fb8}
 .magazine-pip:not([data-quality="empty"]){background:var(--grade)}
 .magazine-whole,.magazine-actions,.magazine-reserve{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
 .magazine-loader button{min-height:30px;padding:3px 8px;font-size:12px;border-radius:3px;border:1px solid #56625d;background:#243033;color:#e8e0cc;cursor:pointer}
@@ -38,3 +39,30 @@
 .unit-ammo[data-round="hollow"]{--grade:#d0644a}.unit-ammo[data-round="subsonic"]{--grade:#6fae96}
 .magazine-remembered{display:inline-block;margin-left:4px;padding:1px 6px;border:1px solid #6f8f7f;border-radius:2px;font:600 10px/1.4 ui-monospace,monospace;letter-spacing:.06em;text-transform:uppercase;color:#a9d3bd}
 .magazine-loader .magazine-title [data-loader-action$=":forget"]{min-height:22px;padding:1px 6px;font-size:11px;margin-left:2px}
+/* Trays on the same felt as the stock room. */
+.magazine-loader{background:radial-gradient(circle,#0005 1.2px,transparent 1.6px) 0 0/14px 14px,linear-gradient(#352b1c,#241d13);border-color:#7d6946;box-shadow:0 4px 12px #0008;color:#e8dfc9}
+.magazine-loader h4{color:#ecca85}
+.magazine-weapon{border-top-color:#6b5839}
+.magazine-title,.magazine-whole-label,.magazine-reserve-label{color:#c9bea4}
+.magazine-loader button{background:#2a2318;border-color:#7d6946;color:#f0e3c4}
+.magazine-loader .magazine-whole button[aria-pressed="true"]{background:color-mix(in srgb,var(--grade) 34%,#2a2318)}
+.magazine-remembered{border-color:#a98b52;color:#ecca85}
+/* A round: brass case below, bullet tip above; the first to fire is lit. */
+.magazine-pip{width:11px;height:26px;border:0;border-radius:6px 6px 2px 2px;box-shadow:inset 0 -2px 0 #0006,inset 3px 0 2px #fff3,inset -2px 0 2px #0004}
+.magazine-pip:not([data-quality="empty"]){background:linear-gradient(#b9764a 0 32%,#3a2a18 32% 36%,var(--grade) 36%)}
+.magazine-pip[data-quality="empty"]{border:1px dashed #84714d;background:#0003}
+.magazine-stage{display:none}
+@media(min-width:900px){
+ .magazine-weapon{grid-template-columns:104px minmax(0,1fr);column-gap:12px;align-items:center}
+ .magazine-weapon>:not(.magazine-stage){grid-column:2}
+ .magazine-stage{display:grid;place-items:center;grid-column:1;grid-row:1/span 5;align-self:stretch;min-height:96px;border-radius:3px;background:radial-gradient(ellipse at 50% 35%,#d9a65a59,transparent 72%),#1a150d}
+ .magazine-stage .depot-rack-sprite{position:relative;display:block;width:88px;height:70px;background:center/contain no-repeat;filter:brightness(1.25) drop-shadow(0 4px 3px #000b)}
+ .magazine-stage [data-family=pistols]{background-image:url('./rack-pistol.svg')}
+ .magazine-stage [data-family=smgs]{background-image:url('./rack-smg.svg')}
+ .magazine-stage [data-family=shotguns]{background-image:url('./rack-shotgun.svg')}
+ .magazine-stage [data-family=unknown]{background-image:url('./rack-unknown.svg')}
+ .magazine-stage :is([data-art-state=model],[data-art-state=individual]){background-image:none}
+ .magazine-stage img{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:contain}
+ .magazine-stage img[hidden],.magazine-stage [data-art-state=model] .depot-individual-art,.magazine-stage .depot-patina-overlay{display:none}
+ .magazine-weapon[data-empty=true] .magazine-stage .depot-rack-sprite{filter:grayscale(1) brightness(.75)}
+}

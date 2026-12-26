@@ -108,7 +108,7 @@ test('all pistol sprites use refined contrast accents without changing cosmetic 
 
 import {RACK_DISPLAY_ART,rackVisualIdentity,mountRackDisplayArt} from '../src/rackWeaponArt.js';
 test('authored rack art is model-specific and never changes the dossier renderer',()=>{
- assert.deepEqual(Object.keys(RACK_DISPLAY_ART),['glock17','p226','mp5','uzi','sidearm','beretta-92fs-22']);
+ assert.deepEqual(Object.keys(RACK_DISPLAY_ART),['glock17','p226','mp5','uzi','usp','p90','mp7','veil-4','r870','zabala-12','sidearm','beretta-92fs-22']);
  for(const id of Object.keys(RACK_DISPLAY_ART)){
   const identity=rackVisualIdentity(id);
   assert.equal(identity.art,null);
@@ -135,7 +135,7 @@ test('physical rack keeps its SVG on failure and authored art wins either load o
   assert.equal(sprite.dataset.artState,['error','invalid-size'].includes(order)?'individual':'model');
  }
  const unknown=fixture();mountRackDisplayArt(unknown.sprite,rackVisualIdentity(null),7);assert.equal(unknown.children.length,0);
- const missing=fixture();mountRackDisplayArt(missing.sprite,rackVisualIdentity('p90'),7);assert.equal(missing.children.length,2);
+ const missing=fixture();mountRackDisplayArt(missing.sprite,rackVisualIdentity('service'),7);assert.equal(missing.children.length,2);
  for(const [id,file] of [['kyonshang','raven-mp25.png'],['star-bm','star-bm.png']]){
   const {sprite,children}=fixture();mountRackDisplayArt(sprite,rackVisualIdentity(id),7);
   assert.equal(children.length,3);const image=children[2];assert.ok(image.src.endsWith('/'+file));

@@ -1,0 +1,31 @@
+.broker-tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:8px 0 12px}
+.broker-tab{display:grid;gap:2px;text-align:left;padding:8px 12px;border:1px solid #645b4d;border-radius:4px;background:#12191dec;color:#e5d6bd;cursor:pointer}
+.broker-tab strong{font-size:.95rem}.broker-tab small{font-size:.75rem;color:#b8b3a6}
+.broker-tab[aria-pressed="true"]{border-color:#e9ba62;background:#302717}
+.broker-tab:disabled{cursor:default;border-style:dashed;color:#9b978d;background:#0d1316}
+#broker-market{width:min(1100px,calc(100vw - 24px));max-width:none;max-height:calc(100dvh - 24px);min-height:min(640px,calc(100dvh - 24px));padding:clamp(12px,2vw,26px);overflow:auto;box-sizing:border-box;color:#e4e6e3;background:#10191d;border:1px solid #665848;border-radius:8px}
+#broker-market::backdrop{background:#071016bb}
+.broker-head{display:flex;justify-content:space-between;align-items:center}.broker-head h2{margin:0;color:#efe4cc}
+.broker-head button,.broker-row button{border:1px solid #827253;border-radius:3px;background:#141d22;color:#ffe1a0;padding:8px 12px;cursor:pointer}
+.broker-row button:not(:disabled){background:#302717;border-color:#c49c50}.broker-row button:disabled{color:#8d8a82;cursor:default}
+.broker-intro{display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px;align-items:center;margin-bottom:14px}
+.broker-face{width:168px;height:168px;border:1px solid #685942;border-radius:4px;object-fit:cover}
+.broker-intro h3{margin:0 0 6px;color:#e9ba62}.broker-intro p{margin:4px 0;line-height:1.45}.broker-greet{font-size:1.1rem}.broker-quirk{color:#b9c4c2}.broker-funds{color:#f1c36d;font-weight:700}
+.broker-columns{display:grid;grid-template-columns:1fr 1fr;gap:18px}.broker-columns h4{margin:0 0 6px;color:#dfc899}
+.broker-list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.broker-row{display:flex;align-items:center;gap:12px;padding:10px 12px;border:1px solid #514b40;border-radius:3px;background:#101a20}
+.broker-row>div{display:grid;gap:2px;flex:1;min-width:0}.broker-row small,.broker-empty{color:#b8b3a6}
+.broker-row>:not(div):not(button){flex:0 0 84px;max-width:84px;max-height:48px;overflow:hidden}
+.broker-row :is(figcaption,small.weapon-art-caption){display:none}
+#fixer-market .market-heading .broker-tabs{flex:1;margin:0 16px}
+#fixer-market .market-heading .broker-tab{padding:5px 10px}
+.broker-row img{max-width:84px;max-height:48px;object-fit:contain}
+.broker-status{min-height:1.4em;margin:12px 0 0;color:#f0a58f}.broker-status[data-ok="true"]{color:#a5dcc0}
+@media(max-width:720px){.broker-tabs{grid-template-columns:1fr 1fr}.broker-columns{grid-template-columns:1fr}.broker-face{width:88px;height:88px}}
+/* Narrow screens: one slim row of names that scrolls sideways under the title. */
+@media(max-width:1100px){
+ #fixer-market .market-heading{flex-wrap:wrap}
+ #fixer-market .market-heading .broker-tabs{order:3;flex:1 0 100%;min-width:0;max-width:100%;margin:0;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
+ #fixer-market .market-heading .broker-tab{flex:0 0 auto;padding:6px 10px;white-space:nowrap}
+ #fixer-market .market-heading .broker-tab small{display:none}
+}

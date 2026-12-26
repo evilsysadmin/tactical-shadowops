@@ -16,7 +16,8 @@ import {scenarioById} from './scenarios.js';
 import {predeploymentArtUrl,marketArtCandidates} from './art.js';
 import {observedGuards} from './guardKnowledge.js';
 import {visibleRescue} from './rescueField.js';
-import {STREET_ENEMY_PROFILES} from './enemyProfiles.js';
+import {CIVILIAN_NOTE} from './civilians.js';
+import {STREET_ENEMY_PROFILES,CREW_ENEMY_PROFILES} from './enemyProfiles.js';
 import {exploredTerrain,visibleTerrain} from './explorationMemory.js';
 // Field intelligence is deliberately coarse: the briefing rates the threat,
 // it does not inventory the building. Exact systems are discovered in play.
@@ -24,14 +25,30 @@ const SKILL_SHORT={resistance:'RES',marksmanship:'PUN',stealth:'SIG',medicine:'M
 const GUARD_LEVELS=['Baja','Moderada','Alta'];
 const SECURITY_LEVELS=['Sin indicios','Básica','Reforzada','Avanzada'];
 export const STREET_OPPOSITION_NOTE='Oposición: banda de los bajos fondos, con pocos recursos y equipo en mal estado. Lo habitual es recuperar hierro; un lugarteniente puede llevar algo mejor. Los matones se desmoronan si ven caer a uno de los suyos.';
+// Named by the site, so the squad knows what kind of people to expect.
+const CREW_NOTES=Object.freeze({
+ militia:'Oposición: milicianos. Son muchos, con armas gastadas, y flojean si pierden a varios.',
+ zealot:'Oposición: fanáticos. Disparan mal, pero ni se cubren ni se vienen abajo.',
+ warlord:'Oposición: un señor de la guerra, bien armado. Mientras lo vean en pie, los suyos aguantan.',
+ biker:'Oposición: club de moteros. Aguantan más que un matón y pelean a pecho descubierto, con hierro viejo.',
+ soldier:'Oposición: soldados. Disciplinados, buscan cobertura y pueden llevar subfusil.',
+ bodyguard:'Oposición: escoltas armados. Pocos nervios, buena puntería y mejores pistolas.',
+ 'private-guard':'Oposición: seguridad privada. Armas modestas; se vienen abajo si ven caer a un compañero.'
+});
+export function crewNotes(guards){
+ const present=new Set((guards??[]).map(g=>g?.profile?.id));
+ return CREW_ENEMY_PROFILES.filter(p=>present.has(p.id)).map(p=>CREW_NOTES[p.id]);
+}
 export function threatAssessment(s){
  const guards=s.guards.length,sec=s.security||{};
  const guard=guards<=3?1:guards<=5?2:3;
  const electronic=[sec.sensors?.length,sec.locks?.length,sec.alarms?.length].filter(Boolean).length;
  const notes=[];
  // The client says who the squad is hired against, never what each rival carries.
- const street=s.guards.some(g=>STREET_ENEMY_PROFILES.some(p=>p.id===g.profile?.id));
+ const crew=crewNotes(s.guards),street=!crew.length&&s.guards.some(g=>STREET_ENEMY_PROFILES.some(p=>p.id===g.profile?.id));
  if(street)notes.push(STREET_OPPOSITION_NOTE);
+ notes.push(...crew);
+ if(s.civilians?.length)notes.push(CIVILIAN_NOTE);
  if(electronic)notes.push('Se esperan sistemas electrónicos; Terminal (F) permite manipularlos.');
  if(sec.alarms?.length)notes.push('Alarma centralizada: una detección puede movilizar todo el edificio.');
  return {...(street?{opposition:'street'}:{}),guards:{level:guard,max:3,label:GUARD_LEVELS[guard-1]},security:{level:electronic,max:3,label:SECURITY_LEVELS[electronic]},note:notes.join(' ')};
@@ -127,7 +144,7 @@ export function briefingRouteLabel(sim){
 }
 export function briefingSummary(sim,career={},contractRecord={}){
  const o=sim.operation,s=sim.state,threat=threatAssessment(s),contract=missionContract(sim),reserved=trustedContactIntel(s,contractRecord,contract.id);
- return {operation:o.label,scenario:sim.scenario||'black-envelope',objective:s.rescueOnly?'Localiza y libera al informante retenido en '+o.room+'. No hay expediente que recuperar.':'Recupera el expediente en '+o.room+'. Hay material recuperable junto al objetivo.'+(sim.level?.requiresIntel?' La inteligencia de '+s.intel.room+' también es obligatoria.':''),extraction:s.rescueOnly?'Extrae al informante y a ambos operativos con vida desde '+o.exitRoom+'.':'Extrae a la escuadra completa desde '+o.exitRoom+'.',intel:(s.mode==='turns'?'Modo por turnos · AP por operativo y ronda':'Tiempo real · pausa táctica disponible')+(difficultyLabel(s.difficulty)?' · '+difficultyLabel(s.difficulty)+': '+difficultyDetail(s.difficulty,s.mode):'')+(briefingRouteLabel(sim)?' · '+briefingRouteLabel(sim):''),optional:s.intel?(intelHidden(s)?'Opcional: el ordenador de Archivo puede revelar una oportunidad adicional.':(sim.level?.requiresIntel?'Obligatorio: inteligencia secundaria en ':'Opcional: inteligencia secundaria en ')+s.intel.room+' y material adicional.'+(s.intel.roundsAfterPrimary&&!s.intel.expiresAtRound?' Al recuperar el expediente comenzará una ventana de '+s.intel.roundsAfterPrimary+' rondas para la inteligencia pendiente.':'')+(s.intel.expiresAtRound?' Disponible hasta el final de la ronda '+(s.intel.expiresAtRound-1)+'.'+(s.intel.extensionDevice&&!s.intel.extensionUsed?' El terminal de Seguridad puede ampliar el plazo 3 rondas una sola vez.':''):'') ):'',threat,security:[threat.note,reserved,s.powerEvent?.trigger==='intel'?'Recuperar la inteligencia activa un evento eléctrico temporal en '+s.powerEvent.label+' durante '+s.powerEvent.durationRounds+' rondas.':s.powerEvent?'Posible interrupción eléctrica temporal durante la operación.':''].filter(Boolean).join(' '),advice:squadAdvice(s,threat),companionRecovery:briefingCompanionRecovery(s),companionRemark:companionBriefingRemark(s.agents,career),contract,difficultyName:difficultyLabel(s.difficulty)||'Estándar',contractHistory:contractRecordLabel(contractRecord,contract.id),contacts:contactNetworkSummary(contractRecord,contract.id),
+ return {operation:o.label,scenario:sim.scenario||'black-envelope',objective:s.eliminateAll?'Zona de combate. Acabad con los '+s.guards.length+' rivales; nadie os pide discreción. En '+o.room+' guardan un alijo opcional.':s.rescueOnly?'Localiza y libera al informante retenido en '+o.room+'. No hay expediente que recuperar.':'Recupera el expediente en '+o.room+'. Hay material recuperable junto al objetivo.'+(sim.level?.requiresIntel?' La inteligencia de '+s.intel.room+' también es obligatoria.':'')+(s.raid?' Parte de la banda espera en '+sim.level.raid.room+': entra '+s.raid.rounds+' turnos después de que os descubran, o '+s.raid.afterGrab+' después de coger la caja en silencio.':''),extraction:s.eliminateAll?'Con la zona despejada, volved los dos a '+o.exitRoom+'.':s.rescueOnly?'Extrae al informante y a ambos operativos con vida desde '+o.exitRoom+'.':'Extrae a la escuadra completa desde '+o.exitRoom+'.',intel:(s.mode==='turns'?'Modo por turnos · AP por operativo y ronda':'Tiempo real · pausa táctica disponible')+(difficultyLabel(s.difficulty)?' · '+difficultyLabel(s.difficulty)+': '+difficultyDetail(s.difficulty,s.mode):'')+(briefingRouteLabel(sim)?' · '+briefingRouteLabel(sim):''),optional:s.intel?(intelHidden(s)?'Opcional: el ordenador de Archivo puede revelar una oportunidad adicional.':(sim.level?.requiresIntel?'Obligatorio: inteligencia secundaria en ':'Opcional: inteligencia secundaria en ')+s.intel.room+' y material adicional.'+(s.intel.roundsAfterPrimary&&!s.intel.expiresAtRound?' Al recuperar el expediente comenzará una ventana de '+s.intel.roundsAfterPrimary+' rondas para la inteligencia pendiente.':'')+(s.intel.expiresAtRound?' Disponible hasta el final de la ronda '+(s.intel.expiresAtRound-1)+'.'+(s.intel.extensionDevice&&!s.intel.extensionUsed?' El terminal de Seguridad puede ampliar el plazo 3 rondas una sola vez.':''):'') ):'',threat,security:[threat.note,reserved,s.powerEvent?.trigger==='intel'?'Recuperar la inteligencia activa un evento eléctrico temporal en '+s.powerEvent.label+' durante '+s.powerEvent.durationRounds+' rondas.':s.powerEvent?'Posible interrupción eléctrica temporal durante la operación.':''].filter(Boolean).join(' '),advice:squadAdvice(s,threat),companionRecovery:briefingCompanionRecovery(s),companionRemark:companionBriefingRemark(s.agents,career),contract,difficultyName:difficultyLabel(s.difficulty)||'Estándar',contractHistory:contractRecordLabel(contractRecord,contract.id),contacts:contactNetworkSummary(contractRecord,contract.id),
   service:s.agents.map(a=>serviceLine(a,career)),
   skills:s.agents.map(a=>{const progress=skillTrainingProgress(operativeCareer(career,a),a);return SKILLS.map(({id,name})=>({id,name,short:SKILL_SHORT[id],value:a.skills?.[id]??50,progress:progress[id]}));}),
   perks:s.agents.map(a=>PERKS.filter(p=>a.perks?.includes(p.id)).map(p=>({name:p.name,effect:p.effect}))),
@@ -256,7 +273,7 @@ function drawReconPlan(canvas,sim,record,ctx){
   ctx.fillStyle=color;ctx.fillText(label,lx,ly,bw-2*pad);
  };
  for(const p of trustedContactMapMarkers(sim,record))mark(p,'#a6d9eb',p.label);
- mark(sim.objective,gold,sim.state.rescueOnly?'ÚLTIMA UBICACIÓN':'OBJETIVO');
+ mark(sim.objective,gold,sim.state.eliminateAll?'ALIJO':sim.state.rescueOnly?'ÚLTIMA UBICACIÓN':'OBJETIVO');
  mark(sim.exit,exit,'EXTRACCIÓN');
  ctx.restore();
  // Small drafting marks occupy the sheet margins, not the playable geometry.
@@ -310,7 +327,7 @@ export function drawBriefingMap(canvas,sim,contractRecord={}, {live=false}={}){
  for(const p of trustedContactMapMarkers(sim,contractRecord))mark(p,'#91d3ff',p.label);
  // The briefing shows the target; the live map follows the squad's dossier.
  const carrier=live&&!sim.state.rescueOnly?sim.state.agents[sim.state.carrier]:null;
- mark(carrier??sim.objective,KNOWN_MAP_COLORS.objective,sim.state.rescueOnly?'ÚLTIMA UBICACIÓN':carrier?'EXPEDIENTE':'OBJETIVO');
+ mark(carrier??sim.objective,KNOWN_MAP_COLORS.objective,sim.state.eliminateAll?'ALIJO':sim.state.rescueOnly?'ÚLTIMA UBICACIÓN':carrier?'EXPEDIENTE':'OBJETIVO');
  mark(sim.exit,KNOWN_MAP_COLORS.exit,'EXTRACCIÓN');
  if(live)for(const p of knownMapContacts(sim)){
   const x=p.x*cell,y=p.y*cell;

@@ -178,6 +178,7 @@
 #squad-stock .depot-rack-sprite {display:block;width:94%;height:100%;min-height:0;background:center/contain no-repeat;filter:drop-shadow(1px 3px 2px #000b);}
 #squad-stock .depot-rack-sprite[data-family=pistols] {background-image:url('./rack-pistol.svg');}
 #squad-stock .depot-rack-sprite[data-family=smgs] {background-image:url('./rack-smg.svg');}
+#squad-stock .depot-rack-sprite[data-family=shotguns] {background-image:url('./rack-shotgun.svg');}
 #squad-stock .depot-rack-sprite[data-family=unknown] {background-image:url('./rack-unknown.svg');}
 #squad-stock .depot-rack-tag,#squad-stock .depot-rack-count {color:#f2dfb6;font:600 clamp(8px,.72vw,12px)/1.1 monospace;text-shadow:0 1px 3px #000;background:#141a13ce;padding:2px 4px;border-radius:2px;}
 #squad-stock .depot-rack-count {justify-self:center;white-space:nowrap;}
@@ -222,8 +223,8 @@
 #squad-stock .depot-rack-mount::before,#squad-stock .depot-rack-mount::after {content:"";position:absolute;top:31%;width:7%;height:27%;border-radius:1px 1px 3px 3px;background:linear-gradient(90deg,#28251c,#8b8268 45%,#3b382e 80%);box-shadow:2px 3px 4px #000b;border-bottom:1px solid #aa9875;}
 #squad-stock .depot-rack-mount::before {left:27%;}
 #squad-stock .depot-rack-mount::after {right:25%;}
-#squad-stock .depot-rack-mount[data-family=smgs]::before {left:14%;}
-#squad-stock .depot-rack-mount[data-family=smgs]::after {right:13%;}
+#squad-stock .depot-rack-mount:is([data-family=smgs],[data-family=shotguns])::before {left:14%;}
+#squad-stock .depot-rack-mount:is([data-family=smgs],[data-family=shotguns])::after {right:13%;}
 #squad-stock .depot-rack-sprite {position:relative;width:96%;filter:drop-shadow(2px 5px 2px #000c) drop-shadow(0 1px 1px #0009);transform:rotate(-1deg);transform-origin:50% 32%;}
 #squad-stock .depot-rack-sprite[data-family=pistols] {width:83%;}
 #squad-stock .depot-rack-unit:nth-child(3n+2) .depot-rack-sprite {transform:rotate(1deg);}
@@ -495,7 +496,7 @@
    to the rack lighting, not the serial's persistent cosmetic appearance. */
 #squad-stock .depot-live-rack .depot-rack-sprite[data-art-state=individual]{width:98%;filter:drop-shadow(0 -1px 0 #e9c58b36) drop-shadow(1px 2px 1px #000b);}
 #squad-stock .depot-live-rack .depot-rack-sprite[data-art-state=individual][data-family=pistols]{width:78%;}
-#squad-stock .depot-live-rack .depot-rack-sprite[data-art-state=individual][data-family=smgs]{width:98%;}
+#squad-stock .depot-live-rack .depot-rack-sprite[data-art-state=individual]:is([data-family=smgs],[data-family=shotguns]){width:98%;}
 #squad-stock #stock-list .depot-live-rack .depot-rack-unit:hover .depot-rack-sprite[data-art-state=individual],#squad-stock #stock-list .depot-live-rack .depot-rack-unit[aria-pressed=true] .depot-rack-sprite[data-art-state=individual]{filter:brightness(1.12) drop-shadow(0 -1px 0 #e9c58b66) drop-shadow(1px 2px 1px #000b);}
 @media(max-width:600px){#squad-stock .depot-live-rack .depot-rack-sprite[data-art-state=individual]{filter:drop-shadow(1px 1px 1px #000a);}}
 /* Authored surfaces remain independent from the panorama and serial artwork. */
@@ -642,6 +643,7 @@
 #squad-stock .ammo-glance [data-quality=standard]{--round:#cfae62;}
 #squad-stock .ammo-glance [data-quality=hollow]{--round:#d8705a;}
 #squad-stock .ammo-glance [data-quality=subsonic]{--round:#73a9c4;}
+#squad-stock .ammo-glance [data-quality=piercing]{--round:#b9a6e0;}
 #squad-stock .ammo-glance [data-quality=premium]{--round:#8fd09c;}
 #squad-stock .ammo-glance-bar i{background:var(--round);}
 #squad-stock #stock-list .ammo-glance-chip[data-state=unused]{border-style:dashed;color:#a5a896;}

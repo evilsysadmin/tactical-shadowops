@@ -1,0 +1,25 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {makeSim} from '../src/sim.js';
+import {coverLabel} from '../src/coverSpot.js';
+const ROOM=['############','#E.........#','#..........#','#....F.....#','#..........#','#.........D#','############'];
+const make=()=>{const sim=makeSim(ROOM,{mode:'turns',thinWalls:[],vents:[],furniture:[{x:5,y:3,frame:'desk',w:.86,h:.7}],objectiveTile:{x:10,y:5},exitTile:{x:1,y:1},patrols:[[[9,3]]],security:{sensors:[],terminals:[],computers:[],alarms:[],breakers:[],locks:[]}});
+ const [a,b]=sim.state.agents;Object.assign(a,{x:3.5,y:1.5});Object.assign(b,{x:1.5,y:5.5});Object.assign(sim.state.guards[0],{x:9.5,y:3.5,angle:0});sim.state.selected=0;return sim;};
+test('pointing at a desk offers the side away from the visible rival, and ordering there works',()=>{
+ const sim=make(),plan=sim.previewCoverAt(5.7,3.2,sim.state.guards);
+ assert.equal(plan.ok,true);assert.deepEqual([plan.x,plan.y],[4.5,3.5]);assert.notEqual(plan.cover,'some');
+ assert.match(coverLabel(plan),/^Cubrirse tras la mesa · (total|parcial) · \d AP$/);
+ assert.ok(sim.order(plan.x,plan.y));for(let i=0;i<120;i++)sim.tick(.05);
+ const now=sim.previewCoverAt(5.5,3.5,sim.state.guards);assert.equal(now.reason,'already');assert.equal(coverLabel(now),'Ya estás a cubierto');
+});
+test('the rival decides the side: from the west, cover is to the east',()=>{
+ const sim=make();Object.assign(sim.state.guards[0],{x:1.5,y:3.5});const plan=sim.previewCoverAt(5.5,3.5,sim.state.guards);assert.deepEqual([plan.x,plan.y],[6.5,3.5]);
+});
+test('without a visible rival the nearest side is offered and nothing hidden is revealed',()=>{
+ const sim=make(),a=sim.previewCoverAt(5.5,3.5,[]);Object.assign(sim.state.guards[0],{x:1.5,y:3.5});const b=sim.previewCoverAt(5.5,3.5,[]);
+ assert.equal(a.ok,true);assert.equal(a.cover,'unknown');assert.deepEqual([a.x,a.y,a.ap],[b.x,b.y,b.ap]);
+});
+test('open floor is not cover and an unaffordable object says so',()=>{
+ const sim=make();assert.equal(sim.previewCoverAt(7.5,2.5,[]),null);assert.equal(sim.previewCoverAt(NaN,1,[]),null);
+ sim.state.agents[0].ap=1;sim.state.agents[0].x=1.5;assert.equal(sim.previewCoverAt(5.5,3.5,sim.state.guards).reason,'far');
+});

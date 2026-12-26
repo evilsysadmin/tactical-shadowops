@@ -4,10 +4,11 @@
 export const SHOT_PROFILES=Object.freeze({
  pistol:Object.freeze({seed:1729,length:.42,thump:[165,52],thumpGain:.55,blastDecay:48,blastGain:.85,action:.058,ring:2900,tailGain:.22,tailDecay:8.5}),
  smg:Object.freeze({seed:3301,length:.32,thump:[200,72],thumpGain:.42,blastDecay:62,blastGain:.78,action:.034,ring:3500,tailGain:.17,tailDecay:11}),
+ shotgun:Object.freeze({seed:6143,length:.62,thump:[120,38],thumpGain:.8,blastDecay:27,blastGain:1,action:.21,ring:1900,tailGain:.32,tailDecay:6}),
  hostile:Object.freeze({seed:9157,length:.46,thump:[135,46],thumpGain:.6,blastDecay:40,blastGain:.9,action:.07,ring:2400,tailGain:.25,tailDecay:7.5})
 });
 export const SHOT_VARIANTS=3;
-const shotProfile=kind=>SHOT_PROFILES[kind==='player'?'pistol':kind==='player-smg'?'smg':kind]||SHOT_PROFILES.pistol;
+const shotProfile=kind=>SHOT_PROFILES[kind==='player'?'pistol':kind==='player-smg'?'smg':kind==='player-shotgun'?'shotgun':kind]||SHOT_PROFILES.pistol;
 export function shotSamples(sampleRate,kind='player',variant=0){
  const p=shotProfile(kind),length=Math.ceil(sampleRate*p.length),dry=new Float32Array(length),out=new Float32Array(length);
  let seed=(p.seed+variant*7919)>>>0;const noise=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/2147483648-1;};
@@ -45,8 +46,8 @@ export function ricochetSamples(sampleRate,variant=0){
  return out;
 }
 // Shots from one burst are spaced by the weapon's cycle rate.
-export const SHOT_SPACING=Object.freeze({pistol:.11,smg:.072,hostile:.13});
-export function shotKind(shot){return shot.hostile?'hostile':shot.weaponCategory==='smgs'?'player-smg':'player';}
+export const SHOT_SPACING=Object.freeze({pistol:.11,smg:.072,hostile:.13,shotgun:.3});
+export function shotKind(shot){return shot.hostile?'hostile':shot.weaponCategory==='smgs'?'player-smg':shot.weaponCategory==='shotguns'?'player-shotgun':'player';}
 // Distinguish the actual committed impact, not the intended aim point.
 export function impactSamples(sampleRate,kind,variant=0){
  const surface=kind==='surface',length=Math.ceil(sampleRate*(surface?.15:.10)),out=new Float32Array(length);
@@ -114,7 +115,7 @@ export function makeShotAudio(output=context=>context.destination){
      const kind=shotKind(shot),variant=shot.id%SHOT_VARIANTS,start=context.currentTime+Math.min(offset,.45),pan=panFor(shot)||0;
      // Slight deterministic detune so repeated shots never sound cloned.
      const rate=1+(((shot.id*37)%7)-3)*.011;
-     const stem=kind==='player-smg'?'mp5':kind==='hostile'?'ak47':'p226',report=recordings.get(`${stem}-report-${variant}.wav`),tailIndex=shot.id%(stem==='p226'?2:3),tail=recordings.get(`${stem}-tail-${tailIndex}.mp3`);
+     const stem=kind==='player-shotgun'?null:kind==='player-smg'?'mp5':kind==='hostile'?'ak47':'p226',report=stem&&recordings.get(`${stem}-report-${variant}.wav`),tailIndex=shot.id%(stem==='p226'?2:3),tail=stem&&recordings.get(`${stem}-tail-${tailIndex}.mp3`);
      play(context,kind+':'+variant,()=>shotSamples(context.sampleRate,kind,variant),start,.34*level,pan,rate,report);
      if(tail)play(context,`tail-${stem}-${tailIndex}`,()=>shotSamples(context.sampleRate,kind,variant),start+.045,.19*level,pan,1,tail);
      // Match the existing visual projectile flight (85 ms).
@@ -125,7 +126,7 @@ export function makeShotAudio(output=context=>context.destination){
       play(context,'impact-body-low:'+variation,()=>impactSamples(context.sampleRate,'actor',variation),start+.085,.2*level,pan,1+variation*.025);
      }
      if(shot.impact==='surface'&&shot.id%3===0)play(context,'ricochet:'+variant,()=>ricochetSamples(context.sampleRate,variant),start+.1,.12*level,pan);
-     offset+=SHOT_SPACING[kind==='player-smg'?'smg':kind==='hostile'?'hostile':'pistol'];
+     offset+=SHOT_SPACING[kind==='player-smg'?'smg':kind==='hostile'?'hostile':kind==='player-shotgun'?'shotgun':'pistol'];
     }catch{/* Audio failure must never affect a mission. */}
    }
   }

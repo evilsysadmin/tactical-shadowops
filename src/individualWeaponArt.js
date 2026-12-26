@@ -145,6 +145,26 @@ const ART=Object.freeze({
   detail:'M21 16H96M19 23H100M76 16V22M80 16V22M84 16V22M38 36L49 36M36 44L47 45',
   accents:'M22 11H28V13H22ZM90 11H95V13H90ZM31 51L49 52 48 56 30 55Z',
   wear:{x:34,y:16,width:40,height:8}
+ }),
+ // Zabala: side-by-side with sawn barrels, exposed hammers and a cut stock.
+ 'zabala-12':Object.freeze({
+  frame:'M34 21H108V31H70L64 34H38L30 38 12 46 8 40 22 28Z',
+  metal:'M34 21H108V31H34Z',
+  grip:'M34 24L22 28 7 39 11 48 30 39 38 34Z',
+  guard:'M42 33H58Q56 42 48 42 42 41 42 34Z',
+  detail:'M54 26H107M54 22V31M60 31V35M40 24H50M47 34V39M52 34V39',
+  accents:'M38 21L35 15 40 14 43 21ZM58 31H84V36H60ZM103 19H106V21H103Z',
+  wear:{x:58,y:22,width:44,height:8}
+ }),
+ // Remington 870: long barrel over the tube magazine, ribbed pump, full stock.
+ r870:Object.freeze({
+  frame:'M30 21H55V24H118V28H108V32H55V34H34L24 38 5 46 3 34 20 27Z',
+  metal:'M30 21H55V24H118V28H108V32H55V33H30Z',
+  grip:'M31 23L20 27 3 34 5 47 24 39 34 34Z',
+  guard:'M37 33H51Q49 41 43 41 37 40 37 34Z',
+  detail:'M56 28H116M56 24V32M35 25H50M43 34V39M69 29V35M73 29V35M77 29V35M81 29V35',
+  accents:'M65 28H88V36H65ZM114 21H117V24H114ZM104 27H107V33H104Z',
+  wear:{x:34,y:22,width:70,height:8}
  })
 });
 export const INDIVIDUAL_ART_MODELS=Object.freeze([...Object.keys(ART),'beretta-92fs-22','glock17-22']);

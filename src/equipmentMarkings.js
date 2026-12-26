@@ -6,11 +6,11 @@ const markings=Object.freeze({
  service:'GLOCK G18',sidearm:'Beretta 92',kyonshang:'Raven Arms MP-25',
  glock17:'GLOCK G17',p226:'SIG SAUER P226',usp:'H&K USP',
  mp5:'H&K MP5',uzi:'UZI',p90:'FN P90',mp7:'H&K MP7',
- 'veil-4':'H&K MP5K'
+ 'veil-4':'H&K MP5K',r870:'Remington 870'
  // Street iron reads as its catalogue name (see visibleWeaponMarking).
 });
 const brands=Object.freeze({service:'GLOCK',sidearm:'Beretta',kyonshang:'Raven Arms',glock17:'GLOCK',p226:'SIG SAUER',usp:'H&K',mp5:'H&K',p90:'FN',mp7:'H&K','veil-4':'H&K',
- 'cobre-9':'Jennings','torque-38':'Rossi','rata-9':'CZ','star-bm':'Star','beretta-81':'Beretta'});
+ 'cobre-9':'Jennings','torque-38':'Rossi','rata-9':'CZ','star-bm':'Star','beretta-81':'Beretta','zabala-12':'Zabala',r870:'Remington'});
 export const validMarkingVisibility=value=>['full','brand','none'].includes(value);
 // Make and model are plain to see on any weapon you hold, street iron
 // included. What stays unknown until NEXO's analysis is its condition and

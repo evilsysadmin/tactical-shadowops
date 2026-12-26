@@ -10,6 +10,7 @@ import {weaponDefinition} from './loadout.js';
 // P226: https://www.sigsauer.com/pub/media/sigsauer/resources/SIG_ClassicMiniManual_8501154Rev03_LR.pdf
 // FN P90: https://fnherstal.com/app/uploads/Technical-Data_fnp90.pdf
 const DETAILS=Object.freeze({
+ 'zabala-12':Object.freeze({length:'Recortada',weight:'Desconocido',variant:'Paralela · cañones recortados'}),
  kyonshang:Object.freeze({length:'12,2 cm',weight:'≈ 425 g',variant:'MP-25'}),
  'torque-38':Object.freeze({length:'17,1 cm',weight:'≈ 652 g',variant:'68/2'}),
  'rata-9':Object.freeze({length:'27 cm plegada',weight:'≈ 1,3 kg',variant:'vz. 61',introduced:'1961'}),

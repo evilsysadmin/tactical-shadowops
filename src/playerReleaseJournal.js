@@ -1,6 +1,7 @@
 // Curated newest-first journal. Add a stable ID for each player-facing PR.
 // Reuse the ID only for the same change; never copy raw commit messages.
 export const PLAYER_RELEASE_JOURNAL=Object.freeze([
+ {id:'sold-weapons-resale',kind:'new',text:'Las armas que vendes salen al mostrador de quien te las compró, tal como estaban y más caras. Al principio ya no hay 9 × 19: solo calibres pobres.'},
  {id:'shady-broker-word',kind:'new',text:'Pincha un arma de un contacto y te cuenta lo que sabe. Lo que compres a La Chata llega sin analizar.'},
  {id:'rifles-equip-and-sell',kind:'fix',text:'El AK-47 y el SCAR-L ya se pueden asignar a un operativo y vender: faltaba la sección de fusiles. Y se ven el daño en el banco y tus fondos al comprar.'},
  {id:'rival-character',kind:'new',text:'Los rivales tienen carácter: los novatos se rinden o corren a por ayuda y los veteranos buscan tu costado.'},
@@ -12,5 +13,4 @@ export const PLAYER_RELEASE_JOURNAL=Object.freeze([
  {id:'fewer-how-to-tips',kind:'improvement',text:'Menos textos de instrucciones en la armería, el inventario y los contactos.'},
  {id:'nexo-catalog-shelf-refresh',kind:'new',text:'El Nexo amplía el catálogo de equipamiento y reorganiza las estanterías.'},
  {id:'inspection-bench-presentation',kind:'improvement',text:'El banco de consulta tiene una presentación visual más clara.'},
- {id:'inspection-back-navigation',kind:'fix',text:'Escape vuelve de la inspección al almacén sin cerrar toda la estancia.'},
 ]);

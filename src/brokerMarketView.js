@@ -85,10 +85,10 @@ export function createBrokerMarket({nexo,getWallet,getChoices,trade,onChange,ope
   const lines=[];for(const o of offers){const same=o.kind==='ammo'&&lines.find(l=>l.offer.lot===o.lot);if(same)same.left++;else lines.push({offer:o,left:1});}
   // What was put aside and the bargain go in front.
   lines.sort((a,b)=>Number(!!(b.offer.aside||b.offer.bargain))-Number(!!(a.offer.aside||a.offer.bargain)));
-  for(const {offer:o,left} of lines)list.append(row(o.label,o.kind==='weapon'?weaponDefinition(o.model).caliber:o.kind==='armor'?(o.condition<50?'Muy tocado':o.condition<80?'Usado':'Como nuevo'):o.kind==='ammo'?(left===1?'Queda 1 caja':'Quedan '+left+' cajas'):'Accesorio',o.price,'Comprar',()=>deal('buy',o.id,o.price,o.label),{art:{model:o.model,accessory:o.item,armor:o.armor,lot:o.lot},word:o.kind==='weapon'?brokerWord(broker,o):null,id:o.id,disabled:wallet.balance<o.price,note:o.bargain?'Chollo · '+o.bargain:o.aside?'Apartado para vosotros':''}));
+  for(const {offer:o,left} of lines)list.append(row(o.label,o.kind==='weapon'?weaponDefinition(o.model).caliber:o.kind==='armor'?(o.condition<50?'Muy tocado':o.condition<80?'Usado':'Como nuevo'):o.kind==='ammo'?(left===1?'Queda 1 caja':'Quedan '+left+' cajas'):'Accesorio',o.price,'Comprar',()=>deal('buy',o.id,o.price,o.label),{art:{model:o.model,accessory:o.item,armor:o.armor,lot:o.lot},word:o.kind==='weapon'?brokerWord(o.yours&&o.yours.identified!==false?{...broker,blind:false}:broker,o):null,id:o.id,disabled:wallet.balance<o.price,note:o.yours?'Esta era vuestra':o.bargain?'Chollo · '+o.bargain:o.aside?'Apartado para vosotros':''}));
   if(!lines.length)list.append(make('li','broker-empty','Hoy no le queda nada.'));
   const buys=make('section'),mine=brokerSaleRows(wallet,current,getChoices()),sale=make('ul','broker-list');buys.append(make('h4','','Te compra'),sale);
-  for(const r of mine)sale.append(row(r.label,weaponConditionLabel(r.condition)+' · Nexo daría '+r.nexo+' CR',r.refund,r.order?'Entregar':'Vender',()=>deal('sell',r.serial,r.refund,r.label),{art:{model:r.model},note:r.order?'Es la que busca':''}));
+  for(const r of mine)sale.append(row(r.label,weaponConditionLabel(r.condition),r.refund,r.order?'Entregar':'Vender',()=>deal('sell',r.serial,r.refund,r.label),{art:{model:r.model},note:r.order?'Es la que busca':''}));
   if(!mine.length)sale.append(make('li','broker-empty',broker.pays?'Nada tuyo le interesa ahora mismo.':broker.refuses));
   const columns=make('div','broker-columns');columns.append(sells,buys);body.replaceChildren(intro,columns);
  }

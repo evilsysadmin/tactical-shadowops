@@ -8,6 +8,7 @@ import {createAccessoryAssignmentView} from './accessoryAssignmentView.js';
 import {canAllocateEquipment,normalizeEquipmentUnits} from './equipmentUnits.js';
 import {weaponReference} from './equipmentReferences.js';
 import {marketInventory,marketWeaponStock,marketCreditShortfall} from './marketInventory.js';
+import {resaleItems} from './resaleShelf.js';
 import {shortfallLabel} from './marketOfferPresentation.js';
 import {renderStockCounts} from './stockCountsView.js';
 import {fixerGreeting,fixerTradeReply,currentFixerReaction,showFixerReaction} from './fixerDialogue.js';
@@ -73,7 +74,7 @@ function armoryAmmoLine(weapon,stock,difficulty,masked){
  line.dataset.state=ammo.state;box.setAttribute('aria-hidden','true');count.textContent=String(ammo.rounds);
  text.textContent=ammo.caliber+' en el almacén';note.textContent=ammo.note;text.append(note);line.append(box,count,text);return line;
 }
-export function createArmoryView({getSim,getIndex,onChange,getWallet,buy,sell,buySpecial,getChoices,getSavedChoices=()=>({}),mode='equipment'}){
+export function createArmoryView({getSim,getIndex,onChange,getWallet,buy,sell,buySpecial,buyBack,getChoices,getSavedChoices=()=>({}),mode='equipment'}){
  const market=mode==='market',prefix=market?'market-':'armory-';
  const slot=document.getElementById('armory-slot'),list=document.getElementById(prefix+'list'),status=document.getElementById(prefix+'status');
  const category=document.getElementById(prefix+'category'),filter=market?document.getElementById('market-filter'):null,sort=market?document.getElementById('market-sort'):null,reset=market?null:document.getElementById('armory-reset');let signature='',notice='';
@@ -96,7 +97,7 @@ export function createArmoryView({getSim,getIndex,onChange,getWallet,buy,sell,bu
   const allowed=sim.canConfigureArmory(),key=market?null:slot.value,equipped=market?null:a.loadout.slots[key].weapon,filterValue=market?filter.value:'owned';
   const wallet=getWallet(),choices=getChoices(),savedChoices=market?getSavedChoices():{};
   const fittedSlot=market?null:a.loadout.slots[key];
-  const stamp=JSON.stringify([index,key,equipped,fittedSlot?.accessory??null,a?.loadout.slots.primary.weapon,allowed,category.value,filterValue,sort?.value,wallet.balance,wallet.ownedWeapons,wallet.equipmentUnits,wallet.vendorStock,wallet.weaponInstances,wallet.ammoStock,sim.state.difficulty,wallet.nexoReputation,wallet.nexoSpecialOffer,choices,savedChoices,notice]);if(stamp===signature)return;signature=stamp;
+  const stamp=JSON.stringify([index,key,equipped,fittedSlot?.accessory??null,a?.loadout.slots.primary.weapon,allowed,category.value,filterValue,sort?.value,wallet.balance,wallet.ownedWeapons,wallet.equipmentUnits,wallet.vendorStock,wallet.weaponInstances,wallet.ammoStock,sim.state.difficulty,wallet.nexoReputation,wallet.nexoSpecialOffer,wallet.resale,choices,savedChoices,notice]);if(stamp===signature)return;signature=stamp;
   accessoryView?.refresh();
   serialView?.refresh();
   if(reset)reset.disabled=!allowed||a.loadout.slots.primary.weapon===STARTER_WEAPON.id||!canAssign(wallet,choices,a.name,'primary',STARTER_WEAPON.id);
@@ -115,7 +116,9 @@ export function createArmoryView({getSim,getIndex,onChange,getWallet,buy,sell,bu
   const listed=marketInventory(wallet,category.value,filterValue,sort?.value),inventory=market?listed:armoryOrder(listed,wallet.ammoStock,equipped);
   const special=market&&buySpecial&&specialOfferAccessible(wallet)?specialOfferPlan(wallet,wallet.nexoSpecialOffer.edition.sourceRun):null;
   const specialVisible=special&&weaponDefinition(special.offer.model)?.category===category.value&&(filterValue==='all'||filterValue==='affordable'&&special.ok);
-  if(!inventory.length&&!specialVisible){
+  // What the crew sold him waits here, dearer and as it was left.
+  const returned=market&&buyBack&&filterValue!=='owned'?resaleItems(wallet,'nexo').filter(i=>weaponDefinition(i.model)?.category===category.value&&(filterValue==='all'||wallet.balance>=i.price)):[];
+  if(!inventory.length&&!specialVisible&&!returned.length){
    const empty=document.createElement('p');empty.className='briefing-note';
    empty.textContent=filterValue==='owned'?(market?'No tienes nada de esto que vender.':'No tienes equipo de esta categoría.'):filterValue==='affordable'?'Con tus fondos no alcanza para nada de aquí.':'Hoy no hay nada de esto a la venta.';
    list.append(empty);
@@ -174,6 +177,18 @@ export function createArmoryView({getSim,getIndex,onChange,getWallet,buy,sell,bu
     if(market)attachNexoInspection(art,w);
     card.append(art);
    }if(market){if(filterValue!=='owned'){card.append(marketPriceLabel(w.id,buyPlan.price));const supply=document.createElement('small');supply.className='market-vendor-stock';supply.textContent=buyPlan.reason==='reputation'?'Acceso reservado':buyPlan.vendor?buyPlan.vendor+(buyPlan.vendor===1?' disponible':' disponibles')+(Number.isSafeInteger(buyPlan.condition)?' · '+weaponConditionLabel(buyPlan.condition)+' '+buyPlan.condition+' %':''):'Agotado';card.append(supply);}}if(market){card.append(...(owned?[stockLine]:[]),actions);}else{card.append(armoryAmmoLine(w,wallet.ammoStock,sim.state.difficulty,masked),quick,stockLine);if(details)card.append(details);card.append(actions);}list.append(card);
+  }
+  for(const entry of returned){
+   const weapon=weaponDefinition(entry.model),card=document.createElement('article');card.className='armory-item';card.dataset.resale=String(entry.id);card.tabIndex=-1;card.setAttribute('aria-label',weapon.name+' · era vuestra');
+   const head=document.createElement('div');head.className='fixer-item-head';const title=document.createElement('div'),name=document.createElement('strong'),line=document.createElement('small');
+   name.textContent=weapon.name;line.className='armory-identity';line.textContent=armoryIdentity(weapon).detail;title.append(name,line);const mark=document.createElement('small');mark.className='fixer-item-ownership';mark.textContent='ERA VUESTRA';head.append(title,mark);card.append(head);
+   const art=createCatalogWeaponArt(weapon.id);if(art)card.append(art);
+   card.append(marketPriceLabel('resale-'+entry.id,entry.price));
+   const state=document.createElement('small');state.className='market-vendor-stock';state.textContent=entry.identified===false?'Sin analizar':weaponConditionLabel(entry.condition);card.append(state);
+   const actions=document.createElement('div');actions.className='fixer-item-actions';const button=document.createElement('button');button.type='button';button.dataset.buyBack=String(entry.id);
+   const short=wallet.balance<entry.price;button.textContent=short?shortfallLabel(entry.price-wallet.balance):'Recuperar';button.disabled=!allowed||short;button.setAttribute('aria-label','Recuperar '+weapon.name+' por '+entry.price+' créditos');
+   button.onclick=()=>{if(!getSim().canConfigureArmory())return;const result=buyBack(entry.id,entry.price);showFixerReaction(dialogue?.closest('dialog'),fixerTradeReply(result,'buy',weapon.name),result);notice=result.accepted?'Compra registrada: −'+result.price+' CR':'Operación no disponible';signature='';onChange();refresh();(list.querySelector('[data-market-weapon]')||document.querySelector('.nexo-filters-toggle'))?.focus({preventScroll:true});};
+   actions.append(button);card.append(actions);list.append(card);
   }
   if(specialVisible){
    const offer=special.offer,weapon=weaponDefinition(offer.model),plan=special;

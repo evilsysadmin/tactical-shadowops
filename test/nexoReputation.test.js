@@ -12,11 +12,11 @@ test('new companies have a small assortment and no access to reserved merchandis
  const s=storage(),wallet=readEconomy(s);
  assert.equal(nexoTrustTier(wallet.nexoReputation),0);
  assert.equal(wallet.gadgetStock.vendorJammers,1);
- // A nobody: one old Beretta on the shelf, no Glock, nothing reserved.
- assert.equal(vendorQuantity(wallet,'weapons','sidearm'),1);
+ // A nobody: no 9 × 19 mm pistol of any kind, nothing reserved.
+ assert.equal(vendorQuantity(wallet,'weapons','sidearm'),0);
  assert.equal(vendorQuantity(wallet,'weapons','glock17'),0);
  assert.equal(vendorQuantity(wallet,'weapons','p90'),0);
- assert.deepEqual(marketInventory(wallet,'pistols').map(w=>w.id),['sidearm']);
+ assert.deepEqual(marketInventory(wallet,'pistols'),[]);
  assert.deepEqual(marketInventory(wallet,'smgs'),[]);
  s.setItem(ECONOMY_KEY,JSON.stringify({version:1,...wallet,balance:10000}));
  assert.equal(buyEquipmentUnit(s,'weapons','p90').reason,'reputation');

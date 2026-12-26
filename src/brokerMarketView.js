@@ -5,6 +5,7 @@ import {armorGear} from './squadArmor.js';
 import {weaponConditionLabel} from './weaponInstances.js';
 import {weaponDefinition} from './loadout.js';
 import {rackVisualIdentity,mountRackDisplayArt} from './rackWeaponArt.js';
+import {pageCounter} from './counterPages.js';
 import {pictureWithRetry} from './artRetry.js';
 const SUPPLY_ART=Object.freeze({suppressor:'suppressor',optic:'optic','extended-mag':'magazine'});
 const REPLIES=Object.freeze({funds:'No os llega.','sold-out':'Eso ya no está.',stale:'El precio ha cambiado. Míralo otra vez.',deployed:'Volved cuando terminéis la operación en curso.','minimum-kit':'No os compro la última arma.',refused:'Eso no lo compro.','armor-full':'No os cabe otro chaleco en el almacén.','no-order':'Ese encargo ya no está en pie.',storage:'No se ha podido guardar. No se ha cerrado el trato.'});
@@ -20,7 +21,10 @@ export function createBrokerMarket({nexo,getWallet,getChoices,trade,onChange,ope
  for(const s of [strip,nexoStrip])s.setAttribute('aria-label','Contactos del mercado');
  const head=make('header','broker-head');const purse=make('p','broker-purse'),cash=make('strong');purse.append(make('small','','Fondos'),cash);purse.setAttribute('role','status');head.append(make('h2','','Mercado negro'),purse,close);
  dialog.append(head,strip,body,status);doc.body.append(dialog);nexo.querySelector('.market-heading form').before(nexoStrip);
- let asked=null,current=null;
+ let asked=null,current=null,pages={sells:{},buys:{}},counters=[];
+ const oneScreen=()=>globalThis.matchMedia?.('(min-width:1101px) and (min-height:640px)').matches;
+ const fit=()=>{if(dialog.open&&oneScreen())for(const [list,nav,state] of counters)pageCounter(list,nav,state,doc);};
+ globalThis.addEventListener?.('resize',()=>{if(dialog.open)render();});
  function tabs(target,active){
   const wallet=getWallet();
   target.replaceChildren(...[{id:'nexo',name:'Nexo',trade:'Género de tercera',known:()=>true},...BROKERS].map(b=>{
@@ -29,7 +33,7 @@ export function createBrokerMarket({nexo,getWallet,getChoices,trade,onChange,ope
   }));
  }
  function go(id){status.textContent='';if(id==='nexo'){if(dialog.open)dialog.close();if(!nexo.open)openNexo();return;}
-  if(!brokerById(id)?.known(getWallet()))return;current=id;asked=null;if(nexo.open)nexo.close();render();if(!dialog.open)dialog.showModal();}
+  if(!brokerById(id)?.known(getWallet()))return;if(id!==current)pages={sells:{},buys:{}};current=id;asked=null;if(nexo.open)nexo.close();render();if(!dialog.open){dialog.showModal();fit();}}
  function deal(action,id,expected,label){
   const result=trade(action,current,id,expected);
   status.dataset.ok=String(result.accepted);status.textContent=result.accepted?action==='promise'?'Trato hecho: '+label+'.':(result.order?'Encargo cumplido: ':action==='buy'?'Comprado: ':'Vendido: ')+label+(action==='promise'?'':' · '+expected+' CR'):REPLIES[result.reason]??'No hay trato.';
@@ -80,17 +84,17 @@ export function createBrokerMarket({nexo,getWallet,getChoices,trade,onChange,ope
   for(let n=0;n<MAX_TRUST;n++){const bead=make('i');bead.dataset.on=String(n<tie.trust);beads.append(bead);}
   trust.append(make('strong','',tier.name),beads,make('small','',tier.factor<1?Math.round((1-tier.factor)*100)+' % menos y género apartado':'Haced tratos para ganaros su confianza'));talk.append(trust);
   const note=orderNote(wallet,broker);if(note)intro.append(note);intro.dataset.order=String(!!note);
-  const sells=make('section'),offers=brokerOffers(wallet,current),list=make('ul','broker-list');sells.append(make('h4','','Hoy vende'),list);
+  const sells=make('section'),offers=brokerOffers(wallet,current),list=make('ul','broker-list');const sellNav=make('nav','broker-pages'),sellHead=make('header','broker-side');sellNav.setAttribute('aria-label','Páginas de lo que vende');sellHead.append(make('h4','','Hoy vende'),sellNav);sells.append(sellHead,list);
   // Identical boxes read as one line with a count; each click takes one.
   const lines=[];for(const o of offers){const same=o.kind==='ammo'&&lines.find(l=>l.offer.lot===o.lot);if(same)same.left++;else lines.push({offer:o,left:1});}
   // What was put aside and the bargain go in front.
   lines.sort((a,b)=>Number(!!(b.offer.aside||b.offer.bargain))-Number(!!(a.offer.aside||a.offer.bargain)));
   for(const {offer:o,left} of lines)list.append(row(o.label,o.kind==='weapon'?weaponDefinition(o.model).caliber:o.kind==='armor'?(o.condition<50?'Muy tocado':o.condition<80?'Usado':'Como nuevo'):o.kind==='ammo'?(left===1?'Queda 1 caja':'Quedan '+left+' cajas'):'Accesorio',o.price,'Comprar',()=>deal('buy',o.id,o.price,o.label),{art:{model:o.model,accessory:o.item,armor:o.armor,lot:o.lot},word:o.kind==='weapon'?brokerWord(o.yours&&o.yours.identified!==false?{...broker,blind:false}:broker,o):null,id:o.id,disabled:wallet.balance<o.price,note:o.yours?'Esta era vuestra':o.bargain?'Chollo · '+o.bargain:o.aside?'Apartado para vosotros':''}));
   if(!lines.length)list.append(make('li','broker-empty','Hoy no le queda nada.'));
-  const buys=make('section'),mine=brokerSaleRows(wallet,current,getChoices()),sale=make('ul','broker-list');buys.append(make('h4','','Te compra'),sale);
+  const buys=make('section'),mine=brokerSaleRows(wallet,current,getChoices()),sale=make('ul','broker-list');const buyNav=make('nav','broker-pages'),buyHead=make('header','broker-side');buyNav.setAttribute('aria-label','Páginas de lo que te compra');buyHead.append(make('h4','','Te compra'),buyNav);buys.append(buyHead,sale);
   for(const r of mine)sale.append(row(r.label,weaponConditionLabel(r.condition),r.refund,r.order?'Entregar':'Vender',()=>deal('sell',r.serial,r.refund,r.label),{art:{model:r.model},note:r.order?'Es la que busca':''}));
   if(!mine.length)sale.append(make('li','broker-empty',broker.pays?'Nada tuyo le interesa ahora mismo.':broker.refuses));
-  const columns=make('div','broker-columns');columns.append(sells,buys);body.replaceChildren(intro,columns);
+  const columns=make('div','broker-columns');columns.append(sells,buys);body.replaceChildren(intro,columns);counters=[[list,sellNav,pages.sells],[sale,buyNav,pages.buys]];fit();
  }
  return {go,refresh(){tabs(nexoStrip,'nexo');if(dialog.open)render();},dialog};
 }

@@ -14,6 +14,6 @@ for(const scenario of scenarios)for(const seed of seeds){
 }
 const summary=summarizePlaytests(results);
 await mkdir(dirname(output),{recursive:true});
-await writeFile(output,JSON.stringify({schema:1,policy:'baseline-v1',summary,results},null,2)+'\n');
+await writeFile(output,JSON.stringify({schema:2,policy:'baseline-v1',limits:{maxRounds,maxActions:160},source:process.env.GITHUB_SHA??null,summary,results},null,2)+'\n');
 console.log('PLAYTEST_SUMMARY',JSON.stringify(summary));
 if(summary.outcomes.error)process.exitCode=1;

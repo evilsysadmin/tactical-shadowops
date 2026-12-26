@@ -14,3 +14,7 @@ JSON includes the scenario, seed, outcome, action trace, counts, health, shots a
 The independent GitHub Actions workflow runs nightly (04:17 UTC), on demand and on PRs touching the harness. Reports are retained for 30 days. It does not publish or deploy anything and is not a new required branch protection check. Unit tests remain in normal CI.
 
 Next steps: compare like-for-like policy/seed cohorts over releases, expand objective interaction coverage, and collect browser camera/UX evidence across more scenarios.
+
+## Paired regression reports
+
+Run `node scripts/playtest-compare.mjs baseline.json current.json` to compare identical scenario/seed cohorts and policy/limits. Schema 2 records source SHA and budgets. Lost wins and new wins are observations, not proof of balance regressions; engine errors remain failures of the runner. Older schema 1 reports are intentionally incomparable.

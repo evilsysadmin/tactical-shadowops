@@ -9,6 +9,7 @@ import {ownedCalibers,usedPriceShare} from './vendorStock.js';
 import {nexoDeliveryDraw} from './nexoReputation.js';
 import {isBrute} from './companyFame.js';
 import {addArmor,armorGear,armorPrice} from './squadArmor.js';
+import {ORDER_RUNS,TRUST_LEVELS,tieOf,trustLevel,tiesAfterTrade,tiesAfterPromise} from './brokerTies.js';
 import {SIDE_JOBS} from './mercenarySideJobs.js';
 // The market is a set of contacts. Nexo is there from the start; the rest are
 // introductions earned by doing good work for somebody who knows them: the
@@ -22,19 +23,19 @@ export const BROKERS=Object.freeze([
  {id:'chata',name:'La Chata',trade:'Chatarrería',patron:'Rook',known:w=>wins(w,'Rook')>0,how:'Cumple un encargo de Rook',
   greet:'«Aquí no se pregunta de dónde viene. Y tampoco se devuelve.»',quirk:'Vende hierro usado y lo compra mejor que nadie. No toca armas finas: «eso quema». Si vais pelados, rebaja un 10 %.',
   weapons:['cobre-9','torque-38','star-bm','beretta-81','rata-9','zabala-12'],condition:[38,72],shelf:[2,3],armor:[['vest',[35,65]]],ammo:['surplus'],boxes:[1,2],markup:1.1,ammoMarkup:.85,
-  adjust:w=>w.balance<150?.9:1,pays:1.3,buys:u=>isStreetWeapon(u.model),refuses:'«Eso es demasiado bueno. Quema. Llévatelo.»'},
+  adjust:w=>w.balance<150?.9:1,wants:[['beretta-81','rata-9','star-bm','torque-38','zabala-12'],[35,55]],plea:'«Tengo un cliente con prisa y sin manías. Que dispare y punto.»',late:'«Me dejasteis vendida con el cliente. Me acuerdo, ¿eh?»',warm:'«¡Mis niños! Pasad, que os he apartado una cosita.»',bargain:'Cayó de un furgón. Literalmente.',pays:1.3,buys:u=>isStreetWeapon(u.model),refuses:'«Eso es demasiado bueno. Quema. Llévatelo.»'},
  {id:'bastian',name:'Bastian',trade:'Armero de precisión',patron:'Iris',known:w=>wins(w,'Iris')>1,how:'Cumple dos encargos de Iris',
   greet:'«Cada pieza está revisada por mí. Lávese las manos antes de tocar nada.»',quirk:'Pistolas impecables y caras. No compra nada por debajo del 80 %. A los brutos les cobra un 20 % más.',
   weapons:['glock17','p226','usp','service'],condition:[94,100],shelf:[1,2],armor:[['vest',[92,100]]],ammo:['standard','premium'],boxes:[1,1],markup:1.15,ammoMarkup:1.1,
-  adjust:w=>brute(w)?1.2:1,pays:1.1,buys:u=>weaponDefinition(u.model)?.category==='pistols'&&!isStreetWeapon(u.model)&&u.condition>=80,refuses:'«¿Me trae esto? Límpielo, repárelo y quizá hablemos.»'},
+  adjust:w=>brute(w)?1.2:1,wants:[['sidearm','glock17','p226','usp'],[80,92]],plea:'«Un coleccionista. Ni un arañazo, se lo ruego.»',late:'«Di mi palabra por ustedes. No volverá a pasar.»',warm:'«Ustedes sí saben tratar una pieza. Tengo algo en la trastienda.»',bargain:'Un encargo que nadie vino a recoger.',pays:1.1,buys:u=>weaponDefinition(u.model)?.category==='pistols'&&!isStreetWeapon(u.model)&&u.condition>=80,refuses:'«¿Me trae esto? Límpielo, repárelo y quizá hablemos.»'},
  {id:'grillo',name:'Grillo',trade:'Material silencioso',patron:'Cipher',known:w=>wins(w,'Cipher')>1,how:'Cumple dos encargos de Cipher',
   greet:'«Habla bajo. No, más bajo.»',quirk:'Silenciadores, visores y munición que no se oye. No compra armas. A quien arma mucho ruido le cobra un 25 % más.',
   weapons:[],condition:[100,100],shelf:[0,0],accessories:['suppressor','optic','extended-mag'],ammo:['subsonic','hollow'],boxes:[2,2],markup:1.05,ammoMarkup:1,
-  adjust:w=>brute(w)?1.25:1,pays:0,buys:()=>false,refuses:'«No quiero armas. Tintinean.»'},
+  adjust:w=>brute(w)?1.25:1,warm:'«A vosotros no os oigo ni llegar. Me gusta. Mirad esto.»',bargain:'Lo probó uno que ya no lo necesita.',pays:0,buys:()=>false,refuses:'«No quiero armas. Tintinean.»'},
  {id:'sable',name:'Comandante Sable',trade:'Excedente militar',patron:'Mantis',known:w=>combatWins(w)>1,how:'Despeja dos zonas de combate',
   greet:'«He leído el parte. Buen trabajo ahí fuera. Mire las cajas.»',quirk:'Subfusiles y escopetas con kilómetros, y munición a granel. Descuento del 5 % por cada zona de combate despejada. No compra pistolas.',
   weapons:['uzi','mp5','mp7','p90','r870'],condition:[62,88],shelf:[1,2],armor:[['vest',[60,85]],['plates',[60,90]]],ammo:['standard','piercing'],boxes:[3,5],markup:1.05,ammoMarkup:.8,
-  adjust:w=>1-.05*Math.min(3,combatWins(w)),pays:1.1,buys:u=>weaponDefinition(u.model)?.category!=='pistols'&&!isStreetWeapon(u.model),refuses:'«¿Una pistolita? Aquí se viene a por herramientas.»'}
+  adjust:w=>1-.05*Math.min(3,combatWins(w)),wants:[['uzi','mp5','zabala-12','r870'],[55,75]],plea:'«Armo a una cuadrilla. Necesito hierro que aguante, no que brille.»',late:'«Un compromiso es un compromiso. Se queda apuntado.»',warm:'«Descansen. De los míos se cuida uno. Abran esa caja.»',bargain:'Sobrante de inventario. Oficialmente no existe.',pays:1.1,buys:u=>weaponDefinition(u.model)?.category!=='pistols'&&!isStreetWeapon(u.model),refuses:'«¿Una pistolita? Aquí se viene a por herramientas.»'}
 ].map(Object.freeze));
 export const brokerById=id=>BROKERS.find(b=>b.id===id)??null;
 export const brokerKnown=(wallet,id)=>brokerById(id)?.known(wallet)===true;
@@ -42,7 +43,7 @@ const settledOf=wallet=>Number.isSafeInteger(wallet?.settled)&&wallet.settled>=0
 // Only what was already taken from today's shelves needs to be remembered.
 export function normalizeBrokerVisits(raw,settled){
  if(raw?.settled!==settled||!Array.isArray(raw.taken))return null;
- const taken=[...new Set(raw.taken.filter(id=>typeof id==='string'&&/^[a-z]+:[waxp][0-9]:[0-9]{1,2}$/.test(id)))].slice(0,64);
+ const taken=[...new Set(raw.taken.filter(id=>typeof id==='string'&&/^[a-z]+:[waxpds][0-9]:[0-9]{1,2}$/.test(id)))].slice(0,64);
  return taken.length?{settled,taken}:null;
 }
 const between=([min,max],draw)=>min+Math.floor(draw*(max-min+1));
@@ -50,7 +51,7 @@ const worth=(model,condition)=>weaponReferenceValue(model)*usedPriceShare(condit
 export function brokerOffers(wallet,id){
  const broker=brokerById(id);if(!broker||!broker.known(wallet))return [];
  const settled=settledOf(wallet),salt=200+BROKERS.indexOf(broker)*40;let k=0;
- const draw=()=>nexoDeliveryDraw(settled+1,salt+k++),factor=broker.adjust(wallet),price=n=>Math.max(1,Math.ceil(n*factor));
+ const draw=()=>nexoDeliveryDraw(settled+1,salt+k++),tier=trustLevel(tieOf(wallet,id).trust),factor=broker.adjust(wallet)*TRUST_LEVELS[tier].factor,price=n=>Math.max(1,Math.ceil(n*factor));
  const taken=new Set(normalizeBrokerVisits(wallet?.brokerVisits,settled)?.taken??[]),offers=[];
  const pool=[...broker.weapons];
  for(let n=0,count=between(broker.shelf,draw());n<count&&pool.length;n++){
@@ -64,7 +65,33 @@ export function brokerOffers(wallet,id){
   const lot=ammoLotProfile(ammoLotId(caliber,quality));for(let box=0;box<count;box++)offers.push({id:broker.id+':x'+n+':'+box,kind:'ammo',lot:lot.id,label:lot.label+' · '+AMMO_BOX_ROUNDS+' balas',price:price(lot.price*broker.ammoMarkup)});});
  // Drawn last, so the rest of the shelf stays as it always was.
  (broker.armor??[]).forEach(([kind,range],n)=>{const seen=draw(),condition=between(range,draw());if(seen<.75)offers.push({id:broker.id+':p'+n+':0',kind:'armor',armor:kind,condition,label:armorGear(kind).name,price:price(armorPrice(kind,condition)*broker.markup)});});
+ // Now and then something cheap with a story, and a piece put aside for friends.
+ const single=(slot,condition,factor,extra)=>{const accessories=!broker.weapons.length,list=accessories?broker.accessories:broker.weapons,item=list[Math.floor(draw()*list.length)];
+  return accessories?{id:broker.id+':'+slot+'0:0',kind:'accessory',item,label:accessoryDefinition(item).name,price:price(accessoryDefinition(item).price*broker.markup*factor),...extra}
+   :{id:broker.id+':'+slot+'0:0',kind:'weapon',model:item,condition,label:weaponDefinition(item).name,price:price(worth(item,condition)*broker.markup*factor),...extra};};
+ const lucky=draw()<.3,cheap=single('d',between(broker.condition,draw()),BARGAIN[broker.id],{bargain:broker.bargain});if(lucky)offers.push(cheap);
+ const aside=single('s',Math.min(100,broker.condition[1]+10),1,{aside:true});if(tier&&(broker.weapons.length||!offers.some(o=>o.item===aside.item)))offers.push(aside);
  return offers.filter(o=>!taken.has(o.id));
+}
+// Deep enough to be tempting, never enough to repair and resell at a profit.
+export const BARGAIN=Object.freeze({chata:.75,bastian:.75,grillo:.75,sable:.9});
+// What a contact is looking for. The request stands for three operations; taking
+// it on is a promise with a deadline, and it pays well above the usual.
+export function brokerOrder(wallet,id){
+ const broker=brokerById(id);if(!broker?.wants||!broker.known(wallet))return null;
+ const settled=settledOf(wallet),tie=tieOf(wallet,id),i=BROKERS.indexOf(broker);
+ const show=o=>({...o,label:weaponDefinition(o.model).name,plea:broker.plea,upTo:orderPay(o.model,100,0)});
+ if(tie.order&&weaponDefinition(tie.order.model))return show({...tie.order,promised:true,left:tie.order.due-settled});
+ const round=Math.floor((settled+i)/3);if(tie.round===round)return null;
+ const draw=k=>nexoDeliveryDraw(round+1,700+i*10+k),[models,range]=broker.wants;
+ return show({model:models[Math.floor(draw(0)*models.length)],min:between(range,draw(1)),round,promised:false,left:ORDER_RUNS});
+}
+// Always below what the cheapest shelf asks for the same piece.
+const orderPay=(model,condition,refund)=>Math.max(refund,Math.floor(worth(model,condition)*.75));
+export function promiseToBroker(wallet,id){
+ if(wallet.issued>wallet.settled)return reject(wallet,'deployed');
+ const order=brokerOrder(wallet,id);if(!order||order.promised)return reject(wallet,'no-order');
+ return {accepted:true,reason:null,order,record:{...wallet,brokerTies:tiesAfterPromise(wallet,id,order.round,{model:order.model,min:order.min,due:settledOf(wallet)+ORDER_RUNS})}};
 }
 const reject=(record,reason)=>({accepted:false,reason,record});
 export function buyFromBroker(wallet,id,offerId,expectedPrice){
@@ -74,7 +101,7 @@ export function buyFromBroker(wallet,id,offerId,expectedPrice){
  if(!offer)return reject(wallet,'sold-out');
  if(offer.price!==expectedPrice)return reject(wallet,'stale');
  if(!(wallet.balance>=offer.price))return reject(wallet,'funds');
- const settled=settledOf(wallet),next={...wallet,balance:wallet.balance-offer.price,brokerVisits:{settled,taken:[...(normalizeBrokerVisits(wallet.brokerVisits,settled)?.taken??[]),offer.id]}};
+ const settled=settledOf(wallet),next={...wallet,balance:wallet.balance-offer.price,brokerVisits:{settled,taken:[...(normalizeBrokerVisits(wallet.brokerVisits,settled)?.taken??[]),offer.id]},brokerTies:tiesAfterTrade(wallet,id,settled)};
  if(offer.kind==='ammo')next.ammoStock=mergeAmmoStock(wallet.ammoStock,{[offer.lot]:AMMO_BOX_ROUNDS});
  else if(offer.kind==='armor'){const armor=addArmor(wallet.armor,offer.armor,offer.condition);if(!armor)return reject(wallet,'armor-full');next.armor=armor;}
  else if(offer.kind==='accessory')next.equipmentUnits={...wallet.equipmentUnits,accessories:{...wallet.equipmentUnits.accessories,[offer.item]:(wallet.equipmentUnits.accessories[offer.item]??0)+1}};
@@ -89,9 +116,10 @@ export function buyFromBroker(wallet,id,offerId,expectedPrice){
 // A specialist pays better than Nexo, but never as much as anyone charges.
 export function brokerSaleRows(wallet,id,...choices){
  const broker=brokerById(id);if(!broker||!broker.known(wallet)||wallet.issued>wallet.settled)return [];
+ const wanted=tieOf(wallet,id).order;
  return (wallet.weaponInstances?.items??[]).filter(u=>isWeaponIdentified(u)&&u.model!==STARTER_WEAPON.id&&!u.edition&&broker.buys(u)).map(u=>{
   const plan=weaponUnitSalePlan(wallet,u.serial,...choices);
-  return plan.ok?{serial:u.serial,model:u.model,condition:u.condition,label:weaponDefinition(u.model).name,nexo:plan.refund,refund:Math.floor(plan.refund*broker.pays)}:null;
+  return plan.ok?{serial:u.serial,model:u.model,condition:u.condition,label:weaponDefinition(u.model).name,nexo:plan.refund,...(wanted?.model===u.model&&u.condition>=wanted.min?{order:true,refund:orderPay(u.model,u.condition,Math.floor(plan.refund*broker.pays))}:{refund:Math.floor(plan.refund*broker.pays)})}:null;
  }).filter(Boolean);
 }
 export function sellToBroker(wallet,id,serial,expectedRefund,...choices){
@@ -102,7 +130,7 @@ export function sellToBroker(wallet,id,serial,expectedRefund,...choices){
  if(starterUnitsSold(wallet.starterUnitsSold)>0&&Object.values(weapons).reduce((n,v)=>n+v,0)<2)return reject(wallet,'minimum-kit');
  const made=reconcileWeaponInstances(before,weapons,wallet.weaponInstances,wallet.weaponInstances.items.filter(i=>i.serial!==serial).map(i=>i.serial));
  if(!made.ok)return reject(wallet,made.reason);
- return {accepted:true,reason:null,refund:row.refund,label:row.label,record:{...wallet,balance:wallet.balance+row.refund,equipmentUnits:{...wallet.equipmentUnits,weapons},weaponInstances:made.ledger}};
+ return {accepted:true,reason:null,refund:row.refund,label:row.label,order:row.order===true,record:{...wallet,brokerTies:tiesAfterTrade(wallet,id,settledOf(wallet),{delivered:row.order===true}),balance:wallet.balance+row.refund,equipmentUnits:{...wallet.equipmentUnits,weapons},weaponInstances:made.ledger}};
 }
 // The contact somebody has just introduced, for the debrief.
 export const newBrokers=(before,after)=>BROKERS.filter(b=>!b.known(before)&&b.known(after));

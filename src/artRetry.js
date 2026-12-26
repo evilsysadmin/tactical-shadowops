@@ -11,7 +11,7 @@ export const attemptUrl=(url,n)=>n?url+(url.includes('?')?'&':'?')+'retry='+n:ur
 const loadImage=url=>new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>resolve(url);img.onerror=()=>reject(new Error('image'));img.src=url;});
 // Stylesheets read these pictures through a variable, so a later attempt can
 // take the place of the one that failed.
-export const ROOM_ART=Object.freeze({'--art-crate':'/art/depot/open-crate.webp','--art-ammo-can':'/art/depot/ammo-can.webp','--art-ammo-box':'/art/depot/ammo-box.webp'});
+export const ROOM_ART=Object.freeze({'--art-crate':'/art/depot/open-crate.webp','--art-counter':'/art/depot/counter.webp','--art-ammo-can':'/art/depot/ammo-can.webp','--art-ammo-box':'/art/depot/ammo-box.webp'});
 // Each drawing is fetched once and every place that shows it paints those same
 // bytes. On an uncached server a stylesheet or a second picture would ask again
 // by itself, and that other request can fail on its own.

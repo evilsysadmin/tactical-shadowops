@@ -9,7 +9,7 @@ test('a failed drawing is asked for again, with a fresh address, and gives up in
  assert.deepEqual([attemptUrl('/a.webp',0),attemptUrl('/a.webp',2),attemptUrl('/a.webp?v=1',1)],['/a.webp','/a.webp?retry=2','/a.webp?v=1&retry=1']);
 });
 test('every room picture in the stylesheets goes through its variable',()=>{
- const css=['depotBench','depotReserve','armoryRack'].map(f=>readFileSync(new URL('../src/'+f+'.css',import.meta.url),'utf8')).join('');
+ const css=['depotBench','depotReserve','armoryRack','brokerMarket'].map(f=>readFileSync(new URL('../src/'+f+'.css',import.meta.url),'utf8')).join('');
  for(const [name,url] of Object.entries(ROOM_ART)){const direct=css.split("url('"+url+"')").length-1,guarded=css.split('var('+name+",url('"+url+"'))").length-1;assert.ok(guarded>0&&direct===guarded,name);}
 });
 test('one drawing is one download, shared by every place that shows it; a lost one can be asked for later',async()=>{

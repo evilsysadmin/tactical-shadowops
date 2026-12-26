@@ -508,9 +508,11 @@ try{
  assert.ok(await page.locator('#depot-shelf-ammo').isVisible());
  assert.ok(await page.locator('#depot-shelf-weapons').isHidden());
  await capture(page,{path:'artifacts/squad-depot-ammo-desktop.png'});
- await page.locator('button[data-depot-station="accessories"]').click();
+ if((page.viewportSize()?.width??0)>=900){await page.keyboard.press('Escape');assert.ok(await page.locator('#depot-shelf-ammo').isHidden(),'Escape puts the ammunition box away');assert.ok(await page.locator('#squad-stock').isVisible());}
+ await page.locator('button[data-depot-station="accessories"]').click({position:{x:30,y:30}});
  assert.ok(await page.locator('#depot-shelf-accessories').isVisible());
  assert.ok(await page.locator('#depot-shelf-ammo').isHidden());
+ if((page.viewportSize()?.width??0)>=900)await page.locator('#depot-shelf-accessories .depot-crate-close').click();
  await page.locator('button[data-depot-station="weapons"] .depot-station-label').click();
  assert.ok(await page.locator('.depot-inline-editor').isVisible(),'clicking the actual station plaque opens editing');
  await page.locator('.depot-inline-editor').getByRole('button',{name:'Terminar edición',exact:true}).click();

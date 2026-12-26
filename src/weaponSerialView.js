@@ -69,7 +69,7 @@ export function createWeaponSerialView({anchor,getSim,getIndex,getWallet,getKey,
   const appearance=visual?.label??'';
   const configuration=serialConfigurationLabel(actual);
   const projected=serialGameProfilePreview(actual,slot.weapon,slot.accessory??null);
-  note.textContent=(allowed?'El ejemplar elegido conserva su estado y se reserva al desplegar.':'Operación iniciada: selección bloqueada.')+(appearance?' · '+appearance:'')+(configuration?' · '+configuration:'')+(projected?' · '+projected:'');
+  note.textContent=[allowed?'':'Operación iniciada: selección bloqueada',appearance,configuration,projected].filter(Boolean).join(' · ');
  }
  select.addEventListener('change',()=>{
   const value=select.value,serial=value===''?null:Number(value);

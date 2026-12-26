@@ -18,7 +18,6 @@ export function renderCarriedLoot(section,state,agent,options={}){
  if(!list)return;
  stamps.set(section,stamp);list.replaceChildren();
  const summary=document.createElement('p');summary.className='briefing-note';summary.dataset.carriedLoad='true';summary.textContent='Fuerza '+load.strength+' · Carga '+load.total+'/'+load.capacity+' u'+(load.overloaded?' · Sobrecarga':'');
- summary.title='Unidades abstractas de juego: equipo y botiquines. El material que supere la capacidad no se puede recoger. Sin penalización de movimiento todavía.';
  const meter=document.createElement('meter');meter.min=0;meter.max=Math.max(load.capacity,load.total,1);meter.value=load.total;meter.setAttribute('aria-label','Carga contabilizada');meter.style.width='100%';
  list.append(summary,meter);
  for(const [i,item] of stored.entries()){

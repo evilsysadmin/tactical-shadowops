@@ -22,7 +22,7 @@ export function createArmorPicker({anchor,getWallet,getSeat,getNames,change,onCh
  function refresh(){
   const {items}=normalizeArmor(getWallet().armor),seat=getSeat(),names=getNames();
   row.replaceChildren(...items.map(i=>hook(i,seat,names)));
-  if(!items.length)row.append(make('p','armor-empty','Sin chalecos en el almacén. Los venden La Chata, Bastian y el comandante Sable, y se recuperan de rivales registrados.'));
+  root.hidden=!items.length;
  }
  return {refresh};
 }

@@ -327,7 +327,7 @@
  body[data-deployment=deployed] .ops-shell #bar #zoom-level,body[data-deployment=deployed] .ops-shell #bar #camera-bar #touch-orders .action-name{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
  body[data-deployment=deployed] .ops-shell #bar #camera-bar #touch-orders{width:44px;padding:0;grid-column:3}
  body[data-deployment=deployed] .ops-shell #bar #move-preview{grid-column:1/-1;grid-row:2;background:#101c23;border:0;border-radius:5px}
- body[data-deployment=deployed] .operation-footer:not(:has(#operation-settings[open]))> :is(#op-label,#restart,#return-missions,#mode-menu){display:none}
+ body[data-deployment=deployed] .operation-footer:not(:has(#operation-settings[open]))> :is(#op-label,#restart,#return-missions){display:none}
  body[data-deployment=deployed] .operation-footer{justify-content:flex-end;border:0;background:transparent;padding:0}
  body[data-deployment=deployed] .operation-footer #operation-settings{margin:0}
  body[data-deployment=deployed] #operation-settings>summary{min-height:44px;display:flex;align-items:center;color:#a6babd;font-size:10px;padding:3px 6px}

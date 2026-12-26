@@ -1,0 +1,5 @@
+:is(button,#stock-list button).help-dot,dialog button.help-dot{display:inline-grid;place-items:center;flex:none;width:22px;min-width:22px;height:22px;min-height:22px;margin:0 0 0 10px;padding:0;border:1px solid #8c7040;border-radius:50%;background:#0000;box-shadow:none;color:#c4a564;font:700 .78rem/1 system-ui;letter-spacing:0;vertical-align:middle;cursor:help;opacity:.7;position:relative;}
+button.help-dot::after{content:'';position:absolute;inset:-9px;}
+button.help-dot:is(:hover,:focus-visible){opacity:1;background:#d6b775;color:#1d1408;}
+.has-help{display:inline-block;vertical-align:middle;}legend.has-help{float:left;}
+[popover].quiet-help{position:fixed;inset:auto;box-sizing:border-box;width:max-content;max-width:min(340px,calc(100vw - 16px));margin:0!important;padding:14px 18px!important;border:0;border-radius:2px;background:linear-gradient(168deg,#e6dab3,#cdba86);color:#33291a!important;font:400 .95rem/1.45 system-ui!important;box-shadow:0 10px 26px #000c;}

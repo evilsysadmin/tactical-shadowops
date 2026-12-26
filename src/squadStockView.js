@@ -23,7 +23,7 @@ import {openRackMenu,closeRackMenu} from './rackUnitMenu.js';
 import {initializeWeaponInstances,weaponConditionLabel,isWeaponIdentified} from './weaponInstances.js';
 import {createCatalogWeaponArt,createAccessoryArt} from './weaponArt.js';
 import {ARMORY,STARTER_WEAPON,weaponDefinition,FIRE_MODES} from './loadout.js';
-import {ACCESSORIES} from './accessoryCatalog.js';
+import {ACCESSORIES,ACCESSORY_NOTES,accessoryEffects} from './accessoryCatalog.js';
 import {AMMO_LOTS,ammoLotProfile} from './ammunitionCatalog.js';
 import {normalizeGadgetStock} from './gadgetStock.js';
 import {normalizeAmmoStock} from './ammunitionStock.js';
@@ -189,6 +189,18 @@ function stockAction(action){
  button.type='button';button.dataset[action.key]=String(action.serial);if(action.job)button.dataset.upgradeJob=action.job;
  button.disabled=!action.enabled;button.title=action.reason??action.hint;button.onclick=()=>action.run();return button;
 }
+// Loose gear lies in its own box: a drawing, a tag and what it is good for.
+function dressSupply(item,group,face,label){
+ const lot=group.id==='ammo'?ammoLotProfile(item.id):null;
+ const url=lot?'/art/depot/'+(lot.quality==='surplus'?'ammo-box':'ammo-can')+'.webp':Object.hasOwn(SUPPLY_ART,item.id)?'/art/depot/'+SUPPLY_ART[item.id]+'.webp':null;
+ if(url){const picture=stockNode('img','depot-box-picture');picture.alt='';face.append(pictureWithRetry(picture,url,()=>picture.remove()));}
+ const note=lot?lot.note:ACCESSORY_NOTES[item.id];
+ if(note)label.append(stockNode('span','depot-box-note',note));
+ const effects=accessoryEffects(item.id);
+ if(effects.length){const list=stockNode('span','depot-box-effects');for(const e of effects){const chip=stockNode('b','',e.text);chip.dataset.good=String(e.good);list.append(chip);}label.append(list);}
+}
+// Whatever lies open over the room: the crate of weapons or a box of supplies.
+const openBox=container=>container.querySelector('.depot-reserve[open]')??container.querySelector('.depot-shelf:not([hidden]):not([data-stock-group=weapons])');
 function stockTile(item,group,wallet,options){
  const row=stockNode('li','depot-slot');row.dataset.stockItem=item.id;
  const details=stockNode('details','depot-item'),summary=stockNode('summary','depot-item-face');
@@ -208,7 +220,7 @@ function stockTile(item,group,wallet,options){
  }
  if(item.quantity!==undefined){const count=stockNode('strong','depot-count','×'+item.quantity);count.setAttribute('aria-label',item.quantity+' '+(item.unit??'lotes'));face.append(count);}
  const label=stockNode('div','depot-item-label');label.append(stockNode('strong','depot-item-name',item.name));
- const line=item.assigned!==undefined?item.available+' libres · '+item.assigned+' asignadas':item.unknownSerial!==undefined?'Sin analizar':item.instances?.length?'Ver unidades':group.id==='ammo'||group.id==='gadgets'?item.detail:'Ver ficha';
+ const line=item.assigned!==undefined?item.available+(item.available===1?' libre · ':' libres · ')+item.assigned+(item.assigned===1?' asignada':' asignadas'):item.unknownSerial!==undefined?'Sin analizar':item.instances?.length?'Ver unidades':group.id==='ammo'||group.id==='gadgets'?item.detail:'Ver ficha';
  label.append(stockNode('small','depot-item-sub',line));
  if(item.assigned>item.quantity)label.append(stockNode('small','depot-warning','Revisar asignación'));
  // Never expose unknown condition or collapse mixed serials into a fake average.
@@ -219,6 +231,7 @@ function stockTile(item,group,wallet,options){
   const fill=stockNode('span');fill.style.width=min+'%';bar.append(fill);label.append(bar);
   label.append(stockNode('small','depot-condition-label',min===max?min+'/100':min+'–'+max+'/100'));
  }
+ if(group.id!=='weapons')dressSupply(item,group,face,label);
  summary.append(face,label);details.append(summary);
  const record=stockNode('div','depot-record');record.append(stockNode('small','depot-record-detail',item.detail));
  if(item.unknownSerial!==undefined){
@@ -436,8 +449,8 @@ function renderLiveRack(room,container,group,options,wallet){
  reserve.onkeydown=event=>{if(event.key==='Escape'&&reserve.open){event.preventDefault();event.stopPropagation();shutCrate();}};
  // Over the room, a click anywhere outside the crate puts it back.
  if(!container.crateGuard){container.crateGuard=true;(container.closest?.('dialog')??container).addEventListener('click',event=>{
-  const open=container.querySelector('.depot-reserve[open]');
-  if(!open||open.contains(event.target)||event.target.closest('[role=menu]')||getComputedStyle(open.querySelector('.depot-reserve-body')).position!=='fixed')return;
+  const open=openBox(container);
+  if(!open||open.contains(event.target)||event.target.closest('[role=menu],dialog:not(#squad-stock)')||getComputedStyle(open.querySelector('.depot-reserve-body')??open).position!=='fixed')return;
   // The way out of the room still works; the crate is simply put away first.
   if(container.contains(event.target)||!event.target.closest('button')){event.preventDefault();event.stopPropagation();}
   open.querySelector('.depot-crate-close').click();
@@ -737,7 +750,7 @@ function renderDepotRoom(container,groups,options,wallet){
   button.append(stockNode('span','depot-station-label',ROOM_LABELS[group.id]));
   button.dataset.depotStation=group.id;
   button.setAttribute('aria-controls','depot-shelf-'+group.id);
-  button.onclick=()=>selectDepotStation(container,group.id);
+  button.onclick=()=>{selectDepotStation(container,group.id);const shelf=openBox(container);if(shelf&&group.id!=='weapons'&&getComputedStyle(shelf).position==='fixed')shelf.focus({preventScroll:true});};
   stations.append(button);
  }
  room.append(stations);
@@ -781,6 +794,11 @@ export function renderSquadStock(container,wallet,choices={},options={}){
   const [number,heading,subtitle]=DEPOT_LABELS[group.id];
   const section=stockNode('section','stock-group depot-shelf');section.dataset.stockGroup=group.id;section.id='depot-shelf-'+group.id;
   const title=stockNode('h3','depot-shelf-heading');
+  if(group.id!=='weapons'){
+   const shut=()=>{selectDepotStation(container,'weapons');container.querySelector('button[data-depot-station="'+group.id+'"]')?.focus({preventScroll:true});};
+   const close=stockNode('button','depot-crate-close','Cerrar');close.type='button';close.onclick=shut;section.append(close);section.tabIndex=-1;
+   section.onkeydown=event=>{if(event.key==='Escape'&&getComputedStyle(section).position==='fixed'){event.preventDefault();event.stopPropagation();shut();}};
+  }
   title.append(stockNode('span','depot-index',number),stockNode('span','',heading),stockNode('small','depot-shelf-subtitle',subtitle));section.append(title);
   if(group.id==='weapons'&&group.items.length){
    const toolbar=stockNode('div','depot-inspection-toolbar');

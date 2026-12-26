@@ -43,8 +43,8 @@
  #squad-stock #stock-list .ammo-glance-chip,#squad-stock #stock-list .ammo-glance-chip:is(:hover,:focus-visible,[data-caliber-lit]){position:absolute;inset:0;display:block;width:100%;min-width:0;min-height:0;padding:0;border:0;background:none;box-shadow:none;}
  #squad-stock .ammo-glance-bar{display:none;}
  #squad-stock .ammo-crates{display:block;position:absolute;inset:0;}
- #squad-stock .ammo-crates i{position:absolute;left:0;bottom:0;width:100%;aspect-ratio:220/134;background:url('/art/depot/ammo-can.webp') center bottom/100% 100% no-repeat;filter:brightness(1.2) drop-shadow(0 2px 2px #000b);z-index:3;}
- #squad-stock .ammo-crates i[data-quality=surplus]{background-image:url('/art/depot/ammo-box.webp');filter:brightness(.92) drop-shadow(0 2px 2px #000b);}
+ #squad-stock .ammo-crates i{position:absolute;left:0;bottom:0;width:100%;aspect-ratio:220/134;background:var(--art-ammo-can,url('/art/depot/ammo-can.webp')) center bottom/100% 100% no-repeat;filter:brightness(1.2) drop-shadow(0 2px 2px #000b);z-index:3;}
+ #squad-stock .ammo-crates i[data-quality=surplus]{background-image:var(--art-ammo-box,url('/art/depot/ammo-box.webp'));filter:brightness(.92) drop-shadow(0 2px 2px #000b);}
  #squad-stock .ammo-crates i:nth-child(2){bottom:26%;left:4%;width:92%;z-index:2;}
  #squad-stock .ammo-crates i:nth-child(3){bottom:48%;left:8%;width:84%;z-index:1;}
  /* Caliber stencilled on the front crate, count in marker on a strip of tape. */

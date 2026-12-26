@@ -21,12 +21,15 @@ export function benchSummary(unit,instances=[],stock={}){
   ammo:caliber?caliber+' · '+(rounds?rounds+' cartuchos':'sin munición'):null,dry:rounds===0};
 }
 const node=(tag,cls='',text='')=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text)n.textContent=text;return n;};
+export function markBenched(container){
+ for(const button of container.querySelectorAll('.depot-live-rack .depot-rack-unit'))button.toggleAttribute('data-on-bench',button.dataset.rackSerial===container.dataset.benchSerial);
+}
 export function renderDepotBench(container,units,{wallet,label,inspect,actions}){
  const bench=node('div','depot-bench');bench.setAttribute('role','group');bench.setAttribute('aria-label','Mesa de trabajo');
  const instances=wallet?.weaponInstances?.items??[];
  const draw=unit=>{
   if(!unit){bench.hidden=true;return;}
-  container.dataset.benchSerial=String(unit.serial);bench.dataset.benchSerial=String(unit.serial);
+  container.dataset.benchSerial=String(unit.serial);markBenched(container);bench.dataset.benchSerial=String(unit.serial);
   const identity=rackVisualIdentity(unit.visibleModel),facts=benchSummary(unit,instances,wallet?.ammoStock);
   const sprite=node('span','depot-rack-sprite depot-bench-weapon');sprite.setAttribute('aria-hidden','true');sprite.dataset.family=identity.family;sprite.dataset.artState='family-fallback';
   if(identity.model)sprite.dataset.visibleModel=identity.model;
@@ -44,11 +47,11 @@ export function renderDepotBench(container,units,{wallet,label,inspect,actions})
   bench.replaceChildren(node('span','depot-bench-mat'),sprite,card);
  };
  draw(benchUnit(units,instances,container.dataset.benchSerial??null));
- // Pointing at a rack weapon lays it on the bench; it stays there afterwards.
- const follow=event=>{
-  const serial=event.target.closest?.('.depot-live-rack .depot-rack-unit[data-rack-serial]')?.dataset.rackSerial;
-  if(!serial||serial===bench.dataset.benchSerial||container.dataset.rackEditing==='true')return;
-  draw(units.find(unit=>String(unit.serial)===serial)??null);
+ // A click on a rack weapon lays it here; merely passing over one does not, so
+ // the way from the rack to these buttons never swaps the weapon.
+ const lay=unit=>{
+  if(unit?.serial===null||unit?.serial===undefined||getComputedStyle(bench).display==='none')return false;
+  draw(unit);bench.dataset.laid='true';return true;
  };
- return {bench,follow};
+ return {bench,lay};
 }

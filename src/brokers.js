@@ -34,8 +34,8 @@ export const BROKERS=Object.freeze([
   weapons:[],condition:[100,100],shelf:[0,0],accessories:['suppressor','optic','extended-mag'],ammo:['subsonic','hollow'],boxes:[2,2],markup:1.05,ammoMarkup:1,
   adjust:w=>brute(w)?1.25:1,warm:'«A vosotros no os oigo ni llegar. Me gusta. Mirad esto.»',bargain:'Lo probó uno que ya no lo necesita.',pays:0,buys:()=>false,refuses:'«No quiero armas. Tintinean.»'},
  {id:'sable',name:'Comandante Sable',trade:'Excedente militar',patron:'Mantis',known:w=>combatWins(w)>1,how:'Despeja dos zonas de combate',
-  greet:'«He leído el parte. Buen trabajo ahí fuera. Mire las cajas.»',quirk:'Subfusiles y escopetas con kilómetros, y munición a granel. Descuento del 5 % por cada zona de combate despejada. No compra pistolas.',
-  weapons:['uzi','mp5','mp7','p90','r870'],condition:[62,88],shelf:[1,2],armor:[['vest',[60,85]],['plates',[60,90]]],ammo:['standard','piercing'],boxes:[3,5],markup:1.05,ammoMarkup:.8,
+  greet:'«He leído el parte. Buen trabajo ahí fuera. Mire las cajas.»',quirk:'Subfusiles, escopetas y algún fusil con kilómetros, y munición a granel. Descuento del 5 % por cada zona de combate despejada. No compra pistolas.',
+  weapons:['uzi','mp5','mp7','p90','r870','ak47','scar-l'],condition:[62,88],shelf:[1,2],armor:[['vest',[60,85]],['plates',[60,90]]],ammo:['standard','piercing'],boxes:[3,5],markup:1.05,ammoMarkup:.8,
   adjust:w=>1-.05*Math.min(3,combatWins(w)),wants:[['uzi','mp5','zabala-12','r870'],[55,75]],plea:'«Armo a una cuadrilla. Necesito hierro que aguante, no que brille.»',late:'«Un compromiso es un compromiso. Se queda apuntado.»',warm:'«Descansen. De los míos se cuida uno. Abran esa caja.»',bargain:'Sobrante de inventario. Oficialmente no existe.',pays:1.1,buys:u=>weaponDefinition(u.model)?.category!=='pistols'&&!isStreetWeapon(u.model),refuses:'«¿Una pistolita? Aquí se viene a por herramientas.»'}
 ].map(Object.freeze));
 export const brokerById=id=>BROKERS.find(b=>b.id===id)??null;

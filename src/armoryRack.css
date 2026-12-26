@@ -18,6 +18,7 @@
 #operative-dossier .armory-stage .depot-rack-sprite[data-family=pistols]{background-image:url('./rack-pistol.svg');}
 #operative-dossier .armory-stage .depot-rack-sprite[data-family=smgs]{background-image:url('./rack-smg.svg');}
 #operative-dossier .armory-stage .depot-rack-sprite[data-family=shotguns]{background-image:url('./rack-shotgun.svg');}
+#operative-dossier .armory-stage .depot-rack-sprite[data-family=rifles]{background-image:url('./rack-rifle.svg');}
 #operative-dossier .armory-stage .depot-rack-sprite[data-family=unknown]{background-image:url('./rack-unknown.svg');}
 #operative-dossier .armory-stage .depot-rack-sprite:is([data-art-state=model],[data-art-state=individual]){background-image:none;}
 #operative-dossier .armory-stage :is(.depot-rack-cutout,.depot-individual-art){position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:contain;pointer-events:none;}

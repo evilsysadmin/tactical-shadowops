@@ -59,6 +59,7 @@
  .magazine-stage .depot-rack-sprite{position:relative;display:block;width:88px;height:70px;background:center/contain no-repeat;filter:brightness(1.25) drop-shadow(0 4px 3px #000b)}
  .magazine-stage [data-family=pistols]{background-image:url('./rack-pistol.svg')}
  .magazine-stage [data-family=smgs]{background-image:url('./rack-smg.svg')}
+ .magazine-stage [data-family=rifles]{background-image:url('./rack-rifle.svg')}
  .magazine-stage [data-family=shotguns]{background-image:url('./rack-shotgun.svg')}
  .magazine-stage [data-family=unknown]{background-image:url('./rack-unknown.svg')}
  .magazine-stage :is([data-art-state=model],[data-art-state=individual]){background-image:none}

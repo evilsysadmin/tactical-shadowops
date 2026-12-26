@@ -11,6 +11,8 @@ test('every implemented weapon uses its honest family illustration',()=>{
   'beretta-92fs-22':'/art/weapons/supplied/beretta92.png',
   'zabala-12':'/art/weapons/generated/zabala-12.webp',
   r870:'/art/weapons/generated/r870.webp',
+  ak47:'/art/weapons/generated/ak47.webp',
+  'scar-l':'/art/weapons/generated/scar-l.webp',
   usp:'/art/weapons/generated/usp.webp',
   p90:'/art/weapons/generated/p90.webp',
   mp7:'/art/weapons/generated/mp7.webp',

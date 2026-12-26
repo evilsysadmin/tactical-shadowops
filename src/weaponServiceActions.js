@@ -23,7 +23,7 @@ export function weaponServiceActions(unit,wallet,options={}){
  if(options.upgrade)for(const job of WEAPON_UPGRADES){
   const quote=upgradeQuote(wallet,serial,job.id);
   if(quote.reason==='done'||(job.result===null&&!traits.some(t=>weaponTrait(t)?.part===job.part)))continue;
-  const label=job.id==='action-fit'?(weaponDefinition(unit.model)?.category==='smgs'?'Ajustar cerrojo':'Ajustar corredera'):job.label;
+  const label=job.id==='action-fit'?(['smgs','rifles'].includes(weaponDefinition(unit.model)?.category)?'Ajustar cerrojo':'Ajustar corredera'):job.label;
   upgrades.push({...service(job.id,label,'upgradeSerial',serial,quote,job.result?weaponTrait(job.result).effect:'Quita el cargador flojo','lista: trabajo de taller terminado',()=>options.upgrade(serial,job.id,traits)),job:job.id});
  }
  const convert=options.convertCaliber&&CONVERTIBLE.includes(unit.model)?service('convert',['sidearm','glock17'].includes(unit.model)?'Convertir a .22 LR':'Restaurar a 9 × 19 mm','convertCaliberSerial',serial,caliberConversionQuote(wallet,serial,options.caliberChoices??[]),'Taller NEXO · conversión compatible con este modelo','convertida',()=>options.convertCaliber(serial,unit.model)):null;

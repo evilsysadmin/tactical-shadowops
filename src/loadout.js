@@ -6,9 +6,9 @@ import {accessoryDefinition,effectiveAccessoryStats} from './accessoryCatalog.js
 // fictional game balancing, not real-world specifications.
 // Chosen chamberings for the in-game variants; saved weapon IDs stay stable.
 const caliberByWeapon=Object.freeze({service:'9 × 19 mm',sidearm:'9 × 19 mm',kyonshang:'.25 ACP',glock17:'9 × 19 mm',p226:'9 × 19 mm',usp:'9 × 19 mm',mp5:'9 × 19 mm',uzi:'9 × 19 mm',p90:'5,7 × 28 mm',mp7:'4,6 × 30 mm','veil-4':'9 × 19 mm',
- 'cobre-9':'.22 LR','torque-38':'.38 Special','rata-9':'.32 ACP','star-bm':'9 × 19 mm','beretta-81':'.32 ACP','beretta-92fs-22':'.22 LR','glock17-22':'.22 LR','zabala-12':'Cal. 12',r870:'Cal. 12'});
+ 'cobre-9':'.22 LR','torque-38':'.38 Special','rata-9':'.32 ACP','star-bm':'9 × 19 mm','beretta-81':'.32 ACP','beretta-92fs-22':'.22 LR','glock17-22':'.22 LR','zabala-12':'Cal. 12',r870:'Cal. 12',ak47:'7,62 × 39 mm','scar-l':'5,56 × 45 mm'});
 // Provisional gameplay estimates, not measured manufacturer specifications.
-const handlingByWeapon=Object.freeze({service:60,sidearm:62,kyonshang:48,glock17:65,p226:62,usp:58,mp5:70,uzi:52,p90:68,mp7:70,'veil-4':55,'cobre-9':45,'torque-38':55,'rata-9':50,'star-bm':56,'beretta-81':58,'beretta-92fs-22':62,'glock17-22':65,'zabala-12':42,r870:56});
+const handlingByWeapon=Object.freeze({service:60,sidearm:62,kyonshang:48,glock17:65,p226:62,usp:58,mp5:70,uzi:52,p90:68,mp7:70,'veil-4':55,'cobre-9':45,'torque-38':55,'rata-9':50,'star-bm':56,'beretta-81':58,'beretta-92fs-22':62,'glock17-22':65,'zabala-12':42,r870:56,ak47:46,'scar-l':66});
 // Game balance, not ballistics: caliber and weapon profile both affect play.
 // A smaller round always hurts less: .22 < .25 < .32 < 9 mm < .38.
 export const CALIBER_BALANCE=Object.freeze({
@@ -19,6 +19,8 @@ export const CALIBER_BALANCE=Object.freeze({
  '9 × 19 mm':Object.freeze({damage:1,range:1}),
  '5,7 × 28 mm':Object.freeze({damage:.9,range:1.1}),
  '4,6 × 30 mm':Object.freeze({damage:.9,range:1.1}),
+ '5,56 × 45 mm':Object.freeze({damage:1,range:1}),
+ '7,62 × 39 mm':Object.freeze({damage:1.12,range:1}),
  'Cal. 12':Object.freeze({damage:1,range:1})
 });
 const profile=(category,id,name,capacity,initialReserve,damage,range,modes)=>{
@@ -28,8 +30,9 @@ const profile=(category,id,name,capacity,initialReserve,damage,range,modes)=>{
 const pistol=(id,name,capacity,initialReserve,damage,range,modes=['single'])=>profile('pistols',id,name,capacity,initialReserve,damage,range,modes);
 const smg=(id,name,capacity,initialReserve,damage,range,modes=['single','burst','auto'])=>profile('smgs',id,name,capacity,initialReserve,damage,range,modes);
 const shotgun=(id,name,capacity,initialReserve,damage,range)=>profile('shotguns',id,name,capacity,initialReserve,damage,range,['single']);
+const rifle=(id,name,capacity,initialReserve,damage,range,modes=['single','burst','auto'])=>profile('rifles',id,name,capacity,initialReserve,damage,range,modes);
 export const isScatter=weapon=>weapon?.category==='shotguns';
-export const WEAPON_CATEGORIES=Object.freeze([{id:'pistols',label:'Pistolas'},{id:'smgs',label:'Subfusiles'},{id:'shotguns',label:'Escopetas'}].map(Object.freeze));
+export const WEAPON_CATEGORIES=Object.freeze([{id:'pistols',label:'Pistolas'},{id:'smgs',label:'Subfusiles'},{id:'shotguns',label:'Escopetas'},{id:'rifles',label:'Fusiles'}].map(Object.freeze));
 export function fitsWeaponSlot(weapon,key){return !!weapon&&(['primary','secondary'].includes(key))&&(key==='primary'||weapon.category==='pistols');}
 export const STANDARD_WEAPON=pistol('service','Glock 18',12,36,50,5,['single','burst','auto']);
 // The game's existing 92 slot represents the 92 FS with slide-mounted safety.
@@ -60,7 +63,11 @@ export const ARMORY=Object.freeze([STANDARD_WEAPON,SECONDARY_WEAPON,STARTER_WEAP
  pistol('glock17-22','Glock 17 Gen5 · .22 LR',10,20,30,4.5),
  // Shotguns: devastating at arm's length, nearly useless across a room.
  shotgun('zabala-12','Zabala recortada',2,6,64,2.2),
- shotgun('r870','Remington 870',5,10,72,3)]);
+ shotgun('r870','Remington 870',5,10,72,3),
+ // Rifles: they reach across the map and through armor, and everybody hears it.
+ // NEXO never has one; they come from war zones and army surplus.
+ rifle('ak47','AK-47',15,15,51,7),
+ rifle('scar-l','FN SCAR-L',15,15,52,7.5)]);
 export const STREET_WEAPON_IDS=Object.freeze(['cobre-9','torque-38','rata-9','star-bm','beretta-81','zabala-12']);
 export const isStreetWeapon=id=>STREET_WEAPON_IDS.includes(id);
 const definitions=Object.freeze(Object.fromEntries(ARMORY.map(w=>[w.id,w])));

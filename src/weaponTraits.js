@@ -7,8 +7,8 @@ export const WEAPON_TRAITS=Object.freeze({
  'fitted-barrel':Object.freeze({id:'fitted-barrel',part:'barrel',label:'Cañón ajustado',effect:'+0,5 alcance',good:true,range:.5}),
  'worn-barrel':Object.freeze({id:'worn-barrel',part:'barrel',label:'Cañón gastado',effect:'−0,5 alcance',good:false,range:-.5}),
  'loose-magazine':Object.freeze({id:'loose-magazine',part:'magazine',label:'Cargador flojo',effect:'−1 capacidad',good:false,capacity:-1}),
- 'fitted-action':Object.freeze({id:'fitted-action',part:'action',label:'Corredera ajustada',labels:Object.freeze({smgs:'Cerrojo ajustado'}),effect:'−15 % ruido',good:true,noise:.85}),
- 'loose-action':Object.freeze({id:'loose-action',part:'action',label:'Corredera con holgura',labels:Object.freeze({smgs:'Cerrojo con holgura'}),effect:'+20 % ruido',good:false,noise:1.2})
+ 'fitted-action':Object.freeze({id:'fitted-action',part:'action',label:'Corredera ajustada',labels:Object.freeze({smgs:'Cerrojo ajustado',rifles:'Cerrojo ajustado'}),effect:'−15 % ruido',good:true,noise:.85}),
+ 'loose-action':Object.freeze({id:'loose-action',part:'action',label:'Corredera con holgura',labels:Object.freeze({smgs:'Cerrojo con holgura',rifles:'Cerrojo con holgura'}),effect:'+20 % ruido',good:false,noise:1.2})
 });
 // Slide on a pistol, bolt on a submachine gun.
 export function traitLabel(trait,category){return trait?.labels?.[category]??trait?.label??'';}

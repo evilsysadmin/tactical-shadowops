@@ -15,6 +15,8 @@ export const CALIBER_NOTES=Object.freeze({
  '9 × 19 mm':card('9 mm','30 mm','La de todo el mundo','La más extendida: pistolas y subfusiles la comparten. Buen equilibrio entre daño, retroceso y cartuchos por cargador.'),
  '5,7 × 28 mm':card('5,7 mm','40 mm','La aguja','Bala fina, puntiaguda y muy rápida. Nació para atravesar chalecos.'),
  '4,6 × 30 mm':card('4,65 mm','38 mm','La aguja alemana','Aún más fina que la 5,7 y con el mismo oficio: pasar donde la 9 mm se queda.'),
+ '5,56 × 45 mm':card('5,7 mm','57 mm','La de la OTAN','Cartucho de fusil: ligero, rapidísimo y muy recto. Llega de punta a punta y casi ningún chaleco lo para. Se oye en todo el barrio.'),
+ '7,62 × 39 mm':card('7,9 mm','56 mm','La del Kaláshnikov','Bala gorda en cartucho de fusil corto. Pega como una mula y no se queja del barro. También da más coces.'),
  'Cal. 12':card('18,5 mm (cañón)','65 mm','El portazo','No lleva una bala, sino un puñado de perdigones. Terrible de cerca; con la distancia se abre y pierde fuerza.')
 });
 export const caliberImage=caliber=>'/art/calibers/'+AMMO_CALIBERS[caliber]+'.webp';

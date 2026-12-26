@@ -1,0 +1,32 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {existsSync} from 'node:fs';
+import {ARMORY,weaponDefinition,fitsWeaponSlot} from '../src/loadout.js';
+import {NOISE,shotNoise} from '../src/noise.js';
+import {shotKind,shotSamples} from '../src/combatAudio.js';
+import {armorFactor,ARMORS} from '../src/armor.js';
+import {NEXO_WEAPON_CATALOG,weaponPrice,weaponReferenceValue} from '../src/armoryEconomy.js';
+import {BROKERS} from '../src/brokers.js';
+import {createEnemyProfile} from '../src/enemyProfiles.js';
+import {weaponPoseClass} from '../src/directionalArtLoading.js';
+import {caliberFacts} from '../src/caliberGuide.js';
+const ak=weaponDefinition('ak47'),scar=weaponDefinition('scar-l'),others=ARMORY.filter(w=>w.category!=='rifles');
+test('rifles reach further than anything else, in both hands and with their own rounds',()=>{
+ for(const w of [ak,scar]){
+  assert.equal(w.category,'rifles');assert.ok(others.every(o=>o.range<w.range));assert.ok(!fitsWeaponSlot(w,'secondary')&&fitsWeaponSlot(w,'primary'));assert.equal(weaponPoseClass(w),'rifle');
+  assert.deepEqual(caliberFacts(w.caliber).models,[w.id]);
+  for(const f of ['generated/'+w.id+'.webp','rack/'+w.id+'-rack-v1.webp'])assert.ok(existsSync(new URL('../public/art/weapons/'+f,import.meta.url)),f);
+ }
+ assert.ok(ak.damage>scar.damage&&ak.handling<scar.handling,'the AK hits harder and kicks more');
+ assert.equal(armorFactor(ARMORS.plates,scar.caliber,'standard'),1);assert.ok(armorFactor(ARMORS.plates,ak.caliber,'standard')<1);assert.equal(armorFactor(ARMORS.vest,ak.caliber,'standard'),1);
+});
+test('everybody hears a rifle',()=>{
+ const shot={weaponCategory:'rifles'};assert.equal(shotNoise(shot),NOISE.rifle);assert.ok(NOISE.rifle>NOISE.shotgun);
+ assert.equal(shotKind(shot),'player-rifle');assert.notDeepEqual(shotSamples(8000,'player-rifle'),shotSamples(8000,'player'));
+});
+test('Nexo has none: army surplus and war zones do',()=>{
+ for(const w of [ak,scar]){assert.equal(weaponPrice(w.id),null);assert.ok(!NEXO_WEAPON_CATALOG.includes(w));assert.ok(weaponReferenceValue(w.id)>0);}
+ assert.deepEqual(BROKERS.filter(b=>b.weapons.includes('ak47')||b.weapons.includes('scar-l')).map(b=>b.id),['sable']);
+ const carried=new Set();for(let seed=1;seed<20;seed++)for(let i=0;i<8;i++)carried.add(createEnemyProfile(i,{tier:'warband',seed}).inventory.equipment.find(e=>e.group==='weapons')?.id);
+ assert.ok(carried.has('ak47')&&!carried.has('scar-l'));
+});

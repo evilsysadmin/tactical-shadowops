@@ -1,0 +1,5 @@
+.briefing-objectives li.heist{border-left-color:#8c2a16;}
+#briefing-heist{color:#7c2413;font-weight:700;}
+.mission-heist{color:#f0b64a;}
+#field-heist{display:none;}
+body[data-deployment=deployed][data-desktop-hud=hidden] #field-heist:not([hidden]){display:block;margin:2px 0 0;color:#f0b64a;font-size:11px;letter-spacing:.04em;}

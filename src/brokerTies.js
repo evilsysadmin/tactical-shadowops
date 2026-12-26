@@ -6,12 +6,12 @@ export const TRUST_LEVELS=Object.freeze([
 ].map(Object.freeze));
 export const ORDER_RUNS=4;
 const integer=(n,min,max)=>Number.isSafeInteger(n)&&n>=min&&n<=max;
-const MODEL=/^[a-z0-9-]{1,32}$/;
+const MODEL=/^[a-z0-9-]{1,32}$/,SITE=/^[a-z0-9-]{1,40}$/;
 export function normalizeTies(raw,ids){
  const ties={};
  for(const id of ids){
   const t=raw&&typeof raw==='object'&&Object.hasOwn(raw,id)?raw[id]:null;if(!t||typeof t!=='object')continue;
-  const o=t.order,order=o&&typeof o.model==='string'&&MODEL.test(o.model)&&integer(o.min,1,100)&&integer(o.due,0,1e9)?{model:o.model,min:o.min,due:o.due}:null;
+  const o=t.order,order=o&&typeof o.model==='string'&&MODEL.test(o.model)&&integer(o.min,1,100)&&integer(o.due,0,1e9)?{model:o.model,min:o.min,due:o.due,...(typeof o.site==='string'&&SITE.test(o.site)?{site:o.site}:{})}:null;
   const tie={trust:integer(t.trust,0,MAX_TRUST)?t.trust:0,...(integer(t.last,0,1e9)?{last:t.last}:{}),...(integer(t.round,0,1e9)?{round:t.round}:{}),...(order?{order}:{}),...(t.missed===true?{missed:true}:{})};
   if(tie.trust||order||tie.missed||tie.last!==undefined||tie.round!==undefined)ties[id]=tie;
  }

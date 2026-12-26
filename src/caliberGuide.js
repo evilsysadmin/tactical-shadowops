@@ -1,5 +1,6 @@
 import {AMMO_CALIBERS,AMMO_QUALITIES} from './ammunitionCatalog.js';
 import {ARMORY} from './loadout.js';
+import {pictureWithRetry} from './artRetry.js';
 import {ARMORS,armorFactor} from './armor.js';
 // What each caliber is, for someone who has never held one. The sizes are the
 // real, public dimensions of the cartridge; damage and armor come from the
@@ -31,7 +32,7 @@ export function openCaliberGuide(start,doc=document){
  const intro=make('p','caliber-guide-intro','El calibre es el grosor de la bala. Cada arma solo admite el suyo, así que la munición tiene que coincidir. Los dibujos están a la misma escala.');
  const tabs=make('div','caliber-tabs'),sheet=make('article','caliber-sheet');sheet.setAttribute('aria-live','polite');
  tabs.setAttribute('role','group');tabs.setAttribute('aria-label','Elegir calibre');
- const picture=caliber=>{const img=make('img');img.alt='';img.src=caliberImage(caliber);return img;};
+ const picture=caliber=>{const img=make('img');img.alt='';return pictureWithRetry(img,caliberImage(caliber));};
  const show=caliber=>{
   const f=caliberFacts(caliber);
   for(const b of tabs.children)b.setAttribute('aria-pressed',String(b.dataset.guideCaliber===caliber));

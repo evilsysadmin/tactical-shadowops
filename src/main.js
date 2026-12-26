@@ -95,7 +95,7 @@ import {enemyEffectiveRange} from './enemyGameDamage.js';
 import {PERKS} from './perks.js';
 import {NOISE,NOISE_VISIBLE,SMOKE,BLEED} from './noise.js';
 import {noiseVisual} from './noiseVisual.js';
-import {activeWeapon,FIRE_MODES} from './loadout.js';
+import {activeWeapon,FIRE_MODES,weaponDefinition} from './loadout.js';
 import {accessorySlotStats,equipmentSlotLabel,isUnidentifiedSlot} from './accessoryLoadout.js';
 import {createArmoryView} from './armoryView.js';
 import {applySquadArmor,recoverableArmor,armorTag,armorGear} from './squadArmor.js';
@@ -154,7 +154,9 @@ import {siteCivilians} from './civilians.js';
 import {rivalLabel} from './enemyRanks.js';
 import {coverLabel,drawCoverShield} from './coverSpot.js';
 import {createBrokerMarket} from './brokerMarketView.js';
-import {newBrokers} from './brokers.js';
+import {brokerById,newBrokers} from './brokers.js';
+import {HEIST_LABELS,heistsAt,heistStatus,plantHeists} from './heist.js';
+import './heist.css';
 import './brokerMarket.css';
 import {mountFieldGuide,mountQuietHelp} from './quietHelp.js';
 import './quietHelp.css';
@@ -212,6 +214,9 @@ const sideJobAllowed=wallet=>{
 const refreshPreparationCareer=m=>applyPreparationCareer(m,career,{campaignRecord,campaignStage,mercenaryWallet:sideJob?readEconomy(deploymentStorage()):null});
 // Reputation is read when the mission is built; a saved snapshot keeps its own guards.
 const missionEncounter=()=>{let wallet=null;try{wallet=readEconomy(deploymentStorage());}catch{}return {encounterTier:encounterTier({scenario:scenario.id,campaignStage,followup:followupId,sideJob,reputation:wallet?.mercenary?.reputation??0}),encounterSeed:encounterSeed(scenario.id,opCode,wallet?.issued??0),civilians:campaignStage===null&&!followupId?siteCivilians(scenario.id,{carrier:sideJob?.intelCarrier===true}):[]};};
+// Contacts' tips count on any job at that place, never inside the campaign.
+const missionHeists=wallet=>campaignStage===null&&!followupId?heistsAt(wallet,scenario.id):[];
+const heistMark=g=>{const st=heistStatus(g,squadObservesGuard(sim,g));return st&&brokerById(g.heist.broker).name+' · '+weaponDefinition(g.heist.model).name+' · '+HEIST_LABELS[st];};
 const createMission=()=>{const m=scenario.make({mode:'turns',code:opCode,extraction,security,rescue:sideJob?.rescue,contractRequiresIntel:sideJob?.requiresIntel===true,...missionEncounter()});prepareStarterDeployment(m);if(bindRosterToMission(m,loadedRoster)){refreshPreparationCareer(m);}m.state.difficulty=difficulty;return m;};
 let briefing=true,selectingMission=!sideSelection.requested&&campaignStage===null&&!followupId,economyRun=null;
 let fieldWeaponIdentities=null;
@@ -413,6 +418,12 @@ function movePreviewAvailable(){return !briefing&&!panMode&&sim.canOrderMove();}
 // Halt: an amber ring and a stop sign over the guard while it holds fire;
 // it shoots on its next enemy turn. Alerted: a small red warning triangle
 // beside the head; that guard fires as soon as it sees an operative.
+// The one carrying a contact's piece: a paper tag at the feet, once seen.
+function drawHeistMark(gfx,g){
+ const status=heistStatus(g,true);if(status!=='seen'&&status!=='down')return;
+ const x=g.x*S,y=g.y*S+27;gfx.lineStyle(2,0xf0b64a,.9);gfx.strokeCircle(g.x*S,g.y*S,25);
+ gfx.fillStyle(0xe6dab3,1);gfx.fillRect(x-11,y,22,12);gfx.fillStyle(0x8c2a16,1);gfx.fillRect(x-7,y+3,12,3);gfx.fillRect(x-7,y+5,4,5);
+}
 function drawGuardThreat(gfx,g){
  const threat=guardThreatState(g),x=g.x*S,y=g.y*S;if(!threat)return;
  if(threat==='halt'){
@@ -1115,7 +1126,13 @@ function renderCompanyBriefing(anchor){
   sim.state.agents.forEach((agent,i)=>{agent.serviceId=ids[i];});refreshPreparationCareer(sim);
  }
 }
+function renderHeistBriefing(){
+ let tips=[];try{tips=missionHeists(readEconomy(deploymentStorage()));}catch{}
+ el('briefing-heist-row').hidden=!tips.length;
+ el('briefing-heist').textContent=tips.map(h=>'Encargo de '+brokerById(h.broker).name+': aquí alguien lleva una '+h.label+'. Localizadlo, reducidlo y registrad el cuerpo.').join(' ');
+}
 function renderEconomyBalance(){
+ renderHeistBriefing();
  const anchor=el('briefing-operation');let line=el('briefing-credits');
  if(!line){line=document.createElement('p');line.id='briefing-credits';line.className='briefing-note';anchor.after(line);}
  const wallet=readEconomy(deploymentStorage()),finance=wallet.mercenaryFinance,value='Fondos de la escuadra: '+wallet.balance+' CR'+(finance?.debt?' · Deuda: '+finance.debt+' CR':'')+(finance?.advance?' · Anticipo: '+finance.advance.amount+' CR':'');
@@ -1192,6 +1209,8 @@ function renderMissionPayment(report,contract,committed){
  if(vests.length)roundsLine.textContent=[roundsLine.textContent,'Protección recuperada: '+vests.map(v=>armorGear(v.kind).name+' ('+v.condition+' %)').join(', ')].filter(Boolean).join(' · ');
  if(vests.length)roundsLine.hidden=false;
  loot.textContent=loot.hidden?'':(report.success?(result.accepted?'Equipo recuperado en almacén: ':'Recuperación no registrada: '):'Equipo perdido sin extracción: ')+collectedSalvageDisplay(sim.state);
+ const kept=report.success&&result.accepted?sim.state.guards.filter(g=>heistStatus(g)==='taken'):[];
+ if(kept.length)line.textContent+=' · '+kept.map(g=>'Encargo de '+brokerById(g.heist.broker).name+': tenéis la '+weaponDefinition(g.heist.model).name+'. Entregádsela en el Mercado').join(' · ');
  renderReportSalvage(loot,sim.state,report.success&&result.accepted);
  const transmission=contractOutcomeTransmission(before,result,sideJob?.id,economyRun);
  const met=result.accepted?newBrokers(before,result.record):[];
@@ -1388,7 +1407,7 @@ el('dossier-reload').onclick=()=>inventoryAction('reload',dossierIndex,()=>sim.r
 const briefingView=createBriefingView(el);
 function deploymentRosterReady(){const storage=deploymentStorage();if(!withdrawalRecovery.ok||hasPendingWithdrawal(storage))return false;const choice=companyDeploymentRequest();if(choice!==null)return !!choice;const current=readRoster(storage);return !!loadedRoster&&!!current&&current.revision===loadedRoster.revision&&rosterMatchesMission(sim,current);}
 function refreshChangedContractHealth(wallet){applyMercenaryMedical(wallet,sim.state.agents);renderEconomyBalance();sync();window.alert('El estado médico ha cambiado. Revisa la salud de la escuadra y confirma de nuevo el despliegue.');}
-function deploySquad(unarmedAccepted=false){if(!briefing||selectingMission||el('mission-briefing').dataset.preparationStep!=='equipment')return;if(legacyRealtimeBlocked){window.alert('No se pudo archivar la misión antigua. No se sobrescribirá.');return;}if(!deploymentRosterReady()||!deploymentStockStatus(readEconomy(deploymentStorage()).equipmentUnits,captureDeployment(sim)).ok){renderEconomyBalance();return;}const wallet=readEconomy(deploymentStorage()),gadgetPlan=jammerDeploymentPlan(wallet,sim.state.mode,jammerSelection());if(!gadgetPlan.ok||!sideJobAllowed(wallet)||currentScenarioLock(wallet)){renderEconomyBalance();return;}if(sideJob&&!mercenaryMedicalMatches(wallet,sim.state.agents)){refreshChangedContractHealth(wallet);return;}const warning=sideJob&&sideJobConflictWarning(sideJob.id);if(warning&&unarmedAccepted!==true&&!window.confirm(warning+' ¿Confirmar despliegue?'))return;const roundNeeds=drawsWarehouseRounds()?deploymentRoundNeeds(sim.state.agents,sim.state.difficulty):[],roundPlan=planLoads(wallet.ammoStock,roundNeeds,chosenLoads(roundNeeds),rememberedLoads(roundNeeds));const unarmed=unarmedOperatives(roundNeeds,roundPlan.allocated);if(unarmed.length&&unarmedAccepted!==true){confirmUnarmed(unarmed,()=>deploySquad(true));return;}chosenMagazineLoads.clear();const launch=beginEconomyRunWithStock(deploymentStorage(),roundPlan.selection,wallet.issued,captureDeployment(sim),gadgetPlan.quantity,gadgetPlan.allocation,sideJob?{id:sideJob.id,scenario:sideJob.scenario,terms:sideTerms}:undefined,sideJob?mercenaryMedicalStamp(wallet):undefined,companyDeploymentRequest()||undefined);if(!launch.accepted){if(launch.reason==='medical-stale'){refreshChangedContractHealth(launch.record);return;}window.alert('No se pudo reservar el equipo para la operación. Revisa el almacén y el guardado.');return;}sim.state.agents.forEach((a,i)=>{a.jammers=gadgetPlan.allocation[i]?1:0;});applyReservedIdentification(sim,launch.record);applySquadArmor(sim.state.agents,launch.record.armor);briefing=false;economyRun=launch.id;fieldWeaponIdentities=captureFieldWeaponIdentities(launch.record,economyRun);stampDeploymentTraits(sim,launch.record,economyRun);sim.sealDeployment();applyDeploymentRounds(sim.state.agents,roundNeeds,roundPlan.loads);if(reliableAmmoForAutomation()){sim.state.reliableAmmo=true;sim.state.combatRollSeed=11848;}applyCampaignStageSupplies(campaignRecord,campaignStage,sim.state.agents,campaignMedkitRecipient);clearPreview();frameClock.reset(performance.now());lastStatus='';sync();writeSave();focusGame();}
+function deploySquad(unarmedAccepted=false){if(!briefing||selectingMission||el('mission-briefing').dataset.preparationStep!=='equipment')return;if(legacyRealtimeBlocked){window.alert('No se pudo archivar la misión antigua. No se sobrescribirá.');return;}if(!deploymentRosterReady()||!deploymentStockStatus(readEconomy(deploymentStorage()).equipmentUnits,captureDeployment(sim)).ok){renderEconomyBalance();return;}const wallet=readEconomy(deploymentStorage()),gadgetPlan=jammerDeploymentPlan(wallet,sim.state.mode,jammerSelection());if(!gadgetPlan.ok||!sideJobAllowed(wallet)||currentScenarioLock(wallet)){renderEconomyBalance();return;}if(sideJob&&!mercenaryMedicalMatches(wallet,sim.state.agents)){refreshChangedContractHealth(wallet);return;}const warning=sideJob&&sideJobConflictWarning(sideJob.id);if(warning&&unarmedAccepted!==true&&!window.confirm(warning+' ¿Confirmar despliegue?'))return;const roundNeeds=drawsWarehouseRounds()?deploymentRoundNeeds(sim.state.agents,sim.state.difficulty):[],roundPlan=planLoads(wallet.ammoStock,roundNeeds,chosenLoads(roundNeeds),rememberedLoads(roundNeeds));const unarmed=unarmedOperatives(roundNeeds,roundPlan.allocated);if(unarmed.length&&unarmedAccepted!==true){confirmUnarmed(unarmed,()=>deploySquad(true));return;}chosenMagazineLoads.clear();const launch=beginEconomyRunWithStock(deploymentStorage(),roundPlan.selection,wallet.issued,captureDeployment(sim),gadgetPlan.quantity,gadgetPlan.allocation,sideJob?{id:sideJob.id,scenario:sideJob.scenario,terms:sideTerms}:undefined,sideJob?mercenaryMedicalStamp(wallet):undefined,companyDeploymentRequest()||undefined);if(!launch.accepted){if(launch.reason==='medical-stale'){refreshChangedContractHealth(launch.record);return;}window.alert('No se pudo reservar el equipo para la operación. Revisa el almacén y el guardado.');return;}sim.state.agents.forEach((a,i)=>{a.jammers=gadgetPlan.allocation[i]?1:0;});applyReservedIdentification(sim,launch.record);applySquadArmor(sim.state.agents,launch.record.armor);briefing=false;economyRun=launch.id;fieldWeaponIdentities=captureFieldWeaponIdentities(launch.record,economyRun);plantHeists(sim.state,missionHeists(launch.record));stampDeploymentTraits(sim,launch.record,economyRun);sim.sealDeployment();applyDeploymentRounds(sim.state.agents,roundNeeds,roundPlan.loads);if(reliableAmmoForAutomation()){sim.state.reliableAmmo=true;sim.state.combatRollSeed=11848;}applyCampaignStageSupplies(campaignRecord,campaignStage,sim.state.agents,campaignMedkitRecipient);clearPreview();frameClock.reset(performance.now());lastStatus='';sync();writeSave();focusGame();}
 el('deploy-squad').onclick=()=>deploySquad();
 for(const id of ['jammer-vega','jammer-echo'])el(id).onchange=()=>{if(briefing){renderEconomyBalance();sync();}};
 for(const [id,selling] of [['jammer-buy',false],['jammer-sell',true]])el(id).onclick=()=>{if(!briefing||!sim.canConfigureArmory()||!el('fixer-market').open)return;const result=tradeJammerStock(deploymentStorage(),1,selling);showFixerReaction(el('fixer-market'),fixerTradeReply(result,selling?'sell':'buy','Inhibidor electrónico'),result);el('jammer-market-status').textContent=result.accepted?'Operación registrada.':({funds:'Fondos insuficientes',stock:'Sin existencias', 'sold-out':'Agotado',storage:'No se pudo guardar'}[result.reason]||'Operación no disponible');renderEconomyBalance();sync();};
@@ -1475,7 +1494,7 @@ facilityInput.oninput=facilityVersion.onchange=()=>{facilityInput.removeAttribut
 
 for(const i of [0,1])el('briefing-'+i).onclick=()=>openDossier(i,'armory');
 function openMarket(mode='trade'){const market=el('fixer-market');if(!briefing||market.open||el('operative-dossier').open||el('squad-stock').open)return;clearPreview();loadMarketBackdrop(market);marketView.refresh();stockView.refresh();accessoryMarketView.refresh();renderEconomyBalance();market.showModal();nexoServices.open(mode);brokerMarket.refresh();}
-const brokerMarket=createBrokerMarket({nexo:el('fixer-market'),getWallet:armoryOptions.getWallet,getChoices:armoryOptions.getChoices,trade:(action,broker,id,expected)=>briefing&&sim.canConfigureArmory()?tradeWithBroker(deploymentStorage(),action,broker,id,expected,captureDeployment(sim)):{accepted:false,reason:'deployed'},onChange:()=>{writeDeployment(deploymentStorage(),sim);renderEconomyBalance();sync();},openNexo:()=>openMarket()});
+const brokerMarket=createBrokerMarket({nexo:el('fixer-market'),getWallet:armoryOptions.getWallet,getChoices:armoryOptions.getChoices,trade:(action,broker,id,expected)=>briefing&&sim.canConfigureArmory()?tradeWithBroker(deploymentStorage(),action,broker,id,expected,captureDeployment(sim)):{accepted:false,reason:'deployed'},onChange:()=>{writeDeployment(deploymentStorage(),sim);renderEconomyBalance();sync();},openNexo:()=>openMarket(),siteName:id=>selectableScenarios.find(s=>s.id===id)?.name??null,goToSite:id=>{if(id!==scenario.id||!freeOperation)void navigateScenario(id);else if(selectingMission)el('open-briefing').click();}});
 for(const id of ['open-fixer-market','open-fixer-selection'])el(id).onclick=()=>openMarket();
 el('open-contract-board').onclick=()=>openMarket('contracts');
  // Optional art never gates access to existing operations or service controls.
@@ -1638,11 +1657,12 @@ function sync(){
  const lootTip=s.selected===-1?'Selecciona un operativo':lootReady?[lootPlan.canSelect?'Elegir material':'Saquear cuerpo',turns&&lootPlan.ap?lootPlan.ap+' AP':'',lootPlan.rounds?lootPlan.rounds+' unidades':'',lootPlan.keycard?'Tarjeta':'',lootPlan.medkit?'Botiquín':'',lootPlan.choices.map(o=>o.name).join(' · ')].filter(Boolean).join(' · '):active&&lootPlan?.reason==='capacity'?'Carga insuficiente: '+(lootPlan.load.current+lootPlan.load.added)+'/'+lootPlan.load.capacity+' u':active&&lootPlan?.reason==='budget'?'AP insuficientes para saquear':active&&lootPlan?.reason==='phase'?'Espera tu turno':'Acércate a un cuerpo sin registrar';
  if(lootButton.title!==lootTip)lootButton.title=lootButton.dataset.tip=lootTip;
  refreshTouchOrders();followMobileRoom();refreshMobileMapZoom();refreshAllyLocator();
- const snapshot=JSON.stringify([raidCountdown(s),alarmCountdown(),touchPhone.matches,touchOrders.armed,s.keycards,radioDue,closeQuarters,status,s.selected,quiet,mixed,appendMode,s.carrier,s.eliminateAll?s.guards.filter(g=>g.hp>0).length:'',marked.length,ready,holds,label,nearby.length,units,currentSight,s.compromised,s.lockdown,s.mode,s.turn?.stage,s.agents.map(operativeCallsign),s.intel?.collected,s.intel?.room,intelHidden(s),intelRoundsRemaining(s),activePowerEvent(s)?.label,initialStandby,queued,panMode,s.paused]);if(snapshot===lastStatus)return;lastStatus=snapshot;
+ const snapshot=JSON.stringify([s.guards.filter(g=>g.heist).map(heistMark),raidCountdown(s),alarmCountdown(),touchPhone.matches,touchOrders.armed,s.keycards,radioDue,closeQuarters,status,s.selected,quiet,mixed,appendMode,s.carrier,s.eliminateAll?s.guards.filter(g=>g.hp>0).length:'',marked.length,ready,holds,label,nearby.length,units,currentSight,s.compromised,s.lockdown,s.mode,s.turn?.stage,s.agents.map(operativeCallsign),s.intel?.collected,s.intel?.room,intelHidden(s),intelRoundsRemaining(s),activePowerEvent(s)?.label,initialStandby,queued,panMode,s.paused]);if(snapshot===lastStatus)return;lastStatus=snapshot;
  syncFieldPortraits();
  el('mission-phase').textContent=phase;el('mission-phase').parentElement.dataset.alert=String(s.compromised||s.phase==='failed');el('mission-objective').textContent=(s.eliminateAll?(s.guards.every(g=>g.hp<=0)?'ZONA DESPEJADA · VOLVED':'ZONA DE COMBATE · QUEDAN '+s.guards.filter(g=>g.hp>0).length):s.rescueOnly?(s.rescue.hp<=0?'INFORMANTE PERDIDO':s.rescue.extracted?'INFORMANTE EXTRAÍDO':!s.rescue.released?'LOCALIZA AL INFORMANTE · ARCHIVO':s.rescue.leader===null?'INFORMANTE SIN ESCOLTA · '+s.rescue.hp+' HP':'ESCOLTA · '+s.agents[s.rescue.leader].name+' · '+s.rescue.hp+' HP'):(s.carrier===null?'EXPEDIENTE PENDIENTE':'EXPEDIENTE RECUPERADO'))+(sideJob?.requiresBreaker?' · '+(s.security?.breakers?.some(b=>b.id===sideJob.requiresBreaker.id&&b.hacked===true)?'APAGÓN ACTIVO':'APAGÓN PENDIENTE'):'')+(sideJob?.requiresComputer?' · '+(s.security?.computers?.some(c=>c.id===sideJob.requiresComputer.id&&c.hacked===true)?'DATOS DESCARGADOS':'DATOS PENDIENTES'):'')+(activePowerEvent(s)?' · AVERÍA ELÉCTRICA':'');missionIntel.dataset.carrier=String(s.rescueOnly?!!s.rescue?.released&&s.rescue.hp>0&&s.rescue.leader!==null:s.carrier!==null);el('mission-lockdown').hidden=!s.lockdown;el('mission-radio').hidden=!radioDue;el('mission-radio').textContent=radioDue;el('mission-keycard').hidden=!s.keycards;
  const deadline=el('mission-deadline'),countdown=[extractionCountdown(s),raidCountdown(s)].filter(Boolean).join(' · ');deadline.hidden=!countdown;deadline.textContent=countdown;
  const intel=el('mission-secondary');intel.dataset.required=String(!!sim.level?.requiresIntel);intel.dataset.collected=String(!!s.intel?.collected);intel.hidden=!s.intel||intelHidden(s);intel.textContent=s.intel?(s.intel.collected?'INTEL RECUPERADA'+(sim.level?.requiresIntel&&s.carrier===null?' · EXPEDIENTE PENDIENTE':' · EXTRAE'):intelExpired(s)?'INTEL OPCIONAL · CADUCADA':(sim.level?.requiresIntel?'INTEL OBLIGATORIA · ':'INTEL OPCIONAL · ')+(s.intel.carried?'LA LLEVA UN CIVIL':s.intel.room.toUpperCase())+(intelRoundsRemaining(s)!=null?' · '+intelRoundsRemaining(s)+' RONDAS':'')):'';
+ const heistLine=el('mission-heist'),wantedPieces=briefing?[]:s.guards.filter(g=>g.heist);heistLine.hidden=!wantedPieces.length;heistLine.textContent=wantedPieces.map(heistMark).join(' / ').toUpperCase();el('field-heist').hidden=heistLine.hidden;el('field-heist').textContent=heistLine.textContent;
  document.body.dataset.mode=s.mode;document.body.dataset.lockdown=String(!!s.lockdown);el('turn-help').hidden=!turns;
  el('input-hint').textContent=touchPhone.matches&&!briefing&&active?(touchOrders.armed?'Toca un objetivo para abrir sus órdenes.':panMode?'Desactivar desplazamiento para dar órdenes':turns?(turnReady?'Doble toque: confirmar · Pulsación larga: órdenes':'Resolviendo acción…'):'Toca: mover · Pulsación larga: órdenes'):briefing||!active?'':panMode?'Desplazar vista activo · desactívalo para dar órdenes':turns?(turnReady?'':'Resolviendo acción…'):s.paused?(initialStandby?'':queued?'Órdenes preparadas':'Pausa'):'';
  el('abort-mission').hidden=!active;el('abort-mission').disabled=!active;
@@ -1953,7 +1973,7 @@ function render(){ensureWalkArt(sim.state.agents);ensureIdleArt([...sim.state.ag
  for(const a of s.agents)if(!selected.includes(a))drawAgentRoute(gfx,a,false,S);
  for(const a of selected)drawAgentRoute(gfx,a,true,S);
  heldWeapons.begin();
- for(const g of s.guards){if(!observed.has(g)){actorSprites.get(g)?.setVisible(false);continue;}actor(g,g.mode==="suspect"||g.mode==="combat"?0xce7659:0x925a50,true);gfx=overlay;drawBodySearchMarker(gfx,g,S);drawGuardThreat(gfx,g);if(g.hp>0&&g.tacticalStep){gfx.lineStyle(2,0x9ab9df,.85);gfx.strokeCircle(g.x*S,g.y*S,20);}if(s.mode==='turns'&&patrolHesitating(g,s.turn.round)){gfx.lineStyle(2,0xe5c47d,.95);gfx.strokeCircle(g.x*S,g.y*S,23);gfx.lineBetween(g.x*S,g.y*S-29,g.x*S,g.y*S-24);}if(s.mode==='turns'&&guardDisrupted(g,s.turn.round)){gfx.lineStyle(2,0xe5c47d,.95);gfx.lineBetween(g.x*S-8,g.y*S+23,g.x*S+8,g.y*S+23);}if(g.hp>0&&g.hp<100){gfx.fillStyle(0x131b20);gfx.fillRect(g.x*S-12,g.y*S+18,24,3);gfx.fillStyle(0xdb8b6b);gfx.fillRect(g.x*S-12,g.y*S+18,24*g.hp/100,3);}gfx=base;}
+ for(const g of s.guards){if(!observed.has(g)){actorSprites.get(g)?.setVisible(false);continue;}actor(g,g.mode==="suspect"||g.mode==="combat"?0xce7659:0x925a50,true);gfx=overlay;drawBodySearchMarker(gfx,g,S);drawGuardThreat(gfx,g);drawHeistMark(gfx,g);if(g.hp>0&&g.tacticalStep){gfx.lineStyle(2,0x9ab9df,.85);gfx.strokeCircle(g.x*S,g.y*S,20);}if(s.mode==='turns'&&patrolHesitating(g,s.turn.round)){gfx.lineStyle(2,0xe5c47d,.95);gfx.strokeCircle(g.x*S,g.y*S,23);gfx.lineBetween(g.x*S,g.y*S-29,g.x*S,g.y*S-24);}if(s.mode==='turns'&&guardDisrupted(g,s.turn.round)){gfx.lineStyle(2,0xe5c47d,.95);gfx.lineBetween(g.x*S-8,g.y*S+23,g.x*S+8,g.y*S+23);}if(g.hp>0&&g.hp<100){gfx.fillStyle(0x131b20);gfx.fillRect(g.x*S-12,g.y*S+18,24,3);gfx.fillStyle(0xdb8b6b);gfx.fillRect(g.x*S-12,g.y*S+18,24*g.hp/100,3);}gfx=base;}
  for(const c of s.civilians??[]){
   if(!squadObservesGuard(sim,c)){actorSprites.get(c)?.setVisible(false);continue;}
   actor(c,0xb9c4a8,true);gfx=overlay;

@@ -9,6 +9,7 @@ import {ownedCalibers,usedPriceShare} from './vendorStock.js';
 import {nexoDeliveryDraw} from './nexoReputation.js';
 import {isBrute} from './companyFame.js';
 import {addArmor,armorGear,armorPrice} from './squadArmor.js';
+import {heistSite,suitsOrder} from './heist.js';
 import {ORDER_RUNS,TRUST_LEVELS,tieOf,trustLevel,tiesAfterTrade,tiesAfterPromise} from './brokerTies.js';
 import {SIDE_JOBS} from './mercenarySideJobs.js';
 // The market is a set of contacts. Nexo is there from the start; the rest are
@@ -91,7 +92,8 @@ const orderPay=(model,condition,refund)=>Math.max(refund,Math.floor(worth(model,
 export function promiseToBroker(wallet,id){
  if(wallet.issued>wallet.settled)return reject(wallet,'deployed');
  const order=brokerOrder(wallet,id);if(!order||order.promised)return reject(wallet,'no-order');
- return {accepted:true,reason:null,order,record:{...wallet,brokerTies:tiesAfterPromise(wallet,id,order.round,{model:order.model,min:order.min,due:settledOf(wallet)+ORDER_RUNS})}};
+ const site=heistSite(wallet,id,order.round);
+ return {accepted:true,reason:null,order,record:{...wallet,brokerTies:tiesAfterPromise(wallet,id,order.round,{model:order.model,min:order.min,due:settledOf(wallet)+ORDER_RUNS,...(site?{site}:{})})}};
 }
 const reject=(record,reason)=>({accepted:false,reason,record});
 export function buyFromBroker(wallet,id,offerId,expectedPrice){
@@ -116,10 +118,11 @@ export function buyFromBroker(wallet,id,offerId,expectedPrice){
 // A specialist pays better than Nexo, but never as much as anyone charges.
 export function brokerSaleRows(wallet,id,...choices){
  const broker=brokerById(id);if(!broker||!broker.known(wallet)||wallet.issued>wallet.settled)return [];
+ // Whoever asked for a piece knows it on sight, analysed or not.
  const wanted=tieOf(wallet,id).order;
- return (wallet.weaponInstances?.items??[]).filter(u=>isWeaponIdentified(u)&&u.model!==STARTER_WEAPON.id&&!u.edition&&broker.buys(u)).map(u=>{
+ return (wallet.weaponInstances?.items??[]).filter(u=>(isWeaponIdentified(u)||suitsOrder(u,wanted))&&u.model!==STARTER_WEAPON.id&&!u.edition&&broker.buys(u)).map(u=>{
   const plan=weaponUnitSalePlan(wallet,u.serial,...choices);
-  return plan.ok?{serial:u.serial,model:u.model,condition:u.condition,label:weaponDefinition(u.model).name,nexo:plan.refund,...(wanted?.model===u.model&&u.condition>=wanted.min?{order:true,refund:orderPay(u.model,u.condition,Math.floor(plan.refund*broker.pays))}:{refund:Math.floor(plan.refund*broker.pays)})}:null;
+  return plan.ok?{serial:u.serial,model:u.model,condition:u.condition,label:weaponDefinition(u.model).name,nexo:plan.refund,...(suitsOrder(u,wanted)?{order:true,refund:orderPay(u.model,u.condition,Math.floor(plan.refund*broker.pays))}:{refund:Math.floor(plan.refund*broker.pays)})}:null;
  }).filter(Boolean);
 }
 export function sellToBroker(wallet,id,serial,expectedRefund,...choices){

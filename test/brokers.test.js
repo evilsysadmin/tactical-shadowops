@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {settleTies} from '../src/brokerTies.js';
-import {BROKERS,brokerOrder,brokerKnown,brokerOffers,brokerSaleRows,buyFromBroker,sellToBroker,newBrokers} from '../src/brokers.js';
+import {BROKERS,brokerOrder,brokerKnown,brokerOffers,brokerSaleRows,buyFromBroker,sellToBroker,newBrokers,promiseToBroker} from '../src/brokers.js';
 import {sanitizeEconomy,readEconomy,tradeWithBroker,ECONOMY_KEY} from '../src/economy.js';
 import {weaponUnitSalePlan,equipmentUnitTradePlan} from '../src/equipmentUnitTrade.js';
 import {maintenanceQuote} from '../src/equipmentMaintenance.js';
@@ -88,4 +88,14 @@ test('no contact pays more for an order than the piece costs on any contact’s 
   const w=withTie(s,c.id,{trust:0,order:{model:o.model,min:1,due:s+4}}),serial=w.weaponInstances.nextSerial,unit=buyFromBroker({...w,brokerTies:{...w.brokerTies,[b.id]:{...w.brokerTies[b.id],trust:10}},balance:20000},b.id,o.id,o.price);
   if(!unit.accepted)continue;const row=brokerSaleRows(unit.record,c.id).find(r=>r.serial===serial);if(row?.order)assert.ok(row.refund<=o.price,c.id+' '+o.model+' '+row.refund+'>'+o.price);
  }
+});
+test('whoever asked for a piece takes it unanalysed; without the order it has to be checked first',()=>{
+ const base=wallet(9),serial=base.weaponInstances.nextSerial,order={model:'torque-38',min:46,due:13,site:'warehouse-v1'};
+ const carry=(tie,condition=57)=>sanitizeEconomy({...base,brokerTies:{chata:tie},equipmentUnits:{...base.equipmentUnits,weapons:{...base.equipmentUnits.weapons,'torque-38':(base.equipmentUnits.weapons['torque-38']??0)+1}},weaponInstances:{...base.weaponInstances,nextSerial:serial+1,items:[...base.weaponInstances.items,{...base.weaponInstances.items[0],serial,model:'torque-38',condition,identified:false}]}});
+ const find=w=>brokerSaleRows(w,'chata').find(r=>r.serial===serial),w=carry({trust:1,order}),row=find(w);assert.ok(row?.order);
+ const done=sellToBroker(w,'chata',serial,row.refund);assert.ok(done.accepted&&done.order);assert.equal(done.record.brokerTies.chata.order,undefined);
+ assert.equal(find(carry({trust:1})),undefined);assert.equal(find(carry({trust:1,order},45)),undefined);
+});
+test('a promise comes with a tip about a place',()=>{
+ for(const id of ['chata','bastian','sable']){let s=9;while(!brokerOrder(wallet(s),id))s++;const made=promiseToBroker(wallet(s),id);assert.ok(made.accepted);assert.match(made.record.brokerTies[id].order.site,/-v1$/);assert.equal(sanitizeEconomy(made.record).brokerTies[id].order.site,made.record.brokerTies[id].order.site);}
 });

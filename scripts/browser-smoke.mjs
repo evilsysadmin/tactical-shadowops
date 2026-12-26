@@ -584,12 +584,12 @@ try{
  };
  const visitMarket=async(index,fn)=>{if(index!==null)await page.getByRole('button',{name:'Cerrar ficha'}).click();await prepare(page);await page.locator('#open-fixer-market').click();assert.ok(await page.locator('#fixer-market').isVisible());assert.ok(await page.locator('#operative-dossier').isHidden());assert.equal(await page.locator('#market-list [data-weapon]').count(),0);await fn();await page.getByRole('button',{name:'Cerrar mercado'}).click();assert.ok(await page.locator('#fixer-market').isHidden());if(index!==null)await page.locator('#briefing-'+index).click();};
  await page.locator('#dossier-tab-armory').click();assert.ok(await page.locator('#dossier-armory').isVisible());assert.equal(await page.locator('#armory-list .armory-item').count(),1);assert.equal(await page.locator('#armory-list [data-trade]').count(),0);assert.ok(await page.locator('#fixer-market').isHidden());assert.ok(await page.locator('#armory-list [data-weapon="kyonshang"]').isVisible());
- await visitMarket(0,async()=>{assert.equal(await page.locator('#market-list .armory-item').count(),2);assert.equal(await page.locator('#market-list .armory-item:visible').count(),2);assert.equal(await page.locator('#market-list .nexo-showcase-nav').count(),0);assert.equal(await page.locator('[data-market-category="pistols"]').getAttribute('aria-pressed'),'true');assert.ok(await page.locator('.fixer-terminal').isVisible());assert.equal(await page.locator('#fixer-funds').textContent(),'100 CR');assert.equal(await page.locator('#market-list [data-trade]:enabled').count(),0);assert.equal(await page.locator('#market-list [data-market-price="glock17"]').count(),0,'no Glock for a nobody');assert.equal(await page.locator('#market-list [data-market-price="service"]').count(),0);assert.match(await page.locator('#market-list [data-market-price="sidearm"]').textContent(),/^Precio \d+ CR$/);assert.doesNotMatch(await page.locator('#market-list').textContent(),/Te faltan/);if(await page.locator('#market-filter').isHidden())await page.locator('.nexo-filters-toggle').click();await page.locator('#market-filter').selectOption('affordable');assert.equal(await page.locator('#market-list .armory-item').count(),0);
+ await visitMarket(0,async()=>{assert.equal(await page.locator('#market-list .armory-item').count(),1,'only what is for sale');assert.doesNotMatch(await page.locator('#market-list').textContent(),/no lo vende|agotado/i);await page.locator('[data-market-side="owned"]').click();assert.ok(await page.locator('#market-list [data-sell-unit="kyonshang"]').isVisible(),'selling shows what the crew owns');assert.equal(await page.locator('#market-list [data-buy-unit]').count(),0);await page.locator('[data-market-side="all"]').click();assert.equal(await page.locator('#market-list .armory-item:visible').count(),1);assert.equal(await page.locator('#market-list .nexo-showcase-nav').count(),0);assert.equal(await page.locator('[data-market-category="pistols"]').getAttribute('aria-pressed'),'true');assert.ok(await page.locator('.fixer-terminal').isVisible());assert.equal(await page.locator('#fixer-funds').textContent(),'100 CR');assert.equal(await page.locator('#market-list [data-trade]:enabled').count(),0);assert.equal(await page.locator('#market-list [data-market-price="glock17"]').count(),0,'no Glock for a nobody');assert.equal(await page.locator('#market-list [data-market-price="service"]').count(),0);assert.match(await page.locator('#market-list [data-market-price="sidearm"]').textContent(),/^Precio \d+ CR$/);assert.doesNotMatch(await page.locator('#market-list').textContent(),/Te faltan/);if(await page.locator('#market-filter').isHidden())await page.locator('.nexo-filters-toggle').click();await page.locator('#market-filter').selectOption('affordable');assert.equal(await page.locator('#market-list .armory-item').count(),0);
  // Fund only this transaction fixture after verifying the genuine starting balance.
  // Exactly today's price of the two guns bought below, so the funds run out.
  const nexoFunds=nexoUsedUnit({settled:0},'mp5').price+nexoUsedUnit({settled:0},'p226').price;
  await page.evaluate(funds=>{const key='tactical-shadowops:economy:v1',wallet=JSON.parse(localStorage.getItem(key));if(!wallet||wallet.version!==1)throw Error('Missing initialized wallet');const fullNexoFixture={weapons:Object.fromEntries(['service','sidearm','glock17','p226','usp','mp5','uzi','p90','mp7'].map(id=>[id,3])),accessories:{suppressor:3,optic:3,'extended-mag':3},ammo:{'9mm-surplus':8,'9mm-standard':8,'9mm-premium':8}};localStorage.setItem(key,JSON.stringify({...wallet,balance:funds,ammoStock:{...wallet.ammoStock,'9mm-standard':200},vendorStock:fullNexoFixture,nexoReputation:{version:1,wins:0,recent:[],legacy:true}}));},nexoFunds);
- await page.locator('#market-filter').selectOption('all');assert.equal(await page.locator('#fixer-funds').textContent(),nexoFunds+' CR');await page.locator('#market-filter').selectOption('owned');assert.equal(await page.locator('#market-list .armory-item').count(),1);await page.locator('[data-market-category="smgs"]').click();assert.equal(await page.locator('#market-list .armory-item').count(),0);assert.match(await page.locator('#market-list').textContent(),/No tienes equipo/);await page.locator('#market-filter').selectOption('affordable');assert.equal(await page.locator('#market-list .armory-item').count(),4);await page.locator('[data-market-category="pistols"]').click();assert.equal(await page.locator('#market-list .armory-item').count(),5);await page.locator('#market-filter').selectOption('all');assert.equal(await page.locator('#market-list .nexo-stat-overlay dd').count(),30);assert.equal(await page.locator('#market-list meter').count(),0);await page.locator('[data-market-category="smgs"]').click();await selectMarketItem('mp5');await page.locator('#market-list [data-trade="mp5"]').click();await assertMarketBalance(page);assert.equal(await page.evaluate(()=>document.activeElement?.dataset.sellUnit),'mp5','focus moves to the remaining enabled transaction');});
+ await page.locator('#market-filter').selectOption('all');assert.equal(await page.locator('#fixer-funds').textContent(),nexoFunds+' CR');await page.locator('#market-filter').selectOption('owned');assert.equal(await page.locator('#market-list .armory-item').count(),1);await page.locator('[data-market-category="smgs"]').click();assert.equal(await page.locator('#market-list .armory-item').count(),0);assert.match(await page.locator('#market-list').textContent(),/No tienes nada de esto/);await page.locator('#market-filter').selectOption('affordable');assert.equal(await page.locator('#market-list .armory-item').count(),4);await page.locator('[data-market-category="pistols"]').click();assert.equal(await page.locator('#market-list .armory-item').count(),5);await page.locator('#market-filter').selectOption('all');assert.equal(await page.locator('#market-list .nexo-stat-overlay dd').count(),25);assert.equal(await page.locator('#market-list meter').count(),0);await page.locator('[data-market-category="smgs"]').click();await selectMarketItem('mp5');await page.locator('#market-list [data-trade="mp5"]').click();await assertMarketBalance(page);assert.equal(await page.evaluate(()=>document.activeElement?.dataset.sellUnit),'mp5','focus moves to the remaining enabled transaction');});
  await page.getByRole('button',{name:'Cerrar ficha'}).click();await prepare(page);await page.locator('#open-stock-briefing').click();await page.locator('.depot-list-toggle').click();assert.ok(await page.locator('#stock-list [data-stock-item="mp5"]').isVisible());assert.equal(await page.locator('#stock-list [data-stock-item="mp5"]').count(),1);assert.ok(await page.locator('#operative-dossier').isHidden());await page.getByRole('button',{name:'Cerrar almacén'}).click();await prepare(page);await page.locator('#briefing-0').click();
  await page.locator('#armory-category').selectOption('smgs');await page.locator('#armory-slot').selectOption('secondary');assert.equal(await page.locator('#armory-list [data-weapon]:enabled').count(),0);await page.locator('#armory-slot').selectOption('primary');await page.locator('#armory-list [data-weapon="mp5"]').click();await page.locator('#dossier-tab-inventory').click();assert.equal(await page.locator('#dossier-weapon').textContent(),'HK MP5');assert.ok((await page.locator('#dossier-secondary').textContent()).includes('Raven Arms MP-25'));
  await visitMarket(0,async()=>{assert.ok(await page.locator('#market-list [data-trade="mp5"]').isDisabled());assert.ok(await page.locator('#market-list [data-buy-unit="mp5"]').isDisabled());assert.ok(await page.locator('#market-list [data-sell-unit="mp5"]').isDisabled());await page.locator('[data-market-category="pistols"]').click();await selectMarketItem('p226');await page.locator('#market-list [data-trade="p226"]').click();await assertMarketBalance(page);});
@@ -1736,7 +1736,7 @@ try{
   assert.ok(await stockPage.locator('#fixer-funds').isVisible());
   await stockPage.getByRole('button',{name:'Cerrar mercado'}).click();
   // Layout and trade fixture deliberately exercises the full legacy assortment.
-  await stockPage.evaluate(()=>{const key='tactical-shadowops:economy:v1',wallet=JSON.parse(localStorage.getItem(key));const fullNexoFixture={weapons:Object.fromEntries(['service','sidearm','glock17','p226','usp','mp5','uzi','p90','mp7'].map(id=>[id,3])),accessories:{suppressor:3,optic:3,'extended-mag':3},ammo:{'9mm-surplus':8,'9mm-standard':8,'9mm-premium':0}};localStorage.setItem(key,JSON.stringify({...wallet,ammoStock:{...wallet.ammoStock,'9mm-premium':5},vendorStock:fullNexoFixture,gadgetStock:{jammers:0,vendorJammers:6},nexoReputation:{version:1,wins:0,recent:[],legacy:true}}));});
+  await stockPage.evaluate(()=>{const key='tactical-shadowops:economy:v1',wallet=JSON.parse(localStorage.getItem(key));const fullNexoFixture={weapons:Object.fromEntries(['service','sidearm','glock17','p226','usp','mp5','uzi','p90','mp7'].map(id=>[id,3])),accessories:{suppressor:3,optic:3,'extended-mag':3},ammo:{'9mm-surplus':8,'9mm-standard':8,'9mm-premium':1}};localStorage.setItem(key,JSON.stringify({...wallet,ammoStock:{...wallet.ammoStock,'9mm-premium':5},vendorStock:fullNexoFixture,gadgetStock:{jammers:0,vendorJammers:6},nexoReputation:{version:1,wins:0,recent:[],legacy:true}}));});
   marketArtAvailable=true;
   await stockPage.locator('#open-fixer-selection').click();
   await stockPage.waitForFunction(()=>document.querySelector('#fixer-market').dataset.artState==='ready');
@@ -1774,7 +1774,7 @@ try{
   const titleBackground=await firstOffer.locator('.fixer-item-head').evaluate(title=>getComputedStyle(title).backgroundColor);
   assert.equal(titleBackground,'rgba(0, 0, 0, 0)','weapon heading is no longer a nested panel');
   assert.equal(await stockPage.locator('#market-list .nexo-showcase-nav').count(),0);
-  assert.equal(await stockPage.locator('#market-list .armory-item:visible').count(),6,'all pistols are visible in the mobile catalogue');
+  assert.equal(await stockPage.locator('#market-list .armory-item:visible').count(),5,'all pistols for sale are visible in the mobile catalogue');
   await captureNexo(stockPage,'weapons-390',roomSource);
   // The actual portrait slot is separate from controls even when the art
   // loader is exercised with a tiny deterministic image fixture.
@@ -1815,9 +1815,9 @@ try{
     const boxes=cards.map(card=>card.getBoundingClientRect()),sprites=cards.map(card=>card.querySelector('.weapon-art-viewport').getBoundingClientRect().height);
     return {count:cards.length,columns:boxes.filter(b=>Math.abs(b.top-boxes[0].top)<2).length,compact:sprites.every(h=>h>=60&&h<=100),noOverflow:cards.every(c=>c.scrollWidth<=c.clientWidth+1),firstRowActions:cards.filter((_,i)=>Math.abs(boxes[i].top-boxes[0].top)<2).every(c=>c.querySelector('.fixer-item-actions').getBoundingClientRect().bottom<=rect.bottom+1),allCardsFit:boxes.every(b=>b.top>=rect.top-1&&b.bottom<=rect.bottom+1),allPricesFit:cards.every(c=>c.querySelector('.market-price').getBoundingClientRect().bottom<=rect.bottom+1)};
    });
-   assert.ok(rack.count===6&&rack.columns===(width>=1500?3:2)&&rack.compact&&rack.noOverflow,'compact multi-item weapon rack '+width+'x'+height+' '+JSON.stringify(rack));
+   assert.ok(rack.count===5&&rack.columns===(width>=1500?3:2)&&rack.compact&&rack.noOverflow,'compact multi-item weapon rack '+width+'x'+height+' '+JSON.stringify(rack));
    if(height>=830)assert.ok(rack.firstRowActions,'first row trade actions are visible without scrolling');
-   if(width>=1728&&height>=830)assert.ok(rack.allCardsFit&&rack.allPricesFit,'six complete pistol offers fit without scrolling '+width+'x'+height+' '+JSON.stringify(rack));
+   if(width>=1728&&height>=830)assert.ok(rack.allCardsFit&&rack.allPricesFit,'five complete pistol offers fit without scrolling '+width+'x'+height+' '+JSON.stringify(rack));
    if(width===1728)await captureNexo(stockPage,'counter-1728',roomSource);
   }
   await stockPage.setViewportSize({width:390,height:844});
@@ -1831,8 +1831,8 @@ try{
   assert.ok(await stockPage.locator('#market-filter').isHidden());
   assert.equal(await stockPage.locator('#market-filter').inputValue(),'owned');
   await stockPage.locator('[data-market-category="smgs"]').click();
-  assert.match(await stockPage.locator('#market-list').textContent(),/No tienes equipo/);
-  await stockPage.getByRole('button',{name:'Ver catálogo completo'}).click();
+  assert.match(await stockPage.locator('#market-list').textContent(),/No tienes nada de esto/);
+  await stockPage.getByRole('button',{name:'Ver lo que hay a la venta'}).click();
   assert.equal(await stockPage.locator('#market-filter').inputValue(),'all');
   assert.equal(await stockPage.locator('[data-market-category="smgs"]').getAttribute('aria-pressed'),'true');
   assert.equal(await filterToggle.getAttribute('aria-expanded'),'false');
@@ -1850,9 +1850,14 @@ try{
   assert.ok(sortRow,'mobile supply sorting fits on one line');
   await captureNexo(stockPage,'supplies-390',roomSource);
   assert.equal(await stockPage.locator('#market-stock .nexo-showcase-nav').count(),0);
-  assert.equal(await stockPage.locator('[data-stock-offer]:visible').count(),5);
+  assert.equal(await stockPage.locator('[data-stock-offer]:visible').count(),4);
   assert.ok(await stockPage.locator('#jammer-buy').isVisible());
-  assert.ok(await stockPage.locator('#jammer-sell').isVisible());
+  assert.ok(await stockPage.locator('#jammer-sell').isHidden(),'nothing to sell yet');
+  await stockPage.locator('[data-market-side="owned"]').click();
+  assert.ok(await stockPage.locator('[data-stock-offer="jammer"]').isHidden());
+  assert.equal(await stockPage.locator('#market-stock [data-stock-buy]').count(),0,'the selling side never offers a purchase');
+  assert.ok(await stockPage.locator('[data-stock-sell="9mm-premium"]').isVisible(),'loose rounds are listed, though he takes full boxes');
+  await stockPage.locator('[data-market-side="all"]').click();
   const jammerOffer=stockPage.locator('[data-stock-offer="jammer"]');
   assert.match(await jammerOffer.locator('[data-market-price="jammer"]').textContent(),/60 CR/);
   assert.equal(await jammerOffer.locator('#jammer-buy').textContent(),'Comprar');
@@ -1860,14 +1865,14 @@ try{
   assert.doesNotMatch(await jammerOffer.locator('.market-vendor-stock').textContent(),/CR/);
   for(const width of [1280,390]){
    await stockPage.setViewportSize({width,height:844});
-   assert.equal(await stockPage.locator('[data-stock-offer]:visible').count(),5);
+   assert.equal(await stockPage.locator('[data-stock-offer]:visible').count(),4);
    assert.ok(await stockPage.locator('[data-stock-offer]').evaluateAll(cards=>cards.every(c=>c.scrollWidth<=c.clientWidth+1&&c.querySelector('.nexo-supply-art').getBoundingClientRect().height<=95)));
   }
   await stockPage.locator('[data-nexo-service="identify"]').click();
   assert.ok(await stockPage.locator('#market-stock').isHidden());
   await stockPage.locator('[data-nexo-service="trade"]').click();
   assert.ok(await stockPage.locator('#market-stock').isVisible());
-  assert.equal(await stockPage.locator('[data-stock-offer]:visible').count(),5);
+  assert.equal(await stockPage.locator('[data-stock-offer]:visible').count(),4);
   for(const width of [360,390,430]){
    await stockPage.setViewportSize({width,height:844});
    assert.equal(await stockPage.locator('#fixer-market').evaluate(e=>e.scrollWidth>e.clientWidth+1),false);
@@ -1983,19 +1988,15 @@ try{
   });
   assert.equal(shelf.titleBorder,0,'supply labels no longer divide each item with a form heading');
   assert.ok(shelf.minHeight>=44&&shelf.buttonWidths.every(w=>w<shelf.width*.65),'compact trade controls retain accessible targets '+JSON.stringify(shelf));
-  // A few loose premium rounds: NEXO has none to sell and buys only full boxes.
-  const unavailableSupply=stockPage.locator('[data-stock-offer="9mm-premium"]');
-  assert.equal(await unavailableSupply.getAttribute('data-market-unavailable'),'true');
-  assert.ok(await unavailableSupply.locator('[data-stock-buy]').isDisabled());
-  assert.ok(await unavailableSupply.locator('[data-stock-sell]').isDisabled());
-  const displayedSupply=await unavailableSupply.evaluate(card=>({
-   filter:getComputedStyle(card).filter,
-   priceColor:getComputedStyle(card.querySelector('.market-price')).color,
-   disabledOpacity:getComputedStyle(card.querySelector('[data-stock-buy]')).opacity
-  }));
-  assert.equal(displayedSupply.filter,'none','unaffordable merchandise keeps its original artwork colors');
-  assert.equal(displayedSupply.priceColor,'rgb(56, 41, 25)','price remains legible on its physical tag');
-  assert.equal(displayedSupply.disabledOpacity,'1','disabled controls remain legible without enabling transactions');
+  // A few loose premium rounds: he buys only full boxes, and the sale stays legible while blocked.
+  assert.equal(await stockPage.locator('[data-stock-offer="9mm-surplus"] .market-price').evaluate(node=>getComputedStyle(node).color),'rgb(56, 41, 25)','price remains legible on its physical tag');
+  await stockPage.locator('[data-market-side="owned"]').click();
+  const looseRounds=stockPage.locator('[data-stock-offer="9mm-premium"]');
+  assert.equal(await looseRounds.getAttribute('data-market-unavailable'),'true');
+  assert.ok(await looseRounds.locator('[data-stock-sell]').isDisabled());
+  assert.equal(await looseRounds.evaluate(card=>getComputedStyle(card).filter),'none','blocked merchandise keeps its original artwork colors');
+  assert.equal(await looseRounds.locator('[data-stock-sell]').evaluate(node=>getComputedStyle(node).opacity),'1','disabled controls remain legible without enabling transactions');
+  await stockPage.locator('[data-market-side="all"]').click();
   await captureNexo(stockPage,'supplies-1280',roomSource);
   await buy.click();await buy.click();
   assert.equal(await stockPage.locator('#fixer-market').getAttribute('data-nexo-reaction'),'confirmed');
@@ -2003,7 +2004,7 @@ try{
   assert.match(await stockPage.locator('#fixer-funds').textContent(),/20 CR/);
   assert.equal(await sell.evaluate(e=>e===document.activeElement),true,'supply focus moves to enabled sale after funds run out');
   assert.equal(await stockPage.locator('[data-stock-count="9mm-standard"]').textContent(),'40');
-  assert.equal(await stockPage.locator('[data-stock-offer]:visible').count(),5);
+  assert.equal(await stockPage.locator('[data-stock-offer]:visible').count(),4);
   await stockPage.reload({waitUntil:'domcontentloaded'});
   await stockPage.locator('#game canvas').waitFor({state:'attached',timeout:60000});
   await stockPage.locator('#mission-selection').waitFor({state:'visible',timeout:60000});

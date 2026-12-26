@@ -63,7 +63,7 @@ export function nexoClientHistoryLabel(wallet,client){
 }
 const modes=[['trade','Mostrador','Compraventa'],['identify','Análisis','Identificación'],['maintain','Taller','Mantenimiento'],['contracts','Encargos','Encargos']];
 // The dialog heading names the station on screen, not always the counter.
-export const STATION_TITLES=Object.freeze({trade:'Mercado de equipo',identify:'Análisis de material',maintain:'Taller de mantenimiento',contracts:'Encargos y expedientes'});
+export const STATION_TITLES=Object.freeze({trade:'Mercado negro',identify:'Análisis de material',maintain:'Taller de mantenimiento',contracts:'Encargos y expedientes'});
 export function stationTitle(mode){return STATION_TITLES[mode]??STATION_TITLES.trade;}
 const serviceScenes={
  identify:['BANCO DE ANÁLISIS','Sabes qué arma es; su estado y sus piezas, no.'],
@@ -133,6 +133,15 @@ export function createNexoServices(dialog,{getWallet,allowed,identify,maintain,o
   const button=doc.createElement('button');button.type='button';button.dataset.nexoCounter=id;button.textContent=label;
   button.onclick=()=>selectCounter(id);counterButtons.set(id,button);counterNav.append(button);
  }
+ // Buying shows today's stock; selling, what the crew owns. One switch for all counters.
+ const side=doc.getElementById('market-filter'),sideNav=doc.createElement('div'),sideButtons=new Map();
+ sideNav.className='market-side';sideNav.setAttribute('role','group');sideNav.setAttribute('aria-label','Comprar o vender');
+ const syncSide=()=>{for(const [value,button] of sideButtons)button.setAttribute('aria-pressed',String((side.value==='owned')===(value==='owned')));};
+ for(const [value,label] of side?[['all','Comprar'],['owned','Vender']]:[]){
+  const button=doc.createElement('button');button.type='button';button.dataset.marketSide=value;button.textContent=label;
+  button.onclick=()=>{if((side.value==='owned')!==(value==='owned')){side.value=value;side.dispatchEvent(new Event('change'));}};sideButtons.set(value,button);sideNav.append(button);
+ }
+ if(side){side.addEventListener('change',syncSide);syncSide();counterNav.append(sideNav);dialog.addEventListener('close',()=>{if(side.value!=='all'){side.value='all';side.dispatchEvent(new Event('change'));}});}
  selectCounter('weapons');
  let mode='trade',signature='',selectedFile=null;
  const advanceReviewReset=new WeakMap();

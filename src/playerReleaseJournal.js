@@ -3,6 +3,7 @@
 export const PLAYER_RELEASE_JOURNAL=Object.freeze([
  {id:'shady-broker-word',kind:'new',text:'Pincha un arma de un contacto y te cuenta lo que sabe. Lo que compres a La Chata llega sin analizar.'},
  {id:'rifles-equip-and-sell',kind:'fix',text:'El AK-47 y el SCAR-L ya se pueden asignar a un operativo y vender: faltaba la sección de fusiles. Y se ven el daño en el banco y tus fondos al comprar.'},
+ {id:'rival-character',kind:'new',text:'Los rivales tienen carácter: los novatos se rinden o corren a por ayuda y los veteranos buscan tu costado.'},
  {id:'real-cartridges-magazine',kind:'improvement',text:'El cargador enseña cada cartucho con su forma y tamaño: un .25 ACP ya no parece un 7,62.'},
  {id:'contracts-fit-window',kind:'improvement',text:'Encargos y expedientes caben enteros en ventanas bajas, con el botón a la vista.'},
  {id:'black-market-buy-sell',kind:'improvement',text:'El mercado negro separa comprar y vender, y solo enseña lo que hay hoy a la venta.'},

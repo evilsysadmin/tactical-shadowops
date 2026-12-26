@@ -114,6 +114,8 @@ try{
  try{
  png=await fixturePage.evaluate(()=>{const c=document.createElement('canvas');c.width=c.height=1254;const ctx=c.getContext('2d');for(let i=0;i<16;i++){ctx.fillStyle=i%2?'#519caa':'#ce9362';ctx.fillRect((i%4)*313+80,Math.floor(i/4)*313+85,140,140);}return c.toDataURL('image/png').split(',')[1];});
  }finally{await fixturePage.close();}
+ // On a wide screen a rack weapon goes to the bench first and is inspected there.
+ async function inspectFromRack(target,unit){await unit.click();const look=target.locator('.depot-bench-actions button').first();if(await look.isVisible())await look.click();}
  async function prepare(target){if(await target.locator('#briefing-prepare').isVisible())await target.locator('#briefing-prepare').click();}
  // A crew that has run out of rounds is asked first; checks about the map say yes.
  async function deployAnyway(target){await target.locator('#deploy-squad').click();const yes=target.locator('[data-unarmed="deploy"]');if(await yes.count())await yes.click();}
@@ -475,6 +477,11 @@ try{
  assert.equal(await rackCount.textContent(),'2 armas');
  assert.equal(await rackCount.isVisible(),false,'the station plaque replaces the extra desktop editor button');
  await liveRack.locator('[data-rack-serial="2"]').click();
+ if((page.viewportSize()?.width??0)>=900){
+  const table=page.locator('.depot-bench');assert.equal(await table.getAttribute('data-bench-serial'),'2','one click lays the weapon on the bench');assert.ok(await starterStock.isHidden(),'and opens nothing else');
+  await liveRack.locator('[data-rack-serial="1"]').hover();assert.equal(await table.getAttribute('data-bench-serial'),'2','passing over another weapon does not swap it');
+  await table.getByRole('button',{name:/^Inspeccionar/}).click();
+ }
  assert.ok(await starterStock.locator('[data-stock-serial="2"]').isVisible(),'rack opens the matching serial record');
  assert.ok(await starterStock.locator('[data-stock-serial="1"]').isHidden(),'other serials do not duplicate inspection');
  assert.ok(await starterStock.locator('.depot-item-art').isHidden(),'individual dossier retains only the selected specimen art');
@@ -1629,7 +1636,7 @@ try{
   await stockPage.keyboard.press('Escape');
   assert.equal(await rackMenu.count(),0);assert.ok(await stockPage.locator('#squad-stock').isVisible(),'Escape closes only the menu');
   assert.ok(await nicknameRack.locator('[data-rack-serial="2"]').evaluate(node=>node===document.activeElement));
-  await nicknameRack.locator('[data-rack-serial="2"]').click();
+  await inspectFromRack(stockPage,nicknameRack.locator('[data-rack-serial="2"]'));
   const rename=stockPage.locator('[data-rename-serial="2"]');
   assert.ok(await rename.isEnabled());
   const markEditor=stockPage.locator('[data-mark-serial="2"]');
@@ -2808,7 +2815,7 @@ try{
   assert.ok(await first.locator('[data-identify-serial="3"]').isHidden());
   assert.equal(await stock.locator('[data-rack-serial="3"]').getAttribute('data-rack-item'),'unknown-3');
   assert.equal(await stock.locator('[data-rack-serial="4"]').getAttribute('data-rack-item'),'unknown-4');
-  await stock.locator('[data-rack-serial="3"]').click();
+  await inspectFromRack(identificationPage,stock.locator('[data-rack-serial="3"]'));
   assert.ok(await first.locator('[data-identify-serial="3"]').isVisible());
   await first.locator('[data-identify-serial="3"]').focus();
   await identificationPage.keyboard.press('Enter');

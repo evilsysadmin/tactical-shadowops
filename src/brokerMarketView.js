@@ -1,5 +1,6 @@
 import {tieOf,trustLevel,TRUST_LEVELS,MAX_TRUST} from './brokerTies.js';
 import {BROKERS,brokerOrder,brokerById,brokerOffers,brokerSaleRows} from './brokers.js';
+import {openHeists} from './heist.js';
 import {armorGear} from './squadArmor.js';
 import {weaponConditionLabel} from './weaponInstances.js';
 import {rackVisualIdentity,mountRackDisplayArt} from './rackWeaponArt.js';
@@ -9,7 +10,7 @@ const REPLIES=Object.freeze({funds:'No os llega.','sold-out':'Eso ya no está.',
 const root=()=>(import.meta.env?.BASE_URL||'/')+'art/brokers/';
 // The other contacts of the market. Nexo keeps its own counter; the tab strip
 // is the same in both windows, so the crew just walks from one to the other.
-export function createBrokerMarket({nexo,getWallet,getChoices,trade,onChange,openNexo,doc=document}){
+export function createBrokerMarket({nexo,getWallet,getChoices,trade,onChange,openNexo,siteName=()=>null,goToSite=()=>{},doc=document}){
  const make=(tag,className,text)=>{const n=doc.createElement(tag);if(className)n.className=className;if(text!==undefined)n.textContent=text;return n;};
  const button=(text,run)=>{const b=make('button','',text);b.type='button';b.onclick=run;return b;};
  const dialog=make('dialog');dialog.id='broker-market';dialog.setAttribute('aria-labelledby','broker-title');
@@ -53,8 +54,12 @@ export function createBrokerMarket({nexo,getWallet,getChoices,trade,onChange,ope
   const order=brokerOrder(wallet,current);if(!order)return null;
   const note=make('aside','broker-order'),runs=order.left===1?'1 operación':order.left+' operaciones',ready=order.promised&&brokerSaleRows(wallet,current,getChoices()).some(r=>r.order);
   note.append(make('h4','',order.promised?'Le debéis una':'Busca algo'),make('p','broker-plea',order.plea),make('p','broker-want',order.label+' al '+order.min+' % o más'),make('p','','Paga hasta '+order.upTo+' CR.'+(order.promised?' Os quedan '+runs+'.':' Desde que aceptéis, '+runs+' para traerla.')));
-  if(order.promised)note.append(make('p','broker-ready',ready?'La tenéis. Entregádsela en «Te compra».':'Todavía no tenéis ninguna libre que le sirva.'));
-  else{const take=button('Dar la palabra',()=>deal('promise',null,null,order.label));take.disabled=wallet.issued>wallet.settled;note.append(make('p','broker-small','Si no cumplís, se acordará.'),take);}
+  const tip=order.promised&&!ready?openHeists(wallet).find(h=>h.broker===current):null,place=tip&&siteName(tip.site);
+  if(place){
+   const go=button('Ir a quitársela',()=>{dialog.close();goToSite(tip.site);});go.disabled=wallet.issued>wallet.settled;
+   note.append(make('p','broker-ready','Soplo: en «'+place+'» hay quien lleva una encima.'),go);
+  }else if(order.promised)note.append(make('p','broker-ready',ready?'La tenéis. Entregádsela en «Te compra».':'Todavía no tenéis ninguna libre que le sirva.'));
+  else{const take=button('Dar la palabra',()=>deal('promise',null,null,order.label));take.disabled=wallet.issued>wallet.settled;note.append(make('p','broker-small','Os dirá quién lleva una. Si no cumplís, se acordará.'),take);}
   return note;
  }
  function render(){

@@ -1,6 +1,7 @@
 import {assertStagingAccountBrowser} from './staging-account-browser.mjs';
 import {nexoUsedUnit} from '../src/vendorStock.js';
 import {createBrowserEvidence} from './browser-evidence.mjs';
+import {sampleCombatCamera,assertStableCombatCamera} from './combat-camera-probe.mjs';
 import {chromium} from 'playwright';
 import {spawn} from 'node:child_process';
 import {createHash} from 'node:crypto';
@@ -535,7 +536,8 @@ try{
  const pendingWallet=await page.evaluate(()=>{const w=JSON.parse(localStorage.getItem('tactical-shadowops:economy:v1'));return w.issued!==w.settled;});
  assert.equal(await starterStock.locator('[data-rename-serial="2"]').isDisabled(),pendingWallet);
  await capture(page,{path:'artifacts/squad-depot-inspection-desktop.png'});
- await page.locator('.depot-inspection-clear').click();
+ await page.keyboard.press('Escape');
+ assert.ok(await page.locator('#squad-stock').isVisible(),'Escape leaves the inspection, not the store room');
  assert.ok(await starterStock.isHidden());
  assert.ok(await liveRack.locator('[data-rack-serial="2"]').evaluate(node=>node===document.activeElement),'closing inspection returns focus to its physical rack unit');
  await liveRack.scrollIntoViewIfNeeded();
@@ -897,7 +899,17 @@ try{
  assert.equal(await page.locator('#unit-ammo-0').textContent(),'12/12 · 36','cancelling aim spends no ammunition');
  await clickWorld(5.5,4.5);await page.waitForFunction(()=>document.querySelector('#mission-phase').textContent.includes('ESCUADRA')&&document.querySelector('#unit-ap-0').textContent==='2/6 AP');
  await page.waitForFunction(()=>Number(document.querySelector('#game').dataset.cameraZoom)>1&&document.querySelector('#game').dataset.combatCameraMoving!=='true');
+ await page.waitForFunction(()=>document.querySelector('#game').dataset.combatShade==='true');
  await capture(page,{path:'artifacts/fixture-combat-camera.png'});
+ const focusedSamples=await sampleCombatCamera(page);
+ assertStableCombatCamera(focusedSamples,{focused:true});
+ console.log('COMBAT_CAMERA_BOT focused',JSON.stringify(focusedSamples.at(-1)));
+ // Returning to the overview is a real player action, not a simulation mutation.
+ await page.locator('#fit').click();
+ const manualSamples=await sampleCombatCamera(page);
+ assertStableCombatCamera(manualSamples,{focused:false});
+ console.log('COMBAT_CAMERA_BOT manual',JSON.stringify(manualSamples.at(-1)));
+ await capture(page,{path:'artifacts/fixture-combat-camera-manual.png'});
  await hoverWorld(5.5,4.5);await page.waitForFunction(()=>document.querySelector('#move-preview').textContent.includes('% acierto · Hasta 50 daño si acierta'));
  assert.equal(await page.locator('#unit-ammo-0').textContent(),'11/12 · 36');assert.equal(await page.locator('#unit-ammo-1').textContent(),'12/12 · 36');assert.ok(await page.locator('#reload-weapon').isEnabled());
  assert.ok(await page.locator('#loot-body').isVisible());assert.ok(await page.locator('#loot-body').isDisabled());await page.keyboard.press('KeyI');assert.equal(await page.locator('#operative-dossier').getAttribute('data-panel'),'inventory');assert.match(await page.locator('#dossier-carried-loot').textContent(),/Sin material recuperado/);assert.ok(await page.locator('.inventory-anatomy svg').isVisible());assert.ok(await page.locator('.field-equipment-layout #inventory-container-organizer').isVisible());assert.ok(await page.locator('.field-worn-equipment #inventory-primary').isVisible());assert.ok(await page.locator('#inventory-primary').isVisible());assert.ok(await page.locator('#inventory-secondary').isVisible());await page.keyboard.press('KeyI');assert.ok(await page.locator('#operative-dossier').isHidden());
@@ -906,6 +918,7 @@ try{
  await page.locator('#overwatch').click();assert.equal(await page.locator('#unit-ap-0').textContent(),'2/6 AP');assert.equal(await page.locator('#unit-pips-0 i.reserved').count(),0);assert.equal(await page.locator('#unit-reserve-0').isHidden(),true);await page.locator('#overwatch').click();await capture(page,{path:'artifacts/fixture-overwatch.png'});
  await page.locator('#pause').click();await page.waitForFunction(()=>document.querySelector('#mission-phase').textContent.includes('TURNO 2 · ESCUADRA'));assert.equal(await page.locator('#unit-ap-0').textContent(),'6/6 AP');assert.equal(await page.locator('#overwatch').getAttribute('aria-pressed'),'false');
  const beforeReload=await page.locator('#unit-ammo-0').textContent();assert.ok(/^1[01]\/12 · 36$/.test(beforeReload));await page.keyboard.press('KeyR');await page.waitForFunction(()=>document.querySelector('#mission-phase').textContent.includes('ESCUADRA')&&document.querySelector('#unit-ammo-0').textContent.startsWith('12/12'));assert.equal(await page.locator('#unit-ap-0').textContent(),'4/6 AP');assert.equal(await page.locator('#unit-ammo-0').textContent(),'12/12 · '+(36-(12-Number(beforeReload.split('/')[0]))));assert.ok(await page.locator('#reload-weapon').isDisabled());
+ console.log('COMBAT_CAMERA_BOT completed turn change and reload');
  await page.locator('#restart').click();await deploy();await canvas.scrollIntoViewIfNeeded();await clickWorld(2.5,4.5);await page.waitForFunction(()=>document.querySelector('#mission-phase').textContent.includes('ESCUADRA')&&document.querySelector('#unit-ap-0').textContent==='4/6 AP');
  await clickWorld(5.5,4.5,{button:'right'});
  await page.locator('#fire-menu [data-context-group="attack"]').click();
@@ -917,6 +930,9 @@ try{
  await aimPicker.waitFor({state:'hidden'});
  await page.waitForFunction(()=>document.querySelector('#mission-phase').textContent.includes('ESCUADRA')&&document.querySelector('#unit-ap-0').textContent==='1/6 AP');
  assert.equal(await page.locator('#unit-ammo-0').textContent(),'11/12 · 36','confirmed aim spends exactly one round');
+ await page.waitForFunction(()=>Number(document.querySelector('#game').dataset.cameraZoom)>1&&document.querySelector('#game').dataset.combatCameraMoving!=='true'&&document.querySelector('#game').dataset.combatShade==='true');
+ assertStableCombatCamera(await sampleCombatCamera(page),{focused:true});
+ console.log('COMBAT_CAMERA_BOT new mission focus recovered');
  assert.match(await page.locator('#status').textContent(),/Disparo localizado fallido|1 impacto · \d+ daño · torso/);
  await page.locator('#dossier-0').click();await page.locator('#dossier-tab-stats').click();
  assert.equal(await page.locator('#dossier-shots').textContent(),'1');
@@ -1099,10 +1115,10 @@ try{
  assert.ok(touchBox.height>touchBox.width,'portrait camera is genuinely tall');
  try{
   assert.ok(await page.evaluate(()=>navigator.maxTouchPoints>0&&matchMedia('(pointer:coarse)').matches),'touch capability before dispatch');
-  // Send press and release together: awaiting the press first let a loaded CI
-  // runner leave more than HOLD_MS between them, which the game rightly reads
-  // as a hold and answers with the context menu (the #1004 timeouts).
-  async function tap(x=tx,y=ty){await Promise.all([cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y,id:1}]}),cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]})]);}
+  // One browser-owned native touch gesture keeps a short tap separate from
+  // the genuine long hold below. Even concurrent dispatchTouchEvent calls
+  // can be processed separately on a loaded runner (#1004, #1024).
+  async function tap(x=tx,y=ty){await cdp.send('Input.synthesizeTapGesture',{x,y,duration:50,tapCount:1,gestureSourceType:'touch'});}
   assert.ok(await page.locator('#touch-orders').isVisible());
   assert.ok(await page.locator('#bar .actions').isHidden(),'permanent palette is hidden only on touch');
   await page.locator('#touch-orders').click();

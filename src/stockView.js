@@ -9,6 +9,7 @@ import {marketPriceLabel} from './marketPriceLabel.js';
 import {JAMMER_MARKET} from './gadgetStock.js';
 import {vendorQuantity} from './vendorStock.js';
 import {sortMarketRows} from './marketSort.js';
+import {pageCounter,unpageCounter} from './counterPages.js';
 
 export function stockRows(wallet,sort='catalog'){
  const stock=normalizeAmmoStock(wallet?.ammoStock);
@@ -55,6 +56,10 @@ export function createStockView({getWallet,canTrade,buy,sell,onChange}){
   const buyButton=jammer.querySelector('#jammer-buy');
   buyButton.textContent='Comprar';buyButton.setAttribute('aria-label','Comprar · '+JAMMER_MARKET.price+' CR · Inhibidor electrónico');
  }
+ // On a desktop the crates never scroll: the rest wait on the next page.
+ const nav=document.createElement('div'),pages={limit:()=>panel.getBoundingClientRect().bottom-parseFloat(getComputedStyle(panel).paddingBottom)};nav.className='broker-pages stock-pages';nav.hidden=true;list.before(nav);
+ const fit=()=>{if(!panel.open||!list.checkVisibility?.())return;if(globalThis.matchMedia?.('(min-width:1101px) and (min-height:680px)').matches)pageCounter(list,nav,pages,document);else unpageCounter(list,nav);};
+ if(typeof ResizeObserver==='function')new ResizeObserver(fit).observe(panel);
  let signature='';
  function refresh(){
   const wallet=getWallet(),allowed=canTrade(),selling=sellingSide(),rows=visibleSupplyRows(stockRows(wallet,sort?.value),'count',selling),stamp=JSON.stringify([selling,allowed,wallet.balance,rows,wallet.gadgetStock]);if(stamp===signature)return;signature=stamp;
@@ -87,10 +92,11 @@ export function createStockView({getWallet,canTrade,buy,sell,onChange}){
   }
   // Move the existing jammer node; never recreate its live controls or handlers.
   if(jammer){
-   list.append(jammer);jammer.hidden=selling?!(wallet.gadgetStock?.jammers>0):!(wallet.gadgetStock?.vendorJammers>0);
+   list.append(jammer);delete jammer.dataset.paged;jammer.hidden=selling?!(wallet.gadgetStock?.jammers>0):!(wallet.gadgetStock?.vendorJammers>0);
    for(const part of ['.market-price','.market-vendor-stock','#jammer-buy'])jammer.querySelector(part).hidden=selling;
    jammer.querySelector('#jammer-sell').hidden=!selling&&!(wallet.gadgetStock?.jammers>0);
   }
+  fit();
   if(jammerFocused){
    const sibling=[...jammer.querySelectorAll('button:not(:disabled)')].find(b=>b!==jammerFocused);
    (jammerFocused.disabled?(sibling||jammer):jammerFocused).focus({preventScroll:true});

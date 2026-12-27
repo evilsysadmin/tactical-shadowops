@@ -1,6 +1,7 @@
 // Curated newest-first journal. Add a stable ID for each player-facing PR.
 // Reuse the ID only for the same change; never copy raw commit messages.
 export const PLAYER_RELEASE_JOURNAL=Object.freeze([
+ {id:'one-screen-hideout-rest',kind:'improvement',text:'La mesa de operaciones, los encargos, las fichas y las operaciones libres caben en una sola pantalla, sin barras de desplazamiento.'},
  {id:'eastern-pistols',kind:'new',text:'Llegan la Tokarev, que cruza chalecos, y la Makarov, la primera pistola barata de Nexo. Cada una usa su propio calibre.'},
  {id:'repair-benches',kind:'new',text:'Reparar ya no deja las armas nuevas: eliges quién lo hace y hasta dónde. Cada taller tiene su tope, su precio y su riesgo.'},
  {id:'fist-fight',kind:'new',text:'Si el rival ya te ha visto u oído no hay derribo, pero puedes golpearle: acierta tu cuerpo a cuerpo y duele según tu fuerza.'},
@@ -12,5 +13,4 @@ export const PLAYER_RELEASE_JOURNAL=Object.freeze([
  {id:'shady-broker-word',kind:'new',text:'Pincha un arma de un contacto y te cuenta lo que sabe. Lo que compres a La Chata llega sin analizar.'},
  {id:'rifles-equip-and-sell',kind:'fix',text:'El AK-47 y el SCAR-L ya se pueden asignar a un operativo y vender: faltaba la sección de fusiles. Y se ven el daño en el banco y tus fondos al comprar.'},
  {id:'rival-character',kind:'new',text:'Los rivales tienen carácter: los novatos se rinden o corren a por ayuda y los veteranos buscan tu costado.'},
- {id:'real-cartridges-magazine',kind:'improvement',text:'El cargador enseña cada cartucho con su forma y tamaño: un .25 ACP ya no parece un 7,62.'},
 ]);

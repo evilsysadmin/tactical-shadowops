@@ -121,3 +121,12 @@
  #squad-stock .depot-shelf:not(#depot-shelf-weapons) .depot-record{display:none;}
 }
 @media(prefers-reduced-motion:reduce){#squad-stock #stock-list .depot-shelf{animation:none!important;}}
+/* The open crate shows its guns, not a scrollbar: a thinner frame, and the
+   button to hang a gun lies over it instead of holding an empty line. */
+@media(min-width:900px){
+ #squad-stock .depot-reserve[open] .depot-reserve-body{border-width:44px;border-image-width:44px;padding:8px 12px 12px;inset:62px 0 14px;max-height:calc(100dvh - 76px);}
+ #squad-stock #stock-list .depot-reserve .depot-crate-close{position:absolute;z-index:3;top:8px;right:10px;}
+ #squad-stock #stock-list .depot-reserve[open] .depot-reserve-slots{padding-top:30px;row-gap:28px;}
+ #squad-stock #stock-list .depot-reserve-cell .depot-expose{position:absolute;z-index:2;top:-22px;left:50%;transform:translateX(-50%);white-space:nowrap;}
+ #squad-stock #stock-list .depot-reserve-unit .depot-reserve-unit-name{white-space:nowrap;}
+}

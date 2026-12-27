@@ -6,7 +6,7 @@ const families=[
  ['interact','Interacción','M4 8h16v13H4zM8 8V5h8v3M4 13h16'],
  ['operative','Operativo','M12 4a3 3 0 1 0 0 6 3 3 0 1 0 0-6 M5 21v-3a7 7 0 0 1 14 0v3z']
 ];
-const short={'rescue-escort':'Escoltar','rescue-treatment':'Tratar','camera-shot':'Disparar','camera-jam':'Inhibir',smoke:'Humo',lure:'Señuelo',takedown:'Derribo',intimidate:'¡Al suelo!',suppress:'Disparar','cover-me':'Cúbreme',overwatch:'Overwatch',move:'Mover',stance:'Postura',quiet:'Sigilo',stop:'Detener',append:'Ruta',hold:'Esperar',go:'Liberar',vent:'Conducto',carry:'Cargar aliado','set-down':'Soltar aliado',drop:'Soltar cuerpo',drag:'Arrastrar','hide-enter':'Esconderse','hide-exit':'Salir','hide-stash':'Guardar cuerpo',search:'Saquear',disguise:'Uniforme','hack-device':'Usar',door:'Usar',select:'Seleccionar',dossier:'Inventario',reload:'Recargar',revive:'Reanimar'};
+export const ORDER_SHORT=Object.freeze({'rescue-escort':'Escoltar','rescue-treatment':'Tratar','camera-shot':'Disparar','camera-jam':'Inhibir',smoke:'Humo',lure:'Señuelo',takedown:'Derribo',intimidate:'¡Al suelo!',suppress:'Disparar','cover-me':'Cúbreme',overwatch:'Overwatch',move:'Mover',stance:'Postura',quiet:'Sigilo',stop:'Detener',append:'Ruta',hold:'Esperar',go:'Liberar',vent:'Conducto',carry:'Cargar aliado','set-down':'Soltar aliado',drop:'Soltar cuerpo',drag:'Arrastrar','hide-enter':'Esconderse','hide-exit':'Salir','hide-stash':'Guardar cuerpo',search:'Saquear',disguise:'Uniforme','hack-device':'Usar',door:'Usar',select:'Seleccionar',dossier:'Inventario',reload:'Recargar',revive:'Reanimar'});
 function family(button){
  const id=button.dataset.action;
  return button.dataset.mode||['suppress','cover-me','smoke','lure','takedown','overwatch','camera-shot','intimidate'].includes(id)?'attack':['move','stance','quiet','stop','append','hold','go','vent','carry','set-down','drop','drag','hide-enter','hide-exit'].includes(id)?'move':['select','dossier','reload','revive'].includes(id)?'operative':'interact';
@@ -21,7 +21,7 @@ export function mountMobileRadial(dialog,options,actions,anchor,caption){
  for(const button of [...options.children,...actions.children]){
   const id=family(button);if(!groups.has(id))groups.set(id,[]);
   groups.get(id).push(button);
-  const label=doc.createElement('span');label.className='mobile-radial-label';label.textContent=button.dataset.mode?button.dataset.label:short[button.dataset.action]||button.dataset.label;
+  const label=doc.createElement('span');label.className='mobile-radial-label';label.textContent=button.dataset.mode?button.dataset.label:ORDER_SHORT[button.dataset.action]||button.dataset.label;
   button.append(label);
  }
  options.replaceChildren();actions.replaceChildren();

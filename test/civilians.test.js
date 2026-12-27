@@ -69,3 +69,18 @@ test('bystanders speak only when their mood changes, and a calm building earns a
  assert.ok(CIVILIAN_BARKS.scared.includes(civilianBark('calm','scared',2)));assert.equal(civilianBark('scared','scared'),null);assert.equal(civilianBark(undefined,'scared'),null);assert.equal(civilianBark('fleeing','subdued'),null);
  const medal=MEDALS.find(m=>m.id==='unnoticed');assert.ok(medal.test({civilians:[{mode:'calm'}]}));assert.ok(!medal.test({civilians:[{mode:'subdued'}]}));assert.ok(!medal.test({}));
 });
+
+test('one order walks up to a bystander and holds them down, and another searches them',()=>{
+ const sim=make(),c=sim.state.civilians[0];place(sim,5.5,3.5);sim.state.agents[0].ap=6;c.angle=0;
+ const plan=sim.previewCivilianOrder(0);assert.ok(plan.ok);assert.ok(plan.moveAp>0);assert.equal(plan.action,'subdue');
+ assert.ok(sim.orderCivilian(0));for(let i=0;i<200&&c.mode!=='subdued';i++)sim.tick(.05);assert.equal(c.mode,'subdued');
+ for(let i=0;i<40;i++)sim.tick(.05);
+ if(!sim.previewCivilianOrder(0).ok)enemyTurn(sim);
+ assert.equal(sim.previewCivilianOrder(0).action,'frisk');assert.ok(sim.orderCivilian(0));for(let i=0;i<40;i++)sim.tick(.05);
+ assert.equal(c.searched,true);assert.equal(sim.previewCivilianOrder(0),null);
+});
+test('after giving word a bystander runs from the squad instead of standing still',()=>{
+ const sim=make([{role:'office-worker',points:[[8,3],[13,2]]}]),c=sim.state.civilians[0];place(sim,6.5,3.5);c.mode='informed';
+ const gap=()=>Math.hypot(c.x-sim.state.agents[0].x,c.y-sim.state.agents[0].y),before=gap();
+ enemyTurn(sim);enemyTurn(sim);assert.ok(gap()>before+1,'gap '+gap());assert.equal(c.mode,'informed');
+});

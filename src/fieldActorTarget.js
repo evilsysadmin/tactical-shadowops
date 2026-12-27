@@ -11,5 +11,9 @@ export function fieldActorTarget(sim,x,y){
   const distance=Math.hypot(a.x-x,a.y-y);
   if(distance<.4)candidates.push({kind:'ally',index,distance});
  }
+ for(const [index,c] of (sim.state.civilians??[]).entries()){
+  const distance=Math.hypot(c.x-x,c.y-y);
+  if(distance<.5&&!(c.mode==='subdued'&&c.searched)&&squadObservesGuard(sim,c))candidates.push({kind:'civilian',index,distance});
+ }
  return candidates.sort((a,b)=>a.distance-b.distance)[0]??null;
 }

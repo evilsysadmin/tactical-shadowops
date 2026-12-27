@@ -512,7 +512,7 @@ function renderLiveRack(room,container,group,options,wallet){
   if(unit.itemId.startsWith('unknown-')){
    const mark=stockNode('span','depot-rack-unknown','?');mark.title='Sin analizar';mark.setAttribute('aria-hidden','true');button.append(mark);
   }
-  if(isReserve)button.append(stockNode('span','depot-reserve-unit-name',unit.name));
+  if(isReserve)button.append(stockNode('span','depot-reserve-unit-name',unit.name.replace(/ · Sin analizar$/,'')));
   else label.prepend(stockNode('span','depot-rack-model-name',unit.nickname?'«'+unit.nickname+'»':rackPlaqueLabel(unit)));
   if(unit.quality){const q=stockNode('span','depot-rack-quality',unit.quality==='tuned'?'▲':'▼');q.dataset.quality=unit.quality;q.title=unit.quality==='tuned'?'Piezas mejoradas':'Piezas con defectos';label.append(q);}
   if(unit.tag){button.dataset.tag=unit.tag;const chip=weaponTag(unit.tag);if(chip)button.style.setProperty('--tag',chip.color);}

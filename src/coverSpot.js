@@ -28,8 +28,8 @@ const GRADE=Object.freeze({full:'total',partial:'parcial',some:'a medias'});
 export function coverLabel(plan){
  if(!plan)return '';
  if(plan.reason==='already')return 'Ya estás a cubierto';
- if(plan.reason==='no-cover')return 'No te cubre';
- if(plan.reason==='far')return 'Cobertura fuera de alcance';
+ if(plan.reason==='no-cover')return 'No te cubre de quien te ve';
+ if(plan.reason==='far')return 'Cubrirse ahí · te falta'+(plan.missing>1?'n ':' ')+(plan.missing??1)+' AP';
  return 'Cubrirse '+coverPhrase(plan.frame)+(GRADE[plan.cover]?' · '+GRADE[plan.cover]:'')+' · '+plan.ap+' AP';
 }
 // A small shield where the operative will end: whole, or half for partial.

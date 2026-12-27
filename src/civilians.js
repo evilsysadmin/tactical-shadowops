@@ -1,6 +1,6 @@
 // Bystanders: never hostile, never a target. One that sees the squad, a body
 // or a shot freezes for a turn and then runs for help. Opt-in per mission.
-export const CIVILIAN=Object.freeze({sight:4,bodySight:3.5,stroll:.7,flee:1.9,reach:1.1});
+export const CIVILIAN=Object.freeze({sight:4,bodySight:3.5,stroll:.7,flee:1.9,reach:1.1,refuge:7});
 const NAMES=Object.freeze({'hotel-staff':'Recepcionista','office-worker':'Oficinista','dock-worker':'Estibador',housekeeper:'Empleada de limpieza',secretary:'Administrativa'});
 export const CIVILIAN_ITEMS=Object.freeze({keycard:'Tarjeta de acceso',pendrive:'Pendrive con los turnos de vigilancia',intel:'La prueba que pide el cliente'});
 export const CIVILIAN_NOTE='Hay civiles en el edificio. No son objetivos: si os ven, correrán a dar la alarma. Podéis evitarlos o reducirlos sin matarlos, y algunos llevan tarjetas o datos útiles.';
@@ -28,9 +28,23 @@ export function validCivilians(list,expected){
  return Array.isArray(list)&&list.length===expected.length&&list.every((c,i)=>c?.id===expected[i].id&&c.profile?.id===expected[i].profile.id&&MODES.has(c.mode)&&Number.isFinite(c.x)&&Number.isFinite(c.y)&&Array.isArray(c.route)&&Array.isArray(c.points));
 }
 // One enemy-phase step for everyone. The simulation supplies the senses.
-export function stepCivilians(state,dt,{watches,threatFor,move,path,center,dist,notify,raiseAlarm,warnGuard}){
+export function stepCivilians(state,dt,{watches,threatFor,move,path,center,dist,notify,raiseAlarm,warnGuard,refuges=()=>[]}){
  for(const c of state.civilians){
-  if(c.mode==='subdued'||c.mode==='informed')continue;
+  if(c.mode==='subdued')continue;
+  // Word is out: get away from the squad and hide, again if it comes close.
+  if(c.mode==='informed'){
+   if(!c.route.length){
+    if(c.hidRound===state.turn.round)continue;
+    c.hidRound=state.turn.round;
+    const squad=state.agents.filter(a=>a.hp>0),gap=p=>Math.min(...squad.map(a=>dist(p,a)));
+    if(!squad.length||gap(c)>=CIVILIAN.refuge)continue;
+    for(const p of refuges().map(p=>center(...p)).filter(p=>gap(p)>gap(c)+1).sort((p,q)=>gap(q)-gap(p)).slice(0,6)){
+     const route=path(c,p);if(route?.length){c.route=route;break;}
+    }
+   }
+   if(c.route.length)move(c,CIVILIAN.flee,dt);
+   continue;
+  }
   if(c.mode==='calm'){
    const threat=c.threat??threatFor(c);
    if(threat){scareCivilian(c,threat,state,notify);continue;}

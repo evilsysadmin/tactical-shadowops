@@ -5,6 +5,7 @@ import './releaseNotice.css';
 import './mainMenu.css';
 import './magazineLoader.css';
 import './weaponCard.css';
+import './orderCard.css';
 import {mountReleaseNotice} from './releaseNotice.js';
 import {mountMobilePresentation} from './mobilePresentation.js';
 import {configureGameStorage} from './accountStorage.js';

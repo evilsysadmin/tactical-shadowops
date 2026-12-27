@@ -47,7 +47,12 @@ const CREW_WEAPONS=Object.freeze({'private-guard':['torque-38','beretta-81','mak
 const IRREGULARS=Object.freeze(['militia','zealot']);
 // Who the squad is hired against. Professional is the original encounter.
 export const ENCOUNTER_TIERS=Object.freeze(['street','professional',...Object.keys(CREWS)]);
-export const validEncounterTier=tier=>ENCOUNTER_TIERS.includes(tier);
+// A ':budget' tier is the same posts with the cheapest guns of their employer.
+const BUDGET=/:budget$/;
+export const validEncounterTier=tier=>typeof tier==='string'&&ENCOUNTER_TIERS.includes(tier.replace(BUDGET,''));
+export const BUDGET_WEAPONS=Object.freeze({pistols:Object.freeze(['makarov','star-bm','sidearm','glock17']),long:Object.freeze(['uzi','rata-9'])});
+export const BUDGET_CONDITION=Object.freeze({min:22,max:55});
+export const BOSS_PRIZES=Object.freeze(['beretta-81','tt33','makarov']);
 export const ENEMY_STARTING_ROUNDS=12;
 const weapons=['sidearm','glock17','sidearm','mp5'];
 const accessories=['optic','extended-mag','suppressor'];
@@ -103,12 +108,12 @@ function streetLoadout(id,index,seed){
  const draw=streetDraw(seed,index,2);
  // Thugs carry whatever cheap old pistol they found; soldiers a revolver,
  // a surplus Tokarev or the crew's Škorpion. Nobody here can afford 9 × 19 mm; the
- // lieutenant's prize is a well kept Beretta 81.
+ // lieutenant's prize is iron too, but well kept.
  if(id==='thug'){
   return ['cobre-9','torque-38','beretta-81','cobre-9'][draw%4];
  }
  if(id==='gang-soldier')return ['rata-9','torque-38','tt33'][draw%3];
- if(streetLieutenantArmed(index,seed))return 'beretta-81';
+ if(streetLieutenantArmed(index,seed))return BOSS_PRIZES[streetDraw(seed,index,3)%BOSS_PRIZES.length];
  return ['rata-9','cobre-9','torque-38'][draw%3];
 }
 // What their rounds are worth: street crews load junk, only a lieutenant
@@ -140,8 +145,15 @@ function createCrewProfile(crew,index,reinforced,seed){
 }
 // A seeded encounter also decides how good each individual is. The tactical
 // detail is picked people: few of them are new to the job.
-export function createEnemyProfile(index,options={}){
- const made=buildEnemyProfile(index,options),seed=options.seed??0;
+function underArmed(made,index,seed){
+ const old=made.inventory.equipment.find(e=>e.group==='weapons');
+ const pool=weaponDefinition(old.id).category==='pistols'?BUDGET_WEAPONS.pistols:BUDGET_WEAPONS.long,model=pool[streetDraw(seed,index,4)%pool.length];
+ const slots={...made.bodySlots.equipment},place=slots['weapons:'+old.id];delete slots['weapons:'+old.id];slots['weapons:'+model]=place;
+ return {...made,bodySlots:{...made.bodySlots,equipment:slots},inventory:{...made.inventory,equipment:made.inventory.equipment.map(e=>e===old?{...e,id:model}:e),weaponConditions:{[model]:[inBand(BUDGET_CONDITION,streetDraw(seed,index,0))]},roundsCaliber:weaponDefinition(model).caliber,roundsQuality:'surplus'}};
+}
+export function createEnemyProfile(index,request={}){
+ const budget=BUDGET.test(request.tier??''),options=budget?{...request,tier:request.tier.replace(BUDGET,'')}:request;
+ const seed=options.seed??0,built=buildEnemyProfile(index,options),made=built&&budget?underArmed(built,index,seed):built;
  return made&&seed?{...made,...(armorFor(made.profile.id)?{armor:armorFor(made.profile.id)}:{}),...rollRank((options.tier??'professional')==='professional'?{...made.profile,level:Math.max(3,made.profile.level)}:made.profile,salt=>streetDraw(seed,index,20+salt))}:made;
 }
 function buildEnemyProfile(index,{role='baseline',tier='professional',seed=0}={}){

@@ -3,6 +3,11 @@
 // keep the original professional security; paid side work declares its own
 // tier; an operation without a contract follows the squad's reputation.
 export const STREET_REPUTATION_LIMIT=15;
+// The first corporate clients are guarded by the cheapest contractor: modern
+// guns, but poor and worn ones. Properly armed people wait for a known name.
+export const BUDGET_REPUTATION_LIMIT=25;
+const BUDGET_CREWS=Object.freeze(['professional','private','hotel','consulate','garrison']);
+const armed=(tier,reputation)=>BUDGET_CREWS.includes(tier)&&!(Number.isSafeInteger(reputation)&&reputation>=BUDGET_REPUTATION_LIMIT)?tier+':budget':tier;
 // One stable seed per scenario, operation and deployment number: a new
 // deployment meets a differently equipped crew; a reload meets the same one.
 export function encounterSeed(scenario,code,issued){
@@ -18,7 +23,7 @@ const siteCrew=scenario=>typeof scenario==='string'&&Object.hasOwn(SITE_CREWS,sc
 const RESIDENT_SITES=Object.freeze(['mall-v1','biker-club-v1','biker-den-v1','barracks-v1','villa-v1','desert-town-v1','mountain-fort-v1','sahel-mine-v1','radio-station-v1']);
 export function encounterTier({campaignStage=null,followup=null,sideJob=null,reputation=0,scenario=null}={}){
  if(campaignStage!==null||followup)return 'professional';
- if(sideJob)return sideJob.crew??(sideJob.tier==='street'?'street':siteCrew(sideJob.scenario));
- if(RESIDENT_SITES.includes(scenario))return siteCrew(scenario);
- return Number.isSafeInteger(reputation)&&reputation>=STREET_REPUTATION_LIMIT?siteCrew(scenario):'street';
+ if(sideJob)return armed(sideJob.crew??(sideJob.tier==='street'?'street':siteCrew(sideJob.scenario)),reputation);
+ if(RESIDENT_SITES.includes(scenario))return armed(siteCrew(scenario),reputation);
+ return Number.isSafeInteger(reputation)&&reputation>=STREET_REPUTATION_LIMIT?armed(siteCrew(scenario),reputation):'street';
 }

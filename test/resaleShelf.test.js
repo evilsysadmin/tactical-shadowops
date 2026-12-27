@@ -4,7 +4,7 @@ import {ECONOMY_KEY,readEconomy,sellWeaponUnit,buyNexoResale,tradeWithBroker,san
 import {weaponUnitSalePlan} from '../src/equipmentUnitTrade.js';
 import {brokerOffers,brokerSaleRows,BROKERS} from '../src/brokers.js';
 import {resaleItems,RESALE_RUNS} from '../src/resaleShelf.js';
-import {maintenanceQuote} from '../src/equipmentMaintenance.js';
+import {maintenanceQuote,REPAIR_SHOPS} from '../src/equipmentMaintenance.js';
 const memory=value=>{const data=new Map([[ECONOMY_KEY,JSON.stringify({version:1,...value})]]);return {getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v)};};
 const crew=(units=['torque-38','rata-9'])=>{const w=sanitizeEconomy({balance:9000,starterWalletRepaired:true,issued:12,settled:12,ownedWeapons:units,mercenary:{reputation:60,clients:Object.fromEntries(['Rook','Iris','Cipher','Mantis'].map(c=>[c,{attempts:4,completed:4,recent:[]}]))}});
  return {...w,weaponInstances:{...w.weaponInstances,items:w.weaponInstances.items.map(i=>i.model==='torque-38'?{...i,condition:61,traits:['tuned-trigger']}:i)}};};
@@ -37,8 +37,8 @@ test('buying back, repairing and reselling never pays',()=>{
   const base=crew([model,'kyonshang']),w={...base,weaponInstances:{...base.weaponInstances,items:base.weaponInstances.items.map(i=>i.model===model?{...i,condition}:i)}};
   const row=BROKERS.map(b=>[b.id,brokerSaleRows(w,b.id).find(r=>r.model===model&&!r.order)]).find(([,r])=>r);if(!row)continue;
   const storage=memory(w);assert.ok(tradeWithBroker(storage,'sell',row[0],row[1].serial,row[1].refund).accepted);
-  const price=resaleItems(readEconomy(storage),row[0])[0].price,serial=row[1].serial,whole={...w,weaponInstances:{...w.weaponInstances,items:w.weaponInstances.items.map(i=>i.serial===serial?{...i,condition:100}:i)}};
-  const best=Math.max(weaponUnitSalePlan(whole,serial).refund,...BROKERS.map(b=>brokerSaleRows(whole,b.id).find(r=>r.serial===serial&&!r.order)?.refund??0));
-  assert.ok(price+(condition<100?maintenanceQuote(w,serial).cost:0)>best,model+' '+condition+' '+price+' '+best);
+  const price=resaleItems(readEconomy(storage),row[0])[0].price,serial=row[1].serial;
+  const best=to=>{const at={...w,weaponInstances:{...w.weaponInstances,items:w.weaponInstances.items.map(i=>i.serial===serial?{...i,condition:to}:i)}};return Math.max(weaponUnitSalePlan(at,serial).refund,...BROKERS.map(b=>brokerSaleRows(at,b.id).find(r=>r.serial===serial&&!r.order)?.refund??0));};
+  assert.ok(price>best(condition));for(const q of REPAIR_SHOPS.map(s=>maintenanceQuote(w,serial,{shop:s.id,gunsmith:85})).filter(q=>q.cost!==null))assert.ok(price+q.cost>best(q.to),model+' '+condition+' '+q.shop);
  }
 });

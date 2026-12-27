@@ -394,8 +394,8 @@ function showUnitMenu(container,unit,binding,anchor,event,origin,wallet,options)
  };
  const item=(action,label)=>({id:action.id,label:label??action.label,enabled:action.enabled,hint:action.hint,reason:action.reason,price:price(action.cost),run:act(action.run,action.done)});
  const blocked=(id,label,reason)=>({id,label,enabled:false,reason});
- const care=!known?[blocked('maintain','Mantenimiento','Analízala primero para presupuestarlo')]:
-  [services.maintain?item(services.maintain,'Mantenimiento'):blocked('maintain','Mantenimiento','Conservación al 100 %'),...services.upgrades.map(action=>item(action)),...(services.convert?[item(services.convert)]:[])];
+ const care=!known?[blocked('maintain','Reparar','Analízala primero para presupuestarlo')]:
+  [services.maintain?item(services.maintain,'Reparar…'):blocked('maintain','Reparar','Nadie que conozcáis la deja mejor'),...services.upgrades.map(action=>item(action)),...(services.convert?[item(services.convert)]:[])];
  const inspect=()=>inspectRackUnit(container,unit,origin);
  const pending=wallet?.issued!==wallet?.settled;
  const markLabel=!known?'Marcar con color':unit.nickname||unit.tag?'Cambiar alias o marca':'Bautizar o marcar';

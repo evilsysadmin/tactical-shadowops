@@ -5,7 +5,7 @@ import {STREET_IDENTIFICATION_COST} from '../src/equipmentIdentification.js';
 import {brokerWord,BROKERS,brokerOrder,brokerKnown,brokerOffers,brokerSaleRows,buyFromBroker,sellToBroker,newBrokers,promiseToBroker} from '../src/brokers.js';
 import {identifyEquipmentUnit,sanitizeEconomy,readEconomy,tradeWithBroker,ECONOMY_KEY} from '../src/economy.js';
 import {weaponUnitSalePlan,equipmentUnitTradePlan} from '../src/equipmentUnitTrade.js';
-import {maintenanceQuote} from '../src/equipmentMaintenance.js';
+import {maintenanceQuote,REPAIR_SHOPS} from '../src/equipmentMaintenance.js';
 import {NEXO_WEAPON_CATALOG} from '../src/armoryEconomy.js';
 const JOBS=[['rook-warehouse','Rook'],['iris-consulate','Iris'],['iris-villa-letters','Iris'],['cipher-bank-intel','Cipher'],['cipher-mall-courier','Cipher'],['mantis-war-town','Mantis'],['mantis-war-fort','Mantis']];
 const wallet=(settled=8,extra={})=>{const clients={},closed={};JOBS.forEach(([id,c],i)=>{const n=clients[c]?.attempts??0;clients[c]={attempts:n+1,completed:n+1,recent:[{id,run:i+1,success:true,paid:1},...(clients[c]?.recent??[])]};closed[id]={id,run:i+1,success:true,paid:1};});return sanitizeEconomy({version:1,balance:20000,issued:settled,settled,ownedWeapons:['kyonshang','sidearm'],mercenary:{reputation:60,clients,closed},...extra});};
@@ -55,8 +55,9 @@ test('buying worn, repairing and reselling is never a business, wherever it was 
  for(let s=9;s<40;s++)for(const balance of [120,20000]){const base=wallet(s),w={...base,balance,mercenary:{...base.mercenary,closed:{...base.mercenary.closed,...war}}},serial=w.weaponInstances.nextSerial;
   const deals=[...BROKERS.flatMap(b=>brokerOffers(w,b.id)).filter(o=>o.kind==='weapon'),...NEXO_WEAPON_CATALOG.map(({id})=>({model:id,...equipmentUnitTradePlan(w,'weapons',id,'buy')})).filter(p=>p.condition)];
   for(const d of deals){const having=condition=>({...w,balance:20000,equipmentUnits:{...w.equipmentUnits,weapons:{...w.equipmentUnits.weapons,[d.model]:(w.equipmentUnits.weapons[d.model]??0)+1}},weaponInstances:{...w.weaponInstances,nextSerial:serial+1,items:[...w.weaponInstances.items,{serial,model:d.model,condition}]}});
-   const full=having(100),best=Math.max(weaponUnitSalePlan(full,serial).refund,...BROKERS.flatMap(b=>brokerSaleRows(full,b.id)).filter(r=>r.serial===serial).map(r=>r.refund));
-   assert.ok(d.price+maintenanceQuote(having(d.condition),serial).cost>best,d.model+' '+d.condition);}
+   const best=condition=>{const at=having(condition);return Math.max(weaponUnitSalePlan(at,serial).refund,...BROKERS.flatMap(b=>brokerSaleRows(at,b.id)).filter(r=>r.serial===serial).map(r=>r.refund));};
+   assert.ok(d.price>best(d.condition),d.model+' '+d.condition);
+   for(const q of REPAIR_SHOPS.map(s=>maintenanceQuote(having(d.condition),serial,{shop:s.id,gunsmith:85})).filter(q=>q.cost!==null))assert.ok(d.price+q.cost>best(q.to),d.model+' '+d.condition+' '+q.shop);}
  }
 });
 const withTie=(settled,id,tie,extra={})=>({...wallet(settled,extra),brokerTies:{[id]:tie}});

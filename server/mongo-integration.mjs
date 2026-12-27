@@ -10,7 +10,7 @@ import {sanitizeCampaign} from '../src/campaign.js';
 import {initialRoster} from '../src/operativeRoster.js';
 
 const uri='mongodb://127.0.0.1:27029/?replicaSet=tactical-ci&directConnection=true';
-const proof='tsc1_'+'t'.repeat(43),port=19280;
+const proof='tsc1_'+'t'.repeat(43),port=19280,sha='c'.repeat(40);
 const base='http://127.0.0.1:'+port;
 const a='12345678-1234-4234-8234-123456789abc',b='12345678-1234-4234-9234-123456789abc';
 const snapshot={version:1,slots:{campaign:{version:1,stages:sanitizeCampaign([{attempts:1,completed:true,score:80}])},roster:initialRoster(),career:{version:1,operatives:{Vega:{xp:10}}}}};
@@ -34,7 +34,7 @@ test('real Mongo: authenticated save, revision contention, restart and per-accou
  }
  t.after(stop);
  async function start(){
-  child=spawn(process.execPath,['server/index.mjs'],{env:{...process.env,TACTICAL_MONGODB_URI:uri,TACTICAL_SAVE_SERVICE_CREDENTIAL:proof,TACTICAL_SAVE_PORT:String(port)},stdio:'inherit'});
+  child=spawn(process.execPath,['server/index.mjs'],{env:{...process.env,TACTICAL_MONGODB_URI:uri,TACTICAL_SAVE_SERVICE_CREDENTIAL:proof,TACTICAL_SAVE_PORT:String(port),TACTICAL_BUILD_SHA:sha},stdio:'inherit'});
   for(let i=0;i<80;i++){
    if(child.exitCode!==null)throw Error('Save listener exited');
    try{if((await fetch(base+'/readyz')).status===200)return;}catch{}
@@ -43,6 +43,8 @@ test('real Mongo: authenticated save, revision contention, restart and per-accou
   throw Error('Save listener did not become ready');
  }
  await start();
+ assert.deepEqual(await (await fetch(base+'/api/ready')).json(),{ok:true});
+ assert.deepEqual(await (await fetch(base+'/api/release')).json(),{service:'tactical-api',environment:'staging',source_sha:sha});
  assert.equal((await request(a,'GET',undefined,'bad')).status,401);
  assert.deepEqual(await (await request(a)).json(),{status:'empty',revision:0});
  assert.deepEqual(await (await request(a,'PUT',{revision:0,snapshot})).json(),{status:'saved',revision:1});

@@ -48,10 +48,10 @@
  #personnel-archive .personnel-contact[open] .personnel-photo{width:150px;height:150px;border-width:6px;}
 
  /* Briefing: the place clipped above the orders. */
- #predeployment-screen #mission-briefing[data-preparation-step=mission] .briefing-site:not([hidden]){display:block;margin:0 0 8px;padding:7px 7px 0;height:clamp(54px,calc(100dvh - 664px),250px);box-sizing:border-box;border-bottom:7px solid #f6f0dd;background:#f6f0dd;box-shadow:0 6px 14px #0006;transform:rotate(.7deg);}
+ #predeployment-screen #mission-briefing[data-preparation-step=mission] .briefing-site:not([hidden]){display:block;margin:0 0 8px;padding:7px 7px 0;height:clamp(54px,calc(100dvh - 690px),250px);box-sizing:border-box;border-bottom:7px solid #f6f0dd;background:#f6f0dd;box-shadow:0 6px 14px #0006;transform:rotate(.7deg);}
  .briefing-site .site-photo{display:block;width:100%;height:100%;object-fit:cover;}
 }
-@media(max-height:715px),(max-width:1250px){
+@media(max-height:735px),(max-width:1279px){
  #predeployment-screen #mission-briefing[data-preparation-step=mission] .briefing-site:not([hidden]){display:none;}
 }
 /* A heist adds a line to the orders; on a laptop that line wins over the photo. */

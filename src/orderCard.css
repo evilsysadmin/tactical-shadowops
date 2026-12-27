@@ -1,0 +1,32 @@
+/* Orders on a paper slip pinned beside the target. Each line: name, odds, damage, cost. */
+#fire-menu.order-card[open]{display:grid;grid-template-columns:minmax(0,1fr) auto;width:372px;height:auto;aspect-ratio:auto;max-height:calc(100dvh - 16px);padding:9px 11px 10px;overflow:visible;border:0;border-radius:3px;background:repeating-linear-gradient(#0000 0 25px,#7d673a1c 25px 26px),linear-gradient(170deg,#ece1be,#d4c391);color:#2a2114;box-shadow:0 1px 0 #fff6 inset,0 14px 34px #000c;font-family:system-ui,sans-serif;}
+#fire-menu.order-card::before{content:'';position:absolute;top:-7px;left:50%;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#e98b72,#8c2a16 60%);box-shadow:0 3px 4px #0008;}
+#fire-menu.order-card::backdrop{background:#05070724;}
+#fire-menu.order-card h3{position:static;grid-column:1;width:auto;margin:0;transform:none;color:#2a2114;font:400 19px/1.1 'Depot Stencil',Impact,sans-serif;letter-spacing:.03em;text-align:left;text-transform:none;}
+#fire-menu.order-card #fire-menu-close{position:static;grid-column:2;grid-row:1;transform:none;width:26px;height:26px;border:0;border-radius:3px;background:#0000;color:#5b2413;font-size:22px;}
+#fire-menu.order-card #fire-menu-close:is(:hover,:focus-visible){background:#7a3a1e26;outline:0;}
+#fire-menu.order-card #fire-menu-options,#fire-menu.order-card #fire-menu-actions{position:static;grid-column:1/-1;width:auto;height:auto;padding:0;border:0;pointer-events:auto;}
+#fire-menu.order-card #fire-menu-options{display:grid;margin-top:6px;}
+#fire-menu.order-card :is(#fire-menu-options,#fire-menu-actions):empty{display:none;}
+#fire-menu.order-card .context-action-label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);}
+#fire-menu.order-card button.context-action{position:relative;transform:none;color:#2a2114;box-shadow:none;text-align:left;}
+#fire-menu.order-card button.order-row{display:grid;justify-items:stretch;grid-template-columns:24px minmax(0,1fr);align-items:center;gap:9px;width:100%;height:auto;min-height:42px;padding:4px 6px;border:0;border-bottom:1px dashed #8a764a99;border-radius:0;background:#0000;}
+#fire-menu.order-card button.order-row svg{width:22px;height:22px;color:#7a3a1e;}
+#fire-menu.order-card .order-face{display:grid;justify-items:start;width:100%;grid-template-columns:minmax(0,1fr) 62px 52px 42px;grid-template-areas:'name odds damage ap' 'note odds damage ap';align-items:center;column-gap:11px;}
+#fire-menu.order-card .order-name{grid-area:name;font-weight:700;font-size:14px;line-height:1.2;}
+#fire-menu.order-card .order-note{grid-area:note;overflow:hidden;font-size:11px;line-height:1.25;color:#5d4d2e;text-overflow:ellipsis;}
+#fire-menu.order-card .order-odds{grid-area:odds;justify-self:end;font:400 21px/1 'Depot Stencil',Impact,sans-serif;color:#24491f;white-space:nowrap;}
+#fire-menu.order-card .order-damage{grid-area:damage;justify-self:end;font:400 21px/1 'Depot Stencil',Impact,sans-serif;color:#8c2a16;text-align:right;white-space:nowrap;}
+#fire-menu.order-card .order-damage::after{content:'daño';display:block;font:600 9px/1.1 system-ui,sans-serif;color:#7a5a3c;}
+#fire-menu.order-card .order-ap{grid-area:ap;justify-self:end;padding:3px 5px;border:1px solid #6d5a33;border-radius:2px;font:700 11px/1 system-ui,sans-serif;white-space:nowrap;}
+#fire-menu.order-card button.order-row:not([aria-disabled=true]):is(:hover,:focus-visible){z-index:1;border-color:#5b2413;background:linear-gradient(90deg,#7a3a1e,#5a2814);color:#fff3d4;outline:0;}
+#fire-menu.order-card button.order-row:not([aria-disabled=true]):is(:hover,:focus-visible) :is(svg,.order-note,.order-odds,.order-damage,.order-ap){color:#ffe7b3;border-color:#ffe7b3;}
+#fire-menu.order-card button.order-row:not([aria-disabled=true]):is(:hover,:focus-visible) .order-damage::after{color:#ffe7b3;}
+#fire-menu.order-card button.context-action[aria-disabled=true]{opacity:.5;cursor:not-allowed;background:#0000;}
+#fire-menu.order-card button.context-action[aria-disabled=true]:focus-visible{outline:2px dashed #7a3a1e;opacity:.8;}
+#fire-menu.order-card #fire-menu-actions{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px;}
+#fire-menu.order-card button.order-extra{display:grid;grid-template-columns:auto;justify-items:center;gap:2px;flex:1 1 50px;max-width:96px;width:auto;height:44px;padding:4px 2px 3px;border:1px solid #8a764a;border-radius:3px;background:#fff5d233;text-align:center;}
+#fire-menu.order-card button.order-extra svg{width:18px;height:18px;}
+#fire-menu.order-card .order-extra-name{font:600 10px/1.1 system-ui,sans-serif;white-space:nowrap;}
+#fire-menu.order-card button.order-extra:not([aria-disabled=true]):is(:hover,:focus-visible){border-color:#5b2413;background:#6b321a;color:#fff3d4;outline:0;}
+#fire-menu.order-card p{position:static;text-align:left;grid-column:1/-1;order:9;transform:none;display:block;width:auto;height:31px;margin:7px 0 0;padding:0;overflow:hidden;color:#4a3b20;font:600 11.5px/1.35 system-ui,sans-serif;text-align:left;white-space:pre-line;}

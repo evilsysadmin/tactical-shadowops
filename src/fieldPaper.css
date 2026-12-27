@@ -1,24 +1,6 @@
 /* In the field, mouse and a real window: orders around the target instead of
    over it, a short line on top and a typed report at the end. */
 @media (pointer:fine) and (min-width:1000px) and (min-height:400px){
- body[data-deployment=deployed] #fire-menu.mobile-radial[open][open]{
-  --radial-size:min(312px,calc(100vw - 12px),calc(100dvh - 84px));
-  top:clamp(6px,calc(var(--radial-y,50dvh) - var(--radial-size)/2),calc(100dvh - var(--radial-size) - 74px));
-  border:0;box-shadow:none;
-  background:radial-gradient(circle closest-side,#0000 0 41%,#d9b36f66 41.5% 42.2%,#0c1416c9 43% 97%,#d9b36f55 97.5% 99%,#0000 100%);
- }
- body[data-deployment=deployed] #fire-menu.mobile-radial::backdrop{background:#0507072e;}
- body[data-deployment=deployed] #fire-menu.mobile-radial::before,body[data-deployment=deployed] #fire-menu.mobile-radial::after{display:none;}
- body[data-deployment=deployed] #fire-menu.mobile-radial #fire-menu-actions button.context-action{width:80px;height:56px;border:1px solid #8a7550;border-radius:4px;background:linear-gradient(#2b2a22,#1a1b17);color:#f0e2c0;box-shadow:0 4px 10px #000a;}
- body[data-deployment=deployed] #fire-menu.mobile-radial #fire-menu-actions button.context-action svg{width:22px;height:22px;color:#e4c078;}
- body[data-deployment=deployed] #fire-menu.mobile-radial .mobile-radial-label{font-size:11px;font-weight:600;}
- body[data-deployment=deployed] #fire-menu.mobile-radial #fire-menu-actions button.context-action:not([aria-disabled=true]):is(:hover,:focus-visible){border-color:#ffe2a0;background:linear-gradient(#7a3a1e,#4c2212);color:#fff3d4;outline:0;}
- body[data-deployment=deployed] #fire-menu.mobile-radial #fire-menu-actions button.context-action[aria-disabled=true]{opacity:1;color:#8d8570;background:#171814e6;border-color:#4b4433;}
- body[data-deployment=deployed] #fire-menu.mobile-radial #fire-menu-actions button.context-action[aria-disabled=true] svg{color:#6f6750;}
- body[data-deployment=deployed] #fire-menu.mobile-radial h3{display:none;}
- body[data-deployment=deployed] #fire-menu.mobile-radial p{top:calc(100% + 6px);left:calc(50% - 24px);width:350px;height:56px;padding:5px 10px;display:grid;place-content:center;border-radius:2px 0 0 2px;background:linear-gradient(#ebdfba,#d3c28f);color:#2a2114;font:600 12px/1.35 system-ui,sans-serif;white-space:pre-line;box-shadow:0 5px 14px #000a;}
- body[data-deployment=deployed] #fire-menu.mobile-radial #fire-menu-close{top:calc(100% + 34px);left:calc(50% + 175px);width:48px;height:56px;border:0;border-left:1px dashed #8a764a;border-radius:0 2px 2px 0;background:#c4b27c;color:#4a2414;box-shadow:0 5px 14px #000a;}
- body[data-deployment=deployed] #fire-menu.mobile-radial #fire-menu-close:is(:hover,:focus-visible){background:#e8d9a8;outline:0;}
 
  /* Status line: what just happened, whose turn, how close they are to seeing you. */
  body[data-deployment=deployed][data-desktop-hud=hidden] .field-status #status{display:flex;align-items:center;justify-content:center;gap:10px;font-size:13px;line-height:1.3;}

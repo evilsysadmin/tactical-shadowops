@@ -10,6 +10,11 @@ export function attackChanceLabel(plan){
  const last=plan.lastHitChance??plan.hitChance;
  return (last===plan.hitChance?plan.hitChance:plan.hitChance+'–'+last)+'% acierto';
 }
+// The two figures that decide a shot, for the order card.
+export function attackFigures(plan,unknown){
+ const last=plan.lastHitChance??plan.hitChance;
+ return unknown?{chance:'?',damage:'?',note:'Arma sin identificar'}:{chance:(last===plan.hitChance?plan.hitChance:plan.hitChance+'–'+last)+' %',damage:String(plan.damage),note:plan.rounds+(plan.rounds===1?' bala':' balas')+(plan.criticalRound?' · crítico '+plan.criticalRound:'')};
+}
 export function attackDisplayOutcome(plan,unknown){
  return unknown?'Daño desconocido':'Hasta '+plan.damage+' daño si acierta';
 }

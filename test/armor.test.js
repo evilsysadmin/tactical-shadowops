@@ -25,11 +25,11 @@ function duel(armor){
 test('the preview and the shot agree, and only the torso is covered',()=>{
  const {s}=duel('plates'),bare=duel(undefined).s.previewAttack(0),p=s.previewAttack(0);
  assert.equal(p.damage,bare.damage);assert.equal(p.armor,'Placas');assert.ok(p.torsoDamage<p.damage);assert.equal(bare.armor,undefined);
- assert.equal(s.previewAimedAttack(0,'torso').normalDamage,p.torsoDamage);assert.equal(s.previewAimedAttack(0,'head').normalDamage,p.damage);
+ assert.equal(s.previewAimedAttack(0,'torso').normalDamage,p.torsoDamage);assert.equal(s.previewAimedAttack(0,'head').normalDamage,Math.round(p.damage*1.6));
  const seen=new Set();
  for(let seed=1;seed<80;seed++){
   const d=duel('plates');d.s.state.combatRollSeed=seed;assert.ok(d.s.attack(0,'single'));const shot=d.s.state.shots.at(-1);if(!shot.damage)continue;
-  assert.equal(shot.damage,shot.hitZone==='torso'?p.torsoDamage:p.damage);assert.equal(!!shot.absorbed,shot.hitZone==='torso');seen.add(shot.hitZone==='torso');
+  if(shot.critical)assert.ok(shot.damage>(shot.hitZone==='torso'?p.torsoDamage:p.damage));else assert.equal(shot.damage,shot.hitZone==='torso'?p.torsoDamage:p.damage);assert.equal(!!shot.absorbed,shot.hitZone==='torso');seen.add(shot.hitZone==='torso');
  }
  assert.equal(seen.size,2);
 });

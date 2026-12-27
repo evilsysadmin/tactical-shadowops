@@ -68,6 +68,6 @@
  #report .report-contract-transmission{background:#fff6;border-left-color:#8c2a16;}#report .report-contract-transmission strong{color:#231b0f;}
  #report .report-actions{background:none;border-top:2px solid #6d582f;}
  #report .report-actions button,#report .report-actions #retry-new{border:0;border-radius:2px;background:#6d582f;color:#fbeecb;box-shadow:none;}
- #report .report-actions #report-missions,#report .report-actions #report-campaign-next{background:#8c2a16;color:#fff1d6;}
+ #report .report-actions #report-missions,#report .report-actions #report-campaign-next{background:linear-gradient(#96301a,#7c2412);color:#fff1d6;}
  #report .report-actions button:is(:hover,:focus-visible){filter:brightness(1.18);}
 }

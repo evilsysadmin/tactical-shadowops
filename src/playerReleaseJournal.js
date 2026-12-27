@@ -1,6 +1,7 @@
 // Curated newest-first journal. Add a stable ID for each player-facing PR.
 // Reuse the ID only for the same change; never copy raw commit messages.
 export const PLAYER_RELEASE_JOURNAL=Object.freeze([
+ {id:'clinic-charts',kind:'improvement',text:'La enfermería tiene una tablilla por operativo, con su foto y su pulso: cuanto peor está, más débil y rápido late.'},
  {id:'kit-belt',kind:'new',text:'Al preparar la escuadra ves lo que lleva cada operativo en su cinturón. Pincha un arma o el chaleco para cambiarlo ahí mismo.'},
  {id:'company-ledger',kind:'improvement',text:'Las estadísticas de la escuadra son un libro de registro, el personal cabe en una pantalla y el informe previo lleva la foto del lugar.'},
  {id:'field-orders',kind:'improvement',text:'La rueda de órdenes deja ver al objetivo y cada orden tiene su icono. El informe final es una hoja mecanografiada, sin consejos.'},
@@ -12,5 +13,4 @@ export const PLAYER_RELEASE_JOURNAL=Object.freeze([
  {id:'bench-kit',kind:'new',text:'En la mesa del almacén das el arma a Vega o a Echo pinchando su foto, y montas la mira, el cargador o el silenciador con un clic.'},
  {id:'choose-body',kind:'improvement',text:'Con varios cuerpos a mano eliges a quién registrar, y ves de un vistazo cuáles ya están vacíos.'},
  {id:'aim-on-figure',kind:'improvement',text:'El disparo localizado se hace sobre el propio rival: pasa por una zona para ver acierto y daño, y clica para disparar.'},
- {id:'crew-field-art',kind:'improvement',text:'Vega y Echo tienen figuras nuevas en el mapa, iguales a sus retratos: andan, se agachan y llevan en la mano el arma que les has dado.'},
 ]);

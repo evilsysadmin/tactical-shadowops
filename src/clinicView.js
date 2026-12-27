@@ -1,6 +1,7 @@
 import {campaignServiceIdentity} from './campaignIdentity.js';
+import {pulseTrace} from './pulseTrace.js';
 const reasons={'funds':'Fondos insuficientes.','healthy':'No necesita tratamiento.','active-run':'No disponible durante una operación activa.','inactive-operative':'Operativo fuera de la plantilla.','stale':'El presupuesto ha cambiado. Revisa el expediente.','storage':'No se pudo guardar el tratamiento.'};
-export function createClinicView(el,{getPatients,getWallet,quote,treat,onChange}){
+export function createClinicView(el,{getPatients,getWallet,quote,treat,onChange,photo}){
  const dialog=el('mercenary-clinic'),list=el('clinic-patients'),status=el('clinic-status');
  function refresh(){
   el('clinic-balance').textContent='Fondos disponibles · '+getWallet().balance+' CR';
@@ -15,7 +16,9 @@ export function createClinicView(el,{getPatients,getWallet,quote,treat,onChange}
    health.textContent=patient.hp+'/'+patient.maxHp+' HP';
    meter.max=patient.maxHp;meter.value=patient.hp;meter.setAttribute('aria-label','Salud disponible de '+patient.name);
    note.textContent=offer.ok?'Recuperación completa · +'+offer.missing+' HP':reasons[offer.reason]??'Tratamiento no disponible.';
-   sheet.append(name,health,meter,note);
+   health.className='clinic-health';note.className='clinic-note';
+   const face=photo?.(id);if(face){face.className='clinic-photo';sheet.append(face);}
+   sheet.append(name,health,pulseTrace(patient.hp,patient.maxHp),meter,note);
    if(offer.ok||offer.reason==='funds'){
     const button=document.createElement('button');button.type='button';button.dataset.clinicTreat=id;
     button.textContent='Tratar · '+offer.cost+' CR';button.disabled=!offer.ok;

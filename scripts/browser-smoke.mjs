@@ -543,7 +543,7 @@ try{
  assert.ok(await starterStock.isHidden());
  assert.ok(await liveRack.locator('[data-rack-serial="2"]').evaluate(node=>node===document.activeElement),'closing inspection returns focus to its physical rack unit');
  await liveRack.scrollIntoViewIfNeeded();
- await capture(page,{path:'artifacts/squad-depot-desktop.png'});assert.equal(await page.locator('#stock-list [data-stock-item="mp5"]').count(),0);assert.equal(await page.locator('#stock-list [data-maintain-serial],#stock-list [data-identify-serial]').count(),0);assert.equal(await page.locator('#stock-list [data-rename-serial]').count(),2);
+ await capture(page,{path:'artifacts/squad-depot-desktop.png'});assert.equal(await page.locator('#stock-list [data-stock-item="mp5"]').count(),0);assert.equal(await page.locator('#stock-list [data-maintain-serial]').count(),2,'both worn starting pistols can be repaired');assert.equal(await page.locator('#stock-list [data-identify-serial]').count(),0);assert.equal(await page.locator('#stock-list [data-rename-serial]').count(),2);
  assert.equal(await page.locator('button[data-depot-station="weapons"]').getAttribute('aria-pressed'),'true');
  // The crew's ammunition tag sits on the shelf, over the centre of its station button.
  await page.locator('button[data-depot-station="ammo"]').press('Enter');

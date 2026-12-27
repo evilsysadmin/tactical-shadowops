@@ -146,9 +146,13 @@ export async function assertStagingAccountBrowser(browser){
   await page.clock.setFixedTime(new Date());
   expiredReadAt=await page.evaluate(()=>Math.floor(Date.now()/1000)-1);
   expiredRead=true;expiredRenewalGate=new Promise(resolve=>{releaseExpiredRenewal=resolve;});releaseEvents.length=0;
-  await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
-  await page.waitForFunction(()=>document.documentElement.dataset.sessionCheck==='suspended'&&
-    document.documentElement.dataset.sessionLastFailure==='read-receipt-expired',null,{timeout:5000});
+  // A focus that lands while the periodic check is under way shares that check
+  // and its still valid receipt, so come back to the foreground until it bites.
+  await page.waitForFunction(()=>{
+   const {sessionCheck,sessionLastFailure}=document.documentElement.dataset;
+   if(sessionCheck==='suspended'&&sessionLastFailure==='read-receipt-expired')return true;
+   window.dispatchEvent(new Event('focus'));return false;
+  },null,{timeout:15000,polling:250});
   assert.equal(await page.getByRole('button',{name:'Comprobar ahora'}).count(),0,'automatic recovery is silent while the lease remains locked');
   assert.equal(await page.locator('body').evaluate(el=>el.inert),true);
   assert.ok(await page.locator('#game').isHidden());

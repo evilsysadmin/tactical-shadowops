@@ -75,7 +75,7 @@ export function renderStatusSegments(host,segments){
  const doc=host.ownerDocument;host.replaceChildren();
  segments.forEach(([kind,t],i)=>{
   if(i){const sep=doc.createElement('span');sep.className='status-sep';sep.setAttribute('aria-hidden','true');sep.textContent=' | ';host.append(sep);}
-  const part=doc.createElement('span');part.className='status-'+kind;part.textContent=t;host.append(part);
+  const part=doc.createElement('span');part.className='status-'+kind;part.textContent=t;if(kind==='detection')part.dataset.calm=String(/ 0%$/.test(t));host.append(part);
  });
  host.dataset.alert=segments.find(([k])=>k==='alert')?.[1]?'on':'off';
 }

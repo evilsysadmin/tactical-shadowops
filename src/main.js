@@ -105,6 +105,8 @@ import {REPAIR_SHOPS} from './equipmentMaintenance.js';
 import {openRepairDialog} from './repairDialog.js';
 import {mountCrewPurses} from './crewPurse.js';
 import {damageFigure,slotCondition} from './weaponConditionEffects.js';
+import {jobPlace} from './jobDesk.js';
+import {mountSitePhotos,sitePhoto} from './siteArt.js';
 import {renderServiceFile} from './serviceFile.js';
 import {createArmorPicker} from './armorPicker.js';
 import {confirmUnarmed} from './unarmedDialog.js';
@@ -1110,7 +1112,8 @@ function refreshMercenaryHub(wallet){
   const conditions=document.createElement('small');conditions.className='hub-job-terms';conditions.textContent=['Pago contra entrega','Saqueo permitido',...(copy?.conditions??[])].join(' · ');
   const button=document.createElement('button');button.type='button';button.dataset.hubSide=job.id;button.textContent='Preparar encargo';button.disabled=!!advance;button.onclick=()=>launchHubSide(job.id);
   const communication=document.createElement('details');communication.className='hub-client-communication';const summary=document.createElement('summary');summary.textContent='Mensaje del cliente';const voice=document.createElement('p');voice.textContent=copy?'«'+copy.voice+'»':'';const history=document.createElement('small');history.textContent=copy?.history??'';communication.append(summary,voice,history);
-  const fame=fameElement(wallet,job,document);entry.append(head,title,...(fame?[fame]:[]),brief,conditions,button,communication);const recent=createClientHistory(wallet,job.client,document);if(recent)entry.append(recent);return entry;
+  const fame=fameElement(wallet,job,document);const pay=document.createElement('b');pay.className='hub-job-pay';pay.textContent=job.pay+' CR';const place=sitePhoto(job.scenario);if(place){const shot=document.createElement('figure'),spot=document.createElement('figcaption');shot.className='hub-job-site';spot.textContent=jobPlace(job);shot.append(place,spot);entry.append(shot);}
+  entry.append(head,title,pay,...(fame?[fame]:[]),brief,conditions,button,communication);const recent=createClientHistory(wallet,job.client,document);if(recent)entry.append(recent);return entry;
  }));
 }
 function launchHubSide(id){
@@ -1520,6 +1523,7 @@ const labTitle=document.createElement('strong'),labSub=document.createElement('s
 randomLab.onclick=()=>{let seed=Math.floor(Math.random()*0x100000000);if(seed===scenario.seed)seed=(seed+1)>>>0;navigateScenario(formatLabReference(seed));};
 const randomDatacenter=document.createElement('button');randomDatacenter.type='button';randomDatacenter.id='select-new-datacenter';
 const dcTitle=document.createElement('strong'),dcSub=document.createElement('small');dcTitle.textContent='Nuevo centro de datos procedural';dcSub.textContent='Dos salas de servidores · Pasillos redundantes · Seguridad electrónica';randomDatacenter.append(dcTitle,dcSub);document.querySelector('.mission-options')?.append(randomDatacenter);
+mountSitePhotos(document.querySelector('.mission-options'));
 randomDatacenter.onclick=()=>{let seed=Math.floor(Math.random()*0x100000000);if(seed===scenario.seed)seed=(seed+1)>>>0;navigateScenario(formatDatacenterReference(seed));};
 proceduralLockTargets=[[randomLab,formatLabReference(0)],[randomDatacenter,formatDatacenterReference(0)]];renderScenarioLocks(readEconomy(deploymentStorage()));
 const facilityInput=el('facility-seed'),facilityStatus=el('facility-seed-status');

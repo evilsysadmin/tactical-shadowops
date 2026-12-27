@@ -31,7 +31,7 @@ export function renderServiceFile(host,{service,identity,skills,name,photo,photo
  cover.append(frame,node('strong','file-rank',file.rank),xp);
  if(story?.history)cover.append(node('p','file-story',story.history));
  const body=node('div','file-body'),aptitudes=node('section','file-aptitudes'),head=node('h3','','Aptitudes'),status=node('p','file-status',note);status.setAttribute('role','status');
- head.append(status);if(file.free)head.append(node('small','',file.free+' XP por invertir'));
+ head.append(status);if(file.free&&allowed)head.append(node('small','',file.free+' XP por invertir'));
  aptitudes.append(head,...file.attributes.map(a=>{
   const row=node('div','file-aptitude'),meter=node('span','file-bar'),level=node('i');level.style.width=a.share*100+'%';meter.append(level);meter.setAttribute('aria-hidden','true');row.dataset.attribute=a.id;
   row.append(node('span','file-name',a.name),meter,node('b','',String(a.value)),node('small','',a.effect));

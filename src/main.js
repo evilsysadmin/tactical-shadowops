@@ -598,7 +598,7 @@ function contextActions(index,wx,wy){
  const searchFor=dragPlan?.action==='drop'?dragPlan.guard:body;
  if(searchFor>=0){
   const sp=sim.previewSearch(index,{guard:searchFor});
-  if(sp)out.push({id:'search',label:'Saquear cuerpo',detail:sp.canSelect?'Elegir objetos':detail(sp,sp.ok?'Recoger material':''),ok:sp.ok||sp.canSelect,run:()=>lootBody(index,searchFor)});
+  if(sp)out.push({id:'search',label:'Saquear cuerpo',detail:sp.canSelect?'Elegir objetos':detail(sp,sp.ok?'Recoger material':''),ok:sp.ok||sp.canSelect,run:()=>lootBody(index,searchFor,dragPlan?.action==='drop'?[]:bodies.map(b=>b.i))});
  }
  const dp=sim.previewDisguise(index),wearFor=dragPlan?.action==='drop'?dragPlan.guard:body;
  if(dp&&wearFor>=0){const g=s.guards[wearFor],mine=dp.guard===wearFor;
@@ -1737,9 +1737,10 @@ function screenBox(points){
  return {x:(Math.min(...xs)+Math.max(...xs))/2,top:Math.min(...ys)-half,bottom:Math.max(...ys)+half};
 }
 // With several bodies at hand the player chooses; with one it opens at once.
-function lootBody(index=sim.state.selected,guard=undefined){
+// Pointing at a body already says which, unless others lie on the same spot.
+function lootBody(index=sim.state.selected,guard=undefined,spot=null){
  if(briefing||sim.state.phase!=='active')return;
- const bodies=sim.state.agents[index]?bodiesInReach(sim,index):[],turns=sim.state.mode==='turns';
+ const bodies=(sim.state.agents[index]?bodiesInReach(sim,index):[]).filter(b=>!spot||spot.includes(b.index)),turns=sim.state.mode==='turns';
  if(!needsBodyChoice(bodies)||guard!==undefined&&!bodies.some(b=>b.index===guard)){openBodyLoot(index,guard);return;}
  clearPreview();if(!turns){sim.state.paused=true;sync();}
  bodyPicker.open(bodies,{art:g=>rivalFigure(g,true),at:screenBox(bodies.map(b=>b.guard)),pick:i=>openBodyLoot(index,i)});

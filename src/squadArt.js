@@ -3,17 +3,29 @@ import {walkAtlasFrames,walkPhase} from './directionalWalk.js';
 import {createDirectionalArtLoader} from './directionalArtLoading.js';
 import {activeWeapon} from './loadout.js';
 import {heldFrame} from './heldWeapon.js';
-// The founders as their portraits show them, in worn field clothes. The hands
+import {recruitmentContacts} from './mercenaryRecruitment.js';
+import {campaignServiceIdentity} from './campaignIdentity.js';
+// The crew as their portraits show them, in worn field clothes. The hands
 // are drawn empty: the weapon each one really carries goes over the figure.
 // The sheets ship with the game; older art only stands in until they load.
-export const SQUAD_ART=Object.freeze(['vega','echo']);
+const FOUNDERS=['vega','echo'];
+export const SQUAD_ART=Object.freeze([...FOUNDERS,...recruitmentContacts.map(row=>row.id)]);
+// Whose figure to draw: a hired mercenary looks like themselves whatever seat
+// they fill; an unnamed replacement borrows the look of the seat.
+export function squadArtKey(agent){
+ const id=campaignServiceIdentity(agent),hired=id?.startsWith('merc-')?id.slice(5):null;
+ return hired&&SQUAD_ART.includes(hired)?hired:agent?.name==='Echo'?'echo':'vega';
+}
+// The founders' portraits are published elsewhere; everyone else's ships here.
+export const portraitUrl=(key,root=(import.meta.env?.BASE_URL||'/')+'art/crew')=>!SQUAD_ART.includes(key)||FOUNDERS.includes(key)?null:root+'/'+key+'_portrait.webp';
 const SHEETS=Object.freeze({idle:'_idle_8',walk:'_walk_8x4',crouch:'_crouch_8',down:'_down'});
 export function squadArtTargets(root=(import.meta.env?.BASE_URL||'/')+'art/crew'){
  return SQUAD_ART.flatMap(key=>Object.entries(SHEETS).map(([pose,file])=>({key:key+'-'+pose,url:root+'/'+key+file+'.webp'})));
 }
 export const squadFrames=(w,h)=>w===512&&h===512?[{name:'down',x:0,y:0,w,h}]:w===h*2?idleAtlasFrames(w,h):walkAtlasFrames(w,h);
-export function loadSquadArt(scene,loaded,ImageClass=globalThis.Image){
- return createDirectionalArtLoader(scene,{targets:squadArtTargets(),loaded,prefix:'premium-crew-',framesFor:squadFrames,keysForSquad:()=>squadArtTargets().map(t=>t.key),ImageClass});
+export const squadKeys=agents=>new Set((agents??[]).map(squadArtKey).flatMap(key=>Object.keys(SHEETS).map(pose=>key+'-'+pose)));
+export function loadSquadArt(scene,loaded,agents=[],ImageClass=globalThis.Image){
+ return createDirectionalArtLoader(scene,{targets:squadArtTargets(),loaded,prefix:'premium-crew-',framesFor:squadFrames,keysForSquad:squadKeys,agents,ImageClass});
 }
 // `fall` runs from 0 to 1 while someone drops; the lying drawing takes over
 // halfway, mirrored to the side they were facing.

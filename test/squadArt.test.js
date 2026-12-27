@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {existsSync} from 'node:fs';
-import {SQUAD_ART,squadArtTargets,squadFrames,squadPose,squadWeapon,squadGrip} from '../src/squadArt.js';
+import {SQUAD_ART,squadArtTargets,squadFrames,squadPose,squadWeapon,squadGrip,squadArtKey,squadKeys,portraitUrl} from '../src/squadArt.js';
 import {actorPose} from '../src/sprites.js';
 import {makeLoadout,configureWeapon} from '../src/loadout.js';
 
@@ -11,6 +11,13 @@ test('every crew sheet ships with the game',()=>{
  for(const {url} of squadArtTargets('public/art/crew'))assert.equal(existsSync(new URL('../'+url,import.meta.url)),true,url);
  assert.equal(squadFrames(2048,1024).length,8);assert.equal(squadFrames(1536,3072).length,32);
  assert.deepEqual(squadFrames(512,512),[{name:'down',x:0,y:0,w:512,h:512}]);
+});
+test('a hired mercenary keeps their own figure and photo in either seat',()=>{
+ for(const name of ['Vega','Echo'])assert.equal(squadArtKey({name,serviceId:'merc-brick'}),'brick');
+ assert.equal(squadArtKey({name:'Vega'}),'vega');assert.equal(squadArtKey({name:'Echo',serviceId:'op-echo-2'}),'echo');
+ assert.deepEqual([...squadKeys([{name:'Vega',serviceId:'merc-lince'},{name:'Echo'}])].filter(k=>k.endsWith('-idle')),['lince-idle','echo-idle']);
+ for(const key of SQUAD_ART)if(portraitUrl(key))assert.equal(existsSync(new URL('../'+portraitUrl(key,'public/art/crew'),import.meta.url)),true,key);
+ assert.equal(portraitUrl('vega'),null);
 });
 test('one person keeps the same art standing, walking, crouching, aiming and down',()=>{
  const a={name:'Vega',hp:100,stride:.375},art=(p,moving=false,shooting=false)=>squadPose('vega',actorPose(p,Math.PI,moving,shooting),Math.PI,p.stride,all,{down:p.hp===0});

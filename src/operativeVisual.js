@@ -1,10 +1,11 @@
+import {operativeCallsign} from './campaignIdentity.js';
 const accents=[0x89e5d6,0x9abfe9];
 const colors=['#c5f5e9','#c7dffb'];
 export function operativeVisual(index,selected,agent){
  const active=Boolean(selected),down=Boolean(agent.downed)||agent.hp<=0;
  const status=down?' · ABATIDO':agent.waiting?' · LISTO':agent.holdAt?' · ESPERA':'';
  return {
-  label:agent.name.toUpperCase()+status,
+  label:operativeCallsign(agent).toUpperCase()+status,
   textColor:down?'#efb4ad':active?colors[index]??'#e4f1ed':'#b3c2c6',
   alpha:active||down||agent.waiting||agent.holdAt?1:.78,
   ringColor:accents[index]??0xe0f8e4,
@@ -14,17 +15,23 @@ export function operativeVisual(index,selected,agent){
 }
 // Field nameplates use the interface face over a translucent plate.
 export const NAMEPLATE_STYLE=Object.freeze({fontFamily:'"Noto Sans","Segoe UI",system-ui,sans-serif',fontStyle:'bold',fontSize:'10px',letterSpacing:1,color:'#e4f1ed',backgroundColor:'rgba(9,17,22,.78)',padding:{x:5,y:2}});
+// Where a standing figure touches the floor, below the point it stands on.
+export const FEET=18;
+// Lettering keeps its reading size as the camera closes in.
+export const nameplateScale=zoom=>zoom>1.25?1.25/zoom:1;
 export function drawOperativeSelection(gfx,x,y,style,selected,glow=.5){
- // Small identity arc for teammates; a complete, brighter ring for selection,
- // over a soft halo that breathes with `glow` (0..1, fixed for reduced motion).
+ // On the floor around the feet, so it never crosses the figure. An arc for
+ // teammates; a complete, brighter ring for selection, over a soft halo that
+ // breathes with `glow` (0..1, fixed for reduced motion).
+ const y0=y+FEET;
  if(selected){
-  gfx.lineStyle(7,style.ringColor,.08+.1*glow);gfx.strokeCircle(x,y,21);
-  gfx.lineStyle(style.ringWidth,style.ringColor,style.ringAlpha);gfx.strokeCircle(x,y,21);
+  gfx.lineStyle(7,style.ringColor,.08+.1*glow);gfx.strokeEllipse(x,y0,44,21);
+  gfx.lineStyle(style.ringWidth,style.ringColor,style.ringAlpha);gfx.strokeEllipse(x,y0,44,21);
   return;
  }
  gfx.lineStyle(style.ringWidth,style.ringColor,style.ringAlpha);
  gfx.beginPath();
- gfx.arc(x,y,21,Math.PI*.22,Math.PI*.78,false);
+ for(let i=0;i<=12;i++){const a=Math.PI*(.16+.68*i/12),px=x+Math.cos(a)*22,py=y0+Math.sin(a)*10.5;if(i)gfx.lineTo(px,py);else gfx.moveTo(px,py);}
  gfx.strokePath();
 }
 

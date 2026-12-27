@@ -2693,6 +2693,7 @@ try{
    if(await prepareButton.isVisible())await activate(prepareButton);
    const seat=companyPage.locator('#company-seat-0');
    await seat.selectOption('merc-marea');
+   assert.equal(await companyPage.locator('#briefing-0 .op-head strong').textContent(),'Marea','the file shows who takes the seat');
    assert.equal(await companyPage.locator('#company-seat-1 option[value="merc-marea"]').evaluate(option=>option.disabled),true);
    assert.equal(await companyPage.evaluate(key=>JSON.parse(localStorage.getItem(key)).issued,key),0);
    await activate(companyPage.locator('#deploy-squad'));

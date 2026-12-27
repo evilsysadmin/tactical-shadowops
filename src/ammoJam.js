@@ -62,7 +62,8 @@ export function slotRoundsByQuality(slot){
  return out;
 }
 // Deterministic per mission seed and round ordinal; a roll is 0..100.
-export function jamOccurs(quality,seed,ordinal){
- const q=ammoQuality(quality);
- return !!q&&gameShotRoll(seed>>>0,ordinal,3)<q.incidentChance*100;
+// A neglected gun adds its own chance, whatever it is loaded with.
+export function jamOccurs(quality,seed,ordinal,extra=0){
+ const chance=(ammoQuality(quality)?.incidentChance??0)*100+extra;
+ return chance>0&&gameShotRoll(seed>>>0,ordinal,3)<chance;
 }

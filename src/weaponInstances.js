@@ -1,3 +1,4 @@
+import {STARTER_WEAPON} from './loadout.js';
 import {validLootAppearanceSeed} from './lootAppearance.js';
 import {validWeaponNickname} from './weaponNickname.js';
 import {validWeaponTag} from './weaponTag.js';
@@ -41,12 +42,14 @@ export function validateWeaponInstances(counts,ledger){
  }
  return [...expected.values()].every(n=>n===0);
 }
+// The crew starts with pocket pistols that have seen better days.
+export const STARTER_CONDITION=Object.freeze([66,58]);
 export function initializeWeaponInstances(counts,existing){
  const entries=countEntries(counts);
  if(!entries)return {ok:false,reason:'invalid-stock'};
  if(existing!==undefined)return validateWeaponInstances(counts,existing)?{ok:true,ledger:existing}:{ok:false,reason:'invalid-ledger'};
  const items=[];
- for(const [model,n] of entries)for(let i=0;i<n;i++)items.push({serial:items.length+1,model,condition:100});
+ for(const [model,n] of entries)for(let i=0;i<n;i++)items.push({serial:items.length+1,model,condition:model===STARTER_WEAPON.id?STARTER_CONDITION[i%STARTER_CONDITION.length]:100});
  return {ok:true,ledger:{version:1,nextSerial:items.length+1,items}};
 }
 export function wearWeaponInstance(counts,ledger,serial,expectedCondition,loss){

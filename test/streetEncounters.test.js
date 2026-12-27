@@ -48,7 +48,7 @@ test('street rivals carry hierro in poor condition; only an armed lieutenant car
    assert.equal(p.inventory.medkits,1);assert.equal(p.inventory.keycards,1);
    if(streetLieutenantArmed(i,seed)){
     armed++;assert.ok(modelOf(p)==='beretta-81');
-    assert.equal(condition,streetEquipmentCondition(i,'lieutenant',seed));assert.ok(condition>=80);
+    assert.equal(condition,streetEquipmentCondition(i,'lieutenant',seed));assert.ok(condition>=68&&condition<=80,'good hierro, never new');
    }else{
     assert.ok(STREET_WEAPON_IDS.includes(modelOf(p)));
     assert.ok(condition>=STREET_LIEUTENANT_HIERRO.min&&condition<=STREET_LIEUTENANT_HIERRO.max&&condition<80);
@@ -57,7 +57,7 @@ test('street rivals carry hierro in poor condition; only an armed lieutenant car
    const band=STREET_CONDITION[p.profile.id];
    assert.equal(condition,streetEquipmentCondition(i,p.profile.id,seed));
    assert.ok(condition>=band.min&&condition<=band.max);
-   assert.ok(STREET_WEAPON_IDS.includes(modelOf(p))&&modelOf(p)!=='star-bm');assert.ok(condition<80,'street weapons are at best used');
+   assert.ok(STREET_WEAPON_IDS.includes(modelOf(p))&&modelOf(p)!=='star-bm');assert.ok(condition<60,'nobody on the street looks after a gun');
    assert.equal(p.inventory.medkits,0);assert.equal(p.inventory.keycards,0);
    assert.ok(p.inventory.rounds<12);
   }

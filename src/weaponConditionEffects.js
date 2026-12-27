@@ -1,0 +1,27 @@
+// What neglect costs in a fight. Fictional game balance, not gunsmithing.
+// From "Operativo" (80) up a gun works as designed; below, every point lost
+// means a wider shot, a weaker hit and more jams, for the squad and for rivals.
+export const CONDITION_COST=Object.freeze({sound:80,hit:30,damage:.3,jam:22});
+const NONE=Object.freeze({hit:0,damage:1,jam:0});
+const valid=n=>Number.isSafeInteger(n)&&n>=0&&n<=100;
+// A gun without a recorded condition (older saves) keeps working as before.
+export function conditionEffects(condition){
+ if(!valid(condition)||condition>=CONDITION_COST.sound)return NONE;
+ const worn=(CONDITION_COST.sound-condition)/CONDITION_COST.sound;
+ return {hit:Math.round(CONDITION_COST.hit*worn),damage:+(1-CONDITION_COST.damage*worn).toFixed(3),jam:+(CONDITION_COST.jam*worn*worn).toFixed(1)};
+}
+// The gun in hand: a picked-up one brings its own condition.
+export const slotCondition=slot=>slot?.lootWeapon?slot.lootWeapon.condition:slot?.condition;
+export function guardGunCondition(guard){
+ const inventory=guard?.inventory,item=inventory?.equipment?.find?.(e=>e?.group==='weapons'&&e.quantity>0);
+ return item?inventory.weaponConditions?.[item.id]?.[0]:undefined;
+}
+export function conditionEffectText(condition){
+ const fx=conditionEffects(condition);
+ return fx===NONE||!fx.hit?'':'−'+fx.hit+' acierto · −'+Math.round((1-fx.damage)*100)+' % daño · se encasquilla '+String(fx.jam).replace('.',',')+' %';
+}
+// Going through a body you only get an impression; the figure needs analysis.
+export function conditionImpression(condition){
+ if(!valid(condition))return '';
+ return condition<25?'Hecha polvo':condition<50?'Muy castigada':condition<70?'Usada, pero entera':condition<90?'Bien cuidada':'Como nueva';
+}

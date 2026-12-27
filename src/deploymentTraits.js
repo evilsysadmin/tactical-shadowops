@@ -16,7 +16,9 @@ export function stampDeploymentTraits(sim,wallet,run){
  for(const agent of sim.state.agents)for(const key of ['primary','secondary']){
   const slot=agent.loadout?.slots?.[key],unit=bySerial.get(binding.assignments?.[agent.name]?.[key]);
   if(!slot)continue;
-  delete slot.traits;
+  delete slot.traits;delete slot.condition;
+  // How well kept the exact unit is decides how it shoots, analysed or not.
+  if(unit&&slot.weapon===unit.model&&Number.isSafeInteger(unit.condition))slot.condition=unit.condition;
   if(!unit||slot.weapon!==unit.model||!validWeaponTraits(unit.traits??[])||!unit.traits?.length)continue;
   slot.traits=[...unit.traits];stamped++;
   const capacity=applyWeaponTraits(weaponDefinition(slot.weapon),slot.traits)?.capacity;

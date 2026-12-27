@@ -466,8 +466,8 @@ try{
  assert.ok(await starterStock.locator('figcaption').isHidden());
  await starterStock.locator('summary.depot-item-face').click();
  assert.ok(await starterStock.locator('.depot-record').isVisible());
- assert.match(await starterStock.locator('.depot-record').textContent(),/#1 · 100\/100 · Operativo/);
- assert.match(await starterStock.locator('.depot-record').textContent(),/#2 · 100\/100 · Operativo/);
+ assert.match(await starterStock.locator('.depot-record').textContent(),/#1 · 66\/100 · Usado/);
+ assert.match(await starterStock.locator('.depot-record').textContent(),/#2 · 58\/100 · Usado/);
  await starterStock.locator('summary.depot-item-face').click();
  await page.locator('.depot-list-toggle').click();
  const stockViewport=page.viewportSize();
@@ -543,7 +543,7 @@ try{
  assert.ok(await starterStock.isHidden());
  assert.ok(await liveRack.locator('[data-rack-serial="2"]').evaluate(node=>node===document.activeElement),'closing inspection returns focus to its physical rack unit');
  await liveRack.scrollIntoViewIfNeeded();
- await capture(page,{path:'artifacts/squad-depot-desktop.png'});assert.equal(await page.locator('#stock-list [data-stock-item="mp5"]').count(),0);assert.equal(await page.locator('#stock-list [data-maintain-serial],#stock-list [data-identify-serial]').count(),0);assert.equal(await page.locator('#stock-list [data-rename-serial]').count(),2);
+ await capture(page,{path:'artifacts/squad-depot-desktop.png'});assert.equal(await page.locator('#stock-list [data-stock-item="mp5"]').count(),0);assert.equal(await page.locator('#stock-list [data-maintain-serial]').count(),2,'both worn starting pistols can be repaired');assert.equal(await page.locator('#stock-list [data-identify-serial]').count(),0);assert.equal(await page.locator('#stock-list [data-rename-serial]').count(),2);
  assert.equal(await page.locator('button[data-depot-station="weapons"]').getAttribute('aria-pressed'),'true');
  // The crew's ammunition tag sits on the shelf, over the centre of its station button.
  await page.locator('button[data-depot-station="ammo"]').press('Enter');
@@ -778,7 +778,11 @@ try{
  assert.equal(await page.locator('#undo').isVisible(),true);assert.equal(await page.locator('#undo').isDisabled(),true);
  assert.equal(await page.locator('#end-turn-top').isEnabled(),true);
  // The only playable mode is turn-based; retain shared camera/layout coverage.
- await page.locator('#restart').click();await deploy();
+ await page.locator('#restart').click();
+ // Nexo sells used guns and wear now costs damage: the combat checks below
+ // measure nominal figures, so the squad fires sound ones from here on.
+ await page.evaluate(()=>{const key='tactical-shadowops:economy:v1',wallet=JSON.parse(localStorage.getItem(key));for(const item of wallet.weaponInstances.items)item.condition=100;localStorage.setItem(key,JSON.stringify(wallet));});
+ await deploy();
  assert.equal(await page.locator('body').getAttribute('data-mode'),'turns');
  assert.equal(await page.locator('#mode-realtime').count(),0);
  assert.equal(await page.locator('#unit-hp-0').getAttribute('max'),'100');

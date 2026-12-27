@@ -39,7 +39,7 @@ test('repairing at Nexo to resell is never a business',()=>{
 test('the debit and the new condition share one write, and the crew repairs with its best hand',()=>{
  const data=new Map(),storage={getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v)};
  const initial=readEconomy(storage),serial=initial.weaponInstances.items[0].serial;
- const worn=wearWeaponInstance(initial.equipmentUnits.weapons,initial.weaponInstances,serial,100,80).ledger;
+ const worn=wearWeaponInstance(initial.equipmentUnits.weapons,initial.weaponInstances,serial,66,46).ledger;
  storage.setItem(ECONOMY_KEY,JSON.stringify({version:1,starterWalletRepaired:true,...initial,weaponInstances:worn}));
  const blocked={getItem:storage.getItem,setItem(){throw Error('quota')}},cost=maintenanceQuote(readEconomy(storage),serial,{shop:'crew'}).cost;
  assert.equal(maintainEquipmentUnit(blocked,serial,20,{shop:'crew'}).accepted,false);assert.equal(readEconomy(storage).weaponInstances.items[0].condition,20);

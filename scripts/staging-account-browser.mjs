@@ -11,13 +11,23 @@ async function waitForLaunch(page,predicate,timeout=30000){
  for(;;){
   const value=await page.evaluate(()=>document.documentElement.dataset.launch).catch(()=>undefined);
   if(value!==undefined&&predicate(new URLSearchParams(value)))return;
-  if(Date.now()>end)throw new Error('navigation state never matched: '+value+' url='+page.url()+' ready='+(await page.evaluate(()=>document.documentElement.dataset.tacticalReady+'/'+document.documentElement.dataset.sessionCheck).catch(()=>'?')));
+  if(Date.now()>end){
+   const state=await page.evaluate(()=>{
+    const {tacticalReady,sessionCheck,sessionDiagnostic}=document.documentElement.dataset;
+    return {tacticalReady,sessionCheck,sessionDiagnostic};
+   }).catch(()=>({}));
+   throw new Error('navigation state never matched: '+value+' url='+page.url()+' state='+JSON.stringify(state));
+  }
   await page.waitForTimeout(100);
  }
 }
 export async function assertStagingAccountBrowser(browser){
  const ctx=await browser.newContext({viewport:{width:1280,height:900}});
  let subject=a,available=true,first=true,releaseRead,cloudEnabled=false,denyRenewal=false,loads=0,writes=0;
+ // A synthetic issuer shares the simulated browser clock. Otherwise a frozen
+ // page Date and a slow runner can manufacture an invalid >125s lease.
+ let fixtureNow=null;
+ const fixtureSeconds=()=>Math.floor((fixtureNow??Date.now())/1000);
  const running=process.env.GITHUB_SHA,versioned=/^[a-f0-9]{40}$/.test(running||'');
  let published=running,needsRenewal=false,expiredRead=false;const releaseEvents=[];
  let releaseExpiredRenewal=()=>{},expiredRenewalGate,expiredReadAt;
@@ -40,7 +50,7 @@ export async function assertStagingAccountBrowser(browser){
     if(needsRenewal&&route.request().method()==='GET'){await route.fulfill({status:401,json:{error:'expired'}});return;}
     if(route.request().method()==='POST'){assert.equal(route.request().postDataJSON().token,'synthetic-renewal-token');needsRenewal=false;if(expiredRead){await expiredRenewalGate;expiredRead=false;}releaseEvents.push('session-renewed');}
     if(first){first=false;await gate;}
-    await route.fulfill(available?{json:{identity:'tactical',subject,expires_at:Math.floor(Date.now()/1000)+110,...(cloudEnabled?{cloud_save:true}:{})}}:{status:503,json:{error:'unavailable'}});
+    await route.fulfill(available?{json:{identity:'tactical',subject,expires_at:fixtureSeconds()+110,...(cloudEnabled?{cloud_save:true}:{})}}:{status:503,json:{error:'unavailable'}});
     return;
    }
    if(url.pathname==='/release.json'){
@@ -72,6 +82,10 @@ export async function assertStagingAccountBrowser(browser){
    catch{await route.fulfill({status:404,body:''});}
   });
   const page=await ctx.newPage();
+  const setFixtureTime=async ms=>{
+   fixtureNow=ms;
+   await page.clock.setFixedTime(new Date(ms));
+  };
   await page.addInitScript(({economy})=>{if(localStorage.getItem(economy)===null)localStorage.setItem(economy,'legacy-must-not-be-claimed');},{economy});
   await page.goto(host+'/',{waitUntil:'domcontentloaded'});
   assert.equal(await page.locator('body').evaluate(el=>el.inert),true);
@@ -84,7 +98,7 @@ export async function assertStagingAccountBrowser(browser){
    assert.ok(await page.locator('#release-notice').isHidden());
    published=running==='f'.repeat(40)?'e'.repeat(40):'f'.repeat(40);
    releaseEvents.length=0;
-   await page.clock.setFixedTime(new Date(Date.now()+16000));
+   await setFixtureTime(Date.now()+16000);
    await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
    await page.locator('#release-notice').waitFor({state:'visible',timeout:15000});
    assert.equal(await page.locator('html').getAttribute('data-published-sha'),published);
@@ -94,18 +108,18 @@ export async function assertStagingAccountBrowser(browser){
    // Android may restore a suspended document with pageshow instead of focus.
    const resumed=running==='d'.repeat(40)?'c'.repeat(40):'d'.repeat(40);
    published=resumed;needsRenewal=true;releaseEvents.length=0;
-   await page.clock.setFixedTime(new Date(Date.now()+32000));
+   await setFixtureTime(Date.now()+32000);
    await page.evaluate(()=>window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true})));
    await page.locator('#release-notice').waitFor({state:'visible',timeout:15000});
    assert.equal(await page.locator('html').getAttribute('data-published-sha'),resumed);
    assert.ok(releaseEvents.includes('central-renew')&&releaseEvents.indexOf('session-renewed')>=0&&releaseEvents.indexOf('session-renewed')<releaseEvents.indexOf('release'),'resumed release check follows actual session renewal');
    await page.locator('#release-notice').getByRole('button',{name:'Más tarde'}).click();
    published=running;releaseEvents.length=0;
-   await page.clock.setFixedTime(new Date(Date.now()+48000));
+   await setFixtureTime(Date.now()+48000);
    await page.evaluate(()=>window.dispatchEvent(new Event('online')));
    await page.waitForFunction(()=>document.documentElement.dataset.releaseCheck==='current');
    assert.ok(releaseEvents.indexOf('session')>=0&&releaseEvents.indexOf('session')<releaseEvents.indexOf('release'));
-   await page.clock.setFixedTime(new Date());
+   await setFixtureTime(Date.now());
   }
   // A map switch must renew an expired edge cookie before document navigation.
   // The account-scoped wallet and selected URL must survive the reload.
@@ -139,7 +153,7 @@ export async function assertStagingAccountBrowser(browser){
   await page.evaluate(()=>{window.__tacticalSessionContinuity='same-document';});
   // A stale 200 receipt is not a valid lease or a permanent logout.
   // Earlier release tests freeze the browser clock; use the client clock, not the runner clock.
-  await page.clock.setFixedTime(new Date());
+  await setFixtureTime(Date.now());
   expiredReadAt=await page.evaluate(()=>Math.floor(Date.now()/1000)-1);
   expiredRead=true;expiredRenewalGate=new Promise(resolve=>{releaseExpiredRenewal=resolve;});releaseEvents.length=0;
   await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
@@ -159,7 +173,7 @@ export async function assertStagingAccountBrowser(browser){
   await page.waitForFunction(()=>document.documentElement.dataset.sessionCheck==='retrying');
   assert.ok(await page.locator('#game').isVisible());
   const expiry=Number(await page.locator('html').getAttribute('data-session-expires-at'));
-  await page.clock.setFixedTime(new Date(expiry*1000+1000));
+  await setFixtureTime(expiry*1000+1000);
   await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
   await page.getByRole('heading',{name:'No se ha podido verificar la sesión'}).waitFor({state:'visible'});
   assert.equal(await page.locator('body').evaluate(el=>el.inert),true);
@@ -167,7 +181,7 @@ export async function assertStagingAccountBrowser(browser){
   const pausedPhase=await page.locator('#mission-phase').textContent();
   await page.evaluate(()=>window.dispatchEvent(new KeyboardEvent('keydown',{code:'Space',bubbles:true})));
   assert.equal(await page.locator('#mission-phase').textContent(),pausedPhase);
-  await page.clock.setFixedTime(new Date());
+  await setFixtureTime(Date.now());
   available=true;
   // Automatic retry may restore the session while Playwright is trying to
   // click the manual retry button. Both are legitimate recovery paths.
@@ -188,9 +202,8 @@ export async function assertStagingAccountBrowser(browser){
   assert.equal(firstWallet.version,1);
   assert.equal(await page.evaluate(key=>localStorage.getItem(key),economy),'legacy-must-not-be-claimed');
   await page.evaluate(({key,value})=>localStorage.setItem(key,JSON.stringify({...value,balance:987})),{key:key(a),value:firstWallet});
-  // Receipts are issued with the runner's clock and may outlive the browser's by
-  // 15 seconds at most; a clock frozen earlier would reject them on a slow runner.
-  const syncedReload=async()=>{await page.clock.setFixedTime(new Date());await page.reload({waitUntil:'domcontentloaded'});};
+  // The issuer and browser now share frozen time; reset both before reloading.
+  const syncedReload=async()=>{await setFixtureTime(Date.now());await page.reload({waitUntil:'domcontentloaded'});};
   subject=b;
   await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
   await page.getByRole('heading',{name:'Sesión de Tactical no disponible'}).waitFor({state:'visible'});

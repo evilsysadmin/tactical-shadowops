@@ -36,7 +36,12 @@ export function drawCombatFx(g,shots,S,now,reduced=false){
   const len=Math.hypot(bx-ax,by-ay);if(!len)continue;
   const dx=(bx-ax)/len,dy=(by-ay)/len,muzzle=Math.min(14,len*.35),mx=ax+dx*muzzle,my=ay+dy*muzzle;
   const color=shot.hostile?0xffa07a:shot.reaction?0xaed2fa:0xffdf9c;
-  if(flash>0){g.fillStyle(0xffbc6a,.3*flash);g.fillCircle(mx,my,7);g.fillStyle(0xfff0c6,.95*flash);g.fillCircle(mx,my,3);}
+  if(flash>0){
+   g.fillStyle(0xffbc6a,.3*flash);g.fillCircle(mx,my,9);
+   // A tongue of fire ahead and two short ones aside, never the same twice.
+   if(!reduced){const reach=(11+(shot.id*7)%6)*flash;for(const [turn,length] of [[0,reach],[.75,reach*.5],[-.75,reach*.5]]){const c=Math.cos(turn),s=Math.sin(turn),ux=dx*c-dy*s,uy=dx*s+dy*c;g.fillStyle(0xffd685,.85*flash);g.fillTriangle(mx-uy*2.2,my+ux*2.2,mx+uy*2.2,my-ux*2.2,mx+ux*length,my+uy*length);}}
+   g.fillStyle(0xfff0c6,.95*flash);g.fillCircle(mx,my,3);
+  }
   if(tracerAlpha>0){
    const x1=lerp(mx,bx,tail),y1=lerp(my,by,tail),x2=lerp(mx,bx,head),y2=lerp(my,by,head);
    if(!reduced){g.lineStyle(5,color,.18*tracerAlpha);g.lineBetween(x1,y1,x2,y2);}
@@ -53,18 +58,21 @@ export function drawCombatFx(g,shots,S,now,reduced=false){
 
 // Sample actual committed shot events against stable actor indexes; presentation only.
 export function actorCombatFrame(shots,index,hostile,now,reduced=false){
- let recoil=0,hit=0,fall=null,dx=0,dy=0,shooting=false;
+ let recoil=0,hit=0,fall=null,dx=0,dy=0,tilt=0,shooting=false;
  for(const shot of shots){
   const age=Math.max(0,now-shot.born),vx=shot.to.x-shot.from.x,vy=shot.to.y-shot.from.y,len=Math.hypot(vx,vy)||1;
   if(shot.hostile===hostile&&shot.sourceIndex===index&&age<.18){
    shooting=true;const k=Math.max(0,1-age/.16);recoil=Math.max(recoil,k);
-   if(!reduced){dx-=vx/len*k*3;dy-=vy/len*k*3;}
+   // The shoulder takes the shot: a kick back and the head after it.
+   if(!reduced){dx-=vx/len*k*4;dy-=vy/len*k*3;tilt-=vx/len*k*.07;}
   }
   if(shot.hostile!==hostile&&shot.targetIndex===index&&shot.actualDamage>0){
    const t=Math.max(0,age-FLIGHT),k=age<FLIGHT?0:Math.max(0,1-t/.22);hit=Math.max(hit,k);
-   if(!reduced){dx+=vx/len*k*3;dy+=vy/len*k*3;}
+   // Whoever is hit staggers away from it, harder the worse it was.
+   const force=Math.min(1.5,.7+shot.actualDamage/60);
+   if(!reduced){dx+=vx/len*k*5*force;dy+=vy/len*k*3*force;tilt+=(vx/len||.4)*k*k*.24*force;}
    if(shot.downed)fall=reduced?1:Math.min(1,t/.28);
   }
  }
- return {shooting,recoil,hit,fall,dx,dy};
+ return {shooting,recoil,hit,fall,dx,dy,tilt};
 }

@@ -19,7 +19,7 @@ export function kitBelts(agents,wallet,assignments,names){
    vest:vests.find(v=>v.seat===seat)?.id??null,supplies:[['medkit','Botiquín',a.loadout.medkits??0],['smoke','Humo',a.smokes??0],['lure','Señuelo',a.lures??0]]}))};
 }
 const node=(tag,cls='',text='')=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!=='')n.textContent=text;return n;};
-function weaponPicture(weapon){
+export function weaponPicture(weapon){
  const {unit}=weapon,sprite=node('span','kit-weapon depot-rack-sprite');sprite.setAttribute('aria-hidden','true');
  mountRackDisplayArt(sprite,rackVisualIdentity(unit.model),ownedAppearanceSeed(unit),unit.serviceRecord?.uses??0);return sprite;
 }

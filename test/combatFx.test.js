@@ -59,3 +59,10 @@ test('only hostile shots that really hurt the squad drive hit feedback',async()=
  assert.equal(fx.capture([shot],0).length,1);
  assert.equal(fx.capture([shot],.1).length,0,'a shot is fresh only once');
 });
+
+test('whoever is hit staggers away from the shot and the shooter rocks back, unless motion is reduced',()=>{
+ const shot={id:1,hostile:true,sourceIndex:0,targetIndex:0,from:{x:1,y:1},to:{x:4,y:1},actualDamage:40,born:0};
+ const hurt=actorCombatFrame([shot],0,false,.1),shooter=actorCombatFrame([shot],0,true,.02),calm=actorCombatFrame([shot],0,false,.1,true);
+ assert.ok(hurt.dx>0&&hurt.tilt>0);assert.ok(shooter.dx<0&&shooter.tilt<0);assert.equal(calm.tilt,0);assert.equal(calm.dx,0);
+ assert.equal(actorCombatFrame([shot],0,false,1).tilt,0);
+});

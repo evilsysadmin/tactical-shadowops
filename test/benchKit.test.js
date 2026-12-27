@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {makeSim,MAP} from '../src/sim.js';
 import {initializeWeaponInstances} from '../src/weaponInstances.js';
 import {restoreFiniteDeployment,captureDeployment} from '../src/deploymentLoadout.js';
-import {weaponHolder,mountPlan,mountOnWeapon,giveWeapon} from '../src/benchKit.js';
+import {weaponHolder,mountPlan,mountOnWeapon,giveWeapon,stowWeapon} from '../src/benchKit.js';
 
 function setup(weapons,choices,accessories={}){
  const sim=makeSim(MAP,{mode:'turns'});sim.standby?.();
@@ -49,4 +49,17 @@ test('a mounted part follows the exact weapon and can be taken off',()=>{
  assert.equal(mountPlan(sim,wallet,other,'optic').reason,'stock');
  assert.equal(mountOnWeapon(sim,wallet,mine,null).ok,true);
  assert.equal(mountPlan(sim,wallet,other,'optic').ok,true);
+});
+test('the place can be chosen: a pistol in front or at the hip, a long gun only in front',()=>{
+ const {sim,wallet,serial}=setup({mp5:1,usp:1,p226:1,glock17:1},{Vega:{primary:'mp5',secondary:'usp'},Echo:{primary:'p226'}});
+ assert.equal(giveWeapon(sim,wallet,0,serial('glock17'),'secondary').ok,true);assert.deepEqual(held(sim)[0],['mp5','glock17']);clean(sim,wallet);
+ assert.equal(giveWeapon(sim,wallet,0,serial('glock17'),'secondary').reason,'unchanged');
+ assert.equal(giveWeapon(sim,wallet,0,serial('glock17'),'primary').ok,true);assert.deepEqual(held(sim)[0],['glock17',null]);clean(sim,wallet);
+ assert.equal(giveWeapon(sim,wallet,0,serial('usp'),'secondary').reason,'slot','one handgun each');
+ assert.equal(giveWeapon(sim,wallet,0,serial('mp5'),'secondary').reason,'slot');assert.deepEqual(held(sim)[0],['glock17',null]);
+});
+test('only the second gun goes back on the shelf',()=>{
+ const {sim,wallet,serial}=setup({mp5:1,usp:1,p226:1},{Vega:{primary:'mp5',secondary:'usp'},Echo:{primary:'p226'}});
+ assert.equal(stowWeapon(sim,wallet,0,'primary').reason,'last-weapon');assert.equal(stowWeapon(sim,wallet,1,'secondary').reason,'last-weapon');
+ assert.equal(stowWeapon(sim,wallet,0,'secondary').ok,true);assert.deepEqual(held(sim),[['mp5',null],['p226',null]]);assert.equal(weaponHolder(sim,wallet,serial('usp')),null);
 });

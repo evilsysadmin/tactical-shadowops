@@ -1,5 +1,5 @@
 /* A workbench at night: cartridges stand under the lamp, drawn to one scale. */
-.caliber-guide{width:min(1080px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;box-sizing:border-box;padding:0;border:1px solid #57452b;border-radius:3px;color:#e6dcc4;background:#15120d;box-shadow:0 18px 60px #000;}
+.caliber-guide{width:min(1260px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;box-sizing:border-box;padding:0;border:1px solid #57452b;border-radius:3px;color:#e6dcc4;background:#15120d;box-shadow:0 18px 60px #000;}
 .caliber-guide::backdrop{background:#050604cc;}
 .caliber-guide :is(h2,h3,p){margin:0;color:inherit;}
 .caliber-guide-head{display:flex;align-items:baseline;gap:16px;padding:14px 22px 10px;}
@@ -20,7 +20,7 @@
 .caliber-spot img{position:absolute;left:50%;bottom:-3px;max-width:none;height:auto;zoom:.32;transform-origin:0 50%;transform:translateY(50%) rotate(-90deg);}
 .caliber-stand:hover .caliber-spot{filter:brightness(.9);}
 .caliber-stand[aria-pressed=true] .caliber-spot{filter:none;background:radial-gradient(50% 65% at 50% 80%,#ffd98a55,#0000);}
-.caliber-tag{align-self:center;justify-self:center;padding:4px 9px;color:#d9c8a2;font:700 .8rem/1.1 system-ui;white-space:nowrap;}
+.caliber-tag{align-self:center;justify-self:center;padding:4px 6px;color:#d9c8a2;font:700 .76rem/1.1 system-ui;white-space:nowrap;}
 .caliber-stand[aria-pressed=true] .caliber-tag{color:#241806;background:#e9cf8e;box-shadow:0 2px 4px #0008;transform:rotate(-1.5deg);}
 .caliber-sheet{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr) minmax(0,1fr);background:#15120d;}
 .caliber-sheet>section{padding:16px 22px 18px;}.caliber-sheet>section+section{border-left:1px solid #3a2f1f;}

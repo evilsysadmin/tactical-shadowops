@@ -6,16 +6,18 @@ import {accessoryDefinition,effectiveAccessoryStats} from './accessoryCatalog.js
 // fictional game balancing, not real-world specifications.
 // Chosen chamberings for the in-game variants; saved weapon IDs stay stable.
 const caliberByWeapon=Object.freeze({service:'9 × 19 mm',sidearm:'9 × 19 mm',kyonshang:'.25 ACP',glock17:'9 × 19 mm',p226:'9 × 19 mm',usp:'9 × 19 mm',mp5:'9 × 19 mm',uzi:'9 × 19 mm',p90:'5,7 × 28 mm',mp7:'4,6 × 30 mm','veil-4':'9 × 19 mm',
- 'cobre-9':'.22 LR','torque-38':'.38 Special','rata-9':'.32 ACP','star-bm':'9 × 19 mm','beretta-81':'.32 ACP','beretta-92fs-22':'.22 LR','glock17-22':'.22 LR','zabala-12':'Cal. 12',r870:'Cal. 12',ak47:'7,62 × 39 mm','scar-l':'5,56 × 45 mm','five-seven':'5,7 × 28 mm'});
+ 'cobre-9':'.22 LR','torque-38':'.38 Special','rata-9':'.32 ACP','star-bm':'9 × 19 mm','beretta-81':'.32 ACP','beretta-92fs-22':'.22 LR','glock17-22':'.22 LR','zabala-12':'Cal. 12',r870:'Cal. 12',ak47:'7,62 × 39 mm','scar-l':'5,56 × 45 mm','five-seven':'5,7 × 28 mm',tt33:'7,62 × 25 mm',makarov:'9 × 18 mm'});
 // Provisional gameplay estimates, not measured manufacturer specifications.
-const handlingByWeapon=Object.freeze({service:60,sidearm:62,kyonshang:48,glock17:65,p226:62,usp:58,mp5:70,uzi:52,p90:68,mp7:70,'veil-4':55,'cobre-9':45,'torque-38':55,'rata-9':50,'star-bm':56,'beretta-81':58,'beretta-92fs-22':62,'glock17-22':65,'zabala-12':42,r870:56,ak47:46,'scar-l':66,'five-seven':68});
+const handlingByWeapon=Object.freeze({service:60,sidearm:62,kyonshang:48,glock17:65,p226:62,usp:58,mp5:70,uzi:52,p90:68,mp7:70,'veil-4':55,'cobre-9':45,'torque-38':55,'rata-9':50,'star-bm':56,'beretta-81':58,'beretta-92fs-22':62,'glock17-22':65,'zabala-12':42,r870:56,ak47:46,'scar-l':66,'five-seven':68,tt33:50,makarov:60});
 // Game balance, not ballistics: caliber and weapon profile both affect play.
-// A smaller round always hurts less: .22 < .25 < .32 < 9 mm < .38.
+// A smaller round always hurts less: .22 < .25 < .32 < 9 × 18 < 9 × 19 < .38.
 export const CALIBER_BALANCE=Object.freeze({
  '.22 LR':Object.freeze({damage:.6,range:.85}),
  '.25 ACP':Object.freeze({damage:.78,range:.85}),
  '.32 ACP':Object.freeze({damage:.83,range:.85}),
  '.38 Special':Object.freeze({damage:1.1,range:.9}),
+ '9 × 18 mm':Object.freeze({damage:.92,range:.9}),
+ '7,62 × 25 mm':Object.freeze({damage:.95,range:1.1}),
  '9 × 19 mm':Object.freeze({damage:1,range:1}),
  '5,7 × 28 mm':Object.freeze({damage:.9,range:1.1}),
  '4,6 × 30 mm':Object.freeze({damage:.9,range:1.1}),
@@ -66,11 +68,15 @@ export const ARMORY=Object.freeze([STANDARD_WEAPON,SECONDARY_WEAPON,STARTER_WEAP
  shotgun('r870','Remington 870',5,10,72,3),
  // The P90's round in a pistol: light hits that ignore armor.
  pistol('five-seven','FN Five-seveN',14,14,40,4.5),
+ // Eastern army leftovers. The Tokarev's bottleneck round goes through vests;
+ // the Makarov is the honest first pistol NEXO can find.
+ pistol('tt33','Tokarev TT-33',8,8,33,3.4),
+ pistol('makarov','Makarov PM',8,8,31,3.5),
  // Rifles: they reach across the map and through armor, and everybody hears it.
  // NEXO never has one; they come from war zones and army surplus.
  rifle('ak47','AK-47',15,15,51,7),
  rifle('scar-l','FN SCAR-L',15,15,52,7.5)]);
-export const STREET_WEAPON_IDS=Object.freeze(['cobre-9','torque-38','rata-9','star-bm','beretta-81','zabala-12']);
+export const STREET_WEAPON_IDS=Object.freeze(['cobre-9','torque-38','rata-9','star-bm','beretta-81','zabala-12','tt33']);
 export const isStreetWeapon=id=>STREET_WEAPON_IDS.includes(id);
 const definitions=Object.freeze(Object.fromEntries(ARMORY.map(w=>[w.id,w])));
 export function armoryAssignmentReason(loadout,key,id){

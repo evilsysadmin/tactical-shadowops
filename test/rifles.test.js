@@ -35,3 +35,11 @@ test('the Five-seveN is the P90 round in a holster: it goes through plates and h
  assert.equal(armorFactor(ARMORS.plates,five.caliber,'standard'),1);assert.ok(five.damage<weaponDefinition('p226').damage&&five.capacity>weaponDefinition('p226').capacity);
  assert.equal(weaponPrice('five-seven'),null);assert.deepEqual(BROKERS.filter(b=>b.weapons.includes('five-seven')).map(b=>b.id),['bastian']);
 });
+test('eastern pistols: the Tokarev goes through a vest and the Makarov is the first gun NEXO sells',()=>{
+ const tt=weaponDefinition('tt33'),pm=weaponDefinition('makarov'),star=weaponDefinition('star-bm');
+ assert.deepEqual([tt.caliber,pm.caliber],['7,62 × 25 mm','9 × 18 mm']);
+ for(const armor of Object.values(ARMORS))assert.ok(armorFactor(armor,tt.caliber,'surplus')>armorFactor(armor,star.caliber,'surplus'),'even with junk rounds');
+ assert.ok(armorFactor(ARMORS.vest,pm.caliber,'standard')<armorFactor(ARMORS.vest,star.caliber,'standard'));
+ assert.ok(weaponPrice('makarov')<weaponPrice('sidearm'));assert.equal(weaponPrice('tt33'),null);
+ assert.deepEqual(BROKERS.filter(b=>b.weapons.includes('tt33')).map(b=>b.id),['chata']);
+});

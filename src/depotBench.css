@@ -42,7 +42,10 @@
  /* More than eight calibers: five to a shelf. */
  #squad-stock .ammo-glance:has(.ammo-glance-cell:nth-child(9)){grid-template-columns:repeat(5,minmax(0,1fr));}
  #squad-stock .ammo-glance:has(.ammo-glance-cell:nth-child(9)) .ammo-glance-cell:nth-child(5){grid-row:2;}
- #squad-stock .ammo-glance-cell:nth-child(n+11){display:none;}
+ /* More than ten: six to a shelf. */
+ #squad-stock .ammo-glance:has(.ammo-glance-cell:nth-child(11)){grid-template-columns:repeat(6,minmax(0,1fr));}
+ #squad-stock .ammo-glance:has(.ammo-glance-cell:nth-child(11)) .ammo-glance-cell:nth-child(6){grid-row:2;}
+ #squad-stock .ammo-glance-cell:nth-child(n+13){display:none;}
  #squad-stock #stock-list .ammo-glance:has(.ammo-glance-cell:nth-child(9)) .ammo-glance-name{font-size:max(8px,.68cqw);letter-spacing:-.02em;}
  #squad-stock #stock-list .ammo-glance-chip,#squad-stock #stock-list .ammo-glance-chip:is(:hover,:focus-visible,[data-caliber-lit]){position:absolute;inset:0;display:block;width:100%;min-width:0;min-height:0;padding:0;border:0;background:none;box-shadow:none;}
  #squad-stock .ammo-glance-bar{display:none;}
@@ -56,6 +59,9 @@
  #squad-stock .ammo-glance-name{bottom:1.36cqw;color:#e6dcbb;font:400 clamp(8px,.9cqw,16px)/1.05 'Depot Stencil',Impact,sans-serif;letter-spacing:.02em;opacity:.88;-webkit-mask:repeating-linear-gradient(117deg,#000 0 5px,#000a 6px 7px,#000 8px 13px);mask:repeating-linear-gradient(117deg,#000 0 5px,#000a 6px 7px,#000 8px 13px);}
  #squad-stock .ammo-glance-chip[data-front=surplus] .ammo-glance-name{color:#2c1b0c;}
  #squad-stock .ammo-glance-chip strong{left:23%;bottom:.24cqw;width:54%;padding:.08cqw 0 0;background:linear-gradient(100deg,#d8caa0,#cdbd8f 45%,#dccfa8);color:#231c14;font:400 clamp(9px,1cqw,18px)/1.08 'Depot Marker','Comic Sans MS',cursive;transform:rotate(-2.5deg);clip-path:polygon(0 8%,2% 30%,0 55%,3% 78%,1% 100%,98% 96%,100% 70%,97% 45%,100% 20%,98% 0);}
+ /* Six smaller crates: name and count shrink with them. */
+ #squad-stock #stock-list .ammo-glance:has(.ammo-glance-cell:nth-child(11)) .ammo-glance-name{bottom:1.06cqw;font-size:max(8px,.6cqw);}
+ #squad-stock .ammo-glance:has(.ammo-glance-cell:nth-child(11)) .ammo-glance-chip strong{bottom:.12cqw;font-size:max(9px,.84cqw);}
  #squad-stock .ammo-glance-cell:nth-child(even) .ammo-glance-chip strong{transform:rotate(2deg);}
  #squad-stock .ammo-glance-chip[data-state=low] strong{color:#a32414;}
  /* Nothing left: a bare gap and the tape someone stuck on the shelf edge. */

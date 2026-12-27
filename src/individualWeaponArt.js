@@ -157,6 +157,24 @@ const ART=Object.freeze({
   wear:{x:58,y:22,width:44,height:8}
  }),
  // Remington 870: long barrel over the tube magazine, ribbed pump, full stock.
+ tt33:Object.freeze({
+  frame:'M22 13H98V29L78 32H62L48 34 45 57H24L28 32H22Z',
+  metal:'M22 13H98V27H22Z',
+  grip:'M29 33L47 33 44 55 26 55Z',
+  guard:'M48 32H66Q67 42 57 43 49 42 48 34Z',
+  detail:'M24 17H96M27 18V26M31 18V26M35 18V26M33 37V52M37 37V52M41 37V52M56 32L54 39',
+  accents:'M56 14H68V18H56Z',
+  wear:{x:40,y:16,width:36,height:7}
+ }),
+ makarov:Object.freeze({
+  frame:'M26 12H88L95 17V26L86 32H66L50 35 43 58H20L27 32H24Z',
+  metal:'M26 12H88L95 17V26H24Z',
+  grip:'M28 33L49 34 42 56 22 56Z',
+  guard:'M50 33H68Q69 43 59 44 51 43 50 35Z',
+  detail:'M27 16H88M29 17V25M33 17V25M37 17V25M58 33L56 40',
+  accents:'M56 13H69V18H56Z',
+  wear:{x:42,y:15,width:32,height:7}
+ }),
  'five-seven':Object.freeze({
   frame:'M22 12H98V26L96 32 68 33 64 41 48 41 45 57 24 57 29 34 22 28Z',
   metal:'M22 12H98V25H22Z',

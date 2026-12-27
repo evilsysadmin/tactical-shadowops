@@ -12,6 +12,8 @@ test('every implemented weapon uses its honest family illustration',()=>{
   'zabala-12':'/art/weapons/generated/zabala-12.webp',
   r870:'/art/weapons/generated/r870.webp',
   'five-seven':'/art/weapons/generated/five-seven.webp',
+  tt33:'/art/weapons/generated/tt33.webp',
+  makarov:'/art/weapons/generated/makarov.webp',
   ak47:'/art/weapons/generated/ak47.webp',
   'scar-l':'/art/weapons/generated/scar-l.webp',
   usp:'/art/weapons/generated/usp.webp',

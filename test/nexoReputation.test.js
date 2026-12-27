@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {newNexoReputation,recordNexoOutcome,nexoTrustTier,nexoAccessTier,nexoDeliveryDraw,nexoItemTier} from '../src/nexoReputation.js';
-import {initialNexoStock,vendorQuantity,settleNexoSupply,rotateNexoShelf} from '../src/vendorStock.js';
+import {nexoUsedUnit,initialNexoStock,vendorQuantity,settleNexoSupply,rotateNexoShelf} from '../src/vendorStock.js';
 import {readEconomy,beginEconomyRun,settleEconomyRun,buyEquipmentUnit,buyStockLots,ECONOMY_KEY} from '../src/economy.js';
 import {marketInventory} from '../src/marketInventory.js';
 const storage=()=>{const m=new Map();return {getItem:k=>m.get(k),setItem:(k,v)=>m.set(k,v)}};
@@ -16,7 +16,8 @@ test('new companies have a small assortment and no access to reserved merchandis
  assert.equal(vendorQuantity(wallet,'weapons','sidearm'),0);
  assert.equal(vendorQuantity(wallet,'weapons','glock17'),0);
  assert.equal(vendorQuantity(wallet,'weapons','p90'),0);
- assert.deepEqual(marketInventory(wallet,'pistols'),[]);
+ assert.deepEqual(marketInventory(wallet,'pistols').map(w=>w.id),['makarov']);
+ const first=nexoUsedUnit(wallet,'makarov');assert.ok(first.condition<70&&first.price>wallet.balance&&first.price<250,'worn, and one job away');
  assert.deepEqual(marketInventory(wallet,'smgs'),[]);
  s.setItem(ECONOMY_KEY,JSON.stringify({version:1,...wallet,balance:10000}));
  assert.equal(buyEquipmentUnit(s,'weapons','p90').reason,'reputation');

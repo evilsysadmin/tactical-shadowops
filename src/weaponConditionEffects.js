@@ -10,6 +10,14 @@ export function conditionEffects(condition){
  const worn=(CONDITION_COST.sound-condition)/CONDITION_COST.sound;
  return {hit:Math.round(CONDITION_COST.hit*worn),damage:+(1-CONDITION_COST.damage*worn).toFixed(3),jam:+(CONDITION_COST.jam*worn*worn).toFixed(1)};
 }
+// What a hit really does with a gun in this state, rounded as the shot is.
+export const wornDamage=(damage,condition)=>Math.round(damage*conditionEffects(condition).damage);
+// The designed figure struck through beside the real one, or just the figure.
+export function damageFigure(damage,condition,doc=document){
+ const real=wornDamage(damage,condition),out=doc.createDocumentFragment();
+ if(real!==damage){const was=doc.createElement('s');was.className='worn-damage';was.textContent=String(damage);was.setAttribute('aria-label','De fábrica '+damage);out.append(was,' ');}
+ out.append(String(real));return out;
+}
 // The gun in hand: a picked-up one brings its own condition.
 export const slotCondition=slot=>slot?.lootWeapon?slot.lootWeapon.condition:slot?.condition;
 export function guardGunCondition(guard){

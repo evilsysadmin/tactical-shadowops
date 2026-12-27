@@ -2,7 +2,7 @@ import {benchFit} from './benchFit.js';
 import {weaponDefinition} from './loadout.js';
 import {normalizeAmmoStock} from './ammunitionStock.js';
 import {ammoLotProfile} from './ammunitionCatalog.js';
-import {conditionEffects,conditionEffectText} from './weaponConditionEffects.js';
+import {conditionEffects,conditionEffectText,damageFigure} from './weaponConditionEffects.js';
 import {applyWeaponTraits} from './weaponTraits.js';
 import {isWeaponIdentified,weaponConditionLabel} from './weaponInstances.js';
 import {rackVisualIdentity,mountRackDisplayArt} from './rackWeaponArt.js';
@@ -66,10 +66,10 @@ export function renderDepotBench(container,units,{wallet,label,inspect,actions,k
   look.type=more.type='button';look.setAttribute('aria-label','Inspeccionar en la mesa '+label(unit));look.onclick=()=>inspect(unit);
   more.setAttribute('aria-haspopup','menu');more.setAttribute('aria-label','Taller y venta de '+label(unit));more.onclick=event=>actions(unit,more,event);
   row.append(look,more);
-  const hit=node('span','depot-bench-damage');hit.append(node('small','','Daño'),node('b','',facts.damage===null?'?':String(facts.damage)));
+  const hit=node('span','depot-bench-damage');const figure=node('b');figure.append(facts.damage===null?'?':damageFigure(facts.damage,facts.condition));hit.append(node('small','','Daño'),figure);
   if(facts.damage===null)hit.title='Se sabrá al analizar el arma';
   // Beside the damage: another line would push the buttons under the inventory tab.
-  if(facts.effect){const fx=conditionEffects(facts.condition),wear=node('small','depot-bench-wear');wear.append(node('span','','−'+fx.hit+' acierto y daño'),node('span','','Encasquilla '+String(fx.jam).replace('.',',')+' %'));wear.title=facts.effect;hit.append(wear);}
+  if(facts.effect){const fx=conditionEffects(facts.condition),wear=node('small','depot-bench-wear');wear.append(node('span','','−'+fx.hit+' acierto'),node('span','','Encasquilla '+String(fx.jam).replace('.',',')+' %'));wear.title=facts.effect;hit.append(wear);}
   card.append(node('strong','',label(unit)),hit,bar,node('small','',facts.state),ammo,row);
   bench.replaceChildren(node('span','depot-bench-mat'),sprite,card,...(kit?[carriers(unit,holder)]:[]),...(holder?.accessory?[mounted(unit,holder.accessory)]:[]));
   onLay(unit);

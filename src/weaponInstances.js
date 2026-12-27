@@ -44,6 +44,12 @@ export function validateWeaponInstances(counts,ledger){
 }
 // The crew starts with pocket pistols that have seen better days.
 export const STARTER_CONDITION=Object.freeze([66,58]);
+// Saves from before that kept their first pistols like new. No bench goes past
+// 95, so one above it is such a leftover, never work the player paid for.
+export function ageStarterWeapons(ledger){
+ let n=0;const mint=item=>item.model===STARTER_WEAPON.id&&item.condition>95&&!item.salvageRun;
+ return ledger.items.some(mint)?{...ledger,items:ledger.items.map(item=>mint(item)?{...item,condition:STARTER_CONDITION[n++%STARTER_CONDITION.length]}:item)}:ledger;
+}
 export function initializeWeaponInstances(counts,existing){
  const entries=countEntries(counts);
  if(!entries)return {ok:false,reason:'invalid-stock'};

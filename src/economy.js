@@ -24,7 +24,7 @@ import {planMaintenance} from './equipmentMaintenance.js';
 import {settleEquipmentWear} from './equipmentWear.js';
 import {recordWeaponService} from './weaponServiceRecord.js';
 import {planWeaponInstanceAssignments,normalizeWeaponDeployment,deploymentSerials,pruneWeaponDeployment} from './weaponInstanceAssignment.js';
-import {initializeWeaponInstances,reconcileWeaponInstances,applySalvageConditions} from './weaponInstances.js';
+import {ageStarterWeapons,initializeWeaponInstances,reconcileWeaponInstances,applySalvageConditions} from './weaponInstances.js';
 import {normalizeRecon,reconQuote} from './reconnaissance.js';
 import {addExtractedSalvage} from './missionSalvage.js';
 import {repairLegacyStarterWallet} from './legacyStarterWallet.js';
@@ -68,6 +68,8 @@ export function sanitizeEconomy(value,legacyChoices={}){
  // warehouse keep one full load per weapon they own.
  const ammoStock=fresh?starterAmmoStock():value?.ammoWarehouse===1?normalizeAmmoStock(value.ammoStock):mergeAmmoStock(value?.ammoStock,legacyAmmoGrant(equipmentUnits.weapons));
  const instances=initializeWeaponInstances(equipmentUnits.weapons,value?.weaponInstances);
+ // Never under a squad that is already out with them.
+ if(instances.ok&&issued<=count(value?.settled))instances.ledger=ageStarterWeapons(instances.ledger);
  const deployment=normalizeWeaponDeployment(value?.weaponDeployment,issued,instances.ok?instances.ledger:null);
  const companyCheckpoint=value&&Object.hasOwn(value,'companyCheckpoint')?
   {companyCheckpoint:normalizeCompanyCheckpoint(value.companyCheckpoint)}:{};

@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {conditionEffects,conditionImpression,conditionEffectText,guardGunCondition} from '../src/weaponConditionEffects.js';
+import {conditionEffects,conditionImpression,conditionEffectText,wornDamage,guardGunCondition} from '../src/weaponConditionEffects.js';
 import {createEnemyProfile,PAID_CONDITION} from '../src/enemyProfiles.js';
 import {bodyLootChoices} from '../src/bodyLootSelection.js';
 import {initializeWeaponInstances} from '../src/weaponInstances.js';
@@ -41,4 +41,7 @@ test('nobody early carries a gun near new, and the crew starts with worn pistols
   assert.ok(c>=band.min&&c<=band.max);
  }
  for(const item of initializeWeaponInstances({kyonshang:2}).ledger.items)assert.ok(item.condition<70);
+});
+test('the damage on show is the one a worn gun really does',()=>{
+ assert.equal(wornDamage(28,35),23);assert.equal(wornDamage(28,80),28);assert.equal(wornDamage(28,undefined),28);
 });

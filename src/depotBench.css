@@ -112,7 +112,7 @@
 @media(prefers-reduced-motion:reduce){#squad-stock .depot-bench[data-laid=true]>*{animation:none!important;}}
 /* Damage first: the figure everyone looks for. */
 #squad-stock .depot-bench-damage{display:flex;align-items:baseline;gap:7px;}
-#squad-stock .depot-bench-damage b{font:400 1.75rem/1 'Depot Stencil',Impact,sans-serif;color:#8e2413;}
+#squad-stock .depot-bench-damage b{white-space:nowrap;font:400 1.75rem/1 'Depot Stencil',Impact,sans-serif;color:#8e2413;}
 #squad-stock .depot-bench-card small.depot-bench-wear{display:grid;margin-left:auto;align-self:center;text-align:right;color:#8e2413;font-size:.66rem;font-weight:600;line-height:1.2;white-space:nowrap;}
 
 /* Who carries it: two photos taped beside the bench card. The mounted part
@@ -120,7 +120,7 @@
 #squad-stock .depot-bench-carriers,#squad-stock .depot-bench-mounted{display:none;}
 @media(min-width:900px){
  #operative-dossier #dossier-armory #armory-accessories.dossier-journal{display:none;}
- #squad-stock .depot-bench-carriers{position:absolute;left:62.8cqw;top:25.2cqw;display:grid;gap:.5cqw;pointer-events:auto;}
+ #squad-stock .depot-bench-carriers{position:absolute;left:max(62.8cqw,calc(49cqw + 196px));top:25.2cqw;display:grid;gap:.5cqw;pointer-events:auto;}
  #squad-stock #stock-list .depot-carrier{display:grid;justify-items:center;gap:1px;width:4.7cqw;min-width:58px;min-height:0;margin:0;padding:4px 4px 3px;border:0;border-radius:1px;background:#d9cfae;color:#2a2114;box-shadow:0 3px 8px #000a;transform:rotate(-2deg);cursor:pointer;}
  #squad-stock #stock-list .depot-carrier:last-child{transform:rotate(1.6deg);}
  #squad-stock .depot-carrier canvas,#squad-stock .depot-carrier-initial{display:block;width:100%;aspect-ratio:1/.86;object-fit:cover;background:#1c211d;filter:grayscale(1) brightness(.62);}
@@ -159,3 +159,7 @@
 #squad-stock #stock-list .vest-sheet .depot-carrier{width:78px;}
 #squad-stock #stock-list .vest-repair{min-height:32px;margin:5px 0 0;padding:4px 8px;border:1px solid #6d5f3e;border-radius:2px;background:#3a3423;color:#f5e8c3;font-size:.76rem;cursor:pointer;}
 #squad-stock #stock-list .vest-repair:is(:hover,:focus-visible){background:#5a5030;}
+
+/* A worn gun hits for less: the designed figure, struck out, then the real one. */
+.worn-damage{opacity:.55;font-size:.68em;text-decoration-thickness:2px;text-decoration-color:#c2371f;}
+@media(min-width:900px) and (max-width:1320px){#squad-stock .depot-bench-damage{gap:5px;}#squad-stock .depot-bench-damage b{font-size:1.45rem;}#squad-stock .depot-bench-card small.depot-bench-wear{font-size:.6rem;}}

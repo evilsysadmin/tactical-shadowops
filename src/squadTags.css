@@ -1,0 +1,24 @@
+/* Wide screens leave a margin beside the board: each operative gets a tag with
+   their face, health and action points instead of three lines of text. */
+@media(min-width:1400px) and (min-height:680px) and (pointer:fine){
+ body[data-deployment=deployed][data-desktop-hud=hidden] .squad-hud{width:232px;}
+ body[data-deployment=deployed][data-desktop-hud=hidden] .squad-hud .operatives{grid-template-columns:minmax(0,1fr);gap:7px;}
+ body[data-deployment=deployed][data-desktop-hud=hidden] .squad-hud .operative-card .operative{display:grid;grid-template-columns:62px minmax(0,1fr);gap:9px;align-items:center;padding:5px 9px 5px 5px;border:1px solid #6b6348;border-radius:3px;background:linear-gradient(100deg,#2b2a20f2,#191c18f2);color:#eee4c6;box-shadow:0 4px 12px #0009;opacity:.86;}
+ body[data-deployment=deployed][data-desktop-hud=hidden] .squad-hud .operative[aria-pressed=true]{border-color:#f0c96b;box-shadow:0 0 0 1px #f0c96b,0 4px 14px #000b;opacity:1;}
+ body[data-deployment=deployed][data-desktop-hud=hidden] .squad-hud .operative[data-watched=true]:not([aria-pressed=true]){border-color:#6b6348;box-shadow:0 4px 12px #0009;}
+ body[data-deployment=deployed][data-desktop-hud=hidden] .squad-hud .operative-card .operative[data-watched=true] .unit-mark{border-color:#e2653f;box-shadow:0 0 0 2px #e2653f66;}
+ body[data-deployment=deployed][data-desktop-hud=hidden] .squad-hud .operative-card .unit-mark{display:grid;place-items:center;width:62px;height:62px;min-height:0;overflow:hidden;border:2px solid #d9d0b4;border-radius:1px;background:#20241f;font-size:1.6rem;}
+ body[data-deployment=deployed][data-desktop-hud=hidden] .squad-hud .unit-mark canvas:not([hidden]){display:block;width:100%;height:100%;object-fit:cover;}
+ body[data-deployment=deployed][data-desktop-hud=hidden] .squad-hud .operative:has(progress[value="0"]) .unit-mark{filter:grayscale(1) brightness(.5);}
+ body[data-deployment=deployed][data-desktop-hud=hidden] .squad-hud .unit-body{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 6px;align-content:center;}
+ body[data-deployment=deployed][data-desktop-hud=hidden] .squad-hud .unit-name{grid-column:1;grid-row:1;justify-content:flex-start;gap:6px;font:400 1.05rem/1.1 'Depot Stencil',Impact,sans-serif;letter-spacing:.04em;text-transform:uppercase;}
+ body[data-deployment=deployed][data-desktop-hud=hidden] .squad-hud .unit-ap{grid-column:2;grid-row:1;justify-self:end;font-size:.78rem;}
+ body[data-deployment=deployed][data-desktop-hud=hidden] .squad-hud .unit-pips:not([hidden]){display:flex;grid-column:1/-1;grid-row:2;gap:3px;}
+ body[data-deployment=deployed][data-desktop-hud=hidden] .squad-hud .unit-pips i{flex:1;height:9px;border-radius:2px;background:linear-gradient(#ffdf8c,#c38f34);}
+ body[data-deployment=deployed][data-desktop-hud=hidden] .squad-hud .unit-pips i.spent{background:#0c0e0c;box-shadow:inset 0 0 0 1px #6b634880;}
+ body[data-deployment=deployed][data-desktop-hud=hidden] .squad-hud progress{display:block;grid-column:1;grid-row:3;align-self:center;width:100%;height:6px;}
+ body[data-deployment=deployed][data-desktop-hud=hidden] .squad-hud .unit-health{grid-column:2;grid-row:3;justify-self:end;font-size:.76rem;}
+ body[data-deployment=deployed][data-desktop-hud=hidden] .squad-hud .unit-health::before{content:none;}
+ body[data-deployment=deployed][data-desktop-hud=hidden] .squad-hud .unit-state{grid-row:4;font-size:.72rem;}
+ body[data-deployment=deployed][data-desktop-hud=hidden] .squad-hud :is(.unit-ammo,.unit-reserve){grid-column:1/-1;}
+}

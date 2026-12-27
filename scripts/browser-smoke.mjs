@@ -2192,6 +2192,11 @@ try{
   const search=lootPage.locator('#loot-body');
   await lootPage.waitForFunction(()=>!document.querySelector('#loot-body').disabled);
   await search.click();
+  // Two bodies within reach: the button asks which one.
+  const cards=lootPage.locator('#body-picker [data-body]');
+  await cards.first().waitFor({state:'visible'});
+  assert.deepEqual(await cards.evaluateAll(all=>all.map(c=>c.dataset.state)),['fresh','fresh']);
+  await lootPage.locator('#body-picker [data-body="0"]').click();
   const picker=lootPage.locator('#loot-dialog');
   await picker.waitFor({state:'visible'});
   assert.equal(await picker.locator('[data-loot-inventory]').count(),0,'picker never duplicates recipient inventory');
@@ -2338,7 +2343,9 @@ try{
   await lootPage.locator('#a1').click();
   await lootPage.waitForFunction(()=>!document.querySelector('#loot-body').disabled);
   const ammoBefore=await lootPage.locator('#unit-ammo-1').textContent();
-  await search.click();await picker.waitFor({state:'visible'});
+  await search.click();await cards.first().waitFor({state:'visible'});
+  assert.deepEqual(await cards.evaluateAll(all=>all.map(c=>c.dataset.state)),['partial','fresh']);
+  await lootPage.locator('#body-picker [data-body="0"]').click();await picker.waitFor({state:'visible'});
   assert.equal(await picker.locator('[data-loot-choices] input').count(),0);
   assert.match((await picker.locator('[data-loot-consumables]').allTextContents()).join(' '),/12 disponibles/);
   const rounds=picker.locator('[data-loot-rounds]');
@@ -2362,7 +2369,7 @@ try{
   await lootPage.waitForFunction(key=>{const s=JSON.parse(localStorage.getItem(key))?.sim?.state,g=s?.guards?.[0];return g?.inventory.rounds===7&&g.inventory.medkits===1&&g.inventory.keycards===1&&s.bodiesSearched===1;},saveKey);
   const ammoAfter=await lootPage.locator('#unit-ammo-1').textContent();
   assert.equal(Number(ammoAfter.split('·').at(-1).trim()),Number(ammoBefore.split('·').at(-1).trim())+5);
-  await search.click();await picker.waitFor({state:'visible'});
+  await search.click();await lootPage.locator('#body-picker [data-body="0"]').click();await picker.waitFor({state:'visible'});
   assert.equal(await picker.locator('[data-loot-rounds]').getAttribute('max'),'7');
   assert.equal(await picker.locator('[data-loot-rounds]').inputValue(),'0');
   await picker.locator('[data-loot-all="rounds"]').click();
@@ -2387,6 +2394,8 @@ try{
   // Geometry-only regression in a separate real touch context. Never mutate
   // the desktop page's input capabilities: later right-click tests need them.
   await lootPage.close();
+  // One body from here on: these checks are about the window itself.
+  fixture.sim.state.guards[1].stashed=true;
   const mobileLoot=await browser.newContext({viewport:{width:730,height:280},hasTouch:true});
   try{
    const phone=await mobileLoot.newPage();

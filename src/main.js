@@ -22,7 +22,8 @@ import {renderTransferControls} from './carriedLootTransferView.js';
 import {createLootDialog} from './lootDialog.js';
 import {weaponDisplaySummary,attackChanceLabel,attackDisplayOutcome,attackBlockLabel,attackMarkerLabel} from './weaponDisplay.js';
 import {guardDisrupted} from './guardDisruption.js';
-import {weaponHolder,mountPlan,mountOnWeapon,giveWeapon} from './benchKit.js';
+import {carriedSerials,weaponHolder,mountPlan,mountOnWeapon,giveWeapon} from './benchKit.js';
+import {kitBelts,renderKitBelts} from './kitBelt.js';
 import {createAimView,figureImage} from './aimView.js';
 import {createBodyPicker,bodiesInReach,needsBodyChoice} from './bodyPicker.js';
 import {renderDiscardControls} from './carriedLootDiscard.js';
@@ -108,7 +109,7 @@ import {damageFigure,slotCondition} from './weaponConditionEffects.js';
 import {jobPlace} from './jobDesk.js';
 import {mountSitePhotos,sitePhoto} from './siteArt.js';
 import {renderServiceFile} from './serviceFile.js';
-import {createArmorPicker} from './armorPicker.js';
+import {ARMOR_REPLIES,createArmorPicker} from './armorPicker.js';
 import {confirmUnarmed} from './unarmedDialog.js';
 import {createInitiativeStrip,stripEntries} from './initiativeStrip.js';
 import {createBriefingView} from './briefingView.js';
@@ -1215,11 +1216,22 @@ function renderMagazineLoaderPanel(wallet,needs){
  let host=el('briefing-magazines');if(!host){host=document.createElement('div');host.id='briefing-magazines';host.className='briefing-magazines';squad.after(host);}
  renderMagazineLoaders(host,{needs,stock:wallet.ammoStock,chosen:chosenLoads(needs),patterns:rememberedLoads(needs),names:sim.state.agents.map(operativeCallsign),enabled:briefing,onChange:(i,load,current)=>{needs.forEach((need,k)=>chosenMagazineLoads.set(loadKey(need),k===i?load:current[k]));try{writePattern(gameStorage(),needs[i],load);}catch{}renderEconomyBalance();},onForget:i=>{chosenMagazineLoads.delete(loadKey(needs[i]));try{writePattern(gameStorage(),needs[i],null);}catch{}renderEconomyBalance();}});
 }
+// The pockets of each operative, filled straight from the warehouse.
+const GIVE_REPLIES={sealed:'Con la operación en marcha ya no se cambia.','last-weapon':'Alguien se quedaría sin arma.'};
+function renderKitBeltPanel(wallet){
+ const squad=document.querySelector('.briefing-squad'),assignments=briefing?carriedSerials(sim,wallet):null;if(!squad)return;
+ let host=el('briefing-belts');if(!host){host=document.createElement('div');host.id='briefing-belts';host.className='briefing-belts';squad.after(host);}
+ host.hidden=!assignments;if(!assignments)return;
+ const names=sim.state.agents.map(operativeCallsign),ready=()=>briefing&&sim.canConfigureArmory();
+ renderKitBelts(host,{...kitBelts(sim.state.agents,wallet,assignments,names),names,open:ready(),
+  give:(serial,seat)=>{const result=ready()?giveWeapon(sim,readEconomy(deploymentStorage()),seat,serial):{ok:false,reason:'sealed'};tone(result.ok?300:125);if(result.ok)armoryOptions.onChange();return result.ok?'':GIVE_REPLIES[result.reason]??'No se puede cambiar esa arma ahora.';},
+  wear:(id,seat)=>{const result=ready()?changeArmor(deploymentStorage(),'wear',id,seat):{accepted:false,reason:'deployed'};tone(result.accepted?300:125);if(result.accepted)renderEconomyBalance();return result.accepted?'':ARMOR_REPLIES[result.reason]??'No disponible ahora.';}});
+}
 // The briefing says what each caliber will deploy with from the warehouse.
 function renderBriefingRounds(wallet,anchor){
  let line=el('briefing-rounds');if(!line){line=document.createElement('p');line.id='briefing-rounds';line.className='briefing-note';line.setAttribute('role','status');anchor.after(line);}
  const needs=briefing&&drawsWarehouseRounds()?deploymentRoundNeeds(sim.state.agents,sim.state.difficulty):[];
- renderMagazineLoaderPanel(wallet,needs);
+ renderMagazineLoaderPanel(wallet,needs);renderKitBeltPanel(wallet);
  const allocated=planLoads(wallet.ammoStock,needs,chosenLoads(needs),rememberedLoads(needs)).allocated,rows=deploymentRoundSummary(needs,allocated),dry=unarmedOperatives(needs,allocated),short=rows.some(row=>row.loaded<row.needed);
  const text=(dry.length?'⚠ '+dry.join(' y ')+(dry.length>1?' salen':' sale')+' sin una sola bala. ':'')+(rows.length?'Munición del almacén: '+rows.map(row=>row.caliber+' '+row.loaded+'/'+row.needed).join(' · ')+(short?'. Saldrán con munición incompleta: consigue más en el mercado negro o en el terreno.':''):'');
  line.hidden=!text;line.dataset.short=String(short);line.dataset.dry=String(dry.length>0);

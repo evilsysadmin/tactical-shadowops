@@ -7,6 +7,7 @@ import {normalizeEquipmentUnits} from './equipmentUnits.js';
 // what is mounted on it. Works on the briefing squad, never on a live mission.
 const SLOTS=['primary','secondary'];
 const bindings=(sim,wallet)=>planWeaponInstanceAssignments(wallet?.equipmentUnits?.weapons,wallet?.weaponInstances,captureDeployment(sim),wallet?.weaponDeployment?.assignments);
+export function carriedSerials(sim,wallet){const plan=bindings(sim,wallet);return plan.ok?plan.assignments:null;}
 export function weaponHolder(sim,wallet,serial){
  const plan=bindings(sim,wallet);if(!plan.ok)return null;
  for(const [index,a] of sim.state.agents.entries())for(const key of SLOTS)

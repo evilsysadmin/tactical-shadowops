@@ -1,6 +1,7 @@
 // Curated newest-first journal. Add a stable ID for each player-facing PR.
 // Reuse the ID only for the same change; never copy raw commit messages.
 export const PLAYER_RELEASE_JOURNAL=Object.freeze([
+ {id:'company-ledger',kind:'improvement',text:'Las estadísticas de la escuadra son un libro de registro, el personal cabe en una pantalla y el informe previo lleva la foto del lugar.'},
  {id:'field-orders',kind:'improvement',text:'La rueda de órdenes deja ver al objetivo y cada orden tiene su icono. El informe final es una hoja mecanografiada, sin consejos.'},
  {id:'site-photos',kind:'new',text:'Cada lugar tiene foto de reconocimiento: en el corcho de operaciones libres, en los encargos y en la mesa de operaciones.'},
  {id:'service-file',kind:'improvement',text:'La ficha de cada operativo es ahora un expediente: foto, sello de rango, aptitudes que mejoras ahí mismo, ventajas y condecoraciones.'},
@@ -12,5 +13,4 @@ export const PLAYER_RELEASE_JOURNAL=Object.freeze([
  {id:'aim-on-figure',kind:'improvement',text:'El disparo localizado se hace sobre el propio rival: pasa por una zona para ver acierto y daño, y clica para disparar.'},
  {id:'crew-field-art',kind:'improvement',text:'Vega y Echo tienen figuras nuevas en el mapa, iguales a sus retratos: andan, se agachan y llevan en la mano el arma que les has dado.'},
  {id:'weapon-progression-budget',kind:'new',text:'Las primeras empresas contratan guardias baratos, con armas modernas pero malas y gastadas. El buen material llega cuando ya tenéis un nombre.'},
- {id:'condition-in-combat',kind:'new',text:'El estado del arma cuenta: gastada acierta menos, pega menos y se encasquilla, también a los rivales. Al saquear solo ves una impresión general.'},
 ]);

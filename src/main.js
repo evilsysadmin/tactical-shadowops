@@ -994,7 +994,7 @@ function commitCampaignHandoff(recipient){
 function refreshSquadStats(){
  const campaign=el('campaign-squad-stats'),panel=el('briefing-squad-stats');
  panel.hidden=false;
- renderSquadServiceStats(campaign.querySelector('[data-squad-stats]'),career,sim.state.agents);
+ renderSquadServiceStats(campaign.querySelector('[data-squad-stats]'),career,sim.state.agents,{dossier:true,wallet:readEconomy(deploymentStorage())});
  renderSquadServiceStats(panel.querySelector('[data-squad-stats]'),career,sim.state.agents,{dossier:true,wallet:readEconomy(deploymentStorage())});
 }
 function refreshCampaign(){
@@ -1525,6 +1525,11 @@ randomLab.onclick=()=>{let seed=Math.floor(Math.random()*0x100000000);if(seed===
 const randomDatacenter=document.createElement('button');randomDatacenter.type='button';randomDatacenter.id='select-new-datacenter';
 const dcTitle=document.createElement('strong'),dcSub=document.createElement('small');dcTitle.textContent='Nuevo centro de datos procedural';dcSub.textContent='Dos salas de servidores · Pasillos redundantes · Seguridad electrónica';randomDatacenter.append(dcTitle,dcSub);document.querySelector('.mission-options')?.append(randomDatacenter);
 mountSitePhotos(document.querySelector('.mission-options'));
+{const shot=sitePhoto(scenario.id),spot=el('briefing-site');if(shot){spot.replaceChildren(shot);spot.hidden=false;}}
+// The desk's sheets lie over the room: a click on the room or Escape puts them away.
+const deskSheets=[el('campaign-squad-stats'),el('free-operations'),el('reset-local-progress').closest('details')],sheetFloats=sheet=>sheet.open&&getComputedStyle(sheet).position==='fixed';
+document.addEventListener('pointerdown',event=>{for(const sheet of deskSheets)if(sheetFloats(sheet)&&!sheet.contains(event.target)&&!event.target.closest?.('dialog'))sheet.open=false;});
+document.addEventListener('keydown',event=>{if(event.key!=='Escape'||document.querySelector('dialog[open]'))return;for(const sheet of deskSheets)if(sheetFloats(sheet)){sheet.open=false;sheet.querySelector('summary').focus({preventScroll:true});}});
 randomDatacenter.onclick=()=>{let seed=Math.floor(Math.random()*0x100000000);if(seed===scenario.seed)seed=(seed+1)>>>0;navigateScenario(formatDatacenterReference(seed));};
 proceduralLockTargets=[[randomLab,formatLabReference(0)],[randomDatacenter,formatDatacenterReference(0)]];renderScenarioLocks(readEconomy(deploymentStorage()));
 const facilityInput=el('facility-seed'),facilityStatus=el('facility-seed-status');

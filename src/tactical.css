@@ -1588,3 +1588,17 @@ svg[hidden]{display:none}
 #aimed-shot-dialog .aim-odds .miss{background:#3a4447;color:#c4cbc3}
 #aimed-shot-dialog .aim-odds .hit{background:#a9b89a}
 #aimed-shot-dialog .aim-odds .crit{background:#efb04f}
+
+/* Whose pockets? One card per body within reach, beside the bodies. */
+#body-picker{position:fixed;margin:0;inset:auto;max-width:calc(100vw - 16px);padding:10px;border:0;border-radius:6px;background:#10181bf2;box-shadow:0 16px 44px #000b;color:#e6e2d4}
+#body-picker::backdrop{background:#05090b55}
+#body-picker .body-cards{display:flex;flex-wrap:wrap;gap:8px}
+#body-picker button{display:grid;justify-items:center;gap:2px;width:132px;padding:6px 6px 8px;background:radial-gradient(ellipse at 50% 38%,#465049,#1a2326 72%);border:1px solid transparent;border-radius:4px;color:inherit;cursor:pointer}
+#body-picker .body-card-art{width:112px;height:84px;background:center/contain no-repeat;filter:drop-shadow(0 5px 4px #0009)}
+#body-picker strong{font-size:14px}
+#body-picker small{font-size:12px;color:#ffc766}
+#body-picker button:not(:disabled):is(:hover,:focus-visible){border-color:#ffc766}
+#body-picker [data-state=partial] small{color:#c9cfae}
+#body-picker button:disabled{opacity:1;cursor:default;background:#161e21;color:#8c9692}
+#body-picker button:disabled small{color:#8c9692}
+#body-picker button:disabled .body-card-art{filter:grayscale(1) brightness(.5)}

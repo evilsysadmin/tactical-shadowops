@@ -43,7 +43,7 @@ export const CREWS=Object.freeze({
  bikers:Object.freeze(['biker','biker','lieutenant','biker']),
  warband:Object.freeze(['warlord','militia','zealot','militia','militia','zealot','militia','militia'])
 });
-const CREW_WEAPONS=Object.freeze({'private-guard':['torque-38','beretta-81','torque-38'],bodyguard:['p226','usp','glock17'],soldier:['mp5','glock17','uzi'],biker:['torque-38','rata-9','zabala-12'],militia:['uzi','star-bm','ak47'],zealot:['uzi','rata-9','uzi'],warlord:['ak47','service']});
+const CREW_WEAPONS=Object.freeze({'private-guard':['torque-38','beretta-81','makarov'],bodyguard:['p226','usp','glock17'],soldier:['mp5','glock17','uzi'],biker:['tt33','rata-9','zabala-12'],militia:['uzi','tt33','ak47'],zealot:['uzi','rata-9','uzi'],warlord:['ak47','service']});
 const IRREGULARS=Object.freeze(['militia','zealot']);
 // Who the squad is hired against. Professional is the original encounter.
 export const ENCOUNTER_TIERS=Object.freeze(['street','professional',...Object.keys(CREWS)]);
@@ -89,12 +89,12 @@ const streetCycle=['thug','gang-soldier','thug','lieutenant'];
 function streetLoadout(id,index,seed){
  const draw=streetDraw(seed,index,2);
  // Thugs carry whatever cheap old pistol they found; soldiers a revolver,
- // an old .32 or the crew's Škorpion. Nobody here can afford 9 × 19 mm; the
+ // a surplus Tokarev or the crew's Škorpion. Nobody here can afford 9 × 19 mm; the
  // lieutenant's prize is a well kept Beretta 81.
  if(id==='thug'){
   return ['cobre-9','torque-38','beretta-81','cobre-9'][draw%4];
  }
- if(id==='gang-soldier')return ['rata-9','torque-38','beretta-81'][draw%3];
+ if(id==='gang-soldier')return ['rata-9','torque-38','tt33'][draw%3];
  if(streetLieutenantArmed(index,seed))return 'beretta-81';
  return ['rata-9','cobre-9','torque-38'][draw%3];
 }

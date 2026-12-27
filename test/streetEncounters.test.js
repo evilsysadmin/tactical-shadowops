@@ -184,7 +184,7 @@ test('street rivals bark like a gang; professionals keep their lines',async()=>{
 
 test('street iron: real old guns with odd calibers, each rival carries rounds for its own gun',()=>{
  assert.deepEqual(STREET_WEAPON_IDS.map(id=>[weaponDefinition(id).name,weaponDefinition(id).caliber]),[
-  ['Jennings J-22','.22 LR'],['Rossi 68','.38 Special'],['Škorpion vz. 61','.32 ACP'],['Star BM','9 × 19 mm'],['Beretta 81','.32 ACP'],['Zabala recortada','Cal. 12']]);
+  ['Jennings J-22','.22 LR'],['Rossi 68','.38 Special'],['Škorpion vz. 61','.32 ACP'],['Star BM','9 × 19 mm'],['Beretta 81','.32 ACP'],['Zabala recortada','Cal. 12'],['Tokarev TT-33','7,62 × 25 mm']]);
  // The .22 is the weakest round; the others keep the street balance.
  assert.deepEqual(['cobre-9','torque-38','rata-9'].map(id=>[weaponDefinition(id).damage,weaponDefinition(id).range]),[[17,2.5],[32,3],[28,3.5]]);
  const seen=new Set();

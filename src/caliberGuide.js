@@ -12,6 +12,8 @@ export const CALIBER_NOTES=Object.freeze({
  '.25 ACP':card('6,4 mm','23 mm','De bolsillo','Pensada para pistolas diminutas que se esconden en la palma. Sirve para salir de un apuro, no para un tiroteo.'),
  '.32 ACP':card('7,9 mm','25 mm','La veterana europea','Más de un siglo en pistolas de policía. Suave y manejable, un escalón por encima de las de bolsillo.'),
  '.38 Special':card('9,1 mm','39 mm','La de revólver','Cartucho largo y con reborde, hecho para tambor. Pega bien, pero caben pocos y se recarga despacio.'),
+ '9 × 18 mm':card('9,3 mm','25 mm','La del Telón de Acero','La hermana corta de la 9 mm: el cartucho de media Europa del Este. Tranquila, barata y fácil de encontrar, pero no entra en nada occidental.'),
+ '7,62 × 25 mm':card('7,8 mm','35 mm','La que cruza chalecos','Cartucho soviético con cuello de botella. Bala pequeña y muy rápida: no abre un boquete, pero un chaleco corriente apenas la frena.'),
  '9 × 19 mm':card('9 mm','30 mm','La de todo el mundo','La más extendida: pistolas y subfusiles la comparten. Buen equilibrio entre daño, retroceso y cartuchos por cargador.'),
  '5,7 × 28 mm':card('5,7 mm','40 mm','La aguja','Bala fina, puntiaguda y muy rápida. Nació para atravesar chalecos y la OTAN la adoptó. La comparten la P90 y la Five-seveN.'),
  '4,6 × 30 mm':card('4,65 mm','38 mm','La aguja alemana','Aún más fina que la 5,7 y con el mismo oficio: pasar donde la 9 mm se queda.'),
@@ -20,7 +22,7 @@ export const CALIBER_NOTES=Object.freeze({
  'Cal. 12':card('18,5 mm (cañón)','65 mm','El portazo','No lleva una bala, sino un puñado de perdigones. Terrible de cerca; con la distancia se abre y pierde fuerza.')
 });
 // [length, width] of each picture in millimetres: all are drawn to one scale.
-export const CARTRIDGE_SIZE=Object.freeze({'.22 LR':[25.8,7.5],'.25 ACP':[23.5,8.1],'.32 ACP':[25.4,9.5],'.38 Special':[39.4,11.6],'9 × 19 mm':[30.1,10.3],'5,7 × 28 mm':[40.9,8.3],'4,6 × 30 mm':[38.9,8.4],'5,56 × 45 mm':[57.8,10],'7,62 × 39 mm':[56.4,11.7],'Cal. 12':[59.4,22.7]});
+export const CARTRIDGE_SIZE=Object.freeze({'.22 LR':[25.8,7.5],'.25 ACP':[23.5,8.1],'.32 ACP':[25.4,9.5],'.38 Special':[39.4,11.6],'9 × 18 mm':[25.4,10.3],'7,62 × 25 mm':[35.2,10.3],'9 × 19 mm':[30.1,10.3],'5,7 × 28 mm':[40.9,8.3],'4,6 × 30 mm':[38.9,8.4],'5,56 × 45 mm':[57.8,10],'7,62 × 39 mm':[56.4,11.7],'Cal. 12':[59.4,22.7]});
 export const caliberImage=caliber=>'/art/calibers/'+AMMO_CALIBERS[caliber]+'.webp';
 export function caliberFacts(caliber){
  if(!Object.hasOwn(CALIBER_NOTES,caliber))return null;

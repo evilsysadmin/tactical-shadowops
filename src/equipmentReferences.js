@@ -24,6 +24,8 @@ export const WEAPON_REFERENCES=Object.freeze({
  'zabala-12':reference('Zabala Hermanos','Paralela recortada','Escopeta','familia','https://en.wikipedia.org/wiki/Double-barreled_shotgun'),
  r870:reference('Remington Arms','870','Escopeta de corredera','familia','https://en.wikipedia.org/wiki/Remington_Model_870'),
  ak47:reference('Kaláshnikov','AK-47 / AKM','Fusil de asalto','familia','https://en.wikipedia.org/wiki/AK-47'),
+ tt33:reference('Arsenal de Tula','TT-33','Pistola','modelo','https://en.wikipedia.org/wiki/TT_pistol'),
+ makarov:reference('Izhevsk','Makarov PM','Pistola','modelo','https://en.wikipedia.org/wiki/Makarov_pistol'),
  'five-seven':reference('FN Herstal','FN Five-seveN','Pistola','modelo','https://en.wikipedia.org/wiki/FN_Five-seven'),
  'scar-l':reference('FN Herstal','FN SCAR-L','Fusil de asalto','familia','https://en.wikipedia.org/wiki/FN_SCAR')
 });

@@ -1,6 +1,7 @@
 // Curated newest-first journal. Add a stable ID for each player-facing PR.
 // Reuse the ID only for the same change; never copy raw commit messages.
 export const PLAYER_RELEASE_JOURNAL=Object.freeze([
+ {id:'weapon-sketch',kind:'improvement',text:'Inspeccionar un arma enseña ahora una nota de taller: el arma en el centro y, a mano alrededor, cómo está, cuánto pega y hasta dónde llega.'},
  {id:'hideout-gear',kind:'improvement',text:'Las estadísticas, las operaciones libres y el progreso local pasan del pie de la guarida a un engranaje.'},
  {id:'critical-hits',kind:'new',text:'Los tiros a la cabeza hacen mucho más daño, cualquier disparo puede ser crítico y cada impacto enseña su daño en el mapa.'},
  {id:'order-card',kind:'improvement',text:'Clic derecho sobre un rival enseña de golpe cada forma de atacarlo, con su acierto, su daño y lo que cuesta.'},
@@ -12,5 +13,4 @@ export const PLAYER_RELEASE_JOURNAL=Object.freeze([
  {id:'field-clarity',kind:'improvement',text:'Los nombres de tu escuadra ya no se pisan, quien cubre a su compañero se agacha tras la cobertura y las distancias van en casillas.'},
  {id:'mobile-hideout',kind:'improvement',text:'La guarida aprovecha mejor la pantalla del móvil y sus accesos se pueden recorrer con el dedo.'},
  {id:'loadout-board',kind:'new',text:'Prepara la carga a mano: coge un arma, chaleco o accesorio del almacén y haz clic donde quieres ponerlo.'},
- {id:'one-screen',kind:'improvement',text:'Mercado, encargos, mesa, personal y preparación caben enteros en ventanas de portátil, y la munición se elige por calibre.'},
 ]);

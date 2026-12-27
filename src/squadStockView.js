@@ -1,3 +1,5 @@
+import {caliberImage} from './caliberGuide.js';
+import {conditionWords,handlingWords,reachWords,roundsWords,sayFact,sketchStrokes} from './weaponSketch.js';
 import {pictureWithRetry} from './artRetry.js';
 import {mountDepotArt} from './depotArt.js';
 import {mountRackMaterials} from './rackMaterials.js';
@@ -126,7 +128,7 @@ function renderPerformanceHeading(label,caliber){
  return heading;
 }
 function renderFireModes(modes){
- return stockNode('p','depot-fire-modes','Modos de disparo · '+modes.join(' · '));
+ const line=stockNode('p','depot-fire-modes');line.append(stockNode('span','fire-modes-label','Modos de disparo · '),stockNode('span','',modes.join(' · ')));return line;
 }
 // What one rarely needs waits behind a tag tied to the card: hover, focus or
 // tap to read it. Nothing here takes room until it is asked for.
@@ -170,7 +172,11 @@ function renderRackFacts(unit,wallet){
   const key=cell.dataset.fact,dd=cell.children[1];
   if(facts.deltas[key])dd.dataset.shift=facts.deltas[key]>0?'up':'down';
   if(key==='damage')dd.replaceChildren(damageFigure(facts.damage,facts.condition),shift(facts.deltas.damage));
+  sayFact(document,dd,{condition:conditionWords(facts.condition),damage:'de daño',range:reachWords(facts.range),capacity:roundsWords(facts.capacity),handling:handlingWords(facts.handling)}[key]);
+  const round=key==='capacity'?caliberImage(facts.caliber):null;
+  if(round){const picture=stockNode('img','fact-round');picture.alt='';picture.src=round;picture.onerror=()=>picture.remove();cell.prepend(picture);}
  }
+ panel.className+=' weapon-sketch';panel.append(sketchStrokes(document));
  const sheet=weaponPartsSheet(unit),reference=referenceNote(unit);
  if(sheet){
   const parts=weaponNote('parts','Piezas',factList(sheet.rows.map(r=>[r.label,r.state+(r.effect&&r.effect!=='Estético'?' · '+r.effect:''),r.stock?null:r.good===null?'cosmetic':r.good])));

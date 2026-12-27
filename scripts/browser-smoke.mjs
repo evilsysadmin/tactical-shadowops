@@ -2705,9 +2705,8 @@ try{
    assert.equal(wallet.balance,130);
    assert.equal(wallet.personnelDeployment.positions[0].serviceId,'merc-marea');
    const mareaButton=companyPage.getByRole('button',{name:'Seleccionar Marea',exact:true});
-   await companyPage.locator('#initial-0').waitFor({state:'visible'});
-   assert.equal(await companyPage.locator('#initial-0').textContent(),'M');
-   assert.equal(await companyPage.locator('#portrait-0').evaluate(canvas=>canvas.hidden),true);
+   // A hire brings their own photo, so the initial only stands in while it loads.
+   await companyPage.waitForFunction(()=>{const canvas=document.querySelector('#portrait-0');return canvas.dataset.portraitArt==='illustrated'&&!canvas.hidden&&document.querySelector('#initial-0').hidden;});
    await mareaButton.waitFor({state:'visible'});
    if(touch){
     assert.ok(await companyPage.evaluate(()=>matchMedia('(pointer:coarse)').matches));
@@ -2763,7 +2762,7 @@ try{
    }
    assert.ok(await report.locator('#report-resume-save').isHidden());
    assert.match(await companyPage.locator('#report-squad').textContent(),/Marea/);
-   assert.equal(await companyPage.locator('#report-portrait-0').textContent(),'M');
+   await companyPage.locator('#report-portrait-0 canvas').waitFor({state:'visible'});
    const closed=await companyPage.evaluate(key=>JSON.parse(localStorage.getItem(key)),key);
    assert.equal(closed.settled,1);
    assert.equal(closed.balance,130);

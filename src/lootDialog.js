@@ -1,6 +1,8 @@
 import {ammoQuality} from './ammunitionCatalog.js';
 import {lootPatinaPreview} from './lootPatinaPreview.js';
 import {weaponPatinaLabel} from './weaponPatina.js';
+import {rackVisualIdentity,mountRackDisplayArt} from './rackWeaponArt.js';
+import {caliberImage} from './caliberGuide.js';
 import {inventoryThumbnail} from './inventoryThumbnail.js';
 import {carriedLoot} from './carriedLoot.js';
 import {carriedLoad} from './carriedLoad.js';
@@ -171,7 +173,7 @@ export function createLootDialog(dialog,{getSim,commit,focus,figure=()=>null}){
   }
   renderMarkers();
   const excess=load?load.current+load.added-load.capacity:0;
-  status.textContent=sim===session.sim&&a&&invalidQuantity?'Elige una cantidad entera entre 0 y '+invalidQuantity[0].max+' para '+invalidQuantity[1]+'.':p?.guard!==session.guard?'El inventario ha cambiado. Cierra y vuelve a abrir.':empty?(overCapacity?'No cabe todo. Selecciona qué llevar.':'Selecciona al menos un objeto.'):p.ok?'Carga al recoger: '+(load.current+load.added)+'/'+load.capacity+' u'+(p.ap?' · '+p.ap+' AP':''):p.reason==='capacity'&&excess>0?'Quita '+excess+' u para poder recoger la selección.':'Acción no disponible: vuelve a comprobar el inventario.';
+  status.textContent=sim===session.sim&&a&&invalidQuantity?'Elige una cantidad entera entre 0 y '+invalidQuantity[0].max+' para '+invalidQuantity[1]+'.':p?.guard!==session.guard?'El inventario ha cambiado. Cierra y vuelve a abrir.':empty?(overCapacity?'No cabe todo. Selecciona qué llevar.':''):p.ok?'Carga al recoger: '+(load.current+load.added)+'/'+load.capacity+' u'+(p.ap?' · '+p.ap+' AP':''):p.reason==='capacity'&&excess>0?'Quita '+excess+' u para poder recoger la selección.':'Acción no disponible: vuelve a comprobar el inventario.';
  }
  function lootName(host,title,detail){
   host.className='body-loot-consumable-name';
@@ -187,7 +189,9 @@ export function createLootDialog(dialog,{getSim,commit,focus,figure=()=>null}){
   choices.replaceChildren(...p.choices.map(o=>{
    const label=doc.createElement('label'),input=doc.createElement('input'),name=doc.createElement('span'),load=doc.createElement('small');
    input.type='checkbox';input.value=o.uid;input.checked=false;input.addEventListener('change',refresh);
-   label.dataset.lootGroup=o.group;name.textContent=o.name;const patina=lootPatinaPreview(o,doc);if(patina){const appearance=doc.createElement('small');appearance.className='loot-patina-label';appearance.textContent=weaponPatinaLabel(o.appearanceSeed);name.append(appearance,patina);}if(o.impression){const look=doc.createElement('small');look.className='loot-condition';look.textContent=o.impression;look.title='Impresión a simple vista. El estado exacto se sabe al analizarla.';name.append(look);}load.textContent=o.load+' u';load.title='Carga: '+o.load+' u';label.append(input,inventoryThumbnail(o.group,o.artId,doc,null,o.group==='weapons'&&!o.artId),name,load);annotate(label,o.slot);return label;
+   label.dataset.lootGroup=o.group;name.textContent=o.name;const patina=lootPatinaPreview(o,doc);if(patina){const appearance=doc.createElement('small');appearance.className='loot-patina-label';appearance.textContent=weaponPatinaLabel(o.appearanceSeed);name.append(appearance,patina);}if(o.impression){const look=doc.createElement('small');look.className='loot-condition';look.textContent=o.impression;look.title='Impresión a simple vista. El estado exacto se sabe al analizarla.';name.append(look);}load.textContent=o.load+' u';load.title='Carga: '+o.load+' u';label.append(input,inventoryThumbnail(o.group,o.artId,doc,null,o.group==='weapons'&&!o.artId),name,load);
+   if(o.group==='weapons'&&o.artId){const piece=doc.createElement('span');piece.className='loot-thumbnail loot-cutout';piece.setAttribute('aria-hidden','true');mountRackDisplayArt(piece,rackVisualIdentity(o.artId),o.appearanceSeed,0);label.append(piece);}
+   annotate(label,o.slot);return label;
   }));
   const load=carriedLoad(a,carriedLoot(sim.state,a));
   carrier.textContent=a.name+' · Carga actual: '+load.total+'/'+load.capacity+' u';
@@ -199,7 +203,9 @@ export function createLootDialog(dialog,{getSim,commit,focus,figure=()=>null}){
    if(max<=0)continue;
    const label=doc.createElement('label'),input=doc.createElement('input'),name=doc.createElement('span');
    input.type='number';input.min='0';input.max=String(max);input.step='1';input.value='0';input.dataset[key==='rounds'?'lootRounds':'lootKeycards']='';input.addEventListener('input',refresh);
-   lootName(name,title,max+' disponible'+(max===1?'':'s'));label.append(consumableLootIcon(doc,key),name,input);annotate(label,sourceSlots[key]);
+   lootName(name,title,max+' disponible'+(max===1?'':'s'));const icon=consumableLootIcon(doc,key);
+   if(key==='rounds'&&p.roundsCaliber){const round=doc.createElement('img');round.className='loot-round';round.alt='';round.src=(import.meta.env?.BASE_URL||'/').replace(/\/$/,'')+caliberImage(p.roundsCaliber);round.onload=()=>icon.querySelector('svg')?.remove();round.onerror=()=>round.remove();icon.append(round);}
+   label.append(icon,name,input);annotate(label,sourceSlots[key]);
    const row=doc.createElement('div'),actions=doc.createElement('div'),all=doc.createElement('button');
    row.className='loot-quantity-row';actions.className='loot-quantity-actions';all.type='button';all.dataset.lootAll=key;
    function stepButton(step,text,verb){

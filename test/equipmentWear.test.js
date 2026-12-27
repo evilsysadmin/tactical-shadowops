@@ -12,14 +12,14 @@ test('condition settlement is per serial, persists on failure, and cannot be app
  const report={success:false,equipmentUse:{Vega:{primary:17,secondary:0}}};
  const blocked={getItem:s.getItem,setItem(){throw Error('quota')}};
  assert.equal(settleEconomyRun(blocked,run.id,report).accepted,false);
- assert.equal(readEconomy(s).weaponInstances.items.find(i=>i.serial===serial).condition,100);
+ assert.equal(readEconomy(s).weaponInstances.items.find(i=>i.serial===serial).condition,66);
  const result=settleEconomyRun(s,run.id,report);
  assert.equal(result.accepted,true);
  assert.equal(result.wear[0].serial,serial);
- assert.equal(readEconomy(s).weaponInstances.items.find(i=>i.serial===serial).condition,97);
- assert.equal(readEconomy(s).weaponInstances.items.find(i=>i.serial!==serial).condition,100);
+ assert.equal(readEconomy(s).weaponInstances.items.find(i=>i.serial===serial).condition,63);
+ assert.equal(readEconomy(s).weaponInstances.items.find(i=>i.serial!==serial).condition,58);
  assert.equal(settleEconomyRun(s,run.id,report).accepted,false);
- assert.equal(readEconomy(s).weaponInstances.items.find(i=>i.serial===serial).condition,97);
+ assert.equal(readEconomy(s).weaponInstances.items.find(i=>i.serial===serial).condition,63);
 });
 test('wear is bounded and rejects unknown slots, negative use and missing binding',()=>{
  const counts={demo:1},ledger=initializeWeaponInstances(counts).ledger;

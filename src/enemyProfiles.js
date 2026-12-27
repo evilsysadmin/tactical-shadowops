@@ -57,15 +57,26 @@ export function enemyEquipmentCondition(index){
  if(!Number.isSafeInteger(index)||index<0)return null;
  return 18+((Math.imul(index+1,37)>>>0)%78);
 }
-// Street condition bands. Hierro is at best "Usado"; only a lieutenant's
-// cared-for pistol arrives "Operativo", as the reward for taking him down.
+// Street condition bands. Thugs and bikers neglect their hierro; only a boss
+// keeps his in good shape, as the reward for taking him down.
 export const STREET_CONDITION=Object.freeze({
  thug:Object.freeze({min:8,max:44}),
- 'gang-soldier':Object.freeze({min:20,max:64}),
- lieutenant:Object.freeze({min:80,max:92})
+ 'gang-soldier':Object.freeze({min:20,max:58}),
+ lieutenant:Object.freeze({min:68,max:80})
+});
+// People paid to carry a gun look after it better the better they are; nobody
+// but the picked detail keeps one close to new.
+export const PAID_CONDITION=Object.freeze({
+ 'private-guard':Object.freeze({min:30,max:65}),
+ patrol:Object.freeze({min:40,max:75}),
+ security:Object.freeze({min:45,max:80}),
+ specialist:Object.freeze({min:60,max:88}),
+ soldier:Object.freeze({min:55,max:85}),
+ bodyguard:Object.freeze({min:65,max:92}),
+ veteran:Object.freeze({min:78,max:97})
 });
 // A lieutenant without the prize still carries the best hierro of the crew.
-export const STREET_LIEUTENANT_HIERRO=Object.freeze({min:40,max:64});
+export const STREET_LIEUTENANT_HIERRO=Object.freeze({min:40,max:60});
 // A lieutenant carries the prize in `hits` out of every `draws` mission draws.
 export const STREET_PRIZE_CHANCE=Object.freeze({hits:2,draws:5});
 // Stable integer draw per mission seed, guard slot and purpose: no reroll on
@@ -76,6 +87,8 @@ export function streetDraw(seed,index,salt){
  return (n^(n>>>16))>>>0;
 }
 const inBand=(band,draw)=>band.min+draw%(band.max-band.min+1);
+// Encounters without a seed are authored or older: they keep their figures.
+const paidCondition=(id,index,seed)=>seed&&PAID_CONDITION[id]?inBand(PAID_CONDITION[id],streetDraw(seed,index,0)):enemyEquipmentCondition(index);
 export function streetEquipmentCondition(index,profileId,seed=0){
  const band=Object.hasOwn(STREET_CONDITION,profileId)?STREET_CONDITION[profileId]:null;
  if(!Number.isSafeInteger(index)||index<0||!band||!Number.isSafeInteger(seed))return null;
@@ -118,10 +131,10 @@ function createCrewProfile(crew,index,reinforced,seed){
  if(id==='lieutenant')return createStreetProfile(index,false,seed,id);
  const template=CREW_ENEMY_PROFILES.find(p=>p.id===id);
  // The elite roster keeps its own loadout for that post.
- if(!template)return buildEnemyProfile(archetypes.findIndex(p=>p.id===id));
+ if(!template)return buildEnemyProfile(archetypes.findIndex(p=>p.id===id),{seed});
  const models=CREW_WEAPONS[id],model=models[streetDraw(seed,index,2)%models.length];
  const long=weaponDefinition(model).category!=='pistols',outlaw=isUnderworld(id)||IRREGULARS.includes(id);
- const condition=id==='warlord'?inBand(STREET_CONDITION.lieutenant,streetDraw(seed,index,0)):outlaw?inBand(STREET_CONDITION['gang-soldier'],streetDraw(seed,index,0)):enemyEquipmentCondition(index);
+ const condition=id==='warlord'?inBand(STREET_CONDITION.lieutenant,streetDraw(seed,index,0)):outlaw?inBand(STREET_CONDITION['gang-soldier'],streetDraw(seed,index,0)):paidCondition(id,index,seed);
  const bodySlots={equipment:{['weapons:'+model]:long?'hands':'holster'},consumables:{rounds:'vest',keycards:'pockets',medkit:'belt'}};
  return {bodySlots,profile:{...template,attributes:{...template.attributes}},inventory:{equipment:[{group:'weapons',id:model,quantity:1}],weaponConditions:{[model]:[condition]},rounds:id==='soldier'||id==='warlord'?ENEMY_STARTING_ROUNDS:outlaw&&!isUnderworld(id)?8:id==='bodyguard'?10:6,roundsCaliber:weaponDefinition(model).caliber,roundsQuality:outlaw?'surplus':id==='bodyguard'?'premium':'standard',keycards:outlaw?0:1,medkits:id==='warlord'||id==='soldier'&&index%2===1||id==='militia'&&index%4===3?1:0}};
 }
@@ -145,5 +158,5 @@ function buildEnemyProfile(index,{role='baseline',tier='professional',seed=0}={}
  // Actual encounter loadout locations, independent of recovered stock counts.
  // Keep on the guard even when its inventory counters are rewritten after search.
  const bodySlots={equipment:Object.fromEntries(equipment.map(e=>[e.group+':'+e.id,e.group==='accessories'?'vest':(model==='mp5'||reinforced?'hands':'holster')])),consumables:{rounds:'vest',keycards:'pockets',medkit:'belt',...(template.id==='specialist'?{jammer:'belt'}:{})}};
- return {bodySlots,profile:{...template,attributes:{...template.attributes}},inventory:{equipment,weaponConditions:{[model]:[enemyEquipmentCondition(index)]},rounds:ENEMY_STARTING_ROUNDS,roundsCaliber:weaponDefinition(model).caliber,roundsQuality:reinforced?'premium':'standard',keycards:1,medkits:index%2===0?1:0}};
+ return {bodySlots,profile:{...template,attributes:{...template.attributes}},inventory:{equipment,weaponConditions:{[model]:[paidCondition(template.id,index,seed)]},rounds:ENEMY_STARTING_ROUNDS,roundsCaliber:weaponDefinition(model).caliber,roundsQuality:reinforced?'premium':'standard',keycards:1,medkits:index%2===0?1:0}};
 }

@@ -1,7 +1,7 @@
 /* Wide screens leave a margin beside the board: each operative gets a tag with
    their face, health and action points instead of three lines of text. */
-@media(min-width:1400px) and (min-height:680px) and (pointer:fine){
- body[data-deployment=deployed][data-desktop-hud=hidden] .squad-hud{width:232px;}
+@media(min-width:1280px) and (min-height:600px) and (pointer:fine){
+ body[data-deployment=deployed][data-desktop-hud=hidden] .squad-hud{width:clamp(206px,15.5vw,232px);}
  body[data-deployment=deployed][data-desktop-hud=hidden] .squad-hud .operatives{grid-template-columns:minmax(0,1fr);gap:7px;}
  body[data-deployment=deployed][data-desktop-hud=hidden] .squad-hud .operative-card .operative{display:grid;grid-template-columns:62px minmax(0,1fr);gap:9px;align-items:center;padding:5px 9px 5px 5px;border:1px solid #6b6348;border-radius:3px;background:linear-gradient(100deg,#2b2a20f2,#191c18f2);color:#eee4c6;box-shadow:0 4px 12px #0009;opacity:.86;}
  body[data-deployment=deployed][data-desktop-hud=hidden] .squad-hud .operative[aria-pressed=true]{border-color:#f0c96b;box-shadow:0 0 0 1px #f0c96b,0 4px 14px #000b;opacity:1;}

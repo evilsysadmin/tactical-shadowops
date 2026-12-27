@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {makeSim} from '../src/sim.js';
-import {coverLabel} from '../src/coverSpot.js';
+import {coverLabel,bracedAngle} from '../src/coverSpot.js';
 const ROOM=['############','#E.........#','#..........#','#....F.....#','#..........#','#.........D#','############'];
 const make=()=>{const sim=makeSim(ROOM,{mode:'turns',thinWalls:[],vents:[],furniture:[{x:5,y:3,frame:'desk',w:.86,h:.7}],objectiveTile:{x:10,y:5},exitTile:{x:1,y:1},patrols:[[[9,3]]],security:{sensors:[],terminals:[],computers:[],alarms:[],breakers:[],locks:[]}});
  const [a,b]=sim.state.agents;Object.assign(a,{x:3.5,y:1.5});Object.assign(b,{x:1.5,y:5.5});Object.assign(sim.state.guards[0],{x:9.5,y:3.5,angle:0});sim.state.selected=0;return sim;};
@@ -30,4 +30,18 @@ test('walls and corners are cover too, by pointing at them or at the floor besid
  const wall=s.previewCoverAt(6.5,3.5,s.state.guards);assert.equal(wall.ok,true);assert.equal(wall.x,5.5);assert.match(coverLabel(wall),/^Cubrirse tras la pared · total/);
  const floor=s.previewCoverAt(5.5,3.5,s.state.guards);assert.equal(floor.ok,true);assert.deepEqual([floor.x,floor.y],[5.5,3.5]);assert.deepEqual(floor.object,{x:6.5,y:3.5,wall:true});
  assert.equal(s.previewCoverAt(7.5,3.5,s.state.guards),null,'the exposed side is just floor');assert.equal(s.previewCoverAt(6.5,3.5,[]),null,'without a rival in view a wall is just a wall');
+});
+
+test('someone sent behind a desk stays down there looking at the rival, until they leave',()=>{
+ const sim=make(),a=sim.state.agents[0];
+ assert.ok(sim.takeCover(5.7,3.2,sim.state.guards));assert.equal(bracedAngle(a),null,'still on the way');
+ for(let i=0;i<120;i++)sim.tick(.05);
+ assert.ok(Math.abs(bracedAngle(a))<1e-9,'over the desk, towards the east');assert.equal(a.crouch,false,'looks only: the stance rules do not change');
+ sim.state.turn.stage='player';a.ap=5;assert.ok(sim.order(4.5,1.5));assert.equal(a.brace,undefined);
+});
+test('without a visible rival they look at the furniture, and already being there also gets them down for free',()=>{
+ const sim=make(),a=sim.state.agents[0];Object.assign(a,{x:4.5,y:3.5});const ap=a.ap;
+ assert.equal(sim.previewCoverAt(5.5,3.5,[]).reason,'already');assert.ok(sim.takeCover(5.5,3.5,[]));
+ assert.equal(a.ap,ap);assert.ok(Math.abs(bracedAngle(a))<1e-9);a.hp=0;assert.equal(bracedAngle(a),null);
+ assert.equal(sim.takeCover(7.5,2.5,[]),false);
 });

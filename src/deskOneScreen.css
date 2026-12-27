@@ -1,5 +1,5 @@
 /* Desktop: the remaining hideout screens fit in one view, using the width. */
-@media(min-width:1101px) and (min-height:640px){
+@media(min-width:1101px) and (min-height:600px){
  /* Operations desk: the story on the left, the jobs side by side. */
  body[data-deployment=selection] #predeployment-screen:has(#hub-operations-panel:not([hidden])){width:min(1720px,calc(100vw - 48px));max-width:none}
  body[data-deployment=selection] #mission-selection .hub-expeditions{grid-template-columns:minmax(320px,.62fr) minmax(0,1.6fr);gap:22px}
@@ -34,7 +34,7 @@
  #market-stock .stock-pages{position:absolute;right:14px;top:8px;z-index:2}
 }
 /* Laptops: the same views, tighter. */
-@media(min-width:1101px) and (min-height:640px) and (max-height:820px){
+@media(min-width:1101px) and (min-height:600px) and (max-height:820px){
  #hub-contract-status{display:none}
  body[data-deployment=selection] #predeployment-screen:has(#hub-operations-panel:not([hidden])){padding-block:8px}
  body[data-deployment=selection] #mission-selection:has(#hub-operations-panel:not([hidden])) #hub-company-status{margin-bottom:4px}

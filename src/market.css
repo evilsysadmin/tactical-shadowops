@@ -485,7 +485,7 @@ body[data-deployment=briefing] #predeployment-screen .briefing-actions #deploy-s
 /* NEXO: the contact owns the left of the scene; the stock lives on the
    right-hand counter. Keep native controls and all service DOM mounted.
    Short/narrow viewports retain the accessible single-column fallback. */
-@media(min-width:1000px) and (min-height:680px){
+@media(min-width:1000px) and (min-height:600px){
  #fixer-market[open][data-art-state=ready]{
   --nexo-scene-width:39%;
   --nexo-gutter:clamp(14px,1.5vw,26px);
@@ -612,7 +612,7 @@ body[data-deployment=briefing] #predeployment-screen .briefing-actions #deploy-s
  border:0;border-top:1px solid #806b49;background:linear-gradient(145deg,#232c2df5,#10191df5);
  padding:12px;margin:6px 0;
 }
-@media(min-width:1000px) and (min-height:680px){
+@media(min-width:1000px) and (min-height:600px){
  #fixer-market[open][data-art-state=ready][data-nexo-counter]>:is(#market-stock,#market-accessories)[open]{
   flex:1 1 0;min-height:0;max-height:none;overflow:auto;overscroll-behavior:contain;
   scrollbar-gutter:stable;

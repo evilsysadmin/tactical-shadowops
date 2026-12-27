@@ -45,6 +45,7 @@ import {createPersonnelView,personnelIdentity} from './personnelView.js';
 import {captureCampaignWounds,applyMercenaryMedical,mercenaryMedicalMatches,mercenaryMedicalStamp} from './mercenaryMedical.js';
 import {applyPreparationCareer} from './preparationCareer.js';
 import {createClinicView} from './clinicView.js';
+
 import {loadMarketBackdrop} from './art.js';
 import {resetLocalProgress} from './localProgressReset.js';
 import {renderSquadServiceStats} from './squadServiceStats.js';
@@ -1607,6 +1608,7 @@ el('open-contract-board').onclick=()=>openMarket('contracts');
   getPatients:()=>readMercenaryClinicPatients(deploymentStorage()),
   getWallet:()=>readEconomy(deploymentStorage()),
   quote:id=>quoteMercenaryTreatment(deploymentStorage(),id),
+  photo:id=>{const url=portraitUrl(String(id).replace(/^merc-/,''));if(!url)return ['Vega','Echo'].includes(id)?portraitCopy({name:id},224):null;const img=document.createElement('img');img.alt='';img.src=url;img.onerror=()=>img.remove();return img;},
   treat:(id,expected)=>briefing&&selectingMission&&el('mercenary-clinic').open?treatMercenary(deploymentStorage(),id,expected):{accepted:false,reason:'active-run'},
   onChange:()=>{renderEconomyBalance();sync();}
  });

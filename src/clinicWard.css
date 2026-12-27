@@ -1,0 +1,31 @@
+/* The title and the funds box in the header already say this. */
+#mercenary-clinic>header small,#mercenary-clinic #clinic-balance{display:none;}
+/* The infirmary on a desktop: the room, and a chart hanging from each bed. */
+@media(min-width:1200px) and (min-height:620px){
+ #mercenary-clinic{width:min(1240px,calc(100vw - 48px));border:0;border-radius:3px;background:#121a18;}
+ #mercenary-clinic>header{padding:10px 20px;border-bottom:1px solid #3d4d44;background:linear-gradient(#1f2a26,#18211e);}
+ #mercenary-clinic .clinic-room-layout{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);height:min(620px,calc(100dvh - 120px));}
+ #mercenary-clinic .clinic-room{border-right:0;}
+ #mercenary-clinic :is(#clinic-balance,.clinic-room figcaption){display:none;}
+ #mercenary-clinic .clinic-desk{display:grid;grid-template-rows:minmax(0,1fr) auto;box-sizing:border-box;min-height:0;padding:18px 26px 12px;background:linear-gradient(90deg,#0f1815,#0000 40px),repeating-linear-gradient(0deg,#0000 0 47px,#00000038 47px 49px),linear-gradient(#24332d,#1a2521);}
+ #clinic-patients{align-content:space-evenly;gap:22px;min-height:0;overflow:visible;}
+ #mercenary-clinic .clinic-file{display:grid;grid-template-columns:116px minmax(0,1fr) auto;grid-template-rows:auto auto auto;gap:4px 16px;align-items:center;padding:24px 18px 14px;border:9px solid #6b4a28;border-radius:7px;background:linear-gradient(#f0ead6,#ded5b8);color:#2a2618;box-shadow:0 10px 22px #000a,inset 0 0 0 1px #0003;}
+ #mercenary-clinic .clinic-file:nth-child(odd){transform:rotate(-.6deg);}#mercenary-clinic .clinic-file:nth-child(even){transform:rotate(.5deg);}
+ /* The steel clip at the top of the board. */
+ #mercenary-clinic .clinic-file::before{content:"";position:absolute;left:50%;top:-17px;width:104px;height:25px;transform:translateX(-50%);border-radius:7px 7px 3px 3px;background:radial-gradient(circle at 50% 38%,#2a2f30 0 4px,#0000 5px),linear-gradient(#d3d8d6,#7f8886 55%,#a9b1ae);box-shadow:0 3px 5px #0008;}
+ #mercenary-clinic .clinic-photo{grid-column:1;grid-row:1/4;width:116px;height:116px;box-sizing:border-box;object-fit:cover;border:5px solid #fbf8ec;box-shadow:0 3px 8px #0006;transform:rotate(-2deg);}
+ #mercenary-clinic .clinic-file h3{grid-column:2/4;margin:0;padding:0 0 4px;border-bottom:1px solid #a4987099;font:700 1.45rem/1.1 Georgia,serif;color:#2a2114;}
+ #mercenary-clinic .clinic-file .clinic-stamp{padding:2px 8px;border:2px solid;border-radius:3px;font:400 .84rem/1.2 'Depot Stencil',Impact,sans-serif;letter-spacing:.06em;color:#3f6a40;transform:rotate(-3deg);opacity:.85;}
+ #mercenary-clinic .clinic-file[data-condition=recovery] .clinic-stamp{color:#a8321a;}
+ #mercenary-clinic .clinic-pulse{grid-column:2;grid-row:2;width:100%;height:52px;border:1px solid #d9a79a;background:repeating-linear-gradient(90deg,#e7b7ab55 0 1px,#0000 1px 10px),repeating-linear-gradient(0deg,#e7b7ab55 0 1px,#0000 1px 10px),#fbf3ec;}
+ .clinic-pulse path{fill:none;stroke:#2f6d47;stroke-width:1.8;stroke-linejoin:round;vector-effect:non-scaling-stroke;}
+ .clinic-file[data-condition=recovery] .clinic-pulse path{stroke:#b32614;}
+ #mercenary-clinic .clinic-health{grid-column:3;grid-row:2;margin:0;font:400 1.35rem/1 'Depot Stencil',Impact,sans-serif;white-space:nowrap;}
+ #mercenary-clinic .clinic-file progress{position:absolute;width:1px;height:1px;opacity:0;}
+ #mercenary-clinic .clinic-note{grid-column:2;grid-row:3;margin:0;font:400 1rem/1.25 'Depot Marker','Comic Sans MS',cursive;color:#2b3f6b;}
+ #mercenary-clinic .clinic-note:last-child{grid-column:2/4;}
+ #mercenary-clinic .clinic-file button{grid-column:3;grid-row:3;width:auto;min-height:36px;margin:0;padding:5px 14px;border:0;border-radius:2px;background:#8c2a16;color:#fff1d6;font-weight:700;}
+ #mercenary-clinic .clinic-file button:not(:disabled):is(:hover,:focus-visible){background:#a8341c;}
+ #clinic-status{margin:0;}#clinic-status:empty{min-height:0;}
+}
+@media not all and (min-width:1200px) and (min-height:620px){.clinic-photo,.clinic-pulse{display:none;}}

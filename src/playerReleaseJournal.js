@@ -1,6 +1,8 @@
 // Curated newest-first journal. Add a stable ID for each player-facing PR.
 // Reuse the ID only for the same change; never copy raw commit messages.
 export const PLAYER_RELEASE_JOURNAL=Object.freeze([
+ {id:'landscape-start',kind:'fix',text:'En el móvil, al tocar Empezar o Continuar el juego pasa a apaisado y se queda así también en la guarida.'},
+ {id:'field-clarity',kind:'improvement',text:'Los nombres de tu escuadra ya no se pisan, quien cubre a su compañero se agacha tras la cobertura y las distancias van en casillas.'},
  {id:'mobile-hideout',kind:'improvement',text:'La guarida aprovecha mejor la pantalla del móvil y sus accesos se pueden recorrer con el dedo.'},
  {id:'loadout-board',kind:'new',text:'Prepara la carga a mano: coge un arma, chaleco o accesorio del almacén y haz clic donde quieres ponerlo.'},
  {id:'one-screen',kind:'improvement',text:'Mercado, encargos, mesa, personal y preparación caben enteros en ventanas de portátil, y la munición se elige por calibre.'},
@@ -11,6 +13,4 @@ export const PLAYER_RELEASE_JOURNAL=Object.freeze([
  {id:'squad-tags',kind:'improvement',text:'En misión, cada operativo lleva su retrato, su salud y sus puntos de acción a la vista en una placa junto al mapa.'},
  {id:'clinic-charts',kind:'improvement',text:'La enfermería tiene una tablilla por operativo, con su foto y su pulso: cuanto peor está, más débil y rápido late.'},
  {id:'kit-belt',kind:'new',text:'Al preparar la escuadra ves lo que lleva cada operativo en su cinturón. Pincha un arma o el chaleco para cambiarlo ahí mismo.'},
- {id:'company-ledger',kind:'improvement',text:'Las estadísticas de la escuadra son un libro de registro, el personal cabe en una pantalla y el informe previo lleva la foto del lugar.'},
- {id:'field-orders',kind:'improvement',text:'La rueda de órdenes deja ver al objetivo y cada orden tiene su icono. El informe final es una hoja mecanografiada, sin consejos.'},
 ]);

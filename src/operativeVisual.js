@@ -37,7 +37,7 @@ export function drawOperativeSelection(gfx,x,y,style,selected,glow=.5){
 
 // The nameplate hangs below its operative unless another unit stands right
 // there, in which case it moves above so it never covers a teammate or guard.
-export const NAMEPLATE_OFFSET=29;
+export const NAMEPLATE_OFFSET=29,PLATE_GAP=2;
 // Sizes are the plate's real on-map size: the wide immersive plate
 // («VEGA · 6 AP · 100%») reaches much further than a bare name.
 export const UNIT_EXTENT={top:26,bottom:18,side:14};
@@ -53,17 +53,21 @@ export function plateWallShare(x,top,width,height,solid,cell){
  }
  return covered/(width*height);
 }
-export function nameplatePlacement(x,y,others=[],{width=60,height=14,solid=null,cell=0}={}){
+export function nameplatePlacement(x,y,others=[],{width=60,height=14,solid=null,cell=0,plates=[]}={}){
  const reach=width/2+UNIT_EXTENT.side;
  const covers=(top,bottom)=>others.some(o=>Math.abs(o.x-x)<reach&&o.y-UNIT_EXTENT.top<bottom&&o.y+UNIT_EXTENT.bottom>top);
  const below=y+NAMEPLATE_OFFSET,above=y-NAMEPLATE_OFFSET;
- const belowUnits=covers(below,below+height),aboveUnits=covers(above-height,above);
+ // Two names side by side must both stay readable: a taken spot counts too.
+ const clash=top=>plates.find(p=>Math.abs(p.x-x)<(p.width+width)/2+PLATE_GAP&&p.top<top+height+PLATE_GAP&&p.top+p.height+PLATE_GAP>top);
+ const belowUnits=covers(below,below+height)||!!clash(below),aboveUnits=covers(above-height,above)||!!clash(above-height);
  if(belowUnits&&!aboveUnits)return {y:above,originY:1};
  if(!belowUnits&&!aboveUnits){
   const belowWall=plateWallShare(x,below,width,height,solid,cell);
   if(belowWall>NAMEPLATE_WALL_LIMIT&&plateWallShare(x,above-height,width,height,solid,cell)<belowWall)return {y:above,originY:1};
  }
- return {y:below,originY:0};
+ // Boxed in: keep the usual place, one line under any name already there.
+ let y1=below;for(let i=0,p;i<plates.length&&(p=clash(y1));i++)y1=p.top+p.height+PLATE_GAP;
+ return {y:y1,originY:0};
 }
 // Reuse the actor's existing nameplate. Only an individually selected,
 // living operative gets a compact readout at close desktop immersion zoom.

@@ -28,6 +28,10 @@ export function conditionEffectText(condition){
  const fx=conditionEffects(condition);
  return fx===NONE||!fx.hit?'':'−'+fx.hit+' acierto · −'+Math.round((1-fx.damage)*100)+' % daño · se encasquilla '+String(fx.jam).replace('.',',')+' %';
 }
+// Buyers ask in the same words: the least that every accepted piece deserves.
+const FLOORS=[90,70,50,25,1];
+export const conditionFloor=condition=>FLOORS.find(f=>condition>=f)??1;
+export const conditionWanted=min=>conditionImpression([...FLOORS].reverse().find(f=>f>=min)??90);
 // Going through a body you only get an impression; the figure needs analysis.
 export function conditionImpression(condition){
  if(!valid(condition))return '';

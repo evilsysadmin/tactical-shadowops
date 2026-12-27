@@ -414,6 +414,9 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   }
   state.compromised=true;emitNoise(from,loudest,'shot');
   for(const i of plan.pinned){const o=state.guards[i];o.pinnedRound=effectRound(o);applyGuardDisruption(o,effectRound(o));o.engaged=true;o.mode='combat';o.route=[];o.lastSeen={...from};}
+  // Both finish low behind whatever shelters them, watching the pinned rival.
+  const hunker=(o,at)=>{const object=shelterAt(geometry,at);delete o.brace;if(object)o.brace=braceAt({x:at.x,y:at.y,object},[g]);};
+  hunker(p,from);hunker(a,plan.destination);
   a.target=null;clearHold(a);a.route=route;a.waypoints=[plan.destination];
   state.turn.stage='action';state.turn.remaining=.3;state.selected=plan.partner;
   notify(p.name+' cubre a '+a.name+'. '+(plan.pinned.length>1?plan.pinned.length+' rivales clavados':'Rival clavado')+' en su posición.');return true;

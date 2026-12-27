@@ -65,3 +65,12 @@ test('wall share is the covered fraction of the plate',()=>{
  assert.equal(plateWallShare(50,10,40,10,none,16),0);
  assert.equal(plateWallShare(32,0,32,16,(cx)=>cx===2,16),.5);
 });
+
+test('two names in adjacent squares never overlap, even when boxed in',()=>{
+ const size={width:142,height:24},place=(x,y,others,plates)=>{const p=nameplatePlacement(x,y,others,{...size,plates}),row={x,top:p.y-p.originY*size.height,...size};plates.push(row);return row;};
+ const apart=(a,b)=>Math.abs(a.x-b.x)>=(a.width+b.width)/2||a.top+a.height<=b.top||b.top+b.height<=a.top;
+ for(const [dx,dy] of [[40,0],[-40,0],[0,40],[0,-40],[40,40],[-40,40],[80,0],[4,0]])for(const extra of [[],[{x:120,y:160}],[{x:120,y:160},{x:120,y:40}]]){
+  const plates=[],a={x:100,y:100},b={x:100+dx,y:100+dy},one=place(a.x,a.y,[b,...extra],plates),two=place(b.x,b.y,[a,...extra],plates);
+  assert.ok(apart(one,two),dx+','+dy+' with '+extra.length+' rivals');
+ }
+});

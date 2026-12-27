@@ -113,3 +113,8 @@ test('a shady contact gives a figure and an opinion, and sells the piece unanaly
  const fine=brokerOffers(w,'bastian').find(o=>o.kind==='weapon');
  assert.notEqual(buyFromBroker(w,'bastian',fine.id,fine.price).record.weaponInstances.items.at(-1).identified,false,'the gunsmith vouches for his');
 });
+test('orders ask in words, and any piece that deserves them is accepted',async()=>{
+ const {conditionFloor,conditionWanted,conditionImpression}=await import('../src/weaponConditionEffects.js');
+ for(let c=1;c<=100;c++){assert.ok(conditionFloor(c)<=c);assert.equal(conditionWanted(conditionFloor(c)),conditionImpression(c));}
+ assert.equal(conditionWanted(48),'Usada, pero entera','an older promise never sounds easier than it is');
+});

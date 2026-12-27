@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {fullscreenAvailable,toggleFullscreen,requestLandscape,releaseLandscape,PHONE_QUERY,mountMobilePresentation} from '../src/mobilePresentation.js';
+import {fullscreenAvailable,toggleFullscreen,requestLandscape,releaseLandscape,PHONE_QUERY,mountMobilePresentation,landscapeTap,landscapeWish} from '../src/mobilePresentation.js';
 
 function fakeDocument(){
  const doc={fullscreenEnabled:true,fullscreenElement:null,documentElement:{}};
@@ -99,4 +99,19 @@ test('mobile notices clear when leaving the field without hiding fullscreen erro
  doc.body.dataset.deployment='selection';refreshDeployment();
  doc.body.dataset.deployment='deployed';refreshDeployment();
  assert.equal(status.hidden,true,'a new deployment does not inherit the old error');
+});
+test('a phone turns from the title, and again after a page change, but never against the player',()=>{
+ const at=(menuAction,inside='')=>({closest:q=>q.includes('data-menu-action')?(menuAction?{dataset:{menuAction}}:null):inside&&q.includes(inside)?{}:null});
+ const upright={portrait:true,wanted:false},again={portrait:true,wanted:true};
+ assert.equal(landscapeTap(at('continue'),upright),'enter');
+ assert.equal(landscapeTap(at('confirm-new-game'),upright),'later','a new game changes page: turning now would be lost');
+ assert.equal(landscapeTap(at('new-game'),upright),null,'asking first does not turn anything');
+ assert.equal(landscapeTap(at('continue'),{portrait:false,wanted:true}),null,'already sideways');
+ assert.equal(landscapeTap(at(null),upright),null);assert.equal(landscapeTap(at(null),again),'enter');
+ assert.equal(landscapeTap(at(null,'dialog'),again),null);assert.equal(landscapeTap(at(null,'#mobile-presentation'),again),null);
+});
+test('the wish to play sideways survives a page change and blocked storage',()=>{
+ const kept=new Map(),session={getItem:k=>kept.get(k)??null,setItem:(k,v)=>kept.set(k,v),removeItem:k=>kept.delete(k)};
+ landscapeWish(session).set(true);assert.equal(landscapeWish(session).wanted,true);landscapeWish(session).set(false);assert.equal(landscapeWish(session).wanted,false);
+ const blocked={getItem(){throw Error();},setItem(){throw Error();}};landscapeWish(blocked).set(true);assert.equal(landscapeWish(blocked).wanted,false);assert.equal(landscapeWish(null).wanted,false);
 });

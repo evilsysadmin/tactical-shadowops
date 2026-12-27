@@ -165,7 +165,7 @@ import {loadDirectionalAim,directionalAimPose,weaponPoseClass} from './direction
 import {encounterTier,encounterSeed} from './encounterTier.js';
 import {siteCivilians} from './civilians.js';
 import {rivalLabel} from './enemyRanks.js';
-import {coverLabel,drawCoverShield} from './coverSpot.js';
+import {coverLabel,drawCoverShield,bracedAngle} from './coverSpot.js';
 import {createBrokerMarket} from './brokerMarketView.js';
 import {brokerById,newBrokers} from './brokers.js';
 import {HEIST_LABELS,heistsAt,heistStatus,plantHeists} from './heist.js';
@@ -1956,9 +1956,11 @@ function premiumActor(p,hostile,fx){
  let sprite=actorSprites.get(p);
  if(!sprite){sprite=premiumScene.add.image(0,0,'premium-'+key,'idle').setDepth(2);actorSprites.set(p,sprite);}
  const s=sim.state,active=s.phase==='active'&&!s.paused&&(s.mode!=='turns'||s.turn.stage!=='player');
- const motion=actorMotion.sample(p,visualTime,{active,shooting:fx.shooting,reduced:reducedMotion.matches,travelPending:hostile||(!p.waiting&&!!p.route?.length)});
+ const braced=!hostile&&bracedAngle(p)!==null;
+ const motion=actorMotion.sample(p,visualTime,{active,crouch:braced||!!p.crouch,shooting:fx.shooting,reduced:reducedMotion.matches,travelPending:hostile||(!p.waiting&&!!p.route?.length)});
  const angle=angles.get(p)??p.angle??0,falling=p.hp===0&&fx.fall!==null&&fx.fall<1;
- const pose=actorPose(falling?{...p,hp:1}:p,angle,motion.moving,motion.aiming,hostile);
+ // Down behind cover, up for the moment of the shot.
+ const pose=actorPose(falling?{...p,hp:1}:braced&&!motion.aiming?{...p,crouch:true,target:null}:p,angle,motion.moving,motion.aiming,hostile);
  if(falling&&fx.fall>=.55){pose.frame='down';pose.rotation=(1-fx.fall)*.5;}
  else if(falling)pose.rotation+=fx.fall*.65;
  const family=!falling&&!p.downed&&!hostile&&p.loadout&&['idle','aim','walkA','walkB'].includes(pose.frame)?weaponPoseClass(activeWeapon(p.loadout)):null;
@@ -2017,7 +2019,7 @@ function actor(p,color,hostile=false){
  if(hostile&&(p.mode==="suspect"||p.mode==="combat")){gfx.lineStyle(2,0xff9475);gfx.strokeCircle(x,y,20);gfx.fillStyle(0xff9475);gfx.fillRect(x-2,y-32,4,9);gfx.fillCircle(x,y-20,2);}
  if(hostile&&p.mode==="investigate"){gfx.lineStyle(1,0xe7c06a,.8);gfx.strokeCircle(x,y,19);}
 }
-function updateAngles(dt){if(sim.state.paused||sim.state.phase!=="active")return;for(const p of [...sim.state.agents,...sim.state.guards,...(sim.state.civilians??[])]){const goal=p.angle||0,old=angles.get(p)??goal;const delta=Math.atan2(Math.sin(goal-old),Math.cos(goal-old));angles.set(p,old+delta*Math.min(1,dt*16));}}
+function updateAngles(dt){if(sim.state.paused||sim.state.phase!=="active")return;for(const p of [...sim.state.agents,...sim.state.guards,...(sim.state.civilians??[])]){const goal=bracedAngle(p)??(p.angle||0),old=angles.get(p)??goal;const delta=Math.atan2(Math.sin(goal-old),Math.cos(goal-old));angles.set(p,old+delta*Math.min(1,dt*16));}}
 let terrainFog,terrainSim=null,terrainAt=-Infinity,terrainMemory=null,terrainPaint='';
 function refreshTerrainFog(){
  if(!terrainFog)return;
@@ -2236,11 +2238,11 @@ function handleTap(p){if(sessionLocked())return;if(sim.state.phase!=='active'||(
   const touch=p.wasTouch||p.event?.pointerType==='touch'||p.event?.type==='touchstart';
   if(touch){const previous=touchCandidate,plan=updateAttackPreview(enemy);if(!plan?.ok)return;if(previous?.enemy!==enemy){touchCandidate={enemy};el('move-preview').textContent+=' · Toca de nuevo para confirmar';return;}}
  }
- clearPreview();const ok=sim.attack(enemy);pulses.push({x,y,ok,at:visualTime});tone(ok?480:125);sync();return;}if(sim.state.mode==='turns'){
+ clearPreview();const ok=sim.attack(enemy);pulses.push({x,y,ok,at:visualTime});tone(ok?480:125);sync();return;}let behind=()=>false;if(sim.state.mode==='turns'){
  if(!movePreviewAvailable())return;
  const touch=p.wasTouch||p.event?.pointerType==='touch'||p.event?.type==='touchstart';
  // Clicking furniture takes cover behind it instead of walking into it.
- const cover=sim.previewCoverAt(x,y,observedGuards(sim));if(cover?.reason==='already'){clearPreview();return;}if(cover?.ok){x=cover.x;y=cover.y;}
+ const pointed=[x,y],cover=sim.previewCoverAt(x,y,observedGuards(sim));behind=()=>!!cover?.ok&&sim.takeCover(...pointed,observedGuards(sim));if(cover?.reason==='already'){clearPreview();if(sim.takeCover(x,y,observedGuards(sim)))tone(390);sync();return;}if(cover?.ok){x=cover.x;y=cover.y;}
  if(coverMeMode){
   const pair=sim.previewCoverMe(x,y,observedGuards(sim)),again=touchCandidate,tapped=p.wasTouch||p.event?.pointerType==='touch'||p.event?.type==='touchstart';
   if(tapped&&pair?.ok&&!(again?.pair&&Math.hypot(again.x-x,again.y-y)<=.24)){updatePreview(x,y,true);coverMePlan=pair;touchCandidate={pair:true,x,y};el('move-preview').textContent=coverMeLabel(pair,sim.state.agents)+' · Toca de nuevo para confirmar';return;}
@@ -2255,5 +2257,5 @@ function handleTap(p){if(sessionLocked())return;if(sim.state.phase!=='active'||(
  }
  clearPreview();
 }
-const ok=sim.order(x,y,sim.state.mode!=='turns'&&(appendMode||p.event?.shiftKey),true);if(ok&&sim.state.mode==='realtime'&&initialStandby&&sim.state.paused&&sim.selection().some(a=>a.route.length)){initialStandby=false;sim.state.paused=false;}pulses.push({x,y,ok,at:visualTime});tone(ok?390:125);sync();}}sync();},update(_,ms){const updateStarted=performance.now();if(sessionLocked()){frameClock.reset(updateStarted);publishFrameDiagnostics(frameDiagnostics.suspend());return;}visualTime+=Math.min(ms/1000,.1);pulses=pulses.filter(p=>visualTime-p.at<.45);feelSquadHits(combatFx.capture(sim.state.shots,visualTime));frameClock.advance(performance.now(),dt=>{if(!briefing)sim.tick(dt);feelSquadHits(combatFx.capture(sim.state.shots,visualTime));},document.hidden);if((movePreview&&!movePreviewAvailable())||(attackPreview&&!previewAvailable()))clearPreview();hoverQueue.flush(performance.now(),point=>{hoverField(point.x,point.y,point.alt);inspectFieldObject(point.x,point.y);});if(sim.state.shotCount!==lastShot){lastShot=sim.state.shotCount;shotAudio.consume(sim.state.shots,audio,effectsOn(),shot=>(shot.from.x/sim.w*2-1)*.7,effectsLevel());}// Footsteps, voices, doors and security devices come from actual state changes.
+const ok=behind()||sim.order(x,y,sim.state.mode!=='turns'&&(appendMode||p.event?.shiftKey),true);if(ok&&sim.state.mode==='realtime'&&initialStandby&&sim.state.paused&&sim.selection().some(a=>a.route.length)){initialStandby=false;sim.state.paused=false;}pulses.push({x,y,ok,at:visualTime});tone(ok?390:125);sync();}}sync();},update(_,ms){const updateStarted=performance.now();if(sessionLocked()){frameClock.reset(updateStarted);publishFrameDiagnostics(frameDiagnostics.suspend());return;}visualTime+=Math.min(ms/1000,.1);pulses=pulses.filter(p=>visualTime-p.at<.45);feelSquadHits(combatFx.capture(sim.state.shots,visualTime));frameClock.advance(performance.now(),dt=>{if(!briefing)sim.tick(dt);feelSquadHits(combatFx.capture(sim.state.shots,visualTime));},document.hidden);if((movePreview&&!movePreviewAvailable())||(attackPreview&&!previewAvailable()))clearPreview();hoverQueue.flush(performance.now(),point=>{hoverField(point.x,point.y,point.alt);inspectFieldObject(point.x,point.y);});if(sim.state.shotCount!==lastShot){lastShot=sim.state.shotCount;shotAudio.consume(sim.state.shots,audio,effectsOn(),shot=>(shot.from.x/sim.w*2-1)*.7,effectsLevel());}// Footsteps, voices, doors and security devices come from actual state changes.
 const tension=sim.state.lockdown?1:sim.state.guards.some(g=>g.hp>0&&(g.mode==='combat'||g.mode==='suspect'))?.72:sim.state.compromised?.24:0;fieldAudio.ambience(audio,effectsOn()&&!briefing&&!document.hidden,sim.state.lockdown?1:tension*.5,effectsLevel());musicAudio.update(audio,musicOn()&&!briefing&&!document.hidden,tension,musicLevel());const cues=cueTracker.collect(sim.state);fieldAudio.play(cues,audio,effectsOn()&&!briefing&&!document.hidden,cue=>(cue.x/sim.w*2-1)*.75,effectsLevel());lastWarningEvent=sim.state.warningEvents;lastDoorEvent=sim.state.doorEvents;if(sim.state.events.length!==lastEvent){lastEvent=sim.state.events.length;tone(sim.state.phase==='failed'?110:sim.state.phase==='won'?800:620);}updateAngles(Math.min(ms/1000,.1));advanceMobileRoomTransition(ms);advanceDesktopCombatCamera(ms);render();sync();showReport();publishFrameDiagnostics(frameDiagnostics.sample(updateStarted,performance.now()-updateStarted,!document.hidden&&!briefing&&!selectingMission));}}});

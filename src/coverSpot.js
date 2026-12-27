@@ -40,3 +40,15 @@ export function drawCoverShield(g,x,y,cover){
  g.fillStyle(color,.85);g.fillPoints(cover==='full'?shape:[shape[0],shape[1],shape[4],shape[5]],true);
  g.lineStyle(2,color,1);g.strokePoints(shape,true,true);
 }
+
+// Someone sent behind cover stays low against it, looking over it at whoever
+// they are hiding from. Looks only: stance and protection keep their own rules.
+export function braceAt(spot,threats=[]){
+ let look=spot.object,near=Infinity;
+ for(const g of threats){const d=Math.hypot(g.x-spot.x,g.y-spot.y);if(d<near){near=d;look=g;}}
+ return look?{x:spot.x,y:spot.y,angle:Math.atan2(look.y-spot.y,look.x-spot.x)}:null;
+}
+export function bracedAngle(p){
+ const b=p?.brace;
+ return b&&Number.isFinite(b.angle)&&p.hp>0&&!p.downed&&p.hidden==null&&p.dragging==null&&p.carrying==null&&!p.hack&&!p.route?.length&&Math.hypot(p.x-b.x,p.y-b.y)<.3?b.angle:null;
+}

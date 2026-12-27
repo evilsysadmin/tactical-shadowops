@@ -38,7 +38,7 @@ import {guardShaken,consumePatrolHesitation} from './guardMorale.js';
 import {alertedByNoise,guardFireRange,mustHalt,HALT_NOTICE,COMBAT_HALT_NOTICE} from './guardAlert.js';
 import {attackProtection,destinationProtection} from './cover.js';
 import {chooseCover} from './findCover.js';
-import {bestCoverSpot,shelterAt} from './coverSpot.js';
+import {bestCoverSpot,shelterAt,braceAt} from './coverSpot.js';
 import {COVER_ME,guardPinned} from './coverMe.js';
 import {MELEE,BRAWL,meleeOdds,resolveMelee,brawlOdds,resolveBrawl} from './melee.js';
 import {reflexFactor,paceFactor} from './enemyRanks.js';
@@ -448,7 +448,16 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   return best.ap?{ok:true,reason:null,...best,frame,object}:{...best,ok:false,reason:'already',frame,object};
  }
  function findCover(knownGuards=[]){
-  const plan=previewFindCover(knownGuards);return !!plan?.ok&&order(plan.x,plan.y);
+  const plan=previewFindCover(knownGuards);return !!plan?.ok&&coverOrder(plan,knownGuards);
+ }
+ // Go behind it and stay down there; already in place, just get down.
+ function coverOrder(plan,knownGuards=[]){
+  const a=selectedAgent();if(!plan||!a||plan.reason!=='already'&&!order(plan.x,plan.y))return false;
+  const spot={...plan,object:plan.object??shelterAt(geometry,plan)};
+  a.brace=braceAt(spot,knownGuards.filter(g=>state.guards.includes(g)&&g.hp>0));return true;
+ }
+ function takeCover(x,y,knownGuards=[]){
+  const plan=previewCoverAt(x,y,knownGuards);return !!plan&&(plan.ok||plan.reason==='already')&&coverOrder(plan,knownGuards);
  }
  function order(x,y,append=false,allowPartial=false){
   if(!(turnMode?canOrderMove():ready())||!Number.isFinite(x)||!Number.isFinite(y)||(turnMode&&append))return false;
@@ -456,7 +465,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
    const p=previewMove(x,y,allowPartial),a=selectedAgent();
    if(!p?.ok){if(p?.reason==='budget')notify('AP insuficientes: necesitas '+p.ap+' AP.');else if(p?.reason==='blocked')notify('Ruta no disponible.');else if(p?.reason==='locked')notify('Cerradura electrónica en la ruta: acércate y '+(state.keycards?'usa la tarjeta':'hackéala')+' (F).');else if(p?.reason==='occupied')notify('Un vigilante bloquea la ruta.');else if(p?.reason==='crowded')notify(p.obstacles[0].action+': elige otro punto.');return false;}
    if(!spend(a,p.ap))return false;
-   delete a.strike;state.turn.stage='action';state.turn.remaining=0;a.target=null;clearHold(a);a.route=p.route;a.waypoints=[p.destination];return true;
+   delete a.strike;delete a.brace;state.turn.stage='action';state.turn.remaining=0;a.target=null;clearHold(a);a.route=p.route;a.waypoints=[p.destination];return true;
   }
   const agents=selection();
   const destination=resolveDestination(x,y);
@@ -1724,6 +1733,6 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   notify('Retirada ordenada. Operación abandonada.');
   return true;
  }
-  api={runner:()=>{const g=turnMode?state.guards.find(o=>o.hp>0&&Number.isInteger(o.fleeing)):null;return g?{guard:g,to:state.guards[g.fleeing]}:null;},initiative:()=>initiativeLine(state.turn),previewStrike,strike,previewBrawl,brawl,alarmRunner,previewIntimidate,intimidate,abortMission,previewUndo,undo,previewRescue,escortRescue,previewRescueTreatment,treatRescue,previewCarry,carry,previewRevive,revive,previewVent,crawl,previewDisguise,disguise,previewSmoke,throwSmoke,smokeBlocks,currentWatch,previewSearch,searchBody,previewLootAccessory,useLootAccessory,previewLootWeapon,useLootWeapon,previewRestoreStowed,restoreStowed,previewDiscardLoot,discardLoot,previewTransferLoot,transferLoot,previewContainerMove,moveContainerItem,snapshot,restore:snap=>{undoStack=[];return restore(snap);},previewHide,hide,lightAt,cameraPowered,guardFlashlight,detectRange,state,geometry,previewHack,hack,previewCameraShot,shootCamera,previewCameraJam,jamCamera,previewTakedown,takedown,previewLure,throwLure,previewDrag,drag,order,tick,path,sight,sees,objective,exit,cell,w,h,selection,select,toggleCrouch,stop,doorAt,doors,opaque,canReachDoor,interactDoor,doorTime,attack,clearTravel,smoothRoute,hold,release,endTurn,movementWindow,canOrderMove,previewMove,reachableSamples,previewFindCover,findCover,previewCoverAt,previewCoverMe,coverMe,previewSubdue,subdue,previewFrisk,frisk,previewAttack,previewAimedAttack,aimedAttack,previewDestinationProtection,toggleOverwatch,previewReload,reload,previewEquip,equip,previewMedkit,useMedkit,canConfigureArmory,armoryEquip,armoryAccessory,sealDeployment};
+  api={runner:()=>{const g=turnMode?state.guards.find(o=>o.hp>0&&Number.isInteger(o.fleeing)):null;return g?{guard:g,to:state.guards[g.fleeing]}:null;},initiative:()=>initiativeLine(state.turn),previewStrike,strike,previewBrawl,brawl,alarmRunner,previewIntimidate,intimidate,abortMission,previewUndo,undo,previewRescue,escortRescue,previewRescueTreatment,treatRescue,previewCarry,carry,previewRevive,revive,previewVent,crawl,previewDisguise,disguise,previewSmoke,throwSmoke,smokeBlocks,currentWatch,previewSearch,searchBody,previewLootAccessory,useLootAccessory,previewLootWeapon,useLootWeapon,previewRestoreStowed,restoreStowed,previewDiscardLoot,discardLoot,previewTransferLoot,transferLoot,previewContainerMove,moveContainerItem,snapshot,restore:snap=>{undoStack=[];return restore(snap);},previewHide,hide,lightAt,cameraPowered,guardFlashlight,detectRange,state,geometry,previewHack,hack,previewCameraShot,shootCamera,previewCameraJam,jamCamera,previewTakedown,takedown,previewLure,throwLure,previewDrag,drag,order,tick,path,sight,sees,objective,exit,cell,w,h,selection,select,toggleCrouch,stop,doorAt,doors,opaque,canReachDoor,interactDoor,doorTime,attack,clearTravel,smoothRoute,hold,release,endTurn,movementWindow,canOrderMove,previewMove,reachableSamples,previewFindCover,findCover,previewCoverAt,takeCover,previewCoverMe,coverMe,previewSubdue,subdue,previewFrisk,frisk,previewAttack,previewAimedAttack,aimedAttack,previewDestinationProtection,toggleOverwatch,previewReload,reload,previewEquip,equip,previewMedkit,useMedkit,canConfigureArmory,armoryEquip,armoryAccessory,sealDeployment};
  return api;
 }

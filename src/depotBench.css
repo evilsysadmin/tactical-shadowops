@@ -137,3 +137,25 @@
  #squad-stock .depot-supply-tag:is([data-mount=unchanged],[data-mount=stock],[data-mount=unfit]) .depot-supply-picture{filter:grayscale(.8) brightness(.55);}
  #squad-stock .depot-rack-scene[data-rack-inspecting=true] :is(.depot-bench-carriers,.depot-bench-mounted){display:none;}
 }
+
+/* Vests hang from the pipe over the shelves. */
+#squad-stock .vest-rail{display:none;}
+@media(min-width:900px){
+ #squad-stock .vest-rail{position:absolute;z-index:2;left:72.5cqw;top:1.6cqw;width:21cqw;height:7cqw;display:flex;justify-content:center;gap:.5cqw;}
+ #squad-stock .vest-rail::before{content:'';position:absolute;left:0;right:0;top:.35cqw;height:.32cqw;border-radius:1cqw;background:linear-gradient(#8a7a5c,#3a3226 60%,#17130d);box-shadow:0 .3cqw .5cqw #000b;}
+ #squad-stock #stock-list .vest-hook{position:relative;flex:0 1 5.2cqw;min-width:0;min-height:0;height:100%;margin:0;padding:.5cqw 0 0;border:0;background:none;cursor:pointer;}
+ #squad-stock .vest-hook img{display:block;width:100%;height:100%;object-fit:contain;object-position:top;filter:brightness(.82) drop-shadow(0 .4cqw .4cqw #000d);}
+ #squad-stock .vest-hook[data-level=bad] img{filter:brightness(.6) sepia(.45) drop-shadow(0 .4cqw .4cqw #000d);}
+ #squad-stock #stock-list .vest-hook:is(:hover,:focus-visible){outline:none;}
+ #squad-stock .vest-hook:is(:hover,:focus-visible) img{filter:brightness(1.12) drop-shadow(0 0 .35cqw #e4c57e);}
+ #squad-stock .vest-tag{position:absolute;left:50%;bottom:-.2cqw;transform:translateX(-50%) rotate(-2deg);padding:0 6px;background:#d9cfae;color:#2a2114;box-shadow:0 2px 5px #000a;font:400 .72rem/1.35 'Depot Marker','Comic Sans MS',cursive;white-space:nowrap;}
+ #squad-stock #stock-list[data-rack-editing=true] .vest-rail{display:none;}
+}
+#squad-stock .vest-sheet:popover-open{position:fixed;inset:auto;box-sizing:border-box;width:232px;margin:0;padding:11px 13px 12px;display:grid;gap:5px;border:0;background:#ddd2ad;color:#2a2114;box-shadow:0 8px 24px #000c;transform:rotate(-.6deg);font-size:.76rem;line-height:1.35;}
+#squad-stock .vest-sheet strong{font:400 1rem/1.2 'Depot Marker','Comic Sans MS',cursive;color:#2a2114;}
+#squad-stock .vest-sheet small{color:#4b4029;}
+#squad-stock .vest-sheet .depot-bench-bar{height:4px;background:#a99d7a;}
+#squad-stock .vest-wearers{display:flex;justify-content:center;gap:14px;margin-top:5px;}
+#squad-stock #stock-list .vest-sheet .depot-carrier{width:78px;}
+#squad-stock #stock-list .vest-repair{min-height:32px;margin:5px 0 0;padding:4px 8px;border:1px solid #6d5f3e;border-radius:2px;background:#3a3423;color:#f5e8c3;font-size:.76rem;cursor:pointer;}
+#squad-stock #stock-list .vest-repair:is(:hover,:focus-visible){background:#5a5030;}

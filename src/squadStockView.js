@@ -25,6 +25,7 @@ import {createCatalogWeaponArt,createAccessoryArt} from './weaponArt.js';
 import {ARMORY,STARTER_WEAPON,weaponDefinition,FIRE_MODES} from './loadout.js';
 import {ACCESSORIES,ACCESSORY_NOTES,accessoryEffects} from './accessoryCatalog.js';
 import {AMMO_LOTS,ammoLotProfile} from './ammunitionCatalog.js';
+import {renderVestRail} from './vestRail.js';
 import {normalizeGadgetStock} from './gadgetStock.js';
 import {normalizeAmmoStock} from './ammunitionStock.js';
 import {normalizeEquipmentUnits,equipmentAvailability} from './equipmentUnits.js';
@@ -802,7 +803,8 @@ function renderDepotRoom(container,groups,options,wallet){
   kit:kit&&{...kit,partArt:id=>{if(!Object.hasOwn(SUPPLY_ART,id))return null;const img=stockNode('img');img.alt='';return pictureWithRetry(img,'/art/depot/'+SUPPLY_ART[id]+'.webp',()=>img.remove());},mount,
    give:(unit,index)=>{const done=kit.give(unit.serial,index);tell(done.ok?kit.names[index]+' la lleva':GIVE_REASONS[done.reason]??'No se puede cambiar ahora');}}});
  container.layOnBench=lay;
- scene.append(room,notice,bench,glance,controls,editor);linkCalibers(scene);
+ const vests=kit?.armor?renderVestRail(wallet,{...kit,change:kit.armor},text=>tell(text)):null;
+ scene.append(room,notice,bench,glance,...(vests?[vests]:[]),controls,editor);linkCalibers(scene);
  container.append(scene,reserve);markBenched(container);
 }
 function selectDepotStation(container,id){

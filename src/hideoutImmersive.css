@@ -90,3 +90,34 @@ body[data-deployment=selection]:has(#hub-hideout-panel:not([hidden])) #hub-utili
  .hideout-recommendation p{margin:0;font-size:.9rem;line-height:1.3;color:#33291a}
  .hideout-recommendation button{border:0;border-radius:2px;background:#4a3417;color:#ffe9b8}.hideout-recommendation button:hover{background:#6b4c22}
 }
+
+
+/* Compact home layout for touch-sized screens. Keep the whole scene in the
+   document flow so every hotspot remains aligned with the uncropped image. */
+@media(max-width:899px), (max-height:619px) {
+ body[data-deployment=selection]:has(#hub-hideout-panel:not([hidden])) #predeployment-screen {
+  box-sizing:border-box;padding:8px max(10px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));
+ }
+ body[data-deployment=selection]:has(#hub-hideout-panel:not([hidden])) .setup-heading {display:none}
+ body[data-deployment=selection]:has(#hub-hideout-panel:not([hidden])) #selection-title {margin:0 0 3px;font-size:clamp(20px,4vw,27px);line-height:1.1}
+ body[data-deployment=selection]:has(#hub-hideout-panel:not([hidden])) #hub-company-status {margin:0 0 6px;font-size:13px;line-height:1.3}
+ body[data-deployment=selection]:has(#hub-hideout-panel:not([hidden])) #hub-hideout-panel .hideout-scene {margin:0;width:100%}
+ body[data-deployment=selection]:has(#hub-hideout-panel:not([hidden])) .hideout-recommendation {position:relative;top:auto;left:auto;transform:none;display:block;width:auto;box-sizing:border-box;max-width:none;margin:0 0 6px;padding:7px 9px;border-left:2px solid #c5aa70;background:#101b1be8;color:#e8dfcb;box-shadow:none}
+ body[data-deployment=selection]:has(#hub-hideout-panel:not([hidden])) .hideout-recommendation::before {display:none}
+ body[data-deployment=selection]:has(#hub-hideout-panel:not([hidden])) .hideout-recommendation small {color:#d9bd81}
+ body[data-deployment=selection]:has(#hub-hideout-panel:not([hidden])) .hideout-recommendation p {margin:3px 0;font-size:13px;line-height:1.3;color:#e8dfcb}
+ body[data-deployment=selection]:has(#hub-hideout-panel:not([hidden])) .hideout-recommendation button {min-height:44px}
+ body[data-deployment=selection]:has(#hub-hideout-panel:not([hidden])) #mission-selection .hideout-dock {justify-content:flex-start;flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-x:contain;gap:6px;margin:6px 0;scrollbar-width:thin}
+ body[data-deployment=selection]:has(#hub-hideout-panel:not([hidden])) #mission-selection .hideout-dock :is(.dock-rooms,.dock-crew) {display:flex;flex:none;flex-wrap:nowrap;width:auto;justify-content:flex-start}
+ body[data-deployment=selection]:has(#hub-hideout-panel:not([hidden])) #mission-selection .hideout-dock button {width:auto;min-height:48px;padding:5px 8px;gap:5px}
+ body[data-deployment=selection]:has(#hub-hideout-panel:not([hidden])) #mission-selection .hideout-dock .dock-text strong {font-size:12px}
+ body[data-deployment=selection]:has(#hub-hideout-panel:not([hidden])) #mission-selection .hideout-dock .dock-crew {padding-left:6px;border-left:1px solid #d5bd8538}
+}
+@media (orientation:landscape) and (max-height:619px) and (min-width:560px) {
+ body[data-deployment=selection]:has(#hub-hideout-panel:not([hidden])):has(#hideout-scene:not([hidden])) #hub-hideout-panel {
+  display:grid;grid-template-columns:minmax(0,1.8fr) minmax(190px,1fr);gap:8px;align-items:start;
+ }
+ body[data-deployment=selection]:has(#hub-hideout-panel:not([hidden])):has(#hideout-scene:not([hidden])) #hub-hideout-panel .hideout-scene {grid-column:1;grid-row:1 / span 3}
+ body[data-deployment=selection]:has(#hub-hideout-panel:not([hidden])):has(#hideout-scene:not([hidden])) .hideout-recommendation {grid-column:2;grid-row:1}
+ body[data-deployment=selection]:has(#hub-hideout-panel:not([hidden])):has(#hideout-scene:not([hidden])) #hideout-comms-status {grid-column:2;grid-row:2}
+}

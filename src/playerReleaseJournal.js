@@ -1,6 +1,7 @@
 // Curated newest-first journal. Add a stable ID for each player-facing PR.
 // Reuse the ID only for the same change; never copy raw commit messages.
 export const PLAYER_RELEASE_JOURNAL=Object.freeze([
+ {id:'real-steps',kind:'improvement',text:'Rivales y civiles caminan de verdad, agachado se avanza paso a paso, y disparos e impactos sacuden a quien los da o recibe.'},
  {id:'art-retry',kind:'fix',text:'Los matones ya no salen con uniforme táctico, ni tu escuadra con casco, cuando sus dibujos tardan en llegar.'},
  {id:'loot-floor',kind:'improvement',text:'Al registrar un cuerpo ves sus cosas por el suelo, a la luz de la linterna. Pincha cada una para llevártela.'},
  {id:'squad-tags',kind:'improvement',text:'En misión, cada operativo lleva su retrato, su salud y sus puntos de acción a la vista en una placa junto al mapa.'},
@@ -12,5 +13,4 @@ export const PLAYER_RELEASE_JOURNAL=Object.freeze([
  {id:'service-file',kind:'improvement',text:'La ficha de cada operativo es ahora un expediente: foto, sello de rango, aptitudes que mejoras ahí mismo, ventajas y condecoraciones.'},
  {id:'worn-damage',kind:'improvement',text:'Un arma deteriorada enseña su daño original tachado y, al lado, el que hace de verdad. La reserva de armas está en la caja junto a la puerta.'},
  {id:'vest-rail',kind:'new',text:'Los chalecos cuelgan en el almacén: pincha uno para ver cómo está, ponérselo a quien quieras o repararlo.'},
- {id:'hired-faces',kind:'new',text:'Marea, Lince, Bruma, Sable, Brick y Lumen tienen por fin cara y figura propias, en su ficha y en el mapa.'},
 ]);

@@ -1,6 +1,7 @@
 // Curated newest-first journal. Add a stable ID for each player-facing PR.
 // Reuse the ID only for the same change; never copy raw commit messages.
 export const PLAYER_RELEASE_JOURNAL=Object.freeze([
+ {id:'critical-hits',kind:'new',text:'Los tiros a la cabeza hacen mucho más daño, cualquier disparo puede ser crítico y cada impacto enseña su daño en el mapa.'},
  {id:'order-card',kind:'improvement',text:'Clic derecho sobre un rival enseña de golpe cada forma de atacarlo, con su acierto, su daño y lo que cuesta.'},
  {id:'civilian-orders',kind:'fix',text:'Los civiles llevan su rótulo, huyen a esconderse tras dar el aviso y un clic basta para acercarse y reducirlos sin herirlos.'},
  {id:'joined-cover',kind:'fix',text:'Dos cajas juntas ya cubren como una sola, y si no llegas a una cobertura se dice cuántos AP faltan.'},
@@ -12,5 +13,4 @@ export const PLAYER_RELEASE_JOURNAL=Object.freeze([
  {id:'loadout-board',kind:'new',text:'Prepara la carga a mano: coge un arma, chaleco o accesorio del almacén y haz clic donde quieres ponerlo.'},
  {id:'one-screen',kind:'improvement',text:'Mercado, encargos, mesa, personal y preparación caben enteros en ventanas de portátil, y la munición se elige por calibre.'},
  {id:'cover-pose',kind:'improvement',text:'Al ordenar cubrirse, tu operativo se queda agachado tras la cobertura, mirando hacia la amenaza, y se asoma al disparar.'},
- {id:'real-steps',kind:'improvement',text:'Rivales y civiles caminan de verdad, agachado se avanza paso a paso, y disparos e impactos sacuden a quien los da o recibe.'},
 ]);

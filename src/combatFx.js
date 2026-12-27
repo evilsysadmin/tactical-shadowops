@@ -76,3 +76,20 @@ export function actorCombatFrame(shots,index,hostile,now,reduced=false){
  }
  return {shooting,recoil,hit,fall,dx,dy,tilt};
 }
+
+// What each round did, rising from whoever took it. A critical is said out loud.
+export const POP_SECONDS=1.05;
+export function damagePops(fresh,now){
+ const seen=new Map(),out=[];
+ for(const shot of fresh??[]){
+  if(!(shot.actualDamage>0))continue;
+  const key=(shot.hostile?'a':'g')+shot.targetIndex,order=seen.get(key)??0;seen.set(key,order+1);
+  out.push({x:shot.to.x,y:shot.to.y,at:now+FLIGHT,order,hostile:!!shot.hostile,critical:shot.critical===true,text:shot.critical===true?'¡CRÍTICO! '+shot.actualDamage:String(shot.actualDamage)});
+ }
+ return out;
+}
+export function popFrame(pop,now,reduced=false){
+ const age=now-pop.at;if(age<0)return {alpha:0,done:false,rise:0,scale:1};
+ const t=age/POP_SECONDS;
+ return {done:t>=1,alpha:t<.6?1:Math.max(0,1-(t-.6)/.4),rise:(reduced?14:14+18*(1-(1-t)**2))+pop.order*13,scale:reduced||!pop.critical?1:1+.45*Math.max(0,1-age/.16)};
+}

@@ -1,5 +1,5 @@
 import {ARMOR_GEAR,armorGear,normalizeArmor,armorRepairCost} from './squadArmor.js';
-const REPLIES=Object.freeze({funds:'No hay fondos para el arreglo.',deployed:'Con la operación en marcha ya no se cambia.',storage:'No se ha podido guardar.',stale:'El precio ha cambiado.'});
+export const ARMOR_REPLIES=Object.freeze({funds:'No hay fondos para el arreglo.',deployed:'Con la operación en marcha ya no se cambia.',storage:'No se ha podido guardar.',stale:'El precio ha cambiado.'});
 export const armorPicture=kind=>(import.meta.env?.BASE_URL||'/')+'art/gear/'+kind+'.webp';
 // The rail of vests above the weapons: what this operative wears, what hangs
 // free and what a partner has on.
@@ -7,7 +7,7 @@ export function createArmorPicker({anchor,getWallet,getSeat,getNames,change,onCh
  const make=(tag,cls,text)=>{const n=doc.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
  const root=make('section','armor-rail'),title=make('h4','','Protección'),row=make('div','armor-hooks'),status=make('p','armor-status');
  root.setAttribute('aria-label','Protección');status.setAttribute('role','status');root.append(title,row,status);anchor.before(root);
- const act=(...args)=>{const result=change(...args);status.textContent=result.accepted?'':REPLIES[result.reason]??'No disponible.';if(result.accepted)onChange();refresh();};
+ const act=(...args)=>{const result=change(...args);status.textContent=result.accepted?'':ARMOR_REPLIES[result.reason]??'No disponible.';if(result.accepted)onChange();refresh();};
  function hook(item,seat,names){
   const gear=armorGear(item.kind),mine=item.seat===seat,cost=armorRepairCost(item),card=make('article','armor-hook'),art=make('img');
   card.dataset.worn=String(mine);card.dataset.level=item.condition<50?'bad':item.condition<80?'worn':'good';

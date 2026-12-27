@@ -25,6 +25,8 @@ import {createCatalogWeaponArt,createAccessoryArt} from './weaponArt.js';
 import {ARMORY,STARTER_WEAPON,weaponDefinition,FIRE_MODES} from './loadout.js';
 import {ACCESSORIES,ACCESSORY_NOTES,accessoryEffects} from './accessoryCatalog.js';
 import {AMMO_LOTS,ammoLotProfile} from './ammunitionCatalog.js';
+import {damageFigure} from './weaponConditionEffects.js';
+import {renderVestRail} from './vestRail.js';
 import {normalizeGadgetStock} from './gadgetStock.js';
 import {normalizeAmmoStock} from './ammunitionStock.js';
 import {normalizeEquipmentUnits,equipmentAvailability} from './equipmentUnits.js';
@@ -159,6 +161,7 @@ function renderRackFacts(unit,wallet){
  for(const [label,value,key] of [['Conservación',facts.condition+'/100'],['Daño',facts.damage+shift(facts.deltas.damage),'damage'],['Alcance óptimo',String(facts.range).replace('.',',')+' cas.'+shift(facts.deltas.range),'range'],['Capacidad',facts.capacity+shift(facts.deltas.capacity),'capacity'],['Manejo',facts.handling+'/100']]){
   const cell=stockNode('div','depot-facts-cell');const dd=stockNode('dd','',String(value));
   if(key&&facts.deltas[key])dd.dataset.shift=facts.deltas[key]>0?'up':'down';
+  if(key==='damage')dd.replaceChildren(damageFigure(facts.damage,facts.condition),shift(facts.deltas.damage));
   cell.append(stockNode('dt','',label),dd);metrics.append(cell);
  }
  const sheet=weaponPartsSheet(unit),quirks=stockNode('section','depot-parts');quirks.setAttribute('aria-label','Piezas de la unidad');
@@ -710,7 +713,7 @@ function renderLiveRack(room,container,group,options,wallet){
   counter.textContent=current.reserve.length?current.main.length+' expuestas · '+current.reserve.length+' en reserva'+(canEdit?'':' ↘'):units.length+' armas';
   if(canEdit&&station)station.setAttribute('aria-expanded',String(editing));
   else if(hasReserve)counter.setAttribute('aria-label','Abrir el resto de armas: '+current.reserve.length+' armas en reserva, '+current.main.length+' expuestas');
-  reserve.hidden=!current.reserve.length;reserveHeading.textContent='Resto de armas · '+current.reserve.length+' en reserva';
+  reserve.hidden=!current.reserve.length;const label=stockNode('span','depot-reserve-label','Resto de armas');label.append(stockNode('i','',' · '),stockNode('small','',current.reserve.length+' en reserva'));reserveHeading.replaceChildren(label);
   drawReserve();drawEditor();
  };
  rack.append(slots);room.append(rack);
@@ -802,7 +805,8 @@ function renderDepotRoom(container,groups,options,wallet){
   kit:kit&&{...kit,partArt:id=>{if(!Object.hasOwn(SUPPLY_ART,id))return null;const img=stockNode('img');img.alt='';return pictureWithRetry(img,'/art/depot/'+SUPPLY_ART[id]+'.webp',()=>img.remove());},mount,
    give:(unit,index)=>{const done=kit.give(unit.serial,index);tell(done.ok?kit.names[index]+' la lleva':GIVE_REASONS[done.reason]??'No se puede cambiar ahora');}}});
  container.layOnBench=lay;
- scene.append(room,notice,bench,glance,controls,editor);linkCalibers(scene);
+ const vests=kit?.armor?renderVestRail(wallet,{...kit,change:kit.armor},text=>tell(text)):null;
+ scene.append(room,notice,bench,glance,...(vests?[vests]:[]),controls,editor);linkCalibers(scene);
  container.append(scene,reserve);markBenched(container);
 }
 function selectDepotStation(container,id){

@@ -1,6 +1,8 @@
 // Curated newest-first journal. Add a stable ID for each player-facing PR.
 // Reuse the ID only for the same change; never copy raw commit messages.
 export const PLAYER_RELEASE_JOURNAL=Object.freeze([
+ {id:'worn-damage',kind:'improvement',text:'Un arma deteriorada enseña su daño original tachado y, al lado, el que hace de verdad. La reserva de armas está en la caja junto a la puerta.'},
+ {id:'vest-rail',kind:'new',text:'Los chalecos cuelgan en el almacén: pincha uno para ver cómo está, ponérselo a quien quieras o repararlo.'},
  {id:'hired-faces',kind:'new',text:'Marea, Lince, Bruma, Sable, Brick y Lumen tienen por fin cara y figura propias, en su ficha y en el mapa.'},
  {id:'bench-kit',kind:'new',text:'En la mesa del almacén das el arma a Vega o a Echo pinchando su foto, y montas la mira, el cargador o el silenciador con un clic.'},
  {id:'choose-body',kind:'improvement',text:'Con varios cuerpos a mano eliges a quién registrar, y ves de un vistazo cuáles ya están vacíos.'},
@@ -11,6 +13,4 @@ export const PLAYER_RELEASE_JOURNAL=Object.freeze([
  {id:'one-screen-hideout-rest',kind:'improvement',text:'La mesa de operaciones, los encargos, las fichas y las operaciones libres caben en una sola pantalla, sin barras de desplazamiento.'},
  {id:'eastern-pistols',kind:'new',text:'Llegan la Tokarev, que cruza chalecos, y la Makarov, la primera pistola barata de Nexo. Cada una usa su propio calibre.'},
  {id:'repair-benches',kind:'new',text:'Reparar ya no deja las armas nuevas: eliges quién lo hace y hasta dónde. Cada taller tiene su tope, su precio y su riesgo.'},
- {id:'fist-fight',kind:'new',text:'Si el rival ya te ha visto u oído no hay derribo, pero puedes golpearle: acierta tu cuerpo a cuerpo y duele según tu fuerza.'},
- {id:'centred-next-job',kind:'improvement',text:'El contrato recomendado es ahora una nota en el centro de la guarida y ya no tapa a tu gente.'},
 ]);

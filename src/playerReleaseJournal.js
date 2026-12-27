@@ -1,6 +1,7 @@
 // Curated newest-first journal. Add a stable ID for each player-facing PR.
 // Reuse the ID only for the same change; never copy raw commit messages.
 export const PLAYER_RELEASE_JOURNAL=Object.freeze([
+ {id:'choose-body',kind:'improvement',text:'Con varios cuerpos a mano eliges a quién registrar, y ves de un vistazo cuáles ya están vacíos.'},
  {id:'aim-on-figure',kind:'improvement',text:'El disparo localizado se hace sobre el propio rival: pasa por una zona para ver acierto y daño, y clica para disparar.'},
  {id:'crew-field-art',kind:'improvement',text:'Vega y Echo tienen figuras nuevas en el mapa, iguales a sus retratos: andan, se agachan y llevan en la mano el arma que les has dado.'},
  {id:'weapon-progression-budget',kind:'new',text:'Las primeras empresas contratan guardias baratos, con armas modernas pero malas y gastadas. El buen material llega cuando ya tenéis un nombre.'},
@@ -12,5 +13,4 @@ export const PLAYER_RELEASE_JOURNAL=Object.freeze([
  {id:'centred-next-job',kind:'improvement',text:'El contrato recomendado es ahora una nota en el centro de la guarida y ya no tapa a tu gente.'},
  {id:'melee-contest',kind:'new',text:'Los derribos ya no son seguros: ves el % antes de intentarlo. Cuentan la espalda, el rango del rival y tu cuerpo a cuerpo, que se entrena.'},
  {id:'cover-everywhere',kind:'fix',text:'Cubrirse sale en todo lo que protege: paredes, esquinas, tabiques y muebles, también apuntando al suelo de al lado.'},
- {id:'contacts-one-screen',kind:'improvement',text:'El mostrador de cada contacto cabe entero en pantalla. Si tiene mucho género, pasas página.'},
 ]);

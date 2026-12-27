@@ -11,7 +11,7 @@ import {bodyLootConnector,consumableLootIcon} from './bodyLootDetails.js';
 
 // Native modal; no mutable inventory copies. Every selection is revalidated
 // by the current simulation before it can commit.
-export function createLootDialog(dialog,{getSim,commit,focus}){
+export function createLootDialog(dialog,{getSim,commit,focus,figure=()=>null}){
  const choices=dialog.querySelector('[data-loot-choices]'),carrier=dialog.querySelector('[data-loot-carrier]'),status=dialog.querySelector('[data-loot-status]'),consumables=dialog.querySelector('[data-loot-consumables]'),confirm=dialog.querySelector('[data-loot-confirm]');
  const takeAll=dialog.querySelector('[data-loot-take-all]');
  let session=null;
@@ -41,8 +41,9 @@ export function createLootDialog(dialog,{getSim,commit,focus}){
   markerLayer=doc.createElementNS(svgNS,'g');svg.append(markerLayer);body.append(svg);
  }
  const caption=doc.createElement('figcaption');caption.textContent='Registro corporal';body.append(caption);
- function showBodyArt(profile){
-  const art=enemyBodyArt(profile);
+ // Close-up art where it exists; otherwise the person as seen on the field.
+ function showBodyArt(profile,guard){
+  const seen=enemyBodyArt(profile)?null:figure(guard),art=enemyBodyArt(profile)??(seen&&{id:profile,name:ALL_ENEMY_PROFILES.find(p=>p.id===profile)?.name??'Registro corporal',url:seen.url});
   activeArt=null;portrait?.remove();portrait=null;
   if(schematic)schematic.removeAttribute('visibility');
   body.dataset.artState='fallback';caption.textContent=art?.name??ALL_ENEMY_PROFILES.find(p=>p.id===profile)?.name??'Registro corporal';
@@ -181,7 +182,7 @@ export function createLootDialog(dialog,{getSim,commit,focus}){
   const sim=getSim(),p=sim.previewSearch(index,guard===undefined?null:{guard}),a=sim.state.agents[index];
   if(!p?.canSelect||!a)return false;
   session={sim,index,guard:p.guard};
-  const enemy=sim.state.guards[p.guard];showBodyArt(enemy?.profile?.id);
+  const enemy=sim.state.guards[p.guard];showBodyArt(enemy?.profile?.id,enemy);
   const sourceSlots=enemy?.bodySlots?.consumables??{};
   choices.replaceChildren(...p.choices.map(o=>{
    const label=doc.createElement('label'),input=doc.createElement('input'),name=doc.createElement('span'),load=doc.createElement('small');

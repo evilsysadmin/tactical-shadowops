@@ -23,6 +23,7 @@ import {createLootDialog} from './lootDialog.js';
 import {weaponDisplaySummary,attackChanceLabel,attackDisplayOutcome,attackBlockLabel,attackMarkerLabel} from './weaponDisplay.js';
 import {guardDisrupted} from './guardDisruption.js';
 import {createAimView,figureImage} from './aimView.js';
+import {createBodyPicker,bodiesInReach,needsBodyChoice} from './bodyPicker.js';
 import {renderDiscardControls} from './carriedLootDiscard.js';
 import {missionEquipmentUse} from './equipmentUse.js';
 import {reconScope} from './reconnaissance.js';
@@ -511,8 +512,8 @@ const aimView=createAimView(),aimDialog=aimView.dialog;
 document.body.append(aimDialog);
 aimDialog.addEventListener('close',focusGame);
 // The rival exactly as drawn on the field, seen from the front.
-function rivalFigure(target){
- const front=Math.PI/2,pose=crewGuardPose(target.profile?.id,front,idleSheets,{look:crewLook(sim.state.guards,target)})??directionalIdlePose('guard',{frame:'idle',size:0},front,idleSheets,target.profile?.id);
+function rivalFigure(target,down=false){
+ const front=Math.PI/2,pose=crewGuardPose(target.profile?.id,front,idleSheets,{look:crewLook(sim.state.guards,target),down})??directionalIdlePose('guard',{frame:'idle',size:0},front,idleSheets,target.profile?.id);
  const frame=pose&&premiumScene?.textures.getFrame(pose.texture,pose.frame);
  return frame?figureImage(frame.source.image,{x:frame.cutX,y:frame.cutY,w:frame.cutWidth,h:frame.cutHeight}):null;
 }
@@ -596,7 +597,7 @@ function contextActions(index,wx,wy){
  const searchFor=dragPlan?.action==='drop'?dragPlan.guard:body;
  if(searchFor>=0){
   const sp=sim.previewSearch(index,{guard:searchFor});
-  if(sp)out.push({id:'search',label:'Saquear cuerpo',detail:sp.canSelect?'Elegir objetos':detail(sp,sp.ok?'Recoger material':''),ok:sp.ok||sp.canSelect,run:()=>lootBody(index,searchFor)});
+  if(sp)out.push({id:'search',label:'Saquear cuerpo',detail:sp.canSelect?'Elegir objetos':detail(sp,sp.ok?'Recoger material':''),ok:sp.ok||sp.canSelect,run:()=>lootBody(index,searchFor,dragPlan?.action==='drop'?[]:bodies.map(b=>b.i))});
  }
  const dp=sim.previewDisguise(index),wearFor=dragPlan?.action==='drop'?dragPlan.guard:body;
  if(dp&&wearFor>=0){const g=s.guards[wearFor],mine=dp.guard===wearFor;
@@ -1717,8 +1718,23 @@ function sync(){
 function select(i){clearPreview();sim.select(i);tone(550);sync();}
 function toggle(){if(briefing)return;clearPreview();initialStandby=false;if(sim.state.phase==='active'){if(sim.state.mode==='turns'){if(sim.endTurn())tone(300);}else{sim.state.paused=!sim.state.paused;tone(300);}sync();}}
 el('end-turn-top').onclick=()=>{toggle();focusGame();};
-const lootDialog=createLootDialog(el('loot-dialog'),{getSim:()=>sim,commit:(index,selection)=>{clearPreview();const ok=sim.searchBody(index,selection);tone(ok?300:125);sync();return ok;},focus:focusGame});
-function lootBody(index=sim.state.selected,guard=undefined){if(briefing||sim.state.phase!=='active')return;const selection=guard===undefined?null:{guard},plan=sim.previewSearch(index,selection);if(!plan)return;if(plan.canSelect){clearPreview();if(sim.state.mode==='realtime'){sim.state.paused=true;sync();}lootDialog.open(index,plan.guard);return;}if(!plan.ok)return;clearPreview();const ok=sim.searchBody(index,{guard:plan.guard});tone(ok?300:125);sync();}
+const lootDialog=createLootDialog(el('loot-dialog'),{getSim:()=>sim,commit:(index,selection)=>{clearPreview();const ok=sim.searchBody(index,selection);tone(ok?300:125);sync();return ok;},focus:focusGame,figure:g=>g?rivalFigure(g):null});
+const bodyPicker=createBodyPicker();document.body.append(bodyPicker.dialog);bodyPicker.dialog.addEventListener('close',focusGame);
+function screenBox(points){
+ const r=el('game').querySelector('canvas').getBoundingClientRect(),kx=r.width/viewportW,ky=r.height/viewportH;
+ const xs=points.map(p=>r.left+((p.x*S-view.x)*view.zoom+viewportW/2)*kx),ys=points.map(p=>r.top+((p.y*S-view.y)*view.zoom+viewportH/2)*ky),half=S*.6*view.zoom*ky;
+ return {x:(Math.min(...xs)+Math.max(...xs))/2,top:Math.min(...ys)-half,bottom:Math.max(...ys)+half};
+}
+// With several bodies at hand the player chooses; with one it opens at once.
+// Pointing at a body already says which, unless others lie on the same spot.
+function lootBody(index=sim.state.selected,guard=undefined,spot=null){
+ if(briefing||sim.state.phase!=='active')return;
+ const bodies=(sim.state.agents[index]?bodiesInReach(sim,index):[]).filter(b=>!spot||spot.includes(b.index)),turns=sim.state.mode==='turns';
+ if(!needsBodyChoice(bodies)||guard!==undefined&&!bodies.some(b=>b.index===guard)){openBodyLoot(index,guard);return;}
+ clearPreview();if(!turns){sim.state.paused=true;sync();}
+ bodyPicker.open(bodies,{art:g=>rivalFigure(g,true),at:screenBox(bodies.map(b=>b.guard)),pick:i=>openBodyLoot(index,i)});
+}
+function openBodyLoot(index,guard){if(briefing||sim.state.phase!=='active')return;const selection=guard===undefined?null:{guard},plan=sim.previewSearch(index,selection);if(!plan)return;if(plan.canSelect){clearPreview();if(sim.state.mode==='realtime'){sim.state.paused=true;sync();}lootDialog.open(index,plan.guard);return;}if(!plan.ok)return;clearPreview();const ok=sim.searchBody(index,{guard:plan.guard});tone(ok?300:125);sync();}
 function reloadWeapon(){const index=sim.state.selected;inventoryAction('reload',index,()=>sim.reload(index));}
 function overwatch(){clearPreview();tone(sim.toggleOverwatch()?440:125);sync();}
 function quiet(){clearPreview();sim.toggleCrouch();tone(240);sync();}
@@ -1995,7 +2011,7 @@ function render(){ensureWalkArt(sim.state.agents);ensureIdleArt([...sim.state.ag
  for(const a of s.agents)if(!selected.includes(a))drawAgentRoute(gfx,a,false,S);
  for(const a of selected)drawAgentRoute(gfx,a,true,S);
  heldWeapons.begin();
- for(const g of s.guards){if(!observed.has(g)){actorSprites.get(g)?.setVisible(false);continue;}actor(g,g.mode==="suspect"||g.mode==="combat"?0xce7659:0x925a50,true);gfx=overlay;drawBodySearchMarker(gfx,g,S);drawGuardThreat(gfx,g);drawHeistMark(gfx,g);if(g.hp>0&&g.tacticalStep){gfx.lineStyle(2,0x9ab9df,.85);gfx.strokeCircle(g.x*S,g.y*S,20);}if(s.mode==='turns'&&patrolHesitating(g,s.turn.round)){gfx.lineStyle(2,0xe5c47d,.95);gfx.strokeCircle(g.x*S,g.y*S,23);gfx.lineBetween(g.x*S,g.y*S-29,g.x*S,g.y*S-24);}if(s.mode==='turns'&&guardDisrupted(g,s.turn.round)){gfx.lineStyle(2,0xe5c47d,.95);gfx.lineBetween(g.x*S-8,g.y*S+23,g.x*S+8,g.y*S+23);}if(g.hp>0&&g.hp<100){gfx.fillStyle(0x131b20);gfx.fillRect(g.x*S-12,g.y*S+18,24,3);gfx.fillStyle(0xdb8b6b);gfx.fillRect(g.x*S-12,g.y*S+18,24*g.hp/100,3);}gfx=base;}
+ for(const g of s.guards){if(!observed.has(g)){actorSprites.get(g)?.setVisible(false);continue;}actor(g,g.mode==="suspect"||g.mode==="combat"?0xce7659:0x925a50,true);gfx=overlay;drawBodySearchMarker(gfx,g,S);if(bodyPicker.hover===g){gfx.lineStyle(3,0xffc766,.95);gfx.strokeCircle(g.x*S,g.y*S,24);}drawGuardThreat(gfx,g);drawHeistMark(gfx,g);if(g.hp>0&&g.tacticalStep){gfx.lineStyle(2,0x9ab9df,.85);gfx.strokeCircle(g.x*S,g.y*S,20);}if(s.mode==='turns'&&patrolHesitating(g,s.turn.round)){gfx.lineStyle(2,0xe5c47d,.95);gfx.strokeCircle(g.x*S,g.y*S,23);gfx.lineBetween(g.x*S,g.y*S-29,g.x*S,g.y*S-24);}if(s.mode==='turns'&&guardDisrupted(g,s.turn.round)){gfx.lineStyle(2,0xe5c47d,.95);gfx.lineBetween(g.x*S-8,g.y*S+23,g.x*S+8,g.y*S+23);}if(g.hp>0&&g.hp<100){gfx.fillStyle(0x131b20);gfx.fillRect(g.x*S-12,g.y*S+18,24,3);gfx.fillStyle(0xdb8b6b);gfx.fillRect(g.x*S-12,g.y*S+18,24*g.hp/100,3);}gfx=base;}
  for(const c of s.civilians??[]){
   if(!squadObservesGuard(sim,c)){actorSprites.get(c)?.setVisible(false);continue;}
   actor(c,0xb9c4a8,true);gfx=overlay;
@@ -2031,7 +2047,7 @@ window.addEventListener('keydown',e=>{
   if(!back.hidden&&!back.disabled){e.preventDefault();back.click();}
   return;
  }
- if(el('loot-dialog').open||el('known-map-dialog')?.open||aimDialog.open)return;
+ if(el('loot-dialog').open||el('known-map-dialog')?.open||aimDialog.open||bodyPicker.dialog.open)return;
  if(e.target?.closest?.('#controls-help'))return;
  if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&!e.altKey&&e.code==='KeyZ'&&!e.target?.closest?.('input,textarea,[contenteditable="true"]')&&camera&&!briefing&&!fireMenu.open){e.preventDefault();if(!e.repeat)undoAction();return;}
  if(e.code==='KeyI'&&!e.defaultPrevented&&!e.isComposing&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.shiftKey&&camera&&!fireMenu.open&&!e.target?.closest?.('input,textarea,select,[contenteditable="true"]')&&!e.target?.isContentEditable){

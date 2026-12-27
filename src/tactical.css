@@ -15,8 +15,6 @@ button{font:inherit;color:var(--ink);background:#22333a;border:1px solid #40555e
 
 .move-preview{grid-column:1/-1;font:11px ui-monospace,monospace;color:#b7d9cb;padding:5px 8px;border-top:1px solid var(--line);min-height:24px}.move-preview[data-affordable=false]{color:#f2a08a}.move-preview[data-affordable=true]{color:#a3e2c2}
 
-
-
 body[data-mode=turns] .actions{grid-template-columns:repeat(3,minmax(0,1fr))}#overwatch[aria-pressed=true]{border-color:#e6c578;background:#544a30;color:#f6dda3}#overwatch .action-name{font-size:10px}body:not([data-mode=turns]) #overwatch{display:none!important}
 
 .op-form{display:flex;align-items:center;flex-wrap:wrap;gap:5px;max-width:100%;min-width:0}.op-form input{width:78px;min-width:0;box-sizing:border-box;padding:4px;color:var(--ink);background:#22333a;border:1px solid var(--line);border-radius:4px;font:11px ui-monospace,monospace}.op-form input[aria-invalid=true]{border-color:#ed8a7a}.op-form #op-code-status:not(:empty){flex-basis:100%}.op-form #op-code-status:empty{display:none}
@@ -27,7 +25,7 @@ body[data-mode=turns] .actions{grid-template-columns:repeat(3,minmax(0,1fr))}#ov
 @media(max-width:1000px){.tactical-deck .action{flex-direction:column;gap:1px}.tactical-deck .actions{grid-template-columns:repeat(3,minmax(0,1fr))}.tactical-deck .command-section{flex-wrap:wrap;justify-content:center;max-width:200px}}
 @media(max-width:600px){.field-hud{align-items:stretch;flex-direction:column;gap:4px}.squad-hud{width:100%}.squad-hud .operatives{flex:1;grid-template-columns:repeat(2,minmax(0,1fr))}.squad-hud .operative{min-width:0;min-height:44px}.field-status #status{font-size:10px}.tactical-deck{grid-template-columns:1fr;padding:5px;gap:5px}.tactical-deck .command-section{grid-column:1/-1;max-width:none;justify-content:space-between;border-top:1px solid var(--line);padding-top:4px}.tactical-deck .action{min-height:40px;flex-direction:row;justify-content:center}.tactical-deck .execute{min-height:40px}.tactical-deck #camera-bar button{min-height:36px}.tactical-deck .deck-section+.deck-section{border-left:0;padding-left:0}.tactical-deck .action-name{white-space:normal}.squad-hud .deck-heading{letter-spacing:.4px}}
 
-.mode-menu{display:inline-flex;gap:2px;padding:2px;background:#131f25;border:1px solid var(--line);border-radius:5px;margin-top:3px}.mode-menu button{font-size:11px;min-height:30px;padding:4px 9px;border-color:transparent;background:transparent}.mode-menu button[aria-pressed=true]{background:#284d43;border-color:#6bb9a7;color:#ecfff5}.unit-pips{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));grid-column:1/-1;gap:3px}.unit-pips i{height:4px;border-radius:1px;background:#e5c479}.unit-pips i.spent{background:#405158}#game:focus{outline:none}#game:focus-visible{outline:2px solid #79ceba;outline-offset:1px}@media(max-width:600px){.mode-menu button{font-size:10px;min-height:36px;padding:3px 7px}.mission-intel{min-width:0;flex-shrink:1}.mission-intel small{overflow-wrap:anywhere}}
+.unit-pips{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));grid-column:1/-1;gap:3px}.unit-pips i{height:4px;border-radius:1px;background:#e5c479}.unit-pips i.spent{background:#405158}#game:focus{outline:none}#game:focus-visible{outline:2px solid #79ceba;outline-offset:1px}@media(max-width:600px){.mission-intel{min-width:0;flex-shrink:1}.mission-intel small{overflow-wrap:anywhere}}
 
 /* Approved field-first composition. The map remains unobstructed. */
 .mission-header{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:12px;padding:2px 0 6px}.mission-brand{min-width:0;text-align:center}.mission-brand h1{font-size:17px;letter-spacing:2px}.mission-brand>small{font-size:9px}.mission-header .mission-intel{min-width:0;max-width:230px}.mission-header .squad-hud{min-width:0}.field-hud{margin-bottom:5px}.field-status{width:100%;display:flex;justify-content:space-between;align-items:baseline;gap:8px}.field-status #input-hint{margin:0;text-align:right}.squad-hud .unit-mark{width:38px;height:40px}.squad-hud .operative{background:linear-gradient(135deg,#22343c,#152229);border-color:#405760}.squad-hud .operative[aria-pressed=true]{background:linear-gradient(135deg,#284e43,#1c3435);border-color:#79ceba;box-shadow:inset 0 0 0 1px #79ceba24}.squad-hud .operative[data-danger=true]{border-color:#d98968}.tactical-deck{background:#18262d;box-shadow:none}.tactical-deck .actions,body[data-mode=turns] .tactical-deck .actions{display:flex;align-items:center;gap:4px;flex-wrap:wrap}.tactical-deck .action{position:relative;width:36px;height:36px;min-height:36px;padding:5px;justify-content:center;background:#1d2e35}.tactical-deck .action-icon{display:grid;place-items:center;width:21px;height:21px}.action-icon svg{width:100%;height:100%}.tactical-deck .action-name{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}.tactical-deck .action kbd{display:none}.tactical-deck .action::after{content:attr(data-tip);position:absolute;z-index:10;bottom:calc(100% + 7px);left:0;white-space:nowrap;pointer-events:none;background:#10191f;color:#dbe9e6;border:1px solid #50676e;border-radius:4px;padding:5px 7px;font-size:11px;opacity:0;visibility:hidden}.tactical-deck .action:focus-visible::after{opacity:1;visibility:visible}.tactical-deck .execute{min-height:36px;white-space:nowrap}.tactical-deck .command-section{max-width:none}.operation-footer{display:flex;align-items:flex-start;gap:7px;flex-wrap:wrap;padding:4px 0;color:var(--muted);font-size:10px}.operation-footer>small{align-self:center;margin-right:auto}.operation-settings{margin:0;min-width:0}.operation-settings>summary{list-style:none;min-height:28px;display:flex;align-items:center;padding:4px 6px;cursor:pointer;font-size:11px}.operation-settings>summary::-webkit-details-marker{display:none}.operation-settings[open]{flex-basis:100%;border:1px solid var(--line);padding:3px 6px;border-radius:4px}.operation-settings .utility{justify-content:flex-start;gap:8px 12px}.operation-settings .utility button{min-height:32px}.operation-footer #restart{min-height:28px}.operation-settings:not([open])>.utility{display:none}
@@ -75,9 +73,6 @@ body[data-mode=turns] .actions{grid-template-columns:repeat(3,minmax(0,1fr))}#ov
 
 #operative-dossier{color:#e2eded;background:#1d2b32;border:1px solid #6b918d;border-radius:8px;width:min(440px,calc(100vw - 28px));max-height:calc(100dvh - 28px);padding:18px;overflow:auto;box-shadow:0 12px 48px #0009}#operative-dossier::backdrop{background:#071016bb}.dossier-head{display:flex;align-items:center;gap:12px}.dossier-head canvas,#dossier-initial{width:76px;height:76px;background:#263e45;border-radius:6px}.dossier-head canvas[hidden],#dossier-initial[hidden]{display:none}#dossier-initial{display:grid;place-items:center;font-size:32px;color:#91c5bc}.dossier-head h2{margin:2px 0;font-size:24px}.dossier-head small{font-size:10px;letter-spacing:1px;color:#9db2b5}.dossier-head form{margin-left:auto;align-self:flex-start}.dossier-stats{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px;margin:20px 0}.dossier-stats dt{color:#9db2b5}.dossier-stats dd{margin:0;text-align:right}.dossier-equipment{border-top:1px solid #3a535a;padding-top:12px}.dossier-equipment h3{margin:0 0 8px}.dossier-equipment small{color:#a6b9bb}
 
-
-
-
 /* XCOM-style separate miniature actions, inside the existing header footprint. */
 .operative-card{display:grid;grid-template-columns:minmax(0,1fr) 26px;align-items:stretch;min-width:0;gap:3px}
 .squad-hud .operative-card .operative{width:100%;min-width:0}
@@ -111,7 +106,7 @@ body[data-mode=turns] .actions{grid-template-columns:repeat(3,minmax(0,1fr))}#ov
 .inventory-item-icon{display:grid;place-items:center;min-height:46px;border:1px solid #4a6066;border-radius:4px;background:radial-gradient(ellipse,#344a50,#1a282e);color:#adcbca}
 .inventory-item-icon svg{width:40px;height:40px}
 .inventory-slot .inventory-item-icon svg{display:none}
-.inventory-slot[data-category=pistols] .slot-pistol,.inventory-slot:is([data-category=smgs],[data-category=shotguns]) .slot-long,.inventory-slot[data-empty=true] .slot-empty{display:block}
+.inventory-slot[data-category=pistols] .slot-pistol,.inventory-slot:is([data-category=smgs],[data-category=shotguns],[data-category=rifles]) .slot-long,.inventory-slot[data-empty=true] .slot-empty{display:block}
 .inventory-slot[data-empty=true] .inventory-item-icon{color:#61757b;border-style:dashed}
 .inventory-slot-info{display:grid;gap:3px;min-width:0}
 .inventory-slot-info strong{font-size:13px;overflow-wrap:anywhere}
@@ -146,13 +141,13 @@ body:not([data-deployment=deployed]) .ops-shell,body:not([data-deployment=deploy
 #predeployment-screen{max-width:780px;margin:clamp(16px,5vh,48px) auto;padding:24px;border:1px solid #4f7475;border-radius:10px;background:linear-gradient(145deg,#23373d,#142229);box-shadow:0 12px 40px #0005}
 .setup-heading{display:block;min-width:0;overflow-wrap:anywhere;border-bottom:1px solid #405b61;padding-bottom:16px;margin-bottom:20px}.setup-heading h1{margin:5px 0;font-size:clamp(23px,4vw,36px)}.setup-heading small,#mission-selection>small{color:#92bdba;letter-spacing:1.5px;font-size:11px}.setup-heading p,#selected-operation{color:#b4cbcb}
 #mission-selection h2{margin:8px 0 16px}.mission-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.mission-options button{display:grid;gap:7px;min-height:110px;text-align:left;padding:14px;background:#1a2930;border:1px solid #49626a;border-radius:6px;white-space:normal}.mission-options button[aria-pressed=true]{border-color:#86cdb6;background:#27463e}.mission-options strong{font-size:17px}.mission-options small{color:#b9cdcd;line-height:1.4}
-#setup-mode{margin-top:16px}#setup-mode .mode-menu{justify-content:flex-start}#setup-settings{margin:12px 0}#setup-settings .operation-settings{width:100%;margin:0}#setup-settings .utility{flex-wrap:wrap}
+#setup-settings{margin:12px 0}#setup-settings .operation-settings{width:100%;margin:0}#setup-settings .utility{flex-wrap:wrap}
 #open-briefing{background:#315e50;border-color:#79c9ae;min-height:44px;font-weight:700;width:100%;margin-top:8px}
 #predeployment-screen .mission-briefing{grid-template-columns:1fr;gap:16px;padding:0;border:0;background:none;margin:0}#predeployment-screen .mission-briefing h2{font-size:24px}#predeployment-screen .mission-briefing p{font-size:14px;line-height:1.5}#predeployment-screen .briefing-squad button{min-height:76px;padding:12px}#predeployment-screen .briefing-squad strong{font-size:16px}#predeployment-screen .briefing-squad small{font-size:12px}#briefing-back{justify-self:start;min-height:40px}#deploy-squad{width:100%}
 @media(max-width:600px){#predeployment-screen{margin:12px;padding:15px}.mission-options{grid-template-columns:1fr}.mission-options button{min-height:76px}.briefing-squad{grid-template-columns:1fr}}
 
 /* The setup form lives in a narrower container than the combat footer. */
-#predeployment-screen,#mission-selection,#setup-settings,#setup-mode{min-width:0}#setup-settings .operation-settings,#setup-settings .utility,#setup-settings .op-form{max-width:100%;min-width:0}#setup-settings .utility>*{max-width:100%;min-width:0}#setup-settings .mode-control{flex-wrap:wrap}#setup-settings #op-code-status{overflow-wrap:anywhere}#setup-settings .op-form input{flex-shrink:1}
+#predeployment-screen,#mission-selection,#setup-settings,#setup-settings .operation-settings,#setup-settings .utility,#setup-settings .op-form{max-width:100%;min-width:0}#setup-settings .utility>*{max-width:100%;min-width:0}#setup-settings .mode-control{flex-wrap:wrap}#setup-settings #op-code-status{overflow-wrap:anywhere}#setup-settings .op-form input{flex-shrink:1}
 
 #report-career{list-style:none;margin:8px 0;padding:0;display:grid;gap:4px;text-align:left}#report-career li{display:flex;flex-wrap:wrap;gap:2px 8px;padding:5px 8px;border:1px solid #405b61;border-radius:4px;background:#14232a}#report-career li span{color:#a9c4c4;font-size:12px}#report-career li[data-promoted=true]{border-color:#e6c578}#report-career li[data-promoted=true] strong{color:#e6c578}
 .briefing-squad .briefing-service{display:block;color:#e6c578;letter-spacing:.3px}#briefing-security{color:#8fd3ff}
@@ -227,9 +222,8 @@ body[data-deployment=briefing] #predeployment-screen{max-width:1180px}
 /* ---- Compact briefing: the whole file fits one screen (≥1280×720) ---------- */
 body[data-deployment=briefing] #predeployment-screen{max-width:1260px;margin:clamp(10px,2.5vh,28px) auto;padding:18px 22px}
 body[data-deployment=briefing] .setup-heading{display:none}
-body[data-deployment=briefing] #setup-mode{position:absolute;top:18px;right:22px;margin:0;z-index:1}
-body[data-deployment=briefing] #setup-mode .mode-menu{margin:0}
-#predeployment-screen .briefing-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;padding:0 220px 12px 0;margin-bottom:14px}
+
+#predeployment-screen .briefing-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;padding:0 0 12px;margin-bottom:14px}
 #predeployment-screen .briefing-head small{flex-basis:100%}
 #predeployment-screen .briefing-head h2{margin:0;font-size:11px}
 #predeployment-screen .briefing-head .briefing-operation{font-size:clamp(22px,2.4vw,28px)}
@@ -256,7 +250,7 @@ body[data-deployment=briefing] #setup-mode .mode-menu{margin:0}
 .briefing-actions{margin-top:14px;padding-top:12px}
 #predeployment-screen #deploy-squad{min-height:44px}#predeployment-screen #briefing-back{min-height:40px}
 @media(max-width:1180px){.briefing-grid{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}.briefing-map{grid-column:1;grid-row:1}.briefing-roster{grid-column:2;grid-row:1 / span 2}.briefing-intel-col{grid-column:1;grid-row:2}}
-@media(max-width:760px){.briefing-grid{grid-template-columns:1fr}.briefing-map,.briefing-roster,.briefing-intel-col{grid-column:auto;grid-row:auto}body[data-deployment=briefing] #setup-mode{position:static;margin-bottom:12px}#predeployment-screen .briefing-head{padding-right:0}.op-skills{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:760px){.briefing-grid{grid-template-columns:1fr}.briefing-map,.briefing-roster,.briefing-intel-col{grid-column:auto;grid-row:auto}#predeployment-screen .briefing-head{padding-right:0}.op-skills{grid-template-columns:repeat(3,minmax(0,1fr))}}
 #predeployment-screen .briefing-head h2{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 #predeployment-screen .briefing-head{align-items:center}
 #predeployment-screen .briefing-operative .op-cta{grid-column:3;grid-row:1;white-space:nowrap}
@@ -266,7 +260,7 @@ body[data-deployment=briefing] #setup-mode .mode-menu{margin:0}
 /* ---- 1920×1080 briefing: the panel fills the screen and the plan is the hero ---- */
 @media(min-width:1600px) and (min-height:860px){
  body[data-deployment=briefing] #predeployment-screen{max-width:1760px;min-height:calc(100vh - 64px);margin:24px auto;padding:28px 36px;display:flex;flex-direction:column;box-sizing:border-box}
- body[data-deployment=briefing] #setup-mode{top:28px;right:36px}
+
  #predeployment-screen .mission-briefing:not([hidden]){display:flex;flex-direction:column;align-items:stretch;flex:1}
  #predeployment-screen .briefing-head{margin-bottom:20px;padding-bottom:16px}
  #predeployment-screen .briefing-head small{font-size:12px}
@@ -322,8 +316,7 @@ body[data-deployment=briefing] #setup-mode .mode-menu{margin:0}
  body[data-deployment=selection] #setup-settings{margin:10px 0 0}
  body[data-deployment=selection] #setup-settings .operation-settings>summary{min-height:30px;color:#b2c9c8}
  body[data-deployment=selection] #open-briefing{min-height:50px;margin-top:10px;letter-spacing:.08em}
- body[data-deployment=selection] #setup-mode{grid-column:1;grid-row:2;align-self:end;justify-self:start;margin:0}
- body[data-deployment=selection] #setup-mode .mode-menu{margin:0;background:#0711158c;border-color:#54727988}
+
 }
 @media(max-height:700px) and (min-width:900px){
  body[data-deployment=selection] #predeployment-screen{padding-top:18px;padding-bottom:18px}
@@ -368,7 +361,7 @@ body[data-deployment=briefing] #setup-mode .mode-menu{margin:0}
  body[data-deployment=deployed] #bar>.command-section .execute{width:100%;margin:0}
  body[data-deployment=deployed] #camera-bar{display:flex;justify-content:space-between;gap:4px;margin:0}
  body[data-deployment=deployed] .operation-footer{grid-column:1;grid-row:5;align-self:end;min-width:0;margin:0;display:flex;flex-wrap:wrap;justify-content:flex-start;align-items:center;gap:6px 10px}
- body[data-deployment=deployed] .operation-footer .mode-menu{margin:0}
+
  body[data-deployment=deployed] #operation-settings{position:relative}
  body[data-deployment=deployed] #operation-settings[open]>.utility{position:absolute;left:0;bottom:calc(100% + 8px);width:min(620px,80vw);max-height:60vh;overflow:auto;z-index:20;padding:12px 14px;border-radius:8px;background:rgba(9,18,24,.96);border:1px solid rgba(143,211,196,.25);box-shadow:0 14px 40px rgba(0,0,0,.5)}
  body[data-deployment=deployed] #controls-help{grid-column:1;grid-row:6;align-self:end;position:relative;margin:0}
@@ -787,8 +780,6 @@ body[data-deployment=selection] .mission-selection-actions #selected-operation{d
 #inventory-container-organizer .field-container-header small{text-align:right;font-variant-numeric:tabular-nums}
 @media(max-width:420px){#inventory-container-organizer .field-container-header{grid-template-columns:24px minmax(0,1fr);gap:2px 4px}#inventory-container-organizer .field-compartment-art{width:24px;height:24px;grid-row:1/3}#inventory-container-organizer .field-container-header small{grid-column:2;text-align:left}}
 
-.mode-menu #mode-turns{font-size:10px;letter-spacing:.1em;color:#a6cfc3;padding:4px 8px;white-space:nowrap;}
-
 /* Operative service files: portrait-led identity, not generic profile cards.
    Reuse the loaded portrait canvas and its existing initial fallback. */
 #predeployment-screen .briefing-roster .briefing-operative{
@@ -881,7 +872,7 @@ body[data-deployment=selection] #free-operations #open-briefing{background:#203b
  body[data-deployment=selection] #selection-title{margin:4px 0 10px;font-size:clamp(22px,2.4vw,32px)}
  body[data-deployment=selection] .mission-selection-scroll{padding:0 6px 12px 0;scrollbar-gutter:stable}
  body[data-deployment=selection] #hub-company-status{font-size:13px;margin:0 0 14px}
- body[data-deployment=selection] #setup-mode{grid-column:1;grid-row:3}
+
 }
 @media(max-width:899px),(max-height:619px){
  body[data-deployment=selection] #mission-selection .hub-expeditions{grid-template-columns:minmax(0,1fr);gap:14px}
@@ -977,7 +968,6 @@ body[data-deployment=selection] #hub-story-message{font-size:14px;line-height:1.
 .client-portrait img[hidden],.client-portrait span[hidden]{display:none!important}
 .client-portrait[data-client=mantis]{color:#c3a578}.client-portrait[data-client=iris]{color:#b4a1d2}.client-portrait[data-client=cipher]{color:#8fbdce}
 @media(min-width:1200px) and (min-height:741px){.client-portrait{width:64px;height:64px}}
-
 
 /* Field debrief: a payout receipt and an obvious exit, not a telemetry wall.
    Header and footer never scroll with the contents. */
@@ -1231,7 +1221,6 @@ body[data-deployment=selection] #mission-selection .hideout-dock button:is(:hove
 #hub-hideout-panel .hideout-operative-station::after{background:#a5c9b8;border-color:#c3e3d3;box-shadow:0 0 0 4px #17222580,0 0 10px #9dd5bc77}
 #operative-dossier[data-origin="hideout"] .dossier-field-only{display:none!important}
 
-
 /* Field dossier: approved Black Ledger visual reference, using live game art. */
 body[data-deployment=deployed] #report:not([hidden]){
  --field-accent:#d4b374;--field-ink:#f0e2c6;--field-line:#8d79504d;
@@ -1384,7 +1373,6 @@ body[data-deployment=deployed] #report[data-tone=failure]:not([hidden]){--field-
  body[data-deployment=deployed][data-desktop-hud=hidden] .mission-intel span{font-size:10px;letter-spacing:0;overflow-wrap:anywhere}
 }
 
-
 /* Approved v2 panorama: Echo at the weapons cage, Vega in the chair.
    Geometry is scoped to the successfully loaded variant; v1 retains its layout. */
 #hideout-scene[data-art-variant="crew"] [data-hideout-target="open-fixer-selection"]{--x:11%!important;--y:42%!important;--zone-w:20%!important;--zone-h:38%!important}
@@ -1400,7 +1388,6 @@ body[data-deployment=deployed] #report[data-tone=failure]:not([hidden]){--field-
 @media(hover:none),(pointer:coarse),(max-width:899px){
  #hub-hideout-panel #hideout-scene[data-art-variant="crew"] .hideout-operative-station .hideout-object-label{opacity:1}
 }
-
 
 /* Field report finish: restrained seal and evidence tags, no extra chrome. */
 #report .report-result #report-rank{
@@ -1578,3 +1565,5 @@ svg[hidden]{display:none}
 
 .contract-fame{margin:4px 0;padding:4px 8px;border-left:2px solid #c98d4e;color:#e6cfa8;font-size:12px;line-height:1.4;font-style:italic}
 .contract-fame[data-fame="redemption"]{border-color:#7fb8a4;color:#c4ddd2}
+
+.briefing-note:empty,#armory-status:empty{display:none}

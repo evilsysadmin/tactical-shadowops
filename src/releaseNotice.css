@@ -6,3 +6,10 @@ body[data-deployment=deployed] #release-notice,#release-notice[hidden]{display:n
 #release-notice small{color:#b6cac4;margin-top:3px;overflow-wrap:anywhere}
 #release-notice button{min-height:44px;padding:5px 12px;font-size:12px}
 #release-notice button:first-of-type{background:#31564d;border-color:#79ceba;color:#eefbf5}
+#release-notice{max-height:min(65vh,calc(100dvh - 24px));overflow:auto;overscroll-behavior:contain}
+#release-notice .release-changes[hidden],#release-notice details[hidden]{display:none}
+#release-notice .release-changes{margin:8px 0 5px}
+#release-notice .release-changes-label{font-size:11px;font-weight:650;letter-spacing:.04em;color:#a6e3d2}
+#release-notice ul{margin:4px 0;padding-left:17px}
+#release-notice li{margin:3px 0;overflow-wrap:anywhere;line-height:1.35}
+#release-notice summary{cursor:pointer;color:#a6e3d2;font-size:12px;padding:4px 0}

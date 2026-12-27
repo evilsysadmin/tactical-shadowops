@@ -31,7 +31,10 @@ const LOCAL_MODEL_ART=Object.freeze({
  p90:Object.freeze({path:'generated/p90.webp',label:'FN P90',width:1216,height:832}),
  mp7:Object.freeze({path:'generated/mp7.webp',label:'HK MP7',width:1216,height:832}),
  'veil-4':Object.freeze({path:'generated/veil-4.webp',label:'HK MP5K',width:1216,height:832}),
- r870:Object.freeze({path:'generated/r870.webp',label:'Remington 870',width:1216,height:832})
+ r870:Object.freeze({path:'generated/r870.webp',label:'Remington 870',width:1216,height:832}),
+ 'five-seven':Object.freeze({path:'generated/five-seven.webp',label:'FN Five-seveN',width:1216,height:832}),
+ ak47:Object.freeze({path:'generated/ak47.webp',label:'AK-47',width:1216,height:832}),
+ 'scar-l':Object.freeze({path:'generated/scar-l.webp',label:'FN SCAR-L',width:1216,height:832})
 });
 const R2_MODEL_ART=Object.freeze({
  'cobre-9':Object.freeze({file:'models/jennings-j-22.webp',label:'Jennings J-22'}),
@@ -74,7 +77,7 @@ export function createWeaponArt(id,doc=globalThis.document,slotLabel='',accessor
  const weapon=weaponDefinition(id);if(!weapon)return null;
  const catalog=context==='catalog';
  const art=catalog?weaponArt(id):equippedWeaponArt(id,accessory);
- const family=({pistols:'Pistolas',smgs:'Subfusiles',shotguns:'Escopetas'})[weapon.category];
+ const family=({pistols:'Pistolas',smgs:'Subfusiles',shotguns:'Escopetas',rifles:'Fusiles'})[weapon.category];
  const attachment=accessoryDefinition(accessory);
  if(!art){
   const card=doc.createElement('figure');card.className='weapon-family-art';card.dataset.artState='unillustrated';
@@ -108,17 +111,6 @@ function createArtCard(doc,art,captionText,context){
  image.loading='eager';viewport.append(image,fallback);card.append(viewport,caption);image.src=art.url;
  return card;
 }
-const briefingRows=new WeakMap();
-export function renderBriefingWeaponArt(anchor,slots){
- const items=['primary','secondary'].map(key=>[slots?.[key]?.weapon??null,slots?.[key]?.accessory??null]);
- const signature=JSON.stringify(items),previous=briefingRows.get(anchor);
- if(previous?.signature===signature)return;
- previous?.row.remove();
- const doc=anchor.ownerDocument,row=doc.createElement('div');row.className='briefing-weapon-art';
- for(const [i,[id,accessory]] of items.entries()){const card=createWeaponArt(id,doc,i===0?'Principal':'Secundaria',accessory);if(card)row.append(card);}
- anchor.after(row);briefingRows.set(anchor,{signature,row});
-}
-
 // The medkit already exists in the simulation. Keep the original SVG until
 // the optional illustration is successfully loaded, and on CDN failure.
 export function medkitArtUrl(base=import.meta.env?.VITE_WEAPON_ART_BASE||DEFAULT_WEAPON_ART_BASE){

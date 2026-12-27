@@ -3,20 +3,20 @@ import assert from 'node:assert/strict';
 import {visibleSupplyRows,supplyBuyLabel,supplyVendorLabel,restoreSupplyFocus,shortfallLabel} from '../src/marketOfferPresentation.js';
 import {marketCreditShortfall} from '../src/marketInventory.js';
 import {equipmentUnitTradePlan} from '../src/equipmentUnitTrade.js';
-test('reserved offers are absent unless the company owns material to resell',()=>{
- const rows=[{id:'basic',buyReason:null,owned:0},{id:'empty',buyReason:'sold-out',owned:0},{id:'reserved',buyReason:'reputation',owned:0},{id:'owned',buyReason:'reputation',owned:1}];
- assert.deepEqual(visibleSupplyRows(rows,'owned').map(r=>r.id),['basic','empty','owned']);
- assert.equal(rows.length,4);
- assert.deepEqual(visibleSupplyRows([{id:'premium',buyReason:'reputation',count:2},{id:'hidden',buyReason:'reputation',count:0}],'count').map(r=>r.id),['premium']);
+test('buying shows today\'s stock; selling shows what the company owns',()=>{
+ const rows=[{id:'basic',vendor:2,buyReason:null,owned:0},{id:'empty',vendor:0,buyReason:'sold-out',owned:0},{id:'reserved',vendor:1,buyReason:'reputation',owned:0},{id:'mine',vendor:0,buyReason:'sold-out',owned:1},{id:'both',vendor:1,buyReason:null,owned:3}];
+ assert.deepEqual(visibleSupplyRows(rows,'owned').map(r=>r.id),['basic','both']);
+ assert.deepEqual(visibleSupplyRows(rows,'owned',true).map(r=>r.id),['mine','both']);
+ assert.equal(rows.length,5);
 });
 test('reserved, exhausted and available offers have distinct text',()=>{
  const reserved={buyReason:'reputation',vendor:2};
  assert.equal(supplyBuyLabel(reserved),'Reservado');
- assert.equal(supplyVendorLabel(reserved),'Nexo: acceso reservado');
+ assert.equal(supplyVendorLabel(reserved),'Acceso reservado');
  assert.equal(supplyBuyLabel({buyReason:'sold-out'}),'Agotado');
- assert.equal(supplyVendorLabel({vendor:0}),'Nexo: agotado');
+ assert.equal(supplyVendorLabel({vendor:0}),'Agotado');
  assert.equal(supplyBuyLabel({buyReason:'funds',vendor:1}),'Comprar');
- assert.equal(supplyVendorLabel({vendor:2},'lotes disponibles'),'Nexo: 2 lotes disponibles');
+ assert.equal(supplyVendorLabel({vendor:2},'lotes disponibles'),'2 lotes disponibles');
 });
 test('focus falls back after selling the last visible reserved unit',()=>{
  const events=[],node=id=>({focus:options=>events.push([id,options])});

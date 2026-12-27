@@ -1,3 +1,4 @@
+import {pictureWithRetry} from './artRetry.js';
 import {mountDepotArt} from './depotArt.js';
 import {mountRackMaterials} from './rackMaterials.js';
 import {visibleWeaponConfiguration,weaponConfigurationLabel} from './weaponConfiguration.js';
@@ -16,13 +17,13 @@ import {SPECIAL_EDITION} from './nexoSpecialEdition.js';
 import {unanalysedWeaponLabel,visibleWeaponArtModel} from './equipmentMarkings.js';
 import {weaponServiceActions,weaponSaleAction} from './weaponServiceActions.js';
 import {weaponUnitSalePlan} from './equipmentUnitTrade.js';
-import {renderDepotBench} from './depotBench.js';
+import {renderDepotBench,markBenched} from './depotBench.js';
 import {ammoGlance,renderAmmoGlance,linkCalibers} from './ammoGlance.js';
 import {openRackMenu,closeRackMenu} from './rackUnitMenu.js';
 import {initializeWeaponInstances,weaponConditionLabel,isWeaponIdentified} from './weaponInstances.js';
 import {createCatalogWeaponArt,createAccessoryArt} from './weaponArt.js';
 import {ARMORY,STARTER_WEAPON,weaponDefinition,FIRE_MODES} from './loadout.js';
-import {ACCESSORIES} from './accessoryCatalog.js';
+import {ACCESSORIES,ACCESSORY_NOTES,accessoryEffects} from './accessoryCatalog.js';
 import {AMMO_LOTS,ammoLotProfile} from './ammunitionCatalog.js';
 import {normalizeGadgetStock} from './gadgetStock.js';
 import {normalizeAmmoStock} from './ammunitionStock.js';
@@ -188,6 +189,18 @@ function stockAction(action){
  button.type='button';button.dataset[action.key]=String(action.serial);if(action.job)button.dataset.upgradeJob=action.job;
  button.disabled=!action.enabled;button.title=action.reason??action.hint;button.onclick=()=>action.run();return button;
 }
+// Loose gear lies in its own box: a drawing, a tag and what it is good for.
+function dressSupply(item,group,face,label){
+ const lot=group.id==='ammo'?ammoLotProfile(item.id):null;
+ const url=lot?'/art/depot/'+(lot.quality==='surplus'?'ammo-box':'ammo-can')+'.webp':Object.hasOwn(SUPPLY_ART,item.id)?'/art/depot/'+SUPPLY_ART[item.id]+'.webp':null;
+ if(url){const picture=stockNode('img','depot-box-picture');picture.alt='';face.append(pictureWithRetry(picture,url,()=>picture.remove()));}
+ const note=lot?lot.note:ACCESSORY_NOTES[item.id];
+ if(note)label.append(stockNode('span','depot-box-note',note));
+ const effects=accessoryEffects(item.id);
+ if(effects.length){const list=stockNode('span','depot-box-effects');for(const e of effects){const chip=stockNode('b','',e.text);chip.dataset.good=String(e.good);list.append(chip);}label.append(list);}
+}
+// Whatever lies open over the room: the crate of weapons or a box of supplies.
+const openBox=container=>container.querySelector('.depot-reserve[open]')??container.querySelector('.depot-shelf:not([hidden]):not([data-stock-group=weapons])');
 function stockTile(item,group,wallet,options){
  const row=stockNode('li','depot-slot');row.dataset.stockItem=item.id;
  const details=stockNode('details','depot-item'),summary=stockNode('summary','depot-item-face');
@@ -207,7 +220,7 @@ function stockTile(item,group,wallet,options){
  }
  if(item.quantity!==undefined){const count=stockNode('strong','depot-count','×'+item.quantity);count.setAttribute('aria-label',item.quantity+' '+(item.unit??'lotes'));face.append(count);}
  const label=stockNode('div','depot-item-label');label.append(stockNode('strong','depot-item-name',item.name));
- const line=item.assigned!==undefined?item.available+' libres · '+item.assigned+' asignadas':item.unknownSerial!==undefined?'Sin analizar':item.instances?.length?'Ver unidades':group.id==='ammo'||group.id==='gadgets'?item.detail:'Ver ficha';
+ const line=item.assigned!==undefined?item.available+(item.available===1?' libre · ':' libres · ')+item.assigned+(item.assigned===1?' asignada':' asignadas'):item.unknownSerial!==undefined?'Sin analizar':item.instances?.length?'Ver unidades':group.id==='ammo'||group.id==='gadgets'?item.detail:'Ver ficha';
  label.append(stockNode('small','depot-item-sub',line));
  if(item.assigned>item.quantity)label.append(stockNode('small','depot-warning','Revisar asignación'));
  // Never expose unknown condition or collapse mixed serials into a fake average.
@@ -218,6 +231,7 @@ function stockTile(item,group,wallet,options){
   const fill=stockNode('span');fill.style.width=min+'%';bar.append(fill);label.append(bar);
   label.append(stockNode('small','depot-condition-label',min===max?min+'/100':min+'–'+max+'/100'));
  }
+ if(group.id!=='weapons')dressSupply(item,group,face,label);
  summary.append(face,label);details.append(summary);
  const record=stockNode('div','depot-record');record.append(stockNode('small','depot-record-detail',item.detail));
  if(item.unknownSerial!==undefined){
@@ -299,8 +313,11 @@ function updateWeaponInspection(container){
  const side=single&&container.dataset.rackInspectionOrigin==='main';
  if(scene){
   scene.dataset.rackInspecting=String(side);
-  if(side&&shelf.parentElement!==scene)scene.append(shelf);
-  else if(!side&&shelf.parentElement===scene)(container.querySelector('.depot-reserve')??scene).after(shelf);
+  // A spare weapon is inspected inside its crate.
+  const crate=single&&container.dataset.rackInspectionOrigin==='reserve'?container.querySelector('.depot-reserve[open] .depot-reserve-body'):null;
+  const home=side?scene:crate;
+  if(home){if(shelf.parentElement!==home)home.append(shelf);}
+  else if(shelf.parentElement!==container)(container.querySelector('.depot-reserve')??scene).after(shelf);
  }
  for(const row of rows){
   row.hidden=!listMode&&row!==selected;
@@ -329,6 +346,9 @@ function updateWeaponInspection(container){
  const clear=shelf.querySelector('.depot-inspection-clear');if(clear)clear.hidden=!single;
  const actions=shelf.querySelector('.depot-inspection-actions');if(actions)actions.hidden=!single||!serial;
  const serialLabel=shelf.querySelector('.depot-inspection-serial');if(serialLabel){serialLabel.hidden=!single||!serial;serialLabel.textContent=serial?'Unidad #'+serial:'';}
+}
+function clearCrateInspection(container){
+ if(container.dataset.rackInspectionOrigin==='reserve'){clearRackSelection(container);updateWeaponInspection(container);}
 }
 function clearRackSelection(container){
  delete container.dataset.rackSelectedSerial;delete container.dataset.rackSelectedItem;delete container.dataset.rackInspectionOrigin;
@@ -420,10 +440,28 @@ function renderLiveRack(room,container,group,options,wallet){
  }else counter.setAttribute('aria-live','polite');
  const picker=stockNode('select','depot-rack-picker');picker.setAttribute('aria-label','Inspeccionar arma del bastidor');
  const reserve=stockNode('details','depot-reserve');reserve.dataset.depotReserve='true';
- reserve.open=container.dataset.rackReserveOpen!=='false';
+ reserve.open=container.dataset.rackReserveOpen==='true';
  reserve.ontoggle=()=>{container.dataset.rackReserveOpen=String(reserve.open);if(!reserve.open&&pending!==null)closeSwap(false);};
  const reserveHeading=stockNode('summary','depot-reserve-heading');
- const reserveBody=stockNode('div','depot-reserve-body');
+ const reserveBody=stockNode('div','depot-reserve-body');reserveBody.tabIndex=-1;
+ const shutCrate=()=>{clearCrateInspection(container);reserve.open=false;reserveHeading.focus({preventScroll:true});};
+ const crateClose=stockNode('button','depot-crate-close','Cerrar');crateClose.type='button';crateClose.onclick=shutCrate;
+ reserve.onkeydown=event=>{if(event.key==='Escape'&&reserve.open){event.preventDefault();event.stopPropagation();shutCrate();}};
+ // Over the room, a click anywhere outside the crate puts it back.
+ // Escape goes back one step: out of the inspection first, then the crate, then the room.
+ if(!container.escapeGuard&&container.ownerDocument?.addEventListener){container.escapeGuard=true;container.ownerDocument.addEventListener('keydown',event=>{
+  if(event.key!=='Escape'||event.defaultPrevented||event.isComposing)return;
+  const doc=container.ownerDocument,clear=container.querySelector('.depot-inspection-clear');
+  if(!clear||clear.hidden||!clear.getClientRects().length||doc.querySelector('.rack-menu,dialog[open]:not(#squad-stock),[popover]:popover-open'))return;
+  event.preventDefault();event.stopPropagation();clear.click();
+ },true);}
+ if(!container.crateGuard){container.crateGuard=true;(container.closest?.('dialog')??container).addEventListener('click',event=>{
+  const open=openBox(container);
+  if(!open||open.contains(event.target)||event.target.closest('[role=menu],dialog:not(#squad-stock)')||getComputedStyle(open.querySelector('.depot-reserve-body')??open).position!=='fixed')return;
+  // The way out of the room still works; the crate is simply put away first.
+  if(container.contains(event.target)||!event.target.closest('button')){event.preventDefault();event.stopPropagation();}
+  open.querySelector('.depot-crate-close').click();
+ },true);}
  const reserveSlots=stockNode('div','depot-reserve-slots');reserveSlots.setAttribute('role','group');reserveSlots.setAttribute('aria-label','Armas de reserva');
  const pager=stockNode('div','depot-reserve-pager');
  const previous=stockNode('button','depot-rack-page','Anterior'),next=stockNode('button','depot-rack-page','Siguiente');
@@ -432,7 +470,7 @@ function renderLiveRack(room,container,group,options,wallet){
  pager.append(previous,position,next);
  const swapPanel=stockNode('div','depot-swap-panel');swapPanel.hidden=true;
  const swapStatus=stockNode('p','depot-swap-status');swapStatus.setAttribute('role','status');
- reserveBody.append(swapPanel,swapStatus,reserveSlots,pager);reserve.append(reserveHeading,reserveBody);
+ reserveBody.append(crateClose,swapPanel,swapStatus,reserveSlots,pager);reserve.append(reserveHeading,reserveBody);
  const editor=stockNode('section','depot-inline-editor');editor.hidden=true;editor.id='depot-inline-editor';editor.setAttribute('aria-label','Editar bastidor principal');
  const editHead=stockNode('div','depot-edit-head'),editTitle=stockNode('h3','','Editar bastidor principal');
  const done=stockNode('button','depot-edit-done','Terminar edición');done.type='button';editHead.append(editTitle,done);
@@ -477,8 +515,14 @@ function renderLiveRack(room,container,group,options,wallet){
   else label.prepend(stockNode('span','depot-rack-model-name',unit.nickname?'«'+unit.nickname+'»':rackPlaqueLabel(unit)));
   if(unit.quality){const q=stockNode('span','depot-rack-quality',unit.quality==='tuned'?'▲':'▼');q.dataset.quality=unit.quality;q.title=unit.quality==='tuned'?'Piezas mejoradas':'Piezas con defectos';label.append(q);}
   if(unit.tag){button.dataset.tag=unit.tag;const chip=weaponTag(unit.tag);if(chip)button.style.setProperty('--tag',chip.color);}
-  button.onclick=()=>{
+  button.onclick=event=>{
    if(editing&&!isReserve){chooseSlot(current.slots.indexOf(unit));return;}
+   // First onto the bench; inspecting, repairs and sale start from there.
+   if(!isReserve&&container.layOnBench?.(unit)){
+    if(container.dataset.rackSelectedSerial){clearRackSelection(container);updateWeaponInspection(container);}
+    if(event.detail===0)container.querySelector('.depot-bench-actions button')?.focus({preventScroll:true});
+    return;
+   }
    inspectRackUnit(container,unit,isReserve?'reserve':'main');
   };
   button.oncontextmenu=event=>{
@@ -665,8 +709,8 @@ function renderLiveRack(room,container,group,options,wallet){
   picker.onchange=()=>{if(picker.value!==''){const index=Number(picker.value);if(editing)chooseSlot(index);else if(current.slots[index])inspectRackUnit(container,current.slots[index]);}picker.value='';};
   counter.textContent=current.reserve.length?current.main.length+' expuestas · '+current.reserve.length+' en reserva'+(canEdit?'':' ↘'):units.length+' armas';
   if(canEdit&&station)station.setAttribute('aria-expanded',String(editing));
-  else if(hasReserve)counter.setAttribute('aria-label','Abrir el cajón de armas: '+current.reserve.length+' armas en reserva, '+current.main.length+' expuestas');
-  reserve.hidden=!current.reserve.length;reserveHeading.textContent='Cajón de armas · '+current.reserve.length+' en reserva';
+  else if(hasReserve)counter.setAttribute('aria-label','Abrir el resto de armas: '+current.reserve.length+' armas en reserva, '+current.main.length+' expuestas');
+  reserve.hidden=!current.reserve.length;reserveHeading.textContent='Resto de armas · '+current.reserve.length+' en reserva';
   drawReserve();drawEditor();
  };
  rack.append(slots);room.append(rack);
@@ -702,8 +746,7 @@ function renderSupplyTags(room,container,group){
   button.title=item.name+' · '+quantity;
   // A drawing that fails to load leaves the name in its place, never a bare number.
   const picture=stockNode('img','depot-supply-picture');picture.alt='';picture.decoding='async';
-  picture.addEventListener('error',()=>{button.dataset.artMissing='true';},{once:true});
-  if(Object.hasOwn(SUPPLY_ART,item.id))picture.src='/art/depot/'+SUPPLY_ART[item.id]+'.webp';else button.dataset.artMissing='true';
+  if(Object.hasOwn(SUPPLY_ART,item.id))pictureWithRetry(picture,'/art/depot/'+SUPPLY_ART[item.id]+'.webp',()=>{button.dataset.artMissing='true';});else button.dataset.artMissing='true';
   button.append(picture,stockNode('span','',SUPPLY_TAG_LABELS[item.id]??item.name),stockNode('strong','','×'+item.quantity));
   button.onclick=()=>openSupplyItem(container,group.id,item.id);
   tags.append(button);
@@ -720,7 +763,7 @@ function renderDepotRoom(container,groups,options,wallet){
   button.append(stockNode('span','depot-station-label',ROOM_LABELS[group.id]));
   button.dataset.depotStation=group.id;
   button.setAttribute('aria-controls','depot-shelf-'+group.id);
-  button.onclick=()=>selectDepotStation(container,group.id);
+  button.onclick=()=>{selectDepotStation(container,group.id);const shelf=openBox(container);if(shelf&&group.id!=='weapons'&&getComputedStyle(shelf).position==='fixed')shelf.focus({preventScroll:true});};
   stations.append(button);
  }
  room.append(stations);
@@ -732,11 +775,11 @@ function renderDepotRoom(container,groups,options,wallet){
  const scene=stockNode('div','depot-rack-scene');
  const glance=renderAmmoGlance(ammoGlance(wallet?.ammoStock,rackDisplayUnits(groups.find(group=>group.id==='weapons'))),id=>openSupplyItem(container,'ammo',id));
  const armory=groups.find(group=>group.id==='weapons'),binding=unit=>armory?.confirmedAssignments?.get(unit.serial);
- const {bench,follow}=renderDepotBench(container,rackDisplayUnits(armory),{wallet,label:unit=>rackUnitLabel(unit,binding(unit)),
+ const {bench,lay}=renderDepotBench(container,rackDisplayUnits(armory),{wallet,label:unit=>rackUnitLabel(unit,binding(unit)),
   inspect:unit=>inspectRackUnit(container,unit),actions:(unit,anchor,event)=>showUnitMenu(container,unit,binding(unit),anchor,event,'main',wallet,options)});
- scene.addEventListener('pointerover',follow);scene.addEventListener('focusin',follow);
+ container.layOnBench=lay;
  scene.append(room,notice,bench,glance,controls,editor);linkCalibers(scene);
- container.append(scene,reserve);
+ container.append(scene,reserve);markBenched(container);
 }
 function selectDepotStation(container,id){
  if(id!=='weapons'&&container.dataset.rackEditing==='true')container.querySelector('.depot-inline-editor')?.dispatchEvent(new Event('depot-close-editor'));
@@ -764,6 +807,11 @@ export function renderSquadStock(container,wallet,choices={},options={}){
   const [number,heading,subtitle]=DEPOT_LABELS[group.id];
   const section=stockNode('section','stock-group depot-shelf');section.dataset.stockGroup=group.id;section.id='depot-shelf-'+group.id;
   const title=stockNode('h3','depot-shelf-heading');
+  if(group.id!=='weapons'){
+   const shut=()=>{selectDepotStation(container,'weapons');container.querySelector('button[data-depot-station="'+group.id+'"]')?.focus({preventScroll:true});};
+   const close=stockNode('button','depot-crate-close','Cerrar');close.type='button';close.onclick=shut;section.append(close);section.tabIndex=-1;
+   section.onkeydown=event=>{if(event.key==='Escape'&&getComputedStyle(section).position==='fixed'){event.preventDefault();event.stopPropagation();shut();}};
+  }
   title.append(stockNode('span','depot-index',number),stockNode('span','',heading),stockNode('small','depot-shelf-subtitle',subtitle));section.append(title);
   if(group.id==='weapons'&&group.items.length){
    const toolbar=stockNode('div','depot-inspection-toolbar');

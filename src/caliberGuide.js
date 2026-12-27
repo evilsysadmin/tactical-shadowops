@@ -1,6 +1,8 @@
 import {AMMO_CALIBERS,AMMO_QUALITIES} from './ammunitionCatalog.js';
 import {ARMORY} from './loadout.js';
-import {ARMORS,armorFactor} from './armor.js';
+import {pictureWithRetry} from './artRetry.js';
+import {ARMORS,armorFactor,armoredDamage} from './armor.js';
+import {mountRackDisplayArt,rackVisualIdentity} from './rackWeaponArt.js';
 // What each caliber is, for someone who has never held one. The sizes are the
 // real, public dimensions of the cartridge; damage and armor come from the
 // game's own tables, so the card can never disagree with a fight.
@@ -11,44 +13,71 @@ export const CALIBER_NOTES=Object.freeze({
  '.32 ACP':card('7,9 mm','25 mm','La veterana europea','Más de un siglo en pistolas de policía. Suave y manejable, un escalón por encima de las de bolsillo.'),
  '.38 Special':card('9,1 mm','39 mm','La de revólver','Cartucho largo y con reborde, hecho para tambor. Pega bien, pero caben pocos y se recarga despacio.'),
  '9 × 19 mm':card('9 mm','30 mm','La de todo el mundo','La más extendida: pistolas y subfusiles la comparten. Buen equilibrio entre daño, retroceso y cartuchos por cargador.'),
- '5,7 × 28 mm':card('5,7 mm','40 mm','La aguja','Bala fina, puntiaguda y muy rápida. Nació para atravesar chalecos.'),
+ '5,7 × 28 mm':card('5,7 mm','40 mm','La aguja','Bala fina, puntiaguda y muy rápida. Nació para atravesar chalecos y la OTAN la adoptó. La comparten la P90 y la Five-seveN.'),
  '4,6 × 30 mm':card('4,65 mm','38 mm','La aguja alemana','Aún más fina que la 5,7 y con el mismo oficio: pasar donde la 9 mm se queda.'),
+ '5,56 × 45 mm':card('5,7 mm','57 mm','La de la OTAN','Cartucho de fusil: ligero, rapidísimo y muy recto. Llega de punta a punta y casi ningún chaleco lo para. Se oye en todo el barrio.'),
+ '7,62 × 39 mm':card('7,9 mm','56 mm','La del Kaláshnikov','Bala gorda en cartucho de fusil corto. Pega como una mula y no se queja del barro. También da más coces.'),
  'Cal. 12':card('18,5 mm (cañón)','65 mm','El portazo','No lleva una bala, sino un puñado de perdigones. Terrible de cerca; con la distancia se abre y pierde fuerza.')
 });
+// [length, width] of each picture in millimetres: all are drawn to one scale.
+export const CARTRIDGE_SIZE=Object.freeze({'.22 LR':[25.8,7.5],'.25 ACP':[23.5,8.1],'.32 ACP':[25.4,9.5],'.38 Special':[39.4,11.6],'9 × 19 mm':[30.1,10.3],'5,7 × 28 mm':[40.9,8.3],'4,6 × 30 mm':[38.9,8.4],'5,56 × 45 mm':[57.8,10],'7,62 × 39 mm':[56.4,11.7],'Cal. 12':[59.4,22.7]});
 export const caliberImage=caliber=>'/art/calibers/'+AMMO_CALIBERS[caliber]+'.webp';
 export function caliberFacts(caliber){
  if(!Object.hasOwn(CALIBER_NOTES,caliber))return null;
  const weapons=ARMORY.filter(w=>w.caliber===caliber),damage=weapons.map(w=>w.damage);
- return {caliber,...CALIBER_NOTES[caliber],weapons:weapons.map(w=>w.name),damage:damage.length?[Math.min(...damage),Math.max(...damage)]:null,
+ return {caliber,...CALIBER_NOTES[caliber],weapons:weapons.map(w=>w.name),models:weapons.map(w=>w.id),damage:damage.length?[Math.min(...damage),Math.max(...damage)]:null,
   through:Object.fromEntries(Object.values(ARMORS).map(a=>[a.id,Math.round(armorFactor(a,caliber,'standard')*100)]))};
 }
+// One shot to the body with each kind of round: bare, in a vest, in plates.
+export function caliberHits(caliber,quality='standard'){
+ const f=caliberFacts(caliber),q=AMMO_QUALITIES.find(k=>k.id===quality);if(!f?.damage||!q)return null;
+ const hit=armor=>f.damage.map(d=>armoredDamage(Math.round(d*q.damage),armor,caliber,quality));
+ return {none:hit(null),...Object.fromEntries(Object.values(ARMORS).map(a=>[a.id,hit(a)]))};
+}
+const TARGETS=[['none','Sin blindaje'],['vest','Con chaleco'],['plates','Con placas']];
 let dialog=null;
-export function openCaliberGuide(start,doc=document){
+// A workbench with every cartridge standing on it, to the same scale.
+export function openCaliberGuide(start,doc=document,rounds={}){
  const make=(tag,cls,text)=>{const n=doc.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
  dialog?.remove();const box=dialog=make('dialog','caliber-guide');box.setAttribute('aria-labelledby','caliber-guide-title');
- const head=make('div','caliber-guide-head'),title=make('h2','','Calibres, sin misterio'),close=make('button','caliber-guide-close','Cerrar');
- title.id='caliber-guide-title';close.type='button';close.onclick=()=>box.close();head.append(title,close);
- const intro=make('p','caliber-guide-intro','El calibre es el grosor de la bala. Cada arma solo admite el suyo, así que la munición tiene que coincidir. Los dibujos están a la misma escala.');
- const tabs=make('div','caliber-tabs'),sheet=make('article','caliber-sheet');sheet.setAttribute('aria-live','polite');
- tabs.setAttribute('role','group');tabs.setAttribute('aria-label','Elegir calibre');
- const picture=caliber=>{const img=make('img');img.alt='';img.src=caliberImage(caliber);return img;};
- const show=caliber=>{
-  const f=caliberFacts(caliber);
-  for(const b of tabs.children)b.setAttribute('aria-pressed',String(b.dataset.guideCaliber===caliber));
-  const art=make('div','caliber-art');art.append(picture(caliber));
-  const facts=make('dl','caliber-facts'),fact=(name,value)=>facts.append(make('dt','',name),make('dd','',value));
-  fact('Bala',f.bullet);fact('Cartucho',f.length+' de largo');
-  if(f.damage)fact('Daño',f.damage[0]===f.damage[1]?String(f.damage[0]):'de '+f.damage[0]+' a '+f.damage[1]+', según el arma');
-  fact('Contra chaleco','pasa el '+f.through.vest+' %');fact('Contra placas','pasa el '+f.through.plates+' %');
-  fact('La usan',f.weapons.join(', ')||'Ninguna de momento');
-  sheet.replaceChildren(art,make('h3','',caliber),make('p','caliber-nick','«'+f.nick+'»'),make('p','',f.about),facts);
+ const names=Object.keys(CALIBER_NOTES);let caliber=names.includes(start)?start:'9 × 19 mm',quality='standard';
+ const head=make('div','caliber-guide-head'),title=make('h2','','Calibres'),close=make('button','caliber-guide-close','Cerrar');
+ title.id='caliber-guide-title';close.type='button';close.onclick=()=>box.close();head.append(title,make('p','','Cada arma solo admite el suyo.'),close);
+ const row=make('div','caliber-row');row.setAttribute('role','group');row.setAttribute('aria-label','Elegir calibre');
+ for(const name of names){
+  const b=make('button','caliber-stand'),spot=make('span','caliber-spot'),img=make('img');b.type='button';b.dataset.guideCaliber=name;img.alt='';
+  spot.append(pictureWithRetry(img,caliberImage(name)));b.append(spot,make('span','caliber-tag',name));b.onclick=()=>{caliber=name;show();};row.append(b);
+ }
+ row.onkeydown=event=>{
+  const step={ArrowRight:1,ArrowLeft:-1}[event.key];if(!step)return;event.preventDefault();
+  caliber=names[(names.indexOf(caliber)+step+names.length)%names.length];show();row.querySelector('[aria-pressed=true]').focus({preventScroll:true});
  };
- for(const caliber of Object.keys(CALIBER_NOTES)){const b=make('button','caliber-tab');b.type='button';b.dataset.guideCaliber=caliber;b.append(picture(caliber),make('span','',caliber));b.onclick=()=>show(caliber);tabs.append(b);}
- const kinds=make('details','caliber-kinds'),list=make('ul');kinds.append(make('summary','','¿Y expansiva, perforante, subsónica…?'),list);
- for(const q of AMMO_QUALITIES){const li=make('li');li.append(make('b','',q.short),doc.createTextNode(' · '+q.note));list.append(li);}
- box.append(head,intro,tabs,sheet,kinds);doc.body.append(box);
+ const about=make('section','caliber-about'),range=make('section','caliber-range'),guns=make('section','caliber-guns');about.setAttribute('aria-live','polite');
+ const marks=make('div','caliber-marks'),kinds=make('div','caliber-kinds'),note=make('p','caliber-kind-note');
+ kinds.setAttribute('role','group');kinds.setAttribute('aria-label','Tipo de bala');note.setAttribute('aria-live','polite');
+ for(const q of AMMO_QUALITIES){const b=make('button','',q.short);b.type='button';b.dataset.kind=q.id;b.onclick=()=>{quality=q.id;show();};kinds.append(b);}
+ range.append(make('h3','','Un tiro al cuerpo quita'),marks,kinds,note);
+ const best=Math.max(...names.flatMap(n=>caliberFacts(n).damage??[0]));
+ function show(){
+  const f=caliberFacts(caliber),hits=caliberHits(caliber,quality);
+  for(const b of row.children)b.setAttribute('aria-pressed',String(b.dataset.guideCaliber===caliber));
+  for(const b of kinds.children)b.setAttribute('aria-pressed',String(b.dataset.kind===quality));
+  note.textContent=AMMO_QUALITIES.find(q=>q.id===quality).note;
+  const own=rounds[caliber];
+  about.replaceChildren(make('h3','',caliber),make('p','caliber-nick','«'+f.nick+'»'),make('p','',f.about),
+   make('p','caliber-size','Bala de '+f.bullet+' · cartucho de '+f.length),...(own===undefined?[]:[make('p','caliber-own',own?'Tienes '+own+' en el almacén':'No te queda ninguna')]));
+  marks.replaceChildren(...TARGETS.map(([id,label])=>{
+   const [low,high]=hits?hits[id]:[0,0],mark=make('div','caliber-mark'),body=make('span','caliber-body');mark.dataset.armor=id;body.setAttribute('aria-hidden','true');
+   body.style.setProperty('--hit',Math.min(1,high/best).toFixed(2));mark.append(body,make('strong','',low===high?String(low):low+'–'+high),make('span','',label));return mark;
+  }));
+  guns.replaceChildren(make('h3','','La disparan'),...f.models.map((id,i)=>{
+   const gun=make('div','caliber-gun'),sprite=make('span','caliber-gun-art');sprite.setAttribute('aria-hidden','true');
+   mountRackDisplayArt(sprite,rackVisualIdentity(id),i+1);gun.append(sprite,make('span','',rackVisualIdentity(id).label));gun.title=f.weapons[i];return gun;
+  }));guns.dataset.many=String(f.models.length>4);
+ }
+ const sheet=make('div','caliber-sheet');sheet.append(about,range,guns);
+ box.append(head,row,sheet);doc.body.append(box);
  const back=doc.activeElement;box.onclose=()=>{box.remove();if(dialog===box)dialog=null;back?.focus?.({preventScroll:true});};
  box.onclick=event=>{if(event.target===box)box.close();};
- show(Object.hasOwn(CALIBER_NOTES,start)?start:'9 × 19 mm');box.showModal();
- tabs.querySelector('[aria-pressed=true]')?.focus({preventScroll:true});
+ show();box.showModal();row.querySelector('[aria-pressed=true]')?.focus({preventScroll:true});
 }

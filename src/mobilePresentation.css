@@ -327,7 +327,7 @@
  body[data-deployment=deployed] .ops-shell #bar #zoom-level,body[data-deployment=deployed] .ops-shell #bar #camera-bar #touch-orders .action-name{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
  body[data-deployment=deployed] .ops-shell #bar #camera-bar #touch-orders{width:44px;padding:0;grid-column:3}
  body[data-deployment=deployed] .ops-shell #bar #move-preview{grid-column:1/-1;grid-row:2;background:#101c23;border:0;border-radius:5px}
- body[data-deployment=deployed] .operation-footer:not(:has(#operation-settings[open]))> :is(#op-label,#restart,#return-missions,#abort-mission,#mode-menu){display:none}
+ body[data-deployment=deployed] .operation-footer:not(:has(#operation-settings[open]))> :is(#op-label,#restart,#return-missions){display:none}
  body[data-deployment=deployed] .operation-footer{justify-content:flex-end;border:0;background:transparent;padding:0}
  body[data-deployment=deployed] .operation-footer #operation-settings{margin:0}
  body[data-deployment=deployed] #operation-settings>summary{min-height:44px;display:flex;align-items:center;color:#a6babd;font-size:10px;padding:3px 6px}
@@ -432,3 +432,10 @@
 }
 
 @media(pointer:fine){#known-map-dialog canvas[data-navigable=true]{cursor:crosshair}}
+
+/* Withdrawal stays reachable on the live touch map without opening settings.
+   The same native button is restored to the operation footer on desktop. */
+@media (pointer:coarse) and (max-width:1100px){
+ body[data-deployment=deployed] #abort-mission:not([hidden]){min-height:44px}
+ body[data-deployment=deployed] .field-frame>#abort-mission:not([hidden]){position:absolute;z-index:3;bottom:5px;left:50%;transform:translateX(-50%);min-width:44px;padding:4px 10px;border-radius:6px;background:#352527ee;font:600 11px/1.2 system-ui;white-space:nowrap;touch-action:manipulation}
+}

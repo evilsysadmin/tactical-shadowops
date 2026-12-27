@@ -1,5 +1,5 @@
 import {renderStockCounts} from './stockCountsView.js';
-import {visibleSupplyRows,supplyBuyLabel,supplyVendorLabel,restoreSupplyFocus} from './marketOfferPresentation.js';
+import {visibleSupplyRows,sellingSide,supplyBuyLabel,supplyVendorLabel,restoreSupplyFocus} from './marketOfferPresentation.js';
 import {fixerTradeReply,showFixerReaction} from './fixerDialogue.js';
 import {createAccessoryArt} from './weaponArt.js';
 import {createAccessoryEffectNote} from './accessoryGameEffects.js';
@@ -32,20 +32,20 @@ export function createAccessoryMarketView({anchor,getWallet,getChoices,getSavedC
  let signature='';
  function refresh(){
   if(!panel.open)return;
-  const wallet=getWallet(),allowed=canTrade(),rows=visibleSupplyRows(accessoryMarketRows(wallet,getChoices(),getSavedChoices(),sort?.value),'owned'),stamp=JSON.stringify([allowed,wallet.balance,rows]);
+  const wallet=getWallet(),allowed=canTrade(),selling=sellingSide(),rows=visibleSupplyRows(accessoryMarketRows(wallet,getChoices(),getSavedChoices(),sort?.value),'owned',selling),stamp=JSON.stringify([selling,allowed,wallet.balance,rows]);
   if(signature===stamp)return;signature=stamp;
   const focused=document.activeElement,previous=list.contains(focused)&&focused.dataset.accessoryId?{id:focused.dataset.accessoryId,kind:focused.dataset.accessoryAction}:null;
   const previousCard=list.contains(focused)?focused.closest('[data-accessory-offer]')?.dataset.accessoryOffer:null;
   const target=stockFocusTarget(rows,previous,allowed);let focusButton=null;
   list.replaceChildren();
   list.dataset.catalog='grid';
-  if(!rows.length){const empty=document.createElement('p');empty.className='briefing-note';empty.textContent='Nexo todavía no ofrece accesorios a la compañía.';list.append(empty);}
+  if(!rows.length){const empty=document.createElement('p');empty.className='briefing-note';empty.textContent=selling?'No tienes accesorios que vender.':'Hoy no hay accesorios a la venta.';list.append(empty);}
   for(const row of rows){
-   const card=document.createElement('article');card.className='market-stock-item';card.dataset.accessoryOffer=row.id;card.tabIndex=-1;card.setAttribute('aria-label',row.name);card.dataset.marketUnavailable=String(!row.buy&&!row.sell);card.dataset.buyBlocked=row.buyReason??'';
+   const card=document.createElement('article');card.className='market-stock-item';card.dataset.accessoryOffer=row.id;card.tabIndex=-1;card.setAttribute('aria-label',row.name);card.dataset.marketUnavailable=String(!row.sell&&(selling||!row.buy));card.dataset.buyBlocked=row.buyReason??'';
    const name=document.createElement('strong');name.textContent=row.name;
    const stock=document.createElement('small');stock.className='nexo-accessory-owned';renderStockCounts(stock,[row.owned+' en propiedad',row.assigned+' asignadas',row.available+' libres']);
    const actions=document.createElement('div');actions.className='market-stock-actions';
-   for(const kind of ['buy','sell']){
+   for(const kind of selling?['sell']:['buy','sell']){
     const b=document.createElement('button');b.type='button';b.dataset.accessoryId=row.id;b.dataset.accessoryAction=kind;
     b.disabled=!allowed||!row[kind];b.textContent=kind==='buy'?supplyBuyLabel(row):'Vender · '+row.refund+' CR';
     if(kind==='buy'&&row.buyReason==='reputation')b.title='Nexo exige más confianza para este material';
@@ -57,7 +57,7 @@ export function createAccessoryMarketView({anchor,getWallet,getChoices,getSavedC
      signature='';onChange();refresh();};
     actions.append(b);
    }
-   const supply=document.createElement('small');supply.className='market-vendor-stock';supply.textContent=supplyVendorLabel(row);card.append(name);const art=createAccessoryArt(row.id);if(art)card.append(art);card.append(marketPriceLabel(row.id,row.price),supply,stock,actions);const effect=createAccessoryEffectNote(row.id);if(effect)card.append(effect);
+   const supply=document.createElement('small');supply.className='market-vendor-stock';supply.textContent=supplyVendorLabel(row);card.append(name);const art=createAccessoryArt(row.id);if(art)card.append(art);card.append(...(selling?[]:[marketPriceLabel(row.id,row.price),supply]),stock,actions);const effect=createAccessoryEffectNote(row.id);if(effect)card.append(effect);
    list.append(card);
   }
   if(previous||previousCard){
@@ -65,7 +65,7 @@ export function createAccessoryMarketView({anchor,getWallet,getChoices,getSavedC
    restoreSupplyFocus(list,card,focusButton,'accessories');
   }
  }
- sort?.addEventListener('change',refresh);
+ sort?.addEventListener('change',refresh);document.getElementById('market-filter')?.addEventListener('change',refresh);
  panel.addEventListener('toggle',refresh);
  panel.closest('dialog')?.addEventListener('close',()=>{status.textContent='';});
  return {refresh,panel};

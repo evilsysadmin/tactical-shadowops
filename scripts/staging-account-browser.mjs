@@ -188,6 +188,9 @@ export async function assertStagingAccountBrowser(browser){
   assert.equal(firstWallet.version,1);
   assert.equal(await page.evaluate(key=>localStorage.getItem(key),economy),'legacy-must-not-be-claimed');
   await page.evaluate(({key,value})=>localStorage.setItem(key,JSON.stringify({...value,balance:987})),{key:key(a),value:firstWallet});
+  // Receipts are issued with the runner's clock and may outlive the browser's by
+  // 15 seconds at most; a clock frozen earlier would reject them on a slow runner.
+  const syncedReload=async()=>{await page.clock.setFixedTime(new Date());await page.reload({waitUntil:'domcontentloaded'});};
   subject=b;
   await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
   await page.getByRole('heading',{name:'Sesión de Tactical no disponible'}).waitFor({state:'visible'});
@@ -197,24 +200,24 @@ export async function assertStagingAccountBrowser(browser){
   assert.equal(await page.locator('body').evaluate(el=>getComputedStyle(el).display),'none');
   await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
   assert.equal(await page.getByRole('heading',{name:'Sesión de Tactical no disponible'}).count(),1);
-  await page.reload({waitUntil:'domcontentloaded'});
+  await syncedReload();
   await page.locator('#mission-selection').waitFor({state:'visible',timeout:30000});
   assert.equal(await page.evaluate(k=>JSON.parse(localStorage.getItem(k)).balance,key(a)),987);
   assert.notEqual(await page.evaluate(k=>JSON.parse(localStorage.getItem(k)).balance,key(b)),987);
   available=false;
-  await page.reload({waitUntil:'domcontentloaded'});
+  await syncedReload();
   await page.getByRole('heading',{name:'Sesión de Tactical no disponible'}).waitFor({state:'visible'});
   assert.ok(await page.locator('#mission-selection').isHidden());
   assert.equal(loads,0);assert.equal(writes,0);
   available=true;cloudEnabled=true;
-  await page.reload({waitUntil:'domcontentloaded'});
+  await syncedReload();
   await page.getByRole('heading',{name:'Partida de Tactical'}).waitFor({state:'visible'});
   assert.ok(await page.locator('#mission-selection').isHidden());
   assert.equal(loads,1);assert.equal(writes,0);
   await page.getByRole('button',{name:'Jugar solo en local'}).click();
   await page.locator('#mission-selection').waitFor({state:'visible',timeout:30000});
   assert.equal(writes,0);
-  await page.reload({waitUntil:'domcontentloaded'});
+  await syncedReload();
   await page.getByRole('button',{name:'Subir partida local'}).click();
   await page.locator('#mission-selection').waitFor({state:'visible',timeout:30000});
   assert.equal(loads,2);assert.equal(writes,1);

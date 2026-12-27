@@ -1,8 +1,11 @@
 import {assertStagingAccountBrowser} from './staging-account-browser.mjs';
 import {nexoUsedUnit} from '../src/vendorStock.js';
 import {createBrowserEvidence} from './browser-evidence.mjs';
+import {sampleCombatCamera,assertStableCombatCamera} from './combat-camera-probe.mjs';
 import {chromium} from 'playwright';
 import {spawn} from 'node:child_process';
+import {createHash} from 'node:crypto';
+import {PLAYER_RELEASE_JOURNAL} from '../src/playerReleaseJournal.js';
 import {mkdir} from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import {DEFAULT_SPRITE_BASE,SHEETS,spriteUrl} from '../src/sprites.js';
@@ -114,6 +117,8 @@ try{
  try{
  png=await fixturePage.evaluate(()=>{const c=document.createElement('canvas');c.width=c.height=1254;const ctx=c.getContext('2d');for(let i=0;i<16;i++){ctx.fillStyle=i%2?'#519caa':'#ce9362';ctx.fillRect((i%4)*313+80,Math.floor(i/4)*313+85,140,140);}return c.toDataURL('image/png').split(',')[1];});
  }finally{await fixturePage.close();}
+ // On a wide screen a rack weapon goes to the bench first and is inspected there.
+ async function inspectFromRack(target,unit){await unit.click();const look=target.locator('.depot-bench-actions button').first();if(await look.isVisible())await look.click();}
  async function prepare(target){if(await target.locator('#briefing-prepare').isVisible())await target.locator('#briefing-prepare').click();}
  // A crew that has run out of rounds is asked first; checks about the map say yes.
  async function deployAnyway(target){await target.locator('#deploy-squad').click();const yes=target.locator('[data-unarmed="deploy"]');if(await yes.count())await yes.click();}
@@ -151,7 +156,20 @@ try{
  const expectedRelease=process.env.GITHUB_SHA;
  const testRelease=/^[a-f0-9]{40}$/.test(expectedRelease||'');
  const publishedRelease=expectedRelease==='f'.repeat(40)?'e'.repeat(40):'f'.repeat(40);
- if(testRelease)await page.route('**/release.json',route=>route.fulfill({json:{source_sha:publishedRelease}}));
+ if(testRelease){
+  const notes={schema:1,source_sha:publishedRelease,entries:[
+   {id:'smoke-first-note',kind:'new',text:'Novedad de prueba para la escuadra.'},
+   {id:'smoke-second-note',kind:'fix',text:'Corrección de prueba para la escuadra.'},
+   {id:'smoke-third-note',kind:'improvement',text:'Mejora de prueba para la escuadra.'},
+   {id:'smoke-fourth-note',kind:'fix',text:'Detalle adicional de prueba.'},
+   PLAYER_RELEASE_JOURNAL[0]
+  ]};
+  const body=JSON.stringify(notes);
+  await page.route('**/release-notes.json',route=>route.fulfill({contentType:'application/json',body}));
+  await page.route('**/release.json',route=>route.fulfill({json:{source_sha:publishedRelease,files:{
+   'release-notes.json':{bytes:Buffer.byteLength(body),sha256:createHash('sha256').update(body).digest('hex')}
+  }}}));
+ }
  // Deterministic image fixture: the optional hideout does not depend on live R2.
  await page.route('**/hideout-crew.webp',route=>route.fulfill({status:200,contentType:'image/png',body:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jR1sAAAAASUVORK5CYII=','base64')}));
  await page.goto(url,{waitUntil:'domcontentloaded'});
@@ -163,6 +181,21 @@ try{
   // The title screen is a modal dialog: a new release must still show above it, and be usable.
   await page.locator('#main-menu #release-notice').waitFor({state:'visible',timeout:20000});
   assert.ok(await page.locator('#release-notice').evaluate(n=>{const r=n.getBoundingClientRect();return n.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));}),'the release notice is on top of the title screen');
+  const updateNotice=page.locator('#release-notice');
+  await updateNotice.getByText('Novedad de prueba para la escuadra.',{exact:true}).waitFor();
+  assert.equal(await updateNotice.locator('.release-changes > ul li').count(),3);
+  assert.equal(await updateNotice.getByText(PLAYER_RELEASE_JOURNAL[0].text,{exact:true}).count(),0,'do not repeat a change already in the current build');
+  assert.ok(await updateNotice.getByText('Más novedades (1)',{exact:true}).isVisible());
+  await updateNotice.getByText('Más novedades (1)',{exact:true}).click();
+  assert.ok(await updateNotice.getByText('Detalle adicional de prueba.',{exact:true}).isVisible());
+  await updateNotice.getByText('Más novedades (1)',{exact:true}).click();
+  await page.setViewportSize({width:360,height:800});
+  assert.ok(await updateNotice.evaluate(n=>{const r=n.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth&&r.top>=0&&r.bottom<=innerHeight;}),'release notes fit a mobile viewport');
+  const refreshButton=updateNotice.getByRole('button',{name:'Actualizar'});
+  await refreshButton.scrollIntoViewIfNeeded();
+  assert.ok(await refreshButton.evaluate(n=>{const r=n.getBoundingClientRect();return n.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));}),'update button remains reachable on mobile');
+  await page.setViewportSize({width:1280,height:1000});
+
  }
  await page.locator('#main-menu [data-menu-action="continue"]').click();
  assert.equal(await page.locator('#main-menu').count(),0,'continuing removes the title screen');
@@ -188,6 +221,7 @@ try{
   assert.ok(await page.locator('#release-notice').isHidden());
   assert.equal(page.url(),oldUrl,'deferring never reloads');
   await page.unroute('**/release.json');
+  await page.unroute('**/release-notes.json');
  }
  let canvas=page.locator('#game canvas');
  await canvas.waitFor({state:'attached',timeout:20000});await page.waitForFunction(()=>document.querySelector('#game')?.dataset.environment==='static-v8');assert.ok(await page.locator('#mission-selection').isVisible());await page.locator('#hideout-scene').waitFor({state:'visible'});assert.equal(await page.locator('#hideout-scene').getAttribute('data-art-variant'),'crew');assert.equal(await page.locator('#hub-hideout-panel').getAttribute('data-comms-state'),'quiet');assert.ok(await page.locator('#hideout-comms-status').isHidden());assert.ok(await page.locator('#story-dossier').isHidden());assert.ok(await page.locator('#hub-hideout-panel').isVisible());await page.locator('#hub-open-operations').click();assert.ok(await page.locator('#hub-hideout-panel').isHidden());assert.ok(await page.locator('#story-dossier').isVisible());assert.ok(await page.locator('#hub-contracts').isVisible());assert.ok(await page.locator('[data-hub-side="rook-warehouse"]').isVisible());assert.equal(await page.locator('#free-operations').evaluate(e=>e.open),false);assert.ok(await canvas.isHidden());assert.ok(await page.locator('#deploy-squad').isHidden());
@@ -364,6 +398,8 @@ try{
  await prepare(page);
  const vegaLoader=page.locator('[data-loader-agent="0"]'),vegaJunk=vegaLoader.locator('.magazine-pip[data-quality="surplus"]');
  assert.equal(await vegaJunk.count(),7,'the Raven loads seven junk rounds');
+ assert.match(await vegaLoader.locator('.magazine-status').textContent(),/de repuesto para recargar/);assert.ok(await vegaLoader.locator('[data-loader-action="0:pop"]').isHidden(),'loading by hand is tucked away');
+ await vegaLoader.locator('.magazine-tune > summary').click();
  await vegaLoader.locator('[data-loader-action="0:pop"]').click();assert.equal(await vegaJunk.count(),6,'taking the top round off');
  await vegaLoader.locator('[data-loader-action="0:push-surplus"]').click();assert.equal(await vegaJunk.count(),7,'pressing one back on top');
  assert.equal(await vegaLoader.locator('[data-loader-action="0:whole-surplus"]').getAttribute('aria-pressed'),'true','a magazine all of one kind shows as such');
@@ -418,7 +454,8 @@ try{
  assert.ok(Number(await page.locator('#game').getAttribute('data-visible-guards'))<4,'initial contact does not reveal the whole guard roster');
  // Wide mode is the default; use nearly all horizontal space on real desktop widths.
  await page.locator('#open-stock-selection').click();assert.ok(await page.locator('#squad-stock').isVisible());assert.equal(await page.locator('#stock-list [data-stock-item="kyonshang"]').count(),1);const starterStock=page.locator('#stock-list [data-stock-item="kyonshang"]');
- assert.ok(await page.locator('.depot-inspection-prompt').isVisible(),'rack is the default inventory, not duplicate tiles');
+ assert.equal(await page.locator('#depot-shelf-weapons').getAttribute('data-inspection-mode'),'idle','rack is the default inventory, not duplicate tiles');
+ if((page.viewportSize()?.width??0)>=900)assert.ok(await page.locator('#squad-stock').evaluate(node=>node.scrollHeight<=node.clientHeight+1),'the whole store room fits the window');
  assert.ok(await starterStock.isHidden());
  await page.locator('.depot-list-toggle').click();
  assert.ok(await starterStock.isVisible());
@@ -474,6 +511,11 @@ try{
  assert.equal(await rackCount.textContent(),'2 armas');
  assert.equal(await rackCount.isVisible(),false,'the station plaque replaces the extra desktop editor button');
  await liveRack.locator('[data-rack-serial="2"]').click();
+ if((page.viewportSize()?.width??0)>=900){
+  const table=page.locator('.depot-bench');assert.equal(await table.getAttribute('data-bench-serial'),'2','one click lays the weapon on the bench');assert.ok(await starterStock.isHidden(),'and opens nothing else');
+  await liveRack.locator('[data-rack-serial="1"]').hover();assert.equal(await table.getAttribute('data-bench-serial'),'2','passing over another weapon does not swap it');
+  await table.getByRole('button',{name:/^Inspeccionar/}).click();
+ }
  assert.ok(await starterStock.locator('[data-stock-serial="2"]').isVisible(),'rack opens the matching serial record');
  assert.ok(await starterStock.locator('[data-stock-serial="1"]').isHidden(),'other serials do not duplicate inspection');
  assert.ok(await starterStock.locator('.depot-item-art').isHidden(),'individual dossier retains only the selected specimen art');
@@ -496,7 +538,8 @@ try{
  const pendingWallet=await page.evaluate(()=>{const w=JSON.parse(localStorage.getItem('tactical-shadowops:economy:v1'));return w.issued!==w.settled;});
  assert.equal(await starterStock.locator('[data-rename-serial="2"]').isDisabled(),pendingWallet);
  await capture(page,{path:'artifacts/squad-depot-inspection-desktop.png'});
- await page.locator('.depot-inspection-clear').click();
+ await page.keyboard.press('Escape');
+ assert.ok(await page.locator('#squad-stock').isVisible(),'Escape leaves the inspection, not the store room');
  assert.ok(await starterStock.isHidden());
  assert.ok(await liveRack.locator('[data-rack-serial="2"]').evaluate(node=>node===document.activeElement),'closing inspection returns focus to its physical rack unit');
  await liveRack.scrollIntoViewIfNeeded();
@@ -507,14 +550,16 @@ try{
  assert.ok(await page.locator('#depot-shelf-ammo').isVisible());
  assert.ok(await page.locator('#depot-shelf-weapons').isHidden());
  await capture(page,{path:'artifacts/squad-depot-ammo-desktop.png'});
- await page.locator('button[data-depot-station="accessories"]').click();
+ if((page.viewportSize()?.width??0)>=900){await page.keyboard.press('Escape');assert.ok(await page.locator('#depot-shelf-ammo').isHidden(),'Escape puts the ammunition box away');assert.ok(await page.locator('#squad-stock').isVisible());}
+ await page.locator('button[data-depot-station="accessories"]').click({position:{x:30,y:30}});
  assert.ok(await page.locator('#depot-shelf-accessories').isVisible());
  assert.ok(await page.locator('#depot-shelf-ammo').isHidden());
+ if((page.viewportSize()?.width??0)>=900)await page.locator('#depot-shelf-accessories .depot-crate-close').click();
  await page.locator('button[data-depot-station="weapons"] .depot-station-label').click();
  assert.ok(await page.locator('.depot-inline-editor').isVisible(),'clicking the actual station plaque opens editing');
  await page.locator('.depot-inline-editor').getByRole('button',{name:'Terminar edición',exact:true}).click();
  assert.ok(await page.locator('button[data-depot-station="weapons"]').evaluate(node=>node===document.activeElement));
- assert.ok(await page.locator('.depot-inspection-prompt').isVisible());await page.getByRole('button',{name:'Cerrar almacén'}).click();
+ assert.equal(await page.locator('#depot-shelf-weapons').getAttribute('data-inspection-mode'),'idle');await page.getByRole('button',{name:'Cerrar almacén'}).click();
  await enterBriefing();await prepare(page);assert.ok(await page.locator('#briefing-0').isVisible());assert.ok(await page.locator('#briefing-1').isVisible());assert.ok(await page.locator('#squad-hud').isHidden());for(const i of [0,1]){await page.locator('#briefing-'+i+' .op-badge canvas').waitFor({state:'visible'});await page.waitForFunction(i=>document.querySelector('#briefing-'+i+' .op-badge canvas')?.dataset.portraitArt==='illustrated',i);assert.equal(await page.locator('#portrait-'+i).getAttribute('data-portrait-art'),'illustrated');assert.match(await page.locator('#briefing-kit-'+i).textContent(),/Botiquines: 1/);}
  await prepare(page);await page.locator('#briefing-0').click();await page.locator('#dossier-tab-stats').click();
  assert.ok(await page.locator('#operative-dossier').isVisible());assert.equal(await page.locator('#operative-dossier').getAttribute('data-panel'),'stats');assert.ok(await page.locator('#dossier-character-stats').isVisible());assert.ok(await page.locator('#dossier-magazine').isHidden());
@@ -539,12 +584,12 @@ try{
  };
  const visitMarket=async(index,fn)=>{if(index!==null)await page.getByRole('button',{name:'Cerrar ficha'}).click();await prepare(page);await page.locator('#open-fixer-market').click();assert.ok(await page.locator('#fixer-market').isVisible());assert.ok(await page.locator('#operative-dossier').isHidden());assert.equal(await page.locator('#market-list [data-weapon]').count(),0);await fn();await page.getByRole('button',{name:'Cerrar mercado'}).click();assert.ok(await page.locator('#fixer-market').isHidden());if(index!==null)await page.locator('#briefing-'+index).click();};
  await page.locator('#dossier-tab-armory').click();assert.ok(await page.locator('#dossier-armory').isVisible());assert.equal(await page.locator('#armory-list .armory-item').count(),1);assert.equal(await page.locator('#armory-list [data-trade]').count(),0);assert.ok(await page.locator('#fixer-market').isHidden());assert.ok(await page.locator('#armory-list [data-weapon="kyonshang"]').isVisible());
- await visitMarket(0,async()=>{assert.equal(await page.locator('#market-list .armory-item').count(),2);assert.equal(await page.locator('#market-list .armory-item:visible').count(),2);assert.equal(await page.locator('#market-list .nexo-showcase-nav').count(),0);assert.equal(await page.locator('[data-market-category="pistols"]').getAttribute('aria-pressed'),'true');assert.ok(await page.locator('.fixer-terminal').isVisible());assert.equal(await page.locator('#fixer-funds').textContent(),'100 CR');assert.equal(await page.locator('#market-list [data-trade]:enabled').count(),0);assert.equal(await page.locator('#market-list [data-market-price="glock17"]').count(),0,'no Glock for a nobody');assert.equal(await page.locator('#market-list [data-market-price="service"]').count(),0);assert.match(await page.locator('#market-list [data-market-price="sidearm"]').textContent(),/^Precio \d+ CR$/);assert.doesNotMatch(await page.locator('#market-list').textContent(),/Te faltan/);if(await page.locator('#market-filter').isHidden())await page.locator('.nexo-filters-toggle').click();await page.locator('#market-filter').selectOption('affordable');assert.equal(await page.locator('#market-list .armory-item').count(),0);
+ await visitMarket(0,async()=>{assert.equal(await page.locator('#market-list .armory-item').count(),0,'no 9 mm pistol for a nobody');assert.doesNotMatch(await page.locator('#market-list').textContent(),/no lo vende|agotado/i);await page.locator('[data-market-side="owned"]').click();assert.ok(await page.locator('#market-list [data-sell-unit="kyonshang"]').isVisible(),'selling shows what the crew owns');assert.equal(await page.locator('#market-list [data-buy-unit]').count(),0);await page.locator('[data-market-side="all"]').click();assert.equal(await page.locator('#market-list .armory-item:visible').count(),0);assert.equal(await page.locator('#market-list .nexo-showcase-nav').count(),0);assert.equal(await page.locator('[data-market-category="pistols"]').getAttribute('aria-pressed'),'true');assert.ok(await page.locator('.fixer-terminal').isVisible());assert.equal(await page.locator('#fixer-funds').textContent(),'100 CR');assert.equal(await page.locator('#market-list [data-trade]:enabled').count(),0);assert.equal(await page.locator('#market-list [data-market-price="glock17"]').count(),0,'no Glock for a nobody');assert.equal(await page.locator('#market-list [data-market-price="service"]').count(),0);assert.equal(await page.locator('#market-list [data-market-price="sidearm"]').count(),0);assert.doesNotMatch(await page.locator('#market-list').textContent(),/Te faltan/);if(await page.locator('#market-filter').isHidden())await page.locator('.nexo-filters-toggle').click();await page.locator('#market-filter').selectOption('affordable');assert.equal(await page.locator('#market-list .armory-item').count(),0);
  // Fund only this transaction fixture after verifying the genuine starting balance.
  // Exactly today's price of the two guns bought below, so the funds run out.
  const nexoFunds=nexoUsedUnit({settled:0},'mp5').price+nexoUsedUnit({settled:0},'p226').price;
  await page.evaluate(funds=>{const key='tactical-shadowops:economy:v1',wallet=JSON.parse(localStorage.getItem(key));if(!wallet||wallet.version!==1)throw Error('Missing initialized wallet');const fullNexoFixture={weapons:Object.fromEntries(['service','sidearm','glock17','p226','usp','mp5','uzi','p90','mp7'].map(id=>[id,3])),accessories:{suppressor:3,optic:3,'extended-mag':3},ammo:{'9mm-surplus':8,'9mm-standard':8,'9mm-premium':8}};localStorage.setItem(key,JSON.stringify({...wallet,balance:funds,ammoStock:{...wallet.ammoStock,'9mm-standard':200},vendorStock:fullNexoFixture,nexoReputation:{version:1,wins:0,recent:[],legacy:true}}));},nexoFunds);
- await page.locator('#market-filter').selectOption('all');assert.equal(await page.locator('#fixer-funds').textContent(),nexoFunds+' CR');await page.locator('#market-filter').selectOption('owned');assert.equal(await page.locator('#market-list .armory-item').count(),1);await page.locator('[data-market-category="smgs"]').click();assert.equal(await page.locator('#market-list .armory-item').count(),0);assert.match(await page.locator('#market-list').textContent(),/No tienes equipo/);await page.locator('#market-filter').selectOption('affordable');assert.equal(await page.locator('#market-list .armory-item').count(),4);await page.locator('[data-market-category="pistols"]').click();assert.equal(await page.locator('#market-list .armory-item').count(),5);await page.locator('#market-filter').selectOption('all');assert.equal(await page.locator('#market-list .nexo-stat-overlay dd').count(),30);assert.equal(await page.locator('#market-list meter').count(),0);await page.locator('[data-market-category="smgs"]').click();await selectMarketItem('mp5');await page.locator('#market-list [data-trade="mp5"]').click();await assertMarketBalance(page);assert.equal(await page.evaluate(()=>document.activeElement?.dataset.sellUnit),'mp5','focus moves to the remaining enabled transaction');});
+ await page.locator('#market-filter').selectOption('all');assert.equal(await page.locator('#fixer-funds').textContent(),nexoFunds+' CR');await page.locator('#market-filter').selectOption('owned');assert.equal(await page.locator('#market-list .armory-item').count(),1);await page.locator('[data-market-category="smgs"]').click();assert.equal(await page.locator('#market-list .armory-item').count(),0);assert.match(await page.locator('#market-list').textContent(),/No tienes nada de esto/);await page.locator('#market-filter').selectOption('affordable');assert.equal(await page.locator('#market-list .armory-item').count(),4);await page.locator('[data-market-category="pistols"]').click();assert.equal(await page.locator('#market-list .armory-item').count(),5);await page.locator('#market-filter').selectOption('all');assert.equal(await page.locator('#market-list .nexo-stat-overlay dd').count(),25);assert.equal(await page.locator('#market-list meter').count(),0);await page.locator('[data-market-category="smgs"]').click();await selectMarketItem('mp5');await page.locator('#market-list [data-trade="mp5"]').click();await assertMarketBalance(page);assert.equal(await page.evaluate(()=>document.activeElement?.dataset.sellUnit),'mp5','focus moves to the remaining enabled transaction');});
  await page.getByRole('button',{name:'Cerrar ficha'}).click();await prepare(page);await page.locator('#open-stock-briefing').click();await page.locator('.depot-list-toggle').click();assert.ok(await page.locator('#stock-list [data-stock-item="mp5"]').isVisible());assert.equal(await page.locator('#stock-list [data-stock-item="mp5"]').count(),1);assert.ok(await page.locator('#operative-dossier').isHidden());await page.getByRole('button',{name:'Cerrar almacén'}).click();await prepare(page);await page.locator('#briefing-0').click();
  await page.locator('#armory-category').selectOption('smgs');await page.locator('#armory-slot').selectOption('secondary');assert.equal(await page.locator('#armory-list [data-weapon]:enabled').count(),0);await page.locator('#armory-slot').selectOption('primary');await page.locator('#armory-list [data-weapon="mp5"]').click();await page.locator('#dossier-tab-inventory').click();assert.equal(await page.locator('#dossier-weapon').textContent(),'HK MP5');assert.ok((await page.locator('#dossier-secondary').textContent()).includes('Raven Arms MP-25'));
  await visitMarket(0,async()=>{assert.ok(await page.locator('#market-list [data-trade="mp5"]').isDisabled());assert.ok(await page.locator('#market-list [data-buy-unit="mp5"]').isDisabled());assert.ok(await page.locator('#market-list [data-sell-unit="mp5"]').isDisabled());await page.locator('[data-market-category="pistols"]').click();await selectMarketItem('p226');await page.locator('#market-list [data-trade="p226"]').click();await assertMarketBalance(page);});
@@ -698,7 +743,17 @@ try{
  assert.equal(await page.locator('#desktop-hud-toggle').getAttribute('aria-pressed'),'false');
  await checkDesktopKnownMap();
  await checkOperativeFocus();
- async function clickWorld(x,y){const b=await canvas.boundingBox();await page.mouse.click(b.x+b.width*x/20,b.y+b.height*y/13);}
+ // A world click must use the live camera, not the original overview.
+ async function worldScreen(x,y){
+  await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+  await page.waitForFunction(()=>document.querySelector('#game').dataset.combatCameraMoving!=='true');
+  return page.evaluate(({x,y})=>{
+   const game=document.querySelector('#game'),r=game.querySelector('canvas').getBoundingClientRect();
+   const [w,h]=game.dataset.cameraViewport.split(',').map(Number),[cx,cy]=game.dataset.cameraCenter.split(',').map(Number),z=Number(game.dataset.cameraZoom);
+   return {x:r.left+r.width*(w/2+(x*48-cx)*z)/w,y:r.top+r.height*(h/2+(y*48-cy)*z)/h};
+  },{x,y});
+ }
+ async function clickWorld(x,y,options){const p=await worldScreen(x,y);await page.mouse.click(p.x,p.y,options);}
  
  assert.equal(await page.locator('body').getAttribute('data-mode'),'turns');
  assert.equal(await page.locator('#mode-realtime').count(),0);
@@ -786,11 +841,11 @@ try{
  assert.equal(await page.locator('#unit-ap-0').textContent(),'6/6 AP');
  await page.locator('#restart').click();await deploy();
  await canvas.scrollIntoViewIfNeeded();
- async function hoverWorld(x,y){const box=await canvas.boundingBox();await page.mouse.move(box.x+box.width*x/20,box.y+box.height*y/13);}
+ async function hoverWorld(x,y){const p=await worldScreen(x,y);await page.mouse.move(p.x,p.y);}
  await hoverWorld(5.5,4.5);await page.waitForFunction(()=>!document.querySelector('#move-preview').hidden&&document.querySelector('#move-preview').textContent.length>0);const initialGuardPreview=await page.locator('#move-preview').textContent();if(initialGuardPreview.startsWith('Ataque'))assert.match(initialGuardPreview,/Visión bloqueada/);else assert.doesNotMatch(initialGuardPreview,/Vigilante en la ruta|Salud 100/);assert.equal(await page.locator('#unit-ap-0').textContent(),'6/6 AP');
  await clickWorld(2.5,4.5);await page.waitForFunction(()=>document.querySelector('#mission-phase').textContent.includes('ESCUADRA')&&document.querySelector('#unit-ap-0').textContent==='4/6 AP');
  await hoverWorld(5.5,4.5);await page.waitForFunction(()=>{const n=document.querySelector('#move-preview');return !n.hidden&&n.textContent.includes('% acierto · Hasta 50 daño si acierta')&&n.textContent.includes('Sin cobertura');});assert.equal(await page.locator('#unit-ap-0').textContent(),'4/6 AP');await capture(page,{path:'artifacts/fixture-attack-preview.png'});
- {const b=await canvas.boundingBox();await page.mouse.click(b.x+b.width*5.5/20,b.y+b.height*4.5/13,{button:'right'});}
+ await clickWorld(5.5,4.5,{button:'right'});
  await page.locator('#fire-menu.mobile-radial[open]').waitFor();
  assert.equal(await page.locator('#desktop-hud-toggle').getAttribute('aria-pressed'),'false');
  const wheelAP=await page.locator('#unit-ap-0').textContent();
@@ -811,7 +866,7 @@ try{
  assert.equal(await page.locator('#unit-ammo-0').textContent(),'12/12 · 36');
  await capture(page,{path:'artifacts/desktop-expanded-radial.png'});
  await page.keyboard.press('Escape');assert.ok(await page.locator('#fire-menu').isHidden());
- {const b=await canvas.boundingBox();await page.mouse.click(b.x+b.width*5.5/20,b.y+b.height*4.5/13,{button:'right'});}
+ await clickWorld(5.5,4.5,{button:'right'});
  await page.locator('#fire-menu [data-context-group="attack"]').click();
  await page.locator('#fire-menu [data-mode="aim"]').click();
  const aimPicker=page.getByRole('dialog',{name:'Disparo localizado'});
@@ -845,6 +900,18 @@ try{
  assert.equal(await page.locator('#unit-ap-0').textContent(),wheelAP,'cancelling aim spends no AP');
  assert.equal(await page.locator('#unit-ammo-0').textContent(),'12/12 · 36','cancelling aim spends no ammunition');
  await clickWorld(5.5,4.5);await page.waitForFunction(()=>document.querySelector('#mission-phase').textContent.includes('ESCUADRA')&&document.querySelector('#unit-ap-0').textContent==='2/6 AP');
+ await page.waitForFunction(()=>Number(document.querySelector('#game').dataset.cameraZoom)>1&&document.querySelector('#game').dataset.combatCameraMoving!=='true');
+ await page.waitForFunction(()=>document.querySelector('#game').dataset.combatShade==='true');
+ await capture(page,{path:'artifacts/fixture-combat-camera.png'});
+ const focusedSamples=await sampleCombatCamera(page);
+ assertStableCombatCamera(focusedSamples,{focused:true});
+ console.log('COMBAT_CAMERA_BOT focused',JSON.stringify(focusedSamples.at(-1)));
+ // Returning to the overview is a real player action, not a simulation mutation.
+ await page.locator('#fit').click();
+ const manualSamples=await sampleCombatCamera(page);
+ assertStableCombatCamera(manualSamples,{focused:false});
+ console.log('COMBAT_CAMERA_BOT manual',JSON.stringify(manualSamples.at(-1)));
+ await capture(page,{path:'artifacts/fixture-combat-camera-manual.png'});
  await hoverWorld(5.5,4.5);await page.waitForFunction(()=>document.querySelector('#move-preview').textContent.includes('% acierto · Hasta 50 daño si acierta'));
  assert.equal(await page.locator('#unit-ammo-0').textContent(),'11/12 · 36');assert.equal(await page.locator('#unit-ammo-1').textContent(),'12/12 · 36');assert.ok(await page.locator('#reload-weapon').isEnabled());
  assert.ok(await page.locator('#loot-body').isVisible());assert.ok(await page.locator('#loot-body').isDisabled());await page.keyboard.press('KeyI');assert.equal(await page.locator('#operative-dossier').getAttribute('data-panel'),'inventory');assert.match(await page.locator('#dossier-carried-loot').textContent(),/Sin material recuperado/);assert.ok(await page.locator('.inventory-anatomy svg').isVisible());assert.ok(await page.locator('.field-equipment-layout #inventory-container-organizer').isVisible());assert.ok(await page.locator('.field-worn-equipment #inventory-primary').isVisible());assert.ok(await page.locator('#inventory-primary').isVisible());assert.ok(await page.locator('#inventory-secondary').isVisible());await page.keyboard.press('KeyI');assert.ok(await page.locator('#operative-dossier').isHidden());
@@ -853,8 +920,9 @@ try{
  await page.locator('#overwatch').click();assert.equal(await page.locator('#unit-ap-0').textContent(),'2/6 AP');assert.equal(await page.locator('#unit-pips-0 i.reserved').count(),0);assert.equal(await page.locator('#unit-reserve-0').isHidden(),true);await page.locator('#overwatch').click();await capture(page,{path:'artifacts/fixture-overwatch.png'});
  await page.locator('#pause').click();await page.waitForFunction(()=>document.querySelector('#mission-phase').textContent.includes('TURNO 2 · ESCUADRA'));assert.equal(await page.locator('#unit-ap-0').textContent(),'6/6 AP');assert.equal(await page.locator('#overwatch').getAttribute('aria-pressed'),'false');
  const beforeReload=await page.locator('#unit-ammo-0').textContent();assert.ok(/^1[01]\/12 · 36$/.test(beforeReload));await page.keyboard.press('KeyR');await page.waitForFunction(()=>document.querySelector('#mission-phase').textContent.includes('ESCUADRA')&&document.querySelector('#unit-ammo-0').textContent.startsWith('12/12'));assert.equal(await page.locator('#unit-ap-0').textContent(),'4/6 AP');assert.equal(await page.locator('#unit-ammo-0').textContent(),'12/12 · '+(36-(12-Number(beforeReload.split('/')[0]))));assert.ok(await page.locator('#reload-weapon').isDisabled());
+ console.log('COMBAT_CAMERA_BOT completed turn change and reload');
  await page.locator('#restart').click();await deploy();await canvas.scrollIntoViewIfNeeded();await clickWorld(2.5,4.5);await page.waitForFunction(()=>document.querySelector('#mission-phase').textContent.includes('ESCUADRA')&&document.querySelector('#unit-ap-0').textContent==='4/6 AP');
- {const b=await canvas.boundingBox();await page.mouse.click(b.x+b.width*5.5/20,b.y+b.height*4.5/13,{button:'right'});}
+ await clickWorld(5.5,4.5,{button:'right'});
  await page.locator('#fire-menu [data-context-group="attack"]').click();
  await page.locator('#fire-menu [data-mode="aim"]').click();
  await aimPicker.waitFor({state:'visible'});
@@ -864,18 +932,21 @@ try{
  await aimPicker.waitFor({state:'hidden'});
  await page.waitForFunction(()=>document.querySelector('#mission-phase').textContent.includes('ESCUADRA')&&document.querySelector('#unit-ap-0').textContent==='1/6 AP');
  assert.equal(await page.locator('#unit-ammo-0').textContent(),'11/12 · 36','confirmed aim spends exactly one round');
+ await page.waitForFunction(()=>Number(document.querySelector('#game').dataset.cameraZoom)>1&&document.querySelector('#game').dataset.combatCameraMoving!=='true'&&document.querySelector('#game').dataset.combatShade==='true');
+ assertStableCombatCamera(await sampleCombatCamera(page),{focused:true});
+ console.log('COMBAT_CAMERA_BOT new mission focus recovered');
  assert.match(await page.locator('#status').textContent(),/Disparo localizado fallido|1 impacto · \d+ daño · torso/);
  await page.locator('#dossier-0').click();await page.locator('#dossier-tab-stats').click();
  assert.equal(await page.locator('#dossier-shots').textContent(),'1');
  await page.keyboard.press('Escape');
  await page.locator('#restart').click();await deploy();await canvas.scrollIntoViewIfNeeded();await clickWorld(2.5,4.5);await page.waitForFunction(()=>document.querySelector('#mission-phase').textContent.includes('ESCUADRA')&&document.querySelector('#unit-ap-0').textContent==='4/6 AP');
- {const b=await canvas.boundingBox();await page.mouse.click(b.x+b.width*5.5/20,b.y+b.height*4.5/13,{button:'right'});}
+ await clickWorld(5.5,4.5,{button:'right'});
  await page.locator('#fire-menu [data-context-group="attack"]').click();await page.locator('#fire-menu-actions [data-mode="burst"]').click();await page.waitForFunction(()=>document.querySelector('#mission-phase').textContent.includes('ESCUADRA')&&document.querySelector('#unit-ap-0').textContent==='1/6 AP');assert.equal(await page.locator('#unit-ammo-0').textContent(),'9/12 · 36');
  // Right-click on empty floor opens the wheel too.
- {const b=await canvas.boundingBox();await page.mouse.click(b.x+b.width*6.5/20,b.y+b.height*4.5/13,{button:'right'});}
+ await clickWorld(6.5,4.5,{button:'right'});
  await page.locator('#fire-menu').waitFor({state:'visible'});await page.locator('#fire-menu [data-context-group="move"]').click();assert.ok(await page.locator('#fire-menu-actions [data-action="move"]').isVisible());await page.keyboard.press('Escape');assert.ok(await page.locator('#fire-menu').isHidden());
  // Right-click away from enemies: an actions-only menu (reload here, short on AP).
- {const b=await canvas.boundingBox();await page.mouse.click(b.x+b.width*2.5/20,b.y+b.height*4.5/13,{button:'right'});}
+ await clickWorld(2.5,4.5,{button:'right'});
  await page.locator('#fire-menu').waitFor({state:'visible'});await page.locator('#fire-menu [data-context-group="operative"]').click();assert.equal(await page.locator('#fire-menu-title').textContent(),'Operativo');assert.equal(await page.locator('#fire-menu [data-mode]').count(),0);
  {const r=page.locator('#fire-menu-actions [data-action="reload"]');assert.ok(await r.isDisabled());assert.ok((await r.textContent()).includes('AP insuficientes'));}await page.keyboard.press('Escape');assert.ok(await page.locator('#fire-menu').isHidden());
  await page.locator('#restart').click();await deploy();await page.waitForFunction(()=>document.body.dataset.mode==='turns'&&document.querySelector('#mission-phase').textContent.includes('TURNO 1'));
@@ -1046,10 +1117,10 @@ try{
  assert.ok(touchBox.height>touchBox.width,'portrait camera is genuinely tall');
  try{
   assert.ok(await page.evaluate(()=>navigator.maxTouchPoints>0&&matchMedia('(pointer:coarse)').matches),'touch capability before dispatch');
-  // Send press and release together: awaiting the press first let a loaded CI
-  // runner leave more than HOLD_MS between them, which the game rightly reads
-  // as a hold and answers with the context menu (the #1004 timeouts).
-  async function tap(x=tx,y=ty){await Promise.all([cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y,id:1}]}),cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]})]);}
+  // One browser-owned native touch gesture keeps a short tap separate from
+  // the genuine long hold below. Even concurrent dispatchTouchEvent calls
+  // can be processed separately on a loaded runner (#1004, #1024).
+  async function tap(x=tx,y=ty){await cdp.send('Input.synthesizeTapGesture',{x,y,duration:50,tapCount:1,gestureSourceType:'touch'});}
   assert.ok(await page.locator('#touch-orders').isVisible());
   assert.ok(await page.locator('#bar .actions').isHidden(),'permanent palette is hidden only on touch');
   await page.locator('#touch-orders').click();
@@ -1248,6 +1319,8 @@ try{
     const turn=await page.locator('#pause').boundingBox();
     assert.ok(squad.y+squad.height<=turn.y+2,'squad instruments do not overlap turn controls');
    }else{assert.equal(layout.orderHeight,0,'portrait uses context instead of permanent palette');assert.ok(await page.locator('#mobile-mission-details').isHidden());assert.ok(await page.locator('#mission-exit').isVisible(),'portrait retains mission details');}
+   const withdraw=page.locator('#abort-mission');
+   assert.ok(await withdraw.evaluate(button=>{const r=button.getBoundingClientRect();return button.parentElement.matches('.field-frame')&&r.width>=44&&r.height>=44&&r.left>=0&&r.right<=innerWidth+1&&r.top>=0&&r.bottom<=innerHeight+1&&button.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));}),'withdrawal is a visible touch target without opening settings');
    assert.equal(await page.locator('#unit-ap-0').textContent(),beforeRotation,'rotation preserves AP');
    assert.match(await page.locator('#mission-phase').textContent(),/TURNO 1/);
   }
@@ -1316,6 +1389,16 @@ try{
   await page.setViewportSize({width:844,height:390});
   await cdp.send('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:1});
   await capture(page,{path:'artifacts/touch-landscape.png'});
+  const withdraw=page.locator('#abort-mission');
+  let withdrawalPrompt='';
+  page.once('dialog',async d=>{withdrawalPrompt=d.message();await d.dismiss();});
+  await withdraw.tap();
+  assert.match(withdrawalPrompt,/Abandonar misión/);
+  assert.ok(await withdraw.isVisible(),'cancelled withdrawal leaves mission active');
+  assert.equal(await page.locator('#unit-ap-0').textContent(),beforeRotation,'cancelled withdrawal preserves AP');
+  page.once('dialog',d=>d.accept());await withdraw.tap();
+  await page.locator('#report').waitFor({state:'visible'});
+  assert.ok(await withdraw.isHidden(),'settled withdrawal removes the action');
  }catch(error){console.log('Touch diagnostics',await page.evaluate(()=>({phase:document.querySelector('#mission-phase')?.textContent,preview:document.querySelector('#move-preview')?.textContent,ap:document.querySelector('#unit-ap-0')?.textContent,touchPoints:navigator.maxTouchPoints,hit:document.elementFromPoint(0,0)?.tagName})));await capture(page,{path:'artifacts/touch-failure.png',fullPage:true},true);throw error;}finally{await cdp.detach();await touchContext.close();page=desktopPage;canvas=page.locator('#game canvas');}
  await page.goto(desktopUrl,{waitUntil:'domcontentloaded'});
  await canvas.waitFor({state:'attached'});
@@ -1614,7 +1697,7 @@ try{
   await stockPage.keyboard.press('Escape');
   assert.equal(await rackMenu.count(),0);assert.ok(await stockPage.locator('#squad-stock').isVisible(),'Escape closes only the menu');
   assert.ok(await nicknameRack.locator('[data-rack-serial="2"]').evaluate(node=>node===document.activeElement));
-  await nicknameRack.locator('[data-rack-serial="2"]').click();
+  await inspectFromRack(stockPage,nicknameRack.locator('[data-rack-serial="2"]'));
   const rename=stockPage.locator('[data-rename-serial="2"]');
   assert.ok(await rename.isEnabled());
   const markEditor=stockPage.locator('[data-mark-serial="2"]');
@@ -1653,7 +1736,7 @@ try{
   assert.ok(await stockPage.locator('#fixer-funds').isVisible());
   await stockPage.getByRole('button',{name:'Cerrar mercado'}).click();
   // Layout and trade fixture deliberately exercises the full legacy assortment.
-  await stockPage.evaluate(()=>{const key='tactical-shadowops:economy:v1',wallet=JSON.parse(localStorage.getItem(key));const fullNexoFixture={weapons:Object.fromEntries(['service','sidearm','glock17','p226','usp','mp5','uzi','p90','mp7'].map(id=>[id,3])),accessories:{suppressor:3,optic:3,'extended-mag':3},ammo:{'9mm-surplus':8,'9mm-standard':8,'9mm-premium':0}};localStorage.setItem(key,JSON.stringify({...wallet,ammoStock:{...wallet.ammoStock,'9mm-premium':5},vendorStock:fullNexoFixture,gadgetStock:{jammers:0,vendorJammers:6},nexoReputation:{version:1,wins:0,recent:[],legacy:true}}));});
+  await stockPage.evaluate(()=>{const key='tactical-shadowops:economy:v1',wallet=JSON.parse(localStorage.getItem(key));const fullNexoFixture={weapons:Object.fromEntries(['service','sidearm','glock17','p226','usp','mp5','uzi','p90','mp7'].map(id=>[id,3])),accessories:{suppressor:3,optic:3,'extended-mag':3},ammo:{'9mm-surplus':8,'9mm-standard':8,'9mm-premium':1}};localStorage.setItem(key,JSON.stringify({...wallet,ammoStock:{...wallet.ammoStock,'9mm-premium':5},vendorStock:fullNexoFixture,gadgetStock:{jammers:0,vendorJammers:6},nexoReputation:{version:1,wins:0,recent:[],legacy:true}}));});
   marketArtAvailable=true;
   await stockPage.locator('#open-fixer-selection').click();
   await stockPage.waitForFunction(()=>document.querySelector('#fixer-market').dataset.artState==='ready');
@@ -1691,7 +1774,7 @@ try{
   const titleBackground=await firstOffer.locator('.fixer-item-head').evaluate(title=>getComputedStyle(title).backgroundColor);
   assert.equal(titleBackground,'rgba(0, 0, 0, 0)','weapon heading is no longer a nested panel');
   assert.equal(await stockPage.locator('#market-list .nexo-showcase-nav').count(),0);
-  assert.equal(await stockPage.locator('#market-list .armory-item:visible').count(),6,'all pistols are visible in the mobile catalogue');
+  assert.equal(await stockPage.locator('#market-list .armory-item:visible').count(),5,'all pistols for sale are visible in the mobile catalogue');
   await captureNexo(stockPage,'weapons-390',roomSource);
   // The actual portrait slot is separate from controls even when the art
   // loader is exercised with a tiny deterministic image fixture.
@@ -1732,9 +1815,9 @@ try{
     const boxes=cards.map(card=>card.getBoundingClientRect()),sprites=cards.map(card=>card.querySelector('.weapon-art-viewport').getBoundingClientRect().height);
     return {count:cards.length,columns:boxes.filter(b=>Math.abs(b.top-boxes[0].top)<2).length,compact:sprites.every(h=>h>=60&&h<=100),noOverflow:cards.every(c=>c.scrollWidth<=c.clientWidth+1),firstRowActions:cards.filter((_,i)=>Math.abs(boxes[i].top-boxes[0].top)<2).every(c=>c.querySelector('.fixer-item-actions').getBoundingClientRect().bottom<=rect.bottom+1),allCardsFit:boxes.every(b=>b.top>=rect.top-1&&b.bottom<=rect.bottom+1),allPricesFit:cards.every(c=>c.querySelector('.market-price').getBoundingClientRect().bottom<=rect.bottom+1)};
    });
-   assert.ok(rack.count===6&&rack.columns===(width>=1500?3:2)&&rack.compact&&rack.noOverflow,'compact multi-item weapon rack '+width+'x'+height+' '+JSON.stringify(rack));
+   assert.ok(rack.count===5&&rack.columns===(width>=1500?3:2)&&rack.compact&&rack.noOverflow,'compact multi-item weapon rack '+width+'x'+height+' '+JSON.stringify(rack));
    if(height>=830)assert.ok(rack.firstRowActions,'first row trade actions are visible without scrolling');
-   if(width>=1728&&height>=830)assert.ok(rack.allCardsFit&&rack.allPricesFit,'six complete pistol offers fit without scrolling '+width+'x'+height+' '+JSON.stringify(rack));
+   if(width>=1728&&height>=830)assert.ok(rack.allCardsFit&&rack.allPricesFit,'five complete pistol offers fit without scrolling '+width+'x'+height+' '+JSON.stringify(rack));
    if(width===1728)await captureNexo(stockPage,'counter-1728',roomSource);
   }
   await stockPage.setViewportSize({width:390,height:844});
@@ -1748,8 +1831,8 @@ try{
   assert.ok(await stockPage.locator('#market-filter').isHidden());
   assert.equal(await stockPage.locator('#market-filter').inputValue(),'owned');
   await stockPage.locator('[data-market-category="smgs"]').click();
-  assert.match(await stockPage.locator('#market-list').textContent(),/No tienes equipo/);
-  await stockPage.getByRole('button',{name:'Ver catálogo completo'}).click();
+  assert.match(await stockPage.locator('#market-list').textContent(),/No tienes nada de esto/);
+  await stockPage.getByRole('button',{name:'Ver lo que hay a la venta'}).click();
   assert.equal(await stockPage.locator('#market-filter').inputValue(),'all');
   assert.equal(await stockPage.locator('[data-market-category="smgs"]').getAttribute('aria-pressed'),'true');
   assert.equal(await filterToggle.getAttribute('aria-expanded'),'false');
@@ -1767,9 +1850,14 @@ try{
   assert.ok(sortRow,'mobile supply sorting fits on one line');
   await captureNexo(stockPage,'supplies-390',roomSource);
   assert.equal(await stockPage.locator('#market-stock .nexo-showcase-nav').count(),0);
-  assert.equal(await stockPage.locator('[data-stock-offer]:visible').count(),5);
+  assert.equal(await stockPage.locator('[data-stock-offer]:visible').count(),4);
   assert.ok(await stockPage.locator('#jammer-buy').isVisible());
-  assert.ok(await stockPage.locator('#jammer-sell').isVisible());
+  assert.ok(await stockPage.locator('#jammer-sell').isHidden(),'nothing to sell yet');
+  await stockPage.locator('[data-market-side="owned"]').click();
+  assert.ok(await stockPage.locator('[data-stock-offer="jammer"]').isHidden());
+  assert.equal(await stockPage.locator('#market-stock [data-stock-buy]').count(),0,'the selling side never offers a purchase');
+  assert.ok(await stockPage.locator('[data-stock-sell="9mm-premium"]').isVisible(),'loose rounds are listed, though he takes full boxes');
+  await stockPage.locator('[data-market-side="all"]').click();
   const jammerOffer=stockPage.locator('[data-stock-offer="jammer"]');
   assert.match(await jammerOffer.locator('[data-market-price="jammer"]').textContent(),/60 CR/);
   assert.equal(await jammerOffer.locator('#jammer-buy').textContent(),'Comprar');
@@ -1777,14 +1865,14 @@ try{
   assert.doesNotMatch(await jammerOffer.locator('.market-vendor-stock').textContent(),/CR/);
   for(const width of [1280,390]){
    await stockPage.setViewportSize({width,height:844});
-   assert.equal(await stockPage.locator('[data-stock-offer]:visible').count(),5);
+   assert.equal(await stockPage.locator('[data-stock-offer]:visible').count(),4);
    assert.ok(await stockPage.locator('[data-stock-offer]').evaluateAll(cards=>cards.every(c=>c.scrollWidth<=c.clientWidth+1&&c.querySelector('.nexo-supply-art').getBoundingClientRect().height<=95)));
   }
   await stockPage.locator('[data-nexo-service="identify"]').click();
   assert.ok(await stockPage.locator('#market-stock').isHidden());
   await stockPage.locator('[data-nexo-service="trade"]').click();
   assert.ok(await stockPage.locator('#market-stock').isVisible());
-  assert.equal(await stockPage.locator('[data-stock-offer]:visible').count(),5);
+  assert.equal(await stockPage.locator('[data-stock-offer]:visible').count(),4);
   for(const width of [360,390,430]){
    await stockPage.setViewportSize({width,height:844});
    assert.equal(await stockPage.locator('#fixer-market').evaluate(e=>e.scrollWidth>e.clientWidth+1),false);
@@ -1900,19 +1988,15 @@ try{
   });
   assert.equal(shelf.titleBorder,0,'supply labels no longer divide each item with a form heading');
   assert.ok(shelf.minHeight>=44&&shelf.buttonWidths.every(w=>w<shelf.width*.65),'compact trade controls retain accessible targets '+JSON.stringify(shelf));
-  // A few loose premium rounds: NEXO has none to sell and buys only full boxes.
-  const unavailableSupply=stockPage.locator('[data-stock-offer="9mm-premium"]');
-  assert.equal(await unavailableSupply.getAttribute('data-market-unavailable'),'true');
-  assert.ok(await unavailableSupply.locator('[data-stock-buy]').isDisabled());
-  assert.ok(await unavailableSupply.locator('[data-stock-sell]').isDisabled());
-  const displayedSupply=await unavailableSupply.evaluate(card=>({
-   filter:getComputedStyle(card).filter,
-   priceColor:getComputedStyle(card.querySelector('.market-price')).color,
-   disabledOpacity:getComputedStyle(card.querySelector('[data-stock-buy]')).opacity
-  }));
-  assert.equal(displayedSupply.filter,'none','unaffordable merchandise keeps its original artwork colors');
-  assert.equal(displayedSupply.priceColor,'rgb(56, 41, 25)','price remains legible on its physical tag');
-  assert.equal(displayedSupply.disabledOpacity,'1','disabled controls remain legible without enabling transactions');
+  // A few loose premium rounds: he buys only full boxes, and the sale stays legible while blocked.
+  assert.equal(await stockPage.locator('[data-stock-offer="9mm-surplus"] .market-price').evaluate(node=>getComputedStyle(node).color),'rgb(56, 41, 25)','price remains legible on its physical tag');
+  await stockPage.locator('[data-market-side="owned"]').click();
+  const looseRounds=stockPage.locator('[data-stock-offer="9mm-premium"]');
+  assert.equal(await looseRounds.getAttribute('data-market-unavailable'),'true');
+  assert.ok(await looseRounds.locator('[data-stock-sell]').isDisabled());
+  assert.equal(await looseRounds.evaluate(card=>getComputedStyle(card).filter),'none','blocked merchandise keeps its original artwork colors');
+  assert.equal(await looseRounds.locator('[data-stock-sell]').evaluate(node=>getComputedStyle(node).opacity),'1','disabled controls remain legible without enabling transactions');
+  await stockPage.locator('[data-market-side="all"]').click();
   await captureNexo(stockPage,'supplies-1280',roomSource);
   await buy.click();await buy.click();
   assert.equal(await stockPage.locator('#fixer-market').getAttribute('data-nexo-reaction'),'confirmed');
@@ -1920,7 +2004,7 @@ try{
   assert.match(await stockPage.locator('#fixer-funds').textContent(),/20 CR/);
   assert.equal(await sell.evaluate(e=>e===document.activeElement),true,'supply focus moves to enabled sale after funds run out');
   assert.equal(await stockPage.locator('[data-stock-count="9mm-standard"]').textContent(),'40');
-  assert.equal(await stockPage.locator('[data-stock-offer]:visible').count(),5);
+  assert.equal(await stockPage.locator('[data-stock-offer]:visible').count(),4);
   await stockPage.reload({waitUntil:'domcontentloaded'});
   await stockPage.locator('#game canvas').waitFor({state:'attached',timeout:60000});
   await stockPage.locator('#mission-selection').waitFor({state:'visible',timeout:60000});
@@ -2793,7 +2877,7 @@ try{
   assert.ok(await first.locator('[data-identify-serial="3"]').isHidden());
   assert.equal(await stock.locator('[data-rack-serial="3"]').getAttribute('data-rack-item'),'unknown-3');
   assert.equal(await stock.locator('[data-rack-serial="4"]').getAttribute('data-rack-item'),'unknown-4');
-  await stock.locator('[data-rack-serial="3"]').click();
+  await inspectFromRack(identificationPage,stock.locator('[data-rack-serial="3"]'));
   assert.ok(await first.locator('[data-identify-serial="3"]').isVisible());
   await first.locator('[data-identify-serial="3"]').focus();
   await identificationPage.keyboard.press('Enter');
@@ -2923,7 +3007,7 @@ try{
   await capture(rackPageSmoke,{path:'artifacts/squad-depot-side-editor-desktop.png'});
   await editor.getByRole('button',{name:'Terminar edición',exact:true}).click();
   assert.equal(await editor.isVisible(),false);
-  assert.ok(await reserve.evaluate(node=>node.open),'the crate of spare weapons stands open');
+  await reserve.locator('.depot-reserve-heading').click();
   assert.match(await reserve.locator('.depot-reserve-heading').textContent(),/14 en reserva/);
   const firstReserve=await serials(reserve);
   assert.equal(firstReserve.length,9);
@@ -3101,24 +3185,21 @@ try{
   assert.equal(await patronPage.locator('#fixer-market').getAttribute('data-nexo-mode'),'contracts');
   assert.match(await patronPage.locator('[data-side-job="rook-warehouse"]').textContent(),/90 CR/);
   assert.equal(await patronPage.locator('[data-side-job="rook-docks"]').count(),0);
-  const files=patronPage.locator('.nexo-file-index select');
+  const folder=key=>patronPage.locator('.job-folder[data-file-key="'+key+'"]'),openKey=()=>patronPage.locator('.job-folder[aria-pressed=true]').getAttribute('data-file-key');
   assert.equal(await patronPage.locator('[data-nexo-dossier]:visible').count(),1);
-  // Helix needs reputation 15: the archive opens on the contract that can be taken.
-  assert.equal(await files.inputValue(),'job:rook-warehouse');
+  // Helix needs reputation 15: the desk opens on the contract that can be taken.
+  assert.equal(await openKey(),'job:rook-warehouse');
   assert.ok(await patronPage.locator('[data-side-job="rook-warehouse"]').isVisible());
-  await files.selectOption('main');
-  await patronPage.getByRole('button',{name:'Expediente siguiente'}).click();
+  assert.match(await folder('job:rook-warehouse').textContent(),/Almacén industrial.*90 CR/,'the pay and the place show without opening the folder');
+  await folder('main').click();
+  assert.equal(await openKey(),'main');
   assert.equal(await patronPage.locator('[data-nexo-dossier]:visible').count(),1);
-  const previousFile=patronPage.getByRole('button',{name:'Expediente anterior'}),nextFile=patronPage.getByRole('button',{name:'Expediente siguiente'});
-  await previousFile.focus();await patronPage.keyboard.press('Enter');
-  assert.equal(await files.inputValue(),'main');
-  assert.ok(await files.evaluate(select=>select===document.activeElement),'reaching the first dossier keeps keyboard focus');
-  const fileCount=await files.locator('option').count();
-  await files.selectOption({index:fileCount-2});
-  await nextFile.focus();await patronPage.keyboard.press('Enter');
-  assert.ok(await nextFile.isDisabled(),'reached the last dossier');
-  assert.ok(await files.evaluate(select=>select===document.activeElement),'reaching the last dossier keeps keyboard focus');
-  await files.selectOption('job:rook-warehouse');
+  await folder('main').focus();await patronPage.keyboard.press('ArrowUp');
+  assert.equal(await openKey(),'main','the first folder is the end of the pile');
+  await patronPage.keyboard.press('ArrowDown');
+  assert.notEqual(await openKey(),'main');
+  assert.ok(await patronPage.locator('.job-folder[aria-pressed=true]').evaluate(b=>b===document.activeElement),'arrow keys keep focus on the open folder');
+  await folder('job:rook-warehouse').click();
   assert.ok(await patronPage.locator('[data-side-job="rook-warehouse"]').isVisible());
   const offer=patronPage.locator('[data-side-job="rook-warehouse"]');
   assert.equal(await offer.locator('.nexo-offer-fee > strong').textContent(),'90 CR');
@@ -3132,19 +3213,18 @@ try{
   assert.match(archiveDesk.background,/repeating-linear-gradient/,'contract folder rests on the illustrated desk surface');
   assert.ok(archiveDesk.inside&&archiveDesk.scrollWidth<=archiveDesk.deskWidth+1,'archive desk retains horizontal containment');
   await patronPage.locator('#fixer-market [data-nexo-service="identify"]').click();
-  assert.ok(await files.isHidden(),'contract index hidden in inspection station');
+  assert.ok(await patronPage.locator('.job-folders').isHidden(),'folders hidden in inspection station');
   await patronPage.locator('#fixer-market [data-nexo-service="contracts"]').click();
-  assert.equal(await files.inputValue(),'job:rook-warehouse','station switch preserves the selected contract');
+  assert.equal(await openKey(),'job:rook-warehouse','station switch preserves the selected contract');
   assert.equal(await patronPage.locator('[data-nexo-dossier]:visible').count(),1);
   assert.ok(await offer.isVisible());
   assert.equal(await offer.locator('.nexo-offer-fee > strong').textContent(),'90 CR');
   await captureNexo(patronPage,'contract-1280');
-  assert.match(await files.locator('option:checked').textContent(),/^\d{2}\/\d{2} · /);
   for(const width of [360,390,430]){
    await patronPage.setViewportSize({width,height:844});
-   const geometry=await patronPage.locator('.nexo-file-index').evaluate(nav=>({overflow:nav.scrollWidth>nav.clientWidth+1,controls:[...nav.querySelectorAll('button,select')].map(e=>{const r=e.getBoundingClientRect();return {top:r.top,height:r.height};})}));
-   assert.ok(!geometry.overflow&&geometry.controls.every(e=>Math.abs(e.top-geometry.controls[0].top)<1&&e.height>=44),'contract navigation uses one touch-friendly row');
-   assert.equal(await files.inputValue(),'job:rook-warehouse');
+   const geometry=await patronPage.locator('.job-folders').evaluate(nav=>({page:nav.closest('.nexo-service-list').scrollWidth-nav.closest('.nexo-service-list').clientWidth,controls:[...nav.querySelectorAll('.job-folder')].map(e=>{const r=e.getBoundingClientRect();return {top:r.top,height:r.height};})}));
+   assert.ok(geometry.page<=1&&geometry.controls.every(e=>Math.abs(e.top-geometry.controls[0].top)<3&&e.height>=44),'folders slide in one touch-friendly row');
+   assert.equal(await openKey(),'job:rook-warehouse');
   }
   await captureNexo(patronPage,'contract-430');
   await patronPage.setViewportSize({width:1280,height:900});
@@ -3235,7 +3315,7 @@ try{
   assert.equal(await patronPage.locator('[data-hub-side="rook-warehouse"]').count(),0);
   assert.equal((await wallet()).mercenary.closed['rook-warehouse'].success,false);
   await patronPage.locator('#hub-open-comms').click();
-  await patronPage.locator('.nexo-file-index select').selectOption('closed:rook-warehouse');
+  await patronPage.locator('.job-archive > summary').click();await patronPage.locator('.job-folder[data-file-key="closed:rook-warehouse"]').click();
   const archive=patronPage.locator('[data-closed-job="rook-warehouse"]');
   assert.ok(await archive.isVisible());
   assert.match(await archive.textContent(),/CONTRATO FALLIDO/);
@@ -3384,10 +3464,10 @@ try{
   const open=async()=>{await disputedPage.locator('#mission-selection').waitFor({state:'visible',timeout:60000});await disputedPage.locator('#hub-open-comms').click();};
   await disputedPage.goto(url,{waitUntil:'domcontentloaded'});
   await open();
-  const picker=disputedPage.locator('.nexo-file-index select');
-  await picker.selectOption('job:cipher-disputed-file');
+  const pick=key=>disputedPage.locator('.job-folder[data-file-key="'+key+'"]').click();
+  await pick('job:cipher-disputed-file');
   assert.match(await disputedPage.locator('[data-side-job="cipher-disputed-file"] .nexo-conflict-warning').textContent(),/Mantis/);
-  await picker.selectOption('job:mantis-disputed-file');
+  await pick('job:mantis-disputed-file');
   assert.match(await disputedPage.locator('[data-side-job="mantis-disputed-file"] .nexo-conflict-warning').textContent(),/Cipher/);
   await disputedPage.locator('[data-nexo-accept="mantis-disputed-file"]').click();
   await waitForLaunch(disputedPage,u=>u.searchParams.get('sidejob')==='mantis-disputed-file');
@@ -3411,7 +3491,7 @@ try{
   await waitForLaunch(disputedPage,u=>!u.searchParams.has('sidejob'));
   await open();
   assert.equal(await disputedPage.locator('[data-side-job="cipher-disputed-file"]').count(),0);
-  await picker.selectOption('withdrawn:cipher-disputed-file');
+  await disputedPage.locator('.job-archive > summary').click();await pick('withdrawn:cipher-disputed-file');
   const withdrawn=disputedPage.locator('[data-withdrawn-job="cipher-disputed-file"]');
   assert.ok(await withdrawn.isVisible());
   assert.match(await withdrawn.textContent(),/OFERTA RETIRADA/);
@@ -3435,8 +3515,8 @@ try{
   const openContracts=async()=>{await fundedPage.locator('#mission-selection').waitFor({state:'visible',timeout:60000});await fundedPage.locator('#open-fixer-selection').click();await fundedPage.locator('[data-nexo-service="contracts"]').click();};
   await fundedPage.goto(url,{waitUntil:'domcontentloaded'});
   await openContracts();
-  const reviewPicker=fundedPage.locator('.nexo-file-index select');
-  await reviewPicker.selectOption('job:rook-warehouse');
+  const pickFunded=key=>fundedPage.locator('.job-folder[data-file-key="'+key+'"]').click();
+  await pickFunded('job:rook-warehouse');
   const advanceOffer=fundedPage.locator('[data-nexo-advance="rook-warehouse"]');
   const advanceReview=fundedPage.locator('[data-nexo-advance-review="rook-warehouse"]');
   await advanceOffer.click();
@@ -3446,7 +3526,7 @@ try{
   const reviewCancel=advanceReview.locator('[data-nexo-advance-back]');
   assert.equal(await reviewCancel.evaluate(button=>button===document.activeElement),true,'cancel holds the initial review focus');
   await reviewCancel.click();assert.ok(await advanceReview.isHidden());
-  await advanceOffer.click();await reviewPicker.selectOption('main');await reviewPicker.selectOption('job:rook-warehouse');
+  await advanceOffer.click();await pickFunded('main');await pickFunded('job:rook-warehouse');
   assert.ok(await advanceReview.isHidden(),'switching dossiers discards the unsigned offer');
   assert.equal((await wallet()).balance,100);
   await advanceOffer.click();
@@ -3469,15 +3549,14 @@ try{
   // in the archive and off the next binding financial action.
   await fundedPage.goto(url,{waitUntil:'domcontentloaded'});
   await openContracts();
-  const fundedPicker=fundedPage.locator('.nexo-file-index select');
-  await fundedPicker.selectOption('funding');
+  await pickFunded('funding');
   const cancelAdvance=fundedPage.locator('[data-nexo-cancel-advance]');
   fundedPage.once('dialog',d=>d.accept());
   await cancelAdvance.press('Enter');
   assert.match(await fundedPage.locator('.nexo-service-status').textContent(),/Anticipo cancelado/);
-  assert.equal(await fundedPicker.evaluate(e=>e===document.activeElement),true,'focus returns to the archive picker after the funding dossier disappears');
+  assert.equal(await fundedPage.locator('.job-folder[aria-pressed=true]').evaluate(e=>e===document.activeElement),true,'focus returns to the open folder after the funding dossier disappears');
   assert.equal((await wallet()).balance,100,'cancellation returns the existing advance');
-  await fundedPicker.selectOption('job:rook-warehouse');
+  await pickFunded('job:rook-warehouse');
   await fundedPage.locator('[data-nexo-advance="rook-warehouse"]').click();
   await fundedPage.locator('[data-nexo-advance-sign="rook-warehouse"]').click();
   await waitForLaunch(fundedPage,u=>u.searchParams.get('sidejob')==='rook-warehouse');
@@ -3491,7 +3570,7 @@ try{
   assert.equal((await wallet()).mercenaryFinance.advance.run,run);
   assert.equal(await fundedPage.evaluate(k=>JSON.parse(localStorage.getItem(k)).economyRun,saveKey),run);
   assert.equal(await fundedPage.locator('[data-nexo-recover-advance]').count(),0);
-  assert.equal(await fundedPage.locator('.nexo-file-index select').inputValue(),'funding');
+  assert.equal(await fundedPage.locator('.job-folder[aria-pressed=true]').getAttribute('data-file-key'),'funding');
   assert.equal(await fundedPage.locator('[data-nexo-dossier]:visible').count(),1);
   await fundedPage.locator('[data-nexo-funded-resume="rook-warehouse"]').click();
   await fundedPage.locator('#abort-mission').waitFor({state:'visible',timeout:60000});

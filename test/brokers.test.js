@@ -1,7 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {BROKERS,brokerKnown,brokerOffers,brokerSaleRows,buyFromBroker,sellToBroker,newBrokers} from '../src/brokers.js';
-import {sanitizeEconomy,readEconomy,tradeWithBroker,ECONOMY_KEY} from '../src/economy.js';
+import {settleTies} from '../src/brokerTies.js';
+import {STREET_IDENTIFICATION_COST} from '../src/equipmentIdentification.js';
+import {brokerWord,BROKERS,brokerOrder,brokerKnown,brokerOffers,brokerSaleRows,buyFromBroker,sellToBroker,newBrokers,promiseToBroker} from '../src/brokers.js';
+import {identifyEquipmentUnit,sanitizeEconomy,readEconomy,tradeWithBroker,ECONOMY_KEY} from '../src/economy.js';
 import {weaponUnitSalePlan,equipmentUnitTradePlan} from '../src/equipmentUnitTrade.js';
 import {maintenanceQuote} from '../src/equipmentMaintenance.js';
 import {NEXO_WEAPON_CATALOG} from '../src/armoryEconomy.js';
@@ -37,9 +39,10 @@ test('a deal is one saved write: money, unit with its condition, and the offer i
  const bought=tradeWithBroker(storage,'buy','chata',offer.id,offer.price);assert.ok(bought.accepted,bought.reason);
  const after=readEconomy(storage);assert.equal(after.balance,before.balance-offer.price);assert.equal(after.weaponInstances.items.at(-1).condition,offer.condition);
  assert.ok(!brokerOffers(after,'chata').some(o=>o.id===offer.id));assert.equal(tradeWithBroker(storage,'buy','chata',offer.id,offer.price).reason,'sold-out');
- const row=brokerSaleRows(after,'chata').find(r=>r.model===offer.model);assert.ok(row.refund>row.nexo);
+ const read=identifyEquipmentUnit(storage,after.weaponInstances.items.at(-1).serial,STREET_IDENTIFICATION_COST);assert.ok(read.accepted,read.reason);
+ const known=readEconomy(storage),row=brokerSaleRows(known,'chata').find(r=>r.model===offer.model);assert.ok(row.refund>row.nexo);
  assert.equal(tradeWithBroker(storage,'sell','chata',row.serial,row.refund+1).reason,'stale');
- const sold=tradeWithBroker(storage,'sell','chata',row.serial,row.refund);assert.ok(sold.accepted);assert.equal(readEconomy(storage).balance,after.balance+row.refund);
+ const sold=tradeWithBroker(storage,'sell','chata',row.serial,row.refund);assert.ok(sold.accepted);assert.equal(readEconomy(storage).balance,known.balance+row.refund);
  const ammo=brokerOffers(after,'sable').find(o=>o.kind==='ammo');assert.ok(tradeWithBroker(storage,'buy','sable',ammo.id,ammo.price).accepted);assert.equal(readEconomy(storage).ammoStock[ammo.lot],(after.ammoStock[ammo.lot]??0)+20);
 });
 test('no deals while deployed and no buying on credit',()=>{
@@ -55,4 +58,57 @@ test('buying worn, repairing and reselling is never a business, wherever it was 
    const full=having(100),best=Math.max(weaponUnitSalePlan(full,serial).refund,...BROKERS.flatMap(b=>brokerSaleRows(full,b.id)).filter(r=>r.serial===serial).map(r=>r.refund));
    assert.ok(d.price+maintenanceQuote(having(d.condition),serial).cost>best,d.model+' '+d.condition);}
  }
+});
+const withTie=(settled,id,tie,extra={})=>({...wallet(settled,extra),brokerTies:{[id]:tie}});
+test('trust: one point per operation however much is bought, better prices and a piece put aside',()=>{
+ let w=wallet(9);const first=brokerOffers(w,'sable').filter(o=>o.kind==='ammo');
+ for(const o of first.slice(0,2)){const r=buyFromBroker(w,'sable',o.id,o.price);assert.ok(r.accepted,r.reason);w=r.record;}
+ assert.equal(w.brokerTies.sable.trust,1);assert.deepEqual(sanitizeEconomy(w).brokerTies,w.brokerTies);
+ for(const b of BROKERS){const cold=brokerOffers(wallet(9),b.id),warm=brokerOffers(withTie(9,b.id,{trust:8}),b.id);
+  for(const o of cold){const same=warm.find(x=>x.id===o.id);assert.ok(same&&same.price<=o.price);assert.ok(!o.aside);}
+  if(b.weapons.length)assert.equal(warm.filter(o=>o.aside).length,1);}
+ assert.equal(sanitizeEconomy({...wallet(9),brokerTies:{nobody:{trust:5},chata:{trust:99,order:{model:3}},bastian:'x'}}).brokerTies,undefined);
+});
+test('bargains turn up now and then, cheaper than the usual price',()=>{
+ for(const b of BROKERS){let seen=0;for(let s=9;s<69;s++){const o=brokerOffers(wallet(s),b.id).find(x=>x.bargain);if(o){seen++;const bought=buyFromBroker(wallet(s),b.id,o.id,o.price);assert.ok(bought.accepted,bought.reason);assert.ok(!brokerOffers(bought.record,b.id).some(x=>x.id===o.id));}}assert.ok(seen>6&&seen<35,b.id+' '+seen);}
+});
+test('an order is a promise: accepted once, paid well when delivered, remembered when missed',()=>{
+ const storage=memory(wallet(9)),order=brokerOrder(readEconomy(storage),'bastian');assert.ok(order&&!order.promised);assert.equal(brokerOrder(wallet(9),'grillo'),null);
+ assert.ok(tradeWithBroker(storage,'promise','bastian').accepted);let w=readEconomy(storage);
+ assert.equal(tradeWithBroker(storage,'promise','bastian').reason,'no-order');assert.deepEqual(brokerOrder(w,'bastian'),{...brokerOrder(w,'bastian'),model:order.model,min:order.min,promised:true,left:4});
+ const give=condition=>{const serial=w.weaponInstances.nextSerial,model=order.model;return sanitizeEconomy({...w,equipmentUnits:{...w.equipmentUnits,weapons:{...w.equipmentUnits.weapons,[model]:(w.equipmentUnits.weapons[model]??0)+1}},weaponInstances:{...w.weaponInstances,nextSerial:serial+1,items:[...w.weaponInstances.items,{...w.weaponInstances.items[0],serial,model,condition}]}});};
+ const poor=give(Math.max(1,order.min-1)),good=give(100),serial=w.weaponInstances.nextSerial;
+ assert.ok(!brokerSaleRows(poor,'bastian').some(r=>r.serial===serial&&r.order));
+ const row=brokerSaleRows(good,'bastian').find(r=>r.serial===serial);assert.ok(row?.order,'row');assert.ok(row.refund>row.nexo*1.2,row.refund+' / '+row.nexo);assert.equal(row.refund,order.upTo);
+ const done=sellToBroker(good,'bastian',serial,row.refund);assert.ok(done.accepted&&done.order);assert.deepEqual(done.record.brokerTies.bastian,{trust:3,last:9,round:done.record.brokerTies.bastian.round});
+ assert.equal(brokerOrder(done.record,'bastian'),null,'no second note until the next round');
+ assert.deepEqual(settleTies({bastian:{trust:3,order:{model:'usp',min:80,due:13}}},12).bastian.order.due,13);
+ assert.deepEqual(settleTies({bastian:{trust:3,order:{model:'usp',min:80,due:13}}},13),{bastian:{trust:1,missed:true}});
+});
+test('no contact pays more for an order than the piece costs on any contact’s shelf',()=>{
+ for(let s=9;s<45;s++)for(const b of BROKERS)for(const o of brokerOffers(withTie(s,b.id,{trust:10}),b.id).filter(x=>x.kind==='weapon'))for(const c of BROKERS.filter(x=>x.wants?.[0].includes(o.model))){
+  const w=withTie(s,c.id,{trust:0,order:{model:o.model,min:1,due:s+4}}),serial=w.weaponInstances.nextSerial,unit=buyFromBroker({...w,brokerTies:{...w.brokerTies,[b.id]:{...w.brokerTies[b.id],trust:10}},balance:20000},b.id,o.id,o.price);
+  if(!unit.accepted)continue;const row=brokerSaleRows(unit.record,c.id).find(r=>r.serial===serial);if(row?.order)assert.ok(row.refund<=o.price,c.id+' '+o.model+' '+row.refund+'>'+o.price);
+ }
+});
+test('whoever asked for a piece takes it unanalysed; without the order it has to be checked first',()=>{
+ const base=wallet(9),serial=base.weaponInstances.nextSerial,order={model:'torque-38',min:46,due:13,site:'warehouse-v1'};
+ const carry=(tie,condition=57)=>sanitizeEconomy({...base,brokerTies:{chata:tie},equipmentUnits:{...base.equipmentUnits,weapons:{...base.equipmentUnits.weapons,'torque-38':(base.equipmentUnits.weapons['torque-38']??0)+1}},weaponInstances:{...base.weaponInstances,nextSerial:serial+1,items:[...base.weaponInstances.items,{...base.weaponInstances.items[0],serial,model:'torque-38',condition,identified:false}]}});
+ const find=w=>brokerSaleRows(w,'chata').find(r=>r.serial===serial),w=carry({trust:1,order}),row=find(w);assert.ok(row?.order);
+ const done=sellToBroker(w,'chata',serial,row.refund);assert.ok(done.accepted&&done.order);assert.equal(done.record.brokerTies.chata.order,undefined);
+ assert.equal(find(carry({trust:1})),undefined);assert.equal(find(carry({trust:1,order},45)),undefined);
+});
+test('a promise comes with a tip about a place',()=>{
+ for(const id of ['chata','bastian','sable']){let s=9;while(!brokerOrder(wallet(s),id))s++;const made=promiseToBroker(wallet(s),id);assert.ok(made.accepted);assert.match(made.record.brokerTies[id].order.site,/-v1$/);assert.equal(sanitizeEconomy(made.record).brokerTies[id].order.site,made.record.brokerTies[id].order.site);}
+});
+
+test('a shady contact gives a figure and an opinion, and sells the piece unanalysed',()=>{
+ const w=wallet(),chata=BROKERS.find(b=>b.id==='chata'),offer=brokerOffers(w,'chata').find(o=>o.kind==='weapon');
+ const word=brokerWord(chata,offer);assert.ok(word.damage>0);assert.doesNotMatch(word.state+word.facts,/\d/,'never a percentage');
+ const bought=buyFromBroker(w,'chata',offer.id,offer.price),unit=bought.record.weaponInstances.items.at(-1);
+ assert.equal(unit.identified,false);assert.equal(unit.condition,offer.condition);
+ assert.equal(sanitizeEconomy(bought.record).weaponInstances.items.at(-1).identified,false,'the save keeps it');
+ assert.ok(!brokerSaleRows(bought.record,'chata',{}).some(r=>r.serial===unit.serial),'nobody buys back a mystery');
+ const fine=brokerOffers(w,'bastian').find(o=>o.kind==='weapon');
+ assert.notEqual(buyFromBroker(w,'bastian',fine.id,fine.price).record.weaponInstances.items.at(-1).identified,false,'the gunsmith vouches for his');
 });

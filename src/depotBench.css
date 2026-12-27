@@ -39,12 +39,16 @@
  #squad-stock .ammo-glance{z-index:2;left:73cqw;right:auto;top:10.1cqw;bottom:auto!important;width:21cqw;height:11.2cqw;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:4.7cqw 5.7cqw;gap:.8cqw .4cqw;padding:0;background:linear-gradient(#0000 51%,#0d0f0be0 60%,#0d0f0bc0 99%,#0000 99%);}
  #squad-stock .ammo-glance-cell{grid-row:2;min-width:0;}
  #squad-stock .ammo-glance-cell:nth-child(n+5){grid-row:1;}
- #squad-stock .ammo-glance-cell:nth-child(n+9){display:none;}
+ /* More than eight calibers: five to a shelf. */
+ #squad-stock .ammo-glance:has(.ammo-glance-cell:nth-child(9)){grid-template-columns:repeat(5,minmax(0,1fr));}
+ #squad-stock .ammo-glance:has(.ammo-glance-cell:nth-child(9)) .ammo-glance-cell:nth-child(5){grid-row:2;}
+ #squad-stock .ammo-glance-cell:nth-child(n+11){display:none;}
+ #squad-stock #stock-list .ammo-glance:has(.ammo-glance-cell:nth-child(9)) .ammo-glance-name{font-size:max(8px,.68cqw);letter-spacing:-.02em;}
  #squad-stock #stock-list .ammo-glance-chip,#squad-stock #stock-list .ammo-glance-chip:is(:hover,:focus-visible,[data-caliber-lit]){position:absolute;inset:0;display:block;width:100%;min-width:0;min-height:0;padding:0;border:0;background:none;box-shadow:none;}
  #squad-stock .ammo-glance-bar{display:none;}
  #squad-stock .ammo-crates{display:block;position:absolute;inset:0;}
- #squad-stock .ammo-crates i{position:absolute;left:0;bottom:0;width:100%;aspect-ratio:220/134;background:url('/art/depot/ammo-can.webp') center bottom/100% 100% no-repeat;filter:brightness(1.2) drop-shadow(0 2px 2px #000b);z-index:3;}
- #squad-stock .ammo-crates i[data-quality=surplus]{background-image:url('/art/depot/ammo-box.webp');filter:brightness(.92) drop-shadow(0 2px 2px #000b);}
+ #squad-stock .ammo-crates i{position:absolute;left:0;bottom:0;width:100%;aspect-ratio:220/134;background:var(--art-ammo-can,url('/art/depot/ammo-can.webp')) center bottom/100% 100% no-repeat;filter:brightness(1.2) drop-shadow(0 2px 2px #000b);z-index:3;}
+ #squad-stock .ammo-crates i[data-quality=surplus]{background-image:var(--art-ammo-box,url('/art/depot/ammo-box.webp'));filter:brightness(.92) drop-shadow(0 2px 2px #000b);}
  #squad-stock .ammo-crates i:nth-child(2){bottom:26%;left:4%;width:92%;z-index:2;}
  #squad-stock .ammo-crates i:nth-child(3){bottom:48%;left:8%;width:84%;z-index:1;}
  /* Caliber stencilled on the front crate, count in marker on a strip of tape. */
@@ -92,3 +96,14 @@
  #squad-stock .ammo-glance-detail .ammo-glance-title{color:#241a0c;font:400 1rem/1.2 'Depot Marker','Comic Sans MS',cursive;}
  #squad-stock .ammo-glance-detail .ammo-glance-alert{color:#a32414;font-weight:700;}
 }
+@media(min-width:900px){
+ #squad-stock #stock-list .depot-live-rack .depot-rack-unit[data-on-bench] .depot-rack-tag{outline:2px solid #e9b44c;outline-offset:1px;}
+ #squad-stock #stock-list .depot-live-rack .depot-rack-unit[data-on-bench] .depot-rack-sprite{opacity:.42;}
+ #squad-stock #stock-list[data-rack-editing=true] .depot-live-rack .depot-rack-unit[data-on-bench] .depot-rack-sprite{opacity:1;}
+ #squad-stock .depot-bench[data-laid=true]>:is(.depot-bench-weapon,.depot-bench-card){animation:bench-lay .2s ease-out;}
+}
+@keyframes bench-lay{from{opacity:0;translate:0 -1.2cqw;}}
+@media(prefers-reduced-motion:reduce){#squad-stock .depot-bench[data-laid=true]>*{animation:none!important;}}
+/* Damage first: the figure everyone looks for. */
+#squad-stock .depot-bench-damage{display:flex;align-items:baseline;gap:7px;}
+#squad-stock .depot-bench-damage b{font:400 1.75rem/1 'Depot Stencil',Impact,sans-serif;color:#8e2413;}

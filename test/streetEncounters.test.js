@@ -47,7 +47,7 @@ test('street rivals carry hierro in poor condition; only an armed lieutenant car
    lieutenants++;
    assert.equal(p.inventory.medkits,1);assert.equal(p.inventory.keycards,1);
    if(streetLieutenantArmed(i,seed)){
-    armed++;assert.ok(['glock17','sidearm'].includes(modelOf(p)));
+    armed++;assert.ok(modelOf(p)==='beretta-81');
     assert.equal(condition,streetEquipmentCondition(i,'lieutenant',seed));assert.ok(condition>=80);
    }else{
     assert.ok(STREET_WEAPON_IDS.includes(modelOf(p)));
@@ -57,7 +57,7 @@ test('street rivals carry hierro in poor condition; only an armed lieutenant car
    const band=STREET_CONDITION[p.profile.id];
    assert.equal(condition,streetEquipmentCondition(i,p.profile.id,seed));
    assert.ok(condition>=band.min&&condition<=band.max);
-   assert.ok(STREET_WEAPON_IDS.includes(modelOf(p))||p.profile.id==='thug'&&modelOf(p)==='beretta-92fs-22');assert.ok(condition<80,'street weapons are at best used');
+   assert.ok(STREET_WEAPON_IDS.includes(modelOf(p))&&modelOf(p)!=='star-bm');assert.ok(condition<80,'street weapons are at best used');
    assert.equal(p.inventory.medkits,0);assert.equal(p.inventory.keycards,0);
    assert.ok(p.inventory.rounds<12);
   }
@@ -131,7 +131,8 @@ test('NEXO never sells hierro but buys it back as scrap valued by condition',()=
  assert.equal(equipmentUnitTradePlan(before,'weapons','torque-38','buy').reason,'unknown');
  const quote=equipmentUnitTradePlan(before,'weapons','torque-38','sell',{});
  assert.equal(quote.ok,true);assert.equal(quote.serial,3);
- assert.deepEqual(marketInventory(before,'pistols').filter(w=>STREET_WEAPON_IDS.includes(w.id)).map(w=>w.id),['torque-38']);
+ assert.deepEqual(marketInventory(before,'pistols').filter(w=>STREET_WEAPON_IDS.includes(w.id)),[],'street iron is never on his shelf');
+ assert.deepEqual(marketInventory(before,'pistols','owned').filter(w=>STREET_WEAPON_IDS.includes(w.id)).map(w=>w.id),['torque-38']);
  const sold=sellEquipmentUnit(storage,'weapons','torque-38',{},quote);
  assert.equal(sold.accepted,true,sold.reason);
  const after=readEconomy(storage);
@@ -194,6 +195,6 @@ test('street iron: real old guns with odd calibers, each rival carries rounds fo
  }
  // The sawn-off belongs to the biker clubs.
  for(let seed=0;seed<40;seed++)seen.add(createEnemyProfile(0,{tier:'bikers',seed}).inventory.equipment[0].id);
- for(const id of STREET_WEAPON_IDS)assert.ok(seen.has(id),id+' shows up among rivals');
- assert.ok(seen.has('beretta-92fs-22'),'the converted .22 variant can be recovered');
+ for(const id of STREET_WEAPON_IDS)assert.equal(seen.has(id),id!=='star-bm',id);
+ for(const id of seen)assert.notEqual(weaponDefinition(id).caliber,'9 × 19 mm','no 9 × 19 mm in early street work');
 });

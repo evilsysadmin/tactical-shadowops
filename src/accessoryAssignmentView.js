@@ -27,7 +27,7 @@ export function createAccessoryAssignmentView({anchor,getSim,getIndex,getWallet,
   list.replaceChildren();
   const current=slot?.accessory??null;
   const rows=[{id:null,name:'Retirar accesorio'},...ACCESSORIES.filter(item=>units.accessories[item.id]>0||item.id===current)];
-  if(rows.length===1&&current===null){const note=document.createElement('p');note.className='briefing-note';note.textContent='No tienes accesorios. Visita el mercado de Nexo.';list.append(note);}
+  if(rows.length===1&&current===null){const note=document.createElement('p');note.className='briefing-note';note.textContent='Sin accesorios';list.append(note);}
   for(const item of rows){
    const plan=finiteAccessoryPlan(a,key,item.id,wallet,choices,allowed);
    const button=document.createElement('button');button.type='button';button.dataset.assignAccessory=item.id??'none';

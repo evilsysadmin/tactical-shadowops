@@ -114,7 +114,7 @@ export function knownObjectiveLabels(sim){
  const s=sim.state;if(s.phase!=='active')return [];
  const labels=[];
  if(s.rescueOnly?!s.rescue?.released:s.carrier===null){
-  labels.push({id:'objective',x:sim.objective.x,y:sim.objective.y,label:s.eliminateAll?'ALIJO':s.rescueOnly?'ÚLTIMA UBICACIÓN':'OBJETIVO',color:'#f0c46c'});
+  labels.push({id:'objective',x:sim.objective.x,y:sim.objective.y,label:s.eliminateAll?'ALIJO':s.rescueOnly?'ÚLTIMA UBICACIÓN':s.siege?'EQUIPO DE RADIO':'OBJETIVO',color:'#f0c46c'});
  }
  const {ready}=extractionVisual(sim);
  labels.push({id:'exit',x:sim.exit.x,y:sim.exit.y,label:ready?'EXTRACCIÓN LISTA':'EXTRACCIÓN',color:ready?'#a7f1cf':'#f0cd88'});

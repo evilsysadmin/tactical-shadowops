@@ -21,9 +21,12 @@ export const WEAPON_EDGES=Object.freeze({
  'uzi':[1.875,0.077,0.967,0.074,0.922],
  'r870':[1.875,0.017,0.983,0.348,0.648],
  'zabala-12':[1.875,0.017,0.981,0.191,0.809],
+ 'ak47':[1.875,0.017,0.983,0.222,0.778],
+ 'scar-l':[1.875,0.017,0.983,0.154,0.846],
+ 'five-seven':[1.875,0.092,0.908,0.031,0.969],
 });
 // The bench box, and the length each kind of weapon takes of its width.
-const BOX=1.876,LENGTH=Object.freeze({pistols:.58,smgs:.72,shotguns:.94}),TALLEST=.84,REST=.93;
+const BOX=1.876,LENGTH=Object.freeze({pistols:.58,smgs:.72,shotguns:.94,rifles:.96}),TALLEST=.84,REST=.93;
 // Scale and shift that bring a drawing to its kind's length, centred and
 // resting on the mat. Null when there is no measured drawing.
 export function benchFit(id){

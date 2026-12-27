@@ -114,6 +114,9 @@ export async function assertStagingAccountBrowser(browser){
   await page.locator('#free-operations > summary').click();
   assert.ok(await page.locator('#select-warehouse').isVisible());
   needsRenewal=true;releaseEvents.length=0;
+  // The clock stays frozen since the release checks: bring it up to date before
+  // each switch, or a slow runner makes a fresh receipt look too long-lived.
+  await page.clock.setFixedTime(new Date());
   await page.locator('#select-warehouse').click();
   await waitForLaunch(page,params=>params.get('scenario')==='warehouse-v1');
   assert.equal(new URL(page.url()).search,'','the address bar stays clean');
@@ -125,6 +128,7 @@ export async function assertStagingAccountBrowser(browser){
   assert.ok(releaseEvents.indexOf('session-renewed')<releaseEvents.indexOf('warehouse-document'),'renewal precedes protected map document request');
   assert.equal((await page.evaluate(k=>JSON.parse(localStorage.getItem(k)),key(a))).balance,beforeMap.balance);
   if(!await page.locator('#free-operations').evaluate(e=>e.open))await page.locator('#free-operations > summary').click();
+  await page.clock.setFixedTime(new Date());
   await page.locator('#select-black-envelope').click();
   await waitForLaunch(page,params=>!params.has('scenario'));
   await page.waitForFunction(()=>document.documentElement.dataset.tacticalReady==='true'&&document.querySelector('#select-black-envelope')?.getAttribute('aria-pressed')==='true');

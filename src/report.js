@@ -117,20 +117,20 @@ export function missionReportSummary(report,contractOutcome){
  if(report.extractionExpired)return 'Se agotó el plazo de extracción';
  return 'Objetivo no asegurado';
 }
-// One actionable suggestion based on measured outcomes; never invent a cause.
+// One line on how it went, from measured outcomes. No tips: players work that out.
 export function missionReportAdvice(report,{contracted=false,contractSuccess}={}){
  if(report.aborted&&!report.success)return 'Retirada registrada · Bajas: '+(report.casualties.join(', ')||'ninguna')+' · Supervivientes: '+(report.survivors.join(', ')||'ninguno')+'. Objetivo no asegurado; sin pago ni avance de campaña.';
- if(!report.success&&report.extractionExpired)return 'Reduce desvíos y planifica la ruta de regreso antes de recoger el objetivo.';
- if(!report.success)return contracted?'Consulta la liquidación y vuelve a Encargos.':'Revisa el estado de la escuadra y los objetivos antes de volver a desplegar.';
- if(contracted&&contractSuccess===false)return 'Consulta qué condición faltó en la liquidación y pulsa Terminar contrato para volver a la base.';
- if(report.alarm)return 'La alarma general se activó. Revisa los paneles de alarma en la próxima operación.';
- if(report.bodiesFound>0)return 'Se descubrieron cuerpos. Prueba los escondites o una ruta alternativa.';
- if(report.health<200)return 'La escuadra no volvió con toda su salud. Revisa las heridas y los botiquines antes de volver a desplegar.';
- if(report.intelAvailable&&!report.intelSecured)return contracted?'No se recuperó la inteligencia secundaria en este contrato.':'La inteligencia secundaria quedó pendiente. Puedes intentar recuperarla en otra operación.';
- if(report.ghost)return 'Extracción sin alarma ni cuerpos descubiertos: prueba otra operación.';
- if(!report.clean&&report.shots>0)return 'Los disparos impidieron una extracción limpia. Para conseguirla, evita disparar y entrar en contacto hostil confirmado.';
- if(!report.clean)return 'La extracción no fue limpia. Intenta una ruta con menos exposición en la próxima operación.';
- return 'Extracción completada. Intenta mejorar tu marca sin sacrificar la seguridad de la escuadra.';
+ if(!report.success&&report.extractionExpired)return 'La extracción se cerró antes de llegar.';
+ if(!report.success)return contracted?'El cliente no paga por esto.':'El objetivo se quedó allí.';
+ if(contracted&&contractSuccess===false)return 'Faltó una condición del contrato.';
+ if(report.alarm)return 'Saltó la alarma general.';
+ if(report.bodiesFound>0)return 'Encontraron cuerpos.';
+ if(report.health<200)return 'La escuadra no volvió con toda su salud.';
+ if(report.intelAvailable&&!report.intelSecured)return contracted?'No se recuperó la inteligencia secundaria en este contrato.':'La inteligencia secundaria se quedó allí.';
+ if(report.ghost)return 'Sin alarma ni cuerpos descubiertos.';
+ if(!report.clean&&report.shots>0)return 'Hubo disparos: no fue una extracción limpia.';
+ if(!report.clean)return 'Os vieron: no fue una extracción limpia.';
+ return 'Extracción limpia.';
 }
 
 // Individual contributions use only recorded actions, not inferred performance.

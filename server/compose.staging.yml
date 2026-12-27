@@ -8,7 +8,7 @@ services:
       TACTICAL_MONGODB_URI: ${TACTICAL_MONGODB_URI:?Mongo URI required}
       TACTICAL_SAVE_SERVICE_CREDENTIAL: ${TACTICAL_SAVE_SERVICE_CREDENTIAL:?Service credential required}
     ports:
-      - "127.0.0.1:9280:9280"
+      - "127.0.0.1:9280:8080"
     restart: unless-stopped
     init: true
     read_only: true

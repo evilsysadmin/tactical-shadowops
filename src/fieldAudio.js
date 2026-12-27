@@ -1,3 +1,4 @@
+import {assetUrl} from './assetUrl.js';
 // Procedural field audio: footsteps, synthesized guard/operative voices and
 // security devices. Original sounds generated in code, no external assets.
 // Cues derive only from actual simulation changes; audio never feeds back.
@@ -153,7 +154,7 @@ export function makeFieldAudio(output=context=>context.destination){
    if(preloadPromise)return preloadPromise;
    const files=[...Array.from({length:4},(_,i)=>`step-hard-${i}.wav`),...Array.from({length:3},(_,i)=>`voice-pain-${i}.wav`),...Array.from({length:4},(_,i)=>`voice-down-${i}.wav`)];
    preloadPromise=Promise.all(files.map(async file=>{
-    try{const response=await fetch(`${base}/${file}`);if(!response.ok)throw new Error('audio HTTP '+response.status);recordings.set(file,await context.decodeAudioData(await response.arrayBuffer()));}catch{/* Procedural fallback keeps audio available offline. */}
+    try{const response=await fetch(assetUrl(`${base}/${file}`));if(!response.ok)throw new Error('audio HTTP '+response.status);recordings.set(file,await context.decodeAudioData(await response.arrayBuffer()));}catch{/* Procedural fallback keeps audio available offline. */}
    }));
    return preloadPromise;
   },

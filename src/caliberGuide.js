@@ -1,3 +1,4 @@
+import {assetUrl} from './assetUrl.js';
 import {AMMO_CALIBERS,AMMO_QUALITIES} from './ammunitionCatalog.js';
 import {ARMORY} from './loadout.js';
 import {pictureWithRetry} from './artRetry.js';
@@ -23,7 +24,7 @@ export const CALIBER_NOTES=Object.freeze({
 });
 // [length, width] of each picture in millimetres: all are drawn to one scale.
 export const CARTRIDGE_SIZE=Object.freeze({'.22 LR':[25.8,7.5],'.25 ACP':[23.5,8.1],'.32 ACP':[25.4,9.5],'.38 Special':[39.4,11.6],'9 × 18 mm':[25.4,10.3],'7,62 × 25 mm':[35.2,10.3],'9 × 19 mm':[30.1,10.3],'5,7 × 28 mm':[40.9,8.3],'4,6 × 30 mm':[38.9,8.4],'5,56 × 45 mm':[57.8,10],'7,62 × 39 mm':[56.4,11.7],'Cal. 12':[59.4,22.7]});
-export const caliberImage=caliber=>'/art/calibers/'+AMMO_CALIBERS[caliber]+'.webp';
+export const caliberImage=caliber=>assetUrl('/art/calibers/'+AMMO_CALIBERS[caliber]+'.webp');
 export function caliberFacts(caliber){
  if(!Object.hasOwn(CALIBER_NOTES,caliber))return null;
  const weapons=ARMORY.filter(w=>w.caliber===caliber),damage=weapons.map(w=>w.damage);

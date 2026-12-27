@@ -83,3 +83,8 @@ Record the authored artistic brief **before** requesting generation. Record the 
 - Stock room lettering: Saira Stencil One (OFL 1.1) and Permanent Marker (Apache 2.0), Latin subsets, with their licences in `src/fonts/`.
 
 - `public/art/enemies/held-weapons.webp`: weapons in rivals' hands, one sheet of 17 built from the existing rack cutouts by `scripts/build-held-weapons.py`. No new generation.
+
+## Art and sounds served with the game
+
+- Everything in `public/art` and `public/audio` is also published under `game/v1/` in the public bucket, with a content hash in each name. The live site takes it from there, because each file served by the site itself costs one identity check and those are limited per minute.
+- After adding or changing a file, run `python3 scripts/publish-art.py` with `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` set. It uploads only what is missing and rewrites `src/publishedArt.js`. Without credentials, delete the changed file's line there: it is then served with the game.

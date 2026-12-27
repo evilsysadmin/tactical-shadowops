@@ -1,3 +1,4 @@
+import {assetUrl} from './assetUrl.js';
 import {patrolHesitating} from './guardMorale.js';
 import {activePowerEvent} from './ambientEvent.js';
 import {intelAvailable,intelExpired,intelRoundsRemaining,intelHidden} from './intelWindow.js';
@@ -1438,7 +1439,7 @@ const loadoutBoard=(()=>{
  const wallet=()=>readEconomy(deploymentStorage()),open=()=>briefing&&sim.canConfigureArmory();
  const done=(result,replies=GIVE_REPLIES)=>{tone(result.ok?300:125);if(result.ok)armoryOptions.onChange();return result.ok||result.reason==='unchanged'?'':replies[result.reason]??'No se puede cambiar ahora.';},sealed={ok:false,reason:'sealed'};
  return createLoadoutBoard({host:el('dossier-armory'),getSim:()=>sim,getIndex:()=>dossierIndex,getNames:()=>sim.state.agents.map(operativeCallsign),getWallet:wallet,getChoices:armoryOptions.getChoices,getAssignments:w=>carriedSerials(sim,w),
-  figure:a=>import.meta.env.BASE_URL+'art/crew/'+squadArtKey(a)+'_idle_8.webp',turnTo:index=>{dossierIndex=index;updateDossier();},
+  figure:a=>assetUrl(import.meta.env.BASE_URL+'art/crew/'+squadArtKey(a)+'_idle_8.webp')+'?dossier',turnTo:index=>{dossierIndex=index;updateDossier();},
   give:(serial,seat,key)=>done(open()?giveWeapon(sim,wallet(),seat,serial,key):sealed),stow:(seat,key)=>done(open()?stowWeapon(sim,wallet(),seat,key):sealed),
   wear:(id,seat)=>{const result=open()?changeArmor(deploymentStorage(),'wear',id,seat):{accepted:false,reason:'deployed'};if(result.accepted)renderEconomyBalance();tone(result.accepted?300:125);return result.accepted?'':ARMOR_REPLIES[result.reason]??'No disponible ahora.';},
   partPlan:(serial,id)=>mountPlan(sim,wallet(),serial,id),mount:(serial,id)=>done(open()?mountOnWeapon(sim,wallet(),serial,id):sealed)});

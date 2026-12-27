@@ -1,3 +1,4 @@
+import {assetUrl} from './assetUrl.js';
 import {weaponDefinition} from './loadout.js';
 import {mountWeaponPatina} from './weaponPatina.js';
 import {BERETTA_RACK_ART} from './berettaRackArt.js';
@@ -14,10 +15,10 @@ const RACK_ART_ROOT='https://pub-f0be1794299649a098887e77cc80047e.r2.dev/art/arm
 const LOCAL_RACK_ART=(import.meta.env?.BASE_URL||'/')+'art/weapons/rack/';
 export const RACK_DISPLAY_ART=Object.freeze({
  ...Object.fromEntries(['glock17','p226','mp5'].map(id=>[id,RACK_ART_ROOT+id+'-rack-v1.webp'])),
- uzi:LOCAL_RACK_ART+'uzi-rack-v1.webp',
- ...Object.fromEntries(['usp','p90','mp7','veil-4','ak47','scar-l','five-seven','tt33','makarov'].map(id=>[id,LOCAL_RACK_ART+id+'-rack-v1.webp'])),
- r870:LOCAL_RACK_ART+'r870-rack-v1.webp',
- 'zabala-12':LOCAL_RACK_ART+'zabala-12-rack-v1.webp',
+ uzi:assetUrl(LOCAL_RACK_ART+'uzi-rack-v1.webp'),
+ ...Object.fromEntries(['usp','p90','mp7','veil-4','ak47','scar-l','five-seven','tt33','makarov'].map(id=>[id,assetUrl(LOCAL_RACK_ART+id+'-rack-v1.webp')])),
+ r870:assetUrl(LOCAL_RACK_ART+'r870-rack-v1.webp'),
+ 'zabala-12':assetUrl(LOCAL_RACK_ART+'zabala-12-rack-v1.webp'),
  sidearm:BERETTA_RACK_ART,
  'beretta-92fs-22':BERETTA_RACK_ART
 });

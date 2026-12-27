@@ -3358,7 +3358,7 @@ try{
   const wallet=()=>extractionPage.evaluate(k=>JSON.parse(localStorage.getItem(k)),economyKey);
   await extractionPage.goto(url,{waitUntil:'domcontentloaded'});
   const operations=extractionPage.locator('#free-operations');
-  if(!await operations.evaluate(e=>e.open))await operations.locator(':scope > summary').click();
+  await openFreeOperations(extractionPage);
   await extractionPage.locator('#open-briefing').click();
   await prepare(extractionPage);await extractionPage.locator('#deploy-squad').click();
   await extractionPage.waitForFunction(k=>!!localStorage.getItem(k),saveKey);

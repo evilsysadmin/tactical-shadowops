@@ -15,6 +15,6 @@ test('the gear opens the sheet, and a click elsewhere only puts it away',()=>{
  f.nodes[0].click();assert.equal(gear.open(),true);f.listeners.click(event('inside'));assert.equal(gear.open(),true);
  f.details[0].open=true;const outside=event('room');f.listeners.click(outside);assert.equal(outside.stopped,true);assert.equal(gear.open(),false);assert.equal(f.details[0].open,false);
 });
-test('once a briefing covers the hideout, the first click there is never swallowed',()=>{
- const f=fake(),gear=mountHubGear(f.doc);f.nodes[0].click();f.hide();const click=event('briefing');f.listeners.click(click);assert.equal(click.stopped,false);assert.equal(gear.open(),false);
+test('under a briefing clicks pass, and the sheet is still open on the way back',()=>{
+ const f=fake(),gear=mountHubGear(f.doc);f.nodes[0].click();f.hide();const click=event('briefing');f.listeners.click(click);assert.equal(click.stopped,false);assert.equal(gear.open(),true);
 });

@@ -16,8 +16,9 @@ export function mountHubGear(doc=document){
  gear.addEventListener('click',()=>set(!open()));
  // A tap anywhere else puts the sheet away, and only that.
  doc.addEventListener('click',event=>{if(!open()||sheet.contains(event.target)||gear.contains(event.target))return;
-  // Left behind by moving on to a briefing: put it away and let the click through.
-  if(sheet.getClientRects().length){event.preventDefault();event.stopPropagation();}
+  // Under a briefing it waits, still open, for the way back: that click is not its own.
+  if(!sheet.getClientRects().length)return;
+  event.preventDefault();event.stopPropagation();
   set(false);
  },true);
  doc.addEventListener('keydown',event=>{if(event.key==='Escape'&&open()&&sheet.getClientRects().length){event.stopPropagation();set(false);gear.focus();}},true);

@@ -3,7 +3,7 @@ import {isUnidentifiedSlot} from './accessoryLoadout.js';
 // Player-facing summary only; no mutation or changes to simulation values.
 export function weaponDisplaySummary(slot,weapon,rangeBonus=0){
  if(isUnidentifiedSlot(slot))return {name:unanalysedWeaponLabel(slot.weapon,slot.markingVisibility),damage:'???',range:'???',capacity:'???'};
- return {name:weapon.name,damage:String(weapon.damage),range:(weapon.range+rangeBonus)+' u',capacity:weapon.capacity};
+ return {name:weapon.name,damage:String(weapon.damage),range:(weapon.range+rangeBonus)+' cas.',capacity:weapon.capacity};
 }
 // A volley drifts: show the first and last round's chance when they differ.
 export function attackChanceLabel(plan){

@@ -536,7 +536,7 @@ try{
  assert.equal(await liveRack.locator('[data-rack-serial="2"]').getAttribute('aria-pressed'),'true','rack marks the exact inspected serial');
  assert.equal(await starterStock.locator('[data-stock-serial="2"].depot-service-selected').count(),1,'service record highlights the same serial');
  assert.ok(await starterStock.locator('summary.depot-item-face').evaluate(node=>node===document.activeElement),'inspection restores keyboard focus');
- await starterStock.locator('summary.depot-item-face').click();
+ await starterStock.locator('summary.depot-item-face').click({position:{x:14,y:14}});
  assert.ok(await starterStock.locator('[data-stock-serial="2"]').isVisible(),'single inspection cannot collapse into a dead-end tile');
  const pendingWallet=await page.evaluate(()=>{const w=JSON.parse(localStorage.getItem('tactical-shadowops:economy:v1'));return w.issued!==w.settled;});
  assert.equal(await starterStock.locator('[data-rename-serial="2"]').isDisabled(),pendingWallet);
@@ -3132,7 +3132,7 @@ try{
   assert.match(await editor.locator('.depot-edit-facts').textContent(),/Conservación.*Daño.*Alcance.*Capacidad/);
   await rack.locator('[data-rack-serial="'+afterDrag[0]+'"]').click();
   assert.equal(afterDrag[0],23,'promoted fixture unit is recognizable but unanalysed');
-  assert.match(await editor.locator('.depot-edit-facts').textContent(),/Conservación\?.*Sin analizar.*valores de catálogo/);
+  assert.match(await editor.locator('.depot-edit-facts').textContent(),/Conservación\?.*Sin analizar.*Ficha técnica/s);
   await editor.locator('[data-edit-candidate="'+afterDrag[2]+'"]').click();
   const reordered=[afterDrag[2],afterDrag[1],afterDrag[0],...afterDrag.slice(3)];
   assert.deepEqual(await serials(rack),reordered,'slot-first editing can reorder the existing display');

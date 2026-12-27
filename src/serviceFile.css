@@ -1,0 +1,73 @@
+/* The service record as paper in a folder. Narrow screens keep the plain list. */
+.service-file{display:none;}
+@media(min-width:900px){
+ #operative-dossier[data-panel=stats]{width:min(1080px,calc(100vw - 48px));padding:0 26px 18px;border:0;border-radius:3px;color:#2a2114;background:repeating-linear-gradient(#0000 0 27px,#8a764a1f 27px 28px),linear-gradient(165deg,#e4d7ae,#cbb984);box-shadow:-9px 7px 0 -2px #a78d58,-10px 8px 0 -1px #5d4a28,0 22px 60px #000d;}
+ #operative-dossier[data-panel=stats] .dossier-head{padding:12px 0 8px;border:0;background:none;}
+ #operative-dossier[data-panel=stats] .dossier-head :is(canvas,#dossier-initial){display:none!important;}
+ #operative-dossier[data-panel=stats] .dossier-head small{color:#8c2a16;letter-spacing:.14em;}
+ #operative-dossier[data-panel=stats] .dossier-head h2{margin:0;color:#231b0f;font:400 2rem/1.05 'Depot Stencil',Impact,sans-serif;letter-spacing:.03em;}
+ #operative-dossier[data-panel=stats] .dossier-head form button{min-height:36px;margin:0;border:0;border-radius:1px;background:#3a3020;color:#f3e6c4;}
+ #operative-dossier[data-panel=stats] .dossier-tabs{margin:0 0 12px;border-bottom:2px solid #6d582f;gap:4px;}
+ #operative-dossier[data-panel=stats] .dossier-tabs button{flex:0 1 auto;min-width:150px;margin:0;border:0;border-radius:5px 5px 0 0;background:#b39c66;color:#3a2e17;}
+ #operative-dossier[data-panel=stats] .dossier-tabs button[aria-pressed=true]{background:#6d582f;color:#fbeecb;}
+ #operative-dossier[data-panel=stats] .service-file{display:grid;grid-template-columns:212px minmax(0,1fr);gap:26px;}
+ #operative-dossier[data-panel=stats] .dossier-stats>:not(.dossier-field-only){display:none!important;}
+ #operative-dossier[data-panel=stats][data-origin=hideout] .dossier-stats{display:none;}
+ #operative-dossier[data-panel=stats] .dossier-stats{margin-top:14px;padding-top:10px;border-top:1px dashed #7d673b;}
+ #operative-dossier[data-panel=stats] .dossier-stats :is(dt,dd){color:#3b2f1a;}
+ #operative-dossier[data-panel=stats] .dossier-record-heading{color:#8c2a16!important;border-color:#a08a5a;}
+ #operative-dossier[data-panel=stats]>.dossier-journal{padding:7px 0;border-color:#a08a5a;color:#3b2f1a;}
+ #operative-dossier[data-panel=stats]>.dossier-journal summary{color:#5a3a1a;}
+ #operative-dossier[data-panel=stats]>.dossier-journal :is(p,li,small,span,strong){color:#3b2f1a;}
+ .file-cover{display:grid;align-content:start;justify-items:center;gap:12px;}
+ .file-photo{position:relative;width:196px;box-sizing:border-box;padding:9px 9px 26px;background:#f6f0dd;box-shadow:0 6px 16px #0007;transform:rotate(-2.2deg);}
+ .file-photo::before{content:'';position:absolute;z-index:1;left:24px;top:-14px;width:13px;height:42px;border:3px solid #7d8184;border-radius:9px;box-shadow:1px 2px 2px #0006;}
+ .file-photo canvas{display:block;width:100%;height:auto;}
+ .file-initial{display:grid;place-items:center;aspect-ratio:1;background:#2b3029;color:#d9cfae;font:400 5rem 'Depot Stencil',Impact,sans-serif;}
+ .file-rank{margin-top:-30px;z-index:1;padding:3px 14px 4px;border:3px double #a32c17;border-radius:4px;color:#a32c17;background:#efe5c6d9;font:400 1.25rem/1.1 'Depot Stencil',Impact,sans-serif;letter-spacing:.08em;text-transform:uppercase;transform:rotate(-7deg);}
+ .file-xp{display:grid;gap:4px;width:180px;text-align:center;color:#4a3c22;font-size:.8rem;}
+ .file-xp small{font-size:inherit;}
+ .file-bar{display:block;height:7px;background:#0000002b;box-shadow:inset 0 1px 2px #0006;}
+ .file-bar i{display:block;height:100%;background:linear-gradient(90deg,#4c6a37,#7d9a4d);}
+ .file-xp .file-bar i{background:linear-gradient(90deg,#8c2a16,#c75a2c);}
+ .file-body{display:grid;gap:12px;min-width:0;}
+ .file-aptitudes h3{display:flex;justify-content:space-between;align-items:baseline;margin:0 0 5px;color:#231b0f;font:400 1.05rem/1.2 'Depot Marker','Comic Sans MS',cursive;}
+ .file-aptitudes h3 small{color:#8c2a16;font-size:.85rem;}
+ .file-aptitude{display:grid;grid-template-columns:118px 130px 30px minmax(0,1fr) auto;align-items:center;gap:10px;min-height:27px;border-bottom:1px solid #8a764a38;}
+ .file-name{font-weight:600;font-size:.86rem;}
+ .file-aptitude b{font:400 1.12rem/1 'Depot Stencil',Impact,sans-serif;color:#231b0f;text-align:right;}
+ .file-aptitude small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#5c4c2d;font-size:.77rem;}
+ #operative-dossier .file-aptitude button{width:auto;min-height:23px;margin:0;padding:1px 9px;border:1px solid #6d582f;border-radius:2px;background:#4c6a37;color:#f4f0d8;font-size:.72rem;white-space:nowrap;}
+ #operative-dossier .file-aptitude button:disabled{background:none;border-color:#a08a5a80;color:#6b5a38;opacity:.75;}
+ .file-status{margin:0 auto 0 18px;color:#3f6a2a;font:600 .82rem/1.2 'Noto Sans',system-ui,sans-serif;}
+ .file-tally{display:grid;grid-template-columns:repeat(6,1fr);margin:0;border:1px solid #8a764a80;background:#fff3;}
+ .file-tally div{display:flex;flex-direction:column-reverse;align-items:center;padding:5px 4px;border-left:1px solid #8a764a55;}.file-tally div:first-child{border:0;}
+ .file-tally dt{color:#5c4c2d;font-size:.72rem;}.file-tally dd{margin:0;color:#231b0f;font:400 1.3rem/1.1 'Depot Stencil',Impact,sans-serif;}
+ .file-perks{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;}
+ .file-perk{display:grid;gap:1px;padding:6px 9px;background:#3a3020;color:#f3e6c4;box-shadow:0 2px 5px #0005;}
+ .file-perk strong{font-size:.82rem;}.file-perk small{font-size:.71rem;line-height:1.25;color:#d5c69c;}
+ .file-perk[data-earned=false]{background:none;box-shadow:none;outline:1px dashed #8a764a;outline-offset:-1px;color:#6b5a38;}.file-perk[data-earned=false] small{color:#7d6a43;}
+ .file-medals{display:grid;grid-template-columns:repeat(8,1fr);gap:4px;}
+ .file-medal{display:grid;justify-items:center;align-content:start;gap:2px;text-align:center;color:#3b2f1a;font-size:.68rem;line-height:1.15;}
+ .file-medal i{position:relative;width:30px;height:30px;margin-top:15px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff2b8,#d9a93f 45%,#8a5e18);box-shadow:0 2px 4px #0007,inset 0 0 0 3px #b9862c;}
+ .file-medal i::before{content:'';position:absolute;z-index:-1;left:7px;top:-15px;width:16px;height:19px;background:linear-gradient(90deg,#7d2414 0 33%,#e6d9b0 33% 66%,#2f4a5c 66%);}
+ .file-medal small{color:#6b5a38;font-size:.66rem;}
+ .file-medal{position:relative;z-index:0;}
+ .file-medal[data-earned=false]{color:#7d6a43;}
+ .file-medal[data-earned=false] i{background:#0000001c;box-shadow:inset 0 0 0 1px #8a764a;}.file-medal[data-earned=false] i::before{background:#0000001c;}
+}
+@media(min-width:900px){
+ .file-story{margin:4px 4px 0;color:#3f3a5c;font:400 .84rem/1.4 'Depot Marker','Comic Sans MS',cursive;transform:rotate(-1deg);}
+ #operative-dossier[data-panel=stats] .crew-purse{border:0;background:#3a3020;}#operative-dossier[data-panel=stats] .crew-purse small{color:#d5c69c;}
+}
+@media(min-width:900px) and (max-height:800px){
+ #operative-dossier[data-panel=stats]{padding-bottom:10px;}#operative-dossier[data-panel=stats] .dossier-head{padding:7px 0 5px;}#operative-dossier[data-panel=stats] .dossier-tabs{margin-bottom:9px;}
+ .file-body{gap:9px;}.file-aptitude{min-height:25px;}#operative-dossier[data-panel=stats]>.dossier-journal{padding:4px 0;}
+}
+@media(min-width:900px){
+ /* Out on a job the sheet is about right now; medals stay at home. */
+ #operative-dossier[data-panel=stats]:not([data-origin=hideout]) .file-medals{display:none;}
+ #operative-dossier[data-panel=stats]:not([data-origin=hideout])>.dossier-journal{display:none;}
+ #operative-dossier[data-panel=stats]:not([data-origin=hideout]) .dossier-stats{grid-template-columns:repeat(3,max-content minmax(0,1fr));gap:2px 14px;margin-top:9px;padding-top:7px;font-size:.84rem;}
+ #operative-dossier[data-panel=stats]:not([data-origin=hideout]) .dossier-stats dd{padding-right:14px;}
+}

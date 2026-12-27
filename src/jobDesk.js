@@ -1,4 +1,5 @@
 import {scenarioById} from './scenarios.js';
+import {sitePhoto} from './siteArt.js';
 import {createClientPortrait} from './clientPortraits.js';
 // The contracts desk: every folder lies in sight, one of them is open.
 // Presentation only; each dossier keeps its own launch and payment controls.
@@ -34,6 +35,8 @@ export function mountJobDesk(list,{selected=null,jobs=[],onShow=()=>{},onHide=()
   copy.append(make('strong','',text(file,':scope > strong')||'Expediente'));
   copy.append(make('small','',job?jobKind(job)+' · '+jobPlace(job):file.dataset.closedJob?(file.dataset.closedOutcome==='success'?'Cumplido':'Fallido'):file.dataset.withdrawnJob?'Oferta retirada':file.dataset.locked?'Aún no te lo confían':file.dataset.nexoDossier==='main'?'Trama principal':'Pendiente'));
   if(job)b.append(createClientPortrait(job.client,doc));
+  // The open file has the place photographed on top.
+  const place=job&&!file.querySelector('.site-photo')?sitePhoto(job.scenario,doc):null;if(place){const shot=make('figure','job-site');shot.append(place,make('figcaption','',jobPlace(job)));file.prepend(shot);}
   b.append(copy);if(job)b.append(make('b','job-folder-pay',job.pay+' CR'));
   b.onclick=()=>show(i);(past(file)?old:pile).append(b);return b;
  });

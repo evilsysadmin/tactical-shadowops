@@ -336,7 +336,10 @@ try{
   assert.ok(await page.locator('#operative-dossier').isVisible());
   assert.equal(await page.locator('#operative-dossier').getAttribute('data-origin'),'hideout');
   assert.equal(await page.locator('#dossier-name').textContent(),name);
-  assert.ok(await page.locator('#dossier-xp').isVisible());
+  assert.ok(await page.locator('#dossier-file').isVisible());
+  assert.match(await page.locator('.file-rank').textContent(),/Recluta|Agente|Especialista|Veterano|Élite/);
+  assert.match(await page.locator('.file-xp').textContent(),/XP/);
+  assert.equal(await page.locator('.file-aptitude').count(),9);
   assert.ok(await page.locator('#dossier-shots').isHidden());
   await page.getByRole('button',{name:'Cerrar ficha'}).click();
  }

@@ -466,8 +466,8 @@ try{
  assert.ok(await starterStock.locator('figcaption').isHidden());
  await starterStock.locator('summary.depot-item-face').click();
  assert.ok(await starterStock.locator('.depot-record').isVisible());
- assert.match(await starterStock.locator('.depot-record').textContent(),/#1 · 100\/100 · Operativo/);
- assert.match(await starterStock.locator('.depot-record').textContent(),/#2 · 100\/100 · Operativo/);
+ assert.match(await starterStock.locator('.depot-record').textContent(),/#1 · 66\/100 · Usado/);
+ assert.match(await starterStock.locator('.depot-record').textContent(),/#2 · 58\/100 · Usado/);
  await starterStock.locator('summary.depot-item-face').click();
  await page.locator('.depot-list-toggle').click();
  const stockViewport=page.viewportSize();

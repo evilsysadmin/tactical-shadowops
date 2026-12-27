@@ -14,7 +14,7 @@
  .kit-pocket[data-empty=true]:not(button){opacity:.55;}
  .kit-weapon{position:relative;display:block;width:100%;height:54px;}
  .kit-weapon>:is(svg,img){position:absolute;inset:0;width:100%;height:100%;object-fit:contain;}
- .kit-weapon[data-art-state=model]>svg{display:none;}
+ .kit-weapon[data-art-state=model]>:not(.depot-rack-cutout){display:none;}
  .kit-status{grid-column:1/-1;margin:0;color:#f0c98a;font-size:.86rem;}.kit-status:empty{display:none;}
  .kit-tray:popover-open{position:fixed;inset:auto;box-sizing:border-box;max-width:min(566px,calc(100vw - 16px));max-height:min(420px,calc(100dvh - 16px));overflow:auto;margin:0;padding:10px 12px 12px;border:9px solid #4a3119;border-radius:3px;background:repeating-linear-gradient(1deg,#0000 0 5px,#0000001f 5px 6px),linear-gradient(#7a5530,#5a3b1f);color:#f7e8c0;box-shadow:0 16px 40px #000d;}
  .kit-tray>strong{display:block;margin-bottom:8px;font:400 1.05rem/1.2 'Depot Marker','Comic Sans MS',cursive;}

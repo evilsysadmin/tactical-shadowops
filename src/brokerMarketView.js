@@ -1,3 +1,4 @@
+import {conditionWanted} from './weaponConditionEffects.js';
 import {tieOf,trustLevel,TRUST_LEVELS,MAX_TRUST} from './brokerTies.js';
 import {BROKERS,brokerOrder,brokerById,brokerWord,brokerOffers,brokerSaleRows} from './brokers.js';
 import {openHeists} from './heist.js';
@@ -65,7 +66,7 @@ export function createBrokerMarket({nexo,getWallet,getChoices,trade,onChange,ope
  function orderNote(wallet,broker){
   const order=brokerOrder(wallet,current);if(!order)return null;
   const note=make('aside','broker-order'),runs=order.left===1?'1 operación':order.left+' operaciones',ready=order.promised&&brokerSaleRows(wallet,current,getChoices()).some(r=>r.order);
-  note.append(make('h4','',order.promised?'Le debéis una':'Busca algo'),make('p','broker-plea',order.plea),make('p','broker-want',order.label+' al '+order.min+' % o más'),make('p','','Paga hasta '+order.upTo+' CR.'+(order.promised?' Os quedan '+runs+'.':' Desde que aceptéis, '+runs+' para traerla.')));
+  note.append(make('h4','',order.promised?'Le debéis una':'Busca algo'),make('p','broker-plea',order.plea),make('p','broker-want',order.label+' · como poco, «'+conditionWanted(order.min).toLowerCase()+'»'),make('p','','Paga hasta '+order.upTo+' CR.'+(order.promised?' Os quedan '+runs+'.':' Desde que aceptéis, '+runs+' para traerla.')));
   const tip=order.promised&&!ready?openHeists(wallet).find(h=>h.broker===current):null,place=tip&&siteName(tip.site);
   if(place){
    const go=button('Ir a quitársela',()=>{dialog.close();goToSite(tip.site);});go.disabled=wallet.issued>wallet.settled;

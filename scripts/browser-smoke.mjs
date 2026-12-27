@@ -884,7 +884,7 @@ try{
  const aimZones=aimPicker.locator('[data-aim-zone]');
  assert.equal(await aimZones.count(),4);
  for(const quote of await aimZones.allTextContents())assert.match(quote,/\d+ %/);
- assert.match(await aimPicker.locator('[data-aim-target]').textContent(),/100 HP · 3\.0 u · Sin cobertura/);
+ assert.match(await aimPicker.locator('[data-aim-target]').textContent(),/100 HP · A 3 casillas · Sin cobertura/);
  // Pointing at the figure measures the shot; only a click fires.
  const figure=await aimPicker.locator('.aim-figure').boundingBox();
  const pointAt=(x,y)=>page.mouse.move(figure.x+figure.width*x,figure.y+figure.height*y);

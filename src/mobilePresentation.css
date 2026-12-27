@@ -439,3 +439,5 @@
  body[data-deployment=deployed] #abort-mission:not([hidden]){min-height:44px}
  body[data-deployment=deployed] .field-frame>#abort-mission:not([hidden]){position:absolute;z-index:3;bottom:5px;left:50%;transform:translateX(-50%);min-width:44px;padding:4px 10px;border-radius:6px;background:#352527ee;font:600 11px/1.2 system-ui;white-space:nowrap;touch-action:manipulation}
 }
+
+#mobile-rotate-hint{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:60;width:max-content;max-width:min(86vw,340px);margin:0;padding:11px 16px;border-left:3px solid #c3a36a;background:#0e1614f2;color:#f1e6cc;font-size:14px;line-height:1.4;box-shadow:0 8px 24px #000a;pointer-events:none}

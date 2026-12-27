@@ -1,3 +1,4 @@
+import {conditionFloor} from './weaponConditionEffects.js';
 import {weaponReferenceValue,starterUnitsSold} from './armoryEconomy.js';
 import {STARTER_WEAPON,isStreetWeapon,weaponDefinition} from './loadout.js';
 import {accessoryDefinition} from './accessoryCatalog.js';
@@ -95,7 +96,7 @@ export function brokerOrder(wallet,id){
  if(tie.order&&weaponDefinition(tie.order.model))return show({...tie.order,promised:true,left:tie.order.due-settled});
  const round=Math.floor((settled+i)/3);if(tie.round===round)return null;
  const draw=k=>nexoDeliveryDraw(round+1,700+i*10+k),[models,range]=broker.wants;
- return show({model:models[Math.floor(draw(0)*models.length)],min:between(range,draw(1)),round,promised:false,left:ORDER_RUNS});
+ return show({model:models[Math.floor(draw(0)*models.length)],min:conditionFloor(between(range,draw(1))),round,promised:false,left:ORDER_RUNS});
 }
 // Always below what the cheapest shelf asks for the same piece.
 const orderPay=(model,condition,refund)=>Math.max(refund,Math.floor(worth(model,condition)*.75));

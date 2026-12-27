@@ -1474,12 +1474,6 @@ body[data-deployment=deployed][data-mode=turns] #bar #pause[data-watched=true]:n
 #loot-dialog [data-loot-take-all]:not(:disabled){background:#354a39;border-color:#a1b99a}
 @media(max-width:420px){#loot-dialog footer{gap:4px}#loot-dialog footer button{font-size:12px;padding-inline:8px;white-space:nowrap}}
 
-#aimed-shot-dialog{width:min(440px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;padding:14px;color:#dbeae0;background:#122229;border:1px solid #618477;border-radius:8px}
-#aimed-shot-dialog header{display:flex;align-items:center;justify-content:space-between;gap:8px}
-#aimed-shot-dialog h2{font-size:17px;margin:0}#aimed-shot-dialog p{font-size:12px;color:#b5cbc1}
-#aimed-shot-dialog [data-aim-zones]{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-#aimed-shot-dialog [data-aim-zone]{display:grid;gap:4px;text-align:left;min-height:54px;padding:8px;white-space:normal}
-#aimed-shot-dialog small{font-size:11px}
 
 /* The front-facing body map is a second destination surface, never a second inventory. */
 .anatomy-storage-targets rect{fill:#14282de8;stroke:#71968a;stroke-width:1;pointer-events:all}
@@ -1488,22 +1482,12 @@ body[data-deployment=deployed][data-mode=turns] #bar #pause[data-watched=true]:n
 .anatomy-storage-targets [data-drop-ready=true] rect{fill:#376e58;stroke:#d2ffe3;stroke-width:2}
 #inventory-container-organizer [data-container-zone][data-drop-allowed=true]{border-color:#90dfbd}
 
-/* Selection is separate from committing the fictional game shot. */
-#aimed-shot-dialog [data-aim-zone][aria-pressed=true]{background:#244a40;border-color:#a1d6ba;box-shadow:inset 0 0 0 1px #a1d6ba}
-#aimed-shot-dialog footer{display:grid;grid-template-columns:1fr;gap:6px;margin-top:12px;border-top:1px solid #405b61;padding-top:8px}
-#aimed-shot-dialog [data-aim-summary]{margin:0;min-height:2.5em;line-height:1.35}
-#aimed-shot-dialog [data-aim-confirm]{min-height:44px;width:100%}
-#aimed-shot-dialog [data-aim-confirm]:not(:disabled){background:#275c50;border-color:#8fd3c4}
 
 /* A completed stage keeps the onward action outside the scrolling report. */
 #report[data-context=campaign] .report-actions #report-campaign-next{flex:2 1 auto;min-height:48px}
 #report[data-context=campaign] .report-actions #report-campaign-next:not([hidden]) ~ #report-missions{flex:1 1 auto;background:#22333a;color:#d4e4e6;border-color:#536969;box-shadow:none}
 
-#aimed-shot-dialog [data-aim-target]{padding:6px 8px;border:1px solid #405b61;border-radius:4px;background:#1a3033;line-height:1.35}
-#aimed-shot-dialog [data-aim-target][data-disrupted=true]{border-color:#d5b66d;color:#f4dca3}
-#aimed-shot-dialog [data-aim-effect]{margin:0;color:#e5c47d;font-size:12px;line-height:1.35}
 
-#aimed-shot-dialog [data-aim-outcomes]{margin:0;color:#c6ddd4;font-size:12px;line-height:1.35;overflow-wrap:anywhere}
 
 svg[hidden]{display:none}
 /* Cinematic captions over the field: deployment and turn hand-over. */
@@ -1567,3 +1551,40 @@ svg[hidden]{display:none}
 .contract-fame[data-fame="redemption"]{border-color:#7fb8a4;color:#c4ddd2}
 
 .briefing-note:empty,#armory-status:empty{display:none}
+
+/* The aimed shot happens on the rival's own figure: light falls on the part
+   under the pointer and its odds stand beside it. */
+#aimed-shot-dialog{width:min(620px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;padding:0;color:#e6e2d4;border:0;border-radius:6px;background:radial-gradient(ellipse 46% 52% at 50% 44%,#4a5450,#1b2326 70%,#0e1417);box-shadow:0 24px 70px #000c}
+#aimed-shot-dialog::backdrop{background:#05090bb8}
+#aimed-shot-dialog header{display:flex;justify-content:space-between;align-items:start;padding:14px 16px 0}
+#aimed-shot-dialog h2{margin:0;font-size:18px;letter-spacing:.02em}
+#aimed-shot-dialog p{margin:0}
+#aimed-shot-dialog [data-aim-target]{margin-top:3px;font-size:13px;color:#b9c0b4}
+#aimed-shot-dialog header button{min-width:36px;min-height:36px;padding:0;font-size:22px;line-height:1;background:none;border:0;color:#cfd3c6}
+#aimed-shot-dialog .aim-stage{position:relative;display:grid;justify-items:center;padding:8px 0 14px}
+#aimed-shot-dialog .aim-figure{position:relative;height:min(400px,52dvh);cursor:crosshair;filter:drop-shadow(0 10px 9px #000a);touch-action:manipulation}
+#aimed-shot-dialog .aim-body,#aimed-shot-dialog .aim-part{position:absolute;inset:0;background-size:100% 100%;pointer-events:none}
+#aimed-shot-dialog .aim-body{filter:brightness(.72) saturate(.75)}
+#aimed-shot-dialog .aim-part{opacity:0;transition:opacity .1s;filter:brightness(1.3) sepia(.45) saturate(2.1) hue-rotate(-18deg)}
+#aimed-shot-dialog .aim-part.lit{opacity:1}
+#aimed-shot-dialog .aim-figure.bare .aim-body{filter:none;border-radius:45% 45% 12% 12%;background:#5b655f}
+#aimed-shot-dialog .aim-figure.bare .aim-part{background:#d9a34e}
+#aimed-shot-dialog [data-aim-zone]{position:absolute;display:flex;align-items:baseline;gap:10px;min-height:40px;padding:4px 2px;background:none;border:0;border-bottom:1px solid #c9c3aa66;border-radius:0;box-shadow:none;color:#d8d5c6;font-size:14px;width:29%;cursor:crosshair}
+#aimed-shot-dialog [data-aim-zone] b{font-size:23px;font-variant-numeric:tabular-nums;color:#f3ead0}
+#aimed-shot-dialog [data-aim-zone=head]{right:4%;top:5%}
+#aimed-shot-dialog [data-aim-zone=torso]{left:4%;top:26%;flex-direction:row-reverse;justify-content:flex-start}
+#aimed-shot-dialog [data-aim-zone=arms]{right:4%;top:41%}
+#aimed-shot-dialog [data-aim-zone=legs]{left:4%;top:68%;flex-direction:row-reverse;justify-content:flex-start}
+#aimed-shot-dialog [data-aim-zone][aria-pressed=true]{color:#fff;border-bottom-color:#f0b65a}
+#aimed-shot-dialog [data-aim-zone][aria-pressed=true] b{color:#ffc766}
+#aimed-shot-dialog [data-aim-zone][aria-disabled=true]{opacity:.5;cursor:not-allowed}
+#aimed-shot-dialog footer{min-height:112px;padding:10px 16px 14px;display:grid;align-content:start;gap:5px;background:#0b1113b0}
+#aimed-shot-dialog [data-aim-summary]{font-size:16px;color:#f3ead0}
+#aimed-shot-dialog [data-aim-effect]{font-size:13px;color:#e7c27a}
+#aimed-shot-dialog [data-aim-caption]{font-size:12px;color:#9ca79f}
+#aimed-shot-dialog .aim-odds{display:flex;height:20px;gap:2px;font-size:11px;line-height:20px}
+#aimed-shot-dialog .aim-odds[hidden]{display:none}
+#aimed-shot-dialog .aim-odds i{flex-basis:0;min-width:0;overflow:hidden;white-space:nowrap;text-align:center;font-style:normal;color:#10171a}
+#aimed-shot-dialog .aim-odds .miss{background:#3a4447;color:#c4cbc3}
+#aimed-shot-dialog .aim-odds .hit{background:#a9b89a}
+#aimed-shot-dialog .aim-odds .crit{background:#efb04f}

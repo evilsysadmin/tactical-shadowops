@@ -21,9 +21,8 @@ import {fieldActorTarget} from './fieldActorTarget.js';
 import {renderTransferControls} from './carriedLootTransferView.js';
 import {createLootDialog} from './lootDialog.js';
 import {weaponDisplaySummary,attackChanceLabel,attackDisplayOutcome,attackBlockLabel,attackMarkerLabel} from './weaponDisplay.js';
-import {AIM_ZONES} from './aimedShot.js';
 import {guardDisrupted} from './guardDisruption.js';
-import {aimTargetReadout,aimEffectReadout,aimOutcomeBreakdown} from './aimTargetReadout.js';
+import {createAimView,figureImage} from './aimView.js';
 import {renderDiscardControls} from './carriedLootDiscard.js';
 import {missionEquipmentUse} from './equipmentUse.js';
 import {reconScope} from './reconnaissance.js';
@@ -508,54 +507,23 @@ function hoverField(x,y,alt=false){
  setFieldCursor(!plan?.ok?'blocked':enemy>=0?'attack':'move');
 }
 const fireMenu=el('fire-menu');
-const aimDialog=document.createElement('dialog');aimDialog.id='aimed-shot-dialog';aimDialog.setAttribute('aria-labelledby','aimed-shot-title');
-aimDialog.innerHTML='<header><h2 id="aimed-shot-title">Disparo localizado</h2><form method="dialog"><button aria-label="Cancelar apuntado">Cerrar</button></form></header><p data-aim-caption></p><p data-aim-target role="status"></p><div data-aim-zones role="group" aria-label="Zona de impacto"></div><footer><p data-aim-summary role="status"></p><p data-aim-outcomes hidden></p><p data-aim-effect hidden></p><button type="button" data-aim-confirm disabled>Confirmar disparo</button></footer>';
+const aimView=createAimView(),aimDialog=aimView.dialog;
 document.body.append(aimDialog);
 aimDialog.addEventListener('close',focusGame);
+// The rival exactly as drawn on the field, seen from the front.
+function rivalFigure(target){
+ const front=Math.PI/2,pose=crewGuardPose(target.profile?.id,front,idleSheets,{look:crewLook(sim.state.guards,target)})??directionalIdlePose('guard',{frame:'idle',size:0},front,idleSheets,target.profile?.id);
+ const frame=pose&&premiumScene?.textures.getFrame(pose.texture,pose.frame);
+ return frame?figureImage(frame.source.image,{x:frame.cutX,y:frame.cutY,w:frame.cutWidth,h:frame.cutHeight}):null;
+}
 function openAimedShot(enemy){
  const a=sim.selection()[0],target=sim.state.guards[enemy];
  if(!a||!target||!squadObservesGuard(sim,target))return;
- const initialSim=sim,selected=sim.state.selected,unknown=isUnidentifiedSlot(a.loadout.slots[a.loadout.activeSlot]);
- const caption=aimDialog.querySelector('[data-aim-caption]'),list=aimDialog.querySelector('[data-aim-zones]'),summary=aimDialog.querySelector('[data-aim-summary]'),confirm=aimDialog.querySelector('[data-aim-confirm]');
- const targetReadout=aimDialog.querySelector('[data-aim-target]'),effect=aimDialog.querySelector('[data-aim-effect]'),outcomes=aimDialog.querySelector('[data-aim-outcomes]');
- let selectedZone=null;
+ const initialSim=sim,selected=sim.state.selected,slot=a.loadout.slots[a.loadout.activeSlot];
  const validTarget=()=>sim===initialSim&&sim.state.selected===selected&&sim.state.guards[enemy]===target&&squadObservesGuard(sim,target);
- caption.textContent=a.name+' · '+equipmentSlotLabel(a.loadout.slots[a.loadout.activeSlot])+' · Puntería '+a.skills.marksmanship+' · '+a.ap+' AP disponibles';
- function quote(zone){return validTarget()?sim.previewAimedAttack(enemy,zone):null;}
- function renderSelection(){
-  const plan=selectedZone?quote(selectedZone):null;
-  const targetPlan=plan??quote('torso'),disrupted=validTarget()&&guardDisrupted(target,sim.state.turn?.round);
-  targetReadout.textContent=aimTargetReadout(targetPlan,disrupted);
-  targetReadout.dataset.disrupted=String(disrupted);
-  effect.textContent=aimEffectReadout(plan,{unknown,disrupted});
-  effect.hidden=!effect.textContent;
-  const breakdown=aimOutcomeBreakdown(plan,{unknown});
-  outcomes.hidden=!breakdown;
-  outcomes.textContent=breakdown?'Resultados posibles: '+breakdown.miss+'% fallo · '+breakdown.normal+'% normal · '+breakdown.critical+'% crítico':'';
-  for(const button of list.querySelectorAll('[data-aim-zone]'))button.setAttribute('aria-pressed',String(button.dataset.aimZone===selectedZone));
-  confirm.disabled=!plan?.ok;
-  if(!selectedZone){summary.textContent='Elige una zona antes de confirmar.';return;}
-  if(!plan?.ok){summary.textContent='Disparo no disponible · '+attackBlockLabel(plan?.reason);return;}
-  const outcome=unknown?'Daño desconocido':Math.min(plan.hp,plan.normalDamage)+' daño normal · '+Math.min(plan.hp,plan.criticalDamage)+' si es crítico';
-  summary.textContent=plan.label+' · '+outcome+' · '+(plan.available-plan.ap)+' AP restantes · 1 bala';
- }
- list.replaceChildren(...AIM_ZONES.map(zone=>{
-  const plan=quote(zone.id),button=document.createElement('button');
-  button.type='button';button.dataset.aimZone=zone.id;button.disabled=!plan?.ok;button.setAttribute('aria-pressed','false');
-  const title=document.createElement('strong');title.textContent=zone.label;
-  const detail=document.createElement('small');detail.textContent=plan?(unknown?'Acierto y daño desconocidos':plan.hitChance+'% acierto · '+plan.criticalChance+'% crítico si acierta')+' · '+plan.ap+' AP'+(!plan.ok?' · '+attackBlockLabel(plan.reason):''):'No disponible';
-  button.append(title,detail);
-  button.onclick=()=>{selectedZone=zone.id;renderSelection();};
-  return button;
- }));
- confirm.onclick=()=>{
-  const plan=selectedZone?quote(selectedZone):null;
-  if(!plan?.ok){renderSelection();return;}
-  const ok=sim.aimedAttack(enemy,selectedZone);
-  if(ok){confirm.disabled=true;aimDialog.close();tone(480);sync();}
-  else{renderSelection();tone(125);}
- };
- renderSelection();aimDialog.showModal();
+ aimView.open({art:rivalFigure(target),caption:a.name+' · '+equipmentSlotLabel(slot),unknown:isUnidentifiedSlot(slot),disrupted:guardDisrupted(target,sim.state.turn?.round),
+  quote:zone=>validTarget()?sim.previewAimedAttack(enemy,zone):null,
+  fire:zone=>{const ok=validTarget()&&sim.aimedAttack(enemy,zone);tone(ok?480:125);if(ok)sync();return ok;}});
 }
 const touchPhone=window.matchMedia(PHONE_QUERY),touchOrders=createTouchOrderMode();
 const touchOrderButton=document.createElement('button');touchOrderButton.type='button';touchOrderButton.id='touch-orders';touchOrderButton.className='action';touchOrderButton.hidden=true;

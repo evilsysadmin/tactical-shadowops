@@ -39,7 +39,7 @@ export function createDirectionalArtMetrics(budgetBytes=DIRECTIONAL_ART_BUDGET,n
  };
  return {
   request(key,kind){
-   if(!groups.includes(kind)||records.has(key))return;
+   if(!groups.includes(kind)||records.has(key)&&records.get(key).status!=='failed')return;
    records.set(key,{kind,status:'pending',started:now()});notify();
   },
   loaded(key,width,height){transition(key,{status:'loaded',width,height});},

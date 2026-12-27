@@ -2082,19 +2082,24 @@ try{
   assert.equal(await stockPage.locator('[data-supply-item="9mm-standard"]').count(),0,'sold-out owned lots leave the physical shelf');
   const liveOptic=stockPage.locator('[data-supply-group="accessories"] [data-supply-item="optic"]');
   assert.match(await liveOptic.textContent(),/×1/,'only the retained accessory appears');
-  await liveOptic.click();
-  const opticRecord=stockPage.locator('#depot-shelf-accessories [data-stock-item="optic"] details');
-  assert.equal(await opticRecord.getAttribute('open'),'');
-  assert.ok(await opticRecord.locator('summary').evaluate(node=>node===document.activeElement));
+  // A click on a hanging part mounts it on the weapon lying on the bench.
+  const mounted=stockPage.locator('.depot-bench-mounted'),carrier=stockPage.locator('.depot-carrier[aria-pressed="true"]');
+  assert.equal(await carrier.count(),1,'the bench says who carries the weapon');
+  await liveOptic.click();await mounted.waitFor({state:'visible'});
+  assert.equal(await liveOptic.getAttribute('data-mount'),'unchanged');
   await capture(stockPage,{path:'artifacts/squad-depot-live-supplies.png'});
+  await mounted.click();await mounted.waitFor({state:'detached'});
+  // The only copy moves between weapons, never onto two at once.
+  const firstOwner=await carrier.getAttribute('data-carrier');
+  await liveOptic.click();await mounted.waitFor({state:'visible'});
+  const benched=await stockPage.locator('.depot-bench').getAttribute('data-bench-serial');
+  await stockPage.locator('.depot-live-rack .depot-rack-unit[data-rack-serial]:not([data-rack-serial="'+benched+'"])').first().click();
+  await stockPage.waitForFunction(old=>document.querySelector('.depot-bench').dataset.benchSerial!==old,benched);
+  assert.notEqual(await carrier.getAttribute('data-carrier'),firstOwner);
+  assert.equal(await liveOptic.getAttribute('data-mount'),'stock');await liveOptic.click();assert.equal(await mounted.count(),0);
   await stockPage.getByRole('button',{name:'Cerrar almacén'}).click();
   if(!await stockPage.locator('#free-operations').evaluate(e=>e.open))await stockPage.locator('#free-operations > summary').click();await stockPage.locator('#open-briefing').click();await prepare(stockPage);await stockPage.locator('#briefing-0').click();
-  await stockPage.locator('#armory-accessories > summary').click();
-  const assign=stockPage.locator('[data-assign-accessory="optic"]'),remove=stockPage.locator('[data-assign-accessory="none"]');
-  await assign.click();assert.ok(await assign.isDisabled());
-  await stockPage.getByRole('button',{name:'Cerrar ficha'}).click();await prepare(stockPage);await stockPage.locator('#briefing-1').click();assert.ok(await assign.isDisabled());assert.match(await assign.textContent(),/Sin unidades libres/);
-  await stockPage.getByRole('button',{name:'Cerrar ficha'}).click();await prepare(stockPage);await stockPage.locator('#briefing-0').click();await remove.click();
-  await stockPage.getByRole('button',{name:'Cerrar ficha'}).click();await prepare(stockPage);await stockPage.locator('#briefing-1').click();await assign.click();assert.ok(await assign.isDisabled());
+  assert.ok(await stockPage.locator('#armory-accessories').isHidden(),'parts are mounted on the warehouse bench');
   await stockPage.getByRole('button',{name:'Cerrar ficha'}).click();await prepare(stockPage);await stockPage.locator('#open-fixer-market').click();await stockPage.locator('button[data-nexo-counter="accessories"]').click();assert.ok(await accessorySell.isDisabled());
   assert.ok(await stockPage.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   await stockPage.getByRole('button',{name:'Cerrar mercado'}).click();

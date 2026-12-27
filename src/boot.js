@@ -6,6 +6,8 @@ import './mainMenu.css';
 import './magazineLoader.css';
 import './weaponCard.css';
 import './orderCard.css';
+import './hubGear.css';
+import {mountHubGear} from './hubGear.js';
 import {mountReleaseNotice} from './releaseNotice.js';
 import {mountMobilePresentation} from './mobilePresentation.js';
 import {configureGameStorage} from './accountStorage.js';
@@ -46,7 +48,7 @@ function blocked(reason='session-unclassified'){
  const diagnostic=document.createElement('small');diagnostic.textContent='Diagnóstico: '+reason;
  panel.append(heading,note,diagnostic,retry,login);document.documentElement.append(panel);
 }
-function ready(managed=false){if(accessBlocked)return;document.body.style.visibility='';document.body.inert=false;document.documentElement.dataset.tacticalReady='true';mountMobilePresentation();stopReleaseNotice=mountReleaseNotice(import.meta.env.VITE_SOURCE_SHA,document,window,{managed});}
+function ready(managed=false){if(accessBlocked)return;document.body.style.visibility='';document.body.inert=false;document.documentElement.dataset.tacticalReady='true';mountMobilePresentation();mountHubGear();stopReleaseNotice=mountReleaseNotice(import.meta.env.VITE_SOURCE_SHA,document,window,{managed});}
 async function boot(){
  if(location.hostname!==STAGING_HOST){configureGameStorage(local(),null);await import('./main.js');ready();return;}
  const client=createSessionClient({onExpiredRead:error=>recordDiagnostic(sessionErrorCode(error))});

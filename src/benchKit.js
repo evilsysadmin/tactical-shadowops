@@ -26,13 +26,13 @@ export function mountOnWeapon(sim,wallet,serial,id){
 // Hands one exact weapon to an operative. A long gun goes in front and a pistol
 // to the hip; whoever loses it takes what it replaced, their own pistol or a
 // spare. Everything happens or nothing does.
-export function giveWeapon(sim,wallet,index,serial){
+export function giveWeapon(sim,wallet,index,serial,want=null){
  const agents=sim.state.agents,taker=agents[index],units=new Map((wallet?.weaponInstances?.items??[]).map(i=>[i.serial,i]));
  const weapon=weaponDefinition(units.get(serial)?.model);
  if(!sim.canConfigureArmory())return {ok:false,reason:'sealed'};
  if(!taker||!weapon)return {ok:false,reason:'unknown'};
  const before=bindings(sim,wallet);if(!before.ok)return {ok:false,reason:before.reason};
- const holder=weaponHolder(sim,wallet,serial);if(holder?.index===index)return {ok:false,reason:'unchanged'};
+ const holder=weaponHolder(sim,wallet,serial);if(holder?.index===index&&(!want||want===holder.key))return {ok:false,reason:'unchanged'};
  const saved=agents.map(a=>({slots:structuredClone(a.loadout.slots),active:a.loadout.activeSlot}));
  const undo=reason=>{agents.forEach((a,i)=>{Object.assign(a.loadout.slots,saved[i].slots);a.loadout.activeSlot=saved[i].active;});return {ok:false,reason};};
  // Pin what everyone already carries, so nothing else changes hands.
@@ -44,7 +44,8 @@ export function giveWeapon(sim,wallet,index,serial){
   slots[key].preferredSerial=next;if(slots[key].accessory)delete slots[key].accessory;return true;
  };
  const long=id=>!!id&&weaponDefinition(id)?.category!=='pistols';
- const held=carried(),key=weapon.category==='pistols'&&long(taker.loadout.slots.primary.weapon)?'secondary':'primary';
+ const held=carried(),hip=weapon.category==='pistols'&&long(taker.loadout.slots.primary.weapon),key=want??(hip?'secondary':'primary');
+ if(!SLOTS.includes(key)||key==='secondary'&&!hip)return {ok:false,reason:'slot'};
  if(holder?.key==='secondary'){const g=agents[holder.index].loadout;g.slots.secondary={weapon:null,magazine:0,reserve:0};g.activeSlot='primary';}
  if(!place(index,key,serial))return undo('slot');
  if(holder?.key==='primary'){
@@ -57,4 +58,13 @@ export function giveWeapon(sim,wallet,index,serial){
  }
  if(!bindings(sim,wallet).ok)return undo('stock');
  return {ok:true,reason:null,key,previous:holder};
+}
+// Back on the shelf. Nobody goes out empty-handed, so only the second gun can.
+export function stowWeapon(sim,wallet,index,key){
+ const loadout=sim.state.agents[index]?.loadout;
+ if(!sim.canConfigureArmory())return {ok:false,reason:'sealed'};
+ if(key!=='secondary'||!loadout?.slots.secondary.weapon)return {ok:false,reason:'last-weapon'};
+ const before=bindings(sim,wallet);if(!before.ok)return {ok:false,reason:before.reason};
+ for(const a of sim.state.agents)for(const k of SLOTS){const pinned=before.assignments[a.name]?.[k];if(a.loadout.slots[k].weapon&&pinned)a.loadout.slots[k].preferredSerial=pinned;}
+ loadout.slots.secondary={weapon:null,magazine:0,reserve:0};loadout.activeSlot='primary';return {ok:true,reason:null};
 }

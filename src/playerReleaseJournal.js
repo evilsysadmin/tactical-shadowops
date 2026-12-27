@@ -1,6 +1,7 @@
 // Curated newest-first journal. Add a stable ID for each player-facing PR.
 // Reuse the ID only for the same change; never copy raw commit messages.
 export const PLAYER_RELEASE_JOURNAL=Object.freeze([
+ {id:'loadout-board',kind:'new',text:'Prepara la carga a mano: coge un arma, chaleco o accesorio del almacén y haz clic donde quieres ponerlo.'},
  {id:'one-screen',kind:'improvement',text:'Mercado, encargos, mesa, personal y preparación caben enteros en ventanas de portátil, y la munición se elige por calibre.'},
  {id:'loot-floor',kind:'improvement',text:'Al registrar un cuerpo ves sus cosas por el suelo, a la luz de la linterna. Pincha cada una para llevártela.'},
  {id:'squad-tags',kind:'improvement',text:'En misión, cada operativo lleva su retrato, su salud y sus puntos de acción a la vista en una placa junto al mapa.'},
@@ -12,5 +13,4 @@ export const PLAYER_RELEASE_JOURNAL=Object.freeze([
  {id:'service-file',kind:'improvement',text:'La ficha de cada operativo es ahora un expediente: foto, sello de rango, aptitudes que mejoras ahí mismo, ventajas y condecoraciones.'},
  {id:'worn-damage',kind:'improvement',text:'Un arma deteriorada enseña su daño original tachado y, al lado, el que hace de verdad. La reserva de armas está en la caja junto a la puerta.'},
  {id:'vest-rail',kind:'new',text:'Los chalecos cuelgan en el almacén: pincha uno para ver cómo está, ponérselo a quien quieras o repararlo.'},
- {id:'hired-faces',kind:'new',text:'Marea, Lince, Bruma, Sable, Brick y Lumen tienen por fin cara y figura propias, en su ficha y en el mapa.'},
 ]);

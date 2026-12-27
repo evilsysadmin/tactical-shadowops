@@ -1,0 +1,52 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {makeSim,MAP} from '../src/sim.js';
+import {initializeWeaponInstances} from '../src/weaponInstances.js';
+import {restoreFiniteDeployment,captureDeployment} from '../src/deploymentLoadout.js';
+import {weaponHolder,mountPlan,mountOnWeapon,giveWeapon} from '../src/benchKit.js';
+
+function setup(weapons,choices,accessories={}){
+ const sim=makeSim(MAP,{mode:'turns'});sim.standby?.();
+ const wallet={issued:0,settled:0,starterUnitsSold:2,ownedWeapons:Object.keys(weapons),ownedAccessories:Object.keys(accessories),equipmentUnits:{weapons,accessories},weaponInstances:initializeWeaponInstances(weapons).ledger};
+ restoreFiniteDeployment(sim,choices,wallet);
+ return {sim,wallet,serial:model=>wallet.weaponInstances.items.find(i=>i.model===model).serial};
+}
+const held=sim=>sim.state.agents.map(a=>[a.loadout.slots.primary.weapon,a.loadout.slots.secondary.weapon]);
+const clean=(sim,wallet)=>{const serials=wallet.weaponInstances.items.map(i=>weaponHolder(sim,wallet,i.serial)).filter(Boolean).map(h=>h.name+h.key);assert.equal(new Set(serials).size,serials.length);};
+
+test('a free long gun goes in front and the pistol moves to the hip',()=>{
+ const {sim,wallet,serial}=setup({mp5:1,usp:1,p226:1},{Vega:{primary:'usp'},Echo:{primary:'p226'}});
+ assert.equal(weaponHolder(sim,wallet,serial('mp5')),null);
+ assert.equal(giveWeapon(sim,wallet,0,serial('mp5')).ok,true);
+ assert.deepEqual(held(sim),[['mp5','usp'],['p226',null]]);
+ assert.equal(weaponHolder(sim,wallet,serial('mp5')).name,'Vega');clean(sim,wallet);
+ assert.equal(giveWeapon(sim,wallet,0,serial('mp5')).reason,'unchanged');
+});
+test('taking a companion weapon swaps it for the one it replaces',()=>{
+ const {sim,wallet,serial}=setup({usp:1,p226:1},{Vega:{primary:'usp'},Echo:{primary:'p226'}});
+ assert.equal(giveWeapon(sim,wallet,0,serial('p226')).ok,true);
+ assert.deepEqual(held(sim),[['p226',null],['usp',null]]);clean(sim,wallet);
+});
+test('nobody is ever left empty-handed',()=>{
+ const {sim,wallet,serial}=setup({mp5:1,usp:1},{Vega:{primary:'usp'},Echo:{primary:'mp5'}});
+ const before=JSON.stringify(captureDeployment(sim));
+ // Vega would keep both guns, so the change is refused as a whole.
+ assert.equal(giveWeapon(sim,wallet,0,serial('mp5')).reason,'last-weapon');
+ assert.equal(JSON.stringify(captureDeployment(sim)),before);
+});
+test('whoever hands over a long gun falls back on their own pistol',()=>{
+ const {sim,wallet,serial}=setup({mp5:1,usp:1,p226:1},{Vega:{primary:'usp'},Echo:{primary:'mp5',secondary:'p226'}});
+ assert.equal(giveWeapon(sim,wallet,0,serial('mp5')).ok,true);
+ assert.deepEqual(held(sim),[['mp5','usp'],['p226',null]]);clean(sim,wallet);
+});
+test('a mounted part follows the exact weapon and can be taken off',()=>{
+ const {sim,wallet,serial}=setup({usp:2,mp5:1},{Vega:{primary:'usp'},Echo:{primary:'usp'}},{optic:1});
+ const mine=wallet.weaponInstances.items.find(i=>i.model==='usp'&&weaponHolder(sim,wallet,i.serial)?.name==='Vega').serial;
+ const other=wallet.weaponInstances.items.find(i=>i.model==='usp'&&i.serial!==mine).serial;
+ assert.equal(mountPlan(sim,wallet,serial('mp5'),'optic').reason,'unassigned');
+ assert.equal(mountOnWeapon(sim,wallet,mine,'optic').ok,true);
+ assert.equal(weaponHolder(sim,wallet,mine).accessory,'optic');
+ assert.equal(mountPlan(sim,wallet,other,'optic').reason,'stock');
+ assert.equal(mountOnWeapon(sim,wallet,mine,null).ok,true);
+ assert.equal(mountPlan(sim,wallet,other,'optic').ok,true);
+});

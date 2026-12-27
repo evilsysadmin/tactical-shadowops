@@ -731,7 +731,19 @@ function openSupplyItem(container,groupId,itemId){
  details.open=true;details.scrollIntoView({block:'nearest'});
  details.querySelector('summary')?.focus({preventScroll:true});
 }
-function renderSupplyTags(room,container,group){
+// Which part can go on the weapon lying on the bench, said on the part itself.
+function refreshMounts(container,unit,options){
+ const kit=options.kit;if(!kit)return;
+ for(const button of container.querySelectorAll('[data-supply-group=accessories] .depot-supply-tag')){
+  const id=button.dataset.supplyItem,plan=unit?kit.plan(unit.serial,id):{ok:false,reason:'none'},name=ACCESSORIES.find(a=>a.id===id)?.name??id;
+  button.dataset.mount=plan.ok?'ready':plan.reason;
+  button.title=name+': '+accessoryEffects(id).map(e=>e.text).join(' · ')+(MOUNT_REASONS[plan.reason]?' — '+MOUNT_REASONS[plan.reason]:'');
+  button.setAttribute('aria-label',(plan.ok?'Montar ':'')+name+' · '+button.querySelector('strong').textContent+(MOUNT_REASONS[plan.reason]?' · '+MOUNT_REASONS[plan.reason]:''));
+ }
+}
+const GIVE_REASONS={'last-weapon':'Su compañero se quedaría sin arma',slot:'No le cabe otra arma así',sealed:'Operación en curso'};
+const MOUNT_REASONS={unassigned:'Dale antes el arma a alguien',stock:'Está montado en otra arma',unfit:'No encaja en una escopeta',unchanged:'Ya está montado',sealed:'Operación en curso'};
+function renderSupplyTags(room,container,group,mount=null){
  if(!group)return;
  const tags=stockNode('div','depot-supply-tags');tags.dataset.supplyGroup=group.id;
  tags.setAttribute('role','group');tags.setAttribute('aria-label',ROOM_LABELS[group.id]+' · existencias');
@@ -748,7 +760,7 @@ function renderSupplyTags(room,container,group){
   const picture=stockNode('img','depot-supply-picture');picture.alt='';picture.decoding='async';
   if(Object.hasOwn(SUPPLY_ART,item.id))pictureWithRetry(picture,'/art/depot/'+SUPPLY_ART[item.id]+'.webp',()=>{button.dataset.artMissing='true';});else button.dataset.artMissing='true';
   button.append(picture,stockNode('span','',SUPPLY_TAG_LABELS[item.id]??item.name),stockNode('strong','','×'+item.quantity));
-  button.onclick=()=>openSupplyItem(container,group.id,item.id);
+  button.onclick=()=>{if(!mount?.(item.id))openSupplyItem(container,group.id,item.id);};
   tags.append(button);
  }
  room.append(tags);
@@ -770,13 +782,25 @@ function renderDepotRoom(container,groups,options,wallet){
  const {reserve,editor,controls}=renderLiveRack(room,container,groups.find(group=>group.id==='weapons'),options,wallet);
  mountRackMaterials(room,reserve);
  // Ammunition stands on its shelf as crates; accessories hang from the pegboard.
- renderSupplyTags(room,container,groups.find(group=>group.id==='accessories'));
+ const kit=options.kit,onBench=()=>rackDisplayUnits(groups.find(group=>group.id==='weapons')).find(unit=>String(unit.serial)===container.dataset.benchSerial);
+ const tell=(text)=>{const status=container.querySelector('.depot-rack-notice');if(status)status.textContent=text;};
+ // Laid out narrow there is no bench, and a part only opens its own sheet.
+ const canMount=()=>kit&&container.querySelector('.depot-bench')?.getClientRects().length>0;
+ const mount=(unit,id)=>{const done=options.kit.mount(unit.serial,id);if(done.ok)tell(id?'Montado':'Desmontado');return done;};
+ renderSupplyTags(room,container,groups.find(group=>group.id==='accessories'),id=>{
+  const unit=onBench();if(!unit||!canMount())return false;
+  const plan=mount(unit,id);if(!plan.ok&&MOUNT_REASONS[plan.reason])tell(MOUNT_REASONS[plan.reason]);
+  return plan.ok||!!MOUNT_REASONS[plan.reason];
+ });
  const notice=stockNode('p','depot-rack-notice');notice.setAttribute('role','status');
  const scene=stockNode('div','depot-rack-scene');
  const glance=renderAmmoGlance(ammoGlance(wallet?.ammoStock,rackDisplayUnits(groups.find(group=>group.id==='weapons'))),id=>openSupplyItem(container,'ammo',id));
  const armory=groups.find(group=>group.id==='weapons'),binding=unit=>armory?.confirmedAssignments?.get(unit.serial);
  const {bench,lay}=renderDepotBench(container,rackDisplayUnits(armory),{wallet,label:unit=>rackUnitLabel(unit,binding(unit)),
-  inspect:unit=>inspectRackUnit(container,unit),actions:(unit,anchor,event)=>showUnitMenu(container,unit,binding(unit),anchor,event,'main',wallet,options)});
+  inspect:unit=>inspectRackUnit(container,unit),actions:(unit,anchor,event)=>showUnitMenu(container,unit,binding(unit),anchor,event,'main',wallet,options),
+  onLay:unit=>refreshMounts(room,unit,options),
+  kit:kit&&{...kit,partArt:id=>{if(!Object.hasOwn(SUPPLY_ART,id))return null;const img=stockNode('img');img.alt='';return pictureWithRetry(img,'/art/depot/'+SUPPLY_ART[id]+'.webp',()=>img.remove());},mount,
+   give:(unit,index)=>{const done=kit.give(unit.serial,index);tell(done.ok?kit.names[index]+' la lleva':GIVE_REASONS[done.reason]??'No se puede cambiar ahora');}}});
  container.layOnBench=lay;
  scene.append(room,notice,bench,glance,controls,editor);linkCalibers(scene);
  container.append(scene,reserve);markBenched(container);

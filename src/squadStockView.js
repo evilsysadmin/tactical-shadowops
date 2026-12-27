@@ -128,63 +128,62 @@ function renderPerformanceHeading(label,caliber){
 function renderFireModes(modes){
  return stockNode('p','depot-fire-modes','Modos de disparo · '+modes.join(' · '));
 }
-function renderReferenceFacts(unit){
+// What one rarely needs waits behind a tag tied to the card: hover, focus or
+// tap to read it. Nothing here takes room until it is asked for.
+function weaponNote(id,label,...content){
+ const cell=stockNode('div','weapon-note-cell'),tag=stockNode('button','weapon-note-tag',label),note=stockNode('div','weapon-note');
+ cell.dataset.note=id;tag.type='button';tag.setAttribute('aria-expanded','false');note.append(...content);
+ const show=open=>tag.setAttribute('aria-expanded',String(open));
+ tag.onclick=()=>show(tag.getAttribute('aria-expanded')!=='true');cell.onmouseleave=tag.onblur=()=>show(false);
+ cell.append(tag,note);return cell;
+}
+function factList(rows){
+ const list=stockNode('dl','weapon-note-list');
+ for(const [label,value,good] of rows){const row=stockNode('div');if(good!==undefined&&good!==null)row.dataset.good=String(good);row.append(stockNode('dt','',label),stockNode('dd','',String(value)));list.append(row);}
+ return list;
+}
+function referenceNote(unit){
  const facts=weaponReferenceDetails(unit?.model);if(!facts)return null;
- const section=stockNode('section','depot-reference-facts');
- section.setAttribute('aria-label','Datos de referencia del arma');
- const grid=stockNode('dl','depot-facts-grid');
- for(const [label,value] of [['Calibre',facts.caliber],['Longitud',facts.length],['Peso',facts.weight],['Fabricación',facts.manufactured]]){
-  const cell=stockNode('div','depot-facts-cell');cell.append(stockNode('dt','',label),stockNode('dd','',value));grid.append(cell);
- }
- const detail=facts.variant?'Referencia: '+facts.variant+(facts.introduced?' · introducida en '+facts.introduced:'')+'. Medidas aproximadas; pueden variar.':'Medidas y fecha de este ejemplar sin datos.';
- section.append(stockNode('h4','depot-facts-heading','Ficha técnica'),grid,stockNode('small','depot-facts-note',detail));return section;
+ const known=[['Calibre',facts.caliber],['Longitud',facts.length],['Peso',facts.weight],['Variante',facts.variant],['Introducida',facts.introduced]].filter(([,v])=>v&&!/^Desconocid/.test(v));
+ return weaponNote('reference','Ficha técnica',factList(known));
+}
+function factCells(rows){
+ const metrics=stockNode('dl','depot-facts-grid');
+ for(const [label,value,fact] of rows){const cell=stockNode('div','depot-facts-cell'),dd=stockNode('dd','',String(value));if(fact)cell.dataset.fact=fact;cell.append(stockNode('dt','',label),dd);metrics.append(cell);}
+ return metrics;
 }
 function renderRackFacts(unit,wallet){
  const facts=rackInspectionFacts(unit,wallet);
- const panel=stockNode('div','depot-rack-facts');
+ const panel=stockNode('div','depot-rack-facts'),notes=stockNode('div','weapon-notes');
  if(!facts){
   const catalogue=rackCatalogueFacts(unit);
   if(!catalogue){panel.append(stockNode('small','depot-facts-note','Sin identificar · estadísticas e historial no disponibles.'));return panel;}
-  const metrics=stockNode('dl','depot-facts-grid');metrics.dataset.catalogue='true';
-  for(const [label,value,unknown] of [['Conservación','?',true],['Daño','?',true],['Alcance óptimo',String(catalogue.range).replace('.',',')+' cas.'],['Capacidad',catalogue.capacity]]){
-   const cell=stockNode('div','depot-facts-cell');const dd=stockNode('dd','',String(value));if(unknown)dd.dataset.unknown='true';
-   cell.append(stockNode('dt','',label),dd);metrics.append(cell);
-  }
-  const parts=stockNode('section','depot-parts');parts.setAttribute('aria-label','Piezas de la unidad');
-  const head=stockNode('header','depot-parts-head');head.dataset.unknown='true';head.append(stockNode('strong','','Piezas'),stockNode('span','depot-parts-summary','Sin analizar'));parts.append(head);
-  panel.append(renderPerformanceHeading('Rendimiento · catálogo',catalogue.caliber),metrics,renderFireModes(catalogue.modes));const reference=renderReferenceFacts(unit);if(reference)panel.append(reference);
-  panel.append(parts,stockNode('small','depot-facts-note','Alcance y capacidad · valores de catálogo'),stockNode('small','depot-facts-note','Sin analizar · daño, conservación, piezas e historial se conocen al analizarla en el NEXO.'));
+  const metrics=factCells([['Conservación','?','condition'],['Daño','?','damage'],['Alcance óptimo',String(catalogue.range).replace('.',',')+' cas.'],['Capacidad',catalogue.capacity]]);metrics.dataset.catalogue='true';
+  for(const dd of metrics.querySelectorAll?.('[data-fact] dd')??[])dd.dataset.unknown='true';
+  const reference=referenceNote(unit);if(reference)notes.append(reference);
+  panel.append(renderPerformanceHeading('Rendimiento · catálogo',catalogue.caliber),metrics,renderFireModes(catalogue.modes),stockNode('small','depot-facts-note','Sin analizar · daño, conservación, piezas e historial se conocen al analizarla en el NEXO.'),notes);
   return panel;
  }
- const metrics=stockNode('dl','depot-facts-grid');
  const shift=(n,unit='')=>n?' ('+(n>0?'+':'−')+String(Math.abs(n)).replace('.',',')+unit+')':'';
- for(const [label,value,key] of [['Conservación',facts.condition+'/100'],['Daño',facts.damage+shift(facts.deltas.damage),'damage'],['Alcance óptimo',String(facts.range).replace('.',',')+' cas.'+shift(facts.deltas.range),'range'],['Capacidad',facts.capacity+shift(facts.deltas.capacity),'capacity'],['Manejo',facts.handling+'/100']]){
-  const cell=stockNode('div','depot-facts-cell');const dd=stockNode('dd','',String(value));
-  if(key&&facts.deltas[key])dd.dataset.shift=facts.deltas[key]>0?'up':'down';
+ const metrics=factCells([['Conservación',facts.condition+'/100','condition'],['Daño',facts.damage+shift(facts.deltas.damage),'damage'],['Alcance óptimo',String(facts.range).replace('.',',')+' cas.'+shift(facts.deltas.range),'range'],['Capacidad',facts.capacity+shift(facts.deltas.capacity),'capacity'],['Manejo',facts.handling+'/100','handling']]);
+ for(const cell of metrics.children){
+  const key=cell.dataset.fact,dd=cell.children[1];
+  if(facts.deltas[key])dd.dataset.shift=facts.deltas[key]>0?'up':'down';
   if(key==='damage')dd.replaceChildren(damageFigure(facts.damage,facts.condition),shift(facts.deltas.damage));
-  cell.append(stockNode('dt','',label),dd);metrics.append(cell);
  }
- const sheet=weaponPartsSheet(unit),quirks=stockNode('section','depot-parts');quirks.setAttribute('aria-label','Piezas de la unidad');
+ const sheet=weaponPartsSheet(unit),reference=referenceNote(unit);
  if(sheet){
-  const head=stockNode('header','depot-parts-head');head.append(stockNode('strong','','Piezas'),stockNode('span','depot-parts-summary',sheet.summary));if(sheet.allStock)head.dataset.stock='true';
-  const list=stockNode('dl','depot-parts-list');
-  for(const row of sheet.rows){const item=stockNode('div','depot-part');item.dataset.part=row.part;if(!row.stock)item.dataset.good=row.good===null?'cosmetic':String(row.good);
-   item.append(stockNode('dt','',row.label),stockNode('dd','',row.state+(row.effect&&row.effect!=='Estético'?' · '+row.effect:'')));list.append(item);}
-  quirks.append(head,list);
+  const parts=weaponNote('parts','Piezas',factList(sheet.rows.map(r=>[r.label,r.state+(r.effect&&r.effect!=='Estético'?' · '+r.effect:''),r.stock?null:r.good===null?'cosmetic':r.good])));
+  if(!sheet.allStock)parts.children[0].append(stockNode('b','',String(sheet.rows.filter(r=>!r.stock).length)));
+  parts.children[0].setAttribute('aria-label','Piezas · '+sheet.summary);notes.append(parts);
  }
- panel.append(renderPerformanceHeading('Rendimiento',facts.caliber),metrics,renderFireModes(facts.modes),quirks);
- const more=stockNode('details','depot-more');more.append(stockNode('summary','','Ficha técnica e historial'));
- const reference=renderReferenceFacts(unit);if(reference)more.append(reference);
- const configuration=rackConfigurationLabel(unit);
- if(configuration)more.append(stockNode('small','depot-facts-note depot-configuration-note',configuration));
- if(facts.service){
-  const service=stockNode('dl','depot-facts-grid');
-  for(const [label,value] of [['Operaciones',facts.service.deployments],['Extracciones',facts.service.successes],['Usos',facts.service.uses],['Última operación','#'+facts.service.lastRun]]){
-   const cell=stockNode('div','depot-facts-cell');cell.append(stockNode('dt','',label),stockNode('dd','',String(value)));service.append(cell);
-  }
-  more.append(service);
- }else more.append(stockNode('small','depot-facts-note','Sin historial de servicio registrado.'));
- panel.append(more);
+ if(reference)notes.append(reference);
+ const history=weaponNote('history','Historial'),told=history.children[1],served=renderWeaponService(document,unit,wallet);
+ if(served)told.append(...[...served.children].slice(1));else told.append(stockNode('small','','Aún sin operaciones registradas.'));
+ const configuration=rackConfigurationLabel(unit);if(configuration)told.append(stockNode('small','depot-configuration-note',configuration));
+ if(facts.service)history.children[0].append(stockNode('b','',String(facts.service.deployments)));
+ notes.append(history);
+ panel.append(renderPerformanceHeading('Rendimiento',facts.caliber),metrics,renderFireModes(facts.modes),notes);
  return panel;
 }
 function stockAction(action){
@@ -260,12 +259,12 @@ function stockTile(item,group,wallet,options){
    preview.dataset.family=identity.family;preview.dataset.artState='family-fallback';preview.setAttribute('aria-hidden','true');
    // Same authored sprite as the unit on the rack; the individual SVG stays as fallback.
    mountRackDisplayArt(preview,identity,ownedAppearanceSeed(unit),unit.serviceRecord?.uses);
-   const facts=renderRackFacts(unit,wallet),more=facts.querySelector('.depot-more')??service;
+   const facts=renderRackFacts(unit,wallet),more=facts.querySelector('[data-note=history] .weapon-note')??service;
    service.append(preview,facts);more.append(stockNode('small','depot-patina-label',weaponPatinaLabel(ownedAppearanceSeed(unit),unit.serviceRecord?.uses)));
    if(Number.isSafeInteger(unit.salvageRun)&&unit.salvageRun>0)more.append(stockNode('small','depot-serial-assignment','Recuperada · Operación #'+unit.salvageRun));
    if(unit.salvageFinder)more.append(stockNode('small','depot-serial-assignment','Recuperada por '+unit.salvageFinder.name));
    const binding=group.confirmedAssignments?.get(unit.serial);
-   service.append(stockNode('small','depot-serial-assignment',binding?(binding.deployed?'En operación · ':'Asignada a ')+binding.name+' · '+(binding.slot==='primary'?'principal':'secundaria'):'Asignación individual no confirmada'));
+   service.append(stockNode('small','depot-serial-assignment'+(binding?'':' depot-unbound'),binding?(binding.deployed?'En operación · ':'Asignada a ')+binding.name+' · '+(binding.slot==='primary'?'principal':'secundaria'):'Asignación individual no confirmada'));
    if(unit.nickname||unit.tag){const mark=stockNode('strong','depot-serial-assignment depot-unit-mark',unit.nickname?'«'+unit.nickname+'»':'Marcada');if(unit.tag)mark.dataset.tag=unit.tag;service.append(mark);}
    if(options.mark)service.append(weaponMarkEditor(service.ownerDocument,{serial:unit.serial,nickname:unit.nickname??'',tag:unit.tag??'',disabled:wallet.issued!==wallet.settled,onSave:next=>options.mark(unit.serial,next,{nickname:unit.nickname??'',tag:unit.tag??''})}));
    const services=weaponServiceActions(unit,wallet,options);
@@ -273,7 +272,6 @@ function stockTile(item,group,wallet,options){
    if(services.upgrades.length){
     const jobs=stockNode('div','depot-upgrades');jobs.append(stockNode('small','depot-upgrades-title','Taller de NEXO'),...services.upgrades.map(stockAction));service.append(jobs);
    }
-   const history=renderWeaponService(service.ownerDocument,unit,wallet);if(history)more.append(history);
    record.append(service);
   }
  }

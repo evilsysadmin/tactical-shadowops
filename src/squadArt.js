@@ -1,3 +1,4 @@
+import {assetUrl} from './assetUrl.js';
 import {idleAtlasFrames,idleDirection} from './directionalIdle.js';
 import {walkAtlasFrames,walkPhase} from './directionalWalk.js';
 import {createDirectionalArtLoader} from './directionalArtLoading.js';
@@ -17,7 +18,7 @@ export function squadArtKey(agent){
  return hired&&SQUAD_ART.includes(hired)?hired:agent?.name==='Echo'?'echo':'vega';
 }
 // The founders' portraits are published elsewhere; everyone else's ships here.
-export const portraitUrl=(key,root=(import.meta.env?.BASE_URL||'/')+'art/crew')=>!SQUAD_ART.includes(key)||FOUNDERS.includes(key)?null:root+'/'+key+'_portrait.webp';
+export const portraitUrl=(key,root=(import.meta.env?.BASE_URL||'/')+'art/crew')=>!SQUAD_ART.includes(key)||FOUNDERS.includes(key)?null:assetUrl(root+'/'+key+'_portrait.webp');
 const SHEETS=Object.freeze({idle:'_idle_8',walk:'_walk_8x4',crouch:'_crouch_8',down:'_down'});
 export function squadArtTargets(root=(import.meta.env?.BASE_URL||'/')+'art/crew'){
  return SQUAD_ART.flatMap(key=>Object.entries(SHEETS).map(([pose,file])=>({key:key+'-'+pose,url:root+'/'+key+file+'.webp'})));

@@ -1,3 +1,4 @@
+import {assetUrl} from './assetUrl.js';
 // A drawing or a typeface that fails to arrive is asked for again: one missed
 // request must not leave a hole in the room until the next reload.
 const WAITS=Object.freeze([600,2000,5000]);
@@ -18,7 +19,7 @@ export const ROOM_ART=Object.freeze({'--art-crate':'/art/depot/open-crate.webp',
 const kept=new Map();
 export function keptArt(url,{get=(...args)=>fetch(...args),waits=WAITS,wait=pause}={}){
  if(!kept.has(url)){
-  const load=retrying(async n=>{const response=await get(attemptUrl(url,n));if(!response.ok)throw new Error('image');return URL.createObjectURL(await response.blob());},waits,wait);
+  const load=retrying(async n=>{const response=await get(attemptUrl(n%2?url:assetUrl(url),n));if(!response.ok)throw new Error('image');return URL.createObjectURL(await response.blob());},waits,wait);
   kept.set(url,load);load.catch(()=>kept.delete(url));
  }
  return kept.get(url);

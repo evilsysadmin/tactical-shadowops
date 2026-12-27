@@ -9,7 +9,7 @@ export function inventorySlotStats(slot){
  // Accessory and the deployed unit's own traits, as activeWeapon applies them.
  const base=weaponDefinition(slot?.weapon),fitted=accessorySlotStats(slot),actual=fitted&&!slot.lootWeapon?applyWeaponTraits(fitted,slot.traits):fitted;
  if(!base||!actual)return [];
- return [['Daño base','damage',''],['Alcance base','range',' u'],['Capacidad','capacity','']].map(([label,key,unit])=>{
+ return [['Daño base','damage',''],['Alcance base','range',' cas.'],['Capacidad','capacity','']].map(([label,key,unit])=>{
   const value=Number(actual[key].toFixed(2)),delta=Number((actual[key]-base[key]).toFixed(2));
   return {label,value,delta,unit};
  });

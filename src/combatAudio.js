@@ -1,3 +1,4 @@
+import {assetUrl} from './assetUrl.js';
 // Original procedural gunshots, layered like a recorded shot: dry transient,
 // band-limited muzzle blast, pitched-down low thump, the weapon's mechanical
 // action and an indoor room tail with early reflections. No external assets.
@@ -100,7 +101,7 @@ export function makeShotAudio(output=context=>context.destination){
    }
    files.push('impact-player-cc0.mp3');
    preloadPromise=Promise.all(files.map(async file=>{
-    try{const response=await fetch(`${base}/${file}`);if(!response.ok)throw new Error('audio HTTP '+response.status);recordings.set(file,await context.decodeAudioData(await response.arrayBuffer()));}catch{/* Keep procedural fallback available offline. */}
+    try{const response=await fetch(assetUrl(`${base}/${file}`));if(!response.ok)throw new Error('audio HTTP '+response.status);recordings.set(file,await context.decodeAudioData(await response.arrayBuffer()));}catch{/* Keep procedural fallback available offline. */}
    }));
    return preloadPromise;
   },

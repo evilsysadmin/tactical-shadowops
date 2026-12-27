@@ -1,3 +1,4 @@
+import {assetUrl} from './assetUrl.js';
 import {weaponDefinition} from './loadout.js';
 import {isWeaponIdentified} from './weaponInstances.js';
 import {ACCESSORIES} from './accessoryCatalog.js';
@@ -92,7 +93,7 @@ export function createLoadoutBoard({host,getSim,getIndex,getNames,getWallet,getC
   const gun=(key,label)=>{const w=belt[key];return slot(key,label,w&&weaponPicture(w),w?.name,w&&facts(w),w&&{type:'weapon',id:w.serial,model:w.unit.model,from:key});};
   const part=key=>{const a=ACCESSORIES.find(x=>x.id===fitted(key));const n=slot(key+'-part','Accesorio',a&&partArt(a.id),a?.name,null,a&&{type:'accessory',id:a.id,from:key+'-part'});n.hidden=!belt[key];return n;};
   const vest=vests.find(v=>v.id===belt.vest),supplies=node('div','pack-supplies');
-  supplies.append(...belt.supplies.map(([id,label,count])=>{const n=node('span');n.title=label;n.append(image((import.meta.env?.BASE_URL||'/')+'art/gear/'+id+'.webp'),node('b','','×'+count));n.setAttribute('role','img');n.setAttribute('aria-label',label+' ×'+count);return n;}));
+  supplies.append(...belt.supplies.map(([id,label,count])=>{const n=node('span');n.title=label;n.append(image(assetUrl((import.meta.env?.BASE_URL||'/')+'art/gear/'+id+'.webp')),node('b','','×'+count));n.setAttribute('role','img');n.setAttribute('aria-label',label+' ×'+count);return n;}));
   person.replaceChildren(who,body,gun('primary','Arma principal'),part('primary'),gun('secondary','Al cinto'),part('secondary'),slot('vest','Protección',vest&&image(armorPicture(vest.kind)),vest?.name,vest&&node('span','pack-facts',vest.state),vest&&{type:'vest',id:vest.id,from:'vest'}),supplies);
   person.setAttribute('aria-label','Lo que lleva '+names[seat]);
   for(const b of root.querySelectorAll('.pack-good,.pack-slot'))b.disabled=!open;

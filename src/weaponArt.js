@@ -1,3 +1,4 @@
+import {assetUrl} from './assetUrl.js';
 import {accessoryDefinition} from './accessoryCatalog.js';
 import {weaponDefinition} from './loadout.js';
 import {ammoLotProfile,AMMO_LOTS} from './ammunitionCatalog.js';
@@ -51,7 +52,7 @@ export function weaponArt(id,base=import.meta.env?.VITE_WEAPON_ART_BASE||DEFAULT
  const model=Object.hasOwn(R2_MODEL_ART,id)?R2_MODEL_ART[id]:null;
  if(family&&model)return {family,label:model.label,width:1216,height:856,url:base.replace(/\/+$/,'')+'/'+model.file,modelIllustration:true,remoteModelIllustration:true};
  const local=Object.hasOwn(LOCAL_MODEL_ART,id)?LOCAL_MODEL_ART[id]:null;
- if(family&&local)return {family,label:local.label,width:local.width,height:local.height,url:(import.meta.env?.BASE_URL||'/')+'art/weapons/'+local.path,modelIllustration:true,...(local.baseOnly?{baseOnly:true}:{})};
+ if(family&&local)return {family,label:local.label,width:local.width,height:local.height,url:assetUrl((import.meta.env?.BASE_URL||'/')+'art/weapons/'+local.path),modelIllustration:true,...(local.baseOnly?{baseOnly:true}:{})};
  const asset=family&&Object.hasOwn(FAMILY_ART,family)?(Object.hasOwn(MODEL_FAMILY_VARIANTS,id)?MODEL_FAMILY_VARIANTS[id]:FAMILY_ART[family]):null;
  if(!asset)return null;
  return {family,label:asset.label,width:asset.width,height:asset.height,url:base.replace(/\/+$/,'')+'/'+asset.file};

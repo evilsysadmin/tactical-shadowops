@@ -1,3 +1,4 @@
+import {assetUrl} from './assetUrl.js';
 import {weaponDefinition} from './loadout.js';
 import {isWeaponIdentified} from './weaponInstances.js';
 import {visibleWeaponMarking} from './equipmentMarkings.js';
@@ -24,7 +25,7 @@ export function weaponPicture(weapon){
  mountRackDisplayArt(sprite,rackVisualIdentity(unit.model),ownedAppearanceSeed(unit),unit.serviceRecord?.uses??0);return sprite;
 }
 const picture=src=>{const image=node('img');image.alt='';image.src=src;image.decoding='async';image.onerror=()=>image.remove();return image;};
-const supplyPicture=id=>(import.meta.env?.BASE_URL||'/')+'art/gear/'+id+'.webp';
+const supplyPicture=id=>assetUrl((import.meta.env?.BASE_URL||'/')+'art/gear/'+id+'.webp');
 export function renderKitBelts(host,{belts,weapons,vests,names,open,give,wear}){
  const stamp=JSON.stringify([belts,weapons.map(w=>[w.serial,w.state,w.seat]),vests,names,open]);if(host.dataset.stamp===stamp)return;host.dataset.stamp=stamp;
  const focused=host.contains(document.activeElement)?document.activeElement.closest('[data-pocket]')?.dataset.pocket:null;

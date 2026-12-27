@@ -1,3 +1,4 @@
+import {assetUrl} from './assetUrl.js';
 import {conditionWanted} from './weaponConditionEffects.js';
 import {tieOf,trustLevel,TRUST_LEVELS,MAX_TRUST} from './brokerTies.js';
 import {BROKERS,brokerOrder,brokerById,brokerWord,brokerOffers,brokerSaleRows} from './brokers.js';
@@ -78,7 +79,7 @@ export function createBrokerMarket({nexo,getWallet,getChoices,trade,onChange,ope
  function render(){
   const wallet=getWallet(),broker=brokerById(current);tabs(strip,current);if(!broker)return;
   const tie=tieOf(wallet,current),level=trustLevel(tie.trust);
-  const face=make('img','broker-face');face.alt='';face.width=face.height=384;face.src=root()+broker.id+'.webp';face.onerror=()=>face.remove();
+  const face=make('img','broker-face');face.alt='';face.width=face.height=384;face.src=assetUrl(root()+broker.id+'.webp');face.onerror=()=>face.remove();
   const intro=make('section','broker-intro'),talk=make('div'),title=make('h3','',broker.name+' · '+broker.trade);title.id='broker-title';
   talk.append(title,make('p','broker-greet',tie.missed?broker.late:level>1?broker.warm:broker.greet),make('p','broker-quirk',broker.quirk));cash.textContent=wallet.balance+' CR';intro.append(face,talk);
   const trust=make('div','broker-trust'),beads=make('span','broker-beads'),tier=TRUST_LEVELS[level];beads.setAttribute('aria-hidden','true');

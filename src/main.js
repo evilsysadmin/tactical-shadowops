@@ -1,3 +1,4 @@
+import {assetUrl} from './assetUrl.js';
 import {patrolHesitating} from './guardMorale.js';
 import {activePowerEvent} from './ambientEvent.js';
 import {intelAvailable,intelExpired,intelRoundsRemaining,intelHidden} from './intelWindow.js';
@@ -180,6 +181,7 @@ import {guardRoomArt,guardFonts} from './artRetry.js';
 import stencilFont from './fonts/saira-stencil-one.woff2?url';
 import markerFont from './fonts/permanent-marker.woff2?url';
 guardRoomArt();mountQuietHelp();mountFieldGuide();guardFonts({'Depot Stencil':stencilFont,'Depot Marker':markerFont});
+import {squares} from './aimTargetReadout.js';
 import {coverMeLabel,guardPinned} from './coverMe.js';
 import {oddsText,brawlText} from './melee.js';
 import {fameElement,isBrute} from './companyFame.js';
@@ -683,9 +685,9 @@ function openContextMenu(wx,wy,clientX,clientY){
   // Suppressive fire needs sim support (previewFireAt/fireAt); without it the wheel still opens.
   if(typeof sim.previewFireAt==='function'){
   const firePlan=sim.previewFireAt(wx,wy),fireReason={range:'Fuera de alcance',blocked:'Visión bloqueada',ammo:'Cargador vacío',budget:'AP insuficientes',reserved:'Bala reservada para Overwatch',inactive:'Operación no disponible'}[firePlan?.reason]||'Sin disparo disponible';
-  menuButton(actions,'Disparar aquí',firePlan?.ok?firePlan.distance.toFixed(1)+' u · '+firePlan.ap+' AP · 1 bala':fireReason,!!firePlan?.ok,()=>{const ok=sim.fireAt(wx,wy);tone(ok?480:125);sync();},{action:'suppress'});}
+  menuButton(actions,'Disparar aquí',firePlan?.ok?squares(firePlan.distance)+' · '+firePlan.ap+' AP · 1 bala':fireReason,!!firePlan?.ok,()=>{const ok=sim.fireAt(wx,wy);tone(ok?480:125);sync();},{action:'suppress'});}
   const movePlan=sim.state.mode==='turns'?sim.previewMove(wx,wy,true):null;
-  menuButton(actions,movePlan?.partial?'Avanzar hasta el límite de AP':'Mover aquí',movePlan?(movePlan.ok?movePlan.ap+' AP · '+movePlan.distance.toFixed(1)+' u':movePlan.reason):'Ordenar al operativo seleccionado',(sim.state.mode!=='turns'||!!movePlan?.ok),()=>{const ok=sim.order(wx,wy,false,true);tone(ok?390:125);sync();},{action:'move'});
+  menuButton(actions,movePlan?.partial?'Avanzar hasta el límite de AP':'Mover aquí',movePlan?(movePlan.ok?movePlan.ap+' AP · '+squares(movePlan.distance):movePlan.reason):'Ordenar al operativo seleccionado',(sim.state.mode!=='turns'||!!movePlan?.ok),()=>{const ok=sim.order(wx,wy,false,true);tone(ok?390:125);sync();},{action:'move'});
   const pairSpot=sim.previewCoverAt(wx,wy,observedGuards(sim)),px=pairSpot?.ok?pairSpot.x:wx,py=pairSpot?.ok?pairSpot.y:wy,pair=observedGuards(sim).some(g=>g.hp>0)?sim.previewCoverMe(px,py,observedGuards(sim)):null;
   if(pair)menuButton(actions,'Cúbreme hasta aquí',coverMeLabel(pair,sim.state.agents).replace(/^Cúbreme(:| ·) /,''),pair.ok,()=>{const ok=sim.coverMe(px,py,observedGuards(sim));tone(ok?480:125);sync();},{action:'cover-me'});
   if(sim.state.mode==='realtime')menuButton(actions,'Detener al equipo','Cancelar movimiento y fuego automáticos',true,()=>{sim.stop();sync();},{action:'stop'});
@@ -738,7 +740,7 @@ function updateAttackPreview(index){
  const node=el('move-preview');node.hidden=false;node.dataset.affordable=String(p.ok);
  const reason=attackBlockLabel(p.reason);
  const cover={none:'Sin cobertura',partial:'Cobertura parcial · menor probabilidad de impacto',full:'Cobertura total'}[p.cover];
- node.textContent=(p.ok?'Ataque':'Ataque no disponible · '+reason)+' · '+p.ap+' AP · '+p.distance.toFixed(1)+' u · '+cover+' · '+(p.ok?(isUnidentifiedSlot(sim.selection()[0]?.loadout?.slots?.[sim.selection()[0]?.loadout?.activeSlot])?'Resultado desconocido':p.hitChance+'% acierto · Hasta '+p.damage+' daño si acierta'+(p.armor?' · '+p.armor+': '+p.torsoDamage+' en el torso':'')+(p.wear?' · Arma gastada: −'+p.wear.hit+' acierto, encasquilla '+String(p.wear.jam).replace('.',',')+' %':'')+(p.knockdown?' · A quemarropa: lo tumba':'')+roundNote(sim.selection()[0]))+' · '+(p.available-p.ap)+' AP restantes':reason)+(rivalLabel(sim.state.guards[attackPreview?.index])?' · '+rivalLabel(sim.state.guards[attackPreview.index]):'');
+ node.textContent=(p.ok?'Ataque':'Ataque no disponible · '+reason)+' · '+p.ap+' AP · '+squares(p.distance)+' · '+cover+' · '+(p.ok?(isUnidentifiedSlot(sim.selection()[0]?.loadout?.slots?.[sim.selection()[0]?.loadout?.activeSlot])?'Resultado desconocido':p.hitChance+'% acierto · Hasta '+p.damage+' daño si acierta'+(p.armor?' · '+p.armor+': '+p.torsoDamage+' en el torso':'')+(p.wear?' · Arma gastada: −'+p.wear.hit+' acierto, encasquilla '+String(p.wear.jam).replace('.',',')+' %':'')+(p.knockdown?' · A quemarropa: lo tumba':'')+roundNote(sim.selection()[0]))+' · '+(p.available-p.ap)+' AP restantes':reason)+(rivalLabel(sim.state.guards[attackPreview?.index])?' · '+rivalLabel(sim.state.guards[attackPreview.index]):'');
  if(p.brawl)node.textContent+=' · T: golpear '+p.brawl.chance+' % · '+brawlText(p.brawl)+' · '+p.brawl.ap+' AP';
  else if(p.strikeAp)node.textContent+=' · T: derribo '+(p.strikeChance===null?'':p.strikeChance+' % · ')+p.strikeAp+' AP';
  if(guardPinned(sim.state.guards[index],sim.state.turn.round)||guardPinned(sim.state.guards[index],sim.state.turn.round+1))node.textContent+=' · Clavado: dispara mucho peor esta fase';
@@ -756,7 +758,7 @@ function updatePreview(x,y,force=false){
  previewStamp=stamp;movePreview=publicMovePreview(sim.previewMove(x,y,true),sim.state.guards,observed);
  const p=movePreview,node=el('move-preview');destinationCover=p?.ok?sim.previewDestinationProtection(p.destination,observed):null;destinationSight=p?.ok?guardSightAtDestination(sim,p.destination,observed):null;destinationCamera=p?.ok?cameraSightAtDestination(sim,p.destination):null;node.hidden=false;node.dataset.affordable=String(!!p?.ok);
  const acts=(p?.obstacles||[]).map(o=>o.action+(o.ap?' +'+o.ap+' AP':'')).join(' · ');
- node.textContent=p?.reason==='locked'?'Bloqueada por cerradura electrónica · '+acts+' desde la puerta':p?.reason==='occupied'?'Ruta bloqueada · '+acts:p?.route.length?p.ap+' AP · '+p.distance.toFixed(1)+' u'+(acts?' · '+acts:'')+' · '+(p.ok?(p.available-p.ap)+' AP restantes':p.reason==='stationary'?'Sin desplazamiento':'AP insuficientes'):'Ruta no disponible';if(p?.ok){const mover=sim.selection()[0];node.textContent+=' · '+(mover.crouch?'Silencioso':'Pasos audibles a '+NOISE.step.toString().replace('.',',')+' u');if(sim.lightAt(p.destination.x,p.destination.y)>=.5)node.textContent+=' · Bajo un foco'+(mover.crouch?': agachado se te ve como de pie':'');}
+ node.textContent=p?.reason==='locked'?'Bloqueada por cerradura electrónica · '+acts+' desde la puerta':p?.reason==='occupied'?'Ruta bloqueada · '+acts:p?.route.length?p.ap+' AP · '+squares(p.distance)+(acts?' · '+acts:'')+' · '+(p.ok?(p.available-p.ap)+' AP restantes':p.reason==='stationary'?'Sin desplazamiento':'AP insuficientes'):'Ruta no disponible';if(p?.ok){const mover=sim.selection()[0];node.textContent+=' · '+(mover.crouch?'Silencioso':'Pasos audibles a '+NOISE.step.toString().replace('.',',')+' u');if(sim.lightAt(p.destination.x,p.destination.y)>=.5)node.textContent+=' · Bajo un foco'+(mover.crouch?': agachado se te ve como de pie':'');}
  if(p?.partial)node.textContent+=' · Avance parcial · Destino completo: '+p.requestedAp+' AP · Confirma con otro clic/toque';
  if(destinationSight)node.textContent+=' · Destino visto ahora por '+destinationSight+crew(' vigilante'+(destinationSight===1?'':'s'));
  if(destinationCamera)node.textContent+=' · Destino bajo '+destinationCamera+' cámara'+(destinationCamera===1?'':'s')+' ahora';
@@ -1437,7 +1439,7 @@ const loadoutBoard=(()=>{
  const wallet=()=>readEconomy(deploymentStorage()),open=()=>briefing&&sim.canConfigureArmory();
  const done=(result,replies=GIVE_REPLIES)=>{tone(result.ok?300:125);if(result.ok)armoryOptions.onChange();return result.ok||result.reason==='unchanged'?'':replies[result.reason]??'No se puede cambiar ahora.';},sealed={ok:false,reason:'sealed'};
  return createLoadoutBoard({host:el('dossier-armory'),getSim:()=>sim,getIndex:()=>dossierIndex,getNames:()=>sim.state.agents.map(operativeCallsign),getWallet:wallet,getChoices:armoryOptions.getChoices,getAssignments:w=>carriedSerials(sim,w),
-  figure:a=>import.meta.env.BASE_URL+'art/crew/'+squadArtKey(a)+'_idle_8.webp',turnTo:index=>{dossierIndex=index;updateDossier();},
+  figure:a=>assetUrl(import.meta.env.BASE_URL+'art/crew/'+squadArtKey(a)+'_idle_8.webp')+'?dossier',turnTo:index=>{dossierIndex=index;updateDossier();},
   give:(serial,seat,key)=>done(open()?giveWeapon(sim,wallet(),seat,serial,key):sealed),stow:(seat,key)=>done(open()?stowWeapon(sim,wallet(),seat,key):sealed),
   wear:(id,seat)=>{const result=open()?changeArmor(deploymentStorage(),'wear',id,seat):{accepted:false,reason:'deployed'};if(result.accepted)renderEconomyBalance();tone(result.accepted?300:125);return result.accepted?'':ARMOR_REPLIES[result.reason]??'No disponible ahora.';},
   partPlan:(serial,id)=>mountPlan(sim,wallet(),serial,id),mount:(serial,id)=>done(open()?mountOnWeapon(sim,wallet(),serial,id):sealed)});

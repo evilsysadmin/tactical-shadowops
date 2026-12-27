@@ -5,7 +5,7 @@ import {weaponDisplaySummary,attackDisplayOutcome,attackBlockLabel,attackMarkerL
 test('unidentified equipment summary hides stats without modifying the model',()=>{
  const weapon=weaponDefinition('veil-4'),slot={weapon:weapon.id,lootWeapon:{guard:4,id:weapon.id}},before=JSON.stringify(weapon);
  assert.deepEqual(weaponDisplaySummary(slot,weapon,1),{name:'H&K MP5K · Sin analizar',damage:'???',range:'???',capacity:'???'});
- assert.deepEqual(weaponDisplaySummary({weapon:weapon.id},weapon,1),{name:weapon.name,damage:String(weapon.damage),range:(weapon.range+1)+' u',capacity:weapon.capacity});
+ assert.deepEqual(weaponDisplaySummary({weapon:weapon.id},weapon,1),{name:weapon.name,damage:String(weapon.damage),range:(weapon.range+1)+' cas.',capacity:weapon.capacity});
  assert.equal(JSON.stringify(weapon),before);
 });
 test('attack prediction does not expose hidden damage or expected neutralization',()=>{

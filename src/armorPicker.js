@@ -1,6 +1,7 @@
+import {assetUrl} from './assetUrl.js';
 import {ARMOR_GEAR,armorGear,normalizeArmor,armorRepairCost} from './squadArmor.js';
 export const ARMOR_REPLIES=Object.freeze({funds:'No hay fondos para el arreglo.',deployed:'Con la operación en marcha ya no se cambia.',storage:'No se ha podido guardar.',stale:'El precio ha cambiado.'});
-export const armorPicture=kind=>(import.meta.env?.BASE_URL||'/')+'art/gear/'+kind+'.webp';
+export const armorPicture=kind=>assetUrl((import.meta.env?.BASE_URL||'/')+'art/gear/'+kind+'.webp');
 // The rail of vests above the weapons: what this operative wears, what hangs
 // free and what a partner has on.
 export function createArmorPicker({anchor,getWallet,getSeat,getNames,change,onChange=()=>{},doc=document}){

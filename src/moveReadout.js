@@ -4,7 +4,7 @@
 // exactly the same.
 const RULES=[
  [/^\d+ AP$/,'cost'],
- [/^\d+(?:\.\d+)? u$/,'distance'],
+ [/^\d+ casillas?$/,'distance'],
  [/AP restantes$/,'remaining'],
  [/^(?:AP insuficientes|Ruta no disponible|Ruta bloqueada|Bloqueada por|Sin desplazamiento)/,'bad'],
  [/^(?:Avance parcial|Destino completo)/,'partial'],

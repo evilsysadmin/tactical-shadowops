@@ -1,6 +1,7 @@
 // Curated newest-first journal. Add a stable ID for each player-facing PR.
 // Reuse the ID only for the same change; never copy raw commit messages.
 export const PLAYER_RELEASE_JOURNAL=Object.freeze([
+ {id:'loot-floor',kind:'improvement',text:'Al registrar un cuerpo ves sus cosas por el suelo, a la luz de la linterna. Pincha cada una para llevártela.'},
  {id:'squad-tags',kind:'improvement',text:'En misión, cada operativo lleva su retrato, su salud y sus puntos de acción a la vista en una placa junto al mapa.'},
  {id:'clinic-charts',kind:'improvement',text:'La enfermería tiene una tablilla por operativo, con su foto y su pulso: cuanto peor está, más débil y rápido late.'},
  {id:'kit-belt',kind:'new',text:'Al preparar la escuadra ves lo que lleva cada operativo en su cinturón. Pincha un arma o el chaleco para cambiarlo ahí mismo.'},
@@ -12,5 +13,4 @@ export const PLAYER_RELEASE_JOURNAL=Object.freeze([
  {id:'vest-rail',kind:'new',text:'Los chalecos cuelgan en el almacén: pincha uno para ver cómo está, ponérselo a quien quieras o repararlo.'},
  {id:'hired-faces',kind:'new',text:'Marea, Lince, Bruma, Sable, Brick y Lumen tienen por fin cara y figura propias, en su ficha y en el mapa.'},
  {id:'bench-kit',kind:'new',text:'En la mesa del almacén das el arma a Vega o a Echo pinchando su foto, y montas la mira, el cargador o el silenciador con un clic.'},
- {id:'choose-body',kind:'improvement',text:'Con varios cuerpos a mano eliges a quién registrar, y ves de un vistazo cuáles ya están vacíos.'},
 ]);

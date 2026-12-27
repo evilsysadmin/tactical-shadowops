@@ -326,6 +326,9 @@ function publishOperativePortrait(i,kind){
  paintDockAvatar(el(['hub-vega','hub-echo'][i]),portrait);
  refreshBriefingCrew();
  if(el('operative-dossier').open)updateDossier();
+ refreshReportPortraits();
+}
+function refreshReportPortraits(){
  if(!el('report').hidden)for(const [seat,agent] of sim.state.agents.entries()){
   const target=el('report-portrait-'+seat);if(target)renderReportPortrait(target,agent);
  }
@@ -349,7 +352,7 @@ const hiredPortraits=new Map();
 function hiredPortrait(key){
  if(hiredPortraits.has(key)){const canvas=hiredPortraits.get(key);return canvas.dataset.portraitArt?canvas:null;}
  const canvas=document.createElement('canvas'),image=new Image();canvas.width=canvas.height=112;canvas.id='hired-'+key;hiredPortraits.set(key,canvas);
- image.onload=()=>{canvas.getContext('2d')?.drawImage(image,0,0,112,112);canvas.dataset.portraitArt='illustrated';syncFieldPortraits();refreshBriefingCrew();if(el('operative-dossier').open)updateDossier();if(el('squad-stock').open)refreshMaintenanceStock();};
+ image.onload=()=>{canvas.getContext('2d')?.drawImage(image,0,0,112,112);canvas.dataset.portraitArt='illustrated';syncFieldPortraits();refreshBriefingCrew();refreshReportPortraits();if(el('operative-dossier').open)updateDossier();if(el('squad-stock').open)refreshMaintenanceStock();};
  image.src=portraitUrl(key);return null;
 }
 function founderPortrait(agent){

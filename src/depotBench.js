@@ -2,7 +2,7 @@ import {benchFit} from './benchFit.js';
 import {weaponDefinition} from './loadout.js';
 import {normalizeAmmoStock} from './ammunitionStock.js';
 import {ammoLotProfile} from './ammunitionCatalog.js';
-import {conditionEffectText} from './weaponConditionEffects.js';
+import {conditionEffects,conditionEffectText} from './weaponConditionEffects.js';
 import {applyWeaponTraits} from './weaponTraits.js';
 import {isWeaponIdentified,weaponConditionLabel} from './weaponInstances.js';
 import {rackVisualIdentity,mountRackDisplayArt} from './rackWeaponArt.js';
@@ -50,7 +50,9 @@ export function renderDepotBench(container,units,{wallet,label,inspect,actions})
   row.append(look,more);
   const hit=node('span','depot-bench-damage');hit.append(node('small','','Daño'),node('b','',facts.damage===null?'?':String(facts.damage)));
   if(facts.damage===null)hit.title='Se sabrá al analizar el arma';
-  card.append(node('strong','',label(unit)),hit,bar,node('small','',facts.state),...(facts.effect?[node('small','depot-bench-wear',facts.effect)]:[]),ammo,row);
+  // Beside the damage: another line would push the buttons under the inventory tab.
+  if(facts.effect){const fx=conditionEffects(facts.condition),wear=node('small','depot-bench-wear');wear.append(node('span','','−'+fx.hit+' acierto y daño'),node('span','','Encasquilla '+String(fx.jam).replace('.',',')+' %'));wear.title=facts.effect;hit.append(wear);}
+  card.append(node('strong','',label(unit)),hit,bar,node('small','',facts.state),ammo,row);
   bench.replaceChildren(node('span','depot-bench-mat'),sprite,card);
  };
  draw(benchUnit(units,instances,container.dataset.benchSerial??null));

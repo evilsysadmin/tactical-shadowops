@@ -113,4 +113,4 @@
 /* Damage first: the figure everyone looks for. */
 #squad-stock .depot-bench-damage{display:flex;align-items:baseline;gap:7px;}
 #squad-stock .depot-bench-damage b{font:400 1.75rem/1 'Depot Stencil',Impact,sans-serif;color:#8e2413;}
-#squad-stock .depot-bench-card small.depot-bench-wear{color:#8e2413;font-weight:600;line-height:1.25;}
+#squad-stock .depot-bench-card small.depot-bench-wear{display:grid;margin-left:auto;align-self:center;text-align:right;color:#8e2413;font-size:.66rem;font-weight:600;line-height:1.2;white-space:nowrap;}

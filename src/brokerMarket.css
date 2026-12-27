@@ -81,7 +81,7 @@
 .broker-side{display:flex;align-items:center;justify-content:space-between;min-height:34px}
 .broker-pages{display:flex;align-items:center;gap:10px;color:#cbbf9f}.broker-pages[hidden],.broker-row[hidden]{display:none}
 .broker-pages button{width:34px;height:30px;border:1px solid #827253;border-radius:3px;background:#302717;color:#ffe1a0;font-size:1.2rem;line-height:1;cursor:pointer}.broker-pages button:disabled{opacity:.4;cursor:default}
-@media(min-width:1101px) and (min-height:640px){
+@media(min-width:1101px) and (min-height:600px){
  #broker-market[open]{display:flex;flex-direction:column;width:min(1720px,calc(100vw - 24px));height:calc(100dvh - 24px);overflow:hidden}
  #broker-market .broker-body{flex:1;min-height:0;display:grid;grid-template-columns:minmax(260px,320px) minmax(0,1fr);gap:22px}
  #broker-market .broker-intro,#broker-market .broker-intro[data-order=true]{display:flex;flex-direction:column;align-items:stretch;gap:12px;margin:0;min-height:0}
@@ -92,6 +92,6 @@
  #broker-market .broker-columns .broker-list{flex:1;min-height:0;overflow:hidden;grid-template-columns:repeat(auto-fill,minmax(160px,1fr))}
  #broker-market .broker-status{flex:none;margin-top:8px}
 }
-@media(min-width:1101px) and (min-height:640px) and (max-height:800px){
+@media(min-width:1101px) and (min-height:600px) and (max-height:800px){
  #broker-market .broker-quirk{display:none}#broker-market .broker-order{padding:12px 12px 8px;font-size:.88rem}#broker-market .broker-tabs{margin:6px 0 8px}
 }

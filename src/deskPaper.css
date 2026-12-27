@@ -1,6 +1,6 @@
 /* Desk papers: the company ledger, the crew board and the briefing photo. */
 .briefing-site{display:none;}
-@media(min-width:1101px) and (min-height:640px){
+@media(min-width:1101px) and (min-height:600px){
  /* Ledger and local progress lie open on the table instead of over the art. */
  body[data-deployment=selection] #mission-selection #hub-utilities>:is(#campaign-squad-stats,#local-progress)[open]{position:fixed;z-index:30;left:50%;top:50%;transform:translate(-50%,-50%);box-sizing:border-box;width:min(980px,calc(100vw - 48px));max-height:calc(100dvh - 32px);overflow:auto;margin:0;padding:18px 30px 22px!important;border:0!important;border-radius:3px;color:#2a2114;text-shadow:none;background:linear-gradient(90deg,#0000 49.6%,#0000002e 50%,#0000 50.4%),repeating-linear-gradient(#0000 0 27px,#8a764a1f 27px 28px),linear-gradient(#e6dab3,#cfbe8c);box-shadow:0 0 0 9px #4a2a18,0 0 0 11px #2a160b,0 26px 70px #000,0 0 0 100vmax #050705b8;}
  body[data-deployment=selection] #mission-selection #hub-utilities>#local-progress[open]{width:min(560px,calc(100vw - 48px));background:linear-gradient(#e6dab3,#cfbe8c);}

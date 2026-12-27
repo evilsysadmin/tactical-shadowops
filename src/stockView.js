@@ -58,11 +58,18 @@ export function createStockView({getWallet,canTrade,buy,sell,onChange}){
  }
  // On a desktop the crates never scroll: the rest wait on the next page.
  const nav=document.createElement('div'),pages={limit:()=>panel.getBoundingClientRect().bottom-parseFloat(getComputedStyle(panel).paddingBottom)};nav.className='broker-pages stock-pages';nav.hidden=true;list.before(nav);
- const fit=()=>{if(!panel.open||!list.checkVisibility?.())return;if(globalThis.matchMedia?.('(min-width:1101px) and (min-height:680px)').matches)pageCounter(list,nav,pages,document);else unpageCounter(list,nav);};
+ // One caliber at a time on a desktop; the choice only narrows what is on the shelf.
+ const tabs=document.createElement('div');let caliber='';tabs.className='stock-calibers';tabs.setAttribute('role','group');tabs.setAttribute('aria-label','Calibre');list.before(tabs);
+ const drawTabs=rows=>{
+  const known=[...new Set(rows.map(r=>r.caliber))];if(!known.includes(caliber))caliber='';
+  tabs.hidden=known.length<2;
+  tabs.replaceChildren(...['',...known].map(value=>{const b=document.createElement('button');b.type='button';b.textContent=value||'Todos';b.dataset.stockCaliber=value;b.setAttribute('aria-pressed',String(value===caliber));b.onclick=()=>{caliber=value;pages.page=0;signature='';refresh();tabs.querySelector('[aria-pressed=true]')?.focus({preventScroll:true});};return b;}));
+ };
+ const fit=()=>{if(!panel.open||!list.checkVisibility?.())return;if(globalThis.matchMedia?.('(min-width:1101px) and (min-height:600px)').matches)pageCounter(list,nav,pages,document);else unpageCounter(list,nav);};
  if(typeof ResizeObserver==='function')new ResizeObserver(fit).observe(panel);
  let signature='';
  function refresh(){
-  const wallet=getWallet(),allowed=canTrade(),selling=sellingSide(),rows=visibleSupplyRows(stockRows(wallet,sort?.value),'count',selling),stamp=JSON.stringify([selling,allowed,wallet.balance,rows,wallet.gadgetStock]);if(stamp===signature)return;signature=stamp;
+  const wallet=getWallet(),allowed=canTrade(),selling=sellingSide(),all=visibleSupplyRows(stockRows(wallet,sort?.value),'count',selling),desk=!!globalThis.matchMedia?.('(min-width:1101px) and (min-height:600px)').matches,chosen=desk&&all.some(r=>r.caliber===caliber),rows=chosen?all.filter(r=>r.caliber===caliber):all,stamp=JSON.stringify([caliber,desk,all.length,selling,allowed,wallet.balance,rows,wallet.gadgetStock]);if(stamp===signature)return;signature=stamp;
   const count=rows.reduce((sum,r)=>sum+r.count,0);
   total.textContent='Compra y venta · '+count+(count===1?' cartucho':' cartuchos');
   const focused=document.activeElement,previous=list.contains(focused)&&(focused.dataset.stockBuy||focused.dataset.stockSell)?{id:focused.dataset.stockBuy??focused.dataset.stockSell,kind:focused.dataset.stockBuy?'buy':'sell'}:null;
@@ -70,6 +77,7 @@ export function createStockView({getWallet,canTrade,buy,sell,onChange}){
   const jammerFocused=jammer?.contains(focused)?focused:null;
   const target=stockFocusTarget(rows,previous,allowed);
   let focusButton=null;
+  drawTabs(all);
   list.dataset.catalog='grid';list.replaceChildren();
   for(const row of rows){
    const card=document.createElement('article');card.className='market-stock-item';card.dataset.stockOffer=row.id;card.tabIndex=-1;card.setAttribute('aria-label',row.label);card.dataset.marketUnavailable=String(!row.sell&&(selling||!row.buy));card.dataset.buyBlocked=row.buyReason??'';

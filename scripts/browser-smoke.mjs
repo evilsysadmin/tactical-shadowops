@@ -1812,14 +1812,16 @@ try{
     return {image:portrait.backgroundImage,height:parseFloat(portrait.height),copyBelow:copy.getBoundingClientRect().top-terminal.getBoundingClientRect().top>=parseFloat(portrait.height)-1,side:left.right<=right.left,visibleItem:item.top<right.bottom-60,outerOverflow:dialog.scrollHeight>dialog.clientHeight+1,horizontal:dialog.scrollWidth>dialog.clientWidth+1,bottom:right.bottom<=bounds.bottom+1,outerHeight:[dialog.clientHeight,dialog.scrollHeight],rackHeight:[dialog.querySelector('#market-list').clientHeight,dialog.querySelector('#market-list').scrollHeight],tracks:getComputedStyle(dialog).gridTemplateRows,overflowingChildren:[...dialog.children].filter(e=>!e.hidden&&e.getClientRects().length&&e.getBoundingClientRect().bottom>bounds.bottom+1).map(e=>({id:e.id,tag:e.tagName,bottom:Math.round(e.getBoundingClientRect().bottom-bounds.bottom)}))};
    });
    assert.match(layout.image,/url\(/);
-   assert.ok(layout.height>=150&&layout.copyBelow&&layout.side&&layout.visibleItem&&!layout.outerOverflow&&!layout.horizontal&&layout.bottom,'Nexo and merchandise fit side by side '+width+'x'+height+' '+JSON.stringify(layout));
+   const low=width>=1200&&height<=735;
+   assert.ok(layout.height>=(low?70:150)&&layout.copyBelow&&layout.side&&layout.visibleItem&&!layout.outerOverflow&&!layout.horizontal&&layout.bottom,'Nexo and merchandise fit side by side '+width+'x'+height+' '+JSON.stringify(layout));
    assert.ok(await stockPage.locator('#market-filter').isHidden(),'desktop filters start collapsed');
    const rack=await stockPage.locator('#market-list').evaluate(list=>{
     const cards=[...list.querySelectorAll('[data-market-weapon]')],rect=list.getBoundingClientRect();
     const boxes=cards.map(card=>card.getBoundingClientRect()),sprites=cards.map(card=>card.querySelector('.weapon-art-viewport').getBoundingClientRect().height);
     return {count:cards.length,columns:boxes.filter(b=>Math.abs(b.top-boxes[0].top)<2).length,compact:sprites.every(h=>h>=60&&h<=100),noOverflow:cards.every(c=>c.scrollWidth<=c.clientWidth+1),firstRowActions:cards.filter((_,i)=>Math.abs(boxes[i].top-boxes[0].top)<2).every(c=>c.querySelector('.fixer-item-actions').getBoundingClientRect().bottom<=rect.bottom+1),allCardsFit:boxes.every(b=>b.top>=rect.top-1&&b.bottom<=rect.bottom+1),allPricesFit:cards.every(c=>c.querySelector('.market-price').getBoundingClientRect().bottom<=rect.bottom+1)};
    });
-   assert.ok(rack.count===5&&rack.columns===(width>=1500?3:2)&&rack.compact&&rack.noOverflow,'compact multi-item weapon rack '+width+'x'+height+' '+JSON.stringify(rack));
+   assert.ok(rack.count===5&&rack.columns===(low?5:width>=1500?3:2)&&rack.compact&&rack.noOverflow,'compact multi-item weapon rack '+width+'x'+height+' '+JSON.stringify(rack));
+   if(low&&height>=650)assert.ok(rack.allCardsFit&&rack.allPricesFit,'the whole shelf fits a scaled laptop window '+JSON.stringify(rack));
    if(height>=830)assert.ok(rack.firstRowActions,'first row trade actions are visible without scrolling');
    if(width>=1728&&height>=830)assert.ok(rack.allCardsFit&&rack.allPricesFit,'five complete pistol offers fit without scrolling '+width+'x'+height+' '+JSON.stringify(rack));
    if(width===1728)await captureNexo(stockPage,'counter-1728',roomSource);

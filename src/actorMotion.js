@@ -3,9 +3,9 @@ const WALK_HOLD=.14,SETTLE=.08;
 const smooth=t=>{const u=Math.max(0,Math.min(1,t));return u*u*(3-2*u);};
 export function makeActorMotion(){
  const actors=new WeakMap();
- return {sample(actor,now,{active=true,shooting=false,reduced=false,travelPending=true}={}){
+ return {sample(actor,now,{active=true,shooting=false,reduced=false,travelPending=true,crouch=!!actor.crouch}={}){
   let previous=actors.get(actor);
-  const stride=Number.isFinite(actor.stride)&&actor.stride>=0?actor.stride:0,crouch=!!actor.crouch,alive=actor.hp>0;
+  const stride=Number.isFinite(actor.stride)&&actor.stride>=0?actor.stride:0,alive=actor.hp>0;
   if(!previous){previous={stride,movingUntil:-Infinity,aimUntil:-Infinity,crouch,postureAt:-Infinity};actors.set(actor,previous);}
   const delta=stride-previous.stride;
   const advanced=active&&alive&&delta>1e-5;

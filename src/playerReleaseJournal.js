@@ -1,6 +1,7 @@
 // Curated newest-first journal. Add a stable ID for each player-facing PR.
 // Reuse the ID only for the same change; never copy raw commit messages.
 export const PLAYER_RELEASE_JOURNAL=Object.freeze([
+ {id:'cover-pose',kind:'improvement',text:'Al ordenar cubrirse, tu operativo se queda agachado tras la cobertura, mirando hacia la amenaza, y se asoma al disparar.'},
  {id:'loot-floor',kind:'improvement',text:'Al registrar un cuerpo ves sus cosas por el suelo, a la luz de la linterna. Pincha cada una para llevártela.'},
  {id:'squad-tags',kind:'improvement',text:'En misión, cada operativo lleva su retrato, su salud y sus puntos de acción a la vista en una placa junto al mapa.'},
  {id:'clinic-charts',kind:'improvement',text:'La enfermería tiene una tablilla por operativo, con su foto y su pulso: cuanto peor está, más débil y rápido late.'},
@@ -12,5 +13,4 @@ export const PLAYER_RELEASE_JOURNAL=Object.freeze([
  {id:'worn-damage',kind:'improvement',text:'Un arma deteriorada enseña su daño original tachado y, al lado, el que hace de verdad. La reserva de armas está en la caja junto a la puerta.'},
  {id:'vest-rail',kind:'new',text:'Los chalecos cuelgan en el almacén: pincha uno para ver cómo está, ponérselo a quien quieras o repararlo.'},
  {id:'hired-faces',kind:'new',text:'Marea, Lince, Bruma, Sable, Brick y Lumen tienen por fin cara y figura propias, en su ficha y en el mapa.'},
- {id:'bench-kit',kind:'new',text:'En la mesa del almacén das el arma a Vega o a Echo pinchando su foto, y montas la mira, el cargador o el silenciador con un clic.'},
 ]);

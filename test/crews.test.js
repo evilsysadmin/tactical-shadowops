@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {CREWS,ALL_ENEMY_PROFILES,createEnemyProfile,isUnderworld} from '../src/enemyProfiles.js';
-import {encounterTier,STREET_REPUTATION_LIMIT} from '../src/encounterTier.js';
+import {encounterTier,STREET_REPUTATION_LIMIT,BUDGET_REPUTATION_LIMIT} from '../src/encounterTier.js';
 import {SIDE_JOBS} from '../src/mercenarySideJobs.js';
 import {scenarioById} from '../src/scenarios.js';
 import {weaponDefinition} from '../src/loadout.js';
@@ -21,15 +21,16 @@ test('every crew post is a known profile with a real weapon, stable for one seed
  }
 });
 test('sites bring their own people; the campaign and the lab keep the elite detail',()=>{
- const rep=STREET_REPUTATION_LIMIT;
+ const rep=BUDGET_REPUTATION_LIMIT,street=STREET_REPUTATION_LIMIT-1;
  for(const [scenario,crew] of [['bank-v1','private'],['hotel-v1','hotel'],['consulate-v1','consulate'],['docks-v1','garrison'],['lab-v1','professional'],['black-envelope','professional'],['__proto__','professional']]){
   assert.equal(encounterTier({scenario,reputation:rep}),crew);
-  assert.equal(encounterTier({scenario,reputation:rep-1}),'street');
+  assert.equal(encounterTier({scenario,reputation:street}),'street');
+  assert.equal(encounterTier({scenario,reputation:rep-1}),crew+':budget');
   assert.equal(encounterTier({scenario,campaignStage:0,reputation:rep}),'professional');
   assert.equal(encounterTier({scenario,followup:'cipher',reputation:rep}),'professional');
  }
  assert.deepEqual(SIDE_JOBS.filter(j=>j.crew).map(j=>[j.id,encounterTier({sideJob:j})]),[['rook-docks-debt','bikers'],['rook-docks-radio','bikers'],['rook-club-papers','bikers'],['rook-den-strongbox','bikers'],['rook-brute-club','bikers'],['rook-brute-docks','bikers'],['mantis-war-town','warband'],['mantis-war-fort','warband'],['mantis-war-mine','warband']]);
- assert.equal(encounterTier({sideJob:SIDE_JOBS.find(j=>j.id==='cipher-bank-intel')}),'private');
+ assert.equal(encounterTier({sideJob:SIDE_JOBS.find(j=>j.id==='cipher-bank-intel'),reputation:30}),'private');
 });
 test('crews deploy on their maps and survive a save; the briefing names them',()=>{
  for(const [id,encounter,expected] of [['bank-v1','private',/seguridad privada/],['consulate-v1','consulate',/soldados/],['docks-v1','bikers',/moteros/]]){

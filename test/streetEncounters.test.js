@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createEnemyProfile,STREET_ENEMY_PROFILES,STREET_CONDITION,STREET_LIEUTENANT_HIERRO,STREET_PRIZE_CHANCE,streetEquipmentCondition,streetLieutenantArmed} from '../src/enemyProfiles.js';
-import {encounterTier,encounterSeed,STREET_REPUTATION_LIMIT} from '../src/encounterTier.js';
+import {createEnemyProfile,STREET_ENEMY_PROFILES,STREET_CONDITION,STREET_LIEUTENANT_HIERRO,STREET_PRIZE_CHANCE,streetEquipmentCondition,streetLieutenantArmed,BOSS_PRIZES,BUDGET_WEAPONS,BUDGET_CONDITION} from '../src/enemyProfiles.js';
+import {encounterTier,encounterSeed,STREET_REPUTATION_LIMIT,BUDGET_REPUTATION_LIMIT} from '../src/encounterTier.js';
 import {STREET_WEAPON_IDS,weaponDefinition} from '../src/loadout.js';
 import {makeSim,MAP} from '../src/sim.js';
 import {makeOperation} from '../src/operation.js';
@@ -23,11 +23,13 @@ const modelOf=p=>p.inventory.equipment[0].id;
 test('a nobody faces street rivals; the campaign and senior work stay professional',()=>{
  assert.equal(encounterTier(),'street');
  assert.equal(encounterTier({reputation:STREET_REPUTATION_LIMIT-1}),'street');
- assert.equal(encounterTier({reputation:STREET_REPUTATION_LIMIT}),'professional');
+ assert.equal(encounterTier({reputation:STREET_REPUTATION_LIMIT}),'professional:budget');
+ assert.equal(encounterTier({reputation:BUDGET_REPUTATION_LIMIT-1}),'professional:budget');
+ assert.equal(encounterTier({reputation:BUDGET_REPUTATION_LIMIT}),'professional');
  assert.equal(encounterTier({campaignStage:0}),'professional');
  assert.equal(encounterTier({followup:'cipher'}),'professional');
  assert.equal(encounterTier({sideJob:{tier:'street'},reputation:90}),'street');
- assert.equal(encounterTier({sideJob:{}}),'professional');
+ assert.equal(encounterTier({sideJob:{},reputation:40}),'professional');
  assert.equal(encounterSeed('warehouse-v1',0,3),encounterSeed('warehouse-v1',0,3));
  assert.notEqual(encounterSeed('warehouse-v1',0,3),encounterSeed('warehouse-v1',0,4));
  assert.notEqual(encounterSeed('warehouse-v1',0,3),encounterSeed('docks-v1',0,3));
@@ -47,7 +49,7 @@ test('street rivals carry hierro in poor condition; only an armed lieutenant car
    lieutenants++;
    assert.equal(p.inventory.medkits,1);assert.equal(p.inventory.keycards,1);
    if(streetLieutenantArmed(i,seed)){
-    armed++;assert.ok(modelOf(p)==='beretta-81');
+    armed++;assert.ok(BOSS_PRIZES.includes(modelOf(p)));
     assert.equal(condition,streetEquipmentCondition(i,'lieutenant',seed));assert.ok(condition>=68&&condition<=80,'good hierro, never new');
    }else{
     assert.ok(STREET_WEAPON_IDS.includes(modelOf(p)));
@@ -196,4 +198,19 @@ test('street iron: real old guns with odd calibers, each rival carries rounds fo
  for(let seed=0;seed<40;seed++)seen.add(createEnemyProfile(0,{tier:'bikers',seed}).inventory.equipment[0].id);
  for(const id of STREET_WEAPON_IDS)assert.equal(seen.has(id),id!=='star-bm',id);
  for(const id of seen)assert.notEqual(weaponDefinition(id).caliber,'9 × 19 mm','no 9 × 19 mm in early street work');
+});
+test('the first corporate rivals carry poor worn modern guns; good ones wait for a known name',()=>{
+ const cheap=[...BUDGET_WEAPONS.pistols,...BUDGET_WEAPONS.long],good=['mp5','veil-4','p226','usp'];
+ for(const tier of ['professional','private','hotel','consulate','garrison']){let seen=new Set();
+  for(let seed=1;seed<60;seed++)for(let i=0;i<4;i++)for(const role of ['baseline','reinforcement']){
+   const poor=createEnemyProfile(i,{tier:tier+':budget',seed,role}),full=createEnemyProfile(i,{tier,seed,role}),id=modelOf(poor);
+   assert.equal(poor.profile.id,full.profile.id,'same people, worse guns');assert.ok(cheap.includes(id)&&!good.includes(id));seen.add(id);
+   assert.ok(conditionOf(poor)>=BUDGET_CONDITION.min&&conditionOf(poor)<=BUDGET_CONDITION.max);
+   assert.equal(poor.inventory.roundsCaliber,weaponDefinition(id).caliber);assert.ok(poor.bodySlots.equipment['weapons:'+id]);
+   assert.deepEqual(createEnemyProfile(i,{tier:tier+':budget',seed,role}),poor);
+  }
+  assert.ok(seen.size>=3,tier);
+ }
+ for(const id of BOSS_PRIZES)assert.notEqual(weaponDefinition(id).caliber,'9 × 19 mm');
+ assert.equal(createEnemyProfile(0,{tier:'nobody:budget',seed:3}),null);
 });

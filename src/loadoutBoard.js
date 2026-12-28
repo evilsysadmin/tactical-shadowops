@@ -63,7 +63,7 @@ export function createLoadoutBoard({host,getSim,getIndex,getNames,getWallet,getC
  function facts(weapon){
   const line=node('span','pack-facts'),model=weaponDefinition(weapon.unit.model);
   if(!isWeaponIdentified(weapon.unit)){line.textContent='Sin analizar';return line;}
-  const hurt=node('b');hurt.append(damageFigure(model.damage,weapon.unit.condition,doc));line.append('Daño ',hurt,' · '+weapon.state);return line;
+  const hurt=node('b');hurt.append(damageFigure(model.damage,weapon.unit.condition,doc,weapon.unit.model));line.append('Daño ',hurt,' · '+weapon.state);return line;
  }
  function good(item,art,name,detail,owner){
   const n=node('button','pack-good');n.type='button';n.dataset.item=keyOf(item);n.dataset.kind=item.type;if(item.model)n.dataset.itemModel=item.model;n.dataset.taken=String(!!owner);

@@ -1383,7 +1383,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   state.turn.stage='action';state.turn.remaining=.3;notify(a.name+': cámara destruida.');return true;
  }
  // Neglect only counts in turn-based play; older real-time saves are untouched.
- const gunWear=(unit,hostile=false)=>conditionEffects(!turnMode?undefined:hostile?guardGunCondition(unit):slotCondition(unit?.loadout?.slots?.[unit.loadout.activeSlot]));
+ const gunWear=(unit,hostile=false)=>conditionEffects(!turnMode?undefined:hostile?guardGunCondition(unit):slotCondition(unit?.loadout?.slots?.[unit.loadout.activeSlot]),hostile?enemyWeaponModel(unit)?.id:unit?.loadout?.weapon);
  // What this turn's earlier shots still cost the next one.
  const kickOn=a=>turnMode?kickPenalty(activeWeapon(a.loadout).recoil,kickShots(a,state.turn.round),a.crouch):0;
  function previewAttack(index,mode='single'){

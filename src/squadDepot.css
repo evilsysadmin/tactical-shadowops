@@ -681,3 +681,6 @@
  #squad-stock .market-heading{padding-bottom:6px;margin-bottom:6px;gap:6px;align-items:center}
  #squad-stock #stock-title{font-size:clamp(1.25rem,3vw,1.65rem)}
 }
+
+.depot-performance-heading .depot-school{margin-left:.6em;padding:1px 7px;border:1px solid currentColor;border-radius:2px;font-size:.72em;letter-spacing:.06em;transform:rotate(-1.5deg);color:#3f5866;cursor:help;}
+.depot-performance-heading .depot-school[data-school=iron]{color:#8a4a1c;}

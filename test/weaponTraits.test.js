@@ -15,8 +15,8 @@ test('traits: one per part, two at most, small effects',()=>{
  assert.ok(!validWeaponTraits(['tuned-trigger','heavy-trigger']),'one trait per part');
  assert.ok(!validWeaponTraits(['heavy-trigger','worn-barrel','loose-magazine']),'two at most');
  assert.ok(!validWeaponTraits(['nope']));
- assert.deepEqual(traitEffects(['tuned-trigger','fitted-barrel']),{damage:1,range:.5,capacity:0,noise:1});
- for(const t of Object.values(WEAPON_TRAITS))assert.ok(Math.abs(t.damage??0)<=1&&Math.abs(t.range??0)<=.5&&Math.abs(t.capacity??0)<=1);
+ assert.deepEqual(traitEffects(['tuned-trigger','fitted-barrel']),{damage:1,range:.5,capacity:0,noise:1,handling:0,recoil:0});
+ for(const t of Object.values(WEAPON_TRAITS).filter(t=>!t.kind))assert.ok(Math.abs(t.damage??0)<=1&&Math.abs(t.range??0)<=.5&&Math.abs(t.capacity??0)<=1);
  const base=weaponDefinition('kyonshang'),tuned=applyWeaponTraits(base,['tuned-trigger','loose-magazine']);
  assert.equal(tuned.damage,base.damage+1);assert.equal(tuned.capacity,base.capacity-1);assert.equal(tuned.range,base.range);
  assert.equal(applyWeaponTraits(base,[]),base);

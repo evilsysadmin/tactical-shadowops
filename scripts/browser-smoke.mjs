@@ -3128,7 +3128,7 @@ try{
   assert.match(await editor.locator('.depot-edit-facts').textContent(),/Conservación.*Daño.*Alcance.*Capacidad/);
   await rack.locator('[data-rack-serial="'+afterDrag[0]+'"]').click();
   assert.equal(afterDrag[0],23,'promoted fixture unit is recognizable but unanalysed');
-  assert.match(await editor.locator('.depot-edit-facts').textContent(),/Conservación\?.*Sin analizar.*Ficha técnica/s);
+  assert.match(await editor.locator('.depot-edit-facts').textContent(),/Conservación.*Sin analizar.*\?.*Ficha técnica/s);
   await editor.locator('[data-edit-candidate="'+afterDrag[2]+'"]').click();
   const reordered=[afterDrag[2],afterDrag[1],afterDrag[0],...afterDrag.slice(3)];
   assert.deepEqual(await serials(rack),reordered,'slot-first editing can reorder the existing display');

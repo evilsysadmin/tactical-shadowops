@@ -175,7 +175,7 @@ function renderRackFacts(unit,wallet){
  for(const cell of metrics.children){
   const key=cell.dataset.fact,dd=cell.children[1];
   if(facts.deltas[key])dd.dataset.shift=facts.deltas[key]>0?'up':'down';
-  if(key==='damage')dd.replaceChildren(damageFigure(facts.damage,facts.condition,document,unit.model),shift(facts.deltas.damage));
+  if(key==='damage')dd.replaceChildren(damageFigure(facts.damage,facts.condition,document,unit.model),...(facts.deltas.damage?[stockNode('span','fact-shift',shift(facts.deltas.damage))]:[]));
   sayFact(document,dd,{condition:conditionWords(facts.condition),damage:'de daño',range:reachWords(facts.range),capacity:roundsWords(facts.capacity),handling:gripWords(facts.handling,facts.recoil)}[key]);
   const round=key==='capacity'?caliberImage(facts.caliber):null;
   if(round){const picture=stockNode('img','fact-round');picture.alt='';picture.src=round;picture.onerror=()=>picture.remove();cell.prepend(picture);}

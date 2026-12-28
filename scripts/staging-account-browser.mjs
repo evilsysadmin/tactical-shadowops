@@ -95,7 +95,7 @@ export async function assertStagingAccountBrowser(browser){
    await page.locator('#release-notice').waitFor({state:'visible',timeout:15000});
    assert.equal(await page.locator('html').getAttribute('data-published-sha'),published);
    assert.ok(releaseEvents.indexOf('session')>=0&&releaseEvents.indexOf('session')<releaseEvents.indexOf('release'),'authenticated release check follows session verification');
-   await page.locator('#release-notice').getByRole('button',{name:'Más tarde'}).click();
+   await page.locator('#release-notice').getByRole('button',{name:'Después'}).click();
    assert.ok(await page.locator('#release-notice').isHidden());
    // Android may restore a suspended document with pageshow instead of focus.
    const resumed=running==='d'.repeat(40)?'c'.repeat(40):'d'.repeat(40);
@@ -105,7 +105,7 @@ export async function assertStagingAccountBrowser(browser){
    await page.locator('#release-notice').waitFor({state:'visible',timeout:15000});
    assert.equal(await page.locator('html').getAttribute('data-published-sha'),resumed);
    assert.ok(releaseEvents.includes('central-renew')&&releaseEvents.indexOf('session-renewed')>=0&&releaseEvents.indexOf('session-renewed')<releaseEvents.indexOf('release'),'resumed release check follows actual session renewal');
-   await page.locator('#release-notice').getByRole('button',{name:'Más tarde'}).click();
+   await page.locator('#release-notice').getByRole('button',{name:'Después'}).click();
    published=running;releaseEvents.length=0;
    await page.clock.setFixedTime(new Date(Date.now()+48000));
    await page.evaluate(()=>window.dispatchEvent(new Event('online')));

@@ -1,7 +1,7 @@
 // Curated newest-first journal. Add a stable ID for each player-facing PR.
 // Reuse the ID only for the same change; never copy raw commit messages.
 export const PLAYER_RELEASE_JOURNAL=Object.freeze([
- {id:'notice-in-field',kind:'fix',text:'El aviso de versión nueva también se ve en plena misión, como una etiqueta pequeña en la esquina.'},
+ {id:'notice-in-field',kind:'fix',text:'El aviso de versión nueva también sale en plena misión: recarga ahora o déjalo para después.'},
  {id:'fallen-size',kind:'fix',text:'Los caídos ya no parecen gigantes: tienen el tamaño de los que siguen en pie.'},
  {id:'no-hum',kind:'fix',text:'Fuera el zumbido de fondo: en misión ya solo suenan las notas sueltas de la música y lo que ocurre de verdad.'},
  {id:'steady-market',kind:'fix',text:'El Mercado negro ya no da un saltito cuando terminan de llegar sus dibujos.'},

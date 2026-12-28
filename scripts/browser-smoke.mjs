@@ -197,7 +197,7 @@ try{
   await updateNotice.getByText('Más novedades (1)',{exact:true}).click();
   await page.setViewportSize({width:360,height:800});
   assert.ok(await updateNotice.evaluate(n=>{const r=n.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth&&r.top>=0&&r.bottom<=innerHeight;}),'release notes fit a mobile viewport');
-  const refreshButton=updateNotice.getByRole('button',{name:'Actualizar'});
+  const refreshButton=updateNotice.getByRole('button',{name:'Recargar ahora'});
   await refreshButton.scrollIntoViewIfNeeded();
   assert.ok(await refreshButton.evaluate(n=>{const r=n.getBoundingClientRect();return n.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));}),'update button remains reachable on mobile');
   await page.setViewportSize({width:1280,height:1000});
@@ -223,7 +223,7 @@ try{
   });
   assert.ok(await announced.isVisible());
   const oldUrl=page.url();
-  await announced.getByRole('button',{name:'Más tarde'}).click();
+  await announced.getByRole('button',{name:'Después'}).click();
   assert.ok(await page.locator('#release-notice').isHidden());
   assert.equal(page.url(),oldUrl,'deferring never reloads');
   await page.unroute('**/release.json');

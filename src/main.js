@@ -170,6 +170,7 @@ import {loadDirectionalAim,directionalAimPose,weaponPoseClass} from './direction
 import {encounterTier,encounterSeed} from './encounterTier.js';
 import {siteCivilians} from './civilians.js';
 import {rivalLabel} from './enemyRanks.js';
+import {rivalLow} from './rivalStance.js';
 import {coverLabel,drawCoverShield,bracedAngle} from './coverSpot.js';
 import {createBrokerMarket} from './brokerMarketView.js';
 import {brokerById,newBrokers} from './brokers.js';
@@ -2021,7 +2022,7 @@ function premiumActor(p,hostile,fx){
  else if(falling)pose.rotation+=fx.fall*.65;
  const family=!falling&&!p.downed&&!hostile&&p.loadout&&['idle','aim','walkA','walkB'].includes(pose.frame)?weaponPoseClass(activeWeapon(p.loadout)):null;
  const artAngle=directionalHeading.sample(p,angle);
- const crewArt=hostile?crewGuardPose(p.profile?.id,artAngle,idleSheets,{down:p.hp===0||p.mode==='subdued',fall:falling?fx.fall:null,look:crewLook(sim.state.guards,p)}):null;
+ const crewArt=hostile?crewGuardPose(p.profile?.id,artAngle,idleSheets,{down:p.hp===0||p.mode==='subdued',fall:falling?fx.fall:null,look:crewLook(sim.state.guards,p),low:!motion.moving&&!motion.aiming&&!fx.shooting&&rivalLow(p,sim.geometry,s.turn?.round)}):null;
  const idle=crewArt??(falling||p.downed?null:directionalIdlePose(key,pose,artAngle,idleSheets,hostile?p.profile?.id:undefined,family));
  const walk=falling||p.downed?null:directionalWalkPose(key,pose,artAngle,p.stride,walkSheets,family);
  const aim=falling||p.downed||hostile||!p.loadout||pose.frame!=='aim'?null:directionalAimPose(key,pose,artAngle,family,aimSheets);
@@ -2041,7 +2042,7 @@ function premiumActor(p,hostile,fx){
  if(p.surrendered&&!p.stashed){gfx.lineStyle(2,0xf2efe2,.85);gfx.strokeCircle(p.x*S,p.y*S,20);}
  sprite.setDepth(p.hp===0&&!falling?.5:2);
  if(squad&&!falling){const held=squadWeapon(p,pose);if(held){const grip=squadGrip(held,angle,squad.crouched,squadArtKey(p));heldWeapons.draw(p,{x:sprite.x+grip.x*pose.size,y:sprite.y+grip.y*pose.size,scale:grip.scale,angle,size:pose.size,held,alpha:sprite.alpha,tint:fx.hit>0?0xffd0b6:null});}}
- if(crewArt&&!falling)heldWeapons.draw(p,{x:sprite.x,y:sprite.y,angle,size:pose.size,tint:fx.hit>0?0xffd0b6:null});
+ if(crewArt&&!falling)heldWeapons.draw(p,{x:sprite.x,y:sprite.y+(crewArt.low?.09*pose.size:0),angle,size:pose.size,tint:fx.hit>0?0xffd0b6:null});
  return true;
 }
 function premiumProp(id,frame,x,y,size,visible=true,bounds=null){

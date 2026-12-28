@@ -94,3 +94,8 @@ Record the authored artistic brief **before** requesting generation. Record the 
 - Context: magazines as inventory items (`art/gear/mag-pistol|smg|rifle.webp`) and front figures for the loadout board (`art/crew/<key>_figure.webp`, eight operatives).
 - Generator: local ComfyUI, `sd_xl_base_1.0.safetensors`; magazines image-to-image from flat shapes at denoise .6, figures text-to-image at 832×1216.
 - Outcome: cut out, 400×700 figures and 220 px high magazines, published with `scripts/publish-art.py`.
+
+## 2026-12-28 — Rivals and civilians in cover
+
+- Context: `art/enemies/<key>_crouch_8.webp`, 1024×512, eight directions, for the 24 rival and civilian looks.
+- Generator: local ComfyUI, `sd_xl_base_1.0.safetensors`, image-to-image at denoise .5 from each look's own torso over Echo's kneeling legs.

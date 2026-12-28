@@ -5,7 +5,13 @@ from PIL import Image,ImageFilter
 DIRS=['e','se','s','sw','w','nw','n','ne'];PITCH=rd(20);SS=2
 LOOK={
 'vega':dict(skin=(196,146,118),hair=(70,38,26),torso=(74,82,58),sleeve=(134,118,84),hand=(196,146,118),scarf=(140,122,38),pants=(70,70,66),boot=(70,52,42),pack=(58,72,48),strap=(48,56,40),belt=(52,46,36),hem=(128,112,80),wide=.92,pony=True),
-'echo':dict(skin=(186,132,104),hair=(38,28,24),torso=(112,88,56),sleeve=(118,93,60),hand=(38,37,38),scarf=(44,45,48),pants=(66,66,64),boot=(58,46,40),pack=(88,68,48),strap=(60,48,36),belt=(46,40,34),hem=(104,80,52),wide=1.1,pony=False)}
+'echo':dict(skin=(186,132,104),hair=(38,28,24),torso=(112,88,56),sleeve=(118,93,60),hand=(38,37,38),scarf=(44,45,48),pants=(66,66,64),boot=(58,46,40),pack=(88,68,48),strap=(60,48,36),belt=(46,40,34),hem=(104,80,52),wide=1.1,pony=False),
+'brick':dict(skin=(178,126,100),hair=(34,26,24),torso=(66,62,54),sleeve=(100,98,96),hand=(178,126,100),scarf=(50,48,44),pants=(62,58,54),boot=(44,38,36),pack=(62,58,50),strap=(48,44,38),belt=(46,42,36),hem=(64,60,52),wide=1.24,pony=False,beard=True),
+'bruma':dict(skin=(214,172,152),hair=(168,170,176),torso=(76,78,86),sleeve=(82,84,92),hand=(48,48,54),scarf=(90,92,100),pants=(68,69,76),boot=(56,52,52),pack=(54,56,62),strap=(48,50,56),belt=(50,50,54),hem=(76,78,86),wide=.92,pony=False),
+'lince':dict(skin=(200,142,110),hair=(166,120,66),torso=(92,98,60),sleeve=(98,104,64),hand=(200,142,110),scarf=(82,66,50),pants=(92,80,56),boot=(88,62,42),pack=(76,84,50),strap=(84,60,40),belt=(80,58,40),hem=(92,98,60),wide=1.14,pony=False,beard=True),
+'lumen':dict(skin=(222,170,146),hair=(176,66,32),torso=(64,108,94),sleeve=(70,118,102),hand=(92,68,54),scarf=(180,166,142),pants=(100,84,68),boot=(96,64,46),pack=(66,104,90),strap=(84,70,54),belt=(74,58,44),hem=(66,112,98),wide=.92,pony=True),
+'marea':dict(skin=(182,128,98),hair=(30,26,28),torso=(112,102,80),sleeve=(168,156,130),hand=(182,128,98),scarf=(122,38,46),pants=(82,84,88),boot=(86,64,50),pack=(100,90,70),strap=(84,76,58),belt=(74,66,52),hem=(170,158,132),wide=.92,pony=True),
+'sable':dict(skin=(110,70,52),hair=(28,24,26),torso=(110,88,62),sleeve=(114,92,66),hand=(110,70,52),scarf=(112,90,64),pants=(74,72,74),boot=(66,52,46),pack=(100,84,64),strap=(84,68,50),belt=(66,56,46),hem=(110,88,62),wide=.92,pony=True)}
 def curve(keys,p):  # periodic Catmull-Rom over 8 keys
     p%=8;i=int(p);t=p-i;a,b,c,d=(keys[(i+k)%8] for k in(-1,0,1,2))
     return .5*(2*b+(c-a)*t+(2*a-5*b+4*c-d)*t*t+(3*b-a-3*c+d)*t**3)
@@ -66,7 +72,7 @@ def build(who,name,p=0):
     # head
     nk=rd(d['neck'])+ln*.35;base=up(.01,0,.5);hd=base+np.array([.03+.1*sin(nk),0,.135]);cap(base,hd,.058,.055,L['skin'],8)
     for a in np.linspace(0,2*pi,18):S.append((*(base+np.array([.075*cos(a)+.015,.085*sin(a),.022+.012*cos(a)])),.044,*L['scarf']))
-    if L['pony']:cap(base+[.09,.0,.0],up(.125,.02,.3),.04,.026,L['scarf'],10)
+    if who=='vega':cap(base+[.09,.0,.0],up(.125,.02,.3),.04,.026,L['scarf'],10)
     F=np.array([1,0,0]);
     for z,r,x in((.0,.086,0),(.03,.092,0),(-.045,.066,.022)):ball(hd+[x,0,z],r,L['skin'])
     ball(hd+[.092,0,-.012],.017,tuple(int(v*.94) for v in L['skin']))
@@ -74,6 +80,8 @@ def build(who,name,p=0):
     for a in np.linspace(0,1,9):
         for b in np.linspace(-1,1,9):
             th=a*2.3;S.append((*(hd+np.array([.034-.075*sin(th*.75)-.01,b*.066*(1 if a<.8 else .8),.052*cos(th)+.036])),.05,*L['hair']))
+    if L.get('beard'):
+        for y in(-.03,0,.03):ball(hd+[.045,y,-.075],.045,L['hair'])
     if L['pony']:
         sw=.05*sin(2*pi*(p%4)/4) if name in('run','sneak') else 0;bk=.13 if name=='run' else .03
         cap(hd+[-.1,0,.0],hd+[-.16-bk*.5,0,-.09+sw*.5],.045,.04,L['hair'],10);cap(hd+[-.16-bk*.5,0,-.09+sw*.5],hd+[-.17-bk,0,-.21+sw],.042,.02,L['hair'],10)

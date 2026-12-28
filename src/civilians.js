@@ -37,8 +37,10 @@ export function createCivilians(list){
  });
 }
 const MODES=new Set(['calm','scared','fleeing','informed','subdued']);
+// The wallet was dealt when the squad deployed; a page opened later deals
+// another one, so the saved amount only has to be a possible one.
 export function validCivilians(list,expected){
- return Array.isArray(list)&&list.length===expected.length&&list.every((c,i)=>c?.id===expected[i].id&&c.profile?.id===expected[i].profile.id&&MODES.has(c.mode)&&Number.isFinite(c.x)&&Number.isFinite(c.y)&&Array.isArray(c.route)&&Array.isArray(c.points)&&(c.cash===undefined||c.cash===expected[i].cash));
+ return Array.isArray(list)&&list.length===expected.length&&list.every((c,i)=>c?.id===expected[i].id&&c.profile?.id===expected[i].profile.id&&MODES.has(c.mode)&&Number.isFinite(c.x)&&Number.isFinite(c.y)&&Array.isArray(c.route)&&Array.isArray(c.points)&&(c.cash===undefined||c.cash>=0&&c.cash===civilianCash(c)));
 }
 // One enemy-phase step for everyone. The simulation supplies the senses.
 export function stepCivilians(state,dt,{watches,threatFor,move,path,center,dist,notify,raiseAlarm,warnGuard,refuges=()=>[]}){

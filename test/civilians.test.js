@@ -92,5 +92,7 @@ test('pockets hold the same money for the same operation, and only a search coun
  const sim=make([{role:'office-worker',points:[[8,3]],cash:24}]);place(sim,7.6,3.5);assert.equal(pocketedCash(sim.state),0);
  assert.ok(sim.subdue());for(let i=0;i<40;i++)sim.tick(.05);assert.equal(pocketedCash(sim.state),0);assert.ok(sim.frisk());assert.equal(pocketedCash(sim.state),24);
  const snap=JSON.parse(JSON.stringify(sim.snapshot())),same=make([{role:'office-worker',points:[[8,3]],cash:24}]);assert.equal(same.restore(snap),true);assert.equal(pocketedCash(same.state),24);
- snap.state.civilians[0].cash=60;assert.equal(make([{role:'office-worker',points:[[8,3]],cash:24}]).restore(snap),false);
+ // Reopened after deploying, the page deals other wallets: the mission must still come back.
+ const other=make([{role:'office-worker',points:[[8,3]],cash:51}]);assert.equal(other.restore(snap),true);assert.equal(pocketedCash(other.state),24);
+ for(const cash of [MAX_CIVILIAN_CASH+1,-5,2.5,null]){snap.state.civilians[0].cash=cash;assert.equal(make([{role:'office-worker',points:[[8,3]],cash:24}]).restore(snap),false,String(cash));}
 });

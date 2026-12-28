@@ -438,6 +438,21 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   }
   if(kind==='#'&&!threats.length)return null;
   const object={x:tx+.5,y:ty+.5},frame=kind==='#'?'wall':frameAt(object),options=[];let need=Infinity;
+  // Pointing at one side of it asks for that side, past whatever stands against
+  // it, as long as it hides from everyone in view. Its middle leaves the choice.
+  const px=x-object.x,py=y-object.y;
+  if(kind==='F'&&Math.max(Math.abs(px),Math.abs(py))>.2){
+   const sx=Math.abs(px)>=Math.abs(py)?Math.sign(px):0,sy=sx?0:Math.sign(py);let ox=tx,oy=ty;
+   while(cell(ox+sx,oy+sy)==='F'){ox+=sx;oy+=sy;}
+   const p={x:ox+sx+.5,y:oy+sy+.5},near={x:ox+.5,y:oy+.5},hides=!destinationProtection(geometry,p,threats,Infinity).exposed;
+   if(hides&&cell(ox+sx,oy+sy)!=='#'&&!doorAt(ox+sx,oy+sy)&&clearTravel(p,p)){
+    const side={frame,object:near,...bestCoverSpot(geometry,threats,[{...p,ap:0}])};
+    if(dist(a,p)<.3)return {...side,x:a.x,y:a.y,ok:false,reason:'already'};
+    const plan=previewMove(p.x,p.y);
+    if(plan?.ok&&dist(plan.destination,p)<.05)return {...side,ap:plan.ap,ok:true,reason:null};
+    if(plan?.reason==='budget')return {ok:false,reason:'far',missing:Math.max(1,plan.ap-a.ap),frame,object:near};
+   }
+  }
   if(dist(a,object)<=1.45)options.push({x:a.x,y:a.y,ap:0});
   // Things standing together shelter as one: the free side may be the neighbour's.
   const mass=[[tx,ty]],tried=new Set();

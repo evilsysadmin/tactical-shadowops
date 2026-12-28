@@ -125,6 +125,9 @@ export function drawInterior(g,sim,S,renderProp){
     for(const {rect,alpha} of furnitureShadowLayers(bounds,S)){g.fillStyle(0x0c1418,alpha);g.fillRect(...rect);}
     // Physical base and directional rim, shared by premium/fallback art.
     for(const {rect,color,alpha} of furnitureBaseLayers(bounds,S)){g.fillStyle(color,alpha);g.fillRect(...rect);}
+    // Things packed side by side share one dark base: nobody fits in between.
+    const next=sim.geometry.obstacles.find(o=>o.kind==='furniture'&&Math.floor(o.x)===p.x+1&&Math.floor(o.y)===p.y);
+    if(next){const top=Math.max(bounds.y,next.y)*S,foot=Math.min(bounds.y+bounds.h,next.y+next.h)*S;g.fillStyle(0x0b0f11,.92);g.fillRect(x+w,top,next.x*S-x-w,foot-top);}
     if(renderProp(p,Math.max(w,h),bounds))continue;
     const inset=Math.min(S*.055,w*.14,h*.14);
     drawFurnitureFinish(g,p,x+inset,y+inset,w-2*inset,h-2*inset);

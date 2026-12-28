@@ -26,6 +26,16 @@ export const WEAPON_REFERENCES=Object.freeze({
  ak47:reference('Kaláshnikov','AK-47 / AKM','Fusil de asalto','familia','https://en.wikipedia.org/wiki/AK-47'),
  tt33:reference('Arsenal de Tula','TT-33','Pistola','modelo','https://en.wikipedia.org/wiki/TT_pistol'),
  makarov:reference('Izhevsk','Makarov PM','Pistola','modelo','https://en.wikipedia.org/wiki/Makarov_pistol'),
+ 'beretta-950':reference('Beretta','Beretta 950','Pistola','modelo','https://en.wikipedia.org/wiki/Beretta_950'),
+ 'baby-25':reference('Browning','Baby Browning','Pistola','modelo','https://en.wikipedia.org/wiki/Baby_Browning'),
+ 'ppk':reference('Walther','Walther PPK','Pistola','modelo','https://en.wikipedia.org/wiki/Walther_PP'),
+ 'sw-10':reference('Smith & Wesson','Model 10','Revólver','modelo','https://en.wikipedia.org/wiki/Smith_%26_Wesson_Model_10'),
+ 'detective':reference('Colt','Detective Special','Revólver','modelo','https://en.wikipedia.org/wiki/Colt_Detective_Special'),
+ 'cz82':reference('Česká zbrojovka','CZ 82','Pistola','modelo','https://en.wikipedia.org/wiki/CZ_82'),
+ 'aps':reference('Arsenal de Tula','Stechkin APS','Pistola automática','modelo','https://en.wikipedia.org/wiki/Stechkin_automatic_pistol'),
+ 'cz52':reference('Česká zbrojovka','CZ 52','Pistola','modelo','https://en.wikipedia.org/wiki/CZ_52'),
+ 'ppsh':reference('URSS','PPSh-41','Subfusil','modelo','https://en.wikipedia.org/wiki/PPSh-41'),
+ 'ruger-57':reference('Ruger','Ruger-57','Pistola','modelo','https://en.wikipedia.org/wiki/Ruger-57'),
  'five-seven':reference('FN Herstal','FN Five-seveN','Pistola','modelo','https://en.wikipedia.org/wiki/FN_Five-seven'),
  'scar-l':reference('FN Herstal','FN SCAR-L','Fusil de asalto','familia','https://en.wikipedia.org/wiki/FN_SCAR')
 });

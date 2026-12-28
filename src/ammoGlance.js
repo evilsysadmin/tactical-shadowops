@@ -55,7 +55,7 @@ export function renderAmmoGlance(rows,openLot){
    for(const w of row.weapons){const line=node('div');line.append(node('span','',w.name+(w.count>1?' ×'+w.count:'')),node('small','',w.magazines+(w.magazines===1?' cargador':' cargadores')));list.append(line);}
    detail.append(list);
   }
-  const help=node('button','caliber-help','?');help.type='button';help.title='Qué es el '+row.caliber;help.setAttribute('aria-label','Qué es el calibre '+row.caliber);help.onclick=()=>openCaliberGuide(row.caliber,document,Object.fromEntries(rows.map(r=>[r.caliber,r.rounds])));
+  const help=node('button','caliber-help','?');help.type='button';help.title='Qué es el '+row.caliber;help.setAttribute('aria-label','Qué es el calibre '+row.caliber);help.onclick=()=>openCaliberGuide(row.caliber,document,Object.fromEntries(rows.map(r=>[r.caliber,r.rounds])),Object.fromEntries(rows.map(r=>[r.caliber,r.weapons.map(w=>({model:w.id,count:w.count}))])));
   cell.append(chip,help,detail);strip.append(cell);
  }
  return strip;

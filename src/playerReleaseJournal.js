@@ -1,6 +1,8 @@
 // Curated newest-first journal. Add a stable ID for each player-facing PR.
 // Reuse the ID only for the same change; never copy raw commit messages.
 export const PLAYER_RELEASE_JOURNAL=Object.freeze([
+ {id:'more-handguns',kind:'new',text:'Diez armas más: revólveres Smith & Wesson y Colt, PPK, Stechkin, CZ, PPSh-41 y otras. Hay al menos tres por cada calibre de pistola.'},
+ {id:'range-dummies',kind:'improvement',text:'La guía de calibres enseña el daño en maniquíes de tiro y solo las armas de tu inventario que usan ese calibre.'},
  {id:'crate-boards',kind:'improvement',text:'Al sacar un arma del cajón de reserva queda sobre la madera, con sus notas a tiza, también si aún está sin analizar.'},
  {id:'cover-side',kind:'fix',text:'Al cubrirte tras una caja o un mueble, el lado que señalas es el lado donde te pones, aunque haya otra caja pegada.'},
  {id:'open-magazines',kind:'improvement',text:'Antes de desplegar ves cada cargador abierto con sus balas: toca una para sacarla o una caja para llenarlo. El encargo es ahora una nota del cliente.'},
@@ -11,6 +13,4 @@ export const PLAYER_RELEASE_JOURNAL=Object.freeze([
  {id:'hideout-gear',kind:'improvement',text:'Las estadísticas, las operaciones libres y el progreso local pasan del pie de la guarida a un engranaje.'},
  {id:'critical-hits',kind:'new',text:'Los tiros a la cabeza hacen mucho más daño, cualquier disparo puede ser crítico y cada impacto enseña su daño en el mapa.'},
  {id:'order-card',kind:'improvement',text:'Clic derecho sobre un rival enseña de golpe cada forma de atacarlo, con su acierto, su daño y lo que cuesta.'},
- {id:'civilian-orders',kind:'fix',text:'Los civiles llevan su rótulo, huyen a esconderse tras dar el aviso y un clic basta para acercarse y reducirlos sin herirlos.'},
- {id:'joined-cover',kind:'fix',text:'Dos cajas juntas ya cubren como una sola, y si no llegas a una cobertura se dice cuántos AP faltan.'},
 ]);

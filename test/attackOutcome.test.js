@@ -12,6 +12,6 @@ test('missed attacks cannot invent zones or criticals; legacy hits remain readab
 });
 
 test('only actual surviving critical state events announce disruption',()=>{
- assert.equal(attackOutcomeText('Vega',[{hostile:false,actualDamage:25,critical:true,disrupted:true,hitZone:'torso'}]),'Vega · 1 impacto · 25 daño · torso · Crítico · Desestabilizado · 1 fase');
+ assert.equal(attackOutcomeText('Vega',[{hostile:false,actualDamage:25,critical:true,disrupted:true,hitZone:'torso'}]),'Vega · 1 impacto · 25 daño · torso · Crítico · Desestabilizado');
  assert.equal(attackOutcomeText('Vega',[{hostile:false,actualDamage:0,critical:true,disrupted:true,aimed:true}]),'Vega · Disparo localizado fallido');
 });

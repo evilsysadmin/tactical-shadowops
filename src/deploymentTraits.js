@@ -1,6 +1,7 @@
 import {normalizeWeaponDeployment} from './weaponInstanceAssignment.js';
 import {validateWeaponInstances} from './weaponInstances.js';
 import {validWeaponTraits,applyWeaponTraits} from './weaponTraits.js';
+import {unitTraits} from './weaponSchool.js';
 import {weaponDefinition} from './loadout.js';
 // On a real deployment, each slot carries the quirks of the exact unit bound
 // to it; the mission save keeps them. Unidentified units work the same way:
@@ -19,8 +20,9 @@ export function stampDeploymentTraits(sim,wallet,run){
   delete slot.traits;delete slot.condition;
   // How well kept the exact unit is decides how it shoots, analysed or not.
   if(unit&&slot.weapon===unit.model&&Number.isSafeInteger(unit.condition))slot.condition=unit.condition;
-  if(!unit||slot.weapon!==unit.model||!validWeaponTraits(unit.traits??[])||!unit.traits?.length)continue;
-  slot.traits=[...unit.traits];stamped++;
+  const traits=unitTraits(unit);
+  if(!unit||slot.weapon!==unit.model||!validWeaponTraits(traits)||!traits.length)continue;
+  slot.traits=[...traits];stamped++;
   const capacity=applyWeaponTraits(weaponDefinition(slot.weapon),slot.traits)?.capacity;
   if(Number.isSafeInteger(capacity))slot.magazine=Math.min(slot.magazine,capacity);
  }

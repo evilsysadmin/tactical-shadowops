@@ -25,7 +25,7 @@ function validSnapshot(snapshot){
  }
  return true;
 }
-function decode(doc){
+export function decodeStoredSnapshot(doc){
  if(!doc||!Number.isSafeInteger(doc.revision)||doc.revision<1||typeof doc.snapshot_json!=='string'||Buffer.byteLength(doc.snapshot_json)>LIMIT)return null;
  try{const value=JSON.parse(doc.snapshot_json);return validSnapshot(value)?value:null;}catch{return null;}
 }
@@ -44,7 +44,7 @@ export async function handleSaveRequest(request,{collection,serviceCredential}={
   if(request.method==='GET'){
    const doc=await collection.findOne({_id:sub});
    if(!doc)return json({status:'empty',revision:0});
-   const snapshot=decode(doc);
+   const snapshot=decodeStoredSnapshot(doc);
    return snapshot?json({status:'available',revision:doc.revision,snapshot}):json({error:'protected_save'},422);
   }
   if(request.headers.get('content-type')!=='application/json')return json({error:'invalid_content_type'},415);
@@ -64,7 +64,7 @@ export async function handleSaveRequest(request,{collection,serviceCredential}={
   }
   const doc=await collection.findOne({_id:sub});
   if(!doc||doc.revision!==input.revision)return json({error:'revision_conflict'},409);
-  if(!decode(doc))return json({error:'protected_save'},409);
+  if(!decodeStoredSnapshot(doc))return json({error:'protected_save'},409);
   const updated=await collection.updateOne({_id:sub,revision:input.revision},{$set:{snapshot_json,updated_at},$inc:{revision:1}});
   return updated.matchedCount===1?json({status:'saved',revision:input.revision+1}):json({error:'revision_conflict'},409);
  }catch{return json({error:'storage_unavailable'},503);}

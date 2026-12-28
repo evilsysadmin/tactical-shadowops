@@ -171,7 +171,7 @@ import {loadSquadArt,squadPose,squadWeapon,squadArtKey,portraitUrl} from './squa
 import {loadDirectionalWalk,directionalWalkPose} from './directionalWalk.js';
 import {loadDirectionalAim,directionalAimPose,weaponPoseClass} from './directionalAim.js';
 import {encounterTier,encounterSeed} from './encounterTier.js';
-import {siteCivilians} from './civilians.js';
+import {siteCivilians,pocketedCash} from './civilians.js';
 import {rivalLabel} from './enemyRanks.js';
 import {rivalLow} from './rivalStance.js';
 import {rousedRival} from './rivalMotion.js';
@@ -239,7 +239,7 @@ const sideJobAllowed=wallet=>{
 };
 const refreshPreparationCareer=m=>applyPreparationCareer(m,career,{campaignRecord,campaignStage,mercenaryWallet:sideJob?readEconomy(deploymentStorage()):null});
 // Reputation is read when the mission is built; a saved snapshot keeps its own guards.
-const missionEncounter=()=>{let wallet=null;try{wallet=readEconomy(deploymentStorage());}catch{}return {encounterTier:encounterTier({scenario:scenario.id,campaignStage,followup:followupId,sideJob,reputation:wallet?.mercenary?.reputation??0}),encounterSeed:encounterSeed(scenario.id,opCode,wallet?.issued??0),civilians:campaignStage===null&&!followupId?siteCivilians(scenario.id,{carrier:sideJob?.intelCarrier===true}):[]};};
+const missionEncounter=()=>{let wallet=null;try{wallet=readEconomy(deploymentStorage());}catch{}return {encounterTier:encounterTier({scenario:scenario.id,campaignStage,followup:followupId,sideJob,reputation:wallet?.mercenary?.reputation??0}),encounterSeed:encounterSeed(scenario.id,opCode,wallet?.issued??0),civilians:campaignStage===null&&!followupId?siteCivilians(scenario.id,{carrier:sideJob?.intelCarrier===true,seed:encounterSeed(scenario.id,opCode,wallet?.issued??0)}):[]};};
 // Contacts' tips count on any job at that place, never inside the campaign.
 const missionHeists=wallet=>campaignStage===null&&!followupId?heistsAt(wallet,scenario.id):[];
 const heistMark=g=>{const st=heistStatus(g,squadObservesGuard(sim,g));return st&&brokerById(g.heist.broker).name+' · '+weaponDefinition(g.heist.model).name+' · '+HEIST_LABELS[st];};
@@ -1312,7 +1312,7 @@ function drawsWarehouseRounds(){return campaignStage===null||campaignStage===1;}
 function returnsWarehouseRounds(report){return campaignStage===null||report?.success!==true||campaignStage>=CAMPAIGN_STAGES.length;}
 function settleFieldMission(report,contract){
  const before=readEconomy(deploymentStorage());
- const bound=sideJobSettlement({...report,...(returnsWarehouseRounds(report)?{roundsCarried:carriedRoundsEvidence(sim.state.agents)}:{}),jammerRecovery:jammerRecoveryEvidence(sim.state),lootedJammers:lootedJammerRecovery(sim.state),recoveredArmor:recoverableArmor(sim.state),...(sideJob?{mercenaryWounds:captureCampaignWounds(sim.state.agents,report)}:{})},sideJob);
+ const bound=sideJobSettlement({...report,...(returnsWarehouseRounds(report)?{roundsCarried:carriedRoundsEvidence(sim.state.agents)}:{}),jammerRecovery:jammerRecoveryEvidence(sim.state),lootedJammers:lootedJammerRecovery(sim.state),recoveredArmor:recoverableArmor(sim.state),pocketCash:pocketedCash(sim.state),...(sideJob?{mercenaryWounds:captureCampaignWounds(sim.state.agents,report)}:{})},sideJob);
  const company=before.personnelDeployment?.companyRevision!==undefined;
  const evidence=company?{...bound.report,operation:sim.operation.label,personnelCasualties:(report.serviceLosses??[]).map(row=>row.serviceId)}:bound.report;
  const result=settleEconomyRun(deploymentStorage(),economyRun,evidence,contract,bound.context,sim.state.agents);

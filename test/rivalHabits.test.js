@@ -37,3 +37,28 @@ test('only one runner at a time, and never without a live panel',()=>{
 test('close protection goes to the objective while it is still there',()=>{
  assert.ok(guardsObjective({profile:{id:'bodyguard'}},null));assert.ok(!guardsObjective({profile:{id:'bodyguard'}},0));assert.ok(!guardsObjective({profile:{id:'soldier'}},null));
 });
+
+import {mayDive,diveRoute,freezes,temper,bolts} from '../src/rivalHabits.js';
+const rookies=[...Array(300).keys()].map(i=>({hp:100,maxHp:100,rank:'rookie',profile:{id:'thug'},ability:{marksmanship:30+i%9,reflexes:32+i%7,mobility:38+i%8,nerve:36+i%9}}));
+const RECKLESS=rookies.find(g=>temper(g)==='reckless').ability;
+const open={clearTravel:()=>true,sight:()=>true,obstacles:[{x:4,y:2,w:.8,h:.8,kind:'furniture'}]};
+test('seasoned rivals in the open run for cover that still lets them shoot',()=>{
+ const g={x:5.8,y:4,hp:100,rank:'veteran',profile:{id:'thug'}},t={x:1.5,y:2.4,hp:100};
+ assert.equal(mayDive(g,1),true);const plan=diveRoute(open,g,t,p=>[p],{range:6});
+ assert.ok(plan);const end=plan.route.at(-1);assert.ok(Math.hypot(end.x-g.x,end.y-g.y)>.5);
+ assert.equal(diveRoute(open,{...g,...end},t,p=>[p],{range:6}),null,'already covered: stay and fight');
+ assert.equal(mayDive({...g,dive:3},4),false);assert.equal(mayDive({...g,dive:3,diving:true},4),true);assert.equal(mayDive({...g,dive:3},5),true);
+ assert.equal(mayDive({...g,rank:undefined},1),false);
+});
+test('only a hurt or scared rookie freezes, once, and not every one',()=>{
+ const g={hp:70,maxHp:100,rank:'rookie',profile:{id:'thug'},ability:RECKLESS};
+ const hits=[...Array(200).keys()].filter(i=>freezes(g,i%8,i,{})).length;assert.ok(hits>60&&hits<160,String(hits));
+ assert.ok(![...Array(200).keys()].some(i=>freezes({...g,hp:100},i%8,i,{})));
+ assert.ok(![...Array(200).keys()].some(i=>freezes({...g,froze:1},i%8,i,{shaken:true})||freezes({...g,rank:'veteran'},i%8,i,{shaken:true})));
+});
+test('rookies come in three tempers, fixed for each of them',()=>{
+ const n={careful:0,reckless:0,jumpy:0};for(const g of rookies)n[temper(g)]++;
+ for(const k of Object.keys(n))assert.ok(n[k]>=rookies.length*.2,k+' '+n[k]);
+ for(const g of rookies){assert.equal(temper({...g,hp:20}),temper(g));assert.equal(mayDive(g,1),temper(g)==='careful');assert.equal(bolts(g),false);assert.equal(bolts({...g,hp:80}),temper(g)==='jumpy');}
+ assert.equal(temper({rank:'veteran'}),null);assert.equal(bolts({...rookies[0],rank:'veteran',hp:10},{shaken:true}),false);
+});

@@ -1,12 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {bodyConsumablePlan} from '../src/bodyLootSelection.js';
-test('typed ammunition can only be collected for a matching active caliber',()=>{
+test('rounds of any calibre can be taken, whatever is in hand',()=>{
  const inventory={rounds:12,roundsCaliber:'9 × 19 mm',keycards:0,medkits:0};
  const take={rounds:4,keycards:0,medkit:false};
- assert.equal(bodyConsumablePlan(inventory,false,take,false,'9 × 19 mm').ok,true);
- const blocked=bodyConsumablePlan(inventory,false,take,false,'.25 ACP');
- assert.equal(blocked.ok,false);assert.equal(blocked.available.rounds,0);
+ const plan=bodyConsumablePlan(inventory,false,take);
+ assert.equal(plan.ok,true);assert.equal(plan.available.rounds,12);
 });
 import {makeSim,MAP} from '../src/sim.js';
 import {carriedLoot} from '../src/carriedLoot.js';

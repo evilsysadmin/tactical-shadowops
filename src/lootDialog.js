@@ -198,7 +198,6 @@ export function createLootDialog(dialog,{getSim,commit,focus,figure=()=>null}){
   meter.max=Math.max(1,load.capacity);meter.value=Math.min(load.total,meter.max);meter.dataset.overload=String(load.overloaded);
   consumables.replaceChildren();
   const available=p.availableConsumables;
-  if(p.incompatibleRounds){const note=doc.createElement('small');note.textContent=p.incompatibleRounds+' cartuchos '+p.roundsCaliber+' · incompatibles con el arma activa';consumables.append(note);}
   for(const [key,title,max] of [['rounds','Munición de reserva'+(p.roundsCaliber?' · '+p.roundsCaliber:'')+(ammoQuality(p.roundsQuality)?' · '+ammoQuality(p.roundsQuality).short:''),available.rounds],['keycards','Tarjeta de acceso',available.keycards]]){
    if(max<=0)continue;
    const label=doc.createElement('label'),input=doc.createElement('input'),name=doc.createElement('span');

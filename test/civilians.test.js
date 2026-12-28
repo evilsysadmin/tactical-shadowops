@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {makeSim} from '../src/sim.js';
 import {LEVELS,makeLevel,levelById} from '../src/levels.js';
-import {siteCivilians} from '../src/civilians.js';
+import {siteCivilians,pocketedCash,MAX_CIVILIAN_CASH} from '../src/civilians.js';
 import {crewArtKey} from '../src/directionalIdle.js';
 const ROOM=['################','#E.............#','#..............#','#..............#','#..............#','#.............D#','################'];
 const make=(list=[{role:'office-worker',points:[[8,3]],item:'keycard'}],alarms=[])=>{
@@ -51,7 +51,7 @@ test('every authored bystander stands on reachable floor and never on a guard',(
    assert.ok(sim.state.guards.every(g=>Math.hypot(g.x-c.x,g.y-c.y)>=.6),level.id+' overlaps a guard');
   }
  }
- assert.equal(seen,6);assert.ok(levelById('mall-v1').w>20);
+ assert.equal(seen,9);assert.ok(levelById('mall-v1').w>20);
 });
 test('a contract can put its evidence on a civilian, who can always still be searched',()=>{
  const list=siteCivilians('mall-v1',{carrier:true});assert.equal(list[0].item,'intel');assert.equal(siteCivilians('mall-v1')[0].item,'pendrive');
@@ -83,4 +83,14 @@ test('after giving word a bystander runs from the squad instead of standing stil
  const sim=make([{role:'office-worker',points:[[8,3],[13,2]]}]),c=sim.state.civilians[0];place(sim,6.5,3.5);c.mode='informed';
  const gap=()=>Math.hypot(c.x-sim.state.agents[0].x,c.y-sim.state.agents[0].y),before=gap();
  enemyTurn(sim);enemyTurn(sim);assert.ok(gap()>before+1,'gap '+gap());assert.equal(c.mode,'informed');
+});
+
+test('pockets hold the same money for the same operation, and only a search counts it',()=>{
+ const one=siteCivilians('docks-v1',{seed:7});assert.deepEqual(one,siteCivilians('docks-v1',{seed:7}));
+ const cash=[...Array(200).keys()].flatMap(seed=>siteCivilians('docks-v1',{seed}).map(c=>c.cash));
+ assert.ok(cash.every(n=>n>=0&&n<=MAX_CIVILIAN_CASH));assert.ok(cash.includes(0));assert.ok(new Set(cash).size>20);
+ const sim=make([{role:'office-worker',points:[[8,3]],cash:24}]);place(sim,7.6,3.5);assert.equal(pocketedCash(sim.state),0);
+ assert.ok(sim.subdue());for(let i=0;i<40;i++)sim.tick(.05);assert.equal(pocketedCash(sim.state),0);assert.ok(sim.frisk());assert.equal(pocketedCash(sim.state),24);
+ const snap=JSON.parse(JSON.stringify(sim.snapshot())),same=make([{role:'office-worker',points:[[8,3]],cash:24}]);assert.equal(same.restore(snap),true);assert.equal(pocketedCash(same.state),24);
+ snap.state.civilians[0].cash=60;assert.equal(make([{role:'office-worker',points:[[8,3]],cash:24}]).restore(snap),false);
 });

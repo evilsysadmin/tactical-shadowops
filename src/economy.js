@@ -212,7 +212,10 @@ function settleRun(storage,id,report,contract,sideJobContext,personnelAgents,rec
  if(!patron.ok)return {accepted:false,record,payment:null};
  const finance=settleAdvance(record,id,patron.payment,patron.contractSuccess??report.success);
  if(!finance.ok)return {accepted:false,record,payment:null};
- const payment=finance.payment??missionPayment(report,contract);
+ const owed=finance.payment??missionPayment(report,contract);
+ // Whatever came out in a pocket is the crew's own, whoever pays the job.
+ const pocket=report.success&&Number.isSafeInteger(report.pocketCash)&&report.pocketCash>0?Math.min(report.pocketCash,1000):0;
+ const payment=pocket?{...owed,items:[...owed.items,{label:'Dinero encontrado',credits:pocket}],total:owed.total+pocket}:owed;
  if(record.balance>Number.MAX_SAFE_INTEGER-payment.total)return {accepted:false,record,payment:null};
  const equipmentUnits=report.success?addExtractedSalvage(record.equipmentUnits,report.salvage??[]):record.equipmentUnits;
  if(!equipmentUnits)return {accepted:false,record,payment:null};

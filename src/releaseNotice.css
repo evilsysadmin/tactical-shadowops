@@ -1,5 +1,4 @@
-/* Keep the receipt queued until the player leaves the field/debrief. */
-body[data-deployment=deployed] #release-notice,#release-notice[hidden]{display:none}
+#release-notice[hidden]{display:none!important}
 #release-notice{position:fixed;z-index:90;right:max(12px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));display:flex;flex-wrap:wrap;align-items:center;gap:6px;max-width:min(420px,calc(100vw - 24px));box-sizing:border-box;padding:10px;border:1px solid #79ceba;border-radius:6px;background:#1a3037;color:#e3f4ed;box-shadow:0 6px 24px #0008;font:13px system-ui}
 #release-notice>div{flex:1 0 100%;min-width:0}
 #release-notice strong,#release-notice small{display:block}
@@ -13,3 +12,11 @@ body[data-deployment=deployed] #release-notice,#release-notice[hidden]{display:n
 #release-notice ul{margin:4px 0;padding-left:17px}
 #release-notice li{margin:3px 0;overflow-wrap:anywhere;line-height:1.35}
 #release-notice summary{cursor:pointer;color:#a6e3d2;font-size:12px;padding:4px 0}
+
+/* In the field the whole notice would cover the map: one small tag is enough. */
+body[data-deployment=deployed] #release-notice{padding:0;gap:0;max-width:none;border-radius:3px;background:#1a3037e6;box-shadow:0 2px 8px #0006}
+body[data-deployment=deployed] #release-notice>div,body[data-deployment=deployed] #release-notice button:not(:first-of-type){display:none}
+body[data-deployment=deployed] #release-notice button:first-of-type{min-height:32px;padding:4px 10px;border:0;background:none;color:#a6e3d2}
+body[data-deployment=deployed] #release-notice button:first-of-type::before{content:'↻ Versión nueva · '}
+/* The way into an operation is at the lower right: the notice waits at the left. */
+body[data-deployment=selection] #release-notice{right:auto;left:max(12px,env(safe-area-inset-left))}

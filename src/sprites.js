@@ -84,6 +84,9 @@ export function fitFrame(sprite,size){
 // Authored directional poses already encode their silhouette and stride.
 // Preserve the same cell footprint across idle/walk/aim. Legacy art keeps
 // its procedural motion and fall effects; neither affects simulation.
+// The lying drawings fill their whole cell; at the standing size a fallen
+// body would be twice as big as whoever dropped it.
+export const LYING_SCALE=.58;
 export function applyActorFrame(sprite,{texture,frame,size,directional=false,falling=false,fallProgress=0,motionScale=1}){
  if(sprite.texture.key!==texture)sprite.setTexture(texture,frame);
  else if(sprite.frame.name!==frame)sprite.setFrame(frame);
@@ -92,5 +95,5 @@ export function applyActorFrame(sprite,{texture,frame,size,directional=false,fal
  const originX=directional&&!falling?actorArtOriginX(texture,frame):.5;
  if(sprite.originX!==originX||sprite.originY!==.5)sprite.setOrigin(originX,.5);
  const factor=falling?1-.12*Math.sin(Math.PI*fallProgress):directional?1:motionScale;
- fitFrame(sprite,size*factor);
+ fitFrame(sprite,size*factor*(directional&&frame==='down'?LYING_SCALE:1));
 }

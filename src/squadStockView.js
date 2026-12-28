@@ -1,6 +1,6 @@
 import {caliberImage} from './caliberGuide.js';
 import {nexoMagazinePrice,normalizeMagazines,takesMagazines} from './magazines.js';
-import {conditionWords,handlingWords,reachWords,roundsWords,sayFact,sketchStrokes} from './weaponSketch.js';
+import {conditionWords,gripWords,reachWords,roundsWords,sayFact,sketchStrokes} from './weaponSketch.js';
 import {pictureWithRetry} from './artRetry.js';
 import {mountDepotArt} from './depotArt.js';
 import {visibleWeaponConfiguration,weaponConfigurationLabel} from './weaponConfiguration.js';
@@ -111,7 +111,7 @@ export function rackInspectionFacts(unit,wallet){
  if(!unit||!isWeaponIdentified(unit))return null;
  const base=weaponDefinition(unit.model);if(!base)return null;
  const model=applyWeaponTraits(base,unit.traits??[]),delta=k=>+(model[k]-base[k]).toFixed(2);
- return {condition:unit.condition,caliber:model.caliber,handling:model.handling,damage:model.damage,range:model.range,capacity:model.capacity,deltas:{damage:delta('damage'),range:delta('range'),capacity:delta('capacity')},traits:(unit.traits??[]).map(weaponTrait).filter(Boolean),
+ return {condition:unit.condition,caliber:model.caliber,handling:model.handling,recoil:model.recoil,damage:model.damage,range:model.range,capacity:model.capacity,deltas:{damage:delta('damage'),range:delta('range'),capacity:delta('capacity')},traits:(unit.traits??[]).map(weaponTrait).filter(Boolean),
   modes:model.modes.map(id=>FIRE_MODES[id]?.label??id),service:weaponServiceSummary(unit,wallet)};
 }
 // An unanalysed unit may show recognisable catalogue facts, but its damage,
@@ -169,12 +169,12 @@ function renderRackFacts(unit,wallet){
   return panel;
  }
  const shift=(n,unit='')=>n?' ('+(n>0?'+':'−')+String(Math.abs(n)).replace('.',',')+unit+')':'';
- const metrics=factCells([['Conservación',facts.condition+'/100','condition'],['Daño',facts.damage+shift(facts.deltas.damage),'damage'],['Alcance óptimo',String(facts.range).replace('.',',')+' cas.'+shift(facts.deltas.range),'range'],['Capacidad',facts.capacity+shift(facts.deltas.capacity),'capacity'],['Manejo',facts.handling+'/100','handling']]);
+ const metrics=factCells([['Conservación',facts.condition+'/100','condition'],['Daño',facts.damage+shift(facts.deltas.damage),'damage'],['Alcance óptimo',String(facts.range).replace('.',',')+' cas.'+shift(facts.deltas.range),'range'],['Capacidad',facts.capacity+shift(facts.deltas.capacity),'capacity'],['Manejo',facts.handling+'/100 · retroceso '+facts.recoil,'handling']]);
  for(const cell of metrics.children){
   const key=cell.dataset.fact,dd=cell.children[1];
   if(facts.deltas[key])dd.dataset.shift=facts.deltas[key]>0?'up':'down';
   if(key==='damage')dd.replaceChildren(damageFigure(facts.damage,facts.condition),shift(facts.deltas.damage));
-  sayFact(document,dd,{condition:conditionWords(facts.condition),damage:'de daño',range:reachWords(facts.range),capacity:roundsWords(facts.capacity),handling:handlingWords(facts.handling)}[key]);
+  sayFact(document,dd,{condition:conditionWords(facts.condition),damage:'de daño',range:reachWords(facts.range),capacity:roundsWords(facts.capacity),handling:gripWords(facts.handling,facts.recoil)}[key]);
   const round=key==='capacity'?caliberImage(facts.caliber):null;
   if(round){const picture=stockNode('img','fact-round');picture.alt='';picture.src=round;picture.onerror=()=>picture.remove();cell.prepend(picture);}
  }

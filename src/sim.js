@@ -52,6 +52,7 @@ import {shotProfile,knocksDown} from './shotModel.js';
 import {AP_MAX,AP_COST,ENEMY_SECONDS,movementCost} from './turns.js';
 import {makeSecurity,sensorSees,sensorSeesBody,hackAp,hackSeconds,HACK_REACH,SENSOR_GUARD_RADIUS,BLACK_ENVELOPE_SECURITY,LOCKDOWN,HACK_LABELS,CAMERA_JAM} from './security.js';
 import {CABINET_SEARCH,HIDE_REACH,RADIO,SIGHT,LIT_FULL,LURES_PER_OPERATIVE,LURE_RANGE,SMOKE,BLEED,DISGUISE,TAKEDOWN_RANGE,BODY_SIGHT,BODY_SEARCH,MOVE_SPEED,NOISE,NOISE_STRIDE,NOISE_SEARCH,NOISE_VISIBLE,shotNoise,heardAt} from './noise.js';
+import {addKick,kickPenalty,kickShots} from './recoil.js';
 import {apMaxFor,reloadApFor,weaponRange,movementStanceFor} from './perks.js';
 import {roundActionPoints,woundApPenalty} from './woundReadiness.js';
 import {baseSkills,detectionFactor,medkitHealing,reviveHealing,reviveAp,techFactor,takedownNoiseFactor} from './skills.js';
@@ -1383,13 +1384,15 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
  }
  // Neglect only counts in turn-based play; older real-time saves are untouched.
  const gunWear=(unit,hostile=false)=>conditionEffects(!turnMode?undefined:hostile?guardGunCondition(unit):slotCondition(unit?.loadout?.slots?.[unit.loadout.activeSlot]));
+ // What this turn's earlier shots still cost the next one.
+ const kickOn=a=>turnMode?kickPenalty(activeWeapon(a.loadout).recoil,kickShots(a,state.turn.round),a.crouch):0;
  function previewAttack(index,mode='single'){
   if(!turnMode||!ready())return null;
   const a=selectedAgent(),g=state.guards[index];
   if(!g||g.hp<=0||a.hp<=0)return null;
   const spec=fireMode(a.loadout,mode);if(!spec)return null;
   const distance=dist(a,g),optimal=weaponRange(a),protection=attackProtection(geometry,a,g),visible=protection.kind!=='full'&&!smokeBlocks(a,g),available=a.ap,ap=spec.ap;
-  const wear=gunWear(a),chanceOf=round=>shotProfile({distance,optimal,handling:activeWeapon(a.loadout).handling,skill:a.skills?.marksmanship,cover:protection.kind,crouched:a.crouch,round,modifier:-wear.hit,scatter:isScatter(activeWeapon(a.loadout))}),profile=chanceOf(0);
+  const wear=gunWear(a),kick=kickOn(a),chanceOf=round=>shotProfile({distance,optimal,handling:activeWeapon(a.loadout).handling,recoil:activeWeapon(a.loadout).recoil,skill:a.skills?.marksmanship,cover:protection.kind,crouched:a.crouch,round,modifier:-wear.hit-kick,scatter:isScatter(activeWeapon(a.loadout))}),profile=chanceOf(0);
   // The round on top of the magazine decides the shot: expanding rounds hit harder.
   const round=roundEffect(topRoundQuality(a.loadout.slots?.[a.loadout.activeSlot]));
   const perRound=Math.round(activeWeapon(a.loadout).damage*round.damage*wear.damage*spec.damageScale*profile.damageMultiplier),rounds=spec.rounds;
@@ -1397,12 +1400,12 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   const armor=armorOf(g),torso=armor?armoredDamage(perRound,armor,activeWeapon(a.loadout).caliber,topRoundQuality(a.loadout.slots?.[a.loadout.activeSlot])):perRound;
   const reason=weaponJammed(a.loadout)?'jammed':!visible?'blocked':a.loadout.magazine<rounds?'ammo':a.overwatch&&a.loadout.magazine-rounds<1?'reserved':available<ap?'budget':null;
   const damage=Math.min(g.hp,perRound*rounds),criticalRound=Math.round(perRound*CRITICAL.basic);
-  return {index,mode,rounds,distance,optimal,inRange:true,visible,available,ap,ok:reason===null,reason,criticalRound,hitChance:visible?profile.hitChance:0,lastHitChance:visible?chanceOf(rounds-1).hitChance:0,damage,remainingHp:null,hp:g.hp,neutralizes:false,...(armor?{armor:armor.name,torsoDamage:Math.min(g.hp,torso*rounds)}:{}),cover:protection.kind,...(wear.hit?{wear}:{}),...(visible&&knocksDown(isScatter(activeWeapon(a.loadout)),distance)?{knockdown:true}:{})};
+  return {index,mode,rounds,distance,optimal,inRange:true,visible,available,ap,ok:reason===null,reason,criticalRound,hitChance:visible?profile.hitChance:0,lastHitChance:visible?chanceOf(rounds-1).hitChance:0,damage,remainingHp:null,hp:g.hp,neutralizes:false,...(armor?{armor:armor.name,torsoDamage:Math.min(g.hp,torso*rounds)}:{}),cover:protection.kind,...(wear.hit?{wear}:{}),...(kick?{kick}:{}),...(visible&&knocksDown(isScatter(activeWeapon(a.loadout)),distance)?{knockdown:true}:{})};
  }
  function previewAimedAttack(index,zone){
   const basic=previewAttack(index,'single'),a=selectedAgent();
   if(!basic||!a)return null;
-  const quote=aimedShotQuote(zone,{skill:a.skills?.marksmanship,handling:activeWeapon(a.loadout).handling,crouched:a.crouch,distance:basic.distance,range:weaponRange(a),cover:basic.cover,damage:zone==='torso'?basic.torsoDamage??basic.damage:basic.damage,scatter:isScatter(activeWeapon(a.loadout)),modifier:-gunWear(a).hit});
+  const quote=aimedShotQuote(zone,{skill:a.skills?.marksmanship,handling:activeWeapon(a.loadout).handling,crouched:a.crouch,distance:basic.distance,range:weaponRange(a),cover:basic.cover,damage:zone==='torso'?basic.torsoDamage??basic.damage:basic.damage,scatter:isScatter(activeWeapon(a.loadout)),modifier:-gunWear(a).hit-kickOn(a)});
   if(!quote)return null;
   const reason=basic.reason|| (a.ap<quote.ap?'budget':null);
   return {...basic,...quote,hitChance:basic.visible&&basic.inRange?quote.hitChance:0,ok:reason===null,reason};
@@ -1415,7 +1418,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   if(!spend(a,plan.ap))return false;
   const outcome=resolveAimedShot(plan,gameShotRoll(state.combatRollSeed,state.shotCount,0),gameShotRoll(state.combatRollSeed,state.shotCount,1));
   const start=state.shots.length;
-  fire(a,g,false,false,fireMode(a.loadout,'single'),outcome);
+  fire(a,g,false,false,fireMode(a.loadout,'single'),outcome);addKick(a,state.turn.round);
   notifyShots(a,start);
   state.turn.stage='action';state.turn.remaining=.3;
   return true;
@@ -1430,6 +1433,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
    const a=selectedAgent();if(!spend(a,plan.ap))return false;
    const spec=fireMode(a.loadout,mode),start=state.shots.length;
    for(let i=0;i<plan.rounds&&guard.hp>0&&!weaponJammed(a.loadout);i++)fire(a,guard,false,false,spec,null,i);
+   addKick(a,state.turn.round);
    notifyShots(a,start);
    state.turn.stage='action';state.turn.remaining=.3;return true;
   }
@@ -1616,7 +1620,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   if(hostile&&wear.jam&&rivalJams(source,wear.jam))return false;
   const weapon=hostile?null:activeWeapon(source.loadout),distance=dist(source,target);
   const protection=attackProtection(geometry,source,target);
-  const profile=shotProfile({distance,optimal:hostile?guardFireRange(source):weaponRange(source),handling:weapon?.handling,skill:(source.skills??source.ability)?.marksmanship,cover:protection.kind,crouched:source.crouch,round:volleyRound,scatter:isScatter(hostile?enemyWeaponModel(source):weapon),modifier:-wear.hit-(hostile&&turnMode&&guardPinned(source,state.turn.round)?COVER_ME.hitPenalty:0)});
+  const profile=shotProfile({distance,optimal:hostile?guardFireRange(source):weaponRange(source),handling:(weapon??enemyWeaponModel(source))?.handling,recoil:(weapon??enemyWeaponModel(source))?.recoil,skill:(source.skills??source.ability)?.marksmanship,cover:protection.kind,crouched:source.crouch,round:volleyRound,scatter:isScatter(hostile?enemyWeaponModel(source):weapon),modifier:-wear.hit-(hostile||reaction?0:kickOn(source))-(hostile&&turnMode&&guardPinned(source,state.turn.round)?COVER_ME.hitPenalty:0)});
   const baseDamage=Math.round((hostile?enemyGameDamage(source):weapon.damage*round.damage*(spec?.damageScale??1))*wear.damage*profile.damageMultiplier);
   if(!Number.isSafeInteger(state.combatRollSeed))state.combatRollSeed=Math.floor(Math.random()*4294967296);
   const hit=aimed?aimed.hit:gameShotRoll(state.combatRollSeed,state.shotCount,3)<profile.hitChance;

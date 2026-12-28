@@ -16,7 +16,7 @@ import {marketPriceLabel} from './marketPriceLabel.js';
 import {armoryKnowledge} from './armoryKnowledge.js';
 import {armoryAmmo,armoryOrder} from './armoryAmmo.js';
 import {rackVisualIdentity,mountRackDisplayArt} from './rackWeaponArt.js';
-const metrics=[['damage','Daño',''],['range','Alcance óptimo',' cas.'],['handling','Manejo','/100'],['capacity','Cargador',''],['initialReserve','Reserva','']];
+const metrics=[['damage','Daño',''],['range','Alcance óptimo',' cas.'],['handling','Manejo','/100'],['recoil','Retroceso',''],['capacity','Cargador',''],['initialReserve','Reserva','']];
 export function armoryComparison(weapon,reference){
  return metrics.map(([key,label,unit])=>({key,label,unit,value:weapon[key],delta:reference?weapon[key]-reference[key]:null,max:Math.max(...ARMORY.map(w=>w[key]))}));
 }
@@ -35,7 +35,7 @@ function statRows(weapon,reference){
   const label=document.createElement('span');label.textContent=stat.label;
   const meter=document.createElement('meter');meter.min=0;meter.max=stat.max;meter.value=stat.value;meter.setAttribute('aria-label',stat.label);
   const value=document.createElement('span');value.className='armory-value';value.textContent=stat.value+stat.unit;
-  const delta=document.createElement('span');delta.className='armory-delta';delta.dataset.direction=stat.delta>0?'up':stat.delta<0?'down':'same';delta.textContent=stat.delta===null||stat.delta===0?'—':(stat.delta>0?'+':'')+Number(stat.delta.toFixed(2));delta.title='Diferencia frente al arma asignada';
+  const delta=document.createElement('span');delta.className='armory-delta';const gain=stat.key==='recoil'?-stat.delta:stat.delta;delta.dataset.direction=gain>0?'up':gain<0?'down':'same';delta.textContent=stat.delta===null||stat.delta===0?'—':(stat.delta>0?'+':'')+Number(stat.delta.toFixed(2));delta.title='Diferencia frente al arma asignada';
   row.append(label,meter,value,delta);list.append(row);
  }
  return list;

@@ -17,5 +17,5 @@ test('cover, aiming and easy handling each shift the chance the right way',()=>{
  assert.ok(chance({cover:'partial'})<=chance({})-30);
  assert.ok(chance({aimed:true})>chance({}));
  assert.ok(chance({round:2})<chance({round:1})&&chance({round:1})<chance({}));
- assert.ok(chance({})-chance({round:4})>chance({handling:80})-chance({handling:80,round:4}),'easier weapons drift less');
+ assert.ok(chance({})-chance({round:4})>chance({recoil:15})-chance({recoil:15,round:4}),'a softer gun drifts less');
 });

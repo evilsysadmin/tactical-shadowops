@@ -14,6 +14,7 @@ export function glanceRows(unit,held=null,wallet=null){
  add('range','Alcance',num(seen.range)+' cas.',seen.range,other?.range);
  add('capacity',takesMagazines(unit.model)?'Cargador':'Cartuchos',seen.capacity+' balas',seen.capacity,other?.capacity);
  if(own)add('handling','Manejo',String(own.handling),own.handling,other?.handling);
+ if(own)add('recoil','Retroceso',String(own.recoil),-own.recoil,other&&-other.recoil);
  return {rows,caliber:seen.caliber,modes:seen.modes,state:own?conditionWords(own.condition)+' · '+own.condition+' %':'Sin analizar',parts:own?own.traits.map(t=>({name:t.name??t.label,good:t.good})):[],damage:own?{base:own.damage,condition:own.condition}:null};
 }
 export function createWeaponGlance(host,doc=host.ownerDocument){

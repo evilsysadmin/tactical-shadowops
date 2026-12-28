@@ -1,3 +1,4 @@
+import {handlingWithRecoil,recoilOf} from './recoil.js';
 import {reloadSlotRounds} from './ammoJam.js';
 import {applyWeaponTraits} from './weaponTraits.js';
 import {accessoryDefinition,effectiveAccessoryStats} from './accessoryCatalog.js';
@@ -9,6 +10,7 @@ const caliberByWeapon=Object.freeze({service:'9 × 19 mm',sidearm:'9 × 19 mm',k
  'cobre-9':'.22 LR','torque-38':'.38 Special','rata-9':'.32 ACP','star-bm':'9 × 19 mm','beretta-81':'.32 ACP','beretta-92fs-22':'.22 LR','glock17-22':'.22 LR','zabala-12':'Cal. 12',r870:'Cal. 12',ak47:'7,62 × 39 mm','scar-l':'5,56 × 45 mm','five-seven':'5,7 × 28 mm',tt33:'7,62 × 25 mm',makarov:'9 × 18 mm',
  'beretta-950':'.25 ACP','baby-25':'.25 ACP',ppk:'.32 ACP','sw-10':'.38 Special',detective:'.38 Special',cz82:'9 × 18 mm',aps:'9 × 18 mm',cz52:'7,62 × 25 mm',ppsh:'7,62 × 25 mm','ruger-57':'5,7 × 28 mm',
  ucp:'4,6 × 30 mm',cpw:'4,6 × 30 mm',m4a1:'5,56 × 45 mm',g36c:'5,56 × 45 mm',sks:'7,62 × 39 mm',vz58:'7,62 × 39 mm',spas12:'Cal. 12'});
+// How each one sits in the hand before its recoil counts (recoil.js).
 // Provisional gameplay estimates, not measured manufacturer specifications.
 const handlingByWeapon=Object.freeze({service:60,sidearm:62,kyonshang:48,glock17:65,p226:62,usp:58,mp5:70,uzi:52,p90:68,mp7:70,'veil-4':55,'cobre-9':45,'torque-38':55,'rata-9':50,'star-bm':56,'beretta-81':58,'beretta-92fs-22':62,'glock17-22':65,'zabala-12':42,r870:56,ak47:46,'scar-l':66,'five-seven':68,tt33:50,makarov:60,'beretta-950':52,'baby-25':46,ppk:64,'sw-10':60,detective:58,cz82:62,aps:52,cz52:46,ppsh:44,'ruger-57':66,ucp:66,cpw:64,m4a1:64,g36c:70,sks:50,vz58:50,spas12:48});
 // Game balance, not ballistics: caliber and weapon profile both affect play.
@@ -29,7 +31,7 @@ export const CALIBER_BALANCE=Object.freeze({
 });
 const profile=(category,id,name,capacity,initialReserve,damage,range,modes)=>{
  const caliber=caliberByWeapon[id],balance=CALIBER_BALANCE[caliber];
- return Object.freeze({id,name,category,caliber,handling:handlingByWeapon[id]??50,capacity,initialReserve,damage:Math.round(damage*balance.damage),range:Math.round(range*balance.range*100)/100,modes:Object.freeze(modes)});
+ return Object.freeze({id,name,category,caliber,recoil:recoilOf(id),handling:handlingWithRecoil(handlingByWeapon[id]??50,recoilOf(id)),capacity,initialReserve,damage:Math.round(damage*balance.damage),range:Math.round(range*balance.range*100)/100,modes:Object.freeze(modes)});
 };
 const pistol=(id,name,capacity,initialReserve,damage,range,modes=['single'])=>profile('pistols',id,name,capacity,initialReserve,damage,range,modes);
 const smg=(id,name,capacity,initialReserve,damage,range,modes=['single','burst','auto'])=>profile('smgs',id,name,capacity,initialReserve,damage,range,modes);

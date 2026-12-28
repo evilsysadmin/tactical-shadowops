@@ -1,0 +1,31 @@
+// The field as it opens on a wide screen: as large as the rooms allow beside
+// the squad's cards, following whoever is selected up and down. Camera only.
+export const NO_INSETS=Object.freeze({left:0,right:0,top:0,bottom:0});
+// Tiles that hold something to look at, without the empty rim around them.
+export function mapContent(cell,w,h){
+ let left=w,right=0,top=h,bottom=0;
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(cell(x,y)!=='#'){left=Math.min(left,x);right=Math.max(right,x+1);top=Math.min(top,y);bottom=Math.max(bottom,y+1);}
+ return right>left?{left:Math.max(0,left-.25),right:Math.min(w,right+.25),top:Math.max(0,top-.25),bottom:Math.min(h,bottom+.25)}:{left:0,right:w,top:0,bottom:h};
+}
+// Room kept free for panels lying on the field, from CSS pixels to its own.
+export function fieldInsets(field,panels,scale){
+ const over=r=>r&&r.width>0&&r.height>0&&r.right>field.left&&r.left<field.right&&r.bottom>field.top&&r.top<field.bottom;
+ const {squad,banner,bar}=panels,gap=8;
+ return {left:over(squad)&&squad.right-field.left<field.width*.35?(squad.right-field.left+gap)*scale:gap*scale,right:gap*scale,
+  top:over(banner)?(banner.bottom-field.top+gap)*scale:gap*scale,bottom:over(bar)?(field.bottom-bar.top+gap)*scale:gap*scale};
+}
+// Null when the whole map already fills the width: nothing to gain.
+export function openingView(model,viewportW,viewportH,insets,content,size,point){
+ const zoom=Math.min(2.5,(viewportW-insets.left-insets.right)/((content.right-content.left)*size));
+ if(!(zoom>1.04))return null;
+ const x=(content.left+content.right)/2*size+(insets.right-insets.left)/2/zoom;
+ return model.bound({zoom,x,y:followY({y:point.y*size,zoom},point.y*size,viewportH,insets,content,size)});
+}
+// Still while they stay in the middle of the free height; then just enough.
+export function followY(view,y,viewportH,insets,content,size){
+ const z=view.zoom,free=viewportH-insets.top-insets.bottom,middle=(insets.top-insets.bottom)/2/z,slack=free*.22/z;
+ let at=view.y;const seen=at+middle;
+ if(y<seen-slack)at=y+slack-middle;else if(y>seen+slack)at=y-slack-middle;
+ const min=content.top*size+(viewportH/2-insets.top)/z,max=content.bottom*size-(viewportH/2-insets.bottom)/z;
+ return min>max?(min+max)/2:Math.max(min,Math.min(max,at));
+}

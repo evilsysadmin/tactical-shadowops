@@ -160,8 +160,10 @@ function renderRackFacts(unit,wallet){
  if(!facts){
   const catalogue=rackCatalogueFacts(unit);
   if(!catalogue){panel.append(stockNode('small','depot-facts-note','Sin identificar · estadísticas e historial no disponibles.'));return panel;}
-  const metrics=factCells([['Conservación','?','condition'],['Daño','?','damage'],['Alcance óptimo',String(catalogue.range).replace('.',',')+' cas.'],['Capacidad',catalogue.capacity]]);metrics.dataset.catalogue='true';
-  for(const dd of metrics.querySelectorAll?.('[data-fact] dd')??[])dd.dataset.unknown='true';
+  const metrics=factCells([['Conservación','?','condition'],['Daño','?','damage'],['Alcance óptimo',String(catalogue.range).replace('.',',')+' cas.','range'],['Capacidad',catalogue.capacity,'capacity']]);metrics.dataset.catalogue='true';
+  for(const dd of metrics.querySelectorAll?.('[data-fact=condition] dd,[data-fact=damage] dd')??[])dd.dataset.unknown='true';
+  for(const cell of metrics.children){const key=cell.dataset.fact;sayFact(document,cell.children[1],{condition:'Sin analizar',damage:'de daño',range:reachWords(catalogue.range),capacity:roundsWords(catalogue.capacity)}[key]);const round=key==='capacity'?caliberImage(catalogue.caliber):null;if(round){const picture=stockNode('img','fact-round');picture.alt='';picture.src=round;picture.onerror=()=>picture.remove();cell.prepend(picture);}}
+  panel.className+=' weapon-sketch';panel.dataset.unknown='true';panel.append(sketchStrokes(document));
   const reference=referenceNote(unit);if(reference)notes.append(reference);
   panel.append(renderPerformanceHeading('Rendimiento · catálogo',catalogue.caliber),metrics,renderFireModes(catalogue.modes),stockNode('small','depot-facts-note','Sin analizar · daño, conservación, piezas e historial se conocen al analizarla en el NEXO.'),notes);
   return panel;
@@ -245,17 +247,19 @@ function stockTile(item,group,wallet,options){
  if(item.unknownSerial!==undefined){
   details.dataset.unanalysed='true';
   face.classList.add('depot-unanalysed-preview');
-  const recovered=wallet?.weaponInstances?.items?.find(unit=>unit.serial===item.unknownSerial)?.salvageRun;
-  if(Number.isSafeInteger(recovered)&&recovered>0)record.append(stockNode('small','depot-serial-assignment','Recuperada · Operación #'+recovered));
-  const finder=wallet?.weaponInstances?.items?.find(unit=>unit.serial===item.unknownSerial)?.salvageFinder;
-  if(finder)record.append(stockNode('small','depot-serial-assignment','Recuperada por '+finder.name));
+  // The same card as any other gun, minus what nobody has looked at yet.
+  const unknownUnit=wallet?.weaponInstances?.items?.find(unit=>unit.serial===item.unknownSerial),unknownTag=unknownUnit?.tag??'';
+  const service=stockNode('div','depot-service'),identity=rackVisualIdentity(item.artModel),preview=stockNode('span','depot-rack-sprite depot-individual-preview');service.dataset.stockSerial=String(item.unknownSerial);
+  preview.dataset.family=identity.family;preview.dataset.artState='family-fallback';preview.setAttribute('aria-hidden','true');mountRackDisplayArt(preview,identity,item.appearanceSeed,unknownUnit?.serviceRecord?.uses);service.append(preview);
+  const facts=unknownUnit?renderRackFacts(unknownUnit,wallet):null,origin=[];if(facts)service.append(facts);
+  if(Number.isSafeInteger(unknownUnit?.salvageRun)&&unknownUnit.salvageRun>0)origin.push('Recuperada · Operación #'+unknownUnit.salvageRun);
+  if(unknownUnit?.salvageFinder)origin.push('Recuperada por '+unknownUnit.salvageFinder.name);
+  if(origin.length){const lines=origin.map(text=>stockNode('small','depot-origin',text)),notes=facts?.querySelector?.('.weapon-notes');if(notes)notes.append(weaponNote('history','Historial',...lines));else service.append(...lines);}
   const binding=group.confirmedAssignments?.get(item.unknownSerial);
-  if(binding)record.append(stockNode('small','depot-serial-assignment',(binding.deployed?'En operación · ':'Asignada a ')+binding.name+' · '+(binding.slot==='primary'?'principal':'secundaria')));
-  const unknownTag=wallet?.weaponInstances?.items?.find(unit=>unit.serial===item.unknownSerial)?.tag??'';
-  const unknownUnit=wallet?.weaponInstances?.items?.find(unit=>unit.serial===item.unknownSerial);
-  if(unknownUnit)record.append(renderRackFacts(unknownUnit,wallet));
-  if(options.mark)record.append(weaponMarkEditor(record.ownerDocument,{serial:item.unknownSerial,tag:unknownTag,allowName:false,disabled:wallet.issued!==wallet.settled,onSave:next=>options.mark(item.unknownSerial,next,{nickname:'',tag:unknownTag})}));
-  if(unknownUnit)record.append(stockAction(weaponServiceActions(unknownUnit,wallet,options).identify));
+  if(binding)service.append(stockNode('small','depot-serial-assignment',(binding.deployed?'En operación · ':'Asignada a ')+binding.name+' · '+(binding.slot==='primary'?'principal':'secundaria')));
+  if(options.mark)service.append(weaponMarkEditor(service.ownerDocument,{serial:item.unknownSerial,tag:unknownTag,allowName:false,disabled:wallet.issued!==wallet.settled,onSave:next=>options.mark(item.unknownSerial,next,{nickname:'',tag:unknownTag})}));
+  if(unknownUnit){const analyse=stockAction(weaponServiceActions(unknownUnit,wallet,options).identify);analyse.classList?.add('depot-analyse');service.append(analyse);}
+  record.append(service);
  }else if(group.id==='weapons'){
   if(!item.instances)record.append(stockNode('small','','Estado individual no disponible'));
   for(const unit of item.instances??[]){

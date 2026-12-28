@@ -212,7 +212,9 @@ const BASE_ART=Object.freeze({
  })
 });
 // Fallback outlines only: shown when a drawing cannot be loaded.
-const ART=Object.freeze({...BASE_ART,'beretta-950':BASE_ART['cobre-9'],'baby-25':BASE_ART.kyonshang,ppk:BASE_ART.makarov,'sw-10':BASE_ART['torque-38'],detective:BASE_ART['torque-38'],cz82:BASE_ART.makarov,aps:BASE_ART.makarov,cz52:BASE_ART.tt33,ppsh:BASE_ART.uzi,'ruger-57':BASE_ART['five-seven'],ucp:BASE_ART.usp,cpw:BASE_ART.mp7,m4a1:BASE_ART['scar-l'],g36c:BASE_ART['scar-l'],sks:BASE_ART.ak47,vz58:BASE_ART.ak47,spas12:BASE_ART.r870});
+const ART=Object.freeze({...BASE_ART,'beretta-950':BASE_ART['cobre-9'],'baby-25':BASE_ART.kyonshang,ppk:BASE_ART.makarov,'sw-10':BASE_ART['torque-38'],detective:BASE_ART['torque-38'],cz82:BASE_ART.makarov,aps:BASE_ART.makarov,cz52:BASE_ART.tt33,ppsh:BASE_ART.uzi,'ruger-57':BASE_ART['five-seven'],ucp:BASE_ART.usp,cpw:BASE_ART.mp7,m4a1:BASE_ART['scar-l'],g36c:BASE_ART['scar-l'],sks:BASE_ART.ak47,vz58:BASE_ART.ak47,spas12:BASE_ART.r870,
+ 'mustang-380':BASE_ART['kyonshang'],'bersa-380':BASE_ART['makarov'],'beretta-84':BASE_ART['beretta-81'],m1911:BASE_ART['tt33'],p220:BASE_ART['p226'],glock21:BASE_ART['glock17'],p38:BASE_ART['sidearm'],luger:BASE_ART['makarov'],hipower:BASE_ART['star-bm'],'mark-2':BASE_ART['cobre-9'],
+ c96:BASE_ART['tt33'],webley:BASE_ART['torque-38'],saa:BASE_ART['torque-38'],fn1910:BASE_ART['kyonshang'],'astra-600':BASE_ART['star-bm'],'sw-36':BASE_ART['torque-38'],glock19:BASE_ART['glock17'],p320:BASE_ART['p226'],hk45:BASE_ART['usp'],cz75:BASE_ART['p226'],p22:BASE_ART['makarov'],'lcp-380':BASE_ART['kyonshang'],'deagle-44':BASE_ART['usp'],'python-357':BASE_ART['torque-38'],gp100:BASE_ART['torque-38'],'sw-19':BASE_ART['torque-38'],'sw-29':BASE_ART['torque-38'],redhawk:BASE_ART['torque-38']});
 export const INDIVIDUAL_ART_MODELS=Object.freeze([...Object.keys(ART),'beretta-92fs-22','glock17-22']);
 export function individualWeaponSprite(model,seed,uses=0){
  const artModel=model==='beretta-92fs-22'?'sidearm':model==='glock17-22'?'glock17':model;

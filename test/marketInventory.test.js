@@ -11,7 +11,7 @@ test('market filters preserve category and distinguish owned from affordable ite
  assert.deepEqual(ids(marketInventory(wallet,'pistols','owned')),['kyonshang']);
  assert.deepEqual(marketInventory(wallet,'smgs','owned'),[]);
  assert.equal(marketInventory(wallet,'smgs','affordable').length,4);
- assert.equal(marketInventory(wallet,'pistols','affordable').length,8);
+ assert.equal(marketInventory(wallet,'pistols','affordable').length,14);
  assert.deepEqual(marketInventory(wallet,'pistols'),NEXO_WEAPON_CATALOG.filter(w=>w.category==='pistols'&&w.id!=='kyonshang'),'only what is for sale');
  assert.deepEqual(ids(marketInventory({...wallet,ownedWeapons:['kyonshang','torque-38']},'pistols')),ids(marketInventory(wallet,'pistols')),'owned iron he does not sell is not on the shelf');
  assert.ok(ids(marketInventory({...wallet,ownedWeapons:['kyonshang','torque-38']},'pistols','owned')).includes('torque-38'),'but it can be sold to him');
@@ -19,7 +19,7 @@ test('market filters preserve category and distinguish owned from affordable ite
 });
 test('affordability follows live wallet without modifying its state',()=>{
  const wallet={balance:600,ownedWeapons:['kyonshang','glock17']},before=JSON.stringify(wallet);
- assert.deepEqual(ids(marketInventory(wallet,'pistols','affordable')),['sidearm','glock17','makarov','ppk','cz82']);
+ assert.deepEqual(ids(marketInventory(wallet,'pistols','affordable')),['sidearm','glock17','makarov','ppk','cz82','beretta-84','p38','hipower','astra-600','p22','lcp-380']);
  assert.deepEqual(marketInventory({...wallet,balance:0},'pistols','affordable'),[]);
  assert.deepEqual(marketInventory({...wallet,balance:NaN},'pistols','affordable'),[]);
  assert.equal(JSON.stringify(wallet),before);
@@ -53,7 +53,7 @@ test('price ordering uses the same game price catalog and preserves filters',()=
  const ascending=prices(marketInventory(wallet,'pistols','all','price-asc'));
  assert.deepEqual(ascending,[...ascending].sort((a,b)=>a-b));
  assert.deepEqual(prices(marketInventory(wallet,'pistols','all','price-desc')),[...ascending].reverse());
- assert.deepEqual(prices(marketInventory(wallet,'pistols','affordable','price-asc')),['makarov','cz82','ppk','sidearm','glock17','p226','usp','service'].map(tag).filter(p=>p<=1050).sort((a,b)=>a-b));
+ assert.deepEqual(prices(marketInventory(wallet,'pistols','affordable','price-asc')),['makarov','cz82','ppk','sidearm','glock17','p226','usp','service','beretta-84','p38','hipower','astra-600','p22','lcp-380'].map(tag).filter(p=>p<=1050).sort((a,b)=>a-b));
  assert.deepEqual(prices(marketInventory(wallet,'pistols','owned','price-desc')),[tag('glock17'),0]);
  assert.deepEqual(marketInventory(wallet,'pistols','all','unknown'),marketInventory(wallet,'pistols'));
  assert.equal(JSON.stringify(wallet),before);

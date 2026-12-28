@@ -12,7 +12,11 @@ export const CALIBER_NOTES=Object.freeze({
  '.22 LR':card('5,7 mm','25 mm','La de las latas','La munición más pequeña y barata. Casi no da retroceso y hace poco ruido, pero también poco daño.'),
  '.25 ACP':card('6,4 mm','23 mm','De bolsillo','Pensada para pistolas diminutas que se esconden en la palma. Sirve para salir de un apuro, no para un tiroteo.'),
  '.32 ACP':card('7,9 mm','25 mm','La veterana europea','Más de un siglo en pistolas de policía. Suave y manejable, un escalón por encima de las de bolsillo.'),
+ '.380 ACP':card('9 mm','25 mm','La nueve corta','Una 9 mm con la vaina recortada, para pistolas que caben en un bolsillo de chaqueta. Más seria que las de bolsillo, menos que la 9 mm de verdad.'),
  '.38 Special':card('9,1 mm','39 mm','La de revólver','Cartucho largo y con reborde, hecho para tambor. Pega bien, pero caben pocos y se recarga despacio.'),
+ '.45 ACP':card('11,5 mm','32 mm','La del abuelo americano','Gorda y lenta. No atraviesa gran cosa, pero al que le da se sienta. Llena mucho cargador, así que caben pocas.'),
+ '.357 Magnum':card('9,1 mm','40 mm','La .38 con mala leche','La hermana larga y rabiosa de la .38: mismo grosor, mucha más pólvora. Pega fuerte, llega lejos y patea la muñeca.'),
+ '.44 Magnum':card('10,9 mm','41 mm','¿Te sientes con suerte?','El cañonazo de mano. Nadie necesita un segundo tiro, y menos mal, porque el arma tarda en volver a su sitio.'),
  '9 × 18 mm':card('9,3 mm','25 mm','La del Telón de Acero','La hermana corta de la 9 mm: el cartucho de media Europa del Este. Tranquila, barata y fácil de encontrar, pero no entra en nada occidental.'),
  '7,62 × 25 mm':card('7,8 mm','35 mm','La que cruza chalecos','Cartucho soviético con cuello de botella. Bala pequeña y muy rápida: no abre un boquete, pero un chaleco corriente apenas la frena.'),
  '9 × 19 mm':card('9 mm','30 mm','La de todo el mundo','La más extendida: pistolas y subfusiles la comparten. Buen equilibrio entre daño, retroceso y cartuchos por cargador.'),
@@ -23,7 +27,7 @@ export const CALIBER_NOTES=Object.freeze({
  'Cal. 12':card('18,5 mm (cañón)','65 mm','El portazo','No lleva una bala, sino un puñado de perdigones. Terrible de cerca; con la distancia se abre y pierde fuerza.')
 });
 // [length, width] of each picture in millimetres: all are drawn to one scale.
-export const CARTRIDGE_SIZE=Object.freeze({'.22 LR':[25.8,7.5],'.25 ACP':[23.5,8.1],'.32 ACP':[25.4,9.5],'.38 Special':[39.4,11.6],'9 × 18 mm':[25.4,10.3],'7,62 × 25 mm':[35.2,10.3],'9 × 19 mm':[30.1,10.3],'5,7 × 28 mm':[40.9,8.3],'4,6 × 30 mm':[38.9,8.4],'5,56 × 45 mm':[57.8,10],'7,62 × 39 mm':[56.4,11.7],'Cal. 12':[59.4,22.7]});
+export const CARTRIDGE_SIZE=Object.freeze({'.22 LR':[25.8,7.5],'.25 ACP':[23.5,8.1],'.32 ACP':[25.4,9.5],'.380 ACP':[25.4,9.9],'.38 Special':[39.4,11.6],'.45 ACP':[32.8,12.6],'.357 Magnum':[40.8,11.6],'.44 Magnum':[41.4,13.5],'9 × 18 mm':[25.4,10.3],'7,62 × 25 mm':[35.2,10.3],'9 × 19 mm':[30.1,10.3],'5,7 × 28 mm':[40.9,8.3],'4,6 × 30 mm':[38.9,8.4],'5,56 × 45 mm':[57.8,10],'7,62 × 39 mm':[56.4,11.7],'Cal. 12':[59.4,22.7]});
 export const caliberImage=caliber=>assetUrl('/art/calibers/'+AMMO_CALIBERS[caliber]+'.webp');
 export function caliberFacts(caliber){
  if(!Object.hasOwn(CALIBER_NOTES,caliber))return null;
@@ -48,8 +52,8 @@ export function openCaliberGuide(start,doc=document,rounds={},owned={}){
  title.id='caliber-guide-title';close.type='button';close.onclick=()=>box.close();head.append(title,make('p','','Cada arma solo admite el suyo.'),close);
  const row=make('div','caliber-row');row.setAttribute('role','group');row.setAttribute('aria-label','Elegir calibre');
  for(const name of names){
-  const b=make('button','caliber-stand'),spot=make('span','caliber-spot'),img=make('img');b.type='button';b.dataset.guideCaliber=name;img.alt='';
-  spot.append(pictureWithRetry(img,caliberImage(name)));b.append(spot,make('span','caliber-tag',name));b.onclick=()=>{caliber=name;show();};row.append(b);
+  const b=make('button','caliber-stand'),spot=make('span','caliber-spot'),img=make('img');b.type='button';b.dataset.guideCaliber=name;b.setAttribute('aria-label',name);img.alt='';
+  spot.append(pictureWithRetry(img,caliberImage(name)));b.append(spot,make('span','caliber-tag',name.replace(' mm','').replace(/ × /g,'×')));b.onclick=()=>{caliber=name;show();};row.append(b);
  }
  row.onkeydown=event=>{
   const step={ArrowRight:1,ArrowLeft:-1}[event.key];if(!step)return;event.preventDefault();

@@ -1,6 +1,8 @@
 // Curated newest-first journal. Add a stable ID for each player-facing PR.
 // Reuse the ID only for the same change; never copy raw commit messages.
 export const PLAYER_RELEASE_JOURNAL=Object.freeze([
+ {id:'handguns-galore',kind:'new',text:'28 armas cortas más, de hierros con solera (Luger, Mauser C96, Webley, Colt Python) a modernas (Glock 19, P320, HK45, Desert Eagle).'},
+ {id:'magnum-calibers',kind:'new',text:'Cuatro calibres nuevos: .380 ACP, .45 ACP, .357 Magnum y .44 Magnum. Cuanto más gordo, más daño y más coz.'},
  {id:'clear-top-bar',kind:'fix',text:'En combate, la barra de arriba ocupa una sola línea y el orden de turnos pasa al lateral: ya no tapan a tu gente.'},
  {id:'wide-map',kind:'improvement',text:'En pantallas anchas el mapa ocupa todo el hueco junto a los retratos y sigue a quien tengas elegido. El botón de encuadre alterna con el plano entero.'},
  {id:'weapon-recoil',kind:'new',text:'Cada arma tiene su retroceso. Encadenar tiros en el mismo turno con una que pega fuerte, como la Tokarev, cuesta puntería.'},
@@ -11,6 +13,4 @@ export const PLAYER_RELEASE_JOURNAL=Object.freeze([
  {id:'more-long-guns',kind:'new',text:'Siete armas más: M4A1, G36C, SKS, vz. 58, SPAS-12, CPW y HK UCP. Ya hay al menos tres opciones para cada calibre.'},
  {id:'more-handguns',kind:'new',text:'Diez armas más: revólveres Smith & Wesson y Colt, PPK, Stechkin, CZ, PPSh-41 y otras. Hay al menos tres por cada calibre de pistola.'},
  {id:'range-dummies',kind:'improvement',text:'La guía de calibres enseña el daño en maniquíes de tiro y solo las armas de tu inventario que usan ese calibre.'},
- {id:'crate-boards',kind:'improvement',text:'Al sacar un arma del cajón de reserva queda sobre la madera, con sus notas a tiza, también si aún está sin analizar.'},
- {id:'cover-side',kind:'fix',text:'Al cubrirte tras una caja o un mueble, el lado que señalas es el lado donde te pones, aunque haya otra caja pegada.'},
 ]);

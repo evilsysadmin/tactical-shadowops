@@ -1,4 +1,5 @@
 import test from 'node:test';
+import {assetUrl} from '../src/assetUrl.js';
 import assert from 'node:assert/strict';
 import {ARMORY} from '../src/loadout.js';
 import {weaponArt,equippedWeaponArt,armoryArtAccessory,createWeaponArt,createCatalogWeaponArt,accessoryArt,createAccessoryArt,medkitArtUrl,mountMedkitArt,supplyArtUrl,supplyArtTargets,mountSupplyArt,DEFAULT_WEAPON_ART_BASE} from '../src/weaponArt.js';
@@ -31,6 +32,7 @@ test('every implemented weapon uses its honest family illustration',()=>{
   'sks':'/art/weapons/generated/sks.webp',
   'vz58':'/art/weapons/generated/vz58.webp',
   'spas12':'/art/weapons/generated/spas12.webp',
+  ...Object.fromEntries(['mustang-380','bersa-380','beretta-84','m1911','p220','glock21','python-357','gp100','sw-19','sw-29','redhawk','deagle-44','p38','luger','hipower','mark-2','c96','webley','saa','fn1910','astra-600','sw-36','glock19','p320','hk45','cz75','p22','lcp-380'].map(id=>[id,assetUrl('/art/weapons/generated/'+id+'.webp')])),
   ak47:'/art/weapons/generated/ak47.webp',
   'scar-l':'/art/weapons/generated/scar-l.webp',
   usp:'/art/weapons/generated/usp.webp',
@@ -48,7 +50,7 @@ test('every implemented weapon uses its honest family illustration',()=>{
   const art=weaponArt(item.id);
   assert.equal(art.family,item.category);
   const file=modelFiles[item.id]??(['service'].includes(item.id)?'glock-family-v3-base.webp':item.id==='mp5'?'mp5-family-v3-base.webp':item.category==='pistols'?'pistol-base.webp':'smg-base.webp');
-  assert.equal(art.url,file.startsWith('/')?file:DEFAULT_WEAPON_ART_BASE+'/'+file);
+  assert.equal(art.url,/^(\/|https:)/.test(file)?file:DEFAULT_WEAPON_ART_BASE+'/'+file);
  }
  assert.equal(weaponArt('not-a-weapon'),null);
  assert.equal(weaponArt(null),null);

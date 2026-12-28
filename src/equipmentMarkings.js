@@ -6,11 +6,11 @@ const markings=Object.freeze({
  service:'GLOCK G18',sidearm:'Beretta 92',kyonshang:'Raven Arms MP-25',
  glock17:'GLOCK G17',p226:'SIG SAUER P226',usp:'H&K USP',
  mp5:'H&K MP5',uzi:'UZI',p90:'FN P90',mp7:'H&K MP7',
- 'veil-4':'H&K MP5K',r870:'Remington 870',ak47:'AK-47','scar-l':'FN SCAR-L','five-seven':'FN Five-seveN',makarov:'Makarov PM'
+ 'veil-4':'H&K MP5K',r870:'Remington 870',ak47:'AK-47','scar-l':'FN SCAR-L','five-seven':'FN Five-seveN',makarov:'Makarov PM',ppk:'Walther PPK',cz82:'CZ 82',aps:'Stechkin APS',ppsh:'PPSh-41','ruger-57':'Ruger-57'
  // Street iron reads as its catalogue name (see visibleWeaponMarking).
 });
 const brands=Object.freeze({service:'GLOCK',sidearm:'Beretta',kyonshang:'Raven Arms',glock17:'GLOCK',p226:'SIG SAUER',usp:'H&K',mp5:'H&K',p90:'FN',mp7:'H&K','veil-4':'H&K',
- 'cobre-9':'Jennings','torque-38':'Rossi','rata-9':'CZ','star-bm':'Star','beretta-81':'Beretta','zabala-12':'Zabala',r870:'Remington',ak47:'Kaláshnikov','scar-l':'FN','five-seven':'FN',tt33:'Tula',makarov:'Izhevsk'});
+ 'cobre-9':'Jennings','torque-38':'Rossi','rata-9':'CZ','star-bm':'Star','beretta-81':'Beretta','zabala-12':'Zabala',r870:'Remington',ak47:'Kaláshnikov','scar-l':'FN','five-seven':'FN',tt33:'Tula',makarov:'Izhevsk','beretta-950':'Beretta','baby-25':'Browning',ppk:'Walther','sw-10':'Smith & Wesson',detective:'Colt',cz82:'CZ',aps:'Tula',cz52:'CZ',ppsh:'Tula','ruger-57':'Ruger'});
 export const validMarkingVisibility=value=>['full','brand','none'].includes(value);
 // Make and model are plain to see on any weapon you hold, street iron
 // included. What stays unknown until NEXO's analysis is its condition and

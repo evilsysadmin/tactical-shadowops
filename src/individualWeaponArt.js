@@ -2,7 +2,7 @@ import {weaponPatina,weaponServicePatina,weaponPatinaLabel} from './weaponPatina
 // Original stylized game sprites. Coordinates are artistic screen-space
 // shapes, not physical measurements. Each material and wear mask is authored
 // against the same viewBox as its base. No external assets or runtime fetch.
-const ART=Object.freeze({
+const BASE_ART=Object.freeze({
  kyonshang:Object.freeze({
   frame:'M16 14L97 14 103 20 103 28 70 30 63 35 52 36 47 56 26 54 31 30 16 27Z',
   metal:'M16 14H97L103 20V28L16 27Z',
@@ -211,6 +211,8 @@ const ART=Object.freeze({
   wear:{x:34,y:22,width:70,height:8}
  })
 });
+// Fallback outlines only: shown when a drawing cannot be loaded.
+const ART=Object.freeze({...BASE_ART,'beretta-950':BASE_ART['cobre-9'],'baby-25':BASE_ART.kyonshang,ppk:BASE_ART.makarov,'sw-10':BASE_ART['torque-38'],detective:BASE_ART['torque-38'],cz82:BASE_ART.makarov,aps:BASE_ART.makarov,cz52:BASE_ART.tt33,ppsh:BASE_ART.uzi,'ruger-57':BASE_ART['five-seven']});
 export const INDIVIDUAL_ART_MODELS=Object.freeze([...Object.keys(ART),'beretta-92fs-22','glock17-22']);
 export function individualWeaponSprite(model,seed,uses=0){
  const artModel=model==='beretta-92fs-22'?'sidearm':model==='glock17-22'?'glock17':model;

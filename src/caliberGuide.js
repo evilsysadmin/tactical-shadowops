@@ -1,6 +1,6 @@
 import {assetUrl} from './assetUrl.js';
 import {AMMO_CALIBERS,AMMO_QUALITIES} from './ammunitionCatalog.js';
-import {ARMORY} from './loadout.js';
+import {ARMORY,weaponDefinition} from './loadout.js';
 import {pictureWithRetry} from './artRetry.js';
 import {ARMORS,armorFactor,armoredDamage} from './armor.js';
 import {mountRackDisplayArt,rackVisualIdentity} from './rackWeaponArt.js';
@@ -32,15 +32,15 @@ export function caliberFacts(caliber){
   through:Object.fromEntries(Object.values(ARMORS).map(a=>[a.id,Math.round(armorFactor(a,caliber,'standard')*100)]))};
 }
 // One shot to the body with each kind of round: bare, in a vest, in plates.
-export function caliberHits(caliber,quality='standard'){
- const f=caliberFacts(caliber),q=AMMO_QUALITIES.find(k=>k.id===quality);if(!f?.damage||!q)return null;
- const hit=armor=>f.damage.map(d=>armoredDamage(Math.round(d*q.damage),armor,caliber,quality));
+export function caliberHits(caliber,quality='standard',models=[]){
+ const f=caliberFacts(caliber),mine=ARMORY.filter(w=>w.caliber===caliber&&models.includes(w.id)).map(w=>w.damage),q=AMMO_QUALITIES.find(k=>k.id===quality);if(!f?.damage||!q)return null;
+ const span=mine.length?[Math.min(...mine),Math.max(...mine)]:f.damage,hit=armor=>span.map(d=>armoredDamage(Math.round(d*q.damage),armor,caliber,quality));
  return {none:hit(null),...Object.fromEntries(Object.values(ARMORS).map(a=>[a.id,hit(a)]))};
 }
 const TARGETS=[['none','Sin blindaje'],['vest','Con chaleco'],['plates','Con placas']];
 let dialog=null;
 // A workbench with every cartridge standing on it, to the same scale.
-export function openCaliberGuide(start,doc=document,rounds={}){
+export function openCaliberGuide(start,doc=document,rounds={},owned={}){
  const make=(tag,cls,text)=>{const n=doc.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
  dialog?.remove();const box=dialog=make('dialog','caliber-guide');box.setAttribute('aria-labelledby','caliber-guide-title');
  const names=Object.keys(CALIBER_NOTES);let caliber=names.includes(start)?start:'9 × 19 mm',quality='standard';
@@ -58,25 +58,25 @@ export function openCaliberGuide(start,doc=document,rounds={}){
  const about=make('section','caliber-about'),range=make('section','caliber-range'),guns=make('section','caliber-guns');about.setAttribute('aria-live','polite');
  const marks=make('div','caliber-marks'),kinds=make('div','caliber-kinds'),note=make('p','caliber-kind-note');
  kinds.setAttribute('role','group');kinds.setAttribute('aria-label','Tipo de bala');note.setAttribute('aria-live','polite');
- for(const q of AMMO_QUALITIES){const b=make('button','',q.short);b.type='button';b.dataset.kind=q.id;b.onclick=()=>{quality=q.id;show();};kinds.append(b);}
+ for(const q of AMMO_QUALITIES){const b=make('button','caliber-kind'),picture=make('img');b.type='button';b.dataset.kind=q.id;picture.alt='';b.append(picture,make('span','',q.short));b.onclick=()=>{quality=q.id;show();};kinds.append(b);}
  range.append(make('h3','','Un tiro al cuerpo quita'),marks,kinds,note);
  const best=Math.max(...names.flatMap(n=>caliberFacts(n).damage??[0]));
  function show(){
-  const f=caliberFacts(caliber),hits=caliberHits(caliber,quality);
+  const f=caliberFacts(caliber),mine=owned[caliber]??[],hits=caliberHits(caliber,quality,mine.map(w=>w.model));
   for(const b of row.children)b.setAttribute('aria-pressed',String(b.dataset.guideCaliber===caliber));
-  for(const b of kinds.children)b.setAttribute('aria-pressed',String(b.dataset.kind===quality));
+  for(const b of kinds.children){b.setAttribute('aria-pressed',String(b.dataset.kind===quality));b.firstChild.src=caliberImage(caliber);}
   note.textContent=AMMO_QUALITIES.find(q=>q.id===quality).note;
   const own=rounds[caliber];
   about.replaceChildren(make('h3','',caliber),make('p','caliber-nick','«'+f.nick+'»'),make('p','',f.about),
    make('p','caliber-size','Bala de '+f.bullet+' · cartucho de '+f.length),...(own===undefined?[]:[make('p','caliber-own',own?'Tienes '+own+' en el almacén':'No te queda ninguna')]));
   marks.replaceChildren(...TARGETS.map(([id,label])=>{
    const [low,high]=hits?hits[id]:[0,0],mark=make('div','caliber-mark'),body=make('span','caliber-body');mark.dataset.armor=id;body.setAttribute('aria-hidden','true');
-   body.style.setProperty('--hit',Math.min(1,high/best).toFixed(2));mark.append(body,make('strong','',low===high?String(low):low+'–'+high),make('span','',label));return mark;
+   body.style.setProperty('--hit',Math.min(1,high/best).toFixed(2));{const dummy=make('img','caliber-dummy'),hole=make('img','caliber-hole');dummy.alt=hole.alt='';dummy.onerror=hole.onerror=event=>event.target.remove();dummy.src=assetUrl('/art/gear/target-'+id+'.webp');hole.src=assetUrl('/art/gear/target-hole.webp');body.append(dummy,hole);}mark.append(body,make('strong','',low===high?String(low):low+'–'+high),make('span','',label));return mark;
   }));
-  guns.replaceChildren(make('h3','','La disparan'),...f.models.map((id,i)=>{
-   const gun=make('div','caliber-gun'),sprite=make('span','caliber-gun-art');sprite.setAttribute('aria-hidden','true');
-   mountRackDisplayArt(sprite,rackVisualIdentity(id),i+1);gun.append(sprite,make('span','',rackVisualIdentity(id).label));gun.title=f.weapons[i];return gun;
-  }));guns.dataset.many=String(f.models.length>4);
+  guns.replaceChildren(make('h3','','Armas en inventario que la disparan'),...(mine.length?mine.map(({model,count},i)=>{
+   const gun=make('div','caliber-gun'),sprite=make('span','caliber-gun-art'),name=weaponDefinition(model)?.name??rackVisualIdentity(model).label;sprite.setAttribute('aria-hidden','true');
+   mountRackDisplayArt(sprite,rackVisualIdentity(model),i+1);gun.append(sprite,make('span','',rackVisualIdentity(model).label+(count>1?' ×'+count:'')));gun.title=name;return gun;
+  }):[make('p','caliber-no-gun','Ninguna')]));guns.dataset.many=String(mine.length>4);
  }
  const sheet=make('div','caliber-sheet');sheet.append(about,range,guns);
  box.append(head,row,sheet);doc.body.append(box);

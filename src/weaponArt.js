@@ -36,6 +36,16 @@ const LOCAL_MODEL_ART=Object.freeze({
  'five-seven':Object.freeze({path:'generated/five-seven.webp',label:'FN Five-seveN',width:1216,height:832}),
  tt33:Object.freeze({path:'generated/tt33.webp',label:'Tokarev TT-33',width:1216,height:832}),
  makarov:Object.freeze({path:'generated/makarov.webp',label:'Makarov PM',width:1216,height:832}),
+ 'beretta-950':Object.freeze({path:'generated/beretta-950.webp',label:'Beretta 950 Jetfire',width:1216,height:832}),
+ 'baby-25':Object.freeze({path:'generated/baby-25.webp',label:'Baby Browning',width:1216,height:832}),
+ 'ppk':Object.freeze({path:'generated/ppk.webp',label:'Walther PPK',width:1216,height:832}),
+ 'sw-10':Object.freeze({path:'generated/sw-10.webp',label:'S&W Model 10',width:1216,height:832}),
+ 'detective':Object.freeze({path:'generated/detective.webp',label:'Colt Detective Special',width:1216,height:832}),
+ 'cz82':Object.freeze({path:'generated/cz82.webp',label:'CZ 82',width:1216,height:832}),
+ 'aps':Object.freeze({path:'generated/aps.webp',label:'Stechkin APS',width:1216,height:832}),
+ 'cz52':Object.freeze({path:'generated/cz52.webp',label:'CZ 52',width:1216,height:832}),
+ 'ppsh':Object.freeze({path:'generated/ppsh.webp',label:'PPSh-41',width:1216,height:832}),
+ 'ruger-57':Object.freeze({path:'generated/ruger-57.webp',label:'Ruger-57',width:1216,height:832}),
  ak47:Object.freeze({path:'generated/ak47.webp',label:'AK-47',width:1216,height:832}),
  'scar-l':Object.freeze({path:'generated/scar-l.webp',label:'FN SCAR-L',width:1216,height:832})
 });

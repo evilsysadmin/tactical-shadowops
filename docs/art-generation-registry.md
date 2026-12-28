@@ -99,3 +99,9 @@ Record the authored artistic brief **before** requesting generation. Record the 
 
 - Context: `art/enemies/<key>_crouch_8.webp`, 1024×512, eight directions, for the 24 rival and civilian looks.
 - Generator: local ComfyUI, `sd_xl_base_1.0.safetensors`, image-to-image at denoise .5 from each look's own torso over Echo's kneeling legs.
+
+## 2026-12-28 — Ten more guns and the calibre guide's dummies
+
+- Context: `art/weapons/generated/<id>.webp` and `art/weapons/rack/<id>-rack-v1.webp` for beretta-950, baby-25, ppk, sw-10, detective, cz82, aps, cz52, ppsh and ruger-57, their cells in `art/enemies/held-weapons.webp`, and `art/gear/target-none|vest|plates|hole.webp`.
+- Generator: local ComfyUI, `sd_xl_base_1.0.safetensors`, image-to-image from flat silhouettes at denoise .58 (weapons) and .6 (canvas dummies). The bullet tear is drawn by script.
+- Outcome: grey guns are rendered on a blue backdrop so the cut-out keeps their slides.

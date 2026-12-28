@@ -6,6 +6,7 @@ import './mainMenu.css';
 import './magazineLoader.css';
 import './weaponCard.css';
 import './weaponSketch.css';
+import './ammoTray.css';
 import './orderCard.css';
 import './hubGear.css';
 import {mountHubGear} from './hubGear.js';

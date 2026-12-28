@@ -63,6 +63,7 @@ import {createAccessoryMarketView} from './accessoryMarketView.js';
 import {readAudioPreferences,writeAudioPreferences,audioChannelEnabled} from './audioPreferences.js';
 import {planMagazines,changeSpares} from './magazines.js';
 import {deploymentRoundNeeds,applyDeploymentRounds,deploymentRoundSummary,unarmedOperatives,carriedRoundsEvidence} from './deploymentRounds.js';
+import {renderRoundChips,renderFunds,renderJobNote} from './briefingHead.js';
 import {planLoads} from './magazinePlan.js';
 import {renderMagazineLoaders} from './magazineLoaderView.js';
 import {patternsFor,writePattern} from './magazinePatterns.js';
@@ -1045,8 +1046,8 @@ function refreshCampaign(){
  const start=el('campaign-start');start.disabled=done;start.textContent=done?'Campaña completada':next===0&&!campaignRecord[0].attempts?'Iniciar campaña':'Continuar campaña';
  el('campaign-status').textContent='Black Ledger · '+(done?'3/3 etapas completadas':next+'/3 etapas completadas · '+CAMPAIGN_STAGES[next].name)+(campaignEvidenceLabel(campaignRecord)?' · '+campaignEvidenceLabel(campaignRecord):'');
  el('campaign-exit').hidden=campaignStage===null&&!followupId;
- const note=el('briefing-campaign'),logistics=el('briefing-campaign-logistics');note.hidden=campaignStage===null&&!followupId&&!sideSelection.requested;logistics.hidden=true;logistics.textContent='';note.dataset.campaign='';
- if(sideSelection.requested){const wallet=readEconomy(deploymentStorage()),closed=sideJob&&sideJobClosure(wallet,sideJob.id);if(briefing&&closed){note.textContent='CONTRATO CERRADO · '+sideJob.client+' · '+sideJob.title+' · '+(closed.success?'Cumplido':'Fallido')+'. Este encargo ya fue liquidado y no puede repetirse. Vuelve a encargos.';return;}const conflict=sideJob&&sideJobConflict(wallet,sideJob.id);if(briefing&&conflict?.chosen){note.textContent=conflict.chosen===sideJob.id?'CONTRATO COMPROMETIDO · Este encargo ya fue desplegado y no se puede repetir.':'OFERTA RETIRADA · Has comprometido el expediente con '+conflict.rival.client+'. Esta oferta ya no está disponible.';return;}const quote=sideJob&&sideJobQuote(wallet,sideJob.id,sideTerms);const fee=!briefing&&wallet.mercenary?.active?.run===economyRun?wallet.mercenary.active.fee:quote?.fee;note.textContent=sideJob&&fee!=null?'ENCARGO · '+sideJob.client+' · '+sideJob.title+' · '+fee+' CR contra entrega'+(sideTerms==='negotiated'?' · Tarifa negociada':'')+(wallet.mercenaryFinance?.advance?.id===sideJob.id?' · Anticipo recibido: '+wallet.mercenaryFinance.advance.amount+' CR; pendiente al completar: '+(fee-wallet.mercenaryFinance.advance.amount)+' CR':'')+' · '+sideJob.brief+(briefing&&sideJobConflictWarning(sideJob.id)?' · '+sideJobConflictWarning(sideJob.id):''):'Encargo o condiciones no disponibles para esta operación.';return;}
+ const note=el('briefing-campaign'),logistics=el('briefing-campaign-logistics');note.hidden=campaignStage===null&&!followupId&&!sideSelection.requested;logistics.hidden=true;logistics.textContent='';note.dataset.campaign='';delete note.dataset.note;
+ if(sideSelection.requested){const wallet=readEconomy(deploymentStorage()),closed=sideJob&&sideJobClosure(wallet,sideJob.id);if(briefing&&closed){note.textContent='CONTRATO CERRADO · '+sideJob.client+' · '+sideJob.title+' · '+(closed.success?'Cumplido':'Fallido')+'. Este encargo ya fue liquidado y no puede repetirse. Vuelve a encargos.';return;}const conflict=sideJob&&sideJobConflict(wallet,sideJob.id);if(briefing&&conflict?.chosen){note.textContent=conflict.chosen===sideJob.id?'CONTRATO COMPROMETIDO · Este encargo ya fue desplegado y no se puede repetir.':'OFERTA RETIRADA · Has comprometido el expediente con '+conflict.rival.client+'. Esta oferta ya no está disponible.';return;}const quote=sideJob&&sideJobQuote(wallet,sideJob.id,sideTerms);const fee=!briefing&&wallet.mercenary?.active?.run===economyRun?wallet.mercenary.active.fee:quote?.fee;const advance=wallet.mercenaryFinance?.advance?.id===sideJob?.id?wallet.mercenaryFinance?.advance:null,clash=briefing&&sideJob&&sideJobConflictWarning(sideJob.id);if(sideJob&&fee!=null)renderJobNote(note,{client:sideJob.client,title:sideJob.title,fee,brief:sideJob.brief,terms:[fee+' CR contra entrega'+(sideTerms==='negotiated'?' · Tarifa negociada':''),...(advance?['Anticipo recibido: '+advance.amount+' CR; pendiente al completar: '+(fee-advance.amount)+' CR']:[]),...(clash?[clash]:[])]});else note.textContent='Encargo o condiciones no disponibles para esta operación.';return;}
  if(followupId){const route=campaignFollowup(campaignRecord);note.textContent='BLACK LEDGER · '+route.name+' · '+route.brief;}
  if(campaignStage!==null){const carry=next===campaignStage&&campaignStage>0,health=carry?sim.state.agents.map(a=>operativeCallsign(a)+' '+a.hp+'/'+a.maxHp+' HP').join(' · '):'',resupply=carry&&Object.keys(campaignRecord[campaignStage-1].supplies||{}).length>0;note.dataset.campaign=next===campaignStage?'stage':'warning';note.textContent='BLACK LEDGER · Etapa '+(campaignStage+1)+'/3 · '+CAMPAIGN_STAGES[campaignStage].brief+(next!==campaignStage?' · Etapa no puntuable para la campaña':'');logistics.hidden=!health&&!resupply;const notes=[];if(health)notes.push(['Médico',health]);if(resupply)notes.push(['Reposición','+12 munición por operativo · +1 botiquín de equipo (según capacidad)']);logistics.replaceChildren(...notes.map(([label,value])=>{const line=document.createElement('span'),tag=document.createElement('strong');tag.textContent=label+': ';line.append(tag,value);return line;}));}
 }
@@ -1225,8 +1226,8 @@ function renderEconomyBalance(){
  renderHeistBriefing();
  const anchor=el('briefing-operation');let line=el('briefing-credits');
  if(!line){line=document.createElement('p');line.id='briefing-credits';line.className='briefing-note';anchor.after(line);}
- const wallet=readEconomy(deploymentStorage()),finance=wallet.mercenaryFinance,value='Fondos de la escuadra: '+wallet.balance+' CR'+(finance?.debt?' · Deuda: '+finance.debt+' CR':'')+(finance?.advance?' · Anticipo: '+finance.advance.amount+' CR':'');
- if(line.textContent!==value)line.textContent=value;
+ const wallet=readEconomy(deploymentStorage()),finance=wallet.mercenaryFinance,extra=''+(finance?.debt?' · Deuda: '+finance.debt+' CR':'')+(finance?.advance?' · Anticipo: '+finance.advance.amount+' CR':'');
+ renderFunds(line,wallet.balance,extra);
  updateCrewPurses(wallet.balance);
  renderCompanyBriefing(line);refreshBriefingCrew();
  refreshMercenaryHub(wallet);
@@ -1272,10 +1273,8 @@ function renderBriefingRounds(wallet,anchor){
  let line=el('briefing-rounds');if(!line){line=document.createElement('p');line.id='briefing-rounds';line.className='briefing-note';line.setAttribute('role','status');anchor.after(line);}
  const needs=briefing&&drawsWarehouseRounds()?deploymentRoundNeeds(sim.state.agents,sim.state.difficulty,planMagazines(sim.state.agents,wallet,carriedSerials(sim,wallet)).plan):[];
  renderMagazineLoaderPanel(wallet,needs);renderKitBeltPanel(wallet);
- const allocated=planLoads(wallet.ammoStock,needs,chosenLoads(needs),rememberedLoads(needs)).allocated,rows=deploymentRoundSummary(needs,allocated),dry=unarmedOperatives(needs,allocated),short=rows.some(row=>row.loaded<row.needed);
- const text=(dry.length?'⚠ '+dry.join(' y ')+(dry.length>1?' salen':' sale')+' sin una sola bala. ':'')+(rows.length?'Munición del almacén: '+rows.map(row=>row.caliber+' '+row.loaded+'/'+row.needed).join(' · ')+(short?'. Saldrán con munición incompleta: consigue más en el mercado negro o en el terreno.':''):'');
- line.hidden=!text;line.dataset.short=String(short);line.dataset.dry=String(dry.length>0);
- if(line.textContent!==text)line.textContent=text;
+ const allocated=planLoads(wallet.ammoStock,needs,chosenLoads(needs),rememberedLoads(needs)).allocated,rows=deploymentRoundSummary(needs,allocated),dry=unarmedOperatives(needs,allocated);
+ renderRoundChips(line,{dry,rows});
 }
 // Browser automation checks flows, not luck: with this tab flag set, rounds
 // never jam. Players never set it.

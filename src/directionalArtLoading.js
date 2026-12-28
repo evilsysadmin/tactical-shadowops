@@ -1,4 +1,4 @@
-import {assetUrl} from './assetUrl.js';
+import {assetUrl,attemptUrl} from './assetUrl.js';
 import {weaponDefinition} from './loadout.js';
 import {directionalArtMetrics} from './directionalArtMetrics.js';
 // Visual-only weapon families. Unknown categories never select an unrelated
@@ -66,7 +66,7 @@ export function createDirectionalArtLoader(scene,{targets,loaded,prefix,framesFo
    }catch(error){metrics.failed(textureKey,'registration');scene.textures.remove(textureKey);console.warn('[directional art]',textureKey,error);}
   };
   const timer=setTimeout(()=>finish(false,'timeout'),15000);
-  image.crossOrigin='anonymous';image.onload=()=>finish(true);image.onerror=()=>finish(false);image.src=attempt%2?url:assetUrl(url);
+  image.crossOrigin='anonymous';image.onload=()=>finish(true);image.onerror=()=>finish(false);image.src=attemptUrl(assetUrl(url),attempt);
  }
  ensure(agents);
  return ensure;

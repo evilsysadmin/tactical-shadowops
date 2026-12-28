@@ -16,7 +16,7 @@ test('pinned, hiding and surrendered people stay down; bodies do not',()=>{
 });
 test('the low drawing is used when loaded and exists for every look',()=>{
  const loaded=new Set(['street_thug']);assert.equal(crewGuardPose('thug',0,loaded,{low:true}).texture,'premium-idle-street_thug');
- loaded.add('street_thug_crouch');assert.equal(crewGuardPose('thug',0,loaded,{low:true}).texture,'premium-idle-street_thug_crouch');
- assert.doesNotMatch(crewGuardPose('thug',0,loaded,{low:true,down:true}).texture,/crouch/);
- for(const t of crewIdleTargets('public/art/enemies').filter(t=>t.key.endsWith('_crouch')))assert.ok(existsSync(new URL('../'+t.url,import.meta.url)),t.url);
+ const staff=new Set(['hotel_staff','hotel_staff_crouch']);assert.equal(crewGuardPose('hotel-staff',0,staff,{low:true}).texture,'premium-idle-hotel_staff_crouch');
+ assert.doesNotMatch(crewGuardPose('hotel-staff',0,staff,{low:true,down:true}).texture,/crouch/);
+ for(const t of crewIdleTargets('public/art/enemies').filter(t=>/_(crouch|motion)$/.test(t.key)))assert.ok(existsSync(new URL('../'+t.url,import.meta.url)),t.url);
 });

@@ -128,3 +128,9 @@ Record the authored artistic brief **before** requesting generation. Record the 
 - Generator: local ComfyUI, `sd_xl_base_1.0.safetensors`, image-to-image from flat silhouettes on a blue backdrop at denoise .58.
 - Outcome: the weapon drawings live in `public-remote/` and are served only from the bucket; the package keeps its 299-file limit.
 - Context: `art/calibers/380acp|45acp|357mag|44mag.webp`, drawn by script at the scale of the other cartridges.
+
+## 2026-12-28 — The 19 armed rivals in motion
+
+- Context: `art/enemies/<key>_motion.webp`, 3072×2304, sixteen by twelve cells of 192 px: eight headings each of walk, run and the eight stances. One sheet per armed rival.
+- Generator: poses and depth rendered by `scripts/crew-rig`, painted with local ComfyUI, `sd_xl_base_1.0.safetensors` with `controlnet-union-sdxl-promax.safetensors` (depth, .7), image-to-image at denoise .74, seed 7.
+- Outcome: replaces `_crouch_8` for those rivals. The five civilians keep theirs.

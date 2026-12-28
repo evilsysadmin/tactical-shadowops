@@ -1,14 +1,17 @@
 import {PUBLISHED_ART,REMOTE_ART} from './publishedArt.js';
-import {STAGING_HOST} from './stagingSession.js';
-// On the live site every file served with the game costs one identity check,
-// and there are only so many a minute. Published art and sounds come straight
-// from the public bucket; everything else, and every other host, stays local.
+// Published drawings and sounds come straight from the public bucket and never
+// travel with a built game. While developing, the originals in public/ are used,
+// except for the drawings that are kept only in the bucket.
 export const PUBLISHED_BASE='https://pub-f0be1794299649a098887e77cc80047e.r2.dev/game/v1/';
-const remote=new Set(REMOTE_ART);
-// Drawings kept only in the bucket come from there on every host.
-export function assetUrl(url,host=globalThis.location?.hostname){
- if(typeof url!=='string'||url.includes(':'))return url;
- const name=url.replace(/^\//,'');if(host!==STAGING_HOST&&!remote.has(name))return url;
- if(!Object.hasOwn(PUBLISHED_ART,name))return url;
+const remote=new Set(REMOTE_ART),BUILT=import.meta.env?.PROD===true;
+export function publishedUrl(name){
  const dot=name.lastIndexOf('.');return PUBLISHED_BASE+name.slice(0,dot)+'.'+PUBLISHED_ART[name]+name.slice(dot);
 }
+export function assetUrl(url,built=BUILT){
+ if(typeof url!=='string'||url.includes(':'))return url;
+ const name=url.replace(/^\//,'');
+ return Object.hasOwn(PUBLISHED_ART,name)&&(built||remote.has(name))?publishedUrl(name):url;
+}
+// A later attempt asks under a slightly different address, so a refused answer
+// kept by the browser is not simply handed back.
+export const attemptUrl=(url,n)=>n?url+(url.includes('?')?'&':'?')+'retry='+n:url;

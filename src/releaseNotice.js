@@ -64,8 +64,8 @@ export function mountReleaseNotice(running,doc=document,win=window,{managed=fals
   summary.textContent='Más novedades ('+Math.max(0,fresh.length-3)+')';
  }
 
- const update=doc.createElement('button');update.type='button';update.textContent='Actualizar';
- const later=doc.createElement('button');later.type='button';later.textContent='Más tarde';
+ const update=doc.createElement('button');update.type='button';update.textContent='Recargar ahora';
+ const later=doc.createElement('button');later.type='button';later.textContent='Después';
  notice.append(message,update,later);
  const place=()=>{const host=noticeHost(doc);if(notice.parentNode!==host)host.append(notice);};place();
  // Dialogs open and close all the time; follow the topmost modal one.
@@ -82,7 +82,7 @@ export function mountReleaseNotice(running,doc=document,win=window,{managed=fals
  }});
  update.addEventListener('click',()=>{
   if(notice.hidden)return;
-  if(doc.body.dataset.deployment==='deployed'&&!win.confirm('Se recargará la página. Si tu misión no se ha guardado, podrías perder progreso. ¿Actualizar ahora?'))return;
+  if(doc.body.dataset.deployment==='deployed'&&!win.confirm('Se recargará la página. Si tu misión no se ha guardado, podrías perder progreso. ¿Recargar ahora?'))return;
   win.location.reload();
  });
  later.addEventListener('click',()=>monitor.dismiss());

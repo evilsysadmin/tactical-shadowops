@@ -197,7 +197,7 @@ try{
   await updateNotice.getByText('Más novedades (1)',{exact:true}).click();
   await page.setViewportSize({width:360,height:800});
   assert.ok(await updateNotice.evaluate(n=>{const r=n.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth&&r.top>=0&&r.bottom<=innerHeight;}),'release notes fit a mobile viewport');
-  const refreshButton=updateNotice.getByRole('button',{name:'Actualizar'});
+  const refreshButton=updateNotice.getByRole('button',{name:'Recargar ahora'});
   await refreshButton.scrollIntoViewIfNeeded();
   assert.ok(await refreshButton.evaluate(n=>{const r=n.getBoundingClientRect();return n.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));}),'update button remains reachable on mobile');
   await page.setViewportSize({width:1280,height:1000});
@@ -212,18 +212,19 @@ try{
   assert.equal(await page.locator('body > #release-notice').count(),1,'closing the title screen keeps the notice');
   assert.equal(await page.locator('html').getAttribute('data-source-sha'),expectedRelease,'bundle identifies the exact build SHA');
   assert.match(await page.locator('#release-notice').textContent(),/Nueva versión disponible/);
-  // Field/debrief keeps the receipt pending without drawing a toast over the controls.
+  // The field shows it too, tighter, with both choices at hand.
   const announced=page.locator('#release-notice');
   await announced.evaluate(node=>{
    const body=node.ownerDocument.body,phase=body.getAttribute('data-deployment');
    body.dataset.deployment='deployed';
-   const queued=!node.hidden&&getComputedStyle(node).display==='none';
+   const box=node.getBoundingClientRect(),buttons=[...node.querySelectorAll('button')].filter(b=>b.getBoundingClientRect().height>0).map(b=>b.textContent);
    if(phase===null)body.removeAttribute('data-deployment');else body.dataset.deployment=phase;
-   if(!queued)throw Error('release notification must be queued in the field');
+   if(!(box.width>0&&box.width<=340))throw Error('release notice in the field: width '+box.width);
+   for(const label of ['Recargar ahora','Después'])if(!buttons.includes(label))throw Error('release notice in the field lacks '+label);
   });
   assert.ok(await announced.isVisible());
   const oldUrl=page.url();
-  await announced.getByRole('button',{name:'Más tarde'}).click();
+  await announced.getByRole('button',{name:'Después'}).click();
   assert.ok(await page.locator('#release-notice').isHidden());
   assert.equal(page.url(),oldUrl,'deferring never reloads');
   await page.unroute('**/release.json');

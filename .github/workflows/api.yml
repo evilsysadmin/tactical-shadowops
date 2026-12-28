@@ -2,11 +2,13 @@ name: Tactical save API image
 on:
   pull_request:
     paths: ['server/**', 'src/operativeRoster.js', 'src/operativeIdentity.js', '.github/workflows/api.yml']
+  # Expand: the installed Infra admission requires the exact current main.
+  # Every main push therefore supplies a candidate, even an art-only merge.
+  # This is image publication only, not a deployment or a global merge lock.
+  # Contract: return to backend-path triggers when verified component lineage
+  # is accepted by the host rather than requiring the entire game main SHA.
   push:
     branches: [main]
-    paths: ['server/**', 'src/operativeRoster.js', 'src/operativeIdentity.js', '.github/workflows/api.yml']
-  # Unrelated game merges move main without touching the server. Infra needs an
-  # image signed for the exact current main, so it can be requested by hand.
   workflow_dispatch:
 permissions:
   contents: read
@@ -92,7 +94,7 @@ jobs:
           [[ "$current" =~ ^[0-9a-f]{40}$ ]] || exit 64
           if [[ "$current" == "$GITHUB_SHA" ]]; then echo 'publish=true' >> "$GITHUB_OUTPUT"; else
             echo 'publish=false' >> "$GITHUB_OUTPUT"
-            echo '::notice title=Save image skipped::main moved on; run this workflow again'
+            echo '::notice title=Save image skipped::main moved on; the newer main push supplies its own candidate'
           fi
       - uses: actions/checkout@v4
         if: steps.admission.outputs.publish == 'true'

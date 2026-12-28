@@ -12,5 +12,5 @@ export const PLAYER_RELEASE_JOURNAL=Object.freeze([
  {id:'any-calibre-loot',kind:'improvement',text:'Ya puedes llevarte la munición de cualquier calibre, aunque no sea la del arma que empuñas.'},
  {id:'notice-in-field',kind:'fix',text:'El aviso de versión nueva también se ve en plena misión, como una etiqueta pequeña en la esquina.'},
  {id:'fallen-size',kind:'fix',text:'Los caídos ya no parecen gigantes: tienen el tamaño de los que siguen en pie.'},
- {id:'no-hum',kind:'fix',text:'Fuera el zumbido de fondo: en misión ya solo suenan las notas sueltas de la música y lo que ocurre de verdad.'},
+ {id:'squad-repainted',kind:'improvement',text:'Vega, Echo y los seis mercenarios, repintados: ropa con pliegues, caras y botas de verdad al correr, agacharse, apuntar y disparar.'},
 ]);

@@ -3168,7 +3168,7 @@ try{
   await rackPageSmoke.reload({waitUntil:'domcontentloaded'});await openRack();await editButton.click();
   assert.equal(await rack.locator('[data-rack-slot="1"].depot-rack-empty').count(),1,'empty slot survives reload');
   await editor.locator('[data-edit-candidate="22"]').click();
-  assert.match(await editor.locator('.depot-edit-facts').textContent(),/Conservación\?/);
+  assert.match(await editor.locator('.depot-edit-facts').textContent(),/Conservación.*Sin analizar/s);
   assert.doesNotMatch(await editor.locator('.depot-edit-facts').textContent(),/\d+\/100|Operaciones/,'condition and service history stay hidden in edit mode');
   await rack.locator('[data-rack-slot="1"]').click();
   assert.deepEqual(await serials(rack),exchanged,'unidentified weapon can be placed into a vacant slot');

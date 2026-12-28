@@ -1,0 +1,57 @@
+/* Loading before the job: magazines lie open on the table beside their boxes. */
+.ammo-tray{display:grid;gap:10px 18px;align-content:start;min-width:0;padding:10px 12px;border-radius:3px;background:repeating-linear-gradient(92deg,#0000 0 3px,#0000001a 3px 4px),linear-gradient(#4a3520,#2e2013);box-shadow:inset 0 2px 10px #0009,0 4px 12px #0008;color:#efe2c0;}
+.ammo-tray:has(.magazine-weapon~.magazine-weapon){grid-template-columns:repeat(2,minmax(0,1fr));}
+.ammo-tray [data-quality]{--grade:#c9a25a;}.ammo-tray [data-quality=surplus]{--grade:#a0653c;}.ammo-tray [data-quality=premium]{--grade:#9fb8c6;}.ammo-tray [data-quality=hollow]{--grade:#d0644a;}.ammo-tray [data-quality=subsonic]{--grade:#6fae96;}.ammo-tray [data-quality=piercing]{--grade:#a392cf;}
+.ammo-tray .magazine-weapon{display:grid;gap:7px;align-content:start;min-width:0;}
+.ammo-tray button{margin:0;min-height:0;font:inherit;cursor:pointer;}.ammo-tray button:disabled{cursor:default;}
+.ammo-title{display:flex;align-items:baseline;gap:8px;min-width:0;margin:0;}
+.ammo-title strong{overflow:hidden;color:#f7e9c4;font:400 1rem/1.2 'Depot Stencil',Impact,sans-serif;letter-spacing:.02em;text-overflow:ellipsis;white-space:nowrap;}
+.ammo-title span{flex:none;color:#c9b98d;font-size:.76rem;}
+.ammo-warn{flex:none;margin-left:auto;color:#ff9a78;font:400 .92rem/1 'Depot Marker','Comic Sans MS',cursive;}
+.ammo-tray .ammo-forget{flex:none;padding:0 5px;border:0;background:none;color:#e2bd6d;font-size:1rem;line-height:1;}
+.ammo-tray .magazine-status{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%);}
+.ammo-line{display:flex;align-items:stretch;gap:8px;min-width:0;}
+/* The magazine on its side: feed lips at the left, base plate at the right. */
+.mag-body{position:relative;display:flex;align-items:center;min-width:0;padding:5px 15px 3px 9px;border:1px solid #12151a;border-left:3px solid #8f98a3;border-radius:2px 5px 5px 2px;background:linear-gradient(#5b626b,#30353c 16%,#1b1e23 24% 78%,#3a4048 90%,#23272d);box-shadow:inset 0 0 0 1px #ffffff1c,0 3px 6px #000a;}
+.mag-body::after{content:'';position:absolute;right:-1px;top:-3px;bottom:-3px;width:8px;border-radius:2px;background:linear-gradient(90deg,#15171b,#3b4149);}
+.ammo-tray [data-aim=magazine] .mag-body{outline:1px solid #e2bd6d99;outline-offset:2px;}
+.ammo-tray .magazine-pip{position:relative;}
+.ammo-tray .magazine-pips[data-cartridge]{display:grid;grid-template-columns:repeat(var(--per-row),auto);gap:2.5px;}
+.ammo-tray:has(.magazine-weapon~.magazine-weapon) .ammo-line{flex-wrap:wrap;}.ammo-tray:has(.magazine-weapon~.magazine-weapon) .mag-body{padding:4px 12px 2px 6px;}
+.ammo-tray .mag-round{position:absolute;inset:-3px -2px;z-index:1;padding:0;border:0;border-radius:3px;background:none;}
+.ammo-tray .magazine-pip:has(.mag-round:not(:disabled):is(:hover,:focus-visible)){filter:brightness(1.35);transform:translateY(-3px);}
+.ammo-tray .mag-round:focus-visible{outline:2px solid #ffdf96;}
+.ammo-tray .mag-spares{display:flex;align-items:center;gap:2px;flex:none;padding:2px 9px 2px 6px;border:1px dashed #b8a87266;border-radius:3px;background:#1a120a80;color:#efe2c0;}
+.ammo-tray .mag-spares img{width:auto;height:30px;object-fit:contain;filter:brightness(1.35);}.ammo-tray .mag-spares img[data-full=false]{opacity:.4;}
+.ammo-tray .mag-spares b{margin-left:4px;color:#f3d999;font-size:.78rem;}
+.ammo-tray .mag-spares[aria-pressed=true]{border:1px solid #e2bd6d;outline:1px solid #e2bd6d99;outline-offset:2px;background:#5a4420;}
+.ammo-boxes{display:flex;flex-wrap:wrap;gap:6px;}
+.ammo-box{display:inline-flex;overflow:hidden;border-radius:2px;background:linear-gradient(#cdb98a,#a58d5c);box-shadow:0 2px 4px #0009;}
+.ammo-box:not(:has(.ammo-box-all[aria-pressed=true])):hover{filter:brightness(1.1);}
+.ammo-tray .ammo-box-all{display:flex;align-items:center;gap:6px;padding:4px 8px 4px 6px;border:0;border-left:6px solid var(--grade);background:none;color:#2a2012;font-size:.78rem;font-weight:700;}
+.ammo-box-all img{width:auto;height:10px;}
+.ammo-box-all b{min-width:1.2em;padding:0 4px;border-radius:2px;background:#2a2012;color:#f7e2ae;font-size:.74rem;text-align:center;}
+.ammo-tray .ammo-box-all[aria-pressed=true]{color:#2a2012;opacity:1;}.ammo-tray .ammo-box-all[aria-pressed=true] span::after{content:' ✓';}
+.ammo-tray .ammo-box-one{padding:4px 8px;border:0;border-left:1px dashed #6b583699;background:none;color:#4a3417;font-size:.78rem;font-weight:700;}
+.ammo-tray .ammo-box-one:disabled{opacity:.4;}
+.ammo-tray :is(.ammo-box-all,.ammo-box-one,.mag-spares):not(:disabled):is(:hover,:focus-visible){outline:2px solid #ffdf96;outline-offset:-2px;}
+@media(min-width:900px) and (max-height:800px){.ammo-tray{gap:6px 16px;padding:8px 11px;}}
+@media(max-width:899px){.ammo-tray:has(.magazine-weapon~.magazine-weapon){grid-template-columns:minmax(0,1fr);}.ammo-tray :is(.ammo-box-all,.ammo-box-one,.mag-spares){min-height:44px;}.ammo-line{flex-wrap:wrap;}}
+/* The heading says where, with what and for whom. The rest is one glance away. */
+#briefing-rounds .round-chip{display:inline-flex;align-items:center;gap:6px;margin-right:14px;white-space:nowrap;}
+#briefing-rounds .round-chip img{width:auto;height:11px;}
+#briefing-rounds .round-chip b{color:#f3d999;font-size:1rem;}
+#briefing-rounds .round-chip[data-short=true] b{color:#ff9a78;}
+#briefing-rounds .round-dry{margin-right:14px;}
+#briefing-credits .funds-label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);}
+#briefing-credits b{color:#f3c969;font:700 1.15rem/1 Georgia,serif;}
+#briefing-campaign[data-note=job]{position:relative;}
+.job-note-tag{display:inline-flex;align-items:center;gap:10px;min-height:34px;margin:0;padding:3px 16px 3px 4px;border:0;border-radius:1px;background:linear-gradient(168deg,#e9ddb8,#cfbd8c);color:#2a2012;box-shadow:0 3px 8px #000a;cursor:help;transform:rotate(-.6deg);}
+.job-note-tag .client-portrait{display:inline-grid;overflow:hidden;place-items:center;width:32px;height:32px;border-radius:1px;background:#3a2a1a;color:#e9ddb8;}
+.job-note-tag .client-portrait img{width:100%;height:100%;object-fit:cover;}.job-note-tag [hidden]{display:none!important;}
+.job-note-tag strong{font:400 1.05rem/1.1 'Depot Marker','Comic Sans MS',cursive;}.job-note-tag b{color:#8c2a16;font:400 1.15rem/1 'Depot Marker','Comic Sans MS',cursive;}
+.job-note{position:absolute;z-index:9;left:0;top:calc(100% + 4px);box-sizing:border-box;width:min(460px,calc(100vw - 40px));padding:13px 17px;border-radius:1px;background:linear-gradient(168deg,#f1e8c8,#d9c997);color:#33291a;font-size:.92rem;line-height:1.45;box-shadow:0 10px 26px #000d;visibility:hidden;opacity:0;}
+.job-note::before{content:'';position:absolute;inset:-8px 0 100%;}
+#predeployment-screen #mission-briefing .job-note p{margin:0 0 6px;color:#33291a;}#predeployment-screen #mission-briefing .job-note .job-note-terms{color:#8c2a16;}
+#briefing-campaign[data-note=job]:hover .job-note,.job-note-tag:focus-visible+.job-note,.job-note-tag[aria-expanded=true]+.job-note{visibility:visible;opacity:1;}
+@media(min-width:900px){#predeployment-screen #mission-briefing #briefing-campaign[data-note=job]:not([hidden]){flex-basis:auto;order:1;margin-left:auto!important;}#briefing-campaign .job-note{left:auto;right:0;}}

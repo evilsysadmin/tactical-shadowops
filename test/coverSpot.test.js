@@ -45,3 +45,19 @@ test('without a visible rival they look at the furniture, and already being ther
  assert.equal(a.ap,ap);assert.ok(Math.abs(bracedAngle(a))<1e-9);a.hp=0;assert.equal(bracedAngle(a),null);
  assert.equal(sim.takeCover(7.5,2.5,[]),false);
 });
+
+test('the pointed side is the one taken, round the end of whatever is packed together',()=>{
+ const sim=makeSim(['############','#E.........#','#..........#','#...FF.....#','#..........#','#.........D#','############'],{mode:'turns',thinWalls:[],vents:[],furniture:[{x:4,y:3,frame:'crate',w:.76,h:.76},{x:5,y:3,frame:'crate',w:.76,h:.76}],objectiveTile:{x:10,y:5},exitTile:{x:1,y:1},patrols:[[[9,1]]],security:{sensors:[],terminals:[],computers:[],alarms:[],breakers:[],locks:[]}});
+ const [a,b]=sim.state.agents;Object.assign(a,{x:5.5,y:2.5});Object.assign(b,{x:1.5,y:5.5});sim.state.selected=0;
+ const at=(x,y,g=[])=>{const p=sim.previewCoverAt(x,y,g);return [p.reason,p.x,p.y];};
+ assert.deepEqual(at(5.2,3.5),[null,3.5,3.5]);assert.deepEqual(at(5.8,3.5),[null,6.5,3.5]);assert.deepEqual(at(5.5,3.8),[null,5.5,4.5]);assert.deepEqual(at(5.5,3.2),['already',5.5,2.5]);
+ const g=Object.assign(sim.state.guards[0],{x:1.5,y:3.5});const safe=sim.previewCoverAt(5.2,3.5,[g]);assert.notEqual(safe.x,3.5,'never sent to the side a rival is looking at');
+ assert.ok(sim.takeCover(5.2,3.5,[]));for(let i=0;i<160;i++)sim.tick(.05);assert.deepEqual([a.x,a.y],[3.5,3.5]);assert.ok(Math.abs(bracedAngle(a))<.01,'facing the crate');
+});
+
+test('furniture built into a wall offers cover like any other, side included',()=>{
+ const sim=makeSim(['############','#E.........#','#..........#','#...##.....#','#..........#','#.........D#','############'],{mode:'turns',thinWalls:[],vents:[],furniture:[],builtins:[{x:4,y:3,frame:'crate'},{x:5,y:3,frame:'cabinet'}],objectiveTile:{x:10,y:5},exitTile:{x:1,y:1},patrols:[[[9,1]]],security:{sensors:[],terminals:[],computers:[],alarms:[],breakers:[],locks:[]}});
+ const [a,b]=sim.state.agents;Object.assign(a,{x:5.5,y:2.5});Object.assign(b,{x:1.5,y:5.5});sim.state.selected=0;
+ const plan=sim.previewCoverAt(5.2,3.5,[]);assert.deepEqual([plan.ok,plan.x,plan.y],[true,3.5,3.5]);assert.match(coverLabel(plan),/tras la caja/);
+ assert.equal(sim.previewCoverAt(0.5,3.5,[]),null,'a bare wall is still just a wall');
+});

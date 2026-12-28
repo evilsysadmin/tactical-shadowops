@@ -20,6 +20,7 @@ export function captureDeployment(sim){
   for(const key of ['primary','secondary']){
    const slot=original(key);
    if(slot.weapon&&Number.isSafeInteger(slot.preferredSerial)&&slot.preferredSerial>0)choices[key+'Serial']=slot.preferredSerial;
+   if(slot.weapon&&Number.isSafeInteger(slot.spares)&&slot.spares>=0)choices[key+'Spares']=slot.spares;
    if(!slot.lootAccessory&&weaponDefinition(slot.weapon)&&accessoryDefinition(slot.accessory))choices[key+'Accessory']=slot.accessory;
   }
   return [a.name,choices];
@@ -72,6 +73,10 @@ export function restoreFiniteDeployment(sim,choices,wallet){
    if(a.loadout.slots[key].weapon===choice[key]&&accessoryDefinition(id)&&canAssign(a,'accessories',key+'Accessory',id))configureAccessory(a.loadout,key,id,ownedAccessories);
   }
  }
+ }
+ for(const a of sim.state.agents)for(const key of ['primary','secondary']){
+  const slot=a.loadout.slots[key],choice=choices?.[a.name],spares=choice?.[key+'Spares'];
+  if(slot.weapon&&slot.weapon===choice?.[key]&&Number.isSafeInteger(spares)&&spares>=0)slot.spares=spares;
  }
  // Restore only explicit preferences that still refer to owned, matching units.
  // Missing/sold units fall back to automatic allocation on a new briefing.

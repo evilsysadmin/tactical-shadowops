@@ -61,9 +61,6 @@
  #predeployment-screen .briefing-operative .op-cta{position:absolute;top:8px;right:12px;margin:0!important;}
  #predeployment-screen .briefing-roster>h3,#predeployment-screen .briefing-logistics>h3{margin-bottom:4px!important;padding-block:3px!important;}
  .briefing-magazines{margin-top:6px!important;gap:12px;}
- #predeployment-screen .magazine-loader{padding:5px 10px;}
- #predeployment-screen .magazine-loader h4{margin-bottom:2px;}
- #predeployment-screen .magazine-status{font-size:.76rem!important;line-height:1.25!important;}
  #predeployment-screen .magazine-weapon .magazine-pips{--mm:.9px;gap:2px;}
  #predeployment-screen .briefing-actions{padding-block:5px 2px;}
 }

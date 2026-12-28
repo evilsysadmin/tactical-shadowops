@@ -2,6 +2,7 @@ import {conditionFloor} from './weaponConditionEffects.js';
 import {weaponReferenceValue,starterUnitsSold} from './armoryEconomy.js';
 import {STARTER_WEAPON,isStreetWeapon,weaponDefinition} from './loadout.js';
 import {accessoryDefinition} from './accessoryCatalog.js';
+import {magazinePrice,normalizeMagazines,takesMagazines} from './magazines.js';
 import {ammoLotId,ammoLotProfile,AMMO_BOX_ROUNDS} from './ammunitionCatalog.js';
 import {mergeAmmoStock} from './ammunitionStock.js';
 import {weaponUnitSalePlan} from './equipmentUnitTrade.js';
@@ -54,7 +55,7 @@ const settledOf=wallet=>Number.isSafeInteger(wallet?.settled)&&wallet.settled>=0
 // Only what was already taken from today's shelves needs to be remembered.
 export function normalizeBrokerVisits(raw,settled){
  if(raw?.settled!==settled||!Array.isArray(raw.taken))return null;
- const taken=[...new Set(raw.taken.filter(id=>typeof id==='string'&&/^[a-z]+:[waxpds][0-9]:[0-9]{1,2}$/.test(id)))].slice(0,64);
+ const taken=[...new Set(raw.taken.filter(id=>typeof id==='string'&&/^[a-z]+:[waxpdsm][0-9]:[0-9]{1,2}$/.test(id)))].slice(0,64);
  return taken.length?{settled,taken}:null;
 }
 const between=([min,max],draw)=>min+Math.floor(draw*(max-min+1));
@@ -82,6 +83,9 @@ export function brokerOffers(wallet,id){
    :{id:broker.id+':'+slot+'0:0',kind:'weapon',model:item,condition,label:weaponDefinition(item).name,price:price(worth(item,condition)*broker.markup*factor),...extra};};
  const lucky=draw()<.3,cheap=single('d',between(broker.condition,draw()),BARGAIN[broker.id],{bargain:broker.bargain});if(lucky)offers.push(cheap);
  const aside=single('s',Math.min(100,broker.condition[1]+10),1,{aside:true});if(tier&&(broker.weapons.length||!offers.some(o=>o.item===aside.item)))offers.push(aside);
+ // Spares for what they deal in, the crew's own models first. Not drawn: they always have some.
+ const owned=new Set(Object.keys(wallet?.equipmentUnits?.weapons??{})),deals=broker.weapons.filter(takesMagazines);
+ deals.filter(model=>owned.has(model)).slice(0,3).forEach((model,n)=>{for(let k=0;k<3;k++)offers.push({id:broker.id+':m'+n+':'+k,kind:'magazine',model,label:'Cargador · '+weaponDefinition(model).name,price:price(magazinePrice(model)*broker.markup)});});
  // Pieces the crew sold here come last, each as it was left.
  return [...offers.filter(o=>!taken.has(o.id)),...resaleItems(wallet,id).map(i=>({id:'resale:'+i.id,kind:'weapon',model:i.model,condition:i.condition,label:weaponDefinition(i.model).name,price:i.price,yours:i}))];
 }
@@ -116,6 +120,7 @@ export function buyFromBroker(wallet,id,offerId,expectedPrice){
  if(!(wallet.balance>=offer.price))return reject(wallet,'funds');
  const settled=settledOf(wallet),next={...wallet,balance:wallet.balance-offer.price,...(offer.yours?{resale:takeFromResale(wallet,offer.yours.id).resale}:{brokerVisits:{settled,taken:[...(normalizeBrokerVisits(wallet.brokerVisits,settled)?.taken??[]),offer.id]}}),brokerTies:tiesAfterTrade(wallet,id,settled)};
  if(offer.kind==='ammo')next.ammoStock=mergeAmmoStock(wallet.ammoStock,{[offer.lot]:AMMO_BOX_ROUNDS});
+ else if(offer.kind==='magazine'){const held=normalizeMagazines(wallet.magazines,wallet.equipmentUnits.weapons);next.magazines={...held,[offer.model]:(held[offer.model]??0)+1};}
  else if(offer.kind==='armor'){const armor=addArmor(wallet.armor,offer.armor,offer.condition);if(!armor)return reject(wallet,'armor-full');next.armor=armor;}
  else if(offer.kind==='accessory')next.equipmentUnits={...wallet.equipmentUnits,accessories:{...wallet.equipmentUnits.accessories,[offer.item]:(wallet.equipmentUnits.accessories[offer.item]??0)+1}};
  else{

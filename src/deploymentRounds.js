@@ -1,5 +1,6 @@
 import {qualityPool,takeQualities} from './roundPool.js';
 import {weaponDefinition,CALIBER_BALANCE} from './loadout.js';
+import {magazineRounds} from './magazines.js';
 import {deploymentReserve} from './difficulty.js';
 import {reconcileSlotRounds,slotRoundsByQuality} from './ammoJam.js';
 // Operatives deploy with the rounds the warehouse holds, not a free full load.
@@ -7,14 +8,16 @@ const SLOTS=['primary','secondary'];
 const safe=n=>Number.isSafeInteger(n)&&n>=0?n:0;
 // What each weapon would carry full: its magazine, then its reserve after
 // difficulty modifiers. Read before the deployment is sealed.
-export function deploymentRoundNeeds(agents,difficulty){
+// With magazines counted, the spares on the belt decide the reserve.
+export function deploymentRoundNeeds(agents,difficulty,magazines=null){
  const needs=[];
  (Array.isArray(agents)?agents:[]).forEach((a,index)=>{
   for(const key of SLOTS){
    const slot=a?.loadout?.slots?.[key],caliber=weaponDefinition(slot?.weapon)?.caliber;
    if(!caliber)continue;
-   const magazine=safe(slot.magazine),reserve=deploymentReserve(safe(slot.reserve),difficulty);
-   needs.push({index,name:a.name,owner:a.serviceId??a.name??null,key,weapon:slot.weapon,caliber,magazine,reserve,rounds:magazine+reserve});
+   const belt=magazines?.[a.name]?.[key],held=belt?magazineRounds(slot,belt):{magazine:safe(slot.magazine),reserve:safe(slot.reserve)};
+   const magazine=held.magazine,reserve=deploymentReserve(held.reserve,difficulty);
+   needs.push({...(belt?{spares:belt.carried}:{}),index,name:a.name,owner:a.serviceId??a.name??null,key,weapon:slot.weapon,caliber,magazine,reserve,rounds:magazine+reserve});
   }
  });
  return needs;
@@ -29,7 +32,7 @@ export function applyDeploymentRounds(agents,needs,loads){
   const magazine=Array.isArray(load.magazine)?load.magazine:[];
   const reserve=Object.values(load.reserve??{}).reduce((n,v)=>n+safe(v),0);
   slot.magazine=Math.min(need.magazine,safe(slot.magazine),magazine.length);
-  slot.reserve=Math.min(need.reserve,safe(slot.reserve),reserve);
+  slot.reserve=Math.min(need.reserve,need.spares===undefined?safe(slot.reserve):Infinity,reserve);
   slot.magazineRounds=magazine.slice(0,slot.magazine);slot.reserveRounds={...load.reserve};
   reconcileSlotRounds(slot);
  });

@@ -65,23 +65,24 @@ export function crewLook(guards,guard){
  return n;
 }
 // Every look also has one 256 x 256 drawing of the same person lying down.
-const FALLEN='_down';
+const FALLEN='_down',LOW='_crouch';
 export const crewFrames=(width,height)=>width===256&&height===256?[{name:'down',x:0,y:0,w:256,h:256}]:idleAtlasFrames(width,height);
 export function crewIdleTargets(root=(import.meta.env?.BASE_URL||'/')+'art/enemies'){
- return Object.keys(CREW_ART).flatMap(crewArtKeys).flatMap(key=>[{key,url:root+'/'+key+'_idle_8.webp'},{key:key+FALLEN,url:root+'/'+key+FALLEN+'.webp'}]);
+ return Object.keys(CREW_ART).flatMap(crewArtKeys).flatMap(key=>[{key,url:root+'/'+key+'_idle_8.webp'},{key:key+FALLEN,url:root+'/'+key+FALLEN+'.webp'},{key:key+LOW,url:root+'/'+key+LOW+'_8.webp'}]);
 }
 // One authored stance covers walking and the start of a fall; `fall` runs from
 // 0 to 1. On the floor the lying drawing takes over, mirrored to match the side
 // the person was facing. Until it loads, the stance is laid on its side.
-export function crewGuardPose(profileId,angle,loaded,{down=false,fall=null,look=0}={}){
+export function crewGuardPose(profileId,angle,loaded,{down=false,fall=null,look=0,low=false}={}){
  const keys=crewArtKeys(profileId),key=[keys[look%keys.length],keys[0]].find(k=>loaded.has(k));
  if(!key)return null;
  const lying=fall!==null&&fall<1?Math.max(0,fall):down?1:0;
  if(lying>=.55&&loaded.has(key+FALLEN))return {texture:'premium-idle-'+key+FALLEN,frame:'down',rotation:(1-lying)*.5,flip:Math.cos(angle)<0};
+ if(low&&!lying&&loaded.has(key+LOW))return {texture:'premium-idle-'+key+LOW,frame:idleDirection(angle),rotation:0,low:true};
  return {texture:'premium-idle-'+key,frame:idleDirection(angle),rotation:lying*Math.PI/2};
 }
 export function idleKeysForSquad(actors){
- return new Set([...KEYS,...equippedWeaponArtKeys(actors),...(actors??[]).flatMap(a=>crewArtKeys(a?.profile?.id)).flatMap(key=>[key,key+FALLEN])]);
+ return new Set([...KEYS,...equippedWeaponArtKeys(actors),...(actors??[]).flatMap(a=>crewArtKeys(a?.profile?.id)).flatMap(key=>[key,key+FALLEN,key+LOW])]);
 }
 export function loadDirectionalIdle(scene,base,loaded,agents=[],ImageClass=globalThis.Image){
  const targets=directionalIdleTargets(base);

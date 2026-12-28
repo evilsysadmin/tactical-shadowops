@@ -134,3 +134,9 @@ Record the authored artistic brief **before** requesting generation. Record the 
 - Context: `art/enemies/<key>_motion.webp`, 3072×2304, sixteen by twelve cells of 192 px: eight headings each of walk, run and the eight stances. One sheet per armed rival.
 - Generator: poses and depth rendered by `scripts/crew-rig`, painted with local ComfyUI, `sd_xl_base_1.0.safetensors` with `controlnet-union-sdxl-promax.safetensors` (depth, .7), image-to-image at denoise .74, seed 7.
 - Outcome: replaces `_crouch_8` for those rivals. The five civilians keep theirs.
+
+## 2026-12-28 — The squad repainted
+
+- Context: `art/crew/<key>_run_8x8.webp`, `_sneak_8x8.webp` and `_stance_8x8.webp` for all eight of the crew. Same size, cells and poses as before.
+- Generator: the rivals' method (`scripts/crew-rig`, depth ControlNet .7, denoise .74, seed 7). The 18 sheets listed in `squad_batch.py` use seed 23 (31 for one) at denoise .62.
+- Outcome: replaces the smoother sheets of the same day. Slow colours come from the posed body, so clothes match between sheets.

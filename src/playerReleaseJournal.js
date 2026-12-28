@@ -3,6 +3,7 @@
 export const PLAYER_RELEASE_JOURNAL=Object.freeze([
  {id:'notice-in-field',kind:'fix',text:'El aviso de versión nueva también sale en plena misión: recarga ahora o déjalo para después.'},
  {id:'fallen-size',kind:'fix',text:'Los caídos ya no parecen gigantes: tienen el tamaño de los que siguen en pie.'},
+ {id:'squad-repainted',kind:'improvement',text:'Vega, Echo y los seis mercenarios, repintados: ropa con pliegues, caras y botas de verdad al correr, agacharse, apuntar y disparar.'},
  {id:'no-hum',kind:'fix',text:'Fuera el zumbido de fondo: en misión ya solo suenan las notas sueltas de la música y lo que ocurre de verdad.'},
  {id:'steady-market',kind:'fix',text:'El Mercado negro ya no da un saltito cuando terminan de llegar sus dibujos.'},
  {id:'iron-and-modern',kind:'new',text:'Los hierros aguantan sucios, se gastan menos y se trabajan: recámara, cañón y cachas. Cuanto más disparas con el tuyo, mejor te va. Las modernas piden mimos.'},
@@ -12,5 +13,4 @@ export const PLAYER_RELEASE_JOURNAL=Object.freeze([
  {id:'rival-motion',kind:'improvement',text:'Los rivales armados andan, corren, apuntan, disparan, encajan los tiros y se cubren con sus propios dibujos.'},
  {id:'clear-top-bar',kind:'fix',text:'En combate, la barra de arriba ocupa una sola línea y el orden de turnos pasa al lateral: ya no tapan a tu gente.'},
  {id:'wide-map',kind:'improvement',text:'En pantallas anchas el mapa ocupa todo el hueco junto a los retratos y sigue a quien tengas elegido. El botón de encuadre alterna con el plano entero.'},
- {id:'weapon-recoil',kind:'new',text:'Cada arma tiene su retroceso. Encadenar tiros en el mismo turno con una que pega fuerte, como la Tokarev, cuesta puntería.'},
 ]);

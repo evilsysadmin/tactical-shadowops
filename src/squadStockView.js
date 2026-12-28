@@ -22,6 +22,7 @@ import {weaponUnitSalePlan} from './equipmentUnitTrade.js';
 import {renderDepotBench,markBenched} from './depotBench.js';
 import {ammoGlance,renderAmmoGlance,linkCalibers} from './ammoGlance.js';
 import {openRackMenu,closeRackMenu} from './rackUnitMenu.js';
+import {unitTraits,weaponSchool} from './weaponSchool.js';
 import {initializeWeaponInstances,weaponConditionLabel,isWeaponIdentified} from './weaponInstances.js';
 import {createCatalogWeaponArt,createAccessoryArt} from './weaponArt.js';
 import {ARMORY,STARTER_WEAPON,weaponDefinition,FIRE_MODES} from './loadout.js';
@@ -110,8 +111,8 @@ export function rackConfigurationLabel(unit){
 export function rackInspectionFacts(unit,wallet){
  if(!unit||!isWeaponIdentified(unit))return null;
  const base=weaponDefinition(unit.model);if(!base)return null;
- const model=applyWeaponTraits(base,unit.traits??[]),delta=k=>+(model[k]-base[k]).toFixed(2);
- return {condition:unit.condition,caliber:model.caliber,handling:model.handling,recoil:model.recoil,damage:model.damage,range:model.range,capacity:model.capacity,deltas:{damage:delta('damage'),range:delta('range'),capacity:delta('capacity')},traits:(unit.traits??[]).map(weaponTrait).filter(Boolean),
+ const traits=unitTraits(unit),model=applyWeaponTraits(base,traits),delta=k=>+(model[k]-base[k]).toFixed(2);
+ return {condition:unit.condition,caliber:model.caliber,handling:model.handling,recoil:model.recoil,damage:model.damage,range:model.range,capacity:model.capacity,deltas:{damage:delta('damage'),range:delta('range'),capacity:delta('capacity'),handling:delta('handling')},traits:traits.map(weaponTrait).filter(Boolean),
   modes:model.modes.map(id=>FIRE_MODES[id]?.label??id),service:weaponServiceSummary(unit,wallet)};
 }
 // An unanalysed unit may show recognisable catalogue facts, but its damage,
@@ -121,9 +122,10 @@ export function rackCatalogueFacts(unit){
  const model=weaponDefinition(unit.model);if(!model)return null;
  return {caliber:model.caliber,range:model.range,capacity:model.capacity,modes:model.modes.map(id=>FIRE_MODES[id]?.label??id)};
 }
-function renderPerformanceHeading(label,caliber){
+function renderPerformanceHeading(label,caliber,model){
  const heading=stockNode('h4','depot-facts-heading depot-performance-heading');
  heading.append(stockNode('span','',label));
+ if(model){const school=weaponSchool(model),badge=stockNode('span','depot-school',school.label);badge.dataset.school=school.id;badge.title=school.note;heading.append(badge);}
  if(caliber)heading.append(stockNode('span','depot-caliber','Calibre · '+caliber));
  return heading;
 }
@@ -165,15 +167,15 @@ function renderRackFacts(unit,wallet){
   for(const cell of metrics.children){const key=cell.dataset.fact;sayFact(document,cell.children[1],{condition:'Sin analizar',damage:'de daño',range:reachWords(catalogue.range),capacity:roundsWords(catalogue.capacity)}[key]);const round=key==='capacity'?caliberImage(catalogue.caliber):null;if(round){const picture=stockNode('img','fact-round');picture.alt='';picture.src=round;picture.onerror=()=>picture.remove();cell.prepend(picture);}}
   panel.className+=' weapon-sketch';panel.dataset.unknown='true';panel.append(sketchStrokes(document));
   const reference=referenceNote(unit);if(reference)notes.append(reference);
-  panel.append(renderPerformanceHeading('Rendimiento · catálogo',catalogue.caliber),metrics,renderFireModes(catalogue.modes),stockNode('small','depot-facts-note','Sin analizar · daño, conservación, piezas e historial se conocen al analizarla en el NEXO.'),notes);
+  panel.append(renderPerformanceHeading('Rendimiento · catálogo',catalogue.caliber,unit.model),metrics,renderFireModes(catalogue.modes),stockNode('small','depot-facts-note','Sin analizar · daño, conservación, piezas e historial se conocen al analizarla en el NEXO.'),notes);
   return panel;
  }
  const shift=(n,unit='')=>n?' ('+(n>0?'+':'−')+String(Math.abs(n)).replace('.',',')+unit+')':'';
- const metrics=factCells([['Conservación',facts.condition+'/100','condition'],['Daño',facts.damage+shift(facts.deltas.damage),'damage'],['Alcance óptimo',String(facts.range).replace('.',',')+' cas.'+shift(facts.deltas.range),'range'],['Capacidad',facts.capacity+shift(facts.deltas.capacity),'capacity'],['Manejo',facts.handling+'/100 · retroceso '+facts.recoil,'handling']]);
+ const metrics=factCells([['Conservación',facts.condition+'/100','condition'],['Daño',facts.damage+shift(facts.deltas.damage),'damage'],['Alcance óptimo',String(facts.range).replace('.',',')+' cas.'+shift(facts.deltas.range),'range'],['Capacidad',facts.capacity+shift(facts.deltas.capacity),'capacity'],['Manejo',facts.handling+'/100'+shift(facts.deltas.handling)+' · retroceso '+facts.recoil,'handling']]);
  for(const cell of metrics.children){
   const key=cell.dataset.fact,dd=cell.children[1];
   if(facts.deltas[key])dd.dataset.shift=facts.deltas[key]>0?'up':'down';
-  if(key==='damage')dd.replaceChildren(damageFigure(facts.damage,facts.condition),shift(facts.deltas.damage));
+  if(key==='damage')dd.replaceChildren(damageFigure(facts.damage,facts.condition,document,unit.model),...(facts.deltas.damage?[stockNode('span','fact-shift',shift(facts.deltas.damage))]:[]));
   sayFact(document,dd,{condition:conditionWords(facts.condition),damage:'de daño',range:reachWords(facts.range),capacity:roundsWords(facts.capacity),handling:gripWords(facts.handling,facts.recoil)}[key]);
   const round=key==='capacity'?caliberImage(facts.caliber):null;
   if(round){const picture=stockNode('img','fact-round');picture.alt='';picture.src=round;picture.onerror=()=>picture.remove();cell.prepend(picture);}
@@ -191,7 +193,7 @@ function renderRackFacts(unit,wallet){
  const configuration=rackConfigurationLabel(unit);if(configuration)told.append(stockNode('small','depot-configuration-note',configuration));
  if(facts.service)history.children[0].append(stockNode('b','',String(facts.service.deployments)));
  notes.append(history);
- panel.append(renderPerformanceHeading('Rendimiento',facts.caliber),metrics,renderFireModes(facts.modes),notes);
+ panel.append(renderPerformanceHeading('Rendimiento',facts.caliber,unit.model),metrics,renderFireModes(facts.modes),notes);
  return panel;
 }
 function stockAction(action){

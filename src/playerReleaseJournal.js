@@ -1,6 +1,8 @@
 // Curated newest-first journal. Add a stable ID for each player-facing PR.
 // Reuse the ID only for the same change; never copy raw commit messages.
 export const PLAYER_RELEASE_JOURNAL=Object.freeze([
+ {id:'no-hum',kind:'fix',text:'Fuera el zumbido de fondo: en misión ya solo suenan las notas sueltas de la música y lo que ocurre de verdad.'},
+ {id:'steady-market',kind:'fix',text:'El Mercado negro ya no da un saltito cuando terminan de llegar sus dibujos.'},
  {id:'iron-and-modern',kind:'new',text:'Los hierros aguantan sucios, se gastan menos y se trabajan: recámara, cañón y cachas. Cuanto más disparas con el tuyo, mejor te va. Las modernas piden mimos.'},
  {id:'lighter-package',kind:'improvement',text:'Los dibujos y sonidos llegan ahora desde su propio almacén: el juego pesa diez veces menos y se actualiza antes.'},
  {id:'handguns-galore',kind:'new',text:'28 armas cortas más, de hierros con solera (Luger, Mauser C96, Webley, Colt Python) a modernas (Glock 19, P320, HK45, Desert Eagle).'},
@@ -11,6 +13,4 @@ export const PLAYER_RELEASE_JOURNAL=Object.freeze([
  {id:'weapon-recoil',kind:'new',text:'Cada arma tiene su retroceso. Encadenar tiros en el mismo turno con una que pega fuerte, como la Tokarev, cuesta puntería.'},
  {id:'crew-motion-all',kind:'improvement',text:'Los mercenarios que contratas también corren, se agachan, apuntan y disparan con sus propios dibujos.'},
  {id:'landscape-screens',kind:'improvement',text:'Con el móvil en horizontal, guarida, mercado, operaciones, briefing, enfermería, personal e informe caben en una sola pantalla.'},
- {id:'depot-landscape',kind:'fix',text:'Con el móvil en horizontal, el almacén se ve entero sin tener que arrastrar.'},
- {id:'crew-motion',kind:'improvement',text:'Vega y Echo corren, se agachan, apuntan, disparan y encajan los tiros con dibujos nuevos, y llevan el arma en la mano.'},
 ]);

@@ -1,7 +1,7 @@
 // "Take cover behind this": pick the best side of a piece of furniture.
 // Only threats the caller already observes may influence the choice.
 import {COVER,destinationProtection} from './cover.js';
-const BEHIND=Object.freeze({desk:'tras la mesa',largeDesk:'tras la mesa',crate:'tras la caja',cabinet:'tras el archivador',lowCabinet:'tras el mueble',server:'tras el servidor',wall:'tras la pared'});
+const BEHIND=Object.freeze({desk:'tras la mesa',largeDesk:'tras la mesa',crate:'tras la caja',cabinet:'tras el archivador',lowCabinet:'tras el mueble',server:'tras el servidor',wall:'tras la pared',barrels:'tras los bidones',pallets:'tras los palés',sandbags:'tras los sacos',tyres:'tras los neumáticos',sofa:'tras el sofá',poolTable:'tras el billar',barCounter:'tras la barra',jukebox:'tras la gramola',planter:'tras la jardinera',barrier:'tras la barrera',safe:'tras la caja fuerte',generator:'tras el generador',toolChest:'tras el carro de herramientas',motorbike:'tras la moto'});
 // What a person standing at p could press against: the nearest solid thing.
 export function shelterAt(geometry,p){
  let best=null,near=COVER.proximity;

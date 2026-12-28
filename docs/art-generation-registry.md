@@ -145,3 +145,9 @@ Record the authored artistic brief **before** requesting generation. Record the 
 - Context: `art/crew/<key>_run_8x8.webp`, `_sneak_8x8.webp` and `_stance_8x8.webp` for all eight of the crew. Same size, cells and poses as before.
 - Generator: the rivals' method (`scripts/crew-rig`, depth ControlNet .7, denoise .74, seed 7). The 18 sheets listed in `squad_batch.py` use seed 23 (31 for one) at denoise .62.
 - Outcome: replaces the smoother sheets of the same day. Slow colours come from the posed body, so clothes match between sheets.
+
+## 2026-12-29 — Fourteen obstacles
+
+- Context: `art/environment/obstacles-v1.webp`, 1024×1024, four by four cells of 256 px: barrels, pallets, sandbags, tyres, sofa, pool table, bar counter, jukebox, planter, barrier, safe, generator, tool chest, motorbike.
+- Generator: local ComfyUI, `sd_xl_base_1.0.safetensors`, text-to-image at 1024×1024, 30 steps, seeds 3, 19 and 51, best of three.
+- Outcome: cut from the flat backdrop and placed in sixteen maps with `scripts/place-obstacles.py`.

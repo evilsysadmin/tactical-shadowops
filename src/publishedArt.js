@@ -149,6 +149,7 @@ export const PUBLISHED_ART=Object.freeze({
  "art/enemies/zealot_idle_8.webp":"3a926cf921",
  "art/enemies/zealot_motion.webp":"506fd42539",
  "art/environment/materials-v1.webp":"4d223ebd3d",
+ "art/environment/obstacles-v1.webp":"ecc0bfd3d1",
  "art/gear/lure.webp":"307b6d6516",
  "art/gear/mag-pistol.webp":"eb154f021d",
  "art/gear/mag-rifle.webp":"cc1a8578c9",

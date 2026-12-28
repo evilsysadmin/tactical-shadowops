@@ -16,6 +16,10 @@ export const PROP_CELLS={largeDesk:0,desk:1,cabinet:2,crate:3,dossier:4,lowCabin
 // footprint it blocks. Frames are cut to the content plus a small margin.
 export const PROP_CONTENT_SHEET=[1536,1024];
 export const PROP_CONTENT={largeDesk:[81,18,388,320],desk:[634,92,275,235],cabinet:[1190,16,146,322],crate:[143,402,250,240],dossier:[630,394,280,263],lowCabinet:[1109,416,314,212],server:[175,704,187,298]};
+// Second drop of obstacles: one 256 px square cell each, already trimmed.
+export const OBSTACLE_FRAMES=Object.freeze(['barrels','pallets','sandbags','tyres','sofa','poolTable','barCounter','jukebox','planter','barrier','safe','generator','toolChest','motorbike']);
+// Written by the sheet packer: drawn width and height as parts of the cell.
+export const OBSTACLE_SIZE=Object.freeze({barrels:[0.969,0.703],pallets:[0.895,0.969],sandbags:[0.969,0.781],tyres:[0.926,0.969],sofa:[0.969,0.531],poolTable:[0.969,0.66],barCounter:[0.969,0.879],jukebox:[0.598,0.969],planter:[0.828,0.969],barrier:[0.969,0.598],safe:[0.875,0.969],generator:[0.969,0.867],toolChest:[0.863,0.969],motorbike:[0.969,0.625]});
 export const PROP_CONTENT_MARGIN=.02;
 export function propContentFrame(name,width,height){
  const cell=atlasFrame('props',name,width,height),content=PROP_CONTENT[name];
@@ -61,6 +65,18 @@ export function registerSheet(scene,key,image){
   texture.add(name,0,x,y,w,h);
  }
  return true;
+}
+export function registerObstacles(scene,image){
+ const cols=4,cell=image.naturalWidth/cols;if(!Number.isInteger(cell)||cell<128)return false;
+ const texture=scene.textures.addImage('premium-obstacles',image);if(!texture)return false;
+ // Each drawing sits centred in its cell with its real width and height noted.
+ OBSTACLE_FRAMES.forEach((name,i)=>{const [w,h]=OBSTACLE_SIZE[name].map(n=>Math.round(n*cell));texture.add(name,0,(i%cols)*cell+Math.floor((cell-w)/2),Math.floor(i/cols)*cell+Math.floor((cell-h)/2),w,h);});
+ return true;
+}
+export function loadObstacles(scene,url,onReady){
+ const image=new Image();image.crossOrigin='anonymous';
+ image.onload=()=>{try{if(registerObstacles(scene,image))onReady();}catch(error){console.warn('[sprites] obstacles:',error);}};
+ image.onerror=()=>console.warn('[sprites] unavailable: obstacles');image.src=url;
 }
 export function loadPremium(scene,base,onChange){
  const loaded=new Set();

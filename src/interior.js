@@ -61,7 +61,7 @@ export function furnitureBaseLayers(bounds,S){
 }
 // Static fallback materials, using normalized coordinates so details remain
 // readable at different sizes and inside the authored furniture footprint.
-const furnitureColors={desk:0x75604a,largeDesk:0x75604a,crate:0x82704b,cabinet:0x626d70,server:0x293b43,lowCabinet:0x59646a};
+const furnitureColors={desk:0x75604a,largeDesk:0x75604a,crate:0x82704b,cabinet:0x626d70,server:0x293b43,lowCabinet:0x59646a,barrels:0x7a5a3a,pallets:0x8a7048,sandbags:0x9a8a66,tyres:0x2b2d2f,sofa:0x5a3a28,poolTable:0x2f6a48,barCounter:0x5a3b26,jukebox:0x7a3b2c,planter:0x4f6a45,barrier:0x8c8c86,safe:0x46564c,generator:0xa88a34,toolChest:0x8a3a30,motorbike:0x33373a};
 export function furnitureFinish(frame,variant=0){
  const marks=[],add=(x,y,w,h,color,alpha=1)=>marks.push({rect:[x,y,w,h],color,alpha});
  add(0,0,1,1,furnitureColors[frame]??0x465459);

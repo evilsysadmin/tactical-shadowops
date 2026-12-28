@@ -40,12 +40,12 @@ export function createHeldWeapons(){
   },
   // Called once per frame before the figures: whoever is not drawn stays hidden.
   begin(){for(const sprite of sprites.values())sprite.setVisible(false);},
-  draw(guard,{x,y,angle,size,tint=null,held=heldWeapon(guard),alpha=1,scale=1}){
+  draw(guard,{x,y,angle,size,tint=null,held=heldWeapon(guard),alpha=1,scale=1,hand=null}){
    if(!held||!scene||!loaded.has('weapons'))return;
    let sprite=sprites.get(guard);
    if(!sprite){sprite=scene.add.image(0,0,'premium-held-weapons',held.frame);sprites.set(guard,sprite);}
    const p=heldPose(angle,size,held.raised);
-   sprite.setFrame(held.frame).setOrigin(p.originX,p.originY).setFlipY(p.flip).setPosition(x+p.x,y+p.y).setRotation(p.rotation).setScale(p.scaleX*scale,p.scaleY*scale).setDepth(p.behind?1.99:2.01).setAlpha(alpha).setVisible(true);
+   sprite.setFrame(held.frame).setOrigin(p.originX,p.originY).setFlipY(p.flip).setPosition(x+(hand?hand.x*size:p.x),y+(hand?hand.y*size:p.y)).setRotation(p.rotation).setScale(p.scaleX*scale,p.scaleY*scale).setDepth(p.behind?1.99:2.01).setAlpha(alpha).setVisible(true);
    if(tint!==null)sprite.setTint(tint);else sprite.clearTint();
   },
   clear(){for(const sprite of sprites.values())sprite.destroy();sprites.clear();}

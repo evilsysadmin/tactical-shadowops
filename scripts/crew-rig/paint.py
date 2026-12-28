@@ -13,7 +13,13 @@ def wait(pid,out):
     raise SystemExit('timeout '+out)
 BG=(38,82,190);POSES=['idle','aim','fire','hit','crouch','crouchaim','crouchfire','half']
 WHO={'vega':'athletic woman soldier, long dark brown hair in a ponytail, muted ochre scarf, dark olive tactical vest over a beige khaki long sleeve shirt, green backpack, dark grey cargo trousers, thigh holster, brown leather combat boots, bare hands',
-'echo':'sturdy man soldier, short dark hair, stubble, charcoal scarf, brown canvas field jacket, brown backpack, dark grey cargo trousers, thigh holster, dark brown combat boots, black gloves'}
+'echo':'sturdy man soldier, short dark hair, stubble, charcoal scarf, brown canvas field jacket, brown backpack, dark grey cargo trousers, thigh holster, dark brown combat boots, black gloves',
+'brick':'huge burly man soldier, short black hair, full black beard, charcoal scarf, black canvas vest over a grey knit sweater, black backpack, black cargo trousers, thigh holster, heavy black boots',
+'bruma':'slender woman soldier, short silver grey hair, grey scarf, slate grey tactical jacket, dark grey backpack, slate grey cargo trousers, thigh holster, dark boots, black gloves',
+'lince':'broad man soldier, short blond hair, short blond beard, brown scarf, olive green field jacket, olive backpack, khaki brown cargo trousers, thigh holster, brown leather boots',
+'lumen':'athletic woman soldier, red hair in a ponytail, cream scarf, teal green field jacket, teal backpack, brown cargo trousers, thigh holster, brown leather boots, brown gloves',
+'marea':'athletic woman soldier, black hair in a ponytail, dark red scarf, khaki vest over a cream shirt, khaki backpack, grey cargo trousers, thigh holster, brown boots',
+'sable':'athletic black woman soldier, dark brown skin, black braided hair in a ponytail, brown canvas jacket, tan backpack, dark grey cargo trousers, thigh holster, dark brown boots'}
 ACT={'run':'running fast, sprint animation cycle','sneak':'sneaking crouched, stealth walk animation cycle','pose':'combat stances, standing, aiming with both hands, kneeling on one knee'}
 VIEW=['side view facing right','three quarter front view facing right','front view','three quarter front view facing left','side view facing left','three quarter back view facing left, backpack visible','back view, seen from behind, backpack visible','three quarter back view facing right, backpack visible']
 NEG='text, watermark, logo, gun, rifle, weapon, scenery, ground, shadow, cartoon, flat shading, plastic, mannequin, doll, blurry, low quality, extra limbs, extra heads, cropped, border, frame, grid lines, nude'

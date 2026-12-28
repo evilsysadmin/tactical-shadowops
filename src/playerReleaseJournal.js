@@ -1,6 +1,7 @@
 // Curated newest-first journal. Add a stable ID for each player-facing PR.
 // Reuse the ID only for the same change; never copy raw commit messages.
 export const PLAYER_RELEASE_JOURNAL=Object.freeze([
+ {id:'crew-motion-all',kind:'improvement',text:'Los mercenarios que contratas también corren, se agachan, apuntan y disparan con sus propios dibujos.'},
  {id:'landscape-screens',kind:'improvement',text:'Con el móvil en horizontal, guarida, mercado, operaciones, briefing, enfermería, personal e informe caben en una sola pantalla.'},
  {id:'depot-landscape',kind:'fix',text:'Con el móvil en horizontal, el almacén se ve entero sin tener que arrastrar.'},
  {id:'crew-motion',kind:'improvement',text:'Vega y Echo corren, se agachan, apuntan, disparan y encajan los tiros con dibujos nuevos, y llevan el arma en la mano.'},
@@ -12,5 +13,4 @@ export const PLAYER_RELEASE_JOURNAL=Object.freeze([
  {id:'open-magazines',kind:'improvement',text:'Antes de desplegar ves cada cargador abierto con sus balas: toca una para sacarla o una caja para llenarlo. El encargo es ahora una nota del cliente.'},
  {id:'rivals-in-cover',kind:'improvement',text:'Los rivales se agachan de verdad cuando algo los cubre o les clavas en su sitio, y quien se rinde o se esconde se queda de rodillas.'},
  {id:'proud-crew',kind:'improvement',text:'Al preparar la carga cada operativo posa de pie y de frente, y al pasar por un arma ves toda su ficha comparada con la que lleva.'},
- {id:'spare-magazines',kind:'new',text:'Los cargadores de repuesto son ahora objetos: cómpralos a los brokers, sácalos de armas repetidas y cuelga en cada operativo los que quieras.'},
 ]);

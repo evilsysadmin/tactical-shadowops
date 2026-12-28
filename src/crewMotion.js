@@ -1,6 +1,6 @@
 import {IDLE_DIRECTIONS,idleDirection} from './directionalIdle.js';
 import {CREW_HANDS} from './crewHands.js';
-// Vega and Echo in motion: a full running cycle, sneaking steps and the stances
+// The crew in motion: a full running cycle, sneaking steps and the stances
 // of a fight, all drawn from one articulated body so nobody changes shape
 // between them. Presentation only. Each sheet is eight headings by eight cells.
 export const MOTION_SHEETS=Object.freeze({run:'_run_8x8',sneak:'_sneak_8x8',stance:'_stance_8x8'});
@@ -33,7 +33,7 @@ export function motionHand(key,cell,angle){
 export function motionPose(key,pose,angle,stride,loaded,fx){
  if(!CREW_HANDS[key]||!Object.keys(MOTION_SHEETS).every(name=>loaded.has(key+'-'+name)))return null;
  const cell=motionCell(pose,stride,fx);
- return {texture:'premium-crew-'+key+'-'+cell.sheet,frame:idleDirection(angle)+'-'+cell.col,rotation:0,crouched:/^(crouch|sneak)/.test(pose.frame),hand:motionHand(key,cell,angle),drawn:true};
+ return {texture:'premium-crew-'+key+'-'+cell.sheet,frame:idleDirection(angle)+'-'+cell.col,rotation:0,crouched:/^(crouch|sneak)/.test(pose.frame),hand:motionHand(key,cell,angle)};
 }
 // Remembers when each one last went down or got up, in drawing time.
 export function makePostures(){

@@ -116,3 +116,8 @@ Record the authored artistic brief **before** requesting generation. Record the 
 - Context: `art/crew/vega|echo_run_8x8.webp`, `_sneak_8x8.webp` and `_stance_8x8.webp`, 2048×2048, eight headings by eight cells. Stances: idle, aim, fire, hit, crouch, crouched aim, crouched fire, halfway down.
 - Generator: poses rendered by `scripts/crew-rig`, painted with local ComfyUI, `sd_xl_base_1.0.safetensors`, image-to-image at denoise .52 (.4 for the front stances). Colours are taken back from the render so they do not flicker.
 - Outcome: replaces the founders' `_idle_8`, `_walk_8x4` and `_crouch_8` sheets.
+
+## 2026-12-28 — The six mercenaries in motion
+
+- Context: the same three sheets for brick, bruma, lince, lumen, marea and sable, replacing their `_idle_8`, `_walk_8x4` and `_crouch_8`.
+- Generator: `scripts/crew-rig`, as for Vega and Echo.

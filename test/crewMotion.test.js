@@ -1,8 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {MOTION_CYCLE,MOTION_SHEETS,STANCES,makePostures,motionCell,motionFrames,motionHand,motionPhase,motionPose} from '../src/crewMotion.js';
+import {SQUAD_ART} from '../src/squadArt.js';
 import {MOVE_SPEED} from '../src/noise.js';
-const loaded=new Set(['vega','echo'].flatMap(k=>Object.keys(MOTION_SHEETS).map(s=>k+'-'+s)));
+const loaded=new Set(SQUAD_ART.flatMap(k=>Object.keys(MOTION_SHEETS).map(s=>k+'-'+s)));
 test('a whole cycle has eight different drawings, at a pace the eye can follow',()=>{
  for(const kind of ['run','sneak']){
   const seen=Array.from({length:8},(_,i)=>motionPhase(kind,MOTION_CYCLE[kind]*(i+.5)/8));assert.deepEqual(seen,[0,1,2,3,4,5,6,7]);
@@ -19,16 +20,16 @@ test('fighting has its own drawings: aim, kick, stagger and getting down',()=>{
 });
 test('the weapon goes where the drawn hand is',()=>{
  const cell=motionCell({frame:'aim'},0);
- for(const key of ['vega','echo']){
+ for(const key of SQUAD_ART){
   const east=motionHand(key,cell,0),west=motionHand(key,cell,Math.PI);assert.ok(east.x>.1&&west.x<-.1,key);
   assert.ok(motionHand(key,motionCell({frame:'idle'},0),0).y>east.y,'it hangs lower when nobody is aiming');
   for(const sheet of Object.keys(MOTION_SHEETS))for(let d=0;d<8;d++)for(let col=0;col<8;col++){const h=motionHand(key,{sheet,col},d*Math.PI/4);assert.ok(Math.abs(h.x)<.5&&Math.abs(h.y)<.5);}
  }
- assert.equal(motionHand('lince',cell,0),null);
+ assert.equal(motionHand('guard',cell,0),null);
 });
 test('nobody is drawn with half their sheets',()=>{
  assert.equal(motionPose('vega',{frame:'walkA'},0,.9,loaded).frame,'e-4');
- assert.equal(motionPose('vega',{frame:'walkA'},0,.9,new Set(['vega-run'])),null);assert.equal(motionPose('lince',{frame:'idle'},0,0,loaded),null);
+ assert.equal(motionPose('vega',{frame:'walkA'},0,.9,new Set(['vega-run'])),null);assert.equal(motionPose('guard',{frame:'idle'},0,0,loaded),null);
 });
 test('getting down and up passes through halfway once',()=>{
  const at=makePostures(),a={};

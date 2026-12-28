@@ -1,6 +1,6 @@
 import cv2,sys
 from paint import *
-N=256;OUT=sys.argv[1] if len(sys.argv)>1 else '../../public/art/crew/'
+N=256;OUT=os.environ.get('CREW_OUT','../../public/art/crew/')
 NAME={'run':'run','pose':'stance','sneak':'sneak'}
 def one(a):
     who,act,d,c=a;n,p=(act,c) if act!='pose' else (POSES[c],0)
@@ -18,12 +18,8 @@ def one(a):
     return Image.fromarray(s.clip(0,255).astype('uint8'),'RGBA')
 if __name__=='__main__':
     with Pool(3) as P:
-        for who in('vega','echo'):
+        for who in(sys.argv[1:] or WHO):
             for act in('run','pose','sneak'):
                 o=Image.new('RGBA',(N*8,N*8))
                 for i,m in enumerate(P.map(one,[(who,act,d,c) for d in range(8) for c in range(8)])):o.paste(m,(i%8*N,i//8*N))
                 o.save(f'{OUT}{who}_{NAME[act]}_8x8.webp',quality=84,method=5,alpha_quality=85)
-    v=Image.new('RGB',(2048,2560),(90,100,90))
-    for r,(f,row) in enumerate([('vega_run',0),('vega_run',1),('vega_run',2),('vega_run',6),('vega_stance',0),('vega_stance',2),('echo_run',1),('echo_run',3),('echo_stance',1),('echo_stance',2)]):
-        a=Image.open(f'{OUT}{f}_8x8.webp').convert('RGBA').crop((0,row*N,N*8,row*N+N));v.paste(a,(0,r*N),a)
-    v.save('view.png')

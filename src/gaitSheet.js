@@ -4,9 +4,7 @@
 const ORDER=Object.freeze(['e','se','s','sw','w','nw','n','ne']);
 export const GAIT_PHASES=6,GAIT_CELL=192;
 const KINDS=Object.freeze({
- walk:Object.freeze({hip:.55,reach:.17,knee:.05,lift:.2,bob:.016,lean:.035,cycle:.8}),
- // Crouched: short steps, knees already bent, nothing of the lean.
- crouch:Object.freeze({hip:.62,reach:.11,knee:.02,lift:.14,bob:.012,lean:0,cycle:.55})});
+ walk:Object.freeze({hip:.55,reach:.17,knee:.05,lift:.2,bob:.016,lean:.035,cycle:.8})});
 export function gaitPhase(stride,kind='walk'){
  const cycle=KINDS[kind].cycle;
  return Number.isFinite(stride)&&stride>0?Math.floor(stride%cycle/cycle*GAIT_PHASES)%GAIT_PHASES:0;

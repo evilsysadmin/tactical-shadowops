@@ -149,6 +149,7 @@ import {contextDeviceOrder} from './contextDeviceOrder.js';
 import {contextVentOrder} from './contextVentOrder.js';
 import {mountMobileRadial} from './mobileRadial.js';
 import {makeCamera,canvasPoint} from './camera.js';
+import {NO_INSETS,fieldInsets,followY,mapContent,openingView} from './openingView.js';
 import {tacticalRoomBounds,beginRoomTransition,stepRoomTransition} from './roomCamera.js';
 import {combatRoomFrame,makeCombatCamera} from './combatCamera.js';
 import {combatShadeBands,stepShadeOpacity} from './combatShade.js';
@@ -162,7 +163,7 @@ import {drawDoor,refreshBeacon,ambientPulse,drawBodySearchMarker,knownObjectiveL
 import {drawSecurityHardware} from './securityArt.js';
 import {drawVentHatch,ventEndpointRole} from './ventArt.js';
 import {DEFAULT_SPRITE_BASE,loadPremium,actorPose,actorKey,fitFrame,atlasFrame,applyActorFrame} from './sprites.js';
-import {createHeldWeapons} from './heldWeapon.js';
+import {createHeldWeapons,heldInMotion} from './heldWeapon.js';
 import {loadDirectionalIdle,directionalIdlePose,crewGuardPose,crewLook} from './directionalIdle.js';
 import {createGaits} from './gaitSheet.js';
 import {makePostures} from './crewMotion.js';
@@ -173,6 +174,7 @@ import {encounterTier,encounterSeed} from './encounterTier.js';
 import {siteCivilians} from './civilians.js';
 import {rivalLabel} from './enemyRanks.js';
 import {rivalLow} from './rivalStance.js';
+import {rousedRival} from './rivalMotion.js';
 import {coverLabel,drawCoverShield,bracedAngle} from './coverSpot.js';
 import {createBrokerMarket} from './brokerMarketView.js';
 import {brokerById,newBrokers} from './brokers.js';
@@ -267,6 +269,8 @@ function writeSave(){const st=deploymentStorage();if(!st||!loadedRoster||legacyR
 const W=sim.w*S,H=sim.h*S;
 let viewportW=W,viewportH=H,cameraModel=makeCamera(W,H);
 let view=cameraModel.fit(),camera,drag=null,panMode=false;
+const rooms=mapContent(sim.cell,sim.w,sim.h);
+let panoramic=false,insets=NO_INSETS,openingFor=null,insetsAt=-Infinity;
 document.documentElement.style.setProperty('--map-ratio',String(sim.w/sim.h));
 addEventListener('pagehide',writeSave);addEventListener('beforeunload',writeSave);document.addEventListener('visibilitychange',()=>{if(document.hidden)writeSave();});setInterval(writeSave,2000);
 const el=id=>document.getElementById(id);
@@ -947,11 +951,31 @@ function advanceCombatShade(bounds,ms){
  const value=String(combatShadeOpacity>0);
  if(el('game').dataset.combatShade!==value)el('game').dataset.combatShade=value;
 }
+// Until the player takes the camera, a wide field opens as large as its rooms
+// allow beside the squad cards and keeps the selected operative in view.
+function measureInsets(){
+ const rect=id=>el(id).getBoundingClientRect(),field=rect('game'),next=panoramic?fieldInsets(field,{squad:rect('squad-hud'),banner:rect('status'),bar:rect('camera-bar')},viewportW/field.width):NO_INSETS;
+ if(Object.keys(next).every(k=>Math.abs(next[k]-insets[k])<1))return false;
+ insets=next;cameraModel=makeCamera(W,H,viewportW,viewportH,insets);return true;
+}
+function openField(){
+ const a=sim.selection().find(p=>p.hp>0)??sim.state.agents.find(p=>p.hp>0);if(!panoramic||!a)return null;
+ return openingView(cameraModel,viewportW,viewportH,insets,rooms,S,a);
+}
+function advanceOpening(ms){
+ if(!panoramic||panMode||drag||openingFor==='manual'||desktopCombatCamera.focused()||desktopCombatCamera.moving())return;
+ let fresh=openingFor!==sim;
+ if(visualTime-insetsAt>.4||fresh){insetsAt=visualTime;fresh=measureInsets()||fresh;}
+ if(fresh){const next=openField();openingFor=sim;if(next){clearPreview();paintView(next);}return;}
+ const a=sim.selection().find(p=>p.hp>0);if(!a||view.zoom<=1.04)return;
+ const y=followY(view,a.y*S,viewportH,insets,rooms,S),gap=y-view.y;if(Math.abs(gap)<.5)return;
+ clearPreview();paintView(cameraModel.bound({...view,y:reducedMotion.matches?y:view.y+gap*Math.min(1,ms/180)}));
+}
 function advanceDesktopCombatCamera(ms){
  if(touchPhone.matches||briefing||!camera||sim.state.phase!=='active'||sessionLocked()){
   desktopCombatCamera.reset();desktopCameraSim=null;clearCombatShade();el('game').dataset.combatCameraMoving='false';return;
  }
- if(desktopCameraSim!==sim){desktopCombatCamera.reset();desktopCameraSim=sim;clearCombatShade();}
+ if(desktopCameraSim!==sim){desktopCombatCamera.reset();desktopCameraSim=sim;openingFor=null;clearCombatShade();}
  if(roomCameraLocked())return;
  const contacts=sim.state.guards.filter(g=>g.hp>0&&(g.engaged||g.mode==='combat')&&squadObservesGuard(sim,g));
  const bounds=combatRoomFrame(sim.cell,sim.w,sim.h,sim.selection(),contacts);
@@ -960,6 +984,7 @@ function advanceDesktopCombatCamera(ms){
  if(next){clearPreview();paintView(cameraModel.bound(next));}
  el('game').dataset.combatCameraMoving=String(desktopCombatCamera.moving());
  advanceCombatShade(desktopCombatCamera.focused()?bounds:null,ms);
+ advanceOpening(ms);
 }
 function followMobileRoom(){
  if(!touchPhone.matches||briefing||!camera||sim.state.phase!=='active')return;
@@ -974,7 +999,7 @@ mobileMapZoom.addEventListener('click',()=>{
  else{mobileCameraMode='room';roomFocus(true);}
  lastStatus='';sync();
 });
-function applyView(next){mobileRoomTransition=null;if(!touchPhone.matches){desktopCombatCamera.manual();clearCombatShade();el('game').dataset.combatCameraMoving='false';}clearPreview();paintView(next);}
+function applyView(next){mobileRoomTransition=null;if(!touchPhone.matches){openingFor='manual';desktopCombatCamera.manual();clearCombatShade();el('game').dataset.combatCameraMoving='false';}clearPreview();paintView(next);}
 function paintView(next){view=next;el('game').dataset.cameraCenter=next.x.toFixed(2)+','+next.y.toFixed(2);el('game').dataset.cameraViewport=viewportW+','+viewportH;el('game').dataset.cameraZoom=String(next.zoom);if(camera){camera.setZoom(view.zoom);camera.centerOn(view.x,view.y);}el('zoom-level').textContent=Math.round(view.zoom*100)+'%';el('zoom-in').disabled=view.zoom>=2.5;el('zoom-out').disabled=view.zoom<=1;refreshMobileMapZoom();}
 function focusOperatives(){
  if(!desktopHudMedia.matches||!camera||briefing||sessionLocked()||sim.state.phase!=='active'||document.querySelector('dialog[open]'))return;
@@ -996,8 +1021,8 @@ function focusKnownPoint(point){
  applyView(cameraModel.focusPoints(view,[{x:point.x*S,y:point.y*S}]));focusGame();
 }
 function zoomBy(delta,x,y){if(touchPhone.matches)mobileCameraMode='manual';applyView(cameraModel.zoom(view,view.zoom+delta,x,y));}
-function setPan(value){clearPreview();if(value&&touchPhone.matches)mobileCameraMode='manual';if(value&&!touchPhone.matches){desktopCombatCamera.manual();clearCombatShade();}panMode=value;drag=null;el('pan').setAttribute('aria-pressed',value);el('game').classList.toggle('panning',value);}
-el('zoom-in').onclick=()=>zoomBy(.25);el('zoom-out').onclick=()=>zoomBy(-.25);el('fit').onclick=()=>{if(touchPhone.matches)mobileCameraMode='overview';applyView(cameraModel.fit());};el('pan').onclick=()=>{setPan(!panMode);sync();};
+function setPan(value){clearPreview();if(value&&touchPhone.matches)mobileCameraMode='manual';if(value&&!touchPhone.matches){openingFor='manual';desktopCombatCamera.manual();clearCombatShade();}panMode=value;drag=null;el('pan').setAttribute('aria-pressed',value);el('game').classList.toggle('panning',value);}
+el('zoom-in').onclick=()=>zoomBy(.25);el('zoom-out').onclick=()=>zoomBy(-.25);el('fit').onclick=()=>{if(touchPhone.matches)mobileCameraMode='overview';const whole=cameraModel.fit(),opening=view.zoom===1&&!touchPhone.matches?openField():null;applyView(opening??whole);if(opening)openingFor=sim;};el('pan').onclick=()=>{setPan(!panMode);sync();};
 const modeSuffix=()=> (sim.state.mode==='turns'?'.turns':'')+difficultyRecordSuffix(sim.state.difficulty);
 const scoreSuffix=()=>modeSuffix()+(sim.operation.extraction==='alternate'?'.alt':'')+(sim.operation.security==='reinforced'?'.high':'');
 const classicBestKey=()=> scenario.classicBestKey+modeSuffix();
@@ -2007,6 +2032,12 @@ function prepareGaits(){
  gaits.frame();if(!premiumScene)return;const {guards,civilians}=sim.state;
  for(const g of [...guards,...(civilians??[])]){const pose=g.hp>0&&crewGuardPose(g.profile?.id,0,idleSheets,{look:crewLook(guards,g)});if(pose)gaits.prepare(premiumScene,pose.texture);}
 }
+// With their own motion sheet a rival fires from behind cover; the single
+// crouching drawing has to stand up for it.
+function rivalPosture(p,motion,fx,round){
+ const low=!motion.moving&&rivalLow(p,sim.geometry,round);
+ return {low:low&&!motion.aiming&&!fx.shooting,motion:p.hp>0&&p.mode!=='subdued'?{moving:motion.moving,aiming:motion.aiming||fx.shooting||!low&&rousedRival(p),braced:low,running:rousedRival(p),stride:p.stride,fx:{...fx,dropping:postures(p,low,visualTime,reducedMotion.matches)}}:null};
+}
 function premiumActor(p,hostile,fx){
  const key=actorKey(p,hostile);if(!loadedSheets.has(key))return false;
  let sprite=actorSprites.get(p);
@@ -2021,25 +2052,25 @@ function premiumActor(p,hostile,fx){
  else if(falling)pose.rotation+=fx.fall*.65;
  const family=!falling&&!p.downed&&!hostile&&p.loadout&&['idle','aim','walkA','walkB'].includes(pose.frame)?weaponPoseClass(activeWeapon(p.loadout)):null;
  const artAngle=directionalHeading.sample(p,angle);
- const crewArt=hostile?crewGuardPose(p.profile?.id,artAngle,idleSheets,{down:p.hp===0||p.mode==='subdued',fall:falling?fx.fall:null,look:crewLook(sim.state.guards,p),low:!motion.moving&&!motion.aiming&&!fx.shooting&&rivalLow(p,sim.geometry,s.turn?.round)}):null;
+ const crewArt=hostile?crewGuardPose(p.profile?.id,artAngle,idleSheets,{down:p.hp===0||p.mode==='subdued',fall:falling?fx.fall:null,look:crewLook(sim.state.guards,p),...rivalPosture(p,motion,fx,s.turn?.round)}):null;
  const idle=crewArt??(falling||p.downed?null:directionalIdlePose(key,pose,artAngle,idleSheets,hostile?p.profile?.id:undefined,family));
  const walk=falling||p.downed?null:directionalWalkPose(key,pose,artAngle,p.stride,walkSheets,family);
  const aim=falling||p.downed||hostile||!p.loadout||pose.frame!=='aim'?null:directionalAimPose(key,pose,artAngle,family,aimSheets);
  const squad=hostile?null:squadPose(squadArtKey(p),pose,artAngle,p.stride,squadSheets,{down:p.hp===0||!!p.downed,fall:falling?fx.fall:null,fx:{shooting:fx.shooting,recoil:fx.recoil,hit:fx.hit,dropping:postures(p,/^(crouch|sneak)/.test(pose.frame),visualTime,reducedMotion.matches)}});
  const still=squad??aim??walk??idle;
  // Figures drawn only standing or crouching take their steps from that drawing.
- const step=motion.moving&&!motion.aiming&&!falling&&crewArt?gaits.pose(premiumScene,still.texture,still.frame,p.stride):null,directional=step?{...still,...step}:still;
+ const step=motion.moving&&!motion.aiming&&!falling&&crewArt&&!crewArt.hand?gaits.pose(premiumScene,still.texture,still.frame,p.stride):null,directional=step?{...still,...step}:still;
  const texture=directional?.texture??'premium-'+key,frame=directional?.frame??pose.frame;
  applyActorFrame(sprite,{texture,frame,size:pose.size,directional:!!directional,falling,fallProgress:fx.fall,motionScale:motion.scale});
  // Directional guards reuse their own stance for travel until matching
  // walk art exists. A subtle stride-synced bob keeps the motion readable.
- const guardBob=!step&&hostile&&idle&&motion.moving&&!falling?(motion.scale-1)*36:0;
+ const guardBob=!step&&!crewArt?.hand&&hostile&&idle&&motion.moving&&!falling?(motion.scale-1)*36:0;
  sprite.setPosition(p.x*S+fx.dx,p.y*S+fx.dy+guardBob).setRotation((directional?.rotation??pose.rotation)+(p.hp>0&&!p.downed?fx.tilt:0)).setFlipX(!!directional?.flip).setVisible(true).setAlpha(p.hidden!=null?.38:1);
  if(fx.hit>0)sprite.setTint(0xffd0b6);else if(p.disguised)sprite.setTint(0xe8b98c);else sprite.clearTint();
  if(p.surrendered&&!p.stashed){gfx.lineStyle(2,0xf2efe2,.85);gfx.strokeCircle(p.x*S,p.y*S,20);}
  sprite.setDepth(p.hp===0&&!falling?.5:2);
  if(squad&&!falling){const held=squadWeapon(p,pose);if(held){heldWeapons.draw(p,{x:sprite.x,y:sprite.y,scale:held.pistol?.78:.95,angle,size:pose.size,held,hand:squad.hand,alpha:sprite.alpha,tint:fx.hit>0?0xffd0b6:null});}}
- if(crewArt&&!falling)heldWeapons.draw(p,{x:sprite.x,y:sprite.y+(crewArt.low?.09*pose.size:0),angle,size:pose.size,tint:fx.hit>0?0xffd0b6:null});
+ if(crewArt&&!falling)heldWeapons.draw(p,{hand:crewArt.hand??null,...(crewArt.hand?heldInMotion(p,crewArt.raised):{}),x:sprite.x,y:sprite.y+(crewArt.low?.09*pose.size:0),angle,size:pose.size,tint:fx.hit>0?0xffd0b6:null});
  return true;
 }
 function premiumProp(id,frame,x,y,size,visible=true,bounds=null){
@@ -2269,7 +2300,8 @@ const syncCanvasSize=()=>{
   const panoramicDesktop=document.body.dataset.deployment==='deployed'&&((desktopHudMedia.matches&&document.body.dataset.desktopHud==='hidden')||matchMedia('(min-width:1350px) and (min-aspect-ratio:19/10) and (pointer:fine)').matches);
   const nextW=wide||panoramicDesktop?Math.max(W,Math.round(H*width/height)):W;
   const nextH=tall||panoramicDesktop?Math.max(H,Math.round(W*height/width)):H;
-  if(nextW!==viewportW||nextH!==viewportH){
+  if(nextW!==viewportW||nextH!==viewportH||panoramicDesktop!==panoramic){
+   panoramic=panoramicDesktop;insets=NO_INSETS;insetsAt=-Infinity;if(openingFor!=='manual')openingFor=null;
    viewportW=nextW;viewportH=nextH;cameraModel=makeCamera(W,H,viewportW,viewportH);
    mobileRoomTransition=null;
    this.scale.setGameSize(viewportW,viewportH);

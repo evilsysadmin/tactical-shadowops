@@ -79,7 +79,9 @@ test('deployed Skorpion supports individual and automatic fire in both modes',()
 
 test('default secondary is empty and cannot consume AP or become active',()=>{const s=positioned(),a=s.state.agents[0];assert.equal(a.loadout.slots.secondary.weapon,null);assert.equal(s.previewEquip('secondary').reason,'empty');assert.equal(s.equip('secondary'),false);assert.equal(a.ap,6);assert.equal(a.loadout.activeSlot,'primary');});
 test('smaller handgun rounds always hurt less than bigger ones',()=>{
- const by=c=>ARMORY.filter(w=>w.category==='pistols'&&w.caliber===c).map(w=>w.damage),steps=['.22 LR','.25 ACP','.32 ACP','9 × 19 mm'].map(by);
+ const by=c=>ARMORY.filter(w=>w.category==='pistols'&&w.caliber===c).map(w=>w.damage),steps=['.22 LR','.25 ACP','.32 ACP','9 × 19 mm'].map(by),magnums=['.45 ACP','.357 Magnum','.44 Magnum'].map(by);
  for(let i=1;i<steps.length;i++)assert.ok(Math.max(...steps[i-1])<Math.min(...steps[i]),JSON.stringify(steps));
+ const mean=d=>d.reduce((a,b)=>a+b)/d.length;for(let i=1;i<magnums.length;i++)assert.ok(mean(magnums[i-1])<mean(magnums[i]));
+ assert.ok(Math.min(...magnums[2])>Math.max(...steps[3]),'nothing in a holster hits like a .44');
  assert.ok(Math.min(...by('.38 Special'))>Math.max(...by('.32 ACP')));
 });

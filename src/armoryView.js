@@ -21,7 +21,7 @@ export function armoryComparison(weapon,reference){
  return metrics.map(([key,label,unit])=>({key,label,unit,value:weapon[key],delta:reference?weapon[key]-reference[key]:null,max:Math.max(...ARMORY.map(w=>w[key]))}));
 }
 // Street iron: real cheap guns, decades old, documented like any other model.
-const STREET_ERA=Object.freeze({'cobre-9':'años 80','torque-38':'años 70','rata-9':'años 60','star-bm':'años 70','beretta-81':'años 70','zabala-12':'años 70',tt33:'años 40','beretta-950':'años 50','baby-25':'años 30','sw-10':'años 60',detective:'años 50',cz52:'años 50'});
+const STREET_ERA=Object.freeze({'cobre-9':'años 80','torque-38':'años 70','rata-9':'años 60','star-bm':'años 70','beretta-81':'años 70','zabala-12':'años 70',tt33:'años 40','beretta-950':'años 50','baby-25':'años 30','sw-10':'años 60',detective:'años 50',cz52:'años 50','mustang-380':'años 80','bersa-380':'años 90','mark-2':'años 80',webley:'años 40',fn1910:'años 20','sw-36':'años 60'});
 export function armoryIdentity(weapon){
  const ref=weaponReference(weapon?.id);
  if(ref&&Object.hasOwn(STREET_ERA,weapon.id))return {name:weapon.name,detail:['Hierro',ref.manufacturer,ref.kind,weapon.caliber,STREET_ERA[weapon.id]].join(' · ')};

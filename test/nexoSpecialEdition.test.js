@@ -39,6 +39,6 @@ test('modifier is per serial, bounded, and used in actual settlement',()=>{
  assert.equal(specialWearLoss(20,ledger.items[0]),20);
  assert.equal(specialWearLoss(1,ledger.items[1]),1);
  const result=settleEquipmentWear(counts,ledger,{run:10,assignments:{Vega:{primary:1},Echo:{primary:2}}},10,{Vega:{primary:160},Echo:{primary:160}});
- assert.ok(result.ok);assert.deepEqual(result.ledger.items.map(i=>i.condition),[80,83]);
+ assert.ok(result.ok);assert.deepEqual(result.ledger.items.map(i=>i.condition),[73,77]);
  assert.equal(validateWeaponInstances(counts,{...ledger,items:ledger.items.map(i=>({...i,edition:offer.edition}))}),false);
 });

@@ -42,7 +42,7 @@ export function renderAmmoGlance(rows,openLot){
   for(let i=0;i<crateCount(row.rounds);i++){const crate=node('i');crate.dataset.quality=row.lots[i%row.lots.length].quality;crates.append(crate);}
   const bar=node('span','ammo-glance-bar');bar.setAttribute('aria-hidden','true');
   for(const lot of row.lots){const part=node('i');part.dataset.quality=lot.quality;part.style.flexGrow=String(lot.rounds);bar.append(part);}
-  chip.append(crates,node('span','ammo-glance-name',row.caliber.replace(/ × /g,'×').replace(' mm','').replace('Special','Spl')),node('strong','',String(row.rounds)),bar);
+  chip.append(crates,node('span','ammo-glance-name',row.caliber.replace(/ × /g,'×').replace(' mm','').replace('Special','Spl').replace('Magnum','Mag')),node('strong','',String(row.rounds)),bar);
   chip.onclick=()=>openLot(row.lots[0]?.id??null);
   detail.append(node('strong','ammo-glance-title',row.caliber+' · '+row.rounds+' cartuchos'));
   if(STATES[row.state]){const alert=node('p','ammo-glance-alert',STATES[row.state]);alert.dataset.state=row.state;detail.append(alert);}

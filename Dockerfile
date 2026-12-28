@@ -2,7 +2,7 @@ FROM node:22-alpine@sha256:83d923b3c7447fd998cbada9d918d67f64efc7375a104f4ce681f
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
-COPY index.html ./
+COPY index.html vite.config.js ./
 COPY src ./src
 COPY scripts/write-player-release-notes.mjs ./scripts/write-player-release-notes.mjs
 COPY public ./public

@@ -24,7 +24,7 @@ export function weaponServiceActions(unit,wallet,options={}){
  const traits=unit.traits??[],upgrades=[];
  if(options.upgrade)for(const job of WEAPON_UPGRADES){
   const quote=upgradeQuote(wallet,serial,job.id);
-  if(quote.reason==='done'||(job.result===null&&!traits.some(t=>weaponTrait(t)?.part===job.part)))continue;
+  if(['done','not-iron'].includes(quote.reason)||(job.result===null&&!traits.some(t=>weaponTrait(t)?.part===job.part)))continue;
   const label=job.id==='action-fit'?(['smgs','rifles'].includes(weaponDefinition(unit.model)?.category)?'Ajustar cerrojo':'Ajustar corredera'):job.label;
   upgrades.push({...service(job.id,label,'upgradeSerial',serial,quote,job.result?weaponTrait(job.result).effect:'Quita el cargador flojo','lista: trabajo de taller terminado',()=>options.upgrade(serial,job.id,traits)),job:job.id});
  }

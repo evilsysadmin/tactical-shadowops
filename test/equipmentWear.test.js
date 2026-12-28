@@ -16,10 +16,10 @@ test('condition settlement is per serial, persists on failure, and cannot be app
  const result=settleEconomyRun(s,run.id,report);
  assert.equal(result.accepted,true);
  assert.equal(result.wear[0].serial,serial);
- assert.equal(readEconomy(s).weaponInstances.items.find(i=>i.serial===serial).condition,63);
+ assert.equal(readEconomy(s).weaponInstances.items.find(i=>i.serial===serial).condition,64);
  assert.equal(readEconomy(s).weaponInstances.items.find(i=>i.serial!==serial).condition,58);
  assert.equal(settleEconomyRun(s,run.id,report).accepted,false);
- assert.equal(readEconomy(s).weaponInstances.items.find(i=>i.serial===serial).condition,63);
+ assert.equal(readEconomy(s).weaponInstances.items.find(i=>i.serial===serial).condition,64);
 });
 test('wear is bounded and rejects unknown slots, negative use and missing binding',()=>{
  const counts={demo:1},ledger=initializeWeaponInstances(counts).ledger;

@@ -6,7 +6,7 @@ test('pilot assets are distinct per model and serial, with geometry-specific mat
  assert.deepEqual([...INDIVIDUAL_ART_MODELS].sort(),ARMORY.map(w=>w.id).sort());
  const sprites=INDIVIDUAL_ART_MODELS.map(model=>individualWeaponSprite(model,1));
  // The converted configurations retain their base model's silhouette.
- assert.equal(new Set(sprites.map(s=>s.svg)).size,INDIVIDUAL_ART_MODELS.length-19,'two conversions and seventeen borrowed fallback outlines');
+ assert.equal(new Set(sprites.map(s=>s.svg)).size,INDIVIDUAL_ART_MODELS.length-47,'two conversions and forty-five borrowed fallback outlines');
  assert.equal(individualWeaponSprite('sidearm',1).svg,individualWeaponSprite('beretta-92fs-22',1).svg);
  assert.equal(individualWeaponSprite('glock17',1).svg,individualWeaponSprite('glock17-22',1).svg);
  for(const sprite of sprites){assert.match(sprite.svg,/viewBox="0 0 120 64"/);assert.match(sprite.svg,/clip-path="url\(#metalMask\)"/);assert.match(sprite.label,/Cachas/);}
@@ -108,12 +108,12 @@ test('all pistol sprites use refined contrast accents without changing cosmetic 
 
 import {RACK_DISPLAY_ART,rackVisualIdentity,mountRackDisplayArt} from '../src/rackWeaponArt.js';
 test('authored rack art is model-specific and never changes the dossier renderer',()=>{
- assert.deepEqual(Object.keys(RACK_DISPLAY_ART),['glock17','p226','mp5','uzi','usp','p90','mp7','veil-4','ak47','scar-l','five-seven','tt33','makarov','beretta-950','baby-25','ppk','sw-10','detective','cz82','aps','cz52','ppsh','ruger-57','ucp','cpw','m4a1','g36c','sks','vz58','spas12','r870','zabala-12','sidearm','beretta-92fs-22']);
+ assert.deepEqual(Object.keys(RACK_DISPLAY_ART),['glock17','p226','mp5','uzi','usp','p90','mp7','veil-4','ak47','scar-l','five-seven','tt33','makarov','beretta-950','baby-25','ppk','sw-10','detective','cz82','aps','cz52','ppsh','ruger-57','ucp','cpw','m4a1','g36c','sks','vz58','spas12','mustang-380','bersa-380','beretta-84','m1911','p220','glock21','python-357','gp100','sw-19','sw-29','redhawk','deagle-44','p38','luger','hipower','mark-2','c96','webley','saa','fn1910','astra-600','sw-36','glock19','p320','hk45','cz75','p22','lcp-380','r870','zabala-12','sidearm','beretta-92fs-22']);
  for(const id of Object.keys(RACK_DISPLAY_ART)){
   const identity=rackVisualIdentity(id);
   assert.equal(identity.art,null);
   if(id==='sidearm'||id==='beretta-92fs-22')assert.ok(RACK_DISPLAY_ART[id].startsWith('data:image/webp;base64,'));
-  else assert.ok(RACK_DISPLAY_ART[id].endsWith('/'+id+'-rack-v1.webp'));
+  else assert.ok(RACK_DISPLAY_ART[id].replace(/\.[0-9a-f]{10}\.webp$/,'.webp').endsWith('/'+id+'-rack-v1.webp'));
   assert.equal(weaponAppearancePreview(id,identity.family,7).overlay,individualWeaponSprite(id,7).svg);
  }
 });

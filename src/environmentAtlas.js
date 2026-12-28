@@ -1,3 +1,4 @@
+import {assetUrl} from './assetUrl.js';
 // Approved generated 4x3 material atlas, independently cropped to 80px cells.
 // Only the baked renderer consumes this artwork; gameplay never sees its pixels.
 export const ENVIRONMENT_ATLAS_KEY='environment-materials-v1';
@@ -21,7 +22,7 @@ export function wallMaterial(kind){
  return kind==='office'?MATERIALS.wallOffice:['service','datacenter','cleanroom'].includes(kind)?MATERIALS.wallMetal:MATERIALS.wallConcrete;
 }
 export function preloadEnvironmentAtlas(scene,base='/'){
- scene.load.image(ENVIRONMENT_ATLAS_KEY,base.replace(/\/?$/,'/')+ENVIRONMENT_ATLAS_PATH);
+ scene.load.image(ENVIRONMENT_ATLAS_KEY,assetUrl(base.replace(/\/?$/,'/')+ENVIRONMENT_ATLAS_PATH));
 }
 // Adapter for the four existing environment drawing primitives. The atlas and
 // the authored light/contact-shadow overlays are composited into one texture.

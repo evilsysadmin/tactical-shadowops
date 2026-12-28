@@ -1,6 +1,7 @@
 import {rackInspectionFacts,rackCatalogueFacts} from './squadStockView.js';
 import {damageFigure,wornDamage} from './weaponConditionEffects.js';
 import {conditionWords} from './weaponSketch.js';
+import {weaponSchool} from './weaponSchool.js';
 import {takesMagazines} from './magazines.js';
 // A look at a gun without leaving the table: its figures, and how each one
 // compares with the gun this person has in hand.
@@ -9,13 +10,13 @@ export function glanceRows(unit,held=null,wallet=null){
  const own=rackInspectionFacts(unit,wallet),seen=own??rackCatalogueFacts(unit);if(!seen)return null;
  const other=held&&held.serial!==unit.serial?rackInspectionFacts(held,wallet):null,rows=[];
  const add=(id,label,text,value,base)=>rows.push({id,label,text,...(other&&value!==undefined&&base!==undefined&&num(value)!==num(base)?{better:value>base,by:num(Math.abs(value-base))}:{})});
- if(own){const hit=wornDamage(own.damage,own.condition);add('damage','Daño',num(hit),hit,other&&wornDamage(other.damage,other.condition));}
+ if(own){const hit=wornDamage(own.damage,own.condition,unit.model);add('damage','Daño',num(hit),hit,other&&wornDamage(other.damage,other.condition,held.model));}
  else rows.push({id:'damage',label:'Daño',text:'?'});
  add('range','Alcance',num(seen.range)+' cas.',seen.range,other?.range);
  add('capacity',takesMagazines(unit.model)?'Cargador':'Cartuchos',seen.capacity+' balas',seen.capacity,other?.capacity);
  if(own)add('handling','Manejo',String(own.handling),own.handling,other?.handling);
  if(own)add('recoil','Retroceso',String(own.recoil),-own.recoil,other&&-other.recoil);
- return {rows,caliber:seen.caliber,modes:seen.modes,state:own?conditionWords(own.condition)+' · '+own.condition+' %':'Sin analizar',parts:own?own.traits.map(t=>({name:t.name??t.label,good:t.good})):[],damage:own?{base:own.damage,condition:own.condition}:null};
+ return {rows,school:weaponSchool(unit.model).label,caliber:seen.caliber,modes:seen.modes,state:own?conditionWords(own.condition)+' · '+own.condition+' %':'Sin analizar',parts:own?own.traits.map(t=>({name:t.name??t.label,good:t.good})):[],damage:own?{base:own.damage,condition:own.condition,model:unit.model}:null};
 }
 export function createWeaponGlance(host,doc=host.ownerDocument){
  const card=doc.createElement('div');card.className='weapon-glance';card.setAttribute('role','tooltip');card.hidden=true;host.append(card);
@@ -24,9 +25,9 @@ export function createWeaponGlance(host,doc=host.ownerDocument){
  function hide(){card.hidden=true;shown=null;}
  function show(anchor,name,unit,held,wallet){
   const facts=glanceRows(unit,held,wallet);if(!facts)return hide();shown=anchor;
-  const head=make('header'),list=make('dl');head.append(make('strong','',name),make('small','',facts.caliber));
+  const head=make('header'),list=make('dl');head.append(make('strong','',name),make('small','',facts.caliber+' · '+facts.school));
   for(const r of facts.rows){
-   const row=make('div'),dd=make('dd','',r.text);row.dataset.fact=r.id;if(r.id==='damage'&&facts.damage)dd.replaceChildren(damageFigure(facts.damage.base,facts.damage.condition,doc));
+   const row=make('div'),dd=make('dd','',r.text);row.dataset.fact=r.id;if(r.id==='damage'&&facts.damage)dd.replaceChildren(damageFigure(facts.damage.base,facts.damage.condition,doc,facts.damage.model));
    if(r.by){const mark=make('i','',(r.better?'▲ ':'▼ ')+r.by);mark.dataset.better=String(r.better);mark.setAttribute('aria-label',(r.better?'mejor por ':'peor por ')+r.by);dd.append(mark);}
    row.append(make('dt','',r.label),dd);list.append(row);
   }

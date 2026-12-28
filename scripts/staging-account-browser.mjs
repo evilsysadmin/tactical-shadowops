@@ -15,6 +15,12 @@ async function waitForLaunch(page,predicate,timeout=30000){
   await page.waitForTimeout(100);
  }
 }
+// Free operations wait behind the hideout's gear.
+async function openOperations(page){
+ if(await page.locator('#free-operations').evaluate(e=>e.open))return;
+ const gear=page.locator('#hub-gear');if(await gear.getAttribute('aria-expanded')!=='true')await gear.click();
+ await page.locator('#free-operations > summary').click();
+}
 export async function assertStagingAccountBrowser(browser){
  const ctx=await browser.newContext({viewport:{width:1280,height:900}});
  let subject=a,available=true,first=true,releaseRead,cloudEnabled=false,denyRenewal=false,loads=0,writes=0;
@@ -111,7 +117,7 @@ export async function assertStagingAccountBrowser(browser){
   // The account-scoped wallet and selected URL must survive the reload.
   const beforeMap=await page.evaluate(k=>JSON.parse(localStorage.getItem(k)),key(a));
   assert.equal(await page.locator('#free-operations').evaluate(e=>e.open),false);
-  await page.locator('#free-operations > summary').click();
+  await openOperations(page);
   assert.ok(await page.locator('#select-warehouse').isVisible());
   needsRenewal=true;releaseEvents.length=0;
   // The clock stays frozen since the release checks: bring it up to date before
@@ -127,14 +133,14 @@ export async function assertStagingAccountBrowser(browser){
   assert.ok(releaseEvents.includes('central-renew')&&releaseEvents.includes('session-renewed'));
   assert.ok(releaseEvents.indexOf('session-renewed')<releaseEvents.indexOf('warehouse-document'),'renewal precedes protected map document request');
   assert.equal((await page.evaluate(k=>JSON.parse(localStorage.getItem(k)),key(a))).balance,beforeMap.balance);
-  if(!await page.locator('#free-operations').evaluate(e=>e.open))await page.locator('#free-operations > summary').click();
+  await openOperations(page);
   await page.clock.setFixedTime(new Date());
   await page.locator('#select-black-envelope').click();
   await waitForLaunch(page,params=>!params.has('scenario'));
   await page.waitForFunction(()=>document.documentElement.dataset.tacticalReady==='true'&&document.querySelector('#select-black-envelope')?.getAttribute('aria-pressed')==='true');
   await page.locator('#mission-selection').waitFor({state:'visible',timeout:30000});
   // A deploy outage must not destroy the live mission or grant access after expiry.
-  if(!await page.locator('#free-operations').evaluate(e=>e.open))await page.locator('#free-operations > summary').click();
+  await openOperations(page);
   await page.locator('#open-briefing').click();
   await page.locator('#briefing-prepare').click();
   await page.locator('#deploy-squad').click();

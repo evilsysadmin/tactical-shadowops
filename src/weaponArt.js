@@ -46,6 +46,13 @@ const LOCAL_MODEL_ART=Object.freeze({
  'cz52':Object.freeze({path:'generated/cz52.webp',label:'CZ 52',width:1216,height:832}),
  'ppsh':Object.freeze({path:'generated/ppsh.webp',label:'PPSh-41',width:1216,height:832}),
  'ruger-57':Object.freeze({path:'generated/ruger-57.webp',label:'Ruger-57',width:1216,height:832}),
+ 'ucp':Object.freeze({path:'generated/ucp.webp',label:'HK UCP',width:1216,height:832}),
+ 'cpw':Object.freeze({path:'generated/cpw.webp',label:'CPW',width:1216,height:832}),
+ 'm4a1':Object.freeze({path:'generated/m4a1.webp',label:'M4A1',width:1216,height:832}),
+ 'g36c':Object.freeze({path:'generated/g36c.webp',label:'HK G36C',width:1216,height:832}),
+ 'sks':Object.freeze({path:'generated/sks.webp',label:'SKS',width:1216,height:832}),
+ 'vz58':Object.freeze({path:'generated/vz58.webp',label:'vz. 58',width:1216,height:832}),
+ 'spas12':Object.freeze({path:'generated/spas12.webp',label:'SPAS-12',width:1216,height:832}),
  ak47:Object.freeze({path:'generated/ak47.webp',label:'AK-47',width:1216,height:832}),
  'scar-l':Object.freeze({path:'generated/scar-l.webp',label:'FN SCAR-L',width:1216,height:832})
 });

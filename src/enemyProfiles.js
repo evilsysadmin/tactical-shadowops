@@ -43,7 +43,7 @@ export const CREWS=Object.freeze({
  bikers:Object.freeze(['biker','biker','lieutenant','biker']),
  warband:Object.freeze(['warlord','militia','zealot','militia','militia','zealot','militia','militia'])
 });
-const CREW_WEAPONS=Object.freeze({'private-guard':['sw-10','beretta-81','makarov','ppk','cz82'],bodyguard:['p226','usp','glock17'],soldier:['mp5','glock17','uzi'],biker:['tt33','rata-9','zabala-12','cz52','detective'],militia:['uzi','tt33','ak47','ppsh'],zealot:['uzi','rata-9','uzi'],warlord:['ak47','aps']});
+const CREW_WEAPONS=Object.freeze({'private-guard':['sw-10','beretta-81','makarov','ppk','cz82'],bodyguard:['p226','usp','glock17'],soldier:['mp5','glock17','uzi'],biker:['tt33','rata-9','zabala-12','cz52','detective'],militia:['uzi','tt33','ak47','ppsh','sks'],zealot:['uzi','rata-9','uzi'],warlord:['ak47','vz58','aps']});
 const IRREGULARS=Object.freeze(['militia','zealot']);
 // Who the squad is hired against. Professional is the original encounter.
 export const ENCOUNTER_TIERS=Object.freeze(['street','professional',...Object.keys(CREWS)]);

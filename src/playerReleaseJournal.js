@@ -1,6 +1,7 @@
 // Curated newest-first journal. Add a stable ID for each player-facing PR.
 // Reuse the ID only for the same change; never copy raw commit messages.
 export const PLAYER_RELEASE_JOURNAL=Object.freeze([
+ {id:'more-long-guns',kind:'new',text:'Siete armas más: M4A1, G36C, SKS, vz. 58, SPAS-12, CPW y HK UCP. Ya hay al menos tres opciones para cada calibre.'},
  {id:'more-handguns',kind:'new',text:'Diez armas más: revólveres Smith & Wesson y Colt, PPK, Stechkin, CZ, PPSh-41 y otras. Hay al menos tres por cada calibre de pistola.'},
  {id:'range-dummies',kind:'improvement',text:'La guía de calibres enseña el daño en maniquíes de tiro y solo las armas de tu inventario que usan ese calibre.'},
  {id:'crate-boards',kind:'improvement',text:'Al sacar un arma del cajón de reserva queda sobre la madera, con sus notas a tiza, también si aún está sin analizar.'},
@@ -12,5 +13,4 @@ export const PLAYER_RELEASE_JOURNAL=Object.freeze([
  {id:'weapon-sketch',kind:'improvement',text:'Inspeccionar un arma enseña ahora una nota de taller: el arma en el centro y, a mano alrededor, cómo está, cuánto pega y hasta dónde llega.'},
  {id:'hideout-gear',kind:'improvement',text:'Las estadísticas, las operaciones libres y el progreso local pasan del pie de la guarida a un engranaje.'},
  {id:'critical-hits',kind:'new',text:'Los tiros a la cabeza hacen mucho más daño, cualquier disparo puede ser crítico y cada impacto enseña su daño en el mapa.'},
- {id:'order-card',kind:'improvement',text:'Clic derecho sobre un rival enseña de golpe cada forma de atacarlo, con su acierto, su daño y lo que cuesta.'},
 ]);

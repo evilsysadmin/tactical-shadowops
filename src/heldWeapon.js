@@ -1,3 +1,4 @@
+import {rousedRival} from './rivalMotion.js';
 import {enemyWeaponModel} from './enemyGameDamage.js';
 import {createDirectionalArtLoader} from './directionalArtLoading.js';
 // The weapon in a rival's hands, drawn over their figure. Presentation only.
@@ -13,15 +14,19 @@ export function heldFrames(width,height){
  if(width!==HELD_CELL.w*HELD_CELL.columns||height!==HELD_CELL.h*Math.ceil(ORDER.length/HELD_CELL.columns))return null;
  return ORDER.map((name,i)=>({name,x:i%HELD_CELL.columns*HELD_CELL.w,y:Math.floor(i/HELD_CELL.columns)*HELD_CELL.h,w:HELD_CELL.w,h:HELD_CELL.h}));
 }
-const roused=g=>g.alerted===true||g.engaged===true||g.haltWarning===true||g.mode==='combat'||g.mode==='suspect';
 // Long guns are carried in the hands; a pistol leaves its holster only once
 // its owner is roused, so a drawn pistol is itself a warning.
 export function heldWeapon(guard){
  if(!(guard?.hp>0)||guard.surrendered||guard.mode==='subdued'||guard.mode==='down')return null;
  const model=enemyWeaponModel(guard),frame=model&&heldFrame(model.id);
  if(!frame)return null;
- const raised=roused(guard);
+ const raised=rousedRival(guard);
  return raised||model.category!=='pistols'?{frame,raised}:null;
+}
+// With a motion sheet the arms decide whether the weapon is up, not the mood.
+export function heldInMotion(guard,raised){
+ const held=heldWeapon(guard);
+ return held&&{held:{...held,raised},scale:enemyWeaponModel(guard).category==='pistols'?.78:.95};
 }
 // Where it goes for a figure of `size` facing `angle`. The field is seen from
 // above at a slant, so pointing up or down the screen foreshortens the weapon.

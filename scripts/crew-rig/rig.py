@@ -12,6 +12,28 @@ LOOK={
 'lumen':dict(skin=(222,170,146),hair=(176,66,32),torso=(64,108,94),sleeve=(70,118,102),hand=(92,68,54),scarf=(180,166,142),pants=(100,84,68),boot=(96,64,46),pack=(66,104,90),strap=(84,70,54),belt=(74,58,44),hem=(66,112,98),wide=.92,pony=True),
 'marea':dict(skin=(182,128,98),hair=(30,26,28),torso=(112,102,80),sleeve=(168,156,130),hand=(182,128,98),scarf=(122,38,46),pants=(82,84,88),boot=(86,64,50),pack=(100,90,70),strap=(84,76,58),belt=(74,66,52),hem=(170,158,132),wide=.92,pony=True),
 'sable':dict(skin=(110,70,52),hair=(28,24,26),torso=(110,88,62),sleeve=(114,92,66),hand=(110,70,52),scarf=(112,90,64),pants=(74,72,74),boot=(66,52,46),pack=(100,84,64),strap=(84,68,50),belt=(66,56,46),hem=(110,88,62),wide=.92,pony=True)}
+D=dict
+SK=(186,138,112)
+LOOK.update({
+'street_thug':D(skin=(150,104,80),hair=(48,32,26),torso=(62,82,62),sleeve=(64,86,64),hand=(150,104,80),hood=(56,76,56),pants=(66,92,132),boot=(206,206,204),belt=(44,76,50),hem=(48,84,56),wide=1.1,beard=True),
+'street_thug_b':D(skin=(212,164,140),hair=(222,196,128),torso=(128,130,134),sleeve=(132,134,138),hand=(212,164,140),hood=(118,120,124),pants=(52,52,58),boot=(176,34,34),belt=(118,120,124),hem=(128,130,134),wide=1.02),
+'street_thug_c':D(skin=(168,118,90),hair=(58,38,28),torso=(162,102,50),sleeve=(166,106,52),hand=(168,118,90),hood=(150,94,46),pants=(82,74,78),boot=(110,66,42),belt=(146,92,46),hem=(162,102,50),wide=1.12,beard=True,hat=(52,74,116)),
+'street_soldier':D(skin=(164,114,88),hair=(44,30,26),torso=(78,40,36),sleeve=(82,42,38),hand=(164,114,88),hood=(172,146,118),pants=(48,50,56),boot=(96,54,38),belt=(120,66,40),hem=(76,40,36),wide=1.06,beard=True,hat=(116,32,38)),
+'street_soldier_b':D(skin=(142,96,74),hair=(30,26,26),torso=(44,58,128),sleeve=(46,60,132),hand=(142,96,74),hood=(172,144,92),pants=(104,132,168),boot=(214,214,212),belt=(38,50,112),hem=(44,58,128),wide=1.06),
+'street_lieutenant':D(skin=(178,128,100),hair=(28,24,24),torso=(108,28,40),sleeve=(112,30,42),hand=(178,128,100),hood=(150,124,72),pants=(46,44,48),boot=(74,42,34),belt=(60,54,56),hem=(108,28,40),wide=1.04,coat=True),
+'biker':D(skin=(188,134,106),hair=(98,54,32),torso=(46,42,42),sleeve=(48,44,44),hand=(188,134,106),pants=(62,96,148),boot=(88,54,40),belt=(120,112,104),hem=(46,42,42),wide=1.06,beard=True,long=True),
+'biker_b':D(skin=(196,146,120),hair=(206,204,200),torso=(74,48,36),sleeve=(78,50,38),hand=(196,146,120),hood=(118,84,56),pants=(52,60,72),boot=(66,42,34),belt=(110,98,84),hem=(74,48,36),wide=1.08,beard=True,long=True),
+'private_guard':D(skin=(180,130,104),hair=(70,58,52),torso=(196,186,62),sleeve=(196,186,62),hand=(180,130,104),hood=(128,128,130),pants=(44,54,86),boot=(36,34,36),belt=(200,190,44),hem=(196,186,62),wide=1.12,hat=(36,44,82),brim='cap'),
+'private_guard_b':D(skin=(222,176,154),hair=(66,42,34),torso=(168,192,220),sleeve=(172,196,224),hand=(222,176,154),pants=(38,46,78),boot=(34,34,40),belt=(150,174,204),hem=(168,192,220),wide=1.04,pony=True),
+'bodyguard':D(skin=(184,132,104),hair=(32,26,24),torso=(52,53,60),sleeve=(54,55,62),hand=(184,132,104),pants=(48,48,54),boot=(24,24,26),belt=(46,46,52),hem=(52,53,60),wide=1.06,coat=True),
+'bodyguard_b':D(skin=(176,124,98),hair=(150,108,86),torso=(142,138,130),sleeve=(144,140,132),hand=(176,124,98),pants=(138,134,126),boot=(34,30,28),belt=(130,126,118),hem=(142,138,130),wide=1.1,coat=True,beard=False),
+'soldier':D(skin=(190,142,112),hair=(70,48,36),torso=(112,112,76),sleeve=(116,116,78),hand=(190,142,112),strap=(92,86,58),holster=True,pants=(112,112,76),boot=(132,88,54),belt=(96,84,58),hem=(110,110,74),wide=1.06,hat=(104,106,70),brim='cap'),
+'soldier_b':D(skin=(168,118,90),hair=(40,30,26),torso=(170,142,102),sleeve=(174,146,104),hand=(168,118,90),strap=(124,100,70),holster=True,pants=(168,140,100),boot=(132,88,54),belt=(124,98,66),hem=(168,140,100),wide=1.06,hat=(158,132,94),brim='cap'),
+'militia':D(skin=(182,132,104),hair=(126,70,42),torso=(172,138,88),sleeve=(176,142,90),hand=(182,132,104),hood=(140,128,106),pants=(116,104,78),boot=(110,70,46),belt=(106,82,56),hem=(170,136,86),wide=1.06,beard=True,coat=True),
+'militia_b':D(skin=(180,128,100),hair=(140,66,38),torso=(108,108,78),sleeve=(112,112,80),hand=(180,128,100),pants=(134,102,68),boot=(112,66,42),belt=(94,72,48),hem=(108,108,78),wide=1.08,beard=True,hat=(166,46,38),coat=True),
+'militia_c':D(skin=(170,120,94),hair=(32,26,26),torso=(74,98,134),sleeve=(76,102,138),hand=(170,120,94),pants=(178,154,116),boot=(116,74,48),belt=(66,88,122),hem=(74,98,134),wide=1.1,beard=True),
+'warlord':D(skin=(186,132,106),hair=(150,82,52),torso=(96,102,52),sleeve=(100,106,54),hand=(186,132,106),pants=(108,118,56),boot=(48,34,28),belt=(84,90,46),hem=(96,102,52),wide=1.14,hat=(168,30,36),coat=True),
+'zealot':D(skin=(174,124,82),hair=(44,44,48),torso=(56,56,60),sleeve=(58,58,62),hand=(60,46,38),hood=(48,48,52),pants=(82,76,70),boot=(94,56,42),belt=(82,48,34),hem=(56,56,60),wide=1.08,hat=(46,46,50),coat=True)})
 def curve(keys,p):  # periodic Catmull-Rom over 8 keys
     p%=8;i=int(p);t=p-i;a,b,c,d=(keys[(i+k)%8] for k in(-1,0,1,2))
     return .5*(2*b+(c-a)*t+(2*a-5*b+4*c-d)*t*t+(3*b-a-3*c+d)*t**3)
@@ -35,6 +57,9 @@ def pose(name,p=0):
     if name=='sneak':
         q=p+4;H=[52,40,26,10,10,40,66,64];K=[52,58,56,52,84,100,92,66]
         d.update(lean=30,neck=-18,twist=5*cos(2*pi*(p-6.5)/8),hipL=curve(H,p),kneeL=curve(K,p),footL=curve(FOOT,p)*.4,hipR=curve(H,q),kneeR=curve(K,q),footR=curve(FOOT,q)*.4,outL=4,outR=4,shL=10-16*cos(2*pi*(p-6.5)/8),elL=70)
+    if name=='walk':
+        q=p+4;H=[24,17,6,-7,-18,-8,16,28];K=[5,14,8,6,24,56,46,14];F=[14,2,0,-2,-20,-26,-4,14]
+        d.update(lean=5,twist=5*cos(2*pi*(p-6.5)/8),hipL=curve(H,p),kneeL=curve(K,p),footL=curve(F,p),hipR=curve(H,q),kneeR=curve(K,q),footR=curve(F,q),outL=4,outR=4,shL=-2-22*cos(2*pi*(p-6.5)/8),elL=24,shR=8-6*cos(2*pi*(q-6.5)/8),elR=50,neck=-2)
     return d
 def build(who,name,p=0):
     L=LOOK[who];d=pose(name,p);w=L['wide'];S=[]  # spheres: x fwd, y left, z up, r, color
@@ -57,21 +82,21 @@ def build(who,name,p=0):
     low=min(min(j[3][2]-.05,j[4][2]-.045,j[1][2]-.07) for j in joints.values());hz=-low+d['air']
     for k,(h,K,A,B,T) in joints.items():
         cap(h+[-.012,0,.02],K,.118*w,.086*w,L['pants']);cap(K,K+(A-K)*.62,.088*w,.08*w,L['pants']);cap(K+(A-K)*.6,A,.066,.06,L['boot'],14);cap(B,T,.056,.045,L['boot'],18);ball(K+np.array([.015,0,0]),.074*w,tuple(int(v*.86) for v in L['pants']))
-    m=(joints['R'][0]+joints['R'][1])/2;cap(m+[-.01,-.09*w,.06],m+[-.02,-.1*w,-.05],.045,.045,L['belt'],8)
+    if L.get('holster',L.get('pack')):m=(joints['R'][0]+joints['R'][1])/2;cap(m+[-.01,-.09*w,.06],m+[-.02,-.1*w,-.05],.045,.045,L['belt'],8)
     # trunk
     for z in np.linspace(-.02,.12,8):
         for y in np.linspace(-.075,.075,7):S.append((*up(0,y*w,z),.092,*(L['belt'] if .055<z<.085 else L['hem'] if z>.085 else L['pants'])))
     for z in np.linspace(.12,.46,20):
         t=(z-.12)/.34
         for y in np.linspace(-1,1,9):S.append((*up(.012,y*(.075+.05*t)*w,z),(.092+.018*sin(pi*t)),*L['torso']))
-    for s in(1,-1):cap(up(.1,s*.075*w,.2),up(.07,s*.085*w,.45),.022,.022,L['strap'],14);ball(up(.115,s*.055*w,.22),.035,L['belt'])
-    for z in np.linspace(.16,.42,9):
+    for s in((1,-1) if L.get('strap') else ()):cap(up(.1,s*.075*w,.2),up(.07,s*.085*w,.45),.022,.022,L['strap'],14);ball(up(.115,s*.055*w,.22),.035,L['belt'])
+    for z in(np.linspace(.16,.42,9) if L.get('pack') else ()):
         for y in np.linspace(-.08,.08,6):
             for x in(-.15,-.19):S.append((*up(x,y*w,z),.052,*L['pack']))
-    cap(up(-.17,-.08*w,.46),up(-.17,.08*w,.46),.05,.05,tuple(int(v*1.12) for v in L['pack']),10)
+    if L.get('pack'):cap(up(-.17,-.08*w,.46),up(-.17,.08*w,.46),.05,.05,tuple(int(v*1.12) for v in L['pack']),10)
     # head
     nk=rd(d['neck'])+ln*.35;base=up(.01,0,.5);hd=base+np.array([.03+.1*sin(nk),0,.135]);cap(base,hd,.058,.055,L['skin'],8)
-    for a in np.linspace(0,2*pi,18):S.append((*(base+np.array([.075*cos(a)+.015,.085*sin(a),.022+.012*cos(a)])),.044,*L['scarf']))
+    for a in(np.linspace(0,2*pi,18) if L.get('scarf') else ()):S.append((*(base+np.array([.075*cos(a)+.015,.085*sin(a),.022+.012*cos(a)])),.044,*L['scarf']))
     if who=='vega':cap(base+[.09,.0,.0],up(.125,.02,.3),.04,.026,L['scarf'],10)
     F=np.array([1,0,0]);
     for z,r,x in((.0,.086,0),(.03,.092,0),(-.045,.066,.022)):ball(hd+[x,0,z],r,L['skin'])
@@ -79,10 +104,23 @@ def build(who,name,p=0):
     for s in(1,-1):ball(hd+[.08,s*.034,.016],.0135,(30,24,24))
     for a in np.linspace(0,1,9):
         for b in np.linspace(-1,1,9):
-            th=a*2.3;S.append((*(hd+np.array([.034-.075*sin(th*.75)-.01,b*.066*(1 if a<.8 else .8),.052*cos(th)+.036])),.05,*L['hair']))
+            th=a*2.3;o=0 if L.get('pack') or L.get('long') or L.get('pony') else 1;S.append((*(hd+np.array([.034-(.075-.02*o)*sin(th*.75)-.01,b*(.066-.012*o)*(1 if a<.8 else .8),(.052-.006*o)*cos(th)+.036-.004*o])),.05-.006*o,*L['hair']))
     if L.get('beard'):
         for y in(-.03,0,.03):ball(hd+[.045,y,-.075],.045,L['hair'])
-    if L['pony']:
+    if L.get('hood'):
+        for a in np.linspace(-1.9,1.9,13):S.append((*(base+np.array([-.085*cos(a)-.015,.1*sin(a)*w,.0-.03*cos(a)])),.052,*L['hood']))
+    if L.get('hat'):
+        for a in np.linspace(0,2*pi,16):
+            for q,z in((.062,.07),(.045,.1),(.02,.115)):S.append((*(hd+np.array([q*cos(a)-.008,q*sin(a),z])),.045,*L['hat']))
+        if L.get('brim'):
+            for a in np.linspace(-1.1,1.1,11) if L['brim']=='cap' else np.linspace(0,2*pi,26):S.append((*(hd+np.array([.125*cos(a),.115*sin(a),.062])),.018,*L['hat']))
+    if L.get('long'):
+        for z in(-.05,.0,.04):
+            for y in(-.05,0,.05):S.append((*(hd+np.array([-.07,y,z-.05])),.045,*L['hair']))
+    if L.get('coat'):
+        for z in np.linspace(-.2,.0,8):
+            for y in np.linspace(-.095,.095,8):S.append((*up(-.01,y*w,z),.1,*L['hem']))
+    if L.get('pony'):
         sw=.05*sin(2*pi*(p%4)/4) if name in('run','sneak') else 0;bk=.13 if name=='run' else .03
         cap(hd+[-.1,0,.0],hd+[-.16-bk*.5,0,-.09+sw*.5],.045,.04,L['hair'],10);cap(hd+[-.16-bk*.5,0,-.09+sw*.5],hd+[-.17-bk,0,-.21+sw],.042,.02,L['hair'],10)
     # arms
@@ -109,6 +147,7 @@ def render(who,name,p,dirn,n=384,tall=.76,bg=None):
         yy,xx=np.mgrid[y0:y1,x0:x1];u=(xx-px[i])/r;v=(yy-py[i])/r;q=1-u*u-v*v;m=q>0;w=np.sqrt(np.maximum(q,0));z=dz[i]+w*A[i,3];sub=zb[y0:y1,x0:x1];m&=z>sub
         sub[m]=z[m];sh=np.clip(u*lt[0]+v*lt[1]+w*lt[2],0,1)*.8+.5;img[y0:y1,x0:x1][m]=(sh[...,None]*A[i,4:7])[m]
     al=(zb>-8);out=np.dstack([img.clip(0,255),al*255]).astype('uint8');im=Image.fromarray(out,'RGBA').resize((n,n),Image.LANCZOS)
+    m=zb>-8;lo,hi=(zb[m].min()-.12,zb[m].max()) if m.any() else (0,1);render.depth=Image.fromarray((np.where(m,(zb-lo)/(hi-lo),0)*255).astype('uint8')).resize((n,n),Image.LANCZOS)
     H={}
     for s,P in hand.items():
         X,Y,D=project(P,ang);H[s]=(round(float(X*tall/1.8),4),round(float(Y*tall/1.8+.38),4))

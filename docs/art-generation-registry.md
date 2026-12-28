@@ -121,3 +121,9 @@ Record the authored artistic brief **before** requesting generation. Record the 
 
 - Context: the same three sheets for brick, bruma, lince, lumen, marea and sable, replacing their `_idle_8`, `_walk_8x4` and `_crouch_8`.
 - Generator: `scripts/crew-rig`, as for Vega and Echo.
+
+## 2026-12-28 — The 19 armed rivals in motion
+
+- Context: `art/enemies/<key>_motion.webp`, 3072×2304, sixteen by twelve cells of 192 px: eight headings each of walk, run and the eight stances. One sheet per armed rival.
+- Generator: poses and depth rendered by `scripts/crew-rig`, painted with local ComfyUI, `sd_xl_base_1.0.safetensors` with `controlnet-union-sdxl-promax.safetensors` (depth, .7), image-to-image at denoise .74, seed 7.
+- Outcome: replaces `_crouch_8` for those rivals. The five civilians keep theirs.

@@ -1,8 +1,8 @@
 import {caliberImage} from './caliberGuide.js';
+import {nexoMagazinePrice,normalizeMagazines,takesMagazines} from './magazines.js';
 import {conditionWords,handlingWords,reachWords,roundsWords,sayFact,sketchStrokes} from './weaponSketch.js';
 import {pictureWithRetry} from './artRetry.js';
 import {mountDepotArt} from './depotArt.js';
-import {mountRackMaterials} from './rackMaterials.js';
 import {visibleWeaponConfiguration,weaponConfigurationLabel} from './weaponConfiguration.js';
 import {renderWeaponService,weaponServiceSummary} from './weaponServiceView.js';
 import {ownedAppearanceSeed,validLootAppearanceSeed} from './lootAppearance.js';
@@ -385,6 +385,14 @@ function inspectRackUnit(container,unit,origin='main'){
  (origin==='main'?heading:record??details)?.scrollIntoView({block:'nearest'});
  heading?.focus({preventScroll:true});
 }
+// Its magazine can be pulled for a twin that is going out, and put back later.
+export function magazineActions(unit,wallet,options,pending=false){
+ if(!options.magazine||!takesMagazines(unit.model))return [];
+ const spares=normalizeMagazines(wallet?.magazines,wallet?.equipmentUnits?.weapons)[unit.model]??0,price=nexoMagazinePrice(unit.model),out=unit.magazineOut===true;
+ const why=pending?'No disponible con una operación en curso':null,row=(id,label,reason,run,cost='')=>({id,label,enabled:!reason,reason,price:cost,run:reason?null:run});
+ return [out?row('magazine-put','Ponerle un cargador',why??(spares?null:'No queda ninguno de este modelo'),()=>options.magazine('put',unit.serial)):row('magazine-take','Sacar el cargador',why,()=>options.magazine('take',unit.serial)),
+  row('magazine-buy','Comprar cargador · tienes '+spares,why??(wallet.balance>=price?null:'Fondos insuficientes'),()=>options.magazine('buy',unit.model,price),price+' CR')];
+}
 // Every action for one exact weapon, opened where the player points at it.
 function showUnitMenu(container,unit,binding,anchor,event,origin,wallet,options){
  if(unit.serial===null)return;
@@ -410,7 +418,7 @@ function showUnitMenu(container,unit,binding,anchor,event,origin,wallet,options)
  // Keyboard-invoked menus carry no useful pointer position.
  const point=event?.type==='contextmenu'&&(event.clientX||event.clientY)&&event.button===2?{x:event.clientX+2,y:event.clientY+2}:{x:box.left,y:box.bottom};
  openRackMenu(container,anchor,point,{title:name,subtitle:(known?source.condition+'/100 · '+weaponConditionLabel(source.condition):'Sin analizar')+' · Fondos '+(wallet?.balance??0)+' CR',sections:[
-  {label:'Arma',items:[{id:'inspect',label:'Inspeccionar',enabled:true,run:inspect},...(options.mark?[pending?blocked('mark',markLabel,'No disponible con una operación en curso'):{id:'mark',label:markLabel,enabled:true,run:()=>{inspect();container.querySelector('[data-rename-serial="'+unit.serial+'"]')?.click();}}]:[])]},
+  {label:'Arma',items:[{id:'inspect',label:'Inspeccionar',enabled:true,run:inspect},...(options.mark?[pending?blocked('mark',markLabel,'No disponible con una operación en curso'):{id:'mark',label:markLabel,enabled:true,run:()=>{inspect();container.querySelector('[data-rename-serial="'+unit.serial+'"]')?.click();}}]:[]),...magazineActions(source,wallet,options,pending)]},
   {label:'Mantenimiento y taller',heading:true,items:care},
   {label:'NEXO',heading:true,items:[
    services.identify?item(services.identify,'Analizar en NEXO'):blocked('identify','Analizar en NEXO','Ya analizada'),
@@ -787,7 +795,6 @@ function renderDepotRoom(container,groups,options,wallet){
  }
  room.append(stations);
  const {reserve,editor,controls}=renderLiveRack(room,container,groups.find(group=>group.id==='weapons'),options,wallet);
- mountRackMaterials(room,reserve);
  // Ammunition stands on its shelf as crates; accessories hang from the pegboard.
  const kit=options.kit,onBench=()=>rackDisplayUnits(groups.find(group=>group.id==='weapons')).find(unit=>String(unit.serial)===container.dataset.benchSerial);
  const tell=(text)=>{const status=container.querySelector('.depot-rack-notice');if(status)status.textContent=text;};

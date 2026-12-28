@@ -7,4 +7,5 @@ test('what is in hand only lights up the places that take it',()=>{
  assert.deepEqual(pocketsFor(gun('glock17'),long),['primary','secondary']);assert.deepEqual(pocketsFor(gun('glock17'),short),['primary']);
  assert.deepEqual(pocketsFor(gun('ak47'),long),['primary']);assert.deepEqual(pocketsFor({type:'vest',id:2},long),['vest']);
  assert.deepEqual(pocketsFor({type:'accessory',id:'optic'},{...long,secondary:'usp'}),['primary-part']);assert.deepEqual(pocketsFor(null,long),[]);
+ assert.deepEqual(pocketsFor({type:'magazine',id:'mp5'},long),['primary']);assert.deepEqual(pocketsFor({type:'magazine',id:'tt33'},long),[]);
 });

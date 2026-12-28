@@ -3,6 +3,7 @@ import {conditionWanted} from './weaponConditionEffects.js';
 import {tieOf,trustLevel,TRUST_LEVELS,MAX_TRUST} from './brokerTies.js';
 import {BROKERS,brokerOrder,brokerById,brokerWord,brokerOffers,brokerSaleRows} from './brokers.js';
 import {openHeists} from './heist.js';
+import {magazineKind} from './magazines.js';
 import {armorGear} from './squadArmor.js';
 import {weaponConditionLabel} from './weaponInstances.js';
 import {weaponDefinition} from './loadout.js';
@@ -42,12 +43,12 @@ export function createBrokerMarket({nexo,getWallet,getChoices,trade,onChange,ope
   if(result.accepted)onChange();render();
  }
  // Pieces lie on the counter with a paper price tag.
- function pieceArt({model,accessory,armor,lot}){
+ function pieceArt({model,magazine,accessory,armor,lot}){
   if(model){
    const identity=rackVisualIdentity(model),art=make('span','broker-weapon');art.dataset.family=identity.family;art.setAttribute('aria-hidden','true');
    mountRackDisplayArt(art,identity,undefined,0);return art;
   }
-  const url=accessory&&SUPPLY_ART[accessory]?'/art/depot/'+SUPPLY_ART[accessory]+'.webp':armor?'/art/gear/'+armor+'.webp':lot?'/art/depot/'+(lot.endsWith('-surplus')?'ammo-box':'ammo-can')+'.webp':null;
+  const url=magazine?'/art/gear/mag-'+magazineKind(magazine)+'.webp':accessory&&SUPPLY_ART[accessory]?'/art/depot/'+SUPPLY_ART[accessory]+'.webp':armor?'/art/gear/'+armor+'.webp':lot?'/art/depot/'+(lot.endsWith('-surplus')?'ammo-box':'ammo-can')+'.webp':null;
   if(!url)return null;const img=make('img');img.alt='';return pictureWithRetry(img,url,()=>img.remove());
  }
  function row(label,detail,price,action,run,{art={},disabled=false,note='',word=null,id=null}={}){
@@ -88,10 +89,10 @@ export function createBrokerMarket({nexo,getWallet,getChoices,trade,onChange,ope
   const note=orderNote(wallet,broker);if(note)intro.append(note);intro.dataset.order=String(!!note);
   const sells=make('section'),offers=brokerOffers(wallet,current),list=make('ul','broker-list');const sellNav=make('nav','broker-pages'),sellHead=make('header','broker-side');sellNav.setAttribute('aria-label','Páginas de lo que vende');sellHead.append(make('h4','','Hoy vende'),sellNav);sells.append(sellHead,list);
   // Identical boxes read as one line with a count; each click takes one.
-  const lines=[];for(const o of offers){const same=o.kind==='ammo'&&lines.find(l=>l.offer.lot===o.lot);if(same)same.left++;else lines.push({offer:o,left:1});}
+  const lines=[];for(const o of offers){const same=o.kind==='ammo'?lines.find(l=>l.offer.lot===o.lot):o.kind==='magazine'&&lines.find(l=>l.offer.kind==='magazine'&&l.offer.model===o.model);if(same)same.left++;else lines.push({offer:o,left:1});}
   // What was put aside and the bargain go in front.
   lines.sort((a,b)=>Number(!!(b.offer.aside||b.offer.bargain))-Number(!!(a.offer.aside||a.offer.bargain)));
-  for(const {offer:o,left} of lines)list.append(row(o.label,o.kind==='weapon'?weaponDefinition(o.model).caliber:o.kind==='armor'?(o.condition<50?'Muy tocado':o.condition<80?'Usado':'Como nuevo'):o.kind==='ammo'?(left===1?'Queda 1 caja':'Quedan '+left+' cajas'):'Accesorio',o.price,'Comprar',()=>deal('buy',o.id,o.price,o.label),{art:{model:o.model,accessory:o.item,armor:o.armor,lot:o.lot},word:o.kind==='weapon'?brokerWord(o.yours&&o.yours.identified!==false?{...broker,blind:false}:broker,o):null,id:o.id,disabled:wallet.balance<o.price,note:o.yours?'Esta era vuestra':o.bargain?'Chollo · '+o.bargain:o.aside?'Apartado para vosotros':''}));
+  for(const {offer:o,left} of lines)list.append(row(o.label,o.kind==='weapon'?weaponDefinition(o.model).caliber:o.kind==='magazine'?weaponDefinition(o.model).capacity+' balas · '+weaponDefinition(o.model).caliber+' · '+(left===1?'queda 1':'quedan '+left):o.kind==='armor'?(o.condition<50?'Muy tocado':o.condition<80?'Usado':'Como nuevo'):o.kind==='ammo'?(left===1?'Queda 1 caja':'Quedan '+left+' cajas'):'Accesorio',o.price,'Comprar',()=>deal('buy',o.id,o.price,o.label),{art:{model:o.kind==='magazine'?null:o.model,magazine:o.kind==='magazine'?o.model:null,accessory:o.item,armor:o.armor,lot:o.lot},word:o.kind==='weapon'?brokerWord(o.yours&&o.yours.identified!==false?{...broker,blind:false}:broker,o):null,id:o.id,disabled:wallet.balance<o.price,note:o.yours?'Esta era vuestra':o.bargain?'Chollo · '+o.bargain:o.aside?'Apartado para vosotros':''}));
   if(!lines.length)list.append(make('li','broker-empty','Hoy no le queda nada.'));
   const buys=make('section'),mine=brokerSaleRows(wallet,current,getChoices()),sale=make('ul','broker-list');const buyNav=make('nav','broker-pages'),buyHead=make('header','broker-side');buyNav.setAttribute('aria-label','Páginas de lo que te compra');buyHead.append(make('h4','','Te compra'),buyNav);buys.append(buyHead,sale);
   for(const r of mine)sale.append(row(r.label,weaponConditionLabel(r.condition),r.refund,r.order?'Entregar':'Vender',()=>deal('sell',r.serial,r.refund,r.label),{art:{model:r.model},note:r.order?'Es la que busca':''}));

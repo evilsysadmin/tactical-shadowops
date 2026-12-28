@@ -28,7 +28,7 @@ Record the authored artistic brief **before** requesting generation. Record the 
 - Original effective generator prompt: unavailable. Retrospective creative brief: 2×2 material sheet, aged olive/charcoal/bronze surfaces, wear, warm highlights, no text.
 - Generation ID: `1878bfc9-e8ba-4c2d-ae29-676056f06659`.
 - Outcome: generated, cropped to four WebP assets; integration merged in #917.
-- Target: `art/armory/rack-materials/v1/`. Publication and in-game visual review not independently verified.
+- Target: `art/armory/rack-materials/v1/`. Never published (404); removed from the game on 2026-12-28.
 
 ## 2026-12-17 — Armory display sprites v1
 
@@ -88,3 +88,9 @@ Record the authored artistic brief **before** requesting generation. Record the 
 
 - Everything in `public/art` and `public/audio` is also published under `game/v1/` in the public bucket, with a content hash in each name. The live site takes it from there, because each file served by the site itself costs one identity check and those are limited per minute.
 - After adding or changing a file, run `python3 scripts/publish-art.py` with `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` set. It uploads only what is missing and rewrites `src/publishedArt.js`. Without credentials, delete the changed file's line there: it is then served with the game.
+
+## 2026-12-28 — Spare magazines and crew figures
+
+- Context: magazines as inventory items (`art/gear/mag-pistol|smg|rifle.webp`) and front figures for the loadout board (`art/crew/<key>_figure.webp`, eight operatives).
+- Generator: local ComfyUI, `sd_xl_base_1.0.safetensors`; magazines image-to-image from flat shapes at denoise .6, figures text-to-image at 832×1216.
+- Outcome: cut out, 400×700 figures and 220 px high magazines, published with `scripts/publish-art.py`.

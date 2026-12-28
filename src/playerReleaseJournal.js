@@ -1,6 +1,8 @@
 // Curated newest-first journal. Add a stable ID for each player-facing PR.
 // Reuse the ID only for the same change; never copy raw commit messages.
 export const PLAYER_RELEASE_JOURNAL=Object.freeze([
+ {id:'proud-crew',kind:'improvement',text:'Al preparar la carga cada operativo posa de pie y de frente, y al pasar por un arma ves toda su ficha comparada con la que lleva.'},
+ {id:'spare-magazines',kind:'new',text:'Los cargadores de repuesto son ahora objetos: cómpralos a los brokers, sácalos de armas repetidas y cuelga en cada operativo los que quieras.'},
  {id:'weapon-sketch',kind:'improvement',text:'Inspeccionar un arma enseña ahora una nota de taller: el arma en el centro y, a mano alrededor, cómo está, cuánto pega y hasta dónde llega.'},
  {id:'hideout-gear',kind:'improvement',text:'Las estadísticas, las operaciones libres y el progreso local pasan del pie de la guarida a un engranaje.'},
  {id:'critical-hits',kind:'new',text:'Los tiros a la cabeza hacen mucho más daño, cualquier disparo puede ser crítico y cada impacto enseña su daño en el mapa.'},
@@ -11,6 +13,4 @@ export const PLAYER_RELEASE_JOURNAL=Object.freeze([
  {id:'weapon-card',kind:'improvement',text:'La inspección de un arma es ahora una ficha de papel sin desplazamiento: piezas, datos técnicos e historial salen al pasar el ratón.'},
  {id:'landscape-start',kind:'fix',text:'En el móvil, al tocar Empezar o Continuar el juego pasa a apaisado y se queda así también en la guarida.'},
  {id:'field-clarity',kind:'improvement',text:'Los nombres de tu escuadra ya no se pisan, quien cubre a su compañero se agacha tras la cobertura y las distancias van en casillas.'},
- {id:'mobile-hideout',kind:'improvement',text:'La guarida aprovecha mejor la pantalla del móvil y sus accesos se pueden recorrer con el dedo.'},
- {id:'loadout-board',kind:'new',text:'Prepara la carga a mano: coge un arma, chaleco o accesorio del almacén y haz clic donde quieres ponerlo.'},
 ]);

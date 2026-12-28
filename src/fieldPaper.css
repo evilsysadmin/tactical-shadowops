@@ -3,11 +3,27 @@
 @media (pointer:fine) and (min-width:1000px) and (min-height:400px){
 
  /* Status line: what just happened, whose turn, how close they are to seeing you. */
- body[data-deployment=deployed][data-desktop-hud=hidden] .field-status #status{display:flex;align-items:center;justify-content:center;gap:10px;font-size:13px;line-height:1.3;}
- body[data-deployment=deployed][data-desktop-hud=hidden] #status :is(.status-sep,.status-time,.status-detection[data-calm=true]){display:none;}
- body[data-deployment=deployed][data-desktop-hud=hidden] #status .status-message{color:#f3ead2;font-weight:600;}
- body[data-deployment=deployed][data-desktop-hud=hidden] #status .status-phase{flex:none;padding:1px 8px;border-radius:2px;background:#d9b36f;color:#1d170c;font:400 12px/1.5 'Depot Stencil',Impact,sans-serif;letter-spacing:.04em;}
- body[data-deployment=deployed][data-desktop-hud=hidden] #status :is(.status-detection,.status-alert){flex:none;padding:1px 8px;border-radius:2px;background:#8c2a16;color:#ffe9d6;font-weight:700;font-size:12px;}
+ body[data-deployment=deployed] .field-status #status{display:flex;align-items:center;justify-content:center;gap:10px;font-size:13px;line-height:1.3;}
+ body[data-deployment=deployed] #status :is(.status-sep,.status-time,.status-detection[data-calm=true]){display:none;}
+ /* One line, whatever happened: the bar never grows down over the field. */
+ body[data-deployment=deployed][data-desktop-hud] .field-hud{max-width:calc(100vw - 460px);}
+ body[data-deployment=deployed] #status{min-width:0;white-space:nowrap;}
+ body[data-deployment=deployed] #status .status-message{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;color:#f3ead2;font-weight:600;}
+ /* The order of the turns waits at the edge: under the squad's cards, or down
+    the empty rim when there is no room beside the map. */
+ body[data-deployment=deployed] .initiative-strip{top:56px;left:var(--field-edge,4px);transform:none;flex-direction:column;max-width:none;padding:4px 3px;}
+ body[data-deployment=deployed] .initiative-strip li{width:38px;}
+ body[data-deployment=deployed] .initiative-strip small{display:none;}
+ body[data-deployment=deployed][data-desktop-hud=hidden] .initiative-strip{top:var(--under-squad,176px);left:12px;}
+ body[data-deployment=deployed]:not([data-desktop-hud=hidden]) #status .status-phase{display:none;}
+ body[data-deployment=deployed] #status .status-phase{flex:none;padding:1px 8px;border-radius:2px;background:#d9b36f;color:#1d170c;font:400 12px/1.5 'Depot Stencil',Impact,sans-serif;letter-spacing:.04em;}
+ body[data-deployment=deployed] #status :is(.status-detection,.status-alert){flex:none;padding:1px 8px;border-radius:2px;background:#8c2a16;color:#ffe9d6;font-weight:700;font-size:12px;}
+ @media (min-width:1200px){
+  body[data-deployment=deployed][data-desktop-hud=hidden] .initiative-strip{flex-flow:row wrap;max-width:210px;padding:4px 7px;}
+  body[data-deployment=deployed][data-desktop-hud=hidden] .initiative-strip li{width:54px;}
+  body[data-deployment=deployed][data-desktop-hud=hidden] .initiative-strip small{display:block;}
+ }
+ @media (max-width:1199px){body[data-deployment=deployed][data-desktop-hud] .field-hud{max-width:calc(100vw - 520px);}}
 }
 @media(min-width:900px){
  /* The report: a typed sheet, the place clipped on top, the mark in red ink. */

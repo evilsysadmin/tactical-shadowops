@@ -162,7 +162,7 @@ import {drawDoor,refreshBeacon,ambientPulse,drawBodySearchMarker,knownObjectiveL
 import {drawSecurityHardware} from './securityArt.js';
 import {drawVentHatch,ventEndpointRole} from './ventArt.js';
 import {DEFAULT_SPRITE_BASE,loadPremium,actorPose,actorKey,fitFrame,atlasFrame,applyActorFrame} from './sprites.js';
-import {createHeldWeapons} from './heldWeapon.js';
+import {createHeldWeapons,heldInMotion} from './heldWeapon.js';
 import {loadDirectionalIdle,directionalIdlePose,crewGuardPose,crewLook} from './directionalIdle.js';
 import {createGaits} from './gaitSheet.js';
 import {makePostures} from './crewMotion.js';
@@ -173,6 +173,7 @@ import {encounterTier,encounterSeed} from './encounterTier.js';
 import {siteCivilians} from './civilians.js';
 import {rivalLabel} from './enemyRanks.js';
 import {rivalLow} from './rivalStance.js';
+import {rousedRival} from './rivalMotion.js';
 import {coverLabel,drawCoverShield,bracedAngle} from './coverSpot.js';
 import {createBrokerMarket} from './brokerMarketView.js';
 import {brokerById,newBrokers} from './brokers.js';
@@ -2007,6 +2008,12 @@ function prepareGaits(){
  gaits.frame();if(!premiumScene)return;const {guards,civilians}=sim.state;
  for(const g of [...guards,...(civilians??[])]){const pose=g.hp>0&&crewGuardPose(g.profile?.id,0,idleSheets,{look:crewLook(guards,g)});if(pose)gaits.prepare(premiumScene,pose.texture);}
 }
+// With their own motion sheet a rival fires from behind cover; the single
+// crouching drawing has to stand up for it.
+function rivalPosture(p,motion,fx,round){
+ const low=!motion.moving&&rivalLow(p,sim.geometry,round);
+ return {low:low&&!motion.aiming&&!fx.shooting,motion:p.hp>0&&p.mode!=='subdued'?{moving:motion.moving,aiming:motion.aiming||fx.shooting||!low&&rousedRival(p),braced:low,running:rousedRival(p),stride:p.stride,fx:{...fx,dropping:postures(p,low,visualTime,reducedMotion.matches)}}:null};
+}
 function premiumActor(p,hostile,fx){
  const key=actorKey(p,hostile);if(!loadedSheets.has(key))return false;
  let sprite=actorSprites.get(p);
@@ -2021,25 +2028,25 @@ function premiumActor(p,hostile,fx){
  else if(falling)pose.rotation+=fx.fall*.65;
  const family=!falling&&!p.downed&&!hostile&&p.loadout&&['idle','aim','walkA','walkB'].includes(pose.frame)?weaponPoseClass(activeWeapon(p.loadout)):null;
  const artAngle=directionalHeading.sample(p,angle);
- const crewArt=hostile?crewGuardPose(p.profile?.id,artAngle,idleSheets,{down:p.hp===0||p.mode==='subdued',fall:falling?fx.fall:null,look:crewLook(sim.state.guards,p),low:!motion.moving&&!motion.aiming&&!fx.shooting&&rivalLow(p,sim.geometry,s.turn?.round)}):null;
+ const crewArt=hostile?crewGuardPose(p.profile?.id,artAngle,idleSheets,{down:p.hp===0||p.mode==='subdued',fall:falling?fx.fall:null,look:crewLook(sim.state.guards,p),...rivalPosture(p,motion,fx,s.turn?.round)}):null;
  const idle=crewArt??(falling||p.downed?null:directionalIdlePose(key,pose,artAngle,idleSheets,hostile?p.profile?.id:undefined,family));
  const walk=falling||p.downed?null:directionalWalkPose(key,pose,artAngle,p.stride,walkSheets,family);
  const aim=falling||p.downed||hostile||!p.loadout||pose.frame!=='aim'?null:directionalAimPose(key,pose,artAngle,family,aimSheets);
  const squad=hostile?null:squadPose(squadArtKey(p),pose,artAngle,p.stride,squadSheets,{down:p.hp===0||!!p.downed,fall:falling?fx.fall:null,fx:{shooting:fx.shooting,recoil:fx.recoil,hit:fx.hit,dropping:postures(p,/^(crouch|sneak)/.test(pose.frame),visualTime,reducedMotion.matches)}});
  const still=squad??aim??walk??idle;
  // Figures drawn only standing or crouching take their steps from that drawing.
- const step=motion.moving&&!motion.aiming&&!falling&&crewArt?gaits.pose(premiumScene,still.texture,still.frame,p.stride):null,directional=step?{...still,...step}:still;
+ const step=motion.moving&&!motion.aiming&&!falling&&crewArt&&!crewArt.hand?gaits.pose(premiumScene,still.texture,still.frame,p.stride):null,directional=step?{...still,...step}:still;
  const texture=directional?.texture??'premium-'+key,frame=directional?.frame??pose.frame;
  applyActorFrame(sprite,{texture,frame,size:pose.size,directional:!!directional,falling,fallProgress:fx.fall,motionScale:motion.scale});
  // Directional guards reuse their own stance for travel until matching
  // walk art exists. A subtle stride-synced bob keeps the motion readable.
- const guardBob=!step&&hostile&&idle&&motion.moving&&!falling?(motion.scale-1)*36:0;
+ const guardBob=!step&&!crewArt?.hand&&hostile&&idle&&motion.moving&&!falling?(motion.scale-1)*36:0;
  sprite.setPosition(p.x*S+fx.dx,p.y*S+fx.dy+guardBob).setRotation((directional?.rotation??pose.rotation)+(p.hp>0&&!p.downed?fx.tilt:0)).setFlipX(!!directional?.flip).setVisible(true).setAlpha(p.hidden!=null?.38:1);
  if(fx.hit>0)sprite.setTint(0xffd0b6);else if(p.disguised)sprite.setTint(0xe8b98c);else sprite.clearTint();
  if(p.surrendered&&!p.stashed){gfx.lineStyle(2,0xf2efe2,.85);gfx.strokeCircle(p.x*S,p.y*S,20);}
  sprite.setDepth(p.hp===0&&!falling?.5:2);
  if(squad&&!falling){const held=squadWeapon(p,pose);if(held){heldWeapons.draw(p,{x:sprite.x,y:sprite.y,scale:held.pistol?.78:.95,angle,size:pose.size,held,hand:squad.hand,alpha:sprite.alpha,tint:fx.hit>0?0xffd0b6:null});}}
- if(crewArt&&!falling)heldWeapons.draw(p,{x:sprite.x,y:sprite.y+(crewArt.low?.09*pose.size:0),angle,size:pose.size,tint:fx.hit>0?0xffd0b6:null});
+ if(crewArt&&!falling)heldWeapons.draw(p,{hand:crewArt.hand??null,...(crewArt.hand?heldInMotion(p,crewArt.raised):{}),x:sprite.x,y:sprite.y+(crewArt.low?.09*pose.size:0),angle,size:pose.size,tint:fx.hit>0?0xffd0b6:null});
  return true;
 }
 function premiumProp(id,frame,x,y,size,visible=true,bounds=null){

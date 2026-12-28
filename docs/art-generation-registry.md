@@ -105,3 +105,8 @@ Record the authored artistic brief **before** requesting generation. Record the 
 - Context: `art/weapons/generated/<id>.webp` and `art/weapons/rack/<id>-rack-v1.webp` for beretta-950, baby-25, ppk, sw-10, detective, cz82, aps, cz52, ppsh and ruger-57, their cells in `art/enemies/held-weapons.webp`, and `art/gear/target-none|vest|plates|hole.webp`.
 - Generator: local ComfyUI, `sd_xl_base_1.0.safetensors`, image-to-image from flat silhouettes at denoise .58 (weapons) and .6 (canvas dummies). The bullet tear is drawn by script.
 - Outcome: grey guns are rendered on a blue backdrop so the cut-out keeps their slides.
+
+## 2026-12-28 — Seven long guns and a sidearm to match
+
+- Context: `art/weapons/generated/<id>.webp` and `art/weapons/rack/<id>-rack-v1.webp` for ucp, cpw, m4a1, g36c, sks, vz58 and spas12, and their cells in `art/enemies/held-weapons.webp` (520×480).
+- Generator: local ComfyUI, `sd_xl_base_1.0.safetensors`, image-to-image from flat silhouettes on a blue backdrop at denoise .55 or .64.

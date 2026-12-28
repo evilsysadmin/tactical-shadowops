@@ -4,7 +4,7 @@ import {mountWeaponPatina} from './weaponPatina.js';
 import {BERETTA_RACK_ART} from './berettaRackArt.js';
 // Compact labels are model-specific. These are game catalog names, not an
 // assessment of a real weapon. No hidden model is inferred from a serial.
-const SHORT=Object.freeze({service:'Glock 18',sidearm:'Beretta 92','beretta-92fs-22':'Beretta 92 .22',kyonshang:'Raven MP-25',glock17:'Glock 17','glock17-22':'Glock 17 .22',p226:'P226',usp:'USP',mp5:'MP5',uzi:'Uzi',p90:'P90',mp7:'MP7','veil-4':'MP5K','cobre-9':'J-22','torque-38':'Rossi 68','rata-9':'Škorpion','zabala-12':'Zabala',r870:'Rem. 870','star-bm':'Star BM','beretta-81':'Beretta 81',ak47:'AK-47','scar-l':'SCAR-L','five-seven':'Five-seveN',tt33:'TT-33',makarov:'Makarov','beretta-950':'Beretta 950','baby-25':'Baby Browning',ppk:'PPK','sw-10':'S&W 10',detective:'Colt Detective',cz82:'CZ 82',aps:'Stechkin',cz52:'CZ 52',ppsh:'PPSh-41','ruger-57':'Ruger-57'});
+const SHORT=Object.freeze({service:'Glock 18',sidearm:'Beretta 92','beretta-92fs-22':'Beretta 92 .22',kyonshang:'Raven MP-25',glock17:'Glock 17','glock17-22':'Glock 17 .22',p226:'P226',usp:'USP',mp5:'MP5',uzi:'Uzi',p90:'P90',mp7:'MP7','veil-4':'MP5K','cobre-9':'J-22','torque-38':'Rossi 68','rata-9':'Škorpion','zabala-12':'Zabala',r870:'Rem. 870','star-bm':'Star BM','beretta-81':'Beretta 81',ak47:'AK-47','scar-l':'SCAR-L','five-seven':'Five-seveN',tt33:'TT-33',makarov:'Makarov','beretta-950':'Beretta 950','baby-25':'Baby Browning',ppk:'PPK','sw-10':'S&W 10',detective:'Colt Detective',cz82:'CZ 82',aps:'Stechkin',cz52:'CZ 52',ppsh:'PPSh-41','ruger-57':'Ruger-57',ucp:'HK UCP',cpw:'CPW',m4a1:'M4A1',g36c:'HK G36C',sks:'SKS',vz58:'vz. 58',spas12:'SPAS-12'});
 // Add only individually reviewed transparent runtime assets here. Existing
 // catalog family cards are deliberately not accepted as model cutouts.
 export const APPROVED_RACK_ART=Object.freeze({});
@@ -16,7 +16,7 @@ const LOCAL_RACK_ART=(import.meta.env?.BASE_URL||'/')+'art/weapons/rack/';
 export const RACK_DISPLAY_ART=Object.freeze({
  ...Object.fromEntries(['glock17','p226','mp5'].map(id=>[id,RACK_ART_ROOT+id+'-rack-v1.webp'])),
  uzi:assetUrl(LOCAL_RACK_ART+'uzi-rack-v1.webp'),
- ...Object.fromEntries(['usp','p90','mp7','veil-4','ak47','scar-l','five-seven','tt33','makarov','beretta-950','baby-25','ppk','sw-10','detective','cz82','aps','cz52','ppsh','ruger-57'].map(id=>[id,assetUrl(LOCAL_RACK_ART+id+'-rack-v1.webp')])),
+ ...Object.fromEntries(['usp','p90','mp7','veil-4','ak47','scar-l','five-seven','tt33','makarov','beretta-950','baby-25','ppk','sw-10','detective','cz82','aps','cz52','ppsh','ruger-57','ucp','cpw','m4a1','g36c','sks','vz58','spas12'].map(id=>[id,assetUrl(LOCAL_RACK_ART+id+'-rack-v1.webp')])),
  r870:assetUrl(LOCAL_RACK_ART+'r870-rack-v1.webp'),
  'zabala-12':assetUrl(LOCAL_RACK_ART+'zabala-12-rack-v1.webp'),
  sidearm:BERETTA_RACK_ART,

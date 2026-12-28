@@ -36,6 +36,13 @@ export const WEAPON_REFERENCES=Object.freeze({
  'cz52':reference('Česká zbrojovka','CZ 52','Pistola','modelo','https://en.wikipedia.org/wiki/CZ_52'),
  'ppsh':reference('URSS','PPSh-41','Subfusil','modelo','https://en.wikipedia.org/wiki/PPSh-41'),
  'ruger-57':reference('Ruger','Ruger-57','Pistola','modelo','https://en.wikipedia.org/wiki/Ruger-57'),
+ 'ucp':reference('Heckler & Koch','HK UCP','Pistola','modelo','https://en.wikipedia.org/wiki/Heckler_%26_Koch_UCP'),
+ 'cpw':reference('ST Kinetics','CPW','Subfusil','modelo','https://en.wikipedia.org/wiki/ST_Kinetics_CPW'),
+ 'm4a1':reference('Colt','M4A1','Fusil','modelo','https://en.wikipedia.org/wiki/M4_carbine'),
+ 'g36c':reference('Heckler & Koch','HK G36C','Fusil','modelo','https://en.wikipedia.org/wiki/Heckler_%26_Koch_G36'),
+ 'sks':reference('Arsenal de Tula','SKS','Carabina','modelo','https://en.wikipedia.org/wiki/SKS'),
+ 'vz58':reference('Česká zbrojovka','vz. 58','Fusil','modelo','https://en.wikipedia.org/wiki/Vz._58'),
+ 'spas12':reference('Franchi','SPAS-12','Escopeta','modelo','https://en.wikipedia.org/wiki/Franchi_SPAS-12'),
  'five-seven':reference('FN Herstal','FN Five-seveN','Pistola','modelo','https://en.wikipedia.org/wiki/FN_Five-seven'),
  'scar-l':reference('FN Herstal','FN SCAR-L','Fusil de asalto','familia','https://en.wikipedia.org/wiki/FN_SCAR')
 });

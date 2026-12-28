@@ -7,9 +7,10 @@ import {accessoryDefinition,effectiveAccessoryStats} from './accessoryCatalog.js
 // Chosen chamberings for the in-game variants; saved weapon IDs stay stable.
 const caliberByWeapon=Object.freeze({service:'9 × 19 mm',sidearm:'9 × 19 mm',kyonshang:'.25 ACP',glock17:'9 × 19 mm',p226:'9 × 19 mm',usp:'9 × 19 mm',mp5:'9 × 19 mm',uzi:'9 × 19 mm',p90:'5,7 × 28 mm',mp7:'4,6 × 30 mm','veil-4':'9 × 19 mm',
  'cobre-9':'.22 LR','torque-38':'.38 Special','rata-9':'.32 ACP','star-bm':'9 × 19 mm','beretta-81':'.32 ACP','beretta-92fs-22':'.22 LR','glock17-22':'.22 LR','zabala-12':'Cal. 12',r870:'Cal. 12',ak47:'7,62 × 39 mm','scar-l':'5,56 × 45 mm','five-seven':'5,7 × 28 mm',tt33:'7,62 × 25 mm',makarov:'9 × 18 mm',
- 'beretta-950':'.25 ACP','baby-25':'.25 ACP',ppk:'.32 ACP','sw-10':'.38 Special',detective:'.38 Special',cz82:'9 × 18 mm',aps:'9 × 18 mm',cz52:'7,62 × 25 mm',ppsh:'7,62 × 25 mm','ruger-57':'5,7 × 28 mm'});
+ 'beretta-950':'.25 ACP','baby-25':'.25 ACP',ppk:'.32 ACP','sw-10':'.38 Special',detective:'.38 Special',cz82:'9 × 18 mm',aps:'9 × 18 mm',cz52:'7,62 × 25 mm',ppsh:'7,62 × 25 mm','ruger-57':'5,7 × 28 mm',
+ ucp:'4,6 × 30 mm',cpw:'4,6 × 30 mm',m4a1:'5,56 × 45 mm',g36c:'5,56 × 45 mm',sks:'7,62 × 39 mm',vz58:'7,62 × 39 mm',spas12:'Cal. 12'});
 // Provisional gameplay estimates, not measured manufacturer specifications.
-const handlingByWeapon=Object.freeze({service:60,sidearm:62,kyonshang:48,glock17:65,p226:62,usp:58,mp5:70,uzi:52,p90:68,mp7:70,'veil-4':55,'cobre-9':45,'torque-38':55,'rata-9':50,'star-bm':56,'beretta-81':58,'beretta-92fs-22':62,'glock17-22':65,'zabala-12':42,r870:56,ak47:46,'scar-l':66,'five-seven':68,tt33:50,makarov:60,'beretta-950':52,'baby-25':46,ppk:64,'sw-10':60,detective:58,cz82:62,aps:52,cz52:46,ppsh:44,'ruger-57':66});
+const handlingByWeapon=Object.freeze({service:60,sidearm:62,kyonshang:48,glock17:65,p226:62,usp:58,mp5:70,uzi:52,p90:68,mp7:70,'veil-4':55,'cobre-9':45,'torque-38':55,'rata-9':50,'star-bm':56,'beretta-81':58,'beretta-92fs-22':62,'glock17-22':65,'zabala-12':42,r870:56,ak47:46,'scar-l':66,'five-seven':68,tt33:50,makarov:60,'beretta-950':52,'baby-25':46,ppk:64,'sw-10':60,detective:58,cz82:62,aps:52,cz52:46,ppsh:44,'ruger-57':66,ucp:66,cpw:64,m4a1:64,g36c:70,sks:50,vz58:50,spas12:48});
 // Game balance, not ballistics: caliber and weapon profile both affect play.
 // A smaller round always hurts less: .22 < .25 < .32 < 9 × 18 < 9 × 19 < .38.
 export const CALIBER_BALANCE=Object.freeze({
@@ -90,7 +91,16 @@ export const ARMORY=Object.freeze([STANDARD_WEAPON,SECONDARY_WEAPON,STARTER_WEAP
  // Rifles: they reach across the map and through armor, and everybody hears it.
  // NEXO never has one; they come from war zones and army surplus.
  rifle('ak47','AK-47',15,15,51,7),
- rifle('scar-l','FN SCAR-L',15,15,52,7.5)]);
+ rifle('scar-l','FN SCAR-L',15,15,52,7.5),
+ rifle('m4a1','M4A1',20,20,48,7.2),
+ rifle('g36c','HK G36C',20,20,46,6.4),
+ // The SKS is the poor man's rifle: ten rounds fed loose, one at a time.
+ rifle('sks','SKS',10,10,53,7.4,['single']),
+ rifle('vz58','vz. 58',15,15,49,7),
+ // MP7 rounds in a sidearm and in a compact submachine gun.
+ pistol('ucp','HK UCP',15,15,40,4.2),
+ smg('cpw','CPW',24,24,41,4.6),
+ shotgun('spas12','SPAS-12',7,7,74,3.1)]);
 export const STREET_WEAPON_IDS=Object.freeze(['cobre-9','torque-38','rata-9','star-bm','beretta-81','zabala-12','tt33','beretta-950','baby-25','sw-10','detective','cz52']);
 export const isStreetWeapon=id=>STREET_WEAPON_IDS.includes(id);
 const definitions=Object.freeze(Object.fromEntries(ARMORY.map(w=>[w.id,w])));

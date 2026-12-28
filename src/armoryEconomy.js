@@ -20,7 +20,7 @@ export function weaponPrice(id){
 // back as scrap, valued from this fictional reference like any other unit.
 export const STREET_WEAPON_VALUES=Object.freeze({'cobre-9':90,'torque-38':110,'rata-9':180,'star-bm':130,'beretta-81':120,'zabala-12':170,tt33:150,'beretta-950':95,'baby-25':100,'sw-10':160,detective:135,cz52:165});
 // Army surplus and collectors' pieces: worth good money, never on NEXO's shelves.
-export const SURPLUS_WEAPON_VALUES=Object.freeze({ak47:2100,'scar-l':3900,'five-seven':1750,'ruger-57':1450,aps:720,ppsh:980});
+export const SURPLUS_WEAPON_VALUES=Object.freeze({ak47:2100,'scar-l':3900,'five-seven':1750,'ruger-57':1450,aps:720,ppsh:980,ucp:1550,cpw:1900,m4a1:3200,g36c:3400,sks:1300,vz58:1900,spas12:1700});
 export function weaponReferenceValue(id){
  if(typeof id==='string'&&Object.hasOwn(SURPLUS_WEAPON_VALUES,id))return SURPLUS_WEAPON_VALUES[id];
  if(id==='beretta-92fs-22')return WEAPON_PRICES.sidearm;

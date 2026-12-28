@@ -787,8 +787,9 @@ try{
  // The only playable mode is turn-based; retain shared camera/layout coverage.
  await page.locator('#restart').click();
  // Nexo sells used guns and wear now costs damage: the combat checks below
- // measure nominal figures, so the squad fires sound ones from here on.
- await page.evaluate(()=>{const key='tactical-shadowops:economy:v1',wallet=JSON.parse(localStorage.getItem(key));for(const item of wallet.weaponInstances.items)item.condition=100;localStorage.setItem(key,JSON.stringify(wallet));});
+ // measure nominal figures, so the squad fires sound ones from here on, with
+ // the usual spare magazines a crew from before magazines were counted gets.
+ await page.evaluate(()=>{const key='tactical-shadowops:economy:v1',wallet=JSON.parse(localStorage.getItem(key));for(const item of wallet.weaponInstances.items)item.condition=100;delete wallet.magazines;localStorage.setItem(key,JSON.stringify(wallet));});
  await deploy();
  assert.equal(await page.locator('body').getAttribute('data-mode'),'turns');
  assert.equal(await page.locator('#mode-realtime').count(),0);

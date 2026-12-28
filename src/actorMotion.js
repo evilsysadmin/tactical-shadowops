@@ -14,7 +14,7 @@ export function makeActorMotion(){
   // walking pose. The last actual displacement can still render one frame.
   // A distance counter reset is not travel and invalidates the old hold.
   if(!active||!alive||!travelPending||delta<0)previous.movingUntil=-Infinity;
-  if(shooting&&alive)previous.aimUntil=now+.22;
+  if(shooting&&alive)previous.aimUntil=now+.45;
   if(!alive)previous.aimUntil=-Infinity;
   if(crouch!==previous.crouch){previous.crouch=crouch;previous.postureAt=now;}
   previous.stride=stride;

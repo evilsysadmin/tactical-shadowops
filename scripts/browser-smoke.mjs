@@ -1728,7 +1728,8 @@ try{
    assert.ok(await depotClose.evaluate(button=>{
     const dialog=button.closest('dialog');dialog.scrollTop=dialog.scrollHeight;
     const r=button.getBoundingClientRect(),bounds=dialog.getBoundingClientRect();
-    return dialog.scrollTop>0&&dialog.scrollWidth<=dialog.clientWidth&&r.top>=bounds.top&&r.bottom<=bounds.bottom&&button.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+    // Sideways the whole room fits; only the narrow layout needs to scroll.
+    return (innerWidth>600||dialog.scrollTop>0)&&dialog.scrollWidth<=dialog.clientWidth&&r.top>=bounds.top&&r.bottom<=bounds.bottom&&button.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
    }),'depot close stays a visible hit target after scrolling a short viewport');
   }
   await depotClose.click();assert.ok(await stockPage.locator('#squad-stock').isHidden());

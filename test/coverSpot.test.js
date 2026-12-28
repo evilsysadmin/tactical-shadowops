@@ -54,3 +54,10 @@ test('the pointed side is the one taken, round the end of whatever is packed tog
  const g=Object.assign(sim.state.guards[0],{x:1.5,y:3.5});const safe=sim.previewCoverAt(5.2,3.5,[g]);assert.notEqual(safe.x,3.5,'never sent to the side a rival is looking at');
  assert.ok(sim.takeCover(5.2,3.5,[]));for(let i=0;i<160;i++)sim.tick(.05);assert.deepEqual([a.x,a.y],[3.5,3.5]);assert.ok(Math.abs(bracedAngle(a))<.01,'facing the crate');
 });
+
+test('furniture built into a wall offers cover like any other, side included',()=>{
+ const sim=makeSim(['############','#E.........#','#..........#','#...##.....#','#..........#','#.........D#','############'],{mode:'turns',thinWalls:[],vents:[],furniture:[],builtins:[{x:4,y:3,frame:'crate'},{x:5,y:3,frame:'cabinet'}],objectiveTile:{x:10,y:5},exitTile:{x:1,y:1},patrols:[[[9,1]]],security:{sensors:[],terminals:[],computers:[],alarms:[],breakers:[],locks:[]}});
+ const [a,b]=sim.state.agents;Object.assign(a,{x:5.5,y:2.5});Object.assign(b,{x:1.5,y:5.5});sim.state.selected=0;
+ const plan=sim.previewCoverAt(5.2,3.5,[]);assert.deepEqual([plan.ok,plan.x,plan.y],[true,3.5,3.5]);assert.match(coverLabel(plan),/tras la caja/);
+ assert.equal(sim.previewCoverAt(0.5,3.5,[]),null,'a bare wall is still just a wall');
+});

@@ -62,7 +62,7 @@ export const SEARCH_ROUNDS=ENEMY_STARTING_ROUNDS;
 // Every other guard (by roster order) carries a field medkit; an operative
 // carries at most MEDKIT_CAP.
 export const MEDKIT_CAP=3;
-export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===MAP?FURNITURE:[],mode='realtime',civilians=[],vents=map===MAP?BLACK_ENVELOPE.vents:[],security=map===MAP?BLACK_ENVELOPE_SECURITY:null,objectiveTile={x:15,y:2},exitTile={x:1,y:1},patrols=null,openDoors=[],reinforcementStart=null,rescue=null,rescueOnly=false,eliminateAll=false,raid=null,siege=null,encounterTier='professional',encounterSeed=0}={}){
+export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===MAP?FURNITURE:[],mode='realtime',civilians=[],vents=map===MAP?BLACK_ENVELOPE.vents:[],builtins=map===MAP?BLACK_ENVELOPE.builtins:[],security=map===MAP?BLACK_ENVELOPE_SECURITY:null,objectiveTile={x:15,y:2},exitTile={x:1,y:1},patrols=null,openDoors=[],reinforcementStart=null,rescue=null,rescueOnly=false,eliminateAll=false,raid=null,siege=null,encounterTier='professional',encounterSeed=0}={}){
  const h=map.length,w=map[0].length;
  const cell=(x,y)=>map[y]?.[x]??"#";
  const key=(x,y)=>x+","+y;
@@ -427,7 +427,8 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
  function previewCoverAt(x,y,knownGuards=[]){
   if(!turnMode||!canOrderMove()||!Number.isFinite(x)||!Number.isFinite(y))return null;
   const tx=Math.floor(x),ty=Math.floor(y),kind=cell(tx,ty),a=selectedAgent(),threats=knownGuards.filter(g=>state.guards.includes(g)&&g.hp>0);
-  const frameAt=o=>furniture.find(f=>f.x===Math.floor(o.x)&&f.y===Math.floor(o.y))?.frame??(cell(Math.floor(o.x),Math.floor(o.y))==='F'?null:'wall');
+  const builtinAt=(bx,by)=>cell(bx,by)==='#'?builtins.find(f=>f.y===by&&bx>=f.x&&bx<f.x+(f.span||1)):undefined,thing=(bx,by)=>cell(bx,by)==='F'||!!builtinAt(bx,by);
+  const frameAt=o=>furniture.find(f=>f.x===Math.floor(o.x)&&f.y===Math.floor(o.y))?.frame??builtinAt(Math.floor(o.x),Math.floor(o.y))?.frame??(cell(Math.floor(o.x),Math.floor(o.y))==='F'?null:'wall');
   if(kind!=='F'&&kind!=='#'){
    if(!threats.length||doorAt(tx,ty))return null;
    const p=resolveDestination(x,y);if(!p)return null;
@@ -436,27 +437,28 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
    const best=bestCoverSpot(geometry,threats,[{...p,ap:plan.ap}]);
    return best?{ok:true,reason:null,...best,frame:object.wall?'wall':frameAt(object),object}:null;
   }
-  if(kind==='#'&&!threats.length)return null;
-  const object={x:tx+.5,y:ty+.5},frame=kind==='#'?'wall':frameAt(object),options=[];let need=Infinity;
+  // Furniture built into a wall is furniture all the same.
+  const solid=thing(tx,ty);if(!solid&&!threats.length)return null;
+  const object={x:tx+.5,y:ty+.5},frame=frameAt(object),options=[];let need=Infinity;
   // Pointing at one side of it asks for that side, past whatever stands against
   // it, as long as it hides from everyone in view. Its middle leaves the choice.
   const px=x-object.x,py=y-object.y;
-  if(kind==='F'&&Math.max(Math.abs(px),Math.abs(py))>.2){
+  if(Math.max(Math.abs(px),Math.abs(py))>.2){
    const sx=Math.abs(px)>=Math.abs(py)?Math.sign(px):0,sy=sx?0:Math.sign(py);let ox=tx,oy=ty;
-   while(cell(ox+sx,oy+sy)==='F'){ox+=sx;oy+=sy;}
+   while(solid&&thing(ox+sx,oy+sy)){ox+=sx;oy+=sy;}
    const p={x:ox+sx+.5,y:oy+sy+.5},near={x:ox+.5,y:oy+.5},hides=!destinationProtection(geometry,p,threats,Infinity).exposed;
    if(hides&&cell(ox+sx,oy+sy)!=='#'&&!doorAt(ox+sx,oy+sy)&&clearTravel(p,p)){
-    const side={frame,object:near,...bestCoverSpot(geometry,threats,[{...p,ap:0}])};
+    const beside=frameAt(near),side={frame:beside,object:near,...bestCoverSpot(geometry,threats,[{...p,ap:0}])};
     if(dist(a,p)<.3)return {...side,x:a.x,y:a.y,ok:false,reason:'already'};
     const plan=previewMove(p.x,p.y);
     if(plan?.ok&&dist(plan.destination,p)<.05)return {...side,ap:plan.ap,ok:true,reason:null};
-    if(plan?.reason==='budget')return {ok:false,reason:'far',missing:Math.max(1,plan.ap-a.ap),frame,object:near};
+    if(plan?.reason==='budget')return {ok:false,reason:'far',missing:Math.max(1,plan.ap-a.ap),frame:beside,object:near};
    }
   }
   if(dist(a,object)<=1.45)options.push({x:a.x,y:a.y,ap:0});
   // Things standing together shelter as one: the free side may be the neighbour's.
   const mass=[[tx,ty]],tried=new Set();
-  if(kind==='F'&&threats.length)for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]])if(cell(tx+dx,ty+dy)==='F')mass.push([tx+dx,ty+dy]);
+  if(solid&&threats.length)for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]])if(thing(tx+dx,ty+dy))mass.push([tx+dx,ty+dy]);
   for(const [mx,my] of mass)for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]){
    const cx=mx+dx,cy=my+dy,p={x:cx+.5,y:cy+.5},key=cx+','+cy;if(tried.has(key)||cell(cx,cy)==='#'||doorAt(cx,cy)||!clearTravel(p,p))continue;
    // A corner spot is no use when the thing itself is not what protects.
@@ -466,7 +468,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
    else if(plan?.reason==='budget'&&(!threats.length||!destinationProtection(geometry,p,threats,Infinity).exposed))need=Math.min(need,plan.ap);
   }
   const best=bestCoverSpot(geometry,threats,options);
-  if(!best)return kind==='#'?null:{ok:false,reason:need<Infinity?'far':'no-cover',...(need<Infinity?{missing:Math.max(1,need-a.ap)}:{}),frame,object};
+  if(!best)return !solid?null:{ok:false,reason:need<Infinity?'far':'no-cover',...(need<Infinity?{missing:Math.max(1,need-a.ap)}:{}),frame,object};
   return best.ap?{frame,object,...best,ok:true,reason:null}:{frame,object,...best,ok:false,reason:'already'};
  }
  function findCover(knownGuards=[]){

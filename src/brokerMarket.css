@@ -86,7 +86,13 @@
  #broker-market .broker-body{flex:1;min-height:0;display:grid;grid-template-columns:minmax(260px,320px) minmax(0,1fr);gap:22px}
  #broker-market .broker-intro,#broker-market .broker-intro[data-order=true]{display:flex;flex-direction:column;align-items:stretch;gap:12px;margin:0;min-height:0}
  #broker-market .broker-face{width:100%;height:auto;flex:0 1 300px;min-height:110px;object-position:50% 22%}
- #broker-market .broker-order{align-self:auto;transform:rotate(.6deg)}
+ #broker-market .broker-order{align-self:auto;flex:none;transform:rotate(.6deg)}
+ /* With a job on the counter the note always shows whole: the face gives way. */
+ #broker-market .broker-intro[data-order=true]{display:grid;grid-template-columns:112px minmax(0,1fr);grid-auto-rows:min-content;gap:14px 12px;align-content:start;align-items:start}
+ #broker-market .broker-intro[data-order=true] .broker-face{width:112px;height:132px;min-height:0}
+ #broker-market .broker-intro[data-order=true] .broker-greet{font-size:.95rem;line-height:1.3}
+ #broker-market .broker-intro[data-order=true] .broker-trust{gap:3px 8px}
+ #broker-market .broker-intro[data-order=true] .broker-order{grid-column:1/-1}
  #broker-market .broker-columns{min-height:0;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)}
  #broker-market .broker-columns>section{display:flex;flex-direction:column;min-height:0}
  #broker-market .broker-columns .broker-list{flex:1;min-height:0;overflow:hidden;grid-template-columns:repeat(auto-fill,minmax(160px,1fr))}

@@ -134,3 +134,9 @@ Record the authored artistic brief **before** requesting generation. Record the 
 - Context: `art/enemies/<key>_motion.webp`, 3072×2304, sixteen by twelve cells of 192 px: eight headings each of walk, run and the eight stances. One sheet per armed rival.
 - Generator: poses and depth rendered by `scripts/crew-rig`, painted with local ComfyUI, `sd_xl_base_1.0.safetensors` with `controlnet-union-sdxl-promax.safetensors` (depth, .7), image-to-image at denoise .74, seed 7.
 - Outcome: replaces `_crouch_8` for those rivals. The five civilians keep theirs.
+
+## 2026-12-29 — Crew figures with their own faces
+
+- Context: `art/crew/<key>_figure.webp`, eight operatives, 400×700.
+- Generator: local ComfyUI, `sd_xl_base_1.0.safetensors`, image-to-image over the 2026-12-28 figures at denoise .5 with IPAdapter Plus Face (SDXL ViT-H) and each operative's portrait as reference.
+- Outcome: replaces the earlier figures, which did not look like the portraits.

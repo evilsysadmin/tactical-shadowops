@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {mountMainMenu,mainMenuSummary,shouldShowMainMenu,markMainMenuSeen,skipMainMenuOnce,freshStartPending,MENU_SEEN_KEY,FRESH_START_KEY,FRESH_START_TTL} from '../src/mainMenu.js';
+import {keepPlaying,forgetPlaying,PLAYING_KEY,AWAY_AFTER,mountMainMenu,mainMenuSummary,shouldShowMainMenu,markMainMenuSeen,skipMainMenuOnce,freshStartPending,MENU_SEEN_KEY,FRESH_START_KEY,FRESH_START_TTL} from '../src/mainMenu.js';
 import {ECONOMY_KEY,STARTING_CREDITS,quoteStoredCompanyHire,signStoredCompanyHire} from '../src/economy.js';
 const store=(entries={})=>{const m=new Map(Object.entries(entries));return {getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,String(v)),removeItem:k=>m.delete(k),map:m};};
 test('a brand-new squad has no progress; a played one summarises funds, renown and operations',()=>{
@@ -35,7 +35,7 @@ test('opening or reloading shows the title screen; in-game navigation does not',
  const session=store();
  for(const source of ['url','form','session','history'])assert.equal(shouldShowMainMenu(source,session),false,source);
  assert.equal(shouldShowMainMenu('fresh',session),true);
- assert.equal(shouldShowMainMenu('reload',session),true,'F5 is starting the game again');
+ assert.equal(shouldShowMainMenu('reload',session),true,'a tab that has not played yet');
  assert.equal(shouldShowMainMenu('reload',session),true,'continuing once does not hide it for the tab');
  skipMainMenuOnce(session);
  assert.equal(shouldShowMainMenu('reload',session),false,'a programmatic reload skips it once');
@@ -44,6 +44,19 @@ test('opening or reloading shows the title screen; in-game navigation does not',
  assert.equal(shouldShowMainMenu('fresh',session),false,'automation can suppress it');
  skipMainMenuOnce(session);assert.equal(session.map.get(MENU_SEEN_KEY),'seen');
  assert.equal(shouldShowMainMenu('fresh',{getItem(){throw Error('blocked');}}),true,'storage failure still offers the menu');
+});
+test('reloading while playing goes straight on; a long absence or an ended session says hello',()=>{
+ const now=1e9,session=store({[PLAYING_KEY]:String(now-60000)});
+ for(const source of ['reload','fresh'])assert.equal(shouldShowMainMenu(source,session,now),false,source);
+ assert.equal(shouldShowMainMenu('reload',session,now+AWAY_AFTER),true);
+ forgetPlaying(session);assert.equal(shouldShowMainMenu('fresh',session,now),true);
+});
+test('only playing keeps the mark fresh: not a hidden tab, the title screen or a return after hours',()=>{
+ let at=1e9,title=null;const session=store(),on={},doc={hidden:false,getElementById:()=>title,addEventListener:(k,f)=>{on[k]=f;}},win={setInterval(f){on.tick=f;},addEventListener:(k,f)=>{on[k]=f;}};
+ title={};keepPlaying(session,{doc,win,now:()=>at});assert.equal(session.map.has(PLAYING_KEY),false);
+ title=null;on.tick();assert.equal(session.map.get(PLAYING_KEY),String(at));
+ doc.hidden=true;at+=AWAY_AFTER+1;on.tick();doc.hidden=false;on.visibilitychange();on.tick();on.beforeunload();
+ assert.equal(shouldShowMainMenu('reload',session,at),true);
 });
 test('a fresh-start mark is honoured only while recent',()=>{
  const now=1e9;

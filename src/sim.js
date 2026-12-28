@@ -5,7 +5,7 @@ import {transferRecoveredPlan} from './carriedLootTransfer.js';
 import {bodyLootObjects,bodyLootChoices,bodyLootPartition,lootEntries,bodyConsumablePlan} from './bodyLootSelection.js';
 import {carriedLoot} from './carriedLoot.js';
 import {pickupLoad,carriedLoad} from './carriedLoad.js';
-import {enemyWeaponModel,enemyGameDamage} from './enemyGameDamage.js';
+import {enemyWeaponModel,enemyGameDamage,LONG_SHOT} from './enemyGameDamage.js';
 import {crewWording} from './crewWording.js';
 import {discardLootPlan} from './carriedLootDiscard.js';
 import {carriedAccessoryPlan,carriedWeaponPlan,restoreStowedPlan} from './carriedLootUse.js';
@@ -190,7 +190,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   if(!turnMode||state.turn.stage!=='enemy'||state.phase!=='active')return;
   for(const a of state.agents){
    if(!a.overwatch||a.hp<=0||a.loadout.magazine<=0)continue;
-   const g=state.guards.filter(g=>g.hp>0&&dist(a,g)<=weaponRange(a)&&clearSight(a,g)).sort((x,y)=>dist(a,x)-dist(a,y))[0];
+   const g=state.guards.filter(g=>g.hp>0&&dist(a,g)<=weaponRange(a)+LONG_SHOT&&clearSight(a,g)).sort((x,y)=>dist(a,x)-dist(a,y))[0];
    if(!g)continue;
    a.overwatch=false;fire(a,g,false,true);notify(a.name+': disparo de reacción.'+(guardDisrupted(g,state.turn.round)?' Enemigo desestabilizado esta fase.':''));
   }
@@ -1367,7 +1367,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   const a=state.agents[index],camera=state.security.sensors.find(s=>s.id===id);
   if(!camera)return null;
   const ap=AP_COST.shot,weapon=a&&activeWeapon(a.loadout),distance=a?dist(a,camera):Infinity;
-  const reason=!camera.active?'disabled':!turnMode?'mode':!ready()?'phase':!a||a.hp<=0||!weapon?'inactive':a.hack?'busy':weaponJammed(a.loadout)?'jammed':a.loadout.magazine<1?(a.loadout.reserve>0?'ammo':'dry'):distance>weaponRange(a)?'range':!clearSight(a,camera)?'blocked':a.overwatch&&a.loadout.magazine<=1?'reserved':a.ap<ap?'budget':null;
+  const reason=!camera.active?'disabled':!turnMode?'mode':!ready()?'phase':!a||a.hp<=0||!weapon?'inactive':a.hack?'busy':weaponJammed(a.loadout)?'jammed':a.loadout.magazine<1?(a.loadout.reserve>0?'ammo':'dry'):!clearSight(a,camera)?'blocked':a.overwatch&&a.loadout.magazine<=1?'reserved':a.ap<ap?'budget':null;
   return {ok:reason===null,reason,target:id,ap,rounds:1,distance};
  }
  function shootCamera(index,id){
@@ -1577,11 +1577,12 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
  }
  // An engaged guard that sees an operative out of its weapon's reach walks
  // toward it until it has a shot; the route stops at the first tile in range.
+ const guardReach=g=>guardFireRange(g)+(turnMode?LONG_SHOT:0);
  function closingTarget(g,candidates){
   return candidates.filter(a=>a.hp>0&&a.hidden==null&&sees(g,a)&&clearSight(g,a)).sort((x,y)=>dist(g,x)-dist(g,y))[0]??null;
  }
  function closingRoute(g,target){
-  const route=path(g,{x:target.x,y:target.y})||[],range=guardFireRange(g)-.2;
+  const route=path(g,{x:target.x,y:target.y})||[],range=guardReach(g)-.2;
   const stop=route.findIndex(p=>dist(p,target)<=range&&clearSight(p,target));
   return stop<0?route.slice(0,-1):route.slice(0,stop+1);
  }
@@ -1680,7 +1681,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
     if(g.route.length){move(g,(GUARD_TACTICS.speed)*paceFactor(g)*(g.tacticalStep==='charge'?1.5:g.tacticalStep==='flank'?FLANK.pace:g.tacticalStep==='dive'?DIVE.pace:1),dt);if(g.route.length)continue;}
     g.tacticalStep=null;
    }
-   if(g.engaged){const candidates=state.rescue?.released&&state.rescue.hp>0?[...state.agents,state.rescue]:state.agents;const target=chooseGuardTarget({...geometry,sight:clearSight},g,candidates,{range:guardFireRange(g),turnBased:turnMode,escort:state.rescue});if(target){g.mode="combat";g.route=[];g.lastSeen={x:target.x,y:target.y};
+   if(g.engaged){const candidates=state.rescue?.released&&state.rescue.hp>0?[...state.agents,state.rescue]:state.agents;const target=chooseGuardTarget({...geometry,sight:clearSight},g,candidates,{range:guardReach(g),turnBased:turnMode,escort:state.rescue});if(target){g.mode="combat";g.route=[];g.lastSeen={x:target.x,y:target.y};
     if(turnMode&&g.tacticalRound!==state.turn.round&&g.cooldown===0){
      g.tacticalRound=state.turn.round;
      const shaken=guardShaken(g,state.guards,o=>inView(g,o,BODY_SIGHT)&&clearSight(g,o));
@@ -1691,19 +1692,19 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
       continue;
      }
      const blocked=p=>[...candidates,...state.guards].some(o=>o!==g&&o.hp>0&&dist(o,p)<.6);
-     const flank=mayFlank(g,state.turn.round)&&!shaken&&!guardDisrupted(g,state.turn.round)&&g.hp>FLANK.hp?flankRoute({...geometry,sight:clearSight},g,target,p=>path(g,p),{range:guardFireRange(g),occupied:blocked}):null;
+     const flank=mayFlank(g,state.turn.round)&&!shaken&&!guardDisrupted(g,state.turn.round)&&g.hp>FLANK.hp?flankRoute({...geometry,sight:clearSight},g,target,p=>path(g,p),{range:guardReach(g),occupied:blocked}):null;
      if(flank){
       const again=g.flank&&state.turn.round-g.flank.round===1;
       if(!again&&state.agents.some(a=>a.hp>0&&clearSight(a,g)))notify((g.profile?.name??'Un rival')+' no dispara: os está buscando el costado.');
       g.flank={round:state.turn.round,walks:again?g.flank.walks+1:1,done:flank.done};g.tacticalStep='flank';g.route=flank.route;g.cooldown=ENEMY_SECONDS+1;
       move(g,GUARD_TACTICS.speed*paceFactor(g)*FLANK.pace,dt);continue;
      }
-     const dive=mayDive(g,state.turn.round)&&!guardDisrupted(g,state.turn.round)?diveRoute({...geometry,sight:clearSight},g,target,p=>path(g,p),{range:guardFireRange(g),occupied:blocked}):null;
+     const dive=mayDive(g,state.turn.round)&&!guardDisrupted(g,state.turn.round)?diveRoute({...geometry,sight:clearSight},g,target,p=>path(g,p),{range:guardReach(g),occupied:blocked}):null;
      if(dive){
       g.dive=state.turn.round;g.diving=!dive.done;g.tacticalStep='dive';g.route=dive.route;
       move(g,GUARD_TACTICS.speed*paceFactor(g)*DIVE.pace,dt);continue;
      }
-     const step=guardDisrupted(g,state.turn.round)?null:chooseGuardStep({...geometry,sight:clearSight},g,target,{range:guardFireRange(g),knownThreats:state.agents.filter(a=>sees(g,a)),shaken,maxStep:Math.min(GUARD_TACTICS.maxStep,Math.max(0,(state.turn.remaining-dt)*GUARD_TACTICS.speed*paceFactor(g))),occupied:p=>[...candidates,...state.guards].some(o=>o!==g&&o.hp>0&&dist(o,p)<.6)});
+     const step=guardDisrupted(g,state.turn.round)?null:chooseGuardStep({...geometry,sight:clearSight},g,target,{range:guardReach(g),knownThreats:state.agents.filter(a=>sees(g,a)),shaken,maxStep:Math.min(GUARD_TACTICS.maxStep,Math.max(0,(state.turn.remaining-dt)*GUARD_TACTICS.speed*paceFactor(g))),occupied:p=>[...candidates,...state.guards].some(o=>o!==g&&o.hp>0&&dist(o,p)<.6)});
      const rush=charges(g)&&!guardDisrupted(g,state.turn.round)?chargeRoute(g,target,path(g,{x:target.x,y:target.y}),{occupied:p=>[...candidates,...state.guards].some(o=>o!==g&&o.hp>0&&dist(o,p)<.6)}):null;
      if(rush){g.tacticalStep='charge';g.route=rush;move(g,(GUARD_TACTICS.speed)*paceFactor(g)*1.5,dt);continue;}
      if(step){g.tacticalStep=step.kind;g.route=[{x:step.x,y:step.y}];move(g,(GUARD_TACTICS.speed)*paceFactor(g),dt);continue;}
@@ -1711,7 +1712,10 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
     }
     g.angle=Math.atan2(target.y-g.y,target.x-g.x);if(g.cooldown===0){fire(g,target,true);if(turnMode)g.cooldown=ENEMY_SECONDS+1;}if(state.phase==="failed")return;continue;}
     // In sight but beyond its weapon: close in rather than let go.
-    const far=closingTarget(g,candidates);if(far){g.mode="combat";g.lastSeen={x:far.x,y:far.y};if(turnMode&&breakDown(g,far,guardShaken(g,state.guards,o=>inView(g,o,BODY_SIGHT)&&clearSight(g,o)),dt))continue;g.angle=Math.atan2(far.y-g.y,far.x-g.x);if(!g.route.length)g.route=closingRoute(g,far);move(g,(GUARD_TACTICS.speed)*paceFactor(g),dt);continue;}
+    const far=closingTarget(g,candidates);if(far){g.mode="combat";g.lastSeen={x:far.x,y:far.y};if(turnMode&&breakDown(g,far,guardShaken(g,state.guards,o=>inView(g,o,BODY_SIGHT)&&clearSight(g,o)),dt))continue;g.angle=Math.atan2(far.y-g.y,far.x-g.x);if(!g.route.length)g.route=closingRoute(g,far);move(g,(GUARD_TACTICS.speed)*paceFactor(g),dt);
+     // Out of time to get closer: a long shot at whoever is in plain sight.
+     if(turnMode&&g.cooldown===0&&state.turn.remaining<=.25&&clearSight(g,far)){g.angle=Math.atan2(far.y-g.y,far.x-g.x);g.route=[];fire(g,far,true);g.cooldown=ENEMY_SECONDS+1;if(state.phase==='failed')return;}
+     continue;}
     g.engaged=false;g.haltWarning=false;g.mode="suspect";}
    // A guard that spots a downed colleague registers it even if it also sees an
    // operative (e.g. one dragging the body); with a live alarm panel it raises the

@@ -21,5 +21,5 @@ export function dashedArcs(radius,dash=7,gap=6){
 // far it reaches, in tiles.
 export function guardReachLabel(guard){
  const model=enemyWeaponModel(guard);if(!model)return '';
- return model.name+' · '+String(+enemyEffectiveRange(guard).toFixed(1)).replace('.',',')+' cas.'+(armorOf(guard)?' · '+armorOf(guard).name:'');
+ return model.name+' · óptimo '+String(+enemyEffectiveRange(guard).toFixed(1)).replace('.',',')+' cas.'+(armorOf(guard)?' · '+armorOf(guard).name:'');
 }

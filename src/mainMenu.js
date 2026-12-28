@@ -1,7 +1,6 @@
 import {readEconomy,STARTING_CREDITS} from './economy.js';
-// Title screen shown when the player opens Tactical from scratch: continue
-// the current squad, or wipe it and start a new game. In-game navigation,
-// reloads and back/forward go straight to the game.
+// Title screen for coming back to Tactical: a new tab, an expired session or a
+// long absence. Continue the current squad, or wipe it and start a new game.
 export const MENU_SEEN_KEY='tactical-shadowops.main-menu.v1';
 export const FRESH_START_KEY='tactical-shadowops.fresh-start.v1';
 export const FRESH_START_TTL=600000;
@@ -23,16 +22,29 @@ export function mainMenuSummary(storage,{scenarioTitle=id=>id}={}){
  return {hasProgress:operations>0||mission!==null||prepared,operations,balance:Number.isFinite(wallet?.balance)?wallet.balance:null,
   reputation:Number.isFinite(wallet?.mercenary?.reputation)?wallet.mercenary.reputation:0,mission};
 }
-// Opening or reloading Tactical is starting the game: show the title screen.
+// Reloading while playing (F5, a new version) goes straight on; the mark says
+// when this tab was last being played.
 // In-game navigation (URL, gate form, sessionStorage handoff) and
 // back/forward go straight on. MENU_SEEN_KEY='seen' suppresses it for the
 // tab (automation); 'once' suppresses only the next load (programmatic reloads).
-export function shouldShowMainMenu(source,session){
+export const PLAYING_KEY='tactical-shadowops.playing.v1';
+export const AWAY_AFTER=30*60000;
+const lastPlayed=session=>{try{const at=Number(session?.getItem(PLAYING_KEY));return at>0?at:null;}catch{return null;}};
+export const awayTooLong=(session,now=Date.now())=>{const at=lastPlayed(session);return at===null||now<at||now-at>AWAY_AFTER;};
+export const forgetPlaying=session=>{try{session?.removeItem(PLAYING_KEY);}catch{}};
+export function keepPlaying(session,{doc=document,win=window,now=()=>Date.now()}={}){
+ let gone=false;
+ const mark=()=>{if(gone||doc.hidden||doc.getElementById('main-menu'))return;try{session?.setItem(PLAYING_KEY,String(now()));}catch{}};
+ // Back after a long time: the mark stays old, so the next load says hello.
+ doc.addEventListener('visibilitychange',()=>{if(!doc.hidden){gone=lastPlayed(session)!==null&&awayTooLong(session,now());mark();}});
+ win.setInterval(mark,30000);win.addEventListener('beforeunload',mark);mark();
+}
+export function shouldShowMainMenu(source,session,now=Date.now()){
  if(source!=='fresh'&&source!=='reload')return false;
  try{
   const mark=session?.getItem(MENU_SEEN_KEY);
   if(mark==='once')session.removeItem(MENU_SEEN_KEY);
-  return mark!=='seen'&&mark!=='once';
+  return mark!=='seen'&&mark!=='once'&&(mark==='show'||awayTooLong(session,now));
  }catch{return true;}
 }
 export function skipMainMenuOnce(session){try{if(session?.getItem(MENU_SEEN_KEY)!=='seen')session?.setItem(MENU_SEEN_KEY,'once');}catch{}}

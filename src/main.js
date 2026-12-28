@@ -171,6 +171,10 @@ import {loadSquadArt,squadPose,squadWeapon,squadArtKey,portraitUrl} from './squa
 import {loadDirectionalWalk,directionalWalkPose} from './directionalWalk.js';
 import {loadDirectionalAim,directionalAimPose,weaponPoseClass} from './directionalAim.js';
 import {encounterTier,encounterSeed} from './encounterTier.js';
+import {drawCompanyPlate,drawCall} from './companyPlate.js';
+import './companyPlate.css';
+import {mountLoadingCurtains} from './loadingCurtain.js';
+import './loadingCurtain.css';
 import {siteCivilians,pocketedCash} from './civilians.js';
 import {rivalLabel} from './enemyRanks.js';
 import {rivalLow} from './rivalStance.js';
@@ -195,7 +199,7 @@ import {fameElement,isBrute} from './companyFame.js';
 import {crewWording} from './crewWording.js';
 import {freeOperationLock,freeOperationLockLabel} from './scenarioAccess.js';
 import {takeLaunchParams,launchUrl,rememberLaunch,goToUrl,navigateWithParams,launchSource} from './launchParams.js';
-import {mountMainMenu,mainMenuSummary,shouldShowMainMenu,skipMainMenuOnce,FRESH_START_KEY,MAIN_MENU_ART} from './mainMenu.js';
+import {mountMainMenu,mainMenuSummary,shouldShowMainMenu,skipMainMenuOnce,keepPlaying,FRESH_START_KEY,MAIN_MENU_ART} from './mainMenu.js';
 // Interface copy names the crew actually deployed against (see crewWording).
 function crew(text){return crewWording(text,sim?.state?.guards);}
 const S=48;
@@ -763,7 +767,7 @@ function updateAttackPreview(index){
  const node=el('move-preview');node.hidden=false;node.dataset.affordable=String(p.ok);
  const reason=attackBlockLabel(p.reason);
  const cover={none:'Sin cobertura',partial:'Cobertura parcial · menor probabilidad de impacto',full:'Cobertura total'}[p.cover];
- node.textContent=(p.ok?'Ataque':'Ataque no disponible · '+reason)+' · '+p.ap+' AP · '+squares(p.distance)+' · '+cover+' · '+(p.ok?(isUnidentifiedSlot(sim.selection()[0]?.loadout?.slots?.[sim.selection()[0]?.loadout?.activeSlot])?'Resultado desconocido':p.hitChance+'% acierto · Hasta '+p.damage+' daño si acierta'+(p.armor?' · '+p.armor+': '+p.torsoDamage+' en el torso':'')+(p.wear?' · Arma gastada: −'+p.wear.hit+' acierto, encasquilla '+String(p.wear.jam).replace('.',',')+' %':'')+(p.kick?' · Retroceso del tiro anterior: −'+p.kick+' acierto':'')+(p.knockdown?' · A quemarropa: lo tumba':'')+roundNote(sim.selection()[0]))+' · '+(p.available-p.ap)+' AP restantes':reason)+(rivalLabel(sim.state.guards[attackPreview?.index])?' · '+rivalLabel(sim.state.guards[attackPreview.index]):'');
+ node.textContent=(p.ok?'Ataque':'Ataque no disponible · '+reason)+' · '+p.ap+' AP · '+squares(p.distance)+' · '+cover+' · '+(p.ok?(isUnidentifiedSlot(sim.selection()[0]?.loadout?.slots?.[sim.selection()[0]?.loadout?.activeSlot])?'Resultado desconocido':p.hitChance+'% acierto · Hasta '+p.damage+' daño si acierta'+(p.armor?' · '+p.armor+': '+p.torsoDamage+' en el torso':'')+(p.distance>p.optimal+.25?' · Pasado el alcance óptimo ('+String(p.optimal).replace('.',',')+' cas.)':'')+(p.wear?' · Arma gastada: −'+p.wear.hit+' acierto, encasquilla '+String(p.wear.jam).replace('.',',')+' %':'')+(p.kick?' · Retroceso del tiro anterior: −'+p.kick+' acierto':'')+(p.knockdown?' · A quemarropa: lo tumba':'')+roundNote(sim.selection()[0]))+' · '+(p.available-p.ap)+' AP restantes':reason)+(rivalLabel(sim.state.guards[attackPreview?.index])?' · '+rivalLabel(sim.state.guards[attackPreview.index]):'');
  if(p.brawl)node.textContent+=' · T: golpear '+p.brawl.chance+' % · '+brawlText(p.brawl)+' · '+p.brawl.ap+' AP';
  else if(p.strikeAp)node.textContent+=' · T: derribo '+(p.strikeChance===null?'':p.strikeChance+' % · ')+p.strikeAp+' AP';
  if(guardPinned(sim.state.guards[index],sim.state.turn.round)||guardPinned(sim.state.guards[index],sim.state.turn.round+1))node.textContent+=' · Clavado: dispara mucho peor esta fase';
@@ -1145,9 +1149,9 @@ function renderJammerLogistics(wallet){
 function refreshMercenaryHub(wallet){
  const board=mercenaryBoard(campaignRecord,wallet),offers=sideJobOffers(wallet),rep=wallet.mercenary?.reputation??0,advance=wallet.mercenaryFinance?.advance;
  const status='Fondos: '+wallet.balance+' CR · Reputación: '+rep+'/100'+(wallet.mercenaryFinance?.debt?' · Deuda: '+wallet.mercenaryFinance.debt+' CR':'')+(isBrute(wallet.mercenary?.conduct)?' · Fama: unos brutos':'');
- el('hub-company-status').textContent=status;
- const recommendation=recommendedSideJob(wallet),recommendationText=el('hideout-recommendation-text');
- recommendationText.textContent=advance?'Hay un anticipo pendiente. Consulta los encargos para continuar.':recommendation?recommendation.client+' · '+recommendation.title+' · '+recommendation.pay+' CR. '+recommendation.brief:'No quedan encargos disponibles por ahora.';
+ drawCompanyPlate(el('hub-company-status'),{status,balance:wallet.balance,reputation:rep,debt:wallet.mercenaryFinance?.debt,brute:isBrute(wallet.mercenary?.conduct)});
+ const recommendation=recommendedSideJob(wallet);
+ drawCall(el('hideout-recommendation-text'),{job:recommendation,advance});
  el('hideout-recommendation-action').hidden=!recommendation&&!advance;
  const chapter=el('hub-chapter'),chapterList=el('hub-chapter-progress');
  const label=board.kind==='main'?'CAPÍTULO '+String(board.stage+1).padStart(2,'0')+' / '+String(CAMPAIGN_STAGES.length).padStart(2,'0')+' · '+board.title:board.kind==='followup'?'EPÍLOGO · '+board.title:board.kind==='decision'?'DECISIÓN PENDIENTE':'EXPEDIENTE CERRADO';
@@ -1748,6 +1752,7 @@ function benchKitOptions(){
   photo:index=>portraitCopy(sim.state.agents[index])};
 }
 function refreshMaintenanceStock(){renderSquadStock(el('stock-list'),readEconomy(deploymentStorage()),captureDeployment(sim),{rackStorage:deploymentStorage(),kit:benchKitOptions(),magazine:(action,target,price)=>{if(!briefing||!el('squad-stock').open||!sim.canConfigureArmory())return false;const result=changeMagazines(deploymentStorage(),action,target,price);tone(result.accepted?300:125);refreshMaintenanceStock();renderEconomyBalance();sync();return result.accepted;},sell:(serial,refund)=>{if(!briefing||!el('squad-stock').open||!sim.canConfigureArmory())return;const result=sellWeaponUnit(deploymentStorage(),serial,refund,captureDeployment(sim));if(!result.accepted)window.alert(result.reason==='stale'?'La oferta ha cambiado. Revisa el nuevo precio.':'No se pudo vender el arma. Comprueba que no esté asignada.');refreshMaintenanceStock();renderEconomyBalance();sync();return result.accepted;},savedChoices:readDeployment(deploymentStorage()),convertCaliber:(serial,model)=>{if(!briefing||!el('squad-stock').open)return;const result=convertEquipmentCaliber(deploymentStorage(),serial,model,captureDeployment(sim));if(!result.accepted)window.alert(result.reason==='funds'?'Fondos insuficientes para la conversión.':'No se pudo convertir el arma. Revisa que esté libre y analizada.');refreshMaintenanceStock();renderEconomyBalance();sync();return result.accepted;},upgrade:(serial,id,expectedTraits)=>{if(!briefing||!el('squad-stock').open)return;const result=upgradeEquipmentUnit(deploymentStorage(),serial,id,expectedTraits);if(!result.accepted)window.alert(result.reason==='funds'?'Fondos insuficientes para el trabajo de taller.':'No se pudo hacer el trabajo de taller.');refreshMaintenanceStock();renderEconomyBalance();sync();return result.accepted;},mark:(serial,next,expected)=>{if(!briefing||!el('squad-stock').open)return;const storage=deploymentStorage();const named=next.nickname.trim()===expected.nickname||renameEquipmentUnit(storage,serial,next.nickname,expected.nickname).accepted;const tagged=next.tag===expected.tag||tagEquipmentUnit(storage,serial,next.tag,expected.tag).accepted;if(!named||!tagged)window.alert('No se pudo guardar el alias o la marca. Comprueba el ejemplar y el texto.');refreshMaintenanceStock();renderEconomyBalance();sync();},identify:(serial,cost)=>{if(!briefing||!el('squad-stock').open)return;const result=identifyEquipmentUnit(deploymentStorage(),serial,cost);if(!result.accepted)window.alert('No se pudo identificar el arma. Comprueba los fondos y el estado del equipo.');refreshMaintenanceStock();renderEconomyBalance();sync();return result.accepted;},repairShops:REPAIR_SHOPS.map(s=>s.id).filter(id=>repairShopKnown(readEconomy(deploymentStorage()),id)),maintain:serial=>{if(!briefing||!el('squad-stock').open)return;const storage=deploymentStorage(),model=readEconomy(storage).weaponInstances?.items.find(i=>i.serial===serial)?.model;openRepairDialog({serial,name:'Reparar '+(weaponDefinition(model)?.name??'arma')+' #'+serial,getWallet:()=>readEconomy(storage),gunsmith:()=>crewGunsmith(storage),known:id=>repairShopKnown(readEconomy(storage),id),portrait:id=>['chata','bastian'].includes(id)?(import.meta.env.BASE_URL||'/')+'art/brokers/'+id+'.webp':null,repair:(...args)=>{const result=maintainEquipmentUnit(storage,...args);refreshMaintenanceStock();renderEconomyBalance();sync();return result;}});}});}
+mountLoadingCurtains({'squad-stock':'Almacén','fixer-market':'Mercado negro','broker-market':'Mercado negro','operative-dossier':'Escuadra'});
 function openStock(){const dialog=el('squad-stock');if(!briefing||dialog.open||el('operative-dossier').open||el('fixer-market').open)return;clearPreview();refreshMaintenanceStock();dialog.showModal();}
 for(const id of ['open-stock-selection','open-stock-briefing'])el(id).onclick=openStock;
 // New game: wipe this squad's progress (keeping audio preferences), mark the
@@ -1780,6 +1785,7 @@ if(shouldShowMainMenu(launchSource(),sessionStorage))setTimeout(()=>{
  mountMainMenu(document,{summary:mainMenuSummary(deploymentStorage(),{scenarioTitle:id=>scenarioById(id)?.title}),art:MAIN_MENU_ART,
   onNewGame:startNewGame});
 },0);
+setTimeout(()=>keepPlaying(sessionStorage),50);
 const missionDetails=el('mobile-mission-details'),missionIntel=el('mission-phase').parentElement;
 function setMissionDetails(open){missionIntel.dataset.details=String(open);missionDetails.setAttribute('aria-expanded',String(open));}
 missionDetails.addEventListener('click',()=>setMissionDetails(missionDetails.getAttribute('aria-expanded')!=='true'));

@@ -1,6 +1,7 @@
 // Curated newest-first journal. Add a stable ID for each player-facing PR.
 // Reuse the ID only for the same change; never copy raw commit messages.
 export const PLAYER_RELEASE_JOURNAL=Object.freeze([
+ {id:'wide-map',kind:'improvement',text:'En pantallas anchas el mapa ocupa todo el hueco junto a los retratos y sigue a quien tengas elegido. El botón de encuadre alterna con el plano entero.'},
  {id:'weapon-recoil',kind:'new',text:'Cada arma tiene su retroceso. Encadenar tiros en el mismo turno con una que pega fuerte, como la Tokarev, cuesta puntería.'},
  {id:'crew-motion-all',kind:'improvement',text:'Los mercenarios que contratas también corren, se agachan, apuntan y disparan con sus propios dibujos.'},
  {id:'landscape-screens',kind:'improvement',text:'Con el móvil en horizontal, guarida, mercado, operaciones, briefing, enfermería, personal e informe caben en una sola pantalla.'},
@@ -12,5 +13,4 @@ export const PLAYER_RELEASE_JOURNAL=Object.freeze([
  {id:'crate-boards',kind:'improvement',text:'Al sacar un arma del cajón de reserva queda sobre la madera, con sus notas a tiza, también si aún está sin analizar.'},
  {id:'cover-side',kind:'fix',text:'Al cubrirte tras una caja o un mueble, el lado que señalas es el lado donde te pones, aunque haya otra caja pegada.'},
  {id:'open-magazines',kind:'improvement',text:'Antes de desplegar ves cada cargador abierto con sus balas: toca una para sacarla o una caja para llenarlo. El encargo es ahora una nota del cliente.'},
- {id:'rivals-in-cover',kind:'improvement',text:'Los rivales se agachan de verdad cuando algo los cubre o les clavas en su sitio, y quien se rinde o se esconde se queda de rodillas.'},
 ]);

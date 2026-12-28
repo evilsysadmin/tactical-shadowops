@@ -7,7 +7,8 @@ const RECOIL=Object.freeze({'cobre-9':14,'beretta-92fs-22':8,'glock17-22':8,
  'five-seven':28,'ruger-57':26,p90:16,ucp:26,mp7:18,cpw:24,
  m4a1:34,'scar-l':32,g36c:38,ak47:60,vz58:56,sks:48,'zabala-12':94,r870:80,spas12:70});
 export const AVERAGE_RECOIL=40;
-export const recoilOf=id=>Object.hasOwn(RECOIL,id)?RECOIL[id]:AVERAGE_RECOIL;
+export const hasOwnRecoil=id=>Object.hasOwn(RECOIL,id);
+export const recoilOf=id=>hasOwnRecoil(id)?RECOIL[id]:AVERAGE_RECOIL;
 // How a gun sits in the hand, less what its kick takes away.
 export const handlingWithRecoil=(grip,recoil)=>Math.max(5,Math.min(95,Math.round(grip-(recoil-AVERAGE_RECOIL)*.35)));
 // Every attack after the first in one turn starts before the sights are back.

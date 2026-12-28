@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {MAP,makeSim} from '../src/sim.js';
 import {ARMORY,configureWeapon,weaponDefinition} from '../src/loadout.js';
-import {KICK,kickPenalty,recoilWords} from '../src/recoil.js';
+import {KICK,hasOwnRecoil,kickPenalty,recoilWords} from '../src/recoil.js';
 const setup=model=>{const s=makeSim(MAP,{mode:'turns'});s.state.combatRollSeed=11848;const a=s.state.agents[0],g=s.state.guards[0];assert.ok(configureWeapon(a.loadout,'primary',model));Object.assign(a,{x:2.5,y:4.5,ap:12,apMax:12});Object.assign(g,{hp:900});return {s,a,g};};
 const settle=s=>{for(let i=0;i<20&&s.state.turn.stage!=='player';i++)s.tick(.1);};
 test('a gun that kicks sits worse in the hand: the Tokarev is a handful, a .22 is not',()=>{
@@ -25,3 +25,4 @@ test('the sights are back next turn, and a saved mission remembers the last shot
  const again=makeSim(MAP,{mode:'turns'});assert.notEqual(again.restore(JSON.parse(JSON.stringify(s.snapshot()))),false);assert.equal(again.previewAttack(0).kick,kick);
  s.state.turn.round++;assert.equal(s.previewAttack(0).kick,undefined);assert.equal(a.kickShots,1);
 });
+test('no gun is left without its own recoil',()=>{assert.deepEqual(ARMORY.filter(w=>!hasOwnRecoil(w.id)).map(w=>w.id),[]);});

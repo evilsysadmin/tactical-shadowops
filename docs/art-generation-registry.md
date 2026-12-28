@@ -122,6 +122,13 @@ Record the authored artistic brief **before** requesting generation. Record the 
 - Context: the same three sheets for brick, bruma, lince, lumen, marea and sable, replacing their `_idle_8`, `_walk_8x4` and `_crouch_8`.
 - Generator: `scripts/crew-rig`, as for Vega and Echo.
 
+## 2026-12-28 — Twenty-eight handguns and four cartridges
+
+- Context: `art/weapons/generated/<id>.webp` and `art/weapons/rack/<id>-rack-v1.webp` for mustang-380, bersa-380, beretta-84, m1911, p220, glock21, python-357, gp100, sw-19, sw-29, redhawk, deagle-44, p38, luger, hipower, mark-2, c96, webley, saa, fn1910, astra-600, sw-36, glock19, p320, hk45, cz75, p22 and lcp-380, and their cells in `art/enemies/held-weapons.webp`.
+- Generator: local ComfyUI, `sd_xl_base_1.0.safetensors`, image-to-image from flat silhouettes on a blue backdrop at denoise .58.
+- Outcome: the weapon drawings live in `public-remote/` and are served only from the bucket; the package keeps its 299-file limit.
+- Context: `art/calibers/380acp|45acp|357mag|44mag.webp`, drawn by script at the scale of the other cartridges.
+
 ## 2026-12-28 — The 19 armed rivals in motion
 
 - Context: `art/enemies/<key>_motion.webp`, 3072×2304, sixteen by twelve cells of 192 px: eight headings each of walk, run and the eight stances. One sheet per armed rival.

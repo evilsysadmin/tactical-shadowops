@@ -17,7 +17,7 @@ export const AMMO_QUALITIES=Object.freeze([
 // Rounds in one box: the unit NEXO trades. The warehouse counts rounds.
 export const AMMO_BOX_ROUNDS=20;
 export const AMMO_CALIBERS=Object.freeze({
- '.22 LR':'22lr','.25 ACP':'25acp','.32 ACP':'32acp','.38 Special':'38spl',
+ '.22 LR':'22lr','.25 ACP':'25acp','.32 ACP':'32acp','.380 ACP':'380acp','.38 Special':'38spl','.45 ACP':'45acp','.357 Magnum':'357mag','.44 Magnum':'44mag',
  '9 × 19 mm':'9mm','5,7 × 28 mm':'57x28','4,6 × 30 mm':'46x30','5,56 × 45 mm':'556x45','7,62 × 39 mm':'762x39','Cal. 12':'12ga','9 × 18 mm':'9x18','7,62 × 25 mm':'762x25'
 });
 const qualities=Object.freeze(Object.fromEntries(AMMO_QUALITIES.map(q=>[q.id,q])));

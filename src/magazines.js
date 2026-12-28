@@ -5,7 +5,7 @@ import {accessorySlotStats} from './accessoryLoadout.js';
 // reload in the field is what hangs from their belt. Revolvers and shotguns
 // keep feeding from loose rounds.
 export const BELT_LOOPS=4;
-const LOOSE=new Set(['torque-38','sw-10','detective','sks']),SLOTS=['primary','secondary'],MAX=999;
+const LOOSE=new Set(['torque-38','sw-10','detective','sks','python-357','gp100','sw-19','sw-29','redhawk','webley','saa','sw-36','c96']),SLOTS=['primary','secondary'],MAX=999;
 const count=n=>Number.isSafeInteger(n)&&n>0?Math.min(n,MAX):0;
 export function takesMagazines(id){const w=weaponDefinition(id);return !!w&&w.category!=='shotguns'&&!LOOSE.has(w.id);}
 // What a gun used to be handed out with, before magazines were counted.

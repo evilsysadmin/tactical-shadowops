@@ -1,15 +1,19 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
-import {readFileSync} from 'node:fs';
+import {existsSync,readFileSync} from 'node:fs';
 import {assetUrl,PUBLISHED_BASE} from '../src/assetUrl.js';
-import {PUBLISHED_ART} from '../src/publishedArt.js';
+import {PUBLISHED_ART,REMOTE_ART} from '../src/publishedArt.js';
 import {STAGING_HOST} from '../src/stagingSession.js';
 import {createDirectionalArtLoader} from '../src/directionalArtLoading.js';
 test('published files match the ones in the game, so the live site never shows an old drawing',()=>{
  assert.ok(Object.keys(PUBLISHED_ART).length>150);
  for(const [name,mark] of Object.entries(PUBLISHED_ART))
-  assert.equal(createHash('sha256').update(readFileSync('public/'+name)).digest('hex').slice(0,10),mark,name+': run scripts/publish-art.py, or delete its line from src/publishedArt.js');
+  assert.equal(createHash('sha256').update(readFileSync((REMOTE_ART.includes(name)?'public-remote/':'public/')+name)).digest('hex').slice(0,10),mark,name+': run scripts/publish-art.py, or delete its line from src/publishedArt.js');
+});
+test('bucket-only drawings come from the bucket everywhere and never travel with the game',()=>{
+ assert.ok(REMOTE_ART.length>0);
+ for(const name of REMOTE_ART){assert.ok(!existsSync('public/'+name),name);for(const host of ['127.0.0.1',STAGING_HOST])assert.ok(assetUrl('/'+name,host).startsWith(PUBLISHED_BASE),name);}
 });
 test('only the live site takes published files from the bucket',()=>{
  const url='/art/crew/lince_down.webp',mark=PUBLISHED_ART['art/crew/lince_down.webp'];

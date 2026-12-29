@@ -226,3 +226,9 @@ Record the authored artistic brief **before** requesting generation. Record the 
 - Context: full-screen moments when the squad arrives and when it leaves.
 - Assets: `public/art/van/{warehouse,city,docks,country,desert,lab,leave,leave-desert}-v1.webp`, 1344×756.
 - Tool: local ComfyUI, SDXL base 1.0, text to image, seed 42, 32 steps, CFG 6.5. No people, no logos.
+
+## 2026-12-29 — Things nobody ordered
+
+- Context: what a job brings home besides the order, lying on the hideout table and on its decision sheet.
+- Assets: `public/art/loose-ends/{envelope,passport,drive}-v1.webp`, 1080×720.
+- Tool: local ComfyUI, SDXL base 1.0, text to image, seeds 42, 11 and 77, 32 steps, CFG 6.5. No people, no logos. One garbled word on the passport cover was removed locally.

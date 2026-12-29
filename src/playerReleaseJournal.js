@@ -1,6 +1,7 @@
 // Curated newest-first journal. Add a stable ID for each player-facing PR.
 // Reuse the ID only for the same change; never copy raw commit messages.
 export const PLAYER_RELEASE_JOURNAL=Object.freeze([
+ {id:'loose-ends',kind:'new',text:'A veces os traéis algo que nadie pidió. Está en la mesa: devolverlo, quedároslo o cobrárselo a su dueño. Y el dueño se acuerda.'},
  {id:'they-remember',kind:'new',text:'Los que dejáis en pie después de un tiroteo hablan: la noche siguiente, en la calle ya saben quiénes sois.'},
  {id:'boss-letters',kind:'new',text:'La pistola del primer jefe lleva sus iniciales grabadas. Hay quien la reconoce: en el mostrador… y en la calle.'},
  {id:'morning-paper',kind:'new',text:'A la mañana siguiente hay periódico en la mesa: la prensa de cada ciudad cuenta a su manera lo que hicisteis anoche.'},
@@ -12,5 +13,4 @@ export const PLAYER_RELEASE_JOURNAL=Object.freeze([
  {id:'rent',kind:'new',text:'La guarida se paga: cada pocas misiones la casera deja un sobre con alquiler, luz y el retén de cada fichaje.'},
  {id:'odd-jobs',kind:'new',text:'Siempre hay algún encargo de cuatro perras: corto, contra tres novatos y repetible. Los veteranos no aprenden nada, pero el botín cuenta.'},
  {id:'map-pins',kind:'improvement',text:'En el mapa solo quedan la chincheta y la ciudad. Pasad por encima para ver quién llama, para qué y cuánto paga.'},
- {id:'style-pay',kind:'new',text:'La paga depende de vuestro nombre: los fantasmas cobran más y los chapuzas menos. Salir sin dejar rastro tiene un extra.'},
 ]);

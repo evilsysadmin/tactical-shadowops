@@ -64,7 +64,7 @@ import {renderSquadStock} from './squadStockView.js';
 import {createNexoServices} from './nexoServices.js';
 import {fixerTradeReply,showFixerReaction} from './fixerDialogue.js';
 import {jammerDeploymentPlan,tradeJammers,jammerRecoveryEvidence,lootedJammerRecovery} from './gadgetStock.js';
-import {settleRent,travelTo,travelHome,changeBlade,crewCraft,crewGunsmith,repairShopKnown,buyNexoResale,changeArmor,commitHelixChoice,acceptSideJobAdvance,cancelSideJobAdvance,lostContractRecoveryStatus,recoverLostContract,corruptContractRecoveryStatus,recoverCorruptContract,tradeJammerStock,identifyEquipmentUnit,maintainEquipmentUnit,renameEquipmentUnit,changeMagazines,tagEquipmentUnit,upgradeEquipmentUnit,convertEquipmentCaliber,quoteMercenaryTreatment,treatMercenary,readMercenaryClinicPatients,quoteStoredCompanyHire,signStoredCompanyHire,readCompanyBriefing,readEconomy,buyReconnaissance,beginEconomyRunWithStock,settleEconomyRun,initializeEconomyLicenses,buyEquipmentUnit,buyNexoSpecialEdition,tradeWithBroker,sellEquipmentUnit,sellWeaponUnit,buyStockLots,sellStockLots,crossHome} from './economy.js';
+import {decideLooseEnd,settleRent,travelTo,travelHome,changeBlade,crewCraft,crewGunsmith,repairShopKnown,buyNexoResale,changeArmor,commitHelixChoice,acceptSideJobAdvance,cancelSideJobAdvance,lostContractRecoveryStatus,recoverLostContract,corruptContractRecoveryStatus,recoverCorruptContract,tradeJammerStock,identifyEquipmentUnit,maintainEquipmentUnit,renameEquipmentUnit,changeMagazines,tagEquipmentUnit,upgradeEquipmentUnit,convertEquipmentCaliber,quoteMercenaryTreatment,treatMercenary,readMercenaryClinicPatients,quoteStoredCompanyHire,signStoredCompanyHire,readCompanyBriefing,readEconomy,buyReconnaissance,beginEconomyRunWithStock,settleEconomyRun,initializeEconomyLicenses,buyEquipmentUnit,buyNexoSpecialEdition,tradeWithBroker,sellEquipmentUnit,sellWeaponUnit,buyStockLots,sellStockLots,crossHome} from './economy.js';
 import {createStockView} from './stockView.js';
 import {createAccessoryMarketView} from './accessoryMarketView.js';
 import {readAudioPreferences,writeAudioPreferences,audioChannelEnabled} from './audioPreferences.js';
@@ -139,6 +139,8 @@ import {openTravel,openedCrate} from './travelDialog.js';
 import {renderWhereabouts} from './whereabouts.js';
 import {MOTELS} from './travel.js';
 import {assetUrl as artUrl} from './assetUrl.js';
+import {looseEnd} from './looseEnds.js';
+import {drawLooseEnd,openLooseEnd} from './looseEndView.js';
 import {bossGunBark,bossGunCarrier} from './bossGun.js';
 import {createInitiativeStrip,stripEntries} from './initiativeStrip.js';
 import {createBriefingView} from './briefingView.js';
@@ -1189,6 +1191,7 @@ function refreshMercenaryHub(wallet){
  const board=mercenaryBoard(campaignRecord,wallet),rep=wallet.mercenary?.reputation??0,advance=wallet.mercenaryFinance?.advance;
  const status='Fondos: '+wallet.balance+' € · Reputación: '+rep+'/100'+(wallet.mercenaryFinance?.debt?' · Deuda: '+wallet.mercenaryFinance.debt+' €':'')+(isBrute(wallet.mercenary?.conduct)?' · Fama: unos brutos':'')+(isGhostly(wallet.mercenary)?' · Fama: fantasmas':'');
  drawCompanyPlate(el('hub-company-status'),{status,balance:wallet.balance,reputation:rep,debt:wallet.mercenaryFinance?.debt,brute:isBrute(wallet.mercenary?.conduct),ghosts:isGhostly(wallet.mercenary)});
+ drawLooseEnd(el('hideout-loose'),looseEnd(wallet));
  {const story=morningPaper(wallet),paper=el('hideout-paper');paper.hidden=!story;if(story)paper.textContent=story.paper;}
  const letter=el('hideout-letter'),months=wallet.away?0:monthsOwed(wallet);letter.hidden=!months;letter.dataset.months=String(months);letter.textContent=months>1?'Debéis '+months+' meses':'Un sobre de la casera';el('hideout-scene').dataset.lights=!wallet.away&&lightsOut(wallet)?'out':'on';
  const recommendation=recommendedSideJob(wallet);
@@ -1602,6 +1605,7 @@ function refreshChangedContractHealth(wallet){applyMercenaryMedical(wallet,sim.s
 const crewWit=()=>Math.max(0,...sim.state.agents.filter(a=>a.hp>0).map(a=>a.talk??50));
 // Before anything else back at base: the road home, when somebody is looking.
 el('hideout-paper').onclick=()=>{const story=morningPaper();if(story)openNewspaper(story,{done:()=>{foldPaper(deploymentStorage(),readEconomy(deploymentStorage()).settled);el('hideout-paper').hidden=true;el('open-contract-board')?.focus?.();}});};
+el('hideout-loose').onclick=()=>openLooseEnd(looseEnd(readEconomy(deploymentStorage())),{decide:(id,choice)=>{const made=decideLooseEnd(deploymentStorage(),id,choice);tone(made.accepted?300:125);return made;},done:()=>{renderEconomyBalance();lastStatus='';sync();el('open-contract-board')?.focus?.();}});
 el('hideout-letter').onclick=()=>openRentLetter({read:()=>readEconomy(deploymentStorage()),pay:(months,cost)=>{const r=settleRent(deploymentStorage(),months,cost);tone(r.accepted?300:125);renderEconomyBalance();sync();},done:()=>{lastStatus='';sync();}});
 function comeHome(then=()=>{}){
  const record=readEconomy(deploymentStorage());if(!briefing||!record.mercenary?.homeward||document.getElementById('homeward'))return false;

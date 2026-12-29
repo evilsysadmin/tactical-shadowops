@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {makeSim} from '../src/sim.js';
 import {LEVELS,makeLevel,levelById} from '../src/levels.js';
-import {siteCivilians,pocketedCash,MAX_CIVILIAN_CASH} from '../src/civilians.js';
+import {siteCivilians,pocketedCash,MAX_CIVILIAN_CASH,PHONE_PAYS,CIVILIAN_EXTRAS} from '../src/civilians.js';
+import {brawlOdds,brawlText} from '../src/melee.js';
 import {crewArtKey} from '../src/directionalIdle.js';
 const ROOM=['################','#E.............#','#..............#','#..............#','#..............#','#.............D#','################'];
 const make=(list=[{role:'office-worker',points:[[8,3]],item:'keycard'}],alarms=[])=>{
@@ -95,4 +96,20 @@ test('pockets hold the same money for the same operation, and only a search coun
  // Reopened after deploying, the page deals other wallets: the mission must still come back.
  const other=make([{role:'office-worker',points:[[8,3]],cash:51}]);assert.equal(other.restore(snap),true);assert.equal(pocketedCash(other.state),24);
  for(const cash of [MAX_CIVILIAN_CASH+1,-5,2.5,null]){snap.state.civilians[0].cash=cash;assert.equal(make([{role:'office-worker',points:[[8,3]],cash:24}]).restore(snap),false,String(cash));}
+});
+test('phones, keys and a rare knife, the same for one operation and never a gun',()=>{
+ const count={},people=[...Array(500).keys()].flatMap(seed=>siteCivilians('docks-v1',{seed}));
+ assert.deepEqual(siteCivilians('docks-v1',{seed:9}),siteCivilians('docks-v1',{seed:9}));
+ for(const c of people)for(const e of c.extras??[]){assert.ok(CIVILIAN_EXTRAS[e]);count[e]=(count[e]??0)+1;}
+ const share=e=>count[e]/people.length;assert.ok(share('phone')>.3&&share('phone')<.5);assert.ok(share('keys')>.08&&share('keys')<.2);assert.ok(share('knife')>.03&&share('knife')<.12);
+ assert.ok(siteCivilians('docks-v1').every(c=>!c.extras));
+});
+test('a search hands over the lot: phone money, keys and a knife that makes blows hurt, and it survives a save',()=>{
+ const list=[{role:'office-worker',points:[[8,3]],cash:10,extras:['phone','keys','knife']}],sim=make(list),a=place(sim,7.6,3.5),g=sim.state.guards[0];
+ assert.ok(sim.subdue());for(let i=0;i<40;i++)sim.tick(.05);const cards=sim.state.keycards;assert.ok(sim.frisk());
+ assert.equal(sim.state.keycards,cards+1);assert.equal(pocketedCash(sim.state),10+PHONE_PAYS);assert.equal(a.knife,true);assert.notEqual(sim.state.agents[1].knife,true);
+ const back=make(list),snap=JSON.parse(JSON.stringify(sim.snapshot()));assert.equal(back.restore(snap),true);assert.equal(back.state.agents[0].knife,true);assert.equal(pocketedCash(back.state),10+PHONE_PAYS);
+ const other=make([{role:'office-worker',points:[[8,3]]}]);assert.equal(other.restore(snap),true);
+ snap.state.civilians[0].extras=['ak47'];assert.equal(make(list).restore(snap),false);
+ const bare=brawlOdds({},g),armed=brawlOdds({knife:true},g);assert.ok(armed.low>bare.low&&armed.high>bare.high);assert.equal(armed.chance,bare.chance);assert.match(brawlText(armed),/navaja/);
 });

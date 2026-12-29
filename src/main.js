@@ -647,7 +647,7 @@ function contextActions(index,wx,wy){
  }
  const out_of_reach=plan=>({...plan,ok:false,reason:'none'});
  const td=sim.previewTakedown(index),reach=enemy>=0?strikePlan(enemy):null,fists=enemy>=0?brawlPlan(enemy):null;
- if(fists)out.push({id:'brawl',figures:{damage:fists.low+'–'+fists.high,...(fists.ok?{note:[fists.moveAp?'Se acerca':'Cuerpo a cuerpo',fists.padded?'su blindaje amortigua':''].filter(Boolean).join(' · ')}:{})},label:'Golpear '+fists.chance+' %',detail:detail(fists,[fists.moveAp?'Se acerca':'',brawlText(fists)].filter(Boolean).join(' · ')),ok:fists.ok,run:commit(()=>sim.brawl(enemy))});
+ if(fists)out.push({id:'brawl',figures:{damage:fists.low+'–'+fists.high,...(fists.ok?{note:[fists.moveAp?'Se acerca':'Cuerpo a cuerpo',fists.knife?'con navaja':'',fists.padded?'su blindaje amortigua':''].filter(Boolean).join(' · ')}:{})},label:'Golpear '+fists.chance+' %',detail:detail(fists,[fists.moveAp?'Se acerca':'',brawlText(fists)].filter(Boolean).join(' · ')),ok:fists.ok,run:commit(()=>sim.brawl(enemy))});
  else if(reach)out.push({id:'takedown',label:takedownName(reach),detail:detail(reach,[reach.ok&&reach.moveAp?'Se acerca':'',reach.ok&&reach.factors?oddsText(reach):''].filter(Boolean).join(' · ')),ok:reach.ok,run:commit(()=>sim.strike(enemy))});
  else if(enemy>=0&&td){const mine=td.guard===enemy;out.push({id:'takedown',label:mine?takedownName(td):'Derribo',detail:detail(mine?td:out_of_reach(td),mine&&td.ok?oddsText(td):''),ok:td.ok&&mine,run:commit(()=>sim.takedown(index))});}
  const bystander=(s.civilians??[]).findIndex(c=>near(c,.6)&&squadObservesGuard(sim,c));

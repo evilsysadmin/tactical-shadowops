@@ -1,3 +1,4 @@
+import {rateNote} from './companyRate.js';
 import {weaponTrait} from './weaponTraits.js';
 import {clientRecentWork} from './mercenaryDossiers.js';
 import {createClientPortrait} from './clientPortraits.js';
@@ -164,7 +165,8 @@ export function createNexoServices(dialog,{getWallet,allowed,identify,maintain,o
  const workbenchSelection={identify:null,maintain:null};
  // The desk is only presentation. Keep every existing authorization, quote
  // and launch handler on its original card.
- const mountContractFiles=()=>mountJobDesk(list,{selected:selectedFile,jobs:SIDE_JOBS,onShow:key=>{selectedFile=key;},onHide:file=>advanceReviewReset.get(file)?.()});
+ const asked=()=>{try{return deskJobs(getWallet());}catch{return [];}};
+ const mountContractFiles=()=>{const offers=asked();return mountJobDesk(list,{selected:selectedFile,jobs:SIDE_JOBS.map(j=>offers.find(o=>o.id===j.id)??j),onShow:key=>{selectedFile=key;},onHide:file=>advanceReviewReset.get(file)?.()});};
  const buttons=new Map();
  function refresh(){
   if(mode==='trade')return;
@@ -258,7 +260,7 @@ export function createNexoServices(dialog,{getWallet,allowed,identify,maintain,o
     const brief=doc.createElement('p');brief.textContent=job.brief;const fame=fameElement(wallet,job,doc);
     const fee=doc.createElement('div');fee.className='nexo-offer-fee';
     const amount=doc.createElement('strong');const theirs=inTheirMoney(job,job.pay);amount.textContent=theirs??job.pay+' €';
-    const paymentLabel=doc.createElement('small');paymentLabel.textContent='Se cobra al entregar';fee.append(paymentLabel,amount);if(theirs){const euros=doc.createElement('em');euros.textContent='al cambio '+job.pay+' €';fee.append(euros);}
+    const paymentLabel=doc.createElement('small');paymentLabel.textContent='Se cobra al entregar';fee.append(paymentLabel,amount);const rate=rateNote(wallet?.mercenary,job);if(rate){const why=doc.createElement('span');why.className='nexo-offer-rate';why.dataset.rate=rate.kind;if(job.basePay){const was=doc.createElement('s');was.textContent=job.basePay+' €';why.append(was,' ');}why.append(rate.text);fee.append(why);}if(theirs){const euros=doc.createElement('em');euros.textContent='al cambio '+job.pay+' €';fee.append(euros);}
     const trip=jobExpenses(job,[],{away:wallet?.away?.city,wallet}),bill=trip.total?doc.createElement('p'):null;if(bill){bill.className='nexo-offer-trip';for(const item of expenseItems(job,trip,changerName(job,wallet))){const row=doc.createElement('span'),value=doc.createElement('b');value.textContent='−'+-item.credits+' €';row.append(item.label+' ',value);bill.append(row);}}
     const facts=doc.createElement('dl');facts.className='job-facts';for(const [k,v] of [['Lugar',jobPlace(job)],['Trabajo',jobKind(job)],...(heatIn(wallet?.mercenary,job)>=WANTED_AT?[['Allí','Os buscan']]:[])]){const row=doc.createElement('div'),dt=doc.createElement('dt'),dd=doc.createElement('dd');dt.textContent=k;dd.textContent=v;row.append(dt,dd);facts.append(row);}
     const conditions=doc.createElement('p');conditions.className='nexo-offer-conditions';conditions.textContent=['Saqueo permitido',...contractRequirements(job)].join(' · ');

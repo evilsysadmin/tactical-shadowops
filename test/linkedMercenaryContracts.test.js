@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {askedPay,owed} from './owed.js';
 import {jobExpenses} from '../src/jobExpenses.js';
 import {SIDE_JOBS,sideJobOffers,sideJobQuote,sideJobClosure} from '../src/mercenarySideJobs.js';
 import {contractRequirements,contractFulfilled} from '../src/mercenaryContractRequirements.js';
@@ -47,14 +48,14 @@ test('successful predecessor unlocks a distinct one-shot contract with measured 
   const run=deploy(s,predecessor);assert.equal(run.accepted,true);
   assert.equal(finish(s,run,predecessor,evidence(predecessor)).accepted,true);
   assert.ok(sideJobOffers(readEconomy(s)).some(j=>j.id===job.id));
-  assert.equal(sideJobQuote(readEconomy(s),job.id).fee,job.pay);
+  assert.equal(sideJobQuote(readEconomy(s),job.id).fee,askedPay(readEconomy(s),job));
   const proof=evidence(job);
   assert.equal(contractFulfilled(job,proof),true);
   for(const field of ['downloadedComputers','disabledBreakers',...(job.requiresClean?['clean']:[]),...(job.requiresIntel?['intelSecured']:[])]){
    if(Object.hasOwn(proof,field))assert.equal(contractFulfilled(job,{...proof,[field]:undefined}),false,job.id+' '+field);
   }
-  const next=deploy(s,job);assert.equal(next.accepted,true);
-  assert.equal(finish(s,next,job,proof).payment.total,job.pay-jobExpenses(job).total);
+  const start=readEconomy(s),next=deploy(s,job);assert.equal(next.accepted,true);
+  assert.equal(finish(s,next,job,proof).payment.total,owed(start,job,proof));
   assert.equal(sideJobClosure(readEconomy(s),job.id).success,true);
   assert.equal(deploy(s,job).accepted,false);
   assert.equal(deploy(s,predecessor).accepted,false);

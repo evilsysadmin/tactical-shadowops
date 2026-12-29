@@ -8,6 +8,7 @@
 .company-figure{color:#f1e4c9;font:700 1rem/1 Georgia,serif}
 .company-marks{display:inline-flex;gap:8px}
 .company-mark{padding:3px 8px;border:1.5px solid #b5533b;color:#e08a70;font-size:.68rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;transform:rotate(-1.5deg)}
+.company-mark.ghosts{border-color:#6fa8a0;color:#a5d6cd}
 #hideout-recommendation-text{display:flex;align-items:center;gap:12px}
 .call-who .client-portrait{display:block;width:46px;height:46px;overflow:hidden;border-radius:50%}.call-who img{width:100%;height:100%;object-fit:cover}
 .call-words{flex:1;min-width:0}.call-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 10px}

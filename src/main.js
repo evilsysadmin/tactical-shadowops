@@ -1393,7 +1393,7 @@ function renderFieldOverview(report){
  const squad=el('report-squad');
  squad.replaceChildren(...state.agents.map((a,i)=>{
   const li=document.createElement('li'),portrait=document.createElement('span'),copy=document.createElement('div'),name=document.createElement('strong'),status=document.createElement('small'),hp=document.createElement('span'),bar=document.createElement('progress');
-  const {percent,condition,label}=reportOperativeCondition(a,report.success,{aborted:report.aborted===true});
+  const {percent,condition,label}=reportOperativeCondition(a,report.success,{aborted:report.aborted===true,mortal:reportIsMortal});
   portrait.id='report-portrait-'+i;portrait.className='report-portrait';portrait.setAttribute('aria-hidden','true');
   renderReportPortrait(portrait,a);
   name.textContent=operativeCallsign(a);status.textContent=label;
@@ -1403,7 +1403,7 @@ function renderFieldOverview(report){
   copy.append(name,status,bar);li.append(portrait,copy,hp);return li;
  }));
  const rows=[
-  state.eliminateAll?['Zona',report.success?'Despejada':'Quedan '+state.guards.filter(g=>g.hp>0).length+' rivales',report.success]:[state.rescueOnly?'Informante':'Expediente',state.rescueOnly?reportRescueStatus(state.rescue,report.success):report.success?'Asegurado':state.carrier!==null?'Recuperado en campo':'Pendiente',report.success],
+  state.eliminateAll?['Zona',report.success?'Despejada':'Quedan '+state.guards.filter(g=>g.hp>0).length+' rivales',report.success]:[state.rescueOnly?'Informante':'Expediente',state.rescueOnly?reportRescueStatus(state.rescue,report.success):report.success?'Asegurado':state.carrier!==null?'Se quedó por el camino':'Se quedó allí',report.success],
   ...(state.intel&&!intelHidden(state)?[['Intel · '+state.intel.room,report.intelSecured?'Obtenida':state.intel.collected?'Recuperada en campo':intelExpired(state)?'Caducada':'Se quedó allí',report.intelSecured]]:[]),
   ['Extracción',report.success?'Confirmada':'No completada',report.success],
   ...(state.surrenders?[['Se rindieron',state.surrenders+(state.surrenders===1?' rival':' rivales'),true]]:[]),
@@ -1428,12 +1428,15 @@ function setReportBackground(report,covered){
   node.inert=true;coveredReportControls.add(node);
  }
 }
+let reportIsMortal=false;
 function showReport(){
  if(reported||sim.state.phase==='active')return;
  const report=missionReport(sim.state);reported=true;
  const oldRemark=el('report-companion-remark');if(oldRemark)oldRemark.remove();
  const contract=contractOutcome(sim,report);
  const company=readEconomy(deploymentStorage()).personnelDeployment?.companyRevision!==undefined;
+ // Hired hands can die for good; Vega and Echo always wake up in the infirmary.
+ reportIsMortal=company;
  const committed=settleFieldMission(report,contract);
  if(company&&!committed.result.accepted){
   el('report-title').textContent='Liquidación de personal pendiente';
@@ -1491,7 +1494,7 @@ function showReport(){
  el('report-advice').textContent=missionReportAdvice(report,{contracted,contractSuccess:transmission?.success});
  const wtf=ghostRemark(report,scenario.id,committed.result?.record?.settled);
  if(wtf){const node=document.createElement('p'),who=document.createElement('strong');node.id='report-ghost-remark';who.textContent=wtf.speaker+': ';node.append(who,wtf.text);el('report-advice').after(node);}
- const remark=wtf?null:fieldCompanionRemark(sim.state,report,committed.result);
+ const remark=wtf?null:fieldCompanionRemark(sim.state,report,committed.result,{mortal:reportIsMortal});
  if(remark){
   const node=document.createElement('p');node.id='report-companion-remark';node.className=el('report-advice').className;node.dataset.event=remark.event;
   const speaker=document.createElement('strong');speaker.textContent=remark.speaker+': ';

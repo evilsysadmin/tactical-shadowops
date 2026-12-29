@@ -89,12 +89,12 @@ export function missionReportTitle(report){
  return 'Hecho, con ruido';
 }
 // Zero HP may still mean an operative was extracted before bleeding out.
-export function reportOperativeCondition(operative,extracted,{aborted=false}={}){
+export function reportOperativeCondition(operative,extracted,{aborted=false,mortal=true}={}){
  const max=operative.maxHp??100;
  const percent=Math.max(0,Math.min(100,Math.round(operative.hp*100/max)));
  // Zero HP is not itself death: an incapacitated agent can be carried out.
  if(operative.downed)return {percent,condition:'wounded',label:extracted?'Abatido · Extraído':aborted?'Abatido · Retirada aceptada':'Abatido · Sin extraer'};
- if(operative.hp<=0)return {percent,condition:'lost',label:operative.downed===false?'Fallecido en misión':'Fuera de combate'};
+ if(operative.hp<=0)return {percent,condition:'lost',label:operative.downed===false?(mortal?'No volvió':'Muy grave · Enfermería'):'Fuera de combate'};
  if(operative.hp<max)return {percent,condition:'wounded',label:'Herido'};
  return {percent,condition:'ready',label:'Operativo'};
 }

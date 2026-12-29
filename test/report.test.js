@@ -123,7 +123,8 @@ test('debrief distinguishes a downed operative at extraction from a permanent ca
  assert.deepEqual(reportOperativeCondition(downed,true),{percent:0,condition:'wounded',label:'Abatido · Extraído'});
  assert.deepEqual(reportOperativeCondition(downed,false),{percent:0,condition:'wounded',label:'Abatido · Sin extraer'});
  assert.deepEqual(reportOperativeCondition(downed,false,{aborted:true}),{percent:0,condition:'wounded',label:'Abatido · Retirada aceptada'});
- assert.deepEqual(reportOperativeCondition({...downed,downed:false},false),{percent:0,condition:'lost',label:'Fallecido en misión'});
+ assert.deepEqual(reportOperativeCondition({...downed,downed:false},false),{percent:0,condition:'lost',label:'No volvió'});
+ assert.equal(reportOperativeCondition({...downed,downed:false},false,{mortal:false}).label,'Muy grave · Enfermería');
  assert.deepEqual(reportOperativeCondition({hp:0,maxHp:110},false),{percent:0,condition:'lost',label:'Fuera de combate'});
  assert.deepEqual(reportOperativeCondition({hp:55,maxHp:110},true),{percent:50,condition:'wounded',label:'Herido'});
  assert.deepEqual(reportOperativeCondition({hp:110,maxHp:110},true),{percent:100,condition:'ready',label:'Operativo'});

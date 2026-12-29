@@ -4,7 +4,7 @@ import {finalizedServiceLosses} from './operativeLossEvidence.js';
 
 // The debrief shows one exceptional event, after successful settlement.
 // The speaker must be alive and conscious. No dialogue on ordinary outcomes.
-export function fieldCompanionRemark(state,report,settlement){
+export function fieldCompanionRemark(state,report,settlement,{mortal=true}={}){
  const agents=state?.agents;
  if(settlement?.accepted!==true||!Array.isArray(agents)||agents.length!==2||typeof report?.success!=='boolean'||state.phase==='active')return null;
  const ids=agents.map(serviceIdentity);
@@ -16,7 +16,7 @@ export function fieldCompanionRemark(state,report,settlement){
   const i=agents.findIndex(ready);
   if(i<0||!losses.some(row=>row.serviceId===ids[1-i])||!report.serviceLosses?.some(row=>row.serviceId===ids[1-i]))return null;
   const name=operativeCallsign(agents[1-i]);
-  return line(i,'loss','No hemos vuelto todos. '+name+' merece que recordemos esta operación.');
+  return line(i,'loss',mortal?'No hemos vuelto todos. '+name+' merece que recordemos esta operación.':'Creía que '+name+' no salía de esta. Está en la enfermería, de un humor de perros.');
  }
  if(!report.success)return null;
  for(let i=0;i<2;i++){

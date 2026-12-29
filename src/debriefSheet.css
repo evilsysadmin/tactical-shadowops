@@ -54,3 +54,8 @@
 #report #report-medals li[data-new=true] strong::after{content:'';}
 @media(min-width:1101px){#report .report-body>#report-medals:not([hidden]){grid-column:2;grid-row:6;align-self:end;justify-content:flex-start;margin:6px 0 0;}#report .report-field-overview{grid-row:1/span 5;}}
 @media(min-width:1101px){#report .report-body>#report-medals:not([hidden]){grid-row:4/span 3;}#report .report-field-overview{grid-row:1/span 3;}#report #report-medals li{max-width:none;padding:4px 10px;}}
+/* Bad news is ink on the same paper, not light text meant for a dark panel. */
+#report #report-salvage,#report #report-jammer-recovery{border:0;background:none;color:#7d2513;padding:2px 0;}
+#report .report-contract-transmission>strong,#report .report-contract-transmission[data-outcome=failure]>strong{color:#a32c17!important;font:400 1.15rem/1.2 'Depot Stencil',Impact,sans-serif;}
+#report .report-result #report-rank[data-unranked=true]{border:4px double #a32c17;color:#a32c17;background:none;font:400 1.35rem/1 'Depot Stencil',Impact,sans-serif;}
+#report .report-body p[data-event]{font-size:1rem;}

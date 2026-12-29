@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {owed} from './owed.js';
 import {jobExpenses} from '../src/jobExpenses.js';
 import {SIDE_JOBS,sideJobOffers,sideJobQuote,sideJobConflict,sideJobConflictWarning,sideJobClosure,clientHistory} from '../src/mercenarySideJobs.js';
 import {readEconomy,beginEconomyRun,beginEconomyRunWithStock,settleEconomyRun,acceptSideJobAdvance,cancelSideJobAdvance,recoverLostContract} from '../src/economy.js';
@@ -27,7 +28,7 @@ test('both incompatible offers are available before commitment and use real dist
 });
 test('successful deployment commits only once and resume remains valid for either choice',()=>{
  for(const chosen of pair){
-  const rival=pair.find(j=>j!==chosen),s=storage(),run=deploy(s,chosen);
+  const rival=pair.find(j=>j!==chosen),s=storage(),start=readEconomy(s),run=deploy(s,chosen);
   assert.equal(run.accepted,true);
   let w=readEconomy(s);
   assert.deepEqual(offers(w),[]);
@@ -37,7 +38,7 @@ test('successful deployment commits only once and resume remains valid for eithe
   assert.equal(deploy(s,chosen).accepted,false);
   const selection=resolveSideJobSelection(new URLSearchParams('sidejob='+chosen.id),chosen.scenario,SIDE_JOBS);
   assert.equal(sideJobSaveMatches({sideJobId:chosen.id,scenario:chosen.scenario,economyRun:run.id},selection,w),true);
-  assert.equal(settleEconomyRun(s,run.id,proof(chosen),null,chosen).payment.total,chosen.pay-jobExpenses(chosen).total);
+  assert.equal(settleEconomyRun(s,run.id,proof(chosen),null,chosen).payment.total,owed(start,chosen,proof(chosen)));
   w=readEconomy(s);
   assert.equal(sideJobClosure(w,chosen.id).success,true);
   assert.equal(sideJobClosure(w,rival.id),null);

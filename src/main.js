@@ -11,6 +11,7 @@ import {visibleRescue,rescueAtPoint,rescueFieldOrders,drawRescueTarget} from './
 import {unmetContractRequirements} from './mercenaryContractRequirements.js';
 import {changerName,inTheirMoney} from './currency.js';
 import {carriedGuns,expenseItems,gunBribe,jobExpenses,jobRoute} from './jobExpenses.js';
+import {ghostRemark,isGhostly} from './companyRate.js';
 import {SIDE_JOBS,sideJobOffers,recommendedSideJob,sideJobQuote,sideJobClosure,sideJobConflict,sideJobConflictWarning} from './mercenarySideJobs.js';
 import {resolveSideJobSelection,sideJobLaunchUrl,sideJobSaveMatches,sideJobSettlement} from './mercenaryMissionContext.js';
 import {isLegacyRealtimeSave,archiveLegacyRealtime} from './legacyRealtimeSave.js';
@@ -1170,8 +1171,8 @@ function renderJammerLogistics(wallet){
 }
 function refreshMercenaryHub(wallet){
  const board=mercenaryBoard(campaignRecord,wallet),rep=wallet.mercenary?.reputation??0,advance=wallet.mercenaryFinance?.advance;
- const status='Fondos: '+wallet.balance+' € · Reputación: '+rep+'/100'+(wallet.mercenaryFinance?.debt?' · Deuda: '+wallet.mercenaryFinance.debt+' €':'')+(isBrute(wallet.mercenary?.conduct)?' · Fama: unos brutos':'');
- drawCompanyPlate(el('hub-company-status'),{status,balance:wallet.balance,reputation:rep,debt:wallet.mercenaryFinance?.debt,brute:isBrute(wallet.mercenary?.conduct)});
+ const status='Fondos: '+wallet.balance+' € · Reputación: '+rep+'/100'+(wallet.mercenaryFinance?.debt?' · Deuda: '+wallet.mercenaryFinance.debt+' €':'')+(isBrute(wallet.mercenary?.conduct)?' · Fama: unos brutos':'')+(isGhostly(wallet.mercenary)?' · Fama: fantasmas':'');
+ drawCompanyPlate(el('hub-company-status'),{status,balance:wallet.balance,reputation:rep,debt:wallet.mercenaryFinance?.debt,brute:isBrute(wallet.mercenary?.conduct),ghosts:isGhostly(wallet.mercenary)});
  const recommendation=recommendedSideJob(wallet);
  drawCall(el('hideout-recommendation-text'),{job:recommendation,advance});
  el('hideout-recommendation-action').hidden=!recommendation&&!advance;
@@ -1469,7 +1470,9 @@ function showReport(){
  debrief.dataset.outcome=(contracted?(transmission?.success===true):report.success)?'success':'failure';
  el('report-summary').textContent=missionReportSummary(report,transmission?.success);
  el('report-advice').textContent=missionReportAdvice(report,{contracted,contractSuccess:transmission?.success});
- const remark=fieldCompanionRemark(sim.state,report,committed.result);
+ const wtf=ghostRemark(report,scenario.id,committed.result?.record?.settled);
+ if(wtf){const node=document.createElement('p'),who=document.createElement('strong');node.id='report-ghost-remark';who.textContent=wtf.speaker+': ';node.append(who,wtf.text);el('report-advice').after(node);}
+ const remark=wtf?null:fieldCompanionRemark(sim.state,report,committed.result);
  if(remark){
   const node=document.createElement('p');node.id='report-companion-remark';node.className=el('report-advice').className;node.dataset.event=remark.event;
   const speaker=document.createElement('strong');speaker.textContent=remark.speaker+': ';

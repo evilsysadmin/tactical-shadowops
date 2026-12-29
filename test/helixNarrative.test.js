@@ -1,5 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {SIDE_JOBS} from '../src/mercenarySideJobs.js';
+import {owed} from './owed.js';
 import {jobExpenses} from '../src/jobExpenses.js';
 import {readEconomy,beginEconomyRun,beginEconomyRunWithStock,settleEconomyRun,commitHelixChoice} from '../src/economy.js';
 import {helixDossier} from '../src/mercenaryNarrative.js';
@@ -23,7 +25,7 @@ test('Helix dossier requires completed Mantis contract and recovered secondary i
  const other=deploy(s,rook);assert.equal(finish(s,other.id,rook).accepted,true);
  assert.equal(helixDossier(readEconomy(s)),null);
  const fresh=storage(),correct=deploy(fresh);const result=finish(fresh,correct.id);
- assert.equal(result.accepted,true);assert.equal(result.payment.total,550-jobExpenses({scenario:'lab-v1',pay:550}).total);
+ assert.equal(result.accepted,true);assert.equal(result.payment.total,owed({mercenary:{reputation:20}},SIDE_JOBS.find(j=>j.id===job.id)));
  assert.equal(helixDossier(readEconomy(fresh)).run,correct.id);
  assert.equal(helixDossier(readEconomy(fresh)).choices.length,3);
  assert.equal(finish(fresh,correct.id).accepted,false);

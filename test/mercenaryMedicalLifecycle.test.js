@@ -43,8 +43,8 @@ test('contract medical lifecycle uses engine extraction, actual payment, career,
  assert.deepEqual(evidence,{Vega:60,Echo:15});
  const bound=sideJobSettlement({...report,mercenaryWounds:evidence},first);
  const paid=settleEconomyRun(storage,run.id,bound.report,null,bound.context);
- assert.ok(paid.accepted);assert.equal(paid.payment.total,90);
- assert.equal(paid.record.balance,initial.balance+90);
+ assert.ok(paid.accepted);assert.equal(paid.payment.total,90+23,'and nobody saw them');
+ assert.equal(paid.record.balance,initial.balance+113);
  assert.ok(writeCareer(storage,applyMission(readCareer(storage),sim.state,report,sim.operation.label).career));
  // New storage handle and new simulation stand in for reopening the app.
  const reopened=openStorage(data),untreated=prepare(reopened,next),[a,b]=untreated.state.agents;

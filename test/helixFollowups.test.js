@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {owed} from './owed.js';
 import {jobExpenses} from '../src/jobExpenses.js';
 import {readEconomy,beginEconomyRun,beginEconomyRunWithStock,settleEconomyRun,commitHelixChoice,acceptSideJobAdvance} from '../src/economy.js';
 import {sideJobOffers} from '../src/mercenarySideJobs.js';
@@ -17,8 +18,8 @@ test('each permanent choice opens only its own continuation and closes after suc
   const job=select(s,option.branch);
   assert.deepEqual(available(s),[job.id]);
   for(const other of HELIX_FOLLOWUPS.filter(j=>j.id!==job.id))assert.equal(deploy(s,other).accepted,false);
-  const run=deploy(s,job);assert.equal(run.accepted,true);
-  const result=finish(s,run.id,job);assert.equal(result.accepted,true);assert.equal(result.payment.total,job.pay-jobExpenses(job).total);
+  const start=readEconomy(s),run=deploy(s,job);assert.equal(run.accepted,true);
+  const result=finish(s,run.id,job);assert.equal(result.accepted,true);assert.equal(result.payment.total,owed(start,job));
   assert.equal(helixDossier(readEconomy(s)).completedRun,run.id);
   assert.deepEqual(available(s),[]);assert.equal(deploy(s,job).accepted,false);
   assert.equal(finish(s,run.id,job).accepted,false);
@@ -40,7 +41,7 @@ test('an unfinished funded client objective becomes debt even if the team extrac
  assert.equal(acceptSideJobAdvance(s,job.id,readEconomy(s).issued).accepted,true);
  const run=deploy(s,job),result=finish(s,run.id,job,{success:true,intelSecured:false});
  assert.equal(result.accepted,true);assert.equal(result.payment.total,0);
- assert.equal(readEconomy(s).mercenaryFinance.debt,150);
+ assert.equal(readEconomy(s).mercenaryFinance.debt,165);
  assert.deepEqual(available(s),[]);assert.equal(deploy(s,job).accepted,false);
 });
 test('unrelated free operations, failed settlements and failed writes cannot complete the story',()=>{

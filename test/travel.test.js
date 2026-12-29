@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {askedPay} from './owed.js';
 import {ECONOMY_KEY,readEconomy,travelTo,travelHome,beginEconomyRunWithStock,settleEconomyRun,crossHome,homewardGuns} from '../src/economy.js';
 import {CONTACTS} from '../src/cityContacts.js';
 import {MOTELS,ZONES,canVisit,localTime,travelQuote} from '../src/travel.js';
@@ -35,7 +36,7 @@ test('there, only the jobs of that town, with no trip to pay and only what is in
  assert.equal(beginEconomyRunWithStock(s,{},3,{...bags,Echo:{primary:'ak47',secondary:null}},0,undefined,order).accepted,false,'the rifle is at home');
  const go=beginEconomyRunWithStock(s,{},3,bags,0,undefined,order);assert.equal(go.accepted,true,go.reason);assert.equal(readEconomy(s).mercenary.active.costs,undefined);assert.equal(travelHome(s).accepted,false);
  settleEconomyRun(s,go.id,{success:true,compromised:true,shots:14,alarm:true,neutralized:5,takedowns:1,funding:'salvage',equipmentUse:{Vega:{primary:5}}},null,order);
- const after=readEconomy(s);assert.equal(after.away.city,'Perpiñán');assert.equal(after.mercenary.homeward,undefined);assert.equal(after.balance,w.balance+club.pay);
+ const after=readEconomy(s);assert.equal(after.away.city,'Perpiñán');assert.equal(after.mercenary.homeward,undefined);assert.equal(after.balance,w.balance+askedPay(w,club)-Math.round(askedPay(w,club)*.15),'and the mess is deducted');
  travelHome(s);const road=readEconomy(s);assert.deepEqual(homewardGuns(road).map(g=>[g.model,g.traced]),[['tt33',true]]);
  assert.ok(crossHome(s,road.settled,[tt]).accepted);assert.deepEqual(Object.keys(readEconomy(s).equipmentUnits.weapons).sort(),['ak47','kyonshang']);
 });

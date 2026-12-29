@@ -129,3 +129,4 @@ body[data-deployment=selection] #mission-selection #hub-operations-panel .hub-ex
 #fixer-market#fixer-market .nexo-service-nav{grid-template-columns:repeat(3,minmax(0,1fr));}
 @media(min-width:1000px){#fixer-market#fixer-market .nexo-service-nav[data-nexo-station-art=ready]{grid-template-columns:repeat(2,minmax(0,1fr));}#fixer-market .nexo-service-nav[data-nexo-station-art=ready] [data-nexo-service=maintain]{grid-column:1/-1;}}
 #fixer-market .nexo-offer-fee>em{font-style:normal;color:#d8cba6;font-size:.95rem;white-space:nowrap;}
+#fixer-market .nexo-offer-rate{color:#d8cba6;font-size:.84rem;}#fixer-market .nexo-offer-rate[data-rate=ghost]{color:#9fd8c8;}#fixer-market .nexo-offer-rate[data-rate=loud]{color:#e59a82;}#fixer-market .nexo-offer-rate s{opacity:.7;}

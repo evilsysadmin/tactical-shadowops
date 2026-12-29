@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {askedPay} from './owed.js';
 import {SIDE_JOBS,disputedPatronFallout,clientConcessionStatus,sideJobQuote,sideJobConflictWarning} from '../src/mercenarySideJobs.js';
 import {readEconomy,beginEconomyRun,beginEconomyRunWithStock,settleEconomyRun} from '../src/economy.js';
 import {advanceQuote} from '../src/mercenaryAdvances.js';
@@ -40,7 +41,7 @@ test('either successful delivery triggers the rival response only after two dist
   assert.deepEqual(clientConcessionStatus(w,rival),{advance:false,negotiated:false,reason:'conflict'});
   assert.equal(advanceQuote(w,otherOffer),null);
   assert.equal(sideJobQuote(w,otherOffer,'negotiated'),null);
-  assert.equal(sideJobQuote(w,otherOffer).fee,job(otherOffer).pay);
+  assert.equal(sideJobQuote(w,otherOffer).fee,askedPay(w,job(otherOffer)));
   assert.equal(clientDossierCopy(job(otherOffer),w).voice,fallout.message);
   assert.equal(clientConcessionStatus(w,job(chosen).client).negotiated,true);
   const later=finish(s,otherOffer);

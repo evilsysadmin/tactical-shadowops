@@ -1,3 +1,4 @@
+import {finishItem,normalizeTouch,priced,recordTouch} from './companyRate.js';
 import {borderStop,stopCost} from './borderStop.js';
 import {heatIn,normalizeHeat,normalizeHomeward,normalizeTraced,settleHeat} from './heat.js';
 import {changerName,foreignMoney,inTheirMoney} from './currency.js';
@@ -163,13 +164,14 @@ export function normalizeMercenary(raw,issued,settled){
  const active=raw?.active,job=jobFor(active?.id);
  const clients=normalizeClients(raw?.clients,settled),story=normalizeMercenaryStory(raw?.story,settled),closed=normalizeClosed(raw?.closed,clients,settled);
  const commitments=normalizeCommitments(raw?.commitments,issued);
- const conduct=normalizeConduct(raw?.conduct);
+ const conduct=normalizeConduct(raw?.conduct),touch=normalizeTouch(raw?.touch);
  const heat=normalizeHeat(raw?.heat),traced=normalizeTraced(raw?.traced),homeward=normalizeHomeward(raw?.homeward,issued,settled);
- return {reputation,...(Object.keys(heat).length?{heat}:{}),...(traced.length?{traced}:{}),...(homeward?{homeward}:{}),...(conduct.length?{conduct}:{}),...(Object.keys(commitments).length?{commitments}:{}),...(story.helix?{story}:{}),...(Object.keys(clients).length?{clients}:{}),...(Object.keys(closed).length?{closed}:{}), ...(job&&active.run===issued&&issued>settled?{active:{id:job.id,run:issued,...(Number.isSafeInteger(active.fee)&&active.fee>0?{fee:active.fee}:{}),...(['negotiated','travel'].includes(active.terms)?{terms:active.terms}:{}),...activeCosts(active,job)}}:{})};
+ return {reputation,...(Object.keys(heat).length?{heat}:{}),...(traced.length?{traced}:{}),...(homeward?{homeward}:{}),...(conduct.length?{conduct}:{}),...(touch.length?{touch}:{}),...(Object.keys(commitments).length?{commitments}:{}),...(story.helix?{story}:{}),...(Object.keys(clients).length?{clients}:{}),...(Object.keys(closed).length?{closed}:{}), ...(job&&active.run===issued&&issued>settled?{active:{id:job.id,run:issued,...(Number.isSafeInteger(active.fee)&&active.fee>0?{fee:active.fee}:{}),...(['negotiated','travel'].includes(active.terms)?{terms:active.terms}:{}),...activeCosts(active,job)}}:{})};
 }
 // Away from home, only the work of that town, and nobody pays for a trip.
 export const jobIsHere=(record,job)=>!record?.away||jobRoute(job)?.city===record.away.city;
-export function sideJobOffers(record){return allOffers(record).filter(j=>jobIsHere(record,j));}
+// What is on offer already carries the price the company can ask for.
+export function sideJobOffers(record){const state=normalizeMercenary(record?.mercenary,record?.issued,record?.settled);return allOffers(record).filter(j=>jobIsHere(record,j)).map(j=>priced(state,j));}
 function allOffers(record){
  const state=normalizeMercenary(record?.mercenary,record?.issued,record?.settled);
  const brute=isBrute(state.conduct),funded=record?.mercenaryFinance?.advance?.id;
@@ -261,8 +263,8 @@ export function settleSideJob(record,run,report,context){
  const state=normalizeMercenary(record.mercenary,record.issued,record.settled);
  if(!state.active){
   // Free operations and the campaign are talked about just the same.
-  const {conduct:before,heat:warm,...calm}=state,conduct=recordConduct(before,report),heat=settleHeat(warm),rest=Object.keys(heat).length?{...calm,heat}:calm;
-  return {ok:true,state:conduct.length?{...rest,conduct}:rest,payment:null,...(conduct.length||before?{talked:true}:{})};
+  const {conduct:before,heat:warm,...kept}=state,touch=recordTouch(state.touch,report),calm=touch.length?{...kept,touch}:kept,conduct=recordConduct(before,report),heat=settleHeat(warm),rest=Object.keys(heat).length?{...calm,heat}:calm;
+  return {ok:true,state:conduct.length?{...rest,conduct}:rest,payment:null,...(conduct.length||before||touch.length||state.touch?{talked:true}:{})};
  }
  const job=jobFor(state.active.id);
  if(state.active.run!==run||context?.id!==job.id||context?.scenario!==job.scenario||
@@ -272,11 +274,12 @@ export function settleSideJob(record,run,report,context){
  const reputation=Math.max(0,Math.min(100,state.reputation+(contractSuccess?3:-2)));
  const conduct=recordConduct(state.conduct,report,{redeemed:contractSuccess&&report.clean===true&&!job.brute&&isBrute(state.conduct)});
  const fee=state.active.fee??job.pay;
+ const touch=recordTouch(state.touch,report),finish=contractSuccess?finishItem(job,report,fee):null;
  const clients=recordClient(state,job,run,contractSuccess,fee);
  if(!clients)return {ok:false};
- const items=contractSuccess?[{label:'Contrato · '+job.title+(foreignMoney(job)?' · '+inTheirMoney(job,fee):''),credits:fee},...expenseItems(job,state.active.costs,changerName(job,record,true))]:[];
+ const items=contractSuccess?[{label:'Contrato · '+job.title+(foreignMoney(job)?' · '+inTheirMoney(job,fee):''),credits:fee},...(finish?[finish]:[]),...expenseItems(job,state.active.costs,changerName(job,record,true))]:[];
  const story=discoverMercenaryStory(state,job,run,{...report,success:contractSuccess});
  const closed={...state.closed,[job.id]:{id:job.id,run,success:contractSuccess,paid:contractSuccess?fee:0,...(job.id==='iris-consulate'&&contractSuccess&&report.intelSecured===true?{intelSecured:true}:{})}};
  const heat=settleHeat(state.heat,job,report);
- return {ok:true,state:{reputation,...(Object.keys(heat).length?{heat}:{}),...(state.traced?{traced:state.traced}:{}),...(conduct.length?{conduct}:{}),clients,closed,...(state.commitments?{commitments:state.commitments}:{}),...(story.helix?{story}:{})},contractSuccess,payment:{items,total:items.reduce((sum,item)=>sum+item.credits,0)}};
+ return {ok:true,state:{reputation,...(Object.keys(heat).length?{heat}:{}),...(state.traced?{traced:state.traced}:{}),...(conduct.length?{conduct}:{}),...(touch.length?{touch}:{}),clients,closed,...(state.commitments?{commitments:state.commitments}:{}),...(story.helix?{story}:{})},contractSuccess,payment:{items,total:items.reduce((sum,item)=>sum+item.credits,0)}};
 }

@@ -11,6 +11,8 @@ import {visibleRescue,rescueAtPoint,rescueFieldOrders,drawRescueTarget} from './
 import {unmetContractRequirements} from './mercenaryContractRequirements.js';
 import {changerName,inTheirMoney} from './currency.js';
 import {carriedGuns,expenseItems,gunBribe,jobExpenses,jobRoute} from './jobExpenses.js';
+import {monthsOwed,lightsOut} from './upkeep.js';
+import {openRentLetter} from './rentLetter.js';
 import {yawn} from './lessons.js';
 import {ghostRemark,isGhostly} from './companyRate.js';
 import {SIDE_JOBS,sideJobOffers,recommendedSideJob,sideJobQuote,sideJobClosure,sideJobConflict,sideJobConflictWarning} from './mercenarySideJobs.js';
@@ -60,7 +62,7 @@ import {renderSquadStock} from './squadStockView.js';
 import {createNexoServices} from './nexoServices.js';
 import {fixerTradeReply,showFixerReaction} from './fixerDialogue.js';
 import {jammerDeploymentPlan,tradeJammers,jammerRecoveryEvidence,lootedJammerRecovery} from './gadgetStock.js';
-import {travelTo,travelHome,changeBlade,crewCraft,crewGunsmith,repairShopKnown,buyNexoResale,changeArmor,commitHelixChoice,acceptSideJobAdvance,cancelSideJobAdvance,lostContractRecoveryStatus,recoverLostContract,corruptContractRecoveryStatus,recoverCorruptContract,tradeJammerStock,identifyEquipmentUnit,maintainEquipmentUnit,renameEquipmentUnit,changeMagazines,tagEquipmentUnit,upgradeEquipmentUnit,convertEquipmentCaliber,quoteMercenaryTreatment,treatMercenary,readMercenaryClinicPatients,quoteStoredCompanyHire,signStoredCompanyHire,readCompanyBriefing,readEconomy,buyReconnaissance,beginEconomyRunWithStock,settleEconomyRun,initializeEconomyLicenses,buyEquipmentUnit,buyNexoSpecialEdition,tradeWithBroker,sellEquipmentUnit,sellWeaponUnit,buyStockLots,sellStockLots,crossHome} from './economy.js';
+import {settleRent,travelTo,travelHome,changeBlade,crewCraft,crewGunsmith,repairShopKnown,buyNexoResale,changeArmor,commitHelixChoice,acceptSideJobAdvance,cancelSideJobAdvance,lostContractRecoveryStatus,recoverLostContract,corruptContractRecoveryStatus,recoverCorruptContract,tradeJammerStock,identifyEquipmentUnit,maintainEquipmentUnit,renameEquipmentUnit,changeMagazines,tagEquipmentUnit,upgradeEquipmentUnit,convertEquipmentCaliber,quoteMercenaryTreatment,treatMercenary,readMercenaryClinicPatients,quoteStoredCompanyHire,signStoredCompanyHire,readCompanyBriefing,readEconomy,buyReconnaissance,beginEconomyRunWithStock,settleEconomyRun,initializeEconomyLicenses,buyEquipmentUnit,buyNexoSpecialEdition,tradeWithBroker,sellEquipmentUnit,sellWeaponUnit,buyStockLots,sellStockLots,crossHome} from './economy.js';
 import {createStockView} from './stockView.js';
 import {createAccessoryMarketView} from './accessoryMarketView.js';
 import {readAudioPreferences,writeAudioPreferences,audioChannelEnabled} from './audioPreferences.js';
@@ -1174,6 +1176,7 @@ function refreshMercenaryHub(wallet){
  const board=mercenaryBoard(campaignRecord,wallet),rep=wallet.mercenary?.reputation??0,advance=wallet.mercenaryFinance?.advance;
  const status='Fondos: '+wallet.balance+' € · Reputación: '+rep+'/100'+(wallet.mercenaryFinance?.debt?' · Deuda: '+wallet.mercenaryFinance.debt+' €':'')+(isBrute(wallet.mercenary?.conduct)?' · Fama: unos brutos':'')+(isGhostly(wallet.mercenary)?' · Fama: fantasmas':'');
  drawCompanyPlate(el('hub-company-status'),{status,balance:wallet.balance,reputation:rep,debt:wallet.mercenaryFinance?.debt,brute:isBrute(wallet.mercenary?.conduct),ghosts:isGhostly(wallet.mercenary)});
+ const letter=el('hideout-letter'),months=wallet.away?0:monthsOwed(wallet);letter.hidden=!months;letter.dataset.months=String(months);letter.textContent=months>1?'Debéis '+months+' meses':'Un sobre de la casera';el('hideout-scene').dataset.lights=!wallet.away&&lightsOut(wallet)?'out':'on';
  const recommendation=recommendedSideJob(wallet);
  drawCall(el('hideout-recommendation-text'),{job:recommendation,advance});
  el('hideout-recommendation-action').hidden=!recommendation&&!advance;
@@ -1577,6 +1580,7 @@ function refreshChangedContractHealth(wallet){applyMercenaryMedical(wallet,sim.s
 // Whoever talks best does the talking.
 const crewWit=()=>Math.max(0,...sim.state.agents.filter(a=>a.hp>0).map(a=>a.talk??50));
 // Before anything else back at base: the road home, when somebody is looking.
+el('hideout-letter').onclick=()=>openRentLetter({read:()=>readEconomy(deploymentStorage()),pay:(months,cost)=>{const r=settleRent(deploymentStorage(),months,cost);tone(r.accepted?300:125);renderEconomyBalance();sync();},done:()=>{lastStatus='';sync();}});
 function comeHome(then=()=>{}){
  const record=readEconomy(deploymentStorage());if(!briefing||!record.mercenary?.homeward||document.getElementById('homeward'))return false;
  rideHome(record,{craft:crewCraft(deploymentStorage()),cross:(dumped,sold)=>crossHome(deploymentStorage(),record.mercenary.homeward.run,dumped,sold),done:()=>{restoreFiniteDeployment(sim,readDeployment(deploymentStorage()),readEconomy(deploymentStorage()));writeDeployment(deploymentStorage(),sim);renderEconomyBalance();lastStatus='';sync();then();}});return true;

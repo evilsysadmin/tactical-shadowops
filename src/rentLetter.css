@@ -1,0 +1,19 @@
+#rent-letter{width:min(900px,calc(100vw - 28px));aspect-ratio:1216/832;max-height:calc(100dvh - 28px);padding:0;overflow:hidden;border:1px solid #5d4a33;background:#0b0705 var(--rent-table) center/cover no-repeat;color:#f0e2c8;box-shadow:0 24px 90px #000;}
+#rent-letter::backdrop{background:#040302d9;}
+#rent-letter .rent-sheet{position:absolute;left:24%;top:25%;width:39%;color:#1d1108;}
+#rent-letter h2{margin:0 0 6px;color:#1d1108;font:400 1.35rem/1.1 'Depot Stencil',Impact,sans-serif;}
+#rent-letter dl{margin:0;font:600 .95rem/1.55 'Courier New',monospace;}
+#rent-letter dl div{display:flex;justify-content:space-between;gap:12px;border-bottom:1px dotted #1d110866;}#rent-letter dt{color:inherit;}#rent-letter dd{margin:0;color:inherit;font-variant-numeric:tabular-nums;}
+#rent-letter .rent-total{margin-top:3px;border-bottom:0;font-size:1.15rem;font-weight:800;}
+#rent-letter .rent-note{margin:8px 0 0;color:#2a1407;font:italic 1rem/1.3 Georgia,serif;}
+#rent-letter .rent-safe{position:absolute;right:26px;bottom:20px;margin:0;display:grid;justify-items:end;}#rent-letter .rent-safe span{color:#c9b48e;font-size:.8rem;}#rent-letter .rent-safe b{color:#f2cf86;font:700 1.6rem/1 Georgia,serif;}
+#rent-letter .rent-actions{position:absolute;left:26px;bottom:18px;display:flex;gap:10px;}
+#rent-letter .rent-actions button{display:flex;align-items:baseline;gap:10px;min-height:44px;padding:8px 16px;border:1px solid #8a6b41;border-radius:3px;background:#1b1009e6;color:#f0e2c8;}
+#rent-letter .rent-actions .rent-pay:not(:disabled){border-color:#d2a254;}#rent-letter .rent-actions button span{color:#f2cf86;}
+#rent-letter .rent-actions button:is(:hover,:focus-visible):not(:disabled){background:#3a2512;border-color:#f0cf8d;outline:none;}#rent-letter .rent-actions button:disabled{opacity:.5;}
+#hideout-letter{position:absolute;z-index:4;left:26px;top:74px;display:flex;align-items:center;gap:10px;min-height:44px;padding:6px 14px 6px 8px;border:0;border-radius:2px;background:#0c0805c7;color:#f3e4c5;font:italic 1rem/1.2 Georgia,serif;}
+#hideout-letter::before{content:'';width:46px;height:30px;border-radius:1px;background:linear-gradient(153deg,#0000 49%,#6d4c2a 50% 52%,#0000 53%) left/50% 100% no-repeat,linear-gradient(207deg,#0000 49%,#6d4c2a 50% 52%,#0000 53%) right/50% 100% no-repeat,linear-gradient(#c79a63,#a67a47);box-shadow:0 3px 8px #000;transform:rotate(-5deg);}
+#hideout-letter[hidden]{display:none;}#hideout-letter:is(:hover,:focus-visible){background:#2b1b0ee6;outline:1px solid #d2a254;}
+#hideout-letter[data-months='2'],#hideout-letter[data-months='3']{color:#f0a98f;}
+#hideout-scene[data-lights=out] #hideout-art{filter:brightness(.42) saturate(.55);}
+@media(max-width:760px){#rent-letter{aspect-ratio:auto;height:min(560px,calc(100dvh - 20px));}#rent-letter .rent-sheet{left:12%;top:10%;width:76%;padding:12px;background:#b08a5fe6;}#hideout-letter{left:10px;}}

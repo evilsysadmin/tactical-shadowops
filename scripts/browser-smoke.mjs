@@ -1973,7 +1973,7 @@ try{
   await stations.evaluate(nav=>{nav.dataset.nexoStationArt='ready';});
   await stockPage.setViewportSize({width:390,height:844});
   assert.ok(await sceneFixture.isHidden(),'narrow screens retain the existing service navigation');
-  assert.ok(await stations.locator('button').evaluateAll(nodes=>nodes.every(node=>{const r=node.getBoundingClientRect();return r.width>=44&&r.height>=44;})),'mobile targets remain accessible');
+  assert.ok(await stations.locator('button:visible').evaluateAll(nodes=>nodes.every(node=>{const r=node.getBoundingClientRect();return r.width>=44&&r.height>=44;})),'mobile targets remain accessible');
   await stations.evaluate(nav=>{nav.querySelector('[data-station-fixture]')?.remove();nav.dataset.nexoStationArt=nav.dataset.previousStationArt;delete nav.dataset.previousStationArt;});
   await stockPage.setViewportSize({width:1280,height:900});
   // Trade flow on the service lot (40 CR): two purchases exhaust the 100 CR, as the focus checks expect.

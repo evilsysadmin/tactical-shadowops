@@ -1,0 +1,37 @@
+import {weaponDefinition} from './loadout.js';
+import {concealmentOf} from './concealment.js';
+import {gunBribe,jobRoute} from './jobExpenses.js';
+// Somebody may stop the crew on the way. The more the guns show, the likelier
+// it gets. The draw belongs to the job and the deployment number, so closing
+// the page deals nothing new; travelling lighter does change the outcome.
+const post=(who,where,scene,line)=>Object.freeze({who,where,scene,line});
+const POSTS=Object.freeze({
+ 'Perpiñán':post('Gendarmería','Le Perthus','road','«Buenas noches. Abra atrás. Despacio.»'),
+ 'Marsella':post('Gendarmería','Peaje de Arlés','road','«¿Tanta prisa por llegar a Marsella?»'),
+ 'Basilea':post('Guardia de fronteras','Saint-Louis','road','«Documentación. Y esa bolsa, encima del asiento.»'),
+ 'Luxemburgo':post('Aduana volante','Thionville','road','«Control rutinario. Las maletas, si son tan amables.»'),
+ 'Nápoles':post('Guardia di Finanza','Puerto de Nápoles','hall','«Ustedes dos. Sí, los de la bolsa.»'),
+ 'Belgrado':post('Policía de fronteras','Horgoš','road','«Apague el motor. ¿Qué lleva ahí debajo?»'),
+ 'Estambul':post('Aduana del puerto','Haydarpaşa','hall','«Este bulto pesa mucho para ser ropa.»'),
+ 'Dubái':post('Seguridad del aeropuerto','Terminal 2','hall','«¿Me acompañan un momento?»'),
+ 'Buenos Aires':post('Aduana','Ezeiza','hall','«A ver, a ver. ¿Algo que declarar, muchachos?»'),
+ 'Asunción':post('Patrulla rural','Pista de tierra','desert','«Linda avioneta. ¿Y la carga?»'),
+ 'Sahel':post('Retén militar','Pista del norte','desert','«Aquí se paga por pasar. Siempre.»'),
+ 'Norte de Irak':post('Puesto de control','Carretera de Erbil','desert','«Bajen. Las manos donde yo las vea.»'),
+ 'Afganistán':post('Retén de carretera','Paso de montaña','desert','«¿Quién os ha dicho que podéis pasar?»')
+});
+export const MOST_STOP=.3;
+const clamp=(n,a,b)=>Math.max(a,Math.min(b,n)),bulk=guns=>guns.reduce((sum,id)=>sum+(100-concealmentOf(id))/10,0);
+export function stopChance(job,guns=[]){const route=jobRoute(job);return route?.watch>0?clamp(Math.round(route.watch*6+bulk(guns)*2.2),0,70):0;}
+function draw(job,run,salt){let n=2166136261;for(const ch of salt+'|'+job.id+'|'+run)n=Math.imul(n^ch.charCodeAt(0),16777619);n=Math.imul(n^(n>>>15),0x5bd1e995);return ((n^(n>>>13))>>>0)%100;}
+// The one that gives the crew away.
+const loudest=guns=>guns.reduce((a,b)=>a===null||concealmentOf(b)<concealmentOf(a)?b:a,null);
+export function borderStop(job,guns,run,{fee=job?.pay??0,wit=50}={}){
+ const chance=stopChance(job,guns);if(!chance||!Number.isSafeInteger(run)||draw(job,run,'stop')>=chance)return null;
+ const route=jobRoute(job),city=POSTS[route.city],most=Math.floor(fee*MOST_STOP);
+ const price=Math.min(most,10+route.watch*8+guns.reduce((sum,id)=>sum+gunBribe(id,route.watch),0)),talk=clamp(Math.round(20+(Number.isFinite(wit)?clamp(wit,0,100):50)*.7-bulk(guns)*2),10,85);
+ return {...city,chance,price,double:Math.min(most,price*2),talk,seen:loudest(guns),talked:draw(job,run,'talk')<talk};
+}
+export const STOP_CHOICES=Object.freeze(['pay','talk']);
+export const stopCost=(stop,choice)=>!stop?0:choice==='talk'?stop.talked?0:stop.double:stop.price;
+export const seenLine=stop=>stop.seen?(stop.scene==='road'?'La linterna se para':'La mirada se le para')+' donde va '+(weaponDefinition(stop.seen).category==='pistols'?'la pistola':weaponDefinition(stop.seen).category==='shotguns'?'la escopeta':weaponDefinition(stop.seen).category==='rifles'?'el fusil':'el subfusil')+'.':'No encuentran nada, pero tampoco se apartan.';

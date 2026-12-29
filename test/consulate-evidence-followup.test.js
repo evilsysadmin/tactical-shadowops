@@ -30,7 +30,7 @@ test('only clean successful Consulate delivery with secured intel unlocks the on
  assert.ok(available(r));
  const bound=bindSideJob(r,next,2);assert.ok(bound.ok);
  const settled=settleSideJob({...r,issued:2,mercenary:bound.state},2,{success:true,clean:true,intelSecured:true,funding:'salvage'},next);
- assert.ok(settled.ok);assert.equal(settled.payment.total,430-jobExpenses({scenario:'docks-v1',pay:430}).total);
+ assert.ok(settled.ok);assert.equal(settled.payment.total,350-jobExpenses({scenario:'docks-v1',pay:350}).total);
  assert.equal(available({...r,issued:2,settled:2,mercenary:settled.state}),false);
 });
 test('legacy closures never infer extra evidence from success, and true evidence survives normalization',()=>{

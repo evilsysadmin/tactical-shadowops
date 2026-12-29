@@ -44,7 +44,7 @@ import {COVER_ME,guardPinned} from './coverMe.js';
 import {MELEE,BRAWL,meleeOdds,resolveMelee,brawlOdds,resolveBrawl} from './melee.js';
 import {reflexFactor,paceFactor} from './enemyRanks.js';
 import {initiativeOrder,initiativeLine,guardActs,guardSlot} from './initiative.js';
-import {CIVILIAN,CIVILIAN_ITEMS,civilianCash,createCivilians,validCivilians,stepCivilians,scareCivilian} from './civilians.js';
+import {CIVILIAN,CIVILIAN_ITEMS,CIVILIAN_EXTRAS,civilianCash,createCivilians,validCivilians,stepCivilians,scareCivilian} from './civilians.js';
 import {INTIMIDATE,givesUp,intimidateChance} from './intimidate.js';
 import {charges,chargeRoute,alarmRun,guardsObjective,loseNerve,mayFlank,flankRoute,mayDive,diveRoute,freezes,bolts,BREAK,FLANK,DIVE} from './rivalHabits.js';
 import {createSiege,siegeDone,advanceSiege,waveGuards} from './siege.js';
@@ -767,7 +767,8 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   if(c.item==='keycard')state.keycards++;
   if(c.item==='intel'&&state.intel){state.intel.collected=true;state.intel.carried=false;}
   if(c.item==='pendrive')state.security.patrolsRevealed=true;
-  const cash=civilianCash(c),found=[cash&&cash+' CR',c.item&&CIVILIAN_ITEMS[c.item]].filter(Boolean).join(' · ');
+  const extras=c.extras??[];if(extras.includes('keys'))state.keycards++;if(extras.includes('knife'))a.knife=true;
+  const cash=civilianCash(c),found=[cash&&cash+' CR',c.item&&CIVILIAN_ITEMS[c.item],...extras.map(e=>CIVILIAN_EXTRAS[e])].filter(Boolean).join(' · ');
   notify(a.name+': '+(found?found+(c.item==='pendrive'?'. Rutas de patrulla en el plano.':'.'):'no lleva nada útil.'));return true;
  }
  // Silent takedown: an operative right behind or beside an unaware guard knocks

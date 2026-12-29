@@ -1,4 +1,3 @@
-import {lootSources} from './lootSources.js';
 import {salvageDefinition,explicitRecoveredObjects} from './missionSalvage.js';
 
 // Abandon one loose recovered game item. Equipped items remain protected;
@@ -11,7 +10,7 @@ export function discardLootPlan(state,agent,group,id){
  if(!owner)return reject('not-owned');
  const field=group==='weapons'?'lootWeapon':'lootAccessory';
  const used=Object.values(agent.loadout?.slots??{}).map(slot=>slot[field]).filter(Boolean);
- for(const [guard,g] of lootSources(state).entries()){
+ for(const [guard,g] of (state.guards??[]).entries()){
   if(g.hp!==0||!g.searched||!g.salvageRecovered)continue;
   if(Object.hasOwn(g,'recoveredObjects')){
    const objects=explicitRecoveredObjects(g),matching=objects.filter(e=>e.owner===owner&&e.group===group&&e.id===id);

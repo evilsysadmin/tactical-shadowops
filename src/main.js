@@ -179,12 +179,12 @@ import {loadDirectionalWalk,directionalWalkPose} from './directionalWalk.js';
 import {loadDirectionalAim,directionalAimPose,weaponPoseClass} from './directionalAim.js';
 import {encounterTier,encounterSeed} from './encounterTier.js';
 import {jobSite} from './worldMap.js';
-import {regionOf,withRegion} from './localGuns.js';
+import {withRegion} from './localGuns.js';
 import {drawCompanyPlate,drawCall} from './companyPlate.js';
 import './companyPlate.css';
 import {mountLoadingCurtains} from './loadingCurtain.js';
 import './loadingCurtain.css';
-import {siteCivilians,pocketedCash,worthSearching} from './civilians.js';
+import {siteCivilians,pocketedCash} from './civilians.js';
 import {rivalLabel} from './enemyRanks.js';
 import {rivalLow} from './rivalStance.js';
 import {rousedRival} from './rivalMotion.js';
@@ -253,7 +253,7 @@ const sideJobAllowed=wallet=>{
 };
 const refreshPreparationCareer=m=>applyPreparationCareer(m,career,{campaignRecord,campaignStage,mercenaryWallet:sideJob?readEconomy(deploymentStorage()):null});
 // Reputation is read when the mission is built; a saved snapshot keeps its own guards.
-const missionEncounter=()=>{let wallet=null;try{wallet=readEconomy(deploymentStorage());}catch{}const local=tier=>campaignStage===null&&!followupId?withRegion(tier,jobSite(sideJob??{scenario:scenario.id})):tier;return {encounterTier:local(encounterTier({scenario:scenario.id,campaignStage,followup:followupId,sideJob,reputation:wallet?.mercenary?.reputation??0})),encounterSeed:encounterSeed(scenario.id,opCode,wallet?.issued??0),civilians:campaignStage===null&&!followupId?siteCivilians(scenario.id,{carrier:sideJob?.intelCarrier===true,region:regionOf(withRegion('street',jobSite(sideJob??{scenario:scenario.id}))),seed:encounterSeed(scenario.id,opCode,wallet?.issued??0)}):[]};};
+const missionEncounter=()=>{let wallet=null;try{wallet=readEconomy(deploymentStorage());}catch{}const local=tier=>campaignStage===null&&!followupId?withRegion(tier,jobSite(sideJob??{scenario:scenario.id})):tier;return {encounterTier:local(encounterTier({scenario:scenario.id,campaignStage,followup:followupId,sideJob,reputation:wallet?.mercenary?.reputation??0})),encounterSeed:encounterSeed(scenario.id,opCode,wallet?.issued??0),civilians:campaignStage===null&&!followupId?siteCivilians(scenario.id,{carrier:sideJob?.intelCarrier===true,seed:encounterSeed(scenario.id,opCode,wallet?.issued??0)}):[]};};
 // Contacts' tips count on any job at that place, never inside the campaign.
 const missionHeists=wallet=>campaignStage===null&&!followupId?heistsAt(wallet,scenario.id):[];
 const heistMark=g=>{const st=heistStatus(g,squadObservesGuard(sim,g));return st&&brokerById(g.heist.broker).name+' · '+weaponDefinition(g.heist.model).name+' · '+HEIST_LABELS[st];};
@@ -649,13 +649,13 @@ function contextActions(index,wx,wy){
  }
  const out_of_reach=plan=>({...plan,ok:false,reason:'none'});
  const td=sim.previewTakedown(index),reach=enemy>=0?strikePlan(enemy):null,fists=enemy>=0?brawlPlan(enemy):null;
- if(fists)out.push({id:'brawl',figures:{damage:fists.low+'–'+fists.high,...(fists.ok?{note:[fists.moveAp?'Se acerca':'Cuerpo a cuerpo',fists.padded?'su blindaje amortigua':''].filter(Boolean).join(' · ')}:{})},label:'Golpear '+fists.chance+' %',detail:detail(fists,[fists.moveAp?'Se acerca':'',brawlText(fists)].filter(Boolean).join(' · ')),ok:fists.ok,run:commit(()=>sim.brawl(enemy))});
+ if(fists)out.push({id:'brawl',figures:{damage:fists.low+'–'+fists.high,...(fists.ok?{note:[fists.moveAp?'Se acerca':'Cuerpo a cuerpo',fists.knife?'con navaja':'',fists.padded?'su blindaje amortigua':''].filter(Boolean).join(' · ')}:{})},label:'Golpear '+fists.chance+' %',detail:detail(fists,[fists.moveAp?'Se acerca':'',brawlText(fists)].filter(Boolean).join(' · ')),ok:fists.ok,run:commit(()=>sim.brawl(enemy))});
  else if(reach)out.push({id:'takedown',label:takedownName(reach),detail:detail(reach,[reach.ok&&reach.moveAp?'Se acerca':'',reach.ok&&reach.factors?oddsText(reach):''].filter(Boolean).join(' · ')),ok:reach.ok,run:commit(()=>sim.strike(enemy))});
  else if(enemy>=0&&td){const mine=td.guard===enemy;out.push({id:'takedown',label:mine?takedownName(td):'Derribo',detail:detail(mine?td:out_of_reach(td),mine&&td.ok?oddsText(td):''),ok:td.ok&&mine,run:commit(()=>sim.takedown(index))});}
  const bystander=(s.civilians??[]).findIndex(c=>near(c,.6)&&squadObservesGuard(sim,c));
  if(bystander>=0){
   const c=s.civilians[bystander],held=c.mode==='subdued',plan=s.selected===index?sim.previewCivilianOrder(bystander):held?sim.previewFrisk(index,bystander):sim.previewSubdue(index,bystander);
-  if(plan&&!(held&&!worthSearching(c))){const mine=plan.civilian===bystander;out.push({id:held?'frisk':'subdue',label:held?'Registrar civil':'Reducir civil',detail:detail(mine?plan:out_of_reach(plan),[plan.ok&&plan.moveAp?'Se acerca':'',held?c.profile.name:'Sin herirlo'].filter(Boolean).join(' · ')),ok:plan.ok&&mine,run:commit(()=>s.selected===index?sim.orderCivilian(bystander):held?sim.frisk(index,bystander):sim.subdue(index,bystander))});}
+  if(plan&&!(held&&c.searched)){const mine=plan.civilian===bystander;out.push({id:held?'frisk':'subdue',label:held?'Registrar civil':'Reducir civil',detail:detail(mine?plan:out_of_reach(plan),[plan.ok&&plan.moveAp?'Se acerca':'',held?c.profile.name:'Sin herirlo'].filter(Boolean).join(' · ')),ok:plan.ok&&mine,run:commit(()=>s.selected===index?sim.orderCivilian(bystander):held?sim.frisk(index,bystander):sim.subdue(index,bystander))});}
  }
  const dragPlan=sim.previewDrag(index),hidePlan=sim.previewHide(index);
  const bodies=s.guards.map((g,i)=>({g,i})).filter(({g})=>g.hp===0&&!g.stashed&&g.draggedBy==null&&squadObservesGuard(sim,g)&&near(g,.5)).sort((p,q)=>Math.hypot(p.g.x-wx,p.g.y-wy)-Math.hypot(q.g.x-wx,q.g.y-wy));

@@ -1,4 +1,3 @@
-import {lootSources} from './lootSources.js';
 import {explicitRecoveredObjects,salvageDisplayName} from './missionSalvage.js';
 import {unanalysedWeaponLabel,visibleWeaponArtModel} from './equipmentMarkings.js';
 import {itemLoad} from './carriedLoad.js';
@@ -48,7 +47,7 @@ function addConsumableItems(items,agent){
 export function containerItems(state,agent){
  const owner=ownerOf(agent),items=[];
  if(!owner)return items;
- for(const [guard,g] of lootSources(state).entries()){
+ for(const [guard,g] of (state?.guards??[]).entries()){
   if(g.hp!==0||g.searched!==true||g.salvageRecovered!==true)continue;
   const reserved=new Map();
   for(const slot of Object.values(agent.loadout?.slots??{})){
@@ -107,7 +106,7 @@ export function containerMovePlan(state,agent,uid,target){
   placements[uid]=target;
   return {ok:true,reason:null,consumableContainers:placements};
  }
- const objects=explicitRecoveredObjects(lootSources(state)[item.guard]).map(o=>{
+ const objects=explicitRecoveredObjects(state.guards[item.guard]).map(o=>{
   if(o.uid!==uid)return o;
   const next={...o};if(target===null)delete next.container;else next.container=target;return next;
  });

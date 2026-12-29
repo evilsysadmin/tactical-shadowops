@@ -7,7 +7,7 @@
 const tier=(id,name,short,price,incidentChance,effect={},note='')=>Object.freeze({id,name,short,price,incidentChance,damage:effect.damage??1,range:effect.range??1,noise:effect.noise??1,suppressedNoise:effect.suppressedNoise??effect.noise??1,note});
 export const AMMO_QUALITIES=Object.freeze([
  // Ammunition is what NEXO is for: affordable, unlike its hardware.
- tier('surplus','Excedente deteriorado','Excedente',20,.18,{},'Barata y sucia: se encasquilla a menudo.'),
+ tier('surplus','Excedente deteriorado','Excedente',20,.08,{},'Barata y sucia: de vez en cuando se encasquilla.'),
  tier('standard','Servicio','Servicio',40,.04,{},'Bala de fábrica limpia. Rara vez falla.'),
  tier('hollow','Punta hueca expansiva','Expansiva',55,.06,{damage:1.4,range:.85},'Se expande al impactar: mucho más daño, menos alcance. Los blindajes la frenan.'),
  tier('piercing','Núcleo perforante','Perforante',75,.03,{damage:.85},'Atraviesa chalecos y placas. Contra quien no lleva blindaje hace menos daño.'),

@@ -1453,7 +1453,7 @@ try{
  await page.waitForFunction(()=>document.querySelector('#game')?.dataset.operation==='4821');
  assert.equal((await launchOf(page)).get('op'),'4821');
  assert.equal(await page.locator('#op-code').getAttribute('aria-invalid'),null);
- assert.ok((await page.locator('#mission-secondary').textContent()).includes('INTEL OPCIONAL'));await enterBriefing();assert.ok(await page.locator('#briefing-optional').isVisible());assert.ok((await page.locator('#briefing-optional').textContent()).includes('inteligencia secundaria'));
+ assert.ok((await page.locator('#mission-secondary').textContent()).includes('INTEL OPCIONAL'));await enterBriefing();assert.ok(await page.locator('#briefing-optional').isVisible());assert.ok((await page.locator('#briefing-optional').textContent()).includes('hay más papeles'));
  await returnToBriefing(page);await page.locator('#briefing-back').click();
  const oldExit=await page.locator('#game').getAttribute('data-exit');
  await page.locator('#extraction-select').selectOption('alternate');

@@ -135,8 +135,8 @@ test('failed medical write never commits wounds separately from contract payment
  const bad={getItem:s.getItem,setItem(){throw Error('quota');}};
  assert.equal(settle(bad,run.id,rookie,{...report,mercenaryWounds:{Vega:60,Echo:15}}).accepted,false);
  assert.equal(readEconomy(s).mercenaryWounds,undefined);
- assert.ok(settle(s,run.id,rookie,{success:false,funding:'salvage',mercenaryWounds:{Vega:99,Echo:99}}).accepted);
- assert.equal(readEconomy(s).mercenaryWounds,undefined);
+ assert.ok(settle(s,run.id,rookie,{success:false,funding:'salvage',mercenaryWounds:{Vega:99,Echo:9}}).accepted);
+ assert.deepEqual(readEconomy(s).mercenaryWounds,{Vega:55,Echo:9},'a failed night leaves marks, up to a point');
 });
 
 import {mercenaryMedicalStamp,mercenaryMedicalMatches,applyMercenaryMedical} from '../src/mercenaryMedical.js';

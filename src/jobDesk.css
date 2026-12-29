@@ -134,3 +134,5 @@ body[data-deployment=selection] #mission-selection #hub-operations-panel .hub-ex
 @media(min-width:1000px){#fixer-market#fixer-market .nexo-service-nav[data-nexo-station-art=ready]{grid-template-columns:repeat(2,minmax(0,1fr));}#fixer-market .nexo-service-nav[data-nexo-station-art=ready] [data-nexo-service=maintain]{grid-column:1/-1;}}
 #fixer-market .nexo-offer-fee>em{font-style:normal;color:#d8cba6;font-size:.95rem;white-space:nowrap;}
 #fixer-market .nexo-offer-rate{color:#d8cba6;font-size:.84rem;}#fixer-market .nexo-offer-rate[data-rate=ghost]{color:#9fd8c8;}#fixer-market .nexo-offer-rate[data-rate=loud]{color:#e59a82;}#fixer-market .nexo-offer-rate s{opacity:.7;}
+/* With closed cases on the desk the map gives up a strip, so the box is seen whole. */
+@media(min-width:1000px){#fixer-market[open][data-nexo-mode=contracts] .nexo-service-list:has(.job-folders .job-archive){grid-template-columns:min(69%,(100dvh - 232px)*1.7972) minmax(0,1fr)!important;}}

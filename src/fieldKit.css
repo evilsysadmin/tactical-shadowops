@@ -11,7 +11,24 @@
  #operative-dossier[data-panel=inventory] .dossier-tabs{z-index:1;grid-column:1/-1;grid-row:1;justify-self:center;align-self:center;gap:4px;}
  #operative-dossier[data-panel=inventory] .dossier-tabs button{flex:none;min-height:32px;padding:4px 16px;border:0;border-radius:2px;background:#14150ccc;color:#dcd2ae;font:600 .88rem/1.4 system-ui,sans-serif;}
  #operative-dossier[data-panel=inventory] .dossier-tabs button[aria-pressed=true]{background:#dcc68e;color:#241d0e;}
- #operative-dossier[data-panel=inventory] #dossier-carried-loot{grid-column:1/-1;grid-row:2;max-height:150px;overflow:auto;border:0;border-radius:2px;background:#12140ce0;}
+ /* What was picked up lies along the top as tagged pieces, with its choices underneath. */
+ #operative-dossier[data-panel=inventory] #dossier-carried-loot{grid-column:1/-1;grid-row:2;min-width:0;padding:0;border:0;background:none;}
+ #operative-dossier[data-panel=inventory] #dossier-carried-loot >h3{display:none;}
+ #operative-dossier[data-panel=inventory] #dossier-carried-loot [data-carried-loot-list]{display:flex;align-items:stretch;gap:8px;overflow-x:auto;scrollbar-width:thin;}
+ #operative-dossier[data-panel=inventory] #dossier-carried-loot [data-carried-load]{align-self:center;flex:none;width:92px;margin:0;color:#e6d8ab;font:600 .78rem/1.35 system-ui,sans-serif;}
+ #operative-dossier[data-panel=inventory] #dossier-carried-loot [data-carried-loot-list]>meter{display:none;}
+ #operative-dossier[data-panel=inventory] #dossier-carried-loot .inventory-consumable{flex:none;display:grid;grid-template-columns:62px auto;grid-template-rows:auto auto;gap:3px 9px;box-sizing:border-box;min-height:0;margin:0;padding:5px 9px;border:0;border-radius:2px;background:#12140cd9;}
+ #operative-dossier[data-panel=inventory] #dossier-carried-loot .loot-thumbnail{grid-column:1;grid-row:1/3;align-self:center;width:62px;height:48px;}
+ #operative-dossier[data-panel=inventory] #dossier-carried-loot .inventory-slot-info{grid-column:2;grid-row:1;}
+ #operative-dossier[data-panel=inventory] #dossier-carried-loot .inventory-slot-info strong{color:#f7e9c4;font:700 .84rem/1.25 system-ui,sans-serif;}
+ #operative-dossier[data-panel=inventory] #dossier-carried-loot .inventory-slot-info small{max-width:280px;overflow:hidden;color:#cfc299;font-size:.7rem;text-overflow:ellipsis;white-space:nowrap;}
+ #operative-dossier[data-panel=inventory] #dossier-carried-loot :is(.loot-row-actions,.loot-equip-actions){grid-column:2;grid-row:2;display:flex;flex-wrap:nowrap;gap:4px;max-width:none;justify-content:flex-start;}
+ #operative-dossier[data-panel=inventory] #dossier-carried-loot .inventory-consumable button{grid-column:2;grid-row:2;min-height:26px;padding:2px 9px;border:0;border-radius:2px;background:#4a4429;color:#f7e9c4;font:600 .74rem/1.3 system-ui,sans-serif;white-space:nowrap;justify-self:start;}
+ #operative-dossier[data-panel=inventory] #dossier-carried-loot .inventory-consumable button:not(:disabled):is(:hover,:focus-visible){background:#dcc68e;color:#241d0e;}
+ #operative-dossier[data-panel=inventory] #dossier-carried-loot .inventory-consumable button:disabled{opacity:.45;}
+ /* With pieces waiting, the packs close ranks. */
+ #operative-dossier[data-panel=inventory] #inventory-container-organizer [data-container-overview]{overflow:auto;scrollbar-width:thin;}
+ #operative-dossier[data-panel=inventory] .field-container[data-container-zone=backpack] .field-container-grid{grid-template-columns:repeat(6,minmax(0,1fr));}
  #operative-dossier[data-panel=inventory] .field-equipment{grid-column:1/-1;grid-row:3;min-height:0;padding:0;border:0;overflow:hidden;background:none;}
  #operative-dossier[data-panel=inventory] .field-equipment~.dossier-equipment{grid-column:1;grid-row:4;display:flex;gap:12px;padding:0;border:0;overflow:hidden;background:none;}
  #operative-dossier[data-panel=inventory] .field-equipment~.dossier-equipment>h3{display:none;}
@@ -58,11 +75,11 @@
  #operative-dossier[data-panel=inventory] #inventory-container-organizer>details{align-self:flex-end;margin:0;padding:0;border:0;background:none;}
  #operative-dossier[data-panel=inventory] #inventory-container-organizer>details>summary{min-height:0;padding:2px 0;color:#cfc299;font:600 .76rem/1.3 system-ui,sans-serif;}
  #operative-dossier[data-panel=inventory] #inventory-container-organizer>details[open]>div{position:absolute;z-index:4;left:calc(-118% - 20px);top:0;box-sizing:border-box;width:57%;max-height:calc(100% - 70px);overflow:auto;padding:10px;border-radius:3px;background:#12140cf5;box-shadow:0 10px 26px #000d;}
- #inventory-container-organizer [data-container-overview]{flex:1;min-height:0;align-content:space-evenly;gap:12px 18px;}
+ #inventory-container-organizer [data-container-overview]{flex:1;min-height:0;align-content:space-evenly;gap:8px 18px;}
  #inventory-container-organizer .field-container{position:relative;display:grid;grid-template-columns:var(--pack,84px) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:4px 12px;padding:0;border:0;background:none;}
- #operative-dossier[data-panel=inventory] .field-container[data-container-zone=backpack]{--pack:128px;}#operative-dossier[data-panel=inventory] .field-container[data-container-zone=vest]{--pack:92px;grid-column:1/-1;}
- #operative-dossier[data-panel=inventory] .field-container[data-container-zone=belt],#operative-dossier[data-panel=inventory] .field-container[data-container-zone=pockets]{--pack:76px;}
- #operative-dossier[data-panel=inventory] .field-container[data-container-zone=loose]{--pack:72px;order:9;}#operative-dossier[data-panel=inventory] .field-container[data-container-zone=loose][data-empty=true]{display:none!important;}
+ #operative-dossier[data-panel=inventory] .field-container[data-container-zone=backpack]{--pack:104px;}#operative-dossier[data-panel=inventory] .field-container[data-container-zone=vest]{--pack:80px;grid-column:1/-1;}
+ #operative-dossier[data-panel=inventory] .field-container[data-container-zone=belt],#operative-dossier[data-panel=inventory] .field-container[data-container-zone=pockets]{--pack:68px;}
+ #operative-dossier[data-panel=inventory] .field-container[data-container-zone=loose]{--pack:62px;order:-1;}#operative-dossier[data-panel=inventory] .field-container[data-container-zone=loose][data-empty=true]{display:none!important;}
  #operative-dossier[data-panel=inventory] .field-container .field-container-header{display:contents;}
  #operative-dossier[data-panel=inventory] .field-container-header strong{grid-column:2;grid-row:1;color:#f7e9c4;font:400 1.02rem/1.15 'Depot Stencil',Impact,sans-serif;text-shadow:0 1px 3px #000c;}
  #operative-dossier[data-panel=inventory] .field-container-header small{grid-column:2;grid-row:1;justify-self:end;color:#e6d8ab;font:600 .8rem/1.3 system-ui,sans-serif;}

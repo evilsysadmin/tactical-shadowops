@@ -23,6 +23,8 @@ LOOK.update({
 'street_lieutenant':D(skin=(178,128,100),hair=(28,24,24),torso=(108,28,40),sleeve=(112,30,42),hand=(178,128,100),hood=(150,124,72),pants=(46,44,48),boot=(74,42,34),belt=(60,54,56),hem=(108,28,40),wide=1.04,coat=True),
 'biker':D(skin=(188,134,106),hair=(98,54,32),torso=(46,42,42),sleeve=(48,44,44),hand=(188,134,106),pants=(62,96,148),boot=(88,54,40),belt=(120,112,104),hem=(46,42,42),wide=1.06,beard=True,long=True),
 'biker_b':D(skin=(196,146,120),hair=(206,204,200),torso=(74,48,36),sleeve=(78,50,38),hand=(196,146,120),hood=(118,84,56),pants=(52,60,72),boot=(66,42,34),belt=(110,98,84),hem=(74,48,36),wide=1.08,beard=True,long=True),
+'police_officer':D(skin=(196,148,120),hair=(48,40,36),torso=(40,50,84),sleeve=(40,50,84),hand=(196,148,120),pants=(34,40,64),boot=(28,28,32),belt=(26,26,30),hem=(40,50,84),wide=1.08,hat=(26,34,68),brim='cap'),
+'police_officer_b':D(skin=(214,168,146),hair=(96,58,40),torso=(40,50,84),sleeve=(150,178,212),hand=(214,168,146),pants=(34,40,64),boot=(28,28,32),belt=(26,26,30),hem=(40,50,84),wide=1.0,pony=True),
 'private_guard':D(skin=(180,130,104),hair=(70,58,52),torso=(196,186,62),sleeve=(196,186,62),hand=(180,130,104),hood=(128,128,130),pants=(44,54,86),boot=(36,34,36),belt=(200,190,44),hem=(196,186,62),wide=1.12,hat=(36,44,82),brim='cap'),
 'private_guard_b':D(skin=(222,176,154),hair=(66,42,34),torso=(168,192,220),sleeve=(172,196,224),hand=(222,176,154),pants=(38,46,78),boot=(34,34,40),belt=(150,174,204),hem=(168,192,220),wide=1.04,pony=True),
 'bodyguard':D(skin=(184,132,104),hair=(32,26,24),torso=(52,53,60),sleeve=(54,55,62),hand=(184,132,104),pants=(48,48,54),boot=(24,24,26),belt=(46,46,52),hem=(52,53,60),wide=1.06,coat=True),

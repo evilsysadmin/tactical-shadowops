@@ -6,7 +6,7 @@ export const ARMORS=Object.freeze({
  plates:Object.freeze({id:'plates',name:'Placas',resists:4})
 });
 const WORN=Object.freeze({patrol:'vest',security:'vest',specialist:'plates',veteran:'plates',
- 'private-guard':'vest',bodyguard:'vest',soldier:'plates',warlord:'vest'});
+ 'private-guard':'vest',police:'vest',bodyguard:'vest',soldier:'plates',warlord:'vest'});
 export const armorFor=profileId=>typeof profileId==='string'&&Object.hasOwn(WORN,profileId)?WORN[profileId]:null;
 // Guards without the field (older saves, fixtures) wear nothing.
 export const armorOf=guard=>typeof guard?.armor==='string'&&Object.hasOwn(ARMORS,guard.armor)?ARMORS[guard.armor]:null;

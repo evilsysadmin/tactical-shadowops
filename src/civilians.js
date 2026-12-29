@@ -82,7 +82,7 @@ export function stepCivilians(state,dt,{watches,threatFor,move,path,center,dist,
    if(state.turn.round<=c.scaredRound)continue;
    c.mode='fleeing';c.route=[];notify(c.profile.name+': corre a pedir ayuda.');
   }
-  const panels=state.security.alarms.filter(p=>!p.hacked).map(p=>({at:p,panel:true})),guards=state.guards.filter(g=>g.hp>0).map(g=>({at:g,guard:g}));
+  const panels=state.security.alarms.filter(p=>!p.hacked).map(p=>({at:p,panel:true})),guards=state.guards.filter(g=>g.hp>0&&!g.outside).map(g=>({at:g,guard:g}));
   const near=list=>list.sort((a,b)=>dist(c,a.at)-dist(c,b.at));
   const met=near([...(state.lockdown?[]:panels),...guards]).find(t=>dist(c,t.at)<=CIVILIAN.reach&&watches(c,t.at));
   if(met){

@@ -24,6 +24,8 @@ export const CREW_ENEMY_PROFILES=Object.freeze([
  {id:'private-guard',name:'Vigilante de seguridad',level:1,attributes:{resistance:48,marksmanship:42,stealth:40,medicine:45,intelligence:45}},
  {id:'bodyguard',name:'Escolta',level:3,attributes:{resistance:55,marksmanship:62,stealth:50,medicine:55,intelligence:55}},
  {id:'soldier',name:'Soldado',level:3,attributes:{resistance:60,marksmanship:58,stealth:50,medicine:50,intelligence:48}},
+ // Comes when somebody calls: trained, issued with a good pistol and a vest.
+ {id:'police',name:'Policía',level:2,attributes:{resistance:54,marksmanship:55,stealth:45,medicine:50,intelligence:52}},
  {id:'biker',name:'Motero',level:2,attributes:{resistance:58,marksmanship:44,stealth:35,medicine:35,intelligence:38}},
  // Combat zones: an irregular force, numerous and badly equipped, and its boss.
  {id:'militia',name:'Miliciano',level:1,attributes:{resistance:48,marksmanship:42,stealth:42,medicine:35,intelligence:38}},
@@ -41,10 +43,11 @@ export const CREWS=Object.freeze({
  hotel:Object.freeze(['bodyguard','private-guard','bodyguard','private-guard']),
  consulate:Object.freeze(['bodyguard','soldier','bodyguard','soldier']),
  garrison:Object.freeze(['soldier','soldier','specialist','soldier']),
+ police:Object.freeze(['police','police']),
  bikers:Object.freeze(['biker','biker','lieutenant','biker']),
  warband:Object.freeze(['warlord','militia','zealot','militia','militia','zealot','militia','militia'])
 });
-const CREW_WEAPONS=Object.freeze({'private-guard':['sw-10','beretta-81','makarov','ppk','cz82','beretta-84','gp100','sw-36'],bodyguard:['p226','usp','glock17','p220','glock19','cz75'],soldier:['mp5','glock17','uzi'],biker:['tt33','rata-9','zabala-12','cz52','detective','bersa-380'],militia:['uzi','tt33','ak47','ppsh','sks','m1911','p38','c96'],zealot:['uzi','rata-9','uzi'],warlord:['ak47','vz58','aps','deagle-44']});
+const CREW_WEAPONS=Object.freeze({police:['glock17','p226','cz75','usp'],'private-guard':['sw-10','beretta-81','makarov','ppk','cz82','beretta-84','gp100','sw-36'],bodyguard:['p226','usp','glock17','p220','glock19','cz75'],soldier:['mp5','glock17','uzi'],biker:['tt33','rata-9','zabala-12','cz52','detective','bersa-380'],militia:['uzi','tt33','ak47','ppsh','sks','m1911','p38','c96'],zealot:['uzi','rata-9','uzi'],warlord:['ak47','vz58','aps','deagle-44']});
 const IRREGULARS=Object.freeze(['militia','zealot']);
 // Who the squad is hired against. Professional is the original encounter.
 export const ENCOUNTER_TIERS=Object.freeze(['street','professional',...Object.keys(CREWS)]);
@@ -78,6 +81,7 @@ export const PAID_CONDITION=Object.freeze({
  security:Object.freeze({min:45,max:80}),
  specialist:Object.freeze({min:60,max:88}),
  soldier:Object.freeze({min:55,max:85}),
+ police:Object.freeze({min:60,max:85}),
  bodyguard:Object.freeze({min:65,max:92}),
  veteran:Object.freeze({min:78,max:97})
 });
@@ -142,7 +146,7 @@ function createCrewProfile(crew,index,reinforced,seed){
  const long=weaponDefinition(model).category!=='pistols',outlaw=isUnderworld(id)||IRREGULARS.includes(id);
  const condition=id==='warlord'?inBand(STREET_CONDITION.lieutenant,streetDraw(seed,index,0)):outlaw?inBand(STREET_CONDITION['gang-soldier'],streetDraw(seed,index,0)):paidCondition(id,index,seed);
  const bodySlots={equipment:{['weapons:'+model]:long?'hands':'holster'},consumables:{rounds:'vest',keycards:'pockets',medkit:'belt'}};
- return {bodySlots,profile:{...template,attributes:{...template.attributes}},inventory:{equipment:[{group:'weapons',id:model,quantity:1}],weaponConditions:{[model]:[condition]},rounds:id==='soldier'||id==='warlord'?ENEMY_STARTING_ROUNDS:outlaw&&!isUnderworld(id)?8:id==='bodyguard'?10:6,roundsCaliber:weaponDefinition(model).caliber,roundsQuality:outlaw?'surplus':id==='bodyguard'?'premium':'standard',keycards:outlaw?0:1,medkits:id==='warlord'||id==='soldier'&&index%2===1||id==='militia'&&index%4===3?1:0}};
+ return {bodySlots,profile:{...template,attributes:{...template.attributes}},inventory:{equipment:[{group:'weapons',id:model,quantity:1}],weaponConditions:{[model]:[condition]},rounds:id==='soldier'||id==='warlord'?ENEMY_STARTING_ROUNDS:outlaw&&!isUnderworld(id)?8:id==='bodyguard'||id==='police'?10:6,roundsCaliber:weaponDefinition(model).caliber,roundsQuality:outlaw?'surplus':id==='bodyguard'?'premium':'standard',keycards:outlaw?0:1,medkits:id==='warlord'||id==='soldier'&&index%2===1||id==='militia'&&index%4===3?1:0}};
 }
 // A seeded encounter also decides how good each individual is. The tactical
 // detail is picked people: few of them are new to the job.

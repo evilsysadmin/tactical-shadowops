@@ -29,6 +29,8 @@ WHO.update({
 'street_lieutenant':'gang lieutenant, man with slicked black hair, long burgundy leather coat, black trousers, brown boots',
 'biker':'biker, man with long brown hair and beard, black leather jacket, blue jeans, brown boots',
 'biker_b':'old biker, man with long grey hair and grey beard, brown leather jacket, dark jeans, brown boots',
+'police_officer':'city police officer, man with a dark navy peaked cap, dark navy blue uniform jacket, black duty belt, dark navy trousers, black boots',
+'police_officer_b':'city police officer, woman with brown hair in a ponytail, light blue uniform shirt under a dark navy protective vest, black duty belt, dark navy trousers, black boots',
 'private_guard':'security guard, man with a navy cap, yellow high visibility jacket, navy trousers, black boots',
 'private_guard_b':'security guard, woman with dark hair in a ponytail, light blue uniform shirt, navy trousers, black shoes',
 'bodyguard':'bodyguard, man with short black hair, charcoal suit, white shirt, black shoes',

@@ -1,3 +1,4 @@
+import {policeResponse} from './police.js';
 // Data-driven scenarios. Each map lives in src/maps/<name>.json: an ASCII grid
 // drawn as-is plus the records placed on it. parseLevel validates the file and
 // turns it into runtime data; makeLevel builds the simulation from it.
@@ -133,7 +134,8 @@ export function zoneAt(level,x,y){for(const z of level.zones)if(x>=z.x&&x<z.x+z.
 // makeSim is passed in to keep this module free of a sim.js import cycle
 // (sim.js reads lighting through environment.js, which reads levels).
 export function makeLevel(level,makeSim,{mode='realtime',rescue=null,contractRequiresIntel=false,encounterTier='professional',encounterSeed=0,civilians=[]}={}){
- const sim=makeSim(level.grid,{mode,civilians,rescue,encounterTier,encounterSeed,rescueOnly:!!rescue,eliminateAll:level.combatZone===true&&mode==='turns'&&!rescue,raid:mode==='turns'&&!rescue?level.raid??null:null,siege:mode==='turns'&&!rescue?level.siege??null:null,vents:level.vents,builtins:level.builtins,furniture:level.furniture,security:level.security,objectiveTile:level.objective,exitTile:level.exit,patrols:level.patrols.map(l=>l.map(p=>[...p]))});
+ const police=mode==='turns'&&!rescue?policeResponse(level.id):null;
+ const sim=makeSim(level.grid,{mode,civilians,police,rescue,encounterTier,encounterSeed,rescueOnly:!!rescue,eliminateAll:level.combatZone===true&&mode==='turns'&&!rescue,raid:mode==='turns'&&!rescue?level.raid??null:null,siege:mode==='turns'&&!rescue?level.siege??null:null,vents:level.vents,builtins:level.builtins,furniture:level.furniture,security:level.security,objectiveTile:level.objective,exitTile:level.exit,patrols:level.patrols.map(l=>l.map(p=>[...p]))});
  sim.scenario=level.id;sim.level=level;
  if(rescue)sim.state.message='Localiza al informante, escóltalo y extrae a los tres con vida.';
  else if(sim.state.eliminateAll)sim.state.message='Zona de combate: acabad con los '+sim.state.guards.length+' rivales y volved al punto de recogida.';
@@ -143,6 +145,6 @@ export function makeLevel(level,makeSim,{mode='realtime',rescue=null,contractReq
  // The evidence walks: it is on a bystander, not on a desk.
  if(sim.state.intel&&sim.state.civilians?.some(c=>c.item==='intel'))sim.state.intel.carried=true;
  if(mode==='turns'&&!rescue&&level.powerEvent)sim.state.powerEvent={...level.powerEvent,zones:[...level.powerEvent.zones]};
- sim.operation={code:0,label:level.name,room:level.objectiveRoom,openDoors:0,extraction:'standard',exitRoom:level.exitRoom,security:'standard',guardCount:sim.state.guards.length};
+ sim.operation={code:0,label:level.name,room:level.objectiveRoom,openDoors:0,extraction:'standard',exitRoom:level.exitRoom,security:'standard',guardCount:sim.state.police?.from??sim.state.guards.length};
  return sim;
 }

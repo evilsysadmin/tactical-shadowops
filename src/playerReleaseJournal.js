@@ -1,6 +1,7 @@
 // Curated newest-first journal. Add a stable ID for each player-facing PR.
 // Reuse the ID only for the same change; never copy raw commit messages.
 export const PLAYER_RELEASE_JOURNAL=Object.freeze([
+ {id:'police',kind:'new',text:'En hoteles, bancos y consulados, un disparo sin silenciador o un testigo que da la alarma trae a la policía. Si salís vivos, la ciudad no lo olvida.'},
  {id:'blades',kind:'new',text:'Navaja, cuchillo de monte y machete: cada operativo lleva una en el cinturón. Ayudan en los derribos y duelen en la pelea.'},
  {id:'talk-and-smuggle',kind:'new',text:'Dos habilidades nuevas: Labia, para salir hablando de un control, y Contrabando, para que no encuentren el hierro.'},
  {id:'travel',kind:'new',text:'Viajad a otra ciudad con lo que quepa en la bolsa. Allí tenéis motel, hora local, encargos y un contacto que compra y vende.'},
@@ -12,5 +13,4 @@ export const PLAYER_RELEASE_JOURNAL=Object.freeze([
  {id:'heat-abroad',kind:'new',text:'Si la liais fuera, os buscan. A la vuelta decidís qué armas cruzan y cuáles acaban en el río: las disparadas os pueden enmarronar.'},
  {id:'crate-no-scroll',kind:'improvement',text:'El cajón de armas enseña todas de un vistazo, sin barra de desplazamiento. «Colgar en el bastidor» sale al pasar por encima.'},
  {id:'money-abroad',kind:'improvement',text:'Los encargos lucrativos están fuera: Europa y el resto del mundo pagan bastante más. Los de casa salen baratos y sin fronteras.'},
- {id:'border-stop',kind:'new',text:'Al cruzar una frontera os puede parar una patrulla: pagad, probad a hablar o dad media vuelta. Cuanto más abulten las armas, más riesgo.'},
 ]);

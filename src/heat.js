@@ -14,7 +14,9 @@ export const heatIn=(state,job)=>{const city=jobRoute(job)?.city;return city?nor
 // Nobody investigates a war, and nobody at home knows the crew's faces.
 export function heatGain(job,report){
  if(!(jobRoute(job)?.watch>0)||report?.combatZone===true||report?.siege===true||report?.clean===true)return 0;
- return Math.min(80,(report?.compromised===true?8:0)+Math.min(24,Math.round(n(report?.shots)*2))+(report?.alarm===true?18:0)+Math.min(24,Math.max(0,n(report?.neutralized)-n(report?.takedowns))*6)+Math.min(12,n(report?.bodiesFound)*4));
+ // Shots traded with the police are not forgotten.
+ if(report?.police==='arrived')return HEAT_MOST;
+ return Math.min(80,(report?.police==='called'?16:0)+(report?.compromised===true?8:0)+Math.min(24,Math.round(n(report?.shots)*2))+(report?.alarm===true?18:0)+Math.min(24,Math.max(0,n(report?.neutralized)-n(report?.takedowns))*6)+Math.min(12,n(report?.bodiesFound)*4));
 }
 export function settleHeat(raw,job,report){
  const city=jobRoute(job)?.city,gain=heatGain(job,report),next={};

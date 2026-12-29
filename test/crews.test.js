@@ -35,7 +35,7 @@ test('sites bring their own people; the campaign and the lab keep the elite deta
 test('crews deploy on their maps and survive a save; the briefing names them',()=>{
  for(const [id,encounter,expected] of [['bank-v1','private',/seguridad privada/],['consulate-v1','consulate',/soldados/],['docks-v1','bikers',/moteros/]]){
   const make=()=>scenarioById(id).make({mode:'turns',encounterTier:encounter,encounterSeed:5}),sim=make(),other=make();
-  assert.ok(sim.state.guards.every((g,i)=>g.profile.id===CREWS[encounter][i%4]));
+  assert.ok(sim.state.guards.filter(g=>!g.outside).every((g,i)=>g.profile.id===CREWS[encounter][i%4]));
   assert.ok(other.restore(sim.snapshot()));assert.deepEqual(other.state.guards.map(g=>g.profile),sim.state.guards.map(g=>g.profile));
   assert.match(threatAssessment(sim.state).note,expected);
  }

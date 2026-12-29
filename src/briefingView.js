@@ -1,3 +1,4 @@
+import {POLICE_GANG} from './police.js';
 import {intelHidden} from './intelWindow.js';
 import {promotionPreviewLabel} from './promotionPreview.js';
 import {renderBriefingWeaponArt} from './magazineLoaderView.js';
@@ -40,12 +41,12 @@ export function crewNotes(guards){
  return CREW_ENEMY_PROFILES.filter(p=>present.has(p.id)).map(p=>CREW_NOTES[p.id]);
 }
 export function threatAssessment(s){
- const guards=s.guards.length,sec=s.security||{};
+ const guards=s.guards.length-(s.police?POLICE_GANG:0),sec=s.security||{};
  const guard=guards<=3?1:guards<=5?2:3;
  const electronic=[sec.sensors?.length,sec.locks?.length,sec.alarms?.length].filter(Boolean).length;
  const notes=[];
  // The client says who the squad is hired against, never what each rival carries.
- const crew=crewNotes(s.guards),street=!crew.length&&s.guards.some(g=>STREET_ENEMY_PROFILES.some(p=>p.id===g.profile?.id));
+ const crew=crewNotes(s.police?s.guards.slice(0,s.police.from):s.guards),street=!crew.length&&s.guards.some(g=>STREET_ENEMY_PROFILES.some(p=>p.id===g.profile?.id));
  if(street)notes.push(STREET_OPPOSITION_NOTE);
  notes.push(...crew);
  if(s.civilians?.length)notes.push(CIVILIAN_NOTE);

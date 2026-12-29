@@ -346,7 +346,7 @@ try{
   assert.ok(await page.locator('#dossier-file').isVisible());
   assert.match(await page.locator('.file-rank').textContent(),/Recluta|Agente|Especialista|Veterano|Élite/);
   assert.match(await page.locator('.file-xp').textContent(),/XP/);
-  assert.equal(await page.locator('.file-aptitude').count(),9);
+  assert.equal(await page.locator('.file-aptitude').count(),11);
   assert.ok(await page.locator('#dossier-shots').isHidden());
   await page.getByRole('button',{name:'Cerrar ficha'}).click();
  }

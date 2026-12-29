@@ -42,8 +42,8 @@ test('completed Cipher route permanently restricts Mantis concessions, not Rook 
  assert.equal(clientAllowsConcessions(wallet,'Mantis'),false);
  assert.equal(sideJobQuote(wallet,mantis.id),null);
  assert.ok(!sideJobOffers(wallet).some(j=>j.id===mantis.id));
- assert.equal(sideJobQuote(wallet,rook.id,'negotiated').fee,108);
- assert.equal(advanceQuote(wallet,rook.id).amount,22);
+ assert.equal(sideJobQuote(wallet,rook.id,'negotiated').fee,120);
+ assert.equal(advanceQuote(wallet,rook.id).amount,25);
  assert.equal(deploy(s,mantis).accepted,false);wallet=readEconomy(s);
  assert.equal(helixClientRelationship(wallet,'Mantis').status,'restricted');
  assert.equal(sideJobQuote(wallet,mantis.id,'negotiated'),null);

@@ -41,7 +41,7 @@ test('free operations count too, and the record survives a save',()=>{
  let record={issued:0,settled:0};
  for(let i=1;i<=3;i++){const r=settleSideJob({...record,issued:i},i,LOUD);assert.equal(r.talked,true);record={issued:i,settled:i,mercenary:r.state};}
  assert.equal(isBrute(normalizeMercenary(JSON.parse(JSON.stringify(record.mercenary)),3,3).conduct),true);
- assert.equal(settleSideJob({issued:1,settled:0},1,CLEAN).talked,undefined);
+ assert.deepEqual(settleSideJob({issued:1,settled:0},1,CLEAN).state.touch,['quiet'],'a tidy night is talked about too');
 });
 test('a rough contract needs its rivals down as well as the dossier',()=>{
  const job=SIDE_JOBS.find(j=>j.id==='rook-brute-club');

@@ -4,7 +4,7 @@ import {createClientPortrait} from './clientPortraits.js';
 const span=(doc,name,text)=>{const n=doc.createElement('span');n.className=name;if(text!==undefined)n.textContent=text;return n;};
 export const RENOWN_STEPS=20;
 export const renownSteps=reputation=>reputation>0?Math.max(1,Math.floor(Math.min(100,reputation)*RENOWN_STEPS/100)):0;
-export function drawCompanyPlate(host,{status,balance,reputation,debt=0,brute=false}){
+export function drawCompanyPlate(host,{status,balance,reputation,debt=0,brute=false,ghosts=false}){
  if(host.dataset.status===status)return;host.dataset.status=status;
  const doc=host.ownerDocument,show=span(doc,'company-plate');show.setAttribute('aria-hidden','true');
  const money=span(doc,'company-money',balance.toLocaleString('es-ES'));money.append(span(doc,'company-unit','€'));
@@ -12,7 +12,7 @@ export function drawCompanyPlate(host,{status,balance,reputation,debt=0,brute=fa
  for(let i=0;i<RENOWN_STEPS;i++){const step=doc.createElement('i');if(i<renownSteps(reputation))step.className='lit';bar.append(step);}
  renown.append(span(doc,'company-label','Reputación'),bar,span(doc,'company-figure',String(reputation)));
  show.append(money,renown);
- if(debt||brute){const marks=span(doc,'company-marks');if(debt)marks.append(span(doc,'company-mark debt','Debéis '+debt+' €'));if(brute)marks.append(span(doc,'company-mark','Unos brutos'));show.append(marks);}
+ if(debt||brute||ghosts){const marks=span(doc,'company-marks');if(debt)marks.append(span(doc,'company-mark debt','Debéis '+debt+' €'));if(brute)marks.append(span(doc,'company-mark','Unos brutos'));if(ghosts)marks.append(span(doc,'company-mark ghosts','Fantasmas'));show.append(marks);}
  host.replaceChildren(span(doc,'company-spoken',status),show);
 }
 export function drawCall(host,{job,advance}){

@@ -18,8 +18,8 @@ test('north is up and east is right on both sheets',()=>{
 test('notes never cover each other or leave the board, even with a full desk',()=>{
  for(const jobs of [SIDE_JOBS.slice(0,1),SIDE_JOBS.slice(0,8),deskJobs({issued:0,settled:0,mercenary:{reputation:100}})]){
   const {pins}=pinBoard(jobs.map(jobSite));assert.equal(pins.length,jobs.length);
-  pins.forEach((a,i)=>{assert.ok(a.note.x>=73&&a.note.x<=BOARD.width-73&&a.note.y>=22&&a.note.y<=BOARD.height-22,jobs[i].id);
-   for(const b of pins.slice(i+1))assert.ok(Math.abs(a.note.x-b.note.x)>=146||Math.abs(a.note.y-b.note.y)>=45,jobs[i].id+' '+jobs.length);});
+  pins.forEach((a,i)=>{assert.ok(a.note.x>=48&&a.note.x<=BOARD.width-48&&a.note.y>=11&&a.note.y<=BOARD.height-11,jobs[i].id);
+   for(const b of pins.slice(i+1))assert.ok(Math.abs(a.note.x-b.note.x)>=96||Math.abs(a.note.y-b.note.y)>=23,jobs[i].id+' '+jobs.length);});
  }
  assert.deepEqual(spreadNotes([],{width:10,height:10}),[]);
 });

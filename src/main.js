@@ -11,6 +11,7 @@ import {visibleRescue,rescueAtPoint,rescueFieldOrders,drawRescueTarget} from './
 import {unmetContractRequirements} from './mercenaryContractRequirements.js';
 import {changerName,inTheirMoney} from './currency.js';
 import {carriedGuns,expenseItems,gunBribe,jobExpenses,jobRoute} from './jobExpenses.js';
+import {yawn} from './lessons.js';
 import {ghostRemark,isGhostly} from './companyRate.js';
 import {SIDE_JOBS,sideJobOffers,recommendedSideJob,sideJobQuote,sideJobClosure,sideJobConflict,sideJobConflictWarning} from './mercenarySideJobs.js';
 import {resolveSideJobSelection,sideJobLaunchUrl,sideJobSaveMatches,sideJobSettlement} from './mercenaryMissionContext.js';
@@ -1509,7 +1510,7 @@ function renderCareerGains(report,settlement){
  const out=commitSettledCareer(deploymentStorage(),sim.state,report,sim.operation.label,economyRun,settlement);
  if(!out.accepted){const li=document.createElement('li');li.textContent=out.reason==='storage'?'No se pudo guardar la progresión de esta operación.':'Progresión no registrada: liquidación no aceptada.';list.replaceChildren(li);return;}
  career=out.career;refreshSquadStats();
- list.replaceChildren(...out.gains.map(g=>{const li=document.createElement('li'),name=document.createElement('strong'),detail=document.createElement('span');name.textContent=g.name+' · '+g.rank+(g.promoted?' ▲ ascenso':'');detail.textContent='+'+g.xp+' XP ('+g.total+' total)'+(g.improved.length?' · '+g.improved.map(s=>s.name+' '+s.from+'→'+s.to).join(', '):'')+(g.unlocked.length?' · Perk: '+g.unlocked.join(', '):'')+(g.decorations.length?' · Condecoración: '+g.decorations.map(d=>d.name).join(', '):'');li.append(name,detail);if(g.promoted)li.dataset.promoted='true';return li;}));
+ list.replaceChildren(...out.gains.map(g=>{const li=document.createElement('li'),name=document.createElement('strong'),detail=document.createElement('span');name.textContent=g.name+' · '+g.rank+(g.promoted?' ▲ ascenso':'');detail.textContent=(g.share===0?yawn(career?.[g.name]?.missions??0)+' ':'')+'+'+g.xp+' XP ('+g.total+' total)'+(g.improved.length?' · '+g.improved.map(s=>s.name+' '+s.from+'→'+s.to).join(', '):'')+(g.unlocked.length?' · Perk: '+g.unlocked.join(', '):'')+(g.decorations.length?' · Condecoración: '+g.decorations.map(d=>d.name).join(', '):'');li.append(name,detail);if(g.promoted)li.dataset.promoted='true';return li;}));
 }
 function tone(freq=420){if(!effectsOn())return;try{audio??=new (window.AudioContext||window.webkitAudioContext)();audio.resume().catch(()=>{});const o=audio.createOscillator(),g=audio.createGain();o.frequency.setValueAtTime(freq,audio.currentTime);g.gain.setValueAtTime(.05*effectsLevel(),audio.currentTime);g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+.12);o.connect(g);g.connect(effectsOutput(audio));o.start();o.stop(audio.currentTime+.13);}catch{}}
 let dossierIndex=0;

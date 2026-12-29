@@ -23,8 +23,10 @@ export const styleWorth=state=>Math.round(touchOf(state).reduce((sum,t)=>sum+(WO
 export const GHOSTS_AT=3;
 export const isGhostly=state=>{const list=touchOf(state);return list.filter(t=>t==='ghost'||t==='quiet').length>=GHOSTS_AT&&!list.includes('loud');};
 // Rough work has its own tariff: nobody pays extra for manners there.
-const rough=job=>!!(job?.brute||job?.combat);
+const rough=job=>!!(job?.brute||job?.combat||job?.odd);
 export function jobRate(state,job){
+ // Small change is small change, whoever comes for it.
+ if(job?.odd)return 1;
  const name=Math.min(MOST_NAME,Math.max(0,(Number.isFinite(state?.reputation)?state.reputation:0)-(job?.minReputation??0))*PER_POINT);
  return 1+name+(rough(job)?0:styleWorth(state));
 }

@@ -40,7 +40,7 @@ test('an unfinished funded client objective becomes debt even if the team extrac
  assert.equal(acceptSideJobAdvance(s,job.id,readEconomy(s).issued).accepted,true);
  const run=deploy(s,job),result=finish(s,run.id,job,{success:true,intelSecured:false});
  assert.equal(result.accepted,true);assert.equal(result.payment.total,0);
- assert.equal(readEconomy(s).mercenaryFinance.debt,105);
+ assert.equal(readEconomy(s).mercenaryFinance.debt,150);
  assert.deepEqual(available(s),[]);assert.equal(deploy(s,job).accepted,false);
 });
 test('unrelated free operations, failed settlements and failed writes cannot complete the story',()=>{

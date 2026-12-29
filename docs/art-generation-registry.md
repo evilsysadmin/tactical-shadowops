@@ -175,3 +175,8 @@ Record the authored artistic brief **before** requesting generation. Record the 
 - Context: `art/weapons/generated/<id>.webp` and `art/weapons/rack/<id>-rack-v1.webp` for star-s, astra-cub, mab-d, beretta-70, zastava-70, ballester, llama-38 and taurus-82, and their cells in `art/enemies/held-weapons.webp`.
 - Generator: local ComfyUI, `sd_xl_base_1.0.safetensors`, image-to-image from flat silhouettes on a blue backdrop at denoise .58.
 - Outcome: served only from the bucket, like the previous handguns.
+
+## 2026-12-29 — Three checkpoints
+
+- Context: `art/border/{road,hall,desert}-v1.webp`, 1344×768, behind the patrol that stops the crew abroad.
+- Generator: local ComfyUI, `sd_xl_base_1.0.safetensors`, text-to-image, 32 steps, CFG 6.5, seeds 42, 11 and 42. Fictional people.

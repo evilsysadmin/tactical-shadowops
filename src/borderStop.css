@@ -1,0 +1,11 @@
+#border-stop{width:min(860px,calc(100vw - 28px));height:min(480px,calc(100dvh - 28px));padding:0;overflow:hidden;border:1px solid #57707c;background:#0a1013 var(--border-scene) center/cover no-repeat;color:#f0e8d6;box-shadow:0 24px 90px #000;}
+#border-stop[open]{display:grid;align-items:end;}#border-stop::backdrop{background:#040607d9;}
+#border-stop .border-copy{padding:70px 24px 20px;background:linear-gradient(#0000,#070c0ee8 34%,#070c0ef7);}
+#border-stop small{color:#9cc7de;letter-spacing:.14em;text-transform:uppercase;font-size:.74rem;}
+#border-stop h2{margin:2px 0 4px;font:400 1.7rem/1.1 'Depot Stencil',Impact,sans-serif;}
+#border-stop p{margin:0 0 4px;}#border-stop .border-line{font:italic 1.12rem/1.4 Georgia,serif;}#border-stop .border-seen{color:#d9c9a4;font-size:.9rem;}
+#border-stop .border-choices{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:10px;margin-top:12px;}
+#border-stop button{display:grid;gap:2px;min-height:56px;padding:8px 12px;border:1px solid #6f8791;border-radius:3px;background:#16242bE6;color:#f0e8d6;text-align:left;}
+#border-stop button strong{font-size:1.02rem;}#border-stop button span{color:#e0b873;font-size:.82rem;}
+#border-stop button:is(:hover,:focus-visible){background:#25404c;border-color:#b9dcec;outline:none;}
+@media(max-width:620px){#border-stop .border-choices{grid-auto-flow:row;}#border-stop button{min-height:46px;}#border-stop .border-copy{padding:40px 14px 14px;}}

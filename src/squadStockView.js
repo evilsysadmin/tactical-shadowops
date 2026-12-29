@@ -580,6 +580,8 @@ function renderLiveRack(room,container,group,options,wallet){
    }
    return cell;
   }));
+  // Two rows at most: the guns shrink to the crate, never the other way round.
+  const shown=page.units.length;reserveSlots.style.setProperty('--across',shown>8?5:shown>4?Math.ceil(shown/2):Math.max(3,shown));reserveSlots.style.setProperty('--rows',shown>4?2:1);
   position.textContent='Bastidor secundario '+(page.index+1)+' de '+page.pages;
   previous.disabled=page.index===0;next.disabled=page.index===page.pages-1;pager.hidden=page.pages===1;
  };

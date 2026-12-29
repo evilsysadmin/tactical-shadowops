@@ -14,7 +14,7 @@ const ROUTES=Object.freeze({
  'Dubái':route('Vuelo',110,30,3),'Buenos Aires':route('Vuelo',115,25,3),'Asunción':route('Avioneta',130,40,2),
  'Sahel':route('Avioneta',110,40,1),'Norte de Irak':route('Convoy',90,40,1),'Afganistán':route('Convoy',110,50,1)
 });
-export const jobRoute=job=>{const site=jobSite(job);return site&&site!==HOME?ROUTES[site.city]??null:null;};
+export const jobRoute=job=>{const site=jobSite(job);return site&&site!==HOME&&ROUTES[site.city]?{city:site.city,...ROUTES[site.city]}:null;};
 // What a customs officer wants for not seeing one gun, by how much it shows.
 export const HIDING=2,MOST=.45;
 export const gunBribe=(id,watch)=>weaponDefinition(id)&&watch>0?Math.max(1,Math.round((100-concealmentOf(id))/10*watch*HIDING)):0;
@@ -27,9 +27,12 @@ export function jobExpenses(job,guns=[],{fee=job?.pay??0,terms='standard'}={}){
  const hiding=Math.min(guns.reduce((sum,id)=>sum+gunBribe(id,route.watch),0),cap-travel-palms);
  return {...zero,travel,palms,hiding,total:travel+palms+hiding};
 }
-export const expenseItems=(job,costs)=>[[jobRoute(job)?.way?'Viaje · '+jobRoute(job).way:'Viaje',costs?.travel],['Sobornos',costs?.palms],['Aduanas',costs?.hiding]].filter(([,v])=>v>0).map(([label,v])=>({label,credits:-v}));
+export const expenseItems=(job,costs)=>[[jobRoute(job)?.way?'Viaje · '+jobRoute(job).way:'Viaje',costs?.travel],['Sobornos',costs?.palms],['Aduanas',costs?.hiding],['Control',costs?.stop]].filter(([,v])=>v>0).map(([label,v])=>({label,credits:-v}));
 // A saved bill is only believed inside the limits this file can produce.
 export function normalizeExpenses(raw,fee){
  const row={};let total=0;for(const key of ['travel','palms','hiding']){const v=raw?.[key];if(v===undefined)continue;if(!Number.isSafeInteger(v)||v<0)return null;if(v)row[key]=v;total+=v;}
- return total&&total<=Math.floor(fee*MOST)?row:null;
+ if(total>Math.floor(fee*MOST))return null;
+ // Being stopped on the way is paid on top, with a limit of its own.
+ const stop=raw?.stop;if(stop!==undefined){if(!Number.isSafeInteger(stop)||stop<0||stop>Math.floor(fee*.3))return null;if(stop){row.stop=stop;total+=stop;}}
+ return total?row:null;
 }

@@ -111,8 +111,8 @@
 /* What the trip takes off the fee, as pencilled sums under it. */
 #fixer-market .nexo-offer-trip{display:flex;flex-wrap:wrap;gap:2px 18px;margin:0;color:#cdbd97;font:400 .95rem/1.3 'Depot Marker','Comic Sans MS',cursive;}
 #fixer-market .nexo-offer-trip b{color:#f0a58f;font-weight:400;}
-#deploy-bill{display:flex;flex-wrap:wrap;align-items:center;gap:2px 16px;margin:0;padding:6px 14px;color:#2a1d0d;background:linear-gradient(174deg,#efe2b8,#dcc78f);box-shadow:0 2px 5px #0009;font:400 .95rem/1.25 'Depot Marker','Comic Sans MS',cursive;transform:rotate(-.4deg);}
-#deploy-bill[hidden]{display:none;}#deploy-bill b{font-weight:400;}#deploy-bill .bill-cost b{color:#a3200f;}#deploy-bill .bill-net{padding-left:14px;border-left:1px dashed #6b522b;}#deploy-bill .bill-net b{color:#1e5b46;}
+#deploy-bill{display:flex;flex-wrap:wrap;align-items:center;gap:2px 13px;margin:0;padding:6px 12px;color:#2a1d0d;background:linear-gradient(174deg,#efe2b8,#dcc78f);box-shadow:0 2px 5px #0009;font:400 .95rem/1.25 'Depot Marker','Comic Sans MS',cursive;transform:rotate(-.4deg);}
+#deploy-bill[hidden]{display:none;}#deploy-bill b{font-weight:400;}#deploy-bill .bill-cost b{color:#a3200f;}#deploy-bill .bill-net{padding-left:14px;border-left:1px dashed #6b522b;}#deploy-bill .bill-net b{color:#1e5b46;}#deploy-bill .bill-risk b{color:#8a4a08;}
 #mission-briefing:not([data-preparation-step=equipment]) #deploy-bill{display:none;}
 /* The crew's own table: nobody else's counter, contacts or money box around it. */
 #fixer-market [data-nexo-service=contracts],#fixer-market:not([data-nexo-mode=contracts]) .market-heading .crew-purse{display:none!important;}

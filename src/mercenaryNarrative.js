@@ -7,9 +7,9 @@ export const HELIX_CHOICES=Object.freeze([
  {id:'cipher',label:'Contactar con Cipher',detail:'Buscar una segunda versión de los hechos fuera del canal de Mantis.'}
 ].map(Object.freeze));
 export const HELIX_FOLLOWUPS=Object.freeze([
- {id:'helix-mantis-delivery',branch:'deliver',scenario:'hotel-v1',client:'Mantis',title:'Cierre discreto',brief:'Recupera el recibo de custodia de la suite del Hotel Meridian y extrae a la escuadra. Mantis quiere borrar el rastro administrativo.',minReputation:0,pay:350},
- {id:'helix-mantis-leverage',branch:'negotiate',scenario:'bank-v1',client:'Mantis',title:'Garantías por escrito',brief:'Recupera el expediente de la cámara y la inteligencia del Archivo. Sin ambas pruebas no hay pago.',minReputation:0,pay:420,requiresIntel:true},
- {id:'helix-cipher-trace',branch:'cipher',scenario:'docks-v1',client:'Cipher',title:'La otra versión',brief:'Recupera el manifiesto de Capitanía y los registros de Radio. Cipher exige ambas pruebas para verificar la transferencia.',minReputation:0,pay:400,requiresIntel:true}
+ {id:'helix-mantis-delivery',branch:'deliver',scenario:'hotel-v1',client:'Mantis',title:'Cierre discreto',brief:'Recupera el recibo de custodia de la suite del Hotel Meridian y extrae a la escuadra. Mantis quiere borrar el rastro administrativo.',minReputation:0,pay:620},
+ {id:'helix-mantis-leverage',branch:'negotiate',scenario:'bank-v1',client:'Mantis',title:'Garantías por escrito',brief:'Recupera el expediente de la cámara y la inteligencia del Archivo. Sin ambas pruebas no hay pago.',minReputation:0,pay:600,requiresIntel:true},
+ {id:'helix-cipher-trace',branch:'cipher',scenario:'docks-v1',client:'Cipher',title:'La otra versión',brief:'Recupera el manifiesto de Capitanía y los registros de Radio. Cipher exige ambas pruebas para verificar la transferencia.',minReputation:0,pay:360,requiresIntel:true}
 ].map(Object.freeze));
 export function helixFollowupAvailable(story,job){
  return !job.branch||story?.helix?.choice===job.branch&&!story.helix.completedRun;

@@ -1,6 +1,9 @@
 // Written by scripts/publish-art.py. A changed or new drawing that is not
 // published yet simply has no line here and is served with the game.
 export const PUBLISHED_ART=Object.freeze({
+ "art/border/desert-v1.webp":"6a2f6de738",
+ "art/border/hall-v1.webp":"365ba29604",
+ "art/border/road-v1.webp":"673e6c61f4",
  "art/briefing-bg.webp":"4f54f43cf8",
  "art/brokers/bastian.webp":"4db18333bd",
  "art/brokers/chata.webp":"946c49b2dc",

@@ -3033,6 +3033,7 @@ try{
   assert.match(await reserve.locator('.depot-reserve-heading').textContent(),/14 en reserva/);
   const firstReserve=await serials(reserve);
   assert.equal(firstReserve.length,9);
+  if((rackPageSmoke.viewportSize()?.width??0)>=900)assert.ok(await reserve.locator('.depot-reserve-body').evaluate(n=>n.scrollHeight<=n.clientHeight+1&&[...n.querySelectorAll('.depot-reserve-unit')].every(u=>u.getBoundingClientRect().bottom<=n.getBoundingClientRect().bottom)),'nine spare guns lie in the crate without a scroll bar');
   await reserve.getByRole('button',{name:'Bastidor secundario siguiente'}).click();
   const secondReserve=await serials(reserve);
   assert.equal(secondReserve.length,5);
@@ -3524,6 +3525,28 @@ try{
   await prepare(disputedPage);assert.ok(await disputedPage.locator('#deploy-squad').isHidden());
   assert.equal((await wallet()).mercenary.commitments['disputed-file'].run,committed.issued);
  }finally{await disputedPage.close();}
+ // A patrol abroad: turning round costs nothing, a failed talk is written into the contract.
+ const borderPage=await fullHudPage({viewport:{width:1340,height:655}});
+ try{
+  const key='tactical-shadowops:economy:v1';
+  await borderPage.addInitScript(key=>{
+   if(sessionStorage.getItem('border-smoke-fixture'))return;
+   localStorage.setItem(key,JSON.stringify({version:1,starterWalletRepaired:true,balance:100,issued:1,settled:1,mercenary:{reputation:60}}));
+   sessionStorage.setItem('border-smoke-fixture','1');
+  },key);
+  const wallet=()=>borderPage.evaluate(key=>JSON.parse(localStorage.getItem(key)),key),stop=borderPage.locator('#border-stop');
+  await borderPage.goto(url+'/?scenario=mall-v1&sidejob=cipher-mall-courier',{waitUntil:'domcontentloaded'});
+  await borderPage.locator('#mission-briefing').waitFor({state:'visible',timeout:60000});
+  await prepare(borderPage);await borderPage.locator('#deploy-squad').click();
+  await stop.waitFor({state:'visible'});
+  assert.ok(await stop.evaluate(n=>n.scrollHeight<=n.clientHeight&&n.getBoundingClientRect().bottom<=innerHeight),'the patrol fits on one screen');
+  await stop.locator('[data-border=back]').click();
+  assert.equal((await wallet()).issued,1);assert.ok(await borderPage.locator('#deploy-squad').isVisible());
+  await borderPage.locator('#deploy-squad').click();await stop.locator('[data-border=talk]').click();
+  await borderPage.keyboard.press('Escape');await stop.locator('[data-border=go]').click();
+  await borderPage.locator('#abort-mission').waitFor({state:'visible'});
+  assert.equal((await wallet()).issued,2);assert.ok((await wallet()).mercenary.active.costs.stop>0);
+ }finally{await borderPage.close();}
  // Funded contract: paid before deployment; a different URL must not erase the active save.
  const fundedPage=await fullHudPage({viewport:{width:1280,height:900}});
  try{

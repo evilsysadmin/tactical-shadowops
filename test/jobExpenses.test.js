@@ -1,18 +1,26 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {SIDE_JOBS,bindSideJob,settleSideJob,sideJobQuote,normalizeMercenary} from '../src/mercenarySideJobs.js';
-import {MOST,carriedGuns,expenseItems,gunBulk,jobExpenses,jobRoute,normalizeExpenses} from '../src/jobExpenses.js';
+import {MOST,carriedGuns,expenseItems,gunBribe,jobExpenses,jobRoute,normalizeExpenses} from '../src/jobExpenses.js';
+import {ARMORY} from '../src/loadout.js';
+import {concealmentOf} from '../src/concealment.js';
 import {jobSite,HOME} from '../src/worldMap.js';
 const job=id=>SIDE_JOBS.find(j=>j.id===id),far=job('cipher-hotel-recon');
 test('work at home is free, everywhere else has a way to get there',()=>{
  for(const j of SIDE_JOBS){assert.equal(jobRoute(j)===null,jobSite(j)===HOME,j.id);if(jobRoute(j))assert.ok(jobRoute(j).way&&jobExpenses(j).total>0,j.id);}
  assert.equal(jobExpenses(job('rook-warehouse'),['mp5','mp5']).total,0);
 });
-test('street work across the border costs little and hiding nothing',()=>{
- for(const j of SIDE_JOBS.filter(j=>j.tier==='street')){const bill=jobExpenses(j,['mp5','glock17']);assert.ok(bill.total<=20,j.id);assert.equal(bill.hiding,0,j.id);}
+test('street work stays within reach, and a border always costs more than a road',()=>{
+ const bill=id=>jobExpenses(job(id),['kyonshang','kyonshang']).total;
+ for(const j of SIDE_JOBS.filter(j=>j.tier==='street'))assert.ok(jobExpenses(j,['kyonshang','kyonshang']).total<=j.pay*.3,j.id);
+ assert.ok(bill('rook-club-papers')>=bill('rook-docks')*2,'Perpiñán against Valencia');
+});
+test('every gun has its own concealment, and it decides the bribe',()=>{
+ for(const w of ARMORY)assert.ok(concealmentOf(w.id)>=0&&concealmentOf(w.id)<=100&&(concealmentOf(w.id)!==50),w.id);
+ assert.ok(gunBribe('baby-25',3)<gunBribe('sidearm',3)&&gunBribe('sidearm',3)<gunBribe('sw-29',3)&&gunBribe('sw-29',3)<gunBribe('ak47',3));
+ assert.equal(gunBribe('ak47',0),0);assert.equal(gunBribe('nada',3),0);
 });
 test('small guns are cheaper to hide than long ones',()=>{
- assert.equal(gunBulk('raven-mp25')||gunBulk('sidearm'),1);
  const pistol=jobExpenses(far,['sidearm']),smg=jobExpenses(far,['mp5']);assert.ok(pistol.hiding>0&&smg.hiding>pistol.hiding);
  assert.deepEqual(carriedGuns({Vega:{primary:'mp5',secondary:'sidearm'},Echo:{primary:null,secondary:'sidearm'}}),['mp5','sidearm','sidearm']);
 });

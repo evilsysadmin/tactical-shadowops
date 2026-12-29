@@ -1,6 +1,7 @@
 // Curated newest-first journal. Add a stable ID for each player-facing PR.
 // Reuse the ID only for the same change; never copy raw commit messages.
 export const PLAYER_RELEASE_JOURNAL=Object.freeze([
+ {id:'concealment',kind:'new',text:'Cada arma tiene su ocultabilidad: cuanto más abulta, más cuesta que las aduanas miren a otro lado. Cruzar fronteras ya no sale a precio de Valencia.'},
  {id:'job-expenses',kind:'new',text:'Los encargos lejos tienen gastos: viaje, sobornos y esconder las armas. Cuanto más pequeñas, más barato. Si el cliente confía en ti, que pague él el viaje.'},
  {id:'world-map',kind:'new',text:'Los encargos están repartidos por el mundo. Míralos en el mapa: vuestra guarida está en Barcelona.'},
  {id:'fewer-jobs',kind:'improvement',text:'Si nadie os conoce, os llegan pocos encargos. Cuanto mejor sea vuestro nombre, más tendréis a la vez en la mesa.'},
@@ -12,5 +13,4 @@ export const PLAYER_RELEASE_JOURNAL=Object.freeze([
  {id:'shotgun-pace',kind:'improvement',text:'Las escopetas revientan a bocajarro, pero cada cartucho cuesta 3 AP: dos disparos por turno, no tres.'},
  {id:'closed-cases',kind:'improvement',text:'En la mesa de encargos, los casos cerrados se guardan en una caja de cartón. Ábrela para repasarlos.'},
  {id:'more-obstacles',kind:'new',text:'Más sitios donde cubrirse y más variados: bidones, sacos terreros, palés, neumáticos, sofás, billares, motos, generadores…'},
- {id:'dossier-faces',kind:'improvement',text:'En la ficha y al repartir equipo, cada mercenario es por fin la misma persona que en su retrato.'},
 ]);

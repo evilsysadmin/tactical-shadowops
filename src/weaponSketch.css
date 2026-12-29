@@ -27,6 +27,7 @@
  #squad-stock #stock-list .weapon-sketch [data-fact=handling] .fact-figure{white-space:nowrap;}
  #squad-stock .weapon-sketch [data-fact=damage]{right:0;top:26px;width:108px;justify-items:end;text-align:right;transform:rotate(-2deg);}
  #squad-stock .weapon-sketch [data-fact=range]{right:0;top:110px;width:110px;justify-items:end;text-align:right;transform:rotate(1deg);}
+ #squad-stock .weapon-sketch [data-fact=conceal]{left:0;top:184px;width:250px;transform:rotate(-.6deg);}
  #squad-stock .weapon-sketch [data-fact=capacity]{left:268px;top:182px;width:max-content;}
  #squad-stock #stock-list [data-inspection-mode=single] .weapon-sketch .depot-facts-cell[data-fact=capacity][data-fact=capacity] dd{display:flex;align-items:baseline;gap:6px;margin-left:54px;}
  #squad-stock #stock-list .weapon-sketch [data-fact=capacity] dd:not([data-shift]) .fact-figure{display:none;}

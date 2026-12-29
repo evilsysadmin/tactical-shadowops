@@ -1,6 +1,7 @@
 import {rackInspectionFacts,rackCatalogueFacts} from './squadStockView.js';
 import {damageFigure,wornDamage} from './weaponConditionEffects.js';
 import {conditionWords} from './weaponSketch.js';
+import {concealmentOf} from './concealment.js';
 import {weaponSchool} from './weaponSchool.js';
 import {takesMagazines} from './magazines.js';
 // A look at a gun without leaving the table: its figures, and how each one
@@ -16,6 +17,7 @@ export function glanceRows(unit,held=null,wallet=null){
  add('capacity',takesMagazines(unit.model)?'Cargador':'Cartuchos',seen.capacity+' balas',seen.capacity,other?.capacity);
  if(own)add('handling','Manejo',String(own.handling),own.handling,other?.handling);
  if(own)add('recoil','Retroceso',String(own.recoil),-own.recoil,other&&-other.recoil);
+ add('conceal','Ocultabilidad',String(concealmentOf(unit.model)),concealmentOf(unit.model),other?concealmentOf(held.model):undefined);
  return {rows,school:weaponSchool(unit.model).label,caliber:seen.caliber,modes:seen.modes,state:own?conditionWords(own.condition)+' · '+own.condition+' %':'Sin analizar',parts:own?own.traits.map(t=>({name:t.name??t.label,good:t.good})):[],damage:own?{base:own.damage,condition:own.condition,model:unit.model}:null};
 }
 export function createWeaponGlance(host,doc=host.ownerDocument){

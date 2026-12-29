@@ -15,7 +15,7 @@ export function advancePolice(state){
  if(!policeComing(state))return null;
  state.police.left=Math.max(0,state.police.left-1);return state.police.left===0?'due':'closer';
 }
-export const policeCountdown=state=>policeComing(state)?'POLICÍA · '+Math.max(1,state.police.left)+(state.police.left<=1?' TURNO':' TURNOS'):'';
+export const policeCountdown=state=>policeComing(state)?'POLICÍA · '+Math.max(1,state.police.left)+(state.police.left<=1?' TURNO':' TURNOS'):state?.police?.arrived&&policeGuards(state).some(g=>g.hp>0)?'POLICÍA DENTRO':'';
 // For the debrief and the heat that stays in town.
 export const policeOutcome=state=>!state?.police?null:state.police.arrived?'arrived':state.police.left!==null?'called':null;
 export function validPolice(raw,expected){

@@ -15,6 +15,13 @@ export const STREET_BARKS=Object.freeze({
  halt:['¡Eh, tú! ¡Quieto!','¡Alto ahí, colega!','¡Ni te muevas!','¡Quieto o te frío!'],
  calm:['Nada, serán ratas.','Estoy viendo fantasmas.','Bah, aquí no hay nadie.','Vuelvo a lo mío.']
 });
+export const POLICE_BARKS=Object.freeze({
+ suspect:['¿Quién hay ahí?','Ahí se mueve algo.','Atento a la derecha…','He visto a alguien.'],
+ investigate:['Avanzamos.','Central, estamos dentro.','Registrad las salas.','Cubridme.'],
+ combat:['¡Policía! ¡Al suelo!','¡Tirad las armas!','¡Disparos, disparos!','¡Pedid refuerzos!'],
+ halt:['¡Policía! ¡Alto!','¡Las manos donde las vea!','¡Al suelo, ahora!','¡Alto o disparo!'],
+ calm:['Aquí no hay nadie.','Sala despejada.','Seguimos.','Central, sin novedad.']
+});
 // Bystanders are never a threat, and sound like it.
 export const CIVILIAN_BARKS=Object.freeze({
  scared:['¡Ay, madre!','¿Quiénes sois?','¡No me hagáis nada!','Yo no he visto nada…'],
@@ -31,5 +38,5 @@ export function barkFor(prev,mode,seed=0,profileId=null,{halt=false}={}){
  if(prev===mode||mode==='down'||prev==null)return null;
  const kind=mode==='combat'?(halt?'halt':'combat'):mode==='suspect'?(prev==='combat'?null:'suspect'):mode==='investigate'?(prev==='patrol'?'investigate':null):mode==='patrol'&&(prev==='investigate'||prev==='suspect')?'calm':null;
  if(!kind)return null;
- const lines=(isUnderworld(profileId)?STREET_BARKS:BARKS)[kind];return lines[Math.abs(Math.floor(seed))%lines.length];
+ const lines=(profileId==='police'?POLICE_BARKS:isUnderworld(profileId)?STREET_BARKS:BARKS)[kind];return lines[Math.abs(Math.floor(seed))%lines.length];
 }

@@ -2592,6 +2592,26 @@ try{
   await click();
   await doorwayPage.waitForFunction(({key,loaded})=>{const s=JSON.parse(localStorage.getItem(key))?.sim?.state,a=s?.agents?.[0];return s?.guards?.[0]?.hp<100&&a?.loadout?.slots?.[a.loadout.activeSlot]?.magazine===loaded-1;},{key,loaded});
  }finally{await doorwayPage.close();}
+ // A loud night at the hotel: the countdown shows, and the police come in by the front door.
+ const policePage=await fullHudPage({viewport:{width:1340,height:655}});
+ try{
+  const key='tactical-shadowops.mission.v1';
+  await policePage.addInitScript(()=>{if(!localStorage.getItem('tactical-shadowops:economy:v1'))localStorage.setItem('tactical-shadowops:economy:v1',JSON.stringify({version:1,starterWalletRepaired:true,balance:300,issued:6,settled:6,mercenary:{reputation:40}}));});
+  await policePage.goto(url+'/?scenario=hotel-v1',{waitUntil:'domcontentloaded'});await openFreeOperations(policePage);await policePage.locator('#open-briefing').click();
+  await prepare(policePage);await deployAnyway(policePage);await policePage.waitForFunction(k=>!!localStorage.getItem(k),key);
+  const fixture=await policePage.evaluate(k=>{
+   const save=JSON.parse(localStorage.getItem(k)),s=save.sim.state;if(!s.police)throw Error('The hotel has no police');
+   s.guards.forEach((g,i)=>{if(i<s.police.from)Object.assign(g,{hp:0,mode:'down',discovered:true});});
+   Object.assign(s.agents[0],{x:4.5,y:3.5,hp:100,ap:s.agents[0].apMax,crouch:true});Object.assign(s.agents[1],{x:4.5,y:4.5,hp:100,crouch:true});
+   s.civilians=[];s.police.left=1;s.selected=0;s.phase='active';s.turn.stage='player';return save;
+  },key);
+  await policePage.addInitScript(({key,fixture})=>{if(!sessionStorage.getItem('police-smoke-fixture')){localStorage.setItem(key,JSON.stringify(fixture));sessionStorage.setItem('police-smoke-fixture','1');}},{key,fixture});
+  await policePage.reload({waitUntil:'domcontentloaded'});await policePage.locator('#game canvas').waitFor({state:'visible',timeout:60000});
+  await policePage.waitForFunction(()=>/POLICÍA · 1 TURNO/.test(document.querySelector('#mission-deadline').textContent));
+  await policePage.keyboard.press('Space');
+  await policePage.waitForFunction(k=>{const s=JSON.parse(localStorage.getItem(k))?.sim?.state;return s?.police?.arrived===true&&s.guards.slice(s.police.from).every(g=>!g.outside&&g.x>=1);},key,{timeout:30000});
+  await policePage.waitForFunction(()=>/POLICÍA DENTRO/.test(document.querySelector('#mission-deadline').textContent));
+ }finally{await policePage.close();}
  // Personnel archive: a fallen veteran must not lend XP to his replacement.
  const personnelPage=await browser.newPage({viewport:{width:390,height:844}});
  try{

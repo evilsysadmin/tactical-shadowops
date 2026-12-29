@@ -15,7 +15,8 @@ function baseCoverThreshold(guard){
   case 'lieutenant':return 70;
   // Close protection and troops are drilled; bikers and site guards are not.
   case 'bodyguard':return 70;
-  case 'soldier':return 65;
+  case 'soldier':
+  case 'police':return 65;
   // A zealot never bothers with cover; the boss lets others take the risks.
   case 'zealot':return 0;
   case 'warlord':return 75;

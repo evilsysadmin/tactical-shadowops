@@ -50,6 +50,7 @@ export function threatAssessment(s){
  if(street)notes.push(STREET_OPPOSITION_NOTE);
  notes.push(...crew);
  if(s.civilians?.length)notes.push(CIVILIAN_NOTE);
+ if(s.police)notes.push('Zona céntrica: un disparo que se oiga en la calle, o la alarma, trae a la policía.');
  if(electronic)notes.push('Se esperan sistemas electrónicos; Terminal (F) permite manipularlos.');
  if(sec.alarms?.length)notes.push('Alarma centralizada: una detección puede movilizar todo el edificio.');
  return {...(street?{opposition:'street'}:{}),guards:{level:guard,max:3,label:GUARD_LEVELS[guard-1]},security:{level:electronic,max:3,label:SECURITY_LEVELS[electronic]},note:notes.join(' ')};

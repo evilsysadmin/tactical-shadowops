@@ -4,7 +4,7 @@ import {extraNerve} from './enemyRanks.js';
 export function guardShaken(guard,companions,visible){
  if(!(guard?.hp>0))return false;
  // Street thugs break as easily as a patrol; a lieutenant never does.
- const id=guard.profile?.id,required=['patrol','thug','private-guard'].includes(id)?1:['security','gang-soldier','biker','soldier','militia'].includes(id)?2:Infinity;
+ const id=guard.profile?.id,required=['patrol','thug','private-guard'].includes(id)?1:['security','gang-soldier','biker','soldier','militia','police'].includes(id)?2:Infinity;
  if(!Number.isFinite(required))return false;
  let losses=0,supported=false;
  for(const other of new Set(companions)){

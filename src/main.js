@@ -11,6 +11,9 @@ import {visibleRescue,rescueAtPoint,rescueFieldOrders,drawRescueTarget} from './
 import {unmetContractRequirements} from './mercenaryContractRequirements.js';
 import {changerName,inTheirMoney} from './currency.js';
 import {carriedGuns,expenseItems,gunBribe,jobExpenses,jobRoute} from './jobExpenses.js';
+import {monthsOwed,lightsOut} from './upkeep.js';
+import {openRentLetter} from './rentLetter.js';
+import {yawn} from './lessons.js';
 import {ghostRemark,isGhostly} from './companyRate.js';
 import {SIDE_JOBS,sideJobOffers,recommendedSideJob,sideJobQuote,sideJobClosure,sideJobConflict,sideJobConflictWarning} from './mercenarySideJobs.js';
 import {resolveSideJobSelection,sideJobLaunchUrl,sideJobSaveMatches,sideJobSettlement} from './mercenaryMissionContext.js';
@@ -59,7 +62,7 @@ import {renderSquadStock} from './squadStockView.js';
 import {createNexoServices} from './nexoServices.js';
 import {fixerTradeReply,showFixerReaction} from './fixerDialogue.js';
 import {jammerDeploymentPlan,tradeJammers,jammerRecoveryEvidence,lootedJammerRecovery} from './gadgetStock.js';
-import {travelTo,travelHome,changeBlade,crewCraft,crewGunsmith,repairShopKnown,buyNexoResale,changeArmor,commitHelixChoice,acceptSideJobAdvance,cancelSideJobAdvance,lostContractRecoveryStatus,recoverLostContract,corruptContractRecoveryStatus,recoverCorruptContract,tradeJammerStock,identifyEquipmentUnit,maintainEquipmentUnit,renameEquipmentUnit,changeMagazines,tagEquipmentUnit,upgradeEquipmentUnit,convertEquipmentCaliber,quoteMercenaryTreatment,treatMercenary,readMercenaryClinicPatients,quoteStoredCompanyHire,signStoredCompanyHire,readCompanyBriefing,readEconomy,buyReconnaissance,beginEconomyRunWithStock,settleEconomyRun,initializeEconomyLicenses,buyEquipmentUnit,buyNexoSpecialEdition,tradeWithBroker,sellEquipmentUnit,sellWeaponUnit,buyStockLots,sellStockLots,crossHome} from './economy.js';
+import {settleRent,travelTo,travelHome,changeBlade,crewCraft,crewGunsmith,repairShopKnown,buyNexoResale,changeArmor,commitHelixChoice,acceptSideJobAdvance,cancelSideJobAdvance,lostContractRecoveryStatus,recoverLostContract,corruptContractRecoveryStatus,recoverCorruptContract,tradeJammerStock,identifyEquipmentUnit,maintainEquipmentUnit,renameEquipmentUnit,changeMagazines,tagEquipmentUnit,upgradeEquipmentUnit,convertEquipmentCaliber,quoteMercenaryTreatment,treatMercenary,readMercenaryClinicPatients,quoteStoredCompanyHire,signStoredCompanyHire,readCompanyBriefing,readEconomy,buyReconnaissance,beginEconomyRunWithStock,settleEconomyRun,initializeEconomyLicenses,buyEquipmentUnit,buyNexoSpecialEdition,tradeWithBroker,sellEquipmentUnit,sellWeaponUnit,buyStockLots,sellStockLots,crossHome} from './economy.js';
 import {createStockView} from './stockView.js';
 import {createAccessoryMarketView} from './accessoryMarketView.js';
 import {readAudioPreferences,writeAudioPreferences,audioChannelEnabled} from './audioPreferences.js';
@@ -1176,6 +1179,7 @@ function refreshMercenaryHub(wallet){
  const board=mercenaryBoard(campaignRecord,wallet),rep=wallet.mercenary?.reputation??0,advance=wallet.mercenaryFinance?.advance;
  const status='Fondos: '+wallet.balance+' € · Reputación: '+rep+'/100'+(wallet.mercenaryFinance?.debt?' · Deuda: '+wallet.mercenaryFinance.debt+' €':'')+(isBrute(wallet.mercenary?.conduct)?' · Fama: unos brutos':'')+(isGhostly(wallet.mercenary)?' · Fama: fantasmas':'');
  drawCompanyPlate(el('hub-company-status'),{status,balance:wallet.balance,reputation:rep,debt:wallet.mercenaryFinance?.debt,brute:isBrute(wallet.mercenary?.conduct),ghosts:isGhostly(wallet.mercenary)});
+ const letter=el('hideout-letter'),months=wallet.away?0:monthsOwed(wallet);letter.hidden=!months;letter.dataset.months=String(months);letter.textContent=months>1?'Debéis '+months+' meses':'Un sobre de la casera';el('hideout-scene').dataset.lights=!wallet.away&&lightsOut(wallet)?'out':'on';
  const recommendation=recommendedSideJob(wallet);
  drawCall(el('hideout-recommendation-text'),{job:recommendation,advance});
  el('hideout-recommendation-action').hidden=!recommendation&&!advance;
@@ -1512,7 +1516,7 @@ function renderCareerGains(report,settlement){
  const out=commitSettledCareer(deploymentStorage(),sim.state,report,sim.operation.label,economyRun,settlement);
  if(!out.accepted){const li=document.createElement('li');li.textContent=out.reason==='storage'?'No se pudo guardar la progresión de esta operación.':'Progresión no registrada: liquidación no aceptada.';list.replaceChildren(li);return;}
  career=out.career;refreshSquadStats();
- list.replaceChildren(...out.gains.map(g=>{const li=document.createElement('li'),name=document.createElement('strong'),detail=document.createElement('span');name.textContent=g.name+' · '+g.rank+(g.promoted?' ▲ ascenso':'');detail.textContent='+'+g.xp+' XP ('+g.total+' total)'+(g.improved.length?' · '+g.improved.map(s=>s.name+' '+s.from+'→'+s.to).join(', '):'')+(g.unlocked.length?' · Perk: '+g.unlocked.join(', '):'')+(g.decorations.length?' · Condecoración: '+g.decorations.map(d=>d.name).join(', '):'');li.append(name,detail);if(g.promoted)li.dataset.promoted='true';return li;}));
+ list.replaceChildren(...out.gains.map(g=>{const li=document.createElement('li'),name=document.createElement('strong'),detail=document.createElement('span');name.textContent=g.name+' · '+g.rank+(g.promoted?' ▲ ascenso':'');detail.textContent=(g.share===0?yawn(career?.[g.name]?.missions??0)+' ':'')+'+'+g.xp+' XP ('+g.total+' total)'+(g.improved.length?' · '+g.improved.map(s=>s.name+' '+s.from+'→'+s.to).join(', '):'')+(g.unlocked.length?' · Perk: '+g.unlocked.join(', '):'')+(g.decorations.length?' · Condecoración: '+g.decorations.map(d=>d.name).join(', '):'');li.append(name,detail);if(g.promoted)li.dataset.promoted='true';return li;}));
 }
 function tone(freq=420){if(!effectsOn())return;try{audio??=new (window.AudioContext||window.webkitAudioContext)();audio.resume().catch(()=>{});const o=audio.createOscillator(),g=audio.createGain();o.frequency.setValueAtTime(freq,audio.currentTime);g.gain.setValueAtTime(.05*effectsLevel(),audio.currentTime);g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+.12);o.connect(g);g.connect(effectsOutput(audio));o.start();o.stop(audio.currentTime+.13);}catch{}}
 let dossierIndex=0;
@@ -1579,6 +1583,7 @@ function refreshChangedContractHealth(wallet){applyMercenaryMedical(wallet,sim.s
 // Whoever talks best does the talking.
 const crewWit=()=>Math.max(0,...sim.state.agents.filter(a=>a.hp>0).map(a=>a.talk??50));
 // Before anything else back at base: the road home, when somebody is looking.
+el('hideout-letter').onclick=()=>openRentLetter({read:()=>readEconomy(deploymentStorage()),pay:(months,cost)=>{const r=settleRent(deploymentStorage(),months,cost);tone(r.accepted?300:125);renderEconomyBalance();sync();},done:()=>{lastStatus='';sync();}});
 function comeHome(then=()=>{}){
  const record=readEconomy(deploymentStorage());if(!briefing||!record.mercenary?.homeward||document.getElementById('homeward'))return false;
  rideHome(record,{craft:crewCraft(deploymentStorage()),cross:(dumped,sold)=>crossHome(deploymentStorage(),record.mercenary.homeward.run,dumped,sold),done:()=>{restoreFiniteDeployment(sim,readDeployment(deploymentStorage()),readEconomy(deploymentStorage()));writeDeployment(deploymentStorage(),sim);renderEconomyBalance();lastStatus='';sync();then();}});return true;

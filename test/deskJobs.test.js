@@ -8,7 +8,7 @@ test('a crew nobody knows gets few jobs and a good name brings more',()=>{
   const desk=deskJobs(company(rep));assert.ok(desk.length>=1&&desk.length<=deskSize(rep)+2,rep+': '+desk.length);
   assert.ok(desk.length>=last,'never fewer with more reputation');last=desk.length;
  }
- assert.ok(deskJobs(company(14)).length<=4);assert.ok(sideJobOffers(company(34)).length>deskJobs(company(34)).length*2);
+ assert.ok(deskJobs(company(14)).filter(j=>!j.odd).length<=4);assert.ok(sideJobOffers(company(34)).length>deskJobs(company(34)).length*2);
 });
 test('the desk always holds what the hideout pins up, the advised job and both rivals or neither',()=>{
  for(let settled=0;settled<8;settled++)for(const rep of [0,12,18,34,100]){

@@ -6,6 +6,7 @@ import {BOARD,HOME,SHEETS,jobSite,pinBoard,sheetOrigin} from './worldMap.js';
 // The contracts desk: every folder lies in sight, one of them is open.
 // Presentation only; each dossier keeps its own launch and payment controls.
 export function jobKind(job){
+ if(job?.odd)return 'Cuatro perras';
  if(job?.combat)return 'Zona de combate';
  if(job?.siege)return 'Aguantar una sala';
  if(job?.rescue)return 'Rescate';

@@ -245,6 +245,7 @@ export const PUBLISHED_ART=Object.freeze({
  "art/gear/tarp-v1.webp":"de1a0d2a1d",
  "art/gear/vest.webp":"3a156672b1",
  "art/gear/watch.webp":"b91893c657",
+ "art/hideout/rent-table-v1.webp":"2fc6dac5c4",
  "art/map/europe-v1.webp":"e6994803cb",
  "art/map/home-v1.webp":"7bf5379692",
  "art/map/world-v2.webp":"aab236983d",

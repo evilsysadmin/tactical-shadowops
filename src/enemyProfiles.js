@@ -44,6 +44,8 @@ export const CREWS=Object.freeze({
  consulate:Object.freeze(['bodyguard','soldier','bodyguard','soldier']),
  garrison:Object.freeze(['soldier','soldier','specialist','soldier']),
  police:Object.freeze(['police','police']),
+ // Neighbourhood kids: whoever was free that night, and none of them any good.
+ odd:Object.freeze(['thug','thug','gang-soldier','thug']),
  bikers:Object.freeze(['biker','biker','lieutenant','biker']),
  warband:Object.freeze(['warlord','militia','zealot','militia','militia','zealot','militia','militia'])
 });
@@ -53,6 +55,8 @@ const IRREGULARS=Object.freeze(['militia','zealot']);
 export const ENCOUNTER_TIERS=Object.freeze(['street','professional',...Object.keys(CREWS)]);
 // A ':budget' tier is the same posts with the cheapest guns of their employer.
 const BUDGET=/:budget$/;
+export const ODD_CREW=3;
+export const isOddCrew=tier=>typeof tier==='string'&&withoutRegion(tier)==='odd';
 export const validEncounterTier=tier=>typeof tier==='string'&&ENCOUNTER_TIERS.includes(withoutRegion(tier).replace(BUDGET,''));
 export const BUDGET_WEAPONS=Object.freeze({pistols:Object.freeze(['makarov','star-bm','sidearm','glock17']),long:Object.freeze(['uzi','rata-9'])});
 export const BUDGET_CONDITION=Object.freeze({min:22,max:55});
@@ -138,7 +142,7 @@ function createCrewProfile(crew,index,reinforced,seed){
  const pattern=CREWS[crew],post=reinforced?pattern[1]:pattern[index%pattern.length];
  // A large warband repeats its pattern, but it only has one boss.
  const id=post==='warlord'&&index>0?'militia':post;
- if(id==='lieutenant')return createStreetProfile(index,false,seed,id);
+ if(id==='lieutenant'||crew==='odd')return createStreetProfile(index,false,seed,id);
  const template=CREW_ENEMY_PROFILES.find(p=>p.id===id);
  // The elite roster keeps its own loadout for that post.
  if(!template)return buildEnemyProfile(archetypes.findIndex(p=>p.id===id),{seed});
@@ -172,7 +176,7 @@ export function createEnemyProfile(index,request={}){
  const region=regionOf(request.tier),named=region?{...request,tier:withoutRegion(request.tier)}:request;
  const budget=BUDGET.test(named.tier??''),options=budget?{...named,tier:named.tier.replace(BUDGET,'')}:named;
  const seed=options.seed??0,built=buildEnemyProfile(index,options),issued=built&&budget?underArmed(built,index,seed):built,made=issued&&region&&seed?localArmed(issued,index,seed,region,budget):issued;
- return made&&seed?{...made,...(armorFor(made.profile.id)?{armor:armorFor(made.profile.id)}:{}),...rollRank((options.tier??'professional')==='professional'?{...made.profile,level:Math.max(3,made.profile.level)}:made.profile,salt=>streetDraw(seed,index,20+salt))}:made;
+ return made&&seed?{...made,...(armorFor(made.profile.id)?{armor:armorFor(made.profile.id)}:{}),...rollRank((options.tier??'professional')==='professional'?{...made.profile,level:Math.max(3,made.profile.level)}:made.profile,salt=>options.tier==='odd'&&!salt?0:streetDraw(seed,index,20+salt))}:made;
 }
 function buildEnemyProfile(index,{role='baseline',tier='professional',seed=0}={}){
  if(!Number.isSafeInteger(index)||index<0||!validEncounterTier(tier)||!Number.isSafeInteger(seed))return null;

@@ -9,7 +9,13 @@ import {normalizeMercenaryStory,discoverMercenaryStory,HELIX_FOLLOWUPS,helixFoll
 // Paid side contracts bind to the existing economy run, never a second wallet.
 // Early rates are deliberately modest; free operations remain salvage-funded.
 // tier:'street' jobs are underworld work against poorly equipped rivals.
+// odd: small change around the corner. There is always one, it never runs out,
+// and it says nothing about anybody.
 export const SIDE_JOBS=Object.freeze([
+ {id:'odd-papers',scenario:'warehouse-v1',client:'Rook',title:'Los papeles de mi primo',brief:'Unos chavales se han quedado una carpeta de mi primo. Son tres y no saben ni atarse los zapatos. Traédmela.',minReputation:0,pay:60,odd:true,crew:'odd'},
+ {id:'odd-docks',scenario:'docks-v1',client:'Rook',title:'Género mojado',brief:'Se me ha quedado un albarán en el muelle y hay unos listos cobrando por entrar. No da para más de lo que pago.',minReputation:0,pay:75,odd:true,crew:'odd'},
+ {id:'odd-locker',scenario:'warehouse-v1',client:'Rook',title:'Trastero ajeno',brief:'Un trastero, una carpeta y cuatro críos bebiendo cerveza. Lo que llevéis en los bolsillos al salir no lo he visto.',minReputation:0,pay:55,odd:true,crew:'odd'},
+ {id:'odd-stall',scenario:'docks-v1',client:'Rook',title:'Favor a un amigo',brief:'Le deben dinero a un amigo y los recibos están en el muelle. Poca cosa. Poco dinero también.',minReputation:0,pay:70,odd:true,crew:'odd'},
  {id:'rook-warehouse',scenario:'warehouse-v1',client:'Rook',title:'Documentación extraviada',brief:'Recupera el expediente del almacén. Pago contra entrega.',minReputation:0,pay:90,tier:'street'},
  {id:'rook-docks',scenario:'docks-v1',client:'Rook',title:'Manifiesto de carga',brief:'Recupera el manifiesto retenido en el muelle.',minReputation:10,pay:230,tier:'street'},
  {id:'mantis-helix',scenario:'lab-v1',client:'Mantis',title:'Registro de acceso',brief:'Recupera el expediente de Helix. No hace falta que preguntéis de quién es.',minReputation:15,pay:550},
@@ -97,7 +103,7 @@ function normalizeClosed(raw,clients,settled){
  const closed={};
  const add=entry=>{
   const job=jobFor(entry?.id);
-  if(!job||!Number.isSafeInteger(entry.run)||entry.run<1||entry.run>settled||
+  if(!job||job.odd||!Number.isSafeInteger(entry.run)||entry.run<1||entry.run>settled||
      typeof entry.success!=='boolean'||!Number.isSafeInteger(entry.paid)||entry.paid<0||
      (!entry.success&&entry.paid!==0))return;
   if(!closed[job.id]||closed[job.id].run<entry.run)
@@ -171,11 +177,16 @@ export function normalizeMercenary(raw,issued,settled){
 // Away from home, only the work of that town, and nobody pays for a trip.
 export const jobIsHere=(record,job)=>!record?.away||jobRoute(job)?.city===record.away.city;
 // What is on offer already carries the price the company can ask for.
-export function sideJobOffers(record){const state=normalizeMercenary(record?.mercenary,record?.issued,record?.settled);return allOffers(record).filter(j=>jobIsHere(record,j)).map(j=>priced(state,j));}
+export function sideJobOffers(record){const state=normalizeMercenary(record?.mercenary,record?.issued,record?.settled);return [...allOffers(record),...oddJobs(record)].filter(j=>jobIsHere(record,j)).map(j=>priced(state,j));}
+// One at a time, and another one after every operation. An advance keeps its own.
+const ODD=SIDE_JOBS.filter(j=>j.odd);
+export function oddJobs(record){
+ const turn=Number.isSafeInteger(record?.settled)&&record.settled>0?record.settled:0;return [ODD[turn%ODD.length]];
+}
 function allOffers(record){
  const state=normalizeMercenary(record?.mercenary,record?.issued,record?.settled);
  const brute=isBrute(state.conduct),funded=record?.mercenaryFinance?.advance?.id;
- const remaining=SIDE_JOBS.filter(j=>(brute||!j.brute||j.id===funded)&&!state.closed?.[j.id]&&!(j.conflictGroup&&state.commitments?.[j.conflictGroup])&&helixFollowupAvailable(state.story,j)&&(!j.requiresCompletedJob||state.closed?.[j.requiresCompletedJob]?.success===true)&&(!j.requiresPredecessorIntel||state.closed?.[j.requiresCompletedJob]?.intelSecured===true));
+ const remaining=SIDE_JOBS.filter(j=>!j.odd&&(brute||!j.brute||j.id===funded)&&!state.closed?.[j.id]&&!(j.conflictGroup&&state.commitments?.[j.conflictGroup])&&helixFollowupAvailable(state.story,j)&&(!j.requiresCompletedJob||state.closed?.[j.requiresCompletedJob]?.success===true)&&(!j.requiresPredecessorIntel||state.closed?.[j.requiresCompletedJob]?.intelSecured===true));
  // Typecast: a brute is called for rough work. Now and then, or when there is
  // none left, one ordinary contract turns up as a chance to be seen otherwise.
  if(brute){
@@ -198,7 +209,7 @@ function allOffers(record){
 const opensMore=job=>SIDE_JOBS.some(j=>j.requiresCompletedJob===job.id);
 export function featuredSideJobs(record){
  const brute=isBrute(record?.mercenary?.conduct),rank=j=>j.branch?3:brute&&!j.brute&&!j.combat?2:opensMore(j)?1:0;
- const sorted=[...sideJobOffers(record)].sort((a,b)=>rank(b)-rank(a)||b.minReputation-a.minReputation);
+ const sorted=sideJobOffers(record).filter(j=>!j.odd).sort((a,b)=>rank(b)-rank(a)||b.minReputation-a.minReputation);
  const pinned=sorted.slice(0,2),rest=sorted.slice(2);
  if(rest.length&&rank(rest[0])<2){
   const others=rest.filter(j=>!rank(j)).slice(0,4),settled=Number.isSafeInteger(record?.settled)&&record.settled>0?record.settled:0;
@@ -208,7 +219,7 @@ export function featuredSideJobs(record){
 }
 // Prefer the earliest available tier, leaving exclusive choices until needed.
 export function recommendedSideJob(record){
- return [...sideJobOffers(record)].sort((a,b)=>Number(!!a.conflictGroup)-Number(!!b.conflictGroup)||a.minReputation-b.minReputation)[0]??null;
+ return [...sideJobOffers(record)].sort((a,b)=>Number(!!a.odd)-Number(!!b.odd)||Number(!!a.conflictGroup)-Number(!!b.conflictGroup)||a.minReputation-b.minReputation)[0]??null;
 }
 // An unknown crew hears of few jobs; a good name brings more at the same time.
 // Presentation only: sideJobOffers still decides what may be accepted. The rest
@@ -217,12 +228,12 @@ export const deskSize=reputation=>3+Math.floor(Math.max(0,Math.min(100,reputatio
 export function deskJobs(record){
  const all=sideJobOffers(record),room=deskSize(record?.mercenary?.reputation),funded=record?.mercenaryFinance?.advance?.id,active=record?.mercenary?.active?.id;
  const chosen=new Set([...featuredSideJobs(record),recommendedSideJob(record),...all.filter(j=>j.branch||j.id===funded||j.id===active)].filter(Boolean).map(j=>j.id));
- const rivals=all.filter(j=>j.conflictGroup),rest=all.filter(j=>!chosen.has(j.id)&&!j.conflictGroup);
+ const rivals=all.filter(j=>j.conflictGroup),rest=all.filter(j=>!chosen.has(j.id)&&!j.conflictGroup&&!j.odd);
  // Two patrons after the same file are always read side by side.
  if(rivals.some(j=>chosen.has(j.id))||chosen.size+rivals.length<=room)for(const j of rivals)chosen.add(j.id);
  const turn=Number.isSafeInteger(record?.settled)&&record.settled>0?record.settled:0;
  for(let i=0;i<rest.length&&chosen.size<room;i++)chosen.add(rest[(turn+i)%rest.length].id);
- return all.filter(j=>chosen.has(j.id));
+ return all.filter(j=>chosen.has(j.id)||j.odd);
 }
 // The one-shot catalog must permit concessions through distinct completed
 // jobs, without requiring repeated payments or an unrelated reputation grind.
@@ -271,15 +282,15 @@ export function settleSideJob(record,run,report,context){
     report.funding!=='salvage'||typeof report.success!=='boolean')return {ok:false};
  if(!helixFollowupAvailable(state.story,job))return {ok:false};
  const contractSuccess=contractFulfilled(job,report);
- const reputation=Math.max(0,Math.min(100,state.reputation+(contractSuccess?3:-2)));
- const conduct=recordConduct(state.conduct,report,{redeemed:contractSuccess&&report.clean===true&&!job.brute&&isBrute(state.conduct)});
+ const reputation=Math.max(0,Math.min(100,state.reputation+(job.odd?contractSuccess?0:-1:contractSuccess?3:-2)));
+ const conduct=job.odd?state.conduct??[]:recordConduct(state.conduct,report,{redeemed:contractSuccess&&report.clean===true&&!job.brute&&isBrute(state.conduct)});
  const fee=state.active.fee??job.pay;
- const touch=recordTouch(state.touch,report),finish=contractSuccess?finishItem(job,report,fee):null;
+ const touch=job.odd?state.touch??[]:recordTouch(state.touch,report),finish=contractSuccess?finishItem(job,report,fee):null;
  const clients=recordClient(state,job,run,contractSuccess,fee);
  if(!clients)return {ok:false};
  const items=contractSuccess?[{label:'Contrato · '+job.title+(foreignMoney(job)?' · '+inTheirMoney(job,fee):''),credits:fee},...(finish?[finish]:[]),...expenseItems(job,state.active.costs,changerName(job,record,true))]:[];
  const story=discoverMercenaryStory(state,job,run,{...report,success:contractSuccess});
- const closed={...state.closed,[job.id]:{id:job.id,run,success:contractSuccess,paid:contractSuccess?fee:0,...(job.id==='iris-consulate'&&contractSuccess&&report.intelSecured===true?{intelSecured:true}:{})}};
+ const closed=job.odd?{...state.closed}:{...state.closed,[job.id]:{id:job.id,run,success:contractSuccess,paid:contractSuccess?fee:0,...(job.id==='iris-consulate'&&contractSuccess&&report.intelSecured===true?{intelSecured:true}:{})}};
  const heat=settleHeat(state.heat,job,report);
  return {ok:true,state:{reputation,...(Object.keys(heat).length?{heat}:{}),...(state.traced?{traced:state.traced}:{}),...(conduct.length?{conduct}:{}),...(touch.length?{touch}:{}),clients,closed,...(state.commitments?{commitments:state.commitments}:{}),...(story.helix?{story}:{})},contractSuccess,payment:{items,total:items.reduce((sum,item)=>sum+item.credits,0)}};
 }

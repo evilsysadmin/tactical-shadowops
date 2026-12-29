@@ -218,8 +218,15 @@ export function featuredSideJobs(record){
  return sorted.slice(0,3);
 }
 // Prefer the earliest available tier, leaving exclusive choices until needed.
+// A new crew that comes home hurt hears of something small first.
+export const HURT=45;
+export function crewIsHurt(record){
+ const state=record?.mercenary,wounds=record?.mercenaryWounds;
+ return (state?.reputation??0)<15&&!record?.mercenaryFinance?.advance&&!state?.active&&['Vega','Echo'].some(id=>wounds?.[id]>=HURT);
+}
 export function recommendedSideJob(record){
- return [...sideJobOffers(record)].sort((a,b)=>Number(!!a.odd)-Number(!!b.odd)||Number(!!a.conflictGroup)-Number(!!b.conflictGroup)||a.minReputation-b.minReputation)[0]??null;
+ const small=crewIsHurt(record)?-1:1;
+ return [...sideJobOffers(record)].sort((a,b)=>small*(Number(!!a.odd)-Number(!!b.odd))||Number(!!a.conflictGroup)-Number(!!b.conflictGroup)||a.minReputation-b.minReputation)[0]??null;
 }
 // An unknown crew hears of few jobs; a good name brings more at the same time.
 // Presentation only: sideJobOffers still decides what may be accepted. The rest

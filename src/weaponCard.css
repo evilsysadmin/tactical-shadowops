@@ -73,3 +73,5 @@
  #squad-stock .weapon-note-cell{flex:1 1 100%;}
  #squad-stock #stock-list .weapon-note-tag{width:100%;min-height:44px;}
 }
+/* Letters somebody had cut into the slide. */
+.gun-engraving{margin:0 0 6px;color:#6b2a14;font:400 1.05rem/1.25 'Depot Marker','Comic Sans MS',cursive;}

@@ -343,7 +343,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   for(const g of state.guards){
    if(g.hp<=0||g.outside||!standing().some(o=>o!==g&&dist(o,g)<.6))continue;
    let best=null;
-   for(const r of [.7,1,1.4])for(let i=0;i<8&&!best;i++){
+   for(const r of [.7,1,1.4,2])for(let i=0;i<8&&!best;i++){
     const angle=i*Math.PI/4,p={x:g.x+Math.cos(angle)*r,y:g.y+Math.sin(angle)*r};
     if(clearTravel(p,p)&&clearTravel(g,p)&&!doorAt(Math.floor(p.x),Math.floor(p.y))&&!standing().some(o=>o!==g&&dist(o,p)<.6))best=p;
    }

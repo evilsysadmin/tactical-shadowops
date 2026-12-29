@@ -1544,7 +1544,7 @@ try{
  // Black Ledger does not hire nobodies: give the squad its street reputation first.
  await page.evaluate(()=>{const key='tactical-shadowops:economy:v1',wallet=JSON.parse(localStorage.getItem(key)||'null')??{version:1,starterWalletRepaired:true,balance:100,issued:0,settled:0};wallet.mercenary={...(wallet.mercenary??{}),reputation:Math.max(15,wallet.mercenary?.reputation??0)};localStorage.setItem(key,JSON.stringify(wallet));});
  await freshReload();await page.locator('#mission-selection').waitFor({state:'visible',timeout:30000});
- await page.locator('#hideout-scene [data-hideout-target="story-dossier"]').click();
+ await page.locator('#hub-open-comms').click();
  await page.locator('#campaign-start').click();
  await waitForLaunch(page,u=>u.searchParams.get('campaign')==='black-ledger'&&u.searchParams.get('stage')==='0'&&u.searchParams.get('scenario')==='lab-v1');
  await page.locator('#mission-briefing').waitFor({state:'visible',timeout:60000});assert.match(await page.locator('#briefing-campaign').textContent(),/Etapa 1\/3/);
@@ -2525,6 +2525,8 @@ try{
    await phone.locator('#fit').evaluate(e=>e.click());
    await phone.waitForFunction(()=>document.querySelector('#zoom-level').textContent==='100%');
    await field.scrollIntoViewIfNeeded();
+   // Touch a board at rest: on a busy machine the layout may still be settling.
+   await field.evaluate(async e=>{const frame=()=>new Promise(requestAnimationFrame),box=()=>{const b=e.getBoundingClientRect();return [b.x,b.y,b.width,b.height].join();};for(let still=0,last=box();still<10;){await frame();const now=box();still=now===last?still+1:0;last=now;}});
    const b=await field.boundingBox(),x=b.x+b.width*cameraTarget.x/20,y=b.y+b.height/2+b.width*(cameraTarget.y-6.5)/20;
    const cdp=await mobileCamera.newCDPSession(phone),ap=await phone.locator('#unit-ap-0').textContent();
    await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y,id:1}]});

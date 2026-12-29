@@ -1748,7 +1748,7 @@ el('open-contract-board').onclick=()=>openMarket('contracts');
  let hideoutAttempt=0;
  const roomVariants=()=>{const city=awayCity();return city?[{key:'away',url:artUrl('/art/motel/'+MOTELS[city]+'-v1.webp')}]:hideoutVariants;};
  const clockIn=()=>renderWhereabouts(el('whereabouts'),readEconomy(deploymentStorage()));setInterval(clockIn,15000);
- showBase=()=>{const city=awayCity();document.body.toggleAttribute('data-away',!!city);el('selection-title').textContent=city?'El motel':'La guarida';clockIn();
+ showBase=()=>{const city=awayCity();document.body.toggleAttribute('data-away',!!city);el('hub-open-comms').hidden=!city;el('selection-title').textContent=city?'El motel':'La guarida';clockIn();
   const [name,place]=el('hub-travel').querySelectorAll('.dock-text>*');name.textContent=city?'Volver a casa':'Viajar';place.textContent=city??'Barcelona';hideoutAttempt=0;loadHideout();};
  function loadHideout(){
   const variant=roomVariants()[hideoutAttempt++];

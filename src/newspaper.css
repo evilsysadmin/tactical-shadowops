@@ -1,0 +1,19 @@
+#hideout-paper{position:absolute;z-index:6;left:47%;top:52.5%;pointer-events:auto;min-height:44px;width:158px;padding:7px 9px 26px;border:0;border-radius:1px;color:#1c1813;background:repeating-linear-gradient(#0000 0 4px,#1c181340 4px 5px) 9px 32px/84px 22px no-repeat,linear-gradient(#5b564b,#8c8473) 101px 32px/46px 20px no-repeat,linear-gradient(170deg,#ddd4bf,#b9ae95);box-shadow:0 9px 16px #000a;font:700 .74rem/1.15 Georgia,serif;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transform:perspective(420px) rotateX(38deg) rotate(-5deg);}
+#hideout-paper[hidden]{display:none;}
+#hideout-paper:is(:hover,:focus-visible){filter:brightness(1.16);outline:2px solid #d2a254;}
+#newspaper{width:min(820px,calc(100vw - 28px));max-height:calc(100dvh - 24px);padding:20px 34px 18px;overflow:auto;border:0;border-radius:1px;color:#1d1914;background:radial-gradient(120% 90% at 20% 10%,#0000 60%,#4a3a1c38),linear-gradient(90deg,#0000 49.7%,#0000001f 50%,#0000 50.5%),linear-gradient(165deg,#e6dfcd,#cfc5ac);box-shadow:0 30px 90px #000;transform:rotate(-.6deg);}
+#newspaper::backdrop{background:#040302d9;}
+#newspaper :is(header strong,header span,h2,p,b,blockquote){color:#1d1914;}
+#newspaper header{display:grid;justify-content:center;width:100%;margin:0;justify-items:center;gap:3px;padding-bottom:7px;border-bottom:3px double #1d1914;}
+#newspaper header strong{font:700 clamp(1.5rem,3.6vw,2.3rem)/1 'Old English Text MT','UnifrakturCook',Georgia,serif;}
+#newspaper header span{font:.8rem/1.2 Georgia,serif;}
+#newspaper h2{margin:12px 0 12px;text-align:center;text-wrap:balance;font:700 clamp(1.7rem,min(5vw,8.4vh),3.2rem)/1.02 'Times New Roman',Georgia,serif;letter-spacing:-.02em;}
+#newspaper .newspaper-body{display:grid;grid-template-columns:1.15fr 1.1fr .62fr;gap:18px;}
+#newspaper figure{margin:0;}#newspaper figure img{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;filter:grayscale(1) contrast(1.35) brightness(1.1);}
+#newspaper .newspaper-lead{margin:0;font:1.05rem/1.42 'Times New Roman',Georgia,serif;text-align:justify;hyphens:auto;}
+#newspaper .newspaper-lead::first-letter{float:left;padding:4px 6px 0 0;font-size:2.9em;line-height:.76;font-weight:700;}
+#newspaper blockquote{margin:12px 0 0;padding:8px 0 0;border-top:1px solid #1d1914;font:italic 1.05rem/1.35 Georgia,serif;}
+#newspaper aside{padding-left:14px;border-left:1px solid #1d191466;font:.86rem/1.4 Georgia,serif;}#newspaper aside p{margin:4px 0 0;}
+#newspaper .newspaper-close{display:block;min-height:44px;margin:14px auto 0;padding:8px 22px;border:0;border-radius:2px;background:#1d1914;color:#ece4d0;font:700 1rem/1 Georgia,serif;}
+#newspaper .newspaper-close:is(:hover,:focus-visible){background:#5a1e12;}
+@media(max-width:760px){#newspaper{padding:14px 16px;}#newspaper .newspaper-body{grid-template-columns:1fr;}#newspaper aside{border:0;padding:0;}#hideout-paper{left:auto;right:12px;transform:none;}}

@@ -139,7 +139,9 @@ import {promotionPreviewLabel} from './promotionPreview.js';
 import {renderAttributeTraining} from './attributeTrainingView.js';
 import {serviceIdentity as attributeServiceIdentity} from './operativeIdentity.js';
 import {campaignServiceIdentity,operativeCallsign} from './campaignIdentity.js';
-import {readCareer,writeCareer,spendCareerXp,applyMission,applyCareer,operativeCareer,rankFor,serviceDecorations,SERVICE_DECORATIONS,difficultyServiceSummary} from './career.js';
+import {openTraitPicker} from './traitPicker.js';
+import './traitPicker.css';
+import {startWithTraits,readCareer,writeCareer,spendCareerXp,applyMission,applyCareer,operativeCareer,rankFor,serviceDecorations,SERVICE_DECORATIONS,difficultyServiceSummary} from './career.js';
 import {companyPairSummary,companyPairLabel} from './companyPairHistory.js';
 import {commitSettledCareer} from './settledCareer.js';
 import {SKILLS,maxHealth,skillsFromTotals} from './skills.js';
@@ -469,8 +471,9 @@ function updatePortraits(scene,sheets){
   }catch{}
  }
 }
+var FOUNDER_PHOTOS='https://pub-f0be1794299649a098887e77cc80047e.r2.dev/art/operatives/v1';
 function loadOperativePortraits(){
- const base='https://pub-f0be1794299649a098887e77cc80047e.r2.dev/art/operatives/v1';
+ const base=FOUNDER_PHOTOS;
  for(const [i,key] of ['vega','echo'].entries()){
   const image=new Image();
   // Canvas readback must stay origin-clean; reject CDN responses without CORS.
@@ -1798,11 +1801,13 @@ for(const id of ['open-stock-selection','open-stock-briefing'])el(id).onclick=op
 // New game: wipe this squad's progress (keeping audio preferences), mark the
 // fresh start so an account copy is replaced rather than offered back, and
 // land in the hideout with the starter squad.
-function startNewGame(){
+const pickTraits=done=>{const dialog=openTraitPicker({photo:name=>FOUNDER_PHOTOS+'/'+name.toLowerCase()+'-portrait.webp',onDone:done});dialog.style.setProperty('--menu-art','url("'+MAIN_MENU_ART+'")');};
+function startNewGame(choice){
  const storage=deploymentStorage(),previous=abandoning;
  abandoning=true;
  const result=resetLocalProgress(storage);
  if(!result.ok){abandoning=previous;return result;}
+ if(choice)startWithTraits(storage,choice);
  try{storage.setItem(FRESH_START_KEY,JSON.stringify({at:Date.now()}));}catch{}
  void navigateWithParams(new URLSearchParams());
  return result;
@@ -1810,8 +1815,8 @@ function startNewGame(){
 el('reset-local-progress').onclick=()=>{
  if(!briefing||!selectingMission)return;
  if(!window.confirm('¿Empezar desde cero? Se eliminará todo el progreso de esta escuadra. No se puede deshacer.'))return;
- const result=startNewGame();
- if(!result.ok)el('reset-progress-status').textContent=result.restored?'No se pudo borrar el progreso; se conservaron los datos.':'No se pudo completar el borrado. Revisa los permisos de almacenamiento del navegador.';
+ pickTraits(choice=>{const result=startNewGame(choice);
+ if(!result.ok)el('reset-progress-status').textContent=result.restored?'No se pudo borrar el progreso; se conservaron los datos.':'No se pudo completar el borrado. Revisa los permisos de almacenamiento del navegador.';});
 };
 // The cloud boot has already consumed a fresh-start mark; drop any leftover.
 try{deploymentStorage().removeItem(FRESH_START_KEY);}catch{}
@@ -1825,7 +1830,7 @@ setTimeout(()=>{
  if(!el('report').hidden||legacyRealtimeBlocked||document.querySelector('dialog[open]'))return;
  if(launchSource()==='reload'&&!briefing)return;
  mountMainMenu(document,{summary:mainMenuSummary(deploymentStorage(),{scenarioTitle:id=>scenarioById(id)?.title}),art:MAIN_MENU_ART,
-  onNewGame:startNewGame});
+  onNewGame:startNewGame,pickTraits,onContinue:choice=>{if(!choice)return;const out=startWithTraits(deploymentStorage(),choice);if(!out.accepted)return;career=out.career;refreshPreparationCareer(sim);refreshSquadStats();lastStatus='';sync();}});
  document.getElementById('main-menu')?.addEventListener('close',()=>comeHome());
 },0);
 setTimeout(()=>keepPlaying(sessionStorage),50);

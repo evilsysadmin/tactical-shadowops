@@ -231,7 +231,7 @@ try{
   await page.unroute('**/release-notes.json');
  }
  let canvas=page.locator('#game canvas');
- await canvas.waitFor({state:'attached',timeout:20000});await page.waitForFunction(()=>document.querySelector('#game')?.dataset.environment==='static-v8');assert.ok(await page.locator('#mission-selection').isVisible());await page.locator('#hideout-scene').waitFor({state:'visible'});assert.equal(await page.locator('#hideout-scene').getAttribute('data-art-variant'),'crew');assert.equal(await page.locator('#hub-hideout-panel').getAttribute('data-comms-state'),'quiet');assert.ok(await page.locator('#hideout-comms-status').isHidden());assert.ok(await page.locator('#story-dossier').isHidden());assert.ok(await page.locator('#hub-hideout-panel').isVisible());await page.locator('#hub-open-comms').click();assert.ok(await page.locator('#hub-hideout-panel').isHidden());assert.ok(await page.locator('#story-dossier').isVisible());assert.ok(await page.locator('#hub-contracts').isVisible());assert.ok(await page.locator('[data-hub-side="rook-warehouse"]').isVisible());assert.equal(await page.locator('#free-operations').evaluate(e=>e.open),false);assert.ok(await canvas.isHidden());assert.ok(await page.locator('#deploy-squad').isHidden());
+ await canvas.waitFor({state:'attached',timeout:20000});await page.waitForFunction(()=>document.querySelector('#game')?.dataset.environment==='static-v8');assert.ok(await page.locator('#mission-selection').isVisible());await page.locator('#hideout-scene').waitFor({state:'visible'});assert.equal(await page.locator('#hideout-scene').getAttribute('data-art-variant'),'crew');assert.equal(await page.locator('#hub-hideout-panel').getAttribute('data-comms-state'),'quiet');assert.ok(await page.locator('#hideout-comms-status').isHidden());assert.ok(await page.locator('#story-dossier').isHidden());assert.ok(await page.locator('#hub-hideout-panel').isVisible());await page.locator('#hub-open-comms').click();assert.ok(await page.locator('#hub-hideout-panel').isHidden());assert.ok(await page.locator('#story-dossier').isVisible());assert.ok(await page.locator('#hub-contracts').isVisible());assert.ok(await page.locator('#open-contract-board').isVisible());assert.equal(await page.locator('#free-operations').evaluate(e=>e.open),false);assert.ok(await canvas.isHidden());assert.ok(await page.locator('#deploy-squad').isHidden());
  async function assertNoTacticalView(){
   assert.ok(await canvas.isHidden());assert.ok(await page.locator('#squad-hud').isHidden());assert.ok(await page.locator('#bar').isHidden());
   assert.equal(await page.locator('.ops-shell').getAttribute('aria-hidden'),'true');assert.ok(await page.locator('.ops-shell').evaluate(e=>e.inert));
@@ -1884,8 +1884,8 @@ try{
   for(const width of [360,390,430]){
    await stockPage.setViewportSize({width,height:844});
    assert.equal(await stockPage.locator('#fixer-market').evaluate(e=>e.scrollWidth>e.clientWidth+1),false);
-   const serviceBoxes=await stockPage.locator('.nexo-service-nav button').evaluateAll(buttons=>buttons.map(b=>{const r=b.getBoundingClientRect();return {top:r.top,height:r.height,width:r.width};}));
-   assert.equal(serviceBoxes.length,4);
+   const serviceBoxes=await stockPage.locator('.nexo-service-nav button:visible').evaluateAll(buttons=>buttons.map(b=>{const r=b.getBoundingClientRect();return {top:r.top,height:r.height,width:r.width};}));
+   assert.equal(serviceBoxes.length,3);
    assert.ok(serviceBoxes.every(b=>Math.abs(b.top-serviceBoxes[0].top)<1&&b.height>=44&&b.width>=44),'one row of accessible Nexo destinations');
   }
   await stockPage.setViewportSize({width:1280,height:900});
@@ -1925,7 +1925,7 @@ try{
   assert.ok(await sceneFixture.isVisible(),'illustrated desktop navigation displays the room');
   const quadrants=await stations.evaluate(nav=>{
    const image=nav.querySelector('[data-station-fixture]').getBoundingClientRect();
-   const buttons=[...nav.querySelectorAll('button[data-nexo-service]')].map(b=>{const r=b.getBoundingClientRect();return {id:b.dataset.nexoService,x:r.x,y:r.y,w:r.width,h:r.height};});
+   const buttons=[...nav.querySelectorAll('button[data-nexo-service]')].filter(b=>b.checkVisibility()).map(b=>{const r=b.getBoundingClientRect();return {id:b.dataset.nexoService,x:r.x,y:r.y,w:r.width,h:r.height};});
    return {buttons,ratio:image.width/image.height,inside:buttons.every(b=>b.x>=image.x-2&&b.y>=image.y-2&&b.x+b.w<=image.right+2&&b.y+b.h<=image.bottom+2)};
   });
   const roomPriority=await stations.evaluate(nav=>{
@@ -1935,11 +1935,11 @@ try{
    return {roomHeight:room.height,portraitHeight,roomWidth:room.width,overflow:dialog.scrollWidth>dialog.clientWidth+1};
   });
   assert.ok(roomPriority.roomHeight>roomPriority.portraitHeight&&roomPriority.roomWidth>=340&&!roomPriority.overflow,'room takes visual priority over portrait on roomy desktop '+JSON.stringify(roomPriority));
-  assert.equal(quadrants.buttons.length,4);
-  assert.ok(Math.abs(quadrants.ratio-4/3)<.03&&quadrants.inside,'four native hotspots fit the room');
-  const [tradeZone,identifyZone,maintainZone,contractsZone]=quadrants.buttons;
-  assert.ok(tradeZone.x<identifyZone.x&&tradeZone.y<maintainZone.y&&maintainZone.x<contractsZone.x&&Math.abs(tradeZone.y-identifyZone.y)<2&&Math.abs(maintainZone.y-contractsZone.y)<2,'station order matches the artwork contract');
-  for(const mode of ['identify','maintain','contracts','trade']){
+  assert.equal(quadrants.buttons.length,3);
+  assert.ok(Math.abs(quadrants.ratio-4/3)<.03&&quadrants.inside,'three native hotspots fit the room');
+  const [tradeZone,identifyZone,maintainZone]=quadrants.buttons;
+  assert.ok(tradeZone.x<identifyZone.x&&tradeZone.y<maintainZone.y&&Math.abs(tradeZone.y-identifyZone.y)<2,'station order matches the artwork contract');
+  for(const mode of ['identify','maintain','trade']){
    const control=stations.locator('[data-nexo-service="'+mode+'"]');
    if(mode==='maintain'){await control.focus();await control.press('Enter');}else await control.click();
    assert.equal(await stockPage.locator('#fixer-market').getAttribute('data-nexo-mode'),mode);

@@ -46,7 +46,7 @@
 #report #report-salvage-items li{background:#f6f0dd;border:0;border-radius:1px;box-shadow:0 3px 9px #0005;transform:rotate(-.7deg);}
 #report #report-salvage-items li:nth-child(even){transform:rotate(.8deg);}
 #report #report-salvage-items li :is(strong,span){color:#231b0f;}
-#report #report-salvage-items .salvage-quantity[data-one=true]{display:none;}
+#report #report-salvage-items .salvage-quantity[data-one=true]{visibility:hidden;}
 #report #report-medals li{background:#fff6;border:2px solid #a32c17;border-radius:3px;transform:rotate(-1.2deg);}
 #report #report-medals li strong{color:#a32c17;font:400 1rem/1.1 'Depot Stencil',Impact,sans-serif;}
 #report #report-medals li span{color:#4a3c22;font-size:.78rem;}

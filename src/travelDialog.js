@@ -17,11 +17,11 @@ export function openTravel(record,{city=null,carried=[],craft=50,go,done=()=>{}}
  let to=from?HOME_CITY:shown.includes(city)?city:shown[0],page=0;
  const dialog=make('dialog','border-scene');dialog.id='travel';dialog.setAttribute('aria-labelledby','travel-title');dialog.style.setProperty('--border-scene','url("'+assetUrl('/art/border/hall-v1.webp')+'")');
  const copy=make('div','border-copy'),head=make('header','travel-head'),title=make('h2','',from?'Volver a casa':'Salidas'),shut=make('button','travel-shut','Cerrar'),board=make('ol','travel-board'),pack=make('section','travel-pack'),bags=make('div','travel-bags'),pager=make('nav','travel-pager'),where=make('div','travel-where'),post=make('div','travel-post'),foot=make('footer','travel-foot'),sum=make('p','travel-sum'),leave=make('button','travel-go');
- title.id='travel-title';shut.type=leave.type='button';leave.dataset.travelGo='';sum.setAttribute('role','status');shut.onclick=()=>dialog.close();head.append(title,make('p','travel-purse',record.balance+' CR'),shut);
+ title.id='travel-title';shut.type=leave.type='button';leave.dataset.travelGo='';sum.setAttribute('role','status');shut.onclick=()=>dialog.close();head.append(title,make('p','travel-purse',record.balance+' €'),shut);
  const rows=shown.map(name=>{
   const li=make('li'),b=make('button','travel-row'),zone=from?HOME_ZONE:ZONES[name],quote=travelQuote(from??name),there=places.find(d=>d.city===name);
   b.type='button';b.dataset.city=name;const clock=make('time','',localTime(zone));
-  b.append(clock,make('strong','',name.toUpperCase()),make('span','travel-who',[there?.broker?.name,there?.job&&'Encargo'].filter(Boolean).join(' · ')),make('span','travel-way',quote.way),make('b','',(from?Math.min(record.balance,quote.back):quote.total)+' CR'));
+  b.append(clock,make('strong','',name.toUpperCase()),make('span','travel-who',[there?.broker?.name,there?.job&&'Encargo'].filter(Boolean).join(' · ')),make('span','travel-way',quote.way),make('b','',(from?Math.min(record.balance,quote.back):quote.total)+' €'));
   b.onclick=()=>{to=name;sum.dataset.trouble='';paint();};li.append(b);board.append(li);return {b,name,clock,zone};
  });
  const order=[...owned].sort((a,b)=>Number(serials.has(b.serial))-Number(serials.has(a.serial))),pages=Math.max(1,Math.ceil(order.length/PER_PAGE));
@@ -36,7 +36,7 @@ export function openTravel(record,{city=null,carried=[],craft=50,go,done=()=>{}}
    b.append(art,make('strong','',g.nickname||weaponDefinition(g.model).name));b.onclick=()=>{const mine=packing==='bag'?serials:crate,rest=packing==='bag'?crate:serials;if(on){mine.delete(g.serial);if(from)rest.add(g.serial);}else{mine.add(g.serial);if(other)rest.delete(g.serial);}sum.dataset.trouble='';paint();bags.querySelector('[data-serial="'+g.serial+'"]')?.focus();};return b;
   }));
   where.replaceChildren(...[['bag',from?'A mano':'Equipaje',serials.size,MAX_BAGS],['crate','Por transportista',crate.size,MAX_CRATE]].map(([id,text,n,most])=>{const b=make('button','',text);b.type='button';b.dataset.pack=id;b.setAttribute('aria-pressed',String(packing===id));b.append(make('b','',from&&id==='bag'?String(n):n+'/'+most));b.onclick=()=>{packing=id;paint();where.querySelector('[data-pack='+id+']')?.focus();};return b;}));
-  post.hidden=packing!=='crate'||!order.length;post.replaceChildren(...carriers.map(c=>{const b=make('button','travel-carrier'),q=parcelNow(c.id);b.type='button';b.dataset.carrier=c.id;b.setAttribute('aria-pressed',String(carrier===c.id));b.append(make('strong','',c.name),make('span','',q?q.price+' CR':'—'),make('em','',q?q.risk+' %':'—'));b.title='Coste y riesgo de que abran la caja';b.onclick=()=>{carrier=c.id;paint();post.querySelector('[data-carrier='+c.id+']')?.focus();};return b;}));
+  post.hidden=packing!=='crate'||!order.length;post.replaceChildren(...carriers.map(c=>{const b=make('button','travel-carrier'),q=parcelNow(c.id);b.type='button';b.dataset.carrier=c.id;b.setAttribute('aria-pressed',String(carrier===c.id));b.append(make('strong','',c.name),make('span','',q?q.price+' €':'—'),make('em','',q?q.risk+' %':'—'));b.title='Coste y riesgo de que abran la caja';b.onclick=()=>{carrier=c.id;paint();post.querySelector('[data-carrier='+c.id+']')?.focus();};return b;}));
   if(!order.length)bags.append(make('p','travel-none','Ni un hierro que llevar.'));
   const step=(text,label,d)=>{const b=make('button','',text);b.type='button';b.setAttribute('aria-label',label);b.disabled=page+d<0||page+d>=pages;b.onclick=()=>{page+=d;paintBags();};return b;};
   pager.replaceChildren(...(pages>1?[step('‹','Anteriores',-1),make('span','',page+1+'/'+pages),step('›','Siguientes',1)]:[]));
@@ -44,8 +44,8 @@ export function openTravel(record,{city=null,carried=[],craft=50,go,done=()=>{}}
  function paint(){
   for(const r of rows)r.b.setAttribute('aria-pressed',String(r.name===to));
   const quote=quoteNow(),short=record.balance<quote.total,hot=(record.mercenary?.heat?.[from??to]??0)>=WANTED_AT;
-  sum.textContent=sum.dataset.trouble||(short?REPLIES.funds:hot?'Allí os buscan.':quote.hiding?'Esconder el hierro: '+quote.hiding+' CR':from?'':serials.size||crate.size?'':'Sin armas. Ya encontraréis algo allí.');sum.toggleAttribute('data-alert',!!sum.dataset.trouble||short||hot);
-  leave.disabled=short||!to;leave.hidden=!to;leave.replaceChildren(make('strong','',(from?'Volver a ':'Viajar a ')+to),make('span','',quote.total+' CR'));paintBags();
+  sum.textContent=sum.dataset.trouble||(short?REPLIES.funds:hot?'Allí os buscan.':quote.hiding?'Esconder el hierro: '+quote.hiding+' €':from?'':serials.size||crate.size?'':'Sin armas. Ya encontraréis algo allí.');sum.toggleAttribute('data-alert',!!sum.dataset.trouble||short||hot);
+  leave.disabled=short||!to;leave.hidden=!to;leave.replaceChildren(make('strong','',(from?'Volver a ':'Viajar a ')+to),make('span','',quote.total+' €'));paintBags();
  }
  leave.onclick=()=>{const r=go(from?null:to,[...serials],crate.size?{carrier,serials:[...crate]}:null);if(r.accepted){dialog.close();return;}sum.dataset.trouble=REPLIES[r.reason]??'Hoy no sale.';paint();};
  const tick=setInterval(()=>{for(const r of rows)r.clock.textContent=localTime(r.zone);},15000);

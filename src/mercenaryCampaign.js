@@ -12,7 +12,7 @@ export function campaignLocked(record,wallet){
  return {reputation,required:CAMPAIGN_REPUTATION};
 }
 
-export const campaignLockedBrief=locked=>'Black Ledger no trabaja con desconocidos. Haceos un nombre con encargos de los bajos fondos: reputación '+locked.reputation+'/'+locked.required+'.';
+export const QUIET_RADIO='Estática y nada más. Nadie os llama todavía.';
 export function mercenaryBoard(record,wallet){
  const stage=nextCampaignStage(record);
  const balance=Number.isSafeInteger(wallet?.balance)&&wallet.balance>=0?wallet.balance:null;

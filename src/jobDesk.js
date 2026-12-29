@@ -23,7 +23,7 @@ const text=(file,selector)=>file.querySelector(selector)?.textContent??'';
 export function firstFile(files,keys,selected){
  let index=keys.indexOf(selected);
  if(index<0)index=keys.indexOf('funding');
- if(index<0)index=files.findIndex(file=>!file.dataset.locked&&!past(file));
+ if(index<0)index=files.findIndex(file=>!past(file));
  return Math.max(0,index);
 }
 export function mountJobDesk(list,{selected=null,jobs=[],onShow=()=>{},onHide=()=>{}}={}){
@@ -36,12 +36,12 @@ export function mountJobDesk(list,{selected=null,jobs=[],onShow=()=>{},onHide=()
   const job=jobs.find(j=>j.id===file.dataset.sideJob),b=make('button','job-folder'),copy=make('span','job-folder-copy');
   b.type='button';b.dataset.fileKey=keys[i];b.dataset.kind=file.dataset.nexoDossier.split(':')[0];
   copy.append(make('strong','',text(file,':scope > strong')||'Expediente'));
-  copy.append(make('small','',job?jobKind(job)+' · '+jobPlace(job):file.dataset.closedJob?(file.dataset.closedOutcome==='success'?'Cumplido':'Fallido'):file.dataset.withdrawnJob?'Oferta retirada':file.dataset.locked?'Aún no te lo confían':file.dataset.nexoDossier==='main'?'Trama principal':'Pendiente'));
+  copy.append(make('small','',job?jobKind(job)+' · '+jobPlace(job):file.dataset.closedJob?(file.dataset.closedOutcome==='success'?'Cumplido':'Fallido'):file.dataset.withdrawnJob?'Oferta retirada':file.dataset.nexoDossier==='main'?'Trama principal':'Pendiente'));
   if(job)b.append(createClientPortrait(job.client,doc));
   // The open file has the place photographed on top.
   const place=job&&!file.querySelector('.site-photo')?sitePhoto(job.scenario,doc):null;if(place){const shot=make('figure','job-site');shot.append(place,make('figcaption','',jobPlace(job)+(jobSite(job)?' · '+jobSite(job).city:'')));file.prepend(shot);}
   const site=jobSite(job);if(site)copy.append(make('span','job-city',site.city));
-  b.append(copy);if(job)b.append(make('b','job-folder-pay',job.pay+' CR'));
+  b.append(copy);if(job)b.append(make('b','job-folder-pay',job.pay+' €'));
   b.onclick=()=>show(i);(past(file)?old:pile).append(b);return b;
  });
  const lines=pinJobs();

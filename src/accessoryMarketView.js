@@ -47,13 +47,13 @@ export function createAccessoryMarketView({anchor,getWallet,getChoices,getSavedC
    const actions=document.createElement('div');actions.className='market-stock-actions';
    for(const kind of selling?['sell']:['buy','sell']){
     const b=document.createElement('button');b.type='button';b.dataset.accessoryId=row.id;b.dataset.accessoryAction=kind;
-    b.disabled=!allowed||!row[kind];b.textContent=kind==='buy'?supplyBuyLabel(row):'Vender · '+row.refund+' CR';
+    b.disabled=!allowed||!row[kind];b.textContent=kind==='buy'?supplyBuyLabel(row):'Vender · '+row.refund+' €';
     if(kind==='buy'&&row.buyReason==='reputation')b.title='Nexo exige más confianza para este material';
     if(kind==='buy'&&row.buyReason==='funds')b.title='Fondos insuficientes';
     if(kind==='sell'&&row.sellReason==='equipped')b.title='No quedan unidades libres para vender';
     if(target?.id===row.id&&target.kind===kind)focusButton=b;
     b.onclick=()=>{if(!canTrade())return;const result=(kind==='buy'?buy:sell)(row.id);showFixerReaction(panel.closest('dialog'),fixerTradeReply(result,kind,row.name),result);
-     status.textContent=result.accepted?(kind==='buy'?'Compra registrada: −'+result.price:'Venta registrada: +'+result.refund)+' CR':({reputation:'Material reservado por Nexo',funds:'Fondos insuficientes',equipped:'No quedan unidades libres',storage:'No se pudo guardar la operación'}[result.reason]||'Operación no disponible');
+     status.textContent=result.accepted?(kind==='buy'?'Compra registrada: −'+result.price:'Venta registrada: +'+result.refund)+' €':({reputation:'Material reservado por Nexo',funds:'Fondos insuficientes',equipped:'No quedan unidades libres',storage:'No se pudo guardar la operación'}[result.reason]||'Operación no disponible');
      signature='';onChange();refresh();};
     actions.append(b);
    }

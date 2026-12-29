@@ -30,11 +30,11 @@ test('completed campaign without evidence has no fictitious followup',()=>{
  assert.equal(mercenaryBoard(CAMPAIGN_STAGES.map(()=>({attempts:1,completed:true})),{}).kind,'complete');
 });
 test('Black Ledger waits for street reputation; a begun campaign is never locked',async()=>{
- const {campaignLocked,campaignLockedBrief,CAMPAIGN_REPUTATION}=await import('../src/mercenaryCampaign.js');
+ const {campaignLocked,QUIET_RADIO,CAMPAIGN_REPUTATION}=await import('../src/mercenaryCampaign.js');
  const fresh=sanitizeCampaign(null);
  const board=mercenaryBoard(fresh,{balance:100,mercenary:{reputation:9}});
  assert.deepEqual(board.locked,{reputation:9,required:CAMPAIGN_REPUTATION});
- assert.match(campaignLockedBrief(board.locked),/9\/15/);
+ assert.doesNotMatch(QUIET_RADIO,/Helix|Black Ledger|reputaci|\d/i);
  assert.equal(mercenaryBoard(fresh,{balance:100}).locked.reputation,0);
  assert.equal(mercenaryBoard(fresh,{balance:100,mercenary:{reputation:CAMPAIGN_REPUTATION}}).locked,undefined);
  assert.equal(campaignLocked(sanitizeCampaign([{attempts:1,completed:false}]),{mercenary:{reputation:0}}),null);

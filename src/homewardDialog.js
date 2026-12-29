@@ -17,7 +17,7 @@ export function rideHome(record,{cross,craft=50,done},doc=document){
  for(const g of guns){
   const b=make('button'),art=make('span','depot-rack-sprite'),identity=rackVisualIdentity(g.model),state=make('span');b.type='button';b.dataset.serial=String(g.serial);if(g.traced)b.dataset.traced='';
   art.dataset.family=identity.family;art.dataset.artState='family-fallback';art.setAttribute('aria-hidden','true');mountRackDisplayArt(art,identity,null,0);
-  const show=()=>{const f=of(g);b.dataset.fate=f;state.textContent=f==='river'?'Al río':f==='sell'?contact.name+' · +'+contactPrice(g)+' CR':g.traced?'Dejó casquillos':'Limpia';};
+  const show=()=>{const f=of(g);b.dataset.fate=f;state.textContent=f==='river'?'Al río':f==='sell'?contact.name+' · +'+contactPrice(g)+' €':g.traced?'Dejó casquillos':'Limpia';};
   b.onclick=()=>{fate.set(g.serial,fates[(fates.indexOf(of(g))+1)%fates.length]);show();paint();};b.append(art,make('strong','',name(g)),state);show();row.append(b);
  }
  const go=make('button');go.type='button';go.dataset.homeward='cross';go.append(make('strong','','Cruzar la frontera'));
@@ -26,7 +26,7 @@ export function rideHome(record,{cross,craft=50,done},doc=document){
   title.textContent=r.caught?'Os han parado':'Estáis en casa';
   const taken=r.seized.map(name).join(', '),line=make('p','border-line',r.caught?(r.hot?'«Esta pistola ya la conocemos. Sus casquillos también.»':'«Esto se queda aquí. Y ustedes, a pagar.»'):r.risk?'Nadie mira la furgoneta dos veces.':'Os registran hasta las ruedas. No hay nada que encontrar.');
   if(r.hot&&weaponDefinition(r.seized.find(g=>g.traced).model).category!=='pistols')line.textContent='«Esta arma ya la conocemos. Sus casquillos también.»';
-  const cost=[r.earned&&contact.name+' paga +'+r.earned+' CR',taken&&'Se quedan: '+taken,r.fine&&(r.hot?'Abogado y multa':'Multa')+': −'+r.fine+' CR',r.hot&&'Reputación −4'].filter(Boolean).join(' · ');
+  const cost=[r.earned&&contact.name+' paga +'+r.earned+' €',taken&&'Se quedan: '+taken,r.fine&&(r.hot?'Abogado y multa':'Multa')+': −'+r.fine+' €',r.hot&&'Reputación −4'].filter(Boolean).join(' · ');
   row.replaceWith(line);risk.replaceWith(make('p','border-seen',cost));go.replaceChildren(make('strong','','Seguir'));go.onclick=()=>dialog.close();go.dataset.homeward='done';dialog.dataset.settled='';go.focus();
  };
  if(contact)copy.append(make('p','homeward-contact',contact.name+' · '+contact.line));

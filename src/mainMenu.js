@@ -54,7 +54,7 @@ export function freshStartPending(storage,now=Date.now()){
 }
 
 const node=(doc,tag,className,text)=>{const n=doc.createElement(tag);if(className)n.className=className;if(text!==undefined)n.textContent=text;return n;};
-const credits=n=>n.toLocaleString('es-ES')+' CR';
+const credits=n=>n.toLocaleString('es-ES')+' €';
 
 export function mountMainMenu(doc,{summary,onContinue,onNewGame,art}){
  const dialog=node(doc,'dialog','main-menu');dialog.id='main-menu';dialog.setAttribute('aria-labelledby','main-menu-title');

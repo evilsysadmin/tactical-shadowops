@@ -38,7 +38,7 @@ test('a noisy extraction with the data preserves loot but does not pay',()=>{
 test('clean extraction with the exact data pays once, even without neutralizations',()=>{
  const s=storage(),run=deploy(s),r=report([{id:job.requiresComputer.id,hacked:true}]);
  assert.equal(r.neutralized,0);
- assert.equal(settleEconomyRun(s,run.id,r,null,job).payment.total,860-jobExpenses({scenario:'hotel-v1',pay:860}).total);
+ assert.equal(settleEconomyRun(s,run.id,r,null,job).payment.total,990-jobExpenses({scenario:'hotel-v1',pay:990}).total);
  assert.equal(settleEconomyRun(s,run.id,r,null,job).accepted,false);
  assert.ok(!sideJobOffers(readEconomy(s)).some(j=>j.id===job.id));
  assert.equal(deploy(s).accepted,false);

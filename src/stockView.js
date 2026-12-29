@@ -54,7 +54,7 @@ export function createStockView({getWallet,canTrade,buy,sell,onChange}){
   jammer.querySelector('small').classList.add('market-vendor-stock');
   jammer.querySelector('strong').after(supplyArt(jammer.ownerDocument,'jammer'),marketPriceLabel('jammer',JAMMER_MARKET.price));
   const buyButton=jammer.querySelector('#jammer-buy');
-  buyButton.textContent='Comprar';buyButton.setAttribute('aria-label','Comprar · '+JAMMER_MARKET.price+' CR · Inhibidor electrónico');
+  buyButton.textContent='Comprar';buyButton.setAttribute('aria-label','Comprar · '+JAMMER_MARKET.price+' € · Inhibidor electrónico');
  }
  // On a desktop the crates never scroll: the rest wait on the next page.
  const nav=document.createElement('div'),pages={limit:()=>panel.getBoundingClientRect().bottom-parseFloat(getComputedStyle(panel).paddingBottom)};nav.className='broker-pages stock-pages';nav.hidden=true;list.before(nav);
@@ -87,12 +87,12 @@ export function createStockView({getWallet,canTrade,buy,sell,onChange}){
    const actions=document.createElement('div');actions.className='market-stock-actions';
    for(const kind of selling?['sell']:['buy','sell']){
     const b=document.createElement('button');b.type='button';b.dataset[kind==='buy'?'stockBuy':'stockSell']=row.id;
-    b.textContent=kind==='buy'?supplyBuyLabel(row):'Vender caja · '+row.refund+' CR';
+    b.textContent=kind==='buy'?supplyBuyLabel(row):'Vender caja · '+row.refund+' €';
     b.setAttribute('aria-label',b.textContent+' · '+row.label);
     b.disabled=!allowed||!row[kind];
     b.title=!allowed?'Comercio no disponible':kind==='buy'&&row.buyReason==='reputation'?'Nexo exige más confianza para este material':kind==='buy'&&row.shortfall!==null?'Fondos insuficientes':kind==='sell'&&row.sellReason==='stock'?'Nexo compra cajas completas de '+AMMO_BOX_ROUNDS:b.disabled?'Transacción no disponible':'';
     if(target?.id===row.id&&target.kind===kind)focusButton=b;
-    b.onclick=()=>{if(!canTrade())return;const result=(kind==='buy'?buy:sell)(row.id);showFixerReaction(panel.closest('dialog'),fixerTradeReply(result,kind,row.label),result);status.textContent=result.accepted?(kind==='buy'?'Compra registrada: −'+result.price:'Venta registrada: +'+result.refund)+' CR':({reputation:'Material reservado por Nexo',funds:'Fondos insuficientes',stock:'Sin existencias',storage:'No se pudo guardar la operación'}[result.reason]||'Operación no disponible');signature='';onChange();refresh();};
+    b.onclick=()=>{if(!canTrade())return;const result=(kind==='buy'?buy:sell)(row.id);showFixerReaction(panel.closest('dialog'),fixerTradeReply(result,kind,row.label),result);status.textContent=result.accepted?(kind==='buy'?'Compra registrada: −'+result.price:'Venta registrada: +'+result.refund)+' €':({reputation:'Material reservado por Nexo',funds:'Fondos insuficientes',stock:'Sin existencias',storage:'No se pudo guardar la operación'}[result.reason]||'Operación no disponible');signature='';onChange();refresh();};
     actions.append(b);
    }
    const supply=document.createElement('small');supply.className='market-vendor-stock';supply.textContent=supplyVendorLabel(row,row.vendor===1?'caja disponible':'cajas disponibles');card.append(name,supplyArt(card.ownerDocument,row.id),...(selling?[]:[marketPriceLabel(row.id,row.price),supply]),quality,quantity,actions);

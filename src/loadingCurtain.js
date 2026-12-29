@@ -25,7 +25,7 @@ export function mountLoadingCurtains(rooms,doc=document,win=window){
     const now=win.performance.now(),left=waitingFor(room).length;total=Math.max(total,left);
     if(left)calm=null;else calm??=now;
     if(now-began>CURTAIN.most||!left&&now-calm>=(curtain?CURTAIN.settle:0)&&now-began>=CURTAIN.grace){finish();return;}
-    if(left&&!curtain){curtain=drawCurtain(doc,title);room.append(curtain.el);}
+    if(left&&!curtain){curtain=drawCurtain(doc,typeof title==='function'?title(room):title);room.append(curtain.el);}
     curtain?.progress(total?(total-left)/total:1);win.setTimeout(look,CURTAIN.step);
    };
    look();

@@ -5,10 +5,11 @@ import {intelAvailable,intelExpired,intelRoundsRemaining,intelHidden} from './in
 import {woundApPenalty} from './woundReadiness.js';
 import {inventoryThumbnail as prepItemArt} from './inventoryThumbnail.js';
 import {hideoutCommsState} from './hideoutSignal.js';
-import {mercenaryBoard,campaignLocked,campaignLockedBrief} from './mercenaryCampaign.js';
+import {mercenaryBoard,campaignLocked,QUIET_RADIO} from './mercenaryCampaign.js';
 import {storyDossierCopy,narrativeSignal,contractOutcomeTransmission} from './mercenaryDossiers.js';
 import {visibleRescue,rescueAtPoint,rescueFieldOrders,drawRescueTarget} from './rescueField.js';
 import {unmetContractRequirements} from './mercenaryContractRequirements.js';
+import {changerName,inTheirMoney} from './currency.js';
 import {carriedGuns,expenseItems,gunBribe,jobExpenses,jobRoute} from './jobExpenses.js';
 import {SIDE_JOBS,sideJobOffers,recommendedSideJob,sideJobQuote,sideJobClosure,sideJobConflict,sideJobConflictWarning} from './mercenarySideJobs.js';
 import {resolveSideJobSelection,sideJobLaunchUrl,sideJobSaveMatches,sideJobSettlement} from './mercenaryMissionContext.js';
@@ -1095,7 +1096,7 @@ function refreshCampaign(){
  el('campaign-status').textContent='Black Ledger · '+(done?'3/3 etapas completadas':next+'/3 etapas completadas · '+CAMPAIGN_STAGES[next].name)+(campaignEvidenceLabel(campaignRecord)?' · '+campaignEvidenceLabel(campaignRecord):'');
  el('campaign-exit').hidden=campaignStage===null&&!followupId;
  const note=el('briefing-campaign'),logistics=el('briefing-campaign-logistics');note.hidden=campaignStage===null&&!followupId&&!sideSelection.requested;logistics.hidden=true;logistics.textContent='';note.dataset.campaign='';delete note.dataset.note;
- if(sideSelection.requested){const wallet=readEconomy(deploymentStorage()),closed=sideJob&&sideJobClosure(wallet,sideJob.id);if(briefing&&closed){note.textContent='CONTRATO CERRADO · '+sideJob.client+' · '+sideJob.title+' · '+(closed.success?'Cumplido':'Fallido')+'. Este encargo ya fue liquidado y no puede repetirse. Vuelve a encargos.';return;}const conflict=sideJob&&sideJobConflict(wallet,sideJob.id);if(briefing&&conflict?.chosen){note.textContent=conflict.chosen===sideJob.id?'CONTRATO COMPROMETIDO · Este encargo ya fue desplegado y no se puede repetir.':'OFERTA RETIRADA · Has comprometido el expediente con '+conflict.rival.client+'. Esta oferta ya no está disponible.';return;}const quote=sideJob&&sideJobQuote(wallet,sideJob.id,sideTerms);const fee=!briefing&&wallet.mercenary?.active?.run===economyRun?wallet.mercenary.active.fee:quote?.fee;const advance=wallet.mercenaryFinance?.advance?.id===sideJob?.id?wallet.mercenaryFinance?.advance:null,clash=briefing&&sideJob&&sideJobConflictWarning(sideJob.id);if(sideJob&&fee!=null)renderJobNote(note,{client:sideJob.client,title:sideJob.title,fee,brief:sideJob.brief,terms:[fee+' CR contra entrega'+(sideTerms==='negotiated'?' · Tarifa negociada':''),...(advance?['Anticipo recibido: '+advance.amount+' CR; pendiente al completar: '+(fee-advance.amount)+' CR']:[]),...(clash?[clash]:[])]});else note.textContent='Encargo o condiciones no disponibles para esta operación.';return;}
+ if(sideSelection.requested){const wallet=readEconomy(deploymentStorage()),closed=sideJob&&sideJobClosure(wallet,sideJob.id);if(briefing&&closed){note.textContent='CONTRATO CERRADO · '+sideJob.client+' · '+sideJob.title+' · '+(closed.success?'Cumplido':'Fallido')+'. Este encargo ya fue liquidado y no puede repetirse. Vuelve a encargos.';return;}const conflict=sideJob&&sideJobConflict(wallet,sideJob.id);if(briefing&&conflict?.chosen){note.textContent=conflict.chosen===sideJob.id?'CONTRATO COMPROMETIDO · Este encargo ya fue desplegado y no se puede repetir.':'OFERTA RETIRADA · Has comprometido el expediente con '+conflict.rival.client+'. Esta oferta ya no está disponible.';return;}const quote=sideJob&&sideJobQuote(wallet,sideJob.id,sideTerms);const fee=!briefing&&wallet.mercenary?.active?.run===economyRun?wallet.mercenary.active.fee:quote?.fee;const advance=wallet.mercenaryFinance?.advance?.id===sideJob?.id?wallet.mercenaryFinance?.advance:null,clash=briefing&&sideJob&&sideJobConflictWarning(sideJob.id);if(sideJob&&fee!=null)renderJobNote(note,{client:sideJob.client,title:sideJob.title,fee,brief:sideJob.brief,terms:[fee+' € contra entrega'+(sideTerms==='negotiated'?' · Tarifa negociada':''),...(advance?['Anticipo recibido: '+advance.amount+' €; pendiente al completar: '+(fee-advance.amount)+' €']:[]),...(clash?[clash]:[])]});else note.textContent='Encargo o condiciones no disponibles para esta operación.';return;}
  if(followupId){const route=campaignFollowup(campaignRecord);note.textContent='BLACK LEDGER · '+route.name+' · '+route.brief;}
  if(campaignStage!==null){const carry=next===campaignStage&&campaignStage>0,health=carry?sim.state.agents.map(a=>operativeCallsign(a)+' '+a.hp+'/'+a.maxHp+' HP').join(' · '):'',resupply=carry&&Object.keys(campaignRecord[campaignStage-1].supplies||{}).length>0;note.dataset.campaign=next===campaignStage?'stage':'warning';note.textContent='BLACK LEDGER · Etapa '+(campaignStage+1)+'/3 · '+CAMPAIGN_STAGES[campaignStage].brief+(next!==campaignStage?' · Etapa no puntuable para la campaña':'');logistics.hidden=!health&&!resupply;const notes=[];if(health)notes.push(['Médico',health]);if(resupply)notes.push(['Reposición','+12 munición por operativo · +1 botiquín de equipo (según capacidad)']);logistics.replaceChildren(...notes.map(([label,value])=>{const line=document.createElement('span'),tag=document.createElement('strong');tag.textContent=label+': ';line.append(tag,value);return line;}));}
 }
@@ -1166,7 +1167,7 @@ function renderJammerLogistics(wallet){
 }
 function refreshMercenaryHub(wallet){
  const board=mercenaryBoard(campaignRecord,wallet),rep=wallet.mercenary?.reputation??0,advance=wallet.mercenaryFinance?.advance;
- const status='Fondos: '+wallet.balance+' CR · Reputación: '+rep+'/100'+(wallet.mercenaryFinance?.debt?' · Deuda: '+wallet.mercenaryFinance.debt+' CR':'')+(isBrute(wallet.mercenary?.conduct)?' · Fama: unos brutos':'');
+ const status='Fondos: '+wallet.balance+' € · Reputación: '+rep+'/100'+(wallet.mercenaryFinance?.debt?' · Deuda: '+wallet.mercenaryFinance.debt+' €':'')+(isBrute(wallet.mercenary?.conduct)?' · Fama: unos brutos':'');
  drawCompanyPlate(el('hub-company-status'),{status,balance:wallet.balance,reputation:rep,debt:wallet.mercenaryFinance?.debt,brute:isBrute(wallet.mercenary?.conduct)});
  const recommendation=recommendedSideJob(wallet);
  drawCall(el('hideout-recommendation-text'),{job:recommendation,advance});
@@ -1185,7 +1186,9 @@ function refreshMercenaryHub(wallet){
  if(signal){el('hub-signal-status').textContent=signal.status;el('hub-signal-title').textContent=signal.title;el('hub-signal-message').textContent=signal.message;el('hub-signal-action').textContent=signal.action;}
  const chapterStamp=JSON.stringify(campaignRecord.map(row=>!!row.completed));
  if(chapterList.dataset.stamp!==chapterStamp){chapterList.dataset.stamp=chapterStamp;chapterList.replaceChildren(...CAMPAIGN_STAGES.map((stage,i)=>{const item=document.createElement('li'),done=!!campaignRecord[i]?.completed,current=board.kind==='main'&&board.stage===i;item.dataset.state=done?'complete':current?'current':'locked';item.textContent=String(i+1).padStart(2,'0')+' · '+(done||current?stage.name:'Clasificado');if(current)item.setAttribute('aria-current','step');return item;}));}
- el('hub-story-brief').textContent=board.locked?campaignLockedBrief(board.locked):board.brief|| (board.kind==='decision'?'Decide a quién entregar las pruebas recuperadas.':'Expediente principal cerrado.');
+ // Nobody has called yet: the set is on and there is only noise. No names, no hints.
+ el('story-dossier').toggleAttribute('data-unheard',!!board.locked);el('story-title').textContent=board.locked?'Sin señal':'Black Ledger';
+ el('hub-story-brief').textContent=board.locked?QUIET_RADIO:board.brief|| (board.kind==='decision'?'Decide a quién entregar las pruebas recuperadas.':'Expediente principal cerrado.');
  el('campaign-start').disabled=board.kind!=='main'||!!board.locked||!!advance;
  const followup=el('campaign-followup');if(followup)followup.disabled=!!advance;
 }
@@ -1253,17 +1256,17 @@ let billStamp='';
 function renderDeployBill(){
  const host=el('deploy-bill');if(!host)return;
  const wallet=sideJob&&briefing?readEconomy(deploymentStorage()):null,quote=wallet&&sideJobQuote(wallet,sideJob.id,sideTerms);
- const items=quote?expenseItems(sideJob,jobExpenses(sideJob,carriedGuns(captureDeployment(sim)),{...quote,away:readEconomy(deploymentStorage()).away?.city})):[],stamp=JSON.stringify([quote,items,carriedGuns(captureDeployment(sim))]);if(stamp===billStamp)return;billStamp=stamp;
+ const items=quote?expenseItems(sideJob,jobExpenses(sideJob,carriedGuns(captureDeployment(sim)),{...quote,wallet,away:wallet.away?.city}),changerName(sideJob,wallet)):[],stamp=JSON.stringify([quote,items,carriedGuns(captureDeployment(sim))]);if(stamp===billStamp)return;billStamp=stamp;
  const risk=sideJob&&items.length?stopChance(sideJob,carriedGuns(captureDeployment(sim)),heatIn(wallet.mercenary,sideJob),crewCraft(deploymentStorage())):0;
- host.hidden=!items.length;const row=(label,value,cls='')=>{const n=document.createElement('span');n.className=cls;const b=document.createElement('b');b.textContent=value+' CR';n.append(label+' ',b);return n;};
- host.replaceChildren(...(items.length?[row('Paga',quote.fee),...items.map(i=>{const n=row(i.label,'−'+-i.credits,'bill-cost');if(i.label==='Aduanas')n.title=carriedGuns(captureDeployment(sim)).map(id=>weaponDefinition(id).name+' · '+gunBribe(id,jobRoute(sideJob).watch)+' CR').join('\n');return n;}),row('Os quedan',quote.fee+items.reduce((n,i)=>n+i.credits,0),'bill-net'),...(risk?[(()=>{const n=document.createElement('span');n.className='bill-risk';const b=document.createElement('b');b.textContent=risk+' %';n.title='Probabilidad de que os paren por el camino';n.append('Control ',b);return n;})()]:[])]:[]));
+ host.hidden=!items.length;const row=(label,value,cls='')=>{const n=document.createElement('span');n.className=cls;const b=document.createElement('b');b.textContent=value+' €';n.append(label+' ',b);return n;};
+ host.replaceChildren(...(items.length?[(()=>{const n=row('Paga',quote.fee),theirs=inTheirMoney(sideJob,quote.fee);if(theirs)n.title='El cliente paga '+theirs;return n;})(),...items.map(i=>{const n=row(i.label,'−'+-i.credits,'bill-cost');if(i.label==='Aduanas')n.title=carriedGuns(captureDeployment(sim)).map(id=>weaponDefinition(id).name+' · '+gunBribe(id,jobRoute(sideJob).watch)+' €').join('\n');return n;}),row('Os quedan',quote.fee+items.reduce((n,i)=>n+i.credits,0),'bill-net'),...(risk?[(()=>{const n=document.createElement('span');n.className='bill-risk';const b=document.createElement('b');b.textContent=risk+' %';n.title='Probabilidad de que os paren por el camino';n.append('Control ',b);return n;})()]:[])]:[]));
 }
 function renderEconomyBalance(){
  renderDeployBill();
  renderHeistBriefing();
  const anchor=el('briefing-operation');let line=el('briefing-credits');
  if(!line){line=document.createElement('p');line.id='briefing-credits';line.className='briefing-note';anchor.after(line);}
- const wallet=readEconomy(deploymentStorage()),finance=wallet.mercenaryFinance,extra=''+(finance?.debt?' · Deuda: '+finance.debt+' CR':'')+(finance?.advance?' · Anticipo: '+finance.advance.amount+' CR':'');
+ const wallet=readEconomy(deploymentStorage()),finance=wallet.mercenaryFinance,extra=''+(finance?.debt?' · Deuda: '+finance.debt+' €':'')+(finance?.advance?' · Anticipo: '+finance.advance.amount+' €':'');
  renderFunds(line,wallet.balance,extra);
  updateCrewPurses(wallet.balance);
  renderCompanyBriefing(line);refreshBriefingCrew();
@@ -1333,15 +1336,15 @@ function settleFieldMission(report,contract){
 function renderMissionPayment(report,contract,committed){
  const {before,result}=committed;
  let line=el('report-credits');if(!line){line=document.createElement('p');line.id='report-credits';el('report-best').after(line);}
- line.textContent=result.accepted?(result.payment.items.length?result.payment.items.map(i=>i.label+' '+(i.credits>=0?'+':'')+i.credits).join(' · '):(report.success?'Sin financiación externa: vende el material recuperado en el mercado negro':'Sin pago por operación fallida'))+' · Saldo: '+result.record.balance+' CR':'Pago no registrado · Saldo: '+result.record.balance+' CR';
+ line.textContent=result.accepted?(result.payment.items.length?result.payment.items.map(i=>i.label+' '+(i.credits>=0?'+':'')+i.credits).join(' · '):(report.success?'Sin financiación externa: vende el material recuperado en el mercado negro':'Sin pago por operación fallida'))+' · Saldo: '+result.record.balance+' €':'Pago no registrado · Saldo: '+result.record.balance+' €';
  let gadgetLine=el('report-jammer-recovery');if(!gadgetLine){gadgetLine=document.createElement('p');gadgetLine.id='report-jammer-recovery';line.after(gadgetLine);}
  gadgetLine.hidden=!(result.accepted&&result.recoveredJammers>0);gadgetLine.textContent=gadgetLine.hidden?'':'Inhibidores intactos devueltos al almacén: '+result.recoveredJammers;
  let roundsLine=el('report-rounds-returned');if(!roundsLine){roundsLine=document.createElement('p');roundsLine.id='report-rounds-returned';gadgetLine.after(roundsLine);}
  roundsLine.hidden=!(result.accepted&&result.returnedRounds>0);roundsLine.textContent=roundsLine.hidden?'':'Munición devuelta al almacén: '+result.returnedRounds+(result.returnedRounds===1?' cartucho':' cartuchos');
  const unmet=unmetContractRequirements(sideJob,report);
- if(sideJob&&result.accepted&&report.success&&unmet.length)line.textContent='Extracción conseguida · Contrato incumplido: '+unmet.join('; ')+'. Sin remuneración contractual; conserva el saqueo extraído. · Saldo: '+result.record.balance+' CR';
+ if(sideJob&&result.accepted&&report.success&&unmet.length)line.textContent='Extracción conseguida · Contrato incumplido: '+unmet.join('; ')+'. Sin remuneración contractual; conserva el saqueo extraído. · Saldo: '+result.record.balance+' €';
  if(sideJob&&result.accepted)line.textContent+=' · Reputación: '+result.record.mercenary.reputation+'/100';
- el('report-payment-metric').textContent=result.accepted?'+'+result.payment.total+' CR':'—';
+ el('report-payment-metric').textContent=result.accepted?'+'+result.payment.total+' €':'—';
  let loot=el('report-salvage');if(!loot){loot=document.createElement('p');loot.id='report-salvage';loot.setAttribute('role','status');line.after(loot);}
  loot.hidden=!report.salvage?.length;
  const vests=result.accepted&&report.success?recoverableArmor(sim.state):[];
@@ -1610,17 +1613,15 @@ for(const s of selectableScenarios){
  const select=el('scenario-select');if(![...select.options].some(o=>o.value===s.id))select.add(new Option(s.name,s.id));
 }
 for(const s of selectableScenarios)el(s.button).onclick=()=>{if(s.id!==scenario.id)navigateScenario(s.id);};
-// Corporate sites stay visible but closed to free operations until the squad has a name.
+// Corporate sites stay out of free operations until the squad has a name.
 // `var` on purpose: renderEconomyBalance may run before the selector is built.
 var scenarioLockTargets;
 scenarioLockTargets=selectableScenarios;
 // Buttons that open a new procedural corporate site, keyed by a sample id of that family.
 var proceduralLockTargets;
 function lockScenarioButton(button,lock){
- button.disabled=!!lock;button.dataset.locked=String(!!lock);button.title=lock?freeOperationLockLabel(lock):'';
- let note=button.querySelector('.scenario-lock');
- if(lock&&!note){note=document.createElement('small');note.className='scenario-lock';button.append(note);}
- if(note){note.hidden=!lock;note.textContent=lock?'Requiere reputación '+lock.required:'';}
+ // Places nobody has told the crew about are not on the board.
+ button.disabled=button.hidden=!!lock;button.dataset.locked=String(!!lock);
 }
 function renderScenarioLocks(wallet){
  if(!scenarioLockTargets)return;
@@ -1629,7 +1630,7 @@ function renderScenarioLocks(wallet){
   const button=el(s.button),lock=s.id===scenario.id?null:freeOperationLock(s.id,reputation);
   if(!button)continue;
   lockScenarioButton(button,lock);
-  const option=[...select.options].find(o=>o.value===s.id);if(option)option.disabled=!!lock;
+  const option=[...select.options].find(o=>o.value===s.id);if(option)option.disabled=option.hidden=!!lock;
  }
  for(const [button,sample] of proceduralLockTargets??[])lockScenarioButton(button,freeOperationLock(sample,reputation));
 }
@@ -1688,7 +1689,7 @@ el('open-contract-board').onclick=()=>openMarket('contracts');
   el('hub-hideout-panel').hidden=open;
   el('hub-operations-panel').hidden=!open;
   el('hub-return-hideout').hidden=!open;
-  el('selection-title').textContent=open?'Black Ledger':awayCity()?'El motel':'La guarida';
+  el('selection-title').textContent=open?'Comunicaciones':awayCity()?'El motel':'La guarida';
   if(open){
    const target=el('story-dossier');
    target.tabIndex=-1;
@@ -1791,7 +1792,7 @@ function benchKitOptions(){
   photo:index=>portraitCopy(sim.state.agents[index])};
 }
 function refreshMaintenanceStock(){renderSquadStock(el('stock-list'),readEconomy(deploymentStorage()),captureDeployment(sim),{rackStorage:deploymentStorage(),kit:benchKitOptions(),magazine:(action,target,price)=>{if(!briefing||!el('squad-stock').open||!sim.canConfigureArmory())return false;const result=changeMagazines(deploymentStorage(),action,target,price);tone(result.accepted?300:125);refreshMaintenanceStock();renderEconomyBalance();sync();return result.accepted;},sell:(serial,refund)=>{if(!briefing||!el('squad-stock').open||!sim.canConfigureArmory())return;const result=sellWeaponUnit(deploymentStorage(),serial,refund,captureDeployment(sim));if(!result.accepted)window.alert(result.reason==='stale'?'La oferta ha cambiado. Revisa el nuevo precio.':'No se pudo vender el arma. Comprueba que no esté asignada.');refreshMaintenanceStock();renderEconomyBalance();sync();return result.accepted;},savedChoices:readDeployment(deploymentStorage()),convertCaliber:(serial,model)=>{if(!briefing||!el('squad-stock').open)return;const result=convertEquipmentCaliber(deploymentStorage(),serial,model,captureDeployment(sim));if(!result.accepted)window.alert(result.reason==='funds'?'Fondos insuficientes para la conversión.':'No se pudo convertir el arma. Revisa que esté libre y analizada.');refreshMaintenanceStock();renderEconomyBalance();sync();return result.accepted;},upgrade:(serial,id,expectedTraits)=>{if(!briefing||!el('squad-stock').open)return;const result=upgradeEquipmentUnit(deploymentStorage(),serial,id,expectedTraits);if(!result.accepted)window.alert(result.reason==='funds'?'Fondos insuficientes para el trabajo de taller.':'No se pudo hacer el trabajo de taller.');refreshMaintenanceStock();renderEconomyBalance();sync();return result.accepted;},mark:(serial,next,expected)=>{if(!briefing||!el('squad-stock').open)return;const storage=deploymentStorage();const named=next.nickname.trim()===expected.nickname||renameEquipmentUnit(storage,serial,next.nickname,expected.nickname).accepted;const tagged=next.tag===expected.tag||tagEquipmentUnit(storage,serial,next.tag,expected.tag).accepted;if(!named||!tagged)window.alert('No se pudo guardar el alias o la marca. Comprueba el ejemplar y el texto.');refreshMaintenanceStock();renderEconomyBalance();sync();},identify:(serial,cost)=>{if(!briefing||!el('squad-stock').open)return;const result=identifyEquipmentUnit(deploymentStorage(),serial,cost);if(!result.accepted)window.alert('No se pudo identificar el arma. Comprueba los fondos y el estado del equipo.');refreshMaintenanceStock();renderEconomyBalance();sync();return result.accepted;},repairShops:REPAIR_SHOPS.map(s=>s.id).filter(id=>repairShopKnown(readEconomy(deploymentStorage()),id)),maintain:serial=>{if(!briefing||!el('squad-stock').open)return;const storage=deploymentStorage(),model=readEconomy(storage).weaponInstances?.items.find(i=>i.serial===serial)?.model;openRepairDialog({serial,name:'Reparar '+(weaponDefinition(model)?.name??'arma')+' #'+serial,getWallet:()=>readEconomy(storage),gunsmith:()=>crewGunsmith(storage),known:id=>repairShopKnown(readEconomy(storage),id),portrait:id=>['chata','bastian'].includes(id)?(import.meta.env.BASE_URL||'/')+'art/brokers/'+id+'.webp':null,repair:(...args)=>{const result=maintainEquipmentUnit(storage,...args);refreshMaintenanceStock();renderEconomyBalance();sync();return result;}});}});}
-mountLoadingCurtains({'squad-stock':'Almacén','fixer-market':'Mercado negro','broker-market':'Mercado negro','operative-dossier':'Escuadra'});
+mountLoadingCurtains({'squad-stock':'Almacén','fixer-market':room=>room.dataset.nexoMode==='contracts'?'Mesa de operaciones':'Mercado negro','broker-market':'Mercado negro','operative-dossier':'Escuadra'});
 function openStock(){const dialog=el('squad-stock');if(!briefing||dialog.open||el('operative-dossier').open||el('fixer-market').open)return;clearPreview();refreshMaintenanceStock();dialog.showModal();}
 for(const id of ['open-stock-selection','open-stock-briefing'])el(id).onclick=openStock;
 // New game: wipe this squad's progress (keeping audio preferences), mark the

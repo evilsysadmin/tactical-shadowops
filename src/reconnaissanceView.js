@@ -11,10 +11,10 @@ export function renderReconnaissance(anchor,{wallet,key,state,allowed,buy}){
  }
  if(panel.key!==key){panel.key=key;panel.status.textContent='';}
  const quote=reconQuote(wallet,key);
- panel.note.textContent='Nivel '+quote.tier+'/2 · '+wallet.balance+' CR disponibles. Cada nivel cuesta 25 CR. Nivel 1: recuento de vigilancia y seguridad. Nivel 2: inventario adicional del escenario y perfiles de enemigos registrados. Válido para esta configuración hasta el próximo despliegue. Los contactos conservan su propia inteligencia gratuita.'+(quote.replacing?' Comprar sustituirá tu dossier anterior.':'')+(quote.reason==='funds'?' Fondos insuficientes.':'');
+ panel.note.textContent='Nivel '+quote.tier+'/2 · '+wallet.balance+' € disponibles. Cada nivel cuesta 25 €. Nivel 1: recuento de vigilancia y seguridad. Nivel 2: inventario adicional del escenario y perfiles de enemigos registrados. Válido para esta configuración hasta el próximo despliegue. Los contactos conservan su propia inteligencia gratuita.'+(quote.replacing?' Comprar sustituirá tu dossier anterior.':'')+(quote.reason==='funds'?' Fondos insuficientes.':'');
  panel.facts.replaceChildren(...reconFacts(state,quote.tier).map(fact=>{const li=anchor.ownerDocument.createElement('li');li.textContent=fact;return li;}));
  panel.button.hidden=quote.tier===2;
  panel.button.disabled=!allowed||!quote.ok;
- panel.button.textContent=(quote.replacing?'Sustituir dossier':quote.tier===1?'Ampliar dossier':'Comprar dossier')+' · '+quote.cost+' CR';
+ panel.button.textContent=(quote.replacing?'Sustituir dossier':quote.tier===1?'Ampliar dossier':'Comprar dossier')+' · '+quote.cost+' €';
  panel.button.onclick=()=>{const result=buy(key,quote.tier);panel.status.textContent=result.accepted?'Inteligencia recibida.':({funds:'Fondos insuficientes.',stale:'La configuración ha cambiado.',storage:'No se pudo guardar la compra.'}[result.reason]||'Compra no disponible.');};
 }

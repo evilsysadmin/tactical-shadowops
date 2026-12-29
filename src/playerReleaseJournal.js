@@ -1,6 +1,8 @@
 // Curated newest-first journal. Add a stable ID for each player-facing PR.
 // Reuse the ID only for the same change; never copy raw commit messages.
 export const PLAYER_RELEASE_JOURNAL=Object.freeze([
+ {id:'euros',kind:'new',text:'Se cobra en euros. Fuera de la zona euro el cliente paga en su moneda y vuestro contacto la cambia, quedándose su comisión: menos si os conoce bien.'},
+ {id:'no-spoilers',kind:'improvement',text:'La mesa ya no adelanta tramas ni lugares: las cosas aparecen cuando alguien confía en vosotros.'},
  {id:'appraisers',kind:'new',text:'Móviles, relojes y tarjetas de crédito que saquéis de los bolsillos tienen precio: cada contacto tasa lo suyo. Las tarjetas se enfrían pronto.'},
  {id:'parcels',kind:'new',text:'Mandad las armas por transportista en vez de llevarlas encima. Cada uno cobra lo suyo y tiene su riesgo de que abran la caja.'},
  {id:'rival-faces',kind:'fix',text:'El orden de combate vuelve a enseñar la cara de cada rival.'},
@@ -11,6 +13,4 @@ export const PLAYER_RELEASE_JOURNAL=Object.freeze([
  {id:'city-brokers',kind:'new',text:'Nueve contactos nuevos repartidos por el mundo, cada uno con su género. Para tratar con ellos hay que ir a verlos.'},
  {id:'one-job-table',kind:'improvement',text:'Todos los encargos están en la mesa de operaciones. Black Ledger se escucha en la radio de la pared.'},
  {id:'bare-hands',kind:'new',text:'Podéis quedaros sin una sola arma. Se entra a puño limpio: derribos, golpes y lo que le quitéis al primero que caiga.'},
- {id:'known-brokers',kind:'improvement',text:'En el mercado negro solo salen los contactos que ya conocéis. Los demás aparecen cuando os los presentan.'},
- {id:'city-contacts',kind:'new',text:'Un encargo bien hecho fuera os abre un contacto en la ciudad: Colette, Klaus, Goran… Os compran las armas a precio de saldo antes de volver.'},
 ]);

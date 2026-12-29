@@ -4,6 +4,6 @@ export function marketPriceLabel(id,price,basic=false){
  if(basic){label.dataset.basic='true';label.textContent='Dotación básica';return label;}
  if(!Number.isFinite(price)){label.hidden=true;return label;}
  const caption=document.createElement('small');caption.textContent='Precio ';
- const amount=document.createElement('span');amount.textContent=price+' CR';
+ const amount=document.createElement('span');amount.textContent=price+' €';
  label.append(caption,amount);return label;
 }

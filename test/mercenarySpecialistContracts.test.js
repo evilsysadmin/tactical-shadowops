@@ -28,7 +28,7 @@ test('Iris only pays for measured clean extraction, not successful extraction al
  assert.equal(clientHistory(readEconomy(s),'Iris').completed,0);
  assert.equal(deploy(s,iris).accepted,false);
  const fresh=storage(),next=deploy(fresh,iris);assert.equal(next.accepted,true);
- assert.equal(finish(fresh,next.id,iris,{success:true,clean:true}).payment.total,680-jobExpenses({scenario:'consulate-v1',pay:680}).total);
+ assert.equal(finish(fresh,next.id,iris,{success:true,clean:true}).payment.total,780-jobExpenses({scenario:'consulate-v1',pay:780}).total);
  assert.equal(clientHistory(readEconomy(fresh),'Iris').completed,1);
 });
 test('Cipher pays only when additional intelligence was extracted and closes after either outcome',()=>{

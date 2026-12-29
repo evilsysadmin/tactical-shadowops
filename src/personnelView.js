@@ -66,7 +66,7 @@ export function personnelContactDirectory(wallet){
 // Explain the transaction's actual result without reimplementing eligibility.
 export function recruitmentBlockMessage(reason){
  switch(reason){
-  case 'funds':return 'Créditos insuficientes para la firma.';
+  case 'funds':return 'Fondos insuficientes para la firma.';
   case 'deployed':return 'Finaliza la misión activa antes de fichar.';
   case 'already-hired':case 'already-member':return 'Este mercenario ya tiene un contrato o pertenece a la compañía.';
   case 'fallen':return 'Este mercenario consta como baja.';
@@ -123,7 +123,7 @@ export function createPersonnelView(el,read,actions){
   name.textContent=profile.alias+(profile.name?' · '+profile.name:'');trade.textContent=profile.trade;label.append(name,trade);
   const photo=portraitUrl(profile.id);if(photo){const img=doc.createElement('img');img.className='personnel-photo';img.alt='';img.loading='lazy';img.src=photo;img.onerror=()=>img.remove();label.prepend(img);}
   const contract=doc.createElement('small');contract.dataset.contractStatus=profile.contractStatus;
-  contract.textContent=profile.contractStatus==='signed'?'Contrato registrado':profile.contractStatus==='unsigned'?'Firma prevista: '+profile.fee+' CR':'Estado del contrato no disponible';label.append(contract);
+  contract.textContent=profile.contractStatus==='signed'?'Contrato registrado':profile.contractStatus==='unsigned'?'Firma prevista: '+profile.fee+' €':'Estado del contrato no disponible';label.append(contract);
   history.textContent=profile.history;terms.className='personnel-origin';terms.textContent=profile.terms;
   file.append(label,history,terms);
   if(profile.aptitudes.length){
@@ -140,7 +140,7 @@ export function createPersonnelView(el,read,actions){
   if(actions&&profile.contractStatus==='unsigned'){
    const quote=actions.quote(profile.id);
    const button=doc.createElement('button');button.type='button';button.className='secondary';
-   button.dataset.hireContact=profile.id;button.textContent='Fichar · '+profile.fee+' CR';button.disabled=!quote.ok;
+   button.dataset.hireContact=profile.id;button.textContent='Fichar · '+profile.fee+' €';button.disabled=!quote.ok;
    // Keep the offer within its dossier, and sign only the exact quote shown.
    // Opening or cancelling never changes the wallet or roster.
    const panel=doc.createElement('section'),title=doc.createElement('strong'),terms=doc.createElement('p'),controls=doc.createElement('div');
@@ -168,8 +168,8 @@ export function createPersonnelView(el,read,actions){
      return;
     }
     pending=current;
-    terms.textContent='Entrará en reserva. Saldo tras la firma: '+(current.balance-current.cost)+' CR.';
-    sign.textContent='Firmar · '+current.cost+' CR';
+    terms.textContent='Entrará en reserva. Saldo tras la firma: '+(current.balance-current.cost)+' €.';
+    sign.textContent='Firmar · '+current.cost+' €';
     panel.hidden=false;button.hidden=true;button.setAttribute('aria-expanded','true');
     cancel.focus();
    };
@@ -177,7 +177,7 @@ export function createPersonnelView(el,read,actions){
     if(!dialog.open||!file.open||panel.hidden||!pending)return;
     const expected=pending;discard();
     const result=actions.hire(profile.id,expected);
-    render(profile.id,result.accepted?profile.alias+' entra en reserva · Saldo: '+result.record.balance+' CR':'No se ha fichado ni cobrado. '+recruitmentBlockMessage(result.reason));
+    render(profile.id,result.accepted?profile.alias+' entra en reserva · Saldo: '+result.record.balance+' €':'No se ha fichado ni cobrado. '+recruitmentBlockMessage(result.reason));
     contacts.querySelector('[data-contact="'+profile.id+'"] summary')?.focus();
    };
    file.append(button,panel);

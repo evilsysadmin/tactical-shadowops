@@ -13,17 +13,17 @@ export function openRepairDialog({serial,name,getWallet,gunsmith=()=>50,known=()
  function render(){
   const wallet=getWallet(),item=unit();if(!item){dialog.close();return;}
   const shops=REPAIR_SHOPS.filter(s=>known(s.id)),caps=shops.map(s=>maintenanceQuote(wallet,serial,{shop:s.id,gunsmith:gunsmith()}).cap??0),top=Math.max(...caps);
-  purse.textContent=wallet.balance+' CR';state.textContent='Ahora: '+item.condition+' % · '+weaponConditionLabel(item.condition);
+  purse.textContent=wallet.balance+' €';state.textContent='Ahora: '+item.condition+' % · '+weaponConditionLabel(item.condition);
   const min=Math.min(item.condition+1,top);slider.min=String(min);slider.max=String(top);aim.hidden=item.condition>=top;
   if(!slider.dataset.touched)slider.value=String(top);const target=Math.max(min,Math.min(top,+slider.value));slider.value=String(target);figure.textContent=target+' %';
   benches.replaceChildren(...shops.map(s=>{
    const quote=maintenanceQuote(wallet,serial,{shop:s.id,target,gunsmith:gunsmith()}),card=make('article','repair-bench'),short=quote.to!==null&&quote.to<target;card.dataset.shop=s.id;
    const url=portrait(s.id);if(url){const img=make('img');img.alt='';img.src=url;img.onerror=()=>img.remove();card.append(img);}
    const text=make('div');text.append(make('strong','',s.name),make('small','',s.note),make('span','repair-odds',quote.reason==='cap'?'No pasa del '+quote.cap+' %':(short?'Solo llega al '+quote.to+' %':'Al '+quote.to+' %')+' · '+(quote.risk?quote.risk+' % de estropearla':'sin riesgo')));card.append(text);
-   const go=make('button','',quote.cost===null?REFUSAL[quote.reason]??'No disponible':quote.ok?quote.cost+' CR':quote.cost+' CR · '+(REFUSAL[quote.reason]??'No disponible'));go.type='button';go.disabled=!quote.ok;go.dataset.repairShop=s.id;go.setAttribute('aria-label',s.name+': reparar al '+quote.to+' % por '+quote.cost+' créditos');
+   const go=make('button','',quote.cost===null?REFUSAL[quote.reason]??'No disponible':quote.ok?quote.cost+' €':quote.cost+' € · '+(REFUSAL[quote.reason]??'No disponible'));go.type='button';go.disabled=!quote.ok;go.dataset.repairShop=s.id;go.setAttribute('aria-label',s.name+': reparar al '+quote.to+' % por '+quote.cost+' euros');
    go.onclick=()=>{const result=repair(serial,item.condition,{shop:s.id,target,expectedCost:quote.cost});
     status.dataset.ok=String(result.accepted&&!result.botched);
-    status.textContent=!result.accepted?'No se ha podido reparar.':result.botched?s.name+' la ha estropeado: del '+result.from+' al '+result.condition+' %. '+result.cost+' CR perdidos.':'Lista: del '+result.from+' al '+result.condition+' %.';
+    status.textContent=!result.accepted?'No se ha podido reparar.':result.botched?s.name+' la ha estropeado: del '+result.from+' al '+result.condition+' %. '+result.cost+' € perdidos.':'Lista: del '+result.from+' al '+result.condition+' %.';
     delete slider.dataset.touched;render();(benches.querySelector('button:enabled')??close).focus({preventScroll:true});};
    card.append(go);return card;
   }));

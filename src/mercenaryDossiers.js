@@ -49,7 +49,7 @@ export function createClientHistory(wallet,client,doc=document){
  const list=doc.createElement('ul');
  for(const row of rows){
   const item=doc.createElement('li');
-  item.textContent=row.title+' · '+(row.success?'Cumplido · '+row.paid+' CR cobrados':'Incumplido · sin pago');
+  item.textContent=row.title+' · '+(row.success?'Cumplido · '+row.paid+' € cobrados':'Incumplido · sin pago');
   list.append(item);
  }
  details.append(summary,list);return details;

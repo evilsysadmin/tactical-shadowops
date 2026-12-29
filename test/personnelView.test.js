@@ -34,7 +34,7 @@ test('contact files show canonical fees and distinguish signed contracts from un
 });
 
 test('unavailable recruitment explains the actual transaction reason without claiming admission',()=>{
- assert.match(recruitmentBlockMessage('funds'),/Créditos insuficientes/);
+ assert.match(recruitmentBlockMessage('funds'),/Fondos insuficientes/);
  assert.match(recruitmentBlockMessage('deployed'),/misión activa/);
  assert.match(recruitmentBlockMessage('stale'),/condiciones han cambiado/);
  assert.match(recruitmentBlockMessage('storage'),/guardar el contrato/);

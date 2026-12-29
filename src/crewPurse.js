@@ -7,5 +7,5 @@ export function mountCrewPurses(doc=document){
   const purse=doc.createElement('p'),label=doc.createElement('small'),cash=doc.createElement('strong');
   purse.className='crew-purse';label.textContent='Fondos';purse.append(label,cash);form.before(purse);figures.push(cash);
  }
- return balance=>{const text=balance+' CR';for(const cash of figures)if(cash.textContent!==text)cash.textContent=text;};
+ return balance=>{const text=balance+' €';for(const cash of figures)if(cash.textContent!==text)cash.textContent=text;};
 }

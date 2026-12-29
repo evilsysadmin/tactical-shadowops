@@ -17,7 +17,7 @@ export function createArmorPicker({anchor,getWallet,getSeat,getNames,change,onCh
   fill.style.width=item.condition+'%';bar.append(fill);bar.setAttribute('aria-hidden','true');
   copy.append(make('strong','',gear.name),make('small','',item.condition+' % · '+(mine?'Lo lleva puesto':item.seat===null?'Libre':'Lo lleva '+names[item.seat])),bar,make('small','',gear.note+(item.condition<50?' Muy dañado: frena menos.':'')));
   const wear=make('button','',mine?'Quitar':'Poner');wear.type='button';wear.dataset.armorWear=item.id;wear.onclick=()=>act('wear',mine?null:item.id,seat);buttons.append(wear);
-  if(cost){const fix=make('button','','Reparar · '+cost+' CR');fix.type='button';fix.dataset.armorRepair=item.id;fix.onclick=()=>act('repair',item.id,cost);buttons.append(fix);}
+  if(cost){const fix=make('button','','Reparar · '+cost+' €');fix.type='button';fix.dataset.armorRepair=item.id;fix.onclick=()=>act('repair',item.id,cost);buttons.append(fix);}
   copy.append(buttons);card.append(art,copy);return card;
  }
  function refresh(){

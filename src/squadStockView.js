@@ -198,7 +198,7 @@ function renderRackFacts(unit,wallet){
  return panel;
 }
 function stockAction(action){
- const button=stockNode('button','secondary depot-action',action.label+(action.cost!==null?' · '+action.cost+' CR':''));
+ const button=stockNode('button','secondary depot-action',action.label+(action.cost!==null?' · '+action.cost+' €':''));
  button.type='button';button.dataset[action.key]=String(action.serial);if(action.job)button.dataset.upgradeJob=action.job;
  button.disabled=!action.enabled;button.title=action.reason??action.hint;button.onclick=()=>action.run();return button;
 }
@@ -398,7 +398,7 @@ export function magazineActions(unit,wallet,options,pending=false){
  const spares=normalizeMagazines(wallet?.magazines,wallet?.equipmentUnits?.weapons)[unit.model]??0,price=nexoMagazinePrice(unit.model),out=unit.magazineOut===true;
  const why=pending?'No disponible con una operación en curso':null,row=(id,label,reason,run,cost='')=>({id,label,enabled:!reason,reason,price:cost,run:reason?null:run});
  return [out?row('magazine-put','Ponerle un cargador',why??(spares?null:'No queda ninguno de este modelo'),()=>options.magazine('put',unit.serial)):row('magazine-take','Sacar el cargador',why,()=>options.magazine('take',unit.serial)),
-  row('magazine-buy','Comprar cargador · tienes '+spares,why??(wallet.balance>=price?null:'Fondos insuficientes'),()=>options.magazine('buy',unit.model,price),price+' CR')];
+  row('magazine-buy','Comprar cargador · tienes '+spares,why??(wallet.balance>=price?null:'Fondos insuficientes'),()=>options.magazine('buy',unit.model,price),price+' €')];
 }
 // Every action for one exact weapon, opened where the player points at it.
 function showUnitMenu(container,unit,binding,anchor,event,origin,wallet,options){
@@ -406,7 +406,7 @@ function showUnitMenu(container,unit,binding,anchor,event,origin,wallet,options)
  const source=wallet?.weaponInstances?.items?.find(item=>item.serial===unit.serial)??{serial:unit.serial,model:unit.itemId,condition:unit.condition};
  const known=isWeaponIdentified(source),services=weaponServiceActions(source,wallet,options);
  const sale=weaponSaleAction(source,known?weaponUnitSalePlan(wallet,unit.serial,...options.caliberChoices):null,options.sell);
- const name=rackUnitLabel({...unit,name:unit.name.replace(' · Sin analizar','')},binding),price=cost=>cost===null?'':cost+' CR';
+ const name=rackUnitLabel({...unit,name:unit.name.replace(' · Sin analizar','')},binding),price=cost=>cost===null?'':cost+' €';
  const act=(action,done)=>()=>{
   const accepted=action();
   // A service rebuilds the rack: return to the same weapon, or its station if sold.
@@ -425,12 +425,12 @@ function showUnitMenu(container,unit,binding,anchor,event,origin,wallet,options)
  const box=anchor.getBoundingClientRect();
  // Keyboard-invoked menus carry no useful pointer position.
  const point=event?.type==='contextmenu'&&(event.clientX||event.clientY)&&event.button===2?{x:event.clientX+2,y:event.clientY+2}:{x:box.left,y:box.bottom};
- openRackMenu(container,anchor,point,{title:name,subtitle:(known?source.condition+'/100 · '+weaponConditionLabel(source.condition):'Sin analizar')+' · Fondos '+(wallet?.balance??0)+' CR',sections:[
+ openRackMenu(container,anchor,point,{title:name,subtitle:(known?source.condition+'/100 · '+weaponConditionLabel(source.condition):'Sin analizar')+' · Fondos '+(wallet?.balance??0)+' €',sections:[
   {label:'Arma',items:[{id:'inspect',label:'Inspeccionar',enabled:true,run:inspect},...(hang?[{id:'hang',label:'Colgar en el bastidor',enabled:true,run:()=>hang.click()}]:[]),...(options.mark?[pending?blocked('mark',markLabel,'No disponible con una operación en curso'):{id:'mark',label:markLabel,enabled:true,run:()=>{inspect();container.querySelector('[data-rename-serial="'+unit.serial+'"]')?.click();}}]:[]),...magazineActions(source,wallet,options,pending)]},
   {label:'Mantenimiento y taller',heading:true,items:care},
   {label:'NEXO',heading:true,items:[
    services.identify?item(services.identify,'Analizar en NEXO'):blocked('identify','Analizar en NEXO','Ya analizada'),
-   {id:'sell',label:'Vender en NEXO',confirm:'¿Seguro? Pulsa otra vez para vender',enabled:sale.enabled,reason:sale.reason,price:sale.refund===null?'':'+'+sale.refund+' CR',run:sale.enabled?act(sale.run,'vendida · +'+sale.refund+' CR'):null}
+   {id:'sell',label:'Vender en NEXO',confirm:'¿Seguro? Pulsa otra vez para vender',enabled:sale.enabled,reason:sale.reason,price:sale.refund===null?'':'+'+sale.refund+' €',run:sale.enabled?act(sale.run,'vendida · +'+sale.refund+' €'):null}
   ]}
  ]});
 }

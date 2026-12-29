@@ -42,7 +42,7 @@ export function createBrokerMarket({nexo,getWallet,getChoices,trade,onChange,ope
   if(!brokerById(id)?.known(getWallet()))return;if(id!==current)pages={sells:{},buys:{}};current=id;asked=null;if(nexo.open)nexo.close();render();if(!dialog.open){dialog.showModal();fit();}}
  function deal(action,id,expected,label){
   const result=trade(action,current,id,expected);
-  status.dataset.ok=String(result.accepted);status.textContent=result.accepted?action==='promise'?'Trato hecho: '+label+'.':(result.order?'Encargo cumplido: ':action==='buy'?'Comprado: ':'Vendido: ')+label+(action==='promise'?'':' · '+expected+' CR'):REPLIES[result.reason]??'No hay trato.';
+  status.dataset.ok=String(result.accepted);status.textContent=result.accepted?action==='promise'?'Trato hecho: '+label+'.':(result.order?'Encargo cumplido: ':action==='buy'?'Comprado: ':'Vendido: ')+label+(action==='promise'?'':' · '+expected+' €'):REPLIES[result.reason]??'No hay trato.';
   if(result.accepted)onChange();render();
  }
  // Pieces lie on the counter with a paper price tag.
@@ -55,8 +55,8 @@ export function createBrokerMarket({nexo,getWallet,getChoices,trade,onChange,ope
   if(!url)return null;const img=make('img');img.alt='';return pictureWithRetry(img,url,()=>img.remove());
  }
  function row(label,detail,price,action,run,{art={},disabled=false,note='',word=null,id=null}={}){
-  const li=make('li','broker-row'),copy=make('div'),b=button('',run);b.disabled=disabled;b.setAttribute('aria-label',action+' '+label+' por '+price+' créditos');
-  b.append(make('span','',action),make('strong','',price+' CR'));
+  const li=make('li','broker-row'),copy=make('div'),b=button('',run);b.disabled=disabled;b.setAttribute('aria-label',action+' '+label+' por '+price+' euros');
+  b.append(make('span','',action),make('strong','',price+' €'));
   copy.append(make('strong','',label),make('small','',detail));if(note)copy.append(make('em','broker-note',note));
   const stage=make('div','broker-piece'),piece=pieceArt(art);
   if(word){
@@ -71,7 +71,7 @@ export function createBrokerMarket({nexo,getWallet,getChoices,trade,onChange,ope
  function orderNote(wallet,broker){
   const order=brokerOrder(wallet,current);if(!order)return null;
   const note=make('aside','broker-order'),runs=order.left===1?'1 operación':order.left+' operaciones',ready=order.promised&&brokerSaleRows(wallet,current,getChoices()).some(r=>r.order);
-  note.append(make('h4','',order.promised?'Le debéis una':'Busca algo'),make('p','broker-plea',order.plea),make('p','broker-want',order.label+' · como poco, «'+conditionWanted(order.min).toLowerCase()+'»'),make('p','','Paga hasta '+order.upTo+' CR.'+(order.promised?' Os quedan '+runs+'.':' Desde que aceptéis, '+runs+' para traerla.')));
+  note.append(make('h4','',order.promised?'Le debéis una':'Busca algo'),make('p','broker-plea',order.plea),make('p','broker-want',order.label+' · como poco, «'+conditionWanted(order.min).toLowerCase()+'»'),make('p','','Paga hasta '+order.upTo+' €.'+(order.promised?' Os quedan '+runs+'.':' Desde que aceptéis, '+runs+' para traerla.')));
   const tip=order.promised&&!ready?openHeists(wallet).find(h=>h.broker===current):null,place=tip&&siteName(tip.site);
   if(place){
    const go=button('Ir a quitársela',()=>{dialog.close();goToSite(tip.site);});go.disabled=wallet.issued>wallet.settled;
@@ -85,7 +85,7 @@ export function createBrokerMarket({nexo,getWallet,getChoices,trade,onChange,ope
   const tie=tieOf(wallet,current),level=trustLevel(tie.trust);
   const face=make('img','broker-face');face.alt='';face.width=face.height=384;face.src=assetUrl(root()+broker.id+'.webp');face.onerror=()=>face.remove();
   const intro=make('section','broker-intro'),talk=make('div'),title=make('h3','',broker.name+' · '+broker.trade);title.id='broker-title';
-  talk.append(title,make('p','broker-greet',tie.missed?broker.late:level>1?broker.warm:broker.greet),make('p','broker-quirk',broker.quirk));cash.textContent=wallet.balance+' CR';intro.append(face,talk);
+  talk.append(title,make('p','broker-greet',tie.missed?broker.late:level>1?broker.warm:broker.greet),make('p','broker-quirk',broker.quirk));cash.textContent=wallet.balance+' €';intro.append(face,talk);
   const trust=make('div','broker-trust'),beads=make('span','broker-beads'),tier=TRUST_LEVELS[level];beads.setAttribute('aria-hidden','true');
   for(let n=0;n<MAX_TRUST;n++){const bead=make('i');bead.dataset.on=String(n<tie.trust);beads.append(bead);}
   trust.append(make('strong','',tier.name),beads,make('small','',tier.factor<1?Math.round((1-tier.factor)*100)+' % menos y género apartado':'Haced tratos para ganaros su confianza'));talk.append(trust);
@@ -95,8 +95,8 @@ export function createBrokerMarket({nexo,getWallet,getChoices,trade,onChange,ope
    if(!home)far.style.setProperty('--place','url("'+assetUrl('/art/motel/'+MOTELS[city]+'-v1.webp')+'")');
    far.append(make('strong','',city.toUpperCase()),make('time','',localTime(home?HOME_ZONE:ZONES[city])));
    // From abroad every road goes through home first.
-   if(wallet.away)far.append(button('Volver a casa · '+Math.min(wallet.balance,travelQuote(wallet.away.city).back)+' CR',()=>travel()));
-   else far.append(button('Viajar aquí · '+travelQuote(city).total+' CR',()=>travel(city)));
+   if(wallet.away)far.append(button('Volver a casa · '+Math.min(wallet.balance,travelQuote(wallet.away.city).back)+' €',()=>travel()));
+   else far.append(button('Viajar aquí · '+travelQuote(city).total+' €',()=>travel(city)));
    body.replaceChildren(intro,far);counters=[];return;
   }
   const note=orderNote(wallet,broker);if(note)intro.append(note);intro.dataset.order=String(!!note);

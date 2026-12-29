@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {fixerReputationGreeting,fixerGreeting,fixerTradeReply,fixerServiceGreeting,fixerWorkshopReply,showFixerReaction,currentFixerReaction,clearFixerReaction} from '../src/fixerDialogue.js';
 test('NEXO greetings use verified wallet tiers with safe fallback',()=>{
- assert.match(fixerGreeting({balance:0}),/Ni un crédito/);
+ assert.match(fixerGreeting({balance:0}),/Ni un euro/);
  assert.match(fixerGreeting({balance:100}),/Presupuesto ajustado/);
  assert.match(fixerGreeting({balance:1000}),/kilómetros/);
  assert.match(fixerGreeting({balance:1500}),/hay fondos/);
@@ -21,9 +21,9 @@ test('NEXO service greetings reflect only available service information',()=>{
  assert.match(fixerServiceGreeting(wallet,'identify',[]),/Nada pendiente en el banco/);
  assert.match(fixerServiceGreeting(wallet,'maintain',[]),/Nada pendiente de mantenimiento/);
  assert.doesNotMatch(fixerServiceGreeting(wallet,'maintain'),/Nada pendiente/);
- assert.match(fixerServiceGreeting(wallet,'identify',[{reason:'funds'}]),/créditos/);
+ assert.match(fixerServiceGreeting(wallet,'identify',[{reason:'funds'}]),/el dinero/);
  assert.doesNotMatch(fixerServiceGreeting(wallet,'identify',[{reason:'funds'},{ok:true}]),/falta un pequeño detalle/);
- assert.match(fixerServiceGreeting({balance:0},'contracts'),/Sin créditos/);
+ assert.match(fixerServiceGreeting({balance:0},'contracts'),/Sin dinero/);
  assert.match(fixerServiceGreeting(wallet,'contracts'),/letra pequeña/);
  assert.match(fixerServiceGreeting(null,'identify',[]),/no confirma/);
 });
@@ -60,9 +60,9 @@ test('supplier dialogue distinguishes actual confidence and recent failures, not
  assert.match(fixerGreeting(wallet(12,[3,3,3,3,0])),/última operación salió mal/);
  assert.match(fixerGreeting(wallet(10,[3,3,3,3,1])),/operación complicada/);
  assert.match(fixerGreeting(wallet(0,[],true)),/Mantengo las condiciones/);
- assert.match(fixerGreeting({...wallet(10,[3,3,3,3,3]),balance:0}),/Ni un crédito/);
+ assert.match(fixerGreeting({...wallet(10,[3,3,3,3,3]),balance:0}),/Ni un euro/);
  assert.equal(fixerReputationGreeting({balance:1000}),null);
- assert.match(fixerTradeReply({accepted:false,reason:'reputation'},'buy','Material'),/No es cuestión de créditos/);
+ assert.match(fixerTradeReply({accepted:false,reason:'reputation'},'buy','Material'),/No es cuestión de dinero/);
  assert.match(fixerTradeReply({accepted:false,reason:'sold-out'},'buy','Material'),/No queda/);
 });
 

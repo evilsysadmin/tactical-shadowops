@@ -13,6 +13,7 @@ import {changerName,inTheirMoney} from './currency.js';
 import {carriedGuns,expenseItems,gunBribe,jobExpenses,jobRoute} from './jobExpenses.js';
 import {monthsOwed,lightsOut} from './upkeep.js';
 import {openRentLetter} from './rentLetter.js';
+import './jobSheet.css';
 import {renderSheetCrew} from './sheetCrew.js';
 import {yawn} from './lessons.js';
 import {ghostRemark,isGhostly} from './companyRate.js';
@@ -1162,7 +1163,7 @@ function currentReconScope(){return reconScope([scenario.id,opCode,extraction,se
 function jammerSelection(){return [el('jammer-vega').checked,el('jammer-echo').checked];}
 function renderJammerLogistics(wallet){
  const turns=sim.state.mode==='turns',stock=wallet.gadgetStock,selection=jammerSelection();
- el('briefing-jammers').hidden=!turns;
+ el('briefing-jammers').hidden=!turns||!stock.jammers;
  el('jammer-stock-count').textContent=String(stock.jammers);
  el('jammer-vendor-count').textContent=String(stock.vendorJammers);
  el('jammer-market-owned').textContent=String(stock.jammers);

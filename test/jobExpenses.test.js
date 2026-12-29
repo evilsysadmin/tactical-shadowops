@@ -9,7 +9,7 @@ import {concealmentOf} from '../src/concealment.js';
 import {jobSite,HOME} from '../src/worldMap.js';
 const job=id=>SIDE_JOBS.find(j=>j.id===id),far=job('cipher-hotel-recon');
 test('work at home is free, everywhere else has a way to get there',()=>{
- for(const j of SIDE_JOBS){assert.equal(jobRoute(j)===null,jobSite(j)===HOME,j.id);if(jobRoute(j))assert.ok(jobRoute(j).way&&jobExpenses(j).total>0,j.id);}
+ for(const j of SIDE_JOBS){assert.equal(jobRoute(j)===null,jobSite(j).city===HOME.city,j.id);if(jobRoute(j))assert.ok(jobRoute(j).way&&jobExpenses(j).total>0,j.id);}
  assert.equal(jobExpenses(job('rook-warehouse'),['mp5','mp5']).total,0);
 });
 test('street work stays within reach, and a border always costs more than a road',()=>{

@@ -1,6 +1,5 @@
 import {POLICE_GANG} from './police.js';
 import {intelHidden} from './intelWindow.js';
-import {promotionPreviewLabel} from './promotionPreview.js';
 import {renderBriefingWeaponArt} from './magazineLoaderView.js';
 import {hasDifficultyModifier} from './difficultyModifiers.js';
 import {difficultyLabel,difficultyDetail,deploymentReserve} from './difficulty.js';
@@ -19,11 +18,10 @@ import {observedGuards} from './guardKnowledge.js';
 import {visibleRescue} from './rescueField.js';
 import {CIVILIAN_NOTE} from './civilians.js';
 import {STREET_ENEMY_PROFILES,CREW_ENEMY_PROFILES} from './enemyProfiles.js';
-import './jobSheet.css';
 import {exploredTerrain,visibleTerrain} from './explorationMemory.js';
 // Field intelligence is deliberately coarse: the briefing rates the threat,
 // it does not inventory the building. Exact systems are discovered in play.
-const SKILL_SHORT={resistance:'RES',marksmanship:'PUN',stealth:'SIG',medicine:'MED',intelligence:'INT'};
+const SKILL_SHORT={resistance:'Aguante',marksmanship:'Puntería',stealth:'Sigilo',medicine:'Cura',intelligence:'Cabeza'};
 const GUARD_LEVELS=['Baja','Moderada','Alta'];
 const SECURITY_LEVELS=['Sin indicios','Básica','Reforzada','Avanzada'];
 export const STREET_OPPOSITION_NOTE='Oposición: banda de los bajos fondos, con pocos recursos y equipo en mal estado. Lo habitual es recuperar hierro; un lugarteniente puede llevar algo mejor. Los matones se desmoronan si ven caer a uno de los suyos.';
@@ -92,7 +90,7 @@ function serviceLine(a,career){
  const service=operativeCareer(career,a),rank=rankFor(service.xp);
  const role=operativeSpecialization(a.skills),rep=operativeReputation(service);
  const health=Number.isFinite(a.hp)&&a.hp<a.maxHp?a.hp+'/'+a.maxHp+' HP · Recuperación incompleta':a.maxHp+' HP';
- return rank.name+' · '+health+(role?' · '+role.name:'')+(rep?' · '+rep.label+' ('+rep.successes+'/'+rep.attempts+' en pie)':'')+' · '+promotionPreviewLabel(service.xp);
+ return rank.name+' · '+health+(role?' · '+role.name:'')+(rep?' · '+rep.label+' ('+rep.successes+'/'+rep.attempts+' en pie)':'');
 }
 // Trusted handlers disclose exact predeployment inventory counts, never live
 // positions or invented intelligence. No change to simulation or equipment.

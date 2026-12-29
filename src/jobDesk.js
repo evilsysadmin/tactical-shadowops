@@ -74,7 +74,7 @@ export function mountJobDesk(list,{selected=null,jobs=[],onShow=()=>{},onHide=()
   const marks=new Map(pins.map((p,n)=>{
    const from=home[p.sheet],{i,site}=placed[n];folders[i].dataset.pinned='true';
    // On the map only the town is written; the rest is told on a closer look.
-   const twin=placed.slice(0,n).filter(o=>o.site.city===site.city).length;folders[i].prepend(make('span','job-city',site.city+(twin?' '+(twin+1):'')));
+   const twin=placed.slice(0,n).filter(o=>(o.site.label??o.site.city)===(site.label??site.city)).length;folders[i].prepend(make('span','job-city',(site.label??site.city)+(twin?' '+(twin+1):'')));
    folders[i].setAttribute('aria-label',[site.city,text(folders[i],'strong'),text(folders[i],'small'),text(folders[i],'.job-folder-pay')].join(' · '));
    folders[i].dataset.side=(p.note.y<height*.36?'under':'over')+' '+(p.note.x<width*.2?'right':p.note.x>width*.8?'left':'mid');folders[i].style.setProperty('--x',pct(p.note.x/width));folders[i].style.setProperty('--y',(p.note.y/width*100).toFixed(2)+'cqw');
    const bend=Math.min(60,Math.hypot(p.x-from.x,p.y-from.y)*.22);

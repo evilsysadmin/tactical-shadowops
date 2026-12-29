@@ -16,7 +16,7 @@ const ROUTES=Object.freeze({
  'Sahel':route('Avioneta',110,40,1),'Norte de Irak':route('Convoy',90,40,1),'Afganistán':route('Convoy',110,50,1)
 });
 export const cityRoute=city=>Object.hasOwn(ROUTES,city)?ROUTES[city]:null;
-export const jobRoute=job=>{const site=jobSite(job);return site&&site!==HOME&&ROUTES[site.city]?{city:site.city,...ROUTES[site.city]}:null;};
+export const jobRoute=job=>{const site=jobSite(job);return site&&site.city!==HOME.city&&ROUTES[site.city]?{city:site.city,...ROUTES[site.city]}:null;};
 // What a customs officer wants for not seeing one gun, by how much it shows.
 export const HIDING=2,MOST=.45;
 export const gunBribe=(id,watch)=>weaponDefinition(id)&&watch>0?Math.max(1,Math.round((100-concealmentOf(id))/10*watch*HIDING)):0;

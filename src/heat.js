@@ -1,0 +1,47 @@
+import {concealmentOf} from './concealment.js';
+import {jobRoute} from './jobExpenses.js';
+// Noise made abroad stays in that city as heat, and somebody waits for the
+// crew on the road home. A gun fired there left its cases behind: whoever is
+// caught with it answers for them.
+export const HEAT_MOST=100,HEAT_COOLS=15,WANTED_AT=20,TRACED_MOST=64;
+const clamp=(n,a,b)=>Math.max(a,Math.min(b,n)),n=v=>Number.isFinite(v)&&v>0?v:0;
+const CITY=/^[\p{L} ]{2,24}$/u;
+export function normalizeHeat(raw){
+ if(!raw||typeof raw!=='object'||Array.isArray(raw))return {};
+ return Object.fromEntries(Object.entries(raw).filter(([city,v])=>CITY.test(city)&&Number.isSafeInteger(v)&&v>0&&v<=HEAT_MOST).slice(0,24));
+}
+export const heatIn=(state,job)=>{const city=jobRoute(job)?.city;return city?normalizeHeat(state?.heat)[city]??0:0;};
+// Nobody investigates a war, and nobody at home knows the crew's faces.
+export function heatGain(job,report){
+ if(!(jobRoute(job)?.watch>0)||report?.combatZone===true||report?.siege===true||report?.clean===true)return 0;
+ return Math.min(80,(report?.compromised===true?8:0)+Math.min(24,Math.round(n(report?.shots)*2))+(report?.alarm===true?18:0)+Math.min(24,Math.max(0,n(report?.neutralized)-n(report?.takedowns))*6)+Math.min(12,n(report?.bodiesFound)*4));
+}
+export function settleHeat(raw,job,report){
+ const city=jobRoute(job)?.city,gain=heatGain(job,report),next={};
+ for(const [place,v] of Object.entries(normalizeHeat(raw))){const left=place===city&&gain?v:v-HEAT_COOLS;if(left>0)next[place]=left;}
+ if(gain)next[city]=Math.min(HEAT_MOST,(next[city]??0)+gain);
+ return next;
+}
+const serials=list=>Array.isArray(list)?[...new Set(list.filter(s=>Number.isSafeInteger(s)&&s>0))].slice(0,TRACED_MOST):[];
+export const normalizeTraced=serials;
+export function normalizeHomeward(raw,issued,settled){
+ if(!raw||issued!==settled||raw.run!==settled||typeof raw.city!=='string'||!CITY.test(raw.city)||!Number.isSafeInteger(raw.heat)||raw.heat<WANTED_AT||raw.heat>HEAT_MOST||!Number.isSafeInteger(raw.watch)||raw.watch<1||raw.watch>3)return null;
+ const guns=serials(raw.serials);return guns.length?{run:raw.run,city:raw.city,heat:raw.heat,watch:raw.watch,serials:guns}:null;
+}
+// What is known once a job abroad is over: who fired what, and what travels back.
+export function homewardAfter(job,state,run,{carried=[],fired=[]}={}){
+ const heat=heatIn(state,job),watch=jobRoute(job)?.watch??0,traced=serials([...fired,...serials(state?.traced)]);
+ const home=heat>=WANTED_AT&&watch>0?normalizeHomeward({run,city:jobRoute(job).city,heat,watch,serials:carried},run,run):null;
+ return {...(traced.length?{traced}:{}),...(home?{homeward:home}:{})};
+}
+// The odds of being searched on the way home. Empty hands have nothing to fear.
+export function crossingRisk(home,models){
+ return home&&models.length?clamp(Math.round(home.watch*5+home.heat*.55+models.reduce((sum,id)=>sum+(100-concealmentOf(id))/10,0)*1.2),5,90):0;
+}
+function draw(home){let h=2166136261;for(const ch of 'home|'+home.city+'|'+home.run)h=Math.imul(h^ch.charCodeAt(0),16777619);h=Math.imul(h^(h>>>15),0x5bd1e995);return ((h^(h>>>13))>>>0)%100;}
+export const LAWYER=90,CLEAN_FINE=20,TRACED_HEAT=20,TRACED_REPUTATION=4;
+// The same luck whatever is thrown away, so letting go of iron never hurts.
+export function crossing(home,guns){
+ const risk=crossingRisk(home,guns.map(g=>g.model)),caught=risk>0&&draw(home)<risk,hot=caught?guns.filter(g=>g.traced).length:0;
+ return {risk,caught,hot,fine:caught?CLEAN_FINE*home.watch+hot*LAWYER:0};
+}

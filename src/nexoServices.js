@@ -7,6 +7,7 @@ import {contractRequirements} from './mercenaryContractRequirements.js';
 import {helixDossier,HELIX_CHOICES,helixClientRelationship,HELIX_FOLLOWUPS} from './mercenaryNarrative.js';
 import {advanceQuote} from './mercenaryAdvances.js';
 import {expenseItems,jobExpenses} from './jobExpenses.js';
+import {WANTED_AT,heatIn} from './heat.js';
 import {deskJobs,sideJobQuote,sideJobClosure,closedSideJobFiles,clientConcessionStatus,SIDE_JOBS,sideJobConflict,sideJobConflictWarning,disputedPatronFallout} from './mercenarySideJobs.js';
 import {mercenaryBoard,campaignLockedBrief} from './mercenaryCampaign.js';
 import {readCampaign} from './campaign.js';
@@ -243,7 +244,7 @@ export function createNexoServices(dialog,{getWallet,allowed,identify,maintain,o
     const amount=doc.createElement('strong');amount.textContent=job.pay+' CR';
     const paymentLabel=doc.createElement('small');paymentLabel.textContent='Se cobra al entregar';fee.append(paymentLabel,amount);
     const trip=jobExpenses(job),bill=trip.total?doc.createElement('p'):null;if(bill){bill.className='nexo-offer-trip';for(const item of expenseItems(job,trip)){const row=doc.createElement('span'),value=doc.createElement('b');value.textContent='−'+-item.credits+' CR';row.append(item.label+' ',value);bill.append(row);}}
-    const facts=doc.createElement('dl');facts.className='job-facts';for(const [k,v] of [['Lugar',jobPlace(job)],['Trabajo',jobKind(job)]]){const row=doc.createElement('div'),dt=doc.createElement('dt'),dd=doc.createElement('dd');dt.textContent=k;dd.textContent=v;row.append(dt,dd);facts.append(row);}
+    const facts=doc.createElement('dl');facts.className='job-facts';for(const [k,v] of [['Lugar',jobPlace(job)],['Trabajo',jobKind(job)],...(heatIn(wallet?.mercenary,job)>=WANTED_AT?[['Allí','Os buscan']]:[])]){const row=doc.createElement('div'),dt=doc.createElement('dt'),dd=doc.createElement('dd');dt.textContent=k;dd.textContent=v;row.append(dt,dd);facts.append(row);}
     const conditions=doc.createElement('p');conditions.className='nexo-offer-conditions';conditions.textContent=['Saqueo permitido',...contractRequirements(job)].join(' · ');
     const details=doc.createElement('details');details.className='nexo-offer-details';
     const summary=doc.createElement('summary');summary.textContent='Historial y condiciones comerciales';details.append(summary);

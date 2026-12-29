@@ -22,12 +22,12 @@ const POSTS=Object.freeze({
 });
 export const MOST_STOP=.3;
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n)),bulk=guns=>guns.reduce((sum,id)=>sum+(100-concealmentOf(id))/10,0);
-export function stopChance(job,guns=[]){const route=jobRoute(job);return route?.watch>0?clamp(Math.round(route.watch*6+bulk(guns)*2.2),0,70):0;}
+export function stopChance(job,guns=[],heat=0){const route=jobRoute(job);return route?.watch>0?clamp(Math.round(route.watch*6+bulk(guns)*2.2+heat*.4),0,85):0;}
 function draw(job,run,salt){let n=2166136261;for(const ch of salt+'|'+job.id+'|'+run)n=Math.imul(n^ch.charCodeAt(0),16777619);n=Math.imul(n^(n>>>15),0x5bd1e995);return ((n^(n>>>13))>>>0)%100;}
 // The one that gives the crew away.
 const loudest=guns=>guns.reduce((a,b)=>a===null||concealmentOf(b)<concealmentOf(a)?b:a,null);
-export function borderStop(job,guns,run,{fee=job?.pay??0,wit=50}={}){
- const chance=stopChance(job,guns);if(!chance||!Number.isSafeInteger(run)||draw(job,run,'stop')>=chance)return null;
+export function borderStop(job,guns,run,{fee=job?.pay??0,wit=50,heat=0}={}){
+ const chance=stopChance(job,guns,heat);if(!chance||!Number.isSafeInteger(run)||draw(job,run,'stop')>=chance)return null;
  const route=jobRoute(job),city=POSTS[route.city],most=Math.floor(fee*MOST_STOP);
  const price=Math.min(most,10+route.watch*8+guns.reduce((sum,id)=>sum+gunBribe(id,route.watch),0)),talk=clamp(Math.round(20+(Number.isFinite(wit)?clamp(wit,0,100):50)*.7-bulk(guns)*2),10,85);
  return {...city,chance,price,double:Math.min(most,price*2),talk,seen:loudest(guns),talked:draw(job,run,'talk')<talk};

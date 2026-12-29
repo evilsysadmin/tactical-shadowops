@@ -163,3 +163,9 @@ Record the authored artistic brief **before** requesting generation. Record the 
 - Context: `art/enemies/<key>_figure.webp`, nineteen street, private and military looks, 400×700, for the body search.
 - Generator: local ComfyUI, `sd_xl_base_1.0.safetensors`, text-to-image at 832×1216, 32 steps, seeds 11 and 23, best of two; the clothes follow each look on the field.
 - Outcome: cut by filling the plain studio from the edges. Replaces one generic body per kind of rival.
+
+## 2026-12-29 — The job map
+
+- Context: `art/map/world-v1.webp`, 1400×959, and `art/map/home-v1.webp`, 900×543, the two sheets of the contracts desk.
+- Geography: Natural Earth 1:50m land, lakes and land borders (public domain), Miller projection, drawn with Pillow. The bounds in `src/worldMap.js` must match the drawing.
+- Paper: local ComfyUI, `sd_xl_base_1.0.safetensors`, text-to-image, seeds 5 and 8, multiplied over the drawing.

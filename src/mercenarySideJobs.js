@@ -199,6 +199,20 @@ export function featuredSideJobs(record){
 export function recommendedSideJob(record){
  return [...sideJobOffers(record)].sort((a,b)=>Number(!!a.conflictGroup)-Number(!!b.conflictGroup)||a.minReputation-b.minReputation)[0]??null;
 }
+// An unknown crew hears of few jobs; a good name brings more at the same time.
+// Presentation only: sideJobOffers still decides what may be accepted. The rest
+// of the catalogue takes turns after every operation.
+export const deskSize=reputation=>3+Math.floor(Math.max(0,Math.min(100,reputation||0))/15);
+export function deskJobs(record){
+ const all=sideJobOffers(record),room=deskSize(record?.mercenary?.reputation),funded=record?.mercenaryFinance?.advance?.id,active=record?.mercenary?.active?.id;
+ const chosen=new Set([...featuredSideJobs(record),recommendedSideJob(record),...all.filter(j=>j.branch||j.id===funded||j.id===active)].filter(Boolean).map(j=>j.id));
+ const rivals=all.filter(j=>j.conflictGroup),rest=all.filter(j=>!chosen.has(j.id)&&!j.conflictGroup);
+ // Two patrons after the same file are always read side by side.
+ if(rivals.some(j=>chosen.has(j.id))||chosen.size+rivals.length<=room)for(const j of rivals)chosen.add(j.id);
+ const turn=Number.isSafeInteger(record?.settled)&&record.settled>0?record.settled:0;
+ for(let i=0;i<rest.length&&chosen.size<room;i++)chosen.add(rest[(turn+i)%rest.length].id);
+ return all.filter(j=>chosen.has(j.id));
+}
 // The one-shot catalog must permit concessions through distinct completed
 // jobs, without requiring repeated payments or an unrelated reputation grind.
 export function clientConcessionStatus(record,client){

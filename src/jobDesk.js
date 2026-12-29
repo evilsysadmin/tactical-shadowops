@@ -1,6 +1,8 @@
+import {assetUrl} from './assetUrl.js';
 import {scenarioById} from './scenarios.js';
 import {sitePhoto} from './siteArt.js';
 import {createClientPortrait} from './clientPortraits.js';
+import {BOARD,HOME,SHEETS,jobSite,pinBoard} from './worldMap.js';
 // The contracts desk: every folder lies in sight, one of them is open.
 // Presentation only; each dossier keeps its own launch and payment controls.
 export function jobKind(job){
@@ -12,6 +14,7 @@ export function jobKind(job){
  return 'Recuperación';
 }
 export const jobPlace=job=>scenarioById(job.scenario).name;
+const pct=v=>(v*100).toFixed(2)+'%';
 export const fileKey=file=>file.dataset.closedJob?'closed:'+file.dataset.closedJob:file.dataset.sideJob?'job:'+file.dataset.sideJob:file.dataset.nexoDossier;
 const past=file=>!!(file.dataset.closedJob||file.dataset.withdrawnJob);
 const text=(file,selector)=>file.querySelector(selector)?.textContent??'';
@@ -36,11 +39,14 @@ export function mountJobDesk(list,{selected=null,jobs=[],onShow=()=>{},onHide=()
   copy.append(make('small','',job?jobKind(job)+' · '+jobPlace(job):file.dataset.closedJob?(file.dataset.closedOutcome==='success'?'Cumplido':'Fallido'):file.dataset.withdrawnJob?'Oferta retirada':file.dataset.locked?'Aún no te lo confían':file.dataset.nexoDossier==='main'?'Trama principal':'Pendiente'));
   if(job)b.append(createClientPortrait(job.client,doc));
   // The open file has the place photographed on top.
-  const place=job&&!file.querySelector('.site-photo')?sitePhoto(job.scenario,doc):null;if(place){const shot=make('figure','job-site');shot.append(place,make('figcaption','',jobPlace(job)));file.prepend(shot);}
+  const place=job&&!file.querySelector('.site-photo')?sitePhoto(job.scenario,doc):null;if(place){const shot=make('figure','job-site');shot.append(place,make('figcaption','',jobPlace(job)+(jobSite(job)?' · '+jobSite(job).city:'')));file.prepend(shot);}
+  const site=jobSite(job);if(site)copy.append(make('span','job-city',site.city));
   b.append(copy);if(job)b.append(make('b','job-folder-pay',job.pay+' CR'));
   b.onclick=()=>show(i);(past(file)?old:pile).append(b);return b;
  });
+ const lines=pinJobs();
  function show(i,focus=false){
+  lines?.(i);if(!past(files[i]))archive.open=false;
   files.forEach((file,j)=>{file.hidden=i!==j;if(file.hidden)onHide(file);});
   folders.forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)));
   if(past(files[i]))archive.open=true;
@@ -52,6 +58,24 @@ export function mountJobDesk(list,{selected=null,jobs=[],onShow=()=>{},onHide=()
   const visible=folders.filter(b=>archive.open||!old.contains(b)),next=visible[visible.indexOf(folders[at])+step];
   event.preventDefault();if(next){show(folders.indexOf(next),true);next.scrollIntoView?.({block:'nearest',inline:'nearest'});}
  };
+ // Wide screens read the jobs off the map: each folder becomes a note beside its
+ // pin. Everywhere else the drawing is hidden and they stay a row of folders.
+ function pinJobs(){
+  const placed=files.map((file,i)=>({i,site:past(file)?null:jobSite(jobs.find(j=>j.id===file.dataset.sideJob))})).filter(p=>p.site);
+  const map=make('div','job-map'),{home,pins}=pinBoard(placed.map(p=>p.site)),{width,height}=BOARD;map.setAttribute('aria-hidden','true');
+  for(const [name,{at}] of Object.entries(SHEETS)){const sheet=make('i','job-sheet');sheet.dataset.sheet=name;sheet.style.cssText=['left:'+pct(at.x),'top:'+pct(at.y),'width:'+pct(at.w),'height:'+pct(at.h),'background-image:url('+JSON.stringify(assetUrl('/art/map/'+name+'-v1.webp'))+')'].join(';');map.append(sheet);}
+  const svg=doc.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 '+width+' '+height);
+  const draw=(tag,cls,attrs)=>{const n=doc.createElementNS('http://www.w3.org/2000/svg',tag);n.setAttribute('class',cls);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);svg.append(n);return n;};
+  const marks=new Map(pins.map((p,n)=>{
+   const from=home[p.sheet],i=placed[n].i;folders[i].dataset.pinned='true';folders[i].style.setProperty('--x',pct(p.note.x/width));folders[i].style.setProperty('--y',(p.note.y/width*100).toFixed(2)+'cqw');
+   const bend=Math.min(60,Math.hypot(p.x-from.x,p.y-from.y)*.22);
+   return [i,[draw('path','job-route',{d:'M'+from.x+' '+from.y+'Q'+(from.x+p.x)/2+' '+((from.y+p.y)/2-bend)+' '+p.x+' '+p.y}),draw('line','job-string',{x1:p.note.x,y1:p.note.y,x2:p.x,y2:p.y}),draw('circle','job-pin',{cx:p.x,cy:p.y,r:4})]];
+  }));
+  draw('circle','job-home',{cx:home.world.x,cy:home.world.y,r:4});draw('circle','job-home',{cx:home.home.x,cy:home.home.y,r:6});
+  const base=draw('text','job-home-name',{x:home.home.x+9,y:home.home.y+13});base.textContent=HOME.city;
+  map.append(svg);pile.prepend(map);if(!placed.length)return null;
+  return open=>marks.forEach((nodes,i)=>nodes.forEach(n=>n.classList.toggle('is-open',i===open)));
+ }
  shelf.append(pile);
  if(old.childElementCount){const box=make('summary');box.append(make('span','job-box-label','Casos cerrados'),make('b','job-box-count',String(old.childElementCount)));archive.append(box,old);archive.ontoggle=()=>{if(archive.open)old.lastElementChild.scrollIntoView?.({block:'nearest'});};shelf.append(archive);}
  list.prepend(shelf);show(index);

@@ -58,7 +58,8 @@ export function writeDeployment(storage,sim){
 // actual owned stock and allocates primaries before optional secondaries.
 export function restoreFiniteDeployment(sim,choices,wallet){
  const units=normalizeEquipmentUnits(wallet,choices),ownedAccessories=Object.keys(units.accessories);
- if(wallet?.starterUnitsSold>0&&Object.values(units.weapons).reduce((sum,n)=>sum+n,0)>=sim.state.agents.length){
+ if(wallet?.starterUnitsSold>0){
+  // Fewer guns than people is a fair hand too: somebody goes in with fists.
   restoreReleasedStarterDeployment(sim,choices,units,ownedAccessories);
  }else{
  prepareStarterDeployment(sim);

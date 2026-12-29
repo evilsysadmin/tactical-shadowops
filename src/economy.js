@@ -451,23 +451,21 @@ export function sellWeaponUnit(storage,serial,expectedRefund,liveChoices={}){
 // patrol finds. One durable write, so closing the page repeats nothing.
 export const homewardGuns=record=>{const home=record?.mercenary?.homeward,traced=new Set(record?.mercenary?.traced??[]);return home?(record.weaponInstances?.items??[]).filter(i=>home.serials.includes(i.serial)).map(i=>({...i,traced:traced.has(i.serial)})):[];};
 export const homewardContact=record=>record?.mercenary?.homeward?contactIn(record.mercenary,record.mercenary.homeward.city,SIDE_JOBS):null;
-export const SPARE_CONDITION=30;
 export function crossHome(storage,run,dumped=[],handed=[]){
  const record=readEconomy(storage),home=record.mercenary?.homeward,reject=reason=>({accepted:false,reason,record});
  if(!home||home.run!==run)return reject('stale');
  const guns=homewardGuns(record),bought=homewardContact(record)?guns.filter(g=>handed.includes(g.serial)&&!dumped.includes(g.serial)):[],kept=guns.filter(g=>!dumped.includes(g.serial)&&!bought.includes(g)),result=crossing(home,kept);
  const lost=new Set([...guns.filter(g=>dumped.includes(g.serial)),...bought,...(result.caught?kept:[])].map(g=>g.serial));
- let items=record.weaponInstances.items.filter(i=>!lost.has(i.serial)),nextSerial=record.weaponInstances.nextSerial;
- let sold=starterUnitsSold(record.starterUnitsSold)+guns.filter(g=>lost.has(g.serial)&&g.model==='kyonshang').length,spares=0;
- // Nobody is left with empty hands: an old Raven turns up at the bottom of a drawer.
- while(items.length<2&&sold>0){items=[...items,{serial:nextSerial++,model:'kyonshang',condition:SPARE_CONDITION}];sold--;spares++;}
+ // Losing everything is allowed: there are always fists.
+ const items=record.weaponInstances.items.filter(i=>!lost.has(i.serial)),nextSerial=record.weaponInstances.nextSerial;
+ const sold=starterUnitsSold(record.starterUnitsSold)+guns.filter(g=>lost.has(g.serial)&&g.model==='kyonshang').length;
  const weapons={};for(const i of items)weapons[i.model]=(weapons[i.model]??0)+1;
  const earned=bought.reduce((sum,g)=>sum+contactPrice(g),0),fine=Math.min(record.balance+earned,result.fine),{homeward,traced=[],heat,...rest}=record.mercenary,marks=traced.filter(s=>!lost.has(s));
  const warm={...heat};if(result.hot)warm[home.city]=Math.min(HEAT_MOST,(warm[home.city]??0)+TRACED_HEAT);
  const ledger={version:1,nextSerial,items},mercenary={...rest,reputation:Math.max(0,rest.reputation-(result.hot?TRACED_REPUTATION:0)),...(marks.length?{traced:marks}:{}),...(Object.keys(warm).length?{heat:warm}:{})};
  const next=sanitizeEconomy({...record,balance:record.balance+earned-fine,starterUnitsSold:sold,mercenary,weaponInstances:ledger,weaponDeployment:pruneWeaponDeployment(record.weaponDeployment,ledger),equipmentUnits:{...record.equipmentUnits,weapons}});
  if(!next.weaponInstances||next.weaponInstances.items.length!==items.length)return reject('invalid-ledger');
- return writeEconomy(storage,next)?{accepted:true,record:next,...result,fine,earned,spares,seized:result.caught?kept:[],thrown:guns.filter(g=>dumped.includes(g.serial)).length}:reject('storage');
+ return writeEconomy(storage,next)?{accepted:true,record:next,...result,fine,earned,seized:result.caught?kept:[],thrown:guns.filter(g=>dumped.includes(g.serial)).length}:reject('storage');
 }
 
 // The credit debit and dossier entitlement share one durable wallet write.

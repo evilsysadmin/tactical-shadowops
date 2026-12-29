@@ -35,7 +35,7 @@ test('sold and thrown guns leave the store, the rest come home, once',()=>{
  const r=crossHome(s,run,[g.kyonshang.serial],[g.ak47.serial,g.tt33.serial]);assert.equal(r.accepted,true);assert.equal(r.caught,false);assert.equal(r.earned,contactPrice(g.ak47)+contactPrice(g.tt33));
  const after=readEconomy(s);assert.equal(after.balance,w.balance+r.earned);assert.equal(after.mercenary.homeward,undefined);assert.equal(after.mercenary.traced,undefined);
  assert.equal(after.equipmentUnits.weapons.ak47,undefined);assert.equal(after.weaponInstances.items.length,Object.values(after.equipmentUnits.weapons).reduce((a,b)=>a+b,0));
- assert.ok(after.weaponInstances.items.length>=2,'nobody is left unarmed');assert.equal(crossHome(s,run).accepted,false);
+ assert.equal(after.weaponInstances.items.length,1);assert.equal(crossHome(s,run).accepted,false);
 });
 test('no contact without a job well done in that city; a failed one still brings heat',()=>{
  const {s,run}=trip({report:{...loud,success:false}}),w=readEconomy(s),guns=homewardGuns(w);assert.ok(guns.length);assert.equal(homewardContact(w),null);

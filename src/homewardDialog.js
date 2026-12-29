@@ -26,7 +26,7 @@ export function rideHome(record,{cross,done},doc=document){
   title.textContent=r.caught?'Os han parado':'Estáis en casa';
   const taken=r.seized.map(name).join(', '),line=make('p','border-line',r.caught?(r.hot?'«Esta pistola ya la conocemos. Sus casquillos también.»':'«Esto se queda aquí. Y ustedes, a pagar.»'):r.risk?'Nadie mira la furgoneta dos veces.':'Os registran hasta las ruedas. No hay nada que encontrar.');
   if(r.hot&&weaponDefinition(r.seized.find(g=>g.traced).model).category!=='pistols')line.textContent='«Esta arma ya la conocemos. Sus casquillos también.»';
-  const cost=[r.earned&&contact.name+' paga +'+r.earned+' CR',taken&&'Se quedan: '+taken,r.fine&&(r.hot?'Abogado y multa':'Multa')+': −'+r.fine+' CR',r.hot&&'Reputación −4',r.spares&&'En un cajón aparece '+(r.spares>1?'un par de Raven viejas':'una Raven vieja')].filter(Boolean).join(' · ');
+  const cost=[r.earned&&contact.name+' paga +'+r.earned+' CR',taken&&'Se quedan: '+taken,r.fine&&(r.hot?'Abogado y multa':'Multa')+': −'+r.fine+' CR',r.hot&&'Reputación −4'].filter(Boolean).join(' · ');
   row.replaceWith(line);risk.replaceWith(make('p','border-seen',cost));go.replaceChildren(make('strong','','Seguir'));go.onclick=()=>dialog.close();go.dataset.homeward='done';dialog.dataset.settled='';go.focus();
  };
  if(contact)copy.append(make('p','homeward-contact',contact.name+' · '+contact.line));

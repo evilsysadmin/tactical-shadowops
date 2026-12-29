@@ -3564,7 +3564,7 @@ try{
   await guns.first().click();assert.equal(await guns.first().getAttribute('data-fate'),'sell');assert.ok(await odds()<first);
   for(const gun of (await guns.all()).slice(1)){await gun.click();await gun.click();}assert.equal(await odds(),0);
   await home.locator('[data-homeward=cross]').click();await home.locator('[data-homeward=done]').click();
-  const after=await wallet();assert.ok(after.balance>200);assert.equal(after.mercenary.homeward,undefined);assert.ok(after.weaponInstances.items.length>=2);
+  const after=await wallet();assert.ok(after.balance>200);assert.equal(after.mercenary.homeward,undefined);assert.equal(after.weaponInstances.items.length,0);
   await homewardPage.locator('#mission-selection').waitFor({state:'visible'});
  }finally{await homewardPage.close();}
  // Funded contract: paid before deployment; a different URL must not erase the active save.

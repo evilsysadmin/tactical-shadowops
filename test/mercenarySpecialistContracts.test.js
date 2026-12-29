@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {jobExpenses} from '../src/jobExpenses.js';
 import {readEconomy,beginEconomyRunWithStock,settleEconomyRun} from '../src/economy.js';
 import {sideJobOffers,clientHistory} from '../src/mercenarySideJobs.js';
 import {contractRequirements,contractFulfilled,unmetContractRequirements} from '../src/mercenaryContractRequirements.js';
@@ -27,14 +28,14 @@ test('Iris only pays for measured clean extraction, not successful extraction al
  assert.equal(clientHistory(readEconomy(s),'Iris').completed,0);
  assert.equal(deploy(s,iris).accepted,false);
  const fresh=storage(),next=deploy(fresh,iris);assert.equal(next.accepted,true);
- assert.equal(finish(fresh,next.id,iris,{success:true,clean:true}).payment.total,360);
+ assert.equal(finish(fresh,next.id,iris,{success:true,clean:true}).payment.total,360-jobExpenses({scenario:'consulate-v1',pay:360}).total);
  assert.equal(clientHistory(readEconomy(fresh),'Iris').completed,1);
 });
 test('Cipher pays only when additional intelligence was extracted and closes after either outcome',()=>{
  const s=storage(),first=deploy(s,cipher);
  assert.equal(finish(s,first.id,cipher,{success:true,intelSecured:false}).payment.total,0);
  assert.equal(deploy(s,cipher).accepted,false);
- const fresh=storage(),next=deploy(fresh,cipher);assert.equal(finish(fresh,next.id,cipher,{success:true,intelSecured:true}).payment.total,390);
+ const fresh=storage(),next=deploy(fresh,cipher);assert.equal(finish(fresh,next.id,cipher,{success:true,intelSecured:true}).payment.total,390-jobExpenses({scenario:'bank-v1',pay:390}).total);
  assert.equal(finish(fresh,next.id,cipher,{success:true,intelSecured:true}).accepted,false);
  assert.ok(!sideJobOffers(readEconomy(fresh)).some(j=>j.id===cipher.id));
  assert.equal(clientHistory(readEconomy(fresh),'Cipher').completed,1);

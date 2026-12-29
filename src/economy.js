@@ -14,6 +14,7 @@ import {gunsmithFromCareer} from './skills.js';
 import {maxHealth,skillsFromTotals} from './skills.js';
 import {chooseHelix} from './mercenaryNarrative.js';
 import {normalizeAdvanceFinance,grantAdvance,cancelAdvance,bindAdvance,settleAdvance} from './mercenaryAdvances.js';
+import {carriedGuns} from './jobExpenses.js';
 import {SIDE_JOBS,normalizeMercenary,bindSideJob,settleSideJob} from './mercenarySideJobs.js';
 import {normalizeGadgetStock,tradeJammers,reserveJammers,normalizeJammerDeployment,recoverJammers} from './gadgetStock.js';
 import {planIdentification} from './equipmentIdentification.js';
@@ -147,7 +148,7 @@ export function beginEconomyRunWithStock(storage,selection={},expectedIssued,cho
   }
  }
  if(record.mercenary?.active)return reject(record.mercenaryFinance?.advance?'advance':'active-contract');
- const patron=bindSideJob(record,sideJob,record.issued+1);
+ const patron=bindSideJob(record,sideJob,record.issued+1,carriedGuns(choices));
  if(!patron.ok)return reject('contract');
  const finance=bindAdvance(record,sideJob,record.issued+1);
  if(!finance.ok)return reject('advance');

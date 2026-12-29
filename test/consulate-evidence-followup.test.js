@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {jobExpenses} from '../src/jobExpenses.js';
 import {sideJobOffers,bindSideJob,settleSideJob,sideJobClosure,normalizeMercenary} from '../src/mercenarySideJobs.js';
 
 const source={id:'iris-consulate',scenario:'consulate-v1'};
@@ -29,7 +30,7 @@ test('only clean successful Consulate delivery with secured intel unlocks the on
  assert.ok(available(r));
  const bound=bindSideJob(r,next,2);assert.ok(bound.ok);
  const settled=settleSideJob({...r,issued:2,mercenary:bound.state},2,{success:true,clean:true,intelSecured:true,funding:'salvage'},next);
- assert.ok(settled.ok);assert.equal(settled.payment.total,430);
+ assert.ok(settled.ok);assert.equal(settled.payment.total,430-jobExpenses({scenario:'docks-v1',pay:430}).total);
  assert.equal(available({...r,issued:2,settled:2,mercenary:settled.state}),false);
 });
 test('legacy closures never infer extra evidence from success, and true evidence survives normalization',()=>{

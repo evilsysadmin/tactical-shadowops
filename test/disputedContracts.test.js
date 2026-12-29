@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {jobExpenses} from '../src/jobExpenses.js';
 import {SIDE_JOBS,sideJobOffers,sideJobQuote,sideJobConflict,sideJobConflictWarning,sideJobClosure,clientHistory} from '../src/mercenarySideJobs.js';
 import {readEconomy,beginEconomyRun,beginEconomyRunWithStock,settleEconomyRun,acceptSideJobAdvance,cancelSideJobAdvance,recoverLostContract} from '../src/economy.js';
 import {sideJobSaveMatches,resolveSideJobSelection} from '../src/mercenaryMissionContext.js';
@@ -36,7 +37,7 @@ test('successful deployment commits only once and resume remains valid for eithe
   assert.equal(deploy(s,chosen).accepted,false);
   const selection=resolveSideJobSelection(new URLSearchParams('sidejob='+chosen.id),chosen.scenario,SIDE_JOBS);
   assert.equal(sideJobSaveMatches({sideJobId:chosen.id,scenario:chosen.scenario,economyRun:run.id},selection,w),true);
-  assert.equal(settleEconomyRun(s,run.id,proof(chosen),null,chosen).payment.total,chosen.pay);
+  assert.equal(settleEconomyRun(s,run.id,proof(chosen),null,chosen).payment.total,chosen.pay-jobExpenses(chosen).total);
   w=readEconomy(s);
   assert.equal(sideJobClosure(w,chosen.id).success,true);
   assert.equal(sideJobClosure(w,rival.id),null);

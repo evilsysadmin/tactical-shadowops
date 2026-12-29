@@ -1644,7 +1644,8 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   // The top round leaves the magazine either way; only turn-based play rolls for jams.
   const quality=consumeRoundQuality(slot);
   const worn=gunWear(source).jam;
-  if(!turnMode||!quality&&!worn||state.reliableAmmo===true)return {quality,jammed:false};
+  // The first round of a full magazine is fed by hand: it always goes off.
+  if(!turnMode||!quality&&!worn||state.reliableAmmo===true||source.loadout.magazine>=activeWeapon(source.loadout).capacity)return {quality,jammed:false};
   if(!Number.isSafeInteger(state.combatRollSeed))state.combatRollSeed=Math.floor(Math.random()*4294967296);
   const ordinal=Number.isSafeInteger(state.roundsChambered)?state.roundsChambered:0;state.roundsChambered=ordinal+1;
   if(!jamOccurs(quality,state.combatRollSeed,ordinal,worn))return {quality,jammed:false};

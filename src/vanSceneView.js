@@ -20,7 +20,11 @@ export function playVanScene(scene,{audio=null,output=null,leaving=false,still=f
   if(scene.place||scene.time){const where=document.createElement('p');where.className='van-where';const city=document.createElement('strong'),clock=document.createElement('time');city.textContent=scene.place??'';clock.textContent=scene.time??'';where.append(city,clock);copy.append(where);}
   const line=document.createElement('p');line.className='van-line';if(scene.speaker){const who=document.createElement('b');who.textContent=scene.speaker;line.append(who,'«'+scene.line+'»');}else line.textContent=scene.line;
   copy.append(line);host.append(picture,rain,copy);document.body.append(host);
-  let over=false;const timer=setTimeout(()=>end(),leaving?LEAVE:HOLD);
+  let over=false,timer=setTimeout(()=>end(),12000);
+  // The clock runs from the moment the picture is on screen: a busy computer
+  // still builds the field behind it, and nobody should miss the scene.
+  const seen=()=>requestAnimationFrame(()=>requestAnimationFrame(()=>{if(over)return;clearTimeout(timer);timer=setTimeout(()=>end(),leaving?LEAVE:HOLD);}));
+  Promise.race([Promise.resolve(picture.decode?.()).catch(()=>{}),new Promise(r=>setTimeout(r,2500))]).then(seen);
   const end=()=>{if(over)return;over=true;clearTimeout(timer);removeEventListener('keydown',key,true);current=null;host.dataset.out='true';host.style.pointerEvents='none';setTimeout(()=>host.remove(),still?0:420);done(true);};
   const key=e=>{if(['Shift','Control','Alt','Meta'].includes(e.key))return;e.preventDefault();e.stopImmediatePropagation();end();};
   current=end;host.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();});host.addEventListener('click',e=>{e.stopPropagation();end();});addEventListener('keydown',key,true);

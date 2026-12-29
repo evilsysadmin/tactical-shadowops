@@ -169,3 +169,9 @@ Record the authored artistic brief **before** requesting generation. Record the 
 - Context: `art/map/world-v1.webp`, 1400×959, and `art/map/home-v1.webp`, 900×543, the two sheets of the contracts desk.
 - Geography: Natural Earth 1:50m land, lakes and land borders (public domain), Miller projection, drawn with Pillow. The bounds in `src/worldMap.js` must match the drawing.
 - Paper: local ComfyUI, `sd_xl_base_1.0.safetensors`, text-to-image, seeds 5 and 8, multiplied over the drawing.
+
+## 2026-12-29 — Eight regional handguns
+
+- Context: `art/weapons/generated/<id>.webp` and `art/weapons/rack/<id>-rack-v1.webp` for star-s, astra-cub, mab-d, beretta-70, zastava-70, ballester, llama-38 and taurus-82, and their cells in `art/enemies/held-weapons.webp`.
+- Generator: local ComfyUI, `sd_xl_base_1.0.safetensors`, image-to-image from flat silhouettes on a blue backdrop at denoise .58.
+- Outcome: served only from the bucket, like the previous handguns.

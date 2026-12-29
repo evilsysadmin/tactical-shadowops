@@ -12,6 +12,7 @@ const markings=Object.freeze({
 const brands=Object.freeze({service:'GLOCK',sidearm:'Beretta',kyonshang:'Raven Arms',glock17:'GLOCK',p226:'SIG SAUER',usp:'H&K',mp5:'H&K',p90:'FN',mp7:'H&K','veil-4':'H&K',
  'cobre-9':'Jennings','torque-38':'Rossi','rata-9':'CZ','star-bm':'Star','beretta-81':'Beretta','zabala-12':'Zabala',r870:'Remington',ak47:'Kaláshnikov','scar-l':'FN','five-seven':'FN',tt33:'Tula',makarov:'Izhevsk','beretta-950':'Beretta','baby-25':'Browning',ppk:'Walther','sw-10':'Smith & Wesson',detective:'Colt',cz82:'CZ',aps:'Tula',cz52:'CZ',ppsh:'Tula','ruger-57':'Ruger',ucp:'HK',cpw:'ST Kinetics',m4a1:'Colt',g36c:'HK',sks:'Tula',vz58:'CZ',spas12:'Franchi',
  'mustang-380':'Colt','bersa-380':'Bersa','beretta-84':'Beretta',m1911:'Colt',p220:'SIG SAUER',glock21:'GLOCK','python-357':'Colt',gp100:'Ruger','sw-19':'Smith & Wesson','sw-29':'Smith & Wesson',redhawk:'Ruger','deagle-44':'Magnum Research',p38:'Walther',luger:'Mauser',hipower:'Browning','mark-2':'Ruger',
+ 'star-s':'Star','astra-cub':'Astra','mab-d':'MAB','beretta-70':'Beretta','zastava-70':'Zastava','ballester':'Hafdasa','llama-38':'Llama','taurus-82':'Taurus',
  c96:'Mauser',webley:'Webley',saa:'Colt',fn1910:'FN','astra-600':'Astra','sw-36':'Smith & Wesson',glock19:'GLOCK',p320:'SIG SAUER',hk45:'HK',cz75:'CZ',p22:'Walther','lcp-380':'Ruger'});
 export const validMarkingVisibility=value=>['full','brand','none'].includes(value);
 // Make and model are plain to see on any weapon you hold, street iron

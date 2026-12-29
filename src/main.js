@@ -178,6 +178,8 @@ import {loadSquadArt,squadPose,squadWeapon,squadArtKey,portraitUrl} from './squa
 import {loadDirectionalWalk,directionalWalkPose} from './directionalWalk.js';
 import {loadDirectionalAim,directionalAimPose,weaponPoseClass} from './directionalAim.js';
 import {encounterTier,encounterSeed} from './encounterTier.js';
+import {jobSite} from './worldMap.js';
+import {withRegion} from './localGuns.js';
 import {drawCompanyPlate,drawCall} from './companyPlate.js';
 import './companyPlate.css';
 import {mountLoadingCurtains} from './loadingCurtain.js';
@@ -251,7 +253,7 @@ const sideJobAllowed=wallet=>{
 };
 const refreshPreparationCareer=m=>applyPreparationCareer(m,career,{campaignRecord,campaignStage,mercenaryWallet:sideJob?readEconomy(deploymentStorage()):null});
 // Reputation is read when the mission is built; a saved snapshot keeps its own guards.
-const missionEncounter=()=>{let wallet=null;try{wallet=readEconomy(deploymentStorage());}catch{}return {encounterTier:encounterTier({scenario:scenario.id,campaignStage,followup:followupId,sideJob,reputation:wallet?.mercenary?.reputation??0}),encounterSeed:encounterSeed(scenario.id,opCode,wallet?.issued??0),civilians:campaignStage===null&&!followupId?siteCivilians(scenario.id,{carrier:sideJob?.intelCarrier===true,seed:encounterSeed(scenario.id,opCode,wallet?.issued??0)}):[]};};
+const missionEncounter=()=>{let wallet=null;try{wallet=readEconomy(deploymentStorage());}catch{}const local=tier=>campaignStage===null&&!followupId?withRegion(tier,jobSite(sideJob??{scenario:scenario.id})):tier;return {encounterTier:local(encounterTier({scenario:scenario.id,campaignStage,followup:followupId,sideJob,reputation:wallet?.mercenary?.reputation??0})),encounterSeed:encounterSeed(scenario.id,opCode,wallet?.issued??0),civilians:campaignStage===null&&!followupId?siteCivilians(scenario.id,{carrier:sideJob?.intelCarrier===true,seed:encounterSeed(scenario.id,opCode,wallet?.issued??0)}):[]};};
 // Contacts' tips count on any job at that place, never inside the campaign.
 const missionHeists=wallet=>campaignStage===null&&!followupId?heistsAt(wallet,scenario.id):[];
 const heistMark=g=>{const st=heistStatus(g,squadObservesGuard(sim,g));return st&&brokerById(g.heist.broker).name+' · '+weaponDefinition(g.heist.model).name+' · '+HEIST_LABELS[st];};

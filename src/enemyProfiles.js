@@ -1,5 +1,6 @@
 import {weaponDefinition} from './loadout.js';
 import {armorFor} from './armor.js';
+import {LOCAL_CHANCE,REGIONS,regionOf,withoutRegion} from './localGuns.js';
 import {rollRank} from './enemyRanks.js';
 // Fictional RPG archetypes. Level describes the encounter profile, not
 // a player XP level. These attributes are metadata until wired to the engine.
@@ -49,7 +50,7 @@ const IRREGULARS=Object.freeze(['militia','zealot']);
 export const ENCOUNTER_TIERS=Object.freeze(['street','professional',...Object.keys(CREWS)]);
 // A ':budget' tier is the same posts with the cheapest guns of their employer.
 const BUDGET=/:budget$/;
-export const validEncounterTier=tier=>typeof tier==='string'&&ENCOUNTER_TIERS.includes(tier.replace(BUDGET,''));
+export const validEncounterTier=tier=>typeof tier==='string'&&ENCOUNTER_TIERS.includes(withoutRegion(tier).replace(BUDGET,''));
 export const BUDGET_WEAPONS=Object.freeze({pistols:Object.freeze(['makarov','star-bm','sidearm','glock17']),long:Object.freeze(['uzi','rata-9'])});
 export const BUDGET_CONDITION=Object.freeze({min:22,max:55});
 export const BOSS_PRIZES=Object.freeze(['beretta-81','tt33','makarov']);
@@ -145,15 +146,28 @@ function createCrewProfile(crew,index,reinforced,seed){
 }
 // A seeded encounter also decides how good each individual is. The tactical
 // detail is picked people: few of them are new to the job.
+const rearm=(made,model,condition,extra={})=>{
+ const old=made.inventory.equipment.find(e=>e.group==='weapons'),slots={...made.bodySlots.equipment},place=slots['weapons:'+old.id];delete slots['weapons:'+old.id];slots['weapons:'+model]=place;
+ return {...made,bodySlots:{...made.bodySlots,equipment:slots},inventory:{...made.inventory,equipment:made.inventory.equipment.map(e=>e===old?{...e,id:model}:e),weaponConditions:{[model]:[condition]},roundsCaliber:weaponDefinition(model).caliber,...extra}};
+};
 function underArmed(made,index,seed){
  const old=made.inventory.equipment.find(e=>e.group==='weapons');
- const pool=weaponDefinition(old.id).category==='pistols'?BUDGET_WEAPONS.pistols:BUDGET_WEAPONS.long,model=pool[streetDraw(seed,index,4)%pool.length];
- const slots={...made.bodySlots.equipment},place=slots['weapons:'+old.id];delete slots['weapons:'+old.id];slots['weapons:'+model]=place;
- return {...made,bodySlots:{...made.bodySlots,equipment:slots},inventory:{...made.inventory,equipment:made.inventory.equipment.map(e=>e===old?{...e,id:model}:e),weaponConditions:{[model]:[inBand(BUDGET_CONDITION,streetDraw(seed,index,0))]},roundsCaliber:weaponDefinition(model).caliber,roundsQuality:'surplus'}};
+ const pool=weaponDefinition(old.id).category==='pistols'?BUDGET_WEAPONS.pistols:BUDGET_WEAPONS.long;
+ return rearm(made,pool[streetDraw(seed,index,4)%pool.length],inBand(BUDGET_CONDITION,streetDraw(seed,index,0)),{roundsQuality:'surplus'});
+}
+// The gun of the country, in the same state as the one it replaces. A boss
+// keeps his prize, and well paid people keep what they were issued.
+function localArmed(made,index,seed,name,budget){
+ const old=made.inventory.equipment.find(e=>e.group==='weapons'),id=made.profile.id,street=isUnderworld(id);
+ if(!old||weaponDefinition(old.id).category!=='pistols'||!(street||id==='private-guard'||budget)||id==='lieutenant'&&streetLieutenantArmed(index,seed))return made;
+ if(streetDraw(seed,index,40)%LOCAL_CHANCE.draws>=LOCAL_CHANCE.hits)return made;
+ const pool=REGIONS[name][street?'street':'guard'],model=pool[streetDraw(seed,index,41)%pool.length];
+ return model===old.id?made:rearm(made,model,made.inventory.weaponConditions[old.id][0]);
 }
 export function createEnemyProfile(index,request={}){
- const budget=BUDGET.test(request.tier??''),options=budget?{...request,tier:request.tier.replace(BUDGET,'')}:request;
- const seed=options.seed??0,built=buildEnemyProfile(index,options),made=built&&budget?underArmed(built,index,seed):built;
+ const region=regionOf(request.tier),named=region?{...request,tier:withoutRegion(request.tier)}:request;
+ const budget=BUDGET.test(named.tier??''),options=budget?{...named,tier:named.tier.replace(BUDGET,'')}:named;
+ const seed=options.seed??0,built=buildEnemyProfile(index,options),issued=built&&budget?underArmed(built,index,seed):built,made=issued&&region&&seed?localArmed(issued,index,seed,region,budget):issued;
  return made&&seed?{...made,...(armorFor(made.profile.id)?{armor:armorFor(made.profile.id)}:{}),...rollRank((options.tier??'professional')==='professional'?{...made.profile,level:Math.max(3,made.profile.level)}:made.profile,salt=>streetDraw(seed,index,20+salt))}:made;
 }
 function buildEnemyProfile(index,{role='baseline',tier='professional',seed=0}={}){

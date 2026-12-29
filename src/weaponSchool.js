@@ -2,7 +2,7 @@
 // modern one is better out of the box and wants looking after.
 // Fictional game balance, not gunsmithing.
 const IRON=new Set(['kyonshang','cobre-9','torque-38','rata-9','star-bm','beretta-81','zabala-12','tt33','makarov','beretta-950','baby-25','ppk','sw-10','detective','cz82','aps','cz52','ppsh','ak47','sks','vz58','uzi','r870',
- 'mustang-380','bersa-380','mark-2','webley','fn1910','sw-36','m1911','p38','luger','hipower','astra-600','c96','saa','python-357','sw-19','sw-29','redhawk']);
+ 'mustang-380','bersa-380','mark-2','webley','fn1910','sw-36','m1911','p38','luger','hipower','astra-600','c96','saa','python-357','sw-19','sw-29','redhawk','star-s','astra-cub','mab-d','beretta-70','zastava-70','ballester','llama-38','taurus-82']);
 export const isIron=model=>IRON.has(model);
 export const SCHOOLS=Object.freeze({
  iron:Object.freeze({id:'iron',label:'Hierro',note:'Aguanta sucia, se gasta poco y admite trabajos de taller',shotsPerPoint:12}),

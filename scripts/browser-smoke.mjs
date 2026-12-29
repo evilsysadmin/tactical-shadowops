@@ -76,7 +76,7 @@ function reportArtworkFailure(request){
  console.log('Unexpected WebP request failure:',url,error);
 }
 const selectedShard=process.env.TACTICAL_BROWSER_SHARD??'all';
-const shards=['field','stock','scenarios'];
+const shards=['field','maps','stock','scenarios','contracts'];
 if(selectedShard!=='all'&&!shards.includes(selectedShard))throw Error('Unknown TACTICAL_BROWSER_SHARD: '+selectedShard);
 const runShard=name=>selectedShard==='all'||selectedShard===name;
 const shardStarted=Date.now();
@@ -1589,6 +1589,16 @@ try{
  await page.locator('#mission-briefing').waitFor({state:'visible',timeout:60000});
  assert.match(await page.locator('#briefing-campaign').textContent(),/Etapa 2\/3/);
  await page.setViewportSize(campaignViewport);
+ // A fresh context isolates stock purchases from the earlier weapon wallet assertions.
+ // Release the completed desktop WebGL scene before opening another context.
+ await page.close();
+  if(assetState!=='premium'){console.warn('::warning::Live R2 artwork unavailable; see HTTP/CORS diagnostics. Deterministic premium and outage tests remain mandatory.');if(process.env.REQUIRE_LIVE_SPRITES==='1')assert.equal(assetState,'premium');}
+  console.log('TACTICAL_BROWSER_SHARD_PASSED field');
+ }
+ if(runShard('maps')){
+ // Generated maps open, deploy and resume; nothing here needs an earlier page.
+ const page=await fullHudPage({viewport:{width:1280,height:1000}});
+ page.on('pageerror',e=>errors.push(e.message));
  await page.goto(url+'/?scenario=facility-v1-42',{waitUntil:'domcontentloaded'});
  await page.waitForFunction(()=>document.querySelector('#game')?.dataset.scenario==='facility-v1-42'&&document.querySelector('#game').dataset.fittedFurniture==='5');
  assert.ok(await page.locator('#select-facility').isVisible());assert.ok(await page.locator('#select-new-facility').isVisible());
@@ -1640,11 +1650,8 @@ try{
  assert.ok(await page.locator('#game canvas').evaluate(c=>c.width>=32*48&&c.height>=23*48));
  await page.reload({waitUntil:'domcontentloaded'});await page.locator('#pause').waitFor({state:'visible',timeout:20000});
  assert.equal((await launchOf(page)).get('scenario'),'datacenter-proc-v1-42');assert.equal(await page.locator('#deploy-squad').isVisible(),false);
- // A fresh context isolates stock purchases from the earlier weapon wallet assertions.
- // Release the completed desktop WebGL scene before opening another context.
  await page.close();
-  if(assetState!=='premium'){console.warn('::warning::Live R2 artwork unavailable; see HTTP/CORS diagnostics. Deterministic premium and outage tests remain mandatory.');if(process.env.REQUIRE_LIVE_SPRITES==='1')assert.equal(assetState,'premium');}
-  console.log('TACTICAL_BROWSER_SHARD_PASSED field');
+  console.log('TACTICAL_BROWSER_SHARD_PASSED maps');
  }
  if(runShard('stock')){
  const stockPage=await fullHudPage({viewport:{width:390,height:844}});
@@ -3182,6 +3189,9 @@ try{
   assert.equal(remaining.weaponInstances.items.length,23,'changing the display never changes inventory');
  }finally{await rackPageSmoke.close();}
 
+  console.log('TACTICAL_BROWSER_SHARD_PASSED scenarios');
+ }
+ if(runShard('contracts')){
  // Paid jobs: exercise the production Nexo -> briefing -> deployment -> reload -> abort path.
  const patronPage=await fullHudPage({viewport:{width:1280,height:900}});
  try{
@@ -3750,7 +3760,7 @@ try{
   await docksPage.locator('#abort-mission').waitFor({state:'visible'});
  }finally{await docksPage.close();}
  await assertStagingAccountBrowser(browser);
-  console.log('TACTICAL_BROWSER_SHARD_PASSED scenarios');
+  console.log('TACTICAL_BROWSER_SHARD_PASSED contracts');
  }
  assert.deepEqual(errors,[]);
  if(selectedShard==='all')console.log('Browser smoke passed: render, canvas selection, camera, pause, restart, mobile layout');

@@ -15,7 +15,7 @@
  #fixer-market[open] :is(#market-list .armory-item,.market-stock-item):not([hidden]){display:flex!important;flex-direction:column!important;gap:3px!important;min-width:0!important;min-height:0!important;margin:0!important;padding:6px 7px!important;}
  #fixer-market[open] :is(#market-list .armory-item,.market-stock-item)>*{width:auto!important;max-width:100%!important;margin:0!important;}
  #fixer-market[open] #market-list .armory-identity,#fixer-market[open] .market-stock-item :is(.nexo-supply-quality,.accessory-effect-note){display:none!important;}
- #fixer-market[open] :is(#market-list .fixer-item-head,.market-stock-item>) strong{overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;font-size:.86rem!important;}
+ #fixer-market[open] #market-list .fixer-item-head strong{overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;font-size:.86rem!important;}
  #fixer-market[open] #market-list .fixer-item-head{display:block!important;min-height:0!important;padding:0!important;}
  #fixer-market[open] :is(#market-list,.market-stock-list) .weapon-family-art{align-self:center!important;width:100%!important;height:62px!important;min-height:0!important;}
  #fixer-market[open] :is(#market-list,.market-stock-list) .weapon-art-viewport{height:60px!important;min-height:0!important;}

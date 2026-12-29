@@ -157,3 +157,9 @@ Record the authored artistic brief **before** requesting generation. Record the 
 - Context: `art/gear/kit-v1.webp`, 768×512, three by two cells of 256 px: backpack, vest, belt, trouser pockets, crate. `art/gear/tarp-v1.webp`, 1280×768, the cloth behind the field inventory.
 - Generator: local ComfyUI, `sd_xl_base_1.0.safetensors`, text-to-image, seeds 3, 19 and 51, best of three; the kit on a blue backdrop, cut by colour.
 - Outcome: the packs replace the line icons in the field inventory; the tarp is cropped and darkened.
+
+## 2026-12-29 — Rivals at full length
+
+- Context: `art/enemies/<key>_figure.webp`, nineteen street, private and military looks, 400×700, for the body search.
+- Generator: local ComfyUI, `sd_xl_base_1.0.safetensors`, text-to-image at 832×1216, 32 steps, seeds 11 and 23, best of two; the clothes follow each look on the field.
+- Outcome: cut by filling the plain studio from the edges. Replaces one generic body per kind of rival.

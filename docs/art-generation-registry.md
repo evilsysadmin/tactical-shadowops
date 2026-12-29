@@ -212,3 +212,11 @@ Record the authored artistic brief **before** requesting generation. Record the 
 
 - SDXL base 1.0 (local ComfyUI), 1216 × 832, seed 3, 34 steps, cfg 6.5, dpmpp_2m karras.
 - Top-down table with a blank sheet, keys, coins and coffee under a lamp; the sheet is brightened 40 % so the bill can be read on it. All text is drawn by the page.
+
+## 2026-12-29 — Police of six more towns
+
+- Looks: `police_civil` (Marbella), `police_swiss` (Basilea), `police_lux` (Luxemburgo), `police_turk` (Estambul), `police_met` (Londres), `police_thai` (Bangkok).
+- Assets: `public/art/enemies/<look>_{motion,idle_8,figure,down}.webp`.
+- Tool: SDXL base 1.0 on a local ComfyUI with the shared rig and depth ControlNet (`scripts/crew-rig`); figures text to image, seed 31; fallen drawings image to image, denoise 0.6, seed 7.
+- Local edits: only the front person of plates with several is kept; backdrops removed locally. Emblems are invented and copy no real badge.
+- `public/art/brokers/{maureen,lek}.webp`, `public/art/motel/{london,bangkok}-v1.webp`, `public/art/cities/{london,bangkok}-v1.webp`: SDXL base 1.0 text to image, seed 42 (brokers, London room) or 11 (the rest), 32 steps, CFG 6.5, same crops as the earlier towns. Fictional people.

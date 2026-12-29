@@ -10,6 +10,7 @@ const PLACES=Object.freeze({
  'desert-town-v1':at('Norte de Irak',43.1,36.3),'mountain-fort-v1':at('Afganistán',69.2,35.3),'sahel-mine-v1':at('Sahel',0,17.5)
 });
 const JOBS=Object.freeze({'odd-docks':HOME,'odd-stall':HOME,'iris-warehouse-rescue':at('Nápoles',14.25,40.85),'cipher-lab-audit':at('Nápoles',14.25,40.85),
+ 'cipher-bank-intel':at('Londres',-.12,51.5),'cipher-hotel-recon':at('Bangkok',100.5,13.75),
  'mantis-brute-mall':HOME,'mantis-bank-ledger':HOME,'iris-consulate-archive':at('Marsella',5.37,43.3)});
 export const jobSite=job=>(job&&(JOBS[job.id]??PLACES[job.scenario]))??null;
 // While all the work is within a night's drive the table shows Europe alone.

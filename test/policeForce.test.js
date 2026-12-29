@@ -8,9 +8,10 @@ import {policeResponse} from '../src/police.js';
 import {jobSite} from '../src/worldMap.js';
 test('each town sends its own police, and anywhere else sends the usual one',()=>{
  assert.match(forceOf('Barcelona').name,/Mossos/);assert.match(forceOf('Marsella').name,/Gendarmerie/);assert.match(forceOf('Nápoles').name,/Carabinieri/);
- for(const odd of ['Basilea',undefined,null,'constructor'])assert.equal(forceOf(odd).short,'POLICÍA');
+ for(const odd of ['Belgrado',undefined,null,'constructor'])assert.equal(forceOf(odd).short,'POLICÍA');
  setPoliceForce('Perpiñán');assert.ok(crewArtKeys('police').includes('police_gendarme'));setPoliceForce(null);assert.deepEqual(crewArtKeys('police'),[...policeForce().looks]);assert.ok(crewArtKeys('police').includes('police_officer'));
 });
+test('no lawful job is answered by a nameless force',()=>{for(const j of SIDE_JOBS)if(policeResponse(j.scenario))assert.notEqual(forceOf(jobSite(j).city),forceOf(null),j.id);});
 test('every uniform has its whole set of drawings',()=>{
  const keys=new Set(crewIdleTargets().map(t=>t.key));
  for(const look of POLICE_LOOKS){for(const part of ['','_motion','_down'])assert.ok(keys.has(look+part),look+part);

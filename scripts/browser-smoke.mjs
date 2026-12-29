@@ -1599,6 +1599,8 @@ try{
  // Generated maps open, deploy and resume; nothing here needs an earlier page.
  const page=await fullHudPage({viewport:{width:1280,height:1000}});
  page.on('pageerror',e=>errors.push(e.message));
+ // Laboratories open their doors to a crew with a name.
+ await page.addInitScript(()=>{const key='tactical-shadowops:economy:v1';if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify({version:1,starterWalletRepaired:true,balance:100,issued:0,settled:0,mercenary:{reputation:40}}));});
  await page.goto(url+'/?scenario=facility-v1-42',{waitUntil:'domcontentloaded'});
  await page.waitForFunction(()=>document.querySelector('#game')?.dataset.scenario==='facility-v1-42'&&document.querySelector('#game').dataset.fittedFurniture==='5');
  assert.ok(await page.locator('#select-facility').isVisible());assert.ok(await page.locator('#select-new-facility').isVisible());

@@ -1,3 +1,4 @@
+import {lessonShare} from './lessons.js';
 import {operativeCallsign} from './campaignIdentity.js';
 import {normalizeCompanions,recordSharedOperation} from './companionHistory.js';
 import {serviceIdentity} from './operativeIdentity.js';
@@ -69,7 +70,7 @@ export function rankFor(xp){
 
 // Itemized experience for one operative. Only rewards outcomes that actually
 // happened: failed operations still credit deployment and real neutralizations.
-export function missionExperience(state,index,report){
+export function missionExperience(state,index,report,rankIndex=0){
  const a=state.agents[index];if(!a||!report)return null;
  const items=[['deployment',XP.deployment]];
  if(report.success&&a.hp>0)items.push(['success',XP.success]);
@@ -79,7 +80,9 @@ export function missionExperience(state,index,report){
  const hacks=a.record?.hacks||0;if(hacks>0)items.push(['hack',XP.hack*hacks]);
  if(report.success&&state.carrier===index)items.push(['carrier',XP.carrier]);
  if(report.intelSecured)items.push(['intel',XP.intel]);
- return {items,total:items.reduce((s,[,v])=>s+v,0)};
+ const share=lessonShare(rankIndex,state.guards),full=items.reduce((s,[,v])=>s+v,0),total=Math.floor(full*share);
+ if(total<full)items.push(['routine',total-full]);
+ return {items,total,share};
 }
 
 function sanitize(entry){
@@ -120,7 +123,7 @@ export function applyMission(career,state,report,operation){
  if(identities.some(id=>!id)||new Set(identities).size!==identities.length)return {career,gains:[]};
  const next={...career},gains=[];
  state.agents.forEach((a,i)=>{
-  const id=identities[i],before=operativeCareer(career,id),xp=missionExperience(state,i,report),r=a.record||{};
+  const id=identities[i],before=operativeCareer(career,id),xp=missionExperience(state,i,report,rankFor(before.xp).index),r=a.record||{};
   const after={...before,missions:before.missions+1,successes:before.successes+(report.success?1:0),clean:before.clean+(report.success&&report.clean?1:0),ghostExtractions:before.ghostExtractions+(report.success&&report.ghost===true?1:0),xp:before.xp+xp.total};
   if(!report.success&&report.aborted===true){after.withdrawals++;if(a.hp<=0)after.withdrawalCasualties++;}
   const difficulty=knownDifficulty(state.difficulty);
@@ -144,7 +147,7 @@ export function applyMission(career,state,report,operation){
   if(typeof operation==='string'&&operation.trim()){
    after.journal=cleanJournal([{operation,mode:state.mode,mission:after.missions,success:report.success,clean:report.clean,xp:xp.total,rank:to.name,promoted:to.index>from.index,decorations:decorations.map(d=>d.id),standingExtraction:report.success&&a.hp>0&&!a.downed,difficulty,...(!report.success&&report.aborted===true?{aborted:true,casualty:a.hp<=0}:{})},...before.journal]);
   }
-  gains.push({name:operativeCallsign(a),xp:xp.total,items:xp.items,total:after.xp,rank:to.name,promoted:to.index>from.index,skills:newSkills,improved,unlocked,decorations});
+  gains.push({name:operativeCallsign(a),xp:xp.total,share:xp.share,items:xp.items,total:after.xp,rank:to.name,promoted:to.index>from.index,skills:newSkills,improved,unlocked,decorations});
  });
  return {career:next,gains};
 }

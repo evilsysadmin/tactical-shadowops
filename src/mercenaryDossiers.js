@@ -47,9 +47,10 @@ export function clientRecentWork(wallet,client){
 // durable closure can announce an outcome or newly available work.
 export function contractOutcomeTransmission(before,result,id,run){
  if(!id||!result?.accepted||!Number.isSafeInteger(run)||run<1)return null;
- const closure=sideJobClosure(result.record,id);
+ // Small change never closes, so its outcome is read from the last entry with that client.
+ const small=SIDE_JOBS.find(job=>job.id===id&&job.odd),closure=small?clientHistory(result.record,small.client)?.recent.find(entry=>entry.id===id&&entry.run===run):sideJobClosure(result.record,id);
  if(!closure||closure.run!==run||sideJobClosure(before,id))return null;
- const previous=new Set(sideJobOffers(before).map(job=>job.id));
+ const previous=new Set([...sideJobOffers(before),...SIDE_JOBS.filter(job=>job.odd)].map(job=>job.id));
  const newJobs=deskJobs(result.record).filter(job=>!previous.has(job.id));
  const fallout=disputedPatronFallout(result.record);
  const newFallout=fallout?.triggered&&fallout.triggerRun===run&&!disputedPatronFallout(before)?.triggered;

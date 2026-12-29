@@ -69,3 +69,4 @@
  #report .report-actions #report-missions,#report .report-actions #report-campaign-next{background:linear-gradient(#96301a,#7c2412);color:#fff1d6;}
  #report .report-actions button:is(:hover,:focus-visible){filter:brightness(1.18);}
 }
+#report #report-ghost-remark{margin:8px 0;padding:8px 14px;border-left:3px solid #a32c17;background:#fff5;color:#2a2340;font:400 1.08rem/1.35 'Depot Marker','Comic Sans MS',cursive;transform:rotate(-.6deg);}#report #report-ghost-remark strong{display:block;color:#8c2a16;font:600 .74rem/1.4 system-ui,sans-serif;letter-spacing:.04em;}

@@ -6,6 +6,7 @@ import {BOARD,HOME,SHEETS,jobSite,pinBoard,sheetOrigin} from './worldMap.js';
 // The contracts desk: every folder lies in sight, one of them is open.
 // Presentation only; each dossier keeps its own launch and payment controls.
 export function jobKind(job){
+ if(job?.odd)return 'Cuatro perras';
  if(job?.combat)return 'Zona de combate';
  if(job?.siege)return 'Aguantar una sala';
  if(job?.rescue)return 'Rescate';
@@ -33,15 +34,14 @@ export function mountJobDesk(list,{selected=null,jobs=[],onShow=()=>{},onHide=()
  const shelf=make('nav','job-folders'),pile=make('div','job-pile'),archive=make('details','job-archive'),old=make('div','job-pile');
  shelf.setAttribute('aria-label','Expedientes sobre la mesa');
  const folders=files.map((file,i)=>{
-  const job=jobs.find(j=>j.id===file.dataset.sideJob),b=make('button','job-folder'),copy=make('span','job-folder-copy');
+  const job=jobs.find(j=>j.id===file.dataset.sideJob),b=make('button','job-folder'),peek=make('span','job-peek'),copy=make('span','job-folder-copy');
   b.type='button';b.dataset.fileKey=keys[i];b.dataset.kind=file.dataset.nexoDossier.split(':')[0];
   copy.append(make('strong','',text(file,':scope > strong')||'Expediente'));
   copy.append(make('small','',job?jobKind(job)+' · '+jobPlace(job):file.dataset.closedJob?(file.dataset.closedOutcome==='success'?'Cumplido':'Fallido'):file.dataset.withdrawnJob?'Oferta retirada':file.dataset.nexoDossier==='main'?'Trama principal':'Pendiente'));
-  if(job)b.append(createClientPortrait(job.client,doc));
+  if(job)peek.append(createClientPortrait(job.client,doc));
   // The open file has the place photographed on top.
   const place=job&&!file.querySelector('.site-photo')?sitePhoto(job.scenario,doc):null;if(place){const shot=make('figure','job-site');shot.append(place,make('figcaption','',jobPlace(job)+(jobSite(job)?' · '+jobSite(job).city:'')));file.prepend(shot);}
-  const site=jobSite(job);if(site)copy.append(make('span','job-city',site.city));
-  b.append(copy);if(job)b.append(make('b','job-folder-pay',job.pay+' €'));
+  peek.append(copy);if(job)peek.append(make('b','job-folder-pay',job.pay+' €'));b.append(peek);
   b.onclick=()=>show(i);(past(file)?old:pile).append(b);return b;
  });
  const lines=pinJobs();
@@ -67,13 +67,21 @@ export function mountJobDesk(list,{selected=null,jobs=[],onShow=()=>{},onHide=()
   const svg=doc.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 '+width+' '+height);
   const draw=(tag,cls,attrs)=>{const n=doc.createElementNS('http://www.w3.org/2000/svg',tag);n.setAttribute('class',cls);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);svg.append(n);return n;};
   if(inset){const o=sheetOrigin();draw('path','job-origin',{d:'M'+o.x+' '+o.y+'h'+o.w+'v'+o.h+'h'+-o.w+'zM'+o.x+' '+(o.y+o.h)+'L'+inset.x+' '+inset.y+'M'+(o.x+o.w)+' '+(o.y+o.h)+'L'+(inset.x+inset.w)+' '+inset.y});}
+  const pin=(p,i)=>{
+   const dot=draw('circle','job-pin',{cx:p.x,cy:p.y,r:5.5});dot.onclick=()=>show(i);
+   dot.onpointerenter=()=>{folders[i].dataset.peek='true';};dot.onpointerleave=()=>{delete folders[i].dataset.peek;};return dot;
+  };
   const marks=new Map(pins.map((p,n)=>{
-   const from=home[p.sheet],i=placed[n].i;folders[i].dataset.pinned='true';folders[i].style.setProperty('--x',pct(p.note.x/width));folders[i].style.setProperty('--y',(p.note.y/width*100).toFixed(2)+'cqw');
+   const from=home[p.sheet],{i,site}=placed[n];folders[i].dataset.pinned='true';
+   // On the map only the town is written; the rest is told on a closer look.
+   const twin=placed.slice(0,n).filter(o=>o.site.city===site.city).length;folders[i].prepend(make('span','job-city',site.city+(twin?' '+(twin+1):'')));
+   folders[i].setAttribute('aria-label',[site.city,text(folders[i],'strong'),text(folders[i],'small'),text(folders[i],'.job-folder-pay')].join(' · '));
+   folders[i].dataset.side=(p.note.y<height*.36?'under':'over')+' '+(p.note.x<width*.2?'right':p.note.x>width*.8?'left':'mid');folders[i].style.setProperty('--x',pct(p.note.x/width));folders[i].style.setProperty('--y',(p.note.y/width*100).toFixed(2)+'cqw');
    const bend=Math.min(60,Math.hypot(p.x-from.x,p.y-from.y)*.22);
-   return [i,[draw('path','job-route',{d:'M'+from.x+' '+from.y+'Q'+(from.x+p.x)/2+' '+((from.y+p.y)/2-bend)+' '+p.x+' '+p.y}),draw('line','job-string',{x1:p.note.x,y1:p.note.y,x2:p.x,y2:p.y}),draw('circle','job-pin',{cx:p.x,cy:p.y,r:4})]];
+   return [i,[draw('path','job-route',{d:'M'+from.x+' '+from.y+'Q'+(from.x+p.x)/2+' '+((from.y+p.y)/2-bend)+' '+p.x+' '+p.y}),draw('line','job-string',{x1:p.note.x,y1:p.note.y,x2:p.x,y2:p.y}),pin(p,i),draw('circle','job-pin-shine',{cx:p.x-1.6,cy:p.y-1.8,r:1.5})]];
   }));
   for(const name of sheets)draw('circle','job-home',{cx:home[name].x,cy:home[name].y,r:name===main?6:4});
-  const base=draw('text','job-home-name',{x:home[main].x+9,y:home[main].y+13});base.textContent=HOME.city;
+  const base=draw('text','job-home-name',{x:home[main].x+9,y:home[main].y+13});base.textContent=placed.some(p=>p.site.city===HOME.city)?'':HOME.city;
   map.append(svg);pile.prepend(map);if(!placed.length)return null;
   return open=>marks.forEach((nodes,i)=>nodes.forEach(n=>n.classList.toggle('is-open',i===open)));
  }

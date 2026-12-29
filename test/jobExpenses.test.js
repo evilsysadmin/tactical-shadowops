@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {askedPay,owed} from './owed.js';
 import {SIDE_JOBS,bindSideJob,settleSideJob,sideJobQuote,normalizeMercenary} from '../src/mercenarySideJobs.js';
 import {MOST,carriedGuns,expenseItems,gunBribe,jobExpenses,jobRoute,normalizeExpenses} from '../src/jobExpenses.js';
 import {MOST_CUT} from '../src/currency.js';
@@ -30,15 +31,15 @@ test('the bill never eats the job, whatever is carried',()=>{
 });
 test('the bill is fixed on departure, survives a save and is only paid on success',()=>{
  const record={issued:0,settled:0,mercenary:{reputation:100}},bound=bindSideJob(record,{id:far.id,scenario:far.scenario},1,['mp5','sidearm']);assert.equal(bound.ok,true);
- const saved=JSON.parse(JSON.stringify(bound.state)),state=normalizeMercenary(saved,1,0),bill=jobExpenses(far,['mp5','sidearm']);assert.deepEqual(state.active.costs,{travel:bill.travel,palms:bill.palms,hiding:bill.hiding,cut:bill.cut});
+ const saved=JSON.parse(JSON.stringify(bound.state)),state=normalizeMercenary(saved,1,0),bill=jobExpenses(far,['mp5','sidearm'],{fee:askedPay(record,far)});assert.deepEqual(state.active.costs,{travel:bill.travel,palms:bill.palms,hiding:bill.hiding,cut:bill.cut});
  const report={success:true,funding:'salvage',clean:true,shots:0,intelSecured:true,computers:['computer-security'],computerIds:['computer-security']};
  const lost=settleSideJob({issued:1,settled:0,mercenary:state},1,{...report,success:false},{id:far.id,scenario:far.scenario});assert.equal(lost.payment.total,0);assert.deepEqual(lost.payment.items,[]);
  const near=job('rook-docks'),go=bindSideJob(record,{id:near.id,scenario:near.scenario},1,['sidearm']),won=settleSideJob({issued:1,settled:0,mercenary:go.state},1,report,{id:near.id,scenario:near.scenario});
- assert.equal(won.contractSuccess,true);assert.equal(won.payment.total,near.pay-jobExpenses(near).total);assert.ok(won.payment.items.some(i=>i.credits<0&&/Viaje/.test(i.label)));
+ assert.equal(won.contractSuccess,true);assert.equal(won.payment.total,owed(record,near,report));assert.ok(won.payment.items.some(i=>i.credits<0&&/Viaje/.test(i.label)));
 });
 test('a client who trusts the crew can pay for the trip, but not for hiding the guns',()=>{
  const base={issued:2,settled:2},fresh={...base,mercenary:{reputation:100}},known={...base,mercenary:{reputation:100,clients:{Cipher:{attempts:1,completed:1,recent:[]}}}};
- assert.equal(sideJobQuote(fresh,far.id,'travel'),null);assert.deepEqual(sideJobQuote(known,far.id,'travel'),{fee:far.pay,terms:'travel'});
+ assert.equal(sideJobQuote(fresh,far.id,'travel'),null);assert.deepEqual(sideJobQuote(known,far.id,'travel'),{fee:askedPay(known,far),terms:'travel'});
  const bill=jobExpenses(far,['mp5'],{terms:'travel'});assert.deepEqual([bill.travel,bill.palms],[0,0]);assert.ok(bill.hiding>0);
  assert.equal(sideJobQuote({...base,mercenary:{reputation:0,clients:{Rook:{attempts:1,completed:1,recent:[]}}}},'rook-warehouse','travel'),null);
 });

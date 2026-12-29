@@ -36,7 +36,7 @@ test('success opens better contracts, failure lowers reputation without pay',()=
  const s=storage();
  assert.equal(settle(s,deploy(s,rookie).id).accepted,true);
  assert.equal(readEconomy(s).mercenary.reputation,3);
- assert.deepEqual(sideJobOffers(readEconomy(s)).map(j=>j.id),[veteran.id]);
+ assert.deepEqual(sideJobOffers(readEconomy(s)).filter(j=>!j.odd).map(j=>j.id),[veteran.id]);
  assert.equal(deploy(s,rookie).accepted,false);
  const failed=settle(s,deploy(s,veteran).id,veteran,{success:false,funding:'salvage'});
  assert.equal(failed.payment.total,0);assert.equal(failed.record.mercenary.reputation,1);

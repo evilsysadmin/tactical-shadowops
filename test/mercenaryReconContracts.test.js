@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {owed} from './owed.js';
 import {jobExpenses} from '../src/jobExpenses.js';
 import {readEconomy,beginEconomyRunWithStock,settleEconomyRun} from '../src/economy.js';
 import {SIDE_JOBS,sideJobOffers} from '../src/mercenarySideJobs.js';
@@ -36,9 +37,9 @@ test('a noisy extraction with the data preserves loot but does not pay',()=>{
  assert.equal(result.record.mercenary.reputation,38);
 });
 test('clean extraction with the exact data pays once, even without neutralizations',()=>{
- const s=storage(),run=deploy(s),r=report([{id:job.requiresComputer.id,hacked:true}]);
+ const s=storage(),start=readEconomy(s),run=deploy(s),r=report([{id:job.requiresComputer.id,hacked:true}]);
  assert.equal(r.neutralized,0);
- assert.equal(settleEconomyRun(s,run.id,r,null,job).payment.total,1120-jobExpenses({id:'cipher-hotel-recon',scenario:'hotel-v1',pay:1120}).total);
+ assert.equal(settleEconomyRun(s,run.id,r,null,job).payment.total,owed(start,job,r));
  assert.equal(settleEconomyRun(s,run.id,r,null,job).accepted,false);
  assert.ok(!sideJobOffers(readEconomy(s)).some(j=>j.id===job.id));
  assert.equal(deploy(s).accepted,false);

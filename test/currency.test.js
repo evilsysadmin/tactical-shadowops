@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {askedPay} from './owed.js';
 import {CHANGERS,CUTS,MONEY,changerName,exchangeCut,foreignMoney,inTheirMoney} from '../src/currency.js';
 import {LOCAL_BROKERS} from '../src/localBrokers.js';
 import {SIDE_JOBS,bindSideJob,settleSideJob} from '../src/mercenarySideJobs.js';
@@ -22,6 +23,6 @@ test('the better they know you, the smaller the slice',()=>{
 test('no names before meeting them, and the slice is taken on payment',()=>{
  assert.equal(changerName(hold,{}),null);assert.equal(changerName(hold,{brokerTies:{goran:{trust:1}}}),'Goran');
  const record={issued:0,settled:0,mercenary:{reputation:100},brokerTies:{goran:{trust:3}}},bound=bindSideJob(record,{id:hold.id,scenario:hold.scenario},1,[]);
- assert.equal(bound.state.active.costs.cut,Math.floor(hold.pay*.1));
+ assert.equal(bound.state.active.costs.cut,Math.floor(askedPay(record,hold)*.1));
  const lost=settleSideJob({issued:1,settled:0,mercenary:bound.state},1,{success:false,funding:'salvage'},{id:hold.id,scenario:hold.scenario});assert.equal(lost.payment.total,0);
 });

@@ -207,3 +207,15 @@ Record the authored artistic brief **before** requesting generation. Record the 
 
 - Assets: `public/art/gear/{phone,watch,card}.webp`, 300 px, for the contacts who appraise them.
 - Tool: SDXL base 1.0 on a local ComfyUI, text to image, seed 42, 32 steps, CFG 6.5; backdrop removed locally. Card plates with marks resembling real brands were discarded.
+
+### `hideout/rent-table-v1.webp` (2026-12-29)
+
+- SDXL base 1.0 (local ComfyUI), 1216 × 832, seed 3, 34 steps, cfg 6.5, dpmpp_2m karras.
+- Top-down table with a blank sheet, keys, coins and coffee under a lamp; the sheet is brightened 40 % so the bill can be read on it. All text is drawn by the page.
+
+## 2026-12-29 — Police of six more towns
+
+- Looks: `police_civil` (Marbella), `police_swiss` (Basilea), `police_lux` (Luxemburgo), `police_turk` (Estambul), `police_met` (Londres), `police_thai` (Bangkok).
+- Assets: `public/art/enemies/<look>_{motion,idle_8,figure,down}.webp`.
+- Tool: SDXL base 1.0 on a local ComfyUI with the shared rig and depth ControlNet (`scripts/crew-rig`); figures text to image, seed 31; fallen drawings image to image, denoise 0.6, seed 7.
+- Local edits: only the front person of plates with several is kept; backdrops removed locally. Emblems are invented and copy no real badge.

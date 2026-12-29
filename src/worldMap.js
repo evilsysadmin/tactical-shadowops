@@ -9,7 +9,7 @@ const PLACES=Object.freeze({
  'mall-v1':at('Buenos Aires',-58.38,-34.6),'barracks-v1':at('Asunción',-57.6,-25.3),
  'desert-town-v1':at('Norte de Irak',43.1,36.3),'mountain-fort-v1':at('Afganistán',69.2,35.3),'sahel-mine-v1':at('Sahel',0,17.5)
 });
-const JOBS=Object.freeze({'iris-warehouse-rescue':at('Nápoles',14.25,40.85),'cipher-lab-audit':at('Nápoles',14.25,40.85),
+const JOBS=Object.freeze({'odd-docks':HOME,'odd-stall':HOME,'iris-warehouse-rescue':at('Nápoles',14.25,40.85),'cipher-lab-audit':at('Nápoles',14.25,40.85),
  'cipher-bank-intel':at('Londres',-.12,51.5),'cipher-hotel-recon':at('Bangkok',100.5,13.75),
  'mantis-brute-mall':HOME,'mantis-bank-ledger':HOME,'iris-consulate-archive':at('Marsella',5.37,43.3)});
 export const jobSite=job=>(job&&(JOBS[job.id]??PLACES[job.scenario]))??null;
@@ -31,10 +31,10 @@ export const sheetFor=site=>within(site,'home')?'home':'world';
 export const sheetsFor=sites=>sites.every(site=>within(site,'europe'))?['europe']:['world','home'];
 // Each note takes the free spot nearest to its pin, so every one can be read.
 // Everything here is in pixels of a board of the given size.
-export function spreadNotes(points,{width,height,note={w:146,h:45},gap=3,lift=34,keep=[]}){
+export function spreadNotes(points,{width,height,note={w:96,h:23},gap=2,lift=18,keep=[]}){
  const {w,h}=note,taken=[],hits=(x,y,r)=>x-w/2<r.x+r.w&&x+w/2>r.x&&y-h/2<r.y+r.h&&y+h/2>r.y;
  // A note may not cover any pin, its own included.
- const pins=points.map(p=>({x:p.x-5,y:p.y-5,w:10,h:10}));
+ const pins=points.map(p=>({x:p.x-8,y:p.y-8,w:16,h:16}));
  return points.map(p=>{
   let best=null;
   for(let y=h/2;y<=height-h/2;y+=4)for(let x=w/2;x<=width-w/2;x+=4){

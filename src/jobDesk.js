@@ -2,7 +2,7 @@ import {assetUrl} from './assetUrl.js';
 import {scenarioById} from './scenarios.js';
 import {sitePhoto} from './siteArt.js';
 import {createClientPortrait} from './clientPortraits.js';
-import {BOARD,HOME,SHEETS,jobSite,pinBoard} from './worldMap.js';
+import {BOARD,HOME,SHEETS,jobSite,pinBoard,sheetOrigin} from './worldMap.js';
 // The contracts desk: every folder lies in sight, one of them is open.
 // Presentation only; each dossier keeps its own launch and payment controls.
 export function jobKind(job){
@@ -62,17 +62,18 @@ export function mountJobDesk(list,{selected=null,jobs=[],onShow=()=>{},onHide=()
  // pin. Everywhere else the drawing is hidden and they stay a row of folders.
  function pinJobs(){
   const placed=files.map((file,i)=>({i,site:past(file)?null:jobSite(jobs.find(j=>j.id===file.dataset.sideJob))})).filter(p=>p.site);
-  const map=make('div','job-map'),{home,pins}=pinBoard(placed.map(p=>p.site)),{width,height}=BOARD;map.setAttribute('aria-hidden','true');
-  for(const [name,{at}] of Object.entries(SHEETS)){const sheet=make('i','job-sheet');sheet.dataset.sheet=name;sheet.style.cssText=['left:'+pct(at.x),'top:'+pct(at.y),'width:'+pct(at.w),'height:'+pct(at.h),'background-image:url('+JSON.stringify(assetUrl('/art/map/'+name+(name==='world'?'-v2':'-v1')+'.webp'))+')'].join(';');map.append(sheet);}
+  const map=make('div','job-map'),{home,pins,sheets,main,sheet:inset}=pinBoard(placed.map(p=>p.site)),{width,height}=BOARD;map.setAttribute('aria-hidden','true');
+  for(const name of sheets){const {at}=SHEETS[name],sheet=make('i','job-sheet');sheet.dataset.sheet=name;sheet.style.cssText=['left:'+pct(at.x),'top:'+pct(at.y),'width:'+pct(at.w),'height:'+pct(at.h),'background-image:url('+JSON.stringify(assetUrl('/art/map/'+name+(name==='world'?'-v2':'-v1')+'.webp'))+')'].join(';');map.append(sheet);}
   const svg=doc.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 '+width+' '+height);
   const draw=(tag,cls,attrs)=>{const n=doc.createElementNS('http://www.w3.org/2000/svg',tag);n.setAttribute('class',cls);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);svg.append(n);return n;};
+  if(inset){const o=sheetOrigin();draw('path','job-origin',{d:'M'+o.x+' '+o.y+'h'+o.w+'v'+o.h+'h'+-o.w+'zM'+o.x+' '+(o.y+o.h)+'L'+inset.x+' '+inset.y+'M'+(o.x+o.w)+' '+(o.y+o.h)+'L'+(inset.x+inset.w)+' '+inset.y});}
   const marks=new Map(pins.map((p,n)=>{
    const from=home[p.sheet],i=placed[n].i;folders[i].dataset.pinned='true';folders[i].style.setProperty('--x',pct(p.note.x/width));folders[i].style.setProperty('--y',(p.note.y/width*100).toFixed(2)+'cqw');
    const bend=Math.min(60,Math.hypot(p.x-from.x,p.y-from.y)*.22);
    return [i,[draw('path','job-route',{d:'M'+from.x+' '+from.y+'Q'+(from.x+p.x)/2+' '+((from.y+p.y)/2-bend)+' '+p.x+' '+p.y}),draw('line','job-string',{x1:p.note.x,y1:p.note.y,x2:p.x,y2:p.y}),draw('circle','job-pin',{cx:p.x,cy:p.y,r:4})]];
   }));
-  draw('circle','job-home',{cx:home.world.x,cy:home.world.y,r:4});draw('circle','job-home',{cx:home.home.x,cy:home.home.y,r:6});
-  const base=draw('text','job-home-name',{x:home.home.x+9,y:home.home.y+13});base.textContent=HOME.city;
+  for(const name of sheets)draw('circle','job-home',{cx:home[name].x,cy:home[name].y,r:name===main?6:4});
+  const base=draw('text','job-home-name',{x:home[main].x+9,y:home[main].y+13});base.textContent=HOME.city;
   map.append(svg);pile.prepend(map);if(!placed.length)return null;
   return open=>marks.forEach((nodes,i)=>nodes.forEach(n=>n.classList.toggle('is-open',i===open)));
  }

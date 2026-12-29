@@ -11,9 +11,11 @@ const PLACES=Object.freeze({
 });
 const JOBS=Object.freeze({'iris-warehouse-rescue':at('Nápoles',14.25,40.85)});
 export const jobSite=job=>(job&&(JOBS[job.id]??PLACES[job.scenario]))??null;
-// Two sheets on one board: the world, and a larger one of home pinned over
-// the Indian Ocean. `at` is where the sheet lies on the board, in fractions of it.
+// While all the work is within a night's drive the table shows Europe alone.
+// With something further away it takes two sheets: the world, and home drawn
+// larger over the Indian Ocean. `at` is where the sheet lies on the board, in fractions of it.
 export const SHEETS=Object.freeze({
+ europe:Object.freeze({box:Object.freeze([-12,33,33.7,54.048]),at:Object.freeze({x:0,y:0,w:1,h:1})}),
  world:Object.freeze({box:Object.freeze([-100,122,-44,65]),at:Object.freeze({x:0,y:0,w:1,h:1})}),
  home:Object.freeze({box:Object.freeze([-11,22,35.2,51.5]),at:Object.freeze({x:0.563,y:0.521,w:0.425,h:0.4611})})
 });
@@ -22,7 +24,9 @@ export function place(site,name){
  const {box:[west,east,south,north],at:a}=SHEETS[name];
  return {x:a.x+a.w*(site.lon-west)/(east-west),y:a.y+a.h*(miller(north)-miller(site.lat))/(miller(north)-miller(south))};
 }
-export function sheetFor(site){const [w,e,s,n]=SHEETS.home.box;return site.lon>w&&site.lon<e&&site.lat>s&&site.lat<n?'home':'world';}
+const within=(site,name)=>{const [w,e,s,n]=SHEETS[name].box;return site.lon>w&&site.lon<e&&site.lat>s&&site.lat<n;};
+export const sheetFor=site=>within(site,'home')?'home':'world';
+export const sheetsFor=sites=>sites.every(site=>within(site,'europe'))?['europe']:['world','home'];
 // Each note takes the free spot nearest to its pin, so every one can be read.
 // Everything here is in pixels of a board of the given size.
 export function spreadNotes(points,{width,height,note={w:146,h:45},gap=3,lift=34,keep=[]}){
@@ -44,8 +48,14 @@ export const BOARD=Object.freeze({width:780,height:434});
 export function pinBoard(sites){
  const {width,height}=BOARD,inset=SHEETS.home.at,sheet={x:inset.x*width,y:inset.y*height,w:inset.w*width,h:inset.h*height};
  const px=(site,name)=>{const p=place(site,name);return {x:p.x*width,y:p.y*height};};
- const pins=sites.map(site=>{const on=sheetFor(site);return {...px(site,on),on,avoid:on==='world'?[sheet]:[]};});
- const base=px(HOME,'home');
+ const sheets=sheetsFor(sites),near=sheets[0]==='europe',main=near?'europe':'home';
+ const pins=sites.map(site=>{const on=near?'europe':sheetFor(site);return {...px(site,on),on,avoid:on==='world'?[sheet]:[]};});
+ const base=px(HOME,main);
  const notes=spreadNotes(pins,{width,height,keep:[{x:base.x-9,y:base.y-9,w:96,h:28}]});
- return {home:{world:px(HOME,'world'),home:base},pins:pins.map((p,i)=>({x:p.x,y:p.y,sheet:p.on,note:notes[i]}))};
+ return {sheets,main,sheet:near?null:sheet,home:Object.fromEntries(sheets.map(name=>[name,px(HOME,name)])),pins:pins.map((p,i)=>({x:p.x,y:p.y,sheet:p.on,note:notes[i]}))};
+}
+// Where the larger sheet was cut from, marked on the world with lines to its corners.
+export function sheetOrigin(){
+ const {width,height}=BOARD,[w,e,s,n]=SHEETS.home.box,a=place({lon:w,lat:n},'world'),b=place({lon:e,lat:s},'world');
+ return {x:a.x*width,y:a.y*height,w:(b.x-a.x)*width,h:(b.y-a.y)*height};
 }

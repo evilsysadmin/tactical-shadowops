@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {SIDE_JOBS,deskJobs} from '../src/mercenarySideJobs.js';
-import {jobSite,place,sheetFor,pinBoard,spreadNotes,HOME,BOARD,SHEETS} from '../src/worldMap.js';
+import {jobSite,place,sheetFor,sheetsFor,pinBoard,spreadNotes,HOME,BOARD,SHEETS} from '../src/worldMap.js';
 test('every job has a place on the map, and street work stays near Barcelona',()=>{
  assert.equal(HOME.city,'Barcelona');assert.equal(jobSite(null),null);assert.equal(jobSite({scenario:'nowhere'}),null);
  for(const job of SIDE_JOBS){
@@ -12,6 +12,7 @@ test('every job has a place on the map, and street work stays near Barcelona',()
  assert.ok(new Set(SIDE_JOBS.map(j=>jobSite(j).city)).size>=12);
 });
 test('north is up and east is right on both sheets',()=>{
+ assert.deepEqual(sheetsFor([HOME,jobSite({scenario:'docks-v1'})]),['europe']);assert.deepEqual(sheetsFor([HOME,jobSite({scenario:'hotel-v1'})]),['world','home']);
  for(const name of Object.keys(SHEETS)){const a=place({lon:0,lat:36},name),b=place({lon:5,lat:45},name);assert.ok(b.x>a.x&&b.y<a.y,name);}
 });
 test('notes never cover each other or leave the board, even with a full desk',()=>{

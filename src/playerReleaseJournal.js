@@ -1,6 +1,8 @@
 // Curated newest-first journal. Add a stable ID for each player-facing PR.
 // Reuse the ID only for the same change; never copy raw commit messages.
 export const PLAYER_RELEASE_JOURNAL=Object.freeze([
+ {id:'client-stamps',kind:'improvement',text:'Vuestra cuenta con cada cliente son sellos en la hoja, y si no hay adelanto os dice él mismo por qué.'},
+ {id:'customs',kind:'new',text:'Salidas enseña el sitio, el riesgo de que os paren y cómo cruzar: por la aduana, untando o, con contactos, por un paso oculto.'},
  {id:'traits',kind:'new',text:'Al empezar partida decidís quiénes eran Vega y Echo. Diez pasados: el que quiere lo bueno se lleva también lo malo.'},
  {id:'euros',kind:'new',text:'Se cobra en euros. Fuera de la zona euro el cliente paga en su moneda y vuestro contacto la cambia, quedándose su comisión: menos si os conoce bien.'},
  {id:'no-spoilers',kind:'improvement',text:'La mesa ya no adelanta tramas ni lugares: las cosas aparecen cuando alguien confía en vosotros.'},
@@ -11,6 +13,4 @@ export const PLAYER_RELEASE_JOURNAL=Object.freeze([
  {id:'blades',kind:'new',text:'Navaja, cuchillo de monte y machete: cada operativo lleva una en el cinturón. Ayudan en los derribos y duelen en la pelea.'},
  {id:'talk-and-smuggle',kind:'new',text:'Dos habilidades nuevas: Labia, para salir hablando de un control, y Contrabando, para que no encuentren el hierro.'},
  {id:'travel',kind:'new',text:'Viajad a otra ciudad con lo que quepa en la bolsa. Allí tenéis motel, hora local, encargos y un contacto que compra y vende.'},
- {id:'city-brokers',kind:'new',text:'Nueve contactos nuevos repartidos por el mundo, cada uno con su género. Para tratar con ellos hay que ir a verlos.'},
- {id:'one-job-table',kind:'improvement',text:'Todos los encargos están en la mesa de operaciones. Black Ledger se escucha en la radio de la pared.'},
 ]);

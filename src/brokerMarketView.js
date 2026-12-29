@@ -2,7 +2,7 @@ import {assetUrl} from './assetUrl.js';
 import {findRows} from './valuables.js';
 import {conditionWanted} from './weaponConditionEffects.js';
 import {tieOf,trustLevel,TRUST_LEVELS,MAX_TRUST} from './brokerTies.js';
-import {HOME_ZONE,MOTELS,ZONES,localTime,travelQuote} from './travel.js';
+import {HOME_ZONE,ZONES,cityPhoto,localTime,travelQuote} from './travel.js';
 import {BROKERS,HOME_CITY,brokerCities,brokerHere,brokerOrder,brokerById,brokerWord,brokerOffers,brokerSaleRows} from './brokers.js';
 import {openHeists} from './heist.js';
 import {magazineKind} from './magazines.js';
@@ -92,7 +92,7 @@ export function createBrokerMarket({nexo,getWallet,getChoices,trade,onChange,ope
   const near=brokerHere(wallet,current);
   if(!near){
    const city=brokerCities(current)[0],home=city===HOME_CITY,far=make('section','broker-far');
-   if(!home)far.style.setProperty('--place','url("'+assetUrl('/art/motel/'+MOTELS[city]+'-v1.webp')+'")');
+   if(cityPhoto(city))far.style.setProperty('--place','url("'+assetUrl(cityPhoto(city))+'")');
    far.append(make('strong','',city.toUpperCase()),make('time','',localTime(home?HOME_ZONE:ZONES[city])));
    // From abroad every road goes through home first.
    if(wallet.away)far.append(button('Volver a casa · '+Math.min(wallet.balance,travelQuote(wallet.away.city).back)+' €',()=>travel()));

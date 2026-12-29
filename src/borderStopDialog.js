@@ -9,14 +9,14 @@ export function meetPatrol(stop,onGo,doc=document){
  copy.append(make('small','',stop.where),title,make('p','border-line',stop.line),make('p','border-seen',seenLine(stop)),row);
  const option=(id,label,note,run)=>{const b=make('button');b.type='button';b.dataset.border=id;b.append(make('strong','',label),make('span','',note));b.onclick=run;row.append(b);return b;};
  const leave=choice=>()=>{dialog.close();onGo(choice);};
- const pay=option('pay','Pagar','−'+stop.price+' €',leave('pay'));
+ const pay=option('pay','Pagar','−'+stop.price+' €',leave('pay'));pay.disabled=!!stop.broke;
  option('talk','Hablar','').onclick=()=>{
-  const cost=stop.talked?0:stop.double;row.replaceChildren();copy.querySelector('.border-line').textContent=stop.talked?'«Circulen. Y arreglen ese faro.»':'«¿Me toma por tonto? Ahora son '+cost+'.»';copy.querySelector('.border-seen').remove();
-  option('go','Seguir',cost?'−'+cost+' €':'Sin pagar',leave('talk')).focus();dialog.dataset.settled='';
+  const cost=stop.talked?0:stop.double;row.replaceChildren();copy.querySelector('.border-line').textContent=stop.talked?'«Circulen. Y arreglen ese faro.»':stop.trip?'«¿Me toma por tonto? El hierro se queda aquí.»':'«¿Me toma por tonto? Ahora son '+cost+'.»';copy.querySelector('.border-seen').remove();
+  option('go','Seguir',stop.talked?'Sin pagar':stop.trip?'Sin hierro':'−'+cost+' €',leave('talk')).focus();dialog.dataset.settled='';
  };
- row.lastElementChild.querySelector('span').textContent=stop.talk+' % · si sale mal, −'+stop.double+' €';
+ row.lastElementChild.querySelector('span').textContent=stop.talk+' % · si sale mal, '+(stop.trip?'os quitan el hierro':'−'+stop.double+' €');
  option('back','Media vuelta','A dejar hierro en casa',()=>dialog.close());
  // Once words were spoken there is no walking back from the price.
  dialog.addEventListener('cancel',e=>{if('settled' in dialog.dataset)e.preventDefault();});dialog.addEventListener('close',()=>dialog.remove());
- dialog.append(copy);doc.body.append(dialog);dialog.showModal();pay.focus();return dialog;
+ dialog.append(copy);doc.body.append(dialog);dialog.showModal();(pay.disabled?pay.nextElementSibling:pay).focus();return dialog;
 }

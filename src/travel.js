@@ -16,9 +16,14 @@ export const MOTELS=Object.freeze({'Perpiñán':'motel','Marsella':'motel','Basi
 export const canVisit=city=>Object.hasOwn(CONTACTS,city)&&!!cityRoute(city);
 export const localTime=(zone,at=new Date())=>new Intl.DateTimeFormat('es-ES',{timeZone:zone,hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(at);
 export const awayFrom=record=>record?.away?.city??null;
-export function travelQuote(city,models=[],craft=50){
+// By land, and with somebody waiting on the other side, there is a path without
+// uniforms. The guide charges for the walk, not for what is in the bags.
+const BY_LAND=new Set(['Furgoneta','Camión','Convoy']);
+export const guideFee=city=>{const route=cityRoute(city);return route&&BY_LAND.has(route.way)&&route.watch>0?14+route.watch*8:null;};
+export const travelPasses=(city,known=false)=>known&&guideFee(city)!==null?['open','bribe','hidden']:['open','bribe'];
+export function travelQuote(city,models=[],craft=50,pass='bribe'){
  const route=cityRoute(city);if(!canVisit(city))return null;
- const hiding=Math.round(models.reduce((sum,id)=>sum+gunBribe(id,route.watch),0)*hidden(craft));
+ const hiding=pass==='open'||!models.length?0:pass==='hidden'?guideFee(city):route.watch*6+Math.round(models.reduce((sum,id)=>sum+gunBribe(id,route.watch),0)*hidden(craft));
  return {way:route.way,watch:route.watch,travel:route.fare,palms:route.palms,hiding,total:route.fare+route.palms+hiding,back:route.fare};
 }
 const tally=items=>{const out={};for(const i of items)out[i.model]=(out[i.model]??0)+1;return out;};
@@ -43,3 +48,6 @@ export function normalizeAway(raw,ledger,settled){
  if(items.some(i=>seen.has(i?.serial))||!validateWeaponInstances(tally(items),{version:1,nextSerial:ledger.nextSerial,items}))return null;
  return {city:raw.city,since:raw.since,home:{items,ammoStock:normalizeAmmoStock(raw.home.ammoStock),magazines:normalizeMagazines(raw.home.magazines??{},tally(items))}};
 }
+// Every town as it looks on arrival.
+const PHOTOS=Object.freeze({'Barcelona':'barcelona','Perpiñán':'perpignan','Marsella':'marseille','Basilea':'basel','Luxemburgo':'luxembourg','Nápoles':'naples','Belgrado':'belgrade','Estambul':'istanbul','Dubái':'dubai','Buenos Aires':'buenosaires','Asunción':'asuncion'});
+export const cityPhoto=city=>PHOTOS[city]?'/art/cities/'+PHOTOS[city]+'-v1.webp':null;

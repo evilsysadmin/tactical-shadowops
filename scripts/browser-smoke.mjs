@@ -208,6 +208,12 @@ try{
 
  }
  await page.locator('#main-menu [data-menu-action="continue"]').click();
+ // Nobody starts without a past: one card each, the good with the bad.
+ await page.locator('#trait-picker').waitFor();assert.ok(await page.locator('[data-traits-done]').isDisabled());
+ assert.ok(await page.locator('.trait-card').evaluateAll(n=>n.length===10&&n.every(c=>c.querySelector('.trait-pro').textContent&&c.querySelector('.trait-con').textContent)));
+ assert.ok(await page.locator('#trait-picker').evaluate(d=>d.scrollHeight<=d.clientHeight+1),'the pasts fit without scrolling');
+ await page.locator('[data-trait=lynx]').click();await page.locator('[data-trait=tough]').click();await page.locator('[data-traits-done]').click();
+ assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('tactical-shadowops:career:v1')).operatives.Echo.trait),'tough');
  assert.equal(await page.locator('#main-menu').count(),0,'continuing removes the title screen');
  // The rest of this page's reloads exercise the game, not the title screen.
  await page.evaluate(()=>sessionStorage.setItem('tactical-shadowops.main-menu.v1','seen'));
@@ -3267,7 +3273,7 @@ try{
   const offer=patronPage.locator('[data-side-job="rook-warehouse"]');
   assert.equal(await offer.locator('.nexo-offer-fee > strong').textContent(),'90 €');
   assert.ok(await offer.locator('.nexo-offer-actions [data-nexo-accept]').isVisible());
-  assert.equal(await offer.locator('.nexo-offer-details').evaluate(e=>e.open),false);
+  assert.match(await offer.locator('.client-stance').textContent(),/A quien no conozco/,'a new client says why there is no advance');
   const archiveDesk=await offer.evaluate(file=>{
    const desk=file.closest('.nexo-service-list'),style=getComputedStyle(desk);
    const bounds=desk.getBoundingClientRect(),folder=file.getBoundingClientRect();
@@ -3292,11 +3298,7 @@ try{
   }
   await captureNexo(patronPage,'contract-430');
   await patronPage.setViewportSize({width:1280,height:900});
-  assert.ok(await offer.locator('[data-nexo-negotiate]').isHidden());
-  await offer.locator('.nexo-offer-details > summary').click();
-  assert.ok(await offer.locator('[data-nexo-negotiate]').isVisible());
-  assert.ok(await offer.locator('[data-nexo-negotiate]').isDisabled());
-  await offer.locator('.nexo-offer-details > summary').click();
+  assert.equal(await offer.locator('[data-nexo-negotiate],[data-nexo-advance]').count(),0,'nothing offered that cannot be asked for');
   await patronPage.locator('[data-nexo-accept="rook-warehouse"]').click();
   await waitForLaunch(patronPage,u=>u.searchParams.get('sidejob')==='rook-warehouse'&&u.searchParams.get('scenario')==='warehouse-v1');
   await patronPage.locator('#mission-briefing').waitFor({state:'visible',timeout:60000});
@@ -3618,7 +3620,10 @@ try{
   const wallet=()=>travelPage.evaluate(key=>JSON.parse(localStorage.getItem(key)),key),travel=travelPage.locator('#travel');
   await travelPage.goto(url,{waitUntil:'domcontentloaded'});await travelPage.locator('#hub-travel').click({timeout:60000});await travel.waitFor();
   assert.ok(await travel.evaluate(n=>n.scrollHeight<=n.clientHeight+1&&n.getBoundingClientRect().bottom<=innerHeight),'the board fits');
-  await travel.locator('[data-city=Belgrado]').click();
+  await travel.locator('[data-city=Belgrado]').click();assert.match(await travel.locator('.travel-view').textContent(),/Belgrado.*Goran/);
+  // Three ways over, each with its price and its odds; a gun under the pointer shows its figures.
+  const odds=await travel.locator('.travel-pass em').evaluateAll(n=>n.map(e=>parseInt(e.textContent)));assert.equal(odds.length,3);assert.ok(odds[0]>odds[1]&&odds[1]>odds[2],odds.join());
+  await travel.locator('.travel-gun').first().hover();assert.match(await travel.locator('.travel-tag').textContent(),/Daño.*Calibre.*Alcance/);await travel.locator('#travel-title').hover();assert.equal(await travel.locator('.travel-tag').count(),0);
   for(const gun of await travel.locator('.travel-gun[aria-pressed=true]').evaluateAll(n=>n.map(b=>b.dataset.serial)))await travel.locator('.travel-gun[data-serial="'+gun+'"]').click();
   // A gun posted by the cheap firm; on this trip somebody opens the crate.
   await travel.locator('[data-pack=crate]').click();await travel.locator('.travel-gun',{hasText:'Tokarev'}).click();

@@ -42,18 +42,6 @@ export function clientRecentWork(wallet,client){
   success:entry.success,paid:entry.paid
  }));
 }
-export function createClientHistory(wallet,client,doc=document){
- const rows=clientRecentWork(wallet,client);if(!rows.length)return null;
- const details=doc.createElement('details');details.className='hub-client-communication client-recent-work';
- const summary=doc.createElement('summary');summary.textContent='Últimos encargos registrados';
- const list=doc.createElement('ul');
- for(const row of rows){
-  const item=doc.createElement('li');
-  item.textContent=row.title+' · '+(row.success?'Cumplido · '+row.paid+' € cobrados':'Incumplido · sin pago');
-  list.append(item);
- }
- details.append(summary,list);return details;
-}
 
 // A receipt is not a forecast. Only an accepted settlement with a matching
 // durable closure can announce an outcome or newly available work.

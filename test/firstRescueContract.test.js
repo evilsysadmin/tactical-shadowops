@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {jobExpenses} from '../src/jobExpenses.js';
 import {scenarioById} from '../src/scenarios.js';
 import {SIDE_JOBS,sideJobOffers} from '../src/mercenarySideJobs.js';
 import {contractFulfilled} from '../src/mercenaryContractRequirements.js';
@@ -45,7 +46,7 @@ test('released civilian and both living operatives must actually extract before 
  assert.equal(contractFulfilled(job,report),true);
  const s=storage(),run=deploy(s);
  assert.equal(run.accepted,true);
- assert.equal(settleEconomyRun(s,run.id,{...report,funding:'salvage'},null,job).payment.total,480);
+ assert.equal(settleEconomyRun(s,run.id,{...report,funding:'salvage'},null,job).payment.total,480-jobExpenses({id:'iris-warehouse-rescue',scenario:'warehouse-v1',pay:480}).total);
  assert.equal(settleEconomyRun(s,run.id,{...report,funding:'salvage'},null,job).accepted,false);
 });
 test('failed or unrelated operations cannot produce rescue payment evidence',()=>{

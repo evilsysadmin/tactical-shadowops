@@ -30,8 +30,9 @@ import bikerDen from './maps/biker-den.json' with {type:'json'};
 import radioStation from './maps/radio-station.json' with {type:'json'};
 import sahelMine from './maps/sahel-mine.json' with {type:'json'};
 
+import {OBSTACLE_FRAMES} from './sprites.js';
 const LEGEND=new Set(['#','.','+','F','E','D']);
-const FRAMES=new Set(['largeDesk','desk','cabinet','crate','dossier','lowCabinet','server']);
+const FRAMES=new Set([...OBSTACLE_FRAMES,'largeDesk','desk','cabinet','crate','dossier','lowCabinet','server']);
 const deepFreeze=v=>{if(v&&typeof v==='object'){for(const x of Object.values(v))deepFreeze(x);Object.freeze(v);}return v;};
 const colour=(c,where)=>{if(typeof c!=='string'||!/^#[0-9a-f]{6}$/i.test(c))throw new Error(where+': colour must be #rrggbb');return parseInt(c.slice(1),16);};
 

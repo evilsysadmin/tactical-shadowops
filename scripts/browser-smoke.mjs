@@ -1471,9 +1471,9 @@ try{
  // Actual scenario selection rebuilds the scene instead of retaining the old baked map.
  await assertNoTacticalView();await openFreeOperations(page);await page.locator('#select-warehouse').click();
  await waitForLaunch(page,u=>u.searchParams.get('scenario')==='warehouse-v1');
- await page.waitForFunction(()=>document.querySelector('#game')?.dataset.scenario==='warehouse-v1'&&document.querySelector('#game').dataset.fittedFurniture==='19');
+ await page.waitForFunction(()=>document.querySelector('#game')?.dataset.scenario==='warehouse-v1'&&document.querySelector('#game').dataset.fittedFurniture==='25');
  assert.equal(await page.locator('#scenario-name').textContent(),'ALMACÉN INDUSTRIAL');
- assert.equal(await page.locator('#game').getAttribute('data-interior-props'),'19');
+ assert.equal(await page.locator('#game').getAttribute('data-interior-props'),'25');
  assert.equal(await page.locator('#game').getAttribute('data-thin-walls'),'0');await assertNoTacticalView();
  await deploy();
  const withdrawalCount=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('tactical-shadowops:career:v1')||'{}').operatives?.Vega?.missions||0);
@@ -1502,9 +1502,9 @@ try{
  await openFreeOperations(page);
  assert.equal(await page.locator('#select-lab').isDisabled(),false,'street reputation opens corporate sites');
  await page.locator('#select-lab').click();await waitForLaunch(page,u=>u.searchParams.get('scenario')==='lab-v1');
- await page.waitForFunction(()=>document.querySelector('#game')?.dataset.scenario==='lab-v1'&&document.querySelector('#game').dataset.fittedFurniture==='19');
+ await page.waitForFunction(()=>document.querySelector('#game')?.dataset.scenario==='lab-v1'&&document.querySelector('#game').dataset.fittedFurniture==='23');
  await openFreeOperations(page);await page.locator('#select-warehouse').click();await waitForLaunch(page,u=>u.searchParams.get('scenario')==='warehouse-v1');
- await page.waitForFunction(()=>document.querySelector('#game')?.dataset.scenario==='warehouse-v1'&&document.querySelector('#game').dataset.fittedFurniture==='19');
+ await page.waitForFunction(()=>document.querySelector('#game')?.dataset.scenario==='warehouse-v1'&&document.querySelector('#game').dataset.fittedFurniture==='25');
  await deploy();await page.locator('#restart').click();
  assert.equal(await page.locator('#game').getAttribute('data-scenario'),'warehouse-v1');
  await deploy();assert.equal(await page.locator('#game').getAttribute('data-scenario'),'warehouse-v1');
@@ -1514,7 +1514,7 @@ try{
  if(await page.locator('#abort-mission').isVisible())page.once('dialog',d=>d.accept());
  await page.locator('#scenario-select').selectOption('lab-v1');
  await waitForLaunch(page,u=>u.searchParams.get('scenario')==='lab-v1');
- await page.waitForFunction(()=>document.querySelector('#game')?.dataset.scenario==='lab-v1'&&document.querySelector('#game').dataset.fittedFurniture==='19');
+ await page.waitForFunction(()=>document.querySelector('#game')?.dataset.scenario==='lab-v1'&&document.querySelector('#game').dataset.fittedFurniture==='23');
  assert.equal(await page.locator('#scenario-name').textContent(),'LABORATORIO HELIX');
  await capture(page,{path:'artifacts/lab-scenario.png',fullPage:true});
  await page.locator('#operation-settings summary').click().catch(()=>{});

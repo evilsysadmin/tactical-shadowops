@@ -112,3 +112,13 @@ test('expanded warehouse adds connected flanking space without changing the orig
  assert.ok(sim.path({x:2.5,y:1.5},{x:22.5,y:6.5}));
  assert.ok(sim.path({x:2.5,y:1.5},{x:10.5,y:14.5}));
 });
+
+test('every obstacle kind is drawn, phrased and used somewhere, and most of the floor has cover at hand',async()=>{
+ const {OBSTACLE_FRAMES,OBSTACLE_SIZE}=await import('../src/sprites.js'),{coverPhrase}=await import('../src/coverSpot.js');
+ const used=new Set(LEVELS.flatMap(l=>l.furniture.map(p=>p.frame)));
+ for(const f of OBSTACLE_FRAMES){assert.ok(used.has(f),f+' is on some map');assert.equal(OBSTACLE_SIZE[f].length,2);assert.match(coverPhrase(f),/^tras /);}
+ for(const l of LEVELS.filter(l=>!l.id.startsWith('black-envelope'))){
+  let floor=0,near=0;l.grid.forEach((r,y)=>[...r].forEach((c,x)=>{if(c!=='.')return;floor++;if(l.furniture.some(p=>Math.hypot(p.x-x,p.y-y)<=1.5))near++;}));
+  assert.ok(near/floor>.5,l.id+' '+near/floor);
+ }
+});

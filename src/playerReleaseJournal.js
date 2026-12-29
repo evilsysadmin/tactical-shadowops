@@ -1,6 +1,7 @@
 // Curated newest-first journal. Add a stable ID for each player-facing PR.
 // Reuse the ID only for the same change; never copy raw commit messages.
 export const PLAYER_RELEASE_JOURNAL=Object.freeze([
+ {id:'more-obstacles',kind:'new',text:'Más sitios donde cubrirse y más variados: bidones, sacos terreros, palés, neumáticos, sofás, billares, motos, generadores…'},
  {id:'dossier-faces',kind:'improvement',text:'En la ficha y al repartir equipo, cada mercenario es por fin la misma persona que en su retrato.'},
  {id:'hideout-titles',kind:'improvement',text:'La guarida estrena cabecera: el dinero y la reputación de un vistazo, y el cliente que os busca da la cara sin tapar nada.'},
  {id:'loading-emblem',kind:'improvement',text:'El almacén y el mercado esperan a tener sus dibujos: verás el emblema unos segundos en vez de dibujos provisionales.'},
@@ -12,5 +13,4 @@ export const PLAYER_RELEASE_JOURNAL=Object.freeze([
  {id:'any-calibre-loot',kind:'improvement',text:'Ya puedes llevarte la munición de cualquier calibre, aunque no sea la del arma que empuñas.'},
  {id:'notice-in-field',kind:'fix',text:'El aviso de versión nueva también se ve en plena misión, como una etiqueta pequeña en la esquina.'},
  {id:'fallen-size',kind:'fix',text:'Los caídos ya no parecen gigantes: tienen el tamaño de los que siguen en pie.'},
- {id:'squad-repainted',kind:'improvement',text:'Vega, Echo y los seis mercenarios, repintados: ropa con pliegues, caras y botas de verdad al correr, agacharse, apuntar y disparar.'},
 ]);

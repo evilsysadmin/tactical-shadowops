@@ -35,7 +35,7 @@ test('Cipher pays only when additional intelligence was extracted and closes aft
  const s=storage(),first=deploy(s,cipher);
  assert.equal(finish(s,first.id,cipher,{success:true,intelSecured:false}).payment.total,0);
  assert.equal(deploy(s,cipher).accepted,false);
- const fresh=storage(),next=deploy(fresh,cipher);assert.equal(finish(fresh,next.id,cipher,{success:true,intelSecured:true}).payment.total,640-jobExpenses({scenario:'bank-v1',pay:640}).total);
+ const fresh=storage(),next=deploy(fresh,cipher);assert.equal(finish(fresh,next.id,cipher,{success:true,intelSecured:true}).payment.total,740-jobExpenses({id:'cipher-bank-intel',scenario:'bank-v1',pay:740}).total);
  assert.equal(finish(fresh,next.id,cipher,{success:true,intelSecured:true}).accepted,false);
  assert.ok(!sideJobOffers(readEconomy(fresh)).some(j=>j.id===cipher.id));
  assert.equal(clientHistory(readEconomy(fresh),'Cipher').completed,1);

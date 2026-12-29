@@ -13,6 +13,8 @@ const POSTS=Object.freeze({
  'Nápoles':post('Guardia di Finanza','Puerto de Nápoles','hall','«Ustedes dos. Sí, los de la bolsa.»'),
  'Belgrado':post('Policía de fronteras','Horgoš','road','«Apague el motor. ¿Qué lleva ahí debajo?»'),
  'Estambul':post('Aduana del puerto','Haydarpaşa','hall','«Este bulto pesa mucho para ser ropa.»'),
+ 'Londres':post('Border Force','Stansted','hall','«Buenas tardes. ¿Motivo de la visita?»'),
+ 'Bangkok':post('Aduana del aeropuerto','Don Mueang','hall','«Un momento, por favor. La maleta. Ábrala.»'),
  'Dubái':post('Seguridad del aeropuerto','Terminal 2','hall','«¿Me acompañan un momento?»'),
  'Buenos Aires':post('Aduana','Ezeiza','hall','«A ver, a ver. ¿Algo que declarar, muchachos?»'),
  'Asunción':post('Patrulla rural','Pista de tierra','desert','«Linda avioneta. ¿Y la carga?»'),

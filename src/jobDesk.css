@@ -74,7 +74,7 @@
  #fixer-market .job-folders~[data-nexo-dossier] .nexo-offer-fee{margin:0;padding-block:5px;}
 }
 /* The desk is a map: the world, and a larger sheet of home pinned on it. */
-.job-map,.job-city{display:none;}
+.job-map,.job-city{display:none;}.job-peek{display:contents;}
 @media(min-width:1000px){
  #fixer-market[data-nexo-mode=contracts] .nexo-service-list:has(.job-folders){grid-template-columns:minmax(0,62%) minmax(0,1fr);gap:20px;}
  .job-folders{gap:10px;padding:2px 0 0;position:relative;}
@@ -87,18 +87,22 @@
  .job-route.is-open{stroke:#c4200f;stroke-width:2.4;stroke-dasharray:none;opacity:1;filter:drop-shadow(0 2px 1px #0007);}
  .job-origin{fill:none;stroke:#5a3b1c;stroke-width:1.2;opacity:.75;}
  .job-string{stroke:#2a1c0f;stroke-width:1;opacity:.7;}
- .job-pin{fill:#b3271a;stroke:#3d0d07;stroke-width:1;}.job-pin.is-open{fill:#ffcf5a;stroke:#6b2a00;stroke-width:2;}
+ .job-pin{fill:#b3271a;stroke:#3d0d07;stroke-width:1;cursor:pointer;filter:drop-shadow(1.5px 2.5px 1px #0009);}.job-pin.is-open{fill:#e8402c;stroke:#fff0c4;stroke-width:1.5;}.job-pin-shine{fill:#ffd9cf;opacity:.85;pointer-events:none;}
  .job-home{fill:#1e5b46;stroke:#f1e4bd;stroke-width:2;}
  .job-home-name{fill:#173f31;font:400 15px 'Depot Marker','Comic Sans MS',cursive;paint-order:stroke;stroke:#e6d7a6;stroke-width:3px;}
- #fixer-market .job-folder[data-pinned]{position:absolute;z-index:2;left:var(--x);top:var(--y);box-sizing:border-box;flex:none;width:138px;height:42px;min-height:0;margin:-21px 0 0 -69px;padding:2px 5px 2px 2px;grid-template-columns:38px minmax(0,1fr);grid-template-rows:18px 17px;align-content:center;gap:0 7px;overflow:hidden;background:linear-gradient(174deg,#efe2b8,#dcc78f);box-shadow:0 2px 5px #0009;}
+ #fixer-market .job-folder[data-pinned]{position:absolute;z-index:2;left:var(--x);top:var(--y);box-sizing:border-box;display:block;flex:none;width:auto;height:24px;min-width:0;min-height:0!important;margin:0;padding:0 9px!important;transform:translate(-50%,-50%);background:#f1e6c4;color:#2a1d0d;border-radius:2px;box-shadow:0 1px 4px #0008;}
  #fixer-market .job-folder[data-pinned]::before{content:none;}
- #fixer-market .job-folder[data-pinned]:is(:hover,:focus-visible){z-index:4;transform:translateY(-1px);background:#fff3cb;}
- #fixer-market .job-folder[data-pinned][aria-pressed=true]{z-index:3;transform:none;background:#ffe9a8;box-shadow:0 0 0 2px #c4200f,0 4px 9px #000a;}
- #fixer-market .job-folder[data-pinned] .client-portrait{grid-row:1/3;box-sizing:border-box;width:38px;height:38px;min-width:38px;min-height:0;margin:0;border-width:1px;transform:none;}
- .job-folder[data-pinned] .job-folder-copy{display:block;height:18px;grid-column:2;grid-row:1;}
- .job-folder[data-pinned] .job-folder-copy :is(strong,small){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);}
- .job-folder[data-pinned] .job-city{display:block;font:400 .86rem/18px 'Depot Marker','Comic Sans MS',cursive;color:#2a1d0d;white-space:nowrap;}
- .job-folder[data-pinned] .job-folder-pay{grid-column:2;grid-row:2;font-size:.95rem;line-height:17px;}
+ #fixer-market .job-folder[data-pinned]:is(:hover,:focus-visible,[data-peek]){z-index:8;transform:translate(-50%,-50%);background:#fff6d6;}
+ #fixer-market .job-folder[data-pinned][aria-pressed=true]{z-index:3;transform:translate(-50%,-50%);background:#b3271a;color:#fff3d4;box-shadow:0 2px 6px #000a;}
+ #fixer-market .job-folder[data-pinned][aria-pressed=true]:is(:hover,:focus-visible,[data-peek]){z-index:8;}
+ .job-folder[data-pinned] .job-city{display:block;font:400 .92rem/24px 'Depot Marker','Comic Sans MS',cursive;color:inherit;white-space:nowrap;}
+ .job-folder[data-pinned] .job-peek{position:absolute;left:50%;bottom:calc(100% + 8px);display:grid;grid-template-columns:54px minmax(0,1fr);align-items:center;gap:2px 11px;box-sizing:border-box;width:252px;padding:9px 12px 9px 9px;background:linear-gradient(168deg,#fbf2d3,#e2d2a0);color:#2a1d0d;text-align:left;box-shadow:0 10px 24px #000c;transform:translateX(-50%) rotate(-.7deg);visibility:hidden;opacity:0;transition:opacity .12s;pointer-events:none;}
+ .job-folder[data-pinned][data-side^=under] .job-peek{bottom:auto;top:calc(100% + 8px);}
+ .job-folder[data-pinned][data-side$=right] .job-peek{left:0;transform:rotate(-.7deg);}.job-folder[data-pinned][data-side$=left] .job-peek{left:auto;right:0;transform:rotate(-.7deg);}
+ .job-folder[data-pinned]:is(:hover,:focus-visible,[data-peek]) .job-peek{visibility:visible;opacity:1;}
+ #fixer-market .job-folder[data-pinned] .client-portrait{grid-row:1/3;box-sizing:border-box;width:54px;height:54px;min-width:54px;min-height:0;margin:0;border-width:2px;}
+ #fixer-market .job-folder[data-pinned] .job-folder-copy{grid-column:2;}
+ #fixer-market .job-folder[data-pinned] .job-folder-pay{position:static;grid-column:2;font-size:1.25rem;}
  /* The box of closed cases stands beside the plot; it opens over the map. */
  .job-folders{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start;}
  .job-folders>.job-pile{flex:0 0 100%;min-height:62px;}

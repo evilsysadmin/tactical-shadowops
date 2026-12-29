@@ -165,7 +165,7 @@ export function createNexoServices(dialog,{getWallet,allowed,identify,maintain,o
  const workbenchSelection={identify:null,maintain:null};
  // The desk is only presentation. Keep every existing authorization, quote
  // and launch handler on its original card.
- const mountContractFiles=()=>mountJobDesk(list,{selected:selectedFile,jobs:SIDE_JOBS,onShow:key=>{selectedFile=key;},onHide:file=>advanceReviewReset.get(file)?.()});
+ const mountContractFiles=()=>mountJobDesk(list,{selected:selectedFile,jobs:SIDE_JOBS.map(j=>offers.find(o=>o.id===j.id)??j),onShow:key=>{selectedFile=key;},onHide:file=>advanceReviewReset.get(file)?.()});
  const buttons=new Map();
  function refresh(){
   if(mode==='trade')return;

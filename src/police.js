@@ -1,3 +1,4 @@
+import {policeForce} from './policeForce.js';
 // Lawful places have a phone at hand. One loud shot, or a witness who gets
 // away, and the police are on their way: through the front door, and shooting.
 const RESPONSE=Object.freeze({'hotel-v1':4,'bank-v1':3,'consulate-v1':3,'mall-v1':4,'lab-v1':5,'villa-v1':6});
@@ -15,7 +16,7 @@ export function advancePolice(state){
  if(!policeComing(state))return null;
  state.police.left=Math.max(0,state.police.left-1);return state.police.left===0?'due':'closer';
 }
-export const policeCountdown=state=>policeComing(state)?'POLICÍA · '+Math.max(1,state.police.left)+(state.police.left<=1?' TURNO':' TURNOS'):state?.police?.arrived&&policeGuards(state).some(g=>g.hp>0)?'POLICÍA DENTRO':'';
+export const policeCountdown=state=>policeComing(state)?policeForce().short+' · '+Math.max(1,state.police.left)+(state.police.left<=1?' TURNO':' TURNOS'):state?.police?.arrived&&policeGuards(state).some(g=>g.hp>0)?policeForce().short+' DENTRO':'';
 // For the debrief and the heat that stays in town.
 export const policeOutcome=state=>!state?.police?null:state.police.arrived?'arrived':state.police.left!==null?'called':null;
 export function validPolice(raw,expected){

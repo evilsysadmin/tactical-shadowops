@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {BLADES,addBlade,applyBlades,bladeOf,carryBlade,normalizeBlades,settleBlades} from '../src/blades.js';
+import {pocketBlade,rivalBlade,bladeStats,BLADES,addBlade,applyBlades,bladeOf,carryBlade,normalizeBlades,settleBlades} from '../src/blades.js';
 import {meleeOdds,brawlOdds,brawlText} from '../src/melee.js';
 import {ECONOMY_KEY,readEconomy,changeBlade,tradeWithBroker,crewCraft} from '../src/economy.js';
 import {BROKERS,brokerOffers,buyFromBroker} from '../src/brokers.js';
@@ -23,6 +23,18 @@ test('one blade a head, kept in the save, and a found one goes home',()=>{
  const crew=[{hp:9},{hp:9}];applyBlades(crew,b);assert.equal(crew[0].blade,'machete');crew[1].blade='navaja';
  const home=settleBlades(b,crew);assert.equal(home.items.length,3);assert.equal(home.items[2].seat,1);assert.equal(settleBlades(b,crew,false).items.length,2);
  const s=storage({blades:b});assert.deepEqual(readEconomy(s).blades,b);assert.ok(changeBlade(s,1,1).accepted);assert.equal(readEconomy(s).blades.items[0].seat,1);assert.equal(changeBlade(s,9,1).accepted,false);
+});
+test('each blade has its own handling and its own way with armour',()=>{
+ const g={ability:{reflexes:50}},at=(blade,armor=null)=>brawlOdds({blade},g,armor),vest={id:'vest'},plates={id:'plates'};
+ assert.ok(at('navaja').chance>at('cuchillo').chance&&at('cuchillo').chance>at('machete').chance);assert.ok(at('machete').chance<brawlOdds({},g).chance,'a machete is slow');
+ for(const id of Object.keys(BLADES)){assert.ok(at(id).high>at(id,vest).high&&at(id,vest).high>at(id,plates).high,id);assert.match(bladeStats(id),/Daño \+\d+.*chaleco \d+ %, placas \d+ %/);}
+ assert.ok(at('cuchillo',vest).high/at('cuchillo').high>at('machete',vest).high/at('machete').high,'a point goes through a vest');
+});
+test('street people may keep one, always the same, and nobody gets one for free',()=>{
+ const found=[];for(let i=0;i<200;i++)found.push(rivalBlade('biker',i,77));assert.ok(found.filter(Boolean).length>40&&found.filter(Boolean).length<100);assert.deepEqual(found,found.map((_,i)=>rivalBlade('biker',i,77)));
+ assert.equal(rivalBlade('police',1,77),null);assert.equal(rivalBlade('constructor',1,77),null);assert.deepEqual(readEconomy(storage({})).blades?.items??[],[]);
+ const a={hp:9};pocketBlade(a,'navaja');pocketBlade(a,'machete');assert.equal(a.blade,'navaja');assert.deepEqual(a.spareBlades,['machete']);assert.deepEqual(settleBlades(null,[a]).items.map(i=>[i.kind,i.seat]),[['navaja',0],['machete',null]]);
+ assert.equal(settleBlades(null,[{hp:9,spareBlades:['bazooka']}]).items.length,0);
 });
 test('counters sell them, and once',()=>{
  let seen=0;for(let n=0;n<12;n++){const s=storage({issued:n,settled:n,away:undefined,brokerTies:{},mercenary:{reputation:20,clients:{Rook:{attempts:1,completed:1,recent:[]}}}}),w=readEconomy(s),o=brokerOffers(w,'chata').find(o=>o.kind==='blade');if(!o)continue;seen++;

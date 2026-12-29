@@ -1,3 +1,4 @@
+import {POLICE_LOOKS,policeForce} from './policeForce.js';
 import {RIVAL_SHEET,rivalMotionFrames,rivalMotionPose} from './rivalMotion.js';
 import {createDirectionalArtLoader,equippedWeaponArtKeys} from './directionalArtLoading.js';
 // Directional idle art has a fixed screen-up body axis. No world rotation of
@@ -53,8 +54,9 @@ const CREW_ART=Object.freeze({thug:'street_thug','gang-soldier':'street_soldier'
 export const crewArtKey=profileId=>typeof profileId==='string'&&Object.hasOwn(CREW_ART,profileId)?CREW_ART[profileId]:null;
 // Other people in the same job, so a crew is not a row of twins. Cosmetic only.
 const CREW_LOOKS=Object.freeze({thug:['street_thug_b','street_thug_c'],'gang-soldier':['street_soldier_b'],biker:['biker_b'],
- police:['police_officer_b'],'private-guard':['private_guard_b'],bodyguard:['bodyguard_b'],soldier:['soldier_b'],militia:['militia_b','militia_c']});
+ 'private-guard':['private_guard_b'],bodyguard:['bodyguard_b'],soldier:['soldier_b'],militia:['militia_b','militia_c']});
 export function crewArtKeys(profileId){
+ if(profileId==='police')return [...policeForce().looks];
  const base=crewArtKey(profileId);
  return base?[base,...(Object.hasOwn(CREW_LOOKS,profileId)?CREW_LOOKS[profileId]:[])]:[];
 }
@@ -74,7 +76,7 @@ export const crewFrames=(width,height)=>width===256&&height===256?[{name:'down',
 const UNARMED=new Set(['hotel_staff','office_worker','dock_worker','housekeeper','secretary']);
 const extra=key=>UNARMED.has(key)?key+LOW:key+RIVAL_SHEET;
 export function crewIdleTargets(root=(import.meta.env?.BASE_URL||'/')+'art/enemies'){
- return Object.keys(CREW_ART).flatMap(crewArtKeys).flatMap(key=>[{key,url:root+'/'+key+'_idle_8.webp'},{key:key+FALLEN,url:root+'/'+key+FALLEN+'.webp'},{key:extra(key),url:root+'/'+extra(key)+(UNARMED.has(key)?'_8':'')+'.webp'}]);
+ return [...new Set([...Object.keys(CREW_ART).flatMap(crewArtKeys),...POLICE_LOOKS])].flatMap(key=>[{key,url:root+'/'+key+'_idle_8.webp'},{key:key+FALLEN,url:root+'/'+key+FALLEN+'.webp'},{key:extra(key),url:root+'/'+extra(key)+(UNARMED.has(key)?'_8':'')+'.webp'}]);
 }
 // One authored stance covers walking and the start of a fall; `fall` runs from
 // 0 to 1. On the floor the lying drawing takes over, mirrored to match the side

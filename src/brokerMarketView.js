@@ -6,7 +6,7 @@ import {HOME_ZONE,ZONES,cityPhoto,localTime,travelQuote} from './travel.js';
 import {BROKERS,HOME_CITY,brokerCities,brokerHere,brokerOrder,brokerById,brokerWord,brokerOffers,brokerSaleRows} from './brokers.js';
 import {openHeists} from './heist.js';
 import {magazineKind} from './magazines.js';
-import {bladeDefinition} from './blades.js';
+import {bladeStats} from './blades.js';
 import {armorGear} from './squadArmor.js';
 import {weaponConditionLabel} from './weaponInstances.js';
 import {weaponDefinition} from './loadout.js';
@@ -18,7 +18,7 @@ const REPLIES=Object.freeze({funds:'No os llega.','sold-out':'Eso ya no está.',
 const root=()=>(import.meta.env?.BASE_URL||'/')+'art/brokers/';
 // The other contacts of the market. Nexo keeps its own counter; the tab strip
 // is the same in both windows, so the crew just walks from one to the other.
-export function createBrokerMarket({nexo,getWallet,getChoices,trade,onChange,openNexo,siteName=()=>null,goToSite=()=>{},travel=()=>{},doc=document}){
+export function createBrokerMarket({nexo,getWallet,getChoices,trade,onChange,openNexo,siteName=()=>null,goToSite=()=>{},travel=()=>{},canTravel=()=>true,doc=document}){
  const make=(tag,className,text)=>{const n=doc.createElement(tag);if(className)n.className=className;if(text!==undefined)n.textContent=text;return n;};
  const button=(text,run)=>{const b=make('button','',text);b.type='button';b.onclick=run;return b;};
  const dialog=make('dialog');dialog.id='broker-market';dialog.setAttribute('aria-labelledby','broker-title');
@@ -96,7 +96,9 @@ export function createBrokerMarket({nexo,getWallet,getChoices,trade,onChange,ope
    far.append(make('strong','',city.toUpperCase()),make('time','',localTime(home?HOME_ZONE:ZONES[city])));
    // From abroad every road goes through home first.
    if(wallet.away)far.append(button('Volver a casa · '+Math.min(wallet.balance,travelQuote(wallet.away.city).back)+' €',()=>travel()));
-   else far.append(button('Viajar aquí · '+travelQuote(city).total+' €',()=>travel(city)));
+   else far.append(button('Preparar viaje · desde '+travelQuote(city).total+' €',()=>travel(city)));
+   // Halfway through preparing a job nobody leaves town.
+   if(!canTravel())far.querySelector('button').remove();
    body.replaceChildren(intro,far);counters=[];return;
   }
   const note=orderNote(wallet,broker);if(note)intro.append(note);intro.dataset.order=String(!!note);
@@ -105,7 +107,7 @@ export function createBrokerMarket({nexo,getWallet,getChoices,trade,onChange,ope
   const lines=[];for(const o of offers){const same=o.kind==='ammo'?lines.find(l=>l.offer.lot===o.lot):o.kind==='magazine'&&lines.find(l=>l.offer.kind==='magazine'&&l.offer.model===o.model);if(same)same.left++;else lines.push({offer:o,left:1});}
   // What was put aside and the bargain go in front.
   lines.sort((a,b)=>Number(!!(b.offer.aside||b.offer.bargain))-Number(!!(a.offer.aside||a.offer.bargain)));
-  for(const {offer:o,left} of lines)list.append(row(o.label,o.kind==='weapon'?weaponDefinition(o.model).caliber:o.kind==='magazine'?weaponDefinition(o.model).capacity+' balas · '+weaponDefinition(o.model).caliber+' · '+(left===1?'queda 1':'quedan '+left):o.kind==='armor'?(o.condition<50?'Muy tocado':o.condition<80?'Usado':'Como nuevo'):o.kind==='ammo'?(left===1?'Queda 1 caja':'Quedan '+left+' cajas'):o.kind==='blade'?bladeDefinition(o.blade).note:'Accesorio',o.price,'Comprar',()=>deal('buy',o.id,o.price,o.label),{art:{model:o.kind==='magazine'?null:o.model,magazine:o.kind==='magazine'?o.model:null,accessory:o.item,armor:o.armor,blade:o.blade,lot:o.lot},word:o.kind==='weapon'?brokerWord(o.yours&&o.yours.identified!==false?{...broker,blind:false}:broker,o):null,id:o.id,disabled:wallet.balance<o.price,note:o.yours?'Esta era vuestra':o.bargain?'Chollo · '+o.bargain:o.aside?'Apartado para vosotros':''}));
+  for(const {offer:o,left} of lines)list.append(row(o.label,o.kind==='weapon'?weaponDefinition(o.model).caliber:o.kind==='magazine'?weaponDefinition(o.model).capacity+' balas · '+weaponDefinition(o.model).caliber+' · '+(left===1?'queda 1':'quedan '+left):o.kind==='armor'?(o.condition<50?'Muy tocado':o.condition<80?'Usado':'Como nuevo'):o.kind==='ammo'?(left===1?'Queda 1 caja':'Quedan '+left+' cajas'):o.kind==='blade'?bladeStats(o.blade):'Accesorio',o.price,'Comprar',()=>deal('buy',o.id,o.price,o.label),{art:{model:o.kind==='magazine'?null:o.model,magazine:o.kind==='magazine'?o.model:null,accessory:o.item,armor:o.armor,blade:o.blade,lot:o.lot},word:o.kind==='weapon'?brokerWord(o.yours&&o.yours.identified!==false?{...broker,blind:false}:broker,o):null,id:o.id,disabled:wallet.balance<o.price,note:o.yours?'Esta era vuestra':o.bargain?'Chollo · '+o.bargain:o.aside?'Apartado para vosotros':''}));
   if(!lines.length)list.append(make('li','broker-empty','Hoy no le queda nada.'));
   const buys=make('section'),mine=brokerSaleRows(wallet,current,getChoices()),sale=make('ul','broker-list');const buyNav=make('nav','broker-pages'),buyHead=make('header','broker-side');buyNav.setAttribute('aria-label','Páginas de lo que te compra');buyHead.append(make('h4','','Te compra'),buyNav);buys.append(buyHead,sale);
   for(const r of mine)sale.append(row(r.label,weaponConditionLabel(r.condition),r.refund,r.order?'Entregar':'Vender',()=>deal('sell',r.serial,r.refund,r.label),{art:{model:r.model},note:r.order?'Es la que busca':''}));

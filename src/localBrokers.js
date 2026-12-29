@@ -1,0 +1,22 @@
+import {CONTACTS,contactIn} from './cityContacts.js';
+import {SIDE_JOBS} from './mercenarySideJobs.js';
+// One counter per town. You meet them by turning up for a job, and
+// they remember you; to deal you have to be standing in front of them.
+// Fictional people, prices and stock.
+const here=(id,cities,extra)=>{
+ const {name}=CONTACTS[cities[0]];
+ return {id,name,cities,local:true,how:'Pásate por '+cities[0],
+  known:w=>(w?.brokerTies?.[id]?.trust??0)>0||cities.some(c=>w?.away?.city===c||!!contactIn(w?.mercenary,c,SIDE_JOBS)),
+  blind:true,condition:[40,74],shelf:[2,3],ammo:['surplus','standard'],boxes:[2,3],markup:1.1,ammoMarkup:1,adjust:()=>1,pays:1,buys:()=>true,refuses:'«Eso no lo quiero ni regalado.»',bargain:'El dueño se ha ido sin avisar.',warm:'«Pasa. A ti te enseño lo de atrás.»',...extra};
+};
+export const LOCAL_BROKERS=Object.freeze([
+ here('colette',['Perpiñán'],{trade:'Hierro de frontera',greet:'«Dámelas. Mañana están en Marsella.»',quirk:'Lo que no pasa la aduana se queda en su garaje.',weapons:['mab-d','fn1910','sw-10','zabala-12','baby-25','star-s']}),
+ here('legrec',['Marsella'],{trade:'Género del puerto',greet:'«Por eso, esto. Y no me has visto.»',quirk:'Todo le llega por mar y algo oxidado.',weapons:['mab-d','beretta-70','python-357','zabala-12','uzi','sw-36'],condition:[35,68],markup:1}),
+ here('klaus',['Basilea','Luxemburgo'],{trade:'Piezas alemanas',greet:'«Precio justo. Justo para mí.»',quirk:'Pocas piezas, limpias y caras. No regatea.',weapons:['p38','luger','ppk','p226','usp','mp5'],condition:[70,90],blind:false,shelf:[1,2],ammo:['standard'],markup:1.3,ammoMarkup:1.15}),
+ here('ciro',['Nápoles'],{trade:'Hierro de familia',greet:'«Aquí nada se tira, muchacho.»',quirk:'Italianas de toda la vida. Las suyas y las de sus primos.',weapons:['beretta-70','beretta-81','beretta-84','beretta-950','beretta-92fs-22','zabala-12']}),
+ here('goran',['Belgrado'],{trade:'Restos de guerra',greet:'«Si dispara, la compro. Si no, también.»',quirk:'Fusiles y pistolas del Este, por cajas.',weapons:['zastava-70','tt33','cz82','cz52','ppsh','vz58','ak47'],condition:[42,70],ammoMarkup:.8,boxes:[3,4]}),
+ here('yusuf',['Estambul'],{trade:'Trastienda del bazar',greet:'«Té primero. Luego, el hierro.»',quirk:'De todo un poco. El precio sube si tienes prisa.',weapons:['makarov','webley','llama-38','cz75','uzi','p38']}),
+ here('samir',['Dubái'],{trade:'Favores caros',greet:'«Un favor. Barato, pero un favor.»',quirk:'Material moderno, casi nuevo. Se paga.',weapons:['glock19','p320','mp5','five-seven','hk45','cpw'],condition:[82,96],blind:false,shelf:[1,3],ammo:['standard'],markup:1.4,ammoMarkup:1.25}),
+ here('tano',['Buenos Aires'],{trade:'Compraventa',greet:'«Dejala ahí. Te doy lo que hay.»',quirk:'Bersas, Ballester y algún calibre gordo.',weapons:['bersa-380','ballester','hipower','taurus-82','m1911','llama-38']}),
+ here('rosa',['Asunción'],{trade:'Puesto de mercado',greet:'«Traé nomás, mi hijo.»',quirk:'Debajo de la yerba siempre hay algo.',weapons:['taurus-82','bersa-380','sw-10','detective','zabala-12','ballester'],markup:.95})
+]);

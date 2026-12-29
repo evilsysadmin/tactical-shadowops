@@ -231,7 +231,7 @@ try{
   await page.unroute('**/release-notes.json');
  }
  let canvas=page.locator('#game canvas');
- await canvas.waitFor({state:'attached',timeout:20000});await page.waitForFunction(()=>document.querySelector('#game')?.dataset.environment==='static-v8');assert.ok(await page.locator('#mission-selection').isVisible());await page.locator('#hideout-scene').waitFor({state:'visible'});assert.equal(await page.locator('#hideout-scene').getAttribute('data-art-variant'),'crew');assert.equal(await page.locator('#hub-hideout-panel').getAttribute('data-comms-state'),'quiet');assert.ok(await page.locator('#hideout-comms-status').isHidden());assert.ok(await page.locator('#story-dossier').isHidden());assert.ok(await page.locator('#hub-hideout-panel').isVisible());await page.locator('#hub-open-comms').click();assert.ok(await page.locator('#hub-hideout-panel').isHidden());assert.ok(await page.locator('#story-dossier').isVisible());assert.ok(await page.locator('#hub-contracts').isVisible());assert.ok(await page.locator('#open-contract-board').isVisible());assert.equal(await page.locator('#free-operations').evaluate(e=>e.open),false);assert.ok(await canvas.isHidden());assert.ok(await page.locator('#deploy-squad').isHidden());
+ await canvas.waitFor({state:'attached',timeout:20000});await page.waitForFunction(()=>document.querySelector('#game')?.dataset.environment==='static-v8');assert.ok(await page.locator('#mission-selection').isVisible());await page.locator('#hideout-scene').waitFor({state:'visible'});assert.equal(await page.locator('#hideout-scene').getAttribute('data-art-variant'),'crew');assert.equal(await page.locator('#hub-hideout-panel').getAttribute('data-comms-state'),'quiet');assert.ok(await page.locator('#hideout-comms-status').isHidden());assert.ok(await page.locator('#story-dossier').isHidden());assert.ok(await page.locator('#hub-hideout-panel').isVisible());await page.locator('#hideout-scene [data-hideout-target="story-dossier"]').click();assert.ok(await page.locator('#hub-hideout-panel').isHidden());assert.ok(await page.locator('#story-dossier').isVisible());assert.ok(await page.locator('#open-contract-board').isHidden(),'jobs have a single door, the operations table');assert.equal(await page.locator('#free-operations').evaluate(e=>e.open),false);assert.ok(await canvas.isHidden());assert.ok(await page.locator('#deploy-squad').isHidden());
  async function assertNoTacticalView(){
   assert.ok(await canvas.isHidden());assert.ok(await page.locator('#squad-hud').isHidden());assert.ok(await page.locator('#bar').isHidden());
   assert.equal(await page.locator('.ops-shell').getAttribute('aria-hidden'),'true');assert.ok(await page.locator('.ops-shell').evaluate(e=>e.inert));
@@ -285,7 +285,7 @@ try{
  await page.setViewportSize({width:1280,height:1000});
  await capture(page,{path:'artifacts/headquarters-desktop.png',fullPage:true});
  // Escape closes the top modal without navigating its underlying screen.
- await page.locator('#open-contract-board').click();
+ await page.locator('#open-contract-board').evaluate(b=>b.click());
  assert.ok(await page.locator('#fixer-market').isVisible());
  await page.keyboard.press('Escape');
  assert.ok(await page.locator('#fixer-market').isHidden());
@@ -293,7 +293,7 @@ try{
  await page.keyboard.press('Escape');
  await page.locator('#hideout-scene').waitFor({state:'visible'});
  assert.ok(await page.locator('#hub-operations-panel').isHidden());
- assert.equal(await page.evaluate(()=>document.activeElement?.id),'hub-open-comms');
+ assert.equal(await page.evaluate(()=>document.activeElement?.dataset.hideoutTarget),'story-dossier');
  const hideoutUrl=page.url();
  await page.keyboard.press('Escape');
  assert.ok(await page.locator('#hub-hideout-panel').isVisible());
@@ -311,7 +311,7 @@ try{
  await tableHotspot.press('Enter');
  await page.locator('#hideout-scene').evaluate(scene=>{scene.hidden=true;});
  await page.keyboard.press('Escape');
- assert.equal(await page.evaluate(()=>document.activeElement?.id),'hub-open-comms','unavailable scene falls back to the direct shortcut');
+ assert.equal(await page.evaluate(()=>document.activeElement?.id),'hub-open-operations','unavailable scene falls back to the direct shortcut');
  await page.locator('#hideout-scene').evaluate(scene=>{scene.hidden=false;});
  for(const [width,height] of [[1693,830],[1440,810],[1024,640]]){
   await page.setViewportSize({width,height});
@@ -2525,6 +2525,8 @@ try{
    await phone.locator('#fit').evaluate(e=>e.click());
    await phone.waitForFunction(()=>document.querySelector('#zoom-level').textContent==='100%');
    await field.scrollIntoViewIfNeeded();
+   // Touch a board at rest: on a busy machine the layout may still be settling.
+   await field.evaluate(async e=>{const frame=()=>new Promise(requestAnimationFrame),box=()=>{const b=e.getBoundingClientRect();return [b.x,b.y,b.width,b.height].join();};for(let still=0,last=box();still<10;){await frame();const now=box();still=now===last?still+1:0;last=now;}});
    const b=await field.boundingBox(),x=b.x+b.width*cameraTarget.x/20,y=b.y+b.height/2+b.width*(cameraTarget.y-6.5)/20;
    const cdp=await mobileCamera.newCDPSession(phone),ap=await phone.locator('#unit-ap-0').textContent();
    await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y,id:1}]});
@@ -3579,6 +3581,28 @@ try{
   const after=await wallet();assert.ok(after.balance>200);assert.equal(after.mercenary.homeward,undefined);assert.equal(after.weaponInstances.items.length,0);
   await homewardPage.locator('#mission-selection').waitFor({state:'visible'});
  }finally{await homewardPage.close();}
+ // Travelling: the bags, the town, its counter, its jobs, and back to a full store.
+ const travelPage=await fullHudPage({viewport:{width:1340,height:655}});
+ try{
+  const key='tactical-shadowops:economy:v1';
+  await travelPage.addInitScript(key=>{
+   sessionStorage.setItem('tactical-shadowops.main-menu.v1','seen');
+   if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify({version:1,starterWalletRepaired:true,balance:900,issued:3,settled:3,ownedWeapons:['kyonshang','ak47','tt33'],mercenary:{reputation:40},brokerTies:{goran:{trust:2},yusuf:{trust:1}}}));
+  },key);
+  const wallet=()=>travelPage.evaluate(key=>JSON.parse(localStorage.getItem(key)),key),travel=travelPage.locator('#travel');
+  await travelPage.goto(url,{waitUntil:'domcontentloaded'});await travelPage.locator('#hub-travel').click({timeout:60000});await travel.waitFor();
+  assert.ok(await travel.evaluate(n=>n.scrollHeight<=n.clientHeight+1&&n.getBoundingClientRect().bottom<=innerHeight),'the board fits');
+  await travel.locator('[data-city=Belgrado]').click();
+  for(const gun of await travel.locator('.travel-gun[aria-pressed=true]').evaluateAll(n=>n.map(b=>b.dataset.serial)))await travel.locator('.travel-gun[data-serial="'+gun+'"]').click();
+  await travel.locator('[data-travel-go]').click();await travelPage.waitForFunction(()=>document.body.hasAttribute('data-away'));
+  let there=await wallet();assert.equal(there.away.city,'Belgrado');assert.deepEqual(there.weaponInstances.items,[]);assert.match(await travelPage.locator('#whereabouts').textContent(),/BELGRADO/);assert.ok(await travelPage.locator('#hub-open-comms').isVisible(),'the radio travels with the crew');
+  await travelPage.locator('#open-fixer-selection').click();await travelPage.locator('#broker-market').waitFor();assert.match(await travelPage.locator('#broker-title').textContent(),/Goran/);
+  await travelPage.locator('#broker-market .broker-row',{hasText:' mm'}).first().getByRole('button',{name:/Comprar/}).click();await travelPage.keyboard.press('Escape');
+  await travelPage.locator('#hub-open-operations').click();assert.deepEqual(await travelPage.locator('.job-city').evaluateAll(n=>[...new Set(n.map(e=>e.textContent))]),['Belgrado']);await travelPage.keyboard.press('Escape');
+  await travelPage.reload();await travelPage.waitForFunction(()=>document.body.hasAttribute('data-away'));there=await wallet();assert.equal(there.weaponInstances.items.length,1);
+  await travelPage.locator('#hub-travel').click();await travel.locator('[data-travel-go]').click();await travelPage.waitForFunction(()=>!document.body.hasAttribute('data-away'));
+  const back=await wallet();assert.equal(back.away,undefined);assert.ok(back.weaponInstances.items.length>=4);assert.ok(back.balance<there.balance);
+ }finally{await travelPage.close();}
  // Funded contract: paid before deployment; a different URL must not erase the active save.
  const fundedPage=await fullHudPage({viewport:{width:1280,height:900}});
  try{

@@ -181,3 +181,5 @@ Record the authored artistic brief **before** requesting generation. Record the 
 - Context: `art/border/{road,hall,desert}-v1.webp`, 1344×768, behind the patrol that stops the crew abroad.
 - Generator: local ComfyUI, `sd_xl_base_1.0.safetensors`, text-to-image, 32 steps, CFG 6.5, seeds 42, 11 and 42. Fictional people.
 - `art/border/river-v1.webp`: same settings, seed 42; the last bridge on the way home.
+- `public/art/motel/{motel,pension,levante,pampas,desert,gulf}-v1.webp`: SDXL base 1.0 text to image, 1344×768, seed 11, 32 steps, CFG 6.5, cropped to 1344×756.
+- `public/art/brokers/{colette,legrec,klaus,ciro,goran,yusuf,samir,tano,rosa}.webp`: SDXL base 1.0 text to image, seed 11 or 42, 32 steps, CFG 6.5, resized to 384 px. Fictional people.

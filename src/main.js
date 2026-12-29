@@ -57,7 +57,7 @@ import {renderSquadStock} from './squadStockView.js';
 import {createNexoServices} from './nexoServices.js';
 import {fixerTradeReply,showFixerReaction} from './fixerDialogue.js';
 import {jammerDeploymentPlan,tradeJammers,jammerRecoveryEvidence,lootedJammerRecovery} from './gadgetStock.js';
-import {crewGunsmith,repairShopKnown,buyNexoResale,changeArmor,commitHelixChoice,acceptSideJobAdvance,cancelSideJobAdvance,lostContractRecoveryStatus,recoverLostContract,corruptContractRecoveryStatus,recoverCorruptContract,tradeJammerStock,identifyEquipmentUnit,maintainEquipmentUnit,renameEquipmentUnit,changeMagazines,tagEquipmentUnit,upgradeEquipmentUnit,convertEquipmentCaliber,quoteMercenaryTreatment,treatMercenary,readMercenaryClinicPatients,quoteStoredCompanyHire,signStoredCompanyHire,readCompanyBriefing,readEconomy,buyReconnaissance,beginEconomyRunWithStock,settleEconomyRun,initializeEconomyLicenses,buyEquipmentUnit,buyNexoSpecialEdition,tradeWithBroker,sellEquipmentUnit,sellWeaponUnit,buyStockLots,sellStockLots,crossHome} from './economy.js';
+import {travelTo,travelHome,crewGunsmith,repairShopKnown,buyNexoResale,changeArmor,commitHelixChoice,acceptSideJobAdvance,cancelSideJobAdvance,lostContractRecoveryStatus,recoverLostContract,corruptContractRecoveryStatus,recoverCorruptContract,tradeJammerStock,identifyEquipmentUnit,maintainEquipmentUnit,renameEquipmentUnit,changeMagazines,tagEquipmentUnit,upgradeEquipmentUnit,convertEquipmentCaliber,quoteMercenaryTreatment,treatMercenary,readMercenaryClinicPatients,quoteStoredCompanyHire,signStoredCompanyHire,readCompanyBriefing,readEconomy,buyReconnaissance,beginEconomyRunWithStock,settleEconomyRun,initializeEconomyLicenses,buyEquipmentUnit,buyNexoSpecialEdition,tradeWithBroker,sellEquipmentUnit,sellWeaponUnit,buyStockLots,sellStockLots,crossHome} from './economy.js';
 import {createStockView} from './stockView.js';
 import {createAccessoryMarketView} from './accessoryMarketView.js';
 import {readAudioPreferences,writeAudioPreferences,audioChannelEnabled} from './audioPreferences.js';
@@ -120,6 +120,10 @@ import {borderStop,stopChance} from './borderStop.js';
 import {meetPatrol} from './borderStopDialog.js';
 import {heatIn} from './heat.js';
 import {rideHome} from './homewardDialog.js';
+import {openTravel} from './travelDialog.js';
+import {renderWhereabouts} from './whereabouts.js';
+import {MOTELS} from './travel.js';
+import {assetUrl as artUrl} from './assetUrl.js';
 import {createInitiativeStrip,stripEntries} from './initiativeStrip.js';
 import {createBriefingView} from './briefingView.js';
 import {mountKnownMap} from './knownMapDialog.js';
@@ -192,7 +196,7 @@ import {rivalLow} from './rivalStance.js';
 import {rousedRival} from './rivalMotion.js';
 import {coverLabel,drawCoverShield,bracedAngle} from './coverSpot.js';
 import {createBrokerMarket} from './brokerMarketView.js';
-import {brokerById,newBrokers} from './brokers.js';
+import {BROKERS,brokerById,newBrokers} from './brokers.js';
 import {HEIST_LABELS,heistsAt,heistStatus,plantHeists} from './heist.js';
 import './heist.css';
 import './brokerMarket.css';
@@ -1247,7 +1251,7 @@ let billStamp='';
 function renderDeployBill(){
  const host=el('deploy-bill');if(!host)return;
  const wallet=sideJob&&briefing?readEconomy(deploymentStorage()):null,quote=wallet&&sideJobQuote(wallet,sideJob.id,sideTerms);
- const items=quote?expenseItems(sideJob,jobExpenses(sideJob,carriedGuns(captureDeployment(sim)),quote)):[],stamp=JSON.stringify([quote,items,carriedGuns(captureDeployment(sim))]);if(stamp===billStamp)return;billStamp=stamp;
+ const items=quote?expenseItems(sideJob,jobExpenses(sideJob,carriedGuns(captureDeployment(sim)),{...quote,away:readEconomy(deploymentStorage()).away?.city})):[],stamp=JSON.stringify([quote,items,carriedGuns(captureDeployment(sim))]);if(stamp===billStamp)return;billStamp=stamp;
  const risk=sideJob&&items.length?stopChance(sideJob,carriedGuns(captureDeployment(sim)),heatIn(wallet.mercenary,sideJob)):0;
  host.hidden=!items.length;const row=(label,value,cls='')=>{const n=document.createElement('span');n.className=cls;const b=document.createElement('b');b.textContent=value+' CR';n.append(label+' ',b);return n;};
  host.replaceChildren(...(items.length?[row('Paga',quote.fee),...items.map(i=>{const n=row(i.label,'−'+-i.credits,'bill-cost');if(i.label==='Aduanas')n.title=carriedGuns(captureDeployment(sim)).map(id=>weaponDefinition(id).name+' · '+gunBribe(id,jobRoute(sideJob).watch)+' CR').join('\n');return n;}),row('Os quedan',quote.fee+items.reduce((n,i)=>n+i.credits,0),'bill-net'),...(risk?[(()=>{const n=document.createElement('span');n.className='bill-risk';const b=document.createElement('b');b.textContent=risk+' %';n.title='Probabilidad de que os paren por el camino';n.append('Control ',b);return n;})()]:[])]:[]));
@@ -1514,7 +1518,7 @@ const loadoutBoard=(()=>{
 const marketView=createArmoryView({...armoryOptions,mode:'market'});
 const stockView=createStockView({getWallet:armoryOptions.getWallet,canTrade:()=>briefing&&sim.canConfigureArmory(),buy:id=>buyStockLots(deploymentStorage(),id),sell:id=>sellStockLots(deploymentStorage(),id),onChange:()=>{renderEconomyBalance();sync();}});
 const accessoryMarketView=createAccessoryMarketView({anchor:el('market-stock'),getWallet:armoryOptions.getWallet,getChoices:armoryOptions.getChoices,getSavedChoices:()=>readDeployment(deploymentStorage()),canTrade:()=>briefing&&sim.canConfigureArmory(),buy:id=>buyEquipmentUnit(deploymentStorage(),'accessories',id),sell:id=>sellEquipmentUnit(deploymentStorage(),'accessories',id,captureDeployment(sim)),onChange:()=>{renderEconomyBalance();sync();}});
-const nexoServices=createNexoServices(el('fixer-market'),{
+const nexoServices=createNexoServices(el('fixer-market'),{openStory:()=>openStory(),
  getWallet:armoryOptions.getWallet,
  allowed:()=>briefing&&sim.canConfigureArmory()&&el('fixer-market').open,
  identify:(serial,cost)=>identifyEquipmentUnit(deploymentStorage(),serial,cost),
@@ -1563,8 +1567,17 @@ function comeHome(then=()=>{}){
  const record=readEconomy(deploymentStorage());if(!briefing||!record.mercenary?.homeward||document.getElementById('homeward'))return false;
  rideHome(record,{cross:(dumped,sold)=>crossHome(deploymentStorage(),record.mercenary.homeward.run,dumped,sold),done:()=>{restoreFiniteDeployment(sim,readDeployment(deploymentStorage()),readEconomy(deploymentStorage()));writeDeployment(deploymentStorage(),sim);renderEconomyBalance();lastStatus='';sync();then();}});return true;
 }
+const awayCity=()=>readEconomy(deploymentStorage()).away?.city??null;
+let openStory=()=>{},showBase=()=>{};
+// Pack, go, and everything on screen belongs to the new town.
+function goPlaces(city=null){
+ if(!briefing||!selectingMission||document.getElementById('travel')||comeHome())return;
+ const record=readEconomy(deploymentStorage()),carried=(record.weaponInstances?.items??[]).filter(i=>weaponHolder(sim,record,i.serial)).map(i=>i.serial);
+ openTravel(record,{city,carried,go:(to,serials)=>{const r=to?travelTo(deploymentStorage(),to,serials):travelHome(deploymentStorage());
+  if(r.accepted){restoreFiniteDeployment(sim,readDeployment(deploymentStorage()),r.record);writeDeployment(deploymentStorage(),sim);renderEconomyBalance();lastStatus='';sync();showBase();if(!to)setTimeout(()=>comeHome(),0);}return r;}});
+}
 function deploySquad(unarmedAccepted=false,border=null){if(comeHome())return;if(!briefing||selectingMission||el('mission-briefing').dataset.preparationStep!=='equipment')return;if(legacyRealtimeBlocked){window.alert('No se pudo archivar la misión antigua. No se sobrescribirá.');return;}if(!deploymentRosterReady()||!deploymentStockStatus(readEconomy(deploymentStorage()).equipmentUnits,captureDeployment(sim)).ok){renderEconomyBalance();return;}const wallet=readEconomy(deploymentStorage()),gadgetPlan=jammerDeploymentPlan(wallet,sim.state.mode,jammerSelection());if(!gadgetPlan.ok||!sideJobAllowed(wallet)||currentScenarioLock(wallet)){renderEconomyBalance();return;}if(sideJob&&!mercenaryMedicalMatches(wallet,sim.state.agents)){refreshChangedContractHealth(wallet);return;}const warning=sideJob&&sideJobConflictWarning(sideJob.id);if(warning&&unarmedAccepted!==true&&!window.confirm(warning+' ¿Confirmar despliegue?'))return;const roundNeeds=drawsWarehouseRounds()?deploymentRoundNeeds(sim.state.agents,sim.state.difficulty,planMagazines(sim.state.agents,wallet,carriedSerials(sim,wallet)).plan):[],roundPlan=planLoads(wallet.ammoStock,roundNeeds,chosenLoads(roundNeeds),rememberedLoads(roundNeeds));const unarmed=unarmedOperatives(roundNeeds,roundPlan.allocated,drawsWarehouseRounds()?sim.state.agents:[]);if(unarmed.length&&unarmedAccepted!==true){confirmUnarmed(unarmed,()=>deploySquad(true));return;}
- const wit=crewWit(),stop=sideJob&&!border?borderStop(sideJob,carriedGuns(captureDeployment(sim)),wallet.issued+1,{fee:sideJobQuote(wallet,sideJob.id,sideTerms).fee,wit,heat:heatIn(wallet.mercenary,sideJob)}):null;if(stop){if(!document.getElementById('border-stop'))meetPatrol(stop,choice=>deploySquad(true,choice));return;}
+ const wit=crewWit(),stop=sideJob&&!border&&!wallet.away?borderStop(sideJob,carriedGuns(captureDeployment(sim)),wallet.issued+1,{fee:sideJobQuote(wallet,sideJob.id,sideTerms).fee,wit,heat:heatIn(wallet.mercenary,sideJob)}):null;if(stop){if(!document.getElementById('border-stop'))meetPatrol(stop,choice=>deploySquad(true,choice));return;}
  chosenMagazineLoads.clear();const launch=beginEconomyRunWithStock(deploymentStorage(),roundPlan.selection,wallet.issued,captureDeployment(sim),gadgetPlan.quantity,gadgetPlan.allocation,sideJob?{id:sideJob.id,scenario:sideJob.scenario,terms:sideTerms,...(border?{border:{choice:border,wit}}:{})}:undefined,sideJob?mercenaryMedicalStamp(wallet):undefined,companyDeploymentRequest()||undefined);if(!launch.accepted){if(launch.reason==='medical-stale'){refreshChangedContractHealth(launch.record);return;}window.alert('No se pudo reservar el equipo para la operación. Revisa el almacén y el guardado.');return;}sim.state.agents.forEach((a,i)=>{a.jammers=gadgetPlan.allocation[i]?1:0;});applyReservedIdentification(sim,launch.record);applySquadArmor(sim.state.agents,launch.record.armor);briefing=false;economyRun=launch.id;fieldWeaponIdentities=captureFieldWeaponIdentities(launch.record,economyRun);plantHeists(sim.state,missionHeists(launch.record));stampDeploymentTraits(sim,launch.record,economyRun);sim.sealDeployment();applyDeploymentRounds(sim.state.agents,roundNeeds,roundPlan.loads);if(reliableAmmoForAutomation()){sim.state.reliableAmmo=true;sim.state.combatRollSeed=11848;}applyCampaignStageSupplies(campaignRecord,campaignStage,sim.state.agents,campaignMedkitRecipient);clearPreview();frameClock.reset(performance.now());lastStatus='';sync();writeSave();focusGame();}
 el('deploy-squad').onclick=()=>deploySquad();
 for(const id of ['jammer-vega','jammer-echo'])el(id).onchange=()=>{if(briefing){renderEconomyBalance();sync();}};
@@ -1657,8 +1670,8 @@ el('facility-seed-form').onsubmit=e=>{
 facilityInput.oninput=facilityVersion.onchange=()=>{facilityInput.removeAttribute('aria-invalid');facilityStatus.textContent='';};
 
 for(const i of [0,1])el('briefing-'+i).onclick=()=>openDossier(i,'armory');
-function openMarket(mode='trade'){const market=el('fixer-market');if(!briefing||market.open||el('operative-dossier').open||el('squad-stock').open)return;clearPreview();loadMarketBackdrop(market);marketView.refresh();stockView.refresh();accessoryMarketView.refresh();renderEconomyBalance();market.showModal();nexoServices.open(mode);brokerMarket.refresh();}
-const brokerMarket=createBrokerMarket({nexo:el('fixer-market'),getWallet:armoryOptions.getWallet,getChoices:armoryOptions.getChoices,trade:(action,broker,id,expected)=>briefing&&sim.canConfigureArmory()?tradeWithBroker(deploymentStorage(),action,broker,id,expected,captureDeployment(sim)):{accepted:false,reason:'deployed'},onChange:()=>{writeDeployment(deploymentStorage(),sim);renderEconomyBalance();sync();},openNexo:()=>openMarket(),siteName:id=>selectableScenarios.find(s=>s.id===id)?.name??null,goToSite:id=>{if(id!==scenario.id||!freeOperation)void navigateScenario(id);else if(selectingMission)el('open-briefing').click();}});
+function openMarket(mode='trade'){const market=el('fixer-market');if(briefing&&mode==='trade'&&awayCity()){const here=BROKERS.find(b=>b.local&&b.cities.includes(awayCity()));if(here&&!document.querySelector('dialog[open]'))brokerMarket.go(here.id);return;}if(!briefing||market.open||el('operative-dossier').open||el('squad-stock').open)return;clearPreview();loadMarketBackdrop(market);marketView.refresh();stockView.refresh();accessoryMarketView.refresh();renderEconomyBalance();market.showModal();nexoServices.open(mode);brokerMarket.refresh();}
+const brokerMarket=createBrokerMarket({nexo:el('fixer-market'),getWallet:armoryOptions.getWallet,getChoices:armoryOptions.getChoices,trade:(action,broker,id,expected)=>briefing&&sim.canConfigureArmory()?tradeWithBroker(deploymentStorage(),action,broker,id,expected,captureDeployment(sim)):{accepted:false,reason:'deployed'},onChange:()=>{writeDeployment(deploymentStorage(),sim);renderEconomyBalance();sync();},openNexo:()=>openMarket(),travel:city=>{for(const d of document.querySelectorAll('dialog[open]'))d.close();goPlaces(city);},siteName:id=>selectableScenarios.find(s=>s.id===id)?.name??null,goToSite:id=>{if(id!==scenario.id||!freeOperation)void navigateScenario(id);else if(selectingMission)el('open-briefing').click();}});
 for(const id of ['open-fixer-market','open-fixer-selection'])el(id).onclick=()=>openMarket();
 el('open-contract-board').onclick=()=>openMarket('contracts');
  // Optional art never gates access to existing operations or service controls.
@@ -1666,13 +1679,12 @@ el('open-contract-board').onclick=()=>openMarket('contracts');
  let operationsOpener=null;
  const showOperations=(open,opener=null)=>{
   if(!briefing||!selectingMission)return;
-  const shortcut=el('hub-open-comms');
+  const shortcut=el(el('hub-open-comms').hidden?'hub-open-operations':'hub-open-comms');
   if(open)operationsOpener=opener??shortcut;
   el('hub-hideout-panel').hidden=open;
   el('hub-operations-panel').hidden=!open;
   el('hub-return-hideout').hidden=!open;
-  shortcut.setAttribute('aria-expanded',String(open));
-  el('selection-title').textContent=open?'Comunicaciones':'La guarida';
+  el('selection-title').textContent=open?'Black Ledger':awayCity()?'El motel':'La guarida';
   if(open){
    const target=el('story-dossier');
    target.tabIndex=-1;
@@ -1686,8 +1698,10 @@ el('open-contract-board').onclick=()=>openMarket('contracts');
   el('mission-selection').querySelector('.mission-selection-scroll').scrollTop=0;
  };
  el('hub-open-operations').onclick=()=>openMarket('contracts');
- el('hub-return-hideout').onclick=()=>showOperations(false);
  el('hub-open-comms').onclick=()=>showOperations(true);
+ el('hub-return-hideout').onclick=()=>showOperations(false);
+ el('hub-travel').onclick=()=>goPlaces();
+ openStory=()=>showOperations(true);
  el('hideout-recommendation-action').onclick=()=>openMarket('contracts');
  const personnel=createPersonnelView(el,()=>({roster:readRoster(deploymentStorage()),career:readCareer(deploymentStorage()),wallet:readEconomy(deploymentStorage())}),{
   quote:id=>briefing&&!personnelResumeBlocked?quoteStoredCompanyHire(deploymentStorage(),id):{ok:false},
@@ -1724,14 +1738,20 @@ el('open-contract-board').onclick=()=>openMarket('contracts');
  hideoutArtStatus.hidden=true;
  hideoutScene.before(hideoutArtStatus);
  function showHideoutArtStatus(variant){
-  hideoutArtStatus.hidden=variant==='crew';
+  // The radio in the room is the way in; without it, the dock keeps one.
+  el('hub-open-comms').hidden=variant!=='away'&&variant!=='unavailable';
+  hideoutArtStatus.hidden=variant==='crew'||variant==='away';
   hideoutArtStatus.textContent=variant==='empty'
    ?'Panorama de reserva. Vega y Echo siguen en los accesos directos.'
    :variant==='unavailable'?'Panorama no disponible. Usa los accesos directos.':'';
  }
  let hideoutAttempt=0;
+ const roomVariants=()=>{const city=awayCity();return city?[{key:'away',url:artUrl('/art/motel/'+MOTELS[city]+'-v1.webp')}]:hideoutVariants;};
+ const clockIn=()=>renderWhereabouts(el('whereabouts'),readEconomy(deploymentStorage()));setInterval(clockIn,15000);
+ showBase=()=>{const city=awayCity();document.body.toggleAttribute('data-away',!!city);el('hub-open-comms').hidden=!city;el('selection-title').textContent=city?'El motel':'La guarida';clockIn();
+  const [name,place]=el('hub-travel').querySelectorAll('.dock-text>*');name.textContent=city?'Volver a casa':'Viajar';place.textContent=city??'Barcelona';hideoutAttempt=0;loadHideout();};
  function loadHideout(){
-  const variant=hideoutVariants[hideoutAttempt++];
+  const variant=roomVariants()[hideoutAttempt++];
   if(!variant){hideoutArt.onload=hideoutArt.onerror=null;hideoutScene.hidden=true;hideoutScene.dataset.artVariant='unavailable';showHideoutArtStatus('unavailable');return;}
   hideoutArt.onload=()=>{
    if(!hideoutArt.naturalWidth){loadHideout();return;}
@@ -1742,7 +1762,7 @@ el('open-contract-board').onclick=()=>openMarket('contracts');
   hideoutArt.onerror=loadHideout;
   hideoutArt.src=variant.url;
  }
- loadHideout();
+ showBase();
  for(const hotspot of hideoutScene.querySelectorAll('[data-hideout-target]')){
   hotspot.onclick=()=>{
    if(!briefing||!selectingMission)return;

@@ -1,6 +1,6 @@
 // The hideout dock and the room are two ways to the same place: pointing at a
 // dock entry lights its object in the scene, so players learn where it lives.
-const DOCK_TO_SCENE=Object.freeze({'hub-open-operations':'open-contract-board','hub-open-comms':'story-dossier'});
+const DOCK_TO_SCENE=Object.freeze({'hub-open-comms':'story-dossier','hub-open-operations':'open-contract-board'});
 export function dockSceneTarget(id){return id?DOCK_TO_SCENE[id]??id:null;}
 export function mountHideoutDock(dock,scene){
  if(!dock||!scene)return;

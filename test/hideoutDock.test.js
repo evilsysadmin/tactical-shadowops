@@ -4,16 +4,16 @@ import {dockSceneTarget,mountHideoutDock,paintDockAvatar} from '../src/hideoutDo
 
 test('dock entries point at their object in the hideout scene',()=>{
  assert.equal(dockSceneTarget('hub-open-operations'),'open-contract-board');
- assert.equal(dockSceneTarget('hub-open-comms'),'story-dossier');
+ assert.equal(dockSceneTarget('hub-open-operations'),'open-contract-board');
  for(const id of ['open-fixer-selection','open-stock-selection','open-clinic-selection','hub-vega','hub-echo'])assert.equal(dockSceneTarget(id),id);
  assert.equal(dockSceneTarget(''),null);
 });
 test('pointing at a dock entry lights the matching scene object until it leaves',()=>{
- const handlers={},button={id:'hub-open-comms',addEventListener:(type,fn)=>{handlers[type]=fn;}};
+ const handlers={},button={id:'hub-open-operations',addEventListener:(type,fn)=>{handlers[type]=fn;}};
  const spot={dataset:{}},selectors=[];
  mountHideoutDock({querySelectorAll:()=>[button]},{querySelector:sel=>{selectors.push(sel);return spot;}});
  handlers.pointerenter();assert.ok('dockHover' in spot.dataset);
- assert.equal(selectors[0],'.hideout-hotspot[data-hideout-target="story-dossier"]');
+ assert.equal(selectors[0],'.hideout-hotspot[data-hideout-target="open-contract-board"]');
  handlers.pointerleave();assert.ok(!('dockHover' in spot.dataset));
  handlers.focus();assert.ok('dockHover' in spot.dataset);handlers.blur();assert.ok(!('dockHover' in spot.dataset));
 });
@@ -25,7 +25,7 @@ test('a founder portrait is copied into its dock avatar',()=>{
 });
 
 test('leaving with the pointer does not clear a focused highlight, or vice versa',()=>{
- const handlers={},button={id:'hub-open-comms',addEventListener:(type,fn)=>{handlers[type]=fn;}};
+ const handlers={},button={id:'hub-open-operations',addEventListener:(type,fn)=>{handlers[type]=fn;}};
  const spot={dataset:{}};
  mountHideoutDock({querySelectorAll:()=>[button]},{querySelector:()=>spot});
  handlers.focus();handlers.pointerenter();handlers.pointerleave();

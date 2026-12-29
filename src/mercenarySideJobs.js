@@ -1,6 +1,6 @@
 import {borderStop,stopCost} from './borderStop.js';
 import {heatIn,normalizeHeat,normalizeHomeward,normalizeTraced,settleHeat} from './heat.js';
-import {expenseItems,jobExpenses,normalizeExpenses} from './jobExpenses.js';
+import {expenseItems,jobExpenses,normalizeExpenses,jobRoute} from './jobExpenses.js';
 import {contractFulfilled} from './mercenaryContractRequirements.js';
 import {isBrute,normalizeConduct,recordConduct,redemptionDue} from './companyFame.js';
 import {normalizeMercenaryStory,discoverMercenaryStory,HELIX_FOLLOWUPS,helixFollowupAvailable,clientAllowsConcessions} from './mercenaryNarrative.js';
@@ -166,7 +166,10 @@ export function normalizeMercenary(raw,issued,settled){
  const heat=normalizeHeat(raw?.heat),traced=normalizeTraced(raw?.traced),homeward=normalizeHomeward(raw?.homeward,issued,settled);
  return {reputation,...(Object.keys(heat).length?{heat}:{}),...(traced.length?{traced}:{}),...(homeward?{homeward}:{}),...(conduct.length?{conduct}:{}),...(Object.keys(commitments).length?{commitments}:{}),...(story.helix?{story}:{}),...(Object.keys(clients).length?{clients}:{}),...(Object.keys(closed).length?{closed}:{}), ...(job&&active.run===issued&&issued>settled?{active:{id:job.id,run:issued,...(Number.isSafeInteger(active.fee)&&active.fee>0?{fee:active.fee}:{}),...(['negotiated','travel'].includes(active.terms)?{terms:active.terms}:{}),...activeCosts(active,job)}}:{})};
 }
-export function sideJobOffers(record){
+// Away from home, only the work of that town, and nobody pays for a trip.
+export const jobIsHere=(record,job)=>!record?.away||jobRoute(job)?.city===record.away.city;
+export function sideJobOffers(record){return allOffers(record).filter(j=>jobIsHere(record,j));}
+function allOffers(record){
  const state=normalizeMercenary(record?.mercenary,record?.issued,record?.settled);
  const brute=isBrute(state.conduct),funded=record?.mercenaryFinance?.advance?.id;
  const remaining=SIDE_JOBS.filter(j=>(brute||!j.brute||j.id===funded)&&!state.closed?.[j.id]&&!(j.conflictGroup&&state.commitments?.[j.conflictGroup])&&helixFollowupAvailable(state.story,j)&&(!j.requiresCompletedJob||state.closed?.[j.requiresCompletedJob]?.success===true)&&(!j.requiresPredecessorIntel||state.closed?.[j.requiresCompletedJob]?.intelSecured===true));
@@ -236,7 +239,7 @@ export function sideJobQuote(record,id,terms='standard'){
  if(!job)return null;
  if(terms==='standard')return {fee:job.pay,terms};
  // Once trusted, the client may pay for the trip instead of a better fee.
- if(terms==='travel')return clientConcessionStatus(record,job.client).advance&&jobExpenses(job).total>0?{fee:job.pay,terms}:null;
+ if(terms==='travel')return !record.away&&clientConcessionStatus(record,job.client).advance&&jobExpenses(job).total>0?{fee:job.pay,terms}:null;
  if(terms!=='negotiated'||!clientConcessionStatus(record,job.client).negotiated)return null;
  return {fee:Math.floor(job.pay*1.2),terms};
 }
@@ -244,12 +247,13 @@ export function bindSideJob(record,request,run,guns=[]){
  const state=normalizeMercenary(record.mercenary,record.issued,record.settled);
  const {active:previous,homeward,...history}=state;
  if(homeward)return {ok:false};
- if(request===undefined)return {ok:true,state:history};
+ if(request===undefined)return record.away?{ok:false}:{ok:true,state:history};
  if(state.closed?.[request?.id]||previous?.id===request?.id)return {ok:false};
  const job=sideJobOffers(record).find(j=>j.id===request?.id&&j.scenario===request?.scenario);
  const quote=job?sideJobQuote(record,job.id,request.terms??'standard'):null;
- const stop=quote?borderStop(job,guns,run,{fee:quote.fee,wit:request.border?.wit,heat:heatIn(state,job)}):null;
- const costs=quote?normalizeExpenses({...jobExpenses(job,guns,quote),stop:stopCost(stop,request.border?.choice)},quote.fee):null;
+ const away=record.away?.city??null;
+ const stop=quote&&!away?borderStop(job,guns,run,{fee:quote.fee,wit:request.border?.wit,heat:heatIn(state,job)}):null;
+ const costs=quote?normalizeExpenses({...jobExpenses(job,guns,{...quote,away}),stop:stopCost(stop,request.border?.choice)},quote.fee):null;
  return quote?{ok:true,state:{...history,...(job.conflictGroup?{commitments:{...history.commitments,[job.conflictGroup]:{id:job.id,run}}}:{}),active:{id:job.id,run,fee:quote.fee,...(quote.terms!=='standard'?{terms:quote.terms}:{}),...(costs?{costs}:{})}}}:{ok:false};
 }
 export function settleSideJob(record,run,report,context){

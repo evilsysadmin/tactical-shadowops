@@ -26,3 +26,11 @@ test('the sights are back next turn, and a saved mission remembers the last shot
  s.state.turn.round++;assert.equal(s.previewAttack(0).kick,undefined);assert.equal(a.kickShots,1);
 });
 test('no gun is left without its own recoil',()=>{assert.deepEqual(ARMORY.filter(w=>!hasOwnRecoil(w.id)).map(w=>w.id),[]);});
+
+test('within its class a gun that kicks harder reaches further, and no handgun out-ranges a rifle',async()=>{
+ const {reachWithRecoil,REACH}=await import('../src/recoil.js'),{ARMORY}=await import('../src/loadout.js');
+ for(const kind of Object.keys(REACH)){assert.ok(reachWithRecoil(kind,20,4)<reachWithRecoil(kind,45,4)&&reachWithRecoil(kind,45,4)<reachWithRecoil(kind,60,4),kind);assert.equal(reachWithRecoil(kind,REACH[kind].even,4),4);}
+ assert.equal(reachWithRecoil('shotguns',94,2.2),2.2,'pellets follow their own rule');
+ const top=kind=>Math.max(...ARMORY.filter(w=>w.category===kind).map(w=>w.range)),low=Math.min(...ARMORY.filter(w=>w.category==='rifles').map(w=>w.range));
+ assert.ok(top('pistols')<low&&top('smgs')<low);
+});

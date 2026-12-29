@@ -2,7 +2,7 @@ import {weaponConditionLabel} from './weaponInstances.js';
 import {createWeaponSerialView} from './weaponSerialView.js';
 import {SPECIAL_EDITION,specialOfferPlan,specialOfferAccessible} from './nexoSpecialEdition.js';
 import {createCatalogWeaponArt} from './weaponArt.js';
-import {ARMORY,FIRE_MODES,armoryAssignmentReason,weaponDefinition,STARTER_WEAPON} from './loadout.js';
+import {ARMORY,FIRE_MODES,modeOf,armoryAssignmentReason,weaponDefinition,STARTER_WEAPON} from './loadout.js';
 import {equipmentUnitTradePlan} from './equipmentUnitTrade.js';
 import {createAccessoryAssignmentView} from './accessoryAssignmentView.js';
 import {canAllocateEquipment,normalizeEquipmentUnits} from './equipmentUnits.js';
@@ -139,7 +139,7 @@ export function createArmoryView({getSim,getIndex,onChange,getWallet,buy,sell,bu
    const identityLine=document.createElement('small');identityLine.className='armory-identity';identityLine.textContent=identity.detail;
    const statsLabel=document.createElement('small');statsLabel.textContent='Estadísticas de juego · de serie';
    const stats=market||masked?null:statRows(w,reference);
-   const modes=document.createElement('small');modes.textContent=masked?'Modos sin analizar':w.modes.map(id=>FIRE_MODES[id].label+' ('+FIRE_MODES[id].ap+' AP)').join(' · ');
+   const modes=document.createElement('small');modes.textContent=masked?'Modos sin analizar':w.modes.map(id=>FIRE_MODES[id].label+' ('+modeOf(w,id).ap+' AP)').join(' · ');
    const stock=marketWeaponStock(wallet,choices,w.id),owned=stock.owned>0,actions=document.createElement('div');actions.className='fixer-item-actions';
    const buyPlan=equipmentUnitTradePlan(wallet,'weapons',w.id,'buy'),salePlan=equipmentUnitTradePlan(wallet,'weapons',w.id,'sell',savedChoices,choices);
    if(market){card.dataset.marketWeapon=w.id;card.tabIndex=-1;card.setAttribute('aria-label',w.name);card.dataset.marketUnavailable=String(!buyPlan.ok&&!salePlan.ok&&buyPlan.reason!=='starter');card.dataset.buyBlocked=buyPlan.reason??'';}

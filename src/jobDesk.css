@@ -27,8 +27,17 @@
 #fixer-market .job-folder[data-kind=main]{background:linear-gradient(174deg,#9db3a3,#76907f);}#fixer-market .job-folder[data-kind=main]::before{background:#9db3a3;}
 #fixer-market .job-folder[data-kind=main] small{color:#27392e;}
 #fixer-market .job-folder[data-kind=main][aria-pressed=true]{background:linear-gradient(174deg,#cfe0d3,#a4bcab);}#fixer-market .job-folder[data-kind=main][aria-pressed=true]::before{background:#cfe0d3;}
-.job-archive{flex:none;}.job-archive>summary{cursor:pointer;min-height:36px;display:flex;align-items:center;padding:0 8px;color:#e8cf9d;font:600 .84rem/1.2 system-ui;}
-.job-archive>summary::before{content:'▸';padding-right:7px;}.job-archive[open]>summary::before{content:'▾';}
+/* Finished work goes in a cardboard box at the edge of the desk; its lid opens it. */
+.job-archive{flex:none;margin-top:6px;}
+.job-archive>summary{position:relative;box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:9px;min-height:58px;margin-top:12px;padding:14px 12px 6px;list-style:none;cursor:pointer;border-radius:1px 1px 3px 3px;
+ background:radial-gradient(ellipse 25px 7px at 90% 62%,#160e06 0 92%,#0000 96%),repeating-linear-gradient(90deg,#00000012 0 1px,#0000 1px 5px),linear-gradient(#8d6b40,#6d4f2c);box-shadow:0 7px 14px #000a;}
+.job-archive>summary::-webkit-details-marker{display:none;}
+.job-archive>summary::before{content:'';position:absolute;inset:-5px -5px auto;height:15px;border-radius:2px;background:repeating-linear-gradient(90deg,#00000012 0 1px,#0000 1px 5px),linear-gradient(#b08a57,#957142);box-shadow:0 3px 4px #0007;transition:transform .16s;transform-origin:0 100%;}
+.job-archive[open]>summary::before{transform:translateY(-3px) rotate(-3deg);}
+.job-archive>summary:is(:hover,:focus-visible)::before{transform:translateY(-2px) rotate(-1.4deg);}
+.job-archive>summary:focus-visible{outline:2px solid #ffe2a0;outline-offset:6px;}
+.job-box-label{padding:2px 16px 3px;background:#eee3c4;color:#2c2417;font:400 1.02rem/1.25 'Depot Marker','Comic Sans MS',cursive;box-shadow:0 1px 2px #0008;transform:rotate(-1deg);}
+.job-box-count{color:#2a1b0b;font:400 1.2rem/1 'Depot Stencil',Impact,sans-serif;opacity:.8;}
 #fixer-market .job-archive .job-folder{min-height:48px;filter:saturate(.45) brightness(.8);}
 /* The open file: a typed sheet, clipped to its folder. */
 #fixer-market[data-nexo-mode=contracts] .nexo-service-list:has(.job-folders) [data-nexo-dossier]{
@@ -51,7 +60,7 @@
  #fixer-market .job-folder[aria-pressed=true]{transform:translateX(8px);}
  #fixer-market[data-nexo-mode=contracts] .nexo-service-list:has(.job-folders) [data-nexo-dossier]{position:sticky;top:12px;margin-top:8px;}
 }
-@media(prefers-reduced-motion:reduce){#fixer-market .job-folder{transition:none;}}
+@media(prefers-reduced-motion:reduce){#fixer-market .job-folder,.job-archive>summary::before{transition:none;}}
 #fixer-market .job-folders~[data-nexo-dossier] .hub-client-header small{color:#d8c79f;font:600 .95rem/1.2 system-ui;letter-spacing:0;}
 /* A short window still shows the whole sheet, button included. */
 @media(min-width:1000px) and (max-height:860px){

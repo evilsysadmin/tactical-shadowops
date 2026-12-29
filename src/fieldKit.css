@@ -1,0 +1,87 @@
+/* The field inventory: the person on an olive tarp, their guns at one side and
+   their packs, open, at the other. Small screens keep the plain list. */
+#field-belongings{display:none;}
+@media(min-width:1101px) and (min-height:600px){
+ #operative-dossier[open][data-panel=inventory]{box-sizing:border-box;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto minmax(0,1fr) auto;gap:6px 14px;width:min(1240px,calc(100vw - 24px));max-width:none;height:min(760px,calc(100dvh - 12px));max-height:none;padding:10px 18px 12px;border:10px solid #3c2a18;border-radius:3px;background:linear-gradient(#1d2114b0,#1d2114b0),#2a2d1d var(--field-tarp,none) 50%/cover;box-shadow:0 0 0 2px #1a1008,0 24px 70px #000e;}
+ #operative-dossier[data-panel=inventory]>*{min-width:0;margin:0;}
+ #operative-dossier[data-panel=inventory] .dossier-head{grid-column:1/-1;grid-row:1;align-self:center;}
+ #operative-dossier[data-panel=inventory] .dossier-head h2{font:400 1.7rem/1 'Depot Stencil',Impact,sans-serif;color:#f5e6c1;text-shadow:0 2px 4px #000c;}
+ #operative-dossier[data-panel=inventory] .dossier-head small{color:#d9cda6;letter-spacing:.04em;}
+ #operative-dossier[data-panel=inventory] .dossier-tabs{z-index:1;grid-column:1/-1;grid-row:1;justify-self:center;align-self:center;gap:4px;}
+ #operative-dossier[data-panel=inventory] .dossier-tabs button{flex:none;min-height:32px;padding:4px 16px;border:0;border-radius:2px;background:#14150ccc;color:#dcd2ae;font:600 .88rem/1.4 system-ui,sans-serif;}
+ #operative-dossier[data-panel=inventory] .dossier-tabs button[aria-pressed=true]{background:#dcc68e;color:#241d0e;}
+ #operative-dossier[data-panel=inventory] #dossier-carried-loot{grid-column:1/-1;grid-row:2;max-height:150px;overflow:auto;border:0;border-radius:2px;background:#12140ce0;}
+ #operative-dossier[data-panel=inventory] .field-equipment{grid-column:1/-1;grid-row:3;min-height:0;padding:0;border:0;overflow:hidden;background:none;}
+ #operative-dossier[data-panel=inventory] .field-equipment~.dossier-equipment{grid-column:1;grid-row:4;display:flex;gap:12px;padding:0;border:0;overflow:hidden;background:none;}
+ #operative-dossier[data-panel=inventory] .field-equipment~.dossier-equipment>h3{display:none;}
+ .field-equipment-layout{grid-template-columns:minmax(0,1.18fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr);min-height:0;box-sizing:border-box;gap:20px;height:100%;align-items:stretch;}
+ .field-worn-equipment{position:relative;min-height:0;padding:0;border:0;background:none;}
+ .field-worn-equipment>h3,.field-worn-equipment .inventory-anatomy figcaption{display:none;}
+ .field-worn-equipment .anatomical-slots{height:100%;margin:0;grid-template-columns:minmax(0,1fr) minmax(0,1.02fr);grid-template-rows:minmax(0,1.5fr) minmax(0,1fr) auto;grid-template-areas:"primary anatomy" "secondary anatomy" ". anatomy";gap:10px 14px;align-items:stretch;}
+ .field-worn-equipment .inventory-anatomy{align-self:stretch;min-height:0;display:block;}
+ .field-worn-equipment .inventory-anatomy svg{display:block;width:100%;max-width:none;height:100%;overflow:visible;}
+ .inventory-anatomy svg[data-figure=ready]>:not(.anatomy-figure,.anatomy-storage-targets){display:none;}
+ .anatomy-figure{filter:brightness(1.12) drop-shadow(0 5px 5px #000c);pointer-events:none;}
+ .inventory-anatomy .anatomy-storage-targets rect{fill:#efe4c2;stroke:#5c4a28;stroke-width:.6;}
+ .inventory-anatomy .anatomy-storage-targets text{fill:#2d2414;font:600 7.6px system-ui,sans-serif;}
+ .inventory-anatomy .anatomy-storage-targets [data-drop-allowed=true] rect{fill:#ffd257;stroke:#fff2c4;}
+ .inventory-anatomy .anatomy-storage-targets [data-drop-ready=true] rect{fill:#ff9f3d;}
+ /* Guns lie on the tarp: no card, just the piece and what matters of it. */
+ .field-worn-equipment .inventory-slot{position:relative;display:flex;flex-direction:column;min-height:0;padding:4px 6px;border:0;background:none;}
+ .field-worn-equipment .inventory-slot[data-active=true]{background:radial-gradient(ellipse at 50% 38%,#ffe3a02e,#0000 68%);}
+ .field-worn-equipment .inventory-slot[data-empty=true]{border:2px dashed #d8c99355;border-radius:3px;}
+ .field-worn-equipment .inventory-slot-head small{color:#d9cda6;font:600 .78rem/1.3 system-ui,sans-serif;letter-spacing:.02em;text-transform:none;}
+ .field-worn-equipment .inventory-slot-state{color:#ffd98a;font:400 1rem/1.2 'Depot Marker','Comic Sans MS',cursive;}
+ .field-worn-equipment .inventory-slot-body{flex:1;display:grid;grid-template-rows:minmax(0,1fr) auto;min-height:0;}
+ .field-worn-equipment .inventory-slot .inventory-item-icon{position:relative;width:100%;height:auto;min-height:0;}
+ .field-worn-equipment .inventory-item-icon[data-field-gun]:not([data-field-gun=""])>:not(.field-gun){display:none!important;}
+ .field-gun.kit-weapon{position:absolute;inset:0;width:100%;height:100%;filter:brightness(1.4) drop-shadow(0 8px 5px #000d);}
+ .field-worn-equipment .inventory-slot-info strong{color:#f7e9c4;font:400 1.15rem/1.15 'Depot Stencil',Impact,sans-serif;text-shadow:0 2px 3px #000c;}
+ .field-worn-equipment .inventory-slot-info meter{height:7px;margin:3px 0;}
+ .field-worn-equipment .inventory-individual-patina{display:none!important;}
+ .field-worn-equipment .inventory-individual-identity{color:#e7d9ae;font:400 .95rem/1.2 'Depot Marker','Comic Sans MS',cursive;}
+ .field-worn-equipment .inventory-slot-stats{display:flex;gap:16px;margin:2px 0 0;padding:0;border:0;}
+ .field-worn-equipment .inventory-slot-stat{display:grid;gap:0;color:#cfc299;font:600 .72rem/1.2 system-ui,sans-serif;}
+ .field-worn-equipment .inventory-slot-stat b{color:#fff0c9;font:400 1.25rem/1.05 'Depot Stencil',Impact,sans-serif;}
+ .field-worn-equipment .inventory-slot>button{min-height:32px;padding:3px 14px;align-self:start;}
+ .field-worn-equipment .inventory-active{position:absolute;left:0;bottom:0;width:calc(49.5% - 7px);box-sizing:border-box;padding:7px 9px;border:0;border-radius:2px;background:#12140cc9;color:#e9ddb8;font-size:.86rem;}
+ .field-worn-equipment .anatomical-slots{grid-template-rows:minmax(0,1.6fr) minmax(0,1fr) 58px;}
+ .field-worn-equipment .inventory-active{display:flex;align-items:center;justify-content:space-between;gap:8px;}.field-worn-equipment .inventory-active .inventory-ammo{display:flex;flex-direction:column;gap:1px;margin:0;}.field-worn-equipment .inventory-active small{white-space:nowrap;}
+ .field-worn-equipment .inventory-active .inventory-action{display:flex;flex-direction:row-reverse;align-items:center;gap:8px;}
+ .field-worn-equipment .inventory-active .inventory-action button{min-height:36px;padding:4px 12px;}
+ /* Packs: the painted piece and its pouches, stitched on the same cloth. */
+ #operative-dossier[data-panel=inventory] #inventory-container-organizer{display:flex;flex-direction:column;min-height:0;padding:0;border:0;background:none;}
+ #operative-dossier[data-panel=inventory] .field-inventory-heading{position:absolute;right:24px;}
+ #operative-dossier[data-panel=inventory] .field-inventory-title{display:none;}
+ #operative-dossier[data-panel=inventory] .field-inventory-selection{min-height:20px;margin:0 0 4px;color:#ffe3a0;font:400 1rem/1.2 'Depot Marker','Comic Sans MS',cursive;}
+ #operative-dossier[data-panel=inventory] #inventory-container-organizer>details{display:none;}
+ #inventory-container-organizer [data-container-overview]{flex:1;min-height:0;align-content:space-evenly;gap:12px 18px;}
+ #inventory-container-organizer .field-container{position:relative;display:grid;grid-template-columns:var(--pack,84px) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:4px 12px;padding:0;border:0;background:none;}
+ #operative-dossier[data-panel=inventory] .field-container[data-container-zone=backpack]{--pack:128px;}#operative-dossier[data-panel=inventory] .field-container[data-container-zone=vest]{--pack:92px;grid-column:1/-1;}
+ #operative-dossier[data-panel=inventory] .field-container[data-container-zone=belt],#operative-dossier[data-panel=inventory] .field-container[data-container-zone=pockets]{--pack:76px;}
+ #operative-dossier[data-panel=inventory] .field-container[data-container-zone=loose]{--pack:72px;order:9;}#operative-dossier[data-panel=inventory] .field-container[data-container-zone=loose][data-empty=true]{display:none!important;}
+ #operative-dossier[data-panel=inventory] .field-container .field-container-header{display:contents;}
+ #operative-dossier[data-panel=inventory] .field-container-header strong{grid-column:2;grid-row:1;color:#f7e9c4;font:400 1.02rem/1.15 'Depot Stencil',Impact,sans-serif;text-shadow:0 1px 3px #000c;}
+ #operative-dossier[data-panel=inventory] .field-container-header small{grid-column:2;grid-row:1;justify-self:end;color:#e6d8ab;font:600 .8rem/1.3 system-ui,sans-serif;}
+ #operative-dossier[data-panel=inventory] .field-compartment-art[data-painted]{grid-column:1;grid-row:1/3;align-self:center;width:var(--pack);height:auto;aspect-ratio:1;background-size:300% 200%;filter:drop-shadow(0 6px 5px #000b);}
+ #operative-dossier[data-panel=inventory] .field-compartment-art[data-painted]>svg{display:none;}
+ #operative-dossier[data-panel=inventory] .field-compartment-art[data-painted=backpack]{background-position:0 0;}#operative-dossier[data-panel=inventory] .field-compartment-art[data-painted=vest]{background-position:50% 0;}#operative-dossier[data-panel=inventory] .field-compartment-art[data-painted=belt]{background-position:100% 0;}
+ #operative-dossier[data-panel=inventory] .field-compartment-art[data-painted=pockets]{background-position:0 100%;}#operative-dossier[data-panel=inventory] .field-compartment-art[data-painted=loose]{background-position:50% 100%;}
+ #operative-dossier[data-panel=inventory] .field-container-grid{grid-column:2;grid-row:2;gap:5px;align-content:start;}
+ #operative-dossier[data-panel=inventory] .field-inventory-cell,#operative-dossier[data-panel=inventory] .field-inventory-item{height:38px;min-height:0;border:0;border-radius:4px;background:linear-gradient(#0d0f08cc,#1b1d11b8);box-shadow:inset 0 2px 5px #000a,0 0 0 1px #8b845a66;}
+ #operative-dossier[data-panel=inventory] .field-inventory-item{padding:2px 4px;background:linear-gradient(#746b43,#4a4429);box-shadow:0 2px 4px #0008,0 0 0 1px #b9ac78;}
+ #operative-dossier[data-panel=inventory] .field-inventory-item .loot-thumbnail{height:34px;}
+ #operative-dossier[data-panel=inventory] .field-inventory-item[aria-pressed=true]{border:0;background:linear-gradient(#caa751,#8d7030);box-shadow:0 0 0 2px #ffdf96;}
+ #operative-dossier[data-panel=inventory] .field-container-destination{position:absolute;right:0;top:-3px;min-height:24px;margin:0;padding:1px 12px;border:0;border-radius:2px;background:#ffd257;color:#241a0b;font:700 .78rem/1.4 system-ui,sans-serif;}
+ #operative-dossier[data-panel=inventory] .field-container-destination:disabled{background:#12140ce0;color:#cfc299;}
+ #operative-dossier[data-panel=inventory] .field-container:has(.field-container-destination) .field-container-header small{visibility:hidden;}
+ #operative-dossier[data-panel=inventory] .inventory-consumable{display:flex;align-items:center;gap:8px;min-width:0;padding:4px 10px;border:0;border-radius:2px;background:#12140cc9;}
+ #operative-dossier[data-panel=inventory] .inventory-consumable .inventory-item-icon{width:38px;height:36px;min-height:0;border:0;background:none;}
+ #operative-dossier[data-panel=inventory] .inventory-consumable button{min-height:34px;padding:3px 14px;}
+ #operative-dossier[data-panel=inventory] #field-belongings:not([hidden]){grid-column:2;grid-row:4;display:flex;align-items:center;gap:8px;}
+ .field-belonging{display:flex;align-items:center;gap:7px;padding:4px 10px;border-radius:2px;background:#12140cc9;color:#f0e3bb;font:600 .82rem/1.3 system-ui,sans-serif;}
+ .field-belonging-art{display:block;width:38px;height:28px;}.field-belonging-art>*{width:100%;height:100%;object-fit:contain;}
+ .field-belonging b{color:#f3c969;font:400 1.05rem/1 'Depot Stencil',Impact,sans-serif;}
+ #operative-dossier[data-panel=inventory] .field-inventory-item .loot-thumbnail :is(img,svg){border:0;background:none;}
+ #operative-dossier[data-panel=inventory] .loot-thumbnail img{width:100%;height:100%;object-fit:cover;border-radius:3px;}
+}

@@ -1,3 +1,4 @@
+import {assetUrl} from './assetUrl.js';
 import {createWeaponArt,createAccessoryArt,mountMedkitArt} from './weaponArt.js';
 export function inventoryThumbnail(group,id,doc=globalThis.document,accessory=null,unidentified=false){
  if(group==='consumables'){
@@ -10,6 +11,8 @@ export function inventoryThumbnail(group,id,doc=globalThis.document,accessory=nu
   };
   host.innerHTML='<svg viewBox="0 0 48 48" width="32" height="32" fill="#26352f" stroke="#c5d0b1" stroke-width="2.4" stroke-linejoin="round">'+(Object.hasOwn(shapes,id)?shapes[id]:'')+'</svg>';
   if(id==='medkit')mountMedkitArt(host);
+  // Painted like in the warehouse; the drawing stays if the picture does not load.
+  if(id==='smoke'||id==='lure'){const img=doc.createElement('img');img.alt='';img.hidden=true;img.addEventListener?.('load',()=>{img.hidden=false;host.querySelector?.('svg')?.remove();},{once:true});img.src=assetUrl((import.meta.env?.BASE_URL||'/')+'art/gear/'+id+'.webp');host.append(img);}
   return host;
  }
  const art=unidentified?null:group==='weapons'?createWeaponArt(id,doc,'',accessory,accessory?'equipped':'catalog'):createAccessoryArt(id,doc);

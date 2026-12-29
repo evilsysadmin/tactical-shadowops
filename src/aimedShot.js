@@ -1,3 +1,4 @@
+import {SHELL_AP} from './loadout.js';
 import {AP_COST} from './turns.js';
 import {shotProfile} from './shotModel.js';
 // Fictional tabletop-style game probabilities. No real-world ballistics,
@@ -19,7 +20,7 @@ export function aimedShotQuote(id,{skill=50,handling=50,crouched=false,distance,
  if(!zone||!Number.isFinite(distance)||distance<0||!Number.isFinite(range)||range<=0||!Number.isFinite(damage)||damage<0)return null;
  const trained=Number.isFinite(skill)?clamp(skill,0,100):50;
  const chance=shotProfile({distance,optimal:range,handling,skill:trained,cover,crouched,aimed:true,modifier:zone.chance+modifier,scatter}).hitChance;
- return {zone:id,label:zone.label,ap:aimedActionAp(trained),hitChance:cover==='full'?0:chance,criticalChance:clamp(Math.round(zone.critical+(trained-50)*.2),0,50),normalDamage:Math.round(damage*zone.damage),criticalDamage:Math.round(damage*zone.damage*CRITICAL.aimed)};
+ return {zone:id,label:zone.label,ap:aimedActionAp(trained)+(scatter?SHELL_AP:0),hitChance:cover==='full'?0:chance,criticalChance:clamp(Math.round(zone.critical+(trained-50)*.2),0,50),normalDamage:Math.round(damage*zone.damage),criticalDamage:Math.round(damage*zone.damage*CRITICAL.aimed)};
 }
 // A saved seed and shot ordinal make the roll reproducible after restore.
 export function gameShotRoll(seed,ordinal,stream=0){

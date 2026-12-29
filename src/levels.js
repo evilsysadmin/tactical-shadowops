@@ -1,3 +1,4 @@
+import {ODD_CREW,isOddCrew} from './enemyProfiles.js';
 import {policeResponse} from './police.js';
 // Data-driven scenarios. Each map lives in src/maps/<name>.json: an ASCII grid
 // drawn as-is plus the records placed on it. parseLevel validates the file and
@@ -135,7 +136,7 @@ export function zoneAt(level,x,y){for(const z of level.zones)if(x>=z.x&&x<z.x+z.
 // (sim.js reads lighting through environment.js, which reads levels).
 export function makeLevel(level,makeSim,{mode='realtime',rescue=null,contractRequiresIntel=false,encounterTier='professional',encounterSeed=0,civilians=[]}={}){
  const police=mode==='turns'&&!rescue?policeResponse(level.id):null;
- const sim=makeSim(level.grid,{mode,civilians,police,rescue,encounterTier,encounterSeed,rescueOnly:!!rescue,eliminateAll:level.combatZone===true&&mode==='turns'&&!rescue,raid:mode==='turns'&&!rescue?level.raid??null:null,siege:mode==='turns'&&!rescue?level.siege??null:null,vents:level.vents,builtins:level.builtins,furniture:level.furniture,security:level.security,objectiveTile:level.objective,exitTile:level.exit,patrols:level.patrols.map(l=>l.map(p=>[...p]))});
+ const sim=makeSim(level.grid,{mode,civilians,police,rescue,encounterTier,encounterSeed,rescueOnly:!!rescue,eliminateAll:level.combatZone===true&&mode==='turns'&&!rescue,raid:mode==='turns'&&!rescue?level.raid??null:null,siege:mode==='turns'&&!rescue?level.siege??null:null,vents:level.vents,builtins:level.builtins,furniture:level.furniture,security:level.security,objectiveTile:level.objective,exitTile:level.exit,patrols:(isOddCrew(encounterTier)?level.patrols.slice(0,ODD_CREW):level.patrols).map(l=>l.map(p=>[...p]))});
  sim.scenario=level.id;sim.level=level;
  if(rescue)sim.state.message='Localiza al informante, escóltalo y extrae a los tres con vida.';
  else if(sim.state.eliminateAll)sim.state.message='Zona de combate: acabad con los '+sim.state.guards.length+' rivales y volved al punto de recogida.';

@@ -39,7 +39,7 @@ const LINES=Object.freeze({
 // Two offers from one client side by side should not say the same thing.
 const siblings=job=>job.line??0;
 export function fameNote(record,job){
- if(!job||!isBrute(record?.mercenary?.conduct)||job.branch||job.combat)return null;
+ if(!job||!isBrute(record?.mercenary?.conduct)||job.branch||job.combat||job.odd)return null;
  const kind=job.brute?'loud':'redemption',lines=LINES[kind][job.client];
  return lines?{kind,text:lines[((Number.isSafeInteger(record.settled)?record.settled:0)+siblings(job))%lines.length],...(kind==='redemption'?{hint:'Si lo cumplís limpio, vuestra fama mejora.'}:{})}:null;
 }

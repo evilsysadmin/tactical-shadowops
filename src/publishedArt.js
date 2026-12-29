@@ -183,6 +183,8 @@ export const PUBLISHED_ART=Object.freeze({
  "art/gear/target-vest.webp":"3ab0df3105",
  "art/gear/tarp-v1.webp":"de1a0d2a1d",
  "art/gear/vest.webp":"3a156672b1",
+ "art/map/home-v1.webp":"7bf5379692",
+ "art/map/world-v1.webp":"a46be83e9b",
  "art/sites/bank-v1.webp":"ce9741d962",
  "art/sites/barracks-v1.webp":"b06e34f5e8",
  "art/sites/biker-club-v1.webp":"3571bf1180",

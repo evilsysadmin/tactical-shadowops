@@ -1,4 +1,4 @@
-import {clientHistory,sideJobClosure,SIDE_JOBS,sideJobOffers,disputedPatronFallout} from './mercenarySideJobs.js';
+import {clientHistory,sideJobClosure,SIDE_JOBS,deskJobs,sideJobOffers,disputedPatronFallout} from './mercenarySideJobs.js';
 import {contractRequirements} from './mercenaryContractRequirements.js';
 import {clientMemoryVoice} from './clientMemoryVoice.js';
 import {helixDossier,helixClientRelationship,HELIX_FOLLOWUPS} from './mercenaryNarrative.js';
@@ -62,7 +62,7 @@ export function contractOutcomeTransmission(before,result,id,run){
  const closure=sideJobClosure(result.record,id);
  if(!closure||closure.run!==run||sideJobClosure(before,id))return null;
  const previous=new Set(sideJobOffers(before).map(job=>job.id));
- const newJobs=sideJobOffers(result.record).filter(job=>!previous.has(job.id));
+ const newJobs=deskJobs(result.record).filter(job=>!previous.has(job.id));
  const fallout=disputedPatronFallout(result.record);
  const newFallout=fallout?.triggered&&fallout.triggerRun===run&&!disputedPatronFallout(before)?.triggered;
  const baseMessage=newJobs.length?'Nexo tiene nuevos expedientes disponibles: '+newJobs.map(job=>job.client+' · '+job.title).join('; ')+'.':closure.success?'Encargo liquidado. El expediente queda archivado.':'Encargo cerrado sin remuneración contractual. El expediente queda archivado.';

@@ -6,7 +6,7 @@ import {fixerServiceGreeting,fixerGreeting,fixerWorkshopReply,currentFixerReacti
 import {contractRequirements} from './mercenaryContractRequirements.js';
 import {helixDossier,HELIX_CHOICES,helixClientRelationship,HELIX_FOLLOWUPS} from './mercenaryNarrative.js';
 import {advanceQuote} from './mercenaryAdvances.js';
-import {sideJobOffers,sideJobQuote,sideJobClosure,closedSideJobFiles,clientConcessionStatus,SIDE_JOBS,sideJobConflict,sideJobConflictWarning,disputedPatronFallout} from './mercenarySideJobs.js';
+import {deskJobs,sideJobQuote,sideJobClosure,closedSideJobFiles,clientConcessionStatus,SIDE_JOBS,sideJobConflict,sideJobConflictWarning,disputedPatronFallout} from './mercenarySideJobs.js';
 import {mercenaryBoard,campaignLockedBrief} from './mercenaryCampaign.js';
 import {readCampaign} from './campaign.js';
 import {gameStorage} from './accountStorage.js';
@@ -154,7 +154,7 @@ export function createNexoServices(dialog,{getWallet,allowed,identify,maintain,o
   if(mode==='trade')return;
   if(mode==='contracts'){
    let board,wallet,offers=[];
-   try{wallet=getWallet();board=mercenaryBoard(readCampaign(gameStorage()),wallet);offers=sideJobOffers(wallet);}catch{board=null;}
+   try{wallet=getWallet();board=mercenaryBoard(readCampaign(gameStorage()),wallet);offers=deskJobs(wallet);}catch{board=null;}
    sayService(wallet);
    const enabled=allowed(),finance=wallet?.mercenaryFinance,advance=finance?.advance,active=wallet?.mercenary?.active,recovery=active?getRecovery?.():null;
    const dossier=helixDossier(wallet),relationships=['Mantis','Cipher'].map(client=>({client,relationship:helixClientRelationship(wallet,client)}));

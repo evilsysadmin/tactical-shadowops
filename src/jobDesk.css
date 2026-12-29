@@ -73,3 +73,38 @@
  #fixer-market .job-folders~[data-nexo-dossier] :is(.nexo-client-voice,.nexo-offer-conditions,.nexo-offer-details){margin-block:0;}
  #fixer-market .job-folders~[data-nexo-dossier] .nexo-offer-fee{margin:0;padding-block:5px;}
 }
+/* The desk is a map: the world, and a larger sheet of home pinned on it. */
+.job-map,.job-city{display:none;}
+@media(min-width:1000px){
+ #fixer-market[data-nexo-mode=contracts] .nexo-service-list:has(.job-folders){grid-template-columns:minmax(0,62%) minmax(0,1fr);gap:20px;}
+ .job-folders{gap:10px;padding:2px 0 0;position:relative;}
+ .job-folders>.job-pile{position:relative;container-type:inline-size;display:flex;flex-wrap:wrap;gap:12px;}
+ .job-map{display:block;position:relative;flex:0 0 100%;aspect-ratio:640/438;box-shadow:0 0 0 1px #2a1c0f,0 8px 18px #000c;background:#a9a283;}
+ .job-sheet{position:absolute;background:#cdbb8a center/100% 100%;}
+ .job-sheet[data-sheet=home]{box-shadow:0 0 0 5px #e0cfa0,0 5px 16px #000d;transform:rotate(.6deg);}
+ .job-map svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;}
+ .job-route{fill:none;stroke:#8c1f14;stroke-width:1;stroke-dasharray:3 4;opacity:.42;}
+ .job-route.is-open{stroke:#c4200f;stroke-width:2.4;stroke-dasharray:none;opacity:1;filter:drop-shadow(0 2px 1px #0007);}
+ .job-string{stroke:#2a1c0f;stroke-width:1;opacity:.7;}
+ .job-pin{fill:#b3271a;stroke:#3d0d07;stroke-width:1;}.job-pin.is-open{fill:#ffcf5a;stroke:#6b2a00;stroke-width:2;}
+ .job-home{fill:#1e5b46;stroke:#f1e4bd;stroke-width:2;}
+ .job-home-name{fill:#173f31;font:400 15px 'Depot Marker','Comic Sans MS',cursive;paint-order:stroke;stroke:#e6d7a6;stroke-width:3px;}
+ #fixer-market .job-folder[data-pinned]{position:absolute;z-index:2;left:var(--x);top:var(--y);box-sizing:border-box;flex:none;width:138px;height:42px;min-height:0;margin:-21px 0 0 -69px;padding:2px 5px 2px 2px;grid-template-columns:38px minmax(0,1fr);grid-template-rows:18px 17px;align-content:center;gap:0 7px;overflow:hidden;background:linear-gradient(174deg,#efe2b8,#dcc78f);box-shadow:0 2px 5px #0009;}
+ #fixer-market .job-folder[data-pinned]::before{content:none;}
+ #fixer-market .job-folder[data-pinned]:is(:hover,:focus-visible){z-index:4;transform:translateY(-1px);background:#fff3cb;}
+ #fixer-market .job-folder[data-pinned][aria-pressed=true]{z-index:3;transform:none;background:#ffe9a8;box-shadow:0 0 0 2px #c4200f,0 4px 9px #000a;}
+ #fixer-market .job-folder[data-pinned] .client-portrait{grid-row:1/3;box-sizing:border-box;width:38px;height:38px;min-width:38px;min-height:0;margin:0;border-width:1px;transform:none;}
+ .job-folder[data-pinned] .job-folder-copy{display:block;height:18px;grid-column:2;grid-row:1;}
+ .job-folder[data-pinned] .job-folder-copy :is(strong,small){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);}
+ .job-folder[data-pinned] .job-city{display:block;font:400 .86rem/18px 'Depot Marker','Comic Sans MS',cursive;color:#2a1d0d;white-space:nowrap;}
+ .job-folder[data-pinned] .job-folder-pay{grid-column:2;grid-row:2;font-size:.95rem;line-height:17px;}
+ /* The box of closed cases stands beside the plot; it opens over the map. */
+ .job-folders{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start;}
+ .job-folders>.job-pile{flex:0 0 100%;min-height:62px;}
+ #fixer-market .job-folders>.job-pile>.job-folder:not([data-pinned]){flex:0 1 calc(50% - 8px);margin:0;transform:none;}
+ .job-folders:has(.job-archive){padding-bottom:0;}
+ .job-folders>.job-archive{position:absolute;z-index:6;right:0;bottom:0;width:calc(50% - 8px);margin:0;}
+ .job-archive>summary{min-height:50px;margin-top:8px;padding:12px 12px 4px;}
+ .job-archive[open]>.job-pile{position:absolute;right:0;bottom:calc(100% + 6px);width:100%;box-sizing:border-box;max-height:330px;overflow:auto;padding:14px 12px 10px;background:#241609f2;box-shadow:0 6px 20px #000c;}
+ .job-folders:has(.job-archive)>.job-pile:not(:has(>.job-folder:not([data-pinned]))){margin-bottom:58px;}
+}

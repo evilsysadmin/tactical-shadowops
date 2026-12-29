@@ -47,6 +47,8 @@ import {initiativeOrder,initiativeLine,guardActs,guardSlot} from './initiative.j
 import {CIVILIAN,CIVILIAN_ITEMS,CIVILIAN_EXTRAS,civilianCash,createCivilians,validCivilians,stepCivilians,scareCivilian} from './civilians.js';
 import {INTIMIDATE,givesUp,intimidateChance} from './intimidate.js';
 import {charges,chargeRoute,alarmRun,guardsObjective,loseNerve,mayFlank,flankRoute,mayDive,diveRoute,freezes,bolts,BREAK,FLANK,DIVE} from './rivalHabits.js';
+import {bladeDefinition,pocketBlade,rivalBlade} from './blades.js';
+import {policeForce} from './policeForce.js';
 import {POLICE_GANG,callPolice,advancePolice,createPolice,policeGuards,validPolice} from './police.js';
 import {createSiege,siegeDone,advanceSiege,waveGuards} from './siege.js';
 import {createRaid,callRaid,advanceRaid,raidWaiting} from './raid.js';
@@ -716,9 +718,10 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   g.searched=true;g.salvageRecovered=true;g.recoveredObjects=[...(g.recoveredObjects??[]),...partition.taken];g.remainingLoot=partition.remaining;
   g.inventory={equipment:[],rounds:inventory.rounds-plan.rounds,...(inventory.roundsCaliber?{roundsCaliber:inventory.roundsCaliber}:{}),...(inventory.roundsQuality?{roundsQuality:inventory.roundsQuality}:{}),keycards:inventory.keycards-plan.keycards,medkits:inventory.medkits-(plan.medkit?1:0),...(inventory.jammers?{jammers:inventory.jammers-(plan.jammer?1:0)}:{})};
   if(plan.jammer){a.jammers=1;a.jammerLootSource=plan.guard;g.jammerRecoveredBy=a.serviceId??a.name;}
+  const steel=first?rivalBlade(g.profile?.id,plan.guard,state.combatRollSeed):null;if(steel)pocketBlade(a,steel);
   if(first)state.bodiesSearched++;state.keycards+=plan.keycards;storeLootedRounds(a.loadout,inventory.roundsCaliber,inventory.roundsQuality,plan.rounds);if(plan.medkit)a.loadout.medkits++;
   const recoveredLabels=partition.taken.map(o=>salvageDisplayName(o.group,o.id,o.markingVisibility)).filter(Boolean).join(' · ');
-  notify(a.name+': cuerpo registrado. '+[plan.keycard&&'Tarjeta de acceso',plan.rounds>0&&plan.rounds+' balas',plan.medkit&&'un botiquín',plan.jammer&&'un inhibidor',recoveredLabels&&('Equipo recuperado: '+recoveredLabels+' (pendiente de extracción)')].filter(Boolean).join(', ')+'.');return true;
+  notify(a.name+': cuerpo registrado. '+[plan.keycard&&'Tarjeta de acceso',plan.rounds>0&&plan.rounds+' balas',plan.medkit&&'un botiquín',plan.jammer&&'un inhibidor',steel&&bladeDefinition(steel).name.toLowerCase(),recoveredLabels&&('Equipo recuperado: '+recoveredLabels+' (pendiente de extracción)')].filter(Boolean).join(', ')+'.');return true;
  }
  // What frightens a bystander: an operative who is neither hidden nor in
  // disguise, a guard on the floor, or another civilian held down.
@@ -774,7 +777,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   if(c.item==='keycard')state.keycards++;
   if(c.item==='intel'&&state.intel){state.intel.collected=true;state.intel.carried=false;}
   if(c.item==='pendrive')state.security.patrolsRevealed=true;
-  const extras=c.extras??[];if(extras.includes('keys'))state.keycards++;if(extras.includes('knife')&&!a.blade)a.blade='navaja';
+  const extras=c.extras??[];if(extras.includes('keys'))state.keycards++;if(extras.includes('knife'))pocketBlade(a,'navaja');
   const cash=civilianCash(c),found=[cash&&cash+' €',c.item&&CIVILIAN_ITEMS[c.item],...extras.map(e=>CIVILIAN_EXTRAS[e])].filter(Boolean).join(' · ');
   notify(a.name+': '+(found?found+(c.item==='pendrive'?'. Rutas de patrulla en el plano.':'.'):'no lleva nada útil.'));return true;
  }
@@ -841,7 +844,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   const a=selectedAgent(),g=state.guards[target];
   if(!turnMode||!a||a.hp<=0||!g||g.hp<=0||g.outside||state.phase!=='active')return null;
   if(!(g.engaged||g.mode==='combat'||g.mode==='suspect'||sees(g,a)))return null;
-  const base={ap:BRAWL.ap,moveAp:0,guard:target,spot:null,...brawlOdds(a,g,!!armorOf(g))},fail=(reason,extra={})=>({...base,ok:false,reason,...extra});
+  const base={ap:BRAWL.ap,moveAp:0,guard:target,spot:null,...brawlOdds(a,g,armorOf(g))},fail=(reason,extra={})=>({...base,ok:false,reason,...extra});
   if(a.hack||a.dragging!=null||a.carrying!=null)return fail('busy');
   if(!ready()||!canOrderMove())return fail('phase');
   if(dist(a,g)<=TAKEDOWN_RANGE&&sight(g,a))return a.ap<BRAWL.ap?fail('budget'):{...base,ok:true,reason:null};
@@ -1553,7 +1556,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   notify('Transmisión en marcha: aguantad '+state.siege.rounds+' turnos en '+state.siege.room+'. Si no queda nadie dentro, se para. Os han oído y vienen.');
  }
  // Somebody rang. They arrive in a few turns, at the door the squad came in by.
- function ringPolice(who){if(callPolice(state))notify(who+': la policía llega en '+state.police.left+' turnos.');}
+ function ringPolice(who){if(callPolice(state))notify(who+'. '+policeForce().name+', en '+state.police.left+' turnos.');}
  function openPolice(){
   const door={x:exitTile.x+.5,y:exitTile.y+.5},alive=state.agents.filter(a=>a.hp>0),spots=[];
   for(let y=Math.max(0,exitTile.y-4);y<=Math.min(h-1,exitTile.y+4);y++)for(let x=Math.max(0,exitTile.x-4);x<=Math.min(w-1,exitTile.x+4);x++){

@@ -195,6 +195,14 @@ Record the authored artistic brief **before** requesting generation. Record the 
 - Full figures: text to image, seed 31, one of the two people on the plate. Fallen drawings: image to image over the site guard's, denoise 0.6, seed 11, uniform darkened.
 - Uniform and badge are invented and belong to no real force.
 
+## 2026-12-29 — Police by town
+
+- Context: each town answers with its own force (`src/policeForce.js`). Six looks: `police_mossos`, `police_urbana`, `police_gendarme`, `police_carabiniere`, `police_gulf`, `police_porteno`.
+- Assets: `public/art/enemies/<look>_{motion,idle_8,figure,down}.webp`.
+- Tool: SDXL base 1.0 on a local ComfyUI with the shared rig and a depth ControlNet (`scripts/crew-rig`). Standing sheet cut from the same stances.
+- Full figures: text to image, seed 11 or 31. Fallen drawings: image to image over the site guard's, denoise 0.6, seed 7 or 11.
+- The forces are real and named; colours follow theirs. Patches are painted freehand and copy no official emblem.
+
 ## 2026-12-29 — Things found in pockets
 
 - Assets: `public/art/gear/{phone,watch,card}.webp`, 300 px, for the contacts who appraise them.

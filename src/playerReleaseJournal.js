@@ -1,6 +1,7 @@
 // Curated newest-first journal. Add a stable ID for each player-facing PR.
 // Reuse the ID only for the same change; never copy raw commit messages.
 export const PLAYER_RELEASE_JOURNAL=Object.freeze([
+ {id:'known-brokers',kind:'improvement',text:'En el mercado negro solo salen los contactos que ya conocéis. Los demás aparecen cuando os los presentan.'},
  {id:'city-contacts',kind:'new',text:'Un encargo bien hecho fuera os abre un contacto en la ciudad: Colette, Klaus, Goran… Os compran las armas a precio de saldo antes de volver.'},
  {id:'heat-abroad',kind:'new',text:'Si la liais fuera, os buscan. A la vuelta decidís qué armas cruzan y cuáles acaban en el río: las disparadas os pueden enmarronar.'},
  {id:'crate-no-scroll',kind:'improvement',text:'El cajón de armas enseña todas de un vistazo, sin barra de desplazamiento. «Colgar en el bastidor» sale al pasar por encima.'},

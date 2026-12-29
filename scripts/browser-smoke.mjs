@@ -14,9 +14,13 @@ import {DEFAULT_DEPOT_ART_URL} from '../src/depotArt.js';
 // Navigation state lives in history.state (clean URL); read it like a URL.
 // The scenario list waits behind the hideout gear.
 async function openFreeOperations(page){
- if(await page.locator('#free-operations').evaluate(e=>e.open))return;
- const gear=page.locator('#hub-gear');if(await gear.getAttribute('aria-expanded')!=='true')await gear.click();
- await page.locator('#free-operations > summary').click();
+ const list=page.locator('#free-operations'),gear=page.locator('#hub-gear'),isOpen=()=>list.evaluate(e=>e.open);
+ // A scenario in the address opens the list by itself while the page starts up.
+ await page.waitForFunction(()=>document.readyState==='complete'&&!!document.getElementById('hub-gear'));
+ for(let tries=0;!await isOpen();tries++){
+  try{if(await gear.getAttribute('aria-expanded')!=='true')await gear.click({timeout:3000});if(!await isOpen())await list.locator('> summary').click({timeout:3000});}
+  catch(error){if(tries===4)throw error;}
+ }
 }
 const launchOf=async target=>new URLSearchParams(await target.evaluate(()=>document.documentElement.dataset.launch??'').catch(()=>null)??'');
 // Nexo sells used guns: their price follows the state of today's unit, so the

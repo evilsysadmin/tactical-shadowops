@@ -193,3 +193,8 @@ Record the authored artistic brief **before** requesting generation. Record the 
 - Local edits: seen from behind, the painter put a face under the cap; the head of a correct rear frame of the same sheet replaces it and the back is laid flat. The standing sheet is cut from the same stances (`rival_idle.py`).
 - Full figures: text to image, seed 31, one of the two people on the plate. Fallen drawings: image to image over the site guard's, denoise 0.6, seed 11, uniform darkened.
 - Uniform and badge are invented and belong to no real force.
+
+## 2026-12-29 — Things found in pockets
+
+- Assets: `public/art/gear/{phone,watch,card}.webp`, 300 px, for the contacts who appraise them.
+- Tool: SDXL base 1.0 on a local ComfyUI, text to image, seed 42, 32 steps, CFG 6.5; backdrop removed locally. Card plates with marks resembling real brands were discarded.

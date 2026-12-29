@@ -63,7 +63,7 @@ export function mountJobDesk(list,{selected=null,jobs=[],onShow=()=>{},onHide=()
  function pinJobs(){
   const placed=files.map((file,i)=>({i,site:past(file)?null:jobSite(jobs.find(j=>j.id===file.dataset.sideJob))})).filter(p=>p.site);
   const map=make('div','job-map'),{home,pins}=pinBoard(placed.map(p=>p.site)),{width,height}=BOARD;map.setAttribute('aria-hidden','true');
-  for(const [name,{at}] of Object.entries(SHEETS)){const sheet=make('i','job-sheet');sheet.dataset.sheet=name;sheet.style.cssText=['left:'+pct(at.x),'top:'+pct(at.y),'width:'+pct(at.w),'height:'+pct(at.h),'background-image:url('+JSON.stringify(assetUrl('/art/map/'+name+'-v1.webp'))+')'].join(';');map.append(sheet);}
+  for(const [name,{at}] of Object.entries(SHEETS)){const sheet=make('i','job-sheet');sheet.dataset.sheet=name;sheet.style.cssText=['left:'+pct(at.x),'top:'+pct(at.y),'width:'+pct(at.w),'height:'+pct(at.h),'background-image:url('+JSON.stringify(assetUrl('/art/map/'+name+(name==='world'?'-v2':'-v1')+'.webp'))+')'].join(';');map.append(sheet);}
   const svg=doc.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 '+width+' '+height);
   const draw=(tag,cls,attrs)=>{const n=doc.createElementNS('http://www.w3.org/2000/svg',tag);n.setAttribute('class',cls);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);svg.append(n);return n;};
   const marks=new Map(pins.map((p,n)=>{

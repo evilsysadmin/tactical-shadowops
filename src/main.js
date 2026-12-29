@@ -5,13 +5,12 @@ import {intelAvailable,intelExpired,intelRoundsRemaining,intelHidden} from './in
 import {woundApPenalty} from './woundReadiness.js';
 import {inventoryThumbnail as prepItemArt} from './inventoryThumbnail.js';
 import {hideoutCommsState} from './hideoutSignal.js';
-import {createClientPortrait} from './clientPortraits.js';
 import {mercenaryBoard,campaignLocked,campaignLockedBrief} from './mercenaryCampaign.js';
-import {storyDossierCopy,clientDossierCopy,narrativeSignal,createClientHistory,contractOutcomeTransmission} from './mercenaryDossiers.js';
+import {storyDossierCopy,narrativeSignal,contractOutcomeTransmission} from './mercenaryDossiers.js';
 import {visibleRescue,rescueAtPoint,rescueFieldOrders,drawRescueTarget} from './rescueField.js';
 import {unmetContractRequirements} from './mercenaryContractRequirements.js';
 import {carriedGuns,expenseItems,jobExpenses} from './jobExpenses.js';
-import {SIDE_JOBS,sideJobOffers,featuredSideJobs,recommendedSideJob,sideJobQuote,sideJobClosure,sideJobConflict,sideJobConflictWarning} from './mercenarySideJobs.js';
+import {SIDE_JOBS,sideJobOffers,recommendedSideJob,sideJobQuote,sideJobClosure,sideJobConflict,sideJobConflictWarning} from './mercenarySideJobs.js';
 import {resolveSideJobSelection,sideJobLaunchUrl,sideJobSaveMatches,sideJobSettlement} from './mercenaryMissionContext.js';
 import {isLegacyRealtimeSave,archiveLegacyRealtime} from './legacyRealtimeSave.js';
 import {sessionLocked,verifySessionNavigation} from './sessionSuspension.js';
@@ -113,7 +112,6 @@ import {REPAIR_SHOPS} from './equipmentMaintenance.js';
 import {openRepairDialog} from './repairDialog.js';
 import {mountCrewPurses} from './crewPurse.js';
 import {damageFigure,slotCondition} from './weaponConditionEffects.js';
-import {jobPlace} from './jobDesk.js';
 import {mountSitePhotos,sitePhoto} from './siteArt.js';
 import {renderServiceFile} from './serviceFile.js';
 import {ARMOR_REPLIES,createArmorPicker} from './armorPicker.js';
@@ -202,7 +200,7 @@ guardRoomArt();mountQuietHelp();mountFieldGuide();guardFonts({'Depot Stencil':st
 import {squares} from './aimTargetReadout.js';
 import {coverMeLabel,guardPinned} from './coverMe.js';
 import {oddsText,brawlText} from './melee.js';
-import {fameElement,isBrute} from './companyFame.js';
+import {isBrute} from './companyFame.js';
 import {crewWording} from './crewWording.js';
 import {freeOperationLock,freeOperationLockLabel} from './scenarioAccess.js';
 import {takeLaunchParams,launchUrl,rememberLaunch,goToUrl,navigateWithParams,launchSource} from './launchParams.js';
@@ -1155,7 +1153,7 @@ function renderJammerLogistics(wallet){
  return plan;
 }
 function refreshMercenaryHub(wallet){
- const board=mercenaryBoard(campaignRecord,wallet),offers=sideJobOffers(wallet),rep=wallet.mercenary?.reputation??0,advance=wallet.mercenaryFinance?.advance;
+ const board=mercenaryBoard(campaignRecord,wallet),rep=wallet.mercenary?.reputation??0,advance=wallet.mercenaryFinance?.advance;
  const status='Fondos: '+wallet.balance+' CR · Reputación: '+rep+'/100'+(wallet.mercenaryFinance?.debt?' · Deuda: '+wallet.mercenaryFinance.debt+' CR':'')+(isBrute(wallet.mercenary?.conduct)?' · Fama: unos brutos':'');
  drawCompanyPlate(el('hub-company-status'),{status,balance:wallet.balance,reputation:rep,debt:wallet.mercenaryFinance?.debt,brute:isBrute(wallet.mercenary?.conduct)});
  const recommendation=recommendedSideJob(wallet);
@@ -1178,29 +1176,6 @@ function refreshMercenaryHub(wallet){
  el('hub-story-brief').textContent=board.locked?campaignLockedBrief(board.locked):board.brief|| (board.kind==='decision'?'Decide a quién entregar las pruebas recuperadas.':'Expediente principal cerrado.');
  el('campaign-start').disabled=board.kind!=='main'||!!board.locked||!!advance;
  const followup=el('campaign-followup');if(followup)followup.disabled=!!advance;
- const list=el('hub-contract-list'),stamp=JSON.stringify([offers.map(j=>j.id),wallet.settled,rep,advance??null,wallet.mercenary?.clients??null,wallet.mercenary?.story??null]);
- if(list.dataset.stamp===stamp)return;list.dataset.stamp=stamp;
- el('hub-contract-status').textContent=offers.length+' disponibles · Cada encargo se cierra una sola vez. La reputación amplía las ofertas; si no quedan encargos accesibles se abre el siguiente nivel disponible.'+(advance?' · Anticipo pendiente: consulta los contratos.':'');
- list.replaceChildren(...featuredSideJobs(wallet).map(job=>{
-  const entry=document.createElement('article');entry.className='hub-job';entry.dataset.client=job.client.toLowerCase();
-  const copy=clientDossierCopy(job,wallet),head=document.createElement('div');head.className='hub-client-header';
-  const mark=createClientPortrait(job.client);
-  const source=document.createElement('div'),label=document.createElement('small');label.textContent=(job.branch?'CONTINUACIÓN · ':'')+job.client.toUpperCase()+' · '+job.pay+' CR';
-  const channel=document.createElement('small');channel.textContent=copy?.channel??'';source.append(label,channel);head.append(mark,source);
-  const title=document.createElement('strong');title.textContent=job.title;
-  const brief=document.createElement('p');brief.textContent=job.brief;
-  const conditions=document.createElement('small');conditions.className='hub-job-terms';conditions.textContent=['Pago contra entrega','Saqueo permitido',...(copy?.conditions??[])].join(' · ');
-  const button=document.createElement('button');button.type='button';button.dataset.hubSide=job.id;button.textContent='Preparar encargo';button.disabled=!!advance;button.onclick=()=>launchHubSide(job.id);
-  const communication=document.createElement('details');communication.className='hub-client-communication';const summary=document.createElement('summary');summary.textContent='Mensaje del cliente';const voice=document.createElement('p');voice.textContent=copy?'«'+copy.voice+'»':'';const history=document.createElement('small');history.textContent=copy?.history??'';communication.append(summary,voice,history);
-  const fame=fameElement(wallet,job,document);const pay=document.createElement('b');pay.className='hub-job-pay';pay.textContent=job.pay+' CR';const place=sitePhoto(job.scenario);if(place){const shot=document.createElement('figure'),spot=document.createElement('figcaption');shot.className='hub-job-site';spot.textContent=jobPlace(job);shot.append(place,spot);entry.append(shot);}
-  entry.append(head,title,pay,...(fame?[fame]:[]),brief,conditions,button,communication);const recent=createClientHistory(wallet,job.client,document);if(recent)entry.append(recent);return entry;
- }));
-}
-function launchHubSide(id){
- if(!briefing||!selectingMission||legacyRealtimeBlocked||!sim.canConfigureArmory())return;
- const wallet=readEconomy(deploymentStorage()),job=sideJobOffers(wallet).find(j=>j.id===id);
- if(!job||wallet.mercenary?.active||wallet.mercenaryFinance?.advance||!sideJobQuote(wallet,id))return;
- abandoning=true;writeSave();void goToUrl(sideJobLaunchUrl(launchUrl(launchParams).href,job));
 }
 let companyBriefingPanel=null,companyChoice=null;
 function companyDeploymentRequest(){
@@ -1676,13 +1651,13 @@ el('open-contract-board').onclick=()=>openMarket('contracts');
  let operationsOpener=null;
  const showOperations=(open,opener=null)=>{
   if(!briefing||!selectingMission)return;
-  const shortcut=el('hub-open-operations');
+  const shortcut=el('hub-open-comms');
   if(open)operationsOpener=opener??shortcut;
   el('hub-hideout-panel').hidden=open;
   el('hub-operations-panel').hidden=!open;
   el('hub-return-hideout').hidden=!open;
   shortcut.setAttribute('aria-expanded',String(open));
-  el('selection-title').textContent=open?'Mesa de operaciones':'La guarida';
+  el('selection-title').textContent=open?'Comunicaciones':'La guarida';
   if(open){
    const target=el('story-dossier');
    target.tabIndex=-1;
@@ -1695,9 +1670,9 @@ el('open-contract-board').onclick=()=>openMarket('contracts');
   }
   el('mission-selection').querySelector('.mission-selection-scroll').scrollTop=0;
  };
- el('hub-open-operations').onclick=()=>showOperations(true);
+ el('hub-open-operations').onclick=()=>openMarket('contracts');
  el('hub-return-hideout').onclick=()=>showOperations(false);
- el('hub-open-comms').onclick=()=>openMarket('contracts');
+ el('hub-open-comms').onclick=()=>showOperations(true);
  el('hideout-recommendation-action').onclick=()=>openMarket('contracts');
  const personnel=createPersonnelView(el,()=>({roster:readRoster(deploymentStorage()),career:readCareer(deploymentStorage()),wallet:readEconomy(deploymentStorage())}),{
   quote:id=>briefing&&!personnelResumeBlocked?quoteStoredCompanyHire(deploymentStorage(),id):{ok:false},

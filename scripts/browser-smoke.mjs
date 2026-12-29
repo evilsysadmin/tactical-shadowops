@@ -231,7 +231,7 @@ try{
   await page.unroute('**/release-notes.json');
  }
  let canvas=page.locator('#game canvas');
- await canvas.waitFor({state:'attached',timeout:20000});await page.waitForFunction(()=>document.querySelector('#game')?.dataset.environment==='static-v8');assert.ok(await page.locator('#mission-selection').isVisible());await page.locator('#hideout-scene').waitFor({state:'visible'});assert.equal(await page.locator('#hideout-scene').getAttribute('data-art-variant'),'crew');assert.equal(await page.locator('#hub-hideout-panel').getAttribute('data-comms-state'),'quiet');assert.ok(await page.locator('#hideout-comms-status').isHidden());assert.ok(await page.locator('#story-dossier').isHidden());assert.ok(await page.locator('#hub-hideout-panel').isVisible());await page.locator('#hub-open-operations').click();assert.ok(await page.locator('#hub-hideout-panel').isHidden());assert.ok(await page.locator('#story-dossier').isVisible());assert.ok(await page.locator('#hub-contracts').isVisible());assert.ok(await page.locator('[data-hub-side="rook-warehouse"]').isVisible());assert.equal(await page.locator('#free-operations').evaluate(e=>e.open),false);assert.ok(await canvas.isHidden());assert.ok(await page.locator('#deploy-squad').isHidden());
+ await canvas.waitFor({state:'attached',timeout:20000});await page.waitForFunction(()=>document.querySelector('#game')?.dataset.environment==='static-v8');assert.ok(await page.locator('#mission-selection').isVisible());await page.locator('#hideout-scene').waitFor({state:'visible'});assert.equal(await page.locator('#hideout-scene').getAttribute('data-art-variant'),'crew');assert.equal(await page.locator('#hub-hideout-panel').getAttribute('data-comms-state'),'quiet');assert.ok(await page.locator('#hideout-comms-status').isHidden());assert.ok(await page.locator('#story-dossier').isHidden());assert.ok(await page.locator('#hub-hideout-panel').isVisible());await page.locator('#hub-open-comms').click();assert.ok(await page.locator('#hub-hideout-panel').isHidden());assert.ok(await page.locator('#story-dossier').isVisible());assert.ok(await page.locator('#hub-contracts').isVisible());assert.ok(await page.locator('[data-hub-side="rook-warehouse"]').isVisible());assert.equal(await page.locator('#free-operations').evaluate(e=>e.open),false);assert.ok(await canvas.isHidden());assert.ok(await page.locator('#deploy-squad').isHidden());
  async function assertNoTacticalView(){
   assert.ok(await canvas.isHidden());assert.ok(await page.locator('#squad-hud').isHidden());assert.ok(await page.locator('#bar').isHidden());
   assert.equal(await page.locator('.ops-shell').getAttribute('aria-hidden'),'true');assert.ok(await page.locator('.ops-shell').evaluate(e=>e.inert));
@@ -258,16 +258,16 @@ try{
  async function enterBriefing(){await openFreeOperations(page);await page.locator('#open-briefing').click();assert.ok(await page.locator('#mission-briefing').isVisible());await assertNoTacticalView();}
  async function deploy(){if(await page.locator('#mission-selection').isVisible())await enterBriefing();await prepare(page);if(await page.locator('#deploy-squad').isVisible()){await prepare(page);await page.locator('#deploy-squad').click();await canvas.waitFor({state:'visible'});assert.equal(await page.locator('.ops-shell').getAttribute('aria-hidden'),'false');assert.equal(await page.locator('.ops-shell').evaluate(e=>e.inert),false);}}
  await assertNoTacticalView();
- // The narrative and first paid contract are the primary visible actions.
+ // The private channel holds the plot alone; paid work is on the table's map.
  for(const [width,height] of [[1728,850],[1366,768],[1024,640]]){
   await page.setViewportSize({width,height});
   const layout=await page.evaluate(()=>{
    const rect=id=>document.getElementById(id).getBoundingClientRect();
-   const story=rect('story-dossier'),jobs=rect('hub-contracts'),cta=rect('campaign-start'),job=document.querySelector('[data-hub-side="rook-warehouse"]').getBoundingClientRect();
-   return {storyLeft:story.left,storyRight:story.right,jobsLeft:jobs.left,ctaBottom:cta.bottom,jobBottom:job.bottom,width:innerWidth,height:innerHeight,scrollWidth:document.documentElement.scrollWidth};
+   const story=rect('story-dossier'),jobs=rect('open-contract-board'),cta=rect('campaign-start');
+   return {storyLeft:story.left,storyRight:story.right,ctaBottom:cta.bottom,jobsBottom:jobs.bottom,width:innerWidth,height:innerHeight,scrollWidth:document.documentElement.scrollWidth};
   });
-  assert.ok(layout.storyRight<=layout.jobsLeft,'desktop headquarters uses both columns');
-  assert.ok(layout.ctaBottom<=height&&layout.jobBottom<=height,'story and first paid job in viewport '+JSON.stringify(layout));
+  assert.ok(layout.storyLeft>=0&&layout.storyRight<=width,'the plot fits across');
+  assert.ok(layout.ctaBottom<=height&&layout.jobsBottom<=height,'story and the way to the map in viewport '+JSON.stringify(layout));
   assert.ok(layout.scrollWidth<=width,'headquarters fits viewport');
   assert.ok(await page.locator('#open-briefing').isHidden(),'sandbox action hidden until requested');
   assert.equal(await page.locator('#hub-chapter-progress [aria-current=step]').count(),1);
@@ -293,7 +293,7 @@ try{
  await page.keyboard.press('Escape');
  await page.locator('#hideout-scene').waitFor({state:'visible'});
  assert.ok(await page.locator('#hub-operations-panel').isHidden());
- assert.equal(await page.evaluate(()=>document.activeElement?.id),'hub-open-operations');
+ assert.equal(await page.evaluate(()=>document.activeElement?.id),'hub-open-comms');
  const hideoutUrl=page.url();
  await page.keyboard.press('Escape');
  assert.ok(await page.locator('#hub-hideout-panel').isVisible());
@@ -311,7 +311,7 @@ try{
  await tableHotspot.press('Enter');
  await page.locator('#hideout-scene').evaluate(scene=>{scene.hidden=true;});
  await page.keyboard.press('Escape');
- assert.equal(await page.evaluate(()=>document.activeElement?.id),'hub-open-operations','unavailable scene falls back to the direct shortcut');
+ assert.equal(await page.evaluate(()=>document.activeElement?.id),'hub-open-comms','unavailable scene falls back to the direct shortcut');
  await page.locator('#hideout-scene').evaluate(scene=>{scene.hidden=false;});
  for(const [width,height] of [[1693,830],[1440,810],[1024,640]]){
   await page.setViewportSize({width,height});
@@ -1544,7 +1544,7 @@ try{
  // Black Ledger does not hire nobodies: give the squad its street reputation first.
  await page.evaluate(()=>{const key='tactical-shadowops:economy:v1',wallet=JSON.parse(localStorage.getItem(key)||'null')??{version:1,starterWalletRepaired:true,balance:100,issued:0,settled:0};wallet.mercenary={...(wallet.mercenary??{}),reputation:Math.max(15,wallet.mercenary?.reputation??0)};localStorage.setItem(key,JSON.stringify(wallet));});
  await freshReload();await page.locator('#mission-selection').waitFor({state:'visible',timeout:30000});
- await page.locator('#hub-open-operations').click();
+ await page.locator('#hub-open-comms').click();
  await page.locator('#campaign-start').click();
  await waitForLaunch(page,u=>u.searchParams.get('campaign')==='black-ledger'&&u.searchParams.get('stage')==='0'&&u.searchParams.get('scenario')==='lab-v1');
  await page.locator('#mission-briefing').waitFor({state:'visible',timeout:60000});assert.match(await page.locator('#briefing-campaign').textContent(),/Etapa 1\/3/);
@@ -3203,7 +3203,7 @@ try{
   assert.equal(await patronPage.locator('#dossier-name').textContent(),'Echo');
   await patronPage.getByRole('button',{name:'Cerrar ficha'}).click();
   await patronPage.locator('#mission-selection').waitFor({state:'visible',timeout:60000});
-  await patronPage.locator('#hub-open-comms').click();
+  await patronPage.locator('#hub-open-operations').click();
   assert.equal(await patronPage.locator('#fixer-market').getAttribute('data-nexo-mode'),'contracts');
   assert.match(await patronPage.locator('[data-side-job="rook-warehouse"]').textContent(),/90 CR/);
   assert.equal(await patronPage.locator('[data-side-job="rook-docks"]').count(),0);
@@ -3234,10 +3234,11 @@ try{
   });
   assert.match(archiveDesk.background,/repeating-linear-gradient/,'contract folder rests on the illustrated desk surface');
   assert.ok(archiveDesk.inside&&archiveDesk.scrollWidth<=archiveDesk.deskWidth+1,'archive desk retains horizontal containment');
-  await patronPage.locator('#fixer-market [data-nexo-service="identify"]').click();
-  assert.ok(await patronPage.locator('.job-folders').isHidden(),'folders hidden in inspection station');
-  await patronPage.locator('#fixer-market [data-nexo-service="contracts"]').click();
-  assert.equal(await openKey(),'job:rook-warehouse','station switch preserves the selected contract');
+  assert.ok(await patronPage.locator('.nexo-contact-station').isHidden(),'the table is not a counter of the market');
+  await patronPage.keyboard.press('Escape');await patronPage.locator('#open-fixer-selection').click();await patronPage.locator('#fixer-market [data-nexo-service="identify"]').click();
+  assert.ok(await patronPage.locator('.job-folders').isHidden(),'folders hidden in inspection station');assert.ok(await patronPage.locator('#fixer-market [data-nexo-service="contracts"]').isHidden(),'jobs have one door only');
+  await patronPage.keyboard.press('Escape');await patronPage.locator('#hub-open-operations').click();
+  assert.equal(await openKey(),'job:rook-warehouse','the table opens on the contract that can be taken');
   assert.equal(await patronPage.locator('[data-nexo-dossier]:visible').count(),1);
   assert.ok(await offer.isVisible());
   assert.equal(await offer.locator('.nexo-offer-fee > strong').textContent(),'90 CR');
@@ -3334,9 +3335,8 @@ try{
   assert.equal(closed.balance,settled.balance);
   assert.equal(closed.settled,settled.settled);
   assert.equal(closed.mercenary.reputation,settled.mercenary.reputation);
-  assert.equal(await patronPage.locator('[data-hub-side="rook-warehouse"]').count(),0);
   assert.equal((await wallet()).mercenary.closed['rook-warehouse'].success,false);
-  await patronPage.locator('#hub-open-comms').click();
+  await patronPage.locator('#hub-open-operations').click();
   await patronPage.locator('.job-archive > summary').click();await patronPage.locator('.job-folder[data-file-key="closed:rook-warehouse"]').click();
   const archive=patronPage.locator('[data-closed-job="rook-warehouse"]');
   assert.ok(await archive.isVisible());
@@ -3483,7 +3483,7 @@ try{
    sessionStorage.setItem('disputed-smoke-fixture','1');
   },key);
   const wallet=()=>disputedPage.evaluate(key=>JSON.parse(localStorage.getItem(key)),key);
-  const open=async()=>{await disputedPage.locator('#mission-selection').waitFor({state:'visible',timeout:60000});await disputedPage.locator('#hub-open-comms').click();};
+  const open=async()=>{await disputedPage.locator('#mission-selection').waitFor({state:'visible',timeout:60000});await disputedPage.locator('#hub-open-operations').click();};
   await disputedPage.goto(url,{waitUntil:'domcontentloaded'});
   await open();
   const pick=key=>disputedPage.locator('.job-folder[data-file-key="'+key+'"]').click();
@@ -3534,7 +3534,7 @@ try{
    sessionStorage.setItem('funding-smoke-fixture','1');
   },economyKey);
   const wallet=()=>fundedPage.evaluate(key=>JSON.parse(localStorage.getItem(key)),economyKey);
-  const openContracts=async()=>{await fundedPage.locator('#mission-selection').waitFor({state:'visible',timeout:60000});await fundedPage.locator('#open-fixer-selection').click();await fundedPage.locator('[data-nexo-service="contracts"]').click();};
+  const openContracts=async()=>{await fundedPage.locator('#mission-selection').waitFor({state:'visible',timeout:60000});await fundedPage.locator('#hub-open-operations').click();};
   await fundedPage.goto(url,{waitUntil:'domcontentloaded'});
   await openContracts();
   const pickFunded=key=>fundedPage.locator('.job-folder[data-file-key="'+key+'"]').click();
@@ -3626,7 +3626,7 @@ try{
   assert.equal(await rescuePage.locator('#dossier-name').textContent(),'Vega');
   await rescuePage.getByRole('button',{name:'Cerrar ficha'}).click();
   await rescuePage.locator('#hub-open-operations').click();
-  await rescuePage.locator('[data-hub-side="iris-warehouse-rescue"]').click();
+  await rescuePage.locator('.job-folder[data-file-key="job:iris-warehouse-rescue"]').click();await rescuePage.locator('[data-nexo-accept="iris-warehouse-rescue"]').click();
   await waitForLaunch(rescuePage,u=>u.searchParams.get('sidejob')==='iris-warehouse-rescue');
   await rescuePage.locator('#mission-briefing').waitFor({state:'visible',timeout:60000});
   assert.match(await rescuePage.locator('#briefing-campaign').textContent(),/Un testigo incómodo/);
@@ -3646,7 +3646,7 @@ try{
   assert.equal(wallet.settled,wallet.issued);
   await rescuePage.locator('#report-missions').click();
   await waitForLaunch(rescuePage,u=>!u.searchParams.has('sidejob')&&!u.searchParams.has('scenario'));
-  await rescuePage.locator('#hub-open-operations').click();
+  await rescuePage.locator('#hub-open-comms').click();
   await rescuePage.locator('#story-dossier').waitFor({state:'visible',timeout:60000});
   assert.equal(await rescuePage.locator('#free-operations').evaluate(e=>e.open),false);
   assert.match(await rescuePage.locator('#hub-company-status').textContent(),/Reputación: 23\/100/);

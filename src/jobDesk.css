@@ -79,7 +79,7 @@
  #fixer-market[data-nexo-mode=contracts] .nexo-service-list:has(.job-folders){grid-template-columns:minmax(0,62%) minmax(0,1fr);gap:20px;}
  .job-folders{gap:10px;padding:2px 0 0;position:relative;}
  .job-folders>.job-pile{position:relative;container-type:inline-size;display:flex;flex-wrap:wrap;gap:12px;}
- .job-map{display:block;position:relative;flex:0 0 100%;aspect-ratio:640/438;box-shadow:0 0 0 1px #2a1c0f,0 8px 18px #000c;background:#a9a283;}
+ .job-map{display:block;position:relative;flex:0 0 100%;aspect-ratio:780/434;box-shadow:0 0 0 1px #2a1c0f,0 8px 18px #000c;background:#a9a283;}
  .job-sheet{position:absolute;background:#cdbb8a center/100% 100%;}
  .job-sheet[data-sheet=home]{box-shadow:0 0 0 5px #e0cfa0,0 5px 16px #000d;transform:rotate(.6deg);}
  .job-map svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;}
@@ -114,3 +114,14 @@
 #deploy-bill{display:flex;flex-wrap:wrap;align-items:center;gap:2px 16px;margin:0;padding:6px 14px;color:#2a1d0d;background:linear-gradient(174deg,#efe2b8,#dcc78f);box-shadow:0 2px 5px #0009;font:400 .95rem/1.25 'Depot Marker','Comic Sans MS',cursive;transform:rotate(-.4deg);}
 #deploy-bill[hidden]{display:none;}#deploy-bill b{font-weight:400;}#deploy-bill .bill-cost b{color:#a3200f;}#deploy-bill .bill-net{padding-left:14px;border-left:1px dashed #6b522b;}#deploy-bill .bill-net b{color:#1e5b46;}
 #mission-briefing:not([data-preparation-step=equipment]) #deploy-bill{display:none;}
+/* The crew's own table: nobody else's counter, contacts or money box around it. */
+#fixer-market [data-nexo-service=contracts],#fixer-market:not([data-nexo-mode=contracts]) .market-heading .crew-purse{display:none!important;}
+#fixer-market[data-nexo-mode=contracts] :is(.nexo-contact-station,.broker-tabs,.market-heading small:not(.crew-purse small)){display:none!important;}
+#fixer-market[open][data-nexo-mode=contracts]{--nexo-side:0px!important;grid-template-columns:minmax(0,1fr)!important;}
+@media(min-width:1000px){#fixer-market[open][data-nexo-mode=contracts] .nexo-service-list:has(.job-folders){grid-template-columns:min(62%,(100dvh - 215px)*1.7972) minmax(0,1fr)!important;}}
+#fixer-market[open][data-nexo-mode=contracts]>:is(.nexo-service-panel,.market-heading){grid-column:1/-1!important;}
+/* The private channel: one long transmission on the monitor side of the room. */
+body[data-deployment=selection] #mission-selection #hub-operations-panel .hub-expeditions{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:10px;max-width:640px;}
+body[data-deployment=selection] #mission-selection #hub-operations-panel .hub-expeditions>:is(#story-dossier,#hub-contracts){grid-column:1!important;grid-row:auto!important;}
+#hub-operations-panel #hub-contracts{padding-block:0!important;border:0;background:none;}
+#open-contract-board{justify-self:start;}

@@ -1112,12 +1112,12 @@ body[data-deployment=selection] #hub-hideout-panel{margin:0;padding:0;border:0}
 .hideout-hotspot:hover::before,.hideout-hotspot:focus-visible::before{opacity:1}
 .hideout-comms-status{font-size:12px;line-height:1.35;color:#e5c789;margin:5px 0 0}
 .hideout-comms-status[hidden]{display:none}
-#hub-hideout-panel:not([data-comms-state="quiet"]) :is([data-hideout-target="open-contract-board"],#hub-open-comms){border-color:#e1c17b;box-shadow:0 0 16px #dbb16b50}
-#hub-hideout-panel:not([data-comms-state="quiet"]) [data-hideout-target="open-contract-board"]::before{opacity:.75;background:radial-gradient(ellipse,#7fd9b66b,transparent 70%)}
+#hub-hideout-panel:not([data-comms-state="quiet"]) :is([data-hideout-target="story-dossier"],#hub-open-comms){border-color:#e1c17b;box-shadow:0 0 16px #dbb16b50}
+#hub-hideout-panel:not([data-comms-state="quiet"]) [data-hideout-target="story-dossier"]::before{opacity:.75;background:radial-gradient(ellipse,#7fd9b66b,transparent 70%)}
 #hub-hideout-panel:not([data-comms-state="quiet"]) #hub-open-comms::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#a7e4c3;box-shadow:0 0 8px #8ee4b6;margin-right:8px;vertical-align:middle}
 @media(prefers-reduced-motion:no-preference){
  .hideout-hotspot::before{transition:opacity .2s ease}
- #hub-hideout-panel:not([data-comms-state="quiet"]) [data-hideout-target="open-contract-board"]::before{animation:hideout-terminal-breathe 3s ease-in-out infinite}
+ #hub-hideout-panel:not([data-comms-state="quiet"]) [data-hideout-target="story-dossier"]::before{animation:hideout-terminal-breathe 3s ease-in-out infinite}
  @keyframes hideout-terminal-breathe{0%,100%{opacity:.5}50%{opacity:.95}}
 }
 
@@ -1148,8 +1148,8 @@ body[data-deployment=selection] #hub-hideout-panel{margin:0;padding:0;border:0}
  opacity:0;
 }
 #hub-hideout-panel .hideout-hotspot:is(:hover,:focus-visible) .hideout-object-label{opacity:1}
-#hub-hideout-panel:not([data-comms-state="quiet"]) .hideout-hotspot[data-hideout-target="open-contract-board"]::before{background:radial-gradient(ellipse,#7fd9b66b,transparent 72%)}
-#hub-hideout-panel:not([data-comms-state="quiet"]) .hideout-hotspot[data-hideout-target="open-contract-board"]::after{background:#a7e4c3;border-color:#c5ffe1;box-shadow:0 0 12px #8ee4b6}
+#hub-hideout-panel:not([data-comms-state="quiet"]) .hideout-hotspot[data-hideout-target="story-dossier"]::before{background:radial-gradient(ellipse,#7fd9b66b,transparent 72%)}
+#hub-hideout-panel:not([data-comms-state="quiet"]) .hideout-hotspot[data-hideout-target="story-dossier"]::after{background:#a7e4c3;border-color:#c5ffe1;box-shadow:0 0 12px #8ee4b6}
 @media(hover:none),(pointer:coarse),(max-width:899px){
  .hideout-object-label{opacity:1;font-size:10px;padding:3px 4px}
 }
@@ -1200,7 +1200,7 @@ body[data-deployment=selection] #mission-selection .hideout-dock button:is(:hove
 /* The scene answers the dock: the object glows and names itself. */
 #hub-hideout-panel .hideout-hotspot[data-dock-hover]::before{opacity:1}
 #hub-hideout-panel .hideout-hotspot[data-dock-hover] .hideout-object-label{opacity:1}
-#mission-selection:has(#hub-operations-panel:not([hidden])) #hub-open-operations{display:none!important}
+#mission-selection:has(#hub-operations-panel:not([hidden])) #hub-open-comms{display:none!important}
 #mission-selection:has(#hub-hideout-panel:not([data-comms-state="quiet"])) #hub-open-comms::before{
  content:"";position:absolute;left:27px;top:9px;width:7px;height:7px;border-radius:50%;background:#a7e4c3;box-shadow:0 0 0 2px #101615,0 0 8px #8ee4b6;
 }
@@ -1209,7 +1209,7 @@ body[data-deployment=selection] #mission-selection .hideout-dock button:is(:hove
  body[data-deployment=selection] #mission-selection .hideout-dock .dock-crew{border-left:0;padding-left:0}
  body[data-deployment=selection] #mission-selection .hideout-dock button{width:100%;padding:5px 6px}
  body[data-deployment=selection] #mission-selection .hideout-dock .dock-text small{display:none}
- #hub-hideout-panel [data-hideout-target="open-contract-board"] .hideout-object-label{left:auto;right:3px;transform:none}
+ #hub-hideout-panel [data-hideout-target="story-dossier"] .hideout-object-label{left:auto;right:3px;transform:none}
  #hub-hideout-panel [data-hideout-target="open-stock-selection"] .hideout-object-label{left:3px;transform:none}
 }
 
@@ -1377,14 +1377,14 @@ body[data-deployment=deployed] #report[data-tone=failure]:not([hidden]){--field-
    Geometry is scoped to the successfully loaded variant; v1 retains its layout. */
 #hideout-scene[data-art-variant="crew"] [data-hideout-target="open-fixer-selection"]{--x:11%!important;--y:42%!important;--zone-w:20%!important;--zone-h:38%!important}
 #hideout-scene[data-art-variant="crew"] [data-hideout-target="open-stock-selection"]{--x:10%!important;--y:81%!important;--zone-w:18%!important;--zone-h:30%!important}
-#hideout-scene[data-art-variant="crew"] [data-hideout-target="story-dossier"]{--x:47%!important;--y:65%!important;--zone-w:39%!important;--zone-h:28%!important}
-#hideout-scene[data-art-variant="crew"] [data-hideout-target="open-contract-board"]{--x:92%!important;--y:29%!important;--zone-w:14%!important;--zone-h:25%!important}
+#hideout-scene[data-art-variant="crew"] [data-hideout-target="open-contract-board"]{--x:47%!important;--y:65%!important;--zone-w:39%!important;--zone-h:28%!important}
+#hideout-scene[data-art-variant="crew"] [data-hideout-target="story-dossier"]{--x:92%!important;--y:29%!important;--zone-w:14%!important;--zone-h:25%!important}
 #hideout-scene[data-art-variant="crew"] [data-hideout-target="open-clinic-selection"]{--x:60%!important;--y:35%!important;--zone-w:14%!important;--zone-h:18%!important}
 #hideout-scene[data-art-variant="crew"] [data-hideout-target="hub-echo"]{--x:34%!important;--y:34%!important;--zone-w:16%!important;--zone-h:29%!important}
 #hideout-scene[data-art-variant="crew"] [data-hideout-target="hub-vega"]{--x:79%!important;--y:65%!important;--zone-w:22%!important;--zone-h:45%!important}
 #hub-hideout-panel #hideout-scene[data-art-variant="crew"] .hideout-operative-station .hideout-object-label{opacity:0}
 #hub-hideout-panel #hideout-scene[data-art-variant="crew"] .hideout-operative-station:is(:hover,:focus-visible) .hideout-object-label{opacity:1}
-#hideout-scene[data-art-variant="crew"] [data-hideout-target="open-contract-board"] .hideout-object-label{left:auto;right:3px;transform:none}
+#hideout-scene[data-art-variant="crew"] [data-hideout-target="story-dossier"] .hideout-object-label{left:auto;right:3px;transform:none}
 @media(hover:none),(pointer:coarse),(max-width:899px){
  #hub-hideout-panel #hideout-scene[data-art-variant="crew"] .hideout-operative-station .hideout-object-label{opacity:1}
 }

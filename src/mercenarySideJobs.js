@@ -1,6 +1,6 @@
 import {borderStop,stopCost} from './borderStop.js';
 import {heatIn,normalizeHeat,normalizeHomeward,normalizeTraced,settleHeat} from './heat.js';
-import {expenseItems,jobExpenses,normalizeExpenses} from './jobExpenses.js';
+import {expenseItems,jobExpenses,normalizeExpenses,jobRoute} from './jobExpenses.js';
 import {contractFulfilled} from './mercenaryContractRequirements.js';
 import {isBrute,normalizeConduct,recordConduct,redemptionDue} from './companyFame.js';
 import {normalizeMercenaryStory,discoverMercenaryStory,HELIX_FOLLOWUPS,helixFollowupAvailable,clientAllowsConcessions} from './mercenaryNarrative.js';
@@ -248,8 +248,9 @@ export function bindSideJob(record,request,run,guns=[]){
  if(state.closed?.[request?.id]||previous?.id===request?.id)return {ok:false};
  const job=sideJobOffers(record).find(j=>j.id===request?.id&&j.scenario===request?.scenario);
  const quote=job?sideJobQuote(record,job.id,request.terms??'standard'):null;
- const stop=quote?borderStop(job,guns,run,{fee:quote.fee,wit:request.border?.wit,heat:heatIn(state,job)}):null;
- const costs=quote?normalizeExpenses({...jobExpenses(job,guns,quote),stop:stopCost(stop,request.border?.choice)},quote.fee):null;
+ const away=record.away?.city??null;if(away&&jobRoute(job)?.city!==away)return {ok:false};
+ const stop=quote&&!away?borderStop(job,guns,run,{fee:quote.fee,wit:request.border?.wit,heat:heatIn(state,job)}):null;
+ const costs=quote?normalizeExpenses({...jobExpenses(job,guns,{...quote,away}),stop:stopCost(stop,request.border?.choice)},quote.fee):null;
  return quote?{ok:true,state:{...history,...(job.conflictGroup?{commitments:{...history.commitments,[job.conflictGroup]:{id:job.id,run}}}:{}),active:{id:job.id,run,fee:quote.fee,...(quote.terms!=='standard'?{terms:quote.terms}:{}),...(costs?{costs}:{})}}}:{ok:false};
 }
 export function settleSideJob(record,run,report,context){

@@ -14,13 +14,14 @@ const ROUTES=Object.freeze({
  'Dubái':route('Vuelo',110,30,3),'Buenos Aires':route('Vuelo',115,25,3),'Asunción':route('Avioneta',130,40,2),
  'Sahel':route('Avioneta',110,40,1),'Norte de Irak':route('Convoy',90,40,1),'Afganistán':route('Convoy',110,50,1)
 });
+export const cityRoute=city=>Object.hasOwn(ROUTES,city)?ROUTES[city]:null;
 export const jobRoute=job=>{const site=jobSite(job);return site&&site!==HOME&&ROUTES[site.city]?{city:site.city,...ROUTES[site.city]}:null;};
 // What a customs officer wants for not seeing one gun, by how much it shows.
 export const HIDING=2,MOST=.45;
 export const gunBribe=(id,watch)=>weaponDefinition(id)&&watch>0?Math.max(1,Math.round((100-concealmentOf(id))/10*watch*HIDING)):0;
 export const carriedGuns=choices=>Object.values(choices??{}).flatMap(row=>[row?.primary,row?.secondary]).filter(id=>typeof id==='string'&&!!weaponDefinition(id));
-export function jobExpenses(job,guns=[],{fee=job?.pay??0,terms='standard'}={}){
- const route=jobRoute(job),zero={way:route?.way??null,travel:0,palms:0,hiding:0,total:0};if(!route)return zero;
+export function jobExpenses(job,guns=[],{fee=job?.pay??0,terms='standard',away=null}={}){
+ const route=jobRoute(job),zero={way:route?.way??null,travel:0,palms:0,hiding:0,total:0};if(!route||away===route.city)return zero;
  // The client's people buy the tickets and make the calls. Your guns stay your problem.
  const covered=terms==='travel',cap=Math.floor(fee*MOST);
  const travel=covered?0:Math.min(route.fare,cap),palms=covered?0:Math.min(route.palms,cap-travel);

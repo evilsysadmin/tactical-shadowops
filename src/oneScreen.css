@@ -71,5 +71,5 @@
  #fixer-market[open] #market-list .weapon-family-art:has(.nexo-stat-overlay:not([hidden])){overflow:visible;}
  #fixer-market[open] #market-list .nexo-stat-overlay:not([hidden]){inset:0 0 auto;z-index:5;height:136px;grid-template-columns:minmax(0,1fr);align-content:space-between;gap:0;padding:6px 9px;background:#141d1bf7;}
  #fixer-market[open] #market-list .nexo-stat-overlay>div{display:flex;align-items:baseline;justify-content:space-between;gap:4px;}
- #fixer-market[open] #market-list .nexo-stat-overlay :is(dt,dd){white-space:nowrap;letter-spacing:0;}#fixer-market[open] #market-list .nexo-stat-overlay dd{font-size:12px;}
+ #fixer-market[open] #market-list .nexo-stat-overlay :is(dt,dd){white-space:nowrap;letter-spacing:0;}#fixer-market[open] #market-list .nexo-stat-overlay dd{font:700 12px/1.15 system-ui,sans-serif;}
 }

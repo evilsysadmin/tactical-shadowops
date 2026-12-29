@@ -5,6 +5,7 @@ import {ECONOMY_KEY,readEconomy,beginEconomyRunWithStock,settleEconomyRun} from 
 import {applyMission,missionExperience} from '../src/career.js';
 import {jobLevel,lessonShare} from '../src/lessons.js';
 import {encounterTier} from '../src/encounterTier.js';
+import {contractOutcomeTransmission} from '../src/mercenaryDossiers.js';
 import {scenarioById} from '../src/scenarios.js';
 const store=w=>{const m=new Map([[ECONOMY_KEY,JSON.stringify({version:1,starterWalletRepaired:true,balance:100,issued:0,settled:0,...w})]]);return {getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v)};};
 const crowd=(...ranks)=>ranks.map(rank=>({rank}));
@@ -19,8 +20,9 @@ test('there is always one small job, whatever the name, and it never takes the p
 test('it can be done again and again, pays, and leaves the name alone',()=>{
  const s=store({mercenary:{reputation:30,touch:['ghost']}});let balance=100;
  for(let i=0;i<9;i++){
-  const job=oddJobs(readEconomy(s))[0],run=beginEconomyRunWithStock(s,{},undefined,undefined,0,undefined,job);assert.equal(run.accepted,true,job.id);
-  const r=settleEconomyRun(s,run.id,{success:true,clean:false,shots:14,neutralized:3,funding:'salvage'},null,job);assert.equal(r.accepted,true);assert.equal(r.payment.total,job.pay);balance+=job.pay;
+  const before=readEconomy(s),job=oddJobs(before)[0],run=beginEconomyRunWithStock(s,{},undefined,undefined,0,undefined,job);assert.equal(run.accepted,true,job.id);
+  const r=settleEconomyRun(s,run.id,{success:true,clean:false,shots:14,neutralized:3,funding:'salvage'},null,job);assert.equal(r.accepted,true);
+  const told=contractOutcomeTransmission(before,r,job.id,run.id);assert.equal(told.success,true);assert.ok(!told.newJobs.some(id=>id.startsWith('odd-')));assert.equal(r.payment.total,job.pay);balance+=job.pay;
  }
  const w=readEconomy(s);assert.equal(w.balance,balance);assert.equal(w.mercenary.reputation,30);assert.deepEqual(w.mercenary.touch,['ghost']);assert.equal(w.mercenary.closed,undefined);assert.equal(sideJobQuote(w,oddJobs(w)[0].id).fee,oddJobs(w)[0].pay);
 });

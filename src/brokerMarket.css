@@ -95,7 +95,8 @@
  #broker-market .broker-intro[data-order=true] .broker-order{grid-column:1/-1}
  #broker-market .broker-columns{min-height:0;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)}
  #broker-market .broker-columns>section{display:flex;flex-direction:column;min-height:0}
- #broker-market .broker-columns .broker-list{flex:1;min-height:0;overflow:hidden;grid-template-columns:repeat(auto-fill,minmax(160px,1fr))}
+ #broker-market .broker-columns .broker-list{flex:1;min-height:0;overflow:hidden;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px 12px;padding:12px 16px}
+ #broker-market .broker-row{gap:3px}#broker-market .broker-row>.broker-piece{height:78px}#broker-market .broker-piece img{max-height:74px}
  #broker-market .broker-status{flex:none;margin-top:8px}
 }
 @media(min-width:1101px) and (min-height:600px) and (max-height:800px){

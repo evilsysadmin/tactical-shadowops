@@ -57,7 +57,7 @@ import {renderSquadStock} from './squadStockView.js';
 import {createNexoServices} from './nexoServices.js';
 import {fixerTradeReply,showFixerReaction} from './fixerDialogue.js';
 import {jammerDeploymentPlan,tradeJammers,jammerRecoveryEvidence,lootedJammerRecovery} from './gadgetStock.js';
-import {travelTo,travelHome,crewGunsmith,repairShopKnown,buyNexoResale,changeArmor,commitHelixChoice,acceptSideJobAdvance,cancelSideJobAdvance,lostContractRecoveryStatus,recoverLostContract,corruptContractRecoveryStatus,recoverCorruptContract,tradeJammerStock,identifyEquipmentUnit,maintainEquipmentUnit,renameEquipmentUnit,changeMagazines,tagEquipmentUnit,upgradeEquipmentUnit,convertEquipmentCaliber,quoteMercenaryTreatment,treatMercenary,readMercenaryClinicPatients,quoteStoredCompanyHire,signStoredCompanyHire,readCompanyBriefing,readEconomy,buyReconnaissance,beginEconomyRunWithStock,settleEconomyRun,initializeEconomyLicenses,buyEquipmentUnit,buyNexoSpecialEdition,tradeWithBroker,sellEquipmentUnit,sellWeaponUnit,buyStockLots,sellStockLots,crossHome} from './economy.js';
+import {travelTo,travelHome,changeBlade,crewCraft,crewGunsmith,repairShopKnown,buyNexoResale,changeArmor,commitHelixChoice,acceptSideJobAdvance,cancelSideJobAdvance,lostContractRecoveryStatus,recoverLostContract,corruptContractRecoveryStatus,recoverCorruptContract,tradeJammerStock,identifyEquipmentUnit,maintainEquipmentUnit,renameEquipmentUnit,changeMagazines,tagEquipmentUnit,upgradeEquipmentUnit,convertEquipmentCaliber,quoteMercenaryTreatment,treatMercenary,readMercenaryClinicPatients,quoteStoredCompanyHire,signStoredCompanyHire,readCompanyBriefing,readEconomy,buyReconnaissance,beginEconomyRunWithStock,settleEconomyRun,initializeEconomyLicenses,buyEquipmentUnit,buyNexoSpecialEdition,tradeWithBroker,sellEquipmentUnit,sellWeaponUnit,buyStockLots,sellStockLots,crossHome} from './economy.js';
 import {createStockView} from './stockView.js';
 import {createAccessoryMarketView} from './accessoryMarketView.js';
 import {readAudioPreferences,writeAudioPreferences,audioChannelEnabled} from './audioPreferences.js';
@@ -73,6 +73,7 @@ const roundNote=a=>{const r=nextRound(a?.loadout?.slots?.[a?.loadout?.activeSlot
 import {CAMPAIGN_ID,CAMPAIGN_STAGES,nextCampaignStage,resolveCampaignStage,recordCampaignOutcome,readCampaign,writeCampaign,applyCampaignMedical,campaignEvidenceLabel,applyCampaignStageSupplies,previewCampaignStageSupplies,campaignHandoff,chooseCampaignHandoff,campaignStageMedkitCandidates,campaignFollowup,resolveCampaignFollowup,recordCampaignFollowup} from './campaign.js';
 import {DIFFICULTY_MODIFIERS,hasDifficultyModifier,toggleDifficultyModifier} from './difficultyModifiers.js';
 import {raidCountdown} from './raid.js';
+import {policeCountdown,policeOutcome} from './police.js';
 import {siegeDone,siegeHolder,siegeLabel} from './siege.js';
 import {intimidateLabel} from './intimidate.js';
 import {normalizeDifficulty,difficultyRecordSuffix,difficultyLabel,extractionCountdown} from './difficulty.js';
@@ -107,6 +108,7 @@ import {noiseVisual} from './noiseVisual.js';
 import {activeWeapon,FIRE_MODES,weaponDefinition} from './loadout.js';
 import {accessorySlotStats,equipmentSlotLabel,isUnidentifiedSlot} from './accessoryLoadout.js';
 import {createArmoryView} from './armoryView.js';
+import {applyBlades,bladeDefinition} from './blades.js';
 import {applySquadArmor,recoverableArmor,armorTag,armorGear} from './squadArmor.js';
 import {REPAIR_SHOPS} from './equipmentMaintenance.js';
 import {openRepairDialog} from './repairDialog.js';
@@ -120,7 +122,7 @@ import {borderStop,stopChance} from './borderStop.js';
 import {meetPatrol} from './borderStopDialog.js';
 import {heatIn} from './heat.js';
 import {rideHome} from './homewardDialog.js';
-import {openTravel} from './travelDialog.js';
+import {openTravel,openedCrate} from './travelDialog.js';
 import {renderWhereabouts} from './whereabouts.js';
 import {MOTELS} from './travel.js';
 import {assetUrl as artUrl} from './assetUrl.js';
@@ -190,7 +192,7 @@ import {drawCompanyPlate,drawCall} from './companyPlate.js';
 import './companyPlate.css';
 import {mountLoadingCurtains} from './loadingCurtain.js';
 import './loadingCurtain.css';
-import {siteCivilians,pocketedCash} from './civilians.js';
+import {siteCivilians,pocketedCash,pocketedValuables} from './civilians.js';
 import {rivalLabel} from './enemyRanks.js';
 import {rivalLow} from './rivalStance.js';
 import {rousedRival} from './rivalMotion.js';
@@ -655,7 +657,7 @@ function contextActions(index,wx,wy){
  }
  const out_of_reach=plan=>({...plan,ok:false,reason:'none'});
  const td=sim.previewTakedown(index),reach=enemy>=0?strikePlan(enemy):null,fists=enemy>=0?brawlPlan(enemy):null;
- if(fists)out.push({id:'brawl',figures:{damage:fists.low+'–'+fists.high,...(fists.ok?{note:[fists.moveAp?'Se acerca':'Cuerpo a cuerpo',fists.knife?'con navaja':'',fists.padded?'su blindaje amortigua':''].filter(Boolean).join(' · ')}:{})},label:'Golpear '+fists.chance+' %',detail:detail(fists,[fists.moveAp?'Se acerca':'',brawlText(fists)].filter(Boolean).join(' · ')),ok:fists.ok,run:commit(()=>sim.brawl(enemy))});
+ if(fists)out.push({id:'brawl',figures:{damage:fists.low+'–'+fists.high,...(fists.ok?{note:[fists.moveAp?'Se acerca':'Cuerpo a cuerpo',fists.blade?'con '+fists.blade:'',fists.padded?'su blindaje amortigua':''].filter(Boolean).join(' · ')}:{})},label:'Golpear '+fists.chance+' %',detail:detail(fists,[fists.moveAp?'Se acerca':'',brawlText(fists)].filter(Boolean).join(' · ')),ok:fists.ok,run:commit(()=>sim.brawl(enemy))});
  else if(reach)out.push({id:'takedown',label:takedownName(reach),detail:detail(reach,[reach.ok&&reach.moveAp?'Se acerca':'',reach.ok&&reach.factors?oddsText(reach):''].filter(Boolean).join(' · ')),ok:reach.ok,run:commit(()=>sim.strike(enemy))});
  else if(enemy>=0&&td){const mine=td.guard===enemy;out.push({id:'takedown',label:mine?takedownName(td):'Derribo',detail:detail(mine?td:out_of_reach(td),mine&&td.ok?oddsText(td):''),ok:td.ok&&mine,run:commit(()=>sim.takedown(index))});}
  const bystander=(s.civilians??[]).findIndex(c=>near(c,.6)&&squadObservesGuard(sim,c));
@@ -1252,7 +1254,7 @@ function renderDeployBill(){
  const host=el('deploy-bill');if(!host)return;
  const wallet=sideJob&&briefing?readEconomy(deploymentStorage()):null,quote=wallet&&sideJobQuote(wallet,sideJob.id,sideTerms);
  const items=quote?expenseItems(sideJob,jobExpenses(sideJob,carriedGuns(captureDeployment(sim)),{...quote,away:readEconomy(deploymentStorage()).away?.city})):[],stamp=JSON.stringify([quote,items,carriedGuns(captureDeployment(sim))]);if(stamp===billStamp)return;billStamp=stamp;
- const risk=sideJob&&items.length?stopChance(sideJob,carriedGuns(captureDeployment(sim)),heatIn(wallet.mercenary,sideJob)):0;
+ const risk=sideJob&&items.length?stopChance(sideJob,carriedGuns(captureDeployment(sim)),heatIn(wallet.mercenary,sideJob),crewCraft(deploymentStorage())):0;
  host.hidden=!items.length;const row=(label,value,cls='')=>{const n=document.createElement('span');n.className=cls;const b=document.createElement('b');b.textContent=value+' CR';n.append(label+' ',b);return n;};
  host.replaceChildren(...(items.length?[row('Paga',quote.fee),...items.map(i=>{const n=row(i.label,'−'+-i.credits,'bill-cost');if(i.label==='Aduanas')n.title=carriedGuns(captureDeployment(sim)).map(id=>weaponDefinition(id).name+' · '+gunBribe(id,jobRoute(sideJob).watch)+' CR').join('\n');return n;}),row('Os quedan',quote.fee+items.reduce((n,i)=>n+i.credits,0),'bill-net'),...(risk?[(()=>{const n=document.createElement('span');n.className='bill-risk';const b=document.createElement('b');b.textContent=risk+' %';n.title='Probabilidad de que os paren por el camino';n.append('Control ',b);return n;})()]:[])]:[]));
 }
@@ -1301,6 +1303,7 @@ function renderKitBeltPanel(wallet){
  const names=sim.state.agents.map(operativeCallsign),ready=()=>briefing&&sim.canConfigureArmory();
  renderKitBelts(host,{...kitBelts(sim.state.agents,wallet,assignments,names),names,open:ready(),
   give:(serial,seat)=>{const result=ready()?giveWeapon(sim,readEconomy(deploymentStorage()),seat,serial):{ok:false,reason:'sealed'};tone(result.ok?300:125);if(result.ok)armoryOptions.onChange();return result.ok?'':GIVE_REPLIES[result.reason]??'No se puede cambiar esa arma ahora.';},
+  draw:(id,seat)=>{const result=ready()?changeBlade(deploymentStorage(),id,seat):{accepted:false,reason:'deployed'};tone(result.accepted?300:125);if(result.accepted)renderEconomyBalance();return result.accepted?'':'No disponible ahora.';},
   wear:(id,seat)=>{const result=ready()?changeArmor(deploymentStorage(),'wear',id,seat):{accepted:false,reason:'deployed'};tone(result.accepted?300:125);if(result.accepted)renderEconomyBalance();return result.accepted?'':ARMOR_REPLIES[result.reason]??'No disponible ahora.';}});
 }
 // The briefing says what each caliber will deploy with from the warehouse.
@@ -1321,7 +1324,7 @@ function drawsWarehouseRounds(){return campaignStage===null||campaignStage===1;}
 function returnsWarehouseRounds(report){return campaignStage===null||report?.success!==true||campaignStage>=CAMPAIGN_STAGES.length;}
 function settleFieldMission(report,contract){
  const before=readEconomy(deploymentStorage());
- const bound=sideJobSettlement({...report,...(returnsWarehouseRounds(report)?{roundsCarried:carriedRoundsEvidence(sim.state.agents)}:{}),jammerRecovery:jammerRecoveryEvidence(sim.state),lootedJammers:lootedJammerRecovery(sim.state),recoveredArmor:recoverableArmor(sim.state),pocketCash:pocketedCash(sim.state),...(sideJob?{mercenaryWounds:captureCampaignWounds(sim.state.agents,report)}:{})},sideJob);
+ const bound=sideJobSettlement({...report,...(returnsWarehouseRounds(report)?{roundsCarried:carriedRoundsEvidence(sim.state.agents)}:{}),jammerRecovery:jammerRecoveryEvidence(sim.state),lootedJammers:lootedJammerRecovery(sim.state),recoveredArmor:recoverableArmor(sim.state),pocketCash:pocketedCash(sim.state),valuables:pocketedValuables(sim.state),...(policeOutcome(sim.state)?{police:policeOutcome(sim.state)}:{}),...(sideJob?{mercenaryWounds:captureCampaignWounds(sim.state.agents,report)}:{})},sideJob);
  const company=before.personnelDeployment?.companyRevision!==undefined;
  const evidence=company?{...bound.report,operation:sim.operation.label,personnelCasualties:(report.serviceLosses??[]).map(row=>row.serviceId)}:bound.report;
  const result=settleEconomyRun(deploymentStorage(),economyRun,evidence,contract,bound.context,sim.state.agents);
@@ -1561,11 +1564,12 @@ el('dossier-reload').onclick=()=>inventoryAction('reload',dossierIndex,()=>sim.r
 const briefingView=createBriefingView(el);
 function deploymentRosterReady(){const storage=deploymentStorage();if(!withdrawalRecovery.ok||hasPendingWithdrawal(storage))return false;const choice=companyDeploymentRequest();if(choice!==null)return !!choice;const current=readRoster(storage);return !!loadedRoster&&!!current&&current.revision===loadedRoster.revision&&rosterMatchesMission(sim,current);}
 function refreshChangedContractHealth(wallet){applyMercenaryMedical(wallet,sim.state.agents);renderEconomyBalance();sync();window.alert('El estado médico ha cambiado. Revisa la salud de la escuadra y confirma de nuevo el despliegue.');}
-const crewWit=()=>Math.max(0,...sim.state.agents.filter(a=>a.hp>0).map(a=>a.skills?.intelligence??50));
+// Whoever talks best does the talking.
+const crewWit=()=>Math.max(0,...sim.state.agents.filter(a=>a.hp>0).map(a=>a.talk??50));
 // Before anything else back at base: the road home, when somebody is looking.
 function comeHome(then=()=>{}){
  const record=readEconomy(deploymentStorage());if(!briefing||!record.mercenary?.homeward||document.getElementById('homeward'))return false;
- rideHome(record,{cross:(dumped,sold)=>crossHome(deploymentStorage(),record.mercenary.homeward.run,dumped,sold),done:()=>{restoreFiniteDeployment(sim,readDeployment(deploymentStorage()),readEconomy(deploymentStorage()));writeDeployment(deploymentStorage(),sim);renderEconomyBalance();lastStatus='';sync();then();}});return true;
+ rideHome(record,{craft:crewCraft(deploymentStorage()),cross:(dumped,sold)=>crossHome(deploymentStorage(),record.mercenary.homeward.run,dumped,sold),done:()=>{restoreFiniteDeployment(sim,readDeployment(deploymentStorage()),readEconomy(deploymentStorage()));writeDeployment(deploymentStorage(),sim);renderEconomyBalance();lastStatus='';sync();then();}});return true;
 }
 const awayCity=()=>readEconomy(deploymentStorage()).away?.city??null;
 let openStory=()=>{},showBase=()=>{};
@@ -1573,12 +1577,12 @@ let openStory=()=>{},showBase=()=>{};
 function goPlaces(city=null){
  if(!briefing||!selectingMission||document.getElementById('travel')||comeHome())return;
  const record=readEconomy(deploymentStorage()),carried=(record.weaponInstances?.items??[]).filter(i=>weaponHolder(sim,record,i.serial)).map(i=>i.serial);
- openTravel(record,{city,carried,go:(to,serials)=>{const r=to?travelTo(deploymentStorage(),to,serials):travelHome(deploymentStorage());
-  if(r.accepted){restoreFiniteDeployment(sim,readDeployment(deploymentStorage()),r.record);writeDeployment(deploymentStorage(),sim);renderEconomyBalance();lastStatus='';sync();showBase();if(!to)setTimeout(()=>comeHome(),0);}return r;}});
+ openTravel(record,{city,craft:crewCraft(deploymentStorage()),carried,go:(to,serials,parcel)=>{const r=to?travelTo(deploymentStorage(),to,serials,parcel):travelHome(deploymentStorage(),parcel);
+  if(r.accepted){restoreFiniteDeployment(sim,readDeployment(deploymentStorage()),r.record);writeDeployment(deploymentStorage(),sim);renderEconomyBalance();lastStatus='';sync();showBase();setTimeout(()=>{const road=()=>{if(!to)comeHome();};if(r.parcel.lost.length)openedCrate(r.parcel,road);else road();},0);}return r;}});
 }
 function deploySquad(unarmedAccepted=false,border=null){if(comeHome())return;if(!briefing||selectingMission||el('mission-briefing').dataset.preparationStep!=='equipment')return;if(legacyRealtimeBlocked){window.alert('No se pudo archivar la misión antigua. No se sobrescribirá.');return;}if(!deploymentRosterReady()||!deploymentStockStatus(readEconomy(deploymentStorage()).equipmentUnits,captureDeployment(sim)).ok){renderEconomyBalance();return;}const wallet=readEconomy(deploymentStorage()),gadgetPlan=jammerDeploymentPlan(wallet,sim.state.mode,jammerSelection());if(!gadgetPlan.ok||!sideJobAllowed(wallet)||currentScenarioLock(wallet)){renderEconomyBalance();return;}if(sideJob&&!mercenaryMedicalMatches(wallet,sim.state.agents)){refreshChangedContractHealth(wallet);return;}const warning=sideJob&&sideJobConflictWarning(sideJob.id);if(warning&&unarmedAccepted!==true&&!window.confirm(warning+' ¿Confirmar despliegue?'))return;const roundNeeds=drawsWarehouseRounds()?deploymentRoundNeeds(sim.state.agents,sim.state.difficulty,planMagazines(sim.state.agents,wallet,carriedSerials(sim,wallet)).plan):[],roundPlan=planLoads(wallet.ammoStock,roundNeeds,chosenLoads(roundNeeds),rememberedLoads(roundNeeds));const unarmed=unarmedOperatives(roundNeeds,roundPlan.allocated,drawsWarehouseRounds()?sim.state.agents:[]);if(unarmed.length&&unarmedAccepted!==true){confirmUnarmed(unarmed,()=>deploySquad(true));return;}
- const wit=crewWit(),stop=sideJob&&!border&&!wallet.away?borderStop(sideJob,carriedGuns(captureDeployment(sim)),wallet.issued+1,{fee:sideJobQuote(wallet,sideJob.id,sideTerms).fee,wit,heat:heatIn(wallet.mercenary,sideJob)}):null;if(stop){if(!document.getElementById('border-stop'))meetPatrol(stop,choice=>deploySquad(true,choice));return;}
- chosenMagazineLoads.clear();const launch=beginEconomyRunWithStock(deploymentStorage(),roundPlan.selection,wallet.issued,captureDeployment(sim),gadgetPlan.quantity,gadgetPlan.allocation,sideJob?{id:sideJob.id,scenario:sideJob.scenario,terms:sideTerms,...(border?{border:{choice:border,wit}}:{})}:undefined,sideJob?mercenaryMedicalStamp(wallet):undefined,companyDeploymentRequest()||undefined);if(!launch.accepted){if(launch.reason==='medical-stale'){refreshChangedContractHealth(launch.record);return;}window.alert('No se pudo reservar el equipo para la operación. Revisa el almacén y el guardado.');return;}sim.state.agents.forEach((a,i)=>{a.jammers=gadgetPlan.allocation[i]?1:0;});applyReservedIdentification(sim,launch.record);applySquadArmor(sim.state.agents,launch.record.armor);briefing=false;economyRun=launch.id;fieldWeaponIdentities=captureFieldWeaponIdentities(launch.record,economyRun);plantHeists(sim.state,missionHeists(launch.record));stampDeploymentTraits(sim,launch.record,economyRun);sim.sealDeployment();applyDeploymentRounds(sim.state.agents,roundNeeds,roundPlan.loads);if(reliableAmmoForAutomation()){sim.state.reliableAmmo=true;sim.state.combatRollSeed=11848;}applyCampaignStageSupplies(campaignRecord,campaignStage,sim.state.agents,campaignMedkitRecipient);clearPreview();frameClock.reset(performance.now());lastStatus='';sync();writeSave();focusGame();}
+ const wit=crewWit(),craft=crewCraft(deploymentStorage()),stop=sideJob&&!border&&!wallet.away?borderStop(sideJob,carriedGuns(captureDeployment(sim)),wallet.issued+1,{fee:sideJobQuote(wallet,sideJob.id,sideTerms).fee,wit,craft,heat:heatIn(wallet.mercenary,sideJob)}):null;if(stop){if(!document.getElementById('border-stop'))meetPatrol(stop,choice=>deploySquad(true,choice));return;}
+ chosenMagazineLoads.clear();const launch=beginEconomyRunWithStock(deploymentStorage(),roundPlan.selection,wallet.issued,captureDeployment(sim),gadgetPlan.quantity,gadgetPlan.allocation,sideJob?{id:sideJob.id,scenario:sideJob.scenario,terms:sideTerms,craft,...(border?{border:{choice:border,wit}}:{})}:undefined,sideJob?mercenaryMedicalStamp(wallet):undefined,companyDeploymentRequest()||undefined);if(!launch.accepted){if(launch.reason==='medical-stale'){refreshChangedContractHealth(launch.record);return;}window.alert('No se pudo reservar el equipo para la operación. Revisa el almacén y el guardado.');return;}sim.state.agents.forEach((a,i)=>{a.jammers=gadgetPlan.allocation[i]?1:0;});applyReservedIdentification(sim,launch.record);applySquadArmor(sim.state.agents,launch.record.armor);applyBlades(sim.state.agents,launch.record.blades);briefing=false;economyRun=launch.id;fieldWeaponIdentities=captureFieldWeaponIdentities(launch.record,economyRun);plantHeists(sim.state,missionHeists(launch.record));stampDeploymentTraits(sim,launch.record,economyRun);sim.sealDeployment();applyDeploymentRounds(sim.state.agents,roundNeeds,roundPlan.loads);if(reliableAmmoForAutomation()){sim.state.reliableAmmo=true;sim.state.combatRollSeed=11848;}applyCampaignStageSupplies(campaignRecord,campaignStage,sim.state.agents,campaignMedkitRecipient);clearPreview();frameClock.reset(performance.now());lastStatus='';sync();writeSave();focusGame();}
 el('deploy-squad').onclick=()=>deploySquad();
 for(const id of ['jammer-vega','jammer-echo'])el(id).onchange=()=>{if(briefing){renderEconomyBalance();sync();}};
 for(const [id,selling] of [['jammer-buy',false],['jammer-sell',true]])el(id).onclick=()=>{if(!briefing||!sim.canConfigureArmory()||!el('fixer-market').open)return;const result=tradeJammerStock(deploymentStorage(),1,selling);showFixerReaction(el('fixer-market'),fixerTradeReply(result,selling?'sell':'buy','Inhibidor electrónico'),result);el('jammer-market-status').textContent=result.accepted?'Operación registrada.':({funds:'Fondos insuficientes',stock:'Sin existencias', 'sold-out':'Agotado',storage:'No se pudo guardar'}[result.reason]||'Operación no disponible');renderEconomyBalance();sync();};
@@ -1846,7 +1850,7 @@ function sync(){
  const turns=s.mode==='turns',turnReady=!turns||s.turn.stage==='player';
  announceField();
  const phase=briefing?(selectingMission?'SELECCIÓN':'BRIEFING'):s.phase==='won'?'ÉXITO':s.phase==='failed'?'FALLIDA':turns?'TURNO '+s.turn.round+' · '+(s.turn.stage==='enemy'?'ENEMIGO':turnReady?'ESCUADRA'+(s.turn.order&&s.turn.order[s.turn.slot].members.length<s.agents.length?' · '+turnOwners(s).toUpperCase():''):'ACCIÓN'):s.paused?'PAUSA TÁCTICA':'EN CURSO';
- const status=statusSegments({message:s.message,phase:[phase,...(!briefing&&s.phase==='active'?[raidCountdown(s),siegeLabel(s,s.turn?.round),alarmCountdown()]:[])].filter(Boolean).join(' · '),seconds:Math.floor(s.time),state:s});
+ const status=statusSegments({message:s.message,phase:[phase,...(!briefing&&s.phase==='active'?[raidCountdown(s),policeCountdown(s),siegeLabel(s,s.turn?.round),alarmCountdown()]:[])].filter(Boolean).join(' · '),seconds:Math.floor(s.time),state:s});
  const marked=s.agents.filter(a=>a.waiting||a.holdAt),ready=marked.filter(a=>a.waiting).length,holds=agents.filter(a=>a.waiting||a.holdAt).length;
  const nearby=[...sim.doors.values()].filter(d=>sim.canReachDoor(d.x,d.y)),label=doorLabel(nearby),units=s.agents.map(a=>[a.hp,operativeState(a,s.mode),a.exposure>.05,a.ap,!!a.overwatch,a.loadout.magazine,a.loadout.reserve,a.loadout.weapon,a.loadout.slots[a.loadout.activeSlot].accessory??null,nextRound(a.loadout.slots[a.loadout.activeSlot])?.quality??null,a.loadout.slots[a.loadout.activeSlot].magazineRounds?.length??null]);
  const currentSight=active&&turns?sim.currentWatch():[],visibleNames=currentSight.flatMap((source,i)=>source.guards+source.cameras?[s.agents[i].name]:[]);
@@ -1860,10 +1864,10 @@ function sync(){
  const lootTip=s.selected===-1?'Selecciona un operativo':lootReady?[lootPlan.canSelect?'Elegir material':'Saquear cuerpo',turns&&lootPlan.ap?lootPlan.ap+' AP':'',lootPlan.rounds?lootPlan.rounds+' unidades':'',lootPlan.keycard?'Tarjeta':'',lootPlan.medkit?'Botiquín':'',lootPlan.choices.map(o=>o.name).join(' · ')].filter(Boolean).join(' · '):active&&lootPlan?.reason==='capacity'?'Carga insuficiente: '+(lootPlan.load.current+lootPlan.load.added)+'/'+lootPlan.load.capacity+' u':active&&lootPlan?.reason==='budget'?'AP insuficientes para saquear':active&&lootPlan?.reason==='phase'?'Espera tu turno':'Acércate a un cuerpo sin registrar';
  if(lootButton.title!==lootTip)lootButton.title=lootButton.dataset.tip=lootTip;
  refreshTouchOrders();followMobileRoom();refreshMobileMapZoom();refreshAllyLocator();
- const snapshot=JSON.stringify([s.guards.filter(g=>g.heist).map(heistMark),raidCountdown(s),siegeLabel(s,s.turn?.round),alarmCountdown(),touchPhone.matches,touchOrders.armed,s.keycards,radioDue,closeQuarters,status,s.selected,quiet,mixed,appendMode,s.carrier,s.eliminateAll?s.guards.filter(g=>g.hp>0).length:'',marked.length,ready,holds,label,nearby.length,units,currentSight,s.compromised,s.lockdown,s.mode,s.turn?.stage,s.agents.map(operativeCallsign),s.intel?.collected,s.intel?.room,intelHidden(s),intelRoundsRemaining(s),activePowerEvent(s)?.label,initialStandby,queued,panMode,s.paused]);if(snapshot===lastStatus)return;lastStatus=snapshot;
+ const snapshot=JSON.stringify([s.guards.filter(g=>g.heist).map(heistMark),raidCountdown(s),policeCountdown(s),siegeLabel(s,s.turn?.round),alarmCountdown(),touchPhone.matches,touchOrders.armed,s.keycards,radioDue,closeQuarters,status,s.selected,quiet,mixed,appendMode,s.carrier,s.eliminateAll?s.guards.filter(g=>g.hp>0).length:'',marked.length,ready,holds,label,nearby.length,units,currentSight,s.compromised,s.lockdown,s.mode,s.turn?.stage,s.agents.map(operativeCallsign),s.intel?.collected,s.intel?.room,intelHidden(s),intelRoundsRemaining(s),activePowerEvent(s)?.label,initialStandby,queued,panMode,s.paused]);if(snapshot===lastStatus)return;lastStatus=snapshot;
  syncFieldPortraits();
  el('mission-phase').textContent=phase;el('mission-phase').parentElement.dataset.alert=String(s.compromised||s.phase==='failed');el('mission-objective').textContent=(s.eliminateAll?(s.guards.every(g=>g.hp<=0)?'ZONA DESPEJADA · VOLVED':'ZONA DE COMBATE · QUEDAN '+s.guards.filter(g=>g.hp>0).length):s.rescueOnly?(s.rescue.hp<=0?'INFORMANTE PERDIDO':s.rescue.extracted?'INFORMANTE EXTRAÍDO':!s.rescue.released?'LOCALIZA AL INFORMANTE · ARCHIVO':s.rescue.leader===null?'INFORMANTE SIN ESCOLTA · '+s.rescue.hp+' HP':'ESCOLTA · '+s.agents[s.rescue.leader].name+' · '+s.rescue.hp+' HP'):(s.siege&&!siegeDone(s)?'AGUANTAD EN '+s.siege.room.toUpperCase():s.carrier===null?'EXPEDIENTE PENDIENTE':'EXPEDIENTE RECUPERADO'))+(sideJob?.requiresBreaker?' · '+(s.security?.breakers?.some(b=>b.id===sideJob.requiresBreaker.id&&b.hacked===true)?'APAGÓN ACTIVO':'APAGÓN PENDIENTE'):'')+(sideJob?.requiresComputer?' · '+(s.security?.computers?.some(c=>c.id===sideJob.requiresComputer.id&&c.hacked===true)?'DATOS DESCARGADOS':'DATOS PENDIENTES'):'')+(activePowerEvent(s)?' · AVERÍA ELÉCTRICA':'');missionIntel.dataset.carrier=String(s.rescueOnly?!!s.rescue?.released&&s.rescue.hp>0&&s.rescue.leader!==null:s.carrier!==null);el('mission-lockdown').hidden=!s.lockdown;el('mission-radio').hidden=!radioDue;el('mission-radio').textContent=radioDue;el('mission-keycard').hidden=!s.keycards;
- const deadline=el('mission-deadline'),countdown=[extractionCountdown(s),raidCountdown(s),siegeLabel(s,s.turn?.round)].filter(Boolean).join(' · ');deadline.hidden=!countdown;deadline.textContent=countdown;
+ const deadline=el('mission-deadline'),countdown=[extractionCountdown(s),raidCountdown(s),policeCountdown(s),siegeLabel(s,s.turn?.round)].filter(Boolean).join(' · ');deadline.hidden=!countdown;deadline.textContent=countdown;
  const intel=el('mission-secondary');intel.dataset.required=String(!!sim.level?.requiresIntel);intel.dataset.collected=String(!!s.intel?.collected);intel.hidden=!s.intel||intelHidden(s);intel.textContent=s.intel?(s.intel.collected?'INTEL RECUPERADA'+(sim.level?.requiresIntel&&s.carrier===null?' · EXPEDIENTE PENDIENTE':' · EXTRAE'):intelExpired(s)?'INTEL OPCIONAL · CADUCADA':(sim.level?.requiresIntel?'INTEL OBLIGATORIA · ':'INTEL OPCIONAL · ')+(s.intel.carried?'LA LLEVA UN CIVIL':s.intel.room.toUpperCase())+(intelRoundsRemaining(s)!=null?' · '+intelRoundsRemaining(s)+' RONDAS':'')):'';
  const heistLine=el('mission-heist'),wantedPieces=briefing?[]:s.guards.filter(g=>g.heist);heistLine.hidden=!wantedPieces.length;heistLine.textContent=wantedPieces.map(heistMark).join(' / ').toUpperCase();el('field-heist').hidden=heistLine.hidden;el('field-heist').textContent=heistLine.textContent;
  document.body.dataset.mode=s.mode;document.body.dataset.lockdown=String(!!s.lockdown);el('turn-help').hidden=!turns;
@@ -1950,7 +1954,7 @@ function drawVents(g,s){
 const barkModes=new WeakMap(),barks=[];let barkCount=0;
 function updateBarks(s,observed){
  if(!premiumScene)return;
- s.guards.forEach((g,i)=>{const prev=barkModes.get(g);barkModes.set(g,g.mode);const line=barkFor(prev,g.mode,i*7+barkCount,g.profile?.id,{halt:!!g.haltWarning});if(!line||!observed.has(g))return;
+ s.guards.forEach((g,i)=>{const prev=barkModes.get(g);barkModes.set(g,g.mode);const line=barkFor(prev,g.mode,i*6+barkCount,g.profile?.id,{halt:!!g.haltWarning});if(!line||!observed.has(g))return;
   barkCount++;for(const b of barks)if(b.guard===g)b.until=Math.min(b.until,visualTime);
   const text=premiumScene.add.text(0,0,line,{fontFamily:'monospace',fontSize:'11px',color:g.haltWarning?'#ffe0a3':g.mode==='combat'?'#ffd2c8':'#fff1d0',backgroundColor:'#101a20e0',padding:{x:4,y:2}}).setOrigin(.5,1).setDepth(6);
   barks.push({guard:g,text,until:visualTime+BARK_SECONDS});});
@@ -2067,7 +2071,7 @@ function drawSecurity(s,geometry){
  for(const h of s.hideSpots||[]){const x=(h.x+.3)*S,y=(h.y-.34)*S;gfx.fillStyle(0x0b141a,.85);gfx.fillCircle(x,y,6);if(h.body!=null){gfx.fillStyle(0xe6c578,.9);gfx.fillCircle(x,y,3.5);}else if(h.occupant!=null){gfx.fillStyle(0x8fd3c4,.95);gfx.fillCircle(x,y,3.5);}else{gfx.lineStyle(1.5,0x8fd3c4,.8);gfx.strokeCircle(x,y,3.5);}}
  for(const d of sim.doors.values())if(d.locked)drawSecurityHardware(gfx,'lock',{x:d.x+.5,y:d.y+.5},S);
  // Downloaded patrol data: each living guard's loop as a thin dashed route.
- if(s.security.patrolsRevealed)for(const g of s.guards){if(g.hp<=0)continue;const pts=g.points.map(([px,py])=>({x:(px+.5)*S,y:(py+.5)*S}));for(let i=0;i<pts.length;i++){const p=pts[i],q=pts[(i+1)%pts.length];if(pts.length===2&&i===1)break;const len=Math.hypot(q.x-p.x,q.y-p.y),n=Math.max(1,Math.floor(len/10));gfx.lineStyle(1.5,0xff9a75,.55);for(let k=0;k<n;k+=2){const t0=k/n,t1=Math.min(1,(k+1)/n);gfx.lineBetween(p.x+(q.x-p.x)*t0,p.y+(q.y-p.y)*t0,p.x+(q.x-p.x)*t1,p.y+(q.y-p.y)*t1);}}}
+ if(s.security.patrolsRevealed)for(const g of s.guards){if(g.hp<=0||g.outside)continue;const pts=g.points.map(([px,py])=>({x:(px+.5)*S,y:(py+.5)*S}));for(let i=0;i<pts.length;i++){const p=pts[i],q=pts[(i+1)%pts.length];if(pts.length===2&&i===1)break;const len=Math.hypot(q.x-p.x,q.y-p.y),n=Math.max(1,Math.floor(len/10));gfx.lineStyle(1.5,0xff9a75,.55);for(let k=0;k<n;k+=2){const t0=k/n,t1=Math.min(1,(k+1)/n);gfx.lineBetween(p.x+(q.x-p.x)*t0,p.y+(q.y-p.y)*t0,p.x+(q.x-p.x)*t1,p.y+(q.y-p.y)*t1);}}}
  for(const a of s.agents){if(!a.hack)continue;const p=1-a.hack.remaining/a.hack.total;gfx.lineStyle(3,0x8fd3ff,.95);gfx.beginPath();gfx.arc(a.x*S,a.y*S,22,-Math.PI/2,-Math.PI/2+2*Math.PI*p);gfx.strokePath();}
 }
 let frameShots=[];

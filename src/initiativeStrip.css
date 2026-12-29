@@ -5,7 +5,7 @@
 .initiative-face canvas{width:100%;height:100%}
 .initiative-strip li[data-side=guards] .initiative-face{border-color:#d3694f;background-color:#2d1a16;color:#ffd6ca}
 /* Head and shoulders of the south-facing drawing (third of the top row). */
-.initiative-face[data-art=true]{background-repeat:no-repeat;background-size:400px 200px;background-position:-231px -14px}
+.initiative-face[data-art=true]{background-repeat:no-repeat;background-size:512px 256px;background-position:-303px -7px}
 .initiative-strip small{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:600 9px/1.2 system-ui,sans-serif;color:#c3d3d0}
 .initiative-strip li[data-state=done]{opacity:.38}
 .initiative-strip li[data-state=now] .initiative-face{box-shadow:0 0 0 2px #f4d58a,0 0 12px #f4d58a80}

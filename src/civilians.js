@@ -23,18 +23,19 @@ function walletOf(scenario,index,seed){
  let n=2166136261;for(const ch of scenario+'|'+index+'|'+(seed>>>0))n=Math.imul(n^ch.charCodeAt(0),16777619);
  n=(n^(n>>>15))>>>0;return n%4===0?0:8+(n>>>4)%(MAX_CIVILIAN_CASH-7);
 }
-// Beside the wallet: a phone somebody will buy, a bunch of keys that opens what
+// Beside the wallet: a phone, a card or a watch somebody will put a price on, a bunch of keys that opens what
 // a card opens, and very rarely a pocket knife. Never a gun.
-export const CIVILIAN_EXTRAS=Object.freeze({phone:'Móvil',keys:'Llavero',knife:'Navaja'});
-export const PHONE_PAYS=15;
+export const CIVILIAN_EXTRAS=Object.freeze({phone:'Móvil',card:'Tarjeta de crédito',watch:'Reloj',keys:'Llavero',knife:'Navaja'});
+const SELLABLE=['phone','card','watch'];
 function extrasOf(scenario,index,seed){
  let n=2166136261;for(const ch of 'pocket|'+scenario+'|'+index+'|'+(seed>>>0))n=Math.imul(n^ch.charCodeAt(0),16777619);
  const roll=salt=>{const m=Math.imul(n^salt^(n>>>13),0x5bd1e995);return ((m^(m>>>15))>>>0)%100;};
- return [...(roll(11)<40?['phone']:[]),...(roll(23)<14?['keys']:[]),...(roll(37)<7?['knife']:[])];
+ return [...(roll(11)<40?['phone']:[]),...(roll(53)<22?['card']:[]),...(roll(71)<12?['watch']:[]),...(roll(23)<14?['keys']:[]),...(roll(37)<7?['knife']:[])];
 }
 const validExtras=list=>Array.isArray(list)&&new Set(list).size===list.length&&list.every(e=>Object.hasOwn(CIVILIAN_EXTRAS,e));
 export const civilianCash=c=>Number.isSafeInteger(c?.cash)&&c.cash>0?Math.min(c.cash,MAX_CIVILIAN_CASH):0;
-export const pocketedCash=state=>(state?.civilians??[]).reduce((n,c)=>n+(c.searched===true?civilianCash(c)+(c.extras?.includes('phone')?PHONE_PAYS:0):0),0);
+export const pocketedCash=state=>(state?.civilians??[]).reduce((n,c)=>n+(c.searched===true?civilianCash(c):0),0);
+export const pocketedValuables=state=>(state?.civilians??[]).flatMap(c=>c.searched===true?(c.extras??[]).filter(e=>SELLABLE.includes(e)):[]);
 export function siteCivilians(scenario,{carrier=false,seed=null}={}){
  const list=typeof scenario==='string'&&Object.hasOwn(SITES,scenario)?SITES[scenario]:[];
  const people=carrier?list.map((c,i)=>i?c:{...c,item:'intel'}):list;
@@ -82,7 +83,7 @@ export function stepCivilians(state,dt,{watches,threatFor,move,path,center,dist,
    if(state.turn.round<=c.scaredRound)continue;
    c.mode='fleeing';c.route=[];notify(c.profile.name+': corre a pedir ayuda.');
   }
-  const panels=state.security.alarms.filter(p=>!p.hacked).map(p=>({at:p,panel:true})),guards=state.guards.filter(g=>g.hp>0).map(g=>({at:g,guard:g}));
+  const panels=state.security.alarms.filter(p=>!p.hacked).map(p=>({at:p,panel:true})),guards=state.guards.filter(g=>g.hp>0&&!g.outside).map(g=>({at:g,guard:g}));
   const near=list=>list.sort((a,b)=>dist(c,a.at)-dist(c,b.at));
   const met=near([...(state.lockdown?[]:panels),...guards]).find(t=>dist(c,t.at)<=CIVILIAN.reach&&watches(c,t.at));
   if(met){

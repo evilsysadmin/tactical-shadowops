@@ -252,7 +252,7 @@ export function bindSideJob(record,request,run,guns=[]){
  const job=sideJobOffers(record).find(j=>j.id===request?.id&&j.scenario===request?.scenario);
  const quote=job?sideJobQuote(record,job.id,request.terms??'standard'):null;
  const away=record.away?.city??null;
- const stop=quote&&!away?borderStop(job,guns,run,{fee:quote.fee,wit:request.border?.wit,heat:heatIn(state,job)}):null;
+ const stop=quote&&!away?borderStop(job,guns,run,{fee:quote.fee,wit:request.border?.wit,craft:request.craft,heat:heatIn(state,job)}):null;
  const costs=quote?normalizeExpenses({...jobExpenses(job,guns,{...quote,away}),stop:stopCost(stop,request.border?.choice)},quote.fee):null;
  return quote?{ok:true,state:{...history,...(job.conflictGroup?{commitments:{...history.commitments,[job.conflictGroup]:{id:job.id,run}}}:{}),active:{id:job.id,run,fee:quote.fee,...(quote.terms!=='standard'?{terms:quote.terms}:{}),...(costs?{costs}:{})}}}:{ok:false};
 }

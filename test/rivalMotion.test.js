@@ -7,7 +7,7 @@ import {heldInMotion} from '../src/heldWeapon.js';
 const cell=(angle,o)=>rivalMotionPose('t',angle,o).frame;
 test('every armed rival ships one sheet with walk, run and stances in eight headings',()=>{
  const frames=rivalMotionFrames(3072,2304);assert.equal(frames.length,192);assert.equal(new Set(frames.map(f=>f.x+','+f.y)).size,192);assert.equal(rivalMotionFrames(1024,512),null);
- const sheets=crewIdleTargets('public/art/enemies').filter(t=>t.key.endsWith('_motion'));assert.equal(sheets.length,19);
+ const sheets=crewIdleTargets('public/art/enemies').filter(t=>t.key.endsWith('_motion'));assert.equal(sheets.length,21);
  for(const t of sheets){const f=readFileSync(new URL('../'+t.url,import.meta.url));assert.deepEqual([f.readUIntLE(24,3)+1,f.readUIntLE(27,3)+1],[3072,2304],t.key);}
 });
 test('a patrol strolls, a roused rival runs, and the steps follow the ground covered',()=>{

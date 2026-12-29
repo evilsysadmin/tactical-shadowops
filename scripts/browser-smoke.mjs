@@ -14,9 +14,13 @@ import {DEFAULT_DEPOT_ART_URL} from '../src/depotArt.js';
 // Navigation state lives in history.state (clean URL); read it like a URL.
 // The scenario list waits behind the hideout gear.
 async function openFreeOperations(page){
- if(await page.locator('#free-operations').evaluate(e=>e.open))return;
- const gear=page.locator('#hub-gear');if(await gear.getAttribute('aria-expanded')!=='true')await gear.click();
- await page.locator('#free-operations > summary').click();
+ const list=page.locator('#free-operations'),gear=page.locator('#hub-gear'),isOpen=()=>list.evaluate(e=>e.open);
+ // A scenario in the address opens the list by itself while the page starts up.
+ await page.waitForFunction(()=>document.readyState==='complete'&&!!document.getElementById('hub-gear'));
+ for(let tries=0;!await isOpen();tries++){
+  try{if(await gear.getAttribute('aria-expanded')!=='true')await gear.click({timeout:3000});if(!await isOpen())await list.locator('> summary').click({timeout:3000});}
+  catch(error){if(tries===4)throw error;}
+ }
 }
 const launchOf=async target=>new URLSearchParams(await target.evaluate(()=>document.documentElement.dataset.launch??'').catch(()=>null)??'');
 // Nexo sells used guns: their price follows the state of today's unit, so the
@@ -346,7 +350,7 @@ try{
   assert.ok(await page.locator('#dossier-file').isVisible());
   assert.match(await page.locator('.file-rank').textContent(),/Recluta|Agente|Especialista|Veterano|Élite/);
   assert.match(await page.locator('.file-xp').textContent(),/XP/);
-  assert.equal(await page.locator('.file-aptitude').count(),9);
+  assert.equal(await page.locator('.file-aptitude').count(),11);assert.ok(await page.evaluate(async()=>{const d=document.querySelector('#operative-dossier');return innerWidth<900||innerHeight<620||d.scrollHeight<=d.clientHeight+1;}),'the file fits without scrolling');
   assert.ok(await page.locator('#dossier-shots').isHidden());
   await page.getByRole('button',{name:'Cerrar ficha'}).click();
  }
@@ -2603,6 +2607,26 @@ try{
   await click();
   await doorwayPage.waitForFunction(({key,loaded})=>{const s=JSON.parse(localStorage.getItem(key))?.sim?.state,a=s?.agents?.[0];return s?.guards?.[0]?.hp<100&&a?.loadout?.slots?.[a.loadout.activeSlot]?.magazine===loaded-1;},{key,loaded});
  }finally{await doorwayPage.close();}
+ // A loud night at the hotel: the countdown shows, and the police come in by the front door.
+ const policePage=await fullHudPage({viewport:{width:1340,height:655}});
+ try{
+  const key='tactical-shadowops.mission.v1';
+  await policePage.addInitScript(()=>{if(!localStorage.getItem('tactical-shadowops:economy:v1'))localStorage.setItem('tactical-shadowops:economy:v1',JSON.stringify({version:1,starterWalletRepaired:true,balance:300,issued:6,settled:6,mercenary:{reputation:40}}));});
+  await policePage.goto(url+'/?scenario=hotel-v1',{waitUntil:'domcontentloaded'});await openFreeOperations(policePage);await policePage.locator('#open-briefing').click();
+  await prepare(policePage);await deployAnyway(policePage);await policePage.waitForFunction(k=>!!localStorage.getItem(k),key);
+  const fixture=await policePage.evaluate(k=>{
+   const save=JSON.parse(localStorage.getItem(k)),s=save.sim.state;if(!s.police)throw Error('The hotel has no police');
+   s.guards.forEach((g,i)=>{if(i<s.police.from)Object.assign(g,{hp:0,mode:'down',discovered:true});});
+   Object.assign(s.agents[0],{x:4.5,y:3.5,hp:100,ap:s.agents[0].apMax,crouch:true});Object.assign(s.agents[1],{x:4.5,y:4.5,hp:100,crouch:true});
+   s.civilians=[];s.police.left=1;s.selected=0;s.phase='active';s.turn.stage='player';return save;
+  },key);
+  await policePage.addInitScript(({key,fixture})=>{if(!sessionStorage.getItem('police-smoke-fixture')){localStorage.setItem(key,JSON.stringify(fixture));sessionStorage.setItem('police-smoke-fixture','1');}},{key,fixture});
+  await policePage.reload({waitUntil:'domcontentloaded'});await policePage.locator('#game canvas').waitFor({state:'visible',timeout:60000});
+  await policePage.waitForFunction(()=>/POLICÍA · 1 TURNO/.test(document.querySelector('#mission-deadline').textContent));
+  await policePage.keyboard.press('Space');
+  await policePage.waitForFunction(k=>{const s=JSON.parse(localStorage.getItem(k))?.sim?.state;return s?.police?.arrived===true&&s.guards.slice(s.police.from).every(g=>!g.outside&&g.x>=1);},key,{timeout:30000});
+  await policePage.waitForFunction(()=>/POLICÍA DENTRO/.test(document.querySelector('#mission-deadline').textContent));
+ }finally{await policePage.close();}
  // Personnel archive: a fallen veteran must not lend XP to his replacement.
  const personnelPage=await browser.newPage({viewport:{width:390,height:844}});
  try{
@@ -3594,7 +3618,12 @@ try{
   assert.ok(await travel.evaluate(n=>n.scrollHeight<=n.clientHeight+1&&n.getBoundingClientRect().bottom<=innerHeight),'the board fits');
   await travel.locator('[data-city=Belgrado]').click();
   for(const gun of await travel.locator('.travel-gun[aria-pressed=true]').evaluateAll(n=>n.map(b=>b.dataset.serial)))await travel.locator('.travel-gun[data-serial="'+gun+'"]').click();
+  // A gun posted by the cheap firm; on this trip somebody opens the crate.
+  await travel.locator('[data-pack=crate]').click();await travel.locator('.travel-gun',{hasText:'Tokarev'}).click();
+  assert.match(await travel.locator('[data-carrier=rayo]').textContent(),/\d+ CR\d+ %/);assert.equal(await travel.locator('.travel-carrier').count(),3,'two firms and the one Goran trusts you with');
+  assert.ok(await travel.evaluate(n=>n.scrollHeight<=n.clientHeight+1),'the board still fits');
   await travel.locator('[data-travel-go]').click();await travelPage.waitForFunction(()=>document.body.hasAttribute('data-away'));
+  await travelPage.locator('#opened-crate').getByRole('button').click();
   let there=await wallet();assert.equal(there.away.city,'Belgrado');assert.deepEqual(there.weaponInstances.items,[]);assert.match(await travelPage.locator('#whereabouts').textContent(),/BELGRADO/);assert.ok(await travelPage.locator('#hub-open-comms').isVisible(),'the radio travels with the crew');
   await travelPage.locator('#open-fixer-selection').click();await travelPage.locator('#broker-market').waitFor();assert.match(await travelPage.locator('#broker-title').textContent(),/Goran/);
   await travelPage.locator('#broker-market .broker-row',{hasText:' mm'}).first().getByRole('button',{name:/Comprar/}).click();await travelPage.keyboard.press('Escape');

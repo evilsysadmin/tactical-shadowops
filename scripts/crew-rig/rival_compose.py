@@ -35,7 +35,7 @@ def finish(c3,al,n=N):
     s[...,:3]=np.where(s[...,3:]>0,s[...,:3]*255/np.maximum(s[...,3:],1),0);return Image.fromarray(s.clip(0,255).astype('uint8'),'RGBA')
 def one(a):
     who,act,d,c=a[:4];n,p=(act,c) if act!='pose' else (POSES[c],0);ref=render(who,n,p,d,384)[0]
-    f,al=cellof(a[4] if len(a)>4 else f'out/{who}_{act}_{d}.png',c,ref,'jeans' in WHO[who] or 'denim' in WHO[who]);return finish(settle(f,al,ref),al)
+    f,al=cellof(a[4] if len(a)>4 else f'out/{who}_{act}_{d}.png',c,ref,any(w in WHO[who] for w in('jeans','denim','police')));return finish(settle(f,al,ref),al)
 if __name__=='__main__':
     with Pool(int(os.environ.get('JOBS','2'))) as P:
         for who in sys.argv[1:]:

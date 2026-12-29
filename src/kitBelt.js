@@ -5,19 +5,20 @@ import {visibleWeaponMarking} from './equipmentMarkings.js';
 import {ownedAppearanceSeed} from './lootAppearance.js';
 import {rackVisualIdentity,mountRackDisplayArt} from './rackWeaponArt.js';
 import {normalizeArmor,armorGear} from './squadArmor.js';
+import {bladeDefinition,normalizeBlades} from './blades.js';
 import {armorPicture} from './armorPicker.js';
 // What each operative takes along, pocket by pocket. A weapon or vest pocket
 // opens a tray with everything the warehouse can put in it.
 const weaponName=unit=>isWeaponIdentified(unit)?weaponDefinition(unit.model)?.name??'Arma':visibleWeaponMarking(unit.model,unit.markingVisibility)??'Arma sin identificar';
 const weaponState=unit=>isWeaponIdentified(unit)?unit.condition+' %':'Sin analizar';
 export function kitBelts(agents,wallet,assignments,names){
- const units=new Map((wallet?.weaponInstances?.items??[]).map(u=>[u.serial,u])),vests=normalizeArmor(wallet?.armor).items;
+ const units=new Map((wallet?.weaponInstances?.items??[]).map(u=>[u.serial,u])),vests=normalizeArmor(wallet?.armor).items,blades=normalizeBlades(wallet?.blades).items;
  const holder=serial=>agents.findIndex(a=>['primary','secondary'].some(key=>assignments?.[a.name]?.[key]===serial));
  const weapons=[...units.values()].map(unit=>({serial:unit.serial,unit,name:weaponName(unit),state:weaponState(unit),seat:holder(unit.serial)}));
- return {weapons,vests:vests.map(v=>({id:v.id,kind:v.kind,name:armorGear(v.kind).name,state:v.condition+' %',seat:v.seat??-1})),
+ return {weapons,blades:blades.map(b=>({id:b.id,kind:b.kind,name:bladeDefinition(b.kind).name,state:bladeDefinition(b.kind).note,seat:b.seat??-1})),vests:vests.map(v=>({id:v.id,kind:v.kind,name:armorGear(v.kind).name,state:v.condition+' %',seat:v.seat??-1})),
   belts:agents.map((a,seat)=>({seat,name:names[seat],
    primary:weapons.find(w=>w.serial===assignments?.[a.name]?.primary)??null,secondary:weapons.find(w=>w.serial===assignments?.[a.name]?.secondary)??null,
-   vest:vests.find(v=>v.seat===seat)?.id??null,supplies:[['medkit','Botiquín',a.loadout.medkits??0],['smoke','Humo',a.smokes??0],['lure','Señuelo',a.lures??0]]}))};
+   vest:vests.find(v=>v.seat===seat)?.id??null,blade:blades.find(b=>b.seat===seat)?.id??null,supplies:[['medkit','Botiquín',a.loadout.medkits??0],['smoke','Humo',a.smokes??0],['lure','Señuelo',a.lures??0]]}))};
 }
 const node=(tag,cls='',text='')=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!=='')n.textContent=text;return n;};
 export function weaponPicture(weapon){
@@ -26,8 +27,8 @@ export function weaponPicture(weapon){
 }
 const picture=src=>{const image=node('img');image.alt='';image.src=src;image.decoding='async';image.onerror=()=>image.remove();return image;};
 const supplyPicture=id=>assetUrl((import.meta.env?.BASE_URL||'/')+'art/gear/'+id+'.webp');
-export function renderKitBelts(host,{belts,weapons,vests,names,open,give,wear}){
- const stamp=JSON.stringify([belts,weapons.map(w=>[w.serial,w.state,w.seat]),vests,names,open]);if(host.dataset.stamp===stamp)return;host.dataset.stamp=stamp;
+export function renderKitBelts(host,{belts,weapons,vests,blades=[],names,open,give,wear,draw}){
+ const stamp=JSON.stringify([belts,weapons.map(w=>[w.serial,w.state,w.seat]),vests,blades,names,open]);if(host.dataset.stamp===stamp)return;host.dataset.stamp=stamp;
  const focused=host.contains(document.activeElement)?document.activeElement.closest('[data-pocket]')?.dataset.pocket:null;
  const tray=node('div','kit-tray'),status=node('p','kit-status');tray.setAttribute('popover','auto');tray.setAttribute('role','dialog');status.setAttribute('role','status');
  const showTray=(pocket,title,cards)=>{
@@ -43,18 +44,20 @@ export function renderKitBelts(host,{belts,weapons,vests,names,open,give,wear}){
  };
  const weaponCards=seat=>[...weapons].sort((a,b)=>(b.seat===seat)-(a.seat===seat)||(a.seat>=0)-(b.seat>=0)).map(w=>{const c=card(weaponPicture(w),w,seat,()=>w.seat===seat?'':give(w.serial,seat));c.dataset.giveSerial=String(w.serial);return c;});
  const vestCards=seat=>vests.map(v=>{const c=card(picture(armorPicture(v.kind)),{...v,state:v.state},seat,()=>wear(v.seat===seat?null:v.id,seat));c.dataset.wearVest=String(v.id);return c;});
+ const bladeCards=seat=>blades.map(b=>{const c=card(picture(armorPicture(b.kind)),b,seat,()=>draw(b.seat===seat?null:b.id,seat));c.dataset.drawBlade=String(b.id);return c;});
  const pocket=(belt,id,label,art,detail,choose)=>{
   const cell=node(choose?'button':'span','kit-pocket');cell.dataset.pocket=belt.seat+':'+id;cell.dataset.kind=id;cell.dataset.empty=String(!art);
   cell.append(art??node('i','kit-empty',choose?'+':''),node('span','kit-pocket-label',label));if(detail)cell.append(node('b','',detail));
   cell.setAttribute('aria-label',belt.name+' · '+label+(detail?' · '+detail:art?'':' · vacío'));
-  if(choose){cell.type='button';cell.disabled=!open;cell.setAttribute('aria-haspopup','dialog');cell.onclick=()=>showTray(cell,(id==='vest'?'Chaleco':'Arma')+' para '+belt.name,choose(belt.seat));}else cell.setAttribute('role','img');
+  if(choose){cell.type='button';cell.disabled=!open;cell.setAttribute('aria-haspopup','dialog');cell.onclick=()=>showTray(cell,({vest:'Chaleco',blade:'Arma blanca'}[id]??'Arma')+' para '+belt.name,choose(belt.seat));}else cell.setAttribute('role','img');
   return cell;
  };
  host.replaceChildren(...belts.map(belt=>{
   const row=node('div','kit-belt');row.setAttribute('role','group');row.setAttribute('aria-label','Equipo de '+belt.name);
-  const vest=vests.find(v=>v.id===belt.vest);
+  const vest=vests.find(v=>v.id===belt.vest),blade=blades.find(b=>b.id===belt.blade);
   row.append(pocket(belt,'primary',belt.primary?belt.primary.name:'Arma',belt.primary&&weaponPicture(belt.primary),belt.primary?.state,weaponCards),
    pocket(belt,'secondary',belt.secondary?belt.secondary.name:'Segunda arma',belt.secondary&&weaponPicture(belt.secondary),belt.secondary?.state,weapons.length>1?weaponCards:null),
+   pocket(belt,'blade',blade?blade.name:'Blanca',blade&&picture(armorPicture(blade.kind)),'',blades.length?bladeCards:null),
    pocket(belt,'vest',vest?vest.name:'Chaleco',vest&&picture(armorPicture(vest.kind)),vest?.state,vests.length?vestCards:null),
    ...belt.supplies.map(([id,label,count])=>pocket(belt,id,label,count?picture(supplyPicture(id)):null,count?'×'+count:'',null)));
   return row;

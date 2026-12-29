@@ -1,4 +1,4 @@
-import {concealmentOf} from './concealment.js';
+import {concealmentOf,hidden} from './concealment.js';
 import {jobRoute} from './jobExpenses.js';
 // Noise made abroad stays in that city as heat, and somebody waits for the
 // crew on the road home. A gun fired there left its cases behind: whoever is
@@ -14,7 +14,9 @@ export const heatIn=(state,job)=>{const city=jobRoute(job)?.city;return city?nor
 // Nobody investigates a war, and nobody at home knows the crew's faces.
 export function heatGain(job,report){
  if(!(jobRoute(job)?.watch>0)||report?.combatZone===true||report?.siege===true||report?.clean===true)return 0;
- return Math.min(80,(report?.compromised===true?8:0)+Math.min(24,Math.round(n(report?.shots)*2))+(report?.alarm===true?18:0)+Math.min(24,Math.max(0,n(report?.neutralized)-n(report?.takedowns))*6)+Math.min(12,n(report?.bodiesFound)*4));
+ // Shots traded with the police are not forgotten.
+ if(report?.police==='arrived')return HEAT_MOST;
+ return Math.min(80,(report?.police==='called'?16:0)+(report?.compromised===true?8:0)+Math.min(24,Math.round(n(report?.shots)*2))+(report?.alarm===true?18:0)+Math.min(24,Math.max(0,n(report?.neutralized)-n(report?.takedowns))*6)+Math.min(12,n(report?.bodiesFound)*4));
 }
 export function settleHeat(raw,job,report){
  const city=jobRoute(job)?.city,gain=heatGain(job,report),next={};
@@ -35,13 +37,13 @@ export function homewardAfter(job,state,run,{carried=[],fired=[]}={}){
  return {...(traced.length?{traced}:{}),...(home?{homeward:home}:{})};
 }
 // The odds of being searched on the way home. Empty hands have nothing to fear.
-export function crossingRisk(home,models){
- return home&&models.length?clamp(Math.round(home.watch*5+home.heat*.55+models.reduce((sum,id)=>sum+(100-concealmentOf(id))/10,0)*1.2),5,90):0;
+export function crossingRisk(home,models,craft=50){
+ return home&&models.length?clamp(Math.round((home.watch*5+home.heat*.55+models.reduce((sum,id)=>sum+(100-concealmentOf(id))/10,0)*1.2)*hidden(craft)),5,90):0;
 }
 function draw(home){let h=2166136261;for(const ch of 'home|'+home.city+'|'+home.run)h=Math.imul(h^ch.charCodeAt(0),16777619);h=Math.imul(h^(h>>>15),0x5bd1e995);return ((h^(h>>>13))>>>0)%100;}
 export const LAWYER=90,CLEAN_FINE=20,TRACED_HEAT=20,TRACED_REPUTATION=4;
 // The same luck whatever is thrown away, so letting go of iron never hurts.
-export function crossing(home,guns){
- const risk=crossingRisk(home,guns.map(g=>g.model)),caught=risk>0&&draw(home)<risk,hot=caught?guns.filter(g=>g.traced).length:0;
+export function crossing(home,guns,craft=50){
+ const risk=crossingRisk(home,guns.map(g=>g.model),craft),caught=risk>0&&draw(home)<risk,hot=caught?guns.filter(g=>g.traced).length:0;
  return {risk,caught,hot,fine:caught?CLEAN_FINE*home.watch+hot*LAWYER:0};
 }

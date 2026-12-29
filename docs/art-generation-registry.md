@@ -183,3 +183,18 @@ Record the authored artistic brief **before** requesting generation. Record the 
 - `art/border/river-v1.webp`: same settings, seed 42; the last bridge on the way home.
 - `public/art/motel/{motel,pension,levante,pampas,desert,gulf}-v1.webp`: SDXL base 1.0 text to image, 1344×768, seed 11, 32 steps, CFG 6.5, cropped to 1344×756.
 - `public/art/brokers/{colette,legrec,klaus,ciro,goran,yusuf,samir,tano,rosa}.webp`: SDXL base 1.0 text to image, seed 11 or 42, 32 steps, CFG 6.5, resized to 384 px. Fictional people.
+- `public/art/gear/{navaja,cuchillo,machete}.webp`: SDXL base 1.0 text to image on a blue backdrop, seeds 42, 11 and 6, 32 steps, CFG 6.5, backdrop removed, 300 px.
+
+## 2026-12-29 — Police officers
+
+- Context: the police who answer a loud night in lawful places. Two looks, `police_officer` and `police_officer_b`.
+- Assets: `public/art/enemies/police_officer{,_b}_{motion,idle_8,figure,down}.webp`.
+- Tool: SDXL base 1.0 on a local ComfyUI, with the shared rig and a depth ControlNet (`scripts/crew-rig`), seed 7; `run` towards the left with seed 23 and denoise 0.6 because seed 7 lost the sleeves.
+- Local edits: seen from behind, the painter put a face under the cap; the head of a correct rear frame of the same sheet replaces it and the back is laid flat. The standing sheet is cut from the same stances (`rival_idle.py`).
+- Full figures: text to image, seed 31, one of the two people on the plate. Fallen drawings: image to image over the site guard's, denoise 0.6, seed 11, uniform darkened.
+- Uniform and badge are invented and belong to no real force.
+
+## 2026-12-29 — Things found in pockets
+
+- Assets: `public/art/gear/{phone,watch,card}.webp`, 300 px, for the contacts who appraise them.
+- Tool: SDXL base 1.0 on a local ComfyUI, text to image, seed 42, 32 steps, CFG 6.5; backdrop removed locally. Card plates with marks resembling real brands were discarded.

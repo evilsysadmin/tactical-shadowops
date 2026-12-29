@@ -6,14 +6,14 @@ import {weaponDefinition} from './loadout.js';
 import {rackVisualIdentity,mountRackDisplayArt} from './rackWeaponArt.js';
 import './borderStop.css';
 // The last bridge before the border, with the engine running.
-export function rideHome(record,{cross,done},doc=document){
+export function rideHome(record,{cross,craft=50,done},doc=document){
  const home=record.mercenary.homeward,guns=homewardGuns(record),contact=homewardContact(record),fate=new Map(),fates=contact?['keep','sell','river']:['keep','river'],of=g=>fate.get(g.serial)??'keep',those=f=>guns.filter(g=>of(g)===f).map(g=>g.serial);
  const make=(tag,cls,text)=>{const n=doc.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
  const name=g=>g.nickname||weaponDefinition(g.model).name;
  const dialog=make('dialog','border-scene');dialog.id='homeward';dialog.setAttribute('aria-labelledby','homeward-title');dialog.style.setProperty('--border-scene','url("'+assetUrl('/art/border/river-v1.webp')+'")');
  const copy=make('div','border-copy'),title=make('h2','','Os buscan en '+home.city),row=make('div'),risk=make('p','homeward-risk'),odds=make('b'),choices=make('div','border-choices');title.id='homeward-title';row.id='homeward-guns';
  risk.setAttribute('role','status');risk.append(odds,make('span','','de que os paren'));
- const paint=()=>{const kept=guns.filter(g=>of(g)==='keep'),n=crossingRisk(home,kept.map(g=>g.model));odds.textContent=n+' %';risk.toggleAttribute('data-safe',n===0);};
+ const paint=()=>{const kept=guns.filter(g=>of(g)==='keep'),n=crossingRisk(home,kept.map(g=>g.model),craft);odds.textContent=n+' %';risk.toggleAttribute('data-safe',n===0);};
  for(const g of guns){
   const b=make('button'),art=make('span','depot-rack-sprite'),identity=rackVisualIdentity(g.model),state=make('span');b.type='button';b.dataset.serial=String(g.serial);if(g.traced)b.dataset.traced='';
   art.dataset.family=identity.family;art.dataset.artState='family-fallback';art.setAttribute('aria-hidden','true');mountRackDisplayArt(art,identity,null,0);

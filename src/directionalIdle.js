@@ -48,12 +48,12 @@ export function directionalIdlePose(key,pose,angle,loaded,profileId,family){
 // bodyguards and soldiers each have their own clothes. These sheets ship with the game (public/art/enemies)
 // and are requested only when a crew member is on the map.
 const CREW_ART=Object.freeze({thug:'street_thug','gang-soldier':'street_soldier',lieutenant:'street_lieutenant',
- 'private-guard':'private_guard',bodyguard:'bodyguard',soldier:'soldier',biker:'biker',militia:'militia',zealot:'zealot',warlord:'warlord',
+ police:'police_officer','private-guard':'private_guard',bodyguard:'bodyguard',soldier:'soldier',biker:'biker',militia:'militia',zealot:'zealot',warlord:'warlord',
  'hotel-staff':'hotel_staff','office-worker':'office_worker','dock-worker':'dock_worker',housekeeper:'housekeeper',secretary:'secretary'});
 export const crewArtKey=profileId=>typeof profileId==='string'&&Object.hasOwn(CREW_ART,profileId)?CREW_ART[profileId]:null;
 // Other people in the same job, so a crew is not a row of twins. Cosmetic only.
 const CREW_LOOKS=Object.freeze({thug:['street_thug_b','street_thug_c'],'gang-soldier':['street_soldier_b'],biker:['biker_b'],
- 'private-guard':['private_guard_b'],bodyguard:['bodyguard_b'],soldier:['soldier_b'],militia:['militia_b','militia_c']});
+ police:['police_officer_b'],'private-guard':['private_guard_b'],bodyguard:['bodyguard_b'],soldier:['soldier_b'],militia:['militia_b','militia_c']});
 export function crewArtKeys(profileId){
  const base=crewArtKey(profileId);
  return base?[base,...(Object.hasOwn(CREW_LOOKS,profileId)?CREW_LOOKS[profileId]:[])]:[];

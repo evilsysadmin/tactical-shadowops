@@ -29,7 +29,7 @@ LOOK.update({
 'police_carabiniere':D(skin=(196,146,116),hair=(36,30,28),torso=(34,36,48),sleeve=(34,36,48),pants=(32,34,46),belt=(214,212,204),hem=(34,36,48),wide=1.06,hat=(32,34,46),hand=(196,146,116),boot=(28,28,32),brim='cap'),
 'police_gulf':D(skin=(160,110,82),hair=(26,22,22),torso=(150,138,98),sleeve=(152,140,100),pants=(140,128,90),belt=(84,54,36),hem=(150,138,98),wide=1.06,hat=(48,72,50),hand=(160,110,82),boot=(28,28,32)),
 'police_porteno':D(skin=(184,134,104),hair=(40,32,28),torso=(222,122,46),sleeve=(160,186,214),pants=(34,40,66),belt=(26,26,30),hem=(222,122,46),wide=1.08,hat=(32,40,72),hand=(184,134,104),boot=(28,28,32),brim='cap'),
-'police_civil':D(skin=(190,142,112),hair=(46,38,32),torso=(52,66,44),sleeve=(92,104,66),pants=(84,94,60),belt=(26,26,26),hem=(52,66,44),wide=1.08,hat=(24,24,26),hand=(190,142,112),boot=(28,28,28),brim='tri'),
+'police_civil':D(skin=(190,142,112),hair=(46,38,32),torso=(52,66,44),sleeve=(92,104,66),pants=(84,94,60),belt=(26,26,26),hem=(52,66,44),wide=1.08,hat=(80,92,58),hand=(190,142,112),boot=(28,28,28),brim='cap'),
 'police_swiss':D(skin=(212,168,144),hair=(110,82,56),torso=(40,52,84),sleeve=(150,168,190),pants=(36,46,76),belt=(26,26,30),hem=(40,52,84),wide=1.06,hat=(36,48,82),hand=(212,168,144),boot=(28,28,32),brim='cap'),
 'police_lux':D(skin=(218,174,152),hair=(196,160,98),torso=(214,216,222),sleeve=(214,216,222),pants=(36,44,74),belt=(26,26,30),hem=(214,216,222),wide=1.0,hand=(218,174,152),boot=(28,28,32),pony=True),
 'police_turk':D(skin=(184,134,102),hair=(30,26,24),torso=(30,32,38),sleeve=(34,72,92),pants=(32,62,80),belt=(22,22,26),hem=(30,32,38),wide=1.08,hat=(28,30,36),hand=(184,134,102),boot=(26,26,30),brim='cap'),
@@ -126,14 +126,7 @@ def build(who,name,p=0):
     if L.get('hat'):
         for a in np.linspace(0,2*pi,16):
             for q,z in((.062,.07),(.045,.1),(.02,.115)):S.append((*(hd+np.array([q*cos(a)-.008,q*sin(a),z])),.045,*L['hat']))
-        if L.get('brim')=='tri':
-            # Low crown, brim folded into a point at each side and a flat panel standing behind.
-            for t in np.linspace(-1,1,15):
-                for z in np.linspace(.055,.125+.012*(1-abs(t)),4):S.append((*(hd+np.array([-.075+.02*abs(t),.165*t,z])),.017,*L['hat']))
-            for t in np.linspace(0,1,9):
-                for m in(-1,1):
-                    for z in(.06,.085):S.append((*(hd+np.array([.135-.19*t,m*.165*t,z])),.017,*L['hat']))
-        elif L.get('brim'):
+        if L.get('brim'):
             for a in np.linspace(-1.1,1.1,11) if L['brim']=='cap' else np.linspace(0,2*pi,26):S.append((*(hd+np.array([.125*cos(a),.115*sin(a),.062])),.018,*L['hat']))
     if L.get('long'):
         for z in(-.05,.0,.04):

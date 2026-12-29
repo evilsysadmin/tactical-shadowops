@@ -1501,7 +1501,7 @@ try{
  assert.equal(await page.evaluate(()=>localStorage.getItem('tactical-shadowops.mission.v1')),null);
  // A squad without renown cannot pick a corporate site for a free operation.
  assert.equal(await page.locator('#select-lab').isDisabled(),true,'corporate sites wait for street reputation');
- assert.match(await page.locator('#select-lab').getAttribute('title'),/reputación \d+\/15/);
+ assert.ok(await page.locator('#select-lab').isHidden(),'and nothing on the board gives them away');
  for(const id of ['#select-new-lab','#select-new-datacenter'])assert.equal(await page.locator(id).isDisabled(),true,id+' waits for street reputation');
  assert.equal(await page.locator('#select-new-warehouse').isDisabled(),false,'underworld sites stay open');
  const economyKey='tactical-shadowops:economy:v1';

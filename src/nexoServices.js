@@ -87,7 +87,7 @@ export function nexoServiceReceipt(result,serial,mode){
  const found=mode!=='identify'?'':traits.length?' · Piezas: '+traits.map(t=>t.label+' ('+t.effect+')').join(', '):' · Todo de serie';
  return action+' · '+label+' · Unidad #'+serial+' · '+unit.condition+'/100 ('+weaponConditionLabel(unit.condition)+')'+found+' · '+result.cost+' CR abonados';
 }
-export function createNexoServices(dialog,{getWallet,allowed,identify,maintain,onChange,openMain,openSide,getRecovery,grantAdvance,cancelAdvance,recoverAdvance,chooseHelix}){
+export function createNexoServices(dialog,{getWallet,allowed,identify,maintain,onChange,openMain,openSide,getRecovery,grantAdvance,cancelAdvance,recoverAdvance,chooseHelix,openStory}){
  const doc=dialog.ownerDocument,nav=doc.createElement('nav'),panel=doc.createElement('div'),status=doc.createElement('p'),list=doc.createElement('div');
  nav.className='nexo-service-nav';nav.setAttribute('aria-label','Servicios de NEXO');
  panel.className='nexo-service-panel';panel.hidden=true;
@@ -161,7 +161,7 @@ export function createNexoServices(dialog,{getWallet,allowed,identify,maintain,o
    const enabled=allowed(),finance=wallet?.mercenaryFinance,advance=finance?.advance,active=wallet?.mercenary?.active,recovery=active?getRecovery?.():null;
    const dossier=helixDossier(wallet),relationships=['Mantis','Cipher'].map(client=>({client,relationship:helixClientRelationship(wallet,client)}));
    const fallout=disputedPatronFallout(wallet);
-   const stamp=JSON.stringify([board,offers,enabled,wallet?.mercenary?.reputation??0,wallet?.mercenary?.clients??null,finance,active,recovery,dossier,relationships,wallet?.mercenary?.closed??null,wallet?.mercenary?.commitments??null]);if(signature===stamp)return;signature=stamp;
+   const stamp=JSON.stringify([wallet?.away?.city??null,board,offers,enabled,wallet?.mercenary?.reputation??0,wallet?.mercenary?.clients??null,finance,active,recovery,dossier,relationships,wallet?.mercenary?.closed??null,wallet?.mercenary?.commitments??null]);if(signature===stamp)return;signature=stamp;
    const restoreArchiveFocus=dialog.open&&list.contains(doc.activeElement);
    list.replaceChildren();
    const card=doc.createElement('article');card.className='nexo-service-item';card.dataset.nexoDossier='main';
@@ -180,7 +180,8 @@ export function createNexoServices(dialog,{getWallet,allowed,identify,maintain,o
    status.textContent=board?.balance!=null?'Reputación '+(wallet?.mercenary?.reputation??0)+'/100'+(finance?.debt?' · Deuda: '+finance.debt+' CR':''):'';
    card.append(tag,name,brief,note);
    if(board&&(board.kind==='main'||board.kind==='followup')&&openMain){const button=doc.createElement('button');button.type='button';button.textContent='Abrir expediente';button.dataset.nexoMain='';button.disabled=!enabled||!!advance||!!active||!!board.locked;button.onclick=()=>{if(allowed()&&!board.locked&&!getWallet().mercenaryFinance?.advance&&!getWallet().mercenary?.active)openMain(board.kind);};card.append(button);}
-   list.append(card);
+   if(board?.kind==='decision'&&openStory){const decide=doc.createElement('button');decide.type='button';decide.dataset.nexoStory='';decide.textContent='Decidir';decide.onclick=()=>{dialog.close();openStory();};card.append(decide);}
+   if(!wallet?.away)list.append(card);
    if(dossier){
     const file=doc.createElement('article');file.className='nexo-service-item';file.dataset.helixDossier='';file.dataset.nexoDossier='intelligence';
     const channel=doc.createElement('small');channel.textContent='INTELIGENCIA RECUPERADA · HELIX';
@@ -243,7 +244,7 @@ export function createNexoServices(dialog,{getWallet,allowed,identify,maintain,o
     const fee=doc.createElement('div');fee.className='nexo-offer-fee';
     const amount=doc.createElement('strong');amount.textContent=job.pay+' CR';
     const paymentLabel=doc.createElement('small');paymentLabel.textContent='Se cobra al entregar';fee.append(paymentLabel,amount);
-    const trip=jobExpenses(job),bill=trip.total?doc.createElement('p'):null;if(bill){bill.className='nexo-offer-trip';for(const item of expenseItems(job,trip)){const row=doc.createElement('span'),value=doc.createElement('b');value.textContent='−'+-item.credits+' CR';row.append(item.label+' ',value);bill.append(row);}}
+    const trip=jobExpenses(job,[],{away:wallet?.away?.city}),bill=trip.total?doc.createElement('p'):null;if(bill){bill.className='nexo-offer-trip';for(const item of expenseItems(job,trip)){const row=doc.createElement('span'),value=doc.createElement('b');value.textContent='−'+-item.credits+' CR';row.append(item.label+' ',value);bill.append(row);}}
     const facts=doc.createElement('dl');facts.className='job-facts';for(const [k,v] of [['Lugar',jobPlace(job)],['Trabajo',jobKind(job)],...(heatIn(wallet?.mercenary,job)>=WANTED_AT?[['Allí','Os buscan']]:[])]){const row=doc.createElement('div'),dt=doc.createElement('dt'),dd=doc.createElement('dd');dt.textContent=k;dd.textContent=v;row.append(dt,dd);facts.append(row);}
     const conditions=doc.createElement('p');conditions.className='nexo-offer-conditions';conditions.textContent=['Saqueo permitido',...contractRequirements(job)].join(' · ');
     const details=doc.createElement('details');details.className='nexo-offer-details';

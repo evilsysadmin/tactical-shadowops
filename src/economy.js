@@ -15,7 +15,8 @@ import {maxHealth,skillsFromTotals} from './skills.js';
 import {chooseHelix} from './mercenaryNarrative.js';
 import {normalizeAdvanceFinance,grantAdvance,cancelAdvance,bindAdvance,settleAdvance} from './mercenaryAdvances.js';
 import {carriedGuns,cityRoute} from './jobExpenses.js';
-import {awayFrom,normalizeAway,packBags,travelQuote,unpackBags} from './travel.js';
+import {destinations} from './destinations.js';
+import {MAX_BAGS,awayFrom,normalizeAway,packBags,travelQuote,unpackBags} from './travel.js';
 import {contactIn,contactPrice} from './cityContacts.js';
 import {WANTED_AT,TRACED_HEAT,TRACED_REPUTATION,HEAT_MOST,crossing,heatGain,homewardAfter} from './heat.js';
 import {SIDE_JOBS,normalizeMercenary,bindSideJob,settleSideJob} from './mercenarySideJobs.js';
@@ -458,8 +459,8 @@ export function travelTo(storage,city,serials=[]){
  if(record.issued>record.settled||record.mercenary?.active)return reject('deployed');
  if(record.mercenary?.homeward)return reject('homeward');
  if(record.away)return reject('away');
- const owned=record.weaponInstances?.items??[],bags=owned.filter(i=>serials.includes(i.serial));if(bags.length!==new Set(serials).size)return reject('stale');
- const quote=travelQuote(city,bags.map(i=>i.model));if(!quote)return reject('unknown');
+ const owned=record.weaponInstances?.items??[],bags=owned.filter(i=>serials.includes(i.serial));if(bags.length!==new Set(serials).size||bags.length>MAX_BAGS)return reject('stale');
+ const quote=travelQuote(city,bags.map(i=>i.model));if(!quote||!destinations(record).some(d=>d.city===city))return reject('unknown');
  if(record.balance<quote.total)return reject('funds');
  const packed=packBags(record,city,serials),next=sanitizeEconomy({...packed,balance:record.balance-quote.total,weaponDeployment:pruneWeaponDeployment(record.weaponDeployment,packed.weaponInstances)});
  if(!next.away)return reject('invalid-ledger');
@@ -551,7 +552,8 @@ export function crewGunsmith(storage){
  const career=readCareer(storage),active=readRoster(storage)?.active??[];
  return Math.max(50,...active.map(o=>gunsmithFromCareer(operativeCareer(career,o))));
 }
-export const repairShopKnown=(record,shop)=>['crew','nexo'].includes(shop)||!!BROKERS.find(b=>b.id===shop)?.known(record);
+// Abroad there is only what the crew can do on a motel table.
+export const repairShopKnown=(record,shop)=>shop==='crew'||!record?.away&&(shop==='nexo'||!!BROKERS.find(b=>b.id===shop&&!b.local)?.known(record));
 export function maintainEquipmentUnit(storage,serial,expectedCondition,options={}){
  const record=readEconomy(storage);if(!repairShopKnown(record,options.shop??'nexo'))return {accepted:false,reason:'unknown-shop',record};
  const plan=planMaintenance(record,serial,expectedCondition,{...options,gunsmith:crewGunsmith(storage)});

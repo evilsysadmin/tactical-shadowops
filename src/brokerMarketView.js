@@ -1,7 +1,8 @@
 import {assetUrl} from './assetUrl.js';
 import {conditionWanted} from './weaponConditionEffects.js';
 import {tieOf,trustLevel,TRUST_LEVELS,MAX_TRUST} from './brokerTies.js';
-import {BROKERS,brokerOrder,brokerById,brokerWord,brokerOffers,brokerSaleRows} from './brokers.js';
+import {HOME_ZONE,MOTELS,ZONES,localTime,travelQuote} from './travel.js';
+import {BROKERS,HOME_CITY,brokerCities,brokerHere,brokerOrder,brokerById,brokerWord,brokerOffers,brokerSaleRows} from './brokers.js';
 import {openHeists} from './heist.js';
 import {magazineKind} from './magazines.js';
 import {armorGear} from './squadArmor.js';
@@ -15,7 +16,7 @@ const REPLIES=Object.freeze({funds:'No os llega.','sold-out':'Eso ya no está.',
 const root=()=>(import.meta.env?.BASE_URL||'/')+'art/brokers/';
 // The other contacts of the market. Nexo keeps its own counter; the tab strip
 // is the same in both windows, so the crew just walks from one to the other.
-export function createBrokerMarket({nexo,getWallet,getChoices,trade,onChange,openNexo,siteName=()=>null,goToSite=()=>{},doc=document}){
+export function createBrokerMarket({nexo,getWallet,getChoices,trade,onChange,openNexo,siteName=()=>null,goToSite=()=>{},travel=()=>{},doc=document}){
  const make=(tag,className,text)=>{const n=doc.createElement(tag);if(className)n.className=className;if(text!==undefined)n.textContent=text;return n;};
  const button=(text,run)=>{const b=make('button','',text);b.type='button';b.onclick=run;return b;};
  const dialog=make('dialog');dialog.id='broker-market';dialog.setAttribute('aria-labelledby','broker-title');
@@ -32,7 +33,7 @@ export function createBrokerMarket({nexo,getWallet,getChoices,trade,onChange,ope
   const wallet=getWallet();
   target.replaceChildren(...[{id:'nexo',name:'Nexo',trade:'Género de tercera',known:()=>true},...BROKERS].filter(b=>b.known(wallet)).map(b=>{
    const tab=button('',()=>go(b.id));tab.className='broker-tab';tab.dataset.broker=b.id;tab.setAttribute('aria-pressed',String(b.id===active));
-   tab.append(make('strong','',b.name),make('small','',b.trade));return tab;
+   const near=brokerHere(wallet,b.id);if(!near&&b.id==='nexo')tab.disabled=true;tab.toggleAttribute('data-far',!near);tab.append(make('strong','',b.name),make('small','',near?b.trade:'En '+brokerCities(b.id)[0]));return tab;
   }));
  }
  function go(id){status.textContent='';if(id==='nexo'){if(dialog.open)dialog.close();if(!nexo.open)openNexo();return;}
@@ -86,6 +87,16 @@ export function createBrokerMarket({nexo,getWallet,getChoices,trade,onChange,ope
   const trust=make('div','broker-trust'),beads=make('span','broker-beads'),tier=TRUST_LEVELS[level];beads.setAttribute('aria-hidden','true');
   for(let n=0;n<MAX_TRUST;n++){const bead=make('i');bead.dataset.on=String(n<tie.trust);beads.append(bead);}
   trust.append(make('strong','',tier.name),beads,make('small','',tier.factor<1?Math.round((1-tier.factor)*100)+' % menos y género apartado':'Haced tratos para ganaros su confianza'));talk.append(trust);
+  const near=brokerHere(wallet,current);
+  if(!near){
+   const city=brokerCities(current)[0],home=city===HOME_CITY,far=make('section','broker-far');
+   if(!home)far.style.setProperty('--place','url("'+assetUrl('/art/motel/'+MOTELS[city]+'-v1.webp')+'")');
+   far.append(make('strong','',city.toUpperCase()),make('time','',localTime(home?HOME_ZONE:ZONES[city])));
+   // From abroad every road goes through home first.
+   if(wallet.away)far.append(button('Volver a casa · '+Math.min(wallet.balance,travelQuote(wallet.away.city).back)+' CR',()=>travel()));
+   else far.append(button('Viajar aquí · '+travelQuote(city).total+' CR',()=>travel(city)));
+   body.replaceChildren(intro,far);counters=[];return;
+  }
   const note=orderNote(wallet,broker);if(note)intro.append(note);intro.dataset.order=String(!!note);
   const sells=make('section'),offers=brokerOffers(wallet,current),list=make('ul','broker-list');const sellNav=make('nav','broker-pages'),sellHead=make('header','broker-side');sellNav.setAttribute('aria-label','Páginas de lo que vende');sellHead.append(make('h4','','Hoy vende'),sellNav);sells.append(sellHead,list);
   // Identical boxes read as one line with a count; each click takes one.

@@ -199,6 +199,7 @@ import {loadDirectionalAim,directionalAimPose,weaponPoseClass} from './direction
 import {encounterTier,encounterSeed} from './encounterTier.js';
 import {jobSite} from './worldMap.js';
 import {withRegion} from './localGuns.js';
+import {setPoliceForce} from './policeForce.js';
 import {drawCompanyPlate,drawCall} from './companyPlate.js';
 import './companyPlate.css';
 import {mountLoadingCurtains} from './loadingCurtain.js';
@@ -273,6 +274,8 @@ const sideJobAllowed=wallet=>{
 const refreshPreparationCareer=m=>applyPreparationCareer(m,career,{campaignRecord,campaignStage,mercenaryWallet:sideJob?readEconomy(deploymentStorage()):null});
 // Reputation is read when the mission is built; a saved snapshot keeps its own guards.
 const missionEncounter=()=>{let wallet=null;try{wallet=readEconomy(deploymentStorage());}catch{}const local=tier=>campaignStage===null&&!followupId?withRegion(tier,jobSite(sideJob??{scenario:scenario.id})):tier;return {encounterTier:local(encounterTier({scenario:scenario.id,campaignStage,followup:followupId,sideJob,reputation:wallet?.mercenary?.reputation??0})),encounterSeed:encounterSeed(scenario.id,opCode,wallet?.issued??0),civilians:campaignStage===null&&!followupId?siteCivilians(scenario.id,{carrier:sideJob?.intelCarrier===true,seed:encounterSeed(scenario.id,opCode,wallet?.issued??0)}):[]};};
+// The uniforms that answer belong to the town of the job.
+setPoliceForce(jobSite(sideJob??{scenario:scenario.id})?.city);
 // Contacts' tips count on any job at that place, never inside the campaign.
 const missionHeists=wallet=>campaignStage===null&&!followupId?heistsAt(wallet,scenario.id):[];
 const heistMark=g=>{const st=heistStatus(g,squadObservesGuard(sim,g));return st&&brokerById(g.heist.broker).name+' · '+weaponDefinition(g.heist.model).name+' · '+HEIST_LABELS[st];};
@@ -1694,7 +1697,7 @@ facilityInput.oninput=facilityVersion.onchange=()=>{facilityInput.removeAttribut
 
 for(const i of [0,1])el('briefing-'+i).onclick=()=>openDossier(i,'armory');
 function openMarket(mode='trade'){const market=el('fixer-market');if(briefing&&mode==='trade'&&awayCity()){const here=BROKERS.find(b=>b.local&&b.cities.includes(awayCity()));if(here&&!document.querySelector('dialog[open]'))brokerMarket.go(here.id);return;}if(!briefing||market.open||el('operative-dossier').open||el('squad-stock').open)return;clearPreview();loadMarketBackdrop(market);marketView.refresh();stockView.refresh();accessoryMarketView.refresh();renderEconomyBalance();market.showModal();nexoServices.open(mode);brokerMarket.refresh();}
-const brokerMarket=createBrokerMarket({nexo:el('fixer-market'),getWallet:armoryOptions.getWallet,getChoices:armoryOptions.getChoices,trade:(action,broker,id,expected)=>briefing&&sim.canConfigureArmory()?tradeWithBroker(deploymentStorage(),action,broker,id,expected,captureDeployment(sim)):{accepted:false,reason:'deployed'},onChange:()=>{writeDeployment(deploymentStorage(),sim);renderEconomyBalance();sync();},openNexo:()=>openMarket(),travel:city=>{for(const d of document.querySelectorAll('dialog[open]'))d.close();goPlaces(city);},siteName:id=>selectableScenarios.find(s=>s.id===id)?.name??null,goToSite:id=>{if(id!==scenario.id||!freeOperation)void navigateScenario(id);else if(selectingMission)el('open-briefing').click();}});
+const brokerMarket=createBrokerMarket({canTravel:()=>briefing&&selectingMission,nexo:el('fixer-market'),getWallet:armoryOptions.getWallet,getChoices:armoryOptions.getChoices,trade:(action,broker,id,expected)=>briefing&&sim.canConfigureArmory()?tradeWithBroker(deploymentStorage(),action,broker,id,expected,captureDeployment(sim)):{accepted:false,reason:'deployed'},onChange:()=>{writeDeployment(deploymentStorage(),sim);renderEconomyBalance();sync();},openNexo:()=>openMarket(),travel:city=>{for(const d of document.querySelectorAll('dialog[open]'))d.close();goPlaces(city);},siteName:id=>selectableScenarios.find(s=>s.id===id)?.name??null,goToSite:id=>{if(id!==scenario.id||!freeOperation)void navigateScenario(id);else if(selectingMission)el('open-briefing').click();}});
 for(const id of ['open-fixer-market','open-fixer-selection'])el(id).onclick=()=>openMarket();
 el('open-contract-board').onclick=()=>openMarket('contracts');
  // Optional art never gates access to existing operations or service controls.

@@ -11,7 +11,8 @@ const PLACES=Object.freeze({
 });
 // Small change is just down the road: same trip as home, its own name on the map.
 const near=(label,lon,lat)=>Object.freeze({...HOME,label,lon,lat});
-const JOBS=Object.freeze({'odd-papers':near('Badalona',2.25,41.45),'odd-docks':near('Zona Franca',2.13,41.34),'odd-locker':near('L’Hospitalet',2.1,41.36),'odd-stall':near('El Prat',2.09,41.32),'iris-warehouse-rescue':at('Nápoles',14.25,40.85)});
+const JOBS=Object.freeze({'odd-papers':near('Badalona',2.25,41.45),'odd-docks':near('Zona Franca',2.13,41.34),'odd-locker':near('L’Hospitalet',2.1,41.36),'odd-stall':near('El Prat',2.09,41.32),'iris-warehouse-rescue':at('Nápoles',14.25,40.85),'cipher-lab-audit':at('Nápoles',14.25,40.85),
+ 'mantis-brute-mall':HOME,'mantis-bank-ledger':HOME,'iris-consulate-archive':at('Marsella',5.37,43.3)});
 export const jobSite=job=>(job&&(JOBS[job.id]??PLACES[job.scenario]))??null;
 // While all the work is within a night's drive the table shows Europe alone.
 // With something further away it takes two sheets: the world, and home drawn

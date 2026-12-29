@@ -5,7 +5,7 @@ import {visibleWeaponMarking} from './equipmentMarkings.js';
 import {ownedAppearanceSeed} from './lootAppearance.js';
 import {rackVisualIdentity,mountRackDisplayArt} from './rackWeaponArt.js';
 import {normalizeArmor,armorGear} from './squadArmor.js';
-import {bladeDefinition,normalizeBlades} from './blades.js';
+import {bladeDefinition,bladeStats,normalizeBlades} from './blades.js';
 import {armorPicture} from './armorPicker.js';
 // What each operative takes along, pocket by pocket. A weapon or vest pocket
 // opens a tray with everything the warehouse can put in it.
@@ -15,7 +15,7 @@ export function kitBelts(agents,wallet,assignments,names){
  const units=new Map((wallet?.weaponInstances?.items??[]).map(u=>[u.serial,u])),vests=normalizeArmor(wallet?.armor).items,blades=normalizeBlades(wallet?.blades).items;
  const holder=serial=>agents.findIndex(a=>['primary','secondary'].some(key=>assignments?.[a.name]?.[key]===serial));
  const weapons=[...units.values()].map(unit=>({serial:unit.serial,unit,name:weaponName(unit),state:weaponState(unit),seat:holder(unit.serial)}));
- return {weapons,blades:blades.map(b=>({id:b.id,kind:b.kind,name:bladeDefinition(b.kind).name,state:bladeDefinition(b.kind).note,seat:b.seat??-1})),vests:vests.map(v=>({id:v.id,kind:v.kind,name:armorGear(v.kind).name,state:v.condition+' %',seat:v.seat??-1})),
+ return {weapons,blades:blades.map(b=>({id:b.id,kind:b.kind,name:bladeDefinition(b.kind).name,state:bladeStats(b.kind),seat:b.seat??-1})),vests:vests.map(v=>({id:v.id,kind:v.kind,name:armorGear(v.kind).name,state:v.condition+' %',seat:v.seat??-1})),
   belts:agents.map((a,seat)=>({seat,name:names[seat],
    primary:weapons.find(w=>w.serial===assignments?.[a.name]?.primary)??null,secondary:weapons.find(w=>w.serial===assignments?.[a.name]?.secondary)??null,
    vest:vests.find(v=>v.seat===seat)?.id??null,blade:blades.find(b=>b.seat===seat)?.id??null,supplies:[['medkit','Botiquín',a.loadout.medkits??0],['smoke','Humo',a.smokes??0],['lure','Señuelo',a.lures??0]]}))};

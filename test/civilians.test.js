@@ -111,5 +111,5 @@ test('a search hands over the lot: phone, keys and a knife that makes blows hurt
  const back=make(list),snap=JSON.parse(JSON.stringify(sim.snapshot()));assert.equal(back.restore(snap),true);assert.equal(back.state.agents[0].blade,'navaja');assert.equal(pocketedCash(back.state),10);
  const other=make([{role:'office-worker',points:[[8,3]]}]);assert.equal(other.restore(snap),true);
  snap.state.civilians[0].extras=['ak47'];assert.equal(make(list).restore(snap),false);
- const bare=brawlOdds({},g),armed=brawlOdds({knife:true},g);assert.ok(armed.low>bare.low&&armed.high>bare.high);assert.equal(armed.chance,bare.chance);assert.match(brawlText(armed),/navaja/);
+ const bare=brawlOdds({},g),armed=brawlOdds({knife:true},g);assert.ok(armed.low>bare.low&&armed.high>bare.high);assert.ok(armed.chance>bare.chance,'a light blade is quick');assert.match(brawlText(armed),/navaja/);
 });

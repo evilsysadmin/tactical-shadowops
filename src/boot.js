@@ -12,6 +12,7 @@ import './orderCard.css';
 import './hubGear.css';
 import {mountHubGear} from './hubGear.js';
 import {mountReleaseNotice} from './releaseNotice.js';
+import {forgetPlaying} from './mainMenu.js';
 import {mountMobilePresentation} from './mobilePresentation.js';
 import {configureGameStorage} from './accountStorage.js';
 import {createSessionClient,sessionErrorCode,sessionRetryDelay,transientSessionError,retryInitialSession,retryUnauthorizedRenewal,STAGING_HOST,ISSUER} from './stagingSession.js';
@@ -29,6 +30,8 @@ function recordDiagnostic(reason){
  if(detail)detail.textContent='Diagnóstico: '+reason;
 }
 function blocked(reason='session-unclassified'){
+ // An ended session is a fresh arrival next time.
+ forgetPlaying(sessionStorage);
  if(accessBlocked)return;
  accessBlocked=true;
  document.documentElement.dataset.sessionCheck='blocked';

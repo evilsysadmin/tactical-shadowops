@@ -19,6 +19,9 @@ export function enemyGameDamage(guard){
 // to close in, a submachine gun reaches further. Unarmed or legacy guards
 // keep the previous 5 tiles.
 export const ENEMY_DEFAULT_RANGE=5;
+// That figure is the best distance, not a wall: in turns people keep shooting
+// further out, worse and weaker with every tile (see shotModel.js).
+export const LONG_SHOT=4;
 export function enemyEffectiveRange(guard){
  const range=enemyWeaponModel(guard)?.range;
  return Number.isFinite(range)&&range>0?Math.max(.5,range+traitEffects(guard.weaponTraits??[]).range):ENEMY_DEFAULT_RANGE;

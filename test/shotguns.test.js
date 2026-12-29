@@ -49,3 +49,8 @@ test('both shotguns can actually be found: on a shelf or on a biker',()=>{
  const carried=new Set();for(let seed=1;seed<40;seed++)carried.add(createEnemyProfile(0,{tier:'bikers',seed}).inventory.equipment[0].id);
  assert.ok(carried.has('zabala-12'));
 });
+
+test('pellets lose a quarter of their damage every tile past the best distance; bullets a tenth every two',()=>{
+ const at=(over,scatter)=>shotProfile({distance:3+over,optimal:3,handling:50,skill:50,scatter}).damageMultiplier;
+ assert.equal(at(1,true),.75);assert.equal(at(2,true),.5);assert.equal(at(2,false),.9);assert.equal(at(4,false),.8);
+});

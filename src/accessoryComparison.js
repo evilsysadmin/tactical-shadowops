@@ -4,7 +4,7 @@ import {accessorySlotStats} from './accessoryLoadout.js';
 export function accessoryComparison(slot,plan){
  const current=accessorySlotStats(slot),next=plan?.ok?plan.stats:null;
  if(!current||!next)return [];
- return [['Daño base','damage',''],['Alcance base','range',' cas.'],['Capacidad','capacity','']].flatMap(([label,key,unit])=>{
+ return [['Daño base','damage',''],['Alcance óptimo','range',' cas.'],['Capacidad','capacity','']].flatMap(([label,key,unit])=>{
   const before=Number(current[key].toFixed(2)),after=Number(next[key].toFixed(2));
   return before===after?[]:[{label,before,after,unit}];
  });

@@ -101,7 +101,7 @@ test('the deployed copy carries its traits into the field card snapshot',()=>{
 import {inventorySlotStats} from '../src/inventorySlotStats.js';
 test('field slot stats include the unit traits',()=>{
  const rows=Object.fromEntries(inventorySlotStats({weapon:'kyonshang',magazine:7,reserve:0,traits:['tuned-trigger','worn-barrel']}).map(r=>[r.label,r]));
- assert.equal(rows['Daño base'].delta,1);assert.equal(rows['Alcance base'].delta,-.5);
+ assert.equal(rows['Daño base'].delta,1);assert.equal(rows['Alcance óptimo'].delta,-.5);
  const loot=Object.fromEntries(inventorySlotStats({weapon:'kyonshang',magazine:0,reserve:0,traits:['tuned-trigger'],lootWeapon:{guard:0,id:'kyonshang',original:{}},identified:true}).map(r=>[r.label,r]));
  assert.ok(!loot['Daño base']||loot['Daño base'].delta===0);
 });

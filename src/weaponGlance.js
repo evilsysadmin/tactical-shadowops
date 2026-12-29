@@ -12,7 +12,7 @@ export function glanceRows(unit,held=null,wallet=null){
  const add=(id,label,text,value,base)=>rows.push({id,label,text,...(other&&value!==undefined&&base!==undefined&&num(value)!==num(base)?{better:value>base,by:num(Math.abs(value-base))}:{})});
  if(own){const hit=wornDamage(own.damage,own.condition,unit.model);add('damage','Daño',num(hit),hit,other&&wornDamage(other.damage,other.condition,held.model));}
  else rows.push({id:'damage',label:'Daño',text:'?'});
- add('range','Alcance',num(seen.range)+' cas.',seen.range,other?.range);
+ add('range','Alcance óptimo',num(seen.range)+' cas.',seen.range,other?.range);
  add('capacity',takesMagazines(unit.model)?'Cargador':'Cartuchos',seen.capacity+' balas',seen.capacity,other?.capacity);
  if(own)add('handling','Manejo',String(own.handling),own.handling,other?.handling);
  if(own)add('recoil','Retroceso',String(own.recoil),-own.recoil,other&&-other.recoil);

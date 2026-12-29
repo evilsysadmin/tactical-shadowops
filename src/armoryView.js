@@ -165,10 +165,10 @@ export function createArmoryView({getSim,getIndex,onChange,getWallet,buy,sell,bu
    const title=document.createElement('div');title.append(name,identityLine);
    const ownership=document.createElement('small');ownership.className='fixer-item-ownership';ownership.textContent=(market?salePlan.reason==='equipped':equipped===w.id)?'ASIGNADA':owned?'EN PROPIEDAD':'';head.append(kind,title,ownership);
    const quick=document.createElement('div');quick.className='fixer-item-metrics';
-   for(const [label,value] of [['Daño',w.damage],['Alcance',w.range+' cas.'],['Cargador',w.capacity]]){
+   for(const [label,value] of [['Daño',w.damage],['Alcance óptimo',w.range+' cas.'],['Cargador',w.capacity]]){
     const metric=document.createElement('span'),caption=document.createElement('small'),number=document.createElement('b');caption.textContent=label;number.textContent=masked?'???':value;metric.append(caption,number);
     // Difference with the weapon now in the slot, where it helps to choose.
-    if(!market&&!masked&&reference&&equipped!==w.id){const now={Daño:reference.damage,Alcance:reference.range,Cargador:reference.capacity}[label],was={Daño:w.damage,Alcance:w.range,Cargador:w.capacity}[label],delta=Number((was-now).toFixed(2));if(delta){const mark=document.createElement('em');mark.dataset.direction=delta>0?'up':'down';mark.textContent=(delta>0?'+':'−')+Math.abs(delta);metric.append(mark);}}
+    if(!market&&!masked&&reference&&equipped!==w.id){const now={Daño:reference.damage,'Alcance óptimo':reference.range,Cargador:reference.capacity}[label],was={Daño:w.damage,'Alcance óptimo':w.range,Cargador:w.capacity}[label],delta=Number((was-now).toFixed(2));if(delta){const mark=document.createElement('em');mark.dataset.direction=delta>0?'up':'down';mark.textContent=(delta>0?'+':'−')+Math.abs(delta);metric.append(mark);}}
     quick.append(metric);
    }
    const details=!market&&!masked?document.createElement('details'):null;if(details){details.className='fixer-item-details';const summary=document.createElement('summary');summary.textContent='Comparar estadísticas';details.append(summary,statsLabel,stats,modes);}

@@ -47,7 +47,7 @@ export function brokerWord(broker,offer){
  const weapon=weaponDefinition(offer?.model);if(!broker||!weapon)return null;
  const n=offer.condition;
  return broker.blind?{damage:weapon.damage,state:n<50?'«Baqueteada, pero dispara.»':n<65?'«Tiene kilómetros. Como yo.»':n<75?'«Decente. De lo mejorcito que me queda.»':'«Esta está muy bien. Palabra.»',facts:'Sin garantía: habrá que analizarla'}
-  :{damage:weapon.damage,state:weaponConditionLabel(n),facts:'Cargador '+weapon.capacity+' · Alcance '+String(weapon.range).replace('.',',')};
+  :{damage:weapon.damage,state:weaponConditionLabel(n),facts:'Cargador '+weapon.capacity+' · Alcance óptimo '+String(weapon.range).replace('.',',')};
 }
 export const brokerById=id=>BROKERS.find(b=>b.id===id)??null;
 export const brokerKnown=(wallet,id)=>brokerById(id)?.known(wallet)===true;

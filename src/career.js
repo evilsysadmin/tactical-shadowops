@@ -3,6 +3,7 @@ import {normalizeCompanions,recordSharedOperation} from './companionHistory.js';
 import {serviceIdentity} from './operativeIdentity.js';
 import {canonicalDifficulty,difficultyModifiers,modifierLabel} from './difficultyModifiers.js';
 import {SKILLS,skillsFromTotals,maxHealth,strengthFromCareer,speedFromCareer,meleeFromCareer,talkFromCareer,smuggleFromCareer,attributeTraining,attributeUpgradeQuote} from './skills.js';
+import {traitById,validTraitChoice} from './traits.js';
 import {perksForRank,apMaxFor,perkById} from './perks.js';
 // Persistent operative service records. Experience is earned only from
 // committed mission outcomes (missionReport + per-operative record); it is a
@@ -93,6 +94,7 @@ function sanitize(entry){
  out.withdrawalCasualties=Math.min(out.withdrawals,Math.max(out.withdrawalCasualties,withdrawals.filter(e=>e.casualty===true).length));
  out.difficultyRecords=cleanDifficultyRecords(entry?.difficultyRecords);
  const companions=normalizeCompanions(entry?.companions);if(companions.length)out.companions=companions;
+ if(traitById(entry?.trait))out.trait=entry.trait;
  const training=attributeTraining({...entry,xp:out.xp});if(training.spent)out.attributeTraining=training;
  return out;
 }
@@ -156,6 +158,13 @@ export function readCareer(storage){
 }
 export function writeCareer(storage,career){
  try{storage.setItem(CAREER_KEY,JSON.stringify({version:1,operatives:career}));return true;}catch{return false;}
+}
+// Only two people with nothing behind them can still say who they were.
+export function startWithTraits(storage,choice){
+ const career=readCareer(storage);
+ if(!validTraitChoice(choice)||Object.keys(choice).some(id=>career[id]&&(operativeCareer(career,id).missions||career[id].trait)))return {accepted:false,career};
+ const next={...career};for(const [id,trait] of Object.entries(choice))next[id]={...(career[id]??emptyCareer()),trait};
+ return writeCareer(storage,next)?{accepted:true,career:next}:{accepted:false,career};
 }
 export function operativeCareer(career,operative){const id=serviceIdentity(operative);return sanitize(id&&career&&Object.hasOwn(career,id)?career[id]:null);}
 // Apply lifetime skills to a freshly created mission (before any action).

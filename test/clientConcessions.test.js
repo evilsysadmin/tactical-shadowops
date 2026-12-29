@@ -51,5 +51,5 @@ test('legacy history, Helix restrictions and debt remain authoritative',()=>{
  assert.equal(clientConcessionStatus(w,'Mantis').reason,'narrative');
  assert.equal(advanceQuote(w,'rook-warehouse'),null);
  assert.equal(sideJobQuote(w,'mantis-helix','negotiated'),null);
- assert.equal(sideJobQuote(w,'mantis-helix').fee,480);
+ assert.equal(sideJobQuote(w,'mantis-helix').fee,550);
 });

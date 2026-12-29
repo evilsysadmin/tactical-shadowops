@@ -14,13 +14,13 @@ export function renderRoundChips(line,{dry,rows}){
  line.dataset.dry=String(dry.length>0);line.dataset.short=String(rows.some(r=>r.loaded<r.needed));line.replaceChildren(...parts);
 }
 export function renderFunds(line,balance,extra=''){
- const text='Fondos de la escuadra: '+balance+' CR'+extra;if(line.dataset.text===text&&line.childNodes.length)return;line.dataset.text=text;
- line.replaceChildren(make(line.ownerDocument,'span','funds-label','Fondos de la escuadra: '),make(line.ownerDocument,'b','',balance+' CR'),extra);
+ const text='Fondos de la escuadra: '+balance+' €'+extra;if(line.dataset.text===text&&line.childNodes.length)return;line.dataset.text=text;
+ line.replaceChildren(make(line.ownerDocument,'span','funds-label','Fondos de la escuadra: '),make(line.ownerDocument,'b','',balance+' €'),extra);
 }
 export function renderJobNote(note,{client,title,fee,brief,terms=[]}){
  const doc=note.ownerDocument,stamp=JSON.stringify([client,title,fee,brief,terms]);note.dataset.note='job';if(note.dataset.stamp===stamp&&note.querySelector('.job-note'))return;note.dataset.stamp=stamp;
  const tag=make(doc,'button','job-note-tag'),sheet=make(doc,'div','job-note');tag.type='button';tag.setAttribute('aria-expanded','false');
- tag.append(createClientPortrait(client,doc),make(doc,'strong','',client+' · '+title),make(doc,'b','',fee+' CR'));
+ tag.append(createClientPortrait(client,doc),make(doc,'strong','',client+' · '+title),make(doc,'b','',fee+' €'));
  tag.onclick=()=>tag.setAttribute('aria-expanded',String(tag.getAttribute('aria-expanded')!=='true'));tag.onblur=()=>tag.setAttribute('aria-expanded','false');
  sheet.append(make(doc,'p','','«'+brief+'»'),...terms.map(t=>make(doc,'p','job-note-terms',t)));note.replaceChildren(tag,sheet);
 }

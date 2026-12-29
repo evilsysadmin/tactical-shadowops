@@ -30,15 +30,15 @@ test('focus falls back after selling the last visible reserved unit',()=>{
  assert.ok(events.every(x=>x[1].preventScroll));
 });
 test('an unaffordable offer names the missing credits on its button',()=>{
- assert.equal(supplyBuyLabel({buyReason:'funds',shortfall:50,vendor:1}),'Faltan 50 CR');
+ assert.equal(supplyBuyLabel({buyReason:'funds',shortfall:50,vendor:1}),'Faltan 50 €');
  assert.equal(supplyBuyLabel({buyReason:'funds',shortfall:null,vendor:1}),'Comprar');
  assert.equal(supplyBuyLabel({buyReason:'reputation',shortfall:50}),'Reservado');
- assert.equal(shortfallLabel(1),'Faltan 1 CR');
+ assert.equal(shortfallLabel(1),'Faltan 1 €');
 });
 test('weapon shortfall comes from the same plan that blocks the purchase',()=>{
  const poor=equipmentUnitTradePlan({balance:100},'weapons','glock17','buy');
  assert.equal(poor.reason,'funds');
- assert.equal(shortfallLabel(marketCreditShortfall(poor)),'Faltan '+(poor.price-100)+' CR');
+ assert.equal(shortfallLabel(marketCreditShortfall(poor)),'Faltan '+(poor.price-100)+' €');
  const rich=equipmentUnitTradePlan({balance:100000},'weapons','glock17','buy');
  assert.equal(marketCreditShortfall(rich),null);
 });

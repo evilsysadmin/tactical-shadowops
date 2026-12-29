@@ -27,7 +27,7 @@ const launchOf=async target=>new URLSearchParams(await target.evaluate(()=>docum
 // counter is checked against the saved wallet instead of a fixed figure.
 async function assertMarketBalance(target){
  const balance=await target.evaluate(()=>JSON.parse(localStorage.getItem('tactical-shadowops:economy:v1')).balance);
- assert.ok(Number.isSafeInteger(balance)&&balance>=0);assert.match(await target.locator('#market-status').textContent(),new RegExp('(?:^|\\D)'+balance+' CR'));
+ assert.ok(Number.isSafeInteger(balance)&&balance>=0);assert.match(await target.locator('#market-status').textContent(),new RegExp('(?:^|\\D)'+balance+' €'));
 }
 async function waitForLaunch(target,predicate,timeout=60000){
  const end=Date.now()+timeout;
@@ -208,6 +208,12 @@ try{
 
  }
  await page.locator('#main-menu [data-menu-action="continue"]').click();
+ // Nobody starts without a past: one card each, the good with the bad.
+ await page.locator('#trait-picker').waitFor();assert.ok(await page.locator('[data-traits-done]').isDisabled());
+ assert.ok(await page.locator('.trait-card').evaluateAll(n=>n.length===10&&n.every(c=>c.querySelector('.trait-pro').textContent&&c.querySelector('.trait-con').textContent)));
+ assert.ok(await page.locator('#trait-picker').evaluate(d=>d.scrollHeight<=d.clientHeight+1),'the pasts fit without scrolling');
+ await page.locator('[data-trait=lynx]').click();await page.locator('[data-trait=tough]').click();await page.locator('[data-traits-done]').click();
+ assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('tactical-shadowops:career:v1')).operatives.Echo.trait),'tough');
  assert.equal(await page.locator('#main-menu').count(),0,'continuing removes the title screen');
  // The rest of this page's reloads exercise the game, not the title screen.
  await page.evaluate(()=>sessionStorage.setItem('tactical-shadowops.main-menu.v1','seen'));
@@ -267,20 +273,19 @@ try{
   await page.setViewportSize({width,height});
   const layout=await page.evaluate(()=>{
    const rect=id=>document.getElementById(id).getBoundingClientRect();
-   const story=rect('story-dossier'),jobs=rect('open-contract-board'),cta=rect('campaign-start');
-   return {storyLeft:story.left,storyRight:story.right,ctaBottom:cta.bottom,jobsBottom:jobs.bottom,width:innerWidth,height:innerHeight,scrollWidth:document.documentElement.scrollWidth};
+   const story=rect('story-dossier'),jobs=rect('open-contract-board');
+   return {storyLeft:story.left,storyRight:story.right,storyBottom:story.bottom,jobsBottom:jobs.bottom,width:innerWidth,height:innerHeight,scrollWidth:document.documentElement.scrollWidth};
   });
   assert.ok(layout.storyLeft>=0&&layout.storyRight<=width,'the plot fits across');
-  assert.ok(layout.ctaBottom<=height&&layout.jobsBottom<=height,'story and the way to the map in viewport '+JSON.stringify(layout));
+  assert.ok(layout.storyBottom<=height&&layout.jobsBottom<=height,'the radio in viewport '+JSON.stringify(layout));
   assert.ok(layout.scrollWidth<=width,'headquarters fits viewport');
   assert.ok(await page.locator('#open-briefing').isHidden(),'sandbox action hidden until requested');
-  assert.equal(await page.locator('#hub-chapter-progress [aria-current=step]').count(),1);
-  assert.match(await page.locator('#hub-chapter').textContent(),/CAPÍTULO 01/);
+  assert.ok(await page.locator('#campaign-start').isHidden());assert.doesNotMatch(await page.locator('#mission-selection').innerText(),/Helix|Black Ledger|Requiere/i,'nothing announces a plot nobody has offered');
  }
  for(const [width,height] of [[360,800],[390,844],[430,932]]){
   await page.setViewportSize({width,height});
   assert.ok(await page.locator('#story-dossier').isVisible());
-  assert.ok(await page.locator('#campaign-start').isVisible());
+  assert.ok(await page.locator('#campaign-start').isHidden());
   assert.ok(await page.locator('#open-briefing').isHidden());
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'mobile headquarters fits viewport');
   assert.ok(await page.locator('#hub-contracts').evaluate(e=>e.getBoundingClientRect().top>=document.querySelector('#story-dossier').getBoundingClientRect().bottom),'mobile story precedes jobs');
@@ -600,12 +605,12 @@ try{
  const equipFrom=async(model,slot)=>{await (await shelfItem(model)).click();const place=page.locator('.pack-slot[data-slot="'+slot+'"]');assert.equal(await place.getAttribute('data-fits'),'true');await place.click();assert.equal(await place.getAttribute('data-item-model'),model);};
  const visitMarket=async(index,fn)=>{if(index!==null)await page.getByRole('button',{name:'Cerrar ficha'}).click();await prepare(page);await page.locator('#open-fixer-market').click();assert.ok(await page.locator('#fixer-market').isVisible());assert.ok(await page.locator('#operative-dossier').isHidden());assert.equal(await page.locator('#market-list [data-weapon]').count(),0);await fn();await page.getByRole('button',{name:'Cerrar mercado'}).click();assert.ok(await page.locator('#fixer-market').isHidden());if(index!==null)await page.locator('#briefing-'+index).click();};
  await page.locator('#dossier-tab-armory').click();assert.ok(await page.locator('#dossier-armory').isVisible());assert.ok(await page.locator('#armory-list').isHidden());assert.equal(await page.locator('.pack-slot[data-slot="primary"]').getAttribute('data-item-model'),'kyonshang');assert.equal(await page.locator('#loadout-board [data-trade]').count(),0);assert.ok(await page.locator('#fixer-market').isHidden());
- await visitMarket(0,async()=>{assert.equal(await page.locator('#market-list .armory-item').count(),1,'one worn Makarov, and no 9 × 19 mm, for a nobody');assert.doesNotMatch(await page.locator('#market-list').textContent(),/no lo vende|agotado/i);await page.locator('[data-market-side="owned"]').click();assert.ok(await page.locator('#market-list [data-sell-unit="kyonshang"]').isVisible(),'selling shows what the crew owns');assert.equal(await page.locator('#market-list [data-buy-unit]').count(),0);await page.locator('[data-market-side="all"]').click();assert.equal(await page.locator('#market-list .armory-item:visible').count(),1);assert.equal(await page.locator('#market-list .nexo-showcase-nav').count(),0);assert.equal(await page.locator('[data-market-category="pistols"]').getAttribute('aria-pressed'),'true');assert.ok(await page.locator('.fixer-terminal').isVisible());assert.equal(await page.locator('#fixer-funds').textContent(),'100 CR');assert.equal(await page.locator('#market-list [data-trade]:enabled').count(),0);assert.equal(await page.locator('#market-list [data-market-price="glock17"]').count(),0,'no Glock for a nobody');assert.equal(await page.locator('#market-list [data-market-price="service"]').count(),0);assert.equal(await page.locator('#market-list [data-market-price="sidearm"]').count(),0);assert.doesNotMatch(await page.locator('#market-list').textContent(),/Te faltan/);if(await page.locator('#market-filter').isHidden())await page.locator('.nexo-filters-toggle').click();await page.locator('#market-filter').selectOption('affordable');assert.equal(await page.locator('#market-list .armory-item').count(),0);
+ await visitMarket(0,async()=>{assert.equal(await page.locator('#market-list .armory-item').count(),1,'one worn Makarov, and no 9 × 19 mm, for a nobody');assert.doesNotMatch(await page.locator('#market-list').textContent(),/no lo vende|agotado/i);await page.locator('[data-market-side="owned"]').click();assert.ok(await page.locator('#market-list [data-sell-unit="kyonshang"]').isVisible(),'selling shows what the crew owns');assert.equal(await page.locator('#market-list [data-buy-unit]').count(),0);await page.locator('[data-market-side="all"]').click();assert.equal(await page.locator('#market-list .armory-item:visible').count(),1);assert.equal(await page.locator('#market-list .nexo-showcase-nav').count(),0);assert.equal(await page.locator('[data-market-category="pistols"]').getAttribute('aria-pressed'),'true');assert.ok(await page.locator('.fixer-terminal').isVisible());assert.equal(await page.locator('#fixer-funds').textContent(),'100 €');assert.equal(await page.locator('#market-list [data-trade]:enabled').count(),0);assert.equal(await page.locator('#market-list [data-market-price="glock17"]').count(),0,'no Glock for a nobody');assert.equal(await page.locator('#market-list [data-market-price="service"]').count(),0);assert.equal(await page.locator('#market-list [data-market-price="sidearm"]').count(),0);assert.doesNotMatch(await page.locator('#market-list').textContent(),/Te faltan/);if(await page.locator('#market-filter').isHidden())await page.locator('.nexo-filters-toggle').click();await page.locator('#market-filter').selectOption('affordable');assert.equal(await page.locator('#market-list .armory-item').count(),0);
  // Fund only this transaction fixture after verifying the genuine starting balance.
  // Exactly today's price of the two guns bought below, so the funds run out.
  const nexoFunds=nexoUsedUnit({settled:0},'mp5').price+nexoUsedUnit({settled:0},'p226').price;
  await page.evaluate(funds=>{const key='tactical-shadowops:economy:v1',wallet=JSON.parse(localStorage.getItem(key));if(!wallet||wallet.version!==1)throw Error('Missing initialized wallet');const fullNexoFixture={weapons:Object.fromEntries(['service','sidearm','glock17','p226','usp','mp5','uzi','p90','mp7'].map(id=>[id,3])),accessories:{suppressor:3,optic:3,'extended-mag':3},ammo:{'9mm-surplus':8,'9mm-standard':8,'9mm-premium':8}};localStorage.setItem(key,JSON.stringify({...wallet,balance:funds,ammoStock:{...wallet.ammoStock,'9mm-standard':200},vendorStock:fullNexoFixture,nexoReputation:{version:1,wins:0,recent:[],legacy:true}}));},nexoFunds);
- await page.locator('#market-filter').selectOption('all');assert.equal(await page.locator('#fixer-funds').textContent(),nexoFunds+' CR');await page.locator('#market-filter').selectOption('owned');assert.equal(await page.locator('#market-list .armory-item').count(),1);await page.locator('[data-market-category="smgs"]').click();assert.equal(await page.locator('#market-list .armory-item').count(),0);assert.match(await page.locator('#market-list').textContent(),/No tienes nada de esto/);await page.locator('#market-filter').selectOption('affordable');assert.equal(await page.locator('#market-list .armory-item').count(),4);await page.locator('[data-market-category="pistols"]').click();assert.equal(await page.locator('#market-list .armory-item').count(),5);await page.locator('#market-filter').selectOption('all');assert.equal(await page.locator('#market-list .nexo-stat-overlay dd').count(),35);assert.equal(await page.locator('#market-list meter').count(),0);await page.locator('[data-market-category="smgs"]').click();await selectMarketItem('mp5');await page.locator('#market-list [data-trade="mp5"]').click();await assertMarketBalance(page);assert.equal(await page.evaluate(()=>document.activeElement?.dataset.sellUnit),'mp5','focus moves to the remaining enabled transaction');});
+ await page.locator('#market-filter').selectOption('all');assert.equal(await page.locator('#fixer-funds').textContent(),nexoFunds+' €');await page.locator('#market-filter').selectOption('owned');assert.equal(await page.locator('#market-list .armory-item').count(),1);await page.locator('[data-market-category="smgs"]').click();assert.equal(await page.locator('#market-list .armory-item').count(),0);assert.match(await page.locator('#market-list').textContent(),/No tienes nada de esto/);await page.locator('#market-filter').selectOption('affordable');assert.equal(await page.locator('#market-list .armory-item').count(),4);await page.locator('[data-market-category="pistols"]').click();assert.equal(await page.locator('#market-list .armory-item').count(),5);await page.locator('#market-filter').selectOption('all');assert.equal(await page.locator('#market-list .nexo-stat-overlay dd').count(),35);assert.equal(await page.locator('#market-list meter').count(),0);await page.locator('[data-market-category="smgs"]').click();await selectMarketItem('mp5');await page.locator('#market-list [data-trade="mp5"]').click();await assertMarketBalance(page);assert.equal(await page.evaluate(()=>document.activeElement?.dataset.sellUnit),'mp5','focus moves to the remaining enabled transaction');});
  await page.getByRole('button',{name:'Cerrar ficha'}).click();await prepare(page);await page.locator('#open-stock-briefing').click();await page.locator('.depot-list-toggle').click();assert.ok(await page.locator('#stock-list [data-stock-item="mp5"]').isVisible());assert.equal(await page.locator('#stock-list [data-stock-item="mp5"]').count(),1);assert.ok(await page.locator('#operative-dossier').isHidden());await page.getByRole('button',{name:'Cerrar almacén'}).click();await prepare(page);await page.locator('#briefing-0').click();
  await (await shelfItem('mp5')).click();assert.equal(await page.locator('.pack-slot[data-slot="secondary"]').getAttribute('data-fits'),'false','a long gun does not hang from the hip');await page.keyboard.press('Escape');assert.ok(await page.locator('#operative-dossier').isVisible(),'Escape first lets go of the item');await equipFrom('mp5','primary');await page.locator('#dossier-tab-inventory').click();assert.equal(await page.locator('#dossier-weapon').textContent(),'HK MP5');assert.ok((await page.locator('#dossier-secondary').textContent()).includes('Raven Arms MP-25'));
  await visitMarket(0,async()=>{assert.ok(await page.locator('#market-list [data-trade="mp5"]').isDisabled());assert.ok(await page.locator('#market-list [data-buy-unit="mp5"]').isDisabled());assert.ok(await page.locator('#market-list [data-sell-unit="mp5"]').isDisabled());await page.locator('[data-market-category="pistols"]').click();await selectMarketItem('p226');await page.locator('#market-list [data-trade="p226"]').click();await assertMarketBalance(page);});
@@ -1496,7 +1501,7 @@ try{
  assert.equal(await page.evaluate(()=>localStorage.getItem('tactical-shadowops.mission.v1')),null);
  // A squad without renown cannot pick a corporate site for a free operation.
  assert.equal(await page.locator('#select-lab').isDisabled(),true,'corporate sites wait for street reputation');
- assert.match(await page.locator('#select-lab').getAttribute('title'),/reputación \d+\/15/);
+ assert.ok(await page.locator('#select-lab').isHidden(),'and nothing on the board gives them away');
  for(const id of ['#select-new-lab','#select-new-datacenter'])assert.equal(await page.locator(id).isDisabled(),true,id+' waits for street reputation');
  assert.equal(await page.locator('#select-new-warehouse').isDisabled(),false,'underworld sites stay open');
  const economyKey='tactical-shadowops:economy:v1';
@@ -1549,6 +1554,14 @@ try{
  await page.evaluate(()=>{const key='tactical-shadowops:economy:v1',wallet=JSON.parse(localStorage.getItem(key)||'null')??{version:1,starterWalletRepaired:true,balance:100,issued:0,settled:0};wallet.mercenary={...(wallet.mercenary??{}),reputation:Math.max(15,wallet.mercenary?.reputation??0)};localStorage.setItem(key,JSON.stringify(wallet));});
  await freshReload();await page.locator('#mission-selection').waitFor({state:'visible',timeout:30000});
  await page.locator('#hub-open-comms').click();
+ // Now there is a name on the other end, and a way in at every size.
+ {const before=page.viewportSize();
+  for(const [width,height] of [[1728,850],[1366,768],[1024,640],[360,800],[390,844],[430,932]]){
+   await page.setViewportSize({width,height});assert.ok(await page.locator('#campaign-start').isVisible());
+   if(width>=1024)assert.ok(await page.locator('#campaign-start').evaluate(e=>e.getBoundingClientRect().bottom<=innerHeight),'the way in fits '+width);
+   assert.equal(await page.locator('#hub-chapter-progress [aria-current=step]').count(),1);assert.match(await page.locator('#hub-chapter').textContent(),/CAPÍTULO 01/);
+  }
+  await page.setViewportSize(before);}
  await page.locator('#campaign-start').click();
  await waitForLaunch(page,u=>u.searchParams.get('campaign')==='black-ledger'&&u.searchParams.get('stage')==='0'&&u.searchParams.get('scenario')==='lab-v1');
  await page.locator('#mission-briefing').waitFor({state:'visible',timeout:60000});assert.match(await page.locator('#briefing-campaign').textContent(),/Etapa 1\/3/);
@@ -1759,7 +1772,7 @@ try{
   marketArtAvailable=true;
   await stockPage.locator('#open-fixer-selection').click();
   await stockPage.waitForFunction(()=>document.querySelector('#fixer-market').dataset.artState==='ready');
-  assert.equal(await stockPage.locator('#fixer-funds').textContent(),'100 CR');
+  assert.equal(await stockPage.locator('#fixer-funds').textContent(),'100 €');
   assert.equal(await stockPage.locator('#market-status').textContent(),'');
   assert.equal(await stockPage.locator('#market-status').evaluate(node=>node.getBoundingClientRect().height),0,'no duplicate balance row before a trade');
   const firstOffer=stockPage.locator('#market-list [data-market-weapon]:visible').first();
@@ -1880,10 +1893,10 @@ try{
   assert.ok(await stockPage.locator('[data-stock-sell="9mm-premium"]').isVisible(),'loose rounds are listed, though he takes full boxes');
   await stockPage.locator('[data-market-side="all"]').click();
   const jammerOffer=stockPage.locator('[data-stock-offer="jammer"]');
-  assert.match(await jammerOffer.locator('[data-market-price="jammer"]').textContent(),/60 CR/);
+  assert.match(await jammerOffer.locator('[data-market-price="jammer"]').textContent(),/60 €/);
   assert.equal(await jammerOffer.locator('#jammer-buy').textContent(),'Comprar');
-  assert.match(await jammerOffer.locator('#jammer-buy').getAttribute('aria-label'),/60 CR/);
-  assert.doesNotMatch(await jammerOffer.locator('.market-vendor-stock').textContent(),/CR/);
+  assert.match(await jammerOffer.locator('#jammer-buy').getAttribute('aria-label'),/60 €/);
+  assert.doesNotMatch(await jammerOffer.locator('.market-vendor-stock').textContent(),/€/);
   for(const width of [1280,390]){
    await stockPage.setViewportSize({width,height:844});
    assert.equal(await stockPage.locator('[data-stock-offer]:visible').count(),4);
@@ -1989,7 +2002,7 @@ try{
   assert.ok(await stations.locator('button:visible').evaluateAll(nodes=>nodes.every(node=>{const r=node.getBoundingClientRect();return r.width>=44&&r.height>=44;})),'mobile targets remain accessible');
   await stations.evaluate(nav=>{nav.querySelector('[data-station-fixture]')?.remove();nav.dataset.nexoStationArt=nav.dataset.previousStationArt;delete nav.dataset.previousStationArt;});
   await stockPage.setViewportSize({width:1280,height:900});
-  // Trade flow on the service lot (40 CR): two purchases exhaust the 100 CR, as the focus checks expect.
+  // Trade flow on the service lot (40 €): two purchases exhaust the 100 €, as the focus checks expect.
   const buy=stockPage.locator('[data-stock-buy="9mm-standard"]'),sell=stockPage.locator('[data-stock-sell="9mm-standard"]');
   assert.ok(await sell.isDisabled());
   const supplyCounter=await stockPage.locator('[data-stock-offer="9mm-surplus"]').evaluate(card=>{
@@ -2022,7 +2035,7 @@ try{
   await buy.click();await buy.click();
   assert.equal(await stockPage.locator('#fixer-market').getAttribute('data-nexo-reaction'),'confirmed');
   assert.match(await stockPage.locator('.fixer-terminal p:visible').textContent(),/compra registrada/);
-  assert.match(await stockPage.locator('#fixer-funds').textContent(),/20 CR/);
+  assert.match(await stockPage.locator('#fixer-funds').textContent(),/20 €/);
   assert.equal(await sell.evaluate(e=>e===document.activeElement),true,'supply focus moves to enabled sale after funds run out');
   assert.equal(await stockPage.locator('[data-stock-count="9mm-standard"]').textContent(),'40');
   assert.equal(await stockPage.locator('[data-stock-offer]:visible').count(),4);
@@ -2043,16 +2056,16 @@ try{
   await stockPage.locator('[data-stock-offer="9mm-standard"]').scrollIntoViewIfNeeded();
   assert.equal(await stockPage.locator('[data-stock-count="9mm-standard"]').textContent(),'40');
   await sell.click();await sell.click();
-  assert.match(await stockPage.locator('#fixer-funds').textContent(),/68 CR/);
+  assert.match(await stockPage.locator('#fixer-funds').textContent(),/68 €/);
   assert.ok(await sell.isDisabled());
-  assert.equal(await stockPage.locator('[data-stock-count="9mm-standard"]').textContent(),'0');assert.equal(await stockPage.locator('#market-stock [data-market-price="9mm-standard"]').textContent(),'Precio 40 CR');assert.doesNotMatch(await stockPage.locator('#market-stock').textContent(),/Te faltan/);
+  assert.equal(await stockPage.locator('[data-stock-count="9mm-standard"]').textContent(),'0');assert.equal(await stockPage.locator('#market-stock [data-market-price="9mm-standard"]').textContent(),'Precio 40 €');assert.doesNotMatch(await stockPage.locator('#market-stock').textContent(),/Te faltan/);
   // A receipt belongs to this visit, not to the next opening of the market.
   const jammerBuy=stockPage.locator('#jammer-buy'),jammerSell=stockPage.locator('#jammer-sell');
   const jammerReceipt=stockPage.locator('#jammer-market-status'),stockReceipt=stockPage.locator('#market-stock-status');
   await jammerBuy.click();
   assert.match(await jammerReceipt.textContent(),/Operación registrada/);
   assert.equal(await stockPage.locator('#jammer-market-owned').textContent(),'1');
-  assert.match(await stockPage.locator('#fixer-funds').textContent(),/8 CR/);
+  assert.match(await stockPage.locator('#fixer-funds').textContent(),/8 €/);
   assert.match(await stockReceipt.textContent(),/Venta registrada/);
   await stockPage.getByRole('button',{name:'Cerrar mercado'}).click();
   await stockPage.locator('#open-fixer-selection').click();
@@ -2060,9 +2073,9 @@ try{
   assert.equal(await jammerReceipt.textContent(),'','old jammer receipt is cleared on a new visit');
   assert.equal(await stockReceipt.textContent(),'','old ammunition receipt is cleared on a new visit');
   assert.equal(await stockPage.locator('#jammer-market-owned').textContent(),'1','closing the market does not undo the purchase');
-  assert.match(await stockPage.locator('#fixer-funds').textContent(),/8 CR/);
+  assert.match(await stockPage.locator('#fixer-funds').textContent(),/8 €/);
   await jammerSell.click();
-  assert.match(await stockPage.locator('#fixer-funds').textContent(),/44 CR/);
+  assert.match(await stockPage.locator('#fixer-funds').textContent(),/44 €/);
   assert.equal(await stockPage.locator('#jammer-market-owned').textContent(),'0');
   await stockPage.locator('button[data-nexo-counter="accessories"]').click();
   assert.ok(await stockPage.locator('#market-stock').isHidden());assert.ok(await stockPage.locator('#market-list').isHidden());assert.equal(await stockPage.locator('#market-stock').getAttribute('open'),null);assert.ok(await stockPage.locator('#market-accessories').isVisible());
@@ -2088,12 +2101,12 @@ try{
   }
   await stockPage.setViewportSize({width:1280,height:900});
   const accessoryBuy=stockPage.locator('[data-accessory-id="optic"][data-accessory-action="buy"]'),accessorySell=stockPage.locator('[data-accessory-id="optic"][data-accessory-action="sell"]');
-  assert.ok(await accessoryBuy.isDisabled());assert.ok(await accessorySell.isDisabled());assert.equal(await stockPage.locator('#market-accessories [data-market-price="optic"]').textContent(),'Precio 750 CR');assert.doesNotMatch(await stockPage.locator('#market-accessories').textContent(),/Te faltan/);
+  assert.ok(await accessoryBuy.isDisabled());assert.ok(await accessorySell.isDisabled());assert.equal(await stockPage.locator('#market-accessories [data-market-price="optic"]').textContent(),'Precio 750 €');assert.doesNotMatch(await stockPage.locator('#market-accessories').textContent(),/Te faltan/);
   await stockPage.evaluate(()=>{const key='tactical-shadowops:economy:v1',wallet=JSON.parse(localStorage.getItem(key));localStorage.setItem(key,JSON.stringify({...wallet,balance:1600}));});
   await stockPage.locator('button[data-nexo-counter="weapons"]').click();await stockPage.locator('button[data-nexo-counter="accessories"]').click();
-  await accessoryBuy.click();await accessoryBuy.click();assert.equal(await stockPage.locator('#fixer-funds').textContent(),'100 CR');
+  await accessoryBuy.click();await accessoryBuy.click();assert.equal(await stockPage.locator('#fixer-funds').textContent(),'100 €');
   assert.match(await stockPage.locator('.fixer-terminal p:visible').textContent(),/Óptica táctica: compra registrada/);
-  assert.ok(await accessoryBuy.isDisabled());assert.equal(await accessorySell.evaluate(e=>e===document.activeElement),true,'accessory focus moves to enabled sale after funds run out');await accessorySell.click();assert.equal(await stockPage.locator('#fixer-funds').textContent(),'550 CR');
+  assert.ok(await accessoryBuy.isDisabled());assert.equal(await accessorySell.evaluate(e=>e===document.activeElement),true,'accessory focus moves to enabled sale after funds run out');await accessorySell.click();assert.equal(await stockPage.locator('#fixer-funds').textContent(),'550 €');
   assert.equal(await stockPage.locator('[data-accessory-offer]:visible').count(),3);
   await stockPage.reload({waitUntil:'domcontentloaded'});await stockPage.locator('#game canvas').waitFor({state:'attached',timeout:60000});await stockPage.locator('#mission-selection').waitFor({state:'visible',timeout:60000});await stockPage.locator('#open-fixer-selection').click();await stockPage.locator('button[data-nexo-counter="accessories"]').click();
   assert.match(await stockPage.locator('#market-accessories article').filter({has:accessorySell}).textContent(),/1 en propiedad/);
@@ -2137,7 +2150,7 @@ try{
   await stockPage.keyboard.press('Enter');
   assert.ok(await stockPage.locator('#report').isVisible(),'a repeated confirmation must not dismiss the report');
   assert.match(await stockPage.locator('#report-advice').textContent(),/Bajas: ninguna.*Supervivientes: Vega, Echo/);
-  assert.equal(await stockPage.locator('#report-payment-metric').textContent(),'+0 CR');
+  assert.equal(await stockPage.locator('#report-payment-metric').textContent(),'+0 €');
   assert.ok(await stockPage.locator('#abort-mission').isHidden());
   assert.equal(await stockPage.evaluate(()=>localStorage.getItem('tactical-shadowops.mission.v1')),null);
   await stockPage.reload({waitUntil:'domcontentloaded'});
@@ -2648,7 +2661,7 @@ try{
   assert.equal(await archive.locator('#personnel-contacts [data-contact]').count(),6);
   for(const id of ['sable','brick','lumen'])assert.equal(await archive.locator('[data-contact='+id+']').count(),1);
   const marea=archive.locator('[data-contact=marea]');
-  assert.match(await marea.locator('summary').textContent(),/Firma prevista: 70 CR/);
+  assert.match(await marea.locator('summary').textContent(),/Firma prevista: 70 €/);
   await marea.locator('summary').press('Enter');
   assert.match(await marea.locator('p:visible').first().textContent(),/enfermería/);
   assert.match(await marea.locator('[data-contact-aptitudes=marea]').textContent(),/Medicina62.*Inteligencia54/);
@@ -2686,7 +2699,7 @@ try{
    const offer=archive.locator('#personnel-hire-confirm-marea'),cancel=offer.locator('[data-cancel-hire=marea]'),sign=offer.locator('[data-confirm-hire=marea]');
    await activate(hire);
    assert.ok(await offer.isVisible());
-   assert.match(await offer.textContent(),/Saldo tras la firma: 130 CR/);
+   assert.match(await offer.textContent(),/Saldo tras la firma: 130 €/);
    assert.equal(await companyPage.evaluate(key=>JSON.parse(localStorage.getItem(key)).balance,key),200,'reviewing offer does not debit');
    await activate(cancel);
    assert.ok(await offer.isHidden());
@@ -2701,7 +2714,7 @@ try{
     assert.equal(await archive.locator('#personnel-reserve [data-service-id="merc-marea"]').count(),0);
     await companyPage.evaluate(key=>{const wallet=JSON.parse(localStorage.getItem(key));localStorage.setItem(key,JSON.stringify({...wallet,balance:200}));},key);
     await activate(hire);
-    assert.match(await offer.textContent(),/Saldo tras la firma: 130 CR/);
+    assert.match(await offer.textContent(),/Saldo tras la firma: 130 €/);
    }
    await activate(sign);
    await archive.locator('#personnel-reserve [data-service-id="merc-marea"]').waitFor({state:'visible'});
@@ -2719,7 +2732,7 @@ try{
     await companyPage.reload({waitUntil:'domcontentloaded'});
     const title=companyPage.locator('#main-menu');
     await title.waitFor({state:'visible',timeout:60000});
-    assert.match(await title.locator('.main-menu-save').textContent(),/Partida actual.*130 CR.*Operaciones0/);
+    assert.match(await title.locator('.main-menu-save').textContent(),/Partida actual.*130 €.*Operaciones0/);
     assert.equal(await title.locator('[data-menu-action=continue]').textContent(),'Continuar');
     await activate(title.locator('[data-menu-action=new-game]'));
     assert.ok(await title.locator('.main-menu-confirm').isVisible());
@@ -2858,9 +2871,9 @@ try{
   await vega.locator('[data-clinic-treat]').click();
   assert.match(await vega.textContent(),/100\/100 HP/);
   assert.equal(await vega.getAttribute('data-condition'),'ready');
-  assert.match(await clinic.locator('#clinic-balance').textContent(),/60 CR/);
+  assert.match(await clinic.locator('#clinic-balance').textContent(),/60 €/);
   assert.equal(await vega.locator('[data-clinic-treat]').count(),0);
-  assert.match(await clinic.locator('#clinic-status').textContent(),/40 HP.*40 CR/);
+  assert.match(await clinic.locator('#clinic-status').textContent(),/40 HP.*40 €/);
   assert.ok(await clinic.getByRole('button',{name:'Cerrar enfermería'}).evaluate(button=>{
    const rect=button.getBoundingClientRect();
    return button.contains(document.elementFromPoint(rect.x+rect.width/2,rect.y+rect.height/2));
@@ -2871,7 +2884,7 @@ try{
   await clinicPage.locator('#mission-selection').waitFor({state:'visible',timeout:60000});
   await clinicPage.locator('#open-clinic-selection').click();
   assert.match(await vega.textContent(),/100\/100 HP/);
-  assert.match(await clinic.locator('#clinic-balance').textContent(),/60 CR/);
+  assert.match(await clinic.locator('#clinic-balance').textContent(),/60 €/);
  }finally{await clinicPage.close();}
  // NEXO identification through the real stock dialog, with a durable post-extraction fixture.
  const identificationPage=await browser.newPage({viewport:{width:1280,height:900}});
@@ -2930,7 +2943,7 @@ try{
   assert.equal(await first.locator('.weapon-family-art').count(),1);assert.equal(await second.locator('.weapon-family-art').count(),1);
   assert.doesNotMatch(await first.textContent(),/23\/100/);
   assert.equal(await stock.locator('[data-stock-item="veil-4"]').count(),0);
-  assert.match(await first.locator('[data-identify-serial="3"]').textContent(),/25 CR/);
+  assert.match(await first.locator('[data-identify-serial="3"]').textContent(),/25 €/);
   assert.ok(await first.locator('[data-identify-serial="3"]').isHidden());
   assert.equal(await stock.locator('[data-rack-serial="3"]').getAttribute('data-rack-item'),'unknown-3');
   assert.equal(await stock.locator('[data-rack-serial="4"]').getAttribute('data-rack-item'),'unknown-4');
@@ -2971,7 +2984,7 @@ try{
   assert.equal(await nexo.locator('[data-service-serial="3"]').count(),0);
   assert.ok(await nexo.locator('#market-list').isHidden());
   assert.doesNotMatch(await pending.textContent(),/71\/100/);
-  assert.match(await pending.locator('[data-nexo-action="identify"]').textContent(),/25 CR/);
+  assert.match(await pending.locator('[data-nexo-action="identify"]').textContent(),/25 €/);
   await nexo.locator('[data-nexo-service="maintain"]').click();
   assert.equal(await nexo.locator('[data-service-serial="4"]').count(),0);
   assert.match(await nexo.locator('[data-service-serial="3"]').textContent(),/23\/100/);
@@ -2999,7 +3012,7 @@ try{
   assert.match(await nexo.locator('.fixer-terminal p:visible').textContent(),/Análisis terminado/);
   assert.equal(await pending.count(),0);
   assert.equal((await readWallet()).balance,350);
-  assert.match(await nexo.locator('.nexo-service-status').textContent(),/Identificado.*HK MP5K.*Unidad #4.*71\/100.*25 CR abonados/);
+  assert.match(await nexo.locator('.nexo-service-status').textContent(),/Identificado.*HK MP5K.*Unidad #4.*71\/100.*25 € abonados/);
   const receipt=await nexo.locator('.nexo-service-status').textContent();
   await nexo.locator('[data-nexo-service="identify"]').click();
   assert.equal(await nexo.locator('.nexo-service-status').textContent(),receipt,'reselecting the current service preserves the receipt');
@@ -3018,7 +3031,7 @@ try{
   assert.match(await nexo.locator('.fixer-terminal p:visible').textContent(),/Restauración terminada/);
   const maintained=await readWallet();
   assert.equal(maintained.balance,242);
-  assert.match(await nexo.locator('.nexo-service-status').textContent(),/Reparado.*HK MP5K.*Unidad #4.*80\/100.*108 CR abonados/);
+  assert.match(await nexo.locator('.nexo-service-status').textContent(),/Reparado.*HK MP5K.*Unidad #4.*80\/100.*108 € abonados/);
   assert.equal(maintained.weaponInstances.items.find(i=>i.serial===4).condition,80,'Nexo never leaves a gun like new');
   assert.deepEqual(await artDimensions(3),beforeRepairArt,'remaining maintenance art never expands');
   assert.equal(await pending.count(),0);
@@ -3244,28 +3257,23 @@ try{
   await patronPage.locator('#mission-selection').waitFor({state:'visible',timeout:60000});
   await patronPage.locator('#hub-open-operations').click();
   assert.equal(await patronPage.locator('#fixer-market').getAttribute('data-nexo-mode'),'contracts');
-  assert.match(await patronPage.locator('[data-side-job="rook-warehouse"]').textContent(),/90 CR/);
+  assert.match(await patronPage.locator('[data-side-job="rook-warehouse"]').textContent(),/90 €/);
   assert.equal(await patronPage.locator('[data-side-job="rook-docks"]').count(),0);
   const folder=key=>patronPage.locator('.job-folder[data-file-key="'+key+'"]'),openKey=()=>patronPage.locator('.job-folder[aria-pressed=true]').getAttribute('data-file-key');
   assert.equal(await patronPage.locator('[data-nexo-dossier]:visible').count(),1);
-  // Helix needs reputation 15: the desk opens on the contract that can be taken.
   assert.equal(await openKey(),'job:rook-warehouse');
   assert.ok(await patronPage.locator('[data-side-job="rook-warehouse"]').isVisible());
-  assert.match(await folder('job:rook-warehouse').textContent(),/Almacén industrial.*90 CR/,'the pay and the place show without opening the folder');
-  await folder('main').click();
-  assert.equal(await openKey(),'main');
-  assert.equal(await patronPage.locator('[data-nexo-dossier]:visible').count(),1);
-  await folder('main').focus();await patronPage.keyboard.press('ArrowUp');
-  assert.equal(await openKey(),'main','the first folder is the end of the pile');
-  await patronPage.keyboard.press('ArrowDown');
-  assert.notEqual(await openKey(),'main');
+  assert.match(await folder('job:rook-warehouse').textContent(),/Almacén industrial.*90 €/,'the pay and the place show without opening the folder');
+  assert.equal(await folder('main').count(),0,'the plot stays off the table');
+  await folder('job:rook-warehouse').focus();await patronPage.keyboard.press('ArrowUp');
+  assert.equal(await openKey(),'job:rook-warehouse','the first folder is the end of the pile');
   assert.ok(await patronPage.locator('.job-folder[aria-pressed=true]').evaluate(b=>b===document.activeElement),'arrow keys keep focus on the open folder');
   await folder('job:rook-warehouse').click();
   assert.ok(await patronPage.locator('[data-side-job="rook-warehouse"]').isVisible());
   const offer=patronPage.locator('[data-side-job="rook-warehouse"]');
-  assert.equal(await offer.locator('.nexo-offer-fee > strong').textContent(),'90 CR');
+  assert.equal(await offer.locator('.nexo-offer-fee > strong').textContent(),'90 €');
   assert.ok(await offer.locator('.nexo-offer-actions [data-nexo-accept]').isVisible());
-  assert.equal(await offer.locator('.nexo-offer-details').evaluate(e=>e.open),false);
+  assert.match(await offer.locator('.client-stance').textContent(),/A quien no conozco/,'a new client says why there is no advance');
   const archiveDesk=await offer.evaluate(file=>{
    const desk=file.closest('.nexo-service-list'),style=getComputedStyle(desk);
    const bounds=desk.getBoundingClientRect(),folder=file.getBoundingClientRect();
@@ -3280,7 +3288,7 @@ try{
   assert.equal(await openKey(),'job:rook-warehouse','the table opens on the contract that can be taken');
   assert.equal(await patronPage.locator('[data-nexo-dossier]:visible').count(),1);
   assert.ok(await offer.isVisible());
-  assert.equal(await offer.locator('.nexo-offer-fee > strong').textContent(),'90 CR');
+  assert.equal(await offer.locator('.nexo-offer-fee > strong').textContent(),'90 €');
   await captureNexo(patronPage,'contract-1280');
   for(const width of [360,390,430]){
    await patronPage.setViewportSize({width,height:844});
@@ -3290,15 +3298,11 @@ try{
   }
   await captureNexo(patronPage,'contract-430');
   await patronPage.setViewportSize({width:1280,height:900});
-  assert.ok(await offer.locator('[data-nexo-negotiate]').isHidden());
-  await offer.locator('.nexo-offer-details > summary').click();
-  assert.ok(await offer.locator('[data-nexo-negotiate]').isVisible());
-  assert.ok(await offer.locator('[data-nexo-negotiate]').isDisabled());
-  await offer.locator('.nexo-offer-details > summary').click();
+  assert.equal(await offer.locator('[data-nexo-negotiate],[data-nexo-advance]').count(),0,'nothing offered that cannot be asked for');
   await patronPage.locator('[data-nexo-accept="rook-warehouse"]').click();
   await waitForLaunch(patronPage,u=>u.searchParams.get('sidejob')==='rook-warehouse'&&u.searchParams.get('scenario')==='warehouse-v1');
   await patronPage.locator('#mission-briefing').waitFor({state:'visible',timeout:60000});
-  assert.match(await patronPage.locator('#briefing-campaign').textContent(),/Rook.*90 CR/);
+  assert.match(await patronPage.locator('#briefing-campaign').textContent(),/Rook.*90 €/);
   await prepare(patronPage);await patronPage.locator('#deploy-squad').click();
   await patronPage.locator('#abort-mission').waitFor({state:'visible'});
   const deployed=await wallet();
@@ -3338,7 +3342,7 @@ try{
   assert.equal(await patronPage.locator('#report-rank').textContent(),'Sin rango');
   assert.ok(await patronPage.locator('#report-medals').isHidden(),'unsuccessful extraction shows no distinction panel');
   assert.equal(await patronPage.locator('#report-rank').getAttribute('data-unranked'),'true');
-  assert.doesNotMatch(await patronPage.locator('#report-credits').textContent(),/Pago: \+0 CR/);
+  assert.doesNotMatch(await patronPage.locator('#report-credits').textContent(),/Pago: \+0 €/);
   assert.equal(await patronPage.locator('#report-squad li').count(),2);
   assert.deepEqual(await patronPage.locator('#report-squad li strong').allTextContents(),['Vega','Echo']);
   assert.deepEqual(await patronPage.locator('#report-squad progress').evaluateAll(nodes=>nodes.map(n=>n.value)),[100,100]);
@@ -3470,7 +3474,7 @@ try{
   assert.equal(await missingArt.getAttribute('aria-hidden'),'true','salvage art is decorative beside the item name');
   assert.equal(await missingArt.locator('.weapon-art-placeholder').textContent(),'◇','missing art does not repeat the recovered item name');
   assert.equal(await recovered.locator('.salvage-quantity').textContent(),'×1');
-  assert.match(await report.locator('#report-salvage-value').textContent(),/Reventa orientativa de accesorios: \d+ CR \(no ingresados\)/);
+  assert.match(await report.locator('#report-salvage-value').textContent(),/Reventa orientativa de accesorios: \d+ € \(no ingresados\)/);
   const settled=await wallet();
   assert.equal(settled.settled,deployed.issued);
   assert.equal(settled.equipmentUnits.accessories.optic,(deployed.equipmentUnits.accessories.optic??0)+1);
@@ -3616,11 +3620,14 @@ try{
   const wallet=()=>travelPage.evaluate(key=>JSON.parse(localStorage.getItem(key)),key),travel=travelPage.locator('#travel');
   await travelPage.goto(url,{waitUntil:'domcontentloaded'});await travelPage.locator('#hub-travel').click({timeout:60000});await travel.waitFor();
   assert.ok(await travel.evaluate(n=>n.scrollHeight<=n.clientHeight+1&&n.getBoundingClientRect().bottom<=innerHeight),'the board fits');
-  await travel.locator('[data-city=Belgrado]').click();
+  await travel.locator('[data-city=Belgrado]').click();assert.match(await travel.locator('.travel-view').textContent(),/Belgrado.*Goran/);
+  // Three ways over, each with its price and its odds; a gun under the pointer shows its figures.
+  const odds=await travel.locator('.travel-pass em').evaluateAll(n=>n.map(e=>parseInt(e.textContent)));assert.equal(odds.length,3);assert.ok(odds[0]>odds[1]&&odds[1]>odds[2],odds.join());
+  await travel.locator('.travel-gun').first().hover();assert.match(await travel.locator('.travel-tag').textContent(),/Daño.*Calibre.*Alcance/);await travel.locator('#travel-title').hover();assert.equal(await travel.locator('.travel-tag').count(),0);
   for(const gun of await travel.locator('.travel-gun[aria-pressed=true]').evaluateAll(n=>n.map(b=>b.dataset.serial)))await travel.locator('.travel-gun[data-serial="'+gun+'"]').click();
   // A gun posted by the cheap firm; on this trip somebody opens the crate.
   await travel.locator('[data-pack=crate]').click();await travel.locator('.travel-gun',{hasText:'Tokarev'}).click();
-  assert.match(await travel.locator('[data-carrier=rayo]').textContent(),/\d+ CR\d+ %/);assert.equal(await travel.locator('.travel-carrier').count(),3,'two firms and the one Goran trusts you with');
+  assert.match(await travel.locator('[data-carrier=rayo]').textContent(),/\d+ €\d+ %/);assert.equal(await travel.locator('.travel-carrier').count(),3,'two firms and the one Goran trusts you with');
   assert.ok(await travel.evaluate(n=>n.scrollHeight<=n.clientHeight+1),'the board still fits');
   await travel.locator('[data-travel-go]').click();await travelPage.waitForFunction(()=>document.body.hasAttribute('data-away'));
   await travelPage.locator('#opened-crate').getByRole('button').click();
@@ -3650,13 +3657,13 @@ try{
   const advanceOffer=fundedPage.locator('[data-nexo-advance="rook-warehouse"]');
   const advanceReview=fundedPage.locator('[data-nexo-advance-review="rook-warehouse"]');
   await advanceOffer.click();
-  assert.match(await advanceReview.textContent(),/22 CR ahora.*68 CR al completar.*deuda.*22 CR/);
+  assert.match(await advanceReview.textContent(),/22 € ahora.*68 € al completar.*deuda.*22 €/);
   assert.equal((await wallet()).balance,100,'review does not grant an advance');
   assert.equal((await wallet()).mercenaryFinance?.advance,undefined);
   const reviewCancel=advanceReview.locator('[data-nexo-advance-back]');
   assert.equal(await reviewCancel.evaluate(button=>button===document.activeElement),true,'cancel holds the initial review focus');
   await reviewCancel.click();assert.ok(await advanceReview.isHidden());
-  await advanceOffer.click();await pickFunded('main');await pickFunded('job:rook-warehouse');
+  await advanceOffer.click();await fundedPage.locator('.job-folder:visible:not([data-file-key="job:rook-warehouse"])').first().click();await pickFunded('job:rook-warehouse');
   assert.ok(await advanceReview.isHidden(),'switching dossiers discards the unsigned offer');
   assert.equal((await wallet()).balance,100);
   await advanceOffer.click();
@@ -3671,7 +3678,7 @@ try{
   await waitForLaunch(fundedPage,u=>u.searchParams.get('sidejob')==='rook-warehouse');
   await fundedPage.locator('#mission-briefing').waitFor({state:'visible',timeout:60000});
   assert.equal((await wallet()).balance,122);
-  assert.match(await fundedPage.locator('#briefing-campaign').textContent(),/Anticipo recibido: 22 CR; pendiente al completar: 68 CR/);
+  assert.match(await fundedPage.locator('#briefing-campaign').textContent(),/Anticipo recibido: 22 €; pendiente al completar: 68 €/);
   await fundedPage.reload({waitUntil:'domcontentloaded'});
   await fundedPage.locator('#mission-briefing').waitFor({state:'visible',timeout:60000});
   assert.equal((await wallet()).balance,122);

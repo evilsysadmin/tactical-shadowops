@@ -1,6 +1,7 @@
 import {weaponDefinition} from './loadout.js';
 import {concealmentOf} from './concealment.js';
 import {jobSite,HOME} from './worldMap.js';
+import {MOST_CUT,exchangeCut} from './currency.js';
 // Getting there costs money. Everything here comes off the fee when the job is
 // paid; a failed job costs nothing more than the failure.
 // way: how the crew travels · fare: tickets, fuel and beds · palms: who has to
@@ -20,20 +21,22 @@ export const jobRoute=job=>{const site=jobSite(job);return site&&site!==HOME&&RO
 export const HIDING=2,MOST=.45;
 export const gunBribe=(id,watch)=>weaponDefinition(id)&&watch>0?Math.max(1,Math.round((100-concealmentOf(id))/10*watch*HIDING)):0;
 export const carriedGuns=choices=>Object.values(choices??{}).flatMap(row=>[row?.primary,row?.secondary]).filter(id=>typeof id==='string'&&!!weaponDefinition(id));
-export function jobExpenses(job,guns=[],{fee=job?.pay??0,terms='standard',away=null}={}){
- const route=jobRoute(job),zero={way:route?.way??null,travel:0,palms:0,hiding:0,total:0};if(!route||away===route.city)return zero;
+export function jobExpenses(job,guns=[],{fee=job?.pay??0,terms='standard',away=null,wallet=null}={}){
+ const route=jobRoute(job),cut=exchangeCut(job,fee,wallet),zero={way:route?.way??null,travel:0,palms:0,hiding:0,cut,total:cut};if(!route||away===route.city)return zero;
  // The client's people buy the tickets and make the calls. Your guns stay your problem.
  const covered=terms==='travel',cap=Math.floor(fee*MOST);
  const travel=covered?0:Math.min(route.fare,cap),palms=covered?0:Math.min(route.palms,cap-travel);
  const hiding=Math.min(guns.reduce((sum,id)=>sum+gunBribe(id,route.watch),0),cap-travel-palms);
- return {...zero,travel,palms,hiding,total:travel+palms+hiding};
+ return {...zero,travel,palms,hiding,total:travel+palms+hiding+cut};
 }
-export const expenseItems=(job,costs)=>[[jobRoute(job)?.way?'Viaje · '+jobRoute(job).way:'Viaje',costs?.travel],['Sobornos',costs?.palms],['Aduanas',costs?.hiding],['Control',costs?.stop]].filter(([,v])=>v>0).map(([label,v])=>({label,credits:-v}));
+export const expenseItems=(job,costs,changer=null)=>[[jobRoute(job)?.way?'Viaje · '+jobRoute(job).way:'Viaje',costs?.travel],['Sobornos',costs?.palms],['Aduanas',costs?.hiding],['Control',costs?.stop],[changer?'Comisión · '+changer:'Comisión del cambio',costs?.cut]].filter(([,v])=>v>0).map(([label,v])=>({label,credits:-v}));
 // A saved bill is only believed inside the limits this file can produce.
 export function normalizeExpenses(raw,fee){
  const row={};let total=0;for(const key of ['travel','palms','hiding']){const v=raw?.[key];if(v===undefined)continue;if(!Number.isSafeInteger(v)||v<0)return null;if(v)row[key]=v;total+=v;}
  if(total>Math.floor(fee*MOST))return null;
  // Being stopped on the way is paid on top, with a limit of its own.
  const stop=raw?.stop;if(stop!==undefined){if(!Number.isSafeInteger(stop)||stop<0||stop>Math.floor(fee*.3))return null;if(stop){row.stop=stop;total+=stop;}}
+ // Whoever changes the money takes a slice of the whole fee, not of the trip.
+ const cut=raw?.cut;if(cut!==undefined){if(!Number.isSafeInteger(cut)||cut<0||cut>Math.floor(fee*MOST_CUT))return null;if(cut){row.cut=cut;total+=cut;}}
  return total?row:null;
 }

@@ -22,7 +22,7 @@ export function fixerReputationGreeting(wallet){
 export function fixerGreeting(wallet){
  const balance=wallet?.balance;
  if(!Number.isSafeInteger(balance)||balance<0)return '«El terminal no confirma el saldo. Primero las cuentas, luego hablamos.»';
- if(balance===0)return '«Tu tesorería ha alcanzado un nivel de sigilo admirable. Ni un crédito a la vista.»';
+ if(balance===0)return '«Tu tesorería ha alcanzado un nivel de sigilo admirable. Ni un euro a la vista.»';
  if(specialOfferAccessible(wallet)){
   const weapon=weaponDefinition(wallet.nexoSpecialOffer.model),counter=weapon?.category==='smgs'?'subfusiles':'pistolas';
   if(weapon)return '«Tengo un '+weapon.name+' · '+SPECIAL_EDITION.name+' en el mostrador de '+counter+'. Un solo ejemplar. Esto no me llega todos los días.»';
@@ -37,7 +37,7 @@ export function fixerTradeReply(result,kind,name){
   if(kind==='sell')return '«'+name+': venta registrada. La depreciación no entiende de sentimentalismos.»';
   if(kind==='buy')return '«'+name+': compra registrada. Ya figura en tu inventario.»';
  }
- if(result?.reason==='reputation')return '«No es cuestión de créditos. Ese material pasa por contactos que no arriesgo con cualquiera.»';
+ if(result?.reason==='reputation')return '«No es cuestión de dinero. Ese material pasa por contactos que no arriesgo con cualquiera.»';
  if(result?.reason==='sold-out')return '«No queda en el mostrador. No te prometo una fecha para la próxima entrega.»';
  if(result?.reason==='funds')return '«La contabilidad acaba de neutralizar tu solicitud.»';
  if(result?.reason==='storage')return '«No puedo confirmar el registro. No se ha cerrado la operación.»';
@@ -52,13 +52,13 @@ export function fixerServiceGreeting(wallet,mode,rows){
  if(mode==='trade')return fixerGreeting(wallet);
  if(!Number.isSafeInteger(wallet?.balance)||wallet.balance<0)return fixerGreeting(wallet);
  if(mode==='contracts')return wallet.balance===0
-  ?'«Sin créditos, un contrato puede ser una oportunidad. Lee las condiciones antes de firmar.»'
+  ?'«Sin dinero, un contrato puede ser una oportunidad. Lee las condiciones antes de firmar.»'
   :'«Tengo clientes que pagan por resolver problemas. Otros pagan por crearlos. Lee la letra pequeña.»';
  if(mode!=='identify'&&mode!=='maintain')return fixerGreeting(wallet);
  const inspecting=mode==='identify';
  if(!Array.isArray(rows))return inspecting?'«Déjalo sobre la mesa. Primero, averigüemos qué es.»':'«El desgaste se paga aquí o sobre el terreno.»';
  if(rows.length===0)return inspecting?'«Nada pendiente en el banco de análisis. Tráeme algo interesante.»':'«Nada pendiente de mantenimiento. El banco de trabajo agradece el descanso.»';
- if(rows.every(row=>row.reason==='funds'))return '«Tengo el equipo y las herramientas. Parece que nos falta un pequeño detalle: los créditos.»';
+ if(rows.every(row=>row.reason==='funds'))return '«Tengo el equipo y las herramientas. Parece que nos falta un pequeño detalle: el dinero.»';
  return inspecting?'«Déjalo sobre la mesa. Primero, averigüemos qué es. Las suposiciones salen caras.»':'«Vamos a revisar ese material. Sale más barato que descubrir una avería en mitad de un encargo.»';
 }
 

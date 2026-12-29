@@ -24,7 +24,7 @@ export function renderVestRail(wallet,{names,photo,open,change},tell=()=>{}){
    button.onclick=()=>act(mine?name+' se lo quita':name+' lo lleva puesto','wear',vestCard(item,seat).target,seat);return button;
   }));
   sheet.replaceChildren(node('strong','',info.name),bar,node('small','',info.state),node('small','',info.note),row);
-  if(info.cost){const fix=node('button','vest-repair','Reparar · '+info.cost+' CR');fix.type='button';fix.disabled=!open;fix.dataset.vestRepair=String(item.id);fix.onclick=()=>act('Reparado','repair',item.id,info.cost);sheet.append(fix);}
+  if(info.cost){const fix=node('button','vest-repair','Reparar · '+info.cost+' €');fix.type='button';fix.disabled=!open;fix.dataset.vestRepair=String(item.id);fix.onclick=()=>act('Reparado','repair',item.id,info.cost);sheet.append(fix);}
   sheet.showPopover?.();
   const at=hook.getBoundingClientRect(),size=sheet.getBoundingClientRect();
   sheet.style.left=Math.max(8,Math.min(innerWidth-size.width-8,at.left+at.width/2-size.width/2))+'px';sheet.style.top=Math.max(8,Math.min(innerHeight-size.height-8,at.bottom+6))+'px';

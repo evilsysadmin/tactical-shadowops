@@ -166,7 +166,7 @@ Record the authored artistic brief **before** requesting generation. Record the 
 
 ## 2026-12-29 — The job map
 
-- Context: `art/map/world-v2.webp`, 1560 wide, and `art/map/home-v1.webp`, 900×543, the two sheets of the contracts desk.
+- Context: `art/map/world-v2.webp`, 1560 wide, and `art/map/home-v1.webp`, 900×543, the two sheets of the contracts desk, and `art/map/europe-v1.webp`, 1560×868, shown alone while all the work is near.
 - Geography: Natural Earth 1:50m land, lakes and land borders (public domain), Miller projection, drawn with Pillow. The bounds in `src/worldMap.js` must match the drawing.
 - Paper: local ComfyUI, `sd_xl_base_1.0.safetensors`, text-to-image, seeds 5 and 8, multiplied over the drawing.
 
@@ -182,6 +182,7 @@ Record the authored artistic brief **before** requesting generation. Record the 
 - Generator: local ComfyUI, `sd_xl_base_1.0.safetensors`, text-to-image, 32 steps, CFG 6.5, seeds 42, 11 and 42. Fictional people.
 - `art/border/river-v1.webp`: same settings, seed 42; the last bridge on the way home.
 - `public/art/motel/{motel,pension,levante,pampas,desert,gulf}-v1.webp`: SDXL base 1.0 text to image, 1344×768, seed 11, 32 steps, CFG 6.5, cropped to 1344×756.
+- `public/art/cities/*-v1.webp` (eleven towns for the departures screen): SDXL base 1.0 text to image, 1344×768, seed 11 (barcelona, perpignan, basel, naples, istanbul) or 42 (the rest), 32 steps, CFG 6.5, cropped and scaled to 1088×612.
 - `public/art/brokers/{colette,legrec,klaus,ciro,goran,yusuf,samir,tano,rosa}.webp`: SDXL base 1.0 text to image, seed 11 or 42, 32 steps, CFG 6.5, resized to 384 px. Fictional people.
 - `public/art/gear/{navaja,cuchillo,machete}.webp`: SDXL base 1.0 text to image on a blue backdrop, seeds 42, 11 and 6, 32 steps, CFG 6.5, backdrop removed, 300 px.
 

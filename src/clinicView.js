@@ -4,7 +4,7 @@ const reasons={'funds':'Fondos insuficientes.','healthy':'No necesita tratamient
 export function createClinicView(el,{getPatients,getWallet,quote,treat,onChange,photo}){
  const dialog=el('mercenary-clinic'),list=el('clinic-patients'),status=el('clinic-status');
  function refresh(){
-  el('clinic-balance').textContent='Fondos disponibles · '+getWallet().balance+' CR';
+  el('clinic-balance').textContent='Fondos disponibles · '+getWallet().balance+' €';
   const patients=getPatients();
   list.replaceChildren(...patients.map(patient=>{
    const id=campaignServiceIdentity(patient),offer=quote(id),sheet=document.createElement('article');
@@ -21,10 +21,10 @@ export function createClinicView(el,{getPatients,getWallet,quote,treat,onChange,
    sheet.append(name,health,pulseTrace(patient.hp,patient.maxHp),meter,note);
    if(offer.ok||offer.reason==='funds'){
     const button=document.createElement('button');button.type='button';button.dataset.clinicTreat=id;
-    button.textContent='Tratar · '+offer.cost+' CR';button.disabled=!offer.ok;
+    button.textContent='Tratar · '+offer.cost+' €';button.disabled=!offer.ok;
     button.onclick=()=>{
      const result=treat(id,offer);
-     status.textContent=result.accepted?patient.name+' · +'+result.healed+' HP · '+result.cost+' CR abonados.':reasons[result.reason]??'No se pudo completar el tratamiento.';
+     status.textContent=result.accepted?patient.name+' · +'+result.healed+' HP · '+result.cost+' € abonados.':reasons[result.reason]??'No se pudo completar el tratamiento.';
      if(result.accepted)onChange();
      refresh();
      [...list.children].find(node=>node.dataset.clinicPatient===id)?.focus({preventScroll:true});

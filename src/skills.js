@@ -1,6 +1,7 @@
 import {BLEED} from './noise.js';
 import {AP_COST} from './turns.js';
 import {serviceIdentity} from './operativeIdentity.js';
+import {traitChange} from './traits.js';
 // Operative skills (0-100). 50 is the neutral baseline: a fresh operative
 // plays exactly like the pre-progression prototype. Effects are deterministic
 // multipliers so previews and commits stay identical.
@@ -13,18 +14,18 @@ export const SKILLS=Object.freeze([
  {id:'intelligence',name:'Inteligencia',effect:'Puertas y terminales: más rápido y menos AP'}
 ].map(Object.freeze));
 export const TRAINABLE_ATTRIBUTES=Object.freeze([...SKILLS,Object.freeze({id:'strength',name:'Fuerza',effect:'Capacidad de carga y daño a golpes'}),Object.freeze({id:'speed',name:'Velocidad',effect:'Orden de actuación en combate'}),Object.freeze({id:'melee',name:'Cuerpo a cuerpo',effect:'Derribos, golpes y arma blanca'}),Object.freeze({id:'talk',name:'Labia',effect:'Salir hablando de un control'}),Object.freeze({id:'smuggle',name:'Contrabando',effect:'Pasar hierro por la frontera sin que lo vean'}),Object.freeze({id:'gunsmith',name:'Armero',effect:'Reparar armas en vuestro banco'})]);
-export const gunsmithFromCareer=entry=>Math.min(SKILL_CAP,SKILL_BASE+(attributeTraining(entry).bonuses.gunsmith??0));
+export const gunsmithFromCareer=entry=>Math.min(SKILL_CAP,SKILL_BASE+(attributeTraining(entry).bonuses.gunsmith??0)+traitChange(entry,'gunsmith'));
 // Close quarters: some people had it before signing; the rest learn a point every three takedowns.
 const MELEE_APTITUDES=Object.freeze({Echo:6,'merc-brick':10,'merc-sable':4});
-export const meleeFromCareer=(entry,operative)=>Math.min(SKILL_CAP,SKILL_BASE+(MELEE_APTITUDES[serviceIdentity(operative)]??0)+Math.floor((Number.isSafeInteger(entry?.takedowns)&&entry.takedowns>0?entry.takedowns:0)/3)+(attributeTraining(entry).bonuses.melee??0));
-const natural=(id,gifts)=>(entry,operative)=>Math.min(SKILL_CAP,SKILL_BASE+(gifts[serviceIdentity(operative)]??0)+(attributeTraining(entry).bonuses[id]??0));
+export const meleeFromCareer=(entry,operative)=>Math.min(SKILL_CAP,SKILL_BASE+(MELEE_APTITUDES[serviceIdentity(operative)]??0)+Math.floor((Number.isSafeInteger(entry?.takedowns)&&entry.takedowns>0?entry.takedowns:0)/3)+(attributeTraining(entry).bonuses.melee??0)+traitChange(entry,'melee'));
+const natural=(id,gifts)=>(entry,operative)=>Math.min(SKILL_CAP,SKILL_BASE+(gifts[serviceIdentity(operative)]??0)+(attributeTraining(entry).bonuses[id]??0)+traitChange(entry,id));
 export const talkFromCareer=natural('talk',Object.freeze({Vega:6,'merc-marea':8,'merc-lumen':6}));
 export const smuggleFromCareer=natural('smuggle',Object.freeze({Echo:6,'merc-bruma':8,'merc-lince':4}));
 // Natural pace of some contracted people; everyone else starts level. The founding pair differ a little,
 // so a quick rival can come between them from the first fights.
 const SPEED_APTITUDES=Object.freeze({Vega:4,Echo:-2,'merc-lince':8,'merc-sable':4});
-export const speedFromCareer=(entry,operative)=>Math.min(SKILL_CAP,SKILL_BASE+(SPEED_APTITUDES[serviceIdentity(operative)]??0)+(attributeTraining(entry).bonuses.speed??0));
-export const strengthFromCareer=entry=>SKILL_BASE+(attributeTraining(entry).bonuses.strength??0);
+export const speedFromCareer=(entry,operative)=>Math.min(SKILL_CAP,SKILL_BASE+(SPEED_APTITUDES[serviceIdentity(operative)]??0)+(attributeTraining(entry).bonuses.speed??0)+traitChange(entry,'speed'));
+export const strengthFromCareer=entry=>SKILL_BASE+(attributeTraining(entry).bonuses.strength??0)+traitChange(entry,'strength');
 // Modest starting aptitudes are authored for individual contracted people,
 // never persisted as earned experience or inferred from reusable seat names.
 // Keep HP and load capacity neutral during the first balancing pass.
@@ -45,7 +46,7 @@ const value=v=>Number.isFinite(v)?Math.max(0,Math.min(100,v)):SKILL_BASE;
 // Detection builds 12% slower at 80 Sigilo.
 export const detectionFactor=skills=>1-(value(skills?.stealth)-SKILL_BASE)/250;
 // Trained stealth reduces the noise of close-quarters takedowns; recruits retain baseline.
-export const takedownNoiseFactor=skills=>1-Math.max(0,Math.min(SKILL_CAP,value(skills?.stealth))-SKILL_BASE)/100;
+export const takedownNoiseFactor=skills=>1-(Math.min(SKILL_CAP,value(skills?.stealth))-SKILL_BASE)/100;
 // 30 base healing; +1 for every 5 Medicina above baseline.
 export const medkitHealing=skills=>30+Math.floor((value(skills?.medicine)-SKILL_BASE)/5);
 // Medical training unlocks an abstract game action economy benefit.
@@ -87,7 +88,7 @@ export function attributeUpgradeQuote(entry,id,operative){
 }
 export function skillsFromTotals(totals,operative){
  const p=points(totals),out={},bonuses=attributeTraining(totals).bonuses,baseline=baseSkills(operative);
- for(const {id} of SKILLS)out[id]=Math.min(SKILL_CAP,baseline[id]+Math.floor(p[id]/GROWTH[id].per)+(bonuses[id]??0));
+ for(const {id} of SKILLS)out[id]=Math.min(SKILL_CAP,baseline[id]+Math.floor(p[id]/GROWTH[id].per)+(bonuses[id]??0)+traitChange(totals,id));
  return out;
 }
 

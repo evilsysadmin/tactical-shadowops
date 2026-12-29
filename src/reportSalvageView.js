@@ -20,7 +20,7 @@ export function renderReportSalvage(anchor,state,committed){
  const value=salvageResalePreview(rows);
  estimate.hidden=!rows.length||value===null;
  estimate.textContent=estimate.hidden?'':[
-  value.knownUnits?'Reventa orientativa de accesorios: '+value.credits+' CR (no ingresados).':'',
+  value.knownUnits?'Reventa orientativa de accesorios: '+value.credits+' € (no ingresados).':'',
   value.pendingUnits?value.pendingUnits+' '+(value.pendingUnits===1?'arma pendiente':'armas pendientes')+' de valoración en Nexo.':''
  ].filter(Boolean).join(' ');
  let carriers=doc.getElementById('report-salvage-carriers');

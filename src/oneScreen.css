@@ -39,7 +39,7 @@
  #fixer-market [data-nexo-dossier]>p{font-size:.82rem;line-height:1.32;}
  #fixer-market [data-nexo-dossier] .nexo-offer-fee{margin:0;padding-block:2px;}
  #fixer-market [data-nexo-dossier] .nexo-offer-actions{margin:2px 0 0;}#fixer-market [data-nexo-dossier] .nexo-offer-actions button{min-height:34px;padding-block:4px;}
- #fixer-market [data-nexo-dossier] .nexo-offer-details{margin:0;padding:0;}#fixer-market [data-nexo-dossier] .nexo-offer-details>summary{min-height:24px;padding-block:2px;font-size:.78rem;}
+ #fixer-market [data-nexo-dossier] .client-ledger{margin-top:2px;}
  #fixer-market .job-folders>.job-pile{gap:7px 10px!important;}
  #fixer-market .job-folder{min-height:0!important;padding-block:8px 6px!important;}
  #fixer-market[open][data-nexo-mode=contracts]>.nexo-service-panel{padding-top:0;}

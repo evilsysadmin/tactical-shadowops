@@ -9,7 +9,7 @@ export function supplyBuyLabel(row){
 }
 // A disabled purchase says what is missing instead of a greyed «Comprar».
 export function shortfallLabel(credits){
- return 'Faltan '+credits+' CR';
+ return 'Faltan '+credits+' €';
 }
 export function supplyVendorLabel(row,unit='disponibles'){
  return row.buyReason==='reputation'?'Acceso reservado':row.vendor?row.vendor+' '+unit:'Agotado';

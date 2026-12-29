@@ -1054,8 +1054,6 @@ body[data-deployment=selection] .hub-services button:focus-visible{outline:2px s
 .hideout-room{display:grid;gap:3px;min-width:0}
 .hideout-room strong{font-size:.83rem;color:#e5dfcd;overflow-wrap:anywhere}
 .hideout-room small{font-size:.72rem;color:#b9c9bf;overflow-wrap:anywhere}
-.client-recent-work ul{padding-left:17px;margin:6px 0;color:#c6d0cc}
-.client-recent-work li{margin:4px 0;overflow-wrap:anywhere}
 
 /* Keep hotspots anchored to the uncropped scene at every viewport. */
 .hideout-scene{position:relative;isolation:isolate;width:100%;aspect-ratio:1672/941;margin:10px 0 16px;overflow:hidden;border:1px solid #857651;background:#182320;box-sizing:border-box}
@@ -1602,3 +1600,5 @@ svg[hidden]{display:none}
 #body-picker button:disabled{opacity:1;cursor:default;background:#161e21;color:#8c9692}
 #body-picker button:disabled small{color:#8c9692}
 #body-picker button:disabled .body-card-art{filter:grayscale(1) brightness(.5)}
+#story-dossier[data-unheard] :is(#story-kind,#hub-chapter,#hub-chapter-progress,#hub-story-transmission,#campaign-status,#campaign-handoff,#campaign-start){display:none!important;}
+button[data-scenario-option][hidden],.mission-options>button[hidden]{display:none!important;}

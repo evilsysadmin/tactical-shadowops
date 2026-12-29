@@ -1,5 +1,6 @@
 import {RANKS,SERVICE_DECORATIONS,serviceDecorations} from './career.js';
 import {PERKS} from './perks.js';
+import {traitById} from './traits.js';
 import {SKILLS,SKILL_CAP,TRAINABLE_ATTRIBUTES,attributeTraining,attributeUpgradeQuote} from './skills.js';
 import {skillBenefit} from './hud.js';
 // An operative's record as the paper file it is: photo, rank stamp, aptitudes,
@@ -9,7 +10,7 @@ export function serviceFile(service,identity,skills){
  const rank=RANKS.findLastIndex(row=>service.xp>=row.xp),next=RANKS[rank+1]??null,from=RANKS[rank].xp;
  const spent=attributeTraining(service).spent,earned=new Set(serviceDecorations(service).map(d=>d.id));
  return {rank:RANKS[rank].name,next:next&&{name:next.name,missing:next.xp-service.xp,share:(service.xp-from)/(next.xp-from)},
-  xp:service.xp,free:Math.max(0,service.xp-spent),
+  trait:traitById(service.trait),xp:service.xp,free:Math.max(0,service.xp-spent),
   attributes:TRAINABLE_ATTRIBUTES.map(({id,name,effect})=>{
    const quote=attributeUpgradeQuote(service,id,identity),known=SKILLS.some(s=>s.id===id);
    return {id,name,value:quote.value,share:Math.max(.03,Math.min(1,(quote.value-FLOOR)/(SKILL_CAP-FLOOR))),
@@ -29,6 +30,7 @@ export function renderServiceFile(host,{service,identity,skills,name,photo,photo
  const xp=node('div','file-xp'),bar=node('span','file-bar'),fill=node('i');fill.style.width=(file.next?file.next.share*100:100)+'%';bar.append(fill);bar.setAttribute('aria-hidden','true');
  xp.append(node('small','',file.xp+' XP'),bar,node('small','',file.next?file.next.missing+' XP para '+file.next.name:'Rango máximo'));
  cover.append(frame,node('strong','file-rank',file.rank),xp);
+ if(file.trait){const past=node('div','file-trait');past.append(node('strong','',file.trait.name),node('span','trait-pro',file.trait.pro),node('span','trait-con',file.trait.con));cover.append(past);}
  if(story?.history)cover.append(node('p','file-story',story.history));
  const body=node('div','file-body'),aptitudes=node('section','file-aptitudes'),head=node('h3','','Aptitudes'),status=node('p','file-status',note);status.setAttribute('role','status');
  head.append(status);if(file.free&&allowed)head.append(node('small','',file.free+' XP por invertir'));

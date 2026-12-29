@@ -54,9 +54,9 @@ export function freshStartPending(storage,now=Date.now()){
 }
 
 const node=(doc,tag,className,text)=>{const n=doc.createElement(tag);if(className)n.className=className;if(text!==undefined)n.textContent=text;return n;};
-const credits=n=>n.toLocaleString('es-ES')+' CR';
+const credits=n=>n.toLocaleString('es-ES')+' €';
 
-export function mountMainMenu(doc,{summary,onContinue,onNewGame,art}){
+export function mountMainMenu(doc,{summary,onContinue,onNewGame,art,pickTraits=null}){
  const dialog=node(doc,'dialog','main-menu');dialog.id='main-menu';dialog.setAttribute('aria-labelledby','main-menu-title');
  if(art)dialog.style.setProperty('--menu-art',`url("${art}")`);
  const shell=node(doc,'div','main-menu-shell');
@@ -94,15 +94,18 @@ export function mountMainMenu(doc,{summary,onContinue,onNewGame,art}){
 
  shell.append(brand,card,actions,confirm);dialog.append(shell);doc.body.append(dialog);
  const close=()=>{if(dialog.open)dialog.close();dialog.remove();};
- primary.onclick=()=>{close();onContinue?.();};
+ // A squad with nothing behind it says first who its two people were.
+ const begin=choice=>{close();onContinue?.(choice);};
+ primary.onclick=()=>{if(summary.hasProgress||!pickTraits)begin();else pickTraits(begin);};
  fresh.onclick=()=>{actions.hidden=true;card.hidden=true;confirm.hidden=false;back.focus();};
  back.onclick=()=>{confirm.hidden=true;actions.hidden=false;card.hidden=false;status.textContent='';fresh.focus();};
- wipe.onclick=()=>{
+ const restart=choice=>{
   wipe.disabled=back.disabled=true;
-  const result=onNewGame?.();
+  const result=onNewGame?.(choice);
   if(result&&result.ok===false){wipe.disabled=back.disabled=false;status.textContent=result.restored?'No se pudo borrar la partida; se conservaron los datos.':'No se pudo completar el borrado. Revisa los permisos de almacenamiento del navegador.';}
   else status.textContent='Preparando una escuadra nueva…';
  };
+ wipe.onclick=()=>{if(pickTraits)pickTraits(restart);else restart();};
  // Escape is "continue", never an accidental wipe.
  dialog.addEventListener('cancel',event=>{event.preventDefault();if(!confirm.hidden){back.click();return;}primary.click();});
  dialog.showModal();primary.focus();

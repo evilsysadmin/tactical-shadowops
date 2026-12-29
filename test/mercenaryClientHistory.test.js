@@ -25,7 +25,7 @@ test('settled successes and failures have separate client records and actual pay
  assert.deepEqual([r.attempts,r.completed,r.failed],[2,1,1]);
  assert.deepEqual([m.attempts,m.completed,m.failed],[1,1,0]);
  assert.deepEqual(r.recent.map(x=>[x.success,x.paid]),[[false,0],[true,90]]);
- assert.deepEqual(m.recent.map(x=>[x.success,x.paid]),[[true,480]]);
+ assert.deepEqual(m.recent.map(x=>[x.success,x.paid]),[[true,550]]);
 });
 test('reload, free work and replay cannot erase or manufacture client history',()=>{
  const s=storage();const done=play(s,rook);

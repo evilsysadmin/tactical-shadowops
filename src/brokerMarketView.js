@@ -1,4 +1,5 @@
 import {assetUrl} from './assetUrl.js';
+import {findRows} from './valuables.js';
 import {conditionWanted} from './weaponConditionEffects.js';
 import {tieOf,trustLevel,TRUST_LEVELS,MAX_TRUST} from './brokerTies.js';
 import {HOME_ZONE,MOTELS,ZONES,localTime,travelQuote} from './travel.js';
@@ -45,12 +46,12 @@ export function createBrokerMarket({nexo,getWallet,getChoices,trade,onChange,ope
   if(result.accepted)onChange();render();
  }
  // Pieces lie on the counter with a paper price tag.
- function pieceArt({model,magazine,accessory,armor,blade,lot}){
+ function pieceArt({model,magazine,accessory,armor,blade,find,lot}){
   if(model){
    const identity=rackVisualIdentity(model),art=make('span','broker-weapon');art.dataset.family=identity.family;art.setAttribute('aria-hidden','true');
    mountRackDisplayArt(art,identity,undefined,0);return art;
   }
-  const url=magazine?'/art/gear/mag-'+magazineKind(magazine)+'.webp':accessory&&SUPPLY_ART[accessory]?'/art/depot/'+SUPPLY_ART[accessory]+'.webp':armor?'/art/gear/'+armor+'.webp':blade?'/art/gear/'+blade+'.webp':lot?'/art/depot/'+(lot.endsWith('-surplus')?'ammo-box':'ammo-can')+'.webp':null;
+  const url=magazine?'/art/gear/mag-'+magazineKind(magazine)+'.webp':accessory&&SUPPLY_ART[accessory]?'/art/depot/'+SUPPLY_ART[accessory]+'.webp':armor?'/art/gear/'+armor+'.webp':blade||find?'/art/gear/'+(blade??find)+'.webp':lot?'/art/depot/'+(lot.endsWith('-surplus')?'ammo-box':'ammo-can')+'.webp':null;
   if(!url)return null;const img=make('img');img.alt='';return pictureWithRetry(img,url,()=>img.remove());
  }
  function row(label,detail,price,action,run,{art={},disabled=false,note='',word=null,id=null}={}){
@@ -108,7 +109,8 @@ export function createBrokerMarket({nexo,getWallet,getChoices,trade,onChange,ope
   if(!lines.length)list.append(make('li','broker-empty','Hoy no le queda nada.'));
   const buys=make('section'),mine=brokerSaleRows(wallet,current,getChoices()),sale=make('ul','broker-list');const buyNav=make('nav','broker-pages'),buyHead=make('header','broker-side');buyNav.setAttribute('aria-label','Páginas de lo que te compra');buyHead.append(make('h4','','Te compra'),buyNav);buys.append(buyHead,sale);
   for(const r of mine)sale.append(row(r.label,weaponConditionLabel(r.condition),r.refund,r.order?'Entregar':'Vender',()=>deal('sell',r.serial,r.refund,r.label),{art:{model:r.model},note:r.order?'Es la que busca':''}));
-  if(!mine.length)sale.append(make('li','broker-empty',broker.pays?'Nada tuyo le interesa ahora mismo.':broker.refuses));
+  const finds=findRows(wallet,broker);for(const f of finds)sale.append(row(f.label,(f.cooling?'Se enfría':'De bolsillo')+(f.left>1?' · tenéis '+f.left:''),f.refund,'Vender',()=>deal('sell-find',f.id,f.refund,f.label),{art:{find:f.kind}}));
+  if(!mine.length&&!finds.length)sale.append(make('li','broker-empty',broker.pays?'Nada tuyo le interesa ahora mismo.':broker.refuses));
   const columns=make('div','broker-columns');columns.append(sells,buys);body.replaceChildren(intro,columns);counters=[[list,sellNav,pages.sells],[sale,buyNav,pages.buys]];fit();
  }
  return {go,refresh(){tabs(nexoStrip,'nexo');if(dialog.open)render();},dialog};

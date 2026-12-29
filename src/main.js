@@ -192,7 +192,7 @@ import {drawCompanyPlate,drawCall} from './companyPlate.js';
 import './companyPlate.css';
 import {mountLoadingCurtains} from './loadingCurtain.js';
 import './loadingCurtain.css';
-import {siteCivilians,pocketedCash} from './civilians.js';
+import {siteCivilians,pocketedCash,pocketedValuables} from './civilians.js';
 import {rivalLabel} from './enemyRanks.js';
 import {rivalLow} from './rivalStance.js';
 import {rousedRival} from './rivalMotion.js';
@@ -1324,7 +1324,7 @@ function drawsWarehouseRounds(){return campaignStage===null||campaignStage===1;}
 function returnsWarehouseRounds(report){return campaignStage===null||report?.success!==true||campaignStage>=CAMPAIGN_STAGES.length;}
 function settleFieldMission(report,contract){
  const before=readEconomy(deploymentStorage());
- const bound=sideJobSettlement({...report,...(returnsWarehouseRounds(report)?{roundsCarried:carriedRoundsEvidence(sim.state.agents)}:{}),jammerRecovery:jammerRecoveryEvidence(sim.state),lootedJammers:lootedJammerRecovery(sim.state),recoveredArmor:recoverableArmor(sim.state),pocketCash:pocketedCash(sim.state),...(policeOutcome(sim.state)?{police:policeOutcome(sim.state)}:{}),...(sideJob?{mercenaryWounds:captureCampaignWounds(sim.state.agents,report)}:{})},sideJob);
+ const bound=sideJobSettlement({...report,...(returnsWarehouseRounds(report)?{roundsCarried:carriedRoundsEvidence(sim.state.agents)}:{}),jammerRecovery:jammerRecoveryEvidence(sim.state),lootedJammers:lootedJammerRecovery(sim.state),recoveredArmor:recoverableArmor(sim.state),pocketCash:pocketedCash(sim.state),valuables:pocketedValuables(sim.state),...(policeOutcome(sim.state)?{police:policeOutcome(sim.state)}:{}),...(sideJob?{mercenaryWounds:captureCampaignWounds(sim.state.agents,report)}:{})},sideJob);
  const company=before.personnelDeployment?.companyRevision!==undefined;
  const evidence=company?{...bound.report,operation:sim.operation.label,personnelCasualties:(report.serviceLosses??[]).map(row=>row.serviceId)}:bound.report;
  const result=settleEconomyRun(deploymentStorage(),economyRun,evidence,contract,bound.context,sim.state.agents);

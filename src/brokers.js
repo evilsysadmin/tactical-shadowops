@@ -1,3 +1,4 @@
+import {findRows,takeValuable} from './valuables.js';
 import {conditionFloor} from './weaponConditionEffects.js';
 import {weaponReferenceValue,starterUnitsSold} from './armoryEconomy.js';
 import {STARTER_WEAPON,isStreetWeapon,weaponDefinition} from './loadout.js';
@@ -26,7 +27,7 @@ const wins=(wallet,client)=>{const n=wallet?.mercenary?.clients?.[client]?.compl
 const combatWins=wallet=>SIDE_JOBS.filter(j=>j.combat&&wallet?.mercenary?.closed?.[j.id]?.success===true).length;
 const brute=wallet=>isBrute(wallet?.mercenary?.conduct);
 export const BROKERS=Object.freeze([
- {id:'chata',name:'La Chata',trade:'Chatarrería',patron:'Rook',known:w=>wins(w,'Rook')>0,how:'Cumple un encargo de Rook',
+ {id:'chata',appraises:{phone:.8,watch:.7},name:'La Chata',trade:'Chatarrería',patron:'Rook',known:w=>wins(w,'Rook')>0,how:'Cumple un encargo de Rook',
   greet:'«Aquí no se pregunta de dónde viene. Y tampoco se devuelve.»',quirk:'Vende hierro usado y lo compra mejor que nadie. No toca armas finas: «eso quema». Si vais pelados, rebaja un 10 %.',
   blind:true,blades:['navaja','machete'],weapons:['cobre-9','torque-38','beretta-81','rata-9','zabala-12','tt33','beretta-950','baby-25','sw-10','detective','cz52','mustang-380','bersa-380','mark-2','webley','fn1910','sw-36','star-s','astra-cub','mab-d','beretta-70','zastava-70','ballester','llama-38','taurus-82'],condition:[38,72],shelf:[2,3],armor:[['vest',[35,65]]],ammo:['surplus'],boxes:[1,2],markup:1.1,ammoMarkup:.85,
   adjust:w=>w.balance<150?.9:1,wants:[['beretta-81','rata-9','torque-38','zabala-12','tt33','sw-10','cz52'],[35,55]],plea:'«Tengo un cliente con prisa y sin manías. Que dispare y punto.»',late:'«Me dejasteis vendida con el cliente. Me acuerdo, ¿eh?»',warm:'«¡Mis niños! Pasad, que os he apartado una cosita.»',bargain:'Cayó de un furgón. Literalmente.',pays:1.3,buys:u=>isStreetWeapon(u.model),refuses:'«Eso es demasiado bueno. Quema. Llévatelo.»'},
@@ -34,7 +35,7 @@ export const BROKERS=Object.freeze([
   greet:'«Cada pieza está revisada por mí. Lávese las manos antes de tocar nada.»',quirk:'Pistolas impecables y caras. No compra nada por debajo del 80 %. A los brutos les cobra un 20 % más.',
   weapons:['glock17','p226','usp','service','five-seven','ppk','ruger-57','ucp','m1911','p220','glock21','python-357','gp100','sw-19','sw-29','redhawk','deagle-44','luger','hipower','c96','saa','glock19','p320','hk45','cz75'],condition:[94,100],shelf:[1,2],armor:[['vest',[92,100]]],ammo:['standard','premium'],boxes:[1,1],markup:1.15,ammoMarkup:1.1,
   adjust:w=>brute(w)?1.2:1,wants:[['sidearm','glock17','p226','usp'],[80,92]],plea:'«Un coleccionista. Ni un arañazo, se lo ruego.»',late:'«Di mi palabra por ustedes. No volverá a pasar.»',warm:'«Ustedes sí saben tratar una pieza. Tengo algo en la trastienda.»',bargain:'Un encargo que nadie vino a recoger.',pays:1.1,buys:u=>weaponDefinition(u.model)?.category==='pistols'&&!isStreetWeapon(u.model)&&u.condition>=80,refuses:'«¿Me trae esto? Límpielo, repárelo y quizá hablemos.»'},
- {id:'grillo',name:'Grillo',trade:'Material silencioso',patron:'Cipher',known:w=>wins(w,'Cipher')>1,how:'Cumple dos encargos de Cipher',
+ {id:'grillo',appraises:{phone:1.1,card:1},name:'Grillo',trade:'Material silencioso',patron:'Cipher',known:w=>wins(w,'Cipher')>1,how:'Cumple dos encargos de Cipher',
   greet:'«Habla bajo. No, más bajo.»',quirk:'Silenciadores, visores y munición que no se oye. No compra armas. A quien arma mucho ruido le cobra un 25 % más.',
   weapons:[],condition:[100,100],shelf:[0,0],accessories:['suppressor','optic','extended-mag'],ammo:['subsonic','hollow'],boxes:[2,2],markup:1.05,ammoMarkup:1,
   adjust:w=>brute(w)?1.25:1,warm:'«A vosotros no os oigo ni llegar. Me gusta. Mirad esto.»',bargain:'Lo probó uno que ya no lo necesita.',pays:0,buys:()=>false,refuses:'«No quiero armas. Tintinean.»'},
@@ -163,6 +164,13 @@ export function sellToBroker(wallet,id,serial,expectedRefund,...choices){
  const made=reconcileWeaponInstances(before,weapons,wallet.weaponInstances,wallet.weaponInstances.items.filter(i=>i.serial!==serial).map(i=>i.serial));
  if(!made.ok)return reject(wallet,made.reason);
  return {accepted:true,reason:null,refund:row.refund,label:row.label,order:row.order===true,record:{...(row.order?wallet:putOnResale(wallet,id,wallet.weaponInstances.items.find(i=>i.serial===serial),row.refund)),brokerTies:tiesAfterTrade(wallet,id,settledOf(wallet),{delivered:row.order===true}),balance:wallet.balance+row.refund,equipmentUnits:{...wallet.equipmentUnits,weapons},weaponInstances:made.ledger}};
+}
+// Phones, cards and watches go to whoever knows what they are worth.
+export function sellFind(wallet,id,find,expected){
+ if(wallet.issued>wallet.settled)return reject(wallet,'deployed');
+ if(!brokerHere(wallet,id))return reject(wallet,'elsewhere');
+ const row=findRows(wallet,brokerById(id)).find(r=>r.id===find);if(!row)return reject(wallet,'refused');if(row.refund!==expected)return reject(wallet,'stale');
+ return {accepted:true,reason:null,refund:row.refund,label:row.label,record:{...wallet,balance:wallet.balance+row.refund,valuables:takeValuable(wallet.valuables,find)}};
 }
 // The contact somebody has just introduced, for the debrief.
 export const newBrokers=(before,after)=>BROKERS.filter(b=>!b.known(before)&&b.known(after));

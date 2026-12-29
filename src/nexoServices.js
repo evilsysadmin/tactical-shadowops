@@ -64,7 +64,7 @@ export function nexoClientHistoryLabel(wallet,client){
 }
 const modes=[['trade','Mostrador','Compraventa'],['identify','Análisis','Identificación'],['maintain','Taller','Mantenimiento'],['contracts','Encargos','Encargos']];
 // The dialog heading names the station on screen, not always the counter.
-export const STATION_TITLES=Object.freeze({trade:'Mercado negro',identify:'Análisis de material',maintain:'Taller de mantenimiento',contracts:'Encargos y expedientes'});
+export const STATION_TITLES=Object.freeze({trade:'Mercado negro',identify:'Análisis de material',maintain:'Taller de mantenimiento',contracts:'Mesa de operaciones'});
 export function stationTitle(mode){return STATION_TITLES[mode]??STATION_TITLES.trade;}
 const serviceScenes={
  identify:['BANCO DE ANÁLISIS','Sabes qué arma es; su estado y sus piezas, no.'],
@@ -171,7 +171,7 @@ export function createNexoServices(dialog,{getWallet,allowed,identify,maintain,o
    if(!board){name.textContent='Canal no disponible';brief.textContent='No se ha podido consultar el expediente.';}
    else if(board.kind==='main'||board.kind==='followup'){
     name.textContent=board.title;brief.textContent=board.locked?campaignLockedBrief(board.locked):board.brief;if(board.locked)card.dataset.locked='reputation';
-    note.textContent=(board.kind==='main'?'Trama principal · ':'Seguimiento · ')+(board.locked?'Requiere reputación '+board.locked.required:'Despliegue desde Operaciones');
+    note.textContent=(board.kind==='main'?'Trama principal · ':'Seguimiento · ')+(board.locked?'Requiere reputación '+board.locked.required:'Black Ledger');
    }else{
     name.textContent=board.kind==='decision'?'Decisión pendiente':'Expediente cerrado';
     brief.textContent=board.kind==='decision'?'Elige el destino de las pruebas desde la campaña.':'No hay más encargos de la trama disponibles.';

@@ -30,22 +30,7 @@
  /* Operations desk: each job is a file on the table with its place on top. */
  body[data-deployment=selection]:has(#hub-operations-panel:not([hidden])) .setup-heading :is(h1,p){display:none;}
  body[data-deployment=selection] #mission-selection .mercenary-contracts{border:0;background:none;box-shadow:none;}
- body[data-deployment=selection] #hub-contract-list{gap:20px;}
- body[data-deployment=selection] #hub-contract-list .hub-job{position:relative;padding:10px 14px 10px;border:0;border-radius:2px;color:#2a2114;background:repeating-linear-gradient(#0000 0 23px,#8a764a1f 23px 24px),linear-gradient(166deg,#e6dab3,#cbb984);box-shadow:0 12px 26px #000b,-5px 5px 0 -1px #a78d58;transform:rotate(-.5deg);}
- body[data-deployment=selection] #hub-contract-list .hub-job:nth-child(2){transform:rotate(.4deg);}
- #hub-contract-list .hub-job-site{order:-2;position:relative;display:block;margin:-6px 0 4px;padding:6px 6px 0;background:#f6f0dd;box-shadow:0 5px 12px #0008;transform:rotate(1.1deg);}
- #hub-contract-list .hub-job-site .site-photo{display:block;width:100%;height:auto;aspect-ratio:480/212;object-fit:cover;}
- #hub-contract-list .hub-client-header{margin-top:6px;}
  .hub-job-site figcaption{padding:2px 4px 4px;color:#2a2114;text-align:center;font:400 .82rem/1.2 'Depot Marker','Comic Sans MS',cursive;}
- #hub-contract-list .hub-job>strong{color:#231b0f;font:400 1.12rem/1.15 'Depot Stencil',Impact,sans-serif;}
- #hub-contract-list .hub-client-header small{color:#5f4a22!important;}#hub-contract-list .hub-client-header small:first-child{color:#8c2a16!important;font-weight:700;}
- #hub-contract-list .hub-client-header .client-portrait{border:2px solid #fff6dc;border-radius:0;box-shadow:0 1px 4px #0007;}
- #hub-contract-list .hub-job-pay{display:block;order:-1;align-self:flex-end;margin:0 0 -42px;z-index:1;background:#e6dab3d9;padding:2px 9px;border:3px double #a32c17;border-radius:3px;color:#a32c17;font:400 1.05rem/1.1 'Depot Stencil',Impact,sans-serif;transform:rotate(4deg);}
- #hub-contract-list .hub-job>p{color:#33291a;}
- #hub-contract-list .hub-job-terms{color:#6b5a38;letter-spacing:0;}
- body[data-deployment=selection] #hub-contract-list .hub-job>button{border:0;border-radius:2px;background:#3a3020;color:#f7e8c0;}
- body[data-deployment=selection] #hub-contract-list .hub-job>button:not(:disabled):is(:hover,:focus-visible){background:#8c2a16;}
- #hub-contract-list .hub-client-communication{border:0;}#hub-contract-list .hub-client-communication :is(summary,p,small){color:#5a4526;}
  body[data-deployment=selection] #mission-selection .mercenary-story{margin:6px;border:0;border-radius:2px;background:linear-gradient(160deg,#26302df5,#141a19fa);box-shadow:0 0 0 5px #9a7c49,0 0 0 6px #4d3a1c,0 14px 30px #000c;}
  #open-contract-board{border:0!important;background:#0000!important;color:#f0d9a6!important;text-decoration:underline;text-underline-offset:4px;}
 
@@ -58,8 +43,6 @@
  body[data-deployment=selection] #mission-selection #free-operations .mission-options{gap:10px 11px;}
  body[data-deployment=selection] #mission-selection #hub-utilities>#free-operations[open]{border-width:10px!important;padding:6px 18px 8px!important;}
  #free-operations .mission-options .site-photo{aspect-ratio:480/290!important;}
- #hub-contract-list .hub-job-site .site-photo{aspect-ratio:480/150;}
- #hub-contract-list .hub-client-communication{min-height:0;}body[data-deployment=selection] #hub-contract-list .hub-job{padding-bottom:4px;}
  #fixer-market .job-site .site-photo{aspect-ratio:480/74;}
 }
 @media(prefers-reduced-motion:reduce){#free-operations .mission-options>button{transition:none!important;}}

@@ -511,7 +511,7 @@ let movePreview=null,destinationCover=null,destinationSight=null,destinationCame
 function setFieldCursor(value='default'){const field=el('game');if(field.dataset.cursor!==value)field.dataset.cursor=value;}
 let coverHover=null,coverMeMode=false,coverMePlan=null;
 let objectLabel,objectPoint=null,objectiveLabels={};
-function clearPreview(){coverHover=null;civilianHover=-1;coverMePlan=null;objectPoint=null;objectLabel?.setVisible(false);hoverQueue.clear();setFieldCursor();movePreview=null;destinationCover=null;destinationSight=null;destinationCamera=null;attackPreview=null;previewStamp='';touchCandidate=null;smokeAim=null;if(previewLabel)previewLabel.setVisible(false);const node=el('move-preview');node.hidden=true;node.textContent='';}
+function clearPreview(){coverHover=null;delete el('move-preview').dataset.attack;civilianHover=-1;coverMePlan=null;objectPoint=null;objectLabel?.setVisible(false);hoverQueue.clear();setFieldCursor();movePreview=null;destinationCover=null;destinationSight=null;destinationCamera=null;attackPreview=null;previewStamp='';touchCandidate=null;smokeAim=null;if(previewLabel)previewLabel.setVisible(false);const node=el('move-preview');node.hidden=true;node.textContent='';}
 function previewAvailable(){return !briefing&&sim.state.mode==='turns'&&sim.state.phase==='active'&&sim.state.turn.stage==='player'&&!panMode;}
 function movePreviewAvailable(){return !briefing&&!panMode&&sim.canOrderMove();}
 // Halt: an amber ring and a stop sign over the guard while it holds fire;
@@ -798,7 +798,7 @@ function updateAttackPreview(index){
  if(!previewAvailable()||!squadObservesGuard(sim,sim.state.guards[index]))return null;
  const p=sim.previewAttack(index);if(!p)return null;
  attackPreview=p;const reach=strikePlan(index);p.strikeAp=reach?.ok?reach.ap:null;p.strikeChance=reach?.chance??null;const fists=brawlPlan(index);p.brawl=fists?.ok?fists:null;
- const node=el('move-preview');node.hidden=false;node.dataset.affordable=String(p.ok);
+ const node=el('move-preview');node.hidden=false;node.dataset.affordable=String(p.ok);node.dataset.attack=String(p.ok);
  const reason=attackBlockLabel(p.reason);
  const cover={none:'Sin cobertura',partial:'Cobertura parcial · menor probabilidad de impacto',full:'Cobertura total'}[p.cover];
  node.textContent=(p.ok?'Ataque':'Ataque no disponible · '+reason)+' · '+p.ap+' AP · '+squares(p.distance)+' · '+cover+' · '+(p.ok?(isUnidentifiedSlot(sim.selection()[0]?.loadout?.slots?.[sim.selection()[0]?.loadout?.activeSlot])?'Resultado desconocido':p.hitChance+'% acierto · Hasta '+p.damage+' daño si acierta'+(p.armor?' · '+p.armor+': '+p.torsoDamage+' en el torso':'')+(p.distance>p.optimal+.25?' · Pasado el alcance óptimo ('+String(p.optimal).replace('.',',')+' cas.)':'')+(p.wear?' · Arma gastada: −'+p.wear.hit+' acierto, encasquilla '+String(p.wear.jam).replace('.',',')+' %':'')+(p.kick?' · Retroceso del tiro anterior: −'+p.kick+' acierto':'')+(p.knockdown?' · A quemarropa: lo tumba':'')+roundNote(sim.selection()[0]))+' · '+(p.available-p.ap)+' AP restantes':reason)+(rivalLabel(sim.state.guards[attackPreview?.index])?' · '+rivalLabel(sim.state.guards[attackPreview.index]):'');

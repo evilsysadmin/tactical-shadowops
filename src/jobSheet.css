@@ -51,5 +51,5 @@
    something about the step matters. Screen readers still get all of it. */
 @media(hover:hover) and (min-width:1101px){
  #move-preview :is(.readout-distance,.readout-remaining,.readout-safe,.readout-hint,.readout-quiet,.readout-noise),#move-preview .readout-sep:has(+ :is(.readout-distance,.readout-remaining,.readout-safe,.readout-hint,.readout-quiet,.readout-noise)){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);}
- #move-preview:has(.readout-cost):not(:has(.readout-bad,.readout-danger,.readout-partial,.readout-action)){opacity:0;}
+ #move-preview[data-attack=true],#move-preview:has(.readout-cost):not(:has(.readout-bad,.readout-danger,.readout-partial,.readout-action)){opacity:0;}
 }

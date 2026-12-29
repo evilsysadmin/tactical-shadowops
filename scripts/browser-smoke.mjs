@@ -3618,7 +3618,7 @@ try{
   assert.ok(await travel.evaluate(n=>n.scrollHeight<=n.clientHeight+1),'the board still fits');
   await travel.locator('[data-travel-go]').click();await travelPage.waitForFunction(()=>document.body.hasAttribute('data-away'));
   await travelPage.locator('#opened-crate').getByRole('button').click();
-  let there=await wallet();assert.equal(there.away.city,'Belgrado');assert.deepEqual(there.weaponInstances.items,[]);assert.match(await travelPage.locator('#whereabouts').textContent(),/BELGRADO/);
+  let there=await wallet();assert.equal(there.away.city,'Belgrado');assert.deepEqual(there.weaponInstances.items,[]);assert.match(await travelPage.locator('#whereabouts').textContent(),/BELGRADO/);assert.ok(await travelPage.locator('#hub-open-comms').isVisible(),'the radio travels with the crew');
   await travelPage.locator('#open-fixer-selection').click();await travelPage.locator('#broker-market').waitFor();assert.match(await travelPage.locator('#broker-title').textContent(),/Goran/);
   await travelPage.locator('#broker-market .broker-row',{hasText:' mm'}).first().getByRole('button',{name:/Comprar/}).click();await travelPage.keyboard.press('Escape');
   await travelPage.locator('#hub-open-operations').click();assert.deepEqual(await travelPage.locator('.job-city').evaluateAll(n=>[...new Set(n.map(e=>e.textContent))]),['Belgrado']);await travelPage.keyboard.press('Escape');
@@ -3748,7 +3748,7 @@ try{
   assert.equal(wallet.settled,wallet.issued);
   await rescuePage.locator('#report-missions').click();
   await waitForLaunch(rescuePage,u=>!u.searchParams.has('sidejob')&&!u.searchParams.has('scenario'));
-  await rescuePage.locator('#hideout-scene [data-hideout-target="story-dossier"]').click();
+  await rescuePage.locator('#hub-open-comms').click();
   await rescuePage.locator('#story-dossier').waitFor({state:'visible',timeout:60000});
   assert.equal(await rescuePage.locator('#free-operations').evaluate(e=>e.open),false);
   assert.match(await rescuePage.locator('#hub-company-status').textContent(),/Reputación: 23\/100/);

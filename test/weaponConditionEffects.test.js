@@ -25,7 +25,7 @@ test('the same gun in better shape is a better gun, basic or aimed',()=>{
  assert.ok(bad.damage<good.damage);assert.ok(badAim.hitChance<goodAim.hitChance&&badAim.normalDamage<goodAim.normalDamage);
 });
 test('a wreck jams on clean rounds; a sound gun does not',()=>{
- const jams=c=>{let n=0;for(let seed=1;seed<=150;seed++){const {s}=duel(c,90);s.state.combatRollSeed=seed*7919;s.attack(0);n+=s.state.jams??0;}return n;};
+ const jams=c=>{let n=0;for(let seed=1;seed<=150;seed++){const {s}=duel(c,90);s.state.combatRollSeed=seed*7919;s.state.agents[0].loadout.magazine--;s.attack(0);n+=s.state.jams??0;}return n;};
  assert.equal(jams(85),0);const wreck=jams(5);assert.ok(wreck>12&&wreck<50,String(wreck));
 });
 test('looting gives an impression, never the figure',()=>{

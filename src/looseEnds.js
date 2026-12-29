@@ -4,7 +4,7 @@ const END=(client,art,find,options)=>Object.freeze({client,art,find,options:Obje
 export const LOOSE_ENDS=Object.freeze({
  'rook-docks':END('Rook','envelope','Pegado bajo el manifiesto venía un sobre. Dentro, billetes y una foto de Rook abrazado a un jefe de aduanas. Los dos sonríen demasiado.',[
   {id:'back',label:'Devolverle el sobre',money:0,reputation:2,after:'Rook lo pesa en la mano. Mira el cierre. No dice nada, y se le nota.'},
-  {id:'keep',label:'Quedarnos los billetes',money:180,reputation:0,after:'Ciento ochenta euros. La foto arde bien.'},
+  {id:'keep',label:'Quedarnos el dinero',money:180,reputation:0,after:'Ciento ochenta euros. La foto arde bien.'},
   {id:'squeeze',label:'Venderle la foto',money:320,reputation:-3,after:'Rook paga sin regatear. Eso, viniendo de Rook, no es buena señal.'}]),
  'iris-consulate':END('Iris','passport','Entre los papeles de la valija hay un pasaporte con la cara de Iris, más joven, y un nombre que no es Iris.',[
   {id:'back',label:'Dárselo, sin preguntas',money:0,reputation:2,after:'Iris lo guarda sin abrirlo. «Gracias por no leerlo en voz alta.»'},

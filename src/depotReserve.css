@@ -158,3 +158,17 @@
  #squad-stock #stock-list .depot-rack-scene .ammo-glance .ammo-glance-chip.ammo-glance-chip::before,#squad-stock #stock-list .depot-rack-scene .ammo-glance .ammo-glance-chip.ammo-glance-chip::after{content:none;}
  #squad-stock #stock-list .depot-rack-scene .ammo-glance .ammo-glance-chip.ammo-glance-chip{background:#152218eb;border:1px solid #6c7361;}
 }
+/* Which gun comes down: the rack's own guns, not a form. */
+#squad-stock .depot-swap-choice .depot-rack-sprite{display:none;}
+@media(min-width:900px){
+ #squad-stock .depot-reserve-body:has(>.depot-swap-panel:not([hidden])) :is(.depot-reserve-slots,.depot-reserve-pager){display:none;}
+ #squad-stock #stock-list .depot-reserve .depot-swap-panel{padding:6px 10px 10px;border:0;background:none;}
+ #squad-stock #stock-list .depot-swap-panel .depot-swap-title{margin:4px 110px 14px 0;color:#e6cf98;font:400 1.2rem/1.2 'Depot Marker','Comic Sans MS',cursive;}
+ #squad-stock #stock-list .depot-swap-panel .depot-swap-choices{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px 16px;}
+ #squad-stock #stock-list .depot-swap-panel .depot-swap-choice{display:grid;grid-template-rows:92px auto;justify-items:center;gap:4px;width:auto;min-height:0;padding:0;border:0;background:none;}
+ #squad-stock #stock-list .depot-swap-choice .depot-rack-sprite{display:block;position:relative;inset:auto;width:160px;height:90px;margin:auto;transform:rotate(-3deg);filter:brightness(1.35) drop-shadow(0 7px 5px #000e);}
+ #squad-stock #stock-list .depot-swap-choice:is(:hover,:focus-visible) .depot-rack-sprite{filter:brightness(1.55) drop-shadow(0 0 7px #f0d48caa);}
+ #squad-stock .depot-swap-choice .depot-swap-name{padding:3px 8px;background:linear-gradient(100deg,#d8caa0,#cdbd8f);color:#231c14;font:400 .86rem/1.15 'Depot Marker','Comic Sans MS',cursive;white-space:nowrap;box-shadow:0 2px 4px #000a;}
+ #squad-stock .depot-swap-choice:is(:hover,:focus-visible) .depot-swap-name{background:#fff3c9;}
+ #squad-stock #stock-list .depot-swap-panel .depot-swap-cancel{width:auto;min-height:32px;margin:14px auto 0;padding:4px 18px;border:0;border-radius:1px;background:linear-gradient(100deg,#d8caa0,#c9b887);color:#231c14;font:400 .95rem/1.2 'Depot Marker','Comic Sans MS',cursive;}
+}

@@ -610,10 +610,15 @@ function renderLiveRack(room,container,group,options,wallet){
   if(current.slots.includes(null)){commitSwap(incoming,null);return;}
   pending=incoming;swapStatus.textContent='';swapPanel.replaceChildren();swapPanel.hidden=false;
   for(const button of reserveSlots.querySelectorAll('.depot-expose'))button.setAttribute('aria-expanded',String(button.dataset.exposeSerial===String(incoming)));
-  const title=stockNode('p','depot-swap-title','Exponer '+labelFor(unit)+' · elige hueco o arma a sustituir');
+  const title=stockNode('p','depot-swap-title',labelFor(unit)+' sube. ¿Cuál baja al cajón?');
   const choices=stockNode('div','depot-swap-choices');
   for(const displayed of current.main){
-   const replace=stockNode('button','depot-swap-choice',labelFor(displayed));replace.type='button';
+   const replace=stockNode('button','depot-swap-choice');replace.type='button';
+   const sprite=stockNode('span','depot-rack-sprite'),identity=rackVisualIdentity(displayed.visibleModel);
+   sprite.dataset.family=identity.family;sprite.dataset.artState='family-fallback';sprite.setAttribute('aria-hidden','true');
+   if(identity.model)sprite.dataset.visibleModel=identity.model;
+   mountRackDisplayArt(sprite,identity,ownedAppearanceSeed(displayed),displayed.serviceUses);
+   replace.append(sprite,stockNode('span','depot-swap-name',labelFor(displayed)));
    replace.dataset.replaceSerial=String(displayed.serial);
    replace.setAttribute('aria-label','Sustituir '+labelFor(displayed));
    replace.onclick=()=>commitSwap(incoming,displayed.serial);choices.append(replace);

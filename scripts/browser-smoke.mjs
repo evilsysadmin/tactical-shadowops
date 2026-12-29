@@ -3489,9 +3489,10 @@ try{
    assert.equal(await medal.getAttribute('data-new'),'true');
    const overview=await report.locator('.report-field-overview').evaluate(node=>{
     const [squad,objectives]=Array.from(node.children,child=>child.getBoundingClientRect());
-    return {sideBySide:Math.abs(squad.top-objectives.top)<1&&objectives.left>=squad.right,stacked:objectives.top>=squad.bottom};
+    return {sideBySide:Math.abs(squad.top-objectives.top)<1&&objectives.left>=squad.right,stacked:objectives.top>=squad.bottom,besidePay:document.querySelector('#report-payment-metric').getBoundingClientRect().right<=squad.left};
    });
-   assert.equal(width===390?overview.stacked:overview.sideBySide,true,'overview fits the orientation at '+width+'px');
+   // On a wide sheet the pay leads and the squad stands beside it, over its results.
+   assert.equal(width===390?overview.stacked:width>1100?overview.stacked&&overview.besidePay:overview.sideBySide,true,'overview fits the orientation at '+width+'px');
    await recovered.scrollIntoViewIfNeeded();
    const layout=await recovered.evaluate(item=>{
     const report=item.closest('#report'),body=item.closest('.report-body');

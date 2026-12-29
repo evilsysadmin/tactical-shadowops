@@ -62,7 +62,7 @@
 }
 @media(min-width:900px) and (max-height:800px){
  #operative-dossier[data-panel=stats]{padding-bottom:10px;}#operative-dossier[data-panel=stats] .dossier-head{padding:7px 0 5px;}#operative-dossier[data-panel=stats] .dossier-tabs{margin-bottom:9px;}
- .file-body{gap:9px;}.file-aptitude{min-height:25px;}#operative-dossier[data-panel=stats]>.dossier-journal{padding:4px 0;}
+ .file-body{gap:5px;}.file-aptitude{min-height:21px;}#operative-dossier .file-aptitude button{min-height:19px;padding:0 9px;}.file-aptitude b{font-size:1rem;}.file-perk{padding:4px 9px;}.file-medal i{width:26px;height:26px;margin-top:11px;}.file-medal i::before{left:5px;top:-11px;}#operative-dossier[data-panel=stats]>.dossier-journal{padding:4px 0;}
 }
 @media(min-width:900px){
  /* Out on a job the sheet is about right now; medals stay at home. */
@@ -71,3 +71,4 @@
  #operative-dossier[data-panel=stats]:not([data-origin=hideout]) .dossier-stats{grid-template-columns:repeat(3,max-content minmax(0,1fr));gap:2px 14px;margin-top:9px;padding-top:7px;font-size:.84rem;}
  #operative-dossier[data-panel=stats]:not([data-origin=hideout]) .dossier-stats dd{padding-right:14px;}
 }
+@media(min-width:900px) and (max-height:640px){.file-aptitude{min-height:19px;}#operative-dossier .file-aptitude button{min-height:17px;}#operative-dossier .file-perk{padding:3px 9px;}}

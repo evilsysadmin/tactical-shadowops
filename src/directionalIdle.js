@@ -60,6 +60,8 @@ export function crewArtKeys(profileId){
 }
 // Colleagues take turns through the available looks. It depends only on the
 // roster order, so a resumed mission shows the same faces.
+// The person drawn at full length, for the body search: same look as on the field.
+export function crewFigure(profileId,look=0){const keys=crewArtKeys(profileId);return keys.length?keys[look%keys.length]+'_figure.webp':null;}
 export function crewLook(guards,guard){
  const at=guards.indexOf(guard);let n=0;
  for(let i=0;i<at;i++)if(guards[i].profile?.id===guard.profile?.id)n++;

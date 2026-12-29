@@ -418,13 +418,14 @@ function showUnitMenu(container,unit,binding,anchor,event,origin,wallet,options)
  const care=!known?[blocked('maintain','Reparar','Analízala primero para presupuestarlo')]:
   [services.maintain?item(services.maintain,'Reparar…'):blocked('maintain','Reparar','Nadie que conozcáis la deja mejor'),...services.upgrades.map(action=>item(action)),...(services.convert?[item(services.convert)]:[])];
  const inspect=()=>inspectRackUnit(container,unit,origin);
+ const hang=origin==='reserve'?container.querySelector('[data-expose-serial="'+unit.serial+'"]'):null;
  const pending=wallet?.issued!==wallet?.settled;
  const markLabel=!known?'Marcar con color':unit.nickname||unit.tag?'Cambiar alias o marca':'Bautizar o marcar';
  const box=anchor.getBoundingClientRect();
  // Keyboard-invoked menus carry no useful pointer position.
  const point=event?.type==='contextmenu'&&(event.clientX||event.clientY)&&event.button===2?{x:event.clientX+2,y:event.clientY+2}:{x:box.left,y:box.bottom};
  openRackMenu(container,anchor,point,{title:name,subtitle:(known?source.condition+'/100 · '+weaponConditionLabel(source.condition):'Sin analizar')+' · Fondos '+(wallet?.balance??0)+' CR',sections:[
-  {label:'Arma',items:[{id:'inspect',label:'Inspeccionar',enabled:true,run:inspect},...(options.mark?[pending?blocked('mark',markLabel,'No disponible con una operación en curso'):{id:'mark',label:markLabel,enabled:true,run:()=>{inspect();container.querySelector('[data-rename-serial="'+unit.serial+'"]')?.click();}}]:[]),...magazineActions(source,wallet,options,pending)]},
+  {label:'Arma',items:[{id:'inspect',label:'Inspeccionar',enabled:true,run:inspect},...(hang?[{id:'hang',label:'Colgar en el bastidor',enabled:true,run:()=>hang.click()}]:[]),...(options.mark?[pending?blocked('mark',markLabel,'No disponible con una operación en curso'):{id:'mark',label:markLabel,enabled:true,run:()=>{inspect();container.querySelector('[data-rename-serial="'+unit.serial+'"]')?.click();}}]:[]),...magazineActions(source,wallet,options,pending)]},
   {label:'Mantenimiento y taller',heading:true,items:care},
   {label:'NEXO',heading:true,items:[
    services.identify?item(services.identify,'Analizar en NEXO'):blocked('identify','Analizar en NEXO','Ya analizada'),
@@ -605,13 +606,12 @@ function renderLiveRack(room,container,group,options,wallet){
  const openSwap=incoming=>{
   if(pending===incoming){closeSwap();return;}
   const unit=current.reserve.find(u=>u.serial===incoming);if(!unit)return;
+  // A free pair of hooks needs no question.
+  if(current.slots.includes(null)){commitSwap(incoming,null);return;}
   pending=incoming;swapStatus.textContent='';swapPanel.replaceChildren();swapPanel.hidden=false;
   for(const button of reserveSlots.querySelectorAll('.depot-expose'))button.setAttribute('aria-expanded',String(button.dataset.exposeSerial===String(incoming)));
   const title=stockNode('p','depot-swap-title','Exponer '+labelFor(unit)+' · elige hueco o arma a sustituir');
   const choices=stockNode('div','depot-swap-choices');
-  if(current.slots.includes(null)){
-   const free=stockNode('button','depot-swap-choice','Colocar en hueco libre');free.type='button';free.onclick=()=>commitSwap(incoming,null);choices.append(free);
-  }
   for(const displayed of current.main){
    const replace=stockNode('button','depot-swap-choice',labelFor(displayed));replace.type='button';
    replace.dataset.replaceSerial=String(displayed.serial);

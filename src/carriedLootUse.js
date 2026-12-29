@@ -1,3 +1,4 @@
+import {lootSources} from './lootSources.js';
 import {rollSalvageTraits} from './weaponTraits.js';
 import {validLootAppearanceSeed} from './lootAppearance.js';
 // A picked-up weapon fights with the quirks it will have once recovered.
@@ -27,7 +28,7 @@ export function carriedAccessorySource(state,agent,id){
  const owner=agent?.serviceId??agent?.name;
  if(!owner||!salvageDefinition('accessories',id))return null;
  const used=Object.values(agent.loadout?.slots??{}).filter(s=>s.lootAccessory?.id===id).map(s=>s.lootAccessory.guard);
- for(const [index,g] of (state?.guards??[]).entries()){
+ for(const [index,g] of lootSources(state).entries()){
   const quantity=ownedRecoveredEntries(g,owner).filter(e=>e.group==='accessories'&&e.id===id&&Number.isSafeInteger(e.quantity)&&e.quantity>0).reduce((n,e)=>n+e.quantity,0);
   if(quantity>used.filter(i=>i===index).length)return index;
  }
@@ -64,7 +65,7 @@ export function carriedWeaponPlan(state,agent,id,key=agent?.loadout?.activeSlot)
  const owner=agent.serviceId??agent.name;
  if(!owner)return reject('not-owned');
  const used=Object.values(agent.loadout.slots).map(s=>s.lootWeapon).filter(Boolean);
- for(const [guard,g] of (state.guards??[]).entries()){
+ for(const [guard,g] of lootSources(state).entries()){
   const quantity=ownedRecoveredEntries(g,owner).filter(e=>e.group==='weapons'&&e.id===id&&Number.isSafeInteger(e.quantity)&&e.quantity>0).reduce((n,e)=>n+e.quantity,0);
   const reserved=used.filter(s=>s.guard===guard&&s.id===id).length;
   if(quantity<=reserved)continue;

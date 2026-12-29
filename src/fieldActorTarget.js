@@ -1,3 +1,4 @@
+import {worthSearching} from './civilians.js';
 import {squadObservesGuard} from './guardKnowledge.js';
 // Shared cursor arbitration for game sprites. Select the nearest visible
 // actor, rather than letting an overlapping friendly hitbox swallow a guard.
@@ -13,7 +14,7 @@ export function fieldActorTarget(sim,x,y){
  }
  for(const [index,c] of (sim.state.civilians??[]).entries()){
   const distance=Math.hypot(c.x-x,c.y-y);
-  if(distance<.5&&!(c.mode==='subdued'&&c.searched)&&squadObservesGuard(sim,c))candidates.push({kind:'civilian',index,distance});
+  if(distance<.5&&!(c.mode==='subdued'&&!worthSearching(c))&&squadObservesGuard(sim,c))candidates.push({kind:'civilian',index,distance});
  }
  return candidates.sort((a,b)=>a.distance-b.distance)[0]??null;
 }

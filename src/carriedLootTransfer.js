@@ -1,3 +1,4 @@
+import {lootSources} from './lootSources.js';
 import {salvageDefinition,explicitRecoveredObjects,makeRecoveredObjects} from './missionSalvage.js';
 import {carriedLoot} from './carriedLoot.js';
 import {pickupLoad} from './carriedLoad.js';
@@ -12,7 +13,7 @@ export function transferRecoveredPlan(state,from,to,group,id){
  if(!salvageDefinition(group,id))return reject('unknown');
  const field=group==='weapons'?'lootWeapon':'lootAccessory';
  const used=Object.values(from.loadout?.slots??{}).map(slot=>slot[field]).filter(Boolean);
- for(const [guard,g] of (state.guards??[]).entries()){
+ for(const [guard,g] of lootSources(state).entries()){
   if(g.hp!==0||g.searched!==true||g.salvageRecovered!==true)continue;
   const legacy=!Object.hasOwn(g,'recoveredObjects');
   const objects=legacy?(g.recoveredBy===owner&&Array.isArray(g.recoveredEquipment)?makeRecoveredObjects(guard,owner,g.recoveredEquipment,g.recoveredWeaponConditions??[]):null):explicitRecoveredObjects(g);

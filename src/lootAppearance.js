@@ -10,7 +10,7 @@ export function lootAppearanceSeed(run,uid){
 }
 export function stampLootAppearance(state,run){
  if(!Number.isSafeInteger(run)||run<1||!Array.isArray(state?.guards))return;
- for(const guard of state.guards){
+ for(const guard of [...state.guards,...(state.civilians??[]).map(c=>c.pocket).filter(Boolean)]){
   if(!guard.searched&&!Object.hasOwn(guard,'remainingLoot')&&!Object.hasOwn(guard,'appearanceScope'))guard.appearanceScope=run;
  }
 }

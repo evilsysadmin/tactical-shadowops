@@ -44,7 +44,8 @@ import {COVER_ME,guardPinned} from './coverMe.js';
 import {MELEE,BRAWL,meleeOdds,resolveMelee,brawlOdds,resolveBrawl} from './melee.js';
 import {reflexFactor,paceFactor} from './enemyRanks.js';
 import {initiativeOrder,initiativeLine,guardActs,guardSlot} from './initiative.js';
-import {CIVILIAN,CIVILIAN_ITEMS,civilianCash,createCivilians,validCivilians,stepCivilians,scareCivilian} from './civilians.js';
+import {civilianSource,lootSources} from './lootSources.js';
+import {pocketGun,worthSearching,CIVILIAN,CIVILIAN_ITEMS,civilianCash,createCivilians,validCivilians,stepCivilians,scareCivilian} from './civilians.js';
 import {INTIMIDATE,givesUp,intimidateChance} from './intimidate.js';
 import {charges,chargeRoute,alarmRun,guardsObjective,loseNerve,mayFlank,flankRoute,mayDive,diveRoute,freezes,bolts,BREAK,FLANK,DIVE} from './rivalHabits.js';
 import {createSiege,siegeDone,advanceSiege,waveGuards} from './siege.js';
@@ -661,7 +662,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
  }
  function transferLoot(group,id,toIndex,index=state.selected){
   const plan=previewTransferLoot(group,id,toIndex,index);if(!plan.ok)return false;
-  const a=state.agents[index],b=state.agents[toIndex],g=state.guards[plan.guard];
+  const a=state.agents[index],b=state.agents[toIndex],g=lootSources(state)[plan.guard];
   if(turnMode&&!spend(a,plan.ap))return false;
   g.recoveredObjects=plan.objects;
   if(plan.legacy){delete g.recoveredBy;delete g.recoveredEquipment;delete g.recoveredWeaponConditions;}
@@ -678,7 +679,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   const plan=previewContainerMove(uid,target,index);if(!plan.ok)return false;
   if(turnMode)remember();
   if(plan.consumableContainers)state.agents[index].consumableContainers=plan.consumableContainers;
-  else state.guards[plan.guard].recoveredObjects=plan.objects;
+  else lootSources(state)[plan.guard].recoveredObjects=plan.objects;
   return true;
  }
  function previewDiscardLoot(group,id,index=state.selected){
@@ -692,7 +693,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
  }
  function discardLoot(group,id,index=state.selected){
   const plan=previewDiscardLoot(group,id,index);if(!plan.ok)return false;
-  const a=state.agents[index],g=state.guards[plan.guard];
+  const a=state.agents[index],g=lootSources(state)[plan.guard];
   if(turnMode&&!spend(a,plan.ap))return false;
   if(plan.objects)g.recoveredObjects=plan.objects;
   else{g.recoveredEquipment=plan.entries;if(plan.conditions!==undefined)g.recoveredWeaponConditions=plan.conditions;}
@@ -731,7 +732,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
  // down or, once held, search them. Null when there is nothing left to do.
  function previewCivilianOrder(target){
   const a=selectedAgent(),c=state.civilians?.[target];
-  if(!turnMode||!a||a.hp<=0||!c||state.phase!=='active'||c.mode==='subdued'&&c.searched)return null;
+  if(!turnMode||!a||a.hp<=0||!c||state.phase!=='active'||c.mode==='subdued'&&!worthSearching(c))return null;
   const action=c.mode==='subdued'?'frisk':'subdue',cost=action==='frisk'?AP_COST.search??1:AP_COST.takedown;
   const base={action,civilian:target,ap:cost,moveAp:0,spot:null},fail=(reason,extra={})=>({...base,ok:false,reason,...extra});
   if(a.hack||a.dragging!=null||a.carrying!=null)return fail('busy');
@@ -759,16 +760,24 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   c.mode='subdued';c.route=[];c.discovered=false;emitNoise(c,NOISE.takedown*takedownNoiseFactor(a.skills),'takedown');
   state.turn.stage='action';state.turn.remaining=.3;notify(a.name+': '+c.profile.name.toLowerCase()+' reducido, ileso.');return true;
  }
- const previewFrisk=(index=state.selected,target=null)=>civilianPlan(index,c=>c.mode==='subdued'&&!c.searched,AP_COST.search??1,target);
+ const previewFrisk=(index=state.selected,target=null)=>civilianPlan(index,c=>c.mode==='subdued'&&worthSearching(c),AP_COST.search??1,target);
  function frisk(index=state.selected,target=null){
   const plan=previewFrisk(index,target);if(!plan?.ok)return false;
   const a=state.agents[index],c=state.civilians[plan.civilian];if(!spend(a,plan.ap))return false;
-  c.searched=true;clearHold(a);a.route=[];a.waypoints=[];a.target=null;
-  if(c.item==='keycard')state.keycards++;
-  if(c.item==='intel'&&state.intel){state.intel.collected=true;state.intel.carried=false;}
-  if(c.item==='pendrive')state.security.patrolsRevealed=true;
-  const cash=civilianCash(c),found=[cash&&cash+' CR',c.item&&CIVILIAN_ITEMS[c.item]].filter(Boolean).join(' · ');
-  notify(a.name+': '+(found?found+(c.item==='pendrive'?'. Rutas de patrulla en el plano.':'.'):'no lleva nada útil.'));return true;
+  const first=!c.searched;c.searched=true;clearHold(a);a.route=[];a.waypoints=[];a.target=null;
+  if(first&&c.item==='keycard')state.keycards++;
+  if(first&&c.item==='intel'&&state.intel){state.intel.collected=true;state.intel.carried=false;}
+  if(first&&c.item==='pendrive')state.security.patrolsRevealed=true;
+  const cash=first?civilianCash(c):0,gun=pocketGun(c),taken=gun?takePocketGun(a,c,plan.civilian):null;
+  const found=[cash&&cash+' CR',first&&c.item&&CIVILIAN_ITEMS[c.item],taken&&'una pistola escondida: '+taken].filter(Boolean).join(' · ');
+  notify(a.name+': '+(found?found+(first&&c.item==='pendrive'?'. Rutas de patrulla en el plano.':'.'):gun?'lleva una pistola escondida.':'no lleva nada útil.')+(gun&&!taken?' No cabe en la mochila.':''));return true;
+ }
+ // What stays in the pocket can be taken later, once there is room.
+ function takePocketGun(a,c,index){
+  const p=c.pocket,source=civilianSource(state,index),load=carriedLoad(a,carriedLoot(state,a)),part=bodyLootPartition(bodyLootObjects(source,p),null,load.capacity-load.total,a.serviceId??a.name);
+  if(!part.ok||!part.taken.length)return null;
+  p.searched=true;p.salvageRecovered=true;p.recoveredObjects=part.taken;p.remainingLoot=[];p.inventory={...p.inventory,equipment:[],weaponConditions:{}};
+  return salvageDisplayName('weapons',part.taken[0].id,part.taken[0].markingVisibility);
  }
  // Silent takedown: an operative right behind or beside an unaware guard knocks
  // it out without a shot. Clean-run friendly, but the scuffle makes a faint noise.

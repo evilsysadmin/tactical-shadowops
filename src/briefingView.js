@@ -19,6 +19,7 @@ import {observedGuards} from './guardKnowledge.js';
 import {visibleRescue} from './rescueField.js';
 import {CIVILIAN_NOTE} from './civilians.js';
 import {STREET_ENEMY_PROFILES,CREW_ENEMY_PROFILES} from './enemyProfiles.js';
+import './jobSheet.css';
 import {exploredTerrain,visibleTerrain} from './explorationMemory.js';
 // Field intelligence is deliberately coarse: the briefing rates the threat,
 // it does not inventory the building. Exact systems are discovered in play.
@@ -146,7 +147,7 @@ export function briefingRouteLabel(sim){
 }
 export function briefingSummary(sim,career={},contractRecord={}){
  const o=sim.operation,s=sim.state,threat=threatAssessment(s),contract=missionContract(sim),reserved=trustedContactIntel(s,contractRecord,contract.id);
- return {operation:o.label,scenario:sim.scenario||'black-envelope',objective:s.eliminateAll?'Zona de combate. Acabad con los '+s.guards.length+' rivales; nadie os pide discreción. En '+o.room+' guardan un alijo opcional.':s.rescueOnly?'Localiza y libera al informante retenido en '+o.room+'. No hay expediente que recuperar.':s.siege?'Llegad al equipo de '+o.room+' y transmitid: hay que aguantar '+s.siege.rounds+' turnos con alguien en la sala. Si salís todos, se para. En cuanto empiece vendrán '+s.siege.waves.length+' grupos por portones distintos.':'Recupera el expediente en '+o.room+'. Hay material recuperable junto al objetivo.'+(sim.level?.requiresIntel?' La inteligencia de '+s.intel.room+' también es obligatoria.':'')+(s.raid?' Parte de la banda espera en '+sim.level.raid.room+': entra '+s.raid.rounds+' turnos después de que os descubran, o '+s.raid.afterGrab+' después de coger la caja en silencio.':''),extraction:s.eliminateAll?'Con la zona despejada, volved los dos a '+o.exitRoom+'.':s.rescueOnly?'Extrae al informante y a ambos operativos con vida desde '+o.exitRoom+'.':'Extrae a la escuadra completa desde '+o.exitRoom+'.',intel:(s.mode==='turns'?'Modo por turnos · AP por operativo y ronda':'Tiempo real · pausa táctica disponible')+(difficultyLabel(s.difficulty)?' · '+difficultyLabel(s.difficulty)+': '+difficultyDetail(s.difficulty,s.mode):'')+(briefingRouteLabel(sim)?' · '+briefingRouteLabel(sim):''),optional:s.intel?(intelHidden(s)?'Opcional: el ordenador de Archivo puede revelar una oportunidad adicional.':(sim.level?.requiresIntel?'Obligatorio: inteligencia secundaria en ':'Opcional: inteligencia secundaria en ')+s.intel.room+' y material adicional.'+(s.intel.roundsAfterPrimary&&!s.intel.expiresAtRound?' Al recuperar el expediente comenzará una ventana de '+s.intel.roundsAfterPrimary+' rondas para la inteligencia pendiente.':'')+(s.intel.expiresAtRound?' Disponible hasta el final de la ronda '+(s.intel.expiresAtRound-1)+'.'+(s.intel.extensionDevice&&!s.intel.extensionUsed?' El terminal de Seguridad puede ampliar el plazo 3 rondas una sola vez.':''):'') ):'',threat,security:[threat.note,reserved,s.powerEvent?.trigger==='intel'?'Recuperar la inteligencia activa un evento eléctrico temporal en '+s.powerEvent.label+' durante '+s.powerEvent.durationRounds+' rondas.':s.powerEvent?'Posible interrupción eléctrica temporal durante la operación.':''].filter(Boolean).join(' '),advice:squadAdvice(s,threat),companionRecovery:briefingCompanionRecovery(s),companionRemark:companionBriefingRemark(s.agents,career),contract,difficultyName:difficultyLabel(s.difficulty)||'Estándar',contractHistory:contractRecordLabel(contractRecord,contract.id),contacts:contactNetworkSummary(contractRecord,contract.id),
+ return {operation:o.label,scenario:sim.scenario||'black-envelope',objective:s.eliminateAll?'Zona de combate. Acabad con los '+s.guards.length+' rivales; nadie os pide discreción. En '+o.room+' guardan un alijo opcional.':s.rescueOnly?'Localiza y libera al informante retenido en '+o.room+'. No hay expediente que recuperar.':s.siege?'Llegad al equipo de '+o.room+' y transmitid: hay que aguantar '+s.siege.rounds+' turnos con alguien en la sala. Si salís todos, se para. En cuanto empiece vendrán '+s.siege.waves.length+' grupos por portones distintos.':'El expediente está en '+o.room+'. Traedlo.'+(sim.level?.requiresIntel?' La inteligencia de '+s.intel.room+' también es obligatoria.':'')+(s.raid?' Parte de la banda espera en '+sim.level.raid.room+': entra '+s.raid.rounds+' turnos después de que os descubran, o '+s.raid.afterGrab+' después de coger la caja en silencio.':''),extraction:s.eliminateAll?'Con la zona despejada, volved los dos a '+o.exitRoom+'.':s.rescueOnly?'Extrae al informante y a ambos operativos con vida desde '+o.exitRoom+'.':'Se sale por '+o.exitRoom+', los dos.',intel:(s.mode==='turns'?'Modo por turnos · AP por operativo y ronda':'Tiempo real · pausa táctica disponible')+(difficultyLabel(s.difficulty)?' · '+difficultyLabel(s.difficulty)+': '+difficultyDetail(s.difficulty,s.mode):'')+(briefingRouteLabel(sim)?' · '+briefingRouteLabel(sim):''),optional:s.intel?(intelHidden(s)?'Opcional: el ordenador de Archivo puede revelar una oportunidad adicional.':(sim.level?.requiresIntel?'Obligatorio: inteligencia secundaria en ':'Si os da tiempo: hay más papeles en ')+s.intel.room+'.'+(s.intel.roundsAfterPrimary&&!s.intel.expiresAtRound?' Al recuperar el expediente comenzará una ventana de '+s.intel.roundsAfterPrimary+' rondas para la inteligencia pendiente.':'')+(s.intel.expiresAtRound?' Disponible hasta el final de la ronda '+(s.intel.expiresAtRound-1)+'.'+(s.intel.extensionDevice&&!s.intel.extensionUsed?' El terminal de Seguridad puede ampliar el plazo 3 rondas una sola vez.':''):'') ):'',threat,security:[threat.note,reserved,s.powerEvent?.trigger==='intel'?'Recuperar la inteligencia activa un evento eléctrico temporal en '+s.powerEvent.label+' durante '+s.powerEvent.durationRounds+' rondas.':s.powerEvent?'Posible interrupción eléctrica temporal durante la operación.':''].filter(Boolean).join(' '),advice:squadAdvice(s,threat),companionRecovery:briefingCompanionRecovery(s),companionRemark:companionBriefingRemark(s.agents,career),contract,difficultyName:difficultyLabel(s.difficulty)||'Estándar',contractHistory:contractRecordLabel(contractRecord,contract.id),contacts:contactNetworkSummary(contractRecord,contract.id),
   service:s.agents.map(a=>serviceLine(a,career)),
   skills:s.agents.map(a=>{const progress=skillTrainingProgress(operativeCareer(career,a),a);return SKILLS.map(({id,name})=>({id,name,short:SKILL_SHORT[id],value:a.skills?.[id]??50,progress:progress[id]}));}),
   perks:s.agents.map(a=>PERKS.filter(p=>a.perks?.includes(p.id)).map(p=>({name:p.name,effect:p.effect}))),
@@ -195,7 +196,7 @@ export const KNOWN_MAP_COLORS=Object.freeze({
 // world geometry. A separate drawing path keeps the live map contract intact.
 export function reconPlanLayout(w,h,width,height){
  const W=Math.max(1,Math.round(width||w*28)),H=Math.max(1,Math.round(height||W*h/w+48));
- const margin=Math.max(6,Math.min(22,W*.035,H*.045)),header=Math.min(30,H*.11),footer=Math.min(25,H*.1);
+ const margin=Math.max(6,Math.min(22,W*.035,H*.045)),header=0,footer=0;
  const cell=Math.max(.01,Math.min((W-margin*2)/w,(H-header-footer-margin*2)/h));
  const mapW=w*cell,mapH=h*cell;
  return {W,H,cell,mapW,mapH,x:(W-mapW)/2,y:header+margin+(H-header-footer-margin*2-mapH)/2,margin,header,footer};
@@ -216,11 +217,6 @@ function drawReconPlan(canvas,sim,record,ctx){
   ctx.fillRect(a%W,b%H,1+(i%3===0?1:0),1);
  }
  ctx.strokeStyle='#6b847a';ctx.lineWidth=1;ctx.strokeRect(4.5,4.5,W-9,H-9);
- const textSize=Math.max(8,Math.min(12,W/50));font(textSize,true);
- ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillStyle=ink;
- ctx.fillText('RECON / '+String(sim.scenario||'OPERACIÓN').toUpperCase(),margin,header/2+3,W*.65);
- ctx.textAlign='right';ctx.fillStyle=muted;ctx.fillText(sim.w+' × '+sim.h+' CUADRÍCULA',W-margin,header/2+3,W*.3);
- ctx.strokeStyle='#78908780';line(margin,header,W-margin,header);
  ctx.save();ctx.translate(x,y);
  ctx.fillStyle='#213b3d';ctx.fillRect(0,0,mapW,mapH);
  // Sparse major grid and coordinate ticks instead of a uniform dashboard mesh.
@@ -257,7 +253,7 @@ function drawReconPlan(canvas,sim,record,ctx){
  const roomSize=Math.max(8,Math.min(16,cell*.39));font(roomSize,true);
  ctx.textAlign='center';ctx.textBaseline='middle';
  for(const r of (sim.level?.rooms??scenarioById(sim.scenario||'black-envelope').rooms)||[]){
-  const label=String(r.text),rx=r.x*cell,ry=r.y*cell;
+  const label=String(r.text).replace(/^\d+\s*\/\s*/,''),rx=r.x*cell,ry=r.y*cell;
   ctx.fillStyle='#203536dc';const tw=Math.min(mapW-4,ctx.measureText(label).width+6);
   ctx.fillRect(Math.max(0,Math.min(mapW-tw,rx-tw/2)),ry-roomSize*.65,tw,roomSize*1.3);
   ctx.fillStyle=ink;ctx.fillText(label,rx,ry,Math.min(mapW-4,Math.max(roomSize*4,cell*5)));
@@ -282,11 +278,6 @@ function drawReconPlan(canvas,sim,record,ctx){
  ctx.strokeStyle='#9db0a480';ctx.lineWidth=1;
  for(let i=0;i<=sim.w;i+=2){const px=x+i*cell;line(px,y-4,px,y-1);}
  for(let i=0;i<=sim.h;i+=2){const py=y+i*cell;line(x-4,py,x-1,py);}
- ctx.strokeStyle='#78908780';line(margin,H-footer,W-margin,H-footer);
- font(Math.max(7,Math.min(11,W/54)));ctx.textAlign='left';ctx.textBaseline='middle';
- ctx.fillStyle=muted;
- const routeLabel=Array.isArray(route)&&route.length>1?'TRAZADO TEÓRICO · '+(route.length-1)+' CASILLAS · PUERTAS TRANSITABLES':'PLANO ESTRUCTURAL · SIN TRAZADO';
- ctx.fillText(routeLabel,margin,H-footer/2,W-2*margin);
  if(canvas.dataset){canvas.dataset.planLayout='recon-sheet';canvas.dataset.planCell=String(cell);canvas.dataset.planBounds=[x,y,mapW,mapH].join(',');}
  return true;
 }
@@ -404,13 +395,14 @@ export function createBriefingView(el){
  const recovery=screen.ownerDocument.createElement('p');recovery.className=remark.className;recovery.id='briefing-companion-recovery';recovery.hidden=true;remark.after(recovery);
  const setStep=(step,focus=false)=>{
   const equipment=step==='equipment';screen.dataset.preparationStep=equipment?'equipment':'mission';
-  el('briefing-step-label').textContent=equipment?'03 · BRIEFING / PREPARATIVOS':'02 · BRIEFING DE MISIÓN';
+  el('briefing-step-label').textContent=equipment?'BRIEFING · PREPARATIVOS':'BRIEFING';
   el('briefing-title').textContent=equipment?'Preparación de escuadra':'Briefing de misión';
   screen.scrollTop=0;window.scrollTo(0,0);
   if(!equipment)redrawMap(true);
   else{mountPreparationArt(el('open-fixer-market'),marketArtCandidates());mountPreparationArt(el('open-stock-briefing'),[prepHideoutBase+'/v2/hideout-crew.webp',prepHideoutBase+'/v1/hideout-bg.webp']);}
   if(focus)el(equipment?'briefing-0':'briefing-prepare').focus({preventScroll:true});
  };
+ el('briefing-go').onclick=()=>{setStep('equipment');el('deploy-squad').click();};
  el('briefing-prepare').onclick=()=>setStep('equipment',true);
  el('briefing-mission-return').onclick=()=>setStep('mission',true);
  const put=(id,value)=>{const node=el(id);if(node.textContent!==value)node.textContent=value;};

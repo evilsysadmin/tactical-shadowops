@@ -1,0 +1,42 @@
+/* The job as somebody wrote it down: one sheet of paper beside the plan. The
+   headings stay for screen readers; nothing on the sheet looks like a panel. */
+@media(min-width:1101px){
+ #predeployment-screen #mission-briefing #briefing-step-label,
+ #predeployment-screen #mission-briefing[data-preparation-step=mission] .briefing-map figcaption,
+ #predeployment-screen #mission-briefing .briefing-intel-col>:is(.sheet-goals,.sheet-threat),
+ #predeployment-screen #mission-briefing .briefing-contract-card>.sheet-extra{position:absolute;width:1px;height:1px;margin:0;padding:0;overflow:hidden;clip-path:inset(50%);}
+ #predeployment-screen #mission-briefing .briefing-intel-col::before{content:none;}
+ #predeployment-screen #mission-briefing[data-preparation-step=mission] .briefing-file .briefing-intel-col{padding:18px 24px 14px;background-color:#d9c9a4;background-image:linear-gradient(168deg,#efe3c4b0,#c9b382a0);}
+ #predeployment-screen #mission-briefing .briefing-objectives li,
+ #predeployment-screen #mission-briefing .briefing-objectives li.primary{padding:5px 0;border:0;background:none;}
+ #predeployment-screen #mission-briefing #briefing-objective{color:#23170c;font:400 1.45rem/1.25 'Depot Marker','Comic Sans MS',cursive;}
+ #predeployment-screen #mission-briefing .briefing-objectives li:not(.primary) p{color:#3a2a18;font:italic 1.05rem/1.4 Georgia,serif;}
+ #predeployment-screen #mission-briefing .briefing-threat{display:flex;gap:26px;margin:12px 0 0;padding:10px 0;border:0;border-top:1px solid #6b4f3055;border-bottom:1px solid #6b4f3055;background:none;}
+ #predeployment-screen #mission-briefing .briefing-threat>div,#predeployment-screen #mission-briefing .briefing-threat>div+div{display:flex;align-items:baseline;gap:8px;padding:0;border:0;}
+ #predeployment-screen #mission-briefing .briefing-threat dt{margin:0;color:#5b452b;font:italic .95rem/1.3 Georgia,serif;}
+ #predeployment-screen #mission-briefing .threat-meter i{display:none;}
+ #predeployment-screen #mission-briefing .threat-meter span{margin:0;color:#7c2415;font:400 1.1rem/1.2 'Depot Marker','Comic Sans MS',cursive;}
+ #predeployment-screen #mission-briefing .briefing-contract-card{margin:10px 0 0;padding:0;border:0;background:none;}
+ #predeployment-screen #mission-briefing #briefing-contract-name{color:#23170c;font:400 1.15rem/1.2 'Depot Marker','Comic Sans MS',cursive;}
+ #predeployment-screen #mission-briefing #briefing-contract-short{color:#3a2a18;font:italic 1rem/1.35 Georgia,serif;}
+ #predeployment-screen #mission-briefing .briefing-intel-col .briefing-disclosure:not([open]){margin:6px 0 0;border:0;background:none;}
+ #predeployment-screen #mission-briefing .briefing-intel-col .briefing-disclosure>summary{padding:4px 0!important;color:#5b452b;font-size:.85rem;}
+}
+#predeployment-screen #mission-briefing[data-preparation-step=equipment] :is(#briefing-go,#sheet-crew){display:none;}
+#predeployment-screen #mission-briefing #briefing-go{min-height:46px;padding:0 38px;border:1px solid #f0cf8d;border-radius:3px;background:linear-gradient(#e0bd77,#b0853f);color:#1b1206;font:400 1.25rem/1 'Depot Stencil',Impact,sans-serif;letter-spacing:.06em;}
+#predeployment-screen #mission-briefing #briefing-go:is(:hover,:focus-visible){background:linear-gradient(#f3d592,#c4964a);}
+#predeployment-screen #mission-briefing[data-preparation-step=mission] #briefing-prepare{min-width:0;width:auto;padding:0 22px;border:1px solid #6f8791;background:#16242be6;box-shadow:none;color:#e6eef0;font-size:.95rem;font-weight:600;}
+#sheet-crew{grid-area:mission;align-self:end;display:grid;grid-template-columns:1fr 1fr;gap:12px;min-width:0;}
+#predeployment-screen #sheet-crew .sheet-operative{position:relative;display:grid;grid-template-columns:78px minmax(0,1fr);align-items:center;gap:10px;min-height:92px;padding:6px 10px 6px 6px;overflow:hidden;border:0;border-radius:1px;background:linear-gradient(168deg,#efe4c6,#cdb98a);color:#2a2012;text-align:left;box-shadow:0 5px 14px #000b;}
+#sheet-crew .sheet-operative:first-child{transform:rotate(-.6deg);}#sheet-crew .sheet-operative:last-child{transform:rotate(.7deg);}
+#predeployment-screen #sheet-crew .sheet-operative:is(:hover,:focus-visible){outline:2px solid #f0cf8d;outline-offset:1px;}
+#sheet-crew .sheet-photo{width:78px;height:78px;background:#1a1712;}#sheet-crew .sheet-photo canvas{display:block;width:100%;height:100%;}
+#sheet-crew .sheet-words{display:grid;gap:1px;min-width:0;}#sheet-crew strong{font:400 1.2rem/1.1 'Depot Marker','Comic Sans MS',cursive;}
+#sheet-crew .sheet-gun{font:700 .86rem/1.2 Georgia,serif;}#sheet-crew .sheet-rounds{font:italic .86rem/1.2 Georgia,serif;}#sheet-crew :is(.dry,.sheet-hurt){color:#8c2a16;font-weight:700;font-size:.82rem;}
+#sheet-crew .depot-rack-sprite{position:absolute;inset:6px 8px auto auto;width:84px;height:38px;transform:none;pointer-events:none;overflow:hidden;filter:drop-shadow(0 2px 2px #0008);}#sheet-crew .depot-rack-sprite img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:right top;}
+@media(min-width:1101px){
+ #predeployment-screen #mission-briefing .briefing-intel-col{align-self:start;}
+ #predeployment-screen #mission-briefing .briefing-objectives li:is(.primary,.extraction,.optional,.heist){padding-left:0;margin:0;}#predeployment-screen #mission-briefing .briefing-objectives li p{padding:0;}
+ #predeployment-screen #mission-briefing .briefing-grid:has(.briefing-intel-col details[open]) #sheet-crew{display:none;}
+}
+@media(max-width:1100px){#sheet-crew{display:none;}}

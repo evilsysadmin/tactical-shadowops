@@ -13,6 +13,7 @@ import {changerName,inTheirMoney} from './currency.js';
 import {carriedGuns,expenseItems,gunBribe,jobExpenses,jobRoute} from './jobExpenses.js';
 import {monthsOwed,lightsOut} from './upkeep.js';
 import {openRentLetter} from './rentLetter.js';
+import {renderSheetCrew} from './sheetCrew.js';
 import {yawn} from './lessons.js';
 import {ghostRemark,isGhostly} from './companyRate.js';
 import {SIDE_JOBS,sideJobOffers,recommendedSideJob,sideJobQuote,sideJobClosure,sideJobConflict,sideJobConflictWarning} from './mercenarySideJobs.js';
@@ -388,6 +389,7 @@ function portraitCopy(agent,size=112){
 }
 // The preparation files show whoever takes each seat, not the seat itself.
 function refreshBriefingCrew(){
+ renderSheetCrew(el('sheet-crew'),sim.state.agents,{portrait:founderPortrait,open:()=>el('briefing-prepare').click()});
  sim.state.agents.forEach((agent,i)=>{
   const card=el('briefing-'+i),badge=card?.querySelector('.op-badge'),title=card?.querySelector('.op-head strong');if(!badge||!title)return;
   const name=operativeCallsign(agent),source=founderPortrait(agent),shown=name+'|'+(source?.dataset.portraitArt??'');
@@ -1290,7 +1292,7 @@ function renderEconomyBalance(){
  const message=briefing?status.message:'';
  if(audit.textContent!==message)audit.textContent=message;
  renderBriefingRounds(wallet,audit);
- const gadgetPlan=renderJammerLogistics(wallet);const deploy=el('deploy-squad');const contractReady=sideJobAllowed(wallet),closed=briefing&&sideJob&&(sideJobClosure(wallet,sideJob.id)||sideJobConflict(wallet,sideJob.id)?.chosen);deploy.hidden=!!closed;el('briefing-back').textContent=closed?'Volver a encargos':'Volver a misiones';const siteLock=currentScenarioLock(wallet);renderScenarioLocks(wallet);deploy.disabled=briefing&&(legacyRealtimeBlocked||!status.ok||!gadgetPlan.ok||!contractReady||!!siteLock);deploy.title=briefing?(siteLock?freeOperationLockLabel(siteLock):!contractReady?'Encargo no disponible o anticipo pendiente: consulta tus encargos':!status.ok?status.message:!gadgetPlan.ok?'Revisa las existencias de inhibidores':''):'';
+ const gadgetPlan=renderJammerLogistics(wallet);const deploy=el('deploy-squad');const contractReady=sideJobAllowed(wallet),closed=briefing&&sideJob&&(sideJobClosure(wallet,sideJob.id)||sideJobConflict(wallet,sideJob.id)?.chosen);deploy.hidden=!!closed;el('briefing-go').hidden=!!closed;refreshBriefingCrew();el('briefing-back').textContent=closed?'Volver a encargos':'Volver a misiones';const siteLock=currentScenarioLock(wallet);renderScenarioLocks(wallet);deploy.disabled=briefing&&(legacyRealtimeBlocked||!status.ok||!gadgetPlan.ok||!contractReady||!!siteLock);deploy.title=briefing?(siteLock?freeOperationLockLabel(siteLock):!contractReady?'Encargo no disponible o anticipo pendiente: consulta tus encargos':!status.ok?status.message:!gadgetPlan.ok?'Revisa las existencias de inhibidores':''):'';
 }
 // Loads chosen in this briefing, per weapon. Touching one magazine fixes all
 // current loads, so freeing good rounds never shifts them to another weapon.

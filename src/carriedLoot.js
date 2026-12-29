@@ -1,4 +1,3 @@
-import {lootSources} from './lootSources.js';
 import {salvageDefinition,ownedRecoveredEntries,explicitRecoveredObjects} from './missionSalvage.js';
 import {validMarkingVisibility} from './equipmentMarkings.js';
 // Aggregate actions are still model-based. Never display more information
@@ -9,7 +8,7 @@ function projectCarriedLoot(state,agent,looseOnly){
  const identity=agent?.serviceId??agent?.name;
  if(!identity)return [];
  const totals=new Map();
- for(const [index,guard] of lootSources(state).entries()){
+ for(const [index,guard] of (state?.guards??[]).entries()){
   const reserved=new Map();
   if(looseOnly)for(const slot of Object.values(agent.loadout?.slots??{}))for(const [group,ref] of [['weapons',slot.lootWeapon],['accessories',slot.lootAccessory]]){
    if(ref?.guard!==index)continue;

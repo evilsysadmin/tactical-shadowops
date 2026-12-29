@@ -1,4 +1,3 @@
-import {lootSources} from './lootSources.js';
 import {ammoQuality} from './ammunitionCatalog.js';
 import {validLootAppearanceSeed} from './lootAppearance.js';
 import {LEGACY_SALVAGE_CONDITION,MAX_WEAPON_INSTANCES,validSalvageFinder} from './weaponInstances.js';
@@ -36,7 +35,7 @@ export function collectedSalvage(state){
   const key=entry.group+':'+entry.id,previous=totals.get(key);
   totals.set(key,{...entry,quantity:(previous?.quantity??0)+entry.quantity});
  };
- for(const [index,guard] of lootSources(state).entries()){
+ for(const [index,guard] of (state?.guards??[]).entries()){
   if(guard.hp!==0||guard.searched!==true||guard.salvageRecovered!==true)continue;
   // New searches persist the exact transferred equipment; old snapshots
   // retain their pre-existing legacy recovery. No fallback for explicit inventory.
@@ -89,7 +88,7 @@ export function recoveredWeaponConditions(index,guard){
  return result;
 }
 export function collectedWeaponConditions(state){
- return lootSources(state).flatMap(g=>{
+ return (state?.guards??[]).flatMap(g=>{
   if(g.hp!==0||g.searched!==true||g.salvageRecovered!==true)return [];
   if(Object.hasOwn(g,'recoveredObjects'))return explicitRecoveredObjects(g).filter(e=>e.group==='weapons'&&e.condition!==undefined).map(e=>({model:e.id,condition:e.condition,...(e.markingVisibility!==undefined?{markingVisibility:e.markingVisibility}:{})}));
   return Array.isArray(g.recoveredWeaponConditions)?g.recoveredWeaponConditions:[];
@@ -101,7 +100,7 @@ export function collectedWeaponConditions(state){
 export function collectedWeaponSettlementRecords(state){
  const records=[];
  const actors=new Map((state?.agents??[]).map(a=>[a.serviceId??a.name,a.name]));
- for(const [index,g] of lootSources(state).entries()){
+ for(const [index,g] of (state?.guards??[]).entries()){
   if(g.hp!==0||g.searched!==true||g.salvageRecovered!==true)continue;
   if(Object.hasOwn(g,'recoveredObjects')){
    for(const e of explicitRecoveredObjects(g)){
@@ -179,7 +178,7 @@ export function collectedSalvageRows(state){
   if(previous){previous.quantity+=quantity;if(previous.group!==group||previous.artId!==artId)previous.artId=null;}
   else counts.set(name,{name,quantity,group,artId});
  };
- for(const [index,g] of lootSources(state).entries()){
+ for(const [index,g] of (state?.guards??[]).entries()){
   if(g.hp!==0||g.searched!==true||g.salvageRecovered!==true)continue;
   if(Object.hasOwn(g,'recoveredObjects')){
    for(const o of explicitRecoveredObjects(g))add(o.group,o.id,1,o.markingVisibility);

@@ -1,3 +1,4 @@
+import {concealWords,concealmentOf} from './concealment.js';
 import {caliberImage} from './caliberGuide.js';
 import {nexoMagazinePrice,normalizeMagazines,takesMagazines} from './magazines.js';
 import {conditionWords,gripWords,reachWords,roundsWords,sayFact,sketchStrokes} from './weaponSketch.js';
@@ -171,12 +172,12 @@ function renderRackFacts(unit,wallet){
   return panel;
  }
  const shift=(n,unit='')=>n?' ('+(n>0?'+':'−')+String(Math.abs(n)).replace('.',',')+unit+')':'';
- const metrics=factCells([['Conservación',facts.condition+'/100','condition'],['Daño',facts.damage+shift(facts.deltas.damage),'damage'],['Alcance óptimo',String(facts.range).replace('.',',')+' cas.'+shift(facts.deltas.range),'range'],['Capacidad',facts.capacity+shift(facts.deltas.capacity),'capacity'],['Manejo',facts.handling+'/100'+shift(facts.deltas.handling)+' · retroceso '+facts.recoil,'handling']]);
+ const metrics=factCells([['Conservación',facts.condition+'/100','condition'],['Daño',facts.damage+shift(facts.deltas.damage),'damage'],['Alcance óptimo',String(facts.range).replace('.',',')+' cas.'+shift(facts.deltas.range),'range'],['Capacidad',facts.capacity+shift(facts.deltas.capacity),'capacity'],['Manejo',facts.handling+'/100'+shift(facts.deltas.handling)+' · retroceso '+facts.recoil,'handling'],['Ocultabilidad',concealmentOf(unit.model)+'/100','conceal']]);
  for(const cell of metrics.children){
   const key=cell.dataset.fact,dd=cell.children[1];
   if(facts.deltas[key])dd.dataset.shift=facts.deltas[key]>0?'up':'down';
   if(key==='damage')dd.replaceChildren(damageFigure(facts.damage,facts.condition,document,unit.model),...(facts.deltas.damage?[stockNode('span','fact-shift',shift(facts.deltas.damage))]:[]));
-  sayFact(document,dd,{condition:conditionWords(facts.condition),damage:'de daño',range:reachWords(facts.range),capacity:roundsWords(facts.capacity),handling:gripWords(facts.handling,facts.recoil)}[key]);
+  sayFact(document,dd,{condition:conditionWords(facts.condition),damage:'de daño',range:reachWords(facts.range),capacity:roundsWords(facts.capacity),handling:gripWords(facts.handling,facts.recoil),conceal:concealWords(concealmentOf(unit.model))}[key]);
   const round=key==='capacity'?caliberImage(facts.caliber):null;
   if(round){const picture=stockNode('img','fact-round');picture.alt='';picture.src=round;picture.onerror=()=>picture.remove();cell.prepend(picture);}
  }

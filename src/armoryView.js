@@ -16,12 +16,14 @@ import {marketPriceLabel} from './marketPriceLabel.js';
 import {armoryKnowledge} from './armoryKnowledge.js';
 import {armoryAmmo,armoryOrder} from './armoryAmmo.js';
 import {rackVisualIdentity,mountRackDisplayArt} from './rackWeaponArt.js';
-const metrics=[['damage','Daño',''],['range','Alcance óptimo',' cas.'],['handling','Manejo','/100'],['recoil','Retroceso',''],['capacity','Cargador',''],['initialReserve','Reserva','']];
+import {concealmentOf} from './concealment.js';
+const metrics=[['damage','Daño',''],['range','Alcance óptimo',' cas.'],['handling','Manejo','/100'],['recoil','Retroceso',''],['concealment','Ocultabilidad','/100'],['capacity','Cargador',''],['initialReserve','Reserva','']];
+const figure=(weapon,key)=>key==='concealment'?concealmentOf(weapon.id):weapon[key];
 export function armoryComparison(weapon,reference){
- return metrics.map(([key,label,unit])=>({key,label,unit,value:weapon[key],delta:reference?weapon[key]-reference[key]:null,max:Math.max(...ARMORY.map(w=>w[key]))}));
+ return metrics.map(([key,label,unit])=>({key,label,unit,value:figure(weapon,key),delta:reference?figure(weapon,key)-figure(reference,key):null,max:Math.max(...ARMORY.map(w=>figure(w,key)))}));
 }
 // Street iron: real cheap guns, decades old, documented like any other model.
-const STREET_ERA=Object.freeze({'cobre-9':'años 80','torque-38':'años 70','rata-9':'años 60','star-bm':'años 70','beretta-81':'años 70','zabala-12':'años 70',tt33:'años 40','beretta-950':'años 50','baby-25':'años 30','sw-10':'años 60',detective:'años 50',cz52:'años 50','mustang-380':'años 80','bersa-380':'años 90','mark-2':'años 80',webley:'años 40',fn1910:'años 20','sw-36':'años 60'});
+const STREET_ERA=Object.freeze({'cobre-9':'años 80','torque-38':'años 70','rata-9':'años 60','star-bm':'años 70','beretta-81':'años 70','zabala-12':'años 70',tt33:'años 40','beretta-950':'años 50','baby-25':'años 30','sw-10':'años 60',detective:'años 50',cz52:'años 50','mustang-380':'años 80','bersa-380':'años 90','mark-2':'años 80',webley:'años 40',fn1910:'años 20','sw-36':'años 60','star-s':'años 50','astra-cub':'años 60','mab-d':'años 40','beretta-70':'años 60','zastava-70':'años 70','ballester':'años 40','llama-38':'años 70','taurus-82':'años 80'});
 export function armoryIdentity(weapon){
  const ref=weaponReference(weapon?.id);
  if(ref&&Object.hasOwn(STREET_ERA,weapon.id))return {name:weapon.name,detail:['Hierro',ref.manufacturer,ref.kind,weapon.caliber,STREET_ERA[weapon.id]].join(' · ')};
@@ -48,7 +50,7 @@ function attachNexoInspection(art,weapon){
  toggle.setAttribute('aria-controls',panel.id);
  for(const [key,label,unit] of metrics){
   const pair=document.createElement('div'),term=document.createElement('dt'),value=document.createElement('dd');
-  term.textContent=label;value.textContent=weapon[key]+unit;pair.append(term,value);panel.append(pair);
+  term.textContent=label;value.textContent=figure(weapon,key)+unit;pair.append(term,value);panel.append(pair);
  }
  let hover=false,keyboard=false,pinned=false,dismissed=false;
  const update=()=>{const open=pinned||!dismissed&&(hover||keyboard);panel.hidden=!open;toggle.setAttribute('aria-expanded',String(open));};

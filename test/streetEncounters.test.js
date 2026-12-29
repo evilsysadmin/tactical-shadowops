@@ -1,3 +1,4 @@
+import {REGIONS} from '../src/localGuns.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createEnemyProfile,STREET_ENEMY_PROFILES,STREET_CONDITION,STREET_LIEUTENANT_HIERRO,STREET_PRIZE_CHANCE,streetEquipmentCondition,streetLieutenantArmed,BOSS_PRIZES,BUDGET_WEAPONS,BUDGET_CONDITION} from '../src/enemyProfiles.js';
@@ -186,7 +187,7 @@ test('street rivals bark like a gang; professionals keep their lines',async()=>{
 
 test('street iron: real old guns with odd calibers, each rival carries rounds for its own gun',()=>{
  assert.deepEqual(STREET_WEAPON_IDS.map(id=>[weaponDefinition(id).name,weaponDefinition(id).caliber]),[
-  ['Jennings J-22','.22 LR'],['Rossi 68','.38 Special'],['Škorpion vz. 61','.32 ACP'],['Star BM','9 × 19 mm'],['Beretta 81','.32 ACP'],['Zabala recortada','Cal. 12'],['Tokarev TT-33','7,62 × 25 mm'],['Beretta 950 Jetfire','.25 ACP'],['Baby Browning','.25 ACP'],['S&W Model 10','.38 Special'],['Colt Detective Special','.38 Special'],['CZ 52','7,62 × 25 mm'],['Colt Mustang','.380 ACP'],['Bersa Thunder 380','.380 ACP'],['Ruger Mark II','.22 LR'],['Webley Mk IV','.38 Special'],['FN 1910','.380 ACP'],['S&W Model 36','.38 Special']]);
+  ['Jennings J-22','.22 LR'],['Rossi 68','.38 Special'],['Škorpion vz. 61','.32 ACP'],['Star BM','9 × 19 mm'],['Beretta 81','.32 ACP'],['Zabala recortada','Cal. 12'],['Tokarev TT-33','7,62 × 25 mm'],['Beretta 950 Jetfire','.25 ACP'],['Baby Browning','.25 ACP'],['S&W Model 10','.38 Special'],['Colt Detective Special','.38 Special'],['CZ 52','7,62 × 25 mm'],['Colt Mustang','.380 ACP'],['Bersa Thunder 380','.380 ACP'],['Ruger Mark II','.22 LR'],['Webley Mk IV','.38 Special'],['FN 1910','.380 ACP'],['S&W Model 36','.38 Special'],['Star Model S','.380 ACP'],['Astra Cub','.25 ACP'],['MAB Model D','.32 ACP'],['Beretta 70','.32 ACP'],['Zastava M70','.32 ACP'],['Ballester-Molina','.45 ACP'],['Llama Martial','.38 Special'],['Taurus 82','.38 Special']]);
  // The .22 is the weakest round; the others keep the street balance.
  assert.deepEqual(['cobre-9','torque-38','rata-9'].map(id=>[weaponDefinition(id).damage,weaponDefinition(id).range]),[[17,2],[32,3.27],[28,3.67]]);
  const seen=new Set();
@@ -196,6 +197,9 @@ test('street iron: real old guns with odd calibers, each rival carries rounds fo
  }
  // The sawn-off belongs to the biker clubs.
  for(let seed=0;seed<40;seed++)seen.add(createEnemyProfile(0,{tier:'bikers',seed}).inventory.equipment[0].id);
+ // Regional iron only turns up where it was made.
+ for(const id of ['star-s','mab-d','zastava-70','taurus-82'])assert.ok(!seen.has(id),id);
+ for(const name of Object.keys(REGIONS))for(let seed=1;seed<60;seed++)for(let index=0;index<4;index++)seen.add(createEnemyProfile(index,{tier:'street@'+name,seed}).inventory.equipment[0].id);
  for(const id of STREET_WEAPON_IDS)assert.equal(seen.has(id),id!=='star-bm',id);
  for(const id of seen)assert.notEqual(weaponDefinition(id).caliber,'9 × 19 mm','no 9 × 19 mm in early street work');
 });

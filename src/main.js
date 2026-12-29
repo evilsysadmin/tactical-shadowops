@@ -9,7 +9,7 @@ import {mercenaryBoard,campaignLocked,campaignLockedBrief} from './mercenaryCamp
 import {storyDossierCopy,narrativeSignal,contractOutcomeTransmission} from './mercenaryDossiers.js';
 import {visibleRescue,rescueAtPoint,rescueFieldOrders,drawRescueTarget} from './rescueField.js';
 import {unmetContractRequirements} from './mercenaryContractRequirements.js';
-import {carriedGuns,expenseItems,jobExpenses} from './jobExpenses.js';
+import {carriedGuns,expenseItems,gunBribe,jobExpenses,jobRoute} from './jobExpenses.js';
 import {SIDE_JOBS,sideJobOffers,recommendedSideJob,sideJobQuote,sideJobClosure,sideJobConflict,sideJobConflictWarning} from './mercenarySideJobs.js';
 import {resolveSideJobSelection,sideJobLaunchUrl,sideJobSaveMatches,sideJobSettlement} from './mercenaryMissionContext.js';
 import {isLegacyRealtimeSave,archiveLegacyRealtime} from './legacyRealtimeSave.js';
@@ -176,6 +176,8 @@ import {loadSquadArt,squadPose,squadWeapon,squadArtKey,portraitUrl} from './squa
 import {loadDirectionalWalk,directionalWalkPose} from './directionalWalk.js';
 import {loadDirectionalAim,directionalAimPose,weaponPoseClass} from './directionalAim.js';
 import {encounterTier,encounterSeed} from './encounterTier.js';
+import {jobSite} from './worldMap.js';
+import {withRegion} from './localGuns.js';
 import {drawCompanyPlate,drawCall} from './companyPlate.js';
 import './companyPlate.css';
 import {mountLoadingCurtains} from './loadingCurtain.js';
@@ -249,7 +251,7 @@ const sideJobAllowed=wallet=>{
 };
 const refreshPreparationCareer=m=>applyPreparationCareer(m,career,{campaignRecord,campaignStage,mercenaryWallet:sideJob?readEconomy(deploymentStorage()):null});
 // Reputation is read when the mission is built; a saved snapshot keeps its own guards.
-const missionEncounter=()=>{let wallet=null;try{wallet=readEconomy(deploymentStorage());}catch{}return {encounterTier:encounterTier({scenario:scenario.id,campaignStage,followup:followupId,sideJob,reputation:wallet?.mercenary?.reputation??0}),encounterSeed:encounterSeed(scenario.id,opCode,wallet?.issued??0),civilians:campaignStage===null&&!followupId?siteCivilians(scenario.id,{carrier:sideJob?.intelCarrier===true,seed:encounterSeed(scenario.id,opCode,wallet?.issued??0)}):[]};};
+const missionEncounter=()=>{let wallet=null;try{wallet=readEconomy(deploymentStorage());}catch{}const local=tier=>campaignStage===null&&!followupId?withRegion(tier,jobSite(sideJob??{scenario:scenario.id})):tier;return {encounterTier:local(encounterTier({scenario:scenario.id,campaignStage,followup:followupId,sideJob,reputation:wallet?.mercenary?.reputation??0})),encounterSeed:encounterSeed(scenario.id,opCode,wallet?.issued??0),civilians:campaignStage===null&&!followupId?siteCivilians(scenario.id,{carrier:sideJob?.intelCarrier===true,seed:encounterSeed(scenario.id,opCode,wallet?.issued??0)}):[]};};
 // Contacts' tips count on any job at that place, never inside the campaign.
 const missionHeists=wallet=>campaignStage===null&&!followupId?heistsAt(wallet,scenario.id):[];
 const heistMark=g=>{const st=heistStatus(g,squadObservesGuard(sim,g));return st&&brokerById(g.heist.broker).name+' · '+weaponDefinition(g.heist.model).name+' · '+HEIST_LABELS[st];};
@@ -1241,9 +1243,9 @@ let billStamp='';
 function renderDeployBill(){
  const host=el('deploy-bill');if(!host)return;
  const wallet=sideJob&&briefing?readEconomy(deploymentStorage()):null,quote=wallet&&sideJobQuote(wallet,sideJob.id,sideTerms);
- const items=quote?expenseItems(sideJob,jobExpenses(sideJob,carriedGuns(captureDeployment(sim)),quote)):[],stamp=JSON.stringify([quote,items]);if(stamp===billStamp)return;billStamp=stamp;
+ const items=quote?expenseItems(sideJob,jobExpenses(sideJob,carriedGuns(captureDeployment(sim)),quote)):[],stamp=JSON.stringify([quote,items,carriedGuns(captureDeployment(sim))]);if(stamp===billStamp)return;billStamp=stamp;
  host.hidden=!items.length;const row=(label,value,cls='')=>{const n=document.createElement('span');n.className=cls;const b=document.createElement('b');b.textContent=value+' CR';n.append(label+' ',b);return n;};
- host.replaceChildren(...(items.length?[row('Paga',quote.fee),...items.map(i=>row(i.label,'−'+-i.credits,'bill-cost')),row('Os quedan',quote.fee+items.reduce((n,i)=>n+i.credits,0),'bill-net')]:[]));
+ host.replaceChildren(...(items.length?[row('Paga',quote.fee),...items.map(i=>{const n=row(i.label,'−'+-i.credits,'bill-cost');if(i.label==='Aduanas')n.title=carriedGuns(captureDeployment(sim)).map(id=>weaponDefinition(id).name+' · '+gunBribe(id,jobRoute(sideJob).watch)+' CR').join('\n');return n;}),row('Os quedan',quote.fee+items.reduce((n,i)=>n+i.credits,0),'bill-net')]:[]));
 }
 function renderEconomyBalance(){
  renderDeployBill();

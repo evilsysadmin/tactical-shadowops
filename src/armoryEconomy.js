@@ -18,7 +18,7 @@ export function weaponPrice(id){
 }
 // "Hierro": street salvage. NEXO never stocks or sells it; it only buys units
 // back as scrap, valued from this fictional reference like any other unit.
-export const STREET_WEAPON_VALUES=Object.freeze({'cobre-9':90,'torque-38':110,'rata-9':180,'star-bm':130,'beretta-81':120,'zabala-12':170,tt33:150,'beretta-950':95,'baby-25':100,'sw-10':160,detective:135,cz52:165,'mustang-380':115,'bersa-380':125,'mark-2':105,webley:165,fn1910:120,'sw-36':140});
+export const STREET_WEAPON_VALUES=Object.freeze({'cobre-9':90,'torque-38':110,'rata-9':180,'star-bm':130,'beretta-81':120,'zabala-12':170,tt33:150,'beretta-950':95,'baby-25':100,'sw-10':160,detective:135,cz52:165,'mustang-380':115,'bersa-380':125,'mark-2':105,webley:165,fn1910:120,'sw-36':140,'star-s':130,'astra-cub':95,'mab-d':115,'beretta-70':125,'zastava-70':120,'ballester':165,'llama-38':150,'taurus-82':145});
 // Army surplus and collectors' pieces: worth good money, never on NEXO's shelves.
 export const SURPLUS_WEAPON_VALUES=Object.freeze({ak47:2100,'scar-l':3900,'five-seven':1750,'ruger-57':1450,aps:720,ppsh:980,ucp:1550,cpw:1900,m4a1:3200,g36c:3400,sks:1300,vz58:1900,spas12:1700,m1911:900,p220:1150,glock21:1200,'python-357':1800,gp100:1300,'sw-19':980,'sw-29':1950,redhawk:1700,'deagle-44':2900,luger:1600,c96:620,saa:1150,glock19:640,p320:1250,hk45:1550,cz75:820});
 export function weaponReferenceValue(id){

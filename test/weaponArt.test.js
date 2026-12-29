@@ -32,7 +32,7 @@ test('every implemented weapon uses its honest family illustration',()=>{
   'sks':'/art/weapons/generated/sks.webp',
   'vz58':'/art/weapons/generated/vz58.webp',
   'spas12':'/art/weapons/generated/spas12.webp',
-  ...Object.fromEntries(['mustang-380','bersa-380','beretta-84','m1911','p220','glock21','python-357','gp100','sw-19','sw-29','redhawk','deagle-44','p38','luger','hipower','mark-2','c96','webley','saa','fn1910','astra-600','sw-36','glock19','p320','hk45','cz75','p22','lcp-380'].map(id=>[id,assetUrl('/art/weapons/generated/'+id+'.webp')])),
+  ...Object.fromEntries(['mustang-380','bersa-380','beretta-84','m1911','p220','glock21','python-357','gp100','sw-19','sw-29','redhawk','deagle-44','p38','luger','hipower','mark-2','c96','webley','saa','fn1910','astra-600','sw-36','glock19','p320','hk45','cz75','p22','lcp-380','star-s','astra-cub','mab-d','beretta-70','zastava-70','ballester','llama-38','taurus-82'].map(id=>[id,assetUrl('/art/weapons/generated/'+id+'.webp')])),
   ak47:'/art/weapons/generated/ak47.webp',
   'scar-l':'/art/weapons/generated/scar-l.webp',
   usp:'/art/weapons/generated/usp.webp',

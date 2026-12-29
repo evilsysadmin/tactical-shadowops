@@ -151,3 +151,9 @@ Record the authored artistic brief **before** requesting generation. Record the 
 - Context: `art/environment/obstacles-v1.webp`, 1024×1024, four by four cells of 256 px: barrels, pallets, sandbags, tyres, sofa, pool table, bar counter, jukebox, planter, barrier, safe, generator, tool chest, motorbike.
 - Generator: local ComfyUI, `sd_xl_base_1.0.safetensors`, text-to-image at 1024×1024, 30 steps, seeds 3, 19 and 51, best of three.
 - Outcome: cut from the flat backdrop and placed in sixteen maps with `scripts/place-obstacles.py`.
+
+## 2026-12-29 — Field kit
+
+- Context: `art/gear/kit-v1.webp`, 768×512, three by two cells of 256 px: backpack, vest, belt, trouser pockets, crate. `art/gear/tarp-v1.webp`, 1280×768, the cloth behind the field inventory.
+- Generator: local ComfyUI, `sd_xl_base_1.0.safetensors`, text-to-image, seeds 3, 19 and 51, best of three; the kit on a blue backdrop, cut by colour.
+- Outcome: the packs replace the line icons in the field inventory; the tarp is cropped and darkened.

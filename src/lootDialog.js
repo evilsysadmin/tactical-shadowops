@@ -28,7 +28,7 @@ export function createLootDialog(dialog,{getSim,commit,focus,figure=()=>null}){
  if(source){
   const svg=source.cloneNode(true);
   // The enemy search uses the silhouette only, never the recipient's storage controls.
-  svg.querySelectorAll('.anatomy-storage-targets').forEach(node=>node.remove());
+  svg.querySelectorAll('.anatomy-storage-targets,.anatomy-figure').forEach(node=>node.remove());delete svg.dataset.figure;delete svg.dataset.figureUrl;
   for(const node of svg.querySelectorAll('[id]')){
    const old=node.id,next='loot-'+old;node.id=next;
    for(const target of svg.querySelectorAll('*'))for(const attr of [...target.attributes]){

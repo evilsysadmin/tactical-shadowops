@@ -1,4 +1,4 @@
-import {handlingWithRecoil,recoilOf} from './recoil.js';
+import {handlingWithRecoil,recoilOf,reachWithRecoil} from './recoil.js';
 import {reloadSlotRounds} from './ammoJam.js';
 import {applyWeaponTraits} from './weaponTraits.js';
 import {accessoryDefinition,effectiveAccessoryStats} from './accessoryCatalog.js';
@@ -30,7 +30,7 @@ export const CALIBER_BALANCE=Object.freeze({
  '.357 Magnum':Object.freeze({damage:1.3,range:1.05}),
  '.44 Magnum':Object.freeze({damage:1.5,range:1.05}),
  '9 × 18 mm':Object.freeze({damage:.92,range:.9}),
- '7,62 × 25 mm':Object.freeze({damage:.95,range:1.1}),
+ '7,62 × 25 mm':Object.freeze({damage:1.1,range:1.1}),
  '9 × 19 mm':Object.freeze({damage:1,range:1}),
  '5,7 × 28 mm':Object.freeze({damage:.9,range:1.1}),
  '4,6 × 30 mm':Object.freeze({damage:.9,range:1.1}),
@@ -40,7 +40,7 @@ export const CALIBER_BALANCE=Object.freeze({
 });
 const profile=(category,id,name,capacity,initialReserve,damage,range,modes)=>{
  const caliber=caliberByWeapon[id],balance=CALIBER_BALANCE[caliber];
- return Object.freeze({id,name,category,caliber,recoil:recoilOf(id),handling:handlingWithRecoil(handlingByWeapon[id]??50,recoilOf(id)),capacity,initialReserve,damage:Math.round(damage*balance.damage),range:Math.round(range*balance.range*100)/100,modes:Object.freeze(modes)});
+ return Object.freeze({id,name,category,caliber,recoil:recoilOf(id),handling:handlingWithRecoil(handlingByWeapon[id]??50,recoilOf(id)),capacity,initialReserve,damage:Math.round(damage*balance.damage),range:Math.round(reachWithRecoil(category,recoilOf(id),range*balance.range)*100)/100,modes:Object.freeze(modes)});
 };
 const pistol=(id,name,capacity,initialReserve,damage,range,modes=['single'])=>profile('pistols',id,name,capacity,initialReserve,damage,range,modes);
 const smg=(id,name,capacity,initialReserve,damage,range,modes=['single','burst','auto'])=>profile('smgs',id,name,capacity,initialReserve,damage,range,modes);
@@ -177,7 +177,11 @@ export const FIRE_MODES=Object.freeze({
  burst:Object.freeze({id:'burst',label:'Ráfaga',rounds:3,ap:3,damageScale:.44}),
  auto:Object.freeze({id:'auto',label:'Automático',rounds:5,ap:4,damageScale:.30})
 });
-export function fireMode(loadout,id='single'){return activeWeapon(loadout).modes.includes(id)?FIRE_MODES[id]:null;}
+// A shotgun hits like a truck and takes its time between shells: two a turn, not three.
+export const SHELL_AP=1;
+const SHELL_MODE=Object.freeze({...FIRE_MODES.single,ap:FIRE_MODES.single.ap+SHELL_AP});
+export const modeOf=(weapon,id)=>weapon?.modes.includes(id)?(isScatter(weapon)?SHELL_MODE:FIRE_MODES[id]):null;
+export const fireMode=(loadout,id='single')=>modeOf(activeWeapon(loadout),id);
 export function makeLoadout(){
  return {medkits:1,activeSlot:'primary',slots:{primary:slot(STANDARD_WEAPON),secondary:emptySlot()},
   get weapon(){return this.slots[this.activeSlot].weapon;},

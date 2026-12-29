@@ -11,6 +11,11 @@ const RECOIL=Object.freeze({'cobre-9':14,'beretta-92fs-22':8,'glock17-22':8,
 export const AVERAGE_RECOIL=40;
 export const hasOwnRecoil=id=>Object.hasOwn(RECOIL,id);
 export const recoilOf=id=>hasOwnRecoil(id)?RECOIL[id]:AVERAGE_RECOIL;
+// Muzzle speed has a price: within its class, the gun that kicks harder also
+// reaches further at its best. Shotguns have their own fall-off (shotModel.js).
+export const REACH=Object.freeze({pistols:{even:42,per:.009,most:5.9},smgs:{even:28,per:.012,most:6},rifles:{even:44,per:.008,most:9}});
+// However hard it kicks, a handgun never out-ranges a rifle.
+export const reachWithRecoil=(category,recoil,range)=>{const r=Object.hasOwn(REACH,category)?REACH[category]:null;return r?Math.min(r.most,range*Math.max(.8,1+(recoil-r.even)*r.per)):range;};
 // How a gun sits in the hand, less what its kick takes away.
 export const handlingWithRecoil=(grip,recoil)=>Math.max(5,Math.min(95,Math.round(grip-(recoil-AVERAGE_RECOIL)*.35)));
 // Every attack after the first in one turn starts before the sights are back.

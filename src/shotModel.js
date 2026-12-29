@@ -8,6 +8,8 @@ export const recoilPenalty=(recoil,round)=>round*recoil*.1;
 // Shotguns: the spread forgives aim up close and wastes itself further out.
 // A hit from inside this distance knocks the target off balance.
 export const SCATTER=Object.freeze({hit:10,falloff:.25,hitLoss:7,knockdown:2.2});
+// Next to the muzzle the whole load lands in one place.
+export const POINT_BLANK=Object.freeze({tiles:1.5,damage:1.6});
 export const knocksDown=(scatter,distance)=>scatter===true&&Number.isFinite(distance)&&distance<=SCATTER.knockdown;
 // Bullets: past the best distance every two tiles cost 10 % of the damage and 7 points
 // of chance, distance included. Pellets
@@ -21,6 +23,6 @@ export function shotProfile({distance,optimal,handling=50,recoil=AVERAGE_RECOIL,
  const beyond=Math.max(0,distance-optimal);
  const hitChance=cover==='full'?0:clamp(Math.round(90+(h-50)*.2+(s-50)*.4-distance*DISTANCE_HIT-beyond*((scatter?SCATTER.hitLoss:PAST_OPTIMUM.hit/PAST_OPTIMUM.tiles)-DISTANCE_HIT)-(cover==='partial'?COVER_HIT_PENALTY:0)+(crouched?3:0)+(aimed?AIM_BONUS:0)-recoilPenalty(recoil,round)+(scatter&&!beyond?SCATTER.hit:0)+modifier),5,95);
  // Provisional game rule requested by the player; not a physical claim.
- const damageMultiplier=clamp(1-beyond*(scatter?SCATTER.falloff:PAST_OPTIMUM.damage/PAST_OPTIMUM.tiles),scatter?.1:.3,1);
+ const damageMultiplier=scatter&&distance<=POINT_BLANK.tiles?POINT_BLANK.damage:clamp(1-beyond*(scatter?SCATTER.falloff:PAST_OPTIMUM.damage/PAST_OPTIMUM.tiles),scatter?.1:.3,1);
  return {hitChance,damageMultiplier};
 }

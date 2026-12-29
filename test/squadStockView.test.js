@@ -249,7 +249,7 @@ test('rack inspection uses exact serial stats and recorded service without expos
  assert.equal(rackInspectionFacts({...unit,model:'beretta-92fs-22'},{}).caliber,'.22 LR');
  assert.deepEqual(rackInspectionFacts({...unit,model:'rata-9'},{}).modes,['Individual','Automático']);
  assert.equal(facts.condition,81);assert.equal(facts.damage,45);
- assert.equal(facts.range,6);assert.equal(facts.capacity,18);
+ assert.equal(facts.range,weaponDefinition('mp5').range);assert.equal(facts.capacity,18);
  assert.equal(facts.service.deployments,2);assert.equal(facts.service.uses,17);
  assert.equal(rackInspectionFacts({...unit,identified:false,markingVisibility:'full'},{}),null);
  assert.equal(rackInspectionFacts({...unit,serviceRecord:undefined},{}).service,null);

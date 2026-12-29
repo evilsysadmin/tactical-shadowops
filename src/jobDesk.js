@@ -53,6 +53,6 @@ export function mountJobDesk(list,{selected=null,jobs=[],onShow=()=>{},onHide=()
   event.preventDefault();if(next){show(folders.indexOf(next),true);next.scrollIntoView?.({block:'nearest',inline:'nearest'});}
  };
  shelf.append(pile);
- if(old.childElementCount){archive.append(make('summary','','Archivo · '+old.childElementCount),old);shelf.append(archive);}
+ if(old.childElementCount){const box=make('summary');box.append(make('span','job-box-label','Casos cerrados'),make('b','job-box-count',String(old.childElementCount)));archive.append(box,old);archive.ontoggle=()=>{if(archive.open)old.lastElementChild.scrollIntoView?.({block:'nearest'});};shelf.append(archive);}
  list.prepend(shelf);show(index);
 }

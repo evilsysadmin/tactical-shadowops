@@ -7,7 +7,7 @@ const record=(totals={})=>operativeCareer({Vega:{...emptyCareer(),...totals}},{n
 test('the file reads rank, next step and what is left to invest',()=>{
  const file=serviceFile(record({xp:175,missions:5,successes:4}),'Vega',baseSkills({name:'Vega'}));
  assert.equal(file.rank,'Agente');assert.equal(file.next.name,'Especialista');assert.equal(file.next.missing,75);assert.equal(file.next.share,.5);assert.equal(file.free,175);
- assert.equal(file.attributes.length,9);assert.ok(file.attributes.every(a=>a.effect&&a.share>0&&a.share<=1));
+ assert.equal(file.attributes.length,11);assert.ok(file.attributes.every(a=>a.effect&&a.share>0&&a.share<=1));
  assert.deepEqual(file.perks.map(p=>p.earned),[true,false,false,false]);
  assert.deepEqual(file.tally[0],['Misiones','4/5']);
 });

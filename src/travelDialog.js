@@ -9,7 +9,7 @@ import './borderStop.css';
 import './travel.css';
 const PER_PAGE=6,REPLIES=Object.freeze({funds:'No os llega para el billete.',stale:'El equipaje ha cambiado.',deployed:'Hay una operación en curso.',homeward:'Antes hay que cruzar la frontera.'});
 // The departures board of a night station: pick a town, pack, go.
-export function openTravel(record,{city=null,carried=[],go,done=()=>{}},doc=document){
+export function openTravel(record,{city=null,carried=[],craft=50,go,done=()=>{}},doc=document){
  const make=(tag,cls,text)=>{const n=doc.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
  const from=awayFrom(record),owned=record.weaponInstances?.items??[],serials=new Set(from?owned.map(g=>g.serial):carried.filter(s=>owned.some(g=>g.serial===s)).slice(0,MAX_BAGS)),places=from?[]:destinations(record),shown=from?[HOME_CITY]:places.map(d=>d.city);
  let to=from?HOME_CITY:shown.includes(city)?city:shown[0],page=0;
@@ -24,7 +24,7 @@ export function openTravel(record,{city=null,carried=[],go,done=()=>{}},doc=docu
  });
  const order=[...owned].sort((a,b)=>Number(serials.has(b.serial))-Number(serials.has(a.serial))),pages=Math.max(1,Math.ceil(order.length/PER_PAGE));
  if(!shown.length)board.append(make('li','travel-none','Nadie os espera en ninguna parte.'));
- const quoteNow=()=>from?{total:Math.min(record.balance,travelQuote(from).back)}:!to?{total:0}:travelQuote(to,owned.filter(g=>serials.has(g.serial)).map(g=>g.model));
+ const quoteNow=()=>from?{total:Math.min(record.balance,travelQuote(from).back)}:!to?{total:0}:travelQuote(to,owned.filter(g=>serials.has(g.serial)).map(g=>g.model),craft);
  function paintBags(){
   bags.replaceChildren(...order.slice(page*PER_PAGE,(page+1)*PER_PAGE).map(g=>{
    const b=make('button','travel-gun'),art=make('span','depot-rack-sprite'),identity=rackVisualIdentity(g.model),on=serials.has(g.serial);b.type='button';b.dataset.serial=String(g.serial);b.setAttribute('aria-pressed',String(on));b.disabled=!!from||!on&&serials.size>=MAX_BAGS;

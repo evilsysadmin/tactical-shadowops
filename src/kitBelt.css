@@ -3,11 +3,11 @@
 @media(min-width:1101px) and (min-height:600px){
  .briefing-belts:not([hidden]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:8px;}
  #predeployment-screen #mission-briefing .briefing-operative .op-kit,#predeployment-screen #mission-briefing .briefing-operative>.briefing-weapon-art{display:none;}
- .kit-belt{display:grid;grid-template-columns:1.5fr 1.5fr repeat(4,1fr);gap:5px;padding:7px;border-radius:3px;background:repeating-linear-gradient(90deg,#0000 0 3px,#0000001f 3px 4px),linear-gradient(#5b5236,#3d3724);box-shadow:inset 0 2px 0 #857a54,inset 0 -3px 0 #221e11,0 4px 10px #0009;}
+ .kit-belt{display:grid;grid-template-columns:1.5fr 1.5fr repeat(5,1fr);gap:5px;padding:7px;border-radius:3px;background:repeating-linear-gradient(90deg,#0000 0 3px,#0000001f 3px 4px),linear-gradient(#5b5236,#3d3724);box-shadow:inset 0 2px 0 #857a54,inset 0 -3px 0 #221e11,0 4px 10px #0009;}
  #predeployment-screen .kit-pocket{position:relative;display:grid;grid-template-rows:54px auto;align-items:center;justify-items:center;box-sizing:border-box;min-width:0;min-height:0;margin:0;padding:3px 3px 4px;border:1px dashed #a99a6a66;border-radius:3px;background:linear-gradient(#2c281a,#1e1b12);color:#e9deba;text-align:center;}
  #predeployment-screen button.kit-pocket{cursor:pointer;}
  #predeployment-screen button.kit-pocket:not(:disabled):is(:hover,:focus-visible){border:1px solid #ffdf96;background:linear-gradient(#4a4229,#2c2717);outline:0;}
- .kit-pocket>img{width:100%;height:54px;object-fit:cover;border-radius:2px;}.kit-pocket[data-kind=vest]>img{object-fit:contain;}
+ .kit-pocket>img{width:100%;height:54px;object-fit:cover;border-radius:2px;}.kit-pocket:is([data-kind=vest],[data-kind=blade])>img{object-fit:contain;}
  .kit-pocket-label{overflow:hidden;max-width:100%;text-overflow:ellipsis;white-space:nowrap;font:600 .72rem/1.2 system-ui,sans-serif;}
  .kit-pocket>b{position:absolute;right:4px;top:3px;padding:0 4px;border-radius:2px;background:#0f0d08cc;color:#f3c969;font:400 .78rem/1.3 'Depot Stencil',Impact,sans-serif;}
  .kit-empty{display:grid;place-items:center;width:34px;height:34px;border:1px dashed #a99a6a80;border-radius:50%;color:#a99a6a;font:400 1.2rem/1 system-ui;font-style:normal;}

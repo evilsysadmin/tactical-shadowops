@@ -10,3 +10,6 @@ const CONCEALMENT=Object.freeze({
 });
 export const concealmentOf=id=>CONCEALMENT[id]??50;
 export const concealWords=n=>n>=80?'Cabe en un bolsillo':n>=52?'Va bajo la chaqueta':n>=25?'Abulta en una bolsa':'No hay quien la esconda';
+
+// A practised smuggler: up to a third less likely to be found out.
+export const hidden=craft=>1-(Math.max(50,Math.min(85,Number.isFinite(craft)?craft:50))-50)/100;

@@ -767,7 +767,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   if(c.item==='keycard')state.keycards++;
   if(c.item==='intel'&&state.intel){state.intel.collected=true;state.intel.carried=false;}
   if(c.item==='pendrive')state.security.patrolsRevealed=true;
-  const extras=c.extras??[];if(extras.includes('keys'))state.keycards++;if(extras.includes('knife'))a.knife=true;
+  const extras=c.extras??[];if(extras.includes('keys'))state.keycards++;if(extras.includes('knife')&&!a.blade)a.blade='navaja';
   const cash=civilianCash(c),found=[cash&&cash+' CR',c.item&&CIVILIAN_ITEMS[c.item],...extras.map(e=>CIVILIAN_EXTRAS[e])].filter(Boolean).join(' · ');
   notify(a.name+': '+(found?found+(c.item==='pendrive'?'. Rutas de patrulla en el plano.':'.'):'no lleva nada útil.'));return true;
  }

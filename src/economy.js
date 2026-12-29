@@ -1,3 +1,4 @@
+import {carryBlade,normalizeBlades,settleBlades} from './blades.js';
 import {normalizeArmor,wearArmor,repairArmor,settleArmor,storeRecoveredArmor} from './squadArmor.js';
 import {BROKERS,normalizeBrokerVisits,buyFromBroker,sellToBroker,promiseToBroker} from './brokers.js';
 import {normalizeTies,settleTies} from './brokerTies.js';
@@ -10,7 +11,7 @@ import {sanitizeCampaignWounds,campaignMedicalPreview} from './campaignMedical.j
 import {mercenaryTreatmentQuote,mercenaryMedicalStamp} from './mercenaryMedical.js';
 import {readRoster} from './operativeRoster.js';
 import {readCareer,operativeCareer} from './career.js';
-import {gunsmithFromCareer} from './skills.js';
+import {gunsmithFromCareer,smuggleFromCareer} from './skills.js';
 import {maxHealth,skillsFromTotals} from './skills.js';
 import {chooseHelix} from './mercenaryNarrative.js';
 import {normalizeAdvanceFinance,grantAdvance,cancelAdvance,bindAdvance,settleAdvance} from './mercenaryAdvances.js';
@@ -81,10 +82,10 @@ export function sanitizeEconomy(value,legacyChoices={}){
   {companyCheckpoint:normalizeCompanyCheckpoint(value.companyCheckpoint)}:{};
  const brokerVisits=normalizeBrokerVisits(value?.brokerVisits,Math.min(issued,count(value?.settled)));
  const resale=normalizeResale(value?.resale,Math.min(issued,count(value?.settled)),['nexo',...BROKERS.map(b=>b.id)]);
- const armor=normalizeArmor(value?.armor),brokerTies=normalizeTies(value?.brokerTies,BROKERS.map(b=>b.id));
+ const blades=normalizeBlades(value?.blades),armor=normalizeArmor(value?.armor),brokerTies=normalizeTies(value?.brokerTies,BROKERS.map(b=>b.id));
  const magazines=normalizeMagazines(value?.magazines,equipmentUnits.weapons);
  const away=instances.ok?normalizeAway(value?.away,instances.ledger,count(value?.settled)):null;
- return {magazines,...(away?{away}:{}),...(resale?{resale}:{}),...(armor.items.length?{armor}:{}),...(brokerVisits?{brokerVisits}:{}),...(Object.keys(brokerTies).length?{brokerTies}:{}),...recruitment,...personnelDeployment,...companyCheckpoint,...(Object.keys(mercenaryWounds).length?{mercenaryWounds}:{}),...(value?.mercenaryFinance?{mercenaryFinance:normalizeAdvanceFinance(value.mercenaryFinance,issued,count(value?.settled))}:{}),...(value?.mercenary?{mercenary:normalizeMercenary(value.mercenary,issued,count(value?.settled))}:{}),...(jammerDeployment?{jammerDeployment}:{}),...roundDeployment,...(deployment?{weaponDeployment:deployment}:{}),weaponInstances:instances.ok?instances.ledger:null,...(recon?{recon}:{}),balance:Number.isSafeInteger(value?.balance)&&value.balance>=0?value.balance:STARTING_CREDITS,issued,settled:Math.min(issued,count(value?.settled)),ownedWeapons:normalizeWeaponLicenses(Object.keys(equipmentUnits.weapons)).filter(id=>Object.hasOwn(equipmentUnits.weapons,id)),...(starterUnitsSold(value?.starterUnitsSold)?{starterUnitsSold:starterUnitsSold(value.starterUnitsSold)}:{}),ownedAccessories:normalizeAccessoryLicenses(Object.keys(equipmentUnits.accessories)),gadgetStock:normalizeGadgetStock(fresh?{jammers:0,vendorJammers:1}:value?.gadgetStock),ammoWarehouse:1,ammoStock,vendorStock:fresh?initialNexoStock():normalizeVendorStock(value?.vendorStock),nexoReputation,nexoSpecialOffer:normalizeSpecialOffer(value?.nexoSpecialOffer),equipmentUnits};
+ return {magazines,...(away?{away}:{}),...(resale?{resale}:{}),...(armor.items.length?{armor}:{}),...(blades.items.length?{blades}:{}),...(brokerVisits?{brokerVisits}:{}),...(Object.keys(brokerTies).length?{brokerTies}:{}),...recruitment,...personnelDeployment,...companyCheckpoint,...(Object.keys(mercenaryWounds).length?{mercenaryWounds}:{}),...(value?.mercenaryFinance?{mercenaryFinance:normalizeAdvanceFinance(value.mercenaryFinance,issued,count(value?.settled))}:{}),...(value?.mercenary?{mercenary:normalizeMercenary(value.mercenary,issued,count(value?.settled))}:{}),...(jammerDeployment?{jammerDeployment}:{}),...roundDeployment,...(deployment?{weaponDeployment:deployment}:{}),weaponInstances:instances.ok?instances.ledger:null,...(recon?{recon}:{}),balance:Number.isSafeInteger(value?.balance)&&value.balance>=0?value.balance:STARTING_CREDITS,issued,settled:Math.min(issued,count(value?.settled)),ownedWeapons:normalizeWeaponLicenses(Object.keys(equipmentUnits.weapons)).filter(id=>Object.hasOwn(equipmentUnits.weapons,id)),...(starterUnitsSold(value?.starterUnitsSold)?{starterUnitsSold:starterUnitsSold(value.starterUnitsSold)}:{}),ownedAccessories:normalizeAccessoryLicenses(Object.keys(equipmentUnits.accessories)),gadgetStock:normalizeGadgetStock(fresh?{jammers:0,vendorJammers:1}:value?.gadgetStock),ammoWarehouse:1,ammoStock,vendorStock:fresh?initialNexoStock():normalizeVendorStock(value?.vendorStock),nexoReputation,nexoSpecialOffer:normalizeSpecialOffer(value?.nexoSpecialOffer),equipmentUnits};
 }
 export function readEconomy(storage){
  const choices=readDeployment(storage);let data=null;
@@ -252,6 +253,7 @@ function settleRun(storage,id,report,contract,sideJobContext,personnelAgents,rec
   if(staying)delete next.mercenary.homeward;
  }
  next.brokerTies=settleTies(record.brokerTies,next.settled);
+ next.blades=settleBlades(record.blades,recoverMissingSnapshot?[]:personnelAgents,report.success===true);
  next.armor=storeRecoveredArmor(settleArmor(record.armor,recoverMissingSnapshot?[]:personnelAgents),report.success?report.recoveredArmor:[]);
  if(companyCheckpoint)next.companyCheckpoint=companyCheckpoint;
  // Only a bound contract with a successful extraction supplies new medical evidence.
@@ -460,7 +462,7 @@ export function travelTo(storage,city,serials=[]){
  if(record.mercenary?.homeward)return reject('homeward');
  if(record.away)return reject('away');
  const owned=record.weaponInstances?.items??[],bags=owned.filter(i=>serials.includes(i.serial));if(bags.length!==new Set(serials).size||bags.length>MAX_BAGS)return reject('stale');
- const quote=travelQuote(city,bags.map(i=>i.model));if(!quote||!destinations(record).some(d=>d.city===city))return reject('unknown');
+ const quote=travelQuote(city,bags.map(i=>i.model),crewCraft(storage));if(!quote||!destinations(record).some(d=>d.city===city))return reject('unknown');
  if(record.balance<quote.total)return reject('funds');
  const packed=packBags(record,city,serials),next=sanitizeEconomy({...packed,balance:record.balance-quote.total,weaponDeployment:pruneWeaponDeployment(record.weaponDeployment,packed.weaponInstances)});
  if(!next.away)return reject('invalid-ledger');
@@ -483,7 +485,7 @@ export const homewardContact=record=>record?.mercenary?.homeward?contactIn(recor
 export function crossHome(storage,run,dumped=[],handed=[]){
  const record=readEconomy(storage),home=record.mercenary?.homeward,reject=reason=>({accepted:false,reason,record});
  if(!home||home.run!==run)return reject('stale');
- const guns=homewardGuns(record),bought=homewardContact(record)?guns.filter(g=>handed.includes(g.serial)&&!dumped.includes(g.serial)):[],kept=guns.filter(g=>!dumped.includes(g.serial)&&!bought.includes(g)),result=crossing(home,kept);
+ const guns=homewardGuns(record),bought=homewardContact(record)?guns.filter(g=>handed.includes(g.serial)&&!dumped.includes(g.serial)):[],kept=guns.filter(g=>!dumped.includes(g.serial)&&!bought.includes(g)),result=crossing(home,kept,crewCraft(storage));
  const lost=new Set([...guns.filter(g=>dumped.includes(g.serial)),...bought,...(result.caught?kept:[])].map(g=>g.serial));
  // Losing everything is allowed: there are always fists.
  const items=record.weaponInstances.items.filter(i=>!lost.has(i.serial)),nextSerial=record.weaponInstances.nextSerial;
@@ -546,6 +548,17 @@ export function changeArmor(storage,action,id,value){
  const result=action==='repair'?repairArmor(record,id,value):worn?{accepted:true,record:{...record,armor:worn}}:{accepted:false,reason:'missing',record};
  if(!result.accepted)return result;
  return writeEconomy(storage,result.record)?result:{accepted:false,reason:'storage',record};
+}
+const FOUNDERS=[{name:'Vega'},{name:'Echo'}];
+export function changeBlade(storage,id,seat){
+ const record=readEconomy(storage);if(record.issued>record.settled)return {accepted:false,reason:'deployed',record};
+ const blades=carryBlade(record.blades,id,seat);if(!blades)return {accepted:false,reason:'missing',record};
+ const next={...record,blades};return writeEconomy(storage,next)?{accepted:true,record:next}:{accepted:false,reason:'storage',record};
+}
+// The best smuggler of the pair packs the bags.
+export function crewCraft(storage){
+ const career=readCareer(storage),active=readRoster(storage)?.active??FOUNDERS;
+ return Math.max(50,...active.map(o=>smuggleFromCareer(operativeCareer(career,o),o)));
 }
 // The best hand of the current pair works the bench.
 export function crewGunsmith(storage){

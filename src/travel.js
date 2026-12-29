@@ -4,6 +4,7 @@ import {AMMO_LOTS} from './ammunitionCatalog.js';
 import {normalizeAmmoStock} from './ammunitionStock.js';
 import {validateWeaponInstances} from './weaponInstances.js';
 import {normalizeMagazines} from './magazines.js';
+import {hidden} from './concealment.js';
 import {cityRoute,gunBribe} from './jobExpenses.js';
 // Being somewhere else. What does not go in the bags stays locked at home, out
 // of the wallet every screen reads: abroad there is no store to fall back on.
@@ -15,9 +16,9 @@ export const MOTELS=Object.freeze({'Perpiñán':'motel','Marsella':'motel','Basi
 export const canVisit=city=>Object.hasOwn(CONTACTS,city)&&!!cityRoute(city);
 export const localTime=(zone,at=new Date())=>new Intl.DateTimeFormat('es-ES',{timeZone:zone,hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(at);
 export const awayFrom=record=>record?.away?.city??null;
-export function travelQuote(city,models=[]){
+export function travelQuote(city,models=[],craft=50){
  const route=cityRoute(city);if(!canVisit(city))return null;
- const hiding=models.reduce((sum,id)=>sum+gunBribe(id,route.watch),0);
+ const hiding=Math.round(models.reduce((sum,id)=>sum+gunBribe(id,route.watch),0)*hidden(craft));
  return {way:route.way,watch:route.watch,travel:route.fare,palms:route.palms,hiding,total:route.fare+route.palms+hiding,back:route.fare};
 }
 const tally=items=>{const out={};for(const i of items)out[i.model]=(out[i.model]??0)+1;return out;};

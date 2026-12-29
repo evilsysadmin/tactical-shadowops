@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import {dockSceneTarget,mountHideoutDock,paintDockAvatar} from '../src/hideoutDock.js';
 
 test('dock entries point at their object in the hideout scene',()=>{
- assert.equal(dockSceneTarget('hub-open-operations'),'story-dossier');
- assert.equal(dockSceneTarget('hub-open-comms'),'open-contract-board');
+ assert.equal(dockSceneTarget('hub-open-operations'),'open-contract-board');
+ assert.equal(dockSceneTarget('hub-open-comms'),'story-dossier');
  for(const id of ['open-fixer-selection','open-stock-selection','open-clinic-selection','hub-vega','hub-echo'])assert.equal(dockSceneTarget(id),id);
  assert.equal(dockSceneTarget(''),null);
 });
@@ -13,7 +13,7 @@ test('pointing at a dock entry lights the matching scene object until it leaves'
  const spot={dataset:{}},selectors=[];
  mountHideoutDock({querySelectorAll:()=>[button]},{querySelector:sel=>{selectors.push(sel);return spot;}});
  handlers.pointerenter();assert.ok('dockHover' in spot.dataset);
- assert.equal(selectors[0],'.hideout-hotspot[data-hideout-target="open-contract-board"]');
+ assert.equal(selectors[0],'.hideout-hotspot[data-hideout-target="story-dossier"]');
  handlers.pointerleave();assert.ok(!('dockHover' in spot.dataset));
  handlers.focus();assert.ok('dockHover' in spot.dataset);handlers.blur();assert.ok(!('dockHover' in spot.dataset));
 });

@@ -3,9 +3,6 @@
  /* Operations desk: the story on the left, the jobs side by side. */
  body[data-deployment=selection] #predeployment-screen:has(#hub-operations-panel:not([hidden])){width:min(1720px,calc(100vw - 48px));max-width:none}
  body[data-deployment=selection] #mission-selection .hub-expeditions{grid-template-columns:minmax(320px,.62fr) minmax(0,1.6fr);gap:22px}
- #hub-contract-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
- #hub-contract-list .hub-job{display:flex;flex-direction:column;margin:0}
- #hub-contract-list .hub-job>button{margin-top:auto;align-self:stretch}
  body[data-deployment=selection] #mission-selection:has(#hub-operations-panel:not([hidden])) #hub-utilities{display:flex;flex-wrap:wrap;gap:2px 22px}
  body[data-deployment=selection] #mission-selection:has(#hub-operations-panel:not([hidden])) #hub-utilities>details{padding:4px 0;margin:0;border:0}
 
@@ -38,13 +35,10 @@
  #hub-contract-status{display:none}
  body[data-deployment=selection] #predeployment-screen:has(#hub-operations-panel:not([hidden])){padding-block:8px}
  body[data-deployment=selection] #mission-selection:has(#hub-operations-panel:not([hidden])) #hub-company-status{margin-bottom:4px}
- #hub-contract-list .hub-client-header .client-portrait{width:36px;height:36px;min-width:36px}
- #hub-contract-list .hub-client-communication{padding-block:0}
  body[data-deployment=selection] #mission-selection:has(#hub-operations-panel:not([hidden]))>small{display:none}
  body[data-deployment=selection] #mission-selection .hub-expeditions>section{padding-block:10px}
  body[data-deployment=selection] #mission-selection .hub-expeditions h3{margin-block:2px 6px;font-size:1.6rem}
- #hub-contract-list .hub-job{padding:8px 10px;gap:3px}#hub-contract-list .hub-job>p{font-size:.84rem;line-height:1.35;margin-block:2px}
- #hub-contract-list .hub-job>button,#open-contract-board{min-height:36px;padding-block:6px}
+ #open-contract-board{min-height:36px;padding-block:6px}
  body[data-deployment=selection] #mission-selection #free-operations .mission-options{gap:6px;grid-template-columns:repeat(5,minmax(0,1fr))}
  body[data-deployment=selection] #mission-selection #hub-utilities>#free-operations[open]{width:calc(100vw - 24px);padding:10px 14px}
  #operative-dossier[data-panel=stats]{padding:12px 18px;max-height:calc(100dvh - 16px)}

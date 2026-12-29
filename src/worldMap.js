@@ -12,10 +12,10 @@ const PLACES=Object.freeze({
 const JOBS=Object.freeze({'iris-warehouse-rescue':at('Nápoles',14.25,40.85)});
 export const jobSite=job=>(job&&(JOBS[job.id]??PLACES[job.scenario]))??null;
 // Two sheets on one board: the world, and a larger one of home pinned over
-// southern Africa. `at` is where the sheet lies on the board, in fractions of it.
+// the Indian Ocean. `at` is where the sheet lies on the board, in fractions of it.
 export const SHEETS=Object.freeze({
- world:Object.freeze({box:Object.freeze([-88,80,-41,62]),at:Object.freeze({x:0,y:0,w:1,h:1})}),
- home:Object.freeze({box:Object.freeze([-11,22,35.2,51.5]),at:Object.freeze({x:.488,y:.555,w:.49,h:.4316})})
+ world:Object.freeze({box:Object.freeze([-100,122,-44,65]),at:Object.freeze({x:0,y:0,w:1,h:1})}),
+ home:Object.freeze({box:Object.freeze([-11,22,35.2,51.5]),at:Object.freeze({x:0.563,y:0.521,w:0.425,h:0.4611})})
 });
 const rad=v=>v*Math.PI/180,miller=lat=>1.25*Math.log(Math.tan(Math.PI/4+.4*rad(lat)));
 export function place(site,name){
@@ -40,7 +40,7 @@ export function spreadNotes(points,{width,height,note={w:146,h:45},gap=3,lift=34
   taken.push({x:spot.x-w/2-gap,y:spot.y-h/2-gap,w:w+2*gap,h:h+2*gap});return {x:spot.x,y:spot.y};
  });
 }
-export const BOARD=Object.freeze({width:640,height:438});
+export const BOARD=Object.freeze({width:780,height:434});
 export function pinBoard(sites){
  const {width,height}=BOARD,inset=SHEETS.home.at,sheet={x:inset.x*width,y:inset.y*height,w:inset.w*width,h:inset.h*height};
  const px=(site,name)=>{const p=place(site,name);return {x:p.x*width,y:p.y*height};};

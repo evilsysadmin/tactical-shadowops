@@ -1,5 +1,5 @@
 // The company's money in the heading of every room where it can be spent.
-const ROOMS=['squad-stock','operative-dossier','mercenary-clinic','personnel-archive'];
+const ROOMS=['squad-stock','operative-dossier','mercenary-clinic','personnel-archive','fixer-market'];
 export function mountCrewPurses(doc=document){
  const figures=[];
  for(const id of ROOMS){

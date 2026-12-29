@@ -166,6 +166,6 @@ Record the authored artistic brief **before** requesting generation. Record the 
 
 ## 2026-12-29 — The job map
 
-- Context: `art/map/world-v1.webp`, 1400×959, and `art/map/home-v1.webp`, 900×543, the two sheets of the contracts desk.
+- Context: `art/map/world-v2.webp`, 1560 wide, and `art/map/home-v1.webp`, 900×543, the two sheets of the contracts desk.
 - Geography: Natural Earth 1:50m land, lakes and land borders (public domain), Miller projection, drawn with Pillow. The bounds in `src/worldMap.js` must match the drawing.
 - Paper: local ComfyUI, `sd_xl_base_1.0.safetensors`, text-to-image, seeds 5 and 8, multiplied over the drawing.

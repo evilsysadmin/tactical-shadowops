@@ -1,6 +1,7 @@
 // Curated newest-first journal. Add a stable ID for each player-facing PR.
 // Reuse the ID only for the same change; never copy raw commit messages.
 export const PLAYER_RELEASE_JOURNAL=Object.freeze([
+ {id:'job-expenses',kind:'new',text:'Los encargos lejos tienen gastos: viaje, sobornos y esconder las armas. Cuanto más pequeñas, más barato. Si el cliente confía en ti, que pague él el viaje.'},
  {id:'world-map',kind:'new',text:'Los encargos están repartidos por el mundo. Míralos en el mapa: vuestra guarida está en Barcelona.'},
  {id:'fewer-jobs',kind:'improvement',text:'Si nadie os conoce, os llegan pocos encargos. Cuanto mejor sea vuestro nombre, más tendréis a la vez en la mesa.'},
  {id:'rival-faces',kind:'new',text:'Al registrar un cuerpo ves al rival de cuerpo entero, con la misma ropa que llevaba en el mapa.'},
@@ -12,5 +13,4 @@ export const PLAYER_RELEASE_JOURNAL=Object.freeze([
  {id:'closed-cases',kind:'improvement',text:'En la mesa de encargos, los casos cerrados se guardan en una caja de cartón. Ábrela para repasarlos.'},
  {id:'more-obstacles',kind:'new',text:'Más sitios donde cubrirse y más variados: bidones, sacos terreros, palés, neumáticos, sofás, billares, motos, generadores…'},
  {id:'dossier-faces',kind:'improvement',text:'En la ficha y al repartir equipo, cada mercenario es por fin la misma persona que en su retrato.'},
- {id:'hideout-titles',kind:'improvement',text:'La guarida estrena cabecera: el dinero y la reputación de un vistazo, y el cliente que os busca da la cara sin tapar nada.'},
 ]);

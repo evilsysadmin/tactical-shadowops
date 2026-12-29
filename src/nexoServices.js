@@ -6,6 +6,7 @@ import {fixerServiceGreeting,fixerGreeting,fixerWorkshopReply,currentFixerReacti
 import {contractRequirements} from './mercenaryContractRequirements.js';
 import {helixDossier,HELIX_CHOICES,helixClientRelationship,HELIX_FOLLOWUPS} from './mercenaryNarrative.js';
 import {advanceQuote} from './mercenaryAdvances.js';
+import {expenseItems,jobExpenses} from './jobExpenses.js';
 import {deskJobs,sideJobQuote,sideJobClosure,closedSideJobFiles,clientConcessionStatus,SIDE_JOBS,sideJobConflict,sideJobConflictWarning,disputedPatronFallout} from './mercenarySideJobs.js';
 import {mercenaryBoard,campaignLockedBrief} from './mercenaryCampaign.js';
 import {readCampaign} from './campaign.js';
@@ -241,6 +242,7 @@ export function createNexoServices(dialog,{getWallet,allowed,identify,maintain,o
     const fee=doc.createElement('div');fee.className='nexo-offer-fee';
     const amount=doc.createElement('strong');amount.textContent=job.pay+' CR';
     const paymentLabel=doc.createElement('small');paymentLabel.textContent='Se cobra al entregar';fee.append(paymentLabel,amount);
+    const trip=jobExpenses(job),bill=trip.total?doc.createElement('p'):null;if(bill){bill.className='nexo-offer-trip';for(const item of expenseItems(job,trip)){const row=doc.createElement('span'),value=doc.createElement('b');value.textContent='−'+-item.credits+' CR';row.append(item.label+' ',value);bill.append(row);}}
     const facts=doc.createElement('dl');facts.className='job-facts';for(const [k,v] of [['Lugar',jobPlace(job)],['Trabajo',jobKind(job)]]){const row=doc.createElement('div'),dt=doc.createElement('dt'),dd=doc.createElement('dd');dt.textContent=k;dd.textContent=v;row.append(dt,dd);facts.append(row);}
     const conditions=doc.createElement('p');conditions.className='nexo-offer-conditions';conditions.textContent=['Saqueo permitido',...contractRequirements(job)].join(' · ');
     const details=doc.createElement('details');details.className='nexo-offer-details';
@@ -248,7 +250,7 @@ export function createNexoServices(dialog,{getWallet,allowed,identify,maintain,o
     const actions=doc.createElement('div');actions.className='nexo-offer-actions';
     const history=doc.createElement('small');history.dataset.clientHistory=job.client;history.textContent=nexoClientHistoryLabel(wallet,job.client);const relationship=helixClientRelationship(wallet,job.client);
     if(relationship?.conduct)history.textContent=history.textContent.replace('Fiabilidad del cliente sin evaluar',relationship.conduct).replace('Fiabilidad desconocida',relationship.conduct);
-    const button=doc.createElement('button');button.type='button';button.dataset.nexoAccept=job.id;button.textContent='Preparar encargo';button.disabled=!enabled||!openSide||!!advance||!!active;button.onclick=()=>{if(allowed()&&openSide&&!getWallet().mercenaryFinance?.advance&&!getWallet().mercenary?.active)openSide(job.id);};const head=doc.createElement('div');head.className='hub-client-header';head.append(createClientPortrait(job.client,doc),source);const memory=clientMemoryVoice(wallet,job.client),voice=doc.createElement('p');voice.className='nexo-client-voice';voice.dataset.clientVoice=memory?.tone??'first';voice.textContent='«'+((fallout?.triggered&&fallout.client===job.client?fallout.message:null)??relationship?.message??memory?.message??'Lee las condiciones del encargo.')+'»';entry.append(head,title,fame??voice,brief,facts,fee,conditions);details.append(history);const recent=createClientHistory(wallet,job.client,doc);if(recent)details.append(recent);const warning=sideJobConflictWarning(job.id);if(warning){const notice=doc.createElement('p');notice.className='nexo-conflict-warning';notice.textContent=warning;entry.append(notice);}actions.append(button);
+    const button=doc.createElement('button');button.type='button';button.dataset.nexoAccept=job.id;button.textContent='Preparar encargo';button.disabled=!enabled||!openSide||!!advance||!!active;button.onclick=()=>{if(allowed()&&openSide&&!getWallet().mercenaryFinance?.advance&&!getWallet().mercenary?.active)openSide(job.id);};const head=doc.createElement('div');head.className='hub-client-header';head.append(createClientPortrait(job.client,doc),source);const memory=clientMemoryVoice(wallet,job.client),voice=doc.createElement('p');voice.className='nexo-client-voice';voice.dataset.clientVoice=memory?.tone??'first';voice.textContent='«'+((fallout?.triggered&&fallout.client===job.client?fallout.message:null)??relationship?.message??memory?.message??'Lee las condiciones del encargo.')+'»';entry.append(head,title,fame??voice,brief,facts,fee,...(bill?[bill]:[]),conditions);details.append(history);const recent=createClientHistory(wallet,job.client,doc);if(recent)details.append(recent);const warning=sideJobConflictWarning(job.id);if(warning){const notice=doc.createElement('p');notice.className='nexo-conflict-warning';notice.textContent=warning;entry.append(notice);}actions.append(button);
     const concessions=clientConcessionStatus(wallet,job.client);
     const quote=sideJobQuote(wallet,job.id,'negotiated');
     const negotiate=doc.createElement('button');negotiate.type='button';negotiate.dataset.nexoNegotiate=job.id;
@@ -256,6 +258,10 @@ export function createNexoServices(dialog,{getWallet,allowed,identify,maintain,o
     negotiate.textContent=quote?'Exigir '+quote.fee+' CR':concessions.reason==='conflict'?'Negociación retirada · conflicto de intereses':concessions.reason==='narrative'?'Negociación rechazada por '+job.client:concessions.reason==='trust'?'Negociación suspendida · recupera su confianza':'Negociación · requiere 2 encargos cumplidos con el cliente';
     negotiate.onclick=()=>{if(allowed()&&openSide&&!getWallet().mercenaryFinance?.advance&&sideJobQuote(getWallet(),job.id,'negotiated'))openSide(job.id,'negotiated');};
     (negotiate.disabled?details:actions).append(negotiate);
+    if(sideJobQuote(wallet,job.id,'travel')){
+     const ride=doc.createElement('button');ride.type='button';ride.dataset.nexoTravel=job.id;ride.disabled=!enabled||!openSide||!!advance||!!active;ride.textContent='Que pague el viaje · '+trip.total+' CR';
+     ride.onclick=()=>{if(allowed()&&openSide&&!getWallet().mercenaryFinance?.advance&&sideJobQuote(getWallet(),job.id,'travel'))openSide(job.id,'travel');};(ride.disabled?details:actions).append(ride);
+    }
     const fundingQuote=advanceQuote(wallet,job.id);
     if(grantAdvance&&!advance){
      const fund=doc.createElement('button');fund.type='button';fund.dataset.nexoAdvance=job.id;
@@ -284,7 +290,7 @@ export function createNexoServices(dialog,{getWallet,allowed,identify,maintain,o
        if(!dialog.open||entry.hidden||pending||!allowed()||!openSide)return;
        if(!currentQuote()){refuse();return;}
        pending=true;review.hidden=false;fund.hidden=true;fund.setAttribute('aria-expanded','true');
-       risk.textContent=fundingQuote.amount+' CR ahora · '+(fundingQuote.fee-fundingQuote.amount)+' CR al completar. Si el encargo falla, el anticipo pasa a deuda: '+fundingQuote.amount+' CR.';
+       risk.textContent=fundingQuote.amount+' CR ahora · '+(fundingQuote.fee-fundingQuote.amount-trip.total)+' CR al completar. Si el encargo falla, el anticipo pasa a deuda: '+fundingQuote.amount+' CR.';
        back.focus();
       };
       sign.onclick=()=>{

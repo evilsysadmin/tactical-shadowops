@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {jobExpenses} from '../src/jobExpenses.js';
 import {SIDE_JOBS,sideJobOffers,sideJobQuote,sideJobClosure} from '../src/mercenarySideJobs.js';
 import {contractRequirements,contractFulfilled} from '../src/mercenaryContractRequirements.js';
 import {levelById} from '../src/levels.js';
@@ -53,7 +54,7 @@ test('successful predecessor unlocks a distinct one-shot contract with measured 
    if(Object.hasOwn(proof,field))assert.equal(contractFulfilled(job,{...proof,[field]:undefined}),false,job.id+' '+field);
   }
   const next=deploy(s,job);assert.equal(next.accepted,true);
-  assert.equal(finish(s,next,job,proof).payment.total,job.pay);
+  assert.equal(finish(s,next,job,proof).payment.total,job.pay-jobExpenses(job).total);
   assert.equal(sideJobClosure(readEconomy(s),job.id).success,true);
   assert.equal(deploy(s,job).accepted,false);
   assert.equal(deploy(s,predecessor).accepted,false);

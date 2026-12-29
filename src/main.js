@@ -10,6 +10,7 @@ import {mercenaryBoard,campaignLocked,campaignLockedBrief} from './mercenaryCamp
 import {storyDossierCopy,clientDossierCopy,narrativeSignal,createClientHistory,contractOutcomeTransmission} from './mercenaryDossiers.js';
 import {visibleRescue,rescueAtPoint,rescueFieldOrders,drawRescueTarget} from './rescueField.js';
 import {unmetContractRequirements} from './mercenaryContractRequirements.js';
+import {carriedGuns,expenseItems,jobExpenses} from './jobExpenses.js';
 import {SIDE_JOBS,sideJobOffers,featuredSideJobs,recommendedSideJob,sideJobQuote,sideJobClosure,sideJobConflict,sideJobConflictWarning} from './mercenarySideJobs.js';
 import {resolveSideJobSelection,sideJobLaunchUrl,sideJobSaveMatches,sideJobSettlement} from './mercenaryMissionContext.js';
 import {isLegacyRealtimeSave,archiveLegacyRealtime} from './legacyRealtimeSave.js';
@@ -265,7 +266,7 @@ function writeSave(){const st=deploymentStorage();if(!st||!loadedRoster||legacyR
  const bound=Object.hasOwn(wallet,'personnelDeployment');
  if(bound&&(abandoning||briefing||sim.state.phase!=='active'||!deploymentSelectionMatchesMission(wallet.personnelDeployment,economyRun,sim.state.agents)))return;
  if(active&&(abandoning||briefing||sim.state.phase!=='active'||economyRun!==active.run))return;
- if(abandoning||briefing||sim.state.phase!=='active'){st.removeItem(SAVE_KEY);return;}st.setItem(SAVE_KEY,JSON.stringify({scenario:scenario.id,code:opCode,extraction,security,difficulty,campaignStage,followupId,...(sideJob?{sideJobId:sideJob.id,...(sideTerms==='negotiated'?{sideJobTerms:sideTerms}:{})}:{}),economyRun,...(bound?{personnelBound:true}:{}),mode:sim.state.mode,sim:sim.snapshot()}));}catch{}}
+ if(abandoning||briefing||sim.state.phase!=='active'){st.removeItem(SAVE_KEY);return;}st.setItem(SAVE_KEY,JSON.stringify({scenario:scenario.id,code:opCode,extraction,security,difficulty,campaignStage,followupId,...(sideJob?{sideJobId:sideJob.id,...(sideTerms!=='standard'?{sideJobTerms:sideTerms}:{})}:{}),economyRun,...(bound?{personnelBound:true}:{}),mode:sim.state.mode,sim:sim.snapshot()}));}catch{}}
 {let saved=null,raw=null;try{raw=deploymentStorage()?.getItem(SAVE_KEY);saved=JSON.parse(raw||'null');}catch{}
  if(isLegacyRealtimeSave(saved)){legacyRealtimeArchived=archiveLegacyRealtime(deploymentStorage(),SAVE_KEY,raw);legacyRealtimeBlocked=!legacyRealtimeArchived;saved=null;}
  const wallet=readEconomy(deploymentStorage());
@@ -1259,7 +1260,18 @@ function renderHeistBriefing(){
  el('briefing-heist').textContent=tips.map(h=>'Encargo de '+brokerById(h.broker).name+': aquí alguien lleva una '+h.label+'. Localizadlo, reducidlo y registrad el cuerpo.').join(' ');
 }
 const updateCrewPurses=mountCrewPurses();
+// What the trip takes off the fee, next to the button that starts it. It
+// follows the guns in hand: small ones are cheap to hide.
+let billStamp='';
+function renderDeployBill(){
+ const host=el('deploy-bill');if(!host)return;
+ const wallet=sideJob&&briefing?readEconomy(deploymentStorage()):null,quote=wallet&&sideJobQuote(wallet,sideJob.id,sideTerms);
+ const items=quote?expenseItems(sideJob,jobExpenses(sideJob,carriedGuns(captureDeployment(sim)),quote)):[],stamp=JSON.stringify([quote,items]);if(stamp===billStamp)return;billStamp=stamp;
+ host.hidden=!items.length;const row=(label,value,cls='')=>{const n=document.createElement('span');n.className=cls;const b=document.createElement('b');b.textContent=value+' CR';n.append(label+' ',b);return n;};
+ host.replaceChildren(...(items.length?[row('Paga',quote.fee),...items.map(i=>row(i.label,'−'+-i.credits,'bill-cost')),row('Os quedan',quote.fee+items.reduce((n,i)=>n+i.credits,0),'bill-net')]:[]));
+}
 function renderEconomyBalance(){
+ renderDeployBill();
  renderHeistBriefing();
  const anchor=el('briefing-operation');let line=el('briefing-credits');
  if(!line){line=document.createElement('p');line.id='briefing-credits';line.className='briefing-note';anchor.after(line);}
@@ -1809,6 +1821,7 @@ function renderCampaignSupplyPreview(node,rows){
  node.replaceChildren(...rows.map(r=>{const row=document.createElement('div'),name=document.createElement('strong'),ammo=document.createElement('span'),med=document.createElement('span'),ammoIcon=document.createElement('i');row.className='briefing-supply-row';name.textContent=r.name;ammo.className='prep-supply-item';med.className='prep-supply-item';ammoIcon.className='prep-ammo-art';ammoIcon.setAttribute('aria-hidden','true');ammo.append(ammoIcon,r.rounds+' munición');med.append(prepItemArt('consumables','medkit'),r.medkits+(r.medkits===1?' botiquín':' botiquines'));row.append(name,ammo,med);return row;}));
 }
 function sync(){
+ if(briefing)renderDeployBill();
  if(briefing&&missionDetails.getAttribute('aria-expanded')==='true')setMissionDetails(false);
  if(briefing&&campaignStage!==null){const candidates=campaignStageMedkitCandidates(campaignRecord,campaignStage,sim.state.agents),selector=el('campaign-medkit-recipient');if(!candidates.includes(campaignMedkitRecipient))campaignMedkitRecipient='auto';selector.value=campaignMedkitRecipient;for(const option of selector.options)option.disabled=option.value!=='auto'&&!candidates.includes(option.value);el('campaign-medkit-choice').hidden=candidates.length<2;const rows=previewCampaignStageSupplies(campaignRecord,campaignStage,sim.state.agents,sim.state.difficulty,campaignMedkitRecipient);renderCampaignSupplyPreview(el('briefing-campaign-supplies'),rows);}
  el('difficulty-options').disabled=!briefing;

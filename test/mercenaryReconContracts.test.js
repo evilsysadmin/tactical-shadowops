@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {jobExpenses} from '../src/jobExpenses.js';
 import {readEconomy,beginEconomyRunWithStock,settleEconomyRun} from '../src/economy.js';
 import {SIDE_JOBS,sideJobOffers} from '../src/mercenarySideJobs.js';
 import {contractFulfilled,contractRequirements} from '../src/mercenaryContractRequirements.js';
@@ -37,7 +38,7 @@ test('a noisy extraction with the data preserves loot but does not pay',()=>{
 test('clean extraction with the exact data pays once, even without neutralizations',()=>{
  const s=storage(),run=deploy(s),r=report([{id:job.requiresComputer.id,hacked:true}]);
  assert.equal(r.neutralized,0);
- assert.equal(settleEconomyRun(s,run.id,r,null,job).payment.total,440);
+ assert.equal(settleEconomyRun(s,run.id,r,null,job).payment.total,440-jobExpenses({scenario:'hotel-v1',pay:440}).total);
  assert.equal(settleEconomyRun(s,run.id,r,null,job).accepted,false);
  assert.ok(!sideJobOffers(readEconomy(s)).some(j=>j.id===job.id));
  assert.equal(deploy(s).accepted,false);

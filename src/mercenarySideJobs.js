@@ -1,3 +1,4 @@
+import {expenseItems,jobExpenses,normalizeExpenses} from './jobExpenses.js';
 import {contractFulfilled} from './mercenaryContractRequirements.js';
 import {isBrute,normalizeConduct,recordConduct,redemptionDue} from './companyFame.js';
 import {normalizeMercenaryStory,discoverMercenaryStory,HELIX_FOLLOWUPS,helixFollowupAvailable,clientAllowsConcessions} from './mercenaryNarrative.js';
@@ -153,13 +154,14 @@ export function disputedPatronFallout(record){
  return {client:rival.client,chosen:chosen.id,triggered,triggerRun:triggered?later[1]:null,
   message:triggered?(rival.client==='Mantis'?'He sabido quién recibió el expediente del banco. Los anticipos y las contraofertas se acabaron. Si volvemos a trabajar, será pago contra entrega.':'Me han confirmado que entregasteis el expediente a Mantis. No habrá anticipos ni negociaciones. Si queréis otro contrato, será bajo condiciones estrictas.'):null};
 }
+const activeCosts=(active,job)=>{const costs=normalizeExpenses(active.costs,Number.isSafeInteger(active.fee)&&active.fee>0?active.fee:job.pay);return costs?{costs}:{};};
 export function normalizeMercenary(raw,issued,settled){
  const reputation=Math.min(100,count(raw?.reputation));
  const active=raw?.active,job=jobFor(active?.id);
  const clients=normalizeClients(raw?.clients,settled),story=normalizeMercenaryStory(raw?.story,settled),closed=normalizeClosed(raw?.closed,clients,settled);
  const commitments=normalizeCommitments(raw?.commitments,issued);
  const conduct=normalizeConduct(raw?.conduct);
- return {reputation,...(conduct.length?{conduct}:{}),...(Object.keys(commitments).length?{commitments}:{}),...(story.helix?{story}:{}),...(Object.keys(clients).length?{clients}:{}),...(Object.keys(closed).length?{closed}:{}), ...(job&&active.run===issued&&issued>settled?{active:{id:job.id,run:issued,...(Number.isSafeInteger(active.fee)&&active.fee>0?{fee:active.fee}:{}),...(active.terms==='negotiated'?{terms:'negotiated'}:{})}}:{})};
+ return {reputation,...(conduct.length?{conduct}:{}),...(Object.keys(commitments).length?{commitments}:{}),...(story.helix?{story}:{}),...(Object.keys(clients).length?{clients}:{}),...(Object.keys(closed).length?{closed}:{}), ...(job&&active.run===issued&&issued>settled?{active:{id:job.id,run:issued,...(Number.isSafeInteger(active.fee)&&active.fee>0?{fee:active.fee}:{}),...(['negotiated','travel'].includes(active.terms)?{terms:active.terms}:{}),...activeCosts(active,job)}}:{})};
 }
 export function sideJobOffers(record){
  const state=normalizeMercenary(record?.mercenary,record?.issued,record?.settled);
@@ -230,17 +232,20 @@ export function sideJobQuote(record,id,terms='standard'){
  const job=sideJobOffers(record).find(j=>j.id===id);
  if(!job)return null;
  if(terms==='standard')return {fee:job.pay,terms};
+ // Once trusted, the client may pay for the trip instead of a better fee.
+ if(terms==='travel')return clientConcessionStatus(record,job.client).advance&&jobExpenses(job).total>0?{fee:job.pay,terms}:null;
  if(terms!=='negotiated'||!clientConcessionStatus(record,job.client).negotiated)return null;
  return {fee:Math.floor(job.pay*1.2),terms};
 }
-export function bindSideJob(record,request,run){
+export function bindSideJob(record,request,run,guns=[]){
  const state=normalizeMercenary(record.mercenary,record.issued,record.settled);
  const {active:previous,...history}=state;
  if(request===undefined)return {ok:true,state:history};
  if(state.closed?.[request?.id]||previous?.id===request?.id)return {ok:false};
  const job=sideJobOffers(record).find(j=>j.id===request?.id&&j.scenario===request?.scenario);
  const quote=job?sideJobQuote(record,job.id,request.terms??'standard'):null;
- return quote?{ok:true,state:{...history,...(job.conflictGroup?{commitments:{...history.commitments,[job.conflictGroup]:{id:job.id,run}}}:{}),active:{id:job.id,run,fee:quote.fee,...(quote.terms==='negotiated'?{terms:quote.terms}:{})}}}:{ok:false};
+ const costs=quote?normalizeExpenses(jobExpenses(job,guns,quote),quote.fee):null;
+ return quote?{ok:true,state:{...history,...(job.conflictGroup?{commitments:{...history.commitments,[job.conflictGroup]:{id:job.id,run}}}:{}),active:{id:job.id,run,fee:quote.fee,...(quote.terms!=='standard'?{terms:quote.terms}:{}),...(costs?{costs}:{})}}}:{ok:false};
 }
 export function settleSideJob(record,run,report,context){
  const state=normalizeMercenary(record.mercenary,record.issued,record.settled);
@@ -259,8 +264,8 @@ export function settleSideJob(record,run,report,context){
  const fee=state.active.fee??job.pay;
  const clients=recordClient(state,job,run,contractSuccess,fee);
  if(!clients)return {ok:false};
- const items=contractSuccess?[{label:'Contrato · '+job.title,credits:fee}]:[];
+ const items=contractSuccess?[{label:'Contrato · '+job.title,credits:fee},...expenseItems(job,state.active.costs)]:[];
  const story=discoverMercenaryStory(state,job,run,{...report,success:contractSuccess});
  const closed={...state.closed,[job.id]:{id:job.id,run,success:contractSuccess,paid:contractSuccess?fee:0,...(job.id==='iris-consulate'&&contractSuccess&&report.intelSecured===true?{intelSecured:true}:{})}};
- return {ok:true,state:{reputation,...(conduct.length?{conduct}:{}),clients,closed,...(state.commitments?{commitments:state.commitments}:{}),...(story.helix?{story}:{})},contractSuccess,payment:{items,total:contractSuccess?fee:0}};
+ return {ok:true,state:{reputation,...(conduct.length?{conduct}:{}),clients,closed,...(state.commitments?{commitments:state.commitments}:{}),...(story.helix?{story}:{})},contractSuccess,payment:{items,total:items.reduce((sum,item)=>sum+item.credits,0)}};
 }

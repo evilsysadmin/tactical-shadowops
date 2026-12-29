@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {jobExpenses} from '../src/jobExpenses.js';
 import {readEconomy,beginEconomyRunWithStock,settleEconomyRun} from '../src/economy.js';
 import {SIDE_JOBS,sideJobOffers} from '../src/mercenarySideJobs.js';
 import {contractFulfilled,contractRequirements} from '../src/mercenaryContractRequirements.js';
@@ -35,7 +36,7 @@ test('a repaired outage preserves extracted loot but withholds payment and lower
 });
 test('a surviving outage pays once and permanently closes the contract',()=>{
  const s=storage(),run=deploy(s),r={...report([{id:job.requiresBreaker.id,hacked:true}]),funding:'salvage'};
- assert.equal(settleEconomyRun(s,run.id,r,null,job).payment.total,410);
+ assert.equal(settleEconomyRun(s,run.id,r,null,job).payment.total,410-jobExpenses({scenario:'docks-v1',pay:410}).total);
  assert.equal(settleEconomyRun(s,run.id,r,null,job).accepted,false);
  assert.ok(!sideJobOffers(readEconomy(s)).some(j=>j.id===job.id));
  assert.equal(deploy(s).accepted,false);

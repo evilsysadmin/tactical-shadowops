@@ -6,10 +6,10 @@ import {tieOf,trustLevel} from './brokerTies.js';
 // one the better they know you. Rates are fixed; this is a game, not a bank.
 const money=(code,rate)=>Object.freeze({code,rate});
 const USD=money('USD',1.15);
-export const MONEY=Object.freeze({'Basilea':money('CHF',.94),'Belgrado':money('RSD',117),'Estambul':money('TRY',49),'Dubái':money('AED',4.2),'Buenos Aires':money('ARS',1700),'Asunción':money('PYG',8000),
+export const MONEY=Object.freeze({'Basilea':money('CHF',.94),'Belgrado':money('RSD',117),'Estambul':money('TRY',49),'Londres':money('GBP',.86),'Bangkok':money('THB',38),'Dubái':money('AED',4.2),'Buenos Aires':money('ARS',1700),'Asunción':money('PYG',8000),
  // Nobody signs in local notes where the banks are gone.
  'Norte de Irak':USD,'Afganistán':USD,'Sahel':USD});
-export const CHANGERS=Object.freeze({'Basilea':'klaus','Belgrado':'goran','Estambul':'yusuf','Dubái':'samir','Buenos Aires':'tano','Asunción':'rosa'});
+export const CHANGERS=Object.freeze({'Basilea':'klaus','Belgrado':'goran','Estambul':'yusuf','Dubái':'samir','Buenos Aires':'tano','Asunción':'rosa','Londres':'maureen','Bangkok':'lek'});
 // By trust: known by sight, trusted, family.
 export const CUTS=Object.freeze([.15,.1,.06]),MOST_CUT=CUTS[0];
 const cityOf=job=>jobSite(job)?.city;

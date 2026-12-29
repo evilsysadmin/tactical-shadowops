@@ -8,11 +8,11 @@ import {hidden} from './concealment.js';
 import {cityRoute,gunBribe} from './jobExpenses.js';
 // Being somewhere else. What does not go in the bags stays locked at home, out
 // of the wallet every screen reads: abroad there is no store to fall back on.
-export const ZONES=Object.freeze({'Perpiñán':'Europe/Paris','Marsella':'Europe/Paris','Basilea':'Europe/Zurich','Luxemburgo':'Europe/Luxembourg','Nápoles':'Europe/Rome','Belgrado':'Europe/Belgrade','Estambul':'Europe/Istanbul','Dubái':'Asia/Dubai','Buenos Aires':'America/Argentina/Buenos_Aires','Asunción':'America/Asuncion'});
+export const ZONES=Object.freeze({'Perpiñán':'Europe/Paris','Marsella':'Europe/Paris','Basilea':'Europe/Zurich','Luxemburgo':'Europe/Luxembourg','Nápoles':'Europe/Rome','Belgrado':'Europe/Belgrade','Estambul':'Europe/Istanbul','Dubái':'Asia/Dubai','Buenos Aires':'America/Argentina/Buenos_Aires','Asunción':'America/Asuncion','Londres':'Europe/London','Bangkok':'Asia/Bangkok'});
 export const HOME_ZONE='Europe/Madrid';
 // Two guns a head: more than that is a shipment.
 export const MAX_BAGS=4;
-export const MOTELS=Object.freeze({'Perpiñán':'motel','Marsella':'motel','Basilea':'pension','Luxemburgo':'pension','Belgrado':'pension','Nápoles':'levante','Estambul':'levante','Buenos Aires':'pampas','Asunción':'desert','Dubái':'gulf'});
+export const MOTELS=Object.freeze({'Perpiñán':'motel','Marsella':'motel','Basilea':'pension','Luxemburgo':'pension','Belgrado':'pension','Nápoles':'levante','Estambul':'levante','Buenos Aires':'pampas','Asunción':'desert','Dubái':'gulf','Londres':'london','Bangkok':'bangkok'});
 export const canVisit=city=>Object.hasOwn(CONTACTS,city)&&!!cityRoute(city);
 export const localTime=(zone,at=new Date())=>new Intl.DateTimeFormat('es-ES',{timeZone:zone,hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(at);
 export const awayFrom=record=>record?.away?.city??null;
@@ -49,5 +49,5 @@ export function normalizeAway(raw,ledger,settled){
  return {city:raw.city,since:raw.since,home:{items,ammoStock:normalizeAmmoStock(raw.home.ammoStock),magazines:normalizeMagazines(raw.home.magazines??{},tally(items))}};
 }
 // Every town as it looks on arrival.
-const PHOTOS=Object.freeze({'Barcelona':'barcelona','Perpiñán':'perpignan','Marsella':'marseille','Basilea':'basel','Luxemburgo':'luxembourg','Nápoles':'naples','Belgrado':'belgrade','Estambul':'istanbul','Dubái':'dubai','Buenos Aires':'buenosaires','Asunción':'asuncion'});
+const PHOTOS=Object.freeze({'Barcelona':'barcelona','Perpiñán':'perpignan','Marsella':'marseille','Basilea':'basel','Luxemburgo':'luxembourg','Nápoles':'naples','Belgrado':'belgrade','Estambul':'istanbul','Dubái':'dubai','Buenos Aires':'buenosaires','Asunción':'asuncion','Londres':'london','Bangkok':'bangkok'});
 export const cityPhoto=city=>PHOTOS[city]?'/art/cities/'+PHOTOS[city]+'-v1.webp':null;

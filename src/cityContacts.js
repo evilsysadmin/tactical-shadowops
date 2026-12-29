@@ -8,6 +8,7 @@ export const CONTACTS=Object.freeze({
  'Basilea':who('Klaus','«Precio justo. Justo para mí.»'),'Luxemburgo':who('Klaus','«He venido en coche. Se descuenta.»'),
  'Nápoles':who('Don Ciro','«Aquí nada se tira, muchacho.»'),'Belgrado':who('Goran','«Si dispara, la compro. Si no, también.»'),
  'Estambul':who('Yusuf','«Té primero. Luego, el hierro.»'),'Dubái':who('Samir','«Un favor. Barato, pero un favor.»'),
+ 'Londres':who('Maureen','«Cariño, yo solo vendo relojes. Ciérrame la puerta.»'),'Bangkok':who('Lek','«Yo arreglo cosas. Esto también es una cosa.»'),
  'Buenos Aires':who('El Tano','«Dejala ahí. Te doy lo que hay.»'),'Asunción':who('Ña Rosa','«Traé nomás, mi hijo.»')
 });
 export const CONTACT_PAYS=.22,TRACED_PAYS=.5;

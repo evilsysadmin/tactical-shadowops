@@ -12,6 +12,7 @@ const ROUTES=Object.freeze({
  'Valencia':route('Furgoneta',15,0,0),'Marbella':route('Coche de alquiler',40,0,0),
  'Perpiñán':route('Furgoneta',30,15,1),'Marsella':route('Furgoneta',50,15,1),'Basilea':route('Tren nocturno',55,10,1),'Luxemburgo':route('Tren nocturno',65,10,1),
  'Nápoles':route('Ferry',60,20,1),'Belgrado':route('Camión',80,30,2),'Estambul':route('Carguero',75,35,2),
+ 'Londres':route('Vuelo',80,20,3),'Bangkok':route('Vuelo',160,30,3),
  'Dubái':route('Vuelo',110,30,3),'Buenos Aires':route('Vuelo',115,25,3),'Asunción':route('Avioneta',130,40,2),
  'Sahel':route('Avioneta',110,40,1),'Norte de Irak':route('Convoy',90,40,1),'Afganistán':route('Convoy',110,50,1)
 });

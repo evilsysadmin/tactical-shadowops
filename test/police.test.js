@@ -28,7 +28,7 @@ test('called once, they come through the front door in every lawful place and lo
   s.agents.forEach((a,i)=>{a.x=far[i].x;a.y=far[i].y;a.hp=a.maxHp=9999;});
   assert.equal(callPolice(s),'called');assert.equal(callPolice(s),null);assert.match(policeCountdown(s),/POLICÍA · \d/);assert.equal(policeOutcome(s),'called');
   for(let r=0;r<policeResponse(l.id);r++){assert.ok(cops.every(g=>g.outside));sim.endTurn();spin(sim);}
-  assert.equal(policeOutcome(s),'arrived',l.id);assert.equal(policeCountdown(s),'');
+  assert.equal(policeOutcome(s),'arrived',l.id);assert.equal(policeCountdown(s),'POLICÍA DENTRO');
   assert.ok(cops.every(g=>!g.outside&&Number.isFinite(g.x)&&g.x>=1),l.id);assert.equal(new Set(cops.map(g=>g.x.toFixed(1)+g.y.toFixed(1))).size,POLICE_GANG);
   assert.ok(cops.some(g=>g.route.length||g.engaged||g.mode==='combat'),l.id+' they move');
  }

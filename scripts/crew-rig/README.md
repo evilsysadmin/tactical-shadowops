@@ -8,7 +8,7 @@ One articulated body draws every pose of the crew; ComfyUI adds cloth and faces 
 
 ## Rivals
 
-The 19 armed rivals use the same body with a depth ControlNet, so the painter can change more without losing the pose. ComfyUI needs `controlnet-union-sdxl-promax.safetensors`.
+The 21 armed rivals use the same body with a depth ControlNet, so the painter can change more without losing the pose. ComfyUI needs `controlnet-union-sdxl-promax.safetensors`.
 
 1. `COMFY_URL=http://host:8188 python3 rival_batch.py` paints walk, run and stances. It skips what is already in `out/`.
 2. `python3 rival_compose.py <key>...` writes `public/art/enemies/<key>_motion.webp`, 16 × 12 cells of 192 px.

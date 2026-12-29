@@ -3326,7 +3326,7 @@ try{
   assert.equal(await patronPage.locator('#report-contract-transmission-title').textContent(),'CONTRATO FALLIDO');
   assert.match(await patronPage.locator('#report-contract-transmission-message').textContent(),/Manifiesto de carga/);
   assert.equal(await patronPage.locator('#report').getAttribute('data-outcome'),'failure');
-  assert.equal(await patronPage.locator('#report-missions').textContent(),'TERMINAR CONTRATO');
+  assert.equal(await patronPage.locator('#report-missions').textContent(),'Volver');
   assert.equal(await patronPage.evaluate(()=>document.activeElement?.id),'report-title','contract settlement starts on its result, not its exit');
   await patronPage.keyboard.press('Enter');
   assert.ok(await patronPage.locator('#report').isVisible(),'repeated Enter cannot skip the contract settlement');

@@ -86,7 +86,7 @@ export function missionReportTitle(report){
  if(report.ghost)return 'Extracción fantasma';
  if(report.alarm)return 'Extracción bajo alarma';
  if(report.clean)return 'Extracción limpia';
- return 'Extracción comprometida';
+ return 'Hecho, con ruido';
 }
 // Zero HP may still mean an operative was extracted before bleeding out.
 export function reportOperativeCondition(operative,extracted,{aborted=false}={}){

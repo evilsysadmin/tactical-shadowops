@@ -21,7 +21,7 @@ test('a ghost extraction needs no found bodies and no general alarm, and scores 
 test('debrief title distinguishes actual general alarm from other compromised extractions',()=>{
  const ghost=missionReport(state),contact=missionReport({...state,compromised:true}),alarm=missionReport({...state,compromised:true,lockdownEvents:1}),found=missionReport({...state,bodiesFound:1});
  assert.equal(missionReportTitle(ghost),'Extracción fantasma');
- assert.equal(missionReportTitle(contact),'Extracción comprometida');
+ assert.equal(missionReportTitle(contact),'Hecho, con ruido');
  assert.equal(missionReportTitle(alarm),'Extracción bajo alarma');
  assert.equal(missionReportTitle(found),'Extracción limpia');
  assert.equal(missionReportTitle(missionReport({...state,phase:'failed'})),'Operación fallida');

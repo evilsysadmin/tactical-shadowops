@@ -30,9 +30,9 @@ export function createBrokerMarket({nexo,getWallet,getChoices,trade,onChange,ope
  globalThis.addEventListener?.('resize',()=>{if(dialog.open)render();});
  function tabs(target,active){
   const wallet=getWallet();
-  target.replaceChildren(...[{id:'nexo',name:'Nexo',trade:'Género de tercera',known:()=>true},...BROKERS].map(b=>{
-   const known=b.known(wallet),tab=button('',()=>go(b.id));tab.className='broker-tab';tab.dataset.broker=b.id;tab.disabled=!known;tab.setAttribute('aria-pressed',String(b.id===active));
-   tab.append(make('strong','',known?b.name:'Contacto por hacer'),make('small','',known?b.trade:b.how));return tab;
+  target.replaceChildren(...[{id:'nexo',name:'Nexo',trade:'Género de tercera',known:()=>true},...BROKERS].filter(b=>b.known(wallet)).map(b=>{
+   const tab=button('',()=>go(b.id));tab.className='broker-tab';tab.dataset.broker=b.id;tab.setAttribute('aria-pressed',String(b.id===active));
+   tab.append(make('strong','',b.name),make('small','',b.trade));return tab;
   }));
  }
  function go(id){status.textContent='';if(id==='nexo'){if(dialog.open)dialog.close();if(!nexo.open)openNexo();return;}

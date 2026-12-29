@@ -44,8 +44,8 @@ export function deploymentRoundSummary(needs,allocated){
  return Object.values(rows);
 }
 // Operatives whose every weapon would leave the base without a single round.
-export function unarmedOperatives(needs,allocated){
- const rounds=new Map();
+export function unarmedOperatives(needs,allocated,agents=[]){
+ const rounds=new Map(agents.filter(a=>SLOTS.every(key=>!a.loadout?.slots?.[key]?.weapon)).map(a=>[a.name,0]));
  needs.forEach((need,i)=>rounds.set(need.name,(rounds.get(need.name)??0)+safe(allocated?.[i])));
  return [...rounds].filter(([,n])=>!n).map(([name])=>name);
 }

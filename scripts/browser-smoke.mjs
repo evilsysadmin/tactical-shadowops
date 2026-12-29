@@ -3547,6 +3547,26 @@ try{
   await borderPage.locator('#abort-mission').waitFor({state:'visible'});
   assert.equal((await wallet()).issued,2);assert.ok((await wallet()).mercenary.active.costs.stop>0);
  }finally{await borderPage.close();}
+ // The road home with a warm trail: the odds fall with every gun let go, and the choice is made once.
+ const homewardPage=await fullHudPage({viewport:{width:1340,height:655}});
+ try{
+  const key='tactical-shadowops:economy:v1';
+  await homewardPage.addInitScript(key=>{
+   if(sessionStorage.getItem('homeward-smoke-fixture'))return;
+   localStorage.setItem(key,JSON.stringify({version:1,starterWalletRepaired:true,balance:200,issued:4,settled:4,ownedWeapons:['kyonshang','ak47'],mercenary:{reputation:40,heat:{'Perpiñán':60},traced:[1,2,3],homeward:{run:4,city:'Perpiñán',heat:60,watch:1,serials:[1,2,3]},closed:{'rook-club-papers':{id:'rook-club-papers',run:4,success:true,paid:390}}}}));
+   sessionStorage.setItem('homeward-smoke-fixture','1');
+  },key);
+  const wallet=()=>homewardPage.evaluate(key=>JSON.parse(localStorage.getItem(key)),key),home=homewardPage.locator('#homeward');
+  await homewardPage.goto(url,{waitUntil:'domcontentloaded'});await home.waitFor({state:'visible',timeout:60000});
+  assert.ok(await home.evaluate(n=>n.scrollHeight<=n.clientHeight),'the road home fits on one screen');
+  const guns=home.locator('#homeward-guns button'),odds=async()=>parseInt(await home.locator('.homeward-risk b').textContent(),10),first=await odds();
+  await homewardPage.keyboard.press('Escape');assert.ok(await home.isVisible(),'the decision cannot be skipped');
+  await guns.first().click();assert.equal(await guns.first().getAttribute('data-fate'),'sell');assert.ok(await odds()<first);
+  for(const gun of (await guns.all()).slice(1)){await gun.click();await gun.click();}assert.equal(await odds(),0);
+  await home.locator('[data-homeward=cross]').click();await home.locator('[data-homeward=done]').click();
+  const after=await wallet();assert.ok(after.balance>200);assert.equal(after.mercenary.homeward,undefined);assert.equal(after.weaponInstances.items.length,0);
+  await homewardPage.locator('#mission-selection').waitFor({state:'visible'});
+ }finally{await homewardPage.close();}
  // Funded contract: paid before deployment; a different URL must not erase the active save.
  const fundedPage=await fullHudPage({viewport:{width:1280,height:900}});
  try{

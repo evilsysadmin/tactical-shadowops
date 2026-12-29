@@ -4,7 +4,7 @@ import './borderStop.css';
 // A torch in the face on the way to the job. Turning round is always free.
 export function meetPatrol(stop,onGo,doc=document){
  const make=(tag,cls,text)=>{const n=doc.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
- const dialog=make('dialog');dialog.id='border-stop';dialog.setAttribute('aria-labelledby','border-title');dialog.style.setProperty('--border-scene','url("'+assetUrl('/art/border/'+stop.scene+'-v1.webp')+'")');
+ const dialog=make('dialog');dialog.id='border-stop';dialog.className='border-scene';dialog.setAttribute('aria-labelledby','border-title');dialog.style.setProperty('--border-scene','url("'+assetUrl('/art/border/'+stop.scene+'-v1.webp')+'")');
  const copy=make('div','border-copy'),title=make('h2','',stop.who),row=make('div','border-choices');title.id='border-title';
  copy.append(make('small','',stop.where),title,make('p','border-line',stop.line),make('p','border-seen',seenLine(stop)),row);
  const option=(id,label,note,run)=>{const b=make('button');b.type='button';b.dataset.border=id;b.append(make('strong','',label),make('span','',note));b.onclick=run;row.append(b);return b;};

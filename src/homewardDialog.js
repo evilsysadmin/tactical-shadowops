@@ -1,0 +1,35 @@
+import {assetUrl} from './assetUrl.js';
+import {crossingRisk} from './heat.js';
+import {homewardContact,homewardGuns} from './economy.js';
+import {contactPrice} from './cityContacts.js';
+import {weaponDefinition} from './loadout.js';
+import {rackVisualIdentity,mountRackDisplayArt} from './rackWeaponArt.js';
+import './borderStop.css';
+// The last bridge before the border, with the engine running.
+export function rideHome(record,{cross,done},doc=document){
+ const home=record.mercenary.homeward,guns=homewardGuns(record),contact=homewardContact(record),fate=new Map(),fates=contact?['keep','sell','river']:['keep','river'],of=g=>fate.get(g.serial)??'keep',those=f=>guns.filter(g=>of(g)===f).map(g=>g.serial);
+ const make=(tag,cls,text)=>{const n=doc.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
+ const name=g=>g.nickname||weaponDefinition(g.model).name;
+ const dialog=make('dialog','border-scene');dialog.id='homeward';dialog.setAttribute('aria-labelledby','homeward-title');dialog.style.setProperty('--border-scene','url("'+assetUrl('/art/border/river-v1.webp')+'")');
+ const copy=make('div','border-copy'),title=make('h2','','Os buscan en '+home.city),row=make('div'),risk=make('p','homeward-risk'),odds=make('b'),choices=make('div','border-choices');title.id='homeward-title';row.id='homeward-guns';
+ risk.setAttribute('role','status');risk.append(odds,make('span','','de que os paren'));
+ const paint=()=>{const kept=guns.filter(g=>of(g)==='keep'),n=crossingRisk(home,kept.map(g=>g.model));odds.textContent=n+' %';risk.toggleAttribute('data-safe',n===0);};
+ for(const g of guns){
+  const b=make('button'),art=make('span','depot-rack-sprite'),identity=rackVisualIdentity(g.model),state=make('span');b.type='button';b.dataset.serial=String(g.serial);if(g.traced)b.dataset.traced='';
+  art.dataset.family=identity.family;art.dataset.artState='family-fallback';art.setAttribute('aria-hidden','true');mountRackDisplayArt(art,identity,null,0);
+  const show=()=>{const f=of(g);b.dataset.fate=f;state.textContent=f==='river'?'Al río':f==='sell'?contact.name+' · +'+contactPrice(g)+' CR':g.traced?'Dejó casquillos':'Limpia';};
+  b.onclick=()=>{fate.set(g.serial,fates[(fates.indexOf(of(g))+1)%fates.length]);show();paint();};b.append(art,make('strong','',name(g)),state);show();row.append(b);
+ }
+ const go=make('button');go.type='button';go.dataset.homeward='cross';go.append(make('strong','','Cruzar la frontera'));
+ go.onclick=()=>{
+  const r=cross(those('river'),those('sell'));if(!r.accepted){dialog.close();return;}
+  title.textContent=r.caught?'Os han parado':'Estáis en casa';
+  const taken=r.seized.map(name).join(', '),line=make('p','border-line',r.caught?(r.hot?'«Esta pistola ya la conocemos. Sus casquillos también.»':'«Esto se queda aquí. Y ustedes, a pagar.»'):r.risk?'Nadie mira la furgoneta dos veces.':'Os registran hasta las ruedas. No hay nada que encontrar.');
+  if(r.hot&&weaponDefinition(r.seized.find(g=>g.traced).model).category!=='pistols')line.textContent='«Esta arma ya la conocemos. Sus casquillos también.»';
+  const cost=[r.earned&&contact.name+' paga +'+r.earned+' CR',taken&&'Se quedan: '+taken,r.fine&&(r.hot?'Abogado y multa':'Multa')+': −'+r.fine+' CR',r.hot&&'Reputación −4'].filter(Boolean).join(' · ');
+  row.replaceWith(line);risk.replaceWith(make('p','border-seen',cost));go.replaceChildren(make('strong','','Seguir'));go.onclick=()=>dialog.close();go.dataset.homeward='done';dialog.dataset.settled='';go.focus();
+ };
+ if(contact)copy.append(make('p','homeward-contact',contact.name+' · '+contact.line));
+ choices.append(go);dialog.addEventListener('cancel',e=>{if(!('settled' in dialog.dataset))e.preventDefault();});dialog.addEventListener('close',()=>{dialog.remove();done();});
+ copy.prepend(make('small','','Último puente antes de la frontera'),title);copy.append(row,risk,choices);dialog.append(copy);doc.body.append(dialog);paint();dialog.showModal();go.focus();return dialog;
+}

@@ -1,11 +1,21 @@
-#border-stop{width:min(860px,calc(100vw - 28px));height:min(480px,calc(100dvh - 28px));padding:0;overflow:hidden;border:1px solid #57707c;background:#0a1013 var(--border-scene) center/cover no-repeat;color:#f0e8d6;box-shadow:0 24px 90px #000;}
-#border-stop[open]{display:grid;align-items:end;}#border-stop::backdrop{background:#040607d9;}
-#border-stop .border-copy{padding:70px 24px 20px;background:linear-gradient(#0000,#070c0ee8 34%,#070c0ef7);}
-#border-stop small{color:#9cc7de;letter-spacing:.14em;text-transform:uppercase;font-size:.74rem;}
-#border-stop h2{margin:2px 0 4px;font:400 1.7rem/1.1 'Depot Stencil',Impact,sans-serif;}
-#border-stop p{margin:0 0 4px;}#border-stop .border-line{font:italic 1.12rem/1.4 Georgia,serif;}#border-stop .border-seen{color:#d9c9a4;font-size:.9rem;}
-#border-stop .border-choices{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:10px;margin-top:12px;}
-#border-stop button{display:grid;gap:2px;min-height:56px;padding:8px 12px;border:1px solid #6f8791;border-radius:3px;background:#16242bE6;color:#f0e8d6;text-align:left;}
-#border-stop button strong{font-size:1.02rem;}#border-stop button span{color:#e0b873;font-size:.82rem;}
-#border-stop button:is(:hover,:focus-visible){background:#25404c;border-color:#b9dcec;outline:none;}
-@media(max-width:620px){#border-stop .border-choices{grid-auto-flow:row;}#border-stop button{min-height:46px;}#border-stop .border-copy{padding:40px 14px 14px;}}
+#border-stop,#homeward{width:min(860px,calc(100vw - 28px));height:min(480px,calc(100dvh - 28px));padding:0;overflow:hidden;border:1px solid #57707c;background:#0a1013 var(--border-scene) center/cover no-repeat;color:#f0e8d6;box-shadow:0 24px 90px #000;}
+.border-scene.border-scene.border-scene[open]{display:grid;align-items:end;}.border-scene.border-scene.border-scene::backdrop{background:#040607d9;}
+.border-scene.border-scene.border-scene .border-copy{padding:70px 24px 20px;background:linear-gradient(#0000,#070c0ee8 34%,#070c0ef7);}
+.border-scene.border-scene.border-scene small{color:#9cc7de;letter-spacing:.14em;text-transform:uppercase;font-size:.74rem;}
+.border-scene.border-scene.border-scene h2{margin:2px 0 4px;font:400 1.7rem/1.1 'Depot Stencil',Impact,sans-serif;}
+.border-scene.border-scene.border-scene p{margin:0 0 4px;}.border-scene.border-scene.border-scene .border-line{font:italic 1.12rem/1.4 Georgia,serif;}.border-scene.border-scene.border-scene .border-seen{color:#d9c9a4;font-size:.9rem;}
+.border-scene.border-scene.border-scene .border-choices{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:10px;margin-top:12px;}
+.border-scene.border-scene.border-scene button{display:grid;gap:2px;min-height:56px;padding:8px 12px;border:1px solid #6f8791;border-radius:3px;background:#16242bE6;color:#f0e8d6;text-align:left;}
+.border-scene.border-scene.border-scene button strong{font-size:1.02rem;}.border-scene.border-scene.border-scene button span{color:#e0b873;font-size:.82rem;}
+.border-scene.border-scene.border-scene button:is(:hover,:focus-visible){background:#25404c;border-color:#b9dcec;outline:none;}
+@media(max-width:620px){.border-scene.border-scene.border-scene .border-choices{grid-auto-flow:row;}.border-scene.border-scene.border-scene button{min-height:46px;}.border-scene.border-scene.border-scene .border-copy{padding:40px 14px 14px;}}
+#homeward .homeward-contact{font:italic 1rem/1.4 Georgia,serif;color:#e6d5ad;}#homeward #homeward-guns [data-fate=sell]{border-color:#d3ab5b;background:#3a2c12e6;}
+.border-scene #homeward-guns{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;}
+#homeward #homeward-guns button{position:relative;display:grid;grid-template-columns:76px auto;align-items:center;gap:0 8px;min-height:58px;padding:5px 12px 5px 6px;}
+#homeward #homeward-guns .depot-rack-sprite{grid-row:1/3;position:relative;inset:auto;width:74px;height:46px;transform:none;filter:brightness(1.35) drop-shadow(0 3px 3px #000);}
+#homeward #homeward-guns [data-traced] span:last-child{color:#ff9d84;}
+#homeward #homeward-guns [data-fate=river]{border-style:dashed;border-color:#6d8f9c;background:#0b1c24d9;}
+#homeward #homeward-guns [data-fate=river]>*{opacity:.5;}#homeward #homeward-guns [data-fate=river] strong{text-decoration:line-through;}
+#homeward .homeward-risk{display:flex;align-items:baseline;gap:8px;margin-top:10px;}#homeward .homeward-risk b{font:400 1.9rem/1 'Depot Stencil',Impact,sans-serif;color:#ffb08f;}#homeward .homeward-risk[data-safe] b{color:#9fd8b4;}
+#homeward #homeward-guns .depot-rack-sprite{overflow:hidden;pointer-events:none;}
+#homeward #homeward-guns .depot-rack-sprite img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;}

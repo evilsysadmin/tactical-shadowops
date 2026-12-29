@@ -1245,7 +1245,7 @@ function renderDeployBill(){
  const wallet=sideJob&&briefing?readEconomy(deploymentStorage()):null,quote=wallet&&sideJobQuote(wallet,sideJob.id,sideTerms);
  const items=quote?expenseItems(sideJob,jobExpenses(sideJob,carriedGuns(captureDeployment(sim)),quote)):[],stamp=JSON.stringify([quote,items,carriedGuns(captureDeployment(sim))]);if(stamp===billStamp)return;billStamp=stamp;
  host.hidden=!items.length;const row=(label,value,cls='')=>{const n=document.createElement('span');n.className=cls;const b=document.createElement('b');b.textContent=value+' CR';n.append(label+' ',b);return n;};
- host.replaceChildren(...(items.length?[row('Paga',quote.fee),...items.map(i=>{const n=row(i.label,'−'+-i.credits,'bill-cost');if(/armas/.test(i.label))n.title=carriedGuns(captureDeployment(sim)).map(id=>weaponDefinition(id).name+' · '+gunBribe(id,jobRoute(sideJob).watch)+' CR').join('\n');return n;}),row('Os quedan',quote.fee+items.reduce((n,i)=>n+i.credits,0),'bill-net')]:[]));
+ host.replaceChildren(...(items.length?[row('Paga',quote.fee),...items.map(i=>{const n=row(i.label,'−'+-i.credits,'bill-cost');if(i.label==='Aduanas')n.title=carriedGuns(captureDeployment(sim)).map(id=>weaponDefinition(id).name+' · '+gunBribe(id,jobRoute(sideJob).watch)+' CR').join('\n');return n;}),row('Os quedan',quote.fee+items.reduce((n,i)=>n+i.credits,0),'bill-net')]:[]));
 }
 function renderEconomyBalance(){
  renderDeployBill();

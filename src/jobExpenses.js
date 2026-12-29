@@ -27,7 +27,7 @@ export function jobExpenses(job,guns=[],{fee=job?.pay??0,terms='standard'}={}){
  const hiding=Math.min(guns.reduce((sum,id)=>sum+gunBribe(id,route.watch),0),cap-travel-palms);
  return {...zero,travel,palms,hiding,total:travel+palms+hiding};
 }
-export const expenseItems=(job,costs)=>[[jobRoute(job)?.way?'Viaje · '+jobRoute(job).way:'Viaje',costs?.travel],['Sobornos',costs?.palms],['Aduanas por las armas',costs?.hiding]].filter(([,v])=>v>0).map(([label,v])=>({label,credits:-v}));
+export const expenseItems=(job,costs)=>[[jobRoute(job)?.way?'Viaje · '+jobRoute(job).way:'Viaje',costs?.travel],['Sobornos',costs?.palms],['Aduanas',costs?.hiding]].filter(([,v])=>v>0).map(([label,v])=>({label,credits:-v}));
 // A saved bill is only believed inside the limits this file can produce.
 export function normalizeExpenses(raw,fee){
  const row={};let total=0;for(const key of ['travel','palms','hiding']){const v=raw?.[key];if(v===undefined)continue;if(!Number.isSafeInteger(v)||v<0)return null;if(v)row[key]=v;total+=v;}

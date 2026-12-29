@@ -122,7 +122,7 @@ import {borderStop,stopChance} from './borderStop.js';
 import {meetPatrol} from './borderStopDialog.js';
 import {heatIn} from './heat.js';
 import {rideHome} from './homewardDialog.js';
-import {openTravel} from './travelDialog.js';
+import {openTravel,openedCrate} from './travelDialog.js';
 import {renderWhereabouts} from './whereabouts.js';
 import {MOTELS} from './travel.js';
 import {assetUrl as artUrl} from './assetUrl.js';
@@ -1577,8 +1577,8 @@ let openStory=()=>{},showBase=()=>{};
 function goPlaces(city=null){
  if(!briefing||!selectingMission||document.getElementById('travel')||comeHome())return;
  const record=readEconomy(deploymentStorage()),carried=(record.weaponInstances?.items??[]).filter(i=>weaponHolder(sim,record,i.serial)).map(i=>i.serial);
- openTravel(record,{city,craft:crewCraft(deploymentStorage()),carried,go:(to,serials)=>{const r=to?travelTo(deploymentStorage(),to,serials):travelHome(deploymentStorage());
-  if(r.accepted){restoreFiniteDeployment(sim,readDeployment(deploymentStorage()),r.record);writeDeployment(deploymentStorage(),sim);renderEconomyBalance();lastStatus='';sync();showBase();if(!to)setTimeout(()=>comeHome(),0);}return r;}});
+ openTravel(record,{city,craft:crewCraft(deploymentStorage()),carried,go:(to,serials,parcel)=>{const r=to?travelTo(deploymentStorage(),to,serials,parcel):travelHome(deploymentStorage(),parcel);
+  if(r.accepted){restoreFiniteDeployment(sim,readDeployment(deploymentStorage()),r.record);writeDeployment(deploymentStorage(),sim);renderEconomyBalance();lastStatus='';sync();showBase();setTimeout(()=>{const road=()=>{if(!to)comeHome();};if(r.parcel.lost.length)openedCrate(r.parcel,road);else road();},0);}return r;}});
 }
 function deploySquad(unarmedAccepted=false,border=null){if(comeHome())return;if(!briefing||selectingMission||el('mission-briefing').dataset.preparationStep!=='equipment')return;if(legacyRealtimeBlocked){window.alert('No se pudo archivar la misión antigua. No se sobrescribirá.');return;}if(!deploymentRosterReady()||!deploymentStockStatus(readEconomy(deploymentStorage()).equipmentUnits,captureDeployment(sim)).ok){renderEconomyBalance();return;}const wallet=readEconomy(deploymentStorage()),gadgetPlan=jammerDeploymentPlan(wallet,sim.state.mode,jammerSelection());if(!gadgetPlan.ok||!sideJobAllowed(wallet)||currentScenarioLock(wallet)){renderEconomyBalance();return;}if(sideJob&&!mercenaryMedicalMatches(wallet,sim.state.agents)){refreshChangedContractHealth(wallet);return;}const warning=sideJob&&sideJobConflictWarning(sideJob.id);if(warning&&unarmedAccepted!==true&&!window.confirm(warning+' ¿Confirmar despliegue?'))return;const roundNeeds=drawsWarehouseRounds()?deploymentRoundNeeds(sim.state.agents,sim.state.difficulty,planMagazines(sim.state.agents,wallet,carriedSerials(sim,wallet)).plan):[],roundPlan=planLoads(wallet.ammoStock,roundNeeds,chosenLoads(roundNeeds),rememberedLoads(roundNeeds));const unarmed=unarmedOperatives(roundNeeds,roundPlan.allocated,drawsWarehouseRounds()?sim.state.agents:[]);if(unarmed.length&&unarmedAccepted!==true){confirmUnarmed(unarmed,()=>deploySquad(true));return;}
  const wit=crewWit(),craft=crewCraft(deploymentStorage()),stop=sideJob&&!border&&!wallet.away?borderStop(sideJob,carriedGuns(captureDeployment(sim)),wallet.issued+1,{fee:sideJobQuote(wallet,sideJob.id,sideTerms).fee,wit,craft,heat:heatIn(wallet.mercenary,sideJob)}):null;if(stop){if(!document.getElementById('border-stop'))meetPatrol(stop,choice=>deploySquad(true,choice));return;}

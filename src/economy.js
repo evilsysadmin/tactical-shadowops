@@ -17,6 +17,7 @@ import {chooseHelix} from './mercenaryNarrative.js';
 import {normalizeAdvanceFinance,grantAdvance,cancelAdvance,bindAdvance,settleAdvance} from './mercenaryAdvances.js';
 import {carriedGuns,cityRoute} from './jobExpenses.js';
 import {destinations} from './destinations.js';
+import {knownCarriers,parcelLost,parcelQuote} from './courier.js';
 import {MAX_BAGS,awayFrom,normalizeAway,packBags,travelQuote,unpackBags} from './travel.js';
 import {contactIn,contactPrice} from './cityContacts.js';
 import {WANTED_AT,TRACED_HEAT,TRACED_REPUTATION,HEAT_MOST,crossing,heatGain,homewardAfter} from './heat.js';
@@ -455,28 +456,51 @@ export function sellWeaponUnit(storage,serial,expectedRefund,liveChoices={}){
  return commitEquipmentTrade(storage,record,{accepted:true,reason:null,refund:plan.refund,serial,record:{...record,balance:plan.balance+plan.refund}},'weapons',model,-1);
 }
 
+// The wallet once some guns are gone for good. Losing everything is allowed:
+// there are always fists.
+function withoutGuns(record,lost){
+ const gone=record.weaponInstances.items.filter(i=>lost.has(i.serial)),items=record.weaponInstances.items.filter(i=>!lost.has(i.serial)),weapons={};for(const i of items)weapons[i.model]=(weapons[i.model]??0)+1;
+ const ledger={version:1,nextSerial:record.weaponInstances.nextSerial,items};
+ return {...record,starterUnitsSold:starterUnitsSold(record.starterUnitsSold)+gone.filter(g=>g.model==='kyonshang').length,weaponInstances:ledger,weaponDeployment:pruneWeaponDeployment(record.weaponDeployment,ledger),equipmentUnits:{...record.equipmentUnits,weapons}};
+}
+// A crate handed to somebody: what it costs, and what is left if it is opened.
+function sendParcel(record,parcel,city,craft,back){
+ if(!parcel?.serials?.length)return {price:0,lost:[],heat:null};
+ const guns=(record.weaponInstances?.items??[]).filter(i=>parcel.serials.includes(i.serial));if(guns.length!==new Set(parcel.serials).size||!knownCarriers(record).some(c=>c.id===parcel.carrier))return null;
+ const heat=record.mercenary?.heat??{},quote=parcelQuote(parcel.carrier,city,guns.map(g=>g.model),{heat:heat[city]??0,craft});if(!quote)return null;
+ const lost=parcelLost(quote,city,record.settled,back)?guns:[],traced=new Set(record.mercenary?.traced??[]),hot=lost.some(g=>traced.has(g.serial));
+ return {price:quote.price,carrier:quote.name,lost,heat:hot?{...heat,[city]:Math.min(HEAT_MOST,(heat[city]??0)+TRACED_HEAT)}:null};
+}
+function openedParcel(record,sent){
+ if(!sent.lost.length)return record;const gone=new Set(sent.lost.map(g=>g.serial)),{traced=[],...rest}=record.mercenary??{},marks=traced.filter(s=>!gone.has(s));
+ return {...withoutGuns(record,gone),...(record.mercenary?{mercenary:{...rest,...(marks.length?{traced:marks}:{}),...(sent.heat?{heat:sent.heat}:{})}}:{})};
+}
 // Go somewhere without a job to do there, with whatever goes in the bags.
-export function travelTo(storage,city,serials=[]){
+export function travelTo(storage,city,serials=[],parcel=null){
  const record=readEconomy(storage),reject=reason=>({accepted:false,reason,record});
  if(record.issued>record.settled||record.mercenary?.active)return reject('deployed');
  if(record.mercenary?.homeward)return reject('homeward');
  if(record.away)return reject('away');
  const owned=record.weaponInstances?.items??[],bags=owned.filter(i=>serials.includes(i.serial));if(bags.length!==new Set(serials).size||bags.length>MAX_BAGS)return reject('stale');
+ if(parcel?.serials?.some(s=>serials.includes(s)))return reject('stale');
  const quote=travelQuote(city,bags.map(i=>i.model),crewCraft(storage));if(!quote||!destinations(record).some(d=>d.city===city))return reject('unknown');
- if(record.balance<quote.total)return reject('funds');
- const packed=packBags(record,city,serials),next=sanitizeEconomy({...packed,balance:record.balance-quote.total,weaponDeployment:pruneWeaponDeployment(record.weaponDeployment,packed.weaponInstances)});
+ const sent=sendParcel(record,parcel,city,crewCraft(storage),false);if(!sent)return reject('stale');
+ if(record.balance<quote.total+sent.price)return reject('funds');
+ const packed=openedParcel(packBags(record,city,[...serials,...(parcel?.serials??[])]),sent),next=sanitizeEconomy({...packed,balance:record.balance-quote.total-sent.price,weaponDeployment:pruneWeaponDeployment(record.weaponDeployment,packed.weaponInstances)});
  if(!next.away)return reject('invalid-ledger');
- return writeEconomy(storage,next)?{accepted:true,record:next,quote}:reject('storage');
+ return writeEconomy(storage,next)?{accepted:true,record:next,quote,parcel:sent}:reject('storage');
 }
 // The way back is never refused: whoever is broke pays what is left.
-export function travelHome(storage){
+export function travelHome(storage,parcel=null){
  const record=readEconomy(storage),reject=reason=>({accepted:false,reason,record}),city=awayFrom(record);
  if(!city)return reject('home');
  if(record.issued>record.settled||record.mercenary?.active)return reject('deployed');
- const cost=Math.min(record.balance,travelQuote(city).back),carried=(record.weaponInstances?.items??[]).map(i=>i.serial),heat=record.mercenary?.heat?.[city]??0;
- const base=unpackBags(record),mercenary=record.mercenary&&heat>=WANTED_AT&&carried.length?{...record.mercenary,homeward:{run:record.settled,city,heat,watch:cityRoute(city).watch,serials:carried}}:record.mercenary;
- const next=sanitizeEconomy({...base,balance:record.balance-cost,...(mercenary?{mercenary}:{})});
- return writeEconomy(storage,next)?{accepted:true,record:next,cost}:reject('storage');
+ const sent=sendParcel(record,parcel,city,crewCraft(storage),true);if(!sent)return reject('stale');
+ if(sent.price>record.balance)return reject('funds');
+ const cost=Math.min(record.balance-sent.price,travelQuote(city).back),carried=(record.weaponInstances?.items??[]).map(i=>i.serial).filter(s=>!parcel?.serials?.includes(s)),heat=record.mercenary?.heat?.[city]??0;
+ const base=unpackBags(openedParcel(record,sent)),mercenary=base.mercenary&&heat>=WANTED_AT&&carried.length?{...base.mercenary,homeward:{run:record.settled,city,heat,watch:cityRoute(city).watch,serials:carried}}:base.mercenary;
+ const next=sanitizeEconomy({...base,balance:record.balance-cost-sent.price,...(mercenary?{mercenary}:{})});
+ return writeEconomy(storage,next)?{accepted:true,record:next,cost,parcel:sent}:reject('storage');
 }
 // The road home with a warm trail behind: what goes in the river, and what the
 // patrol finds. One durable write, so closing the page repeats nothing.
@@ -487,14 +511,11 @@ export function crossHome(storage,run,dumped=[],handed=[]){
  if(!home||home.run!==run)return reject('stale');
  const guns=homewardGuns(record),bought=homewardContact(record)?guns.filter(g=>handed.includes(g.serial)&&!dumped.includes(g.serial)):[],kept=guns.filter(g=>!dumped.includes(g.serial)&&!bought.includes(g)),result=crossing(home,kept,crewCraft(storage));
  const lost=new Set([...guns.filter(g=>dumped.includes(g.serial)),...bought,...(result.caught?kept:[])].map(g=>g.serial));
- // Losing everything is allowed: there are always fists.
- const items=record.weaponInstances.items.filter(i=>!lost.has(i.serial)),nextSerial=record.weaponInstances.nextSerial;
- const sold=starterUnitsSold(record.starterUnitsSold)+guns.filter(g=>lost.has(g.serial)&&g.model==='kyonshang').length;
- const weapons={};for(const i of items)weapons[i.model]=(weapons[i.model]??0)+1;
+ const left=withoutGuns(record,lost),items=left.weaponInstances.items;
  const earned=bought.reduce((sum,g)=>sum+contactPrice(g),0),fine=Math.min(record.balance+earned,result.fine),{homeward,traced=[],heat,...rest}=record.mercenary,marks=traced.filter(s=>!lost.has(s));
  const warm={...heat};if(result.hot)warm[home.city]=Math.min(HEAT_MOST,(warm[home.city]??0)+TRACED_HEAT);
- const ledger={version:1,nextSerial,items},mercenary={...rest,reputation:Math.max(0,rest.reputation-(result.hot?TRACED_REPUTATION:0)),...(marks.length?{traced:marks}:{}),...(Object.keys(warm).length?{heat:warm}:{})};
- const next=sanitizeEconomy({...record,balance:record.balance+earned-fine,starterUnitsSold:sold,mercenary,weaponInstances:ledger,weaponDeployment:pruneWeaponDeployment(record.weaponDeployment,ledger),equipmentUnits:{...record.equipmentUnits,weapons}});
+ const mercenary={...rest,reputation:Math.max(0,rest.reputation-(result.hot?TRACED_REPUTATION:0)),...(marks.length?{traced:marks}:{}),...(Object.keys(warm).length?{heat:warm}:{})};
+ const next=sanitizeEconomy({...left,balance:record.balance+earned-fine,mercenary});
  if(!next.weaponInstances||next.weaponInstances.items.length!==items.length)return reject('invalid-ledger');
  return writeEconomy(storage,next)?{accepted:true,record:next,...result,fine,earned,seized:result.caught?kept:[],thrown:guns.filter(g=>dumped.includes(g.serial)).length}:reject('storage');
 }

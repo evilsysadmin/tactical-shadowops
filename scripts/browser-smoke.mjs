@@ -216,7 +216,7 @@ try{
  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('tactical-shadowops:career:v1')).operatives.Echo.trait),'tough');
  assert.equal(await page.locator('#main-menu').count(),0,'continuing removes the title screen');
  // The rest of this page's reloads exercise the game, not the title screen.
- await page.evaluate(()=>sessionStorage.setItem('tactical-shadowops.main-menu.v1','seen'));
+ await page.evaluate(()=>sessionStorage.setItem('tactical-shadowops.main-menu.v1','seen'));await page.evaluate(()=>sessionStorage.setItem('tactical-shadowops.van-scenes.v1','off'));
  if(testRelease){
   await page.locator('#release-notice').waitFor({state:'visible',timeout:20000});
   assert.equal(await page.locator('body > #release-notice').count(),1,'closing the title screen keeps the notice');

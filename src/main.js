@@ -1682,7 +1682,7 @@ el('open-contract-board').onclick=()=>openMarket('contracts');
  let operationsOpener=null;
  const showOperations=(open,opener=null)=>{
   if(!briefing||!selectingMission)return;
-  const shortcut=el('hub-open-operations');
+  const shortcut=el(el('hub-open-comms').hidden?'hub-open-operations':'hub-open-comms');
   if(open)operationsOpener=opener??shortcut;
   el('hub-hideout-panel').hidden=open;
   el('hub-operations-panel').hidden=!open;
@@ -1701,6 +1701,7 @@ el('open-contract-board').onclick=()=>openMarket('contracts');
   el('mission-selection').querySelector('.mission-selection-scroll').scrollTop=0;
  };
  el('hub-open-operations').onclick=()=>openMarket('contracts');
+ el('hub-open-comms').onclick=()=>showOperations(true);
  el('hub-return-hideout').onclick=()=>showOperations(false);
  el('hub-travel').onclick=()=>goPlaces();
  openStory=()=>showOperations(true);
@@ -1740,6 +1741,8 @@ el('open-contract-board').onclick=()=>openMarket('contracts');
  hideoutArtStatus.hidden=true;
  hideoutScene.before(hideoutArtStatus);
  function showHideoutArtStatus(variant){
+  // The radio in the room is the way in; without it, the dock keeps one.
+  el('hub-open-comms').hidden=variant!=='away'&&variant!=='unavailable';
   hideoutArtStatus.hidden=variant==='crew'||variant==='away';
   hideoutArtStatus.textContent=variant==='empty'
    ?'Panorama de reserva. Vega y Echo siguen en los accesos directos.'

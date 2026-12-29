@@ -1,3 +1,4 @@
+import {assetUrl} from './assetUrl.js';
 import {crewArtKeys,crewLook,crewIdleTargets,directionalIdleTargets,guardIdleKey} from './directionalIdle.js';
 import {rivalLabel} from './enemyRanks.js';
 import {operativeSpeed,guardSpeed} from './initiative.js';
@@ -29,7 +30,7 @@ export function createInitiativeStrip(host,portrait=()=>null,doc=host?.ownerDocu
    face.className='initiative-face';face.setAttribute('aria-hidden','true');
    const picture=e.side==='squad'?portrait(e.index):null;
    if(picture){const copy=doc.createElement('canvas');copy.width=copy.height=56;copy.getContext('2d')?.drawImage(picture,0,0,56,56);face.append(copy);}
-   else if(e.art)face.style.backgroundImage='url("'+e.art+'")';
+   else if(e.art)face.style.backgroundImage='url("'+assetUrl(e.art)+'")';
    else face.textContent=e.name[0];
    if(e.art)face.dataset.art='true';
    name.textContent=e.name.split(' · ')[0];item.append(face,name);return item;

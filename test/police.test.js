@@ -1,5 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {assetUrl} from '../src/assetUrl.js';
+import {crewIdleTargets} from '../src/directionalIdle.js';
 import {makeSim} from '../src/sim.js';
 import {levelById,makeLevel,LEVELS} from '../src/levels.js';
 import {siteCivilians} from '../src/civilians.js';
@@ -51,4 +54,8 @@ test('the client mentions the police without counting them, and they speak like 
 });
 test('trading shots with the police leaves the town at its hottest',()=>{
  const job=SIDE_JOBS.find(j=>j.scenario==='hotel-v1'),report={compromised:true,shots:3};assert.equal(heatGain(job,{...report,police:'arrived'}),HEAT_MOST);assert.ok(heatGain(job,{...report,police:'called'})>heatGain(job,report));
+});
+test('every rival face in the order strip is asked for where the drawings are published',()=>{
+ const src=readFileSync(new URL('../src/initiativeStrip.js',import.meta.url),'utf8');assert.match(src,/assetUrl\(e\.art\)/);
+ for(const t of crewIdleTargets('/art/enemies'))assert.match(assetUrl(t.url,true),/^https:/,t.key);
 });

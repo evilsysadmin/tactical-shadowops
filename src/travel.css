@@ -27,3 +27,4 @@ body[data-away] #hideout-scene .hideout-hotspot,body[data-away] :is(#open-clinic
 body[data-away] :is(.job-route,.job-string){display:none;}
 @media(max-width:760px){#travel{height:calc(100dvh - 12px);}.border-scene.border-scene.border-scene#travel .border-copy{grid-template:auto minmax(0,1.5fr) minmax(0,1fr) auto/minmax(0,1fr);gap:8px;padding:10px;}#travel .travel-way{display:none;}.border-scene.border-scene.border-scene#travel .travel-row{grid-template-columns:50px minmax(0,1.6fr) minmax(0,1fr) 62px;gap:6px;padding:2px 6px;font-size:.8rem;}#travel .travel-bags{grid-template:repeat(2,minmax(0,1fr))/repeat(3,minmax(0,1fr));}}
 @media(min-width:1000px){#broker-market .broker-tabs.broker-tabs,#fixer-market .broker-tabs.broker-tabs{grid-template-columns:repeat(auto-fit,minmax(150px,1fr));}}
+#hub-open-comms[hidden]{display:none!important;}

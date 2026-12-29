@@ -35,7 +35,7 @@ WHO.update({
 'police_carabiniere':'italian police officer, man with a black cap with a red band, black uniform jacket with a white shoulder strap across the chest, black trousers with a red side stripe, black boots',
 'police_gulf':'gulf police officer, man with a dark green beret, black moustache, olive khaki uniform shirt, brown leather duty belt, olive khaki trousers, black boots',
 'police_porteno':'south american police officer, man with a navy cap, black moustache, pale blue uniform shirt under a bright orange reflective vest, black duty belt, navy trousers, black boots',
-'police_civil':'spanish rural police officer, man with an olive green baseball cap, olive green uniform shirt under a dark green protective vest, black duty belt, olive green cargo trousers, black boots',
+'police_civil':'spanish rural police officer, man wearing a glossy black patent leather tricorne hat with a flat upright back, olive green uniform shirt under a dark green protective vest, black duty belt, olive green cargo trousers, black boots',
 'police_swiss':'swiss police officer, man with a dark blue cap, light grey blue uniform shirt, dark blue protective vest with a reflective grey band, black duty belt, dark blue trousers, black boots',
 'police_lux':'luxembourg police officer, woman with blonde hair in a ponytail, white shirt with dark blue shoulder boards, dark blue tie, black duty belt, dark blue trousers, black boots',
 'police_turk':'turkish police officer, man with a black cap, black moustache, dark petrol blue polo shirt under a black protective vest, black duty belt, dark petrol blue trousers, black boots',

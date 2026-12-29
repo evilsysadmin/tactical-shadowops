@@ -4,7 +4,7 @@ import {makeSim} from '../src/sim.js';
 import {siteCivilians,POCKET_GUNS,POCKET_CONDITION,worthSearching} from '../src/civilians.js';
 import {concealmentOf} from '../src/concealment.js';
 import {weaponDefinition} from '../src/loadout.js';
-import {collectedSalvage,collectedWeaponSettlementRecords,collectedSalvageDisplay} from '../src/missionSalvage.js';
+import {salvageDefinition,collectedSalvage,collectedWeaponSettlementRecords,collectedSalvageDisplay} from '../src/missionSalvage.js';
 import {looseCarriedLoot} from '../src/carriedLoot.js';
 import {validLootAppearanceSeed,stampLootAppearance} from '../src/lootAppearance.js';
 const ROOM=['################','#E.............#','#..............#','#..............#','#..............#','#.............D#','################'];
@@ -17,7 +17,7 @@ test('few people hide a gun, always a small one in poor shape, the same for one 
  for(let seed=0;seed<600;seed++){const list=siteCivilians('docks-v1',{seed,region:'iberia'});assert.deepEqual(list,siteCivilians('docks-v1',{seed,region:'iberia'}));
   for(const c of list){people++;if(!c.gun)continue;guns++;assert.ok(['star-s','astra-cub','baby-25'].includes(c.gun.id),c.gun.id);assert.ok(c.gun.condition>=POCKET_CONDITION.min&&c.gun.condition<=POCKET_CONDITION.max);}}
  assert.ok(guns/people>.08&&guns/people<.28,String(guns/people));
- for(const id of POCKET_GUNS){assert.ok(concealmentOf(id)>=66,id);assert.notEqual(weaponDefinition(id).caliber,'9 × 19 mm');}
+ for(const id of POCKET_GUNS){assert.ok(salvageDefinition('weapons',id),id);assert.ok(concealmentOf(id)>=66,id);assert.notEqual(weaponDefinition(id).caliber,'9 × 19 mm');}
  assert.ok(siteCivilians('docks-v1').every(c=>!c.gun));
 });
 test('nothing betrays the gun until the search, and then it belongs to whoever took it',()=>{

@@ -28,7 +28,7 @@ function walletOf(scenario,index,seed){const n=draw(scenario+'|'+index+'|'+(seed
 // never drawn: people who close a bar or walk the docks at night, above all.
 export const POCKET_ODDS=Object.freeze({'dock-worker':6,'hotel-staff':9,default:14});
 export const POCKET_CONDITION=Object.freeze({min:15,max:48});
-const ANYWHERE=Object.freeze(['kyonshang','baby-25','beretta-950']);
+const ANYWHERE=Object.freeze(['beretta-950','baby-25']);
 const fitsPocket=id=>concealmentOf(id)>=66;
 const pocketGuns=region=>{const local=(region&&Object.hasOwn(REGIONS,region)?REGIONS[region].street:[]).filter(fitsPocket);return local.length?[...local,ANYWHERE[1]]:ANYWHERE;};
 export const POCKET_GUNS=Object.freeze([...new Set([null,...Object.keys(REGIONS)].flatMap(pocketGuns))]);

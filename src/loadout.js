@@ -84,7 +84,7 @@ export const ARMORY=Object.freeze([STANDARD_WEAPON,SECONDARY_WEAPON,STARTER_WEAP
  // The P90's round in a pistol: light hits that ignore armor.
  pistol('five-seven','FN Five-seveN',14,14,40,4.5),
  // Eastern army leftovers. The Tokarev's bottleneck round goes through vests;
- // the Makarov is the honest first pistol NEXO can find.
+ // the Makarov is the honest first pistol Joaquim can find.
  pistol('tt33','Tokarev TT-33',8,8,33,3.4),
  pistol('makarov','Makarov PM',8,8,31,3.5),
  // Pocket guns: small rounds, small promises.
@@ -146,7 +146,7 @@ export const ARMORY=Object.freeze([STANDARD_WEAPON,SECONDARY_WEAPON,STARTER_WEAP
  pistol('llama-38','Llama Martial',6,12,31,3.8),
  pistol('taurus-82','Taurus 82',6,12,31,3.7),
  // Rifles: they reach across the map and through armor, and everybody hears it.
- // NEXO never has one; they come from war zones and army surplus.
+ // Joaquim never has one; they come from war zones and army surplus.
  rifle('ak47','AK-47',15,15,51,7),
  rifle('scar-l','FN SCAR-L',15,15,52,7.5),
  rifle('m4a1','M4A1',20,20,48,7.2),

@@ -59,7 +59,7 @@ test('price ordering uses the same game price catalog and preserves filters',()=
  assert.equal(JSON.stringify(wallet),before);
 });
 
-test('NEXO assortment and vendor stock are explicitly priced, not the whole engine catalog',()=>{
+test('Joaquim assortment and vendor stock are explicitly priced, not the whole engine catalog',()=>{
  const expected=ARMORY.filter(w=>Object.hasOwn(WEAPON_PRICES,w.id));
  assert.deepEqual(NEXO_WEAPON_CATALOG,expected);
  assert.notEqual(NEXO_WEAPON_CATALOG,ARMORY);

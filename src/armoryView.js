@@ -35,7 +35,7 @@ function statRows(weapon,reference){
  return list;
 }
 
-// Nexo uses the artwork as the inspection surface. No charts or extra shelf.
+// Joaquim uses the artwork as the inspection surface. No charts or extra shelf.
 // The rack cut-out on the bench felt. An unread marking stays unidentified.
 function armoryPicture(id){
  const identity=rackVisualIdentity(id),stage=document.createElement('div'),sprite=document.createElement('span');
@@ -81,7 +81,7 @@ export function createArmoryView({getSim,getIndex,onChange,getWallet,getChoices}
   for(const w of inventory){
    const card=document.createElement('article');card.className='armory-item';card.dataset.equipped=String(equipped===w.id);
    const knowledge=armoryKnowledge(wallet,w.id),masked=knowledge.unknownOnly;
-   const identity=masked?{name:knowledge.label,detail:'Análisis técnico pendiente en NEXO'}:armoryIdentity(w),name=document.createElement('strong');name.textContent=identity.name;
+   const identity=masked?{name:knowledge.label,detail:'Análisis técnico pendiente con Joaquim'}:armoryIdentity(w),name=document.createElement('strong');name.textContent=identity.name;
    const identityLine=document.createElement('small');identityLine.className='armory-identity';identityLine.textContent=identity.detail;
    const statsLabel=document.createElement('small');statsLabel.textContent='Estadísticas de juego · de serie';
    const stats=masked?null:statRows(w,reference);

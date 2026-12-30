@@ -8,11 +8,11 @@ test('target status is based on the visible target quote',()=>{
  assert.equal(aimTargetReadout(null),'Objetivo no disponible');
 });
 test('effect preview distinguishes nonstacking, lethal outcomes and hidden weapon values',()=>{
- assert.match(aimEffectReadout(plan),/Crítico no letal/);
+ assert.match(aimEffectReadout(plan),/crítico/);
  assert.match(aimEffectReadout(plan,{disrupted:true}),/no se acumula/);
  assert.equal(aimEffectReadout({...plan,hp:50}),'Un acierto neutralizaría al objetivo.');
  assert.equal(aimEffectReadout({...plan,hp:60}),'Un crítico neutralizaría al objetivo.');
- assert.match(aimEffectReadout({...plan,hp:50},{unknown:true}),/Crítico no letal/);
+ assert.match(aimEffectReadout({...plan,hp:50},{unknown:true}),/crítico/);
  assert.equal(aimEffectReadout({...plan,ok:false}),'');
 });
 

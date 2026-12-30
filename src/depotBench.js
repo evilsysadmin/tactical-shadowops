@@ -1,3 +1,4 @@
+import {gunLook} from './weaponWear.js';
 import {benchFit} from './benchFit.js';
 import {weaponDefinition} from './loadout.js';
 import {normalizeAmmoStock} from './ammunitionStock.js';
@@ -56,7 +57,7 @@ export function renderDepotBench(container,units,{wallet,label,inspect,actions,k
   const identity=rackVisualIdentity(unit.visibleModel),facts=benchSummary(unit,instances,wallet?.ammoStock,holder?.accessory??null);
   const sprite=node('span','depot-rack-sprite depot-bench-weapon');sprite.setAttribute('aria-hidden','true');sprite.dataset.family=identity.family;sprite.dataset.artState='family-fallback';
   if(identity.model)sprite.dataset.visibleModel=identity.model;
-  mountRackDisplayArt(sprite,identity,ownedAppearanceSeed(unit),unit.serviceUses,unit.condition);
+  mountRackDisplayArt(sprite,identity,ownedAppearanceSeed(unit),unit.serviceUses,gunLook(unit));
   const fit=benchFit(identity.model);
   if(fit)sprite.style.setProperty('--bench-fit','translate('+(fit.x*100).toFixed(2)+'%,'+(fit.y*100).toFixed(2)+'%) scale('+fit.scale.toFixed(3)+')');
   const card=node('div','depot-bench-card'),bar=node('span','depot-bench-bar'),fill=node('i');

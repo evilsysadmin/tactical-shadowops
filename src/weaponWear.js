@@ -2,6 +2,10 @@
 // then a thing nobody would want to be seen with. The steps are the ones the
 // eye tells apart (conditionImpression), so the picture gives away no more.
 export const wearTier=condition=>!Number.isFinite(condition)||condition>=70?0:condition>=50?1:condition>=25?2:3;
+// A fresh coat of blue hides what is under it, never what it does.
+export const POLISH_MOST=60;
+export const validPolish=n=>Number.isSafeInteger(n)&&n>0&&n<=POLISH_MOST;
+export const gunLook=unit=>!Number.isFinite(unit?.condition)?unit?.look??null:validPolish(unit.polish)?Math.max(unit.condition,Math.min(92,unit.condition+unit.polish)):unit.condition;
 // A step back to a stand-in condition, for screens that only know the look of it.
 export const WORN_AS=Object.freeze([100,60,35,10]);
 const NS='http://www.w3.org/2000/svg',FACES=4;
@@ -14,8 +18,17 @@ const LOOK=Object.freeze({
 // so one recipe serves every picture there is. Four faces per step, by serial.
 // Rust is a fine grain that only takes hold in patches, and it is lit by the
 // steel under it, so slides, grips and screws stay readable.
-export function wearFilterMarkup(tier,face){
- const k=LOOK[tier],s=face*17+tier*5+3;
+// Between two looks the picture goes from one to the other in small steps, on
+// the same patches, so a repair wipes off as much as it mends.
+export const wearStep=condition=>!Number.isFinite(condition)?0:Math.max(0,Math.min(12,Math.ceil((92-condition)/7)));
+const CLEAN=Object.freeze({fade:1,dark:1,where:[5,-4.2],rust:[5,-3.3],film:0,scratch:0}),STOPS=Object.freeze([[0,CLEAN],[5,LOOK[1]],[8,LOOK[2]],[12,LOOK[3]]]);
+const mix=(a,b,t)=>Array.isArray(a)?a.map((n,i)=>mix(n,b[i],t)):+(a+(b-a)*t).toFixed(3);
+function lookAt(step){
+ const i=STOPS.findIndex(([at])=>at>=step),[to,b]=STOPS[i],[from,a]=STOPS[Math.max(0,i-1)],t=to===from?0:(step-from)/(to-from);
+ return Object.fromEntries(Object.keys(b).map(k=>[k,mix(a[k],b[k],t)]));
+}
+export function wearFilterMarkup(step,face){
+ const k=lookAt(step),s=face*17+8;
  const noise=(name,freq,octaves,seed,rgb,[gain,cut])=>'<feTurbulence type="fractalNoise" baseFrequency="'+freq+'" numOctaves="'+octaves+'" seed="'+seed+'"/><feColorMatrix values="0 0 0 0 '+rgb[0]+' 0 0 0 0 '+rgb[1]+' 0 0 0 0 '+rgb[2]+' '+gain+' 0 0 0 '+cut+'" result="'+name+'"/>';
  return '<feColorMatrix in="SourceGraphic" type="saturate" values="'+k.fade+'"/><feComponentTransfer result="base"><feFuncR type="linear" slope="'+k.dark+'" intercept=".03"/><feFuncG type="linear" slope="'+(k.dark*.97).toFixed(3)+'" intercept=".022"/><feFuncB type="linear" slope="'+(k.dark*.86).toFixed(3)+'" intercept=".012"/></feComponentTransfer>'
   // A greasy brown film, thicker here than there.
@@ -27,7 +40,7 @@ export function wearFilterMarkup(tier,face){
   +'<feMerge><feMergeNode in="soiled"/><feMergeNode in="lit"/><feMergeNode in="pits"/><feMergeNode in="scr"/></feMerge><feComposite in2="SourceAlpha" operator="in"/>';
 }
 export function wearFilter(doc,condition,seed=0){
- const tier=wearTier(condition);if(!tier||!doc?.body||!doc.createElementNS)return '';
+ const tier=wearStep(condition);if(!tier||!doc?.body||!doc.createElementNS)return '';
  const face=(Number.isSafeInteger(seed)?Math.abs(seed):0)%FACES,id='gun-wear-'+tier+'-'+face;
  if(!doc.getElementById(id)){
   let host=doc.getElementById('gun-wear');

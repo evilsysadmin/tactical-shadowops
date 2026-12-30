@@ -8,14 +8,14 @@ const storage=()=>{const m=new Map();return {getItem:k=>m.get(k),setItem:(k,v)=>
 const id=ammoLotId('9 × 19 mm','surplus'),price=ammoLotProfile(id).price,refund=Math.floor(price*.6),box=AMMO_BOX_ROUNDS;
 const nine=q=>ammoLotId('9 × 19 mm',q);
 const mp5Load=weaponDefinition('mp5').capacity+weaponDefinition('mp5').initialReserve;
-test('NEXO trades whole boxes; the warehouse counts rounds',()=>{
+test('Joaquim trades whole boxes; the warehouse counts rounds',()=>{
  const wallet={balance:1000,ammoStock:{},issued:4,settled:3},before=JSON.stringify(wallet);
  const first=buyAmmoLots(wallet,id,2);assert.ok(first.accepted);assert.equal(first.rounds,2*box);assert.equal(first.record.balance,1000-2*price);
  const next=buyAmmoLots(first.record,id);assert.equal(next.record.ammoStock[id],3*box);
  const sold=sellAmmoLots(next.record,id,2);assert.ok(sold.accepted);assert.equal(sold.refund,refund*2);assert.equal(sold.record.ammoStock[id],box);
  assert.equal(sellAmmoLots(sold.record,id,2).reason,'stock');
  assert.deepEqual(sellAmmoLots(sold.record,id).record.ammoStock,{});
- // A loose handful is not a box: NEXO will not buy it.
+ // A loose handful is not a box: Joaquim will not buy it.
  assert.equal(sellAmmoLots({balance:0,ammoStock:{[id]:box-1}},id).reason,'stock');
  assert.equal(sold.record.issued,4);assert.equal(sold.record.settled,3);
  assert.equal(JSON.stringify(wallet),before);
@@ -48,7 +48,7 @@ test('stock transactions survive reload and mission rewards with the existing wa
  assert.ok(buyAccessoryLicense(s,'optic').accepted);
  const run=beginEconomyRun(s);assert.ok(settleEconomyRun(s,run,{success:true}).accepted);
  assert.equal(readEconomy(s).ammoStock[id],2*box);
- // NEXO's shelf rotated after the operation; restock this lot to test persistence.
+ // Joaquim's shelf rotated after the operation; restock this lot to test persistence.
  s.setItem(ECONOMY_KEY,JSON.stringify({...JSON.parse(s.getItem(ECONOMY_KEY)),vendorStock:{ammo:{[id]:4}}}));
  const before=readEconomy(s).balance;
  const bad={getItem:s.getItem,setItem(){throw Error('quota');}};

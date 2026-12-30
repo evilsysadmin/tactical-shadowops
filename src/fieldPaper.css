@@ -19,10 +19,13 @@
  body[data-deployment=deployed] #status .status-phase{flex:none;padding:1px 8px;border-radius:2px;background:#d9b36f;color:#1d170c;font:400 12px/1.5 'Depot Stencil',Impact,sans-serif;letter-spacing:.04em;}
  body[data-deployment=deployed] #status :is(.status-detection,.status-alert){flex:none;padding:1px 8px;border-radius:2px;background:#8c2a16;color:#ffe9d6;font-weight:700;font-size:12px;}
  @media (min-width:1200px){
-  /* Faces in a row; only whoever acts now is named, in full, under them. */
-  body[data-deployment=deployed][data-desktop-hud=hidden] .initiative-strip{flex-flow:row wrap;box-sizing:border-box;width:210px;max-width:210px;overflow:visible;gap:5px;padding:5px 6px 21px;}
-  body[data-deployment=deployed][data-desktop-hud=hidden] .initiative-strip li{width:45px;}
-  body[data-deployment=deployed][data-desktop-hud=hidden] .initiative-strip li[data-state=now] small{display:block;position:absolute;left:8px;right:8px;bottom:4px;max-width:none;font:600 12px/1.2 system-ui,sans-serif;}
+  /* One below another in the order they act. The gold one is acting now. */
+  body[data-deployment=deployed][data-desktop-hud=hidden] .initiative-strip{box-sizing:border-box;width:210px;max-width:210px;max-height:calc(100dvh - var(--under-squad,176px) - 66px);gap:2px;padding:4px;}
+  body[data-deployment=deployed][data-desktop-hud=hidden] .initiative-strip li{grid-template-columns:30px minmax(0,1fr);justify-items:start;align-items:center;gap:0 9px;flex:0 1 34px;min-height:22px;width:100%;box-sizing:border-box;padding:2px 6px 2px 3px;border-left:3px solid #72c9b8;border-radius:2px;}
+  body[data-deployment=deployed][data-desktop-hud=hidden] .initiative-strip li[data-side=guards]{border-left-color:#d3694f;}
+  body[data-deployment=deployed][data-desktop-hud=hidden] .initiative-strip .initiative-face{width:28px;height:28px;border-width:1px;}body[data-deployment=deployed][data-desktop-hud=hidden] .initiative-strip .initiative-face[data-art=true]{background-size:400px 200px;background-position:-238px -5px;}
+  body[data-deployment=deployed][data-desktop-hud=hidden] .initiative-strip small{display:block;font:600 13px/1.2 system-ui,sans-serif;}
+  body[data-deployment=deployed][data-desktop-hud=hidden] .initiative-strip li[data-state=now]{background:linear-gradient(90deg,#d9b36f,#d9b36f55);border-left-color:#ffe9b0;}body[data-deployment=deployed][data-desktop-hud=hidden] .initiative-strip li[data-state=now] small{color:#fffaf0;font-size:14px;font-weight:700;text-shadow:0 1px 2px #000c;}body[data-deployment=deployed][data-desktop-hud=hidden] .initiative-strip li[data-state=now] .initiative-face{box-shadow:none;border-color:#fff1c9;}
  }
  @media (max-width:1199px){body[data-deployment=deployed][data-desktop-hud] .field-hud{max-width:calc(100vw - 520px);}}
 }

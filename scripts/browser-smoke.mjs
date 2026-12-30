@@ -23,7 +23,7 @@ async function openFreeOperations(page){
  }
 }
 const launchOf=async target=>new URLSearchParams(await target.evaluate(()=>document.documentElement.dataset.launch??'').catch(()=>null)??'');
-// Nexo deals over the shared counter. His goods come in pages, so a piece is
+// Joaquim deals over the shared counter. His goods come in pages, so a piece is
 // looked for; prices follow today's units, so the purse is checked against the save.
 const nexoPurse=target=>target.locator('#broker-market .broker-purse strong');
 const nexoDeal=row=>row.locator('button:not(.broker-ask)');
@@ -58,7 +58,7 @@ async function waitForLaunch(target,predicate,timeout=60000){
 // Screenshots are diagnostic, not validation. Full evidence remains the PR/local default.
 const evidence=createBrowserEvidence(process.env.TACTICAL_BROWSER_EVIDENCE);
 const capture=evidence.capture;
-// Use the same verified room image across all Nexo evidence pages.
+// Use the same verified room image across all Joaquim evidence pages.
 // Keep this independent of gameplay and the explicit outage/fallback test.
 let nexoRoomArt=null;
 async function routeNexoEvidenceArt(page){
@@ -69,7 +69,7 @@ async function captureNexo(page,name){
  try{
   await page.waitForFunction(()=>[...document.querySelectorAll('dialog[open] [data-art-state="loading"]')].every(e=>e.getClientRects().length===0),{},{timeout:4000}).catch(()=>{});
   await capture(page,{path:'artifacts/nexo-'+name+'.png'});
- }catch(error){console.warn('Nexo visual evidence unavailable:',String(error.message).split('\n')[0]);}
+ }catch(error){console.warn('Joaquim visual evidence unavailable:',String(error.message).split('\n')[0]);}
 }
 // Distinguish intentional outage fixtures from failures on the live fetch path.
 const fixtureAborts=new WeakSet();
@@ -103,7 +103,7 @@ async function ensureNexoRoomArt(){
    const data=Buffer.from(await response.arrayBuffer());
    if(data.length<=8*1024*1024&&data.subarray(0,4).toString()==='RIFF'&&data.subarray(8,12).toString()==='WEBP')nexoRoomArt=data;
   }else await response.body?.cancel();
- }catch(error){console.warn('Nexo real art unavailable:',error.name);}
+ }catch(error){console.warn('Joaquim real art unavailable:',error.name);}
  return nexoRoomArt;
 }
 const url='http://127.0.0.1:'+(process.env.TACTICAL_BROWSER_PORT??'4173');
@@ -810,7 +810,7 @@ try{
  assert.equal(await page.locator('#end-turn-top').isEnabled(),true);
  // The only playable mode is turn-based; retain shared camera/layout coverage.
  await page.locator('#restart').click();
- // Nexo sells used guns and wear now costs damage: the combat checks below
+ // Joaquim sells used guns and wear now costs damage: the combat checks below
  // measure nominal figures, so the squad fires sound ones from here on, with
  // the usual spare magazines a crew from before magazines were counted gets.
  await page.evaluate(()=>{const key='tactical-shadowops:economy:v1',wallet=JSON.parse(localStorage.getItem(key));for(const item of wallet.weaponInstances.items)item.condition=100;delete wallet.magazines;localStorage.setItem(key,JSON.stringify(wallet));});
@@ -915,7 +915,7 @@ try{
  assert.equal(await aimPicker.locator('[data-aim-zone="torso"]').getAttribute('aria-pressed'),'true');
  assert.match(await aimPicker.locator('[data-aim-summary]').textContent(),/50 de daño · 75 si es crítico/);
  assert.match(await aimPicker.locator('[data-aim-caption]').textContent(),/3 AP, te quedan 1/);
- assert.match(await aimPicker.locator('[data-aim-effect]').textContent(),/Crítico no letal: desestabiliza durante 1 fase enemiga/);
+ assert.match(await aimPicker.locator('[data-aim-effect]').textContent(),/Un crítico lo deja sangrando/);
  const displayed=(await aimPicker.locator('[data-aim-outcomes]').getAttribute('aria-label')).match(/(\d+)% fallo · (\d+)% impacto · (\d+)% crítico/);
  assert.ok(displayed);assert.equal(displayed.slice(1).map(Number).reduce((a,b)=>a+b,0),100);
  assert.equal(100-Number(displayed[1]),Number((await aimPicker.locator('[data-aim-zone="torso"]').textContent()).match(/(\d+) %/)[1]));
@@ -1801,7 +1801,7 @@ try{
      const box=d.getBoundingClientRect(),rows=[...d.querySelectorAll('.broker-row:not([hidden])')],inside=(n,b)=>{const r=n.getBoundingClientRect();return r.top>=b.top-1&&r.bottom<=b.bottom+1;};
      return {room:d.dataset.room,scroll:d.scrollHeight-d.clientHeight,wide:d.scrollWidth-d.clientWidth,rows:rows.length,whole:rows.every(r=>inside(r,r.closest('.broker-list').getBoundingClientRect())),side:inside(d.querySelector('.broker-door'),box)&&inside(d.querySelector('.broker-greet'),box),lists:[...d.querySelectorAll('.broker-list')].every(l=>inside(l,box))};
     });
-    assert.ok(fit.room===room&&fit.scroll<=1&&fit.wide<=1&&fit.whole&&fit.side&&fit.lists,'Nexo in one screen '+width+'x'+height+' '+JSON.stringify(fit));
+    assert.ok(fit.room===room&&fit.scroll<=1&&fit.wide<=1&&fit.whole&&fit.side&&fit.lists,'Joaquim in one screen '+width+'x'+height+' '+JSON.stringify(fit));
     if(room==='counter')assert.ok(fit.rows>=(height>=650?4:2),'goods in sight '+width+'x'+height+' '+JSON.stringify(fit));
     if(width===1340)await captureNexo(stockPage,room+'-1340');
     await counter.locator('.broker-door').click();
@@ -2619,7 +2619,7 @@ try{
   assert.match(await vega.textContent(),/100\/100 HP/);
   assert.match(await clinic.locator('#clinic-balance').textContent(),/60 €/);
  }finally{await clinicPage.close();}
- // NEXO identification through the real stock dialog, with a durable post-extraction fixture.
+ // Joaquim identification through the real stock dialog, with a durable post-extraction fixture.
  const identificationPage=await browser.newPage({viewport:{width:1280,height:900}});
  try{
   const economyKey='tactical-shadowops:economy:v1';
@@ -2681,14 +2681,17 @@ try{
   await identificationPage.locator('#open-fixer-selection').click();
   await nexo.locator('.broker-door').click();
   assert.equal(await nexo.locator('.broker-row[data-serial="3"] button').getAttribute('aria-label').then(t=>/^Arreglar/.test(t)),true,'an analysed gun moves to the other board');
-  assert.match(await work(3).textContent(),/Crítico → /);assert.match(await work(3).textContent(),/% de estropearla/);
+  assert.match(await work(3).textContent(),/Crítico → /);
   await work(4).locator('button').press('Enter');
   assert.match(await nexo.locator('.broker-status').textContent(),/^HK MP5K, «.+» · .+ · 25 €$/);assert.match(await nexo.locator('.broker-greet').textContent(),/Análisis terminado/);
   assert.equal((await readWallet()).balance,350);assert.ok(await keyboardOnCounter(identificationPage));
   await work(4).locator('button').press('Enter');
-  const maintained=await readWallet();assert.equal(maintained.balance,242);
-  assert.match(await nexo.locator('.broker-status').textContent(),/^Arreglada: HK MP5K, «.+» · 108 €$/);assert.match(await nexo.locator('.broker-greet').textContent(),/Restauración terminada/);
-  assert.equal(maintained.weaponInstances.items.find(i=>i.serial===4).condition,80,'Nexo never leaves a gun like new');assert.equal(await work(4).count(),0);
+  const workshop=identificationPage.locator('#repair-dialog');await workshop.waitFor();assert.equal(await workshop.locator('.repair-bench').count(),1,'at his counter only he mends');
+  await workshop.locator('[data-repair-job="full"]').click();assert.equal(await workshop.locator('[data-repair-job="full"]').getAttribute('aria-pressed'),'true');assert.equal(await workshop.locator('.repair-pair figure').count(),2);
+  const asked=parseInt(await workshop.locator('[data-repair-shop="nexo"]').textContent(),10);await workshop.locator('[data-repair-shop="nexo"]').click();
+  const maintained=await readWallet();assert.equal(maintained.balance,350-asked);assert.match(await workshop.locator('.repair-status').textContent(),/^Lista: del 71 al 80 %/);
+  assert.equal(maintained.weaponInstances.items.find(i=>i.serial===4).condition,80,'Joaquim never leaves a gun like new');assert.ok(maintained.weaponInstances.items.find(i=>i.serial===4).polish>0);
+  await workshop.getByRole('button',{name:'Cerrar'}).click();assert.equal(await work(4).count(),0);
   await nexo.locator('.broker-door').click();assert.equal(await nexo.getAttribute('data-room'),'counter');
   assert.doesNotMatch(await nexo.locator('.broker-greet').textContent(),/Restauración terminada/);assert.equal(await nexo.locator('[data-sale="veil-4"]').count(),0,'he has no price for a gun like that');
  }finally{await identificationPage.close();}
@@ -2885,7 +2888,7 @@ try{
   console.log('TACTICAL_BROWSER_SHARD_PASSED scenarios');
  }
  if(runShard('contracts')){
- // Paid jobs: exercise the production Nexo -> briefing -> deployment -> reload -> abort path.
+ // Paid jobs: exercise the production Joaquim -> briefing -> deployment -> reload -> abort path.
  const patronPage=await fullHudPage({viewport:{width:1280,height:900}});
  try{
   const economyKey='tactical-shadowops:economy:v1';

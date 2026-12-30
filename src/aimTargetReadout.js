@@ -12,7 +12,7 @@ export function aimEffectReadout(plan,{unknown=false,disrupted=false}={}){
   if(plan.criticalDamage>=plan.hp)return 'Un crítico neutralizaría al objetivo.';
  }
  if(disrupted)return 'Ya desestabilizado: el efecto no se acumula.';
- return 'Crítico no letal: desestabiliza durante 1 fase enemiga.';
+ return {arms:'En el brazo: apuntará peor.',legs:'En la pierna: se moverá menos y actuará más tarde.',torso:'Un crítico lo deja sangrando.'}[plan.zone]??'Un crítico lo descoloca durante 1 fase enemiga.';
 }
 
 // Round the three mutually exclusive outcomes together, so displayed totals

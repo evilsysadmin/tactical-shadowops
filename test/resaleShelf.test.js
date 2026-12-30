@@ -10,7 +10,7 @@ const memory=value=>{const data=new Map([[ECONOMY_KEY,JSON.stringify({version:1,
 const crew=(units=['torque-38','rata-9'])=>{const w=sanitizeEconomy({balance:9000,starterWalletRepaired:true,issued:12,settled:12,ownedWeapons:units,mercenary:{reputation:60,clients:Object.fromEntries(['Rook','Iris','Cipher','Mantis'].map(c=>[c,{attempts:4,completed:4,recent:[]}]))}});
  return {...w,weaponInstances:{...w.weaponInstances,items:w.weaponInstances.items.map(i=>i.model==='torque-38'?{...i,condition:61,traits:['tuned-trigger']}:i)}};};
 const unitOf=(w,model)=>w.weaponInstances.items.find(i=>i.model===model);
-test('street iron sold to Nexo waits on his counter, dearer and just as it was',()=>{
+test('street iron sold to Joaquim waits on his counter, dearer and just as it was',()=>{
  const storage=memory(crew()),before=readEconomy(storage),unit=unitOf(before,'torque-38'),plan=weaponUnitSalePlan(before,unit.serial);
  const sold=sellWeaponUnit(storage,unit.serial,plan.refund);assert.ok(sold.accepted,sold.reason);
  const after=readEconomy(storage),[entry]=resaleItems(after,'nexo');assert.equal(entry.model,'torque-38');assert.ok(entry.price>=plan.refund*1.5);

@@ -47,7 +47,7 @@ export function maintenanceQuote(wallet,serial,{shop:id='nexo',target,gunsmith,j
  if(!validateWeaponInstances(wallet?.equipmentUnits?.weapons,ledger))return reject('invalid-ledger');
  const item=ledger.items.find(i=>i.serial===serial);
  if(!item)return reject('unknown-unit');
- if(wallet.issued>wallet.settled&&deploymentSerials(wallet.weaponDeployment).includes(serial))return reject('deployed');
+ const out=wallet.issued>wallet.settled&&deploymentSerials(wallet.weaponDeployment).includes(serial);if(out&&job===undefined)return reject('deployed');
  if(!Number.isSafeInteger(wallet.balance)||wallet.balance<0)return reject('invalid-balance');
  const facts={serial,shop:id,condition:item.condition,cap:shop.cap,risk:shop.risk};
  if(job!==undefined){
@@ -56,6 +56,7 @@ export function maintenanceQuote(wallet,serial,{shop:id='nexo',target,gunsmith,j
   const seen=job==='full'?Math.max(to,gunLook(item)):gunLook(item),shine=job==='polish'||job==='full'?Math.max(0,Math.min(POLISH_MOST,LOOKS.to-to)):0,look=job==='polish'||job==='full'?Math.max(seen,Math.min(LOOKS.to,to+shine)):Math.max(gunLook(item),to);
   const risk=job==='clean'||job==='polish'||to===now?0:shop.risk&&job==='full'?shop.risk+FULL.risk:shop.risk,polish=Math.max(job==='polish'||job==='full'?shine:0,Math.min(item.polish??0,POLISH_MOST)-(to-now));
   if(to===now&&look<=gunLook(item)+2)return {ok:false,reason:'cap',...facts,job,to:null,cost:null};
+  if(out)return reject('deployed');
   const value=Math.max(FLOOR_VALUE,weaponReferenceValue(item.model)??UNLISTED_VALUE),work=to>now?repairCost(item.model,now,to,shop.price*(job==='clean'?CLEAN.price:1)):0,paint=look>Math.max(to,gunLook(item))||job==='polish'?Math.max(LOOKS.floor,Math.ceil(value*LOOKS.rate*(look-Math.max(to,gunLook(item)))*shop.price)):0;
   const cost=Math.max(1,Math.ceil((work+paint)*(job==='full'?FULL.price:1)));
   return {ok:wallet.balance>=cost,reason:wallet.balance<cost?'funds':null,...facts,risk,job,to,look,polish,cost};

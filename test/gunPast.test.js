@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {gunPast,gunRecord,gunHot,gunTale} from '../src/gunPast.js';
 import {brokerKnown,brokerOffers} from '../src/brokers.js';
 import {readEconomy,tradeWithBroker,knownRecord,homewardGuns,ECONOMY_KEY} from '../src/economy.js';
-import {CHECK_PRICE,TIP_PRICE,LAWYER,crossing,policeFile} from '../src/heat.js';
+import {CHECK_PRICE,TIP_PRICE,LAWYER,crossing,policeFile,LOOKUPS,lookupsLeft,roadFile,ROAD_PRICE} from '../src/heat.js';
 import {borderStop,stopChance} from '../src/borderStop.js';
 import {SIDE_JOBS} from '../src/mercenarySideJobs.js';
 const clients={Rook:{attempts:5,completed:5}};
@@ -38,4 +38,15 @@ test('a gun with a past weighs at the border as much as one that left its cases'
 test('at home the road is quiet until the town is hot',()=>{
  const home=SIDE_JOBS.find(j=>j.id==='rook-warehouse');assert.equal(stopChance(home,['ak47'],49),0);assert.ok(stopChance(home,['ak47'],90)>stopChance(home,['tt33'],60));assert.equal(stopChance(home,[],90),0);
  let stop=null;for(let run=1;run<60&&!stop;run++)stop=borderStop(home,['ak47'],run,{heat:90,fee:200});assert.equal(stop.who,"Mossos d'Esquadra");assert.ok(stop.price>0&&stop.price<=60);
+});
+test('three numbers a night and he stops; the next job clears it',()=>{
+ assert.equal(lookupsLeft(undefined),LOOKUPS);assert.equal(lookupsLeft({}),LOOKUPS);
+ const s=storage({balance:900},{}),items=readEconomy(s).weaponInstances.items,ask=g=>tradeWithBroker(s,'check-gun','quiroga',g.serial,CHECK_PRICE);
+ for(const g of items.slice(0,Math.min(3,items.length)))assert.equal(ask(g).accepted,true);const w=readEconomy(s);assert.equal(lookupsLeft(w),LOOKUPS-Math.min(3,items.length));
+ if(items.length>3)assert.equal(ask(items[3]).reason,'watched');assert.equal(lookupsLeft({...w,settled:w.settled+1}),LOOKUPS);
+});
+test('the civil guard only knows about the rest of Spain, and only when there is something',()=>{
+ assert.equal(roadFile({mercenary:{heat:{Barcelona:60,Marsella:50}}}),null);assert.deepEqual(roadFile({mercenary:{heat:{Barcelona:60,Valencia:35},trail:[{run:1,city:'Valencia',loud:true},{run:2,city:'Barcelona',loud:true}]}}),{towns:[{city:'Valencia',level:4}],linked:['Valencia','Barcelona']});
+ const s=storage({},{heat:{Valencia:35}});assert.equal(tradeWithBroker(s,'road-file','quiroga',null,ROAD_PRICE-1).reason,'stale');assert.equal(tradeWithBroker(s,'road-file','quiroga',null,ROAD_PRICE).accepted,true);assert.equal(readEconomy(s).mercenary.road,readEconomy(s).settled);assert.equal(tradeWithBroker(s,'road-file','quiroga',null,ROAD_PRICE).reason,'refused');
+ assert.equal(tradeWithBroker(storage(),'road-file','quiroga',null,ROAD_PRICE).reason,'refused');
 });

@@ -30,3 +30,5 @@
 #fire-menu.order-card .order-extra-name{font:600 10px/1.1 system-ui,sans-serif;white-space:nowrap;}
 #fire-menu.order-card button.order-extra:not([aria-disabled=true]):is(:hover,:focus-visible){border-color:#5b2413;background:#6b321a;color:#fff3d4;outline:0;}
 #fire-menu.order-card p{position:static;text-align:left;grid-column:1/-1;order:9;transform:none;display:block;width:auto;height:31px;margin:7px 0 0;padding:0;overflow:hidden;color:#4a3b20;font:600 11.5px/1.35 system-ui,sans-serif;text-align:left;white-space:pre-line;}
+/* Orders without odds or damage give that room to their name. */
+#fire-menu.order-card .order-face:not(:has(.order-odds,.order-damage)){grid-template-columns:minmax(0,1fr) auto;grid-template-areas:'name ap' 'note ap';}

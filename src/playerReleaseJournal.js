@@ -1,6 +1,10 @@
 // Curated newest-first journal. Add a stable ID for each player-facing PR.
 // Reuse the ID only for the same change; never copy raw commit messages.
 export const PLAYER_RELEASE_JOURNAL=Object.freeze([
+ {id:'they-go-round',kind:'new',text:'Quien viene sin pistola ya no corre hacia la vuestra: os rodea, espera en la esquina y os busca la espalda.'},
+ {id:'gangs-without-guns',kind:'improvement',text:'Los pandilleros vienen con navajas, bates, puños americanos o cuchillos que lanzan. La pipa la lleva el jefe.'},
+ {id:'iron-with-past',kind:'improvement',text:'Casi todos los hierros viejos arrastran un pasado, y hay muchas más historias. Encontrar uno limpio es rarísimo.'},
+ {id:'tidy-orders',kind:'improvement',text:'Las órdenes se leen de un vistazo, sin nombres partidos, y si un cuerpo no lleva nada te lo dicen claro.'},
  {id:'clear-turns',kind:'improvement',text:'El aviso de a quién le toca ya no tapa a nadie: sale arriba, pequeño, y se va enseguida.'},
  {id:'real-suppressors',kind:'new',text:'Silenciadores de verdad, con marca y modelo: cada uno encaja en sus calibres. Los revólveres seguirán despertando al barrio.'},
  {id:'someone-new',kind:'new',text:'Un cliente nuevo os llama desde una cabina. Se llama Ferran, paga justo y habla poco.'},
@@ -9,8 +13,4 @@ export const PLAYER_RELEASE_JOURNAL=Object.freeze([
  {id:'old-hands',kind:'new',text:'Los rivales con experiencia piden refuerzos a gritos y, si van heridos, se retiran y os esperan a la vuelta.'},
  {id:'cold-steel',kind:'new',text:'No todos los rivales llevan pistola: muchos matones y moteros van con navaja, bate, tubería o cadena, y tienen que llegar hasta vosotros.'},
  {id:'framing',kind:'new',text:'Quiroga os vende de quién era un arma con historia. Usadla, armad ruido y dejadla allí: si cuela, la policía se lo carga todo a su dueño.'},
- {id:'joaquim',kind:'new',text:'Nexo se llama ahora Joaquim. Mismo mostrador, misma trastienda y las mismas manos llenas de grasa.'},
- {id:'throwaway-lots',kind:'new',text:'La Chata y otros contactos venden a veces lotes de usar y tirar: dos o tres hierros cascados con su munición, a un solo precio.'},
- {id:'repair-jobs',kind:'new',text:'En el taller elegís qué hacerle a un arma: limpieza, mecánica, estética o completa. Veis cómo quedará antes de pagar.'},
- {id:'combat-order',kind:'improvement',text:'El orden de combate sale en columna, con quien actúa resaltado. Reparar un arma la limpia a la vista, y sin analizar también enseña su desgaste.'},
 ]);

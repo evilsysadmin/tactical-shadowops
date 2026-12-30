@@ -12,9 +12,9 @@ export function heldFrame(id){
  return ORDER.includes(name)?name:null;
 }
 // What a rival without a gun is holding, on a sheet of its own.
-const STEEL_ORDER=['navaja','cuchillo','machete','bate','tubo','cadena'];
+const STEEL_ORDER=['navaja','cuchillo','machete','bate','tubo','cadena','cuchillos','nudillos'];
 export function steelFrames(width,height){
- if(width!==HELD_CELL.w*3||height!==HELD_CELL.h*2)return null;
+ if(width!==HELD_CELL.w*3||height!==HELD_CELL.h*3)return null;
  return STEEL_ORDER.map((name,i)=>({name,x:i%3*HELD_CELL.w,y:Math.floor(i/3)*HELD_CELL.h,w:HELD_CELL.w,h:HELD_CELL.h}));
 }
 export function heldFrames(width,height){
@@ -25,7 +25,7 @@ export function heldFrames(width,height){
 // its owner is roused, so a drawn pistol is itself a warning.
 export function heldWeapon(guard){
  if(!(guard?.hp>0)||guard.surrendered||guard.mode==='subdued'||guard.mode==='down')return null;
- const steel=steelOf(guard),up=rousedRival(guard);if(steel)return up||steel.id!=='navaja'?{frame:steel.id,raised:up,steel:true}:null;
+ const steel=steelOf(guard),up=rousedRival(guard);if(steel)return up||!['navaja','nudillos','cuchillos'].includes(steel.id)?{frame:steel.id,raised:up,steel:true}:null;
  const model=enemyWeaponModel(guard),frame=model&&heldFrame(model.id);
  if(!frame)return null;
  const raised=rousedRival(guard);

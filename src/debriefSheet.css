@@ -110,3 +110,6 @@
  #report .report-night-story li{font-size:1.4rem;}
 }
 #report .report-night-photo canvas{display:block;width:100%;height:auto;}
+
+/* The folded corner never sits on the last result. */
+@media (min-width:900px){#report .report-objectives>li:last-child{padding-right:104px;}}

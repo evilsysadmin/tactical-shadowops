@@ -1,6 +1,6 @@
 import {traitEffects} from './weaponTraits.js';
 import {weaponDefinition} from './loadout.js';
-import {STEEL_REACH,steelOf} from './rivalSteel.js';
+import {steelOf,steelReach} from './rivalSteel.js';
 // Abstract RPG balance: preserve the baseline patrol's previous 20 HP hit.
 // Only actual carried models influence damage, never the guard's array index.
 // Legacy snapshots and unarmed/invalid fixtures retain the old behavior
@@ -25,7 +25,7 @@ export const ENEMY_DEFAULT_RANGE=5;
 // further out, worse and weaker with every tile (see shotModel.js).
 export const LONG_SHOT=4;
 export function enemyEffectiveRange(guard){
- if(steelOf(guard))return STEEL_REACH;
+ if(steelOf(guard))return steelReach(guard);
  const range=enemyWeaponModel(guard)?.range;
  return Number.isFinite(range)&&range>0?Math.max(.5,range+traitEffects(guard.weaponTraits??[]).range):ENEMY_DEFAULT_RANGE;
 }

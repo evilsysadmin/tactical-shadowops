@@ -30,11 +30,19 @@ export function shotFrame(shot,now,reduced=false){
  const tail=Math.max(0,progress-(reduced?.42:.78));
  return {age,head:progress,tail,tracerAlpha,flash:Math.max(0,1-age/.13),impact:age>=FLIGHT?Math.max(0,1-(age-FLIGHT)/.30):0,reduced};
 }
+// A knife on its way: a turning glint, no tracer.
+const THROWN=.22;
+function drawThrown(g,shot,S,t,reduced){
+ const x=(shot.from.x+(shot.to.x-shot.from.x)*t)*S,y=(shot.from.y+(shot.to.y-shot.from.y)*t)*S,turn=Math.atan2(shot.to.y-shot.from.y,shot.to.x-shot.from.x)+(reduced?0:t*Math.PI*4),c=Math.cos(turn)*8,s=Math.sin(turn)*8;
+ g.lineStyle(3,0x2c2f33,.95);g.beginPath();g.moveTo(x-c,y-s);g.lineTo(x,y);g.strokePath();g.lineStyle(3,0xf2f7fa,1);g.beginPath();g.moveTo(x,y);g.lineTo(x+c,y+s);g.strokePath();
+}
 export function drawCombatFx(g,shots,S,now,reduced=false){
  for(const shot of shots){
   // A blow has no flash and no tracer: the arc of the arm, and where it lands.
   if(shot.blow){
-   const age=now-shot.born,k=Math.max(0,1-age/.26);if(k<=0)continue;
+   const fly=shot.thrown?THROWN:0,age=now-shot.born-fly;
+   if(age<0){drawThrown(g,shot,S,reduced?.5:1+age/fly,reduced);continue;}
+   const k=Math.max(0,1-age/.26);if(k<=0)continue;
    const tx=shot.to.x*S,ty=shot.to.y*S,way=Math.atan2(shot.to.y-shot.from.y,shot.to.x-shot.from.x),r=S*.42;
    g.lineStyle(shot.blunt?5:2.5,shot.blunt?0xe2c79a:0xf2f7fa,.8*k);g.beginPath();g.arc(tx-Math.cos(way)*r,ty-Math.sin(way)*r,r,way-.95,way-.95+1.9*(reduced?1:Math.min(1,age/.12)),false);g.strokePath();
    if(shot.actualDamage>0){g.fillStyle(0xf0b88c,.5*k);g.fillCircle(tx,ty,4+(1-k)*7);}

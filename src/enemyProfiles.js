@@ -2,7 +2,7 @@ import {weaponDefinition} from './loadout.js';
 import {armorFor} from './armor.js';
 import {LOCAL_CHANCE,REGIONS,regionOf,withoutRegion} from './localGuns.js';
 import {rollRank} from './enemyRanks.js';
-import {steelFor} from './rivalSteel.js';
+import {mostlySteel,steelFor} from './rivalSteel.js';
 // Fictional RPG archetypes. Level describes the encounter profile, not
 // a player XP level. These attributes are metadata until wired to the engine.
 const archetypes=Object.freeze([
@@ -118,13 +118,14 @@ export function streetLieutenantArmed(index,seed=0){
 const streetCycle=['thug','gang-soldier','thug','lieutenant'];
 function streetLoadout(id,index,seed){
  const draw=streetDraw(seed,index,2);
- // Thugs carry whatever cheap old pistol they found; soldiers a revolver,
+ // Hardly anybody below the boss has one at all (rivalSteel.js); his right
+ // hand carries whatever old iron turned up: a pocket pistol, a revolver,
  // a surplus Tokarev or the crew's Škorpion. Nobody here can afford 9 × 19 mm; the
  // lieutenant's prize is iron too, but well kept.
  if(id==='thug'){
   return ['cobre-9','torque-38','beretta-81','cobre-9','beretta-950','baby-25','detective','mustang-380','fn1910','bersa-380','sw-36','mark-2'][draw%12];
  }
- if(id==='gang-soldier')return ['rata-9','torque-38','tt33','sw-10','cz52','webley'][draw%6];
+ if(id==='gang-soldier')return ['rata-9','torque-38','tt33','sw-10','cz52','webley','cobre-9','beretta-950','baby-25','detective','mustang-380','fn1910','bersa-380','sw-36','mark-2'][draw%15];
  if(streetLieutenantArmed(index,seed))return BOSS_PRIZES[streetDraw(seed,index,3)%BOSS_PRIZES.length];
  return ['rata-9','cobre-9','torque-38'][draw%3];
 }
@@ -183,7 +184,7 @@ function gunless(made,steel){
 export function createEnemyProfile(index,request={}){
  const region=regionOf(request.tier),named=region?{...request,tier:withoutRegion(request.tier)}:request;
  const budget=BUDGET.test(named.tier??''),options=budget?{...named,tier:named.tier.replace(BUDGET,'')}:named;
- const seed=options.seed??0,built=buildEnemyProfile(index,options),issued=built&&budget?underArmed(built,index,seed):built,armed=issued&&region&&seed?localArmed(issued,index,seed,region,budget):issued,steel=armed&&seed&&options.role!=='reinforcement'?steelFor(armed.profile.id,streetDraw(seed,index,60)):null,made=steel?gunless(armed,steel):armed;
+ const seed=options.seed??0,built=buildEnemyProfile(index,options),issued=built&&budget?underArmed(built,index,seed):built,armed=issued&&region&&seed?localArmed(issued,index,seed,region,budget):issued,steel=armed&&seed&&(options.role!=='reinforcement'||mostlySteel(armed.profile.id))?steelFor(armed.profile.id,streetDraw(seed,index,60)):null,made=steel?gunless(armed,steel):armed;
  return made&&seed?{...made,...(armorFor(made.profile.id)?{armor:armorFor(made.profile.id)}:{}),...rollRank((options.tier??'professional')==='professional'?{...made.profile,level:Math.max(3,made.profile.level)}:made.profile,salt=>['odd','debut'].includes(options.tier)&&!salt?0:streetDraw(seed,index,20+salt))}:made;
 }
 function buildEnemyProfile(index,{role='baseline',tier='professional',seed=0}={}){

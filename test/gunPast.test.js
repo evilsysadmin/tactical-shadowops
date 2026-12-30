@@ -10,7 +10,7 @@ const clients={Rook:{attempts:5,completed:5}};
 const storage=(extra={},mercenary={})=>{const m=new Map([[ECONOMY_KEY,JSON.stringify({version:1,starterWalletRepaired:true,balance:500,issued:4,settled:4,ownedWeapons:['kyonshang','ak47','tt33'],mercenary:{reputation:40,clients,...mercenary},...extra})]]);return {getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v)};};
 test('a past belongs to the number, street iron has more of it, and it never changes',()=>{
  const count=(model,min)=>{let n=0;for(let serial=1;serial<=1000;serial++){const p=gunPast({serial,model});assert.ok(p>=0&&p<=10&&Number.isInteger(p));assert.equal(p,gunPast({serial,model}));if(p>=min)n++;}return n;};
- assert.ok(count('tt33',5)>220);assert.ok(count('glock17',5)<170);assert.ok(count('tt33',1)<800);
+ assert.ok(count('tt33',5)>220);assert.ok(count('glock17',5)<170);assert.ok(count('tt33',1)>880,'a clean old iron is rare');assert.ok(count('tt33',1)<980,'but there are some');assert.ok(count('tt33',5)<460,'most of it is small stuff');assert.ok(count('glock17',1)<400);
  assert.equal(gunPast({serial:9,model:'tt33',edition:{sourceRun:1}}),0);assert.equal(gunPast(null),0);
  const clean=[...Array(99).keys()].slice(1).map(serial=>({serial,model:'tt33'})).find(g=>!gunPast(g));assert.equal(gunRecord(clean),0);assert.equal(gunRecord(clean,true),3);assert.equal(gunHot(clean),false);assert.equal(gunHot(clean,true),true);assert.ok(gunTale(clean));
 });

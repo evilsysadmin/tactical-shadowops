@@ -248,3 +248,4 @@ Record the authored artistic brief **before** requesting generation. Record the 
 - `public/art/enemies/held-steel.webp`: knife, kitchen knife, machete, bat, pipe and chain in rivals’ hands, one sheet of six drawn by hand in code. Nothing generated and no maker’s mark.
 - `public/art/clients/ferran-portrait.webp`: SDXL base 1.0 text to image, seed 11, 32 steps, CFG 6.5, cropped to the face. An invented person.
 - `public/art/loose-ends/photo-v1.webp`: SDXL base 1.0 text to image, seed 42, 32 steps, CFG 6.5; faded, framed and laid on a table in code. Invented people.
+- `public/art/depot/suppressor.webp`, `obsidian-9.webp`, `mask-22.webp`, `skorpion-can.webp`, `rotex-46.webp`, `pbs-1.webp`, `socom-556.webp`: side views drawn by `scripts/build-suppressor-art.py`. Nothing generated, no markings copied.

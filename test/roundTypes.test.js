@@ -6,7 +6,7 @@ import {weaponRange} from '../src/perks.js';
 const loaded=(quality)=>{
  const s=makeSim(MAP,{mode:'turns'}),a=s.state.agents[0],g=s.state.guards[0];
  Object.assign(a,{x:2.5,y:4.5});Object.assign(g,{x:5.5,y:4.5,hp:1000});
- const slot=a.loadout.slots[a.loadout.activeSlot];slot.magazineRounds=Array(slot.magazine).fill(quality);slot.reserveRounds={};
+const slot=a.loadout.slots[a.loadout.activeSlot];slot.magazineRounds=Array(slot.magazine).fill(quality);slot.reserveRounds={};
  s.state.reliableAmmo=true;s.state.combatRollSeed=11848;
  return {s,a,g};
 };
@@ -33,7 +33,7 @@ test('the top round decides: a mixed magazine changes as it empties',()=>{
 });
 test('a suppressor muffles any round; with subsonic rounds the shot is barely audible',()=>{
  const report=(quality,suppressor)=>{
-  const {s,a}=loaded(quality);if(suppressor)a.loadout.slots[a.loadout.activeSlot].accessory='suppressor';
+  const {s,a}=loaded(quality);a.loadout.slots[a.loadout.activeSlot].weapon='m1911';if(suppressor)a.loadout.slots[a.loadout.activeSlot].accessory='suppressor';
   assert.ok(s.attack(0));return s.state.noises.filter(n=>n.kind==='shot').at(-1).radius;
  };
  const open=report('standard',false),muffled=report('standard',true),quiet=report('subsonic',false),silent=report('subsonic',true);

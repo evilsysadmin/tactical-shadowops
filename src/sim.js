@@ -1,3 +1,4 @@
+import {isSuppressor} from './accessoryCatalog.js';
 import {companionRecoveryBonus} from './companionRecovery.js';
 import {createRescueTarget,rescueEscortPlan,followRescueTarget,rescueAtExit,validRescueSnapshot,rescueSpeedFactor,rescueTreatmentPlan} from './rescueTarget.js';
 import {containerMovePlan,consumableRemovalPlan} from './inventoryContainers.js';
@@ -433,7 +434,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   unhide(a);unhide(p);clearHold(p);p.target=null;blowCover(p,'disparo: el disfraz ya no sirve.');p.angle=Math.atan2(g.y-p.y,g.x-p.x);p.cooldown=.65;
   const weapon=activeWeapon(p.loadout),from={x:p.x,y:p.y},length=Math.max(.01,dist(p,g));let loudest=0;
   for(const side of [-1,1,-.6].slice(0,plan.rounds)){
-   const round=roundEffect(consumeRoundQuality(p.loadout.slots?.[p.loadout.activeSlot]),{suppressed:weapon.accessory==='suppressor'});spendRound(p.loadout);recordEquipmentUse(p,p.loadout.activeSlot);p.record.shots++;
+   const round=roundEffect(consumeRoundQuality(p.loadout.slots?.[p.loadout.activeSlot]),{suppressed:isSuppressor(weapon.accessory)});spendRound(p.loadout);recordEquipmentUse(p,p.loadout.activeSlot);p.record.shots++;
    // Around the target, never at it: these rounds are meant to keep heads down.
    const aim={x:g.x-(g.y-p.y)/length*side*.55,y:g.y+(g.x-p.x)/length*side*.55},impact=resolveShotImpact(geometry,from,aim,{hit:false,range:Math.hypot(aim.x-from.x,aim.y-from.y)+Math.max(w,h)});
    const shot={id:++state.shotCount,sourceIndex:plan.partner,targetIndex:-1,from,to:impact.point,impact:impact.kind,actualDamage:0,downed:false,hostile:false,weaponCategory:weapon.category,time:state.time,cover:'none',damage:0,reaction:false};
@@ -960,7 +961,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   g.dead=true;g.finished=true;const name=g.profile?.name??'rival';
   if(turnMode){state.turn.stage='action';state.turn.remaining=.3;}
   if(plan.with==='blade'){emitNoise(a,NOISE.takedown*takedownNoiseFactor(a.skills),'takedown',g);notify(a.name+' remata al '+name.toLowerCase()+'.');return true;}
-  const weapon=activeWeapon(a.loadout),round=roundEffect(consumeRoundQuality(a.loadout.slots?.[a.loadout.activeSlot]),{suppressed:weapon.accessory==='suppressor'}),noise=(weapon.noiseScale??1)*round.noise;
+  const weapon=activeWeapon(a.loadout),round=roundEffect(consumeRoundQuality(a.loadout.slots?.[a.loadout.activeSlot]),{suppressed:isSuppressor(weapon.accessory)}),noise=(weapon.noiseScale??1)*round.noise;
   spendRound(a.loadout);recordEquipmentUse(a,a.loadout.activeSlot);blowCover(a,'disparo: el disfraz ya no sirve.');a.cooldown=.65;a.record.shots++;
   const shot={id:++state.shotCount,sourceIndex:index,targetIndex:plan.guard,from:{x:a.x,y:a.y},to:{x:g.x,y:g.y},impact:'surface',actualDamage:0,downed:false,hostile:false,weaponCategory:weapon.category,time:state.time,cover:'none',damage:0,reaction:false};
   state.shots.push(shot);state.playerShots++;state.compromised=true;emitNoise(shot.from,shotNoise(shot)*noise,'shot',g);if(noise>=.6)ringPolice('Los disparos se oyen en la calle');
@@ -1439,7 +1440,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   const plan=previewCameraShot(index,id);if(!plan?.ok)return false;
   const a=state.agents[index],camera=state.security.sensors.find(s=>s.id===id),weapon=activeWeapon(a.loadout);
   if(!spend(a,plan.ap))return false;
-  const round=roundEffect(consumeRoundQuality(a.loadout.slots?.[a.loadout.activeSlot]),{suppressed:weapon.accessory==='suppressor'});spendRound(a.loadout);recordEquipmentUse(a,a.loadout.activeSlot);
+  const round=roundEffect(consumeRoundQuality(a.loadout.slots?.[a.loadout.activeSlot]),{suppressed:isSuppressor(weapon.accessory)});spendRound(a.loadout);recordEquipmentUse(a,a.loadout.activeSlot);
   unhide(a);blowCover(a,'disparo: el disfraz ya no sirve.');clearHold(a);a.route=[];a.waypoints=[];a.target=null;
   a.angle=Math.atan2(camera.y-a.y,camera.x-a.x);a.cooldown=.65;a.record.shots++;
   camera.active=false;camera.alerted=false;camera.jamRounds=0;camera.destroyed=true;
@@ -1731,7 +1732,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
  function fire(source,target,hostile,reaction=false,spec=null,aimed=null,volleyRound=0){
   if(hostile&&steelOf(source))return swing(source,target);
   if(!hostile&&(weaponJammed(source.loadout)||source.loadout.magazine<=0))return false;
-  const chambered=hostile?null:chamberRound(source),round=roundEffect(chambered?.quality,{suppressed:!hostile&&activeWeapon(source.loadout).accessory==='suppressor'});
+  const chambered=hostile?null:chamberRound(source),round=roundEffect(chambered?.quality,{suppressed:!hostile&&isSuppressor(activeWeapon(source.loadout).accessory)});
   if(chambered?.jammed){if(reaction)notify(source.name+': ¡arma encasquillada! Recarga para despejarla.');return false;}
   if(!hostile&&!spendRound(source.loadout))return false;
   if(!hostile)recordEquipmentUse(source,source.loadout.activeSlot);

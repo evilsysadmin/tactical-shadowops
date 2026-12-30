@@ -1,3 +1,4 @@
+import {weaponDefinition} from '../src/loadout.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {makeSim,MAP} from '../src/sim.js';
@@ -44,8 +45,8 @@ test('low furniture muffles noise half as much as a wall',()=>{
 
 
 test('loud shots carry across substantially more of the game map while suppressed shots stay local',()=>{
- const s=makeSim(MAP,{mode:'turns'}),weapon=activeWeapon(s.state.agents[0].loadout);
- const suppressed=effectiveAccessoryStats(weapon,'suppressor');
+ const s=makeSim(MAP,{mode:'turns'}),weapon=weaponDefinition('mp5');
+ const suppressed=effectiveAccessoryStats(weapon,'obsidian-9');
  for(const category of ['pistols','smgs']){
   const radius=shotNoise({weaponCategory:category,hostile:false});
   assert.ok(radius>=16);assert.ok(radius*suppressed.noiseScale<=4.5);

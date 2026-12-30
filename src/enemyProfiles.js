@@ -66,7 +66,7 @@ export const BUDGET_CONDITION=Object.freeze({min:22,max:55});
 export const BOSS_PRIZES=Object.freeze(['beretta-81','tt33','makarov']);
 export const ENEMY_STARTING_ROUNDS=12;
 const weapons=['sidearm','glock17','sidearm','mp5'];
-const accessories=['optic','extended-mag','suppressor'];
+const accessories=['optic','extended-mag','obsidian-9'];
 // Arbitrary fictional RPG condition values, stable across reload/undo.
 // Keep condition separate from the public loot projection.
 export function enemyEquipmentCondition(index){

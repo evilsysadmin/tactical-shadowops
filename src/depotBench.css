@@ -163,3 +163,4 @@
 /* A worn gun hits for less: the designed figure, struck out, then the real one. */
 .worn-damage{opacity:.55;font-size:.68em;text-decoration-thickness:2px;text-decoration-color:#c2371f;}
 @media(min-width:900px) and (max-width:1320px){#squad-stock .depot-bench-damage{gap:5px;}#squad-stock .depot-bench-damage b{font-size:1.45rem;}#squad-stock .depot-bench-card small.depot-bench-wear{font-size:.6rem;}}
+.depot-supply-tag:is([data-supply-item=suppressor],[data-supply-item=obsidian-9],[data-supply-item=mask-22],[data-supply-item=skorpion-can],[data-supply-item=rotex-46],[data-supply-item=pbs-1],[data-supply-item=socom-556]) .depot-supply-picture{filter:brightness(2) contrast(.95) drop-shadow(0 2px 2px #000a);}

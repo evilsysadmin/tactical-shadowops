@@ -61,7 +61,7 @@ test('a clean night cools a town about twice as fast as merely staying away',()=
 });
 test('heat reads from nought to ten',()=>{assert.deepEqual([0,1,10,11,79,95,100].map(heatLevel),[0,1,1,2,8,10,10]);});
 test('the police only come to a hot home, once a night, and never while away',()=>{
- let hot=0;for(let run=1;run<80;run++){assert.equal(raidDue(readEconomy(wanted(run,79))),false);if(raidDue(readEconomy(wanted(run,100))))hot++;}
+ let hot=0;for(let run=1;run<80;run++){assert.equal(raidDue(readEconomy(wanted(run,70))),false);if(raidDue(readEconomy(wanted(run,100))))hot++;}
  assert.ok(hot>35&&hot<75,String(hot));
  const run=[...Array(80).keys()].slice(1).find(r=>raidDue(readEconomy(wanted(r,100)))),w=readEconomy(wanted(run,100));
  assert.equal(raidDue({...w,away:{city:'Valencia'}}),false);assert.equal(raidDue({...w,issued:run+1}),false);

@@ -25,7 +25,7 @@ import {travelPasses,MAX_BAGS,awayFrom,normalizeAway,packBags,travelQuote,unpack
 import {contactIn,contactPrice} from './cityContacts.js';
 import {MONTH,normalizeRentPaid,payRent,lightsOut} from './upkeep.js';
 import {gunHot,gunRecord,gunTale} from './gunPast.js';
-import {CHECK_PRICE,TIP_PRICE,LAWYER,RAID_FLED,RAID_PAID,raidDue,raidLeaves,raidPrice,WANTED_AT,TRACED_HEAT,TRACED_REPUTATION,HEAT_MOST,crossing,heatGain,homewardAfter} from './heat.js';
+import {copAnswers,CHECK_PRICE,TIP_PRICE,LAWYER,RAID_FLED,RAID_PAID,raidDue,raidLeaves,raidPrice,WANTED_AT,TRACED_HEAT,TRACED_REPUTATION,HEAT_MOST,crossing,heatGain,homewardAfter} from './heat.js';
 import {SIDE_JOBS,normalizeMercenary,bindSideJob,settleSideJob} from './mercenarySideJobs.js';
 import {normalizeGadgetStock,tradeJammers,reserveJammers,normalizeJammerDeployment,recoverJammers} from './gadgetStock.js';
 import {planIdentification} from './equipmentIdentification.js';
@@ -689,7 +689,7 @@ export function tradeJammerStock(storage,quantity=1,selling=false){
  // Contacts other than Nexo: one persisted write per deal, at the quoted price.
 // The policeman types a number in, or lends his copy of the file for one night.
 const deskReject=(record,reason)=>({accepted:false,reason,record});
-const atDesk=(record,broker)=>brokerById(broker)?.desk!==true||!brokerKnown(record,broker)?'unknown-broker':!brokerHere(record,broker)?'elsewhere':record.issued>record.settled?'deployed':null;
+const atDesk=(record,broker)=>brokerById(broker)?.desk!==true||!brokerKnown(record,broker)?'unknown-broker':!brokerHere(record,broker)?'elsewhere':record.issued>record.settled?'deployed':copAnswers(record)?null:'hush';
 function checkGun(record,broker,serial,expected){
  const no=atDesk(record,broker),gun=(record.weaponInstances?.items??[]).find(i=>i.serial===serial),checked=record.mercenary?.checked??[];
  if(no)return deskReject(record,no);if(!gun||checked.includes(serial))return deskReject(record,'refused');if(expected!==CHECK_PRICE)return deskReject(record,'stale');if(record.balance<CHECK_PRICE)return deskReject(record,'funds');

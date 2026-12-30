@@ -6,7 +6,8 @@ import {HOME_ZONE,ZONES,cityPhoto,localTime,travelQuote} from './travel.js';
 import {bossGunWord} from './bossGun.js';
 import {BROKERS,HOME_CITY,brokerCities,brokerHere,brokerOrder,brokerById,brokerWord,brokerOffers,brokerSaleRows} from './brokers.js';
 import {openHeists} from './heist.js';
-import {copDesk} from './copDesk.js';
+import {copDesk,copSilent} from './copDesk.js';
+import {copAnswers} from './heat.js';
 import {magazineKind} from './magazines.js';
 import {bladeStats} from './blades.js';
 import {armorGear} from './squadArmor.js';
@@ -16,7 +17,7 @@ import {rackVisualIdentity,mountRackDisplayArt} from './rackWeaponArt.js';
 import {pageCounter} from './counterPages.js';
 import {pictureWithRetry} from './artRetry.js';
 const SUPPLY_ART=Object.freeze({suppressor:'suppressor',optic:'optic','extended-mag':'magazine'});
-const REPLIES=Object.freeze({funds:'No os llega.','sold-out':'Eso ya no está.',stale:'El precio ha cambiado. Míralo otra vez.',deployed:'Volved cuando terminéis la operación en curso.','minimum-kit':'No os compro la última arma.',refused:'Eso no lo compro.','armor-full':'No os cabe otro chaleco en el almacén.','no-order':'Ese encargo ya no está en pie.',storage:'No se ha podido guardar. No se ha cerrado el trato.'});
+const REPLIES=Object.freeze({hush:'No lo coge.',funds:'No os llega.','sold-out':'Eso ya no está.',stale:'El precio ha cambiado. Míralo otra vez.',deployed:'Volved cuando terminéis la operación en curso.','minimum-kit':'No os compro la última arma.',refused:'Eso no lo compro.','armor-full':'No os cabe otro chaleco en el almacén.','no-order':'Ese encargo ya no está en pie.',storage:'No se ha podido guardar. No se ha cerrado el trato.'});
 const DESK_SAYS=Object.freeze({'check-gun':'«Esto no me lo habéis preguntado.»','police-file':'«Mañana quiero la carpeta de vuelta.»'});
 const root=()=>(import.meta.env?.BASE_URL||'/')+'art/brokers/';
 // The other contacts of the market. Nexo keeps its own counter; the tab strip
@@ -52,7 +53,7 @@ export function createBrokerMarket({nexo,getWallet,getChoices,trade,onChange,ope
  function pieceArt({model,condition,serial,magazine,accessory,armor,blade,find,lot}){
   if(model){
    const identity=rackVisualIdentity(model),art=make('span','broker-weapon');art.dataset.family=identity.family;art.setAttribute('aria-hidden','true');
-   mountRackDisplayArt(art,identity,serial,0,condition);return art;
+   mountRackDisplayArt(art,identity,undefined,0,condition,serial);return art;
   }
   const url=magazine?'/art/gear/mag-'+magazineKind(magazine)+'.webp':accessory&&SUPPLY_ART[accessory]?'/art/depot/'+SUPPLY_ART[accessory]+'.webp':armor?'/art/gear/'+armor+'.webp':blade||find?'/art/gear/'+(blade??find)+'.webp':lot?'/art/depot/'+(lot.endsWith('-surplus')?'ammo-box':'ammo-can')+'.webp':null;
   if(!url)return null;const img=make('img');img.alt='';return pictureWithRetry(img,url,()=>img.remove());
@@ -103,6 +104,9 @@ export function createBrokerMarket({nexo,getWallet,getChoices,trade,onChange,ope
    // Halfway through preparing a job nobody leaves town.
    if(!canTravel())far.querySelector('button').remove();
    body.replaceChildren(intro,far);counters=[];return;
+  }
+  if(broker.desk&&!copAnswers(wallet)){
+   intro.dataset.order='false';intro.querySelector('.broker-greet').textContent='El teléfono suena. Y suena.';intro.querySelector('.broker-trust').remove();body.replaceChildren(intro,copSilent(make));counters=[];return;
   }
   if(broker.desk){
    const desk=copDesk({wallet,make,button,pieceArt,pages:pages.sells,check:g=>deal('check-gun',g.serial,g.price,''),file:price=>deal('police-file',null,price,'')});

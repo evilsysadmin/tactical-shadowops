@@ -59,8 +59,8 @@ export function crossing(home,guns,craft=50){
  return {risk,caught,hot,fine:caught?CLEAN_FINE*home.watch+hot*LAWYER:0};
 }
 // Knocking at home. The night decides, once, so opening the page again changes nothing.
-export const RAID_AT=80,RAID_TAKES=3;
-export const raidChance=heat=>heat>=RAID_AT?Math.min(80,30+Math.round((heat-RAID_AT)*2)):0;
+export const RAID_AT=71,RAID_TAKES=3;
+export const raidChance=heat=>heat>=RAID_AT?Math.min(80,20+Math.round((heat-RAID_AT)*2)):0;
 export function raidDue(record){
  const state=record?.mercenary,run=record?.settled;if(!state||record.away||state.active||state.homeward||!(run>0)||record.issued!==run||state.raided===run)return false;
  const heat=normalizeHeat(state.heat)[HOME.city]??0;return draw({city:'redada',run})<raidChance(heat);
@@ -70,6 +70,8 @@ export const RAID_PAID=45,RAID_FLED=40;
 // What stays on the rack is what they carry off: never what is being worn.
 export const raidLeaves=(record,worn)=>(record?.weaponInstances?.items??[]).filter(i=>!worn.has(i.serial)).sort((a,b)=>b.condition-a.condition||a.serial-b.serial).slice(0,RAID_TAKES);
 // What the crooked policeman charges, and what his copy of the file says.
+// Once they are coming for the crew he does not pick up the phone.
+export const HUSH_AT=81,copAnswers=record=>(normalizeHeat(record?.mercenary?.heat)[HOME.city]??0)<HUSH_AT;
 export const CHECK_PRICE=35,TIP_PRICE=60;
 export function policeFile(record){
  const heat=normalizeHeat(record?.mercenary?.heat)[HOME.city]??0,traced=new Set(record?.mercenary?.traced??[]);

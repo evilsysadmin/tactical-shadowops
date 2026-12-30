@@ -41,3 +41,7 @@ test('the police say in public only what a press office would',()=>{
  }
  assert.match(pressStory(night({shots:3,neutralized:2})).note.text,/^Los Mossos d'Esquadra investigan .*Hay dos heridos, todos fuera/);
 });
+test('a paper from before the day was printed gets one, and keeps it',()=>{
+ const m=new Map(),store={getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v)},old={version:1,run:3,scenario:'docks-v1',job:null,success:true};m.set('tactical-shadowops.last-night.v1',JSON.stringify(old));m.set('tactical-shadowops.press.v1',JSON.stringify([old]));
+ const [paper]=readEditions(store,3);assert.match(paper.at,/^\d{4}-\d\d-\d\d$/);assert.equal(JSON.parse(m.get('tactical-shadowops.press.v1'))[0].at,paper.at);
+});

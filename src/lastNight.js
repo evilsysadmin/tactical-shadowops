@@ -26,11 +26,15 @@ export function keepLastNight(store,night){try{if(night){store?.setItem(LAST_NIG
 export const PRESS_KEY='tactical-shadowops.press.v1';
 export const MOST_EDITIONS=24;
 const edition=v=>v?.version===1&&Number.isSafeInteger(v.run)&&v.run>0&&typeof v.scenario==='string';
+// Papers from before the day was printed get the day they are first opened.
+const dated=v=>DAY.test(v?.at??'')?v:{...v,at:today()};
 function filed(store){try{const v=JSON.parse(store?.getItem(PRESS_KEY)??'[]');return Array.isArray(v)?v.filter(edition).slice(0,MOST_EDITIONS):[];}catch{return [];}}
 function fileEdition(store,night){store?.setItem(PRESS_KEY,JSON.stringify([night,...filed(store).filter(v=>v.run<night.run)].slice(0,MOST_EDITIONS)));}
 export function readEditions(store,settled){
- const last=readLastNight(store,settled),list=filed(store).filter(v=>v.run<=settled);
- return last&&!list.some(v=>v.run===last.run)?[last,...list]:list;
+ const last=readLastNight(store,settled);
+ try{const kept=filed(store);if(kept.some(v=>!DAY.test(v.at??'')))store.setItem(PRESS_KEY,JSON.stringify(kept.map(dated)));if(last&&!DAY.test(last.at??''))store.setItem(LAST_NIGHT_KEY,JSON.stringify(dated(last)));}catch{/* undated papers are still papers */}
+ const list=filed(store).filter(v=>v.run<=settled);
+ return last&&!list.some(v=>v.run===last.run)?[last,...list].map(dated):list.map(dated);
 }
 // The paper is thrown away once read; what the street saw is not.
 export function foldPaper(store,settled){const night=readLastNight(store,settled);return night?keepLastNight(store,{...night,read:true}):false;}

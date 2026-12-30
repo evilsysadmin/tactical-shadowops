@@ -23,9 +23,12 @@ test('nothing is known of a gun until the policeman is paid, once',()=>{
  assert.equal(brokerKnown(readEconomy(storage({},{clients:{Rook:{attempts:2,completed:2}}})),'quiroga'),false);
 });
 test('the file is lent for one night and says what the police have',()=>{
- const s=storage({},{heat:{Barcelona:90},traced:[1]});assert.equal(tradeWithBroker(s,'police-file','quiroga',null,TIP_PRICE).accepted,true);const w=readEconomy(s);assert.equal(w.mercenary.tip,4);assert.equal(tradeWithBroker(s,'police-file','quiroga',null,TIP_PRICE).accepted,false);
- const f=policeFile(w);assert.equal(f.level,9);assert.ok(f.raid>0);assert.equal(f.cases.length,1);assert.ok(f.quiet>1);
+ const s=storage({},{heat:{Barcelona:78},traced:[1]});assert.equal(tradeWithBroker(s,'police-file','quiroga',null,TIP_PRICE).accepted,true);const w=readEconomy(s);assert.equal(w.mercenary.tip,4);assert.equal(tradeWithBroker(s,'police-file','quiroga',null,TIP_PRICE).accepted,false);
+ const f=policeFile(w);assert.equal(f.level,8);assert.ok(f.raid>0);assert.equal(f.cases.length,1);assert.ok(f.quiet>1);
  assert.equal(readEconomy(storage({issued:5,settled:5},{tip:4})).mercenary.tip,undefined);
+});
+test('with the police coming for the crew he does not answer',()=>{
+ const s=storage({},{heat:{Barcelona:81}});assert.equal(tradeWithBroker(s,'police-file','quiroga',null,TIP_PRICE).reason,'hush');assert.equal(tradeWithBroker(s,'check-gun','quiroga',1,CHECK_PRICE).reason,'hush');assert.equal(readEconomy(s).balance,500);
 });
 test('a gun with a past weighs at the border as much as one that left its cases',()=>{
  const dirty={model:'tt33',traced:false,hot:true},clean={model:'tt33',traced:false,hot:false};let seen=0;

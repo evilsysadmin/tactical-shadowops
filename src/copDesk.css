@@ -1,6 +1,6 @@
 .cop-stamp{position:absolute;right:-2px;top:4px;padding:3px 7px;border:3px solid #7fb487;border-radius:3px;background:#0c140ccc;color:#a8dcae;font:400 1.15rem/1 'Depot Stencil',Impact,sans-serif;transform:rotate(-9deg);pointer-events:none;}
 .cop-stamp[data-hot=true]{border-color:#d3452d;color:#ff8d73;background:#1a0906d9;}
-#broker-market .cop-desk .broker-piece{position:relative;}
+#broker-market .cop-desk .broker-piece{position:relative;}#broker-market .cop-desk .broker-row{align-content:start;}
 #broker-market .cop-desk .cop-tale{margin:3px 0 0;color:#e2d6b8;font:italic .84rem/1.25 Georgia,serif;}
 .cop-file{position:relative;flex:1;min-height:0;box-sizing:border-box;padding:34px 24px 18px;background:repeating-linear-gradient(#0000 0 27px,#6f8aa52b 27px 28px),linear-gradient(168deg,#e8e0c8,#cfc4a2);color:#241c10;box-shadow:0 10px 24px #000b;transform:rotate(.5deg);}
 .cop-file[data-open=false]{background:linear-gradient(170deg,#c0a067,#95763f);}
@@ -12,3 +12,11 @@
 #broker-market .cop-file .cop-closed{font:italic 1.08rem/1.4 Georgia,serif;}
 #broker-market .cop-file .cop-buy{display:flex;justify-content:space-between;gap:16px;width:100%;min-height:46px;margin-top:14px;padding:10px 16px;border:0;border-radius:3px;background:#33220f;color:#ffe6b4;font-size:1rem;cursor:pointer;}
 #broker-market .cop-file .cop-buy:is(:hover,:focus-visible){background:#5a3c1a;outline:2px solid #2b1c0a;}
+.cop-silent{display:flex;align-items:center;justify-content:center;gap:44px;min-height:260px;padding:20px;background:radial-gradient(60% 80% at 32% 45%,#1c3a4a,#0a1116 80%);border-radius:3px;}
+.cop-phone{display:grid;align-content:start;justify-items:center;gap:8px;flex:none;box-sizing:border-box;width:170px;height:300px;padding:54px 14px 20px;border:9px solid #15181a;border-radius:26px;background:linear-gradient(#0e2330,#07121a);color:#dcebf2;box-shadow:0 0 0 2px #39444a,0 20px 50px #000c,0 0 60px #3d9ac033;}
+.cop-phone small{color:#8fb0be;font-size:.85rem;}.cop-phone strong{font:400 3.4rem/1 'Depot Stencil',Impact,sans-serif;}
+.cop-phone i{width:54px;height:54px;margin-top:46px;border-radius:50%;background:#c8321f;box-shadow:0 0 0 7px #c8321f33;}
+.cop-silent h4{margin:0 0 10px;color:#f1e4c9;font:400 1.8rem/1.1 'Depot Stencil',Impact,sans-serif;}.cop-silent>div:last-child{max-width:360px;}.cop-silent p{margin:0 0 12px;color:#a9bcc4;}
+.cop-silent blockquote{margin:0;padding:14px 18px;border-radius:4px 16px 16px 16px;background:#21404f;color:#eef6f9;font:italic 1.12rem/1.45 Georgia,serif;}
+@media(prefers-reduced-motion:no-preference){.cop-phone strong{animation:cop-ring 1.3s ease-in-out infinite;}}@keyframes cop-ring{50%{opacity:.45;}}
+@media(max-width:720px){.cop-silent{flex-direction:column;gap:20px;}}

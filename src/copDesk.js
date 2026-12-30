@@ -1,9 +1,14 @@
-import {CHECK_PRICE,TIP_PRICE,RAID_AT,policeFile} from './heat.js';
+import {CHECK_PRICE,TIP_PRICE,RAID_AT,heatLevel,policeFile} from './heat.js';
 import {knownRecord} from './economy.js';
 import {HOT_RECORD} from './gunPast.js';
 import {isWeaponIdentified} from './weaponInstances.js';
 import {weaponDefinition} from './loadout.js';
 import './copDesk.css';
+// With the whole station after the crew, he has never heard of them.
+export function copSilent(make){
+ const view=make('section','cop-silent'),phone=make('div','cop-phone');phone.setAttribute('aria-hidden','true');phone.append(make('small','','Llamando'),make('strong','','Q.'),make('i'));
+ const words=make('div');words.append(make('h4','','No lo coge'),make('p','','Un mensaje, diez minutos después, desde otro número:'),make('blockquote','','«No me llaméis. Tengo vuestra foto encima de la mesa. Cuando se enfríe, hablamos.»'));view.append(phone,words);return view;
+}
 // A back table in a bar: the crew's guns on one side, his folder on the other.
 export function copDesk({wallet,make,button,pieceArt,pages,check,file}){
  const view=make('div','broker-columns cop-desk'),guns=make('section'),head=make('header','broker-side'),nav=make('nav','broker-pages'),list=make('ul','broker-list');
@@ -24,7 +29,7 @@ export function copDesk({wallet,make,button,pieceArt,pages,check,file}){
  if(bought){
   const f=policeFile(wallet),line=(label,text)=>{const p=make('p');p.append(make('b','',label),make('span','',text));return p;};
   folder.append(line('Interés',f.level?f.level+' de 10':'Ninguno. Nadie pregunta por vosotros.'),
-   line('Entrada',f.raid?'Orden firmada. '+f.raid+' % de que vengan cada noche que volváis así.':f.heat?'Sin orden. El juez la firma a partir de '+RAID_AT/10+'.':'Sin motivo.'),
+   line('Entrada',f.raid?'Orden firmada. '+f.raid+' % de que vengan cada noche que volváis así.':f.heat?'Sin orden. El juez la firma a partir de '+heatLevel(RAID_AT)+'.':'Sin motivo.'),
    line('Casquillos',f.cases.length?f.cases.slice(0,3).map(name).join(', ')+(f.cases.length>3?' y '+(f.cases.length-3)+' más':''):'Nada que casar.'),
    line('Se enfría',f.quiet?f.quiet===1?'Con una noche en silencio.':'Con '+f.quiet+' noches en silencio.':'Ya está fría.'));
  }else{const b=button('',()=>file(TIP_PRICE));b.className='cop-buy';b.disabled=wallet.issued>wallet.settled||!wallet.settled;b.append(make('span','','Abrir la carpeta'),make('strong','',TIP_PRICE+' €'));folder.append(make('p','cop-closed','«Lo que tenemos de vosotros. Os dejo mirarlo hasta que me acabe el café.»'),b);}

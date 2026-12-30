@@ -110,3 +110,5 @@
 
 .nexo-bench[data-sides="1"]{grid-template-columns:minmax(0,1fr);}
 .nexo-bench .broker-row button{white-space:nowrap;gap:6px;padding-inline:20px 8px;}.nexo-bench .broker-row button span{font-size:.8rem;}
+@media(min-width:901px){#broker-market .broker-intro[data-order=true] .broker-door{grid-column:1/-1;min-height:0;padding:6px 12px;display:flex;align-items:baseline;gap:10px}}
+@media(min-width:901px) and (max-height:760px){#broker-market .broker-intro[data-order=true] .broker-face{height:104px}#broker-market .broker-intro[data-order=true]{gap:9px 12px}}

@@ -56,7 +56,7 @@ export const SIDE_JOBS=Object.freeze([
  // are asked to be heard. Neither is offered to anybody else.
  {id:'rook-gentle-papers',scenario:'warehouse-v1',client:'Rook',title:'Guante blanco',brief:'Unos papeles con mi firma, en un almacén que no es mío. Recuperad el expediente y que mañana nadie sepa que ha faltado.',minReputation:0,pay:280,tier:'street',gentle:true,requiresClean:true},
  {id:'iris-gentle-suite',scenario:'hotel-v1',client:'Iris',title:'No molestar',brief:'En la suite duerme gente que no ha hecho nada. Recuperad el expediente sin que nadie se despierte.',minReputation:12,pay:560,gentle:true,requiresClean:true},
- {id:'rook-message-docks',scenario:'docks-v1',client:'Rook',title:'Alto y claro',brief:'En el muelle se ríen de mí. Traed el manifiesto de Capitanía y que el que quede en pie lo cuente.',minReputation:8,pay:460,tier:'street',message:true,requiresNeutralized:3,requiresHeadshots:2},
+ {id:'rook-message-docks',scenario:'docks-v1',client:'Rook',title:'Alto y claro',brief:'En el muelle se ríen de mí. Traed el manifiesto de Capitanía y que el que quede en pie lo cuente.',minReputation:8,pay:390,tier:'street',message:true,requiresNeutralized:3,requiresHeadshots:2},
  {id:'mantis-message-mall',scenario:'mall-v1',client:'Mantis',title:'Acuse de recibo',brief:'El cliente desea que cierto grupo entienda su posición. Recuperad el expediente de Joyería. El mensaje es lo demás.',minReputation:18,pay:880,message:true,requiresNeutralized:3,requiresHeadshots:2},
  // Combat zones: sent openly as enforcers. Loud by definition, so they never
  // count against the company's name.

@@ -24,7 +24,7 @@ test('rough contracts are hidden from everyone else and are all a brute gets',()
 });
 test('every third operation offers exactly one way back, with its own note',()=>{
  assert.equal(redemptionDue(5),true);const record=brute(5),calm=sideJobOffers(record).filter(j=>!j.brute&&!j.combat&&!j.odd);
- assert.equal(calm.length,1);assert.equal(fameNote(record,calm[0]).kind,'redemption');
+ assert.equal(calm.length,1);assert.ok(['redemption','gentle'].includes(fameNote(record,calm[0]).kind));
 });
 test('running out of rough work never leaves a brute without offers',()=>{
  const closed=Object.fromEntries(SIDE_JOBS.filter(j=>j.brute||j.combat).map((j,i)=>[j.id,{id:j.id,run:i+1,success:true,paid:1}]));

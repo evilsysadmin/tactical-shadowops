@@ -392,7 +392,7 @@ function publishOperativePortrait(i,kind){
 }
 function refreshReportPortraits(){
  if(!el('report').hidden)for(const [seat,agent] of sim.state.agents.entries()){
-  const target=el('report-portrait-'+seat);if(target)renderReportPortrait(target,agent);
+  for(const target of [el('report-portrait-'+seat),document.querySelector('.report-night-photo[data-seat="'+seat+'"]')])if(target)renderReportPortrait(target,agent);
  }
 }
 function portraitCopy(agent,size=112){

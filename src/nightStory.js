@@ -44,7 +44,7 @@ export function renderNightBack(details,{state,report,nameOf,portrait}){
  const doc=details.ownerDocument,make=(tag,cls,text)=>{const n=doc.createElement(tag);if(cls)n.className=cls;if(text)n.textContent=text;return n;};
  let back=doc.getElementById('report-night');if(!back){back=make('div','report-night');back.id='report-night';details.querySelector('summary').after(back);}
  const story=make('ul','report-night-story'),crew=make('ul','report-night-crew');story.append(...nightStory(report).map(line=>make('li','',line)));
- crew.append(...state.agents.map((a,i)=>{const li=make('li'),photo=make('span','report-portrait'),copy=make('div');photo.setAttribute('aria-hidden','true');portrait(photo,a);copy.append(make('strong','',nameOf(a)),make('p','',operativeStory(a,i,state,report,nameOf)));li.append(photo,copy);return li;}));
+ crew.append(...state.agents.map((a,i)=>{const li=make('li'),photo=make('span','report-night-photo'),copy=make('div');photo.setAttribute('aria-hidden','true');photo.dataset.seat=String(i);portrait(photo,a);copy.append(make('strong','',nameOf(a)),make('p','',operativeStory(a,i,state,report,nameOf)));li.append(photo,copy);return li;}));
  back.replaceChildren(story,crew);
  const corner=details.querySelector('summary'),label=()=>{corner.textContent=details.open?'Volver':'Cómo fue';};details.ontoggle=label;label();
 }

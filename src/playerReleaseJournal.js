@@ -1,6 +1,7 @@
 // Curated newest-first journal. Add a stable ID for each player-facing PR.
 // Reuse the ID only for the same change; never copy raw commit messages.
 export const PLAYER_RELEASE_JOURNAL=Object.freeze([
+ {id:'aim-on-field',kind:'improvement',text:'El disparo localizado se elige sobre el propio rival, en el mapa: apunta a una parte del cuerpo y dispara, sin otra ventana.'},
  {id:'encores',kind:'new',text:'Los clientes se acuerdan de vuestra última noche: si los sorprendéis, tienen otro encargo del mismo estilo.'},
  {id:'old-hands',kind:'new',text:'Los rivales con experiencia piden refuerzos a gritos y, si van heridos, se retiran y os esperan a la vuelta.'},
  {id:'cold-steel',kind:'new',text:'No todos los rivales llevan pistola: muchos matones y moteros van con navaja, bate, tubería o cadena, y tienen que llegar hasta vosotros.'},
@@ -12,5 +13,4 @@ export const PLAYER_RELEASE_JOURNAL=Object.freeze([
  {id:'wounds-that-stay',kind:'new',text:'Las heridas dejan huella: un brazo tocado apunta peor, una pierna te frena y un crítico al pecho sangra. Los rivales también hacen críticos.'},
  {id:'false-papers',kind:'new',text:'Pasaportes falsos: La Chata y Grillo los venden. Elegís quiénes sois antes de cruzar una frontera, y cada cruce los quema un poco.'},
  {id:'dead-or-wounded',kind:'new',text:'Heridos y muertos ya no son lo mismo: los muertos disparan el calor. Quien quiera puede rematar. Encargos nuevos y mejor contados.'},
- {id:'nexo-counter',kind:'improvement',text:'Joaquim atiende en el mismo mostrador que los demás contactos, y en la trastienda arregla y analiza vuestras armas.'},
 ]);

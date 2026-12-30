@@ -624,7 +624,8 @@ function openAimedShot(enemy){
  if(!a||!target||!squadObservesGuard(sim,target))return;
  const initialSim=sim,selected=sim.state.selected,slot=a.loadout.slots[a.loadout.activeSlot];
  const validTarget=()=>sim===initialSim&&sim.state.selected===selected&&sim.state.guards[enemy]===target&&squadObservesGuard(sim,target);
- aimView.open({art:rivalFigure(target),caption:a.name+' · '+equipmentSlotLabel(slot),unknown:isUnidentifiedSlot(slot),disrupted:guardDisrupted(target,sim.state.turn?.round),
+ const spot=screenBox([target]);
+ aimView.open({art:rivalFigure(target),at:{x:spot.x,y:spot.bottom},caption:a.name+' · '+equipmentSlotLabel(slot),unknown:isUnidentifiedSlot(slot),disrupted:guardDisrupted(target,sim.state.turn?.round),
   quote:zone=>validTarget()?sim.previewAimedAttack(enemy,zone):null,
   fire:zone=>{const ok=validTarget()&&sim.aimedAttack(enemy,zone);tone(ok?480:125);if(ok)sync();return ok;}});
 }

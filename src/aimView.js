@@ -31,11 +31,18 @@ export function aimHint(plan,{unknown=false,disrupted=false}={}){
  const damage=unknown?'Arma sin analizar: no sabes qué hará':Math.min(plan.hp,plan.normalDamage)+' de daño · '+Math.min(plan.hp,plan.criticalDamage)+' si es crítico';
  return {line:plan.label+' · '+damage,effect:aimEffectReadout(plan,{unknown,disrupted})};
 }
+// Where the big figure stands: feet where the rival stands on the field, never
+// off the window. The reading goes under it, or above when he is too low.
+export function aimPlace(at,size,window,margin=8){
+ const above=at.y+size.foot+margin>window.height,left=at.x-size.width/2,top=above?at.y-size.height:at.y+size.foot-size.height;
+ const keep=(v,most)=>Math.round(Math.max(margin,Math.min(most-margin,v)));
+ return {left:keep(left,window.width-size.width),top:keep(top,window.height-size.height),above};
+}
 export function createAimView(doc=document){
  const dialog=doc.createElement('dialog');dialog.id='aimed-shot-dialog';dialog.setAttribute('aria-labelledby','aimed-shot-title');
- dialog.innerHTML='<header><div><h2 id="aimed-shot-title">Disparo localizado</h2><p data-aim-target role="status"></p></div><form method="dialog"><button aria-label="Cancelar apuntado">×</button></form></header>'
+ dialog.innerHTML='<header><div><h2 id="aimed-shot-title">Disparo localizado</h2></div><form method="dialog"><button aria-label="Cancelar apuntado">×</button></form></header>'
   +'<div class="aim-stage" data-aim-zones role="group" aria-label="Zona de impacto"><div class="aim-figure"><div class="aim-body"></div></div></div>'
-  +'<footer><div class="aim-odds" data-aim-outcomes hidden><i class="miss"></i><i class="hit"></i><i class="crit"></i></div><p data-aim-summary role="status"></p><p data-aim-effect></p><p data-aim-caption></p></footer>';
+  +'<footer><div class="aim-odds" data-aim-outcomes hidden><i class="miss"></i><i class="hit"></i><i class="crit"></i></div><p data-aim-target role="status"></p><p data-aim-summary role="status"></p><p data-aim-effect></p><p data-aim-caption></p></footer>';
  const $=s=>dialog.querySelector(s),stage=$('.aim-stage'),figure=$('.aim-figure'),body=$('.aim-body'),odds=$('[data-aim-outcomes]');
  let now=null,zone=null;
  const parts=AIM_ZONES.map(({id})=>{const part=doc.createElement('div');part.className='aim-part';part.dataset.part=id;part.style.maskImage=part.style.webkitMaskImage=aimMask(id);part.style.maskSize=part.style.webkitMaskSize='100% 100%';figure.append(part);return part;});
@@ -73,11 +80,18 @@ export function createAimView(doc=document){
  let armed=false,measured=null;
  figure.addEventListener('pointerdown',e=>{const id=under(e);armed=e.pointerType!=='touch'||measured===id;measured=id;});
  figure.addEventListener('click',e=>{const id=under(e);if(id&&armed)fire(id);else if(id)select(id);});
+ // Anywhere else on the field puts the gun down.
+ dialog.addEventListener('click',e=>{if(e.target===dialog||e.target===stage)dialog.close();});
+ dialog.addEventListener('contextmenu',e=>{e.preventDefault();dialog.close();});
  dialog.addEventListener('close',()=>{now=null;});
- return {dialog,open({art=null,...shot}){
+ return {dialog,open({art=null,at=null,...shot}){
   now=shot;zone='torso';measured=null;
   figure.classList.toggle('bare',!art);figure.style.aspectRatio=String(art?.ratio??.42);
   for(const layer of [body,...parts])layer.style.backgroundImage=art?'url('+art.url+')':'';
-  render();dialog.showModal();$('form button').blur();
+  render();dialog.classList.remove('above');dialog.showModal();
+  if(at){
+   const view=doc.defaultView,place=aimPlace(at,{width:dialog.offsetWidth,height:dialog.offsetHeight,foot:$('footer').offsetHeight},{width:view.innerWidth,height:view.innerHeight});
+   dialog.classList.toggle('above',place.above);dialog.style.left=place.left+'px';dialog.style.top=place.top+'px';
+  }$('form button').blur();
  }};
 }

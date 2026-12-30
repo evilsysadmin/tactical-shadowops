@@ -38,7 +38,7 @@ test('rivals land criticals on the squad and a healthy operative survives every 
 });
 test('a repair wipes the picture as much as it mends the gun',()=>{
  for(let c=1;c<=100;c++)assert.ok(wearStep(c)<=wearStep(c-1));assert.equal(wearStep(100),0);assert.equal(wearStep(95),0);assert.equal(wearStep(0),12);
- assert.ok(wearStep(80)>0,'Nexo leaves it decent, not new');assert.ok(wearStep(23)-wearStep(45)>=2&&wearStep(45)-wearStep(75)>=3);
+ assert.ok(wearStep(80)>0,'Joaquim leaves it decent, not new');assert.ok(wearStep(23)-wearStep(45)>=2&&wearStep(45)-wearStep(75)>=3);
  const film=step=>Number(/k1="1.5"/.test(wearFilterMarkup(step,1))&&/type="saturate" values="([\d.]+)"/.exec(wearFilterMarkup(step,1))[1]);for(let s=1;s<=12;s++)assert.ok(film(s)<=(s>1?film(s-1):1));
  const seeds=step=>wearFilterMarkup(step,2).match(/seed="\d+"/g).join();assert.equal(seeds(3),seeds(11),'the same patches, only fainter');
 });

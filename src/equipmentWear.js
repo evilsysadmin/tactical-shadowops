@@ -31,7 +31,9 @@ export function settleEquipmentWear(counts,ledger,deployment,run,usage){
   const condition=Math.max(0,item.condition-specialWearLoss(losses.get(item.serial),item));
   if(condition===item.condition)return item;
   changes.push({serial:item.serial,model:item.model,before:item.condition,after:condition});
-  return {...item,condition};
+  // The new finish goes faster than the steel.
+  const {polish=0,...rest}=item,left=polish-3*(item.condition-condition);
+  return {...rest,condition,...(left>0?{polish:left}:{})};
  });
  return {ok:true,ledger:{...ledger,items},changes};
 }

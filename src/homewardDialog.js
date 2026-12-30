@@ -1,3 +1,4 @@
+import {gunLook} from './weaponWear.js';
 import {assetUrl} from './assetUrl.js';
 import {crossingRisk} from './heat.js';
 import {homewardContact,homewardGuns,knownRecord} from './economy.js';
@@ -21,7 +22,7 @@ export function rideHome(record,{cross,craft=50,papers=null,done},doc=document){
  const who=make('div');const paintWho=()=>{const b=papers&&papersButton(record,id=>{const r=papers(id);if(r.accepted)record=r.record;paintWho();paint();who.firstChild?.focus();},doc);who.replaceChildren(...(b?[b]:[]));};paintWho();
  for(const g of guns){
   const b=make('button'),art=make('span','depot-rack-sprite'),identity=rackVisualIdentity(g.model),state=make('span');b.type='button';b.dataset.serial=String(g.serial);if(g.traced)b.dataset.traced='';
-  art.dataset.family=identity.family;art.dataset.artState='family-fallback';art.setAttribute('aria-hidden','true');mountRackDisplayArt(art,identity,null,0,g.condition,g.serial);
+  art.dataset.family=identity.family;art.dataset.artState='family-fallback';art.setAttribute('aria-hidden','true');mountRackDisplayArt(art,identity,null,0,gunLook(g),g.serial);
   const show=()=>{const f=of(g);b.dataset.fate=f;state.textContent=f==='river'?'Al río':f==='sell'?contact.name+' · +'+contactPrice(g)+' €':g.traced?'Dejó casquillos':past(g);};
   b.onclick=()=>{fate.set(g.serial,fates[(fates.indexOf(of(g))+1)%fates.length]);show();paint();};b.append(art,make('strong','',name(g)),state);show();row.append(b);
  }

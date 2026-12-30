@@ -5,7 +5,7 @@ import {unitTraits} from './weaponSchool.js';
 import {weaponDefinition} from './loadout.js';
 // On a real deployment, each slot carries the quirks of the exact unit bound
 // to it; the mission save keeps them. Unidentified units work the same way:
-// their faults are real even before NEXO names them.
+// their faults are real even before Joaquim names them.
 export function stampDeploymentTraits(sim,wallet,run){
  const ledger=wallet?.weaponInstances;
  if(!sim?.state?.agents||!Number.isSafeInteger(run)||run!==wallet?.issued||run<=wallet.settled||

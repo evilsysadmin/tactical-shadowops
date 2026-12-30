@@ -21,7 +21,7 @@ export function renderReportSalvage(anchor,state,committed){
  estimate.hidden=!rows.length||value===null;
  estimate.textContent=estimate.hidden?'':[
   value.knownUnits?'Reventa orientativa de accesorios: '+value.credits+' € (no ingresados).':'',
-  value.pendingUnits?value.pendingUnits+' '+(value.pendingUnits===1?'arma pendiente':'armas pendientes')+' de valoración en Nexo.':''
+  value.pendingUnits?value.pendingUnits+' '+(value.pendingUnits===1?'arma pendiente':'armas pendientes')+' de valorar por Joaquim.':''
  ].filter(Boolean).join(' ');
  let carriers=doc.getElementById('report-salvage-carriers');
  if(!carriers){carriers=doc.createElement('p');carriers.id='report-salvage-carriers';carriers.className='briefing-note';estimate.after(carriers);}

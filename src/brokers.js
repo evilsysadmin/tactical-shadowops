@@ -19,19 +19,19 @@ import {MAX_PAPERS,PEOPLE,addPapers,normalizePapers,paperPrice} from './passport
 import {SIDE_JOBS} from './mercenarySideJobs.js';
 import {addBlade,bladeDefinition} from './blades.js';
 import {LOCAL_BROKERS} from './localBrokers.js';
-// The market is a set of contacts. Nexo is there from the start; the rest are
-// introductions earned by doing good work: Nexo himself sends the crew to the
+// The market is a set of contacts. Joaquim is there from the start; the rest are
+// introductions earned by doing good work: Joaquim himself sends the crew to the
 // scrap dealer after a few jobs, the good ones come much later. Their
 // shelves come from the settled operation, never from opening a window.
 // Fictional game prices and characters.
 const wins=(wallet,client)=>{const n=wallet?.mercenary?.clients?.[client]?.completed;return Number.isSafeInteger(n)&&n>0?n:0;};
-// Jobs done, whoever asked for them: that is what Nexo goes by.
+// Jobs done, whoever asked for them: that is what Joaquim goes by.
 const jobsDone=wallet=>Math.max(Number.isSafeInteger(wallet?.nexoReputation?.wins)?wallet.nexoReputation.wins:0,['Rook','Iris','Cipher','Mantis'].reduce((n,c)=>n+wins(wallet,c),0));
 export const CHATA_JOBS=3,QUIROGA_JOBS=5;
 const combatWins=wallet=>SIDE_JOBS.filter(j=>j.combat&&wallet?.mercenary?.closed?.[j.id]?.success===true).length;
 const brute=wallet=>isBrute(wallet?.mercenary?.conduct);
 export const BROKERS=Object.freeze([
- {id:'chata',cities:['Madrid'],appraises:{phone:.8,watch:.7},name:'La Chata',trade:'Chatarrería',patron:'Nexo',known:w=>jobsDone(w)>=CHATA_JOBS||!!w?.brokerTies?.chata,how:'Cumple tres trabajos',
+ {id:'chata',cities:['Madrid'],appraises:{phone:.8,watch:.7},name:'La Chata',trade:'Chatarrería',patron:'Joaquim',known:w=>jobsDone(w)>=CHATA_JOBS||!!w?.brokerTies?.chata,how:'Cumple tres trabajos',
   greet:'«Aquí no se pregunta de dónde viene. Y tampoco se devuelve.»',quirk:'Vende hierro usado y lo compra mejor que nadie. No toca armas finas: «eso quema». Si vais pelados, rebaja un 10 %.',
   papers:[2,4],blind:true,blades:['navaja','machete'],weapons:['cobre-9','torque-38','beretta-81','rata-9','zabala-12','tt33','beretta-950','baby-25','sw-10','detective','cz52','mustang-380','bersa-380','mark-2','webley','fn1910','sw-36','star-s','astra-cub','mab-d','beretta-70','zastava-70','ballester','llama-38','taurus-82'],condition:[38,72],shelf:[2,3],armor:[['vest',[35,65]]],ammo:['surplus'],boxes:[1,2],markup:1.1,ammoMarkup:.85,
   adjust:w=>w.balance<150?.9:1,wants:[['beretta-81','rata-9','torque-38','zabala-12','tt33','sw-10','cz52'],[35,55]],plea:'«Tengo un cliente con prisa y sin manías. Que dispare y punto.»',late:'«Me dejasteis vendida con el cliente. Me acuerdo, ¿eh?»',warm:'«¡Mis niños! Pasad, que os he apartado una cosita.»',bargain:'Cayó de un furgón. Literalmente.',pays:1.3,buys:u=>isStreetWeapon(u.model),refuses:'«Eso es demasiado bueno. Quema. Llévatelo.»'},
@@ -73,7 +73,7 @@ const settledOf=wallet=>Number.isSafeInteger(wallet?.settled)&&wallet.settled>=0
 export const PAPER_ROUND=2;
 export function normalizeBrokerVisits(raw,settled){
  if(raw?.settled!==settled||!Array.isArray(raw.taken))return null;
- const taken=[...new Set(raw.taken.filter(id=>typeof id==='string'&&/^[a-z]+:[waxpdsmbi][0-9]:[0-9]{1,2}$/.test(id)))].slice(0,64);
+ const taken=[...new Set(raw.taken.filter(id=>typeof id==='string'&&/^[a-z]+:[waxpdsmbig][0-9]:[0-9]{1,2}$/.test(id)))].slice(0,64);
  return taken.length?{settled,taken}:null;
 }
 const between=([min,max],draw)=>min+Math.floor(draw*(max-min+1));
@@ -112,8 +112,20 @@ export function brokerOffers(wallet,id){
   const held=normalizePapers(wallet?.papers).items.map(i=>i.kind),free=Object.keys(PEOPLE).filter(k=>!held.includes(k)),round=Math.floor(settled/PAPER_ROUND)+1,at=k=>nexoDeliveryDraw(round,980+BROKERS.indexOf(broker)*5+k);
   if(free.length&&held.length<MAX_PAPERS){const kind=free[Math.floor(at(0)*free.length)],burn=between(broker.papers,at(1));offers.push({id:broker.id+':i0:0',kind:'papers',papers:kind,burn,label:PEOPLE[kind].who,price:price(paperPrice(burn)*broker.markup)});}
  }
+ const lot=throwawayLot(broker,settled);if(lot)offers.unshift({...lot,price:price(lot.price)});
  // Pieces the crew sold here come last, each as it was left.
  return [...offers.filter(o=>!taken.has(o.id)),...resaleItems(wallet,id).map(i=>({id:'resale:'+i.id,kind:'weapon',model:i.model,condition:i.condition,label:weaponDefinition(i.model).name,price:i.price,yours:i}))];
+}
+// Two or three wrecks and something to feed them, at one price and with no
+// questions. Good for one bad night; what they have behind them is not mentioned.
+export const THROWAWAY=Object.freeze({chance:.65,condition:[18,42],share:.55,label:'Lote de usar y tirar'});
+function throwawayLot(broker,settled){
+ if(!broker.blind)return null;
+ const at=k=>nexoDeliveryDraw(settled+1,1300+BROKERS.indexOf(broker)*20+k),pool=broker.weapons.filter(id=>weaponDefinition(id).category==='pistols'&&weaponReferenceValue(id)<=170);
+ if(at(0)>=THROWAWAY.chance||pool.length<2)return null;
+ const guns=Array.from({length:Math.min(pool.length,at(1)<.55?2:3)},(_,n)=>({model:pool.splice(Math.floor(at(2+n*2)*pool.length),1)[0],condition:between(THROWAWAY.condition,at(3+n*2))}));
+ const lots=[...new Set(guns.map(g=>weaponDefinition(g.model).caliber))].map(c=>ammoLotId(c,'surplus')),ammo=lots.reduce((n,l)=>n+ammoLotProfile(l).price,0);
+ return {id:broker.id+':g0:0',kind:'bundle',guns,lots,label:THROWAWAY.label,price:(guns.reduce((n,g)=>n+worth(g.model,g.condition),0)*broker.markup+ammo*broker.ammoMarkup)*THROWAWAY.share};
 }
 // Deep enough to be tempting, never enough to repair and resell at a profit.
 export const BARGAIN=Object.freeze({chata:.75,bastian:.75,grillo:.75,sable:.9});
@@ -151,6 +163,14 @@ export function buyFromBroker(wallet,id,offerId,expectedPrice){
  else if(offer.kind==='magazine'){const held=normalizeMagazines(wallet.magazines,wallet.equipmentUnits.weapons);next.magazines={...held,[offer.model]:(held[offer.model]??0)+1};}
  else if(offer.kind==='blade'){const blades=addBlade(wallet.blades,offer.blade);if(!blades)return reject(wallet,'armor-full');next.blades=blades;}
  else if(offer.kind==='papers'){const papers=addPapers(wallet.papers,offer.papers,offer.burn);if(!papers)return reject(wallet,'armor-full');next.papers=papers;}
+ else if(offer.kind==='bundle'){
+  const before=wallet.equipmentUnits.weapons,weapons={...before};let ledger=wallet.weaponInstances,counts=before;
+  for(const gun of offer.guns){
+   weapons[gun.model]=(weapons[gun.model]??0)+1;const serial=ledger.nextSerial,made=reconcileWeaponInstances(counts,{...weapons},ledger);if(!made.ok)return reject(wallet,made.reason);
+   counts={...weapons};ledger={...made.ledger,items:made.ledger.items.map(i=>i.serial===serial?{...i,condition:gun.condition,identified:false}:i)};
+  }
+  next.equipmentUnits={...wallet.equipmentUnits,weapons};next.weaponInstances=ledger;next.ammoStock=mergeAmmoStock(wallet.ammoStock,Object.fromEntries(offer.lots.map(l=>[l,AMMO_BOX_ROUNDS])));
+ }
  else if(offer.kind==='armor'){const armor=addArmor(wallet.armor,offer.armor,offer.condition);if(!armor)return reject(wallet,'armor-full');next.armor=armor;}
  else if(offer.kind==='accessory')next.equipmentUnits={...wallet.equipmentUnits,accessories:{...wallet.equipmentUnits.accessories,[offer.item]:(wallet.equipmentUnits.accessories[offer.item]??0)+1}};
  else{
@@ -161,7 +181,7 @@ export function buyFromBroker(wallet,id,offerId,expectedPrice){
  }
  return {accepted:true,reason:null,offer,price:offer.price,record:next};
 }
-// A specialist pays better than Nexo, but never as much as anyone charges.
+// A specialist pays better than Joaquim, but never as much as anyone charges.
 export function brokerSaleRows(wallet,id,...choices){
  const broker=brokerById(id);if(!broker||!broker.known(wallet)||wallet.issued>wallet.settled)return [];
  // Whoever asked for a piece knows it on sight, analysed or not.

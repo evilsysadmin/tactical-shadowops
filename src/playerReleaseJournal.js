@@ -1,6 +1,9 @@
 // Curated newest-first journal. Add a stable ID for each player-facing PR.
 // Reuse the ID only for the same change; never copy raw commit messages.
 export const PLAYER_RELEASE_JOURNAL=Object.freeze([
+ {id:'crew-guns-on-rack',kind:'improvement',text:'Lo que llevan Vega y Echo cuelga siempre en el bastidor del almacén, con su inicial. No se pierde entre el resto de armas.'},
+ {id:'parts-on-the-gun',kind:'improvement',text:'El silenciador y la mira se ven puestos en el dibujo del arma.'},
+ {id:'fit-parts',kind:'improvement',text:'Cada arma enseña sus huecos: cañón, mira y cargador. Pulsa uno en el despliegue, la ficha o el almacén y monta la pieza. Caben las tres a la vez.'},
  {id:'fair-press',kind:'improvement',text:'El periódico ya no manda al hospital a quien solo dormisteis o se rindió, ni llama tiroteo a una alarma.'},
  {id:'awake-on-the-floor',kind:'improvement',text:'Quien se rinde sigue despierto. Si nadie le vigila se levanta, y para arrastrarlo antes hay que dejarlo inconsciente.'},
  {id:'floor-reach',kind:'improvement',text:'El suelo muestra hasta dónde llega cada operativo: en verde aún le quedan AP para disparar; en ámbar, no.'},
@@ -10,7 +13,4 @@ export const PLAYER_RELEASE_JOURNAL=Object.freeze([
  {id:'one-paper-a-day',kind:'improvement',text:'Varios golpes el mismo día salen en el mismo periódico. El más sonado, en portada.'},
  {id:'they-go-round',kind:'new',text:'Quien viene sin pistola ya no corre hacia la vuestra: os rodea, espera en la esquina y os busca la espalda.'},
  {id:'gangs-without-guns',kind:'improvement',text:'Los pandilleros vienen con navajas, bates, puños americanos o cuchillos que lanzan. La pipa la lleva el jefe.'},
- {id:'iron-with-past',kind:'improvement',text:'Casi todos los hierros viejos arrastran un pasado, y hay muchas más historias. Encontrar uno limpio es rarísimo.'},
- {id:'tidy-orders',kind:'improvement',text:'Las órdenes se leen de un vistazo, sin nombres partidos, y si un cuerpo no lleva nada te lo dicen claro.'},
- {id:'clear-turns',kind:'improvement',text:'El aviso de a quién le toca ya no tapa a nadie: sale arriba, pequeño, y se va enseguida.'},
 ]);

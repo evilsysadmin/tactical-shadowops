@@ -541,7 +541,7 @@ function renderLiveRack(room,container,group,options,wallet){
   const identity=rackVisualIdentity(unit.visibleModel);
   const sprite=stockNode('span','depot-rack-sprite');sprite.dataset.family=identity.family;sprite.dataset.artState='family-fallback';sprite.setAttribute('aria-hidden','true');
   if(identity.model)sprite.dataset.visibleModel=identity.model;
-  mountRackDisplayArt(sprite,identity,ownedAppearanceSeed(unit),unit.serviceUses,gunLook(unit));
+  mountRackDisplayArt(sprite,identity,ownedAppearanceSeed(unit),unit.serviceUses,gunLook(unit),undefined,unit.serial===null?null:options.kit?.holder(unit.serial)?.accessory??null);
   const label=stockNode('span','depot-rack-tag',unit.serial!==null?'#'+unit.serial:'—');
   const binding=owners.get(unit.serial);
   if(binding){const mark=stockNode('span','depot-rack-owner',binding.name==='Vega'?'V':'E');mark.setAttribute('aria-hidden','true');label.append(mark);}
@@ -830,7 +830,7 @@ function renderDepotRoom(container,groups,options,wallet){
  const tell=(text)=>{const status=container.querySelector('.depot-rack-notice');if(status)status.textContent=text;};
  // Laid out narrow there is no bench, and a part only opens its own sheet.
  const canMount=()=>kit&&container.querySelector('.depot-bench')?.getClientRects().length>0;
- const mount=(unit,id)=>{const done=options.kit.mount(unit.serial,id);if(done.ok)tell(id?'Montado':'Desmontado');return done;};
+ const mount=(unit,id,off=false)=>{const done=options.kit.mount(unit.serial,id,off);if(done.ok)tell(off?'Desmontado':'Montado');return done;};
  renderSupplyTags(room,container,groups.find(group=>group.id==='accessories'),id=>{
   const unit=onBench();if(!unit||!canMount())return false;
   const plan=mount(unit,id);if(!plan.ok&&MOUNT_REASONS[plan.reason])tell(MOUNT_REASONS[plan.reason]);
@@ -843,7 +843,7 @@ function renderDepotRoom(container,groups,options,wallet){
  const {bench,lay}=renderDepotBench(container,rackDisplayUnits(armory),{wallet,label:unit=>rackUnitLabel(unit,binding(unit)),
   inspect:unit=>inspectRackUnit(container,unit),actions:(unit,anchor,event)=>showUnitMenu(container,unit,binding(unit),anchor,event,'main',wallet,options),
   onLay:unit=>refreshMounts(room,unit,options),
-  kit:kit&&{...kit,partArt:id=>{if(!Object.hasOwn(SUPPLY_ART,id))return null;const img=stockNode('img');img.alt='';return pictureWithRetry(img,'/art/depot/'+SUPPLY_ART[id]+'.webp',()=>img.remove());},mount,
+  kit:kit&&{...kit,mount,
    give:(unit,index)=>{const done=kit.give(unit.serial,index);tell(done.ok?kit.names[index]+' la lleva':GIVE_REASONS[done.reason]??'No se puede cambiar ahora');}}});
  container.layOnBench=lay;
  const vests=kit?.armor?renderVestRail(wallet,{...kit,change:kit.armor},text=>tell(text)):null;

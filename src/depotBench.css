@@ -117,7 +117,7 @@
 
 /* Who carries it: two photos taped beside the bench card. The mounted part
    lies next to the weapon and comes off with a click. */
-#squad-stock .depot-bench-carriers,#squad-stock .depot-bench-mounted{display:none;}
+#squad-stock .depot-bench-carriers{display:none;}
 @media(min-width:900px){
  #operative-dossier #dossier-armory #armory-accessories.dossier-journal{display:none;}
  #squad-stock .depot-bench-carriers{position:absolute;left:max(62.8cqw,calc(49cqw + 196px));top:25.2cqw;display:grid;gap:.5cqw;pointer-events:auto;}
@@ -130,12 +130,8 @@
  #squad-stock .depot-carrier[aria-pressed=true] :is(canvas,.depot-carrier-initial){filter:none;}
  #squad-stock #stock-list .depot-carrier:not(:disabled,[aria-pressed=true]):is(:hover,:focus-visible){outline:2px solid #e4c57e;}
  #squad-stock .depot-carrier:not(:disabled):is(:hover,:focus-visible) canvas{filter:none;}
- #squad-stock #stock-list .depot-bench-mounted{position:absolute;display:block;left:62cqw;top:19.6cqw;width:3.6cqw;height:4.2cqw;min-height:0;margin:0;padding:0;border:0;background:none;pointer-events:auto;cursor:pointer;}
- #squad-stock .depot-bench-mounted img{width:100%;height:100%;object-fit:contain;filter:brightness(1.3) drop-shadow(0 .3cqw .2cqw #000c);}
- #squad-stock .depot-bench-mounted i{position:absolute;right:-4px;top:-4px;width:18px;height:18px;border-radius:50%;background:#a32414;color:#fff;font:700 13px/18px sans-serif;text-align:center;opacity:0;}
- #squad-stock .depot-bench-mounted:is(:hover,:focus-visible) i{opacity:1;}
  #squad-stock .depot-supply-tag:is([data-mount=unchanged],[data-mount=stock],[data-mount=unfit]) .depot-supply-picture{filter:grayscale(.8) brightness(.8);}
- #squad-stock .depot-rack-scene[data-rack-inspecting=true] :is(.depot-bench-carriers,.depot-bench-mounted){display:none;}
+ #squad-stock .depot-rack-scene[data-rack-inspecting=true] .depot-bench-carriers{display:none;}
 }
 
 /* Vests hang from the pipe over the shelves. */

@@ -60,9 +60,10 @@ export const roundRows=(capacity,shared=false)=>capacity>(shared?8:14)?2:1;
 export const roundScale=([length,width],capacity,shared=false)=>{const rows=roundRows(capacity,shared);return Math.round(100*Math.max(.5,Math.min(1.7,(rows===2?25:46)/length,((shared?146:235)/Math.ceil(Math.max(1,capacity)/rows)-2.5)/width)))/100;};
 const aims=new WeakMap();
 export function renderMagazineLoaders(host,options){
- const {needs,stock,chosen,patterns=[],names,enabled,onChange,onForget=()=>{}}=options;
+ const {needs,stock,chosen,patterns=[],names,enabled,onChange,onForget=()=>{},fittings=null}=options;
  const doc=host.ownerDocument,{loads}=planLoads(stock,needs,chosen,patterns),aim=aims.get(host)??new Set();aims.set(host,aim);
- const stamp=JSON.stringify([needs,loads,stock,enabled,patterns.map(Boolean),[...aim]]);
+ const worn=needs.map(n=>fittings?.(n.index,n.key)??null);
+ const stamp=JSON.stringify([worn.map(w=>w?.stamp),needs,loads,stock,enabled,patterns.map(Boolean),[...aim]]);
  if(host.dataset.stamp===stamp)return;
  const focused=host.contains(doc.activeElement)?doc.activeElement.dataset.loaderAction:null;
  host.dataset.stamp=stamp;host.replaceChildren();host.hidden=!needs.length;
@@ -105,7 +106,7 @@ export function renderMagazineLoaders(host,options){
     const one=button('ammo-box-one',id+(toSpares?'more-':'push-')+q,'Meter una '+note.name.toLowerCase(),()=>change(toSpares?addSpare(load,q,free,need):addRound(load,q,free,need)),!free[q]||done);one.textContent='+1';
     box.append(all,one);boxes.append(box);
    }
-   weapon.append(title,line,boxes,status);panel.append(weapon);
+   if(worn[i])weapon.append(worn[i].node());weapon.append(title,line,boxes,status);panel.append(weapon);
   });
   host.append(panel);
  }

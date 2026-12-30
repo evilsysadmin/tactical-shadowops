@@ -1,6 +1,6 @@
 import {ARMORY,STARTER_WEAPON} from './loadout.js';
 import {STARTER_WEAPON_QUANTITY,starterUnitsSold,normalizeWeaponLicenses} from './armoryEconomy.js';
-import {ACCESSORIES} from './accessoryCatalog.js';
+import {ACCESSORIES,fittedParts} from './accessoryCatalog.js';
 import {normalizeAccessoryLicenses} from './accessoryEconomy.js';
 
 // Persistent finite-stock migration contract. Legacy licenses are converted
@@ -17,7 +17,7 @@ export function assignedUnits(choices,group,id,except=null){
  let n=0;
  for(const name of operatives)for(const slot of groups[group].keys){
   if(except?.name===name&&except?.slot===slot)continue;
-  if(choices?.[name]?.[slot]===id)n++;
+  const held=choices?.[name]?.[slot];if(group==='accessories'?fittedParts(held).includes(id):held===id)n++;
  }
  return n;
 }
@@ -45,7 +45,8 @@ export function equipmentAvailability(units,choices,group,id,except=null){
 }
 export function canAllocateEquipment(units,choices,group,id,name,slot){
  if(!operatives.includes(name)||!Object.hasOwn(groups,group)||!groups[group].keys.includes(slot))return false;
- return equipmentAvailability(units,choices,group,id,{name,slot}).available>0;
+ const ids=group==='accessories'?fittedParts(id):[id];
+ return ids.length>0&&ids.every(one=>equipmentAvailability(units,choices,group,one,{name,slot}).available>0);
 }
 
 // Report discrepancies without changing either the finite ledger or a saved

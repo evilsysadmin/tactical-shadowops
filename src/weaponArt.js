@@ -1,5 +1,5 @@
 import {assetUrl} from './assetUrl.js';
-import {accessoryDefinition,isSuppressor} from './accessoryCatalog.js';
+import {accessoryDefinition,isSuppressor,fittedDefinition,partAt} from './accessoryCatalog.js';
 import {weaponDefinition} from './loadout.js';
 import {ammoLotProfile,AMMO_LOTS} from './ammunitionCatalog.js';
 
@@ -114,17 +114,17 @@ export function weaponArt(id,base=import.meta.env?.VITE_WEAPON_ART_BASE||DEFAULT
 // described in text, rather than suggesting they are depicted in the image.
 export function equippedWeaponArt(id,accessory=null,base=undefined){
  const art=weaponArt(id,base);
- if(!art||!accessoryDefinition(accessory))return art;
+ if(!art||!fittedDefinition(accessory))return art;
  if(art.modelIllustration)return art;
  const artBase=(base??(import.meta.env?.VITE_WEAPON_ART_BASE||DEFAULT_WEAPON_ART_BASE)).replace(/\/+$/,'');
  if(art.family==='pistols'&&isSuppressor(accessory))return {...art,modelIllustration:false,label:FAMILY_ART[art.family].label,width:680,height:216,url:artBase+'/pistol.webp'};
  const prefix=art.family==='pistols'?'pistol':art.family==='smgs'?'smg':null;
- return prefix?{...art,modelIllustration:false,label:FAMILY_ART[art.family].label,width:440,height:440,url:artBase+'/'+prefix+'-'+(isSuppressor(accessory)?'suppressor':accessory)+'.webp'}:null;
+ return prefix?{...art,modelIllustration:false,label:FAMILY_ART[art.family].label,width:440,height:440,url:artBase+'/'+prefix+'-'+(isSuppressor(accessory)?'suppressor':partAt(accessory,'sight')??accessory)+'.webp'}:null;
 }
 // Only the matching selected operative slot can supply fitted art.
 // Catalog art never inherits accessories from owned or assigned weapons.
 export function armoryArtAccessory(id,slot,market=false){
- return !market&&weaponDefinition(id)&&slot?.weapon===id?accessoryDefinition(slot.accessory)?.id??null:null;
+ return !market&&weaponDefinition(id)&&slot?.weapon===id?fittedDefinition(slot.accessory)?.id??null:null;
 }
 export function createCatalogWeaponArt(id,doc=globalThis.document){
  return createWeaponArt(id,doc,'',null,'catalog');
@@ -134,7 +134,7 @@ export function createWeaponArt(id,doc=globalThis.document,slotLabel='',accessor
  const catalog=context==='catalog';
  const art=catalog?weaponArt(id):equippedWeaponArt(id,accessory);
  const family=({pistols:'Pistolas',smgs:'Subfusiles',shotguns:'Escopetas',rifles:'Fusiles'})[weapon.category];
- const attachment=accessoryDefinition(accessory);
+ const attachment=fittedDefinition(accessory);
  if(!art){
   const card=doc.createElement('figure');card.className='weapon-family-art';card.dataset.artState='unillustrated';
   const viewport=doc.createElement('div');viewport.className='weapon-art-viewport';

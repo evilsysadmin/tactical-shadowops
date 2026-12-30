@@ -87,6 +87,6 @@ export function mountJobDesk(list,{selected=null,jobs=[],onShow=()=>{},onHide=()
   return open=>marks.forEach((nodes,i)=>nodes.forEach(n=>n.classList.toggle('is-open',i===open)));
  }
  shelf.append(pile);
- if(old.childElementCount){const box=make('summary');box.append(make('span','job-box-label','Casos cerrados'),make('b','job-box-count',String(old.childElementCount)));archive.append(box,old);archive.ontoggle=()=>{if(archive.open)old.lastElementChild.scrollIntoView?.({block:'nearest'});};shelf.append(archive);}
+ if(old.childElementCount){const box=make('summary');box.append(make('span','job-box-label','Contratos cerrados'),make('b','job-box-count',String(old.childElementCount)));archive.append(box,old);archive.ontoggle=()=>{if(archive.open)old.lastElementChild.scrollIntoView?.({block:'nearest'});};shelf.append(archive);}
  list.prepend(shelf);show(index);
 }

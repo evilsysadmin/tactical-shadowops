@@ -21,7 +21,7 @@ export function renderTrainingMilestones(stats,service,operative){
  let view=views.get(stats);
  if(!view){
   const doc=stats.ownerDocument,term=doc.createElement('dt'),value=doc.createElement('dd');
-  term.textContent='Entrenamiento más próximo';value.title='Progreso parcial registrado en el historial de servicio, no recomendaciones de acciones.';
+  term.textContent='Entrenamiento más próximo';
   stats.append(term,value);view={term,value};views.set(stats,view);
  }
  const label=trainingMilestoneLabel(service,operative);

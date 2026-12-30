@@ -26,7 +26,30 @@ export function recordConduct(list,report,{redeemed=false}={}){
 }
 // Every third settled operation somebody quieter happens to be busy.
 export const redemptionDue=settled=>Number.isSafeInteger(settled)&&settled%3===2;
+// The last night is still being talked about: somebody known for noise did it
+// clean, or the quiet ones brought the house down. More of the same is offered
+// while it is fresh.
+export const ENCORE_RUNS=3;
+const ENCORES=Object.freeze({gentle:['Rook','Iris','Cipher','Mantis'],loud:['Rook','Mantis']});
+export function normalizeEncore(raw,settled){
+ return raw&&Object.hasOwn(ENCORES,raw.kind??'')&&ENCORES[raw.kind].includes(raw.client)&&Number.isSafeInteger(raw.run)&&raw.run>0&&raw.run<=settled&&settled-raw.run<ENCORE_RUNS?{kind:raw.kind,client:raw.client,run:raw.run}:null;
+}
+export function encoreAfter({brute,ghosts,asked,job,report,success,run}){
+ if(job?.odd||asked||report?.combatZone===true||report?.siege===true)return null;
+ if(brute&&success&&report?.clean===true)return normalizeEncore({kind:'gentle',client:job.client,run},run);
+ return ghosts&&missionConduct(report)==='loud'?{kind:'loud',client:job.client==='Mantis'?'Mantis':'Rook',run}:null;
+}
 const LINES=Object.freeze({
+ 'again-gentle':{
+  Rook:['Me sorprendisteis para bien en el último encargo. No me lo esperaba de vosotros. Así que aquí tenéis más.'],
+  Iris:['Os debo una disculpa: anoche no se despertó nadie. Tengo otro igual de delicado, y esta vez sois mi primera opción.'],
+  Cipher:['El último dato no encajaba con vuestro historial. Me gusta. Vamos a repetir la medición.'],
+  Mantis:['Se ha corregido vuestro informe. El cliente solicita al mismo equipo, con los mismos modales.']
+ },
+ 'again-loud':{
+  Rook:['Pensaba que erais finos. Ya veo que también podéis ser unos bestias. Pues ahora necesito unos bestias.'],
+  Mantis:['Os teníamos archivados como discretos. Lo de anoche obliga a abrir otra carpeta. Resulta que hay demanda.']
+ },
  loud:{
   Rook:['Como sois unos bestias, necesito vuestros servicios. Para esto no me sirve nadie con modales.','Me han contado cómo dejáis los sitios. Perfecto: este quiero que lo dejéis así.','Podría llamar a alguien discreto. Pero hoy no quiero discreción, os quiero a vosotros.','De otros me cuentan cómo entraron. De vosotros me cuentan cómo quedó.'],
   Mantis:['Vuestra falta de sutileza está documentada. En esta ocasión es un requisito.','El informe os describe como “desproporcionados”. Es justo el perfil que buscamos.','Hemos leído las quejas sobre vosotros. Son excelentes referencias.']
@@ -49,11 +72,11 @@ const LINES=Object.freeze({
 // Two offers from one client side by side should not say the same thing.
 const siblings=job=>job.line??0;
 export function fameNote(record,job){
- if(!job||!job.message&&!isBrute(record?.mercenary?.conduct)||job.branch||job.combat||job.odd)return null;
- const kind=job.message?'message':job.gentle?'gentle':job.brute?'loud':'redemption',lines=LINES[kind][job.client];
- return lines?{kind,text:lines[((Number.isSafeInteger(record.settled)?record.settled:0)+siblings(job))%lines.length],...(kind==='redemption'||kind==='gentle'?{hint:'Si lo cumplís limpio, vuestra fama mejora.'}:{})}:null;
+ if(!job||!job.message&&!job.encore&&!isBrute(record?.mercenary?.conduct)||job.branch||job.combat||job.odd)return null;
+ const kind=job.encore?'again-'+job.encore:job.message?'message':job.gentle?'gentle':job.brute?'loud':'redemption',lines=LINES[kind][job.client];
+ return lines?{kind,text:lines[((Number.isSafeInteger(record.settled)?record.settled:0)+siblings(job))%lines.length]}:null;
 }
 export function fameElement(record,job,doc){
  const note=fameNote(record,job);if(!note)return null;
- const p=doc.createElement('p');p.className='contract-fame';p.dataset.fame=note.kind;p.textContent='«'+note.text+'»'+(note.hint?' '+note.hint:'');return p;
+ const p=doc.createElement('p');p.className='contract-fame';p.dataset.fame=note.kind;p.textContent='«'+note.text+'»';return p;
 }

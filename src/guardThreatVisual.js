@@ -1,4 +1,5 @@
 import {armorOf} from './armor.js';
+import {steelOf} from './rivalSteel.js';
 import {enemyWeaponModel} from './enemyGameDamage.js';
 // What an observed guard's marker says about its threat to the squad.
 // 'halt': it has given the halt and holds fire until its next enemy turn.
@@ -14,7 +15,7 @@ export function guardThreatState(guard){
 export const CLOSE_LOOK=2;
 const KIND=Object.freeze({pistols:'Pistola',smgs:'Subfusil',shotguns:'Escopeta',rifles:'Fusil'});
 export function guardLook(guard,distance=Infinity){
- const model=enemyWeaponModel(guard);if(!model)return '';
+ const model=enemyWeaponModel(guard),steel=steelOf(guard);if(!model&&!steel)return '';
  const close=distance<=CLOSE_LOOK,armor=armorOf(guard);
- return (close?model.name:KIND[model.category]??'Arma')+(armor?' · '+(close?armor.name:'Chaleco'):'');
+ return (steel?close?steel.name:steel.look:close?model.name:KIND[model.category]??'Arma')+(armor?' · '+(close?armor.name:'Chaleco'):'');
 }

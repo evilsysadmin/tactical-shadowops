@@ -46,7 +46,7 @@ test('a suppressor does not fit a shotgun',()=>{
 test('both shotguns can actually be found: on a shelf or on a biker',()=>{
  for(const w of NEXO_WEAPON_CATALOG)if(w.id!=='kyonshang')assert.ok(Number.isFinite(nexoItemTier('weapons',w.id)),w.id+' has a trust tier');
  const sold=new Set(BROKERS.flatMap(b=>b.weapons));assert.ok(sold.has('r870')&&sold.has('zabala-12'));
- const carried=new Set();for(let seed=1;seed<40;seed++)carried.add(createEnemyProfile(0,{tier:'bikers',seed}).inventory.equipment[0].id);
+ const carried=new Set();for(let seed=1;seed<40;seed++)carried.add(createEnemyProfile(0,{tier:'bikers',seed}).inventory.equipment[0]?.id);
  assert.ok(carried.has('zabala-12'));
 });
 

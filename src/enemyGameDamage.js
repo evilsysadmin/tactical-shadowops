@@ -1,5 +1,6 @@
 import {traitEffects} from './weaponTraits.js';
 import {weaponDefinition} from './loadout.js';
+import {STEEL_REACH,steelOf} from './rivalSteel.js';
 // Abstract RPG balance: preserve the baseline patrol's previous 20 HP hit.
 // Only actual carried models influence damage, never the guard's array index.
 // Legacy snapshots and unarmed/invalid fixtures retain the old behavior
@@ -11,6 +12,7 @@ export function enemyWeaponModel(guard){
  return item?weaponDefinition(item.id):null;
 }
 export function enemyGameDamage(guard){
+ const steel=steelOf(guard);if(steel)return Math.round((steel.low+steel.high)/2);
  const model=enemyWeaponModel(guard);
  // The weapon's own quirks (gatillo duro, muelle cambiado) shift it by ±1.
  return model?Math.max(1,Math.round(model.damage*2/3)+traitEffects(guard.weaponTraits??[]).damage):20;
@@ -23,6 +25,7 @@ export const ENEMY_DEFAULT_RANGE=5;
 // further out, worse and weaker with every tile (see shotModel.js).
 export const LONG_SHOT=4;
 export function enemyEffectiveRange(guard){
+ if(steelOf(guard))return STEEL_REACH;
  const range=enemyWeaponModel(guard)?.range;
  return Number.isFinite(range)&&range>0?Math.max(.5,range+traitEffects(guard.weaponTraits??[]).range):ENEMY_DEFAULT_RANGE;
 }

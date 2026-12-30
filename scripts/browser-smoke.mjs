@@ -108,7 +108,7 @@ try{
  const firstVisitPage=runShard('field')?await browser.newPage({viewport:{width:1280,height:1000}}):null;
  // Only this first page meets the title screen; every other page and
  // context opens straight into the game, as a returning player in a tab.
- const skipMainMenu=()=>{try{sessionStorage.setItem('tactical-shadowops.reliable-ammo.v1','1');}catch{}if(sessionStorage.getItem('tactical-shadowops.main-menu.v1')===null)sessionStorage.setItem('tactical-shadowops.main-menu.v1','seen');};
+ const skipMainMenu=()=>{try{sessionStorage.setItem('tactical-shadowops.reliable-ammo.v1','1');sessionStorage.setItem('tactical-shadowops.van-scenes.v1','off');}catch{}if(sessionStorage.getItem('tactical-shadowops.main-menu.v1')===null)sessionStorage.setItem('tactical-shadowops.main-menu.v1','seen');};
  const nativeNewPage=browser.newPage.bind(browser),nativeNewContext=browser.newContext.bind(browser);
  browser.newPage=async(...args)=>{const next=await nativeNewPage(...args);await next.addInitScript(skipMainMenu);return next;};
  browser.newContext=async(...args)=>{const next=await nativeNewContext(...args);await next.addInitScript(skipMainMenu);return next;};
@@ -216,7 +216,7 @@ try{
  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('tactical-shadowops:career:v1')).operatives.Echo.trait),'tough');
  assert.equal(await page.locator('#main-menu').count(),0,'continuing removes the title screen');
  // The rest of this page's reloads exercise the game, not the title screen.
- await page.evaluate(()=>sessionStorage.setItem('tactical-shadowops.main-menu.v1','seen'));
+ await page.evaluate(()=>sessionStorage.setItem('tactical-shadowops.main-menu.v1','seen'));await page.evaluate(()=>sessionStorage.setItem('tactical-shadowops.van-scenes.v1','off'));
  if(testRelease){
   await page.locator('#release-notice').waitFor({state:'visible',timeout:20000});
   assert.equal(await page.locator('body > #release-notice').count(),1,'closing the title screen keeps the notice');
@@ -1453,7 +1453,7 @@ try{
  await page.waitForFunction(()=>document.querySelector('#game')?.dataset.operation==='4821');
  assert.equal((await launchOf(page)).get('op'),'4821');
  assert.equal(await page.locator('#op-code').getAttribute('aria-invalid'),null);
- assert.ok((await page.locator('#mission-secondary').textContent()).includes('INTEL OPCIONAL'));await enterBriefing();assert.ok(await page.locator('#briefing-optional').isVisible());assert.ok((await page.locator('#briefing-optional').textContent()).includes('inteligencia secundaria'));
+ assert.ok((await page.locator('#mission-secondary').textContent()).includes('INTEL OPCIONAL'));await enterBriefing();assert.ok(await page.locator('#briefing-optional').isVisible());assert.ok((await page.locator('#briefing-optional').textContent()).includes('hay más papeles'));
  await returnToBriefing(page);await page.locator('#briefing-back').click();
  const oldExit=await page.locator('#game').getAttribute('data-exit');
  await page.locator('#extraction-select').selectOption('alternate');
@@ -3326,7 +3326,7 @@ try{
   assert.equal(await patronPage.locator('#report-contract-transmission-title').textContent(),'CONTRATO FALLIDO');
   assert.match(await patronPage.locator('#report-contract-transmission-message').textContent(),/Manifiesto de carga/);
   assert.equal(await patronPage.locator('#report').getAttribute('data-outcome'),'failure');
-  assert.equal(await patronPage.locator('#report-missions').textContent(),'TERMINAR CONTRATO');
+  assert.equal(await patronPage.locator('#report-missions').textContent(),'Volver');
   assert.equal(await patronPage.evaluate(()=>document.activeElement?.id),'report-title','contract settlement starts on its result, not its exit');
   await patronPage.keyboard.press('Enter');
   assert.ok(await patronPage.locator('#report').isVisible(),'repeated Enter cannot skip the contract settlement');
@@ -3489,9 +3489,10 @@ try{
    assert.equal(await medal.getAttribute('data-new'),'true');
    const overview=await report.locator('.report-field-overview').evaluate(node=>{
     const [squad,objectives]=Array.from(node.children,child=>child.getBoundingClientRect());
-    return {sideBySide:Math.abs(squad.top-objectives.top)<1&&objectives.left>=squad.right,stacked:objectives.top>=squad.bottom};
+    return {sideBySide:Math.abs(squad.top-objectives.top)<1&&objectives.left>=squad.right,stacked:objectives.top>=squad.bottom,besidePay:document.querySelector('#report-payment-metric').getBoundingClientRect().right<=squad.left};
    });
-   assert.equal(width===390?overview.stacked:overview.sideBySide,true,'overview fits the orientation at '+width+'px');
+   // On a wide sheet the pay leads and the squad stands beside it, over its results.
+   assert.equal(width===390?overview.stacked:width>1100?overview.stacked&&overview.besidePay:overview.sideBySide,true,'overview fits the orientation at '+width+'px');
    await recovered.scrollIntoViewIfNeeded();
    const layout=await recovered.evaluate(item=>{
     const report=item.closest('#report'),body=item.closest('.report-body');

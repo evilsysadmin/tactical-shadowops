@@ -220,3 +220,9 @@ Record the authored artistic brief **before** requesting generation. Record the 
 - Tool: SDXL base 1.0 on a local ComfyUI with the shared rig and depth ControlNet (`scripts/crew-rig`); figures text to image, seed 31; fallen drawings image to image, denoise 0.6, seed 7.
 - Local edits: only the front person of plates with several is kept; backdrops removed locally. Emblems are invented and copy no real badge.
 - `public/art/brokers/{maureen,lek}.webp`, `public/art/motel/{london,bangkok}-v1.webp`, `public/art/cities/{london,bangkok}-v1.webp`: SDXL base 1.0 text to image, seed 42 (brokers, London room) or 11 (the rest), 32 steps, CFG 6.5, same crops as the earlier towns. Fictional people.
+
+## 2026-12-29 — The van
+
+- Context: full-screen moments when the squad arrives and when it leaves.
+- Assets: `public/art/van/{warehouse,city,docks,country,desert,lab,leave,leave-desert}-v1.webp`, 1344×756.
+- Tool: local ComfyUI, SDXL base 1.0, text to image, seed 42, 32 steps, CFG 6.5. No people, no logos.

@@ -57,7 +57,7 @@ export function renderKitBelts(host,{belts,weapons,vests,blades=[],names,open,gi
   const vest=vests.find(v=>v.id===belt.vest),blade=blades.find(b=>b.id===belt.blade);
   row.append(pocket(belt,'primary',belt.primary?belt.primary.name:'Arma',belt.primary&&weaponPicture(belt.primary),belt.primary?.state,weaponCards),
    pocket(belt,'secondary',belt.secondary?belt.secondary.name:'Segunda arma',belt.secondary&&weaponPicture(belt.secondary),belt.secondary?.state,weapons.length>1?weaponCards:null),
-   pocket(belt,'blade',blade?blade.name:'Blanca',blade&&picture(armorPicture(blade.kind)),'',blades.length?bladeCards:null),
+   pocket(belt,'blade',blade?blade.name:'Navaja',blade&&picture(armorPicture(blade.kind)),'',blades.length?bladeCards:null),
    pocket(belt,'vest',vest?vest.name:'Chaleco',vest&&picture(armorPicture(vest.kind)),vest?.state,vests.length?vestCards:null),
    ...belt.supplies.map(([id,label,count])=>pocket(belt,id,label,count?picture(supplyPicture(id)):null,count?'×'+count:'',null)));
   return row;

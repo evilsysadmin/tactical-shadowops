@@ -1,6 +1,19 @@
 import {campaignMedicalPreview,captureCampaignWounds,campaignDeploymentHp,sanitizeCampaignWounds} from './campaignMedical.js';
 import {campaignServiceIdentity} from './campaignIdentity.js';
 export {captureCampaignWounds};
+// A night that went wrong leaves its marks too, but nobody goes back out at
+// death's door: past this the crew stays in bed until they can walk.
+export const WORST_AFTER_FAILURE=55;
+export function captureFailedWounds(agents){
+ const wounds=captureCampaignWounds(agents,{success:true});
+ return wounds&&Object.fromEntries(Object.entries(wounds).map(([id,n])=>[id,Math.min(WORST_AFTER_FAILURE,n)]));
+}
+// Failing never heals: an older, deeper wound stays as it was.
+export function failedWounds(before,evidence){
+ const old=sanitizeCampaignWounds(before),fresh=sanitizeCampaignWounds(evidence),out={...old};
+ for(const [id,n] of Object.entries(fresh))out[id]=Math.max(old[id]??0,Math.min(WORST_AFTER_FAILURE,n));
+ return out;
+}
 // Same bounded recovery as the existing story campaign, but a separate
 // contract ledger. Preview from the raw extraction deficit, never from a
 // previously recovered HP value, so recreating a briefing cannot heal twice.

@@ -211,7 +211,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
    const b=order[slot];
    if(b.side==='squad'){
     const able=b.members.filter(i=>state.agents[i].hp>0&&!state.agents[i].downed);if(!able.length)continue;
-    state.turn.slot=slot;state.turn.stage='player';state.turn.remaining=0;
+    state.turn.slot=slot;makeRoom();state.turn.stage='player';state.turn.remaining=0;
     for(const i of able){const a=state.agents[i];a.ap=roundActionPoints(a);a.overwatch=false;}
     if(!able.includes(state.selected))state.selected=able[0];
     notify('Turno de '+able.map(i=>state.agents[i].name).join(' y ')+'.');return true;
@@ -337,6 +337,19 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
  // Two units never end a move on the same spot: a destination is taken by any
  // operative (standing, down, or already heading there) or living guard.
  const SPACING=.6;
+ // Nobody ends a move standing on somebody else: the one who arrived steps aside.
+ function makeRoom(){
+  const standing=()=>[...state.agents,...state.guards.filter(g=>!g.outside)].filter(q=>q.hp>0);
+  for(const g of state.guards){
+   if(g.hp<=0||g.outside||!standing().some(o=>o!==g&&dist(o,g)<.6))continue;
+   let best=null;
+   for(const r of [.7,1,1.4])for(let i=0;i<8&&!best;i++){
+    const angle=i*Math.PI/4,p={x:g.x+Math.cos(angle)*r,y:g.y+Math.sin(angle)*r};
+    if(clearTravel(p,p)&&clearTravel(g,p)&&!doorAt(Math.floor(p.x),Math.floor(p.y))&&!standing().some(o=>o!==g&&dist(o,p)<.6))best=p;
+   }
+   if(best){g.x=best.x;g.y=best.y;}
+  }
+ }
  function occupant(p,self){
   for(const o of state.agents){if(o===self||(self&&o.carriedBy===state.agents.indexOf(self)))continue;const end=o.route.length?o.route.at(-1):o;if(dist(o,p)<SPACING||dist(end,p)<SPACING)return o;}
   return state.guards.find(g=>g.hp>0&&dist(g,p)<SPACING)||state.civilians?.find(c=>c.mode!=='subdued'&&dist(c,p)<SPACING)||null;
@@ -1837,7 +1850,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   if(turnMode&&state.phase==='active'){
    state.turn.remaining=Math.max(0,state.turn.remaining-dt);
    if(state.turn.stage==='action'&&!state.agents.some(a=>a.route.length)&&state.turn.remaining<=1e-8){state.turn.stage='player';resolveStrikes();}
-   if(state.turn.stage==='enemy'&&state.turn.remaining<=1e-8&&!(state.turn.order&&beginBlock(state.turn.slot+1))){state.turn.stage='player';state.turn.round++;pressSquad();raidRound();siegeRound();policeRound();for(const camera of state.security.sensors)if(camera.jamRounds>0)camera.jamRounds--;if(expireExtraction())return;for(const g of state.guards){expireGuardDisruption(g,state.turn.round);if(g.tacticalStep){g.route=[];g.tacticalStep=null;}}const order=initiativeOrder(state.agents,state.guards);if(order){state.turn.order=order;state.turn.slot=0;for(const a of state.agents)a.ap=0;}else{delete state.turn.order;delete state.turn.slot;for(const a of state.agents){a.ap=roundActionPoints(a);a.overwatch=false;}}const wounded=state.agents.filter(a=>woundApPenalty(a)).map(a=>a.name);notify('Turno '+state.turn.round+(order?': se actúa por velocidad.':': AP restaurados.')+(wounded.length?' Heridas graves (-1 AP): '+wounded.join(', ')+'.':''));if(--state.radio.next<=0){state.radio.next=RADIO.rounds;radioCheck();}const intelNotice=intelWindowNotice(state);if(intelNotice)notify(intelNotice);const powerNotice=powerEventNotice(state);if(powerNotice)notify(powerNotice);for(const c of state.smokes)c.left--;state.smokes=state.smokes.filter(c=>c.left>0);for(const a of state.agents)if(a.downed&&state.phase==='active'&&--a.bleed<=0)bleedOut(a);if(order&&state.phase==='active')beginBlock(0);}
+   if(state.turn.stage==='enemy'&&state.turn.remaining<=1e-8&&!(state.turn.order&&beginBlock(state.turn.slot+1))){makeRoom();state.turn.stage='player';state.turn.round++;pressSquad();raidRound();siegeRound();policeRound();for(const camera of state.security.sensors)if(camera.jamRounds>0)camera.jamRounds--;if(expireExtraction())return;for(const g of state.guards){expireGuardDisruption(g,state.turn.round);if(g.tacticalStep){g.route=[];g.tacticalStep=null;}}const order=initiativeOrder(state.agents,state.guards);if(order){state.turn.order=order;state.turn.slot=0;for(const a of state.agents)a.ap=0;}else{delete state.turn.order;delete state.turn.slot;for(const a of state.agents){a.ap=roundActionPoints(a);a.overwatch=false;}}const wounded=state.agents.filter(a=>woundApPenalty(a)).map(a=>a.name);notify('Turno '+state.turn.round+(order?': se actúa por velocidad.':': AP restaurados.')+(wounded.length?' Heridas graves (-1 AP): '+wounded.join(', ')+'.':''));if(--state.radio.next<=0){state.radio.next=RADIO.rounds;radioCheck();}const intelNotice=intelWindowNotice(state);if(intelNotice)notify(intelNotice);const powerNotice=powerEventNotice(state);if(powerNotice)notify(powerNotice);for(const c of state.smokes)c.left--;state.smokes=state.smokes.filter(c=>c.left>0);for(const a of state.agents)if(a.downed&&state.phase==='active'&&--a.bleed<=0)bleedOut(a);if(order&&state.phase==='active')beginBlock(0);}
   }
  }
  function abortMission(){

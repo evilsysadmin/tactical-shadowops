@@ -32,7 +32,7 @@ export function renderReportSalvage(anchor,state,committed){
  list.replaceChildren(...rows.map(row=>{
   const item=doc.createElement('li');
   const label=doc.createElement('strong');label.textContent=row.name;
-  const quantity=doc.createElement('span');quantity.className='salvage-quantity';quantity.textContent='×'+row.quantity;
+  const quantity=doc.createElement('span');quantity.className='salvage-quantity';quantity.textContent='×'+row.quantity;quantity.dataset.one=String(row.quantity===1);
   const art=row.artId?(row.group==='accessories'?createAccessoryArt(row.artId,doc):createCatalogWeaponArt(row.artId,doc)):null;
   const marker=row.group==='weapons'?'▰':'◇';
   if(art){

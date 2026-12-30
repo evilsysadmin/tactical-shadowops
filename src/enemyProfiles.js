@@ -46,6 +46,8 @@ export const CREWS=Object.freeze({
  police:Object.freeze(['police','police']),
  // Neighbourhood kids: whoever was free that night, and none of them any good.
  odd:Object.freeze(['thug','thug','gang-soldier','thug']),
+ // The first night out: a gang as green as the squad, and a boss with a gun worth taking.
+ debut:Object.freeze(['thug','gang-soldier','lieutenant']),
  bikers:Object.freeze(['biker','biker','lieutenant','biker']),
  warband:Object.freeze(['warlord','militia','zealot','militia','militia','zealot','militia','militia'])
 });
@@ -56,7 +58,7 @@ export const ENCOUNTER_TIERS=Object.freeze(['street','professional',...Object.ke
 // A ':budget' tier is the same posts with the cheapest guns of their employer.
 const BUDGET=/:budget$/;
 export const ODD_CREW=3;
-export const isOddCrew=tier=>typeof tier==='string'&&withoutRegion(tier)==='odd';
+export const isOddCrew=tier=>typeof tier==='string'&&['odd','debut'].includes(withoutRegion(tier));
 export const validEncounterTier=tier=>typeof tier==='string'&&ENCOUNTER_TIERS.includes(withoutRegion(tier).replace(BUDGET,''));
 export const BUDGET_WEAPONS=Object.freeze({pistols:Object.freeze(['makarov','star-bm','sidearm','glock17']),long:Object.freeze(['uzi','rata-9'])});
 export const BUDGET_CONDITION=Object.freeze({min:22,max:55});
@@ -128,13 +130,13 @@ function streetLoadout(id,index,seed){
 // What their rounds are worth: street crews load junk, only a lieutenant
 // buys clean service rounds; corporate security issues service rounds, and
 // its reinforcements premium.
-function createStreetProfile(index,reinforced,seed,role=null){
+function createStreetProfile(index,reinforced,seed,role=null,prize=false){
  const id=role??(reinforced?'gang-soldier':streetCycle[index%streetCycle.length]);
  const template=streetArchetypes.find(p=>p.id===id);
  // Reinforcements arrive with the crude SMG, never the professional MP5K.
- const model=reinforced?'rata-9':streetLoadout(id,index,seed);
- const lieutenant=id==='lieutenant';
- const condition=lieutenant&&!streetLieutenantArmed(index,seed)?inBand(STREET_LIEUTENANT_HIERRO,streetDraw(seed,index,0)):streetEquipmentCondition(index,id,seed);
+ const lieutenant=id==='lieutenant',armed=lieutenant&&(prize||streetLieutenantArmed(index,seed));
+ const model=reinforced?'rata-9':armed?BOSS_PRIZES[streetDraw(seed,index,3)%BOSS_PRIZES.length]:streetLoadout(id,index,seed);
+ const condition=lieutenant&&!armed?inBand(STREET_LIEUTENANT_HIERRO,streetDraw(seed,index,0)):streetEquipmentCondition(index,id,seed);
  const bodySlots={equipment:{['weapons:'+model]:model==='rata-9'?'hands':'holster'},consumables:{rounds:'vest',keycards:'pockets',medkit:'belt'}};
  return {bodySlots,profile:{...template,attributes:{...template.attributes}},inventory:{equipment:[{group:'weapons',id:model,quantity:1}],weaponConditions:{[model]:[condition]},rounds:lieutenant?8:id==='thug'?4:6,roundsCaliber:weaponDefinition(model).caliber,roundsQuality:lieutenant?'standard':'surplus',keycards:lieutenant?1:0,medkits:lieutenant?1:0}};
 }
@@ -142,7 +144,7 @@ function createCrewProfile(crew,index,reinforced,seed){
  const pattern=CREWS[crew],post=reinforced?pattern[1]:pattern[index%pattern.length];
  // A large warband repeats its pattern, but it only has one boss.
  const id=post==='warlord'&&index>0?'militia':post;
- if(id==='lieutenant'||crew==='odd')return createStreetProfile(index,false,seed,id);
+ if(id==='lieutenant'||crew==='odd'||crew==='debut')return createStreetProfile(index,false,seed,id,crew==='debut');
  const template=CREW_ENEMY_PROFILES.find(p=>p.id===id);
  // The elite roster keeps its own loadout for that post.
  if(!template)return buildEnemyProfile(archetypes.findIndex(p=>p.id===id),{seed});
@@ -167,7 +169,7 @@ function underArmed(made,index,seed){
 // keeps his prize, and well paid people keep what they were issued.
 function localArmed(made,index,seed,name,budget){
  const old=made.inventory.equipment.find(e=>e.group==='weapons'),id=made.profile.id,street=isUnderworld(id);
- if(!old||weaponDefinition(old.id).category!=='pistols'||!(street||id==='private-guard'||budget)||id==='lieutenant'&&streetLieutenantArmed(index,seed))return made;
+ if(!old||weaponDefinition(old.id).category!=='pistols'||!(street||id==='private-guard'||budget)||id==='lieutenant'&&BOSS_PRIZES.includes(old.id))return made;
  if(streetDraw(seed,index,40)%LOCAL_CHANCE.draws>=LOCAL_CHANCE.hits)return made;
  const pool=REGIONS[name][street?'street':'guard'],model=pool[streetDraw(seed,index,41)%pool.length];
  return model===old.id?made:rearm(made,model,made.inventory.weaponConditions[old.id][0]);
@@ -176,7 +178,7 @@ export function createEnemyProfile(index,request={}){
  const region=regionOf(request.tier),named=region?{...request,tier:withoutRegion(request.tier)}:request;
  const budget=BUDGET.test(named.tier??''),options=budget?{...named,tier:named.tier.replace(BUDGET,'')}:named;
  const seed=options.seed??0,built=buildEnemyProfile(index,options),issued=built&&budget?underArmed(built,index,seed):built,made=issued&&region&&seed?localArmed(issued,index,seed,region,budget):issued;
- return made&&seed?{...made,...(armorFor(made.profile.id)?{armor:armorFor(made.profile.id)}:{}),...rollRank((options.tier??'professional')==='professional'?{...made.profile,level:Math.max(3,made.profile.level)}:made.profile,salt=>options.tier==='odd'&&!salt?0:streetDraw(seed,index,20+salt))}:made;
+ return made&&seed?{...made,...(armorFor(made.profile.id)?{armor:armorFor(made.profile.id)}:{}),...rollRank((options.tier??'professional')==='professional'?{...made.profile,level:Math.max(3,made.profile.level)}:made.profile,salt=>['odd','debut'].includes(options.tier)&&!salt?0:streetDraw(seed,index,20+salt))}:made;
 }
 function buildEnemyProfile(index,{role='baseline',tier='professional',seed=0}={}){
  if(!Number.isSafeInteger(index)||index<0||!validEncounterTier(tier)||!Number.isSafeInteger(seed))return null;

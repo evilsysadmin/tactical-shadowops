@@ -15,9 +15,9 @@ test('briefing rates the threat without inventorying the building',()=>{
  const quiet=makeOperation(0);quiet.state.security={sensors:[],terminals:[],computers:[],locks:[],alarms:[]};assert.deepEqual([briefingSummary(quiet).threat.security.level,briefingSummary(quiet).security],[0,'']);
 });
 test('briefing shows each operative standing, skills and perks',()=>{
- const be=makeOperation(0,{mode:'turns'});assert.deepEqual(briefingSummary(be).service,['Recluta · 100 HP · 100 XP para Agente · Próximo perk: Recarga rápida','Recluta · 100 HP · 100 XP para Agente · Próximo perk: Recarga rápida']);assert.deepEqual(briefingSummary(be).perks,[[],[]]);
+ const be=makeOperation(0,{mode:'turns'});assert.deepEqual(briefingSummary(be).service,['Recluta · 100 HP','Recluta · 100 HP']);assert.deepEqual(briefingSummary(be).perks,[[],[]]);
  const career={Vega:{xp:260,shots:60,damageTaken:100}};applyCareer(be,career);const r=briefingSummary(be,career);
- assert.equal(r.service[0],'Especialista · 105 HP · 240 XP para Veterano · Próximo perk: Iniciativa');assert.equal(r.skills[0].find(k=>k.id==='marksmanship').value,60);assert.equal(r.skills[0].length,5);
+ assert.equal(r.service[0],'Especialista · 105 HP');assert.equal(r.skills[0].find(k=>k.id==='marksmanship').value,60);assert.equal(r.skills[0].length,5);
  assert.deepEqual(r.perks[0].map(p=>p.name),['Recarga rápida','Ojo de halcón']);
 });
 
@@ -161,7 +161,7 @@ test('recon canvas uses its actual viewport, not a letterboxed intrinsic size',(
  const p=reconPlanLayout(sim.w,sim.h,920,540);
  const target=calls.filter(c=>c[0]==='arc').at(-4);
  assert.ok(Math.abs(target[1]-sim.objective.x*p.cell)<1e-8&&Math.abs(target[2]-sim.objective.y*p.cell)<1e-8,'target marker is tied to actual plan coordinates');
- assert.ok(calls.some(c=>c[0]==='fillText'&&c[1].includes('TRAZADO TEÓRICO')));
+ assert.ok(!calls.some(c=>c[0]==='fillText'&&/RECON|TRAZADO|CUADRÍCULA|^\d/.test(c[1])),'a drawing, not a form');
 });
 
 test('briefing exposes actual carried-over health rather than maximum HP alone',()=>{

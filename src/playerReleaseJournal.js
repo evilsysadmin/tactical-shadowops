@@ -1,6 +1,9 @@
 // Curated newest-first journal. Add a stable ID for each player-facing PR.
 // Reuse the ID only for the same change; never copy raw commit messages.
 export const PLAYER_RELEASE_JOURNAL=Object.freeze([
+ {id:'morning-paper',kind:'new',text:'A la mañana siguiente hay periódico en la mesa: la prensa de cada ciudad cuenta a su manera lo que hicisteis anoche.'},
+ {id:'van-scenes',kind:'new',text:'Cada noche empieza y acaba en la furgoneta: la llegada, la hora, quien os contrata con la última palabra… y la salida. Con una tecla se salta.'},
+ {id:'first-impression',kind:'improvement',text:'Portada nueva, encargos en una sola hoja y un final que enseña lo cobrado, lo que os lleváis y a quién conocéis. La primera noche, contra novatos.'},
  {id:'world-police',kind:'new',text:'Más policías por el mundo: Guardia Civil, suiza, luxemburguesa, turca, londinense y tailandesa. Hay trabajo en Londres y en Bangkok.'},
  {id:'blade-stats',kind:'improvement',text:'Cada arma blanca tiene su manejo y su manera de atravesar chaleco o placas. Se compran, o se encuentran registrando rivales.'},
  {id:'national-police',kind:'new',text:'Cada ciudad trae su policía: Mossos y Guardia Urbana en Barcelona, Gendarmerie en Francia, Carabinieri en Nápoles y más.'},
@@ -10,7 +13,4 @@ export const PLAYER_RELEASE_JOURNAL=Object.freeze([
  {id:'style-pay',kind:'new',text:'La paga depende de vuestro nombre: los fantasmas cobran más y los chapuzas menos. Salir sin dejar rastro tiene un extra.'},
  {id:'client-stamps',kind:'improvement',text:'Vuestra cuenta con cada cliente son sellos en la hoja, y si no hay adelanto os dice él mismo por qué.'},
  {id:'customs',kind:'new',text:'Salidas enseña el sitio, el riesgo de que os paren y cómo cruzar: por la aduana, untando o, con contactos, por un paso oculto.'},
- {id:'traits',kind:'new',text:'Al empezar partida decidís quiénes eran Vega y Echo. Diez pasados: el que quiere lo bueno se lleva también lo malo.'},
- {id:'euros',kind:'new',text:'Se cobra en euros. Fuera de la zona euro el cliente paga en su moneda y vuestro contacto la cambia, quedándose su comisión: menos si os conoce bien.'},
- {id:'no-spoilers',kind:'improvement',text:'La mesa ya no adelanta tramas ni lugares: las cosas aparecen cuando alguien confía en vosotros.'},
 ]);

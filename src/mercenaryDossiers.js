@@ -54,7 +54,7 @@ export function contractOutcomeTransmission(before,result,id,run){
  const newJobs=deskJobs(result.record).filter(job=>!previous.has(job.id));
  const fallout=disputedPatronFallout(result.record);
  const newFallout=fallout?.triggered&&fallout.triggerRun===run&&!disputedPatronFallout(before)?.triggered;
- const baseMessage=newJobs.length?'Nexo tiene nuevos expedientes disponibles: '+newJobs.map(job=>job.client+' · '+job.title).join('; ')+'.':closure.success?'Encargo liquidado. El expediente queda archivado.':'Encargo cerrado sin remuneración contractual. El expediente queda archivado.';
+ const baseMessage=newJobs.length?(newJobs.length===1?newJobs[0].client+' tiene otro trabajo: «'+newJobs[0].title+'».':'Hay más trabajo: '+newJobs.map(job=>job.client+' · '+job.title).join('; ')+'.'):closure.success?'Encargo liquidado. El expediente queda archivado.':'Encargo cerrado sin remuneración contractual. El expediente queda archivado.';
  return {success:closure.success,title:closure.success?'CONTRATO CUMPLIDO':'CONTRATO FALLIDO',
   message:baseMessage+(newFallout?' · TRANSMISIÓN DE '+fallout.client.toUpperCase()+': «'+fallout.message+'»':''),
   newJobs:newJobs.map(job=>job.id)};

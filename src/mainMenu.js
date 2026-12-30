@@ -61,9 +61,9 @@ export function mountMainMenu(doc,{summary,onContinue,onNewGame,art,pickTraits=n
  if(art)dialog.style.setProperty('--menu-art',`url("${art}")`);
  const shell=node(doc,'div','main-menu-shell');
  const brand=node(doc,'header','main-menu-brand');
- const kicker=node(doc,'small','main-menu-kicker','SHADOWOPS · OPERACIONES TÁCTICAS');
+ const kicker=node(doc,'small','main-menu-kicker','SHADOWOPS');
  const title=node(doc,'h1','main-menu-title','Tactical');title.id='main-menu-title';
- brand.append(kicker,title,node(doc,'p','main-menu-tagline','Dos operativos, un piso franco y trabajos de baja estofa. El renombre se gana encargo a encargo.'));
+ brand.append(kicker,title,node(doc,'p','main-menu-tagline','Dos pistolas viejas, un piso franco y nadie que os conozca.'));
 
  const card=node(doc,'section','main-menu-save');card.setAttribute('aria-label','Partida actual');
  if(summary.hasProgress){
@@ -74,7 +74,7 @@ export function mountMainMenu(doc,{summary,onContinue,onNewGame,art,pickTraits=n
   }
   card.append(facts);
   if(summary.mission)card.append(node(doc,'p','main-menu-mission','Misión en curso · '+summary.mission.title+(summary.mission.round?' · turno '+summary.mission.round:'')));
- }else card.append(node(doc,'h2','','Escuadra nueva'),node(doc,'p','main-menu-note','Vega y Echo esperan en el piso franco con la dotación inicial.'));
+ }else card.classList.add('is-new'),card.append(node(doc,'h2','','Escuadra nueva'),node(doc,'p','main-menu-note','Vega y Echo esperan en el piso franco con la dotación inicial.'));
 
  const actions=node(doc,'nav','main-menu-actions');actions.setAttribute('aria-label','Menú principal');
  const primary=node(doc,'button','main-menu-primary',summary.mission?'Continuar misión':summary.hasProgress?'Continuar':'Empezar');

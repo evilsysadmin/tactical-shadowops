@@ -21,7 +21,7 @@ test('a ghost extraction needs no found bodies and no general alarm, and scores 
 test('debrief title distinguishes actual general alarm from other compromised extractions',()=>{
  const ghost=missionReport(state),contact=missionReport({...state,compromised:true}),alarm=missionReport({...state,compromised:true,lockdownEvents:1}),found=missionReport({...state,bodiesFound:1});
  assert.equal(missionReportTitle(ghost),'Extracción fantasma');
- assert.equal(missionReportTitle(contact),'Extracción comprometida');
+ assert.equal(missionReportTitle(contact),'Hecho, con ruido');
  assert.equal(missionReportTitle(alarm),'Extracción bajo alarma');
  assert.equal(missionReportTitle(found),'Extracción limpia');
  assert.equal(missionReportTitle(missionReport({...state,phase:'failed'})),'Operación fallida');
@@ -123,7 +123,8 @@ test('debrief distinguishes a downed operative at extraction from a permanent ca
  assert.deepEqual(reportOperativeCondition(downed,true),{percent:0,condition:'wounded',label:'Abatido · Extraído'});
  assert.deepEqual(reportOperativeCondition(downed,false),{percent:0,condition:'wounded',label:'Abatido · Sin extraer'});
  assert.deepEqual(reportOperativeCondition(downed,false,{aborted:true}),{percent:0,condition:'wounded',label:'Abatido · Retirada aceptada'});
- assert.deepEqual(reportOperativeCondition({...downed,downed:false},false),{percent:0,condition:'lost',label:'Fallecido en misión'});
+ assert.deepEqual(reportOperativeCondition({...downed,downed:false},false),{percent:0,condition:'lost',label:'No volvió'});
+ assert.equal(reportOperativeCondition({...downed,downed:false},false,{mortal:false}).label,'Muy grave · Enfermería');
  assert.deepEqual(reportOperativeCondition({hp:0,maxHp:110},false),{percent:0,condition:'lost',label:'Fuera de combate'});
  assert.deepEqual(reportOperativeCondition({hp:55,maxHp:110},true),{percent:50,condition:'wounded',label:'Herido'});
  assert.deepEqual(reportOperativeCondition({hp:110,maxHp:110},true),{percent:100,condition:'ready',label:'Operativo'});

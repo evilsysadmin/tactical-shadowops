@@ -25,9 +25,9 @@ test('rounds without a record are junk, and lost rounds leave the record',()=>{
 test('the jam roll is deterministic and follows the quality odds',()=>{
  const seed=1234;let surplus=0,premium=0;
  for(let i=0;i<2000;i++){if(jamOccurs('surplus',seed,i))surplus++;if(jamOccurs('premium',seed,i))premium++;}
- assert.ok(surplus>250&&surplus<470,'about 18% of junk rounds jam: '+surplus);
+ assert.ok(surplus>110&&surplus<220,'about 8% of junk rounds jam: '+surplus);
  assert.ok(premium<30,'premium rounds rarely jam: '+premium);
- assert.equal(jamOccurs('surplus',seed,7),gameShotRoll(seed,7,3)<18);
+ assert.equal(jamOccurs('surplus',seed,7),gameShotRoll(seed,7,3)<8);
  assert.equal(jamOccurs('bogus',seed,0),false);
 });
 test('a reload clears a jam even with a full magazine and no reserve',()=>{

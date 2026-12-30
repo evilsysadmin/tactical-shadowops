@@ -10,7 +10,7 @@ import {normalizeRecruitment,recruitmentQuote} from './mercenaryRecruitment.js';
 import {normalizeDeploymentSelection,deploymentCandidates,planDeploymentSelection,deploymentSelectionMatchesMission} from './personnelDeployment.js';
 import {normalizeSpecialOffer,nextSpecialOffer,specialOfferPlan} from './nexoSpecialEdition.js';
 import {sanitizeCampaignWounds,campaignMedicalPreview} from './campaignMedical.js';
-import {mercenaryTreatmentQuote,mercenaryMedicalStamp} from './mercenaryMedical.js';
+import {failedWounds,mercenaryTreatmentQuote,mercenaryMedicalStamp} from './mercenaryMedical.js';
 import {readRoster} from './operativeRoster.js';
 import {readCareer,operativeCareer} from './career.js';
 import {gunsmithFromCareer,smuggleFromCareer} from './skills.js';
@@ -264,7 +264,7 @@ function settleRun(storage,id,report,contract,sideJobContext,personnelAgents,rec
  next.armor=storeRecoveredArmor(settleArmor(record.armor,recoverMissingSnapshot?[]:personnelAgents),report.success?report.recoveredArmor:[]);
  if(companyCheckpoint)next.companyCheckpoint=companyCheckpoint;
  // Only a bound contract with a successful extraction supplies new medical evidence.
- // A failed or missing-save settlement must not erase the previous record.
+ // A failed one can only add to the previous record, never heal it; a missing save says nothing.
  if(record.mercenary?.active?.run===id&&report.success===true){
   const wounds=sanitizeCampaignWounds(report.mercenaryWounds);
   if(snapshot?.companyRevision!==undefined){
@@ -274,6 +274,10 @@ function settleRun(storage,id,report,contract,sideJobContext,personnelAgents,rec
    if(Object.keys(wounds).length===ids.length&&ids.every(id=>Object.hasOwn(wounds,id)))
     next.mercenaryWounds={...record.mercenaryWounds,...wounds};
   }else if(Object.keys(wounds).length===2)next.mercenaryWounds=wounds;
+ }
+ else if(record.mercenary?.active?.run===id&&snapshot?.companyRevision===undefined){
+  const evidence=sanitizeCampaignWounds(report.mercenaryWounds);
+  if(Object.keys(evidence).length===2)next.mercenaryWounds=failedWounds(record.mercenaryWounds,evidence);
  }
  return writeEconomy(storage,next)?{accepted:true,record:next,payment,wear:worn.changes,recoveredJammers:gadgets.recovered,returnedRounds:rounds.returned}:{accepted:false,record,payment:null};
 }

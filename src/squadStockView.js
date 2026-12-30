@@ -442,16 +442,24 @@ function showUnitMenu(container,unit,binding,anchor,event,origin,wallet,options)
   ]}
  ]});
 }
+// Whose gun is whose: the exact ones handed out, and otherwise the ones the
+// squad would take today.
+function crewGuns(group,kit){
+ const owners=new Map(group?.confirmedAssignments??[]);
+ for(const [name,slots] of Object.entries(kit?.carried?.()??{}))for(const slot of ['primary','secondary']){const serial=slots?.[slot];if(serial&&!owners.has(serial))owners.set(serial,{name,slot});}
+ return owners;
+}
 function renderLiveRack(room,container,group,options,wallet){
  const units=rackDisplayUnits(group);
  let preferred=readRackLayout(options.rackStorage);
+ const owners=crewGuns(group,options.kit),carried=[...owners.keys()];
  const rack=stockNode('div','depot-live-rack');rack.setAttribute('role','group');rack.setAttribute('aria-label','Armas expuestas en el bastidor principal');
  const slots=stockNode('div','depot-rack-slots');
  const selectedIndex=units.findIndex(unit=>unit.serial!==null&&String(unit.serial)===container.dataset.rackSelectedSerial);
  if(selectedIndex>=0)container.dataset.rackSelectedItem=units[selectedIndex].itemId;
  else if(container.dataset.rackSelectedSerial){delete container.dataset.rackSelectedSerial;delete container.dataset.rackSelectedItem;}
  else if(!units.some(unit=>unit.itemId===container.dataset.rackSelectedItem))delete container.dataset.rackSelectedItem;
- const hasReserve=rackLayout(units,preferred).reserve.length>0;
+ const hasReserve=rackLayout(units,preferred,carried).reserve.length>0;
  const canEdit=units.length>0&&units.every(u=>Number.isSafeInteger(u.serial)&&u.serial>0)&&new Set(units.map(u=>u.serial)).size===units.length;
  const station=room.querySelector('button[data-depot-station="weapons"]');
  const counter=stockNode(hasReserve&&!canEdit?'button':'span','depot-rack-count');
@@ -520,9 +528,9 @@ function renderLiveRack(room,container,group,options,wallet){
  let editing=false,editSlot=null,selectedSerial=null,pending=null,dragged=null;
  const canSwap=canEdit;
  let reservePage=0;
- let current=rackLayout(units,preferred);
+ let current=rackLayout(units,preferred,carried);
  reservePage=rackPage(current.reserve,container.dataset.rackReservePage).index;
- const labelFor=unit=>rackUnitLabel(unit,group?.confirmedAssignments?.get(unit.serial));
+ const labelFor=unit=>rackUnitLabel(unit,owners.get(unit.serial));
  const weaponButton=(unit,isReserve=false)=>{
   const button=stockNode('button','depot-rack-unit'+(isReserve?' depot-reserve-unit':''));button.type='button';button.dataset.rackItem=unit.itemId;
   if(unit.serial!==null)button.dataset.rackSerial=String(unit.serial);
@@ -535,7 +543,7 @@ function renderLiveRack(room,container,group,options,wallet){
   if(identity.model)sprite.dataset.visibleModel=identity.model;
   mountRackDisplayArt(sprite,identity,ownedAppearanceSeed(unit),unit.serviceUses,gunLook(unit));
   const label=stockNode('span','depot-rack-tag',unit.serial!==null?'#'+unit.serial:'—');
-  const binding=group?.confirmedAssignments?.get(unit.serial);
+  const binding=owners.get(unit.serial);
   if(binding){const mark=stockNode('span','depot-rack-owner',binding.name==='Vega'?'V':'E');mark.setAttribute('aria-hidden','true');label.append(mark);}
   const mount=stockNode('span','depot-rack-mount');mount.setAttribute('aria-hidden','true');mount.dataset.family=unit.family;
   button.append(mount,sprite,label);
@@ -602,12 +610,12 @@ function renderLiveRack(room,container,group,options,wallet){
  const commitSwap=(incoming,outgoing)=>{
   const slot=outgoing===null?current.slots.indexOf(null):current.slots.findIndex(u=>u?.serial===outgoing);
   if(!current.reserve.some(u=>u.serial===incoming))return;
-  const serials=planRackLayout(units,preferred,slot,incoming);
+  const serials=planRackLayout(units,preferred,slot,incoming,carried);
   if(!serials)return;
   if(!writeRackLayout(options.rackStorage,serials)){
    swapStatus.textContent='No se pudo guardar el cambio. El bastidor sigue intacto.';return;
   }
-  preferred=serials;current=rackLayout(units,preferred);
+  preferred=serials;current=rackLayout(units,preferred,carried);
   if(container.dataset.rackSelectedSerial===String(incoming))container.dataset.rackInspectionOrigin='main';
   if(container.dataset.rackSelectedSerial===String(outgoing))container.dataset.rackInspectionOrigin='reserve';
   closeSwap(false);draw();
@@ -623,7 +631,7 @@ function renderLiveRack(room,container,group,options,wallet){
   for(const button of reserveSlots.querySelectorAll('.depot-expose'))button.setAttribute('aria-expanded',String(button.dataset.exposeSerial===String(incoming)));
   const title=stockNode('p','depot-swap-title',labelFor(unit)+' sube. ¿Cuál baja al cajón?');
   const choices=stockNode('div','depot-swap-choices');
-  for(const displayed of current.main){
+  for(const displayed of current.main.filter(u=>!carried.includes(u.serial))){
    const replace=stockNode('button','depot-swap-choice');replace.type='button';
    const sprite=stockNode('span','depot-rack-sprite'),identity=rackVisualIdentity(displayed.visibleModel);
    sprite.dataset.family=identity.family;sprite.dataset.artState='family-fallback';sprite.setAttribute('aria-hidden','true');
@@ -677,7 +685,7 @@ function renderLiveRack(room,container,group,options,wallet){
   }));
   const selected=editSlot===null?null:current.slots[editSlot];
   const incoming=units.find(u=>u.serial===selectedSerial);
-  remove.hidden=!selected;
+  remove.hidden=!selected||carried.includes(selected.serial);
   const inspected=selected??incoming;
   editFacts.hidden=!inspected;
   editFacts.replaceChildren();
@@ -695,13 +703,13 @@ function renderLiveRack(room,container,group,options,wallet){
  };
  const placeUnit=incoming=>{
   if(!editing||editSlot===null)return;
-  const serials=planRackLayout(units,preferred,editSlot,incoming);
-  if(!serials)return;
+  const serials=planRackLayout(units,preferred,editSlot,incoming,carried);
+  if(!serials){if(carried.includes(current.slots[editSlot]?.serial))editStatus.textContent='Esa la llevan encima: se queda en el bastidor.';return;}
   if(!writeRackLayout(options.rackStorage,serials)){
    editStatus.textContent='No se pudo guardar. El bastidor sigue intacto.';return;
   }
   const position=editSlot;
-  preferred=serials;current=rackLayout(units,preferred);
+  preferred=serials;current=rackLayout(units,preferred,carried);
   clearRackSelection(container);updateWeaponInspection(container);
   editSlot=null;selectedSerial=null;search.value='';draw();
   editStatus.textContent='Posición '+(position+1)+(incoming===null?' · arma retirada a reserva.':' actualizada.')+' Cambio guardado.';
@@ -831,7 +839,7 @@ function renderDepotRoom(container,groups,options,wallet){
  const notice=stockNode('p','depot-rack-notice');notice.setAttribute('role','status');
  const scene=stockNode('div','depot-rack-scene');
  const glance=renderAmmoGlance(ammoGlance(wallet?.ammoStock,rackDisplayUnits(groups.find(group=>group.id==='weapons'))),id=>openSupplyItem(container,'ammo',id));
- const armory=groups.find(group=>group.id==='weapons'),binding=unit=>armory?.confirmedAssignments?.get(unit.serial);
+ const armory=groups.find(group=>group.id==='weapons'),crew=crewGuns(armory,kit),binding=unit=>crew.get(unit.serial);
  const {bench,lay}=renderDepotBench(container,rackDisplayUnits(armory),{wallet,label:unit=>rackUnitLabel(unit,binding(unit)),
   inspect:unit=>inspectRackUnit(container,unit),actions:(unit,anchor,event)=>showUnitMenu(container,unit,binding(unit),anchor,event,'main',wallet,options),
   onLay:unit=>refreshMounts(room,unit,options),

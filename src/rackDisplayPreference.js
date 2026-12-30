@@ -60,7 +60,15 @@ export function readRackLayout(storage){
   return value?.version===2&&validSlots(value.slots)?value:normalizeRackPreference(value);
  }catch{return [];}
 }
-export function rackLayout(units,preferred=[]){
+// The crew hang what they carry on the rack while they are home: a free hook
+// first, or the place of the last gun nobody carries.
+export function rackLayout(units,preferred=[],carried=[]){
+ const layout=chosenLayout(units,preferred),slots=[...layout.slots],theirs=u=>carried.includes(u?.serial),missing=layout.reserve.filter(theirs);
+ if(!missing.length)return layout;
+ for(const unit of missing){const free=slots.indexOf(null),at=free>=0?free:slots.findLastIndex(u=>!theirs(u));if(at>=0)slots[at]=unit;}
+ const main=slots.filter(Boolean);return {slots,main,reserve:units.filter(u=>!main.includes(u))};
+}
+function chosenLayout(units,preferred){
  const legacy=splitRackInventory(units,preferred);
  const valid=units.every(u=>Number.isSafeInteger(u.serial)&&u.serial>0)&&new Set(units.map(u=>u.serial)).size===units.length;
  if(!valid||preferred?.version!==2||!validSlots(preferred.slots)){
@@ -71,14 +79,16 @@ export function rackLayout(units,preferred=[]){
  const main=slots.filter(Boolean),selected=new Set(main);
  return {slots,main,reserve:units.filter(u=>!selected.has(u))};
 }
-export function planRackLayout(units,preferred,slot,incoming){
+export function planRackLayout(units,preferred,slot,incoming,carried=[]){
  if(!Array.isArray(units)||!units.every(u=>Number.isSafeInteger(u.serial)&&u.serial>0)||
   new Set(units.map(u=>u.serial)).size!==units.length||!Number.isInteger(slot)||slot<0||slot>=MAIN_RACK_CAPACITY||
   (incoming!==null&&!units.some(u=>u.serial===incoming)))return null;
- const slots=rackLayout(units,preferred).slots.map(u=>u?.serial??null);
+ const slots=rackLayout(units,preferred,carried).slots.map(u=>u?.serial??null);
  if(slots[slot]===incoming)return null;
  const source=incoming===null?-1:slots.indexOf(incoming);
  if(source>=0)slots[source]=slots[slot];
+ // A carried gun may change hooks, never leave the rack.
+ if(source<0&&carried.includes(slots[slot]))return null;
  slots[slot]=incoming;
  return {version:2,slots};
 }

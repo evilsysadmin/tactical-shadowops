@@ -955,14 +955,14 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   const plan=previewFinish(index,target);if(!plan?.ok)return false;
   const a=state.agents[index],g=state.guards[plan.guard];if(turnMode&&!spend(a,plan.ap))return false;
   unhide(a);clearHold(a);a.route=[];a.waypoints=[];a.target=null;a.angle=Math.atan2(g.y-a.y,g.x-a.x);
-  g.dead=true;g.finished=true;const name=g.profile?.name??'el rival';
+  g.dead=true;g.finished=true;const name=g.profile?.name??'rival';
   if(turnMode){state.turn.stage='action';state.turn.remaining=.3;}
-  if(plan.with==='blade'){emitNoise(a,NOISE.takedown*takedownNoiseFactor(a.skills),'takedown',g);notify(a.name+' remata a '+name.toLowerCase()+'.');return true;}
+  if(plan.with==='blade'){emitNoise(a,NOISE.takedown*takedownNoiseFactor(a.skills),'takedown',g);notify(a.name+' remata al '+name.toLowerCase()+'.');return true;}
   const weapon=activeWeapon(a.loadout),round=roundEffect(consumeRoundQuality(a.loadout.slots?.[a.loadout.activeSlot]),{suppressed:weapon.accessory==='suppressor'}),noise=(weapon.noiseScale??1)*round.noise;
   spendRound(a.loadout);recordEquipmentUse(a,a.loadout.activeSlot);blowCover(a,'disparo: el disfraz ya no sirve.');a.cooldown=.65;a.record.shots++;
   const shot={id:++state.shotCount,sourceIndex:index,targetIndex:plan.guard,from:{x:a.x,y:a.y},to:{x:g.x,y:g.y},impact:'surface',actualDamage:0,downed:false,hostile:false,weaponCategory:weapon.category,time:state.time,cover:'none',damage:0,reaction:false};
   state.shots.push(shot);state.playerShots++;state.compromised=true;emitNoise(shot.from,shotNoise(shot)*noise,'shot',g);if(noise>=.6)ringPolice('Los disparos se oyen en la calle');
-  notify(a.name+' remata a '+name.toLowerCase()+' de un tiro.');return true;
+  notify(a.name+' remata al '+name.toLowerCase()+' de un tiro.');return true;
  }
  // Hiding spots (tall cabinets): an operative steps in and is unseen by guards
  // and sensors until moving, hacking, shooting or attacking; or stows the body

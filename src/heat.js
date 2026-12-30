@@ -85,7 +85,7 @@ export const HUSH_AT=81,copAnswers=record=>(normalizeHeat(record?.mercenary?.hea
 export const CHECK_PRICE=35,TIP_PRICE=60,ROAD_PRICE=40;
 // Every number he types in leaves his own name in a log. Three a night, no more.
 export const LOOKUPS=3;
-export const normalizeLookups=(raw,settled)=>raw?.run===settled&&Number.isSafeInteger(raw.count)&&raw.count>0?{run:settled,count:Math.min(LOOKUPS,raw.count)}:null;
+export const normalizeLookups=(raw,settled)=>raw&&settled>0&&raw.run===settled&&Number.isSafeInteger(raw.count)&&raw.count>0?{run:settled,count:Math.min(LOOKUPS,raw.count)}:null;
 export const lookupsLeft=record=>LOOKUPS-(normalizeLookups(record?.mercenary?.lookups,record?.settled)?.count??0);
 // The civil guard sees what happened in the rest of the country.
 export function roadFile(record){

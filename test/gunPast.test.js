@@ -40,6 +40,7 @@ test('at home the road is quiet until the town is hot',()=>{
  let stop=null;for(let run=1;run<60&&!stop;run++)stop=borderStop(home,['ak47'],run,{heat:90,fee:200});assert.equal(stop.who,"Mossos d'Esquadra");assert.ok(stop.price>0&&stop.price<=60);
 });
 test('three numbers a night and he stops; the next job clears it',()=>{
+ assert.equal(lookupsLeft(undefined),LOOKUPS);assert.equal(lookupsLeft({}),LOOKUPS);
  const s=storage({balance:900},{}),items=readEconomy(s).weaponInstances.items,ask=g=>tradeWithBroker(s,'check-gun','quiroga',g.serial,CHECK_PRICE);
  for(const g of items.slice(0,Math.min(3,items.length)))assert.equal(ask(g).accepted,true);const w=readEconomy(s);assert.equal(lookupsLeft(w),LOOKUPS-Math.min(3,items.length));
  if(items.length>3)assert.equal(ask(items[3]).reason,'watched');assert.equal(lookupsLeft({...w,settled:w.settled+1}),LOOKUPS);

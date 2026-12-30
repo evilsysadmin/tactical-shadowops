@@ -1565,12 +1565,14 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   g.backed=state.turn.round;g.tacticalStep='back';g.route=route;g.cooldown=ENEMY_SECONDS+1;g.engaged=false;g.mode='suspect';
   notify((g.profile?.name??'Un rival')+' está herido y se retira. Os espera a la vuelta.');move(g,GUARD_TACTICS.speed*paceFactor(g)*BACK.pace,dt);return true;
  }
+ // Nobody runs through a person: an operative in the doorway shuts it.
+ const wayPast=(g,to)=>path(g,to,(x,y)=>state.agents.some(a=>a.hp>0&&a.hidden==null&&Math.floor(a.x)===x&&Math.floor(a.y)===y));
  // A scared rookie runs to the nearest colleague who has not seen the squad yet.
  function fleeFor(g){
   let best=null;
   for(const [i,o] of state.guards.entries()){
    if(o===g||o.hp<=0||o.outside||o.engaged)continue;
-   const route=path(g,o);if(!route?.length)continue;
+   const route=wayPast(g,o);if(!route?.length)continue;
    let length=0,at=g;for(const p of route){length+=dist(at,p);at=p;}
    if(!best||length<best.length)best={i,route,length};
   }
@@ -1585,7 +1587,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
    if(g.lastSeen&&!friend.engaged){friend.alerted=true;friend.mode='investigate';friend.lastSeen={...g.lastSeen};friend.searchTime=BODY_SEARCH;friend.route=path(friend,friend.lastSeen)||[];}
    notify((g.profile?.name??'Un rival')+' novato ha avisado a un compañero: vienen hacia vosotros.');return true;
   }
-  if(!g.route.length||g.fleeRound!==state.turn.round){g.fleeRound=state.turn.round;g.route=path(g,friend)||[];if(!g.route.length){delete g.fleeing;return false;}}
+  if(!g.route.length||g.fleeRound!==state.turn.round){g.fleeRound=state.turn.round;g.route=wayPast(g,friend)||[];if(!g.route.length){delete g.fleeing;return false;}}
   move(g,GUARD_TACTICS.speed*paceFactor(g)*RUN_PACE,dt);return true;
  }
  function alarmRunner(){
@@ -1600,7 +1602,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
    if(!g.engaged||g.haltWarning||!state.compromised)return false;
    const panel=alarmRun(g,state.guards,state.security,state.lockdown);if(!panel)return false;
    const spot=center(Math.floor(panel.x),Math.floor(panel.y));g.alarmTried=true;
-   if(dist(g,spot)>.3&&!path(g,spot)?.length)return false;
+   if(dist(g,spot)>.3&&!wayPast(g,spot)?.length)return false;
    g.alarmRun=panel.id;notify((g.profile.name??'Un vigilante')+' corre a dar la alarma. ¡Páralo!');
   }
   const panel=state.security.alarms.find(p=>p.id===g.alarmRun);
@@ -1608,7 +1610,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   const spot=center(Math.floor(panel.x),Math.floor(panel.y));
   if(dist(g,spot)<=.45){delete g.alarmRun;g.route=[];notify((g.profile.name??'Un vigilante')+' llega al panel.');triggerLockdown(g.lastSeen??g);return true;}
   if(guardDisrupted(g,state.turn.round))return true;
-  g.mode='combat';if(!g.route.length)g.route=path(g,spot)||[];
+  g.mode='combat';if(!g.route.length)g.route=wayPast(g,spot)||[];
   if(!g.route.length){delete g.alarmRun;return false;}
   move(g,GUARD_TACTICS.speed*paceFactor(g)*RUN_PACE,dt);return true;
  }

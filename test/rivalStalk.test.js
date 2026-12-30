@@ -32,3 +32,9 @@ test('in the field he gets there and strikes, losing sight on the way',()=>{
  for(let r=0;r<14&&a.hp===a.maxHp||r<1;r++){s.endTurn();for(let i=0;i<400&&s.state.turn.stage!=='player'&&s.state.phase==='active';i++)s.tick(.05);if(!geo.sight(a,g))hidden++;}
  assert.ok(hidden>0,'went out of sight');assert.ok(s.state.swings>0,JSON.stringify([g.x,g.y,g.mode,g.stalk]));
 });
+test('an operative in the only doorway shuts it for whoever runs for help',()=>{
+ const run=blocked=>{const s=makeSim(['##########','#...#....#','#........#','#...#....#','##########'],{mode:'turns',patrols:[[[6,2]],[[1,2]]],objectiveTile:{x:8,y:3}}),[g,friend]=s.state.guards,[a,b]=s.state.agents;b.hp=0;
+  Object.assign(a,{x:4.5,y:blocked?2.5:1.5});if(!blocked)Object.assign(a,{x:8.5,y:1.5});Object.assign(friend,{x:1.5,y:2.5,route:[],angle:Math.PI});Object.assign(g,man(5.6,2.5,{rank:'rookie'}),{fleeing:1,alerted:true,route:[],angle:0});
+  let near=9;s.endTurn();for(let i=0;i<400&&s.state.turn.stage!=='player';i++){s.tick(.05);near=Math.min(near,Math.hypot(g.x-a.x,g.y-a.y));}return {near,x:g.x};};
+ assert.ok(run(false).x<4.8,'free way');const shut=run(true);assert.ok(shut.near>.55&&shut.x>4.5,JSON.stringify(shut));
+});

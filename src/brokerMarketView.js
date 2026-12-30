@@ -26,8 +26,8 @@ import {pageCounter} from './counterPages.js';
 import {supplyArtUrl} from './weaponArt.js';
 import {pictureWithRetry} from './artRetry.js';
 const SUPPLY_ART=Object.freeze({suppressor:'suppressor',optic:'optic','extended-mag':'magazine'});
-const REPLIES=Object.freeze({hush:'No lo coge.',funds:'No os llega.','sold-out':'Eso ya no está.',stale:'El precio ha cambiado. Míralo otra vez.',deployed:'Volved cuando terminéis la operación en curso.','minimum-kit':'No os compro la última arma.',refused:'Eso no lo compro.','armor-full':'No os cabe otro chaleco en el almacén.','no-order':'Ese encargo ya no está en pie.',storage:'No se ha podido guardar. No se ha cerrado el trato.'});
-const DESK_SAYS=Object.freeze({'check-gun':'«Esto no me lo habéis preguntado.»','name-owner':'«El nombre no os lo he dado yo.»','police-file':'«Mañana quiero la carpeta de vuelta.»'});
+const REPLIES=Object.freeze({hush:'Sin conexión.',watched:'Por hoy no busca más números.',funds:'No os llega.','sold-out':'Eso ya no está.',stale:'El precio ha cambiado. Míralo otra vez.',deployed:'Volved cuando terminéis la operación en curso.','minimum-kit':'No os compro la última arma.',refused:'Eso no lo compro.','armor-full':'No os cabe otro chaleco en el almacén.','no-order':'Ese encargo ya no está en pie.',storage:'No se ha podido guardar. No se ha cerrado el trato.'});
+const DESK_SAYS=Object.freeze({'check-gun':'Número consultado.','name-owner':'Titular consultado.','police-file':'Archivo recibido.','road-file':'Archivo recibido.'});
 // Joaquim is one more contact: he keeps his own accounts, not another window.
 const NEXO=Object.freeze({id:'nexo',name:'Joaquim',trade:'Género de tercera',quirk:'Lo arregla todo en la trastienda. O casi.'});
 const contact=id=>id==='nexo'?NEXO:brokerById(id);
@@ -122,14 +122,14 @@ export function createBrokerMarket({getWallet,getSaved=()=>({}),getChoices,trade
    else far.append(button('Preparar viaje · desde '+travelQuote(city).total+' €',()=>travel(city)));
    // Halfway through preparing a job nobody leaves town.
    if(!canTravel())far.querySelector('button').remove();
-   body.replaceChildren(intro,far);counters=[];return;
+   body.removeAttribute('data-line');if(broker.desk){face.remove();talk.querySelector('.broker-greet').textContent='Aquí la línea no es segura. Desde casa.';}body.replaceChildren(intro,far);counters=[];return;
   }
-  if(broker.desk&&!copAnswers(wallet)){
-   intro.dataset.order='false';intro.querySelector('.broker-greet').textContent='El teléfono suena. Y suena.';intro.querySelector('.broker-trust').remove();body.replaceChildren(intro,copSilent(make));counters=[];return;
-  }
+  // The police never sit at a counter: an old board, two aliases and no faces.
+  body.toggleAttribute('data-line',!!broker.desk);
+  if(broker.desk&&!copAnswers(wallet)){body.replaceChildren(copSilent(make));counters=[];return;}
   if(broker.desk){
-   const desk=copDesk({wallet,make,button,pieceArt,pages:pages.sells,check:g=>deal('check-gun',g.serial,g.price,''),who:g=>deal('name-owner',g.serial,g.price,''),file:price=>deal('police-file',null,price,'')});
-   intro.dataset.order='false';body.replaceChildren(intro,desk.view);counters=desk.counters;fit();return;
+   const desk=copDesk({wallet,make,button,pieceArt,pages:pages.sells,greet:level>1?broker.warm:broker.greet,check:g=>deal('check-gun',g.serial,g.price,''),who:g=>deal('name-owner',g.serial,g.price,''),file:price=>deal('police-file',null,price,''),road:price=>deal('road-file',null,price,'')});
+   body.replaceChildren(desk.view);counters=desk.counters;fit();return;
   }
   if(nexo||repair&&['chata','bastian'].includes(current)){
    const door=button('',()=>{bench=!bench;said=null;status.textContent='';pages={sells:{},buys:{}};render();body.querySelector('.broker-door')?.focus({preventScroll:true});});door.className='broker-door';door.dataset.nexoRoom=bench?'counter':'bench';

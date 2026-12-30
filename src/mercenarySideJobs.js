@@ -4,7 +4,7 @@ import {finishItem,isGhostly,normalizeTouch,priced,recordTouch} from './companyR
 import {crossingBurn,papersWorn} from './passports.js';
 import {borderStop,stopCost} from './borderStop.js';
 import {normalizeFramed,normalizeNamed,normalizeScene} from './framing.js';
-import {heatIn,normalizeHeat,normalizeHomeward,normalizeChecked,normalizeTraced,settleHeat,trailFor} from './heat.js';
+import {heatIn,normalizeHeat,normalizeHomeward,normalizeChecked,normalizeTraced,settleHeat,trailFor,normalizeLookups} from './heat.js';
 import {normalizeTrail} from './linkedCases.js';
 import {changerName,foreignMoney,inTheirMoney} from './currency.js';
 import {expenseItems,jobExpenses,normalizeExpenses,jobRoute} from './jobExpenses.js';
@@ -201,8 +201,8 @@ export function normalizeMercenary(raw,issued,settled){
  const clients=normalizeClients(raw?.clients,settled),story=normalizeMercenaryStory(raw?.story,settled),closed=normalizeClosed(raw?.closed,clients,settled);
  const commitments=normalizeCommitments(raw?.commitments,issued);
  const conduct=normalizeConduct(raw?.conduct),touch=normalizeTouch(raw?.touch);
- const heat=normalizeHeat(raw?.heat),trail=normalizeTrail(raw?.trail,settled),traced=normalizeTraced(raw?.traced),checked=normalizeChecked(raw?.checked),homeward=normalizeHomeward(raw?.homeward,issued,settled),encore=normalizeEncore(raw?.encore,settled),named=normalizeNamed(raw?.named),framed=normalizeFramed(raw?.framed),scene=normalizeScene(raw?.scene,issued,settled);
- return {reputation,...(Object.keys(heat).length?{heat}:{}),...(trail.length?{trail}:{}),...(raw?.raided===settled&&settled>0?{raided:settled}:{}),...(raw?.tip===settled&&settled>0?{tip:settled}:{}),...(checked.length?{checked}:{}),...(traced.length?{traced}:{}),...(homeward?{homeward}:{}),...(named.length?{named}:{}),...(framed.length?{framed}:{}),...(scene?{scene}:{}),...(encore?{encore}:{}),...(conduct.length?{conduct}:{}),...(touch.length?{touch}:{}),...(Object.keys(commitments).length?{commitments}:{}),...(story.helix?{story}:{}),...(Object.keys(clients).length?{clients}:{}),...(Object.keys(closed).length?{closed}:{}), ...(job&&active.run===issued&&issued>settled?{active:{id:job.id,run:issued,...(Number.isSafeInteger(active.fee)&&active.fee>0?{fee:active.fee}:{}),...(['negotiated','travel'].includes(active.terms)?{terms:active.terms}:{}),...activeCosts(active,job)}}:{})};
+ const heat=normalizeHeat(raw?.heat),trail=normalizeTrail(raw?.trail,settled),lookups=normalizeLookups(raw?.lookups,settled),traced=normalizeTraced(raw?.traced),checked=normalizeChecked(raw?.checked),homeward=normalizeHomeward(raw?.homeward,issued,settled),encore=normalizeEncore(raw?.encore,settled),named=normalizeNamed(raw?.named),framed=normalizeFramed(raw?.framed),scene=normalizeScene(raw?.scene,issued,settled);
+ return {reputation,...(Object.keys(heat).length?{heat}:{}),...(trail.length?{trail}:{}),...(raw?.raided===settled&&settled>0?{raided:settled}:{}),...(raw?.tip===settled&&settled>0?{tip:settled}:{}),...(raw?.road===settled&&settled>0?{road:settled}:{}),...(lookups?{lookups}:{}),...(checked.length?{checked}:{}),...(traced.length?{traced}:{}),...(homeward?{homeward}:{}),...(named.length?{named}:{}),...(framed.length?{framed}:{}),...(scene?{scene}:{}),...(encore?{encore}:{}),...(conduct.length?{conduct}:{}),...(touch.length?{touch}:{}),...(Object.keys(commitments).length?{commitments}:{}),...(story.helix?{story}:{}),...(Object.keys(clients).length?{clients}:{}),...(Object.keys(closed).length?{closed}:{}), ...(job&&active.run===issued&&issued>settled?{active:{id:job.id,run:issued,...(Number.isSafeInteger(active.fee)&&active.fee>0?{fee:active.fee}:{}),...(['negotiated','travel'].includes(active.terms)?{terms:active.terms}:{}),...activeCosts(active,job)}}:{})};
 }
 // Away from home, only the work of that town, and nobody pays for a trip.
 export const jobIsHere=(record,job)=>!record?.away||jobRoute(job)?.city===record.away.city;

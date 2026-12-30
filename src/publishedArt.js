@@ -20,7 +20,6 @@ export const PUBLISHED_ART=Object.freeze({
  "art/brokers/maureen.webp":"4e3be8c0e9",
  "art/brokers/nexo-taller.webp":"c559d497a8",
  "art/brokers/nexo.webp":"9c1d3b078b",
- "art/brokers/quiroga.webp":"235fa89b24",
  "art/brokers/rosa.webp":"c260d94423",
  "art/brokers/sable.webp":"16075c48ac",
  "art/brokers/samir.webp":"129d0f0d49",

@@ -28,7 +28,7 @@ import {contactIn,contactPrice} from './cityContacts.js';
 import {MONTH,normalizeRentPaid,payRent,lightsOut} from './upkeep.js';
 import {FRAME_SLIP,NAME_PRICE,frameHolds,gunOwner,ownerWords,sceneAfter} from './framing.js';
 import {gunHot,gunRecord,gunTale} from './gunPast.js';
-import {copAnswers,CHECK_PRICE,TIP_PRICE,LAWYER,RAID_FLED,RAID_PAID,raidDue,raidLeaves,raidPrice,WANTED_AT,TRACED_HEAT,TRACED_REPUTATION,HEAT_MOST,crossing,heatGain,homewardAfter} from './heat.js';
+import {copAnswers,lookupsLeft,roadFile,LOOKUPS,CHECK_PRICE,TIP_PRICE,ROAD_PRICE,LAWYER,RAID_FLED,RAID_PAID,raidDue,raidLeaves,raidPrice,WANTED_AT,TRACED_HEAT,TRACED_REPUTATION,HEAT_MOST,crossing,heatGain,homewardAfter} from './heat.js';
 import {SIDE_JOBS,normalizeMercenary,bindSideJob,settleSideJob} from './mercenarySideJobs.js';
 import {normalizeGadgetStock,tradeJammers,reserveJammers,normalizeJammerDeployment,recoverJammers} from './gadgetStock.js';
 import {planIdentification} from './equipmentIdentification.js';
@@ -716,20 +716,25 @@ export function tradeJammerStock(storage,quantity=1,selling=false){
 // The policeman types a number in, or lends his copy of the file for one night.
 const deskReject=(record,reason)=>({accepted:false,reason,record});
 const atDesk=(record,broker)=>brokerById(broker)?.desk!==true||!brokerKnown(record,broker)?'unknown-broker':!brokerHere(record,broker)?'elsewhere':record.issued>record.settled?'deployed':copAnswers(record)?null:'hush';
+const looked=record=>({lookups:{run:record.settled,count:LOOKUPS-lookupsLeft(record)+1}});
 function checkGun(record,broker,serial,expected){
  const no=atDesk(record,broker),gun=(record.weaponInstances?.items??[]).find(i=>i.serial===serial),checked=record.mercenary?.checked??[];
- if(no)return deskReject(record,no);if(!gun||checked.includes(serial))return deskReject(record,'refused');if(expected!==CHECK_PRICE)return deskReject(record,'stale');if(record.balance<CHECK_PRICE)return deskReject(record,'funds');
- return {accepted:true,reason:null,record:{...record,balance:record.balance-CHECK_PRICE,mercenary:{...record.mercenary,checked:[serial,...checked]}}};
+ if(no)return deskReject(record,no);if(!gun||checked.includes(serial))return deskReject(record,'refused');if(!lookupsLeft(record))return deskReject(record,'watched');if(expected!==CHECK_PRICE)return deskReject(record,'stale');if(record.balance<CHECK_PRICE)return deskReject(record,'funds');
+ return {accepted:true,reason:null,record:{...record,balance:record.balance-CHECK_PRICE,mercenary:{...record.mercenary,checked:[serial,...checked],...looked(record)}}};
 }
 // The name behind the number costs extra, and he only has it for some.
 function nameOwner(record,broker,serial,expected){
  const no=atDesk(record,broker),gun=(record.weaponInstances?.items??[]).find(i=>i.serial===serial),named=record.mercenary?.named??[];
- if(no)return deskReject(record,no);if(!gun||!record.mercenary?.checked?.includes(serial)||named.includes(serial)||!gunOwner(gun))return deskReject(record,'refused');if(expected!==NAME_PRICE)return deskReject(record,'stale');if(record.balance<NAME_PRICE)return deskReject(record,'funds');
- return {accepted:true,reason:null,record:{...record,balance:record.balance-NAME_PRICE,mercenary:{...record.mercenary,named:[serial,...named]}}};
+ if(no)return deskReject(record,no);if(!gun||!record.mercenary?.checked?.includes(serial)||named.includes(serial)||!gunOwner(gun))return deskReject(record,'refused');if(!lookupsLeft(record))return deskReject(record,'watched');if(expected!==NAME_PRICE)return deskReject(record,'stale');if(record.balance<NAME_PRICE)return deskReject(record,'funds');
+ return {accepted:true,reason:null,record:{...record,balance:record.balance-NAME_PRICE,mercenary:{...record.mercenary,named:[serial,...named],...looked(record)}}};
 }
 function buyPoliceFile(record,broker,expected){
  const no=atDesk(record,broker);if(no)return deskReject(record,no);if(record.mercenary?.tip===record.settled||!record.settled)return deskReject(record,'refused');if(expected!==TIP_PRICE)return deskReject(record,'stale');if(record.balance<TIP_PRICE)return deskReject(record,'funds');
  return {accepted:true,reason:null,record:{...record,balance:record.balance-TIP_PRICE,mercenary:{...record.mercenary,tip:record.settled}}};
+}
+function buyRoadFile(record,broker,expected){
+ const no=atDesk(record,broker);if(no)return deskReject(record,no);if(record.mercenary?.road===record.settled||!record.settled||!roadFile(record))return deskReject(record,'refused');if(expected!==ROAD_PRICE)return deskReject(record,'stale');if(record.balance<ROAD_PRICE)return deskReject(record,'funds');
+ return {accepted:true,reason:null,record:{...record,balance:record.balance-ROAD_PRICE,mercenary:{...record.mercenary,road:record.settled}}};
 }
 // What is known of a gun: nothing at all until somebody has looked it up.
 export function knownRecord(record,gun){
@@ -739,7 +744,7 @@ export function knownRecord(record,gun){
 }
 export function tradeWithBroker(storage,action,broker,id,expected,liveChoices={}){
  const record=readEconomy(storage);
- const result=action==='promise'?promiseToBroker(record,broker):action==='buy'?buyFromBroker(record,broker,id,expected):action==='check-gun'?checkGun(record,broker,id,expected):action==='name-owner'?nameOwner(record,broker,id,expected):action==='police-file'?buyPoliceFile(record,broker,expected):action==='sell-find'?sellFind(record,broker,id,expected):sellToBroker(record,broker,id,expected,readDeployment(storage),liveChoices);
+ const result=action==='promise'?promiseToBroker(record,broker):action==='buy'?buyFromBroker(record,broker,id,expected):action==='check-gun'?checkGun(record,broker,id,expected):action==='name-owner'?nameOwner(record,broker,id,expected):action==='police-file'?buyPoliceFile(record,broker,expected):action==='road-file'?buyRoadFile(record,broker,expected):action==='sell-find'?sellFind(record,broker,id,expected):sellToBroker(record,broker,id,expected,readDeployment(storage),liveChoices);
  if(!result.accepted)return result;
  const next=sanitizeEconomy({...result.record,weaponDeployment:result.record.weaponInstances?pruneWeaponDeployment(record.weaponDeployment,result.record.weaponInstances):null});
  if(!next.weaponInstances)return {accepted:false,reason:'invalid-ledger',record};

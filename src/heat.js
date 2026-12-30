@@ -3,7 +3,7 @@ import {deadIn} from './casualties.js';
 import {concealmentOf,hidden} from './concealment.js';
 import {jobRoute} from './jobExpenses.js';
 import {HOME,jobSite} from './worldMap.js';
-import {linkedTowns,patternHeat,trailAfter} from './linkedCases.js';
+import {countryOf,linkedTowns,patternHeat,trailAfter} from './linkedCases.js';
 // Noise stays in its city as heat. In Spain it builds slower, and enough of it
 // at home brings the police to the door. Noise made abroad stays in that city as heat, and somebody waits for the
 // crew on the road home. A gun fired there left its cases behind: whoever is
@@ -82,7 +82,17 @@ export const raidLeaves=(record,worn)=>(record?.weaponInstances?.items??[]).filt
 // What the crooked policeman charges, and what his copy of the file says.
 // Once they are coming for the crew he does not pick up the phone.
 export const HUSH_AT=81,copAnswers=record=>(normalizeHeat(record?.mercenary?.heat)[HOME.city]??0)<HUSH_AT;
-export const CHECK_PRICE=35,TIP_PRICE=60;
+export const CHECK_PRICE=35,TIP_PRICE=60,ROAD_PRICE=40;
+// Every number he types in leaves his own name in a log. Three a night, no more.
+export const LOOKUPS=3;
+export const normalizeLookups=(raw,settled)=>raw?.run===settled&&Number.isSafeInteger(raw.count)&&raw.count>0?{run:settled,count:Math.min(LOOKUPS,raw.count)}:null;
+export const lookupsLeft=record=>LOOKUPS-(normalizeLookups(record?.mercenary?.lookups,record?.settled)?.count??0);
+// The civil guard sees what happened in the rest of the country.
+export function roadFile(record){
+ const heat=normalizeHeat(record?.mercenary?.heat),towns=Object.entries(heat).filter(([c])=>c!==HOME.city&&countryOf(c)===countryOf(HOME.city)).sort((a,b)=>b[1]-a[1]).map(([city,v])=>({city,level:heatLevel(v)}));
+ const trail=record?.mercenary?.trail??[],joined=towns.find(t=>linkedTowns(trail,t.city).length);
+ return towns.length?{towns,...(joined?{linked:[joined.city,...linkedTowns(trail,joined.city)]}:{})}:null;
+}
 export function policeFile(record){
  const heat=normalizeHeat(record?.mercenary?.heat)[HOME.city]??0,traced=new Set(record?.mercenary?.traced??[]);
  const linked=linkedTowns(record?.mercenary?.trail,HOME.city);

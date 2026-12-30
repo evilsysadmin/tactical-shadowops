@@ -48,9 +48,9 @@ export const BROKERS=Object.freeze([
   blades:['cuchillo'],weapons:['uzi','mp5','mp7','p90','r870','ak47','scar-l','ppsh','aps','cpw','m4a1','g36c','sks','vz58','spas12'],condition:[62,88],shelf:[1,2],accessories:['socom-556','rotex-46','pbs-1'],armor:[['vest',[60,85]],['plates',[60,90]]],ammo:['standard','piercing'],boxes:[3,5],markup:1.05,ammoMarkup:.8,
   adjust:w=>1-.05*Math.min(3,combatWins(w)),wants:[['uzi','mp5','zabala-12','r870'],[55,75]],plea:'«Armo a una cuadrilla. Necesito hierro que aguante, no que brille.»',late:'«Un compromiso es un compromiso. Se queda apuntado.»',warm:'«Descansen. De los míos se cuida uno. Abran esa caja.»',bargain:'Sobrante de inventario. Oficialmente no existe.',pays:1.1,buys:u=>weaponDefinition(u.model)?.category!=='pistols'&&!isStreetWeapon(u.model),refuses:'«¿Una pistolita? Aquí se viene a por herramientas.»'}
 ].concat(LOCAL_BROKERS,[
- // Neither buys nor sells iron: he looks things up. Last, so every other shelf keeps its draw.
- {id:'quiroga',desk:true,name:'Quiroga',trade:'Subinspector',known:w=>jobsDone(w)>=QUIROGA_JOBS,how:'Cumple cinco trabajos',
-  greet:'«Yo no os he visto. Vosotros a mí tampoco. ¿Qué queréis saber?»',quirk:'Le faltan dos años para jubilarse y le sobran gastos.',warm:'«Sentaos de espaldas a la puerta. Hoy traigo papeles.»',
+ // A Mosso behind an alias: he looks things up and never shows his face. Last, so every other shelf keeps its draw.
+ {id:'quiroga',desk:true,name:'Betran',trade:'Foro privado',known:w=>jobsDone(w)>=QUIROGA_JOBS,how:'Cumple cinco trabajos',
+  greet:'Bona nit. Aquí no hay caras ni nombres. Betran tampoco es el mío. ¿Qué queréis saber?',quirk:'Le faltan dos años para jubilarse y le sobran gastos.',warm:'Bona nit. Hoy estoy solo en la comisaría. Preguntad.',
   weapons:[],condition:[100,100],shelf:[0,0],ammo:[],boxes:[0,0],markup:1,ammoMarkup:1,adjust:()=>1,pays:0,buys:()=>false,refuses:''}
 ]).map(Object.freeze));
 export const HOME_CITY='Barcelona';

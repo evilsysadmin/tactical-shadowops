@@ -86,6 +86,7 @@ import {raidCountdown} from './raid.js';
 import {policeCountdown,policeOutcome} from './police.js';
 import {siegeDone,siegeHolder,siegeLabel} from './siege.js';
 import {intimidateLabel} from './intimidate.js';
+import {isHeld} from './heldRival.js';
 import {normalizeDifficulty,difficultyRecordSuffix,difficultyLabel,extractionCountdown} from './difficulty.js';
 import {contractOutcome,readContractRecord,writeContractRecord,recordContractOutcome,contractRecordLabel,contractContactDebrief} from './contracts.js';
 import Phaser from 'phaser';
@@ -155,6 +156,7 @@ import {createBriefingView} from './briefingView.js';
 import {mountKnownMap} from './knownMapDialog.js';
 import {captureDeployment,restoreFiniteDeployment,readDeployment,writeDeployment,prepareStarterDeployment,applyReservedIdentification} from './deploymentLoadout.js';
 import {operativeState,doorLabel,skillBenefit,operativeSpecialization,detectionStatus,statusSegments,renderStatusSegments} from './hud.js';
+import {createReachField,paintReach} from './reachField.js';
 import {readoutSegments,renderReadout} from './moveReadout.js';
 import {missionReport,bestScore,missionReportTitle,missionReportSummary,missionReportAdvice,operativeContributions,intelRecordKey,missionScoreBreakdown,missionRankExplanation,reportOperativeCondition,reportRescueStatus} from './report.js';
 import {fieldCompanionRemark} from './fieldCompanionRemark.js';
@@ -669,7 +671,7 @@ const ACTION_REASONS={unarmed:'Sin navaja ni balas',watched:'Te vería llegar',b
 function menuButton(parent,label,detail,ok,run,data={}){
  const button=document.createElement('button');button.type='button';button.className='context-action';button.setAttribute('aria-disabled',String(!ok));Object.assign(button.dataset,data);button.dataset.label=label;button.dataset.detail=detail;button.title=label+' · '+detail;button.setAttribute('aria-label',label+'. '+detail);
  const icon=document.createElementNS('http://www.w3.org/2000/svg','svg');icon.setAttribute('viewBox','0 0 24 24');icon.setAttribute('aria-hidden','true');
- const kind=data.mode==='aim'?'fire':data.mode?'rounds-'+data.mode:({smoke:'smoke',lure:'lure',overwatch:'overwatch','cover-me':'cover',suppress:'fire',intimidate:'shout','find-cover':'shield','rescue-escort':'person','rescue-treatment':'interact',door:'door','hack-device':'interact',takedown:'stealth',brawl:'person',finish:'fire',subdue:'stealth',frisk:'search',drop:'move',drag:'move',carry:'move','set-down':'move',search:'search',disguise:'stealth',reload:'reload',vent:'move',stash:'stealth',enter:'stealth',exit:'move'}[data.action]||(/abrir|cerrar|puerta/i.test(label)?'door':/hack/i.test(label)?'hack':/seleccionar/i.test(label)?'person':/disparar|atacar/i.test(label)?'fire':/agacharse|levantarse/i.test(label)?'stance':/detener/i.test(label)?'stop':/mover/i.test(label)?'move':'interact'));
+ const kind=data.mode==='aim'?'fire':data.mode?'rounds-'+data.mode:({smoke:'smoke',lure:'lure',overwatch:'overwatch','cover-me':'cover',suppress:'fire',intimidate:'shout','find-cover':'shield','rescue-escort':'person','rescue-treatment':'interact',door:'door','hack-device':'interact',takedown:'stealth',brawl:'person',finish:'fire',subdue:'stealth',knockout:'stealth',frisk:'search',drop:'move',drag:'move',carry:'move','set-down':'move',search:'search',disguise:'stealth',reload:'reload',vent:'move',stash:'stealth',enter:'stealth',exit:'move'}[data.action]||(/abrir|cerrar|puerta/i.test(label)?'door':/hack/i.test(label)?'hack':/seleccionar/i.test(label)?'person':/disparar|atacar/i.test(label)?'fire':/agacharse|levantarse/i.test(label)?'stance':/detener/i.test(label)?'stop':/mover/i.test(label)?'move':'interact'));
  const paths={'rounds-single':'<path d="M9 21V10c0-3 1.5-5 3-7 1.5 2 3 4 3 7v11zM9 17h6"/>','rounds-burst':'<path d="M3 20V11c0-2 1-4 2-5 1 1 2 3 2 5v9zM10 20V11c0-2 1-4 2-5 1 1 2 3 2 5v9zM17 20V11c0-2 1-4 2-5 1 1 2 3 2 5v9z"/>','rounds-auto':'<path d="M2 7h9M5 12h9M2 17h9"/><path d="M14 5h4c2 0 3 1 3 2s-1 2-3 2h-4zM17 10h2c2 0 3 1 3 2s-1 2-3 2h-2zM14 15h4c2 0 3 1 3 2s-1 2-3 2h-4z"/>',smoke:'<path d="M7 18a4 4 0 0 1-1-8 5 5 0 0 1 9-3 4.5 4.5 0 0 1 3 8M4 21h9M16 21h4M9 14h8"/>',lure:'<circle cx="6" cy="18" r="2.5"/><path d="M9 12a7 7 0 0 1 4 6M10 7a12 12 0 0 1 8 11M11 2a17 17 0 0 1 12 16"/>',overwatch:'<path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z"/><circle cx="12" cy="12" r="2.5"/>',cover:'<circle cx="6" cy="6" r="2.5"/><path d="M2 20v-4a4 4 0 0 1 8 0v4M13 9h9M13 14h6M13 19h9"/>',shield:'<path d="M12 2 4 5v6c0 5 3 9 8 11 5-2 8-6 8-11V5z"/>',shout:'<path d="M3 10v4h4l8 5V5l-8 5zM18 9a4 4 0 0 1 0 6M20.5 6a8 8 0 0 1 0 12"/>',fire:'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 1v4m0 14v4M1 12h4m14 0h4"/>',move:'<path d="M12 3v18M3 12h18M12 3l-3 3m3-3 3 3M21 12l-3-3m3 3-3 3M12 21l-3-3m3 3 3-3M3 12l3-3m-3 3 3 3"/>',stance:'<circle cx="12" cy="5" r="2"/><path d="m9 10 3-2 3 2-2 4h-4zm0 4-3 6m7-6 4 6M3 21h18"/>',stop:'<rect x="5" y="5" width="14" height="14" rx="2"/>',door:'<path d="M5 21V4l13-2v19M5 21h15M10 12h.01"/>',hack:'<rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8m-4-4v4m-5-9 3-3 2 2 3-4"/>',stealth:'<path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z"/><circle cx="12" cy="12" r="2.5"/><path d="m4 4 16 16"/>',person:'<circle cx="12" cy="7" r="3"/><path d="M5 21v-2a7 7 0 0 1 14 0v2z"/>',search:'<circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5M8 10h5m-2.5-2.5v5"/>',reload:'<path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.5 9a7 7 0 0 1 12-2L20 12M4 12l2.5 5a7 7 0 0 0 12-2"/>',interact:'<path d="M12 3v18M3 12h18"/>'};icon.innerHTML=paths[kind]||paths.interact;
  const text=document.createElement('span');text.className='context-action-label';text.textContent=label+' · '+detail;button.append(icon,text);
  const hint=el('fire-menu-weapon');button.addEventListener('mouseenter',()=>{hint.textContent=label+'\n'+detail;});button.addEventListener('focus',()=>{hint.textContent=label+'\n'+detail;});
@@ -699,7 +701,9 @@ function contextActions(index,wx,wy){
  const bodies=s.guards.map((g,i)=>({g,i})).filter(({g})=>g.hp===0&&!g.stashed&&g.draggedBy==null&&squadObservesGuard(sim,g)&&near(g,.5)).sort((p,q)=>Math.hypot(p.g.x-wx,p.g.y-wy)-Math.hypot(q.g.x-wx,q.g.y-wy));
  const body=bodies[0]?.i??-1;
  if(dragPlan?.action==='drop')out.push({id:'drop',label:'Soltar cuerpo',detail:detail(dragPlan,'Lo deja aquí'),ok:dragPlan.ok,run:commit(()=>sim.drag(index))});
- else if(body>=0&&dragPlan){const mine=dragPlan.guard===body;out.push({id:'drag',label:'Arrastrar cuerpo',detail:detail(mine?dragPlan:out_of_reach(dragPlan),'Agachado y más lento'),ok:dragPlan.ok&&mine,run:commit(()=>sim.drag(index))});}
+ else if(body>=0&&dragPlan&&!isHeld(s.guards[body])){const mine=dragPlan.guard===body;out.push({id:'drag',label:'Arrastrar cuerpo',detail:detail(mine?dragPlan:out_of_reach(dragPlan),'Agachado y más lento'),ok:dragPlan.ok&&mine,run:commit(()=>sim.drag(index))});}
+ const awake=body>=0&&isHeld(s.guards[body])?sim.previewKnockout(index,body):null;
+ if(awake)out.push({id:'knockout',label:'Dejarlo inconsciente',detail:detail(awake,'Sigue despierto'),ok:awake.ok,run:commit(()=>sim.knockout(index,body))});
  const last=body>=0?sim.previewFinish?.(index,body):null;
  if(last&&canBeFinished(s.guards[body]))out.push({id:'finish',label:'Rematar',detail:detail(last,last.with==='blade'?'En silencio, con '+last.blade:last.with?'Un tiro. Se oirá':''),ok:last.ok,run:commit(()=>sim.finish(index,body))});
  const searchFor=dragPlan?.action==='drop'?dragPlan.guard:body;
@@ -897,6 +901,17 @@ function drawCoverMe(){
  const p=coverMePlan;if(!p?.ok)return;
  const from=sim.state.agents[p.partner];
  for(const i of p.pinned){const g=sim.state.guards[i];overlay.lineStyle(2,0xffb45e,.85);for(const [x1,y1,x2,y2] of dashSegments([{x:from.x*S,y:from.y*S},{x:g.x*S,y:g.y*S}],9,6))overlay.lineBetween(x1,y1,x2,y2);overlay.strokeCircle(g.x*S,g.y*S,18);}
+}
+// Painted once per position, not once per frame.
+const reachField=createReachField();let reachGfx=null,reachShown=null;
+function drawReach(observed){
+ if(!premiumScene)return;
+ if(!reachGfx?.scene){reachGfx=premiumScene.add.graphics().setDepth(.1);reachShown=null;}
+ const a=sim.selection()[0],seen=[...observed].filter(g=>g.hp>0),open=movePreviewAvailable()&&sim.state.mode==='turns'&&sim.selection().length===1&&!attackPreview&&!lureMode&&!smokeMode&&!fireMenu.open&&a?.ap>0;
+ const key=open?[sim.state.selected,a.x,a.y,a.ap,a.crouch,a.dragging,a.carrying,sim.state.turn.round,[...sim.doors.values()].map(d=>+!!d.open+(d.locked?2:0)).join(''),...[...sim.state.agents,...seen].map(p=>p.x.toFixed(2)+':'+p.y.toFixed(2)+':'+(p.hp>0))].join('|'):null;
+ const tiles=reachField.update(key,()=>sim.reachableSamples(seen));
+ if(tiles===reachShown)return;reachShown=tiles;
+ paintReach(reachGfx,tiles?.length?[...tiles,{x:a.x,y:a.y,reserve:tiles.some(t=>t.reserve)}]:null,S);el('game').dataset.reach=String(tiles?.length??0);
 }
 function drawMovePreview(){
  drawCoverMe();
@@ -2304,7 +2319,7 @@ function render(){fieldArt();ensureWalkArt(sim.state.agents);ensureIdleArt([...s
  for(const p of pulses){const f=Math.min(1,(visualTime-p.at)/.45);gfx.lineStyle(2,p.ok?0x8ee8cb:0xff806e,1-f);gfx.strokeCircle(p.x*S,p.y*S,7+f*23);}
  if(s.paused&&s.phase==='active'){gfx.lineStyle(3,0x6ebeb1,.5);gfx.strokeRect(2,2,W-4,H-4);}if(s.phase!=='active'){gfx.lineStyle(5,s.phase==='won'?0x70e0aa:0xdf7466);gfx.strokeRect(3,3,W-6,H-6);}
  gfx=base;
- drawMovePreview();
+ drawReach(observed);drawMovePreview();
  renderFieldObject();
  updateBarks(s,observed);
  const visible=String([...observed].filter(g=>g.hp>0).length);if(el('game').dataset.visibleGuards!==visible)el('game').dataset.visibleGuards=visible;

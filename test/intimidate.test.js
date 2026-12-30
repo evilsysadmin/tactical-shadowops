@@ -32,3 +32,15 @@ test('it needs a loaded gun, a clear view and to be close; some never yield',()=
  const f=scene();f.g.x=f.a.x+6;assert.ok(['range','blocked'].includes(f.s.previewIntimidate(0).reason));
  assert.equal(makeSim(MAP).previewIntimidate(0),null);
 });
+const nextRound=s=>{for(let i=0;i<30&&s.state.turn.stage!=='player';i++)s.tick(.1);const r=s.state.turn.round;for(let n=0;n<4&&s.state.turn.round===r;n++){s.endTurn();for(let i=0;i<60&&s.state.turn.stage!=='player';i++)s.tick(.1);}};
+const mates=d=>{d.s.state.agents.slice(1).forEach(o=>{o.x=d.a.x;o.y=d.a.y+1;});};
+test('he stays down while watched, and cannot be dragged awake',()=>{
+ const d=attempt(true);mates(d);nextRound(d.s);assert.equal(d.g.hp,0);assert.ok(d.g.surrendered);d.a.x=d.g.x-.8;assert.equal(d.s.previewDrag(0).reason,'none');
+ assert.ok(d.s.previewKnockout(0).ok);assert.ok(d.s.knockout(0));assert.equal(d.g.surrendered,undefined);assert.equal(d.s.state.surrenders,1);for(let i=0;i<9;i++)d.s.tick(.1);assert.ok(d.s.previewDrag(0).ok);
+ d.s.state.agents.forEach(o=>{o.x=18.5;o.y=10.5;});nextRound(d.s);assert.equal(d.g.hp,0,'out cold he stays there');
+});
+test('left alone he gets up armed; without his weapon he only shouts',()=>{
+ const d=attempt(true);d.s.state.agents.forEach(o=>{o.x=18.5;o.y=10.5;});const snap=JSON.parse(JSON.stringify(d.s.snapshot()));nextRound(d.s);
+ assert.ok(d.g.hp>0);assert.equal(d.g.surrendered,undefined);assert.ok(d.g.engaged&&d.g.defiant);assert.equal(d.s.state.neutralized,0);assert.equal(d.s.state.surrenders,0);assert.equal(d.a.record.takedowns,0);
+ const t=scene();assert.ok(t.s.restore(snap));const g=t.s.state.guards[0];g.inventory.equipment=g.inventory.equipment.filter(e=>e.group!=='weapons');delete g.steel;const heard=t.s.state.noiseCount??0;nextRound(t.s);assert.equal(g.hp,0);assert.ok(g.surrendered);assert.ok((t.s.state.noiseCount??0)>heard);
+});

@@ -242,7 +242,7 @@ function allOffers(record){
 const opensMore=job=>SIDE_JOBS.some(j=>j.requiresCompletedJob===job.id);
 export function featuredSideJobs(record){
  const brute=isBrute(record?.mercenary?.conduct),rank=j=>j.branch||j.encore?3:j.message?2:brute&&!j.brute&&!j.combat?2:opensMore(j)?1:0;
- const sorted=sideJobOffers(record).filter(j=>!j.odd).sort((a,b)=>rank(b)-rank(a)||b.minReputation-a.minReputation);
+ const sorted=sideJobOffers(record).filter(j=>!j.odd&&j.client!==FERRAN).sort((a,b)=>rank(b)-rank(a)||b.minReputation-a.minReputation);
  const pinned=sorted.slice(0,2),rest=sorted.slice(2);
  if(rest.length&&rank(rest[0])<2){
   const others=rest.filter(j=>!rank(j)).slice(0,4),settled=Number.isSafeInteger(record?.settled)&&record.settled>0?record.settled:0;
@@ -267,14 +267,15 @@ export function recommendedSideJob(record){
 export const deskSize=reputation=>3+Math.floor(Math.max(0,Math.min(100,reputation||0))/15);
 export function deskJobs(record){
  const all=sideJobOffers(record),room=deskSize(record?.mercenary?.reputation),funded=record?.mercenaryFinance?.advance?.id,active=record?.mercenary?.active?.id;
- const chosen=new Set([...featuredSideJobs(record),recommendedSideJob(record),...all.filter(j=>j.branch||j.client===FERRAN||j.id===funded||j.id===active)].filter(Boolean).map(j=>j.id));
- const rivals=all.filter(j=>j.conflictGroup),pool=all.filter(j=>!j.conflictGroup&&!j.odd);
+ const chosen=new Set([...featuredSideJobs(record),recommendedSideJob(record),...all.filter(j=>j.branch||j.id===funded||j.id===active)].filter(Boolean).map(j=>j.id));
+ const rivals=all.filter(j=>j.conflictGroup),pool=all.filter(j=>!j.conflictGroup&&!j.odd&&j.client!==FERRAN);
  // Two patrons after the same file are always read side by side.
  if(rivals.some(j=>chosen.has(j.id))||chosen.size+rivals.length<=room)for(const j of rivals)chosen.add(j.id);
  const turn=Number.isSafeInteger(record?.settled)&&record.settled>0?record.settled:0;
  // The list that turns is the whole one, so nobody is skipped for ever.
  for(let i=0;i<pool.length&&chosen.size<room;i++)chosen.add(pool[(turn+i)%pool.length].id);
- return all.filter(j=>chosen.has(j.id)||j.odd);
+ // He never waits his turn, nor takes anybody's.
+ return all.filter(j=>chosen.has(j.id)||j.odd||j.client===FERRAN);
 }
 // The one-shot catalog must permit concessions through distinct completed
 // jobs, without requiring repeated payments or an unrelated reputation grind.

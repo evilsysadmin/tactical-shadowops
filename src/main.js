@@ -1862,7 +1862,7 @@ function benchKitOptions(){
  const wallet=()=>readEconomy(deploymentStorage()),open=()=>briefing&&el('squad-stock').open&&sim.canConfigureArmory();
  const done=result=>{tone(result.ok?300:125);if(result.ok){armoryOptions.onChange();refreshMaintenanceStock();}return result;};
  return {open:!!briefing&&sim.canConfigureArmory(),names:sim.state.agents.map(operativeCallsign),
-  holder:serial=>weaponHolder(sim,wallet(),serial),plan:(serial,id)=>mountPlan(sim,wallet(),serial,id),owned:()=>ownedParts(wallet()),
+  holder:serial=>weaponHolder(sim,wallet(),serial),carried:()=>carriedSerials(sim,wallet()),plan:(serial,id)=>mountPlan(sim,wallet(),serial,id),owned:()=>ownedParts(wallet()),
   mount:(serial,id,off)=>open()?done(mountOnWeapon(sim,wallet(),serial,id,off)):{ok:false,reason:'sealed'},
   give:(serial,index)=>open()?done(giveWeapon(sim,wallet(),index,serial)):{ok:false,reason:'sealed'},
   armor:(action,id,value)=>{const result=open()?changeArmor(deploymentStorage(),action,id,value):{accepted:false,reason:'deployed'};tone(result.accepted?300:125);if(result.accepted){renderEconomyBalance();refreshMaintenanceStock();}return result;},

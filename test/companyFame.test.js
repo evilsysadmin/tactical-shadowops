@@ -68,3 +68,9 @@ test('a surprise brings more of the same from the same client, while it is fresh
  const at=(settled,encore)=>sideJobOffers({issued:settled,settled,mercenary:{reputation:9,encore}}).filter(j=>j.encore);
  const [job]=at(5,{kind:'gentle',client:'Rook',run:5});assert.equal(job.id,'rook-again-gentle');assert.equal(fameNote({settled:5,mercenary:{}},job).kind,'again-gentle');assert.equal(at(7,{kind:'loud',client:'Rook',run:5})[0].id,'rook-again-loud');assert.deepEqual(at(8,{kind:'loud',client:'Rook',run:5}),[]);assert.deepEqual(at(5),[]);
 });
+
+test('two fine nights are enough to stop being brutes, seen for a moment or not',()=>{
+ const seen={success:true,clean:false,shots:0,neutralized:3,takedowns:3,alarm:false,dead:0};let c=Array(5).fill('loud');
+ c=recordConduct(c,seen);assert.equal(isBrute(c),true);assert.equal(isBrute(recordConduct(c,CLEAN)),false);
+ for(const not of [{shots:1},{alarm:true},{dead:1},{success:false},{finished:1}])assert.notEqual(missionConduct({...seen,...not}),'quiet');
+});

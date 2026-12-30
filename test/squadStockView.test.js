@@ -280,3 +280,11 @@ test('an unanalysed unit shows its catalogue values but never its damage, condit
  assert.equal(rackCatalogueFacts({serial:1,model:'mp5',condition:90}),null,'analysed units use the full facts');
  assert.equal(rackCatalogueFacts({serial:2,model:'invented',identified:false}),null);
 });
+
+test('what the crew carries hangs on the rack, whatever was chosen before',async()=>{
+ const {rackLayout,planRackLayout}=await import('../src/rackDisplayPreference.js'),units=Array.from({length:12},(_,i)=>({serial:i+1})),ids=l=>l.slots.map(u=>u?.serial??null);
+ assert.deepEqual(ids(rackLayout(units,[],[12,2])),[1,2,3,4,5,6,7,8,12]);
+ const chosen={version:2,slots:[1,2,3,null,5,6,7,8,9]};assert.deepEqual(ids(rackLayout(units,chosen,[12,11])),[1,2,3,11,5,6,7,8,12]);
+ assert.equal(rackLayout(units,chosen,[11,12]).reserve.some(u=>u.serial>10),false);
+ assert.equal(planRackLayout(units,chosen,0,null,[1]),null);assert.equal(planRackLayout(units,chosen,0,10,[1]),null);assert.equal(planRackLayout(units,chosen,1,1,[1]).slots[1],1);
+});

@@ -338,7 +338,7 @@ try{
   return {echo:at('echo'),vega:at('vega')};
  });
  assert.ok(crewPositions.echo<.45&&crewPositions.vega>.7,'approved crew arrangement');
- const zones=page.locator('#hideout-scene .hideout-hotspot');
+ const zones=page.locator('#hideout-scene .hideout-hotspot:not([hidden])');
  assert.ok(await zones.evaluateAll(nodes=>nodes.every(node=>{const r=node.getBoundingClientRect();return r.width>=44&&r.height>=44&&getComputedStyle(node).backgroundColor==='rgba(0, 0, 0, 0)';})),'desktop scene uses generous transparent object hit regions');
  await zones.first().focus();
  await page.keyboard.press('Tab');await page.keyboard.press('Shift+Tab');

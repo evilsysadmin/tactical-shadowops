@@ -127,7 +127,7 @@ import {renderNewFaces} from './newFaces.js';
 import {arrivalScene,getawayScene} from './vanScenes.js';
 import {playVanScene} from './vanSceneView.js';
 import {readEditions,today,foldPaper,keepLastNight,lastNight,pressStory,readLastNight,streetWitnesses,witnessBark} from './lastNight.js';
-import {openNewspaper} from './newspaper.js';
+import {openNewspaper,openPressDrawer} from './newspaper.js';
 import './debriefSheet.css';
 import {renderServiceFile} from './serviceFile.js';
 import {ARMOR_REPLIES,createArmorPicker} from './armorPicker.js';
@@ -1191,7 +1191,7 @@ function refreshMercenaryHub(wallet){
  const status='Fondos: '+wallet.balance+' € · Reputación: '+rep+'/100'+(wallet.mercenaryFinance?.debt?' · Deuda: '+wallet.mercenaryFinance.debt+' €':'')+(isBrute(wallet.mercenary?.conduct)?' · Fama: unos brutos':'')+(isGhostly(wallet.mercenary)?' · Fama: fantasmas':'');
  drawCompanyPlate(el('hub-company-status'),{status,balance:wallet.balance,reputation:rep,debt:wallet.mercenaryFinance?.debt,brute:isBrute(wallet.mercenary?.conduct),ghosts:isGhostly(wallet.mercenary)});
  drawLooseEnd(el('hideout-loose'),looseEnd(wallet));
- {const fresh=morningPaper(wallet),paper=el('hideout-paper');paper.hidden=!fresh&&!readEditions(deploymentStorage(),wallet.settled).length;paper.dataset.pile=String(!fresh);paper.textContent=fresh?.paper??'Periódicos';}
+ {const fresh=morningPaper(wallet),paper=el('hideout-paper');paper.hidden=!fresh;if(fresh)paper.textContent=fresh.paper;el('hideout-archive').hidden=!oldPapers(wallet).length;}
  const letter=el('hideout-letter'),months=wallet.away?0:monthsOwed(wallet);letter.hidden=!months;letter.dataset.months=String(months);letter.textContent=months>1?'Debéis '+months+' meses':'Un sobre de la casera';el('hideout-scene').dataset.lights=!wallet.away&&lightsOut(wallet)?'out':'on';
  const recommendation=recommendedSideJob(wallet);
  drawCall(el('hideout-recommendation-text'),{job:recommendation,advance});
@@ -1606,7 +1606,8 @@ function refreshChangedContractHealth(wallet){applyMercenaryMedical(wallet,sim.s
 // Whoever talks best does the talking.
 const crewWit=()=>Math.max(0,...sim.state.agents.filter(a=>a.hp>0).map(a=>a.talk??50));
 // Before anything else back at base: the road home, when somebody is looking.
-el('hideout-paper').onclick=()=>{const stories=readEditions(deploymentStorage(),readEconomy(deploymentStorage()).settled).map(tellNight),paper=el('hideout-paper');openNewspaper(stories,{done:()=>{foldPaper(deploymentStorage(),readEconomy(deploymentStorage()).settled);paper.dataset.pile='true';paper.textContent='Periódicos';paper.focus({preventScroll:true});}});};
+el('hideout-paper').onclick=()=>{const story=morningPaper();if(story)openNewspaper(story,{done:()=>{foldPaper(deploymentStorage(),readEconomy(deploymentStorage()).settled);el('hideout-paper').hidden=true;el('hideout-archive').hidden=false;el('open-contract-board')?.focus?.();}});};
+el('hideout-archive').onclick=()=>openPressDrawer(oldPapers().map(tellNight));
 el('hideout-loose').onclick=()=>openLooseEnd(looseEnd(readEconomy(deploymentStorage())),{decide:(id,choice)=>{const made=decideLooseEnd(deploymentStorage(),id,choice);tone(made.accepted?300:125);return made;},done:()=>{renderEconomyBalance();lastStatus='';sync();el('open-contract-board')?.focus?.();}});
 el('hideout-letter').onclick=()=>openRentLetter({read:()=>readEconomy(deploymentStorage()),pay:(months,cost)=>{const r=settleRent(deploymentStorage(),months,cost);tone(r.accepted?300:125);renderEconomyBalance();sync();},done:()=>{lastStatus='';sync();}});
 function comeHome(then=()=>{}){
@@ -1626,6 +1627,8 @@ function deploySquad(unarmedAccepted=false,border=null){if(comeHome())return;if(
  const wit=crewWit(),craft=crewCraft(deploymentStorage()),stop=sideJob&&!border&&!wallet.away?borderStop(sideJob,carriedGuns(captureDeployment(sim)),wallet.issued+1,{fee:sideJobQuote(wallet,sideJob.id,sideTerms).fee,wit,craft,heat:heatIn(wallet.mercenary,sideJob)}):null;if(stop){if(!document.getElementById('border-stop'))meetPatrol(stop,choice=>deploySquad(true,choice));return;}
  chosenMagazineLoads.clear();const launch=beginEconomyRunWithStock(deploymentStorage(),roundPlan.selection,wallet.issued,captureDeployment(sim),gadgetPlan.quantity,gadgetPlan.allocation,sideJob?{id:sideJob.id,scenario:sideJob.scenario,terms:sideTerms,craft,...(border?{border:{choice:border,wit}}:{})}:undefined,sideJob?mercenaryMedicalStamp(wallet):undefined,companyDeploymentRequest()||undefined);if(!launch.accepted){if(launch.reason==='medical-stale'){refreshChangedContractHealth(launch.record);return;}window.alert('No se pudo reservar el equipo para la operación. Revisa el almacén y el guardado.');return;}sim.state.agents.forEach((a,i)=>{a.jammers=gadgetPlan.allocation[i]?1:0;});applyReservedIdentification(sim,launch.record);applySquadArmor(sim.state.agents,launch.record.armor);applyBlades(sim.state.agents,launch.record.blades);briefing=false;economyRun=launch.id;fieldWeaponIdentities=captureFieldWeaponIdentities(launch.record,economyRun);plantHeists(sim.state,missionHeists(launch.record));stampDeploymentTraits(sim,launch.record,economyRun);sim.sealDeployment();applyDeploymentRounds(sim.state.agents,roundNeeds,roundPlan.loads);if(reliableAmmoForAutomation()){sim.state.reliableAmmo=true;sim.state.combatRollSeed=11848;}applyCampaignStageSupplies(campaignRecord,campaignStage,sim.state.agents,campaignMedkitRecipient);clearPreview();frameClock.reset(performance.now());lastStatus='';sync();writeSave();focusGame();vanScene(arrivalScene(sideJob,scenario.id,economyRun),false);}
 function morningPaper(wallet=readEconomy(deploymentStorage())){const night=readLastNight(deploymentStorage(),wallet.settled);return night?.read?null:tellNight(night);}
+// Today's paper goes to the drawer once it has been read.
+function oldPapers(wallet=readEconomy(deploymentStorage())){const list=readEditions(deploymentStorage(),wallet.settled);return morningPaper(wallet)?list.slice(1):list;}
 function tellNight(night){return pressStory(night,SIDE_JOBS.find(j=>j.id===night?.job));}
 function vanScene(scene,leaving){if(scene)void playVanScene(scene,{audio,output:audio&&effectsOn()?effectsOutput(audio):null,leaving,still:reducedMotion.matches});}
 el('deploy-squad').onclick=()=>deploySquad();

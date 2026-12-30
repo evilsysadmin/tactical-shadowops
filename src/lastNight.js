@@ -17,6 +17,8 @@ export function lastNight(report,{scenario,job=null,run,police=false,witnesses=0
  const failed=!report.success&&report.aborted&&!report.playerShots&&!report.shots&&!report.neutralized;if(failed)return null;
  return {version:1,run,scenario:String(scenario??''),job:job?.id??null,success:report.success===true,ghost:report.ghost===true,alarm:report.alarm===true,shots:whole(report.shots),down:whole(report.neutralized),...(whole(report.dead)?{dead:Math.min(whole(report.dead),whole(report.neutralized))}:{}),police:police===true,odd:!!job?.odd,...(whole(witnesses)?{witnesses:whole(witnesses)}:{}),...(DAY.test(at??'')?{at}:{})};
 }
+// The arrest makes the same edition.
+export function blame(store,settled,name){const night=readLastNight(store,settled);return night&&typeof name==='string'?keepLastNight(store,{...night,blamed:name.slice(0,40)}):false;}
 export function readLastNight(store,settled){
  try{const v=JSON.parse(store?.getItem(LAST_NIGHT_KEY)??'null');return v?.version===1&&v.run===settled&&typeof v.scenario==='string'?v:null;}catch{return null;}
 }
@@ -52,12 +54,15 @@ export function pressStory(night,job=null){
  else{kind='quiet';headline=pick(['Extraño robo en '+where,'Un golpe rápido y pocas ganas de hablar'],n);lead='Alguien se llevó anoche unos papeles de '+where+'. '+hurt+', pero nadie recuerda ninguna cara.';quote='«Iban con prisa. Educados, eso sí.» Un testigo.';}
  const seen=whole(night.witnesses)>0||night.police===true;
  return {kind,city,paper:PAPERS[city]??'El Matinal',headline,lead,quote,scenario:night.scenario,run:n,...editionDate(night.at),number:8120+n,weather:pick(HOT.includes(city)?['Sol, 33°','Bochorno, 31°','Calima, 35°','Tormenta, 28°']:['Lluvia, 11°','Nubes, 13°','Viento, 9°','Sol, 17°','Niebla, 8°'],n),
-  note:pressNote(kind,forceOf(city).name,where,down,n,seen,dead),faces:seen?[pick(FACES,n),pick(FACES,n+1)]:[],briefs:[CAT[(n-1)%CAT.length],pick(BRIEFS,n),pick(BRIEFS,n+5)]};
+  note:night.blamed?arrestNote(forceOf(city).name,where,String(night.blamed).slice(0,40)):pressNote(kind,forceOf(city).name,where,down,n,seen,dead),faces:seen&&!night.blamed?[pick(FACES,n),pick(FACES,n+1)]:[],briefs:[CAT[(n-1)%CAT.length],pick(BRIEFS,n),pick(BRIEFS,n+5)]};
 }
 // What a press office lets out: that it happened, how many were hurt and that
 // they are working on it. Whatever else they know, they keep.
 const HOT=Object.freeze(['Bangkok','Dubái','Buenos Aires','Asunción','Sahel']);
 const FACES=Object.freeze(['moustache','fringe','bald','curls']);
+function arrestNote(name,where,who){
+ return {from:'Última hora',text:name+(/^Los /.test(name)?' han detenido':' ha detenido')+' a '+who+' como presunto autor de lo ocurrido en '+where+'. Un arma hallada en el lugar lo relaciona con otros casos. Él lo niega todo.',call:null};
+}
 function pressNote(kind,name,where,down,n,seen,dead=0){
  const many=/^Los /.test(name),v=(one,more)=>name+' '+(many?more:one),hurt=dead?' Hay '+count(dead,'fallecido','fallecidos')+(down>dead?' y '+count(down-dead,'herido','heridos'):'')+'.':down?' Hay '+count(down,'herido','heridos')+', '+(down===1?'fuera de peligro':'todos fuera de peligro')+'.':' No hay heridos.';
  const text={murder:v('investiga','investigan')+' una muerte violenta en '+where+'.'+hurt+' El caso está bajo secreto.',ghost:v('ha recibido','han recibido')+' una denuncia por la desaparición de documentos en '+where+'. No consta que se forzara ninguna entrada.',

@@ -2,6 +2,7 @@ import {told} from './jobTales.js';
 import {finishItem,isGhostly,normalizeTouch,priced,recordTouch} from './companyRate.js';
 import {crossingBurn,papersWorn} from './passports.js';
 import {borderStop,stopCost} from './borderStop.js';
+import {normalizeFramed,normalizeNamed,normalizeScene} from './framing.js';
 import {heatIn,normalizeHeat,normalizeHomeward,normalizeChecked,normalizeTraced,settleHeat} from './heat.js';
 import {changerName,foreignMoney,inTheirMoney} from './currency.js';
 import {expenseItems,jobExpenses,normalizeExpenses,jobRoute} from './jobExpenses.js';
@@ -190,8 +191,8 @@ export function normalizeMercenary(raw,issued,settled){
  const clients=normalizeClients(raw?.clients,settled),story=normalizeMercenaryStory(raw?.story,settled),closed=normalizeClosed(raw?.closed,clients,settled);
  const commitments=normalizeCommitments(raw?.commitments,issued);
  const conduct=normalizeConduct(raw?.conduct),touch=normalizeTouch(raw?.touch);
- const heat=normalizeHeat(raw?.heat),traced=normalizeTraced(raw?.traced),checked=normalizeChecked(raw?.checked),homeward=normalizeHomeward(raw?.homeward,issued,settled);
- return {reputation,...(Object.keys(heat).length?{heat}:{}),...(raw?.raided===settled&&settled>0?{raided:settled}:{}),...(raw?.tip===settled&&settled>0?{tip:settled}:{}),...(checked.length?{checked}:{}),...(traced.length?{traced}:{}),...(homeward?{homeward}:{}),...(conduct.length?{conduct}:{}),...(touch.length?{touch}:{}),...(Object.keys(commitments).length?{commitments}:{}),...(story.helix?{story}:{}),...(Object.keys(clients).length?{clients}:{}),...(Object.keys(closed).length?{closed}:{}), ...(job&&active.run===issued&&issued>settled?{active:{id:job.id,run:issued,...(Number.isSafeInteger(active.fee)&&active.fee>0?{fee:active.fee}:{}),...(['negotiated','travel'].includes(active.terms)?{terms:active.terms}:{}),...activeCosts(active,job)}}:{})};
+ const heat=normalizeHeat(raw?.heat),traced=normalizeTraced(raw?.traced),checked=normalizeChecked(raw?.checked),homeward=normalizeHomeward(raw?.homeward,issued,settled),named=normalizeNamed(raw?.named),framed=normalizeFramed(raw?.framed),scene=normalizeScene(raw?.scene,issued,settled);
+ return {reputation,...(Object.keys(heat).length?{heat}:{}),...(raw?.raided===settled&&settled>0?{raided:settled}:{}),...(raw?.tip===settled&&settled>0?{tip:settled}:{}),...(checked.length?{checked}:{}),...(traced.length?{traced}:{}),...(homeward?{homeward}:{}),...(named.length?{named}:{}),...(framed.length?{framed}:{}),...(scene?{scene}:{}),...(conduct.length?{conduct}:{}),...(touch.length?{touch}:{}),...(Object.keys(commitments).length?{commitments}:{}),...(story.helix?{story}:{}),...(Object.keys(clients).length?{clients}:{}),...(Object.keys(closed).length?{closed}:{}), ...(job&&active.run===issued&&issued>settled?{active:{id:job.id,run:issued,...(Number.isSafeInteger(active.fee)&&active.fee>0?{fee:active.fee}:{}),...(['negotiated','travel'].includes(active.terms)?{terms:active.terms}:{}),...activeCosts(active,job)}}:{})};
 }
 // Away from home, only the work of that town, and nobody pays for a trip.
 export const jobIsHere=(record,job)=>!record?.away||jobRoute(job)?.city===record.away.city;
@@ -303,7 +304,7 @@ export function settleSideJob(record,run,report,context){
  const state=normalizeMercenary(record.mercenary,record.issued,record.settled);
  if(!state.active){
   // Free operations and the campaign are talked about just the same.
-  const {conduct:before,heat:warm,...kept}=state,touch=recordTouch(state.touch,report),calm=touch.length?{...kept,touch}:kept,conduct=recordConduct(before,report),heat=settleHeat(warm),rest=Object.keys(heat).length?{...calm,heat}:calm;
+  const {conduct:before,heat:warm,scene:_old,...kept}=state,touch=recordTouch(state.touch,report),calm=touch.length?{...kept,touch}:kept,conduct=recordConduct(before,report),heat=settleHeat(warm),rest=Object.keys(heat).length?{...calm,heat}:calm;
   return {ok:true,state:conduct.length?{...rest,conduct}:rest,payment:null,...(conduct.length||before||touch.length||state.touch?{talked:true}:{})};
  }
  const job=asTold(jobFor(state.active.id),record.settled);
@@ -322,5 +323,5 @@ export function settleSideJob(record,run,report,context){
  const story=discoverMercenaryStory(state,job,run,{...report,success:contractSuccess});
  const closed=job.odd?{...state.closed}:{...state.closed,[job.id]:{id:job.id,run,success:contractSuccess,paid:contractSuccess?fee:0,...(job.id==='iris-consulate'&&contractSuccess&&report.intelSecured===true?{intelSecured:true}:{})}};
  const heat=settleHeat(state.heat,job,report);
- return {ok:true,state:{reputation,...(Object.keys(heat).length?{heat}:{}),...(state.traced?{traced:state.traced}:{}),...(state.checked?{checked:state.checked}:{}),...(conduct.length?{conduct}:{}),...(touch.length?{touch}:{}),clients,closed,...(state.commitments?{commitments:state.commitments}:{}),...(story.helix?{story}:{})},contractSuccess,payment:{items,total:items.reduce((sum,item)=>sum+item.credits,0)}};
+ return {ok:true,state:{reputation,...(Object.keys(heat).length?{heat}:{}),...(state.traced?{traced:state.traced}:{}),...(state.checked?{checked:state.checked}:{}),...(state.named?{named:state.named}:{}),...(state.framed?{framed:state.framed}:{}),...(conduct.length?{conduct}:{}),...(touch.length?{touch}:{}),clients,closed,...(state.commitments?{commitments:state.commitments}:{}),...(story.helix?{story}:{})},contractSuccess,payment:{items,total:items.reduce((sum,item)=>sum+item.credits,0)}};
 }

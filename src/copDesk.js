@@ -1,4 +1,5 @@
 import {CHECK_PRICE,TIP_PRICE,RAID_AT,heatLevel,policeFile} from './heat.js';
+import {NAME_PRICE} from './framing.js';
 import {knownRecord} from './economy.js';
 import {HOT_RECORD} from './gunPast.js';
 import {isWeaponIdentified} from './weaponInstances.js';
@@ -10,7 +11,7 @@ export function copSilent(make){
  const words=make('div');words.append(make('h4','','No lo coge'),make('p','','Un mensaje, diez minutos después, desde otro número:'),make('blockquote','','«No me llaméis. Tengo vuestra foto encima de la mesa. Cuando se enfríe, hablamos.»'));view.append(phone,words);return view;
 }
 // A back table in a bar: the crew's guns on one side, his folder on the other.
-export function copDesk({wallet,make,button,pieceArt,pages,check,file}){
+export function copDesk({wallet,make,button,pieceArt,pages,check,who,file}){
  const view=make('div','broker-columns cop-desk'),guns=make('section'),head=make('header','broker-side'),nav=make('nav','broker-pages'),list=make('ul','broker-list');
  nav.setAttribute('aria-label','Páginas de armas');head.append(make('h4','','¿De dónde ha salido?'),nav);
  // Newest first, and a card stays where it was once its number is known.
@@ -20,6 +21,8 @@ export function copDesk({wallet,make,button,pieceArt,pages,check,file}){
   if(record){
    const stamp=make('b','cop-stamp',record.level?record.level+'/10':'Limpia');stamp.dataset.hot=String(record.level>=HOT_RECORD);stamp.setAttribute('aria-label',record.level?'Antecedentes '+record.level+' de 10':'Sin antecedentes');
    stage.append(stamp);copy.append(make('p','cop-tale',record.tale+(record.traced?' Y vuestros casquillos.':'')));li.dataset.checked='true';
+   if(record.who)copy.append(make('p','cop-owner',record.who));
+   else if(record.askable){const b=button('',()=>who({serial:g.serial,price:NAME_PRICE}));b.disabled=wallet.issued>wallet.settled;b.setAttribute('aria-label','Preguntar de quién era '+name(g)+' por '+NAME_PRICE+' euros');b.append(make('span','','¿De quién era?'),make('strong','',NAME_PRICE+' €'));li.append(b);}
   }else{const b=button('',()=>check({serial:g.serial,price:CHECK_PRICE}));b.disabled=wallet.issued>wallet.settled;b.setAttribute('aria-label','Mirar el número de '+name(g)+' por '+CHECK_PRICE+' euros');b.append(make('span','','Mirar'),make('strong','',CHECK_PRICE+' €'));li.append(b);}
   list.append(li);
  }

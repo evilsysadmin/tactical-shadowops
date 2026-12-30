@@ -1,3 +1,4 @@
+import {gunOwner,ownerWords} from './framing.js';
 import {WORN_AS,gunLook,wearTier} from './weaponWear.js';
 import {gunRecord,gunTale} from './gunPast.js';
 import {engraving} from './bossGun.js';
@@ -281,7 +282,7 @@ function stockTile(item,group,wallet,options){
    const facts=renderRackFacts(unit,wallet),more=facts.querySelector('[data-note=history] .weapon-note')??service;
    service.append(preview,facts);more.append(stockNode('small','depot-patina-label',weaponPatinaLabel(ownedAppearanceSeed(unit),unit.serviceRecord?.uses)));
    if(Number.isSafeInteger(unit.salvageRun)&&unit.salvageRun>0)more.append(stockNode('small','depot-serial-assignment','Recuperada · Operación #'+unit.salvageRun));
-   const past=wallet?.mercenary?.checked?.includes(unit.serial)?gunRecord(unit,wallet.mercenary.traced?.includes(unit.serial)):null;if(past!==null)more.prepend(stockNode('small','gun-past','Antecedentes '+past+'/10 · '+gunTale(unit)));
+   const past=wallet?.mercenary?.checked?.includes(unit.serial)?gunRecord(unit,wallet.mercenary.traced?.includes(unit.serial)):null;if(past!==null)more.prepend(stockNode('small','gun-past','Antecedentes '+past+'/10 · '+gunTale(unit)+(wallet.mercenary.named?.includes(unit.serial)&&gunOwner(unit)?' '+ownerWords(gunOwner(unit),wallet.mercenary.framed):'')));
    if(unit.salvageFinder)more.append(stockNode('small','depot-serial-assignment','Recuperada por '+unit.salvageFinder.name));
    const binding=group.confirmedAssignments?.get(unit.serial);
    service.append(stockNode('small','depot-serial-assignment'+(binding?'':' depot-unbound'),binding?(binding.deployed?'En operación · ':'Asignada a ')+binding.name+' · '+(binding.slot==='primary'?'principal':'secundaria'):'Asignación individual no confirmada'));

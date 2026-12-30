@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {SIDE_JOBS} from '../src/mercenarySideJobs.js';
-import {foldPaper,keepLastNight,lastNight,pressStory,readLastNight,streetWitnesses,witnessBark} from '../src/lastNight.js';
+import {readEditions,MOST_EDITIONS,foldPaper,keepLastNight,lastNight,pressStory,readLastNight,streetWitnesses,witnessBark} from '../src/lastNight.js';
 const store=()=>{const m=new Map();return {getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,String(v)),removeItem:k=>m.delete(k)};};
 const night=(facts,more={})=>lastNight({success:true,shots:0,neutralized:0,...facts},{scenario:'warehouse-v1',run:3,...more});
 test('the front page matches what happened',()=>{
@@ -23,4 +23,21 @@ test('street people left standing after a fight talk about it',()=>{
  const seen=night({shots:3},{witnesses:2});assert.equal(seen.witnesses,2);assert.ok(witnessBark(seen,'thug','combat'));
  for(let run=1;run<4;run++)assert.doesNotMatch(witnessBark({...seen,run},'thug','combat'),/undefined|null/);
  assert.equal(witnessBark(seen,'patrol','combat'),null);assert.equal(witnessBark(night({shots:3}),'thug','combat'),null);assert.equal(witnessBark(null,'thug','combat'),null);
+});
+test('old papers are kept with their date, and a new game does not inherit them',()=>{
+ const s=store(),on=(run,at)=>keepLastNight(s,night({shots:3},{run,at}));
+ on(1,'2026-12-28');on(2,'2026-12-29');foldPaper(s,2);on(3,'2026-12-30');
+ assert.deepEqual(readEditions(s,3).map(e=>[e.run,e.at]),[[3,'2026-12-30'],[2,'2026-12-29'],[1,'2026-12-28']]);
+ const story=pressStory(readEditions(s,3)[0]);assert.equal(story.date,'Miércoles, 30 de diciembre de 2026');assert.equal(story.tab,'30 dic');
+ assert.deepEqual(readEditions(s,0),[]);on(1,'2027-01-02');assert.deepEqual(readEditions(s,1).map(e=>e.at),['2027-01-02']);
+ for(let run=2;run<40;run++)on(run,'2027-01-03');assert.equal(readEditions(s,39).length,MOST_EDITIONS);
+ assert.equal(pressStory(night({},{at:'2026-02-31'})).date,'');assert.equal(night({},{at:'ayer'}).at,undefined);
+});
+test('the police say in public only what a press office would',()=>{
+ for(const job of [null,...SIDE_JOBS])for(let run=1;run<9;run++)for(const facts of [{ghost:true},{shots:3,neutralized:1},{shots:14,neutralized:5},{success:false,neutralized:2}])for(const police of [false,true]){
+  const s=pressStory(night(facts,{run,police,job,scenario:job?.scenario??'warehouse-v1'}),job);
+  assert.match(s.note.text,/No hay detenidos\.$/);assert.doesNotMatch(s.note.text+s.note.call,/calibre|casquillo|huella|ADN|undefined|NaN/i);assert.equal(s.briefs.length,3);assert.equal(new Set(s.briefs).size,3);
+  assert.equal(s.faces.length,police?2:0);if(police)assert.match(s.note.call,/Si los reconoce, llame/);
+ }
+ assert.match(pressStory(night({shots:3,neutralized:2})).note.text,/^Los Mossos d'Esquadra investigan .*Hay dos heridos, todos fuera/);
 });

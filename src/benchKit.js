@@ -2,6 +2,7 @@ import {weaponDefinition} from './loadout.js';
 import {captureDeployment} from './deploymentLoadout.js';
 import {planWeaponInstanceAssignments} from './weaponInstanceAssignment.js';
 import {finiteAccessoryPlan} from './accessoryAssignmentView.js';
+import {withPart,withoutPart} from './accessoryCatalog.js';
 import {normalizeEquipmentUnits} from './equipmentUnits.js';
 // Kitting out from the workbench: who carries the exact weapon lying on it and
 // what is mounted on it. Works on the briefing squad, never on a live mission.
@@ -14,14 +15,17 @@ export function weaponHolder(sim,wallet,serial){
   if(Number.isSafeInteger(serial)&&plan.assignments[a.name]?.[key]===serial)return {index,name:a.name,key,accessory:a.loadout.slots[key].accessory??null};
  return null;
 }
-export function mountPlan(sim,wallet,serial,id){
+// Adds one part in its place, taking off whatever was there; `off` removes it.
+// Without a part, the gun is left bare.
+export function mountPlan(sim,wallet,serial,id,off=false){
  const holder=weaponHolder(sim,wallet,serial);
  if(!holder)return {ok:false,reason:'unassigned'};
- return {...finiteAccessoryPlan(sim.state.agents[holder.index],holder.key,id,wallet,captureDeployment(sim),sim.canConfigureArmory()),holder};
+ const worn=id===null?null:off?withoutPart(holder.accessory,id):withPart(holder.accessory,id);
+ return {worn,...finiteAccessoryPlan(sim.state.agents[holder.index],holder.key,worn,wallet,captureDeployment(sim),sim.canConfigureArmory()),holder};
 }
-export function mountOnWeapon(sim,wallet,serial,id){
- const plan=mountPlan(sim,wallet,serial,id);if(!plan.ok)return plan;
- return sim.armoryAccessory(plan.holder.index,plan.holder.key,id,Object.keys(normalizeEquipmentUnits(wallet,captureDeployment(sim)).accessories));
+export function mountOnWeapon(sim,wallet,serial,id,off=false){
+ const plan=mountPlan(sim,wallet,serial,id,off);if(!plan.ok)return plan;
+ return sim.armoryAccessory(plan.holder.index,plan.holder.key,plan.worn,Object.keys(normalizeEquipmentUnits(wallet,captureDeployment(sim)).accessories));
 }
 // Hands one exact weapon to an operative. A long gun goes in front and a pistol
 // to the hip; whoever loses it takes what it replaced, their own pistol or a

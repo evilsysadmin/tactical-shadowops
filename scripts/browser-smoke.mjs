@@ -1847,12 +1847,12 @@ try{
   const liveOptic=stockPage.locator('[data-supply-group="accessories"] [data-supply-item="optic"]');
   assert.match(await liveOptic.textContent(),/×1/,'only the retained accessory appears');
   // A click on a hanging part mounts it on the weapon lying on the bench.
-  const mounted=stockPage.locator('.depot-bench-mounted'),carrier=stockPage.locator('.depot-carrier[aria-pressed="true"]');
+  const mounted=stockPage.locator('.depot-bench .fitting[data-place="sight"][data-empty="false"]'),carrier=stockPage.locator('.depot-carrier[aria-pressed="true"]');
   assert.equal(await carrier.count(),1,'the bench says who carries the weapon');
   await liveOptic.click();await mounted.waitFor({state:'visible'});
   assert.equal(await liveOptic.getAttribute('data-mount'),'unchanged');
   await capture(stockPage,{path:'artifacts/squad-depot-live-supplies.png'});
-  await mounted.click();await mounted.waitFor({state:'detached'});
+  await mounted.click();await stockPage.locator('.fitting-choice[data-part="optic"]').click();await mounted.waitFor({state:'detached'});
   // The only copy moves between weapons, never onto two at once.
   const firstOwner=await carrier.getAttribute('data-carrier');
   await liveOptic.click();await mounted.waitFor({state:'visible'});

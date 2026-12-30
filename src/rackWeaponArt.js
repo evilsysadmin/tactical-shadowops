@@ -2,6 +2,7 @@ import {assetUrl} from './assetUrl.js';
 import {weaponDefinition} from './loadout.js';
 import {mountWeaponPatina} from './weaponPatina.js';
 import {BERETTA_RACK_ART} from './berettaRackArt.js';
+import {fittedPicture} from './fittedArt.js';
 import {wearFilter,wearTier} from './weaponWear.js';
 // Compact labels are model-specific. These are game catalog names, not an
 // assessment of a real weapon. No hidden model is inferred from a serial.
@@ -49,17 +50,19 @@ export function rackPlaqueLabel(unit){
  const marking=unit.name?.split(' · ')[0];
  return marking&&marking!=='Arma sin identificar'?marking+' ?':'Sin identificar';
 }
-export function mountRackCutout(sprite,identity,seed=0){
+export function mountRackCutout(sprite,identity,seed=0,fitted=null){
  if(identity.model)sprite.dataset.visibleModel=identity.model;
  if(!identity.art)return;
  const image=sprite.ownerDocument.createElement('img');
  image.alt='';image.className='depot-rack-cutout';image.hidden=true;
+ const worn=wearFilter(sprite.ownerDocument,identity.condition,seed);if(worn)image.style.filter=worn;
  image.addEventListener('load',()=>{
   if(!image.naturalWidth||!image.naturalHeight||(identity.artRatio&&Math.abs(image.naturalWidth/image.naturalHeight-identity.artRatio)>.025)){image.remove();return;}
-  image.hidden=false;sprite.dataset.artState='model';
+  const dressed=fitted?fittedPicture(sprite.ownerDocument,identity.model,fitted,identity.art,worn):null;
+  if(dressed)image.replaceWith(dressed);else image.hidden=false;
+  sprite.dataset.artState='model';
  },{once:true});
  image.addEventListener('error',()=>{image.remove();},{once:true});
- const worn=wearFilter(sprite.ownerDocument,identity.condition,seed);if(worn)image.style.filter=worn;
  sprite.append(image);image.src=identity.art;
 }
 
@@ -67,12 +70,12 @@ export function mountRackCutout(sprite,identity,seed=0){
 // never leaves a blank slot. Used by the physical rack and the stock inspection.
 // With a condition, the picture shows it. `face` picks which stains, for the
 // screens that want no hand-drawn marks and so pass no seed.
-export function mountRackDisplayArt(sprite,identity,seed,uses=0,condition=null,face=seed){
+export function mountRackDisplayArt(sprite,identity,seed,uses=0,condition=null,face=seed,fitted=null){
  if(identity.model)sprite.dataset.visibleModel=identity.model;
  mountWeaponPatina(sprite,identity.family,seed,uses);
  const cutout=Object.hasOwn(TRANSPARENT_RACK_ART,identity.model)?TRANSPARENT_RACK_ART[identity.model]:null;
  const skorpion=identity.model==='rata-9';
  const art=skorpion?'https://pub-f0be1794299649a098887e77cc80047e.r2.dev/art/nexo/v1/models/skorpion-card-right-v2.png':cutout?RACK_ART_ROOT+cutout:Object.hasOwn(RACK_DISPLAY_ART,identity.model)?RACK_DISPLAY_ART[identity.model]:null;
- if(art)mountRackCutout(sprite,{...identity,condition,art,artRatio:skorpion?1216/856:cutout?(COMFY_RACK_MODELS.has(identity.model)?1216/856:1495/1052):480/256},face);
+ if(art)mountRackCutout(sprite,{...identity,condition,art,artRatio:skorpion?1216/856:cutout?(COMFY_RACK_MODELS.has(identity.model)?1216/856:1495/1052):480/256},face,fitted);
  if(wearTier(condition))sprite.dataset.wear=String(wearTier(condition));
 }

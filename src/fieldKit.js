@@ -30,8 +30,8 @@ export function renderBelongings(host,items){
  }));
 }
 // The gun itself, cut out, instead of its catalogue photograph.
-export function renderFieldGun(card,model,mount){
- const icon=card?.querySelector('.inventory-item-icon');if(!icon||icon.dataset.fieldGun===(model??''))return;
- icon.dataset.fieldGun=model??'';icon.querySelector('.field-gun')?.remove();if(!model)return;
+export function renderFieldGun(card,model,mount,fitted=null){
+ const icon=card?.querySelector('.inventory-item-icon');if(!icon||icon.dataset.fieldGun===[model??'',fitted??''].join())return;
+ icon.dataset.fieldGun=[model??'',fitted??''].join();icon.querySelector('.field-gun')?.remove();if(!model)return;
  const sprite=icon.ownerDocument.createElement('span');sprite.className='field-gun kit-weapon depot-rack-sprite';sprite.setAttribute('aria-hidden','true');mount(sprite,model);icon.append(sprite);
 }

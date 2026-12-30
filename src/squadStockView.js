@@ -120,7 +120,7 @@ export function rackInspectionFacts(unit,wallet){
   modes:model.modes.map(id=>FIRE_MODES[id]?.label??id),service:weaponServiceSummary(unit,wallet)};
 }
 // An unanalysed unit may show recognisable catalogue facts, but its damage,
-// condition, parts and service history wait for Quim's analysis.
+// condition, parts and service history wait for Joaquim's analysis.
 export function rackCatalogueFacts(unit){
  if(!unit||isWeaponIdentified(unit))return null;
  const model=weaponDefinition(unit.model);if(!model)return null;
@@ -171,7 +171,7 @@ function renderRackFacts(unit,wallet){
   for(const cell of metrics.children){const key=cell.dataset.fact;sayFact(document,cell.children[1],{condition:'Sin analizar',damage:'de daño',range:reachWords(catalogue.range),capacity:roundsWords(catalogue.capacity)}[key]);const round=key==='capacity'?caliberImage(catalogue.caliber):null;if(round){const picture=stockNode('img','fact-round');picture.alt='';picture.src=round;picture.onerror=()=>picture.remove();cell.prepend(picture);}}
   panel.className+=' weapon-sketch';panel.dataset.unknown='true';panel.append(sketchStrokes(document));
   const reference=referenceNote(unit);if(reference)notes.append(reference);
-  panel.append(renderPerformanceHeading('Rendimiento · catálogo',catalogue.caliber,unit.model),metrics,renderFireModes(catalogue.modes),stockNode('small','depot-facts-note','Sin analizar · daño, conservación, piezas e historial se conocen al analizarla en el Quim.'),notes);
+  panel.append(renderPerformanceHeading('Rendimiento · catálogo',catalogue.caliber,unit.model),metrics,renderFireModes(catalogue.modes),stockNode('small','depot-facts-note','Sin analizar · daño, conservación, piezas e historial se conocen al analizarla en el Joaquim.'),notes);
   return panel;
  }
  const shift=(n,unit='')=>n?' ('+(n>0?'+':'−')+String(Math.abs(n)).replace('.',',')+unit+')':'';
@@ -290,7 +290,7 @@ function stockTile(item,group,wallet,options){
    const services=weaponServiceActions(unit,wallet,options);
    for(const action of [services.maintain,services.convert])if(action)service.append(stockAction(action));
    if(services.upgrades.length){
-    const jobs=stockNode('div','depot-upgrades');jobs.append(stockNode('small','depot-upgrades-title','Taller de Quim'),...services.upgrades.map(stockAction));service.append(jobs);
+    const jobs=stockNode('div','depot-upgrades');jobs.append(stockNode('small','depot-upgrades-title','Taller de Joaquim'),...services.upgrades.map(stockAction));service.append(jobs);
    }
    record.append(service);
   }
@@ -435,9 +435,9 @@ function showUnitMenu(container,unit,binding,anchor,event,origin,wallet,options)
  openRackMenu(container,anchor,point,{title:name,subtitle:(known?source.condition+'/100 · '+weaponConditionLabel(source.condition):'Sin analizar')+' · Fondos '+(wallet?.balance??0)+' €',sections:[
   {label:'Arma',items:[{id:'inspect',label:'Inspeccionar',enabled:true,run:inspect},...(hang?[{id:'hang',label:'Colgar en el bastidor',enabled:true,run:()=>hang.click()}]:[]),...(options.mark?[pending?blocked('mark',markLabel,'No disponible con una operación en curso'):{id:'mark',label:markLabel,enabled:true,run:()=>{inspect();container.querySelector('[data-rename-serial="'+unit.serial+'"]')?.click();}}]:[]),...magazineActions(source,wallet,options,pending)]},
   {label:'Mantenimiento y taller',heading:true,items:care},
-  {label:'Quim',heading:true,items:[
-   services.identify?item(services.identify,'Analizar con Quim'):blocked('identify','Analizar con Quim','Ya analizada'),
-   {id:'sell',label:'Vender a Quim',confirm:'¿Seguro? Pulsa otra vez para vender',enabled:sale.enabled,reason:sale.reason,price:sale.refund===null?'':'+'+sale.refund+' €',run:sale.enabled?act(sale.run,'vendida · +'+sale.refund+' €'):null}
+  {label:'Joaquim',heading:true,items:[
+   services.identify?item(services.identify,'Analizar con Joaquim'):blocked('identify','Analizar con Joaquim','Ya analizada'),
+   {id:'sell',label:'Vender a Joaquim',confirm:'¿Seguro? Pulsa otra vez para vender',enabled:sale.enabled,reason:sale.reason,price:sale.refund===null?'':'+'+sale.refund+' €',run:sale.enabled?act(sale.run,'vendida · +'+sale.refund+' €'):null}
   ]}
  ]});
 }

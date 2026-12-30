@@ -4,7 +4,7 @@ export function renderReconnaissance(anchor,{wallet,key,state,allowed,buy}){
  let panel=panels.get(anchor);
  if(!panel){
   const doc=anchor.ownerDocument,details=doc.createElement('details'),summary=doc.createElement('summary'),note=doc.createElement('p'),facts=doc.createElement('ul'),button=doc.createElement('button'),status=doc.createElement('p');
-  details.className='dossier-journal';details.id='briefing-nexo-intel';summary.textContent='Quim · Dossier de inteligencia';
+  details.className='dossier-journal';details.id='briefing-nexo-intel';summary.textContent='Joaquim · Dossier de inteligencia';
   note.className='briefing-note';button.type='button';status.setAttribute('role','status');
   details.append(summary,note,facts,button,status);anchor.after(details);
   panel={details,note,facts,button,status,key:null};panels.set(anchor,panel);

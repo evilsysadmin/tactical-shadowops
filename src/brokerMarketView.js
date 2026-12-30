@@ -27,8 +27,8 @@ import {pictureWithRetry} from './artRetry.js';
 const SUPPLY_ART=Object.freeze({suppressor:'suppressor',optic:'optic','extended-mag':'magazine'});
 const REPLIES=Object.freeze({hush:'No lo coge.',funds:'No os llega.','sold-out':'Eso ya no está.',stale:'El precio ha cambiado. Míralo otra vez.',deployed:'Volved cuando terminéis la operación en curso.','minimum-kit':'No os compro la última arma.',refused:'Eso no lo compro.','armor-full':'No os cabe otro chaleco en el almacén.','no-order':'Ese encargo ya no está en pie.',storage:'No se ha podido guardar. No se ha cerrado el trato.'});
 const DESK_SAYS=Object.freeze({'check-gun':'«Esto no me lo habéis preguntado.»','police-file':'«Mañana quiero la carpeta de vuelta.»'});
-// Quim is one more contact: he keeps his own accounts, not another window.
-const NEXO=Object.freeze({id:'nexo',name:'Quim',trade:'Género de tercera',quirk:'Lo arregla todo en la trastienda. O casi.'});
+// Joaquim is one more contact: he keeps his own accounts, not another window.
+const NEXO=Object.freeze({id:'nexo',name:'Joaquim',trade:'Género de tercera',quirk:'Lo arregla todo en la trastienda. O casi.'});
 const contact=id=>id==='nexo'?NEXO:brokerById(id);
 const root=()=>(import.meta.env?.BASE_URL||'/')+'art/brokers/';
 // Every contact deals over the same counter.

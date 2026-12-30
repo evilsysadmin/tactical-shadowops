@@ -3381,6 +3381,15 @@ try{
   assert.equal(await fundedPage.locator('[data-nexo-dossier]:visible').count(),1);
   await fundedPage.locator('[data-nexo-funded-resume="rook-warehouse"]').click();
   await fundedPage.locator('#abort-mission').waitFor({state:'visible',timeout:60000});
+  // A fresh title offers the same saved operation without depending on the old tab's launch state.
+  await fundedPage.evaluate(()=>sessionStorage.setItem('tactical-shadowops.main-menu.v1','show'));
+  await fundedPage.goto(url,{waitUntil:'domcontentloaded'});
+  const resumedTitle=fundedPage.locator('#main-menu');await resumedTitle.waitFor({state:'visible',timeout:60000});
+  assert.match(await resumedTitle.locator('[data-menu-action=continue]').textContent(),/Continuar misión/);
+  await resumedTitle.locator('[data-menu-action=continue]').click();
+  await fundedPage.locator('#abort-mission').waitFor({state:'visible',timeout:60000});
+  assert.equal(await fundedPage.evaluate(k=>JSON.parse(localStorage.getItem(k)).economyRun,saveKey),run);
+  await fundedPage.evaluate(()=>sessionStorage.setItem('tactical-shadowops.main-menu.v1','seen'));
   fundedPage.once('dialog',d=>d.accept());
   await fundedPage.locator('#abort-mission').click();
   await fundedPage.locator('#report').waitFor({state:'visible'});

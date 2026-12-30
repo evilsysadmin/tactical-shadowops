@@ -8,8 +8,10 @@ import {applyWeaponTraits} from './weaponTraits.js';
 import {unitTraits} from './weaponSchool.js';
 import {isWeaponIdentified,weaponConditionLabel} from './weaponInstances.js';
 import {rackVisualIdentity,mountRackDisplayArt} from './rackWeaponArt.js';
+import {fittedLayout} from './fittedArt.js';
+import {createFittings} from './weaponFittings.js';
 import {ownedAppearanceSeed} from './lootAppearance.js';
-import {accessoryDefinition,effectiveAccessoryStats} from './accessoryCatalog.js';
+import {effectiveAccessoryStats} from './accessoryCatalog.js';
 // The workbench shows one weapon at a readable size: the one being pointed at,
 // or the one that most needs work. An unanalysed unit never reveals its state.
 export function benchUnit(units,instances=[],preferred=null){
@@ -45,11 +47,7 @@ export function renderDepotBench(container,units,{wallet,label,inspect,actions,k
    photo.onclick=()=>{if(!mine)kit.give(unit,index);};return photo;
   }));return row;
  };
- const mounted=(unit,id)=>{
-  const part=node('button','depot-bench-mounted'),name=accessoryDefinition(id)?.name??'Accesorio';part.type='button';part.dataset.mounted=id;part.disabled=!kit.open;
-  part.title='Desmontar '+name;part.setAttribute('aria-label','Desmontar '+name);const picture=kit.partArt(id);if(picture)part.append(picture);part.append(node('i','','×'));
-  part.onclick=()=>kit.mount(unit,null);return part;
- };
+ const fittings=(unit,identity,holder)=>createFittings({doc:document,model:identity.model,name:label(unit),fitted:holder?.accessory??null,owned:kit.owned(),plan:id=>kit.plan(unit.serial,id),open:kit.open,mount:(id,off)=>kit.mount(unit,id,off)});
  const draw=unit=>{
   if(!unit){bench.hidden=true;return;}
   container.dataset.benchSerial=String(unit.serial);markBenched(container);bench.dataset.benchSerial=String(unit.serial);
@@ -57,8 +55,8 @@ export function renderDepotBench(container,units,{wallet,label,inspect,actions,k
   const identity=rackVisualIdentity(unit.visibleModel),facts=benchSummary(unit,instances,wallet?.ammoStock,holder?.accessory??null);
   const sprite=node('span','depot-rack-sprite depot-bench-weapon');sprite.setAttribute('aria-hidden','true');sprite.dataset.family=identity.family;sprite.dataset.artState='family-fallback';
   if(identity.model)sprite.dataset.visibleModel=identity.model;
-  mountRackDisplayArt(sprite,identity,ownedAppearanceSeed(unit),unit.serviceUses,gunLook(unit));
-  const fit=benchFit(identity.model);
+  mountRackDisplayArt(sprite,identity,ownedAppearanceSeed(unit),unit.serviceUses,gunLook(unit),undefined,holder?.accessory??null);
+  const fit=fittedLayout(identity.model,holder?.accessory)?null:benchFit(identity.model);
   if(fit)sprite.style.setProperty('--bench-fit','translate('+(fit.x*100).toFixed(2)+'%,'+(fit.y*100).toFixed(2)+'%) scale('+fit.scale.toFixed(3)+')');
   const card=node('div','depot-bench-card'),bar=node('span','depot-bench-bar'),fill=node('i');
   bar.setAttribute('aria-hidden','true');fill.style.width=(facts.condition??0)+'%';bar.append(fill);
@@ -73,7 +71,7 @@ export function renderDepotBench(container,units,{wallet,label,inspect,actions,k
   // Beside the damage: another line would push the buttons under the inventory tab.
   if(facts.effect){const fx=conditionEffects(facts.condition,facts.model),wear=node('small','depot-bench-wear');wear.append(node('span','','−'+fx.hit+' acierto'),node('span','','Encasquilla '+String(fx.jam).replace('.',',')+' %'));wear.title=facts.effect;hit.append(wear);}
   card.append(node('strong','',label(unit)),hit,bar,node('small','',facts.state),ammo,row);
-  bench.replaceChildren(node('span','depot-bench-mat'),sprite,card,...(kit?[carriers(unit,holder)]:[]),...(holder?.accessory?[mounted(unit,holder.accessory)]:[]));
+  bench.replaceChildren(node('span','depot-bench-mat'),sprite,card,...(kit?[carriers(unit,holder)]:[]),...(kit?[fittings(unit,identity,holder)]:[]));
   onLay(unit);
  };
  draw(benchUnit(units,instances,container.dataset.benchSerial??null));

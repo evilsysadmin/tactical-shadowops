@@ -1,7 +1,7 @@
 import {createAccessoryComparison} from './accessoryComparison.js';
 import {createAccessoryArt} from './weaponArt.js';
 import {createAccessoryEffectNote} from './accessoryGameEffects.js';
-import {ACCESSORIES} from './accessoryCatalog.js';
+import {ACCESSORIES,fittedParts,withPart} from './accessoryCatalog.js';
 import {accessoryAssignmentPlan} from './accessoryLoadout.js';
 import {canAllocateEquipment,normalizeEquipmentUnits,equipmentAvailability} from './equipmentUnits.js';
 
@@ -26,17 +26,17 @@ export function createAccessoryAssignmentView({anchor,getSim,getIndex,getWallet,
   if(signature===stamp)return;signature=stamp;
   list.replaceChildren();
   const current=slot?.accessory??null;
-  const rows=[{id:null,name:'Retirar accesorio'},...ACCESSORIES.filter(item=>units.accessories[item.id]>0||item.id===current)];
+  const rows=[{id:null,name:'Retirar accesorio'},...ACCESSORIES.filter(item=>units.accessories[item.id]>0||fittedParts(current).includes(item.id)).map(item=>({...item,worn:withPart(current,item.id)}))];
   if(rows.length===1&&current===null){const note=document.createElement('p');note.className='briefing-note';note.textContent='Sin accesorios';list.append(note);}
   for(const item of rows){
-   const plan=finiteAccessoryPlan(a,key,item.id,wallet,choices,allowed);
+   const plan=finiteAccessoryPlan(a,key,item.worn??null,wallet,choices,allowed);
    const button=document.createElement('button');button.type='button';button.dataset.assignAccessory=item.id??'none';
    const suffix=({stock:'Sin unidades libres',unchanged:item.id===null?'Sin accesorio':'Asignado','empty-slot':'Ranura vacía',unfit:'No encaja en esta arma',sealed:'Operación iniciada'}[plan.reason]||'');
    button.textContent=item.name+(suffix?' · '+suffix:'');button.disabled=!plan.ok;
    button.onclick=()=>{
     const live=getSim(),index=getIndex(),agent=live.state.agents[index],k=getKey(),w=getWallet(),c=getChoices();
-    if(!finiteAccessoryPlan(agent,k,item.id,w,c,live.canConfigureArmory()).ok)return;
-    const result=live.armoryAccessory(index,k,item.id,Object.keys(normalizeEquipmentUnits(w,c).accessories));
+    if(!finiteAccessoryPlan(agent,k,item.worn??null,w,c,live.canConfigureArmory()).ok)return;
+    const result=live.armoryAccessory(index,k,item.worn??null,Object.keys(normalizeEquipmentUnits(w,c).accessories));
     if(result?.ok){signature='';onChange();refresh();}
    };
    const row=document.createElement('div');row.className='fixer-item-actions accessory-assignment-row';row.append(button);

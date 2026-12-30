@@ -1,7 +1,7 @@
 import {handlingWithRecoil,recoilOf,reachWithRecoil} from './recoil.js';
 import {reloadSlotRounds} from './ammoJam.js';
 import {applyWeaponTraits} from './weaponTraits.js';
-import {accessoryDefinition,effectiveAccessoryStats} from './accessoryCatalog.js';
+import {fittedDefinition,effectiveAccessoryStats} from './accessoryCatalog.js';
 // Game-only loadout state. Each operative owns independent ammunition.
 // Recognizable model names; ALL numerical values and capabilities below are
 // fictional game balancing, not real-world specifications.
@@ -183,7 +183,7 @@ const emptySlot=()=>({weapon:null,magazine:0,reserve:0});
 export function weaponDefinition(id){return typeof id==='string'&&Object.hasOwn(definitions,id)?definitions[id]:null;}
 // Nothing in the hands: no rounds, no reach, no way to fire.
 export const BARE_HANDS=Object.freeze({id:'bare-hands',name:'Manos vacías',category:'none',caliber:null,damage:0,range:0,capacity:0,initialReserve:0,handling:50,recoil:0,modes:Object.freeze([])});
-export function activeWeapon(loadout){if(!weaponDefinition(loadout?.weapon))return BARE_HANDS;const weapon=weaponDefinition(loadout.weapon),slot=loadout.slots?.[loadout.activeSlot],id=slot?.accessory;const base=weapon&&accessoryDefinition(id)?effectiveAccessoryStats(weapon,id):weapon;if(!slot||slot.weapon!==loadout.weapon)return base;return applyWeaponTraits(base,slot.lootWeapon?slot.lootWeapon.traits:slot.traits);}
+export function activeWeapon(loadout){if(!weaponDefinition(loadout?.weapon))return BARE_HANDS;const weapon=weaponDefinition(loadout.weapon),slot=loadout.slots?.[loadout.activeSlot],id=slot?.accessory;const base=weapon&&fittedDefinition(id)?effectiveAccessoryStats(weapon,id):weapon;if(!slot||slot.weapon!==loadout.weapon)return base;return applyWeaponTraits(base,slot.lootWeapon?slot.lootWeapon.traits:slot.traits);}
 // Fictional turn-mode balance. These are game abstractions, not firearm specifications.
 export const FIRE_MODES=Object.freeze({
  single:Object.freeze({id:'single',label:'Individual',rounds:1,ap:2,damageScale:1}),

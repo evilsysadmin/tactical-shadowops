@@ -268,6 +268,7 @@ export const PUBLISHED_ART=Object.freeze({
  "art/gear/mag-smg.webp":"f057cab61a",
  "art/gear/medkit.webp":"6a8f228671",
  "art/gear/navaja.webp":"886597ed1a",
+ "art/gear/pasaporte.webp":"b4efed2daf",
  "art/gear/phone.webp":"33879813a5",
  "art/gear/plates.webp":"eb1a7e2f70",
  "art/gear/smoke.webp":"94f00d644e",

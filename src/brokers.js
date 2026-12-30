@@ -15,6 +15,7 @@ import {addArmor,armorGear,armorPrice} from './squadArmor.js';
 import {heistSite,suitsOrder} from './heist.js';
 import {ORDER_RUNS,TRUST_LEVELS,tieOf,trustLevel,tiesAfterTrade,tiesAfterPromise} from './brokerTies.js';
 import {resaleItems,putOnResale,takeFromResale,restoreResaleUnit} from './resaleShelf.js';
+import {MAX_PAPERS,PEOPLE,addPapers,normalizePapers,paperPrice} from './passports.js';
 import {SIDE_JOBS} from './mercenarySideJobs.js';
 import {addBlade,bladeDefinition} from './blades.js';
 import {LOCAL_BROKERS} from './localBrokers.js';
@@ -32,7 +33,7 @@ const brute=wallet=>isBrute(wallet?.mercenary?.conduct);
 export const BROKERS=Object.freeze([
  {id:'chata',cities:['Madrid'],appraises:{phone:.8,watch:.7},name:'La Chata',trade:'Chatarrería',patron:'Nexo',known:w=>jobsDone(w)>=CHATA_JOBS||!!w?.brokerTies?.chata,how:'Cumple tres trabajos',
   greet:'«Aquí no se pregunta de dónde viene. Y tampoco se devuelve.»',quirk:'Vende hierro usado y lo compra mejor que nadie. No toca armas finas: «eso quema». Si vais pelados, rebaja un 10 %.',
-  blind:true,blades:['navaja','machete'],weapons:['cobre-9','torque-38','beretta-81','rata-9','zabala-12','tt33','beretta-950','baby-25','sw-10','detective','cz52','mustang-380','bersa-380','mark-2','webley','fn1910','sw-36','star-s','astra-cub','mab-d','beretta-70','zastava-70','ballester','llama-38','taurus-82'],condition:[38,72],shelf:[2,3],armor:[['vest',[35,65]]],ammo:['surplus'],boxes:[1,2],markup:1.1,ammoMarkup:.85,
+  papers:[2,4],blind:true,blades:['navaja','machete'],weapons:['cobre-9','torque-38','beretta-81','rata-9','zabala-12','tt33','beretta-950','baby-25','sw-10','detective','cz52','mustang-380','bersa-380','mark-2','webley','fn1910','sw-36','star-s','astra-cub','mab-d','beretta-70','zastava-70','ballester','llama-38','taurus-82'],condition:[38,72],shelf:[2,3],armor:[['vest',[35,65]]],ammo:['surplus'],boxes:[1,2],markup:1.1,ammoMarkup:.85,
   adjust:w=>w.balance<150?.9:1,wants:[['beretta-81','rata-9','torque-38','zabala-12','tt33','sw-10','cz52'],[35,55]],plea:'«Tengo un cliente con prisa y sin manías. Que dispare y punto.»',late:'«Me dejasteis vendida con el cliente. Me acuerdo, ¿eh?»',warm:'«¡Mis niños! Pasad, que os he apartado una cosita.»',bargain:'Cayó de un furgón. Literalmente.',pays:1.3,buys:u=>isStreetWeapon(u.model),refuses:'«Eso es demasiado bueno. Quema. Llévatelo.»'},
  {id:'bastian',name:'Bastian',trade:'Armero de precisión',patron:'Iris',known:w=>wins(w,'Iris')>1,how:'Cumple dos encargos de Iris',
   greet:'«Cada pieza está revisada por mí. Lávese las manos antes de tocar nada.»',quirk:'Pistolas impecables y caras. No compra nada por debajo del 80 %. A los brutos les cobra un 20 % más.',
@@ -40,7 +41,7 @@ export const BROKERS=Object.freeze([
   adjust:w=>brute(w)?1.2:1,wants:[['sidearm','glock17','p226','usp'],[80,92]],plea:'«Un coleccionista. Ni un arañazo, se lo ruego.»',late:'«Di mi palabra por ustedes. No volverá a pasar.»',warm:'«Ustedes sí saben tratar una pieza. Tengo algo en la trastienda.»',bargain:'Un encargo que nadie vino a recoger.',pays:1.1,buys:u=>weaponDefinition(u.model)?.category==='pistols'&&!isStreetWeapon(u.model)&&u.condition>=80,refuses:'«¿Me trae esto? Límpielo, repárelo y quizá hablemos.»'},
  {id:'grillo',appraises:{phone:1.1,card:1},name:'Grillo',trade:'Material silencioso',patron:'Cipher',known:w=>wins(w,'Cipher')>1,how:'Cumple dos encargos de Cipher',
   greet:'«Habla bajo. No, más bajo.»',quirk:'Silenciadores, visores y munición que no se oye. No compra armas. A quien arma mucho ruido le cobra un 25 % más.',
-  weapons:[],condition:[100,100],shelf:[0,0],accessories:['suppressor','optic','extended-mag'],ammo:['subsonic','hollow'],boxes:[2,2],markup:1.05,ammoMarkup:1,
+  papers:[0,1],weapons:[],condition:[100,100],shelf:[0,0],accessories:['suppressor','optic','extended-mag'],ammo:['subsonic','hollow'],boxes:[2,2],markup:1.05,ammoMarkup:1,
   adjust:w=>brute(w)?1.25:1,warm:'«A vosotros no os oigo ni llegar. Me gusta. Mirad esto.»',bargain:'Lo probó uno que ya no lo necesita.',pays:0,buys:()=>false,refuses:'«No quiero armas. Tintinean.»'},
  {id:'sable',name:'Comandante Sable',trade:'Excedente militar',patron:'Mantis',known:w=>combatWins(w)>1,how:'Despeja dos zonas de combate',
   greet:'«He leído el parte. Buen trabajo ahí fuera. Mire las cajas.»',quirk:'Subfusiles, escopetas y algún fusil con kilómetros, y munición a granel. Descuento del 5 % por cada zona de combate despejada. No compra pistolas.',
@@ -69,9 +70,10 @@ export const brokerById=id=>BROKERS.find(b=>b.id===id)??null;
 export const brokerKnown=(wallet,id)=>brokerById(id)?.known(wallet)===true;
 const settledOf=wallet=>Number.isSafeInteger(wallet?.settled)&&wallet.settled>=0?wallet.settled:0;
 // Only what was already taken from today's shelves needs to be remembered.
+export const PAPER_ROUND=2;
 export function normalizeBrokerVisits(raw,settled){
  if(raw?.settled!==settled||!Array.isArray(raw.taken))return null;
- const taken=[...new Set(raw.taken.filter(id=>typeof id==='string'&&/^[a-z]+:[waxpdsmb][0-9]:[0-9]{1,2}$/.test(id)))].slice(0,64);
+ const taken=[...new Set(raw.taken.filter(id=>typeof id==='string'&&/^[a-z]+:[waxpdsmbi][0-9]:[0-9]{1,2}$/.test(id)))].slice(0,64);
  return taken.length?{settled,taken}:null;
 }
 const between=([min,max],draw)=>min+Math.floor(draw*(max-min+1));
@@ -105,6 +107,11 @@ export function brokerOffers(wallet,id){
  deals.filter(model=>owned.has(model)).slice(0,3).forEach((model,n)=>{for(let k=0;k<3;k++)offers.push({id:broker.id+':m'+n+':'+k,kind:'magazine',model,label:'Cargador · '+weaponDefinition(model).name,price:price(magazinePrice(model)*broker.markup)});});
  // Cold steel, off a chance of its own so the rest of the counter does not move.
  (broker.blades??[]).forEach((kind,n)=>{if(nexoDeliveryDraw(settled+1,900+BROKERS.indexOf(broker)*5+n)<.65)offers.push({id:broker.id+':b'+n+':0',kind:'blade',blade:kind,label:bladeDefinition(kind).name,price:price(bladeDefinition(kind).price*broker.markup)});});
+ // Other people's names, for whoever deals in them. One at a time, and never a pair the crew already has.
+ if(broker.papers){
+  const held=normalizePapers(wallet?.papers).items.map(i=>i.kind),free=Object.keys(PEOPLE).filter(k=>!held.includes(k)),round=Math.floor(settled/PAPER_ROUND)+1,at=k=>nexoDeliveryDraw(round,980+BROKERS.indexOf(broker)*5+k);
+  if(free.length&&held.length<MAX_PAPERS){const kind=free[Math.floor(at(0)*free.length)],burn=between(broker.papers,at(1));offers.push({id:broker.id+':i0:0',kind:'papers',papers:kind,burn,label:PEOPLE[kind].who,price:price(paperPrice(burn)*broker.markup)});}
+ }
  // Pieces the crew sold here come last, each as it was left.
  return [...offers.filter(o=>!taken.has(o.id)),...resaleItems(wallet,id).map(i=>({id:'resale:'+i.id,kind:'weapon',model:i.model,condition:i.condition,label:weaponDefinition(i.model).name,price:i.price,yours:i}))];
 }
@@ -143,6 +150,7 @@ export function buyFromBroker(wallet,id,offerId,expectedPrice){
  if(offer.kind==='ammo')next.ammoStock=mergeAmmoStock(wallet.ammoStock,{[offer.lot]:AMMO_BOX_ROUNDS});
  else if(offer.kind==='magazine'){const held=normalizeMagazines(wallet.magazines,wallet.equipmentUnits.weapons);next.magazines={...held,[offer.model]:(held[offer.model]??0)+1};}
  else if(offer.kind==='blade'){const blades=addBlade(wallet.blades,offer.blade);if(!blades)return reject(wallet,'armor-full');next.blades=blades;}
+ else if(offer.kind==='papers'){const papers=addPapers(wallet.papers,offer.papers,offer.burn);if(!papers)return reject(wallet,'armor-full');next.papers=papers;}
  else if(offer.kind==='armor'){const armor=addArmor(wallet.armor,offer.armor,offer.condition);if(!armor)return reject(wallet,'armor-full');next.armor=armor;}
  else if(offer.kind==='accessory')next.equipmentUnits={...wallet.equipmentUnits,accessories:{...wallet.equipmentUnits.accessories,[offer.item]:(wallet.equipmentUnits.accessories[offer.item]??0)+1}};
  else{

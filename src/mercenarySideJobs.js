@@ -1,5 +1,6 @@
 import {told} from './jobTales.js';
 import {finishItem,isGhostly,normalizeTouch,priced,recordTouch} from './companyRate.js';
+import {crossingBurn,papersWorn} from './passports.js';
 import {borderStop,stopCost} from './borderStop.js';
 import {heatIn,normalizeHeat,normalizeHomeward,normalizeChecked,normalizeTraced,settleHeat} from './heat.js';
 import {changerName,foreignMoney,inTheirMoney} from './currency.js';
@@ -294,9 +295,9 @@ export function bindSideJob(record,request,run,guns=[]){
  const job=sideJobOffers(record).find(j=>j.id===request?.id&&j.scenario===request?.scenario);
  const quote=job?sideJobQuote(record,job.id,request.terms??'standard'):null;
  const away=record.away?.city??null;
- const stop=quote&&!away?borderStop(job,guns,run,{fee:quote.fee,wit:request.border?.wit,craft:request.craft,heat:heatIn(state,job)}):null;
+ const stop=quote&&!away?borderStop(job,guns,run,{fee:quote.fee,wit:request.border?.wit,craft:request.craft,heat:heatIn(state,job),cover:papersWorn(record)}):null;
  const costs=quote?normalizeExpenses({...jobExpenses(job,guns,{...quote,away,wallet:record}),stop:stopCost(stop,request.border?.choice)},quote.fee):null;
- return quote?{ok:true,state:{...history,...(job.conflictGroup?{commitments:{...history.commitments,[job.conflictGroup]:{id:job.id,run}}}:{}),active:{id:job.id,run,fee:quote.fee,...(quote.terms!=='standard'?{terms:quote.terms}:{}),...(costs?{costs}:{})}}}:{ok:false};
+ return quote?{ok:true,burn:!away&&jobRoute(job)?.watch>0?crossingBurn(stop,!!stop&&request.border?.choice==='talk'&&!stop.talked):0,state:{...history,...(job.conflictGroup?{commitments:{...history.commitments,[job.conflictGroup]:{id:job.id,run}}}:{}),active:{id:job.id,run,fee:quote.fee,...(quote.terms!=='standard'?{terms:quote.terms}:{}),...(costs?{costs}:{})}}}:{ok:false};
 }
 export function settleSideJob(record,run,report,context){
  const state=normalizeMercenary(record.mercenary,record.issued,record.settled);

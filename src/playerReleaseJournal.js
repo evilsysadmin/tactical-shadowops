@@ -1,6 +1,7 @@
 // Curated newest-first journal. Add a stable ID for each player-facing PR.
 // Reuse the ID only for the same change; never copy raw commit messages.
 export const PLAYER_RELEASE_JOURNAL=Object.freeze([
+ {id:'false-papers',kind:'new',text:'Pasaportes falsos: La Chata y Grillo los venden. Elegís quiénes sois antes de cruzar una frontera, y cada cruce los quema un poco.'},
  {id:'dead-or-wounded',kind:'new',text:'Heridos y muertos ya no son lo mismo: los muertos disparan el calor. Quien quiera puede rematar. Encargos nuevos y mejor contados.'},
  {id:'nexo-counter',kind:'improvement',text:'Nexo atiende en el mismo mostrador que los demás contactos, y en la trastienda arregla y analiza vuestras armas.'},
  {id:'chata-madrid',kind:'improvement',text:'La Chata se muda a Madrid, a un autobús nocturno y sin aduanas. Nexo os la presenta cuando le cumplís tres trabajos.'},
@@ -12,5 +13,4 @@ export const PLAYER_RELEASE_JOURNAL=Object.freeze([
  {id:'shared-rounds',kind:'improvement',text:'Si falta munición se reparte: nadie sale sin una bala mientras el compañero lleva recambios. Y la cuenta del trabajo se lee de un vistazo.'},
  {id:'real-voices',kind:'improvement',text:'Los rivales se quejan con voces de verdad al recibir un tiro, cada uno con la suya. Vega también tiene la suya.'},
  {id:'gun-choice',kind:'improvement',text:'Al elegir arma se ven sus datos al lado y si mejora o empeora la que llevas. Y caben todas sin mover la página.'},
- {id:'against-type',kind:'new',text:'Hay encargos que no van con vosotros: a los bestias les piden modales, y a los fantasmas, un mensaje alto y claro.'},
 ]);

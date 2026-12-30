@@ -3,10 +3,12 @@ import {crossingRisk} from './heat.js';
 import {homewardContact,homewardGuns,knownRecord} from './economy.js';
 import {contactPrice} from './cityContacts.js';
 import {weaponDefinition} from './loadout.js';
+import {papersButton} from './papersButton.js';
+import {papersWorn} from './passports.js';
 import {rackVisualIdentity,mountRackDisplayArt} from './rackWeaponArt.js';
 import './borderStop.css';
 // The last bridge before the border, with the engine running.
-export function rideHome(record,{cross,craft=50,done},doc=document){
+export function rideHome(record,{cross,craft=50,papers=null,done},doc=document){
  const home=record.mercenary.homeward,guns=homewardGuns(record),contact=homewardContact(record),fate=new Map(),fates=contact?['keep','sell','river']:['keep','river'],of=g=>fate.get(g.serial)??'keep',those=f=>guns.filter(g=>of(g)===f).map(g=>g.serial);
  const make=(tag,cls,text)=>{const n=doc.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
  const name=g=>g.nickname||weaponDefinition(g.model).name;
@@ -15,7 +17,8 @@ export function rideHome(record,{cross,craft=50,done},doc=document){
  risk.setAttribute('role','status');risk.append(odds,make('span','','de que os paren'));
  // Nobody is told their gun has a past they never looked up.
  const past=g=>{const k=knownRecord(record,g);return !k?'':k.level?'Antecedentes '+k.level+'/10':'Limpia';};
- const paint=()=>{const kept=guns.filter(g=>of(g)==='keep'),n=crossingRisk(home,kept.map(g=>g.model),craft);odds.textContent=n+' %';risk.toggleAttribute('data-safe',n===0);};
+ const paint=()=>{const kept=guns.filter(g=>of(g)==='keep'),n=crossingRisk(home,kept.map(g=>g.model),craft,papersWorn(record));odds.textContent=n+' %';risk.toggleAttribute('data-safe',n===0);};
+ const who=make('div');const paintWho=()=>{const b=papers&&papersButton(record,id=>{const r=papers(id);if(r.accepted)record=r.record;paintWho();paint();who.firstChild?.focus();},doc);who.replaceChildren(...(b?[b]:[]));};paintWho();
  for(const g of guns){
   const b=make('button'),art=make('span','depot-rack-sprite'),identity=rackVisualIdentity(g.model),state=make('span');b.type='button';b.dataset.serial=String(g.serial);if(g.traced)b.dataset.traced='';
   art.dataset.family=identity.family;art.dataset.artState='family-fallback';art.setAttribute('aria-hidden','true');mountRackDisplayArt(art,identity,null,0,g.condition,g.serial);
@@ -29,10 +32,10 @@ export function rideHome(record,{cross,craft=50,done},doc=document){
   const taken=r.seized.map(name).join(', '),line=make('p','border-line',r.caught?(r.hot?'«Esta pistola ya la conocemos. Sus casquillos también.»':'«Esto se queda aquí. Y ustedes, a pagar.»'):r.risk?'Nadie mira la furgoneta dos veces.':'Os registran hasta las ruedas. No hay nada que encontrar.');
   if(r.hot&&weaponDefinition(r.seized.find(g=>g.hot).model).category!=='pistols')line.textContent='«Esta arma ya la conocemos. Sus casquillos también.»';
   if(r.hot&&!r.seized.some(g=>g.traced))line.textContent='«Este número tiene historia. Y no es bonita.»';
-  const cost=[r.earned&&contact.name+' paga +'+r.earned+' €',taken&&'Se quedan: '+taken,r.fine&&(r.hot?'Abogado y multa':'Multa')+': −'+r.fine+' €',r.hot&&'Reputación −4'].filter(Boolean).join(' · ');
-  row.replaceWith(line);risk.replaceWith(make('p','border-seen',cost));go.replaceChildren(make('strong','','Seguir'));go.onclick=()=>dialog.close();go.dataset.homeward='done';dialog.dataset.settled='';go.focus();
+  const cost=[r.earned&&contact.name+' paga +'+r.earned+' €',taken&&'Se quedan: '+taken,r.fine&&(r.hot?'Abogado y multa':'Multa')+': −'+r.fine+' €',r.papers&&'Esos nombres ya no valen',r.hot&&'Reputación −4'].filter(Boolean).join(' · ');
+  who.remove();row.replaceWith(line);risk.replaceWith(make('p','border-seen',cost));go.replaceChildren(make('strong','','Seguir'));go.onclick=()=>dialog.close();go.dataset.homeward='done';dialog.dataset.settled='';go.focus();
  };
  if(contact)copy.append(make('p','homeward-contact',contact.name+' · '+contact.line));
  choices.append(go);dialog.addEventListener('cancel',e=>{if(!('settled' in dialog.dataset))e.preventDefault();});dialog.addEventListener('close',()=>{dialog.remove();done();});
- copy.prepend(make('small','','Último puente antes de la frontera'),title);copy.append(row,risk,choices);dialog.append(copy);doc.body.append(dialog);paint();dialog.showModal();go.focus();return dialog;
+ copy.prepend(make('small','','Último puente antes de la frontera'),title);copy.append(row,who,risk,choices);dialog.append(copy);doc.body.append(dialog);paint();dialog.showModal();go.focus();return dialog;
 }

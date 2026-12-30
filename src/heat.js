@@ -1,3 +1,4 @@
+import {coverFactor,heatUnder} from './passports.js';
 import {deadIn} from './casualties.js';
 import {concealmentOf,hidden} from './concealment.js';
 import {jobRoute} from './jobExpenses.js';
@@ -53,14 +54,14 @@ export function homewardAfter(job,state,run,{carried=[],fired=[]}={}){
  return {...(traced.length?{traced}:{}),...(home?{homeward:home}:{})};
 }
 // The odds of being searched on the way home. Empty hands have nothing to fear.
-export function crossingRisk(home,models,craft=50){
- return home&&models.length?clamp(Math.round((home.watch*5+home.heat*.55+models.reduce((sum,id)=>sum+(100-concealmentOf(id))/10,0)*1.2)*hidden(craft)),5,90):0;
+export function crossingRisk(home,models,craft=50,cover=null){
+ return home&&models.length?clamp(Math.round((home.watch*5+heatUnder(cover,home.heat)*.55+models.reduce((sum,id)=>sum+(100-concealmentOf(id))/10,0)*1.2)*hidden(craft)*coverFactor(cover)),5,90):0;
 }
 function draw(home){let h=2166136261;for(const ch of 'home|'+home.city+'|'+home.run)h=Math.imul(h^ch.charCodeAt(0),16777619);h=Math.imul(h^(h>>>15),0x5bd1e995);return ((h^(h>>>13))>>>0)%100;}
 export const LAWYER=90,CLEAN_FINE=20,TRACED_HEAT=20,TRACED_REPUTATION=4;
 // The same luck whatever is thrown away, so letting go of iron never hurts.
-export function crossing(home,guns,craft=50){
- const risk=crossingRisk(home,guns.map(g=>g.model),craft),caught=risk>0&&draw(home)<risk,hot=caught?guns.filter(g=>g.hot??g.traced).length:0;
+export function crossing(home,guns,craft=50,cover=null){
+ const risk=crossingRisk(home,guns.map(g=>g.model),craft,cover),caught=risk>0&&draw(home)<risk,hot=caught?guns.filter(g=>g.hot??g.traced).length:0;
  return {risk,caught,hot,fine:caught?CLEAN_FINE*home.watch+hot*LAWYER:0};
 }
 // Knocking at home. The night decides, once, so opening the page again changes nothing.

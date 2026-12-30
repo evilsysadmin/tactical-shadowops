@@ -9,6 +9,7 @@ import {MAX_CRATE,knownCarriers,parcelQuote} from './courier.js';
 import {destinations} from './destinations.js';
 import {HOME_CITY} from './brokers.js';
 import {heatMark} from './heatMark.js';
+import {WANTED_AT} from './heat.js';
 import {weaponDefinition} from './loadout.js';
 import {rackVisualIdentity,mountRackDisplayArt} from './rackWeaponArt.js';
 import './borderStop.css';

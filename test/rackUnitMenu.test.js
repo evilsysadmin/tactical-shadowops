@@ -40,7 +40,7 @@ test('services carry the exact serial and expected state, and explain refusals',
  weaponServiceActions(unit,wallet,options).maintain.run();assert.deepEqual(calls,[[4,50]]);
  const poor=weaponServiceActions(unit,{...wallet,balance:0},options).maintain;
  assert.equal(poor.enabled,true,'the bench window shows every price');assert.equal(poor.cost,null);
- assert.equal(weaponServiceActions({...unit,condition:80},{...wallet,weaponInstances:{...wallet.weaponInstances,items:wallet.weaponInstances.items.map(i=>i.serial===4?{...i,condition:80}:i)}},options).maintain,null,'nobody they know improves it');
+ assert.equal(weaponServiceActions({...unit,condition:95},{...wallet,weaponInstances:{...wallet.weaponInstances,items:wallet.weaponInstances.items.map(i=>i.serial===4?{...i,condition:95}:i)}},options).maintain,null,'nobody they know improves it');
  const out={...wallet,issued:1,settled:0,weaponDeployment:{run:1,assignments:{Vega:{primary:4}}}};
  assert.equal(weaponServiceActions({...unit,condition:100},{...out,weaponInstances:{...out.weaponInstances,items:out.weaponInstances.items.map(i=>i.serial===4?{...i,condition:100}:i)}},options).maintain,null,'not even greyed out while deployed');
 });

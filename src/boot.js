@@ -18,6 +18,9 @@ import {configureGameStorage} from './accountStorage.js';
 import {createSessionClient,sessionErrorCode,sessionRetryDelay,transientSessionError,retryInitialSession,retryUnauthorizedRenewal,STAGING_HOST,ISSUER} from './stagingSession.js';
 import {mayResumeSession,suspendedRetryDelay,configureSessionNavigation} from './sessionSuspension.js';
 
+// Keep browser context menus out of the game while allowing game handlers to receive the event.
+document.addEventListener('contextmenu',event=>event.preventDefault(),{capture:true});
+
 const sessionEvent=()=>document.dispatchEvent(new Event('tactical-session-state'));
 function local(){try{return window.localStorage;}catch{return null;}}
 let accessBlocked=false,stopReleaseNotice=()=>{};

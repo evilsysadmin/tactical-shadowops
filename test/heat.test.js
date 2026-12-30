@@ -55,6 +55,10 @@ const wanted=(run,heat,guns=['ak47','tt33'])=>{
  const weapons=Object.fromEntries(guns.map(g=>[g,1]));let seed=storage({issued:run,settled:run,balance:500,equipmentUnits:{weapons}});const w=readEconomy(seed);
  return storage({...w,mercenary:{...w.mercenary,heat:{Barcelona:heat}}});
 };
+test('a clean night cools a town about twice as fast as merely staying away',()=>{
+ const hot={Barcelona:90},quiet=settleHeat(hot,spain,{success:true,clean:true}).Barcelona,idle=settleHeat(hot).Barcelona,noisy=settleHeat(hot,job('rook-warehouse'),loud).Barcelona;
+ assert.ok(quiet<=65&&idle===75&&noisy>90,[quiet,idle,noisy].join());
+});
 test('heat reads from nought to ten',()=>{assert.deepEqual([0,1,10,11,79,95,100].map(heatLevel),[0,1,1,2,8,10,10]);});
 test('the police only come to a hot home, once a night, and never while away',()=>{
  let hot=0;for(let run=1;run<80;run++){assert.equal(raidDue(readEconomy(wanted(run,79))),false);if(raidDue(readEconomy(wanted(run,100))))hot++;}

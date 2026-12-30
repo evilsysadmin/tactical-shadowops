@@ -27,7 +27,7 @@ const wins=(wallet,client)=>{const n=wallet?.mercenary?.clients?.[client]?.compl
 const combatWins=wallet=>SIDE_JOBS.filter(j=>j.combat&&wallet?.mercenary?.closed?.[j.id]?.success===true).length;
 const brute=wallet=>isBrute(wallet?.mercenary?.conduct);
 export const BROKERS=Object.freeze([
- {id:'chata',appraises:{phone:.8,watch:.7},name:'La Chata',trade:'Chatarrería',patron:'Rook',known:w=>wins(w,'Rook')>0,how:'Cumple un encargo de Rook',
+ {id:'chata',cities:['Madrid'],appraises:{phone:.8,watch:.7},name:'La Chata',trade:'Chatarrería',patron:'Rook',known:w=>wins(w,'Rook')>0,how:'Cumple un encargo de Rook',
   greet:'«Aquí no se pregunta de dónde viene. Y tampoco se devuelve.»',quirk:'Vende hierro usado y lo compra mejor que nadie. No toca armas finas: «eso quema». Si vais pelados, rebaja un 10 %.',
   blind:true,blades:['navaja','machete'],weapons:['cobre-9','torque-38','beretta-81','rata-9','zabala-12','tt33','beretta-950','baby-25','sw-10','detective','cz52','mustang-380','bersa-380','mark-2','webley','fn1910','sw-36','star-s','astra-cub','mab-d','beretta-70','zastava-70','ballester','llama-38','taurus-82'],condition:[38,72],shelf:[2,3],armor:[['vest',[35,65]]],ammo:['surplus'],boxes:[1,2],markup:1.1,ammoMarkup:.85,
   adjust:w=>w.balance<150?.9:1,wants:[['beretta-81','rata-9','torque-38','zabala-12','tt33','sw-10','cz52'],[35,55]],plea:'«Tengo un cliente con prisa y sin manías. Que dispare y punto.»',late:'«Me dejasteis vendida con el cliente. Me acuerdo, ¿eh?»',warm:'«¡Mis niños! Pasad, que os he apartado una cosita.»',bargain:'Cayó de un furgón. Literalmente.',pays:1.3,buys:u=>isStreetWeapon(u.model),refuses:'«Eso es demasiado bueno. Quema. Llévatelo.»'},
@@ -51,6 +51,7 @@ export const BROKERS=Object.freeze([
 ]).map(Object.freeze));
 export const HOME_CITY='Barcelona';
 export const brokerCities=id=>BROKERS.find(b=>b.id===id)?.cities??[HOME_CITY];
+export const brokerIn=(city,wallet)=>BROKERS.find(b=>b.cities?.includes(city)&&(!wallet||b.known(wallet)))??null;
 // Nobody deals over the phone.
 export const brokerHere=(wallet,id)=>brokerCities(id).includes(wallet?.away?.city??HOME_CITY);
 // What a contact tells you about a piece if you ask. A shady one gives a figure
@@ -85,7 +86,7 @@ export function brokerOffers(wallet,id){
  (broker.accessories??[]).forEach((item,n)=>{if(draw()<.6)offers.push({id:broker.id+':a'+n+':0',kind:'accessory',item,label:accessoryDefinition(item).name,price:price(accessoryDefinition(item).price*broker.markup)});});
  // They ask what the crew fires before opening a box.
  // Away from home, they have rounds for what they have just sold you too.
- const calibers=broker.local?[...new Set([...ownedCalibers(wallet),...offers.filter(o=>o.model).map(o=>weaponDefinition(o.model).caliber)])]:ownedCalibers(wallet);
+ const calibers=broker.local||wallet?.away?[...new Set([...ownedCalibers(wallet),...offers.filter(o=>o.model).map(o=>weaponDefinition(o.model).caliber)])]:ownedCalibers(wallet);
  broker.ammo.forEach((quality,n)=>{const caliber=calibers[Math.floor(draw()*calibers.length)],count=between(broker.boxes,draw());if(!caliber)return;
   const lot=ammoLotProfile(ammoLotId(caliber,quality));for(let box=0;box<count;box++)offers.push({id:broker.id+':x'+n+':'+box,kind:'ammo',lot:lot.id,label:lot.label+' · '+AMMO_BOX_ROUNDS+' balas',price:price(lot.price*broker.ammoMarkup)});});
  // Drawn last, so the rest of the shelf stays as it always was.

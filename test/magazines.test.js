@@ -1,8 +1,9 @@
+import {buyFromBroker} from './atCounter.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {normalizeMagazines,planMagazines,magazineRounds,changeSpares,planMagazineChange,nexoMagazinePrice,takesMagazines} from '../src/magazines.js';
 import {deploymentRoundNeeds} from '../src/deploymentRounds.js';
-import {brokerOffers,buyFromBroker} from '../src/brokers.js';
+import {brokerOffers} from '../src/brokers.js';
 import {magazineActions} from '../src/squadStockView.js';
 const slot=(weapon,more={})=>({weapon,magazine:7,reserve:7,...more}),none=()=>({weapon:null,magazine:0,reserve:0});
 const squad=(a,b)=>[{name:'Vega',loadout:{slots:{primary:a,secondary:none()}}},{name:'Echo',loadout:{slots:{primary:b,secondary:none()}}}];

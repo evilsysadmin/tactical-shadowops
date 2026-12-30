@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {askedPay} from './owed.js';
-import {ECONOMY_KEY,readEconomy,travelTo,travelHome,beginEconomyRunWithStock,settleEconomyRun,crossHome,homewardGuns} from '../src/economy.js';
+import {repairShopKnown,ECONOMY_KEY,readEconomy,travelTo,travelHome,beginEconomyRunWithStock,settleEconomyRun,crossHome,homewardGuns} from '../src/economy.js';
 import {CONTACTS} from '../src/cityContacts.js';
 import {MOTELS,ZONES,canVisit,localTime,travelQuote} from '../src/travel.js';
 import {tradeWithBroker} from '../src/economy.js';
@@ -15,7 +15,7 @@ import {destinations} from '../src/destinations.js';
 import {SIDE_JOBS} from '../src/mercenarySideJobs.js';
 // Somebody known in every town.
 const TIES=Object.fromEntries(LOCAL_BROKERS.map(b=>[b.id,{trust:1}]));
-const storage=(extra={})=>{const m=new Map([[ECONOMY_KEY,JSON.stringify({version:1,starterWalletRepaired:true,balance:600,issued:3,settled:3,ownedWeapons:['kyonshang','ak47','tt33'],ammoWarehouse:1,ammoStock:{'762x25-standard':0,'25acp-standard':20,'762x39-standard':30},mercenary:{reputation:40},brokerTies:TIES,...extra})]]);return {getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v)};};
+const storage=(extra={})=>{const m=new Map([[ECONOMY_KEY,JSON.stringify({version:1,starterWalletRepaired:true,balance:600,issued:3,settled:3,ownedWeapons:['kyonshang','ak47','tt33'],ammoWarehouse:1,ammoStock:{'762x25-standard':0,'25acp-standard':20,'762x39-standard':30},mercenary:{reputation:40,clients:{Rook:{attempts:1,completed:1}}},brokerTies:TIES,...extra})]]);return {getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v)};};
 const essence=w=>({weapons:w.equipmentUnits.weapons,items:w.weaponInstances.items,ammo:w.ammoStock,magazines:w.magazines,sold:w.starterUnitsSold??0});
 const serial=(w,model)=>w.weaponInstances.items.find(i=>i.model===model).serial;
 const club=SIDE_JOBS.find(j=>j.id==='rook-club-papers'),order={id:club.id,scenario:club.scenario};
@@ -24,6 +24,11 @@ test('only the bags travel, and coming back finds everything as it was',()=>{
  const there=readEconomy(s);assert.equal(there.away.city,'Perpiñán');assert.deepEqual(there.equipmentUnits.weapons,{tt33:1});assert.equal(there.balance,600-travelQuote('Perpiñán',['tt33']).total);
  assert.ok(Object.keys(there.ammoStock).every(id=>!id.startsWith('25acp')));assert.equal(travelTo(s,'Marsella').accepted,false);
  const back=travelHome(s);assert.equal(back.accepted,true);const after=readEconomy(s);assert.equal(after.away,undefined);assert.deepEqual(essence(after),essence(before));assert.equal(travelHome(s).accepted,false);
+});
+test('La Chata is a night bus away: no border, no bribe, and nothing to buy from her at home',()=>{
+ const s=storage(),q=travelQuote('Madrid',['ak47']);assert.equal(q.watch,0);assert.equal(q.palms+q.hiding,0);assert.ok(q.total<=20);
+ assert.equal(brokerHere(readEconomy(s),'chata'),false);const trip=travelTo(s,'Madrid');assert.equal(trip.accepted,true,trip.reason);assert.equal(trip.stop,null);assert.equal(brokerHere(readEconomy(s),'chata'),true);assert.equal(repairShopKnown(readEconomy(s),'chata'),true);assert.equal(repairShopKnown(readEconomy(s),'nexo'),false);
+ travelHome(s);assert.equal(repairShopKnown(readEconomy(s),'chata'),false);
 });
 test('empty bags, any city with somebody to see, and never without the fare',()=>{
  for(const city of Object.keys(CONTACTS)){assert.ok(canVisit(city)&&MOTELS[city]&&ZONES[city],city);const s=storage(),before=readEconomy(s);assert.equal(travelTo(s,city).accepted,true,city);assert.deepEqual(readEconomy(s).weaponInstances.items,[]);travelHome(s);assert.deepEqual(essence(readEconomy(s)),essence(before));}

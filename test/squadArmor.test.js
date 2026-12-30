@@ -1,9 +1,10 @@
+import {buyFromBroker} from './atCounter.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {makeSim,MAP} from '../src/sim.js';
 import {normalizeArmor,addArmor,wearArmor,repairArmor,armorRepairCost,applySquadArmor,settleArmor,wornArmor,damageArmor,recoverableArmor,storeRecoveredArmor,armorPrice,MAX_ARMOR} from '../src/squadArmor.js';
 import {readEconomy,changeArmor,beginEconomyRunWithStock,settleEconomyRun,ECONOMY_KEY} from '../src/economy.js';
-import {brokerOffers,buyFromBroker} from '../src/brokers.js';
+import {brokerOffers} from '../src/brokers.js';
 const store=(record={})=>{const m=new Map([[ECONOMY_KEY,JSON.stringify({version:1,starterWalletRepaired:true,balance:900,issued:3,settled:3,ownedWeapons:['kyonshang'],ammoWarehouse:1,ammoStock:{'25acp-standard':40},...record})]]);return {getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,String(v)),removeItem:k=>m.delete(k)};};
 const vest=addArmor(addArmor(null,'vest',90),'plates',60);
 test('one piece per operative; junk records are dropped',()=>{

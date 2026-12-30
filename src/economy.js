@@ -2,7 +2,7 @@ import {tripStop} from './borderStop.js';
 import {addValuables,normalizeValuables} from './valuables.js';
 import {carryBlade,normalizeBlades,settleBlades} from './blades.js';
 import {normalizeArmor,wearArmor,repairArmor,settleArmor,storeRecoveredArmor} from './squadArmor.js';
-import {HOME_CITY,BROKERS,normalizeBrokerVisits,buyFromBroker,sellFind,sellToBroker,promiseToBroker,brokerById,brokerHere,brokerKnown} from './brokers.js';
+import {HOME_CITY,BROKERS,normalizeBrokerVisits,buyFromBroker,sellFind,sellToBroker,promiseToBroker,brokerById,brokerHere,brokerIn,brokerKnown} from './brokers.js';
 import {normalizeTies,settleTies} from './brokerTies.js';
 import {companyFromLegacyRoster,validateCompanyRoster,planCompanyDeployment,planCompanyCasualties} from './companyRoster.js';
 import {planCompanyHire,quoteCompanyHire} from './companyHiring.js';
@@ -488,7 +488,7 @@ function openedParcel(record,sent){
  if(!sent.lost.length)return record;const gone=new Set(sent.lost.map(g=>g.serial)),{traced=[],...rest}=record.mercenary??{},marks=traced.filter(s=>!gone.has(s));
  return {...withoutGuns(record,gone),...(record.mercenary?{mercenary:{...rest,...(marks.length?{traced:marks}:{}),...(sent.heat?{heat:sent.heat}:{})}}:{})};
 }
-export const knownThere=(record,city)=>BROKERS.some(b=>b.local&&b.cities.includes(city)&&b.known(record));
+export const knownThere=(record,city)=>!!brokerIn(city,record);
 // Go somewhere without a job to do there, with whatever goes in the bags.
 // `customs`: how they cross, and what was answered if
 // somebody still stopped them.
@@ -630,7 +630,7 @@ export function crewGunsmith(storage){
 }
 // Abroad there is only what the crew can do on a motel table.
 // Their own bench needs light; on the road there is always a lamp.
-export const repairShopKnown=(record,shop)=>shop==='crew'?!!record?.away||!lightsOut(record):!record?.away&&(shop==='nexo'||!!BROKERS.find(b=>b.id===shop&&!b.local)?.known(record));
+export const repairShopKnown=(record,shop)=>shop==='crew'?!!record?.away||!lightsOut(record):shop==='nexo'?!record?.away:brokerKnown(record,shop)&&brokerHere(record,shop);
 export function settleRent(storage,months,expected){
  const plan=payRent(readEconomy(storage),months,expected);if(!plan.accepted)return plan;
  return writeEconomy(storage,plan.record)?plan:{accepted:false,reason:'storage',record:readEconomy(storage)};

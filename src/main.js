@@ -219,7 +219,7 @@ import {rivalLow} from './rivalStance.js';
 import {rousedRival} from './rivalMotion.js';
 import {coverLabel,drawCoverShield,bracedAngle} from './coverSpot.js';
 import {createBrokerMarket} from './brokerMarketView.js';
-import {BROKERS,brokerById,newBrokers} from './brokers.js';
+import {BROKERS,brokerById,brokerIn,newBrokers} from './brokers.js';
 import {HEIST_LABELS,heistsAt,heistStatus,plantHeists} from './heist.js';
 import './heist.css';
 import './brokerMarket.css';
@@ -1726,7 +1726,7 @@ el('facility-seed-form').onsubmit=e=>{
 facilityInput.oninput=facilityVersion.onchange=()=>{facilityInput.removeAttribute('aria-invalid');facilityStatus.textContent='';};
 
 for(const i of [0,1])el('briefing-'+i).onclick=()=>openDossier(i,'armory');
-function openMarket(mode='trade'){const market=el('fixer-market');if(briefing&&mode==='trade'&&awayCity()){const here=BROKERS.find(b=>b.local&&b.cities.includes(awayCity()));if(here&&!document.querySelector('dialog[open]'))brokerMarket.go(here.id);return;}if(!briefing||market.open||el('operative-dossier').open||el('squad-stock').open)return;clearPreview();loadMarketBackdrop(market);marketView.refresh();stockView.refresh();accessoryMarketView.refresh();renderEconomyBalance();market.showModal();nexoServices.open(mode);brokerMarket.refresh();}
+function openMarket(mode='trade'){const market=el('fixer-market');if(briefing&&mode==='trade'&&awayCity()){const here=brokerIn(awayCity());if(here&&!document.querySelector('dialog[open]'))brokerMarket.go(here.id);return;}if(!briefing||market.open||el('operative-dossier').open||el('squad-stock').open)return;clearPreview();loadMarketBackdrop(market);marketView.refresh();stockView.refresh();accessoryMarketView.refresh();renderEconomyBalance();market.showModal();nexoServices.open(mode);brokerMarket.refresh();}
 const brokerMarket=createBrokerMarket({canTravel:()=>briefing&&selectingMission,nexo:el('fixer-market'),getWallet:armoryOptions.getWallet,getChoices:armoryOptions.getChoices,trade:(action,broker,id,expected)=>briefing&&sim.canConfigureArmory()?tradeWithBroker(deploymentStorage(),action,broker,id,expected,captureDeployment(sim)):{accepted:false,reason:'deployed'},onChange:()=>{writeDeployment(deploymentStorage(),sim);renderEconomyBalance();sync();},openNexo:()=>openMarket(),travel:city=>{for(const d of document.querySelectorAll('dialog[open]'))d.close();goPlaces(city);},siteName:id=>selectableScenarios.find(s=>s.id===id)?.name??null,goToSite:id=>{if(id!==scenario.id||!freeOperation)void navigateScenario(id);else if(selectingMission)el('open-briefing').click();}});
 for(const id of ['open-fixer-market','open-fixer-selection'])el(id).onclick=()=>openMarket();
 el('open-contract-board').onclick=()=>openMarket('contracts');

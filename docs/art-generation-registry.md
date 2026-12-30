@@ -241,3 +241,4 @@ Record the authored artistic brief **before** requesting generation. Record the 
 - Source: local ComfyUI, SDXL base 1.0, 832×1024, 32 steps, dpmpp_2m karras, cfg 6.5, seeds 11, 42, 11 and 11.
 - Prompt: "police composite sketch, amateur pencil drawing on plain white paper, fictional …, head and shoulders, front view, flat expression, rough graphite shading, slightly wrong proportions".
 - Invented faces. They look like neither operative on purpose: witnesses remember badly.
+- `public/art/cities/madrid-v1.webp`, `public/art/motel/madrid-v1.webp`: SDXL base 1.0 text to image, seeds 77 and 42, 32 steps, CFG 6.5, same crops as the earlier towns.

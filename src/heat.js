@@ -3,6 +3,7 @@ import {deadIn} from './casualties.js';
 import {concealmentOf,hidden} from './concealment.js';
 import {jobRoute} from './jobExpenses.js';
 import {HOME,jobSite} from './worldMap.js';
+import {linkedTowns,patternHeat,trailAfter} from './linkedCases.js';
 // Noise stays in its city as heat. In Spain it builds slower, and enough of it
 // at home brings the police to the door. Noise made abroad stays in that city as heat, and somebody waits for the
 // crew on the road home. A gun fired there left its cases behind: whoever is
@@ -33,10 +34,13 @@ function loudness(job,report){
  return Math.min(dead?95:80,(report?.police==='called'?16:0)+(report?.compromised===true?8:0)+Math.min(24,Math.round(n(report?.shots)*2))+(report?.alarm===true?18:0)+people+Math.min(12,n(report?.bodiesFound)*4));
 }
 // A night nobody noticed is the best way to be forgotten.
-export function settleHeat(raw,job,report){
- const city=jobSite(job)?.city,gain=heatGain(job,report),abroad=jobRoute(job)?.watch>0,next={};
+// With the trail of the last jobs, a town that sees the crew too often heats up.
+export const trailFor=(trail,job,report,run)=>trailAfter(trail,{run,city:report?.combatZone===true||report?.siege===true?null:jobSite(job)?.city,noise:loudness(job,report),errand:!!job?.odd});
+export function settleHeat(raw,job,report,{trail=[],run=0}={}){
+ const city=jobSite(job)?.city,own=heatGain(job,report),pattern=city&&trail.length?patternHeat(trail,run,city,own):{here:0,elsewhere:{}},gain=own+pattern.here,abroad=jobRoute(job)?.watch>0,next={};
  for(const [place,v] of Object.entries(normalizeHeat(raw))){const left=v-(place===city&&gain?abroad?0:HOME_COOLS:report?.success===true&&report.clean===true?CLEAN_COOLS:HEAT_COOLS);if(left>0)next[place]=left;}
  if(gain)next[city]=Math.min(HEAT_MOST,(next[city]??0)+gain);
+ for(const [town,v] of Object.entries(pattern.elsewhere))next[town]=Math.min(HEAT_MOST,(next[town]??0)+v);
  return next;
 }
 const serials=list=>Array.isArray(list)?[...new Set(list.filter(s=>Number.isSafeInteger(s)&&s>0))].slice(0,TRACED_MOST):[];
@@ -81,5 +85,6 @@ export const HUSH_AT=81,copAnswers=record=>(normalizeHeat(record?.mercenary?.hea
 export const CHECK_PRICE=35,TIP_PRICE=60;
 export function policeFile(record){
  const heat=normalizeHeat(record?.mercenary?.heat)[HOME.city]??0,traced=new Set(record?.mercenary?.traced??[]);
- return {heat,level:heatLevel(heat),raid:raidChance(heat),quiet:Math.ceil(heat/CLEAN_COOLS),cases:(record?.weaponInstances?.items??[]).filter(g=>traced.has(g.serial)).map(g=>({serial:g.serial,model:g.model,...(g.nickname?{nickname:g.nickname}:{})}))};
+ const linked=linkedTowns(record?.mercenary?.trail,HOME.city);
+ return {heat,level:heatLevel(heat),...(linked.length?{linked}:{}),raid:raidChance(heat),quiet:Math.ceil(heat/CLEAN_COOLS),cases:(record?.weaponInstances?.items??[]).filter(g=>traced.has(g.serial)).map(g=>({serial:g.serial,model:g.model,...(g.nickname?{nickname:g.nickname}:{})}))};
 }

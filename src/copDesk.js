@@ -36,6 +36,7 @@ export function copDesk({wallet,make,button,pieceArt,pages,check,who,file}){
   folder.append(line('Interés',f.level?f.level+' de 10':'Ninguno. Nadie pregunta por vosotros.'),
    line('Entrada',f.raid?'Orden firmada. '+f.raid+' % de que vengan cada noche que volváis así.':f.heat?'Sin orden. El juez la firma a partir de '+heatLevel(RAID_AT)+'.':'Sin motivo.'),
    line('Casquillos',f.cases.length?f.cases.slice(0,3).map(name).join(', ')+(f.cases.length>3?' y '+(f.cases.length-3)+' más':''):'Nada que casar.'),
+   ...(f.linked?[line('Mismo grupo','Han unido lo de aquí con lo de '+f.linked.join(' y ')+'.')]:[]),
    line('Se enfría',f.quiet?f.quiet===1?'Con una noche en silencio.':'Con '+f.quiet+' noches en silencio.':'Ya está fría.'));
  }else{const b=button('',()=>file(TIP_PRICE));b.className='cop-buy';b.disabled=wallet.issued>wallet.settled||!wallet.settled;b.append(make('span','','Abrir la carpeta'),make('strong','',TIP_PRICE+' €'));folder.append(make('p','cop-closed','«Lo que tenemos de vosotros. Os dejo mirarlo hasta que me acabe el café.»'),b);}
  const label=make('header','broker-side');label.append(make('h4','','Lo que saben'));side.append(label,folder);const aside=ferranNeighbour(wallet);if(aside)side.append(make('p','cop-tale',aside));view.append(guns,side);return {view,counters:[[list,nav,pages]]};

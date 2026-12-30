@@ -547,10 +547,10 @@ export function leaveAtScene(storage,run,serial){
  const {scene,...calm}=record.mercenary,save=(next,facts)=>{const clean=sanitizeEconomy(next);return clean.weaponInstances&&writeEconomy(storage,clean)?{accepted:true,record:clean,...facts}:reject('storage');};
  if(serial===null)return save({...record,mercenary:calm},{gun:null,held:false});
  const gun=sceneGuns(record).find(g=>g.serial===serial);if(!gun)return reject('refused');
- const held=frameHolds(scene,gun),{heat={},homeward,traced=[],framed=[],...rest}=calm,warm={...heat},marks=traced.filter(s=>s!==serial),bags=homeward?.serials.filter(s=>s!==serial)??[];
+ const held=frameHolds(scene,gun),{heat={},homeward,traced=[],framed=[],trail=[],...rest}=calm,past=held?trail.filter(c=>c.city!==scene.city):trail,warm={...heat},marks=traced.filter(s=>s!==serial),bags=homeward?.serials.filter(s=>s!==serial)??[];
  if(held)delete warm[scene.city];else warm[scene.city]=Math.min(HEAT_MOST,(warm[scene.city]??0)+FRAME_SLIP);
  const road=homeward&&!(held&&homeward.city===scene.city)&&bags.length?{...homeward,serials:bags,...(homeward.city===scene.city?{heat:Math.min(HEAT_MOST,homeward.heat+FRAME_SLIP)}:{})}:null;
- const mercenary={...rest,...(Object.keys(warm).length?{heat:warm}:{}),...(marks.length?{traced:marks}:{}),...(held||framed.length?{framed:held?[...framed,gunOwner(gun).id]:framed}:{}),...(road?{homeward:road}:{})};
+ const mercenary={...rest,...(past.length?{trail:past}:{}),...(Object.keys(warm).length?{heat:warm}:{}),...(marks.length?{traced:marks}:{}),...(held||framed.length?{framed:held?[...framed,gunOwner(gun).id]:framed}:{}),...(road?{homeward:road}:{})};
  return save({...withoutGuns(record,new Set([serial])),mercenary},{gun,held});
 }
 export function crossHome(storage,run,dumped=[],handed=[]){

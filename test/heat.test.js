@@ -72,3 +72,6 @@ test('paying the patrol or leaving by the back both cool the city and settle the
  {const s=wanted(run,100),before=readEconomy(s),facts=raidFacts(before),r=settleRaid(s,run,'run'),after=readEconomy(s);assert.equal(r.accepted,true,r.reason);assert.equal(after.balance,before.balance);assert.ok(r.taken.length>0&&r.taken.length<=3);assert.equal(after.weaponInstances.items.length,before.weaponInstances.items.length-facts.leaves.length);assert.equal(raidDue(after),false);}
  const poor=wanted(run,100),w=readEconomy(poor);const broke=storage({...w,balance:10});assert.equal(settleRaid(broke,run,'pay').reason,'funds');assert.equal(settleRaid(broke,run,'run').accepted,true);
 });
+test('each job is kept in the saved game for the police to join up',()=>{
+ const {s,run}=trip({target:spain});assert.deepEqual(readEconomy(s).mercenary.trail,[{run,city:'Valencia',loud:true}]);
+});

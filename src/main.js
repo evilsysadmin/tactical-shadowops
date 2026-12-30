@@ -1940,7 +1940,7 @@ function openMainMenu(){
  mountMainMenu(document,{summary:mainMenuSummary(storage,{scenarioTitle:id=>scenarioById(id)?.title}),art:MAIN_MENU_ART,
   saves:{read:()=>manualSaves(storage),save:index=>briefing&&selectingMission&&!hasPendingWithdrawal(storage)?saveManualSlot(storage,index):{ok:false},
    confirm:message=>window.confirm(message),load:index=>{
-    if(hasPendingWithdrawal(storage)||!briefing)return {ok:false};
+    if(hasPendingWithdrawal(storage))return {ok:false};
     const result=loadManualSlot(storage,index);if(!result.ok)return result;
     replacingSave=true;
     try{storage.setItem(FRESH_START_KEY,JSON.stringify({at:Date.now()}));}catch{}

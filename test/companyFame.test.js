@@ -24,7 +24,7 @@ test('rough contracts are hidden from everyone else and are all a brute gets',()
 });
 test('every third operation offers exactly one way back, with its own note',()=>{
  assert.equal(redemptionDue(5),true);const record=brute(5),calm=sideJobOffers(record).filter(j=>!j.brute&&!j.combat&&!j.odd);
- assert.equal(calm.length,1);assert.equal(fameNote(record,calm[0]).kind,'redemption');
+ assert.equal(calm.length,1);assert.ok(['redemption','gentle'].includes(fameNote(record,calm[0]).kind));
 });
 test('running out of rough work never leaves a brute without offers',()=>{
  const closed=Object.fromEntries(SIDE_JOBS.filter(j=>j.brute||j.combat).map((j,i)=>[j.id,{id:j.id,run:i+1,success:true,paid:1}]));
@@ -46,4 +46,18 @@ test('free operations count too, and the record survives a save',()=>{
 test('a rough contract needs its rivals down as well as the dossier',()=>{
  const job=SIDE_JOBS.find(j=>j.id==='rook-brute-club');
  assert.equal(unmetContractRequirements(job,{success:true,neutralized:2}).length,1);assert.equal(unmetContractRequirements(job,LOUD).length,0);
+});
+
+test('a brute is asked to behave: only quiet work pays, and it clears the name',()=>{
+ const record=brute(5,0),job=sideJobOffers(record).find(j=>j.gentle);assert.equal(job.id,'rook-gentle-papers');
+ assert.match(fameNote(record,job).text,/bestias/);
+ const good=play(record,job.id,CLEAN);assert.equal(good.contractSuccess,true);assert.equal(isBrute(good.state.conduct),false);
+ assert.equal(play(record,job.id,LOUD).contractSuccess,false);
+ assert.ok(!sideJobOffers({issued:5,settled:5,mercenary:{reputation:100}}).some(j=>j.gentle||j.message),'nobody else hears of either');
+});
+test('ghosts are asked to be heard, and it does not stain their name',()=>{
+ const ghosts={issued:4,settled:4,mercenary:{reputation:20,touch:['ghost','quiet','ghost']}},job=sideJobOffers(ghosts).find(j=>j.message);
+ assert.ok(job);assert.equal(fameNote(ghosts,job).kind,'message');
+ const said=play(ghosts,job.id,{...LOUD,headshots:2});assert.equal(said.contractSuccess,true);assert.deepEqual(said.state.touch,['ghost','quiet','ghost']);assert.equal(said.state.conduct,undefined);
+ assert.equal(play(ghosts,job.id,{...LOUD,headshots:1}).contractSuccess,false);assert.equal(play(ghosts,job.id,CLEAN).contractSuccess,false);
 });

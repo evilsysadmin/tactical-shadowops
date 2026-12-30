@@ -1,17 +1,17 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {existsSync} from 'node:fs';
 import {makeSim,MAP} from '../src/sim.js';
-import {footstepSamples,voiceSamples,deviceSamples,makeCueTracker,makeFieldAudio,VOICE_KINDS,MAX_CUES} from '../src/fieldAudio.js';
+import {footstepSamples,deviceSamples,makeCueTracker,makeFieldAudio,VOICE_FILES,voiceFile,RIVAL_VOICES,MAX_CUES} from '../src/fieldAudio.js';
 const bounded=s=>s.length>0&&s.every(v=>Number.isFinite(v)&&Math.abs(v)<=1)&&s[0]===0&&Math.abs(s.at(-1))<1e-3;
 const energy=s=>s.reduce((e,v)=>e+v*v,0)/s.length;
 test('procedural sounds are bounded, deterministic and distinct',()=>{
  const sr=16000;
  for(const k of ['agent','quiet','guard'])assert.ok(bounded(footstepSamples(sr,k)));
  assert.ok(energy(footstepSamples(sr,'quiet'))<energy(footstepSamples(sr,'agent')));
- for(const k of VOICE_KINDS){const v=voiceSamples(sr,k);assert.ok(bounded(v),k);assert.deepEqual(v,voiceSamples(sr,k));assert.ok(energy(v)>1e-4,k);}
- assert.notDeepEqual(voiceSamples(sr,'alert',{pitch:1}),voiceSamples(sr,'alert',{pitch:1.2}));
  for(const k of ['door','sensor','hack'])assert.ok(bounded(deviceSamples(sr,k)),k);
- assert.throws(()=>voiceSamples(sr,'nope'));
+ for(const k of ['notice','spotted'])assert.ok(bounded(deviceSamples(sr,k)),k);
+ assert.throws(()=>deviceSamples(sr,'nope'));
 });
 test('tracker primes silently, then reports real footsteps by stance',()=>{
  const s=makeSim(MAP),t=makeCueTracker(),a=s.state.agents[0];s.state.guards=[];
@@ -22,8 +22,8 @@ test('tracker primes silently, then reports real footsteps by stance',()=>{
 });
 test('guard voices follow actual mode changes and downs; distant steps are silent',()=>{
  const s=makeSim(MAP),t=makeCueTracker(),g=s.state.guards[0];t.collect(s.state);
- g.mode='suspect';assert.deepEqual(t.collect(s.state).map(c=>c.kind),['voice-alert']);
- g.mode='combat';assert.deepEqual(t.collect(s.state).map(c=>c.kind),['voice-alarm']);
+ g.mode='suspect';assert.deepEqual(t.collect(s.state).map(c=>c.kind),['notice']);
+ g.mode='combat';assert.deepEqual(t.collect(s.state).map(c=>c.kind),['spotted']);
  g.hp=0;assert.deepEqual(t.collect(s.state).map(c=>c.kind),['voice-down']);
  const far=s.state.guards[3];far.stride+=2;assert.deepEqual(t.collect(s.state),[]);
  const a=s.state.agents[0];a.x=far.x-1;a.y=far.y;far.stride+=1;assert.deepEqual(t.collect(s.state).map(c=>c.kind),['step-guard']);
@@ -62,4 +62,19 @@ test('reload cue follows committed reloads, not previews, loading or repeated fr
  assert.deepEqual(t.collect(g.state).map(c=>c.kind),['reload']);
  assert.deepEqual(t.collect(g.state),[]);
  t.reset();assert.deepEqual(t.collect(g.state),[]);
+});
+test('a rival hit but standing cries out in his own recorded voice, and a missing recording is silence',()=>{
+ const s=makeSim(MAP),t=makeCueTracker(),g=s.state.guards[1];t.collect(s.state);
+ g.hp-=10;g.mode='combat';const [first,...rest]=t.collect(s.state);assert.equal(first.kind,'voice-hit');assert.deepEqual(rest,[]);
+ g.hp-=10;const second=t.collect(s.state)[0];assert.equal(second.voice,first.voice);assert.notEqual(voiceFile(second),voiceFile(first));
+ for(let v=0;v<RIVAL_VOICES+2;v++)for(let n=0;n<5;n++)for(const kind of ['voice-hit','voice-down'])assert.ok(VOICE_FILES.includes(voiceFile({kind,voice:v,variant:n})));
+ assert.match(voiceFile({kind:'voice-pain',voice:'vega'}),/vega/);assert.match(voiceFile({kind:'voice-pain',voice:'echo'}),/pain/);
+ for(const f of VOICE_FILES)assert.ok(existsSync(new URL('../public/audio/sfx/'+f,import.meta.url)),f);
+ let made=0;const ctx={sampleRate:8000,state:'running',currentTime:0,destination:{},createBuffer(){made++;return {copyToChannel(){}};}};
+ assert.equal(makeFieldAudio().play([first],ctx,true),0);assert.equal(made,0);
+});
+test('a silent takedown is a muffled grunt, not a death cry',()=>{
+ const s=makeSim(MAP),t=makeCueTracker();t.collect(s.state);
+ s.state.agents[0].record.takedowns=1;s.state.guards[0].hp=0;const [cue]=t.collect(s.state);assert.equal(cue.kind,'voice-hit');assert.ok(cue.volume<.3);
+ s.state.guards[1].hp=0;assert.equal(t.collect(s.state)[0].kind,'voice-down');
 });

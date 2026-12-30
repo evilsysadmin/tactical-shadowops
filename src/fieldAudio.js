@@ -1,5 +1,5 @@
 import {assetUrl} from './assetUrl.js';
-// Procedural field audio: footsteps, synthesized guard/operative voices and
+// Procedural field audio: footsteps, device sounds, with recorded voices, and
 // security devices. Original sounds generated in code, no external assets.
 // Cues derive only from actual simulation changes; audio never feeds back.
 
@@ -21,43 +21,29 @@ export function footstepSamples(sr,kind='agent',variant=0){
  return out;
 }
 
-// Vowel formants (F1,F2,F3) for a tiny additive voice synthesizer.
-const VOWELS={a:[750,1200,2500],e:[480,1900,2550],o:[500,900,2400],u:[330,800,2300]};
-// Syllables: [vowel, f0 start, f0 end, seconds, gap after]. Breath adds noise.
-const VOICES={
- alert:{syllables:[['e',155,228,.22,0]],breath:.045,rasp:.015,gain:.48},             // Short suspicion bark
- alarm:{syllables:[['a',205,250,.14,.025],['o',248,152,.2,0]],breath:.075,rasp:.035,gain:.62}, // Alarm bark
- pain:{syllables:[['a',188,126,.14,.025],['u',132,82,.18,0]],breath:.22,rasp:.19,gain:.52},
- revive:{syllables:[['u',122,165,.24,0]],breath:.14,rasp:.035,gain:.36},
- down:{syllables:[['o',132,65,.42,0]],breath:.21,rasp:.14,gain:.46}
-};
-export const VOICE_KINDS=Object.freeze(Object.keys(VOICES));
-export function voiceSamples(sr,kind,{pitch=1}={}){
- const v=VOICES[kind];if(!v)throw new Error('voz desconocida: '+kind);
- const total=v.syllables.reduce((s,[, , ,d,g])=>s+d+g,0),n=Math.ceil(sr*total),speech=new Float32Array(n),noise=rng(kind.length*7919),roughNoise=rng(kind.length*104729);
- let i=0,phase=0,low=0,previous=0;
- for(const [vowel,f0a,f0b,dur,gap] of v.syllables){
-  const len=Math.ceil(sr*dur),[F1,F2,F3]=VOWELS[vowel];
-  for(let j=0;j<len&&i<n;j++,i++){
-   const p=j/len,vibrato=1+.008*Math.sin(2*Math.PI*5.2*p)+roughNoise()*.004,f0=(f0a+(f0b-f0a)*p)*pitch*vibrato;phase+=2*Math.PI*f0/sr;
-   let s=0;for(let h=1;h*f0<3600;h++){const f=h*f0,w=Math.exp(-(((f-F1)/125)**2))+.62*Math.exp(-(((f-F2)/185)**2))+.22*Math.exp(-(((f-F3)/260)**2));s+=w*Math.sin(h*phase)/Math.sqrt(h);}
-   const env=Math.min(1,p/.045)*Math.min(1,(1-p)/.2),raw=noise(),air=raw-low;low+=.13*(raw-low);const rough=roughNoise(),rasp=(rough-previous)*v.rasp;previous=rough;
-   speech[i]=clamp(Math.tanh((s*.4+air*v.breath+rasp)*env*v.gain*1.35));
-  }
-  i+=Math.ceil(sr*gap);
- }
- for(let k=0;k<n;k++)speech[k]*=fade(k,n,sr,2,15);
- // A short, filtered radio gate gives barks and KIA calls a clear transmit edge.
- const pre=Math.ceil(sr*.016),post=Math.ceil(sr*.032),out=new Float32Array(pre+n+post),radioNoise=rng(kind.length*15485863);
- for(let k=0;k<pre;k++)out[k]=(radioNoise()-radioNoise())*.035*fade(k,pre,sr,1,12);
- out.set(speech,pre);
- for(let k=0;k<post;k++)out[pre+n+k]=(radioNoise()-radioNoise())*.018*fade(k,post,sr,1,20);
- for(let k=0;k<out.length;k++)out[k]*=fade(k,out.length,sr,2,18);
- return out;
+// Voices are recordings only: a synthesized one never sounded like a person.
+// Every rival keeps one of three men for the whole job.
+export const RIVAL_VOICES=3;
+const HITS=3,DOWNS=2;
+export const VOICE_FILES=Object.freeze([
+ ...Array.from({length:RIVAL_VOICES},(_,v)=>[...Array.from({length:HITS},(_,n)=>`voice-hit-${v}-${n}.wav`),...Array.from({length:DOWNS},(_,n)=>`voice-down-${v}-${n}.wav`)]).flat(),
+ ...Array.from({length:HITS},(_,n)=>`voice-vega-${n}.wav`),...Array.from({length:HITS},(_,n)=>`voice-pain-${n}.wav`)]);
+export function voiceFile(cue){
+ const n=cue.variant||0;
+ if(cue.kind==='voice-hit')return `voice-hit-${(cue.voice||0)%RIVAL_VOICES}-${n%HITS}.wav`;
+ if(cue.kind==='voice-down')return `voice-down-${(cue.voice||0)%RIVAL_VOICES}-${n%DOWNS}.wav`;
+ if(cue.kind==='voice-pain')return `voice-${cue.voice==='vega'?'vega':'pain'}-${n%HITS}.wav`;
+ return null;
 }
 
 export function deviceSamples(sr,kind){
  const noise=rng(kind==='door'?4242:kind==='sensor'?1313:2727);
+ // Being noticed and being seen: a low drum, once and twice. No voices.
+ if(kind==='notice'||kind==='spotted'){
+  const hits=kind==='spotted'?[0,.15]:[0],n=Math.ceil(sr*(kind==='spotted'?.52:.3)),out=new Float32Array(n);
+  for(let i=0;i<n;i++){let v=0;for(const at of hits){const u=i/sr-at;if(u<0)continue;v+=Math.min(1,u/.004)*Math.exp(-u*13)*(Math.sin(2*Math.PI*(74*u+1.6*(1-Math.exp(-u*30))))*.6+noise()*.12*Math.exp(-u*60));}out[i]=clamp(v*fade(i,n,sr,2,40));}
+  return out;
+ }
  if(kind==='door'){const n=Math.ceil(sr*.32),out=new Float32Array(n);let ph=0;for(let i=0;i<n;i++){const t=i/sr,p=t/.32;ph+=2*Math.PI*(260+240*p)/sr;out[i]=clamp((Math.sin(ph)*.16+noise()*.05)*Math.sin(Math.PI*p)*fade(i,n,sr));}return out;}
  if(kind==='sensor'){const n=Math.ceil(sr*.22),out=new Float32Array(n);for(let i=0;i<n;i++){const t=i/sr,on=t<.07||(t>.11&&t<.18);out[i]=on?clamp(Math.sin(2*Math.PI*1420*t)*.22*fade(i,n,sr)):0;}return out;}
  if(kind==='siren'){const n=Math.ceil(sr*1.2),out=new Float32Array(n);let ph=0;for(let i=0;i<n;i++){const t=i/sr,f=620+300*(.5+.5*Math.sin(2*Math.PI*1.6*t-Math.PI/2));ph+=2*Math.PI*f/sr;out[i]=clamp((Math.sin(ph)*.6+Math.sin(ph*2)*.15)*.24*Math.min(1,t/.05)*Math.min(1,(1.2-t)/.25));}out[0]=0;return out;}
@@ -86,10 +72,10 @@ export const HEARING_RADIUS=6,MAX_CUES=6;
 // Turns state changes into cues {kind,x,y,volume}. The first observation of a
 // mission only primes the tracker so loading never plays a burst of sound.
 export function makeCueTracker(){
- let seen=new WeakMap(),doors=null,lockdowns=0,voiceVariant=0;
+ let seen=new WeakMap(),doors=null,lockdowns=0,voiceVariant=0,takedowns=0;
  const near=(state,p)=>Math.min(...state.agents.filter(a=>a.hp>0).map(a=>Math.hypot(a.x-p.x,a.y-p.y)),Infinity);
  return {
-  reset(){seen=new WeakMap();doors=null;lockdowns=0;voiceVariant=0;},
+  reset(){seen=new WeakMap();doors=null;lockdowns=0;voiceVariant=0;takedowns=0;},
   collect(state){
    const cues=[],primed=doors!==null;
    const prior=(o,now)=>{const old=seen.get(o);seen.set(o,now);return primed?old:undefined;};
@@ -98,17 +84,20 @@ export function makeCueTracker(){
     if(!old)return;
     const step=Math.floor((a.stride||0)/len);if(a.hp>0&&old.crouch===a.crouch&&step>old.step)cues.push({kind:a.crouch?'step-quiet':'step-agent',x:a.x,y:a.y,volume:a.crouch?.25:.4,variant:step%5});
     if((a.record?.reloads??0)>old.reloads)cues.push({kind:'reload',x:a.x,y:a.y,volume:.65});
-    if(a.hp<old.hp)cues.push({kind:'voice-pain',x:a.x,y:a.y,volume:.7,pitch:a.name==='Echo'?1.08:1,variant:voiceVariant++%3});
-    if(old.downed&&!a.downed&&a.hp>0)cues.push({kind:'voice-revive',x:a.x,y:a.y,volume:.48,pitch:a.name==='Echo'?1.05:1,variant:voiceVariant++%4});
+    if(a.hp<old.hp)cues.push({kind:'voice-pain',x:a.x,y:a.y,volume:.7,voice:a.name.toLowerCase(),variant:voiceVariant++});
    });
+   // Taken from behind, a rival only lets out a muffled grunt.
+   const holds=state.agents.reduce((n,a)=>n+(a.record?.takedowns??0),0),held=primed&&holds>takedowns;takedowns=holds;
    state.guards.forEach((g,i)=>{
     const old=prior(g,{step:Math.floor((g.stride||0)/STEP_LENGTH.guard),hp:g.hp,mode:g.mode});
-    if(!old)return;const d=near(state,g),pitch=.9+.07*(i%4);
+    if(!old)return;const d=near(state,g),pitch=.95+.05*(i%3);
     const step=Math.floor((g.stride||0)/STEP_LENGTH.guard);if(g.hp>0&&step>old.step&&d<=HEARING_RADIUS)cues.push({kind:'step-guard',x:g.x,y:g.y,volume:.35*(1-d/HEARING_RADIUS),variant:(step+i)%5});
-    if(old.hp>0&&g.hp===0)cues.push({kind:'voice-down',x:g.x,y:g.y,volume:.72,pitch,variant:voiceVariant++%4});
+    if(old.hp>0&&g.hp===0&&held)cues.push({kind:'voice-hit',x:g.x,y:g.y,volume:.2,pitch:pitch*.92,voice:i,variant:voiceVariant++});
+    else if(old.hp>0&&g.hp===0)cues.push({kind:'voice-down',x:g.x,y:g.y,volume:.72,pitch,voice:i,variant:voiceVariant++});
+    else if(g.hp>0&&g.hp<old.hp)cues.push({kind:'voice-hit',x:g.x,y:g.y,volume:.66,pitch,voice:i,variant:voiceVariant++});
     else if(g.hp>0&&g.mode!==old.mode){
-     if(g.mode==='combat')cues.push({kind:'voice-alarm',x:g.x,y:g.y,volume:.65,pitch});
-     else if(g.mode==='suspect'||(g.mode==='investigate'&&old.mode==='patrol'))cues.push({kind:'voice-alert',x:g.x,y:g.y,volume:.5,pitch});
+     if(g.mode==='combat')cues.push({kind:'spotted',x:g.x,y:g.y,volume:.6});
+     else if(g.mode==='suspect'||(g.mode==='investigate'&&old.mode==='patrol'))cues.push({kind:'notice',x:g.x,y:g.y,volume:.45});
     }
    });
    for(const s of state.security?.sensors||[]){const old=prior(s,{alerted:s.alerted});if(old&&s.alerted&&!old.alerted)cues.push({kind:'sensor',x:s.x,y:s.y,volume:.4});}
@@ -125,7 +114,6 @@ export function makeCueTracker(){
 
 export function cueSamples(sr,cue){
  if(cue.kind.startsWith('step-'))return footstepSamples(sr,{'step-guard':'guard','step-quiet':'quiet'}[cue.kind]||'agent',cue.variant||0);
- if(cue.kind.startsWith('voice-'))return voiceSamples(sr,cue.kind.slice(6),{pitch:cue.pitch||1});
  return deviceSamples(sr,cue.kind);
 }
 export function makeFieldAudio(output=context=>context.destination){
@@ -136,7 +124,7 @@ export function makeFieldAudio(output=context=>context.destination){
    if(!context)return Promise.resolve();
    if(owner!==context){owner=context;buffers=new Map();recordings=new Map();preloadPromise=null;}
    if(preloadPromise)return preloadPromise;
-   const files=[...Array.from({length:4},(_,i)=>`step-hard-${i}.wav`),...Array.from({length:3},(_,i)=>`voice-pain-${i}.wav`),...Array.from({length:4},(_,i)=>`voice-down-${i}.wav`)];
+   const files=[...Array.from({length:4},(_,i)=>`step-hard-${i}.wav`),...VOICE_FILES];
    preloadPromise=Promise.all(files.map(async file=>{
     try{const response=await fetch(assetUrl(`${base}/${file}`));if(!response.ok)throw new Error('audio HTTP '+response.status);recordings.set(file,await context.decodeAudioData(await response.arrayBuffer()));}catch{/* Procedural fallback keeps audio available offline. */}
    }));
@@ -149,13 +137,13 @@ export function makeFieldAudio(output=context=>context.destination){
    for(const cue of cues){
     try{
      const key=cue.kind+':'+(cue.pitch||1)+':'+(cue.variant||0);
-     const step=cue.kind.startsWith('step-'),voice=cue.kind==='voice-pain'||cue.kind==='voice-down'||cue.kind==='voice-revive';
-     const recordedVoice=cue.kind==='voice-pain'||cue.kind==='voice-down';
-     const external=step?recordings.get(`step-hard-${(cue.variant||0)%4}.wav`):recordedVoice?recordings.get(`${cue.kind==='voice-pain'?'voice-pain':'voice-down'}-${(cue.variant||0)%(cue.kind==='voice-pain'?3:4)}.wav`):null;
+     const step=cue.kind.startsWith('step-'),voice=cue.kind.startsWith('voice-');
+     const external=step?recordings.get(`step-hard-${(cue.variant||0)%4}.wav`):voice?recordings.get(voiceFile(cue)):null;
+     if(voice&&!external)continue;
      if(!external&&!buffers.has(key)){const data=cueSamples(context.sampleRate,cue),buffer=context.createBuffer(1,data.length,context.sampleRate);buffer.copyToChannel(data,0);buffers.set(key,buffer);}
      const source=context.createBufferSource(),gain=context.createGain();source.buffer=external||buffers.get(key);gain.gain.value=cue.volume*(cue.kind==='step-quiet'?.68:step?.9:voice?.7:1)*clamp(volume);
      if(step&&source.playbackRate)source.playbackRate.value=cue.kind==='step-quiet'?.91:cue.kind==='step-guard'?.83:1+(cue.variant%3)*.035;
-     if(voice&&source.playbackRate)source.playbackRate.value=(cue.pitch||1)*[.96,1.025,.985,1.045][(cue.variant||0)%4];
+     if(voice&&source.playbackRate)source.playbackRate.value=(cue.pitch||1)*[.98,1.02,1][(cue.variant||0)%3];
      let tail=gain;
      if(cue.x!==null&&context.createStereoPanner){const pan=context.createStereoPanner();pan.pan.value=Math.max(-1,Math.min(1,panFor(cue)));gain.connect(pan);tail=pan;}
      source.connect(gain);tail.connect(output(context));

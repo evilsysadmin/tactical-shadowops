@@ -17,6 +17,10 @@
  .kit-weapon[data-art-state=model]>:not(.depot-rack-cutout){display:none;}
  .kit-status{grid-column:1/-1;margin:0;color:#f0c98a;font-size:.86rem;}.kit-status:empty{display:none;}
  .kit-tray:popover-open{position:fixed;inset:auto;box-sizing:border-box;max-width:min(566px,calc(100vw - 16px));max-height:min(420px,calc(100dvh - 16px));overflow:auto;margin:0;padding:10px 12px 12px;border:9px solid #4a3119;border-radius:3px;background:repeating-linear-gradient(1deg,#0000 0 5px,#0000001f 5px 6px),linear-gradient(#7a5530,#5a3b1f);color:#f7e8c0;box-shadow:0 16px 40px #000d;}
+ .kit-tray[data-facts=true]:popover-open{display:grid;grid-template:auto 1fr/minmax(0,1fr) 236px;gap:0 14px;width:min(1080px,calc(100vw - 16px));max-width:none;max-height:calc(100dvh - 16px);}
+ .kit-tray[data-facts=true]>strong{grid-column:1/-1;}
+ .kit-tray[data-facts=true] .kit-tray-row{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));align-content:start;}
+ .kit-tray-facts{min-height:312px;}#predeployment-screen .kit-tray-facts .weapon-glance-state{color:#8c2a16;}#predeployment-screen .kit-tray-facts .weapon-glance-foot{color:#5c4c30;}.kit-tray-facts .weapon-glance{position:static;width:auto;}
  .kit-tray>strong{display:block;margin-bottom:8px;font:400 1.05rem/1.2 'Depot Marker','Comic Sans MS',cursive;}
  .kit-tray-row{display:flex;flex-wrap:wrap;gap:8px;}.kit-tray-row>.kit-choice{flex:0 0 122px;}
  #predeployment-screen .kit-choice{display:grid;gap:1px;justify-items:center;min-width:0;min-height:0;margin:0;padding:5px;border:0;border-radius:2px;background:linear-gradient(#efe6cb,#d6c796);color:#2a2114;text-align:center;box-shadow:0 3px 8px #0008;}

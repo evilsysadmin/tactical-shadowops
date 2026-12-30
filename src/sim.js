@@ -1680,6 +1680,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   const hit=aimed?aimed.hit:gameShotRoll(state.combatRollSeed,state.shotCount,3)<profile.hitChance;
   const landed=aimed?Math.min(target.hp,aimed.damage):hit?baseDamage:0;
   const hitZone=!hostile&&turnMode&&landed>0?(aimed?.zone??basicHitZone(gameShotRoll(state.combatRollSeed??0,state.shotCount,2))):null;
+  if(hitZone==='head')state.headshots=(state.headshots??0)+1;
   const critical=aimed?aimed.critical===true:hitZone!==null&&basicCritical(hitZone,gameShotRoll(state.combatRollSeed,state.shotCount,1));
   const rawDamage=critical&&!aimed?Math.round(landed*CRITICAL.basic):landed;
   // An aimed quote already counts the armor.

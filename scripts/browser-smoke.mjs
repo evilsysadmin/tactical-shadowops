@@ -915,7 +915,7 @@ try{
  assert.equal(await aimPicker.locator('[data-aim-zone="torso"]').getAttribute('aria-pressed'),'true');
  assert.match(await aimPicker.locator('[data-aim-summary]').textContent(),/50 de daño · 75 si es crítico/);
  assert.match(await aimPicker.locator('[data-aim-caption]').textContent(),/3 AP, te quedan 1/);
- assert.match(await aimPicker.locator('[data-aim-effect]').textContent(),/Crítico no letal: desestabiliza durante 1 fase enemiga/);
+ assert.match(await aimPicker.locator('[data-aim-effect]').textContent(),/Un crítico lo deja sangrando/);
  const displayed=(await aimPicker.locator('[data-aim-outcomes]').getAttribute('aria-label')).match(/(\d+)% fallo · (\d+)% impacto · (\d+)% crítico/);
  assert.ok(displayed);assert.equal(displayed.slice(1).map(Number).reduce((a,b)=>a+b,0),100);
  assert.equal(100-Number(displayed[1]),Number((await aimPicker.locator('[data-aim-zone="torso"]').textContent()).match(/(\d+) %/)[1]));

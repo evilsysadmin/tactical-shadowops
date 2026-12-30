@@ -1482,12 +1482,14 @@ svg[hidden]{display:none}
 .field-banner[data-tone=hostile]{border-color:rgba(239,85,85,.45)}
 .field-banner[data-tone=hostile] small{color:#ff9a7a}
 .field-banner[data-tone=hostile] strong{color:#ffd9cf}
-.field-banner[data-kind=turn]{top:44%;padding:8px 0 7px}
-.field-banner[data-kind=turn] strong{font-size:clamp(18px,2.2vw,28px)}
+/* Whose turn it is, under the status line: never over the people who fight. */
+.field-banner[data-kind=turn]{top:50px;width:max-content;margin-inline:auto;display:flex;align-items:baseline;gap:12px;padding:5px 26px;background:linear-gradient(90deg,transparent,rgba(8,15,19,.9) 16%,rgba(8,15,19,.9) 84%,transparent)}
+.field-banner[data-kind=turn][hidden],.field-banner[data-kind=turn] span{display:none}
+.field-banner[data-kind=turn] strong{font-size:18px}
 .field-banner.playing[data-kind=intro]{animation:field-banner-intro 3.2s ease both}
-.field-banner.playing[data-kind=turn]{animation:field-banner-turn 1.5s ease both}
+.field-banner.playing[data-kind=turn]{animation:field-banner-turn 1.2s ease both}
 .field-banner.playing strong{animation:field-banner-track 3.2s cubic-bezier(.2,.7,.2,1) both}
-.field-banner.playing[data-kind=turn] strong{animation-duration:1.5s}
+.field-banner.playing[data-kind=turn] strong{animation-duration:1.2s}
 @keyframes field-banner-intro{0%{opacity:0;clip-path:inset(50% 0 50% 0)}12%{opacity:1;clip-path:inset(0 0 0 0)}82%{opacity:1}100%{opacity:0}}
 @keyframes field-banner-turn{0%{opacity:0;transform:translateX(-24px)}15%{opacity:1;transform:none}75%{opacity:1}100%{opacity:0;transform:translateX(24px)}}
 @keyframes field-banner-track{0%{letter-spacing:14px;opacity:0}30%{letter-spacing:6px;opacity:1}100%{letter-spacing:6px}}

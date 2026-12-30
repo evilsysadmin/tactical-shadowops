@@ -34,6 +34,8 @@ import {guardDisrupted} from './guardDisruption.js';
 import {carriedSerials,weaponHolder,mountPlan,mountOnWeapon,giveWeapon,stowWeapon} from './benchKit.js';
 import {createLoadoutBoard} from './loadoutBoard.js';
 import {kitBelts,renderKitBelts} from './kitBelt.js';
+import {renderReportBill} from './reportBill.js';
+import {renderNightBack} from './nightStory.js';
 import {createAimView,figureImage} from './aimView.js';
 import {createBodyPicker,bodiesInReach,needsBodyChoice} from './bodyPicker.js';
 import {renderDiscardControls} from './carriedLootDiscard.js';
@@ -390,7 +392,7 @@ function publishOperativePortrait(i,kind){
 }
 function refreshReportPortraits(){
  if(!el('report').hidden)for(const [seat,agent] of sim.state.agents.entries()){
-  const target=el('report-portrait-'+seat);if(target)renderReportPortrait(target,agent);
+  for(const target of [el('report-portrait-'+seat),document.querySelector('.report-night-photo[data-seat="'+seat+'"]')])if(target)renderReportPortrait(target,agent);
  }
 }
 function portraitCopy(agent,size=112){
@@ -1358,7 +1360,8 @@ function settleFieldMission(report,contract){
 function renderMissionPayment(report,contract,committed){
  const {before,result}=committed;
  let line=el('report-credits');if(!line){line=document.createElement('p');line.id='report-credits';el('report-best').after(line);}
- line.textContent=result.accepted?(result.payment.items.length?(result.payment.items.length===1?'Pagado':result.payment.items.map(i=>i.label+' '+(i.credits>=0?'+':'')+i.credits).join(' · ')):(report.success?'Sin financiación externa: vende el material recuperado en el mercado negro':'Sin pago por operación fallida'))+' · Saldo: '+result.record.balance+' €':'Pago no registrado · Saldo: '+result.record.balance+' €';
+ const bill=result.accepted&&result.payment.items.length>0;
+ line.textContent=result.accepted?(bill?'Saldo: '+result.record.balance+' €':(report.success?'Sin financiación externa: vende el material recuperado en el mercado negro':'Sin pago por operación fallida')+' · Saldo: '+result.record.balance+' €'):'Pago no registrado · Saldo: '+result.record.balance+' €';
  let gadgetLine=el('report-jammer-recovery');if(!gadgetLine){gadgetLine=document.createElement('p');gadgetLine.id='report-jammer-recovery';line.after(gadgetLine);}
  gadgetLine.hidden=!(result.accepted&&result.recoveredJammers>0);gadgetLine.textContent=gadgetLine.hidden?'':'Inhibidores intactos devueltos al almacén: '+result.recoveredJammers;
  let roundsLine=el('report-rounds-returned');if(!roundsLine){roundsLine=document.createElement('p');roundsLine.id='report-rounds-returned';gadgetLine.after(roundsLine);}
@@ -1366,6 +1369,7 @@ function renderMissionPayment(report,contract,committed){
  const unmet=unmetContractRequirements(sideJob,report);
  if(sideJob&&result.accepted&&report.success&&unmet.length)line.textContent='Extracción conseguida · Contrato incumplido: '+unmet.join('; ')+'. Sin remuneración contractual; conserva el saqueo extraído. · Saldo: '+result.record.balance+' €';
  if(sideJob&&result.accepted)line.textContent+=' · Reputación: '+result.record.mercenary.reputation+'/100';
+ renderReportBill(line,bill?result.payment.items:[]);
  el('report-payment-metric').textContent=result.accepted?'+'+result.payment.total+' €':'—';
  let loot=el('report-salvage');if(!loot){loot=document.createElement('p');loot.id='report-salvage';loot.setAttribute('role','status');line.after(loot);}
  loot.hidden=!report.salvage?.length;
@@ -1480,6 +1484,7 @@ function showReport(){
   name.textContent=o.name;detail.textContent=o.health+'/'+o.maxHealth+' HP · '+(o.facts.join(' · ')||'Sin otras acciones destacadas registradas');
   li.append(name,detail);return li;
  }));
+ renderNightBack(el('report-full-details'),{state:sim.state,report,nameOf:operativeCallsign,portrait:renderReportPortrait});
  renderMedals(report);
  renderCareerGains(report,committed.result);
  renderCampaignOutcome(report);

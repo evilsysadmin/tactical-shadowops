@@ -1,6 +1,8 @@
 // Curated newest-first journal. Add a stable ID for each player-facing PR.
 // Reuse the ID only for the same change; never copy raw commit messages.
 export const PLAYER_RELEASE_JOURNAL=Object.freeze([
+ {id:'sheet-back',kind:'improvement',text:'El cierre cabe entero en la hoja. Y la esquina doblada le da la vuelta: detrás está contada la noche, a mano.'},
+ {id:'shared-rounds',kind:'improvement',text:'Si falta munición se reparte: nadie sale sin una bala mientras el compañero lleva recambios. Y la cuenta del trabajo se lee de un vistazo.'},
  {id:'real-voices',kind:'improvement',text:'Los rivales se quejan con voces de verdad al recibir un tiro, cada uno con la suya. Vega también tiene la suya.'},
  {id:'gun-choice',kind:'improvement',text:'Al elegir arma se ven sus datos al lado y si mejora o empeora la que llevas. Y caben todas sin mover la página.'},
  {id:'against-type',kind:'new',text:'Hay encargos que no van con vosotros: a los bestias les piden modales, y a los fantasmas, un mensaje alto y claro.'},
@@ -11,6 +13,4 @@ export const PLAYER_RELEASE_JOURNAL=Object.freeze([
  {id:'van-scenes',kind:'new',text:'Cada noche empieza y acaba en la furgoneta: la llegada, la hora, quien os contrata con la última palabra… y la salida. Con una tecla se salta.'},
  {id:'first-impression',kind:'improvement',text:'Portada nueva, encargos en una sola hoja y un final que enseña lo cobrado, lo que os lleváis y a quién conocéis. La primera noche, contra novatos.'},
  {id:'world-police',kind:'new',text:'Más policías por el mundo: Guardia Civil, suiza, luxemburguesa, turca, londinense y tailandesa. Hay trabajo en Londres y en Bangkok.'},
- {id:'blade-stats',kind:'improvement',text:'Cada arma blanca tiene su manejo y su manera de atravesar chaleco o placas. Se compran, o se encuentran registrando rivales.'},
- {id:'national-police',kind:'new',text:'Cada ciudad trae su policía: Mossos y Guardia Urbana en Barcelona, Gendarmerie en Francia, Carabinieri en Nápoles y más.'},
 ]);

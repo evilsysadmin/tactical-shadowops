@@ -51,14 +51,31 @@ export function patternLoad(pattern,available,need){
  for(const q of DEFAULT_ORDER){const n=Math.min(left[q],room);if(n){reserve[q]=(reserve[q]??0)+n;left[q]-=n;room-=n;}}
  return {magazine,reserve};
 }
+// Short stock is shared: nobody goes out empty while a partner carries spares.
+// First every primary's magazine, round by round, then second weapons',
+// then the reserves the same way.
+function shares(stock,needs,indexes){
+ const share=new Map(indexes.map(i=>[i,{magazine:0,reserve:0}])),left={};
+ for(const i of indexes)left[needs[i].caliber]??=Object.values(caliberAvailability(stock,needs[i].caliber)).reduce((a,b)=>a+b,0);
+ for(const [part,second] of [['magazine',false],['magazine',true],['reserve',false],['reserve',true]]){
+  const group=indexes.filter(i=>(needs[i].key==='secondary')===second);
+  for(let more=true;more;){
+   more=false;
+   for(const i of group){const s=share.get(i),c=needs[i].caliber;if(left[c]>0&&s[part]<safe(needs[i][part])){s[part]++;left[c]--;more=true;}}
+  }
+ }
+ return share;
+}
 // Every weapon's load and what the warehouse must hand out. Weapons loaded
 // by hand take their rounds first, then remembered preferences, then the rest.
 export function planLoads(stock,needs,chosen=[],patterns=[]){
  const remaining=normalizeAmmoStock(stock),selection={},list=Array.isArray(needs)?needs:[],loads=Array(list.length);
  const rank=i=>chosen?.[i]?0:patterns?.[i]?1:2;
  const order=list.map((_,i)=>i).sort((x,y)=>rank(x)-rank(y)||x-y);
+ let share=null;
  for(const i of order){
-  const need=list[i],available=caliberAvailability(remaining,need.caliber);
+  if(!chosen?.[i])share??=shares(remaining,list,order.filter(k=>!chosen?.[k]));
+  const need=chosen?.[i]?list[i]:{...list[i],...share.get(i)},available=caliberAvailability(remaining,need.caliber);
   const load=chosen?.[i]?clampLoad(chosen[i],available,need):patterns?.[i]?patternLoad(patterns[i],available,need):defaultLoad(available,need);
   for(const q of BEST_FIRST){const n=used(load,q),id=ammoLotId(need.caliber,q);if(n&&id){remaining[id]-=n;selection[id]=(selection[id]??0)+n;}}
   loads[i]=load;

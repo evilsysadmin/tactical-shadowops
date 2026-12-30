@@ -12,14 +12,14 @@ test('each weapon needs its full magazine and difficulty-adjusted reserve, in ro
  assert.deepEqual(deploymentRoundNeeds(agents,'scarce-resources').map(n=>n.reserve),[3,8,3]);
  assert.deepEqual(deploymentRoundNeeds([{loadout:{slots:{primary:{weapon:null}}}},null],'normal'),[]);
 });
-test('a short warehouse loads magazines first, in the planned order, and says what is missing',()=>{
+test('a short warehouse fills every magazine first, shares the rest and says what is missing',()=>{
  const agents=[agent('Vega','kyonshang','sidearm'),agent('Echo','kyonshang')];
  const needs=deploymentRoundNeeds(agents,'normal'),plan=planLoads({'25acp-surplus':20,'25acp-premium':1,'9mm-standard':5},needs);
- assert.deepEqual(plan.allocated,[14,5,7]);
+ assert.deepEqual(plan.allocated,[11,5,10]);
  applyDeploymentRounds(agents,needs,plan.loads);
- assert.deepEqual(agents.map(a=>Object.values(a.loadout.slots).map(s=>[s.magazine,s.reserve])),[[[7,7],[5,0]],[[7,0]]]);
+ assert.deepEqual(agents.map(a=>Object.values(a.loadout.slots).map(s=>[s.magazine,s.reserve])),[[[7,4],[5,0]],[[7,3]]]);
  const vega=agents[0].loadout.slots.primary;
- assert.deepEqual(vega.magazineRounds,['premium','surplus','surplus','surplus','surplus','surplus','surplus']);assert.deepEqual(vega.reserveRounds,{surplus:7});
+ assert.deepEqual(vega.magazineRounds,['premium','surplus','surplus','surplus','surplus','surplus','surplus']);assert.deepEqual(vega.reserveRounds,{surplus:4});
  assert.deepEqual(deploymentRoundSummary(needs,plan.allocated),[{caliber:'.25 ACP',needed:28,loaded:21},{caliber:'9 × 19 mm',needed:24,loaded:5}]);
  // A weapon changed since planning is left alone rather than loaded with the wrong rounds.
  const swapped=[agent('Vega','glock17')];applyDeploymentRounds(swapped,needs,plan.loads);

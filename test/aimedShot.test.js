@@ -42,7 +42,7 @@ test('aimed action uses one round and three AP; preview and invalid selection do
  const make=()=>makeSim(map,{mode:'turns',patrols:[[[4,1]]],objectiveTile:{x:6,y:1}});
  const basic=make(),a=basic.state.agents[0],g=basic.state.guards[0];basic.state.combatRollSeed=11848;
  g.hp=1;assert.ok(basic.attack(0));
- assert.match(basic.state.message,/Vega · 1 impacto · 1 daño · .+ · Vigilante fuera de combate/);
+ assert.match(basic.state.message,/Vega · 1 impacto · 1 daño · .+ · Vigilante (muerto|herido, fuera de combate)/);
  assert.equal(a.ap,4);assert.equal(g.hp,0);
  const aimed=make(),plan=aimed.previewAimedAttack(0,'torso');
  let seed=0;while(gameShotRoll(seed,0,0)<plan.hitChance)seed++;

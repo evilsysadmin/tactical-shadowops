@@ -1,3 +1,4 @@
+import {coverFactor,coverTalk,heatUnder} from './passports.js';
 import {weaponDefinition} from './loadout.js';
 import {concealmentOf,hidden} from './concealment.js';
 import {jobSite} from './worldMap.js';
@@ -33,27 +34,27 @@ export const PATROL_AT=50;
 const patrolChance=(guns,heat,craft)=>guns.length&&heat>=PATROL_AT?clamp(Math.round(((heat-PATROL_AT)*.5+8+bulk(guns))*hidden(craft)),0,45):0;
 export const MOST_STOP=.3;
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n)),bulk=guns=>guns.reduce((sum,id)=>sum+(100-concealmentOf(id))/10,0);
-const routeChance=(route,guns,heat,craft)=>route?.watch>0?clamp(Math.round((route.watch*6+bulk(guns)*2.2+heat*.4)*hidden(craft)),0,85):0;
-export const stopChance=(job,guns=[],heat=0,craft=50)=>jobRoute(job)?.watch>0?routeChance(jobRoute(job),guns,heat,craft):PATROLS[jobSite(job)?.city]?patrolChance(guns,heat,craft):0;
+const routeChance=(route,guns,heat,craft,cover)=>route?.watch>0?clamp(Math.round((route.watch*6+bulk(guns)*2.2+heatUnder(cover,heat)*.4)*hidden(craft)*coverFactor(cover)),0,85):0;
+export const stopChance=(job,guns=[],heat=0,craft=50,cover=null)=>jobRoute(job)?.watch>0?routeChance(jobRoute(job),guns,heat,craft,cover):PATROLS[jobSite(job)?.city]?patrolChance(guns,heat,craft):0;
 // Travelling on your own account there are up to three ways over: the front
 // door, the front door with money in the right pocket, and the goat track that
 // somebody on the other side has to show you. Empty bags leave nothing to find.
 export const PASSES=Object.freeze({open:1,bribe:.3,hidden:.12});
-export function tripChance(city,guns=[],{heat=0,craft=50,pass='open'}={}){return guns.length&&cityRoute(city)?.watch>0?Math.round(clamp(routeChance(cityRoute(city),guns,heat,craft)+cityRoute(city).watch*10,0,90)*(PASSES[pass]??1)):0;}
+export function tripChance(city,guns=[],{heat=0,craft=50,pass='open',cover=null}={}){return guns.length&&cityRoute(city)?.watch>0?Math.round(clamp(routeChance(cityRoute(city),guns,heat,craft,cover)+cityRoute(city).watch*10,0,90)*(PASSES[pass]??1)):0;}
 function draw(job,run,salt){let n=2166136261;for(const ch of salt+'|'+job.id+'|'+run)n=Math.imul(n^ch.charCodeAt(0),16777619);n=Math.imul(n^(n>>>15),0x5bd1e995);return ((n^(n>>>13))>>>0)%100;}
 // The one that gives the crew away.
 const loudest=guns=>guns.reduce((a,b)=>a===null||concealmentOf(b)<concealmentOf(a)?b:a,null);
-export function borderStop(job,guns,run,{fee=job?.pay??0,wit=50,craft=50,heat=0}={}){
- const chance=stopChance(job,guns,heat,craft);if(!chance||!Number.isSafeInteger(run)||draw(job,run,'stop')>=chance)return null;
+export function borderStop(job,guns,run,{fee=job?.pay??0,wit=50,craft=50,heat=0,cover=null}={}){
+ const chance=stopChance(job,guns,heat,craft,cover);if(!chance||!Number.isSafeInteger(run)||draw(job,run,'stop')>=chance)return null;
  const route=jobRoute(job)?.watch>0?jobRoute(job):{city:jobSite(job).city,watch:1},city=POSTS[route.city]??PATROLS[route.city],most=Math.floor(fee*MOST_STOP);
- const price=Math.min(most,10+route.watch*8+guns.reduce((sum,id)=>sum+gunBribe(id,route.watch),0)),talk=clamp(Math.round(20+(Number.isFinite(wit)?clamp(wit,0,100):50)*.7-bulk(guns)*2),10,85);
+ const price=Math.min(most,10+route.watch*8+guns.reduce((sum,id)=>sum+gunBribe(id,route.watch),0)),talk=clamp(Math.round(20+(Number.isFinite(wit)?clamp(wit,0,100):50)*.7-bulk(guns)*2+(jobRoute(job)?.watch>0?coverTalk(cover):0)),10,85);
  return {...city,chance,price,double:Math.min(most,price*2),talk,seen:loudest(guns),talked:draw(job,run,'talk')<talk};
 }
 // The same uniforms, with no client behind to pay for them: whoever cannot
 // pay or talk goes on without the guns.
-export function tripStop(city,guns,trip,{wit=50,craft=50,heat=0,pass='open',balance=0}={}){
- const chance=tripChance(city,guns,{heat,craft,pass}),job={id:'viaje|'+city};if(!chance||draw(job,trip,'stop')>=chance)return null;
- const watch=cityRoute(city).watch,price=10+watch*8+guns.reduce((sum,id)=>sum+gunBribe(id,watch),0),talk=clamp(Math.round(20+clamp(wit,0,100)*.7-bulk(guns)*2),10,85);
+export function tripStop(city,guns,trip,{wit=50,craft=50,heat=0,pass='open',balance=0,cover=null}={}){
+ const chance=tripChance(city,guns,{heat,craft,pass,cover}),job={id:'viaje|'+city};if(!chance||draw(job,trip,'stop')>=chance)return null;
+ const watch=cityRoute(city).watch,price=10+watch*8+guns.reduce((sum,id)=>sum+gunBribe(id,watch),0),talk=clamp(Math.round(20+clamp(wit,0,100)*.7-bulk(guns)*2+coverTalk(cover)),10,85);
  return {...POSTS[city],city,chance,price,talk,seen:loudest(guns),talked:draw(job,trip,'talk')<talk,trip:true,broke:balance<price};
 }
 export const STOP_CHOICES=Object.freeze(['pay','talk']);

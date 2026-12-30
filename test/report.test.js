@@ -53,7 +53,7 @@ test('debrief names a missed extraction deadline without changing the result',()
 test('rescue loss is visible in the debrief summary without changing the outcome',()=>{
  const loss={...state,phase:'failed',rescueOnly:true,rescue:{hp:0,released:true}};
  const report=missionReport(loss);
- assert.equal(missionReportSummary(report,false),'El informante falleció · Rescate fallido');
+ assert.equal(missionReportSummary(report,false),'No salió con vida · Rescate fallido');
  assert.equal(report.score,0);
  assert.equal(report.rank,'—');
  assert.match(missionReportAdvice(report,{contracted:true}),/no paga/);

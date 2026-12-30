@@ -1,3 +1,4 @@
+import {jobSite} from './worldMap.js';
 import {tripStop} from './borderStop.js';
 import {addValuables,normalizeValuables} from './valuables.js';
 import {carryBlade,normalizeBlades,settleBlades} from './blades.js';
@@ -441,7 +442,7 @@ export function sellStockLots(storage,id,quantity=1){
  return writeEconomy(storage,result.record)?result:{accepted:false,reason:'storage',record};
 }
 
-// Buy back, from Quim's counter, a piece the crew sold him.
+// Buy back, from Joaquim's counter, a piece the crew sold him.
 export function buyNexoResale(storage,id,expectedPrice){
  const record=readEconomy(storage),reject=reason=>({accepted:false,reason,record}),entry=record.resale?.items.find(i=>i.id===id&&i.seller==='nexo');
  if(record.issued>record.settled)return reject('deployed');
@@ -711,7 +712,7 @@ export function tradeJammerStock(storage,quantity=1,selling=false){
  return writeEconomy(storage,plan.record)?plan:{accepted:false,reason:'storage',record};
 }
 
- // Contacts other than Quim: one persisted write per deal, at the quoted price.
+ // Contacts other than Joaquim: one persisted write per deal, at the quoted price.
 // The policeman types a number in, or lends his copy of the file for one night.
 const deskReject=(record,reason)=>({accepted:false,reason,record});
 const atDesk=(record,broker)=>brokerById(broker)?.desk!==true||!brokerKnown(record,broker)?'unknown-broker':!brokerHere(record,broker)?'elsewhere':record.issued>record.settled?'deployed':copAnswers(record)?null:'hush';
@@ -744,7 +745,7 @@ export function tradeWithBroker(storage,action,broker,id,expected,liveChoices={}
  if(!next.weaponInstances)return {accepted:false,reason:'invalid-ledger',record};
  return writeEconomy(storage,next)?{...result,record:next}:{accepted:false,reason:'storage',record};
 }
-// Quim's counter: same gestures as any other contact, over his own ledger.
+// Joaquim's counter: same gestures as any other contact, over his own ledger.
 export function tradeWithNexo(storage,action,id,expected,liveChoices={}){
  const record=readEconomy(storage),reject=reason=>({accepted:false,reason,record});
  if(!brokerHere(record,'nexo'))return reject('elsewhere');

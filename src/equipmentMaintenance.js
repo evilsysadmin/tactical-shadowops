@@ -8,7 +8,7 @@ import {POLISH_MOST,gunLook} from './weaponWear.js';
 export const REPAIR_SHOPS=Object.freeze([
  {id:'crew',name:'Vosotros mismos',cap:50,risk:25,price:.5,note:'En vuestro banco: solo pagáis las piezas.'},
  {id:'chata',name:'La Chata',cap:60,risk:20,price:.8,note:'«Algo le haré. No preguntes el qué.»'},
- {id:'nexo',name:'Quim',cap:80,risk:8,price:1,note:'«Decente. Nuevo no, decente.»'},
+ {id:'nexo',name:'Joaquim',cap:80,risk:8,price:1,note:'«Decente. Nuevo no, decente.»'},
  {id:'bastian',name:'Bastian',cap:95,risk:0,price:1.5,note:'«Déjemela. No hable de precio, le dolerá.»'}
 ].map(Object.freeze));
 // What can be asked of any of them. Cleaning is safe and only gets a filthy gun

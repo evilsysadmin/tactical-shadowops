@@ -19,19 +19,19 @@ import {MAX_PAPERS,PEOPLE,addPapers,normalizePapers,paperPrice} from './passport
 import {SIDE_JOBS} from './mercenarySideJobs.js';
 import {addBlade,bladeDefinition} from './blades.js';
 import {LOCAL_BROKERS} from './localBrokers.js';
-// The market is a set of contacts. Quim is there from the start; the rest are
-// introductions earned by doing good work: Quim himself sends the crew to the
+// The market is a set of contacts. Joaquim is there from the start; the rest are
+// introductions earned by doing good work: Joaquim himself sends the crew to the
 // scrap dealer after a few jobs, the good ones come much later. Their
 // shelves come from the settled operation, never from opening a window.
 // Fictional game prices and characters.
 const wins=(wallet,client)=>{const n=wallet?.mercenary?.clients?.[client]?.completed;return Number.isSafeInteger(n)&&n>0?n:0;};
-// Jobs done, whoever asked for them: that is what Quim goes by.
+// Jobs done, whoever asked for them: that is what Joaquim goes by.
 const jobsDone=wallet=>Math.max(Number.isSafeInteger(wallet?.nexoReputation?.wins)?wallet.nexoReputation.wins:0,['Rook','Iris','Cipher','Mantis'].reduce((n,c)=>n+wins(wallet,c),0));
 export const CHATA_JOBS=3,QUIROGA_JOBS=5;
 const combatWins=wallet=>SIDE_JOBS.filter(j=>j.combat&&wallet?.mercenary?.closed?.[j.id]?.success===true).length;
 const brute=wallet=>isBrute(wallet?.mercenary?.conduct);
 export const BROKERS=Object.freeze([
- {id:'chata',cities:['Madrid'],appraises:{phone:.8,watch:.7},name:'La Chata',trade:'Chatarrería',patron:'Quim',known:w=>jobsDone(w)>=CHATA_JOBS||!!w?.brokerTies?.chata,how:'Cumple tres trabajos',
+ {id:'chata',cities:['Madrid'],appraises:{phone:.8,watch:.7},name:'La Chata',trade:'Chatarrería',patron:'Joaquim',known:w=>jobsDone(w)>=CHATA_JOBS||!!w?.brokerTies?.chata,how:'Cumple tres trabajos',
   greet:'«Aquí no se pregunta de dónde viene. Y tampoco se devuelve.»',quirk:'Vende hierro usado y lo compra mejor que nadie. No toca armas finas: «eso quema». Si vais pelados, rebaja un 10 %.',
   papers:[2,4],blind:true,blades:['navaja','machete'],weapons:['cobre-9','torque-38','beretta-81','rata-9','zabala-12','tt33','beretta-950','baby-25','sw-10','detective','cz52','mustang-380','bersa-380','mark-2','webley','fn1910','sw-36','star-s','astra-cub','mab-d','beretta-70','zastava-70','ballester','llama-38','taurus-82'],condition:[38,72],shelf:[2,3],armor:[['vest',[35,65]]],ammo:['surplus'],boxes:[1,2],markup:1.1,ammoMarkup:.85,
   adjust:w=>w.balance<150?.9:1,wants:[['beretta-81','rata-9','torque-38','zabala-12','tt33','sw-10','cz52'],[35,55]],plea:'«Tengo un cliente con prisa y sin manías. Que dispare y punto.»',late:'«Me dejasteis vendida con el cliente. Me acuerdo, ¿eh?»',warm:'«¡Mis niños! Pasad, que os he apartado una cosita.»',bargain:'Cayó de un furgón. Literalmente.',pays:1.3,buys:u=>isStreetWeapon(u.model),refuses:'«Eso es demasiado bueno. Quema. Llévatelo.»'},
@@ -181,7 +181,7 @@ export function buyFromBroker(wallet,id,offerId,expectedPrice){
  }
  return {accepted:true,reason:null,offer,price:offer.price,record:next};
 }
-// A specialist pays better than Quim, but never as much as anyone charges.
+// A specialist pays better than Joaquim, but never as much as anyone charges.
 export function brokerSaleRows(wallet,id,...choices){
  const broker=brokerById(id);if(!broker||!broker.known(wallet)||wallet.issued>wallet.settled)return [];
  // Whoever asked for a piece knows it on sight, analysed or not.

@@ -9,7 +9,7 @@ import {JAMMER_MARKET,normalizeGadgetStock,tradeJammers} from './gadgetStock.js'
 import {resaleItems} from './resaleShelf.js';
 import {SPECIAL_EDITION,specialOfferAccessible,specialOfferPlan} from './nexoSpecialEdition.js';
 import {isWeaponIdentified} from './weaponInstances.js';
-// Quim's goods in the shape every counter of the market understands. Prices,
+// Joaquim's goods in the shape every counter of the market understands. Prices,
 // stock and trust stay where they were: this only reads them.
 export const JAMMER_NAME='Inhibidor electrónico';
 export function nexoOffers(wallet){

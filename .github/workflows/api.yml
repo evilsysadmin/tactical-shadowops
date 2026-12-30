@@ -1,12 +1,10 @@
 name: Tactical save API image
 on:
   pull_request:
-    paths: ['server/**', 'src/operativeRoster.js', 'src/operativeIdentity.js', '.github/workflows/api.yml']
-  # Expand: the installed Infra admission requires the exact current main.
-  # Every main push therefore supplies a candidate, even an art-only merge.
-  # This is image publication only, not a deployment or a global merge lock.
-  # Contract: return to backend-path triggers when verified component lineage
-  # is accepted by the host rather than requiring the entire game main SHA.
+    paths: ['server/**', 'src/operativeRoster.js', 'src/operativeIdentity.js', '.github/workflows/api.yml', '.github/workflows/save-image-ci.yml', '.github/workflows/mongo-save-ci.yml', '.dockerignore']
+  # Always observe main pushes, but skip costly native builds for an identical
+  # backend tree. Avoid GitHub path-filter truncation for very large art merges.
+  # The manual build is retained for the legacy exact-main recovery path.
   push:
     branches: [main]
   workflow_dispatch:
@@ -16,7 +14,25 @@ concurrency:
   group: tactical-save-api-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
+  plan:
+    name: Classify save API inputs
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      build: ${{ steps.decision.outputs.build }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: server/ci
+      - run: python3 -m unittest discover -s server/ci -p 'test_*.py' -v
+      - id: decision
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 server/ci/backend_lineage.py plan
   image-contract:
+    needs: plan
+    if: needs.plan.outputs.build == 'true'
     name: Save image (${{ matrix.arch }})
     strategy:
       matrix:
@@ -69,9 +85,9 @@ jobs:
         if: always()
         run: docker rm -f tactical-ci-api tactical-ci-mongo || true
   publish:
-    name: Publish signed save image for exact main
-    needs: image-contract
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && github.repository == 'evilsysadmin/tactical-shadowops'
+    name: Publish signed save image for admitted main lineage
+    needs: [plan, image-contract]
+    if: needs.plan.outputs.build == 'true' && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && github.repository == 'evilsysadmin/tactical-shadowops'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     # An image candidate only: no OCI, Cloudflare or database access here.
@@ -83,23 +99,14 @@ jobs:
     env:
       IMAGE: ghcr.io/evilsysadmin/tactical-api
     steps:
-      - name: Skip a source that main has already left behind
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Admit exact main or backend-equivalent ancestor
         id: admission
         env:
           GH_TOKEN: ${{ github.token }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          current="$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)"
-          [[ "$current" =~ ^[0-9a-f]{40}$ ]] || exit 64
-          if [[ "$current" == "$GITHUB_SHA" ]]; then echo 'publish=true' >> "$GITHUB_OUTPUT"; else
-            echo 'publish=false' >> "$GITHUB_OUTPUT"
-            echo '::notice title=Save image skipped::main moved on; the newer main push supplies its own candidate'
-          fi
-      - uses: actions/checkout@v4
-        if: steps.admission.outputs.publish == 'true'
-        with:
-          persist-credentials: false
+        run: python3 server/ci/backend_lineage.py publish
       - uses: docker/setup-qemu-action@v3
         if: steps.admission.outputs.publish == 'true'
       - uses: docker/setup-buildx-action@v3

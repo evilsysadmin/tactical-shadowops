@@ -1,5 +1,5 @@
 import {identificationQuote} from './equipmentIdentification.js';
-import {maintenanceQuote,repairShop} from './equipmentMaintenance.js';
+import {REPAIR_JOBS,maintenanceQuote} from './equipmentMaintenance.js';
 import {WEAPON_UPGRADES,upgradeQuote} from './weaponUpgrades.js';
 import {weaponTrait} from './weaponTraits.js';
 import {weaponDefinition} from './loadout.js';
@@ -19,7 +19,7 @@ export function weaponServiceActions(unit,wallet,options={}){
  const analysis=isWeaponIdentified(unit)?null:identificationQuote(wallet,serial);
  if(analysis)return {identify:service('identify','Identificar en NEXO','identifySerial',serial,analysis,'Identificar sin modificar la conservación','analizada',options.identify&&(()=>options.identify(serial,analysis.cost))),maintain:null,convert:null,upgrades:[]};
  // Prices depend on who does it, so the button only opens the choice of bench.
- const benches=(options.repairShops??['crew','nexo']).filter(shop=>unit.condition<(repairShop(shop)?.cap??0)).map(shop=>maintenanceQuote(wallet,serial,{shop})),bench=benches.find(q=>q.reason!=='cap');
+ const benches=(options.repairShops??['crew','nexo']).flatMap(shop=>REPAIR_JOBS.map(j=>maintenanceQuote(wallet,serial,{shop,job:j.id}))),bench=benches.find(q=>q.reason!=='cap');
  const maintain=options.maintain&&bench?service('maintain','Reparar #'+serial,'maintainSerial',serial,{ok:bench.ok||bench.reason==='funds',reason:bench.reason,cost:null},'Elegir quién la repara y hasta dónde','',()=>options.maintain(serial,unit.condition)):null;
  const traits=unit.traits??[],upgrades=[];
  if(options.upgrade)for(const job of WEAPON_UPGRADES){

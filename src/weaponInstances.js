@@ -1,3 +1,4 @@
+import {validPolish} from './weaponWear.js';
 import {STARTER_WEAPON} from './loadout.js';
 import {validLootAppearanceSeed} from './lootAppearance.js';
 import {validWeaponNickname} from './weaponNickname.js';
@@ -32,6 +33,7 @@ export function validateWeaponInstances(counts,ledger){
   if(Object.hasOwn(item,'appearanceSeed')&&!validLootAppearanceSeed(item.appearanceSeed))return false;
   if(Object.hasOwn(item,'nickname')&&!validWeaponNickname(item.nickname))return false;
   if(Object.hasOwn(item,'magazineOut')&&item.magazineOut!==true)return false;
+  if(Object.hasOwn(item,'polish')&&!validPolish(item.polish))return false;
   if(Object.hasOwn(item,'tag')&&!validWeaponTag(item.tag))return false;
   if(Object.hasOwn(item,'traits')&&(!validWeaponTraits(item.traits)||!item.traits.length))return false;
   if(Object.hasOwn(item,'configuration')&&!validWeaponConfiguration(item.configuration))return false;

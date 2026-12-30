@@ -11,7 +11,7 @@ export function ordinaryWeaponValuation(wallet,unit){
  const tier=nexoAccessTier(wallet?.nexoReputation),trust=[50,55,60,60][tier];
  const shelf=normalizeVendorStock(wallet?.vendorStock).weapons[unit.model]??0;
  const demand=Math.max(40,100-Math.max(0,shelf-3)*15);
- const conservation=20+unit.condition*.8;
+ const conservation=20+Math.min(100,unit.condition+Math.min(10,Math.floor((unit.polish??0)/3)))*.8;
  return Math.max(1,Math.floor(weaponReferenceValue(unit.model)*trust*demand*conservation/1000000+1e-9));
 }
 // Select the same ordinary serial for quote and settlement. Explicit and

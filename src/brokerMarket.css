@@ -107,3 +107,6 @@
 .broker-door strong{font:400 1.2rem/1.1 'Depot Stencil',Impact,sans-serif;letter-spacing:.03em}.broker-door small{color:#e4d6b0;text-shadow:0 1px 2px #000}
 .broker-door:is(:hover,:focus-visible){border-color:#f0d48c;filter:brightness(1.2)}
 @media(max-width:720px){.broker-door{grid-column:1/-1;min-height:70px}#broker-market .broker-head{gap:8px}.broker-head h2{font-size:1.05rem}.broker-purse{padding:2px 8px}.broker-purse small{display:none}.broker-purse strong{font-size:1.15rem}}
+
+.nexo-bench[data-sides="1"]{grid-template-columns:minmax(0,1fr);}
+.nexo-bench .broker-row button{white-space:nowrap;gap:6px;padding-inline:20px 8px;}.nexo-bench .broker-row button span{font-size:.8rem;}

@@ -1,6 +1,7 @@
 import {validateWeaponInstances} from './weaponInstances.js';
 import {deploymentSerials} from './weaponInstanceAssignment.js';
 import {weaponReferenceValue} from './armoryEconomy.js';
+import {POLISH_MOST,gunLook} from './weaponWear.js';
 // Fictional RPG economy, not real equipment servicing instructions.
 // Nobody makes a used gun new again: each bench has a ceiling, a price and a
 // chance of making things worse. A pristine gun is only bought or found.
@@ -10,6 +11,15 @@ export const REPAIR_SHOPS=Object.freeze([
  {id:'nexo',name:'Nexo',cap:80,risk:8,price:1,note:'«Decente. Nuevo no, decente.»'},
  {id:'bastian',name:'Bastian',cap:95,risk:0,price:1.5,note:'«Déjemela. No hable de precio, le dolerá.»'}
 ].map(Object.freeze));
+// What can be asked of any of them. Cleaning is safe and only gets a filthy gun
+// so far; mending is what moves the steel and can go wrong; the finish is looks.
+export const REPAIR_JOBS=Object.freeze([
+ {id:'clean',name:'Limpieza',note:'Fuera mugre y óxido suelto'},
+ {id:'mend',name:'Mecánica',note:'Muelles, ajuste y cañón'},
+ {id:'polish',name:'Estética',note:'Pavonado y cachas'},
+ {id:'full',name:'Completa',note:'De arriba abajo'}
+].map(Object.freeze));
+const CLEAN={points:10,cap:45,price:.7},MEND=25,LOOKS={to:92,floor:8,rate:.004},FULL={price:.9,risk:5};
 export const CREW_REPAIR_MAX=75,REPAIR_DAMAGE=Object.freeze([5,10]);
 // A trained gunsmith in the crew reaches further and slips less.
 export function repairShop(id,gunsmith=50){
@@ -30,7 +40,7 @@ function roll(serial,condition,settled,salt){
  let n=(Math.imul(serial,0x9e3779b1)^Math.imul(condition+1,0x85ebca6b)^Math.imul(settled+1,0xc2b2ae35)^Math.imul(salt+1,0x27d4eb2f))>>>0;
  n=Math.imul(n^(n>>>16),0x7feb352d);n=Math.imul(n^(n>>>15),0x846ca68b);return ((n^(n>>>16))>>>0)/4294967296*100;
 }
-export function maintenanceQuote(wallet,serial,{shop:id='nexo',target,gunsmith}={}){
+export function maintenanceQuote(wallet,serial,{shop:id='nexo',target,gunsmith,job}={}){
  const ledger=wallet?.weaponInstances,shop=repairShop(id,gunsmith);
  const reject=reason=>({ok:false,reason,serial,cost:null});
  if(!shop)return reject('unknown-shop');
@@ -40,16 +50,27 @@ export function maintenanceQuote(wallet,serial,{shop:id='nexo',target,gunsmith}=
  if(wallet.issued>wallet.settled&&deploymentSerials(wallet.weaponDeployment).includes(serial))return reject('deployed');
  if(!Number.isSafeInteger(wallet.balance)||wallet.balance<0)return reject('invalid-balance');
  const facts={serial,shop:id,condition:item.condition,cap:shop.cap,risk:shop.risk};
+ if(job!==undefined){
+  if(!REPAIR_JOBS.some(j=>j.id===job))return reject('unknown-job');
+  const now=item.condition,cap=job==='clean'?Math.min(CLEAN.cap,shop.cap):shop.cap,to=job==='polish'?now:Math.max(now,Math.min(cap,job==='clean'?now+CLEAN.points:job==='mend'?now+MEND:cap));
+  const seen=job==='full'?Math.max(to,gunLook(item)):gunLook(item),shine=job==='polish'||job==='full'?Math.max(0,Math.min(POLISH_MOST,LOOKS.to-to)):0,look=job==='polish'||job==='full'?Math.max(seen,Math.min(LOOKS.to,to+shine)):Math.max(gunLook(item),to);
+  const risk=job==='clean'||job==='polish'||to===now?0:shop.risk&&job==='full'?shop.risk+FULL.risk:shop.risk,polish=Math.max(job==='polish'||job==='full'?shine:0,Math.min(item.polish??0,POLISH_MOST)-(to-now));
+  if(to===now&&look<=gunLook(item)+2)return {ok:false,reason:'cap',...facts,job,to:null,cost:null};
+  const value=Math.max(FLOOR_VALUE,weaponReferenceValue(item.model)??UNLISTED_VALUE),work=to>now?repairCost(item.model,now,to,shop.price*(job==='clean'?CLEAN.price:1)):0,paint=look>Math.max(to,gunLook(item))||job==='polish'?Math.max(LOOKS.floor,Math.ceil(value*LOOKS.rate*(look-Math.max(to,gunLook(item)))*shop.price)):0;
+  const cost=Math.max(1,Math.ceil((work+paint)*(job==='full'?FULL.price:1)));
+  return {ok:wallet.balance>=cost,reason:wallet.balance<cost?'funds':null,...facts,risk,job,to,look,polish,cost};
+ }
  if(item.condition>=shop.cap)return {ok:false,reason:'cap',...facts,to:null,cost:null};
  const to=Number.isSafeInteger(target)?Math.max(item.condition+1,Math.min(shop.cap,target)):shop.cap,cost=repairCost(item.model,item.condition,to,shop.price);
  return {ok:wallet.balance>=cost,reason:wallet.balance<cost?'funds':null,...facts,to,cost};
 }
+function finished({polish:old,...item},condition,polish=old){return {...item,condition,...(polish>0?{polish}:{})};}
 export function planMaintenance(wallet,serial,expectedCondition,options={}){
  const quote=maintenanceQuote(wallet,serial,options);
  if(!quote.ok)return {accepted:false,reason:quote.reason,record:wallet};
  if(quote.condition!==expectedCondition||options.expectedCost!==undefined&&options.expectedCost!==quote.cost)return {accepted:false,reason:'stale',record:wallet};
  const settled=Number.isSafeInteger(wallet.settled)?wallet.settled:0,botched=roll(serial,quote.condition,settled,0)<quote.risk,[lo,hi]=REPAIR_DAMAGE;
  const condition=botched?Math.max(1,quote.condition-lo-Math.floor(roll(serial,quote.condition,settled,1)/100*(hi-lo+1))):quote.to;
- const ledger=wallet.weaponInstances;
- return {accepted:true,cost:quote.cost,botched,from:quote.condition,condition,record:{...wallet,balance:wallet.balance-quote.cost,weaponInstances:{...ledger,items:ledger.items.map(i=>i.serial===serial?{...i,condition}:i)}}};
+ const ledger=wallet.weaponInstances,finish=quote.job===undefined||botched?undefined:quote.polish;
+ return {accepted:true,...(quote.job?{job:quote.job}:{}),cost:quote.cost,botched,from:quote.condition,condition,record:{...wallet,balance:wallet.balance-quote.cost,weaponInstances:{...ledger,items:ledger.items.map(i=>i.serial===serial?finished(i,condition,finish):i)}}};
 }

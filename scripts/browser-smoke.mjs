@@ -2686,9 +2686,12 @@ try{
   assert.match(await nexo.locator('.broker-status').textContent(),/^HK MP5K, «.+» · .+ · 25 €$/);assert.match(await nexo.locator('.broker-greet').textContent(),/Análisis terminado/);
   assert.equal((await readWallet()).balance,350);assert.ok(await keyboardOnCounter(identificationPage));
   await work(4).locator('button').press('Enter');
-  const maintained=await readWallet();assert.equal(maintained.balance,242);
-  assert.match(await nexo.locator('.broker-status').textContent(),/^Arreglada: HK MP5K, «.+» · 108 €$/);assert.match(await nexo.locator('.broker-greet').textContent(),/Restauración terminada/);
-  assert.equal(maintained.weaponInstances.items.find(i=>i.serial===4).condition,80,'Nexo never leaves a gun like new');assert.equal(await work(4).count(),0);
+  const workshop=identificationPage.locator('#repair-dialog');await workshop.waitFor();assert.equal(await workshop.locator('.repair-bench').count(),1,'at his counter only he mends');
+  await workshop.locator('[data-repair-job="full"]').click();assert.equal(await workshop.locator('[data-repair-job="full"]').getAttribute('aria-pressed'),'true');assert.equal(await workshop.locator('.repair-pair figure').count(),2);
+  const asked=parseInt(await workshop.locator('[data-repair-shop="nexo"]').textContent(),10);await workshop.locator('[data-repair-shop="nexo"]').click();
+  const maintained=await readWallet();assert.equal(maintained.balance,350-asked);assert.match(await workshop.locator('.repair-status').textContent(),/^Lista: del 71 al 80 %/);
+  assert.equal(maintained.weaponInstances.items.find(i=>i.serial===4).condition,80,'Nexo never leaves a gun like new');assert.ok(maintained.weaponInstances.items.find(i=>i.serial===4).polish>0);
+  await workshop.getByRole('button',{name:'Cerrar'}).click();assert.equal(await work(4).count(),0);
   await nexo.locator('.broker-door').click();assert.equal(await nexo.getAttribute('data-room'),'counter');
   assert.doesNotMatch(await nexo.locator('.broker-greet').textContent(),/Restauración terminada/);assert.equal(await nexo.locator('[data-sale="veil-4"]').count(),0,'he has no price for a gun like that');
  }finally{await identificationPage.close();}

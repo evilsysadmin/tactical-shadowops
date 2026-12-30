@@ -32,7 +32,7 @@ const NEXO=Object.freeze({id:'nexo',name:'Nexo',trade:'Género de tercera',quirk
 const contact=id=>id==='nexo'?NEXO:brokerById(id);
 const root=()=>(import.meta.env?.BASE_URL||'/')+'art/brokers/';
 // Every contact deals over the same counter.
-export function createBrokerMarket({getWallet,getSaved=()=>({}),getChoices,trade,onChange,siteName=()=>null,goToSite=()=>{},travel=()=>{},canTravel=()=>true,doc=document}){
+export function createBrokerMarket({getWallet,getSaved=()=>({}),getChoices,trade,onChange,siteName=()=>null,goToSite=()=>{},travel=()=>{},canTravel=()=>true,repair=null,doc=document}){
  const make=(tag,className,text)=>{const n=doc.createElement(tag);if(className)n.className=className;if(text!==undefined)n.textContent=text;return n;};
  const button=(text,run)=>{const b=make('button','',text);b.type='button';b.onclick=run;return b;};
  const dialog=make('dialog');dialog.id='broker-market';dialog.setAttribute('aria-labelledby','broker-title');
@@ -129,10 +129,10 @@ export function createBrokerMarket({getWallet,getSaved=()=>({}),getChoices,trade
    const desk=copDesk({wallet,make,button,pieceArt,pages:pages.sells,check:g=>deal('check-gun',g.serial,g.price,''),file:price=>deal('police-file',null,price,'')});
    intro.dataset.order='false';body.replaceChildren(intro,desk.view);counters=desk.counters;fit();return;
   }
-  if(nexo){
+  if(nexo||repair&&['chata','bastian'].includes(current)){
    const door=button('',()=>{bench=!bench;said=null;status.textContent='';pages={sells:{},buys:{}};render();body.querySelector('.broker-door')?.focus({preventScroll:true});});door.className='broker-door';door.dataset.nexoRoom=bench?'counter':'bench';
-   door.style.setProperty('--door','url("'+assetUrl(root()+(bench?'nexo':'nexo-taller')+'.webp')+'")');door.append(make('strong','',bench?'Al mostrador':'Al taller'),make('small','',bench?'Compra y vende':'Arregla y analiza'));intro.append(door);intro.dataset.order='false';
-   if(bench){const view=nexoBench({wallet,make,row,pages,repair:r=>deal('repair',r.serial,r.condition,r.label),analyse:r=>deal('analyse',r.serial,r.cost,r.label)});body.replaceChildren(intro,view.view);counters=view.counters;fit();return;}
+   door.style.setProperty('--door','url("'+assetUrl(root()+(bench?current:'nexo-taller')+'.webp')+'")');door.append(make('strong','',bench?'Al mostrador':'Al taller'),make('small','',bench?'Compra y vende':nexo?'Arregla y analiza':'Os las arregla'));intro.append(door);intro.dataset.order='false';
+   if(bench){const view=nexoBench({wallet,make,row,pages,shop:current,repair:r=>repair?.(r.serial,current,()=>{onChange();render();}),analyse:!nexo?null:r=>deal('analyse',r.serial,r.cost,r.label)});body.replaceChildren(intro,view.view);counters=view.counters;fit();return;}
   }
   const note=nexo?null:orderNote(wallet,broker);if(note)intro.append(note);if(!nexo)intro.dataset.order=String(!!note);
   const sells=make('section'),offers=nexo?nexoOffers(wallet):brokerOffers(wallet,current),list=make('ul','broker-list');const sellNav=make('nav','broker-pages'),sellHead=make('header','broker-side');sellNav.setAttribute('aria-label','Páginas de lo que vende');sellHead.append(make('h4','','Hoy vende'),sellNav);sells.append(sellHead,list);

@@ -2,6 +2,10 @@
 // then a thing nobody would want to be seen with. The steps are the ones the
 // eye tells apart (conditionImpression), so the picture gives away no more.
 export const wearTier=condition=>!Number.isFinite(condition)||condition>=70?0:condition>=50?1:condition>=25?2:3;
+// A fresh coat of blue hides what is under it, never what it does.
+export const POLISH_MOST=60;
+export const validPolish=n=>Number.isSafeInteger(n)&&n>0&&n<=POLISH_MOST;
+export const gunLook=unit=>!Number.isFinite(unit?.condition)?unit?.look??null:validPolish(unit.polish)?Math.max(unit.condition,Math.min(92,unit.condition+unit.polish)):unit.condition;
 // A step back to a stand-in condition, for screens that only know the look of it.
 export const WORN_AS=Object.freeze([100,60,35,10]);
 const NS='http://www.w3.org/2000/svg',FACES=4;

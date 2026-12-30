@@ -241,7 +241,7 @@ function allOffers(record){
 // after every operation, so standalone jobs are not buried by the catalogue.
 const opensMore=job=>SIDE_JOBS.some(j=>j.requiresCompletedJob===job.id);
 export function featuredSideJobs(record){
- const brute=isBrute(record?.mercenary?.conduct),rank=j=>j.branch||j.encore||j.client===FERRAN?3:j.message?2:brute&&!j.brute&&!j.combat?2:opensMore(j)?1:0;
+ const brute=isBrute(record?.mercenary?.conduct),rank=j=>j.branch||j.encore?3:j.message?2:brute&&!j.brute&&!j.combat?2:opensMore(j)?1:0;
  const sorted=sideJobOffers(record).filter(j=>!j.odd).sort((a,b)=>rank(b)-rank(a)||b.minReputation-a.minReputation);
  const pinned=sorted.slice(0,2),rest=sorted.slice(2);
  if(rest.length&&rank(rest[0])<2){
@@ -267,7 +267,7 @@ export function recommendedSideJob(record){
 export const deskSize=reputation=>3+Math.floor(Math.max(0,Math.min(100,reputation||0))/15);
 export function deskJobs(record){
  const all=sideJobOffers(record),room=deskSize(record?.mercenary?.reputation),funded=record?.mercenaryFinance?.advance?.id,active=record?.mercenary?.active?.id;
- const chosen=new Set([...featuredSideJobs(record),recommendedSideJob(record),...all.filter(j=>j.branch||j.id===funded||j.id===active)].filter(Boolean).map(j=>j.id));
+ const chosen=new Set([...featuredSideJobs(record),recommendedSideJob(record),...all.filter(j=>j.branch||j.client===FERRAN||j.id===funded||j.id===active)].filter(Boolean).map(j=>j.id));
  const rivals=all.filter(j=>j.conflictGroup),pool=all.filter(j=>!j.conflictGroup&&!j.odd);
  // Two patrons after the same file are always read side by side.
  if(rivals.some(j=>chosen.has(j.id))||chosen.size+rivals.length<=room)for(const j of rivals)chosen.add(j.id);

@@ -286,7 +286,7 @@ export const PUBLISHED_ART=Object.freeze({
  "art/loose-ends/drive-v1.webp":"207e1ca87d",
  "art/loose-ends/envelope-v1.webp":"6a3a07521f",
  "art/loose-ends/passport-v1.webp":"6d7bd111b2",
- "art/loose-ends/photo-v1.webp":"2bbceab3cf",
+ "art/loose-ends/photo-v1.webp":"a64f1f4ca5",
  "art/map/europe-v1.webp":"e6994803cb",
  "art/map/home-v1.webp":"7bf5379692",
  "art/map/world-v2.webp":"aab236983d",

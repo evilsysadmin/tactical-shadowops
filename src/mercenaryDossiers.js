@@ -14,6 +14,7 @@ const clients=Object.freeze({
  Rook:Object.freeze({mark:'R',channel:'CANAL LOGÍSTICO',voice:'El trabajo se cobra cuando está hecho. Lo que saquéis de allí es cosa vuestra.'}),
  Mantis:Object.freeze({mark:'M',channel:'CANAL CORPORATIVO',voice:'El objetivo está especificado. Las preguntas que no figuran en el contrato no se remuneran.'}),
  Iris:Object.freeze({mark:'I',channel:'CANAL RESERVADO',voice:'Leed las condiciones con cuidado. El resultado importa tanto como la forma de conseguirlo.'}),
+ Ferran:Object.freeze({mark:'F',channel:'UNA CABINA',voice:'No hace falta que nos conozcamos. Yo os digo qué, vosotros no me decís cómo.'}),
  Cipher:Object.freeze({mark:'C',channel:'CANAL CIFRADO',voice:'Necesito pruebas, no suposiciones. Traed exactamente lo que figura en el encargo.'})
 });
 export function storyDossierCopy(board){

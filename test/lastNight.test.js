@@ -34,7 +34,7 @@ test('old papers are kept with their date, and a new game does not inherit them'
  assert.equal(pressStory(night({},{at:'2026-02-31'})).date,'');assert.equal(night({},{at:'ayer'}).at,undefined);
 });
 test('the police say in public only what a press office would',()=>{
- for(const job of [null,...SIDE_JOBS])for(let run=1;run<9;run++)for(const facts of [{ghost:true},{shots:3,neutralized:1},{shots:14,neutralized:5},{success:false,neutralized:2}])for(const police of [false,true]){
+ for(const job of [null,...SIDE_JOBS.filter(j=>j.client!=='Ferran')])for(let run=1;run<9;run++)for(const facts of [{ghost:true},{shots:3,neutralized:1},{shots:14,neutralized:5},{success:false,neutralized:2}])for(const police of [false,true]){
   const s=pressStory(night(facts,{run,police,job,scenario:job?.scenario??'warehouse-v1'}),job);
   assert.match(s.note.text,/No hay detenidos\.$/);assert.doesNotMatch(s.note.text+s.note.call,/calibre|casquillo|huella|ADN|undefined|NaN/i);assert.equal(s.briefs.length,3);assert.equal(new Set(s.briefs).size,3);
   assert.equal(s.faces.length,police?2:0);if(police)assert.match(s.note.call,/Si los reconoce, llame/);

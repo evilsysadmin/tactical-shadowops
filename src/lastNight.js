@@ -1,5 +1,6 @@
 import {isUnderworld} from './enemyProfiles.js';
 import {jobSite} from './worldMap.js';
+import {ferranPrint} from './ferran.js';
 import {forceOf} from './policeForce.js';
 // What the town reads the next morning. Papers, people and events are made up.
 export const LAST_NIGHT_KEY='tactical-shadowops.last-night.v1';
@@ -54,7 +55,7 @@ export function pressStory(night,job=null){
  else{kind='quiet';headline=pick(['Extraño robo en '+where,'Un golpe rápido y pocas ganas de hablar'],n);lead='Alguien se llevó anoche unos papeles de '+where+'. '+hurt+', pero nadie recuerda ninguna cara.';quote='«Iban con prisa. Educados, eso sí.» Un testigo.';}
  const seen=whole(night.witnesses)>0||night.police===true;
  return {kind,city,paper:PAPERS[city]??'El Matinal',headline,lead,quote,scenario:night.scenario,run:n,...editionDate(night.at),number:8120+n,weather:pick(HOT.includes(city)?['Sol, 33°','Bochorno, 31°','Calima, 35°','Tormenta, 28°']:['Lluvia, 11°','Nubes, 13°','Viento, 9°','Sol, 17°','Niebla, 8°'],n),
-  note:night.blamed?arrestNote(forceOf(city).name,where,String(night.blamed).slice(0,40)):pressNote(kind,forceOf(city).name,where,down,n,seen,dead),faces:seen&&!night.blamed?[pick(FACES,n),pick(FACES,n+1)]:[],briefs:[CAT[(n-1)%CAT.length],pick(BRIEFS,n),pick(BRIEFS,n+5)]};
+  note:ferranPrint(job,night)??(night.blamed?arrestNote(forceOf(city).name,where,String(night.blamed).slice(0,40)):pressNote(kind,forceOf(city).name,where,down,n,seen,dead)),faces:seen&&!night.blamed?[pick(FACES,n),pick(FACES,n+1)]:[],briefs:[CAT[(n-1)%CAT.length],pick(BRIEFS,n),pick(BRIEFS,n+5)]};
 }
 // What a press office lets out: that it happened, how many were hurt and that
 // they are working on it. Whatever else they know, they keep.

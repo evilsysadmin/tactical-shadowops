@@ -1,7 +1,9 @@
+import {assetUrl} from './assetUrl.js';
 // Fixed client identities, independent of wallet or contract history.
 export const CLIENT_ART_BASE='https://pub-f0be1794299649a098887e77cc80047e.r2.dev/art/clients/v1/';
-const names=Object.freeze({Rook:'rook',Mantis:'mantis',Iris:'iris',Cipher:'cipher'});
+const names=Object.freeze({Rook:'rook',Mantis:'mantis',Iris:'iris',Cipher:'cipher',Ferran:'ferran'});
 export function clientPortraitUrl(client){
+ if(client==='Ferran')return assetUrl(import.meta.env?.BASE_URL+'art/clients/ferran-portrait.webp');
  return Object.hasOwn(names,client)?CLIENT_ART_BASE+names[client]+'-portrait.webp':null;
 }
 export function createClientPortrait(client,doc=document){

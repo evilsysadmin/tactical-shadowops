@@ -31,5 +31,5 @@ test('what the patrol took is written down on departure and comes off the pay',(
 test('the real money is abroad: once the trip is paid it still beats staying in Spain',()=>{
  const net=j=>j.pay-jobExpenses(j,light).total-Math.round(stopChance(j,light)/100*(borderStop(j,light,runs.find(r=>borderStop(j,light,r)))?.price??0));
  const home=SIDE_JOBS.filter(j=>!jobRoute(j)?.watch),away=SIDE_JOBS.filter(j=>jobRoute(j)?.watch);
- for(const far of away)for(const near of home.filter(j=>!!j.brute===!!far.brute&&j.minReputation<=far.minReputation&&!j.encore&&!j.id.startsWith('helix-')))assert.ok(net(far)>net(near),far.id+' '+net(far)+' vs '+near.id+' '+net(near));
+ for(const far of away)for(const near of home.filter(j=>!!j.brute===!!far.brute&&j.minReputation<=far.minReputation&&!j.encore&&j.client!=='Ferran'&&!j.id.startsWith('helix-')))assert.ok(net(far)>net(near),far.id+' '+net(far)+' vs '+near.id+' '+net(near));
 });

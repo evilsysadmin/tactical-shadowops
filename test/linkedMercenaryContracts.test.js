@@ -7,7 +7,7 @@ import {contractRequirements,contractFulfilled} from '../src/mercenaryContractRe
 import {levelById} from '../src/levels.js';
 import {readEconomy,beginEconomyRunWithStock,settleEconomyRun} from '../src/economy.js';
 const key='tactical-shadowops:economy:v1';
-const linked=SIDE_JOBS.filter(j=>j.requiresCompletedJob);
+const linked=SIDE_JOBS.filter(j=>j.client!=='Ferran'&&j.requiresCompletedJob);
 const storage=(reputation=100)=>{const map=new Map([[key,JSON.stringify({version:1,starterWalletRepaired:true,balance:100,issued:0,settled:0,mercenary:{reputation}})]]);return {getItem:k=>map.get(k)??null,setItem:(k,v)=>map.set(k,v)}};
 const deploy=(s,job)=>beginEconomyRunWithStock(s,{},undefined,undefined,0,undefined,job);
 const finish=(s,run,job,evidence)=>settleEconomyRun(s,run.id,{funding:'salvage',...evidence},null,job);

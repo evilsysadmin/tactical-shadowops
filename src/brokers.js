@@ -73,7 +73,7 @@ const settledOf=wallet=>Number.isSafeInteger(wallet?.settled)&&wallet.settled>=0
 export const PAPER_ROUND=2;
 export function normalizeBrokerVisits(raw,settled){
  if(raw?.settled!==settled||!Array.isArray(raw.taken))return null;
- const taken=[...new Set(raw.taken.filter(id=>typeof id==='string'&&/^[a-z]+:[waxpdsmbi][0-9]:[0-9]{1,2}$/.test(id)))].slice(0,64);
+ const taken=[...new Set(raw.taken.filter(id=>typeof id==='string'&&/^[a-z]+:[waxpdsmbig][0-9]:[0-9]{1,2}$/.test(id)))].slice(0,64);
  return taken.length?{settled,taken}:null;
 }
 const between=([min,max],draw)=>min+Math.floor(draw*(max-min+1));
@@ -112,8 +112,20 @@ export function brokerOffers(wallet,id){
   const held=normalizePapers(wallet?.papers).items.map(i=>i.kind),free=Object.keys(PEOPLE).filter(k=>!held.includes(k)),round=Math.floor(settled/PAPER_ROUND)+1,at=k=>nexoDeliveryDraw(round,980+BROKERS.indexOf(broker)*5+k);
   if(free.length&&held.length<MAX_PAPERS){const kind=free[Math.floor(at(0)*free.length)],burn=between(broker.papers,at(1));offers.push({id:broker.id+':i0:0',kind:'papers',papers:kind,burn,label:PEOPLE[kind].who,price:price(paperPrice(burn)*broker.markup)});}
  }
+ const lot=throwawayLot(broker,settled);if(lot)offers.unshift({...lot,price:price(lot.price)});
  // Pieces the crew sold here come last, each as it was left.
  return [...offers.filter(o=>!taken.has(o.id)),...resaleItems(wallet,id).map(i=>({id:'resale:'+i.id,kind:'weapon',model:i.model,condition:i.condition,label:weaponDefinition(i.model).name,price:i.price,yours:i}))];
+}
+// Two or three wrecks and something to feed them, at one price and with no
+// questions. Good for one bad night; what they have behind them is not mentioned.
+export const THROWAWAY=Object.freeze({chance:.65,condition:[18,42],share:.55,label:'Lote de usar y tirar'});
+function throwawayLot(broker,settled){
+ if(!broker.blind)return null;
+ const at=k=>nexoDeliveryDraw(settled+1,1300+BROKERS.indexOf(broker)*20+k),pool=broker.weapons.filter(id=>weaponDefinition(id).category==='pistols'&&weaponReferenceValue(id)<=170);
+ if(at(0)>=THROWAWAY.chance||pool.length<2)return null;
+ const guns=Array.from({length:Math.min(pool.length,at(1)<.55?2:3)},(_,n)=>({model:pool.splice(Math.floor(at(2+n*2)*pool.length),1)[0],condition:between(THROWAWAY.condition,at(3+n*2))}));
+ const lots=[...new Set(guns.map(g=>weaponDefinition(g.model).caliber))].map(c=>ammoLotId(c,'surplus')),ammo=lots.reduce((n,l)=>n+ammoLotProfile(l).price,0);
+ return {id:broker.id+':g0:0',kind:'bundle',guns,lots,label:THROWAWAY.label,price:(guns.reduce((n,g)=>n+worth(g.model,g.condition),0)*broker.markup+ammo*broker.ammoMarkup)*THROWAWAY.share};
 }
 // Deep enough to be tempting, never enough to repair and resell at a profit.
 export const BARGAIN=Object.freeze({chata:.75,bastian:.75,grillo:.75,sable:.9});
@@ -151,6 +163,14 @@ export function buyFromBroker(wallet,id,offerId,expectedPrice){
  else if(offer.kind==='magazine'){const held=normalizeMagazines(wallet.magazines,wallet.equipmentUnits.weapons);next.magazines={...held,[offer.model]:(held[offer.model]??0)+1};}
  else if(offer.kind==='blade'){const blades=addBlade(wallet.blades,offer.blade);if(!blades)return reject(wallet,'armor-full');next.blades=blades;}
  else if(offer.kind==='papers'){const papers=addPapers(wallet.papers,offer.papers,offer.burn);if(!papers)return reject(wallet,'armor-full');next.papers=papers;}
+ else if(offer.kind==='bundle'){
+  const before=wallet.equipmentUnits.weapons,weapons={...before};let ledger=wallet.weaponInstances,counts=before;
+  for(const gun of offer.guns){
+   weapons[gun.model]=(weapons[gun.model]??0)+1;const serial=ledger.nextSerial,made=reconcileWeaponInstances(counts,{...weapons},ledger);if(!made.ok)return reject(wallet,made.reason);
+   counts={...weapons};ledger={...made.ledger,items:made.ledger.items.map(i=>i.serial===serial?{...i,condition:gun.condition,identified:false}:i)};
+  }
+  next.equipmentUnits={...wallet.equipmentUnits,weapons};next.weaponInstances=ledger;next.ammoStock=mergeAmmoStock(wallet.ammoStock,Object.fromEntries(offer.lots.map(l=>[l,AMMO_BOX_ROUNDS])));
+ }
  else if(offer.kind==='armor'){const armor=addArmor(wallet.armor,offer.armor,offer.condition);if(!armor)return reject(wallet,'armor-full');next.armor=armor;}
  else if(offer.kind==='accessory')next.equipmentUnits={...wallet.equipmentUnits,accessories:{...wallet.equipmentUnits.accessories,[offer.item]:(wallet.equipmentUnits.accessories[offer.item]??0)+1}};
  else{

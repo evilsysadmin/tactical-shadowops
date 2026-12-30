@@ -4,8 +4,14 @@ import {NOISE} from './noise.js';
 import {stealthMovementStance} from './turns.js';
 import {aimedActionAp} from './aimedShot.js';
 import {woundApThreshold} from './woundReadiness.js';
+import {limbWords} from './limbWounds.js';
 // Only display states derived from the actual simulation.
 export function operativeState(a,mode){
+ const hurt=a.hp>0?limbWords(a):[];const now=doing(a,mode);
+ // With wounds to tell, standing by is not news.
+ return [...(hurt.length&&['Listo','Sigilo'].includes(now)?[]:[now]),...hurt].join(' · ');
+}
+function doing(a,mode){
  if(a.hp<=0){
   if(!a.downed)return 'Caído';
   const left=Math.max(0,Math.ceil(a.bleed)),unit=mode==='turns'?(left===1?' turno':' turnos'):mode==='realtime'?' s':'';

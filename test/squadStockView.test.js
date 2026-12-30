@@ -52,7 +52,7 @@ test('stock display exposes markings but conceals technical condition independen
  const group={id:'weapons',items:[{id:'mp5',name:'HK MP5',quantity:2,assigned:1,available:1,detail:'Asignado a Vega',instances:[known,unknown]}]};
  const visible=stockDisplayItems(group);assert.equal(visible.length,2);
  assert.deepEqual(visible[0].instances,[known]);assert.equal(visible[0].quantity,1);
- assert.deepEqual(visible[1],{id:'unknown-2',name:'H&K MP5 · Sin analizar',detail:'Unidad #2 · Estado y piezas sin analizar',quantity:1,unit:'unidad',unknownSerial:2,artModel:'mp5'});
+ assert.deepEqual(visible[1],{id:'unknown-2',name:'H&K MP5 · Sin analizar',detail:'Unidad #2 · Estado y piezas sin analizar',quantity:1,unit:'unidad',unknownSerial:2,look:10,artModel:'mp5'});
  assert.ok(!Object.hasOwn(visible[1],'instances'));assert.ok(!Object.hasOwn(visible[1],'condition'));assert.ok(!JSON.stringify(visible[1]).includes('23'));
  assert.equal(stockDisplayItems({...group,items:[{...group.items[0],instances:[known,{...unknown,identified:true}]}]}).length,1);
 });
@@ -63,7 +63,7 @@ test('live rack represents each physical instance without aggregating copies',()
 });
 test('unanalysed rack units show their model but never their condition',()=>{
  const group={id:'weapons',items:[{id:'mp5',name:'HK MP5',quantity:1,instances:[{serial:7,model:'mp5',condition:23,identified:false,markingVisibility:'none'}]}]};
- assert.deepEqual(rackDisplayUnits(group),[{itemId:'unknown-7',serial:7,name:'H&K MP5 · Sin analizar',family:'smgs',condition:null,visibleModel:'mp5'}]);
+ assert.deepEqual(rackDisplayUnits(group),[{itemId:'unknown-7',serial:7,name:'H&K MP5 · Sin analizar',family:'smgs',condition:null,look:10,visibleModel:'mp5'}]);
 });
 test('legacy quantity without a ledger does not invent a serial',()=>{
  assert.deepEqual(rackDisplayUnits({id:'weapons',items:[{id:'mp5',name:'HK MP5',quantity:2,instances:null}]}).map(u=>u.serial),[null,null]);

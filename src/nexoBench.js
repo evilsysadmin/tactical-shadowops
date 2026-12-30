@@ -14,7 +14,7 @@ export function nexoBench({wallet,make,row,pages,repair,analyse}){
   if(r.parts.length)li.title=r.parts.map(p=>p.label+' · '+p.effect).join('\n');li.dataset.serial=String(r.serial);return li;
  },'Nada que sepa dejar mejor de lo que está.');
  side('Os dice qué es','Páginas de lo que analiza',nexoServiceRows(wallet,'identify'),pages.buys,r=>{
-  const li=row(r.label.replace(/ · Sin analizar$/,''),'Sin analizar',r.cost,'Analizar',()=>analyse(r),{art:{model:r.artModel,serial:r.serial},disabled:!r.ok});li.dataset.serial=String(r.serial);return li;
+  const li=row(r.label.replace(/ · Sin analizar$/,''),'Sin analizar',r.cost,'Analizar',()=>analyse(r),{art:{model:r.artModel,condition:wallet.weaponInstances?.items.find(u=>u.serial===r.serial)?.condition,serial:r.serial},disabled:!r.ok});li.dataset.serial=String(r.serial);return li;
  },'No traéis nada sin analizar.');
  return {view,counters};
 }

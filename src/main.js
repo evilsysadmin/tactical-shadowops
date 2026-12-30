@@ -3,6 +3,7 @@ import {patrolHesitating} from './guardMorale.js';
 import {activePowerEvent} from './ambientEvent.js';
 import {intelAvailable,intelExpired,intelRoundsRemaining,intelHidden} from './intelWindow.js';
 import {woundApPenalty} from './woundReadiness.js';
+import {limbWords} from './limbWounds.js';
 import {inventoryThumbnail as prepItemArt} from './inventoryThumbnail.js';
 import {hideoutCommsState} from './hideoutSignal.js';
 import {mercenaryBoard,campaignLocked,QUIET_RADIO} from './mercenaryCampaign.js';
@@ -790,7 +791,7 @@ function openContextMenu(wx,wy,clientX,clientY){
  fireMenu.showModal();
  if(desktopHudMedia.matches&&!touchPhone.matches){
   const who=enemy>=0?sim.state.guards[enemy]:null,body=(sim.state.civilians??[]).find(c=>squadObservesGuard(sim,c)&&Math.hypot(c.x-wx,c.y-wy)<.6),friend=sim.state.agents.find(p=>p.hp>0&&Math.hypot(p.x-wx,p.y-wy)<.4);
-  mountOrderCard(fireMenu,options,actions,{x:clientX,y:clientY},{fight:enemy>=0,title:rescueTarget?rescueTarget.name:who?(rivalLabel(who)||'Rival'):friend?friend.name:body?body.profile.name+' (civil)':'Órdenes',caption:el('fire-menu-weapon').textContent+(who?' · a '+squares(Math.hypot(a.x-who.x,a.y-who.y)):'')});return true;
+  mountOrderCard(fireMenu,options,actions,{x:clientX,y:clientY},{fight:enemy>=0,title:rescueTarget?rescueTarget.name:who?[rivalLabel(who)||'Rival',...limbWords(who)].join(' · '):friend?friend.name:body?body.profile.name+' (civil)':'Órdenes',caption:el('fire-menu-weapon').textContent+(who?' · a '+squares(Math.hypot(a.x-who.x,a.y-who.y)):'')});return true;
  }
  if(categorized){mountMobileRadial(fireMenu,options,actions,{x:clientX,y:clientY},el('fire-menu-weapon').textContent);return true;}
  const rect=fireMenu.getBoundingClientRect(),margin=8,size=rect.width,radius=size*.36,buttons=[...options.children,...actions.children];

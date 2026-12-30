@@ -6,7 +6,7 @@ import {readEconomy,tradeWithBroker,knownRecord,homewardGuns,ECONOMY_KEY} from '
 import {CHECK_PRICE,TIP_PRICE,LAWYER,crossing,policeFile} from '../src/heat.js';
 import {borderStop,stopChance} from '../src/borderStop.js';
 import {SIDE_JOBS} from '../src/mercenarySideJobs.js';
-const clients={Rook:{attempts:3,completed:3}};
+const clients={Rook:{attempts:5,completed:5}};
 const storage=(extra={},mercenary={})=>{const m=new Map([[ECONOMY_KEY,JSON.stringify({version:1,starterWalletRepaired:true,balance:500,issued:4,settled:4,ownedWeapons:['kyonshang','ak47','tt33'],mercenary:{reputation:40,clients,...mercenary},...extra})]]);return {getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v)};};
 test('a past belongs to the number, street iron has more of it, and it never changes',()=>{
  const count=(model,min)=>{let n=0;for(let serial=1;serial<=1000;serial++){const p=gunPast({serial,model});assert.ok(p>=0&&p<=10&&Number.isInteger(p));assert.equal(p,gunPast({serial,model}));if(p>=min)n++;}return n;};

@@ -39,7 +39,7 @@ test('contacts sell it at a price that follows its condition',()=>{
  assert.ok(armorPrice('vest',50)<armorPrice('vest',100)&&armorPrice('vest',100)<armorPrice('plates',60));
  let sold=0;
  for(let settled=1;settled<20;settled++){
-  const w=readEconomy(store({balance:5000,issued:settled,settled,mercenary:{reputation:40,clients:{Rook:{attempts:1,completed:1}}}})),offer=brokerOffers(w,'chata').find(o=>o.kind==='armor');if(!offer)continue;
+  const w=readEconomy(store({balance:5000,issued:settled,settled,mercenary:{reputation:40,clients:{Rook:{attempts:3,completed:3}}}})),offer=brokerOffers(w,'chata').find(o=>o.kind==='armor');if(!offer)continue;
   sold++;const r=buyFromBroker(w,'chata',offer.id,offer.price);assert.ok(r.accepted,r.reason);assert.equal(r.record.armor.items.at(-1).condition,offer.condition);assert.ok(!brokerOffers(r.record,'chata').some(o=>o.id===offer.id));
  }
  assert.ok(sold>5,'stock seen '+sold);

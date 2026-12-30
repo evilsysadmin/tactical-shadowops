@@ -42,7 +42,7 @@ test('buying charges the quoted price for a model you own',()=>{
  assert.equal(planMagazineChange(wallet({}),'buy','glock17',nexoMagazinePrice('glock17')).reason,'unknown');assert.equal(planMagazineChange(wallet({}),'buy','kyonshang',1).reason,'stale');
 });
 test('a broker sells spares for the guns they deal in and you own',()=>{
- const w={...wallet({},[{serial:1,model:'tt33',condition:50},{serial:2,model:'glock17',condition:90}]),mercenary:{clients:{Rook:{completed:1}}}};
+ const w={...wallet({},[{serial:1,model:'tt33',condition:50},{serial:2,model:'glock17',condition:90}]),mercenary:{clients:{Rook:{completed:3}}}};
  const offers=brokerOffers(w,'chata').filter(o=>o.kind==='magazine');assert.deepEqual([...new Set(offers.map(o=>o.model))],['tt33']);
  const deal=buyFromBroker(w,'chata',offers[0].id,offers[0].price);assert.equal(deal.record.magazines.tt33,1);assert.equal(brokerOffers(deal.record,'chata').filter(o=>o.kind==='magazine').length,2);
  assert.ok(offers[0].price<nexoMagazinePrice('tt33'));

@@ -19,15 +19,18 @@ import {SIDE_JOBS} from './mercenarySideJobs.js';
 import {addBlade,bladeDefinition} from './blades.js';
 import {LOCAL_BROKERS} from './localBrokers.js';
 // The market is a set of contacts. Nexo is there from the start; the rest are
-// introductions earned by doing good work for somebody who knows them: the
-// scrap dealer comes early, the good ones much later. Their
+// introductions earned by doing good work: Nexo himself sends the crew to the
+// scrap dealer after a few jobs, the good ones come much later. Their
 // shelves come from the settled operation, never from opening a window.
 // Fictional game prices and characters.
 const wins=(wallet,client)=>{const n=wallet?.mercenary?.clients?.[client]?.completed;return Number.isSafeInteger(n)&&n>0?n:0;};
+// Jobs done, whoever asked for them: that is what Nexo goes by.
+const jobsDone=wallet=>Math.max(Number.isSafeInteger(wallet?.nexoReputation?.wins)?wallet.nexoReputation.wins:0,['Rook','Iris','Cipher','Mantis'].reduce((n,c)=>n+wins(wallet,c),0));
+export const CHATA_JOBS=3,QUIROGA_JOBS=5;
 const combatWins=wallet=>SIDE_JOBS.filter(j=>j.combat&&wallet?.mercenary?.closed?.[j.id]?.success===true).length;
 const brute=wallet=>isBrute(wallet?.mercenary?.conduct);
 export const BROKERS=Object.freeze([
- {id:'chata',cities:['Madrid'],appraises:{phone:.8,watch:.7},name:'La Chata',trade:'Chatarrería',patron:'Rook',known:w=>wins(w,'Rook')>0,how:'Cumple un encargo de Rook',
+ {id:'chata',cities:['Madrid'],appraises:{phone:.8,watch:.7},name:'La Chata',trade:'Chatarrería',patron:'Nexo',known:w=>jobsDone(w)>=CHATA_JOBS||!!w?.brokerTies?.chata,how:'Cumple tres trabajos',
   greet:'«Aquí no se pregunta de dónde viene. Y tampoco se devuelve.»',quirk:'Vende hierro usado y lo compra mejor que nadie. No toca armas finas: «eso quema». Si vais pelados, rebaja un 10 %.',
   blind:true,blades:['navaja','machete'],weapons:['cobre-9','torque-38','beretta-81','rata-9','zabala-12','tt33','beretta-950','baby-25','sw-10','detective','cz52','mustang-380','bersa-380','mark-2','webley','fn1910','sw-36','star-s','astra-cub','mab-d','beretta-70','zastava-70','ballester','llama-38','taurus-82'],condition:[38,72],shelf:[2,3],armor:[['vest',[35,65]]],ammo:['surplus'],boxes:[1,2],markup:1.1,ammoMarkup:.85,
   adjust:w=>w.balance<150?.9:1,wants:[['beretta-81','rata-9','torque-38','zabala-12','tt33','sw-10','cz52'],[35,55]],plea:'«Tengo un cliente con prisa y sin manías. Que dispare y punto.»',late:'«Me dejasteis vendida con el cliente. Me acuerdo, ¿eh?»',warm:'«¡Mis niños! Pasad, que os he apartado una cosita.»',bargain:'Cayó de un furgón. Literalmente.',pays:1.3,buys:u=>isStreetWeapon(u.model),refuses:'«Eso es demasiado bueno. Quema. Llévatelo.»'},
@@ -45,7 +48,7 @@ export const BROKERS=Object.freeze([
   adjust:w=>1-.05*Math.min(3,combatWins(w)),wants:[['uzi','mp5','zabala-12','r870'],[55,75]],plea:'«Armo a una cuadrilla. Necesito hierro que aguante, no que brille.»',late:'«Un compromiso es un compromiso. Se queda apuntado.»',warm:'«Descansen. De los míos se cuida uno. Abran esa caja.»',bargain:'Sobrante de inventario. Oficialmente no existe.',pays:1.1,buys:u=>weaponDefinition(u.model)?.category!=='pistols'&&!isStreetWeapon(u.model),refuses:'«¿Una pistolita? Aquí se viene a por herramientas.»'}
 ].concat(LOCAL_BROKERS,[
  // Neither buys nor sells iron: he looks things up. Last, so every other shelf keeps its draw.
- {id:'quiroga',desk:true,name:'Quiroga',trade:'Subinspector',known:w=>['Rook','Iris','Cipher','Mantis'].reduce((n,c)=>n+wins(w,c),0)>2,how:'Cumple tres encargos',
+ {id:'quiroga',desk:true,name:'Quiroga',trade:'Subinspector',known:w=>jobsDone(w)>=QUIROGA_JOBS,how:'Cumple cinco trabajos',
   greet:'«Yo no os he visto. Vosotros a mí tampoco. ¿Qué queréis saber?»',quirk:'Le faltan dos años para jubilarse y le sobran gastos.',warm:'«Sentaos de espaldas a la puerta. Hoy traigo papeles.»',
   weapons:[],condition:[100,100],shelf:[0,0],ammo:[],boxes:[0,0],markup:1,ammoMarkup:1,adjust:()=>1,pays:0,buys:()=>false,refuses:''}
 ]).map(Object.freeze));

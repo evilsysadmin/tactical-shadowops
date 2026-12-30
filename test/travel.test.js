@@ -15,7 +15,7 @@ import {destinations} from '../src/destinations.js';
 import {SIDE_JOBS} from '../src/mercenarySideJobs.js';
 // Somebody known in every town.
 const TIES=Object.fromEntries(LOCAL_BROKERS.map(b=>[b.id,{trust:1}]));
-const storage=(extra={})=>{const m=new Map([[ECONOMY_KEY,JSON.stringify({version:1,starterWalletRepaired:true,balance:600,issued:3,settled:3,ownedWeapons:['kyonshang','ak47','tt33'],ammoWarehouse:1,ammoStock:{'762x25-standard':0,'25acp-standard':20,'762x39-standard':30},mercenary:{reputation:40,clients:{Rook:{attempts:1,completed:1}}},brokerTies:TIES,...extra})]]);return {getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v)};};
+const storage=(extra={})=>{const m=new Map([[ECONOMY_KEY,JSON.stringify({version:1,starterWalletRepaired:true,balance:600,issued:3,settled:3,ownedWeapons:['kyonshang','ak47','tt33'],ammoWarehouse:1,ammoStock:{'762x25-standard':0,'25acp-standard':20,'762x39-standard':30},mercenary:{reputation:40,clients:{Rook:{attempts:3,completed:3}}},brokerTies:TIES,...extra})]]);return {getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v)};};
 const essence=w=>({weapons:w.equipmentUnits.weapons,items:w.weaponInstances.items,ammo:w.ammoStock,magazines:w.magazines,sold:w.starterUnitsSold??0});
 const serial=(w,model)=>w.weaponInstances.items.find(i=>i.model===model).serial;
 const club=SIDE_JOBS.find(j=>j.id==='rook-club-papers'),order={id:club.id,scenario:club.scenario};

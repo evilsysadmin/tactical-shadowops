@@ -16,7 +16,7 @@ const memory=record=>{const m=new Map([[ECONOMY_KEY,JSON.stringify({version:1,st
 test('contacts are introductions: nobody at first, then the scrap dealer first and the good ones later',()=>{
  const fresh=sanitizeEconomy(null);assert.ok(BROKERS.every(b=>!brokerKnown(fresh,b.id)&&!brokerOffers(fresh,b.id).length));
  const w=wallet();assert.ok(BROKERS.every(b=>brokerKnown(w,b.id)));assert.equal(newBrokers(fresh,w).filter(b=>!b.local&&!b.desk).length,4);
- const early={mercenary:{clients:{Rook:{attempts:1,completed:1},Iris:{attempts:1,completed:1}}}};assert.deepEqual(BROKERS.filter(b=>b.known(early)).map(b=>b.id),['chata']);
+ const early={nexoReputation:{version:1,wins:3},mercenary:{clients:{Rook:{attempts:1,completed:1},Iris:{attempts:1,completed:1}}}};assert.deepEqual(BROKERS.filter(b=>b.known({...early,nexoReputation:{version:1,wins:2}})),[]);assert.deepEqual(BROKERS.filter(b=>b.known(early)).map(b=>b.id),['chata']);
  assert.equal(buyFromBroker(fresh,'chata','chata:w0:0',1).reason,'unknown-broker');
 });
 test('each shelf follows its speciality, stays put on reopening and changes with the next operation',()=>{

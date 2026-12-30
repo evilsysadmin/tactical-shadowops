@@ -38,7 +38,7 @@ test('street people may keep one, always the same, and nobody gets one for free'
  assert.equal(settleBlades(null,[{hp:9,spareBlades:['bazooka']}]).items.length,0);
 });
 test('counters sell them, and once',()=>{
- let seen=0;for(let n=0;n<12;n++){const s=storage({issued:n,settled:n,away:undefined,brokerTies:{},mercenary:{reputation:20,clients:{Rook:{attempts:1,completed:1,recent:[]}}}}),w=readEconomy(s),o=brokerOffers(w,'chata').find(o=>o.kind==='blade');if(!o)continue;seen++;
+ let seen=0;for(let n=0;n<12;n++){const s=storage({issued:n,settled:n,away:undefined,brokerTies:{},mercenary:{reputation:20,clients:{Rook:{attempts:3,completed:3,recent:[]}}}}),w=readEconomy(s),o=brokerOffers(w,'chata').find(o=>o.kind==='blade');if(!o)continue;seen++;
   const r=tradeWithBroker(s,'buy','chata',o.id,o.price);assert.ok(r.accepted,r.reason);assert.equal(readEconomy(s).blades.items.length,1);assert.ok(!brokerOffers(readEconomy(s),'chata').some(x=>x.id===o.id));}
  assert.ok(seen>2);assert.ok(BROKERS.every(b=>(b.blades??[]).every(id=>BLADES[id])));assert.equal(buyFromBroker(readEconomy(storage({})),'chata','chata:b0:0',1).accepted,false);
 });

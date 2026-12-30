@@ -3,7 +3,7 @@
 export const CIVILIAN=Object.freeze({sight:4,bodySight:3.5,stroll:.7,flee:1.9,reach:1.1,refuge:7});
 const NAMES=Object.freeze({'hotel-staff':'Recepcionista','office-worker':'Oficinista','dock-worker':'Estibador',housekeeper:'Empleada de limpieza',secretary:'Administrativa'});
 export const CIVILIAN_ITEMS=Object.freeze({keycard:'Tarjeta de acceso',pendrive:'Pendrive con los turnos de vigilancia',intel:'La prueba que pide el cliente'});
-export const CIVILIAN_NOTE='Hay civiles en el edificio. No son objetivos: si os ven, correrán a dar la alarma. Podéis evitarlos o reducirlos sin matarlos, y algunos llevan dinero, tarjetas o datos útiles.';
+export const CIVILIAN_NOTE='Hay civiles en el edificio.';
 const SITES=Object.freeze({
  'warehouse-v1':[{role:'dock-worker',points:[[9,3],[12,3]],item:'keycard'}],
  'warehouse-expanded-v1':[{role:'dock-worker',points:[[3,13],[17,13]],item:'keycard'},{role:'office-worker',points:[[21,9],[23,9]]}],

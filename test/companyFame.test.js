@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {missionConduct,normalizeConduct,recordConduct,isBrute,redemptionDue,fameNote} from '../src/companyFame.js';
+import {missionConduct,normalizeConduct,recordConduct,isBrute,redemptionDue,fameNote,encoreAfter} from '../src/companyFame.js';
 import {SIDE_JOBS,sideJobOffers,bindSideJob,settleSideJob,normalizeMercenary} from '../src/mercenarySideJobs.js';
 import {unmetContractRequirements} from '../src/mercenaryContractRequirements.js';
 const LOUD={success:true,clean:false,shots:14,neutralized:4,takedowns:0,funding:'salvage'},CLEAN={success:true,clean:true,shots:0,neutralized:0,takedowns:0,funding:'salvage'};
@@ -60,4 +60,11 @@ test('ghosts are asked to be heard, and it does not stain their name',()=>{
  assert.ok(job);assert.equal(fameNote(ghosts,job).kind,'message');
  const said=play(ghosts,job.id,{...LOUD,headshots:2});assert.equal(said.contractSuccess,true);assert.deepEqual(said.state.touch,['ghost','quiet','ghost']);assert.equal(said.state.conduct,undefined);
  assert.equal(play(ghosts,job.id,{...LOUD,headshots:1}).contractSuccess,false);assert.equal(play(ghosts,job.id,CLEAN).contractSuccess,false);
+});
+test('a surprise brings more of the same from the same client, while it is fresh',()=>{
+ const clean={success:true,clean:true,shots:0,neutralized:0,takedowns:0},mess={success:true,clean:false,shots:20,neutralized:5,takedowns:0};
+ assert.deepEqual(encoreAfter({brute:true,job:{client:'Iris'},report:clean,success:true,run:4}),{kind:'gentle',client:'Iris',run:4});assert.equal(encoreAfter({brute:true,job:{client:'Iris'},report:mess,success:true,run:4}),null);
+ assert.equal(encoreAfter({ghosts:true,job:{client:'Iris'},report:mess,success:true,run:4}).client,'Rook');assert.equal(encoreAfter({ghosts:true,asked:true,job:{client:'Rook'},report:mess,success:true,run:4}),null);
+ const at=(settled,encore)=>sideJobOffers({issued:settled,settled,mercenary:{reputation:9,encore}}).filter(j=>j.encore);
+ const [job]=at(5,{kind:'gentle',client:'Rook',run:5});assert.equal(job.id,'rook-again-gentle');assert.equal(fameNote({settled:5,mercenary:{}},job).kind,'again-gentle');assert.equal(at(7,{kind:'loud',client:'Rook',run:5})[0].id,'rook-again-loud');assert.deepEqual(at(8,{kind:'loud',client:'Rook',run:5}),[]);assert.deepEqual(at(5),[]);
 });

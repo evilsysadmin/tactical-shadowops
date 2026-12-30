@@ -99,7 +99,7 @@ export function createBrokerMarket({getWallet,getSaved=()=>({}),getChoices,trade
    const go=button('Ir a quitársela',()=>{dialog.close();goToSite(tip.site);});go.disabled=wallet.issued>wallet.settled;
    note.append(make('p','broker-ready','Soplo: en «'+place+'» hay quien lleva una encima.'),go);
   }else if(order.promised)note.append(make('p','broker-ready',ready?'La tenéis. Entregádsela en «Te compra».':'Todavía no tenéis ninguna libre que le sirva.'));
-  else{const take=button('Dar la palabra',()=>deal('promise',null,null,order.label));take.disabled=wallet.issued>wallet.settled;note.append(make('p','broker-small','Os dirá quién lleva una. Si no cumplís, se acordará.'),take);}
+  else{const take=button('Dar la palabra',()=>deal('promise',null,null,order.label));take.disabled=wallet.issued>wallet.settled;note.append(take);}
   return note;
  }
  function render(){
@@ -110,7 +110,7 @@ export function createBrokerMarket({getWallet,getSaved=()=>({}),getChoices,trade
   talk.append(title,make('p','broker-greet',nexo?said??(bench?fixerServiceGreeting(wallet,'maintain'):fixerGreeting(wallet)):bossGunWord(current,wallet)??(tie.missed?broker.late:level>1?broker.warm:broker.greet)),make('p','broker-quirk',broker.quirk));cash.textContent=wallet.balance+' €';intro.append(face,talk);
   const trust=make('div','broker-trust'),beads=make('span','broker-beads'),tier=nexo?{name:NEXO_TRUST_LABELS[level]}:TRUST_LEVELS[level],most=nexo?NEXO_TRUST_LABELS.length-1:MAX_TRUST,held=nexo?level:tie.trust;beads.setAttribute('aria-hidden','true');
   for(let n=0;n<most;n++){const bead=make('i');bead.dataset.on=String(n<held);beads.append(bead);}
-  trust.append(make('strong','',tier.name),beads);if(!nexo)trust.append(make('small','',tier.factor<1?Math.round((1-tier.factor)*100)+' % menos y género apartado':'Haced tratos para ganaros su confianza'));talk.append(trust);
+  trust.append(make('strong','',tier.name),beads);if(!nexo&&tier.factor<1)trust.append(make('small','',Math.round((1-tier.factor)*100)+' % menos y género apartado'));talk.append(trust);
   const near=brokerHere(wallet,current);
   if(!near){
    const city=brokerCities(current)[0],home=city===HOME_CITY,far=make('section','broker-far');

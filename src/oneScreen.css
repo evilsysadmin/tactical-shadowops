@@ -49,3 +49,16 @@
 }
 /* A low card has no room for the figures inside its photo: they lie over the
    card, under its name, while the photo is being looked at. */
+/* A tall window: the open contract takes the whole side of the desk, with the
+   place on top and room to read. */
+@media(min-width:1101px) and (min-height:821px){
+ #fixer-market[open][data-nexo-mode=contracts]>.nexo-service-panel{display:flex;flex-direction:column;min-height:0;scrollbar-gutter:auto;padding-right:0;}
+ #fixer-market[open][data-nexo-mode=contracts] .nexo-service-list:has(.job-folders){flex:1 1 0;min-height:0;grid-template:minmax(0,1fr)/minmax(0,1.62fr) minmax(0,1fr);align-content:stretch;align-items:stretch;}
+ #fixer-market[open][data-nexo-mode=contracts] .nexo-service-list:has(.job-folders) [data-nexo-dossier]:not([hidden]){align-self:stretch;display:flex;flex-direction:column;gap:9px;min-height:0;padding:18px 30px 16px;}
+ #fixer-market .job-folders~[data-nexo-dossier] .job-site{flex:1 1 0;display:flex;flex-direction:column;min-height:84px;max-height:300px;margin:0;}
+ #fixer-market .job-folders~[data-nexo-dossier] .job-site .site-photo{flex:1;min-height:0;aspect-ratio:auto;}
+ #fixer-market[data-nexo-mode=contracts] .nexo-service-list:has(.job-folders) [data-nexo-dossier]>strong{font-size:2rem;}
+ #fixer-market .job-folders~[data-nexo-dossier] .client-portrait{width:58px;height:58px;min-width:58px;}
+ #fixer-market [data-nexo-dossier] .nexo-client-voice{font-size:1.12rem;line-height:1.5;}#fixer-market .job-folders~[data-nexo-dossier]>p{font-size:1.05rem;line-height:1.5;}
+ #fixer-market[data-nexo-mode=contracts] .nexo-service-list:has(.job-folders) [data-nexo-dossier]>button{max-width:none;}
+}

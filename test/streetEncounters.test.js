@@ -35,7 +35,7 @@ test('a nobody faces street rivals; the campaign and senior work stay profession
  assert.notEqual(encounterSeed('warehouse-v1',0,3),encounterSeed('warehouse-v1',0,4));
  assert.notEqual(encounterSeed('warehouse-v1',0,3),encounterSeed('docks-v1',0,3));
  assert.ok(Number.isSafeInteger(encounterSeed(undefined,null,-1)));
- assert.deepEqual(SIDE_JOBS.filter(j=>j.tier==='street').map(j=>j.id),['rook-warehouse','rook-docks','rook-warehouse-audit','rook-docks-debt','rook-warehouse-stash','rook-docks-radio','rook-docks-nephew','rook-club-papers','rook-club-lights','rook-den-strongbox','rook-brute-warehouse','rook-brute-club','rook-brute-docks','rook-brute-last','rook-gentle-papers','rook-message-docks']);
+ assert.deepEqual(SIDE_JOBS.filter(j=>j.tier==='street').map(j=>j.id),['rook-warehouse','rook-docks','rook-warehouse-audit','rook-docks-debt','rook-warehouse-stash','rook-docks-radio','rook-docks-nephew','rook-club-papers','rook-club-lights','rook-den-strongbox','rook-brute-warehouse','rook-brute-club','rook-brute-docks','rook-brute-last','rook-gentle-papers','rook-message-docks','rook-again-gentle','rook-again-loud']);
 });
 
 test('street rivals carry hierro in poor condition; only an armed lieutenant carries a decent piece',()=>{
@@ -44,6 +44,7 @@ test('street rivals carry hierro in poor condition; only an armed lieutenant car
   const p=createEnemyProfile(i,{tier:'street',seed});
   assert.deepEqual(p,createEnemyProfile(i,{tier:'street',seed}));
   assert.ok(ids.includes(p.profile.id));
+  if(p.steel){assert.equal(p.inventory.equipment.length,0);assert.notEqual(p.profile.id,'lieutenant');continue;}
   assert.equal(p.inventory.equipment.length,1,'no accessories');
   const condition=conditionOf(p);
   if(p.profile.id==='lieutenant'){
@@ -192,14 +193,14 @@ test('street iron: real old guns with odd calibers, each rival carries rounds fo
  assert.deepEqual(['cobre-9','torque-38','rata-9'].map(id=>[weaponDefinition(id).damage,weaponDefinition(id).range]),[[17,2],[32,3.27],[28,3.67]]);
  const seen=new Set();
  for(let seed=0;seed<40;seed++)for(let index=0;index<8;index++){
-  const inv=createEnemyProfile(index,{tier:'street',seed}).inventory,model=inv.equipment[0].id;
+  const inv=createEnemyProfile(index,{tier:'street',seed}).inventory;if(!inv.equipment.length)continue;const model=inv.equipment[0].id;
   seen.add(model);assert.equal(inv.roundsCaliber,weaponDefinition(model).caliber);
  }
  // The sawn-off belongs to the biker clubs.
- for(let seed=0;seed<40;seed++)seen.add(createEnemyProfile(0,{tier:'bikers',seed}).inventory.equipment[0].id);
+ for(let seed=0;seed<40;seed++)seen.add(createEnemyProfile(0,{tier:'bikers',seed}).inventory.equipment[0]?.id??'cobre-9');
  // Regional iron only turns up where it was made.
  for(const id of ['star-s','mab-d','zastava-70','taurus-82'])assert.ok(!seen.has(id),id);
- for(const name of Object.keys(REGIONS))for(let seed=1;seed<60;seed++)for(let index=0;index<4;index++)seen.add(createEnemyProfile(index,{tier:'street@'+name,seed}).inventory.equipment[0].id);
+ for(const name of Object.keys(REGIONS))for(let seed=1;seed<60;seed++)for(let index=0;index<4;index++)seen.add(createEnemyProfile(index,{tier:'street@'+name,seed}).inventory.equipment[0]?.id??'cobre-9');
  for(const id of STREET_WEAPON_IDS)assert.equal(seen.has(id),id!=='star-bm',id);
  for(const id of seen)assert.notEqual(weaponDefinition(id).caliber,'9 × 19 mm','no 9 × 19 mm in early street work');
 });

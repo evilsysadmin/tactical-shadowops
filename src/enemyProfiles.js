@@ -2,6 +2,7 @@ import {weaponDefinition} from './loadout.js';
 import {armorFor} from './armor.js';
 import {LOCAL_CHANCE,REGIONS,regionOf,withoutRegion} from './localGuns.js';
 import {rollRank} from './enemyRanks.js';
+import {steelFor} from './rivalSteel.js';
 // Fictional RPG archetypes. Level describes the encounter profile, not
 // a player XP level. These attributes are metadata until wired to the engine.
 const archetypes=Object.freeze([
@@ -174,10 +175,15 @@ function localArmed(made,index,seed,name,budget){
  const pool=REGIONS[name][street?'street':'guard'],model=pool[streetDraw(seed,index,41)%pool.length];
  return model===old.id?made:rearm(made,model,made.inventory.weaponConditions[old.id][0]);
 }
+// No gun, so nothing to load either.
+function gunless(made,steel){
+ const equipment=Object.fromEntries(Object.entries(made.bodySlots.equipment).filter(([k])=>!k.startsWith('weapons:'))),{weaponConditions,roundsCaliber,roundsQuality,...rest}=made.inventory;
+ return {...made,steel,bodySlots:{...made.bodySlots,equipment},inventory:{...rest,equipment:made.inventory.equipment.filter(e=>e.group!=='weapons'),rounds:0}};
+}
 export function createEnemyProfile(index,request={}){
  const region=regionOf(request.tier),named=region?{...request,tier:withoutRegion(request.tier)}:request;
  const budget=BUDGET.test(named.tier??''),options=budget?{...named,tier:named.tier.replace(BUDGET,'')}:named;
- const seed=options.seed??0,built=buildEnemyProfile(index,options),issued=built&&budget?underArmed(built,index,seed):built,made=issued&&region&&seed?localArmed(issued,index,seed,region,budget):issued;
+ const seed=options.seed??0,built=buildEnemyProfile(index,options),issued=built&&budget?underArmed(built,index,seed):built,armed=issued&&region&&seed?localArmed(issued,index,seed,region,budget):issued,steel=armed&&seed&&options.role!=='reinforcement'?steelFor(armed.profile.id,streetDraw(seed,index,60)):null,made=steel?gunless(armed,steel):armed;
  return made&&seed?{...made,...(armorFor(made.profile.id)?{armor:armorFor(made.profile.id)}:{}),...rollRank((options.tier??'professional')==='professional'?{...made.profile,level:Math.max(3,made.profile.level)}:made.profile,salt=>['odd','debut'].includes(options.tier)&&!salt?0:streetDraw(seed,index,20+salt))}:made;
 }
 function buildEnemyProfile(index,{role='baseline',tier='professional',seed=0}={}){

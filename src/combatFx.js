@@ -32,6 +32,14 @@ export function shotFrame(shot,now,reduced=false){
 }
 export function drawCombatFx(g,shots,S,now,reduced=false){
  for(const shot of shots){
+  // A blow has no flash and no tracer: the arc of the arm, and where it lands.
+  if(shot.blow){
+   const age=now-shot.born,k=Math.max(0,1-age/.26);if(k<=0)continue;
+   const tx=shot.to.x*S,ty=shot.to.y*S,way=Math.atan2(shot.to.y-shot.from.y,shot.to.x-shot.from.x),r=S*.42;
+   g.lineStyle(shot.blunt?5:2.5,shot.blunt?0xe2c79a:0xf2f7fa,.8*k);g.beginPath();g.arc(tx-Math.cos(way)*r,ty-Math.sin(way)*r,r,way-.95,way-.95+1.9*(reduced?1:Math.min(1,age/.12)),false);g.strokePath();
+   if(shot.actualDamage>0){g.fillStyle(0xf0b88c,.5*k);g.fillCircle(tx,ty,4+(1-k)*7);}
+   continue;
+  }
   const {head,tail,tracerAlpha,flash,impact}=shotFrame(shot,now,reduced),ax=shot.from.x*S,ay=shot.from.y*S,bx=shot.to.x*S,by=shot.to.y*S;
   const len=Math.hypot(bx-ax,by-ay);if(!len)continue;
   const dx=(bx-ax)/len,dy=(by-ay)/len,muzzle=Math.min(14,len*.35),mx=ax+dx*muzzle,my=ay+dy*muzzle;

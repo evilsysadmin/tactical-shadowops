@@ -36,7 +36,7 @@ test('looting gives an impression, never the figure',()=>{
 });
 test('nobody early carries a gun near new, and the crew starts with worn pistols',()=>{
  for(let seed=1;seed<80;seed++)for(let i=0;i<8;i++){
-  for(const tier of ['street','bikers'])assert.ok(guardGunCondition(createEnemyProfile(i,{tier,seed}))<=80);
+  for(const tier of ['street','bikers'])assert.ok((guardGunCondition(createEnemyProfile(i,{tier,seed}))??0)<=80);
   const guard=createEnemyProfile(i,{tier:'professional',seed}),band=PAID_CONDITION[guard.profile.id],c=guardGunCondition(guard);
   assert.ok(c>=band.min&&c<=band.max);
  }

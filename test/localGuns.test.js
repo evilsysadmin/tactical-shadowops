@@ -14,7 +14,7 @@ test('every place on the map either has its own guns or none, never a broken tag
 });
 test('Spanish streets show Spanish iron, but not only that, and never 9 × 19 mm',()=>{
  let local=0,all=0;
- for(let seed=1;seed<=400;seed++)for(let i=0;i<4;i++){const e=createEnemyProfile(i,{tier:'street@iberia',seed}),id=gun(e);all++;if(REGIONS.iberia.street.includes(id))local++;
+ for(let seed=1;seed<=400;seed++)for(let i=0;i<4;i++){const e=createEnemyProfile(i,{tier:'street@iberia',seed});if(e.steel)continue;const id=gun(e);all++;if(REGIONS.iberia.street.includes(id))local++;
   assert.notEqual(weaponDefinition(id).caliber,'9 × 19 mm');assert.equal(e.inventory.roundsCaliber,weaponDefinition(id).caliber);assert.ok(Number.isInteger(e.inventory.weaponConditions[id][0]));assert.ok(e.bodySlots.equipment['weapons:'+id]);
   assert.deepEqual(createEnemyProfile(i,{tier:'street@iberia',seed}),e);
   assert.deepEqual(e.inventory.weaponConditions[id],Object.values(createEnemyProfile(i,{tier:'street',seed}).inventory.weaponConditions)[0],'the same state as elsewhere');}

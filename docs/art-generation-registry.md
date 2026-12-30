@@ -245,3 +245,4 @@ Record the authored artistic brief **before** requesting generation. Record the 
 - `public/art/cities/madrid-v1.webp`, `public/art/motel/madrid-v1.webp`: SDXL base 1.0 text to image, seeds 77 and 42, 32 steps, CFG 6.5, same crops as the earlier towns.
 - `public/art/brokers/nexo.webp`, `public/art/brokers/nexo-taller.webp`: cropped and resized locally from the existing market background and Nexo workshop pictures above. Nothing newly generated.
 - `public/art/gear/pasaporte.webp`: SDXL base 1.0 text to image, seed 42, 32 steps, CFG 6.5. The generated emblem was removed locally and replaced by an invented compass drawn by hand in code. It copies no real passport.
+- `public/art/enemies/held-steel.webp`: knife, kitchen knife, machete, bat, pipe and chain in rivals’ hands, one sheet of six drawn by hand in code. Nothing generated and no maker’s mark.

@@ -23,7 +23,7 @@ function clientLedger(wallet,client,conduct,doc){
  const host=doc.createElement('div'),row=clientHistory(wallet,client),work=clientRecentWork(wallet,client);host.className='client-ledger';host.dataset.clientHistory=client;
  host.setAttribute('role','group');host.setAttribute('aria-label',nexoClientHistoryLabel(wallet,client)+(conduct?' · '+conduct:''));
  if(!row)return host;
- const stamps=doc.createElement('span'),count=doc.createElement('b');stamps.className='client-stamps';count.textContent=row.completed+' de '+row.attempts;
+ const stamps=doc.createElement('span'),count=doc.createElement('b');stamps.className='client-stamps';count.textContent='Con '+client+': '+row.completed+' de '+row.attempts;
  for(const job of [...work].reverse()){const stamp=doc.createElement('i');stamp.dataset.done=String(job.success);stamp.textContent=job.success?'✓':'✗';stamp.title=job.title+' · '+(job.success?job.paid+' €':'sin cobrar');stamps.append(stamp);}
  host.append(stamps,count);return host;
 }

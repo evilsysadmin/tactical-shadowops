@@ -264,6 +264,24 @@ const heldWeapons=createHeldWeapons(),squadSheets=new Set();
 let obstaclesReady=false,premiumScene,loadedSheets=new Set(),actorSprites=new Map(),propSprites=new Map(),actorMotion=makeActorMotion(),actionFeedback=makeActionFeedback();
 
 const launchParams=takeLaunchParams();
+// A fresh visit can resume an autosaved operation even when the previous tab's
+// navigation state is gone. Explicit scenario links keep their own identity.
+if(launchSource()==='fresh'&&!launchParams.size){
+ try{
+  const saved=JSON.parse(gameStorage()?.getItem('tactical-shadowops.mission.v1')??'null');
+  if(saved?.mode==='turns'&&typeof saved.scenario==='string'&&saved.sim?.state){
+   launchParams.set('scenario',saved.scenario);
+   if(saved.code)launchParams.set('op',String(saved.code));
+   if(saved.extraction==='alternate')launchParams.set('ex','alt');
+   if(saved.security==='reinforced')launchParams.set('sec','high');
+   if(Number.isInteger(saved.campaignStage)){launchParams.set('campaign',CAMPAIGN_ID);launchParams.set('stage',String(saved.campaignStage));}
+   if(saved.followupId)launchParams.set('followup',saved.followupId);
+   if(saved.sideJobId)launchParams.set('sidejob',saved.sideJobId);
+   if(saved.sideJobTerms)launchParams.set('sidejob_terms',saved.sideJobTerms);
+   rememberLaunch(launchParams);
+  }
+ }catch{}
+}
 const scenario=scenarioById(launchParams.get('scenario')),fixedScenario=!scenario.seeded;
 let opCode=fixedScenario?CLASSIC:parseOperationCode(launchParams.get('op'))??CLASSIC;
 let extraction=opCode!==CLASSIC&&launchParams.get('ex')==='alt'?'alternate':'standard';

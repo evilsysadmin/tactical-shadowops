@@ -1,23 +1,34 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {applyMission,emptyCareer,operativeCareer} from '../src/career.js';
+import {applyMission,emptyCareer,markPractised,operativeCareer,readCareer,spendCareerXp,writeCareer} from '../src/career.js';
+import {attributeTraining,attributeUpgradeQuote,meleeFromCareer,practisedOn,skillsFromTotals} from '../src/skills.js';
 import {missionReportTitle} from '../src/report.js';
-import {skillsFromTotals,meleeFromCareer} from '../src/skills.js';
-const job=(xp,record,rank)=>{const career={Vega:{...emptyCareer(),xp,missions:9,shots:60,neutralizations:20,takedowns:4,doors:30}};
- const state={mode:'turns',agents:[{name:'Vega',serviceId:'Vega',hp:100,record}],guards:[{rank},{rank}]};return {career,...applyMission(career,state,{success:true,clean:false},'X')};};
-test('taking people down by hand trains hands and stealth, never aim',()=>{
- const {career:after,gains}=job(0,{neutralizations:6,takedowns:6},'veteran');
- const g=gains[0];assert.ok(g.xp>0);assert.ok(!g.improved.some(s=>s.id==='marksmanship'),JSON.stringify(g.improved));assert.ok(g.improved.some(s=>s.id==='stealth'));assert.equal(after.Vega.takedowns,10);
- assert.ok(job(0,{shots:3,neutralizations:3,takedowns:0},'veteran').gains[0].improved.some(s=>s.id==='marksmanship'));
+const storage=()=>{const m=new Map();return {getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v)};};
+const veteran=xp=>({Vega:{...emptyCareer(),xp,missions:9,shots:60,neutralizations:20,takedowns:9,doors:30}});
+const job=(career,record,rank='veteran',report={success:true,clean:false})=>applyMission(career,{mode:'turns',agents:[{name:'Vega',serviceId:'Vega',hp:100,record}],guards:[{rank},{rank}]},report,'X');
+test('nothing grows by itself, nobody loses what they had, and the record keeps counting',()=>{
+ const before=veteran(0),was=skillsFromTotals(before.Vega,'Vega');assert.equal(was.marksmanship,70);assert.equal(meleeFromCareer(before.Vega,'Vega'),53);
+ let career=before;for(let i=0;i<4;i++)career=job(career,{shots:20,neutralizations:9,takedowns:6,doors:9,healing:60,damageTaken:40}).career;
+ assert.deepEqual(skillsFromTotals(career.Vega,'Vega'),was);assert.equal(meleeFromCareer(career.Vega,'Vega'),53);assert.equal(career.Vega.shots,140);assert.equal(career.Vega.takedowns,33);
+ const s=storage();writeCareer(s,career);assert.deepEqual(skillsFromTotals(readCareer(s).Vega,'Vega'),was,'the same after saving');
 });
-test('a job too easy for experience is no practice either, though it stays on the record',()=>{
- const {gains,career}=job(660,{shots:12,neutralizations:6,takedowns:3,doors:9,healing:30,damageTaken:40},'rookie');assert.equal(gains[0].xp,0);assert.deepEqual(gains[0].improved,[]);
- assert.equal(career.Vega.shots,72);assert.equal(career.Vega.doors,39);
- const kept=operativeCareer(JSON.parse(JSON.stringify(career)),{serviceId:'Vega',name:'Vega'});assert.deepEqual(kept.untaught,career.Vega.untaught,'survives saving');
+test('two points where it was practised, one where not, until the next job',()=>{
+ const s=storage();writeCareer(s,job(veteran(200),{takedowns:2,neutralizations:2}).career);
+ const v=()=>readCareer(s).Vega,quote=id=>attributeUpgradeQuote(v(),id,'Vega');assert.deepEqual([quote('stealth').gain,quote('melee').gain,quote('marksmanship').gain],[2,2,1]);
+ for(const [id,gain] of [['stealth',2],['stealth',2],['marksmanship',1]]){const q=quote(id),t=attributeTraining(v());assert.equal(spendCareerXp(s,'Vega',id,{xp:v().xp,spent:t.spent,value:q.value}).accepted,true);assert.equal(quote(id).value,q.value+gain);}
+ assert.equal(attributeTraining(v()).bonuses.stealth,4);
+ writeCareer(s,job(readCareer(s),{shots:3}).career);assert.deepEqual([quote('stealth').gain,quote('marksmanship').gain],[1,2]);
 });
-test('nobody loses what they had learned before',()=>{
- const old={...emptyCareer(),shots:60,neutralizations:20,takedowns:9};assert.equal(skillsFromTotals(old,'Vega').marksmanship,50+20);assert.equal(meleeFromCareer(old,'Vega'),53);
- assert.equal(operativeCareer({Vega:{...old,untaught:{shots:9999,xp:4,doors:-1}}},{serviceId:'Vega',name:'Vega'}).untaught.shots,60);
+test('a point short of the top gives only that point',()=>{assert.equal(attributeUpgradeQuote({xp:900,practised:['speed'],attributeTraining:{spent:600,bonuses:{speed:30}}},'speed','Vega').gain,1);});
+test('aim is practised by shooting, hands by taking people down, nothing by a job done asleep',()=>{
+ assert.deepEqual(practisedOn({hp:100,record:{takedowns:2,neutralizations:2}},{success:true}),['stealth','speed','melee']);assert.ok(practisedOn({hp:100,record:{shots:1}},{success:true}).includes('marksmanship'));
+ const easy=job(veteran(660),{shots:5,takedowns:3},'rookie');assert.equal(easy.gains[0].xp,0);assert.deepEqual(easy.gains[0].practised,[]);assert.equal(easy.career.Vega.practised,undefined);
+});
+test('talking on the way there counts once the job is done; mending at home counts at once',()=>{
+ const s=storage(),who=[{serviceId:'Vega',name:'Vega'},{serviceId:'Echo',name:'Echo'}];writeCareer(s,veteran(50));assert.ok(markPractised(s,who,'talk',{next:true}));
+ assert.equal(readCareer(s).Vega.practised,undefined);const after=job(readCareer(s),{shots:1}).career;assert.ok(after.Vega.practised.includes('talk'));assert.equal(after.Vega.practising,undefined);
+ writeCareer(s,after);assert.ok(markPractised(s,who,'gunsmith'));assert.ok(readCareer(s).Vega.practised.includes('gunsmith'));assert.equal(markPractised(s,who,'gunsmith'),false);
+ assert.deepEqual(operativeCareer({Vega:{...emptyCareer(),practised:['luck',3,'melee']}},who[0]).practised,['melee']);
 });
 test('the headline does not talk of noise when nobody fired',()=>{
  const seen={success:true,clean:false,outcome:'success'};assert.equal(missionReportTitle({...seen,shots:0}),'Hecho, pero os vieron');assert.equal(missionReportTitle({...seen,shots:4}),'Hecho, con ruido');

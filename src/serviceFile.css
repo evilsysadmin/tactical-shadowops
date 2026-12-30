@@ -33,7 +33,7 @@
  .file-body{display:grid;gap:12px;min-width:0;}
  .file-aptitudes h3{display:flex;justify-content:space-between;align-items:baseline;margin:0 0 5px;color:#231b0f;font:400 1.05rem/1.2 'Depot Marker','Comic Sans MS',cursive;}
  .file-aptitudes h3 small{color:#8c2a16;font-size:.85rem;}
- .file-aptitude{display:grid;grid-template-columns:118px 130px 30px minmax(0,1fr) auto;align-items:center;gap:10px;min-height:27px;border-bottom:1px solid #8a764a38;}
+ .file-aptitude{display:grid;grid-template-columns:140px 112px 30px minmax(0,1fr) auto;align-items:center;gap:10px;min-height:27px;border-bottom:1px solid #8a764a38;}
  .file-name{font-weight:600;font-size:.86rem;}
  .file-aptitude b{font:400 1.12rem/1 'Depot Stencil',Impact,sans-serif;color:#231b0f;text-align:right;}
  .file-aptitude small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#5c4c2d;font-size:.77rem;}
@@ -73,3 +73,5 @@
  #operative-dossier[data-panel=stats]:not([data-origin=hideout]) .dossier-stats dd{padding-right:14px;}
 }
 @media(min-width:900px) and (max-height:640px){.file-aptitude{min-height:19px;}#operative-dossier .file-aptitude button{min-height:17px;}#operative-dossier .file-perk{padding:3px 9px;}}
+.file-fresh{display:inline-grid;place-items:center;width:15px;height:15px;margin-left:6px;border-radius:50%;background:#4c6a37;color:#f4f0d8;font:700 .8rem/1 system-ui,sans-serif;font-style:normal;vertical-align:1px;}
+.file-name{white-space:nowrap;}

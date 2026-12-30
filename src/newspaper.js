@@ -18,7 +18,10 @@ export function openNewspaper(story,{done=()=>{},leave='Dejarlo en la mesa'}={},
   if(story.faces.length){const faces=make('figure','newspaper-faces');faces.append(...story.faces.map(face),make('figcaption','','Retratos robot difundidos por la policía.'));note.append(faces);}
   if(story.note.call)note.append(make('p','newspaper-call',story.note.call));
   small.setAttribute('aria-label','Breves');small.append(...story.briefs.map(t=>make('li','',t)));
-  body.append(photo,copy,note);sheet.replaceChildren(mast,headline,body,small,close);
+  body.append(photo,copy,note);
+  // The day's other jobs take the room of the small ads.
+  if(story.inside?.length){small.className='newspaper-inside';small.setAttribute('aria-label','También en portada');small.replaceChildren(...story.inside.map(s=>{const li=make('li');li.append(make('h3','',s.headline),make('p','',s.lead));return li;}));if(story.more)small.lastChild.append(make('p','newspaper-more','Y '+(story.more===1?'otro suceso':story.more+' sucesos más')+' en páginas interiores.'));}
+  sheet.replaceChildren(mast,headline,body,small,close);
  }
  lay(story);dialog.append(sheet);
  dialog.addEventListener('close',()=>{dialog.remove();done();});dialog.addEventListener('click',e=>{if(e.target===dialog)dialog.close();});
@@ -32,7 +35,7 @@ export function openPressDrawer(stories,doc=document){
  drawer.id='press-drawer';title.id='press-drawer-title';drawer.setAttribute('aria-labelledby','press-drawer-title');close.type='button';close.onclick=()=>drawer.close();
  rail.append(...stories.map((story,i)=>{
   const li=make('li'),folder=make('button','press-folder'),clip=make('span','press-clipping');folder.type='button';folder.style.setProperty('--tab',String(i%3));
-  clip.append(make('strong','',story.headline),make('small','',story.city));folder.append(make('b','',story.tab||'Nº '+story.number),clip);
+  clip.append(make('strong','',story.headline),make('small','',story.city+(story.inside?.length?' · '+(story.inside.length+(story.more??0)+1)+' sucesos':'')));folder.append(make('b','',story.tab||'Nº '+story.number),clip);
   folder.setAttribute('aria-label',(story.date||'Número '+story.number)+', '+story.city+' · '+story.headline);
   folder.onclick=()=>openNewspaper(story,{leave:'Guardarlo',done:()=>folder.focus({preventScroll:true})},doc);li.append(folder);return li;}));
  front.append(title,close);drawer.append(rail,front);

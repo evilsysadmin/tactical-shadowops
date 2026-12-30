@@ -39,19 +39,6 @@ test('reconnaissance blueprint is independent of live actor positions and facing
  }
 });
 
-test('briefing training progress reflects committed individual practice and caps',()=>{
- const s=makeOperation(0,{mode:'turns'});
- const career={Vega:{shots:8,damageTaken:19,healing:14,doors:2,takedowns:1},Echo:{shots:10000}};
- applyCareer(s,career);
- const r=briefingSummary(s,career),get=(i,id)=>r.skills[i].find(k=>k.id===id);
- assert.deepEqual(get(0,'marksmanship').progress,{earned:2,required:6,next:52,maxed:false});
- assert.deepEqual(get(0,'resistance').progress,{earned:19,required:20,next:51,maxed:false});
- assert.deepEqual(get(0,'medicine').progress,{earned:14,required:15,next:51,maxed:false});
- assert.deepEqual(get(0,'intelligence').progress,{earned:2,required:3,next:51,maxed:false});
- assert.deepEqual(get(0,'stealth').progress,{earned:0,required:2,next:52,maxed:false});
- assert.deepEqual(get(1,'marksmanship').progress,{earned:6,required:6,next:null,maxed:true});
- assert.deepEqual(get(1,'medicine').progress,{earned:0,required:15,next:51,maxed:false});
-});
 
 test('briefing recommends actual comparative advantages without breaking ties or revealing devices',()=>{
  const s=makeOperation(0,{mode:'turns'}),[a,b]=s.state.agents;
@@ -180,10 +167,10 @@ test('replacement briefing career and training follow service identity, not call
  applyCareer(sim,career);
  const r=briefingSummary(sim,career);
  assert.match(r.service[0],/^Agente · /);
- assert.deepEqual(r.skills[0].find(k=>k.id==='marksmanship').progress,{earned:2,required:6,next:52,maxed:false});
+ assert.equal(r.skills[0].find(k=>k.id==='marksmanship').value,51);
  const fresh=briefingSummary(sim,{Vega:career.Vega});
  assert.match(fresh.service[0],/^Recluta · /);
- assert.equal(fresh.skills[0].find(k=>k.id==='marksmanship').progress.earned,0);
+ applyCareer(sim,{Vega:career.Vega});assert.equal(briefingSummary(sim,{Vega:career.Vega}).skills[0].find(k=>k.id==='marksmanship').value,50);
 });
 
 import {companionBriefingRemark} from '../src/companionDialogue.js';

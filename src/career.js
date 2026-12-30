@@ -3,7 +3,7 @@ import {operativeCallsign} from './campaignIdentity.js';
 import {normalizeCompanions,recordSharedOperation} from './companionHistory.js';
 import {serviceIdentity} from './operativeIdentity.js';
 import {canonicalDifficulty,difficultyModifiers,modifierLabel} from './difficultyModifiers.js';
-import {SKILLS,skillsFromTotals,maxHealth,strengthFromCareer,speedFromCareer,meleeFromCareer,talkFromCareer,smuggleFromCareer,attributeTraining,attributeUpgradeQuote,addUntaught,cleanUntaught} from './skills.js';
+import {TRAINABLE_ATTRIBUTES,skillsFromTotals,maxHealth,strengthFromCareer,speedFromCareer,meleeFromCareer,talkFromCareer,smuggleFromCareer,attributeTraining,attributeUpgradeQuote,addUntaught,cleanUntaught,cleanPractised,practisedOn} from './skills.js';
 import {traitById,validTraitChoice} from './traits.js';
 import {perksForRank,apMaxFor,perkById} from './perks.js';
 // Persistent operative service records. Experience is earned only from
@@ -98,6 +98,7 @@ function sanitize(entry){
  out.difficultyRecords=cleanDifficultyRecords(entry?.difficultyRecords);
  const companions=normalizeCompanions(entry?.companions);if(companions.length)out.companions=companions;
  const untaught=cleanUntaught({...out,untaught:entry?.untaught});if(Object.keys(untaught).length)out.untaught=untaught;
+ for(const k of ['practised','practising']){const list=cleanPractised(entry?.[k]);if(list.length)out[k]=list;}
  if(traitById(entry?.trait))out.trait=entry.trait;
  const training=attributeTraining({...entry,xp:out.xp});if(training.spent)out.attributeTraining=training;
  return out;
@@ -132,7 +133,9 @@ export function applyMission(career,state,report,operation){
   after.standingStreak=report.success&&a.hp>0&&!a.downed?before.standingStreak+1:0;
   after.bestStandingStreak=Math.max(before.bestStandingStreak,after.standingStreak);
   for(const k of ['shots','damageDealt','damageTaken','neutralizations','healing','doors','hacks','takedowns','revives'])after[k]=before[k]+(Number.isSafeInteger(r[k])&&r[k]>0?r[k]:0);
-  const untaught=addUntaught(before,after,xp.share??1);if(Object.keys(untaught).length)after.untaught=untaught;
+  const untaught=addUntaught(before,after);if(Object.keys(untaught).length)after.untaught=untaught;
+  // Last job's marks go; what they did on the way to this one still counts.
+  const practised=cleanPractised([...practisedOn(a,report,xp.share),...(before.practising??[])]);delete after.practising;delete after.practised;if(practised.length)after.practised=practised;
   // Count the actual objective carrier on successful extraction, not the whole squad.
   if(report.success&&state.carrier===i)after.objectiveExtractions++;
   // Credit a carried extraction only at successful mission end, never for repeated pickup/drop.
@@ -141,15 +144,14 @@ export function applyMission(career,state,report,operation){
   const companions=recordSharedOperation(before.companions,state,report,i);
   if(companions.length)after.companions=companions;
   next[id]=after;
-  const from=rankFor(before.xp),to=rankFor(after.xp),oldSkills=skillsFromTotals(before,id),newSkills=skillsFromTotals(after,id);
-  const improved=SKILLS.filter(({id})=>newSkills[id]>oldSkills[id]).map(({id,name})=>({id,name,from:oldSkills[id],to:newSkills[id]}));
+  const from=rankFor(before.xp),to=rankFor(after.xp),newSkills=skillsFromTotals(after,id);
   const unlocked=perksForRank(to.index).filter(id=>!perksForRank(from.index).includes(id)).map(id=>perkById(id).name);
   const previous=new Set(serviceDecorations(before).map(d=>d.id));
   const decorations=serviceDecorations(after).filter(d=>!previous.has(d.id));
   if(typeof operation==='string'&&operation.trim()){
    after.journal=cleanJournal([{operation,mode:state.mode,mission:after.missions,success:report.success,clean:report.clean,xp:xp.total,rank:to.name,promoted:to.index>from.index,decorations:decorations.map(d=>d.id),standingExtraction:report.success&&a.hp>0&&!a.downed,difficulty,...(!report.success&&report.aborted===true?{aborted:true,casualty:a.hp<=0}:{})},...before.journal]);
   }
-  gains.push({name:operativeCallsign(a),xp:xp.total,share:xp.share,items:xp.items,total:after.xp,rank:to.name,promoted:to.index>from.index,skills:newSkills,improved,unlocked,decorations});
+  gains.push({name:operativeCallsign(a),xp:xp.total,share:xp.share,items:xp.items,total:after.xp,rank:to.name,promoted:to.index>from.index,skills:newSkills,practised:TRAINABLE_ATTRIBUTES.filter(s=>practised.includes(s.id)).map(s=>s.name),unlocked,decorations});
  });
  return {career:next,gains};
 }
@@ -183,7 +185,14 @@ export function applyCareer(sim,career){for(const a of sim.state.agents){const s
   const service=career[id],training=attributeTraining(service),quote=attributeUpgradeQuote(service,attribute,id);
   if(!quote.ok)return reject(quote.reason);
   if(!expected||expected.xp!==service.xp||expected.spent!==training.spent||expected.value!==quote.value)return reject('stale');
-  const updated={...service,attributeTraining:{spent:training.spent+quote.cost,bonuses:{...training.bonuses,[attribute]:(training.bonuses[attribute]??0)+1}}};
+  const updated={...service,attributeTraining:{spent:training.spent+quote.cost,bonuses:{...training.bonuses,[attribute]:(training.bonuses[attribute]??0)+quote.gain}}};
   const next={...career,[id]:updated};
   return writeCareer(storage,next)?{accepted:true,career:next}:reject('storage');
  }
+// Practice outside a job: at the bench, or talking to a patrol. `next` keeps it
+// for when the job they are on its way to is done.
+export function markPractised(storage,operatives,id,{next=false}={}){
+ const career=readCareer(storage),key=next?'practising':'practised',changed={...career};let any=false;
+ for(const o of operatives){const who=serviceIdentity(o),row=who&&Object.hasOwn(career,who)?career[who]:null;if(!row||row[key]?.includes(id))continue;changed[who]={...row,[key]:cleanPractised([...(row[key]??[]),id])};any=true;}
+ return any&&writeCareer(storage,changed);
+}

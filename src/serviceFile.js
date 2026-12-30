@@ -14,7 +14,7 @@ export function serviceFile(service,identity,skills){
   attributes:TRAINABLE_ATTRIBUTES.map(({id,name,effect})=>{
    const quote=attributeUpgradeQuote(service,id,identity),known=SKILLS.some(s=>s.id===id);
    return {id,name,value:quote.value,share:Math.max(.03,Math.min(1,(quote.value-FLOOR)/(SKILL_CAP-FLOOR))),
-    effect:known?skillBenefit(id,skills).replace(/^\S+ · /,''):effect,cost:quote.cost,capped:quote.reason==='cap',affordable:quote.ok,spent};
+    effect:known?skillBenefit(id,skills).replace(/^\S+ · /,''):effect,cost:quote.cost,gain:quote.gain,fresh:quote.fresh===true,capped:quote.reason==='cap',affordable:quote.ok,spent};
   }),
   tally:[['Misiones',service.successes+'/'+service.missions],['Derribos',service.takedowns],['Hackeos',service.hacks],['Reanimaciones',service.revives],['A cuestas',service.carryExtractions],['Retiradas',service.withdrawals]],
   medals:SERVICE_DECORATIONS.map(d=>({name:d.name,earned:earned.has(d.id),description:d.description,done:Math.min(d.threshold,service[d.stat]??0),of:d.threshold})),
@@ -36,10 +36,10 @@ export function renderServiceFile(host,{service,identity,skills,name,photo,photo
  head.append(status);if(file.free&&allowed)head.append(node('small','',file.free+' XP por invertir'));
  aptitudes.append(head,...file.attributes.map(a=>{
   const row=node('div','file-aptitude'),meter=node('span','file-bar'),level=node('i');level.style.width=a.share*100+'%';meter.append(level);meter.setAttribute('aria-hidden','true');row.dataset.attribute=a.id;
-  row.append(node('span','file-name',a.name),meter,node('b','',String(a.value)),node('small','',a.effect));
+  const label=node('span','file-name',a.name);if(a.fresh){const mark=node('i','file-fresh','+');mark.setAttribute('aria-label','Practicada');mark.title='Practicada en el último encargo';label.append(mark);}row.append(label,meter,node('b','',String(a.value)),node('small','',a.effect));
   if(!a.capped&&allowed){
-   const up=node('button','','+1 · '+a.cost+' XP');up.type='button';up.dataset.train=a.id;up.disabled=!a.affordable;up.setAttribute('aria-label','Mejorar '+a.name+' por '+a.cost+' XP');
-   up.onclick=()=>{const done=buy(identity,a.id,{xp:service.xp,spent:a.spent,value:a.value}),line=host.querySelector('.file-status');if(line)line.textContent=done.accepted?a.name+' sube a '+(a.value+1)+'.':done.reason==='storage'?'No se pudo guardar.':done.reason==='stale'?'El expediente ha cambiado.':'Mejora no disponible.';};
+   const up=node('button','','+'+a.gain+' · '+a.cost+' XP');up.type='button';up.dataset.train=a.id;up.disabled=!a.affordable;up.setAttribute('aria-label','Mejorar '+a.name+' en '+a.gain+' por '+a.cost+' XP');
+   up.onclick=()=>{const done=buy(identity,a.id,{xp:service.xp,spent:a.spent,value:a.value}),line=host.querySelector('.file-status');if(line)line.textContent=done.accepted?a.name+' sube a '+(a.value+a.gain)+'.':done.reason==='storage'?'No se pudo guardar.':done.reason==='stale'?'El expediente ha cambiado.':'Mejora no disponible.';};
    row.append(up);
   }return row;
  }));

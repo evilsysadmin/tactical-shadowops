@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {SIDE_JOBS} from '../src/mercenarySideJobs.js';
-import {readEditions,MOST_EDITIONS,foldPaper,keepLastNight,lastNight,pressStory,readLastNight,streetWitnesses,witnessBark} from '../src/lastNight.js';
+import {readEditions,MOST_EDITIONS,foldPaper,keepLastNight,lastNight,pressStory,readLastNight,streetWitnesses,witnessBark,dailyEditions,pressEdition} from '../src/lastNight.js';
 const store=()=>{const m=new Map();return {getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,String(v)),removeItem:k=>m.delete(k)};};
 const night=(facts,more={})=>lastNight({success:true,shots:0,neutralized:0,...facts},{scenario:'warehouse-v1',run:3,...more});
 test('the front page matches what happened',()=>{
@@ -44,4 +44,17 @@ test('the police say in public only what a press office would',()=>{
 test('a paper from before the day was printed gets one, and keeps it',()=>{
  const m=new Map(),store={getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v)},old={version:1,run:3,scenario:'docks-v1',job:null,success:true};m.set('tactical-shadowops.last-night.v1',JSON.stringify(old));m.set('tactical-shadowops.press.v1',JSON.stringify([old]));
  const [paper]=readEditions(store,3);assert.match(paper.at,/^\d{4}-\d\d-\d\d$/);assert.equal(JSON.parse(m.get('tactical-shadowops.press.v1'))[0].at,paper.at);
+});
+test('several jobs on one day share the paper of that town, and none is lost',()=>{
+ const n=(run,at,scenario='warehouse-v1',o={})=>({version:1,run,scenario,job:null,success:true,ghost:false,alarm:false,shots:1,down:1,police:false,odd:false,at,...o}),city=x=>x.scenario==='docks-v1'?'Valencia':'Barcelona';
+ const days=dailyEditions([n(6,'2026-12-30','hotel-v1'),n(5,'2026-12-30'),n(4,'2026-12-30','docks-v1'),n(3,'2026-12-30'),n(2,'2026-12-29'),n(1)],city);
+ assert.deepEqual(days.map(d=>[d.front.run,...d.inside.map(i=>i.run)]),[[3,5,6],[4],[2],[1]]);
+ const paper=pressEdition(days[0]);assert.equal(paper.scenario,'warehouse-v1');assert.equal(paper.inside.length,2);assert.equal(paper.number,8123);assert.ok(paper.inside.every(s=>s.headline&&s.headline!==paper.headline&&!/\banoche\b.*\banoche\b/.test(s.lead)));
+ assert.equal(pressEdition(days[1]).inside,undefined);const busy=pressEdition({front:n(9,'2026-12-30'),inside:[8,7,6,5,4].map(r=>n(r,'2026-12-30'))});assert.equal(busy.inside.length,3);assert.equal(busy.more,2);
+});
+test('the loudest job of the day takes the front page',()=>{
+ const n=(run,o={})=>({version:1,run,scenario:'warehouse-v1',job:null,success:true,ghost:false,alarm:false,shots:0,down:0,police:false,odd:false,at:'2026-12-30',...o});
+ const [day]=dailyEditions([n(3,{ghost:true}),n(2,{shots:14,down:4,dead:2,alarm:true}),n(1,{ghost:true})]);assert.equal(day.front.run,2);assert.deepEqual(day.inside.map(i=>i.run),[1,3]);
+ assert.equal(dailyEditions([n(3,{shots:2}),n(2)])[0].front.run,2,'nothing loud: as they happened');
+ const arrest=pressEdition({front:n(3,{shots:9}),inside:[n(2,{blamed:'«Ferralla»'})]});assert.match(arrest.note.text,/Ferralla/);
 });

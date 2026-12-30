@@ -135,7 +135,7 @@ export const PUBLISHED_ART=Object.freeze({
  "art/enemies/dock_worker_crouch_8.webp":"92c0ede22b",
  "art/enemies/dock_worker_down.webp":"46f067cbbd",
  "art/enemies/dock_worker_idle_8.webp":"f6dc4bfdfc",
- "art/enemies/held-steel.webp":"ff5462829c",
+ "art/enemies/held-steel.webp":"ba0154e0d8",
  "art/enemies/held-weapons.webp":"68984bed56",
  "art/enemies/hotel_staff_crouch_8.webp":"9af3b5da5e",
  "art/enemies/hotel_staff_down.webp":"3f8de4ed00",

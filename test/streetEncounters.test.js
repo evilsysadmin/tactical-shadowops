@@ -192,7 +192,7 @@ test('street iron: real old guns with odd calibers, each rival carries rounds fo
  // The .22 is the weakest round; the others keep the street balance.
  assert.deepEqual(['cobre-9','torque-38','rata-9'].map(id=>[weaponDefinition(id).damage,weaponDefinition(id).range]),[[17,2],[32,3.27],[28,3.67]]);
  const seen=new Set();
- for(let seed=0;seed<40;seed++)for(let index=0;index<8;index++){
+ for(let seed=0;seed<400;seed++)for(let index=0;index<8;index++){
   const inv=createEnemyProfile(index,{tier:'street',seed}).inventory;if(!inv.equipment.length)continue;const model=inv.equipment[0].id;
   seen.add(model);assert.equal(inv.roundsCaliber,weaponDefinition(model).caliber);
  }
@@ -200,7 +200,7 @@ test('street iron: real old guns with odd calibers, each rival carries rounds fo
  for(let seed=0;seed<40;seed++)seen.add(createEnemyProfile(0,{tier:'bikers',seed}).inventory.equipment[0]?.id??'cobre-9');
  // Regional iron only turns up where it was made.
  for(const id of ['star-s','mab-d','zastava-70','taurus-82'])assert.ok(!seen.has(id),id);
- for(const name of Object.keys(REGIONS))for(let seed=1;seed<60;seed++)for(let index=0;index<4;index++)seen.add(createEnemyProfile(index,{tier:'street@'+name,seed}).inventory.equipment[0]?.id??'cobre-9');
+ for(const name of Object.keys(REGIONS))for(let seed=1;seed<400;seed++)for(let index=0;index<4;index++)seen.add(createEnemyProfile(index,{tier:'street@'+name,seed}).inventory.equipment[0]?.id??'cobre-9');
  for(const id of STREET_WEAPON_IDS)assert.equal(seen.has(id),id!=='star-bm',id);
  for(const id of seen)assert.notEqual(weaponDefinition(id).caliber,'9 × 19 mm','no 9 × 19 mm in early street work');
 });

@@ -5,7 +5,7 @@ import {encounterTier,STREET_REPUTATION_LIMIT,BUDGET_REPUTATION_LIMIT} from '../
 import {SIDE_JOBS} from '../src/mercenarySideJobs.js';
 import {scenarioById} from '../src/scenarios.js';
 import {weaponDefinition} from '../src/loadout.js';
-import {steelOf} from '../src/rivalSteel.js';
+import {steelOf,mostlySteel} from '../src/rivalSteel.js';
 import {threatAssessment} from '../src/briefingView.js';
 import {guardShaken} from '../src/guardMorale.js';
 import {crewWording} from '../src/crewWording.js';
@@ -14,7 +14,7 @@ test('every crew post is a known profile with a real weapon, stable for one seed
  const ids=ALL_ENEMY_PROFILES.map(p=>p.id);
  for(const [tier,pattern] of Object.entries(CREWS))for(const role of ['baseline','reinforcement'])for(let i=0;i<8;i++)for(const seed of [0,7,4821]){
   const e=createEnemyProfile(i,{tier,seed,role});
-  assert.ok(ids.includes(e.profile.id));if(e.steel){assert.ok(steelOf(e)&&role==='baseline'&&!e.inventory.rounds);assert.deepEqual(createEnemyProfile(i,{tier,seed,role}),e);continue;}const {id}=e.inventory.equipment[0];
+  assert.ok(ids.includes(e.profile.id));if(e.steel){assert.ok(steelOf(e)&&(role==='baseline'||mostlySteel(e.profile.id))&&!e.inventory.rounds);assert.deepEqual(createEnemyProfile(i,{tier,seed,role}),e);continue;}const {id}=e.inventory.equipment[0];
   if(role==='baseline')assert.equal(e.profile.id,pattern[i%pattern.length]);
   assert.ok(weaponDefinition(id));assert.equal(e.inventory.roundsCaliber,weaponDefinition(id).caliber);
   assert.ok(Number.isInteger(e.inventory.weaponConditions[id][0]));

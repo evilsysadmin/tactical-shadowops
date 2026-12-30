@@ -6,6 +6,7 @@ export const PUBLISHED_ART=Object.freeze({
  "art/border/raid-v1.webp":"dd741bac22",
  "art/border/river-v1.webp":"17273b5aeb",
  "art/border/road-v1.webp":"673e6c61f4",
+ "art/border/scene-v1.webp":"bd0e82d81c",
  "art/briefing-bg.webp":"4f54f43cf8",
  "art/brokers/bastian.webp":"4db18333bd",
  "art/brokers/chata.webp":"946c49b2dc",

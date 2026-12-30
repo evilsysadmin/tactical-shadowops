@@ -1,3 +1,4 @@
+import {jobSite} from './worldMap.js';
 import {tripStop} from './borderStop.js';
 import {addValuables,normalizeValuables} from './valuables.js';
 import {carryBlade,normalizeBlades,settleBlades} from './blades.js';
@@ -25,6 +26,7 @@ import {knownCarriers,parcelLost,parcelQuote} from './courier.js';
 import {travelPasses,MAX_BAGS,awayFrom,normalizeAway,packBags,travelQuote,unpackBags} from './travel.js';
 import {contactIn,contactPrice} from './cityContacts.js';
 import {MONTH,normalizeRentPaid,payRent,lightsOut} from './upkeep.js';
+import {FRAME_SLIP,NAME_PRICE,frameHolds,gunOwner,ownerWords,sceneAfter} from './framing.js';
 import {gunHot,gunRecord,gunTale} from './gunPast.js';
 import {copAnswers,CHECK_PRICE,TIP_PRICE,LAWYER,RAID_FLED,RAID_PAID,raidDue,raidLeaves,raidPrice,WANTED_AT,TRACED_HEAT,TRACED_REPUTATION,HEAT_MOST,crossing,heatGain,homewardAfter} from './heat.js';
 import {SIDE_JOBS,normalizeMercenary,bindSideJob,settleSideJob} from './mercenarySideJobs.js';
@@ -260,6 +262,7 @@ function settleRun(storage,id,report,contract,sideJobContext,personnelAgents,rec
   const before=new Set((record.weaponInstances?.items??[]).map(i=>i.serial)),sent=record.weaponDeployment?.run===id?deploymentSerials(record.weaponDeployment):[];
   const fired=report.clean===true?[]:Object.entries(report.equipmentUse??{}).flatMap(([name,slots])=>Object.keys(slots).filter(slot=>slots[slot]>0).map(slot=>record.weaponDeployment?.run===id?record.weaponDeployment.assignments?.[name]?.[slot]:null));
   next.mercenary={...next.mercenary,...homewardAfter(sideJobContext,next.mercenary,id,{fired:heatGain(sideJobContext,report)?fired:[],carried:[...sent,...(serviced?.items??[]).map(i=>i.serial).filter(s=>!before.has(s))]})};
+  const scene=sceneAfter({run:id,city:jobSite(sideJobContext)?.city,heat:heatGain(sideJobContext,report),items:serviced?.items??[],fired,report,mercenary:next.mercenary});if(scene)next.mercenary.scene=scene;
   if(jobRoute(sideJobContext)?.watch>0)next.papers=usePapers(record.papers,nightBurn(heatGain(sideJobContext,report)));
   // Staying in town: the road home comes later.
   if(staying)delete next.mercenary.homeward;
@@ -536,6 +539,20 @@ export function choosePapers(storage,id){
  const record=readEconomy(storage),papers=record.issued>record.settled?null:wearPapers(record.papers,id);if(!papers)return {accepted:false,record};
  const next=sanitizeEconomy({...record,papers});return writeEconomy(storage,next)?{accepted:true,record:next}:{accepted:false,record};
 }
+// Somebody else's gun, left where the police will trip over it. If it holds, all
+// they had open in that town goes to him, and nobody waits at the border.
+export const sceneGuns=record=>(record?.weaponInstances?.items??[]).filter(i=>record.mercenary?.scene?.serials.includes(i.serial));
+export function leaveAtScene(storage,run,serial){
+ const record=readEconomy(storage),reject=reason=>({accepted:false,reason,record}),old=record.mercenary?.scene;if(!old||old.run!==run)return reject('stale');
+ const {scene,...calm}=record.mercenary,save=(next,facts)=>{const clean=sanitizeEconomy(next);return clean.weaponInstances&&writeEconomy(storage,clean)?{accepted:true,record:clean,...facts}:reject('storage');};
+ if(serial===null)return save({...record,mercenary:calm},{gun:null,held:false});
+ const gun=sceneGuns(record).find(g=>g.serial===serial);if(!gun)return reject('refused');
+ const held=frameHolds(scene,gun),{heat={},homeward,traced=[],framed=[],...rest}=calm,warm={...heat},marks=traced.filter(s=>s!==serial),bags=homeward?.serials.filter(s=>s!==serial)??[];
+ if(held)delete warm[scene.city];else warm[scene.city]=Math.min(HEAT_MOST,(warm[scene.city]??0)+FRAME_SLIP);
+ const road=homeward&&!(held&&homeward.city===scene.city)&&bags.length?{...homeward,serials:bags,...(homeward.city===scene.city?{heat:Math.min(HEAT_MOST,homeward.heat+FRAME_SLIP)}:{})}:null;
+ const mercenary={...rest,...(Object.keys(warm).length?{heat:warm}:{}),...(marks.length?{traced:marks}:{}),...(held||framed.length?{framed:held?[...framed,gunOwner(gun).id]:framed}:{}),...(road?{homeward:road}:{})};
+ return save({...withoutGuns(record,new Set([serial])),mercenary},{gun,held});
+}
 export function crossHome(storage,run,dumped=[],handed=[]){
  const record=readEconomy(storage),home=record.mercenary?.homeward,reject=reason=>({accepted:false,reason,record});
  if(!home||home.run!==run)return reject('stale');
@@ -704,6 +721,12 @@ function checkGun(record,broker,serial,expected){
  if(no)return deskReject(record,no);if(!gun||checked.includes(serial))return deskReject(record,'refused');if(expected!==CHECK_PRICE)return deskReject(record,'stale');if(record.balance<CHECK_PRICE)return deskReject(record,'funds');
  return {accepted:true,reason:null,record:{...record,balance:record.balance-CHECK_PRICE,mercenary:{...record.mercenary,checked:[serial,...checked]}}};
 }
+// The name behind the number costs extra, and he only has it for some.
+function nameOwner(record,broker,serial,expected){
+ const no=atDesk(record,broker),gun=(record.weaponInstances?.items??[]).find(i=>i.serial===serial),named=record.mercenary?.named??[];
+ if(no)return deskReject(record,no);if(!gun||!record.mercenary?.checked?.includes(serial)||named.includes(serial)||!gunOwner(gun))return deskReject(record,'refused');if(expected!==NAME_PRICE)return deskReject(record,'stale');if(record.balance<NAME_PRICE)return deskReject(record,'funds');
+ return {accepted:true,reason:null,record:{...record,balance:record.balance-NAME_PRICE,mercenary:{...record.mercenary,named:[serial,...named]}}};
+}
 function buyPoliceFile(record,broker,expected){
  const no=atDesk(record,broker);if(no)return deskReject(record,no);if(record.mercenary?.tip===record.settled||!record.settled)return deskReject(record,'refused');if(expected!==TIP_PRICE)return deskReject(record,'stale');if(record.balance<TIP_PRICE)return deskReject(record,'funds');
  return {accepted:true,reason:null,record:{...record,balance:record.balance-TIP_PRICE,mercenary:{...record.mercenary,tip:record.settled}}};
@@ -711,11 +734,12 @@ function buyPoliceFile(record,broker,expected){
 // What is known of a gun: nothing at all until somebody has looked it up.
 export function knownRecord(record,gun){
  if(!gun||!(record?.mercenary?.checked??[]).includes(gun.serial))return null;
- const traced=(record.mercenary.traced??[]).includes(gun.serial);return {level:gunRecord(gun,traced),tale:gunTale(gun),traced};
+ const traced=(record.mercenary.traced??[]).includes(gun.serial);const owner=gunOwner(gun),named=!!owner&&(record.mercenary.named??[]).includes(gun.serial);
+ return {level:gunRecord(gun,traced),tale:gunTale(gun),traced,...(owner&&!named?{askable:true}:{}),...(named?{owner,who:ownerWords(owner,record.mercenary.framed)}:{})};
 }
 export function tradeWithBroker(storage,action,broker,id,expected,liveChoices={}){
  const record=readEconomy(storage);
- const result=action==='promise'?promiseToBroker(record,broker):action==='buy'?buyFromBroker(record,broker,id,expected):action==='check-gun'?checkGun(record,broker,id,expected):action==='police-file'?buyPoliceFile(record,broker,expected):action==='sell-find'?sellFind(record,broker,id,expected):sellToBroker(record,broker,id,expected,readDeployment(storage),liveChoices);
+ const result=action==='promise'?promiseToBroker(record,broker):action==='buy'?buyFromBroker(record,broker,id,expected):action==='check-gun'?checkGun(record,broker,id,expected):action==='name-owner'?nameOwner(record,broker,id,expected):action==='police-file'?buyPoliceFile(record,broker,expected):action==='sell-find'?sellFind(record,broker,id,expected):sellToBroker(record,broker,id,expected,readDeployment(storage),liveChoices);
  if(!result.accepted)return result;
  const next=sanitizeEconomy({...result.record,weaponDeployment:result.record.weaponInstances?pruneWeaponDeployment(record.weaponDeployment,result.record.weaponInstances):null});
  if(!next.weaponInstances)return {accepted:false,reason:'invalid-ledger',record};

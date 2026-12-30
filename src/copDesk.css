@@ -20,3 +20,5 @@
 .cop-silent blockquote{margin:0;padding:14px 18px;border-radius:4px 16px 16px 16px;background:#21404f;color:#eef6f9;font:italic 1.12rem/1.45 Georgia,serif;}
 @media(prefers-reduced-motion:no-preference){.cop-phone strong{animation:cop-ring 1.3s ease-in-out infinite;}}@keyframes cop-ring{50%{opacity:.45;}}
 @media(max-width:720px){.cop-silent{flex-direction:column;gap:20px;}}
+#broker-market .cop-desk .cop-owner{margin:4px 0 0;color:#ffcf8a;font:400 .98rem/1.2 'Depot Marker','Comic Sans MS',cursive;}
+#broker-market .cop-desk .broker-row[data-checked] button{white-space:nowrap;}

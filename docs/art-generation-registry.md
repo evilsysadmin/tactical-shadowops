@@ -179,6 +179,7 @@ Record the authored artistic brief **before** requesting generation. Record the 
 ## 2026-12-29 — Three checkpoints
 
 - Context: `art/border/raid-v1.webp`, 1344×768, blue light through the blinds of the hideout when the police stop outside. Local ComfyUI, SDXL base, seed 42; prompt "dark industrial basement hideout at night, view through dusty window blinds…".
+- Context: `art/border/scene-v1.webp`, 1344×768, a gun and casings on a wet corridor floor, for leaving a gun at the scene. Local ComfyUI, SDXL base, seed 11; prompt "low angle view of a wet concrete corridor floor at night after a shootout, one old pistol lying on the ground…". A stray object was inpainted and the lower edge faded.
 - Context: `art/border/{road,hall,desert}-v1.webp`, 1344×768, behind the patrol that stops the crew abroad.
 - Generator: local ComfyUI, `sd_xl_base_1.0.safetensors`, text-to-image, 32 steps, CFG 6.5, seeds 42, 11 and 42. Fictional people.
 - `art/border/river-v1.webp`: same settings, seed 42; the last bridge on the way home.

@@ -65,13 +65,14 @@ export function mountRackCutout(sprite,identity,seed=0){
 
 // Start the existing individual SVG first: failed, absent or slow remote art
 // never leaves a blank slot. Used by the physical rack and the stock inspection.
-// With a condition, the picture shows it.
-export function mountRackDisplayArt(sprite,identity,seed,uses=0,condition=null){
+// With a condition, the picture shows it. `face` picks which stains, for the
+// screens that want no hand-drawn marks and so pass no seed.
+export function mountRackDisplayArt(sprite,identity,seed,uses=0,condition=null,face=seed){
  if(identity.model)sprite.dataset.visibleModel=identity.model;
  mountWeaponPatina(sprite,identity.family,seed,uses);
  const cutout=Object.hasOwn(TRANSPARENT_RACK_ART,identity.model)?TRANSPARENT_RACK_ART[identity.model]:null;
  const skorpion=identity.model==='rata-9';
  const art=skorpion?'https://pub-f0be1794299649a098887e77cc80047e.r2.dev/art/nexo/v1/models/skorpion-card-right-v2.png':cutout?RACK_ART_ROOT+cutout:Object.hasOwn(RACK_DISPLAY_ART,identity.model)?RACK_DISPLAY_ART[identity.model]:null;
- if(art)mountRackCutout(sprite,{...identity,condition,art,artRatio:skorpion?1216/856:cutout?(COMFY_RACK_MODELS.has(identity.model)?1216/856:1495/1052):480/256},seed);
+ if(art)mountRackCutout(sprite,{...identity,condition,art,artRatio:skorpion?1216/856:cutout?(COMFY_RACK_MODELS.has(identity.model)?1216/856:1495/1052):480/256},face);
  if(wearTier(condition))sprite.dataset.wear=String(wearTier(condition));
 }

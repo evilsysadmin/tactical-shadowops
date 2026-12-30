@@ -50,7 +50,7 @@ export function createBrokerMarket({nexo,getWallet,getChoices,trade,onChange,ope
  function pieceArt({model,condition,serial,magazine,accessory,armor,blade,find,lot}){
   if(model){
    const identity=rackVisualIdentity(model),art=make('span','broker-weapon');art.dataset.family=identity.family;art.setAttribute('aria-hidden','true');
-   mountRackDisplayArt(art,identity,serial,0,condition);return art;
+   mountRackDisplayArt(art,identity,undefined,0,condition,serial);return art;
   }
   const url=magazine?'/art/gear/mag-'+magazineKind(magazine)+'.webp':accessory&&SUPPLY_ART[accessory]?'/art/depot/'+SUPPLY_ART[accessory]+'.webp':armor?'/art/gear/'+armor+'.webp':blade||find?'/art/gear/'+(blade??find)+'.webp':lot?'/art/depot/'+(lot.endsWith('-surplus')?'ammo-box':'ammo-can')+'.webp':null;
   if(!url)return null;const img=make('img');img.alt='';return pictureWithRetry(img,url,()=>img.remove());

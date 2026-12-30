@@ -15,9 +15,9 @@ export const SKILLS=Object.freeze([
 ].map(Object.freeze));
 export const TRAINABLE_ATTRIBUTES=Object.freeze([...SKILLS,Object.freeze({id:'strength',name:'Fuerza',effect:'Capacidad de carga y daño a golpes'}),Object.freeze({id:'speed',name:'Velocidad',effect:'Orden de actuación en combate'}),Object.freeze({id:'melee',name:'Cuerpo a cuerpo',effect:'Derribos, golpes y arma blanca'}),Object.freeze({id:'talk',name:'Labia',effect:'Salir hablando de un control'}),Object.freeze({id:'smuggle',name:'Contrabando',effect:'Pasar hierro por la frontera sin que lo vean'}),Object.freeze({id:'gunsmith',name:'Armero',effect:'Reparar armas en vuestro banco'})]);
 export const gunsmithFromCareer=entry=>Math.min(SKILL_CAP,SKILL_BASE+(attributeTraining(entry).bonuses.gunsmith??0)+traitChange(entry,'gunsmith'));
-// Close quarters: some people had it before signing; the rest learn a point every three takedowns.
+// Close quarters: some people had it before signing; takedowns used to teach the rest, and that stays.
 const MELEE_APTITUDES=Object.freeze({Echo:6,'merc-brick':10,'merc-sable':4});
-export const meleeFromCareer=(entry,operative)=>Math.min(SKILL_CAP,SKILL_BASE+(MELEE_APTITUDES[serviceIdentity(operative)]??0)+Math.floor((Number.isSafeInteger(entry?.takedowns)&&entry.takedowns>0?entry.takedowns:0)/3)+(attributeTraining(entry).bonuses.melee??0)+traitChange(entry,'melee'));
+export const meleeFromCareer=(entry,operative)=>Math.min(SKILL_CAP,SKILL_BASE+(MELEE_APTITUDES[serviceIdentity(operative)]??0)+Math.floor(learned(entry,'takedowns')/3)+(attributeTraining(entry).bonuses.melee??0)+traitChange(entry,'melee'));
 const natural=(id,gifts)=>(entry,operative)=>Math.min(SKILL_CAP,SKILL_BASE+(gifts[serviceIdentity(operative)]??0)+(attributeTraining(entry).bonuses[id]??0)+traitChange(entry,id));
 export const talkFromCareer=natural('talk',Object.freeze({Vega:6,'merc-marea':8,'merc-lumen':6}));
 export const smuggleFromCareer=natural('smuggle',Object.freeze({Echo:6,'merc-bruma':8,'merc-lince':4}));
@@ -58,11 +58,40 @@ export const maxHealth=skills=>100+Math.floor(value(skills?.resistance)-SKILL_BA
 // Technical interactions (doors now; terminals, alarms and sensors later) run 30% faster at 80 Inteligencia.
 export const techFactor=skills=>1+(value(skills?.intelligence)-SKILL_BASE)/100;
 
-// Learn by doing: skills derive from lifetime service totals, so stored data
-// stays a plain record and growth is reproducible on any backend.
+// What practice taught while it still did, from lifetime service totals.
 export const GROWTH={resistance:{per:20},marksmanship:{per:6},stealth:{per:2},medicine:{per:15},intelligence:{per:3}};
+// Skills used to grow by themselves with what was done. Now only experience
+// buys them; what each one had learned by then stays. Everything done since is
+// set apart (`untaught`), so the service record still counts it.
+const PRACTICE=['damageTaken','successes','shots','neutralizations','clean','takedowns','healing','doors','hacks'];
+const amount=(t,k)=>Number.isSafeInteger(t?.[k])&&t[k]>0?t[k]:0;
+export function cleanUntaught(entry){
+ return Object.fromEntries(PRACTICE.map(k=>[k,Math.min(amount(entry,k),amount(entry?.untaught,k))]).filter(([,n])=>n>0));
+}
+export function addUntaught(before,after){
+ const old=cleanUntaught(before),out={};
+ for(const k of PRACTICE){const n=(old[k]??0)+Math.max(0,amount(after,k)-amount(before,k));if(n>0)out[k]=n;}
+ return out;
+}
+// What somebody has been doing lately sinks in twice as fast, until their next
+// job. A job too easy to give experience is no practice.
+export const cleanPractised=list=>Array.isArray(list)?TRAINABLE_ATTRIBUTES.map(a=>a.id).filter(id=>list.includes(id)):[];
+export function practisedOn(operative,report,share=1){
+ if(!(share>0))return [];
+ const r=operative?.record,n=k=>amount(r,k),on=[];
+ if(n('damageTaken'))on.push('resistance');
+ if(n('shots'))on.push('marksmanship');
+ if(n('takedowns')||report?.success&&report.clean)on.push('stealth');
+ if(n('healing')||n('revives'))on.push('medicine');
+ if(n('hacks')||n('doors')>=3)on.push('intelligence');
+ if(n('takedowns'))on.push('melee');
+ if(Number.isInteger(operative?.carrying)||Number.isInteger(operative?.dragging))on.push('strength');
+ if(report?.success&&!report.clean&&!n('damageTaken')&&operative?.hp>0)on.push('speed');
+ return cleanPractised(on);
+}
+const learned=(totals,k)=>Math.max(0,amount(totals,k)-amount(totals?.untaught,k));
 function points(totals){
- const t=totals||{};const n=k=>Number.isSafeInteger(t[k])&&t[k]>0?t[k]:0;
+ const n=k=>learned(totals,k);
  return {resistance:n('damageTaken')+5*n('successes'),marksmanship:n('shots')+3*n('neutralizations'),stealth:4*n('clean')+n('successes')+2*n('takedowns'),medicine:n('healing'),intelligence:n('doors')+3*n('hacks')};
 }
 // Paid attribute bonuses extend practice without consuming historical XP.
@@ -75,30 +104,22 @@ export function attributeTraining(entry){
   bonuses[id]=n;
  }
  const points=Object.values(bonuses).reduce((a,b)=>a+b,0);
- if(raw.spent<points*15||raw.spent>points*40)return empty;
+ if(raw.spent<Math.ceil(points/2)*15||raw.spent>points*40)return empty;
  return {spent:raw.spent,bonuses};
 }
 export function attributeUpgradeQuote(entry,id,operative){
  if(!TRAINABLE_ATTRIBUTES.some(s=>s.id===id))return {ok:false,reason:'unknown',cost:0};
  const value=id==='strength'?strengthFromCareer(entry):id==='speed'?speedFromCareer(entry,operative):id==='melee'?meleeFromCareer(entry,operative):id==='gunsmith'?gunsmithFromCareer(entry):id==='talk'?talkFromCareer(entry,operative):id==='smuggle'?smuggleFromCareer(entry,operative):skillsFromTotals(entry,operative)[id],training=attributeTraining(entry);
  const cost=value<60?15:value<75?25:40;
- if(value>=SKILL_CAP)return {ok:false,reason:'cap',cost:0,value};
+ if(value>=SKILL_CAP)return {ok:false,reason:'cap',cost:0,value,gain:0};
+ const fresh=cleanPractised(entry?.practised).includes(id),gain=Math.min(fresh?2:1,SKILL_CAP-value);
  const ok=Number.isSafeInteger(entry?.xp)&&entry.xp-training.spent>=cost;
- return {ok,reason:ok?null:'funds',cost,value};
+ return {ok,reason:ok?null:'funds',cost,value,gain,...(fresh?{fresh}:{})};
 }
 export function skillsFromTotals(totals,operative){
  const p=points(totals),out={},bonuses=attributeTraining(totals).bonuses,baseline=baseSkills(operative);
  for(const {id} of SKILLS)out[id]=Math.min(SKILL_CAP,baseline[id]+Math.floor(p[id]/GROWTH[id].per)+(bonuses[id]??0)+traitChange(totals,id));
  return out;
-}
-
-// Progress within the next skill point uses the very same growth totals.
-export function skillTrainingProgress(totals,operative){
- const p=points(totals),levels=skillsFromTotals(totals,operative);
- return Object.fromEntries(SKILLS.map(({id})=>{
-  const required=GROWTH[id].per,maxed=levels[id]>=SKILL_CAP;
-  return [id,{earned:maxed?required:p[id]%required,required,next:maxed?null:levels[id]+1,maxed}];
- }));
 }
 
 // A descriptive specialization follows the operative's actual training.

@@ -60,9 +60,9 @@ test('veteran skills change preview and commit identically, recruits match basel
  assert.equal(vet.state.agents[0].record.damageDealt,50);
  const medic=setup({Vega:{healing:450}});medic.state.agents[0].hp=40;assert.equal(medic.previewMedkit(0).healing,30+Math.floor((Math.min(SKILL_CAP,80)-50)/5));
 });
-test('mission gains report improved skills',()=>{
+test('a mission teaches nothing by itself; it says what was practised',()=>{
  const g=won(),{gains}=applyMission({Vega:{successes:0,clean:0}},g.state,missionReport(g.state));
- assert.deepEqual(gains[0].improved.map(s=>s.id),['stealth']);assert.equal(gains[0].skills.stealth,52);
+ assert.deepEqual(gains[0].practised,['Sigilo']);assert.equal(gains[0].skills.stealth,50);
 });
 import {maxHealth,techFactor} from '../src/skills.js';
 test('Resistencia raises max health and Medicina heals up to it; report stays normalized',()=>{
@@ -134,7 +134,7 @@ test('trained stealth makes takedown noise smaller without altering the recruit 
  }
 });
 
-test('real takedowns train only the operative performing them and survive career storage',()=>{
+test('real takedowns are practice for only the operative performing them and survive career storage',()=>{
  const s=makeSim(MAP,{mode:'turns'}),a=s.state.agents[0],g=s.state.guards[0];
  Object.assign(a,{x:2.5,y:1.5});
  Object.assign(g,{x:3.5,y:1.5,angle:0,mode:'patrol',engaged:false});
@@ -144,11 +144,11 @@ test('real takedowns train only the operative performing them and survive career
  s.state.phase='failed';
  const {career,gains}=applyMission({},s.state,missionReport(s.state));
  assert.equal(career.Vega.takedowns,1);assert.equal(career.Echo.takedowns,0);
- assert.equal(gains[0].skills.stealth,51);assert.equal(gains[1].skills.stealth,50);
- assert.ok(gains[0].improved.some(x=>x.id==='stealth'));
+ assert.equal(gains[0].skills.stealth,50);assert.deepEqual(gains[1].practised.includes('Cuerpo a cuerpo'),false);
+ assert.ok(gains[0].practised.includes('Sigilo')&&gains[0].practised.includes('Cuerpo a cuerpo'));
  const st=memory();assert.ok(writeCareer(st,career));
  const next=makeSim(MAP,{mode:'turns'});applyCareer(next,readCareer(st));
- assert.equal(next.state.agents[0].skills.stealth,51);
+ assert.equal(next.state.agents[0].skills.stealth,50);assert.ok(readCareer(st).Vega.practised.includes('stealth'));
  assert.equal(next.state.agents[1].skills.stealth,50);
 });
 test('legacy careers keep their previous skill level and never infer historic takedowns',()=>{

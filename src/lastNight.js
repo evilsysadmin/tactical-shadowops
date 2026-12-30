@@ -39,6 +39,32 @@ export function readEditions(store,settled){
  const list=filed(store).filter(v=>v.run<=settled);
  return last&&!list.some(v=>v.run===last.run)?[last,...list].map(dated):list.map(dated);
 }
+// One paper a day in each town: several jobs before the presses roll share it.
+// A loud one takes the front page, because it sells; otherwise they go in the
+// order they happened. `cityOf` says where each one was. Newest day first.
+export const MOST_INSIDE=3;
+export const loudness=n=>whole(n?.dead)*8+(n?.police===true?12:0)+(n?.alarm===true?4:0)+Math.min(20,whole(n?.shots))+whole(n?.down)*2;
+const LOUD=12;
+export function dailyEditions(nights,cityOf=()=>''){
+ const days=[];
+ for(const night of nights){
+  const city=cityOf(night),same=DAY.test(night?.at??'')?days.find(d=>d.city===city&&d.at===night.at):null;
+  if(same)same.nights.push(night);else days.push({city,at:night.at,nights:[night]});
+ }
+ return days.map(({city,nights})=>{
+  const order=[...nights].sort((a,b)=>a.run-b.run),top=order.reduce((a,b)=>loudness(b)>=loudness(a)?b:a),front=loudness(top)>=LOUD?top:order[0];
+  return {city,front,inside:order.filter(n=>n!==front)};
+ });
+}
+export function pressEdition({front,inside=[]},jobOf=()=>null){
+ const story=pressStory(front,jobOf(front));if(!story||!inside.length)return story;
+ // An arrest or a loose print is news whatever else happened that day.
+ const special=n=>n.blamed||ferranPrint(jobOf(n),n),told=special(front)?null:inside.find(special);
+ // The number is the first one's, so it does not change during the day.
+ return {...story,...(told?{note:pressStory(told,jobOf(told)).note}:{}),number:8120+Math.min(front.run,...inside.map(n=>n.run)),
+  inside:inside.slice(0,MOST_INSIDE).map(n=>{const s=pressStory(n,jobOf(n));return {headline:s.headline===story.headline?start(place(n.scenario))+', también anoche':s.headline,lead:s.lead.replace(/\banoche\b/,'esa misma noche')};}),
+  more:Math.max(0,inside.length-MOST_INSIDE)};
+}
 // The paper is thrown away once read; what the street saw is not.
 export function foldPaper(store,settled){const night=readLastNight(store,settled);return night?keepLastNight(store,{...night,read:true}):false;}
 export function pressStory(night,job=null){

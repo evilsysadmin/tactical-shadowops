@@ -1,6 +1,8 @@
 // Curated newest-first journal. Add a stable ID for each player-facing PR.
 // Reuse the ID only for the same change; never copy raw commit messages.
 export const PLAYER_RELEASE_JOURNAL=Object.freeze([
+ {id:'practice-doubles',kind:'improvement',text:'Las aptitudes solo suben con XP. Lo que habéis practicado en el último encargo lleva un + y sube el doble.'},
+ {id:'one-paper-a-day',kind:'improvement',text:'Varios golpes el mismo día salen en el mismo periódico. El más sonado, en portada.'},
  {id:'they-go-round',kind:'new',text:'Quien viene sin pistola ya no corre hacia la vuestra: os rodea, espera en la esquina y os busca la espalda.'},
  {id:'gangs-without-guns',kind:'improvement',text:'Los pandilleros vienen con navajas, bates, puños americanos o cuchillos que lanzan. La pipa la lleva el jefe.'},
  {id:'iron-with-past',kind:'improvement',text:'Casi todos los hierros viejos arrastran un pasado, y hay muchas más historias. Encontrar uno limpio es rarísimo.'},
@@ -11,6 +13,4 @@ export const PLAYER_RELEASE_JOURNAL=Object.freeze([
  {id:'aim-on-field',kind:'improvement',text:'El disparo localizado se elige sobre el propio rival, en el mapa: apunta a una parte del cuerpo y dispara, sin otra ventana.'},
  {id:'encores',kind:'new',text:'Los clientes se acuerdan de vuestra última noche: si los sorprendéis, tienen otro encargo del mismo estilo.'},
  {id:'old-hands',kind:'new',text:'Los rivales con experiencia piden refuerzos a gritos y, si van heridos, se retiran y os esperan a la vuelta.'},
- {id:'cold-steel',kind:'new',text:'No todos los rivales llevan pistola: muchos matones y moteros van con navaja, bate, tubería o cadena, y tienen que llegar hasta vosotros.'},
- {id:'framing',kind:'new',text:'Quiroga os vende de quién era un arma con historia. Usadla, armad ruido y dejadla allí: si cuela, la policía se lo carga todo a su dueño.'},
 ]);

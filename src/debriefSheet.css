@@ -70,7 +70,7 @@
  #report #report-salvage-items:not([hidden]){grid-template-columns:repeat(3,minmax(0,1fr));gap:7px 9px;margin:2px 0 6px;}
  #report #report-salvage-items li{grid-template-columns:56px minmax(0,1fr) auto;gap:6px;padding:4px 6px;}
  #report #report-salvage-items .weapon-family-art{width:56px;max-width:56px;}#report #report-salvage-items .weapon-art-viewport,#report #report-salvage-items .salvage-unillustrated{width:56px;height:40px;}
- #report #report-salvage-items li strong{font-size:.76rem;line-height:1.2;}#report #report-salvage-items .salvage-quantity[data-one=true]{display:none;}
+ #report #report-salvage-items li strong{font-size:.76rem;line-height:1.2;}#report #report-salvage-items .salvage-quantity[data-one=true]{width:0;padding:0;border:0;overflow:hidden;}
 }
 /* The back of the sheet: a folded corner turns it, the night is told in pen.
    The ledger stays in the page for the record, out of sight. */
@@ -78,7 +78,7 @@
 #report .report-night ul{list-style:none;margin:0;padding:0;}
 #report .report-night li{border:0!important;background:none!important;}#report .report-night-story li{padding:4px 0;color:#2f3553!important;font:400 1.6rem/1.35 'Depot Marker','Comic Sans MS',cursive;}
 #report .report-night-crew{display:grid;gap:14px;}#report .report-night-crew li{display:flex;gap:14px;align-items:center;}
-#report .report-night-crew .report-portrait{flex:none;width:72px;transform:rotate(-2deg);}#report .report-night-crew li+li .report-portrait{transform:rotate(1.6deg);}
+#report .report-night-crew .report-night-photo{flex:none;display:block;width:72px;border:4px solid #f6f0dd;box-shadow:0 3px 9px #0006;transform:rotate(-2deg);}#report .report-night-crew li+li .report-night-photo{transform:rotate(1.6deg);}
 #report .report-night-crew strong{color:#231b0f;font:400 1.2rem/1.1 'Depot Stencil',Impact,sans-serif;}
 #report .report-night-crew p{margin:2px 0 0;color:#2f3553!important;font:400 1.05rem/1.3 'Depot Marker','Comic Sans MS',cursive;}
 #report #report-career li{background:none;border:0;border-bottom:1px dotted #6b5a3888;padding:4px 0;}
@@ -109,3 +109,4 @@
  #report .report-contract-transmission,#report .report-body p[data-event],#report #report-advice{margin:3px 0 0;}
  #report .report-night-story li{font-size:1.4rem;}
 }
+#report .report-night-photo canvas{display:block;width:100%;height:auto;}

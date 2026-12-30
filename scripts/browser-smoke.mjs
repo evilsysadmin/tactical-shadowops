@@ -2183,8 +2183,10 @@ try{
   assert.equal(recovered.career['op-vega-2'].missions,2);assert.equal(recovered.career.Vega.xp,900);assert.equal(recovered.pending,null);assert.equal(recovered.save,null);
   await openFreeOperations(stockPage);await stockPage.locator('#open-briefing').click();await prepare(stockPage);await stockPage.locator('#briefing-0').click();await stockPage.locator('#dossier-tab-stats').click();
   assert.equal(await stockPage.locator('#dossier-rank').textContent(),'Recluta');
-  await stockPage.getByRole('button',{name:'Cerrar ficha'}).click();await prepare(stockPage);await stockPage.locator('#deploy-squad').click();
-  // This crew lost its rounds with the last squad: leaving unarmed is a deliberate choice.
+  await stockPage.getByRole('button',{name:'Cerrar ficha'}).click();
+  // One round left for two: somebody goes out empty, and that is a deliberate choice.
+  await stockPage.evaluate(()=>{const key='tactical-shadowops:economy:v1',wallet=JSON.parse(localStorage.getItem(key));wallet.ammoStock={'25acp-standard':1};localStorage.setItem(key,JSON.stringify(wallet));});
+  await prepare(stockPage);await stockPage.locator('#deploy-squad').click();
   assert.match(await stockPage.locator('#unarmed-dialog').textContent(),/sin una sola bala/);assert.equal(await stockPage.evaluate(()=>localStorage.getItem('tactical-shadowops.mission.v1')),null);await stockPage.locator('[data-unarmed="deploy"]').click();
   await stockPage.waitForFunction(()=>!!localStorage.getItem('tactical-shadowops.mission.v1'));
   await stockPage.evaluate(()=>localStorage.setItem('tactical-shadowops:withdrawal-pending:v1','{broken'));

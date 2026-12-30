@@ -1,6 +1,7 @@
 // Curated newest-first journal. Add a stable ID for each player-facing PR.
 // Reuse the ID only for the same change; never copy raw commit messages.
 export const PLAYER_RELEASE_JOURNAL=Object.freeze([
+ {id:'linked-cases',kind:'new',text:'Muchos golpes en la misma ciudad llaman la atención. Y si la liáis en dos ciudades de un mismo país, la policía ata cabos.'},
  {id:'practice-doubles',kind:'improvement',text:'Las aptitudes solo suben con XP. Lo que habéis practicado en el último encargo lleva un + y sube el doble.'},
  {id:'one-paper-a-day',kind:'improvement',text:'Varios golpes el mismo día salen en el mismo periódico. El más sonado, en portada.'},
  {id:'they-go-round',kind:'new',text:'Quien viene sin pistola ya no corre hacia la vuestra: os rodea, espera en la esquina y os busca la espalda.'},
@@ -12,5 +13,4 @@ export const PLAYER_RELEASE_JOURNAL=Object.freeze([
  {id:'someone-new',kind:'new',text:'Un cliente nuevo os llama desde una cabina. Se llama Ferran, paga justo y habla poco.'},
  {id:'aim-on-field',kind:'improvement',text:'El disparo localizado se elige sobre el propio rival, en el mapa: apunta a una parte del cuerpo y dispara, sin otra ventana.'},
  {id:'encores',kind:'new',text:'Los clientes se acuerdan de vuestra última noche: si los sorprendéis, tienen otro encargo del mismo estilo.'},
- {id:'old-hands',kind:'new',text:'Los rivales con experiencia piden refuerzos a gritos y, si van heridos, se retiran y os esperan a la vuelta.'},
 ]);

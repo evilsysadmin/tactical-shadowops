@@ -36,7 +36,7 @@ function tradePlan(wallet,group,id,action,choices,serial){
  const owned=Object.hasOwn(units[group],id)?units[group][id]:0;
  const assigned=reserved(group,id,choices),vendor=vendorQuantity(wallet,group,id);
  const special=group==='weapons'&&Array.isArray(wallet?.weaponInstances?.items)?wallet.weaponInstances.items.filter(i=>i?.model===id&&i.edition).length:0;
- // Street hierro has no shop price but NEXO still buys it back as scrap.
+ // Street hierro has no shop price but Joaquim still buys it back as scrap.
  const reason=price===null&&(action==='buy'||baseRefund===null)?'unknown':starter&&action==='buy'?'starter':
   !Number.isSafeInteger(balance)||balance<0?'invalid-balance':
   action==='buy'?(!vendorAccess(wallet,group,id)?'reputation':vendor===0?'sold-out':owned===Number.MAX_SAFE_INTEGER?'stock':balance<price?'funds':null):

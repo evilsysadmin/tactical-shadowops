@@ -21,7 +21,7 @@ test('a ghost extraction needs no found bodies and no general alarm, and scores 
 test('debrief title distinguishes actual general alarm from other compromised extractions',()=>{
  const ghost=missionReport(state),contact=missionReport({...state,compromised:true}),alarm=missionReport({...state,compromised:true,lockdownEvents:1}),found=missionReport({...state,bodiesFound:1});
  assert.equal(missionReportTitle(ghost),'Extracción fantasma');
- assert.equal(missionReportTitle(contact),'Extracción comprometida');
+ assert.equal(missionReportTitle(contact),'Hecho, pero os vieron');assert.equal(missionReportTitle({...contact,shots:3}),'Hecho, con ruido');
  assert.equal(missionReportTitle(alarm),'Extracción bajo alarma');
  assert.equal(missionReportTitle(found),'Extracción limpia');
  assert.equal(missionReportTitle(missionReport({...state,phase:'failed'})),'Operación fallida');
@@ -37,14 +37,14 @@ test('debrief summary separates contract closure from a successful extraction',(
 });
 test('contract refusal takes precedence over generic extraction advice',()=>{
  const win=missionReport({...state,compromised:true});
- assert.match(missionReportAdvice(win,{contracted:true,contractSuccess:false}),/liquidación.*Terminar contrato/);
- assert.match(missionReportAdvice(win,{contracted:true,contractSuccess:true}),/exposición/);
- assert.match(missionReportAdvice(win,{contracted:true}),/exposición/);
+ assert.match(missionReportAdvice(win,{contracted:true,contractSuccess:false}),/Faltó una condición/);
+ assert.match(missionReportAdvice(win,{contracted:true,contractSuccess:true}),/Os vieron/);
+ assert.match(missionReportAdvice(win,{contracted:true}),/Os vieron/);
 });
 test('debrief names a missed extraction deadline without changing the result',()=>{
  const expired=missionReport({...state,phase:'failed',extractionExpired:true});
  assert.equal(missionReportSummary(expired,false),'Se agotó el plazo de extracción');
- assert.match(missionReportAdvice(expired),/ruta de regreso/);
+ assert.match(missionReportAdvice(expired),/se cerró antes de llegar/);
  assert.equal(expired.score,0);
  assert.equal(expired.rank,'—');
  assert.match(missionReportSummary({...expired,aborted:true}),/Retirada registrada/);
@@ -53,33 +53,33 @@ test('debrief names a missed extraction deadline without changing the result',()
 test('rescue loss is visible in the debrief summary without changing the outcome',()=>{
  const loss={...state,phase:'failed',rescueOnly:true,rescue:{hp:0,released:true}};
  const report=missionReport(loss);
- assert.equal(missionReportSummary(report,false),'El informante falleció · Rescate fallido');
+ assert.equal(missionReportSummary(report,false),'No salió con vida · Rescate fallido');
  assert.equal(report.score,0);
  assert.equal(report.rank,'—');
- assert.match(missionReportAdvice(report,{contracted:true}),/liquidación/);
+ assert.match(missionReportAdvice(report,{contracted:true}),/no paga/);
  assert.doesNotMatch(missionReportAdvice(report,{contracted:true}),/desplegar/);
  assert.equal(missionReportSummary(missionReport({...loss,rescue:{hp:25,released:true}})),'Objetivo no asegurado');
  assert.equal(missionReportSummary(missionReport({...loss,rescueOnly:false})),'Objetivo no asegurado');
 });
 test('debrief advice prioritizes measured alarm, discovered bodies, damage and optional intel',()=>{
  const advice=changes=>missionReportAdvice(missionReport({...state,...changes}));
- assert.match(advice({compromised:true,lockdownEvents:1,bodiesFound:1}),/paneles/);
+ assert.match(advice({compromised:true,lockdownEvents:1,bodiesFound:1}),/alarma general/);
  assert.match(advice({bodiesFound:1}),/cuerpos/);
  const healthAdvice=advice({agents:[{hp:70},{hp:100}]});
- assert.match(healthAdvice,/no volvió con toda su salud.*heridas.*botiquines/);
+ assert.match(healthAdvice,/no volvió con toda su salud/);
  assert.doesNotMatch(healthAdvice,/perdió salud|cobertura/);
  assert.match(advice({intel:{collected:false}}),/inteligencia secundaria/);
- assert.match(advice({}),/sin alarma/);
- assert.match(advice({compromised:true}),/exposición/);
- assert.match(advice({playerShots:1}),/Los disparos impidieron una extracción limpia/);
- assert.match(advice({playerShots:1,lockdownEvents:1}),/paneles/);
- assert.match(advice({phase:'failed'}),/objetivos/);
- assert.doesNotMatch(advice({compromised:true}),/alarma general se activó/);
+ assert.match(advice({}),/Sin alarma/);
+ assert.match(advice({compromised:true}),/Os vieron/);
+ assert.match(advice({playerShots:1}),/Hubo disparos/);
+ assert.match(advice({playerShots:1,lockdownEvents:1}),/alarma general/);
+ assert.match(advice({phase:'failed'}),/se quedó allí/);
+ assert.doesNotMatch(advice({compromised:true}),/alarma general/);
 });
 
-test('missed intel does not suggest another attempt for a one-off contract',()=>{
+test('missed intel is stated without suggesting another attempt',()=>{
  const report=missionReport({...state,intel:{collected:false}});
- assert.match(missionReportAdvice(report),/Puedes intentar recuperarla/);
+ assert.match(missionReportAdvice(report),/se quedó allí/);
  assert.equal(missionReportAdvice(report,{contracted:true}),'No se recuperó la inteligencia secundaria en este contrato.');
 });
 
@@ -123,7 +123,8 @@ test('debrief distinguishes a downed operative at extraction from a permanent ca
  assert.deepEqual(reportOperativeCondition(downed,true),{percent:0,condition:'wounded',label:'Abatido · Extraído'});
  assert.deepEqual(reportOperativeCondition(downed,false),{percent:0,condition:'wounded',label:'Abatido · Sin extraer'});
  assert.deepEqual(reportOperativeCondition(downed,false,{aborted:true}),{percent:0,condition:'wounded',label:'Abatido · Retirada aceptada'});
- assert.deepEqual(reportOperativeCondition({...downed,downed:false},false),{percent:0,condition:'lost',label:'Fallecido en misión'});
+ assert.deepEqual(reportOperativeCondition({...downed,downed:false},false),{percent:0,condition:'lost',label:'No volvió'});
+ assert.equal(reportOperativeCondition({...downed,downed:false},false,{mortal:false}).label,'Muy grave · Enfermería');
  assert.deepEqual(reportOperativeCondition({hp:0,maxHp:110},false),{percent:0,condition:'lost',label:'Fuera de combate'});
  assert.deepEqual(reportOperativeCondition({hp:55,maxHp:110},true),{percent:50,condition:'wounded',label:'Herido'});
  assert.deepEqual(reportOperativeCondition({hp:110,maxHp:110},true),{percent:100,condition:'ready',label:'Operativo'});
@@ -146,4 +147,9 @@ test('the extraction ledger reports contact and shots independently without chan
  assert.equal(detail({compromised:true,playerShots:2}),'No concedida: contacto hostil confirmado y 2 disparos.');
  assert.equal(detail({compromised:true}),'No concedida: contacto hostil confirmado.');
  assert.equal(detail({playerShots:1}),'No concedida: 1 disparo.');
+});
+
+test('the report never tells the player what to do next time',()=>{
+ for(const changes of [{},{compromised:true},{playerShots:1},{bodiesFound:1},{lockdownEvents:1},{phase:'failed'},{intel:{collected:false}},{agents:[{hp:70},{hp:100}]}])
+  assert.doesNotMatch(missionReportAdvice(missionReport({...state,...changes})),/intenta|prueba|revisa|evita|consulta|próxima/i);
 });

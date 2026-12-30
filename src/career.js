@@ -1,8 +1,10 @@
+import {lessonShare} from './lessons.js';
 import {operativeCallsign} from './campaignIdentity.js';
 import {normalizeCompanions,recordSharedOperation} from './companionHistory.js';
 import {serviceIdentity} from './operativeIdentity.js';
 import {canonicalDifficulty,difficultyModifiers,modifierLabel} from './difficultyModifiers.js';
-import {SKILLS,skillsFromTotals,maxHealth,strengthFromCareer,speedFromCareer,meleeFromCareer,attributeTraining,attributeUpgradeQuote} from './skills.js';
+import {TRAINABLE_ATTRIBUTES,skillsFromTotals,maxHealth,strengthFromCareer,speedFromCareer,meleeFromCareer,talkFromCareer,smuggleFromCareer,attributeTraining,attributeUpgradeQuote,addUntaught,cleanUntaught,cleanPractised,practisedOn} from './skills.js';
+import {traitById,validTraitChoice} from './traits.js';
 import {perksForRank,apMaxFor,perkById} from './perks.js';
 // Persistent operative service records. Experience is earned only from
 // committed mission outcomes (missionReport + per-operative record); it is a
@@ -68,7 +70,7 @@ export function rankFor(xp){
 
 // Itemized experience for one operative. Only rewards outcomes that actually
 // happened: failed operations still credit deployment and real neutralizations.
-export function missionExperience(state,index,report){
+export function missionExperience(state,index,report,rankIndex=0){
  const a=state.agents[index];if(!a||!report)return null;
  const items=[['deployment',XP.deployment]];
  if(report.success&&a.hp>0)items.push(['success',XP.success]);
@@ -78,7 +80,9 @@ export function missionExperience(state,index,report){
  const hacks=a.record?.hacks||0;if(hacks>0)items.push(['hack',XP.hack*hacks]);
  if(report.success&&state.carrier===index)items.push(['carrier',XP.carrier]);
  if(report.intelSecured)items.push(['intel',XP.intel]);
- return {items,total:items.reduce((s,[,v])=>s+v,0)};
+ const share=lessonShare(rankIndex,state.guards),full=items.reduce((s,[,v])=>s+v,0),total=Math.floor(full*share);
+ if(total<full)items.push(['routine',total-full]);
+ return {items,total,share};
 }
 
 function sanitize(entry){
@@ -93,6 +97,9 @@ function sanitize(entry){
  out.withdrawalCasualties=Math.min(out.withdrawals,Math.max(out.withdrawalCasualties,withdrawals.filter(e=>e.casualty===true).length));
  out.difficultyRecords=cleanDifficultyRecords(entry?.difficultyRecords);
  const companions=normalizeCompanions(entry?.companions);if(companions.length)out.companions=companions;
+ const untaught=cleanUntaught({...out,untaught:entry?.untaught});if(Object.keys(untaught).length)out.untaught=untaught;
+ for(const k of ['practised','practising']){const list=cleanPractised(entry?.[k]);if(list.length)out[k]=list;}
+ if(traitById(entry?.trait))out.trait=entry.trait;
  const training=attributeTraining({...entry,xp:out.xp});if(training.spent)out.attributeTraining=training;
  return out;
 }
@@ -118,7 +125,7 @@ export function applyMission(career,state,report,operation){
  if(identities.some(id=>!id)||new Set(identities).size!==identities.length)return {career,gains:[]};
  const next={...career},gains=[];
  state.agents.forEach((a,i)=>{
-  const id=identities[i],before=operativeCareer(career,id),xp=missionExperience(state,i,report),r=a.record||{};
+  const id=identities[i],before=operativeCareer(career,id),xp=missionExperience(state,i,report,rankFor(before.xp).index),r=a.record||{};
   const after={...before,missions:before.missions+1,successes:before.successes+(report.success?1:0),clean:before.clean+(report.success&&report.clean?1:0),ghostExtractions:before.ghostExtractions+(report.success&&report.ghost===true?1:0),xp:before.xp+xp.total};
   if(!report.success&&report.aborted===true){after.withdrawals++;if(a.hp<=0)after.withdrawalCasualties++;}
   const difficulty=knownDifficulty(state.difficulty);
@@ -126,6 +133,9 @@ export function applyMission(career,state,report,operation){
   after.standingStreak=report.success&&a.hp>0&&!a.downed?before.standingStreak+1:0;
   after.bestStandingStreak=Math.max(before.bestStandingStreak,after.standingStreak);
   for(const k of ['shots','damageDealt','damageTaken','neutralizations','healing','doors','hacks','takedowns','revives'])after[k]=before[k]+(Number.isSafeInteger(r[k])&&r[k]>0?r[k]:0);
+  const untaught=addUntaught(before,after);if(Object.keys(untaught).length)after.untaught=untaught;
+  // Last job's marks go; what they did on the way to this one still counts.
+  const practised=cleanPractised([...practisedOn(a,report,xp.share),...(before.practising??[])]);delete after.practising;delete after.practised;if(practised.length)after.practised=practised;
   // Count the actual objective carrier on successful extraction, not the whole squad.
   if(report.success&&state.carrier===i)after.objectiveExtractions++;
   // Credit a carried extraction only at successful mission end, never for repeated pickup/drop.
@@ -134,15 +144,14 @@ export function applyMission(career,state,report,operation){
   const companions=recordSharedOperation(before.companions,state,report,i);
   if(companions.length)after.companions=companions;
   next[id]=after;
-  const from=rankFor(before.xp),to=rankFor(after.xp),oldSkills=skillsFromTotals(before,id),newSkills=skillsFromTotals(after,id);
-  const improved=SKILLS.filter(({id})=>newSkills[id]>oldSkills[id]).map(({id,name})=>({id,name,from:oldSkills[id],to:newSkills[id]}));
+  const from=rankFor(before.xp),to=rankFor(after.xp),newSkills=skillsFromTotals(after,id);
   const unlocked=perksForRank(to.index).filter(id=>!perksForRank(from.index).includes(id)).map(id=>perkById(id).name);
   const previous=new Set(serviceDecorations(before).map(d=>d.id));
   const decorations=serviceDecorations(after).filter(d=>!previous.has(d.id));
   if(typeof operation==='string'&&operation.trim()){
    after.journal=cleanJournal([{operation,mode:state.mode,mission:after.missions,success:report.success,clean:report.clean,xp:xp.total,rank:to.name,promoted:to.index>from.index,decorations:decorations.map(d=>d.id),standingExtraction:report.success&&a.hp>0&&!a.downed,difficulty,...(!report.success&&report.aborted===true?{aborted:true,casualty:a.hp<=0}:{})},...before.journal]);
   }
-  gains.push({name:operativeCallsign(a),xp:xp.total,items:xp.items,total:after.xp,rank:to.name,promoted:to.index>from.index,skills:newSkills,improved,unlocked,decorations});
+  gains.push({name:operativeCallsign(a),xp:xp.total,share:xp.share,items:xp.items,total:after.xp,rank:to.name,promoted:to.index>from.index,skills:newSkills,practised:TRAINABLE_ATTRIBUTES.filter(s=>practised.includes(s.id)).map(s=>s.name),unlocked,decorations});
  });
  return {career:next,gains};
 }
@@ -157,9 +166,16 @@ export function readCareer(storage){
 export function writeCareer(storage,career){
  try{storage.setItem(CAREER_KEY,JSON.stringify({version:1,operatives:career}));return true;}catch{return false;}
 }
+// Only two people with nothing behind them can still say who they were.
+export function startWithTraits(storage,choice){
+ const career=readCareer(storage);
+ if(!validTraitChoice(choice)||Object.keys(choice).some(id=>career[id]&&(operativeCareer(career,id).missions||career[id].trait)))return {accepted:false,career};
+ const next={...career};for(const [id,trait] of Object.entries(choice))next[id]={...(career[id]??emptyCareer()),trait};
+ return writeCareer(storage,next)?{accepted:true,career:next}:{accepted:false,career};
+}
 export function operativeCareer(career,operative){const id=serviceIdentity(operative);return sanitize(id&&career&&Object.hasOwn(career,id)?career[id]:null);}
 // Apply lifetime skills to a freshly created mission (before any action).
-export function applyCareer(sim,career){for(const a of sim.state.agents){const service=operativeCareer(career,a);a.skills=skillsFromTotals(service,a);a.strength=strengthFromCareer(service);a.speed=speedFromCareer(service,a);a.melee=meleeFromCareer(service,a);a.maxHp=maxHealth(a.skills);a.hp=a.maxHp;a.perks=perksForRank(rankFor(service.xp).index);a.apMax=apMaxFor(a);if(sim.state.mode==='turns')a.ap=a.apMax;}}
+export function applyCareer(sim,career){for(const a of sim.state.agents){const service=operativeCareer(career,a);a.skills=skillsFromTotals(service,a);a.strength=strengthFromCareer(service);a.speed=speedFromCareer(service,a);a.melee=meleeFromCareer(service,a);a.talk=talkFromCareer(service,a);a.smuggle=smuggleFromCareer(service,a);a.maxHp=maxHealth(a.skills);a.hp=a.maxHp;a.perks=perksForRank(rankFor(service.xp).index);a.apMax=apMaxFor(a);if(sim.state.mode==='turns')a.ap=a.apMax;}}
 
  // Read latest committed record and reject stale quotes. No mutation on failed save.
  export function spendCareerXp(storage,operative,attribute,expected){
@@ -169,7 +185,14 @@ export function applyCareer(sim,career){for(const a of sim.state.agents){const s
   const service=career[id],training=attributeTraining(service),quote=attributeUpgradeQuote(service,attribute,id);
   if(!quote.ok)return reject(quote.reason);
   if(!expected||expected.xp!==service.xp||expected.spent!==training.spent||expected.value!==quote.value)return reject('stale');
-  const updated={...service,attributeTraining:{spent:training.spent+quote.cost,bonuses:{...training.bonuses,[attribute]:(training.bonuses[attribute]??0)+1}}};
+  const updated={...service,attributeTraining:{spent:training.spent+quote.cost,bonuses:{...training.bonuses,[attribute]:(training.bonuses[attribute]??0)+quote.gain}}};
   const next={...career,[id]:updated};
   return writeCareer(storage,next)?{accepted:true,career:next}:reject('storage');
  }
+// Practice outside a job: at the bench, or talking to a patrol. `next` keeps it
+// for when the job they are on its way to is done.
+export function markPractised(storage,operatives,id,{next=false}={}){
+ const career=readCareer(storage),key=next?'practising':'practised',changed={...career};let any=false;
+ for(const o of operatives){const who=serviceIdentity(o),row=who&&Object.hasOwn(career,who)?career[who]:null;if(!row||row[key]?.includes(id))continue;changed[who]={...row,[key]:cleanPractised([...(row[key]??[]),id])};any=true;}
+ return any&&writeCareer(storage,changed);
+}

@@ -1,0 +1,29 @@
+/* The rarely used parts of the hideout wait behind a gear, in every view. */
+.hub-view-heading{position:relative;}
+#hub-gear{display:grid;place-items:center;position:absolute;z-index:4;top:50%;right:0;transform:translateY(-50%);width:44px;height:44px;min-height:0;margin:0;padding:0;border:0;border-radius:50%;background:#0000;color:#d9b978;pointer-events:auto;cursor:pointer;}
+#hub-gear svg{width:27px;height:27px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;transition:transform .18s;}
+#hub-gear:is(:hover,:focus-visible),#hub-gear[aria-expanded=true]{background:#d9b97826;color:#ffe7b3;outline:0;}
+#hub-gear[aria-expanded=true] svg{transform:rotate(45deg);}
+.hub-view-heading #hub-return-hideout:not([hidden]){margin-right:52px;}
+body[data-deployment=selection] #mission-selection #hub-utilities#hub-utilities:not([data-sheet=open]):not(:has(>details[open])){display:none;}
+@media not all and (pointer:coarse) and (max-width:1100px){
+ /* Desktop: a slip of paper under the gear. What it opens is still a sheet on the desk. */
+ body[data-deployment=selection] #mission-selection #hub-utilities#hub-utilities[data-sheet=open]:not(:has(>details[open])){position:fixed;z-index:60;top:var(--gear-y,64px);right:var(--gear-x,24px);display:grid;box-sizing:border-box;width:max-content;min-width:250px;max-height:none;margin:0;padding:4px 0;overflow:visible;border:0;border-radius:2px;background:linear-gradient(170deg,#ece1be,#d0bf8d);box-shadow:0 12px 30px #000c;}
+ #hub-utilities[data-sheet=open]:not(:has(>details[open]))>details>summary{display:block!important;min-height:0!important;padding:10px 18px!important;color:#2a2114!important;font:400 16px/1.2 'Depot Stencil',Impact,sans-serif!important;letter-spacing:.02em!important;list-style:none;text-shadow:none!important;cursor:pointer;}
+ #hub-utilities[data-sheet=open]:not(:has(>details[open]))>details>summary::-webkit-details-marker{display:none;}
+ #hub-utilities[data-sheet=open]:not(:has(>details[open]))>details>summary:is(:hover,:focus-visible){background:#6b321a;color:#fff3d4!important;outline:0;}
+ body[data-deployment=selection] #mission-selection #hub-utilities:has(>details[open])>details:not([open]){display:none;}
+}
+@media (pointer:coarse) and (max-width:1100px){
+ body[data-deployment=selection] #mission-selection #hub-utilities#hub-utilities[data-sheet=open]{position:fixed;z-index:60;inset:auto 0 0;display:block;box-sizing:border-box;max-width:560px;max-height:86dvh;margin:0 auto;padding:10px 18px calc(14px + env(safe-area-inset-bottom));overflow:auto;overscroll-behavior:contain;border:0;border-radius:10px 10px 0 0;background:linear-gradient(170deg,#ece1be,#d0bf8d);color:#2a2114;box-shadow:0 0 0 100vmax #050705a8;animation:gear-sheet .16s ease-out;}
+ #hub-utilities[data-sheet=open]>details{margin:0;padding:0!important;border:0;border-bottom:1px dashed #8a764a;}
+ #hub-utilities[data-sheet=open]>details:last-child{border-bottom:0;}
+ #hub-utilities[data-sheet=open]>details>summary{display:flex!important;align-items:center;min-height:50px!important;padding:0!important;color:#2a2114!important;font:400 18px/1.2 'Depot Stencil',Impact,sans-serif!important;letter-spacing:.02em;list-style:none;text-shadow:none!important;}
+ #hub-utilities[data-sheet=open]>details>summary::-webkit-details-marker{display:none;}
+ #hub-utilities[data-sheet=open]>details>summary::after{content:'›';margin-left:auto;color:#7a3a1e;font-size:24px;transition:transform .12s;}
+ #hub-utilities[data-sheet=open]>details[open]>summary::after{transform:rotate(90deg);}
+ #hub-utilities[data-sheet=open]:has(>details[open])>details:not([open]){display:none;}
+ #hub-utilities[data-sheet=open]>details :is(p,.briefing-note,dt,dd,h4){color:#3d3018;}
+}
+@keyframes gear-sheet{from{transform:translateY(30px);opacity:0;}}
+@media(prefers-reduced-motion:reduce){#hub-utilities{animation:none!important;}}

@@ -1,3 +1,5 @@
+import {validPolish} from './weaponWear.js';
+import {STARTER_WEAPON} from './loadout.js';
 import {validLootAppearanceSeed} from './lootAppearance.js';
 import {validWeaponNickname} from './weaponNickname.js';
 import {validWeaponTag} from './weaponTag.js';
@@ -30,6 +32,8 @@ export function validateWeaponInstances(counts,ledger){
   if(!item||!Number.isSafeInteger(item.serial)||item.serial<1||item.serial>=ledger.nextSerial||seen.has(item.serial)||!safeCondition(item.condition)||(Object.hasOwn(item,'identified')&&typeof item.identified!=='boolean')||(Object.hasOwn(item,'markingVisibility')&&!validMarkingVisibility(item.markingVisibility))||!expected.has(item.model))return false;
   if(Object.hasOwn(item,'appearanceSeed')&&!validLootAppearanceSeed(item.appearanceSeed))return false;
   if(Object.hasOwn(item,'nickname')&&!validWeaponNickname(item.nickname))return false;
+  if(Object.hasOwn(item,'magazineOut')&&item.magazineOut!==true)return false;
+  if(Object.hasOwn(item,'polish')&&!validPolish(item.polish))return false;
   if(Object.hasOwn(item,'tag')&&!validWeaponTag(item.tag))return false;
   if(Object.hasOwn(item,'traits')&&(!validWeaponTraits(item.traits)||!item.traits.length))return false;
   if(Object.hasOwn(item,'configuration')&&!validWeaponConfiguration(item.configuration))return false;
@@ -41,12 +45,20 @@ export function validateWeaponInstances(counts,ledger){
  }
  return [...expected.values()].every(n=>n===0);
 }
+// The crew starts with pocket pistols that have seen better days.
+export const STARTER_CONDITION=Object.freeze([66,58]);
+// Saves from before that kept their first pistols like new. No bench goes past
+// 95, so one above it is such a leftover, never work the player paid for.
+export function ageStarterWeapons(ledger){
+ let n=0;const mint=item=>item.model===STARTER_WEAPON.id&&item.condition>95&&!item.salvageRun;
+ return ledger.items.some(mint)?{...ledger,items:ledger.items.map(item=>mint(item)?{...item,condition:STARTER_CONDITION[n++%STARTER_CONDITION.length]}:item)}:ledger;
+}
 export function initializeWeaponInstances(counts,existing){
  const entries=countEntries(counts);
  if(!entries)return {ok:false,reason:'invalid-stock'};
  if(existing!==undefined)return validateWeaponInstances(counts,existing)?{ok:true,ledger:existing}:{ok:false,reason:'invalid-ledger'};
  const items=[];
- for(const [model,n] of entries)for(let i=0;i<n;i++)items.push({serial:items.length+1,model,condition:100});
+ for(const [model,n] of entries)for(let i=0;i<n;i++)items.push({serial:items.length+1,model,condition:model===STARTER_WEAPON.id?STARTER_CONDITION[i%STARTER_CONDITION.length]:100});
  return {ok:true,ledger:{version:1,nextSerial:items.length+1,items}};
 }
 export function wearWeaponInstance(counts,ledger,serial,expectedCondition,loss){

@@ -33,8 +33,28 @@
 .main-menu-confirm{padding:18px;border:1px solid rgba(192,99,79,.55);background:rgba(28,14,12,.85)}
 .main-menu-confirm p{margin:0 0 14px;color:#e4d8c4;line-height:1.5}
 .main-menu-status{min-height:1.2em;margin:12px 0 0!important;color:#e7c77f!important}
+/* Title card: the name cut in stencil, as on a crate. */
+/* A new game needs no file: the note stays for screen readers. */
+.main-menu-save.is-new{position:absolute;width:1px;height:1px;padding:0;border:0;overflow:hidden;clip-path:inset(50%)}
+#main-menu .main-menu-kicker{color:#d2a254;font:400 1.15rem/1 'Depot Stencil',Impact,sans-serif;letter-spacing:.42em}
+.main-menu-title{margin:6px 0 14px -4px;color:#f4e6c4;font:400 clamp(4.4rem,9.4vw,7.6rem)/.84 'Depot Stencil',Impact,sans-serif;letter-spacing:.005em;text-transform:uppercase;text-shadow:0 3px 0 #000,0 14px 44px #000}
+.main-menu-tagline{color:#d8ccb0;font:italic 1.2rem/1.4 Georgia,serif}
+.main-menu-primary{box-sizing:border-box;width:min(300px,100%);text-align:center!important;font:400 1.35rem/1 'Depot Stencil',Impact,sans-serif!important;letter-spacing:.08em!important}
+#main-menu::before{background:linear-gradient(90deg,rgba(6,9,9,.94) 0%,rgba(6,9,9,.78) 28%,rgba(6,9,9,.22) 56%,rgba(6,9,9,0) 78%),linear-gradient(0deg,rgba(6,9,9,.7) 0%,rgba(6,9,9,0) 30%)}
+.main-menu-shell{width:min(640px,100%)}
 @media (max-width:640px){
  #main-menu::before{background:linear-gradient(0deg,rgba(7,12,11,.97) 0%,rgba(7,12,11,.9) 55%,rgba(7,12,11,.5) 100%)}
  .main-menu-shell{justify-content:flex-end;padding:32px 20px}
 }
 @media (prefers-reduced-motion:reduce){#main-menu button{transition:none}#main-menu button:hover{transform:none}}
+/* A phone on its side: name and tale on the left, the squad and the way in on the right. */
+@media (max-height:480px) and (min-width:560px){
+ .main-menu-shell{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-content:center;gap:12px 28px;width:min(860px,100%);padding:16px max(20px,env(safe-area-inset-left))}
+ .main-menu-brand,.main-menu-confirm{grid-row:1/span 2}
+ .main-menu-brand{align-self:center}
+ .main-menu-title{font-size:3rem}
+ .main-menu-tagline{font-size:.86rem}
+ .main-menu-save{align-self:end;padding:11px 14px}
+ .main-menu-actions{align-self:start}
+ .main-menu-confirm{padding:12px 14px}.main-menu-confirm p{margin-bottom:9px;font-size:.84rem;line-height:1.35}
+}

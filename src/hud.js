@@ -4,8 +4,14 @@ import {NOISE} from './noise.js';
 import {stealthMovementStance} from './turns.js';
 import {aimedActionAp} from './aimedShot.js';
 import {woundApThreshold} from './woundReadiness.js';
+import {limbWords} from './limbWounds.js';
 // Only display states derived from the actual simulation.
 export function operativeState(a,mode){
+ const hurt=a.hp>0?limbWords(a):[];const now=doing(a,mode);
+ // With wounds to tell, standing by is not news.
+ return [...(hurt.length&&['Listo','Sigilo'].includes(now)?[]:[now]),...hurt].join(' · ');
+}
+function doing(a,mode){
  if(a.hp<=0){
   if(!a.downed)return 'Caído';
   const left=Math.max(0,Math.ceil(a.bleed)),unit=mode==='turns'?(left===1?' turno':' turnos'):mode==='realtime'?' s':'';
@@ -67,6 +73,8 @@ export function detectionStatus(state){
 // as the old plain line; each layout can then show only what it has room for.
 export function statusSegments({message,phase,seconds,state}){
  const {detection,alert}=detectionParts(state);
+ // Whose turn it is already stands in the phase: do not say it twice.
+ const owner=/^Turno de (.+)\.$/.exec(message??'')?.[1];if(owner&&phase.includes(owner.toUpperCase()))message='';
  return [['message',message],['phase',phase],['time',seconds+' s'],['detection',detection],...(alert?[['alert',alert]]:[])];
 }
 export function renderStatusSegments(host,segments){
@@ -75,7 +83,7 @@ export function renderStatusSegments(host,segments){
  const doc=host.ownerDocument;host.replaceChildren();
  segments.forEach(([kind,t],i)=>{
   if(i){const sep=doc.createElement('span');sep.className='status-sep';sep.setAttribute('aria-hidden','true');sep.textContent=' | ';host.append(sep);}
-  const part=doc.createElement('span');part.className='status-'+kind;part.textContent=t;host.append(part);
+  const part=doc.createElement('span');part.className='status-'+kind;part.textContent=t;if(kind==='detection')part.dataset.calm=String(/ 0%$/.test(t));host.append(part);
  });
  host.dataset.alert=segments.find(([k])=>k==='alert')?.[1]?'on':'off';
 }

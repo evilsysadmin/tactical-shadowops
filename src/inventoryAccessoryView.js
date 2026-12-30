@@ -2,13 +2,13 @@ import {visibleWeaponArtModel} from './equipmentMarkings.js';
 import {isUnidentifiedSlot} from './accessoryLoadout.js';
 import {equippedWeaponArt} from './weaponArt.js';
 import {weaponDefinition} from './loadout.js';
-import {accessoryDefinition} from './accessoryCatalog.js';
+import {fittedDefinition} from './accessoryCatalog.js';
 
 // Only a real accessory assigned to an occupied slot counts as equipped.
 // Merely owning an accessory does not imply it is mounted on either weapon.
 export function inventoryAccessoryState(slot){
  if(!weaponDefinition(slot?.weapon))return {id:null,label:'',occupied:false};
- const accessory=accessoryDefinition(slot.accessory);
+ const accessory=fittedDefinition(slot.accessory);
  return {id:accessory?.id??null,label:accessory?.name??'De serie',occupied:true};
 }
 export function renderInventoryAccessory(card,slot){

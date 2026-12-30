@@ -1,3 +1,4 @@
+import {accessoryPlace,fittedParts,partAt,withPart} from './accessoryCatalog.js';
 import {rollSalvageTraits} from './weaponTraits.js';
 import {validLootAppearanceSeed} from './lootAppearance.js';
 // A picked-up weapon fights with the quirks it will have once recovered.
@@ -38,10 +39,10 @@ export function carriedAccessoryPlan(state,agent,id,key=agent?.loadout?.activeSl
  if(state?.phase!=='active'||!agent||agent.hp<=0)return reject('inactive');
  const slot=['primary','secondary'].includes(key)?agent.loadout?.slots?.[key]:null;
  if(!slot?.weapon)return reject('empty-slot');
- if(slot.accessory)return reject('occupied');
+ if(slot.lootAccessory||partAt(slot.accessory,accessoryPlace(id)))return reject('occupied');
  const guard=carriedAccessorySource(state,agent,id);
  if(guard===null)return reject('not-owned');
- const plan=accessoryAssignmentPlan(agent.loadout,key,id,[id]);
+ const fitted=withPart(slot.accessory,id),plan=accessoryAssignmentPlan(agent.loadout,key,fitted,fittedParts(fitted));
  if(!plan.ok)return plan;
  // Preserve current game resources. Equipping is not a free reload.
  const magazine=Math.min(slot.magazine,plan.stats.capacity),reserve=slot.reserve+Math.max(0,slot.magazine-plan.stats.capacity);
@@ -80,7 +81,7 @@ export function carriedWeaponPlan(state,agent,id,key=agent?.loadout?.activeSlot)
   depositQualities(grades,currentCaliber,slotGivenRounds(slot,{magazine:!!slot.lootWeapon}));
   const reserve=pool[weapon.caliber]??0;delete pool[weapon.caliber];
   const taken=takeQualities(grades,weapon.caliber,reserve),tracked=tracksRounds(slot)||tracksRounds(original);
-  return {ok:true,reason:null,key,guard,slot:{weapon:id,magazine:0,reserve,...(tracked?{magazineRounds:[],reserveRounds:taken}:{}),...(source?.markingVisibility!==undefined?{markingVisibility:source.markingVisibility}:{}),lootWeapon:{guard,id,original:tracksRounds(original)?{...original,reserveRounds:{}}:original,ammoByCaliber:pool,roundQualities:grades,...lootTraits(source)}}};
+  return {ok:true,reason:null,key,guard,slot:{weapon:id,magazine:0,reserve,...(tracked?{magazineRounds:[],reserveRounds:taken}:{}),...(source?.markingVisibility!==undefined?{markingVisibility:source.markingVisibility}:{}),lootWeapon:{guard,id,original:tracksRounds(original)?{...original,reserveRounds:{}}:original,ammoByCaliber:pool,roundQualities:grades,...(Number.isSafeInteger(source?.condition)?{condition:source.condition}:{}),...lootTraits(source)}}};
  }
  return reject('not-owned');
 }

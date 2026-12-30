@@ -1,0 +1,18 @@
+# Crew animation sheets
+
+One articulated body draws every pose of the crew; ComfyUI adds cloth and faces on top.
+
+1. `COMFY_URL=http://host:8188 python3 squad_batch.py` renders the poses and their depth to `src/` and paints them to `out/`. Add names to do only some of the crew. It skips what is already in `out/`.
+2. `python3 squad_compose.py` cuts them out, keeps the body's colours and writes `public/art/crew/<key>_<run|sneak|stance>_8x8.webp`.
+3. `python3 hands.py ../../src/crewHands.js` writes where the right hand is in each cell.
+
+## Rivals
+
+The 21 armed rivals use the same body with a depth ControlNet, so the painter can change more without losing the pose. ComfyUI needs `controlnet-union-sdxl-promax.safetensors`.
+
+1. `COMFY_URL=http://host:8188 python3 rival_batch.py` paints walk, run and stances. It skips what is already in `out/`.
+2. `python3 rival_compose.py <key>...` writes `public/art/enemies/<key>_motion.webp`, 16 × 12 cells of 192 px.
+3. `python3 rival_idle.py <key>` writes the standing sheet of a rival who has no older one, `<key>_idle_8.webp`.
+4. `python3 rival_hands.py ../../src/rivalHands.js` writes where the right hand is in each cell.
+
+Run them from this folder. Needs Pillow, numpy and opencv. `src/` and `out/` are not kept.

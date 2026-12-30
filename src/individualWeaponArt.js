@@ -2,7 +2,7 @@ import {weaponPatina,weaponServicePatina,weaponPatinaLabel} from './weaponPatina
 // Original stylized game sprites. Coordinates are artistic screen-space
 // shapes, not physical measurements. Each material and wear mask is authored
 // against the same viewBox as its base. No external assets or runtime fetch.
-const ART=Object.freeze({
+const BASE_ART=Object.freeze({
  kyonshang:Object.freeze({
   frame:'M16 14L97 14 103 20 103 28 70 30 63 35 52 36 47 56 26 54 31 30 16 27Z',
   metal:'M16 14H97L103 20V28L16 27Z',
@@ -157,6 +157,24 @@ const ART=Object.freeze({
   wear:{x:58,y:22,width:44,height:8}
  }),
  // Remington 870: long barrel over the tube magazine, ribbed pump, full stock.
+ tt33:Object.freeze({
+  frame:'M22 13H98V29L78 32H62L48 34 45 57H24L28 32H22Z',
+  metal:'M22 13H98V27H22Z',
+  grip:'M29 33L47 33 44 55 26 55Z',
+  guard:'M48 32H66Q67 42 57 43 49 42 48 34Z',
+  detail:'M24 17H96M27 18V26M31 18V26M35 18V26M33 37V52M37 37V52M41 37V52M56 32L54 39',
+  accents:'M56 14H68V18H56Z',
+  wear:{x:40,y:16,width:36,height:7}
+ }),
+ makarov:Object.freeze({
+  frame:'M26 12H88L95 17V26L86 32H66L50 35 43 58H20L27 32H24Z',
+  metal:'M26 12H88L95 17V26H24Z',
+  grip:'M28 33L49 34 42 56 22 56Z',
+  guard:'M50 33H68Q69 43 59 44 51 43 50 35Z',
+  detail:'M27 16H88M29 17V25M33 17V25M37 17V25M58 33L56 40',
+  accents:'M56 13H69V18H56Z',
+  wear:{x:42,y:15,width:32,height:7}
+ }),
  'five-seven':Object.freeze({
   frame:'M22 12H98V26L96 32 68 33 64 41 48 41 45 57 24 57 29 34 22 28Z',
   metal:'M22 12H98V25H22Z',
@@ -193,6 +211,11 @@ const ART=Object.freeze({
   wear:{x:34,y:22,width:70,height:8}
  })
 });
+// Fallback outlines only: shown when a drawing cannot be loaded.
+const ART=Object.freeze({...BASE_ART,'beretta-950':BASE_ART['cobre-9'],'baby-25':BASE_ART.kyonshang,ppk:BASE_ART.makarov,'sw-10':BASE_ART['torque-38'],detective:BASE_ART['torque-38'],cz82:BASE_ART.makarov,aps:BASE_ART.makarov,cz52:BASE_ART.tt33,ppsh:BASE_ART.uzi,'ruger-57':BASE_ART['five-seven'],ucp:BASE_ART.usp,cpw:BASE_ART.mp7,m4a1:BASE_ART['scar-l'],g36c:BASE_ART['scar-l'],sks:BASE_ART.ak47,vz58:BASE_ART.ak47,spas12:BASE_ART.r870,
+ 'mustang-380':BASE_ART['kyonshang'],'bersa-380':BASE_ART['makarov'],'beretta-84':BASE_ART['beretta-81'],m1911:BASE_ART['tt33'],p220:BASE_ART['p226'],glock21:BASE_ART['glock17'],p38:BASE_ART['sidearm'],luger:BASE_ART['makarov'],hipower:BASE_ART['star-bm'],'mark-2':BASE_ART['cobre-9'],
+ 'star-s':BASE_ART['star-bm'],'astra-cub':BASE_ART['kyonshang'],'mab-d':BASE_ART['kyonshang'],'beretta-70':BASE_ART['beretta-81'],'zastava-70':BASE_ART['tt33'],'ballester':BASE_ART['tt33'],'llama-38':BASE_ART['torque-38'],'taurus-82':BASE_ART['torque-38'],
+ c96:BASE_ART['tt33'],webley:BASE_ART['torque-38'],saa:BASE_ART['torque-38'],fn1910:BASE_ART['kyonshang'],'astra-600':BASE_ART['star-bm'],'sw-36':BASE_ART['torque-38'],glock19:BASE_ART['glock17'],p320:BASE_ART['p226'],hk45:BASE_ART['usp'],cz75:BASE_ART['p226'],p22:BASE_ART['makarov'],'lcp-380':BASE_ART['kyonshang'],'deagle-44':BASE_ART['usp'],'python-357':BASE_ART['torque-38'],gp100:BASE_ART['torque-38'],'sw-19':BASE_ART['torque-38'],'sw-29':BASE_ART['torque-38'],redhawk:BASE_ART['torque-38']});
 export const INDIVIDUAL_ART_MODELS=Object.freeze([...Object.keys(ART),'beretta-92fs-22','glock17-22']);
 export function individualWeaponSprite(model,seed,uses=0){
  const artModel=model==='beretta-92fs-22'?'sidearm':model==='glock17-22'?'glock17':model;

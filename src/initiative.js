@@ -1,8 +1,9 @@
+import {legSpeed} from './limbWounds.js';
 // Combat order: whoever is quicker goes first. Outside combat nothing changes,
 // the squad moves and then everyone else. Game balance only.
 export const SPEED_BASE=50;
-export const operativeSpeed=a=>Number.isFinite(a?.speed)?a.speed:SPEED_BASE;
-export const guardSpeed=g=>Number.isFinite(g?.ability?.mobility)?g.ability.mobility:SPEED_BASE;
+export const operativeSpeed=a=>(Number.isFinite(a?.speed)?a.speed:SPEED_BASE)-legSpeed(a);
+export const guardSpeed=g=>(Number.isFinite(g?.ability?.mobility)?g.ability.mobility:SPEED_BASE)-legSpeed(g);
 // A rival who heard the shooting and is hunting the squad is still in the fight.
 export const fighting=g=>g?.hp>0&&!g.outside&&(g.engaged===true||g.mode==='combat'||g.alerted===true&&g.mode==='investigate');
 const able=a=>a?.hp>0&&!a.downed;

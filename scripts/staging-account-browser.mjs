@@ -15,6 +15,12 @@ async function waitForLaunch(page,predicate,timeout=30000){
   await page.waitForTimeout(100);
  }
 }
+// Free operations wait behind the hideout's gear.
+async function openOperations(page){
+ if(await page.locator('#free-operations').evaluate(e=>e.open))return;
+ const gear=page.locator('#hub-gear');if(await gear.getAttribute('aria-expanded')!=='true')await gear.click();
+ await page.locator('#free-operations > summary').click();
+}
 export async function assertStagingAccountBrowser(browser){
  const ctx=await browser.newContext({viewport:{width:1280,height:900}});
  let subject=a,available=true,first=true,releaseRead,cloudEnabled=false,denyRenewal=false,loads=0,writes=0;
@@ -89,7 +95,7 @@ export async function assertStagingAccountBrowser(browser){
    await page.locator('#release-notice').waitFor({state:'visible',timeout:15000});
    assert.equal(await page.locator('html').getAttribute('data-published-sha'),published);
    assert.ok(releaseEvents.indexOf('session')>=0&&releaseEvents.indexOf('session')<releaseEvents.indexOf('release'),'authenticated release check follows session verification');
-   await page.locator('#release-notice').getByRole('button',{name:'Más tarde'}).click();
+   await page.locator('#release-notice').getByRole('button',{name:'Después'}).click();
    assert.ok(await page.locator('#release-notice').isHidden());
    // Android may restore a suspended document with pageshow instead of focus.
    const resumed=running==='d'.repeat(40)?'c'.repeat(40):'d'.repeat(40);
@@ -99,7 +105,7 @@ export async function assertStagingAccountBrowser(browser){
    await page.locator('#release-notice').waitFor({state:'visible',timeout:15000});
    assert.equal(await page.locator('html').getAttribute('data-published-sha'),resumed);
    assert.ok(releaseEvents.includes('central-renew')&&releaseEvents.indexOf('session-renewed')>=0&&releaseEvents.indexOf('session-renewed')<releaseEvents.indexOf('release'),'resumed release check follows actual session renewal');
-   await page.locator('#release-notice').getByRole('button',{name:'Más tarde'}).click();
+   await page.locator('#release-notice').getByRole('button',{name:'Después'}).click();
    published=running;releaseEvents.length=0;
    await page.clock.setFixedTime(new Date(Date.now()+48000));
    await page.evaluate(()=>window.dispatchEvent(new Event('online')));
@@ -111,9 +117,12 @@ export async function assertStagingAccountBrowser(browser){
   // The account-scoped wallet and selected URL must survive the reload.
   const beforeMap=await page.evaluate(k=>JSON.parse(localStorage.getItem(k)),key(a));
   assert.equal(await page.locator('#free-operations').evaluate(e=>e.open),false);
-  await page.locator('#free-operations > summary').click();
+  await openOperations(page);
   assert.ok(await page.locator('#select-warehouse').isVisible());
   needsRenewal=true;releaseEvents.length=0;
+  // The clock stays frozen since the release checks: bring it up to date before
+  // each switch, or a slow runner makes a fresh receipt look too long-lived.
+  await page.clock.setFixedTime(new Date());
   await page.locator('#select-warehouse').click();
   await waitForLaunch(page,params=>params.get('scenario')==='warehouse-v1');
   assert.equal(new URL(page.url()).search,'','the address bar stays clean');
@@ -124,13 +133,14 @@ export async function assertStagingAccountBrowser(browser){
   assert.ok(releaseEvents.includes('central-renew')&&releaseEvents.includes('session-renewed'));
   assert.ok(releaseEvents.indexOf('session-renewed')<releaseEvents.indexOf('warehouse-document'),'renewal precedes protected map document request');
   assert.equal((await page.evaluate(k=>JSON.parse(localStorage.getItem(k)),key(a))).balance,beforeMap.balance);
-  if(!await page.locator('#free-operations').evaluate(e=>e.open))await page.locator('#free-operations > summary').click();
+  await openOperations(page);
+  await page.clock.setFixedTime(new Date());
   await page.locator('#select-black-envelope').click();
   await waitForLaunch(page,params=>!params.has('scenario'));
   await page.waitForFunction(()=>document.documentElement.dataset.tacticalReady==='true'&&document.querySelector('#select-black-envelope')?.getAttribute('aria-pressed')==='true');
   await page.locator('#mission-selection').waitFor({state:'visible',timeout:30000});
   // A deploy outage must not destroy the live mission or grant access after expiry.
-  if(!await page.locator('#free-operations').evaluate(e=>e.open))await page.locator('#free-operations > summary').click();
+  await openOperations(page);
   await page.locator('#open-briefing').click();
   await page.locator('#briefing-prepare').click();
   await page.locator('#deploy-squad').click();
@@ -142,9 +152,13 @@ export async function assertStagingAccountBrowser(browser){
   await page.clock.setFixedTime(new Date());
   expiredReadAt=await page.evaluate(()=>Math.floor(Date.now()/1000)-1);
   expiredRead=true;expiredRenewalGate=new Promise(resolve=>{releaseExpiredRenewal=resolve;});releaseEvents.length=0;
-  await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
-  await page.waitForFunction(()=>document.documentElement.dataset.sessionCheck==='suspended'&&
-    document.documentElement.dataset.sessionLastFailure==='read-receipt-expired',null,{timeout:5000});
+  // A focus that lands while the periodic check is under way shares that check
+  // and its still valid receipt, so come back to the foreground until it bites.
+  await page.waitForFunction(()=>{
+   const {sessionCheck,sessionLastFailure}=document.documentElement.dataset;
+   if(sessionCheck==='suspended'&&sessionLastFailure==='read-receipt-expired')return true;
+   window.dispatchEvent(new Event('focus'));return false;
+  },null,{timeout:15000,polling:250});
   assert.equal(await page.getByRole('button',{name:'Comprobar ahora'}).count(),0,'automatic recovery is silent while the lease remains locked');
   assert.equal(await page.locator('body').evaluate(el=>el.inert),true);
   assert.ok(await page.locator('#game').isHidden());

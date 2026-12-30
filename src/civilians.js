@@ -1,10 +1,13 @@
 // Bystanders: never hostile, never a target. One that sees the squad, a body
 // or a shot freezes for a turn and then runs for help. Opt-in per mission.
-export const CIVILIAN=Object.freeze({sight:4,bodySight:3.5,stroll:.7,flee:1.9,reach:1.1});
+export const CIVILIAN=Object.freeze({sight:4,bodySight:3.5,stroll:.7,flee:1.9,reach:1.1,refuge:7});
 const NAMES=Object.freeze({'hotel-staff':'Recepcionista','office-worker':'Oficinista','dock-worker':'Estibador',housekeeper:'Empleada de limpieza',secretary:'Administrativa'});
 export const CIVILIAN_ITEMS=Object.freeze({keycard:'Tarjeta de acceso',pendrive:'Pendrive con los turnos de vigilancia',intel:'La prueba que pide el cliente'});
-export const CIVILIAN_NOTE='Hay civiles en el edificio. No son objetivos: si os ven, correrán a dar la alarma. Podéis evitarlos o reducirlos sin matarlos, y algunos llevan tarjetas o datos útiles.';
+export const CIVILIAN_NOTE='Hay civiles en el edificio.';
 const SITES=Object.freeze({
+ 'warehouse-v1':[{role:'dock-worker',points:[[9,3],[12,3]],item:'keycard'}],
+ 'warehouse-expanded-v1':[{role:'dock-worker',points:[[3,13],[17,13]],item:'keycard'},{role:'office-worker',points:[[21,9],[23,9]]}],
+ 'biker-club-v1':[{role:'hotel-staff',name:'Camarero',points:[[8,9],[11,9]]}],
  'hotel-v1':[{role:'hotel-staff',points:[[8,3],[11,3]],item:'keycard'},{role:'housekeeper',points:[[8,9],[12,9]]}],
  'bank-v1':[{role:'office-worker',points:[[8,1],[8,3]],item:'keycard'},{role:'secretary',points:[[2,9],[6,9]],item:'pendrive'}],
  'consulate-v1':[{role:'office-worker',points:[[9,1],[9,3]],item:'keycard'},{role:'secretary',points:[[8,10],[11,10]],item:'pendrive'}],
@@ -13,24 +16,62 @@ const SITES=Object.freeze({
  'mall-v1':[{role:'office-worker',points:[[14,11],[19,11]],item:'pendrive'},{role:'dock-worker',points:[[7,13],[11,13]],item:'keycard'}]
 });
 // With a carrier, the first bystander holds the contract's evidence instead.
-export function siteCivilians(scenario,{carrier=false}={}){
+// What each one has in the wallet is fixed by the operation, so a reload
+// never deals a better one. About one in four carries nothing.
+export const MAX_CIVILIAN_CASH=60;
+function walletOf(scenario,index,seed){
+ let n=2166136261;for(const ch of scenario+'|'+index+'|'+(seed>>>0))n=Math.imul(n^ch.charCodeAt(0),16777619);
+ n=(n^(n>>>15))>>>0;return n%4===0?0:8+(n>>>4)%(MAX_CIVILIAN_CASH-7);
+}
+// Beside the wallet: a phone, a card or a watch somebody will put a price on, a bunch of keys that opens what
+// a card opens, and very rarely a pocket knife. Never a gun.
+export const CIVILIAN_EXTRAS=Object.freeze({phone:'Móvil',card:'Tarjeta de crédito',watch:'Reloj',keys:'Llavero',knife:'Navaja'});
+const SELLABLE=['phone','card','watch'];
+function extrasOf(scenario,index,seed){
+ let n=2166136261;for(const ch of 'pocket|'+scenario+'|'+index+'|'+(seed>>>0))n=Math.imul(n^ch.charCodeAt(0),16777619);
+ const roll=salt=>{const m=Math.imul(n^salt^(n>>>13),0x5bd1e995);return ((m^(m>>>15))>>>0)%100;};
+ return [...(roll(11)<40?['phone']:[]),...(roll(53)<22?['card']:[]),...(roll(71)<12?['watch']:[]),...(roll(23)<14?['keys']:[]),...(roll(37)<7?['knife']:[])];
+}
+const validExtras=list=>Array.isArray(list)&&new Set(list).size===list.length&&list.every(e=>Object.hasOwn(CIVILIAN_EXTRAS,e));
+export const civilianCash=c=>Number.isSafeInteger(c?.cash)&&c.cash>0?Math.min(c.cash,MAX_CIVILIAN_CASH):0;
+export const pocketedCash=state=>(state?.civilians??[]).reduce((n,c)=>n+(c.searched===true?civilianCash(c):0),0);
+export const pocketedValuables=state=>(state?.civilians??[]).flatMap(c=>c.searched===true?(c.extras??[]).filter(e=>SELLABLE.includes(e)):[]);
+export function siteCivilians(scenario,{carrier=false,seed=null}={}){
  const list=typeof scenario==='string'&&Object.hasOwn(SITES,scenario)?SITES[scenario]:[];
- return carrier?list.map((c,i)=>i?c:{...c,item:'intel'}):list;
+ const people=carrier?list.map((c,i)=>i?c:{...c,item:'intel'}):list;
+ return seed===null?people:people.map((c,i)=>{const extras=extrasOf(scenario,i,seed);return {...c,cash:walletOf(scenario,i,seed),...(extras.length?{extras}:{})};});
 }
 export function createCivilians(list){
  return list.map((c,i)=>{
   if(!Object.hasOwn(NAMES,c.role)||!c.points?.length||(c.item&&!Object.hasOwn(CIVILIAN_ITEMS,c.item)))throw Error('Invalid civilian '+i);
-  return {id:'civilian-'+i,profile:{id:c.role,name:NAMES[c.role]},x:c.points[0][0]+.5,y:c.points[0][1]+.5,points:c.points.map(p=>[...p]),index:c.points.length>1?1:0,angle:Math.PI/2,route:[],stride:0,hp:100,mode:'calm',item:c.item??null,searched:false,discovered:false,threat:null,scaredRound:null};
+  if(c.extras&&!validExtras(c.extras))throw Error('Invalid civilian pockets '+i);
+  return {id:'civilian-'+i,profile:{id:c.role,name:c.name??NAMES[c.role]},x:c.points[0][0]+.5,y:c.points[0][1]+.5,points:c.points.map(p=>[...p]),index:c.points.length>1?1:0,angle:Math.PI/2,route:[],stride:0,hp:100,mode:'calm',item:c.item??null,...(civilianCash(c)?{cash:civilianCash(c)}:{}),...(c.extras?.length?{extras:[...c.extras]}:{}),searched:false,discovered:false,threat:null,scaredRound:null};
  });
 }
 const MODES=new Set(['calm','scared','fleeing','informed','subdued']);
+// The wallet was dealt when the squad deployed; a page opened later deals
+// another one, so the saved amount only has to be a possible one.
 export function validCivilians(list,expected){
- return Array.isArray(list)&&list.length===expected.length&&list.every((c,i)=>c?.id===expected[i].id&&c.profile?.id===expected[i].profile.id&&MODES.has(c.mode)&&Number.isFinite(c.x)&&Number.isFinite(c.y)&&Array.isArray(c.route)&&Array.isArray(c.points));
+ return Array.isArray(list)&&list.length===expected.length&&list.every((c,i)=>c?.id===expected[i].id&&c.profile?.id===expected[i].profile.id&&MODES.has(c.mode)&&Number.isFinite(c.x)&&Number.isFinite(c.y)&&Array.isArray(c.route)&&Array.isArray(c.points)&&(c.cash===undefined||c.cash>=0&&c.cash===civilianCash(c))&&(c.extras===undefined||validExtras(c.extras)));
 }
 // One enemy-phase step for everyone. The simulation supplies the senses.
-export function stepCivilians(state,dt,{watches,threatFor,move,path,center,dist,notify,raiseAlarm,warnGuard}){
+export function stepCivilians(state,dt,{watches,threatFor,move,path,center,dist,notify,raiseAlarm,warnGuard,refuges=()=>[]}){
  for(const c of state.civilians){
-  if(c.mode==='subdued'||c.mode==='informed')continue;
+  if(c.mode==='subdued')continue;
+  // Word is out: get away from the squad and hide, again if it comes close.
+  if(c.mode==='informed'){
+   if(!c.route.length){
+    if(c.hidRound===state.turn.round)continue;
+    c.hidRound=state.turn.round;
+    const squad=state.agents.filter(a=>a.hp>0),gap=p=>Math.min(...squad.map(a=>dist(p,a)));
+    if(!squad.length||gap(c)>=CIVILIAN.refuge)continue;
+    for(const p of refuges().map(p=>center(...p)).filter(p=>gap(p)>gap(c)+1).sort((p,q)=>gap(q)-gap(p)).slice(0,6)){
+     const route=path(c,p);if(route?.length){c.route=route;break;}
+    }
+   }
+   if(c.route.length)move(c,CIVILIAN.flee,dt);
+   continue;
+  }
   if(c.mode==='calm'){
    const threat=c.threat??threatFor(c);
    if(threat){scareCivilian(c,threat,state,notify);continue;}
@@ -42,7 +83,7 @@ export function stepCivilians(state,dt,{watches,threatFor,move,path,center,dist,
    if(state.turn.round<=c.scaredRound)continue;
    c.mode='fleeing';c.route=[];notify(c.profile.name+': corre a pedir ayuda.');
   }
-  const panels=state.security.alarms.filter(p=>!p.hacked).map(p=>({at:p,panel:true})),guards=state.guards.filter(g=>g.hp>0).map(g=>({at:g,guard:g}));
+  const panels=state.security.alarms.filter(p=>!p.hacked).map(p=>({at:p,panel:true})),guards=state.guards.filter(g=>g.hp>0&&!g.outside).map(g=>({at:g,guard:g}));
   const near=list=>list.sort((a,b)=>dist(c,a.at)-dist(c,b.at));
   const met=near([...(state.lockdown?[]:panels),...guards]).find(t=>dist(c,t.at)<=CIVILIAN.reach&&watches(c,t.at));
   if(met){

@@ -1,5 +1,5 @@
 import {weaponDefinition} from './loadout.js';
-import {accessoryDefinition,effectiveAccessoryStats} from './accessoryCatalog.js';
+import {effectiveAccessoryStats,fittedDefinition,fittedParts} from './accessoryCatalog.js';
 import {visibleWeaponConfiguration} from './weaponConfiguration.js';
 
 // Fictional balance profiles only: no correspondence to actual calibers,
@@ -17,9 +17,9 @@ export function configuredWeaponProfile(unit,accessory=null){
  const configuration=visibleWeaponConfiguration(unit);
  const model=configuration&&weaponDefinition(unit.model);
  if(!model)return null;
- if(accessory!==null&&!accessoryDefinition(accessory))return null;
+ if(accessory!==null&&!fittedDefinition(accessory))return null;
  // Two representations of an extended magazine must not stack.
- if(configuration.magazine!=='factory'&&accessory==='extended-mag')return null;
+ if(configuration.magazine!=='factory'&&fittedParts(accessory).includes('extended-mag'))return null;
  const caliber=CALIBER[configuration.caliber];
  const total=model.capacity+model.initialReserve;
  const capacity=Math.max(1,Math.min(total,Math.round(model.capacity*MAGAZINE[configuration.magazine])));

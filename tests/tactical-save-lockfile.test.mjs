@@ -29,5 +29,5 @@ test('save CI and native image consume the same committed dependency lock', () =
   assert.match(docker, /COPY server\/package\.json server\/package-lock\.json \.\/server\//);
   assert.match(docker, /RUN npm ci --prefix server --omit=dev --ignore-scripts/);
   assert.doesNotMatch(docker, /npm install --prefix server/);
-  assert.match(docker, /USER node/);
+  assert.match(docker, /^USER 65532:65532$/m);
 });

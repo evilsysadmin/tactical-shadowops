@@ -1,3 +1,4 @@
+import {legPace} from './limbWounds.js';
 // How good one individual is, apart from what kind of rival it is. Game
 // balance only. Encounter seed 0 is an unseeded fixture: everyone is average.
 export const RANKS=Object.freeze([
@@ -19,7 +20,7 @@ export function rollRank(profile,draw){
 const score=(guard,key)=>{const n=guard?.ability?.[key];return Number.isFinite(n)?Math.max(0,Math.min(100,n)):50;};
 // Sharper eyes fill the detection meter sooner; fit legs cover more ground.
 export const reflexFactor=guard=>1+(score(guard,'reflexes')-50)/100;
-export const paceFactor=guard=>1+(score(guard,'mobility')-50)/125;
+export const paceFactor=guard=>(1+(score(guard,'mobility')-50)/125)*legPace(guard);
 // Composed people look for cover before they are badly hurt.
 export const coverShift=guard=>Math.round((score(guard,'nerve')-50)/2);
 export const extraNerve=guard=>guard?.rank==='elite'?1:0;

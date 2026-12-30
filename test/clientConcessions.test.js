@@ -39,7 +39,7 @@ test('failure suspends concessions but standard offers remain legal',()=>{
  // Failed predecessor does not unlock its linked job.
  assert.equal(sideJobQuote(w,'rook-warehouse-audit'),null);
  const highRep={...w,mercenary:{...w.mercenary,reputation:100}};
- assert.equal(sideJobQuote(highRep,'rook-docks-blackout').fee,410);
+ assert.equal(sideJobQuote(highRep,'rook-docks-blackout').fee,490);
  assert.equal(sideJobQuote(highRep,'rook-docks-blackout','negotiated'),null);
  assert.equal(advanceQuote(highRep,'rook-docks-blackout'),null);
 });
@@ -51,5 +51,5 @@ test('legacy history, Helix restrictions and debt remain authoritative',()=>{
  assert.equal(clientConcessionStatus(w,'Mantis').reason,'narrative');
  assert.equal(advanceQuote(w,'rook-warehouse'),null);
  assert.equal(sideJobQuote(w,'mantis-helix','negotiated'),null);
- assert.equal(sideJobQuote(w,'mantis-helix').fee,300);
+ assert.equal(sideJobQuote(w,'mantis-helix').fee,740);
 });

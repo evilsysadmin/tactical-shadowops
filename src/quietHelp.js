@@ -9,8 +9,7 @@ export const HELP_NOTES=Object.freeze([
  ['.personnel-contacts-note','#personnel-contacts-title','Cómo funcionan los fichajes'],
  ['#campaign-squad-stats > .briefing-note',null,'Qué recogen las estadísticas'],
  ['#briefing-squad-stats > .briefing-note',null,'Qué recoge el archivo'],
- ['.prep-jammer-rule','.prep-jammer-allocation > legend','Cómo funcionan los inhibidores'],
- ['#market-stock > .briefing-note',null,'Cómo funcionan los consumibles']
+ ['.prep-jammer-rule','.prep-jammer-allocation > legend','Cómo funcionan los inhibidores']
 ].map(Object.freeze));
 export function notePosition(dot,note,view,gap=8){
  const left=Math.max(gap,Math.min(dot.left,view.width-note.width-gap)),below=dot.bottom+gap;

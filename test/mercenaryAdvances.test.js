@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {jobExpenses} from '../src/jobExpenses.js';
 import {readEconomy,beginEconomyRun,beginEconomyRunWithStock,settleEconomyRun,acceptSideJobAdvance,cancelSideJobAdvance,buyWeaponLicense} from '../src/economy.js';
 import {advanceQuote} from '../src/mercenaryAdvances.js';
 const key='tactical-shadowops:economy:v1';
@@ -55,7 +56,7 @@ test('failed funded mission creates debt, later paid work amortizes it without b
  assert.equal(settleEconomyRun(s,free,{success:true,funding:'salvage'}).payment.total,0);
  assert.equal(readEconomy(s).mercenaryFinance.debt,22);
  const nextJob={id:'rook-docks',scenario:'docks-v1'};
- const next=deploy(s,nextJob);assert.equal(settleEconomyRun(s,next.id,{success:true,funding:'salvage'},null,nextJob).payment.total,208);
+ const next=deploy(s,nextJob);assert.equal(settleEconomyRun(s,next.id,{success:true,funding:'salvage'},null,nextJob).payment.total,208-jobExpenses({scenario:nextJob.scenario,pay:230}).total);
  assert.equal(readEconomy(s).mercenaryFinance.debt,0);
  assert.equal(grant(s).accepted,false);
 });

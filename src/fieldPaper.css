@@ -1,0 +1,76 @@
+/* In the field, mouse and a real window: orders around the target instead of
+   over it, a short line on top and a typed report at the end. */
+@media (pointer:fine) and (min-width:1000px) and (min-height:400px){
+
+ /* Status line: what just happened, whose turn, how close they are to seeing you. */
+ body[data-deployment=deployed] .field-status #status{display:flex;align-items:center;justify-content:center;gap:10px;font-size:13px;line-height:1.3;}
+ body[data-deployment=deployed] #status :is(.status-sep,.status-time,.status-detection[data-calm=true]){display:none;}
+ /* One line, whatever happened: the bar never grows down over the field. */
+ body[data-deployment=deployed][data-desktop-hud] .field-hud{max-width:calc(100vw - 460px);}
+ body[data-deployment=deployed] #status{min-width:0;white-space:nowrap;}
+ body[data-deployment=deployed] #status .status-message{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;color:#f3ead2;font-weight:600;}
+ /* The order of the turns waits at the edge: under the squad's cards, or down
+    the empty rim when there is no room beside the map. */
+ body[data-deployment=deployed] .initiative-strip{top:56px;left:var(--field-edge,4px);transform:none;flex-direction:column;max-width:none;padding:4px 3px;}
+ body[data-deployment=deployed] .initiative-strip li{width:38px;}
+ body[data-deployment=deployed] .initiative-strip small{display:none;}
+ body[data-deployment=deployed][data-desktop-hud=hidden] .initiative-strip{top:var(--under-squad,176px);left:12px;}
+ body[data-deployment=deployed]:not([data-desktop-hud=hidden]) #status .status-phase{display:none;}
+ body[data-deployment=deployed] #status .status-phase{flex:none;padding:1px 8px;border-radius:2px;background:#d9b36f;color:#1d170c;font:400 12px/1.5 'Depot Stencil',Impact,sans-serif;letter-spacing:.04em;}
+ body[data-deployment=deployed] #status :is(.status-detection,.status-alert){flex:none;padding:1px 8px;border-radius:2px;background:#8c2a16;color:#ffe9d6;font-weight:700;font-size:12px;}
+ @media (min-width:1200px){
+  /* One below another in the order they act. The gold one is acting now. */
+  body[data-deployment=deployed][data-desktop-hud=hidden] .initiative-strip{box-sizing:border-box;width:210px;max-width:210px;max-height:calc(100dvh - var(--under-squad,176px) - 66px);gap:2px;padding:4px;}
+  body[data-deployment=deployed][data-desktop-hud=hidden] .initiative-strip li{grid-template-columns:30px minmax(0,1fr);justify-items:start;align-items:center;gap:0 9px;flex:0 1 34px;min-height:22px;width:100%;box-sizing:border-box;padding:2px 6px 2px 3px;border-left:3px solid #72c9b8;border-radius:2px;}
+  body[data-deployment=deployed][data-desktop-hud=hidden] .initiative-strip li[data-side=guards]{border-left-color:#d3694f;}
+  body[data-deployment=deployed][data-desktop-hud=hidden] .initiative-strip .initiative-face{width:28px;height:28px;border-width:1px;}body[data-deployment=deployed][data-desktop-hud=hidden] .initiative-strip .initiative-face[data-art=true]{background-size:400px 200px;background-position:-238px -5px;}
+  body[data-deployment=deployed][data-desktop-hud=hidden] .initiative-strip small{display:block;font:600 13px/1.2 system-ui,sans-serif;}
+  body[data-deployment=deployed][data-desktop-hud=hidden] .initiative-strip li[data-state=now]{background:linear-gradient(90deg,#d9b36f,#d9b36f55);border-left-color:#ffe9b0;}body[data-deployment=deployed][data-desktop-hud=hidden] .initiative-strip li[data-state=now] small{color:#fffaf0;font-size:14px;font-weight:700;text-shadow:0 1px 2px #000c;}body[data-deployment=deployed][data-desktop-hud=hidden] .initiative-strip li[data-state=now] .initiative-face{box-shadow:none;border-color:#fff1c9;}
+ }
+ @media (max-width:1199px){body[data-deployment=deployed][data-desktop-hud] .field-hud{max-width:calc(100vw - 520px);}}
+}
+@media(min-width:900px){
+ /* The report: a typed sheet, the place clipped on top, the mark in red ink. */
+ body[data-deployment=deployed] #report:not([hidden]){--field-accent:#8c2a16;--field-ink:#231b0f;--field-line:#8a764a80;width:min(1040px,calc(100vw - 48px));overflow:visible;border:0;border-radius:3px;color:#2a2114;background:repeating-linear-gradient(#0000 0 27px,#8a764a1a 27px 28px),linear-gradient(165deg,#e9ddb8,#cfbd89);box-shadow:-9px 7px 0 -2px #a78d58,-10px 8px 0 -1px #5d4a28,0 24px 70px #000d,0 0 0 100vmax #060a0bb8;}
+ body[data-deployment=deployed] #report[data-tone]:not([hidden]){--field-accent:#8c2a16;}
+ #report .report-heading,#report[data-outcome=failure] .report-heading{flex-wrap:nowrap;gap:22px;padding:16px 24px 10px;border-bottom:2px solid #6d582f;background:none;}
+ #report .report-site{position:relative;flex:none;width:212px;margin:-30px 0 -6px;padding:7px 7px 20px;background:#f6f0dd;box-shadow:0 6px 16px #0007;transform:rotate(-2.4deg);}
+ #report .report-site::before{content:'';position:absolute;left:24px;top:-13px;width:12px;height:38px;border:3px solid #7d8184;border-radius:9px;}
+ #report .report-site .site-photo{display:block;width:100%;height:auto;aspect-ratio:480/290;object-fit:cover;}
+ #report #report-context{color:#6b5a38;}
+ #report .report-heading h2{color:#231b0f;font:400 clamp(1.7rem,2.6vw,2.4rem)/1.05 'Depot Stencil',Impact,sans-serif;}
+ #report .report-summary{color:#4a3c22;}
+ #report .report-result{gap:14px;}
+ #report .report-result #report-rank{min-width:1.7em;border:4px double #a32c17;color:#a32c17;background:none;text-shadow:none;font:400 clamp(2.4rem,4.4vw,3.6rem)/1 'Depot Stencil',Impact,sans-serif;transform:rotate(-9deg);}
+ #report .report-result #report-score{color:#4a3c22;font:400 1.25rem/1 'Depot Stencil',Impact,sans-serif;}
+ #report .report-body{padding:14px 24px;color:#33291a;}
+ #report .report-body :is(p,li,span,dt,dd,small),#report .report-squad li small,#report #report-credits{color:#3b2f1a;}
+ #report .report-field-overview h3,#report .report-settlement h3,#report #report-full-details h3{color:#231b0f;text-transform:none;letter-spacing:0;font:400 1.05rem/1.2 'Depot Marker','Comic Sans MS',cursive;}
+ #report .report-field-overview{grid-template-columns:1fr 1fr;gap:26px;}#report .report-field-overview>section{border:0;}
+ #report .report-squad li{grid-template-columns:62px minmax(0,1fr) auto;background:none;border-bottom:1px solid #8a764a55;}
+ #report .report-portrait{width:54px;border:4px solid #f6f0dd;background:#2b3029;box-shadow:0 2px 6px #0007;transform:rotate(-2deg);}
+ #report .report-squad li:nth-child(even) .report-portrait{transform:rotate(1.5deg);}
+ #report .report-squad li strong,#report .report-hp{color:#231b0f;font:400 1.1rem/1.1 'Depot Stencil',Impact,sans-serif;}
+ #report .report-squad progress,#report .report-squad progress::-webkit-progress-bar{background:#0000002e;}
+ #report .report-squad progress::-webkit-progress-value{background:#56783c;}
+ #report .report-squad li[data-condition=wounded] progress::-webkit-progress-value{background:#b06a1e;}
+ #report .report-squad li[data-condition=lost] .report-hp{color:#a32c17;}
+ #report .report-objectives li,#report .report-objectives li[data-complete]{background:none;}
+ #report .report-objectives li{font-size:.95rem;border-bottom:1px solid #8a764a55;}
+ #report .report-objectives strong{color:#a32c17;font-size:.84rem;}#report .report-objectives li[data-complete=true] strong{color:#3f6a2a;}
+ #report .report-settlement{border:0;background:none;}
+ #report .report-finance{border-top:1px dashed #7d673b;}
+ #report .report-payment{border-color:#8a764a80;}
+ #report .report-payment dd,#report #report-payment-metric{color:#3f6a2a!important;font:400 1.7rem/1.1 'Depot Stencil',Impact,sans-serif;}
+ #report #report-advice{margin:8px 0 2px;color:#3f3a5c;font:400 1rem/1.35 'Depot Marker','Comic Sans MS',cursive;}
+ #report #report-salvage-items li{background:#3a3020;border:0;}#report #report-salvage-items li :is(strong,span){color:#f3e6c4;}
+ #report #report-full-details>summary{border:0;margin:0;padding:4px 0;color:#5a3a1a;text-decoration:underline;text-underline-offset:3px;}
+ #report .report-metrics>div,#report #report-full-details .report-metrics>div:last-child{background:#ffffff33;border:1px solid #8a764a66;}
+ #report #report-career li,#report #report-contributions li{background:#ffffff33;border-color:#8a764a66;}
+ #report .report-contract-transmission{background:#fff6;border-left-color:#8c2a16;}#report .report-contract-transmission strong{color:#231b0f;}
+ #report .report-actions{background:none;border-top:2px solid #6d582f;}
+ #report .report-actions button,#report .report-actions #retry-new{border:0;border-radius:2px;background:#6d582f;color:#fbeecb;box-shadow:none;}
+ #report .report-actions #report-missions,#report .report-actions #report-campaign-next{background:linear-gradient(#96301a,#7c2412);color:#fff1d6;}
+ #report .report-actions button:is(:hover,:focus-visible){filter:brightness(1.18);}
+}
+#report #report-ghost-remark{margin:8px 0;padding:8px 14px;border-left:3px solid #a32c17;background:#fff5;color:#2a2340;font:400 1.08rem/1.35 'Depot Marker','Comic Sans MS',cursive;transform:rotate(-.6deg);}#report #report-ghost-remark strong{display:block;color:#8c2a16;font:600 .74rem/1.4 system-ui,sans-serif;letter-spacing:.04em;}

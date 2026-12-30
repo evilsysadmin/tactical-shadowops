@@ -20,7 +20,7 @@ test('its card shows condition and matching rounds, and hides what is unanalysed
  assert.equal(benchSummary(mp5,ledger,{}).dry,true);
  assert.equal(card.damage,applyWeaponTraits(weaponDefinition('mp5'),ledger.find(i=>i.model==='mp5').traits??[]).damage);
  const unknown=benchSummary({serial:77,visibleModel:null},ledger,{'9mm-standard':30});
- assert.deepEqual(unknown,{damage:null,condition:null,state:'Sin analizar',ammo:null,dry:false});
+ assert.deepEqual(unknown,{damage:null,effect:'',condition:null,state:'Sin analizar',ammo:null,dry:false});
 });
 test('crates grow with the rounds and every drawing ships with the game',()=>{
  assert.deepEqual([0,1,59,60,149,150,999].map(crateCount),[0,1,1,2,2,3,3]);

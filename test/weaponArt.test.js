@@ -1,4 +1,5 @@
 import test from 'node:test';
+import {assetUrl} from '../src/assetUrl.js';
 import assert from 'node:assert/strict';
 import {ARMORY} from '../src/loadout.js';
 import {weaponArt,equippedWeaponArt,armoryArtAccessory,createWeaponArt,createCatalogWeaponArt,accessoryArt,createAccessoryArt,medkitArtUrl,mountMedkitArt,supplyArtUrl,supplyArtTargets,mountSupplyArt,DEFAULT_WEAPON_ART_BASE} from '../src/weaponArt.js';
@@ -12,6 +13,26 @@ test('every implemented weapon uses its honest family illustration',()=>{
   'zabala-12':'/art/weapons/generated/zabala-12.webp',
   r870:'/art/weapons/generated/r870.webp',
   'five-seven':'/art/weapons/generated/five-seven.webp',
+  tt33:'/art/weapons/generated/tt33.webp',
+  makarov:'/art/weapons/generated/makarov.webp',
+  'beretta-950':'/art/weapons/generated/beretta-950.webp',
+  'baby-25':'/art/weapons/generated/baby-25.webp',
+  'ppk':'/art/weapons/generated/ppk.webp',
+  'sw-10':'/art/weapons/generated/sw-10.webp',
+  'detective':'/art/weapons/generated/detective.webp',
+  'cz82':'/art/weapons/generated/cz82.webp',
+  'aps':'/art/weapons/generated/aps.webp',
+  'cz52':'/art/weapons/generated/cz52.webp',
+  'ppsh':'/art/weapons/generated/ppsh.webp',
+  'ruger-57':'/art/weapons/generated/ruger-57.webp',
+  'ucp':'/art/weapons/generated/ucp.webp',
+  'cpw':'/art/weapons/generated/cpw.webp',
+  'm4a1':'/art/weapons/generated/m4a1.webp',
+  'g36c':'/art/weapons/generated/g36c.webp',
+  'sks':'/art/weapons/generated/sks.webp',
+  'vz58':'/art/weapons/generated/vz58.webp',
+  'spas12':'/art/weapons/generated/spas12.webp',
+  ...Object.fromEntries(['mustang-380','bersa-380','beretta-84','m1911','p220','glock21','python-357','gp100','sw-19','sw-29','redhawk','deagle-44','p38','luger','hipower','mark-2','c96','webley','saa','fn1910','astra-600','sw-36','glock19','p320','hk45','cz75','p22','lcp-380','star-s','astra-cub','mab-d','beretta-70','zastava-70','ballester','llama-38','taurus-82'].map(id=>[id,assetUrl('/art/weapons/generated/'+id+'.webp')])),
   ak47:'/art/weapons/generated/ak47.webp',
   'scar-l':'/art/weapons/generated/scar-l.webp',
   usp:'/art/weapons/generated/usp.webp',
@@ -29,7 +50,7 @@ test('every implemented weapon uses its honest family illustration',()=>{
   const art=weaponArt(item.id);
   assert.equal(art.family,item.category);
   const file=modelFiles[item.id]??(['service'].includes(item.id)?'glock-family-v3-base.webp':item.id==='mp5'?'mp5-family-v3-base.webp':item.category==='pistols'?'pistol-base.webp':'smg-base.webp');
-  assert.equal(art.url,file.startsWith('/')?file:DEFAULT_WEAPON_ART_BASE+'/'+file);
+  assert.equal(art.url,/^(\/|https:)/.test(file)?file:DEFAULT_WEAPON_ART_BASE+'/'+file);
  }
  assert.equal(weaponArt('not-a-weapon'),null);
  assert.equal(weaponArt(null),null);

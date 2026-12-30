@@ -55,3 +55,8 @@ test('monitor does not fetch notes on current release and dismiss/new-release be
  time+=RELEASE_FOCUS_COOLDOWN;await monitor.check();assert.equal(updates.at(-1).sha,null);
  time+=RELEASE_FOCUS_COOLDOWN;result={sha:c,notes:[]};await monitor.check();assert.deepEqual(updates.at(-1),result);
 });
+
+test('a release without news for the player interrupts nobody; unreadable notes still announce it',async()=>{
+ const {worthAnnouncing}=await import('../src/releaseNotice.js');const known=[{id:'old',kind:'fix',text:'Ya estaba.'}];
+ assert.equal(worthAnnouncing(known,known),false);assert.equal(worthAnnouncing([{id:'fresh',kind:'new',text:'Nuevo.'},...known],known),true);assert.equal(worthAnnouncing([],known),true);
+});

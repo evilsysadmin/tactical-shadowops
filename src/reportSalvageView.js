@@ -20,8 +20,8 @@ export function renderReportSalvage(anchor,state,committed){
  const value=salvageResalePreview(rows);
  estimate.hidden=!rows.length||value===null;
  estimate.textContent=estimate.hidden?'':[
-  value.knownUnits?'Reventa orientativa de accesorios: '+value.credits+' CR (no ingresados).':'',
-  value.pendingUnits?value.pendingUnits+' '+(value.pendingUnits===1?'arma pendiente':'armas pendientes')+' de valoración en Nexo.':''
+  value.knownUnits?'Reventa orientativa de accesorios: '+value.credits+' € (no ingresados).':'',
+  value.pendingUnits?value.pendingUnits+' '+(value.pendingUnits===1?'arma pendiente':'armas pendientes')+' de valorar por Joaquim.':''
  ].filter(Boolean).join(' ');
  let carriers=doc.getElementById('report-salvage-carriers');
  if(!carriers){carriers=doc.createElement('p');carriers.id='report-salvage-carriers';carriers.className='briefing-note';estimate.after(carriers);}
@@ -32,7 +32,7 @@ export function renderReportSalvage(anchor,state,committed){
  list.replaceChildren(...rows.map(row=>{
   const item=doc.createElement('li');
   const label=doc.createElement('strong');label.textContent=row.name;
-  const quantity=doc.createElement('span');quantity.className='salvage-quantity';quantity.textContent='×'+row.quantity;
+  const quantity=doc.createElement('span');quantity.className='salvage-quantity';quantity.textContent='×'+row.quantity;quantity.dataset.one=String(row.quantity===1);
   const art=row.artId?(row.group==='accessories'?createAccessoryArt(row.artId,doc):createCatalogWeaponArt(row.artId,doc)):null;
   const marker=row.group==='weapons'?'▰':'◇';
   if(art){

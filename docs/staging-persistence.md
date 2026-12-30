@@ -7,7 +7,7 @@ Source contract only; no live deployment is asserted. Follow ShadowOps Infra own
 - Edge verifies signature, audience, issuer and live session freshness on every protected request. It must strip all caller-supplied identity/proof headers and inject x-tactical-subject and a distinct tsc1_ service proof; only the edge and private API receive that secret. Require exact same-origin PUT and JSON. Do not expose a browser-to-Mongo or direct authenticated origin bypass.
 - GET /api/save returns empty revision 0 or the current snapshot and revision. PUT takes {revision,snapshot}; CAS conflict 409, storage outage 503, unknown/future/corrupt snapshot protected. 512 KiB maximum. Snapshot version 1 has explicit slots career, economy, roster, deployment, campaign, contracts and mission; absent slots are absent state. Audio preferences and local score records remain local initially.
 - This is a private single-player snapshot store, not a server-authoritative game simulation or anti-cheat system. Slot envelopes and roster are validated; deeper mission/economy validation and client integration are still required before cloud saving is enabled.
-- API readiness: /readyz on a private listener. Run with Node 22, Mongo 6.20.0 driver, TACTICAL_MONGODB_URI, TACTICAL_SAVE_SERVICE_CREDENTIAL, TACTICAL_SAVE_PORT (default 9280, subject to Infra allocation). Test: node --test server/save-api.test.mjs. Never put secrets in a build artifact or Git.
+- API readiness: /readyz and /api/ready, plus the exact source at /api/release, on a private listener (port 8080 in the image). Run with Node 22, Mongo 6.20.0 driver, TACTICAL_MONGODB_URI, TACTICAL_SAVE_SERVICE_CREDENTIAL, TACTICAL_SAVE_PORT (default 8080, published by Infra on its own loopback port). Test: node --test server/save-api.test.mjs. Never put secrets in a build artifact or Git.
 - Before enabling: isolated deployment, verified edge, per-UUID client storage, explicit import of legacy local progress (never automatic), load before starting game, acknowledge saved state only after server ACK, revision conflicts without overwrite, live two-account test, outage/refresh, backup/restore. Initial staging can run without this feature.
 
 ## OCI A1 runtime candidate
@@ -37,3 +37,10 @@ No capability is inferred from URL parameters, local settings or a missing
 endpoint. This is not a guarantee of persistence at tab close: local storage
 remains the immediate checkpoint and the remote indicator acknowledges only
 the last completed synchronization.
+
+## Signed registry image
+`api.yml` boots the locked-down container against a disposable Mongo on both
+architectures. On main it then publishes `ghcr.io/evilsysadmin/tactical-api:staging-<source-sha>`
+with a GitHub build attestation, which is what the registered staging backend
+in Infra admits. Main also moves with unrelated game changes; run the workflow
+by hand to get an image for the exact current main. It deploys nothing.

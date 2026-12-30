@@ -8,11 +8,11 @@ const storage=()=>{const m=new Map();return {getItem:k=>m.get(k),setItem:(k,v)=>
 test('deployment choices persist owned accessories independently per operative and slot',()=>{
  const sim=fresh(),l=sim.state.agents[0].loadout;
  configureWeapon(l,'primary','mp5');configureAccessory(l,'primary','extended-mag',['extended-mag']);
- configureAccessory(l,'secondary','suppressor',['suppressor']);
+ configureAccessory(l,'secondary','optic',['optic']);
  const s=storage();assert.ok(writeDeployment(s,sim));const choices=readDeployment(s);
- assert.deepEqual(choices.Vega,{primary:'mp5',secondary:'kyonshang',primaryAccessory:'extended-mag',secondaryAccessory:'suppressor'});
+ assert.deepEqual(choices.Vega,{primary:'mp5',secondary:'kyonshang',primaryAccessory:'extended-mag',secondaryAccessory:'optic'});
  assert.deepEqual(choices.Echo,{primary:'kyonshang',secondary:null});
- const next=fresh();restoreDeployment(next,choices,['kyonshang','mp5'],['extended-mag','suppressor']);
+ const next=fresh();restoreDeployment(next,choices,['kyonshang','mp5'],['extended-mag','optic']);
  assert.deepEqual(captureDeployment(next),choices);
  assert.equal(next.state.agents[0].loadout.slots.primary.magazine+next.state.agents[0].loadout.slots.primary.reserve,54);
 });

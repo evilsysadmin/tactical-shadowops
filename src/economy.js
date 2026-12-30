@@ -1,5 +1,10 @@
+import {jobSite} from './worldMap.js';
+import {tripStop} from './borderStop.js';
+import {addValuables,normalizeValuables} from './valuables.js';
+import {carryBlade,normalizeBlades,settleBlades} from './blades.js';
+import {BURN,crossingBurn,nightBurn,normalizePapers,papersWorn,usePapers,wearPapers} from './passports.js';
 import {normalizeArmor,wearArmor,repairArmor,settleArmor,storeRecoveredArmor} from './squadArmor.js';
-import {BROKERS,normalizeBrokerVisits,buyFromBroker,sellToBroker,promiseToBroker} from './brokers.js';
+import {HOME_CITY,BROKERS,normalizeBrokerVisits,buyFromBroker,sellFind,sellToBroker,promiseToBroker,brokerById,brokerHere,brokerIn,brokerKnown} from './brokers.js';
 import {normalizeTies,settleTies} from './brokerTies.js';
 import {companyFromLegacyRoster,validateCompanyRoster,planCompanyDeployment,planCompanyCasualties} from './companyRoster.js';
 import {planCompanyHire,quoteCompanyHire} from './companyHiring.js';
@@ -7,12 +12,23 @@ import {normalizeRecruitment,recruitmentQuote} from './mercenaryRecruitment.js';
 import {normalizeDeploymentSelection,deploymentCandidates,planDeploymentSelection,deploymentSelectionMatchesMission} from './personnelDeployment.js';
 import {normalizeSpecialOffer,nextSpecialOffer,specialOfferPlan} from './nexoSpecialEdition.js';
 import {sanitizeCampaignWounds,campaignMedicalPreview} from './campaignMedical.js';
-import {mercenaryTreatmentQuote,mercenaryMedicalStamp} from './mercenaryMedical.js';
+import {normalizeLooseEnds,settleLooseEnd} from './looseEnds.js';
+import {failedWounds,mercenaryTreatmentQuote,mercenaryMedicalStamp} from './mercenaryMedical.js';
 import {readRoster} from './operativeRoster.js';
 import {readCareer,operativeCareer} from './career.js';
+import {gunsmithFromCareer,smuggleFromCareer} from './skills.js';
 import {maxHealth,skillsFromTotals} from './skills.js';
 import {chooseHelix} from './mercenaryNarrative.js';
 import {normalizeAdvanceFinance,grantAdvance,cancelAdvance,bindAdvance,settleAdvance} from './mercenaryAdvances.js';
+import {carriedGuns,cityRoute,jobRoute} from './jobExpenses.js';
+import {destinations} from './destinations.js';
+import {knownCarriers,parcelLost,parcelQuote} from './courier.js';
+import {travelPasses,MAX_BAGS,awayFrom,normalizeAway,packBags,travelQuote,unpackBags} from './travel.js';
+import {contactIn,contactPrice} from './cityContacts.js';
+import {MONTH,normalizeRentPaid,payRent,lightsOut} from './upkeep.js';
+import {FRAME_SLIP,NAME_PRICE,frameHolds,gunOwner,ownerWords,sceneAfter} from './framing.js';
+import {gunHot,gunRecord,gunTale} from './gunPast.js';
+import {copAnswers,lookupsLeft,roadFile,LOOKUPS,CHECK_PRICE,TIP_PRICE,ROAD_PRICE,LAWYER,RAID_FLED,RAID_PAID,raidDue,raidLeaves,raidPrice,WANTED_AT,TRACED_HEAT,TRACED_REPUTATION,HEAT_MOST,crossing,heatGain,homewardAfter} from './heat.js';
 import {SIDE_JOBS,normalizeMercenary,bindSideJob,settleSideJob} from './mercenarySideJobs.js';
 import {normalizeGadgetStock,tradeJammers,reserveJammers,normalizeJammerDeployment,recoverJammers} from './gadgetStock.js';
 import {planIdentification} from './equipmentIdentification.js';
@@ -23,7 +39,8 @@ import {planMaintenance} from './equipmentMaintenance.js';
 import {settleEquipmentWear} from './equipmentWear.js';
 import {recordWeaponService} from './weaponServiceRecord.js';
 import {planWeaponInstanceAssignments,normalizeWeaponDeployment,deploymentSerials,pruneWeaponDeployment} from './weaponInstanceAssignment.js';
-import {initializeWeaponInstances,reconcileWeaponInstances,applySalvageConditions} from './weaponInstances.js';
+import {normalizeMagazines,planMagazineChange} from './magazines.js';
+import {ageStarterWeapons,initializeWeaponInstances,reconcileWeaponInstances,applySalvageConditions} from './weaponInstances.js';
 import {normalizeRecon,reconQuote} from './reconnaissance.js';
 import {addExtractedSalvage} from './missionSalvage.js';
 import {repairLegacyStarterWallet} from './legacyStarterWallet.js';
@@ -35,6 +52,7 @@ import {normalizeEquipmentUnits} from './equipmentUnits.js';
 import {equipmentUnitTrade,weaponUnitSalePlan} from './equipmentUnitTrade.js';
 import {planCaliberConversion} from './weaponCaliberConversion.js';
 import {normalizeResale,putOnResale,takeFromResale,restoreResaleUnit} from './resaleShelf.js';
+import {nexoOffers,nexoSaleRows} from './nexoShelf.js';
 import {normalizeVendorStock,changeVendorStock,initialNexoStock,vendorAccess,settleNexoSupply} from './vendorStock.js';
 import {normalizeNexoReputation} from './nexoReputation.js';
 import {isStreetWeapon} from './loadout.js';
@@ -67,13 +85,19 @@ export function sanitizeEconomy(value,legacyChoices={}){
  // warehouse keep one full load per weapon they own.
  const ammoStock=fresh?starterAmmoStock():value?.ammoWarehouse===1?normalizeAmmoStock(value.ammoStock):mergeAmmoStock(value?.ammoStock,legacyAmmoGrant(equipmentUnits.weapons));
  const instances=initializeWeaponInstances(equipmentUnits.weapons,value?.weaponInstances);
+ // Never under a squad that is already out with them.
+ if(instances.ok&&issued<=count(value?.settled))instances.ledger=ageStarterWeapons(instances.ledger);
  const deployment=normalizeWeaponDeployment(value?.weaponDeployment,issued,instances.ok?instances.ledger:null);
  const companyCheckpoint=value&&Object.hasOwn(value,'companyCheckpoint')?
   {companyCheckpoint:normalizeCompanyCheckpoint(value.companyCheckpoint)}:{};
  const brokerVisits=normalizeBrokerVisits(value?.brokerVisits,Math.min(issued,count(value?.settled)));
  const resale=normalizeResale(value?.resale,Math.min(issued,count(value?.settled)),['nexo',...BROKERS.map(b=>b.id)]);
- const armor=normalizeArmor(value?.armor),brokerTies=normalizeTies(value?.brokerTies,BROKERS.map(b=>b.id));
- return {...(resale?{resale}:{}),...(armor.items.length?{armor}:{}),...(brokerVisits?{brokerVisits}:{}),...(Object.keys(brokerTies).length?{brokerTies}:{}),...recruitment,...personnelDeployment,...companyCheckpoint,...(Object.keys(mercenaryWounds).length?{mercenaryWounds}:{}),...(value?.mercenaryFinance?{mercenaryFinance:normalizeAdvanceFinance(value.mercenaryFinance,issued,count(value?.settled))}:{}),...(value?.mercenary?{mercenary:normalizeMercenary(value.mercenary,issued,count(value?.settled))}:{}),...(jammerDeployment?{jammerDeployment}:{}),...roundDeployment,...(deployment?{weaponDeployment:deployment}:{}),weaponInstances:instances.ok?instances.ledger:null,...(recon?{recon}:{}),balance:Number.isSafeInteger(value?.balance)&&value.balance>=0?value.balance:STARTING_CREDITS,issued,settled:Math.min(issued,count(value?.settled)),ownedWeapons:normalizeWeaponLicenses(Object.keys(equipmentUnits.weapons)).filter(id=>Object.hasOwn(equipmentUnits.weapons,id)),...(starterUnitsSold(value?.starterUnitsSold)?{starterUnitsSold:starterUnitsSold(value.starterUnitsSold)}:{}),ownedAccessories:normalizeAccessoryLicenses(Object.keys(equipmentUnits.accessories)),gadgetStock:normalizeGadgetStock(fresh?{jammers:0,vendorJammers:1}:value?.gadgetStock),ammoWarehouse:1,ammoStock,vendorStock:fresh?initialNexoStock():normalizeVendorStock(value?.vendorStock),nexoReputation,nexoSpecialOffer:normalizeSpecialOffer(value?.nexoSpecialOffer),equipmentUnits};
+ const papers=normalizePapers(value?.papers),blades=normalizeBlades(value?.blades),valuables=normalizeValuables(value?.valuables),armor=normalizeArmor(value?.armor),brokerTies=normalizeTies(value?.brokerTies,BROKERS.map(b=>b.id));
+ const magazines=normalizeMagazines(value?.magazines,equipmentUnits.weapons);
+ const away=instances.ok?normalizeAway(value?.away,instances.ledger,count(value?.settled)):null;
+ const trips=count(value?.trips),done=Math.min(issued,count(value?.settled));
+ const looseEnds=normalizeLooseEnds(value?.looseEnds);
+ return {magazines,...(Object.keys(looseEnds).length?{looseEnds}:{}),...(done>=MONTH?{rentPaid:normalizeRentPaid(value?.rentPaid,done)}:{}),...(trips?{trips}:{}),...(away?{away}:{}),...(resale?{resale}:{}),...(armor.items.length?{armor}:{}),...(blades.items.length?{blades}:{}),...(papers.items.length?{papers}:{}),...(valuables.length?{valuables}:{}),...(brokerVisits?{brokerVisits}:{}),...(Object.keys(brokerTies).length?{brokerTies}:{}),...recruitment,...personnelDeployment,...companyCheckpoint,...(Object.keys(mercenaryWounds).length?{mercenaryWounds}:{}),...(value?.mercenaryFinance?{mercenaryFinance:normalizeAdvanceFinance(value.mercenaryFinance,issued,count(value?.settled))}:{}),...(value?.mercenary?{mercenary:normalizeMercenary(value.mercenary,issued,count(value?.settled))}:{}),...(jammerDeployment?{jammerDeployment}:{}),...roundDeployment,...(deployment?{weaponDeployment:deployment}:{}),weaponInstances:instances.ok?instances.ledger:null,...(recon?{recon}:{}),balance:Number.isSafeInteger(value?.balance)&&value.balance>=0?value.balance:STARTING_CREDITS,issued,settled:Math.min(issued,count(value?.settled)),ownedWeapons:normalizeWeaponLicenses(Object.keys(equipmentUnits.weapons)).filter(id=>Object.hasOwn(equipmentUnits.weapons,id)),...(starterUnitsSold(value?.starterUnitsSold)?{starterUnitsSold:starterUnitsSold(value.starterUnitsSold)}:{}),ownedAccessories:normalizeAccessoryLicenses(Object.keys(equipmentUnits.accessories)),gadgetStock:normalizeGadgetStock(fresh?{jammers:0,vendorJammers:1}:value?.gadgetStock),ammoWarehouse:1,ammoStock,vendorStock:fresh?initialNexoStock():normalizeVendorStock(value?.vendorStock),nexoReputation,nexoSpecialOffer:normalizeSpecialOffer(value?.nexoSpecialOffer),equipmentUnits};
 }
 export function readEconomy(storage){
  const choices=readDeployment(storage);let data=null;
@@ -141,8 +165,9 @@ export function beginEconomyRunWithStock(storage,selection={},expectedIssued,cho
    personnel=planned.selection;
   }
  }
+ if(record.mercenary?.homeward)return reject('homeward');
  if(record.mercenary?.active)return reject(record.mercenaryFinance?.advance?'advance':'active-contract');
- const patron=bindSideJob(record,sideJob,record.issued+1);
+ const patron=bindSideJob(record,sideJob,record.issued+1,carriedGuns(choices));
  if(!patron.ok)return reject('contract');
  const finance=bindAdvance(record,sideJob,record.issued+1);
  if(!finance.ok)return reject('advance');
@@ -151,6 +176,7 @@ export function beginEconomyRunWithStock(storage,selection={},expectedIssued,cho
  const gadgets=reserveJammers(plan.record,jammers);
  if(!gadgets.accepted)return reject(gadgets.reason);
  const next={...gadgets.record,issued:record.issued+1,...(record.mercenaryFinance?{mercenaryFinance:finance.finance}:{}),...(sideJob!==undefined||record.mercenary?{mercenary:patron.state}:{})};
+ if(patron.burn)next.papers=usePapers(record.papers,patron.burn);
  if(personnel)next.personnelDeployment=personnel;
  if(companyCheckpoint)next.companyCheckpoint=companyCheckpoint;
  delete next.jammerDeployment;
@@ -207,7 +233,10 @@ function settleRun(storage,id,report,contract,sideJobContext,personnelAgents,rec
  if(!patron.ok)return {accepted:false,record,payment:null};
  const finance=settleAdvance(record,id,patron.payment,patron.contractSuccess??report.success);
  if(!finance.ok)return {accepted:false,record,payment:null};
- const payment=finance.payment??missionPayment(report,contract);
+ const owed=finance.payment??missionPayment(report,contract);
+ // Whatever came out in a pocket is the crew's own, whoever pays the job.
+ const pocket=report.success&&Number.isSafeInteger(report.pocketCash)&&report.pocketCash>0?Math.min(report.pocketCash,1000):0;
+ const payment=pocket?{...owed,items:[...owed.items,{label:'Dinero encontrado',credits:pocket}],total:owed.total+pocket}:owed;
  if(record.balance>Number.MAX_SAFE_INTEGER-payment.total)return {accepted:false,record,payment:null};
  const equipmentUnits=report.success?addExtractedSalvage(record.equipmentUnits,report.salvage??[]):record.equipmentUnits;
  if(!equipmentUnits)return {accepted:false,record,payment:null};
@@ -227,11 +256,25 @@ function settleRun(storage,id,report,contract,sideJobContext,personnelAgents,rec
  if(!rounds.ok)return {accepted:false,record,payment:null};
  const next={...record,...delivery,nexoSpecialOffer:nextSpecialOffer(record,id,report,delivery.nexoReputation),equipmentUnits,weaponInstances:serviced,balance:record.balance+payment.total,settled:id,...(record.mercenaryFinance?{mercenaryFinance:finance.finance}:{}),...(record.mercenary||patron.talked?{mercenary:patron.state}:{}),ammoStock:rounds.stock};delete next.jammerDeployment;delete next.roundDeployment;
  delete next.personnelDeployment;
+ // Guns that came out of a job abroad still have to cross the border.
+ if(!recoverMissingSnapshot&&sideJobContext&&next.mercenary){
+  const staying=awayFrom(record);
+  const before=new Set((record.weaponInstances?.items??[]).map(i=>i.serial)),sent=record.weaponDeployment?.run===id?deploymentSerials(record.weaponDeployment):[];
+  const fired=report.clean===true?[]:Object.entries(report.equipmentUse??{}).flatMap(([name,slots])=>Object.keys(slots).filter(slot=>slots[slot]>0).map(slot=>record.weaponDeployment?.run===id?record.weaponDeployment.assignments?.[name]?.[slot]:null));
+  next.mercenary={...next.mercenary,...homewardAfter(sideJobContext,next.mercenary,id,{fired:heatGain(sideJobContext,report)?fired:[],carried:[...sent,...(serviced?.items??[]).map(i=>i.serial).filter(s=>!before.has(s))]})};
+  const scene=sceneAfter({run:id,city:jobSite(sideJobContext)?.city,heat:heatGain(sideJobContext,report),items:serviced?.items??[],fired,report,mercenary:next.mercenary});if(scene)next.mercenary.scene=scene;
+  if(jobRoute(sideJobContext)?.watch>0)next.papers=usePapers(record.papers,nightBurn(heatGain(sideJobContext,report)));
+  // Staying in town: the road home comes later.
+  if(staying)delete next.mercenary.homeward;
+ }
+ next.rentPaid=record.rentPaid??0;
  next.brokerTies=settleTies(record.brokerTies,next.settled);
+ if(report.success)next.valuables=addValuables(record.valuables,report.valuables,record.settled+1);
+ next.blades=settleBlades(record.blades,recoverMissingSnapshot?[]:personnelAgents,report.success===true);
  next.armor=storeRecoveredArmor(settleArmor(record.armor,recoverMissingSnapshot?[]:personnelAgents),report.success?report.recoveredArmor:[]);
  if(companyCheckpoint)next.companyCheckpoint=companyCheckpoint;
  // Only a bound contract with a successful extraction supplies new medical evidence.
- // A failed or missing-save settlement must not erase the previous record.
+ // A failed one can only add to the previous record, never heal it; a missing save says nothing.
  if(record.mercenary?.active?.run===id&&report.success===true){
   const wounds=sanitizeCampaignWounds(report.mercenaryWounds);
   if(snapshot?.companyRevision!==undefined){
@@ -241,6 +284,10 @@ function settleRun(storage,id,report,contract,sideJobContext,personnelAgents,rec
    if(Object.keys(wounds).length===ids.length&&ids.every(id=>Object.hasOwn(wounds,id)))
     next.mercenaryWounds={...record.mercenaryWounds,...wounds};
   }else if(Object.keys(wounds).length===2)next.mercenaryWounds=wounds;
+ }
+ else if(record.mercenary?.active?.run===id&&snapshot?.companyRevision===undefined){
+  const evidence=sanitizeCampaignWounds(report.mercenaryWounds);
+  if(Object.keys(evidence).length===2)next.mercenaryWounds=failedWounds(record.mercenaryWounds,evidence);
  }
  return writeEconomy(storage,next)?{accepted:true,record:next,payment,wear:worn.changes,recoveredJammers:gadgets.recovered,returnedRounds:rounds.returned}:{accepted:false,record,payment:null};
 }
@@ -395,7 +442,7 @@ export function sellStockLots(storage,id,quantity=1){
  return writeEconomy(storage,result.record)?result:{accepted:false,reason:'storage',record};
 }
 
-// Buy back, from Nexo's counter, a piece the crew sold him.
+// Buy back, from Joaquim's counter, a piece the crew sold him.
 export function buyNexoResale(storage,id,expectedPrice){
  const record=readEconomy(storage),reject=reason=>({accepted:false,reason,record}),entry=record.resale?.items.find(i=>i.id===id&&i.seller==='nexo');
  if(record.issued>record.settled)return reject('deployed');
@@ -429,6 +476,114 @@ export function sellWeaponUnit(storage,serial,expectedRefund,liveChoices={}){
  return commitEquipmentTrade(storage,record,{accepted:true,reason:null,refund:plan.refund,serial,record:{...record,balance:plan.balance+plan.refund}},'weapons',model,-1);
 }
 
+// The wallet once some guns are gone for good. Losing everything is allowed:
+// there are always fists.
+function withoutGuns(record,lost){
+ const gone=record.weaponInstances.items.filter(i=>lost.has(i.serial)),items=record.weaponInstances.items.filter(i=>!lost.has(i.serial)),weapons={};for(const i of items)weapons[i.model]=(weapons[i.model]??0)+1;
+ const ledger={version:1,nextSerial:record.weaponInstances.nextSerial,items};
+ return {...record,starterUnitsSold:starterUnitsSold(record.starterUnitsSold)+gone.filter(g=>g.model==='kyonshang').length,weaponInstances:ledger,weaponDeployment:pruneWeaponDeployment(record.weaponDeployment,ledger),equipmentUnits:{...record.equipmentUnits,weapons}};
+}
+// A crate handed to somebody: what it costs, and what is left if it is opened.
+function sendParcel(record,parcel,city,craft,back){
+ if(!parcel?.serials?.length)return {price:0,lost:[],heat:null};
+ const guns=(record.weaponInstances?.items??[]).filter(i=>parcel.serials.includes(i.serial));if(guns.length!==new Set(parcel.serials).size||!knownCarriers(record).some(c=>c.id===parcel.carrier))return null;
+ const heat=record.mercenary?.heat??{},quote=parcelQuote(parcel.carrier,city,guns.map(g=>g.model),{heat:heat[city]??0,craft});if(!quote)return null;
+ const lost=parcelLost(quote,city,record.settled,back)?guns:[],traced=new Set(record.mercenary?.traced??[]),hot=lost.some(g=>traced.has(g.serial));
+ return {price:quote.price,carrier:quote.name,lost,heat:hot?{...heat,[city]:Math.min(HEAT_MOST,(heat[city]??0)+TRACED_HEAT)}:null};
+}
+function openedParcel(record,sent){
+ if(!sent.lost.length)return record;const gone=new Set(sent.lost.map(g=>g.serial)),{traced=[],...rest}=record.mercenary??{},marks=traced.filter(s=>!gone.has(s));
+ return {...withoutGuns(record,gone),...(record.mercenary?{mercenary:{...rest,...(marks.length?{traced:marks}:{}),...(sent.heat?{heat:sent.heat}:{})}}:{})};
+}
+export const knownThere=(record,city)=>!!brokerIn(city,record);
+// Go somewhere without a job to do there, with whatever goes in the bags.
+// `customs`: how they cross, and what was answered if
+// somebody still stopped them.
+export function travelTo(storage,city,serials=[],parcel=null,{pass='bribe',choice=null,wit=50}={}){
+ const record=readEconomy(storage),reject=reason=>({accepted:false,reason,record});
+ if(record.issued>record.settled||record.mercenary?.active)return reject('deployed');
+ if(record.mercenary?.homeward)return reject('homeward');
+ if(record.away)return reject('away');
+ const owned=record.weaponInstances?.items??[],bags=owned.filter(i=>serials.includes(i.serial));if(bags.length!==new Set(serials).size||bags.length>MAX_BAGS)return reject('stale');
+ if(parcel?.serials?.some(s=>serials.includes(s)))return reject('stale');
+ const quote=travelQuote(city,bags.map(i=>i.model),crewCraft(storage),pass);if(!quote||!travelPasses(city,knownThere(record,city)).includes(pass)||!destinations(record).some(d=>d.city===city))return reject('unknown');
+ const sent=sendParcel(record,parcel,city,crewCraft(storage),false);if(!sent)return reject('stale');
+ if(record.balance<quote.total+sent.price)return reject('funds');
+ const trip=record.trips??0,stop=tripStop(city,bags.map(i=>i.model),trip,{wit,craft:crewCraft(storage),heat:record.mercenary?.heat?.[city]??0,pass,balance:record.balance-quote.total-sent.price,cover:papersWorn(record)});
+ if(stop&&!(choice==='talk'||choice==='pay'&&!stop.broke))return {...reject('stopped'),stop};
+ const paid=stop&&choice==='pay'?stop.price:0,seized=stop&&choice==='talk'&&!stop.talked?bags:[],marked=new Set(record.mercenary?.traced??[]),hot=seized.filter(g=>gunHot(g,marked.has(g.serial))).length;
+ // A gun with a history costs a lawyer on top.
+ const fine=paid+Math.min(hot*LAWYER,Math.max(0,record.balance-quote.total-sent.price-paid));
+ const arrived=openedParcel(packBags(record,city,[...serials,...(parcel?.serials??[])]),sent),packed=seized.length?openedParcel(arrived,{lost:seized}):arrived,next=sanitizeEconomy({...packed,papers:cityRoute(city)?.watch>0?usePapers(record.papers,crossingBurn(stop,seized.length>0)):record.papers,trips:trip+1,balance:record.balance-quote.total-sent.price-fine,weaponDeployment:pruneWeaponDeployment(record.weaponDeployment,packed.weaponInstances)});
+ if(!next.away)return reject('invalid-ledger');
+ return writeEconomy(storage,next)?{accepted:true,record:next,quote,parcel:sent,stop,fine,seized,hot}:reject('storage');
+}
+// The way back is never refused: whoever is broke pays what is left.
+export function travelHome(storage,parcel=null){
+ const record=readEconomy(storage),reject=reason=>({accepted:false,reason,record}),city=awayFrom(record);
+ if(!city)return reject('home');
+ if(record.issued>record.settled||record.mercenary?.active)return reject('deployed');
+ const sent=sendParcel(record,parcel,city,crewCraft(storage),true);if(!sent)return reject('stale');
+ if(sent.price>record.balance)return reject('funds');
+ const cost=Math.min(record.balance-sent.price,travelQuote(city).back),carried=(record.weaponInstances?.items??[]).map(i=>i.serial).filter(s=>!parcel?.serials?.includes(s)),heat=record.mercenary?.heat?.[city]??0;
+ const base=unpackBags(openedParcel(record,sent)),mercenary=base.mercenary&&heat>=WANTED_AT&&carried.length?{...base.mercenary,homeward:{run:record.settled,city,heat,watch:cityRoute(city).watch,serials:carried}}:base.mercenary;
+ const next=sanitizeEconomy({...base,papers:mercenary?.homeward||!(cityRoute(city)?.watch>0)?record.papers:usePapers(record.papers,BURN.crossed),balance:record.balance-cost-sent.price,...(mercenary?{mercenary}:{})});
+ return writeEconomy(storage,next)?{accepted:true,record:next,cost,parcel:sent}:reject('storage');
+}
+// The road home with a warm trail behind: what goes in the river, and what the
+// patrol finds. One durable write, so closing the page repeats nothing.
+export const homewardGuns=record=>{const home=record?.mercenary?.homeward,traced=new Set(record?.mercenary?.traced??[]);return home?(record.weaponInstances?.items??[]).filter(i=>home.serials.includes(i.serial)).map(i=>({...i,traced:traced.has(i.serial),hot:gunHot(i,traced.has(i.serial))})):[];};
+export const homewardContact=record=>record?.mercenary?.homeward?contactIn(record.mercenary,record.mercenary.homeward.city,SIDE_JOBS):null;
+// Who they say they are at the next window. Free to change until then.
+export function choosePapers(storage,id){
+ const record=readEconomy(storage),papers=record.issued>record.settled?null:wearPapers(record.papers,id);if(!papers)return {accepted:false,record};
+ const next=sanitizeEconomy({...record,papers});return writeEconomy(storage,next)?{accepted:true,record:next}:{accepted:false,record};
+}
+// Somebody else's gun, left where the police will trip over it. If it holds, all
+// they had open in that town goes to him, and nobody waits at the border.
+export const sceneGuns=record=>(record?.weaponInstances?.items??[]).filter(i=>record.mercenary?.scene?.serials.includes(i.serial));
+export function leaveAtScene(storage,run,serial){
+ const record=readEconomy(storage),reject=reason=>({accepted:false,reason,record}),old=record.mercenary?.scene;if(!old||old.run!==run)return reject('stale');
+ const {scene,...calm}=record.mercenary,save=(next,facts)=>{const clean=sanitizeEconomy(next);return clean.weaponInstances&&writeEconomy(storage,clean)?{accepted:true,record:clean,...facts}:reject('storage');};
+ if(serial===null)return save({...record,mercenary:calm},{gun:null,held:false});
+ const gun=sceneGuns(record).find(g=>g.serial===serial);if(!gun)return reject('refused');
+ const held=frameHolds(scene,gun),{heat={},homeward,traced=[],framed=[],trail=[],...rest}=calm,past=held?trail.filter(c=>c.city!==scene.city):trail,warm={...heat},marks=traced.filter(s=>s!==serial),bags=homeward?.serials.filter(s=>s!==serial)??[];
+ if(held)delete warm[scene.city];else warm[scene.city]=Math.min(HEAT_MOST,(warm[scene.city]??0)+FRAME_SLIP);
+ const road=homeward&&!(held&&homeward.city===scene.city)&&bags.length?{...homeward,serials:bags,...(homeward.city===scene.city?{heat:Math.min(HEAT_MOST,homeward.heat+FRAME_SLIP)}:{})}:null;
+ const mercenary={...rest,...(past.length?{trail:past}:{}),...(Object.keys(warm).length?{heat:warm}:{}),...(marks.length?{traced:marks}:{}),...(held||framed.length?{framed:held?[...framed,gunOwner(gun).id]:framed}:{}),...(road?{homeward:road}:{})};
+ return save({...withoutGuns(record,new Set([serial])),mercenary},{gun,held});
+}
+export function crossHome(storage,run,dumped=[],handed=[]){
+ const record=readEconomy(storage),home=record.mercenary?.homeward,reject=reason=>({accepted:false,reason,record});
+ if(!home||home.run!==run)return reject('stale');
+ const guns=homewardGuns(record),bought=homewardContact(record)?guns.filter(g=>handed.includes(g.serial)&&!dumped.includes(g.serial)):[],kept=guns.filter(g=>!dumped.includes(g.serial)&&!bought.includes(g)),cover=papersWorn(record),result=crossing(home,kept,crewCraft(storage),cover);
+ const lost=new Set([...guns.filter(g=>dumped.includes(g.serial)),...bought,...(result.caught?kept:[])].map(g=>g.serial));
+ const left=withoutGuns(record,lost),items=left.weaponInstances.items;
+ const earned=bought.reduce((sum,g)=>sum+contactPrice(g),0),fine=Math.min(record.balance+earned,result.fine),{homeward,traced=[],heat,...rest}=record.mercenary,marks=traced.filter(s=>!lost.has(s));
+ const warm={...heat};if(result.hot)warm[home.city]=Math.min(HEAT_MOST,(warm[home.city]??0)+TRACED_HEAT);
+ const mercenary={...rest,reputation:Math.max(0,rest.reputation-(result.hot?TRACED_REPUTATION:0)),...(marks.length?{traced:marks}:{}),...(Object.keys(warm).length?{heat:warm}:{})};
+ const papers=usePapers(record.papers,result.caught?BURN.caught:BURN.crossed),next=sanitizeEconomy({...left,papers,balance:record.balance+earned-fine,mercenary});
+ if(!next.weaponInstances||next.weaponInstances.items.length!==items.length)return reject('invalid-ledger');
+ return writeEconomy(storage,next)?{accepted:true,record:next,...result,...(result.caught&&cover?{papers:cover}:{}),fine,earned,seized:result.caught?kept:[],thrown:guns.filter(g=>dumped.includes(g.serial)).length}:reject('storage');
+}
+
+// Blue light through the blinds: money for the patrol, or out the back with
+// what they are wearing. One write, and that night is over.
+export function raidFacts(record){
+ const heat=record?.mercenary?.heat?.[HOME_CITY]??0,worn=new Set(Object.values(record?.weaponDeployment?.assignments??{}).flatMap(row=>Object.values(row??{})).filter(Number.isSafeInteger));
+ return {due:raidDue(record),heat,price:raidPrice(heat),leaves:raidLeaves(record,worn)};
+}
+export function settleRaid(storage,run,choice){
+ const record=readEconomy(storage),reject=reason=>({accepted:false,reason,record}),facts=raidFacts(record);
+ if(!facts.due||record.settled!==run)return reject('stale');
+ if(choice!=='pay'&&choice!=='run')return reject('unknown');
+ if(choice==='pay'&&record.balance<facts.price)return reject('funds');
+ const taken=choice==='run'?facts.leaves:[],left=taken.length?withoutGuns(record,new Set(taken.map(g=>g.serial))):record,heat={...record.mercenary.heat,[HOME_CITY]:choice==='pay'?RAID_PAID:RAID_FLED};
+ const next=sanitizeEconomy({...left,balance:record.balance-(choice==='pay'?facts.price:0),mercenary:{...record.mercenary,heat,raided:run}});
+ if(!next.weaponInstances||next.weaponInstances.items.length!==left.weaponInstances.items.length)return reject('invalid-ledger');
+ return writeEconomy(storage,next)?{accepted:true,record:next,taken,paid:choice==='pay'?facts.price:0}:reject('storage');
+}
+
 // The credit debit and dossier entitlement share one durable wallet write.
 export function buyReconnaissance(storage,key,expectedTier){
  const record=readEconomy(storage),quote=reconQuote(record,key);
@@ -439,6 +594,11 @@ export function buyReconnaissance(storage,key,expectedTier){
  return writeEconomy(storage,next)?{accepted:true,record:next}:reject('storage');
 }
 
+export function changeMagazines(storage,action,target,expected){
+ const record=readEconomy(storage),plan=planMagazineChange(record,action,target,expected);
+ if(!plan.accepted)return plan;
+ return writeEconomy(storage,plan.record)?plan:{accepted:false,reason:'storage',record};
+}
 export function renameEquipmentUnit(storage,serial,value,expected){
  const record=readEconomy(storage),plan=planWeaponNickname(record,serial,value,expected);
  if(!plan.accepted||plan.record===record)return plan;
@@ -474,8 +634,36 @@ export function changeArmor(storage,action,id,value){
  if(!result.accepted)return result;
  return writeEconomy(storage,result.record)?result:{accepted:false,reason:'storage',record};
 }
-export function maintainEquipmentUnit(storage,serial,expectedCondition){
- const record=readEconomy(storage),plan=planMaintenance(record,serial,expectedCondition);
+const FOUNDERS=[{name:'Vega'},{name:'Echo'}];
+export function decideLooseEnd(storage,id,choice){
+ const made=settleLooseEnd(readEconomy(storage),id,choice);if(!made.accepted)return made;
+ return writeEconomy(storage,made.record)?made:{accepted:false,reason:'storage',record:readEconomy(storage)};
+}
+export function changeBlade(storage,id,seat){
+ const record=readEconomy(storage);if(record.issued>record.settled)return {accepted:false,reason:'deployed',record};
+ const blades=carryBlade(record.blades,id,seat);if(!blades)return {accepted:false,reason:'missing',record};
+ const next={...record,blades};return writeEconomy(storage,next)?{accepted:true,record:next}:{accepted:false,reason:'storage',record};
+}
+// The best smuggler of the pair packs the bags.
+export function crewCraft(storage){
+ const career=readCareer(storage),active=readRoster(storage)?.active??FOUNDERS;
+ return Math.max(50,...active.map(o=>smuggleFromCareer(operativeCareer(career,o),o)));
+}
+// The best hand of the current pair works the bench.
+export function crewGunsmith(storage){
+ const career=readCareer(storage),active=readRoster(storage)?.active??[];
+ return Math.max(50,...active.map(o=>gunsmithFromCareer(operativeCareer(career,o))));
+}
+// Abroad there is only what the crew can do on a motel table.
+// Their own bench needs light; on the road there is always a lamp.
+export const repairShopKnown=(record,shop)=>shop==='crew'?!!record?.away||!lightsOut(record):shop==='nexo'?!record?.away:brokerKnown(record,shop)&&brokerHere(record,shop);
+export function settleRent(storage,months,expected){
+ const plan=payRent(readEconomy(storage),months,expected);if(!plan.accepted)return plan;
+ return writeEconomy(storage,plan.record)?plan:{accepted:false,reason:'storage',record:readEconomy(storage)};
+}
+export function maintainEquipmentUnit(storage,serial,expectedCondition,options={}){
+ const record=readEconomy(storage);if(!repairShopKnown(record,options.shop??'nexo'))return {accepted:false,reason:'unknown-shop',record};
+ const plan=planMaintenance(record,serial,expectedCondition,{...options,gunsmith:crewGunsmith(storage)});
  if(!plan.accepted)return plan;
  return writeEconomy(storage,plan.record)?plan:{accepted:false,reason:'storage',record};
 }
@@ -524,14 +712,60 @@ export function tradeJammerStock(storage,quantity=1,selling=false){
  return writeEconomy(storage,plan.record)?plan:{accepted:false,reason:'storage',record};
 }
 
- // Contacts other than Nexo: one persisted write per deal, at the quoted price.
+ // Contacts other than Joaquim: one persisted write per deal, at the quoted price.
+// The policeman types a number in, or lends his copy of the file for one night.
+const deskReject=(record,reason)=>({accepted:false,reason,record});
+const atDesk=(record,broker)=>brokerById(broker)?.desk!==true||!brokerKnown(record,broker)?'unknown-broker':!brokerHere(record,broker)?'elsewhere':record.issued>record.settled?'deployed':copAnswers(record)?null:'hush';
+const looked=record=>({lookups:{run:record.settled,count:LOOKUPS-lookupsLeft(record)+1}});
+function checkGun(record,broker,serial,expected){
+ const no=atDesk(record,broker),gun=(record.weaponInstances?.items??[]).find(i=>i.serial===serial),checked=record.mercenary?.checked??[];
+ if(no)return deskReject(record,no);if(!gun||checked.includes(serial))return deskReject(record,'refused');if(!lookupsLeft(record))return deskReject(record,'watched');if(expected!==CHECK_PRICE)return deskReject(record,'stale');if(record.balance<CHECK_PRICE)return deskReject(record,'funds');
+ return {accepted:true,reason:null,record:{...record,balance:record.balance-CHECK_PRICE,mercenary:{...record.mercenary,checked:[serial,...checked],...looked(record)}}};
+}
+// The name behind the number costs extra, and he only has it for some.
+function nameOwner(record,broker,serial,expected){
+ const no=atDesk(record,broker),gun=(record.weaponInstances?.items??[]).find(i=>i.serial===serial),named=record.mercenary?.named??[];
+ if(no)return deskReject(record,no);if(!gun||!record.mercenary?.checked?.includes(serial)||named.includes(serial)||!gunOwner(gun))return deskReject(record,'refused');if(!lookupsLeft(record))return deskReject(record,'watched');if(expected!==NAME_PRICE)return deskReject(record,'stale');if(record.balance<NAME_PRICE)return deskReject(record,'funds');
+ return {accepted:true,reason:null,record:{...record,balance:record.balance-NAME_PRICE,mercenary:{...record.mercenary,named:[serial,...named],...looked(record)}}};
+}
+function buyPoliceFile(record,broker,expected){
+ const no=atDesk(record,broker);if(no)return deskReject(record,no);if(record.mercenary?.tip===record.settled||!record.settled)return deskReject(record,'refused');if(expected!==TIP_PRICE)return deskReject(record,'stale');if(record.balance<TIP_PRICE)return deskReject(record,'funds');
+ return {accepted:true,reason:null,record:{...record,balance:record.balance-TIP_PRICE,mercenary:{...record.mercenary,tip:record.settled}}};
+}
+function buyRoadFile(record,broker,expected){
+ const no=atDesk(record,broker);if(no)return deskReject(record,no);if(record.mercenary?.road===record.settled||!record.settled||!roadFile(record))return deskReject(record,'refused');if(expected!==ROAD_PRICE)return deskReject(record,'stale');if(record.balance<ROAD_PRICE)return deskReject(record,'funds');
+ return {accepted:true,reason:null,record:{...record,balance:record.balance-ROAD_PRICE,mercenary:{...record.mercenary,road:record.settled}}};
+}
+// What is known of a gun: nothing at all until somebody has looked it up.
+export function knownRecord(record,gun){
+ if(!gun||!(record?.mercenary?.checked??[]).includes(gun.serial))return null;
+ const traced=(record.mercenary.traced??[]).includes(gun.serial);const owner=gunOwner(gun),named=!!owner&&(record.mercenary.named??[]).includes(gun.serial);
+ return {level:gunRecord(gun,traced),tale:gunTale(gun),traced,...(owner&&!named?{askable:true}:{}),...(named?{owner,who:ownerWords(owner,record.mercenary.framed)}:{})};
+}
 export function tradeWithBroker(storage,action,broker,id,expected,liveChoices={}){
  const record=readEconomy(storage);
- const result=action==='promise'?promiseToBroker(record,broker):action==='buy'?buyFromBroker(record,broker,id,expected):sellToBroker(record,broker,id,expected,readDeployment(storage),liveChoices);
+ const result=action==='promise'?promiseToBroker(record,broker):action==='buy'?buyFromBroker(record,broker,id,expected):action==='check-gun'?checkGun(record,broker,id,expected):action==='name-owner'?nameOwner(record,broker,id,expected):action==='police-file'?buyPoliceFile(record,broker,expected):action==='road-file'?buyRoadFile(record,broker,expected):action==='sell-find'?sellFind(record,broker,id,expected):sellToBroker(record,broker,id,expected,readDeployment(storage),liveChoices);
  if(!result.accepted)return result;
  const next=sanitizeEconomy({...result.record,weaponDeployment:result.record.weaponInstances?pruneWeaponDeployment(record.weaponDeployment,result.record.weaponInstances):null});
  if(!next.weaponInstances)return {accepted:false,reason:'invalid-ledger',record};
  return writeEconomy(storage,next)?{...result,record:next}:{accepted:false,reason:'storage',record};
+}
+// Joaquim's counter: same gestures as any other contact, over his own ledger.
+export function tradeWithNexo(storage,action,id,expected,liveChoices={}){
+ const record=readEconomy(storage),reject=reason=>({accepted:false,reason,record});
+ if(!brokerHere(record,'nexo'))return reject('elsewhere');
+ if(action==='repair')return maintainEquipmentUnit(storage,id,expected);
+ if(action==='analyse')return identifyEquipmentUnit(storage,id,expected);
+ const [kind,key]=String(id).split(/:(.*)/s);
+ if(action==='buy'){
+  const offer=nexoOffers(record).find(o=>o.id===id);
+  if(!offer)return reject('sold-out');if(offer.price!==expected)return reject('stale');
+  return kind==='w'?buyEquipmentUnit(storage,'weapons',key):kind==='a'?buyEquipmentUnit(storage,'accessories',key):kind==='l'?buyStockLots(storage,key):kind==='j'?tradeJammerStock(storage,1):kind==='r'?buyNexoResale(storage,Number(key),expected):buyNexoSpecialEdition(storage,Number(key));
+ }
+ if(action!=='sell')return reject('unknown');
+ const row=nexoSaleRows(record,readDeployment(storage),liveChoices).find(r=>r.serial===id);
+ if(!row)return reject('refused');if(row.refund!==expected)return reject('stale');
+ return row.kind==='weapon'?sellWeaponUnit(storage,id,expected,liveChoices):kind==='a'?sellEquipmentUnit(storage,'accessories',key,liveChoices):kind==='l'?sellStockLots(storage,key):tradeJammerStock(storage,1,true);
 }
  // Special offers never consume normal shelf stock. One unique unit, exact
  // quote, one persisted debit; the ordinary model sale cannot dispose of it.

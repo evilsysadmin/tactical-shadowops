@@ -1,3 +1,5 @@
+import {ODD_CREW,isOddCrew} from './enemyProfiles.js';
+import {policeResponse} from './police.js';
 // Data-driven scenarios. Each map lives in src/maps/<name>.json: an ASCII grid
 // drawn as-is plus the records placed on it. parseLevel validates the file and
 // turns it into runtime data; makeLevel builds the simulation from it.
@@ -30,8 +32,9 @@ import bikerDen from './maps/biker-den.json' with {type:'json'};
 import radioStation from './maps/radio-station.json' with {type:'json'};
 import sahelMine from './maps/sahel-mine.json' with {type:'json'};
 
+import {OBSTACLE_FRAMES} from './sprites.js';
 const LEGEND=new Set(['#','.','+','F','E','D']);
-const FRAMES=new Set(['largeDesk','desk','cabinet','crate','dossier','lowCabinet','server']);
+const FRAMES=new Set([...OBSTACLE_FRAMES,'largeDesk','desk','cabinet','crate','dossier','lowCabinet','server']);
 const deepFreeze=v=>{if(v&&typeof v==='object'){for(const x of Object.values(v))deepFreeze(x);Object.freeze(v);}return v;};
 const colour=(c,where)=>{if(typeof c!=='string'||!/^#[0-9a-f]{6}$/i.test(c))throw new Error(where+': colour must be #rrggbb');return parseInt(c.slice(1),16);};
 
@@ -131,10 +134,11 @@ export function zoneAt(level,x,y){for(const z of level.zones)if(x>=z.x&&x<z.x+z.
 
 // makeSim is passed in to keep this module free of a sim.js import cycle
 // (sim.js reads lighting through environment.js, which reads levels).
-export function makeLevel(level,makeSim,{mode='realtime',rescue=null,contractRequiresIntel=false,encounterTier='professional',encounterSeed=0,civilians=[]}={}){
- const sim=makeSim(level.grid,{mode,civilians,rescue,encounterTier,encounterSeed,rescueOnly:!!rescue,eliminateAll:level.combatZone===true&&mode==='turns'&&!rescue,raid:mode==='turns'&&!rescue?level.raid??null:null,siege:mode==='turns'&&!rescue?level.siege??null:null,vents:level.vents,furniture:level.furniture,security:level.security,objectiveTile:level.objective,exitTile:level.exit,patrols:level.patrols.map(l=>l.map(p=>[...p]))});
+export function makeLevel(level,makeSim,{mode='realtime',rescue=null,contractRequiresIntel=false,encounterTier='professional',encounterSeed=0,civilians=[],patrolsLate=0}={}){
+ const called=mode==='turns'&&!rescue?policeResponse(level.id):null,police=called===null?null:called+patrolsLate;
+ const sim=makeSim(level.grid,{mode,civilians,police,rescue,encounterTier,encounterSeed,rescueOnly:!!rescue,eliminateAll:level.combatZone===true&&mode==='turns'&&!rescue,raid:mode==='turns'&&!rescue?level.raid??null:null,siege:mode==='turns'&&!rescue?level.siege??null:null,vents:level.vents,builtins:level.builtins,furniture:level.furniture,security:level.security,objectiveTile:level.objective,exitTile:level.exit,patrols:(isOddCrew(encounterTier)?level.patrols.slice(0,ODD_CREW):level.patrols).map(l=>l.map(p=>[...p]))});
  sim.scenario=level.id;sim.level=level;
- if(rescue)sim.state.message='Localiza al informante, escóltalo y extrae a los tres con vida.';
+ if(rescue)sim.state.message='Localiza al '+rescue.name.toLowerCase()+', escóltalo y extrae a los tres con vida.';
  else if(sim.state.eliminateAll)sim.state.message='Zona de combate: acabad con los '+sim.state.guards.length+' rivales y volved al punto de recogida.';
  else if(sim.state.siege)sim.state.message='Llegad al equipo de '+level.objectiveRoom+' y aguantad '+level.siege.rounds+' turnos mientras transmite.';
  else if(level.requiresIntel)sim.state.message='Recupera el expediente y la inteligencia requerida; después extrae a ambos agentes.';
@@ -142,6 +146,6 @@ export function makeLevel(level,makeSim,{mode='realtime',rescue=null,contractReq
  // The evidence walks: it is on a bystander, not on a desk.
  if(sim.state.intel&&sim.state.civilians?.some(c=>c.item==='intel'))sim.state.intel.carried=true;
  if(mode==='turns'&&!rescue&&level.powerEvent)sim.state.powerEvent={...level.powerEvent,zones:[...level.powerEvent.zones]};
- sim.operation={code:0,label:level.name,room:level.objectiveRoom,openDoors:0,extraction:'standard',exitRoom:level.exitRoom,security:'standard',guardCount:sim.state.guards.length};
+ sim.operation={code:0,label:level.name,room:level.objectiveRoom,openDoors:0,extraction:'standard',exitRoom:level.exitRoom,security:'standard',guardCount:sim.state.police?.from??sim.state.guards.length};
  return sim;
 }

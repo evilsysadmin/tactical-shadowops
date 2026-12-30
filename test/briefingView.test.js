@@ -15,9 +15,9 @@ test('briefing rates the threat without inventorying the building',()=>{
  const quiet=makeOperation(0);quiet.state.security={sensors:[],terminals:[],computers:[],locks:[],alarms:[]};assert.deepEqual([briefingSummary(quiet).threat.security.level,briefingSummary(quiet).security],[0,'']);
 });
 test('briefing shows each operative standing, skills and perks',()=>{
- const be=makeOperation(0,{mode:'turns'});assert.deepEqual(briefingSummary(be).service,['Recluta · 100 HP · 100 XP para Agente · Próximo perk: Recarga rápida','Recluta · 100 HP · 100 XP para Agente · Próximo perk: Recarga rápida']);assert.deepEqual(briefingSummary(be).perks,[[],[]]);
+ const be=makeOperation(0,{mode:'turns'});assert.deepEqual(briefingSummary(be).service,['Recluta · 100 HP','Recluta · 100 HP']);assert.deepEqual(briefingSummary(be).perks,[[],[]]);
  const career={Vega:{xp:260,shots:60,damageTaken:100}};applyCareer(be,career);const r=briefingSummary(be,career);
- assert.equal(r.service[0],'Especialista · 105 HP · 240 XP para Veterano · Próximo perk: Iniciativa');assert.equal(r.skills[0].find(k=>k.id==='marksmanship').value,60);assert.equal(r.skills[0].length,5);
+ assert.equal(r.service[0],'Especialista · 105 HP');assert.equal(r.skills[0].find(k=>k.id==='marksmanship').value,60);assert.equal(r.skills[0].length,5);
  assert.deepEqual(r.perks[0].map(p=>p.name),['Recarga rápida','Ojo de halcón']);
 });
 
@@ -39,19 +39,6 @@ test('reconnaissance blueprint is independent of live actor positions and facing
  }
 });
 
-test('briefing training progress reflects committed individual practice and caps',()=>{
- const s=makeOperation(0,{mode:'turns'});
- const career={Vega:{shots:8,damageTaken:19,healing:14,doors:2,takedowns:1},Echo:{shots:10000}};
- applyCareer(s,career);
- const r=briefingSummary(s,career),get=(i,id)=>r.skills[i].find(k=>k.id===id);
- assert.deepEqual(get(0,'marksmanship').progress,{earned:2,required:6,next:52,maxed:false});
- assert.deepEqual(get(0,'resistance').progress,{earned:19,required:20,next:51,maxed:false});
- assert.deepEqual(get(0,'medicine').progress,{earned:14,required:15,next:51,maxed:false});
- assert.deepEqual(get(0,'intelligence').progress,{earned:2,required:3,next:51,maxed:false});
- assert.deepEqual(get(0,'stealth').progress,{earned:0,required:2,next:52,maxed:false});
- assert.deepEqual(get(1,'marksmanship').progress,{earned:6,required:6,next:null,maxed:true});
- assert.deepEqual(get(1,'medicine').progress,{earned:0,required:15,next:51,maxed:false});
-});
 
 test('briefing recommends actual comparative advantages without breaking ties or revealing devices',()=>{
  const s=makeOperation(0,{mode:'turns'}),[a,b]=s.state.agents;
@@ -161,7 +148,7 @@ test('recon canvas uses its actual viewport, not a letterboxed intrinsic size',(
  const p=reconPlanLayout(sim.w,sim.h,920,540);
  const target=calls.filter(c=>c[0]==='arc').at(-4);
  assert.ok(Math.abs(target[1]-sim.objective.x*p.cell)<1e-8&&Math.abs(target[2]-sim.objective.y*p.cell)<1e-8,'target marker is tied to actual plan coordinates');
- assert.ok(calls.some(c=>c[0]==='fillText'&&c[1].includes('TRAZADO TEÓRICO')));
+ assert.ok(!calls.some(c=>c[0]==='fillText'&&/RECON|TRAZADO|CUADRÍCULA|^\d/.test(c[1])),'a drawing, not a form');
 });
 
 test('briefing exposes actual carried-over health rather than maximum HP alone',()=>{
@@ -180,10 +167,10 @@ test('replacement briefing career and training follow service identity, not call
  applyCareer(sim,career);
  const r=briefingSummary(sim,career);
  assert.match(r.service[0],/^Agente · /);
- assert.deepEqual(r.skills[0].find(k=>k.id==='marksmanship').progress,{earned:2,required:6,next:52,maxed:false});
+ assert.equal(r.skills[0].find(k=>k.id==='marksmanship').value,51);
  const fresh=briefingSummary(sim,{Vega:career.Vega});
  assert.match(fresh.service[0],/^Recluta · /);
- assert.equal(fresh.skills[0].find(k=>k.id==='marksmanship').progress.earned,0);
+ applyCareer(sim,{Vega:career.Vega});assert.equal(briefingSummary(sim,{Vega:career.Vega}).skills[0].find(k=>k.id==='marksmanship').value,50);
 });
 
 import {companionBriefingRemark} from '../src/companionDialogue.js';

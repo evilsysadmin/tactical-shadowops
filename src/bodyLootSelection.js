@@ -1,7 +1,9 @@
+import {wearTier} from './weaponWear.js';
 import {lootAppearanceSeed,validLootAppearanceSeed} from './lootAppearance.js';
 import {visibleWeaponArtModel} from './equipmentMarkings.js';
 import {guardInventory,recoveredWeaponConditions,makeRecoveredObjects,salvageDefinition,salvageDisplayName} from './missionSalvage.js';
 import {itemLoad} from './carriedLoad.js';
+import {conditionImpression} from './weaponConditionEffects.js';
 import {inventoryTransferPlan} from './inventoryTransfer.js';
 
 // Pure game inventory partition. Once opened, remaining identities are
@@ -27,7 +29,7 @@ export function bodyLootConsumableSlots(guard,available){
  return slots;
 }
 export function bodyLootChoices(objects){
- return objects.map(o=>{const artId=o.group==='accessories'?o.id:o.group==='weapons'?visibleWeaponArtModel(o.id,o.markingVisibility):null;return {uid:o.uid,name:salvageDisplayName(o.group,o.id,o.markingVisibility)||'Objeto sin identificar',load:itemLoad(o.group,o.id),group:o.group,...(validBodyLootSlot(o.slot)?{slot:o.slot}:{}),artId,...(o.group==='weapons'&&artId&&validLootAppearanceSeed(o.appearanceSeed)?{appearanceSeed:o.appearanceSeed}:{})};});
+ return objects.map(o=>{const artId=o.group==='accessories'?o.id:o.group==='weapons'?visibleWeaponArtModel(o.id,o.markingVisibility):null;return {uid:o.uid,name:salvageDisplayName(o.group,o.id,o.markingVisibility)||'Objeto sin identificar',load:itemLoad(o.group,o.id),group:o.group,...(validBodyLootSlot(o.slot)?{slot:o.slot}:{}),artId,...(o.group==='weapons'&&conditionImpression(o.condition)?{impression:conditionImpression(o.condition),wear:wearTier(o.condition)}:{}),...(o.group==='weapons'&&artId&&validLootAppearanceSeed(o.appearanceSeed)?{appearanceSeed:o.appearanceSeed}:{})};});
 }
 export function bodyLootPartition(objects,ids,freeLoad,owner,allowEmpty=false){
  const source=objects.map(o=>({id:o.uid,load:itemLoad(o.group,o.id),object:o}));
@@ -45,9 +47,8 @@ export function lootEntries(objects){
 
 // Consumables are chosen separately from recovered equipment identities.
 // Omitted selection retains the legacy engine API; the picker always sends explicit quantities.
-export function bodyConsumablePlan(inventory,canTakeMedkit,selection,canTakeJammer=false,activeCaliber=null){
- const compatible=!inventory.roundsCaliber||inventory.roundsCaliber===activeCaliber;
- const available={rounds:compatible?inventory.rounds:0,keycards:inventory.keycards,medkit:inventory.medkits>0&&canTakeMedkit,...(inventory.jammers===1&&canTakeJammer?{jammer:true}:{})};
+export function bodyConsumablePlan(inventory,canTakeMedkit,selection,canTakeJammer=false){
+ const available={rounds:inventory.rounds,keycards:inventory.keycards,medkit:inventory.medkits>0&&canTakeMedkit,...(inventory.jammers===1&&canTakeJammer?{jammer:true}:{})};
  const explicit=selection!==undefined;
  const take=explicit?selection:{rounds:available.rounds,keycards:available.keycards,medkit:available.medkit};
  if(!take||typeof take!=='object'||Array.isArray(take)||!Number.isSafeInteger(take.rounds)||take.rounds<0||take.rounds>available.rounds||!Number.isSafeInteger(take.keycards)||take.keycards<0||take.keycards>available.keycards||typeof take.medkit!=='boolean'||take.medkit&&!available.medkit||(take.jammer!==undefined&&typeof take.jammer!=='boolean')||take.jammer&&!available.jammer)return {ok:false,available};

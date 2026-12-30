@@ -1,16 +1,16 @@
 // Curated newest-first journal. Add a stable ID for each player-facing PR.
 // Reuse the ID only for the same change; never copy raw commit messages.
 export const PLAYER_RELEASE_JOURNAL=Object.freeze([
- {id:'fist-fight',kind:'new',text:'Si el rival ya te ha visto u oído no hay derribo, pero puedes golpearle: acierta tu cuerpo a cuerpo y duele según tu fuerza.'},
- {id:'centred-next-job',kind:'improvement',text:'El contrato recomendado es ahora una nota en el centro de la guarida y ya no tapa a tu gente.'},
- {id:'melee-contest',kind:'new',text:'Los derribos ya no son seguros: ves el % antes de intentarlo. Cuentan la espalda, el rango del rival y tu cuerpo a cuerpo, que se entrena.'},
- {id:'cover-everywhere',kind:'fix',text:'Cubrirse sale en todo lo que protege: paredes, esquinas, tabiques y muebles, también apuntando al suelo de al lado.'},
- {id:'contacts-one-screen',kind:'improvement',text:'El mostrador de cada contacto cabe entero en pantalla. Si tiene mucho género, pasas página.'},
- {id:'sold-weapons-resale',kind:'new',text:'Las armas que vendes salen al mostrador de quien te las compró, tal como estaban y más caras. Al principio ya no hay 9 × 19: solo calibres pobres.'},
- {id:'shady-broker-word',kind:'new',text:'Pincha un arma de un contacto y te cuenta lo que sabe. Lo que compres a La Chata llega sin analizar.'},
- {id:'rifles-equip-and-sell',kind:'fix',text:'El AK-47 y el SCAR-L ya se pueden asignar a un operativo y vender: faltaba la sección de fusiles. Y se ven el daño en el banco y tus fondos al comprar.'},
- {id:'rival-character',kind:'new',text:'Los rivales tienen carácter: los novatos se rinden o corren a por ayuda y los veteranos buscan tu costado.'},
- {id:'real-cartridges-magazine',kind:'improvement',text:'El cargador enseña cada cartucho con su forma y tamaño: un .25 ACP ya no parece un 7,62.'},
- {id:'contracts-fit-window',kind:'improvement',text:'Encargos y expedientes caben enteros en ventanas bajas, con el botón a la vista.'},
- {id:'black-market-buy-sell',kind:'improvement',text:'El mercado negro separa comprar y vender, y solo enseña lo que hay hoy a la venta.'},
+ {id:'parts-on-the-gun',kind:'improvement',text:'El silenciador y la mira se ven puestos en el dibujo del arma.'},
+ {id:'fit-parts',kind:'improvement',text:'Cada arma enseña sus huecos: cañón, mira y cargador. Pulsa uno en el despliegue, la ficha o el almacén y monta la pieza. Caben las tres a la vez.'},
+ {id:'fair-press',kind:'improvement',text:'El periódico ya no manda al hospital a quien solo dormisteis o se rindió, ni llama tiroteo a una alarma.'},
+ {id:'awake-on-the-floor',kind:'improvement',text:'Quien se rinde sigue despierto. Si nadie le vigila se levanta, y para arrastrarlo antes hay que dejarlo inconsciente.'},
+ {id:'floor-reach',kind:'improvement',text:'El suelo muestra hasta dónde llega cada operativo: en verde aún le quedan AP para disparar; en ámbar, no.'},
+ {id:'betran-board',kind:'new',text:'Betran, un mosso sin cara, os atiende por un foro privado. Y si la liáis por España, se conecta Quiroga, guardia civil.'},
+ {id:'linked-cases',kind:'new',text:'Muchos golpes en la misma ciudad llaman la atención. Y si la liáis en dos ciudades de un mismo país, la policía ata cabos.'},
+ {id:'practice-doubles',kind:'improvement',text:'Las aptitudes solo suben con XP. Lo que habéis practicado en el último encargo lleva un + y sube el doble.'},
+ {id:'one-paper-a-day',kind:'improvement',text:'Varios golpes el mismo día salen en el mismo periódico. El más sonado, en portada.'},
+ {id:'they-go-round',kind:'new',text:'Quien viene sin pistola ya no corre hacia la vuestra: os rodea, espera en la esquina y os busca la espalda.'},
+ {id:'gangs-without-guns',kind:'improvement',text:'Los pandilleros vienen con navajas, bates, puños americanos o cuchillos que lanzan. La pipa la lleva el jefe.'},
+ {id:'iron-with-past',kind:'improvement',text:'Casi todos los hierros viejos arrastran un pasado, y hay muchas más historias. Encontrar uno limpio es rarísimo.'},
 ]);

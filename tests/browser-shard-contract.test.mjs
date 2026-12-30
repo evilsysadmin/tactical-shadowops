@@ -5,13 +5,13 @@ const src=readFileSync(new URL('../scripts/browser-smoke.mjs',import.meta.url),'
 const ci=readFileSync(new URL('../.github/workflows/ci.yml',import.meta.url),'utf8');
 test('fixed exhaustive shard selection and all local default',()=>{
  assert.match(src,/process\.env\.TACTICAL_BROWSER_SHARD\?\?'all'/);
- assert.match(src,/const shards=\['field','stock','scenarios'\]/);
+ assert.match(src,/const shards=\['field','maps','stock','scenarios','contracts'\]/);
  assert.match(src,/throw Error\('Unknown TACTICAL_BROWSER_SHARD/);
- for(const shard of ['field','stock','scenarios']){
+ for(const shard of ['field','maps','stock','scenarios','contracts']){
   assert.equal(src.split("if(runShard('"+shard+"'))").length,2);
   assert.match(src,new RegExp('TACTICAL_BROWSER_SHARD_PASSED '+shard));
  }
- assert.match(ci,/shard: \[field, stock, scenarios\]/);
+ assert.match(ci,/shard: \[field, maps, stock, scenarios, contracts\]/);
  assert.match(src,/selectedShard==='all'\|\|selectedShard===name/);
  assert.ok(src.indexOf("const firstVisitPage=")<src.indexOf("browser.newContext=async"),
   'the fresh title-screen page must be created before returning-player hooks');

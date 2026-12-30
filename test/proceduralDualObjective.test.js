@@ -32,7 +32,7 @@ test('v4 is reproducible and leaves legacy identity, layout and optional rules u
   assert.ok(a.path(a.state.intel,a.exit)?.length);
   assert.equal(formatFacilityReference(seed),formatFacilityReference(seed,2));
   assert.match(briefingSummary(a).optional,/Obligatorio/);
-  assert.match(briefingSummary(b).optional,/Opcional/);
+  assert.match(briefingSummary(b).optional,/Si os da tiempo/);
  }
 });
 

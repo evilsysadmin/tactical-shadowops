@@ -1,0 +1,22 @@
+/* A weapon out of the crate lies on its boards, chalk notes around it. */
+#squad-stock .weapon-sketch[data-unknown] [data-stroke=handling]{display:none;}
+@media(min-width:901px){
+ #squad-stock #stock-list .weapon-sketch[data-unknown]>.depot-facts-note{display:none;}
+ #squad-stock .depot-reserve-body:has(>#depot-shelf-weapons[data-inspection-mode=single]:not([hidden]))>.depot-crate-close.depot-crate-close.depot-crate-close{display:none!important;}
+ #squad-stock #stock-list .depot-reserve-body>#depot-shelf-weapons#depot-shelf-weapons[data-inspection-mode=single]:not([hidden]){width:min(620px,100%);margin:0 auto;padding:8px 0;background:none!important;box-shadow:none;}
+ #squad-stock #stock-list .depot-reserve-body>#depot-shelf-weapons#depot-shelf-weapons[data-inspection-mode=single]:is(:not([hidden]),:has(.weapon-sketch))::before,#squad-stock #stock-list .depot-reserve-body>#depot-shelf-weapons#depot-shelf-weapons[data-inspection-mode=single]::after{display:none;}
+ #squad-stock #stock-list .depot-reserve-body>#depot-shelf-weapons .depot-slot.depot-slot{width:548px;max-width:548px;margin:0 auto;background:none;}
+ #squad-stock .depot-reserve-body .weapon-sketch>.weapon-strokes{stroke:#d9c9a0;opacity:.6;}
+ #squad-stock #stock-list .depot-reserve-body #depot-shelf-weapons#depot-shelf-weapons :is(summary,summary *,.fact-said,.depot-facts-cell dd){color:#efe4c4;text-shadow:0 2px 3px #000;}
+ #squad-stock #stock-list .depot-reserve-body #depot-shelf-weapons#depot-shelf-weapons :is(.fact-figure,.depot-caliber,.depot-fire-modes,.depot-serial-assignment,.depot-mark>button){color:#bfae84;text-shadow:0 2px 3px #000;}
+ #squad-stock #stock-list .depot-reserve-body #depot-shelf-weapons#depot-shelf-weapons :is([data-fact=damage] dd,[data-fact=damage] .fact-figure,dd[data-unknown] .fact-figure){color:#ff9f66;}
+ #squad-stock #stock-list .depot-reserve-body #depot-shelf-weapons#depot-shelf-weapons dd[data-shift=up] .fact-figure{color:#a9d08a;}
+ #squad-stock #stock-list .depot-reserve-body #depot-shelf-weapons#depot-shelf-weapons dd[data-shift=down] .fact-figure{color:#ff8f7a;}
+ #squad-stock #stock-list .depot-reserve-body #depot-shelf-weapons#depot-shelf-weapons .depot-inspection-toolbar :is(button,span,strong,p){color:#efe4c4;}
+ #squad-stock #stock-list .depot-reserve-body .weapon-sketch .depot-individual-preview,#squad-stock .depot-reserve-body [data-inspection-mode=single] .depot-individual-preview{filter:brightness(1.35) drop-shadow(0 6px 6px #000);}
+ #squad-stock #stock-list [data-inspection-mode=single] [data-unanalysed] .depot-unanalysed-preview,#squad-stock #stock-list [data-inspection-mode=single] [data-unanalysed] .depot-record-detail{display:none!important;}
+ #squad-stock #stock-list [data-inspection-mode=single] .depot-service-selected.depot-service-selected:has(>.weapon-sketch[data-unknown]){height:304px;}
+ #squad-stock #stock-list [data-inspection-mode=single] .depot-service-selected.depot-service-selected:has(>.weapon-sketch[data-unknown])>.weapon-sketch>.weapon-notes,#squad-stock #stock-list [data-inspection-mode=single] .depot-service-selected.depot-service-selected:has(>.weapon-sketch[data-unknown])>.depot-mark{bottom:46px;}
+ #squad-stock #stock-list .weapon-sketch[data-unknown] [data-fact=condition] .fact-figure{display:none;}
+ #squad-stock #stock-list #depot-shelf-weapons[data-inspection-mode=single] .depot-service-selected>.depot-analyse.depot-analyse{display:block!important;position:absolute;left:50%;bottom:0;width:max-content;min-height:34px;margin:0;padding:6px 20px;border:0;border-radius:1px;background:linear-gradient(100deg,#d8caa0,#c9b887);color:#231c14;font:400 1.05rem/1.2 'Depot Marker','Comic Sans MS',cursive;box-shadow:0 3px 7px #0009;transform:translateX(-50%) rotate(-.7deg);}
+}

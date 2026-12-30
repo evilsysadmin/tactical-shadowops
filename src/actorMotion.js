@@ -3,9 +3,9 @@ const WALK_HOLD=.14,SETTLE=.08;
 const smooth=t=>{const u=Math.max(0,Math.min(1,t));return u*u*(3-2*u);};
 export function makeActorMotion(){
  const actors=new WeakMap();
- return {sample(actor,now,{active=true,shooting=false,reduced=false,travelPending=true}={}){
+ return {sample(actor,now,{active=true,shooting=false,reduced=false,travelPending=true,crouch=!!actor.crouch}={}){
   let previous=actors.get(actor);
-  const stride=Number.isFinite(actor.stride)&&actor.stride>=0?actor.stride:0,crouch=!!actor.crouch,alive=actor.hp>0;
+  const stride=Number.isFinite(actor.stride)&&actor.stride>=0?actor.stride:0,alive=actor.hp>0;
   if(!previous){previous={stride,movingUntil:-Infinity,aimUntil:-Infinity,crouch,postureAt:-Infinity};actors.set(actor,previous);}
   const delta=stride-previous.stride;
   const advanced=active&&alive&&delta>1e-5;
@@ -14,7 +14,7 @@ export function makeActorMotion(){
   // walking pose. The last actual displacement can still render one frame.
   // A distance counter reset is not travel and invalidates the old hold.
   if(!active||!alive||!travelPending||delta<0)previous.movingUntil=-Infinity;
-  if(shooting&&alive)previous.aimUntil=now+.22;
+  if(shooting&&alive)previous.aimUntil=now+.45;
   if(!alive)previous.aimUntil=-Infinity;
   if(crouch!==previous.crouch){previous.crouch=crouch;previous.postureAt=now;}
   previous.stride=stride;

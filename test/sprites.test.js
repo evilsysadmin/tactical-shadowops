@@ -1,4 +1,4 @@
-import test from 'node:test';import assert from 'node:assert/strict';import {ACTOR_DISPLAY_SIZE,actorPose,actorKey,ACTOR_FRAMES,PROP_FRAMES,SHEETS,spriteUrl,DEFAULT_SPRITE_BASE,applyActorFrame} from '../src/sprites.js';
+import test from 'node:test';import assert from 'node:assert/strict';import {ACTOR_DISPLAY_SIZE,actorPose,actorKey,ACTOR_FRAMES,PROP_FRAMES,SHEETS,spriteUrl,DEFAULT_SPRITE_BASE,applyActorFrame,LYING_SCALE} from '../src/sprites.js';
 test('all source crops fit 1254px sheets',()=>{for(const [x,y,w,h] of [...Object.values(ACTOR_FRAMES),...Object.values(PROP_FRAMES)])assert.ok(x>=0&&y>=0&&x+w<=1254&&y+h<=1254);});
 test('sprite states and direction stay consistent',()=>{const p={hp:100,stride:0};assert.equal(actorPose(p,Math.PI/2,false).rotation,0);assert.equal(actorPose(p,-Math.PI/4,true).rotation,-3*Math.PI/4);assert.equal(actorPose(p,0,true).frame,'walkA');p.stride=.3;assert.equal(actorPose(p,0,true).frame,'walkB');p.crouch=true;assert.equal(actorPose(p,0,true).frame,'sneakB');assert.equal(actorPose(p,0,false).frame,'crouch');p.hp=0;assert.equal(actorPose(p,0,true).frame,'down');});
 test('R2 keys use bucket relative path and fixed asset names',()=>{assert.equal(actorKey({name:'Echo'},false),'echo');assert.equal(actorKey({},true),'guard');assert.equal(Object.keys(SHEETS).length,4);assert.equal(spriteUrl(DEFAULT_SPRITE_BASE+'/', 'vega'),DEFAULT_SPRITE_BASE+'/vega_tactical_operative_sprite_sheet.webp');});
@@ -89,4 +89,10 @@ test('living guards remain upright after nonlethal hits and while shooting; only
  }
  assert.equal(actorPose({name:'Echo',hp:50,target:0},0,false,true).frame,'aim');
  assert.equal(actorPose({name:'Vega',hp:50,crouch:true},0,false,true).frame,'crouchAim');
+});
+
+test('a fallen body is drawn smaller than its cell, everyone standing is not',()=>{
+ const sprite=()=>({texture:{key:'t'},frame:{name:'',realWidth:256,realHeight:256},originX:.5,originY:.5,setTexture(k,f){this.texture.key=k;this.frame.name=f;},setFrame(f){this.frame.name=f;},setOrigin(){},setScale(s){this.scale=s;return this;},setDisplaySize(w){this.scale=w/256;return this;}});
+ const a=sprite(),b=sprite();applyActorFrame(a,{texture:'t',frame:'down',size:64,directional:true});applyActorFrame(b,{texture:'t',frame:'E-0',size:64,directional:true});
+ assert.ok(Math.abs(a.scale/b.scale-LYING_SCALE)<1e-6);
 });

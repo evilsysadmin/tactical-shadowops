@@ -19,9 +19,9 @@ test('a tag persists on the exact serial, survives maintenance and can be remove
  assert.equal(wallet.weaponInstances.items.find(i=>i.serial===serial).tag,'red');
  assert.ok(wallet.weaponInstances.items.filter(i=>i.serial!==serial).every(i=>!i.tag));
  assert.equal(wallet.balance,initial.balance);
- const worn=wearWeaponInstance(wallet.equipmentUnits.weapons,wallet.weaponInstances,serial,100,10).ledger;
+ const worn=wearWeaponInstance(wallet.equipmentUnits.weapons,wallet.weaponInstances,serial,66,36).ledger;
  storage.setItem(ECONOMY_KEY,JSON.stringify({version:1,starterWalletRepaired:true,...wallet,weaponInstances:worn}));
- assert.ok(maintainEquipmentUnit(storage,serial,90).accepted);
+ assert.ok(maintainEquipmentUnit(storage,serial,30).accepted);
  assert.equal(readEconomy(storage).weaponInstances.items.find(i=>i.serial===serial).tag,'red');
  assert.equal(tagEquipmentUnit(storage,serial,'blue','').reason,'stale');
  assert.ok(tagEquipmentUnit(storage,serial,'','red').accepted);

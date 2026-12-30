@@ -61,7 +61,7 @@ export function furnitureBaseLayers(bounds,S){
 }
 // Static fallback materials, using normalized coordinates so details remain
 // readable at different sizes and inside the authored furniture footprint.
-const furnitureColors={desk:0x75604a,largeDesk:0x75604a,crate:0x82704b,cabinet:0x626d70,server:0x293b43,lowCabinet:0x59646a};
+const furnitureColors={desk:0x75604a,largeDesk:0x75604a,crate:0x82704b,cabinet:0x626d70,server:0x293b43,lowCabinet:0x59646a,barrels:0x7a5a3a,pallets:0x8a7048,sandbags:0x9a8a66,tyres:0x2b2d2f,sofa:0x5a3a28,poolTable:0x2f6a48,barCounter:0x5a3b26,jukebox:0x7a3b2c,planter:0x4f6a45,barrier:0x8c8c86,safe:0x46564c,generator:0xa88a34,toolChest:0x8a3a30,motorbike:0x33373a};
 export function furnitureFinish(frame,variant=0){
  const marks=[],add=(x,y,w,h,color,alpha=1)=>marks.push({rect:[x,y,w,h],color,alpha});
  add(0,0,1,1,furnitureColors[frame]??0x465459);
@@ -125,6 +125,9 @@ export function drawInterior(g,sim,S,renderProp){
     for(const {rect,alpha} of furnitureShadowLayers(bounds,S)){g.fillStyle(0x0c1418,alpha);g.fillRect(...rect);}
     // Physical base and directional rim, shared by premium/fallback art.
     for(const {rect,color,alpha} of furnitureBaseLayers(bounds,S)){g.fillStyle(color,alpha);g.fillRect(...rect);}
+    // Things packed side by side share one dark base: nobody fits in between.
+    const next=sim.geometry.obstacles.find(o=>o.kind==='furniture'&&Math.floor(o.x)===p.x+1&&Math.floor(o.y)===p.y);
+    if(next){const top=Math.max(bounds.y,next.y)*S,foot=Math.min(bounds.y+bounds.h,next.y+next.h)*S;g.fillStyle(0x0b0f11,.92);g.fillRect(x+w,top,next.x*S-x-w,foot-top);}
     if(renderProp(p,Math.max(w,h),bounds))continue;
     const inset=Math.min(S*.055,w*.14,h*.14);
     drawFurnitureFinish(g,p,x+inset,y+inset,w-2*inset,h-2*inset);

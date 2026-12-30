@@ -30,13 +30,34 @@ export function shotFrame(shot,now,reduced=false){
  const tail=Math.max(0,progress-(reduced?.42:.78));
  return {age,head:progress,tail,tracerAlpha,flash:Math.max(0,1-age/.13),impact:age>=FLIGHT?Math.max(0,1-(age-FLIGHT)/.30):0,reduced};
 }
+// A knife on its way: a turning glint, no tracer.
+const THROWN=.22;
+function drawThrown(g,shot,S,t,reduced){
+ const x=(shot.from.x+(shot.to.x-shot.from.x)*t)*S,y=(shot.from.y+(shot.to.y-shot.from.y)*t)*S,turn=Math.atan2(shot.to.y-shot.from.y,shot.to.x-shot.from.x)+(reduced?0:t*Math.PI*4),c=Math.cos(turn)*8,s=Math.sin(turn)*8;
+ g.lineStyle(3,0x2c2f33,.95);g.beginPath();g.moveTo(x-c,y-s);g.lineTo(x,y);g.strokePath();g.lineStyle(3,0xf2f7fa,1);g.beginPath();g.moveTo(x,y);g.lineTo(x+c,y+s);g.strokePath();
+}
 export function drawCombatFx(g,shots,S,now,reduced=false){
  for(const shot of shots){
+  // A blow has no flash and no tracer: the arc of the arm, and where it lands.
+  if(shot.blow){
+   const fly=shot.thrown?THROWN:0,age=now-shot.born-fly;
+   if(age<0){drawThrown(g,shot,S,reduced?.5:1+age/fly,reduced);continue;}
+   const k=Math.max(0,1-age/.26);if(k<=0)continue;
+   const tx=shot.to.x*S,ty=shot.to.y*S,way=Math.atan2(shot.to.y-shot.from.y,shot.to.x-shot.from.x),r=S*.42;
+   g.lineStyle(shot.blunt?5:2.5,shot.blunt?0xe2c79a:0xf2f7fa,.8*k);g.beginPath();g.arc(tx-Math.cos(way)*r,ty-Math.sin(way)*r,r,way-.95,way-.95+1.9*(reduced?1:Math.min(1,age/.12)),false);g.strokePath();
+   if(shot.actualDamage>0){g.fillStyle(0xf0b88c,.5*k);g.fillCircle(tx,ty,4+(1-k)*7);}
+   continue;
+  }
   const {head,tail,tracerAlpha,flash,impact}=shotFrame(shot,now,reduced),ax=shot.from.x*S,ay=shot.from.y*S,bx=shot.to.x*S,by=shot.to.y*S;
   const len=Math.hypot(bx-ax,by-ay);if(!len)continue;
   const dx=(bx-ax)/len,dy=(by-ay)/len,muzzle=Math.min(14,len*.35),mx=ax+dx*muzzle,my=ay+dy*muzzle;
   const color=shot.hostile?0xffa07a:shot.reaction?0xaed2fa:0xffdf9c;
-  if(flash>0){g.fillStyle(0xffbc6a,.3*flash);g.fillCircle(mx,my,7);g.fillStyle(0xfff0c6,.95*flash);g.fillCircle(mx,my,3);}
+  if(flash>0){
+   g.fillStyle(0xffbc6a,.3*flash);g.fillCircle(mx,my,9);
+   // A tongue of fire ahead and two short ones aside, never the same twice.
+   if(!reduced){const reach=(11+(shot.id*7)%6)*flash;for(const [turn,length] of [[0,reach],[.75,reach*.5],[-.75,reach*.5]]){const c=Math.cos(turn),s=Math.sin(turn),ux=dx*c-dy*s,uy=dx*s+dy*c;g.fillStyle(0xffd685,.85*flash);g.fillTriangle(mx-uy*2.2,my+ux*2.2,mx+uy*2.2,my-ux*2.2,mx+ux*length,my+uy*length);}}
+   g.fillStyle(0xfff0c6,.95*flash);g.fillCircle(mx,my,3);
+  }
   if(tracerAlpha>0){
    const x1=lerp(mx,bx,tail),y1=lerp(my,by,tail),x2=lerp(mx,bx,head),y2=lerp(my,by,head);
    if(!reduced){g.lineStyle(5,color,.18*tracerAlpha);g.lineBetween(x1,y1,x2,y2);}
@@ -53,18 +74,38 @@ export function drawCombatFx(g,shots,S,now,reduced=false){
 
 // Sample actual committed shot events against stable actor indexes; presentation only.
 export function actorCombatFrame(shots,index,hostile,now,reduced=false){
- let recoil=0,hit=0,fall=null,dx=0,dy=0,shooting=false;
+ let recoil=0,hit=0,fall=null,dx=0,dy=0,tilt=0,shooting=false;
  for(const shot of shots){
   const age=Math.max(0,now-shot.born),vx=shot.to.x-shot.from.x,vy=shot.to.y-shot.from.y,len=Math.hypot(vx,vy)||1;
   if(shot.hostile===hostile&&shot.sourceIndex===index&&age<.18){
    shooting=true;const k=Math.max(0,1-age/.16);recoil=Math.max(recoil,k);
-   if(!reduced){dx-=vx/len*k*3;dy-=vy/len*k*3;}
+   // The shoulder takes the shot: a kick back and the head after it.
+   if(!reduced){dx-=vx/len*k*4;dy-=vy/len*k*3;tilt-=vx/len*k*.07;}
   }
   if(shot.hostile!==hostile&&shot.targetIndex===index&&shot.actualDamage>0){
    const t=Math.max(0,age-FLIGHT),k=age<FLIGHT?0:Math.max(0,1-t/.22);hit=Math.max(hit,k);
-   if(!reduced){dx+=vx/len*k*3;dy+=vy/len*k*3;}
+   // Whoever is hit staggers away from it, harder the worse it was.
+   const force=Math.min(1.5,.7+shot.actualDamage/60);
+   if(!reduced){dx+=vx/len*k*5*force;dy+=vy/len*k*3*force;tilt+=(vx/len||.4)*k*k*.24*force;}
    if(shot.downed)fall=reduced?1:Math.min(1,t/.28);
   }
  }
- return {shooting,recoil,hit,fall,dx,dy};
+ return {shooting,recoil,hit,fall,dx,dy,tilt};
+}
+
+// What each round did, rising from whoever took it. A critical is said out loud.
+export const POP_SECONDS=1.05;
+export function damagePops(fresh,now){
+ const seen=new Map(),out=[];
+ for(const shot of fresh??[]){
+  if(!(shot.actualDamage>0))continue;
+  const key=(shot.hostile?'a':'g')+shot.targetIndex,order=seen.get(key)??0;seen.set(key,order+1);
+  out.push({x:shot.to.x,y:shot.to.y,at:now+FLIGHT,order,hostile:!!shot.hostile,critical:shot.critical===true,text:shot.critical===true?'¡CRÍTICO! '+shot.actualDamage:String(shot.actualDamage)});
+ }
+ return out;
+}
+export function popFrame(pop,now,reduced=false){
+ const age=now-pop.at;if(age<0)return {alpha:0,done:false,rise:0,scale:1};
+ const t=age/POP_SECONDS;
+ return {done:t>=1,alpha:t<.6?1:Math.max(0,1-(t-.6)/.4),rise:(reduced?14:14+18*(1-(1-t)**2))+pop.order*13,scale:reduced||!pop.critical?1:1+.45*Math.max(0,1-age/.16)};
 }

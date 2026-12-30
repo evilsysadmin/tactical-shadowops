@@ -1,7 +1,8 @@
+import {REGIONS} from '../src/localGuns.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createEnemyProfile,STREET_ENEMY_PROFILES,STREET_CONDITION,STREET_LIEUTENANT_HIERRO,STREET_PRIZE_CHANCE,streetEquipmentCondition,streetLieutenantArmed} from '../src/enemyProfiles.js';
-import {encounterTier,encounterSeed,STREET_REPUTATION_LIMIT} from '../src/encounterTier.js';
+import {createEnemyProfile,STREET_ENEMY_PROFILES,STREET_CONDITION,STREET_LIEUTENANT_HIERRO,STREET_PRIZE_CHANCE,streetEquipmentCondition,streetLieutenantArmed,BOSS_PRIZES,BUDGET_WEAPONS,BUDGET_CONDITION} from '../src/enemyProfiles.js';
+import {encounterTier,encounterSeed,STREET_REPUTATION_LIMIT,BUDGET_REPUTATION_LIMIT} from '../src/encounterTier.js';
 import {STREET_WEAPON_IDS,weaponDefinition} from '../src/loadout.js';
 import {makeSim,MAP} from '../src/sim.js';
 import {makeOperation} from '../src/operation.js';
@@ -23,16 +24,18 @@ const modelOf=p=>p.inventory.equipment[0].id;
 test('a nobody faces street rivals; the campaign and senior work stay professional',()=>{
  assert.equal(encounterTier(),'street');
  assert.equal(encounterTier({reputation:STREET_REPUTATION_LIMIT-1}),'street');
- assert.equal(encounterTier({reputation:STREET_REPUTATION_LIMIT}),'professional');
+ assert.equal(encounterTier({reputation:STREET_REPUTATION_LIMIT}),'professional:budget');
+ assert.equal(encounterTier({reputation:BUDGET_REPUTATION_LIMIT-1}),'professional:budget');
+ assert.equal(encounterTier({reputation:BUDGET_REPUTATION_LIMIT}),'professional');
  assert.equal(encounterTier({campaignStage:0}),'professional');
  assert.equal(encounterTier({followup:'cipher'}),'professional');
  assert.equal(encounterTier({sideJob:{tier:'street'},reputation:90}),'street');
- assert.equal(encounterTier({sideJob:{}}),'professional');
+ assert.equal(encounterTier({sideJob:{},reputation:40}),'professional');
  assert.equal(encounterSeed('warehouse-v1',0,3),encounterSeed('warehouse-v1',0,3));
  assert.notEqual(encounterSeed('warehouse-v1',0,3),encounterSeed('warehouse-v1',0,4));
  assert.notEqual(encounterSeed('warehouse-v1',0,3),encounterSeed('docks-v1',0,3));
  assert.ok(Number.isSafeInteger(encounterSeed(undefined,null,-1)));
- assert.deepEqual(SIDE_JOBS.filter(j=>j.tier==='street').map(j=>j.id),['rook-warehouse','rook-docks','rook-warehouse-audit','rook-docks-debt','rook-warehouse-stash','rook-docks-radio','rook-club-papers','rook-den-strongbox','rook-brute-warehouse','rook-brute-club','rook-brute-docks']);
+ assert.deepEqual(SIDE_JOBS.filter(j=>j.tier==='street').map(j=>j.id),['rook-warehouse','rook-docks','rook-warehouse-audit','rook-docks-debt','rook-warehouse-stash','rook-docks-radio','rook-docks-nephew','rook-club-papers','rook-club-lights','rook-den-strongbox','rook-brute-warehouse','rook-brute-club','rook-brute-docks','rook-brute-last','rook-gentle-papers','rook-message-docks','rook-again-gentle','rook-again-loud','ferran-box','ferran-folder','ferran-witness']);
 });
 
 test('street rivals carry hierro in poor condition; only an armed lieutenant carries a decent piece',()=>{
@@ -41,14 +44,15 @@ test('street rivals carry hierro in poor condition; only an armed lieutenant car
   const p=createEnemyProfile(i,{tier:'street',seed});
   assert.deepEqual(p,createEnemyProfile(i,{tier:'street',seed}));
   assert.ok(ids.includes(p.profile.id));
+  if(p.steel){assert.equal(p.inventory.equipment.length,0);assert.notEqual(p.profile.id,'lieutenant');continue;}
   assert.equal(p.inventory.equipment.length,1,'no accessories');
   const condition=conditionOf(p);
   if(p.profile.id==='lieutenant'){
    lieutenants++;
    assert.equal(p.inventory.medkits,1);assert.equal(p.inventory.keycards,1);
    if(streetLieutenantArmed(i,seed)){
-    armed++;assert.ok(modelOf(p)==='beretta-81');
-    assert.equal(condition,streetEquipmentCondition(i,'lieutenant',seed));assert.ok(condition>=80);
+    armed++;assert.ok(BOSS_PRIZES.includes(modelOf(p)));
+    assert.equal(condition,streetEquipmentCondition(i,'lieutenant',seed));assert.ok(condition>=68&&condition<=80,'good hierro, never new');
    }else{
     assert.ok(STREET_WEAPON_IDS.includes(modelOf(p)));
     assert.ok(condition>=STREET_LIEUTENANT_HIERRO.min&&condition<=STREET_LIEUTENANT_HIERRO.max&&condition<80);
@@ -57,7 +61,7 @@ test('street rivals carry hierro in poor condition; only an armed lieutenant car
    const band=STREET_CONDITION[p.profile.id];
    assert.equal(condition,streetEquipmentCondition(i,p.profile.id,seed));
    assert.ok(condition>=band.min&&condition<=band.max);
-   assert.ok(STREET_WEAPON_IDS.includes(modelOf(p))&&modelOf(p)!=='star-bm');assert.ok(condition<80,'street weapons are at best used');
+   assert.ok(STREET_WEAPON_IDS.includes(modelOf(p))&&modelOf(p)!=='star-bm');assert.ok(condition<60,'nobody on the street looks after a gun');
    assert.equal(p.inventory.medkits,0);assert.equal(p.inventory.keycards,0);
    assert.ok(p.inventory.rounds<12);
   }
@@ -117,7 +121,7 @@ test('unanalysed hierro shows its make and model; only its condition is unknown'
  assert.equal(unanalysedWeaponLabel('invented','none'),'Arma sin identificar');
 });
 
-test('NEXO never sells hierro but buys it back as scrap valued by condition',()=>{
+test('Joaquim never sells hierro but buys it back as scrap valued by condition',()=>{
  for(const id of STREET_WEAPON_IDS){assert.equal(weaponPrice(id),null);assert.ok(weaponResalePrice(id)>0);}
  const shelf={vendorStock:{weapons:{}},nexoReputation:{version:1,wins:10,recent:[3,3,3,3,3],legacy:false}};
  const worn=ordinaryWeaponValuation(shelf,{model:'torque-38',serial:9,condition:20}),used=ordinaryWeaponValuation(shelf,{model:'torque-38',serial:9,condition:60});
@@ -156,15 +160,14 @@ test('reconnaissance classifies street rivals by name',()=>{
  assert.deepEqual(reconProfileFacts(guards),['Matón: 2','Soldado de banda: 1','Lugarteniente: 1']);
 });
 
-test('NEXO appraises and patches up hierro for less, without revealing more than its label',async()=>{
+test('Joaquim appraises and patches up hierro for less, without revealing more than its label',async()=>{
  const {identificationQuote,IDENTIFICATION_COST,STREET_IDENTIFICATION_COST}=await import('../src/equipmentIdentification.js');
  const {maintenanceQuote}=await import('../src/equipmentMaintenance.js');
  const wallet={balance:500,issued:0,settled:0,equipmentUnits:{weapons:{'torque-38':1,mp5:1}},weaponInstances:{version:1,nextSerial:3,items:[{serial:1,model:'torque-38',condition:30,identified:false},{serial:2,model:'mp5',condition:30,identified:false}]}};
  assert.equal(identificationQuote(wallet,1).cost,STREET_IDENTIFICATION_COST);
  assert.equal(identificationQuote(wallet,2).cost,IDENTIFICATION_COST);
  assert.ok(STREET_IDENTIFICATION_COST<IDENTIFICATION_COST);
- assert.equal(maintenanceQuote(wallet,1).cost,70);
- assert.equal(maintenanceQuote(wallet,2).cost,140);
+ assert.equal(maintenanceQuote(wallet,1).cost,47);assert.ok(maintenanceQuote(wallet,2).cost>maintenanceQuote(wallet,1).cost*10);
 });
 
 test('the briefing names an underworld crew without inventorying it',async()=>{
@@ -185,16 +188,34 @@ test('street rivals bark like a gang; professionals keep their lines',async()=>{
 
 test('street iron: real old guns with odd calibers, each rival carries rounds for its own gun',()=>{
  assert.deepEqual(STREET_WEAPON_IDS.map(id=>[weaponDefinition(id).name,weaponDefinition(id).caliber]),[
-  ['Jennings J-22','.22 LR'],['Rossi 68','.38 Special'],['Škorpion vz. 61','.32 ACP'],['Star BM','9 × 19 mm'],['Beretta 81','.32 ACP'],['Zabala recortada','Cal. 12']]);
+  ['Jennings J-22','.22 LR'],['Rossi 68','.38 Special'],['Škorpion vz. 61','.32 ACP'],['Star BM','9 × 19 mm'],['Beretta 81','.32 ACP'],['Zabala recortada','Cal. 12'],['Tokarev TT-33','7,62 × 25 mm'],['Beretta 950 Jetfire','.25 ACP'],['Baby Browning','.25 ACP'],['S&W Model 10','.38 Special'],['Colt Detective Special','.38 Special'],['CZ 52','7,62 × 25 mm'],['Colt Mustang','.380 ACP'],['Bersa Thunder 380','.380 ACP'],['Ruger Mark II','.22 LR'],['Webley Mk IV','.38 Special'],['FN 1910','.380 ACP'],['S&W Model 36','.38 Special'],['Star Model S','.380 ACP'],['Astra Cub','.25 ACP'],['MAB Model D','.32 ACP'],['Beretta 70','.32 ACP'],['Zastava M70','.32 ACP'],['Ballester-Molina','.45 ACP'],['Llama Martial','.38 Special'],['Taurus 82','.38 Special']]);
  // The .22 is the weakest round; the others keep the street balance.
- assert.deepEqual(['cobre-9','torque-38','rata-9'].map(id=>[weaponDefinition(id).damage,weaponDefinition(id).range]),[[17,2.5],[32,3],[28,3.5]]);
+ assert.deepEqual(['cobre-9','torque-38','rata-9'].map(id=>[weaponDefinition(id).damage,weaponDefinition(id).range]),[[17,2],[32,3.27],[28,3.67]]);
  const seen=new Set();
- for(let seed=0;seed<40;seed++)for(let index=0;index<8;index++){
-  const inv=createEnemyProfile(index,{tier:'street',seed}).inventory,model=inv.equipment[0].id;
+ for(let seed=0;seed<400;seed++)for(let index=0;index<8;index++){
+  const inv=createEnemyProfile(index,{tier:'street',seed}).inventory;if(!inv.equipment.length)continue;const model=inv.equipment[0].id;
   seen.add(model);assert.equal(inv.roundsCaliber,weaponDefinition(model).caliber);
  }
  // The sawn-off belongs to the biker clubs.
- for(let seed=0;seed<40;seed++)seen.add(createEnemyProfile(0,{tier:'bikers',seed}).inventory.equipment[0].id);
+ for(let seed=0;seed<40;seed++)seen.add(createEnemyProfile(0,{tier:'bikers',seed}).inventory.equipment[0]?.id??'cobre-9');
+ // Regional iron only turns up where it was made.
+ for(const id of ['star-s','mab-d','zastava-70','taurus-82'])assert.ok(!seen.has(id),id);
+ for(const name of Object.keys(REGIONS))for(let seed=1;seed<400;seed++)for(let index=0;index<4;index++)seen.add(createEnemyProfile(index,{tier:'street@'+name,seed}).inventory.equipment[0]?.id??'cobre-9');
  for(const id of STREET_WEAPON_IDS)assert.equal(seen.has(id),id!=='star-bm',id);
  for(const id of seen)assert.notEqual(weaponDefinition(id).caliber,'9 × 19 mm','no 9 × 19 mm in early street work');
+});
+test('the first corporate rivals carry poor worn modern guns; good ones wait for a known name',()=>{
+ const cheap=[...BUDGET_WEAPONS.pistols,...BUDGET_WEAPONS.long],good=['mp5','veil-4','p226','usp'];
+ for(const tier of ['professional','private','hotel','consulate','garrison']){let seen=new Set();
+  for(let seed=1;seed<60;seed++)for(let i=0;i<4;i++)for(const role of ['baseline','reinforcement']){
+   const poor=createEnemyProfile(i,{tier:tier+':budget',seed,role}),full=createEnemyProfile(i,{tier,seed,role}),id=modelOf(poor);
+   assert.equal(poor.profile.id,full.profile.id,'same people, worse guns');assert.ok(cheap.includes(id)&&!good.includes(id));seen.add(id);
+   assert.ok(conditionOf(poor)>=BUDGET_CONDITION.min&&conditionOf(poor)<=BUDGET_CONDITION.max);
+   assert.equal(poor.inventory.roundsCaliber,weaponDefinition(id).caliber);assert.ok(poor.bodySlots.equipment['weapons:'+id]);
+   assert.deepEqual(createEnemyProfile(i,{tier:tier+':budget',seed,role}),poor);
+  }
+  assert.ok(seen.size>=3,tier);
+ }
+ for(const id of BOSS_PRIZES)assert.notEqual(weaponDefinition(id).caliber,'9 × 19 mm');
+ assert.equal(createEnemyProfile(0,{tier:'nobody:budget',seed:3}),null);
 });

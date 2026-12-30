@@ -1,7 +1,7 @@
 // "Take cover behind this": pick the best side of a piece of furniture.
 // Only threats the caller already observes may influence the choice.
 import {COVER,destinationProtection} from './cover.js';
-const BEHIND=Object.freeze({desk:'tras la mesa',largeDesk:'tras la mesa',crate:'tras la caja',cabinet:'tras el archivador',lowCabinet:'tras el mueble',server:'tras el servidor',wall:'tras la pared'});
+const BEHIND=Object.freeze({desk:'tras la mesa',largeDesk:'tras la mesa',crate:'tras la caja',cabinet:'tras el archivador',lowCabinet:'tras el mueble',server:'tras el servidor',wall:'tras la pared',barrels:'tras los bidones',pallets:'tras los palés',sandbags:'tras los sacos',tyres:'tras los neumáticos',sofa:'tras el sofá',poolTable:'tras el billar',barCounter:'tras la barra',jukebox:'tras la gramola',planter:'tras la jardinera',barrier:'tras la barrera',safe:'tras la caja fuerte',generator:'tras el generador',toolChest:'tras el carro de herramientas',motorbike:'tras la moto'});
 // What a person standing at p could press against: the nearest solid thing.
 export function shelterAt(geometry,p){
  let best=null,near=COVER.proximity;
@@ -28,8 +28,8 @@ const GRADE=Object.freeze({full:'total',partial:'parcial',some:'a medias'});
 export function coverLabel(plan){
  if(!plan)return '';
  if(plan.reason==='already')return 'Ya estás a cubierto';
- if(plan.reason==='no-cover')return 'No te cubre';
- if(plan.reason==='far')return 'Cobertura fuera de alcance';
+ if(plan.reason==='no-cover')return 'No te cubre de quien te ve';
+ if(plan.reason==='far')return 'Cubrirse ahí · te falta'+(plan.missing>1?'n ':' ')+(plan.missing??1)+' AP';
  return 'Cubrirse '+coverPhrase(plan.frame)+(GRADE[plan.cover]?' · '+GRADE[plan.cover]:'')+' · '+plan.ap+' AP';
 }
 // A small shield where the operative will end: whole, or half for partial.
@@ -39,4 +39,16 @@ export function drawCoverShield(g,x,y,cover){
  g.fillStyle(0x101a20,.8);g.fillPoints(shape,true);
  g.fillStyle(color,.85);g.fillPoints(cover==='full'?shape:[shape[0],shape[1],shape[4],shape[5]],true);
  g.lineStyle(2,color,1);g.strokePoints(shape,true,true);
+}
+
+// Someone sent behind cover stays low against it, looking over it at whoever
+// they are hiding from. Looks only: stance and protection keep their own rules.
+export function braceAt(spot,threats=[]){
+ let look=spot.object,near=Infinity;
+ for(const g of threats){const d=Math.hypot(g.x-spot.x,g.y-spot.y);if(d<near){near=d;look=g;}}
+ return look?{x:spot.x,y:spot.y,angle:Math.atan2(look.y-spot.y,look.x-spot.x)}:null;
+}
+export function bracedAngle(p){
+ const b=p?.brace;
+ return b&&Number.isFinite(b.angle)&&p.hp>0&&!p.downed&&p.hidden==null&&p.dragging==null&&p.carrying==null&&!p.hack&&!p.route?.length&&Math.hypot(p.x-b.x,p.y-b.y)<.3?b.angle:null;
 }

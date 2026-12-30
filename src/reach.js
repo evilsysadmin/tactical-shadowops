@@ -1,7 +1,7 @@
 import {AP_COST,movementTilesPerAp} from './turns.js';
 // Sample actual destinations, never infer an entire continuous reachable area.
 // Yield on every candidate so the caller can budget work across frames.
-export function* reachSamples({agent,width,height,preview,clear,occupied=()=>false,stance=agent.crouch}){
+export function* reachSamples({agent,width,height,preview,clear,occupied=()=>false,stance=agent.crouch,shot=AP_COST.shot}){
  const radius=agent.ap*movementTilesPerAp(stance);
  if(radius<=0)return;
  const candidates=[];
@@ -17,6 +17,6 @@ export function* reachSamples({agent,width,height,preview,clear,occupied=()=>fal
   const plan=preview(x,y);
   if(!plan?.ok||Math.hypot(plan.destination.x-x,plan.destination.y-y)>1e-6){yield null;continue;}
   const remaining=plan.available-plan.ap;
-  yield {x,y,ap:plan.ap,remaining,reserve:remaining>=AP_COST.shot};
+  yield {x,y,ap:plan.ap,remaining,reserve:remaining>=shot};
  }
 }

@@ -35,6 +35,8 @@ export function createReleaseMonitor({running,read=()=>readPublishedReleaseDetai
  }
  return {check,dismiss(){dismissed=latest;onUpdate(null);},stop(){stopped=true;}};
 }
+// Notes that could not be read count as news: better a bare notice than none.
+export const worthAnnouncing=(notes,known=PLAYER_RELEASE_JOURNAL)=>!notes?.length||newPlayerNotes(notes,known).length>0;
 // A modal dialog (the title screen, loot, the map…) sits in the top layer and
 // makes the rest of the page inert: the notice must live inside the topmost one.
 const isModal=d=>{try{return d.matches(':modal');}catch{return d.open;}};
@@ -62,8 +64,8 @@ export function mountReleaseNotice(running,doc=document,win=window,{managed=fals
   summary.textContent='Más novedades ('+Math.max(0,fresh.length-3)+')';
  }
 
- const update=doc.createElement('button');update.type='button';update.textContent='Actualizar';
- const later=doc.createElement('button');later.type='button';later.textContent='Más tarde';
+ const update=doc.createElement('button');update.type='button';update.textContent='Recargar ahora';
+ const later=doc.createElement('button');later.type='button';later.textContent='Después';
  notice.append(message,update,later);
  const place=()=>{const host=noticeHost(doc);if(notice.parentNode!==host)host.append(notice);};place();
  // Dialogs open and close all the time; follow the topmost modal one.
@@ -73,12 +75,14 @@ export function mountReleaseNotice(running,doc=document,win=window,{managed=fals
   doc.documentElement.dataset.releaseCheck=status;
   if(sha)doc.documentElement.dataset.publishedSha=sha;
  },onUpdate:(sha,notes)=>{
+  // Work behind the scenes, with nothing new for the player, interrupts nobody.
+  if(!worthAnnouncing(notes))sha=null;
   notice.hidden=!sha;
   if(sha){renderChanges(sha,notes);detail.textContent=running.slice(0,7)+' → '+sha.slice(0,7)+' · Recarga cuando te convenga.';}
  }});
  update.addEventListener('click',()=>{
   if(notice.hidden)return;
-  if(doc.body.dataset.deployment==='deployed'&&!win.confirm('Se recargará la página. Si tu misión no se ha guardado, podrías perder progreso. ¿Actualizar ahora?'))return;
+  if(doc.body.dataset.deployment==='deployed'&&!win.confirm('Se recargará la página. Si tu misión no se ha guardado, podrías perder progreso. ¿Recargar ahora?'))return;
   win.location.reload();
  });
  later.addEventListener('click',()=>monitor.dismiss());

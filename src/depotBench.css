@@ -42,7 +42,10 @@
  /* More than eight calibers: five to a shelf. */
  #squad-stock .ammo-glance:has(.ammo-glance-cell:nth-child(9)){grid-template-columns:repeat(5,minmax(0,1fr));}
  #squad-stock .ammo-glance:has(.ammo-glance-cell:nth-child(9)) .ammo-glance-cell:nth-child(5){grid-row:2;}
- #squad-stock .ammo-glance-cell:nth-child(n+11){display:none;}
+ /* More than ten: six to a shelf. */
+ #squad-stock .ammo-glance:has(.ammo-glance-cell:nth-child(11)){grid-template-columns:repeat(6,minmax(0,1fr));}
+ #squad-stock .ammo-glance:has(.ammo-glance-cell:nth-child(11)) .ammo-glance-cell:nth-child(6){grid-row:2;}
+ #squad-stock .ammo-glance-cell:nth-child(n+13){display:none;}
  #squad-stock #stock-list .ammo-glance:has(.ammo-glance-cell:nth-child(9)) .ammo-glance-name{font-size:max(8px,.68cqw);letter-spacing:-.02em;}
  #squad-stock #stock-list .ammo-glance-chip,#squad-stock #stock-list .ammo-glance-chip:is(:hover,:focus-visible,[data-caliber-lit]){position:absolute;inset:0;display:block;width:100%;min-width:0;min-height:0;padding:0;border:0;background:none;box-shadow:none;}
  #squad-stock .ammo-glance-bar{display:none;}
@@ -56,6 +59,9 @@
  #squad-stock .ammo-glance-name{bottom:1.36cqw;color:#e6dcbb;font:400 clamp(8px,.9cqw,16px)/1.05 'Depot Stencil',Impact,sans-serif;letter-spacing:.02em;opacity:.88;-webkit-mask:repeating-linear-gradient(117deg,#000 0 5px,#000a 6px 7px,#000 8px 13px);mask:repeating-linear-gradient(117deg,#000 0 5px,#000a 6px 7px,#000 8px 13px);}
  #squad-stock .ammo-glance-chip[data-front=surplus] .ammo-glance-name{color:#2c1b0c;}
  #squad-stock .ammo-glance-chip strong{left:23%;bottom:.24cqw;width:54%;padding:.08cqw 0 0;background:linear-gradient(100deg,#d8caa0,#cdbd8f 45%,#dccfa8);color:#231c14;font:400 clamp(9px,1cqw,18px)/1.08 'Depot Marker','Comic Sans MS',cursive;transform:rotate(-2.5deg);clip-path:polygon(0 8%,2% 30%,0 55%,3% 78%,1% 100%,98% 96%,100% 70%,97% 45%,100% 20%,98% 0);}
+ /* Six smaller crates: name and count shrink with them. */
+ #squad-stock #stock-list .ammo-glance:has(.ammo-glance-cell:nth-child(11)) .ammo-glance-name{bottom:1.06cqw;font-size:max(8px,.6cqw);}
+ #squad-stock .ammo-glance:has(.ammo-glance-cell:nth-child(11)) .ammo-glance-chip strong{bottom:.12cqw;font-size:max(9px,.84cqw);}
  #squad-stock .ammo-glance-cell:nth-child(even) .ammo-glance-chip strong{transform:rotate(2deg);}
  #squad-stock .ammo-glance-chip[data-state=low] strong{color:#a32414;}
  /* Nothing left: a bare gap and the tape someone stuck on the shelf edge. */
@@ -105,5 +111,52 @@
 @keyframes bench-lay{from{opacity:0;translate:0 -1.2cqw;}}
 @media(prefers-reduced-motion:reduce){#squad-stock .depot-bench[data-laid=true]>*{animation:none!important;}}
 /* Damage first: the figure everyone looks for. */
-#squad-stock .depot-bench-damage{display:flex;align-items:baseline;gap:7px;}
-#squad-stock .depot-bench-damage b{font:400 1.75rem/1 'Depot Stencil',Impact,sans-serif;color:#8e2413;}
+#squad-stock .depot-bench-damage{display:flex;align-items:baseline;gap:5px;}
+#squad-stock .depot-bench-damage b{white-space:nowrap;font:400 1.75rem/1 'Depot Stencil',Impact,sans-serif;color:#8e2413;}
+#squad-stock .depot-bench-card small.depot-bench-wear{display:grid;margin-left:auto;align-self:center;text-align:right;color:#8e2413;font-size:.62rem;font-weight:600;line-height:1.2;white-space:nowrap;letter-spacing:-.01em;}
+
+/* Who carries it: two photos taped beside the bench card. The mounted part
+   lies next to the weapon and comes off with a click. */
+#squad-stock .depot-bench-carriers{display:none;}
+@media(min-width:900px){
+ #operative-dossier #dossier-armory #armory-accessories.dossier-journal{display:none;}
+ #squad-stock .depot-bench-carriers{position:absolute;left:max(62.8cqw,calc(49cqw + 196px));top:25.2cqw;display:grid;gap:.5cqw;pointer-events:auto;}
+ #squad-stock #stock-list .depot-carrier{display:grid;justify-items:center;gap:1px;width:4.7cqw;min-width:58px;min-height:0;margin:0;padding:4px 4px 3px;border:0;border-radius:1px;background:#d9cfae;color:#2a2114;box-shadow:0 3px 8px #000a;transform:rotate(-2deg);cursor:pointer;}
+ #squad-stock #stock-list .depot-carrier:last-child{transform:rotate(1.6deg);}
+ #squad-stock .depot-carrier canvas,#squad-stock .depot-carrier-initial{display:block;width:100%;aspect-ratio:1/.86;object-fit:cover;background:#1c211d;filter:grayscale(1) brightness(.62);}
+ #squad-stock .depot-carrier-initial{display:grid;place-items:center;color:#d9cfae;font:400 1.6rem 'Depot Stencil',Impact,sans-serif;}
+ #squad-stock .depot-carrier-name{font:400 .72rem/1.15 'Depot Marker','Comic Sans MS',cursive;}
+ #squad-stock .depot-carrier[aria-pressed=true]{background:#f3e7bd;box-shadow:0 0 0 2px #e0a852,0 3px 10px #000b;}
+ #squad-stock .depot-carrier[aria-pressed=true] :is(canvas,.depot-carrier-initial){filter:none;}
+ #squad-stock #stock-list .depot-carrier:not(:disabled,[aria-pressed=true]):is(:hover,:focus-visible){outline:2px solid #e4c57e;}
+ #squad-stock .depot-carrier:not(:disabled):is(:hover,:focus-visible) canvas{filter:none;}
+ #squad-stock .depot-supply-tag:is([data-mount=unchanged],[data-mount=stock],[data-mount=unfit]) .depot-supply-picture{filter:grayscale(.8) brightness(.8);}
+ #squad-stock .depot-rack-scene[data-rack-inspecting=true] .depot-bench-carriers{display:none;}
+}
+
+/* Vests hang from the pipe over the shelves. */
+#squad-stock .vest-rail{display:none;}
+@media(min-width:900px){
+ #squad-stock .vest-rail{position:absolute;z-index:2;left:72.5cqw;top:1.6cqw;width:21cqw;height:7cqw;display:flex;justify-content:center;gap:.5cqw;}
+ #squad-stock .vest-rail::before{content:'';position:absolute;left:0;right:0;top:.35cqw;height:.32cqw;border-radius:1cqw;background:linear-gradient(#8a7a5c,#3a3226 60%,#17130d);box-shadow:0 .3cqw .5cqw #000b;}
+ #squad-stock #stock-list .vest-hook{position:relative;flex:0 1 5.2cqw;min-width:0;min-height:0;height:100%;margin:0;padding:.5cqw 0 0;border:0;background:none;cursor:pointer;}
+ #squad-stock .vest-hook img{display:block;width:100%;height:100%;object-fit:contain;object-position:top;filter:brightness(.82) drop-shadow(0 .4cqw .4cqw #000d);}
+ #squad-stock .vest-hook[data-level=bad] img{filter:brightness(.6) sepia(.45) drop-shadow(0 .4cqw .4cqw #000d);}
+ #squad-stock #stock-list .vest-hook:is(:hover,:focus-visible){outline:none;}
+ #squad-stock .vest-hook:is(:hover,:focus-visible) img{filter:brightness(1.12) drop-shadow(0 0 .35cqw #e4c57e);}
+ #squad-stock .vest-tag{position:absolute;left:50%;bottom:-.2cqw;transform:translateX(-50%) rotate(-2deg);padding:0 6px;background:#d9cfae;color:#2a2114;box-shadow:0 2px 5px #000a;font:400 .72rem/1.35 'Depot Marker','Comic Sans MS',cursive;white-space:nowrap;}
+ #squad-stock #stock-list[data-rack-editing=true] .vest-rail{display:none;}
+}
+#squad-stock .vest-sheet:popover-open{position:fixed;inset:auto;box-sizing:border-box;width:232px;margin:0;padding:11px 13px 12px;display:grid;gap:5px;border:0;background:#ddd2ad;color:#2a2114;box-shadow:0 8px 24px #000c;transform:rotate(-.6deg);font-size:.76rem;line-height:1.35;}
+#squad-stock .vest-sheet strong{font:400 1rem/1.2 'Depot Marker','Comic Sans MS',cursive;color:#2a2114;}
+#squad-stock .vest-sheet small{color:#4b4029;}
+#squad-stock .vest-sheet .depot-bench-bar{height:4px;background:#a99d7a;}
+#squad-stock .vest-wearers{display:flex;justify-content:center;gap:14px;margin-top:5px;}
+#squad-stock #stock-list .vest-sheet .depot-carrier{width:78px;}
+#squad-stock #stock-list .vest-repair{min-height:32px;margin:5px 0 0;padding:4px 8px;border:1px solid #6d5f3e;border-radius:2px;background:#3a3423;color:#f5e8c3;font-size:.76rem;cursor:pointer;}
+#squad-stock #stock-list .vest-repair:is(:hover,:focus-visible){background:#5a5030;}
+
+/* A worn gun hits for less: the designed figure, struck out, then the real one. */
+.worn-damage{opacity:.55;font-size:.68em;text-decoration-thickness:2px;text-decoration-color:#c2371f;}
+@media(min-width:900px) and (max-width:1320px){#squad-stock .depot-bench-damage{gap:5px;}#squad-stock .depot-bench-damage b{font-size:1.45rem;}#squad-stock .depot-bench-card small.depot-bench-wear{font-size:.6rem;}}
+#squad-stock .depot-supply-tag[data-mount=ready] .depot-supply-picture{filter:brightness(1.9) drop-shadow(1px 3px 2px #000c);}

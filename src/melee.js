@@ -1,5 +1,6 @@
 import {NOISE} from './noise.js';
 import {gameShotRoll} from './aimedShot.js';
+import {bladeOf} from './blades.js';
 // Taking somebody down by hand: a contest, not a certainty. Game balance only.
 // Rivals without a rolled rank are fixtures or old saves: those never resist.
 export const MELEE=Object.freeze({base:50,behind:20,margin:15,min:10,max:95,blow:[8,16],scuffle:NOISE.lure});
@@ -14,7 +15,7 @@ export function behind(guard,from){
 export function meleeOdds(agent,guard,from=agent){
  if(!Object.hasOwn(RANK,guard?.rank??''))return {chance:100,factors:[]};
  const back=behind(guard,from),skill=Math.round((skillOf(agent)-50)*.8),build=-Math.round(((guard.profile?.attributes?.resistance??50)-50)*.4);
- const factors=[[back?'Por la espalda':'De costado',back?MELEE.behind:0],[RANK_NAME[guard.rank],RANK[guard.rank]],['Cuerpo a cuerpo',skill],[build<0?'Corpulento':'Flojo',build]].filter(([,n],i)=>i===0||n);
+ const blade=bladeOf(agent),factors=[[back?'Por la espalda':'De costado',back?MELEE.behind:0],[RANK_NAME[guard.rank],RANK[guard.rank]],['Cuerpo a cuerpo',skill],[blade?.name??'',blade?.takedown??0],[build<0?'Corpulento':'Flojo',build]].filter(([,n],i)=>i===0||n);
  return {chance:Math.max(MELEE.min,Math.min(MELEE.max,MELEE.base+factors.reduce((sum,[,n])=>sum+n,0))),factors};
 }
 export const oddsText=odds=>odds.factors.map(([label,n])=>label+(n?' '+(n>0?'+':'−')+Math.abs(n):'')).join(' · ');
@@ -25,16 +26,18 @@ export function resolveMelee(chance,seed,ordinal){
  return {result,blow:result==='fail'?lo+Math.floor(gameShotRoll(seed,ordinal,8)/100*(hi-lo+1)):0};
 }
 // Once the rival knows, there is no takedown: it is a fist fight. Skill lands
-// the blow, strength makes it hurt. Cheaper than a gun in noise, not in time.
+// the blow, strength makes it hurt, and what they wear softens it: each blade
+// has its own way with a vest or with plates. Cheaper than a gun in noise, not in time.
 export const BRAWL=Object.freeze({ap:2,base:55,min:10,max:95,damage:14,spread:4,padded:.6});
 const strengthOf=a=>Number.isFinite(a?.strength)?Math.max(0,Math.min(100,a.strength)):50;
-export function brawlOdds(agent,guard,padded=false){
+export function brawlOdds(agent,guard,armor=null){
+ const padded=!!armor;
  const skill=Math.round((skillOf(agent)-50)*.8),dodge=-Math.round(((guard?.ability?.reflexes??50)-50)*.6);
- const mean=BRAWL.damage+(strengthOf(agent)-50)*.3+(skillOf(agent)-50)*.2,factor=padded?BRAWL.padded:1,at=n=>Math.max(1,Math.round(n*factor));
- return {chance:Math.max(BRAWL.min,Math.min(BRAWL.max,BRAWL.base+skill+dodge)),low:at(mean-BRAWL.spread),high:at(mean+BRAWL.spread),padded};
+ const blade=bladeOf(agent),mean=BRAWL.damage+(strengthOf(agent)-50)*.3+(skillOf(agent)-50)*.2+(blade?blade.damage+Math.max(0,skillOf(agent)-50)*blade.skill:0),factor=padded?blade?.[armor?.id]??BRAWL.padded:1,at=n=>Math.max(1,Math.round(n*factor));
+ return {chance:Math.max(BRAWL.min,Math.min(BRAWL.max,BRAWL.base+skill+dodge+(blade?.handling??0))),low:at(mean-BRAWL.spread),high:at(mean+BRAWL.spread),padded,...(blade?{blade:blade.name.toLowerCase()}:{})};
 }
 export function resolveBrawl(odds,seed,ordinal){
  if(gameShotRoll(seed,ordinal,9)>=odds.chance)return {hit:false,damage:0};
  return {hit:true,damage:odds.low+Math.floor(gameShotRoll(seed,ordinal,10)/100*(odds.high-odds.low+1))};
 }
-export const brawlText=odds=>odds.low+'–'+odds.high+' de daño'+(odds.padded?' · su blindaje amortigua':'');
+export const brawlText=odds=>odds.low+'–'+odds.high+' de daño'+(odds.blade?' · con '+odds.blade:'')+(odds.padded?' · su blindaje amortigua':'');

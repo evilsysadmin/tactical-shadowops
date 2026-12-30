@@ -1,0 +1,47 @@
+import {IDLE_DIRECTIONS,idleDirection} from './directionalIdle.js';
+import {CREW_HANDS} from './crewHands.js';
+// The crew in motion: a full running cycle, sneaking steps and the stances
+// of a fight, all drawn from one articulated body so nobody changes shape
+// between them. Presentation only. Each sheet is eight headings by eight cells.
+export const MOTION_SHEETS=Object.freeze({run:'_run_8x8',sneak:'_sneak_8x8',stance:'_stance_8x8'});
+export const STANCES=Object.freeze(['idle','aim','fire','hit','crouch','crouchaim','crouchfire','half']);
+// Tiles covered by one whole cycle, two steps: long at a run, short crouched.
+export const MOTION_CYCLE=Object.freeze({run:1.6,sneak:.85});
+const DROP=.13;
+export const motionFrames=(w,h)=>w===h&&w%8===0&&w>=1024?IDLE_DIRECTIONS.flatMap((dir,row)=>Array.from({length:8},(_,col)=>({name:dir+'-'+col,x:col*w/8,y:row*h/8,w:w/8,h:h/8}))):null;
+export function motionPhase(kind,stride){
+ const cycle=MOTION_CYCLE[kind];
+ return Number.isFinite(stride)&&stride>0?Math.floor(stride%cycle/cycle*8)%8:0;
+}
+// Which sheet and column a figure needs now. `fx` is the frame of combat it is
+// living: a shot kicks, a wound staggers, getting down passes through halfway.
+export function motionCell(pose,stride,{shooting=false,recoil=0,hit=0,dropping=false}={}){
+ const low=/^(crouch|sneak)/.test(pose.frame),stance=name=>({sheet:'stance',col:STANCES.indexOf(name)});
+ if(shooting&&recoil>.35)return stance(low?'crouchfire':'fire');
+ if(hit>.25&&!low)return stance('hit');
+ if(/aim/i.test(pose.frame))return stance(low?'crouchaim':'aim');
+ if(dropping)return stance('half');
+ if(/^sneak/.test(pose.frame))return {sheet:'sneak',col:motionPhase('sneak',stride)};
+ if(/^walk/.test(pose.frame))return {sheet:'run',col:motionPhase('run',stride)};
+ return stance(low?'crouch':'idle');
+}
+// Where the right hand is, as a fraction of the figure's size from its centre.
+export function motionHand(key,cell,angle){
+ const at=CREW_HANDS[key]?.[cell.sheet]?.[IDLE_DIRECTIONS.indexOf(idleDirection(angle))]?.[cell.col];
+ return at?{x:at[0]/1000,y:at[1]/1000}:null;
+}
+export function motionPose(key,pose,angle,stride,loaded,fx){
+ if(!CREW_HANDS[key]||!Object.keys(MOTION_SHEETS).every(name=>loaded.has(key+'-'+name)))return null;
+ const cell=motionCell(pose,stride,fx);
+ return {texture:'premium-crew-'+key+'-'+cell.sheet,frame:idleDirection(angle)+'-'+cell.col,rotation:0,crouched:/^(crouch|sneak)/.test(pose.frame),hand:motionHand(key,cell,angle)};
+}
+// Remembers when each one last went down or got up, in drawing time.
+export function makePostures(){
+ const seen=new WeakMap();
+ return (actor,low,now,reduced=false)=>{
+  const was=seen.get(actor);
+  if(!was){seen.set(actor,{low,at:-Infinity});return false;}
+  if(was.low!==low){was.low=low;was.at=now;}
+  return !reduced&&now>=was.at&&now-was.at<DROP;
+ };
+}

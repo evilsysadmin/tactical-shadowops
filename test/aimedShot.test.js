@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {aimedShotQuote,basicHitZone,resolveAimedShot,gameShotRoll} from '../src/aimedShot.js';
+import {CRITICAL,basicCritical,aimedShotQuote,basicHitZone,resolveAimedShot,gameShotRoll} from '../src/aimedShot.js';
 import {makeSim} from '../src/sim.js';
 import {guardDisrupted} from '../src/guardDisruption.js';
 const context={skill:50,distance:4,range:5,cover:'none',damage:30};
@@ -42,7 +42,7 @@ test('aimed action uses one round and three AP; preview and invalid selection do
  const make=()=>makeSim(map,{mode:'turns',patrols:[[[4,1]]],objectiveTile:{x:6,y:1}});
  const basic=make(),a=basic.state.agents[0],g=basic.state.guards[0];basic.state.combatRollSeed=11848;
  g.hp=1;assert.ok(basic.attack(0));
- assert.match(basic.state.message,/Vega · 1 impacto · 1 daño · .+ · Vigilante fuera de combate/);
+ assert.match(basic.state.message,/Vega · 1 impacto · 1 daño · .+ · Vigilante (muerto|herido, fuera de combate)/);
  assert.equal(a.ap,4);assert.equal(g.hp,0);
  const aimed=make(),plan=aimed.previewAimedAttack(0,'torso');
  let seed=0;while(gameShotRoll(seed,0,0)<plan.hitChance)seed++;
@@ -108,4 +108,19 @@ test('trained aimed action uses its quoted AP and one round, with ordinary valid
  s.state.combatRollSeed=123;
  assert.ok(s.aimedAttack(0,'torso'));assert.equal(a.ap,0);assert.equal(a.loadout.magazine,ammo-1);
  assert.equal(s.state.playerShots,1);
+});
+
+test('a shot to the head always hurts more, and a critical there most of all',()=>{
+ const torso=aimedShotQuote('torso',context),head=aimedShotQuote('head',context);
+ assert.equal(head.normalDamage,48);assert.equal(head.criticalDamage,72);assert.ok(head.normalDamage>torso.criticalDamage);assert.ok(head.hitChance<torso.hitChance);
+});
+test('a plain shot that lands on the head is a critical and shakes the rival',()=>{
+ const map=['########','#......#','#......#','#......#','########'];
+ const make=()=>makeSim(map,{mode:'turns',patrols:[[[4,1]]],objectiveTile:{x:6,y:1}});
+ const chance=make().previewAttack(0).hitChance;
+ const seedFor=want=>{for(let n=0;n<100000;n++){const zone=basicHitZone(gameShotRoll(n,0,2)),lands=gameShotRoll(n,0,3)<chance;if(lands&&want(zone,gameShotRoll(n,0,1)))return n;}throw Error('no seed');};
+ const shoot=seed=>{const sim=make(),g=sim.state.guards[0];g.hp=1000;delete g.armor;sim.state.combatRollSeed=seed;const plan=sim.previewAttack(0);assert.ok(sim.attack(0));return {sim,g,plan,shot:sim.state.shots.at(-1)};};
+ const plain=shoot(seedFor((z,r)=>z==='legs'&&!basicCritical(z,r))),head=shoot(seedFor(z=>z==='head')),luck=shoot(seedFor((z,r)=>z==='legs'&&r<CRITICAL.luck));
+ assert.equal(plain.shot.critical,false);assert.equal(plain.shot.actualDamage,plain.plan.damage);
+ for(const hit of [head,luck]){assert.equal(hit.shot.critical,true);assert.equal(hit.shot.actualDamage,hit.plan.criticalRound);assert.equal(guardDisrupted(hit.g,1),true);assert.match(hit.sim.state.message,/Crítico/);}
 });

@@ -1,0 +1,27 @@
+.company-spoken{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.company-plate{display:inline-flex;flex-wrap:wrap;align-items:center;gap:4px 18px}
+.company-money{color:#f2cf86;font:700 1.5rem/1 Georgia,serif;font-variant-numeric:tabular-nums}
+.company-unit{margin-left:.3em;color:#b99a62;font:600 .5em/1 monospace;letter-spacing:.16em}
+.company-renown{display:inline-flex;align-items:center;gap:8px}
+.company-label{color:#a9b3a6;font-size:.7rem;letter-spacing:.2em;text-transform:uppercase}
+.company-bar{display:inline-flex;gap:2px}.company-bar i{width:5px;height:12px;background:#e9d9b022;transform:skewX(-14deg)}.company-bar i.lit{background:linear-gradient(#f6dc9d,#b9873c);box-shadow:0 0 6px #e2ac5580}
+.company-figure{color:#f1e4c9;font:700 1rem/1 Georgia,serif}
+.company-marks{display:inline-flex;gap:8px}
+.company-mark{padding:3px 8px;border:1.5px solid #b5533b;color:#e08a70;font-size:.68rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;transform:rotate(-1.5deg)}
+.company-mark.ghosts{border-color:#6fa8a0;color:#a5d6cd}
+#hideout-recommendation-text{display:flex;align-items:center;gap:12px}
+.call-who .client-portrait{display:block;width:46px;height:46px;overflow:hidden;border-radius:50%}.call-who img{width:100%;height:100%;object-fit:cover}
+.call-words{flex:1;min-width:0}.call-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 10px}
+.call-client{color:#d9bd81;font-size:.72rem;letter-spacing:.2em;text-transform:uppercase}.call-title{font:600 1.05rem/1.2 Georgia,serif;color:#f6ead0}
+.call-brief{display:block}.call-pay{color:#f2cf86;font:700 1.25rem/1 Georgia,serif;white-space:nowrap}
+/* Desktop: titles on the left, the caller on the right, the middle of the room free. */
+@media(min-width:1101px) and (min-height:600px){
+ body[data-deployment=selection] #predeployment-screen #mission-selection:has(#hub-hideout-panel:not([hidden])) #hub-company-status{width:auto;max-width:min(480px,37vw);margin:0 0 0 -36px;padding:4px 40px 10px 36px;background:linear-gradient(90deg,#080d0dd9 55%,transparent);text-shadow:0 2px 8px #000}
+ #mission-selection:has(#hub-hideout-panel:not([hidden])) .company-money{font-size:1.9rem}
+ .hideout-recommendation{position:absolute;top:16px;right:92px;left:auto;box-sizing:border-box;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:0 18px;width:min(700px,55vw);max-width:none;margin:0;padding:10px 14px 10px 10px;transform:none;border:0;border-left:3px solid #d2a254;background:linear-gradient(90deg,#0a0f0ff5,#0d1413e6 70%,#0d1413b0);box-shadow:0 14px 34px #000b;color:#e8dfcb}
+ .hideout-recommendation::before,.hideout-recommendation>small{display:none}
+ .hideout-recommendation #hideout-recommendation-text{margin:0;gap:14px;color:#d8d0bd}
+ .call-who .client-portrait{width:74px;height:74px;border-radius:2px;box-shadow:0 0 0 1px #d2a25466}
+ .call-title{font-size:1.3rem}.call-brief{margin-top:3px;font-size:.88rem;line-height:1.35;font-style:italic}.call-pay{font-size:1.5rem}
+ .hideout-recommendation button{min-height:40px;padding:0 14px;border:1px solid #d2a254;border-radius:2px;background:#d2a2541f;color:#f6dfae;font-size:.9rem}.hideout-recommendation button:hover{background:#d2a254;color:#17110a}
+}

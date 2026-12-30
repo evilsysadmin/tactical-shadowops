@@ -16,7 +16,7 @@ export const bodyLootZones=ids=>zones.filter(z=>ids.includes(z.id));
 export function bodyLootGroup(slot,group){
  if(group==='weapons')return {id:'ground',name:'Suelo · armas caídas',side:'left',order:0};
  const zone=bodyLootZone(slot);
- if(!zone)return {id:'unknown',name:'Ubicación no registrada',side:'right',order:99};
+ if(!zone)return {id:'unknown',name:'Encima',side:'right',order:99};
  const order=zones.indexOf(zone)+1;
  return {...zone,side:['head','hands','holster','backpack'].includes(zone.id)?'left':'right',order};
 }

@@ -1,3 +1,4 @@
+import {isSuppressor} from './accessoryCatalog.js';
 import {companionRecoveryBonus} from './companionRecovery.js';
 import {createRescueTarget,rescueEscortPlan,followRescueTarget,rescueAtExit,validRescueSnapshot,rescueSpeedFactor,rescueTreatmentPlan} from './rescueTarget.js';
 import {containerMovePlan,consumableRemovalPlan} from './inventoryContainers.js';
@@ -5,7 +6,7 @@ import {transferRecoveredPlan} from './carriedLootTransfer.js';
 import {bodyLootObjects,bodyLootChoices,bodyLootPartition,lootEntries,bodyConsumablePlan} from './bodyLootSelection.js';
 import {carriedLoot} from './carriedLoot.js';
 import {pickupLoad,carriedLoad} from './carriedLoad.js';
-import {enemyWeaponModel,enemyGameDamage} from './enemyGameDamage.js';
+import {enemyWeaponModel,enemyGameDamage,LONG_SHOT} from './enemyGameDamage.js';
 import {crewWording} from './crewWording.js';
 import {discardLootPlan} from './carriedLootDiscard.js';
 import {carriedAccessoryPlan,carriedWeaponPlan,restoreStowedPlan} from './carriedLootUse.js';
@@ -21,13 +22,16 @@ import {geometryFromMap} from './geometry.js';
 import {ambientLight,floorKind} from './environment.js';
 import {BLACK_ENVELOPE} from './levels.js';
 import {isScatter,makeLoadout,reloadPlan,reloadMagazine,spendRound,activeWeapon,switchWeapon,fireMode,FIRE_MODES,weaponDefinition,configureWeapon,weaponJammed} from './loadout.js';
-import {consumeRoundQuality,jamOccurs,topRoundQuality,addLootedRounds} from './ammoJam.js';
+import {conditionEffects,slotCondition,guardGunCondition} from './weaponConditionEffects.js';
+import {consumeRoundQuality,jamOccurs,topRoundQuality} from './ammoJam.js';
+import {storeLootedRounds} from './roundPool.js';
 import {roundEffect} from './ammunitionCatalog.js';
 import {armorOf,armoredDamage} from './armor.js';
 import {wornArmor,damageArmor,armorExposure,armorTag} from './squadArmor.js';
 import {resolveShotImpact} from './shotImpact.js';
-import {aimedShotQuote,gameShotRoll,basicHitZone,resolveAimedShot} from './aimedShot.js';
+import {CRITICAL,basicCritical,aimedShotQuote,gameShotRoll,basicHitZone,resolveAimedShot} from './aimedShot.js';
 import {attackOutcomeText} from './attackOutcome.js';
+import {canBeFinished,dies} from './casualties.js';
 import {applyGuardDisruption,guardDisrupted,expireGuardDisruption} from './guardDisruption.js';
 import {makeNavigator} from './navigation.js';
 import {FURNITURE} from './furniture.js';
@@ -37,22 +41,30 @@ import {guardShaken,consumePatrolHesitation} from './guardMorale.js';
 import {alertedByNoise,guardFireRange,mustHalt,HALT_NOTICE,COMBAT_HALT_NOTICE} from './guardAlert.js';
 import {attackProtection,destinationProtection} from './cover.js';
 import {chooseCover} from './findCover.js';
-import {bestCoverSpot,shelterAt} from './coverSpot.js';
+import {bestCoverSpot,shelterAt,braceAt} from './coverSpot.js';
 import {COVER_ME,guardPinned} from './coverMe.js';
 import {MELEE,BRAWL,meleeOdds,resolveMelee,brawlOdds,resolveBrawl} from './melee.js';
 import {reflexFactor,paceFactor} from './enemyRanks.js';
 import {initiativeOrder,initiativeLine,guardActs,guardSlot} from './initiative.js';
-import {CIVILIAN,CIVILIAN_ITEMS,createCivilians,validCivilians,stepCivilians,scareCivilian} from './civilians.js';
+import {CIVILIAN,CIVILIAN_ITEMS,CIVILIAN_EXTRAS,civilianCash,createCivilians,validCivilians,stepCivilians,scareCivilian} from './civilians.js';
 import {INTIMIDATE,givesUp,intimidateChance} from './intimidate.js';
-import {charges,chargeRoute,alarmRun,guardsObjective,loseNerve,mayFlank,flankRoute,BREAK,FLANK} from './rivalHabits.js';
+import {HELD,isHeld,stillArmed,watchedBy} from './heldRival.js';
+import {BACK,SHOUT,backRoute,pullsBack,shouts,charges,chargeRoute,alarmRun,guardsObjective,loseNerve,mayFlank,flankRoute,mayDive,diveRoute,freezes,bolts,BREAK,FLANK,DIVE} from './rivalHabits.js';
+import {bladeDefinition,bladeOf,pocketBlade,rivalBlade} from './blades.js';
+import {STALK,armed,behind,stalkRoute,stalkStretch,stalks,unseen} from './rivalStalk.js';
+import {STEEL_REACH,resolveSteel,steelLoot,steelOf} from './rivalSteel.js';
+import {policeForce} from './policeForce.js';
+import {POLICE_GANG,callPolice,advancePolice,createPolice,policeGuards,validPolice} from './police.js';
 import {createSiege,siegeDone,advanceSiege,waveGuards} from './siege.js';
 import {createRaid,callRaid,advanceRaid,raidWaiting} from './raid.js';
 import {shotProfile,knocksDown} from './shotModel.js';
 import {AP_MAX,AP_COST,ENEMY_SECONDS,movementCost} from './turns.js';
 import {makeSecurity,sensorSees,sensorSeesBody,hackAp,hackSeconds,HACK_REACH,SENSOR_GUARD_RADIUS,BLACK_ENVELOPE_SECURITY,LOCKDOWN,HACK_LABELS,CAMERA_JAM} from './security.js';
 import {CABINET_SEARCH,HIDE_REACH,RADIO,SIGHT,LIT_FULL,LURES_PER_OPERATIVE,LURE_RANGE,SMOKE,BLEED,DISGUISE,TAKEDOWN_RANGE,BODY_SIGHT,BODY_SEARCH,MOVE_SPEED,NOISE,NOISE_STRIDE,NOISE_SEARCH,NOISE_VISIBLE,shotNoise,heardAt} from './noise.js';
+import {addKick,kickPenalty,kickShots} from './recoil.js';
 import {apMaxFor,reloadApFor,weaponRange,movementStanceFor} from './perks.js';
 import {roundActionPoints,woundApPenalty} from './woundReadiness.js';
+import {LIMB,aimWound,isBleeding,isMarked,legPace,limbsAfter,limbWords,normalizeLimbs,rivalHit,sparedDamage} from './limbWounds.js';
 import {baseSkills,detectionFactor,medkitHealing,reviveHealing,reviveAp,techFactor,takedownNoiseFactor} from './skills.js';
 // Black Envelope's grid and partitions live in maps/black-envelope.json.
 export const MAP=BLACK_ENVELOPE.grid;
@@ -61,7 +73,7 @@ export const SEARCH_ROUNDS=ENEMY_STARTING_ROUNDS;
 // Every other guard (by roster order) carries a field medkit; an operative
 // carries at most MEDKIT_CAP.
 export const MEDKIT_CAP=3;
-export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===MAP?FURNITURE:[],mode='realtime',civilians=[],vents=map===MAP?BLACK_ENVELOPE.vents:[],security=map===MAP?BLACK_ENVELOPE_SECURITY:null,objectiveTile={x:15,y:2},exitTile={x:1,y:1},patrols=null,openDoors=[],reinforcementStart=null,rescue=null,rescueOnly=false,eliminateAll=false,raid=null,siege=null,encounterTier='professional',encounterSeed=0}={}){
+export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===MAP?FURNITURE:[],mode='realtime',civilians=[],police=null,vents=map===MAP?BLACK_ENVELOPE.vents:[],builtins=map===MAP?BLACK_ENVELOPE.builtins:[],security=map===MAP?BLACK_ENVELOPE_SECURITY:null,objectiveTile={x:15,y:2},exitTile={x:1,y:1},patrols=null,openDoors=[],reinforcementStart=null,rescue=null,rescueOnly=false,eliminateAll=false,raid=null,siege=null,encounterTier='professional',encounterSeed=0}={}){
  const h=map.length,w=map[0].length;
  const cell=(x,y)=>map[y]?.[x]??"#";
  const key=(x,y)=>x+","+y;
@@ -139,6 +151,12 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
  if(eliminateAll)state.eliminateAll=true;
  if(raid&&mode==='turns'){state.raid=createRaid(raid);for(const g of state.guards.slice(-raid.gang))g.outside=true;}
  if(siege&&mode==='turns'){state.siege=createSiege(siege,state.guards.length);for(const w of state.siege.waves)for(const g of waveGuards(state,w))g.outside=true;}
+ // The patrol car is not on the map: its people wait in a corner nobody sees.
+ if(police&&mode==='turns'&&!raid&&!siege&&!eliminateAll){
+  const from=state.guards.length;
+  for(let i=0;i<POLICE_GANG;i++)state.guards.push({...guard([[0,0]]),...createEnemyProfile(from+i,{tier:'police',seed:encounterSeed||1}),outside:true});
+  state.police=createPolice(police,state.guards.length);
+ }
  if(mode==='turns'&&civilians.length)state.civilians=createCivilians(civilians);
  if(rescue){if(mode!=='turns'||!Number.isFinite(rescue.x)||!Number.isFinite(rescue.y)||!geometry.clearTravel(rescue,rescue))throw Error('Invalid rescue location or mode');state.rescue=createRescueTarget(rescue);if(rescueOnly)state.rescueOnly=true;}else if(rescueOnly)throw Error('Rescue objective requires a target');
  state.security=makeSecurity(security);state.noises=[];state.noiseCount=0;state.bodiesFound=0;state.blackouts=0;state.ventCrawls=0;state.disguises=0;state.smokesThrown=0;state.rescues=0;state.keycardOpens=0;state.vents=vents.map(v=>({id:v.id,ends:v.ends.map(e=>({...e}))}));state.smokes=[];state.keycards=0;state.bodiesSearched=0;state.bodiesStashed=0;state.hideSpots=furniture.filter(p=>p.frame==='cabinet').map(p=>({x:p.x+.5,y:p.y+.5,occupant:null,body:null}));state.radio={next:mode==='turns'?RADIO.rounds:RADIO.seconds,misses:0};state.lockdown=false;state.lockdownEvents=0;
@@ -187,7 +205,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   if(!turnMode||state.turn.stage!=='enemy'||state.phase!=='active')return;
   for(const a of state.agents){
    if(!a.overwatch||a.hp<=0||a.loadout.magazine<=0)continue;
-   const g=state.guards.filter(g=>g.hp>0&&dist(a,g)<=weaponRange(a)&&clearSight(a,g)).sort((x,y)=>dist(a,x)-dist(a,y))[0];
+   const g=state.guards.filter(g=>g.hp>0&&dist(a,g)<=weaponRange(a)+LONG_SHOT&&clearSight(a,g)).sort((x,y)=>dist(a,x)-dist(a,y))[0];
    if(!g)continue;
    a.overwatch=false;fire(a,g,false,true);notify(a.name+': disparo de reacción.'+(guardDisrupted(g,state.turn.round)?' Enemigo desestabilizado esta fase.':''));
   }
@@ -199,7 +217,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
    const b=order[slot];
    if(b.side==='squad'){
     const able=b.members.filter(i=>state.agents[i].hp>0&&!state.agents[i].downed);if(!able.length)continue;
-    state.turn.slot=slot;state.turn.stage='player';state.turn.remaining=0;
+    state.turn.slot=slot;makeRoom();state.turn.stage='player';state.turn.remaining=0;
     for(const i of able){const a=state.agents[i];a.ap=roundActionPoints(a);a.overwatch=false;}
     if(!able.includes(state.selected))state.selected=able[0];
     notify('Turno de '+able.map(i=>state.agents[i].name).join(' y ')+'.');return true;
@@ -293,7 +311,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
    if(lock){const stop=through.findIndex(p=>doorAt(Math.floor(p.x),Math.floor(p.y))===lock);return {ok:false,reason:'locked',available:a.ap,destination,route:through.slice(0,stop+1),distance:0,doors:0,ap:hackAp(a.skills),obstacles:[{kind:'lock',x:lock.x+.5,y:lock.y+.5,ap:hackAp(a.skills),action:'Hackear cerradura (F)'}]};}
    return {ok:false,reason:'blocked',available:a.ap,destination:null,route:[],obstacles:[]};
   }
-  const cost=movementCost(a,route,movementStanceFor(a),doorAt);
+  const cost=movementCost(a,route,movementStanceFor(a),doorAt,legPace(a));
   const taken=occupant(destination,a);
   if(taken)return {...cost,available:a.ap,ok:false,reason:'crowded',destination,route,obstacles:[{kind:'unit',x:taken.x,y:taken.y,ap:0,action:'Posición ocupada'+(taken.name?' por '+taken.name:crewWording(' por un vigilante',state.guards))}]};
   // Each closed door is an explicit action on the route: it opens on arrival for +1 AP.
@@ -311,7 +329,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
    const length=dist(previous,end),count=Math.max(1,Math.ceil(length/.05));
    for(let i=1;i<=count;i++){
     const t=i/count,p={x:previous.x+(end.x-previous.x)*t,y:previous.y+(end.y-previous.y)*t};
-    const candidate=[...prefix,p],price=movementCost(a,candidate,stance,doorAt);
+    const candidate=[...prefix,p],price=movementCost(a,candidate,stance,doorAt,legPace(a));
     if(price.ap>a.ap)return best||full;
     if(price.ap>0&&price.distance>.01&&!doorAt(Math.floor(p.x),Math.floor(p.y))&&clearTravel(p,p)&&!occupant(p,a)){
      const doors=new Set(candidate.map(q=>doorAt(Math.floor(q.x),Math.floor(q.y))).filter(d=>d&&!d.open));
@@ -325,6 +343,19 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
  // Two units never end a move on the same spot: a destination is taken by any
  // operative (standing, down, or already heading there) or living guard.
  const SPACING=.6;
+ // Nobody ends a move standing on somebody else: the one who arrived steps aside.
+ function makeRoom(){
+  const standing=()=>[...state.agents,...state.guards.filter(g=>!g.outside)].filter(q=>q.hp>0);
+  for(const g of state.guards){
+   if(g.hp<=0||g.outside||!standing().some(o=>o!==g&&dist(o,g)<.6))continue;
+   let best=null;
+   for(const r of [.7,1,1.4,2])for(let i=0;i<8&&!best;i++){
+    const angle=i*Math.PI/4,p={x:g.x+Math.cos(angle)*r,y:g.y+Math.sin(angle)*r};
+    if(clearTravel(p,p)&&clearTravel(g,p)&&!doorAt(Math.floor(p.x),Math.floor(p.y))&&!standing().some(o=>o!==g&&dist(o,p)<.6))best=p;
+   }
+   if(best){g.x=best.x;g.y=best.y;}
+  }
+ }
  function occupant(p,self){
   for(const o of state.agents){if(o===self||(self&&o.carriedBy===state.agents.indexOf(self)))continue;const end=o.route.length?o.route.at(-1):o;if(dist(o,p)<SPACING||dist(end,p)<SPACING)return o;}
   return state.guards.find(g=>g.hp>0&&dist(g,p)<SPACING)||state.civilians?.find(c=>c.mode!=='subdued'&&dist(c,p)<SPACING)||null;
@@ -353,10 +384,12 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   if(!canOrderMove()||!destination||!Number.isFinite(destination.x)||!Number.isFinite(destination.y))return null;
   return destinationProtection(geometry,destination,knownGuards,5);
  }
- function* reachableSamples(){
+ // `known` guards are the ones in sight: a hidden one must not leave a hole
+ // in what is shown, so its tiles count as open until it is seen.
+ function* reachableSamples(known=state.guards){
   if(!canOrderMove())return;
   const a=selectedAgent();
-  yield* reachSamples({agent:{x:a.x,y:a.y,ap:a.ap,crouch:a.crouch},stance:movementStanceFor(a),width:w,height:h,preview:previewMove,clear:p=>clearTravel(p,p),occupied:(x,y)=>[...state.agents,...state.guards.filter(g=>g.hp>0)].some(p=>dist(p,{x,y})<.4)});
+  yield* reachSamples({agent:{x:a.x,y:a.y,ap:a.ap,crouch:a.crouch},stance:movementStanceFor(a),width:w,height:h,preview:(x,y)=>{const plan=previewMove(x,y),o=plan?.obstacles?.at(-1),unseen=!plan?.ok&&['unit','guard'].includes(o?.kind)&&plan.destination&&plan.ap<=plan.available&&state.guards.some(g=>!known.includes(g)&&Math.hypot(g.x-o.x,g.y-o.y)<.01);return unseen?{...plan,ok:true}:plan;},clear:p=>clearTravel(p,p),occupied:(x,y)=>[...state.agents,...known.filter(g=>g.hp>0)].some(p=>dist(p,{x,y})<.4)});
  }
  function previewFindCover(knownGuards=[]){
   if(!ready()||state.selected<0||!Array.isArray(knownGuards)||(turnMode&&!canOrderMove()))return null;
@@ -405,7 +438,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   unhide(a);unhide(p);clearHold(p);p.target=null;blowCover(p,'disparo: el disfraz ya no sirve.');p.angle=Math.atan2(g.y-p.y,g.x-p.x);p.cooldown=.65;
   const weapon=activeWeapon(p.loadout),from={x:p.x,y:p.y},length=Math.max(.01,dist(p,g));let loudest=0;
   for(const side of [-1,1,-.6].slice(0,plan.rounds)){
-   const round=roundEffect(consumeRoundQuality(p.loadout.slots?.[p.loadout.activeSlot]),{suppressed:weapon.accessory==='suppressor'});spendRound(p.loadout);recordEquipmentUse(p,p.loadout.activeSlot);p.record.shots++;
+   const round=roundEffect(consumeRoundQuality(p.loadout.slots?.[p.loadout.activeSlot]),{suppressed:isSuppressor(weapon.accessory)});spendRound(p.loadout);recordEquipmentUse(p,p.loadout.activeSlot);p.record.shots++;
    // Around the target, never at it: these rounds are meant to keep heads down.
    const aim={x:g.x-(g.y-p.y)/length*side*.55,y:g.y+(g.x-p.x)/length*side*.55},impact=resolveShotImpact(geometry,from,aim,{hit:false,range:Math.hypot(aim.x-from.x,aim.y-from.y)+Math.max(w,h)});
    const shot={id:++state.shotCount,sourceIndex:plan.partner,targetIndex:-1,from,to:impact.point,impact:impact.kind,actualDamage:0,downed:false,hostile:false,weaponCategory:weapon.category,time:state.time,cover:'none',damage:0,reaction:false};
@@ -413,6 +446,9 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   }
   state.compromised=true;emitNoise(from,loudest,'shot');
   for(const i of plan.pinned){const o=state.guards[i];o.pinnedRound=effectRound(o);applyGuardDisruption(o,effectRound(o));o.engaged=true;o.mode='combat';o.route=[];o.lastSeen={...from};}
+  // Both finish low behind whatever shelters them, watching the pinned rival.
+  const hunker=(o,at)=>{const object=shelterAt(geometry,at);delete o.brace;if(object)o.brace=braceAt({x:at.x,y:at.y,object},[g]);};
+  hunker(p,from);hunker(a,plan.destination);
   a.target=null;clearHold(a);a.route=route;a.waypoints=[plan.destination];
   state.turn.stage='action';state.turn.remaining=.3;state.selected=plan.partner;
   notify(p.name+' cubre a '+a.name+'. '+(plan.pinned.length>1?plan.pinned.length+' rivales clavados':'Rival clavado')+' en su posición.');return true;
@@ -423,7 +459,8 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
  function previewCoverAt(x,y,knownGuards=[]){
   if(!turnMode||!canOrderMove()||!Number.isFinite(x)||!Number.isFinite(y))return null;
   const tx=Math.floor(x),ty=Math.floor(y),kind=cell(tx,ty),a=selectedAgent(),threats=knownGuards.filter(g=>state.guards.includes(g)&&g.hp>0);
-  const frameAt=o=>furniture.find(f=>f.x===Math.floor(o.x)&&f.y===Math.floor(o.y))?.frame??(cell(Math.floor(o.x),Math.floor(o.y))==='F'?null:'wall');
+  const builtinAt=(bx,by)=>cell(bx,by)==='#'?builtins.find(f=>f.y===by&&bx>=f.x&&bx<f.x+(f.span||1)):undefined,thing=(bx,by)=>cell(bx,by)==='F'||!!builtinAt(bx,by);
+  const frameAt=o=>furniture.find(f=>f.x===Math.floor(o.x)&&f.y===Math.floor(o.y))?.frame??builtinAt(Math.floor(o.x),Math.floor(o.y))?.frame??(cell(Math.floor(o.x),Math.floor(o.y))==='F'?null:'wall');
   if(kind!=='F'&&kind!=='#'){
    if(!threats.length||doorAt(tx,ty))return null;
    const p=resolveDestination(x,y);if(!p)return null;
@@ -432,22 +469,51 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
    const best=bestCoverSpot(geometry,threats,[{...p,ap:plan.ap}]);
    return best?{ok:true,reason:null,...best,frame:object.wall?'wall':frameAt(object),object}:null;
   }
-  if(kind==='#'&&!threats.length)return null;
-  const object={x:tx+.5,y:ty+.5},frame=kind==='#'?'wall':frameAt(object),options=[];let far=false;
+  // Furniture built into a wall is furniture all the same.
+  const solid=thing(tx,ty);if(!solid&&!threats.length)return null;
+  const object={x:tx+.5,y:ty+.5},frame=frameAt(object),options=[];let need=Infinity;
+  // Pointing at one side of it asks for that side, past whatever stands against
+  // it, as long as it hides from everyone in view. Its middle leaves the choice.
+  const px=x-object.x,py=y-object.y;
+  if(Math.max(Math.abs(px),Math.abs(py))>.2){
+   const sx=Math.abs(px)>=Math.abs(py)?Math.sign(px):0,sy=sx?0:Math.sign(py);let ox=tx,oy=ty;
+   while(solid&&thing(ox+sx,oy+sy)){ox+=sx;oy+=sy;}
+   const p={x:ox+sx+.5,y:oy+sy+.5},near={x:ox+.5,y:oy+.5},hides=!destinationProtection(geometry,p,threats,Infinity).exposed;
+   if(hides&&cell(ox+sx,oy+sy)!=='#'&&!doorAt(ox+sx,oy+sy)&&clearTravel(p,p)){
+    const beside=frameAt(near),side={frame:beside,object:near,...bestCoverSpot(geometry,threats,[{...p,ap:0}])};
+    if(dist(a,p)<.3)return {...side,x:a.x,y:a.y,ok:false,reason:'already'};
+    const plan=previewMove(p.x,p.y);
+    if(plan?.ok&&dist(plan.destination,p)<.05)return {...side,ap:plan.ap,ok:true,reason:null};
+    if(plan?.reason==='budget')return {ok:false,reason:'far',missing:Math.max(1,plan.ap-a.ap),frame:beside,object:near};
+   }
+  }
   if(dist(a,object)<=1.45)options.push({x:a.x,y:a.y,ap:0});
-  for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]){
-   const p={x:object.x+dx,y:object.y+dy};if(cell(tx+dx,ty+dy)==='#'||doorAt(tx+dx,ty+dy)||!clearTravel(p,p))continue;
+  // Things standing together shelter as one: the free side may be the neighbour's.
+  const mass=[[tx,ty]],tried=new Set();
+  if(solid&&threats.length)for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]])if(thing(tx+dx,ty+dy))mass.push([tx+dx,ty+dy]);
+  for(const [mx,my] of mass)for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]){
+   const cx=mx+dx,cy=my+dy,p={x:cx+.5,y:cy+.5},key=cx+','+cy;if(tried.has(key)||cell(cx,cy)==='#'||doorAt(cx,cy)||!clearTravel(p,p))continue;
    // A corner spot is no use when the thing itself is not what protects.
    if(dx&&dy&&!threats.length)continue;
-   const plan=previewMove(p.x,p.y);
-   if(plan?.ok&&dist(plan.destination,p)<.05)options.push({...p,ap:plan.ap});else if(plan?.reason==='budget')far=true;
+   tried.add(key);const plan=previewMove(p.x,p.y);
+   if(plan?.ok&&dist(plan.destination,p)<.05)options.push({...p,ap:plan.ap,...(mx===tx&&my===ty?{}:{object:{x:mx+.5,y:my+.5}})});
+   else if(plan?.reason==='budget'&&(!threats.length||!destinationProtection(geometry,p,threats,Infinity).exposed))need=Math.min(need,plan.ap);
   }
   const best=bestCoverSpot(geometry,threats,options);
-  if(!best)return kind==='#'?null:{ok:false,reason:far?'far':'no-cover',frame,object};
-  return best.ap?{ok:true,reason:null,...best,frame,object}:{...best,ok:false,reason:'already',frame,object};
+  if(!best)return !solid?null:{ok:false,reason:need<Infinity?'far':'no-cover',...(need<Infinity?{missing:Math.max(1,need-a.ap)}:{}),frame,object};
+  return best.ap?{frame,object,...best,ok:true,reason:null}:{frame,object,...best,ok:false,reason:'already'};
  }
  function findCover(knownGuards=[]){
-  const plan=previewFindCover(knownGuards);return !!plan?.ok&&order(plan.x,plan.y);
+  const plan=previewFindCover(knownGuards);return !!plan?.ok&&coverOrder(plan,knownGuards);
+ }
+ // Go behind it and stay down there; already in place, just get down.
+ function coverOrder(plan,knownGuards=[]){
+  const a=selectedAgent();if(!plan||!a||plan.reason!=='already'&&!order(plan.x,plan.y))return false;
+  const spot={...plan,object:plan.object??shelterAt(geometry,plan)};
+  a.brace=braceAt(spot,knownGuards.filter(g=>state.guards.includes(g)&&g.hp>0));return true;
+ }
+ function takeCover(x,y,knownGuards=[]){
+  const plan=previewCoverAt(x,y,knownGuards);return !!plan&&(plan.ok||plan.reason==='already')&&coverOrder(plan,knownGuards);
  }
  function order(x,y,append=false,allowPartial=false){
   if(!(turnMode?canOrderMove():ready())||!Number.isFinite(x)||!Number.isFinite(y)||(turnMode&&append))return false;
@@ -455,7 +521,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
    const p=previewMove(x,y,allowPartial),a=selectedAgent();
    if(!p?.ok){if(p?.reason==='budget')notify('AP insuficientes: necesitas '+p.ap+' AP.');else if(p?.reason==='blocked')notify('Ruta no disponible.');else if(p?.reason==='locked')notify('Cerradura electrónica en la ruta: acércate y '+(state.keycards?'usa la tarjeta':'hackéala')+' (F).');else if(p?.reason==='occupied')notify('Un vigilante bloquea la ruta.');else if(p?.reason==='crowded')notify(p.obstacles[0].action+': elige otro punto.');return false;}
    if(!spend(a,p.ap))return false;
-   delete a.strike;state.turn.stage='action';state.turn.remaining=0;a.target=null;clearHold(a);a.route=p.route;a.waypoints=[p.destination];return true;
+   delete a.strike;delete a.approach;delete a.brace;state.turn.stage='action';state.turn.remaining=0;a.target=null;clearHold(a);a.route=p.route;a.waypoints=[p.destination];return true;
   }
   const agents=selection();
   const destination=resolveDestination(x,y);
@@ -516,7 +582,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
    // Technical incidents prefer an available specialist, then the nearest
    // ordinary patrol. Existing investigations and reachability still win.
    const technicalRank=g=>g.profile?.id==='specialist'?0:1;
-   const candidates=state.guards.filter(o=>o.hp>0&&!o.engaged&&o.mode==='patrol').sort((p,q)=>technicalRank(p)-technicalRank(q)||dist(p,t.item)-dist(q,t.item));
+   const candidates=state.guards.filter(o=>o.hp>0&&!o.outside&&!o.engaged&&o.mode==='patrol').sort((p,q)=>technicalRank(p)-technicalRank(q)||dist(p,t.item)-dist(q,t.item));
    let g=null,route=null;
    for(const candidate of candidates){const planned=path(candidate,t.item);if(planned?.length){g=candidate;route=planned;break;}}
    if(g){g.mode='investigate';g.searchTime=BODY_SEARCH;g.lastSeen={x:t.item.x,y:t.item.y};g.route=route;g.checked=null;}
@@ -547,7 +613,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   const reason=state.phase!=='active'?'inactive':!g?unavailable:a.hack?'busy':turnMode&&!ready()?'phase':turnMode&&a.ap<ap?'budget':null;
   const gi=g?state.guards.indexOf(g):-1;
   const inventory=gi>=0?guardInventory(gi,g):{rounds:0,keycards:0,medkits:0,equipment:[]};
-  const consumables=bodyConsumablePlan(inventory,a.loadout.medkits<MEDKIT_CAP,selection?.consumables,turnMode&&!(a.jammers>0),activeWeapon(a.loadout)?.caliber);
+  const consumables=bodyConsumablePlan(inventory,a.loadout.medkits<MEDKIT_CAP,selection?.consumables,turnMode&&!(a.jammers>0));
   const medkit=consumables.ok&&consumables.medkit,jammer=consumables.ok&&consumables.jammer===true,rounds=consumables.ok?consumables.rounds:0,keycards=consumables.ok?consumables.keycards:0;
   const objects=g?bodyLootObjects(gi,g):[],carried=carriedLoot(state,a),current=carriedLoad(a,carried);
   const explicit=selection?.consumables!==undefined;
@@ -560,7 +626,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   const failure=selection&&selection.guard!==gi?'stale':!consumables.ok?'invalid-selection':!partition.ok?partition.reason:explicit&&!consumables.any&&!partition.taken.length?'empty':g?.searched&&!consumables.any&&!partition.taken.length?'empty':!load.ok?'capacity':null;
   const why=reason??failure,available=consumables.available;
   const incompatibleRounds=inventory.roundsCaliber&&inventory.roundsCaliber!==activeWeapon(a.loadout)?.caliber?inventory.rounds:0;
-  return {ok:why===null,reason:why,ap,guard:gi,rounds,keycards,keycard:keycards>0&&state.keycards===0,medkit,jammer,salvage,load,choices:bodyLootChoices(objects),availableConsumables:available,roundsCaliber:inventory.roundsCaliber??null,roundsQuality:inventory.roundsQuality??'surplus',incompatibleRounds,canSelect:reason===null&&(objects.length>0||available.rounds>0||incompatibleRounds>0||available.keycards>0||available.medkit||available.jammer)};
+  return {ok:why===null,reason:why,ap,guard:gi,rounds,keycards,keycard:keycards>0&&state.keycards===0,medkit,jammer,salvage,load,choices:bodyLootChoices(objects),availableConsumables:available,roundsCaliber:inventory.roundsCaliber??null,roundsQuality:inventory.roundsQuality??'surplus',incompatibleRounds,canSelect:reason===null&&(objects.length>0||available.rounds>0||available.keycards>0||available.medkit||available.jammer)};
  }
  function previewLootAccessory(id,index=state.selected,key=state.agents[index]?.loadout?.activeSlot){
   const a=state.agents[index],plan=carriedAccessoryPlan(state,a,id,key);
@@ -673,9 +739,10 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   g.searched=true;g.salvageRecovered=true;g.recoveredObjects=[...(g.recoveredObjects??[]),...partition.taken];g.remainingLoot=partition.remaining;
   g.inventory={equipment:[],rounds:inventory.rounds-plan.rounds,...(inventory.roundsCaliber?{roundsCaliber:inventory.roundsCaliber}:{}),...(inventory.roundsQuality?{roundsQuality:inventory.roundsQuality}:{}),keycards:inventory.keycards-plan.keycards,medkits:inventory.medkits-(plan.medkit?1:0),...(inventory.jammers?{jammers:inventory.jammers-(plan.jammer?1:0)}:{})};
   if(plan.jammer){a.jammers=1;a.jammerLootSource=plan.guard;g.jammerRecoveredBy=a.serviceId??a.name;}
-  if(first)state.bodiesSearched++;state.keycards+=plan.keycards;addLootedRounds(a.loadout.slots?.[a.loadout.activeSlot],inventory.roundsQuality,plan.rounds);a.loadout.reserve+=plan.rounds;if(plan.medkit)a.loadout.medkits++;
+  const steel=first?bladeDefinition(steelLoot(g))?steelLoot(g):rivalBlade(g.profile?.id,plan.guard,state.combatRollSeed):null;if(steel)pocketBlade(a,steel);
+  if(first)state.bodiesSearched++;state.keycards+=plan.keycards;storeLootedRounds(a.loadout,inventory.roundsCaliber,inventory.roundsQuality,plan.rounds);if(plan.medkit)a.loadout.medkits++;
   const recoveredLabels=partition.taken.map(o=>salvageDisplayName(o.group,o.id,o.markingVisibility)).filter(Boolean).join(' · ');
-  notify(a.name+': cuerpo registrado. '+[plan.keycard&&'Tarjeta de acceso',plan.rounds>0&&plan.rounds+' balas',plan.medkit&&'un botiquín',plan.jammer&&'un inhibidor',recoveredLabels&&('Equipo recuperado: '+recoveredLabels+' (pendiente de extracción)')].filter(Boolean).join(', ')+'.');return true;
+  const found=[plan.keycard&&'Tarjeta de acceso',plan.rounds>0&&plan.rounds+' balas',plan.medkit&&'un botiquín',plan.jammer&&'un inhibidor',steel&&bladeDefinition(steel).name.toLowerCase(),recoveredLabels&&('Equipo recuperado: '+recoveredLabels+' (pendiente de extracción)')].filter(Boolean).join(', ');notify(a.name+': '+(found?'cuerpo registrado: '+found:'no lleva nada')+'.');return true;
  }
  // What frightens a bystander: an operative who is neither hidden nor in
  // disguise, a guard on the floor, or another civilian held down.
@@ -685,29 +752,55 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
    ??state.civilians.find(o=>o!==c&&o.mode==='subdued'&&inView(c,o,CIVILIAN.bodySight)&&clearSight(c,o))??null;
  }
  function nearestCivilian(a,wanted){return (state.civilians??[]).filter(c=>wanted(c)&&dist(c,a)<=TAKEDOWN_RANGE&&sight(c,a)).sort((p,q)=>dist(p,a)-dist(q,a))[0]??null;}
- function civilianPlan(index,wanted,ap){
+ function civilianPlan(index,wanted,ap,target=null){
   const a=state.agents[index];if(!turnMode||!a||a.hp<=0||!state.civilians)return null;
-  const c=nearestCivilian(a,wanted);
+  const c=nearestCivilian(a,o=>wanted(o)&&(target===null||o===state.civilians[target]));
   const reason=state.phase!=='active'?'inactive':!c?'none':a.hack||a.dragging!=null||a.carrying!=null?'busy':!ready()?'phase':a.ap<ap?'budget':null;
   return {ok:reason===null,reason,ap,civilian:c?state.civilians.indexOf(c):-1};
  }
- const previewSubdue=(index=state.selected)=>civilianPlan(index,c=>c.mode!=='subdued',AP_COST.takedown);
- function subdue(index=state.selected){
-  const plan=previewSubdue(index);if(!plan?.ok)return false;
+ // One order for a bystander seen from afar: walk up to them, then hold them
+ // down or, once held, search them. Null when there is nothing left to do.
+ function previewCivilianOrder(target){
+  const a=selectedAgent(),c=state.civilians?.[target];
+  if(!turnMode||!a||a.hp<=0||!c||state.phase!=='active'||c.mode==='subdued'&&c.searched)return null;
+  const action=c.mode==='subdued'?'frisk':'subdue',cost=action==='frisk'?AP_COST.search??1:AP_COST.takedown;
+  const base={action,civilian:target,ap:cost,moveAp:0,spot:null},fail=(reason,extra={})=>({...base,ok:false,reason,...extra});
+  if(a.hack||a.dragging!=null||a.carrying!=null)return fail('busy');
+  if(!ready()||!canOrderMove())return fail('phase');
+  if(dist(c,a)<=TAKEDOWN_RANGE&&sight(c,a))return a.ap<cost?fail('budget'):{...base,ok:true,reason:null};
+  let best=null,price=Infinity;
+  for(let i=0;i<8;i++){
+   const angle=i*Math.PI/4,p={x:c.x+Math.cos(angle)*.85,y:c.y+Math.sin(angle)*.85};if(!clearTravel(p,p)||!sight(c,p))continue;
+   const plan=previewMove(p.x,p.y);if(!plan||!plan.ok&&plan.reason!=='budget')continue;
+   const ap=plan.ap+cost;price=Math.min(price,ap);if(plan.ok&&ap<=a.ap&&(!best||ap<best.ap))best={...base,ok:true,reason:null,ap,moveAp:plan.ap,spot:p};
+  }
+  return best??(Number.isFinite(price)?fail('budget',{ap:price}):fail('blocked'));
+ }
+ function orderCivilian(target){
+  const plan=previewCivilianOrder(target);if(!plan?.ok)return false;
+  if(!plan.spot)return (plan.action==='frisk'?frisk:subdue)(state.selected,target);
+  const a=selectedAgent();if(!order(plan.spot.x,plan.spot.y))return false;
+  a.approach=target;return true;
+ }
+ const previewSubdue=(index=state.selected,target=null)=>civilianPlan(index,c=>c.mode!=='subdued',AP_COST.takedown,target);
+ function subdue(index=state.selected,target=null){
+  const plan=previewSubdue(index,target);if(!plan?.ok)return false;
   const a=state.agents[index],c=state.civilians[plan.civilian];if(!spend(a,plan.ap))return false;
   unhide(a);clearHold(a);a.route=[];a.waypoints=[];a.target=null;a.angle=Math.atan2(c.y-a.y,c.x-a.x);
   c.mode='subdued';c.route=[];c.discovered=false;emitNoise(c,NOISE.takedown*takedownNoiseFactor(a.skills),'takedown');
   state.turn.stage='action';state.turn.remaining=.3;notify(a.name+': '+c.profile.name.toLowerCase()+' reducido, ileso.');return true;
  }
- const previewFrisk=(index=state.selected)=>civilianPlan(index,c=>c.mode==='subdued'&&!c.searched,AP_COST.search??1);
- function frisk(index=state.selected){
-  const plan=previewFrisk(index);if(!plan?.ok)return false;
+ const previewFrisk=(index=state.selected,target=null)=>civilianPlan(index,c=>c.mode==='subdued'&&!c.searched,AP_COST.search??1,target);
+ function frisk(index=state.selected,target=null){
+  const plan=previewFrisk(index,target);if(!plan?.ok)return false;
   const a=state.agents[index],c=state.civilians[plan.civilian];if(!spend(a,plan.ap))return false;
   c.searched=true;clearHold(a);a.route=[];a.waypoints=[];a.target=null;
   if(c.item==='keycard')state.keycards++;
   if(c.item==='intel'&&state.intel){state.intel.collected=true;state.intel.carried=false;}
   if(c.item==='pendrive')state.security.patrolsRevealed=true;
-  notify(a.name+': '+(c.item?CIVILIAN_ITEMS[c.item]+(c.item==='pendrive'?'. Rutas de patrulla en el plano.':'.'):'no lleva nada útil.'));return true;
+  const extras=c.extras??[];if(extras.includes('keys'))state.keycards++;if(extras.includes('knife'))pocketBlade(a,'navaja');
+  const cash=civilianCash(c),found=[cash&&cash+' €',c.item&&CIVILIAN_ITEMS[c.item],...extras.map(e=>CIVILIAN_EXTRAS[e])].filter(Boolean).join(' · ');
+  notify(a.name+': '+(found?found+(c.item==='pendrive'?'. Rutas de patrulla en el plano.':'.'):'no lleva nada útil.'));return true;
  }
  // Silent takedown: an operative right behind or beside an unaware guard knocks
  // it out without a shot. Clean-run friendly, but the scuffle makes a faint noise.
@@ -772,7 +865,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   const a=selectedAgent(),g=state.guards[target];
   if(!turnMode||!a||a.hp<=0||!g||g.hp<=0||g.outside||state.phase!=='active')return null;
   if(!(g.engaged||g.mode==='combat'||g.mode==='suspect'||sees(g,a)))return null;
-  const base={ap:BRAWL.ap,moveAp:0,guard:target,spot:null,...brawlOdds(a,g,!!armorOf(g))},fail=(reason,extra={})=>({...base,ok:false,reason,...extra});
+  const base={ap:BRAWL.ap,moveAp:0,guard:target,spot:null,...brawlOdds(a,g,armorOf(g))},fail=(reason,extra={})=>({...base,ok:false,reason,...extra});
   if(a.hack||a.dragging!=null||a.carrying!=null)return fail('busy');
   if(!ready()||!canOrderMove())return fail('phase');
   if(dist(a,g)<=TAKEDOWN_RANGE&&sight(g,a))return a.ap<BRAWL.ap?fail('budget'):{...base,ok:true,reason:null};
@@ -794,7 +887,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   state.scuffles=(state.scuffles||0)+1;
   const {hit,damage}=resolveBrawl(plan,state.combatRollSeed,state.shotCount*31+state.scuffles),name=g.profile?.name??'El rival',before=g.hp;
   g.hp=Math.max(0,g.hp-damage);a.record.damageDealt+=before-g.hp;emitNoise(a,MELEE.scuffle,'takedown',g);
-  if(g.hp===0){g.mode='down';g.route=[];g.engaged=false;g.lastSeen=null;g.downSpot={x:g.x,y:g.y};delete g.fleeing;state.neutralized++;a.record.neutralizations++;notify(a.name+': '+name+' cae a golpes.');return true;}
+  if(g.hp===0){if(plan.blade&&dies({blade:true},state.combatRollSeed,state.shotCount*31+state.scuffles))g.dead=true;g.mode='down';g.route=[];g.engaged=false;g.lastSeen=null;g.downSpot={x:g.x,y:g.y};delete g.fleeing;state.neutralized++;a.record.neutralizations++;notify(a.name+': '+name+(g.dead?' cae muerto.':' cae a golpes.'));return true;}
   g.alerted=true;g.engaged=true;g.mode='combat';g.route=[];g.lastSeen={x:a.x,y:a.y};g.angle=Math.atan2(a.y-g.y,a.x-g.x);state.compromised=true;
   notify(a.name+(hit?': golpe a '+name+' · −'+damage+' de salud.':': '+name+' esquiva el golpe.'));return true;
  }
@@ -806,14 +899,47 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
     const plan=previewBrawl(target);if(!plan?.ok||plan.spot||!brawl(target))notify(a.name+': no ha llegado a golpear.');
     state.selected=keep;continue;
    }
+   if(Number.isInteger(a.approach)&&!a.route.length&&ready()){
+    const target=a.approach,index=state.agents.indexOf(a);delete a.approach;
+    if(!(state.civilians?.[target]?.mode==='subdued'?frisk:subdue)(index,target))notify(a.name+': no ha llegado hasta el civil.');
+    continue;
+   }
    if(!Number.isInteger(a.strike)||a.route.length||!ready())continue;
    const target=a.strike,index=state.agents.indexOf(a);delete a.strike;
    if(previewTakedown(index)?.guard!==target||!takedown(index))notify(a.name+': derribo cancelado, el rival ya no está desprevenido.');
   }
  }
  function handsUp(g,a){
+  g.heldHp=g.hp;const by=state.agents.indexOf(a);if(by>=0)g.heldBy=by;
   g.hp=0;g.mode='down';g.surrendered=true;g.route=[];g.engaged=false;g.lastSeen=null;g.downSpot={x:g.x,y:g.y};delete g.fleeing;
   state.neutralized++;state.surrenders=(state.surrenders||0)+1;if(a?.record){a.record.neutralizations++;a.record.takedowns=(a.record.takedowns||0)+1;}
+ }
+ // Between rounds: nobody watching means he gets up, or at least shouts.
+ function heldRound(){
+  if(state.zoneCleared)return;
+  for(const g of state.guards){
+   if(!isHeld(g)||g.stashed||g.draggedBy!=null||watchedBy(g,state.agents,{sight:clearSight,armed:p=>p.loadout.magazine>0&&!weaponJammed(p.loadout)}))continue;
+   const name=g.profile?.name??'El rival';
+   if(!stillArmed(g)){emitNoise(g,HELD.noise,'shout',g);notify(name+' sigue en el suelo, pero grita pidiendo ayuda.');continue;}
+   const near=state.agents.filter(a=>a.hp>0).sort((p,q)=>dist(p,g)-dist(q,g))[0],by=state.agents[g.heldBy]?.record;
+   g.hp=Number.isFinite(g.heldHp)&&g.heldHp>0?g.heldHp:HELD.hp;for(const k of ['surrendered','heldHp','heldBy','downSpot'])delete g[k];
+   g.discovered=false;g.defiant=true;g.alerted=true;g.engaged=true;g.mode='combat';g.route=[];if(near){g.lastSeen={x:near.x,y:near.y};g.angle=Math.atan2(near.y-g.y,near.x-g.x);}
+   state.neutralized=Math.max(0,state.neutralized-1);state.surrenders=Math.max(0,(state.surrenders||0)-1);if(by){by.neutralizations=Math.max(0,by.neutralizations-1);by.takedowns=Math.max(0,(by.takedowns||0)-1);}
+   state.compromised=true;notify(name+' ve que nadie le vigila: se levanta y recoge el arma.');
+  }
+ }
+ function previewKnockout(index=state.selected,target=null){
+  const a=state.agents[index];if(!a||a.hp<=0)return null;
+  const near=state.guards.filter(g=>isHeld(g)&&dist(g,a)<=TAKEDOWN_RANGE+.15&&sight(g,a)).sort((p,q)=>dist(p,a)-dist(q,a)),g=target==null?near[0]:near.find(o=>o===state.guards[target]),ap=turnMode?HELD.ap:0;
+  const reason=state.phase!=='active'?'inactive':!g?'none':a.hack||a.dragging!=null||a.carrying!=null?'busy':turnMode&&!ready()?'phase':turnMode&&a.ap<ap?'budget':null;
+  return {ok:reason===null,reason,ap,guard:g?state.guards.indexOf(g):-1};
+ }
+ function knockout(index=state.selected,target=null){
+  const plan=previewKnockout(index,target);if(!plan?.ok)return false;
+  const a=state.agents[index],g=state.guards[plan.guard];if(turnMode&&!spend(a,plan.ap))return false;
+  unhide(a);clearHold(a);a.route=[];a.waypoints=[];a.target=null;a.angle=Math.atan2(g.y-a.y,g.x-a.x);
+  for(const k of ['surrendered','heldHp','heldBy'])delete g[k];if(turnMode){state.turn.stage='action';state.turn.remaining=.3;}
+  emitNoise(a,NOISE.takedown*takedownNoiseFactor(a.skills),'takedown',g);notify(a.name+' lo deja inconsciente.');return true;
  }
  // One demand per rival, in sight and close. Refusing means a fight.
  function previewIntimidate(target,index=state.selected){
@@ -847,9 +973,31 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   const a=state.agents[index];if(!a||a.hp<=0)return null;
   if(a.dragging!=null)return {ok:state.phase==='active',reason:state.phase==='active'?null:'inactive',action:'drop',ap:0,guard:a.dragging};
   if(a.carrying!=null)return {ok:false,reason:'busy',action:'drag',ap:0,guard:-1};
-  const g=state.guards.filter(o=>o.hp===0&&o.draggedBy==null&&!o.stashed&&dist(o,a)<=TAKEDOWN_RANGE+.15&&sight(o,a)).sort((p,q)=>dist(p,a)-dist(q,a))[0],ap=turnMode?AP_COST.grab:0;
+  const g=state.guards.filter(o=>o.hp===0&&!isHeld(o)&&o.draggedBy==null&&!o.stashed&&dist(o,a)<=TAKEDOWN_RANGE+.15&&sight(o,a)).sort((p,q)=>dist(p,a)-dist(q,a))[0],ap=turnMode?AP_COST.grab:0;
   const reason=state.phase!=='active'?'inactive':!g?'none':a.hack?'busy':turnMode&&!ready()?'phase':turnMode&&a.ap<ap?'budget':null;
   return {ok:reason===null,reason,action:'grab',ap,guard:g?state.guards.indexOf(g):-1};
+ }
+ // The brutal option: whoever is down and still breathing does not get up again.
+ // A blade is quiet; without one it costs a round and everybody hears it.
+ function previewFinish(index=state.selected,target=null){
+  const a=state.agents[index];if(!a||a.hp<=0)return null;
+  const near=state.guards.filter(g=>canBeFinished(g)&&dist(g,a)<=TAKEDOWN_RANGE+.15&&sight(g,a)).sort((p,q)=>dist(p,a)-dist(q,a)),g=target==null?near[0]:near.find(o=>o===state.guards[target]);
+  const blade=bladeOf(a),ap=turnMode?AP_COST.finish:0,armed=!!activeWeapon(a.loadout)&&!weaponJammed(a.loadout)&&a.loadout.magazine>0;
+  const reason=state.phase!=='active'?'inactive':!g?'none':a.hack||a.dragging!=null||a.carrying!=null?'busy':!blade&&!armed?'unarmed':turnMode&&!ready()?'phase':turnMode&&a.ap<ap?'budget':null;
+  return {ok:reason===null,reason,ap,guard:g?state.guards.indexOf(g):-1,with:blade?'blade':armed?'gun':null,...(blade?{blade:blade.name.toLowerCase()}:{})};
+ }
+ function finish(index=state.selected,target=null){
+  const plan=previewFinish(index,target);if(!plan?.ok)return false;
+  const a=state.agents[index],g=state.guards[plan.guard];if(turnMode&&!spend(a,plan.ap))return false;
+  unhide(a);clearHold(a);a.route=[];a.waypoints=[];a.target=null;a.angle=Math.atan2(g.y-a.y,g.x-a.x);
+  g.dead=true;g.finished=true;const name=g.profile?.name??'rival';
+  if(turnMode){state.turn.stage='action';state.turn.remaining=.3;}
+  if(plan.with==='blade'){emitNoise(a,NOISE.takedown*takedownNoiseFactor(a.skills),'takedown',g);notify(a.name+' remata al '+name.toLowerCase()+'.');return true;}
+  const weapon=activeWeapon(a.loadout),round=roundEffect(consumeRoundQuality(a.loadout.slots?.[a.loadout.activeSlot]),{suppressed:isSuppressor(weapon.accessory)}),noise=(weapon.noiseScale??1)*round.noise;
+  spendRound(a.loadout);recordEquipmentUse(a,a.loadout.activeSlot);blowCover(a,'disparo: el disfraz ya no sirve.');a.cooldown=.65;a.record.shots++;
+  const shot={id:++state.shotCount,sourceIndex:index,targetIndex:plan.guard,from:{x:a.x,y:a.y},to:{x:g.x,y:g.y},impact:'surface',actualDamage:0,downed:false,hostile:false,weaponCategory:weapon.category,time:state.time,cover:'none',damage:0,reaction:false};
+  state.shots.push(shot);state.playerShots++;state.compromised=true;emitNoise(shot.from,shotNoise(shot)*noise,'shot',g);if(noise>=.6)ringPolice('Los disparos se oyen en la calle');
+  notify(a.name+' remata al '+name.toLowerCase()+' de un tiro.');return true;
  }
  // Hiding spots (tall cabinets): an operative steps in and is unseen by guards
  // and sensors until moving, hacking, shooting or attacking; or stows the body
@@ -970,14 +1118,14 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
  // General alarm: every guard not already fighting converges on the contact.
  function triggerLockdown(a){
   state.lockdown=true;state.lockdownEvents++;
-  for(const g of state.guards){if(g.hp<=0||g.engaged)continue;g.mode='investigate';g.searchTime=LOCKDOWN.search;g.lastSeen={x:a.x,y:a.y};g.route=path(g,g.lastSeen)||[];}
+  for(const g of state.guards){if(g.hp<=0||g.engaged||g.outside)continue;g.mode='investigate';g.searchTime=LOCKDOWN.search;g.lastSeen={x:a.x,y:a.y};g.route=path(g,g.lastSeen)||[];}
   notify('Alarma general: todos los vigilantes acuden. Desactiva un panel de alarma para silenciarla.');
  }
  // A second camera reporting the same contact does not need a second patrol.
  // Preserve independent incidents and leave unreachable reports unassigned.
  function dispatchCameraContact(sensor,spot){
   if(state.guards.some(g=>g.hp>0&&!g.engaged&&g.mode==='investigate'&&g.lastSeen&&dist(g.lastSeen,spot)<=1.5))return 'covered';
-  const candidates=state.guards.filter(g=>g.hp>0&&!g.engaged&&g.mode==='patrol'&&dist(g,sensor)<=SENSOR_GUARD_RADIUS).sort((p,q)=>dist(p,sensor)-dist(q,sensor));
+  const candidates=state.guards.filter(g=>g.hp>0&&!g.outside&&!g.engaged&&g.mode==='patrol'&&dist(g,sensor)<=SENSOR_GUARD_RADIUS).sort((p,q)=>dist(p,sensor)-dist(q,sensor));
   for(const g of candidates){
    const route=path(g,spot);if(!route?.length)continue;
    g.mode='investigate';g.searchTime=4;g.lastSeen={x:spot.x,y:spot.y};g.route=route;g.checked=null;
@@ -995,7 +1143,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
     notify('Cámara: cuerpo de vigilante descubierto.');
     if(!state.lockdown&&state.security.alarms.some(p=>!p.hacked))triggerLockdown(body);
     else if(!state.lockdown){
-     const g=state.guards.filter(g=>g.hp>0&&g.mode==='patrol'&&dist(g,s)<=SENSOR_GUARD_RADIUS).sort((p,q)=>dist(p,s)-dist(q,s))[0];
+     const g=state.guards.filter(g=>g.hp>0&&!g.outside&&g.mode==='patrol'&&dist(g,s)<=SENSOR_GUARD_RADIUS).sort((p,q)=>dist(p,s)-dist(q,s))[0];
      if(g){g.mode='investigate';g.searchTime=BODY_SEARCH;g.lastSeen={x:body.x,y:body.y};g.route=path(g,g.lastSeen)||[];}
     }
    }
@@ -1121,7 +1269,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
  function previewMedkit(index=state.selected){
   const a=state.agents[index];if(!a||a.hp<=0||!ready())return null;
   const ap=turnMode?AP_COST.medkit:0,healing=Math.max(0,Math.min(medkitHealing(a.skills),a.maxHp-a.hp));
-  const reason=a.loadout.medkits<=0?'empty':healing===0?'healthy':turnMode&&a.ap<ap?'budget':!turnMode&&!state.paused?'pause':null;
+  const reason=a.loadout.medkits<=0?'empty':healing===0&&!isMarked(a)?'healthy':turnMode&&a.ap<ap?'budget':!turnMode&&!state.paused?'pause':null;
   return {ok:reason===null,reason,ap,healing};
  }
  // An operative at 0 HP is downed, not lost: it drops what it carries and
@@ -1131,6 +1279,18 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   const i=state.agents.indexOf(a);if(state.rescue?.leader===i){state.rescue.leader=null;escortRoute=null;}if(state.carrier===i){state.carrier=null;objective.x=a.x;objective.y=a.y;}
   if(state.agents.every(o=>o.hp<=0)){state.phase="failed";notify("Escuadra fuera de combate. Extracción fallida.");return;}
   notify(a.name+" abatido. Reanímalo con un botiquín antes de que se desangre.");
+ }
+ // An open wound costs health every round. The squad is never finished off by
+ // it, there is always time for a medkit; a rival nobody looks after can drop.
+ function bleedRound(){
+  for(const a of state.agents)if(isBleeding(a)&&!a.downed){const lost=Math.min(LIMB.bleed,Math.max(0,a.hp-1));a.hp-=lost;a.record.damageTaken+=lost;}
+  for(const g of state.guards){
+   if(!isBleeding(g)||g.outside)continue;
+   g.hp=Math.max(0,g.hp-LIMB.rivalBleed);if(g.hp>0)continue;
+   if(!Number.isSafeInteger(state.combatRollSeed))state.combatRollSeed=Math.floor(Math.random()*4294967296);
+   if(dies({zone:'torso',critical:true},state.combatRollSeed,state.shotCount*31+state.turn.round))g.dead=true;
+   g.mode='down';g.route=[];g.engaged=false;g.lastSeen=null;g.downSpot={x:g.x,y:g.y};delete g.fleeing;state.neutralized++;notify((g.profile?.name??'Un rival')+' se desploma: había perdido mucha sangre.');
+  }
  }
  function bleedOut(a){a.downed=false;a.bleed=null;state.phase="failed";notify(a.name+" se ha desangrado. Extracción fallida.");}
  function previewRevive(index=state.selected){
@@ -1144,7 +1304,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
  function revive(index=state.selected){
   const plan=previewRevive(index);if(!plan?.ok)return false;
   const a=state.agents[index],t=state.agents[plan.target];if(turnMode&&!spend(a,plan.ap))return false;
-  if(t.carriedBy!=null)dropTeammate(state.agents[t.carriedBy]);recordConsumableRemoval(a,'medkit');a.loadout.medkits--;a.record.healing+=plan.hp;a.record.revives=(a.record.revives||0)+1;state.rescues=(state.rescues||0)+1;t.hp=plan.hp;t.downed=false;t.bleed=null;t.exposure=0;
+  if(t.carriedBy!=null)dropTeammate(state.agents[t.carriedBy]);recordConsumableRemoval(a,'medkit');a.loadout.medkits--;a.record.healing+=plan.hp;a.record.revives=(a.record.revives||0)+1;state.rescues=(state.rescues||0)+1;t.hp=plan.hp;t.downed=false;t.bleed=null;if(t.limbs){delete t.limbs.bleeding;if(!normalizeLimbs(t.limbs))delete t.limbs;}t.exposure=0;
   if(plan.companionBonus)state.companionRecovery.used=true;
   notify(a.name+' reanima a '+t.name+'.'+(plan.companionBonus?' Cohesión de pareja: +'+plan.companionBonus+' HP.':''));return true;
  }
@@ -1194,7 +1354,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   const a=state.agents[index],removal=consumableRemovalPlan(state,a,'medkit',uid);
   if(!removal)return false;
   if(turnMode&&!spend(a,plan.ap))return false;
-  a.consumableContainers=removal.placements;a.loadout.medkits--;a.hp+=plan.healing;a.record.healing+=plan.healing;
+  a.consumableContainers=removal.placements;a.loadout.medkits--;a.hp+=plan.healing;delete a.limbs;a.record.healing+=plan.healing;
   if(turnMode){state.turn.stage='action';state.turn.remaining=.3;}
   notify(a.name+': botiquín utilizado (+'+plan.healing+' salud).');return true;
  }
@@ -1219,9 +1379,12 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
    else target[k]=v;
   }
  }
+ const freshPolice=state.police?JSON.parse(JSON.stringify(policeGuards(state))):[];
  function restore(snap){
   if(!snap||snap.v!==SAVE_VERSION||!snap.state||!Array.isArray(snap.doors))return false;
-  if(snap.state.agents?.length!==state.agents.length||snap.state.guards?.length!==state.guards.length||snap.doors.length!==doors.size)return false;
+  // Saves from before the police could come have nobody waiting outside.
+  if(state.police&&snap.state?.police===undefined&&snap.state.guards?.length===state.police.from)snap={...snap,state:{...snap.state,guards:[...snap.state.guards,...JSON.parse(JSON.stringify(freshPolice))],police:createPolice(police,state.guards.length)}};
+  if(!validPolice(snap.state?.police,state.police)||snap.state.agents?.length!==state.agents.length||snap.state.guards?.length!==state.guards.length||snap.doors.length!==doors.size)return false;
   if(snap.doors.some(d=>!doors.has(key(d.x,d.y))))return false;
   // Legacy saves used the callsign as their identity. A save from an old
   // roster must not overwrite the identity of a replacement operative.
@@ -1231,6 +1394,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   if(snap.state.civilians!==undefined&&!(state.civilians&&(snap.state.civilians.length===0||validCivilians(snap.state.civilians,createCivilians(civilians)))))return false;
   const incoming=JSON.parse(JSON.stringify(snap.state));
   if(!Number.isSafeInteger(incoming.combatRollSeed))incoming.combatRollSeed=0;
+  for(const unit of [...(incoming.agents??[]),...(incoming.guards??[])])if(unit&&Object.hasOwn(unit,'limbs')){const limbs=normalizeLimbs(unit.limbs);if(limbs)unit.limbs=limbs;else delete unit.limbs;}
   incoming.agents.forEach((a,i)=>{a.serviceId=identities[i];});
   // A save from before the building had bystanders simply stays empty.
   if(state.civilians&&incoming.civilians===undefined)incoming.civilians=[];
@@ -1301,14 +1465,14 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   const a=state.agents[index],camera=state.security.sensors.find(s=>s.id===id);
   if(!camera)return null;
   const ap=AP_COST.shot,weapon=a&&activeWeapon(a.loadout),distance=a?dist(a,camera):Infinity;
-  const reason=!camera.active?'disabled':!turnMode?'mode':!ready()?'phase':!a||a.hp<=0||!weapon?'inactive':a.hack?'busy':weaponJammed(a.loadout)?'jammed':a.loadout.magazine<1?(a.loadout.reserve>0?'ammo':'dry'):distance>weaponRange(a)?'range':!clearSight(a,camera)?'blocked':a.overwatch&&a.loadout.magazine<=1?'reserved':a.ap<ap?'budget':null;
+  const reason=!camera.active?'disabled':!turnMode?'mode':!ready()?'phase':!a||a.hp<=0||!weapon?'inactive':a.hack?'busy':weaponJammed(a.loadout)?'jammed':a.loadout.magazine<1?(a.loadout.reserve>0?'ammo':'dry'):!clearSight(a,camera)?'blocked':a.overwatch&&a.loadout.magazine<=1?'reserved':a.ap<ap?'budget':null;
   return {ok:reason===null,reason,target:id,ap,rounds:1,distance};
  }
  function shootCamera(index,id){
   const plan=previewCameraShot(index,id);if(!plan?.ok)return false;
   const a=state.agents[index],camera=state.security.sensors.find(s=>s.id===id),weapon=activeWeapon(a.loadout);
   if(!spend(a,plan.ap))return false;
-  const round=roundEffect(consumeRoundQuality(a.loadout.slots?.[a.loadout.activeSlot]),{suppressed:weapon.accessory==='suppressor'});spendRound(a.loadout);recordEquipmentUse(a,a.loadout.activeSlot);
+  const round=roundEffect(consumeRoundQuality(a.loadout.slots?.[a.loadout.activeSlot]),{suppressed:isSuppressor(weapon.accessory)});spendRound(a.loadout);recordEquipmentUse(a,a.loadout.activeSlot);
   unhide(a);blowCover(a,'disparo: el disfraz ya no sirve.');clearHold(a);a.route=[];a.waypoints=[];a.target=null;
   a.angle=Math.atan2(camera.y-a.y,camera.x-a.x);a.cooldown=.65;a.record.shots++;
   camera.active=false;camera.alerted=false;camera.jamRounds=0;camera.destroyed=true;
@@ -1318,26 +1482,30 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   emitNoise(from,shotNoise(shot)*(weapon.noiseScale??1)*round.noise,'shot');
   state.turn.stage='action';state.turn.remaining=.3;notify(a.name+': cámara destruida.');return true;
  }
+ // Neglect only counts in turn-based play; older real-time saves are untouched.
+ const gunWear=(unit,hostile=false)=>conditionEffects(!turnMode?undefined:hostile?guardGunCondition(unit):slotCondition(unit?.loadout?.slots?.[unit.loadout.activeSlot]),hostile?enemyWeaponModel(unit)?.id:unit?.loadout?.weapon);
+ // What this turn's earlier shots still cost the next one.
+ const kickOn=a=>turnMode?kickPenalty(activeWeapon(a.loadout).recoil,kickShots(a,state.turn.round),a.crouch):0;
  function previewAttack(index,mode='single'){
   if(!turnMode||!ready())return null;
   const a=selectedAgent(),g=state.guards[index];
-  if(!g||g.hp<=0||a.hp<=0)return null;
+  if(!g||g.hp<=0||a.hp<=0||g.outside&&state.police)return null;
   const spec=fireMode(a.loadout,mode);if(!spec)return null;
   const distance=dist(a,g),optimal=weaponRange(a),protection=attackProtection(geometry,a,g),visible=protection.kind!=='full'&&!smokeBlocks(a,g),available=a.ap,ap=spec.ap;
-  const chanceOf=round=>shotProfile({distance,optimal,handling:activeWeapon(a.loadout).handling,skill:a.skills?.marksmanship,cover:protection.kind,crouched:a.crouch,round,scatter:isScatter(activeWeapon(a.loadout))}),profile=chanceOf(0);
+  const wear=gunWear(a),kick=kickOn(a),chanceOf=round=>shotProfile({distance,optimal,handling:activeWeapon(a.loadout).handling,recoil:activeWeapon(a.loadout).recoil,skill:a.skills?.marksmanship,cover:protection.kind,crouched:a.crouch,round,modifier:-wear.hit-kick-aimWound(a),scatter:isScatter(activeWeapon(a.loadout))}),profile=chanceOf(0);
   // The round on top of the magazine decides the shot: expanding rounds hit harder.
   const round=roundEffect(topRoundQuality(a.loadout.slots?.[a.loadout.activeSlot]));
-  const perRound=Math.round(activeWeapon(a.loadout).damage*round.damage*spec.damageScale*profile.damageMultiplier),rounds=spec.rounds;
+  const perRound=Math.round(activeWeapon(a.loadout).damage*round.damage*wear.damage*spec.damageScale*profile.damageMultiplier),rounds=spec.rounds;
   // Armor stops part of a torso hit; the rest of the body is open.
   const armor=armorOf(g),torso=armor?armoredDamage(perRound,armor,activeWeapon(a.loadout).caliber,topRoundQuality(a.loadout.slots?.[a.loadout.activeSlot])):perRound;
   const reason=weaponJammed(a.loadout)?'jammed':!visible?'blocked':a.loadout.magazine<rounds?'ammo':a.overwatch&&a.loadout.magazine-rounds<1?'reserved':available<ap?'budget':null;
-  const damage=Math.min(g.hp,perRound*rounds);
-  return {index,mode,rounds,distance,optimal,inRange:true,visible,available,ap,ok:reason===null,reason,hitChance:visible?profile.hitChance:0,lastHitChance:visible?chanceOf(rounds-1).hitChance:0,damage,remainingHp:null,hp:g.hp,neutralizes:false,...(armor?{armor:armor.name,torsoDamage:Math.min(g.hp,torso*rounds)}:{}),cover:protection.kind,...(visible&&knocksDown(isScatter(activeWeapon(a.loadout)),distance)?{knockdown:true}:{})};
+  const damage=Math.min(g.hp,perRound*rounds),criticalRound=Math.round(perRound*CRITICAL.basic);
+  return {index,mode,rounds,distance,optimal,inRange:true,visible,available,ap,ok:reason===null,reason,criticalRound,hitChance:visible?profile.hitChance:0,lastHitChance:visible?chanceOf(rounds-1).hitChance:0,damage,remainingHp:null,hp:g.hp,neutralizes:false,...(armor?{armor:armor.name,torsoDamage:Math.min(g.hp,torso*rounds)}:{}),cover:protection.kind,...(wear.hit?{wear}:{}),...(kick?{kick}:{}),...(visible&&knocksDown(isScatter(activeWeapon(a.loadout)),distance)?{knockdown:true}:{})};
  }
  function previewAimedAttack(index,zone){
   const basic=previewAttack(index,'single'),a=selectedAgent();
   if(!basic||!a)return null;
-  const quote=aimedShotQuote(zone,{skill:a.skills?.marksmanship,handling:activeWeapon(a.loadout).handling,crouched:a.crouch,distance:basic.distance,range:weaponRange(a),cover:basic.cover,damage:zone==='torso'?basic.torsoDamage??basic.damage:basic.damage,scatter:isScatter(activeWeapon(a.loadout))});
+  const quote=aimedShotQuote(zone,{skill:a.skills?.marksmanship,handling:activeWeapon(a.loadout).handling,crouched:a.crouch,distance:basic.distance,range:weaponRange(a),cover:basic.cover,damage:zone==='torso'?basic.torsoDamage??basic.damage:basic.damage,scatter:isScatter(activeWeapon(a.loadout)),modifier:-gunWear(a).hit-kickOn(a)-aimWound(a)});
   if(!quote)return null;
   const reason=basic.reason|| (a.ap<quote.ap?'budget':null);
   return {...basic,...quote,hitChance:basic.visible&&basic.inRange?quote.hitChance:0,ok:reason===null,reason};
@@ -1350,7 +1518,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   if(!spend(a,plan.ap))return false;
   const outcome=resolveAimedShot(plan,gameShotRoll(state.combatRollSeed,state.shotCount,0),gameShotRoll(state.combatRollSeed,state.shotCount,1));
   const start=state.shots.length;
-  fire(a,g,false,false,fireMode(a.loadout,'single'),outcome);
+  fire(a,g,false,false,fireMode(a.loadout,'single'),outcome);addKick(a,state.turn.round);
   notifyShots(a,start);
   state.turn.stage='action';state.turn.remaining=.3;
   return true;
@@ -1365,6 +1533,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
    const a=selectedAgent();if(!spend(a,plan.ap))return false;
    const spec=fireMode(a.loadout,mode),start=state.shots.length;
    for(let i=0;i<plan.rounds&&guard.hp>0&&!weaponJammed(a.loadout);i++)fire(a,guard,false,false,spec,null,i);
+   addKick(a,state.turn.round);
    notifyShots(a,start);
    state.turn.stage='action';state.turn.remaining=.3;return true;
   }
@@ -1381,19 +1550,60 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
  // Who is on the way to a panel, where it is and how many enemy phases are left.
  // Alone, hurt or scared, a rookie gives up or runs. True when that used the turn.
  function breakDown(g,target,shaken,dt){
-  if(!loseNerve(g,{shaken,alone:!state.guards.some(o=>o!==g&&o.hp>0&&!o.outside&&dist(o,g)<=BODY_SIGHT&&clearSight(o,g))}))return false;
+  // The jumpy ones do not wait to be alone.
+  const bolt=bolts(g,{shaken});
+  if(!bolt&&!loseNerve(g,{shaken,alone:!state.guards.some(o=>o!==g&&o.hp>0&&!o.outside&&dist(o,g)<=BODY_SIGHT&&clearSight(o,g))}))return false;
   const name=(g.profile?.name??'Un rival')+' novato';
-  if(dist(g,target)<=BREAK.surrender){handsUp(g,target);notify(name+' se ha quedado solo: tira el arma y se rinde.');return true;}
+  if(!bolt&&dist(g,target)<=BREAK.surrender){handsUp(g,target);notify(name+' se ha quedado solo: tira el arma y se rinde.');return true;}
   const help=g.fled?null:fleeFor(g);if(!help)return false;
   g.fled=true;g.fleeing=help.i;g.fleeRound=state.turn.round;g.route=help.route;g.engaged=false;g.tacticalStep=null;delete g.alarmRun;
   notify(name+' pierde los nervios y corre a buscar ayuda. ¡Que no llegue!');return runForHelp(g,dt);
  }
+ // The first thing an old hand does is make sure he is not alone in this.
+ // Going round with a blade (rivalStalk.js). True when his turn goes on it.
+ function stalk(g,dt){
+  if(!stalks(g)||!(g.engaged||g.stalk))return false;
+  // At the last corner he looks where he believes them to be.
+  if(g.lastSeen&&g.stalk&&g.stalk.round!==state.turn.round)g.angle=Math.atan2(g.lastSeen.y-g.y,g.lastSeen.x-g.x);
+  const people=state.rescue?.released&&state.rescue.hp>0?[...state.agents,state.rescue]:state.agents,inSight=closingTarget(g,people),round=state.turn.round;
+  if(inSight)g.lastSeen={x:inSight.x,y:inSight.y};
+  if(inSight&&dist(g,inSight)<=guardReach(g)){delete g.stalk;return false;}
+  if(g.stalk?.round===round)return g.stalk.wait===true;
+  const spot=g.lastSeen;
+  if(!spot||(g.stalk?.rounds??0)>=STALK.rounds||!inSight&&dist(g,spot)<1.8&&clearSight(g,spot)){delete g.stalk;return false;}
+  if(inSight&&breakDown(g,inSight,guardShaken(g,state.guards,o=>inView(g,o,BODY_SIGHT)&&clearSight(g,o)),dt))return true;
+  // Where he believes the guns are: what the gang can see between them, and
+  // for the rest, the place he last knew of.
+  const known=state.agents.map((a,i)=>!armed(a)?null:a.hidden==null&&state.guards.some(o=>o.hp>0&&(o===g||o.engaged)&&dist(o,a)<=STALK.watch&&clearSight(o,a))?{i,x:a.x,y:a.y,angle:a.angle}:g.stalk?.guns?.find(m=>m.i===i)??null).filter(Boolean),guns=known,target=inSight??{...spot};
+  const route=stalkRoute({sight:clearSight,clearTravel:geometry.clearTravel},g,target,{guns,mates:state.guards.filter(o=>o.engaged&&steelOf(o)&&dist(o,target)<STALK.watch),occupied:p=>[...people,...state.guards].some(o=>o!==g&&o.hp>0&&dist(o,p)<.6)});
+  if(!route?.length){delete g.stalk;return false;}
+  const step=Math.max(0,state.turn.remaining-dt)*GUARD_TACTICS.speed*paceFactor(g)*STALK.pace,holds=g.stalk?.holds??0,plan=stalkStretch(g,route,step,{hidden:unseen(clearSight,g,guns),holds});
+  g.mode='combat';g.stalk={round,rounds:(g.stalk?.rounds??0)+1,holds:plan.wait?holds+1:holds>=STALK.holds?holds:0,wait:plan.wait,guns:known};
+  if(plan.wait){g.route=[];g.angle=Math.atan2(target.y-g.y,target.x-g.x);return true;}
+  g.tacticalStep='stalk';g.route=plan.route;move(g,GUARD_TACTICS.speed*paceFactor(g)*STALK.pace,dt);return true;
+ }
+ function callOut(g,target){
+  if(!shouts(g))return false;g.shouted=true;
+  const near=state.guards.map(o=>({o,d:dist(o,g)})).filter(({o,d})=>o!==g&&o.hp>0&&!o.outside&&!o.engaged&&!o.surrendered&&d<=SHOUT.reach).sort((a,b)=>a.d-b.d).slice(0,SHOUT.most);
+  let came=0;for(const {o} of near){const route=path(o,target);if(!route?.length)continue;o.alerted=true;o.mode='investigate';o.lastSeen={x:target.x,y:target.y};o.searchTime=BODY_SEARCH;o.route=route;came++;}
+  if(came)notify((g.profile?.name??'Un rival')+' pide refuerzos a gritos: '+(came===1?'viene uno más.':'vienen dos más.'));
+  return false;
+ }
+ // Hurt, he goes where nobody can see him and waits there with the gun up.
+ function pullBack(g,dt){
+  if(!pullsBack(g)||guardDisrupted(g,state.turn.round))return false;
+  const route=backRoute({...geometry,sight:clearSight},g,state.agents.filter(a=>a.hp>0),p=>path(g,p),{occupied:p=>[...state.agents,...state.guards].some(o=>o!==g&&o.hp>0&&dist(o,p)<.6)});if(!route)return false;
+  g.backed=state.turn.round;g.tacticalStep='back';g.route=route;g.cooldown=ENEMY_SECONDS+1;g.engaged=false;g.mode='suspect';
+  notify((g.profile?.name??'Un rival')+' está herido y se retira. Os espera a la vuelta.');move(g,GUARD_TACTICS.speed*paceFactor(g)*BACK.pace,dt);return true;
+ }
+ // Nobody runs through a person: an operative in the doorway shuts it.
+ const wayPast=(g,to)=>path(g,to,(x,y)=>state.agents.some(a=>a.hp>0&&a.hidden==null&&Math.floor(a.x)===x&&Math.floor(a.y)===y));
  // A scared rookie runs to the nearest colleague who has not seen the squad yet.
  function fleeFor(g){
   let best=null;
   for(const [i,o] of state.guards.entries()){
    if(o===g||o.hp<=0||o.outside||o.engaged)continue;
-   const route=path(g,o);if(!route?.length)continue;
+   const route=wayPast(g,o);if(!route?.length)continue;
    let length=0,at=g;for(const p of route){length+=dist(at,p);at=p;}
    if(!best||length<best.length)best={i,route,length};
   }
@@ -1408,7 +1618,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
    if(g.lastSeen&&!friend.engaged){friend.alerted=true;friend.mode='investigate';friend.lastSeen={...g.lastSeen};friend.searchTime=BODY_SEARCH;friend.route=path(friend,friend.lastSeen)||[];}
    notify((g.profile?.name??'Un rival')+' novato ha avisado a un compañero: vienen hacia vosotros.');return true;
   }
-  if(!g.route.length||g.fleeRound!==state.turn.round){g.fleeRound=state.turn.round;g.route=path(g,friend)||[];if(!g.route.length){delete g.fleeing;return false;}}
+  if(!g.route.length||g.fleeRound!==state.turn.round){g.fleeRound=state.turn.round;g.route=wayPast(g,friend)||[];if(!g.route.length){delete g.fleeing;return false;}}
   move(g,GUARD_TACTICS.speed*paceFactor(g)*RUN_PACE,dt);return true;
  }
  function alarmRunner(){
@@ -1423,7 +1633,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
    if(!g.engaged||g.haltWarning||!state.compromised)return false;
    const panel=alarmRun(g,state.guards,state.security,state.lockdown);if(!panel)return false;
    const spot=center(Math.floor(panel.x),Math.floor(panel.y));g.alarmTried=true;
-   if(dist(g,spot)>.3&&!path(g,spot)?.length)return false;
+   if(dist(g,spot)>.3&&!wayPast(g,spot)?.length)return false;
    g.alarmRun=panel.id;notify((g.profile.name??'Un vigilante')+' corre a dar la alarma. ¡Páralo!');
   }
   const panel=state.security.alarms.find(p=>p.id===g.alarmRun);
@@ -1431,7 +1641,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   const spot=center(Math.floor(panel.x),Math.floor(panel.y));
   if(dist(g,spot)<=.45){delete g.alarmRun;g.route=[];notify((g.profile.name??'Un vigilante')+' llega al panel.');triggerLockdown(g.lastSeen??g);return true;}
   if(guardDisrupted(g,state.turn.round))return true;
-  g.mode='combat';if(!g.route.length)g.route=path(g,spot)||[];
+  g.mode='combat';if(!g.route.length)g.route=wayPast(g,spot)||[];
   if(!g.route.length){delete g.alarmRun;return false;}
   move(g,GUARD_TACTICS.speed*paceFactor(g)*RUN_PACE,dt);return true;
  }
@@ -1467,6 +1677,27 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   if(state.siege.started!==null||!state.agents.some(a=>a.hp>0&&dist(a,objective)<.48))return;
   state.siege.started=state.turn.round;
   notify('Transmisión en marcha: aguantad '+state.siege.rounds+' turnos en '+state.siege.room+'. Si no queda nadie dentro, se para. Os han oído y vienen.');
+ }
+ // Somebody rang. They arrive in a few turns, at the door the squad came in by.
+ function ringPolice(who){if(callPolice(state))notify(who+'. '+policeForce().name+', en '+state.police.left+' turnos.');}
+ function openPolice(){
+  const door={x:exitTile.x+.5,y:exitTile.y+.5},alive=state.agents.filter(a=>a.hp>0),spots=[];
+  for(let y=Math.max(0,exitTile.y-4);y<=Math.min(h-1,exitTile.y+4);y++)for(let x=Math.max(0,exitTile.x-4);x<=Math.min(w-1,exitTile.x+4);x++){
+   const p=center(x,y);if(!clearTravel(p,p)||doorAt(x,y)||alive.some(a=>dist(a,p)<2.2)||state.guards.some(g=>!g.outside&&g.hp>0&&dist(g,p)<.8))continue;
+   const way=dist(p,door)<.1?[]:path({...p},door);if(way===null||way===undefined||dist(p,door)>=.1&&!way.length)continue;
+   spots.push({p,far:dist(p,door)});
+  }
+  spots.sort((a,b)=>a.far-b.far);const people=policeGuards(state).filter(g=>g.outside);
+  // The door is taken: they wait for room and try again next turn.
+  if(spots.length<people.length)return false;
+  people.forEach((g,i)=>{delete g.outside;g.raider=true;Object.assign(g,spots[i].p);g.points=[[Math.floor(spots[i].p.x),Math.floor(spots[i].p.y)]];g.index=0;});
+  state.police.arrived=true;state.police.left=0;state.compromised=true;notify('¡Policía! Han entrado y no vienen a hablar.');huntSquad(people);return true;
+ }
+ function policeRound(){
+  if(!state.police)return;
+  if(state.police.arrived){huntSquad(policeGuards(state));return;}
+  if(state.lockdown&&state.police.left===null)ringPolice('La alarma está conectada con comisaría');
+  else if(advancePolice(state)==='due')openPolice();
  }
  function siegeRound(){
   const out=advanceSiege(state,state.turn.round);if(!out)return;
@@ -1504,11 +1735,12 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
  }
  // An engaged guard that sees an operative out of its weapon's reach walks
  // toward it until it has a shot; the route stops at the first tile in range.
+ const guardReach=g=>guardFireRange(g)+(turnMode&&!steelOf(g)?LONG_SHOT:0);
  function closingTarget(g,candidates){
   return candidates.filter(a=>a.hp>0&&a.hidden==null&&sees(g,a)&&clearSight(g,a)).sort((x,y)=>dist(g,x)-dist(g,y))[0]??null;
  }
  function closingRoute(g,target){
-  const route=path(g,{x:target.x,y:target.y})||[],range=guardFireRange(g)-.2;
+  const route=path(g,{x:target.x,y:target.y})||[],range=guardReach(g)-.2;
   const stop=route.findIndex(p=>dist(p,target)<=range&&clearSight(p,target));
   return stop<0?route.slice(0,-1):route.slice(0,stop+1);
  }
@@ -1521,16 +1753,43 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   const slot=source.loadout.slots?.[source.loadout.activeSlot];
   // The top round leaves the magazine either way; only turn-based play rolls for jams.
   const quality=consumeRoundQuality(slot);
-  if(!turnMode||!quality||state.reliableAmmo===true)return {quality,jammed:false};
+  const worn=gunWear(source).jam;
+  // The first round of a full magazine is fed by hand: it always goes off.
+  if(!turnMode||!quality&&!worn||state.reliableAmmo===true||source.loadout.magazine>=activeWeapon(source.loadout).capacity)return {quality,jammed:false};
   if(!Number.isSafeInteger(state.combatRollSeed))state.combatRollSeed=Math.floor(Math.random()*4294967296);
   const ordinal=Number.isSafeInteger(state.roundsChambered)?state.roundsChambered:0;state.roundsChambered=ordinal+1;
-  if(!jamOccurs(quality,state.combatRollSeed,ordinal))return {quality,jammed:false};
+  if(!jamOccurs(quality,state.combatRollSeed,ordinal,worn))return {quality,jammed:false};
   spendRound(source.loadout);slot.jammed=true;state.jams=(state.jams??0)+1;
   return {quality,jammed:true};
  }
+ // Their neglected guns fail too: the shot is lost and the click is heard.
+ function rivalJams(guard,chance){
+  if(state.reliableAmmo===true)return false;
+  if(!Number.isSafeInteger(state.combatRollSeed))state.combatRollSeed=Math.floor(Math.random()*4294967296);
+  const ordinal=Number.isSafeInteger(state.rivalRounds)?state.rivalRounds:0;state.rivalRounds=ordinal+1;
+  if(gameShotRoll(state.combatRollSeed,ordinal,7)>=chance)return false;
+  notify((guard.profile?.name??'Rival')+': ¡se le encasquilla el arma!');return true;
+ }
+ // No bang, no cases: a blow, and whoever is near hears the scuffle.
+ function swing(source,target){
+  source.angle=Math.atan2(target.y-source.y,target.x-source.x);source.haltWarning=false;source.cooldown=1.05;joinFirefight(source,target);
+  if(!Number.isSafeInteger(state.combatRollSeed))state.combatRollSeed=Math.floor(Math.random()*4294967296);
+  state.swings=(state.swings??0)+1;
+  const steel=steelOf(source),captive=target===state.rescue,shield=captive?null:wornArmor(target),away=dist(source,target),thrown=away>STEEL_REACH,blow=resolveSteel(source,target,shield?.id??null,state.combatRollSeed,state.shotCount*31+state.swings,{distance:away,back:!captive&&behind(source,target),covered:thrown&&attackProtection(geometry,source,target).kind!=='none'}),the=/^(Machete|Bate|Cuchillo|Puño)/.test(steel.name)?'el ':'la ',name=source.profile?.name??'Un rival',before=target.hp;
+  const mark=(actualDamage,downed)=>{state.blow={id:state.swings,blow:true,...(thrown?{thrown:true}:{}),blunt:!steel.blade,hostile:true,sourceIndex:state.guards.indexOf(source),targetIndex:state.agents.indexOf(target),from:{x:source.x,y:source.y},to:{x:target.x,y:target.y},impact:actualDamage?'actor':'none',actualDamage,downed};};
+  if(thrown)source.thrown=(source.thrown??0)+1;
+  emitNoise(source,MELEE.scuffle,'takedown',target);
+  if(!blow.hit){mark(0,false);notify(thrown?name+' lanza un cuchillo a '+target.name+' y falla.':target.name+' esquiva '+the+steel.name.toLowerCase()+' de '+name.toLowerCase()+'.');return true;}
+  target.hp=Math.max(0,before-blow.damage);mark(before-target.hp,target.hp===0);if(blow.stopped>0)damageArmor(target,Math.ceil(blow.stopped/2));if(!captive)target.record.damageTaken+=before-target.hp;
+  notify(name+(thrown?' clava un cuchillo a '+target.name:' alcanza a '+target.name+(!captive&&behind(source,target)?' por la espalda':'')+' con '+the+steel.name.toLowerCase())+' · −'+(before-target.hp)+' de salud.');
+  if(captive){if(target.hp===0){target.leader=null;escortRoute=null;state.phase='failed';notify('El '+target.name.toLowerCase()+' ha muerto. Rescate fallido.');}}
+  else if(target.hp===0){target.route=[];target.waypoints=[];target.target=null;clearHold(target);downOperative(target);}
+  return true;
+ }
  function fire(source,target,hostile,reaction=false,spec=null,aimed=null,volleyRound=0){
+  if(hostile&&steelOf(source))return swing(source,target);
   if(!hostile&&(weaponJammed(source.loadout)||source.loadout.magazine<=0))return false;
-  const chambered=hostile?null:chamberRound(source),round=roundEffect(chambered?.quality,{suppressed:!hostile&&activeWeapon(source.loadout).accessory==='suppressor'});
+  const chambered=hostile?null:chamberRound(source),round=roundEffect(chambered?.quality,{suppressed:!hostile&&isSuppressor(activeWeapon(source.loadout).accessory)});
   if(chambered?.jammed){if(reaction)notify(source.name+': ¡arma encasquillada! Recarga para despejarla.');return false;}
   if(!hostile&&!spendRound(source.loadout))return false;
   if(!hostile)recordEquipmentUse(source,source.loadout.activeSlot);
@@ -1538,35 +1797,46 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   source.angle=Math.atan2(target.y-source.y,target.x-source.x);
   if(hostile){source.haltWarning=false;joinFirefight(source,target);}
   source.cooldown=hostile?1.05:.65;
+  const wear=gunWear(source,hostile);
+  if(hostile&&wear.jam&&rivalJams(source,wear.jam))return false;
   const weapon=hostile?null:activeWeapon(source.loadout),distance=dist(source,target);
   const protection=attackProtection(geometry,source,target);
-  const profile=shotProfile({distance,optimal:hostile?guardFireRange(source):weaponRange(source),handling:weapon?.handling,skill:(source.skills??source.ability)?.marksmanship,cover:protection.kind,crouched:source.crouch,round:volleyRound,scatter:isScatter(hostile?enemyWeaponModel(source):weapon),modifier:hostile&&turnMode&&guardPinned(source,state.turn.round)?-COVER_ME.hitPenalty:0});
-  const baseDamage=Math.round((hostile?enemyGameDamage(source):weapon.damage*round.damage*(spec?.damageScale??1))*profile.damageMultiplier);
+  const profile=shotProfile({distance,optimal:hostile?guardFireRange(source):weaponRange(source),handling:(weapon??enemyWeaponModel(source))?.handling,recoil:(weapon??enemyWeaponModel(source))?.recoil,skill:(source.skills??source.ability)?.marksmanship,cover:protection.kind,crouched:source.crouch,round:volleyRound,scatter:isScatter(hostile?enemyWeaponModel(source):weapon),modifier:-wear.hit-aimWound(source)-(hostile||reaction?0:kickOn(source))-(hostile&&turnMode&&guardPinned(source,state.turn.round)?COVER_ME.hitPenalty:0)});
+  const baseDamage=Math.round((hostile?enemyGameDamage(source):weapon.damage*round.damage*(spec?.damageScale??1))*wear.damage*profile.damageMultiplier);
   if(!Number.isSafeInteger(state.combatRollSeed))state.combatRollSeed=Math.floor(Math.random()*4294967296);
   const hit=aimed?aimed.hit:gameShotRoll(state.combatRollSeed,state.shotCount,3)<profile.hitChance;
-  const rawDamage=aimed?Math.min(target.hp,aimed.damage):hit?baseDamage:0;
-  const hitZone=!hostile&&turnMode&&rawDamage>0?(aimed?.zone??basicHitZone(gameShotRoll(state.combatRollSeed??0,state.shotCount,2))):null;
+  const landed=aimed?Math.min(target.hp,aimed.damage):hit?baseDamage:0;
+  // A rival's round lands somewhere too, and how badly depends on who fired it.
+  const taken=hostile&&turnMode&&landed>0&&target!==state.rescue?rivalHit(source.rank,basicHitZone(gameShotRoll(state.combatRollSeed,state.shotCount,5)),gameShotRoll(state.combatRollSeed,state.shotCount,1)):null;
+  const hitZone=!hostile&&turnMode&&landed>0?(aimed?.zone??basicHitZone(gameShotRoll(state.combatRollSeed??0,state.shotCount,2))):null;
+  if(hitZone==='head')state.headshots=(state.headshots??0)+1;
+  const critical=taken?taken.critical:aimed?aimed.critical===true:hitZone!==null&&basicCritical(hitZone,gameShotRoll(state.combatRollSeed,state.shotCount,1));
+  const rawDamage=critical&&!aimed?Math.round(landed*CRITICAL.basic):landed;
   // An aimed quote already counts the armor.
   const armor=!hostile&&!aimed&&rawDamage>0&&(hitZone===null||hitZone==='torso')?armorOf(target):null;
   // The squad's own armor works the same way against the rival's rounds, and wears out.
-  const shield=hostile&&rawDamage>0?wornArmor(target):null,covered=!!shield&&basicHitZone(gameShotRoll(state.combatRollSeed,state.shotCount,5))==='torso';
-  const damage=armor?armoredDamage(rawDamage,armor,weapon.caliber,chambered?.quality):covered?armoredDamage(rawDamage,shield,enemyWeaponModel(source)?.caliber??'9 × 19 mm',source.inventory?.roundsQuality):rawDamage;
-  if(covered&&damage<rawDamage){damageArmor(target,rawDamage-damage);notify(target.name+': '+armorTag(target)+' · frena '+(rawDamage-damage)+' de daño.');}
+  const shield=hostile&&rawDamage>0?wornArmor(target):null,covered=!!shield&&(taken?.zone??basicHitZone(gameShotRoll(state.combatRollSeed,state.shotCount,5)))==='torso';
+  const dealt=armor?armoredDamage(rawDamage,armor,weapon.caliber,chambered?.quality):covered?armoredDamage(rawDamage,shield,enemyWeaponModel(source)?.caliber??'9 × 19 mm',source.inventory?.roundsQuality):rawDamage;
+  const damage=taken?.critical?sparedDamage(target,dealt):dealt;
+  if(covered&&dealt<rawDamage){damageArmor(target,rawDamage-dealt);notify(target.name+': '+armorTag(target)+' · frena '+(rawDamage-dealt)+' de daño.');}
   if(armor&&damage<rawDamage)target.armorAbsorbed=(target.armorAbsorbed??0)+rawDamage-damage;
   const before=target.hp??100;target.hp=Math.max(0,before-damage);
   const actual=before-target.hp,isCivilian=hostile&&target===state.rescue;if(hostile){if(!isCivilian)target.record.damageTaken+=actual;}else{source.record.shots++;source.record.damageDealt+=actual;if(before>0&&target.hp===0)source.record.neutralizations++;}
-  const disrupted=!hostile&&turnMode&&actual>0&&(reaction||aimed?.critical===true||knocksDown(isScatter(weapon),distance))&&applyGuardDisruption(target,effectRound(target));
+  if(!hostile&&before>0&&target.hp===0&&dies({zone:hitZone,over:damage-before,critical},state.combatRollSeed,state.shotCount))target.dead=true;
+  const struck=taken?.zone??hitZone;if(struck&&actual>0&&target.hp>0){const was=limbWords(target).join(),limbs=limbsAfter(target.limbs,struck,critical);if(limbs)target.limbs=limbs;const now=limbWords(target);if(hostile&&now.join()!==was)notify(target.name+': '+now.join(' · ').toLowerCase()+'.');}
+  const disrupted=!hostile&&turnMode&&actual>0&&(reaction||critical||knocksDown(isScatter(weapon),distance))&&applyGuardDisruption(target,effectRound(target));
   const from={x:source.x,y:source.y},distanceToTarget=dist(source,target);
   // A missed shot follows a different ray, rather than passing through the
   // target's centre and merely pretending not to cause damage.
   const offset=hit?0:Math.max(.5,distanceToTarget*.1)*(gameShotRoll(state.combatRollSeed,state.shotCount,4)<50?-1:1);
   const aim=distanceToTarget?{x:target.x-(target.y-source.y)/distanceToTarget*offset,y:target.y+(target.x-source.x)/distanceToTarget*offset}:{x:target.x,y:target.y};
   const impact=resolveShotImpact(geometry,from,aim,{hit,range:Math.hypot(aim.x-from.x,aim.y-from.y)+Math.max(w,h)});
-  state.shots.push({id:state.shotCount+1,sourceIndex:(hostile?state.guards:state.agents).indexOf(source),targetIndex:(hostile?state.agents:state.guards).indexOf(target),...(isCivilian?{targetKind:'rescue'}:{}),from,to:impact.point,impact:impact.kind,actualDamage:before-target.hp,downed:before>0&&target.hp===0,hostile,weaponCategory:hostile?null:activeWeapon(source.loadout).category,time:state.time,...(turnMode?{cover:protection.kind,damage,reaction}:{}) ,...(!hostile&&turnMode?{hitZone,critical:!!aimed?.critical,aimed:!!aimed,...(armor&&damage<rawDamage?{absorbed:rawDamage-damage}:{}),...(disrupted?{disrupted:true}:{})}: {})});
+  state.shots.push({id:state.shotCount+1,sourceIndex:(hostile?state.guards:state.agents).indexOf(source),targetIndex:(hostile?state.agents:state.guards).indexOf(target),...(isCivilian?{targetKind:'rescue'}:{}),from,to:impact.point,impact:impact.kind,actualDamage:before-target.hp,downed:before>0&&target.hp===0,...(!hostile&&before>0&&target.dead?{killed:true}:{}),hostile,weaponCategory:hostile?null:activeWeapon(source.loadout).category,time:state.time,...(turnMode?{cover:protection.kind,damage,reaction}:{}) ,...(!hostile&&turnMode?{hitZone,critical,aimed:!!aimed,...(armor&&damage<rawDamage?{absorbed:rawDamage-damage}:{}),...(disrupted?{disrupted:true}:{})}: {}),...(taken?{hitZone:taken.zone,critical}:{})});
   state.shotCount++;if(!hostile)state.playerShots++;
   emitNoise(from,shotNoise(state.shots.at(-1))*(hostile?1:(activeWeapon(source.loadout).noiseScale??1)*round.noise),hostile?'hostile':'shot',target);
-  if(!hostile){state.compromised=true;target.engaged=true;target.mode=target.hp===0?"down":"combat";target.lastSeen={x:source.x,y:source.y};target.route=[];if(target.hp===0){target.discovered=true;target.shotDown=true;state.neutralized++;notify("Vigilante fuera de combate.");}}
-  else if(isCivilian){if(target.hp===0){target.leader=null;escortRoute=null;state.phase='failed';notify('El informante ha muerto. Rescate fallido.');}else if(actual>0)notify(target.name+': herido. Salud '+target.hp+'/100.');}
+  if(hostile||round.noise*(activeWeapon(source.loadout).noiseScale??1)>=.6)ringPolice('Los disparos se oyen en la calle');
+  if(!hostile){state.compromised=true;target.engaged=true;target.mode=target.hp===0?"down":"combat";target.lastSeen={x:source.x,y:source.y};target.route=[];if(target.hp===0){target.discovered=true;target.shotDown=true;state.neutralized++;notify(target.dead?"Vigilante muerto.":"Vigilante herido, fuera de combate.");}}
+  else if(isCivilian){if(target.hp===0){target.leader=null;escortRoute=null;state.phase='failed';notify('El '+target.name.toLowerCase()+' ha muerto. Rescate fallido.');}else if(actual>0)notify(target.name+': herido. Salud '+target.hp+'/100.');}
   else if(target.hp===0){target.route=[];target.waypoints=[];target.target=null;clearHold(target);downOperative(target);}
  }
  function expireExtraction(){if(state.phase==='active'&&extractionRemaining(state)===0){state.phase='failed';state.extractionExpired=true;notify('Ventana de extracción agotada. Operación fallida.');return true;}return false;}
@@ -1591,23 +1861,37 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
     else if(g.mode==='patrol'&&dist(g,c)>.95&&dist(g,c)<=1.8&&![...state.agents,...state.guards,...(state.civilians??[])].some(o=>o.hp>0&&dist(o,c)<.82)&&!(state.rescue&&dist(state.rescue,c)<.82)){d.open=false;d.progress=0;d.openedBy=null;d.noticed=false;state.doorEvents++;g.closeDoor=null;notify('Un vigilante cierra la puerta.');}}
    if(turnMode&&(runForHelp(g,dt)||runForAlarm(g,dt)))continue;
    if(turnMode&&g.tacticalStep){
-    if(g.route.length){move(g,(GUARD_TACTICS.speed)*paceFactor(g)*(g.tacticalStep==='charge'?1.5:g.tacticalStep==='flank'?FLANK.pace:1),dt);if(g.route.length)continue;}
+    if(g.route.length){move(g,(GUARD_TACTICS.speed)*paceFactor(g)*(g.tacticalStep==='charge'?1.5:g.tacticalStep==='flank'?FLANK.pace:g.tacticalStep==='dive'?DIVE.pace:g.tacticalStep==='back'?BACK.pace:g.tacticalStep==='stalk'?STALK.pace:1),dt);if(g.route.length)continue;}
     g.tacticalStep=null;
    }
-   if(g.engaged){const candidates=state.rescue?.released&&state.rescue.hp>0?[...state.agents,state.rescue]:state.agents;const target=chooseGuardTarget({...geometry,sight:clearSight},g,candidates,{range:guardFireRange(g),turnBased:turnMode,escort:state.rescue});if(target){g.mode="combat";g.route=[];g.lastSeen={x:target.x,y:target.y};
+   if(turnMode&&stalk(g,dt))continue;
+   if(turnMode&&g.backed!=null&&state.turn.round-g.backed<=BACK.holds&&!state.agents.some(a=>a.hp>0&&sees(g,a))){if(g.lastSeen)g.angle=Math.atan2(g.lastSeen.y-g.y,g.lastSeen.x-g.x);continue;}
+   if(g.engaged){const candidates=state.rescue?.released&&state.rescue.hp>0?[...state.agents,state.rescue]:state.agents;const target=chooseGuardTarget({...geometry,sight:clearSight},g,candidates,{range:guardReach(g),turnBased:turnMode,escort:state.rescue});if(target){g.mode="combat";g.route=[];g.lastSeen={x:target.x,y:target.y};
     if(turnMode&&g.tacticalRound!==state.turn.round&&g.cooldown===0){
      g.tacticalRound=state.turn.round;
      const shaken=guardShaken(g,state.guards,o=>inView(g,o,BODY_SIGHT)&&clearSight(g,o));
      if(breakDown(g,target,shaken,dt))continue;
+     if(freezes(g,state.guards.indexOf(g),state.turn.round,{shaken})){
+      g.froze=state.turn.round;g.moraleHesitationRound=state.turn.round;g.cooldown=ENEMY_SECONDS+1;
+      if(state.agents.some(a=>a.hp>0&&clearSight(a,g)))notify((g.profile?.name??'Un rival')+' novato se bloquea: no dispara.');
+      continue;
+     }
+     if(callOut(g,target)||pullBack(g,dt))continue;
+     if(steelOf(g)){g.angle=Math.atan2(target.y-g.y,target.x-g.x);fire(g,target,true);g.cooldown=ENEMY_SECONDS+1;if(state.phase==='failed')return;continue;}
      const blocked=p=>[...candidates,...state.guards].some(o=>o!==g&&o.hp>0&&dist(o,p)<.6);
-     const flank=mayFlank(g,state.turn.round)&&!shaken&&!guardDisrupted(g,state.turn.round)&&g.hp>FLANK.hp?flankRoute({...geometry,sight:clearSight},g,target,p=>path(g,p),{range:guardFireRange(g),occupied:blocked}):null;
+     const flank=mayFlank(g,state.turn.round)&&!shaken&&!guardDisrupted(g,state.turn.round)&&g.hp>FLANK.hp?flankRoute({...geometry,sight:clearSight},g,target,p=>path(g,p),{range:guardReach(g),occupied:blocked}):null;
      if(flank){
       const again=g.flank&&state.turn.round-g.flank.round===1;
       if(!again&&state.agents.some(a=>a.hp>0&&clearSight(a,g)))notify((g.profile?.name??'Un rival')+' no dispara: os está buscando el costado.');
       g.flank={round:state.turn.round,walks:again?g.flank.walks+1:1,done:flank.done};g.tacticalStep='flank';g.route=flank.route;g.cooldown=ENEMY_SECONDS+1;
       move(g,GUARD_TACTICS.speed*paceFactor(g)*FLANK.pace,dt);continue;
      }
-     const step=guardDisrupted(g,state.turn.round)?null:chooseGuardStep({...geometry,sight:clearSight},g,target,{range:guardFireRange(g),knownThreats:state.agents.filter(a=>sees(g,a)),shaken,maxStep:Math.min(GUARD_TACTICS.maxStep,Math.max(0,(state.turn.remaining-dt)*GUARD_TACTICS.speed*paceFactor(g))),occupied:p=>[...candidates,...state.guards].some(o=>o!==g&&o.hp>0&&dist(o,p)<.6)});
+     const dive=mayDive(g,state.turn.round)&&!guardDisrupted(g,state.turn.round)?diveRoute({...geometry,sight:clearSight},g,target,p=>path(g,p),{range:guardReach(g),occupied:blocked}):null;
+     if(dive){
+      g.dive=state.turn.round;g.diving=!dive.done;g.tacticalStep='dive';g.route=dive.route;
+      move(g,GUARD_TACTICS.speed*paceFactor(g)*DIVE.pace,dt);continue;
+     }
+     const step=guardDisrupted(g,state.turn.round)?null:chooseGuardStep({...geometry,sight:clearSight},g,target,{range:guardReach(g),knownThreats:state.agents.filter(a=>sees(g,a)),shaken,maxStep:Math.min(GUARD_TACTICS.maxStep,Math.max(0,(state.turn.remaining-dt)*GUARD_TACTICS.speed*paceFactor(g))),occupied:p=>[...candidates,...state.guards].some(o=>o!==g&&o.hp>0&&dist(o,p)<.6)});
      const rush=charges(g)&&!guardDisrupted(g,state.turn.round)?chargeRoute(g,target,path(g,{x:target.x,y:target.y}),{occupied:p=>[...candidates,...state.guards].some(o=>o!==g&&o.hp>0&&dist(o,p)<.6)}):null;
      if(rush){g.tacticalStep='charge';g.route=rush;move(g,(GUARD_TACTICS.speed)*paceFactor(g)*1.5,dt);continue;}
      if(step){g.tacticalStep=step.kind;g.route=[{x:step.x,y:step.y}];move(g,(GUARD_TACTICS.speed)*paceFactor(g),dt);continue;}
@@ -1615,7 +1899,10 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
     }
     g.angle=Math.atan2(target.y-g.y,target.x-g.x);if(g.cooldown===0){fire(g,target,true);if(turnMode)g.cooldown=ENEMY_SECONDS+1;}if(state.phase==="failed")return;continue;}
     // In sight but beyond its weapon: close in rather than let go.
-    const far=closingTarget(g,candidates);if(far){g.mode="combat";g.lastSeen={x:far.x,y:far.y};if(turnMode&&breakDown(g,far,guardShaken(g,state.guards,o=>inView(g,o,BODY_SIGHT)&&clearSight(g,o)),dt))continue;g.angle=Math.atan2(far.y-g.y,far.x-g.x);if(!g.route.length)g.route=closingRoute(g,far);move(g,(GUARD_TACTICS.speed)*paceFactor(g),dt);continue;}
+    const far=closingTarget(g,candidates);if(far){g.mode="combat";g.lastSeen={x:far.x,y:far.y};if(turnMode&&breakDown(g,far,guardShaken(g,state.guards,o=>inView(g,o,BODY_SIGHT)&&clearSight(g,o)),dt))continue;g.angle=Math.atan2(far.y-g.y,far.x-g.x);if(!g.route.length)g.route=closingRoute(g,far);move(g,(GUARD_TACTICS.speed)*paceFactor(g)*(steelOf(g)?1.6:1),dt);
+     // Out of time to get closer: a long shot at whoever is in plain sight.
+     if(turnMode&&!steelOf(g)&&g.cooldown===0&&state.turn.remaining<=.25&&clearSight(g,far)){g.angle=Math.atan2(far.y-g.y,far.x-g.x);g.route=[];fire(g,far,true);g.cooldown=ENEMY_SECONDS+1;if(state.phase==='failed')return;}
+     continue;}
     g.engaged=false;g.haltWarning=false;g.mode="suspect";}
    // A guard that spots a downed colleague registers it even if it also sees an
    // operative (e.g. one dragging the body); with a live alarm panel it raises the
@@ -1685,8 +1972,8 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
    move(g,(state.lockdown?LOCKDOWN.patrolSpeed:1.15)*paceFactor(g),dt);
   }
    if(upkeep&&turnMode&&state.civilians)stepCivilians(state,dt,{move,path,center,dist,notify,
-   watches:(c,p)=>clearSight(c,p),threatFor:civilianThreat,
-   raiseAlarm:c=>{notify(c.profile.name+' pulsa la alarma.');if(!state.lockdown)triggerLockdown(c.threat);},
+   watches:(c,p)=>clearSight(c,p),threatFor:civilianThreat,refuges:()=>[...state.guards.flatMap(g=>g.outside?[]:g.points??[]),...state.civilians.flatMap(c=>c.points)],
+   raiseAlarm:c=>{notify(c.profile.name+' pulsa la alarma.');ringPolice(c.profile.name+' ha llamado');if(!state.lockdown)triggerLockdown(c.threat);},
    warnGuard:(g,c)=>{g.alerted=true;state.warningEvents++;if(!g.engaged){g.mode='investigate';g.searchTime=BODY_SEARCH;g.lastSeen={...c.threat};g.route=path(g,g.lastSeen)||[];}notify(c.profile.name+' avisa a un vigilante, que va a mirar.');}});
  for(const door of doors.values()){if(!door.open){const op=opening.get(door);door.progress=op?Math.min(doorTime,door.progress+dt*op.rate):0;if(door.progress>=doorTime){door.open=true;door.progress=0;state.doorEvents++;door.openedBy=op.agent?'op':'guard';door.noticed=false;if(op.agent){op.agent.record.doors++;emitNoise({x:door.x+.5,y:door.y+.5},NOISE.door,'door');}}}}
   if(enemyPhase)reactOverwatch();
@@ -1701,7 +1988,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   if(turnMode&&state.phase==='active'){
    state.turn.remaining=Math.max(0,state.turn.remaining-dt);
    if(state.turn.stage==='action'&&!state.agents.some(a=>a.route.length)&&state.turn.remaining<=1e-8){state.turn.stage='player';resolveStrikes();}
-   if(state.turn.stage==='enemy'&&state.turn.remaining<=1e-8&&!(state.turn.order&&beginBlock(state.turn.slot+1))){state.turn.stage='player';state.turn.round++;pressSquad();raidRound();siegeRound();for(const camera of state.security.sensors)if(camera.jamRounds>0)camera.jamRounds--;if(expireExtraction())return;for(const g of state.guards){expireGuardDisruption(g,state.turn.round);if(g.tacticalStep){g.route=[];g.tacticalStep=null;}}const order=initiativeOrder(state.agents,state.guards);if(order){state.turn.order=order;state.turn.slot=0;for(const a of state.agents)a.ap=0;}else{delete state.turn.order;delete state.turn.slot;for(const a of state.agents){a.ap=roundActionPoints(a);a.overwatch=false;}}const wounded=state.agents.filter(a=>woundApPenalty(a)).map(a=>a.name);notify('Turno '+state.turn.round+(order?': se actúa por velocidad.':': AP restaurados.')+(wounded.length?' Heridas graves (-1 AP): '+wounded.join(', ')+'.':''));if(--state.radio.next<=0){state.radio.next=RADIO.rounds;radioCheck();}const intelNotice=intelWindowNotice(state);if(intelNotice)notify(intelNotice);const powerNotice=powerEventNotice(state);if(powerNotice)notify(powerNotice);for(const c of state.smokes)c.left--;state.smokes=state.smokes.filter(c=>c.left>0);for(const a of state.agents)if(a.downed&&state.phase==='active'&&--a.bleed<=0)bleedOut(a);if(order&&state.phase==='active')beginBlock(0);}
+   if(state.turn.stage==='enemy'&&state.turn.remaining<=1e-8&&!(state.turn.order&&beginBlock(state.turn.slot+1))){makeRoom();state.turn.stage='player';state.turn.round++;pressSquad();raidRound();siegeRound();policeRound();heldRound();for(const camera of state.security.sensors)if(camera.jamRounds>0)camera.jamRounds--;if(expireExtraction())return;for(const g of state.guards){expireGuardDisruption(g,state.turn.round);if(g.tacticalStep){g.route=[];g.tacticalStep=null;}}bleedRound();const order=initiativeOrder(state.agents,state.guards);if(order){state.turn.order=order;state.turn.slot=0;for(const a of state.agents)a.ap=0;}else{delete state.turn.order;delete state.turn.slot;for(const a of state.agents){a.ap=roundActionPoints(a);a.overwatch=false;}}const wounded=state.agents.filter(a=>woundApPenalty(a)).map(a=>a.name);notify('Turno '+state.turn.round+(order?': se actúa por velocidad.':': AP restaurados.')+(wounded.length?' Heridas graves (-1 AP): '+wounded.join(', ')+'.':''));if(--state.radio.next<=0){state.radio.next=RADIO.rounds;radioCheck();}const intelNotice=intelWindowNotice(state);if(intelNotice)notify(intelNotice);const powerNotice=powerEventNotice(state);if(powerNotice)notify(powerNotice);for(const c of state.smokes)c.left--;state.smokes=state.smokes.filter(c=>c.left>0);for(const a of state.agents)if(a.downed&&state.phase==='active'&&--a.bleed<=0)bleedOut(a);if(order&&state.phase==='active')beginBlock(0);}
   }
  }
  function abortMission(){
@@ -1710,6 +1997,6 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   notify('Retirada ordenada. Operación abandonada.');
   return true;
  }
-  api={runner:()=>{const g=turnMode?state.guards.find(o=>o.hp>0&&Number.isInteger(o.fleeing)):null;return g?{guard:g,to:state.guards[g.fleeing]}:null;},initiative:()=>initiativeLine(state.turn),previewStrike,strike,previewBrawl,brawl,alarmRunner,previewIntimidate,intimidate,abortMission,previewUndo,undo,previewRescue,escortRescue,previewRescueTreatment,treatRescue,previewCarry,carry,previewRevive,revive,previewVent,crawl,previewDisguise,disguise,previewSmoke,throwSmoke,smokeBlocks,currentWatch,previewSearch,searchBody,previewLootAccessory,useLootAccessory,previewLootWeapon,useLootWeapon,previewRestoreStowed,restoreStowed,previewDiscardLoot,discardLoot,previewTransferLoot,transferLoot,previewContainerMove,moveContainerItem,snapshot,restore:snap=>{undoStack=[];return restore(snap);},previewHide,hide,lightAt,cameraPowered,guardFlashlight,detectRange,state,geometry,previewHack,hack,previewCameraShot,shootCamera,previewCameraJam,jamCamera,previewTakedown,takedown,previewLure,throwLure,previewDrag,drag,order,tick,path,sight,sees,objective,exit,cell,w,h,selection,select,toggleCrouch,stop,doorAt,doors,opaque,canReachDoor,interactDoor,doorTime,attack,clearTravel,smoothRoute,hold,release,endTurn,movementWindow,canOrderMove,previewMove,reachableSamples,previewFindCover,findCover,previewCoverAt,previewCoverMe,coverMe,previewSubdue,subdue,previewFrisk,frisk,previewAttack,previewAimedAttack,aimedAttack,previewDestinationProtection,toggleOverwatch,previewReload,reload,previewEquip,equip,previewMedkit,useMedkit,canConfigureArmory,armoryEquip,armoryAccessory,sealDeployment};
+  api={previewKnockout,knockout,previewFinish,finish,previewCivilianOrder,orderCivilian,runner:()=>{const g=turnMode?state.guards.find(o=>o.hp>0&&Number.isInteger(o.fleeing)):null;return g?{guard:g,to:state.guards[g.fleeing]}:null;},initiative:()=>initiativeLine(state.turn),previewStrike,strike,previewBrawl,brawl,alarmRunner,previewIntimidate,intimidate,abortMission,previewUndo,undo,previewRescue,escortRescue,previewRescueTreatment,treatRescue,previewCarry,carry,previewRevive,revive,previewVent,crawl,previewDisguise,disguise,previewSmoke,throwSmoke,smokeBlocks,currentWatch,previewSearch,searchBody,previewLootAccessory,useLootAccessory,previewLootWeapon,useLootWeapon,previewRestoreStowed,restoreStowed,previewDiscardLoot,discardLoot,previewTransferLoot,transferLoot,previewContainerMove,moveContainerItem,snapshot,restore:snap=>{undoStack=[];return restore(snap);},previewHide,hide,lightAt,cameraPowered,guardFlashlight,detectRange,state,geometry,previewHack,hack,previewCameraShot,shootCamera,previewCameraJam,jamCamera,previewTakedown,takedown,previewLure,throwLure,previewDrag,drag,order,tick,path,sight,sees,objective,exit,cell,w,h,selection,select,toggleCrouch,stop,doorAt,doors,opaque,canReachDoor,interactDoor,doorTime,attack,clearTravel,smoothRoute,hold,release,endTurn,movementWindow,canOrderMove,previewMove,reachableSamples,previewFindCover,findCover,previewCoverAt,takeCover,previewCoverMe,coverMe,previewSubdue,subdue,previewFrisk,frisk,previewAttack,previewAimedAttack,aimedAttack,previewDestinationProtection,toggleOverwatch,previewReload,reload,previewEquip,equip,previewMedkit,useMedkit,canConfigureArmory,armoryEquip,armoryAccessory,sealDeployment};
  return api;
 }

@@ -3,11 +3,11 @@ import {ARMORY,weaponDefinition,STARTER_WEAPON,isStreetWeapon} from './loadout.j
 // Fictional in-game prices. A purchase unlocks a weapon model for the squad,
 // not a physical copy, and never modifies a deployed operative's ammunition.
 export const WEAPON_PRICES=Object.freeze({
- // NEXO is expensive on purpose: a crew is funded by what it loots and must
+ // Joaquim is expensive on purpose: a crew is funded by what it loots and must
  // save for anything good. Resale of looted units follows these values.
- service:1500,sidearm:450,kyonshang:0,glock17:600,p226:1050,usp:1350,mp5:1950,uzi:1500,p90:2550,mp7:2250,r870:1250
+ service:1500,sidearm:450,kyonshang:0,glock17:600,p226:1050,usp:1350,mp5:1950,uzi:1500,p90:2550,mp7:2250,r870:1250,makarov:240,ppk:380,cz82:330,'beretta-84':290,p38:420,hipower:540,'astra-600':460,p22:210,'lcp-380':260
 });
-// Two initial sidearms. Nexo accepts surplus starter units as scrap; they
+// Two initial sidearms. Joaquim accepts surplus starter units as scrap; they
 // are never a free purchasable market item.
 export const STARTER_WEAPON_QUANTITY=2;
 export const STARTER_SCRAP_PRICE=15;
@@ -16,11 +16,11 @@ const starter=Object.freeze([STARTER_WEAPON.id]);
 export function weaponPrice(id){
  return weaponDefinition(id)&&Object.hasOwn(WEAPON_PRICES,id)?WEAPON_PRICES[id]:null;
 }
-// "Hierro": street salvage. NEXO never stocks or sells it; it only buys units
+// "Hierro": street salvage. Joaquim never stocks or sells it; it only buys units
 // back as scrap, valued from this fictional reference like any other unit.
-export const STREET_WEAPON_VALUES=Object.freeze({'cobre-9':90,'torque-38':110,'rata-9':180,'star-bm':130,'beretta-81':120,'zabala-12':170});
-// Army surplus and collectors' pieces: worth good money, never on NEXO's shelves.
-export const SURPLUS_WEAPON_VALUES=Object.freeze({ak47:2100,'scar-l':3900,'five-seven':1750});
+export const STREET_WEAPON_VALUES=Object.freeze({'cobre-9':90,'torque-38':110,'rata-9':180,'star-bm':130,'beretta-81':120,'zabala-12':170,tt33:150,'beretta-950':95,'baby-25':100,'sw-10':160,detective:135,cz52:165,'mustang-380':115,'bersa-380':125,'mark-2':105,webley:165,fn1910:120,'sw-36':140,'star-s':130,'astra-cub':95,'mab-d':115,'beretta-70':125,'zastava-70':120,'ballester':165,'llama-38':150,'taurus-82':145});
+// Army surplus and collectors' pieces: worth good money, never on Joaquim's shelves.
+export const SURPLUS_WEAPON_VALUES=Object.freeze({ak47:2100,'scar-l':3900,'five-seven':1750,'ruger-57':1450,aps:720,ppsh:980,ucp:1550,cpw:1900,m4a1:3200,g36c:3400,sks:1300,vz58:1900,spas12:1700,m1911:900,p220:1150,glock21:1200,'python-357':1800,gp100:1300,'sw-19':980,'sw-29':1950,redhawk:1700,'deagle-44':2900,luger:1600,c96:620,saa:1150,glock19:640,p320:1250,hk45:1550,cz75:820});
 export function weaponReferenceValue(id){
  if(typeof id==='string'&&Object.hasOwn(SURPLUS_WEAPON_VALUES,id))return SURPLUS_WEAPON_VALUES[id];
  if(id==='beretta-92fs-22')return WEAPON_PRICES.sidearm;
@@ -28,7 +28,7 @@ export function weaponReferenceValue(id){
  return weaponPrice(id)??(isStreetWeapon(id)&&Object.hasOwn(STREET_WEAPON_VALUES,id)?STREET_WEAPON_VALUES[id]:null);
 }
 // The engine armory is not the merchant's assortment. Only explicitly priced
-// models appear in NEXO's catalog; owned equipment can exist independently.
+// models appear in Joaquim's catalog; owned equipment can exist independently.
 export const NEXO_WEAPON_CATALOG=Object.freeze(ARMORY.filter(w=>weaponPrice(w.id)!==null));
 export function normalizeWeaponLicenses(owned,legacyChoices={}){
 

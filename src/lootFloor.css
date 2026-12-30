@@ -1,0 +1,41 @@
+/* Searching a body on a desktop: their things on the floor under a torch. */
+@media(min-width:1000px) and (min-height:600px) and (pointer:fine){
+ #loot-dialog:has(.body-loot-layout){width:min(980px,calc(100vw - 48px));padding:0;overflow:hidden;border:0;border-radius:4px;background:radial-gradient(ellipse 62% 70% at 50% 46%,#ffe9b32e,#ffdf9a12 45%,#0000 72%),repeating-linear-gradient(91deg,#0000 0 119px,#00000059 119px 121px),repeating-linear-gradient(0deg,#0000 0 119px,#00000059 119px 121px),radial-gradient(ellipse at 50% 46%,#4a4a41,#22231f 62%,#0f100e);box-shadow:0 20px 70px #000;color:#efe6ca;}
+ #loot-dialog>header{padding:12px 18px 0;}
+ #loot-dialog:has(.body-loot-layout) h2{font:400 1.3rem/1.2 'Depot Stencil',Impact,sans-serif;letter-spacing:.05em;}
+ #loot-dialog .loot-dialog-grid{margin:0;}
+ #loot-dialog .body-loot-field{padding:6px 22px;border:0;background:none;}
+ #loot-dialog .body-loot-layout{grid-template-columns:minmax(0,1fr) 240px minmax(0,1fr);gap:26px;align-items:center;min-height:330px;}
+ #loot-dialog .body-loot-anatomy[data-art-state] svg{max-width:240px;max-height:340px;border:0;background:none;filter:drop-shadow(14px 12px 9px #000b);}
+ #loot-dialog .body-loot-anatomy figcaption{color:#c9bd98;font:400 .95rem/1.2 'Depot Marker','Comic Sans MS',cursive;text-transform:none;letter-spacing:0;}
+ #loot-dialog .body-loot-location,#loot-dialog .body-loot-location[data-loot-location=ground],#loot-dialog .body-loot-location[data-selected=true]{padding:0;border:0;background:none;}
+ #loot-dialog .body-loot-layout .body-loot-location h3{margin:0 0 4px;padding:0;border:0;color:#b8ac86;font:400 .92rem/1.2 'Depot Marker','Comic Sans MS',cursive;letter-spacing:0;text-transform:none;}
+ #loot-dialog .body-loot-links path{stroke:#d8c68c;opacity:.35;}
+ #loot-dialog .body-loot-links path.selected{stroke:#ffd879;opacity:.9;}
+ /* A thing on the floor is one target: the whole piece, not its checkbox. */
+ #loot-dialog .body-loot-layout :is([data-loot-choices],[data-loot-consumables]) label{position:relative;border:1px solid #0000;border-radius:4px;background:none;transition:background .12s;}
+ #loot-dialog .body-loot-layout label:has(input[type=checkbox]):hover{background:#ffe9b314;}
+ #loot-dialog .body-loot-layout :is([data-loot-choices],[data-loot-consumables]) label:has(input[type=checkbox]:checked){border-color:#ffd879;background:#ffd8791f;box-shadow:0 0 18px #ffd87933;}
+ #loot-dialog .body-loot-layout :is([data-loot-choices],[data-loot-consumables]) label input[type=checkbox]{position:absolute;inset:0;z-index:2;width:100%;height:100%;margin:0;opacity:0;cursor:pointer;}
+ #loot-dialog .body-loot-layout [data-loot-choices] label{min-height:0;padding:6px 8px;}
+ #loot-dialog .body-loot-layout [data-loot-choices] label .loot-thumbnail{max-width:220px;height:112px;border:0;background:none;filter:drop-shadow(5px 7px 4px #000c);transform:rotate(-7deg);}
+ #loot-dialog .body-loot-layout [data-loot-choices] label:nth-child(even) .loot-thumbnail{transform:rotate(5deg);}
+ #loot-dialog .loot-thumbnail :is(figure,.weapon-art-viewport,img){border:0;background:none;box-shadow:none;}
+ #loot-dialog .body-loot-layout [data-loot-choices] label .loot-patina-preview{display:none;}
+ #loot-dialog .body-loot-layout [data-loot-choices] label>span:not(.loot-thumbnail){font-size:.95rem;font-weight:600;}
+ #loot-dialog .body-loot-layout [data-loot-choices] label>span small{font-weight:400;font-size:.8rem;}
+ #loot-dialog .body-loot-consumable-icon,#loot-dialog [data-loot-consumables] label .body-loot-consumable-icon{flex:0 0 44px;width:44px;height:44px;filter:drop-shadow(3px 4px 3px #000b);}
+ #loot-dialog .body-loot-consumable-icon :is(svg,img){width:44px;height:44px;}
+ #loot-dialog .body-loot-consumable-name strong{font-size:.92rem;}#loot-dialog .body-loot-consumable-name small{color:#c9bd98;}
+ #loot-dialog [data-loot-consumables]>small{color:#c9bd98;font-size:.82rem;}
+ #loot-dialog .body-loot-receiver{margin:0 22px;border-top:1px solid #d8c68c33;}
+ #loot-dialog:has(.body-loot-layout) [data-loot-status]{position:absolute;left:30px;bottom:18px;margin:0;max-width:55%;color:#e3d6ab;}
+ #loot-dialog:has(.body-loot-layout) footer{padding:10px 22px 16px;}
+ #loot-dialog:has(.body-loot-layout) footer button{border:0;border-radius:3px;background:#5b4a26;color:#fbeecb;}
+ #loot-dialog:has(.body-loot-layout) footer [data-loot-confirm]:not(:disabled){background:linear-gradient(#e3b252,#b9822b);color:#20180a;font-weight:700;}
+ #loot-dialog .body-loot-layout [data-loot-choices] label:has(.loot-cutout)>.loot-thumbnail:not(.loot-cutout){display:none;}
+ #loot-dialog .body-loot-layout [data-loot-choices] label .loot-cutout{position:relative;display:block;}
+ #loot-dialog .loot-cutout>:is(svg,img){position:absolute;inset:0;width:100%;height:100%;object-fit:contain;}
+ #loot-dialog .loot-cutout[data-art-state=model]>:not(.depot-rack-cutout){display:none;}
+}
+@media not all and (min-width:1000px) and (min-height:600px) and (pointer:fine){#loot-dialog .loot-cutout{display:none;}}

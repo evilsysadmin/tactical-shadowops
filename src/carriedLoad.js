@@ -1,5 +1,5 @@
 import {weaponDefinition} from './loadout.js';
-import {accessoryDefinition} from './accessoryCatalog.js';
+import {accessoryDefinition,fittedParts} from './accessoryCatalog.js';
 // Fictional inventory points, not physical equipment weights.
 // Equipment, medkits and jammer charges consume the same global capacity.
 const count=n=>Number.isSafeInteger(n)&&n>=0?n:0;
@@ -17,7 +17,7 @@ export function carriedLoad(agent,loot=[]){
   // item in its provenance ledger, not again in the active slot.
   const original=slot.lootWeapon?.original??slot;
   deployed+=itemLoad('weapons',original.weapon);
-  if(!original.lootAccessory)deployed+=itemLoad('accessories',original.accessory);
+  for(const part of fittedParts(original.accessory))if(part!==original.lootAccessory?.id)deployed+=itemLoad('accessories',part);
  }
  deployed+=count(agent?.loadout?.medkits)+(agent?.jammers===1?1:0);
  for(const entry of loot)recovered+=itemLoad(entry.group,entry.id)*count(entry.quantity);

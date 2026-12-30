@@ -1,4 +1,5 @@
-import {accessoryDefinition} from './accessoryCatalog.js';
+import {assetUrl} from './assetUrl.js';
+import {accessoryDefinition,isSuppressor,fittedDefinition,partAt} from './accessoryCatalog.js';
 import {weaponDefinition} from './loadout.js';
 import {ammoLotProfile,AMMO_LOTS} from './ammunitionCatalog.js';
 
@@ -33,6 +34,61 @@ const LOCAL_MODEL_ART=Object.freeze({
  'veil-4':Object.freeze({path:'generated/veil-4.webp',label:'HK MP5K',width:1216,height:832}),
  r870:Object.freeze({path:'generated/r870.webp',label:'Remington 870',width:1216,height:832}),
  'five-seven':Object.freeze({path:'generated/five-seven.webp',label:'FN Five-seveN',width:1216,height:832}),
+ tt33:Object.freeze({path:'generated/tt33.webp',label:'Tokarev TT-33',width:1216,height:832}),
+ makarov:Object.freeze({path:'generated/makarov.webp',label:'Makarov PM',width:1216,height:832}),
+ 'beretta-950':Object.freeze({path:'generated/beretta-950.webp',label:'Beretta 950 Jetfire',width:1216,height:832}),
+ 'baby-25':Object.freeze({path:'generated/baby-25.webp',label:'Baby Browning',width:1216,height:832}),
+ 'ppk':Object.freeze({path:'generated/ppk.webp',label:'Walther PPK',width:1216,height:832}),
+ 'sw-10':Object.freeze({path:'generated/sw-10.webp',label:'S&W Model 10',width:1216,height:832}),
+ 'detective':Object.freeze({path:'generated/detective.webp',label:'Colt Detective Special',width:1216,height:832}),
+ 'cz82':Object.freeze({path:'generated/cz82.webp',label:'CZ 82',width:1216,height:832}),
+ 'aps':Object.freeze({path:'generated/aps.webp',label:'Stechkin APS',width:1216,height:832}),
+ 'cz52':Object.freeze({path:'generated/cz52.webp',label:'CZ 52',width:1216,height:832}),
+ 'ppsh':Object.freeze({path:'generated/ppsh.webp',label:'PPSh-41',width:1216,height:832}),
+ 'ruger-57':Object.freeze({path:'generated/ruger-57.webp',label:'Ruger-57',width:1216,height:832}),
+ 'mustang-380':Object.freeze({path:'generated/mustang-380.webp',label:'Colt Mustang',width:1216,height:832}),
+ 'star-s':Object.freeze({path:'generated/star-s.webp',label:'Star Model S',width:1216,height:832}),
+ 'astra-cub':Object.freeze({path:'generated/astra-cub.webp',label:'Astra Cub',width:1216,height:832}),
+ 'mab-d':Object.freeze({path:'generated/mab-d.webp',label:'MAB Model D',width:1216,height:832}),
+ 'beretta-70':Object.freeze({path:'generated/beretta-70.webp',label:'Beretta 70',width:1216,height:832}),
+ 'zastava-70':Object.freeze({path:'generated/zastava-70.webp',label:'Zastava M70',width:1216,height:832}),
+ 'ballester':Object.freeze({path:'generated/ballester.webp',label:'Ballester-Molina',width:1216,height:832}),
+ 'llama-38':Object.freeze({path:'generated/llama-38.webp',label:'Llama Martial',width:1216,height:832}),
+ 'taurus-82':Object.freeze({path:'generated/taurus-82.webp',label:'Taurus 82',width:1216,height:832}),
+ 'bersa-380':Object.freeze({path:'generated/bersa-380.webp',label:'Bersa Thunder 380',width:1216,height:832}),
+ 'beretta-84':Object.freeze({path:'generated/beretta-84.webp',label:'Beretta 84 Cheetah',width:1216,height:832}),
+ 'm1911':Object.freeze({path:'generated/m1911.webp',label:'Colt M1911',width:1216,height:832}),
+ 'p220':Object.freeze({path:'generated/p220.webp',label:'SIG Sauer P220',width:1216,height:832}),
+ 'glock21':Object.freeze({path:'generated/glock21.webp',label:'Glock 21',width:1216,height:832}),
+ 'python-357':Object.freeze({path:'generated/python-357.webp',label:'Colt Python',width:1216,height:832}),
+ 'gp100':Object.freeze({path:'generated/gp100.webp',label:'Ruger GP100',width:1216,height:832}),
+ 'sw-19':Object.freeze({path:'generated/sw-19.webp',label:'Smith & Wesson Model 19',width:1216,height:832}),
+ 'sw-29':Object.freeze({path:'generated/sw-29.webp',label:'Smith & Wesson Model 29',width:1216,height:832}),
+ 'redhawk':Object.freeze({path:'generated/redhawk.webp',label:'Ruger Redhawk',width:1216,height:832}),
+ 'deagle-44':Object.freeze({path:'generated/deagle-44.webp',label:'Desert Eagle .44',width:1216,height:832}),
+ 'p38':Object.freeze({path:'generated/p38.webp',label:'Walther P38',width:1216,height:832}),
+ 'luger':Object.freeze({path:'generated/luger.webp',label:'Luger P08',width:1216,height:832}),
+ 'hipower':Object.freeze({path:'generated/hipower.webp',label:'Browning Hi-Power',width:1216,height:832}),
+ 'mark-2':Object.freeze({path:'generated/mark-2.webp',label:'Ruger Mark II',width:1216,height:832}),
+ 'c96':Object.freeze({path:'generated/c96.webp',label:'Mauser C96',width:1216,height:832}),
+ 'webley':Object.freeze({path:'generated/webley.webp',label:'Webley Mk IV',width:1216,height:832}),
+ 'saa':Object.freeze({path:'generated/saa.webp',label:'Colt Single Action',width:1216,height:832}),
+ 'fn1910':Object.freeze({path:'generated/fn1910.webp',label:'FN 1910',width:1216,height:832}),
+ 'astra-600':Object.freeze({path:'generated/astra-600.webp',label:'Astra 600',width:1216,height:832}),
+ 'sw-36':Object.freeze({path:'generated/sw-36.webp',label:'S&W Model 36',width:1216,height:832}),
+ 'glock19':Object.freeze({path:'generated/glock19.webp',label:'Glock 19',width:1216,height:832}),
+ 'p320':Object.freeze({path:'generated/p320.webp',label:'SIG Sauer P320',width:1216,height:832}),
+ 'hk45':Object.freeze({path:'generated/hk45.webp',label:'HK45',width:1216,height:832}),
+ 'cz75':Object.freeze({path:'generated/cz75.webp',label:'CZ 75',width:1216,height:832}),
+ 'p22':Object.freeze({path:'generated/p22.webp',label:'Walther P22',width:1216,height:832}),
+ 'lcp-380':Object.freeze({path:'generated/lcp-380.webp',label:'Ruger LCP',width:1216,height:832}),
+ 'ucp':Object.freeze({path:'generated/ucp.webp',label:'HK UCP',width:1216,height:832}),
+ 'cpw':Object.freeze({path:'generated/cpw.webp',label:'CPW',width:1216,height:832}),
+ 'm4a1':Object.freeze({path:'generated/m4a1.webp',label:'M4A1',width:1216,height:832}),
+ 'g36c':Object.freeze({path:'generated/g36c.webp',label:'HK G36C',width:1216,height:832}),
+ 'sks':Object.freeze({path:'generated/sks.webp',label:'SKS',width:1216,height:832}),
+ 'vz58':Object.freeze({path:'generated/vz58.webp',label:'vz. 58',width:1216,height:832}),
+ 'spas12':Object.freeze({path:'generated/spas12.webp',label:'SPAS-12',width:1216,height:832}),
  ak47:Object.freeze({path:'generated/ak47.webp',label:'AK-47',width:1216,height:832}),
  'scar-l':Object.freeze({path:'generated/scar-l.webp',label:'FN SCAR-L',width:1216,height:832})
 });
@@ -49,7 +105,7 @@ export function weaponArt(id,base=import.meta.env?.VITE_WEAPON_ART_BASE||DEFAULT
  const model=Object.hasOwn(R2_MODEL_ART,id)?R2_MODEL_ART[id]:null;
  if(family&&model)return {family,label:model.label,width:1216,height:856,url:base.replace(/\/+$/,'')+'/'+model.file,modelIllustration:true,remoteModelIllustration:true};
  const local=Object.hasOwn(LOCAL_MODEL_ART,id)?LOCAL_MODEL_ART[id]:null;
- if(family&&local)return {family,label:local.label,width:local.width,height:local.height,url:(import.meta.env?.BASE_URL||'/')+'art/weapons/'+local.path,modelIllustration:true,...(local.baseOnly?{baseOnly:true}:{})};
+ if(family&&local)return {family,label:local.label,width:local.width,height:local.height,url:assetUrl((import.meta.env?.BASE_URL||'/')+'art/weapons/'+local.path),modelIllustration:true,...(local.baseOnly?{baseOnly:true}:{})};
  const asset=family&&Object.hasOwn(FAMILY_ART,family)?(Object.hasOwn(MODEL_FAMILY_VARIANTS,id)?MODEL_FAMILY_VARIANTS[id]:FAMILY_ART[family]):null;
  if(!asset)return null;
  return {family,label:asset.label,width:asset.width,height:asset.height,url:base.replace(/\/+$/,'')+'/'+asset.file};
@@ -58,17 +114,17 @@ export function weaponArt(id,base=import.meta.env?.VITE_WEAPON_ART_BASE||DEFAULT
 // described in text, rather than suggesting they are depicted in the image.
 export function equippedWeaponArt(id,accessory=null,base=undefined){
  const art=weaponArt(id,base);
- if(!art||!accessoryDefinition(accessory))return art;
+ if(!art||!fittedDefinition(accessory))return art;
  if(art.modelIllustration)return art;
  const artBase=(base??(import.meta.env?.VITE_WEAPON_ART_BASE||DEFAULT_WEAPON_ART_BASE)).replace(/\/+$/,'');
- if(art.family==='pistols'&&accessory==='suppressor')return {...art,modelIllustration:false,label:FAMILY_ART[art.family].label,width:680,height:216,url:artBase+'/pistol.webp'};
+ if(art.family==='pistols'&&isSuppressor(accessory))return {...art,modelIllustration:false,label:FAMILY_ART[art.family].label,width:680,height:216,url:artBase+'/pistol.webp'};
  const prefix=art.family==='pistols'?'pistol':art.family==='smgs'?'smg':null;
- return prefix?{...art,modelIllustration:false,label:FAMILY_ART[art.family].label,width:440,height:440,url:artBase+'/'+prefix+'-'+accessory+'.webp'}:null;
+ return prefix?{...art,modelIllustration:false,label:FAMILY_ART[art.family].label,width:440,height:440,url:artBase+'/'+prefix+'-'+(isSuppressor(accessory)?'suppressor':partAt(accessory,'sight')??accessory)+'.webp'}:null;
 }
 // Only the matching selected operative slot can supply fitted art.
 // Catalog art never inherits accessories from owned or assigned weapons.
 export function armoryArtAccessory(id,slot,market=false){
- return !market&&weaponDefinition(id)&&slot?.weapon===id?accessoryDefinition(slot.accessory)?.id??null:null;
+ return !market&&weaponDefinition(id)&&slot?.weapon===id?fittedDefinition(slot.accessory)?.id??null:null;
 }
 export function createCatalogWeaponArt(id,doc=globalThis.document){
  return createWeaponArt(id,doc,'',null,'catalog');
@@ -78,7 +134,7 @@ export function createWeaponArt(id,doc=globalThis.document,slotLabel='',accessor
  const catalog=context==='catalog';
  const art=catalog?weaponArt(id):equippedWeaponArt(id,accessory);
  const family=({pistols:'Pistolas',smgs:'Subfusiles',shotguns:'Escopetas',rifles:'Fusiles'})[weapon.category];
- const attachment=accessoryDefinition(accessory);
+ const attachment=fittedDefinition(accessory);
  if(!art){
   const card=doc.createElement('figure');card.className='weapon-family-art';card.dataset.artState='unillustrated';
   const viewport=doc.createElement('div');viewport.className='weapon-art-viewport';
@@ -91,7 +147,7 @@ export function createWeaponArt(id,doc=globalThis.document,slotLabel='',accessor
 }
 export function accessoryArt(id,base=import.meta.env?.VITE_WEAPON_ART_BASE||DEFAULT_WEAPON_ART_BASE){
  const item=accessoryDefinition(id);
- return item&&base&&base!=='off'?{label:item.name,width:440,height:440,url:base.replace(/\/+$/,'')+'/accessory-'+item.id+'.webp'}:null;
+ return item&&base&&base!=='off'?{label:item.name,width:440,height:440,url:base.replace(/\/+$/,'')+'/accessory-'+(isSuppressor(item.id)?'suppressor':item.id)+'.webp'}:null;
 }
 export function createAccessoryArt(id,doc=globalThis.document){
  const art=accessoryArt(id);

@@ -80,7 +80,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [field, stock, scenarios]
+        shard: [field, maps, stock, scenarios, contracts]
     steps:
       - uses: actions/checkout@v4
         with:

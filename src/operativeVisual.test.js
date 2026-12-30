@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {operativeVisual,drawOperativeSelection,nameplatePlacement,plateWallShare,NAMEPLATE_WALL_LIMIT} from './operativeVisual.js';
+import {operativeVisual,drawOperativeSelection,FEET,nameplateScale,nameplatePlacement,plateWallShare,NAMEPLATE_WALL_LIMIT} from './operativeVisual.js';
 const agent={name:'Vega',hp:100};
 test('active operatives have distinct accent colors and stronger selection cues',()=>{
  const a=operativeVisual(0,true,agent),b=operativeVisual(1,true,{...agent,name:'Echo'}),idle=operativeVisual(0,false,agent);
@@ -18,12 +18,14 @@ test('real synchronization and downed states remain explicit',()=>{
  assert.equal(down.alpha,1);
 });
 test('complete ring distinguishes selection from a small teammate identity arc',()=>{
- const calls=[],gfx=Object.fromEntries(['lineStyle','strokeCircle','beginPath','arc','strokePath'].map(k=>[k,(...args)=>calls.push([k,...args])]));
+ const calls=[],gfx=Object.fromEntries(['lineStyle','strokeEllipse','beginPath','moveTo','lineTo','strokePath'].map(k=>[k,(...args)=>calls.push([k,...args])]));
  drawOperativeSelection(gfx,10,20,operativeVisual(0,true,agent),true);
- assert.deepEqual(calls.at(-1),['strokeCircle',10,20,21]);
+ assert.deepEqual(calls.at(-1),['strokeEllipse',10,20+FEET,44,21],'on the floor, around the feet');
  calls.length=0;
  drawOperativeSelection(gfx,10,20,operativeVisual(1,false,agent),false);
- assert.deepEqual(calls.map(c=>c[0]),['lineStyle','beginPath','arc','strokePath']);
+ assert.deepEqual([...new Set(calls.map(c=>c[0]))],['lineStyle','beginPath','moveTo','lineTo','strokePath']);
+ assert.ok(calls.filter(c=>c.length===3&&c[0].endsWith('To')).every(c=>c[2]>20+FEET),'only the near side of the ring');
+ assert.equal(nameplateScale(1),1);assert.equal(nameplateScale(2.5),.5);
 });
 
 test('nameplates move above an operative when a unit stands just below',async()=>{
@@ -62,4 +64,13 @@ test('wall share is the covered fraction of the plate',()=>{
  assert.equal(plateWallShare(50,10,40,10,all,16),1);
  assert.equal(plateWallShare(50,10,40,10,none,16),0);
  assert.equal(plateWallShare(32,0,32,16,(cx)=>cx===2,16),.5);
+});
+
+test('two names in adjacent squares never overlap, even when boxed in',()=>{
+ const size={width:142,height:24},place=(x,y,others,plates)=>{const p=nameplatePlacement(x,y,others,{...size,plates}),row={x,top:p.y-p.originY*size.height,...size};plates.push(row);return row;};
+ const apart=(a,b)=>Math.abs(a.x-b.x)>=(a.width+b.width)/2||a.top+a.height<=b.top||b.top+b.height<=a.top;
+ for(const [dx,dy] of [[40,0],[-40,0],[0,40],[0,-40],[40,40],[-40,40],[80,0],[4,0]])for(const extra of [[],[{x:120,y:160}],[{x:120,y:160},{x:120,y:40}]]){
+  const plates=[],a={x:100,y:100},b={x:100+dx,y:100+dy},one=place(a.x,a.y,[b,...extra],plates),two=place(b.x,b.y,[a,...extra],plates);
+  assert.ok(apart(one,two),dx+','+dy+' with '+extra.length+' rivals');
+ }
 });

@@ -1,6 +1,9 @@
+import {WORN_AS} from './weaponWear.js';
 import {ammoQuality} from './ammunitionCatalog.js';
 import {lootPatinaPreview} from './lootPatinaPreview.js';
 import {weaponPatinaLabel} from './weaponPatina.js';
+import {rackVisualIdentity,mountRackDisplayArt} from './rackWeaponArt.js';
+import {caliberImage} from './caliberGuide.js';
 import {inventoryThumbnail} from './inventoryThumbnail.js';
 import {carriedLoot} from './carriedLoot.js';
 import {carriedLoad} from './carriedLoad.js';
@@ -11,7 +14,7 @@ import {bodyLootConnector,consumableLootIcon} from './bodyLootDetails.js';
 
 // Native modal; no mutable inventory copies. Every selection is revalidated
 // by the current simulation before it can commit.
-export function createLootDialog(dialog,{getSim,commit,focus}){
+export function createLootDialog(dialog,{getSim,commit,focus,figure=()=>null}){
  const choices=dialog.querySelector('[data-loot-choices]'),carrier=dialog.querySelector('[data-loot-carrier]'),status=dialog.querySelector('[data-loot-status]'),consumables=dialog.querySelector('[data-loot-consumables]'),confirm=dialog.querySelector('[data-loot-confirm]');
  const takeAll=dialog.querySelector('[data-loot-take-all]');
  let session=null;
@@ -26,7 +29,7 @@ export function createLootDialog(dialog,{getSim,commit,focus}){
  if(source){
   const svg=source.cloneNode(true);
   // The enemy search uses the silhouette only, never the recipient's storage controls.
-  svg.querySelectorAll('.anatomy-storage-targets').forEach(node=>node.remove());
+  svg.querySelectorAll('.anatomy-storage-targets,.anatomy-figure').forEach(node=>node.remove());delete svg.dataset.figure;delete svg.dataset.figureUrl;
   for(const node of svg.querySelectorAll('[id]')){
    const old=node.id,next='loot-'+old;node.id=next;
    for(const target of svg.querySelectorAll('*'))for(const attr of [...target.attributes]){
@@ -41,8 +44,9 @@ export function createLootDialog(dialog,{getSim,commit,focus}){
   markerLayer=doc.createElementNS(svgNS,'g');svg.append(markerLayer);body.append(svg);
  }
  const caption=doc.createElement('figcaption');caption.textContent='Registro corporal';body.append(caption);
- function showBodyArt(profile){
-  const art=enemyBodyArt(profile);
+ // Close-up art where it exists; otherwise the person as seen on the field.
+ function showBodyArt(profile,guard){
+  const seen=enemyBodyArt(profile)?null:figure(guard),art=enemyBodyArt(profile)??(seen&&{id:profile,name:ALL_ENEMY_PROFILES.find(p=>p.id===profile)?.name??'Registro corporal',url:seen.url});
   activeArt=null;portrait?.remove();portrait=null;
   if(schematic)schematic.removeAttribute('visibility');
   body.dataset.artState='fallback';caption.textContent=art?.name??ALL_ENEMY_PROFILES.find(p=>p.id===profile)?.name??'Registro corporal';
@@ -170,7 +174,7 @@ export function createLootDialog(dialog,{getSim,commit,focus}){
   }
   renderMarkers();
   const excess=load?load.current+load.added-load.capacity:0;
-  status.textContent=sim===session.sim&&a&&invalidQuantity?'Elige una cantidad entera entre 0 y '+invalidQuantity[0].max+' para '+invalidQuantity[1]+'.':p?.guard!==session.guard?'El inventario ha cambiado. Cierra y vuelve a abrir.':empty?(overCapacity?'No cabe todo. Selecciona qué llevar.':'Selecciona al menos un objeto.'):p.ok?'Carga al recoger: '+(load.current+load.added)+'/'+load.capacity+' u'+(p.ap?' · '+p.ap+' AP':''):p.reason==='capacity'&&excess>0?'Quita '+excess+' u para poder recoger la selección.':'Acción no disponible: vuelve a comprobar el inventario.';
+  status.textContent=sim===session.sim&&a&&invalidQuantity?'Elige una cantidad entera entre 0 y '+invalidQuantity[0].max+' para '+invalidQuantity[1]+'.':p?.guard!==session.guard?'El inventario ha cambiado. Cierra y vuelve a abrir.':empty?(overCapacity?'No cabe todo. Selecciona qué llevar.':''):p.ok?'Carga al recoger: '+(load.current+load.added)+'/'+load.capacity+' u'+(p.ap?' · '+p.ap+' AP':''):p.reason==='capacity'&&excess>0?'Quita '+excess+' u para poder recoger la selección.':'Acción no disponible: vuelve a comprobar el inventario.';
  }
  function lootName(host,title,detail){
   host.className='body-loot-consumable-name';
@@ -181,24 +185,27 @@ export function createLootDialog(dialog,{getSim,commit,focus}){
   const sim=getSim(),p=sim.previewSearch(index,guard===undefined?null:{guard}),a=sim.state.agents[index];
   if(!p?.canSelect||!a)return false;
   session={sim,index,guard:p.guard};
-  const enemy=sim.state.guards[p.guard];showBodyArt(enemy?.profile?.id);
+  const enemy=sim.state.guards[p.guard];showBodyArt(enemy?.profile?.id,enemy);
   const sourceSlots=enemy?.bodySlots?.consumables??{};
   choices.replaceChildren(...p.choices.map(o=>{
    const label=doc.createElement('label'),input=doc.createElement('input'),name=doc.createElement('span'),load=doc.createElement('small');
    input.type='checkbox';input.value=o.uid;input.checked=false;input.addEventListener('change',refresh);
-   label.dataset.lootGroup=o.group;name.textContent=o.name;const patina=lootPatinaPreview(o,doc);if(patina){const appearance=doc.createElement('small');appearance.className='loot-patina-label';appearance.textContent=weaponPatinaLabel(o.appearanceSeed);name.append(appearance,patina);}load.textContent=o.load+' u';load.title='Carga: '+o.load+' u';label.append(input,inventoryThumbnail(o.group,o.artId,doc,null,o.group==='weapons'&&!o.artId),name,load);annotate(label,o.slot);return label;
+   label.dataset.lootGroup=o.group;name.textContent=o.name;const patina=lootPatinaPreview(o,doc);if(patina){const appearance=doc.createElement('small');appearance.className='loot-patina-label';appearance.textContent=weaponPatinaLabel(o.appearanceSeed);name.append(appearance,patina);}if(o.impression){const look=doc.createElement('small');look.className='loot-condition';look.textContent=o.impression;look.title='Impresión a simple vista. El estado exacto se sabe al analizarla.';name.append(look);}load.textContent=o.load+' u';load.title='Carga: '+o.load+' u';label.append(input,inventoryThumbnail(o.group,o.artId,doc,null,o.group==='weapons'&&!o.artId),name,load);
+   if(o.group==='weapons'&&o.artId){const piece=doc.createElement('span');piece.className='loot-thumbnail loot-cutout';piece.setAttribute('aria-hidden','true');mountRackDisplayArt(piece,rackVisualIdentity(o.artId),o.appearanceSeed,0,WORN_AS[o.wear]);label.append(piece);}
+   annotate(label,o.slot);return label;
   }));
   const load=carriedLoad(a,carriedLoot(sim.state,a));
   carrier.textContent=a.name+' · Carga actual: '+load.total+'/'+load.capacity+' u';
   meter.max=Math.max(1,load.capacity);meter.value=Math.min(load.total,meter.max);meter.dataset.overload=String(load.overloaded);
   consumables.replaceChildren();
   const available=p.availableConsumables;
-  if(p.incompatibleRounds){const note=doc.createElement('small');note.textContent=p.incompatibleRounds+' cartuchos '+p.roundsCaliber+' · incompatibles con el arma activa';consumables.append(note);}
   for(const [key,title,max] of [['rounds','Munición de reserva'+(p.roundsCaliber?' · '+p.roundsCaliber:'')+(ammoQuality(p.roundsQuality)?' · '+ammoQuality(p.roundsQuality).short:''),available.rounds],['keycards','Tarjeta de acceso',available.keycards]]){
    if(max<=0)continue;
    const label=doc.createElement('label'),input=doc.createElement('input'),name=doc.createElement('span');
    input.type='number';input.min='0';input.max=String(max);input.step='1';input.value='0';input.dataset[key==='rounds'?'lootRounds':'lootKeycards']='';input.addEventListener('input',refresh);
-   lootName(name,title,max+' disponible'+(max===1?'':'s'));label.append(consumableLootIcon(doc,key),name,input);annotate(label,sourceSlots[key]);
+   lootName(name,title,max+' disponible'+(max===1?'':'s'));const icon=consumableLootIcon(doc,key);
+   if(key==='rounds'&&p.roundsCaliber){const round=doc.createElement('img');round.className='loot-round';round.alt='';round.src=(import.meta.env?.BASE_URL||'/').replace(/\/$/,'')+caliberImage(p.roundsCaliber);round.onload=()=>icon.querySelector('svg')?.remove();round.onerror=()=>round.remove();icon.append(round);}
+   label.append(icon,name,input);annotate(label,sourceSlots[key]);
    const row=doc.createElement('div'),actions=doc.createElement('div'),all=doc.createElement('button');
    row.className='loot-quantity-row';actions.className='loot-quantity-actions';all.type='button';all.dataset.lootAll=key;
    function stepButton(step,text,verb){

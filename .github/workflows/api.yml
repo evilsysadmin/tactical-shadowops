@@ -1,0 +1,149 @@
+name: Tactical save API image
+on:
+  pull_request:
+    paths: ['server/**', 'src/operativeRoster.js', 'src/operativeIdentity.js', '.github/workflows/api.yml', '.github/workflows/save-image-ci.yml', '.github/workflows/mongo-save-ci.yml', '.dockerignore']
+  # Always observe main pushes, but skip costly native builds for an identical
+  # backend tree. Avoid GitHub path-filter truncation for very large art merges.
+  # The manual build is retained for the legacy exact-main recovery path.
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: tactical-save-api-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+jobs:
+  plan:
+    name: Classify save API inputs
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      build: ${{ steps.decision.outputs.build }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: server/ci
+      - run: python3 -m unittest discover -s server/ci -p 'test_*.py' -v
+      - id: decision
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 server/ci/backend_lineage.py plan
+  image-contract:
+    needs: plan
+    if: needs.plan.outputs.build == 'true'
+    name: Save image (${{ matrix.arch }})
+    strategy:
+      matrix:
+        include:
+          - {arch: arm64, runner: ubuntu-24.04-arm}
+          - {arch: amd64, runner: ubuntu-24.04}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build native image without publication
+        run: |
+          set -euo pipefail
+          docker build --file server/Dockerfile --build-arg TACTICAL_SOURCE_SHA="$GITHUB_SHA" --label org.opencontainers.image.revision="$GITHUB_SHA" --tag tactical-api:ci .
+          test "$(docker image inspect tactical-api:ci --format '{{.Architecture}}')" = '${{ matrix.arch }}'
+          test "$(docker image inspect tactical-api:ci --format '{{.Config.User}}')" = 65532:65532
+      - name: Refuse to start without configuration
+        run: |
+          if docker run --rm --network none --read-only --cap-drop ALL tactical-api:ci; then
+            echo 'Server started without configuration' >&2
+            exit 1
+          fi
+      - name: Boot the locked-down container against disposable Mongo
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker network create tactical-ci
+          docker run --rm -d --name tactical-ci-mongo --network tactical-ci --tmpfs /data/db:rw,size=512m mongo:7.0
+          ok=false
+          for i in $(seq 1 40); do
+            if docker exec tactical-ci-mongo mongosh --quiet --norc --eval 'print(db.adminCommand({ping:1}).ok)' 2>/dev/null | grep -qx 1; then ok=true; break; fi
+            sleep 1
+          done
+          test "$ok" = true
+          proof="tsc1_$(printf 't%.0s' $(seq 1 43))"
+          docker run -d --name tactical-ci-api --network tactical-ci --read-only --cap-drop ALL --security-opt no-new-privileges --memory 192m --pids-limit 128 \
+            -p 127.0.0.1:18080:8080 -e TACTICAL_MONGODB_URI='mongodb://tactical-ci-mongo:27017/?directConnection=true' -e TACTICAL_SAVE_SERVICE_CREDENTIAL="$proof" tactical-api:ci
+          ok=false
+          for i in $(seq 1 40); do
+            if [[ "$(curl -s -m 5 http://127.0.0.1:18080/api/ready)" == '{"ok":true}' ]]; then ok=true; break; fi
+            sleep 1
+          done
+          docker logs tactical-ci-api
+          test "$ok" = true
+          test "$(curl -sf http://127.0.0.1:18080/api/release)" = "{\"service\":\"tactical-api\",\"environment\":\"staging\",\"source_sha\":\"$GITHUB_SHA\"}"
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:18080/api/save)" = 401
+      - name: Remove disposable containers
+        if: always()
+        run: docker rm -f tactical-ci-api tactical-ci-mongo || true
+  publish:
+    name: Publish signed save image for admitted main lineage
+    needs: [plan, image-contract]
+    if: needs.plan.outputs.build == 'true' && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && github.repository == 'evilsysadmin/tactical-shadowops'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    # An image candidate only: no OCI, Cloudflare or database access here.
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+      attestations: write
+    env:
+      IMAGE: ghcr.io/evilsysadmin/tactical-api
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Admit exact main or backend-equivalent ancestor
+        id: admission
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 server/ci/backend_lineage.py publish
+      - uses: docker/setup-qemu-action@v3
+        if: steps.admission.outputs.publish == 'true'
+      - uses: docker/setup-buildx-action@v3
+        if: steps.admission.outputs.publish == 'true'
+      - uses: docker/login-action@v3
+        if: steps.admission.outputs.publish == 'true'
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build and push linux/arm64 and linux/amd64
+        if: steps.admission.outputs.publish == 'true'
+        id: push
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: server/Dockerfile
+          platforms: linux/arm64,linux/amd64
+          push: true
+          build-args: |
+            TACTICAL_SOURCE_SHA=${{ github.sha }}
+          tags: ${{ env.IMAGE }}:staging-${{ github.sha }}
+          labels: |
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.source=https://github.com/evilsysadmin/tactical-shadowops
+      - uses: actions/attest-build-provenance@v2
+        if: steps.admission.outputs.publish == 'true'
+        with:
+          subject-name: ${{ env.IMAGE }}
+          subject-digest: ${{ steps.push.outputs.digest }}
+          push-to-registry: true
+      - name: Record the candidate
+        if: steps.admission.outputs.publish == 'true'
+        env:
+          IMAGE_DIGEST: ${{ steps.push.outputs.digest }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$IMAGE_DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]]
+          echo "TACTICAL_API_CANDIDATE source_sha=$GITHUB_SHA image=$IMAGE@$IMAGE_DIGEST" | tee -a "$GITHUB_STEP_SUMMARY"

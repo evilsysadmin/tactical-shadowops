@@ -42,7 +42,7 @@ export const ammoRoundsByCaliber=value=>{
  return out;
 };
 
-// NEXO trades whole boxes.
+// Joaquim trades whole boxes.
 function trade(wallet,id,quantity,selling){
  const lot=ammoLotProfile(id),stock=normalizeAmmoStock(wallet?.ammoStock),balance=wallet?.balance;
  const reject=reason=>({accepted:false,reason,record:wallet});

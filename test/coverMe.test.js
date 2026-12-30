@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {makeSim} from '../src/sim.js';
+import {bracedAngle} from '../src/coverSpot.js';
 import {COVER_ME,guardPinned,coverMeLabel} from '../src/coverMe.js';
 const ROOM=['############','#E.........#','#..........#','#....F.....#','#..........#','#.........D#','############'];
 const make=()=>{const sim=makeSim(ROOM,{mode:'turns',thinWalls:[],vents:[],furniture:[{x:5,y:3,frame:'desk',w:.86,h:.7}],objectiveTile:{x:10,y:5},exitTile:{x:1,y:1},patrols:[[[8,2]]],security:{sensors:[],terminals:[],computers:[],alarms:[],breakers:[],locks:[]}});
@@ -31,4 +32,12 @@ test('it explains what is missing',()=>{
 test('a missed shot at a rival already fighting cannot be undone',()=>{
  const sim=make(),g=sim.state.guards[0];g.engaged=true;g.mode='combat';sim.state.compromised=true;sim.state.selected=1;
  assert.ok(sim.attack(0,'single'));settle(sim);assert.equal(sim.previewUndo().ok,false);
+});
+test('both end low behind their own cover, watching the pinned rival',()=>{
+ const sim=make(),[a,b]=sim.state.agents,g=sim.state.guards[0],towards=p=>Math.atan2(g.y-p.y,g.x-p.x);Object.assign(b,{x:4.5,y:1.5});a.brace={x:3.5,y:4.5,angle:0};
+ assert.ok(sim.coverMe(4.5,3.5,[g]));assert.equal(bracedAngle(a),null,'still running');assert.ok(Math.abs(bracedAngle(b)-towards(b))<1e-9,'the partner has the wall');
+ settle(sim);assert.ok(Math.abs(bracedAngle(a)-Math.atan2(2.5-3.5,8.5-4.5))<1e-9,'behind the desk');
+});
+test('nobody crouches in the open',()=>{
+ const sim=make(),[a,b]=sim.state.agents,g=sim.state.guards[0];Object.assign(b,{x:7.5,y:3.5});assert.ok(sim.coverMe(3.5,2.5,[g]));settle(sim);assert.equal(bracedAngle(a),null);assert.equal(bracedAngle(b),null);
 });

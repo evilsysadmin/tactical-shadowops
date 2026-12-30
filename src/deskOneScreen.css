@@ -1,0 +1,42 @@
+/* Desktop: the remaining hideout screens fit in one view, using the width. */
+@media(min-width:1101px) and (min-height:600px){
+ /* Operations desk: the story on the left, the jobs side by side. */
+ body[data-deployment=selection] #predeployment-screen:has(#hub-operations-panel:not([hidden])){width:min(1720px,calc(100vw - 48px));max-width:none}
+ body[data-deployment=selection] #mission-selection .hub-expeditions{grid-template-columns:minmax(320px,.62fr) minmax(0,1.6fr);gap:22px}
+ body[data-deployment=selection] #mission-selection:has(#hub-operations-panel:not([hidden])) #hub-utilities{display:flex;flex-wrap:wrap;gap:2px 22px}
+ body[data-deployment=selection] #mission-selection:has(#hub-operations-panel:not([hidden])) #hub-utilities>details{padding:4px 0;margin:0;border:0}
+
+ /* Free operations: every site at once, laid over the room. */
+ body[data-deployment=selection]:has(#hub-hideout-panel) #hub-utilities:has(>#free-operations[open]){display:flex;max-height:none;overflow:visible}
+ body[data-deployment=selection] #mission-selection #hub-utilities>#free-operations[open]{position:fixed;z-index:30;left:50%;top:50%;transform:translate(-50%,-50%);width:min(1360px,calc(100vw - 48px));max-height:calc(100dvh - 32px);box-sizing:border-box;margin:0;padding:16px 20px;border:1px solid #8a7550;border-radius:3px;background:linear-gradient(#1b1812fa,#110f0bfc);box-shadow:0 0 0 100vmax #050706b8,0 24px 80px #000;text-shadow:none}
+ #hub-utilities>#free-operations[open]>summary{margin-bottom:12px;font-size:15px!important;color:#ecdfc4!important}
+ body[data-deployment=selection] #mission-selection #free-operations .mission-options{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+ body[data-deployment=selection] #mission-selection #free-operations .mission-options>button{min-height:62px;padding:8px 10px}
+ body[data-deployment=selection] #mission-selection #free-operations .mission-options>button>strong{font-size:14.5px}
+
+ /* Operative's file: two columns of facts instead of a long strip. */
+ #operative-dossier[data-panel=stats]{width:min(1040px,calc(100vw - 28px))}
+ #operative-dossier[data-panel=stats] .dossier-stats{grid-template-columns:max-content minmax(0,1fr) max-content minmax(0,1fr);column-gap:22px}
+ #operative-dossier[data-panel=stats] .dossier-stats>dt.dossier-record-heading{grid-column:1/-1}
+ #operative-dossier[data-panel=stats] .dossier-stats>dd.dossier-record-heading{display:none}
+
+ /* Jobs: folders in two columns, the open one beside them. */
+ #fixer-market[open][data-nexo-mode=contracts] .nexo-service-list:has(.job-folders){grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);padding-bottom:10px}
+ #fixer-market[open] .job-folders>.job-pile{grid-template-columns:repeat(2,minmax(0,1fr));gap:13px 18px}
+
+ /* Nexo's crates: pages instead of a scroll bar. */
+}
+/* Laptops: the same views, tighter. */
+@media(min-width:1101px) and (min-height:600px) and (max-height:820px){
+ #hub-contract-status{display:none}
+ body[data-deployment=selection] #predeployment-screen:has(#hub-operations-panel:not([hidden])){padding-block:8px}
+ body[data-deployment=selection] #mission-selection:has(#hub-operations-panel:not([hidden])) #hub-company-status{margin-bottom:4px}
+ body[data-deployment=selection] #mission-selection:has(#hub-operations-panel:not([hidden]))>small{display:none}
+ body[data-deployment=selection] #mission-selection .hub-expeditions>section{padding-block:10px}
+ body[data-deployment=selection] #mission-selection .hub-expeditions h3{margin-block:2px 6px;font-size:1.6rem}
+ #open-contract-board{min-height:36px;padding-block:6px}
+ body[data-deployment=selection] #mission-selection #free-operations .mission-options{gap:6px;grid-template-columns:repeat(5,minmax(0,1fr))}
+ body[data-deployment=selection] #mission-selection #hub-utilities>#free-operations[open]{width:calc(100vw - 24px);padding:10px 14px}
+ #operative-dossier[data-panel=stats]{padding:12px 18px;max-height:calc(100dvh - 16px)}
+ #fixer-market[open] .job-folders>.job-pile{gap:10px 14px;grid-template-columns:repeat(2,minmax(0,1fr))}
+}

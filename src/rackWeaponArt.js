@@ -2,6 +2,7 @@ import {assetUrl} from './assetUrl.js';
 import {weaponDefinition} from './loadout.js';
 import {mountWeaponPatina} from './weaponPatina.js';
 import {BERETTA_RACK_ART} from './berettaRackArt.js';
+import {wearFilter,wearTier} from './weaponWear.js';
 // Compact labels are model-specific. These are game catalog names, not an
 // assessment of a real weapon. No hidden model is inferred from a serial.
 const SHORT=Object.freeze({service:'Glock 18',sidearm:'Beretta 92','beretta-92fs-22':'Beretta 92 .22',kyonshang:'Raven MP-25',glock17:'Glock 17','glock17-22':'Glock 17 .22',p226:'P226',usp:'USP',mp5:'MP5',uzi:'Uzi',p90:'P90',mp7:'MP7','veil-4':'MP5K','cobre-9':'J-22','torque-38':'Rossi 68','rata-9':'Škorpion','zabala-12':'Zabala',r870:'Rem. 870','star-bm':'Star BM','beretta-81':'Beretta 81',ak47:'AK-47','scar-l':'SCAR-L','five-seven':'Five-seveN',tt33:'TT-33',makarov:'Makarov','beretta-950':'Beretta 950','baby-25':'Baby Browning',ppk:'PPK','sw-10':'S&W 10',detective:'Colt Detective',cz82:'CZ 82',aps:'Stechkin',cz52:'CZ 52',ppsh:'PPSh-41','ruger-57':'Ruger-57',ucp:'HK UCP',cpw:'CPW',m4a1:'M4A1',g36c:'HK G36C',sks:'SKS',vz58:'vz. 58',spas12:'SPAS-12',
@@ -48,7 +49,7 @@ export function rackPlaqueLabel(unit){
  const marking=unit.name?.split(' · ')[0];
  return marking&&marking!=='Arma sin identificar'?marking+' ?':'Sin identificar';
 }
-export function mountRackCutout(sprite,identity){
+export function mountRackCutout(sprite,identity,seed=0){
  if(identity.model)sprite.dataset.visibleModel=identity.model;
  if(!identity.art)return;
  const image=sprite.ownerDocument.createElement('img');
@@ -58,16 +59,19 @@ export function mountRackCutout(sprite,identity){
   image.hidden=false;sprite.dataset.artState='model';
  },{once:true});
  image.addEventListener('error',()=>{image.remove();},{once:true});
+ const worn=wearFilter(sprite.ownerDocument,identity.condition,seed);if(worn)image.style.filter=worn;
  sprite.append(image);image.src=identity.art;
 }
 
 // Start the existing individual SVG first: failed, absent or slow remote art
 // never leaves a blank slot. Used by the physical rack and the stock inspection.
-export function mountRackDisplayArt(sprite,identity,seed,uses=0){
+// With a condition, the picture shows it.
+export function mountRackDisplayArt(sprite,identity,seed,uses=0,condition=null){
  if(identity.model)sprite.dataset.visibleModel=identity.model;
  mountWeaponPatina(sprite,identity.family,seed,uses);
  const cutout=Object.hasOwn(TRANSPARENT_RACK_ART,identity.model)?TRANSPARENT_RACK_ART[identity.model]:null;
  const skorpion=identity.model==='rata-9';
  const art=skorpion?'https://pub-f0be1794299649a098887e77cc80047e.r2.dev/art/nexo/v1/models/skorpion-card-right-v2.png':cutout?RACK_ART_ROOT+cutout:Object.hasOwn(RACK_DISPLAY_ART,identity.model)?RACK_DISPLAY_ART[identity.model]:null;
- if(art)mountRackCutout(sprite,{...identity,art,artRatio:skorpion?1216/856:cutout?(COMFY_RACK_MODELS.has(identity.model)?1216/856:1495/1052):480/256});
+ if(art)mountRackCutout(sprite,{...identity,condition,art,artRatio:skorpion?1216/856:cutout?(COMFY_RACK_MODELS.has(identity.model)?1216/856:1495/1052):480/256},seed);
+ if(wearTier(condition))sprite.dataset.wear=String(wearTier(condition));
 }

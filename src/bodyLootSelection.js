@@ -1,3 +1,4 @@
+import {wearTier} from './weaponWear.js';
 import {lootAppearanceSeed,validLootAppearanceSeed} from './lootAppearance.js';
 import {visibleWeaponArtModel} from './equipmentMarkings.js';
 import {guardInventory,recoveredWeaponConditions,makeRecoveredObjects,salvageDefinition,salvageDisplayName} from './missionSalvage.js';
@@ -28,7 +29,7 @@ export function bodyLootConsumableSlots(guard,available){
  return slots;
 }
 export function bodyLootChoices(objects){
- return objects.map(o=>{const artId=o.group==='accessories'?o.id:o.group==='weapons'?visibleWeaponArtModel(o.id,o.markingVisibility):null;return {uid:o.uid,name:salvageDisplayName(o.group,o.id,o.markingVisibility)||'Objeto sin identificar',load:itemLoad(o.group,o.id),group:o.group,...(validBodyLootSlot(o.slot)?{slot:o.slot}:{}),artId,...(o.group==='weapons'&&conditionImpression(o.condition)?{impression:conditionImpression(o.condition)}:{}),...(o.group==='weapons'&&artId&&validLootAppearanceSeed(o.appearanceSeed)?{appearanceSeed:o.appearanceSeed}:{})};});
+ return objects.map(o=>{const artId=o.group==='accessories'?o.id:o.group==='weapons'?visibleWeaponArtModel(o.id,o.markingVisibility):null;return {uid:o.uid,name:salvageDisplayName(o.group,o.id,o.markingVisibility)||'Objeto sin identificar',load:itemLoad(o.group,o.id),group:o.group,...(validBodyLootSlot(o.slot)?{slot:o.slot}:{}),artId,...(o.group==='weapons'&&conditionImpression(o.condition)?{impression:conditionImpression(o.condition),wear:wearTier(o.condition)}:{}),...(o.group==='weapons'&&artId&&validLootAppearanceSeed(o.appearanceSeed)?{appearanceSeed:o.appearanceSeed}:{})};});
 }
 export function bodyLootPartition(objects,ids,freeLoad,owner,allowEmpty=false){
  const source=objects.map(o=>({id:o.uid,load:itemLoad(o.group,o.id),object:o}));

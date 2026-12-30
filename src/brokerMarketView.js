@@ -47,10 +47,10 @@ export function createBrokerMarket({nexo,getWallet,getChoices,trade,onChange,ope
   if(result.accepted)onChange();render();
  }
  // Pieces lie on the counter with a paper price tag.
- function pieceArt({model,magazine,accessory,armor,blade,find,lot}){
+ function pieceArt({model,condition,serial,magazine,accessory,armor,blade,find,lot}){
   if(model){
    const identity=rackVisualIdentity(model),art=make('span','broker-weapon');art.dataset.family=identity.family;art.setAttribute('aria-hidden','true');
-   mountRackDisplayArt(art,identity,undefined,0);return art;
+   mountRackDisplayArt(art,identity,serial,0,condition);return art;
   }
   const url=magazine?'/art/gear/mag-'+magazineKind(magazine)+'.webp':accessory&&SUPPLY_ART[accessory]?'/art/depot/'+SUPPLY_ART[accessory]+'.webp':armor?'/art/gear/'+armor+'.webp':blade||find?'/art/gear/'+(blade??find)+'.webp':lot?'/art/depot/'+(lot.endsWith('-surplus')?'ammo-box':'ammo-can')+'.webp':null;
   if(!url)return null;const img=make('img');img.alt='';return pictureWithRetry(img,url,()=>img.remove());
@@ -111,7 +111,7 @@ export function createBrokerMarket({nexo,getWallet,getChoices,trade,onChange,ope
   for(const {offer:o,left} of lines)list.append(row(o.label,o.kind==='weapon'?weaponDefinition(o.model).caliber:o.kind==='magazine'?weaponDefinition(o.model).capacity+' balas · '+weaponDefinition(o.model).caliber+' · '+(left===1?'queda 1':'quedan '+left):o.kind==='armor'?(o.condition<50?'Muy tocado':o.condition<80?'Usado':'Como nuevo'):o.kind==='ammo'?(left===1?'Queda 1 caja':'Quedan '+left+' cajas'):o.kind==='blade'?bladeStats(o.blade):'Accesorio',o.price,'Comprar',()=>deal('buy',o.id,o.price,o.label),{art:{model:o.kind==='magazine'?null:o.model,magazine:o.kind==='magazine'?o.model:null,accessory:o.item,armor:o.armor,blade:o.blade,lot:o.lot},word:o.kind==='weapon'?brokerWord(o.yours&&o.yours.identified!==false?{...broker,blind:false}:broker,o):null,id:o.id,disabled:wallet.balance<o.price,note:o.yours?'Esta era vuestra':o.bargain?'Chollo · '+o.bargain:o.aside?'Apartado para vosotros':''}));
   if(!lines.length)list.append(make('li','broker-empty','Hoy no le queda nada.'));
   const buys=make('section'),mine=brokerSaleRows(wallet,current,getChoices()),sale=make('ul','broker-list');const buyNav=make('nav','broker-pages'),buyHead=make('header','broker-side');buyNav.setAttribute('aria-label','Páginas de lo que te compra');buyHead.append(make('h4','','Te compra'),buyNav);buys.append(buyHead,sale);
-  for(const r of mine)sale.append(row(r.label,weaponConditionLabel(r.condition),r.refund,r.order?'Entregar':'Vender',()=>deal('sell',r.serial,r.refund,r.label),{art:{model:r.model},note:r.order?'Es la que busca':''}));
+  for(const r of mine)sale.append(row(r.label,weaponConditionLabel(r.condition),r.refund,r.order?'Entregar':'Vender',()=>deal('sell',r.serial,r.refund,r.label),{art:{model:r.model,condition:r.condition,serial:r.serial},note:r.order?'Es la que busca':''}));
   const finds=findRows(wallet,broker);for(const f of finds)sale.append(row(f.label,(f.cooling?'Se enfría':'De bolsillo')+(f.left>1?' · tenéis '+f.left:''),f.refund,'Vender',()=>deal('sell-find',f.id,f.refund,f.label),{art:{find:f.kind}}));
   if(!mine.length&&!finds.length)sale.append(make('li','broker-empty',broker.pays?'Nada tuyo le interesa ahora mismo.':broker.refuses));
   const columns=make('div','broker-columns');columns.append(sells,buys);body.replaceChildren(intro,columns);counters=[[list,sellNav,pages.sells],[sale,buyNav,pages.buys]];fit();

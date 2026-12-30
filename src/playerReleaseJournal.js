@@ -1,6 +1,7 @@
 // Curated newest-first journal. Add a stable ID for each player-facing PR.
 // Reuse the ID only for the same change; never copy raw commit messages.
 export const PLAYER_RELEASE_JOURNAL=Object.freeze([
+ {id:'worn-look',kind:'improvement',text:'Las armas se ven como están: con uso, con óxido o hechas una pena. Cada una con sus propias manchas.'},
  {id:'city-heat',kind:'new',text:'Cada ciudad recuerda el ruido que hacéis, de 0 a 10. Barcelona también: si os calentáis demasiado en casa, la policía viene a la guarida.'},
  {id:'old-papers',kind:'new',text:'Los periódicos leídos van a la hemeroteca, el archivador bajo el banco. Y traen nota de prensa de la policía, retratos robot y breves.'},
  {id:'sheet-back',kind:'improvement',text:'El cierre cabe entero en la hoja. Y la esquina doblada le da la vuelta: detrás está contada la noche, a mano.'},
@@ -12,5 +13,4 @@ export const PLAYER_RELEASE_JOURNAL=Object.freeze([
  {id:'they-remember',kind:'new',text:'Los que dejáis en pie después de un tiroteo hablan: la noche siguiente, en la calle ya saben quiénes sois.'},
  {id:'boss-letters',kind:'new',text:'La pistola del primer jefe lleva sus iniciales grabadas. Hay quien la reconoce: en el mostrador… y en la calle.'},
  {id:'morning-paper',kind:'new',text:'A la mañana siguiente hay periódico en la mesa: la prensa de cada ciudad cuenta a su manera lo que hicisteis anoche.'},
- {id:'van-scenes',kind:'new',text:'Cada noche empieza y acaba en la furgoneta: la llegada, la hora, quien os contrata con la última palabra… y la salida. Con una tecla se salta.'},
 ]);

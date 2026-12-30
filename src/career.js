@@ -3,7 +3,7 @@ import {operativeCallsign} from './campaignIdentity.js';
 import {normalizeCompanions,recordSharedOperation} from './companionHistory.js';
 import {serviceIdentity} from './operativeIdentity.js';
 import {canonicalDifficulty,difficultyModifiers,modifierLabel} from './difficultyModifiers.js';
-import {SKILLS,skillsFromTotals,maxHealth,strengthFromCareer,speedFromCareer,meleeFromCareer,talkFromCareer,smuggleFromCareer,attributeTraining,attributeUpgradeQuote} from './skills.js';
+import {SKILLS,skillsFromTotals,maxHealth,strengthFromCareer,speedFromCareer,meleeFromCareer,talkFromCareer,smuggleFromCareer,attributeTraining,attributeUpgradeQuote,addUntaught,cleanUntaught} from './skills.js';
 import {traitById,validTraitChoice} from './traits.js';
 import {perksForRank,apMaxFor,perkById} from './perks.js';
 // Persistent operative service records. Experience is earned only from
@@ -97,6 +97,7 @@ function sanitize(entry){
  out.withdrawalCasualties=Math.min(out.withdrawals,Math.max(out.withdrawalCasualties,withdrawals.filter(e=>e.casualty===true).length));
  out.difficultyRecords=cleanDifficultyRecords(entry?.difficultyRecords);
  const companions=normalizeCompanions(entry?.companions);if(companions.length)out.companions=companions;
+ const untaught=cleanUntaught({...out,untaught:entry?.untaught});if(Object.keys(untaught).length)out.untaught=untaught;
  if(traitById(entry?.trait))out.trait=entry.trait;
  const training=attributeTraining({...entry,xp:out.xp});if(training.spent)out.attributeTraining=training;
  return out;
@@ -131,6 +132,7 @@ export function applyMission(career,state,report,operation){
   after.standingStreak=report.success&&a.hp>0&&!a.downed?before.standingStreak+1:0;
   after.bestStandingStreak=Math.max(before.bestStandingStreak,after.standingStreak);
   for(const k of ['shots','damageDealt','damageTaken','neutralizations','healing','doors','hacks','takedowns','revives'])after[k]=before[k]+(Number.isSafeInteger(r[k])&&r[k]>0?r[k]:0);
+  const untaught=addUntaught(before,after,xp.share??1);if(Object.keys(untaught).length)after.untaught=untaught;
   // Count the actual objective carrier on successful extraction, not the whole squad.
   if(report.success&&state.carrier===i)after.objectiveExtractions++;
   // Credit a carried extraction only at successful mission end, never for repeated pickup/drop.

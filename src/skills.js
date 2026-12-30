@@ -17,7 +17,7 @@ export const TRAINABLE_ATTRIBUTES=Object.freeze([...SKILLS,Object.freeze({id:'st
 export const gunsmithFromCareer=entry=>Math.min(SKILL_CAP,SKILL_BASE+(attributeTraining(entry).bonuses.gunsmith??0)+traitChange(entry,'gunsmith'));
 // Close quarters: some people had it before signing; the rest learn a point every three takedowns.
 const MELEE_APTITUDES=Object.freeze({Echo:6,'merc-brick':10,'merc-sable':4});
-export const meleeFromCareer=(entry,operative)=>Math.min(SKILL_CAP,SKILL_BASE+(MELEE_APTITUDES[serviceIdentity(operative)]??0)+Math.floor((Number.isSafeInteger(entry?.takedowns)&&entry.takedowns>0?entry.takedowns:0)/3)+(attributeTraining(entry).bonuses.melee??0)+traitChange(entry,'melee'));
+export const meleeFromCareer=(entry,operative)=>Math.min(SKILL_CAP,SKILL_BASE+(MELEE_APTITUDES[serviceIdentity(operative)]??0)+Math.floor(practised(entry,'takedowns')/3)+(attributeTraining(entry).bonuses.melee??0)+traitChange(entry,'melee'));
 const natural=(id,gifts)=>(entry,operative)=>Math.min(SKILL_CAP,SKILL_BASE+(gifts[serviceIdentity(operative)]??0)+(attributeTraining(entry).bonuses[id]??0)+traitChange(entry,id));
 export const talkFromCareer=natural('talk',Object.freeze({Vega:6,'merc-marea':8,'merc-lumen':6}));
 export const smuggleFromCareer=natural('smuggle',Object.freeze({Echo:6,'merc-bruma':8,'merc-lince':4}));
@@ -61,8 +61,25 @@ export const techFactor=skills=>1+(value(skills?.intelligence)-SKILL_BASE)/100;
 // Learn by doing: skills derive from lifetime service totals, so stored data
 // stays a plain record and growth is reproducible on any backend.
 export const GROWTH={resistance:{per:20},marksmanship:{per:6},stealth:{per:2},medicine:{per:15},intelligence:{per:3}};
+// Not everything done teaches: a man taken down by hand says nothing about
+// aim, and a job too easy to give experience is no practice either. Those are
+// counted apart (`untaught`), so the service record keeps what happened.
+const PRACTICE=['damageTaken','successes','shots','neutralizations','clean','takedowns','healing','doors','hacks'];
+const amount=(t,k)=>Number.isSafeInteger(t?.[k])&&t[k]>0?t[k]:0;
+export function cleanUntaught(entry){
+ return Object.fromEntries(PRACTICE.map(k=>[k,Math.min(amount(entry,k),amount(entry?.untaught,k))]).filter(([,n])=>n>0));
+}
+export function addUntaught(before,after,share){
+ const old=cleanUntaught(before),idle=1-Math.max(0,Math.min(1,share)),done=k=>Math.max(0,amount(after,k)-amount(before,k)),out={};
+ for(const k of PRACTICE){
+  const hands=k==='neutralizations'?Math.min(done(k),done('takedowns')):0,n=(old[k]??0)+hands+Math.floor((done(k)-hands)*idle);
+  if(n>0)out[k]=n;
+ }
+ return out;
+}
+const practised=(totals,k)=>Math.max(0,amount(totals,k)-amount(totals?.untaught,k));
 function points(totals){
- const t=totals||{};const n=k=>Number.isSafeInteger(t[k])&&t[k]>0?t[k]:0;
+ const n=k=>practised(totals,k);
  return {resistance:n('damageTaken')+5*n('successes'),marksmanship:n('shots')+3*n('neutralizations'),stealth:4*n('clean')+n('successes')+2*n('takedowns'),medicine:n('healing'),intelligence:n('doors')+3*n('hacks')};
 }
 // Paid attribute bonuses extend practice without consuming historical XP.

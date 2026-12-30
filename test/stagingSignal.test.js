@@ -9,7 +9,7 @@ const sha = 'a'.repeat(40);
 const workflow = readFileSync(new URL('../.github/workflows/signal-shadowops-infra.yml', import.meta.url), 'utf8');
 const body = workflow.split('        run: |\n')[1].split('\n').map(line => line.slice(10)).join('\n');
 
-function simulate(statuses, supersede = false, readFailure = false) {
+function simulate(statuses, supersede = false, readFailure = false, lineage = true) {
   const dir = mkdtempSync(join(tmpdir(), 'tactical-signal-'));
   try {
     const mock = `#!/bin/bash
@@ -17,6 +17,7 @@ set -eu
 case "$1" in
   api)
     [[ "$GH_TOKEN" == read ]]
+    if [[ "$2" == *'/compare/'* ]]; then echo "$LINEAGE"; exit 0; fi
     n=$(cat "$MOCK_DIR/reads" 2>/dev/null || echo 0)
     n=$((n+1)); echo "$n" > "$MOCK_DIR/reads"
     if [[ "$READ_FAILURE" == true && "$n" == 1 ]]; then
@@ -26,7 +27,7 @@ case "$1" in
     ;;
   workflow)
     [[ "$GH_TOKEN" == dispatch ]]
-    [[ "$*" == "workflow run tactical-staging.yml --repo evilsysadmin/shadowops-infra --ref main -f mode=release" ]]
+    [[ "$*" == "workflow run tactical-staging.yml --repo evilsysadmin/shadowops-infra --ref main -f mode=release -f source_sha=$SOURCE_SHA" ]]
     n=$(cat "$MOCK_DIR/dispatches" 2>/dev/null || echo 0)
     n=$((n+1)); echo "$n" > "$MOCK_DIR/dispatches"
     status=$(sed -n "\${n}p" "$MOCK_DIR/statuses")
@@ -45,7 +46,7 @@ esac
       ...process.env, PATH: dir + ':' + process.env.PATH, MOCK_DIR:dir,
       SOURCE_SHA:sha, NEW_SHA:'b'.repeat(40), SOURCE_READ_TOKEN:'read',
       INFRA_ACTIONS_TOKEN:'dispatch', SUPERSEDE:String(supersede),
-      READ_FAILURE:String(readFailure), GITHUB_STEP_SUMMARY:join(dir,'summary')
+      READ_FAILURE:String(readFailure), LINEAGE:String(lineage), GITHUB_STEP_SUMMARY:join(dir,'summary')
     }});
     return {...result, reads:Number(readFileSync(join(dir,'reads'),'utf8')),
       dispatches:Number(readFileSync(join(dir,'dispatches'),'utf8'))};
@@ -61,10 +62,15 @@ test('signal retries transient source lookup before dispatch', () => {
   const r = simulate([200],false,true);
   assert.equal(r.status,0,r.stderr); assert.equal(r.reads,2); assert.equal(r.dispatches,1);
 });
-test('signal stops if source advances after ambiguous dispatch', () => {
+test('signal retains the exact ancestor after source advances', () => {
   const r = simulate([503,200],true);
-  assert.equal(r.status,0,r.stderr); assert.equal(r.dispatches,1);
-  assert.match(r.stdout,/TACTICAL_STAGING_SIGNAL_SUPERSEDED/);
+  assert.equal(r.status,0,r.stderr); assert.equal(r.dispatches,2);
+  assert.match(r.stdout,/TACTICAL_STAGING_WAKEUP_REQUESTED/);
+});
+test('signal fails closed when the old source is not an ancestor', () => {
+  const r = simulate([503,200],true,false,false);
+  assert.notEqual(r.status,0); assert.equal(r.dispatches,1);
+  assert.match(r.stderr,/TACTICAL_STAGING_SOURCE_LINEAGE_REJECTED/);
   assert.doesNotMatch(r.stdout,/TACTICAL_STAGING_WAKEUP_REQUESTED/);
 });
 test('signal fails closed on exhausted or permanent errors', () => {

@@ -31,7 +31,7 @@ import {unitTraits,weaponSchool} from './weaponSchool.js';
 import {initializeWeaponInstances,weaponConditionLabel,isWeaponIdentified} from './weaponInstances.js';
 import {createCatalogWeaponArt,createAccessoryArt} from './weaponArt.js';
 import {ARMORY,STARTER_WEAPON,weaponDefinition,FIRE_MODES} from './loadout.js';
-import {ACCESSORIES,ACCESSORY_NOTES,accessoryEffects} from './accessoryCatalog.js';
+import {ACCESSORIES,accessoryDefinition,isSuppressor,ACCESSORY_NOTES,accessoryEffects} from './accessoryCatalog.js';
 import {AMMO_LOTS,ammoLotProfile} from './ammunitionCatalog.js';
 import {damageFigure} from './weaponConditionEffects.js';
 import {renderVestRail} from './vestRail.js';
@@ -757,7 +757,7 @@ function renderLiveRack(room,container,group,options,wallet){
 // The painted containers are scenery. These inventory tags reflect only
 // owned lots and accessories; one tag per type, with the actual quantity.
 const SUPPLY_ART=Object.freeze({suppressor:'suppressor',optic:'optic','extended-mag':'magazine'});
-const SUPPLY_TAG_LABELS={suppressor:'Silenciador',optic:'Óptica','extended-mag':'Cargador'};
+const SUPPLY_TAG_LABELS={optic:'Óptica','extended-mag':'Cargador'};
 function openSupplyItem(container,groupId,itemId){
  selectDepotStation(container,groupId);
  const shelf=[...container.querySelectorAll('.depot-shelf')].find(node=>node.dataset.stockGroup===groupId);
@@ -779,7 +779,7 @@ function refreshMounts(container,unit,options){
  }
 }
 const GIVE_REASONS={'last-weapon':'Su compañero se quedaría sin arma',slot:'No le cabe otra arma así',sealed:'Operación en curso'};
-const MOUNT_REASONS={unassigned:'Dale antes el arma a alguien',stock:'Está montado en otra arma',unfit:'No encaja en una escopeta',unchanged:'Ya está montado',sealed:'Operación en curso'};
+const MOUNT_REASONS={unassigned:'Dale antes el arma a alguien',stock:'Está montado en otra arma',unfit:'No encaja en esta arma',unchanged:'Ya está montado',sealed:'Operación en curso'};
 function renderSupplyTags(room,container,group,mount=null){
  if(!group)return;
  const tags=stockNode('div','depot-supply-tags');tags.dataset.supplyGroup=group.id;
@@ -795,8 +795,8 @@ function renderSupplyTags(room,container,group,mount=null){
   button.title=item.name+' · '+quantity;
   // A drawing that fails to load leaves the name in its place, never a bare number.
   const picture=stockNode('img','depot-supply-picture');picture.alt='';picture.decoding='async';
-  if(Object.hasOwn(SUPPLY_ART,item.id))pictureWithRetry(picture,'/art/depot/'+SUPPLY_ART[item.id]+'.webp',()=>{button.dataset.artMissing='true';});else button.dataset.artMissing='true';
-  button.append(picture,stockNode('span','',SUPPLY_TAG_LABELS[item.id]??item.name),stockNode('strong','','×'+item.quantity));
+  const drawing=isSuppressor(item.id)?item.id:SUPPLY_ART[item.id];if(drawing)pictureWithRetry(picture,'/art/depot/'+drawing+'.webp',()=>{button.dataset.artMissing='true';});else button.dataset.artMissing='true';
+  button.append(picture,stockNode('span','',SUPPLY_TAG_LABELS[item.id]??accessoryDefinition(item.id)?.short??item.name),stockNode('strong','','×'+item.quantity));
   button.onclick=()=>{if(!mount?.(item.id))openSupplyItem(container,group.id,item.id);};
   tags.append(button);
  }

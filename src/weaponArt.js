@@ -1,5 +1,5 @@
 import {assetUrl} from './assetUrl.js';
-import {accessoryDefinition} from './accessoryCatalog.js';
+import {accessoryDefinition,isSuppressor} from './accessoryCatalog.js';
 import {weaponDefinition} from './loadout.js';
 import {ammoLotProfile,AMMO_LOTS} from './ammunitionCatalog.js';
 
@@ -117,9 +117,9 @@ export function equippedWeaponArt(id,accessory=null,base=undefined){
  if(!art||!accessoryDefinition(accessory))return art;
  if(art.modelIllustration)return art;
  const artBase=(base??(import.meta.env?.VITE_WEAPON_ART_BASE||DEFAULT_WEAPON_ART_BASE)).replace(/\/+$/,'');
- if(art.family==='pistols'&&accessory==='suppressor')return {...art,modelIllustration:false,label:FAMILY_ART[art.family].label,width:680,height:216,url:artBase+'/pistol.webp'};
+ if(art.family==='pistols'&&isSuppressor(accessory))return {...art,modelIllustration:false,label:FAMILY_ART[art.family].label,width:680,height:216,url:artBase+'/pistol.webp'};
  const prefix=art.family==='pistols'?'pistol':art.family==='smgs'?'smg':null;
- return prefix?{...art,modelIllustration:false,label:FAMILY_ART[art.family].label,width:440,height:440,url:artBase+'/'+prefix+'-'+accessory+'.webp'}:null;
+ return prefix?{...art,modelIllustration:false,label:FAMILY_ART[art.family].label,width:440,height:440,url:artBase+'/'+prefix+'-'+(isSuppressor(accessory)?'suppressor':accessory)+'.webp'}:null;
 }
 // Only the matching selected operative slot can supply fitted art.
 // Catalog art never inherits accessories from owned or assigned weapons.
@@ -147,7 +147,7 @@ export function createWeaponArt(id,doc=globalThis.document,slotLabel='',accessor
 }
 export function accessoryArt(id,base=import.meta.env?.VITE_WEAPON_ART_BASE||DEFAULT_WEAPON_ART_BASE){
  const item=accessoryDefinition(id);
- return item&&base&&base!=='off'?{label:item.name,width:440,height:440,url:base.replace(/\/+$/,'')+'/accessory-'+item.id+'.webp'}:null;
+ return item&&base&&base!=='off'?{label:item.name,width:440,height:440,url:base.replace(/\/+$/,'')+'/accessory-'+(isSuppressor(item.id)?'suppressor':item.id)+'.webp'}:null;
 }
 export function createAccessoryArt(id,doc=globalThis.document){
  const art=accessoryArt(id);

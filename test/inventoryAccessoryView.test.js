@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {inventoryAccessoryState,renderInventoryAccessory,renderInventoryWeaponArt} from '../src/inventoryAccessoryView.js';
 test('accessory state comes only from the actual occupied slot',()=>{
  assert.deepEqual(inventoryAccessoryState({weapon:'service'}),{id:null,label:'De serie',occupied:true});
- assert.deepEqual(inventoryAccessoryState({weapon:'service',accessory:'suppressor'}),{id:'suppressor',label:'Silenciador',occupied:true});
+ assert.deepEqual(inventoryAccessoryState({weapon:'glock21',accessory:'suppressor'}),{id:'suppressor',label:'SilencerCo Osprey 45',occupied:true});
  assert.equal(inventoryAccessoryState({weapon:'mp5',accessory:'optic'}).label,'Óptica táctica');
  assert.equal(inventoryAccessoryState({weapon:'mp5',accessory:'extended-mag'}).label,'Cargador ampliado');
  assert.equal(inventoryAccessoryState({weapon:'mp5',accessory:'unknown'}).id,null);
@@ -16,9 +16,9 @@ test('reuses the existing badge on equip, remove and empty slot',()=>{
  renderInventoryAccessory(card,{weapon:'service'});
  assert.equal(card.dataset.accessoryEquipped,'false');
  assert.equal(children[0].textContent,'De serie');
- renderInventoryAccessory(card,{weapon:'service',accessory:'suppressor'});
+ renderInventoryAccessory(card,{weapon:'glock21',accessory:'suppressor'});
  assert.equal(card.dataset.accessoryEquipped,'true');
- assert.equal(children[0].textContent,'Silenciador');
+ assert.equal(children[0].textContent,'SilencerCo Osprey 45');
  renderInventoryAccessory(card,{weapon:null});
  assert.equal(children[0].hidden,true);
  renderInventoryAccessory(card,{weapon:'service'});
@@ -33,7 +33,7 @@ test('live slot art is stable, handles stale events and falls back on empty or e
  assert.equal(icon.dataset.weaponArtState,'loading');assert.equal(old.hidden,true);
  renderInventoryWeaponArt(card,{weapon:'service'});assert.equal(children.length,1);
  old.events.load();assert.equal(icon.dataset.weaponArtState,'ready');assert.equal(old.hidden,false);
- renderInventoryWeaponArt(card,{weapon:'service',accessory:'suppressor'});const next=children[0];
+ renderInventoryWeaponArt(card,{weapon:'glock21',accessory:'suppressor'});const next=children[0];
  assert.notEqual(old,next);assert.equal(children.length,1);
  old.events.load();assert.equal(icon.dataset.weaponArtState,'loading');
  next.events.error();assert.equal(icon.dataset.weaponArtState,'fallback');assert.equal(next.hidden,true);

@@ -1,6 +1,7 @@
 // Curated newest-first journal. Add a stable ID for each player-facing PR.
 // Reuse the ID only for the same change; never copy raw commit messages.
 export const PLAYER_RELEASE_JOURNAL=Object.freeze([
+ {id:'real-suppressors',kind:'new',text:'Silenciadores de verdad, con marca y modelo: cada uno encaja en sus calibres. Los revólveres seguirán despertando al barrio.'},
  {id:'someone-new',kind:'new',text:'Un cliente nuevo os llama desde una cabina. Se llama Ferran, paga justo y habla poco.'},
  {id:'aim-on-field',kind:'improvement',text:'El disparo localizado se elige sobre el propio rival, en el mapa: apunta a una parte del cuerpo y dispara, sin otra ventana.'},
  {id:'encores',kind:'new',text:'Los clientes se acuerdan de vuestra última noche: si los sorprendéis, tienen otro encargo del mismo estilo.'},
@@ -12,5 +13,4 @@ export const PLAYER_RELEASE_JOURNAL=Object.freeze([
  {id:'repair-jobs',kind:'new',text:'En el taller elegís qué hacerle a un arma: limpieza, mecánica, estética o completa. Veis cómo quedará antes de pagar.'},
  {id:'combat-order',kind:'improvement',text:'El orden de combate sale en columna, con quien actúa resaltado. Reparar un arma la limpia a la vista, y sin analizar también enseña su desgaste.'},
  {id:'wounds-that-stay',kind:'new',text:'Las heridas dejan huella: un brazo tocado apunta peor, una pierna te frena y un crítico al pecho sangra. Los rivales también hacen críticos.'},
- {id:'false-papers',kind:'new',text:'Pasaportes falsos: La Chata y Grillo los venden. Elegís quiénes sois antes de cruzar una frontera, y cada cruce los quema un poco.'},
 ]);

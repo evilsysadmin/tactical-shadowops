@@ -86,7 +86,13 @@ export function weaponReference(id){return typeof id==='string'&&Object.hasOwn(W
 // Named real-world art references for future catalog entries, not universal
 // equipment compatibility or replacement names for the existing abstract slots.
 export const EQUIPMENT_ART_REFERENCES=Object.freeze({
- suppressor:reference('B&T','PRINT-X Impuls-XM','Silenciador','modelo','https://bt-ag.ch/en/downloads/'),
+ suppressor:reference('SilencerCo','Osprey 45','Silenciador','modelo','https://silencerco.com/'),
+ 'obsidian-9':reference('Rugged Suppressors','Obsidian 9','Silenciador','modelo','https://ruggedsuppressors.com/'),
+ 'mask-22':reference('Dead Air','Mask HD','Silenciador','modelo','https://deadairsilencers.com/'),
+ 'skorpion-can':reference('Česká zbrojovka','vz. 61','Silenciador','familia','https://www.czub.cz/'),
+ 'rotex-46':reference('B&T','Rotex','Silenciador','familia','https://bt-ag.ch/'),
+ 'pbs-1':reference('URSS','PBS-1','Silenciador','modelo','https://en.wikipedia.org/wiki/PBS-1_silencer'),
+ 'socom-556':reference('SureFire','SOCOM556-RC2','Silenciador','modelo','https://www.surefire.com/'),
  optic:reference('Aimpoint','Micro T-2','Óptica de punto rojo','modelo','https://www.aimpoint.com/products/micro-t-2-2-moa-red-dot-reflex-sight-with-standard-mount-for-weaver-picatinny/'),
  'extended-mag':reference('GLOCK','Cargadores GLOCK','Cargador','familia','https://eu.glock.com/en/Technology/Magazines'),
  gloves:reference('Mechanix Wear','The Original Covert','Guantes','modelo','https://www.mechanix.com/gb-en/gloves/collections/the-original/MG-55.html'),

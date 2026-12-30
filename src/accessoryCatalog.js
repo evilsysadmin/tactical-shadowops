@@ -3,23 +3,50 @@ import {RESALE_PERCENT} from './tradePolicy.js';
 // Fictional gameplay modifiers only. No real-world equipment specifications.
 // Initial prototype permits one accessory per weapon slot, so choices compete.
 const define=(id,name,price,damageScale,noiseScale,rangeScale,capacityScale,reloadApBonus)=>Object.freeze({id,name,price,damageScale,noiseScale,rangeScale,capacityScale,reloadApBonus});
+// A can is made for a thread and a bore. A smaller round goes through a bigger
+// one all the same, and more of the bang gets out with it.
+const LOOSE=1.35;
+const can=(id,name,short,price,damageScale,noiseScale,fit)=>Object.freeze({...define(id,name,price,damageScale,noiseScale,1,1,0),kind:'suppressor',short,fit:Object.freeze(fit)});
 export const ACCESSORIES=Object.freeze([
- define('suppressor','Silenciador',900,.55,.25,1,1,0),
+ // The first one keeps the id every saved game already knows.
+ can('suppressor','SilencerCo Osprey 45','Osprey 45',900,.55,.25,{calibers:['.45 ACP'],loose:['9 × 19 mm','.380 ACP','9 × 18 mm']}),
+ can('obsidian-9','Rugged Obsidian 9','Obsidian 9',760,.6,.22,{calibers:['9 × 19 mm','.380 ACP','9 × 18 mm']}),
+ can('mask-22','Dead Air Mask HD','Mask HD',380,.75,.14,{calibers:['.22 LR'],loose:['5,7 × 28 mm']}),
+ can('skorpion-can','CZ vz. 61','vz. 61',340,.65,.22,{guns:['rata-9']}),
+ can('rotex-46','B&T Rotex 4,6','Rotex 4,6',880,.6,.26,{calibers:['4,6 × 30 mm']}),
+ can('pbs-1','PBS-1','PBS-1',520,.55,.38,{guns:['ak47']}),
+ can('socom-556','SureFire SOCOM556-RC2','SOCOM556',1200,.7,.36,{calibers:['5,56 × 45 mm']}),
  define('optic','Óptica táctica',750,.85,1,1.25,1,0),
  define('extended-mag','Cargador ampliado',600,1,1,1,1.4,1)
 ]);
 const byId=Object.freeze(Object.fromEntries(ACCESSORIES.map(a=>[a.id,a])));
 export function accessoryDefinition(id){return typeof id==='string'&&Object.hasOwn(byId,id)?byId[id]:null;}
+export const isSuppressor=id=>accessoryDefinition(id)?.kind==='suppressor';
+export function accessoryFits(weapon,id){
+ const fit=accessoryDefinition(id)?.fit;
+ return !fit||!!weapon&&(fit.guns?.includes(weapon.id)||fit.calibers?.includes(weapon.caliber)||fit.loose?.includes(weapon.caliber)||false);
+}
+// What it goes on, for the label on the shelf.
+export function accessoryFor(id){
+ const a=accessoryDefinition(id),fit=a?.fit;if(!fit)return a?'Accesorio':'';
+ return fit.guns?'Solo '+({'rata-9':'Škorpion',ak47:'AK-47'}[fit.guns[0]]??fit.guns[0]):fit.calibers.slice(0,2).join(' · ');
+}
 export function accessoryResalePrice(id){const a=accessoryDefinition(id);return a?Math.floor(a.price*RESALE_PERCENT/100):null;}
 export function effectiveAccessoryStats(weapon,id=null){
- const a=accessoryDefinition(id);
+ const a=accessoryFits(weapon,id)?accessoryDefinition(id):null,noise=a?.noiseScale??1;
  const capacity=Math.max(1,Math.min(weapon.capacity+weapon.initialReserve,Math.round(weapon.capacity*(a?.capacityScale??1))));
  return {...weapon,damage:Math.max(1,Math.round(weapon.damage*(a?.damageScale??1))),range:weapon.range*(a?.rangeScale??1),capacity,
-  initialReserve:weapon.initialReserve+weapon.capacity-capacity,noiseScale:a?.noiseScale??1,reloadApBonus:a?.reloadApBonus??0,accessory:a?.id??null};
+  initialReserve:weapon.initialReserve+weapon.capacity-capacity,noiseScale:a?.fit?.loose?.includes(weapon.caliber)?Math.round(noise*LOOSE*100)/100:noise,reloadApBonus:a?.reloadApBonus??0,accessory:a?.id??null};
 }
 // What an accessory does, in the player's words and straight from its numbers.
 export const ACCESSORY_NOTES=Object.freeze({
- suppressor:'Para que solo se entere quien lo recibe.',
+ suppressor:'Cuadrado, para que no tape las miras. Hecho para el .45; un 9 mm también pasa, aunque se le oye más.',
+ 'obsidian-9':'Se desenrosca por la mitad cuando hay que correr. 9 mm y hermanos pequeños.',
+ 'mask-22':'En un .22 solo se oye la corredera.',
+ 'skorpion-can':'Salió de la misma fábrica que la Škorpion, y solo le entra a ella.',
+ 'rotex-46':'Suizo. Para los calibres raros de HK.',
+ 'pbs-1':'Soviético, con una pieza de goma dentro. Para el AK y nada más.',
+ 'socom-556':'Un 5,56 nunca es discreto. Con esto, al menos, no saben de dónde viene.',
  optic:'Un punto rojo donde va a ir la bala, aunque esté lejos.',
  'extended-mag':'Más tiempo disparando. También más hierro que encajar al recargar.'
 });

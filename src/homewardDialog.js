@@ -1,6 +1,6 @@
 import {assetUrl} from './assetUrl.js';
 import {crossingRisk} from './heat.js';
-import {homewardContact,homewardGuns} from './economy.js';
+import {homewardContact,homewardGuns,knownRecord} from './economy.js';
 import {contactPrice} from './cityContacts.js';
 import {weaponDefinition} from './loadout.js';
 import {rackVisualIdentity,mountRackDisplayArt} from './rackWeaponArt.js';
@@ -13,11 +13,13 @@ export function rideHome(record,{cross,craft=50,done},doc=document){
  const dialog=make('dialog','border-scene');dialog.id='homeward';dialog.setAttribute('aria-labelledby','homeward-title');dialog.style.setProperty('--border-scene','url("'+assetUrl('/art/border/river-v1.webp')+'")');
  const copy=make('div','border-copy'),title=make('h2','','Os buscan en '+home.city),row=make('div'),risk=make('p','homeward-risk'),odds=make('b'),choices=make('div','border-choices');title.id='homeward-title';row.id='homeward-guns';
  risk.setAttribute('role','status');risk.append(odds,make('span','','de que os paren'));
+ // Nobody is told their gun has a past they never looked up.
+ const past=g=>{const k=knownRecord(record,g);return !k?'':k.level?'Antecedentes '+k.level+'/10':'Limpia';};
  const paint=()=>{const kept=guns.filter(g=>of(g)==='keep'),n=crossingRisk(home,kept.map(g=>g.model),craft);odds.textContent=n+' %';risk.toggleAttribute('data-safe',n===0);};
  for(const g of guns){
   const b=make('button'),art=make('span','depot-rack-sprite'),identity=rackVisualIdentity(g.model),state=make('span');b.type='button';b.dataset.serial=String(g.serial);if(g.traced)b.dataset.traced='';
   art.dataset.family=identity.family;art.dataset.artState='family-fallback';art.setAttribute('aria-hidden','true');mountRackDisplayArt(art,identity,g.serial,0,g.condition);
-  const show=()=>{const f=of(g);b.dataset.fate=f;state.textContent=f==='river'?'Al río':f==='sell'?contact.name+' · +'+contactPrice(g)+' €':g.traced?'Dejó casquillos':'Limpia';};
+  const show=()=>{const f=of(g);b.dataset.fate=f;state.textContent=f==='river'?'Al río':f==='sell'?contact.name+' · +'+contactPrice(g)+' €':g.traced?'Dejó casquillos':past(g);};
   b.onclick=()=>{fate.set(g.serial,fates[(fates.indexOf(of(g))+1)%fates.length]);show();paint();};b.append(art,make('strong','',name(g)),state);show();row.append(b);
  }
  const go=make('button');go.type='button';go.dataset.homeward='cross';go.append(make('strong','','Cruzar la frontera'));
@@ -25,7 +27,8 @@ export function rideHome(record,{cross,craft=50,done},doc=document){
   const r=cross(those('river'),those('sell'));if(!r.accepted){dialog.close();return;}
   title.textContent=r.caught?'Os han parado':'Estáis en casa';
   const taken=r.seized.map(name).join(', '),line=make('p','border-line',r.caught?(r.hot?'«Esta pistola ya la conocemos. Sus casquillos también.»':'«Esto se queda aquí. Y ustedes, a pagar.»'):r.risk?'Nadie mira la furgoneta dos veces.':'Os registran hasta las ruedas. No hay nada que encontrar.');
-  if(r.hot&&weaponDefinition(r.seized.find(g=>g.traced).model).category!=='pistols')line.textContent='«Esta arma ya la conocemos. Sus casquillos también.»';
+  if(r.hot&&weaponDefinition(r.seized.find(g=>g.hot).model).category!=='pistols')line.textContent='«Esta arma ya la conocemos. Sus casquillos también.»';
+  if(r.hot&&!r.seized.some(g=>g.traced))line.textContent='«Este número tiene historia. Y no es bonita.»';
   const cost=[r.earned&&contact.name+' paga +'+r.earned+' €',taken&&'Se quedan: '+taken,r.fine&&(r.hot?'Abogado y multa':'Multa')+': −'+r.fine+' €',r.hot&&'Reputación −4'].filter(Boolean).join(' · ');
   row.replaceWith(line);risk.replaceWith(make('p','border-seen',cost));go.replaceChildren(make('strong','','Seguir'));go.onclick=()=>dialog.close();go.dataset.homeward='done';dialog.dataset.settled='';go.focus();
  };

@@ -6,6 +6,7 @@ import {HOME_ZONE,ZONES,cityPhoto,localTime,travelQuote} from './travel.js';
 import {bossGunWord} from './bossGun.js';
 import {BROKERS,HOME_CITY,brokerCities,brokerHere,brokerOrder,brokerById,brokerWord,brokerOffers,brokerSaleRows} from './brokers.js';
 import {openHeists} from './heist.js';
+import {copDesk} from './copDesk.js';
 import {magazineKind} from './magazines.js';
 import {bladeStats} from './blades.js';
 import {armorGear} from './squadArmor.js';
@@ -16,6 +17,7 @@ import {pageCounter} from './counterPages.js';
 import {pictureWithRetry} from './artRetry.js';
 const SUPPLY_ART=Object.freeze({suppressor:'suppressor',optic:'optic','extended-mag':'magazine'});
 const REPLIES=Object.freeze({funds:'No os llega.','sold-out':'Eso ya no está.',stale:'El precio ha cambiado. Míralo otra vez.',deployed:'Volved cuando terminéis la operación en curso.','minimum-kit':'No os compro la última arma.',refused:'Eso no lo compro.','armor-full':'No os cabe otro chaleco en el almacén.','no-order':'Ese encargo ya no está en pie.',storage:'No se ha podido guardar. No se ha cerrado el trato.'});
+const DESK_SAYS=Object.freeze({'check-gun':'«Esto no me lo habéis preguntado.»','police-file':'«Mañana quiero la carpeta de vuelta.»'});
 const root=()=>(import.meta.env?.BASE_URL||'/')+'art/brokers/';
 // The other contacts of the market. Nexo keeps its own counter; the tab strip
 // is the same in both windows, so the crew just walks from one to the other.
@@ -43,7 +45,7 @@ export function createBrokerMarket({nexo,getWallet,getChoices,trade,onChange,ope
   if(!brokerById(id)?.known(getWallet()))return;if(id!==current)pages={sells:{},buys:{}};current=id;asked=null;if(nexo.open)nexo.close();render();if(!dialog.open){dialog.showModal();fit();}}
  function deal(action,id,expected,label){
   const result=trade(action,current,id,expected);
-  status.dataset.ok=String(result.accepted);status.textContent=result.accepted?action==='promise'?'Trato hecho: '+label+'.':(result.order?'Encargo cumplido: ':action==='buy'?'Comprado: ':'Vendido: ')+label+(action==='promise'?'':' · '+expected+' €'):REPLIES[result.reason]??'No hay trato.';
+  status.dataset.ok=String(result.accepted);status.textContent=result.accepted&&DESK_SAYS[action]?DESK_SAYS[action]:result.accepted?action==='promise'?'Trato hecho: '+label+'.':(result.order?'Encargo cumplido: ':action==='buy'?'Comprado: ':'Vendido: ')+label+(action==='promise'?'':' · '+expected+' €'):REPLIES[result.reason]??'No hay trato.';
   if(result.accepted)onChange();render();
  }
  // Pieces lie on the counter with a paper price tag.
@@ -101,6 +103,10 @@ export function createBrokerMarket({nexo,getWallet,getChoices,trade,onChange,ope
    // Halfway through preparing a job nobody leaves town.
    if(!canTravel())far.querySelector('button').remove();
    body.replaceChildren(intro,far);counters=[];return;
+  }
+  if(broker.desk){
+   const desk=copDesk({wallet,make,button,pieceArt,pages:pages.sells,check:g=>deal('check-gun',g.serial,g.price,''),file:price=>deal('police-file',null,price,'')});
+   intro.dataset.order='false';body.replaceChildren(intro,desk.view);counters=desk.counters;fit();return;
   }
   const note=orderNote(wallet,broker);if(note)intro.append(note);intro.dataset.order=String(!!note);
   const sells=make('section'),offers=brokerOffers(wallet,current),list=make('ul','broker-list');const sellNav=make('nav','broker-pages'),sellHead=make('header','broker-side');sellNav.setAttribute('aria-label','Páginas de lo que vende');sellHead.append(make('h4','','Hoy vende'),sellNav);sells.append(sellHead,list);

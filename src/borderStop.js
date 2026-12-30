@@ -1,5 +1,6 @@
 import {weaponDefinition} from './loadout.js';
 import {concealmentOf,hidden} from './concealment.js';
+import {jobSite} from './worldMap.js';
 import {cityRoute,gunBribe,jobRoute} from './jobExpenses.js';
 // Somebody may stop the crew on the way. The more the guns show, the likelier
 // it gets. The draw belongs to the job and the deployment number, so closing
@@ -22,10 +23,18 @@ const POSTS=Object.freeze({
  'Norte de Irak':post('Puesto de control','Carretera de Erbil','desert','«Bajen. Las manos donde yo las vea.»'),
  'Afganistán':post('Retén de carretera','Paso de montaña','desert','«¿Quién os ha dicho que podéis pasar?»')
 });
+// In Spain nobody waits on the road, unless the town is hot.
+const PATROLS=Object.freeze({
+ 'Barcelona':post("Mossos d'Esquadra",'Ronda Litoral','road','«Buenas noches. Baje la ventanilla y apague el motor.»'),
+ 'Valencia':post('Guardia Civil','Peaje de Sagunto','road','«Buenas noches. ¿De dónde vienen a estas horas?»'),
+ 'Marbella':post('Guardia Civil','Salida de Estepona','road','«Documentación del vehículo. Y abra el maletero.»')
+});
+export const PATROL_AT=50;
+const patrolChance=(guns,heat,craft)=>guns.length&&heat>=PATROL_AT?clamp(Math.round(((heat-PATROL_AT)*.5+8+bulk(guns))*hidden(craft)),0,45):0;
 export const MOST_STOP=.3;
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n)),bulk=guns=>guns.reduce((sum,id)=>sum+(100-concealmentOf(id))/10,0);
 const routeChance=(route,guns,heat,craft)=>route?.watch>0?clamp(Math.round((route.watch*6+bulk(guns)*2.2+heat*.4)*hidden(craft)),0,85):0;
-export const stopChance=(job,guns=[],heat=0,craft=50)=>routeChance(jobRoute(job),guns,heat,craft);
+export const stopChance=(job,guns=[],heat=0,craft=50)=>jobRoute(job)?.watch>0?routeChance(jobRoute(job),guns,heat,craft):PATROLS[jobSite(job)?.city]?patrolChance(guns,heat,craft):0;
 // Travelling on your own account there are up to three ways over: the front
 // door, the front door with money in the right pocket, and the goat track that
 // somebody on the other side has to show you. Empty bags leave nothing to find.
@@ -36,7 +45,7 @@ function draw(job,run,salt){let n=2166136261;for(const ch of salt+'|'+job.id+'|'
 const loudest=guns=>guns.reduce((a,b)=>a===null||concealmentOf(b)<concealmentOf(a)?b:a,null);
 export function borderStop(job,guns,run,{fee=job?.pay??0,wit=50,craft=50,heat=0}={}){
  const chance=stopChance(job,guns,heat,craft);if(!chance||!Number.isSafeInteger(run)||draw(job,run,'stop')>=chance)return null;
- const route=jobRoute(job),city=POSTS[route.city],most=Math.floor(fee*MOST_STOP);
+ const route=jobRoute(job)?.watch>0?jobRoute(job):{city:jobSite(job).city,watch:1},city=POSTS[route.city]??PATROLS[route.city],most=Math.floor(fee*MOST_STOP);
  const price=Math.min(most,10+route.watch*8+guns.reduce((sum,id)=>sum+gunBribe(id,route.watch),0)),talk=clamp(Math.round(20+(Number.isFinite(wit)?clamp(wit,0,100):50)*.7-bulk(guns)*2),10,85);
  return {...city,chance,price,double:Math.min(most,price*2),talk,seen:loudest(guns),talked:draw(job,run,'talk')<talk};
 }

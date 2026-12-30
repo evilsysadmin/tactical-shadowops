@@ -12,7 +12,7 @@ export function normalizeHeat(raw){
  if(!raw||typeof raw!=='object'||Array.isArray(raw))return {};
  return Object.fromEntries(Object.entries(raw).filter(([city,v])=>CITY.test(city)&&Number.isSafeInteger(v)&&v>0&&v<=HEAT_MOST).slice(0,24));
 }
-export const heatIn=(state,job)=>{const city=jobRoute(job)?.city;return city?normalizeHeat(state?.heat)[city]??0:0;};
+export const heatIn=(state,job)=>{const city=jobSite(job)?.city;return city?normalizeHeat(state?.heat)[city]??0:0;};
 // What is read off it: nought to ten, like everything people say out loud.
 export const heatLevel=v=>Math.min(10,Math.ceil(n(v)/10));
 export const heatWords=level=>level>=9?'Van a por vosotros':level>=7?'Os pisan los talones':level>=5?'Preguntan por vosotros':level>=3?'Se habla de vosotros':'';
@@ -34,6 +34,8 @@ export function settleHeat(raw,job,report){
 }
 const serials=list=>Array.isArray(list)?[...new Set(list.filter(s=>Number.isSafeInteger(s)&&s>0))].slice(0,TRACED_MOST):[];
 export const normalizeTraced=serials;
+// Numbers the crooked policeman has already looked up.
+export const normalizeChecked=serials;
 export function normalizeHomeward(raw,issued,settled){
  if(!raw||issued!==settled||raw.run!==settled||typeof raw.city!=='string'||!CITY.test(raw.city)||!Number.isSafeInteger(raw.heat)||raw.heat<WANTED_AT||raw.heat>HEAT_MOST||!Number.isSafeInteger(raw.watch)||raw.watch<1||raw.watch>3)return null;
  const guns=serials(raw.serials);return guns.length?{run:raw.run,city:raw.city,heat:raw.heat,watch:raw.watch,serials:guns}:null;
@@ -52,7 +54,7 @@ function draw(home){let h=2166136261;for(const ch of 'home|'+home.city+'|'+home.
 export const LAWYER=90,CLEAN_FINE=20,TRACED_HEAT=20,TRACED_REPUTATION=4;
 // The same luck whatever is thrown away, so letting go of iron never hurts.
 export function crossing(home,guns,craft=50){
- const risk=crossingRisk(home,guns.map(g=>g.model),craft),caught=risk>0&&draw(home)<risk,hot=caught?guns.filter(g=>g.traced).length:0;
+ const risk=crossingRisk(home,guns.map(g=>g.model),craft),caught=risk>0&&draw(home)<risk,hot=caught?guns.filter(g=>g.hot??g.traced).length:0;
  return {risk,caught,hot,fine:caught?CLEAN_FINE*home.watch+hot*LAWYER:0};
 }
 // Knocking at home. The night decides, once, so opening the page again changes nothing.
@@ -66,3 +68,9 @@ export const raidPrice=heat=>Math.round((80+heat*1.6)/10)*10;
 export const RAID_PAID=45,RAID_FLED=40;
 // What stays on the rack is what they carry off: never what is being worn.
 export const raidLeaves=(record,worn)=>(record?.weaponInstances?.items??[]).filter(i=>!worn.has(i.serial)).sort((a,b)=>b.condition-a.condition||a.serial-b.serial).slice(0,RAID_TAKES);
+// What the crooked policeman charges, and what his copy of the file says.
+export const CHECK_PRICE=35,TIP_PRICE=60;
+export function policeFile(record){
+ const heat=normalizeHeat(record?.mercenary?.heat)[HOME.city]??0,traced=new Set(record?.mercenary?.traced??[]);
+ return {heat,level:heatLevel(heat),raid:raidChance(heat),quiet:Math.ceil(heat/CLEAN_COOLS),cases:(record?.weaponInstances?.items??[]).filter(g=>traced.has(g.serial)).map(g=>({serial:g.serial,model:g.model,...(g.nickname?{nickname:g.nickname}:{})}))};
+}

@@ -1,0 +1,14 @@
+.cop-stamp{position:absolute;right:-2px;top:4px;padding:3px 7px;border:3px solid #7fb487;border-radius:3px;background:#0c140ccc;color:#a8dcae;font:400 1.15rem/1 'Depot Stencil',Impact,sans-serif;transform:rotate(-9deg);pointer-events:none;}
+.cop-stamp[data-hot=true]{border-color:#d3452d;color:#ff8d73;background:#1a0906d9;}
+#broker-market .cop-desk .broker-piece{position:relative;}
+#broker-market .cop-desk .cop-tale{margin:3px 0 0;color:#e2d6b8;font:italic .84rem/1.25 Georgia,serif;}
+.cop-file{position:relative;flex:1;min-height:0;box-sizing:border-box;padding:34px 24px 18px;background:repeating-linear-gradient(#0000 0 27px,#6f8aa52b 27px 28px),linear-gradient(168deg,#e8e0c8,#cfc4a2);color:#241c10;box-shadow:0 10px 24px #000b;transform:rotate(.5deg);}
+.cop-file[data-open=false]{background:linear-gradient(170deg,#c0a067,#95763f);}
+.cop-file::before{content:'';position:absolute;top:-6px;left:28px;width:14px;height:44px;border:3px solid #9aa3a6;border-radius:8px;box-shadow:0 2px 3px #0007;}
+.cop-file small{position:absolute;right:18px;top:14px;padding:3px 9px;border:3px solid #a8301c;border-radius:2px;color:#a8301c;font:400 1rem/1 'Depot Stencil',Impact,sans-serif;letter-spacing:.06em;transform:rotate(5deg);}
+.cop-file h5{margin:14px 0 14px;font:400 1.35rem/1.15 'Depot Stencil',Impact,sans-serif;}
+#broker-market .cop-file p{display:grid;gap:1px;margin:0 0 11px;color:#241c10;font-size:1rem;line-height:1.3;}
+.cop-file p b{color:#6a2417;font:400 1.05rem/1.1 'Depot Marker','Comic Sans MS',cursive;}
+#broker-market .cop-file .cop-closed{font:italic 1.08rem/1.4 Georgia,serif;}
+#broker-market .cop-file .cop-buy{display:flex;justify-content:space-between;gap:16px;width:100%;min-height:46px;margin-top:14px;padding:10px 16px;border:0;border-radius:3px;background:#33220f;color:#ffe6b4;font-size:1rem;cursor:pointer;}
+#broker-market .cop-file .cop-buy:is(:hover,:focus-visible){background:#5a3c1a;outline:2px solid #2b1c0a;}

@@ -22,7 +22,7 @@ export function createBodyPicker(doc=document){
    const card=doc.createElement('button');card.type='button';card.dataset.body=b.index;card.dataset.state=b.state;card.disabled=!b.ok;
    const image=doc.createElement('span'),name=doc.createElement('strong'),mark=doc.createElement('small'),picture=art(b.guard);
    image.className='body-card-art';if(picture)image.style.backgroundImage='url('+picture.url+')';
-   name.textContent=b.name;mark.textContent=BODY_STATES[b.state];card.append(image,name,mark);
+   name.textContent=b.name;mark.textContent=(b.guard.dead?'Muerto':'Herido')+' · '+BODY_STATES[b.state].toLowerCase();card.append(image,name,mark);
    const point=()=>{hover=b.guard;};card.addEventListener('pointerenter',point);card.addEventListener('focus',point);
    card.addEventListener('click',()=>{dialog.close();pick(b.index);});
    return card;

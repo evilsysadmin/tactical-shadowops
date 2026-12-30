@@ -8,7 +8,7 @@ import {advanceQuote} from './mercenaryAdvances.js';
 import {expenseItems,jobExpenses} from './jobExpenses.js';
 import {changerName,inTheirMoney} from './currency.js';
 import {WANTED_AT,heatIn} from './heat.js';
-import {clientHistory,deskJobs,sideJobQuote,sideJobClosure,closedSideJobFiles,clientConcessionStatus,SIDE_JOBS,sideJobConflict,sideJobConflictWarning,disputedPatronFallout} from './mercenarySideJobs.js';
+import {asTold,clientHistory,deskJobs,sideJobQuote,sideJobClosure,closedSideJobFiles,clientConcessionStatus,SIDE_JOBS,sideJobConflict,sideJobConflictWarning,disputedPatronFallout} from './mercenarySideJobs.js';
 import {mercenaryBoard} from './mercenaryCampaign.js';
 import {readCampaign} from './campaign.js';
 import {gameStorage} from './accountStorage.js';
@@ -110,7 +110,7 @@ export function createNexoServices(dialog,{getWallet,allowed,onChange,openMain,o
     list.append(file);
    }
    if(active&&!advance){
-    const job=SIDE_JOBS.find(j=>j.id===active.id);
+    const job=asTold(SIDE_JOBS.find(j=>j.id===active.id),wallet.settled);
     const file=doc.createElement('article');file.className='nexo-service-item';file.dataset.nexoDossier='funding';file.dataset.activeJob=active.id;
     const label=doc.createElement('strong');label.textContent='Contrato en curso · '+(job?.title??active.id);
     const note=doc.createElement('p');note.textContent='Resuelve este encargo antes de desplegar otra operación. No se puede repetir.';

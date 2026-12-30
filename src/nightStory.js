@@ -15,6 +15,9 @@ export function nightStory(report){
  if(!down)lines.push('No cayó nadie.');
  else if(down===1)lines.push(held?'Cayó uno, a mano.':'Cayó uno.');
  else lines.push('Cayeron '+(WORDS[down]??down)+(held===down?', todos a mano':held===1?', uno a mano':held?', '+(WORDS[held]??held)+' a mano':'')+'.');
+ const dead=Math.min(down,safe(report.dead)),last=Math.min(dead,safe(report.finished));
+ if(dead)lines.push((dead===down?down===1?'No se levantará':'No se levantará ninguno':cap(dead===1?'uno':WORDS[dead]??String(dead))+' no se levantará'+(dead===1?'':'n'))+(!last?'':last===dead?': rematado'+(dead===1?'':'s')+' en el suelo':', '+(last===1?'uno de ellos rematado':(WORDS[last]??last)+' de ellos rematados')+' en el suelo')+'.');
+ else if(down>held&&Number.isSafeInteger(report.dead))lines.push(down-held===1?'Saldrá del hospital.':'Saldrán todos del hospital.');
  if(safe(report.bodiesFound))lines.push(report.bodiesFound===1?'Encontraron un cuerpo.':'Encontraron '+(WORDS[report.bodiesFound]??report.bodiesFound)+' cuerpos.');
  if(report.alarm)lines.push('Sonó la alarma en todo el edificio.');
  else if(!report.combatZone&&!report.siege){

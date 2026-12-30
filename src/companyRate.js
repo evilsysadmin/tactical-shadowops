@@ -12,7 +12,7 @@ export function normalizeTouch(raw){
  const list=Array.isArray(raw)?raw.filter(t=>typeof t==='string'&&Object.hasOwn(WORTH,t)).slice(0,TOUCH_WINDOW):[];
  return list.some(t=>t!=='plain')?list:[];
 }
-export const missionTouch=report=>report?.success===true&&report.ghost===true?'ghost':report?.clean===true?'quiet':missionConduct(report);
+export const missionTouch=report=>report?.finished>0?'loud':report?.success===true&&report.ghost===true?'ghost':report?.clean===true?'quiet':missionConduct(report);
 // A war asks for noise and a held room cannot be quiet: neither says anything.
 export function recordTouch(list,report){
  return report?.combatZone===true||report?.siege===true?normalizeTouch(list):normalizeTouch([missionTouch(report),...normalizeTouch(list)]);

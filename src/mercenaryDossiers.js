@@ -1,4 +1,4 @@
-import {clientHistory,sideJobClosure,SIDE_JOBS,deskJobs,sideJobOffers,disputedPatronFallout} from './mercenarySideJobs.js';
+import {asTold,clientHistory,sideJobClosure,SIDE_JOBS,deskJobs,sideJobOffers,disputedPatronFallout} from './mercenarySideJobs.js';
 import {contractRequirements} from './mercenaryContractRequirements.js';
 import {clientMemoryVoice} from './clientMemoryVoice.js';
 import {helixDossier,helixClientRelationship,HELIX_FOLLOWUPS} from './mercenaryNarrative.js';
@@ -38,7 +38,7 @@ export function narrativeSignal(wallet){
 // Only the canonical settled client ledger provides evidence of prior work.
 export function clientRecentWork(wallet,client){
  return (clientHistory(wallet,client)?.recent??[]).map(entry=>({
-  title:SIDE_JOBS.find(job=>job.id===entry.id)?.title??entry.id,
+  title:asTold(SIDE_JOBS.find(job=>job.id===entry.id),entry.run-1)?.title??entry.id,
   success:entry.success,paid:entry.paid
  }));
 }

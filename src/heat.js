@@ -1,3 +1,4 @@
+import {deadIn} from './casualties.js';
 import {concealmentOf,hidden} from './concealment.js';
 import {jobRoute} from './jobExpenses.js';
 import {HOME,jobSite} from './worldMap.js';
@@ -20,11 +21,15 @@ export const heatWords=level=>level>=9?'Van a por vosotros':level>=7?'Os pisan l
 export function heatGain(job,report){
  const full=loudness(job,report),abroad=jobRoute(job)?.watch>0;return abroad?full:Math.round(full*(job?.odd?ODD_SHARE:HOME_SHARE));
 }
+// The wounded are a bad night; the dead are an investigation, however quiet.
+export const PER_WOUNDED=3,PER_DEAD=15;
 function loudness(job,report){
- if(!jobSite(job)||report?.combatZone===true||report?.siege===true||report?.clean===true)return 0;
+ if(!jobSite(job)||report?.combatZone===true||report?.siege===true)return 0;
+ const dead=deadIn(report),killed=Math.min(60,(dead??0)*PER_DEAD);if(report?.clean===true)return killed;
  // Shots traded with the police are not forgotten.
  if(report?.police==='arrived')return HEAT_MOST;
- return Math.min(80,(report?.police==='called'?16:0)+(report?.compromised===true?8:0)+Math.min(24,Math.round(n(report?.shots)*2))+(report?.alarm===true?18:0)+Math.min(24,Math.max(0,n(report?.neutralized)-n(report?.takedowns))*6)+Math.min(12,n(report?.bodiesFound)*4));
+ const down=Math.max(0,n(report?.neutralized)-n(report?.takedowns)),people=dead===null?Math.min(24,down*6):Math.min(18,Math.max(0,down-dead)*PER_WOUNDED)+killed;
+ return Math.min(dead?95:80,(report?.police==='called'?16:0)+(report?.compromised===true?8:0)+Math.min(24,Math.round(n(report?.shots)*2))+(report?.alarm===true?18:0)+people+Math.min(12,n(report?.bodiesFound)*4));
 }
 // A night nobody noticed is the best way to be forgotten.
 export function settleHeat(raw,job,report){

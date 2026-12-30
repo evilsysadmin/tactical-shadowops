@@ -2,7 +2,7 @@ import {tripStop} from './borderStop.js';
 import {addValuables,normalizeValuables} from './valuables.js';
 import {carryBlade,normalizeBlades,settleBlades} from './blades.js';
 import {normalizeArmor,wearArmor,repairArmor,settleArmor,storeRecoveredArmor} from './squadArmor.js';
-import {BROKERS,normalizeBrokerVisits,buyFromBroker,sellFind,sellToBroker,promiseToBroker} from './brokers.js';
+import {HOME_CITY,BROKERS,normalizeBrokerVisits,buyFromBroker,sellFind,sellToBroker,promiseToBroker} from './brokers.js';
 import {normalizeTies,settleTies} from './brokerTies.js';
 import {companyFromLegacyRoster,validateCompanyRoster,planCompanyDeployment,planCompanyCasualties} from './companyRoster.js';
 import {planCompanyHire,quoteCompanyHire} from './companyHiring.js';
@@ -24,7 +24,7 @@ import {knownCarriers,parcelLost,parcelQuote} from './courier.js';
 import {travelPasses,MAX_BAGS,awayFrom,normalizeAway,packBags,travelQuote,unpackBags} from './travel.js';
 import {contactIn,contactPrice} from './cityContacts.js';
 import {MONTH,normalizeRentPaid,payRent,lightsOut} from './upkeep.js';
-import {WANTED_AT,TRACED_HEAT,TRACED_REPUTATION,HEAT_MOST,crossing,heatGain,homewardAfter} from './heat.js';
+import {RAID_FLED,RAID_PAID,raidDue,raidLeaves,raidPrice,WANTED_AT,TRACED_HEAT,TRACED_REPUTATION,HEAT_MOST,crossing,heatGain,homewardAfter} from './heat.js';
 import {SIDE_JOBS,normalizeMercenary,bindSideJob,settleSideJob} from './mercenarySideJobs.js';
 import {normalizeGadgetStock,tradeJammers,reserveJammers,normalizeJammerDeployment,recoverJammers} from './gadgetStock.js';
 import {planIdentification} from './equipmentIdentification.js';
@@ -536,6 +536,23 @@ export function crossHome(storage,run,dumped=[],handed=[]){
  const next=sanitizeEconomy({...left,balance:record.balance+earned-fine,mercenary});
  if(!next.weaponInstances||next.weaponInstances.items.length!==items.length)return reject('invalid-ledger');
  return writeEconomy(storage,next)?{accepted:true,record:next,...result,fine,earned,seized:result.caught?kept:[],thrown:guns.filter(g=>dumped.includes(g.serial)).length}:reject('storage');
+}
+
+// Blue light through the blinds: money for the patrol, or out the back with
+// what they are wearing. One write, and that night is over.
+export function raidFacts(record){
+ const heat=record?.mercenary?.heat?.[HOME_CITY]??0,worn=new Set(Object.values(record?.weaponDeployment?.assignments??{}).flatMap(row=>Object.values(row??{})).filter(Number.isSafeInteger));
+ return {due:raidDue(record),heat,price:raidPrice(heat),leaves:raidLeaves(record,worn)};
+}
+export function settleRaid(storage,run,choice){
+ const record=readEconomy(storage),reject=reason=>({accepted:false,reason,record}),facts=raidFacts(record);
+ if(!facts.due||record.settled!==run)return reject('stale');
+ if(choice!=='pay'&&choice!=='run')return reject('unknown');
+ if(choice==='pay'&&record.balance<facts.price)return reject('funds');
+ const taken=choice==='run'?facts.leaves:[],left=taken.length?withoutGuns(record,new Set(taken.map(g=>g.serial))):record,heat={...record.mercenary.heat,[HOME_CITY]:choice==='pay'?RAID_PAID:RAID_FLED};
+ const next=sanitizeEconomy({...left,balance:record.balance-(choice==='pay'?facts.price:0),mercenary:{...record.mercenary,heat,raided:run}});
+ if(!next.weaponInstances||next.weaponInstances.items.length!==left.weaponInstances.items.length)return reject('invalid-ledger');
+ return writeEconomy(storage,next)?{accepted:true,record:next,taken,paid:choice==='pay'?facts.price:0}:reject('storage');
 }
 
 // The credit debit and dossier entitlement share one durable wallet write.

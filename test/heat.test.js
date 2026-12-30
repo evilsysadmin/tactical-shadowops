@@ -2,10 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {SIDE_JOBS} from '../src/mercenarySideJobs.js';
 import {jobRoute} from '../src/jobExpenses.js';
-import {crossing,crossingRisk,heatGain,settleHeat,WANTED_AT,LAWYER} from '../src/heat.js';
+import {crossing,crossingRisk,heatGain,heatLevel,raidDue,settleHeat,WANTED_AT,LAWYER} from '../src/heat.js';
 import {contactPrice,CONTACTS} from '../src/cityContacts.js';
 import {stopChance} from '../src/borderStop.js';
-import {readEconomy,beginEconomyRunWithStock,settleEconomyRun,crossHome,homewardGuns,homewardContact,ECONOMY_KEY} from '../src/economy.js';
+import {raidFacts,settleRaid,readEconomy,beginEconomyRunWithStock,settleEconomyRun,crossHome,homewardGuns,homewardContact,ECONOMY_KEY} from '../src/economy.js';
 const job=id=>SIDE_JOBS.find(j=>j.id===id),france=job('rook-club-papers'),spain=job('rook-docks');
 const loud={success:true,clean:false,compromised:true,shots:14,alarm:true,neutralized:5,takedowns:1,bodiesFound:1};
 const storage=(extra={})=>{const m=new Map([[ECONOMY_KEY,JSON.stringify({version:1,starterWalletRepaired:true,balance:500,issued:3,settled:3,ownedWeapons:['kyonshang','ak47','tt33'],mercenary:{reputation:40},...extra})]]);return {getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v)};};
@@ -14,9 +14,9 @@ function trip({report=loud,use={Vega:{primary:9}},target=france,extra,from=3}={}
  const s=storage({issued:from,settled:from,...extra}),go=beginEconomyRunWithStock(s,{},from,guns,0,undefined,{id:target.id,scenario:target.scenario});assert.equal(go.accepted,true,go.reason);
  const done=settleEconomyRun(s,go.id,{...report,funding:'salvage',equipmentUse:use},null,{id:target.id,scenario:target.scenario});assert.equal(done.accepted,true);return {s,run:go.id};
 }
-test('only noise abroad makes heat, and it cools while the crew works elsewhere',()=>{
- assert.ok(heatGain(france,loud)>=50);assert.equal(heatGain(spain,loud),0);assert.equal(heatGain(france,{...loud,clean:true}),0);assert.equal(heatGain(france,{...loud,combatZone:true}),0);assert.equal(heatGain(france,{success:false,aborted:true}),0);
- let heat=settleHeat({},france,loud);const start=heat['Perpiñán'];heat=settleHeat(heat,spain,loud);assert.equal(heat['Perpiñán'],start-15);for(let i=0;i<8;i++)heat=settleHeat(heat);assert.deepEqual(heat,{});
+test('noise makes heat, less of it in Spain, and it cools while the crew works elsewhere',()=>{
+ assert.ok(heatGain(france,loud)>=50);assert.ok(heatGain(spain,loud)>0&&heatGain(spain,loud)<heatGain(france,loud)/2+1);assert.equal(heatGain(france,{...loud,clean:true}),0);assert.equal(heatGain(france,{...loud,combatZone:true}),0);assert.equal(heatGain(france,{success:false,aborted:true}),0);
+ let heat=settleHeat({},france,loud);const start=heat['Perpiñán'];heat=settleHeat(heat,spain,loud);assert.equal(heat['Perpiñán'],start-15);for(let i=0;i<9;i++)heat=settleHeat(heat);assert.deepEqual(heat,{});
  assert.ok(stopChance(france,['tt33'],60)>stopChance(france,['tt33'],0));
 });
 test('throwing iron away only ever lowers the risk, down to nothing',()=>{
@@ -51,3 +51,24 @@ test('caught with a marked gun: lawyer, reputation and more heat; the page canno
  assert.ok(seen>0);
 });
 test('there is a contact in every watched city that is not at war',()=>{for(const j of SIDE_JOBS)if(jobRoute(j)?.watch&&!j.combat)assert.ok(CONTACTS[jobRoute(j).city],j.id);});
+const wanted=(run,heat,guns=['ak47','tt33'])=>{
+ const weapons=Object.fromEntries(guns.map(g=>[g,1]));let seed=storage({issued:run,settled:run,balance:500,equipmentUnits:{weapons}});const w=readEconomy(seed);
+ return storage({...w,mercenary:{...w.mercenary,heat:{Barcelona:heat}}});
+};
+test('a clean night cools a town about twice as fast as merely staying away',()=>{
+ const hot={Barcelona:90},quiet=settleHeat(hot,spain,{success:true,clean:true}).Barcelona,idle=settleHeat(hot).Barcelona,noisy=settleHeat(hot,job('rook-warehouse'),loud).Barcelona;
+ assert.ok(quiet<=65&&idle===75&&noisy>90,[quiet,idle,noisy].join());
+});
+test('heat reads from nought to ten',()=>{assert.deepEqual([0,1,10,11,79,95,100].map(heatLevel),[0,1,1,2,8,10,10]);});
+test('the police only come to a hot home, once a night, and never while away',()=>{
+ let hot=0;for(let run=1;run<80;run++){assert.equal(raidDue(readEconomy(wanted(run,79))),false);if(raidDue(readEconomy(wanted(run,100))))hot++;}
+ assert.ok(hot>35&&hot<75,String(hot));
+ const run=[...Array(80).keys()].slice(1).find(r=>raidDue(readEconomy(wanted(r,100)))),w=readEconomy(wanted(run,100));
+ assert.equal(raidDue({...w,away:{city:'Valencia'}}),false);assert.equal(raidDue({...w,issued:run+1}),false);
+});
+test('paying the patrol or leaving by the back both cool the city and settle the night',()=>{
+ const run=[...Array(80).keys()].slice(1).find(r=>raidDue(readEconomy(wanted(r,100))));
+ {const s=wanted(run,100),before=readEconomy(s),facts=raidFacts(before),r=settleRaid(s,run,'pay'),after=readEconomy(s);assert.equal(r.accepted,true,r.reason);assert.equal(after.balance,before.balance-facts.price);assert.equal(after.weaponInstances.items.length,before.weaponInstances.items.length);assert.ok(after.mercenary.heat.Barcelona<80);assert.equal(settleRaid(s,run,'pay').accepted,false);}
+ {const s=wanted(run,100),before=readEconomy(s),facts=raidFacts(before),r=settleRaid(s,run,'run'),after=readEconomy(s);assert.equal(r.accepted,true,r.reason);assert.equal(after.balance,before.balance);assert.ok(r.taken.length>0&&r.taken.length<=3);assert.equal(after.weaponInstances.items.length,before.weaponInstances.items.length-facts.leaves.length);assert.equal(raidDue(after),false);}
+ const poor=wanted(run,100),w=readEconomy(poor);const broke=storage({...w,balance:10});assert.equal(settleRaid(broke,run,'pay').reason,'funds');assert.equal(settleRaid(broke,run,'run').accepted,true);
+});

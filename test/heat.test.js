@@ -45,7 +45,7 @@ test('caught with a marked gun: lawyer, reputation and more heat; the page canno
  let seen=0,free=0;for(let from=3;from<30;from++){
   const {s,run}=trip({from}),before=readEconomy(s),r=crossHome(s,run),after=readEconomy(s);assert.equal(r.accepted,true);assert.equal(crossHome(s,run).accepted,false);
   if(!r.caught){free++;assert.equal(after.balance,before.balance);assert.ok(after.mercenary.traced.length===1,'the mark comes home with the gun');continue;}
-  seen++;assert.equal(r.hot,1);assert.equal(after.balance,before.balance-r.fine);assert.equal(after.mercenary.reputation,before.mercenary.reputation-4);assert.equal(after.mercenary.heat['Perpiñán'],Math.min(100,before.mercenary.heat['Perpiñán']+20));assert.equal(after.equipmentUnits.weapons.ak47,undefined);
+  seen++;assert.ok(r.hot>=1);assert.equal(r.hot,r.seized.filter(g=>g.hot).length);assert.equal(r.seized.filter(g=>g.traced).length,1);assert.equal(after.balance,before.balance-r.fine);assert.equal(after.mercenary.reputation,before.mercenary.reputation-4);assert.equal(after.mercenary.heat['Perpiñán'],Math.min(100,before.mercenary.heat['Perpiñán']+20));assert.equal(after.equipmentUnits.weapons.ak47,undefined);
  }
  assert.ok(free>0);
  assert.ok(seen>0);

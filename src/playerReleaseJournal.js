@@ -1,6 +1,7 @@
 // Curated newest-first journal. Add a stable ID for each player-facing PR.
 // Reuse the ID only for the same change; never copy raw commit messages.
 export const PLAYER_RELEASE_JOURNAL=Object.freeze([
+ {id:'gun-past',kind:'new',text:'Las armas de segunda mano traen pasado. Quiroga, un subinspector con gastos, mira sus antecedentes y os deja leer lo que sabe la policía.'},
  {id:'worn-look',kind:'improvement',text:'Las armas se ven como están: con uso, con óxido o hechas una pena. Cada una con sus propias manchas.'},
  {id:'city-heat',kind:'new',text:'Cada ciudad recuerda el ruido que hacéis, de 0 a 10. Barcelona también: si os calentáis demasiado en casa, la policía viene a la guarida.'},
  {id:'old-papers',kind:'new',text:'Los periódicos leídos van a la hemeroteca, el archivador bajo el banco. Y traen nota de prensa de la policía, retratos robot y breves.'},
@@ -12,5 +13,4 @@ export const PLAYER_RELEASE_JOURNAL=Object.freeze([
  {id:'loose-ends',kind:'new',text:'A veces os traéis algo que nadie pidió. Está en la mesa: devolverlo, quedároslo o cobrárselo a su dueño. Y el dueño se acuerda.'},
  {id:'they-remember',kind:'new',text:'Los que dejáis en pie después de un tiroteo hablan: la noche siguiente, en la calle ya saben quiénes sois.'},
  {id:'boss-letters',kind:'new',text:'La pistola del primer jefe lleva sus iniciales grabadas. Hay quien la reconoce: en el mostrador… y en la calle.'},
- {id:'morning-paper',kind:'new',text:'A la mañana siguiente hay periódico en la mesa: la prensa de cada ciudad cuenta a su manera lo que hicisteis anoche.'},
 ]);

@@ -13,8 +13,9 @@ export function copSilent(make){
 export function copDesk({wallet,make,button,pieceArt,pages,check,file}){
  const view=make('div','broker-columns cop-desk'),guns=make('section'),head=make('header','broker-side'),nav=make('nav','broker-pages'),list=make('ul','broker-list');
  nav.setAttribute('aria-label','Páginas de armas');head.append(make('h4','','¿De dónde ha salido?'),nav);
- const known=wallet.mercenary?.checked??[],mine=(wallet.weaponInstances?.items??[]).filter(isWeaponIdentified),name=g=>g.nickname||weaponDefinition(g.model).name;
- for(const g of [...mine].sort((a,b)=>Number(known.includes(a.serial))-Number(known.includes(b.serial))||a.serial-b.serial)){
+ // Newest first, and a card stays where it was once its number is known.
+ const mine=(wallet.weaponInstances?.items??[]).filter(isWeaponIdentified),name=g=>g.nickname||weaponDefinition(g.model).name;
+ for(const g of [...mine].sort((a,b)=>b.serial-a.serial)){
   const li=make('li','broker-row'),stage=make('div','broker-piece'),copy=make('div'),record=knownRecord(wallet,g);stage.append(pieceArt({model:g.model,condition:g.condition,serial:g.serial}));copy.append(make('strong','',name(g)),make('small','','#'+g.serial));li.append(stage,copy);
   if(record){
    const stamp=make('b','cop-stamp',record.level?record.level+'/10':'Limpia');stamp.dataset.hot=String(record.level>=HOT_RECORD);stamp.setAttribute('aria-label',record.level?'Antecedentes '+record.level+' de 10':'Sin antecedentes');

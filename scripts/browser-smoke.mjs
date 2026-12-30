@@ -36,7 +36,9 @@ async function nexoSettled(target){
 async function nexoPiece(target,side,key){
  await nexoSettled(target);
  const row=target.locator('#broker-market .broker-row[data-'+side+'="'+key+'"]').first(),section=target.locator('#broker-market .broker-columns>section').nth(side==='offer'?0:1);
- while(!await row.isVisible()){const next=section.getByRole('button',{name:'Página siguiente'});assert.ok(await next.count()&&await next.isEnabled(),key+' is on the '+side+' boards');await next.click();}
+ // A deal leaves the board on the page it was: look from the first one.
+ const back=section.getByRole('button',{name:'Página anterior'});while(!await row.isVisible()&&await back.count()&&await back.isEnabled())await back.click();
+ while(!await row.isVisible()){const next=section.getByRole('button',{name:'Página siguiente'});assert.ok(await next.count()&&await next.isEnabled(),key+' is on the '+side+' boards: '+(await section.locator('.broker-row').evaluateAll(rows=>rows.map(r=>(r.dataset.offer??r.dataset.sale)+(r.hidden?' (hidden)':'')).join(', '))));await next.click();}
  return row;
 }
 const keyboardOnCounter=target=>target.evaluate(()=>{const at=document.activeElement;return !!at?.closest('#broker-market')&&!at.disabled;});
@@ -2688,7 +2690,7 @@ try{
   assert.match(await nexo.locator('.broker-status').textContent(),/^Arreglada: HK MP5K, «.+» · 108 €$/);assert.match(await nexo.locator('.broker-greet').textContent(),/Restauración terminada/);
   assert.equal(maintained.weaponInstances.items.find(i=>i.serial===4).condition,80,'Nexo never leaves a gun like new');assert.equal(await work(4).count(),0);
   await nexo.locator('.broker-door').click();assert.equal(await nexo.getAttribute('data-room'),'counter');
-  assert.doesNotMatch(await nexo.locator('.broker-greet').textContent(),/Restauración terminada/);assert.ok(await (await nexoPiece(identificationPage,'sale','veil-4')).isVisible());
+  assert.doesNotMatch(await nexo.locator('.broker-greet').textContent(),/Restauración terminada/);assert.equal(await nexo.locator('[data-sale="veil-4"]').count(),0,'he has no price for a gun like that');
  }finally{await identificationPage.close();}
 
  // A full stock must keep nine chosen serials visible while browsing reserve.

@@ -39,7 +39,7 @@ export function nexoOffers(wallet){
 }
 // One line per gun, and one per kind of loose goods with free units.
 export function nexoSaleRows(wallet,...choices){
- if(!wallet||wallet.issued>wallet.settled)return [];
+ if(!wallet)return [];
  const rows=[];
  for(const u of wallet.weaponInstances?.items??[]){
   if(!isWeaponIdentified(u))continue;

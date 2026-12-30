@@ -726,7 +726,6 @@ export function tradeWithNexo(storage,action,id,expected,liveChoices={}){
   return kind==='w'?buyEquipmentUnit(storage,'weapons',key):kind==='a'?buyEquipmentUnit(storage,'accessories',key):kind==='l'?buyStockLots(storage,key):kind==='j'?tradeJammerStock(storage,1):kind==='r'?buyNexoResale(storage,Number(key),expected):buyNexoSpecialEdition(storage,Number(key));
  }
  if(action!=='sell')return reject('unknown');
- if(record.issued>record.settled)return reject('deployed');
  const row=nexoSaleRows(record,readDeployment(storage),liveChoices).find(r=>r.serial===id);
  if(!row)return reject('refused');if(row.refund!==expected)return reject('stale');
  return row.kind==='weapon'?sellWeaponUnit(storage,id,expected,liveChoices):kind==='a'?sellEquipmentUnit(storage,'accessories',key,liveChoices):kind==='l'?sellStockLots(storage,key):tradeJammerStock(storage,1,true);

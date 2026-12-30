@@ -8,7 +8,7 @@ import {rackCatalogueFacts,rackInspectionFacts} from './squadStockView.js';
 import {MAX_CRATE,knownCarriers,parcelQuote} from './courier.js';
 import {destinations} from './destinations.js';
 import {HOME_CITY} from './brokers.js';
-import {WANTED_AT} from './heat.js';
+import {heatMark} from './heatMark.js';
 import {weaponDefinition} from './loadout.js';
 import {rackVisualIdentity,mountRackDisplayArt} from './rackWeaponArt.js';
 import './borderStop.css';
@@ -42,7 +42,7 @@ export function openTravel(record,{city=null,carried=[],craft=50,meet,go,done=()
   view.style.setProperty('--place','url("'+assetUrl(cityPhoto(to))+'")');
   const line=make('p','travel-line'),host=make('div','travel-host'),broker=row.there?.broker;line.append(make('span','',row.quote.way),make('b','',(from?Math.min(record.balance,row.quote.back):row.quote.travel+row.quote.palms)+' €'));
   if(broker){const face=make('img');face.alt='';face.src=assetUrl('/art/brokers/'+broker.id+'.webp');face.onerror=()=>face.remove();host.append(face,make('strong','',broker.name));}
-  if(row.there?.job)host.append(make('em','','Hay trabajo'));if((record.mercenary?.heat?.[from??to]??0)>=WANTED_AT)host.append(make('em','travel-hot',from?'Os buscan':'Allí os buscan'));
+  if(row.there?.job)host.append(make('em','','Hay trabajo'));const wanted=heatMark(record.mercenary?.heat?.[to]??0,doc);if(wanted)host.append(wanted);
   row.shown=make('time','',localTime(row.zone));view.append(make('strong','travel-city',to),row.shown,...(host.childNodes.length?[host]:[]),line);
  }
  function tagGun(gun=null){

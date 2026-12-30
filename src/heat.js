@@ -1,9 +1,11 @@
 import {concealmentOf,hidden} from './concealment.js';
 import {jobRoute} from './jobExpenses.js';
-// Noise made abroad stays in that city as heat, and somebody waits for the
+import {HOME,jobSite} from './worldMap.js';
+// Noise stays in its city as heat. In Spain it builds slower, and enough of it
+// at home brings the police to the door. Noise made abroad stays in that city as heat, and somebody waits for the
 // crew on the road home. A gun fired there left its cases behind: whoever is
 // caught with it answers for them.
-export const HEAT_MOST=100,HEAT_COOLS=15,WANTED_AT=20,TRACED_MOST=64;
+export const HEAT_MOST=100,HEAT_COOLS=15,HOME_COOLS=6,HOME_SHARE=.45,ODD_SHARE=.2,WANTED_AT=20,TRACED_MOST=64;
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n)),n=v=>Number.isFinite(v)&&v>0?v:0;
 const CITY=/^[\p{L} ]{2,24}$/u;
 export function normalizeHeat(raw){
@@ -11,16 +13,22 @@ export function normalizeHeat(raw){
  return Object.fromEntries(Object.entries(raw).filter(([city,v])=>CITY.test(city)&&Number.isSafeInteger(v)&&v>0&&v<=HEAT_MOST).slice(0,24));
 }
 export const heatIn=(state,job)=>{const city=jobRoute(job)?.city;return city?normalizeHeat(state?.heat)[city]??0:0;};
-// Nobody investigates a war, and nobody at home knows the crew's faces.
+// What is read off it: nought to ten, like everything people say out loud.
+export const heatLevel=v=>Math.min(10,Math.ceil(n(v)/10));
+export const heatWords=level=>level>=9?'Van a por vosotros':level>=7?'Os pisan los talones':level>=5?'Preguntan por vosotros':level>=3?'Se habla de vosotros':'';
+// Nobody investigates a war. In Spain only part of the noise is taken seriously.
 export function heatGain(job,report){
- if(!(jobRoute(job)?.watch>0)||report?.combatZone===true||report?.siege===true||report?.clean===true)return 0;
+ const full=loudness(job,report),abroad=jobRoute(job)?.watch>0;return abroad?full:Math.round(full*(job?.odd?ODD_SHARE:HOME_SHARE));
+}
+function loudness(job,report){
+ if(!jobSite(job)||report?.combatZone===true||report?.siege===true||report?.clean===true)return 0;
  // Shots traded with the police are not forgotten.
  if(report?.police==='arrived')return HEAT_MOST;
  return Math.min(80,(report?.police==='called'?16:0)+(report?.compromised===true?8:0)+Math.min(24,Math.round(n(report?.shots)*2))+(report?.alarm===true?18:0)+Math.min(24,Math.max(0,n(report?.neutralized)-n(report?.takedowns))*6)+Math.min(12,n(report?.bodiesFound)*4));
 }
 export function settleHeat(raw,job,report){
- const city=jobRoute(job)?.city,gain=heatGain(job,report),next={};
- for(const [place,v] of Object.entries(normalizeHeat(raw))){const left=place===city&&gain?v:v-HEAT_COOLS;if(left>0)next[place]=left;}
+ const city=jobSite(job)?.city,gain=heatGain(job,report),abroad=jobRoute(job)?.watch>0,next={};
+ for(const [place,v] of Object.entries(normalizeHeat(raw))){const left=v-(place===city&&gain?abroad?0:HOME_COOLS:HEAT_COOLS);if(left>0)next[place]=left;}
  if(gain)next[city]=Math.min(HEAT_MOST,(next[city]??0)+gain);
  return next;
 }
@@ -47,3 +55,14 @@ export function crossing(home,guns,craft=50){
  const risk=crossingRisk(home,guns.map(g=>g.model),craft),caught=risk>0&&draw(home)<risk,hot=caught?guns.filter(g=>g.traced).length:0;
  return {risk,caught,hot,fine:caught?CLEAN_FINE*home.watch+hot*LAWYER:0};
 }
+// Knocking at home. The night decides, once, so opening the page again changes nothing.
+export const RAID_AT=80,RAID_TAKES=3;
+export const raidChance=heat=>heat>=RAID_AT?Math.min(80,30+Math.round((heat-RAID_AT)*2)):0;
+export function raidDue(record){
+ const state=record?.mercenary,run=record?.settled;if(!state||record.away||state.active||state.homeward||!(run>0)||record.issued!==run||state.raided===run)return false;
+ const heat=normalizeHeat(state.heat)[HOME.city]??0;return draw({city:'redada',run})<raidChance(heat);
+}
+export const raidPrice=heat=>Math.round((80+heat*1.6)/10)*10;
+export const RAID_PAID=45,RAID_FLED=40;
+// What stays on the rack is what they carry off: never what is being worn.
+export const raidLeaves=(record,worn)=>(record?.weaponInstances?.items??[]).filter(i=>!worn.has(i.serial)).sort((a,b)=>b.condition-a.condition||a.serial-b.serial).slice(0,RAID_TAKES);

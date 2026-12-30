@@ -1,6 +1,7 @@
 // Curated newest-first journal. Add a stable ID for each player-facing PR.
 // Reuse the ID only for the same change; never copy raw commit messages.
 export const PLAYER_RELEASE_JOURNAL=Object.freeze([
+ {id:'nexo-counter',kind:'improvement',text:'Nexo atiende en el mismo mostrador que los demás contactos, y en la trastienda arregla y analiza vuestras armas.'},
  {id:'chata-madrid',kind:'improvement',text:'La Chata se muda a Madrid, a un autobús nocturno y sin aduanas. Nexo os la presenta cuando le cumplís tres trabajos.'},
  {id:'gun-past',kind:'new',text:'Las armas de segunda mano traen pasado. Quiroga, un subinspector con gastos, mira sus antecedentes y os deja leer lo que sabe la policía.'},
  {id:'worn-look',kind:'improvement',text:'Las armas se ven como están: con uso, con óxido o hechas una pena. Cada una con sus propias manchas.'},
@@ -12,5 +13,4 @@ export const PLAYER_RELEASE_JOURNAL=Object.freeze([
  {id:'gun-choice',kind:'improvement',text:'Al elegir arma se ven sus datos al lado y si mejora o empeora la que llevas. Y caben todas sin mover la página.'},
  {id:'against-type',kind:'new',text:'Hay encargos que no van con vosotros: a los bestias les piden modales, y a los fantasmas, un mensaje alto y claro.'},
  {id:'loose-ends',kind:'new',text:'A veces os traéis algo que nadie pidió. Está en la mesa: devolverlo, quedároslo o cobrárselo a su dueño. Y el dueño se acuerda.'},
- {id:'they-remember',kind:'new',text:'Los que dejáis en pie después de un tiroteo hablan: la noche siguiente, en la calle ya saben quiénes sois.'},
 ]);

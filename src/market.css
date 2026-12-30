@@ -4,10 +4,6 @@
 .market-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
 .market-heading small{font-size:10px;letter-spacing:.1em;color:#9bc6be}
 .market-heading h2{margin:4px 0;font-size:22px}
-#fixer-market .fixer-terminal h3{margin:4px 0;font-size:20px;letter-spacing:.04em}
-#market-status{color:#a8cfc3;font-size:12px}
-#market-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:10px;margin:12px 0}
-#market-list .armory-item{background:#1b3038;padding:12px;gap:10px;align-content:start}
 #fixer-market>small{color:#a6b9bb}
 #open-fixer-selection{margin:0 0 8px;align-self:start}
 @media(max-width:540px){#fixer-market{padding:10px}}
@@ -20,17 +16,10 @@
 .stock-group h3{margin:0 0 8px;font-size:15px}.stock-group ul{list-style:none;padding:0;margin:0}.stock-group li{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:7px 0;border-bottom:1px solid #405b61}.stock-group small{color:#a6b9bb}.stock-group li:last-child{border-bottom:0}.stock-entry{margin:0 0 8px;align-self:start}
 
 /* Make consumable trading an obvious, separate market section. */
-#fixer-market #market-stock{margin:12px 0 16px;border:1px solid #547f79;background:#142b31}
-#fixer-market #market-stock>summary{padding:8px 4px;font-weight:700;line-height:1.45;min-height:36px}
 #fixer-market #market-stock-total{display:block;margin-left:18px;color:#b9d8d1;font-weight:400;line-height:1.4}
-#fixer-market .market-price{display:block;color:#e5e9d7;font-weight:700;font-size:1.2rem;line-height:1.25;font-variant-numeric:tabular-nums}
-#fixer-market .market-price small{font-size:.72rem;font-weight:500;color:#b9d8d1;margin-right:6px}
-#fixer-market .market-price[data-basic='true']{font-size:.9rem;color:#b9d8d1}
 
 /* Grey inaccessible cards without reducing price contrast or disabling details. */
 #fixer-market [data-market-unavailable="true"]{filter:grayscale(1);background:#263036;border-color:#536066}
-#fixer-market [data-market-unavailable="true"] .market-price{color:#f0f0f0}
-#fixer-market .market-vendor-stock{font-weight:600;color:#b9d8d1}
 
 /* Nexo's room: one cached static image and native DOM. No continuous animation. */
 #fixer-market{width:min(1500px,calc(100vw - 24px));max-width:none;max-height:calc(100dvh - 24px);min-height:min(760px,calc(100dvh - 24px));padding:clamp(12px,2vw,26px);border-color:#665848;background-color:#10191d;background-image:linear-gradient(180deg,rgba(8,13,16,.22),rgba(8,13,16,.08) 30%,rgba(8,13,16,.88) 65%,#0b1115 100%),var(--market-art,linear-gradient(120deg,#172e35,#191a1c 60%,#332719));background-size:cover;background-position:center top;background-repeat:no-repeat;box-shadow:0 12px 48px #000b}
@@ -38,41 +27,21 @@
 #fixer-market .market-heading h2{color:#efe4cc;font-size:clamp(1.25rem,2.1vw,1.9rem);letter-spacing:.035em}
 #fixer-market .market-heading small{color:#e0bb79}
 #fixer-market .market-heading button{border:1px solid #827253;background:#12191dec;color:#e5d6bd}
-#fixer-market .fixer-terminal{background:#101a20d9;border:1px solid #685942;margin:8px 0 12px}
-#fixer-market[data-art-state="ready"] .fixer-terminal{min-height:clamp(160px,24vw,300px);box-sizing:border-box;display:grid;grid-template-columns: minmax(0,1.05fr) minmax(0,.95fr);grid-template-rows:auto 1fr;align-items:start;gap:8px;padding:4px 0;background:none;border:0}
-#fixer-market[data-art-state="ready"] .fixer-avatar{display:none}
-#fixer-market[data-art-state="ready"] .fixer-terminal>div:nth-child(2){grid-column:2;grid-row:2;align-self:center;max-width:28rem;justify-self:start;padding:12px 16px;background:#0a1219e8;border:1px solid #9a8058;border-radius:4px;box-shadow:0 4px 14px #0008}
-#fixer-market .fixer-terminal h3{color:#e9ba62;text-transform:uppercase;font-size:1.05rem;letter-spacing:.1em}
-#fixer-market .fixer-terminal p{font-size:.92rem;line-height:1.45;color:#e4e6e3}
-#fixer-market[data-art-state="ready"] .fixer-funds{grid-column:2;grid-row:1;justify-self:end;padding:8px 12px;border:1px solid #8a7149;background:#0a1219df}
-#fixer-market .fixer-funds strong,#fixer-market .market-price{color:#f1c36d}
 #fixer-market .fixer-toolbar{background:#0b1419df;border-top:1px solid #8d744c;border-bottom:1px solid #504733;padding:10px;gap:8px}
 #fixer-market .fixer-control label{color:#d5c8ae}
 #fixer-market .fixer-control select{background:#151d22;color:#e7e2d7;border:1px solid #645b4d;border-radius:3px}
-#fixer-market #market-stock,#fixer-market #market-accessories{background:#101a20e6;border-color:#514b40;padding:4px 10px;margin:6px 0;border-radius:3px}
-#fixer-market #market-stock>summary,#fixer-market #market-accessories>summary{min-height:28px;line-height:28px;padding:0 4px;color:#dfc899;font-weight:600}
 #fixer-market #market-stock-total{display:inline;margin-left:10px;font-size:.75rem}
-#fixer-market #market-list{grid-template-columns:repeat(auto-fit,minmax(min(100%,205px),1fr));gap:10px;margin:10px 0}
-#fixer-market #market-list .armory-item,#fixer-market .market-stock-item{background:#10191dec;border-color:#6e6049;border-radius:3px;padding:12px;gap:8px}
 #fixer-market .fixer-item-kind{background:#171f22;border-color:#64543b;color:#e1c38a;border-radius:3px}
 #fixer-market .fixer-item-metrics>span{background:#090f14b8}
-#fixer-market .fixer-item-actions button,#fixer-market .market-stock-actions button{border-radius:3px;border-color:#7f6843;background:#141d22;color:#e5c585}
-#fixer-market .fixer-item-actions button:not(:disabled),#fixer-market .market-stock-actions button:not(:disabled){background:#302717;border-color:#c49c50;color:#ffe1a0}
-#fixer-market .fixer-item-actions button:disabled,#fixer-market .market-stock-actions button:disabled{background:#20272b;border-color:#434849;color:#a6a8a6}
+#fixer-market .fixer-item-actions button{border-radius:3px;border-color:#7f6843;background:#141d22;color:#e5c585}
+#fixer-market .fixer-item-actions button:not(:disabled){background:#302717;border-color:#c49c50;color:#ffe1a0}
+#fixer-market .fixer-item-actions button:disabled{background:#20272b;border-color:#434849;color:#a6a8a6}
 #fixer-market [data-market-unavailable="true"]{filter:grayscale(1);border-color:#555c60}
-#fixer-market [data-market-unavailable="true"] .market-price{color:#f0f0f0}
-#fixer-market #market-status{color:#dacbaa;background:#0b1419dc;padding:4px 8px;margin:4px 0}
 /* Leave the live region mounted, but do not reserve a row until there is news. */
-#fixer-market #market-status:empty{margin:0;padding:0}
-@media(max-width:620px){#fixer-market{width:calc(100vw - 12px);max-height:calc(100dvh - 12px);min-height:0;padding:10px;background-size:auto 410px;background-position:34% top;background-color:#0b1115}#fixer-market[data-art-state="ready"] .fixer-terminal{min-height:240px;grid-template-columns:1fr;grid-template-rows:1fr auto;align-content:end}#fixer-market[data-art-state="ready"] .fixer-terminal>div:nth-child(2){grid-column:1;grid-row:2;justify-self:stretch;max-width:none}#fixer-market[data-art-state="ready"] .fixer-funds{grid-column:1;grid-row:1;justify-self:end;align-self:start;display:grid;gap:2px}#fixer-market #market-list{grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr))}}
+@media(max-width:620px){#fixer-market{width:calc(100vw - 12px);max-height:calc(100dvh - 12px);min-height:0;padding:10px;background-size:auto 410px;background-position:34% top;background-color:#0b1115}}
 
 /* Physical-looking category selectors, not a third administrative dropdown. */
-#fixer-market .market-category-nav{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;padding:0 0 2px}
-#fixer-market .market-category-nav button{flex:1 1 130px;max-width:260px;min-height:44px;padding:8px 18px;background:#111b20e8;color:#d9d2c2;border:1px solid #6b604b;border-radius:4px 4px 0 0;font-weight:700;letter-spacing:.025em}
-#fixer-market .market-category-nav button[aria-pressed="true"]{background:#d7ac58;color:#171b1c;border-color:#f0d18a;box-shadow:inset 0 -3px 0 #9c752e}
-#fixer-market .market-category-nav button:focus-visible{outline:2px solid #f4d28b;outline-offset:2px}
 #fixer-market #market-category[hidden]{display:none!important}
-@media(max-width:620px){#fixer-market .market-category-nav button{flex:1 1 100px;max-width:none;min-height:44px}}
 
 /* Shared optional family artwork — keep all existing text and actions. */
 .weapon-family-art{margin:0;min-width:0;overflow:hidden;border:1px solid #49515a;border-radius:4px;background:#10151b}
@@ -89,14 +58,12 @@
 .weapon-family-art [hidden]{display:none!important}
 .weapon-art-placeholder{color:#a7b3b9;font-size:.72rem;letter-spacing:.11em;text-transform:uppercase;text-align:center;padding:4px}
 .weapon-family-art figcaption{border-top:1px solid #303c43;line-height:1.4;background:#141d23}
-#fixer-market #market-list{grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}
-#fixer-market #market-list .armory-item,#operative-dossier[data-panel=armory] #armory-list .armory-item{min-width:0;grid-template-rows:auto auto;gap:9px;border-radius:4px}
+#operative-dossier[data-panel=armory] #armory-list .armory-item{min-width:0;grid-template-rows:auto auto;gap:9px;border-radius:4px}
 #fixer-market .armory-item .fixer-item-head>div,#operative-dossier .armory-item .fixer-item-head>div{min-width:0;overflow-wrap:anywhere}
 #fixer-market .armory-item .fixer-item-actions,#operative-dossier .armory-item .fixer-item-actions{grid-template-columns:repeat(auto-fit,minmax(min(100%,100px),1fr))}
 #fixer-market .armory-item .fixer-item-actions button,#operative-dossier .armory-item .fixer-item-actions button{min-height:44px}
 #fixer-market .armory-item .fixer-item-actions button[data-buy-unit]:not(:disabled){background:#ba913f;border-color:#e4c176;color:#141719;font-weight:700}
 #operative-dossier[data-panel=armory] #armory-list .armory-item[data-equipped=true]{border-color:#79ceba;box-shadow:inset 3px 0 #79ceba}
-@media(max-width:620px){#fixer-market #market-list{grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr))}}
 
 .weapon-family-art[data-art-state='unillustrated'] .weapon-art-viewport{aspect-ratio:auto;min-height:44px;background:#11171d}
 
@@ -165,10 +132,6 @@
 
 /* NEXO service desk: keep catalogue controls mounted, but never mix trading
    with the individual serial-level identification and maintenance actions. */
-#fixer-market .nexo-service-nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:12px 0}
-#fixer-market .nexo-service-nav button{min-height:44px;background:#151e22;border:1px solid #756348;color:#dfc899;border-radius:3px;padding:8px 4px;font-weight:700}
-#fixer-market .nexo-service-nav button[aria-pressed=true]{background:#d4a757;color:#171c1e;border-color:#efc575}
-#fixer-market:not([data-nexo-mode=trade])>[data-nexo-trade]{display:none!important}
 #fixer-market .nexo-service-panel[hidden]{display:none}
 #fixer-market .nexo-service-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px}
 /* Preserve equipment columns even when the last few serials remain. */
@@ -180,8 +143,7 @@
 #fixer-market .nexo-service-item>p{margin:0;color:#b8c5c6}
 #fixer-market .nexo-service-item>button{margin-top:auto;min-height:44px;background:#302717;border-color:#c49c50;color:#ffe1a0}
 #fixer-market .nexo-service-item>button:disabled{background:#20272b;border-color:#434849;color:#a6a8a6}
-#fixer-market .nexo-service-empty,#fixer-market .nexo-service-status:not(:empty){padding:12px;background:#10191dec;border:1px solid #6e6049;color:#dfc899}
-@media(max-width:420px){#fixer-market .nexo-service-nav button{font-size:.76rem}}
+#fixer-market .nexo-service-status:not(:empty){padding:12px;background:#10191dec;border:1px solid #6e6049;color:#dfc899}
 
 /* NEXO / Black Ledger: a contact and a stack of dossiers, not a settings grid.
    The fallback is intentionally asset-independent; loaded room art keeps its layout. */
@@ -190,54 +152,6 @@
  --nexo-brass:#d9b36f;
  --nexo-muted:#b8c5c6;
 }
-#fixer-market:not([data-art-state=ready]) .fixer-terminal{
- display:grid;
- grid-template-columns:clamp(70px,12vw,132px) minmax(0,1fr) auto;
- align-items:center;
- gap:clamp(12px,2vw,24px);
- padding:clamp(14px,2.4vw,30px);
- border:0;
- border-left:3px solid #6fa69c;
- border-bottom:1px solid #67563b;
- border-radius:0;
- background:repeating-linear-gradient(0deg,#82c5af06 0 1px,transparent 1px 5px),
- radial-gradient(ellipse at 10% 50%,#284b4b 0,transparent 55%),#10191d;
-}
-#fixer-market:not([data-art-state=ready]) .fixer-avatar{
- width:100%;height:auto;aspect-ratio:1;display:grid;place-items:center;
- border:1px solid #7eb6a6;border-radius:2px;
- background:repeating-linear-gradient(0deg,#8ecbb414 0 1px,transparent 1px 5px),#14292d;
- box-shadow:inset 0 0 24px #0009;
- font-family:monospace;font-size:clamp(24px,4vw,48px);letter-spacing:.08em;
-}
-#fixer-market .fixer-terminal>div:nth-child(2){min-width:0;overflow-wrap:anywhere}
-#fixer-market .fixer-terminal p{margin:8px 0 0;font-style:italic;max-width:62ch}
-#fixer-market .fixer-funds strong{font-variant-numeric:tabular-nums;white-space:nowrap}
-#fixer-market .nexo-service-nav{
- grid-template-columns:repeat(4,minmax(0,1fr));
- gap:0;margin:18px 0 12px;border-bottom:1px solid #7b6848;
-}
-#fixer-market .nexo-service-nav button{
- position:relative;min-width:0;min-height:54px;padding:8px 10px;
- display:flex;align-items:center;justify-content:center;gap:8px;
- border:0;border-bottom:3px solid transparent;border-radius:0;
- background:#0b1419b8;color:#c5c9c4;
- font-size:clamp(.76rem,1.3vw,.98rem);
- overflow-wrap:anywhere;
-}
-#fixer-market .nexo-service-nav button::before{
- font-family:monospace;color:#92b9af;font-size:1.05rem;flex:none;
-}
-#fixer-market .nexo-service-nav [data-nexo-service=trade]::before{content:'◇'}
-#fixer-market .nexo-service-nav [data-nexo-service=identify]::before{content:'◎'}
-#fixer-market .nexo-service-nav [data-nexo-service=maintain]::before{content:'⊕'}
-#fixer-market .nexo-service-nav [data-nexo-service=contracts]::before{content:'▤'}
-#fixer-market .nexo-service-nav button[aria-pressed=true]{
- color:#ffe2a5;background:linear-gradient(0deg,#bc8f392b,transparent);
- border-bottom-color:var(--nexo-brass);
-}
-#fixer-market .nexo-service-nav button[aria-pressed=true]::before{color:var(--nexo-brass)}
-#fixer-market .nexo-service-nav button:focus-visible,
 #fixer-market .nexo-service-item>button:focus-visible{
  outline:2px solid #f4d28b;outline-offset:-3px;
 }
@@ -293,53 +207,11 @@
  color:#adb4b3;background:#1a2225;border-color:#485251;opacity:1;
 }
 @media(max-width:620px){
- #fixer-market:not([data-art-state=ready]) .fixer-terminal{
- grid-template-columns:64px minmax(0,1fr);padding:12px;gap:10px;
- }
- #fixer-market:not([data-art-state=ready]) .fixer-funds{
- grid-column:1/-1;display:flex;align-items:baseline;justify-content:space-between;
- border-top:1px solid #47635d;padding-top:8px;
- }
- #fixer-market .nexo-service-nav{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:2px}
- #fixer-market .nexo-service-nav button{min-height:46px;font-size:.82rem}
  #fixer-market[data-nexo-mode=contracts] .nexo-service-list{grid-template-columns:minmax(0,1fr);gap:12px}
  #fixer-market[data-nexo-mode=contracts] .nexo-service-item{padding:16px 12px 12px}
 }
 
 /* Distinct service locations and dossier silhouettes, without external assets. */
-#fixer-market .nexo-scene-heading{
- position:relative;display:grid;align-content:center;min-height:84px;gap:4px;
- padding:14px 18px 14px 76px;margin:0 0 12px;
- border:0;border-bottom:1px solid #6b6955;
- background:linear-gradient(90deg,#203536,#111c21 72%);
-}
-#fixer-market .nexo-scene-heading::before{
- content:'';position:absolute;left:18px;top:50%;width:40px;height:40px;
- transform:translateY(-50%);background:currentColor;color:#95c7ba;
- mask-size:contain;mask-repeat:no-repeat;mask-position:center;
-}
-#fixer-market[data-nexo-mode=identify] .nexo-scene-heading::before{
- mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48' fill='none' stroke='black' stroke-width='2'%3E%3Ccircle cx='24' cy='24' r='13'/%3E%3Ccircle cx='24' cy='24' r='5'/%3E%3Cpath d='M24 2v10m0 24v10M2 24h10m24 0h10M6 6h8M6 6v8M42 42h-8m8 0v-8'/%3E%3C/svg%3E");
-}
-#fixer-market[data-nexo-mode=maintain] .nexo-scene-heading{
- background:linear-gradient(90deg,#3b3024,#131d22 72%);
-}
-#fixer-market[data-nexo-mode=maintain] .nexo-scene-heading::before{
- color:#d5b17b;
- mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48' fill='none' stroke='black' stroke-width='2' stroke-linejoin='round'%3E%3Cpath d='M28 5a12 12 0 0 0-13 16L4 34a6 6 0 0 0 9 8l13-13a12 12 0 0 0 16-13l-9 5-6-6z'/%3E%3Ccircle cx='9' cy='37' r='2'/%3E%3C/svg%3E");
-}
-#fixer-market[data-nexo-mode=contracts] .nexo-scene-heading{
- background:repeating-linear-gradient(90deg,#b6a36d08 0 1px,transparent 1px 28px),linear-gradient(90deg,#383126,#141c20 72%);
-}
-#fixer-market[data-nexo-mode=contracts] .nexo-scene-heading::before{
- color:#dfbd82;
- mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48' fill='none' stroke='black' stroke-width='2' stroke-linejoin='round'%3E%3Cpath d='M4 13h16l4 4h20v25H4zM10 13V6h24v11M12 25h23m-23 6h17m-17 6h10'/%3E%3C/svg%3E");
-}
-#fixer-market .nexo-scene-heading h3{
- margin:0;color:#e5d6b8;font-size:clamp(1.05rem,2vw,1.35rem);
- letter-spacing:.12em;font-family:monospace;
-}
-#fixer-market .nexo-scene-heading p{margin:0;color:#c0cbc7;font-size:.88rem;line-height:1.45}
 #fixer-market[data-nexo-mode=contracts] [data-nexo-dossier]{
  --dossier-accent:#c2a16a;
  border-top-color:var(--dossier-accent);
@@ -367,14 +239,7 @@
 #fixer-market[data-nexo-mode=contracts] [data-nexo-dossier=intelligence] [data-helix-reply]{
  padding:10px 12px;border-left:2px solid #a8b8d5;background:#0d161c;
 }
-#fixer-market .nexo-service-empty{
- border:0;border-left:2px solid #728c83;background:#111b20;color:#c4d2cb;
- padding:16px;line-height:1.5;grid-column:1/-1;
-}
 @media(max-width:620px){
- #fixer-market .nexo-scene-heading{padding:10px 12px 10px 52px;min-height:70px}
- #fixer-market .nexo-scene-heading::before{width:28px;height:28px;left:12px}
- #fixer-market .nexo-scene-heading p{font-size:.8rem}
  #fixer-market[data-nexo-mode=contracts] .nexo-service-list{row-gap:20px}
 }
 
@@ -507,37 +372,6 @@ body[data-deployment=briefing] #predeployment-screen .briefing-actions #deploy-s
  #fixer-market[open][data-art-state=ready] .market-heading h2{
   margin:2px 0;font-family:Georgia,serif;font-size:clamp(1.3rem,2vw,2rem);
  }
- #fixer-market[open][data-art-state=ready] .fixer-terminal{
-  position:absolute;left:var(--nexo-gutter);bottom:var(--nexo-gutter);
-  width:calc(var(--nexo-scene-width) - 2 * var(--nexo-gutter));
-  min-height:0;margin:0;padding:0;
-  grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto;
-  align-content:end;gap:8px;
- }
- #fixer-market[open][data-art-state=ready] .fixer-terminal>div:nth-child(2){
-  grid-column:1;grid-row:1;align-self:end;justify-self:stretch;
-  max-width:none;padding:14px 16px;
-  background:linear-gradient(90deg,#0b1419f2,#0b1419bb);
-  border:0;border-left:3px solid #b89459;border-radius:0;
- }
- #fixer-market[open][data-art-state=ready] .fixer-funds{
-  grid-column:1;grid-row:2;justify-self:start;align-self:end;
-  display:flex;align-items:baseline;gap:10px;
-  border:0;border-bottom:1px solid #ab8a54;background:#0b1419dc;
- }
- #fixer-market[open][data-art-state=ready] .nexo-service-nav{
-  margin:8px 0 4px;gap:2px;
- }
- #fixer-market[open][data-art-state=ready] .nexo-service-nav button{
-  min-height:44px;padding:5px 4px;gap:4px;
-  font-size:clamp(.72rem,1vw,.9rem);
- }
- #fixer-market[open][data-art-state=ready] .market-category-nav{
-  margin:4px 0 0;gap:6px;
- }
- #fixer-market[open][data-art-state=ready] .market-category-nav button{
-  flex:0 1 auto;min-height:38px;padding:6px 16px;
- }
  #fixer-market[open][data-art-state=ready] .fixer-toolbar{
   padding:4px 0;gap:8px;background:transparent;
   border-top:0;border-bottom:1px solid #504733;
@@ -545,30 +379,15 @@ body[data-deployment=briefing] #predeployment-screen .briefing-actions #deploy-s
  #fixer-market[open][data-art-state=ready] .fixer-control select{
   min-height:36px;padding:4px 8px;
  }
- #fixer-market[open][data-art-state=ready] #market-status:not(:empty){
-  margin:2px 0;padding:3px 4px;
- }
  #fixer-market[open][data-art-state=ready] :is(#market-stock,#market-accessories){
   margin:3px 0;padding:2px 8px;
  }
  #fixer-market[open][data-art-state=ready] :is(#market-stock,#market-accessories)[open]{
   max-height:18dvh;overflow:auto;overscroll-behavior:contain;
  }
- #fixer-market[open][data-art-state=ready]>#market-list:not([hidden]),
  #fixer-market[open][data-art-state=ready]>.nexo-service-panel:not([hidden]){
   flex:1 1 0;min-height:0;overflow:auto;overscroll-behavior:contain;
   scrollbar-gutter:stable;padding:4px 7px 8px 0;
- }
- #fixer-market[open][data-art-state=ready]>#market-list:not([hidden]){
-  grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;
-  align-items:start;gap:8px;margin:6px 0;
- }
- #fixer-market[open][data-art-state=ready] #market-list .armory-item{
-  padding:10px;background:linear-gradient(145deg,#232c2df5,#10191df5);
-  border-radius:1px;border-color:#736348;
- }
- #fixer-market[open][data-art-state=ready] #market-list .weapon-family-art{
-  border-radius:1px;
  }
  #fixer-market[open][data-art-state=ready]>small{
   padding-top:4px;border-top:1px solid #504733;
@@ -577,46 +396,11 @@ body[data-deployment=briefing] #predeployment-screen .briefing-actions #deploy-s
 }
 /* Mobile: preserve the scene above the catalogue instead of covering the
    contact with filters. The natural document flow keeps every action reachable. */
-@media(max-width:620px){
- #fixer-market[data-art-state=ready] .fixer-terminal{
-  min-height:clamp(250px,68vw,330px);
- }
- #fixer-market[data-art-state=ready] .nexo-service-nav{
-  margin-top:8px;
- }
-}
 
 
 /* Three mutually exclusive counters share the same vendor scene. */
-#fixer-market .nexo-counter-nav{
- display:flex;gap:6px;padding:4px 0;border-bottom:1px solid #806b49;
-}
-#fixer-market .nexo-counter-nav button{
- flex:1;min-width:0;min-height:44px;padding:6px 8px;
- border:0;border-bottom:2px solid #52615e;border-radius:0;
- background:#172226;color:#c4c9bc;font-weight:600;
-}
-#fixer-market .nexo-counter-nav button[aria-pressed=true]{
- color:#ffe0a2;background:linear-gradient(0deg,#a27a303b,transparent);
- border-bottom-color:#d9b36f;
-}
-#fixer-market .nexo-counter-nav button:focus-visible{outline:2px solid #f4d28b;outline-offset:-2px}
-#fixer-market[data-nexo-counter=weapons]>:is(#market-stock,#market-accessories),
-#fixer-market[data-nexo-counter=accessories]>:is(#market-stock,#market-list,.market-category-nav,#market-status),
-#fixer-market[data-nexo-counter=stock]>:is(#market-accessories,#market-list,.market-category-nav,#market-status),
-#fixer-market[data-nexo-counter]:not([data-nexo-counter=weapons]) .fixer-control:has(#market-filter){
+#fixer-market[data-nexo-counter=weapons]>:is(#market-stock,#market-accessories),#fixer-market[data-nexo-counter=accessories]>:is(#market-stock,#market-list,.market-category-nav,#market-status),#fixer-market[data-nexo-counter=stock]>:is(#market-accessories,#market-list,.market-category-nav,#market-status){
  display:none!important;
-}
-#fixer-market[data-nexo-counter]>:is(#market-stock,#market-accessories)>summary{display:none!important}
-#fixer-market[data-nexo-counter]>:is(#market-stock,#market-accessories)[open]{
- border:0;border-top:1px solid #806b49;background:linear-gradient(145deg,#232c2df5,#10191df5);
- padding:12px;margin:6px 0;
-}
-@media(min-width:1000px) and (min-height:600px){
- #fixer-market[open][data-art-state=ready][data-nexo-counter]>:is(#market-stock,#market-accessories)[open]{
-  flex:1 1 0;min-height:0;max-height:none;overflow:auto;overscroll-behavior:contain;
-  scrollbar-gutter:stable;
- }
 }
 
 
@@ -652,29 +436,9 @@ body[data-deployment=briefing] #predeployment-screen .briefing-actions #deploy-s
 
 /* One physical work surface. Serial selection is separate from the object on it. */
 #fixer-market:is([data-nexo-mode=identify],[data-nexo-mode=maintain]) .nexo-service-list{grid-template-columns:minmax(0,1fr)}
-#fixer-market .nexo-workbench-nav{display:grid;grid-template-columns:minmax(0,1fr) 44px auto 44px;align-items:end;gap:6px;border-bottom:1px solid #85704b;padding:6px 0 12px}
-#fixer-market .nexo-workbench-nav label{display:grid;gap:6px;min-width:0;color:#d4b77d;font:600 .72rem/1.4 monospace;letter-spacing:.08em}
-#fixer-market .nexo-workbench-nav :is(button,select){min-height:44px;min-width:0;border:1px solid #8a7959;border-radius:1px;background:#202a2b;color:#eddfbd}
-#fixer-market .nexo-workbench-nav select{width:100%;text-overflow:ellipsis}
-#fixer-market .nexo-workbench-nav output{align-self:center;white-space:nowrap;font:.78rem monospace;color:#cbb990}
 #fixer-market .nexo-service-item[data-service-serial]{padding:clamp(12px,2vw,24px);border-radius:1px;background:linear-gradient(140deg,#293230,#151f23);gap:10px}
 #fixer-market .nexo-service-item[data-service-serial]>strong{font:600 clamp(1.25rem,2.4vw,1.9rem)/1.2 Georgia,serif;color:#e8d8b8}
-#fixer-market .nexo-workbench-surface{display:grid;place-items:center;min-height:180px;padding:20px 12px;border:1px solid #75674e;box-shadow:inset 0 0 24px #0007;background:repeating-linear-gradient(90deg,#aaa18a09 0 1px,transparent 1px 24px),repeating-linear-gradient(0deg,#aaa18a09 0 1px,transparent 1px 24px),radial-gradient(ellipse at center,#45504b,#222c2d 80%)}
-#fixer-market .nexo-workbench-surface>.weapon-family-art{width:min(420px,100%);box-sizing:border-box;margin:0}
-#fixer-market .nexo-workbench-surface .weapon-art-viewport{aspect-ratio:2/1;min-height:0}
-#fixer-market .nexo-workbench-unknown{color:#c4c0af;font:.8rem monospace;text-align:center;letter-spacing:.1em}
-#fixer-market .nexo-workbench-condition{width:100%;height:14px;accent-color:#c3a36a}
-#fixer-market .nexo-workbench-parts{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0 0;font-size:12px;color:#a9b4a7}
-#fixer-market .nexo-workbench-parts span{padding:1px 6px;border:1px solid currentColor;border-radius:3px}
-#fixer-market .nexo-workbench-parts span[data-good=true]{color:#8fe0a5}
-#fixer-market .nexo-workbench-parts span[data-good=false]{color:#f09a86}
 #fixer-market .nexo-service-item[data-service-serial]>button{max-width:440px;width:100%;align-self:center}
-@media(max-width:480px){
- #fixer-market .nexo-workbench-nav{grid-template-columns:44px minmax(0,1fr) 44px;align-items:center}
- #fixer-market .nexo-workbench-nav label{grid-column:1/-1}
- #fixer-market .nexo-workbench-nav output{text-align:center}
- #fixer-market .nexo-workbench-surface{min-height:132px;padding:12px 6px}
-}
 
 /* Contract offer: a quoted fee and decision, not a row of equally weighted controls. */
 #fixer-market .nexo-offer-fee{
@@ -706,20 +470,6 @@ body[data-deployment=briefing] #predeployment-screen .briefing-actions #deploy-s
 
 /* Logistics: one supply lot or gadget on the counter, sharing the
    existing live ammunition and jammer trade controls. */
-#fixer-market #market-stock-list{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
-#fixer-market #market-stock-list [data-stock-offer][hidden]{display:none!important}
-#fixer-market #market-stock-list [data-stock-offer]{
- min-width:0;padding:clamp(12px,2vw,24px);gap:12px;border-radius:1px;
- background:repeating-linear-gradient(0deg,#c7b98e08 0 1px,transparent 1px 28px),linear-gradient(145deg,#293230,#151f23);
-}
-#fixer-market #market-stock-list [data-stock-offer]>strong{
- color:#e8d8b8;font:600 clamp(1.2rem,2.4vw,1.8rem)/1.25 Georgia,serif;
- padding-bottom:10px;border-bottom:1px solid #85704b;
-}
-#fixer-market #market-stock-list [data-stock-offer]>span{color:#d8cab0;font-size:1rem}
-#fixer-market #market-stock-list [data-stock-offer]>span>b{font-size:1.35rem;color:#f0d7a2}
-#fixer-market #market-stock-list .market-stock-actions{display:flex;flex-wrap:wrap;gap:8px}
-#fixer-market #market-stock-list .market-stock-actions button{flex:1 1 125px;min-width:0;min-height:44px}
 
 /* Desktop briefing: fit the viewport without sacrificing optional disclosures.
    The deployment footer stays reachable when extra intelligence is expanded. */
@@ -757,17 +507,6 @@ body[data-deployment=briefing] #predeployment-screen .briefing-actions #deploy-s
 }
 
 /* Nexo's inventory tag stays on the artwork instead of adding a dashboard row. */
-#fixer-market #market-list .weapon-family-art:has(.nexo-stat-toggle){position:relative;min-height:64px}
-#fixer-market #market-list .nexo-stat-toggle{position:absolute;inset:0;z-index:2;width:100%;height:100%;margin:0;padding:0;min-height:0;border:0;border-radius:inherit;background:transparent;box-shadow:none;cursor:help}
-#fixer-market #market-list .nexo-stat-toggle:hover,#fixer-market #market-list .nexo-stat-toggle:active{background:transparent;box-shadow:none}
-#fixer-market #market-list .nexo-stat-toggle:focus-visible{outline:2px solid #e6c27a;outline-offset:-3px}
-#fixer-market .nexo-stat-overlay{position:absolute;inset:0;z-index:1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:center;gap:4px 8px;box-sizing:border-box;margin:0;padding:6px 8px;background:#141d1bea;color:#efe8d7;pointer-events:none}
-#fixer-market .nexo-stat-overlay[hidden]{display:none}
-#fixer-market .nexo-stat-overlay dt{font-size:clamp(9px,.8vw,11px);color:#cabca0;line-height:1.15;overflow-wrap:anywhere}
-#fixer-market .nexo-stat-overlay dd{margin:0;font:700 clamp(12px,1vw,15px)/1.15 ui-monospace,monospace;color:#ffe0a2}
-@media(pointer:coarse){
- #fixer-market .nexo-stat-toggle[aria-expanded=false]::after{content:'Ficha';position:absolute;bottom:3px;right:4px;padding:2px 4px;background:#1a221a;color:#f1dbab;border-radius:2px;font:600 10px system-ui}
-}
 
 /* Review a binding advance in its dossier, without a native popup. */
 #fixer-market .nexo-advance-review{flex:1 1 100%;min-width:0;padding:12px;border:1px solid #93805c;background:#182724;color:#e8dfcb}

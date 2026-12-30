@@ -58,17 +58,14 @@ import {captureCampaignWounds,captureFailedWounds,applyMercenaryMedical,mercenar
 import {applyPreparationCareer} from './preparationCareer.js';
 import {createClinicView} from './clinicView.js';
 
-import {loadMarketBackdrop} from './art.js';
 import {resetLocalProgress} from './localProgressReset.js';
 import {renderSquadServiceStats} from './squadServiceStats.js';
 import {deploymentStockStatus} from './equipmentUnits.js';
 import {renderSquadStock} from './squadStockView.js';
 import {createNexoServices} from './nexoServices.js';
-import {fixerTradeReply,showFixerReaction} from './fixerDialogue.js';
-import {jammerDeploymentPlan,tradeJammers,jammerRecoveryEvidence,lootedJammerRecovery} from './gadgetStock.js';
-import {decideLooseEnd,settleRent,travelTo,travelHome,changeBlade,crewCraft,crewGunsmith,repairShopKnown,buyNexoResale,changeArmor,commitHelixChoice,acceptSideJobAdvance,cancelSideJobAdvance,lostContractRecoveryStatus,recoverLostContract,corruptContractRecoveryStatus,recoverCorruptContract,tradeJammerStock,identifyEquipmentUnit,maintainEquipmentUnit,renameEquipmentUnit,changeMagazines,tagEquipmentUnit,upgradeEquipmentUnit,convertEquipmentCaliber,quoteMercenaryTreatment,treatMercenary,readMercenaryClinicPatients,quoteStoredCompanyHire,signStoredCompanyHire,readCompanyBriefing,readEconomy,buyReconnaissance,beginEconomyRunWithStock,settleEconomyRun,initializeEconomyLicenses,buyEquipmentUnit,buyNexoSpecialEdition,tradeWithBroker,sellEquipmentUnit,sellWeaponUnit,buyStockLots,sellStockLots,crossHome,raidFacts,settleRaid} from './economy.js';
-import {createStockView} from './stockView.js';
-import {createAccessoryMarketView} from './accessoryMarketView.js';
+import {jammerDeploymentPlan,jammerRecoveryEvidence,lootedJammerRecovery} from './gadgetStock.js';
+import {loadMarketBackdrop} from './art.js';
+import {tradeWithNexo,decideLooseEnd,settleRent,travelTo,travelHome,changeBlade,crewCraft,crewGunsmith,repairShopKnown,changeArmor,commitHelixChoice,acceptSideJobAdvance,cancelSideJobAdvance,lostContractRecoveryStatus,recoverLostContract,corruptContractRecoveryStatus,recoverCorruptContract,identifyEquipmentUnit,maintainEquipmentUnit,renameEquipmentUnit,changeMagazines,tagEquipmentUnit,upgradeEquipmentUnit,convertEquipmentCaliber,quoteMercenaryTreatment,treatMercenary,readMercenaryClinicPatients,quoteStoredCompanyHire,signStoredCompanyHire,readCompanyBriefing,readEconomy,buyReconnaissance,beginEconomyRunWithStock,settleEconomyRun,initializeEconomyLicenses,tradeWithBroker,sellWeaponUnit,crossHome,raidFacts,settleRaid} from './economy.js';
 import {readAudioPreferences,writeAudioPreferences,audioChannelEnabled} from './audioPreferences.js';
 import {planMagazines,changeSpares} from './magazines.js';
 import {deploymentRoundNeeds,applyDeploymentRounds,deploymentRoundSummary,unarmedOperatives,carriedRoundsEvidence} from './deploymentRounds.js';
@@ -1177,11 +1174,7 @@ function renderJammerLogistics(wallet){
  const turns=sim.state.mode==='turns',stock=wallet.gadgetStock,selection=jammerSelection();
  el('briefing-jammers').hidden=!turns||!stock.jammers;
  el('jammer-stock-count').textContent=String(stock.jammers);
- el('jammer-vendor-count').textContent=String(stock.vendorJammers);
- el('jammer-market-owned').textContent=String(stock.jammers);
  const allowed=briefing&&sim.canConfigureArmory();
- el('jammer-buy').disabled=!allowed||!tradeJammers(wallet).accepted;
- el('jammer-sell').disabled=!allowed||!tradeJammers(wallet,1,true).accepted;
  const plan=jammerDeploymentPlan(wallet,sim.state.mode,selection);
  el('jammer-selection-status').textContent=plan.ok?plan.quantity+' asignados':'Existencias insuficientes para la selección.';
  sim.state.agents.forEach((a,i)=>{if(briefing)a.jammers=turns&&plan.ok&&plan.allocation[i]?1:0;});
@@ -1544,7 +1537,7 @@ function renderCareerGains(report,settlement){
 }
 function tone(freq=420){if(!effectsOn())return;try{audio??=new (window.AudioContext||window.webkitAudioContext)();audio.resume().catch(()=>{});const o=audio.createOscillator(),g=audio.createGain();o.frequency.setValueAtTime(freq,audio.currentTime);g.gain.setValueAtTime(.05*effectsLevel(),audio.currentTime);g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+.12);o.connect(g);g.connect(effectsOutput(audio));o.start();o.stop(audio.currentTime+.13);}catch{}}
 let dossierIndex=0;
-const armoryOptions={getSim:()=>sim,getIndex:()=>dossierIndex,getWallet:()=>readEconomy(deploymentStorage()),getChoices:()=>captureDeployment(sim),getSavedChoices:()=>readDeployment(deploymentStorage()),buy:id=>buyEquipmentUnit(deploymentStorage(),'weapons',id),buyBack:(id,price)=>buyNexoResale(deploymentStorage(),id,price),buySpecial:run=>buyNexoSpecialEdition(deploymentStorage(),run),sell:(id,expected)=>sellEquipmentUnit(deploymentStorage(),'weapons',id,captureDeployment(sim),expected),onChange:()=>{writeDeployment(deploymentStorage(),sim);renderEconomyBalance();clearPreview();sync();}};
+const armoryOptions={getSim:()=>sim,getIndex:()=>dossierIndex,getWallet:()=>readEconomy(deploymentStorage()),getChoices:()=>captureDeployment(sim),onChange:()=>{writeDeployment(deploymentStorage(),sim);renderEconomyBalance();clearPreview();sync();}};
 const armoryView=createArmoryView(armoryOptions);
 const armorPicker=createArmorPicker({anchor:el('armory-list'),getWallet:armoryOptions.getWallet,getSeat:()=>dossierIndex,getNames:()=>sim.state.agents.map(operativeCallsign),change:(action,id,value)=>changeArmor(deploymentStorage(),action,id,value),onChange:renderEconomyBalance});
 const SPARE_REPLIES={'none-left':'No queda ninguno de ese modelo. Saca el de otra igual en el almacén o compra más.','belt-full':'No le caben más.','no-magazine':'Esa va con balas sueltas.'};
@@ -1558,14 +1551,9 @@ const loadoutBoard=(()=>{
   partPlan:(serial,id)=>mountPlan(sim,wallet(),serial,id),mount:(serial,id)=>done(open()?mountOnWeapon(sim,wallet(),serial,id):sealed),
   spare:(seat,key,delta)=>{const w=wallet();return done(open()?changeSpares(sim,w,carriedSerials(sim,w),seat,key,delta):sealed,{...GIVE_REPLIES,...SPARE_REPLIES});}});
 })();
-const marketView=createArmoryView({...armoryOptions,mode:'market'});
-const stockView=createStockView({getWallet:armoryOptions.getWallet,canTrade:()=>briefing&&sim.canConfigureArmory(),buy:id=>buyStockLots(deploymentStorage(),id),sell:id=>sellStockLots(deploymentStorage(),id),onChange:()=>{renderEconomyBalance();sync();}});
-const accessoryMarketView=createAccessoryMarketView({anchor:el('market-stock'),getWallet:armoryOptions.getWallet,getChoices:armoryOptions.getChoices,getSavedChoices:()=>readDeployment(deploymentStorage()),canTrade:()=>briefing&&sim.canConfigureArmory(),buy:id=>buyEquipmentUnit(deploymentStorage(),'accessories',id),sell:id=>sellEquipmentUnit(deploymentStorage(),'accessories',id,captureDeployment(sim)),onChange:()=>{renderEconomyBalance();sync();}});
 const nexoServices=createNexoServices(el('fixer-market'),{openStory:()=>openStory(),
  getWallet:armoryOptions.getWallet,
  allowed:()=>briefing&&sim.canConfigureArmory()&&el('fixer-market').open,
- identify:(serial,cost)=>identifyEquipmentUnit(deploymentStorage(),serial,cost),
- maintain:(serial,condition)=>maintainEquipmentUnit(deploymentStorage(),serial,condition),
  openMain:kind=>{if(briefing&&!readEconomy(deploymentStorage()).mercenaryFinance?.advance){if(kind==='followup')openCampaignFollowup();else openCampaignStage();}},
  chooseHelix:(run,choice,label)=>{if(!briefing||!el('fixer-market').open||!window.confirm(label+'\n¿Confirmar decisión permanente?'))return {accepted:false};return commitHelixChoice(deploymentStorage(),run,choice);},
  getRecovery:()=>{const storage=deploymentStorage(),lost=lostContractRecoveryStatus(storage);return lost.reason==='save-present'?corruptContractRecoveryStatus(storage):lost;},
@@ -1639,7 +1627,6 @@ function tellNight(night){return pressStory(night,SIDE_JOBS.find(j=>j.id===night
 function vanScene(scene,leaving){if(scene)void playVanScene(scene,{audio,output:audio&&effectsOn()?effectsOutput(audio):null,leaving,still:reducedMotion.matches});}
 el('deploy-squad').onclick=()=>deploySquad();
 for(const id of ['jammer-vega','jammer-echo'])el(id).onchange=()=>{if(briefing){renderEconomyBalance();sync();}};
-for(const [id,selling] of [['jammer-buy',false],['jammer-sell',true]])el(id).onclick=()=>{if(!briefing||!sim.canConfigureArmory()||!el('fixer-market').open)return;const result=tradeJammerStock(deploymentStorage(),1,selling);showFixerReaction(el('fixer-market'),fixerTradeReply(result,selling?'sell':'buy','Inhibidor electrónico'),result);el('jammer-market-status').textContent=result.accepted?'Operación registrada.':({funds:'Fondos insuficientes',stock:'Sin existencias', 'sold-out':'Agotado',storage:'No se pudo guardar'}[result.reason]||'Operación no disponible');renderEconomyBalance();sync();};
 function confirmWithdrawal(){
  if(briefing||sim.state.phase!=='active')return true;
  const casualties=sim.state.agents.filter(a=>a.hp<=0).map(a=>a.name);
@@ -1726,10 +1713,11 @@ el('facility-seed-form').onsubmit=e=>{
 facilityInput.oninput=facilityVersion.onchange=()=>{facilityInput.removeAttribute('aria-invalid');facilityStatus.textContent='';};
 
 for(const i of [0,1])el('briefing-'+i).onclick=()=>openDossier(i,'armory');
-function openMarket(mode='trade'){const market=el('fixer-market');if(briefing&&mode==='trade'&&awayCity()){const here=brokerIn(awayCity());if(here&&!document.querySelector('dialog[open]'))brokerMarket.go(here.id);return;}if(!briefing||market.open||el('operative-dossier').open||el('squad-stock').open)return;clearPreview();loadMarketBackdrop(market);marketView.refresh();stockView.refresh();accessoryMarketView.refresh();renderEconomyBalance();market.showModal();nexoServices.open(mode);brokerMarket.refresh();}
-const brokerMarket=createBrokerMarket({canTravel:()=>briefing&&selectingMission,nexo:el('fixer-market'),getWallet:armoryOptions.getWallet,getChoices:armoryOptions.getChoices,trade:(action,broker,id,expected)=>briefing&&sim.canConfigureArmory()?tradeWithBroker(deploymentStorage(),action,broker,id,expected,captureDeployment(sim)):{accepted:false,reason:'deployed'},onChange:()=>{writeDeployment(deploymentStorage(),sim);renderEconomyBalance();sync();},openNexo:()=>openMarket(),travel:city=>{for(const d of document.querySelectorAll('dialog[open]'))d.close();goPlaces(city);},siteName:id=>selectableScenarios.find(s=>s.id===id)?.name??null,goToSite:id=>{if(id!==scenario.id||!freeOperation)void navigateScenario(id);else if(selectingMission)el('open-briefing').click();}});
+function openMarket(){if(!briefing||document.querySelector('dialog[open]'))return;const city=awayCity(),here=city?brokerIn(city):null;if(city&&!here)return;clearPreview();brokerMarket.go(here?.id??'nexo');}
+function openContracts(){const desk=el('fixer-market');if(!briefing||desk.open||el('operative-dossier').open||el('squad-stock').open)return;clearPreview();loadMarketBackdrop(desk);desk.showModal();nexoServices.open();}
+const brokerMarket=createBrokerMarket({canTravel:()=>briefing&&selectingMission,getSaved:()=>readDeployment(deploymentStorage()),getWallet:armoryOptions.getWallet,getChoices:armoryOptions.getChoices,trade:(action,broker,id,expected)=>briefing&&sim.canConfigureArmory()?(broker==='nexo'?tradeWithNexo(deploymentStorage(),action,id,expected,captureDeployment(sim)):tradeWithBroker(deploymentStorage(),action,broker,id,expected,captureDeployment(sim))):{accepted:false,reason:'deployed'},onChange:()=>{writeDeployment(deploymentStorage(),sim);renderEconomyBalance();sync();},travel:city=>{for(const d of document.querySelectorAll('dialog[open]'))d.close();goPlaces(city);},siteName:id=>selectableScenarios.find(s=>s.id===id)?.name??null,goToSite:id=>{if(id!==scenario.id||!freeOperation)void navigateScenario(id);else if(selectingMission)el('open-briefing').click();}});
 for(const id of ['open-fixer-market','open-fixer-selection'])el(id).onclick=()=>openMarket();
-el('open-contract-board').onclick=()=>openMarket('contracts');
+el('open-contract-board').onclick=()=>openContracts();
  // Optional art never gates access to existing operations or service controls.
  const hideoutArt=el('hideout-art'),hideoutScene=el('hideout-scene');
  let operationsOpener=null;
@@ -1753,12 +1741,12 @@ el('open-contract-board').onclick=()=>openMarket('contracts');
   }
   el('mission-selection').querySelector('.mission-selection-scroll').scrollTop=0;
  };
- el('hub-open-operations').onclick=()=>openMarket('contracts');
+ el('hub-open-operations').onclick=()=>openContracts();
  el('hub-open-comms').onclick=()=>showOperations(true);
  el('hub-return-hideout').onclick=()=>showOperations(false);
  el('hub-travel').onclick=()=>goPlaces();
  openStory=()=>showOperations(true);
- el('hideout-recommendation-action').onclick=()=>openMarket('contracts');
+ el('hideout-recommendation-action').onclick=()=>openContracts();
  const personnel=createPersonnelView(el,()=>({roster:readRoster(deploymentStorage()),career:readCareer(deploymentStorage()),wallet:readEconomy(deploymentStorage())}),{
   quote:id=>briefing&&!personnelResumeBlocked?quoteStoredCompanyHire(deploymentStorage(),id):{ok:false},
   hire:(id,quote)=>briefing&&!personnelResumeBlocked?signStoredCompanyHire(deploymentStorage(),id,quote):{accepted:false},
@@ -1829,7 +1817,7 @@ el('open-contract-board').onclick=()=>openMarket('contracts');
   };
  }
 
-el('hub-signal-action').onclick=()=>openMarket('contracts');
+el('hub-signal-action').onclick=()=>openContracts();
 el('free-operations').open=campaignStage===null&&!followupId&&!sideSelection.requested&&campaignParams.has('scenario');
 // Kitting out happens on the warehouse bench, over the same squad the briefing uses.
 function benchKitOptions(){
@@ -1843,7 +1831,7 @@ function benchKitOptions(){
   photo:index=>portraitCopy(sim.state.agents[index])};
 }
 function refreshMaintenanceStock(){renderSquadStock(el('stock-list'),readEconomy(deploymentStorage()),captureDeployment(sim),{rackStorage:deploymentStorage(),kit:benchKitOptions(),magazine:(action,target,price)=>{if(!briefing||!el('squad-stock').open||!sim.canConfigureArmory())return false;const result=changeMagazines(deploymentStorage(),action,target,price);tone(result.accepted?300:125);refreshMaintenanceStock();renderEconomyBalance();sync();return result.accepted;},sell:(serial,refund)=>{if(!briefing||!el('squad-stock').open||!sim.canConfigureArmory())return;const result=sellWeaponUnit(deploymentStorage(),serial,refund,captureDeployment(sim));if(!result.accepted)window.alert(result.reason==='stale'?'La oferta ha cambiado. Revisa el nuevo precio.':'No se pudo vender el arma. Comprueba que no esté asignada.');refreshMaintenanceStock();renderEconomyBalance();sync();return result.accepted;},savedChoices:readDeployment(deploymentStorage()),convertCaliber:(serial,model)=>{if(!briefing||!el('squad-stock').open)return;const result=convertEquipmentCaliber(deploymentStorage(),serial,model,captureDeployment(sim));if(!result.accepted)window.alert(result.reason==='funds'?'Fondos insuficientes para la conversión.':'No se pudo convertir el arma. Revisa que esté libre y analizada.');refreshMaintenanceStock();renderEconomyBalance();sync();return result.accepted;},upgrade:(serial,id,expectedTraits)=>{if(!briefing||!el('squad-stock').open)return;const result=upgradeEquipmentUnit(deploymentStorage(),serial,id,expectedTraits);if(!result.accepted)window.alert(result.reason==='funds'?'Fondos insuficientes para el trabajo de taller.':'No se pudo hacer el trabajo de taller.');refreshMaintenanceStock();renderEconomyBalance();sync();return result.accepted;},mark:(serial,next,expected)=>{if(!briefing||!el('squad-stock').open)return;const storage=deploymentStorage();const named=next.nickname.trim()===expected.nickname||renameEquipmentUnit(storage,serial,next.nickname,expected.nickname).accepted;const tagged=next.tag===expected.tag||tagEquipmentUnit(storage,serial,next.tag,expected.tag).accepted;if(!named||!tagged)window.alert('No se pudo guardar el alias o la marca. Comprueba el ejemplar y el texto.');refreshMaintenanceStock();renderEconomyBalance();sync();},identify:(serial,cost)=>{if(!briefing||!el('squad-stock').open)return;const result=identifyEquipmentUnit(deploymentStorage(),serial,cost);if(!result.accepted)window.alert('No se pudo identificar el arma. Comprueba los fondos y el estado del equipo.');refreshMaintenanceStock();renderEconomyBalance();sync();return result.accepted;},repairShops:REPAIR_SHOPS.map(s=>s.id).filter(id=>repairShopKnown(readEconomy(deploymentStorage()),id)),maintain:serial=>{if(!briefing||!el('squad-stock').open)return;const storage=deploymentStorage(),model=readEconomy(storage).weaponInstances?.items.find(i=>i.serial===serial)?.model;openRepairDialog({serial,name:'Reparar '+(weaponDefinition(model)?.name??'arma')+' #'+serial,getWallet:()=>readEconomy(storage),gunsmith:()=>crewGunsmith(storage),known:id=>repairShopKnown(readEconomy(storage),id),portrait:id=>['chata','bastian'].includes(id)?(import.meta.env.BASE_URL||'/')+'art/brokers/'+id+'.webp':null,repair:(...args)=>{const result=maintainEquipmentUnit(storage,...args);refreshMaintenanceStock();renderEconomyBalance();sync();return result;}});}});}
-mountLoadingCurtains({'squad-stock':'Almacén','fixer-market':room=>room.dataset.nexoMode==='contracts'?'Mesa de operaciones':'Mercado negro','broker-market':'Mercado negro','operative-dossier':'Escuadra'});
+mountLoadingCurtains({'squad-stock':'Almacén','fixer-market':'Mesa de operaciones','broker-market':'Mercado negro','operative-dossier':'Escuadra'});
 function openStock(){const dialog=el('squad-stock');if(!briefing||dialog.open||el('operative-dossier').open||el('fixer-market').open)return;clearPreview();refreshMaintenanceStock();dialog.showModal();}
 for(const id of ['open-stock-selection','open-stock-briefing'])el(id).onclick=openStock;
 // New game: wipe this squad's progress (keeping audio preferences), mark the
@@ -1898,7 +1886,7 @@ function sync(){
  el('difficulty-options').disabled=!briefing;
  briefingView.refresh(sim,briefing?(selectingMission?'selection':'briefing'):'deployed',career,contractRecord);
  updateDossier();
- if(el('fixer-market').open){marketView.refresh();stockView.refresh();accessoryMarketView.refresh();nexoServices.refresh();}
+ if(el('fixer-market').open)nexoServices.refresh();
  const s=sim.state,agents=sim.selection(),quiet=agents.every(a=>a.crouch),mixed=agents.some(a=>a.crouch)&&!quiet,active=!briefing&&s.phase==='active';
  el('focus-operative').disabled=!active||!agents.some(a=>a.hp>0);
  const turns=s.mode==='turns',turnReady=!turns||s.turn.stage==='player';

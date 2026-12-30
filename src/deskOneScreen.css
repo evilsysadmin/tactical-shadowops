@@ -25,10 +25,6 @@
  #fixer-market[open] .job-folders>.job-pile{grid-template-columns:repeat(2,minmax(0,1fr));gap:13px 18px}
 
  /* Nexo's crates: pages instead of a scroll bar. */
- #fixer-market[open][data-nexo-counter]>#market-stock[open]{position:relative;overflow:hidden!important;scrollbar-gutter:auto!important}
- #fixer-market[open][data-nexo-counter]>#market-stock[open]{padding-block:8px 6px}
- #fixer-market[open] #market-stock-list[data-catalog=grid]>[data-stock-offer]{padding-block:5px;row-gap:2px}
- #market-stock .stock-pages{position:absolute;right:14px;top:8px;z-index:2}
 }
 /* Laptops: the same views, tighter. */
 @media(min-width:1101px) and (min-height:600px) and (max-height:820px){

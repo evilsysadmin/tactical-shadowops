@@ -78,7 +78,7 @@
 #operative-dossier[data-funds=false] .crew-purse{display:none}
 @media(max-width:620px){.crew-purse{margin-right:8px;padding:2px 8px}.crew-purse small{display:none}.crew-purse strong{font-size:1.1rem}}
 /* Desktop: the whole counter in one screen; extra pieces go to the next page. */
-.broker-side{display:flex;align-items:center;justify-content:space-between;min-height:34px}
+.broker-side{display:flex;align-items:center;justify-content:space-between;min-height:44px}
 .broker-pages{display:flex;align-items:center;gap:10px;color:#cbbf9f}.broker-pages[hidden],.broker-row[hidden]{display:none}
 .broker-pages button{width:34px;height:30px;border:1px solid #827253;border-radius:3px;background:#302717;color:#ffe1a0;font-size:1.2rem;line-height:1;cursor:pointer}.broker-pages button:disabled{opacity:.4;cursor:default}
 @media(min-width:1101px) and (min-height:600px){
@@ -102,3 +102,8 @@
 @media(min-width:1101px) and (min-height:600px) and (max-height:800px){
  #broker-market .broker-quirk{display:none}#broker-market .broker-order{padding:12px 12px 8px;font-size:.88rem}#broker-market .broker-tabs{margin:6px 0 8px}
 }
+/* Nexo's other room: a door on his side of the counter. */
+.broker-door{position:relative;display:grid;align-content:end;gap:2px;min-height:86px;padding:10px 14px;border:1px solid #827253;border-radius:3px;text-align:left;color:#ffe9b8;cursor:pointer;background:linear-gradient(0deg,#0b0906e6,#0b090633 70%),var(--door) center 40%/cover}
+.broker-door strong{font:400 1.2rem/1.1 'Depot Stencil',Impact,sans-serif;letter-spacing:.03em}.broker-door small{color:#e4d6b0;text-shadow:0 1px 2px #000}
+.broker-door:is(:hover,:focus-visible){border-color:#f0d48c;filter:brightness(1.2)}
+@media(max-width:720px){.broker-door{grid-column:1/-1;min-height:70px}#broker-market .broker-head{gap:8px}.broker-head h2{font-size:1.05rem}.broker-purse{padding:2px 8px}.broker-purse small{display:none}.broker-purse strong{font-size:1.15rem}}

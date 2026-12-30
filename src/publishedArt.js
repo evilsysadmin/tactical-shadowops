@@ -17,6 +17,8 @@ export const PUBLISHED_ART=Object.freeze({
  "art/brokers/legrec.webp":"43780d5885",
  "art/brokers/lek.webp":"147317f331",
  "art/brokers/maureen.webp":"4e3be8c0e9",
+ "art/brokers/nexo-taller.webp":"c559d497a8",
+ "art/brokers/nexo.webp":"9c1d3b078b",
  "art/brokers/quiroga.webp":"235fa89b24",
  "art/brokers/rosa.webp":"c260d94423",
  "art/brokers/sable.webp":"16075c48ac",

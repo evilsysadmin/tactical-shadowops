@@ -485,13 +485,6 @@ body[data-deployment=selection] .mission-selection-actions #selected-operation{d
 #operative-dossier[data-panel=armory]>.dossier-journal{display:none}
 #operative-dossier[data-panel=armory] .dossier-head canvas,#operative-dossier[data-panel=armory] #dossier-initial{width:44px;height:44px}
 #operative-dossier[data-panel=armory] .dossier-head h2{font-size:18px}
-.fixer-terminal{display:grid;grid-template-columns:58px minmax(0,1fr) auto;align-items:center;gap:12px;padding:14px;border:1px solid #416b68;border-radius:8px;background:linear-gradient(120deg,#1d393d,#17282e);margin:12px 0}
-.fixer-avatar{display:grid;place-items:center;aspect-ratio:1;border:1px solid #76b6a4;background:repeating-linear-gradient(0deg,#172c34 0 3px,#213e45 3px 4px);color:#99dbca;font:700 22px ui-monospace,monospace;border-radius:6px}
-.fixer-terminal small,.fixer-funds small{color:#9bc6be;font-size:10px;letter-spacing:.08em}
-#dossier-armory .fixer-terminal h3{margin:4px 0;font-size:20px;letter-spacing:.04em}
-.fixer-terminal p{margin:3px 0;color:#bdcfcc;font-size:12px}
-.fixer-funds{text-align:right;display:grid;gap:4px;white-space:nowrap}
-.fixer-funds strong{color:#e4c578;font:700 22px ui-monospace,monospace}
 .fixer-toolbar{display:flex;flex-wrap:wrap;align-items:end;gap:10px;padding:10px 0;background:#14232b}
 .fixer-control{display:grid;gap:4px;flex:1;min-width:110px}
 .fixer-control label{font-size:11px;color:#a8c9c4}
@@ -511,17 +504,9 @@ body[data-deployment=selection] .mission-selection-actions #selected-operation{d
 .fixer-item-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
 .fixer-item-actions button{width:100%;min-height:36px;justify-self:stretch;font-size:12px;white-space:normal}
 .fixer-item-actions button[data-trade]:not(:disabled){background:#315e50;border-color:#79c9ae}
-@media(max-width:540px){.fixer-terminal{grid-template-columns:40px minmax(0,1fr)}.fixer-funds{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center}.fixer-funds strong{font-size:18px}#operative-dossier[data-panel=armory]{padding:10px}.fixer-toolbar{gap:6px}}
+@media(max-width:540px){#operative-dossier[data-panel=armory]{padding:10px}.fixer-toolbar{gap:6px}}
 
 /* Compact independent stock disclosure in the fictional NEXO market. */
-.market-stock{margin:8px 0 14px;padding:8px 10px;border:1px solid #416b68;border-radius:6px;background:#17282e}
-.market-stock summary{cursor:pointer;min-height:32px;line-height:32px}
-.market-stock summary small{color:#9bc6be;margin-left:8px}
-#market-stock-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:8px}
-.market-stock-item{display:grid;gap:6px;padding:10px;border:1px solid #416b68;border-radius:5px;background:#14232b}
-.market-stock-item small{color:#a8c9c4}
-.market-stock-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
-.market-stock-actions button{min-height:38px;white-space:normal;font-size:12px}
 #market-stock-status{min-height:1em;font-size:12px;color:#bce0d5}
 
 /* Keep the action palette usable at short desktop heights. The board remains

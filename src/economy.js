@@ -49,6 +49,7 @@ import {normalizeEquipmentUnits} from './equipmentUnits.js';
 import {equipmentUnitTrade,weaponUnitSalePlan} from './equipmentUnitTrade.js';
 import {planCaliberConversion} from './weaponCaliberConversion.js';
 import {normalizeResale,putOnResale,takeFromResale,restoreResaleUnit} from './resaleShelf.js';
+import {nexoOffers,nexoSaleRows} from './nexoShelf.js';
 import {normalizeVendorStock,changeVendorStock,initialNexoStock,vendorAccess,settleNexoSupply} from './vendorStock.js';
 import {normalizeNexoReputation} from './nexoReputation.js';
 import {isStreetWeapon} from './loadout.js';
@@ -711,6 +712,24 @@ export function tradeWithBroker(storage,action,broker,id,expected,liveChoices={}
  const next=sanitizeEconomy({...result.record,weaponDeployment:result.record.weaponInstances?pruneWeaponDeployment(record.weaponDeployment,result.record.weaponInstances):null});
  if(!next.weaponInstances)return {accepted:false,reason:'invalid-ledger',record};
  return writeEconomy(storage,next)?{...result,record:next}:{accepted:false,reason:'storage',record};
+}
+// Nexo's counter: same gestures as any other contact, over his own ledger.
+export function tradeWithNexo(storage,action,id,expected,liveChoices={}){
+ const record=readEconomy(storage),reject=reason=>({accepted:false,reason,record});
+ if(!brokerHere(record,'nexo'))return reject('elsewhere');
+ if(action==='repair')return maintainEquipmentUnit(storage,id,expected);
+ if(action==='analyse')return identifyEquipmentUnit(storage,id,expected);
+ const [kind,key]=String(id).split(/:(.*)/s);
+ if(action==='buy'){
+  const offer=nexoOffers(record).find(o=>o.id===id);
+  if(!offer)return reject('sold-out');if(offer.price!==expected)return reject('stale');
+  return kind==='w'?buyEquipmentUnit(storage,'weapons',key):kind==='a'?buyEquipmentUnit(storage,'accessories',key):kind==='l'?buyStockLots(storage,key):kind==='j'?tradeJammerStock(storage,1):kind==='r'?buyNexoResale(storage,Number(key),expected):buyNexoSpecialEdition(storage,Number(key));
+ }
+ if(action!=='sell')return reject('unknown');
+ if(record.issued>record.settled)return reject('deployed');
+ const row=nexoSaleRows(record,readDeployment(storage),liveChoices).find(r=>r.serial===id);
+ if(!row)return reject('refused');if(row.refund!==expected)return reject('stale');
+ return row.kind==='weapon'?sellWeaponUnit(storage,id,expected,liveChoices):kind==='a'?sellEquipmentUnit(storage,'accessories',key,liveChoices):kind==='l'?sellStockLots(storage,key):tradeJammerStock(storage,1,true);
 }
  // Special offers never consume normal shelf stock. One unique unit, exact
  // quote, one persisted debit; the ordinary model sale cannot dispose of it.

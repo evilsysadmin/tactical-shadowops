@@ -14,7 +14,7 @@ export function openFrameScene({scene,guns,leave,done},doc=document){
  const settle=serial=>{
   const r=leave(serial);if(!r.accepted||serial===null){dialog.close();return;}
   const who=gunOwner(r.gun);title.textContent=r.held?'Ya tienen a quién buscar':'No se lo han tragado';
-  line.textContent=r.held?'«Es de '+who.name+'. Esta y todas las anteriores. Caso cerrado.»':'«Demasiado fácil. Que sigan buscando a los otros.»';
+  line.textContent=r.held?'«Es de '+who.name.replace(/[«»]/g,'')+'. Esta y todas las anteriores. Caso cerrado.»':'«Demasiado fácil. Que sigan buscando a los otros.»';
   const seen=make('p','border-seen',r.held?'Nadie pregunta por vosotros en '+scene.city:'Os buscan más en '+scene.city),go=make('button');go.type='button';go.dataset.frame='done';go.append(make('strong','','Seguir'));go.onclick=()=>dialog.close();
   line.after(seen);choices.replaceChildren(go);dialog.dataset.settled='';go.focus();
  };

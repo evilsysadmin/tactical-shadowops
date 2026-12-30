@@ -1,8 +1,9 @@
+import {buyFromBroker} from './atCounter.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {normalizeMagazines,planMagazines,magazineRounds,changeSpares,planMagazineChange,nexoMagazinePrice,takesMagazines} from '../src/magazines.js';
 import {deploymentRoundNeeds} from '../src/deploymentRounds.js';
-import {brokerOffers,buyFromBroker} from '../src/brokers.js';
+import {brokerOffers} from '../src/brokers.js';
 import {magazineActions} from '../src/squadStockView.js';
 const slot=(weapon,more={})=>({weapon,magazine:7,reserve:7,...more}),none=()=>({weapon:null,magazine:0,reserve:0});
 const squad=(a,b)=>[{name:'Vega',loadout:{slots:{primary:a,secondary:none()}}},{name:'Echo',loadout:{slots:{primary:b,secondary:none()}}}];
@@ -41,7 +42,7 @@ test('buying charges the quoted price for a model you own',()=>{
  assert.equal(planMagazineChange(wallet({}),'buy','glock17',nexoMagazinePrice('glock17')).reason,'unknown');assert.equal(planMagazineChange(wallet({}),'buy','kyonshang',1).reason,'stale');
 });
 test('a broker sells spares for the guns they deal in and you own',()=>{
- const w={...wallet({},[{serial:1,model:'tt33',condition:50},{serial:2,model:'glock17',condition:90}]),mercenary:{clients:{Rook:{completed:1}}}};
+ const w={...wallet({},[{serial:1,model:'tt33',condition:50},{serial:2,model:'glock17',condition:90}]),mercenary:{clients:{Rook:{completed:3}}}};
  const offers=brokerOffers(w,'chata').filter(o=>o.kind==='magazine');assert.deepEqual([...new Set(offers.map(o=>o.model))],['tt33']);
  const deal=buyFromBroker(w,'chata',offers[0].id,offers[0].price);assert.equal(deal.record.magazines.tt33,1);assert.equal(brokerOffers(deal.record,'chata').filter(o=>o.kind==='magazine').length,2);
  assert.ok(offers[0].price<nexoMagazinePrice('tt33'));

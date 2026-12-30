@@ -9,7 +9,7 @@ import {MOST_CUT,exchangeCut} from './currency.js';
 const route=(way,fare,palms,watch)=>Object.freeze({way,fare,palms,watch});
 // Inside Spain nobody looks. Across a border there is always someone to pay.
 const ROUTES=Object.freeze({
- 'Valencia':route('Furgoneta',15,0,0),'Marbella':route('Coche de alquiler',40,0,0),
+ 'Madrid':route('Autobús nocturno',14,0,0),'Valencia':route('Furgoneta',15,0,0),'Marbella':route('Coche de alquiler',40,0,0),
  'Perpiñán':route('Furgoneta',30,15,1),'Marsella':route('Furgoneta',50,15,1),'Basilea':route('Tren nocturno',55,10,1),'Luxemburgo':route('Tren nocturno',65,10,1),
  'Nápoles':route('Ferry',60,20,1),'Belgrado':route('Camión',80,30,2),'Estambul':route('Carguero',75,35,2),
  'Londres':route('Vuelo',80,20,3),'Bangkok':route('Vuelo',160,30,3),

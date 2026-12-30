@@ -45,7 +45,7 @@ test('caught with a marked gun: lawyer, reputation and more heat; the page canno
  let seen=0,free=0;for(let from=3;from<30;from++){
   const {s,run}=trip({from}),before=readEconomy(s),r=crossHome(s,run),after=readEconomy(s);assert.equal(r.accepted,true);assert.equal(crossHome(s,run).accepted,false);
   if(!r.caught){free++;assert.equal(after.balance,before.balance);assert.ok(after.mercenary.traced.length===1,'the mark comes home with the gun');continue;}
-  seen++;assert.equal(r.hot,1);assert.equal(after.balance,before.balance-r.fine);assert.equal(after.mercenary.reputation,before.mercenary.reputation-4);assert.equal(after.mercenary.heat['Perpiñán'],Math.min(100,before.mercenary.heat['Perpiñán']+20));assert.equal(after.equipmentUnits.weapons.ak47,undefined);
+  seen++;assert.ok(r.hot>=1);assert.equal(r.hot,r.seized.filter(g=>g.hot).length);assert.equal(r.seized.filter(g=>g.traced).length,1);assert.equal(after.balance,before.balance-r.fine);assert.equal(after.mercenary.reputation,before.mercenary.reputation-4);assert.equal(after.mercenary.heat['Perpiñán'],Math.min(100,before.mercenary.heat['Perpiñán']+20));assert.equal(after.equipmentUnits.weapons.ak47,undefined);
  }
  assert.ok(free>0);
  assert.ok(seen>0);
@@ -61,7 +61,7 @@ test('a clean night cools a town about twice as fast as merely staying away',()=
 });
 test('heat reads from nought to ten',()=>{assert.deepEqual([0,1,10,11,79,95,100].map(heatLevel),[0,1,1,2,8,10,10]);});
 test('the police only come to a hot home, once a night, and never while away',()=>{
- let hot=0;for(let run=1;run<80;run++){assert.equal(raidDue(readEconomy(wanted(run,79))),false);if(raidDue(readEconomy(wanted(run,100))))hot++;}
+ let hot=0;for(let run=1;run<80;run++){assert.equal(raidDue(readEconomy(wanted(run,70))),false);if(raidDue(readEconomy(wanted(run,100))))hot++;}
  assert.ok(hot>35&&hot<75,String(hot));
  const run=[...Array(80).keys()].slice(1).find(r=>raidDue(readEconomy(wanted(r,100)))),w=readEconomy(wanted(run,100));
  assert.equal(raidDue({...w,away:{city:'Valencia'}}),false);assert.equal(raidDue({...w,issued:run+1}),false);

@@ -3,8 +3,10 @@
 export const FAME_WINDOW=5,BRUTE_AT=3;
 const CONDUCT=new Set(['loud','plain','quiet']);
 export function missionConduct(report){
- if(report?.clean===true)return 'quiet';
  const n=v=>Number.isFinite(v)&&v>0?v:0;
+ // Nobody forgets who shoots people on the floor, however quietly.
+ if(n(report?.finished))return 'loud';
+ if(report?.clean===true)return 'quiet';
  return n(report?.shots)>=8||n(report?.neutralized)-n(report?.takedowns)>=3?'loud':'plain';
 }
 const loud=list=>list.filter(c=>c==='loud').length;
@@ -26,8 +28,8 @@ export function recordConduct(list,report,{redeemed=false}={}){
 export const redemptionDue=settled=>Number.isSafeInteger(settled)&&settled%3===2;
 const LINES=Object.freeze({
  loud:{
-  Rook:['Como sois unos bestias, necesito vuestros servicios. Para esto no me sirve nadie con modales.','Me han contado cómo dejáis los sitios. Perfecto: este quiero que lo dejéis así.','Podría llamar a alguien discreto. Pero hoy no quiero discreción, os quiero a vosotros.'],
-  Mantis:['Vuestra falta de sutileza está documentada. En esta ocasión es un requisito.','El informe os describe como “desproporcionados”. Es justo el perfil que buscamos.']
+  Rook:['Como sois unos bestias, necesito vuestros servicios. Para esto no me sirve nadie con modales.','Me han contado cómo dejáis los sitios. Perfecto: este quiero que lo dejéis así.','Podría llamar a alguien discreto. Pero hoy no quiero discreción, os quiero a vosotros.','De otros me cuentan cómo entraron. De vosotros me cuentan cómo quedó.'],
+  Mantis:['Vuestra falta de sutileza está documentada. En esta ocasión es un requisito.','El informe os describe como “desproporcionados”. Es justo el perfil que buscamos.','Hemos leído las quejas sobre vosotros. Son excelentes referencias.']
  },
  gentle:{
   Rook:['Sois unos bestias. Pero esto pide finura y no tengo a nadie más, por desgracia. ¿Sabréis comportaros? Aquí no quiero ruido.'],

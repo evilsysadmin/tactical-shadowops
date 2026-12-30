@@ -1,21 +1,22 @@
+import {buyFromBroker,sellToBroker,promiseToBroker,tradeWithBroker} from './atCounter.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {settleTies} from '../src/brokerTies.js';
 import {STREET_IDENTIFICATION_COST} from '../src/equipmentIdentification.js';
-import {brokerWord,BROKERS as ALL,brokerOrder,brokerKnown,brokerOffers,brokerSaleRows,buyFromBroker,sellToBroker,newBrokers,promiseToBroker} from '../src/brokers.js';
-import {identifyEquipmentUnit,sanitizeEconomy,readEconomy,tradeWithBroker,ECONOMY_KEY} from '../src/economy.js';
+import {brokerWord,BROKERS as ALL,brokerOrder,brokerKnown,brokerOffers,brokerSaleRows,newBrokers} from '../src/brokers.js';
+import {identifyEquipmentUnit,sanitizeEconomy,readEconomy,ECONOMY_KEY} from '../src/economy.js';
 import {weaponUnitSalePlan,equipmentUnitTradePlan} from '../src/equipmentUnitTrade.js';
 import {maintenanceQuote,REPAIR_SHOPS} from '../src/equipmentMaintenance.js';
 import {NEXO_WEAPON_CATALOG} from '../src/armoryEconomy.js';
 // The four counters at home; the ones abroad are covered in travel.test.js.
-const BROKERS=ALL.filter(b=>!b.local);
+const BROKERS=ALL.filter(b=>!b.local&&!b.desk);
 const JOBS=[['rook-warehouse','Rook'],['iris-consulate','Iris'],['iris-villa-letters','Iris'],['cipher-bank-intel','Cipher'],['cipher-mall-courier','Cipher'],['mantis-war-town','Mantis'],['mantis-war-fort','Mantis']];
 const wallet=(settled=8,extra={})=>{const clients={},closed={};JOBS.forEach(([id,c],i)=>{const n=clients[c]?.attempts??0;clients[c]={attempts:n+1,completed:n+1,recent:[{id,run:i+1,success:true,paid:1},...(clients[c]?.recent??[])]};closed[id]={id,run:i+1,success:true,paid:1};});return sanitizeEconomy({version:1,balance:20000,issued:settled,settled,ownedWeapons:['kyonshang','sidearm'],mercenary:{reputation:60,clients,closed},...extra});};
 const memory=record=>{const m=new Map([[ECONOMY_KEY,JSON.stringify({version:1,starterWalletRepaired:true,...record})]]);return {getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v),removeItem:k=>m.delete(k)};};
 test('contacts are introductions: nobody at first, then the scrap dealer first and the good ones later',()=>{
  const fresh=sanitizeEconomy(null);assert.ok(BROKERS.every(b=>!brokerKnown(fresh,b.id)&&!brokerOffers(fresh,b.id).length));
- const w=wallet();assert.ok(BROKERS.every(b=>brokerKnown(w,b.id)));assert.equal(newBrokers(fresh,w).filter(b=>!b.local).length,4);
- const early={mercenary:{clients:{Rook:{attempts:1,completed:1},Iris:{attempts:1,completed:1}}}};assert.deepEqual(BROKERS.filter(b=>b.known(early)).map(b=>b.id),['chata']);
+ const w=wallet();assert.ok(BROKERS.every(b=>brokerKnown(w,b.id)));assert.equal(newBrokers(fresh,w).filter(b=>!b.local&&!b.desk).length,4);
+ const early={nexoReputation:{version:1,wins:3},mercenary:{clients:{Rook:{attempts:1,completed:1},Iris:{attempts:1,completed:1}}}};assert.deepEqual(BROKERS.filter(b=>b.known({...early,nexoReputation:{version:1,wins:2}})),[]);assert.deepEqual(BROKERS.filter(b=>b.known(early)).map(b=>b.id),['chata']);
  assert.equal(buyFromBroker(fresh,'chata','chata:w0:0',1).reason,'unknown-broker');
 });
 test('each shelf follows its speciality, stays put on reopening and changes with the next operation',()=>{

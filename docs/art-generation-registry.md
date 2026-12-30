@@ -220,6 +220,7 @@ Record the authored artistic brief **before** requesting generation. Record the 
 - Assets: `public/art/enemies/<look>_{motion,idle_8,figure,down}.webp`.
 - Tool: SDXL base 1.0 on a local ComfyUI with the shared rig and depth ControlNet (`scripts/crew-rig`); figures text to image, seed 31; fallen drawings image to image, denoise 0.6, seed 7.
 - Local edits: only the front person of plates with several is kept; backdrops removed locally. Emblems are invented and copy no real badge.
+- `public/art/brokers/quiroga.webp`: SDXL base 1.0 text to image, seed 42, 32 steps, CFG 6.5, cropped and resized to 384 px. Fictional person.
 - `public/art/brokers/{maureen,lek}.webp`, `public/art/motel/{london,bangkok}-v1.webp`, `public/art/cities/{london,bangkok}-v1.webp`: SDXL base 1.0 text to image, seed 42 (brokers, London room) or 11 (the rest), 32 steps, CFG 6.5, same crops as the earlier towns. Fictional people.
 
 ## 2026-12-29 — The van
@@ -240,3 +241,6 @@ Record the authored artistic brief **before** requesting generation. Record the 
 - Source: local ComfyUI, SDXL base 1.0, 832×1024, 32 steps, dpmpp_2m karras, cfg 6.5, seeds 11, 42, 11 and 11.
 - Prompt: "police composite sketch, amateur pencil drawing on plain white paper, fictional …, head and shoulders, front view, flat expression, rough graphite shading, slightly wrong proportions".
 - Invented faces. They look like neither operative on purpose: witnesses remember badly.
+- `public/art/cities/madrid-v1.webp`, `public/art/motel/madrid-v1.webp`: SDXL base 1.0 text to image, seeds 77 and 42, 32 steps, CFG 6.5, same crops as the earlier towns.
+- `public/art/brokers/nexo.webp`, `public/art/brokers/nexo-taller.webp`: cropped and resized locally from the existing market background and Nexo workshop pictures above. Nothing newly generated.
+- `public/art/gear/pasaporte.webp`: SDXL base 1.0 text to image, seed 42, 32 steps, CFG 6.5. The generated emblem was removed locally and replaced by an invented compass drawn by hand in code. It copies no real passport.

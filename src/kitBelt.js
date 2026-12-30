@@ -24,7 +24,7 @@ export function kitBelts(agents,wallet,assignments,names){
 const node=(tag,cls='',text='')=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!=='')n.textContent=text;return n;};
 export function weaponPicture(weapon){
  const {unit}=weapon,sprite=node('span','kit-weapon depot-rack-sprite');sprite.setAttribute('aria-hidden','true');
- mountRackDisplayArt(sprite,rackVisualIdentity(unit.model),ownedAppearanceSeed(unit),unit.serviceRecord?.uses??0);return sprite;
+ mountRackDisplayArt(sprite,rackVisualIdentity(unit.model),ownedAppearanceSeed(unit),unit.serviceRecord?.uses??0,unit.condition);return sprite;
 }
 const picture=src=>{const image=node('img');image.alt='';image.src=src;image.decoding='async';image.onerror=()=>image.remove();return image;};
 const supplyPicture=id=>assetUrl((import.meta.env?.BASE_URL||'/')+'art/gear/'+id+'.webp');

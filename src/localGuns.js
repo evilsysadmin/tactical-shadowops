@@ -9,7 +9,7 @@ export const REGIONS=Object.freeze({
  balcanes:region(['zastava-70','tt33'],['zastava-70','cz82','zastava-70']),
  'cono-sur':region(['taurus-82','bersa-380','ballester'],['bersa-380','taurus-82','ballester'])
 });
-const CITY=Object.freeze({'Barcelona':'iberia','Valencia':'iberia','Marbella':'iberia','Perpiñán':'francia','Marsella':'francia','Nápoles':'italia','Belgrado':'balcanes','Buenos Aires':'cono-sur','Asunción':'cono-sur'});
+const CITY=Object.freeze({'Barcelona':'iberia','Madrid':'iberia','Valencia':'iberia','Marbella':'iberia','Perpiñán':'francia','Marsella':'francia','Nápoles':'italia','Belgrado':'balcanes','Buenos Aires':'cono-sur','Asunción':'cono-sur'});
 const TAIL=/@([a-z-]+)$/;
 export const withRegion=(tier,site)=>{const name=site&&Object.hasOwn(CITY,site.city)?CITY[site.city]:null;return name?tier+'@'+name:tier;};
 export const regionOf=tier=>{const name=TAIL.exec(tier??'')?.[1];return name&&Object.hasOwn(REGIONS,name)?name:null;};

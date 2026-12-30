@@ -62,21 +62,6 @@ export function fixerServiceGreeting(wallet,mode,rows){
  return inspecting?'«Déjalo sobre la mesa. Primero, averigüemos qué es. Las suposiciones salen caras.»':'«Vamos a revisar ese material. Sale más barato que descubrir una avería en mitad de un encargo.»';
 }
 
-// Local to the open market. A completed interaction owns the visible line
-// until the player changes destination or closes the market.
-const reactions=new WeakMap();
-export function currentFixerReaction(dialog){return dialog?reactions.get(dialog)??null:null;}
-export function clearFixerReaction(dialog){
- if(!dialog)return;
- reactions.delete(dialog);delete dialog.dataset.nexoReaction;
-}
-export function showFixerReaction(dialog,line,result){
- if(!dialog?.open||typeof line!=='string'||!line)return;
- const tone=result?.accepted===true?'confirmed':'refused';
- reactions.set(dialog,line);dialog.dataset.nexoReaction=tone;
- const copy=dialog.querySelector('.fixer-terminal p:not([hidden])');
- if(copy&&copy.textContent!==line)copy.textContent=line;
-}
 export function fixerWorkshopReply(result,mode){
  if(result?.accepted===true){
   if(mode==='identify')return '«Análisis terminado. Ahora sabes lo que tienes entre manos.»';

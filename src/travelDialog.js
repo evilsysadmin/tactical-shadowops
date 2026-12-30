@@ -8,6 +8,8 @@ import {rackCatalogueFacts,rackInspectionFacts} from './squadStockView.js';
 import {MAX_CRATE,knownCarriers,parcelQuote} from './courier.js';
 import {destinations} from './destinations.js';
 import {HOME_CITY} from './brokers.js';
+import {papersButton} from './papersButton.js';
+import {papersWorn} from './passports.js';
 import {heatMark} from './heatMark.js';
 import {WANTED_AT} from './heat.js';
 import {weaponDefinition} from './loadout.js';
@@ -17,7 +19,7 @@ import './travel.css';
 const PASS=Object.freeze({open:['Por la aduana','A la vista, y que haya suerte'],bribe:['Untar en la aduana','Más hierro, más caro'],hidden:['Paso oculto','De noche y por el monte. El guía cobra fijo']});
 const PER_PAGE=6,REPLIES=Object.freeze({funds:'No os llega para el billete.',stale:'El equipaje ha cambiado.',deployed:'Hay una operación en curso.',homeward:'Antes hay que cruzar la frontera.'});
 // The departures board of a night station: pick a town, pack, go.
-export function openTravel(record,{city=null,carried=[],craft=50,meet,go,done=()=>{}},doc=document){
+export function openTravel(record,{city=null,carried=[],craft=50,meet,go,papers=null,done=()=>{}},doc=document){
  const make=(tag,cls,text)=>{const n=doc.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
  const from=awayFrom(record),owned=record.weaponInstances?.items??[],serials=new Set(from?owned.map(g=>g.serial):carried.filter(s=>owned.some(g=>g.serial===s)).slice(0,MAX_BAGS)),crate=new Set(),carriers=knownCarriers(record),places=from?[]:destinations(record),shown=from?[HOME_CITY]:places.map(d=>d.city);
  let carrier=carriers[0].id,packing='bag';
@@ -54,9 +56,9 @@ export function openTravel(record,{city=null,carried=[],craft=50,meet,go,done=()
   const damage=make('span','travel-damage','Daño');damage.append(hit);tag.append(make('strong','',gun.nickname||weaponDefinition(gun.model).name),damage,list);view.append(tag);
  }
  function paintCustoms(){
-  const ways=passes(),heat=record.mercenary?.heat?.[to]??0;if(!ways.includes(pass))pass='bribe';customs.hidden=!ways.length;
-  customs.replaceChildren(...ways.map(id=>{
-   const b=make('button','travel-pass'),cost=travelQuote(to,bagged(),craft,id).hiding,chance=tripChance(to,bagged(),{heat,craft,pass:id});b.type='button';b.dataset.pass=id;b.setAttribute('aria-pressed',String(id===pass));b.title=PASS[id][1];
+  const ways=passes(),heat=record.mercenary?.heat?.[to]??0;if(!ways.includes(pass))pass='bribe';const abroad=!!to&&travelQuote(from??to).watch>0,who=papers&&abroad?papersButton(record,id=>{const r=papers(id);if(r.accepted)record=r.record;sum.dataset.trouble='';paint();customs.querySelector('.papers-button')?.focus();},doc):null;customs.hidden=!ways.length&&!who;
+  customs.replaceChildren(...(who?[who]:[]),...ways.map(id=>{
+   const b=make('button','travel-pass'),cost=travelQuote(to,bagged(),craft,id).hiding,chance=tripChance(to,bagged(),{heat,craft,pass:id,cover:papersWorn(record)});b.type='button';b.dataset.pass=id;b.setAttribute('aria-pressed',String(id===pass));b.title=PASS[id][1];
    const risk=make('em','',chance+' %');risk.dataset.level=chance>=30?'high':chance>=12?'some':'low';risk.setAttribute('aria-label','Riesgo de que os paren: '+chance+' %');
    b.append(make('strong','',PASS[id][0]),make('span','',cost?cost+' €':'Gratis'),risk);b.onclick=()=>{pass=id;sum.dataset.trouble='';paint();customs.querySelector('[data-pass='+id+']')?.focus();};return b;
   }));
@@ -64,7 +66,7 @@ export function openTravel(record,{city=null,carried=[],craft=50,meet,go,done=()
  function paintBags(){
   bags.replaceChildren(...order.slice(page*PER_PAGE,(page+1)*PER_PAGE).map(g=>{
    const b=make('button','travel-gun'),art=make('span','depot-rack-sprite'),identity=rackVisualIdentity(g.model),on=(packing==='bag'?serials:crate).has(g.serial),other=(packing==='bag'?crate:serials).has(g.serial);b.type='button';b.dataset.serial=String(g.serial);b.setAttribute('aria-pressed',String(on));b.dataset.in=serials.has(g.serial)?'bag':crate.has(g.serial)?'crate':'';b.disabled=from?packing==='bag'?on:!on&&crate.size>=MAX_CRATE:!on&&(packing==='bag'?serials.size>=MAX_BAGS:crate.size>=MAX_CRATE);
-   art.dataset.family=identity.family;art.dataset.artState='family-fallback';art.setAttribute('aria-hidden','true');mountRackDisplayArt(art,identity,null,0);
+   art.dataset.family=identity.family;art.dataset.artState='family-fallback';art.setAttribute('aria-hidden','true');mountRackDisplayArt(art,identity,null,0,g.condition,g.serial);
    b.onpointerenter=b.onfocus=()=>tagGun(g);b.onpointerleave=b.onblur=()=>tagGun();b.append(art,make('strong','',g.nickname||weaponDefinition(g.model).name));b.onclick=()=>{const mine=packing==='bag'?serials:crate,rest=packing==='bag'?crate:serials;if(on){mine.delete(g.serial);if(from)rest.add(g.serial);}else{mine.add(g.serial);if(other)rest.delete(g.serial);}sum.dataset.trouble='';paint();bags.querySelector('[data-serial="'+g.serial+'"]')?.focus();};return b;
   }));
   where.replaceChildren(...[['bag',from?'A mano':'Equipaje',serials.size,MAX_BAGS],['crate','Por transportista',crate.size,MAX_CRATE]].map(([id,text,n,most])=>{const b=make('button','',text);b.type='button';b.dataset.pack=id;b.setAttribute('aria-pressed',String(packing===id));b.append(make('b','',from&&id==='bag'?String(n):n+'/'+most));b.onclick=()=>{packing=id;paint();where.querySelector('[data-pack='+id+']')?.focus();};return b;}));
@@ -94,6 +96,6 @@ export function openedCrate(parcel,done=()=>{},doc=document){
  const make=(tag,cls,text)=>{const n=doc.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
  const dialog=make('dialog','border-scene'),copy=make('div','border-copy'),ok=make('button','travel-go','Mala suerte'),title=make('h2','','La caja no ha llegado');dialog.id='opened-crate';title.id='opened-crate-title';dialog.setAttribute('aria-labelledby',title.id);
  dialog.style.setProperty('--border-scene','url("'+assetUrl('/art/border/hall-v1.webp')+'")');ok.type='button';ok.onclick=()=>dialog.close();
- const guns=make('ul','opened-guns');guns.append(...parcel.lost.map(g=>{const li=make('li'),art=make('span','depot-rack-sprite'),identity=rackVisualIdentity(g.model);art.dataset.family=identity.family;art.dataset.artState='family-fallback';art.setAttribute('aria-hidden','true');mountRackDisplayArt(art,identity,null,0);li.append(art,make('strong','',g.nickname||weaponDefinition(g.model).name));return li;}));
+ const guns=make('ul','opened-guns');guns.append(...parcel.lost.map(g=>{const li=make('li'),art=make('span','depot-rack-sprite'),identity=rackVisualIdentity(g.model);art.dataset.family=identity.family;art.dataset.artState='family-fallback';art.setAttribute('aria-hidden','true');mountRackDisplayArt(art,identity,null,0,g.condition,g.serial);li.append(art,make('strong','',g.nickname||weaponDefinition(g.model).name));return li;}));
  copy.append(title,make('p','',parcel.carrier+': alguien la abrió por el camino.'+(parcel.heat?' Una de ellas ya la buscaban.':'')),guns,ok);dialog.append(copy);dialog.addEventListener('close',()=>{dialog.remove();done();});doc.body.append(dialog);dialog.showModal();ok.focus();return dialog;
 }

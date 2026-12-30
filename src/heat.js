@@ -1,3 +1,5 @@
+import {coverFactor,heatUnder} from './passports.js';
+import {deadIn} from './casualties.js';
 import {concealmentOf,hidden} from './concealment.js';
 import {jobRoute} from './jobExpenses.js';
 import {HOME,jobSite} from './worldMap.js';
@@ -12,7 +14,7 @@ export function normalizeHeat(raw){
  if(!raw||typeof raw!=='object'||Array.isArray(raw))return {};
  return Object.fromEntries(Object.entries(raw).filter(([city,v])=>CITY.test(city)&&Number.isSafeInteger(v)&&v>0&&v<=HEAT_MOST).slice(0,24));
 }
-export const heatIn=(state,job)=>{const city=jobRoute(job)?.city;return city?normalizeHeat(state?.heat)[city]??0:0;};
+export const heatIn=(state,job)=>{const city=jobSite(job)?.city;return city?normalizeHeat(state?.heat)[city]??0:0;};
 // What is read off it: nought to ten, like everything people say out loud.
 export const heatLevel=v=>Math.min(10,Math.ceil(n(v)/10));
 export const heatWords=level=>level>=9?'Van a por vosotros':level>=7?'Os pisan los talones':level>=5?'Preguntan por vosotros':level>=3?'Se habla de vosotros':'';
@@ -20,11 +22,15 @@ export const heatWords=level=>level>=9?'Van a por vosotros':level>=7?'Os pisan l
 export function heatGain(job,report){
  const full=loudness(job,report),abroad=jobRoute(job)?.watch>0;return abroad?full:Math.round(full*(job?.odd?ODD_SHARE:HOME_SHARE));
 }
+// The wounded are a bad night; the dead are an investigation, however quiet.
+export const PER_WOUNDED=3,PER_DEAD=15;
 function loudness(job,report){
- if(!jobSite(job)||report?.combatZone===true||report?.siege===true||report?.clean===true)return 0;
+ if(!jobSite(job)||report?.combatZone===true||report?.siege===true)return 0;
+ const dead=deadIn(report),killed=Math.min(60,(dead??0)*PER_DEAD);if(report?.clean===true)return killed;
  // Shots traded with the police are not forgotten.
  if(report?.police==='arrived')return HEAT_MOST;
- return Math.min(80,(report?.police==='called'?16:0)+(report?.compromised===true?8:0)+Math.min(24,Math.round(n(report?.shots)*2))+(report?.alarm===true?18:0)+Math.min(24,Math.max(0,n(report?.neutralized)-n(report?.takedowns))*6)+Math.min(12,n(report?.bodiesFound)*4));
+ const down=Math.max(0,n(report?.neutralized)-n(report?.takedowns)),people=dead===null?Math.min(24,down*6):Math.min(18,Math.max(0,down-dead)*PER_WOUNDED)+killed;
+ return Math.min(dead?95:80,(report?.police==='called'?16:0)+(report?.compromised===true?8:0)+Math.min(24,Math.round(n(report?.shots)*2))+(report?.alarm===true?18:0)+people+Math.min(12,n(report?.bodiesFound)*4));
 }
 // A night nobody noticed is the best way to be forgotten.
 export function settleHeat(raw,job,report){
@@ -35,6 +41,8 @@ export function settleHeat(raw,job,report){
 }
 const serials=list=>Array.isArray(list)?[...new Set(list.filter(s=>Number.isSafeInteger(s)&&s>0))].slice(0,TRACED_MOST):[];
 export const normalizeTraced=serials;
+// Numbers the crooked policeman has already looked up.
+export const normalizeChecked=serials;
 export function normalizeHomeward(raw,issued,settled){
  if(!raw||issued!==settled||raw.run!==settled||typeof raw.city!=='string'||!CITY.test(raw.city)||!Number.isSafeInteger(raw.heat)||raw.heat<WANTED_AT||raw.heat>HEAT_MOST||!Number.isSafeInteger(raw.watch)||raw.watch<1||raw.watch>3)return null;
  const guns=serials(raw.serials);return guns.length?{run:raw.run,city:raw.city,heat:raw.heat,watch:raw.watch,serials:guns}:null;
@@ -46,19 +54,19 @@ export function homewardAfter(job,state,run,{carried=[],fired=[]}={}){
  return {...(traced.length?{traced}:{}),...(home?{homeward:home}:{})};
 }
 // The odds of being searched on the way home. Empty hands have nothing to fear.
-export function crossingRisk(home,models,craft=50){
- return home&&models.length?clamp(Math.round((home.watch*5+home.heat*.55+models.reduce((sum,id)=>sum+(100-concealmentOf(id))/10,0)*1.2)*hidden(craft)),5,90):0;
+export function crossingRisk(home,models,craft=50,cover=null){
+ return home&&models.length?clamp(Math.round((home.watch*5+heatUnder(cover,home.heat)*.55+models.reduce((sum,id)=>sum+(100-concealmentOf(id))/10,0)*1.2)*hidden(craft)*coverFactor(cover)),5,90):0;
 }
 function draw(home){let h=2166136261;for(const ch of 'home|'+home.city+'|'+home.run)h=Math.imul(h^ch.charCodeAt(0),16777619);h=Math.imul(h^(h>>>15),0x5bd1e995);return ((h^(h>>>13))>>>0)%100;}
 export const LAWYER=90,CLEAN_FINE=20,TRACED_HEAT=20,TRACED_REPUTATION=4;
 // The same luck whatever is thrown away, so letting go of iron never hurts.
-export function crossing(home,guns,craft=50){
- const risk=crossingRisk(home,guns.map(g=>g.model),craft),caught=risk>0&&draw(home)<risk,hot=caught?guns.filter(g=>g.traced).length:0;
+export function crossing(home,guns,craft=50,cover=null){
+ const risk=crossingRisk(home,guns.map(g=>g.model),craft,cover),caught=risk>0&&draw(home)<risk,hot=caught?guns.filter(g=>g.hot??g.traced).length:0;
  return {risk,caught,hot,fine:caught?CLEAN_FINE*home.watch+hot*LAWYER:0};
 }
 // Knocking at home. The night decides, once, so opening the page again changes nothing.
-export const RAID_AT=80,RAID_TAKES=3;
-export const raidChance=heat=>heat>=RAID_AT?Math.min(80,30+Math.round((heat-RAID_AT)*2)):0;
+export const RAID_AT=71,RAID_TAKES=3;
+export const raidChance=heat=>heat>=RAID_AT?Math.min(80,20+Math.round((heat-RAID_AT)*2)):0;
 export function raidDue(record){
  const state=record?.mercenary,run=record?.settled;if(!state||record.away||state.active||state.homeward||!(run>0)||record.issued!==run||state.raided===run)return false;
  const heat=normalizeHeat(state.heat)[HOME.city]??0;return draw({city:'redada',run})<raidChance(heat);
@@ -67,3 +75,11 @@ export const raidPrice=heat=>Math.round((80+heat*1.6)/10)*10;
 export const RAID_PAID=45,RAID_FLED=40;
 // What stays on the rack is what they carry off: never what is being worn.
 export const raidLeaves=(record,worn)=>(record?.weaponInstances?.items??[]).filter(i=>!worn.has(i.serial)).sort((a,b)=>b.condition-a.condition||a.serial-b.serial).slice(0,RAID_TAKES);
+// What the crooked policeman charges, and what his copy of the file says.
+// Once they are coming for the crew he does not pick up the phone.
+export const HUSH_AT=81,copAnswers=record=>(normalizeHeat(record?.mercenary?.heat)[HOME.city]??0)<HUSH_AT;
+export const CHECK_PRICE=35,TIP_PRICE=60;
+export function policeFile(record){
+ const heat=normalizeHeat(record?.mercenary?.heat)[HOME.city]??0,traced=new Set(record?.mercenary?.traced??[]);
+ return {heat,level:heatLevel(heat),raid:raidChance(heat),quiet:Math.ceil(heat/CLEAN_COOLS),cases:(record?.weaponInstances?.items??[]).filter(g=>traced.has(g.serial)).map(g=>({serial:g.serial,model:g.model,...(g.nickname?{nickname:g.nickname}:{})}))};
+}

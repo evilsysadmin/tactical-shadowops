@@ -1,5 +1,4 @@
 /* The contracts desk: kraft folders on wood, the open one on top. */
-#fixer-market[data-nexo-mode=contracts] .nexo-scene-heading{display:none;}
 #fixer-market[data-nexo-mode=contracts] .nexo-service-list:has(.job-folders){
  box-sizing:border-box;min-width:0;display:grid;grid-template-columns:minmax(0,1fr);gap:14px;align-content:start;padding:14px;border:1px solid #2b1c10;border-radius:3px;
  background:radial-gradient(ellipse at 60% 0,#ffcf8a2e,#0000 62%),repeating-linear-gradient(1deg,#0000 0 5px,#0000001f 5px 6px,#0000 6px 13px,#ffdca00a 13px 14px),linear-gradient(180deg,#5a3b22,#3a2413 70%,#2b1a0e);
@@ -130,9 +129,9 @@ body[data-deployment=selection] #mission-selection #hub-operations-panel .hub-ex
 body[data-deployment=selection] #mission-selection #hub-operations-panel .hub-expeditions>:is(#story-dossier,#hub-contracts){grid-column:1!important;grid-row:auto!important;}
 #hub-operations-panel #hub-contracts{padding-block:0!important;border:0;background:none;}
 #open-contract-board{justify-self:start;}
-#fixer-market#fixer-market .nexo-service-nav{grid-template-columns:repeat(3,minmax(0,1fr));}
-@media(min-width:1000px){#fixer-market#fixer-market .nexo-service-nav[data-nexo-station-art=ready]{grid-template-columns:repeat(2,minmax(0,1fr));}#fixer-market .nexo-service-nav[data-nexo-station-art=ready] [data-nexo-service=maintain]{grid-column:1/-1;}}
 #fixer-market .nexo-offer-fee>em{font-style:normal;color:#d8cba6;font-size:.95rem;white-space:nowrap;}
 #fixer-market .nexo-offer-rate{color:#d8cba6;font-size:.84rem;}#fixer-market .nexo-offer-rate[data-rate=ghost]{color:#9fd8c8;}#fixer-market .nexo-offer-rate[data-rate=loud]{color:#e59a82;}#fixer-market .nexo-offer-rate s{opacity:.7;}
+/* A file with no pin of its own (the plot) lies under the map: leave it room. */
+@media(min-width:1000px){#fixer-market[open][data-nexo-mode=contracts] .nexo-service-list:has(.job-folders .job-pile>.job-folder:is([data-kind=main],[data-kind=intelligence])){grid-template-columns:min(69%,(100dvh - 212px)*1.7972) minmax(0,1fr)!important;}}
 /* With closed cases on the desk the map gives up a strip, so the box is seen whole. */
 @media(min-width:1000px){#fixer-market[open][data-nexo-mode=contracts] .nexo-service-list:has(.job-folders .job-archive){grid-template-columns:min(69%,(100dvh - 232px)*1.7972) minmax(0,1fr)!important;}}

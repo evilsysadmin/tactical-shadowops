@@ -1,3 +1,4 @@
+import {slotCondition} from './weaponConditionEffects.js';
 import {operativeCallsign} from './campaignIdentity.js';
 import {weaponDefinition} from './loadout.js';
 import {rackVisualIdentity,mountRackDisplayArt} from './rackWeaponArt.js';
@@ -18,7 +19,7 @@ export function renderSheetCrew(host,agents,{portrait=()=>null,open}){
   if(rounds!==null)words.append(make(doc,'span','sheet-rounds'+(rounds?'':' dry'),rounds?rounds+' balas':'Sin balas'));
   if(hurt)words.append(make(doc,'span','sheet-hurt','Con heridas'));
   b.append(photo,words);
-  if(rounds!==null){const id=rackVisualIdentity(a.loadout.slots.primary.weapon);art.dataset.family=id.family;art.dataset.artState='family-fallback';art.setAttribute('aria-hidden','true');mountRackDisplayArt(art,id,null,0);b.append(art);}
+  if(rounds!==null){const id=rackVisualIdentity(a.loadout.slots.primary.weapon);art.dataset.family=id.family;art.dataset.artState='family-fallback';art.setAttribute('aria-hidden','true');mountRackDisplayArt(art,id,null,0,slotCondition(a.loadout.slots.primary),a.loadout.slots.primary.serial);b.append(art);}
   b.onclick=()=>open(i);return b;
  }));
 }

@@ -138,7 +138,7 @@ export function makeLevel(level,makeSim,{mode='realtime',rescue=null,contractReq
  const police=mode==='turns'&&!rescue?policeResponse(level.id):null;
  const sim=makeSim(level.grid,{mode,civilians,police,rescue,encounterTier,encounterSeed,rescueOnly:!!rescue,eliminateAll:level.combatZone===true&&mode==='turns'&&!rescue,raid:mode==='turns'&&!rescue?level.raid??null:null,siege:mode==='turns'&&!rescue?level.siege??null:null,vents:level.vents,builtins:level.builtins,furniture:level.furniture,security:level.security,objectiveTile:level.objective,exitTile:level.exit,patrols:(isOddCrew(encounterTier)?level.patrols.slice(0,ODD_CREW):level.patrols).map(l=>l.map(p=>[...p]))});
  sim.scenario=level.id;sim.level=level;
- if(rescue)sim.state.message='Localiza al informante, escóltalo y extrae a los tres con vida.';
+ if(rescue)sim.state.message='Localiza al '+rescue.name.toLowerCase()+', escóltalo y extrae a los tres con vida.';
  else if(sim.state.eliminateAll)sim.state.message='Zona de combate: acabad con los '+sim.state.guards.length+' rivales y volved al punto de recogida.';
  else if(sim.state.siege)sim.state.message='Llegad al equipo de '+level.objectiveRoom+' y aguantad '+level.siege.rounds+' turnos mientras transmite.';
  else if(level.requiresIntel)sim.state.message='Recupera el expediente y la inteligencia requerida; después extrae a ambos agentes.';

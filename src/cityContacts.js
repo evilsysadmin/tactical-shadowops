@@ -4,6 +4,7 @@ import {weaponReferenceValue} from './armoryEconomy.js';
 // A first job well done there is what opens the door.
 const who=(name,line)=>Object.freeze({name,line});
 export const CONTACTS=Object.freeze({
+ 'Madrid':who('La Chata','«Trae p’acá. Y no me cuentes nada.»'),
  'Perpiñán':who('Colette','«Dámelas. Mañana están en Marsella.»'),'Marsella':who('Le Grec','«Por eso, esto. Y no me has visto.»'),
  'Basilea':who('Klaus','«Precio justo. Justo para mí.»'),'Luxemburgo':who('Klaus','«He venido en coche. Se descuenta.»'),
  'Nápoles':who('Don Ciro','«Aquí nada se tira, muchacho.»'),'Belgrado':who('Goran','«Si dispara, la compro. Si no, también.»'),

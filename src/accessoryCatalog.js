@@ -1,7 +1,7 @@
 import {RESALE_PERCENT} from './tradePolicy.js';
 
 // Fictional gameplay modifiers only. No real-world equipment specifications.
-// Initial prototype permits one accessory per weapon slot, so choices compete.
+// Muzzle, sight and magazine are three separate places: one part in each.
 const define=(id,name,price,damageScale,noiseScale,rangeScale,capacityScale,reloadApBonus)=>Object.freeze({id,name,price,damageScale,noiseScale,rangeScale,capacityScale,reloadApBonus});
 // A can is made for a thread and a bore. A smaller round goes through a bigger
 // one all the same, and more of the bang gets out with it.
@@ -21,10 +21,26 @@ export const ACCESSORIES=Object.freeze([
 ]);
 const byId=Object.freeze(Object.fromEntries(ACCESSORIES.map(a=>[a.id,a])));
 export function accessoryDefinition(id){return typeof id==='string'&&Object.hasOwn(byId,id)?byId[id]:null;}
-export const isSuppressor=id=>accessoryDefinition(id)?.kind==='suppressor';
+// What a gun wears is written as one text, 'obsidian-9+optic', so a game saved
+// with a single part reads the same as ever.
+export const PLACES=Object.freeze(['muzzle','sight','magazine']);
+export const accessoryPlace=id=>{const a=accessoryDefinition(id);return !a?null:a.kind==='suppressor'?'muzzle':a.id==='optic'?'sight':'magazine';};
+export const fittedParts=fitted=>typeof fitted==='string'?fitted.split('+').filter(accessoryDefinition):[];
+export const partAt=(fitted,place)=>fittedParts(fitted).find(id=>accessoryPlace(id)===place)??null;
+export function joinParts(parts){return PLACES.map(place=>parts.findLast(id=>accessoryPlace(id)===place)).filter(Boolean).join('+')||null;}
+export const withPart=(fitted,id)=>joinParts([...fittedParts(fitted),id]);
+export const withoutPart=(fitted,id)=>joinParts(fittedParts(fitted).filter(part=>part!==id));
+// Everything worn, as if it were one part. Anything malformed is nothing.
+export function fittedDefinition(fitted){
+ const single=accessoryDefinition(fitted);if(single)return single;
+ const parts=fittedParts(fitted);if(!parts.length||joinParts(parts)!==fitted)return null;
+ const all=parts.map(accessoryDefinition),times=key=>all.reduce((n,a)=>n*a[key],1);
+ return {id:fitted,name:all.map(a=>a.name).join(' · '),price:all.reduce((n,a)=>n+a.price,0),damageScale:times('damageScale'),noiseScale:times('noiseScale'),rangeScale:times('rangeScale'),capacityScale:times('capacityScale'),reloadApBonus:all.reduce((n,a)=>n+a.reloadApBonus,0)};
+}
+export const isSuppressor=id=>!!partAt(id,'muzzle');
 export function accessoryFits(weapon,id){
- const fit=accessoryDefinition(id)?.fit;
- return !fit||!!weapon&&(fit.guns?.includes(weapon.id)||fit.calibers?.includes(weapon.caliber)||fit.loose?.includes(weapon.caliber)||false);
+ return fittedParts(id).every(part=>{const fit=accessoryDefinition(part).fit;
+  return !fit||!!weapon&&(fit.guns?.includes(weapon.id)||fit.calibers?.includes(weapon.caliber)||fit.loose?.includes(weapon.caliber)||false);});
 }
 // What it goes on, for the label on the shelf.
 export function accessoryFor(id){
@@ -33,10 +49,10 @@ export function accessoryFor(id){
 }
 export function accessoryResalePrice(id){const a=accessoryDefinition(id);return a?Math.floor(a.price*RESALE_PERCENT/100):null;}
 export function effectiveAccessoryStats(weapon,id=null){
- const a=accessoryFits(weapon,id)?accessoryDefinition(id):null,noise=a?.noiseScale??1;
+ const a=accessoryFits(weapon,id)?fittedDefinition(id):null,noise=a?.noiseScale??1;
  const capacity=Math.max(1,Math.min(weapon.capacity+weapon.initialReserve,Math.round(weapon.capacity*(a?.capacityScale??1))));
  return {...weapon,damage:Math.max(1,Math.round(weapon.damage*(a?.damageScale??1))),range:weapon.range*(a?.rangeScale??1),capacity,
-  initialReserve:weapon.initialReserve+weapon.capacity-capacity,noiseScale:a?.fit?.loose?.includes(weapon.caliber)?Math.round(noise*LOOSE*100)/100:noise,reloadApBonus:a?.reloadApBonus??0,accessory:a?.id??null};
+  initialReserve:weapon.initialReserve+weapon.capacity-capacity,noiseScale:a&&fittedParts(id).some(part=>accessoryDefinition(part).fit?.loose?.includes(weapon.caliber))?Math.round(noise*LOOSE*100)/100:noise,reloadApBonus:a?.reloadApBonus??0,accessory:a?.id??null};
 }
 // What an accessory does, in the player's words and straight from its numbers.
 export const ACCESSORY_NOTES=Object.freeze({

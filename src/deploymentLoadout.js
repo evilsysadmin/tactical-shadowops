@@ -6,13 +6,15 @@ import {visibleWeaponConfiguration} from './weaponConfiguration.js';
 import {configuredWeaponProfile} from './configuredWeaponProfile.js';
 import {configureWeapon,weaponDefinition,STARTER_WEAPON,ARMORY} from './loadout.js';
 import {configureAccessory} from './accessoryLoadout.js';
-import {accessoryDefinition} from './accessoryCatalog.js';
+import {fittedDefinition,fittedParts,joinParts,withoutPart} from './accessoryCatalog.js';
 import {normalizeEquipmentUnits,canAllocateEquipment} from './equipmentUnits.js';
 // Carry only deployment choices into a fresh mission. Never carry damage,
 // ammunition counts, current active slot, AP or consumed items.
 export function prepareStarterDeployment(sim){
  for(const a of sim.state.agents)configureWeapon(a.loadout,'primary',STARTER_WEAPON.id);
 }
+// Whatever is still theirs goes back on; a part that is gone leaves the rest.
+function refit(agent,key,fitted,owned,has){const parts=joinParts(fittedParts(fitted).filter(has));if(parts)configureAccessory(agent.loadout,key,parts,owned);}
 export function captureDeployment(sim){
  return Object.fromEntries(sim.state.agents.map(a=>{
   const original=key=>a.loadout.slots[key].lootWeapon?.original??a.loadout.slots[key];
@@ -21,7 +23,9 @@ export function captureDeployment(sim){
    const slot=original(key);
    if(slot.weapon&&Number.isSafeInteger(slot.preferredSerial)&&slot.preferredSerial>0)choices[key+'Serial']=slot.preferredSerial;
    if(slot.weapon&&Number.isSafeInteger(slot.spares)&&slot.spares>=0)choices[key+'Spares']=slot.spares;
-   if(!slot.lootAccessory&&weaponDefinition(slot.weapon)&&accessoryDefinition(slot.accessory))choices[key+'Accessory']=slot.accessory;
+   // A part taken off a body tonight is not yet the squad's to keep on the gun.
+   const parts=slot.lootAccessory?withoutPart(slot.accessory,slot.lootAccessory.id):slot.accessory;
+   if(weaponDefinition(slot.weapon)&&fittedDefinition(parts))choices[key+'Accessory']=parts;
   }
   return [a.name,choices];
  }));
@@ -36,7 +40,7 @@ export function restoreDeployment(sim,choices,ownedWeapons=null,ownedAccessories
   for(const key of ['primary','secondary']){
    const id=choice[key+'Accessory'];
    // Restore only onto the exact saved weapon, never a fallback or empty slot.
-   if(a.loadout.slots[key].weapon===choice[key]&&accessoryDefinition(id)&&Array.isArray(ownedAccessories)&&ownedAccessories.includes(id))configureAccessory(a.loadout,key,id,ownedAccessories);
+   if(a.loadout.slots[key].weapon===choice[key]&&Array.isArray(ownedAccessories))refit(a,key,id,ownedAccessories,part=>ownedAccessories.includes(part));
   }
  }
 }
@@ -71,7 +75,7 @@ export function restoreFiniteDeployment(sim,choices,wallet){
   if(weaponDefinition(choice.secondary)&&canAssign(a,'weapons','secondary',choice.secondary))configureWeapon(a.loadout,'secondary',choice.secondary);
   for(const key of ['primary','secondary']){
    const id=choice[key+'Accessory'];
-   if(a.loadout.slots[key].weapon===choice[key]&&accessoryDefinition(id)&&canAssign(a,'accessories',key+'Accessory',id))configureAccessory(a.loadout,key,id,ownedAccessories);
+   if(a.loadout.slots[key].weapon===choice[key]&&fittedDefinition(id))refit(a,key,id,ownedAccessories,part=>canAssign(a,'accessories',key+'Accessory',part));
   }
  }
  }
@@ -181,7 +185,7 @@ function restoreReleasedStarterDeployment(sim,choices,units,ownedAccessories){
   const canAssign=(key,id)=>canAllocateEquipment(units,captureDeployment(sim),'accessories',id,a.name,key+'Accessory');
   for(const key of ['primary','secondary']){
    const id=choice?.[key+'Accessory'];
-   if(a.loadout.slots[key].weapon===choice?.[key]&&accessoryDefinition(id)&&canAssign(key,id))configureAccessory(a.loadout,key,id,ownedAccessories);
+   if(a.loadout.slots[key].weapon===choice?.[key]&&fittedDefinition(id))refit(a,key,id,ownedAccessories,part=>canAssign(key,part));
   }
  }
 }

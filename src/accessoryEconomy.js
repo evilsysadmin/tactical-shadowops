@@ -1,4 +1,4 @@
-import {ACCESSORIES,accessoryDefinition,accessoryResalePrice} from './accessoryCatalog.js';
+import {ACCESSORIES,accessoryDefinition,accessoryResalePrice,fittedParts} from './accessoryCatalog.js';
 // Model licenses are shared across the squad, like weapon licenses.
 // No accessories are granted to legacy wallets: none previously existed.
 export function normalizeAccessoryLicenses(owned){
@@ -19,7 +19,7 @@ export function purchaseAccessory(wallet,id){
 export function accessorySalePlan(wallet,id,...choices){
  const a=accessoryDefinition(id),refund=accessoryResalePrice(id),owned=normalizeAccessoryLicenses(wallet?.ownedAccessories),balance=wallet?.balance;
  // Deployment choice contract for the later assignment slice.
- const assigned=choices.some(c=>['Vega','Echo'].some(name=>['primaryAccessory','secondaryAccessory'].some(slot=>c?.[name]?.[slot]===id)));
+ const assigned=choices.some(c=>['Vega','Echo'].some(name=>['primaryAccessory','secondaryAccessory'].some(slot=>fittedParts(c?.[name]?.[slot]).includes(id))));
  const reason=!a?'unknown':!owned.includes(id)?'not-owned':assigned?'equipped':!validBalance(balance)?'invalid-balance':balance>Number.MAX_SAFE_INTEGER-refund?'overflow':null;
  return {ok:reason===null,reason,refund,owned,balance};
 }

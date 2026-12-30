@@ -16,7 +16,8 @@ const weaponState=unit=>isWeaponIdentified(unit)?unit.condition+' %':'Sin analiz
 export function kitBelts(agents,wallet,assignments,names){
  const units=new Map((wallet?.weaponInstances?.items??[]).map(u=>[u.serial,u])),vests=normalizeArmor(wallet?.armor).items,blades=normalizeBlades(wallet?.blades).items;
  const holder=serial=>agents.findIndex(a=>['primary','secondary'].some(key=>assignments?.[a.name]?.[key]===serial));
- const weapons=[...units.values()].map(unit=>({serial:unit.serial,unit,name:weaponName(unit),state:weaponState(unit),seat:holder(unit.serial)}));
+ const wornBy=serial=>{for(const a of agents)for(const key of ['primary','secondary'])if(assignments?.[a.name]?.[key]===serial)return a.loadout.slots?.[key]?.accessory??null;return null;};
+ const weapons=[...units.values()].map(unit=>({serial:unit.serial,unit,name:weaponName(unit),state:weaponState(unit),seat:holder(unit.serial),fitted:wornBy(unit.serial)}));
  return {weapons,blades:blades.map(b=>({id:b.id,kind:b.kind,name:bladeDefinition(b.kind).name,state:bladeStats(b.kind),seat:b.seat??-1})),vests:vests.map(v=>({id:v.id,kind:v.kind,name:armorGear(v.kind).name,state:v.condition+' %',seat:v.seat??-1})),
   belts:agents.map((a,seat)=>({seat,name:names[seat],
    primary:weapons.find(w=>w.serial===assignments?.[a.name]?.primary)??null,secondary:weapons.find(w=>w.serial===assignments?.[a.name]?.secondary)??null,
@@ -25,12 +26,12 @@ export function kitBelts(agents,wallet,assignments,names){
 const node=(tag,cls='',text='')=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!=='')n.textContent=text;return n;};
 export function weaponPicture(weapon){
  const {unit}=weapon,sprite=node('span','kit-weapon depot-rack-sprite');sprite.setAttribute('aria-hidden','true');
- mountRackDisplayArt(sprite,rackVisualIdentity(unit.model),ownedAppearanceSeed(unit),unit.serviceRecord?.uses??0,gunLook(unit));return sprite;
+ mountRackDisplayArt(sprite,rackVisualIdentity(unit.model),ownedAppearanceSeed(unit),unit.serviceRecord?.uses??0,gunLook(unit),undefined,weapon.fitted??null);return sprite;
 }
 const picture=src=>{const image=node('img');image.alt='';image.src=src;image.decoding='async';image.onerror=()=>image.remove();return image;};
 const supplyPicture=id=>assetUrl((import.meta.env?.BASE_URL||'/')+'art/gear/'+id+'.webp');
 export function renderKitBelts(host,{wallet=null,belts,weapons,vests,blades=[],names,open,give,wear,draw}){
- const stamp=JSON.stringify([belts,weapons.map(w=>[w.serial,w.state,w.seat]),vests,blades,names,open]);if(host.dataset.stamp===stamp)return;host.dataset.stamp=stamp;
+ const stamp=JSON.stringify([belts,weapons.map(w=>[w.serial,w.state,w.seat,w.fitted]),vests,blades,names,open]);if(host.dataset.stamp===stamp)return;host.dataset.stamp=stamp;
  const focused=host.contains(document.activeElement)?document.activeElement.closest('[data-pocket]')?.dataset.pocket:null;
  const tray=node('div','kit-tray'),status=node('p','kit-status');tray.setAttribute('popover','auto');tray.setAttribute('role','dialog');status.setAttribute('role','status');
  // Guns are chosen with their figures in sight, against the one in hand.

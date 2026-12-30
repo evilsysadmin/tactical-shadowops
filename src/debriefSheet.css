@@ -70,7 +70,7 @@
  #report #report-salvage-items:not([hidden]){grid-template-columns:repeat(3,minmax(0,1fr));gap:7px 9px;margin:2px 0 6px;}
  #report #report-salvage-items li{grid-template-columns:56px minmax(0,1fr) auto;gap:6px;padding:4px 6px;}
  #report #report-salvage-items .weapon-family-art{width:56px;max-width:56px;}#report #report-salvage-items .weapon-art-viewport,#report #report-salvage-items .salvage-unillustrated{width:56px;height:40px;}
- #report #report-salvage-items li strong{font-size:.76rem;line-height:1.2;}#report #report-salvage-items .salvage-quantity[data-one=true]{display:none;}
+ #report #report-salvage-items li strong{font-size:.76rem;line-height:1.2;}#report #report-salvage-items .salvage-quantity[data-one=true]{width:0;padding:0;border:0;overflow:hidden;}
 }
 /* The back of the sheet: a folded corner turns it, the night is told in pen.
    The ledger stays in the page for the record, out of sight. */

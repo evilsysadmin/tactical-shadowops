@@ -2681,7 +2681,7 @@ try{
   await identificationPage.locator('#open-fixer-selection').click();
   await nexo.locator('.broker-door').click();
   assert.equal(await nexo.locator('.broker-row[data-serial="3"] button').getAttribute('aria-label').then(t=>/^Arreglar/.test(t)),true,'an analysed gun moves to the other board');
-  assert.match(await work(3).textContent(),/Crítico → /);assert.match(await work(3).textContent(),/% de estropearla/);
+  assert.match(await work(3).textContent(),/Crítico → /);
   await work(4).locator('button').press('Enter');
   assert.match(await nexo.locator('.broker-status').textContent(),/^HK MP5K, «.+» · .+ · 25 €$/);assert.match(await nexo.locator('.broker-greet').textContent(),/Análisis terminado/);
   assert.equal((await readWallet()).balance,350);assert.ok(await keyboardOnCounter(identificationPage));

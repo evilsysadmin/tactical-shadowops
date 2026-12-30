@@ -1,23 +1,37 @@
 import {isUnderworld} from './enemyProfiles.js';
 import {jobSite} from './worldMap.js';
+import {forceOf} from './policeForce.js';
 // What the town reads the next morning. Papers, people and events are made up.
 export const LAST_NIGHT_KEY='tactical-shadowops.last-night.v1';
 const PAPERS=Object.freeze({'Barcelona':'El Correo del Besòs','Valencia':'Diario de la Albufera','Marbella':'La Voz del Estrecho','Perpiñán':'Le Petit Catalan du Matin','Marsella':'La Gazette du Vieux-Port','Basilea':'Rheinblatt am Morgen','Luxemburgo':'Le Quotidien des Remparts','Nápoles':'Il Mattino del Porto Vecchio','Belgrado':'Savski Glasnik','Estambul':'Haliç Postası','Londres':'The Thames Evening Mail','Bangkok':'Chao Phraya Herald','Dubái':'Creek Morning News','Buenos Aires':'El Matutino del Riachuelo','Asunción':'La Tarde Guaraní'});
 const PLACE=Object.freeze({'black-envelope':'unas oficinas','warehouse-v1':'un almacén','warehouse-expanded-v1':'un almacén','lab-v1':'un laboratorio','consulate-v1':'un consulado','hotel-v1':'un hotel','bank-v1':'un banco','docks-v1':'los muelles','biker-club-v1':'un club de moteros','biker-den-v1':'un local de moteros','mall-v1':'un centro comercial','barracks-v1':'un cuartel','villa-v1':'una villa','radio-station-v1':'una emisora','desert-town-v1':'un pueblo del desierto','mountain-fort-v1':'un fortín','sahel-mine-v1':'una mina'});
+const DAY=/^\d{4}-\d\d-\d\d$/;
+export const today=(d=new Date())=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const pick=(list,n)=>list[Math.abs(n)%list.length];
 const count=(n,one,many)=>n===1?'un '+one:(n<10?['cero','un','dos','tres','cuatro','cinco','seis','siete','ocho','nueve'][n]:String(n))+' '+many;
 const start=text=>text.charAt(0).toUpperCase()+text.slice(1);
 const whole=n=>Number.isSafeInteger(n)&&n>=0?Math.min(n,99):0;
 const place=id=>PLACE[id]??'un edificio de las afueras';
-export function lastNight(report,{scenario,job=null,run,police=false,witnesses=0}){
+export function lastNight(report,{scenario,job=null,run,police=false,witnesses=0,at=null}){
  if(!report||!Number.isSafeInteger(run)||run<1)return null;
  const failed=!report.success&&report.aborted&&!report.playerShots&&!report.shots&&!report.neutralized;if(failed)return null;
- return {version:1,run,scenario:String(scenario??''),job:job?.id??null,success:report.success===true,ghost:report.ghost===true,alarm:report.alarm===true,shots:whole(report.shots),down:whole(report.neutralized),police:police===true,odd:!!job?.odd,...(whole(witnesses)?{witnesses:whole(witnesses)}:{})};
+ return {version:1,run,scenario:String(scenario??''),job:job?.id??null,success:report.success===true,ghost:report.ghost===true,alarm:report.alarm===true,shots:whole(report.shots),down:whole(report.neutralized),police:police===true,odd:!!job?.odd,...(whole(witnesses)?{witnesses:whole(witnesses)}:{}),...(DAY.test(at??'')?{at}:{})};
 }
 export function readLastNight(store,settled){
  try{const v=JSON.parse(store?.getItem(LAST_NIGHT_KEY)??'null');return v?.version===1&&v.run===settled&&typeof v.scenario==='string'?v:null;}catch{return null;}
 }
-export function keepLastNight(store,night){try{if(night)store?.setItem(LAST_NIGHT_KEY,JSON.stringify(night));return !!night;}catch{return false;}}
+export function keepLastNight(store,night){try{if(night){store?.setItem(LAST_NIGHT_KEY,JSON.stringify(night));fileEdition(store,night);}return !!night;}catch{return false;}}
+// Every front page is kept, newest first. A new game starts again from its
+// first night, so anything filed from there on belonged to somebody else.
+export const PRESS_KEY='tactical-shadowops.press.v1';
+export const MOST_EDITIONS=24;
+const edition=v=>v?.version===1&&Number.isSafeInteger(v.run)&&v.run>0&&typeof v.scenario==='string';
+function filed(store){try{const v=JSON.parse(store?.getItem(PRESS_KEY)??'[]');return Array.isArray(v)?v.filter(edition).slice(0,MOST_EDITIONS):[];}catch{return [];}}
+function fileEdition(store,night){store?.setItem(PRESS_KEY,JSON.stringify([night,...filed(store).filter(v=>v.run<night.run)].slice(0,MOST_EDITIONS)));}
+export function readEditions(store,settled){
+ const last=readLastNight(store,settled),list=filed(store).filter(v=>v.run<=settled);
+ return last&&!list.some(v=>v.run===last.run)?[last,...list]:list;
+}
 // The paper is thrown away once read; what the street saw is not.
 export function foldPaper(store,settled){const night=readLastNight(store,settled);return night?keepLastNight(store,{...night,read:true}):false;}
 export function pressStory(night,job=null){
@@ -30,8 +44,32 @@ export function pressStory(night,job=null){
  else if(!night.success){kind='failed';headline=pick(['Asalto chapucero en '+where,'Entraron, se liaron y se fueron'],n);lead='Los ladrones huyeron de '+where+' sin llevarse nada. '+(down?hurt+'.':'Nadie sabe muy bien qué buscaban.');quote='«Se dejaron hasta la linterna.» El encargado.';}
  else if(night.alarm||shots>=8||down>=4){kind='loud';headline=pick(['Batalla campal en '+where,'«Parecía Año Nuevo»','Tiroteo de madrugada'],n);lead='Los vecinos llamaron por decenas. '+hurt+(shots?' y se recogieron casquillos por todas partes':'')+'. El dueño asegura que allí no guardaba nada de valor.';quote=pick(['«Primero uno, luego muchos.» Una vecina.','«Mi perro no ha salido de debajo de la cama.» Un vecino.'],n);}
  else{kind='quiet';headline=pick(['Extraño robo en '+where,'Un golpe rápido y pocas ganas de hablar'],n);lead='Alguien se llevó anoche unos papeles de '+where+'. '+hurt+', pero nadie recuerda ninguna cara.';quote='«Iban con prisa. Educados, eso sí.» Un testigo.';}
- return {kind,city,paper:PAPERS[city]??'El Matinal',headline,lead,quote,scenario:night.scenario,brief:pick(['Se vende furgoneta. Pocos kilómetros confesados.','Perdido gato gris. Responde a «Inspector».','Sorteo: el gordo cae otra vez en otro sitio.','Tiempo: lluvia. Mañana, más.','Compro relojes. No pregunto.'],n)};
+ const seen=whole(night.witnesses)>0||night.police===true;
+ return {kind,city,paper:PAPERS[city]??'El Matinal',headline,lead,quote,scenario:night.scenario,run:n,...editionDate(night.at),number:8120+n,weather:pick(HOT.includes(city)?['Sol, 33°','Bochorno, 31°','Calima, 35°','Tormenta, 28°']:['Lluvia, 11°','Nubes, 13°','Viento, 9°','Sol, 17°','Niebla, 8°'],n),
+  note:pressNote(kind,forceOf(city).name,where,down,n,seen),faces:seen?[pick(FACES,n),pick(FACES,n+1)]:[],briefs:[CAT[(n-1)%CAT.length],pick(BRIEFS,n),pick(BRIEFS,n+5)]};
 }
+// What a press office lets out: that it happened, how many were hurt and that
+// they are working on it. Whatever else they know, they keep.
+const HOT=Object.freeze(['Bangkok','Dubái','Buenos Aires','Asunción','Sahel']);
+const FACES=Object.freeze(['moustache','fringe','bald','curls']);
+function pressNote(kind,name,where,down,n,seen){
+ const many=/^Los /.test(name),v=(one,more)=>name+' '+(many?more:one),hurt=down?' Hay '+count(down,'herido','heridos')+', '+(down===1?'fuera de peligro':'todos fuera de peligro')+'.':' No hay heridos.';
+ const text={ghost:v('ha recibido','han recibido')+' una denuncia por la desaparición de documentos en '+where+'. No consta que se forzara ninguna entrada.',
+  police:v('confirma','confirman')+' un intercambio de disparos con sus agentes en '+where+'.'+hurt+' No se facilitarán más detalles.',
+  failed:v('investiga','investigan')+' un intento de robo en '+where+'.'+hurt+' Se desconoce el motivo.',
+  loud:v('confirma','confirman')+' un tiroteo esta madrugada en '+where+'.'+hurt+' La investigación está bajo secreto.',
+  quiet:v('investiga','investigan')+' un robo ocurrido esta madrugada en '+where+'.'+hurt+' La investigación sigue abierta.'}[kind];
+ return {from:'Nota de prensa',text:text+' No hay detenidos.',call:seen?'Si los reconoce, llame a comisaría. Se garantiza el anonimato.':kind==='ghost'?null:pick(['Se ruega a quien viera u oyera algo que llame a comisaría.','Se agradece la colaboración ciudadana.'],n)};
+}
+const MONTHS=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'],LONG=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'],DAYS=['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
+function editionDate(at){
+ if(!DAY.test(at??''))return {date:'',tab:''};
+ const [y,m,d]=at.split('-').map(Number),day=new Date(y,m-1,d);if(day.getMonth()!==m-1)return {date:'',tab:''};
+ return {date:DAYS[day.getDay()]+', '+d+' de '+LONG[m-1]+' de '+y,tab:d+' '+MONTHS[m-1]};
+}
+// One small story goes on from paper to paper; the rest is filler, as in life.
+const CAT=Object.freeze(['Perdido gato gris. Responde a «Inspector».','Sigue sin aparecer «Inspector», gato gris. Se gratifica.','Visto un gato gris en el puerto. No quiso declarar.','«Inspector», visto en la parte de atrás de una furgoneta.','Aparece el gato «Inspector». Se niega a volver a casa.','Dos familias se disputan al gato «Inspector». Él come en tres.','El gato «Inspector» engorda. Nadie se explica cómo.','Perdida gata blanca. Vista por última vez con «Inspector».']);
+const BRIEFS=Object.freeze(['Se vende furgoneta. Pocos kilómetros confesados.','Sorteo: el gordo cae otra vez en otro sitio.','Compro relojes. No pregunto.','Cerrajero de urgencias. También de noche. Sobre todo de noche.','Clases de guitarra. El vecino de arriba, que por favor no llame más.','Se alquila local discreto. Abstenerse curiosos.','Cortes de agua el jueves. Y el viernes, por si acaso.','Vendo caja fuerte. Se desconoce la combinación.','Vidente acierta el pasado. Primera visita gratis.','El alcalde inaugura una rotonda. Es la tercera este mes.','Se busca testigo de boda. Se paga la comida.']);
 
 // Street people who were left standing after a fight: they saw the faces.
 export const streetWitnesses=guards=>(guards??[]).filter(g=>g?.hp>0&&!g.outside&&!g.surrendered&&isUnderworld(g.profile?.id)&&(g.engaged||g.mode==='combat'||g.fled)).length;

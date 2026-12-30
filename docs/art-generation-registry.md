@@ -232,3 +232,10 @@ Record the authored artistic brief **before** requesting generation. Record the 
 - Context: what a job brings home besides the order, lying on the hideout table and on its decision sheet.
 - Assets: `public/art/loose-ends/{envelope,passport,drive}-v1.webp`, 1080×720.
 - Tool: local ComfyUI, SDXL base 1.0, text to image, seeds 42, 11 and 77, 32 steps, CFG 6.5. No people, no logos. One garbled word on the passport cover was removed locally.
+
+## Newspaper composite sketches (2026-12-30)
+
+- Assets: `public/art/press/{moustache,fringe,bald,curls}-v1.webp`, 300×360, greyscale.
+- Source: local ComfyUI, SDXL base 1.0, 832×1024, 32 steps, dpmpp_2m karras, cfg 6.5, seeds 11, 42, 11 and 11.
+- Prompt: "police composite sketch, amateur pencil drawing on plain white paper, fictional …, head and shoulders, front view, flat expression, rough graphite shading, slightly wrong proportions".
+- Invented faces. They look like neither operative on purpose: witnesses remember badly.

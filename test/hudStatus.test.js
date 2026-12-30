@@ -18,3 +18,10 @@ test('status segments tag each piece and add an alert only when there is one',()
  assert.deepEqual(alerted.at(-1),['alert','ALARMA GENERAL']);
  assert.equal(alerted.find(([k])=>k==='detection')[1],'Detección 42%');
 });
+
+test('the turn is not announced twice in the same line',()=>{
+ const say=(message,phase)=>statusSegments({message,phase,seconds:0,state:state()})[0][1];
+ assert.equal(say('Turno de Vega.','TURNO 8 · ESCUADRA · VEGA'),'');
+ assert.equal(say('Turno de Vega.','TURNO 8 · ESCUADRA'),'Turno de Vega.');
+ assert.equal(say('Vega en posición.','TURNO 8 · ESCUADRA · VEGA'),'Vega en posición.');
+});

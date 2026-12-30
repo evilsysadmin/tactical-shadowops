@@ -64,7 +64,7 @@ import {renderSquadStock} from './squadStockView.js';
 import {createNexoServices} from './nexoServices.js';
 import {fixerTradeReply,showFixerReaction} from './fixerDialogue.js';
 import {jammerDeploymentPlan,tradeJammers,jammerRecoveryEvidence,lootedJammerRecovery} from './gadgetStock.js';
-import {settleRent,travelTo,travelHome,changeBlade,crewCraft,crewGunsmith,repairShopKnown,buyNexoResale,changeArmor,commitHelixChoice,acceptSideJobAdvance,cancelSideJobAdvance,lostContractRecoveryStatus,recoverLostContract,corruptContractRecoveryStatus,recoverCorruptContract,tradeJammerStock,identifyEquipmentUnit,maintainEquipmentUnit,renameEquipmentUnit,changeMagazines,tagEquipmentUnit,upgradeEquipmentUnit,convertEquipmentCaliber,quoteMercenaryTreatment,treatMercenary,readMercenaryClinicPatients,quoteStoredCompanyHire,signStoredCompanyHire,readCompanyBriefing,readEconomy,buyReconnaissance,beginEconomyRunWithStock,settleEconomyRun,initializeEconomyLicenses,buyEquipmentUnit,buyNexoSpecialEdition,tradeWithBroker,sellEquipmentUnit,sellWeaponUnit,buyStockLots,sellStockLots,crossHome} from './economy.js';
+import {decideLooseEnd,settleRent,travelTo,travelHome,changeBlade,crewCraft,crewGunsmith,repairShopKnown,buyNexoResale,changeArmor,commitHelixChoice,acceptSideJobAdvance,cancelSideJobAdvance,lostContractRecoveryStatus,recoverLostContract,corruptContractRecoveryStatus,recoverCorruptContract,tradeJammerStock,identifyEquipmentUnit,maintainEquipmentUnit,renameEquipmentUnit,changeMagazines,tagEquipmentUnit,upgradeEquipmentUnit,convertEquipmentCaliber,quoteMercenaryTreatment,treatMercenary,readMercenaryClinicPatients,quoteStoredCompanyHire,signStoredCompanyHire,readCompanyBriefing,readEconomy,buyReconnaissance,beginEconomyRunWithStock,settleEconomyRun,initializeEconomyLicenses,buyEquipmentUnit,buyNexoSpecialEdition,tradeWithBroker,sellEquipmentUnit,sellWeaponUnit,buyStockLots,sellStockLots,crossHome} from './economy.js';
 import {createStockView} from './stockView.js';
 import {createAccessoryMarketView} from './accessoryMarketView.js';
 import {readAudioPreferences,writeAudioPreferences,audioChannelEnabled} from './audioPreferences.js';
@@ -125,7 +125,7 @@ import {mountSitePhotos,sitePhoto} from './siteArt.js';
 import {renderNewFaces} from './newFaces.js';
 import {arrivalScene,getawayScene} from './vanScenes.js';
 import {playVanScene} from './vanSceneView.js';
-import {forgetLastNight,keepLastNight,lastNight,pressStory,readLastNight} from './lastNight.js';
+import {foldPaper,keepLastNight,lastNight,pressStory,readLastNight,streetWitnesses,witnessBark} from './lastNight.js';
 import {openNewspaper} from './newspaper.js';
 import './debriefSheet.css';
 import {renderServiceFile} from './serviceFile.js';
@@ -139,6 +139,9 @@ import {openTravel,openedCrate} from './travelDialog.js';
 import {renderWhereabouts} from './whereabouts.js';
 import {MOTELS} from './travel.js';
 import {assetUrl as artUrl} from './assetUrl.js';
+import {looseEnd} from './looseEnds.js';
+import {drawLooseEnd,openLooseEnd} from './looseEndView.js';
+import {bossGunBark,bossGunCarrier} from './bossGun.js';
 import {createInitiativeStrip,stripEntries} from './initiativeStrip.js';
 import {createBriefingView} from './briefingView.js';
 import {mountKnownMap} from './knownMapDialog.js';
@@ -1188,6 +1191,7 @@ function refreshMercenaryHub(wallet){
  const board=mercenaryBoard(campaignRecord,wallet),rep=wallet.mercenary?.reputation??0,advance=wallet.mercenaryFinance?.advance;
  const status='Fondos: '+wallet.balance+' € · Reputación: '+rep+'/100'+(wallet.mercenaryFinance?.debt?' · Deuda: '+wallet.mercenaryFinance.debt+' €':'')+(isBrute(wallet.mercenary?.conduct)?' · Fama: unos brutos':'')+(isGhostly(wallet.mercenary)?' · Fama: fantasmas':'');
  drawCompanyPlate(el('hub-company-status'),{status,balance:wallet.balance,reputation:rep,debt:wallet.mercenaryFinance?.debt,brute:isBrute(wallet.mercenary?.conduct),ghosts:isGhostly(wallet.mercenary)});
+ drawLooseEnd(el('hideout-loose'),looseEnd(wallet));
  {const story=morningPaper(wallet),paper=el('hideout-paper');paper.hidden=!story;if(story)paper.textContent=story.paper;}
  const letter=el('hideout-letter'),months=wallet.away?0:monthsOwed(wallet);letter.hidden=!months;letter.dataset.months=String(months);letter.textContent=months>1?'Debéis '+months+' meses':'Un sobre de la casera';el('hideout-scene').dataset.lights=!wallet.away&&lightsOut(wallet)?'out':'on';
  const recommendation=recommendedSideJob(wallet);
@@ -1511,7 +1515,7 @@ function showReport(){
  renderFieldOverview(report);
  debrief.hidden=false;
  vanScene(getawayScene(report,scenario.id,economyRun),true);
- if(committed.result.accepted)keepLastNight(deploymentStorage(),lastNight(report,{scenario:scenario.id,job:sideJob,run:committed.result.record.settled,police:!!sim.state.police?.arrived}));
+ if(committed.result.accepted)keepLastNight(deploymentStorage(),lastNight(report,{scenario:scenario.id,job:sideJob,run:committed.result.record.settled,police:!!sim.state.police?.arrived,witnesses:streetWitnesses(sim.state.guards)}));
  setReportBackground(debrief,true);
  debrief.querySelector('.report-body').scrollTop=0;
  // Announce the result before the next action. A repeated Enter after
@@ -1600,7 +1604,8 @@ function refreshChangedContractHealth(wallet){applyMercenaryMedical(wallet,sim.s
 // Whoever talks best does the talking.
 const crewWit=()=>Math.max(0,...sim.state.agents.filter(a=>a.hp>0).map(a=>a.talk??50));
 // Before anything else back at base: the road home, when somebody is looking.
-el('hideout-paper').onclick=()=>{const story=morningPaper();if(story)openNewspaper(story,{done:()=>{forgetLastNight(deploymentStorage());el('hideout-paper').hidden=true;el('open-contract-board')?.focus?.();}});};
+el('hideout-paper').onclick=()=>{const story=morningPaper();if(story)openNewspaper(story,{done:()=>{foldPaper(deploymentStorage(),readEconomy(deploymentStorage()).settled);el('hideout-paper').hidden=true;el('open-contract-board')?.focus?.();}});};
+el('hideout-loose').onclick=()=>openLooseEnd(looseEnd(readEconomy(deploymentStorage())),{decide:(id,choice)=>{const made=decideLooseEnd(deploymentStorage(),id,choice);tone(made.accepted?300:125);return made;},done:()=>{renderEconomyBalance();lastStatus='';sync();el('open-contract-board')?.focus?.();}});
 el('hideout-letter').onclick=()=>openRentLetter({read:()=>readEconomy(deploymentStorage()),pay:(months,cost)=>{const r=settleRent(deploymentStorage(),months,cost);tone(r.accepted?300:125);renderEconomyBalance();sync();},done:()=>{lastStatus='';sync();}});
 function comeHome(then=()=>{}){
  const record=readEconomy(deploymentStorage());if(!briefing||!record.mercenary?.homeward||document.getElementById('homeward'))return false;
@@ -1618,7 +1623,7 @@ function goPlaces(city=null){
 function deploySquad(unarmedAccepted=false,border=null){if(comeHome())return;if(!briefing||selectingMission||el('mission-briefing').dataset.preparationStep!=='equipment')return;if(legacyRealtimeBlocked){window.alert('No se pudo archivar la misión antigua. No se sobrescribirá.');return;}if(!deploymentRosterReady()||!deploymentStockStatus(readEconomy(deploymentStorage()).equipmentUnits,captureDeployment(sim)).ok){renderEconomyBalance();return;}const wallet=readEconomy(deploymentStorage()),gadgetPlan=jammerDeploymentPlan(wallet,sim.state.mode,jammerSelection());if(!gadgetPlan.ok||!sideJobAllowed(wallet)||currentScenarioLock(wallet)){renderEconomyBalance();return;}if(sideJob&&!mercenaryMedicalMatches(wallet,sim.state.agents)){refreshChangedContractHealth(wallet);return;}const warning=sideJob&&sideJobConflictWarning(sideJob.id);if(warning&&unarmedAccepted!==true&&!window.confirm(warning+' ¿Confirmar despliegue?'))return;const roundNeeds=drawsWarehouseRounds()?deploymentRoundNeeds(sim.state.agents,sim.state.difficulty,planMagazines(sim.state.agents,wallet,carriedSerials(sim,wallet)).plan):[],roundPlan=planLoads(wallet.ammoStock,roundNeeds,chosenLoads(roundNeeds),rememberedLoads(roundNeeds));const unarmed=unarmedOperatives(roundNeeds,roundPlan.allocated,drawsWarehouseRounds()?sim.state.agents:[]);if(unarmed.length&&unarmedAccepted!==true){confirmUnarmed(unarmed,()=>deploySquad(true));return;}
  const wit=crewWit(),craft=crewCraft(deploymentStorage()),stop=sideJob&&!border&&!wallet.away?borderStop(sideJob,carriedGuns(captureDeployment(sim)),wallet.issued+1,{fee:sideJobQuote(wallet,sideJob.id,sideTerms).fee,wit,craft,heat:heatIn(wallet.mercenary,sideJob)}):null;if(stop){if(!document.getElementById('border-stop'))meetPatrol(stop,choice=>deploySquad(true,choice));return;}
  chosenMagazineLoads.clear();const launch=beginEconomyRunWithStock(deploymentStorage(),roundPlan.selection,wallet.issued,captureDeployment(sim),gadgetPlan.quantity,gadgetPlan.allocation,sideJob?{id:sideJob.id,scenario:sideJob.scenario,terms:sideTerms,craft,...(border?{border:{choice:border,wit}}:{})}:undefined,sideJob?mercenaryMedicalStamp(wallet):undefined,companyDeploymentRequest()||undefined);if(!launch.accepted){if(launch.reason==='medical-stale'){refreshChangedContractHealth(launch.record);return;}window.alert('No se pudo reservar el equipo para la operación. Revisa el almacén y el guardado.');return;}sim.state.agents.forEach((a,i)=>{a.jammers=gadgetPlan.allocation[i]?1:0;});applyReservedIdentification(sim,launch.record);applySquadArmor(sim.state.agents,launch.record.armor);applyBlades(sim.state.agents,launch.record.blades);briefing=false;economyRun=launch.id;fieldWeaponIdentities=captureFieldWeaponIdentities(launch.record,economyRun);plantHeists(sim.state,missionHeists(launch.record));stampDeploymentTraits(sim,launch.record,economyRun);sim.sealDeployment();applyDeploymentRounds(sim.state.agents,roundNeeds,roundPlan.loads);if(reliableAmmoForAutomation()){sim.state.reliableAmmo=true;sim.state.combatRollSeed=11848;}applyCampaignStageSupplies(campaignRecord,campaignStage,sim.state.agents,campaignMedkitRecipient);clearPreview();frameClock.reset(performance.now());lastStatus='';sync();writeSave();focusGame();vanScene(arrivalScene(sideJob,scenario.id,economyRun),false);}
-function morningPaper(wallet=readEconomy(deploymentStorage())){const night=readLastNight(deploymentStorage(),wallet.settled);return pressStory(night,SIDE_JOBS.find(j=>j.id===night?.job));}
+function morningPaper(wallet=readEconomy(deploymentStorage())){const night=readLastNight(deploymentStorage(),wallet.settled);return night?.read?null:pressStory(night,SIDE_JOBS.find(j=>j.id===night?.job));}
 function vanScene(scene,leaving){if(scene)void playVanScene(scene,{audio,output:audio&&effectsOn()?effectsOutput(audio):null,leaving,still:reducedMotion.matches});}
 el('deploy-squad').onclick=()=>deploySquad();
 for(const id of ['jammer-vega','jammer-echo'])el(id).onchange=()=>{if(briefing){renderEconomyBalance();sync();}};
@@ -1988,10 +1993,11 @@ function drawVents(g,s){
  if(sel?.ok){const a=sel.entry,b=sel.exit,n=Math.max(2,Math.round(Math.hypot(b.x-a.x,b.y-a.y)*2));g.fillStyle(0x9fd6e0,.7);for(let i=1;i<n;i++)g.fillCircle((a.x+(b.x-a.x)*i/n)*S,(a.y+(b.y-a.y)*i/n)*S,1.8);g.lineStyle(2,0x9fd6e0,.9);g.strokeCircle(b.x*S,b.y*S,S*.42);}
 }
 // Floating guard barks: spawned on alert changes, follow the guard, fade out.
-const barkModes=new WeakMap(),barks=[];let barkCount=0;
+const barkModes=new WeakMap(),barks=[];let barkCount=0,heardOfUs=null;
 function updateBarks(s,observed){
  if(!premiumScene)return;
- s.guards.forEach((g,i)=>{const prev=barkModes.get(g);barkModes.set(g,g.mode);const line=barkFor(prev,g.mode,i*6+barkCount,g.profile?.id,{halt:!!g.haltWarning});if(!line||!observed.has(g))return;
+ s.guards.forEach((g,i)=>{const prev=barkModes.get(g);barkModes.set(g,g.mode);let line=barkFor(prev,g.mode,i*6+barkCount,g.profile?.id,{halt:!!g.haltWarning});if(!line||!observed.has(g))return;
+  if(heardOfUs!==economyRun){const known=bossGunBark(g.profile?.id,g.mode,economyRun);if(known){heardOfUs=economyRun;const wallet=readEconomy(deploymentStorage());line=bossGunCarrier(wallet)?known:witnessBark(readLastNight(deploymentStorage(),wallet.settled),g.profile?.id,g.mode)??line;}}
   barkCount++;for(const b of barks)if(b.guard===g)b.until=Math.min(b.until,visualTime);
   const text=premiumScene.add.text(0,0,line,{fontFamily:'monospace',fontSize:'11px',color:g.haltWarning?'#ffe0a3':g.mode==='combat'?'#ffd2c8':'#fff1d0',backgroundColor:'#101a20e0',padding:{x:4,y:2}}).setOrigin(.5,1).setDepth(6);
   barks.push({guard:g,text,until:visualTime+BARK_SECONDS});});

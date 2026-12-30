@@ -19,9 +19,10 @@
  body[data-deployment=deployed] #status .status-phase{flex:none;padding:1px 8px;border-radius:2px;background:#d9b36f;color:#1d170c;font:400 12px/1.5 'Depot Stencil',Impact,sans-serif;letter-spacing:.04em;}
  body[data-deployment=deployed] #status :is(.status-detection,.status-alert){flex:none;padding:1px 8px;border-radius:2px;background:#8c2a16;color:#ffe9d6;font-weight:700;font-size:12px;}
  @media (min-width:1200px){
-  body[data-deployment=deployed][data-desktop-hud=hidden] .initiative-strip{flex-flow:row wrap;max-width:210px;padding:4px 7px;}
-  body[data-deployment=deployed][data-desktop-hud=hidden] .initiative-strip li{width:54px;}
-  body[data-deployment=deployed][data-desktop-hud=hidden] .initiative-strip small{display:block;}
+  /* Faces in a row; only whoever acts now is named, in full, under them. */
+  body[data-deployment=deployed][data-desktop-hud=hidden] .initiative-strip{flex-flow:row wrap;box-sizing:border-box;width:210px;max-width:210px;overflow:visible;gap:5px;padding:5px 6px 21px;}
+  body[data-deployment=deployed][data-desktop-hud=hidden] .initiative-strip li{width:45px;}
+  body[data-deployment=deployed][data-desktop-hud=hidden] .initiative-strip li[data-state=now] small{display:block;position:absolute;left:8px;right:8px;bottom:4px;max-width:none;font:600 12px/1.2 system-ui,sans-serif;}
  }
  @media (max-width:1199px){body[data-deployment=deployed][data-desktop-hud] .field-hud{max-width:calc(100vw - 520px);}}
 }

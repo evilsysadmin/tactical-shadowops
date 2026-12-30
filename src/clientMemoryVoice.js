@@ -1,3 +1,4 @@
+import {looseEndWord} from './looseEnds.js';
 import {clientHistory,closedSideJobFiles} from './mercenarySideJobs.js';
 // Authored patron voices. The selected line reflects only validated outcomes
 // with that patron, not global reputation, other clients or assumed motives.
@@ -17,5 +18,5 @@ export function clientMemoryVoice(wallet,client){
  else if(history?.completed>=2&&history.completed>history.failed)tone='trusted';
  else if(last?.success===true)tone='good';
  // Aggregate-only legacy records can establish broad trust, not a last incident.
- return {tone,message:voice[tone],last:last?{id:last.id,title:last.title,success:last.success}:null};
+ return {tone,message:looseEndWord(wallet,client,last?.id)??voice[tone],last:last?{id:last.id,title:last.title,success:last.success}:null};
 }

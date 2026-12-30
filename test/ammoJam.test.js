@@ -47,6 +47,7 @@ test('in a mission, a bad round jams the weapon until it is reloaded',()=>{
  const {s,a}=armed('surplus');
  let seed=0;while(!jamOccurs('surplus',seed,0))seed++;
  s.state.combatRollSeed=seed;
+ a.loadout.magazine--;a.loadout.slots[a.loadout.activeSlot].magazineRounds.pop();
  const magazine=a.loadout.magazine,shots=s.state.shots.length;
  assert.ok(s.attack(0));
  assert.equal(s.state.shots.length,shots,'a jam fires nothing');
@@ -56,6 +57,11 @@ test('in a mission, a bad round jams the weapon until it is reloaded',()=>{
  assert.equal(s.previewAttack(0).reason,'jammed');assert.equal(s.attack(0),false);
  const reload=s.previewReload(0);assert.ok(reload.ok);assert.ok(reload.jammed);
  assert.ok(s.reload(0));assert.equal(weaponJammed(a.loadout),false);
+});
+test('the first round of a full magazine always goes off',()=>{
+ let seed=0;while(!jamOccurs('surplus',seed,0)||!jamOccurs('surplus',seed,1))seed++;
+ const {s,a}=armed('surplus');s.state.combatRollSeed=seed;const shots=s.state.shots.length;
+ assert.ok(s.attack(0));assert.equal(s.state.shots.length,shots+1);assert.equal(weaponJammed(a.loadout),false);
 });
 test('automation never jams, and untracked weapons never jam',()=>{
  let seed=0;while(!jamOccurs('surplus',seed,0))seed++;

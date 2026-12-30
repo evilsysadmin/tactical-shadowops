@@ -3,6 +3,7 @@ import {findRows} from './valuables.js';
 import {conditionWanted} from './weaponConditionEffects.js';
 import {tieOf,trustLevel,TRUST_LEVELS,MAX_TRUST} from './brokerTies.js';
 import {HOME_ZONE,ZONES,cityPhoto,localTime,travelQuote} from './travel.js';
+import {bossGunWord} from './bossGun.js';
 import {BROKERS,HOME_CITY,brokerCities,brokerHere,brokerOrder,brokerById,brokerWord,brokerOffers,brokerSaleRows} from './brokers.js';
 import {openHeists} from './heist.js';
 import {magazineKind} from './magazines.js';
@@ -85,7 +86,7 @@ export function createBrokerMarket({nexo,getWallet,getChoices,trade,onChange,ope
   const tie=tieOf(wallet,current),level=trustLevel(tie.trust);
   const face=make('img','broker-face');face.alt='';face.width=face.height=384;face.src=assetUrl(root()+broker.id+'.webp');face.onerror=()=>face.remove();
   const intro=make('section','broker-intro'),talk=make('div'),title=make('h3','',broker.name+' · '+broker.trade);title.id='broker-title';
-  talk.append(title,make('p','broker-greet',tie.missed?broker.late:level>1?broker.warm:broker.greet),make('p','broker-quirk',broker.quirk));cash.textContent=wallet.balance+' €';intro.append(face,talk);
+  talk.append(title,make('p','broker-greet',bossGunWord(current,wallet)??(tie.missed?broker.late:level>1?broker.warm:broker.greet)),make('p','broker-quirk',broker.quirk));cash.textContent=wallet.balance+' €';intro.append(face,talk);
   const trust=make('div','broker-trust'),beads=make('span','broker-beads'),tier=TRUST_LEVELS[level];beads.setAttribute('aria-hidden','true');
   for(let n=0;n<MAX_TRUST;n++){const bead=make('i');bead.dataset.on=String(n<tie.trust);beads.append(bead);}
   trust.append(make('strong','',tier.name),beads,make('small','',tier.factor<1?Math.round((1-tier.factor)*100)+' % menos y género apartado':'Haced tratos para ganaros su confianza'));talk.append(trust);

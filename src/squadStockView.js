@@ -1,3 +1,4 @@
+import {engraving} from './bossGun.js';
 import {concealWords,concealmentOf} from './concealment.js';
 import {caliberImage} from './caliberGuide.js';
 import {nexoMagazinePrice,normalizeMagazines,takesMagazines} from './magazines.js';
@@ -194,7 +195,8 @@ function renderRackFacts(unit,wallet){
  const configuration=rackConfigurationLabel(unit);if(configuration)told.append(stockNode('small','depot-configuration-note',configuration));
  if(facts.service)history.children[0].append(stockNode('b','',String(facts.service.deployments)));
  notes.append(history);
- panel.append(renderPerformanceHeading('Rendimiento',facts.caliber,unit.model),metrics,renderFireModes(facts.modes),notes);
+ const letters=engraving(unit,wallet);
+ panel.append(...(letters?[stockNode('p','gun-engraving','Grabado en la corredera: '+letters)]:[]),renderPerformanceHeading('Rendimiento',facts.caliber,unit.model),metrics,renderFireModes(facts.modes),notes);
  return panel;
 }
 function stockAction(action){

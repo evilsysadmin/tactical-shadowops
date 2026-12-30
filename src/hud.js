@@ -67,6 +67,8 @@ export function detectionStatus(state){
 // as the old plain line; each layout can then show only what it has room for.
 export function statusSegments({message,phase,seconds,state}){
  const {detection,alert}=detectionParts(state);
+ // Whose turn it is already stands in the phase: do not say it twice.
+ const owner=/^Turno de (.+)\.$/.exec(message??'')?.[1];if(owner&&phase.includes(owner.toUpperCase()))message='';
  return [['message',message],['phase',phase],['time',seconds+' s'],['detection',detection],...(alert?[['alert',alert]]:[])];
 }
 export function renderStatusSegments(host,segments){

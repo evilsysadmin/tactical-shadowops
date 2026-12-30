@@ -343,7 +343,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   for(const g of state.guards){
    if(g.hp<=0||g.outside||!standing().some(o=>o!==g&&dist(o,g)<.6))continue;
    let best=null;
-   for(const r of [.7,1,1.4])for(let i=0;i<8&&!best;i++){
+   for(const r of [.7,1,1.4,2])for(let i=0;i<8&&!best;i++){
     const angle=i*Math.PI/4,p={x:g.x+Math.cos(angle)*r,y:g.y+Math.sin(angle)*r};
     if(clearTravel(p,p)&&clearTravel(g,p)&&!doorAt(Math.floor(p.x),Math.floor(p.y))&&!standing().some(o=>o!==g&&dist(o,p)<.6))best=p;
    }
@@ -1644,7 +1644,8 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   // The top round leaves the magazine either way; only turn-based play rolls for jams.
   const quality=consumeRoundQuality(slot);
   const worn=gunWear(source).jam;
-  if(!turnMode||!quality&&!worn||state.reliableAmmo===true)return {quality,jammed:false};
+  // The first round of a full magazine is fed by hand: it always goes off.
+  if(!turnMode||!quality&&!worn||state.reliableAmmo===true||source.loadout.magazine>=activeWeapon(source.loadout).capacity)return {quality,jammed:false};
   if(!Number.isSafeInteger(state.combatRollSeed))state.combatRollSeed=Math.floor(Math.random()*4294967296);
   const ordinal=Number.isSafeInteger(state.roundsChambered)?state.roundsChambered:0;state.roundsChambered=ordinal+1;
   if(!jamOccurs(quality,state.combatRollSeed,ordinal,worn))return {quality,jammed:false};

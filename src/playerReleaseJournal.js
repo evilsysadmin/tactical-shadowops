@@ -1,6 +1,7 @@
 // Curated newest-first journal. Add a stable ID for each player-facing PR.
 // Reuse the ID only for the same change; never copy raw commit messages.
 export const PLAYER_RELEASE_JOURNAL=Object.freeze([
+ {id:'real-voices',kind:'improvement',text:'Los rivales se quejan con voces de verdad al recibir un tiro, cada uno con la suya. Vega también tiene la suya.'},
  {id:'gun-choice',kind:'improvement',text:'Al elegir arma se ven sus datos al lado y si mejora o empeora la que llevas. Y caben todas sin mover la página.'},
  {id:'against-type',kind:'new',text:'Hay encargos que no van con vosotros: a los bestias les piden modales, y a los fantasmas, un mensaje alto y claro.'},
  {id:'loose-ends',kind:'new',text:'A veces os traéis algo que nadie pidió. Está en la mesa: devolverlo, quedároslo o cobrárselo a su dueño. Y el dueño se acuerda.'},
@@ -12,5 +13,4 @@ export const PLAYER_RELEASE_JOURNAL=Object.freeze([
  {id:'world-police',kind:'new',text:'Más policías por el mundo: Guardia Civil, suiza, luxemburguesa, turca, londinense y tailandesa. Hay trabajo en Londres y en Bangkok.'},
  {id:'blade-stats',kind:'improvement',text:'Cada arma blanca tiene su manejo y su manera de atravesar chaleco o placas. Se compran, o se encuentran registrando rivales.'},
  {id:'national-police',kind:'new',text:'Cada ciudad trae su policía: Mossos y Guardia Urbana en Barcelona, Gendarmerie en Francia, Carabinieri en Nápoles y más.'},
- {id:'rent',kind:'new',text:'La guarida se paga: cada pocas misiones la casera deja un sobre con alquiler, luz y el retén de cada fichaje.'},
 ]);

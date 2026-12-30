@@ -6,10 +6,17 @@ The source project's audio credits and attribution notes are at:
 
 - https://github.com/yegors/hard-lines/blob/main/public/audio/README.md
 
-The pain and fall grunts are short excerpts from “Grunts male death and pain”,
+Echo's pain grunts are short excerpts from "Grunts male death and pain",
 released as CC0 on OpenGameArt:
 
 - https://opengameart.org/content/grunts-male-death-and-pain
+
+Rivals' cries (`voice-hit-*`, `voice-down-*`) are cut from "Male Grunt/Yelling
+sounds" (three of its four voices), and Vega's (`voice-vega-*`) from "Female
+Hurt Grunts & Groans" by AuraVoice. Both are CC0 on OpenGameArt:
+
+- https://opengameart.org/content/male-gruntyelling-sounds
+- https://opengameart.org/content/female-hurt-grunts-groans
 
 `impact-player-cc0.mp3` is “Player Hit (damage)” by GreyFrogGames, released as
 CC0 on OpenGameArt. It is used as a short impact layer beneath the game's low

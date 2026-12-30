@@ -327,7 +327,7 @@ export function settleSideJob(record,run,report,context){
  const contractSuccess=contractFulfilled(job,report);
  const reputation=Math.max(0,Math.min(100,state.reputation+(job.odd?contractSuccess?0:-1:contractSuccess?3:-2)));
  const asked=(job.message||job.requiresDead)&&contractSuccess; // noise the client ordered is not a habit
- const conduct=job.odd||asked?state.conduct??[]:recordConduct(state.conduct,report,{redeemed:contractSuccess&&report.clean===true&&!job.brute&&isBrute(state.conduct)});
+ const conduct=job.odd||asked?state.conduct??[]:recordConduct(state.conduct,report);
  const fee=state.active.fee??job.pay;
  const touch=job.odd||asked?state.touch??[]:recordTouch(state.touch,report),finish=contractSuccess?finishItem(job,report,fee):null;
  const clients=recordClient(state,job,run,contractSuccess,fee);

@@ -5,7 +5,7 @@ import {HOME,jobSite} from './worldMap.js';
 // at home brings the police to the door. Noise made abroad stays in that city as heat, and somebody waits for the
 // crew on the road home. A gun fired there left its cases behind: whoever is
 // caught with it answers for them.
-export const HEAT_MOST=100,HEAT_COOLS=15,HOME_COOLS=6,HOME_SHARE=.45,ODD_SHARE=.2,WANTED_AT=20,TRACED_MOST=64;
+export const HEAT_MOST=100,HEAT_COOLS=15,CLEAN_COOLS=28,HOME_COOLS=6,HOME_SHARE=.45,ODD_SHARE=.2,WANTED_AT=20,TRACED_MOST=64;
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n)),n=v=>Number.isFinite(v)&&v>0?v:0;
 const CITY=/^[\p{L} ]{2,24}$/u;
 export function normalizeHeat(raw){
@@ -26,9 +26,10 @@ function loudness(job,report){
  if(report?.police==='arrived')return HEAT_MOST;
  return Math.min(80,(report?.police==='called'?16:0)+(report?.compromised===true?8:0)+Math.min(24,Math.round(n(report?.shots)*2))+(report?.alarm===true?18:0)+Math.min(24,Math.max(0,n(report?.neutralized)-n(report?.takedowns))*6)+Math.min(12,n(report?.bodiesFound)*4));
 }
+// A night nobody noticed is the best way to be forgotten.
 export function settleHeat(raw,job,report){
  const city=jobSite(job)?.city,gain=heatGain(job,report),abroad=jobRoute(job)?.watch>0,next={};
- for(const [place,v] of Object.entries(normalizeHeat(raw))){const left=v-(place===city&&gain?abroad?0:HOME_COOLS:HEAT_COOLS);if(left>0)next[place]=left;}
+ for(const [place,v] of Object.entries(normalizeHeat(raw))){const left=v-(place===city&&gain?abroad?0:HOME_COOLS:report?.success===true&&report.clean===true?CLEAN_COOLS:HEAT_COOLS);if(left>0)next[place]=left;}
  if(gain)next[city]=Math.min(HEAT_MOST,(next[city]??0)+gain);
  return next;
 }

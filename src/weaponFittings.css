@@ -33,3 +33,6 @@
 }
 @media(max-width:899px){#squad-stock .depot-bench .fittings{display:none;}.fittings .fitting{height:44px;}}
 @media(min-width:900px) and (max-height:700px){#predeployment-screen .fittings .fitting{height:28px;}}
+/* Two guns side by side on a small screen: the grade reads on one line. */
+@media(min-width:900px) and (max-width:1500px){.ammo-tray:has(.magazine-weapon~.magazine-weapon) .ammo-box-all{white-space:nowrap;}.ammo-tray:has(.magazine-weapon~.magazine-weapon) .ammo-box-all>img{display:none;}}
+@media(min-width:900px) and (max-height:640px){#predeployment-screen .fittings .fitting{height:22px;}.ammo-tray .magazine-weapon{gap:4px;}}

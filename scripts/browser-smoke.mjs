@@ -195,7 +195,18 @@ try{
  // A fresh visit opens on the title screen; a brand-new squad has nothing to wipe.
  await page.locator('#main-menu').waitFor({state:'visible',timeout:60000});
  assert.match(await page.locator('#main-menu').textContent(),/Escuadra nueva/);
- assert.equal(await page.locator('#main-menu [data-menu-action="new-game"]').count(),0);
+ assert.ok(await page.locator('#main-menu [data-menu-action="continue"]').isDisabled());
+ assert.ok(await page.locator('#main-menu [data-menu-action="new-game"]').isEnabled());
+ await page.locator('#main-menu [data-menu-action="load-game"]').click();
+ assert.equal(await page.locator('#main-menu [data-load-slot]').count(),3);
+ assert.equal(await page.locator('#main-menu [data-load-slot]:enabled').count(),0);
+ await page.locator('#main-menu [data-menu-action="back"]').click();
+ await page.locator('#main-menu [data-menu-action="options"]').click();
+ const volume=page.locator('#main-menu .main-menu-option input[type="range"]').first();
+ await volume.fill('65');assert.equal(await page.locator('#music-volume').inputValue(),'65');
+ await volume.fill('40');
+ await page.locator('#main-menu [data-menu-action="back"]').click();
+ assert.equal(await page.locator('#main-menu').evaluate(node=>node.dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true,button:2}))),false,'the browser context menu is suppressed');
  if(testRelease){
   // The title screen is a modal dialog: a new release must still show above it, and be usable.
   await page.locator('#main-menu #release-notice').waitFor({state:'visible',timeout:20000});
@@ -216,7 +227,7 @@ try{
   await page.setViewportSize({width:1280,height:1000});
 
  }
- await page.locator('#main-menu [data-menu-action="continue"]').click();
+ await page.locator('#main-menu [data-menu-action="new-game"]').click();
  // Nobody starts without a past: one card each, the good with the bad.
  await page.locator('#trait-picker').waitFor();assert.ok(await page.locator('[data-traits-done]').isDisabled());
  assert.ok(await page.locator('.trait-card').evaluateAll(n=>n.length===10&&n.every(c=>c.querySelector('.trait-pro').textContent&&c.querySelector('.trait-con').textContent)));

@@ -32,7 +32,7 @@ test('a botched job costs the same, damages the gun and cannot be rerolled',()=>
   bad++;assert.ok(40-r.condition>=REPAIR_DAMAGE[0]&&40-r.condition<=REPAIR_DAMAGE[1]);assert.ok(r.cost>0&&r.record.balance===1000-r.cost);}
  assert.ok(Math.abs(bad/n-.2)<.05,bad+'/'+n);
 });
-test('repairing at Nexo to resell is never a business',()=>{
+test('repairing at Quim to resell is never a business',()=>{
  for(const model of ['torque-38','glock17','mp5','ak47'])for(const from of [10,30,50,70]){const at=condition=>({balance:99999,issued:1,settled:1,equipmentUnits:{weapons:{[model]:3}},weaponInstances:{version:1,nextSerial:4,items:[1,2,3].map(serial=>({serial,model,condition}))}});
   assert.ok(weaponUnitSalePlan(at(80),1).refund-weaponUnitSalePlan(at(from),1).refund<=maintenanceQuote(at(from),1).cost,model+' '+from);}
 });

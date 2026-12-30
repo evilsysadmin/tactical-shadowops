@@ -29,7 +29,7 @@ export function nexoServiceRows(wallet,mode){
 export function nexoWorkbenchView(wallet,mode){
  const available=validateWeaponInstances(wallet?.equipmentUnits?.weapons,wallet?.weaponInstances);
  const rows=available?nexoServiceRows(wallet,mode):[];
- const emptyMessage=!available?'Inventario no disponible. El material pendiente no se puede comprobar.':rows.length?null:mode==='identify'?'No hay armas pendientes de identificación.':'Nada que Nexo pueda mejorar: de aquí no salen mejor del '+repairShop('nexo').cap+' %.';
+ const emptyMessage=!available?'Inventario no disponible. El material pendiente no se puede comprobar.':rows.length?null:mode==='identify'?'No hay armas pendientes de identificación.':'Nada que Quim pueda mejorar: de aquí no salen mejor del '+repairShop('nexo').cap+' %.';
  return {available,rows,emptyMessage};
 }
 // What he says he did, read only from a service that was really committed.

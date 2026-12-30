@@ -35,7 +35,7 @@ export function nexoAccessTier(value){
 }
 const itemTiers=Object.freeze({
  // A nobody gets a worn Makarov and no 9 × 19 mm at all. Service pistols need trust,
- // SMGs a proven client, and the best kit is kept for NEXO's top clients.
+ // SMGs a proven client, and the best kit is kept for Quim's top clients.
  weapons:Object.freeze({makarov:0,p22:0,'beretta-84':1,p38:1,hipower:1,'astra-600':1,'lcp-380':1,sidearm:1,glock17:1,p226:1,r870:1,ppk:1,cz82:1,service:2,usp:2,uzi:2,mp5:3,mp7:3,p90:3}),
  accessories:Object.freeze({'extended-mag':0,optic:1,suppressor:2}),
  // Junk rounds for anyone; reliable service rounds need trust; expanding and
@@ -47,7 +47,7 @@ export function nexoItemTier(group,id){
  return items&&Object.hasOwn(items,id)?items[id]:Infinity;
 }
 export function nexoCanOffer(reputation,group,id){return nexoItemTier(group,id)<=nexoAccessTier(reputation);}
-// Stable pseudorandomness per committed run: no new draw on opening Nexo,
+// Stable pseudorandomness per committed run: no new draw on opening Quim,
 // reloading, or retrying a failed persistence write.
 export function nexoDeliveryDraw(run,salt=0){
  let n=(Math.imul(run>>>0,0x9e3779b1)^Math.imul(Math.floor(run/4294967296),0x85ebca6b)^Math.imul(salt+1,0xc2b2ae35))>>>0;

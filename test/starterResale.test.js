@@ -5,7 +5,7 @@ import {captureDeployment,restoreFiniteDeployment,DEPLOYMENT_KEY} from '../src/d
 import {makeSim,MAP} from '../src/sim.js';
 import {marketInventory} from '../src/marketInventory.js';
 const storage=()=>{const m=new Map([[ECONOMY_KEY,JSON.stringify({version:1,balance:2000})]]);return {getItem:k=>m.get(k),setItem:(k,v)=>m.set(k,v)}};
-test('Nexo pays scrap value only for surplus starter units and they never reappear',()=>{
+test('Quim pays scrap value only for surplus starter units and they never reappear',()=>{
  const s=storage();assert.equal(sellEquipmentUnit(s,'weapons','kyonshang').reason,'minimum-kit');
  assert.ok(buyEquipmentUnit(s,'weapons','glock17').accepted);
  assert.ok(buyEquipmentUnit(s,'weapons','sidearm').accepted);

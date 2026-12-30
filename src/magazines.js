@@ -11,7 +11,7 @@ export function takesMagazines(id){const w=weaponDefinition(id);return !!w&&w.ca
 // What a gun used to be handed out with, before magazines were counted.
 export const usualSpares=id=>{const w=weaponDefinition(id);return takesMagazines(id)?Math.min(BELT_LOOPS,Math.round(w.initialReserve/w.capacity)):0;};
 export const magazinePrice=id=>{const w=weaponDefinition(id);return takesMagazines(id)?8+w.capacity*(w.category==='pistols'?1:2):null;};
-// Nexo finds one for anything you own, dearer than whoever deals in it.
+// Quim finds one for anything you own, dearer than whoever deals in it.
 export const nexoMagazinePrice=id=>{const p=magazinePrice(id);return p===null?null:Math.ceil(p*1.3);};
 export const magazineKind=id=>({smgs:'smg',rifles:'rifle'})[weaponDefinition(id)?.category]??'pistol';
 // Crews from before this keep a set of spares for every gun they own.

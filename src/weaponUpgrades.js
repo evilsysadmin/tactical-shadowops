@@ -3,7 +3,7 @@ import {deploymentSerials} from './weaponInstanceAssignment.js';
 import {isStreetWeapon} from './loadout.js';
 import {isIron} from './weaponSchool.js';
 import {WEAPON_TRAITS,validWeaponTraits} from './weaponTraits.js';
-// NEXO's workshop jobs on one identified unit. Each job sets one part: it
+// Quim's workshop jobs on one identified unit. Each job sets one part: it
 // replaces a fault on that part or adds an improvement. Hierro is cheaper.
 export const WEAPON_UPGRADES=Object.freeze([
  Object.freeze({id:'trigger-job',label:'Cambiar muelle y gatillo',part:'trigger',result:'tuned-trigger',cost:90,streetCost:60}),

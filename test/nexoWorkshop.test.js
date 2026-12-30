@@ -4,7 +4,7 @@ import {nexoServiceRows,nexoServiceReceipt,nexoWorkbenchView} from '../src/nexoW
 import {planIdentification} from '../src/equipmentIdentification.js';
 import {planMaintenance} from '../src/equipmentMaintenance.js';
 const fixture=()=>({balance:500,issued:1,settled:1,equipmentUnits:{weapons:{sidearm:3}},weaponInstances:{version:1,nextSerial:4,items:[{serial:1,model:'sidearm',condition:24,identified:false,markingVisibility:'none'},{serial:2,model:'sidearm',condition:60,identified:true},{serial:3,model:'sidearm',condition:100,identified:true}]}});
-test('Nexo separates unknown units from damaged identified units and never leaks hidden condition',()=>{
+test('Quim separates unknown units from damaged identified units and never leaks hidden condition',()=>{
  const w=fixture(),[unknown]=nexoServiceRows(w,'identify');
  assert.equal(unknown.serial,1);assert.equal(unknown.label,'Beretta 92 · Sin analizar');assert.equal(unknown.artModel,'sidearm');assert.equal(unknown.condition,undefined);assert.equal(unknown.model,undefined);
  assert.deepEqual(nexoServiceRows(w,'maintain').map(r=>r.serial),[2]);
@@ -54,7 +54,7 @@ test('workbench distinguishes an unreadable inventory from genuinely empty or po
   const empty=nexoWorkbenchView(clean,mode);
   assert.equal(empty.available,true);
   assert.deepEqual(empty.rows,[]);
-  assert.match(empty.emptyMessage,/^(No hay armas|Nada que Nexo)/);
+  assert.match(empty.emptyMessage,/^(No hay armas|Nada que Quim)/);
  }
 });
 

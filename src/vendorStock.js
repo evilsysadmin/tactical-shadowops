@@ -24,10 +24,10 @@ export function normalizeVendorStock(value){
  }
  return result;
 }
-// A new crew is nobody to NEXO: one old Makarov, a magazine and junk rounds for the crew's
+// A new crew is nobody to Quim: one old Makarov, a magazine and junk rounds for the crew's
 // Ravens and for the .32 iron it will pick up on the street.
 export function initialNexoStock(){return normalizeVendorStock({weapons:{makarov:1},accessories:{'extended-mag':1},ammo:{[ammoLotId(STARTER_WEAPON.caliber,'surplus')]:2,[ammoLotId('.32 ACP','surplus')]:1,[ammoLotId('9 × 18 mm','surplus')]:1}});}
-// Calibers the crew can actually fire: NEXO stocks rounds people will buy.
+// Calibers the crew can actually fire: Quim stocks rounds people will buy.
 export function ownedCalibers(wallet){
  return [...new Set(Object.entries(wallet?.equipmentUnits?.weapons??{}).filter(([,n])=>Number.isSafeInteger(n)&&n>0).map(([id])=>weaponDefinition(id)?.caliber).filter(Boolean))];
 }
@@ -43,17 +43,17 @@ export function changeVendorStock(value,group,id,delta){
  stock[group][id]=n;return stock;
 }
 
- // NEXO's shelf is never the same twice: after every operation, won or
+ // Quim's shelf is never the same twice: after every operation, won or
  // lost, the previous stock is gone (sold elsewhere) and a new random shelf
  // arrives, sized and filtered by current trust. Top-tier kit is rare even
- // for top clients. Deterministic per committed run: reopening NEXO or
+ // for top clients. Deterministic per committed run: reopening Quim or
  // retrying a failed write never redraws.
 export const NEXO_SHELF=Object.freeze({
  weapons:Object.freeze([[0,1],[1,2],[1,2],[2,3]]),
  accessories:Object.freeze([[0,1],[1,1],[1,2],[1,2]]),
  ammo:Object.freeze([[1,2],[1,2],[2,3],[2,3]])
 });
-// Nexo deals in third-rate goods. Something decent turns up now and then; for
+// Quim deals in third-rate goods. Something decent turns up now and then; for
 // more than that a crew needs better contacts (brokers.js).
 const NEXO_TIER_WEIGHT=Object.freeze([1,.7,.2,.07]);
 // What a used gun costs next to a new one. Deliberately above anything a buyer
@@ -92,7 +92,7 @@ function drawShelf(tier,run,salt,calibers=[]){
 export function rotateNexoShelf(previous,tier,run,calibers=[]){
  const before=JSON.stringify(normalizeVendorStock(previous));
  for(let salt=0;salt<8;salt++){const shelf=drawShelf(tier,run,salt,calibers);if(JSON.stringify(shelf)!==before)return shelf;}
- // A tiny shelf can repeat by chance: then this time NEXO has nothing to sell.
+ // A tiny shelf can repeat by chance: then this time Quim has nothing to sell.
  const empty=normalizeVendorStock({});
  return JSON.stringify(empty)!==before?empty:drawShelf(tier,run,9,calibers);
 }

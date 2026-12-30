@@ -120,7 +120,7 @@ test('unanalysed hierro shows its make and model; only its condition is unknown'
  assert.equal(unanalysedWeaponLabel('invented','none'),'Arma sin identificar');
 });
 
-test('NEXO never sells hierro but buys it back as scrap valued by condition',()=>{
+test('Quim never sells hierro but buys it back as scrap valued by condition',()=>{
  for(const id of STREET_WEAPON_IDS){assert.equal(weaponPrice(id),null);assert.ok(weaponResalePrice(id)>0);}
  const shelf={vendorStock:{weapons:{}},nexoReputation:{version:1,wins:10,recent:[3,3,3,3,3],legacy:false}};
  const worn=ordinaryWeaponValuation(shelf,{model:'torque-38',serial:9,condition:20}),used=ordinaryWeaponValuation(shelf,{model:'torque-38',serial:9,condition:60});
@@ -159,7 +159,7 @@ test('reconnaissance classifies street rivals by name',()=>{
  assert.deepEqual(reconProfileFacts(guards),['Matón: 2','Soldado de banda: 1','Lugarteniente: 1']);
 });
 
-test('NEXO appraises and patches up hierro for less, without revealing more than its label',async()=>{
+test('Quim appraises and patches up hierro for less, without revealing more than its label',async()=>{
  const {identificationQuote,IDENTIFICATION_COST,STREET_IDENTIFICATION_COST}=await import('../src/equipmentIdentification.js');
  const {maintenanceQuote}=await import('../src/equipmentMaintenance.js');
  const wallet={balance:500,issued:0,settled:0,equipmentUnits:{weapons:{'torque-38':1,mp5:1}},weaponInstances:{version:1,nextSerial:3,items:[{serial:1,model:'torque-38',condition:30,identified:false},{serial:2,model:'mp5',condition:30,identified:false}]}};

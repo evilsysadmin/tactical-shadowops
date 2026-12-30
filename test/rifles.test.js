@@ -24,7 +24,7 @@ test('everybody hears a rifle',()=>{
  const shot={weaponCategory:'rifles'};assert.equal(shotNoise(shot),NOISE.rifle);assert.ok(NOISE.rifle>NOISE.shotgun);
  assert.equal(shotKind(shot),'player-rifle');assert.notDeepEqual(shotSamples(8000,'player-rifle'),shotSamples(8000,'player'));
 });
-test('Nexo has none: army surplus and war zones do',()=>{
+test('Quim has none: army surplus and war zones do',()=>{
  for(const w of [ak,scar]){assert.equal(weaponPrice(w.id),null);assert.ok(!NEXO_WEAPON_CATALOG.includes(w));assert.ok(weaponReferenceValue(w.id)>0);}
  assert.deepEqual(BROKERS.filter(b=>!b.local&&(b.weapons.includes('ak47')||b.weapons.includes('scar-l'))).map(b=>b.id),['sable']);
  const carried=new Set();for(let seed=1;seed<20;seed++)for(let i=0;i<8;i++)carried.add(createEnemyProfile(i,{tier:'warband',seed}).inventory.equipment.find(e=>e.group==='weapons')?.id);
@@ -35,7 +35,7 @@ test('the Five-seveN is the P90 round in a holster: it goes through plates and h
  assert.equal(armorFactor(ARMORS.plates,five.caliber,'standard'),1);assert.ok(five.damage<weaponDefinition('p226').damage&&five.capacity>weaponDefinition('p226').capacity);
  assert.equal(weaponPrice('five-seven'),null);assert.deepEqual(BROKERS.filter(b=>!b.local&&(b.weapons.includes('five-seven'))).map(b=>b.id),['bastian']);
 });
-test('eastern pistols: the Tokarev goes through a vest and the Makarov is the first gun NEXO sells',()=>{
+test('eastern pistols: the Tokarev goes through a vest and the Makarov is the first gun Quim sells',()=>{
  const tt=weaponDefinition('tt33'),pm=weaponDefinition('makarov'),star=weaponDefinition('star-bm');
  assert.deepEqual([tt.caliber,pm.caliber],['7,62 × 25 mm','9 × 18 mm']);
  for(const armor of Object.values(ARMORS))assert.ok(armorFactor(armor,tt.caliber,'surplus')>armorFactor(armor,star.caliber,'surplus'),'even with junk rounds');

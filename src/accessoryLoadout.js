@@ -27,7 +27,7 @@ export function configureAccessory(loadout,key,id,owned,options){
 }
 
 // Shared display projection, keeping base catalog names and effective stats distinct.
-// Presentation only: a field-recovered weapon has not visited NEXO yet.
+// Presentation only: a field-recovered weapon has not visited Quim yet.
 export function isUnidentifiedSlot(slot){return !!weaponDefinition(slot?.weapon)&&(!!slot.lootWeapon||slot.identified===false);}
 export function equipmentSlotLabel(slot,fallback='Sin arma asignada'){
  if(isUnidentifiedSlot(slot))return unanalysedWeaponLabel(slot.weapon,slot.markingVisibility);

@@ -16,7 +16,7 @@ const brands=Object.freeze({service:'GLOCK',sidearm:'Beretta',kyonshang:'Raven A
  c96:'Mauser',webley:'Webley',saa:'Colt',fn1910:'FN','astra-600':'Astra','sw-36':'Smith & Wesson',glock19:'GLOCK',p320:'SIG SAUER',hk45:'HK',cz75:'CZ',p22:'Walther','lcp-380':'Ruger'});
 export const validMarkingVisibility=value=>['full','brand','none'].includes(value);
 // Make and model are plain to see on any weapon you hold, street iron
-// included. What stays unknown until NEXO's analysis is its condition and
+// included. What stays unknown until Quim's analysis is its condition and
 // its parts. Visibility levels are kept in saves but no longer hide the model.
 export function visibleWeaponMarking(id,visibility='full'){
  if(typeof id!=='string')return null;

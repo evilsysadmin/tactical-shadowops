@@ -7,6 +7,7 @@ import {rackVisualIdentity,mountRackDisplayArt} from './rackWeaponArt.js';
 import {normalizeArmor,armorGear} from './squadArmor.js';
 import {bladeDefinition,bladeStats,normalizeBlades} from './blades.js';
 import {armorPicture} from './armorPicker.js';
+import {createWeaponGlance} from './weaponGlance.js';
 // What each operative takes along, pocket by pocket. A weapon or vest pocket
 // opens a tray with everything the warehouse can put in it.
 const weaponName=unit=>isWeaponIdentified(unit)?weaponDefinition(unit.model)?.name??'Arma':visibleWeaponMarking(unit.model,unit.markingVisibility)??'Arma sin identificar';
@@ -27,12 +28,19 @@ export function weaponPicture(weapon){
 }
 const picture=src=>{const image=node('img');image.alt='';image.src=src;image.decoding='async';image.onerror=()=>image.remove();return image;};
 const supplyPicture=id=>assetUrl((import.meta.env?.BASE_URL||'/')+'art/gear/'+id+'.webp');
-export function renderKitBelts(host,{belts,weapons,vests,blades=[],names,open,give,wear,draw}){
+export function renderKitBelts(host,{wallet=null,belts,weapons,vests,blades=[],names,open,give,wear,draw}){
  const stamp=JSON.stringify([belts,weapons.map(w=>[w.serial,w.state,w.seat]),vests,blades,names,open]);if(host.dataset.stamp===stamp)return;host.dataset.stamp=stamp;
  const focused=host.contains(document.activeElement)?document.activeElement.closest('[data-pocket]')?.dataset.pocket:null;
  const tray=node('div','kit-tray'),status=node('p','kit-status');tray.setAttribute('popover','auto');tray.setAttribute('role','dialog');status.setAttribute('role','status');
- const showTray=(pocket,title,cards)=>{
-  const row=node('div','kit-tray-row');row.append(...cards);tray.setAttribute('aria-label',title);tray.replaceChildren(node('strong','',title),row);tray.showPopover?.();
+ // Guns are chosen with their figures in sight, against the one in hand.
+ const compare=(cards,held)=>{
+  const side=node('div','kit-tray-facts'),glance=createWeaponGlance(side,document);
+  const look=c=>{const w=weapons.find(w=>String(w.serial)===c.dataset.giveSerial);if(w)glance.show(c,w.name,w.unit,held?.unit??null,wallet);};
+  for(const c of cards)for(const e of ['mouseenter','focus'])c.addEventListener(e,()=>look(c));
+  return {side,start:()=>{if(cards[0])look(cards[0]);}};
+ };
+ const showTray=(pocket,title,cards,held)=>{
+  const row=node('div','kit-tray-row'),facts=held===undefined?null:compare(cards,held);row.append(...cards);tray.setAttribute('aria-label',title);tray.dataset.facts=String(!!facts);tray.replaceChildren(node('strong','',title),row,...(facts?[facts.side]:[]));tray.showPopover?.();facts?.start();
   const at=pocket.getBoundingClientRect(),size=tray.getBoundingClientRect();
   tray.style.left=Math.max(8,Math.min(innerWidth-size.width-8,at.left))+'px';tray.style.top=(at.bottom+8+size.height>innerHeight?Math.max(8,at.top-size.height-8):at.bottom+8)+'px';
   (row.querySelector('[aria-pressed=true]')??row.querySelector('button'))?.focus({preventScroll:true});
@@ -49,7 +57,7 @@ export function renderKitBelts(host,{belts,weapons,vests,blades=[],names,open,gi
   const cell=node(choose?'button':'span','kit-pocket');cell.dataset.pocket=belt.seat+':'+id;cell.dataset.kind=id;cell.dataset.empty=String(!art);
   cell.append(art??node('i','kit-empty',choose?'+':''),node('span','kit-pocket-label',label));if(detail)cell.append(node('b','',detail));
   cell.setAttribute('aria-label',belt.name+' · '+label+(detail?' · '+detail:art?'':' · vacío'));
-  if(choose){cell.type='button';cell.disabled=!open;cell.setAttribute('aria-haspopup','dialog');cell.onclick=()=>showTray(cell,({vest:'Chaleco',blade:'Arma blanca'}[id]??'Arma')+' para '+belt.name,choose(belt.seat));}else cell.setAttribute('role','img');
+  if(choose){cell.type='button';cell.disabled=!open;cell.setAttribute('aria-haspopup','dialog');cell.onclick=()=>showTray(cell,({vest:'Chaleco',blade:'Arma blanca'}[id]??'Arma')+' para '+belt.name,choose(belt.seat),choose===weaponCards?belt[id]:undefined);}else cell.setAttribute('role','img');
   return cell;
  };
  host.replaceChildren(...belts.map(belt=>{

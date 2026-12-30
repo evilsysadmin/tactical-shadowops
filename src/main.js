@@ -107,8 +107,7 @@ import {showClinicPhoto} from './clinicPhoto.js';
 import {mountHideoutDock,paintDockAvatar} from './hideoutDock.js';
 import {stampDeploymentTraits} from './deploymentTraits.js';
 import {barkFor,BARK_SECONDS,civilianBark} from './barks.js';
-import {guardThreatState,dashedArcs,guardReachLabel} from './guardThreatVisual.js';
-import {enemyEffectiveRange} from './enemyGameDamage.js';
+import {guardThreatState,guardLook} from './guardThreatVisual.js';
 import {PERKS} from './perks.js';
 import {NOISE,NOISE_VISIBLE,SMOKE,BLEED} from './noise.js';
 import {noiseVisual} from './noiseVisual.js';
@@ -550,13 +549,11 @@ function drawGuardThreat(gfx,g){
  const tx=x+15,ty=y-24;gfx.fillStyle(0xff6f5a,.95);gfx.fillTriangle(tx,ty-6,tx-5.5,ty+4,tx+5.5,ty+4);
  gfx.fillStyle(0x1a0c08,.95);gfx.fillRect(tx-.8,ty-2.5,1.6,3.6);gfx.fillRect(tx-.8,ty+2,1.6,1.3);
 }
-// A hovered guard shows how far its weapon reaches.
+// A hovered guard shows what it carries, as well as it can be seen from here.
 let reachLabel=null;
-function drawGuardReach(gfx,g){
- const r=enemyEffectiveRange(g)*S,x=g.x*S,y=g.y*S,caption=guardReachLabel(g);
- if(reachLabel&&caption)reachLabel.setText(caption).setPosition(Math.max(70,Math.min(W-70,x)),Math.min(H-18,y+r+3)).setVisible(true);
- gfx.lineStyle(1.5,0xff7a5c,.55);
- for(const [a,b] of dashedArcs(r)){gfx.beginPath();gfx.arc(x,y,r,a,b,false);gfx.strokePath();}
+function drawGuardLook(g){
+ const near=Math.min(...sim.state.agents.filter(a=>a.hp>0).map(a=>Math.hypot(a.x-g.x,a.y-g.y))),caption=guardLook(g,near);
+ if(reachLabel&&caption)reachLabel.setText(caption).setPosition(Math.max(70,Math.min(W-70,g.x*S)),Math.min(H-18,g.y*S+24)).setVisible(true);
 }
 // A searching guard shows a '?' and a dashed line to the spot it is checking
 // (noise, lure, body or last sighting), so players can read where it is headed.
@@ -894,7 +891,7 @@ function drawMovePreview(){
  reachLabel?.setVisible(false);
  if(!(attackPreview?previewAvailable():movePreviewAvailable())||(!movePreview&&!attackPreview)){if(previewLabel)previewLabel.setVisible(false);obstacleLabels([]);return;}
  if(attackPreview&&!squadObservesGuard(sim,sim.state.guards[attackPreview.index])){clearPreview();obstacleLabels([]);return;}
- if(attackPreview){obstacleLabels([]);const p=attackPreview,a=sim.selection()[0],g=sim.state.guards[p.index],color=p.ok?(p.cover==='partial'?0x9ab9df:0xf1bf7c):0xff947e;overlay.lineStyle(2,color,.86);if(p.ok)overlay.lineBetween(a.x*S,a.y*S,g.x*S,g.y*S);overlay.strokeCircle(g.x*S,g.y*S,14);drawGuardReach(overlay,g);previewLabel.setText(attackMarkerLabel(p,isUnidentifiedSlot(a?.loadout?.slots?.[a?.loadout?.activeSlot]))+(p.strikeAp?'\nT · Derribo '+p.strikeAp+' AP':'')).setColor(p.ok?'#f5d4a4':'#ffad98').setPosition(Math.max(44,Math.min(W-44,g.x*S)),Math.max(12,g.y*S-19)).setVisible(true);return;}
+ if(attackPreview){obstacleLabels([]);const p=attackPreview,a=sim.selection()[0],g=sim.state.guards[p.index],color=p.ok?(p.cover==='partial'?0x9ab9df:0xf1bf7c):0xff947e;overlay.lineStyle(2,color,.86);if(p.ok)overlay.lineBetween(a.x*S,a.y*S,g.x*S,g.y*S);overlay.strokeCircle(g.x*S,g.y*S,14);drawGuardLook(g);previewLabel.setText(attackMarkerLabel(p,isUnidentifiedSlot(a?.loadout?.slots?.[a?.loadout?.activeSlot]))+(p.strikeAp?'\nT · Derribo '+p.strikeAp+' AP':'')).setColor(p.ok?'#f5d4a4':'#ffad98').setPosition(Math.max(44,Math.min(W-44,g.x*S)),Math.max(12,g.y*S-19)).setVisible(true);return;}
  const p=movePreview;if(!p.route.length){previewLabel.setVisible(false);obstacleLabels([]);return;}
  const color=p.ok?0x89e5c5:0xff947e;
  // Beyond this turn's AP: the rest of the requested route, dashed and dim.
@@ -1329,7 +1326,7 @@ function renderKitBeltPanel(wallet){
  let host=el('briefing-belts');if(!host){host=document.createElement('div');host.id='briefing-belts';host.className='briefing-belts';squad.after(host);}
  host.hidden=!assignments;if(!assignments)return;
  const names=sim.state.agents.map(operativeCallsign),ready=()=>briefing&&sim.canConfigureArmory();
- renderKitBelts(host,{...kitBelts(sim.state.agents,wallet,assignments,names),names,open:ready(),
+ renderKitBelts(host,{wallet,...kitBelts(sim.state.agents,wallet,assignments,names),names,open:ready(),
   give:(serial,seat)=>{const result=ready()?giveWeapon(sim,readEconomy(deploymentStorage()),seat,serial):{ok:false,reason:'sealed'};tone(result.ok?300:125);if(result.ok)armoryOptions.onChange();return result.ok?'':GIVE_REPLIES[result.reason]??'No se puede cambiar esa arma ahora.';},
   draw:(id,seat)=>{const result=ready()?changeBlade(deploymentStorage(),id,seat):{accepted:false,reason:'deployed'};tone(result.accepted?300:125);if(result.accepted)renderEconomyBalance();return result.accepted?'':'No disponible ahora.';},
   wear:(id,seat)=>{const result=ready()?changeArmor(deploymentStorage(),'wear',id,seat):{accepted:false,reason:'deployed'};tone(result.accepted?300:125);if(result.accepted)renderEconomyBalance();return result.accepted?'':ARMOR_REPLIES[result.reason]??'No disponible ahora.';}});

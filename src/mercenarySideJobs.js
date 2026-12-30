@@ -1,4 +1,4 @@
-import {finishItem,normalizeTouch,priced,recordTouch} from './companyRate.js';
+import {finishItem,isGhostly,normalizeTouch,priced,recordTouch} from './companyRate.js';
 import {borderStop,stopCost} from './borderStop.js';
 import {heatIn,normalizeHeat,normalizeHomeward,normalizeTraced,settleHeat} from './heat.js';
 import {changerName,foreignMoney,inTheirMoney} from './currency.js';
@@ -52,6 +52,12 @@ export const SIDE_JOBS=Object.freeze([
  {id:'rook-brute-docks',scenario:'docks-v1',client:'Rook',title:'Muelle cerrado',brief:'Quiero que el muelle deje de funcionar una temporada. Recupera el manifiesto de Capitanía y haz ruido.',minReputation:10,pay:330,tier:'street',crew:'bikers',brute:true,line:2,requiresNeutralized:3},
  {id:'mantis-brute-mall',scenario:'mall-v1',client:'Mantis',title:'Cierre por reforma',brief:'Recupera el expediente de Joyería. El cliente prefiere que parezca un asalto torpe y ruidoso.',minReputation:15,pay:600,brute:true,line:0,requiresNeutralized:3},
  {id:'mantis-brute-barracks',scenario:'barracks-v1',client:'Mantis',title:'Demostración de fuerza',brief:'Recupera el expediente de Mando. La guarnición debe recordar la visita.',minReputation:20,pay:940,brute:true,line:1,requiresNeutralized:4},
+ // Against type. gentle: a brute is asked to behave, for once. message: ghosts
+ // are asked to be heard. Neither is offered to anybody else.
+ {id:'rook-gentle-papers',scenario:'warehouse-v1',client:'Rook',title:'Guante blanco',brief:'Unos papeles con mi firma, en un almacén que no es mío. Recuperad el expediente y que mañana nadie sepa que ha faltado.',minReputation:0,pay:280,tier:'street',gentle:true,requiresClean:true},
+ {id:'iris-gentle-suite',scenario:'hotel-v1',client:'Iris',title:'No molestar',brief:'En la suite duerme gente que no ha hecho nada. Recuperad el expediente sin que nadie se despierte.',minReputation:12,pay:560,gentle:true,requiresClean:true},
+ {id:'rook-message-docks',scenario:'docks-v1',client:'Rook',title:'Alto y claro',brief:'En el muelle se ríen de mí. Traed el manifiesto de Capitanía y que el que quede en pie lo cuente.',minReputation:8,pay:460,tier:'street',message:true,requiresNeutralized:3,requiresHeadshots:2},
+ {id:'mantis-message-mall',scenario:'mall-v1',client:'Mantis',title:'Acuse de recibo',brief:'El cliente desea que cierto grupo entienda su posición. Recuperad el expediente de Joyería. El mensaje es lo demás.',minReputation:18,pay:880,message:true,requiresNeutralized:3,requiresHeadshots:2},
  // Combat zones: sent openly as enforcers. Loud by definition, so they never
  // count against the company's name.
  {id:'mantis-war-town',scenario:'desert-town-v1',client:'Mantis',title:'Norte de Irak',brief:'Una milicia ha tomado un pueblo del norte de Irak y vive de los peajes. No hay nada que robar ni nadie a quien engañar: id y acabad con todos.',minReputation:16,pay:690,crew:'warband',combat:true},
@@ -185,13 +191,13 @@ export function oddJobs(record){
 }
 function allOffers(record){
  const state=normalizeMercenary(record?.mercenary,record?.issued,record?.settled);
- const brute=isBrute(state.conduct),funded=record?.mercenaryFinance?.advance?.id;
- const remaining=SIDE_JOBS.filter(j=>!j.odd&&(brute||!j.brute||j.id===funded)&&!state.closed?.[j.id]&&!(j.conflictGroup&&state.commitments?.[j.conflictGroup])&&helixFollowupAvailable(state.story,j)&&(!j.requiresCompletedJob||state.closed?.[j.requiresCompletedJob]?.success===true)&&(!j.requiresPredecessorIntel||state.closed?.[j.requiresCompletedJob]?.intelSecured===true));
+ const brute=isBrute(state.conduct),ghosts=!brute&&isGhostly(state),funded=record?.mercenaryFinance?.advance?.id;
+ const remaining=SIDE_JOBS.filter(j=>!j.odd&&(brute||!(j.brute||j.gentle)||j.id===funded)&&(ghosts||!j.message||j.id===funded)&&!state.closed?.[j.id]&&!(j.conflictGroup&&state.commitments?.[j.conflictGroup])&&helixFollowupAvailable(state.story,j)&&(!j.requiresCompletedJob||state.closed?.[j.requiresCompletedJob]?.success===true)&&(!j.requiresPredecessorIntel||state.closed?.[j.requiresCompletedJob]?.intelSecured===true));
  // Typecast: a brute is called for rough work. Now and then, or when there is
  // none left, one ordinary contract turns up as a chance to be seen otherwise.
  if(brute){
   const affordable=j=>state.reputation>=j.minReputation,rough=remaining.filter(j=>(j.brute||j.combat)&&affordable(j));
-  const calm=remaining.filter(j=>!j.brute&&!j.combat&&!j.branch&&!j.conflictGroup).sort((a,b)=>a.minReputation-b.minReputation)[0];
+  const calm=remaining.filter(j=>!j.brute&&!j.combat&&!j.branch&&!j.conflictGroup).sort((a,b)=>Number(!!b.gentle&&affordable(b))-Number(!!a.gentle&&affordable(a))||a.minReputation-b.minReputation)[0];
   const chance=calm&&(redemptionDue(record.settled)||!rough.length)?calm.id:null;
   const typecast=remaining.filter(j=>rough.includes(j)||j.branch||j.id===chance||j.id===funded);
   if(typecast.length)return typecast;
@@ -208,7 +214,7 @@ function allOffers(record){
 // after every operation, so standalone jobs are not buried by the catalogue.
 const opensMore=job=>SIDE_JOBS.some(j=>j.requiresCompletedJob===job.id);
 export function featuredSideJobs(record){
- const brute=isBrute(record?.mercenary?.conduct),rank=j=>j.branch?3:brute&&!j.brute&&!j.combat?2:opensMore(j)?1:0;
+ const brute=isBrute(record?.mercenary?.conduct),rank=j=>j.branch?3:j.message?2:brute&&!j.brute&&!j.combat?2:opensMore(j)?1:0;
  const sorted=sideJobOffers(record).filter(j=>!j.odd).sort((a,b)=>rank(b)-rank(a)||b.minReputation-a.minReputation);
  const pinned=sorted.slice(0,2),rest=sorted.slice(2);
  if(rest.length&&rank(rest[0])<2){
@@ -290,9 +296,10 @@ export function settleSideJob(record,run,report,context){
  if(!helixFollowupAvailable(state.story,job))return {ok:false};
  const contractSuccess=contractFulfilled(job,report);
  const reputation=Math.max(0,Math.min(100,state.reputation+(job.odd?contractSuccess?0:-1:contractSuccess?3:-2)));
- const conduct=job.odd?state.conduct??[]:recordConduct(state.conduct,report,{redeemed:contractSuccess&&report.clean===true&&!job.brute&&isBrute(state.conduct)});
+ const asked=job.message&&contractSuccess; // noise the client ordered is not a habit
+ const conduct=job.odd||asked?state.conduct??[]:recordConduct(state.conduct,report,{redeemed:contractSuccess&&report.clean===true&&!job.brute&&isBrute(state.conduct)});
  const fee=state.active.fee??job.pay;
- const touch=job.odd?state.touch??[]:recordTouch(state.touch,report),finish=contractSuccess?finishItem(job,report,fee):null;
+ const touch=job.odd||asked?state.touch??[]:recordTouch(state.touch,report),finish=contractSuccess?finishItem(job,report,fee):null;
  const clients=recordClient(state,job,run,contractSuccess,fee);
  if(!clients)return {ok:false};
  const items=contractSuccess?[{label:'Contrato · '+job.title+(foreignMoney(job)?' · '+inTheirMoney(job,fee):''),credits:fee},...(finish?[finish]:[]),...expenseItems(job,state.active.costs,changerName(job,record,true))]:[];

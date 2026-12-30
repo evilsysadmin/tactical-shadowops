@@ -1546,7 +1546,7 @@ svg[hidden]{display:none}
 .stock-count{white-space:nowrap}
 
 .contract-fame{margin:4px 0;padding:4px 8px;border-left:2px solid #c98d4e;color:#e6cfa8;font-size:12px;line-height:1.4;font-style:italic}
-.contract-fame[data-fame="redemption"]{border-color:#7fb8a4;color:#c4ddd2}
+.contract-fame:is([data-fame="redemption"],[data-fame="gentle"]){border-color:#7fb8a4;color:#c4ddd2}
 
 .briefing-note:empty,#armory-status:empty{display:none}
 

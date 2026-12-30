@@ -10,6 +10,7 @@ export function jobKind(job){
  if(job?.combat)return 'Zona de combate';
  if(job?.siege)return 'Aguantar una sala';
  if(job?.rescue)return 'Rescate';
+ if(job?.message)return 'Un mensaje';
  if(job?.brute)return 'Trabajo sucio';
  if(job?.requiresClean)return 'Sin hacer ruido';
  return 'Recuperación';

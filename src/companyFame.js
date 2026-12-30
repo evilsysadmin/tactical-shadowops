@@ -29,6 +29,14 @@ const LINES=Object.freeze({
   Rook:['Como sois unos bestias, necesito vuestros servicios. Para esto no me sirve nadie con modales.','Me han contado cómo dejáis los sitios. Perfecto: este quiero que lo dejéis así.','Podría llamar a alguien discreto. Pero hoy no quiero discreción, os quiero a vosotros.'],
   Mantis:['Vuestra falta de sutileza está documentada. En esta ocasión es un requisito.','El informe os describe como “desproporcionados”. Es justo el perfil que buscamos.']
  },
+ gentle:{
+  Rook:['Sois unos bestias. Pero esto pide finura y no tengo a nadie más, por desgracia. ¿Sabréis comportaros? Aquí no quiero ruido.'],
+  Iris:['Sé cómo trabajáis y no me gusta. Pero solo quedáis vosotros. Entrad de puntillas y habladme de otra manera a la vuelta.']
+ },
+ message:{
+  Rook:['Ya sé que lo vuestro es que nadie se entere. Hoy no me sirve. Quiero que se enteren todos. Alto y claro. A la cabeza.'],
+  Mantis:['Vuestra discreción es impecable y, en esta ocasión, un inconveniente. El cliente quiere que se note.']
+ },
  redemption:{
   Rook:['No erais mi primera opción, que sois unos brutos. Pero el que sabía hacerlo está ocupado.','El fino está de viaje, así que os toca. No me rompáis nada.'],
   Mantis:['No figurabais en la lista inicial. El candidato adecuado no está disponible. Procurad no confirmar el informe.','Contratación excepcional por falta de alternativas. Se valorará la discreción.'],
@@ -39,9 +47,9 @@ const LINES=Object.freeze({
 // Two offers from one client side by side should not say the same thing.
 const siblings=job=>job.line??0;
 export function fameNote(record,job){
- if(!job||!isBrute(record?.mercenary?.conduct)||job.branch||job.combat||job.odd)return null;
- const kind=job.brute?'loud':'redemption',lines=LINES[kind][job.client];
- return lines?{kind,text:lines[((Number.isSafeInteger(record.settled)?record.settled:0)+siblings(job))%lines.length],...(kind==='redemption'?{hint:'Si lo cumplís limpio, vuestra fama mejora.'}:{})}:null;
+ if(!job||!job.message&&!isBrute(record?.mercenary?.conduct)||job.branch||job.combat||job.odd)return null;
+ const kind=job.message?'message':job.gentle?'gentle':job.brute?'loud':'redemption',lines=LINES[kind][job.client];
+ return lines?{kind,text:lines[((Number.isSafeInteger(record.settled)?record.settled:0)+siblings(job))%lines.length],...(kind==='redemption'||kind==='gentle'?{hint:'Si lo cumplís limpio, vuestra fama mejora.'}:{})}:null;
 }
 export function fameElement(record,job,doc){
  const note=fameNote(record,job);if(!note)return null;

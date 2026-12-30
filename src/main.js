@@ -143,6 +143,7 @@ import {openTravel,openedCrate} from './travelDialog.js';
 import {renderWhereabouts} from './whereabouts.js';
 import {MOTELS} from './travel.js';
 import {assetUrl as artUrl} from './assetUrl.js';
+import {patrolsLate} from './ferran.js';
 import {looseEnd} from './looseEnds.js';
 import {drawLooseEnd,openLooseEnd} from './looseEndView.js';
 import {bossGunBark,bossGunCarrier} from './bossGun.js';
@@ -291,7 +292,7 @@ setPoliceForce(jobSite(sideJob??{scenario:scenario.id})?.city);
 // Contacts' tips count on any job at that place, never inside the campaign.
 const missionHeists=wallet=>campaignStage===null&&!followupId?heistsAt(wallet,scenario.id):[];
 const heistMark=g=>{const st=heistStatus(g,squadObservesGuard(sim,g));return st&&brokerById(g.heist.broker).name+' · '+weaponDefinition(g.heist.model).name+' · '+HEIST_LABELS[st];};
-const createMission=()=>{const m=scenario.make({mode:'turns',code:opCode,extraction,security,rescue:sideJob?.rescue,contractRequiresIntel:sideJob?.requiresIntel===true,...missionEncounter()});prepareStarterDeployment(m);if(bindRosterToMission(m,loadedRoster)){refreshPreparationCareer(m);}m.state.difficulty=difficulty;return m;};
+const createMission=()=>{const m=scenario.make({mode:'turns',code:opCode,extraction,security,rescue:sideJob?.rescue,patrolsLate:patrolsLate(sideJob),contractRequiresIntel:sideJob?.requiresIntel===true,...missionEncounter()});prepareStarterDeployment(m);if(bindRosterToMission(m,loadedRoster)){refreshPreparationCareer(m);}m.state.difficulty=difficulty;return m;};
 let briefing=true,selectingMission=!sideSelection.requested&&campaignStage===null&&!followupId,economyRun=null;
 let fieldWeaponIdentities=null;
 let smokeGfx,sim=createMission('turns'),gfx,overlay,beacon,interior,lastEvent=0,audio,appendMode=false,lastStatus="",lastDoorEvent=0,lastWarningEvent=0,visualTime=0,pulses=[],labels=[],lastShot=0,reported=false,angles=new WeakMap();
@@ -624,7 +625,8 @@ function openAimedShot(enemy){
  if(!a||!target||!squadObservesGuard(sim,target))return;
  const initialSim=sim,selected=sim.state.selected,slot=a.loadout.slots[a.loadout.activeSlot];
  const validTarget=()=>sim===initialSim&&sim.state.selected===selected&&sim.state.guards[enemy]===target&&squadObservesGuard(sim,target);
- aimView.open({art:rivalFigure(target),caption:a.name+' · '+equipmentSlotLabel(slot),unknown:isUnidentifiedSlot(slot),disrupted:guardDisrupted(target,sim.state.turn?.round),
+ const spot=screenBox([target]);
+ aimView.open({art:rivalFigure(target),at:{x:spot.x,y:spot.bottom},caption:a.name+' · '+equipmentSlotLabel(slot),unknown:isUnidentifiedSlot(slot),disrupted:guardDisrupted(target,sim.state.turn?.round),
   quote:zone=>validTarget()?sim.previewAimedAttack(enemy,zone):null,
   fire:zone=>{const ok=validTarget()&&sim.aimedAttack(enemy,zone);tone(ok?480:125);if(ok)sync();return ok;}});
 }

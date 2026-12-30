@@ -1,4 +1,5 @@
 import {CHECK_PRICE,TIP_PRICE,RAID_AT,heatLevel,policeFile} from './heat.js';
+import {ferranNeighbour} from './ferran.js';
 import {NAME_PRICE} from './framing.js';
 import {knownRecord} from './economy.js';
 import {HOT_RECORD} from './gunPast.js';
@@ -37,5 +38,5 @@ export function copDesk({wallet,make,button,pieceArt,pages,check,who,file}){
    line('Casquillos',f.cases.length?f.cases.slice(0,3).map(name).join(', ')+(f.cases.length>3?' y '+(f.cases.length-3)+' más':''):'Nada que casar.'),
    line('Se enfría',f.quiet?f.quiet===1?'Con una noche en silencio.':'Con '+f.quiet+' noches en silencio.':'Ya está fría.'));
  }else{const b=button('',()=>file(TIP_PRICE));b.className='cop-buy';b.disabled=wallet.issued>wallet.settled||!wallet.settled;b.append(make('span','','Abrir la carpeta'),make('strong','',TIP_PRICE+' €'));folder.append(make('p','cop-closed','«Lo que tenemos de vosotros. Os dejo mirarlo hasta que me acabe el café.»'),b);}
- const label=make('header','broker-side');label.append(make('h4','','Lo que saben'));side.append(label,folder);view.append(guns,side);return {view,counters:[[list,nav,pages]]};
+ const label=make('header','broker-side');label.append(make('h4','','Lo que saben'));side.append(label,folder);const aside=ferranNeighbour(wallet);if(aside)side.append(make('p','cop-tale',aside));view.append(guns,side);return {view,counters:[[list,nav,pages]]};
 }

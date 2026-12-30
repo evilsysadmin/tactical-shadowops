@@ -1537,35 +1537,39 @@ svg[hidden]{display:none}
 
 /* The aimed shot happens on the rival's own figure: light falls on the part
    under the pointer and its odds stand beside it. */
-#aimed-shot-dialog{width:min(620px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;padding:0;color:#e6e2d4;border:0;border-radius:6px;background:radial-gradient(ellipse 46% 52% at 50% 44%,#4a5450,#1b2326 70%,#0e1417);box-shadow:0 24px 70px #000c}
-#aimed-shot-dialog::backdrop{background:#05090bb8}
-#aimed-shot-dialog header{display:flex;justify-content:space-between;align-items:start;padding:14px 16px 0}
-#aimed-shot-dialog h2{margin:0;font-size:18px;letter-spacing:.02em}
+/* The aimed shot is taken on the field: the rival grows where he stands. */
+#aimed-shot-dialog{position:fixed;margin:0;inset:auto;left:calc(50vw - 210px);top:12vh;width:min(420px,calc(100vw - 16px));max-width:none;max-height:none;overflow:visible;padding:0;color:#e6e2d4;border:0;background:none;box-shadow:none;cursor:crosshair}
+#aimed-shot-dialog[open]{display:flex;flex-direction:column}
+#aimed-shot-dialog.above{flex-direction:column-reverse}
+#aimed-shot-dialog::backdrop{background:#05090b66}
+#aimed-shot-dialog h2{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);margin:0}
 #aimed-shot-dialog p{margin:0}
-#aimed-shot-dialog [data-aim-target]{margin-top:3px;font-size:13px;color:#b9c0b4}
-#aimed-shot-dialog header button{min-width:36px;min-height:36px;padding:0;font-size:22px;line-height:1;background:none;border:0;color:#cfd3c6}
-#aimed-shot-dialog .aim-stage{position:relative;display:grid;justify-items:center;padding:8px 0 14px}
-#aimed-shot-dialog .aim-figure{position:relative;height:min(400px,52dvh);cursor:crosshair;filter:drop-shadow(0 10px 9px #000a);touch-action:manipulation}
+#aimed-shot-dialog header{display:contents}
+#aimed-shot-dialog header form{position:absolute;right:0;bottom:0;z-index:1}
+#aimed-shot-dialog.above header form{bottom:auto;top:0}
+#aimed-shot-dialog header button{min-width:32px;min-height:32px;padding:0;font-size:20px;line-height:1;background:none;border:0;box-shadow:none;color:#cfd3c6}
+#aimed-shot-dialog .aim-stage{position:relative;display:grid;justify-items:center;padding:6px 0 8px}
+#aimed-shot-dialog .aim-figure{position:relative;height:min(250px,40dvh);cursor:crosshair;filter:drop-shadow(0 0 1px #000) drop-shadow(0 8px 7px #000c);touch-action:manipulation}
 #aimed-shot-dialog .aim-body,#aimed-shot-dialog .aim-part{position:absolute;inset:0;background-size:100% 100%;pointer-events:none}
-#aimed-shot-dialog .aim-body{filter:brightness(.72) saturate(.75)}
+#aimed-shot-dialog .aim-body{filter:brightness(.86) saturate(.85)}
 #aimed-shot-dialog .aim-part{opacity:0;transition:opacity .1s;filter:brightness(1.3) sepia(.45) saturate(2.1) hue-rotate(-18deg)}
 #aimed-shot-dialog .aim-part.lit{opacity:1}
 #aimed-shot-dialog .aim-figure.bare .aim-body{filter:none;border-radius:45% 45% 12% 12%;background:#5b655f}
 #aimed-shot-dialog .aim-figure.bare .aim-part{background:#d9a34e}
-#aimed-shot-dialog [data-aim-zone]{position:absolute;display:flex;align-items:baseline;gap:10px;min-height:40px;padding:4px 2px;background:none;border:0;border-bottom:1px solid #c9c3aa66;border-radius:0;box-shadow:none;color:#d8d5c6;font-size:14px;width:29%;cursor:crosshair}
-#aimed-shot-dialog [data-aim-zone] b{font-size:23px;font-variant-numeric:tabular-nums;color:#f3ead0}
-#aimed-shot-dialog [data-aim-zone=head]{right:4%;top:5%}
-#aimed-shot-dialog [data-aim-zone=torso]{left:4%;top:26%;flex-direction:row-reverse;justify-content:flex-start}
-#aimed-shot-dialog [data-aim-zone=arms]{right:4%;top:41%}
-#aimed-shot-dialog [data-aim-zone=legs]{left:4%;top:68%;flex-direction:row-reverse;justify-content:flex-start}
+#aimed-shot-dialog [data-aim-zone]{position:absolute;display:flex;align-items:baseline;gap:8px;min-height:32px;width:auto;padding:2px 9px;background:#0b1113c7;border:0;border-bottom:1px solid #c9c3aa66;border-radius:3px;box-shadow:none;color:#d8d5c6;font-size:13px;cursor:crosshair}
+#aimed-shot-dialog [data-aim-zone] b{font-size:19px;font-variant-numeric:tabular-nums;color:#f3ead0}
+#aimed-shot-dialog [data-aim-zone=head]{left:calc(50% + 58px);top:3%}
+#aimed-shot-dialog [data-aim-zone=torso]{right:calc(50% + 66px);top:25%;flex-direction:row-reverse}
+#aimed-shot-dialog [data-aim-zone=arms]{left:calc(50% + 66px);top:38%}
+#aimed-shot-dialog [data-aim-zone=legs]{right:calc(50% + 58px);top:68%;flex-direction:row-reverse}
 #aimed-shot-dialog [data-aim-zone][aria-pressed=true]{color:#fff;border-bottom-color:#f0b65a}
 #aimed-shot-dialog [data-aim-zone][aria-pressed=true] b{color:#ffc766}
-#aimed-shot-dialog [data-aim-zone][aria-disabled=true]{opacity:.5;cursor:not-allowed}
-#aimed-shot-dialog footer{min-height:112px;padding:10px 16px 14px;display:grid;align-content:start;gap:5px;background:#0b1113b0}
-#aimed-shot-dialog [data-aim-summary]{font-size:16px;color:#f3ead0}
-#aimed-shot-dialog [data-aim-effect]{font-size:13px;color:#e7c27a}
-#aimed-shot-dialog [data-aim-caption]{font-size:12px;color:#9ca79f}
-#aimed-shot-dialog .aim-odds{display:flex;height:20px;gap:2px;font-size:11px;line-height:20px}
+#aimed-shot-dialog [data-aim-zone][aria-disabled=true]{opacity:.6;cursor:not-allowed}
+#aimed-shot-dialog footer{min-height:104px;padding:8px 34px 9px 12px;display:grid;align-content:start;gap:3px;background:#0b1113de;border-radius:4px;cursor:default}
+#aimed-shot-dialog [data-aim-summary]{font-size:15px;color:#f3ead0}
+#aimed-shot-dialog [data-aim-effect]{font-size:12px;color:#e7c27a}
+#aimed-shot-dialog [data-aim-target],#aimed-shot-dialog [data-aim-caption]{font-size:12px;color:#aab4ab}
+#aimed-shot-dialog .aim-odds{display:flex;height:15px;gap:2px;font-size:10px;line-height:15px}
 #aimed-shot-dialog .aim-odds[hidden]{display:none}
 #aimed-shot-dialog .aim-odds i{flex-basis:0;min-width:0;overflow:hidden;white-space:nowrap;text-align:center;font-style:normal;color:#10171a}
 #aimed-shot-dialog .aim-odds .miss{background:#3a4447;color:#c4cbc3}

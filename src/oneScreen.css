@@ -25,6 +25,7 @@
  #fixer-market .job-folders>.job-pile{gap:7px 10px!important;}
  #fixer-market .job-folder{min-height:0!important;padding-block:8px 6px!important;}
  #fixer-market[open][data-nexo-mode=contracts]>.nexo-service-panel{padding-top:0;}
+ #fixer-market[open][data-nexo-mode=contracts] .nexo-service-list:has(.job-folders){padding-bottom:4px;}
  /* Operations desk. */
  body[data-deployment=selection] #mission-selection:has(#hub-operations-panel:not([hidden])) .setup-heading{min-height:0;margin:0;padding:0;}
  #hub-contracts>small{display:none;}

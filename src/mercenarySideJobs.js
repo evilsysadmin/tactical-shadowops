@@ -1,3 +1,4 @@
+import {FERRAN,FERRAN_JOBS,ferranHeat,ferranOffered} from './ferran.js';
 import {told} from './jobTales.js';
 import {finishItem,isGhostly,normalizeTouch,priced,recordTouch} from './companyRate.js';
 import {crossingBurn,papersWorn} from './passports.js';
@@ -84,6 +85,7 @@ export const SIDE_JOBS=Object.freeze([
  {id:'mantis-war-town',scenario:'desert-town-v1',client:'Mantis',title:'Norte de Irak',brief:'Una milicia ha tomado un pueblo del norte de Irak y vive de los peajes. No hay nada que robar ni nadie a quien engañar: id y acabad con todos.',minReputation:16,pay:690,crew:'warband',combat:true},
  {id:'mantis-war-fort',scenario:'mountain-fort-v1',client:'Mantis',title:'El fortín',brief:'Un señor de la guerra controla un paso en las montañas de Afganistán. El convoy sale mañana. El fortín tiene que estar vacío hoy.',minReputation:22,pay:900,crew:'warband',combat:true},
  {id:'mantis-war-mine',scenario:'sahel-mine-v1',client:'Mantis',title:'A tres días de todo',brief:'Una banda armada se ha quedado con una mina en mitad del Sahel. Nadie va a ir a ayudaros. Tampoco a ellos. No dejéis a ninguno en pie.',minReputation:30,pay:1150,crew:'warband',combat:true},
+ ...FERRAN_JOBS,
  ...HELIX_FOLLOWUPS
 ].map(Object.freeze));
 const count=n=>Number.isSafeInteger(n)&&n>=0?n:0;
@@ -215,7 +217,7 @@ export function oddJobs(record){
 function allOffers(record){
  const state=normalizeMercenary(record?.mercenary,record?.issued,record?.settled);
  const brute=isBrute(state.conduct),ghosts=!brute&&isGhostly(state),funded=record?.mercenaryFinance?.advance?.id;
- const remaining=SIDE_JOBS.filter(j=>!j.odd&&(j.encore?state.encore?.kind===j.encore&&state.encore.client===j.client||j.id===funded:true)&&(!!j.encore||brute||!(j.brute||j.gentle)||j.id===funded)&&(ghosts||!j.message||j.id===funded)&&!state.closed?.[j.id]&&!(j.conflictGroup&&state.commitments?.[j.conflictGroup])&&helixFollowupAvailable(state.story,j)&&(!j.requiresCompletedJob||state.closed?.[j.requiresCompletedJob]?.success===true)&&(!j.requiresPredecessorIntel||state.closed?.[j.requiresCompletedJob]?.intelSecured===true));
+ const remaining=SIDE_JOBS.filter(j=>!j.odd&&(j.encore?state.encore?.kind===j.encore&&state.encore.client===j.client||j.id===funded:true)&&(!!j.encore||brute||!(j.brute||j.gentle)||j.id===funded)&&(ghosts||!j.message||j.id===funded)&&!state.closed?.[j.id]&&!(j.conflictGroup&&state.commitments?.[j.conflictGroup])&&helixFollowupAvailable(state.story,j)&&ferranOffered(j,record)&&(!j.requiresCompletedJob||state.closed?.[j.requiresCompletedJob]?.success===true)&&(!j.requiresPredecessorIntel||state.closed?.[j.requiresCompletedJob]?.intelSecured===true));
  // Typecast: a brute is called for rough work. Now and then, or when there is
  // none left, one ordinary contract turns up as a chance to be seen otherwise.
  if(brute){
@@ -225,12 +227,14 @@ function allOffers(record){
   const typecast=remaining.filter(j=>rough.includes(j)||j.branch||!!j.encore||j.id===chance||j.id===funded);
   if(typecast.length)return typecast;
  }
- const available=remaining.filter(j=>state.reputation>=j.minReputation);
- if(available.length||!remaining.length)return available;
+ // He rings once there is a name to ring, and takes nobody else's place.
+ const his=remaining.filter(j=>j.client===FERRAN&&state.reputation>=j.minReputation),others=remaining.filter(j=>j.client!==FERRAN);
+ const available=others.filter(j=>state.reputation>=j.minReputation);
+ if(available.length||!others.length)return [...available,...his];
  // No grinding the same job to unlock the next one: when all currently
  // eligible work has been closed, offer only the lowest remaining tier.
- const nextTier=Math.min(...remaining.map(j=>j.minReputation));
- return remaining.filter(j=>j.minReputation===nextTier);
+ const nextTier=Math.min(...others.map(j=>j.minReputation));
+ return [...others.filter(j=>j.minReputation===nextTier),...his];
 }
 // The three contracts pinned up in the hideout. Continuations and a brute's way
 // back always show; then work that opens further work. The last place rotates
@@ -238,7 +242,7 @@ function allOffers(record){
 const opensMore=job=>SIDE_JOBS.some(j=>j.requiresCompletedJob===job.id);
 export function featuredSideJobs(record){
  const brute=isBrute(record?.mercenary?.conduct),rank=j=>j.branch||j.encore?3:j.message?2:brute&&!j.brute&&!j.combat?2:opensMore(j)?1:0;
- const sorted=sideJobOffers(record).filter(j=>!j.odd).sort((a,b)=>rank(b)-rank(a)||b.minReputation-a.minReputation);
+ const sorted=sideJobOffers(record).filter(j=>!j.odd&&j.client!==FERRAN).sort((a,b)=>rank(b)-rank(a)||b.minReputation-a.minReputation);
  const pinned=sorted.slice(0,2),rest=sorted.slice(2);
  if(rest.length&&rank(rest[0])<2){
   const others=rest.filter(j=>!rank(j)).slice(0,4),settled=Number.isSafeInteger(record?.settled)&&record.settled>0?record.settled:0;
@@ -264,13 +268,14 @@ export const deskSize=reputation=>3+Math.floor(Math.max(0,Math.min(100,reputatio
 export function deskJobs(record){
  const all=sideJobOffers(record),room=deskSize(record?.mercenary?.reputation),funded=record?.mercenaryFinance?.advance?.id,active=record?.mercenary?.active?.id;
  const chosen=new Set([...featuredSideJobs(record),recommendedSideJob(record),...all.filter(j=>j.branch||j.id===funded||j.id===active)].filter(Boolean).map(j=>j.id));
- const rivals=all.filter(j=>j.conflictGroup),pool=all.filter(j=>!j.conflictGroup&&!j.odd);
+ const rivals=all.filter(j=>j.conflictGroup),pool=all.filter(j=>!j.conflictGroup&&!j.odd&&j.client!==FERRAN);
  // Two patrons after the same file are always read side by side.
  if(rivals.some(j=>chosen.has(j.id))||chosen.size+rivals.length<=room)for(const j of rivals)chosen.add(j.id);
  const turn=Number.isSafeInteger(record?.settled)&&record.settled>0?record.settled:0;
  // The list that turns is the whole one, so nobody is skipped for ever.
  for(let i=0;i<pool.length&&chosen.size<room;i++)chosen.add(pool[(turn+i)%pool.length].id);
- return all.filter(j=>chosen.has(j.id)||j.odd);
+ // He never waits his turn, nor takes anybody's.
+ return all.filter(j=>chosen.has(j.id)||j.odd||j.client===FERRAN);
 }
 // The one-shot catalog must permit concessions through distinct completed
 // jobs, without requiring repeated payments or an unrelated reputation grind.
@@ -329,6 +334,6 @@ export function settleSideJob(record,run,report,context){
  const items=contractSuccess?[{label:'Contrato · '+job.title+(foreignMoney(job)?' · '+inTheirMoney(job,fee):''),credits:fee},...(finish?[finish]:[]),...expenseItems(job,state.active.costs,changerName(job,record,true))]:[];
  const story=discoverMercenaryStory(state,job,run,{...report,success:contractSuccess});
  const closed=job.odd?{...state.closed}:{...state.closed,[job.id]:{id:job.id,run,success:contractSuccess,paid:contractSuccess?fee:0,...(job.id==='iris-consulate'&&contractSuccess&&report.intelSecured===true?{intelSecured:true}:{})}};
- const heat=settleHeat(state.heat,job,report),encore=encoreAfter({brute:isBrute(state.conduct),ghosts:isGhostly(state),asked,job,report,success:contractSuccess,run})??(job.encore?null:state.encore);
+ const heat=ferranHeat(settleHeat(state.heat,job,report),{job,record,run,success:contractSuccess}),encore=encoreAfter({brute:isBrute(state.conduct),ghosts:isGhostly(state),asked,job,report,success:contractSuccess,run})??(job.encore?null:state.encore);
  return {ok:true,state:{reputation,...(Object.keys(heat).length?{heat}:{}),...(state.traced?{traced:state.traced}:{}),...(state.checked?{checked:state.checked}:{}),...(state.named?{named:state.named}:{}),...(state.framed?{framed:state.framed}:{}),...(encore?{encore}:{}),...(conduct.length?{conduct}:{}),...(touch.length?{touch}:{}),clients,closed,...(state.commitments?{commitments:state.commitments}:{}),...(story.helix?{story}:{})},contractSuccess,payment:{items,total:items.reduce((sum,item)=>sum+item.credits,0)}};
 }

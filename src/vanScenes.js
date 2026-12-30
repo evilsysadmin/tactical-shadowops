@@ -12,6 +12,7 @@ const LINES=Object.freeze({
  Rook:['Entráis, lo cogéis y salís. Yo no os conozco de nada.','Si os paran, la furgoneta es robada. Bueno, es que es robada.','Tenéis hasta que el vigilante se acabe el bocadillo.'],
  Iris:['Con cuidado, por favor. Mañana aquí tiene que parecer un día normal.','Nadie tiene por qué despertarse.','Lo que veáis ahí dentro, no lo habéis visto.'],
  Cipher:['No toquéis nada que no sea lo mío.','Os oigo bien. A partir de aquí, no me habléis.','Lo que busco no pesa. Lo que hay alrededor, sí.'],
+ Ferran:['La calle estará tranquila un rato. No preguntéis por qué.','Si alguno se pone nervioso, que no seáis vosotros.','Yo no he estado aquí. Vosotros tampoco.'],
  Mantis:['Objetivo a la vista. El resto es cosa vuestra.','Se paga el resultado. El ruido lo ponéis vosotros.','Dentro no hay nadie que nos importe.']
 });
 const OWN=['Echo: «¿Motor en marcha?» Vega: «Motor en marcha.»','Vega: «Diez minutos.» Echo: «Siempre dices diez minutos.»','Echo: «Huele a que va a llover.» Vega: «Está lloviendo.»'];

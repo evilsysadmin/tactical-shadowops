@@ -5,10 +5,10 @@ const company=(reputation,settled=0,extra={})=>({issued:settled,settled,mercenar
 test('a crew nobody knows gets few jobs and a good name brings more',()=>{
  let last=0;
  for(const rep of [0,10,14,20,34,60,100]){
-  const desk=deskJobs(company(rep));assert.ok(desk.length>=1&&desk.length<=deskSize(rep)+2,rep+': '+desk.length);
+  const desk=deskJobs(company(rep)).filter(j=>j.client!=='Ferran');assert.ok(desk.length>=1&&desk.length<=deskSize(rep)+2,rep+': '+desk.length);
   assert.ok(desk.length>=last,'never fewer with more reputation');last=desk.length;
  }
- assert.ok(deskJobs(company(14)).filter(j=>!j.odd).length<=4);assert.ok(sideJobOffers(company(34)).length>deskJobs(company(34)).length*2);
+ assert.ok(deskJobs(company(14)).filter(j=>!j.odd&&j.client!=='Ferran').length<=4);assert.ok(sideJobOffers(company(34)).length>deskJobs(company(34)).length*2);
 });
 test('the desk always holds what the hideout pins up, the advised job and both rivals or neither',()=>{
  for(let settled=0;settled<8;settled++)for(const rep of [0,12,18,34,100]){
@@ -21,4 +21,7 @@ test('the desk always holds what the hideout pins up, the advised job and both r
 test('jobs left out take their turn after other operations',()=>{
  const seen=new Set();for(let settled=0;settled<30;settled++)for(const j of deskJobs(company(34,settled)))seen.add(j.id);
  for(const j of sideJobOffers(company(34)))if(!j.conflictGroup)assert.ok(seen.has(j.id),j.id);
+});
+test('a call from the phone box is one more job, never instead of another',()=>{
+ for(const rep of [0,11])assert.ok(!deskJobs(company(rep)).some(j=>j.client==='Ferran'));for(const rep of [12,34,100])assert.equal(deskJobs(company(rep)).filter(j=>j.client==='Ferran').length,1);
 });

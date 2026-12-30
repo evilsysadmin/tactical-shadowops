@@ -14,11 +14,17 @@ const count=(n,one,many)=>n===1?'un '+one:(n<10?['cero','un','dos','tres','cuatr
 const start=text=>text.charAt(0).toUpperCase()+text.slice(1);
 const whole=n=>Number.isSafeInteger(n)&&n>=0?Math.min(n,99):0;
 const place=id=>PLACE[id]??'un edificio de las afueras';
+// Who needed a doctor, and who only woke up on the floor: knocked out or told
+// to lie down. Papers from before kept one figure; with no shots it was these.
+function casualties({neutralized,dead,takedowns}){
+ const all=whole(neutralized),killed=Math.min(all,whole(dead)),shot=Math.max(0,all-killed-whole(takedowns));return {down:killed+shot,out:all-killed-shot};
+}
+const sorted=n=>n.out===undefined&&!whole(n.shots)&&!n.police?{...n,...casualties({neutralized:n.down,dead:n.dead,takedowns:n.down})}:n;
 export function lastNight(report,{scenario,job=null,run,police=false,witnesses=0,at=null,trail=[]}){
  if(!report||!Number.isSafeInteger(run)||run<1)return null;
  const failed=!report.success&&report.aborted&&!report.playerShots&&!report.shots&&!report.neutralized;if(failed)return null;
  const town=trail.some(c=>c.run===run&&c.loud)?linkedTowns(trail,jobSite(job)?.city??'Barcelona')[0]:null;
- return {version:1,run,scenario:String(scenario??''),job:job?.id??null,success:report.success===true,ghost:report.ghost===true,alarm:report.alarm===true,shots:whole(report.shots),down:whole(report.neutralized),...(whole(report.dead)?{dead:Math.min(whole(report.dead),whole(report.neutralized))}:{}),police:police===true,odd:!!job?.odd,...(town?{linked:town}:{}),...(whole(witnesses)?{witnesses:whole(witnesses)}:{}),...(DAY.test(at??'')?{at}:{})};
+ return {version:1,run,scenario:String(scenario??''),job:job?.id??null,success:report.success===true,ghost:report.ghost===true,alarm:report.alarm===true,shots:whole(report.shots),...casualties(report),...(whole(report.dead)?{dead:Math.min(whole(report.dead),whole(report.neutralized))}:{}),police:police===true,odd:!!job?.odd,...(town?{linked:town}:{}),...(whole(witnesses)?{witnesses:whole(witnesses)}:{}),...(DAY.test(at??'')?{at}:{})};
 }
 // The arrest makes the same edition.
 export function blame(store,settled,name){const night=readLastNight(store,settled);return night&&typeof name==='string'?keepLastNight(store,{...night,blamed:name.slice(0,40)}):false;}
@@ -69,21 +75,22 @@ export function pressEdition({front,inside=[]},jobOf=()=>null){
 }
 // The paper is thrown away once read; what the street saw is not.
 export function foldPaper(store,settled){const night=readLastNight(store,settled);return night?keepLastNight(store,{...night,read:true}):false;}
-export function pressStory(night,job=null){
- if(!night)return null;
+export function pressStory(raw,job=null){
+ if(!raw)return null;const night=sorted(raw),out=whole(night.out);
  const city=jobSite(job)?.city??'Barcelona',where=place(night.scenario),n=night.run,down=whole(night.down),shots=whole(night.shots);
  const dead=Math.min(down,whole(night.dead)),alive=down-dead;
- const hurt=dead?start(count(dead,'hombre','hombres'))+(dead===1?' murió':' murieron')+(alive?' y '+(alive===1?'otro acabó':count(alive,'','').trim()+' más acabaron')+' en el hospital':''):down?start(count(down,'hombre','hombres'))+(down===1?' acabó en el hospital':' acabaron en el hospital'):'No hubo heridos';
+ const hurt=dead?start(count(dead,'hombre','hombres'))+(dead===1?' murió':' murieron')+(alive?' y '+(alive===1?'otro acabó':count(alive,'','').trim()+' más acabaron')+' en el hospital':''):down?start(count(down,'hombre','hombres'))+(down===1?' acabó en el hospital':' acabaron en el hospital'):out?start(count(out,'hombre despertó en el suelo','hombres despertaron en el suelo'))+', sin un rasguño':'No hubo heridos';
  let kind,headline,lead,quote;
  if(night.ghost&&dead){kind='murder';headline=pick(['Nadie oyó nada','Muerte sin testigos en '+where],n);lead='El turno de la mañana encontró la escena en '+where+'. '+hurt+'. No hay puertas forzadas ni una sola llamada de los vecinos.';quote=pick(['«Había café recién hecho.» El encargado.','«Da más miedo cuando no hay ruido.» Una vecina.'],n);}
  else if(night.success&&night.ghost){kind='ghost';headline=pick(['Nadie vio nada','Se lo llevaron y dejaron la luz apagada','La policía no se explica qué ha pasado'],n);lead='Alguien entró anoche en '+where+' y salió sin forzar una puerta ni despertar a nadie. Falta un expediente. O eso creen.';quote=pick(['«Yo estaba allí toda la noche.» El vigilante, dos veces.','«Si me dicen que ha sido un fantasma, lo firmo.» Un agente.'],n);}
  else if(night.police){kind='police';headline=pick(['Tiros con la policía en plena calle','Una noche de sirenas'],n);lead='Un asalto a '+where+' terminó a balazos con las patrullas que acudieron al aviso. '+hurt+'. '+(night.success?'Los autores escaparon en una furgoneta vieja.':'Los autores se marcharon con las manos vacías.');quote='«Conducían fatal, pero conducían.» Un vecino.';}
- else if(!night.success){kind='failed';headline=pick(['Asalto chapucero en '+where,'Entraron, se liaron y se fueron'],n);lead='Los ladrones huyeron de '+where+' sin llevarse nada. '+(down?hurt+'.':'Nadie sabe muy bien qué buscaban.');quote='«Se dejaron hasta la linterna.» El encargado.';}
+ else if(!night.success){kind='failed';headline=pick(['Asalto chapucero en '+where,'Entraron, se liaron y se fueron'],n);lead='Los ladrones huyeron de '+where+' sin llevarse nada. '+(down||out?hurt+'.':'Nadie sabe muy bien qué buscaban.');quote='«Se dejaron hasta la linterna.» El encargado.';}
+ else if(night.alarm&&!shots&&!dead){kind='alarm';headline=pick(['Salta la alarma en '+where,'Una alarma, muchas carreras y ningún tiro'],n);lead='La alarma de '+where+' despertó anoche a medio barrio. '+hurt+'. Cuando llegó la primera patrulla ya no quedaba nadie.';quote=pick(['«Pensé que era otra vez el coche del cuarto.» Una vecina.','«Corrían mucho y callaban más.» Un taxista.'],n);}
  else if(night.alarm||shots>=8||down>=4||dead>=2){kind='loud';headline=pick(['Batalla campal en '+where,'«Parecía Año Nuevo»','Tiroteo de madrugada'],n);lead='Los vecinos llamaron por decenas. '+hurt+(shots?' y se recogieron casquillos por todas partes':'')+'. El dueño asegura que allí no guardaba nada de valor.';quote=pick(['«Primero uno, luego muchos.» Una vecina.','«Mi perro no ha salido de debajo de la cama.» Un vecino.'],n);}
  else{kind='quiet';headline=pick(['Extraño robo en '+where,'Un golpe rápido y pocas ganas de hablar'],n);lead='Alguien se llevó anoche unos papeles de '+where+'. '+hurt+', pero nadie recuerda ninguna cara.';quote='«Iban con prisa. Educados, eso sí.» Un testigo.';}
  const seen=whole(night.witnesses)>0||night.police===true;
  return {kind,city,paper:PAPERS[city]??'El Matinal',headline,lead,quote,scenario:night.scenario,run:n,...editionDate(night.at),number:8120+n,weather:pick(HOT.includes(city)?['Sol, 33°','Bochorno, 31°','Calima, 35°','Tormenta, 28°']:['Lluvia, 11°','Nubes, 13°','Viento, 9°','Sol, 17°','Niebla, 8°'],n),
-  note:ferranPrint(job,night)??(night.blamed?arrestNote(forceOf(city).name,where,String(night.blamed).slice(0,40)):pressNote(kind,forceOf(city).name,where,down,n,seen,dead,typeof night.linked==='string'?night.linked.slice(0,24):'')),faces:seen&&!night.blamed?[pick(FACES,n),pick(FACES,n+1)]:[],briefs:[CAT[(n-1)%CAT.length],pick(BRIEFS,n),pick(BRIEFS,n+5)]};
+  note:ferranPrint(job,night)??(night.blamed?arrestNote(forceOf(city).name,where,String(night.blamed).slice(0,40)):pressNote(kind,forceOf(city).name,where,down,n,seen,dead,out,typeof night.linked==='string'?night.linked.slice(0,24):'')),faces:seen&&!night.blamed?[pick(FACES,n),pick(FACES,n+1)]:[],briefs:[CAT[(n-1)%CAT.length],pick(BRIEFS,n),pick(BRIEFS,n+5)]};
 }
 // What a press office lets out: that it happened, how many were hurt and that
 // they are working on it. Whatever else they know, they keep.
@@ -92,11 +99,12 @@ const FACES=Object.freeze(['moustache','fringe','bald','curls']);
 function arrestNote(name,where,who){
  return {from:'Última hora',text:name+(/^Los /.test(name)?' han detenido':' ha detenido')+' a '+who+' como presunto autor de lo ocurrido en '+where+'. Un arma hallada en el lugar lo relaciona con otros casos. Él lo niega todo.',call:null};
 }
-function pressNote(kind,name,where,down,n,seen,dead=0,linked=''){
- const many=/^Los /.test(name),v=(one,more)=>name+' '+(many?more:one),hurt=dead?' Hay '+count(dead,'fallecido','fallecidos')+(down>dead?' y '+count(down-dead,'herido','heridos'):'')+'.':down?' Hay '+count(down,'herido','heridos')+', '+(down===1?'fuera de peligro':'todos fuera de peligro')+'.':' No hay heridos.';
+function pressNote(kind,name,where,down,n,seen,dead=0,out=0,linked=''){
+ const many=/^Los /.test(name),v=(one,more)=>name+' '+(many?more:one),hurt=dead?' Hay '+count(dead,'fallecido','fallecidos')+(down>dead?' y '+count(down-dead,'herido','heridos'):'')+'.':down?' Hay '+count(down,'herido','heridos')+', '+(down===1?'fuera de peligro':'todos fuera de peligro')+'.':out?' '+(out===1?'Una persona fue reducida':start(count(out,'','personas fueron reducidas')))+', sin heridos.':' No hay heridos.';
  const text={murder:v('investiga','investigan')+' una muerte violenta en '+where+'.'+hurt+' El caso está bajo secreto.',ghost:v('ha recibido','han recibido')+' una denuncia por la desaparición de documentos en '+where+'. No consta que se forzara ninguna entrada.',
   police:v('confirma','confirman')+' un intercambio de disparos con sus agentes en '+where+'.'+hurt+' No se facilitarán más detalles.',
   failed:v('investiga','investigan')+' un intento de robo en '+where+'.'+hurt+' Se desconoce el motivo.',
+  alarm:v('ha acudido','han acudido')+' esta madrugada a una alarma en '+where+'.'+hurt+' La investigación sigue abierta.',
   loud:v('confirma','confirman')+' un tiroteo esta madrugada en '+where+'.'+hurt+' La investigación está bajo secreto.',
   quiet:v('investiga','investigan')+' un robo ocurrido esta madrugada en '+where+'.'+hurt+' La investigación sigue abierta.'}[kind];
  return {from:'Nota de prensa',text:text+(linked?' No se descarta que sea el mismo grupo que actuó en '+linked+'.':'')+' No hay detenidos.',call:seen?'Si los reconoce, llame a comisaría. Se garantiza el anonimato.':kind==='ghost'?null:pick(['Se ruega a quien viera u oyera algo que llame a comisaría.','Se agradece la colaboración ciudadana.'],n)};

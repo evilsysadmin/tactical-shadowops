@@ -2715,6 +2715,7 @@ try{
    if(sessionStorage.getItem('curated-rack-fixture'))return;
    const items=Array.from({length:23},(_,index)=>({serial:index+1,model:index<2?'kyonshang':index<11?'service':index<17?'mp5':'p90',condition:100,...(index===21?{identified:false,markingVisibility:'none'}:index===22?{identified:false,markingVisibility:'full'}:{})}));
    localStorage.setItem(key,JSON.stringify({version:1,starterWalletRepaired:true,balance:400,issued:1,settled:1,ownedWeapons:['kyonshang','service','mp5','p90'],ownedAccessories:[],equipmentUnits:{weapons:{kyonshang:2,service:9,mp5:6,p90:6},accessories:{}},weaponInstances:{version:1,nextSerial:24,items}}));
+   localStorage.setItem('tactical-shadowops:depot-display:v1',JSON.stringify({version:2,slots:[3,4,5,6,7,8,9,10,11]}));
    sessionStorage.setItem('curated-rack-fixture','1');
   },economyKey);
   const openRack=async()=>{
@@ -2728,6 +2729,9 @@ try{
   const serials=region=>region.locator('[data-rack-serial]').evaluateAll(nodes=>nodes.map(node=>Number(node.dataset.rackSerial)));
   const original=await serials(rack);
   assert.equal(original.length,9,'only nine weapons are displayed on the main rack');
+  const carried=await rack.locator('[data-rack-serial]').filter({has:rackPageSmoke.locator('.depot-rack-owner')}).evaluateAll(nodes=>nodes.map(node=>Number(node.dataset.rackSerial)));
+  assert.equal(carried.length,2,'both crew weapons are displayed even if omitted from the saved layout');
+  assert.ok(original.slice(0,3).every(serial=>!carried.includes(serial)),'the first three hooks are available for the swap fixture');
   const editButton=rackPageSmoke.getByRole('button',{name:'Bastidor de armas',exact:true});
   const editor=rackPageSmoke.locator('.depot-inline-editor');
   await editButton.click();
@@ -2785,7 +2789,8 @@ try{
   await expose.click();
   const swap=reserve.locator('.depot-swap-panel');
   assert.ok(await swap.isVisible());
-  assert.equal(await swap.locator('[data-replace-serial]').count(),9);
+  assert.equal(await swap.locator('[data-replace-serial]').count(),original.length-carried.length);
+  for(const serial of carried)assert.equal(await swap.locator('[data-replace-serial="'+serial+'"]').count(),0,'carried weapons cannot be demoted');
   await swap.getByRole('button',{name:'Cancelar'}).click();
   assert.ok(await expose.evaluate(node=>node===document.activeElement));
   assert.deepEqual(await serials(rack),original);

@@ -2,11 +2,14 @@
 // clients remember the last few operations, not every one ever run.
 export const FAME_WINDOW=5,BRUTE_AT=3;
 const CONDUCT=new Set(['loud','plain','quiet']);
+// Seen for a moment, but nobody shot, nobody died and no alarm went off: that
+// is still told as fine work. Being seen only costs the clean extraction.
+export const tidy=report=>report?.clean===true||report?.success===true&&report.shots===0&&report.alarm!==true&&!(report.dead>0)&&!(report.finished>0);
 export function missionConduct(report){
  const n=v=>Number.isFinite(v)&&v>0?v:0;
  // Nobody forgets who shoots people on the floor, however quietly.
  if(n(report?.finished))return 'loud';
- if(report?.clean===true)return 'quiet';
+ if(tidy(report))return 'quiet';
  return n(report?.shots)>=8||n(report?.neutralized)-n(report?.takedowns)>=3?'loud':'plain';
 }
 const loud=list=>list.filter(c=>c==='loud').length;
@@ -16,12 +19,13 @@ export function normalizeConduct(raw){
  return loud(list)?list:[];
 }
 export const isBrute=list=>loud(normalizeConduct(list))>=BRUTE_AT;
-// A clean delivery on borrowed trust also wipes the two oldest noisy entries.
-export function recordConduct(list,report,{redeemed=false}={}){
+// Fine work from somebody known for noise is news: it also wipes the two
+// oldest noisy entries, so two such nights are enough to lose the name.
+export function recordConduct(list,report){
  // Sent to a war as enforcers: making noise there is the job, not a habit.
  if(report?.combatZone===true||report?.siege===true)return normalizeConduct(list);
  const next=[missionConduct(report),...normalizeConduct(list)];
- if(redeemed)for(let i=0;i<2;i++){const at=next.lastIndexOf('loud');if(at>=0)next.splice(at,1);}
+ if(isBrute(list)&&next[0]==='quiet')for(let i=0;i<2;i++){const at=next.lastIndexOf('loud');if(at>=0)next.splice(at,1);}
  return normalizeConduct(next);
 }
 // Every third settled operation somebody quieter happens to be busy.
@@ -36,7 +40,7 @@ export function normalizeEncore(raw,settled){
 }
 export function encoreAfter({brute,ghosts,asked,job,report,success,run}){
  if(job?.odd||asked||report?.combatZone===true||report?.siege===true)return null;
- if(brute&&success&&report?.clean===true)return normalizeEncore({kind:'gentle',client:job.client,run},run);
+ if(brute&&success&&tidy(report))return normalizeEncore({kind:'gentle',client:job.client,run},run);
  return ghosts&&missionConduct(report)==='loud'?{kind:'loud',client:job.client==='Mantis'?'Mantis':'Rook',run}:null;
 }
 const LINES=Object.freeze({

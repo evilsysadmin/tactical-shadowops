@@ -6,7 +6,7 @@ const store=()=>{const m=new Map();return {getItem:k=>m.get(k)??null,setItem:(k,
 const night=(facts,more={})=>lastNight({success:true,shots:0,neutralized:0,...facts},{scenario:'warehouse-v1',run:3,...more});
 test('the front page matches what happened',()=>{
  assert.equal(pressStory(night({ghost:true})).kind,'ghost');assert.equal(pressStory(night({shots:3,neutralized:2})).kind,'quiet');
- assert.equal(pressStory(night({alarm:true})).kind,'loud');assert.equal(pressStory(night({shots:14})).kind,'loud');
+ assert.equal(pressStory(night({alarm:true})).kind,'alarm');assert.equal(pressStory(night({alarm:true,shots:3})).kind,'loud');assert.equal(pressStory(night({shots:14})).kind,'loud');
  assert.equal(pressStory(night({success:false})).kind,'failed');assert.equal(pressStory(night({shots:9},{police:true})).kind,'police');
  assert.match(pressStory(night({shots:3,neutralized:1})).lead,/Un hombre acabó/);assert.match(pressStory(night({shots:3,neutralized:2})).lead,/Dos hombres acabaron/);
 });
@@ -57,4 +57,11 @@ test('the loudest job of the day takes the front page',()=>{
  const [day]=dailyEditions([n(3,{ghost:true}),n(2,{shots:14,down:4,dead:2,alarm:true}),n(1,{ghost:true})]);assert.equal(day.front.run,2);assert.deepEqual(day.inside.map(i=>i.run),[1,3]);
  assert.equal(dailyEditions([n(3,{shots:2}),n(2)])[0].front.run,2,'nothing loud: as they happened');
  const arrest=pressEdition({front:n(3,{shots:9}),inside:[n(2,{blamed:'«Ferralla»'})]});assert.match(arrest.note.text,/Ferralla/);
+});
+test('knocked out or lying down is not hurt, and an alarm is not a shoot-out',()=>{
+ const base={success:true,ghost:false,shots:0,neutralized:2,takedowns:2},paper=(o,x={})=>pressStory({...lastNight({...base,...o},{scenario:'warehouse-v1',run:9}),...x});
+ for(const o of [{},{alarm:true}]){const s=paper(o);assert.doesNotMatch(s.lead+s.note.text,/hospital|heridos, |tiroteo/i);assert.match(s.lead,/Dos hombres despertaron en el suelo, sin un rasguño/);assert.match(s.note.text,/Dos personas fueron reducidas, sin heridos/);assert.doesNotMatch(s.headline,/Año Nuevo|Batalla|Tiroteo/);}
+ assert.match(paper({neutralized:1,takedowns:1}).note.text,/Una persona fue reducida/);
+ const mixed=lastNight({...base,shots:5,neutralized:4,takedowns:2,dead:1},{scenario:'warehouse-v1',run:9});assert.equal(mixed.down,2);assert.equal(mixed.out,2);assert.match(pressStory(mixed).lead,/murió/);
+ const old={version:1,run:9,scenario:'warehouse-v1',success:true,shots:0,down:2};assert.doesNotMatch(pressStory(old).lead,/hospital/,'papers already printed are put right');assert.match(pressStory({...old,shots:6}).lead,/hospital/);
 });

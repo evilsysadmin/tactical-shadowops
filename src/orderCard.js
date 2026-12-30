@@ -4,7 +4,7 @@
 import {ORDER_SHORT} from './mobileRadial.js';
 const LEAD=['hack-device','door','vent','camera-shot','camera-jam','rescue-escort','rescue-treatment','subdue','frisk','revive','search','drag','drop','finish','disguise','carry','set-down','hide-enter','hide-stash','hide-exit','select','dossier','move','find-cover','cover-me','suppress'];
 const EXTRA={overwatch:'Vigilar','find-cover':'Cubrirse',reload:'Recargar'};
-const FIGHT=['takedown','brawl','intimidate'];
+const FIGHT=['takedown','brawl','intimidate','knockout'];
 // Rows are what the target is for; the rest waits as small buttons below.
 export function orderRows(list,{fight=false}={}){
  const rank=b=>b.mode?(b.mode==='aim'?9:0):FIGHT.includes(b.action)?10+FIGHT.indexOf(b.action):20+LEAD.indexOf(b.action);

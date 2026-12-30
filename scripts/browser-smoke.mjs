@@ -27,7 +27,14 @@ const launchOf=async target=>new URLSearchParams(await target.evaluate(()=>docum
 // looked for; prices follow today's units, so the purse is checked against the save.
 const nexoPurse=target=>target.locator('#broker-market .broker-purse strong');
 const nexoDeal=row=>row.locator('button:not(.broker-ask)');
+// The boards deal their pages again whenever their size changes: let two frames
+// go by and every visible row fit before looking for anything on them.
+async function nexoSettled(target){
+ await target.waitForTimeout(120);
+ await target.waitForFunction(()=>[...document.querySelectorAll('#broker-market .broker-list')].every(l=>[...l.querySelectorAll('.broker-row:not([hidden])')].every(r=>innerWidth<900||r.getBoundingClientRect().bottom<=l.getBoundingClientRect().bottom+1)),null,{timeout:5000}).catch(()=>{});
+}
 async function nexoPiece(target,side,key){
+ await nexoSettled(target);
  const row=target.locator('#broker-market .broker-row[data-'+side+'="'+key+'"]').first(),section=target.locator('#broker-market .broker-columns>section').nth(side==='offer'?0:1);
  while(!await row.isVisible()){const next=section.getByRole('button',{name:'Página siguiente'});assert.ok(await next.count()&&await next.isEnabled(),key+' is on the '+side+' boards');await next.click();}
  return row;
@@ -1787,7 +1794,7 @@ try{
    await stockPage.setViewportSize({width,height});await stockPage.waitForTimeout(150);
    for(const room of ['counter','bench']){
     // The boards are paged again after a resize: wait for that, then judge.
-    await stockPage.waitForFunction(()=>[...document.querySelectorAll('#broker-market .broker-list')].every(l=>[...l.querySelectorAll('.broker-row:not([hidden])')].every(r=>r.getBoundingClientRect().bottom<=l.getBoundingClientRect().bottom+1)),null,{timeout:5000}).catch(()=>{});
+    await nexoSettled(stockPage);
     const fit=await counter.evaluate(d=>{
      const box=d.getBoundingClientRect(),rows=[...d.querySelectorAll('.broker-row:not([hidden])')],inside=(n,b)=>{const r=n.getBoundingClientRect();return r.top>=b.top-1&&r.bottom<=b.bottom+1;};
      return {room:d.dataset.room,scroll:d.scrollHeight-d.clientHeight,wide:d.scrollWidth-d.clientWidth,rows:rows.length,whole:rows.every(r=>inside(r,r.closest('.broker-list').getBoundingClientRect())),side:inside(d.querySelector('.broker-door'),box)&&inside(d.querySelector('.broker-greet'),box),lists:[...d.querySelectorAll('.broker-list')].every(l=>inside(l,box))};

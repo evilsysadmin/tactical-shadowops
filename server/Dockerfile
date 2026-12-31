@@ -3,7 +3,7 @@ WORKDIR /app
 COPY server/package.json server/package-lock.json ./server/
 RUN npm ci --prefix server --omit=dev --ignore-scripts --no-audit --no-fund && npm cache clean --force
 COPY server/index.mjs server/save-api.mjs ./server/
-COPY src/operativeRoster.js src/operativeIdentity.js ./src/
+COPY src/operativeRoster.js src/operativeIdentity.js src/campaignChapters.js ./src/
 ARG TACTICAL_SOURCE_SHA=
 USER 65532:65532
 ENV NODE_ENV=production TACTICAL_SAVE_PORT=8080 TACTICAL_BUILD_SHA=$TACTICAL_SOURCE_SHA

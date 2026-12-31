@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {CAMPAIGN_STAGES,recordCampaignOutcome,chooseCampaignHandoff,campaignFollowup,recordCampaignFollowup,campaignDistinctions,campaignEvidenceLabel,readCampaign,writeCampaign} from '../src/campaign.js';
 const complete=(recipient,{retry=false,partial=false}={})=>{
  let r=null;
- for(let i=0;i<3;i++){
+ for(let i=0;i<CAMPAIGN_STAGES.length;i++){
   const scenario=CAMPAIGN_STAGES[i].scenario;
   if(retry&&i===1)r=recordCampaignOutcome(r,i,scenario,{success:false}).record;
   r=recordCampaignOutcome(r,i,scenario,{success:true,intelAvailable:true,intelSecured:!partial||i!==1}).record;

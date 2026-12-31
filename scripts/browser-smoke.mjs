@@ -6,6 +6,7 @@ import {chromium} from 'playwright';
 import {spawn} from 'node:child_process';
 import {createHash} from 'node:crypto';
 import {PLAYER_RELEASE_JOURNAL} from '../src/playerReleaseJournal.js';
+import {CAMPAIGN_STAGES} from '../src/campaign.js';
 import {mkdir} from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import {DEFAULT_SPRITE_BASE,SHEETS,spriteUrl} from '../src/sprites.js';
@@ -1591,7 +1592,7 @@ try{
   await page.setViewportSize(before);}
  await page.locator('#campaign-start').click();
  await waitForLaunch(page,u=>u.searchParams.get('campaign')==='black-ledger'&&u.searchParams.get('stage')==='0'&&u.searchParams.get('scenario')==='lab-v1');
- await page.locator('#mission-briefing').waitFor({state:'visible',timeout:60000});assert.match(await page.locator('#briefing-campaign').textContent(),/ENCARGO ANÓNIMO/);assert.doesNotMatch(await page.locator('#briefing-campaign').textContent(),/Black Ledger|Etapa 1\/3/);
+ await page.locator('#mission-briefing').waitFor({state:'visible',timeout:60000});assert.match(await page.locator('#briefing-campaign').textContent(),/ENCARGO ANÓNIMO/);assert.doesNotMatch(await page.locator('#briefing-campaign').textContent(),/Black Ledger|Etapa/);
  await prepare(page);await page.locator('#deploy-squad').click();await page.locator('#game canvas').waitFor({state:'visible'});
  await page.reload({waitUntil:'domcontentloaded'});await page.locator('#pause').waitFor({state:'visible',timeout:20000});
  assert.equal((await launchOf(page)).get('stage'),'0');assert.equal(await page.locator('#deploy-squad').isVisible(),false);
@@ -1620,7 +1621,7 @@ try{
  await page.mouse.click(campaignExitPoint.x,campaignExitPoint.y);
  const campaignReport=page.locator('#report'),nextStage=campaignReport.locator('#report-campaign-next');
  await nextStage.waitFor({state:'visible'});
- assert.match(await campaignReport.locator('#report-campaign').textContent(),/Black Ledger · Etapa completada · 1\/3 · Siguiente: Banco Aurelia/,'the first success is the reveal');
+ assert.match(await campaignReport.locator('#report-campaign').textContent(),new RegExp('Black Ledger · Etapa completada · 1/'+CAMPAIGN_STAGES.length+' · Siguiente: Banco Aurelia'),'the first success is the reveal');
  const campaignViewport=page.viewportSize();
  await page.setViewportSize({width:730,height:280});
  assert.ok(await nextStage.evaluate(button=>{
@@ -1631,7 +1632,7 @@ try{
  await nextStage.click();
  await waitForLaunch(page,u=>u.searchParams.get('stage')==='1'&&u.searchParams.get('scenario')==='bank-v1');
  await page.locator('#mission-briefing').waitFor({state:'visible',timeout:60000});
- assert.match(await page.locator('#briefing-campaign').textContent(),/Etapa 2\/3/);
+ assert.match(await page.locator('#briefing-campaign').textContent(),new RegExp('Etapa 2/'+CAMPAIGN_STAGES.length));
  await page.setViewportSize(campaignViewport);
  // A fresh context isolates stock purchases from the earlier weapon wallet assertions.
  // Release the completed desktop WebGL scene before opening another context.
@@ -3457,9 +3458,10 @@ try{
  const docksPage=await fullHudPage({viewport:{width:1280,height:720}});
  try{
   await docksPage.route('**/*.webp',abortArtworkFixture);
-  await docksPage.addInitScript(()=>{
-   localStorage.setItem('tactical-shadowops:campaign:black-ledger:v1',JSON.stringify({version:1,stages:[{attempts:1,completed:true,evidence:'secured'},{attempts:1,completed:true,evidence:'missed',supplies:{Vega:{rounds:28,medkits:1},Echo:{rounds:28,medkits:2}}},{}]}));
-  });
+  const docksStages=CAMPAIGN_STAGES.map((_,i)=>i===CAMPAIGN_STAGES.length-1?{}:{attempts:1,completed:true,evidence:i%2?'missed':'secured',...(i===CAMPAIGN_STAGES.length-2?{supplies:{Vega:{rounds:28,medkits:1},Echo:{rounds:28,medkits:2}}}:{})});
+  await docksPage.addInitScript(stages=>{
+   localStorage.setItem('tactical-shadowops:campaign:black-ledger:v1',JSON.stringify({version:1,stages}));
+  },docksStages);
   const assertDockActionReachable=async(size,desktop,id)=>{
    const layout=await docksPage.locator('#'+id).evaluate(button=>{
     const r=button.getBoundingClientRect(),scroll=document.scrollingElement,hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);
@@ -3479,9 +3481,9 @@ try{
   for(const [width,height] of [[1280,720],[1728,830],[1280,600],[730,280]]){
    const size=width+'×'+height,desktop=width>=1181;
    await docksPage.setViewportSize({width,height});
-   await docksPage.goto(url+'/?scenario=docks-v1&campaign=black-ledger&stage=2',{waitUntil:'domcontentloaded'});
+   await docksPage.goto(url+'/?scenario=docks-v1&campaign=black-ledger&stage='+(CAMPAIGN_STAGES.length-1),{waitUntil:'domcontentloaded'});
    await docksPage.locator('#mission-briefing').waitFor({state:'visible',timeout:60000});
-   assert.match(await docksPage.locator('#briefing-campaign').textContent(),/Etapa 3\/3/);
+   assert.match(await docksPage.locator('#briefing-campaign').textContent(),new RegExp('Etapa '+CAMPAIGN_STAGES.length+'/'+CAMPAIGN_STAGES.length));
    assert.doesNotMatch(await docksPage.locator('#briefing-campaign').textContent(),/atención médica|Logística|botiquín/);
    await assertDockActionReachable(size,desktop,'briefing-prepare');
    if(desktop&&height>=720)await assertPreparationFits(docksPage,['briefing-map','briefing-contract-short','briefing-contract-details'],'briefing-prepare',size+' campaign mission');

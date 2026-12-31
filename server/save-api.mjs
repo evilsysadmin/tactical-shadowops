@@ -1,5 +1,6 @@
 import {timingSafeEqual} from 'node:crypto';
 import {validateRoster} from '../src/operativeRoster.js';
+import {CAMPAIGN_STAGES} from '../src/campaignChapters.js';
 
 // Private origin contract: only the authenticated edge sets these headers.
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
@@ -14,7 +15,7 @@ const slots={
  economy:v=>true,
  roster:v=>!!validateRoster(v),
  deployment:v=>object(v.choices),
- campaign:v=>Array.isArray(v.stages)&&v.stages.length===3&&v.stages.every(object),
+ campaign:v=>Array.isArray(v.stages)&&v.stages.length===CAMPAIGN_STAGES.length&&v.stages.every(object),
  contracts:v=>object(v.record),
  mission:v=>typeof v.scenario==='string'&&['turns','realtime'].includes(v.mode)&&object(v.sim)
 };

@@ -1,6 +1,6 @@
 import {timingSafeEqual} from 'node:crypto';
 import {validateRoster} from '../src/operativeRoster.js';
-import {CAMPAIGN_STAGES} from '../src/campaign.js';
+import {CAMPAIGN_STAGES} from '../src/campaignChapters.js';
 
 // Private origin contract: only the authenticated edge sets these headers.
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;

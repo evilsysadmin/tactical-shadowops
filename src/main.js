@@ -19,7 +19,7 @@ import {woundApPenalty} from './woundReadiness.js';
 import {limbWords} from './limbWounds.js';
 import {inventoryThumbnail as prepItemArt} from './inventoryThumbnail.js';
 import {hideoutCommsState} from './hideoutSignal.js';
-import {mercenaryBoard,campaignLocked,QUIET_RADIO} from './mercenaryCampaign.js';
+import {mercenaryBoard,campaignLocked,QUIET_RADIO,campaignCover,CAMPAIGN_COVER} from './mercenaryCampaign.js';
 import {storyDossierCopy,narrativeSignal,contractOutcomeTransmission} from './mercenaryDossiers.js';
 import {visibleRescue,rescueAtPoint,rescueFieldOrders,drawRescueTarget} from './rescueField.js';
 import {unmetContractRequirements} from './mercenaryContractRequirements.js';
@@ -1172,14 +1172,14 @@ function refreshSquadStats(){
 function refreshCampaign(){
  refreshSquadStats();
  renderCampaignHandoff('campaign');
- const next=nextCampaignStage(campaignRecord),done=next===null;
- const start=el('campaign-start');start.disabled=done;start.textContent=done?'Campaña completada':next===0&&!campaignRecord[0].attempts?'Iniciar campaña':'Continuar campaña';
- el('campaign-status').textContent='Black Ledger · '+(done?'3/3 etapas completadas':next+'/3 etapas completadas · '+CAMPAIGN_STAGES[next].name)+(campaignEvidenceLabel(campaignRecord)?' · '+campaignEvidenceLabel(campaignRecord):'');
- el('campaign-exit').hidden=campaignStage===null&&!followupId;
+ const next=nextCampaignStage(campaignRecord),done=next===null,cover=campaignCover(campaignRecord,readEconomy(deploymentStorage()));
+ const start=el('campaign-start');start.disabled=done;start.textContent=done?'Campaña completada':cover?CAMPAIGN_COVER.action:next===0&&!campaignRecord[0].attempts?'Iniciar campaña':'Continuar campaña';
+ el('campaign-status').textContent=cover?CAMPAIGN_COVER.status:'Black Ledger · '+(done?'3/3 etapas completadas':next+'/3 etapas completadas · '+CAMPAIGN_STAGES[next].name)+(campaignEvidenceLabel(campaignRecord)?' · '+campaignEvidenceLabel(campaignRecord):'');
+ el('campaign-exit').hidden=campaignStage===null&&!followupId;el('campaign-exit').textContent=cover?'Abandonar encargo':'Salir de campaña';
  const note=el('briefing-campaign'),logistics=el('briefing-campaign-logistics');note.hidden=campaignStage===null&&!followupId&&!sideSelection.requested;logistics.hidden=true;logistics.textContent='';note.dataset.campaign='';delete note.dataset.note;
  if(sideSelection.requested){const wallet=readEconomy(deploymentStorage()),closed=sideJob&&sideJobClosure(wallet,sideJob.id);if(briefing&&closed){note.textContent='CONTRATO CERRADO · '+sideJob.client+' · '+sideJob.title+' · '+(closed.success?'Cumplido':'Fallido')+'. Este encargo ya fue liquidado y no puede repetirse. Vuelve a encargos.';return;}const conflict=sideJob&&sideJobConflict(wallet,sideJob.id);if(briefing&&conflict?.chosen){note.textContent=conflict.chosen===sideJob.id?'CONTRATO COMPROMETIDO · Este encargo ya fue desplegado y no se puede repetir.':'OFERTA RETIRADA · Has comprometido el expediente con '+conflict.rival.client+'. Esta oferta ya no está disponible.';return;}const quote=sideJob&&sideJobQuote(wallet,sideJob.id,sideTerms);const fee=!briefing&&wallet.mercenary?.active?.run===economyRun?wallet.mercenary.active.fee:quote?.fee;const advance=wallet.mercenaryFinance?.advance?.id===sideJob?.id?wallet.mercenaryFinance?.advance:null,clash=briefing&&sideJob&&sideJobConflictWarning(sideJob.id);if(sideJob&&fee!=null)renderJobNote(note,{client:sideJob.client,title:sideJob.title,fee,brief:sideJob.brief,terms:[fee+' € contra entrega'+(sideTerms==='negotiated'?' · Tarifa negociada':''),...(advance?['Anticipo recibido: '+advance.amount+' €; pendiente al completar: '+(fee-advance.amount)+' €']:[]),...(clash?[clash]:[])]});else note.textContent='Encargo o condiciones no disponibles para esta operación.';return;}
  if(followupId){const route=campaignFollowup(campaignRecord);note.textContent='BLACK LEDGER · '+route.name+' · '+route.brief;}
- if(campaignStage!==null){const carry=next===campaignStage&&campaignStage>0,health=carry?sim.state.agents.map(a=>operativeCallsign(a)+' '+a.hp+'/'+a.maxHp+' HP').join(' · '):'',resupply=carry&&Object.keys(campaignRecord[campaignStage-1].supplies||{}).length>0;note.dataset.campaign=next===campaignStage?'stage':'warning';note.textContent='BLACK LEDGER · Etapa '+(campaignStage+1)+'/3 · '+CAMPAIGN_STAGES[campaignStage].brief+(next!==campaignStage?' · Etapa no puntuable para la campaña':'');logistics.hidden=!health&&!resupply;const notes=[];if(health)notes.push(['Médico',health]);if(resupply)notes.push(['Reposición','+12 munición por operativo · +1 botiquín de equipo (según capacidad)']);logistics.replaceChildren(...notes.map(([label,value])=>{const line=document.createElement('span'),tag=document.createElement('strong');tag.textContent=label+': ';line.append(tag,value);return line;}));}
+ if(campaignStage!==null){const carry=next===campaignStage&&campaignStage>0,health=carry?sim.state.agents.map(a=>operativeCallsign(a)+' '+a.hp+'/'+a.maxHp+' HP').join(' · '):'',resupply=carry&&Object.keys(campaignRecord[campaignStage-1].supplies||{}).length>0;note.dataset.campaign=next===campaignStage?'stage':'warning';note.textContent=cover?'ENCARGO ANÓNIMO · '+CAMPAIGN_COVER.brief:'BLACK LEDGER · Etapa '+(campaignStage+1)+'/3 · '+CAMPAIGN_STAGES[campaignStage].brief+(next!==campaignStage?' · Etapa no puntuable para la campaña':'');logistics.hidden=!health&&!resupply;const notes=[];if(health)notes.push(['Médico',health]);if(resupply)notes.push(['Reposición','+12 munición por operativo · +1 botiquín de equipo (según capacidad)']);logistics.replaceChildren(...notes.map(([label,value])=>{const line=document.createElement('span'),tag=document.createElement('strong');tag.textContent=label+': ';line.append(tag,value);return line;}));}
 }
 function openCampaignStage(){
  if(readEconomy(deploymentStorage()).mercenaryFinance?.advance||!confirmWithdrawal())return;
@@ -1205,12 +1205,13 @@ function renderCampaignOutcome(report){
  }
  if(campaignStage===null)return;
  campaignRecord=readCampaign(deploymentStorage());
+ const cover=campaignCover(campaignRecord,readEconomy(deploymentStorage())),label=cover?'Encargo anónimo':'Black Ledger';
  const outcome=recordCampaignOutcome(campaignRecord,campaignStage,scenario.id,report,sim.state.agents);
- if(!outcome.accepted){node.textContent='Black Ledger · Esta etapa no modifica el progreso de campaña.';return;}
- if(!writeCampaign(deploymentStorage(),outcome.record)){node.textContent='Black Ledger · No se pudo guardar el progreso. Repite la etapa para registrarla.';return;}
+ if(!outcome.accepted){node.textContent=label+' · '+(cover?'Este encargo no modifica el progreso.':'Esta etapa no modifica el progreso de campaña.');return;}
+ if(!writeCampaign(deploymentStorage(),outcome.record)){node.textContent=label+' · No se pudo guardar el progreso. Repite '+(cover?'el encargo':'la etapa')+' para registrarla.';return;}
  campaignRecord=outcome.record;refreshCampaign();
  const next=nextCampaignStage(campaignRecord);
- node.textContent='Black Ledger · '+(next===null?'Campaña completada · 3/3':outcome.advanced?'Etapa completada · '+next+'/3 · Siguiente: '+CAMPAIGN_STAGES[next].name:'Etapa fallida · Puedes repetirla')+(campaignEvidenceLabel(campaignRecord)?' · '+campaignEvidenceLabel(campaignRecord):'');
+ node.textContent=(campaignCover(campaignRecord,readEconomy(deploymentStorage()))?'Encargo anónimo · Encargo fallido · Puedes repetirlo':'Black Ledger · '+(next===null?'Campaña completada · 3/3':outcome.advanced?'Etapa completada · '+next+'/3 · Siguiente: '+CAMPAIGN_STAGES[next].name:'Etapa fallida · Puedes repetirla'))+(campaignEvidenceLabel(campaignRecord)?' · '+campaignEvidenceLabel(campaignRecord):'');
  button.hidden=!outcome.advanced||next===null;
  renderCampaignHandoff('report-campaign',next===null);
 }
@@ -1254,8 +1255,9 @@ function refreshMercenaryHub(wallet){
  el('hideout-recommendation-action').hidden=!recommendation&&!advance;
  const bbsButton=el('hideout-bbs');if(bbsButton){const unread=requestMessages(wallet).filter(m=>!m.read).length;bbsButton.textContent='Portátil · BBS'+(unread?' · '+unread+' mensaje'+(unread===1?'':'s')+' nuevo'+(unread===1?'':'s'):'');const label=el('hub-open-comms').querySelector('.dock-text small');if(label)label.textContent=unread?'Radio y mensajes · '+unread+' nuevo'+(unread===1?'':'s'):'Radio y mensajes';}
  const chapter=el('hub-chapter'),chapterList=el('hub-chapter-progress');
- const label=board.kind==='main'?'CAPÍTULO '+String(board.stage+1).padStart(2,'0')+' / '+String(CAMPAIGN_STAGES.length).padStart(2,'0')+' · '+board.title:board.kind==='followup'?'EPÍLOGO · '+board.title:board.kind==='decision'?'DECISIÓN PENDIENTE':'EXPEDIENTE CERRADO';
+ const label=board.kind==='main'?(board.cover?'ENCARGO ANÓNIMO':'CAPÍTULO '+String(board.stage+1).padStart(2,'0')+' / '+String(CAMPAIGN_STAGES.length).padStart(2,'0')+' · '+board.title):board.kind==='followup'?'EPÍLOGO · '+board.title:board.kind==='decision'?'DECISIÓN PENDIENTE':'EXPEDIENTE CERRADO';
  chapter.textContent=label;
+ el('story-kind').textContent=board.cover?'ENCARGO':'TRAMA PRINCIPAL';
  const transmission=storyDossierCopy(board);
  el('hub-story-transmission').hidden=!transmission;
  if(transmission){el('hub-story-sender').textContent='TRANSMISIÓN PRIVADA · '+transmission.sender.toUpperCase();el('hub-story-subtitle').textContent=transmission.subtitle;el('hub-story-message').textContent='«'+transmission.message+'»';}
@@ -1268,7 +1270,7 @@ function refreshMercenaryHub(wallet){
  const chapterStamp=JSON.stringify(campaignRecord.map(row=>!!row.completed));
  if(chapterList.dataset.stamp!==chapterStamp){chapterList.dataset.stamp=chapterStamp;chapterList.replaceChildren(...CAMPAIGN_STAGES.map((stage,i)=>{const item=document.createElement('li'),done=!!campaignRecord[i]?.completed,current=board.kind==='main'&&board.stage===i;item.dataset.state=done?'complete':current?'current':'locked';item.textContent=String(i+1).padStart(2,'0')+' · '+(done||current?stage.name:'Clasificado');if(current)item.setAttribute('aria-current','step');return item;}));}
  // Nobody has called yet: the set is on and there is only noise. No names, no hints.
- el('story-dossier').toggleAttribute('data-unheard',!!board.locked);el('story-title').textContent=board.locked?'Sin señal':'Black Ledger';
+ el('story-dossier').toggleAttribute('data-unheard',!!board.locked);el('story-dossier').toggleAttribute('data-cover',!!board.cover);el('story-title').textContent=board.locked?'Sin señal':board.cover?CAMPAIGN_COVER.title:'Black Ledger';
  el('hub-story-brief').textContent=board.locked?QUIET_RADIO:board.brief|| (board.kind==='decision'?'Decide a quién entregar las pruebas recuperadas.':'Expediente principal cerrado.');
  el('campaign-start').disabled=board.kind!=='main'||!!board.locked||!!advance;
  const followup=el('campaign-followup');if(followup)followup.disabled=!!advance;
@@ -1573,7 +1575,7 @@ function showReport(){
   node.append(speaker,document.createTextNode('«'+remark.text+'»'));el('report-advice').after(node);
  }
  {const site=el('report-site'),shot=site.childElementCount?null:sitePhoto(scenario.id);if(shot)site.replaceChildren(shot);site.hidden=!site.childElementCount;}
- el('report-context').textContent=contracted?sideJob.client.toUpperCase()+' · '+sideJob.title:story?'BLACK LEDGER · INFORME DE CAMPO':'OPERACIÓN LIBRE · INFORME DE CAMPO';
+ el('report-context').textContent=contracted?sideJob.client.toUpperCase()+' · '+sideJob.title:story?(campaignCover(campaignRecord,readEconomy(deploymentStorage()))?CAMPAIGN_COVER.report:'BLACK LEDGER · INFORME DE CAMPO'):'OPERACIÓN LIBRE · INFORME DE CAMPO';
  el('retry').hidden=contracted||story;
  el('retry-new').hidden=contracted||story||fixedScenario;
  const exit=el('report-missions');
@@ -1732,7 +1734,7 @@ function confirmWithdrawal(){
  if(briefing||sim.state.phase!=='active')return true;
  const casualties=sim.state.agents.filter(a=>a.hp<=0).map(a=>a.name);
  const survivors=sim.state.agents.filter(a=>a.hp>0).map(a=>a.name);
- if(!window.confirm('¿Abandonar misión?\nBajas aceptadas: '+(casualties.join(', ')||'ninguna')+'\nSupervivientes: '+(survivors.join(', ')||'ninguno')+'\nSe registrará una derrota sin pago, sin extracción ni avance de campaña.'))return false;
+ if(!window.confirm('¿Abandonar misión?\nBajas aceptadas: '+(casualties.join(', ')||'ninguna')+'\nSupervivientes: '+(survivors.join(', ')||'ninguno')+'\nSe registrará una derrota sin pago, sin extracción ni avance.'))return false;
  if(!sim.abortMission())return false;
  clearPreview();lastStatus='';sync();showReport();writeSave();return true;
 }

@@ -17,7 +17,7 @@ export function createBrokerBbs({wallet,quote,order,dismiss,read,openBroker,open
   if(brokerKnown(w,'quiroga'))rooms.append(button('betran · La Garita',()=>go('quiroga')));
   else rooms.append(make('small','betran · Sin conexión'));
   const thread=make('section',null,'broker-bbs-thread');
-  if(story){const book=readCasebook();thread.append(make('h3','/join operaciones'),make('p','<Black Ledger> '+book.main.text));for(const group of book.cases){const row=group.rows.find(r=>r.state==='available');if(row)thread.append(make('p','<'+group.title+'> '+row.title+' · '+row.text));}for(const fallout of book.fallouts)thread.append(make('p','<'+fallout.title+'> '+fallout.text));if(openCasebook)thread.append(button('Abrir expedientes',()=>{dialog.close();openCasebook();}));}
+  if(story){const book=readCasebook();thread.append(make('h3','/join operaciones'),make('p','<'+book.main.title+'> '+book.main.text));for(const group of book.cases){const row=group.rows.find(r=>r.state==='available');if(row)thread.append(make('p','<'+group.title+'> '+row.title+' · '+row.text));}for(const fallout of book.fallouts)thread.append(make('p','<'+fallout.title+'> '+fallout.text));if(openCasebook)thread.append(button('Abrir expedientes',()=>{dialog.close();openCasebook();}));}
   else{thread.append(make('h3','/msg '+broker.name));
   const history=messages.filter(m=>m.broker===broker.id);
   for(const m of history){if(m.message)thread.append(make('p','<tú> '+m.message));const p=make('p',null,'broker-bbs-message');p.append(make('b',m.found?'OK':'KO',m.found?'bbs-ok':'bbs-ko'),make('span',`<${broker.name}> ${m.found?'Lo tengo. Pasa por el mostrador.':'No lo he conseguido.'} ${m.label}. · Operación ${m.requested+1}`));thread.append(p);}

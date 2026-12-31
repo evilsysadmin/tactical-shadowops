@@ -2,6 +2,7 @@ import {asTold,clientHistory,sideJobClosure,SIDE_JOBS,deskJobs,sideJobOffers,pat
 import {contractRequirements} from './mercenaryContractRequirements.js';
 import {clientMemoryVoice} from './clientMemoryVoice.js';
 import {helixDossier,helixClientRelationship,HELIX_FOLLOWUPS} from './mercenaryNarrative.js';
+import {CAMPAIGN_COVER} from './mercenaryCampaign.js';
 
 // Authored fictional communications, never presented as observed player history.
 // Only the currently unlocked stage or offered contract is projected by the hub.
@@ -18,7 +19,10 @@ const clients=Object.freeze({
  Cipher:Object.freeze({mark:'C',channel:'CANAL CIFRADO',voice:'Necesito pruebas, no suposiciones. Traed exactamente lo que figura en el encargo.'})
 });
 export function storyDossierCopy(board){
- if(board?.kind==='main'&&Number.isInteger(board.stage))return chapters[board.stage]??null;
+ if(board?.kind==='main'&&Number.isInteger(board.stage)){
+  if(board.cover)return {subtitle:CAMPAIGN_COVER.subtitle,sender:CAMPAIGN_COVER.sender,message:CAMPAIGN_COVER.message};
+  return chapters[board.stage]??null;
+ }
  if(board?.kind==='followup'&&clients[board.client])return {subtitle:'Consecuencias de la entrega',sender:board.client,message:board.brief};
  return null;
 }

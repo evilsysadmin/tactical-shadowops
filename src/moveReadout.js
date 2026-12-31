@@ -9,7 +9,7 @@ const RULES=[
  [/^(?:AP insuficientes|Ruta no disponible|Ruta bloqueada|Bloqueada por|Sin desplazamiento)/,'bad'],
  [/^(?:Avance parcial|Destino completo)/,'partial'],
  [/^(?:Confirma con otro|(?:Toca|Haz clic) de nuevo para confirmar)/,'hint'],
- [/^(?:Destino visto|Destino bajo|Bajo un foco)/,'danger'],
+ [/^(?:Destino visto|Destino bajo|Bajo un foco|Ruta expuesta)/,'danger'],
  [/^Amenazas observadas: ninguna$/,'safe'],
  [/^Amenazas observadas/,'danger'],
  [/^Silencioso$/,'quiet'],

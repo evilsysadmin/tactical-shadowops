@@ -1,11 +1,11 @@
 import test from 'node:test';
 import {weaponDefinition} from '../src/loadout.js';
 import assert from 'node:assert/strict';
-import {confirmedRackAssignments,rackDisplayUnits,rackPage,rackUnitLabel,stockDisplayItems,squadStock} from '../src/squadStockView.js';
+import {confirmedRackAssignments,rackDisplayUnits,rackPage,rackUnitLabel,stockDisplayItems,squadStock,valuableStockItems} from '../src/squadStockView.js';
 
 test('shared stock lists owned models exactly once and only positive valid lots',()=>{
  const groups=squadStock({ownedWeapons:['mp5','mp5','unknown'],ownedAccessories:['optic','optic','unknown'],ammoStock:{'9mm-premium':3,'9mm-standard':0,'25acp-surplus':-1,unknown:8}});
- assert.deepEqual(groups.map(g=>g.id),['weapons','accessories','ammo']);
+ assert.deepEqual(groups.map(g=>g.id),['weapons','accessories','ammo','valuables']);
  assert.deepEqual(groups[0].items.map(i=>i.id).sort(),['kyonshang','mp5']);
  assert.deepEqual(groups[1].items.map(i=>i.id),['optic']);
  assert.deepEqual(groups[2].items.map(i=>[i.id,i.quantity,i.unit]),[['9mm-premium',3,'cartuchos']]);
@@ -287,4 +287,11 @@ test('what the crew carries hangs on the rack, whatever was chosen before',async
  const chosen={version:2,slots:[1,2,3,null,5,6,7,8,9]};assert.deepEqual(ids(rackLayout(units,chosen,[12,11])),[1,2,3,11,5,6,7,8,12]);
  assert.equal(rackLayout(units,chosen,[11,12]).reserve.some(u=>u.serial>10),false);
  assert.equal(planRackLayout(units,chosen,0,null,[1]),null);assert.equal(planRackLayout(units,chosen,0,10,[1]),null);assert.equal(planRackLayout(units,chosen,1,1,[1]).slots[1],1);
+});
+
+test('recovered objects remain visible including expired cards and unsold items',()=>{
+ const wallet={issued:5,settled:5,mercenary:{clients:{Cipher:{completed:2,attempts:2}}},valuables:[{kind:'card',run:1},{kind:'phone',run:5},{kind:'phone',run:5}],blades:{next:2,items:[{id:1,kind:'navaja',seat:0}]}};
+ const items=valuableStockItems(wallet),phone=items.find(i=>i.kind==='phone'),card=items.find(i=>i.kind==='card');
+ assert.equal(phone.quantity,2);assert.ok(phone.buyers.some(b=>b.id==='grillo'&&b.refund===26));assert.equal(card.expired,true);assert.equal(card.buyers.length,0);
+ assert.equal(items.find(i=>i.id==='blade-1').detail,'Asignada a Vega');
 });

@@ -1,14 +1,14 @@
-import {activeWeapon} from './loadout.js';
+import {activeWeapon,weaponJammed} from './loadout.js';
 import {steelOf,steelReach} from './rivalSteel.js';
 import {temper} from './rivalHabits.js';
 // Nobody runs at a pistol with a knife in his hand. Whoever comes without a gun
 // goes round: out of sight as far as the walls allow, each by his own side, and
 // waits behind the last corner. Against people who carry no gun either, there
 // is nothing to hide from and the way is the short one.
-export const STALK=Object.freeze({pace:1.6,seen:3,back:1.2,side:2.5,watch:10,room:6,holds:2,rounds:9});
+export const STALK=Object.freeze({pace:2.1,seen:3,back:1.2,side:2.5,watch:10,room:6,holds:1,rounds:9});
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const turn=(a,b)=>Math.abs(Math.atan2(Math.sin(a-b),Math.cos(a-b)));
-export const armed=agent=>agent?.hp>0&&activeWeapon(agent.loadout).category!=='none';
+export const armed=agent=>agent?.hp>0&&activeWeapon(agent.loadout).category!=='none'&&agent.loadout.magazine>0&&!weaponJammed(agent.loadout);
 // The green and reckless do come straight at you.
 export const stalks=guard=>guard?.hp>0&&!!steelOf(guard)&&temper(guard)!=='reckless';
 // Behind somebody's back: more than a quarter turn off where they look.

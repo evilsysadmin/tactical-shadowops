@@ -4,28 +4,29 @@ import {weaponDefinition} from './loadout.js';
 // Guns are dear and get people locked up: most of a street crew turns up with
 // whatever hurts. They have to reach you first. Fictional game balance.
 export const STEEL=Object.freeze({
- navaja:Object.freeze({id:'navaja',name:'Navaja',look:'Algo en la mano',low:9,high:15,handling:6,blade:true}),
- cuchillo:Object.freeze({id:'cuchillo',name:'Cuchillo',look:'Arma blanca',low:12,high:19,handling:3,blade:true}),
- machete:Object.freeze({id:'machete',name:'Machete',look:'Arma blanca',low:16,high:26,handling:-6,blade:true}),
- bate:Object.freeze({id:'bate',name:'Bate',look:'Un palo',low:13,high:21,handling:-2}),
- tubo:Object.freeze({id:'tubo',name:'Tubería',look:'Un palo',low:11,high:18,handling:0}),
- nudillos:Object.freeze({id:'nudillos',name:'Puño americano',look:'Los puños',low:8,high:14,handling:9}),
+ navaja:Object.freeze({id:'navaja',name:'Navaja',look:'Algo en la mano',low:11,high:18,handling:6,blade:true}),
+ cuchillo:Object.freeze({id:'cuchillo',name:'Cuchillo',look:'Arma blanca',low:14,high:22,handling:3,blade:true}),
+ machete:Object.freeze({id:'machete',name:'Machete',look:'Arma blanca',low:18,high:29,handling:-6,blade:true}),
+ bate:Object.freeze({id:'bate',name:'Bate',look:'Un palo',low:15,high:24,handling:-2}),
+ tubo:Object.freeze({id:'tubo',name:'Tubería',look:'Un palo',low:13,high:21,handling:0}),
+ nudillos:Object.freeze({id:'nudillos',name:'Puño americano',look:'Los puños',low:10,high:17,handling:9}),
  // Thrown while they last; the final one stays in the hand.
  cuchillos:Object.freeze({id:'cuchillos',name:'Cuchillo',look:'Arma blanca',low:9,high:15,handling:2,blade:true,like:'cuchillo',throws:3}),
- cadena:Object.freeze({id:'cadena',name:'Cadena',look:'Una cadena',low:8,high:15,handling:4})
+ cadena:Object.freeze({id:'cadena',name:'Cadena',look:'Una cadena',low:10,high:18,handling:4})
 });
 export const STEEL_REACH=1.45,BLUNT_VEST=.55,BLUNT_PLATES=.35;
 // Who goes without a gun, out of a hundred, and what they bring instead.
 // Nobody at the bottom of a gang is trusted with one; their bosses are, and
 // now and then the boss's right hand.
-const WITHOUT=Object.freeze({thug:[100,'navaja','bate','tubo','nudillos','cadena','navaja','bate','cuchillos'],'gang-soldier':[88,'cuchillo','cuchillos','bate','machete','nudillos','cuchillos'],biker:[60,'cadena','tubo','cuchillo'],militia:[20,'machete']});
+const WITHOUT=Object.freeze({thug:[70,'navaja','bate','tubo','nudillos','cadena','navaja','bate','cuchillos'],'gang-soldier':[55,'cuchillo','cuchillos','bate','machete','nudillos','cuchillos'],biker:[45,'cadena','tubo','cuchillo'],militia:[20,'machete']});
 export const BEHIND=15;
 export const THROW=Object.freeze({reach:4.2,far:6,cover:25});
 // They come the same way when they are called for help.
-export const mostlySteel=profileId=>(WITHOUT[profileId]?.[0]??0)>=80;
-export function steelFor(profileId,draw){
+export const mostlySteel=profileId=>(WITHOUT[profileId]?.[0]??0)>=50;
+export function steelFor(profileId,draw,tier='street'){
  const row=Object.hasOwn(WITHOUT,profileId??'')?WITHOUT[profileId]:null;
- return row&&Number.isSafeInteger(draw)&&draw>=0&&draw%100<row[0]?row[1+Math.floor(draw/100)%(row.length-1)]:null;
+ const chance=['odd','debut'].includes(tier)?({thug:100,'gang-soldier':88}[profileId]??row?.[0]):row?.[0];
+ return row&&Number.isSafeInteger(draw)&&draw>=0&&draw%100<chance?row[1+Math.floor(draw/100)%(row.length-1)]:null;
 }
 // A gun, wherever it came from, always comes first.
 export function steelOf(guard){
@@ -41,7 +42,7 @@ export function steelOdds(guard,target,{distance=0,covered=false,back=false}={})
  const steel=steelOf(guard),skill=Number.isFinite(target?.melee)?target.melee:50;
  // A thrown knife is not fought off, it is dodged: distance and cover count.
  if(distance>STEEL_REACH)return Math.max(10,Math.min(85,62+(RANK[guard?.rank]??0)-Math.round((distance-STEEL_REACH)*THROW.far)-(covered?THROW.cover:0)));
- return Math.max(20,Math.min(back?95:90,60+(RANK[guard?.rank]??0)+steel.handling+(back?BEHIND:0)-Math.round((skill-50)*(back?.2:.5))));
+ return Math.max(20,Math.min(back?95:90,68+(RANK[guard?.rank]??0)+steel.handling+(back?BEHIND:0)-Math.round((skill-50)*(back?.2:.5))));
 }
 export function resolveSteel(guard,target,armor,seed,ordinal,throwing={}){
  const steel=steelOf(guard),hit=gameShotRoll(seed,ordinal,11)<steelOdds(guard,target,throwing);if(!hit)return {hit,damage:0,stopped:0};

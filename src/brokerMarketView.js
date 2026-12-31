@@ -6,7 +6,7 @@ import {conditionWanted} from './weaponConditionEffects.js';
 import {tieOf,trustLevel,TRUST_LEVELS,MAX_TRUST} from './brokerTies.js';
 import {HOME_ZONE,ZONES,cityPhoto,localTime,travelQuote} from './travel.js';
 import {bossGunWord} from './bossGun.js';
-import {BROKERS,HOME_CITY,brokerCities,brokerHere,brokerOrder,brokerById,brokerWord,brokerOffers,brokerSaleRows} from './brokers.js';
+import {BROKERS,HOME_CITY,brokerCities,brokerHere,brokerOrder,brokerById,brokerWord,brokerOffers,brokerSaleRows,bladeSaleRows} from './brokers.js';
 import {openHeists} from './heist.js';
 import {nexoOffers,nexoSaleRows} from './nexoShelf.js';
 import {nexoServiceReceipt} from './nexoWorkshop.js';
@@ -147,7 +147,8 @@ export function createBrokerMarket({getWallet,getSaved=()=>({}),getChoices,trade
   const buys=make('section'),mine=nexo?nexoSaleRows(wallet,getSaved(),getChoices()):brokerSaleRows(wallet,current,getChoices()),sale=make('ul','broker-list');const buyNav=make('nav','broker-pages'),buyHead=make('header','broker-side');buyNav.setAttribute('aria-label','Páginas de lo que te compra');buyHead.append(make('h4','','Te compra'),buyNav);buys.append(buyHead,sale);
   for(const r of mine)sale.append(row(r.label,r.kind&&r.kind!=='weapon'?(r.kind==='ammo'?(r.left===1?'1 caja':r.left+' cajas'):r.left===1?'Tenéis 1':'Tenéis '+r.left):weaponConditionLabel(r.condition),r.refund,r.order?'Entregar':'Vender',()=>deal('sell',r.serial,r.refund,r.label),{art:{model:r.model,condition:r.condition,serial:r.serial,accessory:r.item,lot:r.lot,jammer:r.kind==='jammer'},sale:r.kind&&r.kind!=='weapon'?r.serial:r.model,kind:r.kind,note:r.order?'Es la que busca':''}));
   const finds=nexo?[]:findRows(wallet,broker);for(const f of finds)sale.append(row(f.label,(f.cooling?'Se enfría':'De bolsillo')+(f.left>1?' · tenéis '+f.left:''),f.refund,'Vender',()=>deal('sell-find',f.id,f.refund,f.label),{art:{find:f.kind}}));
-  if(!mine.length&&!finds.length)sale.append(make('li','broker-empty',nexo||broker.pays?'Nada tuyo le interesa ahora mismo.':broker.refuses));
+  const blades=nexo?[]:bladeSaleRows(wallet,current);for(const blade of blades)sale.append(row(blade.label,'Hoja usada',blade.refund,'Vender',()=>deal('sell-blade',blade.id,blade.refund,blade.label),{art:{blade:blade.kind},sale:'blade-'+blade.id,kind:'blade'}));
+  if(!mine.length&&!finds.length&&!blades.length)sale.append(make('li','broker-empty',nexo||broker.pays?'Nada tuyo le interesa ahora mismo.':broker.refuses));
   const columns=make('div','broker-columns');columns.append(sells,buys);body.replaceChildren(intro,columns);counters=[[list,sellNav,pages.sells],[sale,buyNav,pages.buys]];fit();
  }
  return {go,refresh(){if(dialog.open)render();},dialog};

@@ -11,7 +11,8 @@ import {perksForRank,apMaxFor,perkById} from './perks.js';
 // pure, deterministic function of the finished state. Each rank above Recluta
 // unlocks one perk (perks.js); skills (skills.js) grow separately by use.
 export const CAREER_KEY='tactical-shadowops:career:v1';
-export const XP={deployment:10,success:30,clean:25,neutralization:15,carrier:10,intel:15,hack:10,ghost:20};
+export const XP={deployment:5,success:20,clean:20,neutralization:8,carrier:8,intel:10,hack:5,ghost:15};
+export const XP_ACTION_LIMITS=Object.freeze({neutralization:4,hack:3});
 export const RANKS=Object.freeze([
  {xp:0,name:'Recluta'},
  {xp:100,name:'Agente'},
@@ -76,8 +77,8 @@ export function missionExperience(state,index,report,rankIndex=0){
  if(report.success&&a.hp>0)items.push(['success',XP.success]);
  if(report.success&&report.clean)items.push(['clean',XP.clean]);
  if(report.ghost)items.push(['ghost',XP.ghost]);
- const kills=a.record?.neutralizations||0;if(kills>0)items.push(['neutralization',XP.neutralization*kills]);
- const hacks=a.record?.hacks||0;if(hacks>0)items.push(['hack',XP.hack*hacks]);
+ const kills=a.record?.neutralizations||0;if(kills>0)items.push(['neutralization',XP.neutralization*Math.min(kills,XP_ACTION_LIMITS.neutralization)]);
+ const hacks=a.record?.hacks||0;if(hacks>0)items.push(['hack',XP.hack*Math.min(hacks,XP_ACTION_LIMITS.hack)]);
  if(report.success&&state.carrier===index)items.push(['carrier',XP.carrier]);
  if(report.intelSecured)items.push(['intel',XP.intel]);
  const share=lessonShare(rankIndex,state.guards),full=items.reduce((s,[,v])=>s+v,0),total=Math.floor(full*share);

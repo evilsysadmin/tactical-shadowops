@@ -111,3 +111,5 @@ body[data-deployment=selection]:has(#hub-hideout-panel:not([hidden])) #hub-utili
  body[data-deployment=selection]:has(#hub-hideout-panel:not([hidden])):has(#hideout-scene:not([hidden])) .hideout-recommendation {grid-column:2;grid-row:1}
  body[data-deployment=selection]:has(#hub-hideout-panel:not([hidden])):has(#hideout-scene:not([hidden])) #hideout-comms-status {grid-column:2;grid-row:2}
 }
+
+.hideout-recommendation .hideout-campaign-thread{border-top:1px solid #695d43;padding-top:7px;margin-top:8px;color:#edce8b;font-weight:600}

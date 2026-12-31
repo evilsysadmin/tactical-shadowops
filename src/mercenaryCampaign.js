@@ -26,3 +26,13 @@ export function mercenaryBoard(record,wallet){
  const handoff=campaignHandoff(record);
  return {balance,kind:handoff&&!handoff.recipient?'decision':'complete'};
 }
+
+// The hideout keeps the main investigation visible without revealing locked chapters.
+export function campaignThread(record,wallet){
+ const board=mercenaryBoard(record,wallet);
+ if(board.locked)return 'Investigación pendiente · '+board.locked.reputation+'/'+board.locked.required+' de reputación para abrir el canal.';
+ if(board.kind==='main')return 'Black Ledger · Capítulo '+(board.stage+1)+'/'+CAMPAIGN_STAGES.length+' · '+board.title;
+ if(board.kind==='followup')return 'Black Ledger · Epílogo · '+board.title;
+ if(board.kind==='decision')return 'Black Ledger · Decidir el destino de las pruebas';
+ return 'Black Ledger · Expediente cerrado';
+}

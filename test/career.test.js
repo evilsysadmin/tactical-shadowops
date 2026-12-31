@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {makeSim,MAP} from '../src/sim.js';
 import {missionReport} from '../src/report.js';
-import {XP,RANKS,rankFor,missionExperience,applyMission,applyCareer,readCareer,writeCareer,operativeCareer,CAREER_KEY,serviceDecorations,SERVICE_DECORATIONS} from '../src/career.js';
+import {XP,XP_ACTION_LIMITS,RANKS,rankFor,missionExperience,applyMission,applyCareer,readCareer,writeCareer,operativeCareer,CAREER_KEY,serviceDecorations,SERVICE_DECORATIONS} from '../src/career.js';
 const memory=()=>{const m=new Map();return {getItem:k=>m.has(k)?m.get(k):null,setItem:(k,v)=>m.set(k,String(v)),m};};
 function won(){const g=makeSim(MAP);g.state.guards=[];g.state.paused=false;Object.assign(g.state.agents[1],g.objective);g.tick(.01);g.state.agents.forEach(a=>Object.assign(a,g.exit));g.tick(.01);assert.equal(g.state.phase,'won');return g;}
 
@@ -217,3 +217,10 @@ test('replacement service identity never inherits the previous callsign career',
  s.state.agents[0].serviceId='Echo';assert.equal(applyMission(old,s.state,missionReport(s.state)).career,old);
  s.state.agents[0].serviceId='__proto__';assert.equal(applyMission(old,s.state,missionReport(s.state)).career,old);
 });
+
+ test('action XP has a per-operation ceiling while stealth remains rewarding',()=>{
+  const state={agents:[{hp:100,record:{neutralizations:30,hacks:20}}],guards:[]};
+  const result=missionExperience(state,0,{success:true,clean:true,ghost:true});
+  assert.equal(result.total,XP.deployment+XP.success+XP.clean+XP.ghost+XP.neutralization*XP_ACTION_LIMITS.neutralization+XP.hack*XP_ACTION_LIMITS.hack);
+  assert.equal(missionExperience({...state,agents:[{hp:100,record:{}}]},0,{success:true,clean:true,ghost:true}).total,60);
+ });

@@ -118,7 +118,7 @@ export function streetLieutenantArmed(index,seed=0){
 const streetCycle=['thug','gang-soldier','thug','lieutenant'];
 function streetLoadout(id,index,seed){
  const draw=streetDraw(seed,index,2);
- // Hardly anybody below the boss has one at all (rivalSteel.js); his right
+ // Some below the boss carry one (rivalSteel.js); his right
  // hand carries whatever old iron turned up: a pocket pistol, a revolver,
  // a surplus Tokarev or the crew's Škorpion. Nobody here can afford 9 × 19 mm; the
  // lieutenant's prize is iron too, but well kept.
@@ -184,7 +184,7 @@ function gunless(made,steel){
 export function createEnemyProfile(index,request={}){
  const region=regionOf(request.tier),named=region?{...request,tier:withoutRegion(request.tier)}:request;
  const budget=BUDGET.test(named.tier??''),options=budget?{...named,tier:named.tier.replace(BUDGET,'')}:named;
- const seed=options.seed??0,built=buildEnemyProfile(index,options),issued=built&&budget?underArmed(built,index,seed):built,armed=issued&&region&&seed?localArmed(issued,index,seed,region,budget):issued,steel=armed&&seed&&(options.role!=='reinforcement'||mostlySteel(armed.profile.id))?steelFor(armed.profile.id,streetDraw(seed,index,60)):null,made=steel?gunless(armed,steel):armed;
+ const seed=options.seed??0,built=buildEnemyProfile(index,options),issued=built&&budget?underArmed(built,index,seed):built,armed=issued&&region&&seed?localArmed(issued,index,seed,region,budget):issued,steel=armed&&seed&&(options.role!=='reinforcement'||mostlySteel(armed.profile.id))?steelFor(armed.profile.id,options.forceSteel?Math.floor(streetDraw(seed,index,60)/100)*100:streetDraw(seed,index,60),options.tier):null,made=steel?gunless(armed,steel):armed;
  return made&&seed?{...made,...(armorFor(made.profile.id)?{armor:armorFor(made.profile.id)}:{}),...rollRank((options.tier??'professional')==='professional'?{...made.profile,level:Math.max(3,made.profile.level)}:made.profile,salt=>['odd','debut'].includes(options.tier)&&!salt?0:streetDraw(seed,index,20+salt))}:made;
 }
 function buildEnemyProfile(index,{role='baseline',tier='professional',seed=0}={}){

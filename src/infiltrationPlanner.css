@@ -1,0 +1,15 @@
+#infiltration-planner{width:min(980px,calc(100vw - 24px));max-height:calc(100dvh - 24px);box-sizing:border-box;background:#192c30;border:1px solid #bca879;color:#e6dec4;padding:clamp(12px,2vw,24px);overflow:auto}
+#infiltration-planner h2{margin:0;color:#e3c88e;font:400 1.8rem 'Depot Stencil',Impact,sans-serif}
+#infiltration-planner p{margin:8px 0 16px;line-height:1.4}
+.infiltration-layout{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:18px;align-items:start}
+.infiltration-layout canvas{width:100%;height:auto;cursor:crosshair;border:1px solid #a48d62;box-sizing:border-box}
+.infiltration-controls{display:grid;gap:12px;min-width:0}
+.infiltration-controls label{display:grid;gap:5px;font-weight:600}
+.infiltration-tabs,.infiltration-coordinates,#infiltration-planner footer{display:flex;flex-wrap:wrap;gap:8px}
+.infiltration-tabs button{flex:1}.infiltration-tabs [aria-pressed=true]{border-color:#e3c88e;background:#47544a}
+.infiltration-coordinates input{width:4em;min-width:0}
+#infiltration-planner button,#infiltration-planner select,#infiltration-planner input{min-height:44px}
+#infiltration-planner footer{justify-content:flex-end;margin-top:18px}
+#infiltration-planner .infiltration-target{margin:0;color:#e3c88e;min-height:1.5em}
+#briefing-plan{min-height:36px;padding:4px 10px;font-size:12px;background:#25342e;color:#f0d7a0;border:1px solid #bca879}
+@media(max-width:700px){.infiltration-layout{grid-template-columns:1fr}#infiltration-planner footer button{flex:1}}

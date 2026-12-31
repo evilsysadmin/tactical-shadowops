@@ -23,8 +23,9 @@ export function protectedDamage(base,protection){return Math.round(base*protecti
 export function destinationProtection(geometry,target,guards,range){
  const counts={exposed:0,partial:0,full:0,outside:0};
  for(const g of guards){
-  if(g.hp<=0)continue;
-  if(Math.hypot(g.x-target.x,g.y-target.y)>range){counts.outside++;continue;}
+  if(g.hp<=0||g.outside)continue;
+  const reach=typeof range==='function'?range(g):range;
+  if(Math.hypot(g.x-target.x,g.y-target.y)>reach){counts.outside++;continue;}
   const {kind}=attackProtection(geometry,g,target);
   counts[kind==='none'?'exposed':kind]++;
  }

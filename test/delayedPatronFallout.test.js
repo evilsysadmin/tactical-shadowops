@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {askedPay} from './owed.js';
-import {SIDE_JOBS,disputedPatronFallout,clientConcessionStatus,sideJobQuote,sideJobConflictWarning} from '../src/mercenarySideJobs.js';
+import {SIDE_JOBS,disputedPatronFallout,patronFallouts,clientConcessionStatus,sideJobQuote,sideJobConflictWarning} from '../src/mercenarySideJobs.js';
 import {readEconomy,beginEconomyRun,beginEconomyRunWithStock,settleEconomyRun} from '../src/economy.js';
 import {advanceQuote} from '../src/mercenaryAdvances.js';
 import {contractOutcomeTransmission,clientDossierCopy} from '../src/mercenaryDossiers.js';
@@ -12,7 +12,7 @@ function finish(s,id,success=true){
  const j=job(id),run=beginEconomyRunWithStock(s,{},undefined,undefined,0,undefined,j);
  assert.equal(run.accepted,true);
  const before=readEconomy(s);
- const result=settleEconomyRun(s,run.id,{success,funding:'salvage',clean:true,intelSecured:true,downloadedComputers:j.requiresComputer?[j.requiresComputer.id]:[]},null,j);
+ const result=settleEconomyRun(s,run.id,{success,funding:'salvage',clean:true,intelSecured:true,downloadedComputers:j.requiresComputer?[j.requiresComputer.id]:[],disabledBreakers:j.requiresBreaker?[j.requiresBreaker.id]:[]},null,j);
  assert.equal(result.accepted,true);
  return {result,transmission:contractOutcomeTransmission(before,result,id,run.id),run:run.id};
 }
@@ -79,4 +79,12 @@ test('fallout requires a delivery matching the exact committed operation',()=>{
  for(const id of ['mantis-disputed-file','cipher-disputed-file']){
   assert.match(sideJobConflictWarning(id),/retirar sus concesiones/);
  }
+});
+
+test('the dock dispute has its own branch and delayed consequence',()=>{
+ const s=storage();finish(s,'rook-docks');finish(s,'cipher-dock-ledger');
+ let wallet=readEconomy(s);assert.equal(sideJobQuote(wallet,'rook-dock-ledger'),null);assert.ok(sideJobQuote(wallet,'cipher-dock-ledger-followup'));
+ assert.equal(patronFallouts(wallet).find(f=>f.group==='dock-ledger').triggered,false);
+ finish(s,'cipher-dock-ledger-followup');finish(s,'rook-warehouse');wallet=readEconomy(s);
+ assert.equal(patronFallouts(wallet).find(f=>f.group==='dock-ledger').client,'Rook');assert.equal(clientConcessionStatus(wallet,'Rook').reason,'conflict');
 });

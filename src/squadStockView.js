@@ -1,3 +1,6 @@
+import {inventoryValuables} from './valuables.js';
+import {BROKERS,brokerCities,brokerHere,bladeSaleRows} from './brokers.js';
+import {normalizeBlades,bladeDefinition} from './blades.js';
 import {gunOwner,ownerWords} from './framing.js';
 import {WORN_AS,gunLook,wearTier} from './weaponWear.js';
 import {gunRecord,gunTale} from './gunPast.js';
@@ -76,6 +79,16 @@ export function rackUnitLabel(unit,binding){
  const name=unit.name+(unit.nickname?' «'+unit.nickname+'»':'')+(unit.serial!==null?' #'+unit.serial:'');
  return binding?name+' · '+binding.name+(binding.deployed?' · En operación':''):name;
 }
+export function valuableStockItems(wallet){
+ const brokers=BROKERS.filter(b=>b.known(wallet));
+ const where=buyer=>({...buyer,city:brokerCities(buyer.id)[0],near:brokerHere(wallet,buyer.id)});
+ const finds=inventoryValuables(wallet,brokers).map(item=>({...item,unit:'unidades',buyers:item.buyers.map(where),detail:'Operación #'+item.run+(item.expired?' · Caducada':item.buyers.length?' · '+item.buyers[0].refund+' €/unidad':' · Sin comprador conocido')}));
+ const blades=normalizeBlades(wallet?.blades).items.map(item=>{
+  const buyers=brokers.flatMap(b=>bladeSaleRows(wallet,b.id).filter(r=>r.id===item.id).map(r=>where({id:b.id,name:b.name,refund:r.refund})));
+  return {id:'blade-'+item.id,kind:item.kind,name:bladeDefinition(item.kind).name,quantity:1,unit:'unidad',buyers,detail:item.seat!==null?'Asignada a '+['Vega','Echo'][item.seat]:buyers.length?buyers[0].refund+' € de reventa':'Sin comprador conocido'};
+ });
+ return [...finds,...blades];
+}
 export function squadStock(wallet,choices={}){
  const units=normalizeEquipmentUnits(wallet,choices);
  const ammo=normalizeAmmoStock(wallet?.ammoStock);
@@ -84,6 +97,7 @@ export function squadStock(wallet,choices={}){
   {id:'weapons',name:'Armas disponibles',confirmedAssignments:confirmedRackAssignments(wallet,choices,ledger.ok?ledger.ledger:null),items:equipmentItems(ARMORY,units,choices,'weapons',['primary','secondary']).map(item=>({...item,instances:ledger.ok?ledger.ledger.items.filter(i=>i.model===item.id):null}))},
   {id:'accessories',name:'Accesorios disponibles',items:equipmentItems(ACCESSORIES,units,choices,'accessories',['primaryAccessory','secondaryAccessory'])},
   {id:'ammo',name:'Munición almacenada',items:AMMO_LOTS.filter(l=>ammo[l.id]>0).map(l=>({id:l.id,name:l.label,detail:ammoLotProfile(l.id).qualityName+' · '+ammo[l.id]+' cartuchos',quantity:ammo[l.id],unit:'cartuchos'}))},
+  {id:'valuables',name:'Objetos recuperados',items:valuableStockItems(wallet)},
   ...(normalizeGadgetStock(wallet?.gadgetStock).jammers>0?[{id:'gadgets',name:'Equipo táctico consumible',items:[{id:'jammer',name:'Inhibidor electrónico',detail:'Una carga · 3 turnos',quantity:normalizeGadgetStock(wallet.gadgetStock).jammers}]}]:[])
  ];
 }
@@ -102,7 +116,7 @@ export function stockDisplayItems(group){
  });
 }
 // A physical depot: compact shelf labels, with individual service records on demand.
-const DEPOT_LABELS={weapons:['01','ARMAMENTO','Bastidores de armas'],accessories:['02','ACCESORIOS','Bandejas de componentes'],ammo:['03','MUNICIÓN','Cajas de reserva'],gadgets:['04','EQUIPO TÁCTICO','Material consumible']};
+const DEPOT_LABELS={weapons:['01','ARMAMENTO','Bastidores de armas'],accessories:['02','ACCESORIOS','Bandejas de componentes'],ammo:['03','MUNICIÓN','Cajas de reserva'],gadgets:['04','EQUIPO TÁCTICO','Material consumible'],valuables:['05','OBJETOS RECUPERADOS','Botín y hojas']};
 function stockNode(tag,className='',text=''){
  const node=document.createElement(tag);if(className)node.className=className;if(text)node.textContent=text;return node;
 }
@@ -210,7 +224,7 @@ function stockAction(action){
 // Loose gear lies in its own box: a drawing, a tag and what it is good for.
 function dressSupply(item,group,face,label){
  const lot=group.id==='ammo'?ammoLotProfile(item.id):null;
- const url=lot?'/art/depot/'+(lot.quality==='surplus'?'ammo-box':'ammo-can')+'.webp':Object.hasOwn(SUPPLY_ART,item.id)?'/art/depot/'+SUPPLY_ART[item.id]+'.webp':null;
+ const url=group.id==='valuables'?'/art/gear/'+item.kind+'.webp':lot?'/art/depot/'+(lot.quality==='surplus'?'ammo-box':'ammo-can')+'.webp':Object.hasOwn(SUPPLY_ART,item.id)?'/art/depot/'+SUPPLY_ART[item.id]+'.webp':null;
  if(url){const picture=stockNode('img','depot-box-picture');picture.alt='';face.append(pictureWithRetry(picture,url,()=>picture.remove()));}
  const note=lot?lot.note:ACCESSORY_NOTES[item.id];
  if(note)label.append(stockNode('span','depot-box-note',note));
@@ -240,7 +254,7 @@ function stockTile(item,group,wallet,options){
  }
  if(item.quantity!==undefined){const count=stockNode('strong','depot-count','×'+item.quantity);count.setAttribute('aria-label',item.quantity+' '+(item.unit??'lotes'));face.append(count);}
  const label=stockNode('div','depot-item-label');label.append(stockNode('strong','depot-item-name',item.name));
- const line=item.assigned!==undefined?item.available+(item.available===1?' libre · ':' libres · ')+item.assigned+(item.assigned===1?' asignada':' asignadas'):item.unknownSerial!==undefined?'Sin analizar':item.instances?.length?'Ver unidades':group.id==='ammo'||group.id==='gadgets'?item.detail:'Ver ficha';
+ const line=item.assigned!==undefined?item.available+(item.available===1?' libre · ':' libres · ')+item.assigned+(item.assigned===1?' asignada':' asignadas'):item.unknownSerial!==undefined?'Sin analizar':item.instances?.length?'Ver unidades':group.id==='ammo'||group.id==='gadgets'||group.id==='valuables'?item.detail:'Ver ficha';
  label.append(stockNode('small','depot-item-sub',line));
  if(item.assigned>item.quantity)label.append(stockNode('small','depot-warning','Revisar asignación'));
  // Never expose unknown condition or collapse mixed serials into a fake average.
@@ -254,6 +268,10 @@ function stockTile(item,group,wallet,options){
  if(group.id!=='weapons')dressSupply(item,group,face,label);
  summary.append(face,label);details.append(summary);
  const record=stockNode('div','depot-record');record.append(stockNode('small','depot-record-detail',item.detail));
+ if(group.id==='valuables')for(const buyer of item.buyers??[]){
+  const line=stockNode('div','depot-valuable-buyer',buyer.name+' · '+buyer.refund+' € por unidad · '+buyer.city);
+  if(buyer.near&&options.openValuableBroker){const visit=stockNode('button','secondary','Ver comprador');visit.type='button';visit.onclick=()=>options.openValuableBroker(buyer.id);line.append(visit);}record.append(line);
+ }
  if(item.unknownSerial!==undefined){
   details.dataset.unanalysed='true';
   face.classList.add('depot-unanalysed-preview');
@@ -298,7 +316,7 @@ function stockTile(item,group,wallet,options){
  }
  details.append(record);row.append(details);return row;
 }
-const ROOM_LABELS={weapons:'Bastidor de armas',accessories:'Banco de accesorios',ammo:'Reserva de munición',gadgets:'Material táctico'};
+const ROOM_LABELS={weapons:'Bastidor de armas',accessories:'Banco de accesorios',ammo:'Reserva de munición',gadgets:'Material táctico',valuables:'Objetos recuperados'};
 // Read-only physical rack. Unknown serials use only information already visible
 // in the stock projection. Missing instance data never produces invented serials.
 export function rackDisplayUnits(group){

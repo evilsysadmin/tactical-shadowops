@@ -690,3 +690,6 @@
 #squad-stock .depot-valuable-buyer{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-top:1px solid #536654;color:#d4deca;font-size:.84rem}
 #squad-stock .depot-valuable-buyer button{min-height:36px}
 @media(max-width:600px){#squad-stock .depot-station[data-depot-station=valuables]{left:34%;top:3%;width:32%;min-height:40px}}
+
+#squad-stock #stock-list .depot-room[data-depot-art=motel]{background:#22251e var(--motel-room) center/cover no-repeat;}
+#squad-stock .depot-room[data-depot-art=motel] .depot-live-rack{background:#151a16e8;border:1px solid #93866b;border-radius:4px;padding:.3rem;}

@@ -11,6 +11,8 @@ import {normalizeMagazines,takesMagazines} from './magazines.js';
 import {conditionWords,gripWords,reachWords,roundsWords,sayFact,sketchStrokes} from './weaponSketch.js';
 import {pictureWithRetry} from './artRetry.js';
 import {mountDepotArt} from './depotArt.js';
+import {MOTELS} from './travel.js';
+import {assetUrl} from './assetUrl.js';
 import {visibleWeaponConfiguration,weaponConfigurationLabel} from './weaponConfiguration.js';
 import {renderWeaponService,weaponServiceSummary} from './weaponServiceView.js';
 import {ownedAppearanceSeed,validLootAppearanceSeed} from './lootAppearance.js';
@@ -830,11 +832,12 @@ function renderSupplyTags(room,container,group,mount=null){
 function renderDepotRoom(container,groups,options,wallet){
  const room=stockNode('nav','depot-room');
  room.setAttribute('aria-label','Estaciones del almacén');
- mountDepotArt(room);
+ const motel=wallet?.away?.city&&MOTELS[wallet.away.city];
+ if(motel){room.dataset.depotArt='motel';room.style.setProperty('--motel-room','url("'+assetUrl('/art/motel/'+motel+'-v1.webp')+'")');room.setAttribute('aria-label','Equipo en el motel de '+wallet.away.city);}else mountDepotArt(room);
  const stations=stockNode('div','depot-stations');
  for(const group of groups){
   const button=stockNode('button','depot-station');button.type='button';
-  button.append(stockNode('span','depot-station-label',ROOM_LABELS[group.id]));
+  button.append(stockNode('span','depot-station-label',motel?({weapons:'Armas del equipaje',accessories:'Accesorios del equipaje',ammo:'Munición del equipaje'}[group.id]??ROOM_LABELS[group.id]):ROOM_LABELS[group.id]));
   button.dataset.depotStation=group.id;
   button.setAttribute('aria-controls','depot-shelf-'+group.id);
   button.onclick=()=>{selectDepotStation(container,group.id);const shelf=openBox(container);if(shelf&&group.id!=='weapons'&&getComputedStyle(shelf).position==='fixed')shelf.focus({preventScroll:true});};

@@ -14,3 +14,5 @@
 #broker-bbs .bbs-ok{color:#a7e4a5}#broker-bbs .bbs-ko{color:#e2af90}
 .broker-bbs-order{display:grid;gap:8px;margin-top:18px}.broker-bbs-order select{width:100%}
 @media(max-width:720px){.broker-bbs-body{grid-template-columns:1fr}.broker-bbs-body .bbs-rooms{flex-direction:row!important;overflow:auto;border-bottom:1px solid #415248}.broker-bbs-inbox{border-left:0;border-top:1px solid #415248}.broker-bbs-inbox button{text-align:left}}
+
+.broker-bbs-order input{min-width:0;width:100%;padding:.65rem;background:#112219;color:inherit;border:1px solid #6d8d6e;font:inherit;box-sizing:border-box}

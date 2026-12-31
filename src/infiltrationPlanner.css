@@ -13,3 +13,6 @@
 #infiltration-planner .infiltration-target{margin:0;color:#e3c88e;min-height:1.5em}
 #briefing-plan{min-height:36px;padding:4px 10px;font-size:12px;background:#25342e;color:#f0d7a0;border:1px solid #bca879}
 @media(max-width:700px){.infiltration-layout{grid-template-columns:1fr}#infiltration-planner footer button{flex:1}}
+/* The canvas fills its sheet on wide screens; the planner button must remain above it. */
+#predeployment-screen #mission-briefing .briefing-map{position:relative}
+#predeployment-screen #briefing-plan{position:absolute;z-index:5;top:8px;right:8px;pointer-events:auto}

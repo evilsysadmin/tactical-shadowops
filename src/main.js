@@ -1649,7 +1649,7 @@ el('dossier-reload').onclick=()=>inventoryAction('reload',dossierIndex,()=>sim.r
 const briefingView=createBriefingView(el);
 const infiltrationPlans=new WeakMap();
 const planButton=document.createElement('button');planButton.type='button';planButton.id='briefing-plan';planButton.textContent='Plan de infiltración';
-el('briefing-map').closest('figure').querySelector('figcaption').append(planButton);
+el('briefing-map').closest('figure').append(planButton);
 planButton.onclick=()=>{if(briefing&&!selectingMission)openInfiltrationPlanner(sim,contractRecord,infiltrationPlans.get(sim),plan=>{infiltrationPlans.set(sim,plan);planButton.textContent='Plan preparado';});};
 const planOrderButton=document.createElement('button');planOrderButton.type='button';planOrderButton.id='follow-infiltration-plan';planOrderButton.textContent='Seguir plan';planOrderButton.hidden=true;
 el('restart').before(planOrderButton);

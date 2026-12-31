@@ -14,7 +14,7 @@ export function rideHome(record,{cross,craft=50,papers=null,done},doc=document){
  const make=(tag,cls,text)=>{const n=doc.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
  const name=g=>g.nickname||weaponDefinition(g.model).name;
  const dialog=make('dialog','border-scene');dialog.id='homeward';dialog.setAttribute('aria-labelledby','homeward-title');dialog.style.setProperty('--border-scene','url("'+assetUrl('/art/border/river-v1.webp')+'")');
- const copy=make('div','border-copy'),title=make('h2','','Os buscan en '+home.city),row=make('div'),risk=make('p','homeward-risk'),odds=make('b'),choices=make('div','border-choices');title.id='homeward-title';row.id='homeward-guns';
+ const copy=make('div','border-copy'),title=make('h2','',home.heat>=20?'Os buscan en '+home.city:'Antes de salir de '+home.city),row=make('div'),risk=make('p','homeward-risk'),odds=make('b'),choices=make('div','border-choices');title.id='homeward-title';row.id='homeward-guns';
  risk.setAttribute('role','status');risk.append(odds,make('span','','de que os paren'));
  // Nobody is told their gun has a past they never looked up.
  const past=g=>{const k=knownRecord(record,g);return !k?'':k.level?'Antecedentes '+k.level+'/10':'Limpia';};
@@ -26,17 +26,18 @@ export function rideHome(record,{cross,craft=50,papers=null,done},doc=document){
   const show=()=>{const f=of(g);b.dataset.fate=f;state.textContent=f==='river'?'Al río':f==='sell'?contact.name+' · +'+contactPrice(g)+' €':g.traced?'Dejó casquillos':past(g);};
   b.onclick=()=>{fate.set(g.serial,fates[(fates.indexOf(of(g))+1)%fates.length]);show();paint();};b.append(art,make('strong','',name(g)),state);show();row.append(b);
  }
- const go=make('button');go.type='button';go.dataset.homeward='cross';go.append(make('strong','','Cruzar la frontera'));
+ const go=make('button');go.type='button';go.dataset.homeward='cross';go.append(make('strong','',home.watch?'Cruzar la frontera':'Volver a Barcelona'));
  go.onclick=()=>{
   const r=cross(those('river'),those('sell'));if(!r.accepted){dialog.close();return;}
   title.textContent=r.caught?'Os han parado':'Estáis en casa';
-  const taken=r.seized.map(name).join(', '),line=make('p','border-line',r.caught?(r.hot?'«Esta pistola ya la conocemos. Sus casquillos también.»':'«Esto se queda aquí. Y ustedes, a pagar.»'):r.risk?'Nadie mira la furgoneta dos veces.':'Os registran hasta las ruedas. No hay nada que encontrar.');
+  const taken=r.seized.map(name).join(', '),line=make('p','border-line',r.caught?(r.hot?'«Esta pistola ya la conocemos. Sus casquillos también.»':'«Esto se queda aquí. Y ustedes, a pagar.»'):r.risk?'Nadie mira la furgoneta dos veces.':home.watch?'Os registran hasta las ruedas. No hay nada que encontrar.':'Llegáis a Barcelona sin controles de frontera.');
   if(r.hot&&weaponDefinition(r.seized.find(g=>g.hot).model).category!=='pistols')line.textContent='«Esta arma ya la conocemos. Sus casquillos también.»';
   if(r.hot&&!r.seized.some(g=>g.traced))line.textContent='«Este número tiene historia. Y no es bonita.»';
   const cost=[r.earned&&contact.name+' paga +'+r.earned+' €',taken&&'Se quedan: '+taken,r.fine&&(r.hot?'Abogado y multa':'Multa')+': −'+r.fine+' €',r.papers&&'Esos nombres ya no valen',r.hot&&'Reputación −4'].filter(Boolean).join(' · ');
   who.remove();row.replaceWith(line);risk.replaceWith(make('p','border-seen',cost));go.replaceChildren(make('strong','','Seguir'));go.onclick=()=>dialog.close();go.dataset.homeward='done';dialog.dataset.settled='';go.focus();
  };
- if(contact)copy.append(make('p','homeward-contact',contact.name+' · '+contact.line));
+ if(contact){const call=make('button','homeward-call','Llamar a '+contact.name),reply=make('p','homeward-contact','');call.type='button';reply.hidden=true;call.onclick=()=>{reply.hidden=false;reply.textContent=contact.name+' · '+contact.line+' Puede quedarse las armas marcadas para venta.';};copy.append(call,reply);}
+ copy.append(make('p','homeward-contact','Pulsa cada arma para elegir si la llevas, la tiras al río'+(contact?' o se la vendes a tu contacto.':'.')));
  choices.append(go);dialog.addEventListener('cancel',e=>{if(!('settled' in dialog.dataset))e.preventDefault();});dialog.addEventListener('close',()=>{dialog.remove();done();});
- copy.prepend(make('small','','Último puente antes de la frontera'),title);copy.append(row,who,risk,choices);dialog.append(copy);doc.body.append(dialog);paint();dialog.showModal();go.focus();return dialog;
+ copy.prepend(make('small','',home.watch?'Último puente antes de la frontera':'Antes de volver a Barcelona'),title);copy.append(row,who,risk,choices);dialog.append(copy);doc.body.append(dialog);paint();dialog.showModal();go.focus();return dialog;
 }

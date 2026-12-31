@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {askedPay} from './owed.js';
-import {repairShopKnown,ECONOMY_KEY,readEconomy,travelTo,travelHome,beginEconomyRunWithStock,settleEconomyRun,crossHome,homewardGuns} from '../src/economy.js';
+import {discardAwayWeapons,repairShopKnown,ECONOMY_KEY,readEconomy,travelTo,travelHome,beginEconomyRunWithStock,settleEconomyRun,crossHome,homewardGuns} from '../src/economy.js';
 import {CONTACTS} from '../src/cityContacts.js';
 import {MOTELS,ZONES,canVisit,localTime,travelQuote} from '../src/travel.js';
 import {tradeWithBroker} from '../src/economy.js';
@@ -72,4 +72,8 @@ test('nobody waits for strangers: a town shows up with a contact or with work',(
   if(!list.some(d=>d.city==='Perpiñán'))continue;seen=true;assert.equal(brokerKnown(w,'colette'),false);assert.ok(travelTo(s,'Perpiñán').accepted);
   const o=brokerOffers(readEconomy(s),'colette').find(o=>o.price<=readEconomy(s).balance);assert.ok(tradeWithBroker(s,'buy','colette',o.id,o.price).accepted);travelHome(s);assert.ok(brokerKnown(readEconomy(s),'colette'),'she remembers');}
  assert.ok(seen);
+});
+
+test('a motel sale or disposal affects only the weapons brought along',()=>{
+ const s=storage(),before=readEconomy(s),tt=serial(before,'tt33');assert.equal(travelTo(s,'Perpiñán',[tt]).accepted,true);const away=readEconomy(s);assert.equal(discardAwayWeapons(s,[serial(before,'ak47')]).accepted,false);const sold=discardAwayWeapons(s,[tt],true);assert.ok(sold.accepted&&sold.earned>0);assert.equal(sold.record.balance,away.balance+sold.earned);assert.equal(discardAwayWeapons(s,[tt]).accepted,false);assert.equal(travelHome(s).accepted,true);assert.deepEqual(Object.keys(readEconomy(s).equipmentUnits.weapons).sort(),['ak47','kyonshang']);
 });

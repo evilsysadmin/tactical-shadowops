@@ -22,13 +22,27 @@ export function brokerRequestCatalog(wallet,broker){
  const owned=Object.keys(wallet.equipmentUnits?.weapons??{}),nexo=broker.id==='nexo',weapons=nexo?NEXO_WEAPON_CATALOG.map(w=>w.id):broker.weapons??[],accessories=nexo?ACCESSORIES.map(a=>a.id):broker.accessories??[],calibers=new Set([...owned,...weapons].map(id=>weaponDefinition(id)?.caliber));
  return [...[...new Set([...owned.filter(id=>nexo||weapons.includes(id)),...weapons])].map(id=>item('magazine',id)),...weapons.map(id=>item('weapon',id)),...accessories.map(id=>item('accessory',id)),...AMMO_LOTS.filter(l=>calibers.has(l.caliber)&&(nexo||broker.ammo?.includes(l.quality))).map(l=>item('ammo',l.id))].filter(o=>o&&Number.isFinite(o.base)&&o.base>0);
 }
+// A message is plain text. Recognition requires a specific catalogue name,
+// never reveals the entire supplier's catalogue to the player.
+export const sanitizeRequestText=value=>(typeof value==='string'?value:'').normalize('NFKC').replace(/[\p{Cc}\p{Cf}<>]/gu,' ').replace(/\s+/g,' ').trim().slice(0,160);
+const searchWords=value=>sanitizeRequestText(value).normalize('NFD').replace(/×/g,'x').replace(/\p{M}/gu,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+export function matchBrokerRequest(wallet,broker,kind,text){
+ const query=' '+searchWords(text)+' ';if(query.trim().length<3)return null;
+ const candidates=brokerRequestCatalog(wallet,broker).filter(o=>o.kind===kind).map(o=>({offer:o,name:searchWords(o.model?weaponDefinition(o.model).name:o.lot?ammoLotProfile(o.lot).label:o.label),id:searchWords(o.id)}));
+ const exact=candidates.filter(({name,id})=>[name,id].some(value=>value.length>=3&&query.includes(' '+value+' ')));
+ if(exact.length)return exact.length===1?exact[0].offer:null;
+ // A distinctive part of a firearm model is enough if only one matches.
+ if(!['weapon','magazine'].includes(kind))return null;
+ const partial=candidates.filter(({name})=>name.split(' ').some(word=>word.length>=5&&query.includes(' '+word+' ')));
+ return partial.length===1?partial[0].offer:null;
+}
 function validRow(row,settled){
  return row&&item(row.kind,row.item)&&Number.isSafeInteger(row.requested)&&row.requested>=0&&row.requested<=settled&&Number.isSafeInteger(row.quantity??1)&&(row.quantity??1)>=1&&(row.quantity??1)<=(row.kind==='weapon'?1:3)&&Number.isSafeInteger(row.fee)&&row.fee>0&&Number.isSafeInteger(row.price)&&row.price>0&&typeof row.found==='boolean'&&Number.isSafeInteger(row.condition)&&row.condition>=1&&row.condition<=100;
 }
 export function normalizeBrokerRequests(raw,settled,ids){
  const active={},messages=[];
- for(const id of ids){const row=raw?.active?.[id];if(validRow(row,settled)&&(row.requested===settled||row.found))active[id]={kind:row.kind,item:row.item,quantity:row.quantity??1,requested:row.requested,fee:row.fee,price:row.price,found:row.found,condition:row.condition};}
- const seen=new Set();for(const m of Array.isArray(raw?.messages)?raw.messages:[]){if(!ids.includes(m?.broker)||!validRow(m,settled)||m.requested>=settled||seen.has(m.broker+':'+m.requested))continue;seen.add(m.broker+':'+m.requested);messages.push({broker:m.broker,kind:m.kind,item:m.item,quantity:m.quantity??1,requested:m.requested,fee:m.fee,price:m.price,found:m.found,condition:m.condition,read:m.read===true});}
+ for(const id of ids){const row=raw?.active?.[id];if(validRow(row,settled)&&(row.requested===settled||row.found))active[id]={kind:row.kind,item:row.item,quantity:row.quantity??1,requested:row.requested,fee:row.fee,price:row.price,found:row.found,condition:row.condition,...(sanitizeRequestText(row.message)?{message:sanitizeRequestText(row.message)}:{})};}
+ const seen=new Set();for(const m of Array.isArray(raw?.messages)?raw.messages:[]){if(!ids.includes(m?.broker)||!validRow(m,settled)||m.requested>=settled||seen.has(m.broker+':'+m.requested))continue;seen.add(m.broker+':'+m.requested);messages.push({broker:m.broker,kind:m.kind,item:m.item,quantity:m.quantity??1,requested:m.requested,fee:m.fee,price:m.price,found:m.found,condition:m.condition,...(sanitizeRequestText(m.message)?{message:sanitizeRequestText(m.message)}:{}),read:m.read===true});}
  return {active,messages:messages.sort((a,b)=>b.requested-a.requested).slice(0,MAX_MESSAGES)};
 }
 export function requestQuote(wallet,broker,kind,id,quantity=1){
@@ -42,7 +56,7 @@ export function requestQuote(wallet,broker,kind,id,quantity=1){
 export function placeBrokerRequest(wallet,broker,kind,id,expected){
  const quote=requestQuote(wallet,broker,kind,id,expected?.quantity),reject=reason=>({accepted:false,reason,record:wallet});
  if(!quote.ok)return reject(quote.reason);if(!expected||!['kind','id','quantity','price','fee','requested'].every(k=>quote[k]===expected[k]))return reject('stale');
- const request={kind,item:id,quantity:quote.quantity,requested:wallet.settled,fee:quote.fee,price:quote.price,found:nexoDeliveryDraw(wallet.settled+1,hash(broker.id+':'+kind+':'+id))<quote.chance/100,condition:kind==='weapon'?Math.min(100,Math.max(1,broker.condition?.[1]??75)):100};
+ const request={kind,item:id,quantity:quote.quantity,requested:wallet.settled,fee:quote.fee,price:quote.price,found:nexoDeliveryDraw(wallet.settled+1,hash(broker.id+':'+kind+':'+id))<quote.chance/100,condition:kind==='weapon'?Math.min(100,Math.max(1,broker.condition?.[1]??75)):100,...(sanitizeRequestText(expected.message)?{message:sanitizeRequestText(expected.message)}:{})};
  const state=wallet.supplyRequests??{active:{},messages:[]};return {accepted:true,price:quote.fee,record:{...wallet,balance:wallet.balance-quote.fee,supplyRequests:{...state,active:{...state.active,[broker.id]:request}}}};
 }
 // Runs settle even on defeat. A message is created just once at the next run;

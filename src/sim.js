@@ -1,3 +1,4 @@
+import {recordCasing,casingCleanupPlan} from './casings.js';
 import {coordinatesGang,gangMeleeContact,gangCoveringFire} from './gangCoordination.js';
 import {DOG,dogProfile,dogSees} from './securityDog.js';
 import {gangFlankerPatrols} from './gangFlankers.js';
@@ -449,7 +450,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
    // Around the target, never at it: these rounds are meant to keep heads down.
    const aim={x:g.x-(g.y-p.y)/length*side*.55,y:g.y+(g.x-p.x)/length*side*.55},impact=resolveShotImpact(geometry,from,aim,{hit:false,range:Math.hypot(aim.x-from.x,aim.y-from.y)+Math.max(w,h)});
    const shot={id:++state.shotCount,sourceIndex:plan.partner,targetIndex:-1,from,to:impact.point,impact:impact.kind,actualDamage:0,downed:false,hostile:false,weaponCategory:weapon.category,time:state.time,cover:'none',damage:0,reaction:false};
-   state.shots.push(shot);state.playerShots++;loudest=Math.max(loudest,shotNoise(shot)*(weapon.noiseScale??1)*round.noise);
+   state.shots.push(shot);recordCasing(state,p);state.playerShots++;loudest=Math.max(loudest,shotNoise(shot)*(weapon.noiseScale??1)*round.noise);
   }
   state.compromised=true;emitNoise(from,loudest,'shot');
   for(const i of plan.pinned){const o=state.guards[i];o.pinnedRound=effectRound(o);applyGuardDisruption(o,effectRound(o));o.engaged=true;o.mode='combat';o.route=[];o.lastSeen={...from};}
@@ -611,6 +612,18 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
    return reachableSearchBody(a,g)&&bodyHasLoot(g)?g:null;
   }
   return state.guards.filter(g=>reachableSearchBody(a,g)&&bodyHasLoot(g)).sort((p,q)=>dist(p,a)-dist(q,a))[0]||null;
+ }
+ function previewCasingCleanup(index=state.selected,x,y){
+  const a=state.agents[index];if(!a||a.hp<=0)return null;
+  const plan=casingCleanupPlan(state,a,x,y,c=>clearSight(a,c));
+  const reason=state.phase!=='active'?'inactive':!turnMode||!ready()?'phase':a.hack||a.dragging!=null||a.carrying!=null?'busy':!plan.count?(plan.pending?'next-round':'none'):a.ap<plan.ap?'budget':null;
+  return {...plan,ok:reason===null,reason};
+ }
+ function collectCasings(index=state.selected,x,y){
+  const plan=previewCasingCleanup(index,x,y);if(!plan?.ok)return false;
+  const a=state.agents[index];if(!spend(a,plan.ap))return false;
+  for(const c of state.casings)if(plan.ids.includes(c.id))c.collected=true;
+  a.route=[];a.waypoints=[];a.target=null;clearHold(a);notify(a.name+': '+plan.count+' casquillos recogidos.');return true;
  }
  function previewSearch(index=state.selected,selection=null){
   const a=state.agents[index];if(!a||a.hp<=0)return null;
@@ -1003,7 +1016,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   const weapon=activeWeapon(a.loadout),round=roundEffect(consumeRoundQuality(a.loadout.slots?.[a.loadout.activeSlot]),{suppressed:isSuppressor(weapon.accessory)}),noise=(weapon.noiseScale??1)*round.noise;
   spendRound(a.loadout);recordEquipmentUse(a,a.loadout.activeSlot);blowCover(a,'disparo: el disfraz ya no sirve.');a.cooldown=.65;a.record.shots++;
   const shot={id:++state.shotCount,sourceIndex:index,targetIndex:plan.guard,from:{x:a.x,y:a.y},to:{x:g.x,y:g.y},impact:'surface',actualDamage:0,downed:false,hostile:false,weaponCategory:weapon.category,time:state.time,cover:'none',damage:0,reaction:false};
-  state.shots.push(shot);state.playerShots++;state.compromised=true;emitNoise(shot.from,shotNoise(shot)*noise,'shot',g);if(noise>=.6)ringPolice('Los disparos se oyen en la calle');
+  state.shots.push(shot);recordCasing(state,a);state.playerShots++;state.compromised=true;emitNoise(shot.from,shotNoise(shot)*noise,'shot',g);if(noise>=.6)ringPolice('Los disparos se oyen en la calle');
   notify(a.name+' remata al '+name.toLowerCase()+' de un tiro.');return true;
  }
  // Hiding spots (tall cabinets): an operative steps in and is unseen by guards
@@ -1124,7 +1137,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
  }
  // General alarm: every guard not already fighting converges on the contact.
  function triggerLockdown(a){
-  state.lockdown=true;state.lockdownEvents++;
+  state.lockdown=true;state.lockdownEvents++;ringPolice('La alarma está conectada con comisaría');
   for(const g of state.guards){if(g.hp<=0||g.engaged||g.outside)continue;g.mode='investigate';g.searchTime=LOCKDOWN.search;g.lastSeen={x:a.x,y:a.y};g.route=path(g,g.lastSeen)||[];}
   notify('Alarma general: todos los vigilantes acuden. Desactiva un panel de alarma para silenciarla.');
  }
@@ -1486,7 +1499,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   camera.active=false;camera.alerted=false;camera.jamRounds=0;camera.destroyed=true;
   const from={x:a.x,y:a.y},to={x:camera.x,y:camera.y};
   const shot={id:++state.shotCount,sourceIndex:index,targetIndex:-1,from,to,impact:'surface',actualDamage:0,downed:false,hostile:false,weaponCategory:weapon.category,time:state.time,cover:'none',damage:0,reaction:false};
-  state.shots.push(shot);state.playerShots++;state.compromised=true;
+  state.shots.push(shot);recordCasing(state,a);state.playerShots++;state.compromised=true;
   emitNoise(from,shotNoise(shot)*(weapon.noiseScale??1)*round.noise,'shot');
   state.turn.stage='action';state.turn.remaining=.3;notify(a.name+': cámara destruida.');return true;
  }
@@ -1841,7 +1854,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   const aim=distanceToTarget?{x:target.x-(target.y-source.y)/distanceToTarget*offset,y:target.y+(target.x-source.x)/distanceToTarget*offset}:{x:target.x,y:target.y};
   const impact=resolveShotImpact(geometry,from,aim,{hit,range:Math.hypot(aim.x-from.x,aim.y-from.y)+Math.max(w,h)});
   state.shots.push({id:state.shotCount+1,sourceIndex:(hostile?state.guards:state.agents).indexOf(source),targetIndex:(hostile?state.agents:state.guards).indexOf(target),...(isCivilian?{targetKind:'rescue'}:{}),from,to:impact.point,impact:impact.kind,actualDamage:before-target.hp,downed:before>0&&target.hp===0,...(!hostile&&before>0&&target.dead?{killed:true}:{}),hostile,weaponCategory:hostile?null:activeWeapon(source.loadout).category,time:state.time,...(turnMode?{cover:protection.kind,damage,reaction}:{}) ,...(!hostile&&turnMode?{hitZone,critical,aimed:!!aimed,...(armor&&damage<rawDamage?{absorbed:rawDamage-damage}:{}),...(disrupted?{disrupted:true}:{})}: {}),...(taken?{hitZone:taken.zone,critical}:{})});
-  state.shotCount++;if(!hostile)state.playerShots++;
+  state.shotCount++;if(!hostile){recordCasing(state,source);state.playerShots++;}
   emitNoise(from,shotNoise(state.shots.at(-1))*(hostile?1:(activeWeapon(source.loadout).noiseScale??1)*round.noise),hostile?'hostile':'shot',target);
   if(hostile||round.noise*(activeWeapon(source.loadout).noiseScale??1)>=.6)ringPolice('Los disparos se oyen en la calle');
   if(!hostile){state.compromised=true;target.engaged=true;target.mode=target.hp===0?"down":"combat";target.lastSeen={x:source.x,y:source.y};target.route=[];if(target.hp===0){target.discovered=true;target.shotDown=true;state.neutralized++;notify(target.dead?"Vigilante muerto.":"Vigilante herido, fuera de combate.");}}
@@ -2031,6 +2044,6 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   notify('Retirada ordenada. Operación abandonada.');
   return true;
  }
-  api={previewKnockout,knockout,previewFinish,finish,previewCivilianOrder,orderCivilian,runner:()=>{const g=turnMode?state.guards.find(o=>o.hp>0&&Number.isInteger(o.fleeing)):null;return g?{guard:g,to:state.guards[g.fleeing]}:null;},initiative:()=>initiativeLine(state.turn),previewStrike,strike,previewBrawl,brawl,alarmRunner,previewIntimidate,intimidate,abortMission,previewUndo,undo,previewRescue,escortRescue,previewRescueTreatment,treatRescue,previewCarry,carry,previewRevive,revive,previewVent,crawl,previewDisguise,disguise,previewSmoke,throwSmoke,smokeBlocks,currentWatch,previewSearch,searchBody,previewLootAccessory,useLootAccessory,previewLootWeapon,useLootWeapon,previewRestoreStowed,restoreStowed,previewDiscardLoot,discardLoot,previewTransferLoot,transferLoot,previewContainerMove,moveContainerItem,snapshot,restore:snap=>{undoStack=[];return restore(snap);},previewHide,hide,lightAt,cameraPowered,guardFlashlight,detectRange,state,geometry,previewHack,hack,previewCameraShot,shootCamera,previewCameraJam,jamCamera,previewTakedown,takedown,previewLure,throwLure,previewDrag,drag,order,tick,path,sight,sees,objective,exit,cell,w,h,selection,select,toggleCrouch,stop,doorAt,doors,opaque,canReachDoor,interactDoor,doorTime,attack,clearTravel,smoothRoute,hold,release,endTurn,movementWindow,canOrderMove,previewMove,reachableSamples,previewFindCover,findCover,previewCoverAt,takeCover,previewCoverMe,coverMe,previewSubdue,subdue,previewFrisk,frisk,previewAttack,previewAimedAttack,aimedAttack,previewDestinationProtection,toggleOverwatch,previewReload,reload,previewEquip,equip,previewMedkit,useMedkit,canConfigureArmory,armoryEquip,armoryAccessory,sealDeployment};
+  api={previewCasingCleanup,collectCasings,previewKnockout,knockout,previewFinish,finish,previewCivilianOrder,orderCivilian,runner:()=>{const g=turnMode?state.guards.find(o=>o.hp>0&&Number.isInteger(o.fleeing)):null;return g?{guard:g,to:state.guards[g.fleeing]}:null;},initiative:()=>initiativeLine(state.turn),previewStrike,strike,previewBrawl,brawl,alarmRunner,previewIntimidate,intimidate,abortMission,previewUndo,undo,previewRescue,escortRescue,previewRescueTreatment,treatRescue,previewCarry,carry,previewRevive,revive,previewVent,crawl,previewDisguise,disguise,previewSmoke,throwSmoke,smokeBlocks,currentWatch,previewSearch,searchBody,previewLootAccessory,useLootAccessory,previewLootWeapon,useLootWeapon,previewRestoreStowed,restoreStowed,previewDiscardLoot,discardLoot,previewTransferLoot,transferLoot,previewContainerMove,moveContainerItem,snapshot,restore:snap=>{undoStack=[];return restore(snap);},previewHide,hide,lightAt,cameraPowered,guardFlashlight,detectRange,state,geometry,previewHack,hack,previewCameraShot,shootCamera,previewCameraJam,jamCamera,previewTakedown,takedown,previewLure,throwLure,previewDrag,drag,order,tick,path,sight,sees,objective,exit,cell,w,h,selection,select,toggleCrouch,stop,doorAt,doors,opaque,canReachDoor,interactDoor,doorTime,attack,clearTravel,smoothRoute,hold,release,endTurn,movementWindow,canOrderMove,previewMove,reachableSamples,previewFindCover,findCover,previewCoverAt,takeCover,previewCoverMe,coverMe,previewSubdue,subdue,previewFrisk,frisk,previewAttack,previewAimedAttack,aimedAttack,previewDestinationProtection,toggleOverwatch,previewReload,reload,previewEquip,equip,previewMedkit,useMedkit,canConfigureArmory,armoryEquip,armoryAccessory,sealDeployment};
  return api;
 }

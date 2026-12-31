@@ -33,6 +33,7 @@ export function copDesk({wallet,make,button,pieceArt,pages,greet,check,who,file,
   if(record){
    const stamp=make('b','bbs-record',record.level?record.level+'/10':'limpia');stamp.dataset.hot=String(record.level>=HOT_RECORD);stamp.setAttribute('aria-label',record.level?'Antecedentes '+record.level+' de 10':'Sin antecedentes');
    copy.append(make('p','bbs-tale',record.tale+(record.traced?' Y vuestros casquillos.':'')));li.dataset.checked='true';
+   for(const clue of record.ballistics??[])copy.append(make('p','bbs-tale',clue.city+' · '+clue.left+' casquillo'+(clue.left===1?'':'s')+' relacionado'+(clue.left===1?'':'s')+' con este número.'));
    if(record.who)copy.append(make('p','bbs-owner',record.who));
    li.append(stamp);if(record.askable)li.append(ask('¿De quién era?','Preguntar de quién era '+name(g),NAME_PRICE,()=>who({serial:g.serial,price:NAME_PRICE}),!left));
   }else li.append(ask('Buscar','Buscar el número de '+name(g),CHECK_PRICE,()=>check({serial:g.serial,price:CHECK_PRICE}),!left));
@@ -51,6 +52,7 @@ export function copDesk({wallet,make,button,pieceArt,pages,greet,check,who,file,
     const f=policeFile(wallet);out.push(sheet('BCN_DILIGENCIAS.TXT',[
      ['Interés',f.level?f.level+' de 10':'Ninguno. Nadie pregunta por vosotros.'],
      ['Entrada',f.raid?'Orden firmada. '+f.raid+' % de que vengan cada noche que volváis así.':f.heat?'Sin orden. El juez la firma a partir de '+heatLevel(RAID_AT)+'.':'Sin motivo.'],
+     ['Peritajes pendientes',String((wallet.ballisticEvidence??[]).filter(row=>row.matchAt>wallet.settled).length)],
      ['Casquillos',f.cases.length?f.cases.slice(0,3).map(name).join(', ')+(f.cases.length>3?' y '+(f.cases.length-3)+' más':''):'Nada que casar.'],
      ...(f.linked?[['Mismo grupo','Han unido lo de aquí con lo de '+f.linked.join(' y ')+'.']]:[]),
      ['Se enfría',f.quiet?f.quiet===1?'Con una noche en silencio.':'Con '+f.quiet+' noches en silencio.':'Ya está fría.']]),says('betran','Leedlo y borradlo.'));

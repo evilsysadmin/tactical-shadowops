@@ -94,10 +94,10 @@ export function bodySearchVisual(guard){
 export function drawBodySearchMarker(g,guard,S){
  const state=bodySearchVisual(guard);if(!state)return;
  const x=guard.x*S,y=guard.y*S+17*S/48,k=S/48;
- const color=state==='unsearched'?0xd8bd83:state==='remaining'?0x84d8bd:0x9ca9aa;
- const alpha=state==='empty'?.55:.9;
- g.fillStyle(0x142127,.9);g.fillRect(x-9*k,y-5*k,18*k,10*k);
- g.lineStyle(1,color,alpha);g.strokeRect(x-9*k,y-5*k,18*k,10*k);
+ const color=state==='unsearched'?0xd8bd83:state==='remaining'?0x84d8bd:0xc6d4d7;
+ const alpha=1;
+ g.fillStyle(0x142127,.9);g.fillRect(x-12*k,y-7*k,24*k,14*k);
+ g.lineStyle(2,color,alpha);g.strokeRect(x-12*k,y-7*k,24*k,14*k);
  if(state==='unsearched'){
   // Open circle: needs inspection, not a promise of loot.
   g.strokeCircle(x,y,2.5*k);

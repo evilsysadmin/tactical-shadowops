@@ -1,6 +1,8 @@
 // Curated newest-first journal. Add a stable ID for each player-facing PR.
 // Reuse the ID only for the same change; never copy raw commit messages.
 export const PLAYER_RELEASE_JOURNAL=Object.freeze([
+ {id:'ballistic-investigation',kind:'new',text:'Cada arma deja sus propios casquillos. Retirar parte retrasa el cotejo policial; limpiarlos todos evita una nueva huella de esa pieza.'},
+ {id:'local-comms-cleanup',kind:'improvement',text:'Comunicaciones reúne portátil y expedientes. Pedid material por su nombre, consultad el calor por ciudad y recoged casquillos al turno siguiente.'},
  {id:'betran-site-recon',kind:'new',text:'Betran puede conseguir planos de seguridad de un encargo español y anticipar el tiempo de respuesta policial. Los dispositivos aparecen en el briefing.'},
  {id:'gang-cooperation',kind:'improvement',text:'Las bandas coordinan el fuego de cobertura con quienes avanzan con armas blancas. Al observar un rival podéis leer su intención y prepararos.'},
  {id:'persistent-casebook',kind:'new',text:'Los expedientes de la compañía guardan capítulos, pruebas, decisiones y consecuencias. La ruta del muelle continúa en el ferrocarril y el aparcamiento.'},
@@ -11,6 +13,4 @@ export const PLAYER_RELEASE_JOURNAL=Object.freeze([
  {id:'security-dog',kind:'new',text:'El aparcamiento tiene un perro de vigilancia que reconoce intrusos por el olfato, ladra y corre hacia ellos. Las puertas cerradas lo frenan.'},
  {id:'varied-sites',kind:'new',text:'Dos nuevos golpes: defendéis un transmisor entre vagones de mercancías y rescatáis a un testigo en un aparcamiento con vehículos y columnas.'},
  {id:'infiltration-plan',kind:'new',text:'Antes de desplegar podéis escoger las posiciones de entrada, la postura y un primer destino de cada operativo en el plano.'},
- {id:'route-watch',kind:'improvement',text:'La previsión de movimiento marca en ámbar los tramos de ruta que ven los rivales y cámaras observados. La protección cuenta el alcance de cada arma.'},
- {id:'gang-pressure',kind:'improvement',text:'Las bandas organizadas mezclan hierro barato y armas blancas, y cuentan con uno o dos rivales extra para buscaros por los costados.'},
 ]);

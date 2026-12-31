@@ -48,18 +48,18 @@ export const normalizeTraced=serials;
 // Numbers the crooked policeman has already looked up.
 export const normalizeChecked=serials;
 export function normalizeHomeward(raw,issued,settled){
- if(!raw||issued!==settled||raw.run!==settled||typeof raw.city!=='string'||!CITY.test(raw.city)||!Number.isSafeInteger(raw.heat)||raw.heat<WANTED_AT||raw.heat>HEAT_MOST||!Number.isSafeInteger(raw.watch)||raw.watch<1||raw.watch>3)return null;
+ if(!raw||issued!==settled||raw.run!==settled||typeof raw.city!=='string'||!CITY.test(raw.city)||!Number.isSafeInteger(raw.heat)||raw.heat<0||raw.heat>HEAT_MOST||!Number.isSafeInteger(raw.watch)||raw.watch<0||raw.watch>3)return null;
  const guns=serials(raw.serials);return guns.length?{run:raw.run,city:raw.city,heat:raw.heat,watch:raw.watch,serials:guns}:null;
 }
 // What is known once a job abroad is over: who fired what, and what travels back.
 export function homewardAfter(job,state,run,{carried=[],fired=[]}={}){
  const heat=heatIn(state,job),watch=jobRoute(job)?.watch??0,traced=serials([...fired,...serials(state?.traced)]);
- const home=heat>=WANTED_AT&&watch>0?normalizeHomeward({run,city:jobRoute(job).city,heat,watch,serials:carried},run,run):null;
+ const city=jobRoute(job)?.city;const home=city&&city!==HOME.city?normalizeHomeward({run,city,heat,watch,serials:carried},run,run):null;
  return {...(traced.length?{traced}:{}),...(home?{homeward:home}:{})};
 }
 // The odds of being searched on the way home. Empty hands have nothing to fear.
 export function crossingRisk(home,models,craft=50,cover=null){
- return home&&models.length?clamp(Math.round((home.watch*5+heatUnder(cover,home.heat)*.55+models.reduce((sum,id)=>sum+(100-concealmentOf(id))/10,0)*1.2)*hidden(craft)*coverFactor(cover)),5,90):0;
+ return home&&home.watch>0&&home.heat>=WANTED_AT&&models.length?clamp(Math.round((home.watch*5+heatUnder(cover,home.heat)*.55+models.reduce((sum,id)=>sum+(100-concealmentOf(id))/10,0)*1.2)*hidden(craft)*coverFactor(cover)),5,90):0;
 }
 function draw(home){let h=2166136261;for(const ch of 'home|'+home.city+'|'+home.run)h=Math.imul(h^ch.charCodeAt(0),16777619);h=Math.imul(h^(h>>>15),0x5bd1e995);return ((h^(h>>>13))>>>0)%100;}
 export const LAWYER=90,CLEAN_FINE=20,TRACED_HEAT=20,TRACED_REPUTATION=4;

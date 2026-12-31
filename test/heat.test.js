@@ -5,7 +5,7 @@ import {jobRoute} from '../src/jobExpenses.js';
 import {crossing,crossingRisk,heatGain,heatLevel,raidDue,settleHeat,WANTED_AT,LAWYER} from '../src/heat.js';
 import {contactPrice,CONTACTS} from '../src/cityContacts.js';
 import {stopChance} from '../src/borderStop.js';
-import {raidFacts,settleRaid,readEconomy,beginEconomyRunWithStock,settleEconomyRun,crossHome,homewardGuns,homewardContact,ECONOMY_KEY} from '../src/economy.js';
+import {raidFacts,settleRaid,readEconomy,beginEconomyRun,beginEconomyRunWithStock,settleEconomyRun,crossHome,homewardGuns,homewardContact,ECONOMY_KEY} from '../src/economy.js';
 const job=id=>SIDE_JOBS.find(j=>j.id===id),france=job('rook-club-papers'),spain=job('rook-docks');
 const loud={success:true,clean:false,compromised:true,shots:14,alarm:true,neutralized:5,takedowns:1,bodiesFound:1};
 const storage=(extra={})=>{const m=new Map([[ECONOMY_KEY,JSON.stringify({version:1,starterWalletRepaired:true,balance:500,issued:3,settled:3,ownedWeapons:['kyonshang','ak47','tt33'],mercenary:{reputation:40},...extra})]]);return {getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v)};};
@@ -28,7 +28,8 @@ test('after a loud job the guns wait at the border, the fired one marked, and no
  const {s,run}=trip(),w=readEconomy(s),list=homewardGuns(w);
  assert.equal(w.mercenary.homeward.run,run);assert.ok(w.mercenary.homeward.heat>=WANTED_AT);assert.deepEqual(list.map(g=>[g.model,g.traced]).sort(),[['ak47',true],['kyonshang',false],['tt33',false]]);
  assert.equal(beginEconomyRunWithStock(s,{},w.issued,guns).accepted,false);assert.equal(crossHome(s,run+1).accepted,false);
- for(const o of [{report:{success:true,clean:true}},{target:spain},{report:{success:true,compromised:true,shots:1}}])assert.equal(readEconomy(trip(o).s).mercenary.homeward,undefined);
+ const domestic=readEconomy(trip({target:spain}).s).mercenary.homeward;assert.equal(domestic.watch,0);assert.equal(crossingRisk(domestic,['ak47']),0);
+ for(const report of [{success:true,clean:true},{success:true,compromised:true,shots:1}]){const home=readEconomy(trip({report}).s).mercenary.homeward;assert.ok(home);assert.equal(crossingRisk(home,['ak47']),0);}
 });
 test('sold and thrown guns leave the store, the rest come home, once',()=>{
  const {s,run}=trip(),w=readEconomy(s),g=Object.fromEntries(homewardGuns(w).map(x=>[x.model,x]));assert.equal(homewardContact(w).name,CONTACTS['Perpiñán'].name);
@@ -74,4 +75,14 @@ test('paying the patrol or leaving by the back both cool the city and settle the
 });
 test('each job is kept in the saved game for the police to join up',()=>{
  const {s,run}=trip({target:spain});assert.deepEqual(readEconomy(s).mercenary.trail,[{run,city:'Valencia',loud:true}]);
+});
+
+test('a complete cleanup removes new ballistic traces but does not erase the noise or earlier heat',()=>{
+ const {s}=trip({report:{...loud,casingsRecovered:9,cleanedWeaponSlots:{Vega:['primary']}}});const w=readEconomy(s);assert.ok(w.mercenary.homeward.heat>=WANTED_AT);assert.ok(homewardGuns(w).every(g=>!g.traced));assert.equal(w.mercenary.traced,undefined);
+});
+
+test('partial casing cleanup delays matching the exact issued gun for three later operations',()=>{
+ const {s,run}=trip({target:job('rook-warehouse'),report:{...loud,casingsRecovered:8,casingEvidence:[{agent:'Vega',slot:'primary',model:'ak47',fired:9,left:1}]}});
+ const first=readEconomy(s),gun=first.weaponInstances.items.find(g=>g.model==='ak47');assert.equal(first.mercenary.traced,undefined);assert.deepEqual(first.ballisticEvidence,[{serial:gun.serial,city:'Barcelona',run,fired:9,left:1,matchAt:run+3}]);
+ for(let i=1;i<=3;i++){const id=beginEconomyRun(s);assert.ok(id);assert.ok(settleEconomyRun(s,id,{success:false,funding:'salvage'}).accepted);const w=readEconomy(s);assert.equal((w.mercenary.traced??[]).includes(gun.serial),i===3);assert.equal(w.ballisticEvidence[0].serial,gun.serial);}
 });

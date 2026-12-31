@@ -340,7 +340,7 @@ try{
  await tableHotspot.press('Enter');
  await page.locator('#hideout-scene').evaluate(scene=>{scene.hidden=true;});
  await page.keyboard.press('Escape');
- assert.equal(await page.evaluate(()=>document.activeElement?.id),'hub-open-operations','unavailable scene falls back to the direct shortcut');
+ assert.equal(await page.evaluate(()=>document.activeElement?.id),'hub-open-comms','unavailable scene falls back to the Communications shortcut');
  await page.locator('#hideout-scene').evaluate(scene=>{scene.hidden=false;});
  for(const [width,height] of [[1693,830],[1440,810],[1024,640]]){
   await page.setViewportSize({width,height});
@@ -3224,6 +3224,9 @@ try{
   await disputedPage.locator('#report').waitFor({state:'visible'});
   await disputedPage.locator('#report-missions').click();
   await waitForLaunch(disputedPage,u=>!u.searchParams.has('sidejob'));
+  const returnTrip=disputedPage.locator('#homeward');await returnTrip.waitFor({state:'visible',timeout:60000});
+  assert.match(await returnTrip.locator('.homeward-risk b').textContent(),/0 %/,'a quiet foreign return still offers disposal with no search risk');
+  await returnTrip.locator('[data-homeward=cross]').click();await returnTrip.locator('[data-homeward=done]').click();
   await open();
   assert.equal(await disputedPage.locator('[data-side-job="cipher-disputed-file"]').count(),0);
   await disputedPage.locator('.job-archive > summary').click();await pick('withdrawn:cipher-disputed-file');
@@ -3440,6 +3443,7 @@ try{
   assert.equal(wallet.settled,wallet.issued);
   await rescuePage.locator('#report-missions').click();
   await waitForLaunch(rescuePage,u=>!u.searchParams.has('sidejob')&&!u.searchParams.has('scenario'));
+  const rescueReturn=rescuePage.locator('#homeward');await rescueReturn.waitFor({state:'visible',timeout:60000});await rescueReturn.locator('[data-homeward=cross]').click();await rescueReturn.locator('[data-homeward=done]').click();
   await rescuePage.locator('#hub-open-comms').click();
   await rescuePage.locator('#story-dossier').waitFor({state:'visible',timeout:60000});
   assert.equal(await rescuePage.locator('#free-operations').evaluate(e=>e.open),false);

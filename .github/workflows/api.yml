@@ -1,7 +1,7 @@
 name: Tactical save API image
 on:
   pull_request:
-    paths: ['server/**', 'src/operativeRoster.js', 'src/operativeIdentity.js', '.github/workflows/api.yml', '.github/workflows/save-image-ci.yml', '.github/workflows/mongo-save-ci.yml', '.dockerignore']
+    paths: ['server/**', 'src/operativeRoster.js', 'src/operativeIdentity.js', 'src/campaignChapters.js', '.github/workflows/api.yml', '.github/workflows/save-image-ci.yml', '.github/workflows/mongo-save-ci.yml', '.dockerignore']
   # Always observe main pushes, but skip costly native builds for an identical
   # backend tree. Avoid GitHub path-filter truncation for very large art merges.
   # The manual build is retained for the legacy exact-main recovery path.

@@ -23,6 +23,28 @@ test('private proof and verified UUID are mandatory; query/subject injection den
  assert.equal((await call('PUT',a,{revision:0,snapshot,subject:b})).status,400);
  assert.equal(rows.size,0);
 });
+test('private origin requires the Bearer scheme before any storage access',async()=>{
+ const {collection,rows}=fixture();
+ let storageCalls=0;
+ const tracked={
+  async findOne(query){storageCalls++;return collection.findOne(query);},
+  async insertOne(row){storageCalls++;return collection.insertOne(row);},
+  async updateOne(...args){storageCalls++;return collection.updateOne(...args);}
+ };
+ const send=(method,authorization)=>handleSaveRequest(new Request('https://internal/api/save',{
+  method,headers:{...(authorization===null?{}:{authorization}),'x-tactical-subject':a,'content-type':'application/json'},
+  ...(method==='PUT'?{body:JSON.stringify({revision:0,snapshot})}:{})
+ }),{collection:tracked,serviceCredential:secret});
+ for(const header of [null,secret,'Basic '+secret,'Bearer  '+secret,'Bearer '+secret+', Bearer '+secret,'Bearer '+secret.slice(0,-1)+'b']){
+  assert.equal((await send('GET',header)).status,401);
+  assert.equal((await send('PUT',header)).status,401);
+ }
+ assert.equal(storageCalls,0);
+ assert.equal(rows.size,0);
+ assert.equal((await send('PUT','Bearer '+secret)).status,200);
+ assert.equal((await send('GET','Bearer '+secret)).status,200);
+ assert.equal(storageCalls,2);
+});
 test('account isolation and atomic revision conflict',async()=>{
  const {call}=fixture();
  assert.deepEqual(await (await call()).json(),{status:'empty',revision:0});

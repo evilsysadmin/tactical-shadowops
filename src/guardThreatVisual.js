@@ -15,6 +15,7 @@ export function guardThreatState(guard){
 export const CLOSE_LOOK=2;
 const KIND=Object.freeze({pistols:'Pistola',smgs:'Subfusil',shotguns:'Escopeta',rifles:'Fusil'});
 export function guardLook(guard,distance=Infinity){
+ if(guard?.dog)return 'Perro de vigilancia · olfato';
  const model=enemyWeaponModel(guard),steel=steelOf(guard);if(!model&&!steel)return '';
  const close=distance<=CLOSE_LOOK,armor=armorOf(guard);
  return (steel?close?steel.name:steel.look:close?model.name:KIND[model.category]??'Arma')+(armor?' · '+(close?armor.name:'Chaleco'):'');

@@ -27,13 +27,15 @@ export function reconQuote(wallet,key){
 export function reconProfileFacts(guards){
  if(!Array.isArray(guards))return [];
  const counts=new Map(PROFILES.map(p=>[p.id,0]));
- let unknown=0;
+ let unknown=0,dogs=0;
  for(const guard of guards){
+  if(guard?.dog){dogs++;continue;}
   const id=guard?.profile?.id;
   if(counts.has(id))counts.set(id,counts.get(id)+1);
   else unknown++;
  }
  const facts=PROFILES.filter(p=>counts.get(p.id)>0).map(p=>p.name+': '+counts.get(p.id));
+ if(dogs)facts.push('Perros de vigilancia: '+dogs);
  if(facts.length&&unknown)facts.push('Sin clasificar: '+unknown);
  return facts;
 }

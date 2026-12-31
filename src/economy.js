@@ -237,7 +237,10 @@ function settleRun(storage,id,report,contract,sideJobContext,personnelAgents,rec
   if(!planned.ok)return {accepted:false,reason:planned.reason,record,payment:null};
   companyCheckpoint={...state.checkpoint,roster:planned.company};
  }
- const patron=settleSideJob(record,id,report,sideJobContext);
+ // A campaign or free night still happens somewhere: its site lets the world
+ // react (heat, trail, the road home) exactly as it does for paid work.
+ const site=sideJobContext??(typeof report.ballisticSite==='string'?{scenario:report.ballisticSite}:null);
+ const patron=settleSideJob(record,id,report,site);
  if(!patron.ok)return {accepted:false,record,payment:null};
  const finance=settleAdvance(record,id,patron.payment,patron.contractSuccess??report.success);
  if(!finance.ok)return {accepted:false,record,payment:null};
@@ -274,13 +277,13 @@ function settleRun(storage,id,report,contract,sideJobContext,personnelAgents,rec
  if(investigation.evidence.length&&!next.mercenary)next.mercenary=patron.state;
  if(next.mercenary&&(investigation.matched.length||evidence.legacy.length))next.mercenary={...next.mercenary,traced:[...new Set([...(next.mercenary.traced??[]),...investigation.matched,...evidence.legacy])]};
  // Guns that came out of a job abroad still have to cross the border.
- if(!recoverMissingSnapshot&&sideJobContext&&next.mercenary){
+ if(!recoverMissingSnapshot&&site&&next.mercenary){
   const staying=awayFrom(record);
   const before=new Set((record.weaponInstances?.items??[]).map(i=>i.serial)),sent=binding?deploymentSerials(binding):[];
   const fired=[...new Set([...evidence.legacy,...evidence.rows.map(row=>row.serial)])];
-  next.mercenary={...next.mercenary,...homewardAfter(sideJobContext,next.mercenary,id,{fired:[],carried:[...sent,...(serviced?.items??[]).map(i=>i.serial).filter(s=>!before.has(s))]})};
-  const scene=sceneAfter({run:id,city,heat:heatGain(sideJobContext,report),items:serviced?.items??[],fired,report,mercenary:next.mercenary});if(scene)next.mercenary.scene=scene;
-  if(jobRoute(sideJobContext)?.watch>0)next.papers=usePapers(record.papers,nightBurn(heatGain(sideJobContext,report)));
+  next.mercenary={...next.mercenary,...homewardAfter(site,next.mercenary,id,{fired:[],carried:[...sent,...(serviced?.items??[]).map(i=>i.serial).filter(s=>!before.has(s))]})};
+  const scene=sceneAfter({run:id,city,heat:heatGain(site,report),items:serviced?.items??[],fired,report,mercenary:next.mercenary});if(scene)next.mercenary.scene=scene;
+  if(jobRoute(site)?.watch>0)next.papers=usePapers(record.papers,nightBurn(heatGain(site,report)));
   if(staying)delete next.mercenary.homeward;
  }
  next.rentPaid=record.rentPaid??0;

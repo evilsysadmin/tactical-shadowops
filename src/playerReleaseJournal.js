@@ -1,6 +1,7 @@
 // Curated newest-first journal. Add a stable ID for each player-facing PR.
 // Reuse the ID only for the same change; never copy raw commit messages.
 export const PLAYER_RELEASE_JOURNAL=Object.freeze([
+ {id:'campaign-world-heat',kind:'improvement',text:'La campaña y las operaciones libres calientan la ciudad donde ocurren y complican la vuelta a casa, como los encargos. Una noche limpia enfría.'},
  {id:'ballistic-investigation',kind:'new',text:'Cada arma deja sus propios casquillos. Retirar parte retrasa el cotejo policial; limpiarlos todos evita una nueva huella de esa pieza.'},
  {id:'local-comms-cleanup',kind:'improvement',text:'Comunicaciones reúne portátil y expedientes. Pedid material por su nombre, consultad el calor por ciudad y recoged casquillos al turno siguiente.'},
  {id:'betran-site-recon',kind:'new',text:'Betran puede conseguir planos de seguridad de un encargo español y anticipar el tiempo de respuesta policial. Los dispositivos aparecen en el briefing.'},
@@ -12,5 +13,4 @@ export const PLAYER_RELEASE_JOURNAL=Object.freeze([
  {id:'rescue-civilian-motion',kind:'improvement',text:'Los civiles que debéis rescatar tienen sprite propio con marcha en ocho direcciones, postura de espera y nombre visible cuando están a la vista.'},
  {id:'security-dog',kind:'new',text:'El aparcamiento tiene un perro de vigilancia que reconoce intrusos por el olfato, ladra y corre hacia ellos. Las puertas cerradas lo frenan.'},
  {id:'varied-sites',kind:'new',text:'Dos nuevos golpes: defendéis un transmisor entre vagones de mercancías y rescatáis a un testigo en un aparcamiento con vehículos y columnas.'},
- {id:'infiltration-plan',kind:'new',text:'Antes de desplegar podéis escoger las posiciones de entrada, la postura y un primer destino de cada operativo en el plano.'},
 ]);

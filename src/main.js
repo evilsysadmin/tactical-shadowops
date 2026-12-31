@@ -114,7 +114,7 @@ import {showClinicPhoto} from './clinicPhoto.js';
 import {mountHideoutDock,paintDockAvatar} from './hideoutDock.js';
 import {stampDeploymentTraits} from './deploymentTraits.js';
 import {barkFor,BARK_SECONDS,civilianBark} from './barks.js';
-import {guardThreatState,guardLook} from './guardThreatVisual.js';
+import {guardThreatState,guardLook,guardIntent} from './guardThreatVisual.js';
 import {PERKS} from './perks.js';
 import {NOISE,NOISE_VISIBLE,SMOKE,BLEED} from './noise.js';
 import {noiseVisual} from './noiseVisual.js';
@@ -585,7 +585,7 @@ function drawGuardThreat(gfx,g){
 // A hovered guard shows what it carries, as well as it can be seen from here.
 let reachLabel=null;
 function drawGuardLook(g){
- const near=Math.min(...sim.state.agents.filter(a=>a.hp>0).map(a=>Math.hypot(a.x-g.x,a.y-g.y))),caption=guardLook(g,near);
+ const near=Math.min(...sim.state.agents.filter(a=>a.hp>0).map(a=>Math.hypot(a.x-g.x,a.y-g.y))),caption=[guardLook(g,near),guardIntent(g,sim.state.turn?.round??0)].filter(Boolean).join(' · ');
  if(reachLabel&&caption)reachLabel.setText(caption).setPosition(Math.max(70,Math.min(W-70,g.x*S)),Math.min(H-18,g.y*S+24)).setVisible(true);
 }
 // A searching guard shows a '?' and a dashed line to the spot it is checking

@@ -1,6 +1,7 @@
 // Curated newest-first journal. Add a stable ID for each player-facing PR.
 // Reuse the ID only for the same change; never copy raw commit messages.
 export const PLAYER_RELEASE_JOURNAL=Object.freeze([
+ {id:'gang-cooperation',kind:'improvement',text:'Las bandas coordinan el fuego de cobertura con quienes avanzan con armas blancas. Al observar un rival podéis leer su intención y prepararos.'},
  {id:'security-dog',kind:'new',text:'El aparcamiento tiene un perro de vigilancia que reconoce intrusos por el olfato, ladra y corre hacia ellos. Las puertas cerradas lo frenan.'},
  {id:'varied-sites',kind:'new',text:'Dos nuevos golpes: defendéis un transmisor entre vagones de mercancías y rescatáis a un testigo en un aparcamiento con vehículos y columnas.'},
  {id:'infiltration-plan',kind:'new',text:'Antes de desplegar podéis escoger las posiciones de entrada, la postura y un primer destino de cada operativo en el plano.'},
@@ -12,5 +13,4 @@ export const PLAYER_RELEASE_JOURNAL=Object.freeze([
  {id:'persistent-limbs',kind:'improvement',text:'Las heridas de brazos y piernas persisten entre encargos. Tratadlas en la enfermería o dejad descansar al operativo en reserva.'},
  {id:'black-ledger-thread',kind:'improvement',text:'La guarida indica el siguiente paso de la investigación Black Ledger y cuánto falta para abrir el canal.'},
  {id:'main-menu-saves',kind:'new',text:'El menú principal permite continuar, guardar y cargar tres ranuras locales, empezar otra partida y ajustar el sonido. El clic derecho queda reservado al juego.'},
- {id:'fame-mends',kind:'improvement',text:'La fama de brutos se quita con dos noches finas seguidas: sin tiros, sin muertos y sin alarma, aunque os vea alguien un momento.'},
 ]);

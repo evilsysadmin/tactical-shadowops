@@ -30,7 +30,11 @@ export function decodeStoredSnapshot(doc){
  try{const value=JSON.parse(doc.snapshot_json);return validSnapshot(value)?value:null;}catch{return null;}
 }
 function authorized(request,secret){
- const token=request.headers.get('authorization')?.replace(/^Bearer /,'');
+ const header=request.headers.get('authorization');
+ // The edge sends an explicit Bearer credential. Never accept a raw secret
+ // as a complete Authorization header.
+ if(!header?.startsWith('Bearer '))return false;
+ const token=header.slice('Bearer '.length);
  return PROOF.test(secret||'')&&PROOF.test(token||'')&&timingSafeEqual(Buffer.from(secret),Buffer.from(token));
 }
 export async function handleSaveRequest(request,{collection,serviceCredential}={}){

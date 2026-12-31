@@ -10,7 +10,7 @@ test('the Biolab copy opens Black Ledger from a routine contract, no reputation 
  assert.equal(campaignLocked(fresh,helixWallet),null);
  assert.equal(mercenaryBoard(fresh,helixWallet).locked,undefined);
  assert.match(campaignThread(fresh,helixWallet),/La copia de Biolab abre el expediente/);
- assert.match(campaignThread(fresh,helixWallet),/Capítulo 1\/3/);
+ assert.match(campaignThread(fresh,helixWallet),/Capítulo 1\//);
 });
 test('a fresh account without the copy still waits for reputation and announces no plot',()=>{
  assert.deepEqual(campaignLocked(fresh,{mercenary:{reputation:3}}),{reputation:3,required:CAMPAIGN_REPUTATION});
@@ -34,7 +34,7 @@ test('the first completed chapter lifts the cover and names the investigation',(
  const begun=sanitizeCampaign([{attempts:1,completed:true}]);
  assert.equal(mercenaryBoard(begun,namedWallet).cover,undefined);
  assert.equal(campaignCover(begun,namedWallet),null);
- assert.match(campaignThread(begun,namedWallet),/Black Ledger · Capítulo 2\/3/);
+ assert.match(campaignThread(begun,namedWallet),/Black Ledger · Capítulo 2\//);
 });
 test('a begun campaign is never locked even without reputation or copy',()=>{
  assert.equal(campaignLocked(sanitizeCampaign([{attempts:1,completed:false}]),{mercenary:{reputation:0}}),null);

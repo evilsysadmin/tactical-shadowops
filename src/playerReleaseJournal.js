@@ -1,6 +1,7 @@
 // Curated newest-first journal. Add a stable ID for each player-facing PR.
 // Reuse the ID only for the same change; never copy raw commit messages.
 export const PLAYER_RELEASE_JOURNAL=Object.freeze([
+ {id:'campaign-five-chapters',kind:'improvement',text:'Black Ledger crece a cinco capítulos: tras el banco, el Consulado y la ruta de carga del ferrocarril alargan la investigación antes de Muelle 9.'},
  {id:'seamless-campaign-entry',kind:'improvement',text:'La campaña llega como un encargo más: con reputación, un trabajo anónimo en Helix; la copia de Biolab también tira del hilo. Black Ledger se destapa ya dentro.'},
  {id:'handoff-patron-trust',kind:'new',text:'A quién entregas las pruebas de Black Ledger importa: el destinatario gana confianza (anticipos y tarifas) y el rival se entera tarde y corta concesiones.'},
  {id:'black-ledger-desenlace',kind:'improvement',text:'Black Ledger estrena desenlace: qué logró la investigación, a qué precio y qué contacto se gana tu confianza. Los expedientes guardan el cierre.'},
@@ -12,5 +13,4 @@ export const PLAYER_RELEASE_JOURNAL=Object.freeze([
  {id:'persistent-casebook',kind:'new',text:'Los expedientes de la compañía guardan capítulos, pruebas, decisiones y consecuencias. La ruta del muelle continúa en el ferrocarril y el aparcamiento.'},
  {id:'accessory-handling',kind:'improvement',text:'Los silenciadores y ópticas conservan el daño base. El equipo añade una penalización de manejo y la munición subsónica mantiene su propio efecto.'},
  {id:'broker-bbs-orders',kind:'new',text:'El portátil BBS permite pedir material a brokers de confianza. Tras el siguiente golpe responden OK o KO. Las compras y ventas se hacen en persona.'},
- {id:'temporary-specialist',kind:'new',text:'Reservad un especialista para un único golpe por la mitad de su tarifa de fichaje. Ocupa una plaza y se marcha al liquidar el encargo.'},
 ]);

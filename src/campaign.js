@@ -8,7 +8,9 @@ export const CAMPAIGN_KEY='tactical-shadowops:campaign:black-ledger:v1';
 export const CAMPAIGN_STAGES=Object.freeze([
  Object.freeze({scenario:'lab-v1',name:'Helix',brief:'Un aviso anónimo sitúa el origen de Black Ledger en Helix. Recuperad el expediente del laboratorio y buscad cualquier copia que identifique a quien financia las pruebas.'}),
  Object.freeze({scenario:'bank-v1',name:'Banco Aurelia',brief:'Lo recuperado en Helix apunta al Banco Aurelia. Necesitamos el expediente de custodia y sus anexos: los pagos pueden identificar la ruta por la que sale el material.'}),
- Object.freeze({scenario:'docks-v1',name:'Muelle 9',brief:'Los pagos del Banco Aurelia terminan en Muelle 9. Recuperad el manifiesto final y las comunicaciones de Radio. Habrá que decidir en manos de quién dejamos las pruebas.'})
+ Object.freeze({scenario:'consulate-v1',name:'El Consulado',brief:'Los pagos del Banco Aurelia se mueven bajo cubierta diplomática. El Consulado guarda los nombres y los pasaportes a medio hacer. Recuperad el expediente del Despacho: que nadie note la visita.'}),
+ Object.freeze({scenario:'rail-yard-v1',name:'La ruta de carga',brief:'Los nombres del Consulado delatan una ruta de mercancía que no existe sobre el papel. El patio de trenes registra los movimientos reales. Defended el transmisor hasta que envíe la lista de vagones.'}),
+ Object.freeze({scenario:'docks-v1',name:'Muelle 9',brief:'La ruta de carga termina en Muelle 9. Recuperad el manifiesto final y las comunicaciones de Radio. Habrá que decidir en manos de quién dejamos las pruebas.'})
 ]);
 const count=n=>Number.isSafeInteger(n)&&n>=0?n:0;
 const EVIDENCE_STATES=['secured','missed','unavailable'];
@@ -38,9 +40,9 @@ export function nextCampaignStage(record){
  return index<0?null:index;
 }
 export function resolveCampaignStage(id,raw,scenario){
- if(id!==CAMPAIGN_ID||typeof raw!=='string'||! /^[0-2]$/.test(raw))return null;
+ if(id!==CAMPAIGN_ID||typeof raw!=='string'||! /^\d+$/.test(raw))return null;
  const stage=Number(raw);
- return CAMPAIGN_STAGES[stage].scenario===scenario?stage:null;
+ return CAMPAIGN_STAGES[stage]?.scenario===scenario?stage:null;
 }
 export function recordCampaignOutcome(record,stage,scenario,report,agents){
  const next=sanitizeCampaign(record);

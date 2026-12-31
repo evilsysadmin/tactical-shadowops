@@ -10,7 +10,15 @@ test('campaign stages name real fixed scenarios and require an explicit matching
   assert.equal(resolveCampaignStage(null,String(i),stage.scenario),null);
   assert.equal(resolveCampaignStage(CAMPAIGN_ID,String(i),'black-envelope'),null);
  }
- for(const raw of [null,'','01','3','-1'])assert.equal(resolveCampaignStage(CAMPAIGN_ID,raw,'lab-v1'),null);
+ for(const raw of [null,'','01',String(CAMPAIGN_STAGES.length),'-1'])assert.equal(resolveCampaignStage(CAMPAIGN_ID,raw,'lab-v1'),null);
+});
+test('the investigation escalates through the consulate and the rail route before Muelle 9',()=>{
+ const at=sc=>CAMPAIGN_STAGES.findIndex(s=>s.scenario===sc);
+ assert.equal(at('lab-v1'),0);
+ assert.ok(at('bank-v1')<at('consulate-v1'));
+ assert.ok(at('consulate-v1')<at('rail-yard-v1'));
+ assert.ok(at('rail-yard-v1')<at('docks-v1'));
+ assert.equal(at('docks-v1'),CAMPAIGN_STAGES.length-1);
 });
 test('campaign records only current stage outcomes, advances on success and cannot skip or repeat completed stages',()=>{
  let record=sanitizeCampaign(null);
@@ -24,8 +32,10 @@ test('campaign records only current stage outcomes, advances on success and cann
  assert.equal(finish(0,'failed').advanced,false);assert.equal(nextCampaignStage(record),0);
  assert.equal(finish(0,'won').advanced,true);assert.equal(record[0].attempts,2);assert.ok(record[0].score>0);
  assert.equal(finish(0,'won').accepted,false);assert.equal(nextCampaignStage(record),1);
- assert.equal(finish(1,'won').advanced,true);assert.equal(finish(2,'won').advanced,true);assert.equal(nextCampaignStage(record),null);
- assert.equal(finish(2,'won').accepted,false);
+ assert.equal(finish(1,'won').advanced,true);
+ for(let i=2;i<CAMPAIGN_STAGES.length;i++)assert.equal(finish(i,'won').advanced,true);
+ assert.equal(nextCampaignStage(record),null);
+ assert.equal(finish(CAMPAIGN_STAGES.length-1,'won').accepted,false);
 });
 test('campaign saves survive reload and corrupted later stages never unlock early',()=>{
  let raw;const storage={setItem:(key,v)=>{assert.equal(key,CAMPAIGN_KEY);raw=v;},getItem:()=>raw};

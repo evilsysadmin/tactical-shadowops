@@ -11,13 +11,14 @@ test('Black Ledger evidence only counts successful current stages and never gate
  assert.equal(r[0].evidence,'missed');
  r=finish(r,1,{success:true,intelAvailable:false,intelSecured:false});
  r=finish(r,2,{success:true,intelAvailable:true,intelSecured:true});
+ for(let i=3;i<CAMPAIGN_STAGES.length;i++)r=finish(r,i,{success:true,intelAvailable:false,intelSecured:false});
  assert.deepEqual(campaignEvidenceSummary(r),{secured:1,missed:1,unknown:0,available:2,complete:true});
  assert.match(campaignEvidenceLabel(r),/Expediente parcial/);
  let raw;const storage={setItem:(_k,v)=>raw=v,getItem:()=>raw};
  assert.ok(writeCampaign(storage,r));assert.deepEqual(readCampaign(storage),r);
 });
 test('complete documented evidence earns intact ending; legacy unknowns do not invent evidence',()=>{
- let r=null;for(let i=0;i<3;i++)r=finish(r,i,{success:true,intelAvailable:true,intelSecured:true});
+ let r=null;for(let i=0;i<CAMPAIGN_STAGES.length;i++)r=finish(r,i,{success:true,intelAvailable:true,intelSecured:true});
  assert.match(campaignEvidenceLabel(r),/Expediente íntegro/);
  const legacy=structuredClone(r);delete legacy[1].evidence;
  assert.equal(campaignEvidenceSummary(legacy).unknown,1);

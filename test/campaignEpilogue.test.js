@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {CAMPAIGN_STAGES,recordCampaignOutcome,chooseCampaignHandoff,campaignFollowup,recordCampaignFollowup,campaignEpilogue,campaignEvidenceLabel,readCampaign,writeCampaign} from '../src/campaign.js';
 const complete=(recipient,evidence=[true,true,true])=>{
- let r=null;for(let i=0;i<3;i++)r=recordCampaignOutcome(r,i,CAMPAIGN_STAGES[i].scenario,{success:true,intelAvailable:true,intelSecured:evidence[i]}).record;
+ let r=null;for(let i=0;i<CAMPAIGN_STAGES.length;i++)r=recordCampaignOutcome(r,i,CAMPAIGN_STAGES[i].scenario,{success:true,intelAvailable:true,intelSecured:evidence[i]??true}).record;
  return chooseCampaignHandoff(r,recipient).record;
 };
 test('distinct endings appear only after a successful assigned follow-up',()=>{

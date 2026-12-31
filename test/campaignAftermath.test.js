@@ -4,13 +4,13 @@ import {CAMPAIGN_STAGES,recordCampaignOutcome,chooseCampaignHandoff,campaignFoll
 import {campaignAftermath,campaignTrustRecipient} from '../src/campaignAftermath.js';
 import {campaignCasebook} from '../src/campaignCasebook.js';
 const complete=(recipient,evidence=[true,true,true])=>{
- let r=null;for(let i=0;i<3;i++)r=recordCampaignOutcome(r,i,CAMPAIGN_STAGES[i].scenario,{success:true,intelAvailable:true,intelSecured:evidence[i]}).record;
+ let r=null;for(let i=0;i<CAMPAIGN_STAGES.length;i++)r=recordCampaignOutcome(r,i,CAMPAIGN_STAGES[i].scenario,{success:true,intelAvailable:true,intelSecured:evidence[i]??true}).record;
  r=chooseCampaignHandoff(r,recipient).record;
  const route=campaignFollowup(r);
  return recordCampaignFollowup(r,recipient,route.scenario,{success:true,score:500}).record;
 };
 test('aftermath is a projection that only exists once the assigned follow-up is completed',()=>{
- let r=null;for(let i=0;i<3;i++)r=recordCampaignOutcome(r,i,CAMPAIGN_STAGES[i].scenario,{success:true,intelAvailable:true,intelSecured:true}).record;
+ let r=null;for(let i=0;i<CAMPAIGN_STAGES.length;i++)r=recordCampaignOutcome(r,i,CAMPAIGN_STAGES[i].scenario,{success:true,intelAvailable:true,intelSecured:true}).record;
  r=chooseCampaignHandoff(r,'cipher').record;
  assert.equal(campaignAftermath(r,{}),null);
  assert.equal(campaignTrustRecipient(r),null);

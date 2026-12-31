@@ -6,7 +6,7 @@ test('evidence handoff is only available after campaign completion with actual r
  let r=finish(null,0,true);
  assert.equal(campaignHandoff(r),null);
  assert.equal(chooseCampaignHandoff(r,'cipher').accepted,false);
- r=finish(r,1,false);r=finish(r,2,false);
+ for(let i=1;i<CAMPAIGN_STAGES.length;i++)r=finish(r,i,false);
  assert.deepEqual(campaignHandoff(r),{recipient:null,label:null});
  assert.equal(chooseCampaignHandoff(r,'__proto__').accepted,false);
  const cipher=chooseCampaignHandoff(r,'cipher');
@@ -21,9 +21,9 @@ test('evidence handoff is only available after campaign completion with actual r
  assert.equal(campaignHandoff(readCampaign(storage)).recipient,'iris');
 });
 test('missing evidence, corrupt and premature recipients cannot manufacture a handoff',()=>{
- let r=null;for(let i=0;i<3;i++)r=finish(r,i,false);
- r[2].recipient='cipher';assert.equal(campaignHandoff(r),null);
- r[0].evidence='secured';r[2].recipient='unknown';assert.equal(campaignHandoff(r).recipient,null);
- r[1].completed=false;r[2].recipient='iris';
+ let r=null;for(let i=0;i<CAMPAIGN_STAGES.length;i++)r=finish(r,i,false);
+ r.at(-1).recipient='cipher';assert.equal(campaignHandoff(r),null);
+ r[0].evidence='secured';r.at(-1).recipient='unknown';assert.equal(campaignHandoff(r).recipient,null);
+ r[1].completed=false;r.at(-1).recipient='iris';
  assert.equal(campaignHandoff(sanitizeCampaign(r)),null);
 });

@@ -340,7 +340,7 @@ try{
  await tableHotspot.press('Enter');
  await page.locator('#hideout-scene').evaluate(scene=>{scene.hidden=true;});
  await page.keyboard.press('Escape');
- assert.equal(await page.evaluate(()=>document.activeElement?.id),'hub-open-operations','unavailable scene falls back to the direct shortcut');
+ assert.equal(await page.evaluate(()=>document.activeElement?.id),'hub-open-comms','unavailable scene falls back to the Communications shortcut');
  await page.locator('#hideout-scene').evaluate(scene=>{scene.hidden=false;});
  for(const [width,height] of [[1693,830],[1440,810],[1024,640]]){
   await page.setViewportSize({width,height});

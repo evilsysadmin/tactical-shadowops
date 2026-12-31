@@ -54,17 +54,13 @@ export function changeSpares(sim,wallet,assignments,index,key,delta){
  for(const b of sim.state.agents)for(const k of SLOTS)if(plan[b.name]?.[k])b.loadout.slots[k].spares=plan[b.name][k].carried;
  slot.spares=next;return {ok:true,reason:null};
 }
-// Warehouse operations: pull the magazine out of a gun, put it back, buy one.
+// Warehouse operations: pull the magazine out of a gun or put it back.
 export function planMagazineChange(wallet,action,target,expected){
  const reject=reason=>({accepted:false,reason,record:wallet});
  if(wallet.issued>wallet.settled)return reject('deployed');
  const magazines=normalizeMagazines(wallet.magazines,wallet.equipmentUnits?.weapons);
  const done=(id,delta,more={})=>{const n=(magazines[id]??0)+delta,next={...magazines};if(n<0)return reject('none-left');if(n>MAX)return reject('overflow');if(n)next[id]=n;else delete next[id];return {accepted:true,reason:null,record:{...wallet,...more,magazines:next}};};
- if(action==='buy'){
-  const price=nexoMagazinePrice(target);if(price===null||!(wallet.equipmentUnits?.weapons?.[target]>0))return reject('unknown');
-  if(expected!==price)return reject('stale');if(!(wallet.balance>=price))return reject('funds');
-  return {...done(target,1,{balance:wallet.balance-price}),price};
- }
+ if(action==='buy')return reject('market-only');
  const unit=unitOf(wallet,target);if(!unit||!takesMagazines(unit.model))return reject('unknown');
  const out=action==='take';if(!out&&action!=='put')return reject('unknown');
  if(out===(unit.magazineOut===true))return reject('unchanged');

@@ -16,7 +16,7 @@ test('a suppressor, a sight and a longer magazine go on together, one of each',(
  assert.equal(withoutPart(worn,'optic'),'obsidian-9+extended-mag');assert.equal(withoutPart('optic','optic'),null);assert.equal(joinParts([]),null);
  for(const bad of ['optic+obsidian-9','optic+optic','optic+nope','+',''])assert.equal(fittedDefinition(bad),null,bad);
  const gun=weaponDefinition('mp5'),stats=effectiveAccessoryStats(gun,worn);
- assert.equal(stats.noiseScale,.22);assert.equal(stats.range,gun.range*1.25);assert.equal(stats.capacity,Math.round(gun.capacity*1.4));assert.ok(stats.damage<gun.damage);
+ assert.equal(stats.noiseScale,.22);assert.equal(stats.range,gun.range*1.25);assert.equal(stats.capacity,Math.round(gun.capacity*1.4));assert.equal(stats.damage,gun.damage);assert.ok(stats.handling<gun.handling);
  assert.equal(accessoryFits(weaponDefinition('ak47'),'obsidian-9+optic'),false);
 });
 test('two parts survive a new night, and a part that is gone leaves the other',()=>{

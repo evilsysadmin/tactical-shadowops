@@ -30,7 +30,7 @@ test('unknown, empty, unchanged and malformed assignments leave game state intac
 test('replacing one accessory removes previous modifiers and isolates each operative',()=>{
  const a=makeLoadout(),b=makeLoadout(),weapon=weaponDefinition(a.weapon);
  assert.ok(configureAccessory(a,'primary','suppressor',['suppressor','optic']).ok);
- assert.ok(accessorySlotStats(a.slots.primary).damage<weapon.damage);
+ assert.equal(accessorySlotStats(a.slots.primary).damage,weapon.damage);assert.ok(accessorySlotStats(a.slots.primary).handling<weapon.handling);
  assert.ok(configureAccessory(a,'primary','optic',['optic']).ok);
  assert.equal(accessorySlotStats(a.slots.primary).noiseScale,1);
  assert.ok(accessorySlotStats(a.slots.primary).range>weapon.range);

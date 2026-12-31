@@ -1,4 +1,5 @@
 import {normalizeTemporaryHire,releaseTemporaryHire} from './temporaryHire.js';
+import {normalizeBrokerRequests,settleBrokerRequests,placeBrokerRequest,declineBrokerRequest,readRequestMessages,requestQuote,buyMarketSupply} from './brokerRequests.js';
 import {campaignServiceIdentity} from './campaignIdentity.js';
 import {jobSite} from './worldMap.js';
 import {tripStop} from './borderStop.js';
@@ -94,13 +95,14 @@ export function sanitizeEconomy(value,legacyChoices={}){
  const companyCheckpoint=value&&Object.hasOwn(value,'companyCheckpoint')?
   {companyCheckpoint:normalizeCompanyCheckpoint(value.companyCheckpoint)}:{};
  const brokerVisits=normalizeBrokerVisits(value?.brokerVisits,Math.min(issued,count(value?.settled)));
+ const supplyRequests=normalizeBrokerRequests(value?.supplyRequests,Math.min(issued,count(value?.settled)),['nexo',...BROKERS.filter(b=>!b.desk).map(b=>b.id)]);
  const resale=normalizeResale(value?.resale,Math.min(issued,count(value?.settled)),['nexo',...BROKERS.map(b=>b.id)]);
  const papers=normalizePapers(value?.papers),blades=normalizeBlades(value?.blades),valuables=normalizeValuables(value?.valuables),armor=normalizeArmor(value?.armor),brokerTies=normalizeTies(value?.brokerTies,BROKERS.map(b=>b.id));
  const magazines=normalizeMagazines(value?.magazines,equipmentUnits.weapons);
  const away=instances.ok?normalizeAway(value?.away,instances.ledger,count(value?.settled)):null;
  const trips=count(value?.trips),done=Math.min(issued,count(value?.settled));
  const looseEnds=normalizeLooseEnds(value?.looseEnds);
- return {magazines,...(Object.keys(looseEnds).length?{looseEnds}:{}),...(done>=MONTH?{rentPaid:normalizeRentPaid(value?.rentPaid,done)}:{}),...(trips?{trips}:{}),...(away?{away}:{}),...(resale?{resale}:{}),...(armor.items.length?{armor}:{}),...(blades.items.length?{blades}:{}),...(papers.items.length?{papers}:{}),...(valuables.length?{valuables}:{}),...(brokerVisits?{brokerVisits}:{}),...(Object.keys(brokerTies).length?{brokerTies}:{}),...recruitment,...temporaryHire,...personnelDeployment,...companyCheckpoint,...(Object.keys(mercenaryWounds).length?{mercenaryWounds}:{}),...(Object.keys(mercenaryInjuries).length?{mercenaryInjuries}:{}),...(value?.mercenaryFinance?{mercenaryFinance:normalizeAdvanceFinance(value.mercenaryFinance,issued,count(value?.settled))}:{}),...(value?.mercenary?{mercenary:normalizeMercenary(value.mercenary,issued,count(value?.settled))}:{}),...(jammerDeployment?{jammerDeployment}:{}),...roundDeployment,...(deployment?{weaponDeployment:deployment}:{}),weaponInstances:instances.ok?instances.ledger:null,...(recon?{recon}:{}),balance:Number.isSafeInteger(value?.balance)&&value.balance>=0?value.balance:STARTING_CREDITS,issued,settled:Math.min(issued,count(value?.settled)),ownedWeapons:normalizeWeaponLicenses(Object.keys(equipmentUnits.weapons)).filter(id=>Object.hasOwn(equipmentUnits.weapons,id)),...(starterUnitsSold(value?.starterUnitsSold)?{starterUnitsSold:starterUnitsSold(value.starterUnitsSold)}:{}),ownedAccessories:normalizeAccessoryLicenses(Object.keys(equipmentUnits.accessories)),gadgetStock:normalizeGadgetStock(fresh?{jammers:0,vendorJammers:1}:value?.gadgetStock),ammoWarehouse:1,ammoStock,vendorStock:fresh?initialNexoStock():normalizeVendorStock(value?.vendorStock),nexoReputation,nexoSpecialOffer:normalizeSpecialOffer(value?.nexoSpecialOffer),equipmentUnits};
+ return {magazines,...(Object.keys(looseEnds).length?{looseEnds}:{}),...(done>=MONTH?{rentPaid:normalizeRentPaid(value?.rentPaid,done)}:{}),...(trips?{trips}:{}),...(away?{away}:{}),...(resale?{resale}:{}),...(armor.items.length?{armor}:{}),...(blades.items.length?{blades}:{}),...(papers.items.length?{papers}:{}),...(valuables.length?{valuables}:{}),...(brokerVisits?{brokerVisits}:{}),...(Object.keys(supplyRequests.active).length||supplyRequests.messages.length?{supplyRequests}:{}),...(Object.keys(brokerTies).length?{brokerTies}:{}),...recruitment,...temporaryHire,...personnelDeployment,...companyCheckpoint,...(Object.keys(mercenaryWounds).length?{mercenaryWounds}:{}),...(Object.keys(mercenaryInjuries).length?{mercenaryInjuries}:{}),...(value?.mercenaryFinance?{mercenaryFinance:normalizeAdvanceFinance(value.mercenaryFinance,issued,count(value?.settled))}:{}),...(value?.mercenary?{mercenary:normalizeMercenary(value.mercenary,issued,count(value?.settled))}:{}),...(jammerDeployment?{jammerDeployment}:{}),...roundDeployment,...(deployment?{weaponDeployment:deployment}:{}),weaponInstances:instances.ok?instances.ledger:null,...(recon?{recon}:{}),balance:Number.isSafeInteger(value?.balance)&&value.balance>=0?value.balance:STARTING_CREDITS,issued,settled:Math.min(issued,count(value?.settled)),ownedWeapons:normalizeWeaponLicenses(Object.keys(equipmentUnits.weapons)).filter(id=>Object.hasOwn(equipmentUnits.weapons,id)),...(starterUnitsSold(value?.starterUnitsSold)?{starterUnitsSold:starterUnitsSold(value.starterUnitsSold)}:{}),ownedAccessories:normalizeAccessoryLicenses(Object.keys(equipmentUnits.accessories)),gadgetStock:normalizeGadgetStock(fresh?{jammers:0,vendorJammers:1}:value?.gadgetStock),ammoWarehouse:1,ammoStock,vendorStock:fresh?initialNexoStock():normalizeVendorStock(value?.vendorStock),nexoReputation,nexoSpecialOffer:normalizeSpecialOffer(value?.nexoSpecialOffer),equipmentUnits};
 }
 export function readEconomy(storage){
  const choices=readDeployment(storage);let data=null;
@@ -273,6 +275,7 @@ function settleRun(storage,id,report,contract,sideJobContext,personnelAgents,rec
  }
  next.rentPaid=record.rentPaid??0;
  next.brokerTies=settleTies(record.brokerTies,next.settled);
+ next.supplyRequests=settleBrokerRequests(record.supplyRequests,next.settled);
  if(report.success)next.valuables=addValuables(record.valuables,report.valuables,record.settled+1);
  next.blades=settleBlades(record.blades,recoverMissingSnapshot?[]:personnelAgents,report.success===true);
  next.armor=storeRecoveredArmor(settleArmor(record.armor,recoverMissingSnapshot?[]:personnelAgents),report.success?report.recoveredArmor:[]);
@@ -777,6 +780,7 @@ export function tradeWithNexo(storage,action,id,expected,liveChoices={}){
  if(action==='buy'){
   const offer=nexoOffers(record).find(o=>o.id===id);
   if(!offer)return reject('sold-out');if(offer.price!==expected)return reject('stale');
+  if(offer.request||offer.kind==='magazine'){const result=buyMarketSupply(record,{id:'nexo'},offer,expected);return result.accepted&&writeEconomy(storage,result.record)?result:result.accepted?reject('storage'):result;}
   return kind==='w'?buyEquipmentUnit(storage,'weapons',key):kind==='a'?buyEquipmentUnit(storage,'accessories',key):kind==='l'?buyStockLots(storage,key):kind==='j'?tradeJammerStock(storage,1):kind==='r'?buyNexoResale(storage,Number(key),expected):buyNexoSpecialEdition(storage,Number(key));
  }
  if(action!=='sell')return reject('unknown');
@@ -891,3 +895,8 @@ export function cancelTemporaryHire(storage){
  delete next.temporaryHire;
  return writeEconomy(storage,next)?{accepted:true,record:next}:reject('storage');
 }
+const requestBroker=(wallet,id)=>id==='nexo'?{id:'nexo',name:'Joaquim',markup:1.3,condition:[45,85]}:BROKERS.find(b=>b.id===id&&!b.desk&&b.known(wallet));
+export function quoteSupplyRequest(storage,brokerId,kind,id,quantity=1){const wallet=readEconomy(storage),broker=requestBroker(wallet,brokerId);return broker?requestQuote(wallet,broker,kind,id,quantity):{ok:false,reason:'unknown-broker'};}
+export function orderSupply(storage,brokerId,kind,id,expected){const wallet=readEconomy(storage),broker=requestBroker(wallet,brokerId);if(!broker)return {accepted:false,reason:'unknown-broker',record:wallet};const result=placeBrokerRequest(wallet,broker,kind,id,expected);return result.accepted&&writeEconomy(storage,result.record)?result:result.accepted?{accepted:false,reason:'storage',record:wallet}:result;}
+export function dismissSupply(storage,brokerId){const wallet=readEconomy(storage),result=declineBrokerRequest(wallet,brokerId);return result.accepted&&writeEconomy(storage,result.record)?result:result.accepted?{accepted:false,reason:'storage',record:wallet}:result;}
+export function markSupplyMessagesRead(storage){const wallet=readEconomy(storage);return !wallet.supplyRequests?.messages.some(m=>!m.read)||writeEconomy(storage,readRequestMessages(wallet));}

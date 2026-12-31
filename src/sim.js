@@ -20,7 +20,7 @@ import {activePowerEvent,powerEventNotice,startPowerEventOnIntel} from './ambien
 import {geometryFromMap} from './geometry.js';
 import {ambientLight,floorKind} from './environment.js';
 import {BLACK_ENVELOPE} from './levels.js';
-import {makeLoadout,reloadPlan,reloadMagazine,spendRound,activeWeapon,switchWeapon,fireMode,weaponDefinition,configureWeapon,weaponJammed} from './loadout.js';
+import {makeLoadout,reloadPlan,reloadMagazine,spendRound,activeWeapon,switchWeapon,fireMode,FIRE_MODES,weaponDefinition,configureWeapon,weaponJammed} from './loadout.js';
 import {consumeRoundQuality,jamOccurs,topRoundQuality,addLootedRounds} from './ammoJam.js';
 import {roundEffect} from './ammunitionCatalog.js';
 import {resolveShotImpact} from './shotImpact.js';
@@ -1071,10 +1071,11 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   state.turn.stage='action';state.turn.remaining=.3;
   return true;
  }
- function attack(index,mode='single'){
+ function attack(index,mode=null){
   const guard=state.guards[index];
-  if(!ready()||!guard||guard.hp===0||(!turnMode&&mode!=='single'))return false;
+  if(!ready()||!guard||guard.hp===0)return false;
   if(turnMode){
+   mode??='single';
    const plan=previewAttack(index,mode);
    if(!plan?.ok){notify(plan?.reason==='jammed'?'Arma encasquillada. Recarga para despejarla.':plan?.reason==='ammo'?'Munición insuficiente. Recarga el arma.':plan?.reason==='reserved'?'Última bala reservada para Overwatch.':plan?.reason==='budget'?'AP insuficientes: necesitas '+plan.ap+' AP.':'Objetivo fuera de alcance o visión.');return false;}
    const a=selectedAgent();if(!spend(a,plan.ap))return false;
@@ -1083,9 +1084,9 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
    notifyShots(a,start);
    state.turn.stage='action';state.turn.remaining=.3;return true;
   }
-  const eligible=selection().filter(a=>a.hp>0&&a.loadout.magazine>0&&dist(a,guard)<=weaponRange(a)&&clearSight(a,guard));
+  const eligible=selection().filter(a=>a.hp>0&&a.loadout.magazine>0&&(!mode||fireMode(a.loadout,mode))&&dist(a,guard)<=weaponRange(a)&&clearSight(a,guard));
   if(!eligible.length){notify(selection().every(a=>a.loadout.magazine<=0)?'Cargador vacío. Recarga el arma.':'Objetivo fuera de alcance o visión.');return false;}
-  for(const a of eligible){clearHold(a);a.target=index;a.route=[];a.waypoints=[];}
+  for(const a of eligible){clearHold(a);a.target=index;a.targetRounds=mode==='single'?1:mode==='burst'?FIRE_MODES.burst.rounds:null;a.route=[];a.waypoints=[];}
   return true;
  }
  // A guard that sees a comrade open fire joins in at once, without the
@@ -1157,7 +1158,7 @@ export function makeSim(map,{thinWalls=map===MAP?THIN_WALLS:[],furniture=map===M
   for(const a of state.agents)if(a.hidden!=null&&(a.route.length||a.hack||a.target!=null||a.hp<=0))unhide(a);
   for(const a of state.agents){move(a,a.dragging!=null||a.carrying!=null?MOVE_SPEED.drag:state.rescue?.leader===state.agents.indexOf(a)?MOVE_SPEED.sneak*rescueSpeedFactor(state.rescue):a.crouch?MOVE_SPEED.sneak:MOVE_SPEED.run,dt);trailBody(a);trailTeammate(a);const step=Math.floor((a.stride||0)/NOISE_STRIDE);if(step>(a.noiseStep||0)){a.noiseStep=step;if(!a.crouch&&a.hp>0)emitNoise(a,NOISE.step,'step');}while(a.waypoints.length&&(dist(a,a.waypoints[0])<.08||!a.route.some(p=>dist(p,a.waypoints[0])<.001)))a.waypoints.shift();}
   if(state.rescue)followRescueTarget(state.rescue,state.agents,MOVE_SPEED.sneak*rescueSpeedFactor(state.rescue)*dt,geometry.clearWalk,findRescuePath);
-  for(const a of state.agents){if(a.target===null||a.hp===0)continue;if(a.loadout.magazine<=0){a.target=null;notify(a.name+': cargador vacío.');continue;}const g=state.guards[a.target];if(!g||g.hp===0){a.target=null;continue;}if(dist(a,g)<=weaponRange(a)&&clearSight(a,g)&&a.cooldown===0)fire(a,g,false);}
+  for(const a of state.agents){if(a.target===null||a.hp===0)continue;if(a.loadout.magazine<=0){a.target=null;notify(a.name+': cargador vacío.');continue;}const g=state.guards[a.target];if(!g||g.hp===0){a.target=null;continue;}if(dist(a,g)<=weaponRange(a)&&clearSight(a,g)&&a.cooldown===0){const before=state.shotCount;fire(a,g,false);if(state.shotCount>before&&Number.isInteger(a.targetRounds)&&--a.targetRounds<=0)a.target=null;}}
   for(const a of state.agents){if(a.target!==null&&state.guards[a.target]?.hp===0)a.target=null;}
   }
   if(enemyPhase)reactOverwatch();

@@ -9,10 +9,12 @@ test('every implemented weapon uses its honest family illustration',()=>{
   'glock17-22':'/art/weapons/supplied/glock17.png',
   sidearm:'/art/weapons/supplied/beretta92.png',
   'beretta-92fs-22':'/art/weapons/supplied/beretta92.png',
-  kyonshang:'/art/weapons/generated/raven-mp25-img2img-6.png',
+  kyonshang:'models/raven-mp25.png',
+  p226:'models/p226.png',
+  uzi:'models/uzi.png',
   'cobre-9':'models/jennings-j-22.webp',
   'torque-38':'models/rossi-model-68.webp',
-  'rata-9':'models/skorpion-vz-61.webp',
+  'rata-9':'models/skorpion-card-right-v2.png',
   'star-bm':'models/star-bm.webp',
   'beretta-81':'models/beretta-81-cheetah.webp'
  };

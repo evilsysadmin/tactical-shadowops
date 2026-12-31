@@ -6,3 +6,9 @@ artifacts/
 .env
 .env.*
 !.env.example
+
+# Local R2-source drafts for weapon model illustrations (published to R2, not Git)
+public/art/weapons/generated/p226-draft.png
+public/art/weapons/generated/raven-mp25-draft.png
+public/art/weapons/generated/uzi-draft.png
+public/art/weapons/generated/skorpion-card-right-v2.png

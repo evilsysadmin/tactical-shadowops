@@ -27,11 +27,14 @@ Mismo prefijo R2, ocho tarjetas WebP de 440 × 440: `pistol-optic.webp`, `pistol
 Mismo prefijo R2: `supply-surplus-v1.webp`, `supply-standard-v1.webp`, `supply-premium-v1.webp`, `supply-jammer-v1.webp`. Cuatro ilustraciones transparentes de 440 × 440; los lotes de igual calidad comparten imagen. Los props CSS/SVG originales permanecen visibles hasta que carga el WebP y ante error o `VITE_WEAPON_ART_BASE=off`. El probe comprueba los cuatro assets junto con los existentes. No incluir los binarios en Git. Publicar las cuatro imágenes en R2 antes de fusionar la activación.
 
 ## Ilustraciones de modelos identificados
-Las imágenes de Glock 17, Beretta 92 y Raven Arms MP-25 se incluyen localmente y aparecen en las vistas del inventario, armería y briefing. Los modelos Jennings J-22, Rossi Model 68, Škorpion vz. 61, Star BM y Beretta 81 Cheetah apuntan a sprites WebP 1216 × 856 en `models/` dentro del prefijo R2 de arriba. El resolver común conserva la ilustración del arma de serie y describe los accesorios por separado.
+Las imágenes de Glock 17 y Beretta 92 se incluyen localmente y aparecen en las vistas del inventario, armería y briefing. Los modelos Jennings J-22, Rossi Model 68, Star BM y Beretta 81 Cheetah apuntan a sprites WebP 1216 × 856 en `models/` dentro del prefijo R2 de arriba. El resolver común conserva la ilustración del arma de serie y describe los accesorios por separado.
+
+Las fichas de P226, Raven MP-25 y Uzi apuntan a `models/p226.png`, `models/raven-mp25.png` y `models/uzi.png` respectivamente. La publicación en R2 está pendiente: el bucket `tactical-shadowops-assets` pertenece a una cuenta de Cloudflare distinta a la que cubren las credenciales disponibles, y el probe devuelve HTTP 404 para los tres. Hasta publicarlos, el resolver usa la ilustración de familia como fallback. Los drafts locales (`public/art/weapons/generated/*-draft.png`) coinciden en dimensiones con lo declarado y quedan fuera de Git a la espera de subida. El expositor del armero conserva su propio arte.
+
+La ficha de Škorpion vz. 61 utiliza `models/skorpion-card-right-v2.png`, una ilustración transparente orientada hacia la derecha. La imagen pública coincide con el archivo generado; falta revisarla en el juego.
 
 - `models/jennings-j-22.webp`
 - `models/rossi-model-68.webp`
-- `models/skorpion-vz-61.webp`
 - `models/star-bm.webp`
 - `models/beretta-81-cheetah.webp`
 

@@ -1,5 +1,17 @@
 # Art Generation Registry
 
+## 2026-12-31 — P226, Raven MP-25 and Uzi model illustrations (publication pending)
+
+- Context: weapon inspection cards; individual model illustrations for SIG Sauer P226, Raven Arms MP-25 and Uzi.
+- Outcome: local drafts prepared (`p226-draft.png` 1536 × 1024, `raven-mp25-draft.png` 1536 × 1024, `uzi-draft.png` 1774 × 887). Publication to `art/nexo/v1/models/{p226,raven-mp25,uzi}.png` blocked: the `tactical-shadowops-assets` bucket lives in a Cloudflare account not covered by the available credentials (the token authenticates to a different account; `r2 bucket info tactical-shadowops-assets` returns code 10006). The probe reports HTTP 404 for the three; the resolver falls back to family art until they are published. Drafts kept out of Git pending upload. In-game visual review pending.
+
+## 2026-12-23 — Škorpion vz. 61 model illustration
+
+- Context: weapon inspection card; transparent individual model illustration matching the existing Beretta 92 card.
+- Brief: side-view Škorpion vz. 61, dark metal and wooden grip, complete silhouette, isolated on transparent background, realistic game inventory artwork, no text or environment.
+- Outcome: image generation rejected at the output moderation stage; no image returned. Publication and visual acceptance pending.
+- ComfyUI request: reuse the existing Škorpion reference and SDXL image-to-image workflow; one complete side-view inventory illustration, dark metal, wooden grip, clean light background, no text or scene. Generation `e00a5564-7a40-4fc9-b9fe-07869c587b3d`; transparent, right-facing version `bf015862-095c-44a6-88f2-978b5614b316`, 1216 × 856 PNG. Published at `art/nexo/v1/models/skorpion-card-right-v2.png`; public bytes match the generated file. In-game visual review pending.
+
 Record the authored artistic brief **before** requesting generation. Record the observed outcome afterward, including discarded outputs. This is a creative production log, not a way to tune or bypass moderation. Never record authentication tokens, private request payloads, or unverified effective generator prompts.
 
 ## Entry contract

@@ -48,6 +48,7 @@ export function threatAssessment(s){
  const crew=crewNotes(s.police?s.guards.slice(0,s.police.from):s.guards),street=!crew.length&&s.guards.some(g=>STREET_ENEMY_PROFILES.some(p=>p.id===g.profile?.id));
  if(street)notes.push(STREET_OPPOSITION_NOTE);
  notes.push(...crew);
+ if(s.guards.some(g=>g.dog))notes.push('Perro de vigilancia: detecta por el olfato incluso en la oscuridad y persigue deprisa. Una puerta cerrada puede detenerlo.');
  if(s.civilians?.length)notes.push(CIVILIAN_NOTE);
  if(s.police)notes.push('Zona céntrica: un disparo que se oiga en la calle, o la alarma, trae a la policía.');
  if(electronic)notes.push('Se esperan sistemas electrónicos; Terminal (F) permite manipularlos.');

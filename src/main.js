@@ -247,6 +247,7 @@ import {isBrute} from './companyFame.js';
 import {crewWording} from './crewWording.js';
 import {freeOperationLock,freeOperationLockLabel} from './scenarioAccess.js';
 import {takeLaunchParams,launchUrl,rememberLaunch,goToUrl,navigateWithParams,launchSource} from './launchParams.js';
+import {manualSaves,saveManualSlot,loadManualSlot} from './manualSaveSlots.js';
 import {mountMainMenu,mainMenuSummary,shouldShowMainMenu,skipMainMenuOnce,keepPlaying,FRESH_START_KEY,MAIN_MENU_ART} from './mainMenu.js';
 // Interface copy names the crew actually deployed against (see crewWording).
 function crew(text){return crewWording(text,sim?.state?.guards);}
@@ -265,6 +266,24 @@ const heldWeapons=createHeldWeapons(),squadSheets=new Set();
 let obstaclesReady=false,premiumScene,loadedSheets=new Set(),actorSprites=new Map(),propSprites=new Map(),actorMotion=makeActorMotion(),actionFeedback=makeActionFeedback();
 
 const launchParams=takeLaunchParams();
+const startupGreet=shouldShowMainMenu(launchSource(),sessionStorage);
+// Keep the saved launch identity until the player chooses Continue on a new tab.
+let titleResume=null;
+if(startupGreet&&launchSource()==='fresh'&&!launchParams.size){
+ try{
+  const saved=JSON.parse(gameStorage()?.getItem('tactical-shadowops.mission.v1')??'null');
+  if(saved?.mode==='turns'&&typeof saved.scenario==='string'&&saved.sim?.state){
+   titleResume=new URLSearchParams({scenario:saved.scenario});
+   if(saved.code)titleResume.set('op',String(saved.code));
+   if(saved.extraction==='alternate')titleResume.set('ex','alt');
+   if(saved.security==='reinforced')titleResume.set('sec','high');
+   if(Number.isInteger(saved.campaignStage)){titleResume.set('campaign',CAMPAIGN_ID);titleResume.set('stage',String(saved.campaignStage));}
+   if(saved.followupId)titleResume.set('followup',saved.followupId);
+   if(saved.sideJobId)titleResume.set('sidejob',saved.sideJobId);
+   if(saved.sideJobTerms)titleResume.set('sidejob_terms',saved.sideJobTerms);
+  }
+ }catch{}
+}
 const scenario=scenarioById(launchParams.get('scenario')),fixedScenario=!scenario.seeded;
 let opCode=fixedScenario?CLASSIC:parseOperationCode(launchParams.get('op'))??CLASSIC;
 let extraction=opCode!==CLASSIC&&launchParams.get('ex')==='alt'?'alternate':'standard';
@@ -304,8 +323,8 @@ let fieldWeaponIdentities=null;
 let smokeGfx,sim=createMission(),gfx,overlay,beacon,interior,lastEvent=0,audio,appendMode=false,lastStatus="",lastDoorEvent=0,lastWarningEvent=0,visualTime=0,pulses=[],labels=[],lastShot=0,reported=false,angles=new WeakMap();
 // Survive a page reload (Ctrl+R): a deployed mission is saved locally and
 // resumed when the URL still names the same scenario and operation.
-const SAVE_KEY='tactical-shadowops.mission.v1';let abandoning=false,legacyRealtimeBlocked=false,legacyRealtimeArchived=false,personnelResumeBlocked=false;
-function writeSave(){const st=deploymentStorage();if(!st||!loadedRoster||legacyRealtimeBlocked||personnelResumeBlocked||hasPendingWithdrawal(st))return;try{const wallet=readEconomy(st),active=wallet.mercenary?.active;
+const SAVE_KEY='tactical-shadowops.mission.v1';let replacingSave=false,abandoning=false,legacyRealtimeBlocked=false,legacyRealtimeArchived=false,personnelResumeBlocked=false;
+function writeSave(){const st=deploymentStorage();if(replacingSave||titleResume&&briefing||!st||!loadedRoster||legacyRealtimeBlocked||personnelResumeBlocked||hasPendingWithdrawal(st))return;try{const wallet=readEconomy(st),active=wallet.mercenary?.active;
  const bound=Object.hasOwn(wallet,'personnelDeployment');
  if(bound&&(abandoning||briefing||sim.state.phase!=='active'||!deploymentSelectionMatchesMission(wallet.personnelDeployment,economyRun,sim.state.agents)))return;
  if(active&&(abandoning||briefing||sim.state.phase!=='active'||economyRun!==active.run))return;
@@ -319,7 +338,7 @@ function writeSave(){const st=deploymentStorage();if(!st||!loadedRoster||legacyR
   difficulty=normalizeDifficulty(saved.difficulty??saved.sim?.state?.difficulty);
   const resumed=createMission(!saved.sim?.state?.extraMeleeCount);
   if(restoreIssuedPersonnelMission(resumed,saved,wallet)){personnelResumeBlocked=false;economyRun=Number.isSafeInteger(saved.economyRun)?saved.economyRun:null;fieldWeaponIdentities=captureFieldWeaponIdentities(wallet,economyRun);sim=resumed;sim.state.difficulty=difficulty;briefing=false;selectingMission=false;lastEvent=sim.state.events.length;lastDoorEvent=sim.state.doorEvents;lastWarningEvent=sim.state.warningEvents;lastShot=sim.state.shotCount;sim.state.message='Misión reanudada.';}
-  else try{if(!personnelResumeBlocked&&!wallet.mercenary?.active)deploymentStorage()?.removeItem(SAVE_KEY);}catch{}
+  else try{if(!titleResume&&!personnelResumeBlocked&&!wallet.mercenary?.active)deploymentStorage()?.removeItem(SAVE_KEY);}catch{}
  }}
 const W=sim.w*S,H=sim.h*S;
 let viewportW=W,viewportH=H,cameraModel=makeCamera(W,H);
@@ -1919,14 +1938,40 @@ try{deploymentStorage().removeItem(FRESH_START_KEY);}catch{}
 // save keeps priority over the title screen.
 // F5 in the middle of a deployment never leaves the operation: the title
 // screen on reload belongs to the hideout only.
-const greet=shouldShowMainMenu(launchSource(),sessionStorage);
+function mainMenuOptions(container){
+ for(const [id,label] of [['sound-enabled','Sonido general'],['music-volume','Volumen de música'],['music-muted','Silenciar música'],['effects-volume','Volumen de efectos'],['effects-muted','Silenciar efectos']]){
+  const original=el(id),row=document.createElement('label'),control=document.createElement('input');
+  row.className='main-menu-option';control.type=original.type;control.checked=original.checked;control.value=original.value;
+  if(control.type==='range'){control.min=original.min;control.max=original.max;control.step=original.step;}
+  control.addEventListener(control.type==='range'?'input':'change',()=>{
+   original.checked=control.checked;original.value=control.value;
+   original.dispatchEvent(new Event(control.type==='range'?'input':'change',{bubbles:true}));
+  });
+  row.append(label,control);container.append(row);
+ }
+}
+function openMainMenu(){
+ if(!el('report').hidden||legacyRealtimeBlocked||document.querySelector('dialog[open]'))return;
+ const storage=deploymentStorage();
+ mountMainMenu(document,{summary:mainMenuSummary(storage,{scenarioTitle:id=>scenarioById(id)?.title}),art:MAIN_MENU_ART,
+  saves:{read:()=>manualSaves(storage),save:index=>briefing&&selectingMission&&!hasPendingWithdrawal(storage)?saveManualSlot(storage,index):{ok:false},
+   confirm:message=>window.confirm(message),load:index=>{
+    if(hasPendingWithdrawal(storage))return {ok:false};
+    const result=loadManualSlot(storage,index);if(!result.ok)return result;
+    replacingSave=true;
+    try{storage.setItem(FRESH_START_KEY,JSON.stringify({at:Date.now()}));}catch{}
+    void navigateWithParams(new URLSearchParams());return result;
+   }},options:mainMenuOptions,
+  onNewGame:startNewGame,pickTraits,onContinue:choice=>{if(!choice){if(titleResume&&briefing){replacingSave=true;void navigateWithParams(titleResume);}titleResume=null;return;}const out=startWithTraits(storage,choice);if(!out.accepted)return;career=out.career;refreshPreparationCareer(sim);refreshSquadStats();lastStatus='';sync();}});
+ document.getElementById('main-menu')?.addEventListener('close',()=>{if(!replacingSave)comeHome();});
+}
+const menuReturn=document.createElement('button');menuReturn.type='button';menuReturn.id='open-main-menu';menuReturn.textContent='Menú principal';
+el('hub-utilities').prepend(menuReturn);menuReturn.onclick=()=>{if(briefing&&selectingMission){const gear=el('hub-gear');if(gear?.getAttribute('aria-expanded')==='true')gear.click();openMainMenu();}};
+const greet=startupGreet;
 setTimeout(()=>{
  if(!greet){comeHome();return;}
- if(!el('report').hidden||legacyRealtimeBlocked||document.querySelector('dialog[open]'))return;
  if(launchSource()==='reload'&&!briefing)return;
- mountMainMenu(document,{summary:mainMenuSummary(deploymentStorage(),{scenarioTitle:id=>scenarioById(id)?.title}),art:MAIN_MENU_ART,
-  onNewGame:startNewGame,pickTraits,onContinue:choice=>{if(!choice)return;const out=startWithTraits(deploymentStorage(),choice);if(!out.accepted)return;career=out.career;refreshPreparationCareer(sim);refreshSquadStats();lastStatus='';sync();}});
- document.getElementById('main-menu')?.addEventListener('close',()=>comeHome());
+ openMainMenu();
 },0);
 setTimeout(()=>keepPlaying(sessionStorage),50);
 const missionDetails=el('mobile-mission-details'),missionIntel=el('mission-phase').parentElement;

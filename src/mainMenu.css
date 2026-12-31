@@ -58,3 +58,20 @@
  .main-menu-actions{align-self:start}
  .main-menu-confirm{padding:12px 14px}.main-menu-confirm p{margin-bottom:9px;font-size:.84rem;line-height:1.35}
 }
+
+/* Main menu subpanels share the same reading column. */
+.main-menu-panel{background:rgba(14,22,20,.94);border:1px solid #786847;padding:18px;}
+.main-menu-panel h2{color:#e3c47f;margin:0 0 16px;font:400 1.5rem 'Depot Stencil',Impact,sans-serif;}
+.main-menu-panel-content{display:grid;gap:12px;}
+.main-menu-slot{padding:10px 0;border-bottom:1px solid #493f2d;}
+.main-menu-slot h3{margin:0;color:#e3c47f;font-size:1rem;}
+.main-menu-slot p{margin:6px 0;color:#b9b3a2;font-size:.86rem;}
+.main-menu-slot-actions{display:flex;gap:8px;}
+#main-menu .main-menu-slot-actions button{flex:1;min-height:40px;padding:8px 12px;text-align:center;}
+.main-menu-option{display:flex;align-items:center;justify-content:space-between;gap:12px;}
+.main-menu-option input[type=range]{width:45%;accent-color:#d6b673;}
+.main-menu-option input[type=checkbox]{accent-color:#d6b673;width:20px;height:20px;}
+.main-menu-panel>[data-menu-action=back]{width:100%;margin-top:12px;}
+.main-menu-actions button{width:100%;max-width:320px;}
+#main-menu [hidden]{display:none!important;}
+@media (max-height:480px) and (min-width:560px){.main-menu-panel{grid-column:2;grid-row:1/span 2;max-height:calc(100vh - 32px);overflow:auto;}}

@@ -21,3 +21,5 @@ body[data-deployment=deployed] #release-notice button{min-height:32px;padding:3p
 @media(max-height:480px){body[data-deployment=deployed] #release-notice .release-changes{display:none}}
 /* The way into an operation is at the lower right: the notice waits at the left. */
 body[data-deployment=selection] #release-notice{right:auto;left:max(12px,env(safe-area-inset-left))}
+/* The title menu occupies the left column, including its save and settings panels. */
+body #main-menu #release-notice{left:auto;right:max(12px,env(safe-area-inset-right));}

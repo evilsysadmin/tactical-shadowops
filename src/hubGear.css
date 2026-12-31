@@ -27,3 +27,7 @@ body[data-deployment=selection] #mission-selection #hub-utilities#hub-utilities:
 }
 @keyframes gear-sheet{from{transform:translateY(30px);opacity:0;}}
 @media(prefers-reduced-motion:reduce){#hub-utilities{animation:none!important;}}
+
+#hub-utilities[data-sheet=open]>#open-main-menu{display:block;width:100%;min-height:44px;margin:0;padding:10px 18px;border:0;border-bottom:1px dashed #8a764a;border-radius:0;text-align:left;background:transparent;color:#2a2114;font:400 16px/1.2 'Depot Stencil',Impact,sans-serif;cursor:pointer;}
+#hub-utilities[data-sheet=open]>#open-main-menu:is(:hover,:focus-visible){background:#6b321a;color:#fff3d4;}
+#hub-utilities:has(>details[open])>#open-main-menu{display:none;}

@@ -89,7 +89,7 @@ test('the new-game confirmation announces the account-save consequence and focus
  const doc={createElement:make,body:make('body')};
  const {dialog}=mountMainMenu(doc,{summary:{hasProgress:true,balance:100,reputation:0,operations:1}});
  const [, ,actions,confirm]=dialog.children[0].children;
- actions.children[1].onclick();
+ actions.children.find(child=>child.dataset.menuAction==='new-game').onclick();
  assert.equal(confirm.hidden,false);
  assert.equal(active.dataset.menuAction,'cancel-new-game');
  const describedBy=confirm.attrs['aria-describedby'];

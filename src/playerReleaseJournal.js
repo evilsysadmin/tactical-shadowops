@@ -9,8 +9,8 @@ export const PLAYER_RELEASE_JOURNAL=Object.freeze([
  {id:'valuable-stock',kind:'new',text:'El almacén muestra móviles, relojes, tarjetas y hojas recuperadas, incluidos compradores y precio. Las navajas de sobra se venden por 5 €, otras hojas por 10 €.'},
  {id:'persistent-limbs',kind:'improvement',text:'Las heridas de brazos y piernas persisten entre encargos. Tratadlas en la enfermería o dejad descansar al operativo en reserva.'},
  {id:'black-ledger-thread',kind:'improvement',text:'La guarida indica el siguiente paso de la investigación Black Ledger y cuánto falta para abrir el canal.'},
+ {id:'main-menu-saves',kind:'new',text:'El menú principal permite continuar, guardar y cargar tres ranuras locales, empezar otra partida y ajustar el sonido. El clic derecho queda reservado al juego.'},
  {id:'fame-mends',kind:'improvement',text:'La fama de brutos se quita con dos noches finas seguidas: sin tiros, sin muertos y sin alarma, aunque os vea alguien un momento.'},
  {id:'crew-guns-on-rack',kind:'improvement',text:'Lo que llevan Vega y Echo cuelga siempre en el bastidor del almacén, con su inicial. No se pierde entre el resto de armas.'},
  {id:'parts-on-the-gun',kind:'improvement',text:'El silenciador y la mira se ven puestos en el dibujo del arma.'},
- {id:'fit-parts',kind:'improvement',text:'Cada arma enseña sus huecos: cañón, mira y cargador. Pulsa uno en el despliegue, la ficha o el almacén y monta la pieza. Caben las tres a la vez.'},
 ]);
